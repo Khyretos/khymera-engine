@@ -1,16 +1,16 @@
 #include "ShowcaseModule.h"
-#include "kke/Parse.h"
+#include "khy/Parse.h"
 
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/Log.h"
-#include "kke/Timers.h"
-#include "kke/modules/SettingsModule.h"
-#include "kke/modules/UiModule.h"
-#include "kke/ui/Page.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/GameShellModule.h"
-#include "kke/ButtonPrompts.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/Log.h"
+#include "khy/Timers.h"
+#include "khy/modules/SettingsModule.h"
+#include "khy/modules/UiModule.h"
+#include "khy/ui/Page.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/GameShellModule.h"
+#include "khy/ButtonPrompts.h"
 #include "InputScreen.h"
 
 #include <algorithm>
@@ -18,7 +18,7 @@
 #include <cstdlib>
 #include <typeindex>
 
-namespace kke_demo {
+namespace khy_demo {
 
 namespace {
 
@@ -34,8 +34,8 @@ int rarityRank(const std::string& r) {
     return 0;
 }
 
-using kke::ui::Args;
-using kke::ui::Value;
+using khy::ui::Args;
+using khy::ui::Value;
 
 std::string argString(const Args& args, size_t i) { return i < args.size() ? args[i].asText() : std::string(); }
 
@@ -72,10 +72,10 @@ ShowcaseModule::Item makeItem(const char* icon, const char* name, const char* ra
 
 } // namespace
 
-std::vector<kke::ModuleDependency> ShowcaseModule::dependencies() const {
+std::vector<khy::ModuleDependency> ShowcaseModule::dependencies() const {
     return {
-        { std::type_index(typeid(kke::UiModule)), true, "shows the screens as pages" },
-        { std::type_index(typeid(kke::SettingsModule)), true, "the settings screen edits and applies EngineSettings" },
+        { std::type_index(typeid(khy::UiModule)), true, "shows the screens as pages" },
+        { std::type_index(typeid(khy::SettingsModule)), true, "the settings screen edits and applies EngineSettings" },
         { std::type_index(typeid(InputScreen)), true, "the input screen is a page of its own (input.rml)" },
     };
 }
@@ -87,10 +87,10 @@ float ShowcaseModule::random01() {
 
 // ------------------------------------------------------------------ init
 
-void ShowcaseModule::init(kke::Application& app) {
+void ShowcaseModule::init(khy::Application& app) {
     m_app = &app;
-    m_ui = app.getModule<kke::UiModule>();
-    m_settings = app.getModule<kke::SettingsModule>();
+    m_ui = app.getModule<khy::UiModule>();
+    m_settings = app.getModule<khy::SettingsModule>();
 
     buildNavModel();
     buildMenuModel();
@@ -105,18 +105,18 @@ void ShowcaseModule::init(kke::Application& app) {
         if (screen == "input") continue; // InputScreen loads its own page
         auto& page = m_pages[screen];
         if (!page || !page->load(uiPath(kDocumentFiles[i])))
-            kke::log::get(name())->error("could not load 'ui/{}' -- the build copies ui/ into the runtime folder (bin/runtime/ui/)", kDocumentFiles[i]);
+            khy::log::get(name())->error("could not load 'ui/{}' -- the build copies ui/ into the runtime folder (bin/runtime/ui/)", kDocumentFiles[i]);
     }
     if (!m_nav->load(uiPath("nav.rml"))) m_nav.reset();
-    // KKE_SHOWCASE_START=<screen> opens straight on one screen: handy
+    // KHY_SHOWCASE_START=<screen> opens straight on one screen: handy
     // while iterating on a single .rml file, and for screenshots.
-    const char* start = kke::dev::env("KKE_SHOWCASE_START");
+    const char* start = khy::dev::env("KHY_SHOWCASE_START");
     const auto known = [this](const std::string& s) { return s == "input" || (m_pages.count(s) && m_pages[s]->loaded()); };
     setScreen(start && known(start) ? start : "menu");
 }
 
 void ShowcaseModule::setScreen(const std::string& screen) {
-    kke::ui::Page* input = nullptr;
+    khy::ui::Page* input = nullptr;
     if (auto* is = m_app->getModule<InputScreen>()) input = is->page();
     if (screen == "input" ? !(input && input->loaded()) : !(m_pages.count(screen) && m_pages[screen]->loaded())) return;
     m_screen = screen;
@@ -144,7 +144,7 @@ void ShowcaseModule::setScreen(const std::string& screen) {
 }
 
 void ShowcaseModule::buildNavModel() {
-    m_nav = std::make_unique<kke::ui::Page>(*m_app, "nav");
+    m_nav = std::make_unique<khy::ui::Page>(*m_app, "nav");
     m_nav->declare("screen", m_screen);
     m_nav->declare("ui_scale", 1.0f);
     m_nav->declare("width", 0);
@@ -160,14 +160,14 @@ void ShowcaseModule::syncNav() {
     m_nav->set("height", m_height);
 }
 
-static kke::ui::Page& pageOf(std::map<std::string, std::unique_ptr<kke::ui::Page>>& pages, const char* screen, kke::Application& app, const char* model) {
+static khy::ui::Page& pageOf(std::map<std::string, std::unique_ptr<khy::ui::Page>>& pages, const char* screen, khy::Application& app, const char* model) {
     auto& p = pages[screen];
-    if (!p) p = std::make_unique<kke::ui::Page>(app, model);
+    if (!p) p = std::make_unique<khy::ui::Page>(app, model);
     return *p;
 }
 
 void ShowcaseModule::buildMenuModel() {
-    kke::ui::Page& p = pageOf(m_pages, "menu", *m_app, "menu");
+    khy::ui::Page& p = pageOf(m_pages, "menu", *m_app, "menu");
     p.declare("version", m_version);
     p.declare("fps", 0);
     p.declare("show_credits", false);
@@ -179,7 +179,7 @@ void ShowcaseModule::buildMenuModel() {
 }
 
 void ShowcaseModule::syncMenu() {
-    kke::ui::Page& p = *m_pages["menu"];
+    khy::ui::Page& p = *m_pages["menu"];
     p.set("fps", m_fps);
     p.set("show_credits", m_showCredits);
     p.set("show_quit", m_showQuit);
@@ -190,8 +190,8 @@ void ShowcaseModule::syncMenu() {
 // The screen's controls and where each one lands in the engine's settings: a control the player moves writes the setting
 // (update() then applies it live); every frame the page is given the settings' values back.
 void ShowcaseModule::buildSettingsModel() {
-    kke::ui::Page& p = pageOf(m_pages, "settings", *m_app, "settings");
-    kke::EngineSettings& s = m_settings->settings();
+    khy::ui::Page& p = pageOf(m_pages, "settings", *m_app, "settings");
+    khy::EngineSettings& s = m_settings->settings();
     m_settingsPath = m_settings->path();
     const auto flag = [&](const char* name, bool& field) {
         p.declare(name, field);
@@ -241,7 +241,7 @@ void ShowcaseModule::buildSettingsModel() {
     p.on("bind_key", [this](const Args& a) { startKeyCapture(argInt(a, 0), false); });
     p.on("bind_pad", [this](const Args& a) { startKeyCapture(argInt(a, 0), true); });
     p.on("keys_default", [this](const Args&) {
-        auto* input = m_app->getModule<kke::InputModule>();
+        auto* input = m_app->getModule<khy::InputModule>();
         if (!input) return;
         for (int pl = 0; pl < input->players(); ++pl) input->map(pl).restoreDefaults();
         m_keyStatus = input->save() ? "Back to the default keys and buttons" : "Could not write " + input->path();
@@ -251,8 +251,8 @@ void ShowcaseModule::buildSettingsModel() {
 }
 
 void ShowcaseModule::syncSettings() {
-    kke::ui::Page& p = *m_pages["settings"];
-    const kke::EngineSettings& s = m_settings->settings();
+    khy::ui::Page& p = *m_pages["settings"];
+    const khy::EngineSettings& s = m_settings->settings();
     p.set("fullscreen", s.graphics.fullscreen);
     p.set("vsync", s.graphics.vsync);
     p.set("fps_limit", s.graphics.frameRateLimit);
@@ -283,23 +283,23 @@ void ShowcaseModule::syncSettings() {
 }
 
 void ShowcaseModule::refreshKeyRows() {
-    auto* input = m_app->getModule<kke::InputModule>();
+    auto* input = m_app->getModule<khy::InputModule>();
     m_keyRows.clear();
     if (input) {
-        const kke::InputMap& map = input->map(0);
-        const kke::ButtonPrompts& prompts = input->prompts();
-        kke::PromptStyle pad = input->promptStyle(0);
-        if (!kke::isPadStyle(pad)) pad = kke::PromptStyle::Xbox;
-        auto glyphs = [&](kke::PromptStyle style, const std::string& id) {
+        const khy::InputMap& map = input->map(0);
+        const khy::ButtonPrompts& prompts = input->prompts();
+        khy::PromptStyle pad = input->promptStyle(0);
+        if (!khy::isPadStyle(pad)) pad = khy::PromptStyle::Xbox;
+        auto glyphs = [&](khy::PromptStyle style, const std::string& id) {
             const auto g = prompts.actionGlyphs(style, map, id);
             return g.empty() ? std::string("not set") : prompts.rml(g);
         };
-        for (const std::string& id : kke::GameShellModule::remappable(map)) {
-            const kke::ActionDef* a = map.action(id);
+        for (const std::string& id : khy::GameShellModule::remappable(map)) {
+            const khy::ActionDef* a = map.action(id);
             KeyRow r;
             r.id = id;
             r.label = a && !a->label.empty() ? a->label : id;
-            r.key = glyphs(kke::PromptStyle::Keyboard, id);
+            r.key = glyphs(khy::PromptStyle::Keyboard, id);
             r.pad = glyphs(pad, id);
             r.waitKey = id == m_keyCapture && !m_keyCapturePad;
             r.waitPad = id == m_keyCapture && m_keyCapturePad;
@@ -319,12 +319,12 @@ void ShowcaseModule::startKeyCapture(int row, bool pad) {
     refreshKeyRows();
 }
 
-void ShowcaseModule::finishKeyCapture(const kke::InputSource* source) {
-    auto* input = m_app->getModule<kke::InputModule>();
+void ShowcaseModule::finishKeyCapture(const khy::InputSource* source) {
+    auto* input = m_app->getModule<khy::InputModule>();
     if (source && input) {
-        const auto cls = m_keyCapturePad ? kke::GameShellModule::DeviceClass::Controller : kke::GameShellModule::DeviceClass::KeyboardMouse;
+        const auto cls = m_keyCapturePad ? khy::GameShellModule::DeviceClass::Controller : khy::GameShellModule::DeviceClass::KeyboardMouse;
         bool any = false;
-        for (int p = 0; p < input->players(); ++p) any |= kke::GameShellModule::rebind(input->map(p), m_keyCapture, cls, *source);
+        for (int p = 0; p < input->players(); ++p) any |= khy::GameShellModule::rebind(input->map(p), m_keyCapture, cls, *source);
         m_keyStatus = !any ? "That can't be used here" : input->save() ? "Saved" : "Could not write " + input->path();
     } else {
         m_keyStatus.clear();
@@ -336,27 +336,27 @@ void ShowcaseModule::finishKeyCapture(const kke::InputSource* source) {
 
 // While a row waits: the next key, mouse button or controller button (a
 // trigger pulled past halfway counts too) becomes the binding.
-void ShowcaseModule::keyCaptureEvent(const kke::InputEvent& e) {
-    if (e.type == kke::EventType::KeyDown && !e.repeat) {
-        if (e.key == kke::Key::Escape) {
+void ShowcaseModule::keyCaptureEvent(const khy::InputEvent& e) {
+    if (e.type == khy::EventType::KeyDown && !e.repeat) {
+        if (e.key == khy::Key::Escape) {
             finishKeyCapture(nullptr);
         } else if (!m_keyCapturePad) {
-            const kke::InputSource s = kke::InputModule::key(e.key);
+            const khy::InputSource s = khy::InputModule::key(e.key);
             finishKeyCapture(&s);
         }
-    } else if (e.type == kke::EventType::MouseDown && !m_keyCapturePad) {
-        const kke::InputSource s = kke::InputModule::mouse(e.button);
+    } else if (e.type == khy::EventType::MouseDown && !m_keyCapturePad) {
+        const khy::InputSource s = khy::InputModule::mouse(e.button);
         finishKeyCapture(&s);
-    } else if (e.type == kke::EventType::PadButtonDown && m_keyCapturePad) {
-        if (e.padButton == kke::PadButton::Start) {
+    } else if (e.type == khy::EventType::PadButtonDown && m_keyCapturePad) {
+        if (e.padButton == khy::PadButton::Start) {
             finishKeyCapture(nullptr);
         } else {
-            const kke::InputSource s = kke::InputModule::pad(e.padButton);
+            const khy::InputSource s = khy::InputModule::pad(e.padButton);
             finishKeyCapture(&s);
         }
-    } else if (e.type == kke::EventType::PadAxisMove && m_keyCapturePad &&
-               (e.padAxis == kke::PadAxis::LeftTrigger || e.padAxis == kke::PadAxis::RightTrigger) && e.value > 0.6f) {
-        const kke::InputSource s = kke::InputModule::padAxis(e.padAxis, 1);
+    } else if (e.type == khy::EventType::PadAxisMove && m_keyCapturePad &&
+               (e.padAxis == khy::PadAxis::LeftTrigger || e.padAxis == khy::PadAxis::RightTrigger) && e.value > 0.6f) {
+        const khy::InputSource s = khy::InputModule::padAxis(e.padAxis, 1);
         finishKeyCapture(&s);
     }
 }
@@ -364,7 +364,7 @@ void ShowcaseModule::keyCaptureEvent(const kke::InputEvent& e) {
 // ------------------------------------------------------------------ inventory
 
 void ShowcaseModule::buildInventoryModel() {
-    kke::ui::Page& p = pageOf(m_pages, "inventory", *m_app, "inv");
+    khy::ui::Page& p = pageOf(m_pages, "inventory", *m_app, "inv");
     p.declare("bag", Value::list());
     p.declare("equipment", Value::list());
     p.declare("filters", Value::list());
@@ -451,7 +451,7 @@ void ShowcaseModule::buildInventoryModel() {
     });
     p.on("go", [this](const Args& a) { setScreen(argString(a, 0)); });
     // Dragging one item onto another slot (the .item inside a slot carries the slot's id too).
-    p.listen(".slot", "dragdrop", [this](const kke::ui::ElementEvent& ev) {
+    p.listen(".slot", "dragdrop", [this](const khy::ui::ElementEvent& ev) {
         const std::string from = ev.draggedAttr("slot"), to = ev.dropTargetAttr("slot");
         if (!from.empty() && !to.empty()) moveItem(from, to);
     });
@@ -461,7 +461,7 @@ void ShowcaseModule::buildInventoryModel() {
 void ShowcaseModule::syncInventory() {
     auto it = m_pages.find("inventory");
     if (it == m_pages.end()) return;
-    kke::ui::Page& p = *it->second;
+    khy::ui::Page& p = *it->second;
     p.set("bag", listOf(m_bag, itemValue));
     p.set("equipment", listOf(m_equipment, itemValue));
     p.set("filters", stringList(m_filters));
@@ -474,7 +474,7 @@ void ShowcaseModule::syncInventory() {
 
 ShowcaseModule::Item* ShowcaseModule::slotById(const std::string& id) {
     if (id.size() < 2) return nullptr;
-    int index = kke::toInt(id.c_str() + 1);
+    int index = khy::toInt(id.c_str() + 1);
     std::vector<Item>& list = (id[0] == 'e') ? m_equipment : m_bag;
     if (index < 0 || index >= static_cast<int>(list.size())) return nullptr;
     return &list[static_cast<size_t>(index)];
@@ -539,7 +539,7 @@ void ShowcaseModule::showInventoryToast(const std::string& text) {
 }
 
 void ShowcaseModule::updateInventoryToast(float dt) {
-    if (m_invToastTtl > 0.0f && kke::tickDown(m_invToastTtl, dt)) {
+    if (m_invToastTtl > 0.0f && khy::tickDown(m_invToastTtl, dt)) {
         m_invToast.clear();
         syncInventory();
     }
@@ -548,7 +548,7 @@ void ShowcaseModule::updateInventoryToast(float dt) {
 // ------------------------------------------------------------------ HUD
 
 void ShowcaseModule::buildHudModel() {
-    kke::ui::Page& p = pageOf(m_pages, "hud", *m_app, "hud");
+    khy::ui::Page& p = pageOf(m_pages, "hud", *m_app, "hud");
     for (const char* name : { "abilities", "blips", "quests", "toasts", "damage" }) p.declare(name, Value::list());
     for (const char* name : { "hp", "ghost_hp", "mp", "sp", "xp" }) p.declare(name, 0.0f);
     for (const char* name : { "max_hp", "max_mp", "xp_next", "level" }) p.declare(name, 0);
@@ -581,7 +581,7 @@ void ShowcaseModule::buildHudModel() {
 void ShowcaseModule::syncHud() {
     auto it = m_pages.find("hud");
     if (it == m_pages.end()) return;
-    kke::ui::Page& p = *it->second;
+    khy::ui::Page& p = *it->second;
     p.set("hp", m_hp);
     p.set("ghost_hp", m_ghostHp);
     p.set("max_hp", m_maxHp);
@@ -676,7 +676,7 @@ void ShowcaseModule::updateHud(float dt) {
     m_mp = std::min(static_cast<float>(m_maxMp), m_mp + 3.0f * dt);
     m_sp = 70.0f + 30.0f * std::sin(m_hudTime * 0.7f);
     m_hp = std::min(static_cast<float>(m_maxHp), m_hp + 1.5f * dt);
-    if (kke::tickDown(m_ghostDelay, dt)) m_ghostHp = m_hp;
+    if (khy::tickDown(m_ghostDelay, dt)) m_ghostHp = m_hp;
     else m_ghostHp = std::max(m_ghostHp, m_hp);
     for (Ability& a : m_abilities) a.cooldown = std::max(0.0f, a.cooldown - dt);
     for (Blip& b : m_blips) {
@@ -693,8 +693,8 @@ void ShowcaseModule::updateHud(float dt) {
     m_toasts.erase(std::remove_if(m_toasts.begin(), m_toasts.end(), [](const Toast& t) { return t.ttl <= 0.0f; }), m_toasts.end());
     for (Damage& d : m_damage) d.ttl -= dt;
     m_damage.erase(std::remove_if(m_damage.begin(), m_damage.end(), [](const Damage& d) { return d.ttl <= 0.0f; }), m_damage.end());
-    if (m_hitFlash && kke::tickDown(m_hitFlashTtl, dt)) m_hitFlash = false;
-    if (kke::tickDown(m_nextAutoHit, dt)) {
+    if (m_hitFlash && khy::tickDown(m_hitFlashTtl, dt)) m_hitFlash = false;
+    if (khy::tickDown(m_nextAutoHit, dt)) {
         takeHit();
         m_nextAutoHit = 5.0f + random01() * 5.0f;
     }
@@ -704,7 +704,7 @@ void ShowcaseModule::updateHud(float dt) {
 // ------------------------------------------------------------------ dialogue & chat
 
 void ShowcaseModule::buildDialogModel() {
-    kke::ui::Page& p = pageOf(m_pages, "dialog", *m_app, "dialog");
+    khy::ui::Page& p = pageOf(m_pages, "dialog", *m_app, "dialog");
     for (const char* name : { "speaker", "role", "portrait", "shown_text" }) p.declare(name, std::string());
     p.declare("typing", false);
     p.declare("choices", Value::list());
@@ -749,7 +749,7 @@ void ShowcaseModule::buildDialogModel() {
 void ShowcaseModule::syncDialog() {
     auto it = m_pages.find("dialog");
     if (it == m_pages.end()) return;
-    kke::ui::Page& p = *it->second;
+    khy::ui::Page& p = *it->second;
     p.set("speaker", m_speaker);
     p.set("role", m_role);
     p.set("portrait", m_portrait);
@@ -813,7 +813,7 @@ void ShowcaseModule::chooseDialog(int index) {
 void ShowcaseModule::sendChat() {
     // Data-bound {{ text }} is inserted as a text node by RmlUi — typed
     // "<b>" shows up literally, never as markup. This is the safe path
-    // for any player-written text (see also kke/RmlTextSafety.h).
+    // for any player-written text (see also khy/RmlTextSafety.h).
     std::string text = m_draft;
     text.erase(0, text.find_first_not_of(" \t"));
     if (text.empty()) return;
@@ -837,7 +837,7 @@ void ShowcaseModule::updateDialog(float dt) {
         if (m_typedBytes >= m_fullText.size()) m_typing = false;
         syncDialog();
     }
-    if (m_npcReplyTimer > 0.0f && kke::tickDown(m_npcReplyTimer, dt)) {
+    if (m_npcReplyTimer > 0.0f && khy::tickDown(m_npcReplyTimer, dt)) {
         static const char* kReplies[] = { "Aye.", "Speak up, the bellows are loud!", "Hah! Good one.", "Bring me starsteel and we'll talk." };
         m_messages.push_back({ "Brunhild", kReplies[static_cast<int>(random01() * 3.99f)], "#ffcf5c", false });
         syncDialog();
@@ -847,7 +847,7 @@ void ShowcaseModule::updateDialog(float dt) {
 // ------------------------------------------------------------------ loading
 
 void ShowcaseModule::buildLoadingModel() {
-    kke::ui::Page& p = pageOf(m_pages, "loading", *m_app, "loading");
+    khy::ui::Page& p = pageOf(m_pages, "loading", *m_app, "loading");
     p.declare("area", m_area);
     p.declare("stage", std::string());
     p.declare("progress", 0.0f);
@@ -870,7 +870,7 @@ void ShowcaseModule::buildLoadingModel() {
 void ShowcaseModule::syncLoading() {
     auto it = m_pages.find("loading");
     if (it == m_pages.end()) return;
-    kke::ui::Page& p = *it->second;
+    khy::ui::Page& p = *it->second;
     p.set("stage", m_stage);
     p.set("progress", m_progress);
     p.set("step_index", m_stepIndex);
@@ -886,7 +886,7 @@ void ShowcaseModule::updateLoading(float dt) {
         if (step != m_stepIndex) m_stepIndex = step;
         m_stage = m_progress >= 100.0f ? "Ready" : (m_steps[std::min<size_t>(static_cast<size_t>(m_stepIndex), m_steps.size() - 1)] + "…");
     }
-    if (kke::tickUp(m_tipTimer, dt, 5.0f)) {
+    if (khy::tickUp(m_tipTimer, dt, 5.0f)) {
         m_tipTimer = 0.0f;
         m_tipIndex = (m_tipIndex + 1) % static_cast<int>(m_tips.size());
         m_tip = m_tips[static_cast<size_t>(m_tipIndex)];
@@ -896,13 +896,13 @@ void ShowcaseModule::updateLoading(float dt) {
 
 // ------------------------------------------------------------------ frame
 
-void ShowcaseModule::update(const kke::UpdateContext& ctx) {
+void ShowcaseModule::update(const khy::UpdateContext& ctx) {
     float dt = std::min(ctx.dt, 0.1f);
     if (!m_keyCapture.empty()) m_keyCaptureArmed = true;
 
     // Controller: B = back (like Esc), LB/RB = previous/next screen.
-    if (auto* input = m_app->getModule<kke::InputModule>()) {
-        const kke::InputMap& m = input->map(0);
+    if (auto* input = m_app->getModule<khy::InputModule>()) {
+        const khy::InputMap& m = input->map(0);
         auto* is = m_app->getModule<InputScreen>();
         if (!(is && is->capturing()) && m_keyCapture.empty()) {
             if (m.pressed("ui.back")) {
@@ -928,7 +928,7 @@ void ShowcaseModule::update(const kke::UpdateContext& ctx) {
     if (m_nav) m_nav->toFront();
 
     // Live preview: anything a settings control changed gets applied now.
-    static kke::EngineSettings lastApplied = m_settings->settings();
+    static khy::EngineSettings lastApplied = m_settings->settings();
     if (m_settings->settings() != lastApplied) {
         m_settings->apply();
         lastApplied = m_settings->settings();
@@ -959,20 +959,20 @@ void ShowcaseModule::update(const kke::UpdateContext& ctx) {
     syncSettings();
 }
 
-void ShowcaseModule::onInput(const kke::InputEvent& event) {
+void ShowcaseModule::onInput(const khy::InputEvent& event) {
     if (!m_keyCapture.empty()) {
         if (m_keyCaptureArmed) keyCaptureEvent(event);
         return;
     }
-    if (event.type != kke::EventType::KeyDown || event.repeat) return;
-    const kke::Key key = event.key;
+    if (event.type != khy::EventType::KeyDown || event.repeat) return;
+    const khy::Key key = event.key;
 
-    if (key == kke::Key::F1) {
+    if (key == khy::Key::F1) {
         auto& s = m_settings->settings();
         s.graphics.showDebugOverlay = !s.graphics.showDebugOverlay;
         return;
     }
-    if (key == kke::Key::Escape) {
+    if (key == khy::Key::Escape) {
         // Esc while rebinding cancels the capture, not the screen.
         if (auto* is = m_app->getModule<InputScreen>(); is && is->capturing()) return;
         if (m_showCredits || m_showQuit) {
@@ -983,16 +983,16 @@ void ShowcaseModule::onInput(const kke::InputEvent& event) {
         }
         return;
     }
-    const int digit = key >= kke::Key::Num1 && key <= kke::Key::Num9 ? static_cast<int>(key) - static_cast<int>(kke::Key::Num1) : -1;
+    const int digit = key >= khy::Key::Num1 && key <= khy::Key::Num9 ? static_cast<int>(key) - static_cast<int>(khy::Key::Num1) : -1;
     if (m_screen == "hud" && digit >= 0 && digit < 6) castAbility(digit);
     if (m_screen == "dialog") {
         const bool typingInChat = m_app->window().textInputActive();
         // RmlUi doesn't submit a <form> on Enter in a text field; do it here.
-        if (typingInChat && (key == kke::Key::Return || key == kke::Key::KeypadEnter)) {
+        if (typingInChat && (key == khy::Key::Return || key == khy::Key::KeypadEnter)) {
             sendChat();
             return;
         }
-        if (!typingInChat && key == kke::Key::Space) finishTyping();
+        if (!typingInChat && key == khy::Key::Space) finishTyping();
         if (!typingInChat && digit >= 0) chooseDialog(digit);
     }
     if (m_screen == "loading" && m_progress >= 100.0f) setScreen("hud");
@@ -1003,4 +1003,4 @@ void ShowcaseModule::shutdown() {
     m_nav.reset();
 }
 
-} // namespace kke_demo
+} // namespace khy_demo

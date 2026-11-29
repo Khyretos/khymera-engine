@@ -1,8 +1,8 @@
-#include "kke/HumanBodyTypes.h"
+#include "khy/HumanBodyTypes.h"
 
 #include <algorithm>
 
-namespace kke {
+namespace khy {
 
 const std::vector<BodyType>& bodyTypes() {
     static const std::vector<BodyType> list = {
@@ -110,4 +110,4 @@ bool applyBodyType(Human& human, std::string_view bodyType) {
     return true;
 }
 
-} // namespace kke
+} // namespace khy

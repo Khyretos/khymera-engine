@@ -12,15 +12,15 @@ why: Kees wants to play the dungeon with a friend on another PC, and every onlin
 how: Each friend is drawn with the same starter player (a RemoteBody subclass) whose `drive` hook walks it to the network's state at their speed; the host owns the world, joiners ask (dg.ask) and act on the host's answer (dg.ev); the host decides every sword hit, testing a friend's swing against where its own partner stood when the friend's screen showed it (a 1 s hit history).
 purpose: Add online co-op to any game built on the starter player, and make lag-fair hits in any host-authoritative fight.
 settings:
-  - name: KKE_NET
+  - name: KHY_NET
     default: (off)
     range: host or join:ADDRESS
     does: hosts or joins at once (the title menu's Play > Host online and "Join <name>" do the same)
-  - name: KKE_OPTION_NETLOG
+  - name: KHY_OPTION_NETLOG
     default: 0
     range: 0 or 1
     does: logs each friend's body against where the network has them, once a second, and the world checksum every 5 s
-  - name: KKE_OPTION_SPAR_BOT
+  - name: KHY_OPTION_SPAR_BOT
     default: 0
     range: 0 or 1
     does: joined in a sparring host's game, closes in and swings by itself (tests, the two-window video)
@@ -67,8 +67,8 @@ Two windows on one PC:
 
 ```sh
 cd /media/development/Software/kk-engine/play
-KKE_NET=host KKE_NET_NAME=Kees ./kke demo dungeon
-KKE_NET=join:localhost KKE_NET_NAME=Friend KKE_OPTION_TOUR=1 KKE_NET_LAG=100 ./kke demo dungeon
+KHY_NET=host KHY_NET_NAME=Kees ./khy demo dungeon
+KHY_NET=join:localhost KHY_NET_NAME=Friend KHY_OPTION_TOUR=1 KHY_NET_LAG=100 ./khy demo dungeon
 ```
 
 Both logs print the same `dungeon: online world vN checksum ...` line for every N as

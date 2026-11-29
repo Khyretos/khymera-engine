@@ -1,14 +1,14 @@
 // Learned from, written anew (nothing copied):
 // - Jimenez 2014, "Next Generation Post Processing in Call of Duty: Advanced Warfare" (SIGGRAPH 2014, Advances in Real-Time
 //   Rendering in Games): the 13-tap downsample and the Karis average (weights 1 / (1 + luma)) against fireflies; the tent upsample.
-#include "kke/Bloom.h"
+#include "khy/Bloom.h"
 
-#include "kke/Index.h"
+#include "khy/Index.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 glm::vec3 BloomImage::at(int x, int y) const {
     return light[toIndex(std::clamp(y, 0, height - 1) * width + std::clamp(x, 0, width - 1))];
@@ -90,4 +90,4 @@ BloomImage bloom(const BloomImage& scene, const BloomSettings& settings) {
     return up;
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,8 +1,8 @@
-# Unpacks a build in the Windows test VM (run over SSH by tools/vm/kke_vm.py
-# windows-test, from the kke user's home folder, where the files were
-# copied). Makes kke-run\pkg (the package plus the tests folder, with
-# kke_tests.exe and its DLLs, as pkg\tests) and
-# kke-run\src (the source tree), and links the source tree at the path it
+# Unpacks a build in the Windows test VM (run over SSH by tools/vm/khy_vm.py
+# windows-test, from the khy user's home folder, where the files were
+# copied). Makes khy-run\pkg (the package plus the tests folder, with
+# khy_tests.exe and its DLLs, as pkg\tests) and
+# khy-run\src (the source tree), and links the source tree at the path it
 # had on the build machine: some tests read shaders, scenes and fonts from
 # there, the way release.yml does it on a Windows runner.
 param(
@@ -11,7 +11,7 @@ param(
     [Parameter(Mandatory = $true)][string]$SourceDir
 )
 $ErrorActionPreference = 'Stop'
-$run = Join-Path $HOME 'kke-run'
+$run = Join-Path $HOME 'khy-run'
 New-Item -ItemType Directory -Force "$run\results", "$run\unzip", "$run\src" | Out-Null
 
 # Windows' own tar.exe (bsdtar) reads zip files, much faster than Expand-Archive.
@@ -20,7 +20,7 @@ if ($LASTEXITCODE -ne 0) { throw "tar.exe could not unpack ${Package}: exit code
 $top = Get-ChildItem "$run\unzip" -Directory | Select-Object -First 1
 if (-not $top) { throw "$Package holds no folder" }
 Move-Item $top.FullName "$run\pkg"
-foreach ($f in 'games\kke_demo.exe', 'editor\kke_editor.exe', 'runtime\shaders', 'runtime\assets', 'benchmark\kke_benchmark.exe') {
+foreach ($f in 'games\khy_demo.exe', 'editor\khy_editor.exe', 'runtime\shaders', 'runtime\assets', 'benchmark\khy_benchmark.exe') {
     if (-not (Test-Path (Join-Path "$run\pkg" $f))) { throw "$f is missing from $Package" }
 }
 Copy-Item -Recurse $Tests "$run\pkg\tests"

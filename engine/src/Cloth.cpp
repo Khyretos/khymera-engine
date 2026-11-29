@@ -1,7 +1,7 @@
-// Credit: see kke/Cloth.h.
-#include "kke/Cloth.h"
+// Credit: see khy/Cloth.h.
+#include "khy/Cloth.h"
 
-#include "kke/Index.h"
+#include "khy/Index.h"
 
 #include <glm/geometric.hpp>
 
@@ -12,7 +12,7 @@
 #include <tuple>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -295,4 +295,4 @@ void clothShell(ClothDrawMesh& m, float offset, const std::vector<uint32_t>& bor
     }
 }
 
-} // namespace kke
+} // namespace khy

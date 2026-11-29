@@ -1,10 +1,10 @@
 // Task 173 follow-up: a themed dungeon can be finished. A walker (a disc of 0.4 m) starts at the spawn and has to
 // reach the boss, walking round every collider the layout makes (walls, gates, pieces that collide), picking up the
 // keys and bombs it passes and opening the gates they open. It knows nothing of the rule book's own trace.
-#include "kke/DungeonTheme.h"
-#include "kke/Gen.h"
-#include "kke/Kit.h"
-#include "kke/RigidWorld.h"
+#include "khy/DungeonTheme.h"
+#include "khy/Gen.h"
+#include "khy/Kit.h"
+#include "khy/RigidWorld.h"
 
 #include <gtest/gtest.h>
 
@@ -17,14 +17,14 @@
 #include <string>
 #include <vector>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 
 void useShipped() {
     static const bool once = [] {
-        gen::theme::setFolders({ std::filesystem::path(KKE_SOURCE_DIR) / "assets" / "themes" });
-        kit::setFolders({ std::filesystem::path(KKE_SOURCE_DIR) / "assets" / "kits" });
+        gen::theme::setFolders({ std::filesystem::path(KHY_SOURCE_DIR) / "assets" / "themes" });
+        kit::setFolders({ std::filesystem::path(KHY_SOURCE_DIR) / "assets" / "kits" });
         return true;
     }();
     (void)once;
@@ -176,7 +176,7 @@ struct Walker {
 };
 
 // The same walk with a real body: the level's walls and pieces are static Jolt boxes, a character controller
-// (kke::RigidWorld) is steered along the route a search finds, and a gate's boxes leave the world when its key is picked up.
+// (khy::RigidWorld) is steered along the route a search finds, and a gate's boxes leave the world when its key is picked up.
 struct RealRun {
     const gen::Layout& l;
     Walker w;

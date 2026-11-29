@@ -1,6 +1,6 @@
-#include "kke/MusicDirector.h"
+#include "khy/MusicDirector.h"
 
-#include "kke/Concat.h"
+#include "khy/Concat.h"
 
 #include <nlohmann/json.hpp>
 
@@ -8,7 +8,7 @@
 #include <cmath>
 #include <limits>
 
-namespace kke {
+namespace khy {
 
 using nlohmann::json;
 
@@ -648,4 +648,4 @@ std::vector<MusicDirector::Event> MusicDirector::takeEvents() {
     return out;
 }
 
-} // namespace kke
+} // namespace khy

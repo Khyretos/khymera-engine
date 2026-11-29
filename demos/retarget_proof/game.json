@@ -1,5 +1,5 @@
 {
-  "id": "engine.kke.retarget_proof",
+  "id": "engine.khy.retarget_proof",
   "title": "Khymera Retarget Proof",
   "description": "One clip each from UAL2, Mixamo and Mesh2Motion played on the Vitruvian body and the Synty mannequin, side by side, through retargetBySlots (the bones mapped by name, then by shape). Whatever packs are missing are left out and said so.",
   "version": "0.1.0",

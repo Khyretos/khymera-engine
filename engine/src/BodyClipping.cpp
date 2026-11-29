@@ -1,12 +1,12 @@
-#include "kke/BodyClipping.h"
+#include "khy/BodyClipping.h"
 
-#include "kke/AnimRig.h"
-#include "kke/Hitboxes.h"
+#include "khy/AnimRig.h"
+#include "khy/Hitboxes.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -179,4 +179,4 @@ std::vector<BodyClip> findBodyClipping(const BodyCapsules& body, const std::vect
     return out;
 }
 
-} // namespace kke
+} // namespace khy

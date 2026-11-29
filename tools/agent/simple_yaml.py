@@ -1,7 +1,7 @@
 """The YAML the assistant's config uses, read and written with the Python standard library alone.
 
 The play folder's Python has no PyYAML, and the assistant must work out of the box with a hand-written
-~/.config/kke/assistant.yaml. This reads the plain block style such a file uses: mappings, lists ("- a" and
+~/.config/khy/assistant.yaml. This reads the plain block style such a file uses: mappings, lists ("- a" and
 "- key: value" items), [a, b] and {a: 1} on one line, quoted and plain scalars, numbers, true/false/null,
 | and > text blocks, and # comments. Anchors, tags and multi-document files are refused with the line number.
 load() uses PyYAML when it is there, so a file in a style this doesn't read still works on a PC with PyYAML.

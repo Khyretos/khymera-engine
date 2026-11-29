@@ -17,17 +17,17 @@ For one platform the result is
         README.txt, LICENSE.txt, ...
     <out>/<platform>/<name>-<platform>.zip (.tar.gz on Linux)
 
-Nothing in it points at your PC: no KKE_ASSETS_DIR, no assets/ folder, no build tree.
+Nothing in it points at your PC: no KHY_ASSETS_DIR, no assets/ folder, no build tree.
 
 --assets: every file in the project's own assets/ pack folders (synty, animations, sounds,
 unity-store, mixamo) is cooked (docs/COOKED_ART.md) into runtime/assets/, with no recording run
 and nothing picked: if the project has it, it ships. Art from outside the project is gathered
 into it first (tools/project/gather_assets.py). Cooked files only open in the program of the bake
-that cooked them: they are cooked here with that bake's own kke_cook.
+that cooked them: they are cooked here with that bake's own khy_cook.
 
 --platform windows|android builds in a container (Docker, build-setup/docker-compose.yml) from
 any PC; --rebuild builds first. Paid art never goes out raw: tools/packaging/art_guard.sh and
-kke_cook --check run on the folder before it is packed. Each step prints one line; --json
+khy_cook --check run on the folder before it is packed. Each step prints one line; --json
 prints a JSON line at the end ({"ok", "folder", "archive", "files", "bytes"} or {"ok": false,
 "error"}); with --platform all or --game all it holds "results": [...].
 """
@@ -55,9 +55,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import runtime_layout  # what a download's or an export's runtime/ may hold
 
 ROOT = Path(__file__).resolve().parents[2]
-# Where the art packs, animations and sounds are (they are not in git): this checkout, or KKE_ASSET_ROOT when the
+# Where the art packs, animations and sounds are (they are not in git): this checkout, or KHY_ASSET_ROOT when the
 # tool runs from a worktree of it.
-ASSET_ROOT = Path(os.environ.get("KKE_ASSET_ROOT") or ROOT)
+ASSET_ROOT = Path(os.environ.get("KHY_ASSET_ROOT") or ROOT)
 SKIP_SUFFIXES = {".log", ".a", ".lib", ".exp", ".ilk", ".pdb"}
 ART_EXT = {".fbx", ".obj", ".gltf", ".glb", ".png", ".tga", ".jpg", ".jpeg", ".bmp", ".psd", ".sk", ".ktx2"}
 # Windows' own libraries: a program may import these without shipping them.
@@ -109,9 +109,9 @@ def bin_of(build):
 
 
 def cmake_tree(build):
-    """The CMake build folder `build` is in (KKE_BUILD, else the first folder up with a CMakeCache.txt), or None: an install has
+    """The CMake build folder `build` is in (KHY_BUILD, else the first folder up with a CMakeCache.txt), or None: an install has
     no build folder, only programs."""
-    named = os.environ.get("KKE_BUILD")
+    named = os.environ.get("KHY_BUILD")
     if named and (Path(named) / "CMakeCache.txt").is_file():
         return Path(named)
     for at in [Path(build).resolve(), *Path(build).resolve().parents]:
@@ -322,7 +322,7 @@ def pick_files(bin_dir, game, plat=None, manual=False):
 # ------------------------------------------------------------------ art tracing
 
 def suite_env(bin_dir, game):
-    """The environment kke_benchmark gives this program to play by itself (benchmark_suite.yaml), for the short
+    """The environment khy_benchmark gives this program to play by itself (benchmark_suite.yaml), for the short
     run that records which art it opens. {} for a program the suite does not know."""
     suite = bin_dir / "benchmark" / "benchmark_suite.yaml"
     if not suite.is_file():
@@ -403,7 +403,7 @@ def record_env(game):
         env = json.loads((folder / "game.json").read_text()).get("recordEnv") if folder else None
     except (OSError, ValueError, AttributeError):
         return {}
-    return {str(k): str(v) for k, v in env.items() if str(k).startswith("KKE_")} if isinstance(env, dict) else {}
+    return {str(k): str(v) for k, v in env.items() if str(k).startswith("KHY_")} if isinstance(env, dict) else {}
 
 
 def trace_run(game, build, assets_dir, seconds, say, trace_file, watch_dir, scripts=None):
@@ -413,21 +413,21 @@ def trace_run(game, build, assets_dir, seconds, say, trace_file, watch_dir, scri
     check = ROOT / "tools" / "check_game"
     env = dict(os.environ)
     env.update({
-        "KKE_ASSET_TRACE": str(trace_file),
-        "KKE_ASSETS_DIR": str(assets_dir),
+        "KHY_ASSET_TRACE": str(trace_file),
+        "KHY_ASSETS_DIR": str(assets_dir),
         # The scripts' catalog too (it otherwise reads only the project's own copies): every image the game asks for is in
         # these packs, and only what the run opens from them can be cooked into the export.
-        "KKE_RECORD_PACKS": str(assets_dir),
-        "KKE_ANIMATIONS_DIR": str(ASSET_ROOT / "assets" / "animations"),
-        "KKE_ASSET_ROOT": str(ASSET_ROOT),
-        "KKE_FULL_SPEED_IN_BACKGROUND": "1",
+        "KHY_RECORD_PACKS": str(assets_dir),
+        "KHY_ANIMATIONS_DIR": str(ASSET_ROOT / "assets" / "animations"),
+        "KHY_ASSET_ROOT": str(ASSET_ROOT),
+        "KHY_FULL_SPEED_IN_BACKGROUND": "1",
         "SDL_GAMECONTROLLER_IGNORE_DEVICES": "0x057e/0x0337",
         "SDL_JOYSTICK_IGNORE_DEVICES": "0x057e/0x0337",
     })
     env.update(suite_env(bin_dir, game))
     env.update(record_env(game))
     if scripts:  # a game of scripts runs as that project, with its game.json (a 2D game loads no 3D character, so its clips are not art it uses)
-        env["KKE_PROJECT_DIR"] = str(Path(scripts).parent)
+        env["KHY_PROJECT_DIR"] = str(Path(scripts).parent)
     env.pop("WAYLAND_DISPLAY", None)
     env["SDL_VIDEO_DRIVER"] = "x11"
     # An empty cache folder, like a friend's PC: with this PC's own (thumbnails, cooked textures) the run reads those and never
@@ -511,7 +511,7 @@ def use_project_folder(game, folder):
 
 def project_folder(game):
     """The folder --project-folder named for this game, else games/<name> or demos/<name> of this program, or the folder whose
-    CMakeLists.txt makes it (kke_demo is games/showcase)."""
+    CMakeLists.txt makes it (khy_demo is games/showcase)."""
     if game in PROJECT_FOLDERS:
         return PROJECT_FOLDERS[game]
     for kind in ("games", "demos"):
@@ -519,7 +519,7 @@ def project_folder(game):
             return ROOT / kind / game
     for kind in ("games", "demos"):
         for cm in sorted((ROOT / kind).glob("*/CMakeLists.txt")):
-            if re.search(rf"set\(GAME_NAME\s+{re.escape(game)}\s*\)|kke_add_game\(\s*{re.escape(game)}[\s)]", cm.read_text(errors="replace")):
+            if re.search(rf"set\(GAME_NAME\s+{re.escape(game)}\s*\)|khy_add_game\(\s*{re.escape(game)}[\s)]", cm.read_text(errors="replace")):
                 return cm.parent
     return None
 
@@ -656,7 +656,7 @@ def with_material_lists(source_root, lines):
     return art + lists
 
 
-def cook_assets(kke_cook, game, trace, assets_dir, work, say, scenes=()):
+def cook_assets(khy_cook, game, trace, assets_dir, work, say, scenes=()):
     """Cooks what the game opened into work/_cooked (its folders become runtime/assets/*): returns that folder."""
     cooked = work / "_cooked"
     if cooked.exists():
@@ -683,20 +683,20 @@ def cook_assets(kke_cook, game, trace, assets_dir, work, say, scenes=()):
             continue
         tfile = work / f"{key}.trace"
         tfile.write_text("\n".join(traces[key]) + "\n")
-        r = subprocess.run([str(kke_cook), "--root", str(root), "--out", str(cooked / key), "--trace", str(tfile)], capture_output=True, text=True)
+        r = subprocess.run([str(khy_cook), "--root", str(root), "--out", str(cooked / key), "--trace", str(tfile)], capture_output=True, text=True)
         if r.returncode != 0:
-            raise ExportError(f"kke_cook ({key}) failed:\n{(r.stdout + r.stderr)[-1500:]}")
+            raise ExportError(f"khy_cook ({key}) failed:\n{(r.stdout + r.stderr)[-1500:]}")
         say("  " + r.stdout.strip().splitlines()[-1])
-    sounds = Path(os.environ.get("KKE_SOUNDS_DIR") or ASSET_ROOT / "assets" / "sounds")
+    sounds = Path(os.environ.get("KHY_SOUNDS_DIR") or ASSET_ROOT / "assets" / "sounds")
     if (sounds / "sound_events.yaml").is_file():
-        cmd = [str(kke_cook), "--sounds", str(sounds), "--out", str(cooked / "sounds"), "--trace", str(trace)]
+        cmd = [str(khy_cook), "--sounds", str(sounds), "--out", str(cooked / "sounds"), "--trace", str(trace)]
         for ev in sound_events(game, sounds):
             cmd += ["--event", ev]
         r = subprocess.run(cmd, capture_output=True, text=True)
         if r.returncode != 0:
-            raise ExportError(f"kke_cook (sounds) failed:\n{(r.stdout + r.stderr)[-1500:]}")
+            raise ExportError(f"khy_cook (sounds) failed:\n{(r.stdout + r.stderr)[-1500:]}")
         say("  " + [x for x in r.stdout.strip().splitlines() if "sound file" in x][-1])
-    chk = subprocess.run([str(kke_cook), "--check", str(cooked)], capture_output=True, text=True)
+    chk = subprocess.run([str(khy_cook), "--check", str(cooked)], capture_output=True, text=True)
     if chk.returncode != 0:
         raise ExportError("something in the cooked art is not cooked:\n" + chk.stdout[-800:])
     return cooked
@@ -717,7 +717,7 @@ def own_art(assets):
     return out
 
 
-def cook_project(kke_cook, folders, work, say):
+def cook_project(khy_cook, folders, work, say):
     """Cooks every file of the project's own_art() folders into work/_cooked (they become runtime/assets/*)."""
     cooked = work / "_cooked"
     if cooked.exists():
@@ -727,21 +727,21 @@ def cook_project(kke_cook, folders, work, say):
         listing = work / f"{name}.trace"
         listing.write_text("\n".join(str(p) for p in files) + "\n")
         mapped = name == "sounds" and any((root / f"sound_events.{e}").is_file() for e in ("yaml", "yml", "json"))
-        cmd = [str(kke_cook)] + (["--sounds", str(root)] if mapped else ["--root", str(root)]) + ["--out", str(cooked / name), "--trace", str(listing)]
+        cmd = [str(khy_cook)] + (["--sounds", str(root)] if mapped else ["--root", str(root)]) + ["--out", str(cooked / name), "--trace", str(listing)]
         r = subprocess.run(cmd, capture_output=True, text=True)
         if r.returncode != 0:
-            raise ExportError(f"kke_cook ({name}) failed:\n{(r.stdout + r.stderr)[-1500:]}")
+            raise ExportError(f"khy_cook ({name}) failed:\n{(r.stdout + r.stderr)[-1500:]}")
         lines = r.stdout.strip().splitlines()
         say("  " + next((x for x in reversed(lines) if "cooked into" in x), lines[-1]))
         # Sounds the mapping names no event for still ship: they are in the project.
         rest = [p for p in files if mapped and not (cooked / name / p.relative_to(root)).exists() and not p.name.startswith("sound_events.")]
         if rest:
             listing.write_text("\n".join(str(p) for p in rest) + "\n")
-            r = subprocess.run([str(kke_cook), "--root", str(root), "--out", str(cooked / name), "--trace", str(listing)], capture_output=True, text=True)
+            r = subprocess.run([str(khy_cook), "--root", str(root), "--out", str(cooked / name), "--trace", str(listing)], capture_output=True, text=True)
             if r.returncode != 0:
-                raise ExportError(f"kke_cook ({name}, files without an event) failed:\n{(r.stdout + r.stderr)[-1500:]}")
+                raise ExportError(f"khy_cook ({name}, files without an event) failed:\n{(r.stdout + r.stderr)[-1500:]}")
             say(f"  and {len(rest)} more file(s) of {name}/ that no sound event names")
-    chk = subprocess.run([str(kke_cook), "--check", str(cooked)], capture_output=True, text=True)
+    chk = subprocess.run([str(khy_cook), "--check", str(cooked)], capture_output=True, text=True)
     if chk.returncode != 0:
         raise ExportError("something in the cooked art is not cooked:\n" + chk.stdout[-800:])
     return cooked
@@ -980,9 +980,9 @@ def art_leaks(folder):
             continue
         with open(p, "rb") as f:
             head = f.read(256)
-        if head[:8] == b"KKECOOK2":
+        if head[:8] == b"KHYCOOK2":
             continue
-        if re.fullmatch(r"runtime/assets/kits/[^/]+\.kit\.json", rel) and b'"format":"kke.kit"' in b"".join(head.split()):
+        if re.fullmatch(r"runtime/assets/kits/[^/]+\.kit\.json", rel) and b'"format":"khy.kit"' in b"".join(head.split()):
             continue
         leaks.append("./" + rel)
     return leaks
@@ -1119,7 +1119,7 @@ def cross_build(plat, game, say):
         raise ExportError(f"a {plat} export builds in Docker, and docker is not installed: docs/BAKING.md \"Once: Docker\" says how")
     say(f"building {game} for {plat} in its container (the first time makes the container: 10-30 minutes)")
     run_lines(["docker", "compose", "-f", str(ROOT / "build-setup" / "docker-compose.yml"), "run", "--rm", *disk_mounts(),
-               "-e", f"KKE_TARGET={game}", "-e", "RUN_TESTS=0", plat], say, f"the {plat} build")
+               "-e", f"KHY_TARGET={game}", "-e", "RUN_TESTS=0", plat], say, f"the {plat} build")
     return ROOT / "build-docker" / plat
 
 
@@ -1127,8 +1127,8 @@ def export_apk(build, game, out, version, say, cooked=None, manual=False):
     """One game's APK, packed in the Android container (it has the SDK: build_apk.py needs it; a PC usually does not)."""
     apk = out / "android" / f"{game}-{version}-android-arm64.apk"
     apk.parent.mkdir(parents=True, exist_ok=True)
-    # KKE_ANDROID_BUILD_DIR: the Android build tree lives on another disk (65 GB): the containers get it mounted where they expect it.
-    abuild = os.environ.get("KKE_ANDROID_BUILD_DIR")
+    # KHY_ANDROID_BUILD_DIR: the Android build tree lives on another disk (65 GB): the containers get it mounted where they expect it.
+    abuild = os.environ.get("KHY_ANDROID_BUILD_DIR")
     mount = disk_mounts() + (["-v", f"{abuild}:/src/build-docker/android"] if abuild else [])
     inside = None  # the build tree's path in the checkout, which the container mounts as /src
     for b, r in ((build.absolute(), ROOT.absolute()), (build.resolve(), ROOT.resolve())):  # first as named: build-docker/ may be a link
@@ -1197,7 +1197,7 @@ def package_appimage(game, out, version, say, verify=False):
     target.parent.mkdir(parents=True, exist_ok=True)
     say(f"packing {target.name} (tools/packaging/appimage_game.sh in the AppImage container)")
     run_lines(["docker", "run", "--rm", "-v", f"{ROOT}:/src:ro", "-v", f"{out.resolve()}:/work", "--entrypoint", "/src/tools/packaging/appimage_game.sh",
-               "kke-build-appimage", "--runtime", "/opt/appimage/runtime-x86_64", "--out", f"/work/appimage/{target.name}", "--title", game_title(game),
+               "khy-build-appimage", "--runtime", "/opt/appimage/runtime-x86_64", "--out", f"/work/appimage/{target.name}", "--title", game_title(game),
                f"/work/linux/{game}", game], say, "packing the AppImage")
     if not target.is_file():
         raise ExportError(f"appimage_game.sh finished but wrote no {target}")
@@ -1209,15 +1209,15 @@ def package_appimage(game, out, version, say, verify=False):
 
 
 def appimage_check(image, game, say, folder, frames=150, recorded=None):
-    """Runs the AppImage on its own (extracted, so no FUSE is needed) with KKE_EDITOR=1, KKE_LIVE=1 and F2 pressed: it must end
+    """Runs the AppImage on its own (extracted, so no FUSE is needed) with KHY_EDITOR=1, KHY_LIVE=1 and F2 pressed: it must end
     clean, say the editor is off, and read only inside itself or its data folder (~/.local/share/<game>)."""
     tape = image.parent / f"{game}.f2.tape"
     tape.write_text(F2_TAPE)
     trace = image.parent / f"{game}.appimage.trace"
     trace.unlink(missing_ok=True)
-    env = {"HOME": os.environ.get("HOME", "/tmp"), "PATH": os.environ.get("PATH", ""), "SDL_VIDEO_DRIVER": "x11", "KKE_EDITOR": "1", "KKE_LIVE": "1",
-           "KKE_INPUT_PLAYBACK": str(tape), "KKE_ASSET_TRACE": str(trace), "KKE_FULL_SPEED_IN_BACKGROUND": "1", "KKE_MAIN_MENU": "0", "KKE_SKIP_INTRO": "1",
-           "KKE_FIXED_DT": "60", "KKE_QUIT_AT_FRAME": str(frames), "KKE_WINDOW": "1280x720", "SDL_AUDIODRIVER": "dummy", **lavapipe_env(), **clean_cache_env(), **clean_data_env(), **scratch_env()}
+    env = {"HOME": os.environ.get("HOME", "/tmp"), "PATH": os.environ.get("PATH", ""), "SDL_VIDEO_DRIVER": "x11", "KHY_EDITOR": "1", "KHY_LIVE": "1",
+           "KHY_INPUT_PLAYBACK": str(tape), "KHY_ASSET_TRACE": str(trace), "KHY_FULL_SPEED_IN_BACKGROUND": "1", "KHY_MAIN_MENU": "0", "KHY_SKIP_INTRO": "1",
+           "KHY_FIXED_DT": "60", "KHY_QUIT_AT_FRAME": str(frames), "KHY_WINDOW": "1280x720", "SDL_AUDIODRIVER": "dummy", **lavapipe_env(), **clean_cache_env(), **clean_data_env(), **scratch_env()}
     cache_dir = env["XDG_CACHE_HOME"]
     r = run_timed(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", str(image), "--appimage-extract-and-run"], env, 1500, f"{game} (AppImage check)")
     log = r.stdout + r.stderr
@@ -1256,14 +1256,14 @@ def export_web(game, out, version, say, rebuild=True):
     if not shutil.which("emcc") or not shutil.which("emcmake"):
         raise ExportError("the web export needs Emscripten (emsdk) on this PC, and emcc was not found: install it once, docs/WEB.md \"Build and export\" says how")
     host = project_host(game)
-    build = Path(os.environ.get("KKE_WEB_BUILD_DIR") or ROOT / "build-web")
+    build = Path(os.environ.get("KHY_WEB_BUILD_DIR") or ROOT / "build-web")
     program = game
     if host and not (ROOT / "games" / game / "CMakeLists.txt").is_file() and not (ROOT / "demos" / game / "CMakeLists.txt").is_file():
         program = host  # a New project is only scripts and data: the browser runs them in the host's web build
         say(f"{game} is a project that runs in {host}: its own files go into the web build of {host}")
     if not (build / "build.ninja").is_file():
         say("configuring the web build (emcmake cmake --preset web): the first time takes a while")
-        run_lines(["emcmake", "cmake", "--preset", "web"] + (["-B", str(build)] if os.environ.get("KKE_WEB_BUILD_DIR") else []), say, "configuring the web build")
+        run_lines(["emcmake", "cmake", "--preset", "web"] + (["-B", str(build)] if os.environ.get("KHY_WEB_BUILD_DIR") else []), say, "configuring the web build")
     if rebuild or not list(build.glob(f"bin/**/{program}.wasm")):
         say(f"building {program} for the browser (cmake --build {build} --target {program}): the first time compiles every library to WebAssembly")
         run_lines(["cmake", "--build", str(build), "--target", program], say, "the web build")
@@ -1293,8 +1293,8 @@ def default_trace_build():
 
 
 def find_cooker(bin_dir):
-    """bin_dir's kke_cook, or None (a download leaves it out: it cooks with the key of the bake that built it)."""
-    for name in ("kke_cook", "kke_cook.exe"):
+    """bin_dir's khy_cook, or None (a download leaves it out: it cooks with the key of the bake that built it)."""
+    for name in ("khy_cook", "khy_cook.exe"):
         cand = bin_dir / "tools" / name if bin_dir else None
         if cand and cand.is_file() and os.access(cand, os.X_OK):
             return cand
@@ -1318,7 +1318,7 @@ def cooker_tag(cooker):
 
 
 def matching_cooker(bin_dir, trace_bin):
-    """The kke_cook that cooks for the programs in bin_dir (they are of one bake: the same key; a Windows build is
+    """The khy_cook that cooks for the programs in bin_dir (they are of one bake: the same key; a Windows build is
     cooked by its bake's Linux twin), or None."""
     want = art_tag(bin_dir)
     for d in (bin_dir, ROOT / "build-docker" / "linux" / "bin", trace_bin):
@@ -1332,10 +1332,10 @@ LOOSE = "the game's pictures, models and sounds go in as they are, so anyone can
 
 
 def seal(folder, cooker, say):
-    """Every picture, model, animation and sound of the exported folder into runtime/assets.kkpack (kke/AssetBundle.h);
+    """Every picture, model, animation and sound of the exported folder into runtime/assets.kkpack (khy/AssetBundle.h);
     each stays behind as an empty file of the same name. False, with a warning, where there is no cooking tool."""
     if cooker is None:
-        say(f"!! LOOSE ASSETS: this copy of the engine has no art cooking tool for these programs (tools/kke_cook), so {LOOSE}")
+        say(f"!! LOOSE ASSETS: this copy of the engine has no art cooking tool for these programs (tools/khy_cook), so {LOOSE}")
         return False
     r = subprocess.run([str(cooker), "--bundle", str(folder / "runtime")], capture_output=True, text=True)
     if r.returncode != 0:
@@ -1390,17 +1390,17 @@ def dungeons_missing(game):
 def has_art_to_cook(trace_file, assets_dir):
     """True when the recording run opened a file of the licensed packs (art, animations) or the PC has a sound library."""
     roots = [r.resolve() for r in asset_roots(assets_dir).values()]
-    sounds = Path(os.environ.get("KKE_SOUNDS_DIR") or ASSET_ROOT / "assets" / "sounds")
+    sounds = Path(os.environ.get("KHY_SOUNDS_DIR") or ASSET_ROOT / "assets" / "sounds")
     if (sounds / "sound_events.yaml").is_file():
         return True
     return any(Path(line).resolve().is_relative_to(r) for line in read_trace(trace_file) for r in roots)
 
 
-def kke_cook_for(build_bin):
-    cand = build_bin / "tools" / "kke_cook"
+def khy_cook_for(build_bin):
+    cand = build_bin / "tools" / "khy_cook"
     if cand.is_file() and os.access(cand, os.X_OK):
         return cand
-    raise ExportError(f"no kke_cook program in {build_bin}/tools: build it (it cooks the art with this bake's key)")
+    raise ExportError(f"no khy_cook program in {build_bin}/tools: build it (it cooks the art with this bake's key)")
 
 
 # The big shared folders of runtime/assets that an export may cut down to what the recording run touched. Everything else
@@ -1509,7 +1509,7 @@ def clean_cache_env():
     """XDG_CACHE_HOME for a check run: an empty cache folder, like a friend's PC has. The engine's model cache of this PC remembers the
     paths of textures it found while developing (the global assets/), and an exported game that hits such an entry would read them.
     The folder is removed by cleanup_temp() once the game's export is through."""
-    d = tempfile.mkdtemp(prefix="kke-check-cache-")
+    d = tempfile.mkdtemp(prefix="khy-check-cache-")
     _TEMP_DIRS.append(d)
     return {"XDG_CACHE_HOME": d}
 
@@ -1518,14 +1518,14 @@ def clean_data_env():
     """XDG_DATA_HOME for a check run: an empty folder for the player's own files, like a friend's PC has. Saves and hand
     edits this PC made while developing (a town's blueprint edits) would otherwise be read by the exported game. Removed
     by cleanup_temp()."""
-    d = tempfile.mkdtemp(prefix="kke-check-data-")
+    d = tempfile.mkdtemp(prefix="khy-check-data-")
     _TEMP_DIRS.append(d)
     return {"XDG_DATA_HOME": d}
 
 
 def scratch_env():
     """TMPDIR for an AppImage run: the AppImage unpacks itself there (hundreds of MB), removed by cleanup_temp()."""
-    d = tempfile.mkdtemp(prefix="kke-appimage-")
+    d = tempfile.mkdtemp(prefix="khy-appimage-")
     _TEMP_DIRS.append(d)
     return {"TMPDIR": d}
 
@@ -1639,15 +1639,15 @@ def launcher(folder, game):
 
 
 def isolation_check(folder, game, say, frames=240, recorded=None):
-    """Starts the exported Linux program on its own (hidden display, no KKE_* settings, KKE_ASSET_TRACE on) and fails
+    """Starts the exported Linux program on its own (hidden display, no KHY_* settings, KHY_ASSET_TRACE on) and fails
     when it opens one file outside its folder, or logs a warning or error that is not the PC's (software GPU)."""
     exe = launcher(folder, game)
     trace = folder.parent / f"{game}.isolation.trace"
     if trace.exists():
         trace.unlink()
-    env = {"HOME": os.environ.get("HOME", "/tmp"), "PATH": os.environ.get("PATH", ""), "SDL_VIDEO_DRIVER": "x11", "KKE_ASSET_TRACE": str(trace),
-           "KKE_FULL_SPEED_IN_BACKGROUND": "1", "KKE_MAIN_MENU": "0", "KKE_SKIP_INTRO": "1", "KKE_FIXED_DT": "60", "KKE_QUIT_AT_FRAME": str(frames),
-           "KKE_WINDOW": "1280x720", "SDL_AUDIODRIVER": "dummy", **lavapipe_env(), **clean_cache_env(), **clean_data_env()}
+    env = {"HOME": os.environ.get("HOME", "/tmp"), "PATH": os.environ.get("PATH", ""), "SDL_VIDEO_DRIVER": "x11", "KHY_ASSET_TRACE": str(trace),
+           "KHY_FULL_SPEED_IN_BACKGROUND": "1", "KHY_MAIN_MENU": "0", "KHY_SKIP_INTRO": "1", "KHY_FIXED_DT": "60", "KHY_QUIT_AT_FRAME": str(frames),
+           "KHY_WINDOW": "1280x720", "SDL_AUDIODRIVER": "dummy", **lavapipe_env(), **clean_cache_env(), **clean_data_env()}
     cache_dir = env["XDG_CACHE_HOME"]
     r = run_timed(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", str(exe)], env, 1200, f"{game} (isolation check)")
     log = r.stdout + r.stderr
@@ -1664,18 +1664,18 @@ def isolation_check(folder, game, say, frames=240, recorded=None):
     say(f"  isolation check: {game} ran {frames} frames, opened {len(trace.read_text().splitlines()) if trace.exists() else 0} art files, all inside its own folder, no warnings")
 
 
-F2_TAPE = "kke-input-tape 1\n30 keydown 59 1073741883 0 0\n32 keyup 59 1073741883 0 0\n60 keydown 59 1073741883 0 0\n62 keyup 59 1073741883 0 0\n70 keydown 53 96 2 0\n72 keyup 53 96 2 0\n"
+F2_TAPE = "khy-input-tape 1\n30 keydown 59 1073741883 0 0\n32 keyup 59 1073741883 0 0\n60 keydown 59 1073741883 0 0\n62 keyup 59 1073741883 0 0\n70 keydown 53 96 2 0\n72 keyup 53 96 2 0\n"
 
 
 def editor_probe(folder, game, say, frames=150):
-    """An exported game must never open the editor: starts it with KKE_EDITOR=1 and KKE_LIVE=1 set and F2 pressed twice by an
+    """An exported game must never open the editor: starts it with KHY_EDITOR=1 and KHY_LIVE=1 set and F2 pressed twice by an
     input tape, and fails unless the log says the editor is off and no editor line shows (docs/EXPORT.md)."""
     exe = launcher(folder, game)
     tape = folder.parent / f"{game}.f2.tape"
     tape.write_text(F2_TAPE)
-    env = {"HOME": os.environ.get("HOME", "/tmp"), "PATH": os.environ.get("PATH", ""), "SDL_VIDEO_DRIVER": "x11", "KKE_EDITOR": "1", "KKE_LIVE": "1",
-           "KKE_INPUT_PLAYBACK": str(tape), "KKE_FULL_SPEED_IN_BACKGROUND": "1", "KKE_MAIN_MENU": "0", "KKE_SKIP_INTRO": "1", "KKE_FIXED_DT": "60",
-           "KKE_QUIT_AT_FRAME": str(frames), "KKE_WINDOW": "1280x720", "SDL_AUDIODRIVER": "dummy", **lavapipe_env(), **clean_cache_env()}
+    env = {"HOME": os.environ.get("HOME", "/tmp"), "PATH": os.environ.get("PATH", ""), "SDL_VIDEO_DRIVER": "x11", "KHY_EDITOR": "1", "KHY_LIVE": "1",
+           "KHY_INPUT_PLAYBACK": str(tape), "KHY_FULL_SPEED_IN_BACKGROUND": "1", "KHY_MAIN_MENU": "0", "KHY_SKIP_INTRO": "1", "KHY_FIXED_DT": "60",
+           "KHY_QUIT_AT_FRAME": str(frames), "KHY_WINDOW": "1280x720", "SDL_AUDIODRIVER": "dummy", **lavapipe_env(), **clean_cache_env()}
     r = run_timed(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", str(exe)], env, 1200, f"{game} (editor probe)")
     log = r.stdout + r.stderr
     tape.unlink(missing_ok=True)
@@ -1685,7 +1685,7 @@ def editor_probe(folder, game, say, frames=150):
     if r.returncode != 0 or not said or seen or not panels_off:
         raise ExportError(f"{game}: the editor or the developer panels are reachable in this exported game (exit {r.returncode}; editor off: {said}; "
                           f"panels off or opted in: {panels_off}; editor lines: {seen[:3]})")
-    say(f"  editor probe: {game} with KKE_EDITOR=1, KKE_LIVE=1 and F2 pressed twice: no editor, no live link")
+    say(f"  editor probe: {game} with KHY_EDITOR=1, KHY_LIVE=1 and F2 pressed twice: no editor, no live link")
 
 
 def export(build, game, out, version, plat, rebuild, say, assets=False, assets_dir=None, seconds=40, trace_build=None, verify=False, console=False, debug_tools=False, label=None, manual=False, loose=False, exclude=None):
@@ -1720,9 +1720,9 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
         raise ExportError(f"{program} is not built in {bin_dir} (built: {', '.join(sorted(programs(bin_dir))) or 'none'})")
     keep = None
     cooked = None
-    named_packs = assets_dir or os.environ.get("KKE_ASSETS_DIR")
+    named_packs = assets_dir or os.environ.get("KHY_ASSETS_DIR")
     if assets and not named_packs and not any(r.is_dir() for r in asset_roots(ASSET_ROOT / "assets" / "synty").values()) \
-            and not (Path(os.environ.get("KKE_SOUNDS_DIR") or ASSET_ROOT / "assets" / "sounds") / "sound_events.yaml").is_file():
+            and not (Path(os.environ.get("KHY_SOUNDS_DIR") or ASSET_ROOT / "assets" / "sounds") / "sound_events.yaml").is_file():
         # A download or an install with no packs and no sound library of its own: there is nothing 'Include assets' could add.
         say(f"  no art packs and no sound library on this PC (looked in {ASSET_ROOT / 'assets'}): {game} is packed with its own files only")
         assets = False
@@ -1740,7 +1740,7 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
         else:
             cooker = matching_cooker(bin_dir, bin_of(tb))
             if not cooker:
-                raise ExportError("this copy of the engine has no art cooking tool (tools/kke_cook), so the project's art can't go inside: "
+                raise ExportError("this copy of the engine has no art cooking tool (tools/khy_cook), so the project's art can't go inside: "
                                   "untick 'Include assets', or export from an engine built from source (docs/COOKED_ART.md)")
             cooked = cook_project(cooker, folders, work, say)
     if plat == "android":
@@ -1779,12 +1779,12 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
     if left:  # left out on purpose (a game to publish): said where it cannot be missed
         say(f"!! WITHOUT ITS ART: {left}. To send it with the art, tick 'Include assets' (--assets)")
     # Project isolation (docs/ISOLATION.md): this program reads only its own runtime/ folder.
-    if lua_only:  # the program is another game's: say whose folder holds this game's game.json and scripts (kke RuntimeFolder)
+    if lua_only:  # the program is another game's: say whose folder holds this game's game.json and scripts (khy RuntimeFolder)
         (folder / "runtime" / "project").write_text(f"games/{program}\n")
     (folder / "runtime" / "isolated").write_text("This game reads only the files in this folder: nothing from the PC it was made on.\n")
     if debug_tools or opted_in_debug_tools(game):  # game.json "debugTools": true (or --debug-tools): the panels stay, Ctrl+`
         (folder / "runtime" / "debug-tools").write_text("This game kept its developer panels (Ctrl+`: the Lua console and the node viewer). Delete this file to remove them.\n")
-    if console and plat == "windows":  # "Show debug console": the program opens a console every time (kke::platform::captureConsoleOutput)
+    if console and plat == "windows":  # "Show debug console": the program opens a console every time (khy::platform::captureConsoleOutput)
         (folder / "runtime" / "console").write_text("A file called console in this folder makes the game open a console window with its log. Delete it to turn that off.\n")
     strip_programs(folder, plat, say)
     for name in dungeons_missing(game):
@@ -1798,7 +1798,7 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
     if not any((folder / "runtime" / "assets" / "sounds").glob("sound_events.*")):
         say("  sound: no sound library goes in this export (it has none of the engine's steps, impacts or menu sounds); "
             "sound files in the game's own folder are in. docs/AUDIO.md \"Sound library\"")
-    # One sealed file for everything the game shows and plays (kke/AssetBundle.h), unless the person asked for loose files.
+    # One sealed file for everything the game shows and plays (khy/AssetBundle.h), unless the person asked for loose files.
     sealed = False
     if loose:
         say(f"  loose assets asked for: apart from cooked pack art, {LOOSE}")
@@ -1826,7 +1826,7 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--build", default=None, help="the build folder (it holds bin/); default: this PC's build, or build-docker/<platform>/")
-    ap.add_argument("--game", required=True, help="the program's name, e.g. kke_demo or climb_race; or 'all'")
+    ap.add_argument("--game", required=True, help="the program's name, e.g. khy_demo or climb_race; or 'all'")
     ap.add_argument("--project-folder", default=None, help="the folder of the project --game names, wherever it is (default: games/<name> or demos/<name> of the engine)")
     ap.add_argument("--out", default=str(ROOT / "dist"), help="where <platform>/<name>/ and the archive go")
     ap.add_argument("--version", default="dev", help="put in README.txt: letters, digits, '.', '_', '-'")
@@ -1835,7 +1835,7 @@ def main(argv=None):
                     help="host: the build this PC runs (default; its folder is this-pc/); linux, windows, android (built in Docker from any PC); appimage (one file, from the Linux folder) and msi (a Windows installer, from the Windows folder); a comma list, e.g. host,windows,msi; or all")
     ap.add_argument("--assets", action="store_true", help="put every asset in the project's own assets/ folder inside it, cooked (private: for friends)")
     ap.add_argument("--loose-assets", action="store_true", help="leave the game's pictures, models and sounds as separate files anyone can open (only when their licences allow that; cooked pack art stays cooked). Default: one sealed file, runtime/assets.kkpack")
-    ap.add_argument("--assets-dir", default=None, help="the Synty packs folder (default: $KKE_ASSETS_DIR, else assets/synty)")
+    ap.add_argument("--assets-dir", default=None, help="the Synty packs folder (default: $KHY_ASSETS_DIR, else assets/synty)")
     ap.add_argument("--seconds", type=int, default=40, help="how long the art recording run lasts (default 40)")
     ap.add_argument("--host-build", default=None, help="the build folder of 'host' when several platforms are asked (the editor's own build); its folder is <out>/this-pc/")
     ap.add_argument("--trace-build", default=None, help="the Linux build the recording runs (default build-release, else build)")
@@ -1867,7 +1867,7 @@ def main(argv=None):
         out = Path(a.out)
         try:
             out.mkdir(parents=True, exist_ok=True)
-            probe = out / ".kke-can-write"
+            probe = out / ".khy-can-write"
             probe.write_text("")
             probe.unlink()
         except OSError as e:
@@ -1922,14 +1922,14 @@ def main(argv=None):
                     r["label"] = label
                     results.append(r)
                 continue
-            if plat == "android" and os.environ.get("KKE_ANDROID_BUILD_DIR"):
-                forced = Path(os.environ["KKE_ANDROID_BUILD_DIR"])
+            if plat == "android" and os.environ.get("KHY_ANDROID_BUILD_DIR"):
+                forced = Path(os.environ["KHY_ANDROID_BUILD_DIR"])
             docker_tree = ROOT / "build-docker" / plat
             if forced:
                 build = forced
             elif a.build and len(plats) == 1:
                 build = Path(a.build)
-            elif (docker_tree / "bin").is_dir() and (plat != host_platform() or (docker_tree / "bin" / "tools" / "kke_cook").is_file()):
+            elif (docker_tree / "bin").is_dir() and (plat != host_platform() or (docker_tree / "bin" / "tools" / "khy_cook").is_file()):
                 build = docker_tree  # tools/bake's container builds: one build id for every platform, so the art cooks once
             elif plat == host_platform():
                 build = default_trace_build()

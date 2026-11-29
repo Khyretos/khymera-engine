@@ -81,7 +81,7 @@ touch screen (the pictures are Xelu's free prompts):
   button that isn't an action ("press A to join").
 - Give your actions a controller button (`input.define`'s fourth
   argument) or pads show nothing for them.
-- Try it without a controller: `KKE_PROMPT_STYLE=playstation` starts the
+- Try it without a controller: `KHY_PROMPT_STYLE=playstation` starts the
   game showing PlayStation prompts.
 
 ## Binding in C++: pads, holds, chords and axes
@@ -99,8 +99,8 @@ Call it from your module's `init`, after the standard actions, then save
 them as the defaults the settings screen resets to:
 
 ```cpp
-kke::InputMap& in = m_input->map(0); // player 0; split screen has more
-kke::InputModule::defineCharacterActions(in);
+khy::InputMap& in = m_input->map(0); // player 0; split screen has more
+khy::InputModule::defineCharacterActions(in);
 cookbook::addCookbookBindings(in);
 m_input->commitDefaults();
 ```

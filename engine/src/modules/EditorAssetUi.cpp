@@ -5,17 +5,17 @@
 // guess (Kees, 2026-11-22: weapons held reversed; "what is up, down, left or right"). Saves with no code.
 //
 // Double-clicking a model in the scene (or right-click > View asset) opens this view on it.
-#include "kke/modules/EditorModule.h"
+#include "khy/modules/EditorModule.h"
 
 #include "EditorWindows.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/EditorView.h"
-#include "kke/Interactions.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/EditorView.h"
+#include "khy/Interactions.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/modules/ScriptModule.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -25,7 +25,7 @@
 #include <filesystem>
 #include <string>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 using Kind = EditorModule::Item::Kind;
@@ -357,4 +357,4 @@ void EditorModule::assetOverlay(gui::DrawList dl, const glm::mat4& viewProj, con
     dl.addCircleFilled(glm::vec2(c.x, c.y), fs * 0.2f, ui::colour(ui::Colour::Mist));
 }
 
-} // namespace kke
+} // namespace khy

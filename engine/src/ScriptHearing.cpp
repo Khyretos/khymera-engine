@@ -1,14 +1,14 @@
-// hearing.* and door.* for Lua (task 210, kke/Hearing.h, kke/Door.h, docs/api/lua/hearing.yaml, door.yaml).
+// hearing.* and door.* for Lua (task 210, khy/Hearing.h, khy/Door.h, docs/api/lua/hearing.yaml, door.yaml).
 //
 //   hearing.grid(rows, 4.0)                       -- zones and portals from the level's glyphs
 //   hearing.listen(7, guardPos, { radius = 25 })  -- the guard listens over 25 m (a voice)
 //   for _, h in ipairs(hearing.noise(doorPos, 105)) do ... h.id, h.level, h.from ... end
 //   local d = door.add { hinge = Vec(0, 0, 4), yaw = 0, lock = "rusty" }
 //   local f = door.step(d, { hold = true, stick = 1, player = player.pos }, dt)   -- f.say, f.noise
-#include "kke/Door.h"
-#include "kke/Hearing.h"
-#include "kke/LuaAux.h"
-#include "kke/ScriptVM.h"
+#include "khy/Door.h"
+#include "khy/Hearing.h"
+#include "khy/LuaAux.h"
+#include "khy/ScriptVM.h"
 
 #include <lua.h>
 
@@ -17,7 +17,7 @@
 #include <memory>
 #include <string>
 
-namespace kke::hearing {
+namespace khy::hearing {
 
 namespace {
 
@@ -343,4 +343,4 @@ void bindLua(ScriptVM& vm, std::function<float(const glm::vec3&, const glm::vec3
     });
 }
 
-} // namespace kke::hearing
+} // namespace khy::hearing

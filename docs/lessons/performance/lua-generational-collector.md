@@ -9,10 +9,10 @@ tasks: [109]
 tags: [performance, lua, garbage, scripting]
 what: Scripts that make a small table every frame spent their time in Lua's incremental collector.
 why: A vector or table per frame is the usual script pattern; a faster collector gives frame time back to the game.
-how: ScriptVM can run Lua's generational collector (Limits::generationalGc, or KKE_LUA_GC=generational for any game); off by default until the PC's frame times say it is better.
-purpose: If a script makes many short-lived tables, try KKE_LUA_GC=generational and compare the frame time.
+how: ScriptVM can run Lua's generational collector (Limits::generationalGc, or KHY_LUA_GC=generational for any game); off by default until the PC's frame times say it is better.
+purpose: If a script makes many short-lived tables, try KHY_LUA_GC=generational and compare the frame time.
 settings:
-  - name: KKE_LUA_GC
+  - name: KHY_LUA_GC
     default: incremental
     range: incremental or generational
     does: Picks Lua's garbage collector for the run (developer builds); wins over the C++ setting.
@@ -25,11 +25,11 @@ The engine never called `lua_gc`, so every game used Lua's incremental collector
 
 ## The fix
 
-`ScriptVM::Limits::generationalGc` and `KKE_LUA_GC` select the generational collector (`lua_gc(L, LUA_GCGEN)`); `ScriptVM::collector()` reads the mode. Same script, same result, 25.7 ms (10% less). Default unchanged.
+`ScriptVM::Limits::generationalGc` and `KHY_LUA_GC` select the generational collector (`lua_gc(L, LUA_GCGEN)`); `ScriptVM::collector()` reads the mode. Same script, same result, 25.7 ms (10% less). Default unchanged.
 
 ## How to check it
 
-`ScriptVMCollector.*` (mode defaults, the switch wins, both modes give one answer). Timing: `ScriptVMCollector.DISABLED_PrintsTheTimeInBothModes`; on the PC run the showcase and first_lua_game with `KKE_LUA_GC=generational` and without.
+`ScriptVMCollector.*` (mode defaults, the switch wins, both modes give one answer). Timing: `ScriptVMCollector.DISABLED_PrintsTheTimeInBothModes`; on the PC run the showcase and first_lua_game with `KHY_LUA_GC=generational` and without.
 
 ## Lesson
 

@@ -1,5 +1,5 @@
 #version 450
-// kke::ModelModule::setToon's outline: the inverted hull. model.vert's
+// khy::ModelModule::setToon's outline: the inverted hull. model.vert's
 // inputs and push constants; the mesh is pushed out along its normals by
 // material.z metres (more for far away things, so the line stays visible
 // but never fattens on a close-up), and the pipeline draws only back faces.
@@ -19,7 +19,7 @@ layout(push_constant) uniform PushConstants {
 
 struct GPULight { vec4 directionOrPosition; vec4 colorIntensity; vec4 params; };
 layout(set = 0, binding = 0) uniform LightingUBO {
-    GPULight lights[16]; // kke::Lighting::kMaxLights
+    GPULight lights[16]; // khy::Lighting::kMaxLights
     vec4 ambient;
     vec4 cameraPos;
     mat4 lightViewProj;

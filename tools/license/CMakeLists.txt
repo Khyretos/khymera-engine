@@ -1,2 +1,2 @@
-add_executable(kke_license main.cpp)
-target_link_libraries(kke_license PRIVATE kke_engine)
+add_executable(khy_license main.cpp)
+target_link_libraries(khy_license PRIVATE khy_engine)

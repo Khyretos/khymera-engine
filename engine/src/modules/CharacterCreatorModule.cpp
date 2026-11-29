@@ -1,31 +1,31 @@
-#include "kke/Timers.h"
-#include "kke/Parse.h"
-#include "kke/Platform.h"
-#include "kke/UserData.h"
-#include "kke/RuntimeFolder.h"
-#include "kke/modules/CharacterCreatorModule.h"
-#include "kke/ui/Page.h"
+#include "khy/Timers.h"
+#include "khy/Parse.h"
+#include "khy/Platform.h"
+#include "khy/UserData.h"
+#include "khy/RuntimeFolder.h"
+#include "khy/modules/CharacterCreatorModule.h"
+#include "khy/ui/Page.h"
 
-#include "kke/AnimRig.h"
-#include "kke/AnimeRenderer.h"
-#include "kke/Application.h"
-#include "kke/AssetCatalog.h"
-#include "kke/Cloth.h"
-#include "kke/DevTools.h"
-#include "kke/HairRenderer.h"
-#include "kke/HumanBodyTypes.h"
-#include "kke/HumanClothes.h"
-#include "kke/HumanEyes.h"
-#include "kke/HumanHair.h"
-#include "kke/Log.h"
-#include "kke/ModelAsset.h"
-#include "kke/Outfit.h"
-#include "kke/Random.h"
-#include "kke/RigidWorld.h"
-#include "kke/SphereImpostors.h"
-#include "kke/VrmSprings.h"
-#include "kke/modules/OrbitCameraModule.h"
-#include "kke/modules/UiModule.h"
+#include "khy/AnimRig.h"
+#include "khy/AnimeRenderer.h"
+#include "khy/Application.h"
+#include "khy/AssetCatalog.h"
+#include "khy/Cloth.h"
+#include "khy/DevTools.h"
+#include "khy/HairRenderer.h"
+#include "khy/HumanBodyTypes.h"
+#include "khy/HumanClothes.h"
+#include "khy/HumanEyes.h"
+#include "khy/HumanHair.h"
+#include "khy/Log.h"
+#include "khy/ModelAsset.h"
+#include "khy/Outfit.h"
+#include "khy/Random.h"
+#include "khy/RigidWorld.h"
+#include "khy/SphereImpostors.h"
+#include "khy/VrmSprings.h"
+#include "khy/modules/OrbitCameraModule.h"
+#include "khy/modules/UiModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -45,7 +45,7 @@
 #include <stdexcept>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -177,7 +177,7 @@ const std::vector<HairColour>& hairColours() {
     return c;
 }
 
-// The hairstyles on the Hair tab: kke::hairstyleOnHead names and types.
+// The hairstyles on the Hair tab: khy::hairstyleOnHead names and types.
 const std::vector<std::pair<const char*, const char*>>& hairChoices() {
     static const std::vector<std::pair<const char*, const char*>> c = {
         { "", "None" },
@@ -202,12 +202,12 @@ const std::vector<std::pair<const char*, const char*>>& hairChoices() {
 constexpr int kHairGuides = 320;
 
 std::string uiRoot() {
-    if (const char* env = dev::env("KKE_CREATOR_UI")) {
+    if (const char* env = dev::env("KHY_CREATOR_UI")) {
         std::string root = env;
         if (!root.empty() && root.back() != '/') root += '/';
         return root;
     }
-    const char* base = kke::runtimeBasePath();
+    const char* base = khy::runtimeBasePath();
     const std::string dir = findAssetFolder("assets/ui/character_creator", {}, base ? base : "");
     return dir.empty() ? std::string() : dir + "/";
 }
@@ -254,14 +254,14 @@ void CharacterCreatorModule::init(Application& app) {
     if (!m_ui || !m_ui->running() || !m_models)
         throw std::runtime_error("CharacterCreatorModule needs a UiModule and a ModelModule added before it");
 
-    const char* base = kke::runtimeBasePath();
+    const char* base = khy::runtimeBasePath();
     std::vector<std::string> searched;
-    const std::string dir = findAssetFolder("assets/humans", { "KKE_HUMANS_DIR" }, base ? base : "", &searched);
+    const std::string dir = findAssetFolder("assets/humans", { "KHY_HUMANS_DIR" }, base ? base : "", &searched);
     if (dir.empty()) throw std::runtime_error("CharacterCreatorModule: assets/humans/makehuman.kkhpack not found (docs/HUMANS.md)");
     m_humansDir = dir;
     // CharMorph's Vitruvian body (docs/HUMANS.md) when the pack is there, MakeHuman's own base mesh when not
-    // (or KKE_HUMAN_BODY=makehuman): the same sliders, rig and helper meshes on a finer, better-formed body.
-    const bool makehuman = std::string(dev::env("KKE_HUMAN_BODY") ? dev::env("KKE_HUMAN_BODY") : "") == "makehuman";
+    // (or KHY_HUMAN_BODY=makehuman): the same sliders, rig and helper meshes on a finer, better-formed body.
+    const bool makehuman = std::string(dev::env("KHY_HUMAN_BODY") ? dev::env("KHY_HUMAN_BODY") : "") == "makehuman";
     const bool vitruvian = !makehuman && std::filesystem::exists(dir + "/vitruvian.kkhpack");
     m_skinPrefix = vitruvian ? "vitruvian_" : "";
     m_pack = std::make_unique<HumanPack>(HumanPack::load(dir + (vitruvian ? "/vitruvian.kkhpack" : "/makehuman.kkhpack")));
@@ -299,32 +299,32 @@ void CharacterCreatorModule::init(Application& app) {
     m_clothesDirty = true;
     fillSliders();
     setView("body");
-    if (const char* tab = dev::env("KKE_CREATOR_TAB")) {
+    if (const char* tab = dev::env("KHY_CREATOR_TAB")) {
         m_tab = tab;
         fillSliders();
     }
-    if (const char* view = dev::env("KKE_CREATOR_VIEW")) setView(view);
-    if (const char* style = dev::env("KKE_CREATOR_STYLE")) { // screenshots
+    if (const char* view = dev::env("KHY_CREATOR_VIEW")) setView(view);
+    if (const char* style = dev::env("KHY_CREATOR_STYLE")) { // screenshots
         m_anime = std::string(style) == "anime";
         publish("anime");
         applyStyle();
     }
-    if (const char* hair = dev::env("KKE_CREATOR_HAIR")) { // screenshots and CI: "long", "afro", "" = none
+    if (const char* hair = dev::env("KHY_CREATOR_HAIR")) { // screenshots and CI: "long", "afro", "" = none
         m_look.hair = hair;
         fillSliders();
     }
-    if (const char* gender = dev::env("KKE_CREATOR_GENDER")) applyArchetype(std::strtof(gender, nullptr) >= 0.5f); // 0 female, 1 male
-    if (const char* preset = dev::env("KKE_CREATOR_PRESET")) applyPreset(preset); // "Curvy", "Strong"...
-    if (const char* clothes = dev::env("KKE_CREATOR_CLOTHES")) { // "t-shirt,tennis skirt,shoes", "" = none
+    if (const char* gender = dev::env("KHY_CREATOR_GENDER")) applyArchetype(std::strtof(gender, nullptr) >= 0.5f); // 0 female, 1 male
+    if (const char* preset = dev::env("KHY_CREATOR_PRESET")) applyPreset(preset); // "Curvy", "Strong"...
+    if (const char* clothes = dev::env("KHY_CREATOR_CLOTHES")) { // "t-shirt,tennis skirt,shoes", "" = none
         m_look.clothes.clear();
         std::stringstream list(clothes);
         for (std::string id; std::getline(list, id, ',');)
             if (!id.empty()) wear(id);
     }
-    if (dev::env("KKE_CREATOR_TURN")) m_turntable = true;
-    if (const char* p = dev::env("KKE_CREATOR_PREVIEW"); p && *p) setPreview(p); // screenshots: "idle", "walk", "pose"
-    if (const char* n = dev::env("KKE_CREATOR_RANDOM")) // screenshots: "Random person" pressed N times (with KKE_SEED, the same N people)
-        for (int i = kke::toInt(n); i > 0; --i) randomise(true);
+    if (dev::env("KHY_CREATOR_TURN")) m_turntable = true;
+    if (const char* p = dev::env("KHY_CREATOR_PREVIEW"); p && *p) setPreview(p); // screenshots: "idle", "walk", "pose"
+    if (const char* n = dev::env("KHY_CREATOR_RANDOM")) // screenshots: "Random person" pressed N times (with KHY_SEED, the same N people)
+        for (int i = khy::toInt(n); i > 0; --i) randomise(true);
     open();
 }
 
@@ -556,7 +556,7 @@ void CharacterCreatorModule::buildModel() {
 
 void CharacterCreatorModule::loadDocument() {
     const std::string root = uiRoot();
-    if (!m_page->load(root + "creator.rml")) throw std::runtime_error("CharacterCreatorModule: can't load " + root + "creator.rml (kke_use_character_creator in CMake copies it)");
+    if (!m_page->load(root + "creator.rml")) throw std::runtime_error("CharacterCreatorModule: can't load " + root + "creator.rml (khy_use_character_creator in CMake copies it)");
 }
 
 void CharacterCreatorModule::spawnBody() {
@@ -694,7 +694,7 @@ void CharacterCreatorModule::dressAnime() {
 
 void CharacterCreatorModule::showAnimeBody() {
     const bool male = m_human->get("macrodetails/Gender") >= 0.5f;
-    // assets/anime sits next to assets/humans (kke_use_character_creator copies both).
+    // assets/anime sits next to assets/humans (khy_use_character_creator copies both).
     const std::string file = (std::filesystem::path(m_humansDir).parent_path() / "anime" / (male ? "HairSample_Male.vrm" : "HairSample_Female.vrm")).string();
     if (m_vrm && file == m_vrmFile) return;
     try {
@@ -740,7 +740,7 @@ void CharacterCreatorModule::poseAnime(float dt) {
         const float t = (m_animeTime - m_nextBlink) / 0.2f;
         m_expressions[static_cast<size_t>(blink)] = t > 0.0f && t < 1.0f ? std::sin(t * kPi) : 0.0f;
     }
-    if (const char* face = dev::env("KKE_CREATOR_EXPRESSION")) { // screenshots: "joy", "angry", ...
+    if (const char* face = dev::env("KHY_CREATOR_EXPRESSION")) { // screenshots: "joy", "angry", ...
         const int e = m_vrm->expression(face);
         if (e >= 0) m_expressions[static_cast<size_t>(e)] = 1.0f;
     }
@@ -1085,10 +1085,10 @@ void CharacterCreatorModule::update(const UpdateContext& ctx) {
         // again. Not while a slider is dragged, so the camera holds still.
         if (!dragged) setView(m_view);
     }
-    // CI (KKE_CREATOR_SELFTEST=1): a random person, through a share code
+    // CI (KHY_CREATOR_SELFTEST=1): a random person, through a share code
     // and back, must come out the same, stand on the floor and have its
     // hairstyle on its head.
-    if (!m_selfTested && dev::env("KKE_CREATOR_SELFTEST")) {
+    if (!m_selfTested && dev::env("KHY_CREATOR_SELFTEST")) {
         m_selfTested = true;
         randomise(true);
         reshape();
@@ -1200,7 +1200,7 @@ HumanLook CharacterCreatorModule::look() const {
 std::string CharacterCreatorModule::shareCode() const {
     HumanLook l = m_look;
     takeShape(*m_human, l);
-    return kke::shareCode(l, *m_pack);
+    return khy::shareCode(l, *m_pack);
 }
 
 void CharacterCreatorModule::setLook(const HumanLook& look) {
@@ -1274,12 +1274,12 @@ void CharacterCreatorModule::updatePreview(float dt) {
         return;
     }
     // Baked again once the sliders rest on a new person (a bake and a retarget take a moment).
-    const std::string code = kke::shareCode(look(), *m_pack);
+    const std::string code = khy::shareCode(look(), *m_pack);
     if ((!m_previewInstance || code != m_previewCode) && m_sinceEdit > 0.35f) {
         try {
             if (!m_ual) {
                 const char* base = runtimeBasePath();
-                const std::string dir = findAssetFolder("assets/animations", { "KKE_ANIMATIONS_DIR" }, base ? base : "");
+                const std::string dir = findAssetFolder("assets/animations", { "KHY_ANIMATIONS_DIR" }, base ? base : "");
                 const std::string file = (std::filesystem::path(dir) / "UAL1_Standard.fbx").string();
                 if (dir.empty() || !std::filesystem::exists(file)) throw std::runtime_error("no assets/animations/UAL1_Standard.fbx");
                 m_ual = std::make_unique<ModelData>(loadModel(file));
@@ -1395,7 +1395,7 @@ void CharacterCreatorModule::buildHair() {
     d.style.rootColor = m_look.hairRoot;
     d.style.tipColor = m_look.hairTip;
     if (!hairOnHuman(d, m_look.hair, *m_pack, m_human->shapedPositions(), kHairGuides)) {
-        log::get(name())->warn("hair: no hairstyle '{}' (kke::hairstyleNames(), hairStyleNames())", m_look.hair);
+        log::get(name())->warn("hair: no hairstyle '{}' (khy::hairstyleNames(), hairStyleNames())", m_look.hair);
         return;
     }
     d.style.shine = std::min(d.style.shine, 0.3f); // thin strands under a bright light read as white scratches
@@ -1440,7 +1440,7 @@ void CharacterCreatorModule::dressUp() {
         const GarmentInfo* info = findGarment(worn.id);
         const std::vector<GarmentShape> pieces = garmentPieces(*m_pack, shaped, worn.id);
         if (!info || pieces.empty()) {
-            log::get(name())->warn("clothes: no garment '{}' (kke::garments())", worn.id);
+            log::get(name())->warn("clothes: no garment '{}' (khy::garments())", worn.id);
             continue;
         }
         for (const GarmentShape& shape : pieces) {
@@ -1651,4 +1651,4 @@ void CharacterCreatorModule::renderShadow(const ShadowRenderContext& ctx) {
             if (w->drawn && !w->positions.empty()) w->drawn->drawShadow(ctx);
 }
 
-} // namespace kke
+} // namespace khy

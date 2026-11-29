@@ -1,13 +1,13 @@
 // toInputEvent (backends/sdl/InputEvent.cpp): what the UI hears through Module::onInput since onRawEvent went (task 221).
 // The game UI needs the word being composed, the lock keys and a window that moved, besides keys, mouse and touch.
-#include "kke/InputEvent.h"
+#include "khy/InputEvent.h"
 
 #include <SDL3/SDL.h>
 #include <gtest/gtest.h>
 
-using kke::EventType;
-using kke::InputEvent;
-using kke::Mod;
+using khy::EventType;
+using khy::InputEvent;
+using khy::Mod;
 
 TEST(InputEventMap, TextEditingKeepsTheCompositionAndCursor) {
     SDL_Event e;
@@ -17,7 +17,7 @@ TEST(InputEventMap, TextEditingKeepsTheCompositionAndCursor) {
     e.edit.start = 1;
     e.edit.length = 0;
     InputEvent in;
-    ASSERT_TRUE(kke::toInputEvent(e, in));
+    ASSERT_TRUE(khy::toInputEvent(e, in));
     EXPECT_EQ(in.type, EventType::TextEditing);
     EXPECT_EQ(in.text, "\xE3\x81\x8B");
     EXPECT_EQ(in.editStart, 1);
@@ -31,7 +31,7 @@ TEST(InputEventMap, LockKeysAreModifiers) {
     e.key.scancode = SDL_SCANCODE_A;
     e.key.mod = SDL_KMOD_CAPS | SDL_KMOD_NUM | SDL_KMOD_LCTRL;
     InputEvent in;
-    ASSERT_TRUE(kke::toInputEvent(e, in));
+    ASSERT_TRUE(khy::toInputEvent(e, in));
     EXPECT_TRUE(in.mods & Mod::CapsLock);
     EXPECT_TRUE(in.mods & Mod::NumLock);
     EXPECT_TRUE(in.mods & Mod::Ctrl);
@@ -43,7 +43,7 @@ TEST(InputEventMap, AMovedWindowIsHeard) {
     SDL_zero(e);
     e.type = SDL_EVENT_WINDOW_MOVED;
     InputEvent in;
-    ASSERT_TRUE(kke::toInputEvent(e, in));
+    ASSERT_TRUE(khy::toInputEvent(e, in));
     EXPECT_EQ(in.type, EventType::WindowMoved);
 }
 
@@ -55,7 +55,7 @@ TEST(InputEventMap, ACancelledTouchEndsLikeALift) {
     e.tfinger.x = 0.25f;
     e.tfinger.y = 0.75f;
     InputEvent in;
-    ASSERT_TRUE(kke::toInputEvent(e, in));
+    ASSERT_TRUE(khy::toInputEvent(e, in));
     EXPECT_EQ(in.type, EventType::TouchUp);
     EXPECT_EQ(in.finger, 7u);
     EXPECT_FLOAT_EQ(in.x, 0.25f); // 0..1 of the window, what UiModule's on-screen buttons read
@@ -72,10 +72,10 @@ TEST(InputEventMap, AClickKeepsItsButtonPositionAndClicks) {
     e.button.clicks = 2;
     e.button.x = 10.0f;
     e.button.y = 20.0f;
-    kke::InputEvent in;
-    ASSERT_TRUE(kke::toInputEvent(e, in));
-    EXPECT_EQ(in.type, kke::EventType::MouseDown);
-    EXPECT_EQ(in.button, kke::MouseButton::Left);
+    khy::InputEvent in;
+    ASSERT_TRUE(khy::toInputEvent(e, in));
+    EXPECT_EQ(in.type, khy::EventType::MouseDown);
+    EXPECT_EQ(in.button, khy::MouseButton::Left);
     EXPECT_EQ(in.clicks, 2);
     EXPECT_FLOAT_EQ(in.x, 10.0f);
     EXPECT_FLOAT_EQ(in.y, 20.0f);
@@ -88,9 +88,9 @@ TEST(InputEventMap, AKeyPressKeepsItsKeyAndRepeat) {
     e.key.scancode = SDL_SCANCODE_SPACE;
     e.key.down = true;
     e.key.repeat = true;
-    kke::InputEvent in;
-    ASSERT_TRUE(kke::toInputEvent(e, in));
-    EXPECT_EQ(in.type, kke::EventType::KeyDown);
-    EXPECT_EQ(in.key, kke::Key::Space);
+    khy::InputEvent in;
+    ASSERT_TRUE(khy::toInputEvent(e, in));
+    EXPECT_EQ(in.type, khy::EventType::KeyDown);
+    EXPECT_EQ(in.key, khy::Key::Space);
     EXPECT_TRUE(in.repeat);
 }

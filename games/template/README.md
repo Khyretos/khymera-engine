@@ -20,14 +20,14 @@ one small C++ module of your own, and Lua for everything else.
 
 The template builds as the executable `starter_game` (`set(GAME_NAME
 starter_game)` in [CMakeLists.txt](CMakeLists.txt)). The root
-CMakeLists.txt builds it when `KKE_ENABLE_JOLT` and `ENGINE_ENABLE_LUA`
+CMakeLists.txt builds it when `KHY_ENABLE_JOLT` and `ENGINE_ENABLE_LUA`
 are on, which they are by default:
 
 ```sh
 cmake --workflow --preset default
 cd build/bin && ./games/starter_game
-KKE_SKIP_INTRO=1 ./games/starter_game       # skip the engine's logo intro
-KKE_MOOD=night ./games/starter_game         # try another mood without editing
+KHY_SKIP_INTRO=1 ./games/starter_game       # skip the engine's logo intro
+KHY_MOOD=night ./games/starter_game         # try another mood without editing
 ```
 
 To make your own game from it (from the repository root):
@@ -78,13 +78,13 @@ copy (`tools/new_game`). It is [scripts/guide.lua](scripts/guide.lua), a
 small example of on-screen text from Lua (`ui.open`) and of your own
 button (`input.define`); H or the d-pad down hides it, and you can delete
 the file when your game no longer needs it. In an exported game the card
-shows only the controls (`kke.exported()`).
+shows only the controls (`khy.exported()`).
 
 ## How it works
 
 ### Startup and the frame
 
-[main.cpp](src/main.cpp) makes a 1280 x 720 `kke::Application` called "Starter
+[main.cpp](src/main.cpp) makes a 1280 x 720 `khy::Application` called "Starter
 Game", sets the `playful` mood (sky, sun, fog and colour look from
 `assets/moods/playful.yaml`, [docs/MOODS.md](../../docs/MOODS.md)) and adds
 the modules in this order:
@@ -120,7 +120,7 @@ target_compile_definitions(${GAME_NAME} PRIVATE
 main.cpp uses the source folder when it exists (you are developing: edit
 the file in `games/<name>/scripts/` and the running game sees it) and the
 copy in the runtime folder otherwise (a game you shipped). The build
-copies every file in `scripts/` there. `KKE_SCRIPTS_DIR=<folder>`
+copies every file in `scripts/` there. `KHY_SCRIPTS_DIR=<folder>`
 overrides both (this is how `tools/docs_site/run_recipes.py` runs each
 recipe in its own folder).
 
@@ -131,7 +131,7 @@ one changes it unloads that script, releasing everything it made (bodies,
 models, UI documents, hooks, timers), and runs it again, so the level is
 rebuilt, never built twice. An error shows the file and line in the log
 and in the Scripts panel (F1), and the game keeps running. Hot reload is a
-developer tool: a `KKE_SHIPPING` build compiles it out
+developer tool: a `KHY_SHIPPING` build compiles it out
 ([docs/ANTI_CHEAT.md](../../docs/ANTI_CHEAT.md)). C++ changes need a
 rebuild and a restart.
 
@@ -145,12 +145,12 @@ and in `init`:
 1. defines the standard character actions on player 1's input map, plus
    `panels` on F1, and calls `commitDefaults()` (what rebinding compares
    with). A game that defined them already (a demo with the shared demo
-   controls, `kke::DemoControlsModule`) keeps its own, so no key is bound
+   controls, `khy::DemoControlsModule`) keeps its own, so no key is bound
    twice;
 2. adds a Jolt **character capsule** at `spawn` and wraps it in a
-   `kke::Locomotion`, the engine's movement
+   `khy::Locomotion`, the engine's movement
    ([docs/MOVEMENT.md](../../docs/MOVEMENT.md));
-3. sets up a `kke::CameraRig` in third-person mode, pitched 12 degrees
+3. sets up a `khy::CameraRig` in third-person mode, pitched 12 degrees
    down;
 4. builds the body: the engine's mannequin (`PlayerBody`, below), or two
    boxes (a blue torso and a dark visor on the front, so you can see
@@ -188,10 +188,10 @@ Each `update`:
 ### The body (PlayerBody)
 
 [PlayerBody.cpp](animation/PlayerBody.cpp) loads the mannequin and gives it an
-`kke::Animator`: a blend space from idle through walk and jog to sprint
+`khy::Animator`: a blend space from idle through walk and jog to sprint
 (at Locomotion's own speeds, so the feet don't slide), and jump, fall and
 land clips. Each frame it picks the clip from `Locomotion::state()`, then
-`kke::CharacterIk` puts the feet flat on what is under them, the hands on
+`khy::CharacterIk` puts the feet flat on what is under them, the hands on
 the edge of a fence or block while vaulting or climbing, and leans the
 body into speeding up and turning ([PROCEDURAL_ANIMATION.md](../../docs/PROCEDURAL_ANIMATION.md)).
 The model follows `characterDrawPosition`, like the camera, so it never
@@ -205,7 +205,7 @@ arguments from the Lua stack, pushes its results and returns how many:
 
 ```cpp
 vm.registerFunction("player", "position", [this](lua_State* L) {
-    kke::ScriptVM::pushVec3(L, m_rigid->world().characterPosition(m_player));
+    khy::ScriptVM::pushVec3(L, m_rigid->world().characterPosition(m_player));
     return 1;
 });
 ```
@@ -271,7 +271,7 @@ and crates), so bumping them makes the right sound. A `hook.Add("Init",
 | `m_stickSpeed` (200) | PlayerModule.h | degrees per second at full stick |
 | `m_rig.pitch` (-12) | `PlayerModule::init` | the camera's starting tilt |
 | respawn height (-20) | `PlayerModule::update` | how far you fall before respawning |
-| `app.setMood("playful")` | main.cpp | the sky and light; or `KKE_MOOD=<name>` |
+| `app.setMood("playful")` | main.cpp | the sky and light; or `KHY_MOOD=<name>` |
 | sizes, colours, positions | scripts/game.lua | the level; save to see it |
 
 Walking, running, jumping and vaulting speeds are Locomotion's settings
@@ -281,11 +281,11 @@ Walking, running, jumping and vaulting speeds are Locomotion's settings
 
 | Feature | Header / module | Doc |
 |---|---|---|
-| Character movement, vault, climb | `kke::Locomotion` ([kke/Locomotion.h](../../engine/include/kke/Locomotion.h)), ALS-style mantles ([kke/Mantle.h](../../engine/include/kke/Mantle.h)) | [MOVEMENT.md](../../docs/MOVEMENT.md), [LOCOMOTION_ALS.md](../../docs/LOCOMOTION_ALS.md) |
-| Third / first person camera | `kke::CameraRig` ([kke/CameraRig.h](../../engine/include/kke/CameraRig.h)) | [cookbook/cameras.md](../../docs/cookbook/cameras.md) |
-| Jolt physics, character controller | `RigidBodyModule`, `kke::RigidWorld` | [cookbook/physics.md](../../docs/cookbook/physics.md) |
+| Character movement, vault, climb | `khy::Locomotion` ([khy/Locomotion.h](../../engine/include/khy/Locomotion.h)), ALS-style mantles ([khy/Mantle.h](../../engine/include/khy/Mantle.h)) | [MOVEMENT.md](../../docs/MOVEMENT.md), [LOCOMOTION_ALS.md](../../docs/LOCOMOTION_ALS.md) |
+| Third / first person camera | `khy::CameraRig` ([khy/CameraRig.h](../../engine/include/khy/CameraRig.h)) | [cookbook/cameras.md](../../docs/cookbook/cameras.md) |
+| Jolt physics, character controller | `RigidBodyModule`, `khy::RigidWorld` | [cookbook/physics.md](../../docs/cookbook/physics.md) |
 | Rebindable input | `InputModule` | [INPUT.md](../../docs/INPUT.md) |
-| Lua scripts, hot reload, your own bindings | `ScriptModule`, `kke::ScriptVM` | [SCRIPTING.md](../../docs/SCRIPTING.md) |
+| Lua scripts, hot reload, your own bindings | `ScriptModule`, `khy::ScriptVM` | [SCRIPTING.md](../../docs/SCRIPTING.md) |
 | Moods | `Application::setMood` | [MOODS.md](../../docs/MOODS.md) |
 | Impact sounds | `AudioModule` | [AUDIO.md](../../docs/AUDIO.md) |
 | Breakables | `RigidBodyModule` (rigid pieces); FEMFX's `PhysicsModule`, `PhysicsBridgeModule` if a game adds them | [BREAKABLES.md](../../docs/BREAKABLES.md), [PHYSICS_BRIDGE.md](../../docs/PHYSICS_BRIDGE.md) |
@@ -336,7 +336,7 @@ Pitfalls:
 | [main.cpp](src/main.cpp) | The modules the game is made of, the mood, where scripts are read from |
 | [PlayerModule.h](src/PlayerModule.h) | The player module's class: spawn point, look speeds |
 | [PlayerModule.cpp](src/PlayerModule.cpp) | Input, movement, camera, the `player.*` Lua functions |
-| [PlayerBody.h](animation/PlayerBody.h), [PlayerBody.cpp](animation/PlayerBody.cpp) | The animated mannequin: which clip for what Locomotion does, feet and hands by `kke::CharacterIk` |
+| [PlayerBody.h](animation/PlayerBody.h), [PlayerBody.cpp](animation/PlayerBody.cpp) | The animated mannequin: which clip for what Locomotion does, feet and hands by `khy::CharacterIk` |
 | [scripts/game.lua](scripts/game.lua) | The level and the rules |
 | [scripts/guide.lua](scripts/guide.lua) | The card that says what this game is for (delete it when you like) |
 | [CMakeLists.txt](CMakeLists.txt) | The executable (`GAME_NAME`), the script paths, the files copied to the runtime folder |

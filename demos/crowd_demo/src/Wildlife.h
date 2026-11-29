@@ -2,22 +2,22 @@
 
 // The wild edge of the crowd demo's island (docs/WILDLIFE.md): a ring of
 // meadow and forest between the town and the mountains, with a lake, a farm
-// and cottages, and the animals that live there on kke::ai (deer herds, a
+// and cottages, and the animals that live there on khy::ai (deer herds, a
 // wolf pack, bears, foxes, rabbits, raccoons, a cougar, squirrels, beavers,
 // and the farm's sheep, cows, pigs, horses, hens and geese).
 //
 // Each animal has a day (asleep in its den at its time), needs (hunger,
-// thirst, tiredness), feelings (kke/ai/Emotion.h) and a place in the food
+// thirst, tiredness), feelings (khy/ai/Emotion.h) and a place in the food
 // web: wolves hunt deer, foxes hunt rabbits and hens, and what they kill is
 // left as a carcass the hunters feed on. Births at dawn keep the numbers up.
 // The town's walkers near the edge are "person" actors the wild keeps
 // clear of. Everything is pure CPU and deterministic for a seed; the crowd
-// renderer (kke::BigCrowdModule) draws the animals as baked bodies, so a
+// renderer (khy::BigCrowdModule) draws the animals as baked bodies, so a
 // few hundred cost about what a few hundred townspeople do.
 
-#include "kke/BigCrowd.h"
-#include "kke/ModelAsset.h"
-#include "kke/ai/AiWorld.h"
+#include "khy/BigCrowd.h"
+#include "khy/ModelAsset.h"
+#include "khy/ai/AiWorld.h"
 
 #include <glm/glm.hpp>
 
@@ -28,12 +28,12 @@
 #include <string>
 #include <vector>
 
-namespace kke_crowd {
+namespace khy_crowd {
 
 // ---------------------------------------------------------------- what lives there (data/wildlife.json)
 
 struct WildSpeciesDef {
-    std::string id;     // its kke::ai species ("wolf")
+    std::string id;     // its khy::ai species ("wolf")
     int count = 0;      // how many at the start (and the number births keep it at)
     int groups = 1;     // herds, packs, sounders: each its own den
     std::string lives;  // forest, lake, far, hills, edge, meadow, farm
@@ -42,8 +42,8 @@ struct WildSpeciesDef {
     std::string model;  // the skinned model, under the packs' folder
     std::vector<std::string> clips;    // files of its clips (globs), beside the model's own
     std::vector<std::string> textures; // colour variants on the model's UVs
-    std::array<std::vector<std::string>, kke::kCrowdActions> actions{}; // clip names per crowd action
-    std::array<float, kke::kCrowdActions> speeds{};                     // metres a second per moving action
+    std::array<std::vector<std::string>, khy::kCrowdActions> actions{}; // clip names per crowd action
+    std::array<float, khy::kCrowdActions> speeds{};                     // metres a second per moving action
 };
 
 struct WildManifest {
@@ -56,14 +56,14 @@ struct WildManifest {
 // sleep, rest (lying down), sit, look, sniff, groom, call, attack, die.
 bool loadWildManifest(const std::string& file, WildManifest& out, std::string* error = nullptr);
 // Which crowd action a manifest key fills (Count for an unknown key).
-kke::CrowdAction wildActionOf(const std::string& key);
+khy::CrowdAction wildActionOf(const std::string& key);
 // The files under `root` a pattern names ("dir/*.FBX": * within the last part only), sorted.
 std::vector<std::string> wildGlob(const std::string& root, const std::string& pattern);
 // One clip file of a species: an animation-only FBX (MalberS keeps one file an
 // action, polyperfect one file for all), loaded with its bones and clips and
 // no mesh. A file with one take and no clip list names the take after the
-// file ("Deer Walk"). Throws std::runtime_error like kke::loadModel.
-kke::ModelData loadWildClips(const std::string& file);
+// file ("Deer Walk"). Throws std::runtime_error like khy::loadModel.
+khy::ModelData loadWildClips(const std::string& file);
 
 // ---------------------------------------------------------------- the ring round the town
 
@@ -90,7 +90,7 @@ struct WildEdge {
         float radius = 6.0f; // kept clear (the AI walks round it)
     };
     std::vector<Building> buildings;
-    // Food and shelter for kke::ai places: kind ("deer_den", "berries", "bins", "water", ...) and where.
+    // Food and shelter for khy::ai places: kind ("deer_den", "berries", "bins", "water", ...) and where.
     struct Spot {
         std::string kind;
         glm::vec2 pos{ 0.0f };
@@ -98,7 +98,7 @@ struct WildEdge {
     };
     std::vector<Spot> spots;
     // Grass the grazers eat (x, z, radius): the demo grows terrain.grass on each,
-    // and kke::ai has a "grass" place there (eaten out: gone until it grows back).
+    // and khy::ai has a "grass" place there (eaten out: gone until it grows back).
     std::vector<glm::vec3> meadows;
     // Round things the wild walks round (the lake, the buildings): x, z, radius.
     std::vector<glm::vec3> obstacles;
@@ -124,7 +124,7 @@ public:
         float carcassSeconds = 180.0f;
         bool drag = true;      // a hunter drags its kill home to its den (its young eat there)
     };
-    // The grass under the meadows (kke::ScriptTerrain::graze and grassAt): unset, nothing is eaten.
+    // The grass under the meadows (khy::ScriptTerrain::graze and grassAt): unset, nothing is eaten.
     struct Grazing {
         std::function<float(float x, float z, float radius, float bite)> bite; // -> how much was eaten
         std::function<float(float x, float z, float radius)> left;             // -> how much stands there
@@ -134,12 +134,12 @@ public:
         std::string id;
         int body = -1;
         uint32_t layers = 1;
-        std::array<kke::CrowdClipBake, kke::kCrowdActions> clips{};
+        std::array<khy::CrowdClipBake, khy::kCrowdActions> clips{};
         int target = 0;            // how many it should have
         int alive = 0, born = 0, killed = 0;
     };
     struct Animal {
-        uint32_t id = 0;   // its kke::ai id
+        uint32_t id = 0;   // its khy::ai id
         int kind = 0;      // into kinds()
         int group = 0;
         uint8_t layer = 0; // colour variant
@@ -147,7 +147,7 @@ public:
         bool dead = false;
         float deadFor = 0.0f;
         uint32_t carcass = 0; // its "meat" place once dead
-        kke::CrowdAction action = kke::CrowdAction::Idle, from = kke::CrowdAction::Idle;
+        khy::CrowdAction action = khy::CrowdAction::Idle, from = khy::CrowdAction::Idle;
         float phase = 0.0f, fromPhase = 0.0f, blend = 1.0f;
         glm::vec3 drawn{ 0.0f }; // where it was drawn last (for the camera)
         bool hidden = false;     // underground in its burrow (not drawn)
@@ -178,14 +178,14 @@ public:
     void clear();
     size_t size() const { return m_animals.size(); }
     const std::vector<Animal>& animals() const { return m_animals; }
-    kke::ai::AiWorld& ai() { return m_ai; }
-    const kke::ai::AiWorld& ai() const { return m_ai; }
+    khy::ai::AiWorld& ai() { return m_ai; }
+    const khy::ai::AiWorld& ai() const { return m_ai; }
 
     // `dt` real seconds at `hour` o'clock; `people` are walkers near the
     // edge (feet), seen by the wild as people.
     void step(float dt, float hour, const std::vector<glm::vec3>& people);
     // Appends every animal to the crowd's people (CrowdTown::write's list).
-    void write(std::vector<kke::CrowdAgentGpu>& out) const;
+    void write(std::vector<khy::CrowdAgentGpu>& out) const;
 
     // What it is, how it feels, what it's doing and why (the follow panel).
     std::vector<std::string> describe(size_t animal) const;
@@ -200,8 +200,8 @@ private:
     void spawn(int kind, int group, const glm::vec3& at, bool young, float age = 1.0f);
     void mind(Animal& young, float dt); // a young one keeps to its mother
     void kill(size_t animal, int byKind);
-    void animate(Animal& a, const kke::ai::Agent& agent, float dt);
-    kke::CrowdAction pick(const Kind& k, const kke::ai::Agent& agent, float speed) const;
+    void animate(Animal& a, const khy::ai::Agent& agent, float dt);
+    khy::CrowdAction pick(const Kind& k, const khy::ai::Agent& agent, float speed) const;
     void note(const std::string& line);
     void drag(Animal& a, float dt);
     void graze(float dt);
@@ -210,7 +210,7 @@ private:
     int kindOf(uint32_t aiId) const;
     size_t indexOf(uint32_t aiId) const;
 
-    kke::ai::AiWorld m_ai{ 1 };
+    khy::ai::AiWorld m_ai{ 1 };
     Settings m_settings;
     std::vector<Kind> m_kinds;
     std::vector<WildSpeciesDef> m_defs;
@@ -235,4 +235,4 @@ private:
     std::vector<Meadow> m_meadows;
 };
 
-} // namespace kke_crowd
+} // namespace khy_crowd

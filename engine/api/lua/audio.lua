@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Sound (kke/AudioModule.h). Sound files (WAV, FLAC, MP3) live in the game's folder; play them by
+--- Sound (khy/AudioModule.h). Sound files (WAV, FLAC, MP3) live in the game's folder; play them by
 --- path or by the id audio.sound gives. A sound with a `pos` is heard from there, fading with
 --- distance; without one it plays flat (UI, voice-over). Each sound has a category (effects,
 --- footsteps, voice, ambience, ui, music, alerts) that the player's volume settings and the game's
@@ -11,7 +11,7 @@
 --- 64 sounds at a time (ScriptModule::maxSoundsPerScript).
 audio = {}
 
---- Made once for each pitch and length (kke/WeaponSounds.h synthBeep, the destruction demo's C4 beeps); the same pitch and length give the same id.
+--- Made once for each pitch and length (khy/WeaponSounds.h synthBeep, the destruction demo's C4 beeps); the same pitch and length give the same id.
 ---@param hz number Its pitch, 20 to 20000
 ---@param seconds number How long, above 0 and at most 5
 ---@return integer sound For play
@@ -29,7 +29,7 @@ function audio.bus(category, volume, seconds) end
 --- Every category plays at its own volume again.
 function audio.clearDucks() end
 
---- Made once for each list of times (kke/WeaponSounds.h synthClicks, the destruction demo's C4 pressed onto a wall).
+--- Made once for each list of times (khy/WeaponSounds.h synthClicks, the destruction demo's C4 pressed onto a wall).
 ---@param times number[] 1 to 4 times in seconds, 0 to 5, when each click falls
 ---@return integer sound For play
 function audio.clicks(times) end
@@ -40,7 +40,7 @@ function audio.clicks(times) end
 ---@param opts? {volume?: number, attack?: number, release?: number} How
 function audio.duck(by, target, opts) end
 
---- A sound event of the game's sound library (kke::SoundLibrary, docs/AUDIO.md "The sound
+--- A sound event of the game's sound library (khy::SoundLibrary, docs/AUDIO.md "The sound
 --- library"): "footstep.stone", "ambience.cave_drips", "fire.torch". One of the event's recordings
 --- is picked each time (the heavy ones from `intensity` up) and played the way audio.play plays a
 --- file, so it can loop, follow something (audio.move) and fade (audio.volume, audio.stop). Nil and
@@ -51,7 +51,7 @@ function audio.duck(by, target, opts) end
 ---@return string|nil reason Why it wasn't played
 function audio.event(name, opts) end
 
---- The engine's own impact synth (kke/ImpactSynth.h), the sound of that material being hit this hard.
+--- The engine's own impact synth (khy/ImpactSynth.h), the sound of that material being hit this hard.
 ---@param pos Vec Where
 ---@param material? integer|string An id or name from audio.materials()
 ---@param intensity? number 0..1 (default 0.7)
@@ -67,7 +67,7 @@ function audio.materials() end
 function audio.move(voice, pos) end
 
 --- The game's one music track. A new one crossfades over `fade` seconds; nil fades it out. For
---- music in layers that follows the game, see music.* (kke/MusicDirector.h).
+--- music in layers that follows the game, see music.* (khy/MusicDirector.h).
 ---@param sound integer|string|nil An id from audio.sound, a file path, or nil to stop
 ---@param opts? {fade?: number, volume?: number} How
 ---@return boolean|nil ok true when it started (nothing when stopping)

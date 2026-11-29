@@ -1,7 +1,7 @@
-# Android (arm64-v8a) build environment for KKE: NDK r29, the SDK's
+# Android (arm64-v8a) build environment for KHY: NDK r29, the SDK's
 # command-line tools (build-tools 35, platform 35), a JDK, CMake.
 # `docker compose -f build-setup/docker-compose.yml run --rm android` builds the engine and every game, then
-# packs them into dist/android/kke-demos.apk (build-setup/android/build_apk.py,
+# packs them into dist/android/khy-demos.apk (build-setup/android/build_apk.py,
 # docs/ANDROID.md). FEMFX stays off on ARM until its SIMDe port.
 FROM ubuntu:24.04
 

@@ -1,10 +1,10 @@
-// kke/GpuSkin.h: GPU skinning (ENG-G08). The packing helpers lay out what
+// khy/GpuSkin.h: GPU skinning (ENG-G08). The packing helpers lay out what
 // engine/shaders/skin.comp reads, and skinPackedVertex is a line-for-line CPU copy
 // of the shader, so these tests pin the shader's maths to the CPU path
 // (skinVertex plus skinJiggleDisplacement in ModelModule::skinInstance).
 
-#include "kke/GpuSkin.h"
-#include "kke/Mesh.h"
+#include "khy/GpuSkin.h"
+#include "khy/Mesh.h"
 
 #include <gtest/gtest.h>
 
@@ -13,9 +13,9 @@
 #include <cstddef>
 #include <vector>
 
-using namespace kke;
+using namespace khy;
 
-// The shader writes kke::Vertex as 11 tightly packed floats.
+// The shader writes khy::Vertex as 11 tightly packed floats.
 static_assert(sizeof(Vertex) == kSkinFloatsPerVertex * sizeof(float), "skin.comp writes Vertex as 11 floats");
 static_assert(offsetof(Vertex, position) == 0, "skin.comp: position at float 0");
 static_assert(offsetof(Vertex, color) == 3 * sizeof(float), "skin.comp: overlay position at float 3");

@@ -4,7 +4,7 @@
 
 *Khymera World Builder (Wave Function Collapse)* (`demos/wfc_demo/`). You give WFC a set of pieces and the rules for what may touch; it solves the layout while you watch.
 
-Run it: `cd build/bin && ./kke demo wfc`. The page that describes the demo: [wfc_demo](../../demos/wfc_demo.md).
+Run it: `cd build/bin && ./khy demo wfc`. The page that describes the demo: [wfc_demo](../../demos/wfc_demo.md).
 
 ## Do this
 

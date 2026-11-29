@@ -1,7 +1,7 @@
-#include "kke/HumanPack.h"
+#include "khy/HumanPack.h"
 
-#include "kke/Concat.h"
-#include "kke/CookedFile.h"
+#include "khy/Concat.h"
+#include "khy/CookedFile.h"
 
 #include <nlohmann/json.hpp>
 #include <stb_image.h>
@@ -11,7 +11,7 @@
 #include <stdexcept>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -297,4 +297,4 @@ std::string HumanPack::description(const std::string& modifier) const {
     return it == m_descriptions.end() ? std::string() : it->second;
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,13 +1,13 @@
-# What kke_benchmark runs (docs/BENCHMARKS.md "Benchmark for everyone").
+# What khy_benchmark runs (docs/BENCHMARKS.md "Benchmark for everyone").
 # Copied next to the executables as benchmark_suite.yaml; a
-# benchmark_suite.json there works the same (kke/DataFile.h).
+# benchmark_suite.json there works the same (khy/DataFile.h).
 #
-# Every demo starts with KKE_BENCHMARK set, plays by itself (the env
+# Every demo starts with KHY_BENCHMARK set, plays by itself (the env
 # switches below are each demo's own autopilot or bot mode), is measured
 # for `seconds` after `warmup`, writes its report and quits.
 #
 #   id       report and log name
-#   exe      executable next to kke_benchmark (".exe" added on Windows)
+#   exe      executable next to khy_benchmark (".exe" added on Windows)
 #   title    what the results call it
 #   seconds  measured time (default: defaults.seconds)
 #   warmup   unmeasured start (default: defaults.warmup)
@@ -28,18 +28,18 @@ defaults:
 
 demos:
   - id: showcase_walk
-    exe: kke_demo
+    exe: khy_demo
     title: "Showcase: the course by autopilot"
-    env: { KKE_DEMO_AUTOPILOT: "1" }
+    env: { KHY_DEMO_AUTOPILOT: "1" }
 
   - id: showcase_stress
-    exe: kke_demo
+    exe: khy_demo
     title: "Showcase: stress test (300 crates, impacts)"
     # The stress test runs 36 s and ends the game itself.
     seconds: 40
     warmup: 2
     plays: ends
-    env: { KKE_STRESS_TEST: "1" }
+    env: { KHY_STRESS_TEST: "1" }
 
   - id: physics_demo
     exe: physics_demo
@@ -52,7 +52,7 @@ demos:
   - id: jiggle_demo
     exe: jiggle_demo
     title: "Jiggle: soft-body characters on tour"
-    env: { KKE_JIGGLE_MOVE: "4" }
+    env: { KHY_JIGGLE_MOVE: "4" }
 
   - id: water_demo
     exe: water_demo
@@ -65,7 +65,7 @@ demos:
   - id: audio_demo
     exe: audio_demo
     title: "Audio: spatial sound tour"
-    env: { KKE_AUDIO_DEMO_TOUR: "1" }
+    env: { KHY_AUDIO_DEMO_TOUR: "1" }
 
   - id: rmlui_demo
     exe: rmlui_demo
@@ -81,12 +81,12 @@ demos:
     exe: sandbox
     title: "Sandbox: play mode"
     synty: true
-    env: { KKE_SANDBOX_MODE: "play" }
+    env: { KHY_SANDBOX_MODE: "play" }
 
   - id: climb_race
     exe: climb_race
     title: "Climb Race: a race with 3 CPU climbers"
-    env: { KKE_CLIMB_AUTOPILOT: "1", KKE_CLIMB_CPUS: "3" }
+    env: { KHY_CLIMB_AUTOPILOT: "1", KHY_CLIMB_CPUS: "3" }
 
   - id: flying_pileup
     exe: flying_demo
@@ -95,22 +95,22 @@ demos:
     # explodes: fireballs, smoke, sparks, pieces and dents all at once.
     seconds: 30
     synty: true
-    env: { KKE_FLY_AUTOPILOT: "1", KKE_FLY_MODE: "dogfight", KKE_FLY_CPUS: "5", KKE_FLY_BENCH: "pileup" }
+    env: { KHY_FLY_AUTOPILOT: "1", KHY_FLY_MODE: "dogfight", KHY_FLY_CPUS: "5", KHY_FLY_BENCH: "pileup" }
 
   - id: procedural_demo
     exe: procedural_demo
     title: "Procedural animation: gaits, look-at, a ragdoll hit"
-    env: { KKE_PROC_HIT: "10" }
+    env: { KHY_PROC_HIT: "10" }
 
   - id: cloth_stress
     exe: cloth_demo
     title: "Cloth: many sheets falling over balls"
-    env: { KKE_CLOTH_SCENE: "stress", KKE_CLOTH_TOUR: "0" }
+    env: { KHY_CLOTH_SCENE: "stress", KHY_CLOTH_TOUR: "0" }
 
   - id: cloth_hair
     exe: cloth_demo
     title: "Hair: strands in the wind"
-    env: { KKE_CLOTH_SCENE: "hair", KKE_CLOTH_TOUR: "0" }
+    env: { KHY_CLOTH_SCENE: "hair", KHY_CLOTH_TOUR: "0" }
 
   - id: cloth_tour
     exe: cloth_demo
@@ -127,52 +127,52 @@ demos:
     exe: farm_demo
     title: "Farm: AI animals, farmer on autopilot"
     synty: true
-    env: { KKE_FARM_AUTOPILOT: "1" }
+    env: { KHY_FARM_AUTOPILOT: "1" }
 
   - id: pet_companion
     exe: pet_companion
     title: "Pet companion: orders demo"
     synty: true
-    plays: loop # the orders script ends (about 100 s): KKE_PET_DEMO_LOOP plays it again
-    env: { KKE_PET_DEMO: "1", KKE_PET_DEMO_LOOP: "1" }
+    plays: loop # the orders script ends (about 100 s): KHY_PET_DEMO_LOOP plays it again
+    env: { KHY_PET_DEMO: "1", KHY_PET_DEMO_LOOP: "1" }
 
   - id: platoon
     exe: platoon
     title: "Platoon: squad orders demo"
     synty: true
-    plays: loop # the assault ends: KKE_PLATOON_DEMO_LOOP puts everyone back and plays it again
-    env: { KKE_PLATOON_DEMO: "1", KKE_PLATOON_DEMO_LOOP: "1" }
+    plays: loop # the assault ends: KHY_PLATOON_DEMO_LOOP puts everyone back and plays it again
+    env: { KHY_PLATOON_DEMO: "1", KHY_PLATOON_DEMO_LOOP: "1" }
 
   - id: duel
     exe: duel
     title: "Duel: two bots fighting"
-    env: { KKE_DUEL_BOTS: "1" }
+    env: { KHY_DUEL_BOTS: "1" }
 
   - id: goblin_horde
     exe: goblin_horde
     title: "Goblin horde: crowd AI and ragdolls, bot hero"
     synty: true
-    env: { KKE_HORDE_BOT: "1" }
+    env: { KHY_HORDE_BOT: "1" }
 
   - id: racing_pileup
     exe: racing
     title: "Racing: worst case, 24 cars head-on at 108 km/h"
-    # KKE_RACE_BENCH=pileup: the derby pen, brutal damage, every car mended and
+    # KHY_RACE_BENCH=pileup: the derby pen, brutal damage, every car mended and
     # launched into the middle every 7 s (FEMFX crumpling, blown tyres,
     # lost wheels, debris, smoke and fire all at once).
     synty: true
-    env: { KKE_RACE_BENCH: "pileup" }
+    env: { KHY_RACE_BENCH: "pileup" }
 
   - id: tennis_singles
     exe: tennis
     title: "Tennis: busiest case, 100 people, 10 singles matches"
-    # KKE_TENNIS_BENCH: a CPU match on every court, 6 spectators each on the
+    # KHY_TENNIS_BENCH: a CPU match on every court, 6 spectators each on the
     # benches, the rest walking, a camera flying from court to court
     # (FEMFX: 10 balls and 20 string beds; Jolt: 100 characters).
     seconds: 45
     warmup: 5
     synty: true
-    env: { KKE_TENNIS_BENCH: "singles" }
+    env: { KHY_TENNIS_BENCH: "singles" }
 
   - id: tennis_doubles
     exe: tennis
@@ -181,7 +181,7 @@ demos:
     seconds: 45
     warmup: 5
     synty: true
-    env: { KKE_TENNIS_BENCH: "doubles" }
+    env: { KHY_TENNIS_BENCH: "doubles" }
 
   - id: cookbook
     exe: cookbook
@@ -191,54 +191,54 @@ demos:
     # eight cameras (and plays the camera path) instead of watching an
     # empty field. Not View/Back: that opens the pause menu.
     env:
-      KKE_VIRTUAL_INPUT: "pad"
-      KKE_VIRTUAL_PAD_SCRIPT: "0.5:lefty=-0.8,0.5:leftx=0.3,2.5:dpad_right,4:a,5:dpad_right,6:leftx=-0.6,7.5:dpad_right,8:rightx=0.5,10:dpad_right,10.5:rightx=0,11:a,12.5:dpad_right,13:leftx=0.6,15:dpad_right,15.5:dpad_up,17.5:dpad_right,18:lefty=0.8,18:leftx=0,20:dpad_right"
+      KHY_VIRTUAL_INPUT: "pad"
+      KHY_VIRTUAL_PAD_SCRIPT: "0.5:lefty=-0.8,0.5:leftx=0.3,2.5:dpad_right,4:a,5:dpad_right,6:leftx=-0.6,7.5:dpad_right,8:rightx=0.5,10:dpad_right,10.5:rightx=0,11:a,12.5:dpad_right,13:leftx=0.6,15:dpad_right,15.5:dpad_up,17.5:dpad_right,18:lefty=0.8,18:leftx=0,20:dpad_right"
     quick: false
 
   - id: walk_demo
     exe: walk_demo
     title: "Walking tour: the body over dunes, stairs, ruins and a lantern"
-    # KKE_OPTION_TOUR: the character walks the whole tour by itself (about
+    # KHY_OPTION_TOUR: the character walks the whole tour by itself (about
     # 95 s), the procedural layer on (reach, squeeze, balance, pick-up).
     seconds: 60
     plays: 95
     synty: true
-    env: { KKE_OPTION_TOUR: "1" }
+    env: { KHY_OPTION_TOUR: "1" }
     quick: false
 
   - id: wfc_demo
     exe: wfc_demo
     title: "World builder: Wave Function Collapse dungeons and town blocks"
-    # KKE_OPTION_AUTO: a new seed 4 s after each one stands, the other
+    # KHY_OPTION_AUTO: a new seed 4 s after each one stands, the other
     # scene every second time; seen from above (WALK=0), so the run
     # measures solving on the worker, placing the pieces while they fill
     # and the dungeon's bounce light being built again.
     seconds: 40
     synty: true
-    env: { KKE_OPTION_AUTO: "4", KKE_OPTION_WALK: "0", KKE_OPTION_FILL: "3", KKE_OPTION_SEED: "162" }
+    env: { KHY_OPTION_AUTO: "4", KHY_OPTION_WALK: "0", KHY_OPTION_FILL: "3", KHY_OPTION_SEED: "162" }
     quick: false
 
   - id: voxel_demo
     exe: voxel_demo
     title: "Voxels: caves, a stone ruin, blocks and 0.5 m vs 0.25 m, dug while you watch"
-    # KKE_OPTION_TOUR: the camera tour (about 60 s): the five worlds made at
+    # KHY_OPTION_TOUR: the camera tour (about 60 s): the five worlds made at
     # the start on the workers, digs on the hill, its mesher swapped four
     # times (every chunk re-meshed), the cave, the ruin, the block plot and
     # the comparison hills dug at both cell sizes.
     seconds: 60 # about the tour's own length; it is measured to its end
     plays: ends
     synty: true
-    env: { KKE_OPTION_TOUR: "1" }
+    env: { KHY_OPTION_TOUR: "1" }
     quick: false
 
   - id: worlds_demo
     exe: worlds_demo
     title: "World algorithms: every scene and small demo in turn (terrain, voxels, meshers, far land, WFC, kits, dungeon, city, deform)"
-    # KKE_OPTION_TOUR=4: the 37 small demos of the 11 scenes, 4 s each (about 150 s), overview camera,
+    # KHY_OPTION_TOUR=4: the 37 small demos of the 11 scenes, 4 s each (about 150 s), overview camera,
     # each demo's action once halfway: terrain made and eroded, voxel worlds filled and meshed on the
     # workers, WFC and the generators solved on workers, far land streamed while the camera flies.
     seconds: 160 # a cap: the tour (about 150 s) is measured to its end
     plays: ends
     synty: true
-    env: { KKE_OPTION_TOUR: "4" }
+    env: { KHY_OPTION_TOUR: "4" }
     quick: false

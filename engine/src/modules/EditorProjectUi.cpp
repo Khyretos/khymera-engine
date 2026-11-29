@@ -4,22 +4,22 @@
 // file on its line. History is time travel for one file: every version the editor kept when it saved
 // ("before save"), with a button that puts the file back as it was. Restoring is one undo step (Edit > Undo
 // puts the newer text back), and the panel says in plain words that git stays the real backup.
-#include "kke/Isolation.h"
-#include "kke/RuntimeFolder.h"
-#include "kke/modules/EditorModule.h"
+#include "khy/Isolation.h"
+#include "khy/RuntimeFolder.h"
+#include "khy/modules/EditorModule.h"
 
 #include "EditorCode.h"
 #include "EditorWindows.h"
-#include "kke/Application.h"
-#include "kke/AssetIds.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/Gui.h"
-#include "kke/Log.h"
-#include "kke/ProjectHealth.h"
-#include "kke/ProjectHistory.h"
-#include "kke/ProjectRegistry.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/AssetIds.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/Gui.h"
+#include "khy/Log.h"
+#include "khy/ProjectHealth.h"
+#include "khy/ProjectHistory.h"
+#include "khy/ProjectRegistry.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <nlohmann/json.hpp>
 
@@ -34,7 +34,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 namespace fs = std::filesystem;
@@ -56,7 +56,7 @@ bool readText(const fs::path& p, std::string& out) {
 }
 
 bool writeText(const fs::path& p, const std::string& text) {
-    kke::isolation::ofstream out(p, std::ios::binary | std::ios::trunc);
+    khy::isolation::ofstream out(p, std::ios::binary | std::ios::trunc);
     if (!out) return false;
     out << text;
     return bool(out);
@@ -70,7 +70,7 @@ std::string niceTime(std::string t) {
     return t;
 }
 
-// The id files Fix ids can touch: every .meta beside an asset and the small files of .kke (not its snapshots), by path and text.
+// The id files Fix ids can touch: every .meta beside an asset and the small files of .khy (not its snapshots), by path and text.
 using FileTexts = std::map<std::string, std::string>;
 
 FileTexts idFilesOf(const fs::path& folder) {
@@ -79,12 +79,12 @@ FileTexts idFilesOf(const fs::path& folder) {
     for (fs::recursive_directory_iterator it(folder, fs::directory_options::skip_permission_denied, ec), end; !ec && it != end; it.increment(ec)) {
         const std::string name = it->path().filename().string();
         if (it->is_directory(ec)) {
-            if (name == "snapshots" || (name != ".kke" && assetids::skipFolder(name))) it.disable_recursion_pending();
+            if (name == "snapshots" || (name != ".khy" && assetids::skipFolder(name))) it.disable_recursion_pending();
             continue;
         }
         const std::string rel = fs::relative(it->path(), folder, ec).generic_string();
         const bool meta = name.size() > 5 && name.compare(name.size() - 5, 5, ".meta") == 0;
-        if (!meta && rel.rfind(".kke/", 0) != 0) continue;
+        if (!meta && rel.rfind(".khy/", 0) != 0) continue;
         if (!it->is_regular_file(ec) || fs::file_size(it->path(), ec) > 256 * 1024) continue;
         std::string text;
         if (readText(it->path(), text)) out[rel] = text;
@@ -171,10 +171,10 @@ void EditorModule::healthPanel() {
     if (ui::button(tb::Wand, "Fix ids", "Give every asset that has no id its id file (a .meta beside it) and the project its id. Nothing else changes. One Undo takes it all back."))
         fixProjectIds();
     gui::sameLine();
-    if (ui::button(tb::FileText, "Open report", "Open the written report (.kke/health.md) in the Code tab.")) {
-        const fs::path md = project::kkeDir(folder) / "health.md";
+    if (ui::button(tb::FileText, "Open report", "Open the written report (.khy/health.md) in the Code tab.")) {
+        const fs::path md = project::khyDir(folder) / "health.md";
         if (fs::exists(md)) openCode(md.string());
-        else m_status = "No report yet: Check again writes it when the project has a .kke folder (Fix ids makes it).";
+        else m_status = "No report yet: Check again writes it when the project has a .khy folder (Fix ids makes it).";
     }
     gui::sameLine();
     ui::icon(tb::Filter, ui::colour(ui::Colour::Muted));
@@ -221,7 +221,7 @@ void EditorModule::healthPanel() {
             // A picture, model or sound is not text: the Code tab cannot show it, so the row says where it is instead.
             std::string ext = fs::path(d.file).extension().string();
             for (char& c : ext) c = char(std::tolower(static_cast<unsigned char>(c)));
-            static const char* const kText[] = { ".lua", ".json", ".yaml", ".yml", ".md", ".txt", ".rml", ".rcss", ".glsl", ".vert", ".frag", ".comp", ".cpp", ".h", ".hpp", ".cmake", ".csv", ".toml", ".xml", ".ini", ".cfg", ".tmx", ".tsx", ".kke", ".meta", "" };
+            static const char* const kText[] = { ".lua", ".json", ".yaml", ".yml", ".md", ".txt", ".rml", ".rcss", ".glsl", ".vert", ".frag", ".comp", ".cpp", ".h", ".hpp", ".cmake", ".csv", ".toml", ".xml", ".ini", ".cfg", ".tmx", ".tsx", ".khy", ".meta", "" };
             const bool isText = std::any_of(std::begin(kText), std::end(kText), [&](const char* t) { return ext == t; });
             const std::string tip = std::string(project::codeTip(d.code)) + (d.file.empty() ? "" : isText ? " Click to open the file on its line." : " It is not a text file, so click only says where it is in the status bar.");
             const bool go = ui::wrappedRow(d.message.c_str());
@@ -306,7 +306,7 @@ void EditorModule::historyPanel() {
     }
 
     ui::message(ui::Colour::Info, "Git stays your real backup. This list is a safety net: the versions the editor kept each time you saved a script, level or data file. "
-                                  "Commit to git as usual; history here is not a replacement and is not copied by git (.kke/snapshots is ignored).");
+                                  "Commit to git as usual; history here is not a replacement and is not copied by git (.khy/snapshots is ignored).");
     if (ui::button(tb::Refresh, "Refresh", "Read the list again.")) s.dirtyList = true;
     gui::sameLine();
     if (ui::button(tb::Camera, "Keep a version now", "Keep the picked file as it is now, so it can be restored later. Saving keeps one automatically.")) {
@@ -426,7 +426,7 @@ void EditorModule::historyPanel() {
         }
     }
     ui::gap();
-    if (ui::section(tb::ListDetails, "Project events", false, "What the editor and the tools did to this project, newest first (.kke/history.jsonl).")) {
+    if (ui::section(tb::ListDetails, "Project events", false, "What the editor and the tools did to this project, newest first (.khy/history.jsonl).")) {
         for (const nlohmann::json& e : s.events) {
             const std::string line = niceTime(e.value("t", std::string())) + "  " + e.value("event", std::string());
             gui::textUnformatted(line.c_str());
@@ -463,7 +463,7 @@ void EditorModule::fixProjectIds() {
                 for (const auto& [rel, text] : other) { // made by the fix: not in the state we go back to
                     if (from.count(rel)) continue;
                     std::error_code ec;
-                    if (kke::isolation::checkWrite(fs::path(folder) / rel)) fs::remove(fs::path(folder) / rel, ec);
+                    if (khy::isolation::checkWrite(fs::path(folder) / rel)) fs::remove(fs::path(folder) / rel, ec);
                 }
                 health().have = false; // the panel reads the folder again
             };
@@ -473,7 +473,7 @@ void EditorModule::fixProjectIds() {
     }
 }
 
-// Steps for KKE_EDITOR_RUN (pictures and tests): "health.open=H030" does what a click on the first finding with that code does;
+// Steps for KHY_EDITOR_RUN (pictures and tests): "health.open=H030" does what a click on the first finding with that code does;
 // "history.file=scripts/main.lua" picks the file; "history.restore=1" restores its second newest kept version (0 = newest);
 // "history.point=name" saves a restore point, "history.restorepoint=0" puts the project back to the newest one, "history.bringback=0" brings the
 // first thing the picked file lost back.
@@ -546,7 +546,7 @@ bool EditorModule::restoreVersion(const project::snapshots::Version& v) {
     const fs::path file = fs::path(folder) / v.path;
     std::string before, after, why;
     if (!project::snapshots::contentOf(folder, v, after)) {
-        m_status = "That version's text is gone from .kke/snapshots, so it cannot be restored.";
+        m_status = "That version's text is gone from .khy/snapshots, so it cannot be restored.";
         return false;
     }
     readText(file, before);
@@ -633,7 +633,7 @@ bool EditorModule::restoreProjectPoint(const std::string& pointId) {
             const auto it = state.find(f);
             if (it == state.end()) {
                 std::error_code ec;
-                if (kke::isolation::checkWrite(p)) fs::remove(p, ec);
+                if (khy::isolation::checkWrite(p)) fs::remove(p, ec);
             } else {
                 project::snapshots::keep(folder, f, "before undo or redo of a restore point");
                 writeText(p, it->second);
@@ -646,4 +646,4 @@ bool EditorModule::restoreProjectPoint(const std::string& pointId) {
     return true;
 }
 
-} // namespace kke
+} // namespace khy

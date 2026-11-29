@@ -1,11 +1,11 @@
-// Credit: see kke/ScreenGi.h.
-#include "kke/ScreenGi.h"
+// Credit: see khy/ScreenGi.h.
+#include "khy/ScreenGi.h"
 
 #include <algorithm>
 #include <bit>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 uint32_t screenGiSectors(float t0, float t1) {
     if (t1 <= t0) return 0u; // a sample seen exactly edge-on covers nothing
@@ -95,4 +95,4 @@ ScreenGiResult screenGi(const ScreenGiView& view, int x, int y, const glm::vec3&
     return out;
 }
 
-} // namespace kke
+} // namespace khy

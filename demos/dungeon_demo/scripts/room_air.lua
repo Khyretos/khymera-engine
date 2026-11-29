@@ -8,9 +8,9 @@
 -- setting and MIST=0 still win: no mist at all. Damp rooms (full or knee) drip from their middle; the drips are heard from
 -- the next room too, and louder inside.
 --
--- Option (developer builds, KKE_OPTION_AIR_SHOW=1): teleports through every room, one a second, and logs "room air: ..." lines.
+-- Option (developer builds, KHY_OPTION_AIR_SHOW=1): teleports through every room, one a second, and logs "room air: ..." lines.
 
-local rawOpt = kke.option or function() return nil end
+local rawOpt = khy.option or function() return nil end
 local function opt(k)
   if online and (k == "layout" or k == "seed" or k == "tier" or k == "players" or k == "rusty") then
     local has, v = online.option(k)
@@ -20,7 +20,7 @@ local function opt(k)
 end
 if opt("layout") ~= "gen" then return end
 
-local function say(s) kke.log("room air: " .. s) end
+local function say(s) khy.log("room air: " .. s) end
 local r = gen.run("dungeon", { seed = tonumber(opt("seed") or "") or 42, tier = opt("tier") or "easy",
   players = tonumber(opt("players") or "") or 1, style = "cave", theme = "none", rusty = tonumber(opt("rusty") or "") })
 if not r.ok then return end

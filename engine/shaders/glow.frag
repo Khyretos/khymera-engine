@@ -2,7 +2,7 @@
 #extension GL_GOOGLE_include_directive : require
 // cube.frag's lighting plus incandescence: uv.x = glow 0..1 (e.g. how
 // close a melting solid is to its melting point). Used with cube.vert by
-// kke::DynamicMeshRenderer.
+// khy::DynamicMeshRenderer.
 layout(location = 0) in vec3 fragColor;
 layout(location = 1) in vec3 fragNormalWorld;
 layout(location = 2) in vec3 fragPosWorld;
@@ -16,7 +16,7 @@ layout(location = 0) out vec4 outColor;
 #include "glow.glsl"
 
 void main() {
-    // metallic over 1.5: a draw on a layer the see-through may hide (kke::Lighting::kSeeThroughMark); the mark comes off
+    // metallic over 1.5: a draw on a layer the see-through may hide (khy::Lighting::kSeeThroughMark); the mark comes off
     bool mayHide = fragMetallicRoughness.x > 1.5;
     vec2 metallicRoughness = mayHide ? fragMetallicRoughness - vec2(2.0, 0.0) : fragMetallicRoughness;
     // the camera's see-through (camera_cutout.glsl): anything not all there is blended in after (see_through_fade.frag)

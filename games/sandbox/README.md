@@ -8,7 +8,7 @@ and you see the node graph that makes the bat work. Change it and the
 bat changes while the game keeps running. Press **Build** (or F2) and
 the same world becomes a level editor: an asset browser with thumbnails,
 a move/rotate/scale gizmo, undo/redo, lights, breakable props, and save
-and load as a `kke.scene` that other games can load.
+and load as a `khy.scene` that other games can load.
 
 Play mode has two ways to be in the world, picked on the title screen or
 in the pause menu: **Fly around** (the free camera, like before) and
@@ -28,7 +28,7 @@ builds all three on one set of building blocks:
 |---|---|---|---|
 | **Simple** | A child, a first-timer | Drag pictures out of the palette, click with the bat | `updatePalette()` / `palettePressed()` in [SandboxModule.cpp](SandboxModule.cpp), drawn by [PlayPalette.cpp](../../engine/src/ui/PlayPalette.cpp) (RmlUi) |
 | **Intermediate** | Creative people who don't code | The node graph behind a block, a thing or the level (the Look tool) | [GraphEditor.cpp](../../engine/src/ui/GraphEditor.cpp), [PlayScripting.cpp](PlayScripting.cpp) |
-| **Advanced** | Programmers | Plain Lua calling the same `play.*` functions | [kke/PlayScript.h](../../engine/include/kke/PlayScript.h), [docs/SCRIPTING.md](../../docs/SCRIPTING.md) |
+| **Advanced** | Programmers | Plain Lua calling the same `play.*` functions | [khy/PlayScript.h](../../engine/include/khy/PlayScript.h), [docs/SCRIPTING.md](../../docs/SCRIPTING.md) |
 
 It is the starting point for level editors, "build then play" games,
 physics toy boxes, and any game that wants players (or designers) to
@@ -48,20 +48,20 @@ built in every configuration (the root `CMakeLists.txt` adds
 
 ```sh
 cmake --preset default && cmake --build --preset default
-cd build/bin && KKE_SKIP_INTRO=1 ./games/sandbox
+cd build/bin && KHY_SKIP_INTRO=1 ./games/sandbox
 ```
 
 What each build option changes:
 
 | Option | Default | Without it |
 |---|---|---|
-| `KKE_ENABLE_JOLT` | ON | No ragdolls. The bat still swings; the hint says falling over needs Jolt. |
-| `KKE_ENABLE_FEMFX` | OFF (ON in the `everything` preset) | No breakable props, no thrown balls, no Throw picture, no Shoot tool. |
+| `KHY_ENABLE_JOLT` | ON | No ragdolls. The bat still swings; the hint says falling over needs Jolt. |
+| `KHY_ENABLE_FEMFX` | OFF (ON in the `everything` preset) | No breakable props, no thrown balls, no Throw picture, no Shoot tool. |
 | `ENGINE_ENABLE_LUA` | ON | No node graphs: the Look picture is hidden and the bat knocks people over by itself (a C++ fallback in `updateBat()`). |
 
 It needs asset packs to show anything useful. It looks in
-`assets/synty/`, then the folders named by `KKE_ASSETS_DIR` or
-`KKE_SYNTY_DIR` (`kke::findAssetFolder` in `init()`). With nothing
+`assets/synty/`, then the folders named by `KHY_ASSETS_DIR` or
+`KHY_SYNTY_DIR` (`khy::findAssetFolder` in `init()`). With nothing
 found, Play mode says "No asset packs found. Press Build to pick a
 folder." and the Assets panel lists every place it searched and takes a
 path. With a controller connected it also shows a keyboard on screen
@@ -73,14 +73,14 @@ Environment variables (all read in `SandboxModule::init()` or
 
 | Variable | What it does |
 |---|---|
-| `KKE_SKIP_INTRO=1` | Skips the logo intro (engine-wide, developer builds). |
-| `KKE_ASSETS_DIR`, `KKE_SYNTY_DIR` | Where your packs are. |
-| `KKE_SCENES_DIR` | Where `assets/scenes/` is; the default save path is `scenes/sandbox.scene.json` there. |
-| `KKE_SANDBOX_MODE=build` | Starts in the editor. `play` (the default) starts in Play mode; anything else logs a warning. |
-| `KKE_SANDBOX_LAYOUT=file` | Loads a level at startup (screenshots, sharing). |
-| `KKE_SANDBOX_SAVE=file` | Saves the level right after startup. With `KKE_SANDBOX_LAYOUT` it converts an old layout file to a `kke.scene`. |
-| `KKE_SANDBOX_REPLAY=file` | Plays timed finger and virtual-gamepad input (see "Replays" below). |
-| `KKE_SANDBOX_LOOK=bat` or `level` | Starts with that graph open. Any block id works (`sheep`, `person`...). Read with `kke::dev::env`, so it is compiled out of shipping builds. |
+| `KHY_SKIP_INTRO=1` | Skips the logo intro (engine-wide, developer builds). |
+| `KHY_ASSETS_DIR`, `KHY_SYNTY_DIR` | Where your packs are. |
+| `KHY_SCENES_DIR` | Where `assets/scenes/` is; the default save path is `scenes/sandbox.scene.json` there. |
+| `KHY_SANDBOX_MODE=build` | Starts in the editor. `play` (the default) starts in Play mode; anything else logs a warning. |
+| `KHY_SANDBOX_LAYOUT=file` | Loads a level at startup (screenshots, sharing). |
+| `KHY_SANDBOX_SAVE=file` | Saves the level right after startup. With `KHY_SANDBOX_LAYOUT` it converts an old layout file to a `khy.scene`. |
+| `KHY_SANDBOX_REPLAY=file` | Plays timed finger and virtual-gamepad input (see "Replays" below). |
+| `KHY_SANDBOX_LOOK=bat` or `level` | Starts with that graph open. Any block id works (`sheep`, `person`...). Read with `khy::dev::env`, so it is compiled out of shipping builds. |
 
 ## Controls
 
@@ -129,7 +129,7 @@ Tools picked in Walk mode land at your feet as things to pick up, with
 few seconds and then stop, drop and roll; only props melt.
 
 Camera controls come from `OrbitCameraModule` in `Editor` mode
-(`main.cpp`: `camera.setControls(kke::OrbitCameraModule::Controls::Editor)`),
+(`main.cpp`: `camera.setControls(khy::OrbitCameraModule::Controls::Editor)`),
 so the left button is free for the palette and the bat.
 
 ### The node graph editor (Look)
@@ -198,7 +198,7 @@ In Play mode (FEMFX builds) props from a model pack break by themselves:
 anything whose name says what it's made of or what it is (a crate, a
 barrel, a bottle, a rock, a fence, a car) and that is at most 4.5 m
 across is turned into a breakable a few a frame (up to 120), its
-material guessed from its name (`kke::guessBreakKind`,
+material guessed from its name (`khy::guessBreakKind`,
 [docs/BREAKABLES.md](../../docs/BREAKABLES.md)). Floors, roads, walls,
 buildings and plants stay as they are. Back in Build mode they are whole
 again, and they're never saved as breakable unless you made them so with
@@ -207,8 +207,8 @@ X. The panel's "Props break in Play" turns it off.
 ## How it plays
 
 **Play mode.** The palette shows only blocks whose assets are on disk
-(`kke::availableAssets`). The row is: Grab (the hand), then each block
-in `kke::defaultPlayBlocks()` order (Person, Bat, Box, Barrel, Ball,
+(`khy::availableAssets`). The row is: Grab (the hand), then each block
+in `khy::defaultPlayBlocks()` order (Person, Bat, Box, Barrel, Ball,
 Cone, Sheep, Cow, Pig, Horse), then Throw (FEMFX builds), Look (Lua
 builds), Get up (only while someone is down), Clear (only when the world
 is not empty) and Build. One line of hint text above the row changes
@@ -246,7 +246,7 @@ lands on top of whatever is under the cursor), edit, set the spawn point,
 mood, sun and up to 2 point lights, and save. The Assets panel sits on
 the left, the inspector (Tools, Selected, Physics toys, Look, Spawn and
 lights, Level) on the right, and "Back to Play" at the top. The saved
-file is a `kke.scene` in `assets/scenes/`, so `kke_demo` lists it in its Scenes
+file is a `khy.scene` in `assets/scenes/`, so `khy_demo` lists it in its Scenes
 panel and you can walk your level there with collision.
 
 ## How it works
@@ -262,10 +262,10 @@ panel and you can walk your level there with collision.
 3. `DebugDrawModule`, added before the sandbox on purpose: its
    `update()` clears last frame's lines, then the sandbox adds this
    frame's (the comment in `main.cpp` says so).
-4. `RigidBodyModule` (Jolt, when `KKE_ENABLE_JOLT`): ragdolls, the floor
+4. `RigidBodyModule` (Jolt, when `KHY_ENABLE_JOLT`): ragdolls, the floor
    and a box collider per placed piece.
 5. `AudioModule` and `SoundVisualizerModule`: bonks, thuds, impacts.
-6. `PhysicsModule` (FEMFX, when `KKE_ENABLE_FEMFX`), with its own ground
+6. `PhysicsModule` (FEMFX, when `KHY_ENABLE_FEMFX`), with its own ground
    drawing turned off because the sandbox draws a grid.
 7. `UiModule` (RmlUi), which the palette, the Build panels and the node
    graph editor draw in.
@@ -277,9 +277,9 @@ Escape does not quit (`setQuitOnEscape(false)`) because Esc cancels
 placing. The mood is `clear_day` ([docs/MOODS.md](../../docs/MOODS.md)).
 
 `SandboxModule::init()` finds the best ragdoll provider
-(`kke::bestRagdollPhysics`: Jolt over FEMFX), adds a 400 x 400 m static
+(`khy::bestRagdollPhysics`: Jolt over FEMFX), adds a 400 x 400 m static
 Jolt floor with its top at y = 0, loads the palette
-(`kke::defaultPlayBlocks()`), sets up the graphs (`initGraphs()`,
+(`khy::defaultPlayBlocks()`), sets up the graphs (`initGraphs()`,
 before any level loads, because levels carry graphs), opens the gamepad
 subsystem, scans the asset folder and applies the env variables above.
 
@@ -292,7 +292,7 @@ Each frame, `SandboxModule::update()` does, in order:
    grid step so it does not swim as the camera moves.
 3. `updateBreakables()`: redraws FEMFX props from their tets.
 4. `updateStaggers()`, then copies every ragdoll's body transforms onto
-   its character's skeleton (`kke::poseFromRagdoll`), blending back to
+   its character's skeleton (`khy::poseFromRagdoll`), blending back to
    the standing pose while getting up.
 5. Updates the spawn marker and the point lights (engine light slots 2
    and 3; slots 0 and 1 are the sun and sky). Play mode hides the markers
@@ -392,14 +392,14 @@ same as a 30-asset one. Changing a filter goes back to page 1.
 
 ### Assets and placing
 
-`openAssetFolder()` scans a folder into a `kke::AssetCatalog` (every
+`openAssetFolder()` scans a folder into a `khy::AssetCatalog` (every
 `.fbx/.obj/.gltf`, grouped by pack and category), works out which play
 blocks have their assets, and applies the pack's first world-grid
 overlay (POLYGON Prototype's `_Grid_` textures) so the level looks like
 Synty's Prototype style.
 
-`loadAsset()` uses `kke::packLoadOptions`, the same options
-`kke::loadScene` uses, so a level looks the same here and in the games
+`loadAsset()` uses `khy::packLoadOptions`, the same options
+`khy::loadScene` uses, so a level looks the same here and in the games
 that load it. It loads synchronously: the comment says a Synty FBX loads
 in a few ms and `ModelModule` caches it.
 
@@ -415,12 +415,12 @@ t = glm::scale(t, glm::vec3(scale));
 return glm::translate(t, glm::vec3(-center.x, -d.boundsMin.y, -center.z));
 ```
 
-This is the same maths as `kke::SceneFile::placement`, so saved scenes
+This is the same maths as `khy::SceneFile::placement`, so saved scenes
 load where they were placed.
 
-`placementPoint()` casts the mouse ray (`kke::screenToRay`) against the
+`placementPoint()` casts the mouse ray (`khy::screenToRay`) against the
 ground plane y = 0 and against every object's world bounds
-(`kke::rayAabb`). The nearest hit wins. X and Z snap to the grid
+(`khy::rayAabb`). The nearest hit wins. X and Z snap to the grid
 (`m_snap`, 0.5 m by default); Y takes the top of the object hit and never
 snaps, so stacking is exact. Placing shows a "ghost": the real model with
 its real texture and a green outline. Moving an existing thing moves the
@@ -457,7 +457,7 @@ not an edit").
 
 ### The bat
 
-The bat is `kke::BatSwing` ([kke/PlayBlocks.h](../../engine/include/kke/PlayBlocks.h),
+The bat is `khy::BatSwing` ([khy/PlayBlocks.h](../../engine/include/khy/PlayBlocks.h),
 tested in `tests/test_play_blocks.cpp`): a right-handed horizontal swing
 around a shoulder pivot, 0.26 s from -80 to 95 degrees.
 
@@ -478,7 +478,7 @@ exact is under the pointer.
    shoulder so the bat's sweet spot passes through the target. It also
    makes a noise of loudness 12 at the target for the animals. The bat
    model (`SM_Prop_Bat_01`) is loaded on the first swing, and
-   `kke::findLongAxis` finds its handle (the thinner end). Without the
+   `khy::findLongAxis` finds its handle (the thinner end). Without the
    model the bat is drawn as a thick line.
 3. `updateBat()` sweeps the bat's segment through the angles covered
    since the last frame, so a fast swing on a slow frame still hits. Each
@@ -490,19 +490,19 @@ exact is under the pointer.
    Lua, `updateBat()` plays the impact and calls `ragdoll()` itself.
 
 The push is the swing speed at the hit point, capped at 9 m/s, at least
-4 m/s, plus 2.5 m/s up (`kke::SwingSettings`).
+4 m/s, plus 2.5 m/s up (`khy::SwingSettings`).
 
 ### Ragdolls, stagger and look-at
 
 `makeRagdoll()` builds a humanoid ragdoll from the character's current
-bone pose (`kke::buildHumanoidRagdoll`, 70 kg) and binds the skeleton to
-it (`kke::bindSkeletonToRagdoll`). `ragdoll()` pushes the torso and head
+bone pose (`khy::buildHumanoidRagdoll`, 70 kg) and binds the skeleton to
+it (`khy::bindSkeletonToRagdoll`). `ragdoll()` pushes the torso and head
 with the full push and the pelvis with 40% of it, so the body topples
 instead of sliding. `standUp()` destroys the ragdoll and clears the bone
 override, so the idle animation plays again.
 
 `stagger()` (the `play.stagger` block, "Shove") is a ragdoll on joint
-motors that hold the pose the person had (`kke::ActiveRagdoll`,
+motors that hold the pose the person had (`khy::ActiveRagdoll`,
 [docs/PROCEDURAL_ANIMATION.md](../../docs/PROCEDURAL_ANIMATION.md)). A
 small shove makes them stumble and settle back into their animation
 where they ended up; a big one knocks them over. `updateStaggers()`
@@ -511,7 +511,7 @@ travelled. A physics without motors gets an ordinary fall.
 
 `lookAt()` (`play.lookAt`) installs a pose modifier
 (`ModelModule::setPoseModifier`) that turns the head toward a thing, a
-point or the camera using `kke::LookAt`. After `lookAway()` the layer
+point or the camera using `khy::LookAt`. After `lookAway()` the layer
 removes itself once the head is straight again.
 
 ### Jolt colliders for placed pieces
@@ -529,20 +529,20 @@ games that load the saved level use the per-object collision setting
 itself. The steps (from the comment above the function):
 
 1. The prop's triangles, in world space, are voxelized into a tet volume
-   (`kke::voxelizeToTets`, budget `m_detailCells`, 160 by default) and
-   the outside is pulled onto the real surface (`kke::fitSurfaceToMesh`).
+   (`khy::voxelizeToTets`, budget `m_detailCells`, 160 by default) and
+   the outside is pulled onto the real surface (`khy::fitSurfaceToMesh`).
 2. The pieces are a Voronoi diagram of the material's fracture pattern
-   cut into the tets (`kke::bakeFracture`, [kke/VoronoiFracture.h](../../engine/include/kke/VoronoiFracture.h)).
+   cut into the tets (`khy::bakeFracture`, [khy/VoronoiFracture.h](../../engine/include/khy/VoronoiFracture.h)).
    The seed is the world seed mixed with the object's own
-   (`kke::fractureSeed`), so the same layout and seeds break the same way
+   (`khy::fractureSeed`), so the same layout and seeds break the same way
    every time.
 3. The prop's mesh is subdivided, cut where triangles straddle a crack
-   (`kke::splitSoupAtPieces`) and each triangle glued to its tet
-   (`kke::embedTrianglesInPieces`). `updateBreakables()` redraws it from
+   (`khy::splitSoupAtPieces`) and each triangle glued to its tet
+   (`khy::embedTrianglesInPieces`). `updateBreakables()` redraws it from
    the tets every frame the physics is awake, and skips it once it sleeps
    and its last pose was drawn.
 4. The inside of every piece gets one colour: the texture's dominant
-   colour as this prop uses it (`kke::interiorFillFromTexture`).
+   colour as this prop uses it (`khy::interiorFillFromTexture`).
 5. Fracture arms 2 s after spawning (`armFractureAfterSeconds`), relative
    to the resting stress, so props do not break by themselves (BUG-043 in
    [docs/BUGS.md](../../docs/BUGS.md)).
@@ -555,15 +555,15 @@ camera toward the cursor at `m_ballSpeed` (18 m/s); at most `kMaxBalls`
 ### Node graphs (PlayScripting.cpp)
 
 This is the Intermediate tier. All graphs run as Lua in one
-`kke::ScriptVM`, the same VM hand-written scripts use.
+`khy::ScriptVM`, the same VM hand-written scripts use.
 
 - **The world the blocks see.** `PlayGraphs::World` implements
-  `kke::IPlayWorld` over the sandbox: `spawn`, `remove`, `ragdoll`,
+  `khy::IPlayWorld` over the sandbox: `spawn`, `remove`, `ragdoll`,
   `standUp`, `stagger`, `lookAt`, `swingAt`, `sound`, `say`, `addScore`,
-  `position`, `blockOf` and so on. `kke::bindPlayBlocks` binds it as
-  `play.*`. `kke::ai::bindAi` adds `ai.*` before the library is built,
+  `position`, `blockOf` and so on. `khy::bindPlayBlocks` binds it as
+  `play.*`. `khy::ai::bindAi` adds `ai.*` before the library is built,
   so the animal recipes' nodes exist.
-- **The node library is the Lua API.** `kke::NodeLibrary::fromApi` turns
+- **The node library is the Lua API.** `khy::NodeLibrary::fromApi` turns
   every documented binding into a block and every documented event into
   a "When" block. Adding a `play.*` binding adds a block.
 - **Four kinds of graph**, each loaded under its own source name:
@@ -571,17 +571,17 @@ This is the Intermediate tier. All graphs run as Lua in one
   (`graph:recipe:<block>`), and one per placed thing
   (`graph:thing:<id>`). A recipe's events fire for every thing of that
   block (`me` is that thing); a thing's graph only for that thing.
-- **Recipes.** `kke::playBlockRecipe` makes the default ones: the bat's
+- **Recipes.** `khy::playBlockRecipe` makes the default ones: the bat's
   is *When someone is hit, Knock over (who, push), then Play sound
   "wood" (where)*; each animal's is *When put down, Be a "sheep"*
   (`ai.add`). People and props have empty recipes.
 - **Live reload.** When `m_graphsDirty` is set, `updateGraphs()`
-  compiles every graph (`kke::compileGraph`) and reloads only the ones
+  compiles every graph (`khy::compileGraph`) and reloads only the ones
   whose Lua text changed (`vm.reloadString`). Graphs that are gone are
   unloaded, which also removes what they spawned.
 - **Events.** Things that happen in C++ are queued (`queueHit`,
   `queueClicked`, `queuePlaced`, `queueFellOver`, `queueStoodUp`) and
-  fired at the next `updateGraphs()` through `kke::firePlayHit` and
+  fired at the next `updateGraphs()` through `khy::firePlayHit` and
   friends. Then timers run (`vm.updateTimers`), then the animals.
 - **Removing safely.** `play.remove` only marks the thing
   (`g.removing`); it is removed after the scripts ran, because the
@@ -626,39 +626,39 @@ string at the top of the file.
 ### Animals
 
 In `updateAnimals()` (PlayScripting.cpp) every person is an actor
-("farmer") in a `kke::ai::AiWorld`, so the animals can see them. In
+("farmer") in a `khy::ai::AiWorld`, so the animals can see them. In
 Build mode, or while an animal is being carried, the sandbox leads: the
 AI is told where the thing is. In Play mode the AI leads: `ai.update()`
 runs, its events ("Spotted", "Scared"...) go to the graphs
-(`kke::ai::fireAiEvents`), and each animal takes its position, facing and
-clip from its agent (`kke::ai::clipForAnim` picks the model's clip for
+(`khy::ai::fireAiEvents`), and each animal takes its position, facing and
+clip from its agent (`khy::ai::clipForAnim` picks the model's clip for
 the AI's animation name). See [docs/AI.md](../../docs/AI.md).
 
 ### Touch, gamepads and replays
 
 - **Touch.** One finger is the mouse (SDL's touch-to-mouse), so
   everything that works with a mouse works with a finger. Two fingers
-  belong to the camera (`kke::TouchGestures` inside
+  belong to the camera (`khy::TouchGestures` inside
   `OrbitCameraModule`). A second finger landing drops what the first was
   dragging (`dropFingerDrag()`). Fingers that start on the graph editor
   move and zoom the graph instead (`m_graphTouch`).
 - **Gamepad.** The first pad drives the real mouse pointer:
-  `kke::padPointerStep` turns the left stick into a pointer step (dead
+  `khy::padPointerStep` turns the left stick into a pointer step (dead
   zone 0.2, curve 2, 900 px/s on a 720 px tall screen, scaled to the
   window), and `SDL_WarpMouseInWindow` moves the mouse. A sends real
   mouse button events (`pointerButton()`), so RmlUi, ImGui, dragging and
   the bat cannot tell a pad from a mouse. A ring is drawn for 5 s after the pad
   was last used, because phones and TVs show no mouse pointer. In Play,
-  LB / RB jump along the palette (`kke::stepPaletteCell`,
+  LB / RB jump along the palette (`khy::stepPaletteCell`,
   `padButton()`); in Build, the buttons other than A are the editor's
   keys (`buildPadButton()`), and the right stick scrolls a Build panel
   when the pointer is on it.
 - **Menus.** `GameShellModule` gives the title screen, the pause menu
   (Start, Select or Esc; pausing freezes the world), Settings with the
   control mappings, and a clean quit. The Play palette hides while a
-  menu is open. `KKE_MAIN_MENU=0` skips the title screen (replays and
+  menu is open. `KHY_MAIN_MENU=0` skips the title screen (replays and
   screenshots).
-- **Replays.** `KKE_SANDBOX_REPLAY=file` reads one step per line and
+- **Replays.** `KHY_SANDBOX_REPLAY=file` reads one step per line and
   pushes the same SDL events real hardware makes:
 
   ```text
@@ -668,7 +668,7 @@ the AI's animation name). See [docs/AI.md](../../docs/AI.md).
   1.4 pad button <a|b|x|y|lb|rb|start|left|right> <0|1>
   ```
 
-  Run them with `KKE_MAIN_MENU=0` (their first line says so). The
+  Run them with `KHY_MAIN_MENU=0` (their first line says so). The
   replays in `tests/sandbox_replays/` place a person with a
   gamepad, take the bat and knock them over (`gamepad_bat`), open and close the
   pause menu with Start and move the pointer and the view
@@ -678,7 +678,7 @@ the AI's animation name). See [docs/AI.md](../../docs/AI.md).
 
 ### Saving and loading
 
-`toScene()` writes a `kke::SceneFile` ([kke/SceneFile.h](../../engine/include/kke/SceneFile.h),
+`toScene()` writes a `khy::SceneFile` ([khy/SceneFile.h](../../engine/include/khy/SceneFile.h),
 [docs/SCENES.md](../../docs/SCENES.md)): name, description, spawn and
 facing, world seed, mood, sun, ambient, point lights, and per object the
 asset, position, yaw, scale, collision, texture (file name only, so it
@@ -690,9 +690,9 @@ origin, 20 m past the furthest object, at least 40 x 40 m. The level's
 graph and every recipe that differs from the built-in one are saved too
 (`graphsToScene()`).
 
-`loadLayout()` reads JSON or YAML (`kke::datafile::parseAny`). A file
-with `"format": "kke-sandbox-layout"` is an older sandbox layout and is
-converted; anything else is parsed as a `kke.scene`. `fromScene()`
+`loadLayout()` reads JSON or YAML (`khy::datafile::parseAny`). A file
+with `"format": "khy-sandbox-layout"` is an older sandbox layout and is
+converted; anything else is parsed as a `khy.scene`. `fromScene()`
 expands grid objects into single objects, keeps pivot placement and
 non-uniform scale as bounds placement and uniform scale (and logs it),
 remakes breakables with the same material and seeds, and fires "Placed"
@@ -756,7 +756,7 @@ the reason in the status line.
   hit at the very start of the swing where it barely moves; and a hitch
   on the first swing (loading the bat model) made the push nearly zero.
   Frames longer than 50 ms advance the swing by only 50 ms.
-- **Jolt over FEMFX for ragdolls** (`kke::bestRagdollPhysics`): Jolt has
+- **Jolt over FEMFX for ragdolls** (`khy::bestRagdollPhysics`): Jolt has
   joint limits and colliding limbs, and it is on in the default build, so
   the bat works for everyone. FEMFX stays for breakables.
 - **Static Jolt boxes, not meshes, for placed pieces.** The comment on
@@ -789,17 +789,17 @@ the reason in the status line.
 | What | Where | Value | Effect of raising it |
 |---|---|---|---|
 | Bat auto-aim radius | `kBatAutoAimMeters`, SandboxModule.cpp | 1.2 m | Taps further from a person still hit them. |
-| Swing time, angles, reach, pushes | `kke::SwingSettings`, kke/PlayBlocks.h | 0.26 s, -80 to 95 deg, 1.25 m, 4 to 9 m/s, 2.5 m/s up | Longer, wider or harder swings; people fly further. |
+| Swing time, angles, reach, pushes | `khy::SwingSettings`, khy/PlayBlocks.h | 0.26 s, -80 to 95 deg, 1.25 m, 4 to 9 m/s, 2.5 m/s up | Longer, wider or harder swings; people fly further. |
 | Bat noise for animals | `animalNoise(target, 12.0f)` in `swingBatAt()` | 12 | Animals hear the swing from further away. |
-| Pad cursor speed | `kke::PadPointerSettings` | dead zone 0.2, 900 px/s, curve 2 | Faster cursor; a higher curve gives finer small tilts. |
+| Pad cursor speed | `khy::PadPointerSettings` | dead zone 0.2, 900 px/s, curve 2 | Faster cursor; a higher curve gives finer small tilts. |
 | Right stick and trigger camera speed | `updatePad()` | 2.2 yaw, 1.6 pitch, 1.5 zoom per second | Faster view turning and zoom. |
 | Play mode pitch limits | `setMode()` | -1.45 to -0.12 rad | Lets the view go lower or higher. |
 | Grid snap | inspector "Grid snap", `m_snap` | 0.5 m (off, 0.25, 0.5, 1, 2.5, 5) | Coarser placement. |
 | Rotate step | inspector, `m_rotateStep` | 45 deg (5 to 90) | Bigger rotation steps for R and the ring. |
 | Undo depth | `kMaxUndo`, SandboxModule.h | 100 | More memory for more steps. |
-| Ball speed | inspector "Ball speed", `m_ballSpeed` | 18 m/s (5 to 40) | Harder hits; the material presets (`kke::breakPreset`, engine/src/Breakables.cpp) were tuned so 12 m/s breaks nothing and 18 m/s breaks all four breakable materials. |
+| Ball speed | inspector "Ball speed", `m_ballSpeed` | 18 m/s (5 to 40) | Harder hits; the material presets (`khy::breakPreset`, engine/src/Breakables.cpp) were tuned so 12 m/s breaks nothing and 18 m/s breaks all four breakable materials. |
 | Max balls | `kMaxBalls` | 6 | More balls alive at once. |
-| Break materials | `kke::breakPreset` (engine/src/Breakables.cpp) | Wood, Stone, Glass, Ceramic, Metal | Density, stiffness, fracture threshold, pattern and chunk size per material. |
+| Break materials | `khy::breakPreset` (engine/src/Breakables.cpp) | Wood, Stone, Glass, Ceramic, Metal | Density, stiffness, fracture threshold, pattern and chunk size per material. |
 | Chunk size, detail, toughness | inspector "Physics toys" | x1.0, 160 cells, x1.0 | Bigger pieces, closer shape (more CPU), harder to break. |
 | World seed | inspector | 1 | A different seed breaks every prop differently. |
 | Things per graph | `kMaxSpawnsPerGraph`, PlayScripting.cpp | 200 | More things a graph may spawn. |
@@ -815,34 +815,34 @@ the reason in the status line.
 
 | Feature | Header / module | Doc |
 |---|---|---|
-| Asset packs, catalog, finding the folder | [kke/AssetCatalog.h](../../engine/include/kke/AssetCatalog.h) | [SCENES.md](../../docs/SCENES.md) |
-| Models, animation, texture overrides, deformed meshes, pose modifiers | [kke/modules/ModelModule.h](../../engine/include/kke/modules/ModelModule.h) | |
-| Thumbnails | [kke/modules/ThumbnailModule.h](../../engine/include/kke/modules/ThumbnailModule.h) | [HISTORY.md](../../docs/HISTORY.md) "games/sandbox" |
-| Debug lines, boxes, grid | [kke/modules/DebugDrawModule.h](../../engine/include/kke/modules/DebugDrawModule.h) | |
-| Orbit camera (Editor controls, pitch limits, nudge, touch) | [kke/modules/OrbitCameraModule.h](../../engine/include/kke/modules/OrbitCameraModule.h) | [INPUT.md](../../docs/INPUT.md) |
-| Picking (rays, AABBs, snapping) | [kke/Picking.h](../../engine/include/kke/Picking.h) | |
-| Scene files and loading options | [kke/SceneFile.h](../../engine/include/kke/SceneFile.h), [kke/SceneLoader.h](../../engine/include/kke/SceneLoader.h) | [SCENES.md](../../docs/SCENES.md) |
-| JSON or YAML files | [kke/DataFile.h](../../engine/include/kke/DataFile.h) | [DATA_FILES.md](../../docs/DATA_FILES.md) |
-| Jolt bodies and ragdolls | [kke/RigidWorld.h](../../engine/include/kke/RigidWorld.h), [kke/modules/RigidBodyModule.h](../../engine/include/kke/modules/RigidBodyModule.h), [kke/Ragdoll.h](../../engine/include/kke/Ragdoll.h), [kke/Capabilities.h](../../engine/include/kke/Capabilities.h) | [RAGDOLLS.md](../../docs/RAGDOLLS.md) |
-| Active ragdolls and look-at | [kke/ProceduralAnim.h](../../engine/include/kke/ProceduralAnim.h) | [PROCEDURAL_ANIMATION.md](../../docs/PROCEDURAL_ANIMATION.md) |
-| FEMFX breakables | [kke/modules/PhysicsModule.h](../../engine/include/kke/modules/PhysicsModule.h), [kke/VoxelTets.h](../../engine/include/kke/VoxelTets.h), [kke/VoronoiFracture.h](../../engine/include/kke/VoronoiFracture.h), [kke/FracturePattern.h](../../engine/include/kke/FracturePattern.h), [kke/InteriorColor.h](../../engine/include/kke/InteriorColor.h) | [HISTORY.md](../../docs/HISTORY.md) "How breakable props work" |
-| Play blocks, bat, pad pointer | [kke/PlayBlocks.h](../../engine/include/kke/PlayBlocks.h) | [PLAY_TO_MAKE.md](../../docs/PLAY_TO_MAKE.md) |
-| `play.*` bindings and events | [kke/PlayScript.h](../../engine/include/kke/PlayScript.h) | [SCRIPTING.md](../../docs/SCRIPTING.md) |
-| Node graphs, compiling to Lua, recipes | [kke/NodeGraph.h](../../engine/include/kke/NodeGraph.h) | [PLAY_TO_MAKE.md](../../docs/PLAY_TO_MAKE.md) "Intermediate" |
-| Lua VM, documented bindings | [kke/ScriptVM.h](../../engine/include/kke/ScriptVM.h), [kke/LuaApi.h](../../engine/include/kke/LuaApi.h) | [SCRIPTING.md](../../docs/SCRIPTING.md) |
-| Animal AI | [kke/ai/AiWorld.h](../../engine/include/kke/ai/AiWorld.h), [kke/ai/AiScript.h](../../engine/include/kke/ai/AiScript.h), [kke/ai/Clips.h](../../engine/include/kke/ai/Clips.h) | [AI.md](../../docs/AI.md) |
-| RmlUi (palette, Build panels, graph editor) | [kke/modules/UiModule.h](../../engine/include/kke/modules/UiModule.h), [kke/RmlTextSafety.h](../../engine/include/kke/RmlTextSafety.h) | |
-| Panel value formatting and look | [kke/modules/DemoPanelModule.h](../../engine/include/kke/modules/DemoPanelModule.h) (`formatValue`) | [DEMO_PANEL.md](../../docs/DEMO_PANEL.md) |
-| Touch gestures | [kke/TouchGestures.h](../../engine/include/kke/TouchGestures.h) | [INPUT.md](../../docs/INPUT.md) |
-| Impact sounds | [kke/modules/AudioModule.h](../../engine/include/kke/modules/AudioModule.h) | [AUDIO.md](../../docs/AUDIO.md) |
-| Moods | [kke/Mood.h](../../engine/include/kke/Mood.h) | [MOODS.md](../../docs/MOODS.md) |
-| Developer switches | [kke/DevTools.h](../../engine/include/kke/DevTools.h) | [ANTI_CHEAT.md](../../docs/ANTI_CHEAT.md) |
+| Asset packs, catalog, finding the folder | [khy/AssetCatalog.h](../../engine/include/khy/AssetCatalog.h) | [SCENES.md](../../docs/SCENES.md) |
+| Models, animation, texture overrides, deformed meshes, pose modifiers | [khy/modules/ModelModule.h](../../engine/include/khy/modules/ModelModule.h) | |
+| Thumbnails | [khy/modules/ThumbnailModule.h](../../engine/include/khy/modules/ThumbnailModule.h) | [HISTORY.md](../../docs/HISTORY.md) "games/sandbox" |
+| Debug lines, boxes, grid | [khy/modules/DebugDrawModule.h](../../engine/include/khy/modules/DebugDrawModule.h) | |
+| Orbit camera (Editor controls, pitch limits, nudge, touch) | [khy/modules/OrbitCameraModule.h](../../engine/include/khy/modules/OrbitCameraModule.h) | [INPUT.md](../../docs/INPUT.md) |
+| Picking (rays, AABBs, snapping) | [khy/Picking.h](../../engine/include/khy/Picking.h) | |
+| Scene files and loading options | [khy/SceneFile.h](../../engine/include/khy/SceneFile.h), [khy/SceneLoader.h](../../engine/include/khy/SceneLoader.h) | [SCENES.md](../../docs/SCENES.md) |
+| JSON or YAML files | [khy/DataFile.h](../../engine/include/khy/DataFile.h) | [DATA_FILES.md](../../docs/DATA_FILES.md) |
+| Jolt bodies and ragdolls | [khy/RigidWorld.h](../../engine/include/khy/RigidWorld.h), [khy/modules/RigidBodyModule.h](../../engine/include/khy/modules/RigidBodyModule.h), [khy/Ragdoll.h](../../engine/include/khy/Ragdoll.h), [khy/Capabilities.h](../../engine/include/khy/Capabilities.h) | [RAGDOLLS.md](../../docs/RAGDOLLS.md) |
+| Active ragdolls and look-at | [khy/ProceduralAnim.h](../../engine/include/khy/ProceduralAnim.h) | [PROCEDURAL_ANIMATION.md](../../docs/PROCEDURAL_ANIMATION.md) |
+| FEMFX breakables | [khy/modules/PhysicsModule.h](../../engine/include/khy/modules/PhysicsModule.h), [khy/VoxelTets.h](../../engine/include/khy/VoxelTets.h), [khy/VoronoiFracture.h](../../engine/include/khy/VoronoiFracture.h), [khy/FracturePattern.h](../../engine/include/khy/FracturePattern.h), [khy/InteriorColor.h](../../engine/include/khy/InteriorColor.h) | [HISTORY.md](../../docs/HISTORY.md) "How breakable props work" |
+| Play blocks, bat, pad pointer | [khy/PlayBlocks.h](../../engine/include/khy/PlayBlocks.h) | [PLAY_TO_MAKE.md](../../docs/PLAY_TO_MAKE.md) |
+| `play.*` bindings and events | [khy/PlayScript.h](../../engine/include/khy/PlayScript.h) | [SCRIPTING.md](../../docs/SCRIPTING.md) |
+| Node graphs, compiling to Lua, recipes | [khy/NodeGraph.h](../../engine/include/khy/NodeGraph.h) | [PLAY_TO_MAKE.md](../../docs/PLAY_TO_MAKE.md) "Intermediate" |
+| Lua VM, documented bindings | [khy/ScriptVM.h](../../engine/include/khy/ScriptVM.h), [khy/LuaApi.h](../../engine/include/khy/LuaApi.h) | [SCRIPTING.md](../../docs/SCRIPTING.md) |
+| Animal AI | [khy/ai/AiWorld.h](../../engine/include/khy/ai/AiWorld.h), [khy/ai/AiScript.h](../../engine/include/khy/ai/AiScript.h), [khy/ai/Clips.h](../../engine/include/khy/ai/Clips.h) | [AI.md](../../docs/AI.md) |
+| RmlUi (palette, Build panels, graph editor) | [khy/modules/UiModule.h](../../engine/include/khy/modules/UiModule.h), [khy/RmlTextSafety.h](../../engine/include/khy/RmlTextSafety.h) | |
+| Panel value formatting and look | [khy/modules/DemoPanelModule.h](../../engine/include/khy/modules/DemoPanelModule.h) (`formatValue`) | [DEMO_PANEL.md](../../docs/DEMO_PANEL.md) |
+| Touch gestures | [khy/TouchGestures.h](../../engine/include/khy/TouchGestures.h) | [INPUT.md](../../docs/INPUT.md) |
+| Impact sounds | [khy/modules/AudioModule.h](../../engine/include/khy/modules/AudioModule.h) | [AUDIO.md](../../docs/AUDIO.md) |
+| Moods | [khy/Mood.h](../../engine/include/khy/Mood.h) | [MOODS.md](../../docs/MOODS.md) |
+| Developer switches | [khy/DevTools.h](../../engine/include/khy/DevTools.h) | [ANTI_CHEAT.md](../../docs/ANTI_CHEAT.md) |
 
 ## Assets
 
 No assets are in the repo. The sandbox lists whatever it finds in the
 asset folder; the play palette looks for these names
-(`kke::defaultPlayBlocks()` in `engine/src/PlayBlocks.cpp`):
+(`khy::defaultPlayBlocks()` in `engine/src/PlayBlocks.cpp`):
 
 | Block | Asset names (first found wins, except Person) | Pack |
 |---|---|---|
@@ -872,7 +872,7 @@ What happens when something is missing:
 - **An object in a loaded level missing:** it is skipped and counted in
   the status line ("N not found in these packs").
 
-Thumbnails are cached per pack in `KKE_THUMBNAIL_CACHE`, else
+Thumbnails are cached per pack in `KHY_THUMBNAIL_CACHE`, else
 `~/.cache/kk-engine/thumbnails` (never in the repo, since they are
 renders of licensed packs).
 
@@ -885,29 +885,29 @@ renders of licensed packs).
    copies `games/template`. You get the same `play.*` API only if your
    game provides an `IPlayWorld`; that is C++ (see step 4).
 3. **For a C++ game**, copy `games/sandbox` to `games/my_game`, rename
-   the executable in `CMakeLists.txt`, the namespace `kke_sandbox`, and
+   the executable in `CMakeLists.txt`, the namespace `khy_sandbox`, and
    the `id` and `title` in `game.json`, and add
    `add_subdirectory(games/my_game)` to the root `CMakeLists.txt`. See
    the [cpp-module skill](../../docs/skills/cpp-module/SKILL.md).
 4. **Change the palette first.** Blocks come from
-   `kke::defaultPlayBlocks()`. Your game can build its own
-   `std::vector<kke::PlayBlock>` in `init()` instead (id, label, kind,
+   `khy::defaultPlayBlocks()`. Your game can build its own
+   `std::vector<khy::PlayBlock>` in `init()` instead (id, label, kind,
    asset names, random pick, scale, species). Give each block a recipe
-   with `kke::NodeGraph` (see `kke::playBlockRecipe` for how the bat's
+   with `khy::NodeGraph` (see `khy::playBlockRecipe` for how the bat's
    is built).
 5. **Add a new kind of block** (a door, a trampoline) by adding a
    documented binding to your `IPlayWorld` and to Lua: every documented
    binding becomes a node automatically.
-6. **Save with `kke::SceneFile`**, so your levels load in any game
-   through `kke::loadScene` ([docs/SCENES.md](../../docs/SCENES.md)).
+6. **Save with `khy::SceneFile`**, so your levels load in any game
+   through `khy::loadScene` ([docs/SCENES.md](../../docs/SCENES.md)).
 7. **Make every player screen RmlUi.** For editor panels, copy
    `FormPanel.h` and `FormPanel.cpp` and fill a panel each frame between
    `begin()` and `end()`, as `inspectorUi()` does. For a row of big
    pictures, copy `PlayPalette`. Keep every control a click, so the
    pad's pointer and a finger can use it, and keep ImGui for developer
    panels only.
-8. **Test headless** with replays (`KKE_SANDBOX_REPLAY`) and
-   `KKE_SANDBOX_LAYOUT` / `KKE_SANDBOX_SAVE`, and check the log for
+8. **Test headless** with replays (`KHY_SANDBOX_REPLAY`) and
+   `KHY_SANDBOX_LAYOUT` / `KHY_SANDBOX_SAVE`, and check the log for
    warnings ([check-and-debug skill](../../docs/skills/check-and-debug/SKILL.md)).
 
 Pitfalls the code shows:
@@ -949,15 +949,15 @@ Pitfalls the code shows:
 | [main.cpp](main.cpp) | Creates the app, sets the mood, adds the modules in order, hands the engine panels to the sandbox. |
 | [SandboxModule.h](SandboxModule.h) | The `SandboxModule` class: modes, tools, the `Object` record, undo snapshots, every member and what it is for. |
 | [SandboxModule.cpp](SandboxModule.cpp) | Asset folder, placing, picking, selection, gizmo, undo/redo, the frame, input for both modes, ragdolls, stagger, look-at, breakables, balls, save/load, what the Build panels hold (`assetBrowserUi()`, `inspectorUi()`, `lookUi()`, `lightsUi()`, `modeSwitchUi()`), what the Play palette holds and does, the bat, gamepad (`padButton()`, `buildPadButton()`, the ImGui pointer ring), touch and replays. |
-| [PlayPalette.h](../../engine/include/kke/ui/PlayPalette.h), [PlayPalette.cpp](../../engine/src/ui/PlayPalette.cpp) | The Play palette in RmlUi: the row of pictures (thumbnail PNGs from the cache, or a big word), the hint line, what graphs say and the score, presses, `contains()` and `cellCentres()`. Its RML and RCSS are the `kDocument` string in the .cpp. |
-| [FormPanel.h](../../engine/include/kke/ui/FormPanel.h), [FormPanel.cpp](../../engine/src/ui/FormPanel.cpp) | Build mode's panels in RmlUi, written like ImGui windows: sections, text, buttons, toggles, choices, sliders, numbers, colours, text fields and picture tiles, all usable with the pad's pointer. Its RML and RCSS are the `kDocument` string in the .cpp. |
+| [PlayPalette.h](../../engine/include/khy/ui/PlayPalette.h), [PlayPalette.cpp](../../engine/src/ui/PlayPalette.cpp) | The Play palette in RmlUi: the row of pictures (thumbnail PNGs from the cache, or a big word), the hint line, what graphs say and the score, presses, `contains()` and `cellCentres()`. Its RML and RCSS are the `kDocument` string in the .cpp. |
+| [FormPanel.h](../../engine/include/khy/ui/FormPanel.h), [FormPanel.cpp](../../engine/src/ui/FormPanel.cpp) | Build mode's panels in RmlUi, written like ImGui windows: sections, text, buttons, toggles, choices, sliders, numbers, colours, text fields and picture tiles, all usable with the pad's pointer. Its RML and RCSS are the `kDocument` string in the .cpp. |
 | [Toys.cpp](Toys.cpp) | Play's toys and Walk mode: aiming at any point (`aimAt()`), `strike()`, rolling props, animal ragdolls, the gun, fire, melt, held tools and pickups, the menus and settings (`initToys()`), and the walker's frame (`updateWalker()`). |
 | [Walker.h](Walker.h), [Walker.cpp](Walker.cpp) | The third-person character for Walk mode: Locomotion, CameraRig, the UAL1 mannequin and hand IK. |
 | [PlayScripting.cpp](PlayScripting.cpp) | The node graphs: `IPlayWorld` over the sandbox, the Lua VM, recipes, level and thing graphs, live reload, events, errors, animals, the score and speech bubbles. |
-| [GraphEditor.h](../../engine/include/kke/ui/GraphEditor.h) | The `GraphEditor` interface and how it is meant to be used with mouse, finger and gamepad. |
+| [GraphEditor.h](../../engine/include/khy/ui/GraphEditor.h) | The `GraphEditor` interface and how it is meant to be used with mouse, finger and gamepad. |
 | [GraphEditor.cpp](../../engine/src/ui/GraphEditor.cpp) | The RmlUi editor: the RCSS and RML, the `<graphwires>` element, the event listener, dragging, wiring, the "what fits" menu, fit and zoom, "Show Lua". |
 | [CMakeLists.txt](CMakeLists.txt) | The `sandbox` executable (with `PlayPalette.cpp` and `FormPanel.cpp`), `game.json` copy, shaders. |
-| [game.json](game.json) | The marketplace manifest (id `engine.kke.sandbox`). |
+| [game.json](game.json) | The marketplace manifest (id `engine.khy.sandbox`). |
 | `../../tests/sandbox_replays/` | `gamepad_bat.replay`, `gamepad_build.replay`, `touch_gestures.replay`. |
 | `../../tests/test_play_blocks.cpp`, `../../tests/test_node_graph.cpp` | Unit tests for the bat, pad pointer, palette stepping, graphs and compiling. |
 

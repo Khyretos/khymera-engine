@@ -1,14 +1,14 @@
-#include "kke/Window.h"
-#include "kke/Parse.h"
-#include "kke/InputKeys.h"
-#include "kke/InputEvent.h"
+#include "khy/Window.h"
+#include "khy/Parse.h"
+#include "khy/InputKeys.h"
+#include "khy/InputEvent.h"
 
 #include "PadReader.h"
-#include "kke/GlFrame.h"
-#include "kke/DevTools.h"
-#include "kke/EngineSettings.h"
-#include "kke/Log.h"
-#include "kke/VulkanLibrary.h"
+#include "khy/GlFrame.h"
+#include "khy/DevTools.h"
+#include "khy/EngineSettings.h"
+#include "khy/Log.h"
+#include "khy/VulkanLibrary.h"
 
 #include <stb_image.h>
 
@@ -38,11 +38,11 @@
 // Application::run keeps its plain while loop and every local in it. The
 // browser paces requestAnimationFrame to the display, which is the vsync.
 // It also times each frame's own work (from the wait's end to the next
-// wait), the part a game controls, into Module.kkeFrames for the page's
+// wait), the part a game controls, into Module.khyFrames for the page's
 // frame-time readout (index.html?stats, docs/WEB.md).
-EM_ASYNC_JS(void, kke_web_wait_frame, (), {
+EM_ASYNC_JS(void, khy_web_wait_frame, (), {
     const now = performance.now();
-    const f = Module.kkeFrames || (Module.kkeFrames = { work: [], interval: [], resumed: 0 });
+    const f = Module.khyFrames || (Module.khyFrames = { work: [], interval: [], resumed: 0 });
     if (f.resumed) {
         f.work.push(now - f.resumed);
         if (f.work.length > 240) f.work.shift();
@@ -57,7 +57,7 @@ EM_ASYNC_JS(void, kke_web_wait_frame, (), {
 });
 #endif
 
-namespace kke {
+namespace khy {
 
 // assets/branding/generated/app-128.png, embedded by engine/CMakeLists.txt.
 extern const unsigned char kEngineIconPng[];
@@ -68,10 +68,10 @@ namespace {
 // Which ways a phone or tablet screen may turn (only Android and iOS read
 // the hint). A game follows the phone as it is turned, respecting the
 // phone's rotation lock: people, children most of all, turn their phones
-// all the time, and every layout works both ways. KKE_ORIENTATION=landscape
+// all the time, and every layout works both ways. KHY_ORIENTATION=landscape
 // or =portrait holds one way (the benchmark app runs every demo both ways).
 const char* orientationHint() {
-    const char* env = std::getenv("KKE_ORIENTATION");
+    const char* env = std::getenv("KHY_ORIENTATION");
     const std::string_view choice = env ? env : "";
     if (choice == "portrait") return "Portrait PortraitUpsideDown";
     if (choice == "landscape") return "LandscapeLeft LandscapeRight";
@@ -146,12 +146,12 @@ std::string windowModeText(const WindowMode& mode) {
 
 Window::Window(const std::string& title, uint32_t width, uint32_t height) {
     SDL_SetHint(SDL_HINT_ORIENTATIONS, orientationHint());
-    // Tests and demos (KKE_FULL_SPEED_IN_BACKGROUND, see Application): a
+    // Tests and demos (KHY_FULL_SPEED_IN_BACKGROUND, see Application): a
     // window without the focus still hears its (virtual) pads.
-    if (dev::flag("KKE_FULL_SPEED_IN_BACKGROUND")) SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+    if (dev::flag("KHY_FULL_SPEED_IN_BACKGROUND")) SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
     // pollEvents() reads the pads itself, timed apart from the window system.
     SDL_SetHint(SDL_HINT_AUTO_UPDATE_JOYSTICKS, "0");
-    // The web: the game waits for the browser in one place only, pollEvents (kke_web_wait_frame above): SDL must not pause
+    // The web: the game waits for the browser in one place only, pollEvents (khy_web_wait_frame above): SDL must not pause
     // inside SDL_GL_SwapWindow or SDL_Delay too (SDL3's Emscripten_GLES_SwapWindow calls emscripten_sleep). Those
     // calls come from functions Asyncify doesn't rewrite (web_asyncify.json), and a second one before the first has
     // unwound aborts the page with "invalid state: 1", as games that draw loading frames while they start did.
@@ -160,8 +160,8 @@ Window::Window(const std::string& title, uint32_t width, uint32_t height) {
 #ifdef __EMSCRIPTEN__
     SDL_SetHint(SDL_HINT_EMSCRIPTEN_ASYNCIFY, "0");
 #endif
-    // KKE_WINDOW opens the window at the pinned size instead of the game's own (WindowPin).
-    m_pin = windowPinFrom(std::getenv("KKE_WINDOW"));
+    // KHY_WINDOW opens the window at the pinned size instead of the game's own (WindowPin).
+    m_pin = windowPinFrom(std::getenv("KHY_WINDOW"));
     if (const WindowPin flag = windowPinFromArguments(processArguments()); flag.pinned()) m_pin = flag; // --size wins
     if (m_pin.pinned()) {
         width = static_cast<uint32_t>(m_pin.width);
@@ -169,7 +169,7 @@ Window::Window(const std::string& title, uint32_t width, uint32_t height) {
     }
     // Who the program is, before SDL_Init: on Wayland the compositor takes the
     // taskbar icon and name from the desktop entry whose name matches this
-    // identifier (com.kreativekompas.kke.desktop, which `./kke install-icon`
+    // identifier (com.kreativekompas.khy.desktop, which `./khy install-icon`
     // writes, docs/EDITOR.md "The icon"). Wayland ignores SDL_SetWindowIcon
     // without xdg-toplevel-icon, so without the entry the icon is SDL's
     // default. A game that set its own identifier, or SDL_APP_ID, keeps it.
@@ -184,7 +184,7 @@ Window::Window(const std::string& title, uint32_t width, uint32_t height) {
     // A size saved in settings.json is applied afterwards and wins.
     // The editor opens at 1920 x 1080 (less on a smaller screen) whatever the game's own size (Kees 2026-11-27); a size
     // saved in settings.json still wins.
-    const char* editor = std::getenv("KKE_EDITOR");
+    const char* editor = std::getenv("KHY_EDITOR");
     if (!m_pin.pinned() && editor && std::string(editor) == "1") {
         SDL_Rect area{};
         const SDL_DisplayID display = SDL_GetPrimaryDisplay();
@@ -204,7 +204,7 @@ Window::Window(const std::string& title, uint32_t width, uint32_t height) {
     }
     m_width = width;
     m_height = height;
-    // Vulkan, or the GL tier (kke/GlFrame.h) in a GL window: KKE_RENDERER,
+    // Vulkan, or the GL tier (khy/GlFrame.h) in a GL window: KHY_RENDERER,
     // else the player's choice in settings.json (next to the executable:
     // the runtime directory is entered before the window), else automatic.
     const GpuStart start = gpuStartChoice(loadSettingsFile("settings.json", nullptr, EngineSettings{}).graphics.renderer);
@@ -255,7 +255,7 @@ bool Window::open(GpuBackend backend) {
         prepareGlWindow(backend);
         api = SDL_WINDOW_OPENGL;
     }
-    // A pinned size (KKE_WINDOW) makes a window the player can't resize: a fixed size is also
+    // A pinned size (KHY_WINDOW) makes a window the player can't resize: a fixed size is also
     // what tiling desktops (Hyprland, Sway, i3) read as "float me at this size" instead of
     // stretching the window over the whole screen, so the run really renders at that size.
     const SDL_WindowFlags resizable = m_pin.pinned() ? SDL_WindowFlags{ 0 } : SDL_WINDOW_RESIZABLE;
@@ -278,11 +278,11 @@ void Window::loadVulkanLibrary() {
     // takes the library loaded here instead of searching (P3). The log is
     // not up yet: VulkanDevice reports what happened.
     const char* base = SDL_GetBasePath();
-    const char* override = dev::env("KKE_VULKAN_LIBRARY");
+    const char* override = dev::env("KHY_VULKAN_LIBRARY");
     for (const std::string& path : vulkanLibraryCandidates(base ? base : "", override ? override : "", vulkanLibraryPlatform())) {
         std::error_code ec;
         if (!std::filesystem::exists(std::filesystem::path(reinterpret_cast<const char8_t*>(path.c_str())), ec)) {
-            if (override) m_vulkanLibraryNotes.push_back("KKE_VULKAN_LIBRARY: no file " + path + "; using the system's Vulkan");
+            if (override) m_vulkanLibraryNotes.push_back("KHY_VULKAN_LIBRARY: no file " + path + "; using the system's Vulkan");
             continue;
         }
         if (SDL_Vulkan_LoadLibrary(path.c_str())) {
@@ -328,7 +328,7 @@ Window::~Window() {
 
 bool Window::pollEvents(const EventCallback& onEvent) {
 #ifdef __EMSCRIPTEN__
-    kke_web_wait_frame();
+    khy_web_wait_frame();
 #endif
     // Deltas are per-frame — reset them here, then accumulate below as
     // events for this frame come in.
@@ -354,7 +354,7 @@ bool Window::pollEvents(const EventCallback& onEvent) {
         lockMs = ms(t0, Clock::now());
     }
     const Clock::time_point tPump = Clock::now();
-    // The pad thread updates SDL's joysticks itself while it runs (kke/PadReader.h).
+    // The pad thread updates SDL's joysticks itself while it runs (khy/PadReader.h).
     if (SDL_WasInit(SDL_INIT_JOYSTICK) && !PadReader::get().threaded()) SDL_UpdateJoysticks();
     const Clock::time_point t1 = Clock::now();
     SDL_PumpEvents();
@@ -422,7 +422,7 @@ void Window::getFramebufferSize(int& width, int& height) const {
 }
 
 void Window::setFullscreen(bool fullscreen) {
-    if (m_pin.pinned()) return; // KKE_WINDOW: the run keeps its pinned size
+    if (m_pin.pinned()) return; // KHY_WINDOW: the run keeps its pinned size
     SDL_SetWindowFullscreen(m_window, fullscreen);
 }
 
@@ -508,7 +508,7 @@ void Window::applyMode(bool fullscreen, bool exclusive, int width, int height) {
     const WindowMode use = windowModeFor(m_pin, asked);
     if (use != asked && !m_pinNoted) {
         m_pinNoted = true;
-        log::get("Window")->info("KKE_WINDOW pins the window at {} x {}; the saved {} is kept for later runs", m_pin.width, m_pin.height,
+        log::get("Window")->info("KHY_WINDOW pins the window at {} x {}; the saved {} is kept for later runs", m_pin.width, m_pin.height,
                                  windowModeText(asked));
     }
     fullscreen = use.fullscreen;
@@ -631,9 +631,9 @@ void Window::openFolderDialog(const std::string& start, std::function<void(const
         request, m_window, start.empty() ? nullptr : start.c_str(), false);
 }
 
-} // namespace kke
+} // namespace khy
 
-namespace kke {
+namespace khy {
 
 void Window::size(int& width, int& height) const {
     width = height = 0;
@@ -720,7 +720,7 @@ void Window::injectKey(Key key, bool down) {
     e.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
     e.key.timestamp = SDL_GetTicksNS();
     e.key.windowID = m_window ? SDL_GetWindowID(m_window) : 0;
-    e.key.scancode = static_cast<SDL_Scancode>(key); // kke::Key has SDL's numbers
+    e.key.scancode = static_cast<SDL_Scancode>(key); // khy::Key has SDL's numbers
     e.key.key = SDL_GetKeyFromScancode(e.key.scancode, SDL_KMOD_NONE, false);
     e.key.down = down;
     // Held for keyHeld too: a game that reads the keyboard's state (walking, holding a button) sees an injected key as a real
@@ -851,4 +851,4 @@ void Window::setTitle(const std::string& title) {
     if (m_window) SDL_SetWindowTitle(m_window, m_title.c_str());
 }
 
-} // namespace kke
+} // namespace khy

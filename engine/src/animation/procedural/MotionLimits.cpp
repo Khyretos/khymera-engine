@@ -1,20 +1,20 @@
-// Credit: see kke/MotionLimits.h.
+// Credit: see khy/MotionLimits.h.
 
 // Human speed and acceleration limits on what the layers add to a clip,
-// and the meters that check them (task 122b). See kke/MotionLimits.h.
+// and the meters that check them (task 122b). See khy/MotionLimits.h.
 
-#include "kke/MotionLimits.h"
+#include "khy/MotionLimits.h"
 
 #include <cstdio>
 
-#include "kke/AnimRig.h"
+#include "khy/AnimRig.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -636,4 +636,4 @@ void GaitMeter::clear() {
     m_gaps.clear();
 }
 
-} // namespace kke
+} // namespace khy

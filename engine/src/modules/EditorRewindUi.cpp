@@ -4,21 +4,21 @@
 // scrub the last seconds frame by frame, slow or still, and fly round it with the free camera. The scene draws the
 // skeleton of the frame shown and the path each foot took; the stretch graph says, per frame, how far the bones
 // were pulled out of their own length (noodle legs: a leg bone 20 % longer than it is), and "Worst frame" jumps there.
-// The clipping graph (kke/BodyClipping.h, as the Animation Studio's) says how deep a limb went into the body.
+// The clipping graph (khy/BodyClipping.h, as the Animation Studio's) says how deep a limb went into the body.
 //
 // The pose is shown on the character itself (ModelModule::setBoneWorldOverride, the same override a ragdoll uses),
 // while the game runs at a crawl, so its code does not move on meanwhile; Done gives the character back.
 
-#include "kke/modules/EditorModule.h"
+#include "khy/modules/EditorModule.h"
 
-#include "kke/AnimRig.h"
-#include "kke/BodyClipping.h"
-#include "kke/Application.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/Gui.h"
-#include "kke/Log.h"
-#include "kke/modules/ModelModule.h"
+#include "khy/AnimRig.h"
+#include "khy/BodyClipping.h"
+#include "khy/Application.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/Gui.h"
+#include "khy/Log.h"
+#include "khy/modules/ModelModule.h"
 
 #include <algorithm>
 #include <cmath>
@@ -27,7 +27,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 
@@ -60,7 +60,7 @@ struct RewindState {
     float timeScaleBefore = 1.0f;
     float clock = 0.0f;
     std::vector<float> graph;        // stretch per frame, in %
-    BodyCapsules body;               // the body clipping check's parts (kke/BodyClipping.h)
+    BodyCapsules body;               // the body clipping check's parts (khy/BodyClipping.h)
     std::vector<float> clipGraph;    // clipping per frame, in cm
 };
 
@@ -332,4 +332,4 @@ void EditorModule::rewindOverlay(const std::function<void(const glm::vec3&, cons
     }
 }
 
-} // namespace kke
+} // namespace khy

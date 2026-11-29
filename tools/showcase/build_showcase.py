@@ -16,7 +16,7 @@ What it reads:
   * Optional one-line note under a video or picture: <file>.note.txt next to it.
   * The lessons database (task 155): docs/lessons/index.json of the checkout beside
     SHOWCASE_DIR (SHOWCASE_DIR/../docs/lessons/index.json), or the file named by the
-    environment variable KKE_LESSONS_INDEX. Each task links to its lessons.
+    environment variable KHY_LESSONS_INDEX. Each task links to its lessons.
 
 The page is one self-contained file with relative links, so it opens straight from
 the folder (file://) with no server and no internet. Standard library only.
@@ -96,7 +96,7 @@ if m:
                 if f.startswith(base.rstrip("/") + "/"):
                     href = os.path.relpath(os.path.join(ROOT, f[len(base.rstrip("/")) + 1:]), OUTDIR).replace(os.sep, "/")
                     break
-            if href and os.environ.get("KKE_BOARD") == "1" and not os.path.exists(os.path.join(OUTDIR, href)):
+            if href and os.environ.get("KHY_BOARD") == "1" and not os.path.exists(os.path.join(OUTDIR, href)):
                 href = ""  # the board only links files it carries; the path is shown as text instead
             looks.append({"file": f, "href": href, "what": lm.group(2).strip(), "ids": ids})
 
@@ -206,7 +206,7 @@ for dp, dns, fns in os.walk(ROOT):
             unlinked.append(item)
 
 # ---------- lessons (task 155) ----------
-lessons_index = os.environ.get("KKE_LESSONS_INDEX") or os.path.join(ROOT, "..", "docs", "lessons", "index.json")
+lessons_index = os.environ.get("KHY_LESSONS_INDEX") or os.path.join(ROOT, "..", "docs", "lessons", "index.json")
 lessons_by_task, nlessons = {}, 0
 if os.path.exists(lessons_index):
     try:
@@ -240,13 +240,13 @@ for t in tasks:
     t["lessons"] = lessons_by_task.get(t["id"], [])
     t["media"] = sorted(media.get(t["id"], []), key=lambda x: (bool(x.get("before")), {"video": 0, "image": 1, "audio": 2}.get(x["kind"], 3), x["name"]))
     t["numbers"] = numbers(t)
-    # how to see it: "- Run: ..." lines, ./kke commands in the text, and demos named <x>_demo
+    # how to see it: "- Run: ..." lines, ./khy commands in the text, and demos named <x>_demo
     explicit = [b.strip() for a, b in t["lines"] if a.lower() in ("run", "try it", "how to run")]
     runs = []
-    for mm in re.finditer(r"\./kke(?: [a-z][\w-]*){1,3}(?: --[\w-]+(?: \w+)?)*", blob):
+    for mm in re.finditer(r"\./khy(?: [a-z][\w-]*){1,3}(?: --[\w-]+(?: \w+)?)*", blob):
         runs.append(mm.group(0))
     for mm in re.finditer(r"(?<![\w/.-])([a-z][a-z0-9]*(?:_[a-z0-9]+)*)_demo\b", blob):
-        runs.append("./kke game kke_demo" if mm.group(1) == "kke" else "./kke demo " + mm.group(1))
+        runs.append("./khy game khy_demo" if mm.group(1) == "khy" else "./khy demo " + mm.group(1))
     runs = [x.strip().rstrip(".,;)") for x in runs]
     runs = [x for x in runs if not any(e.startswith(x) or (" " + x) in e for e in explicit)]
     t["run"] = list(dict.fromkeys(explicit + runs))[:4]
@@ -265,8 +265,8 @@ counts = {}
 for t in shown:
     counts[t["stage"]] = counts.get(t["stage"], 0) + 1
 data = {
-    "title": os.environ.get("KKE_PAGE_TITLE", "Khymera Engine Showcase"),
-    "board": os.environ.get("KKE_BOARD") == "1",
+    "title": os.environ.get("KHY_PAGE_TITLE", "Khymera Engine Showcase"),
+    "board": os.environ.get("KHY_BOARD") == "1",
     "built": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
     "counts": counts, "noproof": [t["id"] for t in shown if t["stage"] == "done" and not t["proof"]], "total": len([t for t in shown if t["stage"] != "proposed"]),
     "next": [{"id": t["id"], "title": t["title"]} for t in nextup[:5]],

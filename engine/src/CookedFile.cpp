@@ -1,10 +1,10 @@
-#include "kke/CookedFile.h"
-#include "kke/AssetBundle.h"
-#include "kke/Isolation.h"
-#include "kke/Platform.h"
-#include "kke/PackSeal.h"
+#include "khy/CookedFile.h"
+#include "khy/AssetBundle.h"
+#include "khy/Isolation.h"
+#include "khy/Platform.h"
+#include "khy/PackSeal.h"
 
-#include "kke_art_key.h" // generated from KKE_ART_KEY_FILE (engine/CMakeLists.txt)
+#include "khy_art_key.h" // generated from KHY_ART_KEY_FILE (engine/CMakeLists.txt)
 
 #include <monocypher.h>
 
@@ -16,7 +16,7 @@
 #include <unordered_map>
 #include <utility>
 
-namespace kke::cooked {
+namespace khy::cooked {
 
 namespace {
 constexpr size_t kTag = sizeof(kArtBuildTag), kNonce = 24, kMac = 16, kHeader = sizeof(kMagic) + kTag + kNonce + kMac;
@@ -45,7 +45,7 @@ private:
 static_assert(sizeof(kArtKeyMasked) == 32 && sizeof(kArtKeyMask) == 32, "the art key is 32 bytes");
 
 void trace(const std::string& path) {
-    const std::string file = platform::environment("KKE_ASSET_TRACE");
+    const std::string file = platform::environment("KHY_ASSET_TRACE");
     if (file.empty()) return;
     static std::mutex mutex;
     std::error_code ec;
@@ -148,7 +148,7 @@ bool readAssetFile(const std::string& path, std::vector<uint8_t>& out, std::stri
     std::ifstream in(path, std::ios::binary | std::ios::ate); // narrow, like the loaders it replaces
     const std::streamoff size = in ? static_cast<std::streamoff>(in.tellg()) : 0;
     std::vector<uint8_t> bytes(size > 0 ? static_cast<size_t>(size) : 0);
-    // An empty or missing file whose contents are in the exported game's sealed bundle (kke/AssetBundle.h).
+    // An empty or missing file whose contents are in the exported game's sealed bundle (khy/AssetBundle.h).
     if (bytes.empty() && bundle::contains(path)) {
         if (!bundle::read(path, bytes, error)) return false;
     } else if (!in) {
@@ -174,4 +174,4 @@ bool readAssetFile(const std::string& path, std::vector<uint8_t>& out, std::stri
     return true;
 }
 
-} // namespace kke::cooked
+} // namespace khy::cooked

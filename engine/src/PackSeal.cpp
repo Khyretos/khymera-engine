@@ -1,7 +1,7 @@
-#include "kke/PackSeal.h"
+#include "khy/PackSeal.h"
 
-#include "kke/DataFile.h"
-#include "kke/Platform.h"
+#include "khy/DataFile.h"
+#include "khy/Platform.h"
 
 #include <monocypher.h>
 #include <nlohmann/json.hpp>
@@ -12,11 +12,11 @@
 #include <system_error>
 
 
-namespace kke::seal {
+namespace khy::seal {
 
 namespace {
 
-constexpr const char* kFormat = "kke-seal-1";
+constexpr const char* kFormat = "khy-seal-1";
 
 void fail(std::string* error, const std::string& what) {
     if (error) *error = what;
@@ -274,4 +274,4 @@ std::string Report::summary() const {
     return s;
 }
 
-} // namespace kke::seal
+} // namespace khy::seal

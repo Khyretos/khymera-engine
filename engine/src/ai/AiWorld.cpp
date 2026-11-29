@@ -1,7 +1,7 @@
-#include "kke/ai/AiWorld.h"
+#include "khy/ai/AiWorld.h"
 
-#include "kke/DataFile.h"
-#include "kke/Orders.h"
+#include "khy/DataFile.h"
+#include "khy/Orders.h"
 
 #include <nlohmann/json.hpp>
 
@@ -10,7 +10,7 @@
 #include <cstdio>
 #include <string_view>
 
-namespace kke::ai {
+namespace khy::ai {
 
 namespace {
 
@@ -1307,7 +1307,7 @@ void AiWorld::act(Agent& a, float dt) {
         glm::vec3 leader;
         if (focusPos(a.order.target, leader)) {
             // Beside and a little behind, on the side it is already on,
-            // and out of the leader's way (kke::followSlot): a companion
+            // and out of the leader's way (khy::followSlot): a companion
             // never walks in front of whoever it follows.
             const Agent* l = agent(a.order.target);
             const glm::vec3 leaderVel = l ? l->velocity : glm::vec3(0.0f);
@@ -1519,4 +1519,4 @@ std::string AiWorld::describe(AgentId id) const {
     return buf;
 }
 
-} // namespace kke::ai
+} // namespace khy::ai

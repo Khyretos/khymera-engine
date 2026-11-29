@@ -1,1 +1,1 @@
-["main", "kke::Application::run()", "kke::Window::pollEvents*"]
+["main", "khy::Application::run()", "khy::Window::pollEvents*"]

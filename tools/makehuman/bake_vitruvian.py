@@ -387,7 +387,7 @@ def bake(data_dir, vit_dir, vit_npz, out_dir, size, log=print):
     log("finding the Vitruvian skin under each texel")
     src_uv, gap = project(pos, nrm, moved, vit.tri, vit.uv)
     log(f"median gap {np.median(gap) * 1000:.1f} mm, 99% under {np.percentile(gap, 99) * 1000:.1f} mm")
-    if os.environ.get("KKE_BAKE_DEBUG"):
+    if os.environ.get("KHY_BAKE_DEBUG"):
         dbg = np.zeros((size, size), np.float32)
         dbg[filled] = np.clip(gap / 0.02, 0, 1)
         write_png(os.path.join(out_dir, "debug_gap.png"), (dbg[..., None] * 255).astype(np.uint8))

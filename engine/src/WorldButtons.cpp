@@ -1,10 +1,10 @@
-#include "kke/WorldButtons.h"
+#include "khy/WorldButtons.h"
 
 #include <algorithm>
 #include <cmath>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 int WorldButtons::add(const std::string& owner, const glm::vec3& position, float reach, std::string label, std::string action, int callback) {
     Button b;
@@ -79,4 +79,4 @@ size_t WorldButtons::count(const std::string& owner) const {
     return static_cast<size_t>(std::count_if(m_buttons.begin(), m_buttons.end(), [&](const Button& b) { return b.owner == owner; }));
 }
 
-} // namespace kke
+} // namespace khy

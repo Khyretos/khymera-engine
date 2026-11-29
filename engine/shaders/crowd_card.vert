@@ -1,8 +1,8 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-// Big crowds (kke::BigCrowdModule): a far person is one card showing the
+// Big crowds (khy::BigCrowdModule): a far person is one card showing the
 // baked view of its body nearest the camera's direction, in the pose nearest
-// what it does (kke::bakeCrowdBody's cards; frames as kke::impostorFrameFor).
+// what it does (khy::bakeCrowdBody's cards; frames as khy::impostorFrameFor).
 // The corners come from gl_VertexIndex (0..3 through a 6-index list).
 #define CROWD_GRAPHICS 1
 layout(location = 0) out vec3 fragColor;

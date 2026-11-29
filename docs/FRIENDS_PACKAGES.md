@@ -4,10 +4,10 @@ One download per game or demo, with the art it uses cooked inside: a `.zip` for 
 same folder, stripped) and an `.apk` for Android. Needs Docker, the packs in `assets/synty/`, and a Linux PC. Each line
 works in any shell, fish included; run them from the engine's folder.
 
-1. Open a game in the editor (here Chaos Buddies; `play/kke` is the same program in a play folder or a download):
+1. Open a game in the editor (here Chaos Buddies; `play/khy` is the same program in a play folder or a download):
 
    ```bash
-   bash -c 'build-release/bin/kke editor chaos_buddies'
+   bash -c 'build-release/bin/khy editor chaos_buddies'
    ```
 
 2. Change what you want in the editor and save (Ctrl+S). For a game that came with the engine, the first save asks

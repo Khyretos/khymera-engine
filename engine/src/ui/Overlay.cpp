@@ -1,8 +1,8 @@
-#include "kke/ui/Overlay.h"
+#include "khy/ui/Overlay.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
-namespace kke::ui::overlay {
+namespace khy::ui::overlay {
 
 namespace {
 glm::vec2 v(glm::vec2 p) { return glm::vec2(p.x, p.y); }
@@ -24,4 +24,4 @@ glm::vec2 textSize(const std::string& s) {
 bool mouseOverToolWindow() { return gui::isWindowHovered(gui::HoveredFlags::AnyWindow | gui::HoveredFlags::AllowWhenBlockedByActiveItem); }
 bool toolWantsText() { return gui::wantTextInput(); }
 
-} // namespace kke::ui::overlay
+} // namespace khy::ui::overlay

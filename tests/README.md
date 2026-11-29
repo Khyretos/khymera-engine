@@ -1,19 +1,19 @@
 # tests
 
 The engine's unit tests: one `test_<topic>.cpp` per system, all built into
-one program, `kke_tests` (GoogleTest), which the build puts in
+one program, `khy_tests` (GoogleTest), which the build puts in
 `bin/tests/`.
 
 ```bash
 cd build/bin
-./kke tests                                   # every test
-./kke tests --gtest_filter='RuntimeFolder.*'  # one group
+./khy tests                                   # every test
+./khy tests --gtest_filter='RuntimeFolder.*'  # one group
 ```
 
 The tests find the compiled shaders and assets in `bin/runtime/` by
 themselves, from any folder. Graphics tests need a Vulkan driver (lavapipe
 is enough). CI runs them headless on lavapipe; on a desktop PC the job
-sheets run them in Xvfb with `KKE_MAIN_MENU=0 KKE_SKIP_INTRO=1`.
+sheets run them in Xvfb with `KHY_MAIN_MENU=0 KHY_SKIP_INTRO=1`.
 
 | Also here | What it is |
 |---|---|

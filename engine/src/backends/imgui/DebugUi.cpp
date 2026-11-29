@@ -1,18 +1,18 @@
 #include "DebugUi.h"
 #include "ImGuiRenderer.h"
-#include "kke/UiProbe.h"
-#include "kke/Parse.h"
-#include "kke/DevTools.h"
-#include "kke/EditorShell.h"
-#include "kke/EditorUi.h"
-#include "kke/Log.h"
-#include "kke/RuntimeFolder.h"
-#include "kke/Window.h"
-#include "kke/Gui.h"
-#include "kke/Texture.h"
-#include "kke/UserData.h"
-#include "kke/InputEvent.h"
-#include "kke/Platform.h"
+#include "khy/UiProbe.h"
+#include "khy/Parse.h"
+#include "khy/DevTools.h"
+#include "khy/EditorShell.h"
+#include "khy/EditorUi.h"
+#include "khy/Log.h"
+#include "khy/RuntimeFolder.h"
+#include "khy/Window.h"
+#include "khy/Gui.h"
+#include "khy/Texture.h"
+#include "khy/UserData.h"
+#include "khy/InputEvent.h"
+#include "khy/Platform.h"
 #include "ImGuiTypes.h"
 
 #include <imgui.h>
@@ -29,7 +29,7 @@
 #include <array>
 #include <chrono>
 
-namespace kke {
+namespace khy {
 
 
 namespace {
@@ -85,15 +85,15 @@ void setupContext(Window& window, bool targetEncoded) {
         ui::setTextFace(face == editor::Prefs::TextFace::NotoSans ? ui::TextFace::NotoSans
                         : face == editor::Prefs::TextFace::FiraCode ? ui::TextFace::FiraCode
                                                                      : ui::TextFace::Inter);
-        // And the theme; KKE_EDITOR_THEME=<id> picks one for this run only
+        // And the theme; KHY_EDITOR_THEME=<id> picks one for this run only
         // (pictures of every theme without touching the settings).
-        const char* forced = dev::env("KKE_EDITOR_THEME");
+        const char* forced = dev::env("KHY_EDITOR_THEME");
         ui::setTheme(ui::themeFromId(forced && *forced ? std::string_view(forced) : std::string_view(editor::loadPrefs().theme)));
-        // The icon theme and the density the same way (KKE_EDITOR_ICONS, KKE_EDITOR_DENSITY). A picture run
-        // (KKE_SHOTS) starts with white icons: every proof picture uses Monochrome (Kees 2026-11-23).
+        // The icon theme and the density the same way (KHY_EDITOR_ICONS, KHY_EDITOR_DENSITY). A picture run
+        // (KHY_SHOTS) starts with white icons: every proof picture uses Monochrome (Kees 2026-11-23).
         const editor::Prefs prefs = editor::loadPrefs();
-        const char* icons = dev::env("KKE_EDITOR_ICONS");
-        const char* shots = dev::env("KKE_SHOTS");
+        const char* icons = dev::env("KHY_EDITOR_ICONS");
+        const char* shots = dev::env("KHY_SHOTS");
         ui::setIconTheme(icons && *icons ? ui::iconThemeFromId(icons)
                          : shots && *shots ? ui::IconTheme::Monochrome
                                            : ui::iconThemeFromId(prefs.iconTheme));
@@ -103,23 +103,23 @@ void setupContext(Window& window, bool targetEncoded) {
             ui::setIconOverrides(editor::iconOverridesFrom(prefs, &problems));
             for (const std::string& p : problems) log::get("Editor")->warn("prefs.json {}", p);
         }
-        const char* density = dev::env("KKE_EDITOR_DENSITY");
+        const char* density = dev::env("KHY_EDITOR_DENSITY");
         ui::setDensity(ui::densityFromId(density && *density ? std::string_view(density) : std::string_view(prefs.density)));
-        // KKE_EDITOR_ZOOM=1.5 for one run (pictures of big text).
-        const char* zoom = dev::env("KKE_EDITOR_ZOOM");
+        // KHY_EDITOR_ZOOM=1.5 for one run (pictures of big text).
+        const char* zoom = dev::env("KHY_EDITOR_ZOOM");
         ui::setTextZoom(zoom && *zoom ? std::strtof(zoom, nullptr) : prefs.textZoom);
     }
     ui::setup(std::max(scale, 1.0f), !targetEncoded); // converts the style's colours too
 }
 
 // The tool UI's window side, on the engine's own window and input: what ImGui's platform backends do for a window
-// library, done through kke::Window, kke::InputEvent and kke::platform, so the library behind them can change.
+// library, done through khy::Window, khy::InputEvent and khy::platform, so the library behind them can change.
 std::string g_clipboard; // ImGui keeps the pointer until the next ask
 ImGuiPlatformImeData g_ime; // where the field being typed in is (ImGui says so when it changes)
 
 void setupPlatform() {
     ImGuiIO& io = ImGui::GetIO();
-    io.BackendPlatformName = "kke";
+    io.BackendPlatformName = "khy";
     io.BackendFlags |= ImGuiBackendFlags_HasMouseCursors;
     ImGuiPlatformIO& pio = ImGui::GetPlatformIO();
     pio.Platform_GetClipboardTextFn = [](ImGuiContext*) -> const char* {
@@ -211,7 +211,7 @@ DebugUi::DebugUi(Window& window, Gl gl)
 
 DebugUi::DebugUi(Window& window, bool targetEncoded, const std::function<std::unique_ptr<Renderer>()>& make) {
     m_linear = !targetEncoded;
-    if (const char* v = dev::env("KKE_FPS"); v && *v) m_fpsEnv = static_cast<int>(FpsCounter::modeFrom(kke::toInt(v)));
+    if (const char* v = dev::env("KHY_FPS"); v && *v) m_fpsEnv = static_cast<int>(FpsCounter::modeFrom(khy::toInt(v)));
     if (m_fpsEnv >= 0) m_fpsMode = m_fpsEnv;
     m_window = &window;
     setupContext(window, targetEncoded);
@@ -341,7 +341,7 @@ void DebugUi::newPlatformFrame() {
     io.DeltaTime = m_lastTime > 0.0 && now > m_lastTime ? float(now - m_lastTime) : 1.0f / 60.0f;
     m_lastTime = now;
     // The mouse left the window: no widget stays hovered (while a button is held a drag goes on outside).
-    const bool over = w.mouseOver() || uiprobe::active(); // a UI test owns the pointer (kke/UiProbe.h)
+    const bool over = w.mouseOver() || uiprobe::active(); // a UI test owns the pointer (khy/UiProbe.h)
     if (m_mouseWasOver && !over && m_buttonsDown == 0) io.AddMousePosEvent(-FLT_MAX, -FLT_MAX);
     m_mouseWasOver = over;
     w.holdMouse(m_buttonsDown != 0 && !w.mouseCaptured()); // a dragged panel edge follows the mouse past the border
@@ -367,7 +367,7 @@ void DebugUi::renderGl() { draw(nullptr); }
 void DebugUi::draw(rhi::CommandList* list) {
     drawFps();
     ImGui::Render();
-    uiprobe::harvestText(); // a no-op unless a UI test is listening (kke/UiProbe.h)
+    uiprobe::harvestText(); // a no-op unless a UI test is listening (khy/UiProbe.h)
     if (m_visible) {
         m_renderer->draw(ImGui::GetDrawData(), list);
         return;
@@ -448,9 +448,9 @@ void DebugUi::drawFps() {
 // The panels are hidden but the readout isn't: draw ImGui's foreground list alone.
 
 void DebugUi::setVisible(bool visible) {
-    // Shipping builds: the developer panels never show (kke/DevTools.h).
+    // Shipping builds: the developer panels never show (khy/DevTools.h).
     if constexpr (!dev::kEnabled) visible = false;
-    // An exported game shows them only when its game.json opted in (kke/RuntimeFolder.h debugToolsAllowed).
+    // An exported game shows them only when its game.json opted in (khy/RuntimeFolder.h debugToolsAllowed).
     if (visible && !debugToolsAllowed()) {
         static bool said = false;
         if (!said) {
@@ -493,4 +493,4 @@ void forgetTexture(const Texture& texture) { forgetTexture(texture.gpu()); }
 
 } // namespace gui
 
-} // namespace kke
+} // namespace khy

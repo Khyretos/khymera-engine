@@ -1,5 +1,5 @@
-#include "kke/LodChain.h"
-#include "kke/Index.h"
+#include "khy/LodChain.h"
+#include "khy/Index.h"
 
 #include <gtest/gtest.h>
 
@@ -9,12 +9,12 @@
 #include <random>
 #include <vector>
 
-using kke::LodSettings;
-using kke::ModelMesh;
-using kke::LodLimits;
-using kke::lodLimits;
-using kke::lodLevelsPossible;
-using kke::selectLodExact;
+using khy::LodSettings;
+using khy::ModelMesh;
+using khy::LodLimits;
+using khy::lodLimits;
+using khy::lodLevelsPossible;
+using khy::selectLodExact;
 
 namespace {
 
@@ -23,7 +23,7 @@ ModelMesh grid(int n) {
     ModelMesh m;
     for (int y = 0; y <= n; ++y)
         for (int x = 0; x <= n; ++x) {
-            kke::ModelVertex v;
+            khy::ModelVertex v;
             const float fx = static_cast<float>(x) / static_cast<float>(n), fy = static_cast<float>(y) / static_cast<float>(n);
             v.position = { fx, 0.15f * std::sin(fx * 6.0f) * std::cos(fy * 5.0f), fy };
             v.normal = { 0, 1, 0 };
@@ -38,7 +38,7 @@ ModelMesh grid(int n) {
     return m;
 }
 
-// The exact form (GPU culling's, kke/LodChain.h) picks what selectLod picks, apart from sizes within float
+// The exact form (GPU culling's, khy/LodChain.h) picks what selectLod picks, apart from sizes within float
 // rounding of a line, through every case: far, near, inside the object, no field of view, hysteresis.
 TEST(LodChain, ExactSelectionAgreesWithSelectLod) {
     const std::vector<float> switches{ 0.12f, 0.05f, 0.02f };
@@ -50,15 +50,15 @@ TEST(LodChain, ExactSelectionAgreesWithSelectLod) {
             const glm::vec3 centre(pos(rng), pos(rng) * 0.1f, pos(rng)), eye(pos(rng) * 0.1f, 2.0f, pos(rng) * 0.1f);
             const float r = (i % 50 == 0) ? 400.0f : rad(rng); // some with the camera inside
             const float b = bias(rng);
-            const kke::LodLimits limits = kke::lodLimits(switches, tanHalf, b);
-            const float size = kke::lodScreenHeight(r, glm::length(centre - eye), tanHalf) * b;
+            const khy::LodLimits limits = khy::lodLimits(switches, tanHalf, b);
+            const float size = khy::lodScreenHeight(r, glm::length(centre - eye), tanHalf) * b;
             bool nearLine = false;
             for (float s : switches)
                 for (float f : { 0.85f, 1.15f }) nearLine = nearLine || std::fabs(size - s * f) <= 1e-4f * s;
             if (nearLine) continue;
             for (int current = 0; current <= 3; ++current) {
-                const int want = kke::selectLod(switches, size / b, current, b);
-                EXPECT_EQ(kke::selectLodExact(limits, centre, r, eye, current, 8), want) << "size " << size << " from " << current;
+                const int want = khy::selectLod(switches, size / b, current, b);
+                EXPECT_EQ(khy::selectLodExact(limits, centre, r, eye, current, 8), want) << "size " << size << " from " << current;
                 levelsSeen |= 1 << want;
                 ++compared;
             }
@@ -67,15 +67,15 @@ TEST(LodChain, ExactSelectionAgreesWithSelectLod) {
     EXPECT_GT(compared, 200000);
     EXPECT_EQ(levelsSeen, 0xF) << "every level should come up";
     // A model's own count caps it.
-    const kke::LodLimits limits = kke::lodLimits(switches, 0.577f, 1.0f);
-    EXPECT_EQ(kke::selectLodExact(limits, glm::vec3(0.0f, 0.0f, -1000.0f), 0.1f, glm::vec3(0.0f), 0, 1), 1);
+    const khy::LodLimits limits = khy::lodLimits(switches, 0.577f, 1.0f);
+    EXPECT_EQ(khy::selectLodExact(limits, glm::vec3(0.0f, 0.0f, -1000.0f), 0.1f, glm::vec3(0.0f), 0, 1), 1);
 }
 
 } // namespace
 
 TEST(LodChain, BuildsCoarserLevelsOverTheSameVertices) {
     const ModelMesh m = grid(40); // 3200 triangles
-    const auto chain = kke::buildLodChain(m);
+    const auto chain = khy::buildLodChain(m);
     ASSERT_GE(chain.size(), 2u) << "a 3200 triangle part gets levels";
     size_t before = m.indices.size();
     for (const auto& level : chain) {
@@ -90,7 +90,7 @@ TEST(LodChain, BuildsCoarserLevelsOverTheSameVertices) {
 }
 
 TEST(LodChain, SwitchSizesFallAndFollowTheError) {
-    const auto chain = kke::buildLodChain(grid(40));
+    const auto chain = khy::buildLodChain(grid(40));
     ASSERT_GE(chain.size(), 2u);
     for (size_t i = 0; i < chain.size(); ++i) {
         EXPECT_GT(chain[i].switchBelow, 0.0f);
@@ -104,40 +104,40 @@ TEST(LodChain, SwitchSizesFallAndFollowTheError) {
 }
 
 TEST(LodChain, SmallPartsAndIdentityMeshesGetNone) {
-    EXPECT_TRUE(kke::buildLodChain(grid(8)).empty()) << "128 triangles: not worth it";
+    EXPECT_TRUE(khy::buildLodChain(grid(8)).empty()) << "128 triangles: not worth it";
     LodSettings s;
     s.minTriangles = 10;
     s.ratios = { 0.9f };
     s.errors = { 0.0001f };
-    EXPECT_TRUE(kke::buildLodChain(grid(20), s).empty()) << "a level that is not 25% cheaper is dropped";
+    EXPECT_TRUE(khy::buildLodChain(grid(20), s).empty()) << "a level that is not 25% cheaper is dropped";
 }
 
 TEST(LodChain, ScreenHeightFallsWithDistance) {
     const float t = std::tan(0.5f * 60.0f * 3.14159265f / 180.0f);
-    const float near = kke::lodScreenHeight(1.0f, 5.0f, t), far = kke::lodScreenHeight(1.0f, 50.0f, t);
+    const float near = khy::lodScreenHeight(1.0f, 5.0f, t), far = khy::lodScreenHeight(1.0f, 50.0f, t);
     EXPECT_NEAR(near / far, 10.0f, 1e-4f);
     EXPECT_NEAR(near, 1.0f / (5.0f * t), 1e-5f);
-    EXPECT_GT(kke::lodScreenHeight(1.0f, 0.5f, t), 1.0f) << "inside it: bigger than the view";
+    EXPECT_GT(khy::lodScreenHeight(1.0f, 0.5f, t), 1.0f) << "inside it: bigger than the view";
 }
 
 TEST(LodChain, SelectionPicksTheLevelForTheSizeAndKeepsItNearTheLine) {
     const std::vector<float> sw = { 0.20f, 0.10f, 0.04f };
-    EXPECT_EQ(kke::selectLod(sw, 0.5f, 0, 1.0f, 0.0f), 0);
-    EXPECT_EQ(kke::selectLod(sw, 0.15f, 0, 1.0f, 0.0f), 1);
-    EXPECT_EQ(kke::selectLod(sw, 0.07f, 0, 1.0f, 0.0f), 2);
-    EXPECT_EQ(kke::selectLod(sw, 0.02f, 0, 1.0f, 0.0f), 3);
-    EXPECT_EQ(kke::selectLod(sw, 0.02f, 3, 1.0f, 0.0f), 3);
-    EXPECT_EQ(kke::selectLod(sw, 0.5f, 3, 1.0f, 0.0f), 0) << "and back up in one step";
+    EXPECT_EQ(khy::selectLod(sw, 0.5f, 0, 1.0f, 0.0f), 0);
+    EXPECT_EQ(khy::selectLod(sw, 0.15f, 0, 1.0f, 0.0f), 1);
+    EXPECT_EQ(khy::selectLod(sw, 0.07f, 0, 1.0f, 0.0f), 2);
+    EXPECT_EQ(khy::selectLod(sw, 0.02f, 0, 1.0f, 0.0f), 3);
+    EXPECT_EQ(khy::selectLod(sw, 0.02f, 3, 1.0f, 0.0f), 3);
+    EXPECT_EQ(khy::selectLod(sw, 0.5f, 3, 1.0f, 0.0f), 0) << "and back up in one step";
     // Hysteresis 15%: on the 0.20 line, it stays where it is.
-    EXPECT_EQ(kke::selectLod(sw, 0.19f, 0, 1.0f, 0.15f), 0) << "not far enough below the line to go coarser";
-    EXPECT_EQ(kke::selectLod(sw, 0.16f, 0, 1.0f, 0.15f), 1);
-    EXPECT_EQ(kke::selectLod(sw, 0.21f, 1, 1.0f, 0.15f), 1) << "not far enough above it to go finer";
-    EXPECT_EQ(kke::selectLod(sw, 0.24f, 1, 1.0f, 0.15f), 0);
+    EXPECT_EQ(khy::selectLod(sw, 0.19f, 0, 1.0f, 0.15f), 0) << "not far enough below the line to go coarser";
+    EXPECT_EQ(khy::selectLod(sw, 0.16f, 0, 1.0f, 0.15f), 1);
+    EXPECT_EQ(khy::selectLod(sw, 0.21f, 1, 1.0f, 0.15f), 1) << "not far enough above it to go finer";
+    EXPECT_EQ(khy::selectLod(sw, 0.24f, 1, 1.0f, 0.15f), 0);
     // A bias of 2 sees every object twice as big: detail stays longer.
-    EXPECT_EQ(kke::selectLod(sw, 0.15f, 0, 2.0f, 0.0f), 0);
-    EXPECT_EQ(kke::selectLod(sw, 0.15f, 0, 0.5f, 0.0f), 2);
-    EXPECT_EQ(kke::selectLod({}, 0.001f, 0), 0) << "no levels, no change";
-    EXPECT_EQ(kke::selectLod(sw, 0.001f, 99), 3) << "a stale level is clamped";
+    EXPECT_EQ(khy::selectLod(sw, 0.15f, 0, 2.0f, 0.0f), 0);
+    EXPECT_EQ(khy::selectLod(sw, 0.15f, 0, 0.5f, 0.0f), 2);
+    EXPECT_EQ(khy::selectLod({}, 0.001f, 0), 0) << "no levels, no change";
+    EXPECT_EQ(khy::selectLod(sw, 0.001f, 99), 3) << "a stale level is clamped";
 }
 
 // The point of the error budget: a level's surface stays within its allowed deviation of the original. The grid is a
@@ -146,7 +146,7 @@ TEST(LodChain, SelectionPicksTheLevelForTheSizeAndKeepsItNearTheLine) {
 TEST(LodChain, EveryLevelStaysWithinItsErrorOfTheOriginalSurface) {
     const ModelMesh m = grid(40);
     LodSettings settings;
-    const auto chain = kke::buildLodChain(m, settings);
+    const auto chain = khy::buildLodChain(m, settings);
     ASSERT_GE(chain.size(), 2u);
     glm::vec3 lo(1e9f), hi(-1e9f);
     for (const auto& v : m.vertices) {
@@ -180,26 +180,26 @@ TEST(LodChain, EveryLevelStaysWithinItsErrorOfTheOriginalSurface) {
 TEST(LodChain, ACrossFadeDrawsEveryPixelExactlyOnce) {
     for (int step = 0; step <= 40; ++step) {
         const float t = static_cast<float>(step) / 40.0f;
-        const glm::vec2 in = kke::lodFadeKeep(t, true), out = kke::lodFadeKeep(t, false);
+        const glm::vec2 in = khy::lodFadeKeep(t, true), out = khy::lodFadeKeep(t, false);
         int inPixels = 0;
         for (int y = 0; y < 4; ++y)
             for (int x = 0; x < 4; ++x) {
-                const float d = kke::lodDitherThreshold(x, y);
+                const float d = khy::lodDitherThreshold(x, y);
                 const bool a = in.x <= d && d < in.y, b = out.x <= d && d < out.y;
                 EXPECT_NE(a, b) << "t " << t << " pixel " << x << "," << y;
                 inPixels += a;
             }
         EXPECT_NEAR(static_cast<float>(inPixels) / 16.0f, t, 1.0f / 16.0f + 1e-6f) << t;
     }
-    EXPECT_EQ(kke::lodFadeKeep(1.0f, true), kke::lodKeepAll());
+    EXPECT_EQ(khy::lodFadeKeep(1.0f, true), khy::lodKeepAll());
 }
 
 TEST(LodChain, TheDitherPatternUsesEveryThresholdOnceAndRepeats) {
     std::vector<float> seen;
     for (int y = 0; y < 4; ++y)
         for (int x = 0; x < 4; ++x) {
-            seen.push_back(kke::lodDitherThreshold(x, y));
-            EXPECT_EQ(kke::lodDitherThreshold(x + 4, y + 8), seen.back());
+            seen.push_back(khy::lodDitherThreshold(x, y));
+            EXPECT_EQ(khy::lodDitherThreshold(x + 4, y + 8), seen.back());
         }
     std::sort(seen.begin(), seen.end());
     for (size_t i = 0; i < seen.size(); ++i) EXPECT_FLOAT_EQ(seen[i], (static_cast<float>(i) + 0.5f) / 16.0f);
@@ -209,12 +209,12 @@ TEST(LodChain, AFadeRunsForItsTimeAndAZeroTimeFadeIsDoneAtOnce) {
     float t = 0.0f;
     int frames = 0;
     while (t < 1.0f && frames < 1000) {
-        t = kke::advanceLodFade(t, 1.0f / 60.0f, 0.25f);
+        t = khy::advanceLodFade(t, 1.0f / 60.0f, 0.25f);
         ++frames;
     }
     EXPECT_NEAR(frames, 15, 1); // 0.25 s at 60 frames a second
-    EXPECT_FLOAT_EQ(kke::advanceLodFade(0.0f, 0.016f, 0.0f), 1.0f);
-    EXPECT_FLOAT_EQ(kke::advanceLodFade(0.5f, -1.0f, 0.25f), 0.5f); // time does not run backwards
+    EXPECT_FLOAT_EQ(khy::advanceLodFade(0.0f, 0.016f, 0.0f), 1.0f);
+    EXPECT_FLOAT_EQ(khy::advanceLodFade(0.5f, -1.0f, 0.25f), 0.5f); // time does not run backwards
 }
 
 // lodLevelsPossible never leaves out a level selectLodExact picks for a copy in the box, from any last level:
@@ -269,7 +269,7 @@ ModelMesh faceted(int n) {
         const glm::vec3 normal = glm::normalize(glm::cross(b - a, c - a));
         const glm::vec2 palette{ static_cast<float>((t / 3) % 7) / 8.0f + 0.06f, 0.5f };
         for (const glm::vec3& p : { a, b, c }) {
-            kke::ModelVertex v;
+            khy::ModelVertex v;
             v.position = p;
             v.normal = normal;
             v.uv = palette;
@@ -286,17 +286,17 @@ ModelMesh faceted(int n) {
 // The shape-only collapse did: every corner at a position became the first corner there, whatever face it belonged to.
 TEST(LodChain, FlatShadedPartKeepsEveryFacesOwnNormalsAndUvs) {
     const ModelMesh m = faceted(30); // 1800 triangles, every one its own island
-    const auto chain = kke::buildLodChain(m);
-    for (const kke::LodLevel& level : chain) {
+    const auto chain = khy::buildLodChain(m);
+    for (const khy::LodLevel& level : chain) {
         ASSERT_EQ(level.indices.size() % 3, 0u);
         for (size_t t = 0; t < level.indices.size(); t += 3) {
-            const kke::ModelVertex& a = m.vertices[level.indices[t]];
-            const kke::ModelVertex& b = m.vertices[level.indices[t + 1]];
-            const kke::ModelVertex& c = m.vertices[level.indices[t + 2]];
+            const khy::ModelVertex& a = m.vertices[level.indices[t]];
+            const khy::ModelVertex& b = m.vertices[level.indices[t + 1]];
+            const khy::ModelVertex& c = m.vertices[level.indices[t + 2]];
             const glm::vec3 cross = glm::cross(b.position - a.position, c.position - a.position);
             if (glm::length(cross) < 1e-9f) continue;
             const glm::vec3 face = glm::normalize(cross);
-            for (const kke::ModelVertex* v : { &a, &b, &c }) {
+            for (const khy::ModelVertex* v : { &a, &b, &c }) {
                 EXPECT_GT(glm::dot(face, v->normal), 0.999f) << "level " << level.ratio << ": a corner with another face's normal";
                 EXPECT_EQ(v->uv, a.uv) << "level " << level.ratio << ": a corner with another face's colour";
             }
@@ -313,7 +313,7 @@ TEST(LodChain, UnweldedSmoothPartStillSimplifies) {
         m.indices.push_back(static_cast<uint32_t>(m.vertices.size()));
         m.vertices.push_back(smooth.vertices[i]);
     }
-    const auto chain = kke::buildLodChain(m);
+    const auto chain = khy::buildLodChain(m);
     ASSERT_FALSE(chain.empty());
     EXPECT_LT(chain.front().ratio, 0.75f);
 }
@@ -339,10 +339,10 @@ ModelMesh facetedBands(int n) {
 TEST(LodChain, FacetedPartWithColourAreasGetsLevelsLitAsThemselves) {
     const ModelMesh m = facetedBands(30); // 1800 triangles
     const LodSettings settings;
-    const auto chain = kke::buildLodChain(m, settings);
+    const auto chain = khy::buildLodChain(m, settings);
     ASSERT_FALSE(chain.empty());
     EXPECT_LT(chain.back().ratio, 0.5f);
-    for (const kke::LodLevel& level : chain) {
+    for (const khy::LodLevel& level : chain) {
         ASSERT_EQ(level.indices.size() % 3, 0u);
         // The level's own limits: finer levels (seen bigger) are held to fewer degrees off and a smaller share.
         float degrees = settings.facetedDegrees.back(), share = settings.maxBadShare.back();
@@ -353,9 +353,9 @@ TEST(LodChain, FacetedPartWithColourAreasGetsLevelsLitAsThemselves) {
             }
         double area = 0.0, badArea = 0.0;
         for (size_t t = 0; t < level.indices.size(); t += 3) {
-            const kke::ModelVertex& a = m.vertices[level.indices[t]];
-            const kke::ModelVertex& b = m.vertices[level.indices[t + 1]];
-            const kke::ModelVertex& c = m.vertices[level.indices[t + 2]];
+            const khy::ModelVertex& a = m.vertices[level.indices[t]];
+            const khy::ModelVertex& b = m.vertices[level.indices[t + 1]];
+            const khy::ModelVertex& c = m.vertices[level.indices[t + 2]];
             EXPECT_EQ(b.uv, a.uv) << "level " << level.ratio << ": a triangle across a colour border";
             EXPECT_EQ(c.uv, a.uv) << "level " << level.ratio << ": a triangle across a colour border";
             const glm::vec3 cross = glm::cross(b.position - a.position, c.position - a.position);
@@ -363,7 +363,7 @@ TEST(LodChain, FacetedPartWithColourAreasGetsLevelsLitAsThemselves) {
             ASSERT_GT(len, 0.0f);
             const glm::vec3 face = cross / len;
             float worst = 1.0f;
-            for (const kke::ModelVertex* v : { &a, &b, &c }) {
+            for (const khy::ModelVertex* v : { &a, &b, &c }) {
                 worst = std::min(worst, glm::dot(face, v->normal));
                 EXPECT_GT(glm::dot(face, v->normal), 0.0f) << "a corner facing away from its triangle";
             }
@@ -378,19 +378,19 @@ TEST(LodChain, FacetedPartWithColourAreasGetsLevelsLitAsThemselves) {
 TEST(LodChain, FacetedLevelsCanBeSwitchedOff) {
     LodSettings settings;
     settings.faceted = false;
-    EXPECT_TRUE(kke::buildLodChain(facetedBands(30), settings).empty());
+    EXPECT_TRUE(khy::buildLodChain(facetedBands(30), settings).empty());
 }
 
 // Task 194b: the detail distance in a busy scene. Copies at full detail grow with distance squared, so the bias
 // shrinks with sqrt(limit / copies), never below min(bias, 1); 0 = off.
 TEST(LodChain, BusySceneShrinksTheDetailDistanceToOneAtMost) {
-    EXPECT_FLOAT_EQ(kke::busySceneLodBias(2.0f, 3000, 10000), 2.0f);   // a dungeon: as set
-    EXPECT_FLOAT_EQ(kke::busySceneLodBias(2.0f, 10000, 10000), 2.0f);
-    EXPECT_FLOAT_EQ(kke::busySceneLodBias(2.0f, 20000, 10000), 2.0f * std::sqrt(0.5f));
-    EXPECT_FLOAT_EQ(kke::busySceneLodBias(2.0f, 51000, 10000), 1.0f);  // the crowd town: the pre-194 default
-    EXPECT_FLOAT_EQ(kke::busySceneLodBias(0.5f, 51000, 10000), 0.5f);  // never raises a low setting
-    EXPECT_FLOAT_EQ(kke::busySceneLodBias(3.0f, 51000, 0), 3.0f);      // off
-    EXPECT_FLOAT_EQ(kke::busySceneLodBias(4.0f, 40000, 10000), 2.0f);
+    EXPECT_FLOAT_EQ(khy::busySceneLodBias(2.0f, 3000, 10000), 2.0f);   // a dungeon: as set
+    EXPECT_FLOAT_EQ(khy::busySceneLodBias(2.0f, 10000, 10000), 2.0f);
+    EXPECT_FLOAT_EQ(khy::busySceneLodBias(2.0f, 20000, 10000), 2.0f * std::sqrt(0.5f));
+    EXPECT_FLOAT_EQ(khy::busySceneLodBias(2.0f, 51000, 10000), 1.0f);  // the crowd town: the pre-194 default
+    EXPECT_FLOAT_EQ(khy::busySceneLodBias(0.5f, 51000, 10000), 0.5f);  // never raises a low setting
+    EXPECT_FLOAT_EQ(khy::busySceneLodBias(3.0f, 51000, 0), 3.0f);      // off
+    EXPECT_FLOAT_EQ(khy::busySceneLodBias(4.0f, 40000, 10000), 2.0f);
 }
 
 namespace {
@@ -421,8 +421,8 @@ ModelMesh autoSmoothedRock(int seg, float degrees) {
     std::vector<glm::vec3> fn;
     for (int i = 0; i < seg; ++i)
         for (int j = 0; j < 2 * seg; ++j) {
-            const uint32_t a = id[kke::toIndex(i * w + j)], b = id[kke::toIndex(i * w + j + 1)], c = id[kke::toIndex((i + 1) * w + j)],
-                           d = id[kke::toIndex((i + 1) * w + j + 1)];
+            const uint32_t a = id[khy::toIndex(i * w + j)], b = id[khy::toIndex(i * w + j + 1)], c = id[khy::toIndex((i + 1) * w + j)],
+                           d = id[khy::toIndex((i + 1) * w + j + 1)];
             for (const std::array<uint32_t, 3>& f : { std::array<uint32_t, 3>{ a, b, c }, std::array<uint32_t, 3>{ b, d, c } }) {
                 const glm::vec3 cr = glm::cross(p[f[1]] - p[f[0]], p[f[2]] - p[f[0]]);
                 if (glm::length(cr) < 1e-9f) continue;
@@ -442,7 +442,7 @@ ModelMesh autoSmoothedRock(int seg, float degrees) {
             glm::vec3 n(0.0f);
             for (size_t g : round[v])
                 if (glm::dot(fn[g], fn[f]) >= limit) n += fn[g];
-            kke::ModelVertex mv;
+            khy::ModelVertex mv;
             mv.position = p[v];
             mv.normal = glm::normalize(n);
             mv.uv = palette;
@@ -460,10 +460,10 @@ ModelMesh autoSmoothedRock(int seg, float degrees) {
 // and no triangle crosses a colour border.
 TEST(LodChain, AutoSmoothedPartGetsLevels) {
     const ModelMesh m = autoSmoothedRock(30, 30.0f); // 3600 triangles
-    const auto chain = kke::buildLodChain(m);
+    const auto chain = khy::buildLodChain(m);
     ASSERT_GE(chain.size(), 2u);
     EXPECT_LT(chain.back().ratio, 0.5f);
-    for (const kke::LodLevel& level : chain)
+    for (const khy::LodLevel& level : chain)
         for (size_t t = 0; t < level.indices.size(); t += 3) {
             EXPECT_EQ(m.vertices[level.indices[t + 1]].uv, m.vertices[level.indices[t]].uv);
             EXPECT_EQ(m.vertices[level.indices[t + 2]].uv, m.vertices[level.indices[t]].uv);
@@ -473,12 +473,12 @@ TEST(LodChain, AutoSmoothedPartGetsLevels) {
 // Kees 2026-11-26: the camera's see-through never cuts a character or what one holds. Their draws carry the
 // mark in keep.y (+4); the LOD keep range under it is unchanged.
 TEST(LodChain, NoCutoutMarkKeepsTheRange) {
-    const glm::vec2 all = kke::lodKeepAll();
-    const glm::vec2 marked = kke::lodKeepNoCutout(all);
+    const glm::vec2 all = khy::lodKeepAll();
+    const glm::vec2 marked = khy::lodKeepNoCutout(all);
     EXPECT_GT(marked.y, 3.0f) << "model_main.glsl reads over 3 as: never cut";
     EXPECT_FLOAT_EQ(marked.x, all.x);
     EXPECT_FLOAT_EQ(marked.y - 4.0f, all.y);
-    const glm::vec2 fade = kke::lodFadeKeep(0.4f, true);
+    const glm::vec2 fade = khy::lodFadeKeep(0.4f, true);
     EXPECT_LE(fade.y, 2.0f) << "a real keep range stays under the mark";
-    EXPECT_FLOAT_EQ(kke::lodKeepNoCutout(fade).y - 4.0f, fade.y);
+    EXPECT_FLOAT_EQ(khy::lodKeepNoCutout(fade).y - 4.0f, fade.y);
 }

@@ -12,7 +12,7 @@ why: "Slow is not the same as heavy; what sells weight is commitment to an actio
 how: "Every attack has a windup, an active part and a recovery (feints cancel the windup); attacks and guards have directions; mass, strength and agility trade speed for power; targets switch by stick direction; vital points and wounds change the fight."
 purpose: "Tuning any attack, move or enemy: make it committed and readable, never sluggish."
 kees: "I don't want my combat to be slow, I want it to be interesting, but I want it to feel weighty. So weight does not mean slow. Weight just means intention."
-source: "Kees 2026-11-15 03:55 UTC; plan research section 5b; built in task 175 (kke/Moveset.h, assets/combat/*.combo.json)"
+source: "Kees 2026-11-15 03:55 UTC; plan research section 5b; built in task 175 (khy/Moveset.h, assets/combat/*.combo.json)"
 settings:
   - name: windup
     default: "0.13-0.45 s (light 0.13-0.36, heavy 0.26-0.45; the bow's draw 0.35 / 0.9)"
@@ -55,7 +55,7 @@ Commit, consequence, freedom: heavy combat can still be fast.
 
 ## Open
 
-Motion still needs Kees's look on the PC video (dungeon demo, KKE_OPTION_SPAR=auto). Bodies don't react
+Motion still needs Kees's look on the PC video (dungeon demo, KHY_OPTION_SPAR=auto). Bodies don't react
 yet (176), blades don't slow in what they cut (177).
 
 ## Soucouyant result (2026-11-15)

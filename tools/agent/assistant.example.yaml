@@ -1,5 +1,5 @@
 # The editor's AI assistant (task 227c): which models it talks to, how you speak to it, which tools it gets.
-# Copy this file to ~/.config/kke/assistant.yaml (every project) or to <project>/assistant.yaml (one project), then
+# Copy this file to ~/.config/khy/assistant.yaml (every project) or to <project>/assistant.yaml (one project), then
 # fill in your own model. docs/ASSISTANT.md explains every field. The shape follows Continue's config.yaml
 # (continue.dev, Apache-2.0, https://docs.continue.dev/reference): models with a provider, an API base and a key.
 name: My assistant
@@ -20,21 +20,21 @@ models:
   - name: Qwen on my server
     provider: openai
     model: qwen3.5:9b-q8_0
-    apiBaseFile: ~/.config/kke/model-endpoint.md
-    apiKeyFile: ~/.config/kke/model-endpoint.md
+    apiBaseFile: ~/.config/khy/model-endpoint.md
+    apiKeyFile: ~/.config/khy/model-endpoint.md
     roles: [chat]
     requestBudgetKB: 100
     temperature: 0.2
 
   # 3. Claude, through Anthropic's API with your API key (console.anthropic.com > API keys). Set ANTHROPIC_API_KEY
-  #    before starting the editor, or put the key alone in ~/.config/kke/anthropic.key. It gets the same engine tools
-  #    as every model here: it reads the project and the manual, edits files and runs ./kke commands, fenced to the
+  #    before starting the editor, or put the key alone in ~/.config/khy/anthropic.key. It gets the same engine tools
+  #    as every model here: it reads the project and the manual, edits files and runs ./khy commands, fenced to the
   #    project. effort: how hard it thinks (low, medium, high, xhigh, max): more is better and costs more tokens.
   - name: Claude Opus (high effort)
     provider: anthropic
     model: claude-opus-5-5
     apiKeyEnv: ANTHROPIC_API_KEY
-    apiKeyFile: ~/.config/kke/anthropic.key
+    apiKeyFile: ~/.config/khy/anthropic.key
     effort: high
     roles: [chat]
     contextTokens: 200000      # how much of the conversation is sent each time (the model holds 1M; more costs more)
@@ -42,7 +42,7 @@ models:
     provider: anthropic
     model: claude-opus-5-5
     apiKeyEnv: ANTHROPIC_API_KEY
-    apiKeyFile: ~/.config/kke/anthropic.key
+    apiKeyFile: ~/.config/khy/anthropic.key
     effort: max
     roles: [chat]
     contextTokens: 200000
@@ -50,18 +50,18 @@ models:
     provider: anthropic
     model: claude-opus-5-5
     apiKeyEnv: ANTHROPIC_API_KEY
-    apiKeyFile: ~/.config/kke/anthropic.key
+    apiKeyFile: ~/.config/khy/anthropic.key
     effort: low
     roles: [chat]
     contextTokens: 200000
 
-  # 4. OpenAI, with your OpenAI API key: set OPENAI_API_KEY, or put the key alone in ~/.config/kke/openai.key.
+  # 4. OpenAI, with your OpenAI API key: set OPENAI_API_KEY, or put the key alone in ~/.config/khy/openai.key.
   - name: OpenAI
     provider: openai
     model: <a model name from your OpenAI account>
     apiBase: https://api.openai.com/v1
     apiKeyEnv: OPENAI_API_KEY
-    apiKeyFile: ~/.config/kke/openai.key
+    apiKeyFile: ~/.config/khy/openai.key
     roles: [chat]
 
 # Before a big change (replacing a whole file, deleting a key, making a new game) the assistant asks you first:
@@ -75,18 +75,18 @@ speech:
     provider: openai
     model: whisper-1
     apiBase: http://your-server/v1
-    apiKeyFile: ~/.config/kke/speech.key
+    apiKeyFile: ~/.config/khy/speech.key
     language: en
 
 # More tools: MCP servers, started on demand (command: stdio) or on the network (url or urlFile: streamable HTTP).
 # The engine's own tools are always there and run here, fenced to the project; a server's tools with the same
-# names (the engine's kke MCP served from another machine) are left out.
+# names (the engine's khy MCP served from another machine) are left out.
 mcpServers: []
 #  - name: Blender
 #    command: uvx
 #    args: [blender-mcp]
 #  - name: Engine on my server
-#    urlFile: ~/.config/kke/kke-mcp.md    # a note with the server's http://.../mcp address
+#    urlFile: ~/.config/khy/khy-mcp.md    # a note with the server's http://.../mcp address
 
 # Your own standing instructions, added to every conversation.
 rules:

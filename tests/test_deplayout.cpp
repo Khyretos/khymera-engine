@@ -1,9 +1,9 @@
-// The Dependencies window's pure part (kke/DepLayout.h, task 214): the layered drawing, lanes,
+// The Dependencies window's pure part (khy/DepLayout.h, task 214): the layered drawing, lanes,
 // the matrix, the time view, the kids-mode loop guard, the one-click fixes and a generated
 // dungeon as a dependency graph.
-#include "kke/DepLayout.h"
-#include "kke/DepScene.h"
-#include "kke/Gen.h"
+#include "khy/DepLayout.h"
+#include "khy/DepScene.h"
+#include "khy/Gen.h"
 
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>
@@ -13,14 +13,14 @@
 #include <filesystem>
 #include <string>
 
-using namespace kke::dep;
+using namespace khy::dep;
 
 namespace {
 
 Graph load(const char* name) {
     Graph g;
     std::string error;
-    EXPECT_TRUE(loadFile(std::filesystem::path(KKE_SOURCE_DIR) / "tools/dep/samples" / name, g, &error)) << error;
+    EXPECT_TRUE(loadFile(std::filesystem::path(KHY_SOURCE_DIR) / "tools/dep/samples" / name, g, &error)) << error;
     return g;
 }
 
@@ -232,9 +232,9 @@ TEST(DepLayout, WithoutKeepsIdsAndTheGoal) {
 }
 
 TEST(DepLayout, AGeneratedDungeonOpensAsADependencyGraph) {
-    const kke::gen::Generator* dungeon = kke::gen::registry().find("dungeon");
+    const khy::gen::Generator* dungeon = khy::gen::registry().find("dungeon");
     ASSERT_NE(dungeon, nullptr);
-    const kke::gen::Result res = kke::gen::run(*dungeon, { { "seed", "7" }, { "rules", "zelda" } });
+    const khy::gen::Result res = khy::gen::run(*dungeon, { { "seed", "7" }, { "rules", "zelda" } });
     ASSERT_TRUE(res.ok) << res.error;
     const Graph g = fromLayout(res.layout);
     ASSERT_GT(g.size(), res.layout.nodes.size());
@@ -256,9 +256,9 @@ TEST(DepLayout, AGeneratedDungeonOpensAsADependencyGraph) {
 // Task 214b: the seed 7 dungeon was hard to read (33 line crossings with a lane per room) and flagged two "doesn't help" doors that
 // guard a second way round to the boss. Lanes are now ordered to cross less, and a door on any way to the goal counts as helping.
 TEST(DepLayout, ASeedSevenDungeonReadsAtAGlance) {
-    const kke::gen::Generator* dungeon = kke::gen::registry().find("dungeon");
+    const khy::gen::Generator* dungeon = khy::gen::registry().find("dungeon");
     ASSERT_NE(dungeon, nullptr);
-    const kke::gen::Result res = kke::gen::run(*dungeon, { { "seed", "7" }, { "rules", "zelda" } });
+    const khy::gen::Result res = khy::gen::run(*dungeon, { { "seed", "7" }, { "rules", "zelda" } });
     ASSERT_TRUE(res.ok) << res.error;
     const Graph g = fromLayout(res.layout);
     const Report r = check(g);
@@ -321,9 +321,9 @@ TEST(DepLayout, ADoorOnASecondWayToTheGoalHelps) {
 // the scene's graph (a Blank project: almost nothing) and the same frame drew the dungeon's drawing over it, reading
 // wires and places of nodes the new graph does not have. The window now asks fits() before it draws.
 TEST(DepLayout, TheDungeonsDrawingDoesNotFitTheScenesGraph) {
-    const kke::gen::Generator* dungeon = kke::gen::registry().find("dungeon");
+    const khy::gen::Generator* dungeon = khy::gen::registry().find("dungeon");
     ASSERT_NE(dungeon, nullptr);
-    const kke::gen::Result res = kke::gen::run(*dungeon, { { "seed", "7" }, { "rules", "zelda" } });
+    const khy::gen::Result res = khy::gen::run(*dungeon, { { "seed", "7" }, { "rules", "zelda" } });
     ASSERT_TRUE(res.ok) << res.error;
     const Graph big = fromLayout(res.layout);
     const Drawing old = layOut(big);

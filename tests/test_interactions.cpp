@@ -1,7 +1,7 @@
-// Interactions (task 158-6, kke/Interactions.h): the file read and written back, refused with a reason,
+// Interactions (task 158-6, khy/Interactions.h): the file read and written back, refused with a reason,
 // shapes placed on a turned copy, inside tests for boxes and planes, the table re-read when the file changes.
-#include "kke/Interactions.h"
-#include "kke/RiderPose.h"
+#include "khy/Interactions.h"
+#include "khy/RiderPose.h"
 
 #include <gtest/gtest.h>
 #include <glm/gtc/matrix_transform.hpp>
@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 const char* kFile = R"({
@@ -96,7 +96,7 @@ TEST(Interactions, ShapesFollowATurnedCopyAndKnowWhatIsInside) {
 }
 
 TEST(Interactions, TheTableReadsTheFileSeesChangesAndSaves) {
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "kke_interactions_test";
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_interactions_test";
     std::filesystem::remove_all(dir);
     std::filesystem::create_directories(dir);
     const std::filesystem::path file = dir / "interactions.json";

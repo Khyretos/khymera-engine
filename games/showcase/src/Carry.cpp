@@ -1,7 +1,7 @@
-// Picking things up in kke_demo (Kees, 2026-09-28: "id like to be able to
+// Picking things up in khy_demo (Kees, 2026-09-28: "id like to be able to
 // pick up the boxes"). X on a controller or F on the keyboard lifts the
 // crate, barrel or ball in front of you; it rides in front of the chest,
-// held at its sides by both hands (kke::CharacterIk hand contacts on top
+// held at its sides by both hands (khy::CharacterIk hand contacts on top
 // of the walk clips), and stays a physics body the whole time: it bumps
 // into walls and other crates instead of going through them, and if it
 // gets stuck you let go of it. X or F again puts it down, RT or a click
@@ -13,15 +13,15 @@
 
 #include "ShowcaseModule.h"
 
-#include "kke/Application.h"
-#include "kke/modules/RigidBodyModule.h"
+#include "khy/Application.h"
+#include "khy/modules/RigidBodyModule.h"
 
 #include <glm/gtc/quaternion.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke_showcase {
+namespace khy_showcase {
 
 namespace {
 constexpr float kMaxLift = 60.0f;     // kg: a full wooden crate, not an iron one
@@ -34,7 +34,7 @@ constexpr float kLiftTime = 0.6f;      // s: while lifting from where it lay, it
 } // namespace
 
 glm::vec3 ShowcaseModule::holdPoint() const {
-    const kke::RigidWorld& w = m_rigid->world();
+    const khy::RigidWorld& w = m_rigid->world();
     return holdPointFor(w.characterPosition(m_player), m_loco->facing(), w.characterRadius(m_player), m_crouch, m_held.half);
 }
 
@@ -49,31 +49,31 @@ glm::vec3 ShowcaseModule::holdPointFor(const glm::vec3& feet, const glm::vec3& f
 }
 
 void ShowcaseModule::togglePickUp() {
-    if (m_held.body != kke::RigidWorld::kNoBody) {
+    if (m_held.body != khy::RigidWorld::kNoBody) {
         dropHeld();
         return;
     }
     // Only on your feet: not hanging, vaulting or in the air.
-    if (m_loco->state() != kke::Locomotion::State::Ground) return;
+    if (m_loco->state() != khy::Locomotion::State::Ground) return;
     // An item in front of you (Items.cpp) goes in the bag; crates are lifted.
     if (const int item = itemInReach(); item >= 0) {
         takeItem(item);
         return;
     }
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     const glm::vec3 chest = w.characterPosition(m_player) + glm::vec3(0, 0.9f, 0);
     glm::vec3 f = m_loco->facing();
     f.y = 0.0f;
     f = glm::normalize(f);
     // The nearest body in front (a cone, not the camera's aim: on a
     // controller you face a crate more easily than you point at it).
-    std::vector<kke::RigidWorld::BodyBox> near;
+    std::vector<khy::RigidWorld::BodyBox> near;
     w.bodiesInBox(chest - glm::vec3(kReach, 1.1f, kReach), chest + glm::vec3(kReach, 1.0f, kReach), near);
-    const kke::RigidWorld::BodyBox* best = nullptr;
+    const khy::RigidWorld::BodyBox* best = nullptr;
     float bestScore = 1e9f;
     bool tooHeavy = false;
-    for (const kke::RigidWorld::BodyBox& b : near) {
-        if (b.motion != kke::RigidWorld::Motion::Dynamic) continue;
+    for (const khy::RigidWorld::BodyBox& b : near) {
+        if (b.motion != khy::RigidWorld::Motion::Dynamic) continue;
         glm::vec3 to = b.center - chest;
         to.y = 0.0f;
         const float d = glm::length(to);
@@ -106,18 +106,18 @@ void ShowcaseModule::togglePickUp() {
 }
 
 void ShowcaseModule::dropHeld() {
-    if (m_held.body == kke::RigidWorld::kNoBody) return;
+    if (m_held.body == khy::RigidWorld::kNoBody) return;
     // Put down, not flung: it keeps the walk's speed and no spin.
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     w.setAngularVelocity(m_held.body, glm::vec3(0.0f));
     w.setVelocity(m_held.body, w.characterVelocity(m_player));
     tellCarry(false, w.characterVelocity(m_player));
     m_held = Held{};
 }
 
-void ShowcaseModule::throwHeld(const kke::Camera& cam) {
-    if (m_held.body == kke::RigidWorld::kNoBody) return;
-    kke::RigidWorld& w = m_rigid->world();
+void ShowcaseModule::throwHeld(const khy::Camera& cam) {
+    if (m_held.body == khy::RigidWorld::kNoBody) return;
+    khy::RigidWorld& w = m_rigid->world();
     glm::vec3 dir = glm::normalize(cam.target - cam.position);
     // Where you look, unless that's behind you (the camera in front of
     // the face): then straight ahead.
@@ -127,7 +127,7 @@ void ShowcaseModule::throwHeld(const kke::Camera& cam) {
     dir = glm::normalize(dir);
     // A light thing flies far, a full crate about a body length or three.
     const float speed = std::clamp(9.0f * std::sqrt(15.0f / std::max(m_held.mass, 1.0f)), 4.0f, 14.0f);
-    const kke::RigidWorld::BodyId body = m_held.body;
+    const khy::RigidWorld::BodyId body = m_held.body;
     const glm::vec3 velocity = w.characterVelocity(m_player) + dir * speed, spin = glm::vec3(-dir.z, 0.0f, dir.x) * 2.0f;
     tellThrow(velocity, spin);
     // The throw blows a jet of air after the thing thrown through the ground mist.
@@ -140,11 +140,11 @@ void ShowcaseModule::throwHeld(const kke::Camera& cam) {
 // At the physics rate: steer the body to the hands with its velocity (it
 // stays a dynamic body, so walls stop it), square to the facing.
 void ShowcaseModule::carryStep(float dt) {
-    if (m_held.body == kke::RigidWorld::kNoBody) return;
-    kke::RigidWorld& w = m_rigid->world();
-    const kke::Locomotion::State st = m_loco->state();
+    if (m_held.body == khy::RigidWorld::kNoBody) return;
+    khy::RigidWorld& w = m_rigid->world();
+    const khy::Locomotion::State st = m_loco->state();
     // Climbing, vaulting or hanging needs the hands: it drops.
-    if (st != kke::Locomotion::State::Ground && st != kke::Locomotion::State::Air) {
+    if (st != khy::Locomotion::State::Ground && st != khy::Locomotion::State::Air) {
         dropHeld();
         return;
     }
@@ -166,9 +166,9 @@ void ShowcaseModule::carryStep(float dt) {
     steerHeld(m_held.body, target, w.characterVelocity(m_player), m_loco->facing(), m_held.yawOffset, dt);
 }
 
-void ShowcaseModule::steerHeld(kke::RigidWorld::BodyId body, const glm::vec3& target, const glm::vec3& carrierVelocity, const glm::vec3& f,
+void ShowcaseModule::steerHeld(khy::RigidWorld::BodyId body, const glm::vec3& target, const glm::vec3& carrierVelocity, const glm::vec3& f,
                                float yawOffset, float dt) {
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     glm::vec3 v = (target - w.position(body)) * kFollow;
     if (glm::length(v) > kMaxFollow) v = glm::normalize(v) * kMaxFollow;
     // The step adds gravity after this; ask for that much more upward.
@@ -188,8 +188,8 @@ void ShowcaseModule::steerHeld(kke::RigidWorld::BodyId body, const glm::vec3& ta
 // The hands on the held body's sides, a little below the middle, the
 // elbows out and down: CharacterIk solves the arms on top of the walk.
 void ShowcaseModule::holdHands() {
-    if (m_held.body == kke::RigidWorld::kNoBody) return;
-    const kke::RigidWorld& w = m_rigid->world();
+    if (m_held.body == khy::RigidWorld::kNoBody) return;
+    const khy::RigidWorld& w = m_rigid->world();
     const glm::mat4 t = w.transform(m_held.body);
     const glm::vec3 c = glm::vec3(t[3]);
     glm::vec3 f = m_loco->facing();
@@ -202,8 +202,8 @@ void ShowcaseModule::holdHands() {
     for (int i = 0; i < 2; ++i) {
         const float s = i == 0 ? -1.0f : 1.0f; // left hand on the left side
         const glm::vec3 palm = c + right * (s * (side + 0.03f)) - glm::vec3(0, m_held.half.y * 0.2f, 0);
-        m_ik.hand(static_cast<kke::CharacterIk::Side>(i), palm, palm + right * (s * 0.3f) - f * 0.25f - glm::vec3(0, 0.35f, 0));
+        m_ik.hand(static_cast<khy::CharacterIk::Side>(i), palm, palm + right * (s * 0.3f) - f * 0.25f - glm::vec3(0, 0.35f, 0));
     }
 }
 
-} // namespace kke_showcase
+} // namespace khy_showcase

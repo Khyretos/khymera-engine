@@ -1,9 +1,9 @@
-#include "kke/net/SyncedTables.h"
+#include "khy/net/SyncedTables.h"
 
 #include <algorithm>
 #include <cstdint>
 
-namespace kke::net {
+namespace khy::net {
 
 namespace {
 
@@ -431,4 +431,4 @@ std::vector<TableClient::Change> TableClient::takeChanges() {
     return out;
 }
 
-} // namespace kke::net
+} // namespace khy::net

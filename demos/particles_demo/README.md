@@ -9,15 +9,15 @@ it plays on the stone (bursts again every few seconds, streams keep
 going), or turn on "All at once" to see the whole library round a
 circle.
 
-The demo teaches two engine pieces: `kke::ParticleEffects`, which
+The demo teaches two engine pieces: `khy::ParticleEffects`, which
 simulates and draws a few thousand particles of five kinds (smoke,
-sparks, glows, flakes and rings), and `kke::ParticleLibrary`, which
+sparks, glows, flakes and rings), and `khy::ParticleLibrary`, which
 plays effects by name from YAML or JSON. Start here for fire, smoke,
 impacts, weather, magic or celebrations in a game.
 
 ## Run it
 
-The executable is `particles_demo` (`kke_add_game(particles_demo ...)`
+The executable is `particles_demo` (`khy_add_game(particles_demo ...)`
 in [CMakeLists.txt](CMakeLists.txt)). It needs no optional library and
 no asset pack.
 
@@ -25,15 +25,15 @@ no asset pack.
 cmake --build build --target particles_demo
 cd build/bin
 ./demos/particles_demo
-KKE_PARTICLES_EFFECT=explosion ./demos/particles_demo   # start with one effect
-KKE_PARTICLES_ALL=1 ./demos/particles_demo              # start with all at once
+KHY_PARTICLES_EFFECT=explosion ./demos/particles_demo   # start with one effect
+KHY_PARTICLES_ALL=1 ./demos/particles_demo              # start with all at once
 ```
 
 | Variable | Effect |
 |---|---|
-| `KKE_PARTICLES_EFFECT=<name>` | the effect to start with (a name from the table in [docs/PARTICLE_EFFECTS.md](../../docs/PARTICLE_EFFECTS.md)) |
-| `KKE_PARTICLES_ALL=1` | start with every effect at once |
-| `KKE_SKIP_INTRO=1` | skip the logo intro (engine-wide) |
+| `KHY_PARTICLES_EFFECT=<name>` | the effect to start with (a name from the table in [docs/PARTICLE_EFFECTS.md](../../docs/PARTICLE_EFFECTS.md)) |
+| `KHY_PARTICLES_ALL=1` | start with every effect at once |
+| `KHY_SKIP_INTRO=1` | skip the logo intro (engine-wide) |
 
 ## Controls
 
@@ -52,7 +52,7 @@ Every demo uses the same layout, the usual third-person one ([docs/INPUT.md, "De
 | Pause menu (Controls page: rebind, Reset) | Esc | Start |
 | Controls bar big / small | H | - |
 
-The demo hangs its own jobs on the shared actions in [ParticlesDemoModule.cpp](ParticlesDemoModule.cpp) through `kke::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
+The demo hangs its own jobs on the shared actions in [ParticlesDemoModule.cpp](ParticlesDemoModule.cpp) through `khy::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
 
 Rebindings are saved to `particles_demo_input.json`. The panel also has
 "Bursts again by themselves" (and how often), a size slider (x0.25 to
@@ -62,8 +62,8 @@ x3) and wind (-8 to 8 m/s, which carries smoke, fire and flakes).
 
 [ParticlesDemoModule.cpp](ParticlesDemoModule.cpp):
 
-- `init()` makes a `kke::ParticleEffects` (12000 particles at most) and
-  a `kke::ParticleLibrary` on it, which starts with the built-in
+- `init()` makes a `khy::ParticleEffects` (12000 particles at most) and
+  a `khy::ParticleLibrary` on it, which starts with the built-in
   effects, then loads every `.yaml`, `.yml` or `.json` in
   `assets/effects/` beside the game: your own effects, or new versions
   of built-in ones.
@@ -98,5 +98,5 @@ auto fire = m_library->start("campfire", { camp });                 // keeps bur
 | [main.cpp](main.cpp) | the modules: input, UI, audio, orbit camera, the demo, its panel |
 | [ParticlesDemoModule.h](ParticlesDemoModule.h) / [.cpp](ParticlesDemoModule.cpp) | the gallery |
 | [game.json](game.json) | the marketplace entry |
-| `engine/include/kke/ParticleEffects.h`, `ParticleLibrary.h` | the engine pieces |
+| `engine/include/khy/ParticleEffects.h`, `ParticleLibrary.h` | the engine pieces |
 | `engine/shaders/effect*.vert/frag` | how each kind is drawn |

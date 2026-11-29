@@ -1,4 +1,4 @@
--- scene_06_wfc_tiled.lua: Wave Function Collapse, the simple tiled model (kke/Wfc.h, wfc.*, docs/WFC.md).
+-- scene_06_wfc_tiled.lua: Wave Function Collapse, the simple tiled model (khy/Wfc.h, wfc.*, docs/WFC.md).
 --
 -- Every cell starts as "could be any piece". The solver picks the cell with the fewest choices left
 -- (lowest entropy), picks one piece for it (by weight), then crosses out every piece in the

@@ -1,9 +1,9 @@
-// Credit: see kke/DungeonRules.h.
+// Credit: see khy/DungeonRules.h.
 
-// The dungeon rule book, round 2 (task 210): kke/DungeonRules.h, docs/DUNGEON_RULES.md.
+// The dungeon rule book, round 2 (task 210): khy/DungeonRules.h, docs/DUNGEON_RULES.md.
 
-#include "kke/DungeonRules.h"
-#include "kke/Parse.h"
+#include "khy/DungeonRules.h"
+#include "khy/Parse.h"
 
 #include <nlohmann/json.hpp>
 
@@ -17,7 +17,7 @@
 #include <set>
 #include <sstream>
 
-namespace kke::gen::rules {
+namespace khy::gen::rules {
 
 namespace {
 
@@ -85,7 +85,7 @@ std::vector<int> flood(const Layout& l, glm::ivec2 from, Blocked blocked) {
 
 int tagNumber(const Node& n, const std::string& prefix) {
     for (const std::string& t : n.tags)
-        if (t.rfind(prefix, 0) == 0) return kke::toInt(t.c_str() + prefix.size());
+        if (t.rfind(prefix, 0) == 0) return khy::toInt(t.c_str() + prefix.size());
     return -1;
 }
 
@@ -131,7 +131,7 @@ float pushYaw(const Layout& l, const std::vector<int>& fromStart, int x, int y) 
         const int gain = db - da;
         if (gain > best) {
             best = gain;
-            // yaw 0 faces +z (kke/Gen.h: a piece's front is +z), 90 +x.
+            // yaw 0 faces +z (khy/Gen.h: a piece's front is +z), 90 +x.
             yaw = d.dx > 0 ? 90.0f : d.dx < 0 ? 270.0f : d.dy > 0 ? 0.0f : 180.0f;
         }
     }
@@ -1001,7 +1001,7 @@ void runCheck(Context& ctx) {
 Stage missionStage() { return { "mission", "task 210: forks whose two arms each hold half the seal; a fortress's floors", runMission }; }
 Stage puzzlesStage() { return { "puzzles", "task 210: sections as room clear conditions, the seal, the lure, rewards for dead ends, doors by rule", runPuzzles }; }
 Stage populateStage() { return { "populate", "task 210: enemies, guard, boss and props by the rules; a fortress's heights and stairs", runPopulate }; }
-Stage checkStage() { return { "check", "task 210: the dungeon as a kke::dep graph, checked with this book's rules; made again when it fails", runCheck }; }
+Stage checkStage() { return { "check", "task 210: the dungeon as a khy::dep graph, checked with this book's rules; made again when it fails", runCheck }; }
 
 // ---------------------------------------------------------------- the graph
 
@@ -1011,7 +1011,7 @@ dep::Graph depGraph(const Layout& l, int players) {
     if (players <= 0) {
         players = 1;
         for (const auto& [n, v] : l.params)
-            if (n == "players") players = std::max(1, kke::toInt(v.c_str()));
+            if (n == "players") players = std::max(1, khy::toInt(v.c_str()));
     }
     g.players = std::clamp(players, 1, 8);
     if (l.width <= 0 || l.height <= 0 || l.startCell.x < 0) return g;
@@ -1428,7 +1428,7 @@ std::vector<Finding> checkRules(const Layout& l, const dep::Graph& g, const dep:
             if (n == "players") playersText = v;
         }
         if (const Tier* t = findTier(tier)) {
-            const int players = std::max(1, kke::toInt(playersText.c_str()));
+            const int players = std::max(1, khy::toInt(playersText.c_str()));
             Tier lo = *t;
             lo.roomsMax = t->roomsMin;
             const int least = players == 1 ? t->roomsMin : roomsFor(lo, players);
@@ -1443,4 +1443,4 @@ std::vector<Finding> checkRules(const Layout& l, const dep::Graph& g, const dep:
     return out;
 }
 
-} // namespace kke::gen::rules
+} // namespace khy::gen::rules

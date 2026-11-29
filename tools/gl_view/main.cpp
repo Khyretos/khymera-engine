@@ -1,10 +1,10 @@
-// kke_gl_view: one model under a mood on the OpenGL / GLES backend
+// khy_gl_view: one model under a mood on the OpenGL / GLES backend
 // (docs/plans/rhi.md R2): the GL tier's frame end to end, before games run
 // on it. A shadow pass, the scene pass (sky, then the model on a ground
 // square, the engine's own shaders in their .gl variants) and the tone map,
 // shown in a window or written to a PNG.
 //
-//   kke_gl_view <model.gltf|.glb> [--mood clear_day] [--es] [--shot out.png]
+//   khy_gl_view <model.gltf|.glb> [--mood clear_day] [--es] [--shot out.png]
 //               [--eye x,y,z] [--at x,y,z] [--size 1280x720] [--fov 45] [--no-ground]
 //
 // The lighting block is LightingBlock::compose's, the sun and sky the
@@ -12,21 +12,21 @@
 // tone map makePostParams': the same CPU side the Vulkan frame uses. One
 // shadow cascade (the Vulkan frame has four).
 
-#include "kke/Application.h"
-#include "kke/Parse.h"
-#include "kke/CookedFile.h"
-#include "kke/LightingBlock.h"
-#include "kke/Mesh.h"
-#include "kke/ModelAsset.h"
-#include "kke/Mood.h"
-#include "kke/Picking.h"
-#include "kke/Pipeline.h"
-#include "kke/ShadowMap.h"
-#include "kke/Sky.h"
-#include "kke/EnvMap.h"
-#include "kke/TextureMips.h"
-#include "kke/ToneMap.h"
-#include "kke/rhi/GlDevice.h"
+#include "khy/Application.h"
+#include "khy/Parse.h"
+#include "khy/CookedFile.h"
+#include "khy/LightingBlock.h"
+#include "khy/Mesh.h"
+#include "khy/ModelAsset.h"
+#include "khy/Mood.h"
+#include "khy/Picking.h"
+#include "khy/Pipeline.h"
+#include "khy/ShadowMap.h"
+#include "khy/Sky.h"
+#include "khy/EnvMap.h"
+#include "khy/TextureMips.h"
+#include "khy/ToneMap.h"
+#include "khy/rhi/GlDevice.h"
 
 #include <SDL3/SDL.h>
 #include <glm/glm.hpp>
@@ -46,7 +46,7 @@
 
 namespace {
 
-using namespace kke;
+using namespace khy;
 
 struct Options {
     std::string model, mood = "clear_day", shot;
@@ -59,7 +59,7 @@ struct Options {
 
 bool parseVec(const char* s, glm::vec3& v) {
     float xyz[3] = {};
-    if (kke::parseFloats(s, xyz, 3) != 3) return false;
+    if (khy::parseFloats(s, xyz, 3) != 3) return false;
     v = { xyz[0], xyz[1], xyz[2] };
     return true;
 }
@@ -87,9 +87,9 @@ struct GpuMesh {
     uint32_t material = 0;
 };
 
-// An 8-bit image with its mips (kke::Texture's way: built on the CPU, sRGB-correct for colour).
+// An 8-bit image with its mips (khy::Texture's way: built on the CPU, sRGB-correct for colour).
 std::unique_ptr<rhi::Texture> loadTexture(rhi::Device& device, const std::string& path, bool srgb) {
-    // Through the asset reader: glTF-embedded images are in-memory files (kke/CookedFile.h).
+    // Through the asset reader: glTF-embedded images are in-memory files (khy/CookedFile.h).
     std::vector<uint8_t> file;
     if (!cooked::readAssetFile(path, file)) return nullptr;
     int w = 0, h = 0, n = 0;
@@ -125,7 +125,7 @@ int run(const Options& o) {
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, o.es ? SDL_GL_CONTEXT_PROFILE_ES : SDL_GL_CONTEXT_PROFILE_CORE);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, o.es ? 0 : 3);
-    SDL_Window* window = SDL_CreateWindow("kke_gl_view", int(o.width), int(o.height), SDL_WINDOW_OPENGL | (o.shot.empty() ? 0 : SDL_WINDOW_HIDDEN));
+    SDL_Window* window = SDL_CreateWindow("khy_gl_view", int(o.width), int(o.height), SDL_WINDOW_OPENGL | (o.shot.empty() ? 0 : SDL_WINDOW_HIDDEN));
     if (!window) throw std::runtime_error(std::string("window: ") + SDL_GetError());
     SDL_GLContext context = SDL_GL_CreateContext(window);
     if (!context) throw std::runtime_error(std::string("GL context: ") + SDL_GetError());
@@ -455,23 +455,23 @@ int main(int argc, char** argv) {
         else if (a == "--at" && more) o.atSet = parseVec(argv[++i], o.at);
         else if (a == "--size" && more) {
             std::string_view size = argv[++i];
-            o.width = kke::takeNumber<unsigned>(size).value_or(o.width);
-            if (kke::takeChar(size, 'x')) o.height = kke::takeNumber<unsigned>(size).value_or(o.height);
+            o.width = khy::takeNumber<unsigned>(size).value_or(o.width);
+            if (khy::takeChar(size, 'x')) o.height = khy::takeNumber<unsigned>(size).value_or(o.height);
         }
         else if (o.model.empty() && a[0] != '-') o.model = a;
         else {
-            std::fprintf(stderr, "usage: kke_gl_view <model> [--mood name] [--es] [--shot out.png] [--eye x,y,z] [--at x,y,z] [--size WxH] [--fov deg] [--no-ground]\n");
+            std::fprintf(stderr, "usage: khy_gl_view <model> [--mood name] [--es] [--shot out.png] [--eye x,y,z] [--at x,y,z] [--size WxH] [--fov deg] [--no-ground]\n");
             return 2;
         }
     }
     if (o.model.empty()) {
-        std::fprintf(stderr, "usage: kke_gl_view <model> [--mood name] [--es] [--shot out.png] [--eye x,y,z] [--at x,y,z] [--size WxH] [--fov deg] [--no-ground]\n");
+        std::fprintf(stderr, "usage: khy_gl_view <model> [--mood name] [--es] [--shot out.png] [--eye x,y,z] [--at x,y,z] [--size WxH] [--fov deg] [--no-ground]\n");
         return 2;
     }
     try {
         return run(o);
     } catch (const std::exception& e) {
-        std::fprintf(stderr, "kke_gl_view: %s\n", e.what());
+        std::fprintf(stderr, "khy_gl_view: %s\n", e.what());
         return 1;
     }
 }

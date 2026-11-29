@@ -1,10 +1,10 @@
 #include "Art.h"
-#include "kke/AssetWarnings.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/AssetWarnings.h"
+#include "khy/RuntimeFolder.h"
 
-#include "kke/KnownPacks.h"
-#include "kke/Log.h"
-#include "kke/SceneLoader.h"
+#include "khy/KnownPacks.h"
+#include "khy/Log.h"
+#include "khy/SceneLoader.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -21,10 +21,10 @@ namespace fs = std::filesystem;
 
 namespace {
 
-int findCanonical(const kke::ModelData& m, const char* name) {
-    const std::string want = kke::canonicalBoneName(name);
+int findCanonical(const khy::ModelData& m, const char* name) {
+    const std::string want = khy::canonicalBoneName(name);
     for (size_t b = 0; b < m.bones.size(); ++b)
-        if (kke::canonicalBoneName(m.bones[b].name) == want) return static_cast<int>(b);
+        if (khy::canonicalBoneName(m.bones[b].name) == want) return static_cast<int>(b);
     return -1;
 }
 
@@ -57,19 +57,19 @@ int Rig::clip(const std::vector<std::string>& names) const {
     return -1;
 }
 
-Art::Art(kke::ModelModule& models) : m_models(models) {}
+Art::Art(khy::ModelModule& models) : m_models(models) {}
 Art::~Art() = default;
 
 bool Art::init(const std::set<std::string>& clips, const std::vector<std::string>& packs) {
-    auto log = kke::log::get("Horde");
-    const char* base = kke::runtimeBasePath();
+    auto log = khy::log::get("Horde");
+    const char* base = khy::runtimeBasePath();
     const std::string exe = base ? base : "";
-    m_packDir = kke::findAssetFolder("assets/synty", { "KKE_ASSETS_DIR", "KKE_SYNTY_DIR" }, exe);
-    m_animDir = kke::findAssetFolder("assets/animations", { "KKE_ANIMATIONS_DIR" }, exe);
+    m_packDir = khy::findAssetFolder("assets/synty", { "KHY_ASSETS_DIR", "KHY_SYNTY_DIR" }, exe);
+    m_animDir = khy::findAssetFolder("assets/animations", { "KHY_ANIMATIONS_DIR" }, exe);
     if (!m_packDir.empty()) {
-        kke::CatalogScanOptions only;
+        khy::CatalogScanOptions only;
         only.onlyPacks = packs; // not the whole shared cache
-        m_catalog = kke::AssetCatalog::scan(m_packDir, only);
+        m_catalog = khy::AssetCatalog::scan(m_packDir, only);
         for (const std::string& p : packs)
             if (!m_catalog.pack(p)) m_missing.push_back(p);
         if (!m_missing.empty()) {
@@ -78,7 +78,7 @@ bool Art::init(const std::set<std::string>& clips, const std::vector<std::string
             log->info("packs not found under {}: {} (what needs them is drawn as the mannequin or left out)", m_packDir, list);
         }
     } else {
-        log->info("no asset folder (assets/synty or KKE_ASSETS_DIR): everyone is the UAL mannequin");
+        log->info("no asset folder (assets/synty or KHY_ASSETS_DIR): everyone is the UAL mannequin");
     }
 
     // The animation library: UAL 1 (with the mannequin) and UAL 2's clips.
@@ -90,27 +90,27 @@ bool Art::init(const std::set<std::string>& clips, const std::vector<std::string
     }
     // The three libraries load at once, each on its own core: they are the
     // biggest files the game reads (docs/OPTIMIZATION.md #54).
-    std::string full = kke::findAnimationFile("UAL1.fbx", exe);
-    if (full.empty()) full = kke::findPackFile("Universal Animation Library", "UAL1.fbx", exe);
-    std::string ual2 = kke::findAnimationFile("UAL2.fbx", exe); // on its own: m_animDir may have UAL1 only (task 138)
-    if (ual2.empty()) ual2 = kke::findPackFile("Universal Animation Library 2", "UAL2.fbx", exe);
+    std::string full = khy::findAnimationFile("UAL1.fbx", exe);
+    if (full.empty()) full = khy::findPackFile("Universal Animation Library", "UAL1.fbx", exe);
+    std::string ual2 = khy::findAnimationFile("UAL2.fbx", exe); // on its own: m_animDir may have UAL1 only (task 138)
+    if (ual2.empty()) ual2 = khy::findPackFile("Universal Animation Library 2", "UAL2.fbx", exe);
     auto clipsOnly = [](const std::string& path) {
-        kke::ModelLoadOptions o;
+        khy::ModelLoadOptions o;
         o.allowNoMeshes = true;
-        return kke::loadModel(path, o);
+        return khy::loadModel(path, o);
     };
-    std::future<kke::ModelData> fullJob, ual2Job;
+    std::future<khy::ModelData> fullJob, ual2Job;
     if (!full.empty()) fullJob = std::async(std::launch::async, clipsOnly, full);
     if (!ual2.empty()) ual2Job = std::async(std::launch::async, clipsOnly, ual2);
-    kke::ModelData ual;
+    khy::ModelData ual;
     std::string ualError;
     try {
-        ual = kke::loadModel(ual1);
+        ual = khy::loadModel(ual1);
     } catch (const std::exception& e) {
         ualError = e.what();
     }
     // Collected before any return: a future from std::async waits in its destructor anyway.
-    auto take = [&](std::future<kke::ModelData>& job, const char* what) -> std::optional<kke::ModelData> {
+    auto take = [&](std::future<khy::ModelData>& job, const char* what) -> std::optional<khy::ModelData> {
         if (!job.valid()) return std::nullopt;
         try {
             return job.get();
@@ -119,46 +119,46 @@ bool Art::init(const std::set<std::string>& clips, const std::vector<std::string
             return std::nullopt;
         }
     };
-    std::optional<kke::ModelData> fullClips = take(fullJob, "UAL1.fbx");
-    std::optional<kke::ModelData> ual2Clips = take(ual2Job, "UAL2.fbx");
+    std::optional<khy::ModelData> fullClips = take(fullJob, "UAL1.fbx");
+    std::optional<khy::ModelData> ual2Clips = take(ual2Job, "UAL2.fbx");
     if (!ualError.empty()) {
         log->error("{}: {}", ual1, ualError);
         return false;
     }
     // The whole UAL 1 (Synty's pack folder) has the kick, the spells with
     // both hands, the strafes and the cheer the free Standard one lacks.
-    if (fullClips) kke::appendClipsByBoneName(ual, *fullClips);
-    else if (full.empty()) kke::assetwarn::report("ual1", "the whole Universal Animation Library (UAL1.fbx) not found: some moves fall back to simpler clips (stand-in poses)");
-    if (ual2Clips) kke::appendClipsByBoneName(ual, *ual2Clips);
-    else if (ual2.empty()) kke::assetwarn::report("ual2", "UAL2.fbx not found: one sword swing for everything, no bows or spells (assets/animations/UAL2.fbx) (stand-in poses)");
+    if (fullClips) khy::appendClipsByBoneName(ual, *fullClips);
+    else if (full.empty()) khy::assetwarn::report("ual1", "the whole Universal Animation Library (UAL1.fbx) not found: some moves fall back to simpler clips (stand-in poses)");
+    if (ual2Clips) khy::appendClipsByBoneName(ual, *ual2Clips);
+    else if (ual2.empty()) khy::assetwarn::report("ual2", "UAL2.fbx not found: one sword swing for everything, no bows or spells (assets/animations/UAL2.fbx) (stand-in poses)");
     // Only the clips the fight plays: retargeting all 240 onto every
     // skeleton would cost seconds and memory for nothing.
     std::set<std::string> keep(clips);
     for (const char* c : kAlways) keep.insert(c);
-    std::vector<kke::ModelAnimation> kept;
-    for (kke::ModelAnimation& a : ual.animations) {
+    std::vector<khy::ModelAnimation> kept;
+    for (khy::ModelAnimation& a : ual.animations) {
         const size_t bar = a.name.rfind('|');
         const std::string shortName = bar == std::string::npos ? a.name : a.name.substr(bar + 1);
         if (keep.count(shortName)) kept.push_back(std::move(a));
     }
-    for (const kke::ModelAnimation& a : kept) keep.erase(a.name.substr(a.name.rfind('|') + 1));
+    for (const khy::ModelAnimation& a : kept) keep.erase(a.name.substr(a.name.rfind('|') + 1));
     if (!keep.empty()) {
         std::string list;
         for (const std::string& c : keep) list += (list.empty() ? "" : ", ") + c;
         log->info("clips not in the animation library (a fallback plays): {}", list);
     }
     ual.animations = std::move(kept);
-    m_ual = std::make_unique<kke::ModelData>(std::move(ual));
+    m_ual = std::make_unique<khy::ModelData>(std::move(ual));
     log->info("animation library: {} clips kept for the fight", m_ual->animations.size());
     return true;
 }
 
-const kke::CatalogAsset* Art::find(const std::string& pack, const std::string& file) const {
+const khy::CatalogAsset* Art::find(const std::string& pack, const std::string& file) const {
     // Prefer the plain FBX over the engine-specific copies some packs carry.
-    const kke::CatalogAsset* best = nullptr;
-    for (const kke::CatalogAsset& a : m_catalog.assets) {
+    const khy::CatalogAsset* best = nullptr;
+    for (const khy::CatalogAsset& a : m_catalog.assets) {
         if (a.name != file) continue;
-        if (!pack.empty() && a.pack != pack && kke::packBaseName(a.pack) != pack) continue;
+        if (!pack.empty() && a.pack != pack && khy::packBaseName(a.pack) != pack) continue;
         const bool engineCopy = a.path.find("Unreal") != std::string::npos || a.path.find("Godot") != std::string::npos;
         if (!best || !engineCopy) best = &a;
         if (!engineCopy) break;
@@ -166,7 +166,7 @@ const kke::CatalogAsset* Art::find(const std::string& pack, const std::string& f
     return best;
 }
 
-Rig* Art::rigFor(const std::string& rigKey, const kke::ModelData& body) {
+Rig* Art::rigFor(const std::string& rigKey, const khy::ModelData& body) {
     auto it = m_rigs.find(rigKey);
     if (it != m_rigs.end()) return it->second.get();
     auto rig = std::make_unique<Rig>();
@@ -177,13 +177,13 @@ Rig* Art::rigFor(const std::string& rigKey, const kke::ModelData& body) {
         if (&body == m_ual.get()) {
             rig->data.animations = m_ual->animations;
         } else {
-            const kke::BoneMatch match = kke::matchBones(*m_ual, body);
-            rig->data.animations = kke::retargetAnimations(*m_ual, body, match);
-            if (match.matched < 20) kke::log::get("Horde")->warn("{}: only {} bones take the animation library's clips", rigKey, match.matched);
+            const khy::BoneMatch match = khy::matchBones(*m_ual, body);
+            rig->data.animations = khy::retargetAnimations(*m_ual, body, match);
+            if (match.matched < 20) khy::log::get("Horde")->warn("{}: only {} bones take the animation library's clips", rigKey, match.matched);
         }
     }
-    rig->set = std::make_unique<kke::AnimationSet>(rig->data);
-    rig->yaw = -glm::degrees(std::atan2(kke::modelForward(rig->data).x, kke::modelForward(rig->data).z));
+    rig->set = std::make_unique<khy::AnimationSet>(rig->data);
+    rig->yaw = -glm::degrees(std::atan2(khy::modelForward(rig->data).x, khy::modelForward(rig->data).z));
     rig->handR = findCanonical(rig->data, "hand_r");
     rig->handL = findCanonical(rig->data, "hand_l");
     rig->forearmR = findCanonical(rig->data, "lowerarm_r");
@@ -192,17 +192,17 @@ Rig* Art::rigFor(const std::string& rigKey, const kke::ModelData& body) {
     rig->chest = findCanonical(rig->data, "spine_03");
     if (rig->chest < 0) rig->chest = findCanonical(rig->data, "spine_02");
     rig->head = findCanonical(rig->data, "head");
-    rig->rest = kke::poseToModel(rig->data, rig->set->restPose());
+    rig->rest = khy::poseToModel(rig->data, rig->set->restPose());
     rig->height = std::max(0.5f, body.boundsMax.y - body.boundsMin.y);
     Rig* raw = rig.get();
     m_rigs[rigKey] = std::move(rig);
     return raw;
 }
 
-std::vector<std::string> Art::skinTextures(const kke::ModelData& body) const {
+std::vector<std::string> Art::skinTextures(const khy::ModelData& body) const {
     // Synty's colour variants: Pack_Texture_01_A.png, _B, _C... next to each other.
     std::vector<std::string> out;
-    for (const kke::ModelMaterial& m : body.materials) {
+    for (const khy::ModelMaterial& m : body.materials) {
         if (m.albedoTexture.empty()) continue;
         const fs::path p(m.albedoTexture);
         const std::string stem = p.stem().string();
@@ -221,7 +221,7 @@ std::vector<std::string> Art::skinTextures(const kke::ModelData& body) const {
 
 int Art::skins(const ArtRef& ref) {
     if (ref.empty()) return 6; // the mannequin's colours
-    const kke::CatalogAsset* a = find(ref.pack, ref.file);
+    const khy::CatalogAsset* a = find(ref.pack, ref.file);
     if (!a) return 1;
     auto it = m_files.find(a->path);
     if (it == m_files.end()) {
@@ -236,8 +236,8 @@ const Look* Art::character(const ArtRef& ref, int skin) {
     if (!m_ual || ref.empty()) return nullptr;
     const std::string k = key(ref) + "#" + std::to_string(skin);
     if (auto it = m_looks.find(k); it != m_looks.end()) return it->second.get();
-    auto log = kke::log::get("Horde");
-    const kke::CatalogAsset* a = find(ref.pack, ref.file);
+    auto log = khy::log::get("Horde");
+    const khy::CatalogAsset* a = find(ref.pack, ref.file);
     if (!a) {
         if (m_catalog.pack(ref.pack) && m_warned.insert(key(ref)).second) log->warn("{}: no {} in it", ref.pack, ref.file);
         m_looks[k] = nullptr;
@@ -246,22 +246,22 @@ const Look* Art::character(const ArtRef& ref, int skin) {
     auto file = m_files.find(a->path);
     if (file == m_files.end()) {
         try {
-            file = m_files.emplace(a->path, std::make_unique<kke::ModelData>(kke::loadModel(a->path, kke::packLoadOptions(m_catalog, *a)))).first;
+            file = m_files.emplace(a->path, std::make_unique<khy::ModelData>(khy::loadModel(a->path, khy::packLoadOptions(m_catalog, *a)))).first;
         } catch (const std::exception& e) {
             if (m_warned.insert(key(ref)).second) log->warn("{}: {}", a->path, e.what());
             m_looks[k] = nullptr;
             return nullptr;
         }
     }
-    const kke::ModelData& whole = *file->second;
-    kke::ModelData body;
+    const khy::ModelData& whole = *file->second;
+    khy::ModelData body;
     body.sourcePath = whole.sourcePath;
     body.bones = whole.bones;
     body.materials = whole.materials;
     if (ref.part.empty()) {
         body.meshes = whole.meshes;
     } else {
-        for (const kke::ModelMesh& m : whole.meshes)
+        for (const khy::ModelMesh& m : whole.meshes)
             if (m.name == ref.part) body.meshes.push_back(m);
         if (body.meshes.empty()) {
             if (m_warned.insert(key(ref)).second) log->warn("{}: no part {} in {}", ref.pack, ref.part, ref.file);
@@ -274,7 +274,7 @@ const Look* Art::character(const ArtRef& ref, int skin) {
     if (skin > 0) {
         const std::vector<std::string> skins = skinTextures(whole);
         if (skin < static_cast<int>(skins.size()))
-            for (kke::ModelMaterial& m : body.materials)
+            for (khy::ModelMaterial& m : body.materials)
                 if (!m.albedoTexture.empty()) m.albedoTexture = skins[static_cast<size_t>(skin)];
     }
     auto look = std::make_unique<Look>();
@@ -296,9 +296,9 @@ const Look* Art::mannequin(const glm::vec3& color) {
     char buf[48];
     std::snprintf(buf, sizeof(buf), "ual#%.2f,%.2f,%.2f", static_cast<double>(color.r), static_cast<double>(color.g), static_cast<double>(color.b));
     if (auto it = m_looks.find(buf); it != m_looks.end()) return it->second.get();
-    kke::ModelData body = *m_ual;
+    khy::ModelData body = *m_ual;
     body.animations.clear();
-    for (kke::ModelMaterial& mat : body.materials) mat.baseColor = mat.name.find("Joint") != std::string::npos ? glm::vec3(0.15f) : color;
+    for (khy::ModelMaterial& mat : body.materials) mat.baseColor = mat.name.find("Joint") != std::string::npos ? glm::vec3(0.15f) : color;
     auto look = std::make_unique<Look>();
     look->name = "UAL mannequin";
     look->rig = rigFor("ual", *m_ual);
@@ -309,38 +309,38 @@ const Look* Art::mannequin(const glm::vec3& color) {
     return raw;
 }
 
-kke::ModelModule::ModelId Art::prop(const ArtRef& ref) {
+khy::ModelModule::ModelId Art::prop(const ArtRef& ref) {
     if (ref.empty()) return 0;
     const std::string k = key(ref);
     if (auto it = m_props.find(k); it != m_props.end()) return it->second;
-    const kke::CatalogAsset* a = find(ref.pack, ref.file);
+    const khy::CatalogAsset* a = find(ref.pack, ref.file);
     if (!a) {
         m_props[k] = 0;
         return 0;
     }
     try {
-        kke::ModelData m = kke::loadModel(a->path, kke::packLoadOptions(m_catalog, *a));
+        khy::ModelData m = khy::loadModel(a->path, khy::packLoadOptions(m_catalog, *a));
         const glm::vec3 c = (m.boundsMin + m.boundsMax) * 0.5f;
         const glm::vec3 size = m.boundsMax - m.boundsMin;
         if (glm::length(glm::vec2(c.x, c.z)) > std::max(size.x, size.z)) {
             // Made away from its origin (Goblin War Camp's arrow): centre it.
-            for (kke::ModelMesh& mesh : m.meshes)
-                for (kke::ModelVertex& v : mesh.vertices) v.position -= c;
+            for (khy::ModelMesh& mesh : m.meshes)
+                for (khy::ModelVertex& v : mesh.vertices) v.position -= c;
             m.boundsMin -= c;
             m.boundsMax -= c;
         }
-        const kke::ModelModule::ModelId id = m_models.add(std::move(m), "horde/prop/" + k);
+        const khy::ModelModule::ModelId id = m_models.add(std::move(m), "horde/prop/" + k);
         m_props[k] = id;
         m_propSize[id] = size;
         return id;
     } catch (const std::exception& e) {
-        kke::log::get("Horde")->warn("{}: {}", a->path, e.what());
+        khy::log::get("Horde")->warn("{}: {}", a->path, e.what());
         m_props[k] = 0;
         return 0;
     }
 }
 
-glm::vec3 Art::propSize(kke::ModelModule::ModelId prop) const {
+glm::vec3 Art::propSize(khy::ModelModule::ModelId prop) const {
     auto it = m_propSize.find(prop);
     return it == m_propSize.end() ? glm::vec3(0.0f) : it->second;
 }
@@ -351,7 +351,7 @@ glm::mat4 Art::grip(const Rig& rig, const std::string& grip, bool left) const {
     if (handBone < 0) return glm::mat4(1.0f);
     const glm::mat4 hand = rig.rest[static_cast<size_t>(handBone)];
     const glm::vec3 handPos(hand[3]);
-    const glm::vec3 fwd = kke::modelForward(rig.data);
+    const glm::vec3 fwd = khy::modelForward(rig.data);
     const glm::vec3 armDir = lowerBone >= 0 ? glm::normalize(handPos - glm::vec3(rig.rest[static_cast<size_t>(lowerBone)][3])) : glm::vec3(left ? 1.0f : -1.0f, 0.0f, 0.0f);
     const glm::vec3 up(0.0f, 1.0f, 0.0f);
     // The prop's +Y (blade, shaft, bow limb) onto a direction in the rest

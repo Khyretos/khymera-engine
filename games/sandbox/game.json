@@ -1,5 +1,5 @@
 {
-  "id": "engine.kke.sandbox",
+  "id": "engine.khy.sandbox",
   "title": "Khymera Sandbox",
   "description": "A toy box over your own asset packs: browse every model it finds, place and stack pieces on a grid, move/rotate/duplicate/delete, save and load layouts, ragdoll characters, turn props into breakable physics objects and throw balls at them. Needs packs in assets/synty/ or a folder you pick (never committed).",
   "version": "0.1.0",

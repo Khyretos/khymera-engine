@@ -1,37 +1,37 @@
-// Credit: see kke/ToneMap.h.
+// Credit: see khy/ToneMap.h.
 // The inspector (phase 2, docs/EDITOR.md "The inspector"): every value of
-// the selected thing as a property (kke/EditorProps.h), drawn in sections
+// the selected thing as a property (khy/EditorProps.h), drawn in sections
 // like Godot's inspector, each with its tooltip, unit, undo and a reset
 // arrow. What can be saved is saved by Save (Ctrl+S): the mood's values in
 // the game's moods folder, what scripts placed in editor_placed.json; the
 // rest is live and each property's tooltip says so.
 
 #include "EditorMaterialRows.h"
-#include "kke/modules/EditorModule.h"
+#include "khy/modules/EditorModule.h"
 
-#include "kke/Application.h"
-#include "kke/EditorEdits.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorIconsNerd.h"
-#include "kke/EditorProps.h"
-#include "kke/EditorUi.h"
-#include "kke/LightPortals.h"
-#include "kke/Log.h"
-#include "kke/LightProbes.h"
-#include "kke/MaterialLibrary.h"
-#include "kke/MaterialTuning.h"
-#include "kke/PropMaterials.h"
-#include "kke/Mood.h"
-#include "kke/Picking.h"
-#include "kke/ShadowMap.h"
-#include "kke/ToneMap.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/modules/RigidBodyModule.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/EditorEdits.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorIconsNerd.h"
+#include "khy/EditorProps.h"
+#include "khy/EditorUi.h"
+#include "khy/LightPortals.h"
+#include "khy/Log.h"
+#include "khy/LightProbes.h"
+#include "khy/MaterialLibrary.h"
+#include "khy/MaterialTuning.h"
+#include "khy/PropMaterials.h"
+#include "khy/Mood.h"
+#include "khy/Picking.h"
+#include "khy/ShadowMap.h"
+#include "khy/ToneMap.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/modules/RigidBodyModule.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <cctype>
@@ -43,7 +43,7 @@
 #include <variant>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 namespace tbf = ui::icons::tbf;
@@ -56,7 +56,7 @@ namespace {
 
 constexpr const char* kMoodKept = "Saved with the mood (Ctrl+S): written to the game's own copy in its moods folder.";
 constexpr const char* kLiveKept = "Live only: not saved. The game's code sets it again when it runs.";
-constexpr const char* kIdTip = "Its UUID: a name that never changes when the thing is renamed or moved. Scripts find it with scene.byId(id); the .kke registry and saved levels use it too.";
+constexpr const char* kIdTip = "Its UUID: a name that never changes when the thing is renamed or moved. Scripts find it with scene.byId(id); the .khy registry and saved levels use it too.";
 constexpr const char* kPlacedKept = "Saved (Ctrl+S) in the scripts folder's editor_placed.json and used again on the next run.";
 
 glm::vec4 colourVec(ui::Colour c, float alpha = 1.0f) { return gui::toVec4(ui::colour(c, alpha)); }
@@ -333,7 +333,7 @@ void materialLookProps(const std::string& made, ScriptModule& scripts, std::vect
                             save(l);
                         },
                         kept);
-    texture.drop = "KKE_TEXTURE";
+    texture.drop = "KHY_TEXTURE";
     // The images beside the game and beside the current one (a pack's Textures folder).
     texture.choices.emplace_back();
     std::vector<std::filesystem::path> folders;
@@ -505,7 +505,7 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
         out.push_back(readOnly("Shadows", "Shadow distance", "How far from the camera the sun's shadows reach.", PropKind::Float,
                                [] { return PropValue(80.0f); }, "The engine's fixed reach (Application.cpp kShadowDistance) for now.", "m"));
         out.push_back(readOnly("Shadows", "Cascades", "How many slices the sun's shadow is cut into, nearest sharpest.", PropKind::Int,
-                               [] { return PropValue(int(ShadowMap::kCascades)); }, "Fixed by the shadow map (kke/ShadowMap.h)."));
+                               [] { return PropValue(int(ShadowMap::kCascades)); }, "Fixed by the shadow map (khy/ShadowMap.h)."));
         out.push_back(readOnly("Live values", "Light travels", "Which way the sunlight goes, worked out from From and Height.", PropKind::Vec3,
                                [app] { return PropValue(app->lighting().lights[0].direction); }, "Follows From and Height above."));
     };
@@ -536,8 +536,8 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
             out.push_back(readOnly("Mood", "Mood", "The named look (sky, sun, fog, colour) the scene uses.", PropKind::Text,
                                    [] { return PropValue(std::string("none: the look comes from code")); }, "No mood was set by the game."));
         } else {
-            out.push_back(readOnly("Mood", "Name", "The named look (sky, sun, fog, colour) the scene uses: kke/Mood.h.", PropKind::Text,
-                                   [app] { return PropValue(app->mood().name); }, "Pick another mood from the game's code or KKE_MOOD."));
+            out.push_back(readOnly("Mood", "Name", "The named look (sky, sun, fog, colour) the scene uses: khy/Mood.h.", PropKind::Text,
+                                   [app] { return PropValue(app->mood().name); }, "Pick another mood from the game's code or KHY_MOOD."));
             out.push_back(readOnly("Mood", "File", "Where the mood was read from. Save writes the game's own copy.", PropKind::Text,
                                    [app] { return PropValue(app->mood().file.generic_string()); }, "The file it came from."));
         }
@@ -883,7 +883,7 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
                 made.choices.insert(made.choices.end(), names.begin(), names.end());
                 out.push_back(std::move(made));
                 // Its own physics on top of the material (Kees 2026-11-29: "a multiplier per type of item"), for every
-                // copy of the asset: kke::MaterialTuning, saved with the material choice.
+                // copy of the asset: khy::MaterialTuning, saved with the material choice.
                 auto tuned = [s, asset](auto change) {
                     return [s, asset, change](const PropValue& v) {
                         MaterialTuning t = PropMaterials::shared().tuning(asset);
@@ -1460,7 +1460,7 @@ bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string
             if (gui::isItemActive()) {
                 m_prefs.labelColumn = std::clamp(m_prefs.labelColumn + gui::mouseDelta().x / fs, 3.0f, 30.0f);
                 m_labelColumnDragged = true;
-            } else if (m_labelColumnDragged && !gui::isMouseDown(kke::MouseButton::Left)) {
+            } else if (m_labelColumnDragged && !gui::isMouseDown(khy::MouseButton::Left)) {
                 m_labelColumnDragged = false;
                 editor::savePrefs(m_prefs); // remembered for the next start
             }
@@ -1566,4 +1566,4 @@ void EditorModule::sceneCameraExtras(const Item& item) {
         aimSceneCamera(item.id, m_fly.position, m_fly.forward(), 0.0f, "Move camera to the view");
 }
 
-} // namespace kke
+} // namespace khy

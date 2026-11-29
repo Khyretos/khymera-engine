@@ -1,15 +1,15 @@
 // The node-editor lessons (docs/manual/lesson-n1-3d-base-nodes.md): the graph they build, made with the real node library by node
-// title and pin, so every name on the page is one the editor has. With KKE_WRITE_LESSON_DIR set the test also writes what the page
+// title and pin, so every name on the page is one the editor has. With KHY_WRITE_LESSON_DIR set the test also writes what the page
 // quotes (tools/lessons/make_node_lesson_page.py reads it): the graph, the Lua it becomes, the nodes used with their pins, and the
 // checker's messages for the deliberate mistakes. tools/lessons/check_node_lessons.py then runs the graph in a real Blank project
 // (check_game), so a lesson can not pass on paper and fail in the game.
 
-#include "kke/EditorGraph.h"
-#include "kke/GameNodes.h"
-#include "kke/LuaCheck.h"
-#include "kke/NodeGraph.h"
-#if KKE_ENABLE_LUA
-#include "kke/ScriptVM.h"
+#include "khy/EditorGraph.h"
+#include "khy/GameNodes.h"
+#include "khy/LuaCheck.h"
+#include "khy/NodeGraph.h"
+#if KHY_ENABLE_LUA
+#include "khy/ScriptVM.h"
 
 #include <lua.h>
 #endif
@@ -22,7 +22,7 @@
 #include <sstream>
 #include <vector>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 
@@ -975,7 +975,7 @@ TEST(NodeLesson, TheWalkGraphCompilesCleanAndSaysWhatTheLessonQuotes) {
     const bool wired = refused.connect(l, { w.moving, "yes", w.move, "dir" });
     EXPECT_FALSE(wired);
 
-    const char* dir = std::getenv("KKE_WRITE_LESSON_DIR");
+    const char* dir = std::getenv("KHY_WRITE_LESSON_DIR");
     if (!dir) return;
     write(dir, "walk.graph.json", w.g.toJson());
     write(dir, "walk.lua", c.lua);
@@ -1047,7 +1047,7 @@ TEST(NodeLesson, TheSideGraphCompilesClean) {
     NodeGraph refused = t.g; // 3: a yes/no dragged into the Across pin of Run with a body
     const bool wired = refused.connect(l, { t.coinTouch, "touching", t.runNode, "vx" });
     EXPECT_FALSE(wired);
-    const char* dir = std::getenv("KKE_WRITE_LESSON_DIR");
+    const char* dir = std::getenv("KHY_WRITE_LESSON_DIR");
     if (!dir) return;
     write(dir, "side.unwired.txt", issues(cu));
     write(dir, "side.typed.txt", issues(ct));
@@ -1080,7 +1080,7 @@ TEST(NodeLesson, TheIsoGraphCompilesClean) {
     NodeGraph refused = t.g; // 3: a yes/no dragged into the Left (pixels) pin of the won text
     const bool wired = refused.connect(l, { t.coinTouch, "yes", t.wonText, "x" });
     EXPECT_FALSE(wired);
-    const char* dir = std::getenv("KKE_WRITE_LESSON_DIR");
+    const char* dir = std::getenv("KHY_WRITE_LESSON_DIR");
     if (!dir) return;
     write(dir, "iso.unwired.txt", issues(cu));
     write(dir, "iso.typed.txt", issues(ct));
@@ -1113,7 +1113,7 @@ TEST(NodeLesson, TheDungeonGraphCompilesClean) {
     NodeGraph refused = t.g; // 3: a yes/no dragged into the Left (pixels) pin of a text
     const bool wired = refused.connect(l, { t.both1, "yes", t.won, "x" });
     EXPECT_FALSE(wired);
-    const char* dir = std::getenv("KKE_WRITE_LESSON_DIR");
+    const char* dir = std::getenv("KHY_WRITE_LESSON_DIR");
     if (!dir) return;
     write(dir, "dungeon.unwired.txt", issues(cu));
     write(dir, "dungeon.typed.txt", issues(ct));
@@ -1123,7 +1123,7 @@ TEST(NodeLesson, TheDungeonGraphCompilesClean) {
     write(dir, "dungeon.nodes.json", nodesJson(t, l));
 }
 
-#if KKE_ENABLE_LUA
+#if KHY_ENABLE_LUA
 namespace {
 
 // Stand-ins for the bindings the nodes call (input, physics, models, camera), recording what they were asked, so the lesson's rules

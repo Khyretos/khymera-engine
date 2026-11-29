@@ -18,7 +18,7 @@ related: [animation/a-held-weapon-is-drawn-from-the-pose-that-is-drawn]
 
 ## How to check it
 
-`KKE_OPTION_SPAR=auto ./kke demo dungeon` on the PC: knock the partner down and watch its feet as it
+`KHY_OPTION_SPAR=auto ./khy demo dungeon` on the PC: knock the partner down and watch its feet as it
 gets up, slowed down. [theory] until that film.
 
 ## Lesson

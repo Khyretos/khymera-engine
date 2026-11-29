@@ -1,12 +1,12 @@
-// Physics backends by name, and the RigidWorld that forwards to the one it was made with (kke/PhysicsBackend.h,
+// Physics backends by name, and the RigidWorld that forwards to the one it was made with (khy/PhysicsBackend.h,
 // docs/BACKENDS.md). The Jolt backend is in engine/src/backends/jolt/; a second one registers here the same way.
-#include "kke/PhysicsBackend.h"
+#include "khy/PhysicsBackend.h"
 
-#include "kke/DevTools.h"
-#include "kke/LiveWatch.h"
-#include "kke/Log.h"
+#include "khy/DevTools.h"
+#include "khy/LiveWatch.h"
+#include "khy/Log.h"
 
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
 #include "jolt/JoltWorld.h"
 #endif
 
@@ -14,11 +14,11 @@
 #include <map>
 #include <mutex>
 
-#ifndef KKE_PHYSICS_DEFAULT
-#define KKE_PHYSICS_DEFAULT "jolt" // CMake KKE_PHYSICS_BACKEND
+#ifndef KHY_PHYSICS_DEFAULT
+#define KHY_PHYSICS_DEFAULT "jolt" // CMake KHY_PHYSICS_BACKEND
 #endif
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -26,7 +26,7 @@ struct Registry {
     std::mutex mutex;
     std::map<std::string, PhysicsFactory> factories;
     Registry() {
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
         factories["jolt"] = [](const RigidWorld::Settings& s) { return makeJoltBackend(s); };
 #endif
     }
@@ -55,8 +55,8 @@ std::vector<std::string> physicsBackendNames() {
 }
 
 std::string defaultPhysicsBackend() {
-    if (const char* e = dev::env("KKE_PHYSICS"); e && *e) return e;
-    return KKE_PHYSICS_DEFAULT;
+    if (const char* e = dev::env("KHY_PHYSICS"); e && *e) return e;
+    return KHY_PHYSICS_DEFAULT;
 }
 
 std::unique_ptr<PhysicsBackend> makePhysicsBackend(const RigidWorld::Settings& settings, std::string* error) {
@@ -88,4 +88,4 @@ RigidWorld::~RigidWorld() {
     watch::remove(*this); // the editor's Cloth panel lists it no more
 }
 
-} // namespace kke
+} // namespace khy

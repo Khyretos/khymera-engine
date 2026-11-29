@@ -3,16 +3,16 @@
 // Application's private parts that both of its source files need: Application.cpp
 // (the game loop) and backends/render/vulkan/ApplicationVulkan.cpp (the Vulkan frame).
 
-#include "kke/Application.h"
-#include "kke/BenchRecorder.h"
-#include "kke/DevTools.h"
-#include "kke/LightProbes.h"
-#include "kke/Log.h"
-#include "kke/ProbeTransfer.h"
-#include "kke/Parse.h"
-#include "kke/Profiler.h"
-#include "kke/Renderer.h"
-#include "kke/Video.h"
+#include "khy/Application.h"
+#include "khy/BenchRecorder.h"
+#include "khy/DevTools.h"
+#include "khy/LightProbes.h"
+#include "khy/Log.h"
+#include "khy/ProbeTransfer.h"
+#include "khy/Parse.h"
+#include "khy/Profiler.h"
+#include "khy/Renderer.h"
+#include "khy/Video.h"
 #include "CloudNoiseData.h"
 #include "backends/sdl/TestHarness.h"
 
@@ -29,12 +29,12 @@
 #include <utility>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 // saveScreenshot()'s capture tags (the benchmark's are small numbers, the harness's have bit 62).
 inline constexpr uint64_t kScreenshotTag = 1ull << 61;
-// KKE ray tracing: meshes up to this many triangles are traced as they are.
-inline constexpr uint32_t kKkeMeshTriangles = 20000;
+// KHY ray tracing: meshes up to this many triangles are traced as they are.
+inline constexpr uint32_t kKhyMeshTriangles = 20000;
 
 // The start, step by step (task 217b): markStart notes a step, noteFirstPicture logs them all once.
 void markStart(const char* what);
@@ -47,7 +47,7 @@ struct Application::ReplayRun {
     bool record = true;
     Replay playback;
     bool playing = false;
-    // Verifying (KKE_REPLAY_VERIFY=verdict.json): play as fast as possible,
+    // Verifying (KHY_REPLAY_VERIFY=verdict.json): play as fast as possible,
     // stop at the end or the first difference, write the verdict.
     bool verifying = false;
     std::string playbackPath, verdictPath;
@@ -156,9 +156,9 @@ private:
 };
 
 // `name` is a string literal, interned once; shown as "engine: <name>".
-#define KKE_ENGINE_SECTION(name)                                                                                                            \
-    static const uint32_t KKE_PROFILE_CONCAT(kkeSectionId_, __LINE__) = ::kke::Profiler::get().intern("engine: " name);                \
-    const EngineSection KKE_PROFILE_CONCAT(kkeSection_, __LINE__)(KKE_PROFILE_CONCAT(kkeSectionId_, __LINE__), name, m_bench.get())
+#define KHY_ENGINE_SECTION(name)                                                                                                            \
+    static const uint32_t KHY_PROFILE_CONCAT(khySectionId_, __LINE__) = ::khy::Profiler::get().intern("engine: " name);                \
+    const EngineSection KHY_PROFILE_CONCAT(khySection_, __LINE__)(KHY_PROFILE_CONCAT(khySectionId_, __LINE__), name, m_bench.get())
 
 struct Application::BenchShots {
     std::vector<BenchRecorder::ShotRequest> requests; // index = capture tag
@@ -195,7 +195,7 @@ struct Application::Harness {
     std::vector<harness::ShotPlan> shots;
     size_t nextShot = 0;
     size_t handedShots = 0; // pictures given to the writer (the quit waits for these, not for the files: the same frame count every run)
-    std::unique_ptr<harness::ShotWriter> writer; // KKE_SHOTS: packs the PNG files (KKE_SHOT_THREADS)
+    std::unique_ptr<harness::ShotWriter> writer; // KHY_SHOTS: packs the PNG files (KHY_SHOT_THREADS)
     // What the frame-rate readout shows in a recording, summed from frame kSettleFrames on for the closing log line.
     static constexpr uint64_t kSettleFrames = 120;
     double pendingSaving = 0.0; // spent on pictures since the loop last read its clock
@@ -208,38 +208,38 @@ struct Application::Harness {
         auto logger = log::get("TestHarness");
         auto h = std::make_unique<Harness>();
         bool any = false;
-        if (const char* v = dev::env("KKE_FIXED_DT"); v && *v) {
+        if (const char* v = dev::env("KHY_FIXED_DT"); v && *v) {
             h->fixedDt = harness::parseFixedDt(v);
             if (const std::optional<float> dt = h->fixedDt) logger->info("fixed frame time {:.6f} s", *dt);
-            else logger->error("KKE_FIXED_DT='{}': expected frames a second (60) or seconds (0.0166)", v);
+            else logger->error("KHY_FIXED_DT='{}': expected frames a second (60) or seconds (0.0166)", v);
             any = true;
         }
-        if (const char* v = dev::env("KKE_INPUT_RECORD"); v && *v) {
+        if (const char* v = dev::env("KHY_INPUT_RECORD"); v && *v) {
             h->recordPath = v;
             h->recording = any = true;
             logger->info("recording input to {}", v);
         }
-        if (const char* v = dev::env("KKE_INPUT_PLAYBACK"); v && *v) {
+        if (const char* v = dev::env("KHY_INPUT_PLAYBACK"); v && *v) {
             std::string error;
             if (h->playback.load(v, &error)) {
                 h->playing = true;
                 logger->info("playing input from {}: {} event(s) up to frame {}", v, h->playback.events().size(), h->playback.lastFrame());
             } else {
-                logger->error("KKE_INPUT_PLAYBACK: {}", error);
+                logger->error("KHY_INPUT_PLAYBACK: {}", error);
             }
             any = true;
         }
-        if (const char* v = dev::env("KKE_SHOTS"); v && *v) {
+        if (const char* v = dev::env("KHY_SHOTS"); v && *v) {
             std::string error;
             const std::optional<std::string> spec = harness::shotSpecFrom(v, &error); // "@file": the list in a file (task 122e)
             if (auto plan = spec ? harness::parseShotPlan(*spec, &error) : std::nullopt) h->shots = std::move(*plan);
-            else logger->error("KKE_SHOTS: {}", error);
+            else logger->error("KHY_SHOTS: {}", error);
             int threads = harness::ShotWriter::defaultThreads(std::thread::hardware_concurrency());
-            if (const char* t = dev::env("KKE_SHOT_THREADS"); t && *t) threads = kke::toInt(t);
+            if (const char* t = dev::env("KHY_SHOT_THREADS"); t && *t) threads = khy::toInt(t);
             h->writer = std::make_unique<harness::ShotWriter>(threads);
             any = true;
         }
-        if (const char* v = dev::env("KKE_QUIT_AT_FRAME"); v && *v) {
+        if (const char* v = dev::env("KHY_QUIT_AT_FRAME"); v && *v) {
             h->quitAt = std::strtoull(v, nullptr, 10);
             any = true;
         }
@@ -323,8 +323,8 @@ struct Application::VideoRecording {
     uint64_t serial = 0;
     int waited = 0;                            // frames waited for the window to turn readable
     bool sound = false;                        // the mixer is capturing for it
-    double stopAt = -1.0;                      // KKE_VIDEO_RECORD_SECONDS: stops by itself then (game seconds)
+    double stopAt = -1.0;                      // KHY_VIDEO_RECORD_SECONDS: stops by itself then (game seconds)
     std::string error;                         // the first thing that went wrong
 };
 
-} // namespace kke
+} // namespace khy

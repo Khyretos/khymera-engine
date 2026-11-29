@@ -11,7 +11,7 @@
 
 #include <array>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -89,4 +89,4 @@ std::unique_ptr<DebugUi> makeDebugUi(Window& window, VulkanDevice& device, VkRen
                                      [&] { return std::make_unique<VulkanImGuiRenderer>(device, renderPass, imageCount); });
 }
 
-} // namespace kke
+} // namespace khy

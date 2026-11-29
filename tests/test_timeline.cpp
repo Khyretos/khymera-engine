@@ -1,5 +1,5 @@
-// Timelines (kke/Timeline.h, ENG-F27, docs/TIMELINE.md).
-#include "kke/Timeline.h"
+// Timelines (khy/Timeline.h, ENG-F27, docs/TIMELINE.md).
+#include "khy/Timeline.h"
 
 #include <glm/gtc/quaternion.hpp>
 #include <gtest/gtest.h>
@@ -9,7 +9,7 @@
 #include <cmath>
 #include <sstream>
 
-using namespace kke;
+using namespace khy;
 using nlohmann::json;
 
 namespace {

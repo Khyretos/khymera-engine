@@ -1,9 +1,9 @@
 # Ragdolls
 
-A ragdoll is plain data (`kke::RagdollDesc` in `engine/include/kke/Ragdoll.h`):
+A ragdoll is plain data (`khy::RagdollDesc` in `engine/include/khy/Ragdoll.h`):
 boxes and the joints between them. Whatever physics module offers
-`kke::IRagdollPhysics` simulates it. Jolt (`RigidBodyModule`) has joint limits
-and limbs that collide with each other, so `kke::bestRagdollPhysics()` picks it
+`khy::IRagdollPhysics` simulates it. Jolt (`RigidBodyModule`) has joint limits
+and limbs that collide with each other, so `khy::bestRagdollPhysics()` picks it
 when it's there. FEMFX (`PhysicsModule`) also works, but it has no limits.
 
 Out of the box you get a ragdoll that moves like a body: knees and elbows fold
@@ -15,7 +15,7 @@ stays stiff. Every limit can be changed before the ragdoll is created.
 | Builder | Rig | Bodies |
 |---|---|---|
 | `buildHumanoidRagdoll(model, boneWorld, mass = 70)` | Synty / Unreal names (`Pelvis`, `spine_01..03`, `UpperArm_L`, `calf_r`, ...) | 11: pelvis, torso, head, upper/lower arms, thighs, calves |
-| `buildQuadrupedRagdoll(model, boneWorld, mass = 500, &missing, bones)` | Quaternius animals by default (`Hips`, `Torso`, `FrontUpLeg.L`, `BackLowLeg.R`, `Tail1..4`, ...); other names via `kke::QuadrupedBones` | 12-13: pelvis, chest, neck, head, 4 upper and 4 lower legs, tail if there is one |
+| `buildQuadrupedRagdoll(model, boneWorld, mass = 500, &missing, bones)` | Quaternius animals by default (`Hips`, `Torso`, `FrontUpLeg.L`, `BackLowLeg.R`, `Tail1..4`, ...); other names via `khy::QuadrupedBones` | 12-13: pelvis, chest, neck, head, 4 upper and 4 lower legs, tail if there is one |
 
 Both builders start the ragdoll from the pose the character is in right now,
 fill in which bones ride which body (`RagdollBody::bones`, used by
@@ -64,7 +64,7 @@ from the lighter body's mass by default, so a pug and a horse both look right.
 Change the desc before handing it to `createRagdoll`:
 
 ```cpp
-kke::RagdollDesc desc = kke::buildHumanoidRagdoll(model, boneWorld, 80.0f);
+khy::RagdollDesc desc = khy::buildHumanoidRagdoll(model, boneWorld, 80.0f);
 desc.findJoint("knee_l")->hingeMaxDegrees = 90.0f;     // a stiff knee
 desc.findJoint("neck")->limited = false;               // cartoon neck
 if (auto* hip = desc.findJoint("hip_r")) hip->swingSideDegrees = 60.0f;
@@ -91,7 +91,7 @@ The packs are not in the repository: see `assets/README.md`.
 - `tests/test_ragdoll.cpp` covers joint names, human ranges, overrides and
   `scaleLimits`, a quadruped from a Quaternius-shaped rig (hind hocks fold the
   other way from front knees), and a neck range centred on the rest pose. It
-  also runs on the real farm animals if they're in `KKE_ASSETS_DIR`.
+  also runs on the real farm animals if they're in `KHY_ASSETS_DIR`.
 - `tests/test_jolt_ragdoll.cpp` covers the physics side. With the pelvis held
   still, a hip kicked forward reaches ~120 degrees and one kicked back stops at
   ~20; an unlimited hip keeps going. A 500 kg horse knocked over keeps every

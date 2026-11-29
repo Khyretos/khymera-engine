@@ -9,7 +9,7 @@
 
 struct ImDrawData;
 
-namespace kke {
+namespace khy {
 
 struct DebugUi::Renderer {
     virtual ~Renderer() = default;
@@ -22,4 +22,4 @@ struct DebugUi::Renderer {
     virtual void removeTexture(uint64_t) {}
 };
 
-} // namespace kke
+} // namespace khy

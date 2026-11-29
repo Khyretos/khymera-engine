@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- World streaming (kke/WorldStream.h, docs/SCENES.md "Streaming"). A world too big for memory is
+--- World streaming (khy/WorldStream.h, docs/SCENES.md "Streaming"). A world too big for memory is
 --- cut into cells (a grid, or your own list). Cells within loadRadius of a focus (the player, the
 --- camera) load nearest first; a cell unloads only when every focus is beyond unloadRadius, so
 --- standing on a border doesn't load and unload every frame. Your load and unload functions do
@@ -13,7 +13,7 @@
 world = {}
 
 --- The editor's World panel merges and simplifies these into one stand-in model per group of
---- cells (Bake HLOD, kke/Hlod.h). Each item is {asset, pos = {x, y, z}, yaw, scale}; scale is a
+--- cells (Bake HLOD, khy/Hlod.h). Each item is {asset, pos = {x, y, z}, yaw, scale}; scale is a
 --- number or {x, y, z}. Calling it again replaces the cell's list.
 ---@param cell string The cell's name
 ---@param items table[] {asset = "models/x.glb", pos = {x, y, z}, yaw = degrees, scale = n or {x, y, z}} each

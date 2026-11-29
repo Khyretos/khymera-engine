@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""make_luts.py OUT_DIR : writes the engine's example colour LUTs (ENG-F10, kke/ColorLut.h) as 17^3 .cube files.
+"""make_luts.py OUT_DIR : writes the engine's example colour LUTs (ENG-F10, khy/ColorLut.h) as 17^3 .cube files.
 
 teal_orange    shadows towards teal, light towards orange, greys kept neutral in the middle (the film look).
 bleach_bypass  half the colour gone and more contrast, as when a film print skips the bleach bath.

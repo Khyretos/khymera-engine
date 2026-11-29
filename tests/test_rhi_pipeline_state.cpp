@@ -2,15 +2,15 @@
 // engine's vertex say what they need without Vulkan's types, so another
 // backend (OpenGL ES 3 / WebGL2) can read them.
 
-#include "kke/Mesh.h"
-#include "kke/Pipeline.h"
-#include "kke/rhi/Device.h"
+#include "khy/Mesh.h"
+#include "khy/Pipeline.h"
+#include "khy/rhi/Device.h"
 
 #include <gtest/gtest.h>
 
 #include <cstddef>
 
-using namespace kke;
+using namespace khy;
 
 TEST(RhiPipelineState, DefaultsAreTheEnginesUsualPipeline) {
     const PipelineConfig c;

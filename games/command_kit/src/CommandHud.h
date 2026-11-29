@@ -7,10 +7,10 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 class Application;
 }
-namespace kke::ui {
+namespace khy::ui {
 class Page;
 }
 
@@ -24,17 +24,17 @@ class CommandHud {
 public:
     struct Line { std::string text, color = "#e8ecf4"; };
     // On a touch screen the buttons show no key (they're tapped), and the
-    // document's body gets the class "touch" (with kke-phone and
-    // kke-portrait/kke-landscape from UiModule) for its phone layout.
+    // document's body gets the class "touch" (with khy-phone and
+    // khy-portrait/khy-landscape from UiModule) for its phone layout.
     // `key` and the hint are prompt text: "{pet.come}" shows the button
-    // for that action on the device in use (kke/ButtonPrompts.h), "{touch:tap}"
+    // for that action on the device in use (khy/ButtonPrompts.h), "{touch:tap}"
     // a gesture; the rest is plain text.
     struct Button { std::string icon, label, key; bool on = false; };
     struct WheelItem { std::string icon, label; };
     // A bar under the status lines (a pet's food, water, energy): `value` 0..1.
     struct Meter { std::string icon, label; float value = 0.0f; std::string color = "#6fe39a"; };
 
-    explicit CommandHud(kke::Application& app);
+    explicit CommandHud(khy::Application& app);
     ~CommandHud();
     bool build(const std::string& title);
 
@@ -58,8 +58,8 @@ private:
     std::string prompts(const std::string& text) const; // prompt text -> RML
     bool touch() const; // prompts are for a touch screen
 
-    kke::Application& m_app;
-    std::unique_ptr<kke::ui::Page> m_page;
+    khy::Application& m_app;
+    std::unique_ptr<khy::ui::Page> m_page;
     std::string m_title, m_hint, m_toast;
     // Never empty: an empty data-style value is a parse warning.
     std::string m_boxLeft = "0px", m_boxTop = "0px", m_boxWidth = "0px", m_boxHeight = "0px", m_wheelLeft = "0px", m_wheelTop = "0px";

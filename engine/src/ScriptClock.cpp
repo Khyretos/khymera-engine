@@ -1,9 +1,9 @@
-#include "kke/ScriptClock.h"
-#include "kke/LuaAux.h"
+#include "khy/ScriptClock.h"
+#include "khy/LuaAux.h"
 
-#include "kke/Application.h"
-#include "kke/Mood.h"
-#include "kke/ScriptVM.h"
+#include "khy/Application.h"
+#include "khy/Mood.h"
+#include "khy/ScriptVM.h"
 
 #include <lua.h>
 
@@ -12,7 +12,7 @@
 #include <cstdio>
 #include <cstring>
 
-namespace kke {
+namespace khy {
 
 void ScriptClock::light(bool forceSky) {
     if (!m_app || !m_active) return;
@@ -127,7 +127,7 @@ void ScriptClock::bind(ScriptVM& vm) {
     };
     auto hourArg = [](lua_State* L, int idx, const char* what) {
         const double h = luaL_checknumber(L, idx);
-        if (!std::isfinite(h)) kke::luaError(L, "%s: the hour must be a number (0-24)", what);
+        if (!std::isfinite(h)) khy::luaError(L, "%s: the hour must be a number (0-24)", what);
         const float w = std::fmod(float(h), 24.0f);
         return w < 0.0f ? w + 24.0f : w;
     };
@@ -228,4 +228,4 @@ void ScriptClock::bind(ScriptVM& vm) {
     });
 }
 
-} // namespace kke
+} // namespace khy

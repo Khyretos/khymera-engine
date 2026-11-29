@@ -1,32 +1,32 @@
 #include "DestructionDemoModule.h"
 #include "SimFrames.h"
-#include "kke/Parse.h"
+#include "khy/Parse.h"
 #include "PlayerModule.h"
 
-#include "kke/Application.h"
-#include "kke/FractureModes.h"
-#include "kke/MaterialLibrary.h"
-#include "kke/Mesh.h"
-#include "kke/ParticleEffects.h"
-#include "kke/ParticleLibrary.h"
-#include "kke/Profiler.h"
-#include "kke/RigidBreakables.h"
-#include "kke/RigidFracture.h"
-#include "kke/ScriptBreakables.h"
-#include "kke/SphereImpostors.h"
-#include "kke/DemoControls.h"
-#include "kke/modules/DemoControlsModule.h"
-#include "kke/modules/DemoPanelModule.h"
-#include "kke/modules/AudioModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/modules/ScriptModule.h"
-#include "kke/Log.h"
-#include "kke/ModelAsset.h"
-#include "kke/Window.h"
-#include "kke/modules/RigidBodyModule.h"
-#include "kke/modules/UiModule.h"
-#include "kke/net/ScriptSpawns.h"
+#include "khy/Application.h"
+#include "khy/FractureModes.h"
+#include "khy/MaterialLibrary.h"
+#include "khy/Mesh.h"
+#include "khy/ParticleEffects.h"
+#include "khy/ParticleLibrary.h"
+#include "khy/Profiler.h"
+#include "khy/RigidBreakables.h"
+#include "khy/RigidFracture.h"
+#include "khy/ScriptBreakables.h"
+#include "khy/SphereImpostors.h"
+#include "khy/DemoControls.h"
+#include "khy/modules/DemoControlsModule.h"
+#include "khy/modules/DemoPanelModule.h"
+#include "khy/modules/AudioModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/modules/ScriptModule.h"
+#include "khy/Log.h"
+#include "khy/ModelAsset.h"
+#include "khy/Window.h"
+#include "khy/modules/RigidBodyModule.h"
+#include "khy/modules/UiModule.h"
+#include "khy/net/ScriptSpawns.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -44,7 +44,7 @@
 #include <utility>
 #include <vector>
 
-namespace kke_destruct {
+namespace khy_destruct {
 
 namespace {
 
@@ -52,7 +52,7 @@ constexpr float kChipLife = 6.0f;   // s a chip lies before it goes
 constexpr size_t kMaxChips = 250;
 
 // A box as triangles (for chips, crates, posts), appended in world space.
-void appendBox(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, const glm::mat4& m, const glm::vec3& half, const glm::vec3& color) {
+void appendBox(std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx, const glm::mat4& m, const glm::vec3& half, const glm::vec3& color) {
     static const glm::vec3 n[6] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
     for (const glm::vec3& f : n) {
         const glm::vec3 a = glm::abs(f.x) > 0.5f ? glm::vec3(0, 1, 0) : glm::vec3(1, 0, 0);
@@ -62,20 +62,20 @@ void appendBox(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, const gl
         for (int k = 0; k < 4; ++k) {
             const float s = (k == 1 || k == 2) ? 1.0f : -1.0f, t = (k >= 2) ? 1.0f : -1.0f;
             const glm::vec3 p = (f + a * s + b * t) * half;
-            v.push_back(kke::Vertex{ glm::vec3(m * glm::vec4(p, 1.0f)), color, nw, glm::vec2(0.0f) });
+            v.push_back(khy::Vertex{ glm::vec3(m * glm::vec4(p, 1.0f)), color, nw, glm::vec2(0.0f) });
         }
         idx.insert(idx.end(), { base, base + 2, base + 1, base, base + 3, base + 2 });
     }
 }
 
-void appendSphere(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, float r, const glm::vec3& color) {
+void appendSphere(std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx, float r, const glm::vec3& color) {
     const int seg = 16, rings = 10;
     const uint32_t base = uint32_t(v.size());
     for (int j = 0; j <= rings; ++j)
         for (int i = 0; i <= seg; ++i) {
             const float th = 3.14159265f * float(j) / float(rings), ph = 6.2831853f * float(i) / float(seg);
             const glm::vec3 n(std::sin(th) * std::cos(ph), std::cos(th), std::sin(th) * std::sin(ph));
-            v.push_back(kke::Vertex{ n * r, color, n, glm::vec2(0.0f) });
+            v.push_back(khy::Vertex{ n * r, color, n, glm::vec2(0.0f) });
         }
     for (int j = 0; j < rings; ++j)
         for (int i = 0; i < seg; ++i) {
@@ -86,8 +86,8 @@ void appendSphere(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, float
 
 // What a wall's pieces look like, by material (sRGB).
 glm::vec3 colorOf(const std::string& name) {
-    // The shared materials' colours (kke/MaterialLibrary.h); the ground layers are this demo's own.
-    if (const kke::MaterialInfo* m = kke::MaterialLibrary::shared().find(name)) return m->color;
+    // The shared materials' colours (khy/MaterialLibrary.h); the ground layers are this demo's own.
+    if (const khy::MaterialInfo* m = khy::MaterialLibrary::shared().find(name)) return m->color;
     if (name == "asphalt") return { 0.17f, 0.17f, 0.18f };
     if (name == "gravel") return { 0.5f, 0.47f, 0.42f };
     if (name == "soil") return { 0.38f, 0.28f, 0.19f };
@@ -99,16 +99,16 @@ glm::vec3 colorOf(const std::string& name) {
 DestructionDemoModule::DestructionDemoModule() = default;
 DestructionDemoModule::~DestructionDemoModule() = default;
 
-std::vector<kke::ModuleDependency> DestructionDemoModule::dependencies() const {
-    return { { std::type_index(typeid(kke::RigidBodyModule)), true, "walls, balls, chips and bullets live in its world" },
-             { std::type_index(typeid(kke::InputModule)), true, "fire and tool actions" },
-             { std::type_index(typeid(kke::DemoPanelModule)), false, "the scene and settings panel" },
-             { std::type_index(typeid(kke::UiModule)), false, "the material range's signs" } };
+std::vector<khy::ModuleDependency> DestructionDemoModule::dependencies() const {
+    return { { std::type_index(typeid(khy::RigidBodyModule)), true, "walls, balls, chips and bullets live in its world" },
+             { std::type_index(typeid(khy::InputModule)), true, "fire and tool actions" },
+             { std::type_index(typeid(khy::DemoPanelModule)), false, "the scene and settings panel" },
+             { std::type_index(typeid(khy::UiModule)), false, "the material range's signs" } };
 }
 
 const DestructionDemoModule::Stuff& DestructionDemoModule::stuff(const std::string& name) {
-    using P = kke::Projectiles;
-    using A = kke::AudioMaterialTable;
+    using P = khy::Projectiles;
+    using A = khy::AudioMaterialTable;
     static const Stuff table[] = {
         { "brick", P::brick(), { 0.62f, 0.32f, 0.24f }, 0.05f, false, true, A::Stone },
         { "concrete", P::concrete(), { 0.66f, 0.65f, 0.62f }, 0.045f, false, true, A::Stone },
@@ -120,7 +120,7 @@ const DestructionDemoModule::Stuff& DestructionDemoModule::stuff(const std::stri
         { "asphalt", P::concrete(), { 0.22f, 0.22f, 0.23f }, 0.04f, false, true, A::Stone },
         { "gravel", P::brick(), { 0.52f, 0.49f, 0.44f }, 0.04f, false, true, A::Stone },
         { "soil", P::wood(), { 0.4f, 0.3f, 0.2f }, 0.04f, false, true, A::Dirt },
-        // The rest of the material range (task 220, kke/MaterialLibrary.h).
+        // The rest of the material range (task 220, khy/MaterialLibrary.h).
         { "aluminium", { 40000.0f, 20.0f, 0.4f, 0.1f }, { 0.75f, 0.77f, 0.8f }, 0.02f, true, false, A::Metal },
         { "car_glass", P::glass(), { 0.8f, 0.9f, 0.93f }, 0.05f, false, true, A::Glass },
         { "tempered_glass", P::glass(), { 0.82f, 0.92f, 0.95f }, 0.05f, false, true, A::Glass },
@@ -133,74 +133,74 @@ const DestructionDemoModule::Stuff& DestructionDemoModule::stuff(const std::stri
     return table[0];
 }
 
-const DestructionDemoModule::Stuff& DestructionDemoModule::stuffAt(kke::RigidWorld::BodyId body, const glm::vec3& point, uint32_t* object, uint32_t* chunk) const {
+const DestructionDemoModule::Stuff& DestructionDemoModule::stuffAt(khy::RigidWorld::BodyId body, const glm::vec3& point, uint32_t* object, uint32_t* chunk) const {
     return stuff(materialAt(body, point, object, chunk));
 }
 
-std::string DestructionDemoModule::materialAt(kke::RigidWorld::BodyId body, const glm::vec3& point, uint32_t* object, uint32_t* chunk) const {
+std::string DestructionDemoModule::materialAt(khy::RigidWorld::BodyId body, const glm::vec3& point, uint32_t* object, uint32_t* chunk) const {
     if (object) *object = 0;
     if (chunk) *chunk = 0;
     for (const Plate& p : m_plates)
         if (p.body == body) return p.material;
     for (const Post& p : m_statics)
         if (p.body == body) return "steel";
-    for (kke::RigidWorld::BodyId b : m_crates)
+    for (khy::RigidWorld::BodyId b : m_crates)
         if (b == body) return "wood";
     if (!m_breakables) return "ground";
     uint32_t id = 0, best = 0;
-    if (!kke_destruct::pieceAt(m_breakables->rigid(), body, point, id, best)) return "ground";
+    if (!khy_destruct::pieceAt(m_breakables->rigid(), body, point, id, best)) return "ground";
     if (object) *object = id;
     if (chunk) *chunk = best;
     return m_wear->materialOf(id, best);
 }
 
-void DestructionDemoModule::init(kke::Application& app) {
+void DestructionDemoModule::init(khy::Application& app) {
     m_app = &app;
-    m_rigid = app.getModule<kke::RigidBodyModule>();
-    m_input = app.getModule<kke::InputModule>();
+    m_rigid = app.getModule<khy::RigidBodyModule>();
+    m_input = app.getModule<khy::InputModule>();
     m_player = app.getModule<starter::PlayerModule>();
-    for (kke::Magazine& mag : m_mags) mag.fill(mag.capacity); // the guns start loaded
-    kke::RigidWorld& world = m_rigid->world();
-    m_breakables = std::make_unique<kke::ScriptBreakables>(world);
+    for (khy::Magazine& mag : m_mags) mag.fill(mag.capacity); // the guns start loaded
+    khy::RigidWorld& world = m_rigid->world();
+    m_breakables = std::make_unique<khy::ScriptBreakables>(world);
     m_wear = std::make_unique<Wear>(*m_breakables);
-    m_shots = std::make_unique<kke::Projectiles>(world);
+    m_shots = std::make_unique<khy::Projectiles>(world);
     m_shots->hitsDebris = true; // loose bricks and lumps take bullets too
-    m_shots->passes = [this](kke::RigidWorld::BodyId b) { return cosmetic(b); };
+    m_shots->passes = [this](khy::RigidWorld::BodyId b) { return cosmetic(b); };
     // The editor's Inspector shows what a picked body is made of (task 220, "Made of"); a wall's pieces each have
     // their own, so it asks here.
-    kke::MaterialLibrary::shared().setBodyLookup([this](uint32_t body) {
+    khy::MaterialLibrary::shared().setBodyLookup([this](uint32_t body) {
         const std::string m = materialAt(body, m_rigid->world().position(body), nullptr, nullptr);
         return m == "ground" ? std::string() : m;
     });
-    m_shots->materialAt = [this](const kke::RigidWorld::RayHit& h) { return stuffAt(h.body, h.point, nullptr, nullptr).shot; };
-    m_shots->onHit = [this](const kke::Projectiles::Hit& h) { onHit(h); };
+    m_shots->materialAt = [this](const khy::RigidWorld::RayHit& h) { return stuffAt(h.body, h.point, nullptr, nullptr).shot; };
+    m_shots->onHit = [this](const khy::Projectiles::Hit& h) { onHit(h); };
     app.prepareDecals(); // now, not on the first bullet hole
-    m_fx = std::make_unique<kke::ParticleEffects>(app);
+    m_fx = std::make_unique<khy::ParticleEffects>(app);
     for (auto* m : { &m_solid, &m_loose, &m_rest, &m_glass, &m_chipMesh, &m_ballMesh, &m_crateMesh, &m_tracerMesh, &m_crosshair, &m_caseMesh, &m_roundMesh })
-        *m = std::make_unique<kke::DynamicMeshRenderer>(app);
+        *m = std::make_unique<khy::DynamicMeshRenderer>(app);
     {
-        std::vector<kke::Vertex> v;
+        std::vector<khy::Vertex> v;
         std::vector<uint32_t> idx;
         appendSphere(v, idx, 1.0f, glm::vec3(0.3f, 0.3f, 0.33f));
         m_ballMesh->upload(v, idx);
     }
     defineInput();
     loadTools();
-    if (const char* e = std::getenv("KKE_DESTRUCT_SCENE")) m_scene = std::clamp(kke::toInt(e), 0, int(kSceneCount) - 1);
-    if (const char* e = std::getenv("KKE_DESTRUCT_TOOL")) m_tool = std::clamp(kke::toInt(e), 0, int(kToolCount) - 1);
-    if (std::getenv("KKE_DESTRUCT_HITSCAN")) m_hitscan = kke::toInt(std::getenv("KKE_DESTRUCT_HITSCAN")) != 0;
-    if (const char* e = std::getenv("KKE_DESTRUCT_FRACTURE")) {
-        m_fractureOn = kke::toInt(e) != 0;
-        m_exactCut = m_fractureOn; // "before": the old voxel cut too, unless KKE_DESTRUCT_EXACT says
+    if (const char* e = std::getenv("KHY_DESTRUCT_SCENE")) m_scene = std::clamp(khy::toInt(e), 0, int(kSceneCount) - 1);
+    if (const char* e = std::getenv("KHY_DESTRUCT_TOOL")) m_tool = std::clamp(khy::toInt(e), 0, int(kToolCount) - 1);
+    if (std::getenv("KHY_DESTRUCT_HITSCAN")) m_hitscan = khy::toInt(std::getenv("KHY_DESTRUCT_HITSCAN")) != 0;
+    if (const char* e = std::getenv("KHY_DESTRUCT_FRACTURE")) {
+        m_fractureOn = khy::toInt(e) != 0;
+        m_exactCut = m_fractureOn; // "before": the old voxel cut too, unless KHY_DESTRUCT_EXACT says
     }
-    if (const char* e = std::getenv("KKE_DESTRUCT_EXACT")) m_exactCut = kke::toInt(e) != 0;
-    if (const char* e = std::getenv("KKE_DESTRUCT_CRUSH")) m_landingCrush = std::clamp(static_cast<float>(kke::toDouble(e)), 0.0f, 0.05f); // 0: the old landing, whole
+    if (const char* e = std::getenv("KHY_DESTRUCT_EXACT")) m_exactCut = khy::toInt(e) != 0;
+    if (const char* e = std::getenv("KHY_DESTRUCT_CRUSH")) m_landingCrush = std::clamp(static_cast<float>(khy::toDouble(e)), 0.0f, 0.05f); // 0: the old landing, whole
     loadScene(m_scene);
     buildPanel();
 }
 
 void DestructionDemoModule::shutdown() {
-    kke::MaterialLibrary::shared().setBodyLookup({});
+    khy::MaterialLibrary::shared().setBodyLookup({});
     m_signs.closePage(); // while the UI still runs
     clearScene();
     m_breakables.reset(); // before the physics world goes
@@ -208,17 +208,17 @@ void DestructionDemoModule::shutdown() {
 
 void DestructionDemoModule::defineInput() {
     if (!m_input) return;
-    // The controls every demo shares (kke/DemoControls.h): R2 / left click
+    // The controls every demo shares (khy/DemoControls.h): R2 / left click
     // uses the tool, X / F sets charges off, the d-pad or 1-8 picks a tool,
     // LB/RB or Tab the scene, R or a held Y rebuilds. Nothing here picks a
     // key of its own; the bar at the bottom says what each button does now.
-    kke::InputMap& m = m_input->map(0);
-    kke::demo_controls::define(m);
-    m_controls = m_app->getModule<kke::DemoControlsModule>();
+    khy::InputMap& m = m_input->map(0);
+    khy::demo_controls::define(m);
+    m_controls = m_app->getModule<khy::DemoControlsModule>();
     if (!m_controls) return;
-    kke::DemoControlsModule& c = *m_controls;
+    khy::DemoControlsModule& c = *m_controls;
     c.relabel("fire", "Use the tool (throw, shoot, hammer, place)");
-    c.relabel(kke::demo_controls::kUse, "Set the charges off / reload");
+    c.relabel(khy::demo_controls::kUse, "Set the charges off / reload");
     c.relabel("interact", "Get in / out of the crane");
     c.items("Tool", { "Steel ball", "Pistol", "Rifle", "Jackhammer", ".50 rifle", "Grenade", "C4", "Impact grenade", "Sledgehammer" }, [this] { return m_tool; },
             [this](int t) { m_tool = t; });
@@ -235,8 +235,8 @@ void DestructionDemoModule::defineInput() {
     c.prompt("fire", "swing the sledgehammer: the same spot cracks deeper each hit, then breaks out", tool(kSledge));
     c.prompt("fire", "throw the impact grenade (it goes off where it hits)", tool(kImpact));
     c.prompt("fire", "stick a charge on (close) or throw it: it sticks where it lands", [this] { return m_tool == kC4 && m_c4.size() + m_flyingC4.size() < 4 && m_scene != kCar && !m_inCrane; });
-    c.prompt(kke::demo_controls::kUse, "set the charges off (detonator)", [this] { return !m_c4.empty() || (m_scene == kImplode && !m_inCrane); });
-    c.prompt(kke::demo_controls::kUse, "reload", [this] { return gunTool() && m_c4.empty() && m_scene != kImplode && m_scene != kCar && !m_inCrane; });
+    c.prompt(khy::demo_controls::kUse, "set the charges off (detonator)", [this] { return !m_c4.empty() || (m_scene == kImplode && !m_inCrane); });
+    c.prompt(khy::demo_controls::kUse, "reload", [this] { return gunTool() && m_c4.empty() && m_scene != kImplode && m_scene != kCar && !m_inCrane; });
     c.prompt("aim", "aim", [this] { return (gunTool() || m_tool == kBall) && m_scene != kCar && !m_inCrane; });
     c.prompt("aim", "aim: see where it lands", [this] { return (grenadeTool() || m_tool == kC4) && m_scene != kCar && !m_inCrane; });
     c.prompt("fire", "launch the car", [this] { return m_scene == kCar; });
@@ -245,7 +245,7 @@ void DestructionDemoModule::defineInput() {
     c.prompt("fire", "lower the ball", [this] { return m_inCrane; });
     c.prompt("aim", "raise the ball", [this] { return m_inCrane; });
     c.prompt("interact", "get out", [this] { return m_inCrane; });
-    c.prompt(kke::demo_controls::kReset, "rebuild");
+    c.prompt(khy::demo_controls::kReset, "rebuild");
     c.note("The grenade beeps faster and faster, then goes off (fuse in the settings panel).", tool(kGrenade));
     c.note([this] {
         if (m_c4.empty()) return std::string("Close to a wall a green charge shows where it goes; further away you throw it and it sticks where it lands. Up to 4.");
@@ -254,7 +254,7 @@ void DestructionDemoModule::defineInput() {
     c.note("The breaker stands in front of you: walk onto what you want to break.", tool(kJackhammer));
     // The rounds in the gun, and when it's reloading (Kees 2026-11-15: "I don't know how to reload or shoot").
     c.note([this] {
-        const kke::Magazine* mag = gunMag();
+        const khy::Magazine* mag = gunMag();
         if (!mag) return std::string();
         if (mag->reloading()) return std::string("Reloading...");
         return "Rounds " + std::to_string(mag->loaded) + " / " + std::to_string(mag->capacity) + (mag->empty() ? "  (empty: reloading)" : "");
@@ -266,10 +266,10 @@ void DestructionDemoModule::defineInput() {
 // grabbed the mouse is still down (PlayerModule::grabClickHeld).
 bool DestructionDemoModule::grabClick(const char* action) const {
     if (!m_player || !m_player->grabClickHeld() || !m_input) return false;
-    const kke::InputMap& m = m_input->map(0);
+    const khy::InputMap& m = m_input->map(0);
     for (size_t i : m.bindingsFor(action)) {
-        const kke::InputSource& src = m.bindings()[i].source;
-        if (src.kind == kke::SourceKind::MouseButton && src.code == int(kke::MouseButton::Left)) return true;
+        const khy::InputSource& src = m.bindings()[i].source;
+        if (src.kind == khy::SourceKind::MouseButton && src.code == int(khy::MouseButton::Left)) return true;
     }
     return false;
 }
@@ -294,7 +294,7 @@ bool DestructionDemoModule::held(const char* action) const {
 void DestructionDemoModule::clearScene() {
     m_signs.clear();
     if (!m_rigid) return;
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     if (m_breakables) m_breakables->clear();
     if (m_wear) {
         m_wear->objectStuff.clear();
@@ -310,24 +310,24 @@ void DestructionDemoModule::clearScene() {
     for (const Post& p : m_statics) w.remove(p.body);
     m_statics.clear();
     for (Plate& p : m_plates)
-        if (p.body != kke::RigidWorld::kNoBody) w.remove(p.body);
+        if (p.body != khy::RigidWorld::kNoBody) w.remove(p.body);
     m_plates.clear();
     for (Mark& k : m_marks) m_app->removeDecal(k.decal);
     m_marks.clear();
     if (m_shots) m_shots->clear();
     m_hits = 0;
     if (m_crane.rope) w.removeJoint(m_crane.rope);
-    if (m_crane.ball != kke::RigidWorld::kNoBody) w.remove(m_crane.ball);
-    if (m_crane.trolley != kke::RigidWorld::kNoBody) w.remove(m_crane.trolley);
+    if (m_crane.ball != khy::RigidWorld::kNoBody) w.remove(m_crane.ball);
+    if (m_crane.trolley != khy::RigidWorld::kNoBody) w.remove(m_crane.trolley);
     m_crane.rope = 0;
-    m_crane.ball = m_crane.trolley = kke::RigidWorld::kNoBody;
+    m_crane.ball = m_crane.trolley = khy::RigidWorld::kNoBody;
     hideCraneModels();
     m_charges.clear();
     m_frame = {};
     m_sinceDetonate = -1.0f;
     m_sceneTime = 0.0f;
-    if (m_car.body != kke::RigidWorld::kNoBody) w.remove(m_car.body);
-    m_car.body = kke::RigidWorld::kNoBody;
+    if (m_car.body != khy::RigidWorld::kNoBody) w.remove(m_car.body);
+    m_car.body = khy::RigidWorld::kNoBody;
     m_car.launched = false;
     m_shattered.clear();
     for (const Grenade& g : m_grenades) w.remove(g.body);
@@ -347,7 +347,7 @@ void DestructionDemoModule::clearScene() {
     if (m_fx) m_fx->clear();
 }
 
-void DestructionDemoModule::fractureOptions(kke::RigidBreakables::Options& o, kke::StructureOptions& so, bool blasts) const {
+void DestructionDemoModule::fractureOptions(khy::RigidBreakables::Options& o, khy::StructureOptions& so, bool blasts) const {
     o.fracture.enabled = m_fractureOn;
     o.fracture.blasts = blasts;
     o.fracture.reachScale = m_craterScale;
@@ -361,7 +361,7 @@ void DestructionDemoModule::addBuilding(const glm::vec3& origin, int floors, int
     // columns and slabs, brick between the outside columns; steel: the columns
     // are steel (they never break) with girders under each slab, so hit it and
     // the brick and the concrete crumble off the frame, which stands.
-    m_frame = kke_destruct::frameBuilding(floors, bays, span, wallsFrom, wallChunk, steel);
+    m_frame = khy_destruct::frameBuilding(floors, bays, span, wallsFrom, wallChunk, steel);
     m_frame.options.landingCrush = m_landingCrush;
     // The implosion's charges cut their own way (sever, pulverize): blasts don't cut it.
     fractureOptions(m_frame.options, m_frame.structureOptions, m_scene != kImplode);
@@ -370,7 +370,7 @@ void DestructionDemoModule::addBuilding(const glm::vec3& origin, int floors, int
     // the crane scene, cloud). Hits still cut them where they land.
     m_frame.structureOptions.exact = false;
     m_frameOrigin = origin;
-    kke::RigidFracture fr = kke::makeStructure(m_frame.parts, m_frame.materials, m_frame.structureOptions);
+    khy::RigidFracture fr = khy::makeStructure(m_frame.parts, m_frame.materials, m_frame.structureOptions);
     std::vector<glm::vec3> colors;
     colors.reserve(fr.chunks.size());
     for (const auto& c : fr.chunks) colors.push_back(colorOf(fr.materials[c.material].name));
@@ -384,11 +384,11 @@ void DestructionDemoModule::addBuilding(const glm::vec3& origin, int floors, int
 // the player, each with a sign saying what it is, what it weighs and how it breaks, and broken into pieces of its own
 // size. Steel bends rather than breaks and adamantium never breaks: they stand as the hard references.
 void DestructionDemoModule::buildMaterialRange(const glm::vec3& origin) {
-    const std::vector<std::string> names = kke::MaterialLibrary::shared().names();
+    const std::vector<std::string> names = khy::MaterialLibrary::shared().names();
     const float gap = 2.6f;
     const float x0 = -0.5f * gap * float(names.size() - 1);
     for (size_t i = 0; i < names.size(); ++i) {
-        const kke::MaterialInfo& m = *kke::MaterialLibrary::shared().find(names[i]);
+        const khy::MaterialInfo& m = *khy::MaterialLibrary::shared().find(names[i]);
         const bool sheet = m.id.find("glass") != std::string::npos || m.id == "kevlar" || m.id == "aluminium";
         const glm::vec3 at = origin + glm::vec3(x0 + gap * float(i), 0.0f, 0.0f);
         glm::vec3 size(1.6f, 2.0f, sheet ? 0.06f : 0.2f);
@@ -398,7 +398,7 @@ void DestructionDemoModule::buildMaterialRange(const glm::vec3& origin) {
             size.z = m.id == "steel" ? 0.03f : 0.02f;
             addPlate(at + glm::vec3(0.0f, size.y * 0.5f + 0.05f, 0.0f), size, m.id.c_str(), /*backing=*/0.4f);
             signAt += 0.05f;
-        } else if (m.breaks == kke::BreakStyle::Crack) {
+        } else if (m.breaks == khy::BreakStyle::Crack) {
             // Laminated glass hangs in a steel frame: its pieces hang on the film where they broke, in the frame.
             addWall(at, size, m.id.c_str(), m.piece, /*framed=*/true);
             signAt += 0.16f;
@@ -414,12 +414,12 @@ void DestructionDemoModule::buildMaterialRange(const glm::vec3& origin) {
 }
 
 void DestructionDemoModule::addPillar(const glm::vec3& centre, bool modes) {
-    std::vector<kke::RigidFracture::Material> mats(1);
-    kke::structureMaterial("stone", mats[0]);
+    std::vector<khy::RigidFracture::Material> mats(1);
+    khy::structureMaterial("stone", mats[0]);
     // A hard stone (twenty times stone's hit strength): the ball only chips a block, so what gives is where the
     // object as a whole is weak, if it knows (modes), and nothing much if it doesn't.
     mats[0].strength *= 20.0f;
-    std::vector<kke::StructurePart> parts(3);
+    std::vector<khy::StructurePart> parts(3);
     parts[0].centre = glm::vec3(0.0f, 0.2f, 0.0f); // the foot
     parts[0].size = glm::vec3(1.0f, 0.4f, 1.0f);
     parts[1].centre = glm::vec3(0.0f, 0.65f, 0.0f); // the waist, low down
@@ -430,20 +430,20 @@ void DestructionDemoModule::addPillar(const glm::vec3& centre, bool modes) {
         parts[i].chunk = 0.16f;
         parts[i].seed = uint32_t(7 + i); // both pillars cut the same
     }
-    kke::RigidBreakables::Options o;
+    khy::RigidBreakables::Options o;
     o.structural = true;
     o.breakThrough = 0.5f;
     o.armAfterSeconds = 0.5f;
     o.anchorBottom = 0.05f;
-    kke::StructureOptions so;
+    khy::StructureOptions so;
     so.maxPiecesPerPart = 160;
     fractureOptions(o, so);
     so.exact = true;
     o.fracture.enabled = false; // both break along the pieces they have: the difference is only which bonds a hit wears
-    kke::RigidFracture f = kke::makeStructure(parts, mats, so);
+    khy::RigidFracture f = khy::makeStructure(parts, mats, so);
     if (modes) {
-        kke::Stopwatch sw;
-        kke::computeFractureModes(f);
+        khy::Stopwatch sw;
+        khy::computeFractureModes(f);
         std::printf("[destruct] fracture modes: %zu for %zu pieces in %.0f ms\n", f.modes.size(), f.chunks.size(), sw.ms());
     }
     std::vector<glm::vec3> colors;
@@ -455,20 +455,20 @@ void DestructionDemoModule::addPillar(const glm::vec3& centre, bool modes) {
 }
 
 void DestructionDemoModule::frameEnd() {
-    if (auto* ui = m_app ? m_app->getModule<kke::UiModule>() : nullptr) m_signs.show(*ui, m_app->camera());
+    if (auto* ui = m_app ? m_app->getModule<khy::UiModule>() : nullptr) m_signs.show(*ui, m_app->camera());
 }
 
 void DestructionDemoModule::addWall(const glm::vec3& centre, const glm::vec3& size, const char* material, float chunk, bool framed) {
-    std::vector<kke::StructurePart> parts;
-    std::vector<kke::RigidFracture::Material> mats(1);
-    kke::structureMaterial(material, mats[0]);
-    kke::StructurePart wall;
+    std::vector<khy::StructurePart> parts;
+    std::vector<khy::RigidFracture::Material> mats(1);
+    khy::structureMaterial(material, mats[0]);
+    khy::StructurePart wall;
     wall.centre = glm::vec3(0.0f, size.y * 0.5f, 0.0f);
     wall.size = size;
     wall.chunk = chunk;
     wall.seed = uint32_t(std::abs(centre.x * 7.0f + centre.z * 13.0f)) + 1u;
     parts.push_back(wall);
-    kke::RigidBreakables::Options o;
+    khy::RigidBreakables::Options o;
     o.structural = true;
     o.breakThrough = 0.5f; // a ball, a car or a wrecking ball that breaks it goes on through
     o.armAfterSeconds = 0.5f;
@@ -476,27 +476,27 @@ void DestructionDemoModule::addWall(const glm::vec3& centre, const glm::vec3& si
     if (framed) {
         // A steel frame round it, built into the ground; the wall hangs in it.
         mats.emplace_back();
-        kke::structureMaterial("steel", mats[1]);
+        khy::structureMaterial("steel", mats[1]);
         const float t = 0.16f;
         for (float sx : { -1.0f, 1.0f }) {
-            kke::StructurePart post;
+            khy::StructurePart post;
             post.centre = glm::vec3(sx * (size.x + t) * 0.5f, size.y * 0.5f, 0.0f);
             post.size = glm::vec3(t, size.y, std::max(size.z, t));
             post.material = 1;
             post.anchor = true;
             parts.push_back(post);
         }
-        kke::StructurePart beam;
+        khy::StructurePart beam;
         beam.centre = glm::vec3(0.0f, size.y + t * 0.5f, 0.0f);
         beam.size = glm::vec3(size.x + 2.0f * t, t, std::max(size.z, t));
         beam.material = 1;
         parts.push_back(beam);
         o.anchorBottom = -1.0f;
     }
-    kke::StructureOptions so;
+    khy::StructureOptions so;
     so.maxPiecesPerPart = 160;
     fractureOptions(o, so);
-    kke::RigidFracture f = kke::makeStructure(parts, mats, so);
+    khy::RigidFracture f = khy::makeStructure(parts, mats, so);
     std::vector<glm::vec3> colors;
     colors.reserve(f.chunks.size());
     for (const auto& c : f.chunks) colors.push_back(colorOf(f.materials[c.material].name));
@@ -504,7 +504,7 @@ void DestructionDemoModule::addWall(const glm::vec3& centre, const glm::vec3& si
 }
 
 void DestructionDemoModule::addPane(const glm::vec3& centre, const glm::vec3& size, uint8_t look, float chunk) {
-    kke::script_net::RigidBoxSpawn d;
+    khy::script_net::RigidBoxSpawn d;
     d.size = size;
     d.position = centre;
     d.look = look; // 1 glass, 2 wood (ScriptBreakables' looks)
@@ -523,8 +523,8 @@ void DestructionDemoModule::addPlate(const glm::vec3& centre, const glm::vec3& s
     Plate p;
     p.material = material;
     // Squares about 2.5 cm wide: a bullet's dent (3 to 5 cm across) bends several of them, and a tear is that ragged.
-    p.dents = kke::Dents::box(size, std::clamp(int(std::max({ size.x, size.y, size.z }) / 0.025f), 40, 96));
-    const kke::MaterialInfo* m = kke::MaterialLibrary::shared().find(p.material);
+    p.dents = khy::Dents::box(size, std::clamp(int(std::max({ size.x, size.y, size.z }) / 0.025f), 40, 96));
+    const khy::MaterialInfo* m = khy::MaterialLibrary::shared().find(p.material);
     p.dents.maxDepth = m && m->dent > 0.0f ? m->dent : 0.06f; // how deep it bends in at most (steel 6 cm)
     p.dents.tearStretch = m ? m->stretch : 0.0f;                // tears once stretched this far (steel 1.0, aluminium 0.7)
     p.transform = glm::translate(glm::mat4(1.0f), centre);
@@ -533,32 +533,32 @@ void DestructionDemoModule::addPlate(const glm::vec3& centre, const glm::vec3& s
     // deep, all of it behind the plate, so the front where the ball hits is where the plate shows.
     p.behind = std::max(0.0f, backing - size.z);
     p.body = plateBody(p, centre);
-    p.mesh = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+    p.mesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
     // Its stand: a post under it.
-    kke::RigidWorld::BodyDesc s;
-    s.shape = kke::RigidWorld::Shape::Box;
-    s.motion = kke::RigidWorld::Motion::Static;
+    khy::RigidWorld::BodyDesc s;
+    s.shape = khy::RigidWorld::Shape::Box;
+    s.motion = khy::RigidWorld::Motion::Static;
     s.halfExtents = glm::vec3(0.04f, (centre.y - size.y * 0.5f) * 0.5f, 0.04f);
     s.position = glm::vec3(centre.x, s.halfExtents.y, centre.z);
     m_statics.push_back({ m_rigid->world().add(s), s.halfExtents });
     m_plates.push_back(std::move(p));
 }
 
-kke::RigidWorld::BodyId DestructionDemoModule::plateBody(const Plate& p, const glm::vec3& centre) {
-    kke::RigidWorld::BodyDesc d;
-    d.motion = kke::RigidWorld::Motion::Static;
+khy::RigidWorld::BodyId DestructionDemoModule::plateBody(const Plate& p, const glm::vec3& centre) {
+    khy::RigidWorld::BodyDesc d;
+    d.motion = khy::RigidWorld::Motion::Static;
     d.position = centre;
     if (p.dents.tears().empty()) {
-        d.shape = kke::RigidWorld::Shape::Box;
+        d.shape = khy::RigidWorld::Shape::Box;
         d.halfExtents = glm::vec3(p.halfSize.x, p.halfSize.y, p.halfSize.z + 0.5f * p.behind);
         d.position.z -= 0.5f * p.behind;
         return m_rigid->world().add(d);
     }
-    // Torn: the plate without its holes (kke::Dents::solidParts), so a ball or a bullet goes through where it tore.
-    d.shape = kke::RigidWorld::Shape::Compound;
+    // Torn: the plate without its holes (khy::Dents::solidParts), so a ball or a bullet goes through where it tore.
+    d.shape = khy::RigidWorld::Shape::Compound;
     d.parts = p.dents.solidParts(0.1f, p.behind);
     d.hullRadius = 0.002f;
-    if (d.parts.empty()) return kke::RigidWorld::kNoBody; // torn all over: nothing left to hit
+    if (d.parts.empty()) return khy::RigidWorld::kNoBody; // torn all over: nothing left to hit
     return m_rigid->world().add(d);
 }
 
@@ -566,7 +566,7 @@ void DestructionDemoModule::reshapeTornPlates() {
     for (Plate& p : m_plates) {
         if (p.bodyTears == p.dents.tears().size()) continue;
         p.bodyTears = p.dents.tears().size();
-        if (p.body != kke::RigidWorld::kNoBody) m_rigid->world().remove(p.body);
+        if (p.body != khy::RigidWorld::kNoBody) m_rigid->world().remove(p.body);
         p.body = plateBody(p, glm::vec3(p.transform[3]));
         std::printf("[destruct] the %s plate's collision now leaves out its hole (%zu parts)\n", p.material.c_str(),
                     p.dents.solidParts(0.1f, p.behind).size());
@@ -575,7 +575,7 @@ void DestructionDemoModule::reshapeTornPlates() {
 
 void DestructionDemoModule::tornBy(Plate& p, size_t before, const char* by) {
     if (p.dents.tornTriangles() <= before) return;
-    kke::ParticleLibrary::Spot spot;
+    khy::ParticleLibrary::Spot spot;
     spot.position = glm::vec3(p.transform * glm::vec4(p.dents.lastTear(), 1.0f));
     spot.normal = glm::vec3(0.0f, 0.0f, 1.0f); // the plates face the range
     spot.scale = 1.2f;
@@ -586,8 +586,8 @@ void DestructionDemoModule::tornBy(Plate& p, size_t before, const char* by) {
 
 void DestructionDemoModule::addCrates(const glm::vec3& at, int count) {
     for (int i = 0; i < count; ++i) {
-        kke::RigidWorld::BodyDesc d;
-        d.shape = kke::RigidWorld::Shape::Box;
+        khy::RigidWorld::BodyDesc d;
+        d.shape = khy::RigidWorld::Shape::Box;
         d.halfExtents = glm::vec3(0.25f);
         d.density = 300.0f;
         d.position = at + glm::vec3(float(i % 3) * 0.55f, 0.25f + float(i / 3) * 0.52f, 0.0f);
@@ -608,7 +608,7 @@ void DestructionDemoModule::loadScene(int scene) {
         // One open field (Kees 2026-11-26 21:00: "one giant field where people can just run around instead of
         // switching scenes"): the ball walls, the shooting range, every material, the fracture-mode pillars and the
         // house to breach all stand on the yard at once. The scene picked only says where you start.
-        // The shooting range where it always was, in front of the start (KKE_DESTRUCT_AUTOFIRE aims at it):
+        // The shooting range where it always was, in front of the start (KHY_DESTRUCT_AUTOFIRE aims at it):
         // brick, concrete, planks, glass and a steel plate 7 m ahead, a thin plate and crates behind them.
         addWall(glm::vec3(-5.0f, 0.0f, -1.0f), glm::vec3(2.0f, 2.0f, 0.24f), "brick", 0.14f);
         addWall(glm::vec3(-2.5f, 0.0f, -1.0f), glm::vec3(1.6f, 1.6f, 0.3f), "concrete", 0.18f);
@@ -646,35 +646,35 @@ void DestructionDemoModule::loadScene(int scene) {
         // A three-floor frame building 20 m ahead, a tower crane beside it
         // with a wrecking ball on its rope.
         addBuilding(glm::vec3(0.0f, 0.0f, -16.0f), 3, 2, 3.5f, 0, 0.9f, m_steelFrame);
-        kke::RigidWorld& w = m_rigid->world();
+        khy::RigidWorld& w = m_rigid->world();
         // Half a bay (1.75 m) toward the front: the ball hangs before the
         // middle of a brick panel, not before the steel column between two
         // (it hit the column, which only bends, and only chipped the
         // brick beside it; task 144c).
-        // KKE_DESTRUCT_CRANE_SHIFT=m moves it along the wall for headless clips (0: square on the middle steel
+        // KHY_DESTRUCT_CRANE_SHIFT=m moves it along the wall for headless clips (0: square on the middle steel
         // column, to film it bend, task 27).
-        const float shift = std::getenv("KKE_DESTRUCT_CRANE_SHIFT") ? float(kke::toDouble(std::getenv("KKE_DESTRUCT_CRANE_SHIFT"))) : 1.75f;
+        const float shift = std::getenv("KHY_DESTRUCT_CRANE_SHIFT") ? float(khy::toDouble(std::getenv("KHY_DESTRUCT_CRANE_SHIFT"))) : 1.75f;
         m_crane.mast = glm::vec3(10.0f, 0.0f, -16.0f + shift);
         m_crane.yaw = 180.0f;
         m_crane.reach = 5.0f; // the ball hangs beside the building: run the trolley out to swing it in
         m_crane.ropeLength = 11.0f;
         const glm::vec3 tip = m_crane.mast + glm::vec3(-m_crane.reach, m_crane.height, 0.0f);
-        kke::RigidWorld::BodyDesc t;
-        t.shape = kke::RigidWorld::Shape::Sphere;
+        khy::RigidWorld::BodyDesc t;
+        t.shape = khy::RigidWorld::Shape::Sphere;
         t.radius = 0.15f;
-        t.motion = kke::RigidWorld::Motion::Kinematic;
+        t.motion = khy::RigidWorld::Motion::Kinematic;
         t.position = tip;
         m_crane.trolley = w.add(t);
-        kke::RigidWorld::BodyDesc b;
-        b.shape = kke::RigidWorld::Shape::Sphere;
+        khy::RigidWorld::BodyDesc b;
+        b.shape = khy::RigidWorld::Shape::Sphere;
         b.radius = m_craneBallRadius;
         b.mass = m_craneBallMass;
         b.position = tip - glm::vec3(0.0f, m_crane.ropeLength, 0.0f);
         b.friction = 0.4f;
         b.restitution = 0.05f;
         m_crane.ball = w.add(b);
-        kke::RigidWorld::JointDesc j;
-        j.type = kke::RigidWorld::JointType::Spring; // a rope: slack up to its length
+        khy::RigidWorld::JointDesc j;
+        j.type = khy::RigidWorld::JointType::Spring; // a rope: slack up to its length
         j.a = m_crane.trolley;
         j.b = m_crane.ball;
         j.anchor = tip;
@@ -691,15 +691,15 @@ void DestructionDemoModule::loadScene(int scene) {
         // A shop with a glass front 20 m ahead and 4 m to the left, and a
         // car 10 m behind you on that line, aimed straight at its window.
         addShop(glm::vec3(-4.0f, 0.0f, -14.0f));
-        kke::RigidWorld& w = m_rigid->world();
+        khy::RigidWorld& w = m_rigid->world();
         m_car.start = glm::vec3(-4.0f, m_car.size.y * 0.5f + 0.25f, 16.0f);
         // Its shell, a bit finer than a plate (a car door is ~1 mm steel).
-        m_car.shell = kke::Dents::box(m_car.size, 28);
+        m_car.shell = khy::Dents::box(m_car.size, 28);
         m_car.shell.maxDepth = 0.45f;
         m_car.uploaded = 0;
-        if (!m_car.mesh) m_car.mesh = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
-        kke::RigidWorld::BodyDesc d;
-        d.shape = kke::RigidWorld::Shape::Box;
+        if (!m_car.mesh) m_car.mesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
+        khy::RigidWorld::BodyDesc d;
+        d.shape = khy::RigidWorld::Shape::Box;
         d.halfExtents = m_car.size * 0.5f;
         d.mass = m_carMass;
         d.position = m_car.start;
@@ -713,7 +713,7 @@ void DestructionDemoModule::loadScene(int scene) {
         // of its bottom floors: the core goes first, then the outside, so
         // it falls in on itself.
         addBuilding(glm::vec3(0.0f, 0.0f, -18.0f), 4, 3, 3.0f, 1, 1.0f);
-        m_charges = kke_destruct::implosionCharges(m_frame, m_frameOrigin, m_chargedFloors, m_outerDelay);
+        m_charges = khy_destruct::implosionCharges(m_frame, m_frameOrigin, m_chargedFloors, m_outerDelay);
     } else if (m_scene == kSlab) {
         // The ground you stand on is one big concrete block over packed soil: break all of it (task 218-14).
         // You stand in the middle of it, grenades and C4 in hand, and chain explosions rain on it.
@@ -721,40 +721,40 @@ void DestructionDemoModule::loadScene(int scene) {
         if (m_player) m_player->teleport(glm::vec3(0.0f, m_slabTop + 0.1f, 6.0f));
         m_tool = kGrenade;
         m_chainLeft = 0.0f;
-        // KKE_DESTRUCT_CHAIN=rate: the chain explosions on from the start (crash hunts without the panel).
-        if (const char* e = std::getenv("KKE_DESTRUCT_CHAIN")) {
-            m_chainOn = kke::toDouble(e) > 0.0;
-            if (m_chainOn) m_chainRate = std::clamp(float(kke::toDouble(e)), 0.5f, 30.0f);
+        // KHY_DESTRUCT_CHAIN=rate: the chain explosions on from the start (crash hunts without the panel).
+        if (const char* e = std::getenv("KHY_DESTRUCT_CHAIN")) {
+            m_chainOn = khy::toDouble(e) > 0.0;
+            if (m_chainOn) m_chainRate = std::clamp(float(khy::toDouble(e)), 0.5f, 30.0f);
         }
     }
 }
 
 // A square slab of concrete, `thick` m deep, on a thin anchored layer of soil: every piece of it comes loose.
 void DestructionDemoModule::addSlab(const glm::vec3& centre, float side, float thick) {
-    std::vector<kke::StructurePart> parts;
-    std::vector<kke::RigidFracture::Material> mats(2);
-    kke::structureMaterial("concrete", mats[0]);
-    kke::structureMaterial("stone", mats[1]);
+    std::vector<khy::StructurePart> parts;
+    std::vector<khy::RigidFracture::Material> mats(2);
+    khy::structureMaterial("concrete", mats[0]);
+    khy::structureMaterial("stone", mats[1]);
     mats[1].name = "soil";
     mats[1].density = 1600.0f;
     const float soil = 0.1f;
-    kke::StructurePart slab;
+    khy::StructurePart slab;
     slab.centre = glm::vec3(0.0f, soil + thick * 0.5f, 0.0f);
     slab.size = glm::vec3(side, thick, side);
     slab.chunk = 0.6f;
     slab.seed = 71;
     parts.push_back(slab);
-    kke::StructurePart base;
+    khy::StructurePart base;
     base.centre = glm::vec3(0.0f, soil * 0.5f, 0.0f);
     base.size = glm::vec3(side, soil, side);
     base.material = 1;
     base.anchor = true;
     parts.push_back(base);
-    kke::StructureOptions so;
+    khy::StructureOptions so;
     so.maxPiecesPerPart = 2600;
-    kke::RigidBreakables::Options o;
+    khy::RigidBreakables::Options o;
     fractureOptions(o, so);
-    kke::RigidFracture f = kke::makeStructure(parts, mats, so);
+    khy::RigidFracture f = khy::makeStructure(parts, mats, so);
     m_slabPieces = f.chunks.size();
     std::vector<glm::vec3> colors;
     colors.reserve(f.chunks.size());
@@ -774,14 +774,14 @@ void DestructionDemoModule::addHouse(const glm::vec3& centre) {
     // Brick walls 0.3 m thick between steel corner posts, a steel ring beam
     // on top and a concrete roof. The walls stand on the ground.
     const float w = 6.0f, d = 4.5f, h = 2.8f, t = 0.3f, post = t, beam = 0.2f, roof = 0.2f;
-    std::vector<kke::RigidFracture::Material> mats(3);
-    kke::structureMaterial("brick", mats[0]);
-    kke::structureMaterial("steel", mats[1]);
-    kke::structureMaterial("concrete", mats[2]);
-    std::vector<kke::StructurePart> parts;
+    std::vector<khy::RigidFracture::Material> mats(3);
+    khy::structureMaterial("brick", mats[0]);
+    khy::structureMaterial("steel", mats[1]);
+    khy::structureMaterial("concrete", mats[2]);
+    std::vector<khy::StructurePart> parts;
     uint32_t seed = 31;
     auto part = [&](glm::vec3 c, glm::vec3 size, uint8_t mat, float chunk) {
-        kke::StructurePart p;
+        khy::StructurePart p;
         p.centre = c;
         p.size = size;
         p.material = mat;
@@ -799,12 +799,12 @@ void DestructionDemoModule::addHouse(const glm::vec3& centre) {
     for (float sz : { -1.0f, 1.0f }) part(glm::vec3(0.0f, h + beam * 0.5f, sz * (dz - t * 0.5f)), glm::vec3(w, beam, t), 1, 0.0f);
     for (float sx : { -1.0f, 1.0f }) part(glm::vec3(sx * (wx - t * 0.5f), h + beam * 0.5f, 0.0f), glm::vec3(t, beam, d - 2.0f * t), 1, 0.0f);
     part(glm::vec3(0.0f, h + beam + roof * 0.5f, 0.0f), glm::vec3(w, roof, d), 2, 1.2f);
-    kke::StructureOptions so;
+    khy::StructureOptions so;
     so.cell = 0.06f;
     so.maxPiecesPerPart = 400;
-    kke::RigidBreakables::Options o;
+    khy::RigidBreakables::Options o;
     fractureOptions(o, so);
-    kke::RigidFracture fr = kke::makeStructure(parts, mats, so);
+    khy::RigidFracture fr = khy::makeStructure(parts, mats, so);
     std::vector<glm::vec3> colors;
     colors.reserve(fr.chunks.size());
     for (const auto& c : fr.chunks) colors.push_back(colorOf(fr.materials[c.material].name));
@@ -826,7 +826,7 @@ void DestructionDemoModule::addStreet(const glm::vec3& centre) {
     m_streetCentre = centre;
     m_walkSpot = 0;
     m_walkHold = 0.0f;
-    kke_destruct::Street st = kke_destruct::street();
+    khy_destruct::Street st = khy_destruct::street();
     std::vector<glm::vec3> colors;
     colors.reserve(st.fracture.chunks.size());
     for (const auto& c : st.fracture.chunks) colors.push_back(colorOf(st.fracture.materials[c.material].name) * (0.92f + 0.16f * m_rng.unit()));
@@ -839,13 +839,13 @@ void DestructionDemoModule::addStreet(const glm::vec3& centre) {
 void DestructionDemoModule::addShop(const glm::vec3& centre) {
     // A one-room shop, brick under a concrete roof slab, its front a glass
     // window from the pavement to the lintel. Crates inside.
-    std::vector<kke::StructurePart> parts;
-    std::vector<kke::RigidFracture::Material> mats(2);
-    kke::structureMaterial("brick", mats[0]);
-    kke::structureMaterial("concrete", mats[1]);
+    std::vector<khy::StructurePart> parts;
+    std::vector<khy::RigidFracture::Material> mats(2);
+    khy::structureMaterial("brick", mats[0]);
+    khy::structureMaterial("concrete", mats[1]);
     const float W = 8.0f, D = 5.0f, H = 3.2f, t = 0.24f, sill = 0.0f, lintel = 0.6f, pier = 1.6f;
     auto part = [&](glm::vec3 c, glm::vec3 size, uint8_t mat, float chunk) {
-        kke::StructurePart p;
+        khy::StructurePart p;
         p.centre = c;
         p.size = size;
         p.material = mat;
@@ -861,11 +861,11 @@ void DestructionDemoModule::addShop(const glm::vec3& centre) {
     part({ -W * 0.5f + t * 0.5f, H * 0.5f, 0.0f }, { t, H, D - t }, 0, 0.6f);
     part({ W * 0.5f - t * 0.5f, H * 0.5f, 0.0f }, { t, H, D - t }, 0, 0.6f);
     part({ 0.0f, H + 0.1f, 0.0f }, { W, 0.2f, D + t }, 1, 1.2f);
-    kke::StructureOptions so;
+    khy::StructureOptions so;
     so.maxPiecesPerPart = 64;
-    kke::RigidBreakables::Options o;
+    khy::RigidBreakables::Options o;
     fractureOptions(o, so);
-    kke::RigidFracture fr = kke::makeStructure(parts, mats, so);
+    khy::RigidFracture fr = khy::makeStructure(parts, mats, so);
     std::vector<glm::vec3> colors;
     colors.reserve(fr.chunks.size());
     for (const auto& c : fr.chunks) colors.push_back(colorOf(fr.materials[c.material].name));
@@ -882,30 +882,30 @@ void DestructionDemoModule::addShop(const glm::vec3& centre) {
 }
 
 void DestructionDemoModule::launchCar() {
-    if (m_car.body == kke::RigidWorld::kNoBody || m_car.launched) return;
-    kke::RigidWorld& w = m_rigid->world();
+    if (m_car.body == khy::RigidWorld::kNoBody || m_car.launched) return;
+    khy::RigidWorld& w = m_rigid->world();
     m_car.launched = true;
     w.setVelocity(m_car.body, glm::vec3(0.0f, 0.0f, -m_carSpeed));
 }
 
 void DestructionDemoModule::updateCar() {
-    if (m_car.body == kke::RigidWorld::kNoBody) return;
-    kke::RigidWorld& w = m_rigid->world();
+    if (m_car.body == khy::RigidWorld::kNoBody) return;
+    khy::RigidWorld& w = m_rigid->world();
     // Where it hits something hard, its shell dents in along the blow, as
     // deep as the energy it lost there allows (a car's crumple zone takes
     // ~30 cm at 50 km/h), never past maxDepth.
     const glm::mat4 m = w.transform(m_car.body);
     const glm::mat4 inv = glm::inverse(m);
-    if (std::getenv("KKE_DESTRUCT_DEBUG") && m_car.launched) {
+    if (std::getenv("KHY_DESTRUCT_DEBUG") && m_car.launched) {
         std::printf("[destruct] car at %.2f %.2f %.2f v %.1f\n", double(m[3].x), double(m[3].y), double(m[3].z), double(glm::length(w.velocity(m_car.body))));
-        for (const kke::RigidWorld::Contact& c : m_rigid->frameContacts())
+        for (const khy::RigidWorld::Contact& c : m_rigid->frameContacts())
             if (c.a == m_car.body || c.b == m_car.body) {
                 uint32_t obj = 0;
                 const Stuff& st = stuffAt(c.a == m_car.body ? c.b : c.a, c.point, &obj, nullptr);
                 std::printf("   contact %s obj %u speed %.1f at %.2f %.2f %.2f\n", st.name, obj, double(c.speed), double(c.point.x), double(c.point.y), double(c.point.z));
             }
     }
-    for (const kke::RigidWorld::Contact& c : m_rigid->frameContacts()) {
+    for (const khy::RigidWorld::Contact& c : m_rigid->frameContacts()) {
         if (c.a != m_car.body && c.b != m_car.body) continue;
         if (c.speed < 2.0f) continue;
         const glm::vec3 into = glm::normalize(glm::mat3(inv) * (c.a == m_car.body ? c.normal : -c.normal)); // from the car out to what it hit... pushed back in
@@ -940,8 +940,8 @@ void DestructionDemoModule::updateCar() {
 }
 
 void DestructionDemoModule::updateCrane(float dt) {
-    if (m_crane.trolley == kke::RigidWorld::kNoBody) return;
-    kke::RigidWorld& w = m_rigid->world();
+    if (m_crane.trolley == khy::RigidWorld::kNoBody) return;
+    khy::RigidWorld& w = m_rigid->world();
     if (m_input) {
         // In the cab (interact): the walking stick drives the crane, R2 / L2
         // (left / right mouse) let the ball down and pull it up.
@@ -968,8 +968,8 @@ void DestructionDemoModule::updateCrane(float dt) {
             if (std::fabs(len - m_crane.ropeLength) > 1e-4f) {
                 m_crane.ropeLength = len;
                 w.removeJoint(m_crane.rope);
-                kke::RigidWorld::JointDesc j;
-                j.type = kke::RigidWorld::JointType::Spring;
+                khy::RigidWorld::JointDesc j;
+                j.type = khy::RigidWorld::JointType::Spring;
                 j.a = m_crane.trolley;
                 j.b = m_crane.ball;
                 j.anchor = glm::vec3(w.transform(m_crane.trolley)[3]);
@@ -989,40 +989,40 @@ void DestructionDemoModule::updateCrane(float dt) {
 // trolley, the wire and the wrecking ball hanging along the rope. The pack's pieces are placed by their bounds
 // (assets/kits/POLYGON_Construction.kit.json): a section is 6.89 m from its foot, the top's jib runs along its +z.
 void DestructionDemoModule::showCraneModels() {
-    auto* models = m_app->getModule<kke::ModelModule>();
+    auto* models = m_app->getModule<khy::ModelModule>();
     if (!models) return;
     if (!m_craneLook.tried) {
         m_craneLook.tried = true;
-        auto* scripts = m_app->getModule<kke::ScriptModule>();
-        auto load = [scripts](const char* name) { return scripts ? scripts->loadAsset(std::string("POLYGON_Construction/") + name) : kke::ModelModule::ModelId(0); };
+        auto* scripts = m_app->getModule<khy::ScriptModule>();
+        auto load = [scripts](const char* name) { return scripts ? scripts->loadAsset(std::string("POLYGON_Construction/") + name) : khy::ModelModule::ModelId(0); };
         m_craneLook.section = load("SM_Bld_Crane_Section_01");
         m_craneLook.top = load("SM_Bld_Crane_Top_01");
         m_craneLook.slide = load("SM_Bld_Crane_Slide_01");
         m_craneLook.wire = load("SM_Bld_Crane_Hook_Wire_01");
         m_craneLook.ball = load("SK_Veh_Crane_01_WreckingBall_01");
         if (!m_craneLook.section || !m_craneLook.top || !m_craneLook.ball)
-            kke::log::get(name())->info("crane: POLYGON_Construction's tower crane isn't installed here; the crane is drawn as boxes");
+            khy::log::get(name())->info("crane: POLYGON_Construction's tower crane isn't installed here; the crane is drawn as boxes");
         // The trolley runs under the jib, which sits high in the top piece (the soucouyant picture 2026-11-28: the trolley
         // hung metres under it). Measured from the mesh, not guessed: the lowest point of the jib out past 8 m along +z
         // (clear of the tower head); the trolley's top (0.61 m above its middle) goes there.
-        if (const kke::ModelData* top = m_craneLook.top ? models->model(m_craneLook.top) : nullptr) {
+        if (const khy::ModelData* top = m_craneLook.top ? models->model(m_craneLook.top) : nullptr) {
             float lowest = 1e9f;
-            for (const kke::ModelMesh& mesh : top->meshes)
-                for (const kke::ModelVertex& v : mesh.vertices)
+            for (const khy::ModelMesh& mesh : top->meshes)
+                for (const khy::ModelVertex& v : mesh.vertices)
                     if (v.position.z > 8.0f && v.position.z < 26.0f) lowest = std::min(lowest, v.position.y);
             if (lowest < 1e8f) {
                 m_craneJibDrop = lowest - 0.608f;
-                kke::log::get(name())->info("crane: the Synty jib's underside is {:.2f} m above the mast's top: the trolley runs there", lowest);
+                khy::log::get(name())->info("crane: the Synty jib's underside is {:.2f} m above the mast's top: the trolley runs there", lowest);
             }
         }
     }
     const bool can = m_craneLook.section && m_craneLook.top && m_craneLook.ball;
-    if (!can || m_crane.trolley == kke::RigidWorld::kNoBody || m_crane.ball == kke::RigidWorld::kNoBody) {
+    if (!can || m_crane.trolley == khy::RigidWorld::kNoBody || m_crane.ball == khy::RigidWorld::kNoBody) {
         hideCraneModels();
         return;
     }
     m_craneLook.have = true;
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     constexpr float kSection = 6.891f, kBallRadius = 0.751f, kChainTop = 1.953f, kWire = 6.853f;
     const int n = std::max(1, int(std::ceil(m_crane.height / kSection)));
     const float foot = m_crane.height - float(n) * kSection; // the lowest section a little into the ground
@@ -1058,7 +1058,7 @@ void DestructionDemoModule::showCraneModels() {
 }
 
 void DestructionDemoModule::hideCraneModels() {
-    auto* models = m_app ? m_app->getModule<kke::ModelModule>() : nullptr;
+    auto* models = m_app ? m_app->getModule<khy::ModelModule>() : nullptr;
     if (models) {
         for (auto id : m_craneLook.sections) models->remove(id);
         for (auto id : { m_craneLook.topInst, m_craneLook.slideInst, m_craneLook.wireInst, m_craneLook.ballInst })
@@ -1072,15 +1072,15 @@ void DestructionDemoModule::hideCraneModels() {
 // The cab's camera: round the crane like a third-person camera round a player, looking at the middle between the
 // boom's tip and the ball, so both the ball and what it is about to hit are in view. Never under the ground.
 void DestructionDemoModule::craneCamera(float /*dt*/) {
-    if (m_crane.trolley == kke::RigidWorld::kNoBody || !m_input) return;
-    kke::InputMap& in = m_input->map(0);
+    if (m_crane.trolley == khy::RigidWorld::kNoBody || !m_input) return;
+    khy::InputMap& in = m_input->map(0);
     const glm::vec2 look = in.axis2("look");
     m_craneCamYaw -= look.x * 0.15f;
     m_craneCamPitch = std::clamp(m_craneCamPitch + look.y * 0.12f, 3.0f, 75.0f);
     m_craneCamDist = std::clamp(m_craneCamDist - m_app->window().mouseState().scrollDelta * 2.5f, 10.0f, 80.0f); // the wheel brings it in
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     const glm::vec3 tip = glm::vec3(w.transform(m_crane.trolley)[3]);
-    const glm::vec3 ball = m_crane.ball != kke::RigidWorld::kNoBody ? glm::vec3(w.transform(m_crane.ball)[3]) : tip;
+    const glm::vec3 ball = m_crane.ball != khy::RigidWorld::kNoBody ? glm::vec3(w.transform(m_crane.ball)[3]) : tip;
     const glm::vec3 target = (tip + ball) * 0.5f;
     const float yaw = glm::radians(m_craneCamYaw), pitch = glm::radians(m_craneCamPitch);
     glm::vec3 eye = target + glm::vec3(std::sin(yaw) * std::cos(pitch), std::sin(pitch), std::cos(yaw) * std::cos(pitch)) * m_craneCamDist;
@@ -1094,13 +1094,13 @@ void DestructionDemoModule::craneCamera(float /*dt*/) {
 // each call asked it to cover all that distance in one short frame (Jolt's velocity = distance / dt): 2 to 5 times too fast,
 // then back: the crane shook, and at a few hundred fps the ball was thrown out of the world (task 218-15).
 void DestructionDemoModule::moveTrolley(float dt) {
-    if (m_crane.trolley == kke::RigidWorld::kNoBody) return;
+    if (m_crane.trolley == khy::RigidWorld::kNoBody) return;
     const float yaw = glm::radians(m_crane.yaw);
     const glm::vec3 tip = m_crane.mast + glm::vec3(std::cos(yaw) * m_crane.reach, m_crane.height + (m_craneLook.have ? m_craneJibDrop : 0.0f), std::sin(yaw) * m_crane.reach);
     m_rigid->world().moveKinematic(m_crane.trolley, tip, glm::quat(1.0f, 0.0f, 0.0f, 0.0f), std::max(dt, 1e-3f));
 }
 
-void DestructionDemoModule::fixedUpdate(const kke::FixedUpdateContext& ctx) { moveTrolley(ctx.fixedDt); }
+void DestructionDemoModule::fixedUpdate(const khy::FixedUpdateContext& ctx) { moveTrolley(ctx.fixedDt); }
 
 void DestructionDemoModule::detonate() {
     if (m_charges.empty() || m_sinceDetonate >= 0.0f) return;
@@ -1118,8 +1118,8 @@ void DestructionDemoModule::updateCharges(float dt) {
     // The charges due this step go off together (Demolition.cpp): one blast,
     // so the building (one body of hundreds of pieces) is rebuilt once.
     std::vector<glm::vec3> dust, at;
-    if (kke_destruct::fireDue(m_charges, m_sinceDetonate, *m_breakables, m_objects, m_chargePower, &dust, &at) == 0) return;
-    if (std::getenv("KKE_DESTRUCT_DEBUG")) std::printf("[destruct] %zu charges at %.2f s: %zu pieces to dust\n", at.size(), double(m_sinceDetonate), dust.size());
+    if (khy_destruct::fireDue(m_charges, m_sinceDetonate, *m_breakables, m_objects, m_chargePower, &dust, &at) == 0) return;
+    if (std::getenv("KHY_DESTRUCT_DEBUG")) std::printf("[destruct] %zu charges at %.2f s: %zu pieces to dust\n", at.size(), double(m_sinceDetonate), dust.size());
     for (const glm::vec3& d : dust)
         m_fx->smoke(d, glm::vec3(m_rng.range(-1.5f, 1.5f), m_rng.range(0.2f, 1.5f), m_rng.range(-1.5f, 1.5f)), glm::vec3(0.6f, 0.59f, 0.56f), 0.9f, 4.0f, 0.65f);
     for (const glm::vec3& c : at) {
@@ -1130,11 +1130,11 @@ void DestructionDemoModule::updateCharges(float dt) {
     }
 }
 
-void DestructionDemoModule::dustAt(kke::RigidWorld::BodyId hitter, float& lastDust, float now, float size) {
-    for (const kke::RigidWorld::Contact& c : m_rigid->frameContacts()) {
+void DestructionDemoModule::dustAt(khy::RigidWorld::BodyId hitter, float& lastDust, float now, float size) {
+    for (const khy::RigidWorld::Contact& c : m_rigid->frameContacts()) {
         if (c.speed < 3.0f || (c.a != hitter && c.b != hitter)) continue;
         if (now - lastDust < 0.15f) return;
-        const kke::RigidWorld::BodyId other = c.a == hitter ? c.b : c.a;
+        const khy::RigidWorld::BodyId other = c.a == hitter ? c.b : c.a;
         uint32_t object = 0;
         const Stuff& st = stuffAt(other, c.point, &object, nullptr);
         if (!object) continue;
@@ -1147,7 +1147,7 @@ void DestructionDemoModule::dustAt(kke::RigidWorld::BodyId hitter, float& lastDu
 }
 
 void DestructionDemoModule::buildPanel() {
-    auto* panel = m_app->getModule<kke::DemoPanelModule>();
+    auto* panel = m_app->getModule<khy::DemoPanelModule>();
     if (!panel) return;
     auto& s = panel->section("Destruction");
     s.note("The bar at the bottom says what every button does with the tool in your hands.");
@@ -1155,7 +1155,7 @@ void DestructionDemoModule::buildPanel() {
     s.text([this] { return lookingAt(); });
     s.text("Material range: a sample of every material the engine knows, each with its sign. Throw the ball, shoot or blow them up: each breaks its own way.").showIf([this] { return m_scene == kMaterials; });
     s.text("Fracture modes: two stone pillars with a thin waist low down. Hit the column of each high up: the left one breaks where it is hit, the right one knows its natural ways of breaking (Sellan et al. 2023) and gives at its waist.").showIf([this] { return m_scene == kModes; });
-    if (std::getenv("KKE_DESTRUCT_PANEL")) panel->setState(kke::DemoPanelModule::State::Open); // pictures with the panel open
+    if (std::getenv("KHY_DESTRUCT_PANEL")) panel->setState(khy::DemoPanelModule::State::Open); // pictures with the panel open
     s.choice("Scene", &m_scene, { "Field: the ball walls", "Field: the shooting range", "Wrecking ball crane", "Implosion", "Jackhammer: street", "Stunt car: shopfront", "Field: C4 the house", "Slab: the whole ground breaks", "Field: every material", "Field: fracture modes" }, [this] { loadScene(m_scene); });
     s.toggle("Steel frame building", &m_steelFrame, [this] { loadScene(m_scene); }).showIf([this] { return m_scene == kCrane; });
     s.text("C4: walk up to a wall; {fire} sticks a charge where the green one shows (up to 4), {use} sets them off.").showIf([this] { return m_tool == kC4; });
@@ -1169,7 +1169,7 @@ void DestructionDemoModule::buildPanel() {
     // Task 132e: how the hands hold it (the palms on the grips, the lean over it).
     s.toggle("Close view of the hands", &m_breakerHandView).showIf([this] { return m_tool == kJackhammer; });
     s.slider("Breaker distance", &m_breakerAhead, 0.35f, 0.7f, "%.2f m", {}, 0.01f).showIf([this] { return m_tool == kJackhammer; });
-    s.slider("Hand squeeze", &m_gripSqueezeMm, 0.0f, 6.0f, "%.1f mm", [this] { m_breakerGrip = kke::Equippable{}; }, 0.5f).showIf([this] { return m_tool == kJackhammer; });
+    s.slider("Hand squeeze", &m_gripSqueezeMm, 0.0f, 6.0f, "%.1f mm", [this] { m_breakerGrip = khy::Equippable{}; }, 0.5f).showIf([this] { return m_tool == kJackhammer; });
     s.slider("Lean limit", &m_maxLean, 0.0f, 45.0f, "%.0f deg", {}, 1.0f).showIf([this] { return m_tool == kJackhammer; });
     s.button("Launch the car", [this] { launchCar(); }).showIf([this] { return m_scene == kCar; });
     s.slider("Car speed", &m_carSpeed, 5.0f, 40.0f, "%.0f m/s", {}, 1.0f).showIf([this] { return m_scene == kCar; });
@@ -1182,12 +1182,12 @@ void DestructionDemoModule::buildPanel() {
     // How hard what comes down breaks up where it lands: 0 lands whole (a block a storey lower), more pancakes it.
     s.slider("Crush on landing", &m_landingCrush, 0.0f, 0.02f, "%.3f", [this] { loadScene(m_scene); }, 0.001f).showIf([this] { return m_scene == kImplode || m_scene == kCrane; });
     s.choice("Tool", &m_tool, { "Steel ball", "Pistol (9 mm)", "Rifle (7.62 mm)", "Jackhammer / breaker", ".50 rifle", "Grenade", "C4 breaching charge", "Impact grenade", "Sledgehammer" });
-    // The sledgehammer's real cracks (kke::RigidBreakables::crackHit): the engine's own settings, each with what it does.
+    // The sledgehammer's real cracks (khy::RigidBreakables::crackHit): the engine's own settings, each with what it does.
     s.text("Sledgehammer: walk up to a wall and {fire}. Each hit cuts the stone where it lands and opens the crack; hit the same spot again and it goes deeper and wider; once it is through, the next hit breaks the pieces out.").showIf([this] { return m_tool == kSledge; });
     s.slider("Sledgehammer power", &m_sledgePower, 0.2f, 4.0f, "x%.1f", {}, 0.1f).showIf([this] { return m_tool == kSledge; })
         .tip("How hard each blow is: harder blows cut more of the material round the hit.");
     if (m_breakables)
-        for (const kke::RigidBreakables::CrackField& f : kke::RigidBreakables::crackFields())
+        for (const khy::RigidBreakables::CrackField& f : khy::RigidBreakables::crackFields())
             s.slider(f.label, &(m_breakables->rigid().crack.*f.value), f.min, f.max, f.max <= 0.1f ? "%.3f" : "%.2f", {}, (f.max - f.min) / 100.0f)
                 .showIf([this] { return m_tool == kSledge; })
                 .tip(f.hint);
@@ -1229,9 +1229,9 @@ void DestructionDemoModule::buildPanel() {
 }
 
 void DestructionDemoModule::spawnChips(const glm::vec3& at, const glm::vec3& normal, const glm::vec3& incoming, const glm::vec3& color, int count, float size) {
-    kke::RigidWorld& w = m_rigid->world();
-    auto u = [this](kke::Rng&) { return m_rng.range(-1.0f, 1.0f); };
-    auto s01 = [this](kke::Rng&) { return m_rng.unit(); };
+    khy::RigidWorld& w = m_rigid->world();
+    auto u = [this](khy::Rng&) { return m_rng.range(-1.0f, 1.0f); };
+    auto s01 = [this](khy::Rng&) { return m_rng.unit(); };
     const glm::vec3 bounce = glm::length(incoming) > 1e-3f ? glm::reflect(glm::normalize(incoming), normal) : normal;
     for (int i = 0; i < count; ++i) {
         if (m_chips.size() >= kMaxChips) {
@@ -1241,8 +1241,8 @@ void DestructionDemoModule::spawnChips(const glm::vec3& at, const glm::vec3& nor
         Chip c;
         c.size = glm::vec3(size * (0.5f + s01(m_rng)), size * (0.4f + s01(m_rng) * 0.6f), size * (0.3f + s01(m_rng) * 0.5f));
         c.color = color * (0.85f + 0.3f * s01(m_rng));
-        kke::RigidWorld::BodyDesc d;
-        d.shape = kke::RigidWorld::Shape::Box;
+        khy::RigidWorld::BodyDesc d;
+        d.shape = khy::RigidWorld::Shape::Box;
         d.halfExtents = c.size * 0.5f;
         d.density = 2000.0f;
         d.position = at + normal * (size * 0.8f);
@@ -1253,23 +1253,23 @@ void DestructionDemoModule::spawnChips(const glm::vec3& at, const glm::vec3& nor
         d.debris = true;
         d.restitution = 0.2f;
         c.body = w.add(d);
-        if (c.body != kke::RigidWorld::kNoBody) m_chips.push_back(c);
+        if (c.body != khy::RigidWorld::kNoBody) m_chips.push_back(c);
     }
 }
 
-void DestructionDemoModule::onHit(const kke::Projectiles::Hit& h) {
+void DestructionDemoModule::onHit(const khy::Projectiles::Hit& h) {
     ++m_hits;
     m_trails.hit(h); // the last stretch of its streak, up to where it struck
     uint32_t object = 0, chunk = 0;
     const Stuff& st = stuffAt(h.body, h.point, &object, &chunk);
     // Stopped in it: the round stays there (not a shrapnel bit; not in steel, where it flattens and drops).
-    if (h.stopped && h.mass > 0.005f && !st.sparks && h.body != kke::RigidWorld::kNoBody)
+    if (h.stopped && h.mass > 0.005f && !st.sparks && h.body != khy::RigidWorld::kNoBody)
         m_rounds.add(m_rigid->world(), h.body, h.point, h.velocity, h.mass > 0.02f ? 1.8f : h.mass > 0.009f ? 1.1f : 0.75f);
     // What it sounds like: the stuff it hit, louder for more energy (not for
     // every shrapnel bit: the blast covers those).
     if (m_audio && h.mass > 0.005f)
         m_audio->playImpact(h.point, st.sound, std::clamp(h.energy / 3000.0f, 0.25f, 1.0f), uint32_t(m_hits), h.exit ? 0.6f : 1.0f);
-    if (std::getenv("KKE_DESTRUCT_DEBUG"))
+    if (std::getenv("KHY_DESTRUCT_DEBUG"))
         std::printf("[destruct] hit %s obj %u at %.2f %.2f %.2f n %.2f %.2f %.2f e %.0f J%s%s%s%s\n", st.name, object, double(h.point.x), double(h.point.y), double(h.point.z),
                     double(h.normal.x), double(h.normal.y), double(h.normal.z), double(h.energy), h.exit ? " exit" : "", h.through ? " through" : "",
                     h.ricochet ? " ricochet" : "", h.stopped ? " stopped" : "");
@@ -1308,7 +1308,7 @@ void DestructionDemoModule::onHit(const kke::Projectiles::Hit& h) {
         }
     }
     // Dust and chips, or sparks off metal.
-    kke::ParticleLibrary::Spot spot;
+    khy::ParticleLibrary::Spot spot;
     spot.position = h.point;
     spot.normal = h.normal;
     spot.scale = std::clamp(std::sqrt(e / 1500.0f), 0.35f, 1.6f);
@@ -1332,14 +1332,14 @@ void DestructionDemoModule::onHit(const kke::Projectiles::Hit& h) {
             const glm::vec3 ld = glm::normalize(glm::mat3(inv) * h.velocity);
             // What the round does to this plate (MaterialInfo::impact, physics research 8.2): the dent's depth from its
             // energy against the metal's yield and the plate's thickness, as wide as the round plus that depth.
-            const kke::MaterialInfo* m = kke::MaterialLibrary::shared().find(p.material);
-            kke::MaterialInfo::Impact blow;
+            const khy::MaterialInfo* m = khy::MaterialLibrary::shared().find(p.material);
+            khy::MaterialInfo::Impact blow;
             blow.mass = h.mass;
             blow.radius = 0.0045f;
             blow.speed = glm::length(h.velocity);
             blow.thickness = 2.0f * std::min({ p.halfSize.x, p.halfSize.y, p.halfSize.z });
             blow.size = 2.0f * std::max({ p.halfSize.x, p.halfSize.y, p.halfSize.z });
-            const kke::MaterialInfo::Response r = m ? m->impact(blow) : kke::MaterialInfo::Response{};
+            const khy::MaterialInfo::Response r = m ? m->impact(blow) : khy::MaterialInfo::Response{};
             const float depth = std::min(0.5f * p.dents.maxDepth, r.depth);
             const size_t torn = p.dents.tornTriangles();
             if (depth > 0.0f) p.dents.dent(lp, ld, std::max(r.radius, 0.02f), depth);
@@ -1381,7 +1381,7 @@ void DestructionDemoModule::dustFrom(const std::vector<Wear::Broke>& broke, cons
 // What a blast looks and sounds like: fireball, flash, boom, the camera
 // shaken (more when close), scorch marks round it.
 void DestructionDemoModule::boomAt(const glm::vec3& at, const glm::vec3& normal, float power) {
-    kke::ParticleLibrary::Spot spot;
+    khy::ParticleLibrary::Spot spot;
     spot.position = at;
     spot.normal = normal;
     spot.scale = std::clamp(power, 0.5f, 2.5f);
@@ -1396,15 +1396,15 @@ void DestructionDemoModule::boomAt(const glm::vec3& at, const glm::vec3& normal,
 }
 
 void DestructionDemoModule::explode(const glm::vec3& at) {
-    kke::RigidWorld& w = m_rigid->world();
-    kke::RigidBreakables& rb = m_breakables->rigid();
+    khy::RigidWorld& w = m_rigid->world();
+    khy::RigidBreakables& rb = m_breakables->rigid();
     const float p = m_grenadePower;
     // The blast breaks joints round it and throws what came loose.
     rb.blast(at, 700.0f * p, 1.8f * std::sqrt(p), 5.0f * p);
     // Pieces close to it are shattered outright.
     std::vector<std::pair<uint32_t, uint32_t>> close;
     for (uint32_t id : std::vector<uint32_t>(m_objects)) {
-        const kke::RigidFracture* f = rb.fracture(id);
+        const khy::RigidFracture* f = rb.fracture(id);
         for (uint32_t c = 0; f && c < f->chunks.size(); ++c) {
             if (!rb.chunkPresent(id, c)) continue;
             const glm::vec3 centre = glm::vec3(rb.chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f));
@@ -1413,7 +1413,7 @@ void DestructionDemoModule::explode(const glm::vec3& at) {
     }
     if (close.size() > 10) close.resize(10);
     for (const auto& [id, c] : close) {
-        const kke::RigidFracture* f = rb.fracture(id);
+        const khy::RigidFracture* f = rb.fracture(id);
         if (!f || !rb.chunkPresent(id, c)) continue;
         const glm::vec3 centre = glm::vec3(rb.chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f));
         const glm::vec3 out = glm::length(centre - at) > 1e-3f ? glm::normalize(centre - at) : glm::vec3(0.0f, 1.0f, 0.0f);
@@ -1426,10 +1426,10 @@ void DestructionDemoModule::explode(const glm::vec3& at) {
             dir = glm::vec3(m_rng.range(-1.0f, 1.0f), m_rng.range(-0.6f, 1.0f), m_rng.range(-1.0f, 1.0f));
         } while (glm::dot(dir, dir) < 0.05f || glm::dot(dir, dir) > 1.0f);
         dir = glm::normalize(dir);
-        m_shots->fire(at + dir * 0.06f, dir * 650.0f, kke::Projectiles::Type{ 0.003f, 0.004f, 40.0f, 1.0f, 2 });
+        m_shots->fire(at + dir * 0.06f, dir * 650.0f, khy::Projectiles::Type{ 0.003f, 0.004f, 40.0f, 1.0f, 2 });
     }
     // Loose things round it are thrown.
-    auto shove = [&](kke::RigidWorld::BodyId b) {
+    auto shove = [&](khy::RigidWorld::BodyId b) {
         const glm::vec3 d = glm::vec3(w.transform(b)[3]) - at;
         const float dist = glm::length(d);
         if (dist > 5.0f || dist < 1e-3f) return;
@@ -1438,7 +1438,7 @@ void DestructionDemoModule::explode(const glm::vec3& at) {
     for (auto b : m_crates) shove(b);
     for (const Ball& b : m_balls) shove(b.body);
     for (const Chip& c : m_chips) shove(c.body);
-    if (m_car.body != kke::RigidWorld::kNoBody) shove(m_car.body);
+    if (m_car.body != khy::RigidWorld::kNoBody) shove(m_car.body);
     m_fx->sparks(at, glm::vec3(0.0f, 1.0f, 0.0f), 60, 14.0f);
     boomAt(at, glm::vec3(0.0f, 1.0f, 0.0f), p);
     for (int k = 0; k < 6; ++k)
@@ -1449,7 +1449,7 @@ void DestructionDemoModule::explode(const glm::vec3& at) {
 void DestructionDemoModule::breach() {
     m_detonateIn = -1.0f;
     if (m_c4.empty()) return;
-    kke::RigidBreakables& rb = m_breakables->rigid();
+    khy::RigidBreakables& rb = m_breakables->rigid();
     const std::vector<C4> charges = m_c4;
     m_c4.clear();
     for (const C4& c : charges) {
@@ -1465,10 +1465,10 @@ void DestructionDemoModule::breach() {
         const glm::vec3 side = std::fabs(n.y) < 0.9f ? glm::normalize(glm::cross(glm::vec3(0.0f, 1.0f, 0.0f), n)) : glm::vec3(1.0f, 0.0f, 0.0f);
         const glm::vec3 up = glm::cross(n, side);
         const float a = m_breachSize * 0.5f, b = a * (std::fabs(n.y) < 0.9f ? 1.35f : 1.0f);
-        if (std::getenv("KKE_DESTRUCT_DEBUG"))
+        if (std::getenv("KHY_DESTRUCT_DEBUG"))
             std::printf("[destruct] C4 at %.2f %.2f %.2f facing %.2f %.2f %.2f\n", double(at.x), double(at.y), double(at.z), double(n.x), double(n.y), double(n.z));
         for (uint32_t id : std::vector<uint32_t>(m_objects)) {
-            const kke::RigidFracture* f = rb.fracture(id);
+            const khy::RigidFracture* f = rb.fracture(id);
             if (!f) continue;
             std::vector<uint32_t> inHole;
             std::vector<float> howFar;
@@ -1509,10 +1509,10 @@ void DestructionDemoModule::breach() {
                     ++crumbled;
                     continue;
                 }
-                const kke::RigidWorld::BodyId body = rb.bodyOf(id, k);
-                if (body != kke::RigidWorld::kNoBody && !rb.anchored(id, k)) m_rigid->world().setVelocity(body, throwIt);
+                const khy::RigidWorld::BodyId body = rb.bodyOf(id, k);
+                if (body != khy::RigidWorld::kNoBody && !rb.anchored(id, k)) m_rigid->world().setVelocity(body, throwIt);
             }
-            if (std::getenv("KKE_DESTRUCT_DEBUG")) std::printf("[destruct] breach: %zu pieces in the hole, %zu crumbled\n", inHole.size(), crumbled);
+            if (std::getenv("KHY_DESTRUCT_DEBUG")) std::printf("[destruct] breach: %zu pieces in the hole, %zu crumbled\n", inHole.size(), crumbled);
         }
         // The blast round the hole (task 218-3): the charge hurt only what it touched. Joints within
         // m_breachBlast m weaken (less the further off), what came loose is thrown, and loose things
@@ -1520,8 +1520,8 @@ void DestructionDemoModule::breach() {
         if (m_breachBlast > 0.0f) {
             const float power = std::max(0.7f, m_breachSize / 1.2f);
             rb.blast(at + n * 0.2f, 450.0f * power, m_breachBlast, 4.0f * power);
-            kke::RigidWorld& w = m_rigid->world();
-            auto shove = [&](kke::RigidWorld::BodyId bd) {
+            khy::RigidWorld& w = m_rigid->world();
+            auto shove = [&](khy::RigidWorld::BodyId bd) {
                 const glm::vec3 d = glm::vec3(w.transform(bd)[3]) - at;
                 const float dist = glm::length(d);
                 if (dist > m_breachBlast || dist < 1e-3f) return;
@@ -1530,7 +1530,7 @@ void DestructionDemoModule::breach() {
             for (auto bd : m_crates) shove(bd);
             for (const Ball& bl : m_balls) shove(bl.body);
             for (const Chip& ch : m_chips) shove(ch.body);
-            if (m_car.body != kke::RigidWorld::kNoBody) shove(m_car.body);
+            if (m_car.body != khy::RigidWorld::kNoBody) shove(m_car.body);
         }
         m_fx->sparks(at, n, 50, 12.0f);
         boomAt(at, n, std::max(0.7f, m_breachSize / 1.2f));
@@ -1551,7 +1551,7 @@ size_t DestructionDemoModule::piecesApart() const {
 
 void DestructionDemoModule::updateMarks() {
     if (!m_breakables) return;
-    kke::RigidBreakables& rb = m_breakables->rigid();
+    khy::RigidBreakables& rb = m_breakables->rigid();
     for (size_t i = 0; i < m_marks.size();) {
         Mark& k = m_marks[i];
         if (!k.object) {
@@ -1564,9 +1564,9 @@ void DestructionDemoModule::updateMarks() {
             m_app->removeDecal(k.decal);
             k.decal = 0;
             const glm::vec3 n = k.look.normal;
-            const kke::RigidWorld::RayHit h = m_rigid->world().raycastWithDebris(k.look.position + n * 0.05f, -n, 0.2f);
+            const khy::RigidWorld::RayHit h = m_rigid->world().raycastWithDebris(k.look.position + n * 0.05f, -n, 0.2f);
             uint32_t object = 0, chunk = 0;
-            if (h.hit && kke_destruct::pieceAt(rb, h.body, h.point, object, chunk)) {
+            if (h.hit && khy_destruct::pieceAt(rb, h.body, h.point, object, chunk)) {
                 const glm::mat4 t = rb.chunkTransform(object, chunk);
                 const glm::mat4 inv = glm::inverse(t);
                 k.look.position = h.point;
@@ -1599,33 +1599,33 @@ void DestructionDemoModule::updateMarks() {
 }
 
 void DestructionDemoModule::rebuildMeshes() {
-    kke::RigidWorld& w = m_rigid->world();
-    std::vector<kke::Vertex> v;
+    khy::RigidWorld& w = m_rigid->world();
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     // Only the lists that changed (else the GPU has them already): the
     // street still held only when something broke off it, the loose pieces
     // when they moved.
-    kke::Stopwatch piecesSw;
-    const std::vector<kke::Vertex> *held = nullptr, *loose = nullptr, *resting = nullptr, *glass = nullptr;
+    khy::Stopwatch piecesSw;
+    const std::vector<khy::Vertex> *held = nullptr, *loose = nullptr, *resting = nullptr, *glass = nullptr;
     const unsigned changed = m_breakables->meshLists(held, loose, resting, glass);
     m_piecesMs = piecesSw.ms();
     m_pieceVertices = held->size() + loose->size() + resting->size() + glass->size();
-    kke::Stopwatch uploadSw;
+    khy::Stopwatch uploadSw;
     const size_t most = std::max({ held->size(), loose->size(), resting->size(), glass->size() });
     if (m_soupIndices.size() < most) {
         const size_t had = m_soupIndices.size();
         m_soupIndices.resize(most);
         std::iota(m_soupIndices.begin() + std::ptrdiff_t(had), m_soupIndices.end(), uint32_t(had));
     }
-    auto send = [&](kke::DynamicMeshRenderer& to, const std::vector<kke::Vertex>& from) {
+    auto send = [&](khy::DynamicMeshRenderer& to, const std::vector<khy::Vertex>& from) {
         idx.assign(m_soupIndices.begin(), m_soupIndices.begin() + std::ptrdiff_t(from.size()));
         to.upload(from, idx);
     };
     m_listsSent = changed;
-    if (changed & kke::ScriptBreakables::kHeldBit) send(*m_solid, *held);
-    if (changed & kke::ScriptBreakables::kLooseBit) send(*m_loose, *loose);
-    if (changed & kke::ScriptBreakables::kRestBit) send(*m_rest, *resting);
-    if (changed & kke::ScriptBreakables::kGlassBit) send(*m_glass, *glass);
+    if (changed & khy::ScriptBreakables::kHeldBit) send(*m_solid, *held);
+    if (changed & khy::ScriptBreakables::kLooseBit) send(*m_loose, *loose);
+    if (changed & khy::ScriptBreakables::kRestBit) send(*m_rest, *resting);
+    if (changed & khy::ScriptBreakables::kGlassBit) send(*m_glass, *glass);
     idx.clear();
     m_uploadMs = uploadSw.ms();
     v.clear();
@@ -1636,7 +1636,7 @@ void DestructionDemoModule::rebuildMeshes() {
     idx.clear();
     for (auto b : m_crates) appendBox(v, idx, w.transform(b), glm::vec3(0.25f), glm::vec3(0.62f, 0.45f, 0.28f));
     for (const Post& p : m_statics) appendBox(v, idx, w.transform(p.body), p.half, glm::vec3(0.3f, 0.3f, 0.32f));
-    if (m_crane.trolley != kke::RigidWorld::kNoBody && !m_craneLook.have) {
+    if (m_crane.trolley != khy::RigidWorld::kNoBody && !m_craneLook.have) {
         // Mast, boom (and its counter-jib), trolley and rope, in crane yellow (Synty's crane when the pack is in).
         const glm::vec3 yellow(0.85f, 0.65f, 0.1f);
         const float yaw = glm::radians(m_crane.yaw);
@@ -1660,7 +1660,7 @@ void DestructionDemoModule::rebuildMeshes() {
             appendBox(v, idx, m, glm::vec3(0.025f, len * 0.5f, 0.025f), glm::vec3(0.15f));
         }
     }
-    if (m_car.body != kke::RigidWorld::kNoBody) {
+    if (m_car.body != khy::RigidWorld::kNoBody) {
         // Its wheels (not dented: they're hidden under it anyway).
         const glm::mat4 cm = w.transform(m_car.body);
         for (int k = 0; k < 4; ++k) {
@@ -1674,33 +1674,33 @@ void DestructionDemoModule::rebuildMeshes() {
     idx.clear();
     for (const Case& c : m_cases) appendBox(v, idx, w.transform(c.body), c.half, glm::vec3(0.78f, 0.58f, 0.25f));
     m_caseMesh->upload(v, idx);
-    if (m_car.body != kke::RigidWorld::kNoBody && m_car.uploaded != m_car.shell.version() + 1) {
-        std::vector<kke::Vertex> cv(m_car.shell.positions().size());
-        for (size_t i = 0; i < cv.size(); ++i) cv[i] = kke::Vertex{ m_car.shell.positions()[i], glm::vec3(0.75f, 0.12f, 0.1f), m_car.shell.normals()[i], glm::vec2(0.0f) };
+    if (m_car.body != khy::RigidWorld::kNoBody && m_car.uploaded != m_car.shell.version() + 1) {
+        std::vector<khy::Vertex> cv(m_car.shell.positions().size());
+        for (size_t i = 0; i < cv.size(); ++i) cv[i] = khy::Vertex{ m_car.shell.positions()[i], glm::vec3(0.75f, 0.12f, 0.1f), m_car.shell.normals()[i], glm::vec2(0.0f) };
         m_car.mesh->upload(cv, m_car.shell.indices());
         m_car.uploaded = m_car.shell.version() + 1;
     }
     for (Plate& p : m_plates)
         if (p.uploaded != p.dents.version()) {
-            std::vector<kke::Vertex> pv(p.dents.positions().size());
+            std::vector<khy::Vertex> pv(p.dents.positions().size());
             const glm::vec3 col = p.material == "steel" ? glm::vec3(0.36f, 0.37f, 0.4f) : colorOf(p.material);
-            for (size_t i = 0; i < pv.size(); ++i) pv[i] = kke::Vertex{ p.dents.positions()[i], col, p.dents.normals()[i], glm::vec2(0.0f) };
+            for (size_t i = 0; i < pv.size(); ++i) pv[i] = khy::Vertex{ p.dents.positions()[i], col, p.dents.normals()[i], glm::vec2(0.0f) };
             p.mesh->upload(pv, p.dents.indices());
             p.uploaded = p.dents.version();
         }
-    // Tracers: each bullet's whole path this frame, fading (kke::ShotTrails).
+    // Tracers: each bullet's whole path this frame, fading (khy::ShotTrails).
     v.clear();
     idx.clear();
     m_trails.build(m_app->camera().position, v, idx);
     m_tracerMesh->upload(v, idx);
-    // Bullets stuck where they stopped (kke::StuckRounds), following what they are in.
+    // Bullets stuck where they stopped (khy::StuckRounds), following what they are in.
     m_rounds.update(m_rigid->world());
     v.clear();
     idx.clear();
     m_rounds.build(m_rigid->world(), v, idx);
     m_roundMesh->upload(v, idx);
     // Crosshair: a small cross half a metre ahead of the eye.
-    const kke::Camera& cam = m_app->camera();
+    const khy::Camera& cam = m_app->camera();
     const glm::vec3 f = glm::normalize(cam.target - cam.position);
     const glm::vec3 r = glm::normalize(glm::cross(f, glm::vec3(0, 1, 0))), up = glm::cross(r, f);
     const glm::vec3 c = cam.position + f * 0.5f;
@@ -1709,7 +1709,7 @@ void DestructionDemoModule::rebuildMeshes() {
     auto bar = [&](const glm::vec3& along, const glm::vec3& across) {
         const uint32_t base = uint32_t(v.size());
         for (const glm::vec3& p : { c - along - across, c + along - across, c + along + across, c - along + across })
-            v.push_back(kke::Vertex{ p, glm::vec3(1.0f), -f, glm::vec2(1.0f, 0.0f) });
+            v.push_back(khy::Vertex{ p, glm::vec3(1.0f), -f, glm::vec2(1.0f, 0.0f) });
         idx.insert(idx.end(), { base, base + 1, base + 2, base, base + 2, base + 3, base, base + 2, base + 1, base, base + 3, base + 2 });
     };
     bar(r * 0.006f, up * 0.0008f);
@@ -1717,18 +1717,18 @@ void DestructionDemoModule::rebuildMeshes() {
     m_crosshair->upload(v, idx);
 }
 
-void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
+void DestructionDemoModule::update(const khy::UpdateContext& ctx) {
     m_app->camera().farPlane = std::max(m_app->camera().farPlane, 1200.0f); // the mountains round the yard (scripts/game.lua) are 150-450 m off
-    kke::Stopwatch sw;
+    khy::Stopwatch sw;
     const float dt = std::min(ctx.dt, 0.05f);
     m_hammering = false;
     reshapeTornPlates();
     if (m_input) {
         // Tools and scenes follow the d-pad, the number keys, LB/RB and Tab
-        // through kke::DemoControlsModule (defineInput).
-        // KKE_DESTRUCT_CAB=1: in the cab from the start, the camera turning round the crane (pictures of the orbit camera)
-        static const bool cabEnv = std::getenv("KKE_DESTRUCT_CAB") != nullptr;
-        const bool cabNow = cabEnv && m_scene == kCrane && !m_inCrane && m_crane.trolley != kke::RigidWorld::kNoBody;
+        // through khy::DemoControlsModule (defineInput).
+        // KHY_DESTRUCT_CAB=1: in the cab from the start, the camera turning round the crane (pictures of the orbit camera)
+        static const bool cabEnv = std::getenv("KHY_DESTRUCT_CAB") != nullptr;
+        const bool cabNow = cabEnv && m_scene == kCrane && !m_inCrane && m_crane.trolley != khy::RigidWorld::kNoBody;
         if (cabEnv && m_inCrane) m_craneCamYaw += 12.0f * dt;
         if (m_scene == kCrane && (pressed("interact") || cabNow)) {
             m_inCrane = !m_inCrane;
@@ -1743,7 +1743,7 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
             m_inCrane = false;
             if (m_player) m_player->setControlsTaken(false);
         }
-        if (m_scene == kImplode && pressed(kke::demo_controls::kUse)) detonate();
+        if (m_scene == kImplode && pressed(khy::demo_controls::kUse)) detonate();
         // The slab's rain of explosions, at random spots round the player on the block.
         if (m_scene == kSlab && m_chainOn && m_player) {
             m_chainLeft -= dt;
@@ -1757,11 +1757,11 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
         }
         // The second action: the detonator when charges are on (or the
         // implosion), else, with a gun in hand, a reload.
-        if (pressed(kke::demo_controls::kUse)) {
+        if (pressed(khy::demo_controls::kUse)) {
             if (gunTool() && m_c4.empty() && m_scene != kImplode) reloadGun();
             else armCharges(); // a beep from the detonator, then they go
         }
-        if (pressed(kke::demo_controls::kReset)) loadScene(m_scene);
+        if (pressed(khy::demo_controls::kReset)) loadScene(m_scene);
         m_cooldown -= dt;
         if (m_inCrane) {
             // the crane has the triggers (updateCrane)
@@ -1778,25 +1778,25 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
             fire();
         }
     }
-    // KKE_DESTRUCT_VIEW="x,y,z,tx,ty,tz": the camera fixed there, looking
+    // KHY_DESTRUCT_VIEW="x,y,z,tx,ty,tz": the camera fixed there, looking
     // at the target (headless checks and videos from a chosen side).
-    if (const char* e = std::getenv("KKE_DESTRUCT_VIEW")) {
+    if (const char* e = std::getenv("KHY_DESTRUCT_VIEW")) {
         float c[6] = {};
-        if (kke::parseFloats(e, c, 6) == 6) {
+        if (khy::parseFloats(e, c, 6) == 6) {
             m_app->camera().position = glm::vec3(c[0], c[1], c[2]);
             m_app->camera().target = glm::vec3(c[3], c[4], c[5]);
         }
     }
-    // KKE_DESTRUCT_AUTOFIRE=N: fire every N frames at the view's centre (headless runs).
-    static const int autofire = std::getenv("KKE_DESTRUCT_AUTOFIRE") ? kke::toInt(std::getenv("KKE_DESTRUCT_AUTOFIRE")) : 0;
+    // KHY_DESTRUCT_AUTOFIRE=N: fire every N frames at the view's centre (headless runs).
+    static const int autofire = std::getenv("KHY_DESTRUCT_AUTOFIRE") ? khy::toInt(std::getenv("KHY_DESTRUCT_AUTOFIRE")) : 0;
     // The env switches below count 60ths of a simulated second, not drawn frames (task 13, SimFrames.h).
-    static kke_destruct::SimFrames simFrames;
+    static khy_destruct::SimFrames simFrames;
     simFrames.advance(double(dt));
     const int frame = simFrames.frame();
     const auto every = [&](int n) { return simFrames.every(n); };
     const auto reached = [&](int n) { return simFrames.reached(n); };
-    // KKE_DESTRUCT_TOOL wins over the tool a scene picks, for headless runs.
-    static const int envTool = std::getenv("KKE_DESTRUCT_TOOL") ? std::clamp(kke::toInt(std::getenv("KKE_DESTRUCT_TOOL")), 0, int(kToolCount) - 1) : -1;
+    // KHY_DESTRUCT_TOOL wins over the tool a scene picks, for headless runs.
+    static const int envTool = std::getenv("KHY_DESTRUCT_TOOL") ? std::clamp(khy::toInt(std::getenv("KHY_DESTRUCT_TOOL")), 0, int(kToolCount) - 1) : -1;
     if (autofire > 0 && envTool >= 0) m_tool = envTool;
     if (autofire > 0 && every(autofire)) {
         if (m_scene == kCar) launchCar();
@@ -1804,16 +1804,16 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
     }
     if (autofire > 0 && m_tool == kJackhammer && m_scene != kCar) jackhammer(dt); // held the whole run
     if (autofire > 0 && m_tool == kJackhammer && m_scene == kStreet) streetWalk(dt);
-    // KKE_DESTRUCT_DETONATE=N: set the charges off at frame N; KKE_DESTRUCT_CRANE=m/s: run the trolley out by itself.
-    static const int detonateAt = std::getenv("KKE_DESTRUCT_DETONATE") ? kke::toInt(std::getenv("KKE_DESTRUCT_DETONATE")) : 0;
+    // KHY_DESTRUCT_DETONATE=N: set the charges off at frame N; KHY_DESTRUCT_CRANE=m/s: run the trolley out by itself.
+    static const int detonateAt = std::getenv("KHY_DESTRUCT_DETONATE") ? khy::toInt(std::getenv("KHY_DESTRUCT_DETONATE")) : 0;
     if (detonateAt > 0 && reached(detonateAt)) {
         detonate();
         breach();
     }
-    // KKE_DESTRUCT_HUNT=N (crash hunts, 218-1): every N frames six blasts on
+    // KHY_DESTRUCT_HUNT=N (crash hunts, 218-1): every N frames six blasts on
     // random pieces still standing plus one beside the player, while the
     // player walks about; the scene is rebuilt every 15 rounds.
-    static const int hunt = std::getenv("KKE_DESTRUCT_HUNT") ? kke::toInt(std::getenv("KKE_DESTRUCT_HUNT")) : 0;
+    static const int hunt = std::getenv("KHY_DESTRUCT_HUNT") ? khy::toInt(std::getenv("KHY_DESTRUCT_HUNT")) : 0;
     if (hunt > 0 && m_player) {
         static glm::vec3 walk(1.0f, 0.0f, 0.0f);
         if (every(120)) {
@@ -1824,10 +1824,10 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
         if (every(hunt)) {
             static int round = 0;
             if (++round % 15 == 0) loadScene(m_scene);
-            kke::RigidBreakables& rb = m_breakables->rigid();
+            khy::RigidBreakables& rb = m_breakables->rigid();
             std::vector<glm::vec3> spots;
             for (uint32_t id : m_objects) {
-                const kke::RigidFracture* f = rb.fracture(id);
+                const khy::RigidFracture* f = rb.fracture(id);
                 for (uint32_t c = 0; f && c < f->chunks.size(); ++c)
                     if (rb.chunkPresent(id, c)) spots.push_back(glm::vec3(rb.chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f)));
             }
@@ -1838,17 +1838,17 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
             std::fflush(stdout);
         }
     }
-    static const float craneSpin = std::getenv("KKE_DESTRUCT_CRANE") ? float(kke::toDouble(std::getenv("KKE_DESTRUCT_CRANE"))) : 0.0f;
+    static const float craneSpin = std::getenv("KHY_DESTRUCT_CRANE") ? float(khy::toDouble(std::getenv("KHY_DESTRUCT_CRANE"))) : 0.0f;
     m_crane.reach = std::clamp(m_crane.reach + craneSpin * dt, 4.0f, 18.0f);
-    // KKE_DESTRUCT_SWING=m/s[@frame]: at that frame (90 if not given) the
+    // KHY_DESTRUCT_SWING=m/s[@frame]: at that frame (90 if not given) the
     // wrecking ball is pushed away from the building at that speed; it
     // swings out on its rope and back into the building at about that speed
     // (11 m rope: about 3.3 s later), for recordings of a crane hit.
-    static const char* swingEnv = std::getenv("KKE_DESTRUCT_SWING");
-    static const float swingSpeed = swingEnv ? float(kke::toDouble(swingEnv)) : 0.0f;
-    static const int swingAt = swingEnv && std::strchr(swingEnv, '@') ? kke::toInt(std::strchr(swingEnv, '@') + 1) : 90;
-    if (swingSpeed > 0.0f && reached(swingAt) && m_scene == kCrane && m_crane.ball != kke::RigidWorld::kNoBody) {
-        kke::RigidWorld& w = m_rigid->world();
+    static const char* swingEnv = std::getenv("KHY_DESTRUCT_SWING");
+    static const float swingSpeed = swingEnv ? float(khy::toDouble(swingEnv)) : 0.0f;
+    static const int swingAt = swingEnv && std::strchr(swingEnv, '@') ? khy::toInt(std::strchr(swingEnv, '@') + 1) : 90;
+    if (swingSpeed > 0.0f && reached(swingAt) && m_scene == kCrane && m_crane.ball != khy::RigidWorld::kNoBody) {
+        khy::RigidWorld& w = m_rigid->world();
         // Straight out from the wall it hangs by (the building's side
         // nearest the ball), so it comes back square on.
         const glm::vec3 off = glm::vec3(w.transform(m_crane.ball)[3]) - m_frameOrigin;
@@ -1857,15 +1857,15 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
         w.setVelocity(m_crane.ball, away * swingSpeed);
         std::printf("[destruct] wrecking ball swung out at %.1f m/s at frame %d\n", double(swingSpeed), frame);
     }
-    // Task 144c: a crane clip (KKE_DESTRUCT_SWING) films the side the ball
+    // Task 144c: a crane clip (KHY_DESTRUCT_SWING) films the side the ball
     // hits, close in, instead of the front from where you start (the hit
     // was edge-on there and the building small). From the first frame, so
     // the clip never cuts: out past the wall the ball hangs by, a little
     // toward the front, at the hit's height, looking at the spot it hits.
-    // KKE_DESTRUCT_VIEW still wins; KKE_DESTRUCT_HITCAM=0 turns it off.
-    static const bool hitCam = swingSpeed > 0.0f && !std::getenv("KKE_DESTRUCT_VIEW") &&
-                               !(std::getenv("KKE_DESTRUCT_HITCAM") && kke::toInt(std::getenv("KKE_DESTRUCT_HITCAM")) == 0);
-    if (hitCam && m_scene == kCrane && m_crane.trolley != kke::RigidWorld::kNoBody) {
+    // KHY_DESTRUCT_VIEW still wins; KHY_DESTRUCT_HITCAM=0 turns it off.
+    static const bool hitCam = swingSpeed > 0.0f && !std::getenv("KHY_DESTRUCT_VIEW") &&
+                               !(std::getenv("KHY_DESTRUCT_HITCAM") && khy::toInt(std::getenv("KHY_DESTRUCT_HITCAM")) == 0);
+    if (hitCam && m_scene == kCrane && m_crane.trolley != khy::RigidWorld::kNoBody) {
         float half = 0.0f; // out to the building's outer columns
         for (const auto& c : m_frame.columns) half = std::max({ half, std::fabs(c.foot.x), std::fabs(c.foot.z) });
         const glm::vec3 rest = glm::vec3(m_rigid->world().transform(m_crane.trolley)[3]) - glm::vec3(0.0f, m_crane.ropeLength, 0.0f);
@@ -1886,9 +1886,9 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
     if (m_inCrane) craneCamera(dt);
     updateCharges(dt);
     updateCar();
-    if (std::getenv("KKE_DESTRUCT_DEBUG") && every(60))
+    if (std::getenv("KHY_DESTRUCT_DEBUG") && every(60))
         for (uint32_t id : m_objects) {
-            const kke::RigidFracture* f = m_breakables->rigid().fracture(id);
+            const khy::RigidFracture* f = m_breakables->rigid().fracture(id);
             size_t anchored = 0;
             float high = 0.0f;
             for (uint32_t c = 0; f && c < f->chunks.size(); ++c)
@@ -1904,17 +1904,17 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
     if ((autofire > 0 || detonateAt > 0 || craneSpin != 0.0f) && every(120))
         std::printf("[destruct] frame %d: %zu pieces apart, %zu hits, %zu holes, %zu chips, %zu thrown balls, %zu bullets flying\n", frame, piecesApart(), m_hits, m_marks.size(),
                     m_chips.size(), m_balls.size(), m_shots->shots().size());
-    if ((autofire > 0 || detonateAt > 0 || craneSpin != 0.0f || swingSpeed > 0.0f) && every(swingSpeed > 0.0f ? 15 : 120) && m_scene == kCrane && m_crane.ball != kke::RigidWorld::kNoBody) {
+    if ((autofire > 0 || detonateAt > 0 || craneSpin != 0.0f || swingSpeed > 0.0f) && every(swingSpeed > 0.0f ? 15 : 120) && m_scene == kCrane && m_crane.ball != khy::RigidWorld::kNoBody) {
         const glm::vec3 at = glm::vec3(m_rigid->world().transform(m_crane.ball)[3]);
         std::printf("[destruct] wrecking ball at %.1f %.1f %.1f, %.1f m/s, trolley %.1f m out\n", double(at.x), double(at.y), double(at.z),
                     double(glm::length(m_rigid->world().velocity(m_crane.ball))), double(m_crane.reach));
     }
     // The world has stepped (RigidBodyModule runs first): breakables
     // take this frame's hits, bullets fly.
-    kke::Stopwatch breakSw;
+    khy::Stopwatch breakSw;
     m_breakables->update(dt, m_rigid->frameContacts());
     const double breakMs = breakSw.ms();
-    kke::Stopwatch shotSw;
+    khy::Stopwatch shotSw;
     m_shots->step(dt);
     m_shotMs = std::max(shotSw.ms(), m_shotMs * 0.97);
     m_trails.flown(*m_shots);
@@ -1927,7 +1927,7 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
         for (size_t i = 0; i < dust.size() && i < 24; i += std::max<size_t>(1, dust.size() / 12))
             m_fx->smoke(dust[i], glm::vec3(0.0f, 0.4f, 0.0f), glm::vec3(0.55f, 0.52f, 0.48f), 0.12f, 1.0f, 0.45f);
     }
-    if (const size_t cuts = m_breakables->rigid().fracturesLastStep(); cuts && (std::getenv("KKE_DESTRUCT_DEBUG") || std::getenv("KKE_DESTRUCT_FRACTURE_LOG")))
+    if (const size_t cuts = m_breakables->rigid().fracturesLastStep(); cuts && (std::getenv("KHY_DESTRUCT_DEBUG") || std::getenv("KHY_DESTRUCT_FRACTURE_LOG")))
         std::printf("[destruct] fracture: %zu hits cut this frame, %zu pieces cut in all, %.2f ms\n", cuts, m_breakables->rigid().fracturePieces(),
                     m_breakables->rigid().fractureMsLastStep());
     {
@@ -1942,7 +1942,7 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
         g.fuse -= dt;
         g.age += dt;
         if (g.impact && g.age > 0.15f) {
-            for (const kke::RigidWorld::Contact& c : m_rigid->frameContacts())
+            for (const khy::RigidWorld::Contact& c : m_rigid->frameContacts())
                 if ((c.a == g.body || c.b == g.body) && !cosmetic(c.a == g.body ? c.b : c.a)) g.fuse = 0.0f;
             // A touch that started early (or wasn't reported) never shows up
             // again: one that has stopped in the air's place has landed.
@@ -1960,21 +1960,21 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
     m_breakables->crumbleSpeed = m_crumbleSpeed;
     m_breakables->rigid().maxDebris = size_t(m_scene == kStreet ? m_streetDebrisKept : m_debrisKept);
     // Under the breaker the heap is never still: each loose bit sleeps on its own once it is (task 132c).
-    m_breakables->rigid().restAfter = m_scene == kStreet ? kke_destruct::kStreetRestAfter : 0.0f;
+    m_breakables->rigid().restAfter = m_scene == kStreet ? khy_destruct::kStreetRestAfter : 0.0f;
     m_breakables->rigid().removeBelow = -10.0f; // fell through the yard: gone, not falling for ever
-    // KKE_DESTRUCT_DEBUG in the breach scene: what is in the hole's way and what landed outside.
+    // KHY_DESTRUCT_DEBUG in the breach scene: what is in the hole's way and what landed outside.
     // Once a simulated second, not once 60 frames: a benchmark run draws 190 frames a second and a video run 60, so "frame 120" was
     // 0.6 s after the blast in one and 2 s in the other, with the pieces still in the hole in the first (A.13: 0 of 9 rays against 9 of 9).
     static double breachClock = 0.0, breachLogged = 0.0;
     breachClock += double(dt);
-    static const bool breachDebug = std::getenv("KKE_DESTRUCT_DEBUG") != nullptr;
+    static const bool breachDebug = std::getenv("KHY_DESTRUCT_DEBUG") != nullptr;
     const bool breachLog = breachDebug && m_scene == kBreach && breachClock - breachLogged >= 1.0;
     if (breachLog) breachLogged = breachClock;
     if (breachLog) {
         size_t blocking = 0, outside = 0, inside = 0;
-        kke::RigidBreakables& rb = m_breakables->rigid();
+        khy::RigidBreakables& rb = m_breakables->rigid();
         for (uint32_t id : m_breakables->ids()) {
-            const kke::RigidFracture* f = rb.fracture(id);
+            const khy::RigidFracture* f = rb.fracture(id);
             for (uint32_t k = 0; f && k < f->chunks.size(); ++k) {
                 if (!rb.chunkPresent(id, k)) continue;
                 const glm::vec3 c = glm::vec3(rb.chunkTransform(id, k) * glm::vec4(f->chunks[k].centre, 1.0f));
@@ -1989,20 +1989,20 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
         for (float y : { 1.0f, 1.3f, 1.6f })
             for (float x : { -0.25f, 0.0f, 0.25f }) {
                 ++rays;
-                const kke::RigidWorld::RayHit h = m_rigid->world().raycast(glm::vec3(x, y, 1.0f), glm::vec3(0.0f, 0.0f, -1.0f), 3.0f);
+                const khy::RigidWorld::RayHit h = m_rigid->world().raycast(glm::vec3(x, y, 1.0f), glm::vec3(0.0f, 0.0f, -1.0f), 3.0f);
                 if (!h.hit || h.distance > 1.75f) ++through;
             }
         std::printf("[destruct] t=%.1f s (frame %d) breach: %zu pieces in the hole's way, %zu landed outside, %zu inside, %d of %d rays through the hole\n",
                     breachClock, frame, blocking, outside, inside, through, rays);
     }
-    kke::RigidWorld& w = m_rigid->world();
-    // KKE_DESTRUCT_CONTACTS=1: every second, the contacts loud enough to be
+    khy::RigidWorld& w = m_rigid->world();
+    // KHY_DESTRUCT_CONTACTS=1: every second, the contacts loud enough to be
     // heard (over 0.8 m/s) and the fastest of them (what keeps ringing).
-    static const bool contactLog = std::getenv("KKE_DESTRUCT_CONTACTS") != nullptr;
+    static const bool contactLog = std::getenv("KHY_DESTRUCT_CONTACTS") != nullptr;
     if (contactLog) {
         static size_t loud = 0;
-        static kke::RigidWorld::Contact top;
-        for (const kke::RigidWorld::Contact& c : m_rigid->frameContacts())
+        static khy::RigidWorld::Contact top;
+        for (const khy::RigidWorld::Contact& c : m_rigid->frameContacts())
             if (c.speed > 0.8f) {
                 ++loud;
                 if (c.speed > top.speed) top = c;
@@ -2012,9 +2012,9 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
             std::printf("[destruct] frame %d: %zu bodies awake; ", frame, w.lastStepParts().awakeBodies);
             std::printf("%zu loud contacts this second; fastest %.2f m/s at %.2f %.2f %.2f bodies %u (object %u, %s) and %u (object %u, %s)\n", loud,
                         double(top.speed), double(top.point.x), double(top.point.y), double(top.point.z), unsigned(top.a), oa,
-                        top.a == kke::RigidWorld::kNoBody ? "-" : (w.mass(top.a) > 0.0f ? "dynamic" : "static/kinematic"), unsigned(top.b), ob,
-                        top.b == kke::RigidWorld::kNoBody ? "-" : (w.mass(top.b) > 0.0f ? "dynamic" : "static/kinematic"));
-            if (top.a != kke::RigidWorld::kNoBody && top.b != kke::RigidWorld::kNoBody)
+                        top.a == khy::RigidWorld::kNoBody ? "-" : (w.mass(top.a) > 0.0f ? "dynamic" : "static/kinematic"), unsigned(top.b), ob,
+                        top.b == khy::RigidWorld::kNoBody ? "-" : (w.mass(top.b) > 0.0f ? "dynamic" : "static/kinematic"));
+            if (top.a != khy::RigidWorld::kNoBody && top.b != khy::RigidWorld::kNoBody)
                 std::printf("[destruct]   their speeds now %.2f and %.2f m/s, spin %.1f and %.1f rad/s, masses %.1f and %.1f kg\n", double(glm::length(w.velocity(top.a))),
                             double(glm::length(w.velocity(top.b))), double(glm::length(w.angularVelocity(top.a))), double(glm::length(w.angularVelocity(top.b))),
                             double(w.mass(top.a)), double(w.mass(top.b)));
@@ -2024,9 +2024,9 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
     }
     // A ball slamming into a wall throws dust and chips off it.
     for (Ball& b : m_balls) dustAt(b.body, b.lastDust, b.age, 1.0f);
-    if (m_crane.ball != kke::RigidWorld::kNoBody) dustAt(m_crane.ball, m_crane.lastDust, m_time, 3.0f);
+    if (m_crane.ball != khy::RigidWorld::kNoBody) dustAt(m_crane.ball, m_crane.lastDust, m_time, 3.0f);
     // A ball landing on a plate dents it too.
-    for (const kke::RigidWorld::Contact& c : m_rigid->frameContacts())
+    for (const khy::RigidWorld::Contact& c : m_rigid->frameContacts())
         for (Plate& p : m_plates) {
             if (c.a != p.body && c.b != p.body) continue;
             for (const Ball& b : m_balls)
@@ -2037,14 +2037,14 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
                     const float e = 0.5f * m_ballMass * in * in;
                     const glm::vec3 ld = glm::normalize(glm::mat3(inv) * (p.body == c.a ? c.normal : -c.normal));
                     // What the ball does to this plate (MaterialInfo::impact): depth and width from the blow and the metal.
-                    const kke::MaterialInfo* m = kke::MaterialLibrary::shared().find(p.material);
-                    kke::MaterialInfo::Impact blow;
+                    const khy::MaterialInfo* m = khy::MaterialLibrary::shared().find(p.material);
+                    khy::MaterialInfo::Impact blow;
                     blow.mass = m_ballMass;
                     blow.radius = 0.15f;
                     blow.speed = in;
                     blow.thickness = 2.0f * std::min({ p.halfSize.x, p.halfSize.y, p.halfSize.z });
                     blow.size = 2.0f * std::max({ p.halfSize.x, p.halfSize.y, p.halfSize.z });
-                    const kke::MaterialInfo::Response r = m ? m->impact(blow) : kke::MaterialInfo::Response{};
+                    const khy::MaterialInfo::Response r = m ? m->impact(blow) : khy::MaterialInfo::Response{};
                     const float depth = r.depth;
                     const glm::vec3 local = glm::vec3(inv * glm::vec4(c.point, 1.0f));
                     const size_t torn = p.dents.tornTriangles();
@@ -2079,13 +2079,13 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
     updateTools(dt);
     placeHeld();
     m_fx->update(dt);
-    kke::Stopwatch meshSw;
+    khy::Stopwatch meshSw;
     rebuildMeshes();
     const double meshMs = meshSw.ms();
     m_ms = std::max(sw.ms(), m_ms * 0.97);
-    // KKE_DESTRUCT_PROFILE: where a frame's CPU time goes: averages over
+    // KHY_DESTRUCT_PROFILE: where a frame's CPU time goes: averages over
     // every 30 frames (and the worst of them), and any frame over 8 ms.
-    static const bool profile = std::getenv("KKE_DESTRUCT_PROFILE") != nullptr;
+    static const bool profile = std::getenv("KHY_DESTRUCT_PROFILE") != nullptr;
     if (profile) {
         const double demoMs = sw.ms();
         m_prof.physics += w.lastStepMs();
@@ -2095,9 +2095,9 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
         m_prof.upload += m_uploadMs;
         m_prof.demo += demoMs;
         m_prof.worst = std::max(m_prof.worst, w.lastStepMs() + demoMs);
-        m_prof.heldSent += (m_listsSent & kke::ScriptBreakables::kHeldBit) ? 1 : 0;
-        m_prof.looseSent += (m_listsSent & kke::ScriptBreakables::kLooseBit) ? 1 : 0;
-        m_prof.restSent += (m_listsSent & kke::ScriptBreakables::kRestBit) ? 1 : 0;
+        m_prof.heldSent += (m_listsSent & khy::ScriptBreakables::kHeldBit) ? 1 : 0;
+        m_prof.looseSent += (m_listsSent & khy::ScriptBreakables::kLooseBit) ? 1 : 0;
+        m_prof.restSent += (m_listsSent & khy::ScriptBreakables::kRestBit) ? 1 : 0;
         ++m_prof.frames;
         size_t bodies = 0;
         if (frame % 30 == 0 || demoMs > 8.0)
@@ -2116,46 +2116,46 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
     }
 }
 
-void DestructionDemoModule::render(const kke::RenderContext& ctx) {
+void DestructionDemoModule::render(const khy::RenderContext& ctx) {
     m_solid->draw(ctx, glm::mat4(1.0f), 0.0f, 0.8f);
     m_loose->draw(ctx, glm::mat4(1.0f), 0.0f, 0.8f);
     m_rest->draw(ctx, glm::mat4(1.0f), 0.0f, 0.8f);
     m_chipMesh->draw(ctx, glm::mat4(1.0f), 0.0f, 0.9f);
     m_crateMesh->draw(ctx, glm::mat4(1.0f), 0.0f, 0.7f);
     m_caseMesh->draw(ctx, glm::mat4(1.0f), 0.9f, 0.35f);
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     for (const Ball& b : m_balls) m_ballMesh->draw(ctx, w.transform(b.body) * glm::scale(glm::mat4(1.0f), glm::vec3(0.15f)), 0.9f, 0.3f);
-    if (m_crane.ball != kke::RigidWorld::kNoBody && !m_craneLook.have)
+    if (m_crane.ball != khy::RigidWorld::kNoBody && !m_craneLook.have)
         m_ballMesh->draw(ctx, w.transform(m_crane.ball) * glm::scale(glm::mat4(1.0f), glm::vec3(m_craneBallRadius)), 0.8f, 0.45f);
     for (const Plate& p : m_plates) p.mesh->draw(ctx, p.transform, 0.6f, 0.4f);
-    if (m_car.body != kke::RigidWorld::kNoBody) m_car.mesh->draw(ctx, w.transform(m_car.body), 0.5f, 0.3f); // car paint
+    if (m_car.body != khy::RigidWorld::kNoBody) m_car.mesh->draw(ctx, w.transform(m_car.body), 0.5f, 0.3f); // car paint
     m_roundMesh->draw(ctx, glm::mat4(1.0f), 0.85f, 0.35f);
     m_tracerMesh->draw(ctx, glm::mat4(1.0f), 0.0f, 1.0f);
     drawGlows(ctx);
     // The crosshair only with a gun or a throw in hand, or in first person.
     // Not while the tool wheel covers the middle of the screen (UiModule::crosshairCovered).
-    const auto* ui = m_app->getModule<kke::UiModule>();
+    const auto* ui = m_app->getModule<khy::UiModule>();
     const bool covered = ui && ui->crosshairCovered();
     if (!covered && (gunTool() || thrownTool() || (m_player && m_player->firstPerson()))) m_crosshair->draw(ctx, glm::mat4(1.0f), 0.0f, 1.0f);
 }
 
-void DestructionDemoModule::renderTranslucent(const kke::RenderContext& ctx) {
+void DestructionDemoModule::renderTranslucent(const khy::RenderContext& ctx) {
     m_glass->drawTranslucent(ctx);
     m_fx->draw(ctx);
 }
 
-void DestructionDemoModule::renderShadow(const kke::ShadowRenderContext& ctx) {
+void DestructionDemoModule::renderShadow(const khy::ShadowRenderContext& ctx) {
     m_solid->drawShadow(ctx);
     m_loose->drawShadow(ctx);
     m_rest->drawShadow(ctx);
     m_chipMesh->drawShadow(ctx);
     m_crateMesh->drawShadow(ctx);
     m_caseMesh->drawShadow(ctx);
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     for (const Ball& b : m_balls) m_ballMesh->drawShadow(ctx, w.transform(b.body) * glm::scale(glm::mat4(1.0f), glm::vec3(0.15f)));
-    if (m_crane.ball != kke::RigidWorld::kNoBody && !m_craneLook.have) m_ballMesh->drawShadow(ctx, w.transform(m_crane.ball) * glm::scale(glm::mat4(1.0f), glm::vec3(m_craneBallRadius)));
+    if (m_crane.ball != khy::RigidWorld::kNoBody && !m_craneLook.have) m_ballMesh->drawShadow(ctx, w.transform(m_crane.ball) * glm::scale(glm::mat4(1.0f), glm::vec3(m_craneBallRadius)));
     for (const Plate& p : m_plates) p.mesh->drawShadow(ctx, p.transform);
-    if (m_car.body != kke::RigidWorld::kNoBody) m_car.mesh->drawShadow(ctx, w.transform(m_car.body));
+    if (m_car.body != khy::RigidWorld::kNoBody) m_car.mesh->drawShadow(ctx, w.transform(m_car.body));
 }
 
-} // namespace kke_destruct
+} // namespace khy_destruct

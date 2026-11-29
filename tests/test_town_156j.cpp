@@ -14,7 +14,7 @@
 
 namespace {
 
-using namespace kke_crowd;
+using namespace khy_crowd;
 
 int households(const TownLayout& l) {
     int n = 0;
@@ -111,7 +111,7 @@ TEST(Town156j, OfficeTowersHaveFlatsOnTop) {
     const int withFlats = households(mixed), without = households(officesOnly);
     EXPECT_GT(withFlats, without + 60) << "the office row's top storeys are homes";
     int officePlaces = 0;
-    for (const TownPlace& p : mixed.places) officePlaces += p.kind == kke::LifePlaceKind::Office && p.desks > 0 ? 1 : 0;
+    for (const TownPlace& p : mixed.places) officePlaces += p.kind == khy::LifePlaceKind::Office && p.desks > 0 ? 1 : 0;
     EXPECT_GT(officePlaces, 4) << "and the floors under them are still offices";
     std::printf("[ 156j ] households: %d with flats on the towers (%d offices only)\n", withFlats, without);
     // Through the JSON and back.

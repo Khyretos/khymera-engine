@@ -1,19 +1,19 @@
-#include "kke/modules/DemoControlsModule.h"
-#include "kke/InputKeys.h"
+#include "khy/modules/DemoControlsModule.h"
+#include "khy/InputKeys.h"
 
-#include "kke/Application.h"
-#include "kke/Log.h"
-#include "kke/RmlTextSafety.h"
-#include "kke/TouchControls.h"
-#include "kke/modules/DemoPanelModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/OrbitCameraModule.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/Log.h"
+#include "khy/RmlTextSafety.h"
+#include "khy/TouchControls.h"
+#include "khy/modules/DemoPanelModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/OrbitCameraModule.h"
+#include "khy/modules/ScriptModule.h"
 
-#include "kke/LuaAux.h"
-#include "kke/modules/UiModule.h"
+#include "khy/LuaAux.h"
+#include "khy/modules/UiModule.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -21,7 +21,7 @@
 #include <fstream>
 #include <typeindex>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -44,7 +44,7 @@ const char* kBarRml = R"(
         /* Task 196 (Kees: the help panel took about 90% of the screen's width): a narrow, quiet card;
            a phone keeps the width it needs for thumbs. */
         .box { display: block; width: 46%; min-width: 440dp; max-width: 820dp; margin-left: auto; margin-right: auto; padding: 4dp 8dp; border-radius: 8dp; background-color: #0e1322b8; border: 1dp #2f3a5c; }
-        body.kke-phone .box { width: 92%; min-width: 0; }
+        body.khy-phone .box { width: 92%; min-width: 0; }
         .line { font-size: 15dp; padding: 1dp 0; }
         .line img { font-size: 15dp; }
         .basics { font-size: 12dp; color: #aab3cc; }
@@ -105,13 +105,13 @@ void DemoControlsModule::init(Application& app) {
         else if (!m.action(demo_controls::kBar)) {
             // Only the bar's own key: a vehicle demo keeps its layout.
             m.defineAction({ demo_controls::kBar, "Controls bar: big / small", "Menus" });
-            m.addBinding(InputModule::bind(demo_controls::kBar, InputModule::key(kke::Key::H)));
+            m.addBinding(InputModule::bind(demo_controls::kBar, InputModule::key(khy::Key::H)));
         }
     }
     applyLabels();
     // The wheel's pointing actions are off until it opens.
     for (int p = 0; p < m_input->players(); ++p) m_input->map(p).setContextEnabled(demo_controls::kWheelContext, false);
-    if (const char* bar = std::getenv("KKE_CONTROLS_BAR")) {
+    if (const char* bar = std::getenv("KHY_CONTROLS_BAR")) {
         const std::string b = bar;
         m_bar = b == "small" ? Bar::Small : b == "off" || b == "0" ? Bar::Hidden : Bar::Full;
         m_barChosen = true;
@@ -385,7 +385,7 @@ bool DemoControlsModule::mouseButtonDown(int button) const {
     if (!m_app) return false;
     // The window's state, fed by the events (and a replay's tape), not SDL's live mouse.
     const auto& ms = m_app->window().mouseState();
-    return button == kke::asInt(kke::MouseButton::Left) ? ms.leftButtonDown : button == kke::asInt(kke::MouseButton::Right) ? ms.rightButtonDown : button == kke::asInt(kke::MouseButton::Middle) && ms.middleButtonDown;
+    return button == khy::asInt(khy::MouseButton::Left) ? ms.leftButtonDown : button == khy::asInt(khy::MouseButton::Right) ? ms.rightButtonDown : button == khy::asInt(khy::MouseButton::Middle) && ms.middleButtonDown;
 }
 
 bool DemoControlsModule::clickOnUi(const std::string& action) const {
@@ -420,7 +420,7 @@ void DemoControlsModule::frameStart(const UpdateContext& ctx) {
     const InputMap& m = m_input->map(0);
     // Where the mouse was when a button went down decides whose click it is
     // for as long as it is held.
-    const bool anyDown = mouseButtonDown(kke::asInt(kke::MouseButton::Left)) || mouseButtonDown(kke::asInt(kke::MouseButton::Right)) || mouseButtonDown(kke::asInt(kke::MouseButton::Middle));
+    const bool anyDown = mouseButtonDown(khy::asInt(khy::MouseButton::Left)) || mouseButtonDown(khy::asInt(khy::MouseButton::Right)) || mouseButtonDown(khy::asInt(khy::MouseButton::Middle));
     if (!anyDown) m_mouseWasOnUi = mouseOnUi();
     // Keys typed into a text box (a search field) are not the game's.
     if (typing()) {
@@ -538,7 +538,7 @@ std::string DemoControlsModule::wheelRml() const {
 DemoControlsModule::Bar DemoControlsModule::shownBar() const {
     // On a touch screen the on-screen buttons carry their own labels and
     // the bar would cover the view of a phone held upright: no bar unless
-    // the demo or KKE_CONTROLS_BAR asks for one (task 135).
+    // the demo or KHY_CONTROLS_BAR asks for one (task 135).
     if (!m_barChosen && m_input && m_input->promptStyle(0) == PromptStyle::Touch) return Bar::Hidden;
     return m_bar;
 }
@@ -648,14 +648,14 @@ void DemoControlsModule::draw() {
 }
 
 void DemoControlsModule::writeReport() const {
-    const char* path = std::getenv("KKE_CONTROLS_REPORT");
+    const char* path = std::getenv("KHY_CONTROLS_REPORT");
     if (!path || !*path || !m_input) return;
     std::ofstream f(path);
     if (!f) {
         log::get(name())->warn("could not write the controls report to {}", path);
         return;
     }
-    f << "# Controls report (kke::DemoControlsModule)\n";
+    f << "# Controls report (khy::DemoControlsModule)\n";
     if (m_app) f << "demo: " << m_app->window().title() << "\n";
     std::vector<std::string> problems = audit();
     // Touch buttons that do nothing here (task 131b), shared layout only:
@@ -688,4 +688,4 @@ void DemoControlsModule::writeReport() const {
     for (const std::string& line : demo_controls::describe(m_input->map(0))) f << "  " << line << "\n";
 }
 
-} // namespace kke
+} // namespace khy

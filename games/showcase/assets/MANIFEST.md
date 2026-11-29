@@ -66,10 +66,10 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_City_Characters/FBX/Character.fbx` (2742.5 KB)
 - `sounds/Classic Arcade SFX Complete/Classic Arcade SFX Complete/Explosions/Explosion.wav` (65.1 KB)
 - `unity-store/Seamless - Procedural Texture Designer/Assets/Seamless/Examples/Pictures/Flower.png` (1253.4 KB)
-- `unity-store/RayFire for Unity - Obsolete/kke-baked/glass.png` (0.1 KB)
+- `unity-store/RayFire for Unity - Obsolete/khy-baked/glass.png` (0.1 KB)
 - `animations/mixamo/Hanging.fbx` (538.7 KB)
 - `unity-store/Fighter Pack Bundle FREE/Assets/ExplosiveLLC/Fighter Pack Bundle FREE/Fighters/Heavy Fighter Mecanim Animation Pack FREE/Characters/Heavy.FBX` (189.3 KB)
-- `unity-store/RayFire for Unity - Obsolete/kke-baked/ice.png` (0.1 KB)
+- `unity-store/RayFire for Unity - Obsolete/khy-baked/ice.png` (0.1 KB)
 - `unity-store/Undead Survivor Assets Pack/Assets/Undead Survivor/Icon.png` (2.9 KB)
 - `unity-store/Particle Pack Starter Assets/Assets/UnityTechnologies/ParticlePack/Shared/Sprites/Info.png` (18.0 KB)
 - `synty/POLYGON_Nature/Textures/Ground_Textures/Leaves.png` (2190.4 KB)
@@ -87,5 +87,5 @@ Made by `tools/project/gather_assets.py`.
 
 ## Named but not found (0)
 
-Made at run time, downloaded by `kke_assets`, or in a pack this machine doesn't have.
+Made at run time, downloaded by `khy_assets`, or in a pack this machine doesn't have.
 

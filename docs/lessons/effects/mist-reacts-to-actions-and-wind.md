@@ -20,8 +20,8 @@ settings:
   - name: mist.gust(origin, dir, strength, radius, spread)
     range: Lua
     does: an action's push
-  - name: KKE_DEMO_MIST
-    does: the 40 s four-shot proof run in kke_demo, with a FAIL line per shot
+  - name: KHY_DEMO_MIST
+    does: the 40 s four-shot proof run in khy_demo, with a FAIL line per shot
 proof: [showcase/rendering/task96b/]
 related: [effects/reactive-means-visible-motion, effects/mist-moves-heavy-not-like-water, effects/mist-costs-a-quarter-ms]
 ---

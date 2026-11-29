@@ -19,7 +19,7 @@ mods/
     maps/forest_camp.json     adds a new level
 ```
 
-Every file except `pack.json` (or `pack.yml`) and `kke.seal` sits where it would sit in the
+Every file except `pack.json` (or `pack.yml`) and `khy.seal` sits where it would sit in the
 game's own data folder. That is the Nexus Mods / Vortex convention (an
 archive's root is the game's data root), what a Steam Workshop item or a
 mod.io download unpacks to, and what anyone can make by copying a folder.
@@ -46,7 +46,7 @@ game in `dlc/`.
   "entitlement": "frost",
   "host_share": true,
   "multiplayer": "everyone",
-  "public_key": "64 hex digits from kke_seal keygen"
+  "public_key": "64 hex digits from khy_seal keygen"
 }
 ```
 
@@ -62,7 +62,7 @@ game in `dlc/`.
 | `entitlement` | DLC only: what the player must own. Empty = free |
 | `host_share` | DLC only: an owner hosting a session lends it to their guests |
 | `multiplayer` | `everyone` (default: gameplay, every player needs it) or `local` (a HUD, sounds, a texture pack: only this machine) |
-| `public_key` | The author's key; with a `kke.seal` it proves the files are theirs and unchanged |
+| `public_key` | The author's key; with a `khy.seal` it proves the files are theirs and unchanged |
 
 ### JSON or YAML
 
@@ -117,7 +117,7 @@ The player's choices live in `mods.json` (the in-game mods screen writes it;
 Vortex will too):
 
 ```json
-{ "format": "kke-modlist-1", "packs": [
+{ "format": "khy-modlist-1", "packs": [
   { "id": "weapons_plus", "enabled": true },
   { "id": "hats", "enabled": false }
 ] }
@@ -152,8 +152,8 @@ file more than one layer has, so the mods screen can show who overrides
 whom.
 
 ```cpp
-#include "kke/ContentPacks.h"
-namespace packs = kke::packs;
+#include "khy/ContentPacks.h"
+namespace packs = khy::packs;
 
 std::vector<packs::Problem> problems;
 auto found = packs::discover({ { gameDir / "mods", "mods" }, { gameDir / "dlc", "dlc" } }, &problems);
@@ -174,7 +174,7 @@ scripts.runFile(data.resolve("scripts/main.lua").string());
 
 Every game with scripts already uses its packs: `ScriptModule` scans
 `mods/` and `dlc/` next to the game's `scripts/` folder and `mods.json`
-beside them (`kke::Mods`, kke/Mods.h), and runs the mounted packs'
+beside them (`khy::Mods`, khy/Mods.h), and runs the mounted packs'
 `scripts/*.lua` with the game's. A pack's script replaces the game's of
 the same name (any case), a later pack's an earlier one's.
 
@@ -182,7 +182,7 @@ The game shell has a **Mods** page (on the title and pause menus once a
 pack is found): each pack with a switch, and under it "On" or why it isn't
 loaded ("needs a >= 2.0", "turned off"), plus any broken `pack.json`.
 Switching applies at once: the pack's scripts load or unload, and
-`mods.json` is saved. `KKE_MAIN_MENU=mods` opens it straight away
+`mods.json` is saved. `KHY_MAIN_MENU=mods` opens it straight away
 (screenshots, checks).
 
 A pack also replaces the game's other files by their path in the game's
@@ -200,14 +200,14 @@ when two packs change the same file. "Load before <pack>" under a pack moves
 it up one place and saves mods.json. DLC still mounts before every mod, and
 a pack's own `load_after` rules still apply.
 
-### kke_packs
+### khy_packs
 
 The command-line tool for modders and developers:
 
 ```bash
-kke_packs new mods/better_axe com.me.better_axe "Better axe"   # a pack.json to start from
-kke_packs check mods/better_axe                              # is pack.json right? is the seal?
-kke_packs order games/mygame/data --dlc games/mygame/dlc --mods mods --list mods.json --own frost
+khy_packs new mods/better_axe com.me.better_axe "Better axe"   # a pack.json to start from
+khy_packs check mods/better_axe                              # is pack.json right? is the seal?
+khy_packs order games/mygame/data --dlc games/mygame/dlc --mods mods --list mods.json --own frost
 ```
 
 `order` prints the mount order, every pack that didn't mount and why, and
@@ -220,14 +220,14 @@ DLC is a pack with `"kind": "dlc"` and an `entitlement`. Who owns what is
 the game's choice of source; the engine only asks "owned?":
 
 - **Kreative DRM** (docs/DRM.md): the licence's `dlc` extra lists what the
-  player bought: `kke_license issue ... --extra dlc=frost,maps`.
+  player bought: `khy_license issue ... --extra dlc=frost,maps`.
   `Entitlements::fromLicenseExtra` reads it.
 - **Steam**: the optional Steamworks module answers from Steam (#64).
 - **No DRM at all**: leave `entitlement` empty and the DLC is simply there
   for everyone who has the files.
 
 A game that sets `ResolveOptions::officialKey` (its developer key) only
-mounts DLC sealed with that key (`kke_seal sign dlc/frost dev.key`), so a
+mounts DLC sealed with that key (`khy_seal sign dlc/frost dev.key`), so a
 mod can't pass itself off as DLC. Selling DLC end to end is #67.
 
 ## Playing together with one copy
@@ -257,7 +257,7 @@ Fiction, host-owned heists in Payday 2. Khymera's version:
 | Where | How | Issue |
 |---|---|---|
 | **Nexus Mods** | Zip the pack folder (pack.json at the archive root) and upload it on the site. Vortex installs it into `mods/`. A Khymera game extension for Vortex is planned | #63 |
-| **Steam Workshop** | Optional Steamworks module (off by default: proprietary SDK, free for Steam games). Upload from the game or `kke_packs publish --steam` | #64 |
+| **Steam Workshop** | Optional Steamworks module (off by default: proprietary SDK, free for Steam games). Upload from the game or `khy_packs publish --steam` | #64 |
 | **mod.io** | Free, cross-platform (PC, consoles, phones), open-source SDK. Optional module | #65 |
 | **By hand** | Copy the folder into `mods/`. That's it | |
 
@@ -268,7 +268,7 @@ Fiction, host-owned heists in Payday 2. Khymera's version:
   code.
 - A pack can't read or replace anything outside the data folder, and
   symlinks in packs are ignored.
-- A `kke.seal` with the author's `public_key` shows a broken download or a
+- A `khy.seal` with the author's `public_key` shows a broken download or a
   tampered copy as a clear message, and that an update comes from the same
   author.
 - In multiplayer, the server decides what matters (docs/ANTI_CHEAT.md): a

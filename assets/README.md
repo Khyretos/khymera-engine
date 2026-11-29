@@ -2,7 +2,7 @@
 
 What every folder here expects, the naming conventions and how packs are
 found whatever their folder is called: [docs/ASSETS.md](../docs/ASSETS.md).
-Run `kke_assets` to see what the engine found and what each game needs.
+Run `khy_assets` to see what the engine found and what each game needs.
 
 | Folder | What | In git? |
 |---|---|---|
@@ -27,7 +27,7 @@ project's own; rules and how to swap the icon: [docs/BRANDING.md](../docs/BRANDI
 - `generated/` — every size and format the engine, the packages and the
   phones use, made by `make_icons.py` (never edit these by hand).
 - `banner.png` — README and store art (also made by `make_icons.py`).
-- `kreative-kompas-logo.svg` — the company logo; `kke/LogoMesh.h` builds its
+- `kreative-kompas-logo.svg` — the company logo; `khy/LogoMesh.h` builds its
   3D mesh from it (`tools/branding/make_logo_outlines.py`).
 
 ## Button prompts — `assets/prompts/xelu/`
@@ -46,7 +46,7 @@ Paid asset packs are licensed per user and **must never be committed**
 `assets/synty/`. Keep the names they came with
 (`POLYGON_Street_Racer_SourceFiles_v3` is fine, so is a name of your
 own: packs are recognised by their files too). Any layout works — the
-engine scans for them (`kke::AssetCatalog`, `kke/KnownPacks.h`):
+engine scans for them (`khy::AssetCatalog`, `khy/KnownPacks.h`):
 
     assets/synty/POLYGON_Prototype/Characters/SK_Character_Dummy_Male_01.fbx
     assets/synty/POLYGON_Prototype/StaticMeshes/...
@@ -58,7 +58,7 @@ files are ignored (FBX carries more data). Each pack's `Textures` folder
 and its `*_Texture_01` atlas are found automatically.
 
 **Or keep your packs anywhere** and point the engine at the folder that
-contains them: `KKE_ASSETS_DIR=/path/to/my/synty ./games/sandbox` (the older
-`KKE_SYNTY_DIR` also works). Without either, the demos search
+contains them: `KHY_ASSETS_DIR=/path/to/my/synty ./games/sandbox` (the older
+`KHY_SYNTY_DIR` also works). Without either, the demos search
 `assets/synty` upward from where you run them and from the executable's
 folder, and list every place they looked if nothing is found.

@@ -3,7 +3,7 @@
 // The crowd demo's town (demos/crowd_demo/README.md): a grid of city blocks
 // in POLYGON City pieces, the pavements people walk, the crossings they wait
 // at and the places they stop. Pure data, no GPU: CrowdDemoModule places the
-// pieces with ModelModule and hands the map and spots to kke::CrowdTown.
+// pieces with ModelModule and hands the map and spots to khy::CrowdTown.
 //
 // Every block is 6 x 6 tiles of 5 m (the pack's road and pavement tiles):
 // a ring of pavement round 4 x 4 tiles of shops, an office tower, the city
@@ -17,14 +17,14 @@
 // (docs/LIVING_TOWN.md "Buildings"). The suburb's blocks hold four detached
 // houses each, with pitched roofs, gardens, fences and hedges.
 
-#include "kke/BigCrowd.h"
-#include "kke/LifeSim.h"
+#include "khy/BigCrowd.h"
+#include "khy/LifeSim.h"
 
 #include "TownKit.h"
 #include "TownRules.h"
 #include "TownRegional.h"
 
-#include "kke/Blueprint.h"
+#include "khy/Blueprint.h"
 
 #include <functional>
 #include <memory>
@@ -36,7 +36,7 @@
 #include <string>
 #include <vector>
 
-namespace kke_crowd {
+namespace khy_crowd {
 
 struct TownPiece {
     std::string model;     // the pack's name, e.g. "SM_Env_Road_01"
@@ -59,7 +59,7 @@ struct TownPiece {
     // wall, depth into the room), so the demo can say when a model's own size differs.
     glm::vec2 planSize{ 0.0f };
     // Inside a floor plan's room (furniture, its small things, what stands on it, pictures): left out
-    // past the demo's interior distance (KKE_TOWN_INTERIOR_FAR).
+    // past the demo's interior distance (KHY_TOWN_INTERIOR_FAR).
     bool interior = false;
     // Task 156g: the pack its model is looked for in first (a room's or garden's things: POLYGON_Town),
     // and what its rule's ModelFit did (TownRules.h): turned this many degrees more, scaled this much.
@@ -101,17 +101,17 @@ struct TownBikePath {
     float width = 2.0f;
 };
 
-// A crossing's walk light: a lens lit red or green as its crossing's light (kke::CrowdTown::lightGreen).
+// A crossing's walk light: a lens lit red or green as its crossing's light (khy::CrowdTown::lightGreen).
 struct TownSignal {
     glm::vec3 pos{ 0.0f }; // the lens's middle, on the light box's face
     float yaw = 0.0f;      // degrees, as TownPiece: the lens faces its local +z
     int group = 0;         // the crossings it shows
 };
 
-// A building or an open space people go to (kke::LifeSim, TownLife.h): what it is and where its
+// A building or an open space people go to (khy::LifeSim, TownLife.h): what it is and where its
 // door is on the pavement. Its name, hours and jobs are TownLife's.
 struct TownPlace {
-    kke::LifePlaceKind kind = kke::LifePlaceKind::Home;
+    khy::LifePlaceKind kind = khy::LifePlaceKind::Home;
     glm::vec3 door{ 0.0f };   // on the pavement's walking line in front of it
     int homes = 0;            // Home: households in the flats over it
     int post = -1;            // a spot its outdoor worker stands at (the busker's pitch, behind the stand)
@@ -142,15 +142,15 @@ struct TownBuilding {
     int unit = 0;          // the building's first kit unit: its number, the same for the same seed
     glm::vec3 origin{ 0.0f }; // the plan's frame: cell (0, 0)'s corner in the town
     float yaw = 0.0f;         // degrees about that corner
-    kke::blueprint::Document doc;
+    khy::blueprint::Document doc;
     int handEdits = 0; // wall places the hand edits changed in this building (0: none, or none that fit)
 };
 
 struct TownLayout {
     std::vector<TownBuilding> buildings; // the buildings with plans, in the order they were made
     std::vector<TownPiece> pieces;
-    kke::CrowdWalkMap map;
-    std::vector<kke::CrowdSpot> spots;
+    khy::CrowdWalkMap map;
+    std::vector<khy::CrowdSpot> spots;
     std::vector<TownSignal> signals;
     std::vector<TownPlace> places;
     // The modular buildings (TownKit.h): their pieces and rooms, and the lights at night.
@@ -162,10 +162,10 @@ struct TownLayout {
     float pavementY = 0.0f;
     // A few points along the streets for the street-level camera (pavement height + 1.7 m).
     std::vector<glm::vec3> streetPath;
-    // The same through the suburb (task 156b, KKE_CROWD_VIEW=suburb): the road between it and the town,
+    // The same through the suburb (task 156b, KHY_CROWD_VIEW=suburb): the road between it and the town,
     // then back along the town's south edge. Empty without a suburb.
     std::vector<glm::vec3> suburbPath;
-    // The middle suburb block (KKE_CROWD_VIEW=block): its centre on the ground and its side in metres, for a camera that frames
+    // The middle suburb block (KHY_CROWD_VIEW=block): its centre on the ground and its side in metres, for a camera that frames
     // one block whole (rows of houses, yards, bike paths). `suburbBlockSide` is 0 without a suburb.
     glm::vec3 suburbBlock{ 0.0f };
     float suburbBlockSide = 0.0f;
@@ -177,30 +177,30 @@ struct TownOptions {
     int blocks = 5;          // blocks per side
     float tile = 5.0f;       // the pack's tile size
     uint64_t seed = 11;      // which shop where, how many floors
-    bool furnishFlats = true; // the flats' living rooms (seen through their windows); KKE_TOWN_FLATS=0 leaves them bare
+    bool furnishFlats = true; // the flats' living rooms (seen through their windows); KHY_TOWN_FLATS=0 leaves them bare
     // Task 156b (TownGrammar.h): every shops block cut into lots of their own widths, depths and
-    // heights (KKE_TOWN_VARIED=0: task 133's ring of twelve alike), and a suburb of detached houses
-    // with gardens along the south edge (KKE_TOWN_SUBURB=0: shops there, as before).
+    // heights (KHY_TOWN_VARIED=0: task 133's ring of twelve alike), and a suburb of detached houses
+    // with gardens along the south edge (KHY_TOWN_SUBURB=0: shops there, as before).
     bool varied = true;
     bool suburb = true;
     // Task 156c (FloorPlan.h): the houses and flats split into rooms with inside walls, doorways, a
     // stair and each room's furniture; flats over the wider shops reached by their own stair core
-    // (KKE_TOWN_PLANS=0: one furnished room a storey, as before).
+    // (KHY_TOWN_PLANS=0: one furnished room a storey, as before).
     bool plans = true;
-    // Task 206 (TownRegional.h): a regional style pack, "none" or "dutch" (KKE_TOWN_REGION): the suburb as rows of joined houses with
+    // Task 206 (TownRegional.h): a regional style pack, "none" or "dutch" (KHY_TOWN_REGION): the suburb as rows of joined houses with
     // front and back gardens, and a bike path beside every road.
     std::string region = "none";
-    // Task 156e (TownRules.h): each kind of generation's own rules (KKE_TOWN_RULES=<file> loads them).
+    // Task 156e (TownRules.h): each kind of generation's own rules (KHY_TOWN_RULES=<file> loads them).
     TownRules rules = defaultTownRules();
     // Task 156d (RoomClutter.h): each room's small things by WFC, what stands on the furniture, the
-    // pictures, and the back gardens' things (KKE_TOWN_DRESS=0: the furniture only, as 156e).
+    // pictures, and the back gardens' things (KHY_TOWN_DRESS=0: the furniture only, as 156e).
     bool dress = true;
-    // Task 158-9b (TownBlueprint.h): hand edits to a building's inside walls (kke/Blueprint.h), laid over its floor
+    // Task 158-9b (TownBlueprint.h): hand edits to a building's inside walls (khy/Blueprint.h), laid over its floor
     // plans as they are made, so a wall taken out stays out when the town is made again from the same seed. Asked
     // once for each building's unit number; null: none for that building. Empty function: none at all.
-    std::function<std::shared_ptr<const kke::blueprint::Edits>(int unit)> editsFor;
+    std::function<std::shared_ptr<const khy::blueprint::Edits>(int unit)> editsFor;
 };
 
 TownLayout buildTown(const TownOptions& options);
 
-} // namespace kke_crowd
+} // namespace khy_crowd

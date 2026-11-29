@@ -82,7 +82,7 @@ if VEL not in enemy_lua:
     sys.exit(f"{PAGE}: the enemy's script no longer has the line its mistake changes: {VEL}")
 mistaken = enemy_lua.replace("        " + VEL, mistake)
 COINS = [(2, 0), (4, 0), (4, -2), (4, -4), (2, -4)]  # lesson 0e's positions
-tmp = pathlib.Path(tempfile.mkdtemp(prefix="kke-lesson0f."))
+tmp = pathlib.Path(tempfile.mkdtemp(prefix="khy-lesson0f."))
 out = pathlib.Path(a.out) if a.out else tmp / "pictures"
 out.mkdir(parents=True, exist_ok=True)
 RIGHT, SPACE = (79, 1073741903), (44, 32)
@@ -127,7 +127,7 @@ hook.Add("Caught", "check_0f_caught", function()
   print(string.format("CAUGHT %d", frame))
 end)
 """)
-    lines = ["kke-input-tape 1"]
+    lines = ["khy-input-tape 1"]
     for frame, (sc, code), length in tape:
         lines += [f"{frame} keydown {sc} {code} 0 0", f"{frame + length} keyup {sc} {code} 0 0"]
     (project / "keys.tape").write_text("\n".join(lines) + "\n")
@@ -137,7 +137,7 @@ end)
     if shots:
         cmd += ["--shots", shots]
     for _ in range(3):  # another test may have taken the virtual display this one picked a moment before
-        r = subprocess.run(cmd, env=dict(os.environ, KKE_PROJECT_DIR=str(project)), capture_output=True, text=True, timeout=1200)
+        r = subprocess.run(cmd, env=dict(os.environ, KHY_PROJECT_DIR=str(project)), capture_output=True, text=True, timeout=1200)
         log = r.stdout + r.stderr
         if "SDL_Init failed" not in log:
             break

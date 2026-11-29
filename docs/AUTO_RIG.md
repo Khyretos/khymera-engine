@@ -1,24 +1,24 @@
 # Auto-rigging a body with no skeleton
 
-`kke::autoRigHumanoid` ([kke/AutoRig.h](../engine/include/kke/AutoRig.h))
+`khy::autoRigHumanoid` ([khy/AutoRig.h](../engine/include/khy/AutoRig.h))
 gives a humanoid mesh that has no bones (an OBJ export, a sculpt, a scan)
 the skeleton and skin weights of a reference rig, so it plays that rig's
-animation clips. The jiggle demo uses it when `KKE_JIGGLE_BODY` is a mesh with no skeleton
+animation clips. The jiggle demo uses it when `KHY_JIGGLE_BODY` is a mesh with no skeleton
 (its own body, `assets/bodies/vitruvian_voluptuous.glb`, brings Vitruvian's
 skeleton and skin weights and needs none): she runs, jumps and stops on the
 UAL clips like any rigged character.
 
 ```cpp
-#include "kke/AutoRig.h"
+#include "khy/AutoRig.h"
 
-kke::ModelData ual = kke::loadModel("assets/animations/UAL1_Standard.fbx");
-kke::ModelData body = kke::loadModel("my_body.obj");   // no bones
+khy::ModelData ual = khy::loadModel("assets/animations/UAL1_Standard.fbx");
+khy::ModelData body = khy::loadModel("my_body.obj");   // no bones
 // (an OBJ in centimetres: scale the vertices by 0.01 first; see below)
-const kke::AutoRigReport r = kke::autoRigHumanoid(body, ual);
+const khy::AutoRigReport r = khy::autoRigHumanoid(body, ual);
 if (!r.ok) log->warn("can't rig: {}", r.reason);                 // body is left as it was
 // body is now skinned, with UAL's bones, in UAL's T-pose:
-const kke::BoneMatch match = kke::matchBones(ual, body);
-body.animations = kke::retargetAnimations(ual, body, match);
+const khy::BoneMatch match = khy::matchBones(ual, body);
+body.animations = khy::retargetAnimations(ual, body, match);
 ```
 
 It takes about 25 ms for a 14 000-point body on one core, so it runs at

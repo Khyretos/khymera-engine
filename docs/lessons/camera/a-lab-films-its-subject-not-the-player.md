@@ -15,7 +15,7 @@ kees: "the bodies fill the frame, no player in the way (task 182c)"
 source: task 182c thread, 2026-11-16
 settings:
   - name: "Bodies lab panel: Lab camera (off: walk among them)"
-    does: "On by default; KKE_OPTION_LAB_CAMERA=0 starts with the player instead."
+    does: "On by default; KHY_OPTION_LAB_CAMERA=0 starts with the player instead."
 proof: [tests/test_soft_body_lab.cpp, showcase/physics/task182c/]
 related: [camera/close-up-frames-the-visible-part, performance/soft-bodies-wake-only-where-hit]
 ---

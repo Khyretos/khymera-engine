@@ -1,14 +1,14 @@
-#include "kke/VirtualPad.h"
-#include "kke/InputKeys.h"
+#include "khy/VirtualPad.h"
+#include "khy/InputKeys.h"
 
-#include "kke/InputDevices.h"
-#include "kke/Log.h"
+#include "khy/InputDevices.h"
+#include "khy/Log.h"
 
 #include <SDL3/SDL.h>
 
 #include <algorithm>
 
-namespace kke {
+namespace khy {
 
 VirtualPad::~VirtualPad() { detach(); }
 
@@ -104,4 +104,4 @@ void VirtualPad::setSensors(const float gyro[3], const float accel[3]) {
     SDL_SendJoystickVirtualSensorData(m_joystick, SDL_SENSOR_ACCEL, ns, accel, 3);
 }
 
-} // namespace kke
+} // namespace khy

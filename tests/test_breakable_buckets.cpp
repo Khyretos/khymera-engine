@@ -1,9 +1,9 @@
 // ScriptBreakables::meshBuckets: the pieces in small groups, each handed out again only when one of its pieces
 // changed (CB on heavy rubble 2026-11-26: every break re-sent one 868 000-vertex list of all the standing walls).
-#include "kke/MaterialLibrary.h"
-#include "kke/RigidWorld.h"
-#include "kke/ScriptBreakables.h"
-#include "kke/ScriptVM.h"
+#include "khy/MaterialLibrary.h"
+#include "khy/RigidWorld.h"
+#include "khy/ScriptBreakables.h"
+#include "khy/ScriptVM.h"
 
 #include <gtest/gtest.h>
 
@@ -15,8 +15,8 @@
 
 namespace {
 
-kke::RigidWorld::Settings single() {
-    kke::RigidWorld::Settings s;
+khy::RigidWorld::Settings single() {
+    khy::RigidWorld::Settings s;
     s.threads = 0;
     return s;
 }
@@ -35,14 +35,14 @@ const char* kWall = R"(
 )";
 
 struct Scene {
-    kke::RigidWorld w{ single() };
-    kke::ScriptBreakables sb{ w };
-    kke::ScriptVM vm;
+    khy::RigidWorld w{ single() };
+    khy::ScriptBreakables sb{ w };
+    khy::ScriptVM vm;
     std::map<uint64_t, size_t> shown; // what a renderer per bucket would hold: key -> vertices
     Scene() {
-        kke::RigidWorld::BodyDesc g;
-        g.shape = kke::RigidWorld::Shape::Box;
-        g.motion = kke::RigidWorld::Motion::Static;
+        khy::RigidWorld::BodyDesc g;
+        g.shape = khy::RigidWorld::Shape::Box;
+        g.motion = khy::RigidWorld::Motion::Static;
         g.halfExtents = glm::vec3(50.0f, 0.5f, 50.0f);
         g.position = glm::vec3(0.0f, -0.5f, 0.0f);
         w.add(g);
@@ -54,7 +54,7 @@ struct Scene {
             sb.update(1.0f / 60.0f, w.takeContacts());
         }
     }
-    std::vector<kke::ScriptBreakables::BucketChange> changed;
+    std::vector<khy::ScriptBreakables::BucketChange> changed;
     // Hands the changes to `shown`, as ScriptModule does; returns how many buckets changed.
     size_t take() {
         if (sb.meshBuckets(changed)) shown.clear();
@@ -83,7 +83,7 @@ TEST(BreakableBuckets, TheBucketsHoldEveryPieceAndOnlyChangedOnesComeAgain) {
     Scene t;
     ASSERT_TRUE(t.vm.runString(kWall, "level.lua"));
     t.step(60);
-    const std::vector<kke::Vertex>*held = nullptr, *loose = nullptr, *rest = nullptr, *glass = nullptr;
+    const std::vector<khy::Vertex>*held = nullptr, *loose = nullptr, *rest = nullptr, *glass = nullptr;
     t.sb.meshLists(held, loose, rest, glass);
     EXPECT_EQ(s.total(), held->size() + loose->size() + rest->size() + glass->size());
     // Standing still: nothing comes again.
@@ -110,7 +110,7 @@ TEST(BreakableBuckets, TheBucketsHoldEveryPieceAndOnlyChangedOnesComeAgain) {
 }
 
 TEST(BreakableBuckets, APictureOnAMaterialGoesOnTheOuterFacesInBucketsOfItsOwn) {
-    kke::MaterialLibrary& library = kke::MaterialLibrary::shared();
+    khy::MaterialLibrary& library = khy::MaterialLibrary::shared();
     library.reset();
     Scene s;
     s.sb.textured = true;
@@ -121,7 +121,7 @@ TEST(BreakableBuckets, APictureOnAMaterialGoesOnTheOuterFacesInBucketsOfItsOwn) 
     const size_t plain = s.total();
     for (const auto& c : s.changed) EXPECT_EQ(c.texture, 0u) << "no material has a picture yet";
     // A picture put on the bricks while the wall stands: its outer faces come again with it, 2 m a repeat.
-    kke::MaterialLook look;
+    khy::MaterialLook look;
     look.texture = "textures/brick.png";
     look.textureSize = 2.0f;
     look.textureTint = glm::vec3(1.0f, 0.5f, 0.25f);
@@ -132,7 +132,7 @@ TEST(BreakableBuckets, APictureOnAMaterialGoesOnTheOuterFacesInBucketsOfItsOwn) 
         if (!c.texture || !c.verts || c.verts->empty()) continue;
         EXPECT_EQ(s.sb.texturePath(c.texture), "textures/brick.png");
         pictured += c.verts->size();
-        for (const kke::Vertex& v : *c.verts) {
+        for (const khy::Vertex& v : *c.verts) {
             EXPECT_NEAR(v.color.g, 0.5f, 1e-5f) << "the tint is the vertex colour";
             // On a face looking along z the picture runs along x and up y (structure frame = world here).
             if (std::abs(v.normal.z) > 0.99f) {
@@ -156,7 +156,7 @@ TEST(BreakableBuckets, APictureOnAMaterialGoesOnTheOuterFacesInBucketsOfItsOwn) 
 
 TEST(BreakableBuckets, AModelsPictureStaysOnItWholeAndOnItsPieces) {
     // A 1 x 1 x 0.3 m box model with its own picture: the front face's picture runs 0.25..0.75, the rest 0.9.
-    auto look = std::make_shared<kke::BreakableLook>();
+    auto look = std::make_shared<khy::BreakableLook>();
     look->size = glm::vec3(1.0f, 1.0f, 0.3f);
     look->textures = { "/art/atlas.png" };
     const glm::vec3 h = look->size * 0.5f;
@@ -164,7 +164,7 @@ TEST(BreakableBuckets, AModelsPictureStaysOnItWholeAndOnItsPieces) {
                              { -h.x, -h.y, h.z },  { h.x, -h.y, h.z },  { -h.x, h.y, h.z },  { h.x, h.y, h.z } };
     const uint32_t idx[36] = { 4, 5, 6, 5, 7, 6, 0, 2, 1, 1, 2, 3, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5 };
     for (size_t i = 0; i < 36; ++i) {
-        kke::Vertex v{};
+        khy::Vertex v{};
         v.position = p[idx[i]];
         v.normal = glm::vec3(0.0f, 0.0f, 1.0f);
         v.color = glm::vec3(0.5f);
@@ -191,7 +191,7 @@ TEST(BreakableBuckets, AModelsPictureStaysOnItWholeAndOnItsPieces) {
     for (const auto& c : s.changed) {
         if (!c.texture || !c.verts) continue;
         EXPECT_EQ(s.sb.texturePath(c.texture), "/art/atlas.png");
-        for (const kke::Vertex& v : *c.verts) {
+        for (const khy::Vertex& v : *c.verts) {
             ++pictured;
             EXPECT_GE(v.uv.x, -1e-3f);
             EXPECT_LE(v.uv.x, 1.001f);

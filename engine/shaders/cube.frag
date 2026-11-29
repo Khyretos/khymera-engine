@@ -10,18 +10,18 @@ layout(location = 0) out vec4 outColor;
 
 #extension GL_GOOGLE_include_directive : require
 
-// Set 2: the material's own albedo texture -- see kke::Texture and
-// kke::Application's own default 1x1 white texture (bound here for
+// Set 2: the material's own albedo texture -- see khy::Texture and
+// khy::Application's own default 1x1 white texture (bound here for
 // any object that doesn't have a real one of its own), multiplied
 // into the vertex color: white * color = color.
 layout(set = 2, binding = 0) uniform sampler2D albedoTexture;
 
-#define KKE_TOON_KIND 2
+#define KHY_TOON_KIND 2
 #include "pbr_common.glsl"
 #include "camera_cutout.glsl"
 
 void main() {
-    // metallic over 1.5: a draw on a layer the see-through may hide (kke::Lighting::kSeeThroughMark); the mark comes off
+    // metallic over 1.5: a draw on a layer the see-through may hide (khy::Lighting::kSeeThroughMark); the mark comes off
     bool mayHide = fragMetallicRoughness.x > 1.5;
     vec2 metallicRoughness = mayHide ? fragMetallicRoughness - vec2(2.0, 0.0) : fragMetallicRoughness;
     // the camera's see-through (camera_cutout.glsl): anything not all there is blended in after (see_through_fade.frag)

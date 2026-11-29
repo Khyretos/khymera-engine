@@ -1,6 +1,6 @@
 #include "Roster.h"
 
-#include "kke/DataFile.h"
+#include "khy/DataFile.h"
 
 #include <nlohmann/json.hpp>
 
@@ -9,7 +9,7 @@
 
 namespace horde {
 
-// Numbers go through kke::datafile::number/as: YAML keeps "0.900000", "9e-1" and
+// Numbers go through khy::datafile::number/as: YAML keeps "0.900000", "9e-1" and
 // "-.5" as text, and a bad value throws datafile::BadValue, which HordeModule
 // reports with the file and line (task 160).
 
@@ -66,19 +66,19 @@ FoeType readFoe(const json& j, bool boss) {
     t.id = j.value("id", "");
     t.label = j.value("label", t.id);
     t.boss = boss;
-    t.share = std::max(0.0f, kke::datafile::number<float>(j, "share", 1.0f));
+    t.share = std::max(0.0f, khy::datafile::number<float>(j, "share", 1.0f));
     t.models = readArts(j, "models");
     t.weapons = readArts(j, "weapon");
     t.offhands = readArts(j, "offhand");
     if (j.contains("back")) t.back = readArt(j["back"]);
     if (j.contains("scale") && j["scale"].is_array() && j["scale"].size() == 2)
-        t.scale = { kke::datafile::as<float>(j["scale"][0]), kke::datafile::as<float>(j["scale"][1]) };
+        t.scale = { khy::datafile::as<float>(j["scale"][0]), khy::datafile::as<float>(j["scale"][1]) };
     t.health = j.value("health", boss ? 900.0f : 1.0f);
-    t.poise = kke::datafile::number<float>(j, "poise", 1.0f);
-    t.speed = kke::datafile::number<float>(j, "speed", 1.0f);
-    t.keep = kke::datafile::number<float>(j, "keep", 0.0f);
+    t.poise = khy::datafile::number<float>(j, "poise", 1.0f);
+    t.speed = khy::datafile::number<float>(j, "speed", 1.0f);
+    t.keep = khy::datafile::number<float>(j, "keep", 0.0f);
     if (j.contains("tint") && j["tint"].is_array() && j["tint"].size() == 3)
-        t.tint = { kke::datafile::as<float>(j["tint"][0]), kke::datafile::as<float>(j["tint"][1]), kke::datafile::as<float>(j["tint"][2]) };
+        t.tint = { khy::datafile::as<float>(j["tint"][0]), khy::datafile::as<float>(j["tint"][1]), khy::datafile::as<float>(j["tint"][2]) };
     if (j.contains("moves") && j["moves"].is_array())
         for (const json& m : j["moves"])
             if (m.is_object()) t.moves.push_back(readMove(m));
@@ -95,32 +95,32 @@ Move readMove(const json& j) {
     m.aimClips = strings(j, "aimClip");
     m.roarClips = strings(j, "roar");
     m.range = j.value("range", m.range);
-    m.minRange = kke::datafile::number<float>(j, "minRange", 0.0f);
+    m.minRange = khy::datafile::number<float>(j, "minRange", 0.0f);
     m.cooldown = j.value("cooldown", m.cooldown);
     m.projectile = j.value("projectile", "");
     m.speed = j.value("speed", m.speed);
-    m.splash = kke::datafile::number<float>(j, "splash", 0.0f);
-    m.homing = kke::datafile::number<float>(j, "homing", 0.0f);
-    m.count = std::max(1, kke::datafile::number<int>(j, "count", 1));
-    m.spread = kke::datafile::number<float>(j, "spread", 0.0f);
-    m.telegraph = kke::datafile::number<float>(j, "telegraph", 0.0f);
-    m.radius = kke::datafile::number<float>(j, "radius", 0.0f);
-    m.lunge = kke::datafile::number<float>(j, "lunge", 0.0f);
+    m.splash = khy::datafile::number<float>(j, "splash", 0.0f);
+    m.homing = khy::datafile::number<float>(j, "homing", 0.0f);
+    m.count = std::max(1, khy::datafile::number<int>(j, "count", 1));
+    m.spread = khy::datafile::number<float>(j, "spread", 0.0f);
+    m.telegraph = khy::datafile::number<float>(j, "telegraph", 0.0f);
+    m.radius = khy::datafile::number<float>(j, "radius", 0.0f);
+    m.lunge = khy::datafile::number<float>(j, "lunge", 0.0f);
     m.buff = j.value("buff", "");
-    m.duration = kke::datafile::number<float>(j, "duration", 0.0f);
-    m.amount = kke::datafile::number<float>(j, "amount", 0.0f);
+    m.duration = khy::datafile::number<float>(j, "duration", 0.0f);
+    m.amount = khy::datafile::number<float>(j, "amount", 0.0f);
     m.element = j.value("element", "");
     m.super = j.value("super", false);
-    m.charge = kke::datafile::number<float>(j, "charge", 0.0f);
+    m.charge = khy::datafile::number<float>(j, "charge", 0.0f);
 
-    kke::AttackDesc& a = m.hit;
-    a = kke::AttackDesc::light();
+    khy::AttackDesc& a = m.hit;
+    a = khy::AttackDesc::light();
     a.name = m.id;
     a.windup = j.value("windup", a.windup);
     a.active = j.value("active", a.active);
     a.recovery = j.value("recovery", a.recovery);
     a.damage = j.value("damage", a.damage);
-    a.staminaCost = kke::datafile::number<float>(j, "stamina", 0.0f);
+    a.staminaCost = khy::datafile::number<float>(j, "stamina", 0.0f);
     a.poiseDamage = j.value("poise", a.poiseDamage);
     a.reach = j.value("reach", a.reach);
     a.height = j.value("height", a.height);
@@ -247,13 +247,13 @@ bool Roster::readWaves(const json& j, std::string* error) {
         for (const json& w : j["waves"]) {
             if (!w.is_object()) continue;
             Wave wave;
-            wave.goblins = std::max(1, kke::datafile::number<int>(w, "goblins", wave.goblins));
-            wave.atOnce = std::max(1, kke::datafile::number<int>(w, "atOnce", wave.goblins));
-            wave.speed = std::clamp(kke::datafile::number<float>(w, "speed", 1.0f), 0.2f, 3.0f);
-            wave.health = std::clamp(kke::datafile::number<float>(w, "health", 1.0f), 0.1f, 20.0f);
+            wave.goblins = std::max(1, khy::datafile::number<int>(w, "goblins", wave.goblins));
+            wave.atOnce = std::max(1, khy::datafile::number<int>(w, "atOnce", wave.goblins));
+            wave.speed = std::clamp(khy::datafile::number<float>(w, "speed", 1.0f), 0.2f, 3.0f);
+            wave.health = std::clamp(khy::datafile::number<float>(w, "health", 1.0f), 0.1f, 20.0f);
             if (w.contains("mix") && w["mix"].is_object())
                 for (auto it = w["mix"].begin(); it != w["mix"].end(); ++it)
-                    wave.mix[it.key()] = std::max(0.0f, kke::datafile::as<float>(it.value())); // was skipped silently when not a number
+                    wave.mix[it.key()] = std::max(0.0f, khy::datafile::as<float>(it.value())); // was skipped silently when not a number
             waves.push_back(wave);
         }
     if (waves.empty()) {

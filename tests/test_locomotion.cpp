@@ -1,5 +1,5 @@
-#include "kke/Locomotion.h"
-#include "kke/SceneLoader.h"
+#include "khy/Locomotion.h"
+#include "khy/SceneLoader.h"
 
 #include <gtest/gtest.h>
 #include <glm/gtc/constants.hpp>
@@ -12,8 +12,8 @@
 
 namespace {
 
-using kke::Locomotion;
-using kke::RigidWorld;
+using khy::Locomotion;
+using khy::RigidWorld;
 
 constexpr float kDt = 1.0f / 60.0f;
 
@@ -382,7 +382,7 @@ TEST(Locomotion, BufferedJumpFiresOnLanding) {
     EXPECT_TRUE(jumped);
 }
 
-// kke_demo's parkour lane end to end, at 60 fps and at a slow 15 fps:
+// khy_demo's parkour lane end to end, at 60 fps and at a slow 15 fps:
 // vault the fence and the low wall, climb the block, drop off, sprint and
 // climb the 2.1 m ledge. "Go up" is pressed whenever the sensors see
 // something, as the demo's autopilot does.
@@ -429,19 +429,19 @@ struct TrailRun {
     glm::vec3 end{0.0f};
 };
 
-kke::SceneFile loadTrailScene(const char* name) {
+khy::SceneFile loadTrailScene(const char* name) {
     namespace fs = std::filesystem;
-    return kke::SceneFile::load((fs::path(KKE_SOURCE_DIR) / "assets" / "scenes" / (std::string(name) + ".scene.json")).string());
+    return khy::SceneFile::load((fs::path(KHY_SOURCE_DIR) / "assets" / "scenes" / (std::string(name) + ".scene.json")).string());
 }
 
-TrailRun runTrail(const kke::SceneFile& sc, const char* name, float stopZ) {
+TrailRun runTrail(const khy::SceneFile& sc, const char* name, float stopZ) {
     namespace fs = std::filesystem;
     TrailRun out;
-    kke::AssetCatalog cat = kke::AssetCatalog::scan((fs::path(KKE_SOURCE_DIR) / "assets/synty").string());
+    khy::AssetCatalog cat = khy::AssetCatalog::scan((fs::path(KHY_SOURCE_DIR) / "assets/synty").string());
     RigidWorld::Settings st;
     st.threads = 0;
     RigidWorld world(st);
-    kke::LoadedScene ls = kke::loadSceneCollision(sc, cat, world);
+    khy::LoadedScene ls = khy::loadSceneCollision(sc, cat, world);
     EXPECT_TRUE(ls.missing.empty()) << name << ": " << ls.missing.size() << " assets not found";
     RigidWorld::CharacterDesc cd;
     cd.position = sc.spawn;
@@ -469,8 +469,8 @@ TrailRun runTrail(const kke::SceneFile& sc, const char* name, float stopZ) {
 TrailRun runTrail(const char* name, float stopZ) { return runTrail(loadTrailScene(name), name, stopZ); }
 
 bool haveSyntyPacks() {
-    return std::filesystem::exists(std::filesystem::path(KKE_SOURCE_DIR) / "assets/synty/POLYGON_Nature_Source_Files") &&
-           std::filesystem::exists(std::filesystem::path(KKE_SOURCE_DIR) / "assets/synty/PolygonTown_Source_Files");
+    return std::filesystem::exists(std::filesystem::path(KHY_SOURCE_DIR) / "assets/synty/POLYGON_Nature_Source_Files") &&
+           std::filesystem::exists(std::filesystem::path(KHY_SOURCE_DIR) / "assets/synty/PolygonTown_Source_Files");
 }
 } // namespace
 
@@ -495,7 +495,7 @@ TEST(SceneTrails, TownBlockFence) {
 // plays the same: same fence, same single vault.
 TEST(SceneTrails, TownBlockAfterASaveRoundTrip) {
     if (!haveSyntyPacks()) GTEST_SKIP() << "Synty packs not in assets/synty/";
-    const kke::SceneFile resaved = kke::SceneFile::parse(loadTrailScene("town_block").toJson(), "resaved");
+    const khy::SceneFile resaved = khy::SceneFile::parse(loadTrailScene("town_block").toJson(), "resaved");
     TrailRun r = runTrail(resaved, "town_block (resaved)", 0.0f);
     EXPECT_EQ(r.vaults, 1);
     EXPECT_LT(r.end.z, 0.0f);
@@ -996,7 +996,7 @@ TEST(Locomotion, VaultsOverAThinWallFromAHang) {
 }
 
 // ---------------------------------------------------------------------------
-// ALS mantling (TraversalStyle::Als, kke/Mantle.h)
+// ALS mantling (TraversalStyle::Als, khy/Mantle.h)
 // ---------------------------------------------------------------------------
 
 namespace {
@@ -1032,7 +1032,7 @@ TEST(LocomotionAls, LowMantleOntoAChestHighBlock) {
     c.run(loco, go, 0.05f);
     ASSERT_EQ(loco.state(), Locomotion::State::Climb);
     ASSERT_TRUE(loco.mantling());
-    EXPECT_EQ(loco.mantle().type(), kke::MantleType::Low);
+    EXPECT_EQ(loco.mantle().type(), khy::MantleType::Low);
     EXPECT_EQ(loco.mantle().asset().clip, "ClimbUp_1m");
     float lastClip = -1.0f, lowest = 1e9f;
     const float startY = c.feet().y;
@@ -1061,7 +1061,7 @@ TEST(LocomotionAls, HighMantleOntoATallLedge) {
     go.goUp = true;
     c.run(loco, go, 0.05f);
     ASSERT_TRUE(loco.mantling()) << loco.probe(glm::vec3(0, 0, -1), loco.settings().sprintSensor).why;
-    EXPECT_EQ(loco.mantle().type(), kke::MantleType::High);
+    EXPECT_EQ(loco.mantle().type(), khy::MantleType::High);
     c.run(loco, Locomotion::Input{}, 2.0f);
     EXPECT_EQ(loco.state(), Locomotion::State::Ground);
     EXPECT_NEAR(c.feet().y, 1.8f, 0.06f);
@@ -1145,22 +1145,22 @@ TEST(LocomotionAls, ClimbUpFromAHangTakesTheHangMantle) {
     c.run(loco, up, 0.05f);
     ASSERT_EQ(loco.state(), Locomotion::State::Climb);
     ASSERT_TRUE(loco.mantling());
-    EXPECT_EQ(loco.mantle().type(), kke::MantleType::FromHang);
+    EXPECT_EQ(loco.mantle().type(), khy::MantleType::FromHang);
     for (int i = 0; i < 240 && loco.state() == Locomotion::State::Climb; ++i) c.run(loco, Locomotion::Input{}, kDt);
     EXPECT_EQ(loco.state(), Locomotion::State::Ground);
     EXPECT_NEAR(c.feet().y, 3.0f, 0.06f);
     EXPECT_LT(c.feet().z, -1.5f);
 }
 
-// ALS motion warping (kke/MotionWarp.h): the vault follows a clip's own
+// ALS motion warping (khy/MotionWarp.h): the vault follows a clip's own
 // rise and fall, bent onto the fence: past it, over it, and on the floor.
 namespace {
-std::shared_ptr<kke::WarpTrack> inPlaceVault() {
-    auto t = std::make_shared<kke::WarpTrack>();
+std::shared_ptr<khy::WarpTrack> inPlaceVault() {
+    auto t = std::make_shared<khy::WarpTrack>();
     t->clip = "Vault_Test";
     for (int i = 0; i <= 24; ++i) t->path.emplace_back(0.0f, 0.75f * std::sin(glm::pi<float>() * static_cast<float>(i) / 24.0f), 0.0f);
     t->obstacleHeight = 1.0f;
-    EXPECT_TRUE(kke::findVaultWindows(*t));
+    EXPECT_TRUE(khy::findVaultWindows(*t));
     return t;
 }
 } // namespace
@@ -1204,9 +1204,9 @@ TEST(LocomotionAls, WarpModeMantleEndsOnTheTop) {
     Course c;
     c.box({ 0, 0.5f, -2.5f }, { 2.0f, 0.5f, 1.5f }); // 1 m block, face at z = -1
     c.spawn({ 0, 0.01f, 0 });
-    auto set = std::make_shared<kke::MantleSet>(kke::MantleSet::defaults());
-    kke::MantleAsset& low = set->low;
-    low.follow = kke::MantleFollow::Warp;
+    auto set = std::make_shared<khy::MantleSet>(khy::MantleSet::defaults());
+    khy::MantleAsset& low = set->low;
+    low.follow = khy::MantleFollow::Warp;
     low.warp.path.clear();
     for (int i = 0; i <= 20; ++i) low.warp.path.emplace_back(0.0f, std::min(1.0f, 1.5f * static_cast<float>(i) / 20.0f), 0.0f);
     low.warp.windows = { { "frontLedge", 0.0f, 0.3f }, { "top", 0.3f, low.warp.duration() } };

@@ -4,24 +4,24 @@
 // player in split screen) and the engines' sound.
 
 #include "FlyingModule.h"
-#include "kke/Parse.h"
+#include "khy/Parse.h"
 
-#include "kke/Application.h"
-#include "kke/AudioMixer.h"
-#include "kke/DevTools.h"
-#include "kke/ImpactSynth.h"
-#include "kke/Log.h"
-#include "kke/Mood.h"
-#include "kke/ParticleEffects.h"
-#include "kke/SphereImpostors.h"
-#include "kke/Viewports.h"
-#include "kke/modules/AudioModule.h"
-#include "kke/modules/GameShellModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/LobbyModule.h"
-#include "kke/modules/NetModule.h"
-#include "kke/modules/UiModule.h"
-#include "kke/ui/Page.h"
+#include "khy/Application.h"
+#include "khy/AudioMixer.h"
+#include "khy/DevTools.h"
+#include "khy/ImpactSynth.h"
+#include "khy/Log.h"
+#include "khy/Mood.h"
+#include "khy/ParticleEffects.h"
+#include "khy/SphereImpostors.h"
+#include "khy/Viewports.h"
+#include "khy/modules/AudioModule.h"
+#include "khy/modules/GameShellModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/LobbyModule.h"
+#include "khy/modules/NetModule.h"
+#include "khy/modules/UiModule.h"
+#include "khy/ui/Page.h"
 
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -49,8 +49,8 @@ constexpr int kSampleRate = 48000;
 float yawToward(const glm::vec3& d) { return glm::degrees(std::atan2(d.x, -d.z)); }
 
 float envFloat(const char* name, float fallback) {
-    const char* v = kke::dev::env(name);
-    return v && *v ? static_cast<float>(kke::toDouble(v)) : fallback;
+    const char* v = khy::dev::env(name);
+    return v && *v ? static_cast<float>(khy::toDouble(v)) : fallback;
 }
 
 } // namespace
@@ -58,21 +58,21 @@ float envFloat(const char* name, float fallback) {
 FlyingModule::FlyingModule() = default;
 FlyingModule::~FlyingModule() = default;
 
-std::vector<kke::ModuleDependency> FlyingModule::dependencies() const {
-    return { { std::type_index(typeid(kke::InputModule)), true, "the flying controls: gamepad, keyboard and mouse, flight sticks" },
-             { std::type_index(typeid(kke::ModelModule)), false, "the Synty stunt plane (a built plane without it)" },
-             { std::type_index(typeid(kke::UiModule)), false, "the HUD and the pause menu" },
-             { std::type_index(typeid(kke::LobbyModule)), false, "the start menu: players join on any controller, pick a plane" },
-             { std::type_index(typeid(kke::NetModule)), false, "online flights: Host / Join in the start menu" },
-             { std::type_index(typeid(kke::AudioModule)), false, "the engines, the rings, crashes" } };
+std::vector<khy::ModuleDependency> FlyingModule::dependencies() const {
+    return { { std::type_index(typeid(khy::InputModule)), true, "the flying controls: gamepad, keyboard and mouse, flight sticks" },
+             { std::type_index(typeid(khy::ModelModule)), false, "the Synty stunt plane (a built plane without it)" },
+             { std::type_index(typeid(khy::UiModule)), false, "the HUD and the pause menu" },
+             { std::type_index(typeid(khy::LobbyModule)), false, "the start menu: players join on any controller, pick a plane" },
+             { std::type_index(typeid(khy::NetModule)), false, "online flights: Host / Join in the start menu" },
+             { std::type_index(typeid(khy::AudioModule)), false, "the engines, the rings, crashes" } };
 }
 
-void FlyingModule::init(kke::Application& app) {
+void FlyingModule::init(khy::Application& app) {
     m_app = &app;
-    m_input = app.getModule<kke::InputModule>();
-    m_models = app.getModule<kke::ModelModule>();
-    m_lobby = app.getModule<kke::LobbyModule>();
-    if (auto* shell = app.getModule<kke::GameShellModule>()) {
+    m_input = app.getModule<khy::InputModule>();
+    m_models = app.getModule<khy::ModelModule>();
+    m_lobby = app.getModule<khy::LobbyModule>();
+    if (auto* shell = app.getModule<khy::GameShellModule>()) {
         // In the air the flight's own pause menu has Start, Select and Esc
         // (it knows who pressed and can hand them another controller); its
         // Settings row opens the shared menus. On the start menu the shared
@@ -82,27 +82,27 @@ void FlyingModule::init(kke::Application& app) {
             if (m_phase != Phase::Lobby) backToLobby();
         };
     }
-    m_net = app.getModule<kke::NetModule>();
-    m_audio = app.getModule<kke::AudioModule>();
+    m_net = app.getModule<khy::NetModule>();
+    m_audio = app.getModule<khy::AudioModule>();
 
-    m_autopilot = kke::dev::flag("KKE_FLY_AUTOPILOT");
-    m_quitAfter = envFloat("KKE_FLY_QUIT", -1.0f);
-    m_defaultCpus = std::clamp(static_cast<int>(envFloat("KKE_FLY_CPUS", 3.0f)), 0, kke::Lobby::kMaxCpus);
-    m_stuntTime = std::max(10.0f, envFloat("KKE_FLY_STUNT_TIME", m_stuntTime));
-    m_netWait = std::max(0, static_cast<int>(envFloat("KKE_FLY_WAIT", 0.0f)));
-    if (const char* cam = kke::dev::env("KKE_FLY_CAMERA")) m_startCamera = std::string_view(cam) == "cockpit" ? 1 : std::string_view(cam) == "far" ? 2 : 0;
-    if (const char* bench = kke::dev::env("KKE_FLY_BENCH")) m_pileup = std::string_view(bench) == "pileup";
+    m_autopilot = khy::dev::flag("KHY_FLY_AUTOPILOT");
+    m_quitAfter = envFloat("KHY_FLY_QUIT", -1.0f);
+    m_defaultCpus = std::clamp(static_cast<int>(envFloat("KHY_FLY_CPUS", 3.0f)), 0, khy::Lobby::kMaxCpus);
+    m_stuntTime = std::max(10.0f, envFloat("KHY_FLY_STUNT_TIME", m_stuntTime));
+    m_netWait = std::max(0, static_cast<int>(envFloat("KHY_FLY_WAIT", 0.0f)));
+    if (const char* cam = khy::dev::env("KHY_FLY_CAMERA")) m_startCamera = std::string_view(cam) == "cockpit" ? 1 : std::string_view(cam) == "far" ? 2 : 0;
+    if (const char* bench = khy::dev::env("KHY_FLY_BENCH")) m_pileup = std::string_view(bench) == "pileup";
 
     defineActions();
     if (m_input) {
         // Touch: the left stick flies, a drag looks around, and the buttons
         // a pilot needs (both throttles, not the results screen's).
-        kke::TouchLayoutOptions touch;
+        khy::TouchLayoutOptions touch;
         touch.buttons = { "fly.throttle.up", "fly.throttle.down", "fly.fire", "fly.smoke", "fly.camera", "fly.brake" };
         m_input->setTouchLayout(touch);
         m_input->addTouchHider([this] { return m_pauseSeat >= 0; }); // the pause menu takes taps
     }
-    kke::Camera& cam = app.camera();
+    khy::Camera& cam = app.camera();
     cam.fovDegrees = 65.0f;
     cam.nearPlane = 0.3f;
     cam.farPlane = 20000.0f; // the sea to the horizon
@@ -110,7 +110,7 @@ void FlyingModule::init(kke::Application& app) {
     if (m_lobby) m_lobby->setFlightSticks(true); // a flight stick's trigger joins too
 
     loadArt();
-    m_fx = std::make_unique<kke::ParticleEffects>(app, kMaxParticles);
+    m_fx = std::make_unique<khy::ParticleEffects>(app, kMaxParticles);
     setupLobby();
     setupNet();
     readSettings();
@@ -120,12 +120,12 @@ void FlyingModule::init(kke::Application& app) {
 
     // The engines: one live stream, every local plane's engine mixed in.
     if (m_audio) {
-        m_engine = std::make_shared<kke::AudioStream>(kSampleRate / 2);
-        kke::VoiceDesc d;
+        m_engine = std::make_shared<khy::AudioStream>(kSampleRate / 2);
+        khy::VoiceDesc d;
         d.stream = m_engine;
         d.spatial = false;
         d.gain = 0.55f;
-        d.category = kke::SoundCategory::Ambient;
+        d.category = khy::SoundCategory::Ambient;
         d.loop = false;
         m_engineVoice = m_audio->play(d);
     }
@@ -141,7 +141,7 @@ void FlyingModule::shutdown() {
     if (m_audio && m_engineVoice) m_audio->mixer().stop(m_engineVoice);
     for (Pilot& p : m_pilots) removeArt(p);
     m_pilots.clear();
-    for (kke::ModelModule::InstanceId h : m_houses) m_models->remove(h);
+    for (khy::ModelModule::InstanceId h : m_houses) m_models->remove(h);
     m_houses.clear();
     m_chunkMeshes.clear();
     m_fx.reset();
@@ -151,10 +151,10 @@ void FlyingModule::readSettings() {
     m_mode = mode();
     m_seed = islandSeed();
     if (m_lobby) {
-        kke::Lobby& l = m_lobby->lobby();
-        if (const kke::Lobby::Option* o = l.option("laps")) m_laps = o->value + 1;
-        if (const kke::Lobby::Option* o = l.option("rings")) m_ringRadius = o->value == 0 ? 18.0f : o->value == 2 ? 10.0f : 14.0f;
-        if (const kke::Lobby::Option* o = l.option("kills")) m_killsToWin = o->value == 0 ? 5 : o->value == 2 ? 20 : 10;
+        khy::Lobby& l = m_lobby->lobby();
+        if (const khy::Lobby::Option* o = l.option("laps")) m_laps = o->value + 1;
+        if (const khy::Lobby::Option* o = l.option("rings")) m_ringRadius = o->value == 0 ? 18.0f : o->value == 2 ? 10.0f : 14.0f;
+        if (const khy::Lobby::Option* o = l.option("kills")) m_killsToWin = o->value == 0 ? 5 : o->value == 2 ? 20 : 10;
     }
     m_ringCount = 10;
 }
@@ -367,7 +367,7 @@ void FlyingModule::updatePileup(float dt) {
             ++planes;
             if (p.respawnIn > 0.0f) ++down;
         }
-        kke::log::get(name())->info("pile-up {}: {} of {} planes exploded", m_pileups, down, planes);
+        khy::log::get(name())->info("pile-up {}: {} of {} planes exploded", m_pileups, down, planes);
     }
     ++m_pileups;
     m_pileupIn = kEvery;
@@ -385,7 +385,7 @@ void FlyingModule::crash(Pilot& p) {
     p.health = 0.0f;
     p.firing = false;
     explode(p.plane.position, p.plane.velocity, p.tint);
-    if (!p.cpu) kke::log::get(name())->info("{} {} at ({:.0f}, {:.0f}, {:.0f}), {:.0f} m/s", p.name,
+    if (!p.cpu) khy::log::get(name())->info("{} {} at ({:.0f}, {:.0f}, {:.0f}), {:.0f} m/s", p.name,
                                             p.downCause == 1 ? "was shot down" : p.downCause == 2 ? "collided" : "crashed", p.plane.position.x,
                                             p.plane.position.y, p.plane.position.z, glm::length(p.plane.velocity));
     wentDown(p);
@@ -406,8 +406,8 @@ void FlyingModule::passRings(Pilot& p, const glm::vec3& from) {
         if (p.lap >= m_laps) {
             p.finished = true;
             p.finishTime = m_clock;
-            kke::log::get(name())->info("{} finished in {:.2f} s ({} crashes)", p.name, m_clock, p.crashes);
-            if (local && m_audio) m_audio->playEarcon(kke::Earcon::ToggleOn, 0.9f);
+            khy::log::get(name())->info("{} finished in {:.2f} s ({} crashes)", p.name, m_clock, p.crashes);
+            if (local && m_audio) m_audio->playEarcon(khy::Earcon::ToggleOn, 0.9f);
             return;
         }
         if (local) {
@@ -415,7 +415,7 @@ void FlyingModule::passRings(Pilot& p, const glm::vec3& from) {
             m_flashTime = 2.0f;
         }
     }
-    if (local && m_audio) m_audio->playEarcon(kke::Earcon::Activate, 0.7f);
+    if (local && m_audio) m_audio->playEarcon(khy::Earcon::Activate, 0.7f);
 }
 
 bool FlyingModule::down(const Pilot& p) const { return p.remote ? p.net.crashed : (p.plane.crashed || p.respawnIn > 0.0f); }
@@ -508,7 +508,7 @@ void FlyingModule::updatePilot(Pilot& p, float dt) {
             p.trick = t.chain > 1 ? t.name + " x" + std::to_string(t.chain) : t.name;
             p.trick += "  +" + std::to_string(t.points);
             p.trickTime = 2.5f;
-            if (p.seat >= 0 && m_audio) m_audio->playEarcon(kke::Earcon::Tick, 0.6f);
+            if (p.seat >= 0 && m_audio) m_audio->playEarcon(khy::Earcon::Tick, 0.6f);
         }
     }
     p.trickTime = std::max(0.0f, p.trickTime - dt);
@@ -523,7 +523,7 @@ void FlyingModule::updatePilot(Pilot& p, float dt) {
     // The canyon's first ring is a long way round the gorge from the runway.
     const float lost = m_island.map() == Map::Canyon ? kLost * 2.0f : kLost;
     if (p.cpu && m_mode == Mode::Race && !p.finished && p.sinceRing > lost) {
-        kke::log::get(name())->info("{} lost the course: back at its last ring", p.name);
+        khy::log::get(name())->info("{} lost the course: back at its last ring", p.name);
         respawn(p);
     }
     // Too far out to sea: back over the island.
@@ -540,8 +540,8 @@ void FlyingModule::updatePilot(Pilot& p, float dt) {
 // chase. The look (right stick, hat, the mouse with its right button)
 // turns the view around the plane.
 void FlyingModule::updateCamera(Pilot& p, float dt) {
-    kke::Camera& cam = p.camera;
-    const kke::Camera& base = m_app->camera();
+    khy::Camera& cam = p.camera;
+    const khy::Camera& base = m_app->camera();
     cam.fovDegrees = 65.0f;
     cam.farPlane = base.farPlane;
     const glm::vec3 pos = p.remote ? p.net.position : p.plane.position;
@@ -644,7 +644,7 @@ void FlyingModule::updateLobby(float dt) {
     m_app->views().clear();
     if (!m_pilots.empty()) {
         const Pilot& lead = m_pilots.front();
-        kke::Camera& cam = m_app->camera();
+        khy::Camera& cam = m_app->camera();
         const glm::vec3 fwd = lead.plane.forward();
         const glm::vec3 side = glm::normalize(glm::cross(fwd, glm::vec3(0, 1, 0)) + glm::vec3(0.0f, 0.001f, 0.0f));
         const glm::vec3 want = lead.plane.position - side * 28.0f - fwd * 22.0f + glm::vec3(0.0f, 6.0f, 0.0f);
@@ -690,7 +690,7 @@ void FlyingModule::startFromLobby() {
         else if (p.cpu) ++cpus;
         else ++here;
     }
-    kke::log::get(name())->info("{} on island {} ({} rings of {:.0f} m, {} laps): {} playing here, {} online, {} CPU", modes[static_cast<int>(m_mode)],
+    khy::log::get(name())->info("{} on island {} ({} rings of {:.0f} m, {} laps): {} playing here, {} online, {} CPU", modes[static_cast<int>(m_mode)],
                                 m_seed, m_rings.size(), m_ringRadius, m_laps, here, online, cpus);
 }
 
@@ -703,7 +703,7 @@ void FlyingModule::backToLobby() {
     newFlight();
 }
 
-void FlyingModule::update(const kke::UpdateContext& ctx) {
+void FlyingModule::update(const khy::UpdateContext& ctx) {
     const float dt = std::min(ctx.dt, 0.1f);
     m_runTime += ctx.dt;
     if (m_input->players() > 0 && m_input->map(0).pressed("panels")) m_app->setPanelsVisible(!m_app->panelsVisible());
@@ -722,14 +722,14 @@ void FlyingModule::update(const kke::UpdateContext& ctx) {
     // Pause: whoever presses it runs the menu with their controller.
     if (m_pauseSeat < 0 && m_phase != Phase::Results) {
         const bool touchPause = m_input && m_input->touch().takePause(); // player 1's on-screen pause button
-        // KKE_FLY_PAUSE=1 (a proof run): the pause menu opens by itself a few seconds in, once.
-        static bool proofPause = kke::dev::flag("KKE_FLY_PAUSE");
+        // KHY_FLY_PAUSE=1 (a proof run): the pause menu opens by itself a few seconds in, once.
+        static bool proofPause = khy::dev::flag("KHY_FLY_PAUSE");
         const bool proofNow = proofPause && m_runTime > 3.0f;
         for (const Pilot& p : m_pilots)
             if (p.seat >= 0 && !p.remote && (pressedBy(p.player, "fly.pause") || (touchPause && p.player == 0) || proofNow)) {
                 if (proofNow) proofPause = false;
                 openPause(p.seat);
-                if (m_audio) m_audio->playEarcon(kke::Earcon::Focus, 0.6f);
+                if (m_audio) m_audio->playEarcon(khy::Earcon::Focus, 0.6f);
                 break;
             }
     } else if (m_pauseSeat >= 0) {
@@ -747,7 +747,7 @@ void FlyingModule::update(const kke::UpdateContext& ctx) {
             const int before = static_cast<int>(std::ceil(m_countdown));
             m_countdown -= dt;
             const int after = static_cast<int>(std::ceil(m_countdown));
-            if (after != before && m_audio) m_audio->playEarcon(after > 0 ? kke::Earcon::Tick : kke::Earcon::Activate, 0.8f);
+            if (after != before && m_audio) m_audio->playEarcon(after > 0 ? khy::Earcon::Tick : khy::Earcon::Activate, 0.8f);
             if (m_countdown <= 0.0f) {
                 m_phase = Phase::Flying;
                 m_clock = 0.0f;
@@ -768,12 +768,12 @@ void FlyingModule::update(const kke::UpdateContext& ctx) {
         updateEffects(dt);
         if (m_phase == Phase::Flying && everyoneDone()) {
             m_phase = Phase::Results;
-            if (m_audio) m_audio->playEarcon(kke::Earcon::ToggleOn, 0.8f);
+            if (m_audio) m_audio->playEarcon(khy::Earcon::ToggleOn, 0.8f);
             if (m_mode == Mode::Stunts)
-                for (const Pilot& p : m_pilots) kke::log::get(name())->info("{}: {} points", p.name, score(p));
+                for (const Pilot& p : m_pilots) khy::log::get(name())->info("{}: {} points", p.name, score(p));
             if (m_mode == Mode::Dogfight)
                 for (const Pilot& p : m_pilots)
-                    kke::log::get(name())->info("{}: {} kills, {} deaths", p.name, p.remote ? p.net.kills : p.kills, p.remote ? p.net.deaths : p.deaths);
+                    khy::log::get(name())->info("{}: {} kills, {} deaths", p.name, p.remote ? p.net.kills : p.kills, p.remote ? p.net.deaths : p.deaths);
         }
         m_flashTime = std::max(0.0f, m_flashTime - dt);
     }
@@ -808,14 +808,14 @@ void FlyingModule::update(const kke::UpdateContext& ctx) {
     for (Pilot& p : m_pilots)
         if (p.seat >= 0 && !p.remote) views.push_back(&p);
     std::sort(views.begin(), views.end(), [](const Pilot* a, const Pilot* b) { return a->player < b->player; });
-    std::vector<kke::Application::View>& appViews = m_app->views();
+    std::vector<khy::Application::View>& appViews = m_app->views();
     appViews.clear();
     if (views.empty() && !m_pilots.empty()) views.push_back(&m_pilots.front()); // nobody here: watch the first plane
     for (Pilot* p : views) updateCamera(*p, dt);
     if (views.size() == 1) {
         m_app->camera() = views[0]->camera;
     } else if (views.size() > 1) {
-        const std::vector<kke::ViewRect> rects = kke::splitScreen(static_cast<int>(views.size()), true);
+        const std::vector<khy::ViewRect> rects = khy::splitScreen(static_cast<int>(views.size()), true);
         for (size_t i = 0; i < views.size(); ++i) appViews.push_back({ views[i]->camera, rects[i] });
         m_app->camera() = views[0]->camera; // the ears, and what the engine's own tools look through
         if (views.size() == 3) {
@@ -830,7 +830,7 @@ void FlyingModule::update(const kke::UpdateContext& ctx) {
             m_overview.position = want;
             m_overview.target = at;
             m_overview.up = glm::vec3(0.0f, 1.0f, 0.0f);
-            appViews.push_back({ m_overview, kke::splitScreen(4, true)[3] });
+            appViews.push_back({ m_overview, khy::splitScreen(4, true)[3] });
         }
     }
     updateEngineSound(dt);
@@ -842,7 +842,7 @@ void FlyingModule::update(const kke::UpdateContext& ctx) {
             m_reportAt += 5.0f;
             for (const Pilot& p : m_pilots) {
                 const glm::vec3 at = p.remote ? p.net.position : p.plane.position;
-                kke::log::get(name())->info("t {:.0f} s: {} at ({:.0f}, {:.0f}, {:.0f}) {:.0f} m/s, {}", m_runTime, p.name, at.x, at.y, at.z,
+                khy::log::get(name())->info("t {:.0f} s: {} at ({:.0f}, {:.0f}, {:.0f}) {:.0f} m/s, {}", m_runTime, p.name, at.x, at.y, at.z,
                                             glm::length(p.remote ? p.net.velocity : p.plane.velocity),
                                             m_mode == Mode::Race ? "lap " + std::to_string((p.remote ? p.net.lap : p.lap) + 1) + " ring " +
                                                                        std::to_string((p.remote ? p.net.nextRing : p.nextRing) + 1) +
@@ -857,14 +857,14 @@ void FlyingModule::update(const kke::UpdateContext& ctx) {
         if (m_runTime >= m_quitAfter) {
             int crashes = 0;
             for (const Pilot& p : m_pilots) crashes += p.crashes;
-            kke::log::get(name())->info("quitting after {:.0f} s: {} crashes in all", m_runTime, crashes);
+            khy::log::get(name())->info("quitting after {:.0f} s: {} crashes in all", m_runTime, crashes);
             m_app->window().requestClose();
             m_quitAfter = -1.0f;
         }
     }
 }
 
-void FlyingModule::render(const kke::RenderContext& ctx) {
+void FlyingModule::render(const khy::RenderContext& ctx) {
     if (m_sea) m_sea->draw(ctx, glm::mat4(1.0f), 0.1f, 0.15f);
     if (m_terrain) m_terrain->draw(ctx);
     if (m_townMesh) m_townMesh->draw(ctx, glm::mat4(1.0f), 0.05f, 0.7f);
@@ -900,11 +900,11 @@ void FlyingModule::render(const kke::RenderContext& ctx) {
     if (m_smoke && !m_puffs.empty()) m_smoke->draw(ctx, m_puffs);
 }
 
-void FlyingModule::renderTranslucent(const kke::RenderContext& ctx) {
+void FlyingModule::renderTranslucent(const khy::RenderContext& ctx) {
     if (m_fx) m_fx->draw(ctx);
 }
 
-void FlyingModule::renderShadow(const kke::ShadowRenderContext& ctx) {
+void FlyingModule::renderShadow(const khy::ShadowRenderContext& ctx) {
     if (m_terrain) m_terrain->drawShadow(ctx);
     if (m_townMesh) m_townMesh->drawShadow(ctx);
     for (const Pilot& p : m_pilots) {

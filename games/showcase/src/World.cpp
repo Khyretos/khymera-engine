@@ -1,4 +1,4 @@
-// kke_demo's open world (Kees, 2026-09-28: "this demo is a complete
+// khy_demo's open world (Kees, 2026-09-28: "this demo is a complete
 // showcase of everything ... a vast world to walk around in and do
 // stuff"; 2026-10-04: one open world with the yard in the middle). The
 // yard's walls get a gate on each side; outside them the ground rolls on
@@ -16,20 +16,20 @@
 // you to one.
 
 #include "ShowcaseModule.h"
-#include "kke/Steps.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/Steps.h"
+#include "khy/RuntimeFolder.h"
 #include "Geometry.h"
 
-#include "kke/Application.h"
-#include "kke/Index.h"
-#include "kke/Log.h"
-#include "kke/Timers.h"
-#include "kke/modules/InputModule.h"
-#if KKE_ENABLE_FEMFX
-#include "kke/modules/PhysicsBridgeModule.h"
+#include "khy/Application.h"
+#include "khy/Index.h"
+#include "khy/Log.h"
+#include "khy/Timers.h"
+#include "khy/modules/InputModule.h"
+#if KHY_ENABLE_FEMFX
+#include "khy/modules/PhysicsBridgeModule.h"
 #endif
-#include "kke/modules/RigidBodyModule.h"
-#include "kke/modules/UiModule.h"
+#include "khy/modules/RigidBodyModule.h"
+#include "khy/modules/UiModule.h"
 
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -42,7 +42,7 @@
 #include <string>
 #include <vector>
 
-namespace kke_showcase {
+namespace khy_showcase {
 
 using namespace layout;
 
@@ -146,7 +146,7 @@ float worldHeight(float x, float z) {
 
 // A quad strip along a road, a hand's width above the ground.
 void appendRibbon(const std::vector<glm::vec2>& pts, float width, float lift, const glm::vec3& color, const std::function<float(float, float)>& ground,
-                  std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx) {
+                  std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx) {
     std::vector<glm::vec2> s; // resampled every 4 m
     for (size_t k = 0; k + 1 < pts.size(); ++k) {
         const glm::vec2 a = pts[k], b = pts[k + 1];
@@ -186,7 +186,7 @@ float ShowcaseModule::groundHeight(float x, float z) const {
     const float gz = std::clamp((z + kWorldHalf) / kTerrainStep, 0.0f, static_cast<float>(m_terrainN - 1) - 0.001f);
     const int ix = static_cast<int>(gx), iz = static_cast<int>(gz);
     const float fx = gx - static_cast<float>(ix), fz = gz - static_cast<float>(iz);
-    auto at = [&](int i, int k) { return m_terrain[kke::toIndex(k * m_terrainN + i)]; };
+    auto at = [&](int i, int k) { return m_terrain[khy::toIndex(k * m_terrainN + i)]; };
     // The mesh's triangles split each cell along the same diagonal.
     if (fx + fz <= 1.0f) return at(ix, iz) + (at(ix + 1, iz) - at(ix, iz)) * fx + (at(ix, iz + 1) - at(ix, iz)) * fz;
     return at(ix + 1, iz + 1) + (at(ix, iz + 1) - at(ix + 1, iz + 1)) * (1.0f - fx) + (at(ix + 1, iz) - at(ix + 1, iz + 1)) * (1.0f - fz);
@@ -209,19 +209,19 @@ int ShowcaseModule::zoneAt(const glm::vec3& p) const {
 }
 
 void ShowcaseModule::buildWorld() {
-    m_world = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+    m_world = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
     const int n = static_cast<int>(2.0f * kWorldHalf / kTerrainStep) + 1;
     m_terrainN = n;
-    m_terrain.assign(kke::toIndex(n * n), 0.0f);
+    m_terrain.assign(khy::toIndex(n * n), 0.0f);
     for (int k = 0; k < n; ++k)
         for (int i = 0; i < n; ++i)
-            m_terrain[kke::toIndex(k * n + i)] = worldHeight(-kWorldHalf + kTerrainStep * static_cast<float>(i), -kWorldHalf + kTerrainStep * static_cast<float>(k));
+            m_terrain[khy::toIndex(k * n + i)] = worldHeight(-kWorldHalf + kTerrainStep * static_cast<float>(i), -kWorldHalf + kTerrainStep * static_cast<float>(k));
 
-    std::vector<kke::Vertex> v;
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
-    v.reserve(kke::toIndex(n * n) + 4096);
-    idx.reserve(kke::toIndex((n - 1) * (n - 1) * 6) + 8192);
-    auto h = [&](int i, int k) { return m_terrain[kke::toIndex(std::clamp(k, 0, n - 1) * n + std::clamp(i, 0, n - 1))]; };
+    v.reserve(khy::toIndex(n * n) + 4096);
+    idx.reserve(khy::toIndex((n - 1) * (n - 1) * 6) + 8192);
+    auto h = [&](int i, int k) { return m_terrain[khy::toIndex(std::clamp(k, 0, n - 1) * n + std::clamp(i, 0, n - 1))]; };
     for (int k = 0; k < n; ++k)
         for (int i = 0; i < n; ++i) {
             const float x = -kWorldHalf + kTerrainStep * static_cast<float>(i), z = -kWorldHalf + kTerrainStep * static_cast<float>(k);
@@ -248,28 +248,28 @@ void ShowcaseModule::buildWorld() {
         }
     // The collider: the same triangles.
     {
-        kke::RigidWorld::BodyDesc d;
-        d.shape = kke::RigidWorld::Shape::Mesh;
-        d.motion = kke::RigidWorld::Motion::Static;
+        khy::RigidWorld::BodyDesc d;
+        d.shape = khy::RigidWorld::Shape::Mesh;
+        d.motion = khy::RigidWorld::Motion::Static;
         d.points.reserve(v.size());
-        for (const kke::Vertex& p : v) d.points.push_back(p.position);
+        for (const khy::Vertex& p : v) d.points.push_back(p.position);
         d.indices = idx;
         d.friction = 0.8f;
-        const kke::RigidWorld::BodyId terrain = m_rigid->world().add(d);
-        if (terrain == kke::RigidWorld::kNoBody) kke::log::get(name())->warn("world: the terrain collider could not be made");
-#if KKE_ENABLE_FEMFX
+        const khy::RigidWorld::BodyId terrain = m_rigid->world().add(d);
+        if (terrain == khy::RigidWorld::kNoBody) khy::log::get(name())->warn("world: the terrain collider could not be made");
+#if KHY_ENABLE_FEMFX
         // The bridge mirrors Jolt bodies near FEMFX pieces into FEMFX as
         // boxes: the terrain's box is the whole world, and every breakable
         // would be inside it (thrown about). FEMFX has its own floor at
         // y = 0, which is where the terrain is under the yard and the range.
-        else if (auto* bridge = m_app->getModule<kke::PhysicsBridgeModule>())
+        else if (auto* bridge = m_app->getModule<khy::PhysicsBridgeModule>())
             bridge->ignore(terrain);
 #endif
     }
     // Invisible walls at the very edge, past the ring of hills.
     for (int s = 0; s < 4; ++s) {
-        kke::RigidWorld::BodyDesc d;
-        d.motion = kke::RigidWorld::Motion::Static;
+        khy::RigidWorld::BodyDesc d;
+        d.motion = khy::RigidWorld::Motion::Static;
         const float e = kWorldHalf - 2.0f;
         d.halfExtents = s < 2 ? glm::vec3(kWorldHalf, 150.0f, 1.0f) : glm::vec3(1.0f, 150.0f, kWorldHalf);
         d.position = s == 0 ? glm::vec3(0, 100, -e) : s == 1 ? glm::vec3(0, 100, e) : s == 2 ? glm::vec3(-e, 100, 0) : glm::vec3(e, 100, 0);
@@ -286,7 +286,7 @@ void ShowcaseModule::buildWorld() {
             const glm::vec2 a = r.points[k], b = r.points[k + 1];
             const float len = glm::length(b - a);
             const glm::vec2 dir = (b - a) / len;
-            for (const float t : kke::stepsBelow<float>(2.0f, len - 3.0f, 8.0f))
+            for (const float t : khy::stepsBelow<float>(2.0f, len - 3.0f, 8.0f))
                 appendRibbon({ a + dir * t, a + dir * (t + 3.0f) }, 0.18f, 0.08f, glm::vec3(0.9f, 0.88f, 0.75f), ground, v, idx);
         }
     }
@@ -294,7 +294,7 @@ void ShowcaseModule::buildWorld() {
     {
         const float z = 40.0f, x0 = 185.0f, x1 = 575.0f;
         appendBox(glm::translate(glm::mat4(1.0f), glm::vec3((x0 + x1) * 0.5f, 0.0f, z)), glm::vec3((x1 - x0) * 0.5f, 0.07f, 15.0f), glm::vec3(0.25f, 0.25f, 0.27f), v, idx);
-        for (const float x : kke::stepsBelow<float>(x0 + 40.0f, x1 - 40.0f, 25.0f))
+        for (const float x : khy::stepsBelow<float>(x0 + 40.0f, x1 - 40.0f, 25.0f))
             appendBox(glm::translate(glm::mat4(1.0f), glm::vec3(x + 6.0f, 0.075f, z)), glm::vec3(6.0f, 0.005f, 0.4f), glm::vec3(0.92f), v, idx);
         for (float end : { x0 + 8.0f, x1 - 8.0f })
             for (int s = -5; s <= 5; ++s)
@@ -305,8 +305,8 @@ void ShowcaseModule::buildWorld() {
     auto pole = [&](const glm::vec3& at, float height, const glm::vec3& color) {
         appendCylinder(glm::translate(glm::mat4(1.0f), at + glm::vec3(0, height * 0.5f, 0)), 0.12f, height * 0.5f, glm::vec3(0.8f), v, idx);
         appendBox(glm::translate(glm::mat4(1.0f), at + glm::vec3(1.6f, height - 1.1f, 0)), glm::vec3(1.5f, 1.0f, 0.04f), color, v, idx);
-        kke::RigidWorld::BodyDesc d;
-        d.motion = kke::RigidWorld::Motion::Static;
+        khy::RigidWorld::BodyDesc d;
+        d.motion = khy::RigidWorld::Motion::Static;
         d.halfExtents = glm::vec3(0.15f, height * 0.5f, 0.15f);
         d.position = at + glm::vec3(0, height * 0.5f, 0);
         m_rigid->world().add(d);
@@ -331,14 +331,14 @@ void ShowcaseModule::buildWorld() {
                                             glm::radians(90.0f - s.yaw), glm::vec3(0, 1, 0));
             appendBox(m * glm::translate(glm::mat4(1.0f), glm::vec3(0.55f, 0.0f, 0.0f)), glm::vec3(0.6f, 0.17f, 0.03f), kZones[s.zones[b]].color, v, idx);
         }
-        kke::RigidWorld::BodyDesc d;
-        d.motion = kke::RigidWorld::Motion::Static;
+        khy::RigidWorld::BodyDesc d;
+        d.motion = khy::RigidWorld::Motion::Static;
         d.halfExtents = glm::vec3(0.1f, 1.4f, 0.1f);
         d.position = base + glm::vec3(0, 1.4f, 0);
         m_rigid->world().add(d);
     }
     m_world->upload(v, idx);
-    kke::log::get(name())->info("world: {} x {} m of terrain, {} triangles, {} roads, {} zones", 2.0f * kWorldHalf, 2.0f * kWorldHalf, idx.size() / 3,
+    khy::log::get(name())->info("world: {} x {} m of terrain, {} triangles, {} roads, {} zones", 2.0f * kWorldHalf, 2.0f * kWorldHalf, idx.size() / 3,
                                 roads().size(), kZoneCount);
 }
 
@@ -358,30 +358,30 @@ void ShowcaseModule::travelTo(int zone) {
     for (size_t k = 1; k < name.size(); ++k)
         if (name[k - 1] != ' ') name[k] = static_cast<char>(std::tolower(static_cast<unsigned char>(name[k])));
     toast("Welcome to " + name);
-    kke::log::get(this->name())->info("world: travelled to {} at {:.1f} {:.1f} {:.1f}", z.name, at.x, at.y, at.z);
+    khy::log::get(this->name())->info("world: travelled to {} at {:.1f} {:.1f} {:.1f}", z.name, at.x, at.y, at.z);
 }
 
 // --------------------------------------------------------------- the map
 
 void ShowcaseModule::buildMapScreen() {
-    kke::InputMap& in = m_input->map(0);
-    using IM = kke::InputModule;
+    khy::InputMap& in = m_input->map(0);
+    using IM = khy::InputModule;
     in.defineAction({ "map.open", "World map", "Showcase", "mapclosed" });
-    in.addBinding(IM::bind("map.open", IM::key(kke::Key::M)));
+    in.addBinding(IM::bind("map.open", IM::key(khy::Key::M)));
     in.defineAction({ "map.up", "Map: up", "Showcase", "maplist" });
     in.defineAction({ "map.down", "Map: down", "Showcase", "maplist" });
     in.defineAction({ "map.go", "Map: go there", "Showcase", "maplist" });
     in.defineAction({ "map.close", "Map: close", "Showcase", "maplist" });
-    for (kke::Key k : { kke::Key::W, kke::Key::Up }) in.addBinding(IM::bind("map.up", IM::key(k)));
-    for (kke::Key k : { kke::Key::S, kke::Key::Down }) in.addBinding(IM::bind("map.down", IM::key(k)));
-    in.addBinding(IM::bind("map.up", IM::pad(kke::PadButton::DpadUp)));
-    in.addBinding(IM::bind("map.down", IM::pad(kke::PadButton::DpadDown)));
-    in.addBinding(IM::bind("map.up", IM::padAxis(kke::PadAxis::LeftY, -1)));
-    in.addBinding(IM::bind("map.down", IM::padAxis(kke::PadAxis::LeftY, 1)));
-    for (kke::Key k : { kke::Key::Space, kke::Key::Return, kke::Key::KeypadEnter }) in.addBinding(IM::bind("map.go", IM::key(k)));
-    in.addBinding(IM::bind("map.go", IM::pad(kke::PadButton::South)));
-    for (kke::Key k : { kke::Key::M, kke::Key::Backspace }) in.addBinding(IM::bind("map.close", IM::key(k)));
-    in.addBinding(IM::bind("map.close", IM::pad(kke::PadButton::East)));
+    for (khy::Key k : { khy::Key::W, khy::Key::Up }) in.addBinding(IM::bind("map.up", IM::key(k)));
+    for (khy::Key k : { khy::Key::S, khy::Key::Down }) in.addBinding(IM::bind("map.down", IM::key(k)));
+    in.addBinding(IM::bind("map.up", IM::pad(khy::PadButton::DpadUp)));
+    in.addBinding(IM::bind("map.down", IM::pad(khy::PadButton::DpadDown)));
+    in.addBinding(IM::bind("map.up", IM::padAxis(khy::PadAxis::LeftY, -1)));
+    in.addBinding(IM::bind("map.down", IM::padAxis(khy::PadAxis::LeftY, 1)));
+    for (khy::Key k : { khy::Key::Space, khy::Key::Return, khy::Key::KeypadEnter }) in.addBinding(IM::bind("map.go", IM::key(k)));
+    in.addBinding(IM::bind("map.go", IM::pad(khy::PadButton::South)));
+    for (khy::Key k : { khy::Key::M, khy::Key::Backspace }) in.addBinding(IM::bind("map.close", IM::key(k)));
+    in.addBinding(IM::bind("map.close", IM::pad(khy::PadButton::East)));
     in.setContextEnabled("maplist", false);
 
     if (!m_ui) return;
@@ -414,24 +414,24 @@ void ShowcaseModule::buildMapScreen() {
                           static_cast<double>(glm::degrees(std::atan2(b.y - a.y, b.x - a.x))));
             m_mapRoads.push_back({ buf });
         }
-    m_mapPage = std::make_unique<kke::ui::Page>(*m_app, "worldmap");
+    m_mapPage = std::make_unique<khy::ui::Page>(*m_app, "worldmap");
     m_mapPage->declare("open", false);
-    m_mapPage->declare("zones", kke::ui::Value::list());
-    m_mapPage->declare("roads", kke::ui::Value::list());
+    m_mapPage->declare("zones", khy::ui::Value::list());
+    m_mapPage->declare("roads", khy::ui::Value::list());
     m_mapPage->declare("me", "");
     m_mapPage->declare("keys", "");
-    m_mapPage->on("go", [this](const kke::ui::Args& args) {
+    m_mapPage->on("go", [this](const khy::ui::Args& args) {
         if (!args.empty()) travelTo(args[0].asInt());
     });
-    m_mapPage->on("hover", [this](const kke::ui::Args& args) {
+    m_mapPage->on("hover", [this](const khy::ui::Args& args) {
         if (args.empty() || args[0].asInt() == m_mapSel) return;
         m_mapSel = args[0].asInt();
         for (size_t k = 0; k < m_mapZones.size(); ++k) m_mapZones[k].sel = static_cast<int>(k) == m_mapSel;
         syncMapPage();
     });
-    m_mapPage->on("close", [this](const kke::ui::Args&) { openMap(false); });
+    m_mapPage->on("close", [this](const khy::ui::Args&) { openMap(false); });
     if (!m_mapPage->load("ui/showcase_map.rml")) {
-        kke::log::get(name())->warn("world map: could not load ui/showcase_map.rml");
+        khy::log::get(name())->warn("world map: could not load ui/showcase_map.rml");
         m_mapPage.reset();
         return;
     }
@@ -442,9 +442,9 @@ void ShowcaseModule::buildMapScreen() {
 // The page shows what the game's state says (a value that did not change does nothing).
 void ShowcaseModule::syncMapPage() {
     if (!m_mapPage) return;
-    kke::ui::Value zones = kke::ui::Value::list();
+    khy::ui::Value zones = khy::ui::Value::list();
     for (const MapZone& z : m_mapZones) {
-        kke::ui::Value v = kke::ui::Value::object();
+        khy::ui::Value v = khy::ui::Value::object();
         v["name"] = z.name;
         v["text"] = z.text;
         v["dot"] = z.dot;
@@ -452,9 +452,9 @@ void ShowcaseModule::syncMapPage() {
         v["sel"] = z.sel;
         zones.push(std::move(v));
     }
-    kke::ui::Value roads = kke::ui::Value::list();
+    khy::ui::Value roads = khy::ui::Value::list();
     for (const MapRoad& r : m_mapRoads) {
-        kke::ui::Value v = kke::ui::Value::object();
+        khy::ui::Value v = khy::ui::Value::object();
         v["style"] = r.style;
         roads.push(std::move(v));
     }
@@ -472,7 +472,7 @@ void ShowcaseModule::openMap(bool open) {
         openSpawnMenu(false);
     }
     m_mapOpen = open;
-    kke::InputMap& in = m_input->map(0);
+    khy::InputMap& in = m_input->map(0);
     in.setContextEnabled("maplist", open);
     in.setContextEnabled("mapclosed", !open);
     if (open) {
@@ -482,7 +482,7 @@ void ShowcaseModule::openMap(bool open) {
         const int here = zoneAt(m_rigid->world().characterPosition(m_player));
         m_mapSel = here < 0 ? 0 : here;
         for (size_t k = 0; k < m_mapZones.size(); ++k) m_mapZones[k].sel = static_cast<int>(k) == m_mapSel;
-        const kke::InputModule* input = m_app->getModule<kke::InputModule>();
+        const khy::InputModule* input = m_app->getModule<khy::InputModule>();
         const std::string keys = "{map.up} {map.down} choose   {map.go} go there   {map.close} close";
         m_mapKeys = input ? input->promptText(keys) : keys;
     } else if (m_mapRecapture) {
@@ -494,7 +494,7 @@ void ShowcaseModule::openMap(bool open) {
 }
 
 void ShowcaseModule::updateMap(float dt) {
-    kke::InputMap& in = m_input->map(0);
+    khy::InputMap& in = m_input->map(0);
     if (m_menuOpen) {
         openMap(false);
         in.setContextEnabled("mapclosed", false);
@@ -515,7 +515,7 @@ void ShowcaseModule::updateMap(float dt) {
         m_mapHeldDir = dir;
         m_mapRepeat = 0.4f;
         step = dir;
-    } else if (dir != 0 && kke::tickDown(m_mapRepeat, dt)) {
+    } else if (dir != 0 && khy::tickDown(m_mapRepeat, dt)) {
         m_mapRepeat = 0.15f;
         step = dir;
     }
@@ -540,7 +540,7 @@ void ShowcaseModule::updateMap(float dt) {
     }
 }
 
-// KKE_DEMO_WORLD=1: the map for a few seconds, then a visit to every
+// KHY_DEMO_WORLD=1: the map for a few seconds, then a visit to every
 // zone in turn, logging the ground there (screenshots, checks).
 void ShowcaseModule::updateWorldDemo(float dt) {
     const float before = m_demoWorld;
@@ -556,7 +556,7 @@ void ShowcaseModule::updateWorldDemo(float dt) {
         }
         if (at(visit + 2.0f)) {
             const glm::vec3 p = m_rigid->world().characterPosition(m_player);
-            kke::log::get(name())->info("world demo: at {} ({:.1f} {:.1f} {:.1f}), ground {:.2f}, {}, zone here: {}", kZones[k].name, p.x, p.y, p.z,
+            khy::log::get(name())->info("world demo: at {} ({:.1f} {:.1f} {:.1f}), ground {:.2f}, {}, zone here: {}", kZones[k].name, p.x, p.y, p.z,
                                         groundHeight(p.x, p.z), m_rigid->world().characterOnGround(m_player) ? "standing" : "not on the ground",
                                         zoneAt(p) >= 0 ? kZones[zoneAt(p)].name : "none");
         }
@@ -567,4 +567,4 @@ void ShowcaseModule::updateWorldDemo(float dt) {
     }
 }
 
-} // namespace kke_showcase
+} // namespace khy_showcase

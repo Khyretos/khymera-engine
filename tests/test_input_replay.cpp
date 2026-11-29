@@ -1,16 +1,16 @@
-// Server-side input replay (kke/net/InputReplay.h, docs/NETWORKING.md
+// Server-side input replay (khy/net/InputReplay.h, docs/NETWORKING.md
 // "Input replay"): the server plays each player's inputs, the client
-// predicts and rewinds. Fakes first, then kke::Locomotion on Jolt.
+// predicts and rewinds. Fakes first, then khy::Locomotion on Jolt.
 
-#include "kke/net/InputReplay.h"
-#include "kke/Steps.h"
-#include "kke/net/NetSession.h"
-#include "kke/net/Protocol.h"
-#include "kke/net/Transport.h"
-#if KKE_ENABLE_JOLT
-#include "kke/Locomotion.h"
-#include "kke/RigidWorld.h"
-#include "kke/net/LocomotionReplay.h"
+#include "khy/net/InputReplay.h"
+#include "khy/Steps.h"
+#include "khy/net/NetSession.h"
+#include "khy/net/Protocol.h"
+#include "khy/net/Transport.h"
+#if KHY_ENABLE_JOLT
+#include "khy/Locomotion.h"
+#include "khy/RigidWorld.h"
+#include "khy/net/LocomotionReplay.h"
 #endif
 
 #include <gtest/gtest.h>
@@ -23,7 +23,7 @@
 #include <vector>
 #include "TestOptional.h"
 
-using namespace kke::net;
+using namespace khy::net;
 
 namespace {
 
@@ -237,7 +237,7 @@ TEST(NetProtocol, InputsRoundTripExactlyAsTheClientSteppedThem) {
     const std::vector<uint8_t> bytes = encode(MessageType::Input, m);
     EXPECT_LE(bytes.size(), 80u); // 16 inputs in a small packet (~34 bits each)
     const auto back = decode<InputMsg>(MessageType::Input, bytes.data(), bytes.size());
-    KKE_ASSERT_HAS_VALUE(back);
+    KHY_ASSERT_HAS_VALUE(back);
     const InputMsg& got = *back;
     ASSERT_EQ(got.frames.size(), m.frames.size());
     for (size_t i = 0; i < m.frames.size(); ++i) {
@@ -257,7 +257,7 @@ TEST(NetProtocol, InputsRoundTripExactlyAsTheClientSteppedThem) {
     ack.state.position = glm::vec3(1.5f, 2.0f, -3.25f);
     const std::vector<uint8_t> ab = encode(MessageType::InputAck, ack);
     const auto ackBack = decode<InputAckMsg>(MessageType::InputAck, ab.data(), ab.size());
-    KKE_ASSERT_HAS_VALUE(ackBack);
+    KHY_ASSERT_HAS_VALUE(ackBack);
     EXPECT_EQ(ackBack->tick, 1234567u);
     EXPECT_NEAR(ackBack->state.position.z, -3.25f, 1e-3f);
 }
@@ -327,7 +327,7 @@ struct ReplayMatch {
         ++tick;
     }
     void run(double seconds) {
-        for ([[maybe_unused]] const double t : kke::stepsBelow<double>(0, seconds, static_cast<double>(kDt))) step();
+        for ([[maybe_unused]] const double t : khy::stepsBelow<double>(0, seconds, static_cast<double>(kDt))) step();
     }
 };
 
@@ -368,10 +368,10 @@ TEST(NetSession, InputReplayTheServerMovesPlayersFromTheirInputs) {
     EXPECT_LT(remote.pos.z, 100.0f);
 }
 
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
 
-using kke::Locomotion;
-using kke::RigidWorld;
+using khy::Locomotion;
+using khy::RigidWorld;
 
 namespace {
 

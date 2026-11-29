@@ -1,8 +1,8 @@
 // Credit: original (turns about the body's axes applied in each bone's parent frame; no source needed).
 // The two-handed tool's body moves and hand targets, shared by every game (Kees 2026-11-25: one shared
 // sledgehammer animation set); moved here from games/kreative_destruction/animation/PlayerBody.cpp.
-#include "kke/TwoHandBody.h"
-#include "kke/AnimRig.h"
+#include "khy/TwoHandBody.h"
+#include "khy/AnimRig.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -10,7 +10,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -46,7 +46,7 @@ void twistSpine(const ModelData& rig, Pose& pose, const TwoHandSwing& swing) {
         // D-51: TwoHandSwing's twist is in body space (x = right = cross(forward, up)), a mirror of the
         // model's own axes, so + there (forward toward the right) is a turn the other way about the model's
         // up. Before, the chest turned away from the hands: the right shoulder came forward into the wind-up
-        // (the hands 0.1 m from it) and the left went back (its hand 0.65 m off; measured, KKE swing log).
+        // (the hands 0.1 m from it) and the left went back (its hand 0.65 m off; measured, KHY swing log).
         const glm::quat yaw = glm::angleAxis(glm::radians(-degrees), glm::vec3(0, 1, 0));
         pose[static_cast<size_t>(b)].r = glm::normalize(glm::inverse(pq) * yaw * pq * pose[static_cast<size_t>(b)].r);
     }
@@ -66,7 +66,7 @@ void twistSpine(const ModelData& rig, Pose& pose, const TwoHandSwing& swing) {
 
 // Kees 2026-11-25 (hold poses for walk and run): the walk and run clips turn the shoulders against the hips
 // with each step (the arms pumping); with a sledgehammer in both hands that turn swung each shoulder 0.2 m
-// back and forth (KKE swing log: the left 0.1 m ahead, then 0.1 m behind), so a hand was by turns at the end
+// back and forth (KHY swing log: the left 0.1 m ahead, then 0.1 m behind), so a hand was by turns at the end
 // of its arm and folded up at its shoulder (holds test, running: 84 of 140 frames with an arm fault). People
 // carrying something in both hands keep the chest square to it: spine_02/03 turn back by steadyShare of the
 // shoulder line's yaw off the body's facing, eased out while a swing turns the chest itself.
@@ -393,4 +393,4 @@ TwoHandFit itemFromHands(const TwoHandHeld& held, const glm::mat4& topHand, cons
     return fit;
 }
 
-} // namespace kke
+} // namespace khy

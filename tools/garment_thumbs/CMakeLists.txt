@@ -1,2 +1,2 @@
-add_executable(kke_garment_thumbs main.cpp)
-target_link_libraries(kke_garment_thumbs PRIVATE kke_engine stb)
+add_executable(khy_garment_thumbs main.cpp)
+target_link_libraries(khy_garment_thumbs PRIVATE khy_engine stb)

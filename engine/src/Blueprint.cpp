@@ -1,6 +1,6 @@
-// One building model (task 158-9): kke/Blueprint.h.
-#include "kke/Blueprint.h"
-#include "kke/Parse.h"
+// One building model (task 158-9): khy/Blueprint.h.
+#include "khy/Blueprint.h"
+#include "khy/Parse.h"
 
 #include <nlohmann/json.hpp>
 
@@ -11,7 +11,7 @@
 #include <exception>
 #include <utility>
 
-namespace kke::blueprint {
+namespace khy::blueprint {
 
 namespace {
 constexpr const char* kSideNames[] = { "n", "s", "w", "e" };
@@ -426,4 +426,4 @@ std::string editsFile(const std::string& generator, uint64_t seed) {
     return "blueprints/" + g + "-" + std::to_string(seed) + ".json";
 }
 
-} // namespace kke::blueprint
+} // namespace khy::blueprint

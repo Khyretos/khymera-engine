@@ -34,7 +34,7 @@ the body only when the space asks for it.
 
 ## Settings
 
-- `KKE_STAND_TALL` (default `KKE_ANIM_WEIGHT`, 0 or 1): the stand-tall pass.
+- `KHY_STAND_TALL` (default `KHY_ANIM_WEIGHT`, 0 or 1): the stand-tall pass.
 - `CharacterIk::Settings::tall`: `reach` 0.97 (share of leg length; 0.98
   added twitches), `maxRaise` 0.12 m, `maxDrop` 0.08 m, `riseHalfLife`
   0.05 s, `dropHalfLife` 0.03 s, `soften` 0.02 m, `slack` 0.05 m (lift

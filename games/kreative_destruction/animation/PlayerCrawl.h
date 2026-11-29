@@ -15,17 +15,17 @@
 //     distance covered, so nothing slides);
 //   - the feet lie in line with the shins, their tops on the floor;
 //   - the head comes up to look where it goes;
-//   - it is fitted to the space: the body's capsules (kke::BodyShape) are
+//   - it is fitted to the space: the body's capsules (khy::BodyShape) are
 //     tested against the ceiling and the walls with rays, and the body goes
 //     lower (down to minHipHeight) and away from a wall until they clear.
 //
 // Pure CPU, no physics of its own: the world is seen through a ray
 // function, as Gestures does. Unit-tested in tests/test_player_crawl.cpp.
 
-#include "kke/AnimRig.h"
-#include "kke/Animator.h"
-#include "kke/BodyShape.h"
-#include "kke/ModelAsset.h"
+#include "khy/AnimRig.h"
+#include "khy/Animator.h"
+#include "khy/BodyShape.h"
+#include "khy/ModelAsset.h"
 
 #include <glm/glm.hpp>
 
@@ -79,7 +79,7 @@ public:
     };
 
     Crawl() = default;
-    explicit Crawl(const kke::ModelData& rig);
+    explicit Crawl(const khy::ModelData& rig);
     bool valid() const { return m_ok; }
 
     // Every frame, after the clip and the other layers (the last word on
@@ -88,8 +88,8 @@ public:
     // `facing` the way it goes (flat), `speed` over the ground (m/s).
     // `body` the character's capsules (CharacterIk::bodyShape) for the fit;
     // an invalid one skips it.
-    void apply(const kke::ModelData& rig, kke::Pose& pose, const glm::mat4& toWorld, const glm::vec3& facing, float speed, float want,
-               const kke::BodyShape& body, const RayQuery& ray, float dt);
+    void apply(const khy::ModelData& rig, khy::Pose& pose, const glm::mat4& toWorld, const glm::vec3& facing, float speed, float want,
+               const khy::BodyShape& body, const RayQuery& ray, float dt);
     // Back to standing at once (a teleport).
     void reset();
 
@@ -99,11 +99,11 @@ public:
 
     // How far the posed body is from a ceiling and walls (min over its
     // capsules, m; < 0 = inside): the fit's measure, for tests and the log.
-    float clearance(const kke::ModelData& rig, const kke::Pose& pose, const glm::mat4& toWorld, const kke::BodyShape& body,
+    float clearance(const khy::ModelData& rig, const khy::Pose& pose, const glm::mat4& toWorld, const khy::BodyShape& body,
                     const RayQuery& ray, float* ceilingOver = nullptr, float* wallOver = nullptr, glm::vec3* wallPush = nullptr) const;
 
 private:
-    void posture(const kke::ModelData& rig, kke::Pose& pose, const glm::mat4& toWorld, const glm::vec3& fwd, float groundY, float drop,
+    void posture(const khy::ModelData& rig, khy::Pose& pose, const glm::mat4& toWorld, const glm::vec3& fwd, float groundY, float drop,
                  const glm::vec3& shift, bool moving) const;
 
     Settings m_s;
@@ -114,14 +114,14 @@ private:
     int m_middle[2] = { -1, -1 }, m_index[2] = { -1, -1 }, m_pinky[2] = { -1, -1 }, m_thumb[2] = { -1, -1 }, m_thumbTip[2] = { -1, -1 };
     std::vector<int> m_fingers[2];        // index, middle, ring, pinky (01..03): laid flat on the floor
     std::vector<glm::quat> m_fingerRest[2];
-    kke::TwoBoneChain m_arm[2], m_leg[2];
+    khy::TwoBoneChain m_arm[2], m_leg[2];
     float m_shoulderHalf = 0.17f, m_hipHalf = 0.09f;
     float m_thigh = 0.45f, m_shin = 0.45f, m_upperArm = 0.28f, m_forearm = 0.26f;
     float m_lowered = 0.0f;      // the fit's drop, eased
     float m_groundY = 0.0f;      // this frame's floor under the body (clearance: a roof is above it)
     glm::vec3 m_shift{0.0f};     // the fit's side shift, eased (world)
     float m_lift = 0.0f;         // swing lift, faded out when it stops
-    kke::Pose m_base;            // task 122e: the clip's still frame the crawl is made over (taken as it begins)
+    khy::Pose m_base;            // task 122e: the clip's still frame the crawl is made over (taken as it begins)
     bool m_haveBase = false;
     bool m_baseHeld = false; // half in once: the still frame is kept until the crawl has faded out (task 122h)
     std::vector<glm::quat> m_rel; // task 122e: last frame's turn from the clip to the crawl, per bone (the blend's side)

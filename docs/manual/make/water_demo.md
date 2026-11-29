@@ -4,7 +4,7 @@
 
 *Khymera Water Demo* (`demos/water_demo/`). Particle water in a tank, with spray, buoyancy and a paddle that makes waves.
 
-Run it: `cd build/bin && ./kke demo water`. The page that describes the demo: [water_demo](../../demos/water_demo.md).
+Run it: `cd build/bin && ./khy demo water`. The page that describes the demo: [water_demo](../../demos/water_demo.md).
 
 ## Do this
 
@@ -18,7 +18,7 @@ Run it: `cd build/bin && ./kke demo water`. The page that describes the demo: [w
 - Engine modules (from its `game.json`): `WaterDemo`, `RigidBodies`, `OrbitCamera`, `DebugControl`, `DemoPanel`, `GameShell`, `Input`, `Stats`, `UI`, `DemoControls`.
 - 7 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `water`, `physics`.
-- C++ headers worth reading: `kke/FluidSpray.h`, `kke/FluidGpu.h`, `kke/Buoyancy.h` ([all headers](../reference/cpp-api.md)).
+- C++ headers worth reading: `khy/FluidSpray.h`, `khy/FluidGpu.h`, `khy/Buoyancy.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [HARDWARE_TESTS.md](../../HARDWARE_TESTS.md), [OPTIMIZATION.md](../../OPTIMIZATION.md).
 
 All the recipes: [make this kind of game](index.md). The project layout and how a demo is put together: [projects](../projects.md), [anatomy of a demo](../demo-anatomy.md).

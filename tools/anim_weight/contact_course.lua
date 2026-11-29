@@ -6,7 +6,7 @@
 -- reach hand_r to top 0.012 m past 0.04 ..."), so the log holds one report per move.
 -- tools/anim_weight/record_46b.sh copies it next to the starter game's scripts and runs it, filming or not.
 --
--- KKE_OPTION_COURSE_SCENE=n plays only scene n; KKE_OPTION_COURSE_CAM=side|front picks the camera
+-- KHY_OPTION_COURSE_SCENE=n plays only scene n; KHY_OPTION_COURSE_CAM=side|front picks the camera
 -- (side: along the move from its side, the way the before/after films are made).
 
 local STONE = Vec(0.55, 0.55, 0.52)
@@ -28,7 +28,7 @@ local scenes = {
 
 local scene, t, jumped = 0, 0, false
 local function camFor(s)
-  local which = (kke.option and kke.option("course_cam")) or "side"
+  local which = (khy.option and khy.option("course_cam")) or "side"
   local x, z = s.start.x, s.start.z
   if which == "front" then return Vec(x, 1.4, z - 9), Vec(x, 1.0, z - 3) end
   return Vec(x + 5.5, 1.5, z - 3.2), Vec(x, 1.0, z - 3.2)
@@ -44,7 +44,7 @@ local function begin(i)
   player.verifyMotion(true)
 end
 
-local only = tonumber(kke.option and kke.option("course_scene") or nil)
+local only = tonumber(khy.option and khy.option("course_scene") or nil)
 
 hook.Add("Init", "contact_course.start", function() begin(only or 1) end)
 

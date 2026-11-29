@@ -1,29 +1,29 @@
-#include "kke/server/DedicatedServer.h"
+#include "khy/server/DedicatedServer.h"
 
-#include "kke/DataFile.h"
+#include "khy/DataFile.h"
 
-#include "kke/net/Protocol.h"
-#include "kke/net/ScriptSpawns.h"
-#include "kke/net/SyncedTables.h"
-#include "kke/PackSeal.h"
-#include "kke/server/RelayService.h"
-#include "kke/server/ServerFiles.h"
+#include "khy/net/Protocol.h"
+#include "khy/net/ScriptSpawns.h"
+#include "khy/net/SyncedTables.h"
+#include "khy/PackSeal.h"
+#include "khy/server/RelayService.h"
+#include "khy/server/ServerFiles.h"
 
 #include <nlohmann/json.hpp>
 
-#if KKE_ENABLE_LUA
-#include "kke/ScriptCalls.h"
-#include "kke/server/ServerScripts.h"
+#if KHY_ENABLE_LUA
+#include "khy/ScriptCalls.h"
+#include "khy/server/ServerScripts.h"
 #endif
 
-#if KKE_ENABLE_JOLT
-#include "kke/AssetCatalog.h"
-#include "kke/RigidWorld.h"
-#include "kke/SceneFile.h"
-#include "kke/SceneLoader.h"
-#include "kke/net/WorldMoveCheck.h"
-#include "kke/net/LevelSight.h"
-#include "kke/net/Visibility.h"
+#if KHY_ENABLE_JOLT
+#include "khy/AssetCatalog.h"
+#include "khy/RigidWorld.h"
+#include "khy/SceneFile.h"
+#include "khy/SceneLoader.h"
+#include "khy/net/WorldMoveCheck.h"
+#include "khy/net/LevelSight.h"
+#include "khy/net/Visibility.h"
 #endif
 
 #include <nlohmann/json.hpp>
@@ -35,7 +35,7 @@
 #include <filesystem>
 #include <sstream>
 
-namespace kke::server {
+namespace khy::server {
 
 namespace {
 
@@ -164,7 +164,7 @@ bool DedicatedServer::start(std::vector<std::string>& errors) {
         info(std::string("backups: a ") + m_store->backendName() + " store is backed up with the database's own tools, not by the server");
 
     if (m_config.hasRole("physics") || (m_config.hasRole("scripts") && !m_config.scene.empty())) {
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
         try {
             const SceneFile scene = SceneFile::load(m_config.scene);
             const AssetCatalog catalog = AssetCatalog::scan(m_assetsDir);
@@ -175,7 +175,7 @@ bool DedicatedServer::start(std::vector<std::string>& errors) {
             m_collisionBodies = loaded.bodies.size();
             if (!loaded.missing.empty())
                 warning("physics: " + std::to_string(loaded.missing.size()) + " models of the scene aren't in the asset folder ('" + m_assetsDir +
-                        "'; set KKE_ASSETS_DIR); their walls won't stop anyone");
+                        "'; set KHY_ASSETS_DIR); their walls won't stop anyone");
             if (m_config.hasRole("physics")) m_moveCheck = std::make_unique<net::WorldMoveCheck>(*m_world);
             if (m_config.fogOfWar) m_visibility = std::make_unique<net::Visibility>(net::levelSight(*m_world));
             info("physics: " + m_config.scene + ", " + std::to_string(m_collisionBodies) + " collision bodies, " +
@@ -184,10 +184,10 @@ bool DedicatedServer::start(std::vector<std::string>& errors) {
             errors.push_back("scene '" + m_config.scene + "': " + e.what());
         }
 #else
-        if (m_config.hasRole("physics")) errors.push_back("roles: physics needs a build with Jolt (KKE_ENABLE_JOLT)");
+        if (m_config.hasRole("physics")) errors.push_back("roles: physics needs a build with Jolt (KHY_ENABLE_JOLT)");
 #endif
     }
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     if (m_config.hasRole("scripts") && !m_world) {
         // Scripts without a level: an empty world (their bodies fall forever unless they build a floor).
         RigidWorld::Settings st;
@@ -195,7 +195,7 @@ bool DedicatedServer::start(std::vector<std::string>& errors) {
         m_world = std::make_unique<RigidWorld>(st);
     }
 #endif
-#if !KKE_ENABLE_LUA
+#if !KHY_ENABLE_LUA
     if (m_config.hasRole("scripts")) errors.push_back("roles: scripts needs a build with Lua (ENGINE_ENABLE_LUA)");
 #endif
     if (errors.size() != before) return false;
@@ -248,7 +248,7 @@ bool DedicatedServer::start(std::vector<std::string>& errors) {
                 if (joined) info("leaderboard: " + who + " connected (waiting for its key)");
                 return;
             }
-#if KKE_ENABLE_LUA
+#if KHY_ENABLE_LUA
             if (m_scripts) {
                 std::string name;
                 for (const net::RemotePlayer& p : m_net->players(m_now))
@@ -274,7 +274,7 @@ bool DedicatedServer::start(std::vector<std::string>& errors) {
             if (joined && !m_config.motd.empty()) m_net->sendEventTo(id, net::kEventServerMessage, text(m_config.motd));
             if (m_publisher) m_publisher->setEntry(directoryEntry());
         };
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
         if (m_moveCheck)
             m_net->checkMove = [this](uint8_t id, const net::NetPlayerState& from, const net::NetPlayerState& to, double dt) {
                 return m_moveCheck->check(id, from, to, dt) == net::WorldMoveCheck::Verdict::Ok;
@@ -282,7 +282,7 @@ bool DedicatedServer::start(std::vector<std::string>& errors) {
         if (m_visibility) m_net->sendPlayer = [this](uint8_t viewer, uint8_t subject) { return m_visibility->visible(viewer, subject); };
 #endif
     }
-#if KKE_ENABLE_LUA
+#if KHY_ENABLE_LUA
     if (m_config.hasRole("scripts") && m_net) {
         ServerScripts::Services sv;
         sv.world = m_world.get();
@@ -327,13 +327,13 @@ bool DedicatedServer::start(std::vector<std::string>& errors) {
     }
     if (!m_config.relay.empty() && m_net) {
         if (!m_raw) {
-            errors.push_back("relay: join codes need the game's UDP socket (kke_server gives it; this transport has none)");
+            errors.push_back("relay: join codes need the game's UDP socket (khy_server gives it; this transport has none)");
             return false;
         }
         m_relayHost = std::make_unique<net::RelayHost>(*m_raw);
         m_relayHost->log = [this](const std::string& s) { info(s); };
         // The code from last time, so the one players saved keeps working.
-        // relay.json, or relay.yml if that's what the admin keeps (kke/DataFile.h)
+        // relay.json, or relay.yml if that's what the admin keeps (khy/DataFile.h)
         const std::string path = datafile::saveTarget(std::filesystem::path(m_config.saveDir) / "relay.json").string();
         net::RelayHost::Saved saved;
         bool haveSaved = false;
@@ -412,7 +412,7 @@ void DedicatedServer::update(double now) {
     if (!m_started) return;
     if (m_nextSave == 0) m_nextSave = now + kAutosaveSeconds;
     if (m_nextBackup == 0) m_nextBackup = now + m_config.backupMinutes * 60.0;
-#if KKE_ENABLE_LUA
+#if KHY_ENABLE_LUA
     if (m_scripts) {
         // Fixed ticks, as a game's: the Tick hook, then the world steps.
         if (m_tickClock < 0) m_tickClock = now;
@@ -420,7 +420,7 @@ void DedicatedServer::update(double now) {
         while (m_tickClock + kScriptTick <= now) {
             m_tickClock += kScriptTick;
             m_scripts->tick(static_cast<float>(kScriptTick), m_tick++);
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
             if (m_world) m_world->step(static_cast<float>(kScriptTick));
 #endif
         }
@@ -506,7 +506,7 @@ void DedicatedServer::updateLink(double now) {
             return;
         }
         std::string host = m_config.leaderboardServer;
-        uint16_t port = 27960; // kke_server's default port
+        uint16_t port = 27960; // khy_server's default port
         if (host.find(':') != std::string::npos && !splitHostPort(m_config.leaderboardServer, host, port)) return;
         m_linkTransport = serviceTransport();
         if (!m_linkTransport) return;
@@ -714,7 +714,7 @@ void DedicatedServer::onEvent(const net::GameEventMsg& e) {
     }
     const bool board = e.kind == kEventLeaderboardSubmit || e.kind == kEventLeaderboardQuery || e.kind == kEventLeaderboardReply ||
                        e.kind == kEventRunUpload || e.kind == kEventRunResult;
-#if KKE_ENABLE_LUA
+#if KHY_ENABLE_LUA
     if (m_scripts && (e.kind == script_net::kScriptEvent || e.kind == script_net::kScriptCall || e.kind == net::kTableSubscribe ||
                       e.kind == net::kTableUnsubscribe)) {
         // A client's net.send, net.call and net.watch are for the server's scripts, as they are for a host's.
@@ -730,7 +730,7 @@ void DedicatedServer::onEvent(const net::GameEventMsg& e) {
         return;
     }
     if (e.kind == script_net::kScriptCall) {
-#if KKE_ENABLE_LUA
+#if KHY_ENABLE_LUA
         // Not a message for the others: say at once that nothing here answers it.
         if (const auto call = ScriptCalls::decodeCall(e.payload))
             m_net->sendEventTo(e.fromPlayer, script_net::kScriptReply,
@@ -974,7 +974,7 @@ bool DedicatedServer::save(std::string* error) {
 
 // What the scripts spawned, in the store (worldSave). True when there was nothing to save.
 bool DedicatedServer::saveWorld() {
-#if KKE_ENABLE_LUA
+#if KHY_ENABLE_LUA
     if (!m_config.worldSave || !m_scripts || !m_store || m_worldReset) return true;
     if (!m_store->put("world", "scripts", m_scripts->saveWorld())) {
         warning("world save: " + m_store->lastError());
@@ -1001,11 +1001,11 @@ std::string DedicatedServer::command(const std::string& line) {
                            "allow <name> | say <text> | mute <id|name> | unmute <id|name> | top <board> | seen <name> | world [reset] | save | backup | stop") +
                (m_config.hasRole("scripts") ? " | scripts | reload [file] | lua <code>" : "") + (m_config.relay.empty() ? "" : " | code");
     if (cmd == "code") {
-        if (m_config.relay.empty()) return "no join code: set a relay (\"relay\" in server.json, KKE_SERVER_RELAY, --relay)";
+        if (m_config.relay.empty()) return "no join code: set a relay (\"relay\" in server.json, KHY_SERVER_RELAY, --relay)";
         const std::string code = joinCode();
         return code.empty() ? "no join code yet: waiting for relay " + m_config.relay : "join code: " + code + " (players type it in Multiplayer)";
     }
-#if KKE_ENABLE_LUA
+#if KHY_ENABLE_LUA
     if (cmd == "scripts" || cmd == "reload" || cmd == "lua") {
         if (!m_scripts) return "this server has no scripts role";
         return m_scripts->command(cmd, arg + (tail.empty() ? "" : " " + tail));
@@ -1017,7 +1017,7 @@ std::string DedicatedServer::command(const std::string& line) {
         if (m_net) s += ", " + std::to_string(m_net->badPackets()) + " bad packets, " + std::to_string(m_net->refusedMoves()) + " moves refused";
         if (m_directory) s += (m_net ? "; " : "") + std::string("directory: ") + std::to_string(m_directory->registry().size()) + " servers listed";
         if (m_config.hasRole("leaderboard")) s += "; " + std::to_string(m_leaderboards.boards().size()) + " leaderboards";
-#if KKE_ENABLE_LUA
+#if KHY_ENABLE_LUA
         if (m_scripts) s += "; " + std::to_string(m_scripts->scripts().size()) + " scripts, " + std::to_string(m_scripts->bodyCount()) + " bodies";
 #endif
         if (m_store) s += std::string("; storage: ") + m_store->backendName();
@@ -1140,7 +1140,7 @@ std::string DedicatedServer::command(const std::string& line) {
             m_worldReset = true; // not saved again until the next start
             return "world save removed: the next start begins fresh (until then nothing more is saved)";
         }
-#if KKE_ENABLE_LUA
+#if KHY_ENABLE_LUA
         if (!m_scripts) return "this server has no scripts role";
         const std::optional<std::string> saved = m_store->get("world", "scripts");
         return std::string("world save ") + (m_config.worldSave ? "on" : "off") + "; " + std::to_string(m_scripts->restoredCount()) +
@@ -1163,7 +1163,7 @@ std::string DedicatedServer::command(const std::string& line) {
 void DedicatedServer::stop(const std::string& reason) {
     if (!m_started) return;
     m_started = false;
-#if KKE_ENABLE_LUA
+#if KHY_ENABLE_LUA
     saveWorld(); // before the scripts' things go
     if (m_link) dropLink(0.0, "");
     if (m_scripts) m_scripts->shutdown(); // their Shutdown hook, while the players are still here
@@ -1209,4 +1209,4 @@ void DedicatedServer::stop(const std::string& reason) {
     m_store.reset();
 }
 
-} // namespace kke::server
+} // namespace khy::server

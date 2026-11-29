@@ -16,24 +16,24 @@ layout(location = 0) out vec4 outColor;
 
 #include "lighting_ubo.glsl"
 
-// Where the water isn't drawn (kke::OceanRenderer::setMasks, kke::WaterMask): the
+// Where the water isn't drawn (khy::OceanRenderer::setMasks, khy::WaterMask): the
 // inside of hulls. Per mask kMaskVec4s vec4s: 0 position + shaped (1) or not, 1 the
-// inverse rotation; shaped (kke::HullShape): 2 z0 z1 y0 y1, then the keel per slice and
+// inverse rotation; shaped (khy::HullShape): 2 z0 z1 y0 y1, then the keel per slice and
 // the half-widths [slice * levels + level]; otherwise a rounded box: 2 footprint centre
 // xz + half beam + half length, 3 roundness + keel + bow and stern taper, 4 top.
-const int kSlices = 32, kLevels = 6;               // kke::HullShape
+const int kSlices = 32, kLevels = 6;               // khy::HullShape
 const int kKeelAt = 5, kWidthAt = kKeelAt + kSlices / 4;
 const int kMaskVec4s = kWidthAt + kSlices * kLevels / 4; // 61, OceanRenderer.cpp
 layout(set = 1, binding = 0) uniform WaterMasks {
     vec4 info; // x = how many
-    vec4 mask[16 * kMaskVec4s]; // kke::OceanRenderer::kMaxMasks
+    vec4 mask[16 * kMaskVec4s]; // khy::OceanRenderer::kMaxMasks
 } masks;
 
 vec3 rotateBy(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
 
 float maskFloat(int base, int i) { return masks.mask[base + i / 4][i % 4]; }
 
-// kke::HullShape's sliceWidth: the half-width at height y at slice j, -1 outside.
+// khy::HullShape's sliceWidth: the half-width at height y at slice j, -1 outside.
 float sliceWidth(int base, vec4 h, int j, float y) {
     float keel = maskFloat(base + kKeelAt, j);
     if (y < keel || keel >= h.w) return -1.0;
@@ -78,7 +78,7 @@ bool insideHull(vec3 p) {
     return false;
 }
 
-// The scene's sky when it has one (kke::Sky); the sea's own blue otherwise.
+// The scene's sky when it has one (khy::Sky); the sea's own blue otherwise.
 vec3 skyColor(vec3 dir) {
     if (skyKind() != 0) return skyGradient(dir);
     float h = clamp(dir.y, 0.0, 1.0);

@@ -9,7 +9,7 @@
 -- variants. Here the corners come from noise, from you, and from heights; the pieces are plain
 -- boxes cut to the case, dressed with Synty rocks and plants.
 --
--- Not yet in the engine (phase P6): kke::KitPlacer in C++ with Synty modules measured per case,
+-- Not yet in the engine (phase P6): khy::KitPlacer in C++ with Synty modules measured per case,
 -- and WFC choosing variants. This scene is the reference for it.
 
 local C = 2.0       -- metres a cell

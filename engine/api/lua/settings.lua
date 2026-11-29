@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- The player's settings (settings.json): the engine's, by the key settings.json uses ("graphics.bloom", "audio.music", "controls.stickDeadzone"; settings.keys() lists them all, kke/SettingsCatalog.h describes them), and the game's own, added with settings.add. The shared Settings menu (docs/GAME_SHELL.md) shows them in tabs, each row with a hint. Hook "Settings" hears every change the player makes there.
+--- The player's settings (settings.json): the engine's, by the key settings.json uses ("graphics.bloom", "audio.music", "controls.stickDeadzone"; settings.keys() lists them all, khy/SettingsCatalog.h describes them), and the game's own, added with settings.add. The shared Settings menu (docs/GAME_SHELL.md) shows them in tabs, each row with a hint. Hook "Settings" hears every change the player makes there.
 settings = {}
 
 --- Adds a setting of the game's own to the shared Settings menu: on the Game tab, or any tab named in tab. It is saved in settings.json ("custom") and read with settings.get. Adding the same key again replaces it.

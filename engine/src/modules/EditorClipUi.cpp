@@ -1,6 +1,6 @@
-// Credit: see kke/MotionMatching.h.
+// Credit: see khy/MotionMatching.h.
 
-// Credit: see kke/EditorShell.h.
+// Credit: see khy/EditorShell.h.
 // The editor's clip viewer (phase 3, docs/EDITOR.md "The clip viewer"): a
 // character's clips, the ones the game uses first, played on the character
 // itself where it stands in the game, frame by frame. Scrub, step, play
@@ -9,32 +9,32 @@
 // frame range, eased in and out; joint limits and a checker that finds the
 // frames past them and the frames where a bone jumps. What changes is kept in
 // editor_animation.json next to the scripts and laid over the clips in game
-// at once (kke/AnimEdits.h); the clip files never change. The sums are in
-// kke/EditorClip.h and kke/AnimEdits.h (tested); this file draws.
-#include "kke/modules/EditorModule.h"
-#include "kke/Steps.h"
-#include "kke/Parse.h"
+// at once (khy/AnimEdits.h); the clip files never change. The sums are in
+// khy/EditorClip.h and khy/AnimEdits.h (tested); this file draws.
+#include "khy/modules/EditorModule.h"
+#include "khy/Steps.h"
+#include "khy/Parse.h"
 
 #include "EditorAnimSources.h"
 #include "EditorWindows.h"
-#include "kke/AnimEdits.h"
-#include "kke/AnimPlayer.h"
-#include "kke/AnimRig.h"
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/EditorAnim.h"
-#include "kke/EditorClip.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/EditorView.h"
-#include "kke/LiveWatch.h"
-#include "kke/Log.h"
-#include "kke/MotionMatching.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/AnimEdits.h"
+#include "khy/AnimPlayer.h"
+#include "khy/AnimRig.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/EditorAnim.h"
+#include "khy/EditorClip.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/EditorView.h"
+#include "khy/LiveWatch.h"
+#include "khy/Log.h"
+#include "khy/MotionMatching.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <glm/glm.hpp>
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <cctype>
@@ -52,7 +52,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 using namespace editor_windows;
@@ -111,7 +111,7 @@ struct ClipViewState {
         std::vector<float> a, b;
     } curve;
     int sideTab = 0; // 0 bones, 1 marks, 2 fixes, 3 check, 4 warp, 5 matching
-    int wantTab = -1; // a tab to bring to the front once (KKE_EDITOR_CLIP_TAB, a pick in the scene)
+    int wantTab = -1; // a tab to bring to the front once (KHY_EDITOR_CLIP_TAB, a pick in the scene)
     char markText[128] = {};
     bool markProblem = true;
     int drag = 0; // on the timeline: 1 scrub, 2 trim start, 3 trim end, 4 a warp window or contact end (task 46b)
@@ -121,7 +121,7 @@ struct ClipViewState {
     AnimEdits warpBefore;     // the Warp tab: the edits before a drag of its numbers (one undo step)
     std::string warpNote;     // the Warp tab: why Find vault windows found none
     bool visible = false; // the panel showed last frame (a tab behind another doesn't drive the character)
-    // KKE_EDITOR_CLIP: a player (and clip) to show once there.
+    // KHY_EDITOR_CLIP: a player (and clip) to show once there.
     std::string want, wantClip, wantBone;
     float wantFrame = -1.0f;
     float wantSeconds = -1.0f; // a hand-off from the Studio: its playhead, in seconds
@@ -408,9 +408,9 @@ void EditorModule::watchForClip(const std::string& spec) {
     const size_t colon = spec.find(':');
     c.want = spec.substr(0, colon);
     c.wantClip = colon == std::string::npos ? std::string() : spec.substr(colon + 1);
-    if (const char* f = dev::env("KKE_EDITOR_CLIP_FRAME"); f && *f) c.wantFrame = float(kke::toDouble(f));
-    if (const char* b = dev::env("KKE_EDITOR_CLIP_BONE"); b && *b) c.wantBone = b;
-    if (const char* t = dev::env("KKE_EDITOR_CLIP_TAB"); t && *t) {
+    if (const char* f = dev::env("KHY_EDITOR_CLIP_FRAME"); f && *f) c.wantFrame = float(khy::toDouble(f));
+    if (const char* b = dev::env("KHY_EDITOR_CLIP_BONE"); b && *b) c.wantBone = b;
+    if (const char* t = dev::env("KHY_EDITOR_CLIP_TAB"); t && *t) {
         const std::string tab = lower(t);
         c.wantTab = tab == "notes" || tab == "marks" ? 1 : tab == "fixes" ? 2 : tab == "check" ? 3 : tab == "warp" ? 4 : tab == "matching" ? 5 : 0;
     }
@@ -500,7 +500,7 @@ void EditorModule::clipFrame() {
             std::error_code ec;
             if (!game.empty() && (std::filesystem::exists(game / "game.json", ec) || std::filesystem::exists(game / "CMakeLists.txt", ec))) c.folders.push_back(game);
         }
-        if (const char* more = dev::env("KKE_EDITOR_SOURCE"); more && *more) { // more folders, ':' between them
+        if (const char* more = dev::env("KHY_EDITOR_SOURCE"); more && *more) { // more folders, ':' between them
             std::string list = more;
             for (size_t at = 0; at <= list.size();) {
                 const size_t colon = std::min(list.find(':', at), list.size());
@@ -615,7 +615,7 @@ void EditorModule::clipPanel() {
         }
         gui::endCombo();
     }
-    ui::explain("Character", "Whose clips to show. A game's own player shows here once it names it with its clips (kke::watch::add with its "
+    ui::explain("Character", "Whose clips to show. A game's own player shows here once it names it with its clips (khy::watch::add with its "
                              "AnimationSet and rig); models a script animates show by name.");
     if (c.has) {
         gui::sameLine();
@@ -695,12 +695,12 @@ void EditorModule::clipPanel() {
     gui::endChild();
     // Space plays and pauses, the arrows step a frame, while the panel has the keys.
     if (gui::isWindowFocused(gui::FocusedFlags::RootAndChildWindows) && !gui::wantTextInput() && c.clip >= 0) {
-        if (gui::isKeyPressed(kke::Key::Space, false)) c.playing = !c.playing;
-        if (gui::isKeyPressed(kke::Key::Left)) {
+        if (gui::isKeyPressed(khy::Key::Space, false)) c.playing = !c.playing;
+        if (gui::isKeyPressed(khy::Key::Left)) {
             c.playing = false;
             c.frame = std::max(0.0f, std::floor(c.frame + 0.5f) - 1.0f);
         }
-        if (gui::isKeyPressed(kke::Key::Right)) {
+        if (gui::isKeyPressed(khy::Key::Right)) {
             c.playing = false;
             c.frame = std::min(float(lastFrame(*c.src.clips, c.clip)), std::floor(c.frame + 0.5f) + 1.0f);
         }
@@ -874,7 +874,7 @@ void EditorModule::clipTimeline() {
     gui::sameLine();
     ui::pushIconTint(ui::colour(c.mirror ? ui::Colour::Magenta : ui::Colour::Mist));
     ui::toggle(tb::FlipVertical, "##clipmirror", &c.mirror, "Mirror",
-               "Plays it on the other side: left and right swap (kke/AnimRig.h mirrorAnimation, one pose at a time). Only the viewer.");
+               "Plays it on the other side: left and right swap (khy/AnimRig.h mirrorAnimation, one pose at a time). Only the viewer.");
     ui::popIconTint();
     gui::sameLine();
     gui::textDisabled("|");
@@ -904,10 +904,10 @@ void EditorModule::clipTimeline() {
     gui::sameLine();
     ui::toggle(tb::Minimize, "##intrim", &c.inTrim, "Play inside the trim", "Plays and loops only the trimmed part, as the game does. Off: the whole clip.");
     if (gui::isWindowFocused(gui::FocusedFlags::RootAndChildWindows) && !gui::wantTextInput()) {
-        if (gui::isKeyPressed(kke::Key::Home)) jump(startAt);
-        if (gui::isKeyPressed(kke::Key::End)) jump(endAt);
-        if (gui::isKeyPressed(kke::Key::LeftBracket)) trimTo(std::min(here, trimB - 1.0f), trimB, "Trim start");
-        if (gui::isKeyPressed(kke::Key::RightBracket)) trimTo(trimA, std::max(here, trimA + 1.0f), "Trim end");
+        if (gui::isKeyPressed(khy::Key::Home)) jump(startAt);
+        if (gui::isKeyPressed(khy::Key::End)) jump(endAt);
+        if (gui::isKeyPressed(khy::Key::LeftBracket)) trimTo(std::min(here, trimB - 1.0f), trimB, "Trim start");
+        if (gui::isKeyPressed(khy::Key::RightBracket)) trimTo(trimA, std::max(here, trimA + 1.0f), "Trim end");
     }
 
     // The timeline: the ruler with the checker's ticks and the playhead, the
@@ -1110,7 +1110,7 @@ void EditorModule::clipTimeline() {
                 }
         auto dashed = [&](float v, ui::Colour col) {
             const float y = yOf(v);
-            for (const float x : kke::stepsBelow<float>(x0, x1, 9.0f)) ui::line(dl, glm::vec2(x, y), glm::vec2(std::min(x + 5.0f, x1), y), ui::colour(col, 0.75f), 1.0f);
+            for (const float x : khy::stepsBelow<float>(x0, x1, 9.0f)) ui::line(dl, glm::vec2(x, y), glm::vec2(std::min(x + 5.0f, x1), y), ui::colour(col, 0.75f), 1.0f);
         };
         auto curveLine = [&](const std::vector<float>& v, ui::Colour col) {
             for (int f = 1; f <= last; ++f)
@@ -1152,7 +1152,7 @@ void EditorModule::clipTimeline() {
         dl.addTriangleFilled(glm::vec2(x - fs * 0.4f, ry), glm::vec2(x + fs * 0.4f, ry), glm::vec2(x, ry + fs * 0.5f), ui::colour(ui::Colour::Orange));
     }
     // Clicks and drags: a trim handle, a note, a fix, else the playhead.
-    if (hovered && gui::isMouseClicked(kke::MouseButton::Left)) {
+    if (hovered && gui::isMouseClicked(khy::MouseButton::Left)) {
         const float grab = fs * 0.5f;
         if (std::abs(mouse.x - xOf(trimA)) < grab && mouse.y < ry + rulerH) {
             c.drag = 2;
@@ -1181,7 +1181,7 @@ void EditorModule::clipTimeline() {
         }
     }
     if (c.drag != 0) {
-        if (gui::isMouseDown(kke::MouseButton::Left)) {
+        if (gui::isMouseDown(khy::MouseButton::Left)) {
             const float f = std::floor(frameAt(mouse.x) + 0.5f);
             if (c.drag == 1) {
                 c.playing = false;
@@ -1610,7 +1610,7 @@ void EditorModule::clipWarpTab() {
     const std::shared_ptr<const WarpTrack> baked = watch::warp(c.clipName);
     if (!baked) {
         gui::pushTextWrapPos(0.0f);
-        gui::textDisabled("The game warps no path for this clip. A game bakes one for its vault and mantles (kke/MotionWarp.h); "
+        gui::textDisabled("The game warps no path for this clip. A game bakes one for its vault and mantles (khy/MotionWarp.h); "
                             "the starter game does for SafetyVault and its climbs when UAL2 is there.");
         gui::popTextWrapPos();
         if (ui::button(tb::Search, "Find vault windows", "Reads the clip's own path (the pelvis) and looks for a rise and fall like a vault. "
@@ -1714,8 +1714,8 @@ bool EditorModule::clipWarpStep(const std::string& arg) {
         watch::addWarp(std::make_shared<const WarpTrack>(std::move(*t)));
     }
     const AnimEdits snapshot = c.edits;
-    WarpSpan span{ arg.substr(0, colon), 0, float(kke::toDouble(arg.substr(colon + 1, dash - colon - 1).c_str())),
-                   float(kke::toDouble(arg.substr(dash + 1).c_str())) };
+    WarpSpan span{ arg.substr(0, colon), 0, float(khy::toDouble(arg.substr(colon + 1, dash - colon - 1).c_str())),
+                   float(khy::toDouble(arg.substr(dash + 1).c_str())) };
     span.to = std::max(span.to, span.from);
     std::vector<WarpSpan>& list = c.edits.clips[c.clipName].warpWindows;
     auto it = std::find_if(list.begin(), list.end(), [&](const WarpSpan& x) { return x.name == span.name; });
@@ -2252,4 +2252,4 @@ bool EditorModule::clipOverlay(gui::DrawList dl, const glm::mat4& viewProj, cons
     return false;
 }
 
-} // namespace kke
+} // namespace khy

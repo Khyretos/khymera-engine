@@ -1,13 +1,13 @@
 // Projects (ProjectList.h).
 #include "ProjectList.h"
-#include "kke/AssetCatalog.h"
-#include "kke/Platform.h"
-#include "kke/AssetIds.h"
-#include "kke/UserData.h"
-#include "kke/ProjectRegistry.h"
-#include "kke/ProjectHealth.h"
+#include "khy/AssetCatalog.h"
+#include "khy/Platform.h"
+#include "khy/AssetIds.h"
+#include "khy/UserData.h"
+#include "khy/ProjectRegistry.h"
+#include "khy/ProjectHealth.h"
 
-#include "kke/RuntimeFolder.h"
+#include "khy/RuntimeFolder.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -29,12 +29,12 @@
 #include <system_error>
 #include <thread>
 
-namespace kke::projects {
+namespace khy::projects {
 
 namespace {
 // What one run of a program was told for itself (pictures, recorded input, a frame to quit at, editor commands to run): a
 // program it starts (a project from the launcher, the launcher from File > Open Another Project) starts without them.
-constexpr const char* kRunOnlyEnvironment[] = { "KKE_SHOTS", "KKE_INPUT_PLAYBACK", "KKE_INPUT_RECORD", "KKE_QUIT_AT_FRAME", "KKE_EDITOR_RUN" };
+constexpr const char* kRunOnlyEnvironment[] = { "KHY_SHOTS", "KHY_INPUT_PLAYBACK", "KHY_INPUT_RECORD", "KHY_QUIT_AT_FRAME", "KHY_EDITOR_RUN" };
 } // namespace
 
 namespace fs = std::filesystem;
@@ -50,10 +50,10 @@ std::string readText(const fs::path& p) {
 
 bool isRepo(const fs::path& d) {
     std::error_code ec;
-    // The engine's source folder: engine/include/kke too, as a build folder has demos/, games/ and engine/ of its own
+    // The engine's source folder: engine/include/khy too, as a build folder has demos/, games/ and engine/ of its own
     // (its object files). An installed Kreative Kompas (docs/INSTALL.md) has no engine/: its games/ and its install mark.
     if (!fs::is_directory(d / "games", ec)) return false;
-    return (fs::is_directory(d / "demos", ec) && fs::is_directory(d / "engine" / "include" / "kke", ec)) || fs::exists(d / ".kke-install", ec);
+    return (fs::is_directory(d / "demos", ec) && fs::is_directory(d / "engine" / "include" / "khy", ec)) || fs::exists(d / ".khy-install", ec);
 }
 
 std::string lower(std::string s) {
@@ -64,7 +64,7 @@ std::string lower(std::string s) {
 } // namespace
 
 fs::path findRepo(const fs::path& from) {
-    if (const char* r = std::getenv("KKE_REPO"); r && *r && isRepo(r)) return fs::path(r);
+    if (const char* r = std::getenv("KHY_REPO"); r && *r && isRepo(r)) return fs::path(r);
     std::error_code ec;
     // As given, then with links resolved: a build folder that is a link (build -> /elsewhere/kk-build) is found
     // through its real place too.
@@ -89,7 +89,7 @@ fs::path findRepo(const fs::path& from) {
             }
             if (d == d.root_path()) break;
         }
-    // A package (a download's folder, no source and no KKE_REPO): its games, demos and kits are the installer's payload in
+    // A package (a download's folder, no source and no KHY_REPO): its games, demos and kits are the installer's payload in
     // install/ next to the programs (tools/packaging/install_layout.py --payload), or, laid out by install_layout.py, the
     // folder above bin/. Both have AGENT-RULES.md beside games/. Without this a packaged editor listed "0 games".
     auto bundle = [&](const fs::path& d) { return fs::is_directory(d / "games", ec) && fs::exists(d / "AGENT-RULES.md", ec); };
@@ -103,7 +103,7 @@ fs::path findRepo(const fs::path& from) {
 }
 
 std::string targetOf(const std::string& text) {
-    static const std::regex add(R"(^\s*kke_add_game\(\s*([A-Za-z0-9_]+|\$\{GAME_NAME\}))", std::regex::multiline);
+    static const std::regex add(R"(^\s*khy_add_game\(\s*([A-Za-z0-9_]+|\$\{GAME_NAME\}))", std::regex::multiline);
     static const std::regex name(R"(set\(\s*GAME_NAME\s+([A-Za-z0-9_]+)\s*\))");
     std::smatch m;
     if (!std::regex_search(text, m, add)) return {};
@@ -258,10 +258,10 @@ bool startedAsEditor() {
     const DWORD n = GetModuleFileNameW(nullptr, path, MAX_PATH);
     self = fs::path(std::wstring(path, n)).stem().string();
 #elif defined(__linux__)
-    const std::string all = readText("/proc/self/cmdline"); // argv[0] as started: the link's name, kke_editor
+    const std::string all = readText("/proc/self/cmdline"); // argv[0] as started: the link's name, khy_editor
     self = fs::path(all.substr(0, all.find('\0'))).stem().string();
 #endif
-    return self.rfind("kke_editor", 0) == 0;
+    return self.rfind("khy_editor", 0) == 0;
 }
 
 std::vector<Opened> readOpened(const fs::path& file) {
@@ -391,8 +391,8 @@ std::vector<Project> scan(const fs::path& folder, const fs::path& programs) {
         return out;
     }
     // The engine's own games/ and demos/ hold C++ games with a CMakeLists.txt and no game.json too.
-    const bool engines = fs::is_directory(folder.parent_path() / "engine" / "include" / "kke", ec);
-    const bool installed = fs::exists(folder.parent_path() / ".kke-install", ec); // an install's games/ (docs/INSTALL.md)
+    const bool engines = fs::is_directory(folder.parent_path() / "engine" / "include" / "khy", ec);
+    const bool installed = fs::exists(folder.parent_path() / ".khy-install", ec); // an install's games/ (docs/INSTALL.md)
     for (fs::directory_iterator it(folder, ec), end; !ec && it != end; it.increment(ec)) {
         if (!it->is_directory(ec)) continue;
         const fs::path d = it->path();
@@ -458,19 +458,19 @@ bool open(const Project& project, std::string* error) {
         return false;
     }
     if (project.program.empty()) {
-        if (error) *error = project.name + " is not built yet: ./kke build " + (project.target.empty() ? project.name : project.target);
+        if (error) *error = project.name + " is not built yet: ./khy build " + (project.target.empty() ? project.name : project.target);
         return false;
     }
     platform::ProcessSpec spec;
     spec.args = { project.program.string() };
     spec.workingFolder = project.program.parent_path().string();
     spec.detached = true; // it keeps running on its own
-    // The live link: the port this program was asked for (KKE_LIVE=<port>, a test or ./kke live driving the launcher) is
+    // The live link: the port this program was asked for (KHY_LIVE=<port>, a test or ./khy live driving the launcher) is
     // handed on, so the project answers on it once the launcher has closed (LiveLinkModule waits for the port); else any.
     std::string live = "1";
-    if (const char* asked = std::getenv("KKE_LIVE"); asked && std::atoi(asked) > 1) live = asked;
-    spec.setEnvironment = { { "KKE_EDITOR", "1" }, { "KKE_LIVE", live }, { "KKE_PROJECT_DIR", project.dir.string() } };
-    if (const fs::path scripts = scriptsToRun(project); !scripts.empty()) spec.setEnvironment.emplace_back("KKE_SCRIPTS_DIR", scripts.string());
+    if (const char* asked = std::getenv("KHY_LIVE"); asked && std::atoi(asked) > 1) live = asked;
+    spec.setEnvironment = { { "KHY_EDITOR", "1" }, { "KHY_LIVE", live }, { "KHY_PROJECT_DIR", project.dir.string() } };
+    if (const fs::path scripts = scriptsToRun(project); !scripts.empty()) spec.setEnvironment.emplace_back("KHY_SCRIPTS_DIR", scripts.string());
     // What the project prints (the log library, a crash at the end) goes to <project>/logs/editor-run.log, replaced at each start: the
     // launcher used to throw it away, so an error at shutdown was never seen.
     {
@@ -481,7 +481,7 @@ bool open(const Project& project, std::string* error) {
     }
     // The project opens on its scene, not on the start screen; a picture run's or a test's settings stay with the launcher
     // (else the game would take the launcher's pictures, replay its recorded input or quit at its frame).
-    spec.unsetEnvironment = { "KKE_EDITOR_PAGE", "KKE_OPEN" };
+    spec.unsetEnvironment = { "KHY_EDITOR_PAGE", "KHY_OPEN" };
     spec.unsetEnvironment.insert(spec.unsetEnvironment.end(), std::begin(kRunOnlyEnvironment), std::end(kRunOnlyEnvironment));
     std::string why;
     if (!platform::Process::start(spec, &why)) {
@@ -520,15 +520,15 @@ bool reopen(const std::filesystem::path& projectDir, uint16_t livePort, std::str
     spec.args = { self.string() };
     spec.workingFolder = self.parent_path().string();
     spec.detached = true;
-    spec.setEnvironment = { { "KKE_EDITOR", "1" } };
-    if (livePort) spec.setEnvironment.emplace_back("KKE_LIVE", std::to_string(livePort));
+    spec.setEnvironment = { { "KHY_EDITOR", "1" } };
+    if (livePort) spec.setEnvironment.emplace_back("KHY_LIVE", std::to_string(livePort));
     if (!projectDir.empty()) {
-        spec.setEnvironment.emplace_back("KKE_PROJECT_DIR", projectDir.string());
+        spec.setEnvironment.emplace_back("KHY_PROJECT_DIR", projectDir.string());
         const std::filesystem::path logs = projectDir / "logs";
         std::filesystem::create_directories(logs, ec); // R7 allowed: the logs folder of the open project
         if (!ec) spec.outputFile = (logs / "editor-run.log").string();
     }
-    spec.unsetEnvironment = { "KKE_EDITOR_PAGE", "KKE_OPEN" };
+    spec.unsetEnvironment = { "KHY_EDITOR_PAGE", "KHY_OPEN" };
     spec.unsetEnvironment.insert(spec.unsetEnvironment.end(), std::begin(kRunOnlyEnvironment), std::end(kRunOnlyEnvironment));
     std::string why;
     if (!platform::Process::start(spec, &why)) {
@@ -545,10 +545,10 @@ bool openLauncher(std::string* error) {
         if (error) *error = "this program's file was not found";
         return false;
     }
-    // The editor's own program when it is there (bin/editor/kke_editor next to bin/games/): the launcher at its compact size,
+    // The editor's own program when it is there (bin/editor/khy_editor next to bin/games/): the launcher at its compact size,
     // with no game behind it. Else this program again, on its launcher page.
     {
-        std::filesystem::path editor = self.parent_path().parent_path() / "editor" / "kke_editor";
+        std::filesystem::path editor = self.parent_path().parent_path() / "editor" / "khy_editor";
         editor.replace_extension(self.extension()); // ".exe" on Windows
         if (std::filesystem::is_regular_file(editor, ec)) self = editor;
     }
@@ -556,8 +556,8 @@ bool openLauncher(std::string* error) {
     spec.args = { self.string() };
     spec.workingFolder = self.parent_path().string();
     spec.detached = true;
-    spec.setEnvironment = { { "KKE_EDITOR", "1" }, { "KKE_EDITOR_PAGE", "projects" } };
-    spec.unsetEnvironment = { "KKE_PROJECT_DIR", "KKE_OPEN", "KKE_SCRIPTS_DIR" };
+    spec.setEnvironment = { { "KHY_EDITOR", "1" }, { "KHY_EDITOR_PAGE", "projects" } };
+    spec.unsetEnvironment = { "KHY_PROJECT_DIR", "KHY_OPEN", "KHY_SCRIPTS_DIR" };
     spec.unsetEnvironment.insert(spec.unsetEnvironment.end(), std::begin(kRunOnlyEnvironment), std::end(kRunOnlyEnvironment));
     std::string why;
     if (!platform::Process::start(spec, &why)) {
@@ -685,7 +685,7 @@ std::string nameProblemIn(const std::filesystem::path& folder, const std::string
 }
 
 std::filesystem::path ownKitsFolder() {
-    if (const char* own = std::getenv("KKE_USER_KITS"); own && *own) return own;
+    if (const char* own = std::getenv("KHY_USER_KITS"); own && *own) return own;
     const std::string data = userDataFolder("kits");
     return data.empty() ? std::filesystem::path() : std::filesystem::path(data);
 }
@@ -827,7 +827,7 @@ bool applyKit(const std::filesystem::path& repo, const std::string& kitName, con
     // "copy": files of the engine's own asset folders, each into the project at the same place (the 3D base's character
     // and animations: assets/animations/UAL1_Standard.fbx). The project then owns them (docs/ISOLATION.md). A file this
     // machine doesn't have is skipped: the game says so on start (PlayerBody), the kit does not fail.
-    // The file is looked for in the repository, then in the folder KKE_ASSET_ROOT names, then in the program's own
+    // The file is looked for in the repository, then in the folder KHY_ASSET_ROOT names, then in the program's own
     // runtime folder (a packaged editor: play/runtime/assets/... holds it even when the repository it was pointed at
     // does not, mouse test 2026-11-25: a new 3D base had no model).
     if (about.contains("copy") && about["copy"].is_array())
@@ -893,14 +893,14 @@ bool makeIn(const std::filesystem::path& repo, const std::filesystem::path& fold
     std::ofstream(dir / "README.md") << "# " << shown << "\n\nMade with Khymera Engine. Its level, rules and controls are the Lua files in\n"
                                         "scripts/; they reload while the game runs. Its pictures, models and sounds go in assets/.\n";
     if (!applyKit(repo, kit.empty() ? "blank" : kit, dir, error)) return false;
-    // Its .kke/ registry from the start (the project's id, kke/ProjectRegistry.h), not only from its first save: tools and
+    // Its .khy/ registry from the start (the project's id, khy/ProjectRegistry.h), not only from its first save: tools and
     // the analyzer find a new project as they find any other (mouse test 2026-11-25).
     std::string why;
     if (!project::ensureInfo(dir, &why)) {
-        if (error) *error = "couldn't make " + (dir / ".kke").string() + ": " + why;
+        if (error) *error = "couldn't make " + (dir / ".khy").string() + ": " + why;
         return false;
     }
-    // .kke/ (the project's id, and an id for each of its files) exists from the first moment, not on first use.
+    // .khy/ (the project's id, and an id for each of its files) exists from the first moment, not on first use.
     project::HealthOptions ids;
     ids.fix = true;
     project::analyze(dir, ids);
@@ -941,7 +941,7 @@ std::optional<fs::path> makeOwnCopy(const Project& from, const fs::path& scripts
     for (const fs::directory_entry& e : fs::directory_iterator(src, fs::directory_options::skip_permission_denied, ec)) {
         const std::string n = e.path().filename().string();
         // The engine's side of the game stays behind: its C++, its build, its notes about the original.
-        if (n == "src" || n == "CMakeLists.txt" || n == ".kke" || n == ".git" || n.rfind("build", 0) == 0) continue;
+        if (n == "src" || n == "CMakeLists.txt" || n == ".khy" || n == ".git" || n.rfind("build", 0) == 0) continue;
         if (n == "scripts" && ownScripts) continue;
         std::error_code e2;
         fs::copy(e.path(), dest / n, fs::copy_options::recursive | fs::copy_options::skip_existing, e2);
@@ -957,7 +957,7 @@ std::optional<fs::path> makeOwnCopy(const Project& from, const fs::path& scripts
             return std::nullopt;
         }
     }
-    // A compiled game's copy runs in the game's own program, with the copy's scripts (KKE_SCRIPTS_DIR).
+    // A compiled game's copy runs in the game's own program, with the copy's scripts (KHY_SCRIPTS_DIR).
     nlohmann::ordered_json j = nlohmann::ordered_json::parse(readText(dest / "game.json"), nullptr, false);
     if (!j.is_object()) j = nlohmann::ordered_json::object();
     if (!j.contains("host") && !from.target.empty()) j["host"] = from.target;
@@ -978,7 +978,7 @@ std::optional<fs::path> userCopyToOpen(const Project& p, const fs::path& program
     if (made) *made = false;
     std::error_code ec;
     const fs::path repo = findRepo(programs);
-    if (!shippedProject(p.dir, programs) || (!repo.empty() && fs::is_directory(repo / "engine" / "include" / "kke", ec))) return std::nullopt;
+    if (!shippedProject(p.dir, programs) || (!repo.empty() && fs::is_directory(repo / "engine" / "include" / "khy", ec))) return std::nullopt;
     const std::string original = fs::weakly_canonical(p.dir, ec).generic_string();
     // The copy made before: its game.json says where it came from.
     for (fs::directory_iterator it(intoFolder, ec), end; !ec && it != end; it.increment(ec)) {
@@ -1067,7 +1067,7 @@ bool make(const std::filesystem::path& repo, const std::string& name, std::strin
 
 std::filesystem::path buildFolder(const std::filesystem::path& programs) {
     std::error_code ec;
-    if (const char* b = std::getenv("KKE_BUILD"); b && *b && std::filesystem::exists(std::filesystem::path(b) / "CMakeCache.txt", ec)) return b;
+    if (const char* b = std::getenv("KHY_BUILD"); b && *b && std::filesystem::exists(std::filesystem::path(b) / "CMakeCache.txt", ec)) return b;
     // programs is <build>/bin (or a folder under it): walk up to the folder with the CMake cache.
     for (std::filesystem::path at = std::filesystem::weakly_canonical(programs, ec); !at.empty(); at = at.parent_path()) {
         if (std::filesystem::exists(at / "CMakeCache.txt", ec)) return at;
@@ -1135,9 +1135,9 @@ std::string BuildJob::status() const {
     return m_line;
 }
 
-} // namespace kke::projects
+} // namespace khy::projects
 
-namespace kke {
+namespace khy {
 
 namespace {
 // The running program's file name without a folder ("cloth_demo"), "" when the system won't say.
@@ -1155,8 +1155,8 @@ std::string ownProgramName() {
 } // namespace
 
 std::filesystem::path currentProjectFolder() {
-    namespace projects = kke::projects;
-    if (const char* project = std::getenv("KKE_PROJECT_DIR"); project && *project) return std::filesystem::path(project);
+    namespace projects = khy::projects;
+    if (const char* project = std::getenv("KHY_PROJECT_DIR"); project && *project) return std::filesystem::path(project);
     const std::string self = ownProgramName();
     const std::filesystem::path repo = projects::findRepo(programsRoot());
     if (self.empty() || repo.empty()) return {};
@@ -1165,4 +1165,4 @@ std::filesystem::path currentProjectFolder() {
     return {};
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,8 +1,8 @@
-#include "kke/Footsteps.h"
+#include "khy/Footsteps.h"
 
-#if KKE_ENABLE_JOLT
-#include "kke/RigidWorld.h"
-#include "kke/modules/AudioModule.h"
+#if KHY_ENABLE_JOLT
+#include "khy/RigidWorld.h"
+#include "khy/modules/AudioModule.h"
 #endif
 
 #include <algorithm>
@@ -10,7 +10,7 @@
 #include <cmath>
 #include <string>
 
-namespace kke {
+namespace khy {
 
 void FootstepDetector::reset() {
     m_feet[0] = Foot{};
@@ -46,7 +46,7 @@ void FootstepDetector::update(int foot, const glm::vec3& position, float height,
     if (f.groundTime > 0.3f) f.airTime = 0.0f; // stood a while: the next step is just a step
 }
 
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
 namespace {
 std::string lower(std::string s) {
     for (char& c : s) c = char(std::tolower(static_cast<unsigned char>(c)));
@@ -94,4 +94,4 @@ void CharacterFootsteps::update(const std::vector<glm::mat4>& modelBones, const 
 }
 #endif
 
-} // namespace kke
+} // namespace khy

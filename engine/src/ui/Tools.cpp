@@ -1,12 +1,12 @@
-#include "kke/ui/Tools.h"
+#include "khy/ui/Tools.h"
 
 #include "ToolPlacement.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 
-namespace kke::ui::tools {
+namespace khy::ui::tools {
 
 void showWidgetCatalogue() {
     static bool placed = false;
@@ -30,7 +30,7 @@ void showWidgetCatalogue() {
 void foldPanels(const std::vector<std::string>& names) {
     const float s = gui::fontSize() / 13.0f;
     for (size_t i = 0; i < names.size(); ++i) {
-        const std::string id = "###" + names[i]; // titles carry icons (kke::ui::title): the id is what follows ###
+        const std::string id = "###" + names[i]; // titles carry icons (khy::ui::title): the id is what follows ###
         gui::setWindowCollapsed(id.c_str(), true, gui::Cond::Always);
         gui::setWindowPos(id.c_str(), glm::vec2(10 * s, (10 + 26 * static_cast<float>(i)) * s), gui::Cond::Always);
     }
@@ -38,4 +38,4 @@ void foldPanels(const std::vector<std::string>& names) {
 
 void placeNextWindow(glm::vec2 pos, glm::vec2 size) { placeNextDebugWindow(glm::vec2(pos.x, pos.y), glm::vec2(size.x, size.y)); }
 
-} // namespace kke::ui::tools
+} // namespace khy::ui::tools

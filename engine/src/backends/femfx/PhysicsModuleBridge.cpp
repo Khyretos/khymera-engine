@@ -1,17 +1,17 @@
-// PhysicsModule's side of the FEMFX <-> Jolt bridge (kke/PhysicsBridge.h,
+// PhysicsModule's side of the FEMFX <-> Jolt bridge (khy/PhysicsBridge.h,
 // docs/PHYSICS_BRIDGE.md): external boxes as kinematic FEMFX rigid
 // bodies, and the momentum FEMFX's contacts gave them, measured from the
 // velocity change of the vertices touching them.
 
 #include "FemfxTypes.h"
 
-#if KKE_ENABLE_FEMFX
+#if KHY_ENABLE_FEMFX
 
-#include "kke/Log.h"
+#include "khy/Log.h"
 
 #include <algorithm>
 
-namespace kke {
+namespace khy {
 
 namespace {
 glm::vec3 toG(const AMD::FmVector3& v) { return glm::vec3(v.x, v.y, v.z); }
@@ -156,6 +156,6 @@ void PhysicsModule::measureExternalContacts(float dt) {
     m_externalSamples.clear();
 }
 
-} // namespace kke
+} // namespace khy
 
-#endif // KKE_ENABLE_FEMFX
+#endif // KHY_ENABLE_FEMFX

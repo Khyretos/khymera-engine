@@ -37,7 +37,7 @@ class Lesson:
     def find(self, text, popup=None, window=None, kind=None):
         fr = self.ed.frame()
         got = [i for i in fr.find(text, window=window, kind=kind, popup=popup) if i.enabled]
-        if not got:  # a list row says "KKE Climb Race   climb_race": the name is somewhere in its text
+        if not got:  # a list row says "KHY Climb Race   climb_race": the name is somewhere in its text
             got = [i for i in fr.dedup() if i.visible and i.enabled and text.lower() in i.text.lower() and (popup is None or i.popup == popup)]
         return got
 
@@ -115,7 +115,7 @@ def lesson0(s, args):
     L = Lesson(0, ed, args.out)
     L.settle()
     L.step("lesson 0, Start it, 1", "Double-click Khymera Engine in your application menu", lambda: (_ for _ in ()).throw(Skip("outside the editor, a desktop launcher")))
-    L.step("lesson 0, Start it, 2", "open the folder editor and double-click kke_editor", lambda: (_ for _ in ()).throw(Skip("outside the editor")))
+    L.step("lesson 0, Start it, 2", "open the folder editor and double-click khy_editor", lambda: (_ for _ in ()).throw(Skip("outside the editor")))
     L.step("lesson 0, Open a project, 1", "In the list, click climb_race", lambda: L.click("climb_race"))
     L.step("lesson 0, Open a project, 2", "Double-click climb_race. The game starts with the editor around it", lambda: L.click("climb_race", double=True))
     L.step("lesson 0, Parts, Views", "Click the cube icon (Scene)", lambda: L.click("Scene", window="ActivityBar"))
@@ -164,7 +164,7 @@ def lesson3(s, args):
         if len(have) < 3:
             ed.click_at(*EXPORT_CLOSE)  # the window's X (1920x1080 layout); Escape is blocked, it pauses the game
             L.settle()
-            raise Missing("the Export Game window has no Game, Version or For: it says no project is built and tells a beginner to run './kke build <name>' in a terminal")
+            raise Missing("the Export Game window has no Game, Version or For: it says no project is built and tells a beginner to run './khy build <name>' in a terminal")
 
     L.step("lesson 3, 3", "Game, Version and For are in the Export window", export_window_ready, tag="editor bug")
     L.step("lesson 3, 4", "Tick Include assets", lambda: L.click("Include assets"), tag="manual text wrong")

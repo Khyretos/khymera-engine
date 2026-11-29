@@ -9,7 +9,7 @@ tasks: [218, 218d]
 tags: [walls, culling, backface, interior, town, synty, two-sided]
 what: "Inside the town's buildings (the lift, the flats) the walls were not drawn: from inside you saw straight out; from just outside you saw the inside."
 why: "Synty's wall pieces are one-sided sheets facing out and the model pipeline culls back faces, so seen from behind they vanish."
-how: "The crowd demo gives each building piece with 'Wall' in its name its triangles again facing the other way (kke::makeTwoSided, which leaves a mesh that already has its backs alone), on the town's worker thread."
+how: "The crowd demo gives each building piece with 'Wall' in its name its triangles again facing the other way (khy::makeTwoSided, which leaves a mesh that already has its backs alone), on the town's worker thread."
 purpose: "Every room has all its walls seen from inside, in any town."
 kees: "the inside walls are transparent ... from the inside the face is either culled or inverted or not visible"
 source: Kees voice notes, 2026-11-21 (task 218-13)

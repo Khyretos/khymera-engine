@@ -1,11 +1,11 @@
 // MachineDoc (task 158-36): a state machine as a file the editor edits, checks and saves.
-#include "kke/MachineDoc.h"
+#include "khy/MachineDoc.h"
 
 #include <gtest/gtest.h>
 
 #include <filesystem>
 
-using kke::editor::MachineDoc;
+using khy::editor::MachineDoc;
 
 namespace {
 std::string text(const MachineDoc& d, const char* key) { return d.spec().contains(key) ? d.spec()[key].dump() : std::string(); }
@@ -30,8 +30,8 @@ TEST(MachineDoc, StatesAndTransitionsAreAddedAndTheMachineStillBuilds) {
     std::string error;
     auto def = d.build(error);
     ASSERT_TRUE(def) << error;
-    EXPECT_NE(def->find("Attack"), kke::fsm::kNoState);
-    EXPECT_EQ(def->state(def->find("Combat")).kind, kke::fsm::Kind::Compound);
+    EXPECT_NE(def->find("Attack"), khy::fsm::kNoState);
+    EXPECT_EQ(def->state(def->find("Combat")).kind, khy::fsm::Kind::Compound);
     EXPECT_EQ(d.transitionCount(), 2u);
     EXPECT_TRUE(d.dirty());
 }
@@ -83,7 +83,7 @@ TEST(MachineDoc, AnimationAndParallelAreSet) {
     std::string error;
     auto def = d.build(error);
     ASSERT_TRUE(def) << error;
-    const kke::fsm::State& s = def->state(def->find("Idle"));
+    const khy::fsm::State& s = def->state(def->find("Idle"));
     EXPECT_EQ(s.anim, "Breathe");
     EXPECT_FLOAT_EQ(s.fade, 0.3f);
     EXPECT_FLOAT_EQ(s.speed, 1.5f);
@@ -97,7 +97,7 @@ TEST(MachineDoc, AnimationAndParallelAreSet) {
     ASSERT_EQ(d.setParallel("Body", true), "");
     def = d.build(error);
     ASSERT_TRUE(def) << error;
-    EXPECT_EQ(def->state(def->find("Body")).kind, kke::fsm::Kind::Parallel);
+    EXPECT_EQ(def->state(def->find("Body")).kind, khy::fsm::Kind::Parallel);
 }
 
 TEST(MachineDoc, UndoAndRedoWalkTheEdits) {
@@ -124,7 +124,7 @@ TEST(MachineDoc, SavesAndLoadsTheSameMachine) {
     ASSERT_EQ(d.addState("", "Patrol"), "");
     ASSERT_EQ(d.addTransition("Idle", "go", "Patrol"), "");
     ASSERT_EQ(d.setAnim("Patrol", "Walk"), "");
-    const std::string path = (std::filesystem::temp_directory_path() / "kke_machine_doc_test.fsm.json").string();
+    const std::string path = (std::filesystem::temp_directory_path() / "khy_machine_doc_test.fsm.json").string();
     std::string error;
     ASSERT_TRUE(d.save(path, error)) << error;
     EXPECT_FALSE(d.dirty());
@@ -163,7 +163,7 @@ TEST(MachineDoc, AnArrowGetsACompareAndTheMachineRunsIt) {
     MachineDoc d = MachineDoc::blank("g");
     ASSERT_EQ(d.addState("", "Hurt"), "");
     ASSERT_EQ(d.addTransition("Idle", "hit", "Hurt"), "");
-    kke::editor::ArrowGuard g;
+    khy::editor::ArrowGuard g;
     g.key = "health";
     g.op = "<";
     g.value = "30";
@@ -174,7 +174,7 @@ TEST(MachineDoc, AnArrowGetsACompareAndTheMachineRunsIt) {
     EXPECT_EQ(t["op"], "<");
     EXPECT_TRUE(t["value"].is_number()) << t.dump();
     EXPECT_FLOAT_EQ(t["after"].get<float>(), 0.5f);
-    const kke::editor::ArrowGuard back = d.transitionGuard(0);
+    const khy::editor::ArrowGuard back = d.transitionGuard(0);
     EXPECT_EQ(back.key, "health");
     EXPECT_EQ(back.op, "<");
     EXPECT_EQ(back.value, "30");
@@ -190,7 +190,7 @@ TEST(MachineDoc, ValuesAreTypedAsTheyRead) {
     MachineDoc d = MachineDoc::blank("g");
     ASSERT_EQ(d.addState("", "B"), "");
     ASSERT_EQ(d.addTransition("Idle", "go", "B"), "");
-    kke::editor::ArrowGuard g;
+    khy::editor::ArrowGuard g;
     g.key = "mode";
     g.op = "==";
     g.value = "angry";
@@ -218,7 +218,7 @@ TEST(MachineDoc, ABadConditionIsRefusedAndChangesNothing) {
     ASSERT_EQ(d.addState("", "B"), "");
     ASSERT_EQ(d.addTransition("Idle", "go", "B"), "");
     const auto before = d.spec();
-    kke::editor::ArrowGuard g;
+    khy::editor::ArrowGuard g;
     g.op = "<";
     g.value = "3";
     EXPECT_NE(d.setTransitionGuard(0, g), ""); // no key
@@ -228,7 +228,7 @@ TEST(MachineDoc, ABadConditionIsRefusedAndChangesNothing) {
     g.op = ">";
     g.value.clear();
     EXPECT_NE(d.setTransitionGuard(0, g), ""); // nothing to compare with
-    EXPECT_NE(d.setTransitionGuard(5, kke::editor::ArrowGuard{}), "");
+    EXPECT_NE(d.setTransitionGuard(5, khy::editor::ArrowGuard{}), "");
     EXPECT_EQ(d.spec(), before);
 }
 
@@ -237,12 +237,12 @@ TEST(MachineDoc, AnArrowWithoutAnEventNeedsACondition) {
     ASSERT_EQ(d.addState("", "B"), "");
     ASSERT_EQ(d.addTransition("Idle", "go", "B"), "");
     EXPECT_NE(d.setTransitionEvent(0, ""), "");
-    kke::editor::ArrowGuard g;
+    khy::editor::ArrowGuard g;
     g.key = "ready";
     ASSERT_EQ(d.setTransitionGuard(0, g), "");
     ASSERT_EQ(d.setTransitionEvent(0, ""), "");
     EXPECT_FALSE(d.spec()["transitions"][0].contains("event"));
-    EXPECT_NE(d.setTransitionGuard(0, kke::editor::ArrowGuard{}), ""); // would fire every step
+    EXPECT_NE(d.setTransitionGuard(0, khy::editor::ArrowGuard{}), ""); // would fire every step
     std::string error;
     auto def = d.build(error);
     ASSERT_TRUE(def) << error;

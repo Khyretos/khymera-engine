@@ -1,10 +1,10 @@
-#include "kke/ModelCache.h"
-#include "kke/Isolation.h"
+#include "khy/ModelCache.h"
+#include "khy/Isolation.h"
 
-#include "kke/CookedFile.h"
-#include "kke/Hash.h"
-#include "kke/Platform.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/CookedFile.h"
+#include "khy/Hash.h"
+#include "khy/Platform.h"
+#include "khy/RuntimeFolder.h"
 
 #include <algorithm>
 #include <cctype>
@@ -21,7 +21,7 @@
 #include <thread>
 #include <type_traits>
 
-namespace kke::modelcache {
+namespace khy::modelcache {
 
 namespace {
 
@@ -29,7 +29,7 @@ namespace fs = std::filesystem;
 
 // Bump when loadModel's output for the same file and options changes, or the
 // layout below does: every older cached model is then a miss.
-constexpr uint32_t kVersion = 7; // 2: ModelMesh::foliage, 3: clip lists (<file>.kke-clips.json), 4: rigid parts on bones, clip files of plain nodes, 5: skins bound in another pose, 6: blend shape weights in clips, 7: texture paths as the file writes them (6 kept them joined to the folder first loaded from)
+constexpr uint32_t kVersion = 7; // 2: ModelMesh::foliage, 3: clip lists (<file>.khy-clips.json), 4: rigid parts on bones, clip files of plain nodes, 5: skins bound in another pose, 6: blend shape weights in clips, 7: texture paths as the file writes them (6 kept them joined to the folder first loaded from)
 constexpr char kMagic[8] = { 'K', 'K', 'E', 'M', 'O', 'D', 'E', 'L' };
 
 static_assert(std::is_trivially_copyable_v<ModelVertex> && sizeof(ModelVertex) == 64, "bump kVersion when ModelVertex changes");
@@ -109,10 +109,10 @@ std::string lower(std::string s) {
 } // namespace
 
 std::string folder() {
-    if (const char* v = std::getenv("KKE_MODEL_CACHE"); v && *v) return std::string(v) == "0" ? std::string() : std::string(v);
+    if (const char* v = std::getenv("KHY_MODEL_CACHE"); v && *v) return std::string(v) == "0" ? std::string() : std::string(v);
     const std::string base = platform::userCacheDir();
     if (base.empty()) return std::string();
-    const std::string own = exportedCacheName(); // an exported game has caches of its own (kke/RuntimeFolder.h)
+    const std::string own = exportedCacheName(); // an exported game has caches of its own (khy/RuntimeFolder.h)
     return base + "/kk-engine" + (own.empty() ? std::string() : "/" + own) + "/models";
 }
 
@@ -386,4 +386,4 @@ bool read(const std::string& path, Baked& out) { return deserialize(readAll(path
 
 bool write(const std::string& path, const Baked& baked) { return writeAtomically(path, serialize(baked)); }
 
-} // namespace kke::modelcache
+} // namespace khy::modelcache

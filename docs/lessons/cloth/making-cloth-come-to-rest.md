@@ -35,6 +35,6 @@ Cloth that never stops moving looks broken. That holds even when nothing is goin
    - Limiting how many times untangle may try each vertex. Big tangles were left behind.
    - Letting go of repeatedly undone crossings when sub-steps are on. Tangles spread, and speed went from 8 to 19 mm/s.
 
-Test: `KKE_SHIRT_FAST=1 ./kke_tests --gtest_filter='ClothSettle.*'` prints the fastest vertices. `KKE_SETTLE_WHERE=1` prints where edges pass through the cloth.
+Test: `KHY_SHIRT_FAST=1 ./khy_tests --gtest_filter='ClothSettle.*'` prints the fastest vertices. `KHY_SETTLE_WHERE=1` prints where edges pass through the cloth.
 
 From the thread lesson file clothes/lesson-cloth-rest.md.

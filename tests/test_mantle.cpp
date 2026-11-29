@@ -1,8 +1,8 @@
-// ALS-style mantling (kke/Mantle.h): curves, the low/high mapping, the
+// ALS-style mantling (khy/Mantle.h): curves, the low/high mapping, the
 // body's path through a mantle, JSON for the editor, baking from a clip.
-#include "kke/Animator.h"
-#include "kke/Mantle.h"
-#include "kke/ModelAsset.h"
+#include "khy/Animator.h"
+#include "khy/Mantle.h"
+#include "khy/ModelAsset.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <gtest/gtest.h>
@@ -12,12 +12,12 @@
 
 namespace {
 
-using kke::MantleAsset;
-using kke::MantleCurve;
-using kke::MantleKey;
-using kke::MantleMotion;
-using kke::MantleSet;
-using kke::MantleType;
+using khy::MantleAsset;
+using khy::MantleCurve;
+using khy::MantleKey;
+using khy::MantleMotion;
+using khy::MantleSet;
+using khy::MantleType;
 
 std::shared_ptr<const MantleSet> defaults() { return std::make_shared<const MantleSet>(MantleSet::defaults()); }
 
@@ -57,26 +57,26 @@ TEST(Mantle, FittedStartsBeginAtTheRealHeight) {
         for (float top : { a.lowHeight, a.highHeight }) {
             const float h = a.curve.sample(a.startPosition(top)).height;
             // Where the curve starts, the body is `top` below the target.
-            EXPECT_NEAR(a.down * (1.0f - h), top, 0.05f) << kke::mantleTypeName(t) << " top " << top;
+            EXPECT_NEAR(a.down * (1.0f - h), top, 0.05f) << khy::mantleTypeName(t) << " top " << top;
         }
     }
 }
 
 TEST(Mantle, ChoosesLowHighAndFallingCatch) {
     const MantleSet set = MantleSet::defaults();
-    EXPECT_EQ(kke::chooseMantle(set, 0.9f, false), MantleType::Low);
-    EXPECT_EQ(kke::chooseMantle(set, 1.8f, false), MantleType::High);
-    EXPECT_EQ(kke::chooseMantle(set, 0.9f, true), MantleType::FallingCatch);
+    EXPECT_EQ(khy::chooseMantle(set, 0.9f, false), MantleType::Low);
+    EXPECT_EQ(khy::chooseMantle(set, 1.8f, false), MantleType::High);
+    EXPECT_EQ(khy::chooseMantle(set, 0.9f, true), MantleType::FallingCatch);
     // From a hang it is always the hang climb, whatever the height.
-    EXPECT_EQ(kke::chooseMantle(set, 0.9f, false, true), MantleType::FromHang);
-    EXPECT_EQ(kke::chooseMantle(set, 2.05f, true, true), MantleType::FromHang);
-    EXPECT_STREQ(kke::mantleTypeName(MantleType::FromHang), "fromHang");
+    EXPECT_EQ(khy::chooseMantle(set, 0.9f, false, true), MantleType::FromHang);
+    EXPECT_EQ(khy::chooseMantle(set, 2.05f, true, true), MantleType::FromHang);
+    EXPECT_STREQ(khy::mantleTypeName(MantleType::FromHang), "fromHang");
 }
 
 TEST(Mantle, MotionStartsWhereTheBodyIsAndEndsOnTheTarget) {
     const auto set = defaults();
     for (float top : { 0.6f, 1.0f, 1.4f, 1.9f }) {
-        const MantleType type = kke::chooseMantle(*set, top, false);
+        const MantleType type = khy::chooseMantle(*set, top, false);
         const glm::vec3 start(0.0f, 0.0f, 0.0f), target(0.0f, top, -0.9f);
         MantleMotion m;
         m.start(set, type, top, start, 20.0f, target, 0.0f); // facing a little off the wall
@@ -146,10 +146,10 @@ namespace {
 
 // root -> pelvis (1 m up) -> thighs; the clip lifts the pelvis 1 m and
 // moves it 0.5 m forward (+Z), up first, then in, then snaps back.
-kke::ModelData climbingModel() {
-    kke::ModelData m;
+khy::ModelData climbingModel() {
+    khy::ModelData m;
     auto bone = [&](const char* name, int parent, glm::vec3 at) {
-        kke::ModelBone b;
+        khy::ModelBone b;
         b.name = name;
         b.parent = parent;
         b.localRest = glm::translate(glm::mat4(1.0f), at);
@@ -159,7 +159,7 @@ kke::ModelData climbingModel() {
     bone("pelvis", 0, glm::vec3(0, 1, 0));
     bone("thigh_l", 1, glm::vec3(0.1f, 0, 0));
     bone("thigh_r", 1, glm::vec3(-0.1f, 0, 0));
-    kke::ModelAnimation a;
+    khy::ModelAnimation a;
     a.name = "Climb_Test";
     a.sampleRate = 30.0f;
     const int frames = 31;
@@ -182,9 +182,9 @@ kke::ModelData climbingModel() {
 } // namespace
 
 TEST(Mantle, BakesTheCurveFromTheClipAndMakesItInPlace) {
-    const kke::ModelData model = climbingModel();
-    kke::AnimationSet set(model);
-    const kke::MantleBake bake = kke::bakeMantle(set, model, 0, 1, true);
+    const khy::ModelData model = climbingModel();
+    khy::AnimationSet set(model);
+    const khy::MantleBake bake = khy::bakeMantle(set, model, 0, 1, true);
     ASSERT_TRUE(bake.ok) << bake.why;
     EXPECT_NEAR(bake.rise, 1.0f, 0.02f);
     EXPECT_NEAR(bake.forward, 0.5f, 0.02f);
@@ -192,7 +192,7 @@ TEST(Mantle, BakesTheCurveFromTheClipAndMakesItInPlace) {
     EXPECT_NEAR(bake.asset.back, 0.5f, 0.02f);
     EXPECT_EQ(bake.asset.clip, "Climb_Test");
     // Height leads: halfway through, the body is mostly up but not yet in.
-    const kke::MantleKey mid = bake.asset.curve.sample(0.5f);
+    const khy::MantleKey mid = bake.asset.curve.sample(0.5f);
     EXPECT_GT(mid.height, 0.75f);
     EXPECT_LT(mid.position, 0.3f);
     EXPECT_NEAR(bake.asset.curve.sample(1.0f).position, 1.0f, 1e-4f);
@@ -202,10 +202,10 @@ TEST(Mantle, BakesTheCurveFromTheClipAndMakesItInPlace) {
 }
 
 TEST(Mantle, BakeRefusesAClipThatDoesNotClimb) {
-    kke::ModelData model = climbingModel();
+    khy::ModelData model = climbingModel();
     for (auto& f : model.animations[0].frames) f[1] = model.bones[1].localRest; // standing still
-    kke::AnimationSet set(model);
-    const kke::MantleBake bake = kke::bakeMantle(set, model, 0, 1, true);
+    khy::AnimationSet set(model);
+    const khy::MantleBake bake = khy::bakeMantle(set, model, 0, 1, true);
     EXPECT_FALSE(bake.ok);
     EXPECT_FALSE(bake.why.empty());
 }
@@ -214,9 +214,9 @@ TEST(Mantle, BakeRefusesAClipThatDoesNotClimb) {
 // above the floor), so the pelvis rises less than the climb is high. The
 // bake measures the climb by where the feet end, above a standing foot.
 TEST(Mantle, BakeMeasuresAHangClimbByTheFeet) {
-    kke::ModelData model = climbingModel();
+    khy::ModelData model = climbingModel();
     auto bone = [&](const char* name, int parent, glm::vec3 at) {
-        kke::ModelBone b;
+        khy::ModelBone b;
         b.name = name;
         b.parent = parent;
         b.localRest = glm::translate(glm::mat4(1.0f), at);
@@ -234,8 +234,8 @@ TEST(Mantle, BakeMeasuresAHangClimbByTheFeet) {
         const float t = static_cast<float>(i) / static_cast<float>(n - 1);
         model.animations[0].frames[static_cast<size_t>(i)][1] = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 1.8f + 1.2f * t, 0.5f * t));
     }
-    kke::AnimationSet set(model);
-    const kke::MantleBake bake = kke::bakeMantle(set, model, 0, 1, false);
+    khy::AnimationSet set(model);
+    const khy::MantleBake bake = khy::bakeMantle(set, model, 0, 1, false);
     ASSERT_TRUE(bake.ok) << bake.why;
     EXPECT_NEAR(bake.rise, 1.2f, 0.02f);
     EXPECT_NEAR(bake.climb, 2.0f, 0.02f);

@@ -3,14 +3,14 @@
 // The GL tier's liquid (FluidSurfaceRenderer there): WebGL2 and GLES 3.0 have no compute, so instead of the blurred
 // screen-space surface each particle is drawn as a lit sphere impostor. This is what each one looks like.
 
-#include "kke/FluidSurface.h"
-#include "kke/SphereImpostors.h"
+#include "khy/FluidSurface.h"
+#include "khy/SphereImpostors.h"
 
 #include <algorithm>
 #include <cstddef>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 // `out`: one sphere for each of the first `depthCount` particles (the rest are buried inside clear water, where nothing
 // outside can see them). Opaque liquids keep their colour and glow. Clear water has no see-through here: water blue,
@@ -37,4 +37,4 @@ inline void fluidDots(const FluidSurfaceRenderer::Settings& settings, const std:
     }
 }
 
-} // namespace kke
+} // namespace khy

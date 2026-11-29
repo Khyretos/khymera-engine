@@ -63,8 +63,8 @@ class RunnerTest(unittest.TestCase):
         self.assertIn("find <text> engine/CMakeLists.txt", said[8])
 
     def test_find_reaches_the_line_the_run_got_stuck_on(self):
-        import kke_mcp
-        res = kke_mcp.call_tool("find", {"text": "KKE_ENABLE_JOLT", "path": "engine/CMakeLists.txt"})
+        import khy_mcp
+        res = khy_mcp.call_tool("find", {"text": "KHY_ENABLE_JOLT", "path": "engine/CMakeLists.txt"})
         self.assertFalse(res["isError"])
         self.assertTrue(any(m.startswith("engine/CMakeLists.txt:") for m in res["structuredContent"]["found"]))
 
@@ -98,16 +98,16 @@ class RunnerTest(unittest.TestCase):
         self.assertIsNone(g.check("find", {"text": "x", "path": "box3d/types.h"}))
 
     def test_find_in_the_wrong_file_says_where_the_text_is_in_the_folder(self):
-        import kke_mcp
-        res = kke_mcp.call_tool("find", {"text": "registerPhysicsBackend", "path": "engine/include/kke/Window.h"})
+        import khy_mcp
+        res = khy_mcp.call_tool("find", {"text": "registerPhysicsBackend", "path": "engine/include/khy/Window.h"})
         st = res["structuredContent"]
         self.assertEqual(st["matches"], 0)
-        self.assertIn("other files of engine/include/kke", st["note"])
+        self.assertIn("other files of engine/include/khy", st["note"])
         self.assertTrue(any("PhysicsBackend.h" in m for m in st["found_elsewhere"]))
 
     def test_symbols_lists_what_a_header_defines(self):
-        import kke_mcp
-        res = kke_mcp.call_tool("symbols", {"path": "engine/include/kke/PhysicsBackend.h", "text": "registerPhysicsBackend"})
+        import khy_mcp
+        res = khy_mcp.call_tool("symbols", {"path": "engine/include/khy/PhysicsBackend.h", "text": "registerPhysicsBackend"})
         self.assertTrue(any("registerPhysicsBackend" in m for m in res["structuredContent"]["found"]))
 
     def test_two_turned_away_calls_in_a_row_end_the_run(self):

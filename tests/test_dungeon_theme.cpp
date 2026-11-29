@@ -1,7 +1,7 @@
-// Task 173: marker themes and the dungeon dressed from its graph (kke/DungeonTheme.h).
-#include "kke/DungeonTheme.h"
-#include "kke/Gen.h"
-#include "kke/Kit.h"
+// Task 173: marker themes and the dungeon dressed from its graph (khy/DungeonTheme.h).
+#include "khy/DungeonTheme.h"
+#include "khy/Gen.h"
+#include "khy/Kit.h"
 
 #include <gtest/gtest.h>
 
@@ -13,15 +13,15 @@
 #include <set>
 #include <string>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 
 // Themes and kits from the source tree, whatever the runtime folder holds.
 void useShipped() {
     static const bool once = [] {
-        gen::theme::setFolders({ std::filesystem::path(KKE_SOURCE_DIR) / "assets" / "themes" });
-        kit::setFolders({ std::filesystem::path(KKE_SOURCE_DIR) / "assets" / "kits" });
+        gen::theme::setFolders({ std::filesystem::path(KHY_SOURCE_DIR) / "assets" / "themes" });
+        kit::setFolders({ std::filesystem::path(KHY_SOURCE_DIR) / "assets" / "kits" });
         return true;
     }();
     (void)once;
@@ -306,9 +306,9 @@ TEST(DungeonTheme, TheWfcDungeonDressesToo) {
 }
 
 // A headless still of one dungeon per theme (and the theme graph): the picture is made, and written when
-// KKE_STILLS_DIR names a folder.
+// KHY_STILLS_DIR names a folder.
 TEST(DungeonTheme, AStillOfOneDungeonPerTheme) {
-    const char* dir = std::getenv("KKE_STILLS_DIR");
+    const char* dir = std::getenv("KHY_STILLS_DIR");
     for (const std::string name : { "crypt", "mine", "overgrown", "crypt,mine,overgrown" }) {
         const gen::Result r = make(themed(name, 7));
         ASSERT_TRUE(r.ok) << name << ": " << r.error;

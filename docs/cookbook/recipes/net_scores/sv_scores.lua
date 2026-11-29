@@ -16,7 +16,7 @@ end
 -- per player per half second, so a hacked client can't flood it.
 local last = {}
 local function addPoint(player)
-  local now = kke.time()
+  local now = khy.time()
   if last[player] and now - last[player] < 0.5 then return end
   last[player] = now
   scores[player] = (scores[player] or 0) + 1

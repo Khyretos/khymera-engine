@@ -1,4 +1,4 @@
-#include "kke/Rollback.h"
+#include "khy/Rollback.h"
 
 #include <algorithm>
 #include <climits>
@@ -6,7 +6,7 @@
 #include <iterator>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 uint64_t fnv1a(const Bytes& bytes) {
     uint64_t h = 1469598103934665603ull;
@@ -494,4 +494,4 @@ bool rollbackSyncTest(const RollbackGame& game, int players, int frames, int dep
     return true;
 }
 
-} // namespace kke
+} // namespace khy

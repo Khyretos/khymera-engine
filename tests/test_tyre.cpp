@@ -1,15 +1,15 @@
-// kke::Tyre (heat, wear, air, load) and the tyres of a RigidWorld vehicle
+// khy::Tyre (heat, wear, air, load) and the tyres of a RigidWorld vehicle
 // (the ground's grip, flats, rolling resistance). docs/VEHICLES.md "Tyres".
 
-#include "kke/RigidWorld.h"
-#include "kke/Tyre.h"
+#include "khy/RigidWorld.h"
+#include "khy/Tyre.h"
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
 #include <cmath>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 

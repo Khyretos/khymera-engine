@@ -1,7 +1,7 @@
 # Command kit
 
 The command kit is not a game. It is a small static library,
-`kke_command_kit`, that the two command demos share:
+`khy_command_kit`, that the two command demos share:
 [Pet Companion](../pet_companion/README.md) (you and a dog you give
 orders to) and [Platoon](../platoon/README.md) (a squad you select and
 command). It holds the parts every game about *telling others what to do*
@@ -22,7 +22,7 @@ needs and that are not engine features on their own:
 
 Which order a click or a wheel pick becomes is the game's call. The kit
 never gives orders and never moves anyone; that is the command layer
-(`kke/Orders.h`) and the AI core, see
+(`khy/Orders.h`) and the AI core, see
 [docs/COMMANDS.md](../../docs/COMMANDS.md) and [docs/AI.md](../../docs/AI.md).
 Start from this kit for a pet or companion game, a squad or real-time
 strategy game, a management game where you point at things and pick an
@@ -37,7 +37,7 @@ The kit is built only when the command demos are, in the root
 `CMakeLists.txt`:
 
 ```cmake
-if(KKE_ENABLE_JOLT AND ENGINE_ENABLE_LUA)
+if(KHY_ENABLE_JOLT AND ENGINE_ENABLE_LUA)
     add_subdirectory(games/command_kit)
     add_subdirectory(games/pet_companion)
     add_subdirectory(games/platoon)
@@ -53,13 +53,13 @@ A game uses it in two lines of CMake, as
 
 ```cmake
 add_executable(pet_companion main.cpp PetModule.cpp)
-target_link_libraries(pet_companion PRIVATE kke_command_kit)
+target_link_libraries(pet_companion PRIVATE khy_command_kit)
 ...
 command_kit_game(pet_companion)
 ```
 
-- `target_link_libraries(... kke_command_kit)` links the library. It
-  links `kke_engine` publicly and puts `games/command_kit/` on the include
+- `target_link_libraries(... khy_command_kit)` links the library. It
+  links `khy_engine` publicly and puts `games/command_kit/` on the include
   path, so the game writes `#include "CommandHud.h"` and needs nothing
   else.
 - `command_kit_game(<target>)` (defined in
@@ -77,16 +77,16 @@ There is no executable to run. To see the kit working:
 ```bash
 cmake --build build --target pet_companion platoon
 cd build/bin
-KKE_SKIP_INTRO=1 ./games/pet_companion
-KKE_SKIP_INTRO=1 ./games/platoon
+KHY_SKIP_INTRO=1 ./games/pet_companion
+KHY_SKIP_INTRO=1 ./games/platoon
 ```
 
 The kit reads these environment variables:
 
 | Variable | Used by | Effect |
 |---|---|---|
-| `KKE_ANIMATIONS_DIR` | `HumanoidKit::load` | where `UAL1_Standard.fbx` is (else `assets/animations`) |
-| `KKE_ASSETS_DIR`, `KKE_SYNTY_DIR` | `Scenery` | where the Synty packs are (else `assets/synty`) |
+| `KHY_ANIMATIONS_DIR` | `HumanoidKit::load` | where `UAL1_Standard.fbx` is (else `assets/animations`) |
+| `KHY_ASSETS_DIR`, `KHY_SYNTY_DIR` | `Scenery` | where the Synty packs are (else `assets/synty`) |
 
 ## Controls
 
@@ -139,7 +139,7 @@ The rules (which order, for whom, what it means) stay in the game.
 Both demos use the kit the same way. In `init`:
 
 ```cpp
-kke::InputModule::defineCharacterActions(in);
+khy::InputModule::defineCharacterActions(in);
 command_kit::CommandInput::defineActions(in);
 m_scenery = std::make_unique<command_kit::Scenery>(app, *m_models, *m_rigid);
 m_kit = std::make_unique<command_kit::HumanoidKit>(app);
@@ -202,7 +202,7 @@ release point (`touch` set for a finger).
 `Frame::wheelGiven` is the item index for exactly one frame, and
 `Frame::wheelTarget` is where the pointer was when the wheel opened, so
 "Go there" goes where you pointed before you moved the mouse to pick. The
-wheel itself is an engine `kke::RadialMenu` (`kke/Orders.h`), which turns
+wheel itself is an engine `khy::RadialMenu` (`khy/Orders.h`), which turns
 a stick or a pointer offset into an item with hysteresis.
 
 **The context order.** `cmd.context` pressed with the wheel closed sets
@@ -241,7 +241,7 @@ tells `CommandInput` the same thing by hit-testing the `#bar` element.
 `InputModule::promptText`, which turns `{pet.come}` into the glyph of the
 button bound to that action on the device in use, and `{touch:tap}` into a
 gesture picture. Without an `InputModule` the text is escaped with
-`kke::escapeRmlText`.
+`khy::escapeRmlText`.
 
 **Only what changed.** `setButtons`, `setLines`, `setHint`, `toast` and
 `update` compare the new values with the old and call `DirtyVariable` only
@@ -266,10 +266,10 @@ parse warning", and the project treats warnings as bugs.
 `HumanoidKit` is loaded once per game. Its constructor builds the
 fallback body (a grey torso box with a dark visor on the front, -Z) into a
 `DynamicMeshRenderer`. `load` finds `UAL1_Standard.fbx` with
-`kke::findAssetFolder("assets/animations", {"KKE_ANIMATIONS_DIR"}, ...)`,
+`khy::findAssetFolder("assets/animations", {"KHY_ANIMATIONS_DIR"}, ...)`,
 loads it into `ModelModule` once, keeps a copy of its bones and clips as
 the rig, builds one `AnimationSet`, and works out `modelYaw`, the turn
-that points the model's own forward (`kke::modelForward`) at yaw 0.
+that points the model's own forward (`khy::modelForward`) at yaw 0.
 
 A `Humanoid` is one person. Its constructor spawns an instance of the
 shared model with a tint and gives it its own `Animator` with a 1D blend
@@ -302,8 +302,8 @@ the block there. The destructor removes the instance.
 [Scenery.h](src/Scenery.h), [Scenery.cpp](src/Scenery.cpp).
 
 The constructor finds the asset folder (`assets/synty`,
-`KKE_ASSETS_DIR` or `KKE_SYNTY_DIR`) and scans it into an
-`kke::AssetCatalog`. If nothing is there it logs at info level ("the
+`KHY_ASSETS_DIR` or `KHY_SYNTY_DIR`) and scans it into an
+`khy::AssetCatalog`. If nothing is there it logs at info level ("the
 scene is blocks"), which is the normal case in CI.
 
 - `ground(half, color)`: a box 1 m thick with its top at y = 0, drawn
@@ -368,7 +368,7 @@ exported too; both demos use it for their own small meshes.
 | `dragPixels` 12 | CommandInput.h, public | how far a press may move and still be a click |
 | stick threshold 12000 | `CommandInput::onEvent` | how far a stick must move to make the controller the pointer |
 | wheel stick threshold 0.3 | `CommandInput::update` | how far the right stick must tilt to pick |
-| `RadialMenu` deadzones (0.45 stick, 28 pointer) and `hysteresisDegrees` 6 | [kke/Orders.h](../../engine/include/kke/Orders.h) | how easy it is to pick the wrong item |
+| `RadialMenu` deadzones (0.45 stick, 28 pointer) and `hysteresisDegrees` 6 | [khy/Orders.h](../../engine/include/khy/Orders.h) | how easy it is to pick the wrong item |
 | wheel slots `m_wheel{ 8 }` | CommandInput.h | how many directions the input picks from (see the pitfall below) |
 | LT threshold 0.4 for `cmd.force` | `defineActions` | how far LT must be pulled |
 | ring radius 120 points | `CommandHud::update` | how far the wheel's items sit from its centre |
@@ -380,17 +380,17 @@ exported too; both demos use it for their own small meshes.
 
 | Feature | Header / module | Doc |
 |---|---|---|
-| Radial menu | `kke/Orders.h` (`RadialMenu`) | [COMMANDS.md](../../docs/COMMANDS.md) |
-| Rebindable actions, axes, triggers | `kke/InputMap.h`, `InputModule` | [INPUT.md](../../docs/INPUT.md) |
-| Button prompts and gestures | `kke/ButtonPrompts.h`, `InputModule::promptText` | [INPUT.md](../../docs/INPUT.md) |
+| Radial menu | `khy/Orders.h` (`RadialMenu`) | [COMMANDS.md](../../docs/COMMANDS.md) |
+| Rebindable actions, axes, triggers | `khy/InputMap.h`, `InputModule` | [INPUT.md](../../docs/INPUT.md) |
+| Button prompts and gestures | `khy/ButtonPrompts.h`, `InputModule::promptText` | [INPUT.md](../../docs/INPUT.md) |
 | RmlUi documents, data models, events | `UiModule` | |
-| Safe text in RML | `kke/RmlTextSafety.h` (`escapeRmlText`) | |
+| Safe text in RML | `khy/RmlTextSafety.h` (`escapeRmlText`) | |
 | Skinned instances, tints, visibility | `ModelModule` | [SCENES.md](../../docs/SCENES.md) |
-| Clip states, 1D blend space | `kke/Animator.h` | [PROCEDURAL_ANIMATION.md](../../docs/PROCEDURAL_ANIMATION.md) |
-| Model forward, pose to bone locals | `kke/AnimRig.h` | [PROCEDURAL_ANIMATION.md](../../docs/PROCEDURAL_ANIMATION.md) |
-| Finding and scanning packs, per-pack load options | `kke/AssetCatalog.h`, `kke/SceneLoader.h` | [SCENES.md](../../docs/SCENES.md) |
-| Static colliders | `kke/RigidWorld.h`, `RigidBodyModule` | [MOVEMENT.md](../../docs/MOVEMENT.md) |
-| Box meshes drawn from code | `kke/SphereImpostors.h` (`DynamicMeshRenderer`) | |
+| Clip states, 1D blend space | `khy/Animator.h` | [PROCEDURAL_ANIMATION.md](../../docs/PROCEDURAL_ANIMATION.md) |
+| Model forward, pose to bone locals | `khy/AnimRig.h` | [PROCEDURAL_ANIMATION.md](../../docs/PROCEDURAL_ANIMATION.md) |
+| Finding and scanning packs, per-pack load options | `khy/AssetCatalog.h`, `khy/SceneLoader.h` | [SCENES.md](../../docs/SCENES.md) |
+| Static colliders | `khy/RigidWorld.h`, `RigidBodyModule` | [MOVEMENT.md](../../docs/MOVEMENT.md) |
+| Box meshes drawn from code | `khy/SphereImpostors.h` (`DynamicMeshRenderer`) | |
 
 What the demos add on top of the kit (orders, the board, the AI bridge,
 intent reading, `order.*` scripts) is in
@@ -429,9 +429,9 @@ CC0 prompts, shipped with every game.
    [games/platoon](../platoon/README.md) for a squad with selection. Rename
    the folder, target and namespace, and add it to the root
    `CMakeLists.txt` next to them, inside the
-   `if(KKE_ENABLE_JOLT AND ENGINE_ENABLE_LUA)` block (the kit target only
+   `if(KHY_ENABLE_JOLT AND ENGINE_ENABLE_LUA)` block (the kit target only
    exists there).
-2. **Keep the two CMake lines:** `target_link_libraries(<game> PRIVATE kke_command_kit)`
+2. **Keep the two CMake lines:** `target_link_libraries(<game> PRIVATE khy_command_kit)`
    and `command_kit_game(<game>)`.
 3. **Decide what each input means.** In your `update`, read the `Frame`:
    what does `click` do, what does `context` do, what is in the wheel?
@@ -445,7 +445,7 @@ CC0 prompts, shipped with every game.
    person, `Scenery::ground` and `place`/`block` for the level. Call
    `Humanoid::update` every frame with the speed your movement code
    produced.
-6. **Give orders with the engine.** Turn intentions into `kke::Order`s on
+6. **Give orders with the engine.** Turn intentions into `khy::Order`s on
    an `OrderBoard` and let `AiOrderBridge` hand them to AI core agents
    ([COMMANDS.md](../../docs/COMMANDS.md)).
 7. **Test on every device.** Mouse and keyboard, a controller (the
@@ -453,7 +453,7 @@ CC0 prompts, shipped with every game.
 
 Pitfalls the code shows:
 
-- `CommandInput`'s wheel has eight slots (`kke::RadialMenu m_wheel{ 8 }`)
+- `CommandInput`'s wheel has eight slots (`khy::RadialMenu m_wheel{ 8 }`)
   while the HUD draws as many items as you pass to `setWheel`. With a
   different count, also call `wheel().setItems(n)` on your `CommandInput`, or the picked
   index and the drawn ring will not match.
@@ -476,7 +476,7 @@ Pitfalls the code shows:
 
 | File | What is in it |
 |---|---|
-| [CMakeLists.txt](CMakeLists.txt) | The `kke_command_kit` static library and the `command_kit_game(<target>)` function |
+| [CMakeLists.txt](CMakeLists.txt) | The `khy_command_kit` static library and the `command_kit_game(<target>)` function |
 | [Humanoid.h](animation/Humanoid.h) | `HumanoidKit` (the shared mannequin) and `Humanoid` (one person) |
 | [Humanoid.cpp](animation/Humanoid.cpp) | Loading UAL 1, the move blend, actions, the block fallback |
 | [Scenery.h](src/Scenery.h) | `Scenery` and `appendBox` |

@@ -19,8 +19,8 @@ cmake --build build --target cookbook && cd build/bin && ./games/cookbook
 
 A camera is just two points: where it is (`position`) and what it looks
 at (`target`), plus a field of view. Every frame, the game sets them on
-`app.camera()`. Four of the eight are modes of `kke::CameraRig`
-(`engine/include/kke/CameraRig.h`); the other four are a few lines each.
+`app.camera()`. Four of the eight are modes of `khy::CameraRig`
+(`engine/include/khy/CameraRig.h`); the other four are a few lines each.
 This is the whole of it, from `games/cookbook/animation/CookbookPlayer.cpp`:
 
 ```cpp title="games/cookbook/animation/CookbookPlayer.cpp"
@@ -110,6 +110,6 @@ says when a path is over. Press **C**:
 
 Shots without a `t` are spread evenly over `seconds`. A shot's `fov`
 zooms (35 here for the close-up); without one the game's own is kept.
-The whole API is in [Scripting](../SCRIPTING.md) and `kke/CameraDirector.h`.
+The whole API is in [Scripting](../SCRIPTING.md) and `khy/CameraDirector.h`.
 
 Next: [gameplay](gameplay.md).

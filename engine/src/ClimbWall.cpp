@@ -3,16 +3,16 @@
 // the multiplier 0x2545F4914F6CDD1D). The route finder is a plain breadth-first search over the
 // holds within reach (textbook; the code is original). The constants of hash3 below are of
 // unrecorded origin.
-#include "kke/ClimbWall.h"
-#include "kke/Steps.h"
+#include "khy/ClimbWall.h"
+#include "khy/Steps.h"
 
-#include "kke/Index.h"
+#include "khy/Index.h"
 
 #include <algorithm>
 #include <cmath>
 #include <queue>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -260,8 +260,8 @@ void ClimbWall::placeLedges() {
         // The back sits inside the rock wherever it bulges most; the
         // front stands 0.9 m clear of the furthest-out rock.
         float zMin = 1e9f, zMax = -1e9f;
-        for (const float x : kke::steps<float>(cx - hw, cx + hw + 1e-3f, d.cell * 0.5f))
-            for (const float yy : kke::steps<float>(y - 0.4f, y + 0.05f, d.cell * 0.5f)) {
+        for (const float x : khy::steps<float>(cx - hw, cx + hw + 1e-3f, d.cell * 0.5f))
+            for (const float yy : khy::steps<float>(y - 0.4f, y + 0.05f, d.cell * 0.5f)) {
                 const float z = surfaceZ(x, yy);
                 zMin = std::min(zMin, z);
                 zMax = std::max(zMax, z);
@@ -312,7 +312,7 @@ void ClimbWall::placeHolds() {
     // Ledge and summit edges first: the route may pass through them.
     for (size_t i = 0; i < m_ledges.size(); ++i) {
         const ClimbLedge& l = m_ledges[i];
-        for (const float x : kke::steps<float>(l.center.x - l.halfExtents.x + 0.25f, l.center.x + l.halfExtents.x - 0.25f + 1e-3f, 0.45f)) {
+        for (const float x : khy::steps<float>(l.center.x - l.halfExtents.x + 0.25f, l.center.x + l.halfExtents.x - 0.25f + 1e-3f, 0.45f)) {
             ClimbHold h;
             h.kind = ClimbHold::Kind::Edge;
             h.size = 0.2f;
@@ -321,7 +321,7 @@ void ClimbWall::placeHolds() {
             m_holds.push_back(h);
         }
     }
-    for (const float x : kke::steps<float>(xMin, xMax + 1e-3f, 0.45f)) {
+    for (const float x : khy::steps<float>(xMin, xMax + 1e-3f, 0.45f)) {
         ClimbHold h;
         h.kind = ClimbHold::Kind::Edge;
         h.size = 0.2f;
@@ -592,4 +592,4 @@ ClimbMesh ClimbWall::buildMesh() const {
     return m;
 }
 
-} // namespace kke
+} // namespace khy

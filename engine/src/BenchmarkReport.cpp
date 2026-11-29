@@ -1,4 +1,4 @@
-#include "kke/BenchmarkReport.h"
+#include "khy/BenchmarkReport.h"
 
 #include <nlohmann/json.hpp>
 
@@ -11,7 +11,7 @@
 #include <sstream>
 #include <system_error>
 
-namespace kke {
+namespace khy {
 
 namespace {
 std::string fmt(double v) {
@@ -113,4 +113,4 @@ std::string timestampForFileName() {
     return buf;
 }
 
-} // namespace kke
+} // namespace khy

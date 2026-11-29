@@ -20,12 +20,12 @@
 
 #include "RacingModule.h"
 
-#include "kke/DataFile.h"
-#include "kke/InputDevices.h"
-#include "kke/Log.h"
-#include "kke/Timers.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/LobbyModule.h"
+#include "khy/DataFile.h"
+#include "khy/InputDevices.h"
+#include "khy/Log.h"
+#include "khy/Timers.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/LobbyModule.h"
 
 #include <nlohmann/json.hpp>
 
@@ -42,9 +42,9 @@ constexpr float kMoved = 0.5f;     // an axis this far from where it was is the 
 constexpr float kHoldFor = 0.6f;   // s held there to count
 constexpr float kDoneFor = 2.5f;   // s "all set" stays up
 
-kke::InputSource joyAxis(int axis, int8_t half = 0) { return { kke::SourceKind::JoyAxis, 0, axis, half }; }
-kke::InputSource joyButton(int button) { return { kke::SourceKind::JoyButton, 0, button, 0 }; }
-kke::InputSource joyHat(int direction) { return { kke::SourceKind::JoyHat, 0, direction, 0 }; }
+khy::InputSource joyAxis(int axis, int8_t half = 0) { return { khy::SourceKind::JoyAxis, 0, axis, half }; }
+khy::InputSource joyButton(int button) { return { khy::SourceKind::JoyButton, 0, button, 0 }; }
+khy::InputSource joyHat(int direction) { return { khy::SourceKind::JoyHat, 0, direction, 0 }; }
 
 nlohmann::json toJson(const AxisSetup& a) { return { { "device", a.device }, { "axis", a.axis }, { "rest", a.rest }, { "full", a.full } }; }
 AxisSetup axisFrom(const nlohmann::json& j) {
@@ -52,9 +52,9 @@ AxisSetup axisFrom(const nlohmann::json& j) {
     if (!j.is_object()) return a;
     a.device = j.value("device", std::string());
     // Any number spelling (a hand-edited .yml keeps "0.900000" as text); a bad one throws datafile::BadValue.
-    a.axis = kke::datafile::number<int>(j, "axis", -1);
-    a.rest = kke::datafile::number<float>(j, "rest", 0.0f);
-    a.full = kke::datafile::number<float>(j, "full", 1.0f);
+    a.axis = khy::datafile::number<int>(j, "axis", -1);
+    a.rest = khy::datafile::number<float>(j, "rest", 0.0f);
+    a.full = khy::datafile::number<float>(j, "full", 1.0f);
     return a;
 }
 
@@ -68,19 +68,19 @@ const char* kStepSubs[] = { "and hold it there", "and hold it there", "a pedal, 
 // A flight stick's defaults (the first stick axis, the trigger, the hat).
 // A wheel's pedals aren't bound here: they rest at an end of their axis,
 // so they wait for the set-up.
-void RacingModule::bindJoysticks(kke::InputMap& in) {
-    using IM = kke::InputModule;
-    kke::Binding steer = IM::bind("steer", joyAxis(0), kke::Trigger::Continuous);
+void RacingModule::bindJoysticks(khy::InputMap& in) {
+    using IM = khy::InputModule;
+    khy::Binding steer = IM::bind("steer", joyAxis(0), khy::Trigger::Continuous);
     steer.deadzone = 0.04f;
     in.addBinding(steer);
-    kke::Binding gas = IM::bind("throttle", joyAxis(1, -1), kke::Trigger::Continuous);
-    kke::Binding brake = IM::bind("brake", joyAxis(1, 1), kke::Trigger::Continuous);
+    khy::Binding gas = IM::bind("throttle", joyAxis(1, -1), khy::Trigger::Continuous);
+    khy::Binding brake = IM::bind("brake", joyAxis(1, 1), khy::Trigger::Continuous);
     gas.deadzone = brake.deadzone = 0.08f;
     in.addBinding(gas);
     in.addBinding(brake);
-    in.addBinding(IM::bind("handbrake", joyButton(0), kke::Trigger::Continuous));
+    in.addBinding(IM::bind("handbrake", joyButton(0), khy::Trigger::Continuous));
     in.addBinding(IM::bind("camera", joyButton(1)));
-    in.addBinding(IM::bind("look.back", joyButton(2), kke::Trigger::Continuous));
+    in.addBinding(IM::bind("look.back", joyButton(2), khy::Trigger::Continuous));
     in.addBinding(IM::bind("reset.car", joyButton(3)));
     in.addBinding(IM::bind("shift.up", joyButton(5)));
     in.addBinding(IM::bind("shift.down", joyButton(4)));
@@ -91,7 +91,7 @@ void RacingModule::bindJoysticks(kke::InputMap& in) {
         float scale;
     } hat[] = { { 1, 0, 1.0f }, { 3, 0, -1.0f }, { 0, 1, -1.0f }, { 2, 1, 1.0f } };
     for (const auto& h : hat) {
-        kke::Binding b = IM::bind("look", joyHat(h.dir), kke::Trigger::Continuous);
+        khy::Binding b = IM::bind("look", joyHat(h.dir), khy::Trigger::Continuous);
         b.component = h.component;
         b.scale = h.scale;
         in.addBinding(b);
@@ -114,8 +114,8 @@ void RacingModule::loadWheelSetup() {
     nlohmann::json j;
     std::string error;
     bool exists = false;
-    if (!kke::datafile::loadPath(kWheelFile, j, &error, &exists)) {
-        if (exists) kke::log::get(name())->warn("could not read {}: {}", kWheelFile, error);
+    if (!khy::datafile::loadPath(kWheelFile, j, &error, &exists)) {
+        if (exists) khy::log::get(name())->warn("could not read {}: {}", kWheelFile, error);
         return;
     }
     static const nlohmann::json none;
@@ -125,13 +125,13 @@ void RacingModule::loadWheelSetup() {
         m_wheel.steerRight = axisFrom(part("steer_right"));
         m_wheel.gas = axisFrom(part("gas"));
         m_wheel.brake = axisFrom(part("brake"));
-    } catch (const kke::datafile::BadValue& bad) {
+    } catch (const khy::datafile::BadValue& bad) {
         m_wheel = {};
-        kke::log::get(name())->warn("{} (the wheel setup is not used)", kke::datafile::describe(bad, j, kke::datafile::resolve(kWheelFile)));
+        khy::log::get(name())->warn("{} (the wheel setup is not used)", khy::datafile::describe(bad, j, khy::datafile::resolve(kWheelFile)));
         return;
     }
     if (!m_wheel.any()) return;
-    kke::log::get(name())->info("a wheel or stick is set up ({})", kWheelFile);
+    khy::log::get(name())->info("a wheel or stick is set up ({})", kWheelFile);
     for (int p = 0; p < m_input->players(); ++p) dropJoystickPedals(m_input->map(p));
 }
 
@@ -141,15 +141,15 @@ void RacingModule::saveWheelSetup() const {
                                { "gas", toJson(m_wheel.gas) },
                                { "brake", toJson(m_wheel.brake) } };
     std::string error;
-    if (!kke::datafile::saveFile(kke::datafile::saveTarget(kWheelFile), j, &error))
-        kke::log::get(name())->warn("could not save {}: {}", kWheelFile, error);
+    if (!khy::datafile::saveFile(khy::datafile::saveTarget(kWheelFile), j, &error))
+        khy::log::get(name())->warn("could not save {}: {}", kWheelFile, error);
 }
 
 // The axis's value on its device, if that device is plugged in and is one
 // of this player's (`devices` empty: everything is). -2 otherwise.
 float RacingModule::wheelAxis(const AxisSetup& a, const std::vector<uint32_t>& devices) const {
     if (!a.valid()) return -2.0f;
-    for (const kke::InputDevices::Device& d : m_input->devices().devices()) {
+    for (const khy::InputDevices::Device& d : m_input->devices().devices()) {
         if (d.stableKey != a.device || !d.connected) continue;
         if (!devices.empty() && std::find(devices.begin(), devices.end(), d.ref) == devices.end()) return -2.0f;
         if (a.axis >= static_cast<int>(d.axes.size())) return -2.0f;
@@ -180,8 +180,8 @@ void RacingModule::readWheel(Car& c, float& steer, float& throttle, float& brake
 
 void RacingModule::startWheelSetup() {
     m_wheelBaseline.clear();
-    for (const kke::InputDevices::Device& d : m_input->devices().devices())
-        if (d.connected && d.kind == kke::InputDevices::Kind::Joystick && !d.axes.empty()) m_wheelBaseline[d.stableKey] = d.axes;
+    for (const khy::InputDevices::Device& d : m_input->devices().devices())
+        if (d.connected && d.kind == khy::InputDevices::Kind::Joystick && !d.axes.empty()) m_wheelBaseline[d.stableKey] = d.axes;
     m_wheelHeld = 0.0f;
     m_wheelCandidate = {};
     if (m_wheelBaseline.empty()) {
@@ -194,18 +194,18 @@ void RacingModule::startWheelSetup() {
     m_wheelStep = 0;
     m_wheelSkip = true; // the button that opened this is still down
     if (m_lobby) m_lobby->setSuspended(true);
-    kke::log::get(name())->info("wheel set-up: {} stick(s) or wheel(s) plugged in", m_wheelBaseline.size());
+    khy::log::get(name())->info("wheel set-up: {} stick(s) or wheel(s) plugged in", m_wheelBaseline.size());
 }
 
 void RacingModule::updateWheelSetup(float dt) {
     if (m_wheelStep < 0) {
-        if (m_wheelDone > 0.0f && kke::tickDown(m_wheelDone, dt)) m_wheelPrompt.clear();
+        if (m_wheelDone > 0.0f && khy::tickDown(m_wheelDone, dt)) m_wheelPrompt.clear();
         return;
     }
-    kke::InputDevices& devices = m_input->devices();
+    khy::InputDevices& devices = m_input->devices();
     // B or Backspace skips a step (no pedals, no throttle lever).
-    bool skip = devices.value(kke::InputModule::key(kke::Key::Backspace), nullptr) > 0.5f ||
-                devices.value(kke::InputModule::pad(kke::PadButton::East), nullptr) > 0.5f;
+    bool skip = devices.value(khy::InputModule::key(khy::Key::Backspace), nullptr) > 0.5f ||
+                devices.value(khy::InputModule::pad(khy::PadButton::East), nullptr) > 0.5f;
     const bool skipPressed = skip && !m_wheelSkip;
     m_wheelSkip = skip;
 
@@ -213,7 +213,7 @@ void RacingModule::updateWheelSetup(float dt) {
     AxisSetup best;
     float bestMove = kMoved;
     float now = 0.0f;
-    for (const kke::InputDevices::Device& d : devices.devices()) {
+    for (const khy::InputDevices::Device& d : devices.devices()) {
         const auto base = m_wheelBaseline.find(d.stableKey);
         if (!d.connected || base == m_wheelBaseline.end()) continue;
         for (size_t i = 0; i < d.axes.size() && i < base->second.size(); ++i) {
@@ -264,14 +264,14 @@ void RacingModule::updateWheelSetup(float dt) {
         *slot[step] = {};
     } else {
         *slot[step] = m_wheelCandidate;
-        kke::log::get(name())->info("wheel set-up: {} is axis {} ({:.2f} at rest, {:.2f} all the way)", kSteps[step], m_wheelCandidate.axis + 1,
+        khy::log::get(name())->info("wheel set-up: {} is axis {} ({:.2f} at rest, {:.2f} all the way)", kSteps[step], m_wheelCandidate.axis + 1,
                                     m_wheelCandidate.rest, m_wheelCandidate.full);
     }
     if (step == 0) m_wheel.steerRight = {};
     m_wheelHeld = 0.0f;
     m_wheelCandidate = {};
     // The pedals' rest is where they are now (the wheel let go of).
-    for (const kke::InputDevices::Device& d : devices.devices())
+    for (const khy::InputDevices::Device& d : devices.devices())
         if (m_wheelBaseline.count(d.stableKey)) m_wheelBaseline[d.stableKey] = d.axes;
     if (++m_wheelStep < 4) return;
 
@@ -292,7 +292,7 @@ void RacingModule::updateWheelSetup(float dt) {
 
 // With a wheel set up, the flight-stick defaults on the axes it uses go:
 // the wheel's own reading replaces them.
-void RacingModule::dropJoystickPedals(kke::InputMap& in) const {
+void RacingModule::dropJoystickPedals(khy::InputMap& in) const {
     const bool steering = m_wheel.steerLeft.valid() && m_wheel.steerRight.valid();
     const bool pedals = m_wheel.gas.valid() || m_wheel.brake.valid();
     for (const char* action : { "steer", "throttle", "brake" }) {
@@ -300,7 +300,7 @@ void RacingModule::dropJoystickPedals(kke::InputMap& in) const {
         std::vector<size_t> found = in.bindingsFor(action);
         std::sort(found.rbegin(), found.rend());
         for (size_t i : found)
-            if (in.bindings()[i].source.kind == kke::SourceKind::JoyAxis) in.removeBinding(i);
+            if (in.bindings()[i].source.kind == khy::SourceKind::JoyAxis) in.removeBinding(i);
     }
 }
 

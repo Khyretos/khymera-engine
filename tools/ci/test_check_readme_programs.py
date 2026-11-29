@@ -18,22 +18,22 @@ class ReadmePrograms(unittest.TestCase):
         self.assertEqual(c.problems(), [])
 
     def test_a_demo_missing_from_the_readme_is_named(self):
-        text = self.readme().replace("./kke demo cloth`", "./kke demo clothes`")
+        text = self.readme().replace("./khy demo cloth`", "./khy demo clothes`")
         found = c.problems(text)
         self.assertEqual(len(found), 1, found)
         self.assertIn("demos/cloth_demo", found[0])
-        self.assertIn("./kke demo cloth", found[0])
+        self.assertIn("./khy demo cloth", found[0])
 
     def test_a_game_missing_from_the_readme_is_named(self):
-        text = self.readme().replace("./kke game racing`", "")
+        text = self.readme().replace("./khy game racing`", "")
         found = c.problems(text)
         self.assertEqual(len(found), 1, found)
         self.assertIn("games/racing", found[0])
 
-    def test_the_showcase_starts_as_kke_demo_and_a_demo_drops_its_suffix(self):
-        self.assertEqual(c.expected("games/showcase"), "./kke game kke_demo")
-        self.assertEqual(c.expected("demos/water_demo"), "./kke demo water")
-        self.assertEqual(c.expected("games/scribble_dungeon"), "./kke editor scribble_dungeon")
+    def test_the_showcase_starts_as_khy_demo_and_a_demo_drops_its_suffix(self):
+        self.assertEqual(c.expected("games/showcase"), "./khy game khy_demo")
+        self.assertEqual(c.expected("demos/water_demo"), "./khy demo water")
+        self.assertEqual(c.expected("games/scribble_dungeon"), "./khy editor scribble_dungeon")
 
 
 if __name__ == "__main__":

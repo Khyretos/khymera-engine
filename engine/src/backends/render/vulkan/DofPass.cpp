@@ -1,4 +1,4 @@
-// Credit: see kke/Smaa.h.
+// Credit: see khy/Smaa.h.
 #include "DofPass.h"
 #include "QueueWait.h"
 
@@ -12,7 +12,7 @@
 #include <cmath>
 #include <string>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -265,4 +265,4 @@ void DofPass::record(VkCommandBuffer cmd, uint32_t frame, VkImageView scene, VkI
                          nullptr, 0, nullptr, 1, &done);
 }
 
-} // namespace kke
+} // namespace khy

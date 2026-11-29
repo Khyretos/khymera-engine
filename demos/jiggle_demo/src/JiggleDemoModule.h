@@ -1,14 +1,14 @@
 #pragma once
 
-#include "kke/Animator.h"
-#include "kke/JigglePhysics.h"
-#include "kke/Module.h"
-#include "kke/SphereImpostors.h"
-#include "kke/modules/ModelModule.h"
+#include "khy/Animator.h"
+#include "khy/JigglePhysics.h"
+#include "khy/Module.h"
+#include "khy/SphereImpostors.h"
+#include "khy/modules/ModelModule.h"
 
-#if KKE_ENABLE_JOLT
-#include "kke/HairRenderer.h"
-#include "kke/RigidWorld.h"
+#if KHY_ENABLE_JOLT
+#include "khy/HairRenderer.h"
+#include "khy/RigidWorld.h"
 #endif
 
 #include <cstdint>
@@ -16,39 +16,39 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 class OrbitCameraModule;
 }
 
-namespace kke_jiggle {
+namespace khy_jiggle {
 
-// Jiggle physics, two scenes (Tab switches, or KKE_JIGGLE_SCENE=jelly|body):
-//  - Jelly: a strawberry jelly on a plate (kke::JellyBody) with balls
+// Jiggle physics, two scenes (Tab switches, or KHY_JIGGLE_SCENE=jelly|body):
+//  - Jelly: a strawberry jelly on a plate (khy::JellyBody) with balls
 //    raining onto it; they dent it, it wobbles, and it throws them back.
 //  - Body: our Vitruvian woman (assets/bodies, auto-rigged) with soft-tissue bones
-//    (kke::addHumanoidSoftTissue), jogging, jumping and stopping on UAL
-//    clips, jiggling through kke::JiggleRig + kke::JiggleSkin. A twin
+//    (khy::addHumanoidSoftTissue), jogging, jumping and stopping on UAL
+//    clips, jiggling through khy::JiggleRig + khy::JiggleSkin. A twin
 //    without jiggle can run alongside for comparison.
-class JiggleDemoModule : public kke::Module {
+class JiggleDemoModule : public khy::Module {
 public:
     const char* name() const override { return "JiggleDemo"; }
     bool drawsOnGlTier() const override { return true; } // meshes, spheres and the body through the RHI; no hair strands there (compute)
-    std::vector<kke::ModuleDependency> dependencies() const override;
-    void init(kke::Application& app) override;
-    void update(const kke::UpdateContext& ctx) override;
-    void onCompute(const kke::ComputeContext& ctx) override;
-    void render(const kke::RenderContext& ctx) override;
-    void renderShadow(const kke::ShadowRenderContext& ctx) override;
+    std::vector<khy::ModuleDependency> dependencies() const override;
+    void init(khy::Application& app) override;
+    void update(const khy::UpdateContext& ctx) override;
+    void onCompute(const khy::ComputeContext& ctx) override;
+    void render(const khy::RenderContext& ctx) override;
+    void renderShadow(const khy::ShadowRenderContext& ctx) override;
 
 private:
     enum class Scene : uint8_t { Jelly, Body };
     enum class Move : uint8_t { Idle, Walk, Jog, Sprint, Tour };
     struct Dancer {
-        kke::ModelModule::InstanceId instance = 0;
+        khy::ModelModule::InstanceId instance = 0;
         bool jiggle = false;
         glm::vec3 centre{ 0.0f }; // of its running circle
-        kke::JiggleRig rig;
-        kke::JiggleSkin skin;
+        khy::JiggleRig rig;
+        khy::JiggleSkin skin;
     };
 
     void setScene(Scene s);
@@ -61,26 +61,26 @@ private:
     void squish();
     void defineInput();
     void buildPanel();
-    kke::JiggleRig* jiggleRig();
-    kke::JiggleSkin* jiggleSkin(); // the jiggling dancer's skin zones
-    // Hair on the realistic body's bald head (kke::Hair, Jolt soft bodies).
-    void findHead(const kke::ModelData& body);
+    khy::JiggleRig* jiggleRig();
+    khy::JiggleSkin* jiggleSkin(); // the jiggling dancer's skin zones
+    // Hair on the realistic body's bald head (khy::Hair, Jolt soft bodies).
+    void findHead(const khy::ModelData& body);
     void buildHair();
     void updateHair(float dt);
     int m_sceneIndex = 0, m_moveIndex = 0; // the panel's view of m_scene / m_move
 
-    kke::Application* m_app = nullptr;
-    kke::ModelModule* m_models = nullptr;
-    kke::OrbitCameraModule* m_camera = nullptr;
+    khy::Application* m_app = nullptr;
+    khy::ModelModule* m_models = nullptr;
+    khy::OrbitCameraModule* m_camera = nullptr;
     Scene m_scene = Scene::Jelly;
 
     // --- jelly
-    std::unique_ptr<kke::DynamicMeshRenderer> m_jellyMesh, m_plate, m_floor;
-    std::unique_ptr<kke::SphereImpostorRenderer> m_spheres;
-    kke::JellyBody m_jelly;
-    std::vector<kke::JellyBody::Ball> m_balls;
+    std::unique_ptr<khy::DynamicMeshRenderer> m_jellyMesh, m_plate, m_floor;
+    std::unique_ptr<khy::SphereImpostorRenderer> m_spheres;
+    khy::JellyBody m_jelly;
+    std::vector<khy::JellyBody::Ball> m_balls;
     std::vector<glm::vec3> m_ballColors;
-    std::vector<kke::SphereImpostorRenderer::Sphere> m_sphereScratch;
+    std::vector<khy::SphereImpostorRenderer::Sphere> m_sphereScratch;
     bool m_rain = true;
     float m_rainTimer = 0.0f;
     float m_rainInterval = 0.7f;
@@ -95,9 +95,9 @@ private:
     bool m_bodiesReady = false;
     std::string m_bodyStatus;
     std::string m_characterName;
-    kke::ModelData m_rig; // bones + retargeted clips of the reshaped character
-    std::unique_ptr<kke::AnimationSet> m_animSet;
-    std::unique_ptr<kke::Animator> m_anim;
+    khy::ModelData m_rig; // bones + retargeted clips of the reshaped character
+    std::unique_ptr<khy::AnimationSet> m_animSet;
+    std::unique_ptr<khy::Animator> m_anim;
     int m_stMove = -1, m_stJumpStart = -1, m_stJumpLoop = -1, m_stLand = -1;
     std::vector<Dancer> m_dancers;
     Move m_move = Move::Tour;
@@ -114,13 +114,13 @@ private:
     bool m_sideView = true;
     double m_jiggleUs = 0.0;
     float m_swing = 0.0f, m_stretchNow = 0.0f;
-    kke::HumanoidSoftTissue m_tissue;
+    khy::HumanoidSoftTissue m_tissue;
     // --- hair (the realistic body is bald)
     struct HeadShape {
         bool found = false;
         glm::vec3 centre{ 0.0f };            // bind pose, model space
         float radius = 0.0f;
-        std::vector<kke::Vertex> scalp;      // the head's skin, to paint a cap under the hair
+        std::vector<khy::Vertex> scalp;      // the head's skin, to paint a cap under the hair
         std::vector<uint32_t> scalpIndices;
         glm::vec3 front{ 0.0f, 0.0f, 1.0f };   // where her face points, model space
         glm::vec3 torsoMin{ 0.0f }, torsoMax{ 0.0f }; // chest and breasts, model space: the hair lies on them
@@ -131,20 +131,20 @@ private:
     // body stands still), and their rest pose (model space), inverted.
     int m_headBone = -1, m_chestBone = -1;
     glm::mat4 m_headRestInv{ 1.0f }, m_chestRestInv{ 1.0f }, m_chestNow{ 1.0f };
-#if KKE_ENABLE_JOLT
-    std::unique_ptr<kke::RigidWorld> m_world;
-    kke::RigidWorld::HairId m_hair = 0;
-    kke::RigidWorld::BodyId m_headCollider = kke::RigidWorld::kNoBody;
-    struct Proxy { kke::RigidWorld::BodyId id; glm::vec3 pos; glm::quat rot; }; // neck, shoulders, back: rest pose, model space
+#if KHY_ENABLE_JOLT
+    std::unique_ptr<khy::RigidWorld> m_world;
+    khy::RigidWorld::HairId m_hair = 0;
+    khy::RigidWorld::BodyId m_headCollider = khy::RigidWorld::kNoBody;
+    struct Proxy { khy::RigidWorld::BodyId id; glm::vec3 pos; glm::quat rot; }; // neck, shoulders, back: rest pose, model space
     std::vector<Proxy> m_proxies;
     bool m_hairFresh = true; // just built: snap to her, don't sweep from the rest pose
-    std::unique_ptr<kke::HairRenderer> m_hairDrawn;
-    std::unique_ptr<kke::DynamicMeshRenderer> m_scalpCap;
+    std::unique_ptr<khy::HairRenderer> m_hairDrawn;
+    std::unique_ptr<khy::DynamicMeshRenderer> m_scalpCap;
     std::vector<glm::vec3> m_guides;
 #endif
-    kke::ModelModule::InstanceId m_staticBody = 0; // a body with no skeleton, standing
+    khy::ModelModule::InstanceId m_staticBody = 0; // a body with no skeleton, standing
     size_t m_bones = 0, m_zones = 0;
     std::vector<size_t> m_breastZones; // which of the skin zones are her breasts (left, right)
 };
 
-} // namespace kke_jiggle
+} // namespace khy_jiggle

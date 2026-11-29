@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Buttons placed in the world (kke/WorldButtons.h), for starting and stopping things in the game
+--- Buttons placed in the world (khy/WorldButtons.h), for starting and stopping things in the game
 --- instead of with a key. While the player is within a button's reach the prompt "E label" shows low
 --- in the middle of the screen; a press of its action runs its press function. Reach is measured from
 --- the player's feet when the game says where they are (C++ ScriptModule::setPlayerFeet), else from

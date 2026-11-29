@@ -1,6 +1,6 @@
 # Your first game in Lua: break the targets
 
-A complete little game, written only in Lua, that runs inside kke_demo:
+A complete little game, written only in Lua, that runs inside khy_demo:
 eight breakable targets on posts, started and stopped at a stand in the world, 45 seconds, a score, a HUD and
 a results screen with a "Play again" button. No C++ and no rebuild.
 
@@ -10,35 +10,35 @@ the clock, see your score" game. It shows the whole loop of a game in one
 230-line file: settings, a button in the world to start and stop it, a HUD, spawning, a clock,
 scoring from an engine event, a results screen and a saved best score.
 
-![Break the targets in kke_demo: the HUD at the top, targets on pedestals](screenshot.png)
+![Break the targets in khy_demo: the HUD at the top, targets on pedestals](screenshot.png)
 
 ## Run it
 
 The two files in `scripts/` are not a game of their own: they are copied
-into kke_demo's `bin/runtime/scripts/` folder by
+into khy_demo's `bin/runtime/scripts/` folder by
 [games/showcase/CMakeLists.txt](../showcase/CMakeLists.txt) (when
-`ENGINE_ENABLE_LUA` is on), and kke_demo's `ScriptModule` runs every
+`ENGINE_ENABLE_LUA` is on), and khy_demo's `ScriptModule` runs every
 script there.
 
 The targets are breakables: FEMFX ones in the FEMFX build, rigid pieces
 on Jolt otherwise (docs/BREAKABLES.md "Without FEMFX"), so it runs in the
 default build too. Bullets from the firing range's guns wear and break the
 Jolt ones the way they break the destruction demo's walls
-(`kke/BulletDamage.h`). A build with neither has no `breakable` table;
+(`khy/BulletDamage.h`). A build with neither has no `breakable` table;
 the stand then says so on the HUD (`start()` checks `if not breakable`)
 instead of starting a round.
 
 ```sh
 cmake --workflow --preset everything
-cd build/bin && ./games/kke_demo
-KKE_SKIP_INTRO=1 ./games/kke_demo       # skip the engine's logo intro
+cd build/bin && ./games/khy_demo
+KHY_SKIP_INTRO=1 ./games/khy_demo       # skip the engine's logo intro
 ```
 
-To change the game while it runs, point the demo at this folder (kke_demo's
+To change the game while it runs, point the demo at this folder (khy_demo's
 own `toys.lua` is then not loaded):
 
 ```sh
-KKE_SCRIPTS_DIR=<repo>/games/first_lua_game/scripts ./games/kke_demo
+KHY_SCRIPTS_DIR=<repo>/games/first_lua_game/scripts ./games/khy_demo
 ```
 
 Edit `targets.lua`, save, and it reloads by itself.
@@ -59,7 +59,7 @@ There is no key that starts it from anywhere (Kees 2026-11-15: start and
 stop "by pressing a button in the game, not triggering it with a
 keypress", and always have a way out).
 
-Moving and looking are kke_demo's own controls (WASD and the mouse, or
+Moving and looking are khy_demo's own controls (WASD and the mouse, or
 the sticks); see [games/showcase/README.md](../showcase/README.md).
 
 ## How it plays
@@ -111,7 +111,7 @@ save, press E at the stand again.
 standButton = button.add { pos = STAND, reach = 2.2, label = "Start target practice", press = pressStand }
 ```
 
-`button.add` puts a button at a spot in the world (`kke/WorldButtons.h`):
+`button.add` puts a button at a spot in the world (`khy/WorldButtons.h`):
 within 2.2 m of it the engine shows "E Start target practice" low in the
 middle of the screen, and a press of interact (E, Y on a controller) runs
 `pressStand`. That starts a round, or stops the one running:
@@ -120,7 +120,7 @@ middle of the screen, and a press of interact (E, Y on a controller) runs
 `physics.box` boxes (`static = true`): the engine only does the "in reach,
 show the prompt, run it" part. The `Think` hook ends a round when you walk
 more than 40 m off, closes the results after 8 s, shows the board only
-near the stand, and counts a shot on every press of kke_demo's own `fire`
+near the stand, and counts a shot on every press of khy_demo's own `fire`
 action.
 
 ### The HUD
@@ -194,7 +194,7 @@ loads first, move the stand.
 
 ## Design decisions
 
-- **Lua only.** The game is scripts on top of kke_demo, so it needs no
+- **Lua only.** The game is scripts on top of khy_demo, so it needs no
   build step and shows that a whole game loop fits in Lua (AGENTS.md:
   "Lua first").
 - **Score from the engine's `Break` event, not from hits.** The script
@@ -234,7 +234,7 @@ loads first, move the stand.
 | Breakables (FEMFX or Jolt) and the `Break` hook | `breakable.box`, `breakable.remove` | [SCRIPTING.md](../../docs/SCRIPTING.md), [PHYSICS_BRIDGE.md](../../docs/PHYSICS_BRIDGE.md) |
 | Timers and hooks | `timer.Create`, `timer.Remove`, `hook.Add`, `hook.Run` | [SCRIPTING.md](../../docs/SCRIPTING.md) |
 | Impact sounds | `audio.impact` | [AUDIO.md](../../docs/AUDIO.md) |
-| Where the player is | `player.position` (kke_demo), else `camera.target` | [SCRIPTING.md](../../docs/SCRIPTING.md) |
+| Where the player is | `player.position` (khy_demo), else `camera.target` | [SCRIPTING.md](../../docs/SCRIPTING.md) |
 | Saving | `store.load`, `store.save` | [SCRIPTING.md](../../docs/SCRIPTING.md) "Saving", [STORAGE.md](../../docs/STORAGE.md) |
 | Sharing between scripts | `shared` | [SCRIPTING.md](../../docs/SCRIPTING.md) |
 
@@ -242,11 +242,11 @@ loads first, move the stand.
 
 None of its own: the targets are breakable boxes made from material
 presets, the stand and posts plain boxes, the sounds are synthesised impacts, and the HUD uses
-kke_demo's fonts. No Synty packs.
+khy_demo's fonts. No Synty packs.
 
 ## Make a game like this
 
-1. For a new game, start from the starter template instead of kke_demo:
+1. For a new game, start from the starter template instead of khy_demo:
    `tools/new_game my_game` (see [games/template](../template/README.md)).
    Copy `targets.lua` and `targets_hud.rml` into
    `games/my_game/scripts/`.
@@ -269,7 +269,7 @@ Pitfalls:
   can only change what it made itself.
 - Name timers and hooks with a prefix (`targets.clock`, `targets.hit`) so
   they do not clash with another script's.
-- `input.pressed("fire")` counts presses, but kke_demo keeps firing (4
+- `input.pressed("fire")` counts presses, but khy_demo keeps firing (4
   shots a second) while the button is held. The Think hook counts shots
   the same way: one on the press, then one every 0.25 s while
   `input.held("fire")`, so the accuracy matches what flew.

@@ -1,6 +1,6 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-// Every drawn hair's points, once a frame (kke::HairRenderer::compute):
+// Every drawn hair's points, once a frame (khy::HairRenderer::compute):
 // the curve through its guide, its coils or its place in a braid, kept out
 // of the head. hair.vert and hair_shadow.vert then only read them, where
 // each used to build every point six times over, for each pass.

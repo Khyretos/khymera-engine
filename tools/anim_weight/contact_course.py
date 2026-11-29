@@ -8,7 +8,7 @@ the worst is inside the limit (4 cm, "a few cm at most"). Exit 1 when a worst is
     tools/anim_weight/contact_course.py BUILD_BIN_DIR [--pin 0|1] [--frames N] [--log FILE]
 
 BUILD_BIN_DIR is the build's bin/ (it holds games/starter_game). --pin 0 plays the vault without its planted hand pinned
-(KKE_VAULT_PIN=0: the "before"). The distances come from PlayerBody::contactTargets (the surfaces found again by rays) and the verifier's
+(KHY_VAULT_PIN=0: the "before"). The distances come from PlayerBody::contactTargets (the surfaces found again by rays) and the verifier's
 Report (hands/feet "on their contacts"); the verifier's own lines in the log say which frames missed.
 """
 import argparse, os, re, shutil, subprocess, sys, tempfile
@@ -34,9 +34,9 @@ def main():
         shutil.copy(os.path.join(here, "contact_course.lua"), scripts)
         names, reports = [], []
         for scene in range(1, 5):
-            # One move a run (KKE_OPTION_COURSE_SCENE): the moves of one run start later and later in a software-rendered game.
+            # One move a run (KHY_OPTION_COURSE_SCENE): the moves of one run start later and later in a software-rendered game.
             log = (a.log + f".{scene}") if a.log else os.path.join(work, f"course{scene}.log")
-            env = dict(os.environ, KKE_VAULT_PIN=a.pin, KKE_OPTION_COURSE_SCENE=str(scene))
+            env = dict(os.environ, KHY_VAULT_PIN=a.pin, KHY_OPTION_COURSE_SCENE=str(scene))
             subprocess.run([sys.executable, os.path.join(src, "tools", "check_game"), "starter_game", "--bin", os.path.abspath(a.bin), "--scripts", scripts,
                             "--frames", str(a.frames + (0, 60, 120, 0)[scene - 1]), "--headless", "--log", log], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             for line in open(log, errors="replace"):

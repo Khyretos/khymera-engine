@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Things and parts (kke/Parts.h, docs/PARTS.md). A thing is a name and a bag of parts. Each kind of part (transform, model,
+--- Things and parts (khy/Parts.h, docs/PARTS.md). A thing is a name and a bag of parts. Each kind of part (transform, model,
 --- body, light, zone, state, or one you register) describes its fields once; the editor's Things panel, saving
 --- (things.json) and the network sync all read that description. A light, a zone or a model part makes the real thing
 --- at the thing's transform part and follows it; add and remove parts at any time (a door that is also flammable and

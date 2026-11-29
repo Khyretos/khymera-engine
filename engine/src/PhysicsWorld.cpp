@@ -1,8 +1,8 @@
-#include "kke/PhysicsWorld.h"
+#include "khy/PhysicsWorld.h"
 
 #include <algorithm>
 
-namespace kke {
+namespace khy {
 
 IPhysicsWorld::Hit physicsRaycast(const std::vector<IPhysicsWorld*>& worlds, const glm::vec3& origin, const glm::vec3& direction,
                                   float maxDistance) {
@@ -53,4 +53,4 @@ glm::vec3 blastedVelocity(const glm::vec3& velocity, const glm::vec3& dv) {
     return velocity + dir * std::max(0.0f, push - glm::dot(velocity, dir));
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,9 +1,9 @@
-// The load screen's bar (kke/LoadProgress.h, task 217).
-#include "kke/LoadProgress.h"
+// The load screen's bar (khy/LoadProgress.h, task 217).
+#include "khy/LoadProgress.h"
 
 #include <gtest/gtest.h>
 
-using namespace kke;
+using namespace khy;
 
 TEST(LoadProgress, EachStepTakesItsShareOfLastTime) {
     LoadProgress p;
@@ -49,7 +49,7 @@ TEST(LoadProgress, TimesRoundTripThroughTheFile) {
     const std::string text = LoadProgress::save(ms);
     EXPECT_EQ(LoadProgress::load(text), ms);
     EXPECT_TRUE(LoadProgress::load("not ours\n1 a\n").empty());
-    EXPECT_EQ(LoadProgress::load("kke-load-times 1\nbad\n-3 x\n5 ok\n").size(), 1u);
+    EXPECT_EQ(LoadProgress::load("khy-load-times 1\nbad\n-3 x\n5 ok\n").size(), 1u);
 }
 
 TEST(LoadProgress, RemembersWhatEachStepTook) {

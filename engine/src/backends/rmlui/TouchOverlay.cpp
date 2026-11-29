@@ -1,8 +1,8 @@
 #include "TouchOverlay.h"
 
-#include "kke/InputMap.h"
-#include "kke/RmlTextSafety.h"
-#include "kke/modules/InputModule.h"
+#include "khy/InputMap.h"
+#include "khy/RmlTextSafety.h"
+#include "khy/modules/InputModule.h"
 
 #include <RmlUi/Core/Context.h>
 #include <RmlUi/Core/Element.h>
@@ -14,7 +14,7 @@
 #include <cstdio>
 #include <string_view>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -65,19 +65,19 @@ const char* kOverlayRml = R"(
     <div id="bar">
         <div id="info"></div>
         <div id="buttons">
-            <div class="cmd done" data-kke-touch-ui="done">Done</div>
-            <div class="cmd" data-kke-touch-ui="smaller">Smaller</div>
-            <div class="cmd" data-kke-touch-ui="bigger">Bigger</div>
-            <div class="cmd" data-kke-touch-ui="prev">&lt; Action</div>
-            <div class="cmd" data-kke-touch-ui="next">Action &gt;</div>
-            <div class="cmd" data-kke-touch-ui="latch">Hold / Toggle</div>
-            <div class="cmd" data-kke-touch-ui="remove">Remove</div>
-            <div class="cmd" data-kke-touch-ui="add">Add button</div>
-            <div class="cmd" data-kke-touch-ui="fade-">Fainter</div>
-            <div class="cmd" data-kke-touch-ui="fade+">Clearer</div>
-            <div class="cmd" data-kke-touch-ui="look-">Look slower</div>
-            <div class="cmd" data-kke-touch-ui="look+">Look faster</div>
-            <div class="cmd" data-kke-touch-ui="reset">Reset</div>
+            <div class="cmd done" data-khy-touch-ui="done">Done</div>
+            <div class="cmd" data-khy-touch-ui="smaller">Smaller</div>
+            <div class="cmd" data-khy-touch-ui="bigger">Bigger</div>
+            <div class="cmd" data-khy-touch-ui="prev">&lt; Action</div>
+            <div class="cmd" data-khy-touch-ui="next">Action &gt;</div>
+            <div class="cmd" data-khy-touch-ui="latch">Hold / Toggle</div>
+            <div class="cmd" data-khy-touch-ui="remove">Remove</div>
+            <div class="cmd" data-khy-touch-ui="add">Add button</div>
+            <div class="cmd" data-khy-touch-ui="fade-">Fainter</div>
+            <div class="cmd" data-khy-touch-ui="fade+">Clearer</div>
+            <div class="cmd" data-khy-touch-ui="look-">Look slower</div>
+            <div class="cmd" data-khy-touch-ui="look+">Look faster</div>
+            <div class="cmd" data-khy-touch-ui="reset">Reset</div>
         </div>
     </div>
 </body>
@@ -97,8 +97,8 @@ public:
     explicit Listener(TouchOverlay& o) : m_overlay(o) {}
     void ProcessEvent(Rml::Event& event) override {
         for (Rml::Element* e = event.GetTargetElement(); e; e = e->GetParentNode())
-            if (e->HasAttribute("data-kke-touch-ui")) {
-                m_overlay.command(e->GetAttribute<Rml::String>("data-kke-touch-ui", ""));
+            if (e->HasAttribute("data-khy-touch-ui")) {
+                m_overlay.command(e->GetAttribute<Rml::String>("data-khy-touch-ui", ""));
                 return;
             }
     }
@@ -331,4 +331,4 @@ void TouchOverlay::command(const std::string& what) {
     }
 }
 
-} // namespace kke
+} // namespace khy

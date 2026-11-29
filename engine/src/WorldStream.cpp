@@ -1,10 +1,10 @@
-// Credit: see kke/WorldStream.h.
-#include "kke/WorldStream.h"
+// Credit: see khy/WorldStream.h.
+#include "khy/WorldStream.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 const char* cellStateName(CellState s) {
     switch (s) {
@@ -389,4 +389,4 @@ glm::dvec3 OriginShifter::update(const glm::dvec3& focusWorld) {
     return shift;
 }
 
-} // namespace kke
+} // namespace khy

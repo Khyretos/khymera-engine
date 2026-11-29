@@ -9,7 +9,7 @@ Wrong output: the pillar and the reasons were right, but the ring loop lost
 (wrong-output.gz). The draft before it had skipped the pillar entirely.
 
 Why it passed: test_cookbook embeds recipes at CMake configure time, so
-rebuilding kke_tests compiled the FIRST version of the file. Reconfigured,
+rebuilding khy_tests compiled the FIRST version of the file. Reconfigured,
 the broken one fails EveryLuaRecipeCompiles.
 
 Corrected: Claude restored the two lines and removed the duplicate;

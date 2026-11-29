@@ -2,7 +2,7 @@
 
 Thousands of POLYGON City people living in a small town, and a plane of up
 to two million that the GPU moves itself, with or without collision. Built
-on `kke::BigCrowdModule` (docs/BIG_CROWDS.md).
+on `khy::BigCrowdModule` (docs/BIG_CROWDS.md).
 
 ## Run
 
@@ -12,7 +12,7 @@ cd build/bin
 ```
 
 POLYGON City (`POLYGON_City_Characters` and the city's source files) is found
-in `assets/synty/` or `KKE_ASSETS_DIR` / `KKE_SYNTY_DIR`, never copied or
+in `assets/synty/` or `KHY_ASSETS_DIR` / `KHY_SYNTY_DIR`, never copied or
 committed. Without it the animation library's mannequins walk a plain board.
 The shops, flats and cottages are built from POLYGON Shops' modular pieces;
 without that pack they are plain boxes of the same sizes.
@@ -29,8 +29,8 @@ pieces (TownKit.h, "Buildings"): glass shop fronts with a door and an awning,
 windows round the flats in each building's own pattern and wall colour,
 taller corners, the top floor stepped back on the tallest, a floor and a
 ceiling in every room. The suburb's houses have pitched roofs, gardens,
-picket fences and hedges. One seed (`KKE_TOWN_SEED`) gives the same town
-every time; `KKE_TOWN_VARIED=0` the old ring of alike shops. Every shop is furnished inside, the flats have
+picket fences and hedges. One seed (`KHY_TOWN_SEED`) gives the same town
+every time; `KHY_TOWN_VARIED=0` the old ring of alike shops. Every shop is furnished inside, the flats have
 living rooms you see through their windows, and at night the street lamps,
 the open shops and the flats light up (docs/LIVING_TOWN.md "Lights at night"), the moon lights the streets by its phase and clouds dim it ("The night"). People walk the pavements, wait for green at the
 crossings (each light 18 s), sit on benches, wait at bus stops, look in shop
@@ -137,7 +137,7 @@ Every demo uses the same layout, the usual third-person one ([docs/INPUT.md, "De
 | Pause menu (Controls page: rebind, Reset) | Esc | Start |
 | Controls bar big / small | H | - |
 
-The demo hangs its own jobs on the shared actions in [CrowdDemoModule.cpp](src/CrowdDemoModule.cpp) through `kke::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
+The demo hangs its own jobs on the shared actions in [CrowdDemoModule.cpp](src/CrowdDemoModule.cpp) through `khy::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
 
 ## The panel
 
@@ -159,54 +159,54 @@ The demo hangs its own jobs on the shared actions in [CrowdDemoModule.cpp](src/C
 
 | Variable | |
 | --- | --- |
-| `KKE_CROWD_SCENE=plane` | start on the plane |
-| `KKE_CROWD_PEOPLE=<n>` | the town's people |
-| `KKE_CROWD_PLANE=<n>` | the plane's (the nearest size at or under it) |
-| `KKE_CROWD_COLLIDE=0` | the plane without collision |
-| `KKE_CROWD_CROSS=1` | the plane's two crowds |
-| `KKE_CROWD_VIEW=fly\|street\|plaza\|free\|drone\|follow\|shops\|suburb\|plans\|inside\|block` | the camera: fly (the flight over the town, the default), street, plaza, free (yours, stays put until you move it), drone, follow, shops (into the open shops), suburb (along the suburb's streets), plans (from above over each house and stair core, walls off; task 156c), inside (in at an office's door, across the lobby, up in the lift to the top floor; task 156i; 156j: the lift's doors open for you, shut behind you and the car rides up with you) (block (one suburb block framed whole from the south and above: the rows of houses, yards and bike paths of `KKE_TOWN_REGION=dutch`, the same picture without it to compare) (the plane starts with the drone) |
-| `KKE_TOWN_STREAM=0\|1`, `KKE_TOWN_BUDGET_MS=<ms>` | task 217: the town is planned (and its model files parsed) on a worker thread, then built a few milliseconds a frame behind the title menu (task 217b: what a 60 fps frame has left, 1.5-12 ms; `KKE_TOWN_BUDGET_MS` fixes it) under a bar at the top; 0 builds it all at once (the default for benchmarks and runs with `KKE_SHOTS` or `KKE_FIXED_DT`) |
-| `KKE_CROWD_FREE_EYE=<x,y,z>\|lift\|stair`, `KKE_CROWD_FREE_LOOK=<x,y,z>` | with `KKE_CROWD_VIEW=free`: where the camera starts and what it looks at (metres, the town's frame), for close-ups; `lift`/`stair`: 2.2 m in front of the first lift door or stair (task 156i) |
-| `KKE_TOWN_DISTRICT_KITS=0` | every building in POLYGON Shops' kit and the centre's paints (task 156i: by default the shopping district by the plaza has Shopping Plaza's glass fronts and the office district POLYGON Office's walls, glass and lift doors; task 156j: each district its own paints too, the offices cool stone and steel, the shopping streets cream and terracotta) |
-| `KKE_TOWN_GLASS=0` | the windows and shop fronts without glass, open frames as before task 156j (by default their glass is drawn see-through, one mesh for the town, after everything opaque) |
-| `KKE_TOWN_REGION=dutch` | a regional style pack (task 206, docs/REGIONAL_STYLES.md): the suburb as rows of joined houses with front and back gardens, a bike path along every block side; `none` is the default |
-| `KKE_TOWN_SEED=<n>`, `KKE_TOWN_VARIED=0`, `KKE_TOWN_SUBURB=0` | the town (task 156b): another seed gives another town (the same seed, the same town); 0 builds the old ring of alike shops / no suburb |
-| `KKE_TOWN_PLANS=0` | one furnished room a storey instead of the floor plans (task 156c: rooms, inside walls, doors, stairs, stair cores for the flats) |
-| `KKE_TOWN_RULES=<file>` | each kind of generation's rules from a JSON file (task 156e; the defaults: `rules/town_rules.json`); a bad file logs its error and keeps the defaults |
-| `KKE_TOWN_INTERIOR_FAR=<m>` | the floor plans' inside walls, stairs and furniture are left out past this many metres from the camera (default 70, 0: never) |
-| `KKE_TOWN_DRESS=0` | the rooms with their furniture only (task 156d: by default each room also gets its small things by Wave Function Collapse, things on the furniture, pictures, a coffee table, and the back gardens their things) |
-| `KKE_TOWN_SEAMLESS=0` | the kit's walls, pillars and floors with their files' own UVs (task 156f: by default their brick and plaster run on over the joints, no seams) |
-| `KKE_TOWN_OFFICE_WALLS=0`, `KKE_TOWN_OFFICE_FLIP=1` | every building in the Shops brick (by default four of the six styles use POLYGON Office's plaster and trim walls); flip turns the Office walls round (wrong on the real pack: kept for checks) |
-| `KKE_LIFE=0` | no life: people wander the pavements as before |
-| `KKE_LIFE_HOUR=<h>` | the town's clock starts at this hour (Monday; default 7.5) |
-| `KKE_LIFE_SPEED=<x>` | time speed: 1, 10, 30 (default), 60 or 120 |
-| `KKE_LIFE_SKY=0` | the sky keeps the Light row's light instead of following the clock |
-| `KKE_LIFE_STATS=<file.csv>` | who is doing what, a row every town hour |
-| `KKE_WILD=0` | no wild edge |
-| `KKE_WILD_DENSITY=<percent>` | how many animals (100) |
-| `KKE_WILD_FOLLOW=1` | the camera follows an animal |
-| `KKE_CROWD_WALLS=0` | the buildings' walls off (see the cottages, cafes, bakeries and shops inside from above) |
-| `KKE_TOWN_LIGHTS=night\|on\|off` | the street lamps, shops' and flats' lights (default: at night) |
-| `KKE_TOWN_LIGHT_BRIGHT=<x>` | times their brightness (1) |
-| `KKE_TOWN_LAMP_GLOW=<x>` | times the street lamps' lens glow (1; 0 = unlit glass) |
-| `KKE_TOWN_LAMP_FADE=0` | street lamps light an even 9 m pool, as before task 133f (1: they fade with the square of the distance out to 12 m) |
-| `KKE_LAMP_SHADOWS=0..4` | how many of the nearest lit street lamps cast shadows (2) |
-| `KKE_SHOP_SHADOWS=0..4` | how many of the nearest lit shops you can see into cast shadows (2; they share the four point-shadow maps with the lamps, nearest first; task 133i) |
-| `KKE_CROWD_POINT_SHADOWS=0` | people cast no shadows from the shadowed street lamps and shops (1: the nearest people in view do; task 133i) |
-| `KKE_TOWN_ROOM_CLIP=0` | shop, flat and cottage lights shine through the walls as before task 133i (1: each stays in its room) |
-| `KKE_MOON=full\|half\|crescent\|new` | the moon's phase at night (full) |
-| `KKE_MOON_LIGHT=<x>` / `KKE_MOON_SKY=<x>` | times the moon's light / the moonlit sky's glow (1; 0 to 3) |
-| `KKE_TOWN_FLATS=0` | the flats without furniture |
-| `KKE_UNITY_DIR=<folder>` | the Unity packs (else assets/unity-store) |
-| `KKE_WILD_SOURCE=shipped` | the CC0 farm animals a sent copy shows, even with the Unity packs here (the export records with this) |
-| `KKE_CROWD_WORLD=0` | the plane without the world round it |
-| `KKE_CROWD_ISLAND=0` | no island: the flat ground of before |
-| `KKE_CROWD_WEATHER=<name>` | clear, partly_cloudy, overcast, rain, storm or fog |
-| `KKE_CROWD_CLOUDS=0` | the flat cloud layer instead of 3D clouds |
-| `KKE_CROWD_SKY=photo` | the light's photo sky (its own fixed clouds; weather and the Clouds choice no longer change the sky) |
-| `KKE_CROWD_LIGHT=<name>` | clear_day, morning, golden_hour or sunset |
-| `KKE_CROWD_SWITCH=<frame>` | the other scene at that frame (what the bench does between its town and plane rows) |
-| `KKE_CROWD_PANEL=0` | start with the panel and the controls bar hidden (videos, screenshots; `KKE_CONTROLS_BAR` still sets the bar) |
-| `KKE_CROWD_BENCH=<file.csv>` | every size in turn, a row each, then quit (docs/BIG_CROWDS.md "Benchmark") |
-| `KKE_CROWD_BENCH_TOWN=1` | with KKE_CROWD_BENCH: only the town at 3,000 people (one row; to measure a night setting) |
-| `KKE_CROWD_BENCH_SECONDS=<s>` | with KKE_CROWD_BENCH: each row measured that long (default 6; 20 gives a steadier p95 and p99) |
+| `KHY_CROWD_SCENE=plane` | start on the plane |
+| `KHY_CROWD_PEOPLE=<n>` | the town's people |
+| `KHY_CROWD_PLANE=<n>` | the plane's (the nearest size at or under it) |
+| `KHY_CROWD_COLLIDE=0` | the plane without collision |
+| `KHY_CROWD_CROSS=1` | the plane's two crowds |
+| `KHY_CROWD_VIEW=fly\|street\|plaza\|free\|drone\|follow\|shops\|suburb\|plans\|inside\|block` | the camera: fly (the flight over the town, the default), street, plaza, free (yours, stays put until you move it), drone, follow, shops (into the open shops), suburb (along the suburb's streets), plans (from above over each house and stair core, walls off; task 156c), inside (in at an office's door, across the lobby, up in the lift to the top floor; task 156i; 156j: the lift's doors open for you, shut behind you and the car rides up with you) (block (one suburb block framed whole from the south and above: the rows of houses, yards and bike paths of `KHY_TOWN_REGION=dutch`, the same picture without it to compare) (the plane starts with the drone) |
+| `KHY_TOWN_STREAM=0\|1`, `KHY_TOWN_BUDGET_MS=<ms>` | task 217: the town is planned (and its model files parsed) on a worker thread, then built a few milliseconds a frame behind the title menu (task 217b: what a 60 fps frame has left, 1.5-12 ms; `KHY_TOWN_BUDGET_MS` fixes it) under a bar at the top; 0 builds it all at once (the default for benchmarks and runs with `KHY_SHOTS` or `KHY_FIXED_DT`) |
+| `KHY_CROWD_FREE_EYE=<x,y,z>\|lift\|stair`, `KHY_CROWD_FREE_LOOK=<x,y,z>` | with `KHY_CROWD_VIEW=free`: where the camera starts and what it looks at (metres, the town's frame), for close-ups; `lift`/`stair`: 2.2 m in front of the first lift door or stair (task 156i) |
+| `KHY_TOWN_DISTRICT_KITS=0` | every building in POLYGON Shops' kit and the centre's paints (task 156i: by default the shopping district by the plaza has Shopping Plaza's glass fronts and the office district POLYGON Office's walls, glass and lift doors; task 156j: each district its own paints too, the offices cool stone and steel, the shopping streets cream and terracotta) |
+| `KHY_TOWN_GLASS=0` | the windows and shop fronts without glass, open frames as before task 156j (by default their glass is drawn see-through, one mesh for the town, after everything opaque) |
+| `KHY_TOWN_REGION=dutch` | a regional style pack (task 206, docs/REGIONAL_STYLES.md): the suburb as rows of joined houses with front and back gardens, a bike path along every block side; `none` is the default |
+| `KHY_TOWN_SEED=<n>`, `KHY_TOWN_VARIED=0`, `KHY_TOWN_SUBURB=0` | the town (task 156b): another seed gives another town (the same seed, the same town); 0 builds the old ring of alike shops / no suburb |
+| `KHY_TOWN_PLANS=0` | one furnished room a storey instead of the floor plans (task 156c: rooms, inside walls, doors, stairs, stair cores for the flats) |
+| `KHY_TOWN_RULES=<file>` | each kind of generation's rules from a JSON file (task 156e; the defaults: `rules/town_rules.json`); a bad file logs its error and keeps the defaults |
+| `KHY_TOWN_INTERIOR_FAR=<m>` | the floor plans' inside walls, stairs and furniture are left out past this many metres from the camera (default 70, 0: never) |
+| `KHY_TOWN_DRESS=0` | the rooms with their furniture only (task 156d: by default each room also gets its small things by Wave Function Collapse, things on the furniture, pictures, a coffee table, and the back gardens their things) |
+| `KHY_TOWN_SEAMLESS=0` | the kit's walls, pillars and floors with their files' own UVs (task 156f: by default their brick and plaster run on over the joints, no seams) |
+| `KHY_TOWN_OFFICE_WALLS=0`, `KHY_TOWN_OFFICE_FLIP=1` | every building in the Shops brick (by default four of the six styles use POLYGON Office's plaster and trim walls); flip turns the Office walls round (wrong on the real pack: kept for checks) |
+| `KHY_LIFE=0` | no life: people wander the pavements as before |
+| `KHY_LIFE_HOUR=<h>` | the town's clock starts at this hour (Monday; default 7.5) |
+| `KHY_LIFE_SPEED=<x>` | time speed: 1, 10, 30 (default), 60 or 120 |
+| `KHY_LIFE_SKY=0` | the sky keeps the Light row's light instead of following the clock |
+| `KHY_LIFE_STATS=<file.csv>` | who is doing what, a row every town hour |
+| `KHY_WILD=0` | no wild edge |
+| `KHY_WILD_DENSITY=<percent>` | how many animals (100) |
+| `KHY_WILD_FOLLOW=1` | the camera follows an animal |
+| `KHY_CROWD_WALLS=0` | the buildings' walls off (see the cottages, cafes, bakeries and shops inside from above) |
+| `KHY_TOWN_LIGHTS=night\|on\|off` | the street lamps, shops' and flats' lights (default: at night) |
+| `KHY_TOWN_LIGHT_BRIGHT=<x>` | times their brightness (1) |
+| `KHY_TOWN_LAMP_GLOW=<x>` | times the street lamps' lens glow (1; 0 = unlit glass) |
+| `KHY_TOWN_LAMP_FADE=0` | street lamps light an even 9 m pool, as before task 133f (1: they fade with the square of the distance out to 12 m) |
+| `KHY_LAMP_SHADOWS=0..4` | how many of the nearest lit street lamps cast shadows (2) |
+| `KHY_SHOP_SHADOWS=0..4` | how many of the nearest lit shops you can see into cast shadows (2; they share the four point-shadow maps with the lamps, nearest first; task 133i) |
+| `KHY_CROWD_POINT_SHADOWS=0` | people cast no shadows from the shadowed street lamps and shops (1: the nearest people in view do; task 133i) |
+| `KHY_TOWN_ROOM_CLIP=0` | shop, flat and cottage lights shine through the walls as before task 133i (1: each stays in its room) |
+| `KHY_MOON=full\|half\|crescent\|new` | the moon's phase at night (full) |
+| `KHY_MOON_LIGHT=<x>` / `KHY_MOON_SKY=<x>` | times the moon's light / the moonlit sky's glow (1; 0 to 3) |
+| `KHY_TOWN_FLATS=0` | the flats without furniture |
+| `KHY_UNITY_DIR=<folder>` | the Unity packs (else assets/unity-store) |
+| `KHY_WILD_SOURCE=shipped` | the CC0 farm animals a sent copy shows, even with the Unity packs here (the export records with this) |
+| `KHY_CROWD_WORLD=0` | the plane without the world round it |
+| `KHY_CROWD_ISLAND=0` | no island: the flat ground of before |
+| `KHY_CROWD_WEATHER=<name>` | clear, partly_cloudy, overcast, rain, storm or fog |
+| `KHY_CROWD_CLOUDS=0` | the flat cloud layer instead of 3D clouds |
+| `KHY_CROWD_SKY=photo` | the light's photo sky (its own fixed clouds; weather and the Clouds choice no longer change the sky) |
+| `KHY_CROWD_LIGHT=<name>` | clear_day, morning, golden_hour or sunset |
+| `KHY_CROWD_SWITCH=<frame>` | the other scene at that frame (what the bench does between its town and plane rows) |
+| `KHY_CROWD_PANEL=0` | start with the panel and the controls bar hidden (videos, screenshots; `KHY_CONTROLS_BAR` still sets the bar) |
+| `KHY_CROWD_BENCH=<file.csv>` | every size in turn, a row each, then quit (docs/BIG_CROWDS.md "Benchmark") |
+| `KHY_CROWD_BENCH_TOWN=1` | with KHY_CROWD_BENCH: only the town at 3,000 people (one row; to measure a night setting) |
+| `KHY_CROWD_BENCH_SECONDS=<s>` | with KHY_CROWD_BENCH: each row measured that long (default 6; 20 gives a steadier p95 and p99) |

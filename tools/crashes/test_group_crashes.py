@@ -9,19 +9,19 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import group_crashes as g  # noqa: E402
 
-LINUX = """kke crash report
+LINUX = """khy crash report
 app: My Game
-engine: kke 0.1
+engine: khy 0.1
 reason: SIGSEGV (invalid memory access) at 0x{addr}
 time: {time} (unix seconds)
 gpu: {gpu}
 
 -- backtrace (most recent call first; use addr2line -e <binary> to read the addresses) --
-./games/my_game(_ZN3kke5crash12signalHandlerEi+0x40) [0x{a1}]
+./games/my_game(_ZN3khy5crash12signalHandlerEi+0x40) [0x{a1}]
 /lib/x86_64-linux-gnu/libc.so.6(+0x3c050) [0x{a2}]
 ./games/my_game(+0x27ab19) [0x{a3}]
 ./games/my_game(+0x1a2b3c) [0x{a4}]
-./games/my_game(_ZN3kke5Cloth4stepEf+0x55) [0x{a5}]
+./games/my_game(_ZN3khy5Cloth4stepEf+0x55) [0x{a5}]
 ./games/my_game(+0x1111) [0x{a6}]
 ./games/my_game(+0x2222) [0x{a7}]
 

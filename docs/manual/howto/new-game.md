@@ -13,18 +13,18 @@ alt: The Projects page with the New game button next to the search box.
 2 @ 25,30: The new game is picked in the list. Build it, then double-click it.
 ```
 
-1. Open the Projects page (`./kke editor`, or **File > Projects**, ++ctrl+shift+o++).
+1. Open the Projects page (`./khy editor`, or **File > Projects**, ++ctrl+shift+o++).
 2. Press **New game**. Type a name: lower-case letters, digits and `_`, like `my_racer`.
 3. Press **Make**. It copies `games/template` to `games/my_racer`, names the window after it and adds it to the build.
-4. Build it: `./kke build my_racer`.
+4. Build it: `./khy build my_racer`.
 5. Double-click it in the list. It opens with the editor around it, and its Files view shows its folder.
 
 ## From the command line
 
 ```bash
-./kke new my_racer          # the same as the New game button
-./kke build my_racer        # build only this game
-./kke game my_racer         # run it; ./kke editor my_racer opens it in the editor
+./khy new my_racer          # the same as the New game button
+./khy build my_racer        # build only this game
+./khy game my_racer         # run it; ./khy editor my_racer opens it in the editor
 tools/check_game my_racer   # runs it for a few seconds with no screen: prints OK or FAILED
 ```
 

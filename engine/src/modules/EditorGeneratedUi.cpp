@@ -7,22 +7,22 @@
 // tells it in words, the scene view outlines its cell and its room on the
 // ground, and the command that makes the same world again is one click from
 // the clipboard.
-#include "kke/modules/EditorModule.h"
+#include "khy/modules/EditorModule.h"
 
-#include "kke/Application.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/EditorView.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/EditorView.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/modules/ScriptModule.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <cinttypes>
 #include <cstdio>
 #include <string>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 using Kind = EditorModule::Item::Kind;
@@ -162,7 +162,7 @@ void EditorModule::generatedInspector(const Item& item) {
         if (!m_blueprintNote.empty()) gui::textWrapped("%s", m_blueprintNote.c_str());
     }
     if (!o->command.empty()) {
-        if (ui::button(tb::Copy, "Copy command", "Copy the command that makes this same world (./kke gen ...): run it in the play folder to see the map, "
+        if (ui::button(tb::Copy, "Copy command", "Copy the command that makes this same world (./khy gen ...): run it in the play folder to see the map, "
                                                     "or change a parameter and compare."))
             gui::setClipboardText(o->command.c_str());
         gui::textDisabled("%s", o->command.c_str());
@@ -170,4 +170,4 @@ void EditorModule::generatedInspector(const Item& item) {
     }
 }
 
-} // namespace kke
+} // namespace khy

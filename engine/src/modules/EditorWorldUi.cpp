@@ -9,27 +9,27 @@
 // their on/off state, the pins, forces and regions in world_editor.json in the game's scripts folder; Load (and the
 // first time a world shows) puts them back. HLOD baking is not part of this panel yet.
 //
-// Test steps (nobody has to click): KKE_EDITOR_WORLD_STEPS=step,step,... runs one step every 10 frames through the
+// Test steps (nobody has to click): KHY_EDITOR_WORLD_STEPS=step,step,... runs one step every 10 frames through the
 // same calls the mouse uses: focus:x:z, unfocus, pick:x0:z0:x1:z1 (metres: every cell the box touches), none, force,
 // release, pin, unpin, budget:N (the most cells loaded at once), loadradius:m, streamopen (opens the Stream budget list), layer:name (the picked cells join it), layeroff:name, layeron:name, region:name (the picked cells
 // become a region), regionload:name, regionrelease:name, save, load, undo, redo, controls:on|off, fit.
-#include "kke/Isolation.h"
-#include "kke/modules/EditorModule.h"
-#include "kke/Parse.h"
+#include "khy/Isolation.h"
+#include "khy/modules/EditorModule.h"
+#include "khy/Parse.h"
 
 #include "EditorWindows.h"
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/Log.h"
-#include "kke/Hlod.h"
-#include "kke/ScriptWorld.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/Log.h"
+#include "khy/Hlod.h"
+#include "khy/ScriptWorld.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -43,7 +43,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 
@@ -79,10 +79,10 @@ void restore(WorldStreamer& s, const WorldSnap& w) {
 
 uint32_t stateColour(CellState st) {
     switch (st) {
-    case CellState::Loaded: return kke::ui::rgba(70, 190, 115, 255);
-    case CellState::Loading: return kke::ui::rgba(235, 170, 60, 255);
-    case CellState::Failed: return kke::ui::rgba(220, 70, 70, 255);
-    default: return kke::ui::rgba(52, 56, 70, 255);
+    case CellState::Loaded: return khy::ui::rgba(70, 190, 115, 255);
+    case CellState::Loading: return khy::ui::rgba(235, 170, 60, 255);
+    case CellState::Failed: return khy::ui::rgba(220, 70, 70, 255);
+    default: return khy::ui::rgba(52, 56, 70, 255);
     }
 }
 
@@ -227,7 +227,7 @@ bool EditorModule::worldSave(std::string* message) {
         return false;
     }
     nlohmann::json j;
-    j["format"] = "kke-world-editor-1";
+    j["format"] = "khy-world-editor-1";
     nlohmann::json cells = nlohmann::json::object();
     for (const StreamCell* c : w->streamer().cells()) {
         const bool pinned = w->streamer().pinned(c->name), forced = w->streamer().forced(c->name);
@@ -251,7 +251,7 @@ bool EditorModule::worldSave(std::string* message) {
         j["stream"] = { { "loadRadius", c.loadRadius }, { "unloadRadius", c.unloadRadius }, { "requiredRadius", c.requiredRadius }, { "maxLoaded", c.maxLoaded }, { "maxLoading", c.maxLoading }, { "maxStartsPerUpdate", c.maxStartsPerUpdate } };
     }
     const std::filesystem::path file = editsPath(scripts);
-    kke::isolation::ofstream out(file);
+    khy::isolation::ofstream out(file);
     if (!out) {
         if (message) *message = "World not saved: cannot write " + file.string();
         return false;
@@ -334,7 +334,7 @@ void EditorModule::worldStep(const std::string& step) {
     ScriptWorld* w = scriptWorld();
     if (!w) return;
     WorldStreamer& s = w->streamer();
-    auto num = [&](size_t i) { return i < f.size() ? kke::toFloat(f[i].c_str()) : 0.0f; };
+    auto num = [&](size_t i) { return i < f.size() ? khy::toFloat(f[i].c_str()) : 0.0f; };
     const std::string& cmd = f[0];
     auto each = [&](const std::function<void(const std::string&)>& fn) {
         for (const std::string& n : m_worldSel) fn(n);
@@ -427,14 +427,14 @@ void EditorModule::worldStep(const std::string& step) {
     } else if (cmd == "fit") {
         m_worldFitted = false;
     } else {
-        log::get(name())->warn("KKE_EDITOR_WORLD_STEPS: unknown step '{}'", cmd);
+        log::get(name())->warn("KHY_EDITOR_WORLD_STEPS: unknown step '{}'", cmd);
     }
 }
 
 void EditorModule::worldTick() {
     if (!m_worldHookRead) {
         m_worldHookRead = true;
-        if (const char* h = dev::env("KKE_EDITOR_WORLD_STEPS"); h && *h) {
+        if (const char* h = dev::env("KHY_EDITOR_WORLD_STEPS"); h && *h) {
             const std::string all = h;
             size_t from = 0;
             while (from <= all.size()) {
@@ -638,7 +638,7 @@ void EditorModule::worldPanel() {
             m_worldZoom = std::clamp(m_worldZoom * (gui::mouseWheel() > 0 ? 1.15f : 1.0f / 1.15f), 0.01f, 200.0f);
             m_worldView += before - toGround(gui::mousePos());
         }
-        if (hovered && gui::isMouseDragging(kke::MouseButton::Middle)) m_worldView -= glm::vec2(gui::mouseDelta().x, gui::mouseDelta().y) / m_worldZoom;
+        if (hovered && gui::isMouseDragging(khy::MouseButton::Middle)) m_worldView -= glm::vec2(gui::mouseDelta().x, gui::mouseDelta().y) / m_worldZoom;
         dl.pushClipRect(p0, glm::vec2(p0.x + size.x, p0.y + size.y), true);
         for (const StreamCell* c : cells) {
             const glm::vec2 a = toScreen(c->min), b = toScreen(c->max);
@@ -646,35 +646,35 @@ void EditorModule::worldPanel() {
             const bool off = !s.layerEnabled(c->layer);
             dl.addRectFilled(a, b, stateColour(st));
             if (off) {
-                dl.addRectFilled(a, b, kke::ui::rgba(15, 15, 25, 170));
-                dl.addLine(a, b, kke::ui::rgba(255, 255, 255, 90), 1.0f);
+                dl.addRectFilled(a, b, khy::ui::rgba(15, 15, 25, 170));
+                dl.addLine(a, b, khy::ui::rgba(255, 255, 255, 90), 1.0f);
             }
-            dl.addRect(a, b, kke::ui::rgba(255, 255, 255, 40));
-            if (s.heldBack(c->name)) dl.addRect(glm::vec2(a.x + 1, a.y + 1), glm::vec2(b.x - 1, b.y - 1), kke::ui::rgba(255, 140, 40, 255), 0.0f, 2.0f);
-            if (s.forced(c->name)) dl.addRect(glm::vec2(a.x + 2, a.y + 2), glm::vec2(b.x - 2, b.y - 2), kke::ui::rgba(120, 200, 255, 255), 0.0f, 2.0f);
-            if (s.pinned(c->name)) dl.addCircleFilled(glm::vec2(a.x + 8, a.y + 8), 4.0f, kke::ui::rgba(255, 255, 255, 255));
-            if (c->persistent) dl.addRectFilled(glm::vec2(b.x - 10, a.y + 3), glm::vec2(b.x - 3, a.y + 10), kke::ui::rgba(255, 230, 140, 255));
-            if (m_worldSel.count(c->name)) dl.addRect(a, b, kke::ui::rgba(255, 230, 140, 255), 0.0f, 3.0f);
-            if ((b.x - a.x) > 46.0f && !c->layer.empty()) dl.addText(glm::vec2(a.x + 4, b.y - 16), kke::ui::rgba(20, 20, 30, 255), c->layer.c_str());
+            dl.addRect(a, b, khy::ui::rgba(255, 255, 255, 40));
+            if (s.heldBack(c->name)) dl.addRect(glm::vec2(a.x + 1, a.y + 1), glm::vec2(b.x - 1, b.y - 1), khy::ui::rgba(255, 140, 40, 255), 0.0f, 2.0f);
+            if (s.forced(c->name)) dl.addRect(glm::vec2(a.x + 2, a.y + 2), glm::vec2(b.x - 2, b.y - 2), khy::ui::rgba(120, 200, 255, 255), 0.0f, 2.0f);
+            if (s.pinned(c->name)) dl.addCircleFilled(glm::vec2(a.x + 8, a.y + 8), 4.0f, khy::ui::rgba(255, 255, 255, 255));
+            if (c->persistent) dl.addRectFilled(glm::vec2(b.x - 10, a.y + 3), glm::vec2(b.x - 3, a.y + 10), khy::ui::rgba(255, 230, 140, 255));
+            if (m_worldSel.count(c->name)) dl.addRect(a, b, khy::ui::rgba(255, 230, 140, 255), 0.0f, 3.0f);
+            if ((b.x - a.x) > 46.0f && !c->layer.empty()) dl.addText(glm::vec2(a.x + 4, b.y - 16), khy::ui::rgba(20, 20, 30, 255), c->layer.c_str());
         }
         // The foci with their rings: load (blue) and unload (orange).
         const StreamConfig& cfg = s.config();
         for (const auto& [id, p] : s.foci()) {
             const glm::vec2 c = toScreen({ p.x, p.z });
-            dl.addCircle(c, cfg.loadRadius * m_worldZoom, kke::ui::rgba(110, 200, 255, 200), 64, 2.0f);
-            dl.addCircle(c, cfg.unloadRadius * m_worldZoom, kke::ui::rgba(255, 170, 80, 160), 64, 1.5f);
-            dl.addCircleFilled(c, 6.0f, kke::ui::rgba(255, 255, 255, 255));
-            dl.addText(glm::vec2(c.x + 9, c.y - 7), kke::ui::rgba(255, 255, 255, 255), id.c_str());
+            dl.addCircle(c, cfg.loadRadius * m_worldZoom, khy::ui::rgba(110, 200, 255, 200), 64, 2.0f);
+            dl.addCircle(c, cfg.unloadRadius * m_worldZoom, khy::ui::rgba(255, 170, 80, 160), 64, 1.5f);
+            dl.addCircleFilled(c, 6.0f, khy::ui::rgba(255, 255, 255, 255));
+            dl.addText(glm::vec2(c.x + 9, c.y - 7), khy::ui::rgba(255, 255, 255, 255), id.c_str());
         }
-        if (m_worldDrag) dl.addRect(toScreen(glm::min(m_worldDragFrom, at)), toScreen(glm::max(m_worldDragFrom, at)), kke::ui::rgba(255, 230, 140, 255), 0.0f, 2.0f);
+        if (m_worldDrag) dl.addRect(toScreen(glm::min(m_worldDragFrom, at)), toScreen(glm::max(m_worldDragFrom, at)), khy::ui::rgba(255, 230, 140, 255), 0.0f, 2.0f);
         dl.popClipRect();
         // The mouse.
-        if (hovered && gui::isMouseClicked(kke::MouseButton::Left)) {
+        if (hovered && gui::isMouseClicked(khy::MouseButton::Left)) {
             m_worldDrag = true;
             m_worldDragFrom = at;
         }
-        if (hovered && gui::isMouseClicked(kke::MouseButton::Right)) s.setFocus("editor", glm::vec3(at.x, 0.0f, at.y));
-        if (m_worldDrag && !gui::isMouseDown(kke::MouseButton::Left)) {
+        if (hovered && gui::isMouseClicked(khy::MouseButton::Right)) s.setFocus("editor", glm::vec3(at.x, 0.0f, at.y));
+        if (m_worldDrag && !gui::isMouseDown(khy::MouseButton::Left)) {
             m_worldDrag = false;
             const bool click = glm::length(at - m_worldDragFrom) * m_worldZoom < 4.0f;
             if (!gui::keyShift()) m_worldSel.clear();
@@ -696,4 +696,4 @@ void EditorModule::worldPanel() {
     gui::end();
 }
 
-} // namespace kke
+} // namespace khy

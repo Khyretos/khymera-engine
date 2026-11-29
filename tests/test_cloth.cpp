@@ -1,6 +1,6 @@
-#include "kke/Cloth.h"
-#include "kke/Text.h"
-#include "kke/RigidWorld.h"
+#include "khy/Cloth.h"
+#include "khy/Text.h"
+#include "khy/RigidWorld.h"
 
 #include <gtest/gtest.h>
 
@@ -15,15 +15,15 @@
 
 namespace {
 
-kke::RigidWorld::Settings single() {
-    kke::RigidWorld::Settings s;
+khy::RigidWorld::Settings single() {
+    khy::RigidWorld::Settings s;
     s.threads = 0;
     return s;
 }
 
-void ground(kke::RigidWorld& w) {
-    kke::RigidWorld::BodyDesc g;
-    g.motion = kke::RigidWorld::Motion::Static;
+void ground(khy::RigidWorld& w) {
+    khy::RigidWorld::BodyDesc g;
+    g.motion = khy::RigidWorld::Motion::Static;
     g.halfExtents = glm::vec3(20.0f, 0.5f, 20.0f);
     g.position = glm::vec3(0.0f, -0.5f, 0.0f);
     w.add(g);
@@ -35,7 +35,7 @@ float lowest(const std::vector<glm::vec3>& p) {
     return y;
 }
 
-void run(kke::RigidWorld& w, float seconds) {
+void run(khy::RigidWorld& w, float seconds) {
     for (int i = 0; i < int(seconds * 60.0f); ++i) w.step(1.0f / 60.0f);
 }
 
@@ -57,10 +57,10 @@ bool segmentThroughTriangle(const glm::vec3& p, const glm::vec3& q, const glm::v
 // Clipping, measured exactly: how many edges of one sheet pass through
 // triangles of the other (both ways round). (Each triangle's bounds
 // first: an edge outside them cannot go through it.)
-int crossings(const kke::ClothMesh& ma, const std::vector<glm::vec3>& pa, const kke::ClothMesh& mb, const std::vector<glm::vec3>& pb) {
+int crossings(const khy::ClothMesh& ma, const std::vector<glm::vec3>& pa, const khy::ClothMesh& mb, const std::vector<glm::vec3>& pb) {
     int n = 0;
     std::vector<glm::vec3> lo, hi;
-    auto oneWay = [&](const kke::ClothMesh& me, const std::vector<glm::vec3>& pe, const kke::ClothMesh& mt, const std::vector<glm::vec3>& pt) {
+    auto oneWay = [&](const khy::ClothMesh& me, const std::vector<glm::vec3>& pe, const khy::ClothMesh& mt, const std::vector<glm::vec3>& pt) {
         const float room = 1e-4f;
         lo.clear();
         hi.clear();
@@ -87,31 +87,31 @@ int crossings(const kke::ClothMesh& ma, const std::vector<glm::vec3>& pa, const 
 } // namespace
 
 TEST(Cloth, FabricPresetsDiffer) {
-    const kke::Fabric silk = kke::clothFabric("silk"), denim = kke::clothFabric("denim"), wool = kke::clothFabric("wool");
+    const khy::Fabric silk = khy::clothFabric("silk"), denim = khy::clothFabric("denim"), wool = khy::clothFabric("wool");
     EXPECT_LT(silk.density, denim.density);
     EXPECT_GT(silk.bend, denim.bend); // silk drapes, denim holds its shape
     EXPECT_GT(wool.thickness, silk.thickness); // wool is fluffy
-    EXPECT_EQ(kke::clothFabric("no such fabric").name, "cotton");
-    for (const std::string& n : kke::clothFabricNames()) EXPECT_EQ(kke::clothFabric(n).name, n);
+    EXPECT_EQ(khy::clothFabric("no such fabric").name, "cotton");
+    for (const std::string& n : khy::clothFabricNames()) EXPECT_EQ(khy::clothFabric(n).name, n);
 }
 
 TEST(Cloth, GridAndNormals) {
-    kke::ClothMesh m = kke::clothGrid(glm::vec3(0, 1, 0), 1.0f, 1.0f, 5, 4, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
+    khy::ClothMesh m = khy::clothGrid(glm::vec3(0, 1, 0), 1.0f, 1.0f, 5, 4, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
     ASSERT_EQ(m.positions.size(), 20u);
     EXPECT_EQ(m.indices.size(), size_t(4 * 3 * 6));
     std::vector<glm::vec3> n;
-    kke::clothNormals(m.positions, m.indices, n);
+    khy::clothNormals(m.positions, m.indices, n);
     for (const glm::vec3& v : n) EXPECT_NEAR(std::fabs(v.y), 1.0f, 1e-4f); // lying flat
-    kke::ClothMesh net = kke::clothNet(glm::vec3(0), 1.0f, 1.0f, 3, 3);
+    khy::ClothMesh net = khy::clothNet(glm::vec3(0), 1.0f, 1.0f, 3, 3);
     EXPECT_EQ(net.lines.size(), size_t(12 * 2));
 }
 
 TEST(Cloth, HangsFromItsPinsWithoutStretching) {
-    kke::RigidWorld w(single());
-    kke::ClothDesc d;
-    d.mesh = kke::clothGrid(glm::vec3(0, 2, 0), 1.0f, 1.0f, 12, 12, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1)); // flat, will swing down
-    d.fabric = kke::clothFabric("cotton");
-    for (int x = 0; x < d.mesh.columns; ++x) d.pinned.push_back(kke::clothGridIndex(d.mesh, x, 0));
+    khy::RigidWorld w(single());
+    khy::ClothDesc d;
+    d.mesh = khy::clothGrid(glm::vec3(0, 2, 0), 1.0f, 1.0f, 12, 12, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1)); // flat, will swing down
+    d.fabric = khy::clothFabric("cotton");
+    for (int x = 0; x < d.mesh.columns; ++x) d.pinned.push_back(khy::clothGridIndex(d.mesh, x, 0));
     auto id = w.addCloth(d);
     ASSERT_NE(id, 0u);
     run(w, 3.0f);
@@ -121,21 +121,21 @@ TEST(Cloth, HangsFromItsPinsWithoutStretching) {
     for (uint32_t i : d.pinned) EXPECT_NEAR(glm::length(p[i] - d.mesh.positions[i]), 0.0f, 1e-3f);
     // It swung down to hang, and no thread is much longer than woven.
     EXPECT_LT(lowest(p), 1.2f);
-    const float bottomToTop = glm::length(p[kke::clothGridIndex(d.mesh, 6, 11)] - p[kke::clothGridIndex(d.mesh, 6, 0)]);
+    const float bottomToTop = glm::length(p[khy::clothGridIndex(d.mesh, 6, 11)] - p[khy::clothGridIndex(d.mesh, 6, 0)]);
     EXPECT_LT(bottomToTop, 1.0f * d.fabric.maxStretch + 0.01f);
 }
 
 TEST(Cloth, RestsOnABoxNotInIt) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::RigidWorld::BodyDesc box;
-    box.motion = kke::RigidWorld::Motion::Static;
+    khy::RigidWorld::BodyDesc box;
+    box.motion = khy::RigidWorld::Motion::Static;
     box.halfExtents = glm::vec3(0.3f);
     box.position = glm::vec3(0.0f, 0.3f, 0.0f);
     w.add(box);
-    kke::ClothDesc d;
-    d.mesh = kke::clothGrid(glm::vec3(0, 1.2f, 0), 1.2f, 1.2f, 20, 20, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
-    d.fabric = kke::clothFabric("cotton");
+    khy::ClothDesc d;
+    d.mesh = khy::clothGrid(glm::vec3(0, 1.2f, 0), 1.2f, 1.2f, 20, 20, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
+    d.fabric = khy::clothFabric("cotton");
     auto id = w.addCloth(d);
     run(w, 4.0f);
     std::vector<glm::vec3> p;
@@ -155,15 +155,15 @@ TEST(Cloth, FullProtectionKeepsClothOnTopOfCloth) {
     // A sheet lies on the floor; a second is dropped onto it. Jolt alone
     // has no cloth-vs-cloth collision: both would sink to the floor and
     // be drawn through each other. Full protection keeps them apart.
-    for (auto level : { kke::ClothProtection::Full, kke::ClothProtection::Basic }) {
-        kke::RigidWorld w(single());
+    for (auto level : { khy::ClothProtection::Full, khy::ClothProtection::Basic }) {
+        khy::RigidWorld w(single());
         ground(w);
-        kke::ClothDesc bottom;
-        bottom.mesh = kke::clothGrid(glm::vec3(0, 0.02f, 0), 1.0f, 1.0f, 16, 16, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
-        bottom.fabric = kke::clothFabric("cotton");
+        khy::ClothDesc bottom;
+        bottom.mesh = khy::clothGrid(glm::vec3(0, 0.02f, 0), 1.0f, 1.0f, 16, 16, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
+        bottom.fabric = khy::clothFabric("cotton");
         bottom.protection = level;
-        kke::ClothDesc top = bottom;
-        top.mesh = kke::clothGrid(glm::vec3(0.03f, 0.5f, 0.02f), 0.8f, 0.8f, 13, 13, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
+        khy::ClothDesc top = bottom;
+        top.mesh = khy::clothGrid(glm::vec3(0.03f, 0.5f, 0.02f), 0.8f, 0.8f, 13, 13, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
         auto a = w.addCloth(bottom);
         run(w, 0.5f);
         auto b = w.addCloth(top);
@@ -182,7 +182,7 @@ TEST(Cloth, FullProtectionKeepsClothOnTopOfCloth) {
             }
             worst = std::min(worst, dy);
         }
-        if (level == kke::ClothProtection::Full) {
+        if (level == khy::ClothProtection::Full) {
             EXPECT_GT(worst, 0.5f * bottom.fabric.thickness) << "the top sheet sank into the bottom one";
             EXPECT_GT(w.clothStats(b).selfContacts + w.clothStats(a).selfContacts + 1u, 0u);
         } else {
@@ -195,20 +195,20 @@ TEST(Cloth, FullProtectionKeepsClothOnTopOfCloth) {
 // the time goes"): two sheets landing on each other use every stage of the
 // protection pass, and the parts add up to the pass's own time.
 TEST(Cloth, StepPartsSayWhereTheTimeWent) {
-    kke::RigidWorld w;
+    khy::RigidWorld w;
     ground(w);
-    kke::ClothDesc bottom;
-    bottom.mesh = kke::clothGrid(glm::vec3(0, 0.02f, 0), 1.0f, 1.0f, 16, 16, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
-    bottom.fabric = kke::clothFabric("cotton");
-    kke::ClothDesc top = bottom;
-    top.mesh = kke::clothGrid(glm::vec3(0.03f, 0.3f, 0.02f), 0.8f, 0.8f, 13, 13, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
+    khy::ClothDesc bottom;
+    bottom.mesh = khy::clothGrid(glm::vec3(0, 0.02f, 0), 1.0f, 1.0f, 16, 16, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
+    bottom.fabric = khy::clothFabric("cotton");
+    khy::ClothDesc top = bottom;
+    top.mesh = khy::clothGrid(glm::vec3(0.03f, 0.3f, 0.02f), 0.8f, 0.8f, 13, 13, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
     w.addCloth(bottom);
     w.addCloth(top);
-    kke::ClothStepParts most;
+    khy::ClothStepParts most;
     double mostOurs = 0.0;
     for (int i = 0; i < 60; ++i) {
         w.step(1.0f / 60.0f);
-        const kke::ClothStepParts p = w.lastClothParts();
+        const khy::ClothStepParts p = w.lastClothParts();
         for (double ms : { p.solve, p.air, p.hair, p.setup, p.broad, p.search, p.narrow, p.untangle, p.after, p.corners }) EXPECT_GE(ms, 0.0);
         const double ours = p.air + p.hair + p.setup + p.broad + p.search + p.narrow + p.untangle + p.after + p.corners;
         // The parts are inside the pass's own time (lastClothMs), never more.
@@ -242,19 +242,19 @@ void setEnv(const char* name, const char* value) {
 // garment can be put on), run for a second and a half. `look` false: every
 // edge is put to untangle()'s real test on one thread, as before PF3.
 std::vector<glm::vec3> runCrossedSheets(int threads, bool look, uint32_t& untangled) {
-    kke::RigidWorld::Settings settings;
+    khy::RigidWorld::Settings settings;
     settings.threads = threads;
-    kke::RigidWorld w(settings);
+    khy::RigidWorld w(settings);
     ground(w);
-    kke::ClothDesc flat;
-    flat.mesh = kke::clothGrid(glm::vec3(0, 0.3f, 0), 1.0f, 1.0f, 20, 20, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
-    flat.fabric = kke::clothFabric("cotton");
+    khy::ClothDesc flat;
+    flat.mesh = khy::clothGrid(glm::vec3(0, 0.3f, 0), 1.0f, 1.0f, 20, 20, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
+    flat.fabric = khy::clothFabric("cotton");
     // Tilted 20 degrees through the middle of the first.
-    kke::ClothDesc through = flat;
-    through.mesh = kke::clothGrid(glm::vec3(0.05f, 0.3f, 0.03f), 0.8f, 0.8f, 16, 16, glm::normalize(glm::vec3(1, 0.36f, 0)), glm::vec3(0, 0, 1));
-    if (!look) setEnv("KKE_CLOTH_UNTANGLE_LOOK", "0"); // (read when the world gets its first cloth)
+    khy::ClothDesc through = flat;
+    through.mesh = khy::clothGrid(glm::vec3(0.05f, 0.3f, 0.03f), 0.8f, 0.8f, 16, 16, glm::normalize(glm::vec3(1, 0.36f, 0)), glm::vec3(0, 0, 1));
+    if (!look) setEnv("KHY_CLOTH_UNTANGLE_LOOK", "0"); // (read when the world gets its first cloth)
     const auto a = w.addCloth(flat);
-    setEnv("KKE_CLOTH_UNTANGLE_LOOK", "");
+    setEnv("KHY_CLOTH_UNTANGLE_LOOK", "");
     const auto b = w.addCloth(through);
     untangled = 0;
     for (int i = 0; i < 90; ++i) {
@@ -308,14 +308,14 @@ TEST(Cloth, UntangleLookMissesNoEdge) {
 // it sleeps, so it joins the pass without untangle() ever having seen it
 // awake (its side tables are set up asleep).
 static void untangleFromASleeper(bool basicFirst) {
-    kke::RigidWorld w;
-    kke::ClothDesc flat;
-    flat.mesh = kke::clothGrid(glm::vec3(0, 0.5f, 0), 1.0f, 1.0f, 16, 16, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
-    flat.fabric = kke::clothFabric("denim");
+    khy::RigidWorld w;
+    khy::ClothDesc flat;
+    flat.mesh = khy::clothGrid(glm::vec3(0, 0.5f, 0), 1.0f, 1.0f, 16, 16, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
+    flat.fabric = khy::clothFabric("denim");
     for (int x = 0; x < flat.mesh.columns; ++x)
         for (int y = 0; y < flat.mesh.rows; ++y)
-            if (x == 0 || y == 0 || x == flat.mesh.columns - 1 || y == flat.mesh.rows - 1) flat.pinned.push_back(kke::clothGridIndex(flat.mesh, x, y));
-    if (basicFirst) flat.protection = kke::ClothProtection::Basic;
+            if (x == 0 || y == 0 || x == flat.mesh.columns - 1 || y == flat.mesh.rows - 1) flat.pinned.push_back(khy::clothGridIndex(flat.mesh, x, y));
+    if (basicFirst) flat.protection = khy::ClothProtection::Basic;
     const auto asleep = w.addCloth(flat);
     bool slept = false;
     for (int i = 0; i < 30 * 60 && !slept; ++i) {
@@ -325,12 +325,12 @@ static void untangleFromASleeper(bool basicFirst) {
     ASSERT_TRUE(slept) << "a sheet held by its border should fall asleep";
     std::vector<glm::vec3> before;
     w.clothPositions(asleep, before);
-    if (basicFirst) w.setClothProtection(asleep, kke::ClothProtection::Full);
+    if (basicFirst) w.setClothProtection(asleep, khy::ClothProtection::Full);
     // A second sheet, tilted through the middle of the first where it hangs.
-    const glm::vec3 middle = before[kke::clothGridIndex(flat.mesh, flat.mesh.columns / 2, flat.mesh.rows / 2)];
-    kke::ClothDesc through;
+    const glm::vec3 middle = before[khy::clothGridIndex(flat.mesh, flat.mesh.columns / 2, flat.mesh.rows / 2)];
+    khy::ClothDesc through;
     through.fabric = flat.fabric;
-    through.mesh = kke::clothGrid(middle + glm::vec3(0.02f, 0.0f, 0.03f), 0.5f, 0.5f, 12, 12, glm::normalize(glm::vec3(1, 0.5f, 0)), glm::vec3(0, 0, 1));
+    through.mesh = khy::clothGrid(middle + glm::vec3(0.02f, 0.0f, 0.03f), 0.5f, 0.5f, 12, 12, glm::normalize(glm::vec3(1, 0.5f, 0)), glm::vec3(0, 0, 1));
     ASSERT_GT(crossings(flat.mesh, before, through.mesh, through.mesh.positions), 0) << "the second sheet isn't through the first: the test no longer tests it";
     const auto awake = w.addCloth(through);
     uint32_t untangled = 0;
@@ -357,21 +357,21 @@ TEST(Cloth, AThrowLandingOnASheetOnABlanketNeverGoesThrough) {
     // Three layers, the top one thrown from a metre up: at 4 m/s it moves
     // several times its thickness per step, through two thin layers. Not
     // one edge may pass through the sheet it lands on, at any moment.
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::ClothDesc blanket;
-    blanket.mesh = kke::clothGrid(glm::vec3(0, 0.01f, 0), 1.6f, 1.6f, 24, 24, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
-    blanket.fabric = kke::clothFabric("wool");
+    khy::ClothDesc blanket;
+    blanket.mesh = khy::clothGrid(glm::vec3(0, 0.01f, 0), 1.6f, 1.6f, 24, 24, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
+    blanket.fabric = khy::clothFabric("wool");
     w.addCloth(blanket);
     run(w, 0.5f);
-    kke::ClothDesc sheet;
-    sheet.mesh = kke::clothGrid(glm::vec3(0, 0.06f, 0), 1.2f, 1.2f, 20, 20, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
-    sheet.fabric = kke::clothFabric("silk");
+    khy::ClothDesc sheet;
+    sheet.mesh = khy::clothGrid(glm::vec3(0, 0.06f, 0), 1.2f, 1.2f, 20, 20, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
+    sheet.fabric = khy::clothFabric("silk");
     const auto s = w.addCloth(sheet);
     run(w, 0.5f);
-    kke::ClothDesc top;
-    top.mesh = kke::clothGrid(glm::vec3(0.03f, 1.0f, 0.02f), 0.8f, 0.8f, 14, 14, glm::normalize(glm::vec3(1, 0, -0.5f)), glm::normalize(glm::vec3(0.5f, 0, 1)));
-    top.fabric = kke::clothFabric("denim");
+    khy::ClothDesc top;
+    top.mesh = khy::clothGrid(glm::vec3(0.03f, 1.0f, 0.02f), 0.8f, 0.8f, 14, 14, glm::normalize(glm::vec3(1, 0, -0.5f)), glm::normalize(glm::vec3(0.5f, 0, 1)));
+    top.fabric = khy::clothFabric("denim");
     const auto t = w.addCloth(top);
     std::vector<glm::vec3> ps, pt;
     int worst = 0;
@@ -407,29 +407,29 @@ enum class RestBy { Settings, Setter, Environment };
 RestRun landOnLayers(int rest, int second = 0, RestBy by = RestBy::Settings, const char* fabric = "wool", float height = 0.4f) {
     // (One thread and no clock in it: a run asked for again is the same run.)
     static std::map<std::string, RestRun> done;
-    const std::string key = std::to_string(rest) + ' ' + std::to_string(second) + ' ' + std::to_string(int(by)) + ' ' + fabric + ' ' + kke::floatText(height);
+    const std::string key = std::to_string(rest) + ' ' + std::to_string(second) + ' ' + std::to_string(int(by)) + ' ' + fabric + ' ' + khy::floatText(height);
     if (const auto it = done.find(key); it != done.end()) return it->second;
     // The variable is read when the world gets its first cloth and wins
     // over the setting: one set by whoever runs the tests would make every
     // run here the same. Put back as it was for the tests after this one.
-    const char* was = std::getenv("KKE_CLOTH_REST_SUBSTEPS");
+    const char* was = std::getenv("KHY_CLOTH_REST_SUBSTEPS");
     const std::string before = was ? was : "";
-    setEnv("KKE_CLOTH_REST_SUBSTEPS", by == RestBy::Environment ? std::to_string(rest).c_str() : "");
-    kke::RigidWorld::Settings st = single();
+    setEnv("KHY_CLOTH_REST_SUBSTEPS", by == RestBy::Environment ? std::to_string(rest).c_str() : "");
+    khy::RigidWorld::Settings st = single();
     if (by == RestBy::Settings) st.clothRestSubsteps = rest;
-    kke::RigidWorld w(st);
+    khy::RigidWorld w(st);
     ground(w);
-    std::vector<kke::ClothDesc> descs;
-    std::vector<kke::RigidWorld::ClothId> ids;
+    std::vector<khy::ClothDesc> descs;
+    std::vector<khy::RigidWorld::ClothId> ids;
     auto add = [&](const char* name, const glm::vec3& at, float size, int n, float turn) {
-        kke::ClothDesc d;
-        d.mesh = kke::clothGrid(at, size, size, n, n, glm::vec3(std::cos(turn), 0, std::sin(turn)), glm::vec3(-std::sin(turn), 0, std::cos(turn)));
-        d.fabric = kke::clothFabric(name);
+        khy::ClothDesc d;
+        d.mesh = khy::clothGrid(at, size, size, n, n, glm::vec3(std::cos(turn), 0, std::sin(turn)), glm::vec3(-std::sin(turn), 0, std::cos(turn)));
+        d.fabric = khy::clothFabric(name);
         ids.push_back(w.addCloth(d));
         descs.push_back(d);
     };
     add("wool", glm::vec3(0, 0.01f, 0), 1.6f, 24, 0.0f);
-    setEnv("KKE_CLOTH_REST_SUBSTEPS", before.c_str());
+    setEnv("KHY_CLOTH_REST_SUBSTEPS", before.c_str());
     run(w, 0.5f);
     add("silk", glm::vec3(0, 0.06f, 0), 1.2f, 20, 0.0f);
     run(w, 0.5f);
@@ -490,9 +490,9 @@ TEST(Cloth, RestSubstepsFromTheSetterAndTheEnvironment) {
     const RestRun settings = landOnLayers(3), setter = landOnLayers(3, 0, RestBy::Setter), environment = landOnLayers(3, 0, RestBy::Environment);
     EXPECT_GT(setter.atRest, 0) << "RigidWorld::setClothRestSubsteps() did nothing";
     EXPECT_EQ(setter.worst, 0);
-    // KKE_CLOTH_REST_SUBSTEPS=3 with the setting left at 0: the same run
+    // KHY_CLOTH_REST_SUBSTEPS=3 with the setting left at 0: the same run
     // as the setting at 3, to the pass.
-    EXPECT_GT(environment.atRest, 0) << "KKE_CLOTH_REST_SUBSTEPS did nothing";
+    EXPECT_GT(environment.atRest, 0) << "KHY_CLOTH_REST_SUBSTEPS did nothing";
     EXPECT_EQ(environment.passes, settings.passes);
     EXPECT_EQ(environment.undone, settings.undone);
     EXPECT_EQ(environment.worst, 0);
@@ -555,7 +555,7 @@ TEST(Cloth, ACrossingAtTheRestCountEndsIt) {
 // layers for good (denim from a metre, 10 to 18 updates after the first:
 // 1,500 to 2,400 edges through, over 100,000 crossings undone and never
 // clean again; at 8 and 20 updates all stays apart). Enable it with the fix.
-// Task 134b: on since the fail-safe (KKE_CLOTH_FAIL_SAFE=0: 1,800 to 2,400
+// Task 134b: on since the fail-safe (KHY_CLOTH_FAIL_SAFE=0: 1,800 to 2,400
 // edges through, for good).
 TEST(Cloth, ASecondThrowOnAThrowStillLandingStaysApart) {
     for (const int second : { 10, 14, 18 }) {
@@ -571,25 +571,25 @@ TEST(Cloth, SheetsDrapedTogetherOverABallStayApart) {
     // between the solver's sub-steps they stay apart; with it only after
     // the step (clothSubsteps = 1) they work their way through each other.
     auto drape = [](int substeps, bool focus = true) {
-        kke::RigidWorld::Settings st = single();
+        khy::RigidWorld::Settings st = single();
         st.clothSubsteps = substeps;
         st.clothSubstepFocus = focus;
-        kke::RigidWorld w(st);
+        khy::RigidWorld w(st);
         ground(w);
-        kke::RigidWorld::BodyDesc ball;
-        ball.shape = kke::RigidWorld::Shape::Sphere;
-        ball.motion = kke::RigidWorld::Motion::Static;
+        khy::RigidWorld::BodyDesc ball;
+        ball.shape = khy::RigidWorld::Shape::Sphere;
+        ball.motion = khy::RigidWorld::Motion::Static;
         ball.radius = 0.4f;
         ball.position = glm::vec3(0, 0.4f, 0);
         w.add(ball);
         const char* fabrics[] = { "silk", "cotton", "denim" };
-        std::vector<kke::ClothDesc> descs;
-        std::vector<kke::RigidWorld::ClothId> ids;
+        std::vector<khy::ClothDesc> descs;
+        std::vector<khy::RigidWorld::ClothId> ids;
         for (int i = 0; i < 3; ++i) {
-            kke::ClothDesc d;
+            khy::ClothDesc d;
             const float a = 0.4f * float(i);
-            d.mesh = kke::clothGrid(glm::vec3(0.05f * float(i), 1.2f + 0.15f * float(i), 0), 1.6f, 1.6f, 20, 20, glm::vec3(std::cos(a), 0, std::sin(a)), glm::vec3(-std::sin(a), 0, std::cos(a)));
-            d.fabric = kke::clothFabric(fabrics[i]);
+            d.mesh = khy::clothGrid(glm::vec3(0.05f * float(i), 1.2f + 0.15f * float(i), 0), 1.6f, 1.6f, 20, 20, glm::vec3(std::cos(a), 0, std::sin(a)), glm::vec3(-std::sin(a), 0, std::cos(a)));
+            d.fabric = khy::clothFabric(fabrics[i]);
             ids.push_back(w.addCloth(d));
             descs.push_back(d);
         }
@@ -615,11 +615,11 @@ TEST(Cloth, SheetsDrapedTogetherOverABallStayApart) {
 }
 
 TEST(Cloth, SilkFloatsDownSlowerThanDenim) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     auto drop = [&](const char* fabric, float x) {
-        kke::ClothDesc d;
-        d.mesh = kke::clothGrid(glm::vec3(x, 5.0f, 0), 1.0f, 1.0f, 10, 10, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
-        d.fabric = kke::clothFabric(fabric);
+        khy::ClothDesc d;
+        d.mesh = khy::clothGrid(glm::vec3(x, 5.0f, 0), 1.0f, 1.0f, 10, 10, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
+        d.fabric = khy::clothFabric(fabric);
         return w.addCloth(d);
     };
     auto silk = drop("silk", -2.0f), denim = drop("denim", 2.0f);
@@ -632,30 +632,30 @@ TEST(Cloth, SilkFloatsDownSlowerThanDenim) {
 }
 
 TEST(Cloth, WindBlowsAFlag) {
-    kke::RigidWorld w(single());
-    kke::ClothDesc d;
-    d.mesh = kke::clothGrid(glm::vec3(0.5f, 2.0f, 0), 1.0f, 0.6f, 12, 8, glm::vec3(1, 0, 0), glm::vec3(0, -1, 0));
-    d.fabric = kke::clothFabric("cotton");
-    for (int y = 0; y < d.mesh.rows; ++y) d.pinned.push_back(kke::clothGridIndex(d.mesh, 0, y)); // the pole
+    khy::RigidWorld w(single());
+    khy::ClothDesc d;
+    d.mesh = khy::clothGrid(glm::vec3(0.5f, 2.0f, 0), 1.0f, 0.6f, 12, 8, glm::vec3(1, 0, 0), glm::vec3(0, -1, 0));
+    d.fabric = khy::clothFabric("cotton");
+    for (int y = 0; y < d.mesh.rows; ++y) d.pinned.push_back(khy::clothGridIndex(d.mesh, 0, y)); // the pole
     auto id = w.addCloth(d);
     w.setWind(glm::vec3(8.0f, 0.0f, 0.0f));
     run(w, 3.0f);
     std::vector<glm::vec3> p;
     w.clothPositions(id, p);
     // Flying out along the wind rather than hanging limp down the pole.
-    const glm::vec3 tip = p[kke::clothGridIndex(d.mesh, 11, 4)];
+    const glm::vec3 tip = p[khy::clothGridIndex(d.mesh, 11, 4)];
     EXPECT_GT(tip.x, 0.6f);
 }
 
 TEST(Cloth, CharactersPushCurtainsAsideAndRaysIgnoreCloth) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::ClothDesc d;
-    d.mesh = kke::clothGrid(glm::vec3(0, 1.1f, 0), 1.6f, 2.0f, 16, 20, glm::vec3(1, 0, 0), glm::vec3(0, -1, 0));
-    d.fabric = kke::clothFabric("linen");
-    for (int x = 0; x < d.mesh.columns; ++x) d.pinned.push_back(kke::clothGridIndex(d.mesh, x, 0));
+    khy::ClothDesc d;
+    d.mesh = khy::clothGrid(glm::vec3(0, 1.1f, 0), 1.6f, 2.0f, 16, 20, glm::vec3(1, 0, 0), glm::vec3(0, -1, 0));
+    d.fabric = khy::clothFabric("linen");
+    for (int x = 0; x < d.mesh.columns; ++x) d.pinned.push_back(khy::clothGridIndex(d.mesh, x, 0));
     auto curtain = w.addCloth(d);
-    kke::RigidWorld::CharacterDesc cd;
+    khy::RigidWorld::CharacterDesc cd;
     cd.position = glm::vec3(0, 0, -1.0f);
     auto ch = w.addCharacter(cd);
     EXPECT_EQ(w.bodyCount(), 1u); // the ground: characters' cloth colliders and cloth aren't rigid bodies
@@ -664,7 +664,7 @@ TEST(Cloth, CharactersPushCurtainsAsideAndRaysIgnoreCloth) {
     ASSERT_TRUE(hit.hit);
     EXPECT_NEAR(hit.point.y, 0.0f, 0.01f);
     run(w, 1.0f);
-    kke::RigidWorld::CharacterInput in;
+    khy::RigidWorld::CharacterInput in;
     in.move = glm::vec3(0, 0, 1.2f);
     for (int i = 0; i < 60; ++i) {
         w.setCharacterInput(ch, in);
@@ -683,17 +683,17 @@ TEST(Cloth, AsleepOverAMattressNoEdgePokesThrough) {
     // Jolt keeps the vertices off the mattress, not the triangles between
     // them: draped over its edge, the edge pokes up through triangles whose
     // vertices sit either side of it. Asleep, none may be in it.
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
     const glm::vec3 centre(0.0f, 0.15f, 0.0f), half(0.6f, 0.15f, 0.5f);
-    kke::RigidWorld::BodyDesc mattress;
-    mattress.motion = kke::RigidWorld::Motion::Static;
+    khy::RigidWorld::BodyDesc mattress;
+    mattress.motion = khy::RigidWorld::Motion::Static;
     mattress.halfExtents = half;
     mattress.position = centre;
     w.add(mattress);
-    kke::ClothDesc blanket;
-    blanket.mesh = kke::clothGrid(glm::vec3(0.1f, 0.5f, 0.05f), 1.4f, 1.4f, 24, 24, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
-    blanket.fabric = kke::clothFabric("wool");
+    khy::ClothDesc blanket;
+    blanket.mesh = khy::clothGrid(glm::vec3(0.1f, 0.5f, 0.05f), 1.4f, 1.4f, 24, 24, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
+    blanket.fabric = khy::clothFabric("wool");
     const auto a = w.addCloth(blanket);
     bool slept = false;
     for (int i = 0; i < 20 * 60 && !slept; ++i) {
@@ -725,17 +725,17 @@ TEST(Cloth, AwakeInWindNoTableEdgeShowsThrough) {
     // table's edges for good. As drawn, the edges and corners must not show
     // through it all the same, more than 2 mm (the solver itself is left
     // alone: lifted every update, the cloth would creep off the table).
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
     const glm::vec3 centre(0.0f, 1.0f, 0.0f), half(0.3f, 0.025f, 0.3f);
-    kke::RigidWorld::BodyDesc table;
-    table.motion = kke::RigidWorld::Motion::Static;
+    khy::RigidWorld::BodyDesc table;
+    table.motion = khy::RigidWorld::Motion::Static;
     table.halfExtents = half;
     table.position = centre;
     w.add(table);
-    kke::ClothDesc cloth;
-    cloth.mesh = kke::clothGrid(glm::vec3(0.0f, 1.5f, 0.0f), 1.2f, 1.2f, 28, 28, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
-    cloth.fabric = kke::clothFabric("satin");
+    khy::ClothDesc cloth;
+    cloth.mesh = khy::clothGrid(glm::vec3(0.0f, 1.5f, 0.0f), 1.2f, 1.2f, 28, 28, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
+    cloth.fabric = khy::clothFabric("satin");
     cloth.wind = 0.4f; // half sheltered: it stirs, never settles
     const auto a = w.addCloth(cloth);
     w.setWind(glm::vec3(1.4f, 0.0f, 3.8f));
@@ -771,20 +771,20 @@ TEST(Cloth, LayersOnABedFallAsleepAndWakeForABall) {
     // layers apart by a fraction of a millimetre, which Jolt's own sleep
     // test never lets rest. Settled, they must sleep (and cost nothing);
     // a ball dropped on them must wake them and land on top.
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::RigidWorld::BodyDesc mattress;
-    mattress.motion = kke::RigidWorld::Motion::Static;
+    khy::RigidWorld::BodyDesc mattress;
+    mattress.motion = khy::RigidWorld::Motion::Static;
     mattress.halfExtents = glm::vec3(0.6f, 0.15f, 0.5f);
     mattress.position = glm::vec3(0.0f, 0.15f, 0.0f);
     w.add(mattress);
-    kke::ClothDesc blanket;
-    blanket.mesh = kke::clothGrid(glm::vec3(0.0f, 0.5f, 0.0f), 1.4f, 1.4f, 24, 24, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
-    blanket.fabric = kke::clothFabric("wool");
+    khy::ClothDesc blanket;
+    blanket.mesh = khy::clothGrid(glm::vec3(0.0f, 0.5f, 0.0f), 1.4f, 1.4f, 24, 24, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
+    blanket.fabric = khy::clothFabric("wool");
     const auto a = w.addCloth(blanket);
-    kke::ClothDesc sheet;
-    sheet.mesh = kke::clothGrid(glm::vec3(0.0f, 0.7f, 0.0f), 1.0f, 1.0f, 18, 18, glm::normalize(glm::vec3(1, 0, 0.3f)), glm::normalize(glm::vec3(-0.3f, 0, 1)));
-    sheet.fabric = kke::clothFabric("cotton");
+    khy::ClothDesc sheet;
+    sheet.mesh = khy::clothGrid(glm::vec3(0.0f, 0.7f, 0.0f), 1.0f, 1.0f, 18, 18, glm::normalize(glm::vec3(1, 0, 0.3f)), glm::normalize(glm::vec3(-0.3f, 0, 1)));
+    sheet.fabric = khy::clothFabric("cotton");
     const auto b = w.addCloth(sheet);
     bool slept = false;
     for (int i = 0; i < 20 * 60 && !slept; ++i) {
@@ -796,8 +796,8 @@ TEST(Cloth, LayersOnABedFallAsleepAndWakeForABall) {
     // Counted, not timed: milliseconds on a busy CI machine say little.
     EXPECT_EQ(w.lastClothPasses(), 0u) << "sleeping cloth should cost nothing";
 
-    kke::RigidWorld::BodyDesc ball;
-    ball.shape = kke::RigidWorld::Shape::Sphere;
+    khy::RigidWorld::BodyDesc ball;
+    ball.shape = khy::RigidWorld::Shape::Sphere;
     ball.radius = 0.1f;
     ball.position = glm::vec3(0.0f, 1.0f, 0.0f);
     const auto id = w.add(ball);
@@ -824,10 +824,10 @@ TEST(Cloth, LayersOnABedFallAsleepAndWakeForABall) {
 }
 
 TEST(Cloth, RemoveAndReset) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::ClothDesc d;
-    d.mesh = kke::clothGrid(glm::vec3(0, 1, 0), 1.0f, 1.0f, 8, 8, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
+    khy::ClothDesc d;
+    d.mesh = khy::clothGrid(glm::vec3(0, 1, 0), 1.0f, 1.0f, 8, 8, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
     auto id = w.addCloth(d);
     EXPECT_EQ(w.clothCount(), 1u);
     run(w, 1.0f);
@@ -847,24 +847,24 @@ TEST(Cloth, RemoveAndReset) {
 // the pass was busy. Slow (a few seconds): run it by name.
 TEST(Cloth, DISABLED_SubstepFocusThreeSheetsMeasured) {
     auto drape = [](bool focus) {
-        kke::RigidWorld::Settings st = single();
+        khy::RigidWorld::Settings st = single();
         st.clothSubstepFocus = focus;
-        kke::RigidWorld w(st);
+        khy::RigidWorld w(st);
         ground(w);
-        kke::RigidWorld::BodyDesc ball;
-        ball.shape = kke::RigidWorld::Shape::Sphere;
-        ball.motion = kke::RigidWorld::Motion::Static;
+        khy::RigidWorld::BodyDesc ball;
+        ball.shape = khy::RigidWorld::Shape::Sphere;
+        ball.motion = khy::RigidWorld::Motion::Static;
         ball.radius = 0.4f;
         ball.position = glm::vec3(0, 0.4f, 0);
         w.add(ball);
         const char* fabrics[] = { "silk", "cotton", "denim" };
-        std::vector<kke::ClothDesc> descs;
-        std::vector<kke::RigidWorld::ClothId> ids;
+        std::vector<khy::ClothDesc> descs;
+        std::vector<khy::RigidWorld::ClothId> ids;
         for (int i = 0; i < 3; ++i) {
-            kke::ClothDesc d;
+            khy::ClothDesc d;
             const float a = 0.4f * float(i);
-            d.mesh = kke::clothGrid(glm::vec3(0.05f * float(i), 1.2f + 0.15f * float(i), 0), 1.6f, 1.6f, 32, 32, glm::vec3(std::cos(a), 0, std::sin(a)), glm::vec3(-std::sin(a), 0, std::cos(a)));
-            d.fabric = kke::clothFabric(fabrics[i]);
+            d.mesh = khy::clothGrid(glm::vec3(0.05f * float(i), 1.2f + 0.15f * float(i), 0), 1.6f, 1.6f, 32, 32, glm::vec3(std::cos(a), 0, std::sin(a)), glm::vec3(-std::sin(a), 0, std::cos(a)));
+            d.fabric = khy::clothFabric(fabrics[i]);
             ids.push_back(w.addCloth(d));
             descs.push_back(d);
         }
@@ -890,20 +890,20 @@ TEST(Cloth, DISABLED_SubstepFocusThreeSheetsMeasured) {
 // an edge bulges outwards (away from what it lies on), and neighbouring
 // triangles agree along their shared edge (no cracks).
 TEST(Cloth, SmoothDrawingRoundsFoldsWithoutCracks) {
-    kke::ClothMesh flat = kke::clothGrid(glm::vec3(0.0f), 1.0f, 1.0f, 5, 5, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
+    khy::ClothMesh flat = khy::clothGrid(glm::vec3(0.0f), 1.0f, 1.0f, 5, 5, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
     std::vector<glm::vec3> n;
-    kke::clothNormals(flat.positions, flat.indices, n);
-    kke::ClothDrawMesh out;
-    kke::clothSmooth(flat.positions, n, flat.uvs, flat.indices, 3, out);
+    khy::clothNormals(flat.positions, flat.indices, n);
+    khy::ClothDrawMesh out;
+    khy::clothSmooth(flat.positions, n, flat.uvs, flat.indices, 3, out);
     EXPECT_EQ(out.indices.size(), flat.indices.size() * 9);
     for (const glm::vec3& p : out.positions) EXPECT_NEAR(p.y, 0.0f, 1e-5f) << "flat stays flat";
     // A sheet folded down over a table's edge (the x = 0 line): it bends
     // through 90 degrees in one row of triangles.
-    kke::ClothMesh fold = kke::clothGrid(glm::vec3(0.0f), 0.4f, 0.4f, 5, 3, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
+    khy::ClothMesh fold = khy::clothGrid(glm::vec3(0.0f), 0.4f, 0.4f, 5, 3, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
     for (glm::vec3& p : fold.positions)
         if (p.x > 0.0f) p = glm::vec3(0.0f, -p.x, p.z);
-    kke::clothNormals(fold.positions, fold.indices, n);
-    kke::clothSmooth(fold.positions, n, {}, fold.indices, 4, out);
+    khy::clothNormals(fold.positions, fold.indices, n);
+    khy::clothSmooth(fold.positions, n, {}, fold.indices, 4, out);
     // The table is x < 0, y < 0: the sheet lies on its top and hangs down its side.
     float outward = 0.0f;
     for (const glm::vec3& p : out.positions) {
@@ -930,22 +930,22 @@ TEST(Cloth, SmoothDrawingRoundsFoldsWithoutCracks) {
 // cloth (asleep, nothing of it moves) never gets.
 TEST(Cloth, AHeapOfThrowsLandingTogetherStaysApart) {
     auto heap = [](float wind) {
-        kke::RigidWorld w(single());
+        khy::RigidWorld w(single());
         ground(w);
         w.setWind(glm::vec3(wind, 0.0f, 0.3f * wind));
         const char* fabrics[] = { "denim", "wool", "cotton", "silk" };
-        std::vector<kke::ClothDesc> descs;
-        std::vector<kke::RigidWorld::ClothId> ids;
+        std::vector<khy::ClothDesc> descs;
+        std::vector<khy::RigidWorld::ClothId> ids;
         std::vector<std::vector<glm::vec3>> p(4);
         int worst = 0, last = 0;
         for (int i = 0; i < 300; ++i) {
             if (i % 6 == 0 && i / 6 < 4) {
                 const int k = i / 6;
                 const float a = 0.7f * float(k);
-                kke::ClothDesc d;
-                d.mesh = kke::clothGrid(glm::vec3(0.04f * float(k), 1.0f + 0.3f * float(k), -0.03f * float(k)), 1.0f, 1.0f, 18, 18, glm::vec3(std::cos(a), 0, std::sin(a)),
+                khy::ClothDesc d;
+                d.mesh = khy::clothGrid(glm::vec3(0.04f * float(k), 1.0f + 0.3f * float(k), -0.03f * float(k)), 1.0f, 1.0f, 18, 18, glm::vec3(std::cos(a), 0, std::sin(a)),
                                         glm::vec3(-std::sin(a), 0, std::cos(a)));
-                d.fabric = kke::clothFabric(fabrics[k]);
+                d.fabric = khy::clothFabric(fabrics[k]);
                 ids.push_back(w.addCloth(d));
                 descs.push_back(d);
             }

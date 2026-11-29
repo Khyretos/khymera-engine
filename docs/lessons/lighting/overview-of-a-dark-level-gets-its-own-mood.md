@@ -64,8 +64,8 @@ clear_day, looked fine.
 
 ## How to check it
 
-`KKE_OPTION_FILL=2 KKE_SHOTS=110:above.png,400:walk.png
-KKE_QUIT_AT_FRAME=405 ./wfc_demo`: from above the layout reads while it
+`KHY_OPTION_FILL=2 KHY_SHOTS=110:above.png,400:walk.png
+KHY_QUIT_AT_FRAME=405 ./wfc_demo`: from above the layout reads while it
 fills; walking, the corridor ahead is lit by the torch beside you.
 
 ## Lesson

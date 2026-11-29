@@ -31,20 +31,20 @@ These procedural layers are the animation set every game starts from. The blocks
 crouching and crawling, a narrow gap, balancing on a beam, reaching, picking up and holding. A new game
 copies that player and keeps its layers; a fix to how a body moves goes into the shared code, so every
 game gets it. Not part of the starter player yet: falling over and getting up, which
-`kke::PoweredRagdoll` does for other characters (the `ragdoll` Lua table, the fighting games).
+`khy::PoweredRagdoll` does for other characters (the `ragdoll` Lua table, the fighting games).
 
 ## 2. Where each one lives
 
 | What you see | Code | The numbers to change |
 |---|---|---|
-| Walking, planted feet, stairs and kerbs | `engine/src/animation/procedural/CharacterIk.cpp`, `FootPlacer.cpp`, `StairGait.cpp` | `CharacterIk::Settings` (`engine/include/kke/CharacterIk.h`): `footLock`, `feet`, `tall`, `turn`. A game sets them in `games/<game>/animation/PlayerBody.cpp` (`setWeight`) |
+| Walking, planted feet, stairs and kerbs | `engine/src/animation/procedural/CharacterIk.cpp`, `FootPlacer.cpp`, `StairGait.cpp` | `CharacterIk::Settings` (`engine/include/khy/CharacterIk.h`): `footLock`, `feet`, `tall`, `turn`. A game sets them in `games/<game>/animation/PlayerBody.cpp` (`setWeight`) |
 | Fast spin: hips first, then the feet step round (G119) | `CharacterIk.cpp` (`turnTo` and the foot lock) | `footLock.turnStep` (25 degrees before a foot steps round), `turn.overFeet` (40 degrees of hips over the feet at most), `turn.standingSpeed` (300 degrees per second); walking: `footLock.crossRelease` (10 cm) and `footLock.stepAround` (5 cm) keep a held foot from ending under the other leg |
 | Arms in the air during a jump (G108) | `engine/src/animation/procedural/JumpArms.cpp` | `downDegrees` (52) in the `lowerArmsInAir` call in `PlayerBody.cpp` |
-| Jump wind-up and landing (task 241) | the game's `PlayerBody.cpp` and `kke::Locomotion` | The principles to follow (from GMB Fitness, gmb.io/jump): the jump-principles note in the project files |
-| Getting up after a ragdoll | `engine/include/kke/PoweredRagdoll.h` | `getUpLean`, `getUpStagger`, `getUpBaseWait` |
-| Holding things, a hand on a grip | `HeldArm.cpp`, `kke/TwoHandBody.h` | In the editor: the grab point's **Finger room** (see section 3) |
+| Jump wind-up and landing (task 241) | the game's `PlayerBody.cpp` and `khy::Locomotion` | The principles to follow (from GMB Fitness, gmb.io/jump): the jump-principles note in the project files |
+| Getting up after a ragdoll | `engine/include/khy/PoweredRagdoll.h` | `getUpLean`, `getUpStagger`, `getUpBaseWait` |
+| Holding things, a hand on a grip | `HeldArm.cpp`, `khy/TwoHandBody.h` | In the editor: the grab point's **Finger room** (see section 3) |
 | Sledgehammer swing (Kreative Destruction) | `games/kreative_destruction/animation/PlayerBody.cpp` | The swing's settings in that file |
-| Ducking and crouching under a low gap (G120, work in progress) | `engine/src/animation/procedural/LowGap.cpp` | `LowGapSettings` (`kke/LowGap.h`): the ray heights, `standRoom`, `duckRoom`, `crouchRoom` |
+| Ducking and crouching under a low gap (G120, work in progress) | `engine/src/animation/procedural/LowGap.cpp` | `LowGapSettings` (`khy/LowGap.h`): the ray heights, `standRoom`, `duckRoom`, `crouchRoom` |
 | Crawling on hands and knees | `games/<game>/animation/PlayerCrawl.cpp` | `Crawl::Settings`: `stride`, `stance`, `minHipHeight` |
 
 Every fix also has a lesson that says why it was made and which numbers worked. Before you change
@@ -86,8 +86,8 @@ The procedural numbers in section 2 are C++ settings. They do not have sliders y
    in `tests/test_anim_rig.cpp`. Then run it:
 
 ```fish
-./kke build kke_tests
-./kke test 'AnimRig.*'
+./khy build khy_tests
+./khy test 'AnimRig.*'
 ```
 
 From Lua, the starter player and every game copied from it have these calls:
@@ -102,34 +102,34 @@ From Lua, the starter player and every game copied from it have these calls:
 - **Headless, a whole game:**
 
 ```fish
-./kke verify starter_game --frames 900 --keys 'w shift'
-./kke verify scenarios
+./khy verify starter_game --frames 900 --keys 'w shift'
+./khy verify scenarios
 ```
 
   The second command runs the engine's own scenarios: a kerb, a run start, a carry and stairs.
 - **The movement tests** (about 280; they take a few minutes):
 
 ```fish
-./kke test 'AnimationWeight.*:MotionVerifier.*:CharacterIk.*:PlayerCrawl.*'
+./khy test 'AnimationWeight.*:MotionVerifier.*:CharacterIk.*:PlayerCrawl.*'
 ```
 
-- **A fast spin, frame by frame:** `env KKE_DBG_SPIN=1 ./kke test 'AnimationWeight.AFastSpin*'`
+- **A fast spin, frame by frame:** `env KHY_DBG_SPIN=1 ./khy test 'AnimationWeight.AFastSpin*'`
   prints the hips, the feet and the twist on every frame.
 - **Logs while you play:** pass a switch with `--env`, for example
-  `./kke run kreative_destruction --env KKE_SWING_LOG=1`. The switches:
+  `./khy run kreative_destruction --env KHY_SWING_LOG=1`. The switches:
 
   | Switch | What it logs |
   |---|---|
-  | `KKE_SWING_LOG=1` | Each hand's drift on the sledgehammer handle, and the drawn wrists |
-  | `KKE_POSTURE_LOG=1` | Each switch between standing, ducking, crouching and crawling |
-  | `KKE_VERIFY_MOTION=1` | The verifier, for any run |
-  | `KKE_VERIFY_DUMP=1` or `2` | The verifier's frames: `1` every frame that broke a rule, `2` every frame |
+  | `KHY_SWING_LOG=1` | Each hand's drift on the sledgehammer handle, and the drawn wrists |
+  | `KHY_POSTURE_LOG=1` | Each switch between standing, ducking, crouching and crawling |
+  | `KHY_VERIFY_MOTION=1` | The verifier, for any run |
+  | `KHY_VERIFY_DUMP=1` or `2` | The verifier's frames: `1` every frame that broke a rule, `2` every frame |
 
 - **Scenario scripts:** Kreative Destruction's swing scenarios (11 of them: chest, head, waist and
   knee height, close, far, overhead and others) run each swing through the verifier and a pose check.
   They print `TEST scenario N ...: PASS` or `FAIL` in the log. This is the model for testing a new
   move: 5 to 10 situations, each one checked by the verifier (KD's TASKS.md, B7).
-- **Look at it.** A number passing is not proof. Film it, or take pictures with `./kke run
+- **Look at it.** A number passing is not proof. Film it, or take pictures with `./khy run
   <game> --shots 60,240`, and look at the frames before you call it done (rule R8).
 
 ## 6. A first exercise
@@ -137,9 +137,9 @@ From Lua, the starter player and every game copied from it have these calls:
 Make the arms come down further in the air:
 
 1. Open `games/template/animation/PlayerBody.cpp`.
-2. Change `kke::lowerArmsInAir(m_rig, pose, m_airArms)` to
-   `kke::lowerArmsInAir(m_rig, pose, m_airArms, 70.0f)`.
+2. Change `khy::lowerArmsInAir(m_rig, pose, m_airArms)` to
+   `khy::lowerArmsInAir(m_rig, pose, m_airArms, 70.0f)`.
 3. Build, play, jump, and watch the arms.
-4. Run `./kke test 'AnimRig.TheJumpClips*'`. The test still passes, because it only asks for at
+4. Run `./khy test 'AnimRig.TheJumpClips*'`. The test still passes, because it only asks for at
    least 45 degrees.
 5. Turn on the beaker and jump a few times. Check that nothing goes inside the body.

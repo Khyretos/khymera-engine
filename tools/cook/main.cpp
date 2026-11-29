@@ -1,24 +1,24 @@
-// kke_cook: cooks art a game may ship but not hand out as source files
+// khy_cook: cooks art a game may ship but not hand out as source files
 // (Synty packs) into files only this checkout's builds can read
-// (kke/CookedFile.h, docs/COOKED_ART.md).
+// (khy/CookedFile.h, docs/COOKED_ART.md).
 //
-//   kke_cook --root DIR --out DIR --trace FILE   the files a trace lists (KKE_ASSET_TRACE)
-//   kke_cook --root DIR --out DIR --all          every model, texture and .sk file under DIR
-//   kke_cook --check DIR                         fail if DIR holds any art or sound that isn't cooked
-//   kke_cook --bundle DIR                        a game's runtime/ folder: every picture, model, animation and sound in it
+//   khy_cook --root DIR --out DIR --trace FILE   the files a trace lists (KHY_ASSET_TRACE)
+//   khy_cook --root DIR --out DIR --all          every model, texture and .sk file under DIR
+//   khy_cook --check DIR                         fail if DIR holds any art or sound that isn't cooked
+//   khy_cook --bundle DIR                        a game's runtime/ folder: every picture, model, animation and sound in it
 //                                                goes into one sealed file, DIR/assets.kkpack (cooked on the way), and
-//                                                stays behind as an empty file (kke/AssetBundle.h)
-//   kke_cook --tag                               the bake this cooker cooks for (bin/art-build.tag of its programs)
-//   kke_cook --sounds DIR --out DIR              the sound library (DIR/sound_events.yaml): every
+//                                                stays behind as an empty file (khy/AssetBundle.h)
+//   khy_cook --tag                               the bake this cooker cooks for (bin/art-build.tag of its programs)
+//   khy_cook --sounds DIR --out DIR              the sound library (DIR/sound_events.yaml): every
 //                                                file its events name, cooked, the mapping beside
 //                                                them, and SOUND_CREDITS.txt (docs/AUDIO.md)
-//   kke_cook --sounds DIR --out DIR --trace FILE [--event NAME]...
+//   khy_cook --sounds DIR --out DIR --trace FILE [--event NAME]...
 //                                                only the events a run used: every event with a
 //                                                file in the trace (and every --event, with the
 //                                                events under it), all its files cooked, and a
 //                                                sound_events.json that names just those events
 //                                                (a game's own download, tools/export)
-//   kke_cook --sounds DIR --out DIR --pack NAME [--pack NAME]...
+//   khy_cook --sounds DIR --out DIR --pack NAME [--pack NAME]...
 //                                                only those packs' files (the editor and release
 //                                                downloads: the packs whose licence lets them out);
 //                                                every other pack is left out, and the mapping
@@ -28,9 +28,9 @@
 // as before: cook into <bin>/assets/synty. --root may be given more than
 // once (a trace can span several pack folders). Exit code 0 = done.
 
-#include "kke/AssetBundle.h"
-#include "kke/CookedFile.h"
-#include "kke/SoundLibrary.h"
+#include "khy/AssetBundle.h"
+#include "khy/CookedFile.h"
+#include "khy/SoundLibrary.h"
 
 #include <nlohmann/json.hpp>
 
@@ -61,7 +61,7 @@ std::string lower(std::string s) {
 }
 
 // A Synty pack's MaterialList_*.txt is the pack's file too (which image each mesh part uses): it goes into a game cooked,
-// like the art it describes (kke::readMaterialList reads both).
+// like the art it describes (khy::readMaterialList reads both).
 bool isArt(const fs::path& p) {
     const std::string ext = lower(p.extension().string());
     return kArt.count(ext) != 0 || (ext == ".txt" && lower(p.filename().string()).find("materiallist") != std::string::npos);
@@ -75,8 +75,8 @@ bool readFile(const fs::path& p, std::vector<uint8_t>& out) {
 }
 
 int usage() {
-    std::fprintf(stderr, "usage:\n  kke_cook --root DIR [--root DIR...] --out DIR (--trace FILE | --all)\n  kke_cook --check DIR\n  kke_cook --bundle DIR\n"
-                         "  kke_cook --sounds DIR --out DIR [--trace FILE] [--event NAME]... [--pack NAME]...\n");
+    std::fprintf(stderr, "usage:\n  khy_cook --root DIR [--root DIR...] --out DIR (--trace FILE | --all)\n  khy_cook --check DIR\n  khy_cook --bundle DIR\n"
+                         "  khy_cook --sounds DIR --out DIR [--trace FILE] [--event NAME]... [--pack NAME]...\n");
     return 2;
 }
 
@@ -110,13 +110,13 @@ int cookSounds(const fs::path& dir, const fs::path& out, const SoundFilter& filt
             break;
         }
     if (mapping.empty()) {
-        std::fprintf(stderr, "kke_cook: no sound_events.yaml in %s\n", dir.string().c_str());
+        std::fprintf(stderr, "khy_cook: no sound_events.yaml in %s\n", dir.string().c_str());
         return 1;
     }
-    kke::SoundLibrary lib;
+    khy::SoundLibrary lib;
     std::string error;
     if (!lib.loadFile(mapping, &error)) {
-        std::fprintf(stderr, "kke_cook: %s: %s\n", mapping.string().c_str(), error.c_str());
+        std::fprintf(stderr, "khy_cook: %s: %s\n", mapping.string().c_str(), error.c_str());
         return 1;
     }
     std::set<std::string> leftOut, toCheck;
@@ -146,12 +146,12 @@ int cookSounds(const fs::path& dir, const fs::path& out, const SoundFilter& filt
     if (!filter.packs.empty()) {
         for (const std::string& want : filter.packs)
             if (!lib.packs().count(want)) {
-                std::fprintf(stderr, "kke_cook: --pack '%s' is not a pack of %s\n", want.c_str(), mapping.string().c_str());
+                std::fprintf(stderr, "khy_cook: --pack '%s' is not a pack of %s\n", want.c_str(), mapping.string().c_str());
                 return 1;
             }
         std::vector<std::string> chosen;
         for (const std::string& rel : files) {
-            const std::string pack = kke::SoundLibrary::packOf(rel);
+            const std::string pack = khy::SoundLibrary::packOf(rel);
             if (filter.packs.count(pack)) chosen.push_back(rel);
             else notChosen.insert(pack);
         }
@@ -159,7 +159,7 @@ int cookSounds(const fs::path& dir, const fs::path& out, const SoundFilter& filt
     }
     std::set<std::string> cookedFiles;
     for (const std::string& rel : files) {
-        const std::string pack = kke::SoundLibrary::packOf(rel);
+        const std::string pack = khy::SoundLibrary::packOf(rel);
         const auto it = lib.packs().find(pack);
         const std::string ship = it == lib.packs().end() ? std::string("check") : it->second.ship;
         if (ship == "no") {
@@ -169,17 +169,17 @@ int cookSounds(const fs::path& dir, const fs::path& out, const SoundFilter& filt
         if (ship != "packed" && ship != "yes") toCheck.insert(pack);
         std::vector<uint8_t> plain, cookedBytes;
         if (!readFile(dir / rel, plain)) {
-            std::fprintf(stderr, "kke_cook: can't read %s (map_sounds.py unpacks it)\n", (dir / rel).string().c_str());
+            std::fprintf(stderr, "khy_cook: can't read %s (map_sounds.py unpacks it)\n", (dir / rel).string().c_str());
             ++failed;
             continue;
         }
-        if (kke::cooked::isCooked(plain)) cookedBytes = plain;
-        else if (!kke::cooked::cook(plain, cookedBytes, &error)) {
-            std::fprintf(stderr, "kke_cook: %s\n", error.c_str());
+        if (khy::cooked::isCooked(plain)) cookedBytes = plain;
+        else if (!khy::cooked::cook(plain, cookedBytes, &error)) {
+            std::fprintf(stderr, "khy_cook: %s\n", error.c_str());
             return 1;
         }
         if (!writeFile(out / rel, cookedBytes)) {
-            std::fprintf(stderr, "kke_cook: can't write %s\n", (out / rel).string().c_str());
+            std::fprintf(stderr, "khy_cook: can't write %s\n", (out / rel).string().c_str());
             ++failed;
             continue;
         }
@@ -220,13 +220,13 @@ int cookSounds(const fs::path& dir, const fs::path& out, const SoundFilter& filt
         }
         const std::string text = j.dump(1);
         if (!writeFile(out / "sound_events.json", std::vector<uint8_t>(text.begin(), text.end()))) {
-            std::fprintf(stderr, "kke_cook: can't write %s\n", (out / "sound_events.json").string().c_str());
+            std::fprintf(stderr, "khy_cook: can't write %s\n", (out / "sound_events.json").string().c_str());
             return 1;
         }
     } else {
         fs::copy_file(mapping, out / mapping.filename(), fs::copy_options::overwrite_existing, ec);
         if (ec) {
-            std::fprintf(stderr, "kke_cook: can't copy %s: %s\n", mapping.string().c_str(), ec.message().c_str());
+            std::fprintf(stderr, "khy_cook: can't copy %s: %s\n", mapping.string().c_str(), ec.message().c_str());
             return 1;
         }
     }
@@ -235,7 +235,7 @@ int cookSounds(const fs::path& dir, const fs::path& out, const SoundFilter& filt
     if (filter.active || !filter.packs.empty()) { // only the packs of the files that came along
         std::set<std::string> used;
         for (const std::string& rel : files) {
-            const auto it = lib.packs().find(kke::SoundLibrary::packOf(rel));
+            const auto it = lib.packs().find(khy::SoundLibrary::packOf(rel));
             if (it != lib.packs().end() && !it->second.credit.empty()) used.insert(it->second.credit);
         }
         lines.assign(used.begin(), used.end());
@@ -243,15 +243,15 @@ int cookSounds(const fs::path& dir, const fs::path& out, const SoundFilter& filt
     for (const std::string& l : lines) credits += "- " + l + "\n";
     if (lines.empty()) credits += "(none of the packs in use asks for credit)\n";
     if (!writeFile(out / "SOUND_CREDITS.txt", std::vector<uint8_t>(credits.begin(), credits.end()))) {
-        std::fprintf(stderr, "kke_cook: can't write %s\n", (out / "SOUND_CREDITS.txt").string().c_str());
+        std::fprintf(stderr, "khy_cook: can't write %s\n", (out / "SOUND_CREDITS.txt").string().c_str());
         return 1;
     }
-    for (const std::string& p : leftOut) std::printf("kke_cook: left out '%s' (ship: no)\n", p.c_str());
+    for (const std::string& p : leftOut) std::printf("khy_cook: left out '%s' (ship: no)\n", p.c_str());
     for (const std::string& p : notChosen)
-        if (!leftOut.count(p)) std::printf("kke_cook: left out '%s' (not a --pack)\n", p.c_str());
+        if (!leftOut.count(p)) std::printf("khy_cook: left out '%s' (not a --pack)\n", p.c_str());
     for (const std::string& p : toCheck)
-        std::printf("kke_cook: '%s' is in (ship: check): say which store it came from before this download goes public\n", p.c_str());
-    std::printf("kke_cook: %d sound file(s), %.1f MB, cooked into %s; %zu credit line(s) in SOUND_CREDITS.txt%s\n", cookedCount,
+        std::printf("khy_cook: '%s' is in (ship: check): say which store it came from before this download goes public\n", p.c_str());
+    std::printf("khy_cook: %d sound file(s), %.1f MB, cooked into %s; %zu credit line(s) in SOUND_CREDITS.txt%s\n", cookedCount,
                 static_cast<double>(bytesIn) / (1024.0 * 1024.0), out.string().c_str(), lines.size(), failed ? " (some failed, see above)" : "");
     return failed ? 1 : 0;
 }
@@ -262,7 +262,7 @@ int check(const fs::path& dir) {
     for (auto it = fs::recursive_directory_iterator(dir, fs::directory_options::follow_directory_symlink, ec); it != fs::recursive_directory_iterator();
          it.increment(ec)) {
         if (ec || !it->is_regular_file(ec) || !isArt(it->path())) continue;
-        if (kke::cooked::isCookedFile(it->path().string())) {
+        if (khy::cooked::isCookedFile(it->path().string())) {
             ++cookedCount;
         } else {
             ++plain;
@@ -270,27 +270,27 @@ int check(const fs::path& dir) {
         }
     }
     std::printf("%d cooked, %d not cooked\n", cookedCount, plain);
-    if (fs::is_regular_file(dir / kke::bundle::kName, ec)) {
-        kke::bundle::Packed in;
+    if (fs::is_regular_file(dir / khy::bundle::kName, ec)) {
+        khy::bundle::Packed in;
         std::string error;
-        if (!kke::bundle::verify(dir, in, &error)) {
-            std::fprintf(stderr, "kke_cook: %s: %s\n", kke::bundle::kName, error.c_str());
+        if (!khy::bundle::verify(dir, in, &error)) {
+            std::fprintf(stderr, "khy_cook: %s: %s\n", khy::bundle::kName, error.c_str());
             return 1;
         }
-        std::printf("%s: %zu file(s), all cooked for this build\n", kke::bundle::kName, in.files);
+        std::printf("%s: %zu file(s), all cooked for this build\n", khy::bundle::kName, in.files);
     }
     return plain == 0 ? 0 : 1;
 }
 
 int seal(const fs::path& dir) {
-    kke::bundle::Packed packed, checked;
+    khy::bundle::Packed packed, checked;
     std::string error;
-    if (!kke::bundle::pack(dir, packed, &error) || !kke::bundle::verify(dir, checked, &error)) {
-        std::fprintf(stderr, "kke_cook: %s\n", error.c_str());
+    if (!khy::bundle::pack(dir, packed, &error) || !khy::bundle::verify(dir, checked, &error)) {
+        std::fprintf(stderr, "khy_cook: %s\n", error.c_str());
         return 1;
     }
-    std::printf("kke_cook: %zu file(s), %.1f MB, sealed into %s\n", packed.files, static_cast<double>(packed.bytes) / (1024.0 * 1024.0),
-                (dir / kke::bundle::kName).string().c_str());
+    std::printf("khy_cook: %zu file(s), %.1f MB, sealed into %s\n", packed.files, static_cast<double>(packed.bytes) / (1024.0 * 1024.0),
+                (dir / khy::bundle::kName).string().c_str());
     return 0;
 }
 
@@ -298,11 +298,11 @@ int seal(const fs::path& dir) {
 int tag() {
     std::vector<uint8_t> out;
     std::string error;
-    if (!kke::cooked::cook({}, out, &error)) {
-        std::fprintf(stderr, "kke_cook: %s\n", error.c_str());
+    if (!khy::cooked::cook({}, out, &error)) {
+        std::fprintf(stderr, "khy_cook: %s\n", error.c_str());
         return 1;
     }
-    for (size_t i = sizeof(kke::cooked::kMagic); i < sizeof(kke::cooked::kMagic) + 8; ++i) std::printf("%02x", out[i]);
+    for (size_t i = sizeof(khy::cooked::kMagic); i < sizeof(khy::cooked::kMagic) + 8; ++i) std::printf("%02x", out[i]);
     std::printf("\n");
     return 0;
 }
@@ -341,7 +341,7 @@ int main(int argc, char** argv) {
         if (!traceFile.empty()) {
             std::ifstream in(traceFile);
             if (!in) {
-                std::fprintf(stderr, "kke_cook: can't read %s\n", traceFile.string().c_str());
+                std::fprintf(stderr, "khy_cook: can't read %s\n", traceFile.string().c_str());
                 return 1;
             }
             std::error_code wec;
@@ -374,14 +374,14 @@ int main(int argc, char** argv) {
     } else {
         std::ifstream in(traceFile);
         if (!in) {
-            std::fprintf(stderr, "kke_cook: can't read %s\n", traceFile.string().c_str());
+            std::fprintf(stderr, "khy_cook: can't read %s\n", traceFile.string().c_str());
             return 1;
         }
         for (std::string line; std::getline(in, line);)
             if (!line.empty()) add(fs::path(line));
     }
     if (files.empty()) {
-        std::fprintf(stderr, "kke_cook: nothing to cook (no file lies under a --root)\n");
+        std::fprintf(stderr, "khy_cook: nothing to cook (no file lies under a --root)\n");
         return 1;
     }
 
@@ -391,26 +391,26 @@ int main(int argc, char** argv) {
         std::vector<uint8_t> plain, cookedBytes;
         std::string error;
         if (!readFile(root / rel, plain)) {
-            std::fprintf(stderr, "kke_cook: can't read %s\n", (root / rel).string().c_str());
+            std::fprintf(stderr, "khy_cook: can't read %s\n", (root / rel).string().c_str());
             ++failed;
             continue;
         }
-        if (kke::cooked::isCooked(plain)) cookedBytes = plain; // already cooked: copy as is
-        else if (!kke::cooked::cook(plain, cookedBytes, &error)) {
-            std::fprintf(stderr, "kke_cook: %s\n", error.c_str());
+        if (khy::cooked::isCooked(plain)) cookedBytes = plain; // already cooked: copy as is
+        else if (!khy::cooked::cook(plain, cookedBytes, &error)) {
+            std::fprintf(stderr, "khy_cook: %s\n", error.c_str());
             return 1;
         }
         const fs::path dest = out / rel;
         fs::create_directories(dest.parent_path(), ec);
         std::ofstream o(dest, std::ios::binary | std::ios::trunc);
         if (!o.write(reinterpret_cast<const char*>(cookedBytes.data()), static_cast<std::streamsize>(cookedBytes.size()))) {
-            std::fprintf(stderr, "kke_cook: can't write %s\n", dest.string().c_str());
+            std::fprintf(stderr, "khy_cook: can't write %s\n", dest.string().c_str());
             ++failed;
             continue;
         }
         bytesIn += plain.size();
     }
-    std::printf("kke_cook: %zu file(s), %.1f MB, cooked into %s%s\n", files.size() - static_cast<size_t>(failed), static_cast<double>(bytesIn) / (1024.0 * 1024.0),
+    std::printf("khy_cook: %zu file(s), %.1f MB, cooked into %s%s\n", files.size() - static_cast<size_t>(failed), static_cast<double>(bytesIn) / (1024.0 * 1024.0),
                 out.string().c_str(), failed ? " (some failed, see above)" : "");
     return failed ? 1 : 0;
 }

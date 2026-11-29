@@ -1,8 +1,8 @@
-#include "kke/BodyProxies.h"
-#include "kke/Garment.h"
-#include "kke/Human.h"
-#include "kke/HumanPack.h"
-#include "kke/RigidWorld.h"
+#include "khy/BodyProxies.h"
+#include "khy/Garment.h"
+#include "khy/Human.h"
+#include "khy/HumanPack.h"
+#include "khy/RigidWorld.h"
 
 #include <glm/gtc/quaternion.hpp>
 #include <gtest/gtest.h>
@@ -14,7 +14,7 @@
 #include <map>
 #include <set>
 
-// Sewing patterns (kke/Garment.h): panels cut into even cloth triangles,
+// Sewing patterns (khy/Garment.h): panels cut into even cloth triangles,
 // edges that are sewn together getting the same vertices, templates that
 // make sense, and patterns that survive a trip through JSON.
 
@@ -32,7 +32,7 @@ float minAngle(const glm::vec2& a, const glm::vec2& b, const glm::vec2& c) {
 }
 
 // Edges used by exactly one triangle: the cut's outline.
-std::set<std::pair<uint32_t, uint32_t>> openEdges(const kke::ClothMesh& m) {
+std::set<std::pair<uint32_t, uint32_t>> openEdges(const khy::ClothMesh& m) {
     std::map<std::pair<uint32_t, uint32_t>, int> n;
     for (size_t t = 0; t + 2 < m.indices.size(); t += 3)
         for (int k = 0; k < 3; ++k) {
@@ -48,12 +48,12 @@ std::set<std::pair<uint32_t, uint32_t>> openEdges(const kke::ClothMesh& m) {
 } // namespace
 
 TEST(Garment, APanelIsCutIntoEvenTriangles) {
-    kke::GarmentPattern p;
-    kke::PatternPanel r;
+    khy::GarmentPattern p;
+    khy::PatternPanel r;
     r.name = "square";
     r.outline = { { 0.0f, 0.0f }, { 0.4f, 0.0f }, { 0.4f, 0.3f }, { 0.0f, 0.3f } };
     p.panels.push_back(r);
-    const kke::GarmentBuild g = kke::buildGarment(p, 0.02f);
+    const khy::GarmentBuild g = khy::buildGarment(p, 0.02f);
     ASSERT_TRUE(g.problems.empty()) << g.problems.front();
     ASSERT_FALSE(g.mesh.indices.empty());
     float area = 0.0f, worst = 180.0f;
@@ -77,20 +77,20 @@ TEST(Garment, APanelIsCutIntoEvenTriangles) {
 }
 
 TEST(Garment, CurvesBowOutOrIn) {
-    kke::PatternPanel r;
+    khy::PatternPanel r;
     r.outline = { { 0.0f, 0.0f }, { 0.4f, 0.0f }, { 0.4f, 0.3f }, { 0.0f, 0.3f } };
-    const float flat = kke::patternArea(r);
+    const float flat = khy::patternArea(r);
     r.curve = { 0.0f, 0.0f, 0.1f, 0.0f }; // the top bows out (up) by 4 cm
-    const std::vector<glm::vec2> top = kke::patternEdge(r, 2, 10);
+    const std::vector<glm::vec2> top = khy::patternEdge(r, 2, 10);
     EXPECT_NEAR(top[5].y, 0.34f, 0.002f);
     EXPECT_NEAR(top.front().x, 0.4f, 1e-6f);
     EXPECT_NEAR(top.back().x, 0.0f, 1e-6f);
     // A parabola's bulge: 2/3 * 0.4 * 0.04 more area.
-    EXPECT_NEAR(kke::patternArea(r) - flat, 2.0f / 3.0f * 0.4f * 0.04f, 0.0005f);
+    EXPECT_NEAR(khy::patternArea(r) - flat, 2.0f / 3.0f * 0.4f * 0.04f, 0.0005f);
     r.curve[2] = -0.1f; // in (a neckline)
-    EXPECT_NEAR(kke::patternEdge(r, 2, 10)[5].y, 0.26f, 0.002f);
+    EXPECT_NEAR(khy::patternEdge(r, 2, 10)[5].y, 0.26f, 0.002f);
     // Points evenly along the curve, not bunched at its ends.
-    const std::vector<glm::vec2> e = kke::patternEdge(r, 2, 10);
+    const std::vector<glm::vec2> e = khy::patternEdge(r, 2, 10);
     float lo = 1e9f, hi = 0.0f;
     for (size_t k = 0; k + 1 < e.size(); ++k) {
         lo = std::min(lo, glm::length(e[k + 1] - e[k]));
@@ -102,8 +102,8 @@ TEST(Garment, CurvesBowOutOrIn) {
 TEST(Garment, SeamsSewVertexToVertex) {
     // Two panels whose sewn edges differ in length (one gathers into the
     // other): both get the same number of vertices.
-    kke::GarmentPattern p;
-    kke::PatternPanel a, b;
+    khy::GarmentPattern p;
+    khy::PatternPanel a, b;
     a.name = "a";
     a.outline = { { 0.0f, 0.0f }, { 0.3f, 0.0f }, { 0.3f, 0.2f }, { 0.0f, 0.2f } };
     b.name = "b";
@@ -111,7 +111,7 @@ TEST(Garment, SeamsSewVertexToVertex) {
     b.position = glm::vec3(0.5f, 0.0f, 0.0f);
     p.panels = { a, b };
     p.seams.push_back({ "a", 1, "b", 3, true });
-    const kke::GarmentBuild g = kke::buildGarment(p, 0.02f);
+    const khy::GarmentBuild g = khy::buildGarment(p, 0.02f);
     ASSERT_TRUE(g.problems.empty()) << g.problems.front();
     // The longer edge decides: 0.35 / 0.02 = 17.5 -> 18 steps, 19 pairs.
     ASSERT_EQ(g.stitches.size(), 19u);
@@ -126,10 +126,10 @@ TEST(Garment, SeamsSewVertexToVertex) {
 }
 
 TEST(Garment, TemplatesBuildWithoutProblems) {
-    for (const std::string& name : kke::garmentTemplateNames()) {
-        const kke::GarmentPattern p = kke::garmentTemplate(name);
+    for (const std::string& name : khy::garmentTemplateNames()) {
+        const khy::GarmentPattern p = khy::garmentTemplate(name);
         ASSERT_FALSE(p.panels.empty()) << name;
-        const kke::GarmentBuild g = kke::buildGarment(p, 0.02f);
+        const khy::GarmentBuild g = khy::buildGarment(p, 0.02f);
         EXPECT_TRUE(g.problems.empty()) << name << ": " << (g.problems.empty() ? "" : g.problems.front());
         EXPECT_FALSE(g.stitches.empty()) << name;
         // Sewn vertices start near each other on these (placed round the
@@ -141,39 +141,39 @@ TEST(Garment, TemplatesBuildWithoutProblems) {
         EXPECT_LT(longest, 0.35f) << name;
     }
     // The tube rolls round to meet itself: its seam starts closed.
-    const kke::GarmentBuild tube = kke::buildGarment(kke::garmentTemplate("tube"), 0.02f);
+    const khy::GarmentBuild tube = khy::buildGarment(khy::garmentTemplate("tube"), 0.02f);
     for (const auto& [x, y] : tube.stitches) EXPECT_LT(glm::length(tube.mesh.positions[x] - tube.mesh.positions[y]), 1e-3f);
     // The T-shirt's front faces forward and its back backward.
-    const kke::GarmentBuild tee = kke::buildGarment(kke::garmentTemplate("tshirt"), 0.03f);
+    const khy::GarmentBuild tee = khy::buildGarment(khy::garmentTemplate("tshirt"), 0.03f);
     for (size_t i = 0; i < tee.mesh.positions.size(); ++i) EXPECT_EQ(tee.mesh.positions[i].z > 0.0f, tee.panel[i] == 0);
 }
 
 TEST(Garment, MistakesAreReportedNotCrashed) {
-    kke::GarmentPattern p = kke::garmentTemplate("skirt");
+    khy::GarmentPattern p = khy::garmentTemplate("skirt");
     p.seams.push_back({ "front", 9, "back", 1, true });    // no edge 9
     p.seams.push_back({ "pocket", 0, "back", 1, true });   // no such panel
-    kke::PatternPanel cw;
+    khy::PatternPanel cw;
     cw.name = "clockwise";
     cw.outline = { { 0.0f, 0.0f }, { 0.0f, 0.2f }, { 0.2f, 0.2f }, { 0.2f, 0.0f } };
     p.panels.push_back(cw);
-    const kke::GarmentBuild g = kke::buildGarment(p, 0.03f);
+    const khy::GarmentBuild g = khy::buildGarment(p, 0.03f);
     EXPECT_EQ(g.problems.size(), 3u);
     for (const std::string& s : g.problems) std::printf("  %s\n", s.c_str());
     EXPECT_FALSE(g.mesh.indices.empty()) << "the good panels are still built";
 }
 
 TEST(Garment, JsonRoundTrip) {
-    const kke::GarmentPattern p = kke::garmentTemplate("tshirt");
-    const std::string text = kke::garmentPatternToJson(p);
-    kke::GarmentPattern q;
+    const khy::GarmentPattern p = khy::garmentTemplate("tshirt");
+    const std::string text = khy::garmentPatternToJson(p);
+    khy::GarmentPattern q;
     std::string error;
-    ASSERT_TRUE(kke::garmentPatternFromJson(text, q, &error)) << error;
-    EXPECT_EQ(kke::garmentPatternToJson(q), text);
+    ASSERT_TRUE(khy::garmentPatternFromJson(text, q, &error)) << error;
+    EXPECT_EQ(khy::garmentPatternToJson(q), text);
     ASSERT_EQ(q.panels.size(), 2u);
     EXPECT_EQ(q.seams.size(), 6u);
-    EXPECT_FALSE(kke::garmentPatternFromJson("{\"panels\": [{\"outline\": [[0, 1, 2]]}]}", q, &error));
+    EXPECT_FALSE(khy::garmentPatternFromJson("{\"panels\": [{\"outline\": [[0, 1, 2]]}]}", q, &error));
     EXPECT_FALSE(error.empty());
-    EXPECT_FALSE(kke::garmentPatternFromJson("not json", q, &error));
+    EXPECT_FALSE(khy::garmentPatternFromJson("not json", q, &error));
 }
 
 namespace {
@@ -182,11 +182,11 @@ namespace {
 struct Dummy {
     struct Part { glm::vec3 a, b; float r; };
     std::vector<Part> parts = { { { 0.0f, 0.95f, 0.0f }, { 0.0f, 1.36f, 0.0f }, 0.11f }, { { -0.6f, 1.40f, 0.0f }, { 0.6f, 1.40f, 0.0f }, 0.055f } };
-    void addTo(kke::RigidWorld& w) const {
+    void addTo(khy::RigidWorld& w) const {
         for (const Part& p : parts) {
-            kke::RigidWorld::BodyDesc d;
-            d.motion = kke::RigidWorld::Motion::Static;
-            d.shape = kke::RigidWorld::Shape::Capsule;
+            khy::RigidWorld::BodyDesc d;
+            d.motion = khy::RigidWorld::Motion::Static;
+            d.shape = khy::RigidWorld::Shape::Capsule;
             d.clothOnly = true;
             d.radius = p.r;
             d.position = 0.5f * (p.a + p.b);
@@ -212,16 +212,16 @@ struct Dummy {
 } // namespace
 
 TEST(Garment, ATShirtIsSewnShutRoundTheBody) {
-    kke::RigidWorld::Settings st;
+    khy::RigidWorld::Settings st;
     st.threads = 0;
-    kke::RigidWorld w(st);
+    khy::RigidWorld w(st);
     const Dummy body;
     body.addTo(w);
-    const kke::GarmentBuild g = kke::buildGarment(kke::garmentTemplate("tshirt"), 0.025f);
+    const khy::GarmentBuild g = khy::buildGarment(khy::garmentTemplate("tshirt"), 0.025f);
     ASSERT_TRUE(g.problems.empty());
     float before = 0.0f;
     for (const auto& [a, b] : g.stitches) before = std::max(before, glm::length(g.mesh.positions[a] - g.mesh.positions[b]));
-    const std::vector<glm::vec3> p = kke::sewGarment(w, g);
+    const std::vector<glm::vec3> p = khy::sewGarment(w, g);
     ASSERT_EQ(p.size(), g.mesh.positions.size());
     float gap = 0.0f, deepest = 0.0f, lowest = 9.0f;
     for (const auto& [a, b] : g.stitches) gap = std::max(gap, glm::length(p[a] - p[b]));
@@ -244,7 +244,7 @@ TEST(Garment, ATShirtIsSewnShutRoundTheBody) {
     EXPECT_GT(lowest, 0.75f) << "it hangs on the shoulders, it doesn't fall off";
     // Welded: one mesh, the stitched pairs one vertex each.
     std::vector<uint32_t> remap;
-    const kke::ClothMesh shirt = kke::weldGarment(g, p, &remap);
+    const khy::ClothMesh shirt = khy::weldGarment(g, p, &remap);
     EXPECT_LT(shirt.positions.size(), g.mesh.positions.size());
     for (const auto& [a, b] : g.stitches) EXPECT_EQ(remap[a], remap[b]);
     // Its only open edges are the hem, the neckline and the two cuffs: 4 holes.
@@ -283,18 +283,18 @@ TEST(Garment, ATShirtIsSewnShutRoundTheBody) {
 // are welded) and stays out of the body.
 TEST(Garment, EveryStyleSewsShut) {
     const Dummy body;
-    const kke::GarmentStyle styles[] = { {}, { 0.02f, 0.24f, 0.06f, 0.35f }, { 0.12f, 0.24f, 0.06f, 0.35f }, { 0.06f, 0.08f, 0.06f, 0.35f },
+    const khy::GarmentStyle styles[] = { {}, { 0.02f, 0.24f, 0.06f, 0.35f }, { 0.12f, 0.24f, 0.06f, 0.35f }, { 0.06f, 0.08f, 0.06f, 0.35f },
                                          { 0.06f, 0.45f, 0.06f, 0.35f }, { 0.06f, 0.24f, -0.15f, 0.35f }, { 0.06f, 0.24f, 0.2f, 0.0f }, { 0.06f, 0.24f, 0.06f, 0.6f } };
-    for (const kke::GarmentStyle& s : styles) {
-        kke::RigidWorld::Settings st;
+    for (const khy::GarmentStyle& s : styles) {
+        khy::RigidWorld::Settings st;
         st.threads = 0;
-        kke::RigidWorld w(st);
+        khy::RigidWorld w(st);
         body.addTo(w);
-        const kke::GarmentBuild g = kke::buildGarment(kke::garmentTemplate("tshirt", {}, s), 0.025f);
+        const khy::GarmentBuild g = khy::buildGarment(khy::garmentTemplate("tshirt", {}, s), 0.025f);
         ASSERT_TRUE(g.problems.empty());
-        kke::SewOptions o;
+        khy::SewOptions o;
         o.settle = 0.0f; // the sewing itself: how close the stitches got before welding
-        const std::vector<glm::vec3> p = kke::sewGarment(w, g, o);
+        const std::vector<glm::vec3> p = khy::sewGarment(w, g, o);
         float gap = 0.0f, deepest = 0.0f;
         for (const auto& [a, b] : g.stitches) gap = std::max(gap, glm::length(p[a] - p[b]));
         for (const glm::vec3& v : p) deepest = std::max(deepest, body.depth(v));
@@ -307,13 +307,13 @@ TEST(Garment, EveryStyleSewsShut) {
 
 TEST(Garment, AShirtCutToAMakeHumanBodyFitsAndHangs) {
     namespace fs = std::filesystem;
-    const fs::path path = fs::path(KKE_SOURCE_DIR) / "assets/humans/makehuman.kkhpack";
+    const fs::path path = fs::path(KHY_SOURCE_DIR) / "assets/humans/makehuman.kkhpack";
     if (!fs::exists(path)) GTEST_SKIP() << "assets/humans/makehuman.kkhpack missing";
-    const kke::HumanPack pack = kke::HumanPack::load(path.string());
-    kke::Human human(pack);
-    const kke::Human::Bake bake = human.bake();
-    const std::vector<glm::mat4> skin = kke::computeSkinMatrices(bake.model, kke::dressingPose(bake.model));
-    const kke::BodyMeasures m = kke::measureBody(bake.model, skin);
+    const khy::HumanPack pack = khy::HumanPack::load(path.string());
+    khy::Human human(pack);
+    const khy::Human::Bake bake = human.bake();
+    const std::vector<glm::mat4> skin = khy::computeSkinMatrices(bake.model, khy::dressingPose(bake.model));
+    const khy::BodyMeasures m = khy::measureBody(bake.model, skin);
     std::printf("body %.2f m: neck at %.2f, shoulder %.2f %.2f, arm %.2f long %.3f thick, chest %.2f wide, %.2f..%.2f deep, hips at %.2f\n", double(m.height), double(m.neckY),
                 double(m.shoulder.x), double(m.shoulder.y), double(m.armLength), double(m.armRadius), double(2.0f * m.chestHalfWidth), double(m.chestBack),
                 double(m.chestFront), double(m.hipY));
@@ -327,27 +327,27 @@ TEST(Garment, AShirtCutToAMakeHumanBodyFitsAndHangs) {
     EXPECT_NEAR(hand.y, m.shoulder.y, 0.02f);
     EXPECT_NEAR(hand.z, m.shoulder.z, 0.02f);
 
-    kke::RigidWorld::Settings st;
+    khy::RigidWorld::Settings st;
     st.threads = 0;
-    kke::RigidWorld w(st);
-    const std::vector<kke::BodyProxy> proxies = kke::fitBodyProxies(bake.model);
-    kke::BodyProxyColliders colliders;
+    khy::RigidWorld w(st);
+    const std::vector<khy::BodyProxy> proxies = khy::fitBodyProxies(bake.model);
+    khy::BodyProxyColliders colliders;
     colliders.create(w, proxies, glm::mat4(1.0f), skin);
-    const kke::GarmentBuild g = kke::buildGarment(kke::garmentTemplate("tshirt", m), 0.02f);
+    const khy::GarmentBuild g = khy::buildGarment(khy::garmentTemplate("tshirt", m), 0.02f);
     ASSERT_TRUE(g.problems.empty());
-    const std::vector<glm::vec3> sewn = kke::sewGarment(w, g);
+    const std::vector<glm::vec3> sewn = khy::sewGarment(w, g);
     float gap = 0.0f;
     for (const auto& [a, b] : g.stitches) gap = std::max(gap, glm::length(sewn[a] - sewn[b]));
     // The welded shirt as Full cloth, hanging on the body for a second.
-    kke::ClothDesc d;
-    d.mesh = kke::weldGarment(g, sewn);
-    d.fabric = kke::clothFabric("cotton");
+    khy::ClothDesc d;
+    d.mesh = khy::weldGarment(g, sewn);
+    d.fabric = khy::clothFabric("cotton");
     const auto shirt = w.addCloth(d);
     for (int i = 0; i < 60; ++i) w.step(1.0f / 60.0f);
     std::vector<glm::vec3> p;
     w.clothPositions(shirt, p);
     std::vector<glm::vec3> a(proxies.size()), b(proxies.size());
-    for (size_t k = 0; k < proxies.size(); ++k) kke::placeBodyProxy(proxies[k], glm::mat4(1.0f), skin, a[k], b[k]);
+    for (size_t k = 0; k < proxies.size(); ++k) khy::placeBodyProxy(proxies[k], glm::mat4(1.0f), skin, a[k], b[k]);
     float deepest = 0.0f, lowest = 9.0f;
     for (const glm::vec3& v : p) {
         lowest = std::min(lowest, v.y);
@@ -368,30 +368,30 @@ TEST(Garment, AShirtCutToAMakeHumanBodyFitsAndHangs) {
 
 TEST(Garment, TheShirtFollowsTheArmsDown) {
     namespace fs = std::filesystem;
-    const fs::path path = fs::path(KKE_SOURCE_DIR) / "assets/humans/makehuman.kkhpack";
+    const fs::path path = fs::path(KHY_SOURCE_DIR) / "assets/humans/makehuman.kkhpack";
     if (!fs::exists(path)) GTEST_SKIP() << "assets/humans/makehuman.kkhpack missing";
-    const kke::HumanPack pack = kke::HumanPack::load(path.string());
-    kke::Human human(pack);
-    const kke::Human::Bake bake = human.bake();
-    const kke::ModelData& model = bake.model;
-    const std::vector<glm::mat4> dressing = kke::dressingPose(model);
+    const khy::HumanPack pack = khy::HumanPack::load(path.string());
+    khy::Human human(pack);
+    const khy::Human::Bake bake = human.bake();
+    const khy::ModelData& model = bake.model;
+    const std::vector<glm::mat4> dressing = khy::dressingPose(model);
     std::vector<glm::mat4> rest;
     rest.reserve(model.bones.size());
-    for (const kke::ModelBone& b : model.bones) rest.push_back(b.localRest);
-    std::vector<glm::mat4> skin = kke::computeSkinMatrices(model, dressing);
-    const kke::BodyMeasures m = kke::measureBody(model, skin);
-    kke::RigidWorld::Settings st;
+    for (const khy::ModelBone& b : model.bones) rest.push_back(b.localRest);
+    std::vector<glm::mat4> skin = khy::computeSkinMatrices(model, dressing);
+    const khy::BodyMeasures m = khy::measureBody(model, skin);
+    khy::RigidWorld::Settings st;
     st.threads = 0;
-    kke::RigidWorld w(st);
-    const std::vector<kke::BodyProxy> proxies = kke::fitBodyProxies(model);
-    kke::BodyProxyColliders colliders;
+    khy::RigidWorld w(st);
+    const std::vector<khy::BodyProxy> proxies = khy::fitBodyProxies(model);
+    khy::BodyProxyColliders colliders;
     colliders.create(w, proxies, glm::mat4(1.0f), skin);
-    const kke::GarmentBuild g = kke::buildGarment(kke::garmentTemplate("tshirt", m), 0.02f);
-    const std::vector<glm::vec3> sewn = kke::sewGarment(w, g);
-    kke::ClothDesc d;
-    d.mesh = kke::weldGarment(g, sewn);
-    d.fabric = kke::clothFabric("cotton");
-    kke::skinGarment(d, model, dressing);
+    const khy::GarmentBuild g = khy::buildGarment(khy::garmentTemplate("tshirt", m), 0.02f);
+    const std::vector<glm::vec3> sewn = khy::sewGarment(w, g);
+    khy::ClothDesc d;
+    d.mesh = khy::weldGarment(g, sewn);
+    d.fabric = khy::clothFabric("cotton");
+    khy::skinGarment(d, model, dressing);
     ASSERT_EQ(d.skin.size(), d.mesh.positions.size());
     ASSERT_EQ(d.bindPose.size(), model.bones.size());
     const auto shirt = w.addCloth(d);
@@ -419,13 +419,13 @@ TEST(Garment, TheShirtFollowsTheArmsDown) {
     for (int i = 1; i <= 120; ++i) {
         const float k = std::min(1.0f, float(i) / 60.0f);
         const std::vector<glm::mat4> l = pose(k * k * (3.0f - 2.0f * k));
-        skin = kke::computeSkinMatrices(model, l);
+        skin = khy::computeSkinMatrices(model, l);
         colliders.update(w, glm::mat4(1.0f), skin, 1.0f / 60.0f);
         w.setClothJoints(shirt, worlds(l));
         w.step(1.0f / 60.0f);
         if (i % 10 != 0) continue;
         w.clothPositions(shirt, p);
-        for (size_t q = 0; q < proxies.size(); ++q) kke::placeBodyProxy(proxies[q], glm::mat4(1.0f), skin, a[q], b[q]);
+        for (size_t q = 0; q < proxies.size(); ++q) khy::placeBodyProxy(proxies[q], glm::mat4(1.0f), skin, a[q], b[q]);
         for (const glm::vec3& v : p)
             for (size_t q = 0; q < proxies.size(); ++q) {
                 const glm::vec3 ab = b[q] - a[q];
@@ -452,9 +452,9 @@ TEST(Garment, TheShirtFollowsTheArmsDown) {
 // panel: each keeps its own uvs up to the seam (with one uv per welded
 // vertex, Kees saw the texture smear into a flat band along the side seams).
 TEST(Garment, AWeldedShirtIsDrawnWithEachPanelsOwnUvs) {
-    const kke::GarmentBuild g = kke::buildGarment(kke::garmentTemplate("tshirt"), 0.025f);
+    const khy::GarmentBuild g = khy::buildGarment(khy::garmentTemplate("tshirt"), 0.025f);
     ASSERT_EQ(g.mesh.uvs.size(), g.mesh.positions.size());
-    const kke::ClothMesh m = kke::weldGarment(g, g.mesh.positions);
+    const khy::ClothMesh m = khy::weldGarment(g, g.mesh.positions);
     ASSERT_EQ(m.drawFrom.size(), g.mesh.positions.size());
     ASSERT_EQ(m.drawUvs.size(), m.drawFrom.size());
     EXPECT_EQ(m.drawIndices.size(), m.indices.size()) << "a drawn triangle for every simulated one";

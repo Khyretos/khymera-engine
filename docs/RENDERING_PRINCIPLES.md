@@ -204,16 +204,16 @@ with deringing, then RCAS-style sharpening from the four nearest source
 texels, both on the HDR light through a reversible tone map so bright
 pixels don't ring. One pass, no extra image; nothing temporal (§7). The
 setting `upscaler` is `fsr1` (default) or `bilinear`, `upscaleSharpness`
-0 (most) to 2 (none), 0.2 by default; `KKE_UPSCALER` overrides.
+0 (most) to 2 (none), 0.2 by default; `KHY_UPSCALER` overrides.
 
-**Dynamic resolution (task 148b, 2026-11-25).** `kke::DynamicResolution` keeps a frame inside its time budget by changing
+**Dynamic resolution (task 148b, 2026-11-25).** `khy::DynamicResolution` keeps a frame inside its time budget by changing
 the render scale while the game runs. Each 30 frames it takes the 90th percentile of the GPU frame time (the slow
 frames are the ones that miss a refresh); slower than 93% of the budget, the scale falls to where that slow end
 would be at 82% (cost follows the pixel count, so scale times the square root of the ratio, at most 0.15 a step);
 faster than 70%, it rises 0.05, but only if the guess for the larger picture stays under 86%. The floor is 0.6, the
 ceiling the player's render scale. The budget is the frame limit, or the refresh interval of the window's monitor
 with vsync on; with neither (uncapped runs, the benchmarks) it does nothing, so measurements stay true. Off by default:
-the setting "Keep the frame rate" (`performance.dynamicResolution`, takes effect on restart), `KKE_DYNRES=1` (0 forces
+the setting "Keep the frame rate" (`performance.dynamicResolution`, takes effect on restart), `KHY_DYNRES=1` (0 forces
 off) or `Application::setDynamicResolution` (the crowd demo asks for it). The picture below 1 uses the upscaler
 (`graphics.upscaler`). Why: the night town at 1080p, MSAA 4x, was GPU bound (Models.render 13.8 ms of 15), p95 34 ms at
 vsync; MSAA 2x gave 11.7 ms and 1x 8.9 ms.
@@ -225,7 +225,7 @@ frames, so it is sharper and steadier than FSR 1 at render scale 0.5-0.67.
 The camera is jittered in FSR 2's pattern (it replaces TAA), motion vectors
 come from the depth and the two cameras (engine/shaders/motion_vectors.comp), and
 the result goes into the tone map at display size. It falls back to FSR 1
-with MSAA, split screen, a build without it (`KKE_ENABLE_FSR2=OFF`, no
+with MSAA, split screen, a build without it (`KHY_ENABLE_FSR2=OFF`, no
 Python 3 or glslang) or a device where it fails to start. AMD builds FSR 2's
 shaders with a Windows-only tool; `tools/fsr2/gen_permutations.py` does it
 with glslang. Models draw their own motion into the motion vectors (ModelModule:
@@ -245,23 +245,23 @@ thin and moving things (the Look Check clip shows the running character's
 arm). Its shaders are built by `tools/fsr3/gen_permutations.py`. It needs
 `shaderStorageImageWriteWithoutFormat` (VulkanDevice turns it on where the
 GPU has it); where it can't start it falls back to FSR 2. FSR 2 and the SDK
-ship Vulkan helpers with the same names, so kke's FSR 3.1 build renames its
-copies (third_party/fidelityfx-fsr3/kke_names.h). The small fixes to AMD's
+ship Vulkan helpers with the same names, so khy's FSR 3.1 build renames its
+copies (third_party/fidelityfx-fsr3/khy_names.h). The small fixes to AMD's
 files for Linux and for drivers without a hidden VRAM heap are marked
-`kke:` (KKE_VENDORED.md). Since SDK 2.x AMD publishes these shaders as HLSL
-only, so the GLSL side (third_party/fidelityfx-fsr3/sdk/glsl) is kke's to keep
-in step; KKE_VENDORED.md says how. FSR 4, the SDK's newest upscaler, comes
-only as a signed Windows DLL for DirectX 12: kke cannot use it. Frame generation, FSR 3's other half, is below.
+`khy:` (KHY_VENDORED.md). Since SDK 2.x AMD publishes these shaders as HLSL
+only, so the GLSL side (third_party/fidelityfx-fsr3/sdk/glsl) is khy's to keep
+in step; KHY_VENDORED.md says how. FSR 4, the SDK's newest upscaler, comes
+only as a signed Windows DLL for DirectX 12: khy cannot use it. Frame generation, FSR 3's other half, is below.
 
 **Frame generation (ENG-F14, 2026-11-01).** While FSR 3.1 upscales (render
 scale below 1, no MSAA), the setting `frameGeneration` (or
-`KKE_FRAME_GENERATION=1`) also makes a picture halfway between the last
+`KHY_FRAME_GENERATION=1`) also makes a picture halfway between the last
 frame and this one and shows it first, so twice the pictures reach the
 screen for one rendered frame. AMD's frame interpolation and optical flow
 (FSR SDK 2.4.0, the same tag as the upscaler) run on the finished,
 tone-mapped picture without the HUD and on the upscaler's own dilated depth,
 dilated motion and reconstructed previous depth (engine/src/Fsr3FrameGen.cpp).
-AMD's frame generation swapchain is Win32-only, so kke presents the
+AMD's frame generation swapchain is Win32-only, so khy presents the
 generated picture itself (engine/src/RendererFrameGen.cpp): the frame is
 tone-mapped into an image of its own and the HUD into another (the headset
 path's images), both pictures get the HUD in a swapchain image each (so the
@@ -271,15 +271,15 @@ refresh, so the two are evenly spaced at the display's rate; without vsync
 they arrive close together (a present thread would space them, as AMD's
 swapchain does). Needs three swapchain images and
 `shaderStorageImageReadWithoutFormat`; not with a headset.
-`KKE_FRAME_GENERATION_VIEW=generated` (developer builds) shows the generated
+`KHY_FRAME_GENERATION_VIEW=generated` (developer builds) shows the generated
 picture in place of the real one, for screenshots. RX 9070 XT, showcase at
-render scale 0.75, uncapped, window pinned with KKE_WINDOW=1280x720
+render scale 0.75, uncapped, window pinned with KHY_WINDOW=1280x720
 (702x782 rendered): 215 rendered frames a second without it, 182 rendered
 plus 182 generated (364 shown) with it; interpolation and optical flow cost
 about 0.7 ms of GPU there (about 1.7 ms in a larger window). A fast camera swing: the generated
 picture differs from each neighbouring real frame by about 2.9 on average
 (0-255) against 4.8 between the two real frames, i.e. it lies between them.
-Three fixes to AMD's files are marked `kke:` (a descriptor pool that left
+Three fixes to AMD's files are marked `khy:` (a descriptor pool that left
 out storage buffers, the contexts' size on Linux, a never-bound read).
 
 FSR 4 is not FOSS-compatible yet (closed, DirectX 12 only): revisit
@@ -289,7 +289,7 @@ when AMD releases it under an open licence and for Vulkan.
 `probes.bake{min, max, spacing}` (Lua) or `Application::bakeLightProbes`
 lays a box of probes (at most 32^3) and, a few milliseconds a frame,
 traces 256 fixed directions from each through the static collision of the
-physics world (kke/LightProbes.h). A ray that escapes brings the sky's
+physics world (khy/LightProbes.h). A ray that escapes brings the sky's
 light, one that hits brings the sun on that surface (with a shadow ray)
 times its albedo; each further bounce adds the light the previous one's
 probes found there. Each probe keeps first-order spherical harmonics in
@@ -365,7 +365,7 @@ a probe: 1.6 MB for a 16^3 grid, 13 MB at the 32^3 most) and are saved after the
 `.kkprobes` (older files load without, and blend as before). On the GPU:
 one more texture fetch per probe per pixel, at the 8 probes the ambient
 already reads. Setting: "Keep light out of walls" (`graphics.probeVisibility`,
-on by default; `probes.visibility(on)`, `KKE_PROBE_VISIBILITY=0`). Tests:
+on by default; `probes.visibility(on)`, `KHY_PROBE_VISIBILITY=0`). Tests:
 `LightProbes.VisibilityKeepsTheYardsLightOutOfTheRoom`,
 `TheDistancesAreSavedAndOldFilesLoadWithout`.
 
@@ -393,7 +393,7 @@ to relight, so a slice a frame is all a frame can afford and a change takes
 a second or two to show. For a level whose walls stand still most rays find
 the same surfaces every time; only the light on those surfaces changes. So
 `probes.live(true, {instant = true})` (or `probes.bake{live = true, instant
-= true}`; `kke/ProbeTransfer.h`) traces each probe's rays once more (a slice
+= true}`; `khy/ProbeTransfer.h`) traces each probe's rays once more (a slice
 a frame, `budget` ms) and keeps what they hit, merged into surface patches
 (about 1 m, one per side a wall faces, each with its colour, glow, normal
 and up to 4 points), plus, per probe, how its escaping rays see the sky
@@ -421,7 +421,7 @@ The idea is real-time radiosity's (Enlighten: Martin & Einarsson, "A Real
 Time Radiosity Architecture for Video Games", SIGGRAPH 2010; Lightsprint's
 "Fireball", whose SDK is AGPL, so ideas only): precompute how light goes
 between the static level's surfaces, relight it with sums. Measured in the
-cloud (Xeon, one core; `kke_bench --filter probes`): a two-storey house of 8
+cloud (Xeon, one core; `khy_bench --filter probes`): a two-storey house of 8
 rooms, 2000 probes x 256 rays, 8 lamps and the sun: one live sweep of the
 grid 603 ms (300 frames at the 2 ms budget), building instant bounce 175 ms
 (once, about 90 frames at 2 ms), then every frame 0.77 ms for the whole grid
@@ -442,7 +442,7 @@ sums and splits by probe), fewer shadow points for a lamp that keeps moving.
 **Light portals (ENG-F17, 2026-10-31).** The live alternative to baking
 for interiors: `portal.add{pos, normal, width, height, room}` (Lua) or
 `Lighting::portals` marks a window or doorway and the box of the room it
-lights (kke/LightPortals.h). Inside the box the sky's ambient comes only
+lights (khy/LightPortals.h). Inside the box the sky's ambient comes only
 through that room's portals, plus `leak` (15%, standing in for light
 bounced about the room) of it; the box counts 10 cm past its faces, so the
 room's own walls are in it; each portal is a
@@ -458,7 +458,7 @@ its box), the sun through a portal (the sun has its own shadowed light).
 
 **Small casters skip wide cascades (PF6, 2026-11-23).** In each sun
 cascade a model whose world bounds' half diagonal covers less than one
-shadow texel (`ShadowMap::kMinCasterTexels`, `KKE_SHADOW_MIN_TEXELS=n`, 0 =
+shadow texel (`ShadowMap::kMinCasterTexels`, `KHY_SHADOW_MIN_TEXELS=n`, 0 =
 everything casts everywhere) is not drawn there: its shadow would be a speck
 smaller than the filter. Pebbles and cups still cast in the near cascades
 and drop out of the far ones; a 400 m cascade at 2048 texels skips things
@@ -466,12 +466,12 @@ under about 10 cm across. Both the CPU path (`ModelModule::mightBeVisible`)
 and the GPU culler (`gpu_cull.comp`, per pass) make the same test. Hair has
 a stricter rule of its own: a head of hair is drawn into a cascade only when
 it spans 8 texels or more there (`HairRenderer::shadowWorthDrawing`),
-because the head's mesh already casts the blob below that (`KKE_SHADOW_MIN_TEXELS=0`
+because the head's mesh already casts the blob below that (`KHY_SHADOW_MIN_TEXELS=0`
 turns this off too). Point lights'
 faces are perspective and keep every caster.
 
 **Cached far cascade (PF8, 2026-11-23).** The setting `shadowCacheFrames`
-(1 = off; 2 to 8, 4 the default since the PC A/B (biomes 7.40 -> 4.23 ms of sun shadows, cloth_hair 5.14 -> 4.69 ms); `KKE_SHADOW_CACHE=n`; Settings > "Far shadow
+(1 = off; 2 to 8, 4 the default since the PC A/B (biomes 7.40 -> 4.23 ms of sun shadows, cloth_hair 5.14 -> 4.69 ms); `KHY_SHADOW_CACHE=n`; Settings > "Far shadow
 updates") keeps the farthest sun cascade for up to n frames instead of drawing
 it again every frame. The far tile covers the most ground with the most
 casters, so it is usually the costliest. The shadow pass then loads the atlas,
@@ -482,10 +482,10 @@ scene. The nearer cascades are fitted to the kept far cascade, so the splits
 don't jump. The cost: far shadows of moving things lag up to n-1 frames.
 Vulkan only.
 
-**GPU occlusion (PF7, 2026-11-23).** `KKE_GPU_OCCLUSION=1` (off by default until the PC's numbers are in; `ModelModule::setGpuOcclusion`) culls the GPU-culled copies of the camera pass against a farthest-depth pyramid of what the camera saw last frame, drawn again from this frame's camera before the pass (OPTIMIZATION #75). It is exact, not dithered: the occluders cut the same alpha texels and cull the same faces as the camera pass, and the test is off while levels cross-fade (a fading copy is dithered in the camera pass). A box reaching the near plane is always drawn.
+**GPU occlusion (PF7, 2026-11-23).** `KHY_GPU_OCCLUSION=1` (off by default until the PC's numbers are in; `ModelModule::setGpuOcclusion`) culls the GPU-culled copies of the camera pass against a farthest-depth pyramid of what the camera saw last frame, drawn again from this frame's camera before the pass (OPTIMIZATION #75). It is exact, not dithered: the occluders cut the same alpha texels and cull the same faces as the camera pass, and the test is off while levels cross-fade (a fading copy is dithered in the camera pass). A box reaching the near plane is always drawn.
 
 **Contact shadows (ENG-F16, 2026-10-31).** The setting `contactShadows`
-(on by default; `KKE_CONTACT_SHADOWS=0/1`) adds the small shadows a shadow
+(on by default; `KHY_CONTACT_SHADOWS=0/1`) adds the small shadows a shadow
 map is too coarse for: under a foot, where a crate meets the floor. After
 each frame a compute pass (`engine/shaders/contact_shadows.glsl`) marches 35 cm
 towards the sun through the frame's depth in 16 steps from every pixel
@@ -493,12 +493,12 @@ nearer than 60 m (fading out from 45 m); a surface in front of the march by
 less than 12 cm shades it. The next frame's lit shaders read the result
 reprojected, as they read the shadow rays, and multiply the sun's shadow by
 it, also when the shadow map is off. Any GPU, one view; one full-screen
-dispatch (`kke::ContactShadowSettings` holds the numbers;
-`kke::contactShadowMarch` is the same march on the CPU, tested).
+dispatch (`khy::ContactShadowSettings` holds the numbers;
+`khy::contactShadowMarch` is the same march on the CPU, tested).
 
 **Ray-traced shadows (ENG-F07, 2026-10-18).** The setting `shadowRays`
-(off by default; `KKE_SHADOW_RAYS`) is `kke` or `classic`, on GPUs with
-ray query (and `kke_software` / `classic_software` on any GPU: ENG-F86
+(off by default; `KHY_SHADOW_RAYS`) is `khy` or `classic`, on GPUs with
+ray query (and `khy_software` / `classic_software` on any GPU: ENG-F86
 below). Khymera keeps the argument above: the shadow maps stay, and a ray
 towards the sun is cast only where they don't reach (past 75 m, up to
 600 m), through the stand-ins, so a far grandstand or hill shades the land
@@ -510,7 +510,7 @@ dispatch, sharing the frame's `RayScene` with reflections and refraction)
 and read by the next frame's lit shaders, reprojected; where a pixel showed
 something else last frame, the shadow map answers. Measured on the RX
 9070 XT, the racing demo at 1019 x 1384 with 4x MSAA: 0.716 ms off, 0.98
-kke (+0.26, mostly building the ray scene of moving cars every frame),
+khy (+0.26, mostly building the ray scene of moving cars every frame),
 1.16 classic (+0.44).
 
 **Lamps that fade like real light (task 133c round 2, 2026-11-14).** A
@@ -522,7 +522,7 @@ stills: mean grey 98/255 before the torch was even taken). `Light::inverseSquare
 1 / (1 + d^2): full at the flame, a half at 1 m, a tenth at 3 m, 3% at
 6 m, like light spreading over a sphere (the 1 m soft core keeps a face
 right at the flame from blowing out). It is the same in every place that
-lights with a lamp (`kke::lampFalloff` in kke/LightProbes.h: the lit
+lights with a lamp (`khy::lampFalloff` in khy/LightProbes.h: the lit
 shaders' `lightFalloff`, the volumetric fog, the light probes' bake and
 instant bounce). Off by default, so every scene made before keeps its look.
 Task 133f: the clustered many-lights take it too (a many-light record keeps
@@ -546,7 +546,7 @@ still goes brighter under each lamp. The price: a ground pixel by the street
 walks about 3.3 lamps instead of 2 (from above 8.5 instead of 5.8;
 `LivingTown.NightCellsListFewLampsAndMissNone` prints them); 14 m would give a
 fifth instead of a sixth for 4.4. The crowd demo's "Lamps fade with
-distance" (`KKE_TOWN_LAMP_FADE=0`) shows the old pools.
+distance" (`KHY_TOWN_LAMP_FADE=0`) shows the old pools.
 
 **A ray-traced lamp (task 133c, 2026-11-13).** One point light can have
 its shadows traced too: `Light::rayShadows` (Lua `light.point{shadows =
@@ -566,8 +566,8 @@ torch is the case it was made for (demos/dungeon_demo).
 
 **Software ray tracing (ENG-F86, 2026-11-01).** The same shadow rays
 on a GPU without ray query, or by choice: `shadowRays` also takes
-`kke_software` and `classic_software` (and Lua `rays.shadows`), and
-`KKE_SOFTWARE_RAYS=1` makes every ray scene software (`=0` never; left out,
+`khy_software` and `classic_software` (and Lua `rays.shadows`), and
+`KHY_SOFTWARE_RAYS=1` makes every ray scene software (`=0` never; left out,
 software only where there is no ray query and the GPU has buffer device
 addresses). The rays are cast by the same compute pass; only "is anything
 in the way" changes, from `rayQueryEXT` to a BVH walked in the shader
@@ -584,15 +584,15 @@ instances big enough to be in every cell (the ground). A point is also
 skipped past casters wholly below it. The moon is the sun at night
 (DayNight makes it lights[0]), so moonlight casts the same rays. Checked:
 the CPU twins of both walks against every triangle (tests/test_software_bvh.cpp,
-0 of 7000 rays disagree), and on the GPU `KKE_RAY_SELFTEST=1` checks 4000
+0 of 7000 rays disagree), and on the GPU `KHY_RAY_SELFTEST=1` checks 4000
 points of a scene with a moved skinned sheet against brute force. Not in
 software mode yet: reflections and refraction (they stay ray query only,
 and are off when the scene is software). Moving meshes' boxes in the grid
 are padded by a quarter so a pose that leaves its rest box is still found.
-`KKE_SHADOW_RAY_TIMING=1` logs the shadow pass's GPU time every 2 seconds
+`KHY_SHADOW_RAY_TIMING=1` logs the shadow pass's GPU time every 2 seconds
 (timestamp queries; also `rays.info().ms`), to put the modes side by side.
 Measured on the RX 9070 XT with docs/cookbook/recipes/rays.lua (shadow
-pass only, sun / moon): `kke` 0.039 / 0.039 ms against `kke_software`
+pass only, sun / moon): `khy` 0.039 / 0.039 ms against `khy_software`
 0.064 / 0.063; `classic` 0.103 / 0.202 against `classic_software` 0.283 /
 0.454. The software rays cost 1.6x (Khymera) to 2.5x (classic) what ray query
 does and look the same; even the worst, classic by moonlight, is under 3%
@@ -615,14 +615,14 @@ slices from 0.1 m, a third of the slices covered the first metre, so far
 cells were long wedges listing whole streets of lamps; seen from above the
 town at night a ground pixel walked about 24 lamps to be lit by one (2.65 ms
 on soucouyant for 782 lamps). Now about 6, and 2 along the street
-(`LivingTown.NightCellsListFewLampsAndMissNone`). `KKE_CLUSTER_GRID=32x18x32@5`
+(`LivingTown.NightCellsListFewLampsAndMissNone`). `KHY_CLUSTER_GRID=32x18x32@5`
 sets other cells to compare. Task 133f: the default became 24 x 14 x 32 from
 4 m (it was 32 x 18 x 32 from 5 m after 133e): on the town at night soucouyant
 measured it within 0.1 ms of the best grid tried, with 42 % fewer cells to
 list and 5.5 MB of light lists instead of 9.4 MB (lights and decals share
 the grid). The light loop also skips a lamp out of reach
 or behind the surface before the square root and the BRDF. Measured on the RX 9070 XT, anim_demo at night at
-1019 x 1384 with 4x MSAA (`KKE_ANIM_LIGHTS`; `KKE_CLUSTERS=0` walks every
+1019 x 1384 with 4x MSAA (`KHY_ANIM_LIGHTS`; `KHY_CLUSTERS=0` walks every
 light, which is what forward rendering without clusters costs): no lamps
 0.27 ms; 256 lamps 0.52 clustered against 1.16; 1024 lamps 0.75 against
 2.70. Hair, cloth and see-through surfaces take the 16 key lights only.
@@ -652,7 +652,7 @@ applies to both. Any future ray tracing uses Vulkan's vendor-neutral
 `VK_KHR_ray_query`/compute, with a raster fallback.
 
 **Screen-space GI (ENG-F01, 2026-10-17).** An optional setting
-(`globalIllumination`, off by default; `KKE_GI=1`) for light bounced
+(`globalIllumination`, off by default; `KHY_GI=1`) for light bounced
 between nearby surfaces and shadow in corners and under things, kept to
 this rule: a visibility bitmask (Therrien et al. 2023) over 4 fixed
 directions and 8 fixed distances per pixel, the same for every pixel and
@@ -664,11 +664,11 @@ dependency, accepted for it (Kees, 2026-10-17). Half resolution, read
 back with depth-aware weights so it never bleeds across edges. Cost on
 the RX 9070 XT at 844 x 1384 with 4x MSAA: 0.29 ms (synty_demo, 722 to
 611 fps); on lavapipe it halves the frame rate, which is why it is off by
-default. `KKE_GI_VIEW=1` shows what it sees: lit surfaces turn grey by how
+default. `KHY_GI_VIEW=1` shows what it sees: lit surfaces turn grey by how
 much sky they see.
 
 **Reflections (ENG-F02, 2026-10-17).** The setting `reflections` (off by
-default; `KKE_REFLECTIONS`) is `screen`, `kke` or `classic`. Screen: lit
+default; `KHY_REFLECTIONS`) is `screen`, `khy` or `classic`. Screen: lit
 opaque surfaces write 2 + smoothness in the scene's alpha (translucents,
 particles and the sky write 1 or less, so no extra target or G-buffer is
 needed); after the scene a half-resolution pass marches each smooth
@@ -678,31 +678,31 @@ frame's lit shaders mix it over the prefiltered sky by smoothness, one
 frame late like the GI. One ray, fixed steps: nothing noisy, nothing
 blended over frames. Cost on the RX 9070 XT at 844 x 1384 with 4x MSAA:
 0.10 ms (anim_demo's polished floor, 420 to 407 fps); lavapipe 13.6 to
-12.3 fps. `kke` adds rays through simple stand-ins for what is off
+12.3 fps. `khy` adds rays through simple stand-ins for what is off
 screen, within a budget, and `classic` rays through the full geometry
 (both on GPUs with VK_KHR_ray_query; screen elsewhere).
 
 **Khymera and classic ray tracing (ENG-F02).** Both trace inline ray queries
-(any vendor, lavapipe too) through a `kke::RayScene` that what is drawn
+(any vendor, lavapipe too) through a `khy::RayScene` that what is drawn
 adds itself to each frame: models (ModelModule) and meshes
 (DynamicMeshRenderer), skinned parts refitted from their skinned
 vertices every frame, so a reflection moves as the character does. A hit
 is shaded with its interpolated normal and vertex colour under the sky
 and the sun. `classic`: every triangle, every smooth pixel traced
-directly, the sun's shadow traced too. `kke` (Kees's ask: keep the look,
+directly, the sun's shadow traced too. `khy` (Kees's ask: keep the look,
 cut the cost): screen first, rays only for reflections that leave the
 screen, through stand-ins with about a tenth of the triangles over the
 same vertices (meshoptimizer), within a ray budget per frame, no shadow
 ray. Measured on the RX 9070 XT at 844 x 1384 with 4x MSAA: anim_demo's
-polished floor 0.26 ms off, 0.34 screen, 0.58 kke, 0.64 classic; the Synty
-demo with every surface reflecting (`KKE_REFLECT_ROUGHNESS=1`) 0.33 off,
-0.44 screen, 0.68 kke, 0.72 classic; lavapipe there 33.5 fps off, 22.6
-kke, 21.8 classic. On this GPU classic is only a little dearer: Khymera's
+polished floor 0.26 ms off, 0.34 screen, 0.58 khy, 0.64 classic; the Synty
+demo with every surface reflecting (`KHY_REFLECT_ROUGHNESS=1`) 0.33 off,
+0.44 screen, 0.68 khy, 0.72 classic; lavapipe there 33.5 fps off, 22.6
+khy, 21.8 classic. On this GPU classic is only a little dearer: Khymera's
 gains are the budget (a frame never pays more than it allows) and that it
 falls back to screen space where there is no ray tracing.
 
 **Refraction (ENG-F02 part 4, 2026-10-18).** With reflections on (one
-view; `KKE_REFRACTIONS=0` turns it off for comparisons), see-through
+view; `KHY_REFRACTIONS=0` turns it off for comparisons), see-through
 surfaces drawn with `DynamicMeshRenderer::drawTranslucent` bend what is
 behind them by their index of refraction (`ior`: water 1.33, glass 1.5).
 Before the translucent draws the 3D pass pauses: one compute dispatch
@@ -714,27 +714,27 @@ transmittance. What a plain grab pass gets wrong: a sample that lands on
 something nearer than the glass (in front of it) is not used, so nothing
 in front smears into the glass; the straight-through pixel is read
 instead. Measured on the RX 9070 XT with 4x MSAA, anim_demo's glass block
-(`KKE_ANIM_GLASS=1`): +0.02 to +0.03 ms (905 x 682: 0.209 to 0.237 ms;
+(`KHY_ANIM_GLASS=1`): +0.02 to +0.03 ms (905 x 682: 0.209 to 0.237 ms;
 1020 x 1384: 0.319 to 0.341 ms); lavapipe at 960 x 540, 39.8 to 38.1 fps.
 Translucents seen through other translucents show only the opaque scene
 behind both.
 
-With `reflections = kke` or `classic`, refraction traces rays too,
+With `reflections = khy` or `classic`, refraction traces rays too,
 through the same ray scene as reflections, built once a frame while the
 3D pass is paused (outside a render pass, as acceleration structures
-need). `kke` traces a refracted ray only where the screen could not show
+need). `khy` traces a refracted ray only where the screen could not show
 what is behind the surface: the bent spot is off screen or something in
 front of the glass covers it. `classic` traces every refracting pixel.
 A hit is shaded as reflections' hits are (normal and vertex colour under
 the sky and the sun; classic adds the sun's shadow), so classic shows
 textured models in their vertex and material colours only. Measured on
-the RX 9070 XT, 1288 x 682 with 4x MSAA, anim_demo's glass block: `kke`
+the RX 9070 XT, 1288 x 682 with 4x MSAA, anim_demo's glass block: `khy`
 0.473 ms without refraction and 0.519 with (+0.05), `classic` 0.503 and
 0.795 (+0.29): Khymera refraction costs a sixth of classic's. (Lavapipe was
 not measured: the build machine was busy with CI, load 24.)
 
 **Volumetric fog (ENG-F03, 2026-10-18).** The graphics setting
-`volumetricFog` (off by default; `KKE_VOLUMETRIC_FOG=1`) lights the height
+`volumetricFog` (off by default; `KHY_VOLUMETRIC_FOG=1`) lights the height
 fog for real: a grid of 128 x 72 cells over the view, in 48 slices spaced
 exponentially from 0.5 m to 96 m, is lit after the shadow pass (one
 compute dispatch: the fog's thickness there, the sky's light, the sun's
@@ -755,7 +755,7 @@ costs too much for a PC without a GPU, so it stays off there.
 
 <a id="ground-mist"></a>
 **Ground mist (2026-11-11; round 2, task 96b, 2026-11-14).** Low mist
-that reacts to what happens in it (`mist.*` in Lua, kke/GroundMist.h; the
+that reacts to what happens in it (`mist.*` in Lua, khy/GroundMist.h; the
 idea is from Hector VFX's breakdown of the Kokiri Forest fog in the
 Ocarina of Time remake). A true 3D fluid would be far too dear, and it
 isn't needed: mist hugs the ground, so the simulation is one flat map seen
@@ -820,7 +820,7 @@ along the stretch except for that shadow, so the steps only add up how
 much the mist hides and how much of that is sunlit, and the light is
 worked out once per pixel after them, only where there was mist. The map
 goes up as a 128 KB buffer, one copy per frame in flight; once a frame one
-small compute step (`ground_mist_bake.comp`, `kke::GroundMistBake`, GPU zone
+small compute step (`ground_mist_bake.comp`, `khy::GroundMistBake`, GPU zone
 "ground mist") works out the drawn mist on a grid twice as fine (25 cm
 cells on the default 64 m map, 512 KB: the resting pattern's four noise
 reads plus the change, the ground, the fade at the edge) into set 0,
@@ -834,7 +834,7 @@ bottom of the slab, so a long step reads it far from where the ray really
 passes through it, and seen from above that was 10 times further off than
 8 steps (`GroundMist.FewerStepsCostDetail` keeps the measure). Tunable:
 `drawSteps` (8) and `drawDetail` (2), Lua `mist.set{steps, detail}`, the
-showcase's Mist steps row, and `KKE_MIST_STEPS`, `KKE_MIST_DETAIL` for checks. Round 1 drew the mist in the
+showcase's Mist steps row, and `KHY_MIST_STEPS`, `KHY_MIST_DETAIL` for checks. Round 1 drew the mist in the
 volumetric fog grid; its depth slices cut the thin layer, so how much of it
 lay in front of the ground jumped where the ground crossed from one slice
 to the next: rings round the camera seen from above (Kees saw them even
@@ -843,7 +843,7 @@ slices, so no rings, and no noise or dithering is needed
 (`GroundMist.FromAboveTheGroundShowsNoRings` measures both against an
 exact integral). Mist to draw still turns the fog grid on, for the misty
 air above it, at its normal slice count (`Application::setGroundMistFogGrid`,
-the showcase's Mist light shafts row, `KKE_MIST_FOG_GRID=0` or `1`: off
+the showcase's Mist light shafts row, `KHY_MIST_FOG_GRID=0` or `1`: off
 gives the mood's plain fog above the mist and saves the grid's GPU time). The player's "Ground mist"
 setting (`graphics.groundMist`, 0..1) scales how thick it is drawn and
 never the map a game reads (`mist.at`); `GroundMist::seeThrough` is the
@@ -857,7 +857,7 @@ radius above the ground there. A push at a third-person camera, which
 floats above the mist, moves nothing; that was the first demo's mistake,
 so `GroundMist::pushesLanded()` (Lua: `mist.info().pushes`) says how many
 of a frame's pushes reached the mist, and 0 while you push means they are
-in the wrong place. kke_demo shows it in a real scene: the pause menu's
+in the wrong place. khy_demo shows it in a real scene: the pause menu's
 Weather row has Mist, with Mist amount, Mist reacts, Mist wind, Mist density
 and Mist heaviness rows;
 players, thrown things, cars and falling trees push it, and swings,
@@ -868,7 +868,7 @@ worst; the unit test keeps a step under 4 ms on any CI machine. Not yet: the GL 
 there), and mist that pours down slopes.
 
 **Bloom (ENG-F10, 2026-10-18).** The graphics setting `bloom` (on by
-default at a 4% share; `KKE_BLOOM=0` or `1` wins; off on the software-GPU
+default at a 4% share; `KHY_BLOOM=0` or `1` wins; off on the software-GPU
 target) follows Call of Duty: Advanced Warfare (Jimenez 2014): no
 brightness threshold (everything glows a little, the brightest the most,
 as through real glass), six halvings with a 13-tap filter, the first
@@ -889,7 +889,7 @@ and eight texel reads per pixel at most; no measurable cost on the RX
 9070 XT.
 
 **Depth of field (ENG-F10 part 3, 2026-10-18).** The graphics setting
-`depthOfField` (off by default; `KKE_DOF=0` or `1` wins, `KKE_DOF_FOCUS`
+`depthOfField` (off by default; `KHY_DOF=0` or `1` wins, `KHY_DOF_FOCUS`
 fixes the focus in metres) blurs what is nearer or farther than the focus
 by a thin lens's circle of confusion: a 50 mm lens at f/1.4 by default
 (the lens that matches a game's wide view leaves almost everything sharp,
@@ -909,7 +909,7 @@ Synty demo at 844 x 1384 with 4x MSAA: 0.385 ms off, 0.479 on (+0.094;
 48 samples cost +0.125, and 24 left a visible pattern in heavy blur).
 
 **Motion blur (ENG-F10 part 4, 2026-10-18).** The graphics setting
-`motionBlur` (off by default; `KKE_MOTION_BLUR=0` or `1` wins) smears the
+`motionBlur` (off by default; `KHY_MOTION_BLUR=0` or `1` wins) smears the
 image along the camera's movement over a 180-degree shutter (half the
 frame time), at most 4% of the image width. The usual method (McGuire et
 al. 2012, as in most engines) draws a velocity buffer in every shader and
@@ -955,11 +955,11 @@ lit shader calls it (`pbr_common.glsl`, `translucent_light.frag`,
 `ocean.frag`, `fluid_composite.frag`). A game picks it on its lighting:
 
 ```cpp
-app.lighting().toneMapper = kke::ToneMapper::ACES; // AgX (default), ACES, Reinhard
+app.lighting().toneMapper = khy::ToneMapper::ACES; // AgX (default), ACES, Reinhard
 app.lighting().exposure = 1.2f;                    // scene light is multiplied by this first
 ```
 
-`KKE_TONEMAP=agx|aces|reinhard|none` forces one for every scene, to compare
+`KHY_TONEMAP=agx|aces|reinhard|none` forces one for every scene, to compare
 them. AgX keeps hues as things get bright (a lit orange wall stays
 orange instead of going saturated yellow-orange); ACES has more contrast
 and saturation; Reinhard is the old look; `None` shows finished display
@@ -974,15 +974,15 @@ pass: one full-screen triangle that samples the scene image (a linear
 sampler does the render-scale upscale, so there is no blit and no LDR
 copy), before the UI draws on top. `Renderer::setClearColor` keeps its
 meaning: the scene is cleared to the light the curve shows as that sRGB
-colour (`kke::sceneClearColor`, an inverse of the CPU mirror
-`kke::toneMapCpu`, which thumbnails use too). Compared with the usual
+colour (`khy::sceneClearColor`, an inverse of the CPU mirror
+`khy::toneMapCpu`, which thumbnails use too). Compared with the usual
 design (a separate tone-map render pass into an LDR image, then the UI
 pass) it saves a render pass, an image and its bandwidth, and the curve
 no longer runs once per shaded fragment (overdraw).
 
 **Done (ENG-G17): 10-bit output.** The swapchain is A2B10G10R10 or
 A2R10G10B10 (sRGB colour space) wherever the surface offers it
-(`kke::chooseSurfaceFormat`; `KKE_SWAPCHAIN_8BIT=1` keeps 8-bit). No sRGB
+(`khy::chooseSurfaceFormat`; `KHY_SWAPCHAIN_8BIT=1` keeps 8-bit). No sRGB
 10-bit format exists, so on such a UNORM swapchain the tone-map pass
 encodes sRGB itself, and the UI writes sRGB-encoded colour and blends in
 that space (`kTargetEncoded` in the RmlUi shaders, raw ImGui colours), as
@@ -1032,7 +1032,7 @@ plain wall, deep shadow, fog. GPUs since RDNA 2 / Turing / Arc can run the
 fragment shader once for 2x2 or 4x4 pixels in chosen tiles while depth,
 coverage and edges stay per pixel (VK_KHR_fragment_shading_rate).
 
-**For Khymera.** `kke/ShadingRate.h`, `ShadingRatePass`, `engine/shaders/shading_rate.comp`.
+**For Khymera.** `khy/ShadingRate.h`, `ShadingRatePass`, `engine/shaders/shading_rate.comp`.
 A shading-rate image (one texel per 8x8 pixels on RDNA) is the last attachment
 of the 3D pass and of every pass made like it; every graphics pipeline takes
 its rate from that image (`pipelinecache::createGraphics`). Before the pass a
@@ -1062,9 +1062,9 @@ Every knob is adjustable (the visual-effects rule): a game asks with
 `graphics.shadingRate` ("game", "off", "foveated", "adaptive", "both") and
 `graphics.shadingRateStrength` (0..2, scales the game's) in the Settings menu
 win. F1 > Performance shows the share of shading work left and colours the
-coarse tiles over the picture (`KKE_VRS_TILES=1` or `shading.rate{tiles=true}`
-draws them with the panel hidden, for pictures). `KKE_VRS=0` builds the 3D pass exactly as
-before (no attachment); `KKE_VRS_MODE` / `KKE_VRS_STRENGTH` stand in for the
+coarse tiles over the picture (`KHY_VRS_TILES=1` or `shading.rate{tiles=true}`
+draws them with the panel hidden, for pictures). `KHY_VRS=0` builds the 3D pass exactly as
+before (no attachment); `KHY_VRS_MODE` / `KHY_VRS_STRENGTH` stand in for the
 player's setting in benchmarks. Recipe: `docs/cookbook/recipes/shading_rate.lua`.
 Where the GPU lacks it (lavapipe, older GPUs, the GL tier) it is simply off.
 
@@ -1073,7 +1073,7 @@ invocation per tile that read its 64 pixels one after another: 0.33 ms at
 3420x1384 on the RX 9070 XT, more than the 0.15 ms it took off the 3D pass of
 a light scene. Now a workgroup takes a tile and each invocation reads one
 pixel (up to 2x2 on 16-pixel tiles); the steps meet in shared memory.
-`KKE_VRS_ANALYSIS=serial` keeps the first way to compare (HW-022 step 4).
+`KHY_VRS_ANALYSIS=serial` keeps the first way to compare (HW-022 step 4).
 In light scenes foveated alone is the cheaper choice; adaptive pays where
 the fragment shaders are heavy.
 
@@ -1122,7 +1122,7 @@ Green & Sainz, *Screen Space Fluid Rendering with Curvature Flow* (I3D 2009).
 
 All three are spatial and per-frame: no temporal filter, no dithering.
 
-1. **Anisotropic filtering** (`kke::Texture`, `VulkanDevice`): the
+1. **Anisotropic filtering** (`khy::Texture`, `VulkanDevice`): the
    `samplerAnisotropy` feature is enabled where the device has it, and
    material samplers use up to 8x. Floors and walls at glancing angles
    stay sharp instead of dropping to a blurry mip.
@@ -1132,7 +1132,7 @@ All three are spatial and per-frame: no temporal filter, no dithering.
    Filament's constants), so distant or tightly curved shiny surfaces
    don't sparkle. Shaders that `discard` take the kernel before the
    discard, since derivatives after it are undefined.
-3. **Coverage-preserving alpha mips** (`kke::TextureMips`): for any
+3. **Coverage-preserving alpha mips** (`khy::TextureMips`): for any
    texture with transparent texels, each mip's alpha is scaled so the
    0.5 alpha test keeps the same fraction of texels as the full-size
    image (Castaño 2010). Without it, box-filtered alpha drifts below the
@@ -1148,16 +1148,16 @@ surfaces in the showcase and melt demo) returns early. Checked headless
 in the Synty demo: 0 draw calls, UI intact, validation clean.
 
 **Also:** opaque model draws are sorted nearest first
-(`kke::frontToBackOrder`), inside instanced draws and across them (#37).
+(`khy::frontToBackOrder`), inside instanced draws and across them (#37).
 The measured depth prepass and the overdraw view remain open in #37.
 
 **Also:** MSAA (#36). `graphics.msaa` in settings.json (1, 2, 4 or 8;
 default 4) is read at startup, because every scene pipeline bakes the
-sample count in; `KKE_MSAA=n` overrides it, and software rasterisers
+sample count in; `KHY_MSAA=n` overrides it, and software rasterisers
 (the min-spec reference) run at 1x. With MSAA the 3D pass renders into a
 multisampled offscreen target that the render pass resolves, then the
 tone-map pass reads the single-sample image (ENG-G17), and UI draws on
-top at full resolution. `kke::Pipeline` takes the
+top at full resolution. `khy::Pipeline` takes the
 sample count from the render pass it's built for
 (`VulkanDevice::renderPassSamples`), so modules need no changes; RmlUi
 and ImGui pipelines use `Renderer::overlayRenderPass()`. Thumbnails use
@@ -1166,16 +1166,16 @@ Checked headless at 4x (Synty demo, sandbox with thumbnails, UI
 showcase): smoother edges, validation clean. SMAA 1x is still open (#36).
 
 **SMAA (ENG-F05, 2026-10-18).** The graphics setting `smaa` (on by
-default, Kees; `KKE_SMAA=0` or `1` wins) runs three compute steps over the
+default, Kees; `KHY_SMAA=0` or `1` wins) runs three compute steps over the
 finished scene before the tone map reads it: edges where the perceived
 brightness of two neighbours differs by more than 0.1; along each edge,
 the run of edge pixels followed both ways (up to 16) and the shape its
 two ends stand for (a step of a slanted line, an L corner, a U notch);
 then each pixel mixes in the neighbour across the edge by the share of it
 the shape's smooth line gives that side. What we do differently from
-SMAA 1x: the area comes straight from the line (`kke::smaaLineArea`), not
+SMAA 1x: the area comes straight from the line (`khy::smaaLineArea`), not
 from a precomputed area texture, so there is no data file to ship and
-the CPU copy (`kke/Smaa.h`) is the tests' reference. Tested against 16 x
+the CPU copy (`khy/Smaa.h`) is the tests' reference. Tested against 16 x
 16 supersampled coverage: slanted edges come out 40% or more closer to
 the true picture than aliased ones, and the image's mean brightness
 moves by under 2%. One frame, no history: nothing ghosts. Measured on
@@ -1185,7 +1185,7 @@ software-GPU target keeps it off until it is measured there.
 
 **TAA, an option (ENG-F05 part 2, 2026-10-18).** Kees wanted both: SMAA by
 default and TAA beside it. The graphics setting `taa` (off by default;
-`KKE_TAA=1` or `0` wins) follows rule 1 above: nothing needs it, it only
+`KHY_TAA=1` or `0` wins) follows rule 1 above: nothing needs it, it only
 adds on top of the clean image. The projection moves by under a pixel each
 frame (Halton 2, 3 over 8 frames); after SMAA, one compute dispatch mixes
 the frame into the history of earlier ones (10% new), found through the

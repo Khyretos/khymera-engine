@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 # Pictures of the editor's guided hints (docs/EDITOR.md "Hints"): the showcase mannequin picked, the inspector saying
 # "This character has no collider", then the same after its Add collider button (the hint=collider step).
-# Usage: tools/editor/hint_shots.sh [OUT_DIR] [GAME_BINARY]   (defaults: showcase/editor/hints, build/bin/games/kke_demo)
+# Usage: tools/editor/hint_shots.sh [OUT_DIR] [GAME_BINARY]   (defaults: showcase/editor/hints, build/bin/games/khy_demo)
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=${1:-$ROOT/showcase/editor/hints}
-BIN=$(realpath "${2:-$ROOT/build/bin/games/kke_demo}")
+BIN=$(realpath "${2:-$ROOT/build/bin/games/khy_demo}")
 mkdir -p "$OUT"
 OUT=$(cd "$OUT" && pwd)
 x=""
 [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && x="xvfb-run -a -s '-screen 0 1920x1080x24'"
-export KKE_MAIN_MENU=0 KKE_SKIP_INTRO=1 KKE_EDITOR=1 KKE_FIXED_DT=60 KKE_EDITOR_SELECT="${HINT_SELECT:-@character}" # a character no controller carries (the player has its capsule, so no hint)
+export KHY_MAIN_MENU=0 KHY_SKIP_INTRO=1 KHY_EDITOR=1 KHY_FIXED_DT=60 KHY_EDITOR_SELECT="${HINT_SELECT:-@character}" # a character no controller carries (the player has its capsule, so no hint)
 shot() { # name steps frame
-    (cd "$(dirname "$BIN")" && KKE_EDITOR_RUN="$2" KKE_SHOTS="$3:$OUT/$1.png" KKE_QUIT_AT_FRAME=$(($3 + 3)) \
+    (cd "$(dirname "$BIN")" && KHY_EDITOR_RUN="$2" KHY_SHOTS="$3:$OUT/$1.png" KHY_QUIT_AT_FRAME=$(($3 + 3)) \
         eval timeout -k 5 600 $x "$BIN" > "$OUT/$1.log" 2>&1) || true
     echo "hint_shots: $OUT/$1.png"
 }

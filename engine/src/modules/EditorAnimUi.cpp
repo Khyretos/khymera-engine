@@ -6,22 +6,22 @@
 // player's parameters, the events it fires, and its clips. Freeze holds
 // the pose (the player's speed to 0) so a state's time can be scrubbed;
 // the speed slider plays it slower or faster. The rows and sums are in
-// kke/EditorAnim.h (tested); this file draws.
-#include "kke/modules/EditorModule.h"
+// khy/EditorAnim.h (tested); this file draws.
+#include "khy/modules/EditorModule.h"
 
 #include "EditorAnimSources.h"
 #include "EditorWindows.h"
-#include "kke/Application.h"
-#include "kke/EditorAnim.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/LiveWatch.h"
-#include "kke/Log.h"
-#include "kke/Profiler.h"
-#include "kke/modules/ModelModule.h"
+#include "khy/Application.h"
+#include "khy/EditorAnim.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/LiveWatch.h"
+#include "khy/Log.h"
+#include "khy/Profiler.h"
+#include "khy/modules/ModelModule.h"
 
 #include <glm/glm.hpp>
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <cctype>
@@ -35,7 +35,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 using namespace editor_windows;
@@ -144,7 +144,7 @@ AnimViewState& EditorModule::animView() const {
     return *m_animView;
 }
 
-// Every player there is now: the ones games named (kke/LiveWatch.h), then the
+// Every player there is now: the ones games named (khy/LiveWatch.h), then the
 // models scripts placed that have one (anim.*), by instance.
 // Asked by several panels each frame; worked out once per frame (a crowd has
 // tens of thousands of models to look through).
@@ -270,7 +270,7 @@ void EditorModule::animationPanel() {
         }
     }
     // Every frame, shown or not: the list, the pick, and the events (so the log has them when it is opened).
-    { KKE_PROFILE_SCOPE("Editor.p.anim.sources"); a.sources = animSources(m_app); }
+    { KHY_PROFILE_SCOPE("Editor.p.anim.sources"); a.sources = animSources(m_app); }
     // A model picked in the scene that has a player: show it.
     const bool sceneModel = m_hasSelection && m_selected.kind == Item::Kind::Model;
     if (sceneModel && (!a.lastSceneModel || a.lastSceneId != m_selected.id)) {
@@ -330,7 +330,7 @@ void EditorModule::animationPanel() {
                 a.picked = s.key;
                 a.state = -1;
             }
-            ui::itemTip("%s", s.key[0] == 'w' ? "Named by the game (kke/LiveWatch.h)." : "A model a script placed and animates (anim.*).");
+            ui::itemTip("%s", s.key[0] == 'w' ? "Named by the game (khy/LiveWatch.h)." : "A model a script placed and animates (anim.*).");
         }
         if (a.sources.empty()) gui::textDisabled("Nothing is animated now.");
         gui::endCombo();
@@ -366,7 +366,7 @@ void EditorModule::animationPanel() {
         gui::sameLine();
         if (ui::iconButton(tb::RotateClockwise, "##speed1", "Speed 1", "Back to normal speed.")) p.speed = 1.0f;
         gui::endDisabled();
-        // The body's motion check (kke/MotionVerifier.h), when the game gives one (the starter player does).
+        // The body's motion check (khy/MotionVerifier.h), when the game gives one (the starter player does).
         if (const watch::MotionCheck* check = watch::motionCheck(p)) {
             gui::sameLine();
             bool on = check->on();
@@ -410,7 +410,7 @@ void EditorModule::animationPanel() {
         gui::dummy(glm::vec2(0, fs * 0.5f));
         gui::pushTextWrapPos(0.0f);
         gui::textDisabled("Nothing is animated now. The starter game's body shows as \"Player\"; models a script animates with anim.play show by name. "
-                            "A game's own player shows once it adds it with kke::watch::add (kke/LiveWatch.h).");
+                            "A game's own player shows once it adds it with khy::watch::add (khy/LiveWatch.h).");
         gui::popTextWrapPos();
         gui::end();
         return;
@@ -518,7 +518,7 @@ void EditorModule::animList(float height) {
                 a.state = r.state;
                 m_inspectorFor = InspectorFor::Animation;
                 m_inspectorSceneLabel = selectedLabel();
-                if (gui::isMouseDoubleClicked(kke::MouseButton::Left) && r.depth == 0) {
+                if (gui::isMouseDoubleClicked(khy::MouseButton::Left) && r.depth == 0) {
                     if (AnimState* s = p.get(r.state)) {
                         AnimPlay how;
                         how.fade = 0.25f;
@@ -952,4 +952,4 @@ bool EditorModule::animInspector() {
     return true;
 }
 
-} // namespace kke
+} // namespace khy

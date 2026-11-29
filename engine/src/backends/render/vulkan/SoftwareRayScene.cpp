@@ -2,7 +2,7 @@
 #include "QueueWait.h"
 
 #include "SubmitNow.h"
-#include "kke/Profiler.h"
+#include "khy/Profiler.h"
 #include "PipelineCache.h"
 #include "ShaderUtils.h"
 #include "VulkanCheck.h"
@@ -12,7 +12,7 @@
 #include <array>
 #include <cstring>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -109,7 +109,7 @@ SoftwareRayScene::SoftwareRayScene(VulkanDevice& device) : m_device(device) {
 
 SoftwareRayScene::~SoftwareRayScene() {
     VkDevice dev = m_device.device();
-    KKE_PROFILE_SCOPE("ray scene: GPU wait");
+    KHY_PROFILE_SCOPE("ray scene: GPU wait");
     waitDeviceIdle(dev);
     if (m_refitPipeline) vkDestroyPipeline(dev, m_refitPipeline, nullptr);
     if (m_gatherPipeline) vkDestroyPipeline(dev, m_gatherPipeline, nullptr);
@@ -197,7 +197,7 @@ RayScene::Geometry SoftwareRayScene::addDynamic(VkDeviceAddress vertices, uint32
         pc.stride = stride;
         pc.vertexCount = vertexCount;
         pc.indexCount = indexCount;
-        KKE_PROFILE_SCOPE("ray scene: GPU wait");
+        KHY_PROFILE_SCOPE("ray scene: GPU wait");
         submitNow(m_device, [&](VkCommandBuffer cmd) {
             computeBarrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_HOST_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT,
                            VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_HOST_WRITE_BIT | VK_ACCESS_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
@@ -498,4 +498,4 @@ RayScene::SoftwareBuffers SoftwareRayScene::buffers(uint32_t slotIndex) const {
     return b;
 }
 
-} // namespace kke
+} // namespace khy

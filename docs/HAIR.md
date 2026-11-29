@@ -3,8 +3,8 @@
 Heads of hair that swing when the head turns, blow in the wind and fall
 over the shoulders, and never go into the head. A few hundred **guide
 strands** per head are simulated; thousands of **drawn hairs** follow them,
-built on the GPU. The API is in [`kke/Hair.h`](../engine/include/kke/Hair.h),
-`RigidWorld::addHair` and [`kke/HairRenderer.h`](../engine/include/kke/HairRenderer.h).
+built on the GPU. The API is in [`khy/Hair.h`](../engine/include/khy/Hair.h),
+`RigidWorld::addHair` and [`khy/HairRenderer.h`](../engine/include/khy/HairRenderer.h).
 The demo is the Hair scene of [demos/cloth_demo](../demos/cloth_demo/README.md):
 a hairdresser's catalog of every hair type, 1A to 4C, and hairstyles
 from an afro and bantu knots to box braids, cornrows and locs.
@@ -32,27 +32,27 @@ What was tried first and not used:
 ## Making hair
 
 ```cpp
-#include "kke/RigidWorld.h"
-#include "kke/HairRenderer.h"
+#include "khy/RigidWorld.h"
+#include "khy/HairRenderer.h"
 
 // The head: a sphere only cloth and hair feel, moved with the character.
-kke::RigidWorld::BodyDesc head;
-head.shape = kke::RigidWorld::Shape::Sphere;
-head.motion = kke::RigidWorld::Motion::Kinematic;
+khy::RigidWorld::BodyDesc head;
+head.shape = khy::RigidWorld::Shape::Sphere;
+head.motion = khy::RigidWorld::Motion::Kinematic;
 head.clothOnly = true;
 head.radius = 0.1f;
 head.position = headCentre;
 auto headBody = world.add(head);
 
-kke::HairDesc hair;
-hair.style = kke::hairStyle("wavy");
+khy::HairDesc hair;
+hair.style = khy::hairStyle("wavy");
 hair.style.rootColor = {0.45f, 0.3f, 0.14f};
 hair.style.tipColor = {0.78f, 0.6f, 0.36f};
 hair.bindPose = headMatrix;                         // the head's world matrix now
-kke::hairScalp(hair, headCentre, 0.1f, 160);        // 160 guide strands, off the face
-kke::RigidWorld::HairId id = world.addHair(hair);
+khy::hairScalp(hair, headCentre, 0.1f, 160);        // 160 guide strands, off the face
+khy::RigidWorld::HairId id = world.addHair(hair);
 
-kke::HairRenderer drawn(app);                        // once
+khy::HairRenderer drawn(app);                        // once
 drawn.build(hair);
 
 // every fixed step, before world.step(dt):
@@ -83,7 +83,7 @@ drawn.update(guides, headMatrixNow);
   as thin hair. The demo does it with vertex colours.
 
 On a MakeHuman body (any head the character creator's sliders make),
-`kke::hairOnHuman` (`kke/HumanHair.h`, [HUMANS.md](HUMANS.md) "Hair")
+`khy::hairOnHuman` (`khy/HumanHair.h`, [HUMANS.md](HUMANS.md) "Hair")
 finds the scalp and sets the roots on it for you.
 
 ## Every hair type, 1A to 4C
@@ -321,7 +321,7 @@ edge) between two of them. Round shapes (heads, capsules) don't show it.
 
 ## What it costs
 
-`kke_bench --filter hair_` (one thread, 60 steps a second, heads turning
+`khy_bench --filter hair_` (one thread, 60 steps a second, heads turning
 and nodding in gusting wind, never asleep; this sandbox's 4-core VM):
 
 | Case | Guide vertices | ms per step |
@@ -349,7 +349,7 @@ The drawn hairs cost only GPU time: hairs x (2 x segments) x 6 vertices
 Coiled hair needs more points per hair: a 4C head of 160 guides x 40
 hairs x 96 segments is about 3.7 million.
 That is not measured yet, because this sandbox renders on the CPU. Run the
-demo with `KKE_BENCHMARK` on the machine you care about to see its frame
+demo with `KHY_BENCHMARK` on the machine you care about to see its frame
 time.
 
 Far away, fewer hairs are drawn. A head small on screen has its hairs a
@@ -387,10 +387,10 @@ Two live settings trade looks for speed, per head:
   (0.05 to 1), each wider by the square root so the hair looks as full.
   Distance lowers it further by itself (below). The demo's "Hair detail".
 
-  To see it in cloth_demo: `KKE_CLOTH_SCENE=hair KKE_HAIR_LOD=1 KKE_HAIR_STYLES=long,long,long,long,long,long,long,long ./cloth_demo`.
+  To see it in cloth_demo: `KHY_CLOTH_SCENE=hair KHY_HAIR_LOD=1 KHY_HAIR_STYLES=long,long,long,long,long,long,long,long ./cloth_demo`.
   The viewer is a point just left of the row, so the heads go from near (left, full motion) to far (right, `farMotion`)
-  in one picture, for a side-by-side look. `KKE_HAIR_LOD_NEAR`, `_FAR`, `_FAR_MOTION` and `_SOLID` set the fields in
-  metres (the row is about 6 m long, so the defaults here are 1 m and 4 m); `KKE_HAIR_LOD_VIEWER=camera` measures from the camera.
+  in one picture, for a side-by-side look. `KHY_HAIR_LOD_NEAR`, `_FAR`, `_FAR_MOTION` and `_SOLID` set the fields in
+  metres (the row is about 6 m long, so the defaults here are 1 m and 4 m); `KHY_HAIR_LOD_VIEWER=camera` measures from the camera.
 
 The test `Hair.MotionGoesFromNaturalToSolid` checks that solid hair does
 not move from its style, half moves less than natural, and that solid

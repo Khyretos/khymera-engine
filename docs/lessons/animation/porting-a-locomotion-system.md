@@ -34,7 +34,7 @@ source: thread lesson file als/lesson.md
 
 ### Lesson 1b: using clips from a different source (Mixamo) on your character
 
-1. Retarget, don't append: `kke::retargetAnimations(src, target, kke::matchBones(src, target))`
+1. Retarget, don't append: `khy::retargetAnimations(src, target, khy::matchBones(src, target))`
    maps "mixamorig:Hips" etc. onto your bones by canonical name.
 2. Mixamo names every clip "mixamo.com": rename by file stem, and match file
    names by letters and digits only so "Idle (1).fbx" == "Idle_1.fbx".
@@ -42,7 +42,7 @@ source: thread lesson file als/lesson.md
    hands are (`AnimationSet::boneTrack`) at the moment that matters and move
    the pelvis by the difference (`offsetBone`). Grabs line up at the end, idles at the start.
 4. Clips the capsule carries (drops, hops) need `removeTravel`, or the body moves twice.
-5. A missing side is `kke::mirrorAnimation(model, clip)` renamed.
+5. A missing side is `khy::mirrorAnimation(model, clip)` renamed.
 Test: tests/test_animator.cpp `OffsetBoneMovesEveryFrame`, `RemoveTravelWorksWithAnAnimatedRoot`.
 
 ### Lesson (phase 1c): make a climb clip sit on the world

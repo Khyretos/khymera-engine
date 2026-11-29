@@ -2,10 +2,10 @@
 
 // Chaos Buddies online: a friend on another PC plays against you (docs/NETWORKING.md).
 // Learned from the dungeon demo's online co-op (demos/dungeon_demo/src/Online.*, task 181) and
-// trimmed to what a match needs; the engine's kke::NetModule carries everything.
+// trimmed to what a match needs; the engine's khy::NetModule carries everything.
 //
 // Host from the title menu (Play > Host online; friends see "Join <name>" on theirs), or
-// KKE_NET=host / KKE_NET=join:ADDRESS. The host plays red, everyone who joins plays blue
+// KHY_NET=host / KHY_NET=join:ADDRESS. The host plays red, everyone who joins plays blue
 // (scripts/online.lua).
 //
 //   You         every frame your feet, speed, facing and what the body is doing go out as a
@@ -30,12 +30,12 @@
 //                                     at its spawn (the host sees it from then on, else after 10 s)
 //   cbnet.replicate(ids)          the shared breakables, in the same order on every PC
 //
-// Developer switches: KKE_NET_NAME=<name>; KKE_OPTION_NETLOG=1 logs every friend's body error
+// Developer switches: KHY_NET_NAME=<name>; KHY_OPTION_NETLOG=1 logs every friend's body error
 // against the network once a second.
 #include "PlayerModule.h"
 
-#include "kke/Module.h"
-#include "kke/net/Protocol.h"
+#include "khy/Module.h"
+#include "khy/net/Protocol.h"
 
 #include <array>
 #include <cstdint>
@@ -44,10 +44,10 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 class NetModule;
 class ScriptModule;
-} // namespace kke
+} // namespace khy
 
 namespace chaos {
 
@@ -73,14 +73,14 @@ public:
     }
 };
 
-class OnlineModule : public kke::Module {
+class OnlineModule : public khy::Module {
 public:
     static constexpr int kBodies = 3; // others drawn here: 4 PCs
     const char* name() const override { return "Online"; }
     bool drawsOnGlTier() const override { return true; } // draws nothing itself
-    std::vector<kke::ModuleDependency> dependencies() const override;
-    void init(kke::Application& app) override;
-    void update(const kke::UpdateContext& ctx) override;
+    std::vector<khy::ModuleDependency> dependencies() const override;
+    void init(khy::Application& app) override;
+    void update(const khy::UpdateContext& ctx) override;
     void shutdown() override;
 
 private:
@@ -88,11 +88,11 @@ private:
         uint8_t id = 0;
         int body = -1; // index into m_bodies, -1 none free
         std::string name, character;
-        kke::net::NetPlayerState state;
+        khy::net::NetPlayerState state;
         uint8_t held = 0, flags = 0;
         bool fresh = true;
-        kke::ModelModule::ModelId holding = 0;
-        kke::ModelModule::InstanceId tinted = 0; // the body given its team's colour
+        khy::ModelModule::ModelId holding = 0;
+        khy::ModelModule::InstanceId tinted = 0; // the body given its team's colour
     };
     struct Local {
         uint8_t held = 0, flags = 0;
@@ -105,7 +105,7 @@ private:
     void setupMenus();
     void sendLocal(float dt);
     void receiveRemotes();
-    void drive(int body, kke::Locomotion::Input& in);
+    void drive(int body, khy::Locomotion::Input& in);
     Remote* remoteOf(uint8_t id);
     std::vector<glm::vec3> othersThan(const void* self) const;
     bool clearOfOthers(const glm::vec3& at, const void* self) const;
@@ -116,9 +116,9 @@ private:
     void goneOffline();
     void tintTeams(bool online);
 
-    kke::Application* m_app = nullptr;
-    kke::NetModule* m_net = nullptr;
-    kke::ScriptModule* m_scripts = nullptr;
+    khy::Application* m_app = nullptr;
+    khy::NetModule* m_net = nullptr;
+    khy::ScriptModule* m_scripts = nullptr;
     starter::PlayerModule* m_player = nullptr;
     BlueModule* m_p2 = nullptr;
     std::array<RemoteBody*, kBodies> m_bodies{};
@@ -129,9 +129,9 @@ private:
     bool m_placed = false;       // a joiner: the host sees it (cbnet.stepAside, or after 10 s)
     bool m_scriptPlaced = false;
     float m_placeWait = 0.0f;
-    kke::ModelModule::InstanceId m_tintedSelf = 0;
+    khy::ModelModule::InstanceId m_tintedSelf = 0;
     bool m_selfBlue = false;
-    static constexpr uint8_t kHostId = 0; // the host's own player is id 0 (kke/net/NetSession.h): its body is red here
+    static constexpr uint8_t kHostId = 0; // the host's own player is id 0 (khy/net/NetSession.h): its body is red here
     bool m_logErrors = false;
     float m_logTimer = 0.0f;
 };

@@ -8,7 +8,7 @@ functions:
   returns_vary: true
   tip: Starts recording to a video file.
   doc: |
-    A relative file goes in the game's folder. With KKE_FIXED_DT every frame is one picture, so a slow computer still
+    A relative file goes in the game's folder. With KHY_FIXED_DT every frame is one picture, so a slow computer still
     makes a smooth film. Gives nil and the reason when it can't record (no recording in this build, one already
     going, no renderer).
   params:

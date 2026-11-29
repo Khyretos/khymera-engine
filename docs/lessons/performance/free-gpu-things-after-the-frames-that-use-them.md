@@ -16,7 +16,7 @@ settings:
     default: "kMaxFramesInFlight frames later"
     range: C++
     does: Keeps a resource alive until the frames that recorded it have finished on the GPU.
-proof: [engine/src/ScriptVoxels.cpp, engine/include/kke/ScriptVoxels.h]
+proof: [engine/src/ScriptVoxels.cpp, engine/include/khy/ScriptVoxels.h]
 ---
 
 ## What happened
@@ -35,7 +35,7 @@ its chunk meshes the same way, which is why the land scene was clean.
 
 ## How to check it
 
-`KKE_OPTION_TOUR=4 KKE_OPTION_ONLY=voxels ./kke demo worlds` (and marching,
+`KHY_OPTION_TOUR=4 KHY_OPTION_ONLY=voxels ./khy demo worlds` (and marching,
 dual) with validation on: the log's validation summary says 0 errors.
 
 ## Lesson

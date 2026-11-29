@@ -1,10 +1,10 @@
-#include "kke/HairRenderer.h"
+#include "khy/HairRenderer.h"
 
-#include "kke/Application.h"
+#include "khy/Application.h"
 #include "ShaderFile.h"
-#include "kke/Picking.h"
-#include "kke/ShadowMap.h"
-#include "kke/rhi/Device.h"
+#include "khy/Picking.h"
+#include "khy/ShadowMap.h"
+#include "khy/rhi/Device.h"
 
 #include <glm/gtc/packing.hpp>
 
@@ -16,7 +16,7 @@
 #include <mutex>
 #include <tuple>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -285,9 +285,9 @@ bool HairRenderer::ready() const {
 bool HairRenderer::shadowWorthDrawing(const glm::mat4& lightViewProj, uint32_t tileResolution, const glm::vec3& centre, float radius) {
     const glm::vec3 r(radius);
     if (!Frustum::fromViewProj(lightViewProj).intersectsAabb(centre - r, centre + r)) return false;
-    // KKE_SHADOW_MIN_TEXELS=0 (A/B runs, as ModelModule's): every hair casts in every cascade.
+    // KHY_SHADOW_MIN_TEXELS=0 (A/B runs, as ModelModule's): every hair casts in every cascade.
     static const bool all = [] {
-        const char* v = std::getenv("KKE_SHADOW_MIN_TEXELS");
+        const char* v = std::getenv("KHY_SHADOW_MIN_TEXELS");
         return v && std::atof(v) <= 0.0;
     }();
     return all || 2.0f * radius * ShadowMap::texelsPerMetre(lightViewProj, tileResolution) >= kMinShadowTexels;
@@ -310,4 +310,4 @@ void HairRenderer::drawShadow(const ShadowRenderContext& ctx, const glm::vec3& t
     ctx.list->draw(vertexCount(), 1, 0, 0);
 }
 
-} // namespace kke
+} // namespace khy

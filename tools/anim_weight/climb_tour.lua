@@ -1,13 +1,13 @@
 -- climb_tour.lua (tasks 44/45): ledge_fingers_tour.lua's drop, catch and hang, then a jump while hanging: the climb up over the edge
--- (Braced Hang To Crouch), and a walk on along the top. Same cameras (KKE_OPTION_FINGERS_CAM=front|side|wall).
+-- (Braced Hang To Crouch), and a walk on along the top. Same cameras (KHY_OPTION_FINGERS_CAM=front|side|wall).
 --
 -- ledge_fingers_tour.lua: task 121c's close look at the hands on the
 -- braced ledge (tools/anim_weight/record_121c.sh copies it next to the
 -- starter game's own scripts). The same moves as weight_tour.lua's scene 5
 -- (drop past the edge, catch, hang, shimmy both ways), with the camera
 -- close to the hands, above and in front of the wall, so the fingers on
--- the lip fill the frame. KKE_OPTION_FINGERS_CAM=side looks along the edge
--- from the end instead; KKE_OPTION_FINGERS_CAM=wall shows the whole
+-- the lip fill the frame. KHY_OPTION_FINGERS_CAM=side looks along the edge
+-- from the end instead; KHY_OPTION_FINGERS_CAM=wall shows the whole
 -- hanging body against the wall from the side (task 122c's hang stills).
 
 local t = 0
@@ -24,7 +24,7 @@ local cams = {
   wall = { cam = Vec(16.6, 2.05, -7.55), look = Vec(12.1, 2.05, -7.75) },
 }
 cams.climb = { cam = Vec(16.0, 3.2, -7.6), look = Vec(12.1, 3.1, -7.75) } -- tasks 44/45: the arms as the body comes over the top
-local which = (kke.option and kke.option("fingers_cam")) or "climb"
+local which = (khy.option and khy.option("fingers_cam")) or "climb"
 local view = cams[which] or cams.front
 
 hook.Add("Init", "ledge_fingers.start", function()

@@ -5,7 +5,7 @@
 #
 # Copies games/template to games/<NAME>, names the executable, window and
 # manifest after it, and adds it to the build (games/my_games.cmake). Build
-# again and run build/bin/games/<NAME> (./kke game <NAME> in build/bin).
+# again and run build/bin/games/<NAME> (./khy game <NAME> in build/bin).
 cmake_minimum_required(VERSION 3.25)
 
 get_filename_component(ROOT "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
@@ -19,7 +19,7 @@ set(DEST "${ROOT}/games/${NAME}")
 if(EXISTS "${DEST}")
     message(FATAL_ERROR "games/${NAME} already exists")
 endif()
-foreach(taken template kke_demo kke_basics starter_game sandbox physics_demo melt_demo water_demo sea_demo jiggle_demo imgui_demo rmlui_demo audio_demo character_creator)
+foreach(taken template khy_demo khy_basics starter_game sandbox physics_demo melt_demo water_demo sea_demo jiggle_demo imgui_demo rmlui_demo audio_demo character_creator)
     if(NAME STREQUAL taken)
         message(FATAL_ERROR "'${NAME}' is already used by the engine; pick another name")
     endif()
@@ -59,6 +59,6 @@ message(STATUS "Build:  cmake --build build")
 if(CMAKE_HOST_WIN32)
     message(STATUS "Run:    build\\bin\\games\\${NAME}.exe")
 else()
-    message(STATUS "Run:    cd build/bin && ./kke game ${NAME}")
+    message(STATUS "Run:    cd build/bin && ./khy game ${NAME}")
 endif()
 message(STATUS "Edit:   games/${NAME}/scripts/game.lua (reloads while the game runs)")

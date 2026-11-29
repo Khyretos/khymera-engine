@@ -1,8 +1,8 @@
-#include "kke/SoundLibrary.h"
+#include "khy/SoundLibrary.h"
 
-#include "kke/AssetCatalog.h"
-#include "kke/DataFile.h"
-#include "kke/Log.h"
+#include "khy/AssetCatalog.h"
+#include "khy/DataFile.h"
+#include "khy/Log.h"
 
 #include <nlohmann/json.hpp>
 
@@ -10,7 +10,7 @@
 #include <cctype>
 #include <set>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -149,7 +149,7 @@ bool SoundLibrary::loadFile(const std::filesystem::path& file, std::string* erro
 
 std::string SoundLibrary::findMappingFile(const std::string& executableDir) {
     for (const char* name : { "sound_events.yaml", "sound_events.yml", "sound_events.json" }) {
-        std::string f = findAssetFile("assets/sounds", name, { "KKE_SOUNDS_DIR" }, executableDir);
+        std::string f = findAssetFile("assets/sounds", name, { "KHY_SOUNDS_DIR" }, executableDir);
         std::error_code ec;
         if (!f.empty() && std::filesystem::is_regular_file(f, ec)) return f;
     }
@@ -218,4 +218,4 @@ SoundLibrary::Pick SoundLibrary::pick(std::string_view event, float intensity, u
     return out;
 }
 
-} // namespace kke
+} // namespace khy

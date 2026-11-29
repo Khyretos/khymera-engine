@@ -1,6 +1,6 @@
 # Cities as data
 
-`kke/City.h` (task 93) is a city made of data, with no drawing in it: maps you paint, centres to grow from, a road graph, the blocks the roads close, the lots in each block, a style for each block and a score. The editor's [City streets panel](EDITOR.md#city-streets-task-93) paints and shows it; a game can read the same JSON and put buildings on the lots.
+`khy/City.h` (task 93) is a city made of data, with no drawing in it: maps you paint, centres to grow from, a road graph, the blocks the roads close, the lots in each block, a style for each block and a score. The editor's [City streets panel](EDITOR.md#city-streets-task-93) paints and shows it; a game can read the same JSON and put buildings on the lots.
 
 | Part | Is |
 |---|---|
@@ -18,7 +18,7 @@ The same seed and maps grow the same roads.
 ## From C++
 
 ```cpp
-kke::city::City city;                         // 512 m, 64 x 64 cells
+khy::city::City city;                         // 512 m, 64 x 64 cells
 city.paintPopulation({0, 0}, 150.0f, 1.0f);   // where, radius in metres, amount
 city.paintDirection({0, 0}, 100.0f, 0.35f);   // radians
 city.addCentre({0, 0});
@@ -31,6 +31,6 @@ city.save("city/town.json");
 
 ## The file
 
-`city/<name>.json` (format `kke-city-1`): the settings, both maps (`population` numbers, `direction` numbers or `null` where unpainted), `centres`, `nodes`, `roads` (`a`, `b`, `kind`, `manual`) and `styles`. Blocks and lots are made again when it loads. `City::fromJson` refuses a wrong file with the reason (`population must hold cells x cells numbers`).
+`city/<name>.json` (format `khy-city-1`): the settings, both maps (`population` numbers, `direction` numbers or `null` where unpainted), `centres`, `nodes`, `roads` (`a`, `b`, `kind`, `manual`) and `styles`. Blocks and lots are made again when it loads. `City::fromJson` refuses a wrong file with the reason (`population must hold cells x cells numbers`).
 
 Unit-tested in `tests/test_city.cpp`.

@@ -1,12 +1,12 @@
 #include "TownKit.h"
 
-#include "kke/Index.h"
+#include "khy/Index.h"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 
-namespace kke_crowd {
+namespace khy_crowd {
 
 namespace {
 
@@ -166,7 +166,7 @@ KitBuilt buildKit(const KitPlan& plan, int firstUnit) {
         const KitUnit& k = plan.units[u];
         for (int j = k.cell.y; j < k.cell.y + k.size.y; ++j)
             for (int i = k.cell.x; i < k.cell.x + k.size.x; ++i)
-                if (i >= 0 && j >= 0 && i < W && j < D) owner[kke::toIndex(j * W + i)] = static_cast<int>(u);
+                if (i >= 0 && j >= 0 && i < W && j < D) owner[khy::toIndex(j * W + i)] = static_cast<int>(u);
     }
     // Is cell (i, j) of unit k still built at storey s? Its setback leaves out the row along each named
     // street side from setbackFrom up (the mass model of Müller et al. 2006, on the kit's grid).
@@ -177,7 +177,7 @@ KitBuilt buildKit(const KitPlan& plan, int firstUnit) {
     };
     auto ownerAt = [&](int i, int j, int storey) {
         if (i < 0 || j < 0 || i >= W || j >= D) return -1;
-        const int u = owner[kke::toIndex(j * W + i)];
+        const int u = owner[khy::toIndex(j * W + i)];
         if (u < 0) return -1;
         const KitUnit& k = plan.units[static_cast<size_t>(u)];
         return k.storeys > storey && !inSetback(k, i, j, storey) ? u : -1;
@@ -349,4 +349,4 @@ KitBuilt buildKit(const KitPlan& plan, int firstUnit) {
     return out;
 }
 
-} // namespace kke_crowd
+} // namespace khy_crowd

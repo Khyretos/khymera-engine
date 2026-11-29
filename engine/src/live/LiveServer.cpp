@@ -11,7 +11,7 @@
 
 #if defined(__EMSCRIPTEN__)
 // A browser can't listen: the live link is a desktop developer tool.
-namespace kke::live {
+namespace khy::live {
 struct LiveServer::Impl {};
 LiveServer::LiveServer() : m(std::make_unique<Impl>()) {}
 LiveServer::~LiveServer() = default;
@@ -28,7 +28,7 @@ void setStage(const char*) {}
 const char* stage() { return ""; }
 void noteFrame(uint64_t) {}
 uint64_t frameNow() { return 0; }
-} // namespace kke::live
+} // namespace khy::live
 #else
 
 #if defined(_WIN32)
@@ -43,7 +43,7 @@ uint64_t frameNow() { return 0; }
 #include <unistd.h>
 #endif
 
-namespace kke::live {
+namespace khy::live {
 
 namespace {
 
@@ -260,5 +260,5 @@ bool LiveServer::reply(uint64_t client, const std::string& line) {
     return false;
 }
 
-} // namespace kke::live
+} // namespace khy::live
 #endif

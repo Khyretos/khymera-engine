@@ -1,28 +1,28 @@
 #pragma once
 
-#include "kke/AnimPlayer.h"
-#include "kke/CharacterIk.h"
-#include "kke/Mantle.h"
-#include "kke/RigidWorld.h"
-#include "kke/modules/ModelModule.h"
+#include "khy/AnimPlayer.h"
+#include "khy/CharacterIk.h"
+#include "khy/Mantle.h"
+#include "khy/RigidWorld.h"
+#include "khy/modules/ModelModule.h"
 
 #include <functional>
 #include <memory>
 #include <optional>
 #include <vector>
 
-namespace kke {
+namespace khy {
 class Locomotion;
-} // namespace kke
+} // namespace khy
 
 namespace starter {
 
 // The player's body: Quaternius' CC0 mannequin (assets/animations/
-// UAL1_Standard.fbx, it ships with the engine) played by kke::AnimPlayer
-// from what kke::Locomotion is doing, with kke::CharacterIk on top: feet
+// UAL1_Standard.fbx, it ships with the engine) played by khy::AnimPlayer
+// from what khy::Locomotion is doing, with khy::CharacterIk on top: feet
 // flat on steps and slopes, a lean into speeding up and turning.
 //
-// Climbing onto a ledge is ALS-style (kke/Mantle.h, docs/LOCOMOTION_ALS.md):
+// Climbing onto a ledge is ALS-style (khy/Mantle.h, docs/LOCOMOTION_ALS.md):
 // with the Universal Animation Library 2 (UAL2.fbx next to UAL1, or the
 // pack in the asset folder) its ClimbUp_1m / ClimbUp_2m clips play, and
 // the body follows a curve baked from each clip's own pelvis path, so the
@@ -37,14 +37,14 @@ public:
     PlayerBody();
     ~PlayerBody();
     // Loads the mannequin. False: it isn't there (draw something else).
-    bool load(kke::ModelModule& models);
+    bool load(khy::ModelModule& models);
     bool loaded() const { return m_instance != 0; }
     // The mantles this body's clips were baked into: hand them to
     // Locomotion::Settings::mantles (null until load()).
-    std::shared_ptr<const kke::MantleSet> mantles() const { return m_mantles; }
+    std::shared_ptr<const khy::MantleSet> mantles() const { return m_mantles; }
     // Every frame, after Locomotion::update: `feet` where the body is drawn
     // (RigidWorld::characterDrawPosition), `visible` false in first person.
-    void update(const kke::Locomotion& loco, kke::RigidWorld& world, kke::RigidWorld::CharacterId id, const glm::vec3& feet, bool visible,
+    void update(const khy::Locomotion& loco, khy::RigidWorld& world, khy::RigidWorld::CharacterId id, const glm::vec3& feet, bool visible,
                 float dt);
 
     // What the arms do on top of the walk (an upper-body layer from the
@@ -63,8 +63,8 @@ public:
     // things and the hands on them (hand()).
     std::function<void(const std::vector<glm::mat4>& bones, const glm::mat4& toWorld)> beforeIk;
     // Called each frame after the IK, before the pose is drawn: the place
-    // to close the fingers round what the hands hold (kke::wrapFingers).
-    std::function<void(const kke::ModelData& rig, kke::Pose& pose, const glm::mat4& toWorld)> afterIk;
+    // to close the fingers round what the hands hold (khy::wrapFingers).
+    std::function<void(const khy::ModelData& rig, khy::Pose& pose, const glm::mat4& toWorld)> afterIk;
     // The upper body bent forward from the waist this frame, `degrees`
     // spread over the spine (task 132e: leaning over a breaker whose
     // handles are lower or further than the arms reach standing up).
@@ -84,7 +84,7 @@ public:
     // The upper body leans into speeding up and turning (CharacterIk); off
     // while the hands hold something placed from the clip (a gun), so the
     // lean can't pull the hands off it.
-    void setLean(bool on) { m_ik.settings().lean = on ? kke::CharacterIk::Settings{}.lean : 0.0f; }
+    void setLean(bool on) { m_ik.settings().lean = on ? khy::CharacterIk::Settings{}.lean : 0.0f; }
     // A hand on a world point this frame (its palm), the elbow toward
     // `elbow`, turned to `rotation` (world).
     void hand(int side, const glm::vec3& point, const std::optional<glm::vec3>& elbow = std::nullopt,
@@ -93,34 +93,34 @@ public:
     // transform, for what the hands hold.
     const std::vector<glm::mat4>& bones() const { return m_bones; }
     const glm::mat4& toWorld() const { return m_toWorld; }
-    const kke::ModelData* skinned() const { return m_models && m_model ? m_models->model(m_model) : nullptr; }
+    const khy::ModelData* skinned() const { return m_models && m_model ? m_models->model(m_model) : nullptr; }
 
 private:
     void bakeMantles();
-    void animate(const kke::Locomotion& loco, float dt);
-    void pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::RigidWorld::CharacterId id, float dt);
-    kke::AnimState* clip(const char* name, bool loop);
+    void animate(const khy::Locomotion& loco, float dt);
+    void pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::RigidWorld::CharacterId id, float dt);
+    khy::AnimState* clip(const char* name, bool loop);
 
-    kke::ModelModule* m_models = nullptr;
-    kke::ModelModule::ModelId m_model = 0;
-    kke::ModelModule::InstanceId m_instance = 0;
-    kke::ModelData m_rig; // UAL1's bones with every clip we use (UAL2's appended by bone name)
-    std::unique_ptr<kke::AnimationSet> m_set;
-    std::unique_ptr<kke::AnimPlayer> m_player;
-    std::shared_ptr<const kke::MantleSet> m_mantles;
-    kke::CharacterIk m_ik;
+    khy::ModelModule* m_models = nullptr;
+    khy::ModelModule::ModelId m_model = 0;
+    khy::ModelModule::InstanceId m_instance = 0;
+    khy::ModelData m_rig; // UAL1's bones with every clip we use (UAL2's appended by bone name)
+    std::unique_ptr<khy::AnimationSet> m_set;
+    std::unique_ptr<khy::AnimPlayer> m_player;
+    std::shared_ptr<const khy::MantleSet> m_mantles;
+    khy::CharacterIk m_ik;
     float m_modelYaw = 0.0f; // turns the model to face -Z, like Locomotion's yaw 0
     // States (null = the clip isn't there).
-    kke::AnimState *m_move = nullptr, *m_jump = nullptr, *m_fall = nullptr, *m_land = nullptr;
-    kke::AnimState *m_vaultStandIn = nullptr, *m_climbStandIn = nullptr, *m_vault = nullptr;
-    kke::AnimState *m_wallRunL = nullptr, *m_wallRunR = nullptr;
-    kke::AnimState* m_mantleState[3] = { nullptr, nullptr, nullptr }; // by kke::MantleType
+    khy::AnimState *m_move = nullptr, *m_jump = nullptr, *m_fall = nullptr, *m_land = nullptr;
+    khy::AnimState *m_vaultStandIn = nullptr, *m_climbStandIn = nullptr, *m_vault = nullptr;
+    khy::AnimState *m_wallRunL = nullptr, *m_wallRunR = nullptr;
+    khy::AnimState* m_mantleState[3] = { nullptr, nullptr, nullptr }; // by khy::MantleType
     // The arms' layer (1): masked from the spine up.
-    kke::AnimState *m_gunLow = nullptr, *m_gunAim = nullptr, *m_shoot = nullptr, *m_throw = nullptr, *m_place = nullptr;
+    khy::AnimState *m_gunLow = nullptr, *m_gunAim = nullptr, *m_shoot = nullptr, *m_throw = nullptr, *m_place = nullptr;
     Upper m_upper = Upper::None;
     float m_pitch = 0.0f;        // the arms' last aim pitch (degrees)
     float m_armsTarget = -1.0f;  // the weight the arms layer last faded towards (-1: none yet)
-    kke::AnimState* m_once = nullptr; // playing once on the arms
+    khy::AnimState* m_once = nullptr; // playing once on the arms
     std::vector<glm::mat4> m_bones;
     glm::mat4 m_toWorld{ 1.0f };
     bool m_realMantle[3] = { false, false, false };                   // baked from a clip

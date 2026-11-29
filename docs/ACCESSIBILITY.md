@@ -26,7 +26,7 @@ subtitles.say("door slams", { kind = "sound" })                -- [door slams], 
 subtitles.say("@dialogue.mira_1", { speaker = "Mira", duration = 4 })
 ```
 
-`kke::Subtitles` ([kke/Subtitles.h](../engine/include/kke/Subtitles.h)) is the
+`khy::Subtitles` ([khy/Subtitles.h](../engine/include/khy/Subtitles.h)) is the
 queue: a caption stays 1.2 s plus 1/17 s a character (1.5 to 12 s), the same
 words again renew it instead of stacking, the newest three show. `UiModule`
 draws them in its own document, so every game with a UI has them. The text is
@@ -43,14 +43,14 @@ can. It is one 3x3 matrix per pixel in the tone-map pass
 encode: spatial, nothing temporal. Greys stay grey. Strength 0.5 is half the
 shift. It is a correction, not a cure, and not a simulation: to see what a
 colour-blind player sees, test with a simulation tool.
-`KKE_COLORBLIND=deuteranopia` forces a mode for a screenshot.
+`KHY_COLORBLIND=deuteranopia` forces a mode for a screenshot.
 
 ## Screen reader
 
 The game UI is exposed to the platform's screen reader, so a blind player can
 use the menus with the tools they already know:
 
-- **The tree** (kke/UiAccess.h): every visible RmlUi document becomes a
+- **The tree** (khy/UiAccess.h): every visible RmlUi document becomes a
   node, and inside it the controls and text a screen reader needs: buttons,
   links, tabs, check boxes and radio buttons (ticked or not), sliders (value,
   range, step), text fields (their text, never a password's), lists (the
@@ -62,7 +62,7 @@ use the menus with the tools they already know:
   auto` counts as a button. Markup can say more: `role="button"` (checkbox,
   radio, slider, link, heading, tab, dialog, alert, img, group, label),
   `aria-label`, `aria-hidden="true"`, `aria-checked`, `aria-valuenow`.
-- **The bridge** (kke/AccessKitBridge.h): AccessKit hands that tree to AT-SPI
+- **The bridge** (khy/AccessKitBridge.h): AccessKit hands that tree to AT-SPI
   on Linux (Orca), UI Automation on Windows (Narrator, NVDA, JAWS) and
   NSAccessibility on macOS (VoiceOver). It is rebuilt when focus moves and
   about six times a second otherwise, and only what changed is sent, and only
@@ -70,7 +70,7 @@ use the menus with the tools they already know:
   buttons, tick boxes, move sliders and type into fields; the engine does it
   on the main thread. Announcements (`announce`, captions) go to a live
   region, so the screen reader says them in its own voice. AccessKit is Rust:
-  it is built when cargo is installed (`KKE_ENABLE_ACCESSKIT`,
+  it is built when cargo is installed (`KHY_ENABLE_ACCESSKIT`,
   build-setup/cmake/accesskit.cmake).
 - **Without a screen reader** (or without AccessKit in the build), with the
   Screen reader switch on, the engine speaks itself: each focus change as
@@ -92,7 +92,7 @@ says something without moving focus ("Saved", "Round 2").
 - **Android** (TalkBack): AccessKit's Android adapter wants a View of its
   own, and the game draws into SDL's surface, so the engine does it itself.
   engine/src/AndroidAccess.cpp keeps the tree as text, and
-  build-setup/android/java/.../KkeAccessibility.java shows it to Android as virtual views
+  build-setup/android/java/.../KhyAccessibility.java shows it to Android as virtual views
   of the surface (an `AccessibilityNodeProvider`): roles as Android class
   names, check state, slider range, the focused node, explore by touch.
   TalkBack's actions (focus, click, scroll forward/back on a slider, set text)

@@ -1,5 +1,5 @@
 #include "FontFace.h"
-#include "KkeFreeTypeBridge.h"
+#include "KhyFreeTypeBridge.h"
 
 FontFace::FontFace(FontFaceHandleFreetype _face, Style::FontStyle _style, Style::FontWeight _weight)
 {
@@ -11,7 +11,7 @@ FontFace::FontFace(FontFaceHandleFreetype _face, Style::FontStyle _style, Style:
 FontFace::~FontFace()
 {
 	if (face)
-		Rml::KkeFreeType::ReleaseFace(face);
+		Rml::KhyFreeType::ReleaseFace(face);
 }
 
 Style::FontStyle FontFace::GetStyle() const

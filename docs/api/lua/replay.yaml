@@ -38,7 +38,7 @@ functions:
   params: [{name: on, type: boolean, doc: "Record"}]
   returns: []
 - name: save
-  tip: Saves this session so far as replays/<name>.kkereplay; returns the path, or nil and why.
+  tip: Saves this session so far as replays/<name>.khyreplay; returns the path, or nil and why.
   doc: Writes the session recorded so far, to watch again.
   params: [{name: name, type: string, doc: "A plain name (letters, digits, - and _)"}]
   returns:

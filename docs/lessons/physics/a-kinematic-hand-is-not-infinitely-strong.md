@@ -18,13 +18,13 @@ settings:
     does: "m of bend at the blade's point where the swinging hand stops; 0.06 default."
   - name: LabOptions::wood.fractureStressThreshold (panel Shield strength)
     does: "Pa; 1e7 default: 11 chips from one cut. 3e6: 27 chips. 3e7: none. 1e6 and below: shatters."
-proof: [tests/test_soft_body_lab.cpp (SoftBodyLabScene.ASwordOnTheShieldChipsItBendsAndSpringsBackAndNeverGoesThrough), "kke_physics_lab bodycase shield"]
+proof: [tests/test_soft_body_lab.cpp (SoftBodyLabScene.ASwordOnTheShieldChipsItBendsAndSpringsBackAndNeverGoesThrough), "khy_physics_lab bodycase shield"]
 related: [physics/a-held-blade-follows-its-hand, physics/hits-add-up-on-femfx-breakables]
 ---
 
 ## Details
 
-`kke_physics_lab bodycase shield` with LAB_WOOD=<Pa> shows the chips per
+`khy_physics_lab bodycase shield` with LAB_WOOD=<Pa> shows the chips per
 threshold. Without the hand giving way, the threshold barely mattered below
 1e6 Pa: the blade's point was 27 cm "inside" the board's line and the whole
 board carried the load. With it, the blade's point bends ~11 cm, the hand

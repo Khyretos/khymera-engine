@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- The touch controls (docs/TOUCH.md) normally show only once a finger touches the screen. vpad.show(true) shows them whatever the player uses, so the controller can be tried or streamed with the mouse; false lets the engine follow the player's device again. Needs a kke::VirtualInputModule.
+--- The touch controls (docs/TOUCH.md) normally show only once a finger touches the screen. vpad.show(true) shows them whatever the player uses, so the controller can be tried or streamed with the mouse; false lets the engine follow the player's device again. Needs a khy::VirtualInputModule.
 vpad = {}
 
 --- Leaving the argument out only reads.

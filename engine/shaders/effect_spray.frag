@@ -1,7 +1,7 @@
 #version 450
 // Credit: see shaders/translucent.glsl.
 #extension GL_GOOGLE_include_directive : require
-// Water spray (kke::FluidSprayRenderer, task 140): a drop in flight as a
+// Water spray (khy::FluidSprayRenderer, task 140): a drop in flight as a
 // camera with a short shutter sees it, a soft streak, brightest at its head
 // and fading to its tail, never a hard-edged ball. What it shows:
 //   - the sky it reflects, most at grazing angles (Schlick's Fresnel on the

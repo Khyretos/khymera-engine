@@ -1,13 +1,13 @@
-// Rule books: every generated place can be finished (kke/RuleBook.h, docs/RULE_BOOKS.md, task 195).
-#include "kke/Gen.h"
-#include "kke/RuleBook.h"
+// Rule books: every generated place can be finished (khy/RuleBook.h, docs/RULE_BOOKS.md, task 195).
+#include "khy/Gen.h"
+#include "khy/RuleBook.h"
 
 #include <gtest/gtest.h>
 
 #include <cstdlib>
 
-using namespace kke;
-using namespace kke::rulebook;
+using namespace khy;
+using namespace khy::rulebook;
 
 namespace {
 

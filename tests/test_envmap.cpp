@@ -1,10 +1,10 @@
-// kke::EnvMap: the sky prefiltered for reflections (ENG-G06), the GGX
+// khy::EnvMap: the sky prefiltered for reflections (ENG-G06), the GGX
 // sampling it is built with, and the analytic environment BRDF the lit
 // shaders weight it by (engine/shaders/pbr_common.glsl mirrors envBRDFApprox).
 
-#include "kke/EnvMap.h"
-#include "kke/Steps.h"
-#include "kke/Sky.h"
+#include "khy/EnvMap.h"
+#include "khy/Steps.h"
+#include "khy/Sky.h"
 
 #include <gtest/gtest.h>
 
@@ -12,7 +12,7 @@
 #include <cmath>
 #include <vector>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 
@@ -75,8 +75,8 @@ TEST(EnvMapBrdf, KarisAnalyticFit) {
     expectNear(envBRDFApprox(glm::vec3(0.04f), 0.0f, 1.0f), glm::vec3(0.045638f), 1e-4f);
     expectNear(envBRDFApprox(glm::vec3(0.04f), 1.0f, 1.0f), glm::vec3(0.015696f), 1e-4f);
     // Never negative for real materials (F0 >= 0.04).
-    for (const float r : kke::steps<float>(0.0f, 1.0f, 0.125f))
-        for (const float nv : kke::steps<float>(0.0f, 1.0f, 0.125f))
+    for (const float r : khy::steps<float>(0.0f, 1.0f, 0.125f))
+        for (const float nv : khy::steps<float>(0.0f, 1.0f, 0.125f))
             for (float f0 : { 0.04f, 0.5f, 1.0f }) EXPECT_GE(envBRDFApprox(glm::vec3(f0), r, nv).x, 0.0f) << r << " " << nv << " " << f0;
 }
 

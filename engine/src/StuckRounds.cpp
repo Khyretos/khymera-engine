@@ -1,4 +1,4 @@
-#include "kke/StuckRounds.h"
+#include "khy/StuckRounds.h"
 
 #include <glm/gtc/quaternion.hpp>
 
@@ -6,7 +6,7 @@
 #include <cmath>
 #include <cstdint>
 
-namespace kke {
+namespace khy {
 
 void StuckRounds::add(const RigidWorld& world, RigidWorld::BodyId body, const glm::vec3& point, const glm::vec3& velocity, float scale) {
     if (settings.max == 0) return;
@@ -80,4 +80,4 @@ void StuckRounds::build(const RigidWorld& world, std::vector<Vertex>& v, std::ve
     }
 }
 
-} // namespace kke
+} // namespace khy

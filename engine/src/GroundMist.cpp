@@ -1,9 +1,9 @@
-#include "kke/GroundMist.h"
+#include "khy/GroundMist.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -659,4 +659,4 @@ float GroundMist::disturbance() const {
     return sum;
 }
 
-} // namespace kke
+} // namespace khy

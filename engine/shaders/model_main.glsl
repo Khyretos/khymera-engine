@@ -11,15 +11,15 @@ layout(location = 6) in vec3 fragOverlayPos;
 layout(location = 7) in vec3 fragOverlayNormal;
 layout(location = 8) flat in vec2 fragKeep; // a LOD cross-fade's dither range (model.vert)
 layout(location = 0) out vec4 outColor;
-#ifndef KKE_GL_TIER
-layout(constant_id = 254) const int kDebug = 0; // KKE_MODEL_DEBUG bits (a speckle bisect): 1 no normal maps, 2 no specular, 4 leaf alpha fully kept
+#ifndef KHY_GL_TIER
+layout(constant_id = 254) const int kDebug = 0; // KHY_MODEL_DEBUG bits (a speckle bisect): 1 no normal maps, 2 no specular, 4 leaf alpha fully kept
 layout(constant_id = 255) const int kSamples = 1; // the pipeline's sample count (VulkanGpuDevice::createGraphicsPipeline)
 #else
-const int kDebug = 0; // the GL tier has no specialization constants: no KKE_MODEL_DEBUG there
+const int kDebug = 0; // the GL tier has no specialization constants: no KHY_MODEL_DEBUG there
 #endif
 
-#ifdef KKE_CROWD
-// Big crowds (kke::BigCrowdModule, engine/shaders/crowd.frag): every body's colour
+#ifdef KHY_CROWD
+// Big crowds (khy::BigCrowdModule, engine/shaders/crowd.frag): every body's colour
 // variants are layers of one array; the layer comes per person.
 layout(location = 9) flat in float fragLayer;
 layout(set = 2, binding = 0) uniform sampler2DArray albedoLayers;
@@ -78,7 +78,7 @@ vec3 triplanarOverlay(vec3 pos, vec3 n, float cellSize) {
     return x * w.x + y * w.y + z * w.z;
 }
 
-// LOD cross-fades (docs/LOD.md, kke::lodDitherThreshold): the 4x4 Bayer
+// LOD cross-fades (docs/LOD.md, khy::lodDitherThreshold): the 4x4 Bayer
 // pattern; a level fading in or out keeps the pixels whose threshold falls
 // in its range, so the two levels share the screen without overlapping.
 float lodDitherThreshold(ivec2 p) {
@@ -86,7 +86,7 @@ float lodDitherThreshold(ivec2 p) {
     return (float(bayer[(p.y & 3) * 4 + (p.x & 3)]) + 0.5) / 16.0;
 }
 
-#ifdef KKE_TEXTURE_FEEDBACK
+#ifdef KHY_TEXTURE_FEEDBACK
 // Texture streaming (ENG-F61, after Wicked Engine's write_mipmap_feedback, MIT): which
 // resolution this pixel wants, a bit per power of two, ORed into the material's slot
 // (keep.w; 0 = none). One pixel in 16 writes (a 4x4 grid), so the atomics stay few.
@@ -102,7 +102,7 @@ void writeTextureFeedback(vec2 uv) {
 #endif
 
 void main() {
-    // keep.y over 2 marks a copy the see-through never cuts (kke::lodKeepNoCutout: anything not on a see-through layer,
+    // keep.y over 2 marks a copy the see-through never cuts (khy::lodKeepNoCutout: anything not on a see-through layer,
     // every character, what one holds; ModelModule::mayHide); the 4 comes off for the LOD test below.
     bool seeThrough = fragKeep.y < 3.0;
     vec2 keep = seeThrough ? fragKeep : vec2(fragKeep.x, fragKeep.y - 4.0);
@@ -111,10 +111,10 @@ void main() {
     // 2026-11-27: "I can visibly see squares").
     float fade = fragKeep.y > 7.0 ? fragKeep.y - 8.0 : 1.0;
     if (fade < 1.0) keep = vec2(0.0, 2.0);
-#ifdef KKE_GL_TIER
+#ifdef KHY_GL_TIER
     if (fade < 1.0) keep = vec2(0.0, fade);
 #endif
-#ifndef KKE_GL_TIER
+#ifndef KHY_GL_TIER
     int sampleKeep = gl_SampleMaskIn[0]; // what the cut-out tests below narrow (all of them for an opaque surface)
     // the camera's see-through (camera_cutout.glsl; off unless a game turns it on): a share of the samples, smooth
     if (seeThrough) {
@@ -124,7 +124,7 @@ void main() {
 #else
     if (seeThrough && cameraCutout(fragPosWorld)) discard; // the camera's see-through (camera_cutout.glsl)
 #endif
-#ifdef KKE_TEXTURE_FEEDBACK
+#ifdef KHY_TEXTURE_FEEDBACK
     writeTextureFeedback(fragUV);
 #endif
     float specAA = specularAAKernel(fragNormalWorld); // before the discard: it takes derivatives
@@ -140,7 +140,7 @@ void main() {
     // Cutout cards (leaves, ferns): transparent texels aren't there. An opaque
     // material (emissive.w = 1, ModelMaterial::opaque) keeps something else in
     // its alpha (Unity's smoothness): nothing is cut.
-#ifndef KKE_GL_TIER
+#ifndef KHY_GL_TIER
     // With MSAA a cut-out card covers a share of each pixel's samples (alpha to coverage) instead of all or none: a far
     // crown whose mips hold leaf alpha near the cut-off flipped pixel by pixel, which showed as speckle (b62, the town
     // from far away; only TAA hid it). The alpha is sharpened to one pixel (Wyman and McGuire, "Hashed Alpha Testing", the
@@ -187,7 +187,7 @@ void main() {
     }
     if (pc.emissive.r + pc.emissive.g + pc.emissive.b > 0.0) surfaceEmissive = pc.emissive.rgb * texture(emissiveTexture, fragUV).rgb;
     outColor = vec4(shadeSurfaceAA(albedo, metallicRoughness, N, fragPosWorld, fragPosLightSpace, specAA), reflectionMark(metallicRoughness.y));
-#ifndef KKE_GL_TIER
+#ifndef KHY_GL_TIER
     gl_SampleMask[0] = sampleKeep & gl_SampleMaskIn[0];
 #endif
 }

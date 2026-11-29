@@ -65,7 +65,7 @@ kept when the engine rewrites it.
 
 ## For engine code
 
-`kke/DataFile.h` (`kke::datafile`) is the one loader; the content packs
+`khy/DataFile.h` (`khy::datafile`) is the one loader; the content packs
 use it too (docs/MODDING.md). Use it for any new data file instead of
 `nlohmann::json::parse`:
 

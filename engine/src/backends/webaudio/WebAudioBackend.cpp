@@ -1,12 +1,12 @@
-// The audio backend in a browser: Web Audio through an AudioWorklet (kke/AudioBackend.h). Emscripten builds only.
+// The audio backend in a browser: Web Audio through an AudioWorklet (khy/AudioBackend.h). Emscripten builds only.
 #ifdef __EMSCRIPTEN__
-#include "kke/AudioBackend.h"
+#include "khy/AudioBackend.h"
 
 #include "../../modules/WebAudioOutput.h"
 
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace {
 class WebOutput final : public AudioOutput {
@@ -29,5 +29,5 @@ AudioBackend webAudioBackend() {
     return b;
 }
 
-} // namespace kke
+} // namespace khy
 #endif

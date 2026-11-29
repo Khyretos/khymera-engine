@@ -9,7 +9,7 @@ tasks: [132e]
 tags: [hands, grip, jackhammer, breaker, wrist, palm, fingers, clipping, reach, lean, twitch]
 what: Both hands sat wrong on the Synty jackhammer. Now each palm lies on top of its grip with a small squeeze, the fingers close round it, and the body leans over the breaker when the handles are lower or further than the arms reach.
 why: A hand that slots through a handle, or stops short of it, does not read as holding anything; the tool looks weightless.
-how: Measure each grip on its own vertices (kke::fitBreaker, centre, tilt and thickness), hold it as kke::Equipment grips, give the arm IK the WRIST from Equipment::handFor (not the grip point) plus the hand's rotation, close the fingers with kke::wrapFingers after the IK, and bend the spine just enough for both wrists to be in reach, at human speed.
+how: Measure each grip on its own vertices (khy::fitBreaker, centre, tilt and thickness), hold it as khy::Equipment grips, give the arm IK the WRIST from Equipment::handFor (not the grip point) plus the hand's rotation, close the fingers with khy::wrapFingers after the IK, and bend the spine just enough for both wrists to be in reach, at human speed.
 purpose: Any two-handed tool or prop (breaker, shovel, wheelbarrow, mower) is held this way; give it grips and let Equipment place the hands.
 kees: the placement of the hands is not correct ... Maybe the handles are not very well defined, or the bounding boxes ... or the slots of the hand are not well defined
 source: Kees 2026-11-14 17:20 (look review of the 132c street); the 17:31 body rules (hands stop at the surface, human speed)
@@ -29,7 +29,7 @@ settings:
   - name: breaker ground follow
     default: "up at once (task 189, was 2 m/s), down 3 m/s (9.81 m/s2)"
     does: the chisel steps up onto a lump at once, so it is never inside it, and drops into its hole no faster than falling (destruction/chisel-rests-on-top)
-  - name: KKE_DESTRUCT_DEBUG
+  - name: KHY_DESTRUCT_DEBUG
     default: 0
     range: 0 or 1
     does: logs a 'grip:' line every 60 frames, each palm's distance off its grip (mm, minus = pressed in), along it, the lean and how closed the fingers are

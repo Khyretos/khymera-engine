@@ -1,10 +1,10 @@
 # Localization: any language, left to right or right to left
 
-A game says what it means; `kke::Localization`
-([kke/Localization.h](../engine/include/kke/Localization.h)) says it in the
+A game says what it means; `khy::Localization`
+([khy/Localization.h](../engine/include/khy/Localization.h)) says it in the
 player's language. It is string tables, plural forms by the Unicode CLDR
 rules, placeholders, locale numbers, a fallback chain, a language switch, and
-right-to-left text ([kke/Bidi.h](../engine/include/kke/Bidi.h)), all working
+right-to-left text ([khy/Bidi.h](../engine/include/khy/Bidi.h)), all working
 through the UI the engine already has: nothing to change in a menu to
 translate it.
 
@@ -57,7 +57,7 @@ loc.set("ar"); loc.languages(); loc.language(); loc.rtl()
 
 **The player's choice** is `EngineSettings::text.language` (`"auto"` follows the
 system), shown on the Settings page, applied by `SettingsModule` and saved.
-`KKE_LANGUAGE=nl` forces one for a screenshot.
+`KHY_LANGUAGE=nl` forces one for a screenshot.
 
 ## Finding what is not translated yet
 
@@ -129,14 +129,14 @@ Every game gets text in most of the world's scripts without asking for it:
 - **Thai and the Indian scripts** (Devanagari, Bengali, Gurmukhi, Gujarati,
   Oriya, Tamil, Telugu, Kannada, Malayalam, Sinhala): shipped in
   `assets/fonts/` (about 1.6 MB together) and always loaded as fallback faces
-  (kke/WorldFonts.h).
+  (khy/WorldFonts.h).
 - **Chinese, Japanese, Korean:** the Noto Sans CJK collection (about 19 MB)
   is downloaded when the build is configured (build-setup/cmake/world_fonts.cmake, checked
   against its SHA-256) and copied next to the game. The face follows the UI
   language, because Han characters are drawn differently per region: `ja`
   (and any other language) gets Japanese, `ko` Korean, `zh` / `zh-CN` /
   `zh-Hans` Simplified Chinese, `zh-TW` / `zh-Hant` Traditional, `zh-HK` /
-  `zh-MO` Hong Kong. Without the download (`-DKKE_FETCH_CJK_FONT=OFF`, or no
+  `zh-MO` Hong Kong. Without the download (`-DKHY_FETCH_CJK_FONT=OFF`, or no
   network) the system's CJK font is used: Microsoft YaHei / JhengHei / Yu
   Gothic / Malgun Gothic on Windows, the distribution's Noto Sans CJK on Linux,
   the system font on Android and macOS. A missing one is logged; its text then
@@ -147,7 +147,7 @@ engine/src/ui/UiText.h), so letters that combine do: Devanagari conjuncts (क +
 क्ष) and vowel signs drawn before their letter, Thai vowel and tone marks
 stacked on their consonant, kerning in Latin text. A string is shaped run by
 run, each run with its own script's rules, so mixed text ("Score 15 नमस्ते
-日本") works. Arabic and Hebrew still go through `kke::bidi` first (joined and
+日本") works. Arabic and Hebrew still go through `khy::bidi` first (joined and
 reordered) and are drawn as they come.
 
 A language file can still name fonts of its own; a game that wants another
@@ -158,7 +158,7 @@ typeface loads it with `Rml::LoadFontFace()` as before.
 Chinese, Japanese and Korean players type through their system's input
 method. While they compose, the text shows in the focused field, underlined,
 and the IME's candidate window opens at the caret; the chosen text replaces
-it, and Escape cancels it (kke::ui::TextComposition, fed by SDL's
+it, and Escape cancels it (khy::ui::TextComposition, fed by SDL's
 `SDL_EVENT_TEXT_EDITING`). Nothing to do in a game: any `<input>` or
 `<textarea>` gets it.
 

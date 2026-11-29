@@ -5,14 +5,14 @@
 // bindings it calls (physics, models, input, camera) are stand-ins that record what they were asked, so the test sees exactly what
 // the real engine would be told. The same file also checks that a saved graph in a game's graphs/ folder is found and run.
 
-#include "kke/EditorGraph.h"
-#include "kke/GameNodes.h"
-#include "kke/LuaAux.h"
-#include "kke/NodeGraph.h"
-#if KKE_ENABLE_LUA
-#include "kke/ScriptCombat.h"
-#include "kke/ScriptTwoD.h"
-#include "kke/ScriptVM.h"
+#include "khy/EditorGraph.h"
+#include "khy/GameNodes.h"
+#include "khy/LuaAux.h"
+#include "khy/NodeGraph.h"
+#if KHY_ENABLE_LUA
+#include "khy/ScriptCombat.h"
+#include "khy/ScriptTwoD.h"
+#include "khy/ScriptVM.h"
 
 #include <lua.h>
 #endif
@@ -30,9 +30,9 @@
 #include <string>
 #include <vector>
 
-using namespace kke;
+using namespace khy;
 
-#if KKE_ENABLE_LUA
+#if KHY_ENABLE_LUA
 namespace {
 
 struct Recorder {
@@ -235,10 +235,10 @@ TEST(NodeWalk, ANodesOnlyGraphMakesTheWorldAndTheModelWalks) {
     EXPECT_EQ(r.clips.size(), clips);
 }
 
-// KKE_WRITE_WALK_GRAPH=<file> writes the lesson's graph as a .graph.json, to try it in the real game (docs/NODES.md).
+// KHY_WRITE_WALK_GRAPH=<file> writes the lesson's graph as a .graph.json, to try it in the real game (docs/NODES.md).
 TEST(NodeWalk, TheLessonGraphCanBeWrittenToAFile) {
-    const char* out = std::getenv("KKE_WRITE_WALK_GRAPH");
-    if (!out || !*out) GTEST_SKIP() << "set KKE_WRITE_WALK_GRAPH to write it";
+    const char* out = std::getenv("KHY_WRITE_WALK_GRAPH");
+    if (!out || !*out) GTEST_SKIP() << "set KHY_WRITE_WALK_GRAPH to write it";
     const NodeLibrary lib = editor::graphLibrary({}, {});
     std::ofstream(out, std::ios::binary) << walkGraph(lib).toJson();
     EXPECT_TRUE(std::ifstream(out).good());
@@ -431,7 +431,7 @@ TEST(NodeWalk, AnEnemyWithAMindWalksUpAndStrikesUsingOnlyNodes) {
 
     ScriptVM vm;
     ScriptCombat combat;
-    combat.setFolders({ std::filesystem::path(KKE_SOURCE_DIR) / "assets" / "combat" });
+    combat.setFolders({ std::filesystem::path(KHY_SOURCE_DIR) / "assets" / "combat" });
     combat.bind(vm, nullptr);
     ASSERT_TRUE(vm.reloadString(c.lua, "graph:Fight")) << (vm.errors().empty() ? "" : vm.errors().back().message) << "\n" << c.lua;
     ASSERT_EQ(combat.fighters(), 2u);
@@ -597,7 +597,7 @@ TEST(NodeWalk, TheTwoDNodesMakeABodyAndRunIt) {
     for (const GraphIssue& i : c.issues) EXPECT_FALSE(i.error) << "node " << i.node << ": " << i.message;
     ASSERT_TRUE(c.ok()) << c.lua;
 
-    if (const char* out = std::getenv("KKE_WRITE_HERO_GRAPH"); out && *out) std::ofstream(out, std::ios::binary) << g.toJson();
+    if (const char* out = std::getenv("KHY_WRITE_HERO_GRAPH"); out && *out) std::ofstream(out, std::ios::binary) << g.toJson();
     ScriptVM vm;
     int mapRows = 0;
     vm.registerFunction("twod", "background", [](lua_State*) { return 0; });
@@ -886,11 +886,11 @@ TEST(NodeWalk, ThingsCanBeSpawnedFoundAndRemovedWithoutAPalette) {
     EXPECT_EQ(removed, 1);
 }
 
-// KKE_WRITE_DUNGEON_GAME=<folder> writes a whole 2D game for the real-game check of G30 to G33 (docs/NODES.md): a saved side-scroller
+// KHY_WRITE_DUNGEON_GAME=<folder> writes a whole 2D game for the real-game check of G30 to G33 (docs/NODES.md): a saved side-scroller
 // dungeon (twod_project.json) and one node-only graph that runs a hero through it. The folder needs assets/hero.png.
 TEST(NodeWalk, ADungeonGameCanBeWrittenToAFolder) {
-    const char* out = std::getenv("KKE_WRITE_DUNGEON_GAME");
-    if (!out || !*out) GTEST_SKIP() << "set KKE_WRITE_DUNGEON_GAME to write it";
+    const char* out = std::getenv("KHY_WRITE_DUNGEON_GAME");
+    if (!out || !*out) GTEST_SKIP() << "set KHY_WRITE_DUNGEON_GAME to write it";
     const std::filesystem::path root = out;
     std::filesystem::create_directories(root / "scripts");
     std::filesystem::create_directories(root / "graphs");
@@ -1042,7 +1042,7 @@ TEST(NodeWalk, ScreenTextSurvivesASaveWhileTheGameRuns) {
     });
     auto need = [&](lua_State* L, const char* what) {
         const int id = int(lua_tointeger(L, 1));
-        if (!owned(vm, id)) kke::luaError(L, "%s: %d is not a document this script opened", what, id);
+        if (!owned(vm, id)) khy::luaError(L, "%s: %d is not a document this script opened", what, id);
         return 0;
     };
     vm.registerFunction("ui", "text", [&](lua_State* L) {
@@ -1111,7 +1111,7 @@ void bindEngine(ScriptVM& vm, Engine& e) {
         return 1;
     });
     auto need = [&e](lua_State* L, const char* what) {
-        if (!lua_isinteger(L, 1) || !e.docs.count(int(lua_tointeger(L, 1)))) kke::luaError(L, "%s: %d is not a document this script opened", what, int(lua_tointeger(L, 1)));
+        if (!lua_isinteger(L, 1) || !e.docs.count(int(lua_tointeger(L, 1)))) khy::luaError(L, "%s: %d is not a document this script opened", what, int(lua_tointeger(L, 1)));
     };
     vm.registerFunction("ui", "text", [need](lua_State* L) { need(L, "ui.text"); return 0; });
     vm.registerFunction("ui", "property", [need](lua_State* L) { need(L, "ui.property"); return 0; });
@@ -1127,7 +1127,7 @@ void bindEngine(ScriptVM& vm, Engine& e) {
     vm.registerFunction("physics", "valid", [&e](lua_State* L) { lua_pushboolean(L, lua_isinteger(L, 1) && e.bodies.count(int(lua_tointeger(L, 1)))); return 1; });
     vm.registerFunction("physics", "remove", [&e](lua_State* L) { e.bodies.erase(int(lua_tointeger(L, 1))); return 0; });
     vm.registerFunction("physics", "position", [&e](lua_State* L) {
-        if (!e.bodies.count(int(lua_tointeger(L, 1)))) kke::luaError(L, "physics.position: %d is not a body", int(lua_tointeger(L, 1)));
+        if (!e.bodies.count(int(lua_tointeger(L, 1)))) khy::luaError(L, "physics.position: %d is not a body", int(lua_tointeger(L, 1)));
         lua_getglobal(L, "Vec");
         lua_pushnumber(L, 1);
         lua_pushnumber(L, 3);
@@ -1144,7 +1144,7 @@ void bindEngine(ScriptVM& vm, Engine& e) {
         return 1;
     });
     vm.registerFunction("physics", "setVelocity", [&e](lua_State* L) {
-        if (!e.bodies.count(int(lua_tointeger(L, 1)))) kke::luaError(L, "physics.setVelocity: %d is not a body", int(lua_tointeger(L, 1)));
+        if (!e.bodies.count(int(lua_tointeger(L, 1)))) khy::luaError(L, "physics.setVelocity: %d is not a body", int(lua_tointeger(L, 1)));
         return 0;
     });
     vm.registerFunction("models", "load", [](lua_State* L) { lua_pushinteger(L, 1); return 1; });
@@ -1154,16 +1154,16 @@ void bindEngine(ScriptVM& vm, Engine& e) {
     vm.registerFunction("models", "valid", [&e](lua_State* L) { lua_pushboolean(L, lua_isinteger(L, 1) && e.models.count(int(lua_tointeger(L, 1)))); return 1; });
     vm.registerFunction("models", "remove", [&e](lua_State* L) { e.models.erase(int(lua_tointeger(L, 1))); return 0; });
     vm.registerFunction("models", "play", [&e](lua_State* L) {
-        if (!e.models.count(int(lua_tointeger(L, 1)))) kke::luaError(L, "models.play: %d is not a model", int(lua_tointeger(L, 1)));
+        if (!e.models.count(int(lua_tointeger(L, 1)))) khy::luaError(L, "models.play: %d is not a model", int(lua_tointeger(L, 1)));
         ++e.plays;
         return 0;
     });
     vm.registerFunction("models", "move", [&e](lua_State* L) {
-        if (!e.models.count(int(lua_tointeger(L, 1)))) kke::luaError(L, "models.move: %d is not a model", int(lua_tointeger(L, 1)));
+        if (!e.models.count(int(lua_tointeger(L, 1)))) khy::luaError(L, "models.move: %d is not a model", int(lua_tointeger(L, 1)));
         return 0;
     });
     vm.registerFunction("models", "position", [&e](lua_State* L) {
-        if (!e.models.count(int(lua_tointeger(L, 1)))) kke::luaError(L, "models.position: %d is not a model", int(lua_tointeger(L, 1)));
+        if (!e.models.count(int(lua_tointeger(L, 1)))) khy::luaError(L, "models.position: %d is not a model", int(lua_tointeger(L, 1)));
         lua_getglobal(L, "Vec");
         lua_pushnumber(L, 0);
         lua_pushnumber(L, 0);

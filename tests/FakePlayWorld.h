@@ -1,9 +1,9 @@
 #pragma once
 
-// The world the play blocks act on, as a list: kke::IPlayWorld for tests
+// The world the play blocks act on, as a list: khy::IPlayWorld for tests
 // that run play.* Lua (test_node_graph.cpp, test_cookbook.cpp).
 
-#include "kke/PlayScript.h"
+#include "khy/PlayScript.h"
 
 #include <glm/glm.hpp>
 
@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-class FakePlayWorld : public kke::IPlayWorld {
+class FakePlayWorld : public khy::IPlayWorld {
 public:
     struct Thing { std::string block, owner; glm::vec3 pos{0.0f}; bool down = false; glm::vec3 facing{0.0f, 0.0f, 1.0f}; };
     std::map<uint32_t, Thing> things;

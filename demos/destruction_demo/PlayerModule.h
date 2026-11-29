@@ -1,28 +1,28 @@
 #pragma once
 
-#include "kke/CameraRig.h"
-#include "kke/Locomotion.h"
-#include "kke/Module.h"
-#include "kke/RigidWorld.h"
+#include "khy/CameraRig.h"
+#include "khy/Locomotion.h"
+#include "khy/Module.h"
+#include "khy/RigidWorld.h"
 
 #include <algorithm>
 #include <cstdint>
 #include <memory>
 
-namespace kke {
+namespace khy {
 class DynamicMeshRenderer;
 class InputModule;
 class RigidBodyModule;
-} // namespace kke
+} // namespace khy
 
 namespace starter {
 
 class PlayerBody;
 
 // The player: a character you walk, run, jump, vault and climb with, and
-// a third-person camera that follows it. Movement is kke::Locomotion on
+// a third-person camera that follows it. Movement is khy::Locomotion on
 // Jolt's character controller (docs/MOVEMENT.md), the camera is
-// kke::CameraRig, the controls are InputModule's standard character
+// khy::CameraRig, the controls are InputModule's standard character
 // actions (rebindable, controllers included).
 //
 // It also gives Lua scripts a `player` table (docs/tutorials/), which is
@@ -31,18 +31,18 @@ class PlayerBody;
 //
 // The body is the engine's mannequin, animated (PlayerBody), or a
 // coloured block when assets/animations/ isn't there.
-class PlayerModule : public kke::Module {
+class PlayerModule : public khy::Module {
 public:
     PlayerModule();
     ~PlayerModule() override;
     const char* name() const override { return "Player"; }
     bool drawsOnGlTier() const override { return true; } // DynamicMeshRenderer works on both
-    std::vector<kke::ModuleDependency> dependencies() const override;
-    void init(kke::Application& app) override;
-    void update(const kke::UpdateContext& ctx) override;
-    void render(const kke::RenderContext& ctx) override;
-    void renderShadow(const kke::ShadowRenderContext& ctx) override;
-    void onInput(const kke::InputEvent& event) override;
+    std::vector<khy::ModuleDependency> dependencies() const override;
+    void init(khy::Application& app) override;
+    void update(const khy::UpdateContext& ctx) override;
+    void render(const khy::RenderContext& ctx) override;
+    void renderShadow(const khy::ShadowRenderContext& ctx) override;
+    void onInput(const khy::InputEvent& event) override;
 
     glm::vec3 spawn{0.0f, 0.1f, 6.0f};
     // Stand the character at `feet` (a scene whose floor is raised, the slab, task 218-14).
@@ -73,7 +73,7 @@ public:
         m_sideDistance = distance;
         m_sideLift = lift;
     }
-    // Headless runs (KKE_DESTRUCT_AUTOFIRE): walk this way (world space,
+    // Headless runs (KHY_DESTRUCT_AUTOFIRE): walk this way (world space,
     // length up to 1) facing `face`, instead of the sticks. Set every frame.
     void autoWalk(const glm::vec3& move, const glm::vec3& face) {
         m_autoMove = move;
@@ -93,20 +93,20 @@ public:
     float groundSpeed() const; // m/s over the ground (Locomotion::groundSpeed)
     // The camera's pitch (degrees, up positive).
     float lookPitch() const { return m_rig.pitch; }
-    bool firstPerson() const { return m_rig.mode == kke::CameraRig::Mode::FirstPerson; }
+    bool firstPerson() const { return m_rig.mode == khy::CameraRig::Mode::FirstPerson; }
 
 private:
     void registerLua();
     void setCaptured(bool on);
 
-    kke::Application* m_app = nullptr;
-    kke::RigidBodyModule* m_rigid = nullptr;
-    kke::InputModule* m_input = nullptr;
-    kke::RigidWorld::CharacterId m_player = 0;
-    std::unique_ptr<kke::Locomotion> m_loco;
-    kke::CameraRig m_rig;
+    khy::Application* m_app = nullptr;
+    khy::RigidBodyModule* m_rigid = nullptr;
+    khy::InputModule* m_input = nullptr;
+    khy::RigidWorld::CharacterId m_player = 0;
+    std::unique_ptr<khy::Locomotion> m_loco;
+    khy::CameraRig m_rig;
     std::unique_ptr<PlayerBody> m_mannequin;
-    std::unique_ptr<kke::DynamicMeshRenderer> m_body; // the block, without the mannequin
+    std::unique_ptr<khy::DynamicMeshRenderer> m_body; // the block, without the mannequin
     bool m_captured = false;
     bool m_grabClick = false;
     bool m_jumpQueued = false;

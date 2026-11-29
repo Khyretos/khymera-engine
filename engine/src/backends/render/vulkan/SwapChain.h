@@ -7,7 +7,7 @@
 #include <vector>
 #include <cstdint>
 
-namespace kke {
+namespace khy {
 
 class VulkanDevice;
 class Window;
@@ -96,4 +96,4 @@ private:
     VkExtent2D m_extent{};
 };
 
-} // namespace kke
+} // namespace khy

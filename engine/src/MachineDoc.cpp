@@ -1,5 +1,5 @@
-#include "kke/Isolation.h"
-#include "kke/MachineDoc.h"
+#include "khy/Isolation.h"
+#include "khy/MachineDoc.h"
 
 #include <algorithm>
 #include <cctype>
@@ -8,7 +8,7 @@
 #include <fstream>
 #include <sstream>
 
-namespace kke::editor {
+namespace khy::editor {
 
 using json = nlohmann::json;
 
@@ -112,7 +112,7 @@ bool MachineDoc::save(const std::string& path, std::string& error) {
         error = e;
         return false;
     }
-    kke::isolation::ofstream out(path, std::ios::binary | std::ios::trunc);
+    khy::isolation::ofstream out(path, std::ios::binary | std::ios::trunc);
     if (!out) {
         error = "cannot write " + path;
         return false;
@@ -413,4 +413,4 @@ std::string MachineDoc::removeTransition(size_t index) {
     return commit(std::move(next));
 }
 
-} // namespace kke::editor
+} // namespace khy::editor

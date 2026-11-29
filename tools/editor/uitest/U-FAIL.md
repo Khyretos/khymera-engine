@@ -26,4 +26,4 @@ One line each, tagged [manual text wrong] or [editor bug].
 
 ## Export dialog (screenshot 2026-11-24 21:44)
 
-- [editor bug] lesson 3, File > Export Game: the window says "No project is built yet: build one (./kke build <name>), then export it." A beginner must never need a terminal; the editor thread is adding build-on-Export. Picture: showcase/editor/uitest-lessons3/004-lesson3-05-FAILED.png (the my_first game made by lesson 1 is "Not built yet" too).
+- [editor bug] lesson 3, File > Export Game: the window says "No project is built yet: build one (./khy build <name>), then export it." A beginner must never need a terminal; the editor thread is adding build-on-Export. Picture: showcase/editor/uitest-lessons3/004-lesson3-05-FAILED.png (the my_first game made by lesson 1 is "Not built yet" too).

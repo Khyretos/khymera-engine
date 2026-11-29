@@ -17,13 +17,13 @@ settings:
   - name: RigidBreakables::Options::fracture
     default: off in the engine, on in the destruction demo
     does: real fracture on hits
-  - name: KKE_DESTRUCT_FRACTURE
+  - name: KHY_DESTRUCT_FRACTURE
     range: 0 or 1
     does: 0 = old pieces + voxel cut (before videos)
   - name: piecesPerHit
     default: 40
     does: cap on pieces cut by one hit
-  - name: KKE_DESTRUCT_SWING
+  - name: KHY_DESTRUCT_SWING
     range: m/s[@frame]
     does: crane ball swing for the clip; 7+ m/s cuts
 proof: [showcase/physics/task144/, showcase/physics/task144c/]
@@ -37,7 +37,7 @@ Rifle hit 0.65 ms average, 2.63 ms worst in the cloud (PC worst 1.43 ms); a ball
 
 ## Lesson 144 (tested)
 
-Swapping a shared helper (ScriptBreakables crumble's clipSolid for kke::clipSolid) silently changed 132b's
+Swapping a shared helper (ScriptBreakables crumble's clipSolid for khy::clipSolid) silently changed 132b's
 crumbs and the implosion heap took 10 s instead of 6 s to go quiet; only the 5-way Demolition test caught
 it. Bisect by commit, keep 132b's own clip.
 

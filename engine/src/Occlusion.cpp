@@ -1,9 +1,9 @@
-#include "kke/Occlusion.h"
+#include "khy/Occlusion.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 glm::uvec2 depthMapSize(uint32_t w, uint32_t h) {
     return glm::uvec2((w + DepthMap::kCell - 1) / DepthMap::kCell, (h + DepthMap::kCell - 1) / DepthMap::kCell);
@@ -51,4 +51,4 @@ bool occludedBy(const DepthMap& map, const glm::vec3& mn, const glm::vec3& mx) {
     return true;
 }
 
-} // namespace kke
+} // namespace khy

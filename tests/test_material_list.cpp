@@ -1,8 +1,8 @@
-#include "kke/MaterialList.h"
+#include "khy/MaterialList.h"
 
-#include "kke/AssetCatalog.h"
-#include "kke/ModelAsset.h"
-#include "kke/SceneLoader.h"
+#include "khy/AssetCatalog.h"
+#include "khy/ModelAsset.h"
+#include "khy/SceneLoader.h"
 
 #include <gtest/gtest.h>
 
@@ -51,10 +51,10 @@ const char* kList =
     "            Albedo: Nature_Texture_01.png (_Albedo_Map)\r\n"
     "            Emission: Nature_Emissive_01.png (_Emission_Map)\r\n";
 
-kke::MaterialList parsed() {
-    kke::MaterialList list;
+khy::MaterialList parsed() {
+    khy::MaterialList list;
     std::istringstream in(kList);
-    kke::parseMaterialList(in, list);
+    khy::parseMaterialList(in, list);
     return list;
 }
 
@@ -83,10 +83,10 @@ fs::path writeTreeObj(const fs::path& dir) {
     return dir / "SM_Env_Tree_01.obj";
 }
 
-std::vector<std::string> partNames(const kke::ModelData& m) {
+std::vector<std::string> partNames(const khy::ModelData& m) {
     std::vector<std::string> names;
     names.reserve(m.meshes.size());
-    for (const kke::ModelMesh& mesh : m.meshes) names.push_back(mesh.name);
+    for (const khy::ModelMesh& mesh : m.meshes) names.push_back(mesh.name);
     std::sort(names.begin(), names.end());
     return names;
 }
@@ -94,93 +94,93 @@ std::vector<std::string> partNames(const kke::ModelData& m) {
 } // namespace
 
 TEST(MaterialList, ParsesMeshesSlotsAndTextures) {
-    const kke::MaterialList list = parsed();
+    const khy::MaterialList list = parsed();
     EXPECT_EQ(list.prefabs, 3u);
     EXPECT_EQ(list.meshes.size(), 6u);
-    const auto* lod0 = kke::findMaterialListMesh(list, "SM_Env_Tree_01_LOD0");
+    const auto* lod0 = khy::findMaterialListMesh(list, "SM_Env_Tree_01_LOD0");
     ASSERT_NE(lod0, nullptr);
     ASSERT_EQ(lod0->size(), 1u); // the _Alt prefab's repeat of it is not added
     EXPECT_EQ(lod0->front().name, "Tree_Mat_03");
     ASSERT_EQ(lod0->front().textures.size(), 3u);
     EXPECT_EQ(lod0->front().textures[0].first, "_Leaf_Texture");
     EXPECT_EQ(lod0->front().textures[0].second, "leafPatch_04.tga");
-    const auto* plain = kke::findMaterialListMesh(list, "sm_env_rock_plain_01"); // any case
+    const auto* plain = khy::findMaterialListMesh(list, "sm_env_rock_plain_01"); // any case
     ASSERT_NE(plain, nullptr);
     EXPECT_TRUE(plain->front().textures.empty());
 }
 
 TEST(MaterialList, PicksTheImageForEachHalf) {
-    const kke::MaterialList list = parsed();
-    const auto& tree = kke::findMaterialListMesh(list, "SM_Env_Tree_01_LOD0")->front();
-    EXPECT_EQ(kke::materialListTexture(tree, kke::FoliagePart::Leaves), "leafPatch_04.tga");
-    EXPECT_EQ(kke::materialListTexture(tree, kke::FoliagePart::Trunk), "Nature_Texture_01.png");
-    EXPECT_EQ(kke::materialListTexture(tree, kke::FoliagePart::Unknown), "leafPatch_04.tga");
-    const auto& branches = kke::findMaterialListMesh(list, "SM_Env_Tree_01_Branches_LOD0")->front();
-    EXPECT_EQ(kke::materialListTexture(branches, kke::FoliagePart::Trunk), "Branches_01.tga");
-    const auto& crate = kke::findMaterialListMesh(list, "SM_Env_Crate_01")->front();
-    EXPECT_EQ(kke::materialListTexture(crate, kke::FoliagePart::Unknown), "Nature_Texture_01.png");
+    const khy::MaterialList list = parsed();
+    const auto& tree = khy::findMaterialListMesh(list, "SM_Env_Tree_01_LOD0")->front();
+    EXPECT_EQ(khy::materialListTexture(tree, khy::FoliagePart::Leaves), "leafPatch_04.tga");
+    EXPECT_EQ(khy::materialListTexture(tree, khy::FoliagePart::Trunk), "Nature_Texture_01.png");
+    EXPECT_EQ(khy::materialListTexture(tree, khy::FoliagePart::Unknown), "leafPatch_04.tga");
+    const auto& branches = khy::findMaterialListMesh(list, "SM_Env_Tree_01_Branches_LOD0")->front();
+    EXPECT_EQ(khy::materialListTexture(branches, khy::FoliagePart::Trunk), "Branches_01.tga");
+    const auto& crate = khy::findMaterialListMesh(list, "SM_Env_Crate_01")->front();
+    EXPECT_EQ(khy::materialListTexture(crate, khy::FoliagePart::Unknown), "Nature_Texture_01.png");
     // Triplanar maps aren't UV-mapped; a slot with none draws none.
-    EXPECT_EQ(kke::materialListTexture(kke::findMaterialListMesh(list, "SM_Env_Rock_01")->front(), kke::FoliagePart::Unknown), "");
-    EXPECT_EQ(kke::materialListTexture(kke::findMaterialListMesh(list, "SM_Env_Rock_Plain_01")->front(), kke::FoliagePart::Unknown), "");
+    EXPECT_EQ(khy::materialListTexture(khy::findMaterialListMesh(list, "SM_Env_Rock_01")->front(), khy::FoliagePart::Unknown), "");
+    EXPECT_EQ(khy::materialListTexture(khy::findMaterialListMesh(list, "SM_Env_Rock_Plain_01")->front(), khy::FoliagePart::Unknown), "");
 }
 
 TEST(MaterialList, CoarserLevelsFallBackToTheFinestListed) {
-    const kke::MaterialList list = parsed();
-    EXPECT_EQ(kke::findMaterialListMesh(list, "SM_Env_Tree_01_LOD2"), kke::findMaterialListMesh(list, "SM_Env_Tree_01_LOD0"));
-    EXPECT_EQ(kke::findMaterialListMesh(list, "SM_Env_Tree_01_Branches_LOD1"), kke::findMaterialListMesh(list, "SM_Env_Tree_01_Branches_LOD0"));
-    EXPECT_EQ(kke::findMaterialListMesh(list, "SM_Env_Bush_01_LOD0"), nullptr);
-    EXPECT_EQ(kke::findMaterialListMesh(list, "SM_Env_Bush_01"), nullptr);
+    const khy::MaterialList list = parsed();
+    EXPECT_EQ(khy::findMaterialListMesh(list, "SM_Env_Tree_01_LOD2"), khy::findMaterialListMesh(list, "SM_Env_Tree_01_LOD0"));
+    EXPECT_EQ(khy::findMaterialListMesh(list, "SM_Env_Tree_01_Branches_LOD1"), khy::findMaterialListMesh(list, "SM_Env_Tree_01_Branches_LOD0"));
+    EXPECT_EQ(khy::findMaterialListMesh(list, "SM_Env_Bush_01_LOD0"), nullptr);
+    EXPECT_EQ(khy::findMaterialListMesh(list, "SM_Env_Bush_01"), nullptr);
 }
 
 TEST(ModelAsset, AuthoredLodNames) {
     int level = 0;
-    EXPECT_EQ(kke::authoredLodBase("SM_Env_Tree_01_LOD2", &level), "SM_Env_Tree_01");
+    EXPECT_EQ(khy::authoredLodBase("SM_Env_Tree_01_LOD2", &level), "SM_Env_Tree_01");
     EXPECT_EQ(level, 2);
-    EXPECT_EQ(kke::authoredLodBase("SM_Env_Tree_01_Branches_lod0", &level), "SM_Env_Tree_01_Branches");
+    EXPECT_EQ(khy::authoredLodBase("SM_Env_Tree_01_Branches_lod0", &level), "SM_Env_Tree_01_Branches");
     EXPECT_EQ(level, 0);
-    EXPECT_EQ(kke::authoredLodBase("SM_Env_Tree_01", &level), "SM_Env_Tree_01");
+    EXPECT_EQ(khy::authoredLodBase("SM_Env_Tree_01", &level), "SM_Env_Tree_01");
     EXPECT_EQ(level, -1);
-    EXPECT_EQ(kke::authoredLodBase("SM_Env_Tree_01_LOD", &level), "SM_Env_Tree_01_LOD");
+    EXPECT_EQ(khy::authoredLodBase("SM_Env_Tree_01_LOD", &level), "SM_Env_Tree_01_LOD");
     EXPECT_EQ(level, -1);
-    EXPECT_EQ(kke::authoredLodBase("SM_Prop_Block_01", &level), "SM_Prop_Block_01");
+    EXPECT_EQ(khy::authoredLodBase("SM_Prop_Block_01", &level), "SM_Prop_Block_01");
     EXPECT_EQ(level, -1);
-    EXPECT_EQ(kke::authoredLodBase("_LOD1", &level), "_LOD1"); // no name before it
+    EXPECT_EQ(khy::authoredLodBase("_LOD1", &level), "_LOD1"); // no name before it
     EXPECT_EQ(level, -1);
 }
 
 TEST(ModelAsset, KeepsOnlyTheFinestAuthoredLod) {
-    const fs::path dir = tempDir("kke_tree_lods");
+    const fs::path dir = tempDir("khy_tree_lods");
     const std::string path = writeTreeObj(dir).string();
-    const kke::ModelData finest = kke::loadModel(path);
+    const khy::ModelData finest = khy::loadModel(path);
     EXPECT_EQ(partNames(finest), (std::vector<std::string>{ "Pebble", "SM_Env_Tree_01_Branches_LOD0", "SM_Env_Tree_01_LOD0" }));
     EXPECT_EQ(finest.triangleCount(), 2u + 1u + 1u + 1u);
     EXPECT_NEAR(finest.boundsMax.y, 3.0f, 1e-4f); // bounds of the parts kept
-    kke::ModelLoadOptions all;
+    khy::ModelLoadOptions all;
     all.finestAuthoredLod = false;
-    EXPECT_EQ(kke::loadModel(path, all).meshes.size(), 6u);
+    EXPECT_EQ(khy::loadModel(path, all).meshes.size(), 6u);
     fs::remove_all(dir);
 }
 
 TEST(ModelAsset, SplitsFoliageByVertexColourAndTexturesEachHalf) {
-    const fs::path dir = tempDir("kke_tree_foliage");
+    const fs::path dir = tempDir("khy_tree_foliage");
     const std::string path = writeTreeObj(dir).string();
-    kke::ModelLoadOptions opts;
+    khy::ModelLoadOptions opts;
     opts.splitFoliage = true;
-    opts.textureForMesh = [](const std::string& mesh, kke::FoliagePart part) -> kke::MeshTexture {
-        if (mesh == "SM_Env_Tree_01_LOD0") return part == kke::FoliagePart::Leaves ? kke::MeshTexture{ "/leaf.tga", true, {} } : kke::MeshTexture{ "/atlas.png", false, {} };
+    opts.textureForMesh = [](const std::string& mesh, khy::FoliagePart part) -> khy::MeshTexture {
+        if (mesh == "SM_Env_Tree_01_LOD0") return part == khy::FoliagePart::Leaves ? khy::MeshTexture{ "/leaf.tga", true, {} } : khy::MeshTexture{ "/atlas.png", false, {} };
         if (mesh == "SM_Env_Tree_01_Branches_LOD0") return { "/branches.tga", false, {} };
         return {};
     };
-    const kke::ModelData m = kke::loadModel(path, opts);
-    const kke::ModelMesh* leaves = nullptr;
-    const kke::ModelMesh* trunk = nullptr;
-    for (const kke::ModelMesh& mesh : m.meshes) {
+    const khy::ModelData m = khy::loadModel(path, opts);
+    const khy::ModelMesh* leaves = nullptr;
+    const khy::ModelMesh* trunk = nullptr;
+    for (const khy::ModelMesh& mesh : m.meshes) {
         if (mesh.name != "SM_Env_Tree_01_LOD0") continue;
-        (mesh.foliage == kke::FoliagePart::Leaves ? leaves : trunk) = &mesh;
+        (mesh.foliage == khy::FoliagePart::Leaves ? leaves : trunk) = &mesh;
     }
     ASSERT_NE(leaves, nullptr);
     ASSERT_NE(trunk, nullptr);
-    EXPECT_EQ(trunk->foliage, kke::FoliagePart::Trunk);
+    EXPECT_EQ(trunk->foliage, khy::FoliagePart::Trunk);
     EXPECT_EQ(leaves->indices.size(), 12u); // the quad, front and back
     EXPECT_EQ(trunk->indices.size(), 3u);
     EXPECT_EQ(m.materials[leaves->material].albedoTexture, "/leaf.tga");
@@ -188,7 +188,7 @@ TEST(ModelAsset, SplitsFoliageByVertexColourAndTexturesEachHalf) {
     EXPECT_EQ(m.materials[trunk->material].albedoTexture, "/atlas.png");
     EXPECT_TRUE(m.materials[leaves->material].alphaTest); // its shadow has the card's holes
     EXPECT_FALSE(m.materials[trunk->material].alphaTest);
-    for (const kke::ModelMesh& mesh : m.meshes) {
+    for (const khy::ModelMesh& mesh : m.meshes) {
         if (mesh.name == "SM_Env_Tree_01_Branches_LOD0") {
             EXPECT_EQ(m.materials[mesh.material].albedoTexture, "/branches.tga");
         } else if (mesh.name == "Pebble") {
@@ -199,51 +199,51 @@ TEST(ModelAsset, SplitsFoliageByVertexColourAndTexturesEachHalf) {
 }
 
 TEST(ModelAsset, TwoSidedAddsBacksOnlyWhereMissing) {
-    kke::ModelMesh card;
+    khy::ModelMesh card;
     for (glm::vec3 p : { glm::vec3(0, 0, 0), glm::vec3(1, 0, 0), glm::vec3(0, 1, 0) }) {
-        kke::ModelVertex v;
+        khy::ModelVertex v;
         v.position = p;
         v.normal = { 0, 0, 1 };
         card.vertices.push_back(v);
     }
     card.indices = { 0, 1, 2 };
-    EXPECT_EQ(kke::makeTwoSided(card), 1u);
+    EXPECT_EQ(khy::makeTwoSided(card), 1u);
     ASSERT_EQ(card.indices.size(), 6u);
     ASSERT_EQ(card.vertices.size(), 6u);
     EXPECT_EQ(card.vertices[card.indices[3]].normal, glm::vec3(0, 0, -1));
     // Front: 0 1 2; back: the same corners the other way round.
     EXPECT_EQ(card.vertices[card.indices[4]].position, glm::vec3(0, 1, 0));
     EXPECT_EQ(card.vertices[card.indices[5]].position, glm::vec3(1, 0, 0));
-    EXPECT_EQ(kke::makeTwoSided(card), 0u); // it has its backs now
+    EXPECT_EQ(khy::makeTwoSided(card), 0u); // it has its backs now
     EXPECT_EQ(card.indices.size(), 6u);
 }
 
 TEST(ModelAsset, ThinSheetsGetTheirBacksWhateverTheyAreCalledAndSolidThingsDoNot) {
-    auto quad = [](glm::vec3 a, glm::vec3 b, glm::vec3 c, glm::vec3 d, kke::ModelMesh& m) {
+    auto quad = [](glm::vec3 a, glm::vec3 b, glm::vec3 c, glm::vec3 d, khy::ModelMesh& m) {
         const uint32_t base = static_cast<uint32_t>(m.vertices.size());
         for (glm::vec3 p : { a, b, c, d }) {
-            kke::ModelVertex v;
+            khy::ModelVertex v;
             v.position = p;
             v.normal = { 0, 0, 1 };
             m.vertices.push_back(v);
         }
         m.indices.insert(m.indices.end(), { base, base + 1, base + 2, base, base + 2, base + 3 });
     };
-    kke::ModelData wall; // 3 m x 2.5 m plane, one sided
+    khy::ModelData wall; // 3 m x 2.5 m plane, one sided
     wall.meshes.resize(1);
     quad({ 0, 0, 0 }, { 3, 0, 0 }, { 3, 2.5f, 0 }, { 0, 2.5f, 0 }, wall.meshes[0]);
-    EXPECT_EQ(kke::makeThinSheetsTwoSided(wall), 2u);
+    EXPECT_EQ(khy::makeThinSheetsTwoSided(wall), 2u);
     EXPECT_EQ(wall.meshes[0].indices.size(), 12u) << "the triangle count doubled";
-    kke::ModelData block; // a 1 m cube face is not a sheet
+    khy::ModelData block; // a 1 m cube face is not a sheet
     block.meshes.resize(1);
     quad({ 0, 0, 0 }, { 1, 0, 0 }, { 1, 1, 0 }, { 0, 1, 0 }, block.meshes[0]);
     quad({ 0, 0, 1 }, { 1, 0, 1 }, { 1, 1, 1 }, { 0, 1, 1 }, block.meshes[0]);
-    EXPECT_EQ(kke::makeThinSheetsTwoSided(block), 0u);
+    EXPECT_EQ(khy::makeThinSheetsTwoSided(block), 0u);
     EXPECT_EQ(block.meshes[0].indices.size(), 12u);
 }
 
 TEST(AssetCatalog, MaterialListGivesEachMeshPartItsImage) {
-    const fs::path root = tempDir("kke_catalog_material_list");
+    const fs::path root = tempDir("khy_catalog_material_list");
     const fs::path pack = root / "POLYGON_NatureBiomes_Test";
     fs::create_directories(pack / "FBX");
     fs::create_directories(pack / "Textures" / "Plants");
@@ -251,27 +251,27 @@ TEST(AssetCatalog, MaterialListGivesEachMeshPartItsImage) {
     for (const char* f : { "Textures/Plants/leafPatch_04.tga", "Textures/Plants/Branches_01.tga", "Textures/Nature_Texture_01.png" })
         std::ofstream(pack / f) << "x";
     writeTreeObj(pack / "FBX");
-    const kke::AssetCatalog c = kke::AssetCatalog::scan(root.string());
-    const kke::CatalogAsset* tree = c.find("SM_Env_Tree_01");
+    const khy::AssetCatalog c = khy::AssetCatalog::scan(root.string());
+    const khy::CatalogAsset* tree = c.find("SM_Env_Tree_01");
     ASSERT_NE(tree, nullptr);
-    const kke::CatalogPack* p = c.pack(tree->pack);
+    const khy::CatalogPack* p = c.pack(tree->pack);
     ASSERT_NE(p, nullptr);
     ASSERT_NE(p->materialList, nullptr);
     auto name = [](const std::string& s) { return fs::path(s).filename().string(); };
-    const kke::MeshTexture leaves = c.meshTexture(*tree, "SM_Env_Tree_01_LOD0", kke::FoliagePart::Leaves);
+    const khy::MeshTexture leaves = c.meshTexture(*tree, "SM_Env_Tree_01_LOD0", khy::FoliagePart::Leaves);
     EXPECT_EQ(name(leaves.image), "leafPatch_04.tga");
     EXPECT_TRUE(leaves.twoSided); // a cut-out card
-    const kke::MeshTexture trunk = c.meshTexture(*tree, "SM_Env_Tree_01_LOD0", kke::FoliagePart::Trunk);
+    const khy::MeshTexture trunk = c.meshTexture(*tree, "SM_Env_Tree_01_LOD0", khy::FoliagePart::Trunk);
     EXPECT_EQ(name(trunk.image), "Nature_Texture_01.png");
     EXPECT_FALSE(trunk.twoSided); // the pack's atlas
-    EXPECT_EQ(name(c.meshTexture(*tree, "SM_Env_Tree_01_Branches_LOD0", kke::FoliagePart::Trunk).image), "Branches_01.tga");
-    EXPECT_EQ(c.meshTexture(*tree, "SM_Env_Tree_01_LOD3", kke::FoliagePart::Leaves).image, ""); // treeCard_01.tga isn't there
-    EXPECT_EQ(c.meshTexture(*tree, "Pebble", kke::FoliagePart::Unknown).image, "");
+    EXPECT_EQ(name(c.meshTexture(*tree, "SM_Env_Tree_01_Branches_LOD0", khy::FoliagePart::Trunk).image), "Branches_01.tga");
+    EXPECT_EQ(c.meshTexture(*tree, "SM_Env_Tree_01_LOD3", khy::FoliagePart::Leaves).image, ""); // treeCard_01.tga isn't there
+    EXPECT_EQ(c.meshTexture(*tree, "Pebble", khy::FoliagePart::Unknown).image, "");
 
     // Loaded as a pack asset: leaves, trunk and branches each with their image.
-    const kke::ModelData m = kke::loadModel(tree->path, kke::packLoadOptions(c, *tree));
+    const khy::ModelData m = khy::loadModel(tree->path, khy::packLoadOptions(c, *tree));
     std::vector<std::string> textures;
-    for (const kke::ModelMesh& mesh : m.meshes)
+    for (const khy::ModelMesh& mesh : m.meshes)
         if (mesh.name != "Pebble") textures.push_back(name(m.materials[mesh.material].albedoTexture));
     std::sort(textures.begin(), textures.end());
     EXPECT_EQ(textures, (std::vector<std::string>{ "Branches_01.tga", "Nature_Texture_01.png", "leafPatch_04.tga" }));
@@ -304,20 +304,20 @@ const char* kGenericList =
     "        Slot: Generic_Brick (Uses custom shader)\r\n";
 
 TEST(MaterialList, ReadsTheBuildingPacksOneLineSlots) {
-    kke::MaterialList list;
+    khy::MaterialList list;
     std::istringstream shops(kShopsList), generic(kGenericList);
-    kke::parseMaterialList(generic, list); // the Generic list first: the Shops one still wins the wall
-    kke::parseMaterialList(shops, list);
-    const auto* wall = kke::findMaterialListMesh(list, "SM_Bld_Base_Wall_01");
+    khy::parseMaterialList(generic, list); // the Generic list first: the Shops one still wins the wall
+    khy::parseMaterialList(shops, list);
+    const auto* wall = khy::findMaterialListMesh(list, "SM_Bld_Base_Wall_01");
     ASSERT_NE(wall, nullptr);
     ASSERT_EQ(wall->size(), 2u);
     EXPECT_EQ(wall->front().name, "PolygonShops_Mat_Base_Brick_White_01");
-    EXPECT_EQ(kke::materialListTexture(wall->front(), kke::FoliagePart::Unknown), "PolygonShops_Building_Brick_White_01");
-    const auto* glass = kke::findMaterialListMesh(list, "SM_Bld_Base_Wall_Window_01_Glass");
+    EXPECT_EQ(khy::materialListTexture(wall->front(), khy::FoliagePart::Unknown), "PolygonShops_Building_Brick_White_01");
+    const auto* glass = khy::findMaterialListMesh(list, "SM_Bld_Base_Wall_Window_01_Glass");
     ASSERT_NE(glass, nullptr);
-    EXPECT_EQ(kke::materialListTexture(glass->front(), kke::FoliagePart::Unknown), ""); // "No Albedo Texture"
+    EXPECT_EQ(khy::materialListTexture(glass->front(), khy::FoliagePart::Unknown), ""); // "No Albedo Texture"
     EXPECT_FALSE(glass->front().customShader);
-    const auto* half = kke::findMaterialListMesh(list, "SM_Bld_Base_45_Wall_Half_01");
+    const auto* half = khy::findMaterialListMesh(list, "SM_Bld_Base_45_Wall_Half_01");
     ASSERT_NE(half, nullptr);
     EXPECT_EQ(half->front().name, "Generic_Brick");
     EXPECT_TRUE(half->front().customShader);
@@ -325,7 +325,7 @@ TEST(MaterialList, ReadsTheBuildingPacksOneLineSlots) {
 }
 
 TEST(AssetCatalog, ShopsWallsFindTheirBrickImages) {
-    const fs::path root = tempDir("kke_catalog_shops_bricks");
+    const fs::path root = tempDir("khy_catalog_shops_bricks");
     const fs::path pack = root / "POLYGON_Shops";
     fs::create_directories(pack / "FBX");
     fs::create_directories(pack / "Shops" / "Textures");
@@ -335,23 +335,23 @@ TEST(AssetCatalog, ShopsWallsFindTheirBrickImages) {
     for (const char* f : { "Shops/Textures/PolygonShops_Building_Brick_White_01.png", "Shops/Textures/PolygonShops_Texture_01_A.png", "Generic/Textures/Generic_Brick.png" })
         std::ofstream(pack / f) << "x";
     writeTreeObj(pack / "FBX");
-    const kke::AssetCatalog c = kke::AssetCatalog::scan(root.string());
-    const kke::CatalogAsset* any = c.find("SM_Env_Tree_01");
+    const khy::AssetCatalog c = khy::AssetCatalog::scan(root.string());
+    const khy::CatalogAsset* any = c.find("SM_Env_Tree_01");
     ASSERT_NE(any, nullptr);
-    const kke::CatalogPack* p = c.pack(any->pack);
+    const khy::CatalogPack* p = c.pack(any->pack);
     ASSERT_NE(p, nullptr);
     ASSERT_NE(p->materialList, nullptr) << "the lists one folder down are read";
     auto name = [](const std::string& s) { return fs::path(s).filename().string(); };
     // The plain wall: both slots the white brick (named without ".png").
-    const kke::MeshTexture wall = c.meshTexture(*any, "SM_Bld_Base_Wall_01", kke::FoliagePart::Unknown);
+    const khy::MeshTexture wall = c.meshTexture(*any, "SM_Bld_Base_Wall_01", khy::FoliagePart::Unknown);
     EXPECT_EQ(name(wall.image), "PolygonShops_Building_Brick_White_01.png");
     // A window wall: atlas and brick differ, so the part is left to the atlas; its brick slot still names the image.
-    EXPECT_EQ(c.meshTexture(*any, "SM_Bld_Base_Wall_Window_01", kke::FoliagePart::Unknown).image, "");
-    const auto* window = kke::findMaterialListMesh(*p->materialList, "SM_Bld_Base_Wall_Window_01");
+    EXPECT_EQ(c.meshTexture(*any, "SM_Bld_Base_Wall_Window_01", khy::FoliagePart::Unknown).image, "");
+    const auto* window = khy::findMaterialListMesh(*p->materialList, "SM_Bld_Base_Wall_Window_01");
     ASSERT_NE(window, nullptr);
-    EXPECT_EQ(name(kke::materialListImage(*p, (*window)[1], kke::FoliagePart::Unknown)), "PolygonShops_Building_Brick_White_01.png");
+    EXPECT_EQ(name(khy::materialListImage(*p, (*window)[1], khy::FoliagePart::Unknown)), "PolygonShops_Building_Brick_White_01.png");
     // A Generic-only part: "Generic_Brick (Uses custom shader)" is Generic/Textures/Generic_Brick.png.
-    EXPECT_EQ(name(c.meshTexture(*any, "SM_Bld_Base_45_Wall_Half_01", kke::FoliagePart::Unknown).image), "Generic_Brick.png");
+    EXPECT_EQ(name(c.meshTexture(*any, "SM_Bld_Base_45_Wall_Half_01", khy::FoliagePart::Unknown).image), "Generic_Brick.png");
     fs::remove_all(root);
 }
 
@@ -360,7 +360,7 @@ TEST(AssetCatalog, ShopsWallsFindTheirBrickImages) {
 // by then (SIGSEGV in AssetCatalog::pack). Options from the shared_ptr
 // overload keep their catalog, so a load after it left scope looks the same.
 TEST(AssetCatalog, KeptPackOptionsOutliveTheirCatalog) {
-    const fs::path root = tempDir("kke_catalog_kept_options");
+    const fs::path root = tempDir("khy_catalog_kept_options");
     const fs::path pack = root / "POLYGON_NatureBiomes_Test";
     fs::create_directories(pack / "FBX");
     fs::create_directories(pack / "Textures" / "Plants");
@@ -369,19 +369,19 @@ TEST(AssetCatalog, KeptPackOptionsOutliveTheirCatalog) {
         std::ofstream(pack / f) << "x";
     writeTreeObj(pack / "FBX");
     std::string path;
-    kke::ModelLoadOptions kept;
+    khy::ModelLoadOptions kept;
     {
-        const auto c = std::make_shared<const kke::AssetCatalog>(kke::AssetCatalog::scan(root.string()));
-        const kke::CatalogAsset* tree = c->find("SM_Env_Tree_01");
+        const auto c = std::make_shared<const khy::AssetCatalog>(khy::AssetCatalog::scan(root.string()));
+        const khy::CatalogAsset* tree = c->find("SM_Env_Tree_01");
         ASSERT_NE(tree, nullptr);
         path = tree->path;
-        kept = kke::packLoadOptions(c, *tree);
+        kept = khy::packLoadOptions(c, *tree);
         ASSERT_TRUE(kept.textureForMesh);
     } // the only catalog handle the caller had is gone
     auto name = [](const std::string& s) { return fs::path(s).filename().string(); };
-    const kke::ModelData m = kke::loadModel(path, kept);
+    const khy::ModelData m = khy::loadModel(path, kept);
     std::vector<std::string> textures;
-    for (const kke::ModelMesh& mesh : m.meshes)
+    for (const khy::ModelMesh& mesh : m.meshes)
         if (mesh.name != "Pebble") textures.push_back(name(m.materials[mesh.material].albedoTexture));
     std::sort(textures.begin(), textures.end());
     EXPECT_EQ(textures, (std::vector<std::string>{ "Branches_01.tga", "Nature_Texture_01.png", "leafPatch_04.tga" }));
@@ -393,7 +393,7 @@ TEST(AssetCatalog, KeptPackOptionsOutliveTheirCatalog) {
 // image that isn't the atlas (a cut-out, from both sides); untextured glass looks like glass, not an atlas patch; a
 // skinned vehicle (SK_) finds its static name's (SM_) entry.
 TEST(AssetCatalog, AFenceWiresUntexturedMaterialGetsItsCutOutImage) {
-    const fs::path root = tempDir("kke_catalog_fence");
+    const fs::path root = tempDir("khy_catalog_fence");
     const fs::path pack = root / "POLYGON_Construction_Test";
     fs::create_directories(pack / "FBX");
     fs::create_directories(pack / "Textures");
@@ -424,21 +424,21 @@ TEST(AssetCatalog, AFenceWiresUntexturedMaterialGetsItsCutOutImage) {
                                                              "v 0 0 0\nv 1 0 0\nv 0 1 0\nv 0 0 1\nv 1 0 1\nv 0 1 1\nvt 0 0\nvt 1 0\nvt 0 1\n"
                                                              "o SK_Veh_Pickup_01\nusemtl PolygonConstruction_Mat_01_A\nf 1/1 2/2 3/3\n"
                                                              "usemtl Glass\nf 4/1 5/2 6/3\n";
-    const kke::AssetCatalog c = kke::AssetCatalog::scan(root.string());
+    const khy::AssetCatalog c = khy::AssetCatalog::scan(root.string());
     auto name = [](const std::string& s) { return fs::path(s).filename().string(); };
 
-    const kke::CatalogAsset* fence = c.find("SM_Prop_Fence_Wire_01");
+    const khy::CatalogAsset* fence = c.find("SM_Prop_Fence_Wire_01");
     ASSERT_NE(fence, nullptr);
-    const kke::MeshTexture slots = c.meshTexture(*fence, "SM_Prop_Fence_Wire_01", kke::FoliagePart::Unknown);
+    const khy::MeshTexture slots = c.meshTexture(*fence, "SM_Prop_Fence_Wire_01", khy::FoliagePart::Unknown);
     EXPECT_EQ(slots.image, "");
     ASSERT_EQ(slots.slots.size(), 2u);
     EXPECT_TRUE(slots.slots[0].atlas);
     EXPECT_FALSE(slots.slots[1].atlas);
-    const kke::ModelData f = kke::loadModel(fence->path, kke::packLoadOptions(c, *fence));
+    const khy::ModelData f = khy::loadModel(fence->path, khy::packLoadOptions(c, *fence));
     ASSERT_EQ(f.meshes.size(), 2u);
     int wire = 0, posts = 0;
-    for (const kke::ModelMesh& mesh : f.meshes) {
-        const kke::ModelMaterial& mat = f.materials[mesh.material];
+    for (const khy::ModelMesh& mesh : f.meshes) {
+        const khy::ModelMaterial& mat = f.materials[mesh.material];
         if (name(mat.albedoTexture) == "Fence_Alpha.tga") {
             ++wire;
             EXPECT_TRUE(mat.alphaTest);
@@ -451,12 +451,12 @@ TEST(AssetCatalog, AFenceWiresUntexturedMaterialGetsItsCutOutImage) {
     EXPECT_EQ(wire, 1);
     EXPECT_EQ(posts, 1);
 
-    const kke::CatalogAsset* pickup = c.find("SK_Veh_Pickup_01");
+    const khy::CatalogAsset* pickup = c.find("SK_Veh_Pickup_01");
     ASSERT_NE(pickup, nullptr);
-    ASSERT_NE(kke::findMaterialListMesh(*c.pack(pickup->pack)->materialList, "SK_Veh_Pickup_01"), nullptr) << "SK_ finds the SM_ entry";
-    const kke::ModelData v = kke::loadModel(pickup->path, kke::packLoadOptions(c, *pickup));
+    ASSERT_NE(khy::findMaterialListMesh(*c.pack(pickup->pack)->materialList, "SK_Veh_Pickup_01"), nullptr) << "SK_ finds the SM_ entry";
+    const khy::ModelData v = khy::loadModel(pickup->path, khy::packLoadOptions(c, *pickup));
     bool glass = false;
-    for (const kke::ModelMaterial& mat : v.materials)
+    for (const khy::ModelMaterial& mat : v.materials)
         if (mat.name == "Glass") {
             glass = true;
             EXPECT_EQ(mat.albedoTexture, "") << "not the atlas";

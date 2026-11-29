@@ -1,9 +1,9 @@
 # Motion matching: the clip picks itself
 
-`kke::mm` (`engine/include/kke/MotionMatching.h`) plays a character without a graph of states and blends. Every frame
+`khy::mm` (`engine/include/khy/MotionMatching.h`) plays a character without a graph of states and blends. Every frame
 of a set of clips goes into a **database**, described by a few numbers. While the game runs, a few times a second it
 looks for the frame that best fits **the pose the character is in now** plus **the path the player asks for**, and
-jumps there. Inertialization ([kke/Inertialization.h](../engine/include/kke/Inertialization.h)) covers each jump, so it
+jumps there. Inertialization ([khy/Inertialization.h](../engine/include/khy/Inertialization.h)) covers each jump, so it
 does not pop. Add a clip and it is a new choice; nothing has to be wired by hand.
 
 It is pure CPU and deterministic, like the [animation player](ANIMATION_PLAYER.md): no clocks, no randomness, so the
@@ -85,7 +85,7 @@ offset back and lets it die out.
 
 **No foot through the floor.** That blend can bend a leg for a moment so the toes go under the ground: from a jog into
 a sprint, the UAL mannequin's toes went 15 cm under it. Every animated character is kept out of the floor (task 46d-e,
-`kke/FootFloor.h`, the body rule "no clipping"): after its player poses it, the hips are raised just enough that
+`khy/FootFloor.h`, the body rule "no clipping"): after its player poses it, the hips are raised just enough that
 neither foot's ankle nor ball is lower than the model's clips ever put it. `anim.matchInfo(...).lift` says how much
 (at most about 10 cm, for a frame or two after a jump); `anim.feetAboveFloor(inst, false)` turns it off for one
 character. A matcher used on its own in C++ has `mm::keepFeetAboveFloor(model, db, pose)` (task 46d-d).
@@ -93,19 +93,19 @@ character. A matcher used on its own in C++ has `mm::keepFeetAboveFloor(model, d
 ## In C++
 
 ```cpp
-kke::mm::Database db;
+khy::mm::Database db;
 std::string error;
-db.build(set, model, kke::mm::DatabaseOptions{}, error); // all clips; or options.clips = {...}
-kke::mm::Matcher matcher;
+db.build(set, model, khy::mm::DatabaseOptions{}, error); // all clips; or options.clips = {...}
+khy::mm::Matcher matcher;
 matcher.start(set, db);
 // every frame
 matcher.setGoal(velocityInCharacterSpace, facingInCharacterSpace);
 matcher.update(dt, pose);         // the pose to show; matcher.travel() is how far to move
-kke::mm::keepFeetAboveFloor(model, db, pose); // no toes under the floor after a jump
+khy::mm::keepFeetAboveFloor(model, db, pose); // no toes under the floor after a jump
 ```
 
 `AnimPlayer::customState(key, source, length, travel)` plays it on a player, with its travel as the player's root
-motion (that is what `anim.match` does). `kke::watch::add(name, matcher, instance)` shows a matcher of your own in the
+motion (that is what `anim.match` does). `khy::watch::add(name, matcher, instance)` shows a matcher of your own in the
 Matching tab.
 
 ## Limits
@@ -127,4 +127,4 @@ Ideas only; no code was copied.
   *Spring-It-On: The Game Developer's Spring-Roll-Call*, 2021): this feature layout, normalising each group by its
   spread, and predicting the asked-for path with a spring. The learned (neural network) part is not used.
 - David Bollo, *Inertialization: High-Performance Animation Transitions in Gears of War*, GDC 2018: the jump, through
-  `kke/Inertialization.h`.
+  `khy/Inertialization.h`.

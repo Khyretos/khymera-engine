@@ -25,11 +25,11 @@ The player had Play and Stop only. The report that Stop deleted a sound could no
 
 ## The fix
 
-`engine/include/kke/AudioMixer.h` (`kMinPitch`, `kMaxPitch`), `engine/src/AudioMixer.cpp`, `engine/src/modules/EditorMediaUi.cpp` (the Speed field), `docs/AUDIO.md`, `tests/test_audio.cpp` (10x is accepted, 0.001 clamps to 0.05).
+`engine/include/khy/AudioMixer.h` (`kMinPitch`, `kMaxPitch`), `engine/src/AudioMixer.cpp`, `engine/src/modules/EditorMediaUi.cpp` (the Speed field), `docs/AUDIO.md`, `tests/test_audio.cpp` (10x is accepted, 0.001 clamps to 0.05).
 
 ## How to check it
 
-`kke_tests --gtest_filter='AudioMixer.*'`; in the editor double-click a sound, drag Speed to 10 and press Play.
+`khy_tests --gtest_filter='AudioMixer.*'`; in the editor double-click a sound, drag Speed to 10 and press Play.
 
 ## Lesson
 

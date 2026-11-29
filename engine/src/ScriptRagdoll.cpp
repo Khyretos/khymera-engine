@@ -1,16 +1,16 @@
-// Credit: see kke/ScriptRagdoll.h.
+// Credit: see khy/ScriptRagdoll.h.
 #include <cstdio>
 #include <cstdlib>
-// ragdoll.*: powered ragdolls for Lua (task 196). kke/ScriptRagdoll.h says how it is used.
-#include "kke/ScriptRagdoll.h"
+// ragdoll.*: powered ragdolls for Lua (task 196). khy/ScriptRagdoll.h says how it is used.
+#include "khy/ScriptRagdoll.h"
 
-#include "kke/AnimRig.h"
-#include "kke/Capabilities.h"
-#include "kke/DataFile.h"
-#include "kke/Log.h"
-#include "kke/LuaAux.h"
-#include "kke/ScriptVM.h"
-#include "kke/modules/ModelModule.h"
+#include "khy/AnimRig.h"
+#include "khy/Capabilities.h"
+#include "khy/DataFile.h"
+#include "khy/Log.h"
+#include "khy/LuaAux.h"
+#include "khy/ScriptVM.h"
+#include "khy/modules/ModelModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -21,7 +21,7 @@
 #include <cmath>
 #include <system_error>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -537,7 +537,7 @@ void ScriptRagdoll::update(float dt) {
             continue;
         }
         physics->driveRagdoll(b.handle, b.powered.drive());
-        if (std::getenv("KKE_RISE_TRACE") && b.powered.state() == PoweredRagdoll::State::Rising) {
+        if (std::getenv("KHY_RISE_TRACE") && b.powered.state() == PoweredRagdoll::State::Rising) {
             const RagdollDrive dd = b.powered.drive();
             const size_t pi = static_cast<size_t>(b.powered.pelvisIndex());
             std::fprintf(stderr, "[rise] t=%.3f pelvisY=%.3f targetY=%.3f assist=%.2f str0=%.2f\n", b.powered.stateTime(), bodies[pi][3].y, dd.targets[pi][3].y, dd.assist, dd.jointStrength.empty() ? 0.f : dd.jointStrength[0]);
@@ -790,4 +790,4 @@ void ScriptRagdoll::bind(ScriptVM& vm, std::function<ModelModule*()> models, std
     });
 }
 
-} // namespace kke
+} // namespace khy

@@ -2,12 +2,12 @@
 // beside the scripts and made again by every run of the game. docs/TWO_D.md "Project tilemaps".
 // Credit: original (the data shape follows the editor's own tilemap_edits.json, ScriptTwoD.cpp).
 #include "AssetImage.h"
-#include "kke/Isolation.h"
-#include "kke/ScriptTwoD.h"
+#include "khy/Isolation.h"
+#include "khy/ScriptTwoD.h"
 
-#include "kke/DevTools.h"
-#include "kke/Gen.h"
-#include "kke/Log.h"
+#include "khy/DevTools.h"
+#include "khy/Gen.h"
+#include "khy/Log.h"
 
 #include <stb_image.h>
 
@@ -21,7 +21,7 @@
 #include <numeric>
 #include <system_error>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -40,8 +40,8 @@ bool goodName(const std::string& n) {
 } // namespace
 
 std::filesystem::path ScriptTwoD::projectFolder() const {
-    // The editor sets KKE_PROJECT_DIR for the project it opened (the Projects page, ./kke open); else the scripts' folder's parent.
-    if (const char* project = dev::env("KKE_PROJECT_DIR"); project && *project) return std::filesystem::path(project);
+    // The editor sets KHY_PROJECT_DIR for the project it opened (the Projects page, ./khy open); else the scripts' folder's parent.
+    if (const char* project = dev::env("KHY_PROJECT_DIR"); project && *project) return std::filesystem::path(project);
     if (searchDirs.empty()) return std::filesystem::path(".");
     const std::filesystem::path scripts = searchDirs.front();
     return scripts.filename() == "scripts" && scripts.has_parent_path() ? scripts.parent_path() : scripts;
@@ -170,12 +170,12 @@ bool ScriptTwoD::saveProject(std::string* where, std::string* error) const {
                              { "enemyCells", cells(d.enemies) }, { "coinCells", cells(d.coinCells) } });
     }
     const std::filesystem::path file = projectFile();
-    kke::isolation::ofstream out(file);
+    khy::isolation::ofstream out(file);
     if (!out) {
         if (error) *error = "cannot write " + file.string();
         return false;
     }
-    out << nlohmann::json{ { "format", "kke-twod-project-1" }, { "atlases", atlases }, { "maps", maps }, { "dungeons", dungeons }, { "pixelsPerUnit", m_pixelsPerUnit } }.dump(1);
+    out << nlohmann::json{ { "format", "khy-twod-project-1" }, { "atlases", atlases }, { "maps", maps }, { "dungeons", dungeons }, { "pixelsPerUnit", m_pixelsPerUnit } }.dump(1);
     if (where) *where = file.string();
     return true;
 }
@@ -188,8 +188,8 @@ bool ScriptTwoD::loadProject(std::string* error) {
     try {
         std::ifstream in(file);
         const nlohmann::json j = nlohmann::json::parse(in);
-        if (j.value("format", std::string()) != "kke-twod-project-1") {
-            if (error) *error = file.string() + ": not a twod_project.json this engine knows (format kke-twod-project-1)";
+        if (j.value("format", std::string()) != "khy-twod-project-1") {
+            if (error) *error = file.string() + ": not a twod_project.json this engine knows (format khy-twod-project-1)";
             return false;
         }
         if (const float ppu = j.value("pixelsPerUnit", 0.0f); ppu > 0.0f) m_pixelsPerUnit = ppu;
@@ -657,4 +657,4 @@ void ScriptTwoD::restoreProjectDungeon(const std::string& name, const DungeonSna
             if (pm.name == name) makeIsoView(pm.id);
 }
 
-} // namespace kke
+} // namespace khy

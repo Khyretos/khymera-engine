@@ -3,21 +3,21 @@
 // wakes, World.cpp the islands, SeaNet.cpp sailing online.
 
 #include "SeaDemoModule.h"
-#include "kke/Parse.h"
+#include "khy/Parse.h"
 
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/EngineSettings.h"
-#include "kke/Log.h"
-#include "kke/Mesh.h"
-#include "kke/Picking.h"
-#include "kke/modules/DemoControlsModule.h"
-#include "kke/modules/DemoPanelModule.h"
-#include "kke/modules/GameShellModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/LobbyModule.h"
-#include "kke/modules/NetModule.h"
-#include "kke/modules/PhysicsModule.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/EngineSettings.h"
+#include "khy/Log.h"
+#include "khy/Mesh.h"
+#include "khy/Picking.h"
+#include "khy/modules/DemoControlsModule.h"
+#include "khy/modules/DemoPanelModule.h"
+#include "khy/modules/GameShellModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/LobbyModule.h"
+#include "khy/modules/NetModule.h"
+#include "khy/modules/PhysicsModule.h"
 
 #include <cstring>
 #include <glm/gtc/matrix_transform.hpp>
@@ -28,7 +28,7 @@
 #include <cstdlib>
 #include <string_view>
 
-namespace kke_sea {
+namespace khy_sea {
 
 namespace {
 
@@ -54,7 +54,7 @@ const int kLobbyShips[] = { 3, 2, 4, 1, 0 };
 constexpr float kRespawnTime = 6.0f;
 constexpr float kEnemyRespawnTime = 9.0f;
 
-void appendUnitBox(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, const glm::vec3& color) {
+void appendUnitBox(std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx, const glm::vec3& color) {
     const glm::vec3 normals[6] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
     for (const glm::vec3& n : normals) {
         const glm::vec3 u = std::abs(n.y) > 0.5f ? glm::vec3(1, 0, 0) : glm::vec3(0, 1, 0);
@@ -85,12 +85,12 @@ float SeaDemoModule::random01() {
     return static_cast<float>(m_rng >> 8) * (1.0f / 16777216.0f);
 }
 
-void SeaDemoModule::init(kke::Application& app) {
+void SeaDemoModule::init(khy::Application& app) {
     m_app = &app;
-    m_models = app.getModule<kke::ModelModule>();
-    m_lobby = app.getModule<kke::LobbyModule>();
-    m_net = app.getModule<kke::NetModule>();
-    kke::Camera& cam = app.camera();
+    m_models = app.getModule<khy::ModelModule>();
+    m_lobby = app.getModule<khy::LobbyModule>();
+    m_net = app.getModule<khy::NetModule>();
+    khy::Camera& cam = app.camera();
     cam.nearPlane = 0.3f;
     cam.farPlane = 2500.0f; // the sea to the horizon
     cam.fovDegrees = 62.0f;
@@ -98,29 +98,29 @@ void SeaDemoModule::init(kke::Application& app) {
     m_library.load(app, m_models);
     // 256 x 256 cells: 0.8 m ones over the middle 100 m (every wave the
     // ships float on), growing out to a 2.4 km horizon.
-    m_ocean = std::make_unique<kke::OceanRenderer>(app, 256, 200.0f, 2400.0f);
-    m_spheres = std::make_unique<kke::SphereImpostorRenderer>(app);
-    m_fx = std::make_unique<kke::ParticleEffects>(app, 9000);
+    m_ocean = std::make_unique<khy::OceanRenderer>(app, 256, 200.0f, 2400.0f);
+    m_spheres = std::make_unique<khy::SphereImpostorRenderer>(app);
+    m_fx = std::make_unique<khy::ParticleEffects>(app, 9000);
     for (const Kind& k : kKinds) {
-        std::vector<kke::Vertex> v;
+        std::vector<khy::Vertex> v;
         std::vector<uint32_t> idx;
         appendUnitBox(v, idx, k.color);
-        auto mesh = std::make_unique<kke::DynamicMeshRenderer>(app);
+        auto mesh = std::make_unique<khy::DynamicMeshRenderer>(app);
         mesh->upload(v, idx);
         m_kindMeshes.push_back(std::move(mesh));
     }
     {
-        std::vector<kke::Vertex> v;
+        std::vector<khy::Vertex> v;
         std::vector<uint32_t> idx;
         appendUnitBox(v, idx, { 0.5f, 0.34f, 0.2f });
-        m_plankMesh = std::make_unique<kke::DynamicMeshRenderer>(app);
+        m_plankMesh = std::make_unique<khy::DynamicMeshRenderer>(app);
         m_plankMesh->upload(v, idx);
     }
     m_bodies.seaFloorY = -40.0f; // deep water: a sunk man-o'-war goes all the way down
     buildWorld();
     buildPanel();
     setupNet();
-    if (auto* shell = app.getModule<kke::GameShellModule>()) {
+    if (auto* shell = app.getModule<khy::GameShellModule>()) {
         shell->onMainMenu = [this] {
             m_started = false;
             if (m_net) m_net->leave();
@@ -140,7 +140,7 @@ void SeaDemoModule::init(kke::Application& app) {
         s.toggle("Players' shots hit each other", &m_friendlyFire);
     }
     if (m_lobby) {
-        kke::Lobby& l = m_lobby->lobby();
+        khy::Lobby& l = m_lobby->lobby();
         std::vector<std::string> ships;
         for (int c : kLobbyShips) ships.push_back(shipClasses()[static_cast<size_t>(c)].name);
         l.addLookField({ "ship", "Ship", ships, {} });
@@ -169,9 +169,9 @@ void SeaDemoModule::init(kke::Application& app) {
 void SeaDemoModule::shutdown() {
     for (Ship& s : m_ships) removeArt(s);
     for (Floater& f : m_floaters)
-        for (kke::ModelModule::InstanceId id : f.instances)
+        for (khy::ModelModule::InstanceId id : f.instances)
             if (m_models) m_models->remove(id);
-    for (kke::ModelModule::InstanceId id : m_worldInstances)
+    for (khy::ModelModule::InstanceId id : m_worldInstances)
         if (m_models) m_models->remove(id);
     m_ships.clear();
     m_floaters.clear();
@@ -179,7 +179,7 @@ void SeaDemoModule::shutdown() {
     m_fx.reset();
 }
 
-void SeaDemoModule::onSettingsChanged(const kke::EngineSettings& settings) {
+void SeaDemoModule::onSettingsChanged(const khy::EngineSettings& settings) {
     m_lookSpeed = settings.controls.mouseSensitivity;
     m_invertY = settings.controls.invertY;
 }
@@ -189,7 +189,7 @@ void SeaDemoModule::onSettingsChanged(const kke::EngineSettings& settings) {
 void SeaDemoModule::reset() {
     for (Ship& s : m_ships) removeArt(s);
     for (Floater& f : m_floaters)
-        for (kke::ModelModule::InstanceId id : f.instances) m_models->remove(id);
+        for (khy::ModelModule::InstanceId id : f.instances) m_models->remove(id);
     m_ships.clear();
     m_floaters.clear();
     m_balls.clear();
@@ -209,32 +209,32 @@ void SeaDemoModule::startVoyage() {
     std::vector<int> seats = { 0 };
     std::vector<int> classes = { 3 };
     if (m_lobby) {
-        kke::Lobby& l = m_lobby->lobby();
+        khy::Lobby& l = m_lobby->lobby();
         if (m_lobby->isOpen()) {
             m_lobby->save();
             m_lobby->close();
         }
         m_lobby->applyInput();
-        if (const kke::Lobby::Option* o = l.option("mode")) m_mode = o->value;
-        if (const kke::Lobby::Option* o = l.option("enemy")) m_enemyClass = o->value;
+        if (const khy::Lobby::Option* o = l.option("mode")) m_mode = o->value;
+        if (const khy::Lobby::Option* o = l.option("enemy")) m_enemyClass = o->value;
         cpus = l.cpuCount();
         seats = l.joinedSeats();
         if (seats.empty()) seats = { 0 };
         classes.clear();
         for (int seat : seats) {
-            const kke::Lobby::Seat& st = l.seat(seat);
+            const khy::Lobby::Seat& st = l.seat(seat);
             classes.push_back(kLobbyShips[st.look.empty() ? 0 : std::clamp(st.look[0], 0, 4)]);
         }
         for (int i = 0; i < cpus; ++i) m_enemySkill.push_back(l.cpuDifficulty(i));
     } else {
         m_enemySkill = { 1, 1 };
     }
-    if (const char* m = kke::dev::env("KKE_SEA_MODE")) m_mode = std::clamp(kke::toInt(m), 0, 2);
-    if (const char* e = kke::dev::env("KKE_SEA_ENEMIES")) {
-        cpus = std::clamp(kke::toInt(e), 0, 6);
+    if (const char* m = khy::dev::env("KHY_SEA_MODE")) m_mode = std::clamp(khy::toInt(m), 0, 2);
+    if (const char* e = khy::dev::env("KHY_SEA_ENEMIES")) {
+        cpus = std::clamp(khy::toInt(e), 0, 6);
         m_enemySkill.assign(static_cast<size_t>(cpus), 1);
     }
-    if (const char* sh = kke::dev::env("KKE_SEA_SHIP")) classes[0] = std::clamp(kke::toInt(sh), 0, static_cast<int>(shipClasses().size()) - 1);
+    if (const char* sh = khy::dev::env("KHY_SEA_SHIP")) classes[0] = std::clamp(khy::toInt(sh), 0, static_cast<int>(shipClasses().size()) - 1);
     for (size_t i = 0; i < seats.size(); ++i) {
         Captain c;
         c.seat = seats[i];
@@ -261,7 +261,7 @@ void SeaDemoModule::startVoyage() {
         m_floaters.push_back(std::move(f));
     }
     updateViews();
-    kke::log::get(name())->info("{}: {} captain(s), {} enemy ship(s)", kModes[m_mode].label, m_captains.size(), m_enemyShips.size());
+    khy::log::get(name())->info("{}: {} captain(s), {} enemy ship(s)", kModes[m_mode].label, m_captains.size(), m_enemyShips.size());
 }
 
 int SeaDemoModule::spawnShip(int cls, int team, const glm::vec3& at, float heading, bool local) {
@@ -293,7 +293,7 @@ int SeaDemoModule::spawnShip(int cls, int team, const glm::vec3& at, float headi
     const glm::quat rot = glm::angleAxis(heading, glm::vec3(0, 1, 0));
     const glm::vec3 centre = at + rot * art.hullCenter;
     s.body = m_bodies.add(art.hullHalf, 470.0f, centre, rot);
-    kke::FloatingBody& b = m_bodies.bodies()[s.body];
+    khy::FloatingBody& b = m_bodies.bodies()[s.body];
     b.linearDrag = 0.35f;
     b.heaveDrag = 4.0f;
     b.angularDrag = 2.5f;
@@ -320,7 +320,7 @@ void SeaDemoModule::respawnLocal(int captain) {
     float heading = 0.6f;
     if (c.ship >= 0 && m_ships[static_cast<size_t>(c.ship)].alive && !m_ships[static_cast<size_t>(c.ship)].sinking) {
         // Changing ship: the new one takes the old one's place.
-        const kke::FloatingBody& b = m_bodies.bodies()[m_ships[static_cast<size_t>(c.ship)].body];
+        const khy::FloatingBody& b = m_bodies.bodies()[m_ships[static_cast<size_t>(c.ship)].body];
         at = glm::vec3(b.position.x, 0.5f, b.position.z);
         const glm::vec3 fwd = glm::mat3_cast(b.orientation) * glm::vec3(0, 0, 1);
         heading = std::atan2(fwd.x, fwd.z);
@@ -348,13 +348,13 @@ void SeaDemoModule::spawnArt(Ship& s) {
     // navies' colours for the enemies.
     if (!art.masts.empty()) {
         const char* flag = s.team == kPlayers ? "SM_Flag_Pirate_01" : (s.cls % 2 == 0 ? "SM_Flag_British_01" : "SM_Flag_Spanish_01");
-        if (kke::ModelModule::ModelId id = m_library.prop(flag)) s.flag = m_models->spawn(id, glm::mat4(1.0f));
+        if (khy::ModelModule::ModelId id = m_library.prop(flag)) s.flag = m_models->spawn(id, glm::mat4(1.0f));
     }
 }
 
 void SeaDemoModule::removeArt(Ship& s) {
     if (!m_models) return;
-    for (kke::ModelModule::InstanceId id : s.instances) m_models->remove(id);
+    for (khy::ModelModule::InstanceId id : s.instances) m_models->remove(id);
     s.instances.clear();
     if (s.flag) m_models->remove(s.flag);
     s.flag = 0;
@@ -370,7 +370,7 @@ glm::mat4 SeaDemoModule::shipMatrix(const Ship& s) const {
 
 float SeaDemoModule::windFactor(const Ship& s) const {
     if (!m_windMatters) return 1.0f;
-    const kke::FloatingBody& b = m_bodies.bodies()[s.body];
+    const khy::FloatingBody& b = m_bodies.bodies()[s.body];
     const glm::vec3 fwd = glm::mat3_cast(b.orientation) * glm::vec3(0, 0, 1);
     const glm::vec2 f = glm::length(glm::vec2(fwd.x, fwd.z)) > 1e-4f ? glm::normalize(glm::vec2(fwd.x, fwd.z)) : glm::vec2(0, 1);
     const glm::vec2 to(std::cos(m_windDir), std::sin(m_windDir)); // the wind blows toward (as the waves travel)
@@ -385,7 +385,7 @@ void SeaDemoModule::sailShip(Ship& s, float dt) {
     if (!s.alive || s.remote) return;
     const ShipClass& c = shipClasses()[static_cast<size_t>(s.cls)];
     const ShipArt& art = m_library.art(s.cls);
-    kke::FloatingBody& b = m_bodies.bodies()[s.body];
+    khy::FloatingBody& b = m_bodies.bodies()[s.body];
     const glm::mat3 R = glm::mat3_cast(b.orientation);
     const glm::vec3 fwd = R * glm::vec3(0, 0, 1), side = R * glm::vec3(1, 0, 0), up = R * glm::vec3(0, 1, 0);
     s.sailShown += (static_cast<float>(s.sail) * 0.5f - s.sailShown) * std::min(1.0f, dt * 0.8f); // hands on the yards: a few seconds
@@ -435,9 +435,9 @@ void SeaDemoModule::sailShip(Ship& s, float dt) {
 void SeaDemoModule::steerCaptain(Captain& c, float dt) {
     if (c.ship < 0) return;
     Ship& s = m_ships[static_cast<size_t>(c.ship)];
-    auto* in = m_app->getModule<kke::InputModule>();
+    auto* in = m_app->getModule<khy::InputModule>();
     if (!in || c.input >= in->players() || !s.alive) return;
-    const kke::InputMap& m = in->map(c.input);
+    const khy::InputMap& m = in->map(c.input);
     const ShipClass& cls = shipClasses()[static_cast<size_t>(s.cls)];
     const float steer = m.axis("sea.steer");
     s.rudder += (steer - s.rudder) * std::min(1.0f, dt * 3.0f);
@@ -465,8 +465,8 @@ void SeaDemoModule::steerCaptain(Captain& c, float dt) {
     c.elevation = aimElevation(c);
     if (c.aiming) predictArc(s, c.aimSideNow, c.elevation, c.arc);
     else c.arc.clear();
-    // KKE_SEA_SHOT=broadside (screenshots): the local ship fires once, three seconds in.
-    static const bool shotBroadside = kke::dev::env("KKE_SEA_SHOT") && std::strcmp(kke::dev::env("KKE_SEA_SHOT"), "broadside") == 0;
+    // KHY_SEA_SHOT=broadside (screenshots): the local ship fires once, three seconds in.
+    static const bool shotBroadside = khy::dev::env("KHY_SEA_SHOT") && std::strcmp(khy::dev::env("KHY_SEA_SHOT"), "broadside") == 0;
     bool shotFire = false;
     if (shotBroadside && c.input == 0 && !m_shotFired && m_started && m_time > 3.0f) shotFire = m_shotFired = true;
     if (m.pressed("sea.fire") || shotFire) fire(s, c.aimSideNow, c.elevation);
@@ -477,7 +477,7 @@ void SeaDemoModule::steerCaptain(Captain& c, float dt) {
         if (m.pressed("sea.kind" + std::to_string(k + 1))) m_kind = k;
 }
 
-// ---- the camera: a boom behind the ship (kke::CameraRig), turned with
+// ---- the camera: a boom behind the ship (khy::CameraRig), turned with
 // the right stick or the mouse (right or middle button held), the wheel
 // or the d-pad for distance. Left alone it swings back behind the ship.
 
@@ -486,11 +486,11 @@ void SeaDemoModule::updateCamera(Captain& c, float dt) {
     const Ship& s = m_ships[static_cast<size_t>(c.ship)];
     const ShipClass& cls = shipClasses()[static_cast<size_t>(s.cls)];
     const ShipArt& art = m_library.art(s.cls);
-    auto* in = m_app->getModule<kke::InputModule>();
+    auto* in = m_app->getModule<khy::InputModule>();
     glm::vec2 look(0.0f);
     float zoom = 0.0f;
     if (in && c.input < in->players()) {
-        const kke::InputMap& m = in->map(c.input);
+        const khy::InputMap& m = in->map(c.input);
         look = m.axis2("sea.look") * glm::vec2(140.0f, 90.0f) * dt * m_lookSpeed;
         zoom = m.axis("sea.zoom");
     }
@@ -502,7 +502,7 @@ void SeaDemoModule::updateCamera(Captain& c, float dt) {
     if (m_invertY) look.y = -look.y;
     c.rig.addLook(-look.x, -look.y);
     c.zoom = std::clamp(c.zoom * (1.0f - zoom * dt * 1.2f), 0.35f, 3.0f);
-    const kke::FloatingBody& b = m_bodies.bodies()[s.body];
+    const khy::FloatingBody& b = m_bodies.bodies()[s.body];
     const glm::vec3 fwd = glm::mat3_cast(s.drawRot) * glm::vec3(0, 0, 1);
     if (glm::length(look) > 0.01f || c.aiming) c.lookIdle = 0.0f;
     else c.lookIdle += dt;
@@ -536,19 +536,19 @@ void SeaDemoModule::updateCamera(Captain& c, float dt) {
     c.rig.update(dt, glm::vec3(focus.x, focus.y, focus.z), ray, c.camera);
     // The camera never moves on its own (Kees 2026-11-25): what is between it and the ship is cut away. The ship is
     // you here, so the circle starts half a hull behind its middle, never cutting the ship itself.
-    kke::CameraRig::Cutout cut = c.rig.cutout();
+    khy::CameraRig::Cutout cut = c.rig.cutout();
     const glm::vec3 toCamera = c.camera.position - cut.point;
     if (cut.radius > 0.0f && glm::length(toCamera) > 1e-3f) cut.point += glm::normalize(toCamera) * cls.length * 0.5f;
     m_app->lighting().cutouts[static_cast<size_t>(std::clamp(c.input, 0, static_cast<int>(m_app->lighting().cutouts.size()) - 1))] = cut;
 }
 
 void SeaDemoModule::updateViews() {
-    std::vector<kke::Application::View>& views = m_app->views();
+    std::vector<khy::Application::View>& views = m_app->views();
     if (m_captains.size() <= 1) {
         views.clear();
         if (!m_captains.empty()) {
-            kke::Camera& cam = m_app->camera();
-            const kke::Camera& c = m_captains.front().camera;
+            khy::Camera& cam = m_app->camera();
+            const khy::Camera& c = m_captains.front().camera;
             cam.position = c.position;
             cam.target = c.target;
             cam.up = c.up;
@@ -556,7 +556,7 @@ void SeaDemoModule::updateViews() {
         }
         return;
     }
-    const std::vector<kke::ViewRect> rects = kke::splitScreen(static_cast<int>(m_captains.size()));
+    const std::vector<khy::ViewRect> rects = khy::splitScreen(static_cast<int>(m_captains.size()));
     views.resize(m_captains.size());
     for (size_t i = 0; i < m_captains.size(); ++i) {
         views[i].camera = m_captains[i].camera;
@@ -567,7 +567,7 @@ void SeaDemoModule::updateViews() {
 
 // ---- the frame
 
-void SeaDemoModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
+void SeaDemoModule::fixedUpdate(const khy::FixedUpdateContext& ctx) {
     const float dt = ctx.fixedDt;
     m_time += dt;
     for (Ship& s : m_ships) sailShip(s, dt);
@@ -585,24 +585,24 @@ void SeaDemoModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
         if (!s.alive) continue;
         if (s.sinking) {
             s.sinkTime += dt;
-            const kke::FloatingBody& b = m_bodies.bodies()[s.body];
+            const khy::FloatingBody& b = m_bodies.bodies()[s.body];
             if (s.sinkTime > 30.0f || b.position.y < m_bodies.seaFloorY + 2.0f) removeShip(i);
         }
     }
     stepBalls(dt);
     stepDebris(dt);
     stepFort(dt);
-    for (const kke::FloatingBody& b : m_bodies.bodies())
+    for (const khy::FloatingBody& b : m_bodies.bodies())
         if (b.alive && b.impactSpeed > 1.5f) splash(b.position, b.impactSpeed);
 }
 
-void SeaDemoModule::update(const kke::UpdateContext& ctx) {
+void SeaDemoModule::update(const khy::UpdateContext& ctx) {
     const float dt = std::min(ctx.dt, 0.1f);
     m_alpha = ctx.alpha;
     receiveNet();
-    // KKE_SEA_START=1 (developer switch): sail at once with the lobby's
+    // KHY_SEA_START=1 (developer switch): sail at once with the lobby's
     // saved choices, for headless checks (tools/check_game).
-    if (!m_started && m_lobby && m_lobby->isOpen() && kke::dev::flag("KKE_SEA_START")) m_lobby->close();
+    if (!m_started && m_lobby && m_lobby->isOpen() && khy::dev::flag("KHY_SEA_START")) m_lobby->close();
     if (m_lobby && m_lobby->isOpen()) {
         if (m_lobby->lobby().takeStart()) startVoyage();
     } else if (!m_started) {
@@ -610,15 +610,15 @@ void SeaDemoModule::update(const kke::UpdateContext& ctx) {
     }
     // The settings panel stays out of the start menu's way (it covered
     // player 1's card and its rows), folded to its tab for after.
-    if (auto* panel = m_app->getModule<kke::DemoPanelModule>()) {
+    if (auto* panel = m_app->getModule<khy::DemoPanelModule>()) {
         const bool inMenu = m_lobby && m_lobby->isOpen();
         panel->setVisible(!inMenu);
-        if (inMenu && panel->state() != kke::DemoPanelModule::State::Collapsed) panel->setState(kke::DemoPanelModule::State::Collapsed);
+        if (inMenu && panel->state() != khy::DemoPanelModule::State::Collapsed) panel->setState(khy::DemoPanelModule::State::Collapsed);
     }
     // Drawn poses, between the last two physics ticks.
     for (Ship& s : m_ships) {
         if (!s.alive || s.remote) continue;
-        const kke::FloatingBody& b = m_bodies.bodies()[s.body];
+        const khy::FloatingBody& b = m_bodies.bodies()[s.body];
         if (s.body < m_prevPos.size()) {
             s.drawPos = glm::mix(m_prevPos[s.body], b.position, m_alpha);
             s.drawRot = glm::slerp(m_prevRot[s.body], b.orientation, m_alpha);
@@ -701,10 +701,10 @@ void SeaDemoModule::update(const kke::UpdateContext& ctx) {
     // Floaters' art (broken masts).
     for (Floater& f : m_floaters) {
         if (f.instances.empty()) continue;
-        const kke::FloatingBody& b = m_bodies.bodies()[f.body];
+        const khy::FloatingBody& b = m_bodies.bodies()[f.body];
         const glm::mat4 world = b.transform() * f.artOffset;
         const ShipArt& art = m_library.art(f.kind);
-        for (kke::ModelModule::InstanceId id : f.instances) m_models->setTransform(id, world * art.modelToShip);
+        for (khy::ModelModule::InstanceId id : f.instances) m_models->setTransform(id, world * art.modelToShip);
     }
     if (m_fx) m_fx->update(dt, wind());
     sendNet();
@@ -712,16 +712,16 @@ void SeaDemoModule::update(const kke::UpdateContext& ctx) {
 }
 
 void SeaDemoModule::throwObject(int kind, bool atMouse) {
-    const kke::Camera& cam = m_app->camera();
+    const khy::Camera& cam = m_app->camera();
     const auto& mouse = m_app->window().mouseState();
     int w = 1, h = 1;
     m_app->window().size(w, h);
     glm::mat4 view = glm::lookAt(cam.position, cam.target, cam.up);
-    glm::mat4 proj = kke::engineProjection(cam.fovDegrees, float(w) / float(std::max(h, 1)), cam.nearPlane, cam.farPlane);
+    glm::mat4 proj = khy::engineProjection(cam.fovDegrees, float(w) / float(std::max(h, 1)), cam.nearPlane, cam.farPlane);
     // The mouse throws where it points; a controller throws at the middle
     // of the screen (where the camera looks).
     const glm::vec2 at = atMouse ? glm::vec2(mouse.x, mouse.y) : glm::vec2(float(w) * 0.5f, float(h) * 0.5f);
-    kke::Ray ray = kke::screenToRay(at, { float(w), float(h) }, view, proj);
+    khy::Ray ray = khy::screenToRay(at, { float(w), float(h) }, view, proj);
     // Budget: drop the oldest thrown thing.
     size_t thrown = 0;
     for (const Floater& f : m_floaters) thrown += f.bit == Bit::Thrown ? 1u : 0u;
@@ -744,21 +744,21 @@ void SeaDemoModule::throwObject(int kind, bool atMouse) {
     m_floaters.push_back(std::move(f));
 }
 
-void SeaDemoModule::render(const kke::RenderContext& ctx) {
+void SeaDemoModule::render(const khy::RenderContext& ctx) {
     // The sea stays out of the hulls afloat, so waves don't show through a deck or a
-    // boat's bottom; a sinking ship floods. KKE_SEA_HULL_MASK=0 shows the sea everywhere,
+    // boat's bottom; a sinking ship floods. KHY_SEA_HULL_MASK=0 shows the sea everywhere,
     // =box the older rounded-box mask instead of the hull's own shape (checks).
-    static const char* const maskEnv = kke::dev::env("KKE_SEA_HULL_MASK");
+    static const char* const maskEnv = khy::dev::env("KHY_SEA_HULL_MASK");
     static const bool hullMask = !(maskEnv && maskEnv[0] == '0');
     static const bool boxMask = maskEnv && std::string_view(maskEnv) == "box";
-    std::vector<kke::WaterMask> masks;
+    std::vector<khy::WaterMask> masks;
     if (hullMask)
         for (const Ship& s : m_ships) {
-            if (!s.alive || s.sinking || masks.size() >= kke::OceanRenderer::kMaxMasks) continue;
+            if (!s.alive || s.sinking || masks.size() >= khy::OceanRenderer::kMaxMasks) continue;
             // Laid over past about 70 degrees (capsizing): no mask, its open side faces the sea.
             if ((s.drawRot * glm::vec3(0.0f, 1.0f, 0.0f)).y < 0.35f) continue;
             const ShipArt& art = m_library.art(s.cls);
-            kke::WaterMask m;
+            khy::WaterMask m;
             m.rotation = s.drawRot;
             m.position = s.drawPos - s.drawRot * art.hullCenter; // ship space's origin (shipMatrix)
             if (!boxMask) m.shape = art.hullShape; // the hull's own shape; the rounded box below when it has none
@@ -802,7 +802,7 @@ void SeaDemoModule::render(const kke::RenderContext& ctx) {
     }
     // Floating bits.
     for (const Floater& f : m_floaters) {
-        const kke::FloatingBody& b = m_bodies.bodies()[f.body];
+        const khy::FloatingBody& b = m_bodies.bodies()[f.body];
         if (!b.alive) continue;
         glm::vec3 pos = b.position;
         glm::quat rot = b.orientation;
@@ -834,98 +834,98 @@ void SeaDemoModule::render(const kke::RenderContext& ctx) {
     if (!m_sphereScratch.empty()) m_spheres->draw(ctx, m_sphereScratch);
 }
 
-void SeaDemoModule::renderTranslucent(const kke::RenderContext& ctx) {
+void SeaDemoModule::renderTranslucent(const khy::RenderContext& ctx) {
     if (m_fx) m_fx->draw(ctx);
 }
 
-void SeaDemoModule::renderShadow(const kke::ShadowRenderContext& ctx) {
+void SeaDemoModule::renderShadow(const khy::ShadowRenderContext& ctx) {
     for (const Ship& s : m_ships) {
         if (!s.alive) continue;
         const ShipArt& art = m_library.art(s.cls);
         if (!art.loaded && art.boxHull) art.boxHull->drawShadow(ctx, shipMatrix(s));
     }
     for (const Floater& f : m_floaters) {
-        const kke::FloatingBody& b = m_bodies.bodies()[f.body];
+        const khy::FloatingBody& b = m_bodies.bodies()[f.body];
         if (!b.alive || f.bit != Bit::Thrown) continue;
         m_kindMeshes[static_cast<size_t>(f.kind)]->drawShadow(ctx, b.transform() * glm::scale(glm::mat4(1.0f), b.halfExtents * 2.0f));
     }
 }
 
 void SeaDemoModule::defineInput() {
-    auto* in = m_app->getModule<kke::InputModule>();
+    auto* in = m_app->getModule<khy::InputModule>();
     if (!in) return;
-    using IM = kke::InputModule;
-    for (int p = 0; p < kke::Lobby::kMaxSeats; ++p) {
+    using IM = khy::InputModule;
+    for (int p = 0; p < khy::Lobby::kMaxSeats; ++p) {
         in->setPlayers(p + 1);
-        kke::InputMap& m = in->map(p);
-        m.defineAction({ "sea.steer", "Steer (right +)", "Ship", "game", kke::ActionType::Axis1D });
-        m.defineAction({ "sea.sails", "Sails up / down (oars: row)", "Ship", "game", kke::ActionType::Axis1D });
+        khy::InputMap& m = in->map(p);
+        m.defineAction({ "sea.steer", "Steer (right +)", "Ship", "game", khy::ActionType::Axis1D });
+        m.defineAction({ "sea.sails", "Sails up / down (oars: row)", "Ship", "game", khy::ActionType::Axis1D });
         m.defineAction({ "sea.aim", "Hold: aim the guns", "Guns" });
         m.defineAction({ "sea.fire", "Fire a broadside", "Guns" });
-        m.defineAction({ "sea.look", "Turn the camera", "Camera", "game", kke::ActionType::Axis2D });
-        m.defineAction({ "sea.zoom", "Camera closer / further", "Camera", "game", kke::ActionType::Axis1D });
+        m.defineAction({ "sea.look", "Turn the camera", "Camera", "game", khy::ActionType::Axis2D });
+        m.defineAction({ "sea.zoom", "Camera closer / further", "Camera", "game", khy::ActionType::Axis1D });
         m.defineAction({ "sea.ship", "Next ship", "Ship" });
         m.defineAction({ "sea.throw", "Throw something overboard", "Sea" });
         m.defineAction({ "sea.next", "Next thing to throw", "Sea" });
         m.defineAction({ "sea.prev", "Thing to throw before", "Sea" });
         if (p > 0) continue; // the bindings: player 1's are copied to the others
-        auto axis = [&](const char* action, kke::InputSource src, float scale) {
-            kke::Binding b = IM::bind(action, src, kke::Trigger::Continuous);
+        auto axis = [&](const char* action, khy::InputSource src, float scale) {
+            khy::Binding b = IM::bind(action, src, khy::Trigger::Continuous);
             b.scale = scale;
-            b.deadzone = src.kind == kke::SourceKind::GamepadAxis ? 0.2f : 0.0f;
+            b.deadzone = src.kind == khy::SourceKind::GamepadAxis ? 0.2f : 0.0f;
             m.addBinding(b);
         };
-        axis("sea.steer", IM::key(kke::Key::D), 1.0f);
-        axis("sea.steer", IM::key(kke::Key::A), -1.0f);
-        axis("sea.steer", IM::key(kke::Key::Right), 1.0f);
-        axis("sea.steer", IM::key(kke::Key::Left), -1.0f);
-        axis("sea.steer", IM::padAxis(kke::PadAxis::LeftX), 1.0f);
-        axis("sea.sails", IM::key(kke::Key::W), 1.0f);
-        axis("sea.sails", IM::key(kke::Key::S), -1.0f);
-        axis("sea.sails", IM::key(kke::Key::Up), 1.0f);
-        axis("sea.sails", IM::key(kke::Key::Down), -1.0f);
-        axis("sea.sails", IM::padAxis(kke::PadAxis::LeftY), -1.0f);
-        m.addBinding(IM::bind("sea.aim", IM::padAxis(kke::PadAxis::LeftTrigger), kke::Trigger::Continuous));
-        m.addBinding(IM::bind("sea.aim", IM::mouse(kke::MouseButton::Right), kke::Trigger::Continuous));
-        m.addBinding(IM::bind("sea.fire", IM::padAxis(kke::PadAxis::RightTrigger)));
-        m.addBinding(IM::bind("sea.fire", IM::mouse(kke::MouseButton::Left)));
-        m.addBinding(IM::bind("sea.fire", IM::key(kke::Key::Space)));
+        axis("sea.steer", IM::key(khy::Key::D), 1.0f);
+        axis("sea.steer", IM::key(khy::Key::A), -1.0f);
+        axis("sea.steer", IM::key(khy::Key::Right), 1.0f);
+        axis("sea.steer", IM::key(khy::Key::Left), -1.0f);
+        axis("sea.steer", IM::padAxis(khy::PadAxis::LeftX), 1.0f);
+        axis("sea.sails", IM::key(khy::Key::W), 1.0f);
+        axis("sea.sails", IM::key(khy::Key::S), -1.0f);
+        axis("sea.sails", IM::key(khy::Key::Up), 1.0f);
+        axis("sea.sails", IM::key(khy::Key::Down), -1.0f);
+        axis("sea.sails", IM::padAxis(khy::PadAxis::LeftY), -1.0f);
+        m.addBinding(IM::bind("sea.aim", IM::padAxis(khy::PadAxis::LeftTrigger), khy::Trigger::Continuous));
+        m.addBinding(IM::bind("sea.aim", IM::mouse(khy::MouseButton::Right), khy::Trigger::Continuous));
+        m.addBinding(IM::bind("sea.fire", IM::padAxis(khy::PadAxis::RightTrigger)));
+        m.addBinding(IM::bind("sea.fire", IM::mouse(khy::MouseButton::Left)));
+        m.addBinding(IM::bind("sea.fire", IM::key(khy::Key::Space)));
         {
-            kke::Binding b = IM::bind("sea.look", IM::padAxis(kke::PadAxis::RightX), kke::Trigger::Continuous);
-            b.sourceY = IM::padAxis(kke::PadAxis::RightY);
+            khy::Binding b = IM::bind("sea.look", IM::padAxis(khy::PadAxis::RightX), khy::Trigger::Continuous);
+            b.sourceY = IM::padAxis(khy::PadAxis::RightY);
             b.deadzone = 0.15f;
             m.addBinding(b);
         }
-        axis("sea.zoom", IM::pad(kke::PadButton::DpadUp), 1.0f);
-        axis("sea.zoom", IM::pad(kke::PadButton::DpadDown), -1.0f);
-        // The buttons every demo uses for these (kke/DemoControls.h, task
+        axis("sea.zoom", IM::pad(khy::PadButton::DpadUp), 1.0f);
+        axis("sea.zoom", IM::pad(khy::PadButton::DpadDown), -1.0f);
+        // The buttons every demo uses for these (khy/DemoControls.h, task
         // 131): RB / Tab the next ship (the next scene), X / F throw (the
         // second action), the d-pad left/right and X or Q / Z what to
         // throw (the items). The camera is the mouse (right-drag) or the
         // right stick.
-        m.addBinding(IM::bind("sea.ship", IM::key(kke::Key::Tab)));
-        m.addBinding(IM::bind("sea.ship", IM::pad(kke::PadButton::RightShoulder)));
-        m.addBinding(IM::bind("sea.throw", IM::key(kke::Key::F)));
-        m.addBinding(IM::bind("sea.throw", IM::pad(kke::PadButton::West)));
-        m.addBinding(IM::bind("sea.next", IM::key(kke::Key::Q)));
-        m.addBinding(IM::bind("sea.next", IM::key(kke::Key::X)));
-        m.addBinding(IM::bind("sea.next", IM::pad(kke::PadButton::DpadRight)));
-        m.addBinding(IM::bind("sea.prev", IM::key(kke::Key::Z)));
-        m.addBinding(IM::bind("sea.prev", IM::pad(kke::PadButton::DpadLeft)));
+        m.addBinding(IM::bind("sea.ship", IM::key(khy::Key::Tab)));
+        m.addBinding(IM::bind("sea.ship", IM::pad(khy::PadButton::RightShoulder)));
+        m.addBinding(IM::bind("sea.throw", IM::key(khy::Key::F)));
+        m.addBinding(IM::bind("sea.throw", IM::pad(khy::PadButton::West)));
+        m.addBinding(IM::bind("sea.next", IM::key(khy::Key::Q)));
+        m.addBinding(IM::bind("sea.next", IM::key(khy::Key::X)));
+        m.addBinding(IM::bind("sea.next", IM::pad(khy::PadButton::DpadRight)));
+        m.addBinding(IM::bind("sea.prev", IM::key(khy::Key::Z)));
+        m.addBinding(IM::bind("sea.prev", IM::pad(khy::PadButton::DpadLeft)));
         // Keys 1-5 pick what to throw (keyboard shortcuts, rebindable).
         for (int k = 0; k < kKindCount; ++k) {
             const std::string id = "sea.kind" + std::to_string(k + 1);
             m.defineAction({ id, kKinds[k].name, "Sea" });
-            m.addBinding(IM::bind(id, IM::key(static_cast<kke::Key>(static_cast<int>(kke::Key::Num1) + k))));
+            m.addBinding(IM::bind(id, IM::key(static_cast<khy::Key>(static_cast<int>(khy::Key::Num1) + k))));
         }
     }
     in->setPlayers(1);
     in->commitDefaults();
 
     // The bar at the bottom says what each button does and lights it up
-    // while it is pressed (kke::DemoControlsModule, task 131).
-    if (auto* c = m_app->getModule<kke::DemoControlsModule>()) {
-        auto keyboard = [in] { return in->promptStyle(0) == kke::PromptStyle::Keyboard; };
+    // while it is pressed (khy::DemoControlsModule, task 131).
+    if (auto* c = m_app->getModule<khy::DemoControlsModule>()) {
+        auto keyboard = [in] { return in->promptStyle(0) == khy::PromptStyle::Keyboard; };
         c->prompt("sea.sails", "sails up / down")
             .prompt("sea.steer", "steer")
             .prompt("sea.aim", "hold: aim")
@@ -939,10 +939,10 @@ void SeaDemoModule::defineInput() {
     }
 }
 
-// The settings (RmlUi, kke::DemoPanelModule): the same rows work with a
+// The settings (RmlUi, khy::DemoPanelModule): the same rows work with a
 // controller, the keyboard (F3) and the mouse.
 void SeaDemoModule::buildPanel() {
-    auto* panel = m_app->getModule<kke::DemoPanelModule>();
+    auto* panel = m_app->getModule<khy::DemoPanelModule>();
     if (!panel) return;
     auto& s = panel->section("Sea");
     s.hint("{sea.sails} sails  {sea.steer} steer  {mouse:right} aim  {sea.fire} fire  {sea.ship} ship  {sea.throw} throw  {sea.look} look",
@@ -952,7 +952,7 @@ void SeaDemoModule::buildPanel() {
         const Ship& sh = m_ships[static_cast<size_t>(m_captains.front().ship)];
         if (!sh.alive) return std::string("Sunk! A new ship in a moment...");
         const ShipClass& c = shipClasses()[static_cast<size_t>(sh.cls)];
-        const kke::FloatingBody& b = m_bodies.bodies()[sh.body];
+        const khy::FloatingBody& b = m_bodies.bodies()[sh.body];
         const char* sails[] = { "furled", "half sail", "full sail" };
         char buf[220];
         std::snprintf(buf, sizeof(buf), "%s: %.1f knots, %s, hull %.0f%%, guns %s / %s", c.name, static_cast<double>(glm::length(b.velocity) / 0.5144f),
@@ -1008,16 +1008,16 @@ void SeaDemoModule::buildPanel() {
     s.toggle("Sunk enemies come back", &m_enemiesRespawn);
     s.heading("The fort");
     s.button("Rebuild the fort", [this] { buildFort(); });
-#if KKE_ENABLE_FEMFX
+#if KHY_ENABLE_FEMFX
     s.text([this] {
-        if (!m_physics || m_fortWalls.empty()) return std::string("Its walls splinter in builds with FEMFX (KKE_ENABLE_FEMFX); this one has none.");
+        if (!m_physics || m_fortWalls.empty()) return std::string("Its walls splinter in builds with FEMFX (KHY_ENABLE_FEMFX); this one has none.");
         char buf[160];
-        const kke::PhysicsModule::PanelStats st = m_physics->panelStats();
+        const khy::PhysicsModule::PanelStats st = m_physics->panelStats();
         std::snprintf(buf, sizeof(buf), "FEMFX palisade: %u pieces (%u moving), %.2f ms a step", st.pieces, st.awakePieces, st.stepMsAvg);
         return std::string(buf);
     });
 #else
-    s.text([] { return std::string("Its walls splinter in builds with FEMFX (KKE_ENABLE_FEMFX); this one has none."); });
+    s.text([] { return std::string("Its walls splinter in builds with FEMFX (KHY_ENABLE_FEMFX); this one has none."); });
 #endif
     s.heading("Throw");
     std::vector<std::string> kinds;
@@ -1035,4 +1035,4 @@ void SeaDemoModule::buildPanel() {
            "same waves you see.");
 }
 
-} // namespace kke_sea
+} // namespace khy_sea

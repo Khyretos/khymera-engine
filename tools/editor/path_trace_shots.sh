@@ -9,19 +9,19 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=${1:-$ROOT/showcase/engine/task68b}
 BIN=$(realpath "${2:-$ROOT/build/bin}")
-FRAME=${KKE_PT_FRAME:-300}
+FRAME=${KHY_PT_FRAME:-300}
 WIN=1280x720
 mkdir -p "$OUT"
 OUT=$(cd "$OUT" && pwd)
 x=""
 [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && x="xvfb-run -a -s '-screen 0 1920x1080x24'"
-export KKE_MAIN_MENU=0 KKE_SKIP_INTRO=1 KKE_FIXED_DT=60
+export KHY_MAIN_MENU=0 KHY_SKIP_INTRO=1 KHY_FIXED_DT=60
 run() { # game name path-trace(0/1) frame [extra env...]
     local game=$1 name=$2 pt=$3 frame=$4
     shift 4
     (cd "$BIN" && for kv in "$@"; do export "${kv?}"; done &&
-        export KKE_WINDOW=$WIN KKE_PATH_TRACE=$pt KKE_SHOTS="$frame:$OUT/$name.png" KKE_QUIT_AT_FRAME=$((frame + 3)) &&
-        eval timeout -k 5 1200 $x ./kke game "$game" > "$OUT/$name.log" 2>&1) || true
+        export KHY_WINDOW=$WIN KHY_PATH_TRACE=$pt KHY_SHOTS="$frame:$OUT/$name.png" KHY_QUIT_AT_FRAME=$((frame + 3)) &&
+        eval timeout -k 5 1200 $x ./khy game "$game" > "$OUT/$name.log" 2>&1) || true
     echo "path_trace_shots: $OUT/$name.png"
 }
 for game in starter_game climb_race cookbook; do
@@ -43,5 +43,5 @@ c.save(sys.argv[3], quality=90)
 PY
 done
 WIN=1920x1080
-run starter_game editor-pathtraced 1 "$FRAME" KKE_EDITOR=1 KKE_EDITOR_RUN="40:view.pathTrace,60:run.toggle" # paused: the game camera holds still
+run starter_game editor-pathtraced 1 "$FRAME" KHY_EDITOR=1 KHY_EDITOR_RUN="40:view.pathTrace,60:run.toggle" # paused: the game camera holds still
 grep -h "path trac\|PathTrace" "$OUT"/*.log | sed 's/.*\]: //' | sort -u | head -10

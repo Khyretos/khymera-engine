@@ -1,16 +1,16 @@
 // Breakables made of what they look like (Kees 2026-11-28: "the box is paper and should be hollow and bend like cardboard,
 // those pipes are cement"): the shared materials cardboard, plastic and concrete, the hollow `shell`, and
-// breakable.box taking any shared material id, or the one its model's asset name says (kke/PropMaterials.h).
-#include "kke/BulletDamage.h"
-#include "kke/Dents.h"
-#include "kke/MaterialLibrary.h"
-#include "kke/PropMaterials.h"
-#include "kke/RigidWorld.h"
-#include "kke/ScriptBreakables.h"
-#include "kke/net/ScriptSpawns.h"
-#include "kke/ShellTets.h"
-#include "kke/VoxelTets.h"
-#include "kke/RigidFracture.h"
+// breakable.box taking any shared material id, or the one its model's asset name says (khy/PropMaterials.h).
+#include "khy/BulletDamage.h"
+#include "khy/Dents.h"
+#include "khy/MaterialLibrary.h"
+#include "khy/PropMaterials.h"
+#include "khy/RigidWorld.h"
+#include "khy/ScriptBreakables.h"
+#include "khy/net/ScriptSpawns.h"
+#include "khy/ShellTets.h"
+#include "khy/VoxelTets.h"
+#include "khy/RigidFracture.h"
 
 
 #include <cstdio>
@@ -32,10 +32,10 @@ void boxMesh(const glm::vec3& size, std::vector<glm::vec3>& p, std::vector<uint3
 } // namespace
 
 TEST(BreakableMaterials, CardboardAndPlasticAreHollowConcreteIsSolid) {
-    const kke::MaterialLibrary& lib = kke::MaterialLibrary::shared();
-    const kke::MaterialInfo* card = lib.find("cardboard");
-    const kke::MaterialInfo* plastic = lib.find("plastic");
-    const kke::MaterialInfo* concrete = lib.find("concrete");
+    const khy::MaterialLibrary& lib = khy::MaterialLibrary::shared();
+    const khy::MaterialInfo* card = lib.find("cardboard");
+    const khy::MaterialInfo* plastic = lib.find("plastic");
+    const khy::MaterialInfo* concrete = lib.find("concrete");
     ASSERT_TRUE(card && plastic && concrete);
     EXPECT_GT(card->shell, 0.0f);
     EXPECT_GT(plastic->shell, 0.0f);
@@ -53,10 +53,10 @@ TEST(BreakableMaterials, KeepShellLeavesTheWallsAndEmptiesTheMiddle) {
     std::vector<glm::vec3> p;
     std::vector<uint32_t> idx;
     boxMesh(glm::vec3(0.6f), p, idx);
-    kke::VoxelTetMesh solid = kke::voxelizeToTets(p, idx, 0.05f, 4000);
+    khy::VoxelTetMesh solid = khy::voxelizeToTets(p, idx, 0.05f, 4000);
     ASSERT_FALSE(solid.mesh.tets.empty());
-    kke::TetMeshData shell = solid.mesh;
-    const size_t dropped = kke::keepShell(shell, p, idx, 0.05f);
+    khy::TetMeshData shell = solid.mesh;
+    const size_t dropped = khy::keepShell(shell, p, idx, 0.05f);
     EXPECT_GT(dropped, 0u);
     EXPECT_LT(shell.tets.size(), solid.mesh.tets.size() * 2 / 3) << "a 0.6 m box with 5 cm walls is mostly air";
     // Nothing near the middle.
@@ -67,26 +67,26 @@ TEST(BreakableMaterials, KeepShellLeavesTheWallsAndEmptiesTheMiddle) {
 }
 
 TEST(BreakableMaterials, BreakableBoxTakesAnySharedMaterialAndItsPiecesCarryIt) {
-    kke::RigidWorld world;
-    kke::ScriptBreakables breakables{ world };
-    kke::PieceWear wear{ breakables };
-    kke::RigidWorld::BodyDesc g;
-    g.shape = kke::RigidWorld::Shape::Box;
-    g.motion = kke::RigidWorld::Motion::Static;
+    khy::RigidWorld world;
+    khy::ScriptBreakables breakables{ world };
+    khy::PieceWear wear{ breakables };
+    khy::RigidWorld::BodyDesc g;
+    g.shape = khy::RigidWorld::Shape::Box;
+    g.motion = khy::RigidWorld::Motion::Static;
     g.halfExtents = glm::vec3(20.0f, 0.5f, 20.0f);
     g.position = glm::vec3(0.0f, -0.5f, 0.0f);
     world.add(g);
-    auto look = std::make_shared<kke::BreakableLook>();
+    auto look = std::make_shared<khy::BreakableLook>();
     std::vector<glm::vec3> p;
     std::vector<uint32_t> idx;
     boxMesh(glm::vec3(0.6f), p, idx);
     for (uint32_t i : idx) {
-        kke::Vertex v{};
+        khy::Vertex v{};
         v.position = p[i];
         look->corners.push_back(v);
     }
     look->size = glm::vec3(0.6f);
-    kke::script_net::RigidBoxSpawn d;
+    khy::script_net::RigidBoxSpawn d;
     d.size = glm::vec3(0.6f);
     d.position = glm::vec3(0.0f, 0.31f, 0.0f);
     d.armSeconds = 0.0f;
@@ -104,7 +104,7 @@ TEST(BreakableMaterials, BreakableBoxTakesAnySharedMaterialAndItsPiecesCarryIt) 
     EXPECT_EQ(wear.materialOf(block, 0), "concrete");
     // The pieces themselves say it too (KD's pick-up prompt reads the fracture's materials): wood was "stone".
     for (const auto& [id, made] : { std::pair{ card, "cardboard" }, std::pair{ block, "concrete" } }) {
-        const kke::RigidFracture* f = breakables.rigid().fracture(id);
+        const khy::RigidFracture* f = breakables.rigid().fracture(id);
         ASSERT_TRUE(f && !f->materials.empty());
         EXPECT_EQ(f->materials[0].name, made);
     }
@@ -113,7 +113,7 @@ TEST(BreakableMaterials, BreakableBoxTakesAnySharedMaterialAndItsPiecesCarryIt) 
     ASSERT_NE(plank, 0u);
     EXPECT_EQ(breakables.rigid().fracture(plank)->materials[0].name, "wood");
     // No material given: the model's asset name says (a Synty cardboard box is cardboard).
-    auto named = std::make_shared<kke::BreakableLook>(*look);
+    auto named = std::make_shared<khy::BreakableLook>(*look);
     named->asset = "POLYGON_Construction/SM_Prop_CardboardBox_01";
     d.position.x = -2.0f;
     const uint32_t guessed = breakables.make(d, "test", false, named);
@@ -124,21 +124,21 @@ TEST(BreakableMaterials, BreakableBoxTakesAnySharedMaterialAndItsPiecesCarryIt) 
 }
 
 TEST(BreakableMaterials, ACardboardBoxCavesInWhereItIsHitAndStaysWholeAConcreteOneDoesNot) {
-    kke::RigidWorld world;
-    kke::ScriptBreakables breakables{ world };
-    auto look = std::make_shared<kke::BreakableLook>();
+    khy::RigidWorld world;
+    khy::ScriptBreakables breakables{ world };
+    auto look = std::make_shared<khy::BreakableLook>();
     std::vector<glm::vec3> p;
     std::vector<uint32_t> idx;
     // A box with its faces cut fine, so a dent has corners to move (a game's model has its own).
-    const kke::Dents fine = kke::Dents::box(glm::vec3(0.6f), 12);
+    const khy::Dents fine = khy::Dents::box(glm::vec3(0.6f), 12);
     for (uint32_t i : fine.indices()) {
-        kke::Vertex v{};
+        khy::Vertex v{};
         v.position = fine.positions()[i];
         v.normal = fine.normals()[i];
         look->corners.push_back(v);
     }
     look->size = glm::vec3(0.6f);
-    kke::script_net::RigidBoxSpawn d;
+    khy::script_net::RigidBoxSpawn d;
     d.size = glm::vec3(0.6f);
     d.position = glm::vec3(0.0f, 0.31f, 0.0f);
     d.armSeconds = 0.0f;
@@ -151,27 +151,27 @@ TEST(BreakableMaterials, ACardboardBoxCavesInWhereItIsHitAndStaysWholeAConcreteO
     EXPECT_FALSE(breakables.dentBreakable(block, glm::vec3(2.0f, 0.31f, 0.3f), glm::vec3(0.0f, 0.0f, -6.0f), 2.0f, 0.1f))
         << "concrete doesn't dent";
     EXPECT_EQ(breakables.rigid().bodyCount(card), 1u) << "caved in, still one box";
-    std::vector<kke::ScriptBreakables::BucketChange> changed;
+    std::vector<khy::ScriptBreakables::BucketChange> changed;
     breakables.meshBuckets(changed);
     // The front face's middle, as drawn: pushed in from z = 0.3.
     float front = -1.0f;
     for (const auto& c : changed)
         if (c.verts && (c.key >> 32) == card)
-            for (const kke::Vertex& v : *c.verts)
+            for (const khy::Vertex& v : *c.verts)
                 if (std::abs(v.position.x) < 0.06f && std::abs(v.position.y - 0.31f) < 0.06f && v.position.z > 0.0f) front = std::max(front, v.position.z);
     EXPECT_GT(front, 0.0f);
     EXPECT_LT(front, 0.29f) << "the drawn side is pushed in";
 }
 
 TEST(BreakableMaterials, ShellTetsCutAWallIntoFlatPiecesThatHoldTogether) {
-    const kke::Dents box = kke::Dents::box(glm::vec3(0.6f), 2); // a low-poly box, as a game's cardboard box is
+    const khy::Dents box = khy::Dents::box(glm::vec3(0.6f), 2); // a low-poly box, as a game's cardboard box is
     std::vector<glm::vec3> p;
     std::vector<uint32_t> idx;
     for (uint32_t i : box.indices()) {
         idx.push_back(uint32_t(p.size()));
         p.push_back(box.positions()[i]);
     }
-    const kke::ShellCut cut = kke::shellTets(p, idx, 0.012f, 0.15f, 64, 1);
+    const khy::ShellCut cut = khy::shellTets(p, idx, 0.012f, 0.15f, 64, 1);
     ASSERT_FALSE(cut.mesh.tets.empty());
     EXPECT_GE(cut.pieces, 10u);
     EXPECT_LE(cut.pieces, 64u);
@@ -182,7 +182,7 @@ TEST(BreakableMaterials, ShellTetsCutAWallIntoFlatPiecesThatHoldTogether) {
         EXPECT_GT(std::max({ a.x, a.y, a.z }), 0.3f - 0.02f);
     }
     // One body until it breaks: the pieces are bonded through shared faces.
-    const kke::RigidFracture f = kke::makeRigidFracture(cut.mesh, cut.chunkOfTet, 400.0f, 0.001f);
+    const khy::RigidFracture f = khy::makeRigidFracture(cut.mesh, cut.chunkOfTet, 400.0f, 0.001f);
     EXPECT_EQ(f.chunks.size(), cut.pieces);
     EXPECT_GE(f.bonds.size(), cut.pieces - 1);
     std::vector<uint32_t> all(f.chunks.size());
@@ -198,24 +198,24 @@ TEST(BreakableMaterials, ACardboardBoxDentsAndFoldsBeforeItTears) {
         size_t bodies = 0;
     };
     auto throwAt = [](float speed) {
-        kke::RigidWorld world;
-        kke::RigidWorld::BodyDesc g;
-        g.shape = kke::RigidWorld::Shape::Box;
-        g.motion = kke::RigidWorld::Motion::Static;
+        khy::RigidWorld world;
+        khy::RigidWorld::BodyDesc g;
+        g.shape = khy::RigidWorld::Shape::Box;
+        g.motion = khy::RigidWorld::Motion::Static;
         g.halfExtents = glm::vec3(20.0f, 0.5f, 20.0f);
         g.position = glm::vec3(0.0f, -0.5f, 0.0f);
         world.add(g);
-        kke::ScriptBreakables breakables{ world };
-        auto look = std::make_shared<kke::BreakableLook>();
-        const kke::Dents fine = kke::Dents::box(glm::vec3(0.5f), 12);
+        khy::ScriptBreakables breakables{ world };
+        auto look = std::make_shared<khy::BreakableLook>();
+        const khy::Dents fine = khy::Dents::box(glm::vec3(0.5f), 12);
         for (uint32_t i : fine.indices()) {
-            kke::Vertex v{};
+            khy::Vertex v{};
             v.position = fine.positions()[i];
             v.normal = fine.normals()[i];
             look->corners.push_back(v);
         }
         look->size = glm::vec3(0.5f);
-        kke::script_net::RigidBoxSpawn d;
+        khy::script_net::RigidBoxSpawn d;
         d.size = glm::vec3(0.5f);
         d.position = glm::vec3(0.0f, 0.251f, 0.0f);
         d.armSeconds = 0.0f;
@@ -225,8 +225,8 @@ TEST(BreakableMaterials, ACardboardBoxDentsAndFoldsBeforeItTears) {
             world.step(1.0f / 60.0f);
             breakables.update(1.0f / 60.0f, world.takeContacts());
         }
-        kke::RigidWorld::BodyDesc ball;
-        ball.shape = kke::RigidWorld::Shape::Sphere;
+        khy::RigidWorld::BodyDesc ball;
+        ball.shape = khy::RigidWorld::Shape::Sphere;
         ball.radius = 0.1f;
         ball.mass = 0.8f;
         ball.position = glm::vec3(0.0f, 0.25f, 0.45f);
@@ -238,7 +238,7 @@ TEST(BreakableMaterials, ACardboardBoxDentsAndFoldsBeforeItTears) {
         }
         Result r;
         r.bodies = breakables.rigid().bodyCount(card);
-        std::vector<kke::ScriptBreakables::BucketChange> changed;
+        std::vector<khy::ScriptBreakables::BucketChange> changed;
         breakables.meshBuckets(changed);
         const glm::mat4 at = breakables.rigid().chunkTransform(card, 0);
         const glm::mat4 inv = glm::inverse(at);
@@ -246,7 +246,7 @@ TEST(BreakableMaterials, ACardboardBoxDentsAndFoldsBeforeItTears) {
         float front = 1.0f;
         for (const auto& c : changed)
             if (c.verts && (c.key >> 32) == card)
-                for (const kke::Vertex& v : *c.verts) {
+                for (const khy::Vertex& v : *c.verts) {
                     const glm::vec3 l = glm::vec3(inv * glm::vec4(v.position, 1.0f));
                     if (std::abs(l.x) < 0.2f && std::abs(l.y) < 0.2f && l.z > 0.0f) front = std::min(front, l.z);
                 }

@@ -3,9 +3,9 @@
 look problems: scale, bones, skins, materials. Writes a text report (names
 and numbers only, no asset data) so the packs never leave the machine.
 
-usage: unity_probe.py ROOT KKE_MODEL_INFO > report.txt
+usage: unity_probe.py ROOT KHY_MODEL_INFO > report.txt
   ROOT            the unity-store library (assets/unity-store)
-  KKE_MODEL_INFO  the built kke_model_info tool (build/bin/tools/kke_model_info)
+  KHY_MODEL_INFO  the built khy_model_info tool (build/bin/tools/khy_model_info)
 
 What it prints, per area:
   - every FBX the demo shows an animal or character from: Unity's import

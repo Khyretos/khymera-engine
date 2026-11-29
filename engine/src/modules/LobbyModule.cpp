@@ -1,18 +1,18 @@
-#include "kke/modules/LobbyModule.h"
-#include "kke/Parse.h"
-#include "kke/InputEvent.h"
-#include "kke/InputKeys.h"
-#include "kke/Platform.h"
+#include "khy/modules/LobbyModule.h"
+#include "khy/Parse.h"
+#include "khy/InputEvent.h"
+#include "khy/InputKeys.h"
+#include "khy/Platform.h"
 
-#include "kke/Application.h"
-#include "kke/Concat.h"
-#include "kke/DataFile.h"
-#include "kke/DevTools.h"
-#include "kke/Log.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/UiModule.h"
-#if KKE_ENABLE_NET && KKE_ENABLE_JOLT
-#include "kke/modules/NetModule.h"
+#include "khy/Application.h"
+#include "khy/Concat.h"
+#include "khy/DataFile.h"
+#include "khy/DevTools.h"
+#include "khy/Log.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/UiModule.h"
+#if KHY_ENABLE_NET && KHY_ENABLE_JOLT
+#include "khy/modules/NetModule.h"
 #endif
 
 
@@ -23,7 +23,7 @@
 #include <cstdlib>
 #include <typeindex>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -102,7 +102,7 @@ const char* kLobbyRml = R"(
                  border-left: 4dp #ffcf5c; font-size: 15dp; color: #ffffff; }
     </style>
 </head>
-<body data-model="kke_lobby">
+<body data-model="khy_lobby">
 <div id="lobby" data-attr-class="theme">
     <div data-if="open">
         <div id="shade"></div>
@@ -370,18 +370,18 @@ void LobbyModule::readDevices(float dt) {
             }
             if (button(0)) now |= kConfirm;
         } else {
-            auto button = [&](kke::PadButton b) { return devices.value({ SourceKind::GamepadButton, ref, static_cast<int32_t>(b), 0 }, nullptr) > 0.5f; };
-            auto axis = [&](kke::PadAxis a) { return devices.value({ SourceKind::GamepadAxis, ref, static_cast<int32_t>(a), 0 }, nullptr); };
+            auto button = [&](khy::PadButton b) { return devices.value({ SourceKind::GamepadButton, ref, static_cast<int32_t>(b), 0 }, nullptr) > 0.5f; };
+            auto axis = [&](khy::PadAxis a) { return devices.value({ SourceKind::GamepadAxis, ref, static_cast<int32_t>(a), 0 }, nullptr); };
             if (open) {
-                const float x = axis(kke::PadAxis::LeftX), y = axis(kke::PadAxis::LeftY);
-                if (button(kke::PadButton::DpadUp) || y < -0.55f) now |= kUp;
-                if (button(kke::PadButton::DpadDown) || y > 0.55f) now |= kDown;
-                if (button(kke::PadButton::DpadLeft) || x < -0.55f) now |= kLeft;
-                if (button(kke::PadButton::DpadRight) || x > 0.55f) now |= kRight;
-                if (button(kke::PadButton::East)) now |= kBack;
-                if (button(kke::PadButton::Start)) now |= kStart;
+                const float x = axis(khy::PadAxis::LeftX), y = axis(khy::PadAxis::LeftY);
+                if (button(khy::PadButton::DpadUp) || y < -0.55f) now |= kUp;
+                if (button(khy::PadButton::DpadDown) || y > 0.55f) now |= kDown;
+                if (button(khy::PadButton::DpadLeft) || x < -0.55f) now |= kLeft;
+                if (button(khy::PadButton::DpadRight) || x > 0.55f) now |= kRight;
+                if (button(khy::PadButton::East)) now |= kBack;
+                if (button(khy::PadButton::Start)) now |= kStart;
             }
-            if (button(kke::PadButton::South)) now |= kConfirm;
+            if (button(khy::PadButton::South)) now |= kConfirm;
         }
         if (!open) m_tapped[ref] &= kConfirm;
         Lobby::Press p = pressFrom(now, m_held[ref], m_tapped[ref], dt);
@@ -393,17 +393,17 @@ void LobbyModule::readDevices(float dt) {
         }
     }
     {
-        auto key = [&](kke::Key sc) { return devices.value(InputModule::key(sc), nullptr) > 0.5f; };
+        auto key = [&](khy::Key sc) { return devices.value(InputModule::key(sc), nullptr) > 0.5f; };
         unsigned now = 0;
         if (open) {
-            if (key(kke::Key::Up) || key(kke::Key::W)) now |= kUp;
-            if (key(kke::Key::Down) || key(kke::Key::S)) now |= kDown;
-            if (key(kke::Key::Left) || key(kke::Key::A)) now |= kLeft;
-            if (key(kke::Key::Right) || key(kke::Key::D)) now |= kRight;
-            if (key(kke::Key::Escape) || key(kke::Key::Backspace)) now |= kBack;
-            if (key(kke::Key::Space)) now |= kConfirm;
+            if (key(khy::Key::Up) || key(khy::Key::W)) now |= kUp;
+            if (key(khy::Key::Down) || key(khy::Key::S)) now |= kDown;
+            if (key(khy::Key::Left) || key(khy::Key::A)) now |= kLeft;
+            if (key(khy::Key::Right) || key(khy::Key::D)) now |= kRight;
+            if (key(khy::Key::Escape) || key(khy::Key::Backspace)) now |= kBack;
+            if (key(khy::Key::Space)) now |= kConfirm;
         }
-        if (key(kke::Key::Return) || key(kke::Key::KeypadEnter)) now |= kConfirm;
+        if (key(khy::Key::Return) || key(khy::Key::KeypadEnter)) now |= kConfirm;
         if (!open) m_tapped[0] &= kConfirm;
         Lobby::Press p = pressFrom(now, m_held[0], m_tapped[0], dt);
         p.device = Lobby::Device::KeyboardMouse;
@@ -413,24 +413,24 @@ void LobbyModule::readDevices(float dt) {
     m_tapped.clear();
 }
 
-void LobbyModule::onInput(const kke::InputEvent& e) {
+void LobbyModule::onInput(const khy::InputEvent& e) {
     if (m_suspended) return;
     // A finger (SDL's mouse from it) or the mouse on a row or a key.
-    if (e.type == kke::EventType::MouseDown && e.button == kke::MouseButton::Left && m_lobby.isOpen() && tapAt(e.x, e.y)) return;
+    if (e.type == khy::EventType::MouseDown && e.button == khy::MouseButton::Left && m_lobby.isOpen() && tapAt(e.x, e.y)) return;
     if (m_lobby.editing() && m_lobby.isOpen()) {
         // Typing into a text row: the keyboard types (controllers still
         // drive the on-screen keyboard below).
-        if (e.type == kke::EventType::TextInput) {
+        if (e.type == khy::EventType::TextInput) {
             m_lobby.typeText(e.text);
             return;
         }
-        if (e.type == kke::EventType::KeyDown) {
+        if (e.type == khy::EventType::KeyDown) {
             switch (e.key) {
-            case kke::Key::Backspace: m_lobby.backspace(); break;
-            case kke::Key::Return: case kke::Key::KeypadEnter: if (!e.repeat) m_lobby.finishEditing(true); break;
-            case kke::Key::Escape: if (!e.repeat) m_lobby.finishEditing(false); break;
-            case kke::Key::V:
-                if (e.mods & kke::Mod::Ctrl) // paste an address someone sent
+            case khy::Key::Backspace: m_lobby.backspace(); break;
+            case khy::Key::Return: case khy::Key::KeypadEnter: if (!e.repeat) m_lobby.finishEditing(true); break;
+            case khy::Key::Escape: if (!e.repeat) m_lobby.finishEditing(false); break;
+            case khy::Key::V:
+                if (e.mods & khy::Mod::Ctrl) // paste an address someone sent
                     m_lobby.typeText(platform::clipboardText());
                 break;
             default: break;
@@ -438,37 +438,37 @@ void LobbyModule::onInput(const kke::InputEvent& e) {
             m_held[0].bits = ~0u; // keys down while typing (Enter, Esc) aren't presses after it
             return;
         }
-        if (e.type == kke::EventType::KeyUp) return;
+        if (e.type == khy::EventType::KeyUp) return;
     }
-    if (e.type == kke::EventType::KeyDown && !e.repeat) {
+    if (e.type == khy::EventType::KeyDown && !e.repeat) {
         // The same keys as readDevices(); Space only confirms in the menu.
         unsigned bit = 0;
         switch (e.key) {
-        case kke::Key::Up: case kke::Key::W: bit = kUp; break;
-        case kke::Key::Down: case kke::Key::S: bit = kDown; break;
-        case kke::Key::Left: case kke::Key::A: bit = kLeft; break;
-        case kke::Key::Right: case kke::Key::D: bit = kRight; break;
-        case kke::Key::Escape: case kke::Key::Backspace: bit = kBack; break;
-        case kke::Key::Return: case kke::Key::KeypadEnter: bit = kConfirm; break;
-        case kke::Key::Space: bit = m_lobby.isOpen() ? static_cast<unsigned>(kConfirm) : 0u; break;
+        case khy::Key::Up: case khy::Key::W: bit = kUp; break;
+        case khy::Key::Down: case khy::Key::S: bit = kDown; break;
+        case khy::Key::Left: case khy::Key::A: bit = kLeft; break;
+        case khy::Key::Right: case khy::Key::D: bit = kRight; break;
+        case khy::Key::Escape: case khy::Key::Backspace: bit = kBack; break;
+        case khy::Key::Return: case khy::Key::KeypadEnter: bit = kConfirm; break;
+        case khy::Key::Space: bit = m_lobby.isOpen() ? static_cast<unsigned>(kConfirm) : 0u; break;
         default: break;
         }
         m_tapped[0] |= bit;
-    } else if (e.type == kke::EventType::PadButtonDown) {
+    } else if (e.type == khy::EventType::PadButtonDown) {
         unsigned bit = 0;
         switch (e.padButton) {
-        case kke::PadButton::DpadUp: bit = kUp; break;
-        case kke::PadButton::DpadDown: bit = kDown; break;
-        case kke::PadButton::DpadLeft: bit = kLeft; break;
-        case kke::PadButton::DpadRight: bit = kRight; break;
-        case kke::PadButton::South: bit = kConfirm; break;
-        case kke::PadButton::East: bit = kBack; break;
-        case kke::PadButton::Start: bit = kStart; break;
+        case khy::PadButton::DpadUp: bit = kUp; break;
+        case khy::PadButton::DpadDown: bit = kDown; break;
+        case khy::PadButton::DpadLeft: bit = kLeft; break;
+        case khy::PadButton::DpadRight: bit = kRight; break;
+        case khy::PadButton::South: bit = kConfirm; break;
+        case khy::PadButton::East: bit = kBack; break;
+        case khy::PadButton::Start: bit = kStart; break;
         default: break;
         }
         for (const InputDevices::Device& d : m_input->devices().devices())
             if (d.connected && d.kind == InputDevices::Kind::Gamepad && d.sdlId == e.device) m_tapped[d.ref] |= bit;
-    } else if (e.type == kke::EventType::JoystickButtonDown && m_flightSticks && e.joyButton <= 1) {
+    } else if (e.type == khy::EventType::JoystickButtonDown && m_flightSticks && e.joyButton <= 1) {
         // A flight stick's quick trigger pull (gamepads send their own events above).
         const unsigned bit = e.joyButton == 0 ? kConfirm : kBack;
         for (const InputDevices::Device& d : m_input->devices().devices())
@@ -478,7 +478,7 @@ void LobbyModule::onInput(const kke::InputEvent& e) {
 
 void LobbyModule::update(const UpdateContext& ctx) {
     if (m_firstFrame) {
-        // Controllers already there aren't news. KKE_LOBBY_JOIN=<n>
+        // Controllers already there aren't news. KHY_LOBBY_JOIN=<n>
         // (developer builds): the first n of them join as players 2..,
         // for screenshots and tests of a full lobby without hands on pads.
         for (const InputDevices::Device& d : m_input->devices().devices())
@@ -490,14 +490,14 @@ void LobbyModule::update(const UpdateContext& ctx) {
         if (!m_pads.empty())
             if (const InputDevices::Device* d = m_input->devices().find(m_pads.front())) noteJoinDevice(*d);
         if (m_pads.empty()) m_lobby.joinButton = glyph(m_joinStyle, "a");
-        if (const char* v = dev::env("KKE_LOBBY_JOIN"); v && *v) {
+        if (const char* v = dev::env("KHY_LOBBY_JOIN"); v && *v) {
             if (m_lobby.seat(0).device == Lobby::Device::Any && m_lobby.isOpen()) {
                 Lobby::Press keys; // player 1: the keyboard
                 keys.device = Lobby::Device::KeyboardMouse;
                 keys.confirm = true;
                 m_lobby.handle(keys, m_pads);
             }
-            const int n = kke::toInt(v);
+            const int n = khy::toInt(v);
             for (int i = 0; i < n && i < static_cast<int>(m_pads.size()); ++i) m_lobby.join(Lobby::Device::Pad, m_pads[static_cast<size_t>(i)]);
         }
         m_firstFrame = false;
@@ -520,7 +520,7 @@ void LobbyModule::update(const UpdateContext& ctx) {
 // players: their characters carry their looks (Lobby::lookText).
 void LobbyModule::updateOnline() {
     std::vector<Lobby::OnlinePlayer> online;
-#if KKE_ENABLE_NET && KKE_ENABLE_JOLT
+#if KHY_ENABLE_NET && KHY_ENABLE_JOLT
     if (const NetModule* net = m_app->getModule<NetModule>(); net && net->role() != NetModule::Role::Offline) {
         for (const net::RemotePlayer& r : net->remotePlayers()) {
             Lobby::OnlinePlayer p;
@@ -562,13 +562,13 @@ std::string LobbyModule::promptText(PromptStyle style, const std::string& text) 
 
 void LobbyModule::buildUi() {
     if (auto* ui = m_app->getModule<UiModule>(); !ui || !ui->running()) return;
-    m_page = std::make_unique<ui::Page>(*m_app, "kke_lobby");
+    m_page = std::make_unique<ui::Page>(*m_app, "khy_lobby");
     for (const char* name : { "typing", "open" }) m_page->declare(name, false);
     for (const char* name : { "typing_label", "typing_text", "typing_hint", "title", "subtitle", "hint", "theme" }) m_page->declare(name, "");
     for (const char* name : { "keys", "seats", "online", "toasts" }) m_page->declare(name, ui::Value::list());
     std::string rml = kLobbyRml;
     if (!m_style.empty()) rml.insert(rml.find("</style>"), m_style + "\n"); // the game's sheet after ours: its rules win
-    if (!m_page->loadText(rml, "kke_lobby.rml")) {
+    if (!m_page->loadText(rml, "khy_lobby.rml")) {
         log::get(name())->warn("the lobby document did not load");
         m_page.reset();
         return;
@@ -645,7 +645,7 @@ void LobbyModule::refreshUi() {
             sv.prompt = "Press " + join + (keyboardFree ? " or " + enter : std::string()) + " to join";
         } else if (i == 0 && s.device == Lobby::Device::Any) {
             sv.waiting = true;
-            sv.prompt = touch ? std::string("Tap here to play") : kke::concat("Press ", join, " or ", enter);
+            sv.prompt = touch ? std::string("Tap here to play") : khy::concat("Press ", join, " or ", enter);
         }
         if (s.joined && !sv.waiting) {
             const std::vector<Lobby::Row> rows = l.rows(i);
@@ -776,4 +776,4 @@ void LobbyModule::refreshUi() {
     m_page->set("toasts", listOf(w.toasts, [](const std::string& t) { return ui::Value(t); }));
 }
 
-} // namespace kke
+} // namespace khy

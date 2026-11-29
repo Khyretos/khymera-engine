@@ -17,7 +17,7 @@ settings:
   - name: clock.moonLight / clock.moonSky
     range: Lua
     does: moonlight strength and the moonlit sky fill
-  - name: KKE_LAMP_SHADOWS
+  - name: KHY_LAMP_SHADOWS
     range: count
     does: how many nearest lamps get point shadows
 proof: [showcase/3d-gameplay/task133b/]

@@ -1,11 +1,11 @@
 # Dependency graphs: can this game be finished?
 
-`kke::dep` (`engine/include/kke/DepGraph.h`, task 211) checks what a player must do, get and reach
+`khy::dep` (`engine/include/khy/DepGraph.h`, task 211) checks what a player must do, get and reach
 before the end, as a graph. It says in plain words when a game can't be finished or when a choice
 the player makes strands them (a soft lock), and measures the shape: the critical path, how many
 things are open at once, the acts and whether each act is a small diamond.
 
-Run it: `./kke dep check samples/dungeon-good.json` (and `samples/dungeon-broken.json`). In Lua:
+Run it: `./khy dep check samples/dungeon-good.json` (and `samples/dungeon-broken.json`). In Lua:
 `dep.check(graph)` ([api](api/lua/dep.yaml)). Rule books ([RULE_BOOKS.md](RULE_BOOKS.md)) check the
 cells of a generated map; dependency graphs check the progression on top of it (Dormans: the
 mission apart from the space).
@@ -94,7 +94,7 @@ with a way for one player).
 ## From a scene you built by hand (task 215)
 
 You placed a key, a door and a button and wired them: that is a puzzle, and the engine can check it. In the editor open
-**Dependencies > From this scene**. It reads the scene's wires, its zones and its interactables (`kke/DepScene.h`,
+**Dependencies > From this scene**. It reads the scene's wires, its zones and its interactables (`khy/DepScene.h`,
 `dep::fromScene`) and runs the same check as for a generated dungeon.
 
 | In the scene | In the graph |
@@ -119,13 +119,13 @@ A `dep::PlayOrder` is `{ "name": "speed run", "steps": ["red key", "iron door", 
 View > Dependencies lays a graph out by itself (layers, crossings swept out, swimlanes per room,
 player or act), with a matrix and a time view, checks it on every change and offers one-click
 fixes; kids mode refuses loops. `dep::fromLayout` turns a generated dungeon into a graph. See
-[EDITOR.md](EDITOR.md) "Dependencies" and `kke/DepLayout.h`.
+[EDITOR.md](EDITOR.md) "Dependencies" and `khy/DepLayout.h`.
 
 ## Mission grammar (task 213)
 
-`kke/MissionGrammar.h` makes the mission of a dungeon from rewrite rules kept as data (after Dormans 2010: the
+`khy/MissionGrammar.h` makes the mission of a dungeon from rewrite rules kept as data (after Dormans 2010: the
 mission is made apart from the space). A rule replaces one symbol with a small graph, and a mission is built from the
-start symbol until only terminals are left; the terminals become `kke::dep` nodes.
+start symbol until only terminals are left; the terminals become `khy::dep` nodes.
 
 ```lua
 local m = dep.mission({ tier = "hard", players = 2, seed = 7 })   -- m.graph passed dep.check
@@ -154,7 +154,7 @@ local m = dep.mission({ tier = "hard", players = 2, seed = 7 })   -- m.graph pas
 
 ## Mission in a space (task 213b)
 
-`kke/MissionSpace.h` (`mission::mapMission`, Lua `dep.mission({space = true})`) lays a mission out as rooms on a grid, the
+`khy/MissionSpace.h` (`mission::mapMission`, Lua `dep.mission({space = true})`) lays a mission out as rooms on a grid, the
 second half of Dormans 2010. In the order of play each step becomes a room next to the room of the step before it; keys,
 items and the goal sit in the room before them, a lock is a door on the way into the room behind it, and the start is the
 entrance. `Space::ascii()` draws it (`E` entrance, `B` boss, `k` a sealed dead end, `=` and `!` locked doors):
@@ -182,7 +182,7 @@ entrance. `Space::ascii()` draws it (`E` entrance, `B` boss, `k` a sealed dead e
   ways out, a key's test or the fight before the boss: a room has four sides), and `SpaceOptions::minLoops` crowds the rooms
   and joins more of them. A loop is only made between two rooms that are not fights, torch rooms or plates and have none on
   the tree path between them (a loop never walks round a test, as it never skips a lock). Loops asked for are a wish:
-  when no seed gives them, the space with the most loops that passes everything else is used. `./kke gen dungeon --mission
+  when no seed gives them, the space with the most loops that passes everything else is used. `./khy gen dungeon --mission
   grammar` asks for side rooms 0/1/2/2 and loops 0/1/2/3 for easy/medium/hard/epic. Measured over 30 missions a tier: medium
   9.4 rooms with three ways or more and 1.0 loops, hard 13.2 and 1.3, epic 18.8 and 1.2, linearity 0.70-0.72 (was 0.79-0.89);
   in the finished dungeons (hard and epic, 20 seeds) 7.8 forks and 0.8 loops each. [theory]: the PC's maps will show it.
@@ -190,7 +190,7 @@ entrance. `Space::ascii()` draws it (`E` entrance, `B` boss, `k` a sealed dead e
 Measured on this build: 240 of 240 missions (4 tiers, 1 and 3 players, 30 seeds) got a space that passes; on average 1.7
 seeds were needed, at most 26. [theory]: nothing here has been played.
 
-**In the dungeon generator (task 213c).** `./kke gen dungeon --tier hard --mission grammar` takes the rooms and doors from the
+**In the dungeon generator (task 213c).** `./khy gen dungeon --tier hard --mission grammar` takes the rooms and doors from the
 mission's space instead of dropped rooms and a spanning tree: each cell of the space is a patch of the grid as wide as the
 biggest room, a room stands at a random spot in its patch, and the doors, loops included, become the layout's links. The
 entrance is the space's, the boss room is the closed one (one door, no loop), forks are off (the mission shapes the
@@ -211,7 +211,7 @@ played, and not looked at in the editor: the dungeons' look (corridor lengths, d
 ## Rooms that choose (task 216)
 
 A graph may hold **slots**: placeholders for "an obstacle here" or "a reward here" that are not decided when the
-level is made. `dep::RoomResolver` (`kke/RoomChoice.h`) decides one the first time the player enters its room, from how they
+level is made. `dep::RoomResolver` (`khy/RoomChoice.h`) decides one the first time the player enters its room, from how they
 have been playing, and only keeps a choice after which `dep::check()` still passes.
 
 ```cpp

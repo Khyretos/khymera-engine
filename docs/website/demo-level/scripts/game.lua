@@ -103,7 +103,7 @@ if man then
   dummy = models.spawn(man, { pos = Vec(2.5, 0, 3), yaw = 0, tint = Vec(0.45, 0.55, 0.85) })
   anim.play(dummy, "Idle_Loop", 0.1)
   local ok, why = ragdoll.add(dummy, { mass = 75, tuning = "humanoid" })
-  if not ok then kke.log("web demo: no ragdoll for the dummy (" .. tostring(why) .. ")") end
+  if not ok then khy.log("web demo: no ragdoll for the dummy (" .. tostring(why) .. ")") end
 end
 local function pushDummy()
   if not dummy then return end

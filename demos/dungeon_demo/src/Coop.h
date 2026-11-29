@@ -4,10 +4,10 @@
 //
 // Player 1 is the starter game's player (games/template/PlayerModule), on the keyboard and mouse
 // or the first controller. A second controller pressing A joins during the game
-// (kke::LobbyModule's "Controller connected: press A to join", docs/LOBBY.md); so does the
+// (khy::LobbyModule's "Controller connected: press A to join", docs/LOBBY.md); so does the
 // keyboard's Enter when player 1 is on a controller. The partner is a second PlayerModule on its
 // own InputModule player (LobbyModule::applyInput: every player reads only its own devices),
-// with its own body, camera and half of the window (kke::splitScreen, Application::views()).
+// with its own body, camera and half of the window (khy::splitScreen, Application::views()).
 //
 // Lua gets a `coop` table for the partner (scripts/dungeon.lua gives it its own torch):
 //   coop.players()            -> 1 or 2
@@ -16,19 +16,19 @@
 //   coop.hold(model [, {grip}]) / coop.hold(nil), coop.held() -> top, head, raise
 //   coop.onHeld(fn)           -> fn(top, head, raise) after the body has placed the held item
 //
-// Developer switches: KKE_OPTION_COOP=2 brings the partner in at the start (on the first free
-// controller, or standing still without one: screenshots); KKE_OPTION_SPLIT=stacked puts the two
+// Developer switches: KHY_OPTION_COOP=2 brings the partner in at the start (on the first free
+// controller, or standing still without one: screenshots); KHY_OPTION_SPLIT=stacked puts the two
 // views one above the other instead of side by side.
 #include "PlayerModule.h"
 
-#include "kke/Module.h"
+#include "khy/Module.h"
 
 #include <string>
 
-namespace kke {
+namespace khy {
 class InputModule;
 class LobbyModule;
-} // namespace kke
+} // namespace khy
 
 namespace dungeon {
 
@@ -44,14 +44,14 @@ public:
     const char* name() const override { return "Partner"; }
 };
 
-class CoopModule : public kke::Module {
+class CoopModule : public khy::Module {
 public:
     const char* name() const override { return "Coop"; }
     bool drawsOnGlTier() const override { return true; } // draws nothing; the GL tier keeps it
-    std::vector<kke::ModuleDependency> dependencies() const override;
-    void init(kke::Application& app) override;
-    void update(const kke::UpdateContext& ctx) override;
-    void onInput(const kke::InputEvent& event) override;
+    std::vector<khy::ModuleDependency> dependencies() const override;
+    void init(khy::Application& app) override;
+    void update(const khy::UpdateContext& ctx) override;
+    void onInput(const khy::InputEvent& event) override;
     void shutdown() override;
 
 private:
@@ -60,15 +60,15 @@ private:
     void updateViews();
     bool partnerIn() const { return m_partner && m_partner->started(); }
 
-    kke::Application* m_app = nullptr;
-    kke::InputModule* m_input = nullptr;
-    kke::LobbyModule* m_lobby = nullptr;
+    khy::Application* m_app = nullptr;
+    khy::InputModule* m_input = nullptr;
+    khy::LobbyModule* m_lobby = nullptr;
     starter::PlayerModule* m_player = nullptr;
     PartnerModule* m_partner = nullptr;
     bool m_firstFrame = true;
     bool m_joinPending = false;
     bool m_stacked = false;
-    int m_forcedJoinIn = 0;   // KKE_OPTION_COOP=2: frames until player 2 comes in
+    int m_forcedJoinIn = 0;   // KHY_OPTION_COOP=2: frames until player 2 comes in
     float m_logTimer = 0.0f;
     int m_onHeldRef = 0;
     std::string m_onHeldSource;

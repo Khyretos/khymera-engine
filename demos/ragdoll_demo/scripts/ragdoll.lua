@@ -1,6 +1,6 @@
 -- luacheck: read globals ragdoll
 -- ragdoll.lua: the ragdoll demo (task 219). One reference scene for every kind of fall and hit on the
--- same body, the engine's powered ragdoll (kke/PoweredRagdoll.h, docs/COMBAT.md "Hit reactions"):
+-- same body, the engine's powered ragdoll (khy/PoweredRagdoll.h, docs/COMBAT.md "Hit reactions"):
 --
 --   1  down the stairs        pushed off the top of a flight of ten steps
 --   2  blast into a wall      an explosion behind it throws it at a wall, arms flailing
@@ -13,7 +13,7 @@
 -- like a drone. Every effect is a setting (tune.*, the editor's game settings) and the body's joints are
 -- the editor's Ragdolls view. The README says what to look for.
 --
--- Checks (developer builds): KKE_OPTION_RD_CHECK=1 plays every scene once and logs, per scene, how far
+-- Checks (developer builds): KHY_OPTION_RD_CHECK=1 plays every scene once and logs, per scene, how far
 -- any bone went into a wall or the ground, how far the arms and legs were bent past their limits, the
 -- worst acceleration of a hand or foot (twitching), the frame time and the busiest modules; then it quits.
 
@@ -43,7 +43,7 @@ local function person(pos, yaw, tint, label)
   local m = models.spawn(man, { pos = pos, yaw = yaw or 0, tint = tint })
   anim.play(m, "Idle_Loop", 0.1)
   local ok, why = ragdoll.add(m, { mass = 75, tuning = "humanoid" })
-  if not ok then kke.log("ragdoll demo: no ragdoll for the body (" .. tostring(why) .. ")") end
+  if not ok then khy.log("ragdoll demo: no ragdoll for the body (" .. tostring(why) .. ")") end
   made.models[#made.models + 1] = m
   made.ragdolls[#made.ragdolls + 1] = m
   local p = { inst = m, label = label, hit = false, start = pos }
@@ -308,8 +308,8 @@ local function surfaceDist(i, pos)
   return d
 end
 local WALL_R = 0.08 -- a limb's thickness: a bone's joint is this far from the surface it rests on
-local check = kke.option and kke.option("rd_check") ~= nil
-local trace = kke.option and kke.option("rd_trace") ~= nil -- KKE_OPTION_RD_TRACE=1: the body's state four times a second and every spike
+local check = khy.option and khy.option("rd_check") ~= nil
+local trace = khy.option and khy.option("rd_trace") ~= nil -- KHY_OPTION_RD_TRACE=1: the body's state four times a second and every spike
 local traceAt = 0
 local C = nil -- per-scene numbers
 local TRACK = { "head", "hand_l", "hand_r", "foot_l", "foot_r", "pelvis", "lowerarm_l", "lowerarm_r", "calf_l", "calf_r" }
@@ -404,14 +404,14 @@ local function play(i)
   camera.hold(sc.cam.pos, sc.cam.look, { fov = sc.cam.fov, blend = 0.6 })
   showScene()
   if check then startCheck() end
-  kke.log(string.format("ragdoll demo: scene %d: %s", i, sc.name))
+  khy.log(string.format("ragdoll demo: scene %d: %s", i, sc.name))
 end
 
 local slowOn = false
 local function setSlow(on)
   slowOn = on
-  kke.log("ragdoll demo: slow motion " .. (on and "on" or "off"))
-  kke.timeScale(on and slowFactor() or 1)
+  khy.log("ragdoll demo: slow motion " .. (on and "on" or "off"))
+  khy.timeScale(on and slowFactor() or 1)
 end
 
 input.define("rd.slow", "Slow motion on / off", "T")
@@ -428,7 +428,7 @@ local function wireHud()
 end
 
 hook.Add("Think", "rd.think", function(dt)
-  if not hud then wireHud() play(tonumber(kke.option and kke.option("rd_scene") or "") or 1) end
+  if not hud then wireHud() play(tonumber(khy.option and khy.option("rd_scene") or "") or 1) end
   S.t = S.t + dt
   for i = 1, #scenes do
     if input.pressed("item." .. i) then play(i) end -- the shared 1-9 keys
@@ -464,20 +464,20 @@ hook.Add("Think", "rd.think", function(dt)
     for pi, p in ipairs(S.people) do
       local r = ragdoll.info(p.inst)
       local pel = models.bonePosition(p.inst, "pelvis")
-      if r and pel then kke.log(string.format("rd-trace s%d t%.2f %s %s pelvis %.2f %.2f %.2f tilt %.0f feet %.2f %.2f %.2f phys %s", S.i, S.t, p.label, r.state, pel.x, pel.y, pel.z, r.tilt or 0, r.feet.x, r.feet.y, r.feet.z, tostring(r.physical))) end
+      if r and pel then khy.log(string.format("rd-trace s%d t%.2f %s %s pelvis %.2f %.2f %.2f tilt %.0f feet %.2f %.2f %.2f phys %s", S.i, S.t, p.label, r.state, pel.x, pel.y, pel.z, r.tilt or 0, r.feet.x, r.feet.y, r.feet.z, tostring(r.physical))) end
     end
   end
-  if hud then ui.text(hud, "speed", slowOn and string.format("slow motion x%.2f", kke.timeScale()) or "") end
+  if hud then ui.text(hud, "speed", slowOn and string.format("slow motion x%.2f", khy.timeScale()) or "") end
   if check then
-    sampleCheck(dt / math.max(kke.timeScale(), 0.05))
+    sampleCheck(dt / math.max(khy.timeScale(), 0.05))
     if S.t > 7 then
       local avg, worst = profile.frame()
       local mods = {}
       for _, m in ipairs(profile.modules(24)) do if m.name:find("Rigid") or m.name:find("Model") or m.name:find("Script") then mods[#mods + 1] = string.format("%s %.2f", m.name, m.avg) end end
-      kke.log(string.format("[rd-check] scene %d %-18s deepest joint past a wall or floor %.3f m, hand/foot worst accel in the air %.0f m/s^2 (%d bone-frames over 400); frame avg %.1f worst %.1f ms (CPU+render here); busiest: %s",
+      khy.log(string.format("[rd-check] scene %d %-18s deepest joint past a wall or floor %.3f m, hand/foot worst accel in the air %.0f m/s^2 (%d bone-frames over 400); frame avg %.1f worst %.1f ms (CPU+render here); busiest: %s",
         S.i, sc.name, C.maxIn, C.maxAcc, C.accFrames, avg or 0, worst or 0, table.concat(mods, ", ")))
-      if trace and #C.spikes > 0 then table.sort(C.spikes, function(x, y) return x.a > y.a end) for k = 1, math.min(6, #C.spikes) do kke.log("[rd-check]   spike " .. C.spikes[k].txt) end end
-      if S.i < #scenes then play(S.i + 1) else kke.log("[rd-check] done") kke.quit() end
+      if trace and #C.spikes > 0 then table.sort(C.spikes, function(x, y) return x.a > y.a end) for k = 1, math.min(6, #C.spikes) do khy.log("[rd-check]   spike " .. C.spikes[k].txt) end end
+      if S.i < #scenes then play(S.i + 1) else khy.log("[rd-check] done") khy.quit() end
     end
   end
 end)

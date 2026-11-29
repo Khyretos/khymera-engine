@@ -9,7 +9,7 @@ tasks: [223]
 tags: [export, hud, warnings, controls]
 what: "An exported voxel demo told its player to open the editor's Voxels view, the Controls menu offered a Developer panels key that does nothing there, and a dungeon game with no dungeon was exported without a word to its maker."
 why: "A friend has no editor: a note meant for the maker confuses them, and a missing level is only worth saying to the person who can still fix it."
-how: "Scripts leave maker notes out when kke.exported() is true; the Controls menu drops \"panels\" unless kke::debugToolsAllowed(); export_game.py prints \"!! NO LEVEL YET\" when scripts ask twod.dungeon(name) and twod_project.json has none, and the export window shows every \"!! \" line with the results."
+how: "Scripts leave maker notes out when khy.exported() is true; the Controls menu drops \"panels\" unless khy::debugToolsAllowed(); export_game.py prints \"!! NO LEVEL YET\" when scripts ask twod.dungeon(name) and twod_project.json has none, and the export window shows every \"!! \" line with the results."
 purpose: "Maker-facing text goes to the maker: on screen only in the editor or the export window."
 kees: "The editor needs to be able to open any game and edit any game, and export it for friends"
 source: "nine-game export rerun, 2026-11-26"
@@ -23,7 +23,7 @@ game's own panel.
 
 ## The fix
 
-`kke.exported()` in scripts, `kke::debugToolsAllowed()` in the engine's menus, and `!! ` lines from the export tool.
+`khy.exported()` in scripts, `khy::debugToolsAllowed()` in the engine's menus, and `!! ` lines from the export tool.
 
 ## How to check it
 

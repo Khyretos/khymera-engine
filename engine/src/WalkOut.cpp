@@ -1,9 +1,9 @@
-#include "kke/WalkOut.h"
+#include "khy/WalkOut.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -77,4 +77,4 @@ Timeline walkOutTimeline(const WalkOutSpec& spec) {
     return tl;
 }
 
-} // namespace kke
+} // namespace khy

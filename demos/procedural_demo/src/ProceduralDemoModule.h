@@ -1,10 +1,10 @@
 #pragma once
 
-#include "kke/Module.h"
-#include "kke/ProceduralAnim.h"
-#include "kke/Ragdoll.h"
-#include "kke/Random.h"
-#include "kke/ui/Page.h"
+#include "khy/Module.h"
+#include "khy/ProceduralAnim.h"
+#include "khy/Ragdoll.h"
+#include "khy/Random.h"
+#include "khy/ui/Page.h"
 
 #include <glm/glm.hpp>
 
@@ -13,49 +13,49 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 class DynamicMeshRenderer;
 class OrbitCameraModule;
 class RigidBodyModule;
 struct Vertex;
-} // namespace kke
+} // namespace khy
 
 namespace procedural_demo {
 
 // Procedural animation demo (docs/PROCEDURAL_ANIMATION.md): a spider, a
 // beetle, a dog and a person walk over hills and a flight of steps with
 // no animation clips at all. Every creature is a generated skeleton
-// driven by kke::ProceduralGait + kke::applyGait, looks at the camera
-// with kke::LookAt, and is drawn from its bones with simple shapes. The
+// driven by khy::ProceduralGait + khy::applyGait, looks at the camera
+// with khy::LookAt, and is drawn from its bones with simple shapes. The
 // dog wags its tail with FABRIK and runs through walk, trot and gallop
 // by itself; the person swings its arms against its legs.
 //
 // Click the ground: everyone comes. Click the dog or the person: a hit
-// (kke::ActiveRagdoll on Jolt joint motors): a light one staggers them,
+// (khy::ActiveRagdoll on Jolt joint motors): a light one staggers them,
 // Shift+click knocks them down and they get up again. Click a bug and it
 // runs away. 1 / 2 / 3: the dog walks, trots, gallops; 0: it picks.
 //
-// Headless / screenshot switches: KKE_PROC_VIEW=yaw,pitch,distance
-// (degrees, degrees, metres), KKE_PROC_FOCUS=spider|beetle|dog|person
-// (the camera follows it), KKE_PROC_HIT=<seconds> (the focused dog or
+// Headless / screenshot switches: KHY_PROC_VIEW=yaw,pitch,distance
+// (degrees, degrees, metres), KHY_PROC_FOCUS=spider|beetle|dog|person
+// (the camera follows it), KHY_PROC_HIT=<seconds> (the focused dog or
 // person, else the person, is hit from the side then;
-// KKE_PROC_HIT_SPEED=<m/s>, default 3), KKE_PROC_GAIT=walk|trot|gallop
-// (the dog), KKE_PROC_QUIT=<seconds> (quit after that long, logging each
-// creature's gait and state every two seconds), KKE_PROC_TRACE=1 (log a
+// KHY_PROC_HIT_SPEED=<m/s>, default 3), KHY_PROC_GAIT=walk|trot|gallop
+// (the dog), KHY_PROC_QUIT=<seconds> (quit after that long, logging each
+// creature's gait and state every two seconds), KHY_PROC_TRACE=1 (log a
 // hit body's balance and lean every frame).
-class ProceduralDemoModule : public kke::Module {
+class ProceduralDemoModule : public khy::Module {
 public:
     ProceduralDemoModule();
     ~ProceduralDemoModule() override;
     const char* name() const override { return "ProceduralDemo"; }
     bool drawsOnGlTier() const override { return true; } // its drawing goes through the RHI the GL tier runs
-    std::vector<kke::ModuleDependency> dependencies() const override;
-    void init(kke::Application& app) override;
+    std::vector<khy::ModuleDependency> dependencies() const override;
+    void init(khy::Application& app) override;
     void shutdown() override;
-    void update(const kke::UpdateContext& ctx) override;
-    void render(const kke::RenderContext& ctx) override;
-    void renderShadow(const kke::ShadowRenderContext& ctx) override;
-    void onInput(const kke::InputEvent& event) override;
+    void update(const khy::UpdateContext& ctx) override;
+    void render(const khy::RenderContext& ctx) override;
+    void renderShadow(const khy::ShadowRenderContext& ctx) override;
+    void onInput(const khy::InputEvent& event) override;
 
 private:
     enum class Kind : uint8_t { Spider, Beetle, Dog, Person };
@@ -70,14 +70,14 @@ private:
     struct Creature {
         Kind kind = Kind::Dog;
         std::string name;
-        kke::ModelData rig;
-        kke::Pose rest;
-        std::vector<kke::TwoBoneChain> legs;
+        khy::ModelData rig;
+        khy::Pose rest;
+        std::vector<khy::TwoBoneChain> legs;
         int body = -1;           // the bone the gait sways (pelvis, hips, thorax)
         std::vector<Part> parts;
-        kke::ProceduralGait gait;
-        kke::LookAt look;
-        kke::IkChain tail;
+        khy::ProceduralGait gait;
+        khy::LookAt look;
+        khy::IkChain tail;
         int armL = -1, armR = -1; // person: upper arms, swung against the legs
         // The controller: a point on the ground with a heading.
         glm::vec3 position{0.0f};
@@ -92,9 +92,9 @@ private:
         // Physical reactions (dog and person).
         bool canRagdoll = false;
         float mass = 70.0f;
-        kke::ActiveRagdoll active;
-        kke::RagdollDesc ragdoll;
-        kke::RagdollSkinBinding binding;
+        khy::ActiveRagdoll active;
+        khy::RagdollDesc ragdoll;
+        khy::RagdollSkinBinding binding;
         uint32_t handle = 0;
         // What gets drawn: bone transforms in world space.
         std::vector<glm::mat4> world;
@@ -112,7 +112,7 @@ private:
     void think(Creature& c, float dt);
     void move(Creature& c, float dt);
     void animate(Creature& c, float dt);
-    kke::Pose animatedPose(Creature& c, float dt, const glm::mat4& modelWorld);
+    khy::Pose animatedPose(Creature& c, float dt, const glm::mat4& modelWorld);
     void hit(Creature& c, const glm::vec3& point, const glm::vec3& push);
     void updatePhysical(Creature& c, float dt);
 
@@ -126,24 +126,24 @@ private:
     void goToStation(int index, bool moveCamera = true);
     void updateTour(float dt);
     int creatureIndex(Kind kind) const;
-    static kke::Gait gaitOf(int index); // 0 auto, 1 walk, 2 trot, 3 gallop
-    void appendCreature(const Creature& c, std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx) const;
+    static khy::Gait gaitOf(int index); // 0 auto, 1 walk, 2 trot, 3 gallop
+    void appendCreature(const Creature& c, std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx) const;
 
-    kke::Application* m_app = nullptr;
-    kke::RigidBodyModule* m_rigid = nullptr;
-    kke::OrbitCameraModule* m_orbit = nullptr;
-    std::unique_ptr<kke::DynamicMeshRenderer> m_groundMesh, m_creatureMesh;
+    khy::Application* m_app = nullptr;
+    khy::RigidBodyModule* m_rigid = nullptr;
+    khy::OrbitCameraModule* m_orbit = nullptr;
+    std::unique_ptr<khy::DynamicMeshRenderer> m_groundMesh, m_creatureMesh;
     std::vector<Creature> m_creatures;
-    kke::Rng m_rng{7};
+    khy::Rng m_rng{7};
     glm::mat4 m_view{1.0f}, m_proj{1.0f};
     glm::vec3 m_flag{0.0f};
     float m_flagTime = -1.0f;
-    kke::Gait m_dogGait = kke::Gait::Auto;
+    khy::Gait m_dogGait = khy::Gait::Auto;
     int m_gaitIndex = 0; // the panel's view of m_dogGait
     int m_focus = -1;
     float m_time = 0.0f, m_quitAfter = -1.0f, m_hitAt = -1.0f, m_hitSpeed = 3.0f, m_logTimer = 0.0f;
     bool m_hitDone = false, m_trace = false;
-    std::unique_ptr<kke::ui::Page> m_card;
+    std::unique_ptr<khy::ui::Page> m_card;
     int m_station = 0;
     float m_stationTime = 0.0f;
     int m_autoHits = 0;

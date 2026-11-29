@@ -9,7 +9,7 @@ tasks: [174]
 tags: [editor, world blueprint, generator, graph, grid, navmesh, colliders, stage slider, playtest, gen]
 what: A generated world could be seen only as pieces in the scene or as a printed map; its room graph, its walls and its colliders and navmesh were never seen together, and nothing showed it being built stage by stage.
 why: "Kees: the blueprint editing of worlds where you can see the buildings and the collisions and everything together, working together and generating as well."
-how: "kke/WorldBlueprint.h turns one layout plus its hand edits into a graph (nodes by depth, hand-edit counts, links a removed wall opened), 3D boxes (floors, blueprint walls and doors, items, colliders) and navmesh input. EditorWorldBlueprintUi.cpp runs the generator up to the slider's stage and builds the navmesh on a worker (std::async), and draws the three panes with one shared pick (room, cell, wall key). Edits go through the same blueprint edits as 158-9 (the scene's world when placed, else the file). worldview::setGraphSource is the hook for kke::dep."
+how: "khy/WorldBlueprint.h turns one layout plus its hand edits into a graph (nodes by depth, hand-edit counts, links a removed wall opened), 3D boxes (floors, blueprint walls and doors, items, colliders) and navmesh input. EditorWorldBlueprintUi.cpp runs the generator up to the slider's stage and builds the navmesh on a worker (std::async), and draws the three panes with one shared pick (room, cell, wall key). Edits go through the same blueprint edits as 158-9 (the scene's world when placed, else the file). worldview::setGraphSource is the hook for khy::dep."
 purpose: See and fix a generated world's structure, walls and walkability in one place while it generates.
 settings:
   - name: navmesh cell
@@ -31,8 +31,8 @@ world's graph, plan and 3D side by side, or to watch it being built.
 
 ## The fix
 
-`kke/WorldBlueprint.h` / `WorldBlueprint.cpp` (graph, boxes, navmesh
-input, stage names, the kke::dep hook), `EditorWorldBlueprintUi.cpp` (the
+`khy/WorldBlueprint.h` / `WorldBlueprint.cpp` (graph, boxes, navmesh
+input, stage names, the khy::dep hook), `EditorWorldBlueprintUi.cpp` (the
 window, its bar and three panes), palette commands `view.worldBlueprint`
 and `worldBlueprint.*`, and `ScriptModule::blueprintEditsOnDisk` /
 `saveBlueprintEditsOnDisk` for worlds that are not placed.
@@ -40,7 +40,7 @@ and `worldBlueprint.*`, and `ScriptModule::blueprintEditsOnDisk` /
 ## How to check it
 
 `WorldBlueprint.*` tests. By hand:
-`KKE_OPTION_GENERATED=1 KKE_EDITOR=1 ./kke demo dungeon_demo`, then
+`KHY_OPTION_GENERATED=1 KHY_EDITOR=1 ./khy demo dungeon_demo`, then
 View > World Blueprint: all three panes show the same dungeon; Play stages
 builds it step by step; Alt+click a wall in the grid and it goes from the
 3D pane and the scene, and its room in the graph says "1 hand edit".

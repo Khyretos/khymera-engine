@@ -3,7 +3,7 @@
 A pet you tell to fetch, a platoon you tell to focus fire: both are the
 player giving **orders**. The engine splits that in two:
 
-- **The command layer** (this page, `kke/Orders.h`, `kke/OrderScript.h`):
+- **The command layer** (this page, `khy/Orders.h`, `khy/OrderScript.h`):
   who is selected, what a click, a tap or a radial-menu pick means, where
   each unit of a squad should stand, and every unit's standing order.
   It never moves anyone.
@@ -83,7 +83,7 @@ finger, and all of them are rebindable actions (`docs/INPUT.md`).
 
 ## Carried out by the AI core: `AiOrderBridge`
 
-`kke::AiOrderBridge` (`kke/OrderBridge.h`) joins the two halves: every new
+`khy::AiOrderBridge` (`khy/OrderBridge.h`) joins the two halves: every new
 board order becomes an `ai::Order` for that agent in the `AiWorld`, and the
 AI's `Arrived` events become done.
 

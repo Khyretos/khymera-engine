@@ -1,6 +1,6 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-// kke::AnimeRenderer: the avatar's posed vertices (model space, kke::Vertex;
+// khy::AnimeRenderer: the avatar's posed vertices (model space, khy::Vertex;
 // colour holds the normal averaged across seams, for the outline).
 layout(location = 0) in vec3 inPosition;
 layout(location = 1) in vec3 inSmoothNormal;

@@ -1,15 +1,15 @@
-#include "kke/server/RelayService.h"
+#include "khy/server/RelayService.h"
 
-#include "kke/PackSeal.h"
-#include "kke/server/DirectoryNet.h"
-#include "kke/net/EnetTransport.h"
-#include "kke/net/WebSocketTransport.h"
+#include "khy/PackSeal.h"
+#include "khy/server/DirectoryNet.h"
+#include "khy/net/EnetTransport.h"
+#include "khy/net/WebSocketTransport.h"
 
 #include <monocypher.h>
 
 #include <algorithm>
 
-namespace kke::server {
+namespace khy::server {
 
 using namespace net;
 
@@ -339,7 +339,7 @@ private:
     void say(const std::string& line) { if (log) log(line); }
 
     void open(net::PeerId peer, double now) {
-        // "/join/K7MQ2P/kke": the code, then the game it's for.
+        // "/join/K7MQ2P/khy": the code, then the game it's for.
         const std::string path = m_ws.requestPath(peer);
         const std::string who = m_ws.address(peer);
         std::optional<std::string> code;
@@ -522,4 +522,4 @@ void RelayService::update(double now) {
     m_core->update(now);
 }
 
-} // namespace kke::server
+} // namespace khy::server

@@ -1,8 +1,8 @@
 -- build_level.lua: a small blockout level built with editor.* calls only (task 79, docs/EDITOR.md "On a controller").
 -- A 12 x 12 m room of floor tiles, walls with a doorway, pillars in the corners, a ramp up to a platform of blocks, all in
 -- the group "blockout", then saved. The game needs the blockout kit in its assets (assets/blockout/*.obj: Import them, or
--- tools/editor/pad_shots.sh does it). Run it from the editor's console (dofile), `./kke live lua`, or the step
--- KKE_EDITOR_RUN="60:lua=tools/editor/build_level.lua".
+-- tools/editor/pad_shots.sh does it). Run it from the editor's console (dofile), `./khy live lua`, or the step
+-- KHY_EDITOR_RUN="60:lua=tools/editor/build_level.lua".
 
 -- The kit's names as the asset browser knows them (the pack comes first): step through the models once.
 local kit = {}

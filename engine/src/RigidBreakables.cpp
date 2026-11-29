@@ -1,6 +1,6 @@
-// Credit: see kke/Random.h.
-#include "kke/RigidBreakables.h"
-#include "kke/Profiler.h"
+// Credit: see khy/Random.h.
+#include "khy/RigidBreakables.h"
+#include "khy/Profiler.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -13,7 +13,7 @@
 #include <unordered_set>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 RigidBreakables::RigidBreakables(RigidWorld& world) : m_world(world) {}
 
@@ -1811,4 +1811,4 @@ RigidBreakables::ObjectId RigidBreakables::ownerOf(BodyId body) const {
     return it == m_owner.end() ? 0 : it->second;
 }
 
-} // namespace kke
+} // namespace khy

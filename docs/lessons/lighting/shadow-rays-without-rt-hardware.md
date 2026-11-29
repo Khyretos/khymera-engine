@@ -23,7 +23,7 @@ Goal: answer "is anything between this point and the sun" on a GPU with no ray q
 4. A TLAS is not needed for sun shadows. Use a grid in the sun's view: each cell lists the instances whose box crosses it, plus a short "everywhere" list for huge things like the ground.
 5. Test on the GPU against brute force too (4000 random points), including a moved skinned mesh.
 6. Pitfall: when you add a "force software" switch, check that every caller still gets what it means. The ray query self-test silently became a software scene and failed.
-7. Pitfall: CPU-only Vulkan (lavapipe) may select a low-end hardware profile with shadows off, so no screenshot shows shadows. Force the profile (KKE_TARGET=desktop).
+7. Pitfall: CPU-only Vulkan (lavapipe) may select a low-end hardware profile with shadows off, so no screenshot shows shadows. Force the profile (KHY_TARGET=desktop).
 8. Timing: use GPU timestamp queries, and report on a time window (every 2 s), not every N frames. Slow machines never reach N frames before the mode changes.
 
 From the thread lesson file lessons/software-ray-tracing-cwbvh.md.

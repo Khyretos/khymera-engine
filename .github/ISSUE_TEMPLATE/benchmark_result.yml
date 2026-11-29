@@ -1,5 +1,5 @@
 name: Benchmark result
-description: Share stress-test or kke_bench numbers from your real hardware for docs/BENCHMARKS.md.
+description: Share stress-test or khy_bench numbers from your real hardware for docs/BENCHMARKS.md.
 title: "Benchmark: <CPU> / <GPU>"
 labels: ["area: tooling"]
 body:
@@ -12,14 +12,14 @@ body:
     id: stress
     attributes:
       label: Stress-test report
-      description: Run `KKE_STRESS_TEST=1 ./games/kke_demo` and drag BOTH `benchmark/stress_*.txt` and `.json` here.
+      description: Run `KHY_STRESS_TEST=1 ./games/khy_demo` and drag BOTH `benchmark/stress_*.txt` and `.json` here.
     validations:
       required: true
   - type: textarea
     id: bench
     attributes:
-      label: kke_bench report (optional)
-      description: Run `./tools/kke_bench` and drag `benchmark/suite_*.json` here.
+      label: khy_bench report (optional)
+      description: Run `./tools/khy_bench` and drag `benchmark/suite_*.json` here.
   - type: input
     id: machine
     attributes:

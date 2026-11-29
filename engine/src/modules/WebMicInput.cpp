@@ -1,4 +1,4 @@
-#include "kke/modules/WebMicInput.h"
+#include "khy/modules/WebMicInput.h"
 
 #ifdef __EMSCRIPTEN__
 
@@ -7,7 +7,7 @@
 #include <algorithm>
 
 // clang-format off
-EM_JS(int, kke_web_mic_open, (int rate, uint32_t ring, uint32_t write, uint32_t overruns, uint32_t state, uint32_t frames), {
+EM_JS(int, khy_web_mic_open, (int rate, uint32_t ring, uint32_t write, uint32_t overruns, uint32_t state, uint32_t frames), {
     const Ctx = globalThis.AudioContext || globalThis.webkitAudioContext;
     const media = globalThis.navigator && navigator.mediaDevices;
     if (!Ctx || !globalThis.AudioWorkletNode || !media || !media.getUserMedia) return 0;
@@ -15,7 +15,7 @@ EM_JS(int, kke_web_mic_open, (int rate, uint32_t ring, uint32_t write, uint32_t 
     try { ctx = new Ctx({ sampleRate: rate, latencyHint: 'interactive' }); }
     catch (e) { ctx = new Ctx({ latencyHint: 'interactive' }); }
     // Mono, resampled to `rate` (linear: speech, and most contexts already run at 48 kHz).
-    const code = `class KkeIn extends AudioWorkletProcessor {
+    const code = `class KhyIn extends AudioWorkletProcessor {
       constructor(o) {
         super();
         const p = o.processorOptions;
@@ -45,17 +45,17 @@ EM_JS(int, kke_web_mic_open, (int rate, uint32_t ring, uint32_t write, uint32_t 
         return true;
       }
     }
-    registerProcessor('kke-in', KkeIn);`;
+    registerProcessor('khy-in', KhyIn);`;
     const s = { ctx: ctx, node: null, src: null, stream: null };
-    Module.kkeMic = s;
+    Module.khyMic = s;
     const flag = new Int32Array(HEAPU8.buffer, state, 1);
     const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
     const constraints = { audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: true } };
     Promise.all([ctx.audioWorklet.addModule(url), media.getUserMedia(constraints)]).then((r) => {
-        if (Module.kkeMic !== s) { r[1].getTracks().forEach((t) => t.stop()); return; } // stopped meanwhile
+        if (Module.khyMic !== s) { r[1].getTracks().forEach((t) => t.stop()); return; } // stopped meanwhile
         s.stream = r[1];
         s.src = ctx.createMediaStreamSource(s.stream);
-        s.node = new AudioWorkletNode(ctx, 'kke-in', {
+        s.node = new AudioWorkletNode(ctx, 'khy-in', {
             numberOfInputs: 1, numberOfOutputs: 0,
             processorOptions: { memory: HEAPU8.buffer, ring: ring, write: write, overruns: overruns, frames: frames, rate: rate }
         });
@@ -76,10 +76,10 @@ EM_JS(int, kke_web_mic_open, (int rate, uint32_t ring, uint32_t write, uint32_t 
     return 1;
 });
 
-EM_JS(void, kke_web_mic_close, (), {
-    const s = Module.kkeMic;
+EM_JS(void, khy_web_mic_close, (), {
+    const s = Module.khyMic;
     if (!s) return;
-    Module.kkeMic = null;
+    Module.khyMic = null;
     try {
         if (s.node) s.node.disconnect();
         if (s.src) s.src.disconnect();
@@ -89,14 +89,14 @@ EM_JS(void, kke_web_mic_close, (), {
 });
 // clang-format on
 
-namespace kke {
+namespace khy {
 
 bool WebMicInput::start(int sampleRate, std::string* error) {
     stop();
     m_shared = std::make_unique<Shared>();
     Shared& s = *m_shared;
     auto addr = [](const void* p) { return static_cast<uint32_t>(reinterpret_cast<uintptr_t>(p)); };
-    if (!kke_web_mic_open(sampleRate, addr(s.ring), addr(&s.write), addr(&s.overruns), addr(&s.state), kRingFrames)) {
+    if (!khy_web_mic_open(sampleRate, addr(s.ring), addr(&s.write), addr(&s.overruns), addr(&s.state), kRingFrames)) {
         if (error) *error = "this browser has no microphone access here (getUserMedia needs https or localhost)";
         m_shared.reset();
         return false;
@@ -106,7 +106,7 @@ bool WebMicInput::start(int sampleRate, std::string* error) {
 
 void WebMicInput::stop() {
     if (!m_shared) return;
-    kke_web_mic_close();
+    khy_web_mic_close();
     m_shared.reset();
 }
 
@@ -134,6 +134,6 @@ std::string WebMicInput::state() const {
     return v > 0 ? "on" : v < 0 ? "refused" : "asking";
 }
 
-} // namespace kke
+} // namespace khy
 
 #endif

@@ -1,0 +1,310 @@
+#pragma once
+
+#include "khy/Module.h"
+#include "khy/ui/Element.h"
+#include "khy/InputEvent.h"
+
+#include <chrono>
+#include <cstdint>
+#include <deque>
+#include <functional>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
+
+
+namespace khy {
+
+class InputModule;
+
+// A settings panel for a demo or a tool, in RmlUi, that works the same
+// with a controller, the keyboard and the mouse: sliders, choices,
+// toggles, buttons and live text lines, in sections. It replaces the
+// ImGui windows the demos used to have, so a player on a sofa with a pad
+// can change everything a mouse user can.
+//
+//   auto& panel = app.addModule<khy::DemoPanelModule>("Sea");
+//   // in a game module's init():
+//   auto& s = app.getModule<khy::DemoPanelModule>()->section("Waves");
+//   s.slider("Wind", &m_wind, 0.0f, 14.0f, "%.1f m/s", [this] { applyWind(); });
+//   s.choice("Throw", &m_kind, { "Foam", "Wood", "Iron" });
+//   s.toggle("Camera follows the boat", &m_follow);
+//   s.button("Reset", [this] { reset(); });
+//   s.text([this] { return "Boat speed " + fmt(speed) + " m/s"; });
+//   s.text("{sea.throw} throw  ·  {sea.drive} drive"); // button prompts
+//
+// The values live in the game; the panel reads them every frame (so a
+// key that changes one shows up here too) and writes them when the
+// player changes a row, then calls the row's onChange.
+//
+// Three states, one button to move between them (panel.toggle: the
+// View/Back button on a pad, F3 on the keyboard):
+//   Open      shown, the game has the controls; the mouse can use it.
+//   Active    shown with a highlighted row: up/down picks a row,
+//             left/right changes it (hold to keep changing), A presses.
+//             While active the game's "game" input context is off for
+//             player 1, so the stick that picks rows doesn't also drive
+//             the boat. B, Esc or the toggle again hands control back.
+//   Collapsed just the title and how to open it (the last row, "Hide
+//             panel", or a click on the title). A phone (the phone UI
+//             profile or touch prompts) starts here, so the panel doesn't
+//             cover the game; a tap on the title opens it, at most a bit
+//             over half the screen high (task 131c).
+// Keyboard while active: arrows, Enter, Esc. Clicks work in every state.
+//
+// The engine's own ImGui windows (Performance, Camera, Physics...) are
+// developer tools, not the game's: with a DemoPanelModule they start
+// hidden and F1 shows them (setDeveloperPanelsKey(false) for a game that
+// handles F1 itself).
+//
+// Needs InputModule (actions, prompts) and UiModule (drawing). Sections
+// can be added before or after this module's init(); the document is
+// rebuilt on the next frame. See docs/DEMO_PANEL.md.
+class DemoPanelModule : public Module {
+    struct Row;
+
+// How open the panel is: collapsed, open or in use.
+public:
+    enum class State : uint8_t { Collapsed, Open, Active };
+    // Which side of the screen the panel is on.
+    enum class Side : uint8_t { Left, Right };
+
+    // A live value: the pointer to read and write this frame, or null to
+    // hide the row (a setting that only exists in one scene).
+    template <class T> using Ref = std::function<T*()>;
+
+    // A section of the panel: text, buttons and sliders.
+    class Section {
+    // Adds a fixed line of text.
+    public:
+        // Text: fixed, or recomputed every frame. {action} and {name}
+        // become button prompts (ButtonPrompts::format; "{{" is a brace).
+        Section& text(std::string fixed);
+        // Adds a line of text worked out every frame.
+        Section& text(std::function<std::string()> live);
+        Section& note(std::string fixed); // smaller, muted: the "why"
+        // Controls help that depends on what the player holds: the first
+        // text while they use the keyboard and mouse, the second on a
+        // controller (an action only bound to the other shows nothing).
+        Section& hint(std::string keyboardMouse, std::string controller);
+        Section& heading(std::string title);
+        Section& separator();
+        // printf format for the value ("%.1f m/s"); step 0 = 1/50 of the range.
+        Section& slider(std::string label, float* value, float min, float max, std::string format = "%.2f",
+                        std::function<void()> onChange = {}, float step = 0.0f);
+        Section& slider(std::string label, Ref<float> value, float min, float max, std::string format = "%.2f",
+                        std::function<void()> onChange = {}, float step = 0.0f);
+        Section& slider(std::string label, int* value, int min, int max, std::function<void()> onChange = {});
+        Section& slider(std::string label, Ref<int> value, int min, int max, std::function<void()> onChange = {});
+        // Left/right (d-pad, arrow keys), a click on the row or on one of its
+        // two buttons cycles; wraps around. The row shows where the picked
+        // option is in the list ("2/4").
+        Section& choice(std::string label, int* value, std::vector<std::string> options, std::function<void()> onChange = {});
+        Section& choice(std::string label, Ref<int> value, std::vector<std::string> options, std::function<void()> onChange = {});
+        // Options that change while the game runs (the bones of whichever
+        // character is selected): asked for every frame the row shows.
+        Section& choice(std::string label, Ref<int> value, std::function<std::vector<std::string>()> options,
+                        std::function<void()> onChange = {});
+        Section& toggle(std::string label, bool* value, std::function<void()> onChange = {});
+        Section& toggle(std::string label, Ref<bool> value, std::function<void()> onChange = {});
+        Section& button(std::string label, std::function<void()> onPress);
+        // The row added last shows only while `visible` says so.
+        Section& showIf(std::function<bool()> visible);
+        // What the row added last does, for its tooltip in the editor (task 158-11). Without one the
+        // editor uses the note right under it, or says what kind of control it is.
+        Section& tip(std::string text);
+        // The row added last is named by `label` every frame instead of
+        // its fixed label (a slot whose player changes: "Mute Sam").
+        Section& labelLive(std::function<std::string()> label);
+        // The whole section shows only while `visible` says so.
+        Section& sectionIf(std::function<bool()> visible);
+
+    private:
+        friend class DemoPanelModule;
+        explicit Section(DemoPanelModule& owner, std::string title) : m_owner(owner), m_title(std::move(title)) {}
+        Section& add(Row row);
+        DemoPanelModule& m_owner;
+        std::string m_title;
+        std::function<bool()> m_visible;
+        std::vector<size_t> m_rows; // indices into the owner's rows
+    };
+
+    explicit DemoPanelModule(std::string title = "Settings", Side side = Side::Left);
+    ~DemoPanelModule() override;
+    const char* name() const override { return "DemoPanel"; }
+    bool drawsOnGlTier() const override { return true; } // rows through UiModule
+    std::vector<ModuleDependency> dependencies() const override;
+    void init(Application& app) override;
+    void frameStart(const UpdateContext& ctx) override;
+    void onInput(const InputEvent& event) override;
+    void shutdown() override;
+
+    // A section by title: the same title gives the same section.
+    Section& section(const std::string& title);
+
+    // How open the panel is.
+    State state() const { return m_state; }
+    // Opens or closes the panel.
+    void setState(State s);
+    // True while the panel has the controller and keyboard (Active).
+    bool active() const { return m_state == State::Active; }
+    // Hide everything (a cutscene, a screenshot); the state is kept.
+    void setVisible(bool visible);
+    // Whether the panel has anything to show right now: a row of a section
+    // that is shown (or the Quit row of an Esc panel). A panel with none,
+    // e.g. only "Voices nearby" while offline, isn't drawn, and the pause
+    // menu leaves out its "Demo settings" row: on a phone an empty panel
+    // was a box over the game's scoreboard.
+    bool hasContent() const;
+    void setTitle(std::string title);
+    void setWidth(float dp) { m_width = dp; m_dirty = true; }
+    // How much of the window's width the panel covers from its side (0..1), as
+    // last drawn; 0 while it isn't shown. A camera can keep what it frames
+    // in the rest (the Unity import demo's close-ups).
+    float screenShare() const;
+    // The same for any panel element in a view `viewWidth` px wide. It lays
+    // the panel's document out first, so a side or width set this frame counts.
+    static float screenShareOf(ui::Element panel, int viewWidth, Side side);
+    // A small crosshair in the middle of the screen while the player uses
+    // a controller: what "click" means without a mouse (the demo acts on
+    // the middle of the screen).
+    void setPadCrosshair(bool enabled) { m_crosshair = enabled; }
+    // F1 shows and hides the ImGui developer panels (on by default; call
+    // before init to keep them as they are).
+    void setDeveloperPanelsKey(bool enabled) { m_devPanelsKey = enabled; }
+    // Esc works like a pause menu (on by default): it opens the panel and
+    // goes back out, instead of quitting the game (the window's
+    // quit-on-Esc is turned off), and the panel gets a "Quit" row so
+    // keyboard and controller players can still leave. Call before init;
+    // off keeps Esc and the window as the game set them.
+    void setEscapeMenu(bool enabled) { m_escapeMenu = enabled; }
+
+    // The live editor (task 158, docs/EDITOR.md "Demo settings"): while it
+    // is open the panel steps aside (it would cover the scene view) and the
+    // editor shows the same rows in its own Demo settings window, reading
+    // and writing the same values. view() is what shows now, by section.
+    void setEditorOpen(bool open) { m_editorOpen = open; }
+    struct ViewRow {
+        enum class Kind : uint8_t { Heading, Text, Note, Separator, SliderF, SliderI, Choice, Toggle, Button } kind = Kind::Text;
+        size_t index = 0;   // for changed() and pressed()
+        std::string label;  // or the line, for Text and Note
+        float* f = nullptr; // the value a slider, choice or toggle changes (null: none now)
+        int* i = nullptr;
+        bool* b = nullptr;
+        float min = 0.0f, max = 1.0f;
+        std::string format;
+        std::vector<std::string> options;
+        std::string tip;    // Section::tip, or empty
+    };
+    // A titled group of rows, for tests and tools.
+    struct ViewSection {
+        std::string title;
+        std::vector<ViewRow> rows;
+    };
+    // The panel as titled groups of rows.
+    std::vector<ViewSection> view() const;
+    // The editor wrote a row's value: what the panel does after a change (the row's onChange).
+    void changed(size_t index);
+    // A button row, as if clicked.
+    void pressed(size_t index);
+    const std::string& title() const { return m_title; }
+
+    // Pure helpers, public for the tests.
+    static float stepValue(float value, float min, float max, float step, int direction);
+    static int cycle(int value, int count, int direction);
+    static std::string formatValue(const std::string& format, float value);
+    // Where a choice's option is in its list, as the row shows it: "2/4"
+    // (value 1 of 4); "-/4" for none; empty without options.
+    static std::string positionText(int value, int count);
+    // The panel's document, styles included (tests lay it out).
+    static const char* panelRml();
+    // A choice's buttons: back, the picked option (id v<id>), its place in
+    // the list (c<id>) and forward. GameShellModule's rows use it too.
+    static std::string stepperRml(const std::string& id);
+
+private:
+    struct Row {
+        enum class Kind : uint8_t { Heading, Text, Note, Separator, SliderF, SliderI, Choice, Toggle, Button } kind = Kind::Text;
+        std::string label;
+        std::function<std::string()> live;
+        Ref<float> f;
+        Ref<int> i;
+        Ref<bool> b;
+        float min = 0.0f, max = 1.0f, step = 0.0f;
+        std::string format;
+        std::vector<std::string> options;
+        std::function<std::vector<std::string>()> optionsFn;
+        std::function<void()> onChange;
+        std::function<bool()> visible;
+        std::function<std::string()> liveLabel;
+        std::string tip; // Section::tip
+        // Built document: the row, its value text and a slider's fill.
+        ui::Element el = nullptr;
+        ui::Element value = nullptr;
+        ui::Element fill = nullptr;
+        ui::Element labelEl = nullptr;
+        ui::Element countEl = nullptr; // a choice's "2/4"
+        std::string shown, shownLabel, shownCount;
+        float measured = 0.0f; // its height (pixels) while it was last drawn in full
+        bool culled = false;   // far outside the scrolled view: held at `measured` high with nothing inside (RmlUi lays a whole document out again on any change)
+        float shownFill = -1.0f;
+        bool hidden = false;
+        bool focusable() const { return kind >= Kind::SliderF; }
+    };
+    friend class Section;
+
+    void build();
+    void input(float dt);
+    void draw();
+    void refresh();
+    void applyState();
+    void move(int direction);          // focus up/down among visible rows
+    void change(int direction);        // left/right on the focused row
+    void press();                      // accept on the focused row
+    void change(size_t row, int direction);
+    void press(size_t row);
+    void setSliderFromMouse(size_t row, float mouseX);
+    void onClick(ui::Element target, float mouseX, bool down);
+    std::vector<size_t> order() const; // every row, section by section
+    bool rowVisible(size_t row) const;
+    bool rowLive(size_t row) const;
+    std::string prompts(const std::string& text) const;
+
+    Application* m_app = nullptr;
+    InputModule* m_input = nullptr;
+    std::string m_title;
+    Side m_side;
+    float m_width = 330.0f;
+    std::deque<Section> m_sections;
+    std::vector<Row> m_rows;
+    size_t m_hideRow = 0;              // the "Hide panel" row, always last
+    size_t m_quitRow = SIZE_MAX;       // "Quit" just above it (setEscapeMenu), or none
+    State m_state = State::Open;
+    bool m_stateChosen = false; // setState() was called: a phone no longer folds it on its own
+    bool m_phoneShown = false;  // the panel has the "phone" class
+    bool onPhone() const;
+    bool m_visible = true;
+    bool m_editorOpen = false; // the live editor shows the rows instead (setEditorOpen)
+    bool m_docShown = true;
+    bool m_hasContent = true; // hasContent(), once a frame
+    bool m_devPanelsKey = true;
+    bool m_escapeMenu = true;
+    bool m_crosshair = false, m_crosshairShown = false;
+    bool m_dirty = true;
+    std::chrono::steady_clock::time_point m_liveAt{}; // when the live text rows were last read (refresh)
+    uint64_t m_rowsWritten = 0, m_refreshFrames = 0; // KHY_ALLOC_STATS: rows rewritten since the last log line
+    int m_fpsShown = 0; // pixels the panel was moved down for the frame-rate readout (0: not)
+    size_t m_focus = SIZE_MAX; // none yet: the first time Active, the first row that does something
+    ui::Document m_doc = nullptr;
+    ui::Element m_hint = nullptr;
+    ui::Element m_titleEl = nullptr;
+    ui::Element m_rowsEl = nullptr;
+    std::string m_hintShown;
+    long long m_dragRow = -1;          // slider under a held mouse button
+    float m_held[2] = {};              // left/right held time (pad), for repeats
+    float m_repeatAt[2] = {};
+    float m_vHeld[2] = {}, m_vRepeatAt[2] = {};
+};
+
+} // namespace khy

@@ -1,8 +1,8 @@
 #pragma once
 // TerrainLook: textured terrain layers on the GPU (ENG-F76, docs/TERRAIN.md).
-#include "kke/Terrain.h"
-#include "kke/rhi/Device.h"
-#include "kke/VirtualTexturePages.h"
+#include "khy/Terrain.h"
+#include "khy/rhi/Device.h"
+#include "khy/VirtualTexturePages.h"
 
 
 #include <array>
@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 class Application;
 class VirtualTexture;
@@ -25,7 +25,7 @@ class BindGroupLayout;
 class Buffer;
 }
 
-// How a kke::Terrain looks up close, after Terrain3D (MIT): a control map
+// How a khy::Terrain looks up close, after Terrain3D (MIT): a control map
 // texture with every sample's four layer weights (Terrain::controlMap),
 // and one colour texture per layer, blended per pixel by terrain.frag
 // with height blending, triplanar sides on steep ground and detiling.
@@ -48,7 +48,7 @@ public:
     bool triplanar = true;    // textures cliffs from the side too
     float detiling = 0.6f;    // 0..1: how much a second, turned lookup hides the repeat
 
-    // Virtual texturing (ENG-F09, kke/VirtualTexture.h), a second mode beside the
+    // Virtual texturing (ENG-F09, khy/VirtualTexture.h), a second mode beside the
     // live blend: the layers are blended once into 128 px pages of one huge
     // texture over the whole terrain, made as the screen wants them, and each pixel
     // reads its page instead of every layer from up to three sides. Painting,
@@ -104,7 +104,7 @@ private:
     Terrain::Rect m_controlDirty;
     bool m_controlAll = true;
     float m_sinceControl = 1e9f;
-    // A texture made here (kke::Texture on Vulkan, rhi::Texture on GL) and how a bind group names it.
+    // A texture made here (khy::Texture on Vulkan, rhi::Texture on GL) and how a bind group names it.
     struct Made {
         std::shared_ptr<void> keep;
         rhi::TextureRef ref{};
@@ -136,4 +136,4 @@ private:
     static constexpr uint32_t kMaxJobs = 64;
 };
 
-} // namespace kke
+} // namespace khy

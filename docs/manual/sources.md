@@ -30,7 +30,7 @@ that uses them ([Credits](../CREDITS.md)); the full list of sources per subject 
 |---|---|---|
 | *Wave Function Collapse in Bad North* (Everything Procedural 2018) | Oskar Stålberg | Tiles with sockets on each side; pick the cell with the fewest options, collapse, propagate; modular kits with slightly different corners. |
 | *Dungeon Generation via Wave Function Collapse* | Brian Bucklew (Caves of Qud) | WFC on small segments stamped together, then A* from the centre to every closed area to punch doors. |
-| *Why I use Wave Function Collapse to create levels* | YouTube C++ tutorial | Adjacency as bitsets for fast propagation; show the solve step by step in the editor. See [`kke/Wfc.h`](../../engine/include/kke/Wfc.h). |
+| *Why I use Wave Function Collapse to create levels* | YouTube C++ tutorial | Adjacency as bitsets for fast propagation; show the solve step by step in the editor. See [`khy/Wfc.h`](../../engine/include/khy/Wfc.h). |
 | *PCG Forge for Godot* | YouTube showcase | The workflow: import an asset kit, tag pieces with connection boxes, press generate. |
 
 ### Rendering and performance

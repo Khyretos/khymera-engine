@@ -5,26 +5,26 @@
 // Save keeps the work in terrain_editor.kkterrain in the game's folder, and terrain.create puts it back
 // on the land it makes the next run (when the size and place match).
 //
-// Test hook: KKE_EDITOR_TERRAIN=mode:x:z:radius[:strength[:layer]],... makes those strokes by itself once the
+// Test hook: KHY_EDITOR_TERRAIN=mode:x:z:radius[:strength[:layer]],... makes those strokes by itself once the
 // terrain exists (one a frame), opens the panel and leaves the ring where the last stroke was, for pictures.
 // The word closeup (or closeup:top) puts the free camera close on the land the strokes touched. The words undo, redo and save may stand among the strokes (raise:...,undo shows the stroke taken back).
-#include "kke/modules/EditorModule.h"
-#include "kke/Parse.h"
+#include "khy/modules/EditorModule.h"
+#include "khy/Parse.h"
 
 #include "EditorWindows.h"
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/EditorView.h"
-#include "kke/Log.h"
-#include "kke/Picking.h"
-#include "kke/ScriptTerrain.h"
-#include "kke/TerrainBrush.h"
-#include "kke/Text.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/EditorView.h"
+#include "khy/Log.h"
+#include "khy/Picking.h"
+#include "khy/ScriptTerrain.h"
+#include "khy/TerrainBrush.h"
+#include "khy/Text.h"
+#include "khy/modules/ScriptModule.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 
 #include <algorithm>
@@ -34,7 +34,7 @@
 #include <sstream>
 #include <string>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 
@@ -150,11 +150,11 @@ void EditorModule::terrainOverlay(gui::DrawList dl, const glm::mat4& viewProj, c
     }
     // Radius keys.
     if (canWork) {
-        if (gui::isKeyPressed(kke::Key::LeftBracket)) m_brush.radius = std::max(1.0f, m_brush.radius * 0.8f);
-        if (gui::isKeyPressed(kke::Key::RightBracket)) m_brush.radius = std::min(128.0f, m_brush.radius * 1.25f);
+        if (gui::isKeyPressed(khy::Key::LeftBracket)) m_brush.radius = std::max(1.0f, m_brush.radius * 0.8f);
+        if (gui::isKeyPressed(khy::Key::RightBracket)) m_brush.radius = std::min(128.0f, m_brush.radius * 1.25f);
     }
     // The stroke.
-    const bool down = canWork && m_terrainRing && gui::isMouseDown(kke::MouseButton::Left) && !gui::gizmo::isUsing();
+    const bool down = canWork && m_terrainRing && gui::isMouseDown(khy::MouseButton::Left) && !gui::gizmo::isUsing();
     if (down) {
         const TerrainBrushMode shown = m_brush.mode;
         if (gui::keyCtrl() && (shown == TerrainBrushMode::Raise || shown == TerrainBrushMode::Lower))
@@ -193,7 +193,7 @@ void EditorModule::terrainPanel() {
     // The hook: strokes made by themselves, one a frame once the land exists.
     if (!m_terrainHookRead) {
         m_terrainHookRead = true;
-        if (const char* h = dev::env("KKE_EDITOR_TERRAIN"); h && *h) {
+        if (const char* h = dev::env("KHY_EDITOR_TERRAIN"); h && *h) {
             std::stringstream all(h);
             std::string one;
             while (std::getline(all, one, ',')) m_terrainScript.push_back(one);
@@ -226,10 +226,10 @@ void EditorModule::terrainPanel() {
             }
         } else if (f.size() >= 4 && terrainBrushFromName(f[0], mode)) {
             m_brush.mode = mode;
-            const float x = float(kke::toDouble(f[1].c_str())), z = float(kke::toDouble(f[2].c_str()));
-            m_brush.radius = float(kke::toDouble(f[3].c_str()));
-            if (f.size() > 4) m_brush.strength = float(kke::toDouble(f[4].c_str()));
-            if (f.size() > 5) m_brush.layer = std::clamp(kke::toInt(f[5].c_str()), 0, Terrain::kLayers - 1);
+            const float x = float(khy::toDouble(f[1].c_str())), z = float(khy::toDouble(f[2].c_str()));
+            m_brush.radius = float(khy::toDouble(f[3].c_str()));
+            if (f.size() > 4) m_brush.strength = float(khy::toDouble(f[4].c_str()));
+            if (f.size() > 5) m_brush.layer = std::clamp(khy::toInt(f[5].c_str()), 0, Terrain::kLayers - 1);
             const glm::vec3 at(x, st->terrain()->heightAt(x, z), z);
             m_terrainBoxLo = glm::min(m_terrainBoxLo, glm::vec3(x - m_brush.radius, at.y - 2.0f, z - m_brush.radius));
             m_terrainBoxHi = glm::max(m_terrainBoxHi, glm::vec3(x + m_brush.radius, at.y + 8.0f, z + m_brush.radius));
@@ -239,7 +239,7 @@ void EditorModule::terrainPanel() {
             m_terrainAt = at;
             m_terrainRing = true;
         } else {
-            log::get(name())->warn("KKE_EDITOR_TERRAIN: '{}' is not mode:x:z:radius[:strength[:layer]]", m_terrainScript.empty() ? part : f.empty() ? part : f[0]);
+            log::get(name())->warn("KHY_EDITOR_TERRAIN: '{}' is not mode:x:z:radius[:strength[:layer]]", m_terrainScript.empty() ? part : f.empty() ? part : f[0]);
         }
     }
     if (!m_showTerrain) return;
@@ -314,4 +314,4 @@ void EditorModule::terrainPanel() {
     gui::end();
 }
 
-} // namespace kke
+} // namespace khy

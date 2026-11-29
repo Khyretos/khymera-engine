@@ -1,5 +1,5 @@
-#include "kke/CodeSyntax.h"
-#include "kke/CodeCheck.h"
+#include "khy/CodeSyntax.h"
+#include "khy/CodeCheck.h"
 
 #include <algorithm>
 #include <cctype>
@@ -7,7 +7,7 @@
 #include <unordered_set>
 #include <utility>
 
-namespace kke::code {
+namespace khy::code {
 
 namespace {
 
@@ -429,7 +429,7 @@ std::vector<std::string> complete(Lang lang, std::string_view text, size_t curso
     cursor = std::min(cursor, text.size());
     size_t b = cursor;
     while (b > 0 && (identChar(text[b - 1]) || (lang == Lang::Lua && text[b - 1] == '.') || (lang == Lang::Cpp && text[b - 1] == ':'))) --b;
-    // C++: "kke::Ke" completes "Key" after the last "::" (the engine's names are listed short).
+    // C++: "khy::Ke" completes "Key" after the last "::" (the engine's names are listed short).
     if (lang == Lang::Cpp)
         if (const size_t c = text.substr(b, cursor - b).rfind("::"); c != std::string_view::npos) b += c + 2;
     while (b < cursor && text[b] == ':') ++b;
@@ -470,4 +470,4 @@ std::vector<std::string> complete(Lang lang, std::string_view text, size_t curso
     return out;
 }
 
-} // namespace kke::code
+} // namespace khy::code

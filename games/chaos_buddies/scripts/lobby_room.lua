@@ -15,7 +15,7 @@
 -- Start (CbLobbyStart, Kees 2026-11-29 06:37: "they would just walk out the door like into the light and be like
 -- 'Yeah, let's go'"): the players stretch, one says the room's line, they walk out of the door into a flash of
 -- light, then the room goes, the camera comes back and the match's split screen starts (cblobby.done). The walk
--- is an engine timeline (timeline.walkOut, kke/WalkOut.h), so Kreative Destruction uses the same one.
+-- is an engine timeline (timeline.walkOut, khy/WalkOut.h), so Kreative Destruction uses the same one.
 
 local data = cb.data("lobby_rooms") or {}
 local ROOMS = data.rooms or {}
@@ -46,7 +46,7 @@ local TEAM = { red = Vec(0.85, 0.22, 0.2), blue = Vec(0.2, 0.4, 0.9), green = Ve
 
 -- The board on the table: every block of the map scaled down to fit the table top, and a peg per team start.
 local function board(top, tableSize)
-  local map = kke.option("level") or BOARD.level or "arena"
+  local map = khy.option("level") or BOARD.level or "arena"
   local okL, lv = pcall(blockout.read, map)
   local okB, boxes = pcall(blockout.boxes, map)
   if not okL or not okB then return 0 end

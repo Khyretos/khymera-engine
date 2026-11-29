@@ -1,9 +1,9 @@
 -- save_progress.lua: the save test (M10). Copy the game's scripts/ with this file into a scratch folder (with levels/,
 -- models/, interactions.json, assets/) and run tools/check_game kreative_destruction --headless --frames 40 --scripts
--- <folder>/scripts twice: first with KKE_OPTION_SAVETEST=write (sets $123.45, level 4, a sledge, a skill and saves),
--- then with KKE_OPTION_SAVETEST=read (prints what loaded, then plays "New game" and prints the fresh start).
+-- <folder>/scripts twice: first with KHY_OPTION_SAVETEST=write (sets $123.45, level 4, a sledge, a skill and saves),
+-- then with KHY_OPTION_SAVETEST=read (prints what loaded, then plays "New game" and prints the fresh start).
 local f = 0
-local mode = kke.option("savetest")
+local mode = khy.option("savetest")
 hook.Add("Think", "zz_save", function()
   f = f + 1
   if f ~= 30 then return end

@@ -1,8 +1,8 @@
-#include "kke/ai/AiScript.h"
-#include "kke/LuaAux.h"
+#include "khy/ai/AiScript.h"
+#include "khy/LuaAux.h"
 
-#if KKE_ENABLE_LUA
-#include "kke/ScriptVM.h"
+#if KHY_ENABLE_LUA
+#include "khy/ScriptVM.h"
 
 #include <lua.h>
 #include <nlohmann/json.hpp>
@@ -13,7 +13,7 @@
 #include <memory>
 #include <utility>
 
-namespace kke::ai {
+namespace khy::ai {
 
 namespace {
 
@@ -112,7 +112,7 @@ std::vector<ApiEvent> aiApiEvents() {
     };
 }
 
-#if KKE_ENABLE_LUA
+#if KHY_ENABLE_LUA
 
 namespace {
 
@@ -464,4 +464,4 @@ void fireAiEvents(ScriptVM& vm, const std::vector<AiEvent>& events) {
 
 #endif
 
-} // namespace kke::ai
+} // namespace khy::ai

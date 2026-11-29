@@ -4,12 +4,12 @@
 
 *The Cookbook Game* (`games/cookbook/`). The starter game plus eight camera types and two mannequins that look, reach and plant their feet.
 
-Run it: `cd build/bin && ./kke game cookbook`. The page that describes the game: [cookbook](../../demos/cookbook.md).
+Run it: `cd build/bin && ./khy game cookbook`. The page that describes the game: [cookbook](../../demos/cookbook.md).
 
 ## Do this
 
 1. Run it and press the camera key to cycle shooter, action, top-down, isometric, platformer, fixed-camera horror and cutscene cameras.
-2. Pick the camera type your game needs, then copy the matching block from `cameras.lua` or the C++ (`kke::CameraRig`).
+2. Pick the camera type your game needs, then copy the matching block from `cameras.lua` or the C++ (`khy::CameraRig`).
 3. For a character that looks at things, reaches and keeps its feet on steps, read the two mannequins: blend space, look-at, two-bone IK, foot placement.
 4. The docs quote regions of these files, so the cookbook text and the code cannot drift apart.
 
@@ -19,7 +19,7 @@ Run it: `cd build/bin && ./kke game cookbook`. The page that describes the game:
 - Lua scripts: `scripts/cameras.lua`, `scripts/guide.lua`, `scripts/level.lua`.
 - 21 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `camera`, `anim`.
-- C++ headers worth reading: `kke/CameraRig.h`, `kke/AnimRig.h` ([all headers](../reference/cpp-api.md)).
+- C++ headers worth reading: `khy/CameraRig.h`, `khy/AnimRig.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [cookbook/cameras.md](../../cookbook/cameras.md), [cookbook/animation.md](../../cookbook/animation.md), [cookbook/cpp.md](../../cookbook/cpp.md), [PROCEDURAL_ANIMATION.md](../../PROCEDURAL_ANIMATION.md).
 
 All the recipes: [make this kind of game](index.md). The project layout and how a demo is put together: [projects](../projects.md), [anatomy of a demo](../demo-anatomy.md).

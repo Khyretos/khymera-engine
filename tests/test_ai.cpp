@@ -1,11 +1,11 @@
-// The AI core (kke/ai/*, docs/AI.md): steering, senses, utility
+// The AI core (khy/ai/*, docs/AI.md): steering, senses, utility
 // decisions, navmesh paths and whole-world scenarios on the farm species.
-#include "kke/Orders.h"
-#include "kke/Steps.h"
-#include "kke/ai/AiWorld.h"
-#include "kke/ai/Clips.h"
-#include "kke/ai/Learning.h"
-#include "kke/ai/NavMesh.h"
+#include "khy/Orders.h"
+#include "khy/Steps.h"
+#include "khy/ai/AiWorld.h"
+#include "khy/ai/Clips.h"
+#include "khy/ai/Learning.h"
+#include "khy/ai/NavMesh.h"
 #include "GridAt.h"
 
 #include <gtest/gtest.h>
@@ -16,14 +16,14 @@
 #include <fstream>
 #include <algorithm>
 
-using namespace kke::ai;
+using namespace khy::ai;
 
 namespace {
 
 float flatDist(const glm::vec3& a, const glm::vec3& b) { return std::hypot(a.x - b.x, a.z - b.z); }
 
 void run(AiWorld& w, float seconds, float dt = 1.0f / 30.0f) {
-    for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, seconds, dt)) w.update(dt);
+    for ([[maybe_unused]] const float t : khy::stepsBelow<float>(0.0f, seconds, dt)) w.update(dt);
 }
 
 bool hasEvent(const std::vector<AiEvent>& events, AiEvent::Kind kind, AgentId who, AgentId other = 0) {
@@ -357,7 +357,7 @@ TEST(AiWorld, SheepRunFromTheDogAndCalmDown) {
     // Facing the gate the dog comes through (sheep see almost all round,
     // but not straight behind).
     for (uint32_t i = 0; i < 6; ++i) {
-        const glm::vec2 at = kke::test::gridAt(i, 3u) * 1.5f;
+        const glm::vec2 at = khy::test::gridAt(i, 3u) * 1.5f;
         ASSERT_TRUE(w.addAgent(10 + i, "sheep", { at.x, 0, at.y }, 180.0f));
     }
     ASSERT_TRUE(w.addActor(1, "dog", { 1.5f, 0, -14 }));
@@ -479,7 +479,7 @@ TEST(AiWorld, OrdersWinAndReportArrival) {
 
 TEST(AiWorld, FollowersKeepOutOfTheLeadersWay) {
     // A dog told to follow the farmer, who walks off: it stays beside and
-    // behind, never on the path ahead of them (kke::followSlot).
+    // behind, never on the path ahead of them (khy::followSlot).
     AiWorld w(5);
     ASSERT_TRUE(w.addActor(1, "farmer", { 0, 0, 0 }));
     ASSERT_TRUE(w.addAgent(2, "dog", { 3, 0, 4 }, 180.0f)); // starts ahead of them
@@ -489,7 +489,7 @@ TEST(AiWorld, FollowersKeepOutOfTheLeadersWay) {
         const glm::vec3 at{ 0, 0, float(i) * 0.045f }, vel{ 0, 0, 1.35f };
         w.setTransform(1, at, vel, 0.0f);
         w.update(1.0f / 30.0f);
-        if (i > 150 && kke::inLeadersWay(at, vel, w.agent(2)->position)) ++inTheWay;
+        if (i > 150 && khy::inLeadersWay(at, vel, w.agent(2)->position)) ++inTheWay;
     }
     const glm::vec3 dog = w.agent(2)->position, farmer = w.agent(1)->position;
     EXPECT_EQ(inTheWay, 0) << w.describe(2);
@@ -615,7 +615,7 @@ TEST(AiSpecies, JsonAndYamlRoundTrip) {
         ASSERT_TRUE(speciesFromJson(speciesToJson(withActions), copy, &error)) << error;
         EXPECT_EQ(speciesToJson(copy), speciesToJson(withActions));
     }
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "kke_ai_species_test";
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_ai_species_test";
     std::filesystem::create_directories(dir);
     {
         std::ofstream f(dir / "wolf.yml");
@@ -652,17 +652,17 @@ TEST(AiSpecies, JsonAndYamlRoundTrip) {
 
 // ---- Lua and the node graph
 
-#if KKE_ENABLE_LUA
-#include "kke/NodeGraph.h"
-#include "kke/ScriptVM.h"
-#include "kke/ai/AiScript.h"
+#if KHY_ENABLE_LUA
+#include "khy/NodeGraph.h"
+#include "khy/ScriptVM.h"
+#include "khy/ai/AiScript.h"
 
 #include <lua.h>
 
 namespace {
 
 struct LuaFarm {
-    kke::ScriptVM vm;
+    khy::ScriptVM vm;
     AiWorld world{ 21 };
     std::unordered_map<uint32_t, glm::vec3> things;
     LuaFarm() {
@@ -674,7 +674,7 @@ struct LuaFarm {
         });
     }
     void step(float seconds) {
-        for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, seconds, 1.0f / 30.0f)) {
+        for ([[maybe_unused]] const float t : khy::stepsBelow<float>(0.0f, seconds, 1.0f / 30.0f)) {
             world.update(1.0f / 30.0f);
             fireAiEvents(vm, world.takeEvents());
         }
@@ -759,16 +759,16 @@ TEST(AiLua, NodeGraphWhenScaredMakeANoise) {
     f.things[5] = { 0, 0, 0 };
     f.things[6] = { 0, 0, 4 };
     ASSERT_TRUE(f.vm.runString("ai.add(5, 'sheep'); ai.setMood(5, 'boldness', 0)", "setup"));
-    const kke::NodeLibrary lib = kke::NodeLibrary::fromApi(f.vm.apiFunctions(), f.vm.apiEvents());
+    const khy::NodeLibrary lib = khy::NodeLibrary::fromApi(f.vm.apiFunctions(), f.vm.apiEvents());
     ASSERT_NE(lib.find("event:Scared"), nullptr);
     ASSERT_NE(lib.find("call:ai.follow"), nullptr);
-    kke::NodeGraph g;
+    khy::NodeGraph g;
     const int when = g.add("event:Scared", { 0, 0 });
     const int bleat = g.add("call:ai.noise", { 300, 0 });
     ASSERT_TRUE(g.connect(lib, { when, ">", bleat, ">" }));
-    kke::CompileOptions opt;
+    khy::CompileOptions opt;
     opt.source = "graph:sheep";
-    const kke::CompiledGraph c = kke::compileGraph(g, lib, opt);
+    const khy::CompiledGraph c = khy::compileGraph(g, lib, opt);
     ASSERT_TRUE(c.ok()) << c.lua;
     ASSERT_TRUE(f.vm.reloadString(c.lua, opt.source)) << f.vm.errors().back().message;
     // A dog turns up: the sheep bolts and the graph makes a noise, which
@@ -790,8 +790,8 @@ TEST(AiLua, NodeGraphWhenScaredMakeANoise) {
 // ---------------------------------------------------------------- clips
 
 namespace {
-kke::ModelData withClips(std::initializer_list<const char*> names) {
-    kke::ModelData d;
+khy::ModelData withClips(std::initializer_list<const char*> names) {
+    khy::ModelData d;
     for (const char* n : names) d.animations.push_back({ n, 1.0f, 30.0f, {}, {}, {}, {} });
     return d;
 }
@@ -799,20 +799,20 @@ kke::ModelData withClips(std::initializer_list<const char*> names) {
 
 TEST(AiClips, PicksAModelsClipForWhatTheAnimalDoes) {
     // Quaternius' cow: a slow walk for walking, the run for running.
-    const kke::ModelData cow = withClips({ "Armature|Death", "Armature|Idle", "Armature|Jump", "Armature|Run", "Armature|Walk", "Armature|WalkSlow" });
+    const khy::ModelData cow = withClips({ "Armature|Death", "Armature|Idle", "Armature|Jump", "Armature|Run", "Armature|Walk", "Armature|WalkSlow" });
     EXPECT_EQ(clipForAnim(cow, "idle").clip, 1);
     EXPECT_EQ(clipForAnim(cow, "walk").clip, 5);
     EXPECT_EQ(clipForAnim(cow, "run").clip, 3);
     EXPECT_EQ(clipForAnim(cow, "eat").clip, 1);   // no eat clip: stands
     EXPECT_EQ(clipForAnim(cow, "graze").clip, 1); // unknown name: idle
     // Quaternius' sheep only has Idle and Jump: it hops, slower when walking.
-    const kke::ModelData sheep = withClips({ "Armature|Idle", "Armature|Jump" });
+    const khy::ModelData sheep = withClips({ "Armature|Idle", "Armature|Jump" });
     EXPECT_EQ(clipForAnim(sheep, "walk").clip, 1);
     EXPECT_FLOAT_EQ(clipForAnim(sheep, "walk").speed, 0.7f);
     EXPECT_EQ(clipForAnim(sheep, "run").clip, 1);
     EXPECT_FLOAT_EQ(clipForAnim(sheep, "run").speed, 1.0f);
     // Exact names win (clips appended under the AI's own names).
-    const kke::ModelData dog = withClips({ "rest", "idle", "walk", "run", "eat" });
+    const khy::ModelData dog = withClips({ "rest", "idle", "walk", "run", "eat" });
     EXPECT_EQ(clipForAnim(dog, "idle").clip, 1);
     EXPECT_EQ(clipForAnim(dog, "eat").clip, 4);
     EXPECT_EQ(clipForAnim(withClips({}), "idle").clip, -1);
@@ -860,7 +860,7 @@ TEST(AiLearning, SameExamplesAndSeedSameNetwork) {
 
 TEST(AiLearning, SavesAndLoadsAsJsonOrYaml) {
     const LearnedPolicy p = taughtXY(5);
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "kke_ai_learning";
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_ai_learning";
     std::filesystem::create_directories(dir);
     for (const char* name : { "policy.json", "policy.yml" }) {
         std::string error;
@@ -872,7 +872,7 @@ TEST(AiLearning, SavesAndLoadsAsJsonOrYaml) {
     }
     LearnedPolicy bad;
     std::string error;
-    EXPECT_FALSE(bad.fromJson(nlohmann::json{ { "format", "kke.ai.policy" }, { "features", { "x" } }, { "actions", { "a" } }, { "weights", { 1.0 } } }, &error));
+    EXPECT_FALSE(bad.fromJson(nlohmann::json{ { "format", "khy.ai.policy" }, { "features", { "x" } }, { "actions", { "a" } }, { "weights", { 1.0 } } }, &error));
     EXPECT_NE(error.find("weights"), std::string::npos) << error;
     std::filesystem::remove_all(dir);
 }

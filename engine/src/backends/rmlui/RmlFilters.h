@@ -3,18 +3,18 @@
 // CSS filters for the RmlUi Vulkan backend (ENG-G09): what `filter`,
 // `backdrop-filter` and a box-shadow's blur compile to, the push constants
 // of engine/shaders/rml_filter.frag, and CPU copies of that shader's maths for
-// tests/test_rml_filters.cpp. kke::RmlVulkanRenderInterface runs them.
+// tests/test_rml_filters.cpp. khy::RmlVulkanRenderInterface runs them.
 
 #include <RmlUi/Core/Dictionary.h>
 #include <RmlUi/Core/Types.h>
-#include <RmlUi/Core/Texture.h> // Rml::Texture defined, not only forward-declared beside kke::Texture (clang-tidy forward-declaration-namespace)
+#include <RmlUi/Core/Texture.h> // Rml::Texture defined, not only forward-declared beside khy::Texture (clang-tidy forward-declaration-namespace)
 #include <glm/glm.hpp>
 
 #include <cstdint>
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 // What a compiled filter does to a layer.
 enum class RmlFilterType : uint8_t { Invalid, Opacity, ColorMatrix, Blur, DropShadow, MaskImage };
@@ -85,4 +85,4 @@ std::vector<RmlBlurTap> rmlBlurTaps(float sigma, int radius);
 // rml_filter.frag's colour-matrix mode on one linear, premultiplied colour.
 glm::vec4 rmlApplyColorMatrix(const glm::mat4& matrix, glm::vec4 color);
 
-} // namespace kke
+} // namespace khy

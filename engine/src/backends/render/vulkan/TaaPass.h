@@ -1,20 +1,20 @@
 #pragma once
-// Credit: see kke/Taa.h.
+// Credit: see khy/Taa.h.
 
 #include "VulkanRenderer.h"
-#include "kke/Taa.h"
+#include "khy/Taa.h"
 
 #include <glm/glm.hpp>
 #include <volk.h>
 
-namespace kke {
+namespace khy {
 
 class VulkanDevice;
 
 // Temporal anti-aliasing, an option over the clean image (ENG-F05 part 2,
-// kke/Taa.h): one compute dispatch (engine/shaders/taa.comp) mixes this frame into
+// khy/Taa.h): one compute dispatch (engine/shaders/taa.comp) mixes this frame into
 // the reprojected history, after SMAA, before the tone map. Two history
-// images take turns being read and written. Owned by kke::Renderer.
+// images take turns being read and written. Owned by khy::Renderer.
 class TaaPass {
 public:
     explicit TaaPass(VulkanDevice& device);
@@ -55,4 +55,4 @@ private:
     bool m_fresh = true;
 };
 
-} // namespace kke
+} // namespace khy

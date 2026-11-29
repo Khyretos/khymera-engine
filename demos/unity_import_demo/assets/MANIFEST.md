@@ -18,7 +18,7 @@ Made by `tools/project/gather_assets.py`.
 - `animations/UAL1_Standard.fbx` (23197.9 KB)
 - `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Materials & Textures/UI/Aim.png` (4.6 KB)
 - `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Particles/Textures/Alpha.png` (23.8 KB)
-- `unity-store/Poly Art Animal Forest Set/kke-baked/Antlers.png` (0.1 KB)
+- `unity-store/Poly Art Animal Forest Set/khy-baked/Antlers.png` (0.1 KB)
 - `synty/POLYGON_Nature/Textures/Misc/Black.png` (16.9 KB)
 - `synty/POLYGON_City_Characters/FBX/Character.fbx` (2742.5 KB)
 - `unity-store/Undead Survivor Assets Pack/Assets/Undead Survivor/Audio/Dead.wav` (13.6 KB)
@@ -27,7 +27,7 @@ Made by `tools/project/gather_assets.py`.
 - `sounds/Classic Arcade SFX Complete/Classic Arcade SFX Complete/Explosions/Explosion.wav` (65.1 KB)
 - `synty/POLYGON_Pirate_Pack/Characters/Fish.fbx` (86.3 KB)
 - `synty/POLYGON_Nature/Textures/Ground_Textures/Grass.png` (310.2 KB)
-- `unity-store/FREE Low Poly Human - RPG Character/kke-baked/Hair.png` (0.1 KB)
+- `unity-store/FREE Low Poly Human - RPG Character/khy-baked/Hair.png` (0.1 KB)
 - `unity-store/FREE Low Poly Human - RPG Character/Assets/Blink/Art/Animations/Animations_Starter_Pack/Movement/Idle.fbx` (2749.8 KB)
 - `unity-store/48 Particle Effect Pack/Assets/48 Particle Effect Pack/Texture/Line.png` (4.4 KB)
 - `unity-store/RPG Character Mecanim Animation Pack FREE/Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Demo Elements/Models/Stage/Rock.FBX` (28.5 KB)
@@ -44,5 +44,5 @@ Made by `tools/project/gather_assets.py`.
 
 ## Named but not found (0)
 
-Made at run time, downloaded by `kke_assets`, or in a pack this machine doesn't have.
+Made at run time, downloaded by `khy_assets`, or in a pack this machine doesn't have.
 

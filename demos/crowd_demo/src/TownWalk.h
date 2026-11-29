@@ -1,7 +1,7 @@
 #pragma once
 
 // Task 156k: walking through a building without passing through its walls
-// (docs/LIVING_TOWN.md "Buildings"). The interior walk (KKE_CROWD_VIEW=inside)
+// (docs/LIVING_TOWN.md "Buildings"). The interior walk (KHY_CROWD_VIEW=inside)
 // went in a straight line from the street door to the lift, through the edge
 // of a wall in the lobby (PC run 2026-11-15 21:20; Kees hates clipping). Here
 // a storey's walls are line segments on the floor (doorways left open), and a
@@ -17,7 +17,7 @@
 
 #include <vector>
 
-namespace kke_crowd {
+namespace khy_crowd {
 
 // A solid stretch of wall on the floor plan (world x, z). a == b: a post (a pillar).
 struct WalkWall {
@@ -53,4 +53,4 @@ bool walkClear(const WalkPlan& plan, glm::vec2 a, glm::vec2 b, float radius);
 // `p` moved the least way out of every wall it is within `radius` of (a camera's last guard).
 glm::vec2 walkKeepClear(const WalkPlan& plan, glm::vec2 p, float radius);
 
-} // namespace kke_crowd
+} // namespace khy_crowd

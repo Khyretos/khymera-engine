@@ -1,8 +1,8 @@
-#include "kke/Upscale.h"
+#include "khy/Upscale.h"
 
 #include <algorithm>
 
-namespace kke {
+namespace khy {
 
 float fsrEasuWeight(float d2, float lob) {
     const float clp = 1.0f / lob;
@@ -25,4 +25,4 @@ void fsrFromFilterSpace(const float in[3], float out[3]) {
     for (int i = 0; i < 3; ++i) out[i] = in[i] / d;
 }
 
-} // namespace kke
+} // namespace khy

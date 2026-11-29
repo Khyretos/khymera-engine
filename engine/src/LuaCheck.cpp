@@ -1,7 +1,7 @@
-// Credit: see kke/LuaCheck.h.
-#include "kke/LuaCheck.h"
-#include "kke/LuaAux.h"
-#include "kke/NodeGraph.h"
+// Credit: see khy/LuaCheck.h.
+#include "khy/LuaCheck.h"
+#include "khy/LuaAux.h"
+#include "khy/NodeGraph.h"
 
 // Not <lua.hpp>: our Lua is compiled as C++ (see ScriptVM.cpp).
 #include <lua.h>
@@ -17,9 +17,9 @@
 #include <sstream>
 #include <system_error>
 
-namespace kke {
+namespace khy {
 
-// The checker's Lua (luacheck's modules, engine/src/lua_check/kke_check.lua)
+// The checker's Lua (luacheck's modules, engine/src/lua_check/khy_check.lua)
 // and the API index, embedded by build-setup/cmake/embed_files.cmake.
 struct EmbeddedFile {
     const char* name;
@@ -95,7 +95,7 @@ void setString(lua_State* L, const char* key, const std::string& v) {
 
 struct LuaChecker::State {
     lua_State* L = nullptr;
-    int module = LUA_NOREF;                  // kke_check's table
+    int module = LUA_NOREF;                  // khy_check's table
     std::map<std::string, std::string, std::less<>> hover; // id -> signature + tip
     ~State() {
         if (L) lua_close(L);
@@ -104,7 +104,7 @@ struct LuaChecker::State {
 
 namespace {
 
-// The index JSON as the table kke_check.setup takes (see kke_check.lua).
+// The index JSON as the table khy_check.setup takes (see khy_check.lua).
 void pushApi(lua_State* L, const nlohmann::json& j, std::map<std::string, std::string, std::less<>>& hover) {
     lua_newtable(L); // api
     lua_newtable(L); // tables
@@ -192,7 +192,7 @@ void pushOptions(lua_State* L, const LuaCheckOptions& o) {
     list("ignore", o.ignore);
 }
 
-// The list of diagnostic tables kke_check gives back, at `index`.
+// The list of diagnostic tables khy_check gives back, at `index`.
 std::vector<Diagnostic> readDiagnostics(lua_State* L, int index, std::string_view file) {
     std::vector<Diagnostic> out;
     index = lua_absindex(L, index);
@@ -338,7 +338,7 @@ LuaChecker::LuaChecker(const std::filesystem::path& apiIndexJson) : m_state(std:
     lua_pop(L, 2); // preload, package
 
     lua_getglobal(L, "require");
-    lua_pushliteral(L, "kke_check");
+    lua_pushliteral(L, "khy_check");
     if (lua_pcall(L, 1, 1, 0) != LUA_OK) {
         m_loadError = lua_tostring(L, -1);
         lua_pop(L, 1);
@@ -539,7 +539,7 @@ std::vector<Diagnostic> checkCompiledGraph(const CompiledGraph& compiled, const 
     if (compiled.lua.empty()) return out;
     LuaCheckOptions o = opts;
     o.hints = false;
-    // The game nodes' helper table (kke/GameNodes.h) is made when a game loads, so the checker's list of the engine's
+    // The game nodes' helper table (khy/GameNodes.h) is made when a game loads, so the checker's list of the engine's
     // names does not hold it: a correct graph got a warning "undefined variable 'node'" for every node-made call (G76).
     if (std::find(o.globals.begin(), o.globals.end(), "node") == o.globals.end()) o.globals.push_back("node");
     for (Diagnostic d : defaultLuaChecker().check(compiled.lua, graphName, o)) {
@@ -571,4 +571,4 @@ std::vector<Diagnostic> luaCheckFile(const std::filesystem::path& path, const Lu
 }
 std::vector<LuaToken> luaTokens(std::string_view code) { return defaultLuaChecker().tokens(code); }
 
-} // namespace kke
+} // namespace khy

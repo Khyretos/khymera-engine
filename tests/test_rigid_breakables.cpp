@@ -1,14 +1,14 @@
-// ENG-F34: pre-cut objects breaking on Jolt (kke::RigidFracture, kke::RigidBreakables).
-#include "kke/DevTools.h"
-#include "kke/EditorWatch.h"
-#include "kke/RigidBreakables.h"
-#include "kke/RigidFracture.h"
-#include "kke/RigidWorld.h"
-#include "kke/ScriptBreakables.h"
-#include "kke/ScriptVM.h"
-#include "kke/StressSolver.h"
-#include "kke/VoronoiFracture.h"
-#include "kke/VoxelTets.h"
+// ENG-F34: pre-cut objects breaking on Jolt (khy::RigidFracture, khy::RigidBreakables).
+#include "khy/DevTools.h"
+#include "khy/EditorWatch.h"
+#include "khy/RigidBreakables.h"
+#include "khy/RigidFracture.h"
+#include "khy/RigidWorld.h"
+#include "khy/ScriptBreakables.h"
+#include "khy/ScriptVM.h"
+#include "khy/StressSolver.h"
+#include "khy/VoronoiFracture.h"
+#include "khy/VoxelTets.h"
 
 #include <gtest/gtest.h>
 
@@ -24,37 +24,37 @@
 
 namespace {
 
-kke::RigidFracture slab(glm::vec3 size, float cell, float chunk, uint32_t seed, float strength = 400.0f) {
+khy::RigidFracture slab(glm::vec3 size, float cell, float chunk, uint32_t seed, float strength = 400.0f) {
     std::vector<glm::vec3> p;
     p.reserve(8);
     for (int i = 0; i < 8; ++i) p.push_back(glm::vec3(i & 1, (i >> 1) & 1, (i >> 2) & 1) * size - size * 0.5f);
     const std::vector<uint32_t> idx = { 0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5 };
-    const kke::TetMeshData mesh = kke::voxelizeToTets(p, idx, cell, 100000).mesh;
-    kke::FractureSeedOptions o;
+    const khy::TetMeshData mesh = khy::voxelizeToTets(p, idx, cell, 100000).mesh;
+    khy::FractureSeedOptions o;
     o.chunkSize = chunk;
     o.seed = seed;
-    const kke::BakedFracture baked = kke::bakeFracture(mesh, o);
-    return kke::makeRigidFracture(baked.cut.mesh, baked.cut.chunkOfTet, strength);
+    const khy::BakedFracture baked = khy::bakeFracture(mesh, o);
+    return khy::makeRigidFracture(baked.cut.mesh, baked.cut.chunkOfTet, strength);
 }
 
-kke::RigidWorld::Settings single() {
-    kke::RigidWorld::Settings s;
+khy::RigidWorld::Settings single() {
+    khy::RigidWorld::Settings s;
     s.threads = 0;
     return s;
 }
 
-void ground(kke::RigidWorld& w) {
-    kke::RigidWorld::BodyDesc g;
-    g.shape = kke::RigidWorld::Shape::Box;
-    g.motion = kke::RigidWorld::Motion::Static;
+void ground(khy::RigidWorld& w) {
+    khy::RigidWorld::BodyDesc g;
+    g.shape = khy::RigidWorld::Shape::Box;
+    g.motion = khy::RigidWorld::Motion::Static;
     g.halfExtents = glm::vec3(50.0f, 0.5f, 50.0f);
     g.position = glm::vec3(0.0f, -0.5f, 0.0f);
     w.add(g);
 }
 
-kke::RigidWorld::BodyId ball(kke::RigidWorld& w, glm::vec3 at, glm::vec3 velocity, float mass) {
-    kke::RigidWorld::BodyDesc b;
-    b.shape = kke::RigidWorld::Shape::Sphere;
+khy::RigidWorld::BodyId ball(khy::RigidWorld& w, glm::vec3 at, glm::vec3 velocity, float mass) {
+    khy::RigidWorld::BodyDesc b;
+    b.shape = khy::RigidWorld::Shape::Sphere;
     b.radius = 0.12f;
     b.mass = mass;
     b.position = at;
@@ -63,7 +63,7 @@ kke::RigidWorld::BodyId ball(kke::RigidWorld& w, glm::vec3 at, glm::vec3 velocit
 }
 
 // Steps the world and the breakables together, like a game's frame.
-void run(kke::RigidWorld& w, kke::RigidBreakables& br, int steps) {
+void run(khy::RigidWorld& w, khy::RigidBreakables& br, int steps) {
     for (int i = 0; i < steps; ++i) {
         w.step(1.0f / 60.0f);
         br.step(1.0f / 60.0f, w.takeContacts());
@@ -73,7 +73,7 @@ void run(kke::RigidWorld& w, kke::RigidBreakables& br, int steps) {
 } // namespace
 
 TEST(RigidFracture, PiecesBondsAndCrackFacesAddUp) {
-    const kke::RigidFracture f = slab(glm::vec3(1.0f, 1.0f, 0.2f), 0.05f, 0.25f, 3);
+    const khy::RigidFracture f = slab(glm::vec3(1.0f, 1.0f, 0.2f), 0.05f, 0.25f, 3);
     ASSERT_GT(f.chunks.size(), 6u);
     float vol = 0.0f;
     for (const auto& c : f.chunks) {
@@ -117,7 +117,7 @@ TEST(RigidFracture, PiecesBondsAndCrackFacesAddUp) {
 }
 
 TEST(RigidFracture, HitsBreakOnlyNearbyBondsAndSplitIntoIslands) {
-    kke::RigidFracture f = slab(glm::vec3(1.0f, 1.0f, 0.2f), 0.05f, 0.25f, 3, 100.0f);
+    khy::RigidFracture f = slab(glm::vec3(1.0f, 1.0f, 0.2f), 0.05f, 0.25f, 3, 100.0f);
     std::vector<uint32_t> all(f.chunks.size());
     for (uint32_t i = 0; i < all.size(); ++i) all[i] = i;
     // Too light: nothing.
@@ -144,10 +144,10 @@ TEST(RigidFracture, HitsBreakOnlyNearbyBondsAndSplitIntoIslands) {
     EXPECT_EQ(pieces, f.chunks.size());
     EXPECT_EQ(seen.size(), f.chunks.size());
     // Damage limited to some pieces leaves bonds to the others alone.
-    kke::RigidFracture g2 = slab(glm::vec3(1.0f, 1.0f, 0.2f), 0.05f, 0.25f, 3, 1.0f);
+    khy::RigidFracture g2 = slab(glm::vec3(1.0f, 1.0f, 0.2f), 0.05f, 0.25f, 3, 1.0f);
     EXPECT_EQ(g2.damage(glm::vec3(0.0f), 1000.0f, 5.0f, { 0 }), 0u); // one piece alone has no bonds among `chunks`
     // Same cut, same pieces and bonds: the same on every machine.
-    const kke::RigidFracture again = slab(glm::vec3(1.0f, 1.0f, 0.2f), 0.05f, 0.25f, 3, 100.0f);
+    const khy::RigidFracture again = slab(glm::vec3(1.0f, 1.0f, 0.2f), 0.05f, 0.25f, 3, 100.0f);
     ASSERT_EQ(again.bonds.size(), f.bonds.size());
     for (size_t i = 0; i < f.bonds.size(); ++i) {
         EXPECT_EQ(again.bonds[i].a, f.bonds[i].a);
@@ -156,10 +156,10 @@ TEST(RigidFracture, HitsBreakOnlyNearbyBondsAndSplitIntoIslands) {
 }
 
 TEST(RigidWorld, CompoundBodiesFallAsOne) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::RigidWorld::BodyDesc d;
-    d.shape = kke::RigidWorld::Shape::Compound;
+    khy::RigidWorld::BodyDesc d;
+    d.shape = khy::RigidWorld::Shape::Compound;
     auto cube = [](float x) {
         std::vector<glm::vec3> c;
         c.reserve(8);
@@ -170,25 +170,25 @@ TEST(RigidWorld, CompoundBodiesFallAsOne) {
     d.density = 1000.0f;
     d.position = glm::vec3(0.0f, 2.0f, 0.0f);
     const auto b = w.add(d);
-    ASSERT_NE(b, kke::RigidWorld::kNoBody);
+    ASSERT_NE(b, khy::RigidWorld::kNoBody);
     EXPECT_NEAR(w.mass(b), 2000.0f, 100.0f); // two cubic metres of water
     EXPECT_NEAR(w.centerOfMass(b).x, 1.5f, 0.05f);
     for (int i = 0; i < 180; ++i) w.step(1.0f / 60.0f);
     EXPECT_LT(w.position(b).y, 0.3f);
     EXPECT_GT(w.position(b).y, -0.3f);
     d.parts = { { { 0, 0, 0 } } };
-    EXPECT_EQ(w.add(d), kke::RigidWorld::kNoBody); // a part needs 4 points
+    EXPECT_EQ(w.add(d), khy::RigidWorld::kNoBody); // a part needs 4 points
 }
 
 TEST(RigidBreakables, AWallStandsUntilABallBreaksIt) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::RigidBreakables br(w);
-    kke::RigidBreakables::Options o;
+    khy::RigidBreakables br(w);
+    khy::RigidBreakables::Options o;
     o.density = 2000.0f;
     o.strength = 60.0f;
     o.radius = 0.4f; // a short reach, so groups of pieces are left to break again
-    kke::RigidFracture f = slab(glm::vec3(1.2f, 1.2f, 0.2f), 0.06f, 0.3f, 5);
+    khy::RigidFracture f = slab(glm::vec3(1.2f, 1.2f, 0.2f), 0.06f, 0.3f, 5);
     const size_t pieces = f.chunks.size();
     const auto wall = br.add(std::move(f), glm::vec3(0.0f, 0.61f, 0.0f), glm::quat(1, 0, 0, 0), o);
     ASSERT_NE(wall, 0u);
@@ -218,16 +218,16 @@ TEST(RigidBreakables, AWallStandsUntilABallBreaksIt) {
 }
 
 TEST(RigidBreakables, DebrisKnocksThingsOverAndBreaksAgain) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::RigidBreakables br(w);
-    kke::RigidBreakables::Options o;
+    khy::RigidBreakables br(w);
+    khy::RigidBreakables::Options o;
     o.density = 2000.0f;
     o.strength = 60.0f;
     o.radius = 0.4f; // a short reach, so groups of pieces are left to break again
     const auto wall = br.add(slab(glm::vec3(1.2f, 1.2f, 0.2f), 0.06f, 0.3f, 5), glm::vec3(0.0f, 0.61f, 0.0f), glm::quat(1, 0, 0, 0), o);
     // A light crate right behind it.
-    kke::RigidWorld::BodyDesc crate;
+    khy::RigidWorld::BodyDesc crate;
     crate.halfExtents = glm::vec3(0.15f);
     crate.mass = 2.0f;
     crate.position = glm::vec3(0.1f, 0.15f, -0.6f);
@@ -247,19 +247,19 @@ TEST(RigidBreakables, DebrisKnocksThingsOverAndBreaksAgain) {
     // sorts them), and a loose piece lying on a joint would take the ball: it
     // comes in from straight above or, if that is covered, at a slant from
     // whichever side is open.
-    const kke::RigidFracture& wf = *br.fracture(wall);
+    const khy::RigidFracture& wf = *br.fracture(wall);
     auto at = [&](uint32_t c) { return glm::vec3(br.chunkTransform(wall, c) * glm::vec4(wf.chunks[c].centre, 1.0f)); };
     bool aimed = false;
     glm::vec3 target(0.0f), from(0.0f);
     for (int up = 90; up >= 30 && !aimed; up -= 15)
         for (int round = 0; round < (up == 90 ? 1 : 8) && !aimed; ++round)
-            for (const kke::RigidFracture::Bond& bd : wf.bonds) {
+            for (const khy::RigidFracture::Bond& bd : wf.bonds) {
                 const auto body = br.bodyOf(wall, bd.a);
                 if (bd.broken() || body != br.bodyOf(wall, bd.b)) continue;
                 const float e = glm::radians(float(up)), az = glm::radians(45.0f * float(round));
                 const glm::vec3 dir(std::cos(e) * std::cos(az), std::sin(e), std::cos(e) * std::sin(az));
                 const glm::vec3 joint = 0.5f * (at(bd.a) + at(bd.b));
-                const kke::RigidWorld::RayHit hit = w.raycastWithDebris(joint + dir * 1.5f, -dir, 3.0f);
+                const khy::RigidWorld::RayHit hit = w.raycastWithDebris(joint + dir * 1.5f, -dir, 3.0f);
                 if (!hit.hit || hit.body != body) continue;
                 target = joint;
                 from = dir;
@@ -275,10 +275,10 @@ TEST(RigidBreakables, DebrisKnocksThingsOverAndBreaksAgain) {
 
 TEST(RigidBreakables, TheSameShotBreaksTheSameWay) {
     auto once = [] {
-        kke::RigidWorld w(single());
+        khy::RigidWorld w(single());
         ground(w);
-        kke::RigidBreakables br(w);
-        kke::RigidBreakables::Options o;
+        khy::RigidBreakables br(w);
+        khy::RigidBreakables::Options o;
         o.strength = 60.0f;
         o.density = 2000.0f;
         const auto wall = br.add(slab(glm::vec3(1.2f, 1.2f, 0.2f), 0.06f, 0.3f, 9), glm::vec3(0.0f, 0.61f, 0.0f), glm::quat(1, 0, 0, 0), o);
@@ -296,11 +296,11 @@ TEST(RigidBreakables, TheSameShotBreaksTheSameWay) {
 }
 
 TEST(RigidBreakables, ABlastBreaksAndTheDebrisBudgetHolds) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::RigidBreakables br(w);
+    khy::RigidBreakables br(w);
     br.maxDebris = 4;
-    kke::RigidBreakables::Options o;
+    khy::RigidBreakables::Options o;
     o.strength = 50.0f;
     const auto wall = br.add(slab(glm::vec3(1.0f, 1.0f, 0.2f), 0.05f, 0.2f, 2), glm::vec3(0.0f, 0.51f, 0.0f), glm::quat(1, 0, 0, 0), o);
     run(w, br, 30);
@@ -315,20 +315,20 @@ TEST(RigidBreakables, ABlastBreaksAndTheDebrisBudgetHolds) {
 }
 
 TEST(ScriptBreakables, ABoxWithAModelIsDrawnAsItWhileWholeAndAsPiecesOnceBroken) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::ScriptBreakables sb(w);
-    kke::ScriptVM vm;
+    khy::ScriptBreakables sb(w);
+    khy::ScriptVM vm;
     sb.bind(vm);
     auto err = [&] { return vm.errors().empty() ? std::string() : vm.errors().back().message; };
     EXPECT_FALSE(vm.runString("breakable.box{ model = 7 }", "level.lua")) << "no resolver, no model";
-    auto vase = std::make_shared<kke::BreakableLook>();
+    auto vase = std::make_shared<khy::BreakableLook>();
     {
         // A closed pyramid (four triangles), red: its pieces are bits of the pyramid, red, not bits of the box.
         const glm::vec3 a(-0.2f, -0.35f, -0.2f), b(0.2f, -0.35f, -0.2f), c(0.0f, -0.35f, 0.2f), top(0.0f, 0.35f, 0.0f);
         const glm::vec3 tri[12] = { a, c, b, a, b, top, b, c, top, c, a, top };
         for (const glm::vec3& p : tri) {
-            kke::Vertex x{};
+            khy::Vertex x{};
             x.position = p;
             x.normal = { 0, 1, 0 };
             x.color = { 0.9f, 0.2f, 0.1f };
@@ -338,7 +338,7 @@ TEST(ScriptBreakables, ABoxWithAModelIsDrawnAsItWhileWholeAndAsPiecesOnceBroken)
     vase->size = { 0.4f, 0.7f, 0.4f };
     sb.modelLook = [vase](long long id) { return id == 7 ? vase : nullptr; };
     ASSERT_TRUE(vm.runString("v = breakable.box{ pos = Vec(0, 0.35, 0), size = Vec(0.4, 0.7, 0.4), material = 'stone', arm = 0.2, model = 7 }", "level.lua")) << err();
-    std::vector<kke::Vertex> v, gv;
+    std::vector<khy::Vertex> v, gv;
     std::vector<uint32_t> idx, gidx;
     sb.appendMeshes(v, idx, gv, gidx);
     ASSERT_EQ(idx.size(), 12u) << "the model's four triangles, not the box's faces";
@@ -354,15 +354,15 @@ TEST(ScriptBreakables, ABoxWithAModelIsDrawnAsItWhileWholeAndAsPiecesOnceBroken)
     idx.clear();
     sb.appendMeshes(v, idx, gv, gidx);
     EXPECT_GT(idx.size(), 12u);
-    for (const kke::Vertex& x : v) // the outside has the vase's colour, a broken inside a shade darker (x 0.78)
+    for (const khy::Vertex& x : v) // the outside has the vase's colour, a broken inside a shade darker (x 0.78)
         EXPECT_TRUE(std::abs(x.color.x - 0.9f) < 0.01f || std::abs(x.color.x - 0.9f * 0.78f) < 0.01f) << "the pieces carry the vase's colour: " << x.color.x;
 }
 
 TEST(ScriptBreakables, LuaWallsBreakAndDrawTheirInsides) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::ScriptBreakables sb(w);
-    kke::ScriptVM vm;
+    khy::ScriptBreakables sb(w);
+    khy::ScriptVM vm;
     sb.bind(vm);
     auto err = [&] { return vm.errors().empty() ? std::string() : vm.errors().back().message; };
     ASSERT_TRUE(vm.runString(R"(
@@ -373,7 +373,7 @@ TEST(ScriptBreakables, LuaWallsBreakAndDrawTheirInsides) {
     EXPECT_FALSE(vm.runString("breakable.box{ material = 'cheese' }", "level.lua"));
     EXPECT_NE(err().find("unknown material 'cheese'"), std::string::npos) << err();
     // Whole and unbroken: just the outside, stone opaque and glass see-through.
-    std::vector<kke::Vertex> v, gv;
+    std::vector<khy::Vertex> v, gv;
     std::vector<uint32_t> idx, gidx;
     sb.appendMeshes(v, idx, gv, gidx);
     const size_t whole = idx.size();
@@ -402,10 +402,10 @@ TEST(ScriptBreakables, LuaWallsBreakAndDrawTheirInsides) {
 }
 
 TEST(RigidBreakables, AStrikeCracksWhereItLandsAndPushesThatPiece) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::RigidBreakables br(w);
-    kke::RigidBreakables::Options o;
+    khy::RigidBreakables br(w);
+    khy::RigidBreakables::Options o;
     o.armAfterSeconds = 0.0f;
     const auto crate = br.add(slab(glm::vec3(0.8f), 0.08f, 0.25f, 9), glm::vec3(0.0f, 0.41f, 0.0f), glm::quat(1, 0, 0, 0), o);
     run(w, br, 30);
@@ -426,11 +426,11 @@ TEST(RigidBreakables, AStrikeCracksWhereItLandsAndPushesThatPiece) {
 // G13: a network client's copy follows its host's broken bonds (NetModule
 // through net::BreakableLink, docs/NETWORKING.md "Breakables").
 TEST(RigidBreakables, AFollowerBreaksOnlyAlongItsHostsBonds) {
-    kke::RigidWorld hw(single()), cw(single());
+    khy::RigidWorld hw(single()), cw(single());
     ground(hw);
     ground(cw);
-    kke::RigidBreakables host(hw), client(cw);
-    kke::RigidBreakables::Options o;
+    khy::RigidBreakables host(hw), client(cw);
+    khy::RigidBreakables::Options o;
     o.strength = 60.0f;
     o.density = 2000.0f;
     const glm::vec3 at(0.0f, 0.61f, 0.0f);
@@ -478,11 +478,11 @@ TEST(RigidBreakables, AFollowerBreaksOnlyAlongItsHostsBonds) {
 }
 
 TEST(ScriptBreakables, AnSvBoxIsDescribedAndAClientRebuildsTheSameCut) {
-    kke::RigidWorld hw(single()), cw(single());
+    khy::RigidWorld hw(single()), cw(single());
     ground(hw);
     ground(cw);
-    kke::ScriptBreakables host(hw), client(cw);
-    kke::ScriptVM vm;
+    khy::ScriptBreakables host(hw), client(cw);
+    khy::ScriptVM vm;
     host.bind(vm);
     std::vector<uint8_t> desc;
     std::vector<uint16_t> gone;
@@ -498,8 +498,8 @@ TEST(ScriptBreakables, AnSvBoxIsDescribedAndAClientRebuildsTheSameCut) {
         << err();
     ASSERT_FALSE(desc.empty());
     EXPECT_EQ(host.idOfNet(0x8001), 1u);
-    const auto d = kke::script_net::decodeRigidBox(desc);
-    KKE_ASSERT_HAS_VALUE(d);
+    const auto d = khy::script_net::decodeRigidBox(desc);
+    KHY_ASSERT_HAS_VALUE(d);
     EXPECT_EQ(d->look, 1); // glass
     EXPECT_EQ(d->seed, 7u);
     const uint32_t copy = client.make(*d, "(host)");
@@ -509,11 +509,11 @@ TEST(ScriptBreakables, AnSvBoxIsDescribedAndAClientRebuildsTheSameCut) {
     // Damaged descriptions are refused, never built.
     std::vector<uint8_t> bad = desc;
     bad.resize(bad.size() / 2);
-    EXPECT_FALSE(kke::script_net::decodeRigidBox(bad).has_value());
-    EXPECT_FALSE(kke::script_net::decodeRigidBox({}).has_value());
-    kke::script_net::RigidBoxSpawn huge = *d;
+    EXPECT_FALSE(khy::script_net::decodeRigidBox(bad).has_value());
+    EXPECT_FALSE(khy::script_net::decodeRigidBox({}).has_value());
+    khy::script_net::RigidBoxSpawn huge = *d;
     huge.size = glm::vec3(500.0f);
-    EXPECT_FALSE(kke::script_net::decodeRigidBox(kke::script_net::encode(huge)).has_value());
+    EXPECT_FALSE(khy::script_net::decodeRigidBox(khy::script_net::encode(huge)).has_value());
     // Reloading the script takes it away everywhere.
     host.release("sv_level.lua");
     EXPECT_EQ(gone, std::vector<uint16_t>{ 0x8001 });
@@ -522,21 +522,21 @@ TEST(ScriptBreakables, AnSvBoxIsDescribedAndAClientRebuildsTheSameCut) {
 // Every set of breakables lists itself for the editor's "Soft and breakable"
 // group while it lives (task 158-4: the destruction demo's walls were missing).
 TEST(ScriptBreakables, ASetListsItselfForTheEditorWhileItLives) {
-    if (!kke::dev::kEnabled) GTEST_SKIP() << "the editor lists are compiled out of this build";
-    kke::RigidWorld w(single());
+    if (!khy::dev::kEnabled) GTEST_SKIP() << "the editor lists are compiled out of this build";
+    khy::RigidWorld w(single());
     // By address only: the set it names is gone at the end.
     auto listed = [](std::uintptr_t set) {
-        for (const kke::editor::watch::Breakables& b : kke::editor::watch::breakables())
+        for (const khy::editor::watch::Breakables& b : khy::editor::watch::breakables())
             if (reinterpret_cast<std::uintptr_t>(b.set) == set) return true;
         return false;
     };
     std::uintptr_t gone = 0;
     {
-        kke::ScriptBreakables sb(w);
+        khy::ScriptBreakables sb(w);
         gone = reinterpret_cast<std::uintptr_t>(&sb);
         EXPECT_TRUE(listed(gone));
-        kke::editor::watch::setOwner(&sb, "Walls");
-        for (const kke::editor::watch::Breakables& b : kke::editor::watch::breakables()) {
+        khy::editor::watch::setOwner(&sb, "Walls");
+        for (const khy::editor::watch::Breakables& b : khy::editor::watch::breakables()) {
             if (b.set == &sb) {
                 EXPECT_EQ(b.owner, "Walls");
             }
@@ -550,15 +550,15 @@ TEST(ScriptBreakables, ASetListsItselfForTheEditorWhileItLives) {
 // bigger than gravel is solid: a character stands on it and a ray finds it.
 TEST(RigidBreakables, RubbleAtRestIsSolidToCharactersAndRays) {
     for (const bool solid : { true, false }) {
-        kke::RigidWorld w(single());
+        khy::RigidWorld w(single());
         ground(w);
-        kke::RigidBreakables br(w);
-        kke::RigidBreakables::Options o;
+        khy::RigidBreakables br(w);
+        khy::RigidBreakables::Options o;
         o.density = 2000.0f;
         o.strength = 60.0f;
         o.radius = 0.6f;
         if (!solid) o.solidAfter = -1.0f; // as before: singles stay rubble
-        kke::RigidFracture f = slab(glm::vec3(1.2f, 1.2f, 0.2f), 0.06f, 0.3f, 5);
+        khy::RigidFracture f = slab(glm::vec3(1.2f, 1.2f, 0.2f), 0.06f, 0.3f, 5);
         const size_t pieces = f.chunks.size();
         const auto wall = br.add(std::move(f), glm::vec3(0.0f, 0.61f, 0.0f), glm::quat(1, 0, 0, 0), o);
         run(w, br, 60);
@@ -567,24 +567,24 @@ TEST(RigidBreakables, RubbleAtRestIsSolidToCharactersAndRays) {
         EXPECT_GT(br.debrisCount(), 0u) << "falling pieces are rubble";
         run(w, br, 300);
         // The highest single piece lying on the ground, away from the wall's foot.
-        kke::RigidWorld::BodyId best = kke::RigidWorld::kNoBody;
+        khy::RigidWorld::BodyId best = khy::RigidWorld::kNoBody;
         glm::vec3 top(0.0f);
         for (uint32_t c = 0; c < pieces; ++c) {
             const auto b = br.bodyOf(wall, c);
-            if (b == kke::RigidWorld::kNoBody || w.velocity(b).y < -0.05f) continue;
+            if (b == khy::RigidWorld::kNoBody || w.velocity(b).y < -0.05f) continue;
             const glm::vec3 at = glm::vec3(br.chunkTransform(wall, c) * glm::vec4(br.fracture(wall)->chunks[c].centre, 1.0f));
             if (std::abs(at.z) < 0.25f) continue; // still at the wall
-            const kke::RigidWorld::RayHit h = w.raycastWithDebris(glm::vec3(at.x, 3.0f, at.z), glm::vec3(0, -1, 0), 4.0f);
+            const khy::RigidWorld::RayHit h = w.raycastWithDebris(glm::vec3(at.x, 3.0f, at.z), glm::vec3(0, -1, 0), 4.0f);
             if (h.hit && h.body == b && h.point.y > top.y && h.point.y < 0.4f) {
                 best = b;
                 top = h.point;
             }
         }
-        ASSERT_NE(best, kke::RigidWorld::kNoBody) << "no piece lying out in the open";
+        ASSERT_NE(best, khy::RigidWorld::kNoBody) << "no piece lying out in the open";
         ASSERT_GT(top.y, 0.04f) << "the piece is too flat to test standing on";
-        const kke::RigidWorld::RayHit seen = w.raycast(top + glm::vec3(0, 1, 0), glm::vec3(0, -1, 0), 2.0f);
+        const khy::RigidWorld::RayHit seen = w.raycast(top + glm::vec3(0, 1, 0), glm::vec3(0, -1, 0), 2.0f);
         // A character lowered onto it: it stands on the piece, or sinks through to the ground.
-        kke::RigidWorld::CharacterDesc cd;
+        khy::RigidWorld::CharacterDesc cd;
         cd.radius = 0.05f; // narrow, so it lands on this piece and not its neighbours
         cd.height = 1.0f;
         cd.stepUp = 0.0f;
@@ -610,24 +610,24 @@ TEST(RigidBreakables, RubbleAtRestIsSolidToCharactersAndRays) {
 // character (rubble passes through characters) and settled inside them turned solid there, and the
 // controller pushed the player out of it at once. It now waits until the character has stepped out.
 TEST(RigidBreakables, RubbleWaitsForTheCharacterInsideItBeforeTurningSolid) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::RigidBreakables br(w);
-    kke::RigidBreakables::Options o;
+    khy::RigidBreakables br(w);
+    khy::RigidBreakables::Options o;
     o.density = 2000.0f;
     o.strength = 60.0f;
     o.radius = 0.6f;
-    kke::RigidFracture f = slab(glm::vec3(1.2f, 1.2f, 0.2f), 0.06f, 0.3f, 5);
+    khy::RigidFracture f = slab(glm::vec3(1.2f, 1.2f, 0.2f), 0.06f, 0.3f, 5);
     const size_t pieces = f.chunks.size();
     const auto wall = br.add(std::move(f), glm::vec3(0.0f, 0.61f, 0.0f), glm::quat(1, 0, 0, 0), o);
     run(w, br, 60);
     ball(w, glm::vec3(0.1f, 0.9f, 2.0f), glm::vec3(0.0f, 0.0f, -24.0f), 10.0f);
     run(w, br, 10);
     // Pieces still falling (rubble passes through characters), big enough to turn solid.
-    std::vector<kke::RigidWorld::BodyId> falling;
+    std::vector<khy::RigidWorld::BodyId> falling;
     for (uint32_t c = 0; c < pieces; ++c) {
         const auto body = br.bodyOf(wall, c);
-        if (body == kke::RigidWorld::kNoBody || !w.isDebris(body)) continue;
+        if (body == khy::RigidWorld::kNoBody || !w.isDebris(body)) continue;
         glm::vec3 lo(1e9f), hi(-1e9f);
         for (const glm::vec3& v : br.fracture(wall)->chunks[c].hull) {
             lo = glm::min(lo, v);
@@ -637,15 +637,15 @@ TEST(RigidBreakables, RubbleWaitsForTheCharacterInsideItBeforeTurningSolid) {
     }
     ASSERT_FALSE(falling.empty()) << "no falling piece";
     // The moment one lands, a character is standing where it lies.
-    kke::RigidWorld::BodyId piece = kke::RigidWorld::kNoBody;
-    for (int i = 0; i < 300 && piece == kke::RigidWorld::kNoBody; ++i) {
+    khy::RigidWorld::BodyId piece = khy::RigidWorld::kNoBody;
+    for (int i = 0; i < 300 && piece == khy::RigidWorld::kNoBody; ++i) {
         run(w, br, 1);
         for (const auto body : falling)
             if (w.isDebris(body) && glm::length(w.velocity(body)) < 0.3f && w.position(body).y < 0.5f) piece = body;
     }
-    ASSERT_NE(piece, kke::RigidWorld::kNoBody) << "no piece landed";
+    ASSERT_NE(piece, khy::RigidWorld::kNoBody) << "no piece landed";
     const glm::vec3 at = w.position(piece);
-    kke::RigidWorld::CharacterDesc cd;
+    khy::RigidWorld::CharacterDesc cd;
     cd.radius = 0.3f;
     cd.height = 1.8f;
     cd.position = glm::vec3(at.x, 0.0f, at.z);
@@ -697,11 +697,11 @@ const char* kWideWall = R"(
 } // namespace
 
 TEST(ScriptBreakables, AChargeOnAWallBlowsItsPiecesOut) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::ScriptBreakables sb(w);
+    khy::ScriptBreakables sb(w);
     sb.rigid().chargeCut = 0.0f; // follows the wall's own pieces by index: no cutting (AChargeCutsItsCoreToRubbleBeforeItThrowsIt has that)
-    kke::ScriptVM vm;
+    khy::ScriptVM vm;
     sb.bind(vm);
     auto err = [&] { return vm.errors().empty() ? std::string() : vm.errors().back().message; };
     ASSERT_TRUE(vm.runString(kCbWall, "level.lua")) << err();
@@ -713,18 +713,18 @@ TEST(ScriptBreakables, AChargeOnAWallBlowsItsPiecesOut) {
     };
     step(90); // armed (1 s) and settled
     const uint32_t id = 1;
-    const kke::RigidFracture* f = sb.rigid().fracture(id);
+    const khy::RigidFracture* f = sb.rigid().fracture(id);
     ASSERT_NE(f, nullptr);
     std::vector<glm::vec3> before;
     for (uint32_t c = 0; c < f->chunks.size(); ++c)
         before.push_back(glm::vec3(sb.rigid().chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f)));
     const glm::vec3 charge(0.0f, 1.3f, -0.2f); // stuck on the face, the side at -z
     // Someone standing 1.6 m behind it (inside the base): a flying piece knocks them (RigidBreakables::DebrisHit).
-    kke::RigidWorld::CharacterDesc cd;
+    khy::RigidWorld::CharacterDesc cd;
     cd.position = glm::vec3(0.3f, 0.0f, 1.6f);
     const auto person = w.addCharacter(cd);
     (void)sb.rigid().takeDebrisHits();
-    std::vector<kke::RigidBreakables::DebrisHit> hits;
+    std::vector<khy::RigidBreakables::DebrisHit> hits;
     ASSERT_TRUE(vm.runString("assert(breakable.blast(Vec(0, 1.3, -0.2), 2.4, 3000000, 9) > 0)", "level.lua")) << err();
     auto stepHits = [&](int n) {
         for (int i = 0; i < n; ++i) {
@@ -739,8 +739,8 @@ TEST(ScriptBreakables, AChargeOnAWallBlowsItsPiecesOut) {
     for (uint32_t c = 0; c < f->chunks.size(); ++c) {
         if (glm::length(before[c] - charge) > 1.2f) continue;
         ++near;
-        const kke::RigidWorld::BodyId b = sb.rigid().bodyOf(id, c);
-        if (b == kke::RigidWorld::kNoBody) continue;
+        const khy::RigidWorld::BodyId b = sb.rigid().bodyOf(id, c);
+        if (b == khy::RigidWorld::kNoBody) continue;
         const glm::vec3 at = glm::vec3(sb.rigid().chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f));
         const glm::vec3 v = w.pointVelocity(b, at);
         fastest = std::max(fastest, glm::length(v));
@@ -753,7 +753,7 @@ TEST(ScriptBreakables, AChargeOnAWallBlowsItsPiecesOut) {
     float furthest = 0.0f;
     for (uint32_t c = 0; c < f->chunks.size(); ++c) {
         if (glm::length(before[c] - charge) > 1.2f) continue;
-        if (sb.rigid().bodyOf(id, c) == kke::RigidWorld::kNoBody) { ++moved; continue; } // gone (dust or the budget)
+        if (sb.rigid().bodyOf(id, c) == khy::RigidWorld::kNoBody) { ++moved; continue; } // gone (dust or the budget)
         const glm::vec3 at = glm::vec3(sb.rigid().chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f));
         const float d = glm::length(at - before[c]);
         furthest = std::max(furthest, d);
@@ -780,11 +780,11 @@ TEST(ScriptBreakables, AChargeOnAWallBurstsItsWholeCore) {
     std::pair<int, int> far{ 0, 0 }; // pieces landed over 1.5 m out on the charge's side, the far side
     float furthest = 0.0f;
     auto flyingNear = [&](float chargeCore) {
-        kke::RigidWorld w(single());
+        khy::RigidWorld w(single());
         ground(w);
-        kke::ScriptBreakables sb(w);
+        khy::ScriptBreakables sb(w);
         sb.rigid().chargeCut = 0.0f; // follows the wall's own pieces by index: no cutting (AChargeCutsItsCoreToRubbleBeforeItThrowsIt has that)
-        kke::ScriptVM vm;
+        khy::ScriptVM vm;
         sb.bind(vm);
         EXPECT_TRUE(vm.runString(kCbWall, "level.lua"));
         auto step = [&](int n) {
@@ -796,7 +796,7 @@ TEST(ScriptBreakables, AChargeOnAWallBurstsItsWholeCore) {
         step(90);
         sb.rigid().chargeCore = chargeCore;
         const uint32_t id = 1;
-        const kke::RigidFracture* f = sb.rigid().fracture(id);
+        const khy::RigidFracture* f = sb.rigid().fracture(id);
         std::vector<glm::vec3> before;
         for (uint32_t c = 0; c < f->chunks.size(); ++c)
             before.push_back(glm::vec3(sb.rigid().chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f)));
@@ -807,8 +807,8 @@ TEST(ScriptBreakables, AChargeOnAWallBurstsItsWholeCore) {
         for (uint32_t c = 0; c < f->chunks.size(); ++c) {
             if (glm::length(before[c] - charge) > 1.4f) continue;
             ++r.first;
-            const kke::RigidWorld::BodyId b = sb.rigid().bodyOf(id, c);
-            if (b == kke::RigidWorld::kNoBody) continue;
+            const khy::RigidWorld::BodyId b = sb.rigid().bodyOf(id, c);
+            if (b == khy::RigidWorld::kNoBody) continue;
             const glm::vec3 at = glm::vec3(sb.rigid().chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f));
             r.second += glm::length(w.pointVelocity(b, at)) > 3.0f;
         }
@@ -817,7 +817,7 @@ TEST(ScriptBreakables, AChargeOnAWallBurstsItsWholeCore) {
         far = { 0, 0 };
         furthest = 0.0f;
         for (uint32_t c = 0; c < f->chunks.size(); ++c) {
-            if (glm::length(before[c] - charge) > 1.4f || sb.rigid().bodyOf(id, c) == kke::RigidWorld::kNoBody) continue;
+            if (glm::length(before[c] - charge) > 1.4f || sb.rigid().bodyOf(id, c) == khy::RigidWorld::kNoBody) continue;
             const glm::vec3 at = glm::vec3(sb.rigid().chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f));
             if (at.z < -1.5f) ++far.first;
             if (at.z > 1.5f) ++far.second;
@@ -849,10 +849,10 @@ TEST(ScriptBreakables, AChargeCutsItsCoreToRubbleBeforeItThrowsIt) {
     struct Out { int thrown = 0; float biggest = 0.0f, furthest = 0.0f; double stands = 0.0; };
     auto run = [](float cut) {
         Out r;
-        kke::RigidWorld w(single());
+        khy::RigidWorld w(single());
         ground(w);
-        kke::ScriptBreakables sb(w);
-        kke::ScriptVM vm;
+        khy::ScriptBreakables sb(w);
+        khy::ScriptVM vm;
         sb.bind(vm);
         EXPECT_TRUE(vm.runString(kCbWall, "level.lua"));
         auto step = [&](int n) {
@@ -866,12 +866,12 @@ TEST(ScriptBreakables, AChargeCutsItsCoreToRubbleBeforeItThrowsIt) {
         const uint32_t id = 1;
         EXPECT_TRUE(vm.runString("breakable.blast(Vec(0, 1.3, -0.2), 2.4, 3000000, 9)", "level.lua")); // CB's C4
         step(90);
-        const kke::RigidFracture* f = sb.rigid().fracture(id);
+        const khy::RigidFracture* f = sb.rigid().fracture(id);
         double all = 0.0, held = 0.0;
-        std::vector<kke::RigidWorld::BodyId> seen;
+        std::vector<khy::RigidWorld::BodyId> seen;
         for (uint32_t c = 0; c < f->chunks.size(); ++c) {
-            const kke::RigidWorld::BodyId b = sb.rigid().bodyOf(id, c);
-            if (b == kke::RigidWorld::kNoBody) continue;
+            const khy::RigidWorld::BodyId b = sb.rigid().bodyOf(id, c);
+            if (b == khy::RigidWorld::kNoBody) continue;
             all += double(f->chunks[c].volume);
             if (sb.rigid().chunkHeld(id, c)) {
                 held += double(f->chunks[c].volume);
@@ -909,11 +909,11 @@ TEST(ScriptBreakables, AChargeCutsItsCoreToRubbleBeforeItThrowsIt) {
 // (Before: 1.54 m for a charge at 0.9 m, top 2.77 m; after: 1.13 m, top 2.18 m.)
 TEST(ScriptBreakables, AChargeHoleIsCentredOnTheCharge) {
     for (const float height : { 0.5f, 0.9f, 1.3f }) {
-        kke::RigidWorld w(single());
+        khy::RigidWorld w(single());
         ground(w);
-        kke::ScriptBreakables sb(w);
+        khy::ScriptBreakables sb(w);
         sb.rigid().chargeCut = 0.0f; // follows the wall's own pieces by index: no cutting (AChargeCutsItsCoreToRubbleBeforeItThrowsIt has that)
-        kke::ScriptVM vm;
+        khy::ScriptVM vm;
         sb.bind(vm);
         // Standing on the ground (CB's walls): the bottom row is held by the ground (anchor).
         std::string level = kWideWall;
@@ -927,7 +927,7 @@ TEST(ScriptBreakables, AChargeHoleIsCentredOnTheCharge) {
         };
         step(90);
         const uint32_t id = 1;
-        const kke::RigidFracture* f = sb.rigid().fracture(id);
+        const khy::RigidFracture* f = sb.rigid().fracture(id);
         const size_t n0 = f->chunks.size();
         const glm::vec3 charge(0.0f, height, -0.2f);
         sb.rigid().blast({ { charge, 3e6f, 2.4f, 9.0f } });
@@ -936,8 +936,8 @@ TEST(ScriptBreakables, AChargeHoleIsCentredOnTheCharge) {
         double vol = 0.0, y = 0.0, top = -1.0;
         double band[10] = {}, all[10] = {};
         for (uint32_t c = 0; c < f->chunks.size(); ++c) {
-            const kke::RigidFracture::Chunk& ch = f->chunks[c];
-            if (std::abs(ch.centre.x) > 4.3f || ch.centre.y > 3.0f || sb.rigid().bodyOf(id, c) == kke::RigidWorld::kNoBody) continue;
+            const khy::RigidFracture::Chunk& ch = f->chunks[c];
+            if (std::abs(ch.centre.x) > 4.3f || ch.centre.y > 3.0f || sb.rigid().bodyOf(id, c) == khy::RigidWorld::kNoBody) continue;
             const glm::vec3 at = glm::vec3(sb.rigid().chunkTransform(id, c) * glm::vec4(ch.centre, 1.0f));
             all[std::clamp(int(ch.centre.y / 0.3f), 0, 9)] += ch.volume;
             if (glm::length(at - ch.centre) < 0.25f) continue;
@@ -970,10 +970,10 @@ TEST(ScriptBreakables, AChargeHoleIsCentredOnTheCharge) {
 // nearest piece, a smaller core the further off. {reach = 0} in Lua turns that off for one blast.
 TEST(ScriptBreakables, AChargeOnTheGroundByAWallStillBurstsIt) {
     auto thrown = [](const char* opts) {
-        kke::RigidWorld w(single());
+        khy::RigidWorld w(single());
         ground(w);
-        kke::ScriptBreakables sb(w);
-        kke::ScriptVM vm;
+        khy::ScriptBreakables sb(w);
+        khy::ScriptVM vm;
         sb.bind(vm);
         EXPECT_TRUE(vm.runString(kCbWall, "level.lua"));
         auto step = [&](int n) {
@@ -984,7 +984,7 @@ TEST(ScriptBreakables, AChargeOnTheGroundByAWallStillBurstsIt) {
         };
         step(90);
         const uint32_t id = 1;
-        const kke::RigidFracture* f = sb.rigid().fracture(id);
+        const khy::RigidFracture* f = sb.rigid().fracture(id);
         std::vector<glm::vec3> before;
         for (uint32_t c = 0; c < f->chunks.size(); ++c)
             before.push_back(glm::vec3(sb.rigid().chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f)));
@@ -994,7 +994,7 @@ TEST(ScriptBreakables, AChargeOnTheGroundByAWallStillBurstsIt) {
         step(90);
         int moved = 0;
         for (uint32_t c = 0; c < f->chunks.size(); ++c) {
-            if (sb.rigid().bodyOf(id, c) == kke::RigidWorld::kNoBody) { ++moved; continue; }
+            if (sb.rigid().bodyOf(id, c) == khy::RigidWorld::kNoBody) { ++moved; continue; }
             const glm::vec3 at = glm::vec3(sb.rigid().chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f));
             if (glm::length(at - before[c]) > 1.0f) ++moved;
         }
@@ -1013,11 +1013,11 @@ TEST(ScriptBreakables, AChargeOnTheGroundByAWallStillBurstsIt) {
 // is solid.
 TEST(ScriptBreakables, ACrackedWallIsSolidAndABlastInsideItThrowsItsPiecesOut) {
     for (const float push : { 8.0f, 0.0f }) {
-        kke::RigidWorld w(single());
+        khy::RigidWorld w(single());
         ground(w);
-        kke::ScriptBreakables sb(w);
+        khy::ScriptBreakables sb(w);
         sb.rigid().chargeCut = 0.0f; // follows the wall's own pieces by index: no cutting (AChargeCutsItsCoreToRubbleBeforeItThrowsIt has that)
-        kke::ScriptVM vm;
+        khy::ScriptVM vm;
         sb.bind(vm);
         auto err = [&] { return vm.errors().empty() ? std::string() : vm.errors().back().message; };
         ASSERT_TRUE(vm.runString(kCbWall, "level.lua")) << err();
@@ -1029,7 +1029,7 @@ TEST(ScriptBreakables, ACrackedWallIsSolidAndABlastInsideItThrowsItsPiecesOut) {
         };
         step(90);
         const uint32_t id = 1;
-        const kke::RigidFracture* f = sb.rigid().fracture(id);
+        const khy::RigidFracture* f = sb.rigid().fracture(id);
         ASSERT_NE(f, nullptr);
         const glm::vec3 charge(0.0f, 1.5f, 0.0f);
         std::vector<glm::vec3> before;
@@ -1041,8 +1041,8 @@ TEST(ScriptBreakables, ACrackedWallIsSolidAndABlastInsideItThrowsItsPiecesOut) {
         step(240); // landed (the far ones, lifted by chargeLift, after about 2.2 s), and lain long enough to be solid (solidAfter)
         int near = 0, out = 0, walkThrough = 0, bothSides[2] = { 0, 0 };
         for (uint32_t c = 0; c < f->chunks.size(); ++c) {
-            const kke::RigidWorld::BodyId b = sb.rigid().bodyOf(id, c);
-            if (b == kke::RigidWorld::kNoBody) continue;
+            const khy::RigidWorld::BodyId b = sb.rigid().bodyOf(id, c);
+            if (b == khy::RigidWorld::kNoBody) continue;
             const glm::vec3 at = glm::vec3(sb.rigid().chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f));
             if (std::abs(before[c].x) > 1.0f || std::abs(before[c].y - charge.y) > 1.0f) continue;
             ++near;
@@ -1059,11 +1059,11 @@ TEST(ScriptBreakables, ACrackedWallIsSolidAndABlastInsideItThrowsItsPiecesOut) {
             if (!gravel && w.isDebris(b) && glm::length(w.velocity(b)) < 1.0f) ++walkThrough;
         }
         // A character walks into the wall where it was blasted.
-        kke::RigidWorld::CharacterDesc cd;
+        khy::RigidWorld::CharacterDesc cd;
         cd.position = glm::vec3(0.0f, 0.0f, -1.5f);
         const auto ch = w.addCharacter(cd);
         for (int i = 0; i < 240; ++i) {
-            kke::RigidWorld::CharacterInput in;
+            khy::RigidWorld::CharacterInput in;
             in.move = glm::vec3(0.0f, 0.0f, 1.4f);
             w.setCharacterInput(ch, in);
             step(1);
@@ -1087,10 +1087,10 @@ TEST(ScriptBreakables, ACrackedWallIsSolidAndABlastInsideItThrowsItsPiecesOut) {
 // same spot only crack the wall (1.5e5, radius 0.3 m growing 8 cm a hit, no push), the 5th bursts it
 // (5e5, radius 0.7, push 7 m/s along the swing, +z; its core, RigidBreakables::burstCore, goes out whole).
 TEST(ScriptBreakables, HammerHitsCrackThenBurstAlongTheSwing) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::ScriptBreakables sb(w);
-    kke::ScriptVM vm;
+    khy::ScriptBreakables sb(w);
+    khy::ScriptVM vm;
     sb.bind(vm);
     auto err = [&] { return vm.errors().empty() ? std::string() : vm.errors().back().message; };
     ASSERT_TRUE(vm.runString(kCbWall, "level.lua")) << err();
@@ -1102,7 +1102,7 @@ TEST(ScriptBreakables, HammerHitsCrackThenBurstAlongTheSwing) {
     };
     step(90);
     const uint32_t id = 1;
-    const kke::RigidFracture* f = sb.rigid().fracture(id);
+    const khy::RigidFracture* f = sb.rigid().fracture(id);
     ASSERT_NE(f, nullptr);
     int flyingEarly = 0, freed = 0, alongSwing = 0;
     size_t cracked = 0;
@@ -1120,8 +1120,8 @@ TEST(ScriptBreakables, HammerHitsCrackThenBurstAlongTheSwing) {
         step(12);
         int flying = 0, along = 0;
         for (uint32_t c = 0; c < f->chunks.size(); ++c) {
-            const kke::RigidWorld::BodyId b = sb.rigid().bodyOf(id, c);
-            if (b == kke::RigidWorld::kNoBody || sb.rigid().chunkHeld(id, c)) continue;
+            const khy::RigidWorld::BodyId b = sb.rigid().bodyOf(id, c);
+            if (b == khy::RigidWorld::kNoBody || sb.rigid().chunkHeld(id, c)) continue;
             const glm::vec3 v = w.velocity(b);
             if (glm::length(v) < 1.0f) continue;
             ++flying;
@@ -1165,10 +1165,10 @@ TEST(ScriptBreakables, HammerHitsCrackThenBurstAlongTheSwing) {
 // wider and deeper on the same spot, nothing leaves the wall until it is through, then the next hit throws
 // the pieces along the swing.
 TEST(ScriptBreakables, HammerHitsFractureTheSpotDeeperUntilItBreaksOut) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::ScriptBreakables sb(w);
-    kke::ScriptVM vm;
+    khy::ScriptBreakables sb(w);
+    khy::ScriptVM vm;
     sb.bind(vm);
     auto err = [&] { return vm.errors().empty() ? std::string() : vm.errors().back().message; };
     ASSERT_TRUE(vm.runString(kCbWall, "level.lua")) << err();
@@ -1180,7 +1180,7 @@ TEST(ScriptBreakables, HammerHitsFractureTheSpotDeeperUntilItBreaksOut) {
     };
     step(90);
     const uint32_t id = 1;
-    const kke::RigidFracture* f = sb.rigid().fracture(id);
+    const khy::RigidFracture* f = sb.rigid().fracture(id);
     ASSERT_NE(f, nullptr);
     const size_t piecesBefore = f->chunks.size();
     int lastCracked = 0;
@@ -1190,7 +1190,7 @@ TEST(ScriptBreakables, HammerHitsFractureTheSpotDeeperUntilItBreaksOut) {
     for (int hit = 1; hit <= 5; ++hit) {
         // Kees's sledgehammer: the swing's way into the wall's face (+z), slightly off the same spot each time
         // (the same as breakable.hit(pos, dir, 500000) from Lua).
-        const kke::RigidBreakables::CrackHit h =
+        const khy::RigidBreakables::CrackHit h =
             sb.rigid().crackHit(glm::vec3(0.2f + 0.03f * float(hit % 2), 1.3f, -0.15f), glm::vec3(0.0f, -0.1f, 1.0f), 500000.0f);
         ASSERT_EQ(h.object, id) << "hit " << hit << " found the wall";
         const bool through = h.through;
@@ -1202,8 +1202,8 @@ TEST(ScriptBreakables, HammerHitsFractureTheSpotDeeperUntilItBreaksOut) {
         float open = 0.0f;
         int looseNow = 0, along = 0;
         for (uint32_t c = 0; c < f->chunks.size(); ++c) {
-            const kke::RigidWorld::BodyId b = sb.rigid().bodyOf(id, c);
-            if (b == kke::RigidWorld::kNoBody) continue;
+            const khy::RigidWorld::BodyId b = sb.rigid().bodyOf(id, c);
+            if (b == khy::RigidWorld::kNoBody) continue;
             if (sb.rigid().chunkCracked(id, c)) {
                 const glm::vec3 drawn = glm::vec3(sb.rigid().chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f));
                 const glm::vec3 body = glm::vec3(w.transform(b) * glm::vec4(f->chunks[c].centre, 1.0f));
@@ -1237,7 +1237,7 @@ TEST(ScriptBreakables, HammerHitsFractureTheSpotDeeperUntilItBreaksOut) {
     // A hole, not a fallen wall: most of the panel still stands.
     double held = 0.0, all = 0.0;
     for (uint32_t c = 0; c < f->chunks.size(); ++c) {
-        if (sb.rigid().bodyOf(id, c) == kke::RigidWorld::kNoBody) continue;
+        if (sb.rigid().bodyOf(id, c) == khy::RigidWorld::kNoBody) continue;
         all += double(f->chunks[c].volume);
         if (sb.rigid().chunkHeld(id, c)) held += double(f->chunks[c].volume);
     }
@@ -1263,10 +1263,10 @@ TEST(ScriptBreakables, HammerHitsFractureTheSpotDeeperUntilItBreaksOut) {
 // (CrackSettings::spall), the rest still goes through.
 TEST(ScriptBreakables, ASledgeBreakOutBurstsBackAtTheHitterToo) {
     for (const float spall : { 0.45f, 0.0f }) {
-        kke::RigidWorld w(single());
+        khy::RigidWorld w(single());
         ground(w);
-        kke::ScriptBreakables sb(w);
-        kke::ScriptVM vm;
+        khy::ScriptBreakables sb(w);
+        khy::ScriptVM vm;
         sb.bind(vm);
         ASSERT_TRUE(vm.runString(kCbWall, "level.lua"));
         // CB's sledgehammer settings (items.lua)
@@ -1280,9 +1280,9 @@ TEST(ScriptBreakables, ASledgeBreakOutBurstsBackAtTheHitterToo) {
         };
         step(90);
         const uint32_t id = 1;
-        const kke::RigidFracture* f = sb.rigid().fracture(id);
+        const khy::RigidFracture* f = sb.rigid().fracture(id);
         ASSERT_NE(f, nullptr);
-        kke::RigidBreakables::CrackHit h;
+        khy::RigidBreakables::CrackHit h;
         for (int hit = 1; hit <= 5; ++hit) {
             h = sb.rigid().crackHit(glm::vec3(0.2f, 1.3f, -0.15f), glm::vec3(0.3f, -0.2f, 1.0f), 5.0e5f, 0.4f); // the wall's face is z = -0.15
             if (hit < 5) step(40);
@@ -1291,15 +1291,15 @@ TEST(ScriptBreakables, ASledgeBreakOutBurstsBackAtTheHitterToo) {
         float fastestBack = 0.0f;
         step(2);
         for (uint32_t c = 0; c < f->chunks.size(); ++c) {
-            const kke::RigidWorld::BodyId b = sb.rigid().bodyOf(id, c);
-            if (b == kke::RigidWorld::kNoBody || sb.rigid().chunkHeld(id, c)) continue;
+            const khy::RigidWorld::BodyId b = sb.rigid().bodyOf(id, c);
+            if (b == khy::RigidWorld::kNoBody || sb.rigid().chunkHeld(id, c)) continue;
             if (w.velocity(b).z < 0.0f) fastestBack = std::max(fastestBack, glm::length(w.velocity(b)));
         }
         step(118);
         int back = 0, through = 0;
         float left = 0.0f, right = 0.0f;
         for (uint32_t c = 0; c < f->chunks.size(); ++c) {
-            if (sb.rigid().bodyOf(id, c) == kke::RigidWorld::kNoBody || sb.rigid().chunkHeld(id, c)) continue;
+            if (sb.rigid().bodyOf(id, c) == khy::RigidWorld::kNoBody || sb.rigid().chunkHeld(id, c)) continue;
             const glm::vec3 at = glm::vec3(sb.rigid().chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f));
             if (at.z < -0.5f) {
                 ++back;
@@ -1333,28 +1333,28 @@ TEST(ScriptBreakables, ASledgeBreakOutStaysTheCracksSize) {
     for (const uint32_t seed : { 105u, 27u, 7u }) {
         for (const float hy : { 0.8f, 1.25f }) {
             const glm::vec3 swing = hy > 1.0f ? glm::vec3(-1.0f, -0.45f, 2.3f) : glm::vec3(0.1f, -0.15f, 1.0f); // the demo's camera: from the side
-            kke::RigidWorld w(single());
+            khy::RigidWorld w(single());
             ground(w);
-            kke::ScriptBreakables sb(w);
+            khy::ScriptBreakables sb(w);
             sb.crumbleSpeed = 7.0f; // the demo's: thrown pieces break up when they hit (and make objects of their own)
-            kke::RigidBreakables& br = sb.rigid();
+            khy::RigidBreakables& br = sb.rigid();
             auto run = [&](int n) {
                 for (int i = 0; i < n; ++i) {
                     w.step(1.0f / 60.0f);
                     sb.update(1.0f / 60.0f, w.takeContacts());
                 }
             };
-            std::vector<kke::StructurePart> parts(1);
-            std::vector<kke::RigidFracture::Material> mats(1);
-            ASSERT_TRUE(kke::structureMaterial("concrete", mats[0]));
+            std::vector<khy::StructurePart> parts(1);
+            std::vector<khy::RigidFracture::Material> mats(1);
+            ASSERT_TRUE(khy::structureMaterial("concrete", mats[0]));
             parts[0].centre = glm::vec3(0.0f, 1.2f, 0.0f);
             parts[0].size = glm::vec3(2.4f, 2.4f, 0.2f);
             parts[0].chunk = 0.3f;
             parts[0].seed = seed;
-            kke::StructureOptions so;
+            khy::StructureOptions so;
             so.maxPiecesPerPart = 160;
             so.exact = true;
-            kke::RigidBreakables::Options o;
+            khy::RigidBreakables::Options o;
             o.structural = true;
             o.breakThrough = 0.5f;
             o.armAfterSeconds = 0.5f;
@@ -1362,7 +1362,7 @@ TEST(ScriptBreakables, ASledgeBreakOutStaysTheCracksSize) {
             o.fracture.enabled = true;
             o.fracture.smallest = 0.04f;
             o.fracture.dust = 0.018f;
-            const auto id = sb.makeStructure(kke::makeStructure(parts, mats, so), glm::vec3(0.0f), o, {}, "test");
+            const auto id = sb.makeStructure(khy::makeStructure(parts, mats, so), glm::vec3(0.0f), o, {}, "test");
             ASSERT_NE(id, 0u);
             run(90);
             const glm::vec3 spot(0.1f, hy, -0.1f);
@@ -1371,13 +1371,13 @@ TEST(ScriptBreakables, ASledgeBreakOutStaysTheCracksSize) {
                 run(78);
             }
             run(120);
-            const kke::RigidFracture* f = br.fracture(id);
+            const khy::RigidFracture* f = br.fracture(id);
             const float crackR = br.crack.width * (1.0f + br.crack.widen * 4.0f);
             double gone = 0.0, goneFar = 0.0, seam = 0.0;
             float far = 0.0f, top = 0.0f;
             for (uint32_t c = 0; c < f->chunks.size(); ++c) {
-                const kke::RigidFracture::Chunk& ch = f->chunks[c];
-                if (br.bodyOf(id, c) == kke::RigidWorld::kNoBody) continue;
+                const khy::RigidFracture::Chunk& ch = f->chunks[c];
+                if (br.bodyOf(id, c) == khy::RigidWorld::kNoBody) continue;
                 const glm::vec3 at = glm::vec3(br.chunkTransform(id, c) * glm::vec4(ch.centre, 1.0f));
                 const float moved = glm::length(at - ch.centre);
                 const float r = glm::length(glm::vec2(ch.centre.x - spot.x, ch.centre.y - spot.y));
@@ -1399,16 +1399,16 @@ TEST(ScriptBreakables, ASledgeBreakOutStaysTheCracksSize) {
     }
 }
 
-// CB C4 run 2026-11-26 (cloud, KKE_BREAK_PROF): every slow breakables step was the weight solve, its
+// CB C4 run 2026-11-26 (cloud, KHY_BREAK_PROF): every slow breakables step was the weight solve, its
 // conjugate gradients crawling to 0.2% of g. At 1% of g (RigidBreakables::stressTolerance) the same bonds break with
 // fewer iterations.
 TEST(ScriptBreakables, TheWeightSolveStopsAtOnePercentOfGravityAndBreaksTheSame) {
     auto run = [](float tolerance, long& iterations) {
-        kke::RigidWorld w(single());
+        khy::RigidWorld w(single());
         ground(w);
-        kke::ScriptBreakables sb(w);
+        khy::ScriptBreakables sb(w);
         sb.rigid().stressTolerance = tolerance;
-        kke::ScriptVM vm;
+        khy::ScriptVM vm;
         sb.bind(vm);
         EXPECT_TRUE(vm.runString(kWideWall, "level.lua"));
         iterations = 0;
@@ -1436,10 +1436,10 @@ TEST(ScriptBreakables, TheWeightSolveStopsAtOnePercentOfGravityAndBreaksTheSame)
 // and the feet stayed at 0.00 m. Settled pieces are solid to a walker: it steps up onto them or pushes them, and no
 // piece bigger than gravel stays inside its legs.
 TEST(ScriptBreakables, AWalkerInAC4HoleStepsOnOrPushesThePieces) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::ScriptBreakables sb(w);
-    kke::ScriptVM vm;
+    khy::ScriptBreakables sb(w);
+    khy::ScriptVM vm;
     sb.bind(vm);
     std::string level = kWideWall;
     level.replace(level.find("ground = false"), 14, "ground = true");
@@ -1454,7 +1454,7 @@ TEST(ScriptBreakables, AWalkerInAC4HoleStepsOnOrPushesThePieces) {
     const uint32_t id = 1;
     sb.rigid().blast({ { glm::vec3(0.0f, 0.5f, -0.2f), 3e6f, 2.4f, 9.0f } }); // CB's C4, stuck at knee height
     step(300);
-    const kke::RigidFracture* f = sb.rigid().fracture(id);
+    const khy::RigidFracture* f = sb.rigid().fracture(id);
     // The biggest loose piece lying on the grass: the walk goes straight across it, along the wall.
     auto sizeOf = [&](uint32_t c) {
         glm::vec3 lo(1e9f), hi(-1e9f);
@@ -1469,7 +1469,7 @@ TEST(ScriptBreakables, AWalkerInAC4HoleStepsOnOrPushesThePieces) {
     size_t lying = 0;
     for (uint32_t c = 0; c < f->chunks.size(); ++c) {
         const auto b = sb.rigid().bodyOf(id, c);
-        if (b == kke::RigidWorld::kNoBody || sb.rigid().chunkHeld(id, c)) continue;
+        if (b == khy::RigidWorld::kNoBody || sb.rigid().chunkHeld(id, c)) continue;
         const glm::vec3 at = glm::vec3(sb.rigid().chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f));
         if (at.y > 0.4f || std::abs(at.z) < 0.3f) continue; // on the grass, out of the wall's foot
         ++lying;
@@ -1481,14 +1481,14 @@ TEST(ScriptBreakables, AWalkerInAC4HoleStepsOnOrPushesThePieces) {
         }
     }
     ASSERT_GT(biggest, 0.15f) << "the blast leaves a piece bigger than gravel on the grass (" << lying << " lying)";
-    kke::RigidWorld::CharacterDesc cd;
+    khy::RigidWorld::CharacterDesc cd;
     cd.position = glm::vec3(pile.x - 1.5f, 0.0f, pile.z);
     const auto ch = w.addCharacter(cd);
     float highest = 0.0f;
     int inside = 0, frames = 0;
     size_t debrisLegs = 0;
     for (int i = 0; i < 180; ++i) {
-        kke::RigidWorld::CharacterInput in;
+        khy::RigidWorld::CharacterInput in;
         in.move = glm::vec3(1.4f, 0.0f, 0.0f);
         w.setCharacterInput(ch, in);
         step(1);
@@ -1498,7 +1498,7 @@ TEST(ScriptBreakables, AWalkerInAC4HoleStepsOnOrPushesThePieces) {
         bool any = false;
         for (uint32_t c = 0; c < f->chunks.size(); ++c) {
             const auto b = sb.rigid().bodyOf(id, c);
-            if (b == kke::RigidWorld::kNoBody || sb.rigid().chunkHeld(id, c)) continue;
+            if (b == khy::RigidWorld::kNoBody || sb.rigid().chunkHeld(id, c)) continue;
             glm::vec3 lo(1e9f), hi(-1e9f);
             for (const glm::vec3& v : f->chunks[c].hull) {
                 lo = glm::min(lo, v);
@@ -1525,11 +1525,11 @@ TEST(ScriptBreakables, AWalkerInAC4HoleStepsOnOrPushesThePieces) {
 // is RigidBreakables::stressWorkPerStep together; the solves still finish, a few steps later.
 TEST(ScriptBreakables, AfterABlastTheWeightSolvesShareOneBudgetAStep) {
     auto run = [](size_t budget, size_t& worstWork, int& idleAt, double& slowest) {
-        kke::RigidWorld w(single());
+        khy::RigidWorld w(single());
         ground(w);
-        kke::ScriptBreakables sb(w);
+        khy::ScriptBreakables sb(w);
         sb.rigid().stressWorkPerStep = budget;
-        kke::ScriptVM vm;
+        khy::ScriptVM vm;
         sb.bind(vm);
         // Four CB-like houses: four walls round a 9 m square, each a steel frame with a brick panel, a beam on top.
         for (int k = 0; k < 4; ++k) {
@@ -1551,7 +1551,7 @@ TEST(ScriptBreakables, AfterABlastTheWeightSolvesShareOneBudgetAStep) {
         }
         size_t fewest = SIZE_MAX, most = 0;
         for (uint32_t id = 1; id <= 4; ++id)
-            if (const kke::StressSolver* s = sb.rigid().stress(id)) {
+            if (const khy::StressSolver* s = sb.rigid().stress(id)) {
                 fewest = std::min(fewest, s->bonds.size());
                 most = std::max(most, s->bonds.size());
             }
@@ -1592,17 +1592,17 @@ TEST(ScriptBreakables, AfterABlastTheWeightSolvesShareOneBudgetAStep) {
 // then settled at 0.38 m as the pieces round them turned solid. A wall knocked down onto where a character stands;
 // the character's feet are followed for 3 s.
 TEST(RigidBreakables, ACharacterInFreshRubbleDoesNotCreepUp) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::RigidBreakables br(w);
-    kke::RigidBreakables::Options o;
+    khy::RigidBreakables br(w);
+    khy::RigidBreakables::Options o;
     o.density = 2000.0f;
     o.strength = 30.0f;
     o.radius = 1.0f;
-    kke::RigidFracture f = slab(glm::vec3(1.6f, 1.6f, 0.2f), 0.06f, 0.25f, 9);
+    khy::RigidFracture f = slab(glm::vec3(1.6f, 1.6f, 0.2f), 0.06f, 0.25f, 9);
     const auto wall = br.add(std::move(f), glm::vec3(0.0f, 0.81f, 0.0f), glm::quat(1, 0, 0, 0), o);
     run(w, br, 60);
-    kke::RigidWorld::CharacterDesc cd;
+    khy::RigidWorld::CharacterDesc cd;
     cd.radius = 0.3f;
     cd.height = 1.8f;
     cd.position = glm::vec3(0.0f, 0.0f, -0.5f); // right behind the wall: it falls on and round them
@@ -1621,7 +1621,7 @@ TEST(RigidBreakables, ACharacterInFreshRubbleDoesNotCreepUp) {
     const glm::vec3 feet = w.characterPosition(ch);
     for (uint32_t c = 0; c < br.fracture(wall)->chunks.size(); ++c) {
         const auto b = br.bodyOf(wall, c);
-        if (b == kke::RigidWorld::kNoBody || w.isDebris(b)) continue;
+        if (b == khy::RigidWorld::kNoBody || w.isDebris(b)) continue;
         const glm::mat4 m = br.chunkTransform(wall, c);
         for (const glm::vec3& v : br.fracture(wall)->chunks[c].hull) {
             const glm::vec3 p = glm::vec3(m * glm::vec4(v, 1.0f));

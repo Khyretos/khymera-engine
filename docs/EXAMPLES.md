@@ -3,7 +3,7 @@
 Every example that comes with the engine, by chapter and by what it uses. Each one is a
 small, complete script that runs in the starter game: save it into the game's `scripts/`
 folder and it starts at once. The editor's Examples page shows the same list, from
-`engine/api/kke_examples.json`; open an example there to read it, run it, or copy it into your game.
+`engine/api/khy_examples.json`; open an example there to read it, run it, or copy it into your game.
 
 74 examples call 268 of the engine's 1070 Lua functions, from 61 of its 98 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
 
@@ -27,7 +27,7 @@ Taught in [Input](cookbook/input.md).
 | Example | What it shows | Level | Uses |
 |---|---|---|---|
 | [prompts.lua](cookbook/recipes/prompts.lua) | Show the player which button to press, as a picture of that button on the device they are using right now: a key on the keyboard, A on an Xbox pad, Cross on a PlayStation pad, a tap on a touch screen | intermediate | `hook.Add`, `input.define`, `input.glyph`, `input.pressed`, `input.promptText`, `input.style` ... |
-| [settings_menu.lua](cookbook/recipes/settings_menu.lua) | Your game's own rows in the shared Settings menu | intermediate | `Vec`, `hook.Add`, `input.define`, `input.pressed`, `kke.log`, `light.point` ... |
+| [settings_menu.lua](cookbook/recipes/settings_menu.lua) | Your game's own rows in the shared Settings menu | intermediate | `Vec`, `hook.Add`, `input.define`, `input.pressed`, `khy.log`, `light.point` ... |
 | [throw.lua](cookbook/recipes/throw.lua) | Your own controls | intermediate | `Vec`, `camera.forward`, `camera.position`, `hook.Add`, `input.define`, `input.held` ... |
 | [toggle.lua](cookbook/recipes/toggle.lua) | One key, two ways | intermediate | `Vec`, `hook.Add`, `input.define`, `input.held`, `input.pressed`, `physics.remove` ... |
 
@@ -60,8 +60,8 @@ Taught in [Gameplay](cookbook/gameplay.md).
 | [bounce.lua](cookbook/recipes/bounce.lua) | What the physics settings do, side by side | intermediate | `Vec`, `hook.Add`, `input.define`, `input.pressed`, `physics.box`, `physics.remove` ... |
 | [effects.lua](cookbook/recipes/effects.lua) | Particle effects by name | intermediate | `Vec`, `fx.define`, `fx.move`, `fx.play`, `fx.start`, `fx.wind` ... |
 | [explosion.lua](cookbook/recipes/explosion.lua) | Press B to blow up the heap | intermediate | `Vec`, `audio.impact`, `camera.shake`, `hook.Add`, `input.define`, `input.pressed` ... |
-| [instant_bounce.lua](cookbook/recipes/instant_bounce.lua) | Instant bounce: a room lit only by light bouncing in through its door and off its walls, with a lamp that switches on and off and walks along the room, and the sun going round fast | intermediate | `Vec`, `camera.hold`, `clock.start`, `hook.Add`, `kke.log`, `kke.time` ... |
-| [lamps.lua](cookbook/recipes/lamps.lua) | Eight coloured point lights in a ring plus one warm lamp above a pillar, with smooth range falloff and optional shadows | intermediate | `Vec`, `hook.Add`, `input.define`, `input.pressed`, `kke.log`, `kke.time` ... |
+| [instant_bounce.lua](cookbook/recipes/instant_bounce.lua) | Instant bounce: a room lit only by light bouncing in through its door and off its walls, with a lamp that switches on and off and walks along the room, and the sun going round fast | intermediate | `Vec`, `camera.hold`, `clock.start`, `hook.Add`, `khy.log`, `khy.time` ... |
+| [lamps.lua](cookbook/recipes/lamps.lua) | Eight coloured point lights in a ring plus one warm lamp above a pillar, with smooth range falloff and optional shadows | intermediate | `Vec`, `hook.Add`, `input.define`, `input.pressed`, `khy.log`, `khy.time` ... |
 | [level_play.lua](cookbook/recipes/level_play.lua) | Build a blockout level (made in the editor's Level panel, or imported from TrenchBroom) and walk around in it | intermediate | `Vec`, `blockout.boxes`, `blockout.problems`, `physics.box`, `physics.hull`, `player.teleport` |
 | [levels_of_detail.lua](cookbook/recipes/levels_of_detail.lua) | A line of mannequins walking away from the camera, each farther than the one before | intermediate | `Vec`, `anim.play`, `hook.Add`, `input.define`, `input.pressed`, `models.autoLod` ... |
 | [living_sky.lua](cookbook/recipes/living_sky.lua) | A living sky: twinkling stars, the Milky Way, shooting stars, and clouds that change shape, take the sun's and the moon's light and drop shadows that drift over the ground | intermediate | `Vec`, `camera.hold`, `clock.pause`, `clock.set`, `clock.start`, `hook.Add` ... |
@@ -70,7 +70,7 @@ Taught in [Gameplay](cookbook/gameplay.md).
 | [parts_kinds.lua](cookbook/recipes/parts_kinds.lua) | Three kinds of object made from parts, with no new C++: a lamp (a transform and a light), a door (a trigger area, some state, and later flammable) and a barrel (a model and a body) | intermediate | `Vec`, `thing.add`, `thing.create`, `thing.get`, `thing.query`, `thing.register` ... |
 | [rays.lua](cookbook/recipes/rays.lua) | ENG-F86: sun and moon shadows, shadow map against ray query against our software rays, on one scene | intermediate | `Vec`, `camera.hold`, `clock.pause`, `clock.set`, `clock.start`, `hook.Add` ... |
 | [round.lua](cookbook/recipes/round.lua) | A whole game round | intermediate | `Vec`, `hook.Add`, `physics.box`, `physics.position`, `physics.remove`, `store.load` ... |
-| [shading_rate.lua](cookbook/recipes/shading_rate.lua) | ENG-F06: variable-rate shading, each mode in turn on one scene, with what it saves | intermediate | `Vec`, `camera.hold`, `clock.pause`, `clock.start`, `hook.Add`, `kke.log` ... |
+| [shading_rate.lua](cookbook/recipes/shading_rate.lua) | ENG-F06: variable-rate shading, each mode in turn on one scene, with what it saves | intermediate | `Vec`, `camera.hold`, `clock.pause`, `clock.start`, `hook.Add`, `khy.log` ... |
 | [shooter.lua](cookbook/recipes/shooter.lua) | Click to shoot where the camera looks | intermediate | `Vec`, `camera.forward`, `camera.position`, `hook.Add`, `input.pressed`, `physics.box` ... |
 | [wire_door.lua](cookbook/recipes/wire_door.lua) | A door wired to a button | intermediate | `Vec`, `physics.box`, `physics.remove`, `player.position`, `timer.Simple`, `wire.on` ... |
 | [zone_door.lua](cookbook/recipes/zone_door.lua) | A trigger zone | intermediate | `Vec`, `physics.box`, `physics.remove`, `player.position`, `timer.Create`, `timer.Remove` ... |
@@ -176,9 +176,9 @@ Taught in [Multiplayer](cookbook/networking.md).
 
 | Example | What it shows | Level | Uses |
 |---|---|---|---|
-| [sv_arena.lua](cookbook/recipes/arena_server/sv_arena.lua) | A dedicated server's script (docs/SERVER_HOSTING.md) (with the other `arena_server` scripts) | intermediate | `hook.Add`, `kke.time`, `server.kick`, `server.name`, `server.say`, `server.score` ... |
+| [sv_arena.lua](cookbook/recipes/arena_server/sv_arena.lua) | A dedicated server's script (docs/SERVER_HOSTING.md) (with the other `arena_server` scripts) | intermediate | `hook.Add`, `khy.time`, `server.kick`, `server.name`, `server.say`, `server.score` ... |
 | [scores.lua](cookbook/recipes/net_scores/scores.lua) | Every player's side (with the other `net_scores` scripts) | intermediate | `hook.Add`, `hook.Run`, `input.define`, `input.pressed`, `net.playerId`, `net.role` ... |
-| [sv_scores.lua](cookbook/recipes/net_scores/sv_scores.lua) | The scoreboard's truth (with the other `net_scores` scripts) | first steps | `hook.Add`, `hook.Run`, `kke.time`, `net.connected`, `net.send` |
+| [sv_scores.lua](cookbook/recipes/net_scores/sv_scores.lua) | The scoreboard's truth (with the other `net_scores` scripts) | first steps | `hook.Add`, `hook.Run`, `khy.time`, `net.connected`, `net.send` |
 
 ## Play to make
 
@@ -236,7 +236,7 @@ so the gaps are plain to see.
 | `input` | [pyramid.lua](cookbook/recipes/pyramid.lua), [prompts.lua](cookbook/recipes/prompts.lua), [settings_menu.lua](cookbook/recipes/settings_menu.lua), [throw.lua](cookbook/recipes/throw.lua), [toggle.lua](cookbook/recipes/toggle.lua), [roll_ball.lua](cookbook/recipes/roll_ball.lua), [cutscene.lua](cookbook/recipes/cutscene.lua), [bounce.lua](cookbook/recipes/bounce.lua) ... |
 | `interact` | none yet: see its functions in the Lua API reference |
 | `kidsmenu` | [kids_goal_menu.lua](cookbook/recipes/kids_goal_menu.lua) |
-| `kke` | [settings_menu.lua](cookbook/recipes/settings_menu.lua), [cutscene.lua](cookbook/recipes/cutscene.lua), [effects.lua](cookbook/recipes/effects.lua), [instant_bounce.lua](cookbook/recipes/instant_bounce.lua), [lamps.lua](cookbook/recipes/lamps.lua), [living_sky.lua](cookbook/recipes/living_sky.lua), [natural_light.lua](cookbook/recipes/natural_light.lua), [rays.lua](cookbook/recipes/rays.lua) ... |
+| `khy` | [settings_menu.lua](cookbook/recipes/settings_menu.lua), [cutscene.lua](cookbook/recipes/cutscene.lua), [effects.lua](cookbook/recipes/effects.lua), [instant_bounce.lua](cookbook/recipes/instant_bounce.lua), [lamps.lua](cookbook/recipes/lamps.lua), [living_sky.lua](cookbook/recipes/living_sky.lua), [natural_light.lua](cookbook/recipes/natural_light.lua), [rays.lua](cookbook/recipes/rays.lua) ... |
 | `light` | [settings_menu.lua](cookbook/recipes/settings_menu.lua), [instant_bounce.lua](cookbook/recipes/instant_bounce.lua), [lamps.lua](cookbook/recipes/lamps.lua), [compass.lua](cookbook/recipes/compass.lua), [score.lua](cookbook/recipes/score.lua), [stroll.lua](cookbook/recipes/stroll.lua), [orders.lua](cookbook/recipes/orders.lua), [accessibility.lua](cookbook/recipes/accessibility.lua) ... |
 | `loc` | [languages.lua](cookbook/recipes/languages.lua) |
 | `materials` | none yet: see its functions in the Lua API reference |
@@ -297,7 +297,7 @@ so the gaps are plain to see.
 
 ## In the editor
 
-`engine/api/kke_examples.json` holds, for each example: `id`, `file`, `title`, `summary`, `chapter`,
+`engine/api/khy_examples.json` holds, for each example: `id`, `file`, `title`, `summary`, `chapter`,
 `page`, `picture`, `lines`, `level`, `functions`, `tables` and `hooks`. `byFunction` maps each
 function (`physics.box`) to the examples that call it, so a tooltip can offer "see it in
 maze.lua"; `tablesWithoutExamples` is the list of what still needs one.

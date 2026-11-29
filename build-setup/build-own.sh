@@ -4,9 +4,9 @@
 #   build-setup/build-own.sh /path/that/holds/assets
 #
 # The folder is the one that holds assets/ (assets/synty, assets/sprites, ...), see docs/ASSETS.md. It is
-# baked in as the default KKE_ASSET_ROOT; setting KKE_ASSET_ROOT yourself still wins. The same thing in two
+# baked in as the default KHY_ASSET_ROOT; setting KHY_ASSET_ROOT yourself still wins. The same thing in two
 # CMake commands (also the Windows steps):
-#   cmake --preset own-assets -DKKE_OWN_ASSETS_DIR=/path/that/holds/assets
+#   cmake --preset own-assets -DKHY_OWN_ASSETS_DIR=/path/that/holds/assets
 #   cmake --build --preset own-assets
 set -euo pipefail
 if [ $# -lt 1 ] || [ ! -d "$1" ]; then
@@ -16,5 +16,5 @@ fi
 root="$(cd "$1" && pwd)"
 shift
 cd "$(dirname "$0")/.."
-cmake --preset own-assets -DKKE_OWN_ASSETS_DIR="$root" "$@"
+cmake --preset own-assets -DKHY_OWN_ASSETS_DIR="$root" "$@"
 cmake --build --preset own-assets

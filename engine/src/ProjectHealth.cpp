@@ -1,12 +1,12 @@
-#include "kke/ProjectHealth.h"
+#include "khy/ProjectHealth.h"
 
-#include "kke/AssetIds.h"
-#include "kke/DataFile.h"
-#include "kke/EditorEdits.h"
-#include "kke/Level.h"
-#include "kke/ProjectHistory.h"
-#include "kke/ProjectRegistry.h"
-#include "kke/SceneFile.h"
+#include "khy/AssetIds.h"
+#include "khy/DataFile.h"
+#include "khy/EditorEdits.h"
+#include "khy/Level.h"
+#include "khy/ProjectHistory.h"
+#include "khy/ProjectRegistry.h"
+#include "khy/SceneFile.h"
 
 #include <nlohmann/json.hpp>
 
@@ -23,7 +23,7 @@
 namespace fs = std::filesystem;
 using json = nlohmann::json;
 
-namespace kke::project {
+namespace khy::project {
 
 namespace {
 
@@ -95,18 +95,18 @@ const char* codeTip(const std::string& code) {
         { "H001", "This folder has no game.json, so the engine does not treat it as a project." },
         { "H002", "game.json is not valid JSON: the project cannot start until it is fixed." },
         { "H010", "Two files shared one asset id (a copy made outside the engine); the copy got a new id." },
-        { "H011", "These assets have no id yet. Open the project in the editor, or run kke analyze --fix." },
+        { "H011", "These assets have no id yet. Open the project in the editor, or run khy analyze --fix." },
         { "H012", "A .meta file is left over from an asset that is gone. Delete the .meta, or put the asset back." },
         { "H013", "An asset's .meta file was damaged and has been replaced by a new id." },
         { "H014", "A .meta file could not be written (read-only folder?)." },
-        { "H020", "A data file does not parse: fix the text or restore it (kke history)." },
+        { "H020", "A data file does not parse: fix the text or restore it (khy history)." },
         { "H021", "The level has a problem (see the message)." },
         { "H030", "A script names a file that is not in this project. Copy it into the project." },
         { "H031", "A script reaches outside the project folder; a project must be able to run from its own folder." },
         { "H032", "A link inside the project leads outside it. Copy the files in instead, so a bake carries them." },
         { "H033", "game.json names a place outside the project. Copy what it needs into the project." },
         { "H040", "Nothing in the project seems to use this asset. Remove it, or ignore this note." },
-        { "H050", "The project has no id yet. kke analyze --fix (or the editor) makes it." },
+        { "H050", "The project has no id yet. khy analyze --fix (or the editor) makes it." },
         { "H051", "These are the program's own files (the build tree or download), not a project of yours. Nothing is written there: copy the game to a folder of your own." },
     };
     const auto it = tips.find(code);
@@ -115,7 +115,7 @@ const char* codeTip(const std::string& code) {
 
 std::string HealthReport::toJson() const {
     json j;
-    j["format"] = "kke.health";
+    j["format"] = "khy.health";
     j["version"] = 1;
     j["project"] = project;
     j["projectId"] = projectId;
@@ -216,10 +216,10 @@ HealthReport analyze(const fs::path& projectDirIn, const HealthOptions& opt) {
     if (opt.fix && !fix) sink.add(Severity::Info, "H051", "", "these are the program's own files, not a project folder of yours: nothing was written here");
     if (fix) {
         std::string infoError;
-        if (!project::ensureInfo(dir, &infoError)) sink.add(Severity::Warning, "H014", ".kke/project.json", "could not write the project's id file: " + infoError);
+        if (!project::ensureInfo(dir, &infoError)) sink.add(Severity::Warning, "H014", ".khy/project.json", "could not write the project's id file: " + infoError);
     }
     report.projectId = project::idOf(dir, false).isNil() ? std::string() : project::idOf(dir, false).str();
-    if (report.projectId.empty()) sink.add(Severity::Info, "H050", "", "this project has no .kke/project.json yet");
+    if (report.projectId.empty()) sink.add(Severity::Info, "H050", "", "this project has no .khy/project.json yet");
 
     // Asset ids.
     AssetRegistry assets;
@@ -233,7 +233,7 @@ HealthReport analyze(const fs::path& projectDirIn, const HealthOptions& opt) {
     }
     for (const auto& d : scan.duplicates)
         for (const std::string& path : d.reissued)
-            sink.add(Severity::Warning, "H010", path, "had the same id as " + d.keptBy + (fix ? "; it has a new one now" : "; run kke analyze --fix to give it a new one"));
+            sink.add(Severity::Warning, "H010", path, "had the same id as " + d.keptBy + (fix ? "; it has a new one now" : "; run khy analyze --fix to give it a new one"));
     const int noId = scan.files - int(assets.records().size()) - int(scan.unwritable.size());
     if (!fix && noId > 0) sink.add(Severity::Info, "H011", "", std::to_string(noId) + " asset(s) have no id yet");
     for (const std::string& m : scan.orphans) sink.add(Severity::Warning, "H012", m, "its asset is gone");
@@ -362,13 +362,13 @@ HealthReport analyze(const fs::path& projectDirIn, const HealthOptions& opt) {
         }
     }
 
-    // Keep the report beside the project when it has a .kke folder.
-    if (opt.writeReport && fs::is_directory(project::kkeDir(dir), ec)) {
-        std::ofstream(project::kkeDir(dir) / "health.json", std::ios::binary | std::ios::trunc) << report.toJson();
-        std::ofstream(project::kkeDir(dir) / "health.md", std::ios::binary | std::ios::trunc) << report.toMarkdown();
+    // Keep the report beside the project when it has a .khy folder.
+    if (opt.writeReport && fs::is_directory(project::khyDir(dir), ec)) {
+        std::ofstream(project::khyDir(dir) / "health.json", std::ios::binary | std::ios::trunc) << report.toJson();
+        std::ofstream(project::khyDir(dir) / "health.md", std::ios::binary | std::ios::trunc) << report.toMarkdown();
         logEvent(dir, "health.checked", { { "errors", report.errors() }, { "warnings", report.warnings() }, { "assets", report.assets } });
     }
     return report;
 }
 
-} // namespace kke::project
+} // namespace khy::project

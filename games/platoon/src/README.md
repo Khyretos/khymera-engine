@@ -1,6 +1,6 @@
 # Platoon: src/
 
-The C++ of Platoon. It uses only the engine's API (`kke/...`); no SDL, RmlUi, ImGui or Vulkan header is included here
+The C++ of Platoon. It uses only the engine's API (`khy/...`); no SDL, RmlUi, ImGui or Vulkan header is included here
 (`python3 tools/ci/check_layer.py` checks that). Quoted includes resolve across `src/` and `animation/`.
 
 - `PlatoonModule.cpp`: the game: squad and enemies as AI agents, orders, formations, cover, shots, camera, rules

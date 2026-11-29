@@ -2,14 +2,14 @@
 
 #include "DuelModule.h"
 
-#include <kke/Random.h>
-#include <kke/ai/AiWorld.h>
+#include <khy/Random.h>
+#include <khy/ai/AiWorld.h>
 
 
 namespace duel {
 
 // The red corner when nobody's playing it. Two layers:
-//  - Tactics come from the engine AI core (kke::ai::AiWorld, docs/AI.md):
+//  - Tactics come from the engine AI core (khy::ai::AiWorld, docs/AI.md):
 //    the "boxer" species in data/boxer.yml scores press / punish / breathe /
 //    circle from inputs this class sets (its stamina, whether the foe is
 //    open or guarding, a drifting patience), and the core's Attack events
@@ -34,22 +34,22 @@ public:
     SparringBot(uint32_t seed, const Skill& skill) : m_rng(seed), m_skill(skill) {}
 
     // Before AiWorld::update: hand the AI core what it scores on.
-    void sense(kke::ai::AiWorld& ai, kke::ai::AgentId me, const kke::Combatant& self, const kke::Combatant& foe, float dt);
+    void sense(khy::ai::AiWorld& ai, khy::ai::AgentId me, const khy::Combatant& self, const khy::Combatant& foe, float dt);
     // An AiEvent::Attack for this agent: in reach, go.
     void strike() { m_strike = true; }
     // One of its own hits landed, on this zone of the foe: the arms mean
     // the guard caught it.
-    void landed(kke::BodyZone zone);
+    void landed(khy::BodyZone zone);
     // After AiWorld::update: what to do this frame. `facing` is the fighter's
     // forward, to turn the core's world-space steering into footwork.
-    DuelModule::Intent think(const kke::ai::AiWorld& ai, kke::ai::AgentId me, const kke::Combatant& self, const kke::Combatant& foe,
+    DuelModule::Intent think(const khy::ai::AiWorld& ai, khy::ai::AgentId me, const khy::Combatant& self, const khy::Combatant& foe,
                              const glm::vec3& facing, float distance, float dt);
     const std::string& tactic() const { return m_tactic; }
 
 private:
     float roll() { return m_rng.unit(); }
 
-    kke::Rng m_rng; // the same numbers on every platform
+    khy::Rng m_rng; // the same numbers on every platform
     Skill m_skill;
     std::string m_tactic;
     bool m_strike = false;

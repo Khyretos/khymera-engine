@@ -1,9 +1,9 @@
-#include "kke/FrameStats.h"
+#include "khy/FrameStats.h"
 
 #include <gtest/gtest.h>
 #include <cmath>
 
-using kke::FrameStats;
+using khy::FrameStats;
 
 TEST(FrameStats, SteadyFramesGiveTheSameAverageAndLow) {
     FrameStats s;
@@ -51,7 +51,7 @@ TEST(FrameStats, PhasesAndWindowsAreSeparate) {
     EXPECT_NEAR(w[2][0], 2.5, 1e-9);
     EXPECT_EQ(w[0].size(), FrameStats::windowColumns().size());
 
-    kke::BenchmarkReport r;
+    khy::BenchmarkReport r;
     s.fill(r);
     bool found = false;
     for (const auto& [k, v] : r.results)

@@ -1,4 +1,4 @@
-// Credit: see kke/LightProbes.h.
+// Credit: see khy/LightProbes.h.
 // The Lighting panel's Lights and Bounce light views (phase 3, docs/EDITOR.md
 // "The Lights view" and "The Bounce light view").
 //
@@ -15,28 +15,28 @@
 // through the level, kept live, or relit every frame: instant bounce) and
 // the light portals (windows that let the sky into a room). The probes and
 // portals are drawn in the scene view while this view shows.
-#include "kke/Isolation.h"
-#include "kke/modules/EditorModule.h"
+#include "khy/Isolation.h"
+#include "khy/modules/EditorModule.h"
 
 #include "EditorLookRows.h"
 #include "EditorWindows.h"
-#include "kke/Application.h"
-#include "kke/ColorLut.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorIconsNerd.h"
-#include "kke/EditorLook.h"
-#include "kke/EditorUi.h"
-#include "kke/EditorView.h"
-#include "kke/LightPortals.h"
-#include "kke/LightProbes.h"
-#include "kke/Mood.h"
-#include "kke/ScreenGi.h"
-#include "kke/ScriptClock.h"
-#include "kke/ToneMap.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/ColorLut.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorIconsNerd.h"
+#include "khy/EditorLook.h"
+#include "khy/EditorUi.h"
+#include "khy/EditorView.h"
+#include "khy/LightPortals.h"
+#include "khy/LightProbes.h"
+#include "khy/Mood.h"
+#include "khy/ScreenGi.h"
+#include "khy/ScriptClock.h"
+#include "khy/ToneMap.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <glm/glm.hpp>
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <cfloat>
@@ -49,7 +49,7 @@
 #include <system_error>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 namespace tbf = ui::icons::tbf;
@@ -295,7 +295,7 @@ void EditorModule::lightsPanel() {
         if (gui::selectable(r.name.c_str(), picked, gui::SelectableFlags::SpanAllColumns | gui::SelectableFlags::AllowOverlap |
                                                           gui::SelectableFlags::AllowDoubleClick)) {
             pickInScene(int(Item::Kind::Light), uint32_t(r.slot));
-            if (gui::isMouseDoubleClicked(kke::MouseButton::Left)) frameSelection();
+            if (gui::isMouseDoubleClicked(khy::MouseButton::Left)) frameSelection();
         }
         // From
         gui::tableSetColumnIndex(2);
@@ -590,7 +590,7 @@ void EditorModule::giPanel() {
             std::error_code ec;
             auto* scripts = app->getModule<ScriptModule>();
             const std::filesystem::path dir = std::filesystem::path(scripts ? scripts->projectFolder() : std::string()) / "probes"; // in the game's folder (R7)
-            kke::isolation::makeFolders(dir, ec);
+            khy::isolation::makeFolders(dir, ec);
             const std::string path = (dir / (std::string(c.saveName) + ".kkprobes")).string();
             say(app->lightProbes().save(path) ? "Saved " + path + " (probes.load(\"" + c.saveName + "\"))" : "Not saved: " + path);
         }
@@ -645,7 +645,7 @@ void EditorModule::giPanel() {
             gui::sameLine();
             if (gui::selectable(label, picked, gui::SelectableFlags::AllowDoubleClick)) {
                 pickInScene(int(Item::Kind::Portal), uint32_t(i));
-                if (gui::isMouseDoubleClicked(kke::MouseButton::Left)) frameSelection();
+                if (gui::isMouseDoubleClicked(khy::MouseButton::Left)) frameSelection();
             }
             ui::itemTip("At %.1f, %.1f, %.1f; strength %.2f%s. Click: pick it (the inspector shows its tint and strength, the handles move it with "
                                   "its room).",
@@ -738,4 +738,4 @@ void EditorModule::lookOverlay(gui::DrawList dl, const glm::mat4& viewProj, cons
     }
 }
 
-} // namespace kke
+} // namespace khy

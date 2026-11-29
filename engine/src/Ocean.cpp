@@ -1,10 +1,10 @@
-// Credit: see kke/Ocean.h.
-#include "kke/Ocean.h"
+// Credit: see khy/Ocean.h.
+#include "khy/Ocean.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 constexpr float kG = 9.81f;
@@ -90,4 +90,4 @@ void OceanWaves::toGpu(std::vector<glm::vec4>& out) const {
     }
 }
 
-} // namespace kke
+} // namespace khy

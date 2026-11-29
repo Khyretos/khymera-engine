@@ -5,23 +5,23 @@ of [DEPENDENCY_GRAPHS.md](DEPENDENCY_GRAPHS.md)). Kees, 2026-11-15: a dungeon is
 (the dungeon, then its things, then its puzzles, then the dependency check), and it is kept only when
 it has a start, an end and nothing that can lock you in.
 
-Code: `engine/include/kke/DungeonRules.h` and `engine/src/DungeonRules.cpp` (the layers),
-`kke/Door.h` (doors you hold and push), `kke/Hearing.h` (noise through open ways),
+Code: `engine/include/khy/DungeonRules.h` and `engine/src/DungeonRules.cpp` (the layers),
+`khy/Door.h` (doors you hold and push), `khy/Hearing.h` (noise through open ways),
 `engine/src/ScriptHearing.cpp` (Lua `hearing.*` and `door.*`), the demo
 `demos/dungeon_demo/scripts/rule_book.lua`; tests `tests/test_dungeon_rules.cpp`.
 
 ## Try it
 
     cd play
-    ./kke gen dungeon --seed 42 --tier hard          # the map, the rule lines and the dep line
-    ./kke gen dungeon --seed 42 --tier hard --dep    # the whole dependency report
-    ./kke gen dungeon --tier epic --seeds 100        # 100 seeds: every one passes every layer, or exit 1
-    ./kke gen dungeon --tier medium --players 3      # bigger, more foes; co-op chest (never needed)
-    ./kke gen dungeon --tier hard --style fortress   # floors up and down, stairs between them
-    ./kke gen dungeon --tier hard --mission grammar  # rooms and doors from the mission grammar (task 213, docs/DEPENDENCY_GRAPHS.md)
-    ./kke gen dungeon --tier easy --goal treasure    # ends at a treasure instead of a boss
-    ./kke gen dungeon --sections key,lure,torches,boss
-    LAYOUT=gen TIER=hard ./kke demo dungeon          # play it (doors, keys, bars, the guard, bombs)
+    ./khy gen dungeon --seed 42 --tier hard          # the map, the rule lines and the dep line
+    ./khy gen dungeon --seed 42 --tier hard --dep    # the whole dependency report
+    ./khy gen dungeon --tier epic --seeds 100        # 100 seeds: every one passes every layer, or exit 1
+    ./khy gen dungeon --tier medium --players 3      # bigger, more foes; co-op chest (never needed)
+    ./khy gen dungeon --tier hard --style fortress   # floors up and down, stairs between them
+    ./khy gen dungeon --tier hard --mission grammar  # rooms and doors from the mission grammar (task 213, docs/DEPENDENCY_GRAPHS.md)
+    ./khy gen dungeon --tier easy --goal treasure    # ends at a treasure instead of a boss
+    ./khy gen dungeon --sections key,lure,torches,boss
+    LAYOUT=gen TIER=hard ./khy demo dungeon          # play it (doors, keys, bars, the guard, bombs)
 
 `--dot FILE` writes the dependency graph for Graphviz.
 
@@ -40,7 +40,7 @@ last one throws the dungeon away (the next try's seed) when anything fails.
 | puzzles | the sections (rooms you must clear), bars, the seal and its halves, dead-end rewards, doors |
 | dress | pieces, torches, the boss or the treasure |
 | spawns | the foes, the boss, props (barrels, crates) by the rules |
-| check | builds the kke::dep graph (task 211) from the map and checks it, then the rules below |
+| check | builds the khy::dep graph (task 211) from the map and checks it, then the rules below |
 
 ## Tiers
 
@@ -96,7 +96,7 @@ gates look different):
 
 | Rule | Holds when |
 |---|---|
-| dep | the kke::dep graph from the map reaches its goal, nothing required needs co-op, every lock has its opener |
+| dep | the khy::dep graph from the map reaches its goal, nothing required needs co-op, every lock has its opener |
 | no-bare-dead-end | every dead-end room or corridor holds a reward or sits by a hidden wall |
 | sections-in-order | the required sections come in the tier's order along the dependency layers |
 | boss-sealed | the end can't be reached without the seal (when there is one) |
@@ -109,7 +109,7 @@ test `AKeyTakenAwayIsCaught`) makes the check say NOT OK.
 
 ## Doors you open on purpose
 
-`kke/Door.h`. Hold interact near a door: the hand goes to the handle (`player.reach`). Then the move
+`khy/Door.h`. Hold interact near a door: the hand goes to the handle (`player.reach`). Then the move
 stick pushes it (towards the door) or pulls it (away); a door only swings its own way. It is passable
 from 60 degrees.
 
@@ -122,7 +122,7 @@ from 60 degrees.
 
 ## Noise and stealth
 
-`kke/Hearing.h`. A sound has a level in dB at 1 m. Each listener (a foe, the guard) has a threshold
+`khy/Hearing.h`. A sound has a level in dB at 1 m. Each listener (a foe, the guard) has a threshold
 from its listening radius (`60 - 20 log10(radius)`). The sound travels only through open ways: the
 cells are zones, doorways are portals; a closed door takes 35 dB off, a window 6 dB, a wall or a
 hidden wall everything. The way is the quietest-loss path (Dijkstra over portals), and the level drops
@@ -156,6 +156,6 @@ the torchlight demo.
 - M. Brown, *Boss Keys* (Game Maker's Toolkit video series, 2016-2018): dungeons drawn as key/lock
   graphs; linear against branching, keys that make you come back.
 - R. Gilbert, *Puzzle Dependency Charts* (Grumpy Gamer, 2014): what needs what, read backwards from
-  the end; the kke::dep graph (task 211).
+  the end; the khy::dep graph (task 211).
 - Sound: the inverse-distance law (6 dB per doubling of distance) and transmission loss through doors
   and walls, as any acoustics text gives them.

@@ -1,7 +1,7 @@
-// kke_bakedata: bakes data files for fast loading (docs/BAKING_DATA.md).
+// khy_bakedata: bakes data files for fast loading (docs/BAKING_DATA.md).
 //
-//   kke_bakedata <file-or-folder>...          bake every scene found
-//   kke_bakedata --check <file-or-folder>...  exit 1 when a .kkb is missing or stale
+//   khy_bakedata <file-or-folder>...          bake every scene found
+//   khy_bakedata --check <file-or-folder>...  exit 1 when a .kkb is missing or stale
 //
 // Each scene (*.scene.json, .yml or .yaml) is read and checked exactly as
 // the engine reads it, then written as <name>.scene.kkb beside it, stamped
@@ -9,9 +9,9 @@
 // is unchanged, so baking can never hide an author's later edit. Folders are
 // searched recursively.
 
-#include "kke/DataFile.h"
-#include "kke/Hash.h"
-#include "kke/SceneFile.h"
+#include "khy/DataFile.h"
+#include "khy/Hash.h"
+#include "khy/SceneFile.h"
 
 #include <cstdio>
 #include <exception>
@@ -30,22 +30,22 @@ namespace {
 int usage() {
     std::fprintf(stderr,
                  "usage:\n"
-                 "  kke_bakedata <file-or-folder>...          bake every scene found\n"
-                 "  kke_bakedata --check <file-or-folder>...  exit 1 when a .kkb is missing or stale\n");
+                 "  khy_bakedata <file-or-folder>...          bake every scene found\n"
+                 "  khy_bakedata --check <file-or-folder>...  exit 1 when a .kkb is missing or stale\n");
     return 2;
 }
 
-bool isScene(const fs::path& p) { return !kke::datafile::nameOf(p, ".scene").empty(); }
+bool isScene(const fs::path& p) { return !khy::datafile::nameOf(p, ".scene").empty(); }
 
 // One entry per scene: the spelling the engine would read (the newest).
 void collect(const fs::path& root, std::set<std::string>& out) {
     std::error_code ec;
     if (fs::is_regular_file(root, ec)) {
-        out.insert(kke::datafile::resolve(root).generic_string());
+        out.insert(khy::datafile::resolve(root).generic_string());
         return;
     }
     for (fs::recursive_directory_iterator it(root, fs::directory_options::skip_permission_denied, ec), end; !ec && it != end; it.increment(ec)) {
-        if (it->is_regular_file(ec) && isScene(it->path())) out.insert(kke::datafile::resolve(it->path()).generic_string());
+        if (it->is_regular_file(ec) && isScene(it->path())) out.insert(khy::datafile::resolve(it->path()).generic_string());
     }
 }
 
@@ -89,21 +89,21 @@ int main(int argc, char** argv) {
     for (const std::string& file : scenes) {
         std::string text;
         fs::path used;
-        if (!kke::datafile::readText(file, text, nullptr, &used)) {
+        if (!khy::datafile::readText(file, text, nullptr, &used)) {
             std::fprintf(stderr, "%s: can't read\n", file.c_str());
             ++failed;
             continue;
         }
-        const uint64_t hash = kke::hash64(text);
-        const std::string kkb = kke::SceneFile::bakedPath(used.generic_string());
+        const uint64_t hash = khy::hash64(text);
+        const std::string kkb = khy::SceneFile::bakedPath(used.generic_string());
         if (check) {
             std::ifstream in(kkb, std::ios::binary);
             const std::string bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-            kke::SceneFile s;
+            khy::SceneFile s;
             uint64_t bakedHash = 0;
             std::string why;
             if (!in.is_open()) why = "not baked";
-            else if (kke::SceneFile::fromBaked(bytes.data(), bytes.size(), s, &why, &bakedHash) && bakedHash != hash)
+            else if (khy::SceneFile::fromBaked(bytes.data(), bytes.size(), s, &why, &bakedHash) && bakedHash != hash)
                 why = "stale (the text changed since it was baked)";
             if (!why.empty()) {
                 std::printf("%s: %s\n", kkb.c_str(), why.c_str());
@@ -112,7 +112,7 @@ int main(int argc, char** argv) {
             continue;
         }
         try {
-            const kke::SceneFile scene = kke::SceneFile::parse(text, used.generic_string());
+            const khy::SceneFile scene = khy::SceneFile::parse(text, used.generic_string());
             const std::string bytes = scene.bake(hash);
             if (!writeAtomically(kkb, bytes)) {
                 std::fprintf(stderr, "%s: can't write\n", kkb.c_str());

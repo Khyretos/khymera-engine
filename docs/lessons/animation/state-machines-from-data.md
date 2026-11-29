@@ -17,7 +17,7 @@ source: thread lesson file lessons/state-machines-data-driven-and-hfsm2.md
 
 ### 1. Pick the runtime by who has to change the machine
 - HFSM2 (MIT, one header) is fast and allocation-free, but its states are C++ types: the compiler builds the machine. Lua, a node graph or an editor can't make or change one while the game runs.
-- So the main machine is our own, built from data (`kke::fsm`, `kke/StateMachine.h`): a shared read-only `Definition` (from C++ or JSON) and many small `StateMachine` instances.
+- So the main machine is our own, built from data (`khy::fsm`, `khy/StateMachine.h`): a shared read-only `Definition` (from C++ or JSON) and many small `StateMachine` instances.
 - HFSM2 stays as a second technique for hot, fixed C++ machines. One test runs the same machine through both and checks they agree after every event.
 
 ### 2. One runtime covers every kind
@@ -50,6 +50,6 @@ source: thread lesson file lessons/state-machines-data-driven-and-hfsm2.md
 ### 7. Build in a locked-down cloud box
 - Hosts like freedesktop.org and lua.org were blocked. A fake `wayland-scanner` on PATH plus `-DSDL_WAYLAND=OFF` got past the first. For Lua and SQLite, copy the tarballs from a local build's `_deps/*-subbuild/*/src/` and pass `-DFETCHCONTENT_SOURCE_DIR_LUA=...` and `-DFETCHCONTENT_SOURCE_DIR_SQLITE=...`.
 
-Tested: `kke_tests --gtest_filter='*StateMachine*'` passes 36 of 36 (C++, Lua, recipe, HFSM2 cross-check), and the full suite was run.
+Tested: `khy_tests --gtest_filter='*StateMachine*'` passes 36 of 36 (C++, Lua, recipe, HFSM2 cross-check), and the full suite was run.
 
 From the thread lesson file lessons/state-machines-data-driven-and-hfsm2.md.

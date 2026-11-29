@@ -1,4 +1,4 @@
-// Credit: see kke/ModelMaterialOverrides.h and kke/ShaderInfo.h.
+// Credit: see khy/ModelMaterialOverrides.h and khy/ShaderInfo.h.
 // The Material Editor (docs/EDITOR.md "The Material Editor"; Kees 2026-11-29: "a shader viewer, a material viewer,
 // editor ... with its properties panel where every property can edit it"). Two tabs:
 //
@@ -15,24 +15,24 @@
 // materials.json, both in the game's folder.
 #include "EditorMaterialRows.h"
 #include "EditorWindows.h"
-#include "kke/modules/EditorModule.h"
+#include "khy/modules/EditorModule.h"
 
-#include "kke/Application.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorProps.h"
-#include "kke/EditorUi.h"
-#include "kke/Isolation.h"
-#include "kke/Log.h"
-#include "kke/MaterialGraph.h"
-#include "kke/MaterialLibrary.h"
-#include "kke/ModelMaterialOverrides.h"
-#include "kke/PropMaterials.h"
-#include "kke/ShaderInfo.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/modules/ScriptModule.h"
-#include "kke/modules/ThumbnailModule.h"
+#include "khy/Application.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorProps.h"
+#include "khy/EditorUi.h"
+#include "khy/Isolation.h"
+#include "khy/Log.h"
+#include "khy/MaterialGraph.h"
+#include "khy/MaterialLibrary.h"
+#include "khy/ModelMaterialOverrides.h"
+#include "khy/PropMaterials.h"
+#include "khy/ShaderInfo.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/modules/ScriptModule.h"
+#include "khy/modules/ThumbnailModule.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <cctype>
@@ -50,7 +50,7 @@
 #include <utility>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 std::string docsRepoFile(const std::string& rel); // EditorDocsUi.cpp: a repository file this install has, or ""
 
@@ -182,10 +182,10 @@ std::string ballObj() {
 std::string previewFile(const std::string& mtl) {
     std::error_code ec;
     const std::filesystem::path folder =
-        std::filesystem::temp_directory_path(ec) / "kke-material-preview" / std::to_string(std::hash<std::string>{}(mtl));
+        std::filesystem::temp_directory_path(ec) / "khy-material-preview" / std::to_string(std::hash<std::string>{}(mtl));
     const std::filesystem::path obj = folder / "ball.obj";
     if (std::filesystem::is_regular_file(obj, ec)) return obj.string();
-    kke::isolation::makeFolders(folder, ec);
+    khy::isolation::makeFolders(folder, ec);
     {
         // The OBJ loader reads a map's path relative to the OBJ's folder (an absolute one is prefixed with it: see
         // Hlod.cpp's hlodTextureBeside), so each picture is copied beside the ball and named by its file name.
@@ -199,16 +199,16 @@ std::string previewFile(const std::string& mtl) {
             if (sp != std::string::npos && (key == "map_Kd" || key == "norm" || key == "map_Pr" || key == "map_Pm" || key == "map_Ke")) {
                 const std::filesystem::path from(line.substr(sp + 1));
                 const std::string name = std::to_string(n++) + "_" + from.filename().string();
-                if (!std::filesystem::exists(folder / name, ec)) kke::isolation::copyFile(from, folder / name, ec);
+                if (!std::filesystem::exists(folder / name, ec)) khy::isolation::copyFile(from, folder / name, ec);
                 line = key + " " + name;
             }
             out << line << "\n";
         }
-        kke::isolation::ofstream m(folder / "preview.mtl", std::ios::binary | std::ios::trunc);
+        khy::isolation::ofstream m(folder / "preview.mtl", std::ios::binary | std::ios::trunc);
         m << out.str();
         if (!m) return {};
     }
-    kke::isolation::ofstream o(obj, std::ios::binary | std::ios::trunc);
+    khy::isolation::ofstream o(obj, std::ios::binary | std::ios::trunc);
     o << ballObj();
     return o ? obj.string() : std::string();
 }
@@ -369,7 +369,7 @@ void EditorModule::materialsPanel() {
         gui::endTabBar();
     }
     // Ctrl+S while this panel has the keys saves the materials (the panel's route wins over the editor's scene save).
-    if (!gui::wantTextInput() && gui::shortcut(kke::Key::S, gui::Mod::Ctrl, false)) {
+    if (!gui::wantTextInput() && gui::shortcut(khy::Key::S, gui::Mod::Ctrl, false)) {
         std::string why;
         if (!materialsUnsaved()) {
             s.message = "Nothing changed to save.";
@@ -781,7 +781,7 @@ void EditorModule::materialModelProps(uint32_t model, int index, std::vector<Pro
                          models->setModelMaterial(mid, index, mat);
                      },
                      kept);
-        p.drop = "KKE_TEXTURE";
+        p.drop = "KHY_TEXTURE";
         p.choices = images;
         if (file) p.reset = PropValue(file->*field == std::string() ? std::string() : scripts->storedTexturePath(file->*field));
         out.push_back(std::move(p));
@@ -1195,4 +1195,4 @@ void EditorModule::mtlDetails(const std::string& path) {
     }
 }
 
-} // namespace kke
+} // namespace khy

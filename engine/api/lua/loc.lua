@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Localization (kke/Localization.h, docs/LOCALIZATION.md). A game's words live in
+--- Localization (khy/Localization.h, docs/LOCALIZATION.md). A game's words live in
 --- <game folder>/locales/*.json, one file a language, on top of the engine's own. loc.tr looks a
 --- key up in the player's language, then its fallbacks, then gives the key itself (and remembers
 --- it in loc.missing). {name} in a string is filled from the args table; numbers are written the

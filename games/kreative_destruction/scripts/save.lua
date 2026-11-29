@@ -4,7 +4,7 @@
 -- the slot is cleared and your progress goes back to a fresh start.
 --
 -- What you can edit, and where: B.save in scripts/00_balance.lua (the slot, how often, what is kept). Switch:
--- KKE_OPTION_SAVE=off saves nothing and starts fresh (tests). Tests: shared.save.now(), shared.save.reset().
+-- KHY_OPTION_SAVE=off saves nothing and starts fresh (tests). Tests: shared.save.now(), shared.save.reset().
 
 local B, S = shared.balance, shared.state
 local SV = B.save or {}
@@ -12,7 +12,7 @@ if not saves or not saves.write then
   print("save.lua: no saves in this build: progress is not kept")
   return
 end
-local off = kke.option("save") == "off"
+local off = khy.option("save") == "off"
 local slot = SV.slot or "progress"
 
 local played = 0

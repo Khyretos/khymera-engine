@@ -4,7 +4,7 @@
 
 *Kreative Destruction* (`games/kreative_destruction/`). Break houses made of real materials, carry the pieces to the skip, and spend the pay on stronger tools; in design, the MVP steps are in its TASKS.md.
 
-Run it: `cd build/bin && ./kke game kreative_destruction`. The page that describes the game: [kreative_destruction](../../demos/kreative_destruction.md).
+Run it: `cd build/bin && ./khy game kreative_destruction`. The page that describes the game: [kreative_destruction](../../demos/kreative_destruction.md).
 
 ## Do this
 
@@ -20,7 +20,7 @@ Run it: `cd build/bin && ./kke game kreative_destruction`. The page that describ
 - Lua scripts: `scripts/00_assets.lua`, `scripts/00_balance.lua`, `scripts/01_state.lua`, `scripts/building.lua`, `scripts/carry.lua`, `scripts/foreman.lua`, `scripts/game.lua`, `scripts/hud.lua`, `scripts/hut.lua`, `scripts/job.lua`, `scripts/look.lua`, `scripts/nails.lua`, `scripts/pry.lua`, `scripts/save.lua`, `scripts/shop.lua`, `scripts/site_life.lua`, `scripts/skills.lua`, `scripts/skip.lua`, `scripts/tools.lua`, `scripts/tools_bar.lua`, `scripts/town.lua`, `scripts/yard_kit.lua`.
 - 84 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `breakable`, `materials`, `physics`, `models`, `store`, `ui`, `hook`.
-- C++ headers worth reading: `kke/RigidBreakables.h`, `kke/MaterialLibrary.h`, `kke/ScriptBreakables.h` ([all headers](../reference/cpp-api.md)).
+- C++ headers worth reading: `khy/RigidBreakables.h`, `khy/MaterialLibrary.h`, `khy/ScriptBreakables.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [BREAKABLES.md](../../BREAKABLES.md), [MATERIALS.md](../../MATERIALS.md), [KITS.md](../../KITS.md), [SCRIPTING.md](../../SCRIPTING.md).
 
 All the recipes: [make this kind of game](index.md). The project layout and how a demo is put together: [projects](../projects.md), [anatomy of a demo](../demo-anatomy.md).

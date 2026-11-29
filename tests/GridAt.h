@@ -8,7 +8,7 @@
 
 #include <glm/vec2.hpp>
 
-namespace kke::test {
+namespace khy::test {
 
 template <typename Int>
 glm::vec2 gridAt(Int i, Int columns) {
@@ -16,4 +16,4 @@ glm::vec2 gridAt(Int i, Int columns) {
     return { static_cast<float>(column), static_cast<float>(row) };
 }
 
-} // namespace kke::test
+} // namespace khy::test

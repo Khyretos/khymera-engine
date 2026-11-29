@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 // A colour matrix written row by row (glm stores columns).
@@ -147,4 +147,4 @@ glm::vec4 rmlApplyColorMatrix(const glm::mat4& matrix, glm::vec4 color) {
     return glm::vec4(srgbToLinear(o.r) * color.a, srgbToLinear(o.g) * color.a, srgbToLinear(o.b) * color.a, color.a);
 }
 
-} // namespace kke
+} // namespace khy

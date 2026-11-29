@@ -15,8 +15,8 @@
 
 #include "../Shatter.h"
 
-#include "kke/ImpactSynth.h"
-#include "kke/SphereImpostors.h"
+#include "khy/ImpactSynth.h"
+#include "khy/SphereImpostors.h"
 
 #include <algorithm>
 #include <cmath>
@@ -82,7 +82,7 @@ public:
 
     void update(Arena& a, float dt) override {
         const float t = a.time();
-        kke::RigidWorld& w = a.world();
+        khy::RigidWorld& w = a.world();
         // Stepped-on tiles shake, then drop; dropped ones go after a while.
         for (size_t i = 0; i < m_tiles.size(); ++i) {
             Tile& tile = m_tiles[i];
@@ -124,7 +124,7 @@ public:
         tile.state = 1;
         tile.at = a.time();
         crack(a, tile, static_cast<uint32_t>(x));
-        if (a.botRng().below(3) == 0) a.sound(tile.centre, kke::AudioMaterialTable::Stone, 0.25f);
+        if (a.botRng().below(3) == 0) a.sound(tile.centre, khy::AudioMaterialTable::Stone, 0.25f);
     }
 
     bool over(Arena& a) const override {
@@ -144,7 +144,7 @@ public:
 
     BeanInput bot(Arena& a, Bean& b, float dt) override {
         BeanInput in;
-        kke::RigidWorld& w = a.world();
+        khy::RigidWorld& w = a.world();
         const glm::vec3 p = b.feet(w);
         b.botTimer -= dt;
         const int layer = std::clamp(static_cast<int>(std::lround(-p.y / kLayerGap)), 0, kLayers - 1);
@@ -214,7 +214,7 @@ private:
         const float ang = rng.range(0.0f, 2.0f * kPi), r = rng.range(0.0f, kTileR * 0.5f);
         tile.cells = shatterPolygon(hexOutline(), glm::vec2(std::cos(ang), std::sin(ang)) * r, kPieces, a.seed() * 31u + index);
         if (tile.cells.empty()) return;
-        std::vector<kke::Vertex> v;
+        std::vector<khy::Vertex> v;
         std::vector<uint32_t> idx;
         std::vector<glm::vec3> hull;
         for (const Polygon2& cell : tile.cells) {
@@ -234,38 +234,38 @@ private:
         Rng rng(a.seed() * 977u + static_cast<uint32_t>(tile.part + 1));
         for (const Polygon2& cell : tile.cells) {
             const glm::vec2 c = polygonCentroid(cell);
-            kke::RigidWorld::BodyDesc d;
-            d.shape = kke::RigidWorld::Shape::ConvexHull;
-            d.motion = kke::RigidWorld::Motion::Dynamic;
+            khy::RigidWorld::BodyDesc d;
+            d.shape = khy::RigidWorld::Shape::ConvexHull;
+            d.motion = khy::RigidWorld::Motion::Dynamic;
             d.debris = true; // falls past the beans; never under or into them
             d.position = at + glm::vec3(c.x, 0.0f, c.y);
             d.density = 2200.0f;
             d.friction = 0.7f;
             d.restitution = 0.05f;
-            d.material = kke::AudioMaterialTable::Stone;
+            d.material = khy::AudioMaterialTable::Stone;
             const glm::vec2 out = glm::length(c) > 1e-3f ? glm::normalize(c) : glm::vec2(0.0f);
             d.velocity = glm::vec3(out.x * rng.range(0.0f, 0.4f), -rng.range(0.0f, 0.6f), out.y * rng.range(0.0f, 0.4f));
             d.angularVelocity = glm::vec3(out.y, 0.0f, -out.x) * rng.range(0.5f, 2.5f);
-            std::vector<kke::Vertex> v;
+            std::vector<khy::Vertex> v;
             std::vector<uint32_t> idx;
             shardPrism(cell, c, kTileHalfH, tile.top, tile.side * 0.8f, d.points, v, idx, 0.012f);
             tile.rubble.push_back(a.addPart(d, std::move(v), std::move(idx)));
         }
         tile.cells.clear();
         a.burst(at + glm::vec3(0.0f, kTileHalfH, 0.0f), glm::mix(tile.side, glm::vec3(0.8f), 0.5f), 10, 1.2f);
-        a.sound(at, kke::AudioMaterialTable::Stone, 0.4f);
+        a.sound(at, khy::AudioMaterialTable::Stone, 0.4f);
     }
 
     static int addTile(Arena& a, const glm::vec3& centre, const glm::vec3& top, const glm::vec3& side) {
-        kke::RigidWorld::BodyDesc d;
-        d.shape = kke::RigidWorld::Shape::ConvexHull;
-        d.motion = kke::RigidWorld::Motion::Kinematic;
+        khy::RigidWorld::BodyDesc d;
+        d.shape = khy::RigidWorld::Shape::ConvexHull;
+        d.motion = khy::RigidWorld::Motion::Kinematic;
         d.points = hexPoints(kTileR, kTileHalfH);
         d.position = centre;
         d.density = 600.0f;
         d.friction = 0.8f;
-        d.material = kke::AudioMaterialTable::Plastic;
-        std::vector<kke::Vertex> v;
+        d.material = khy::AudioMaterialTable::Plastic;
+        std::vector<khy::Vertex> v;
         std::vector<uint32_t> idx;
         MeshBuilder{ v, idx }.hexPrism(glm::vec3(0.0f), kTileR, kTileHalfH, top, side);
         const int p = a.addPart(d, std::move(v), std::move(idx));

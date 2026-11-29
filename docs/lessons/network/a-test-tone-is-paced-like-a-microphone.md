@@ -7,7 +7,7 @@ status: queued
 date: 2026-11-23
 tasks: [PF2e]
 tags: [voice, test, flaky]
-what: KKE_VOICE_TONE made the tone per game frame, so a slow frame sent a burst bigger than the 25-frame jitter buffer.
+what: KHY_VOICE_TONE made the tone per game frame, so a slow frame sent a burst bigger than the 25-frame jitter buffer.
 why: The loopback test then lost frames in about half the runs, depending on the host's frame time. A real microphone never sends a burst.
 how: The tone backlog is capped at 0.1 s per frame (5 frames); the rest is dropped like a full capture buffer.
 purpose: A test source behaves like the real one, so a failing run means a real problem.

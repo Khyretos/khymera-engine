@@ -1,11 +1,11 @@
 // Learned from, written anew (nothing copied):
 // - Bowyer 1981, "Computing Dirichlet tessellations" (The Computer Journal 24(2)) and Watson 1981, "Computing the n-dimensional
 //   Delaunay tessellation with application to Voronoi polytopes" (The Computer Journal 24(2)): the incremental Delaunay triangulation.
-#include "kke/Garment.h"
-#include "kke/Steps.h"
+#include "khy/Garment.h"
+#include "khy/Steps.h"
 
-#include "kke/ModelAsset.h"
-#include "kke/RigidWorld.h"
+#include "khy/ModelAsset.h"
+#include "khy/RigidWorld.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <nlohmann/json.hpp>
@@ -17,7 +17,7 @@
 #include <unordered_map>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -275,8 +275,8 @@ GarmentBuild buildGarment(const GarmentPattern& pattern, float spacing) {
         }
         const double rowStep = double(h) * std::sqrt(3.0) * 0.5;
         int row = 0;
-        for (const double y : kke::stepsBelow<double>(lo.y + 0.5 * rowStep, hi.y, rowStep)) {
-            for (const double x : kke::stepsBelow<double>(lo.x + ((row & 1) ? 0.5 * double(h) : 0.0), hi.x, double(h))) {
+        for (const double y : khy::stepsBelow<double>(lo.y + 0.5 * rowStep, hi.y, rowStep)) {
+            for (const double x : khy::stepsBelow<double>(lo.x + ((row & 1) ? 0.5 * double(h) : 0.0), hi.x, double(h))) {
                 const glm::dvec2 q(x, y);
                 if (insidePolygon(outline, q) && distanceToPolygon(outline, q) > 0.55 * double(h)) pts.push_back(q);
             }
@@ -782,4 +782,4 @@ bool garmentPatternFromJson(const std::string& text, GarmentPattern& out, std::s
     return true;
 }
 
-} // namespace kke
+} // namespace khy

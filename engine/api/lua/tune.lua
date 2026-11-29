@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Game settings (kke/TuneScript.h, docs/SCRIPTING.md "Game settings"). A script declares a
+--- Game settings (khy/TuneScript.h, docs/SCRIPTING.md "Game settings"). A script declares a
 --- setting where it uses the value, and gets what it is now. The editor's Inspector shows every
 --- declared setting when the game's own row of the scene tree is clicked: a flag as a tick box,
 --- a number as a slider. A change is saved in tuning.json (or .yml) next to game.json and the

@@ -1,10 +1,10 @@
-#include "kke/Diagnostic.h"
+#include "khy/Diagnostic.h"
 
 #include <nlohmann/json.hpp>
 
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 std::string_view severityName(Severity s) {
     switch (s) {
@@ -94,4 +94,4 @@ DiagnosticCounts countDiagnostics(const std::vector<Diagnostic>& list) {
     return c;
 }
 
-} // namespace kke
+} // namespace khy

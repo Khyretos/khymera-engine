@@ -26,13 +26,13 @@ dent, burn and break up).
 ## Run it
 
 The executable is `flying_demo` ([CMakeLists.txt](CMakeLists.txt)). It is
-built when `KKE_ENABLE_NET` is on, which is the default: main.cpp always
-adds `kke::NetModule` for online flights. It needs no Jolt and no art:
+built when `KHY_ENABLE_NET` is on, which is the default: main.cpp always
+adds `khy::NetModule` for online flights. It needs no Jolt and no art:
 
 ```sh
 cmake --workflow --preset default
 cd build/bin && ./demos/flying_demo
-KKE_SKIP_INTRO=1 ./demos/flying_demo    # skip the engine's logo intro
+KHY_SKIP_INTRO=1 ./demos/flying_demo    # skip the engine's logo intro
 ```
 
 Run it from `build/bin`: the HUD (`ui/flying_hud.rml`), the theme and the
@@ -49,19 +49,19 @@ Switches for demos and tests (developer builds):
 
 | Variable | What it does |
 |---|---|
-| `KKE_FLY_LOBBY=0` | Straight into a flight, no start menu |
-| `KKE_FLY_MODE=race\|stunts\|free\|dogfight` | The mode |
-| `KKE_FLY_ISLAND=<seed or name>` | The map: an island's seed, `canyon`, `city`, or `random` for a new island each time |
-| `KKE_FLY_CPUS=<0..5>` | How many CPU pilots |
-| `KKE_FLY_AUTOPILOT=1` | Player 1 is flown by the CPU pilot too (and no start menu) |
-| `KKE_FLY_QUIT=<s>` | Quit after that long, logging where every plane is every 5 s |
-| `KKE_FLY_STUNT_TIME=<s>` | The length of a Stunts round (default 120) |
-| `KKE_FLY_WAIT=<n>` | Online host: start the flight once n players have joined |
-| `KKE_FLY_CAMERA=chase\|cockpit\|far` | The camera every flight starts with |
-| `KKE_FLY_BENCH=pileup` | Crash benchmark: every plane flies head-on into the others at full speed, again every 7 s. With `KKE_BENCHMARK=30` it records frame times; `kke_benchmark` runs it as `flying_pileup` |
-| `KKE_NET=host`, `KKE_NET=join:ADDRESS`, `KKE_NET_NAME=<name>` | Online without the menu ([NETWORKING.md](../../docs/NETWORKING.md)) |
-| `KKE_LOBBY_JOIN=<n>` | The first n controllers already plugged in join the start menu |
-| `KKE_VIRTUAL_INPUT=hosas,pad` | Two virtual flight sticks and a virtual gamepad, no hardware needed ([INPUT.md](../../docs/INPUT.md)) |
+| `KHY_FLY_LOBBY=0` | Straight into a flight, no start menu |
+| `KHY_FLY_MODE=race\|stunts\|free\|dogfight` | The mode |
+| `KHY_FLY_ISLAND=<seed or name>` | The map: an island's seed, `canyon`, `city`, or `random` for a new island each time |
+| `KHY_FLY_CPUS=<0..5>` | How many CPU pilots |
+| `KHY_FLY_AUTOPILOT=1` | Player 1 is flown by the CPU pilot too (and no start menu) |
+| `KHY_FLY_QUIT=<s>` | Quit after that long, logging where every plane is every 5 s |
+| `KHY_FLY_STUNT_TIME=<s>` | The length of a Stunts round (default 120) |
+| `KHY_FLY_WAIT=<n>` | Online host: start the flight once n players have joined |
+| `KHY_FLY_CAMERA=chase\|cockpit\|far` | The camera every flight starts with |
+| `KHY_FLY_BENCH=pileup` | Crash benchmark: every plane flies head-on into the others at full speed, again every 7 s. With `KHY_BENCHMARK=30` it records frame times; `khy_benchmark` runs it as `flying_pileup` |
+| `KHY_NET=host`, `KHY_NET=join:ADDRESS`, `KHY_NET_NAME=<name>` | Online without the menu ([NETWORKING.md](../../docs/NETWORKING.md)) |
+| `KHY_LOBBY_JOIN=<n>` | The first n controllers already plugged in join the start menu |
+| `KHY_VIRTUAL_INPUT=hosas,pad` | Two virtual flight sticks and a virtual gamepad, no hardware needed ([INPUT.md](../../docs/INPUT.md)) |
 
 ## Controls
 
@@ -101,7 +101,7 @@ if yours differs.
 
 ### The start menu
 
-The start menu is the engine's `kke::LobbyModule` ([LOBBY.md](../../docs/LOBBY.md)).
+The start menu is the engine's `khy::LobbyModule` ([LOBBY.md](../../docs/LOBBY.md)).
 Each person joins with their device: A on a gamepad, Enter on the
 keyboard, or the trigger on a flight stick (this game turns flight sticks
 on with `setFlightSticks(true)`; other games keep them out of their
@@ -205,7 +205,7 @@ Offline the pause stops the flight; online the flight goes on around you,
 and the CPU pilot flies your plane until you're back.
 
 The pause menu's **Settings** row opens the menus every Khymera game shares
-(`kke::GameShellModule`, [GAME_SHELL.md](../../docs/GAME_SHELL.md)):
+(`khy::GameShellModule`, [GAME_SHELL.md](../../docs/GAME_SHELL.md)):
 display, sound, look speed and simple button remapping.
 
 ### Online
@@ -316,14 +316,14 @@ screen flies is added up and sent as one `Damage` event every 0.12 s
 `Down`, so every screen shows the same kill once. Dents are sent as
 `Dent` events. A dent moves the vertices near the hit inwards
 (`ModelModule::setDeformedVertices`, as the racing demo's cars do).
-Explosions are the engine's `kke::ParticleEffects`: fire, smoke and
+Explosions are the engine's `khy::ParticleEffects`: fire, smoke and
 sparks, drawn in `renderTranslucent`, plus pieces of the plane that fall
 and tumble.
 
 ### The plane's art (Planes.cpp)
 
-`loadArt()` finds the pack with `kke::findAssetFolder` and
-`kke::AssetCatalog` (only `POLYGON_StuntPlane` is scanned), loads
+`loadArt()` finds the pack with `khy::findAssetFolder` and
+`khy::AssetCatalog` (only `POLYGON_StuntPlane` is scanned), loads
 `SM_Veh_Plane_Stunt_01`, and splits its meshes by name into the body, the
 propeller, the ailerons, elevators, rudder and the pilot's stick (the
 crop-spraying kit is left out). Each part becomes its own model, turned
@@ -336,14 +336,14 @@ paint jobs are the pack's texture variants (`setTextureOverride`).
 `updateTrail` drops a puff every 1.5 m flown behind the tail (along the
 way since last frame, so a slow frame leaves no gaps), tinted with the
 plane's colour. The puffs are the engine's soft smoke
-(`kke::ParticleEffects`, the same as the racing cars' tyre smoke): they
+(`khy::ParticleEffects`, the same as the racing cars' tyre smoke): they
 spread and drift up over 7 s, lit by the sun and the sky. Smoke thins
 out right in front of a camera, so the chase camera sees through the
 trail it follows.
 
 ### Cameras and split screen
 
-One camera per player at this screen, laid out with `kke::splitScreen`
+One camera per player at this screen, laid out with `khy::splitScreen`
 (with three players the fourth quarter follows the leader from above).
 The chase camera sits behind and above the plane in the plane's own
 frame, smoothed, and leans only halfway into a bank so the horizon still
@@ -362,7 +362,7 @@ actions (`stick.*`), read only for a player whose device is a stick
 (`pressedBy`, `heldBy`). The lever sets the throttle when it moves, so it
 doesn't fight the buttons while it rests.
 
-The pause menu's Controls row calls `kke::Lobby::setSeatDevice(seat,
+The pause menu's Controls row calls `khy::Lobby::setSeatDevice(seat,
 device)`, which refuses a device another seat holds (tested in
 [tests/test_lobby.cpp](../../tests/test_lobby.cpp)); the LobbyModule then
 gives the seat's input map the new device.
@@ -388,7 +388,7 @@ results and the pause menu. Only what changed is marked dirty.
 
 ### Sound
 
-The engines are one live `kke::AudioStream`: each local plane's engine is
+The engines are one live `khy::AudioStream`: each local plane's engine is
 a buzzing note (a propeller's blades chopping the air) whose pitch follows
 the throttle and speed, mixed and pushed a tenth of a second ahead.
 Rings, tricks, the countdown and the finish are earcons; a crash is a
@@ -430,21 +430,21 @@ synthesised impact.
 
 ## Engine features it uses
 
-- [The start menu](../../docs/LOBBY.md): `kke::LobbyModule`, `kke::Lobby::setSeatDevice`
+- [The start menu](../../docs/LOBBY.md): `khy::LobbyModule`, `khy::Lobby::setSeatDevice`
 - [Input](../../docs/INPUT.md): per-player maps, gamepads, flight sticks, rebinding, button prompts
-- [Networking](../../docs/NETWORKING.md): `kke::NetModule`, local players, game events
-- Split screen ([INPUT.md](../../docs/INPUT.md)): `Application::views()`, `kke::splitScreen`
+- [Networking](../../docs/NETWORKING.md): `khy::NetModule`, local players, game events
+- Split screen ([INPUT.md](../../docs/INPUT.md)): `Application::views()`, `khy::splitScreen`
 - [Moods](../../docs/MOODS.md): the Sky row
-- [Synty packs](../../docs/SCENES.md): `kke::AssetCatalog`, `kke::loadModel`, texture variants
-- RmlUi HUD, `kke::DynamicMeshRenderer`, `kke::SphereImpostorRenderer`, `kke::AudioStream`
-- `kke::ParticleEffects` (explosions), `ModelModule::setDeformedVertices` (dents), `AudioModule::playImpact`
+- [Synty packs](../../docs/SCENES.md): `khy::AssetCatalog`, `khy::loadModel`, texture variants
+- RmlUi HUD, `khy::DynamicMeshRenderer`, `khy::SphereImpostorRenderer`, `khy::AudioStream`
+- `khy::ParticleEffects` (explosions), `ModelModule::setDeformedVertices` (dents), `AudioModule::playImpact`
 
 ## Assets
 
 - **POLYGON Stunt Plane** (Synty, not in the repo): `SM_Veh_Plane_Stunt_01`
   from `SourceFiles/FBX/`, with `Polygon_Plane_Texture_01` to `_04`.
   Found in `assets/synty/` in or above the runtime folder or under
-  `KKE_ASSETS_DIR`. Without it the planes are built from boxes.
+  `KHY_ASSETS_DIR`. Without it the planes are built from boxes.
 - **POLYGON Town** (Synty, not in the repo, optional): Dogfight's houses,
   `SM_Bld_House_Preset_01` to `_11`, `SM_Bld_Shop_01` to `_03` and
   `SM_Bld_Church_01`. Without it the houses are boxes.
@@ -489,4 +489,4 @@ synthesised impact.
 
 ## Proof runs
 
-- `KKE_FLY_PAUSE=1 KKE_FLY_LOBBY=0 ./kke demo flying_demo (opens the pause menu a few seconds into the flight)`
+- `KHY_FLY_PAUSE=1 KHY_FLY_LOBBY=0 ./khy demo flying_demo (opens the pause menu a few seconds into the flight)`

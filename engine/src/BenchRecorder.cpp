@@ -1,10 +1,10 @@
-// Credit: see kke/BenchRecorder.h.
-#include "kke/BenchRecorder.h"
-#include "kke/Text.h"
-#include "kke/Log.h"
-#include "kke/Platform.h"
-#include "kke/BenchmarkReport.h"
-#include "kke/FrameStats.h"
+// Credit: see khy/BenchRecorder.h.
+#include "khy/BenchRecorder.h"
+#include "khy/Text.h"
+#include "khy/Log.h"
+#include "khy/Platform.h"
+#include "khy/BenchmarkReport.h"
+#include "khy/FrameStats.h"
 
 #include <nlohmann/json.hpp>
 
@@ -20,7 +20,7 @@
 #include <utility>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -105,21 +105,21 @@ const char* BenchRecorder::stageName(int stage) {
 }
 
 std::optional<BenchRecorder::Options> BenchRecorder::fromEnvironment() {
-    const std::string vs = platform::environment("KKE_BENCHMARK");
+    const std::string vs = platform::environment("KHY_BENCHMARK");
     const char* v = vs.c_str();
     if (!v || !*v || std::strcmp(v, "0") == 0) return std::nullopt;
     Options o;
-    const double seconds = envNumber("KKE_BENCHMARK", o.seconds);
+    const double seconds = envNumber("KHY_BENCHMARK", o.seconds);
     if (seconds > 1.0) o.seconds = seconds; // "1" = on, default length
-    o.warmup = std::max(0.0, envNumber("KKE_BENCH_WARMUP", o.warmup));
-    if (const std::string d = platform::environment("KKE_BENCH_DIR"); !d.empty()) o.dir = d;
-    if (const std::string n = platform::environment("KKE_BENCH_NAME"); !n.empty()) o.name = n;
-    if (const std::string s = platform::environment("KKE_BENCH_VSYNC"); !s.empty() && s != "0") o.uncapped = false;
-    if (platform::environment("KKE_BENCH_SHOTS") == "0") o.screenshots = false;
-    // KKE_BENCH_HITCH=<factor>:<ms>: a finer hitch rule, e.g. 1.1:2 with vsync on finds the frames that
+    o.warmup = std::max(0.0, envNumber("KHY_BENCH_WARMUP", o.warmup));
+    if (const std::string d = platform::environment("KHY_BENCH_DIR"); !d.empty()) o.dir = d;
+    if (const std::string n = platform::environment("KHY_BENCH_NAME"); !n.empty()) o.name = n;
+    if (const std::string s = platform::environment("KHY_BENCH_VSYNC"); !s.empty() && s != "0") o.uncapped = false;
+    if (platform::environment("KHY_BENCH_SHOTS") == "0") o.screenshots = false;
+    // KHY_BENCH_HITCH=<factor>:<ms>: a finer hitch rule, e.g. 1.1:2 with vsync on finds the frames that
     // just miss 16.7 ms (task 148); the default 2:8 only finds the big ones.
-    if (const std::string s = platform::environment("KKE_BENCH_HITCH"); !s.empty() && !parseHitchRule(s.c_str(), o))
-        log::get("Bench")->warn("KKE_BENCH_HITCH \"{}\" is not a hitch rule: ignored", s);
+    if (const std::string s = platform::environment("KHY_BENCH_HITCH"); !s.empty() && !parseHitchRule(s.c_str(), o))
+        log::get("Bench")->warn("KHY_BENCH_HITCH \"{}\" is not a hitch rule: ignored", s);
     return o;
 }
 
@@ -452,17 +452,17 @@ nlohmann::json BenchRecorder::toJson(const std::vector<std::pair<std::string, st
                                      const std::vector<std::string>& brokenModules) const {
     using nlohmann::json;
     json j;
-    j["format"] = "kke-benchmark-game/1";
+    j["format"] = "khy-benchmark-game/1";
     j["system"] = json::object();
     for (const auto& [k, v] : system) j["system"][k] = v;
     j["config"] = json::object();
     for (const auto& [k, v] : config) j["config"][k] = v;
     j["config"]["measure_s"] = m_options.seconds;
     j["config"]["warmup_s"] = m_options.warmup;
-    // "game": measure_s and warmup_s are seconds of the game (a fixed time step, KKE_FIXED_DT); "wall": real seconds.
+    // "game": measure_s and warmup_s are seconds of the game (a fixed time step, KHY_FIXED_DT); "wall": real seconds.
     j["config"]["clock"] = m_gameClock ? "game" : "wall";
     j["config"]["uncapped"] = m_options.uncapped;
-    j["config"]["hitch_rule"] = "frame > " + kke::floatText(m_options.hitchFactor).substr(0, 4) + " x median of the last 61 frames and > median + " +
+    j["config"]["hitch_rule"] = "frame > " + khy::floatText(m_options.hitchFactor).substr(0, 4) + " x median of the last 61 frames and > median + " +
                                 std::to_string(static_cast<int>(m_options.hitchMinMs)) + " ms";
     j["broken_modules"] = brokenModules;
     j["load_s"] = m_loadSeconds >= 0.0 ? json(round3(m_loadSeconds)) : json(nullptr);
@@ -603,4 +603,4 @@ nlohmann::json BenchRecorder::toJson(const std::vector<std::pair<std::string, st
     return j;
 }
 
-} // namespace kke
+} // namespace khy

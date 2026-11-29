@@ -1,6 +1,6 @@
 #include "Ghost.h"
 
-#include "kke/net/BitStream.h"
+#include "khy/net/BitStream.h"
 
 #include <algorithm>
 #include <cmath>
@@ -18,7 +18,7 @@ constexpr uint32_t kMaxSamples = 20u * 60u * 30u; // half an hour
 constexpr size_t kMaxName = 32;
 
 template <typename Stream> void serializeGhost(Stream& s, uint32_t& magic, uint32_t& version, std::string& name, float& time,
-                                               std::vector<kke::net::NetPlayerState>& samples) {
+                                               std::vector<khy::net::NetPlayerState>& samples) {
     s.integer(magic, 0, 0xffff);
     s.integer(version, 0, 255);
     s.string(name, kMaxName);
@@ -26,7 +26,7 @@ template <typename Stream> void serializeGhost(Stream& s, uint32_t& magic, uint3
     uint32_t n = static_cast<uint32_t>(std::min<size_t>(samples.size(), kMaxSamples));
     s.integer(n, 0, kMaxSamples);
     if constexpr (Stream::kReading) samples.resize(s.ok() ? n : 0);
-    for (size_t i = 0; i < n && i < samples.size(); ++i) kke::net::serialize(s, samples[i]);
+    for (size_t i = 0; i < n && i < samples.size(); ++i) khy::net::serialize(s, samples[i]);
 }
 
 } // namespace
@@ -34,7 +34,7 @@ template <typename Stream> void serializeGhost(Stream& s, uint32_t& magic, uint3
 void Ghost::record(float time, const netrace::Pose& pose) {
     const size_t want = static_cast<size_t>(std::floor(std::max(0.0f, time) / kStep)) + 1;
     if (m_samples.size() >= want || m_samples.size() >= kMaxSamples) return;
-    const kke::net::NetPlayerState s = netrace::toState(pose);
+    const khy::net::NetPlayerState s = netrace::toState(pose);
     while (m_samples.size() < want) m_samples.push_back(s); // a slow frame fills the gap
     m_time = std::max(m_time, time);
 }
@@ -63,9 +63,9 @@ std::vector<uint8_t> Ghost::encode() const {
     uint32_t magic = kMagic, version = kVersion;
     std::string n = name.substr(0, kMaxName);
     float time = m_time;
-    std::vector<kke::net::NetPlayerState> samples = m_samples;
+    std::vector<khy::net::NetPlayerState> samples = m_samples;
     {
-        kke::net::WriteStream w(out);
+        khy::net::WriteStream w(out);
         serializeGhost(w, magic, version, n, time, samples);
     }
     return out;
@@ -74,7 +74,7 @@ std::vector<uint8_t> Ghost::encode() const {
 std::optional<Ghost> Ghost::decode(const std::vector<uint8_t>& bytes) {
     Ghost g;
     uint32_t magic = 0, version = 0;
-    kke::net::ReadStream r(bytes.data(), bytes.size());
+    khy::net::ReadStream r(bytes.data(), bytes.size());
     serializeGhost(r, magic, version, g.name, g.m_time, g.m_samples);
     if (!r.ok() || magic != kMagic || version != kVersion || g.m_samples.empty()) return std::nullopt;
     return g;

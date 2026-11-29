@@ -6,10 +6,10 @@
 // J.M.P. van Waveren 2006, "Real-Time DXT Compression" (id Software). Idea only, nothing copied.
 
 #include "VulkanCommandList.h"
-#include "kke/rhi/Device.h"
+#include "khy/rhi/Device.h"
 
-#include "kke/VirtualTextureSettings.h"
-#include "kke/VirtualTexturePages.h"
+#include "khy/VirtualTextureSettings.h"
+#include "khy/VirtualTexturePages.h"
 
 // Virtual texturing (ENG-F09), after Sean Barrett's sparse virtual textures (the
 // technique) and Wicked Engine's terrain virtual texture (MIT, wiTerrain.cpp,
@@ -21,7 +21,7 @@
 // feedback idea as texture streaming, ENG-F61); the CPU reads that two frames later,
 // makes the missing pages and forgets the ones nobody looked at for a while.
 //
-// Pages here are made on the GPU by the owner (kke::TerrainLook bakes the blended
+// Pages here are made on the GPU by the owner (khy::TerrainLook bakes the blended
 // terrain layers into them), so a far field costs one lookup instead of every
 // layer. The owner draws into the atlas inside renderPass() when bake() is called.
 //
@@ -42,10 +42,10 @@
 //    same cache, and a quarter of the bytes read per sample. Needs BC3 support.
 //  - feedbackSide 4 or 8: one pixel in 16 or in 64 writes which page it wanted.
 //
-//   KKE_VIRTUAL_TEXTURE=0       off: owners draw the old way
-//   KKE_VIRTUAL_TEXTURE=1       on for the terrain even where the game didn't ask (comparisons)
-//   KKE_VIRTUAL_TEXTURE_LOG=N   logs stats() every N frames
-//   KKE_VT_MIPS=0|1, KKE_VT_COMPRESS=0|1, KKE_VT_FEEDBACK=4|8   override the options (benchmarks)
+//   KHY_VIRTUAL_TEXTURE=0       off: owners draw the old way
+//   KHY_VIRTUAL_TEXTURE=1       on for the terrain even where the game didn't ask (comparisons)
+//   KHY_VIRTUAL_TEXTURE_LOG=N   logs stats() every N frames
+//   KHY_VT_MIPS=0|1, KHY_VT_COMPRESS=0|1, KHY_VT_FEEDBACK=4|8   override the options (benchmarks)
 
 #include <volk.h>
 #include <vk_mem_alloc.h>
@@ -59,7 +59,7 @@
 #include <span>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 class Application;
 class VulkanDevice;
@@ -74,7 +74,7 @@ public:
     VirtualTexture(const VirtualTexture&) = delete;
     VirtualTexture& operator=(const VirtualTexture&) = delete;
 
-    // The GPU can do it (fragment shaders write buffers) and KKE_VIRTUAL_TEXTURE isn't 0.
+    // The GPU can do it (fragment shaders write buffers) and KHY_VIRTUAL_TEXTURE isn't 0.
     static bool supported(Application& app);
 
     // How the pages are laid out.
@@ -188,4 +188,4 @@ private:
     uint32_t m_logEvery = 0;
 };
 
-} // namespace kke
+} // namespace khy

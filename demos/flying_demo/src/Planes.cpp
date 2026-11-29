@@ -5,14 +5,14 @@
 // And the smoke each plane trails.
 
 #include "FlyingModule.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/RuntimeFolder.h"
 
-#include "kke/AssetCatalog.h"
-#include "kke/DevTools.h"
-#include "kke/Log.h"
-#include "kke/ParticleEffects.h"
-#include "kke/SceneLoader.h"
-#include "kke/SphereImpostors.h"
+#include "khy/AssetCatalog.h"
+#include "khy/DevTools.h"
+#include "khy/Log.h"
+#include "khy/ParticleEffects.h"
+#include "khy/SceneLoader.h"
+#include "khy/SphereImpostors.h"
 
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -31,17 +31,17 @@ constexpr float kPuffSpacing = 1.5f;    // m between puffs
 
 bool endsWith(const std::string& s, const std::string& tail) { return s.size() >= tail.size() && s.compare(s.size() - tail.size(), tail.size(), tail) == 0; }
 
-void boundsOf(const std::vector<kke::ModelMesh>& meshes, glm::vec3& lo, glm::vec3& hi) {
+void boundsOf(const std::vector<khy::ModelMesh>& meshes, glm::vec3& lo, glm::vec3& hi) {
     lo = glm::vec3(1e9f);
     hi = glm::vec3(-1e9f);
-    for (const kke::ModelMesh& m : meshes)
-        for (const kke::ModelVertex& v : m.vertices) {
+    for (const khy::ModelMesh& m : meshes)
+        for (const khy::ModelVertex& v : m.vertices) {
             lo = glm::min(lo, v.position);
             hi = glm::max(hi, v.position);
         }
 }
 
-void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& color, std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx) {
+void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& color, std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx) {
     const glm::vec3 normals[6] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
     for (const glm::vec3& n : normals) {
         const glm::vec3 u = std::abs(n.y) > 0.5f ? glm::vec3(1, 0, 0) : glm::vec3(0, 1, 0);
@@ -59,26 +59,26 @@ glm::mat4 planeMatrix(const glm::vec3& position, const glm::quat& rotation) { re
 } // namespace
 
 void FlyingModule::loadArt() {
-    auto log = kke::log::get(name());
-    const char* base = kke::runtimeBasePath();
+    auto log = khy::log::get(name());
+    const char* base = khy::runtimeBasePath();
     std::vector<std::string> searched;
-    const std::string folder = kke::findAssetFolder("assets/synty", { "KKE_ASSETS_DIR", "KKE_SYNTY_DIR" }, base ? base : "", &searched);
-    kke::AssetCatalog catalog;
+    const std::string folder = khy::findAssetFolder("assets/synty", { "KHY_ASSETS_DIR", "KHY_SYNTY_DIR" }, base ? base : "", &searched);
+    khy::AssetCatalog catalog;
     if (!folder.empty()) {
-        kke::CatalogScanOptions scan;
+        khy::CatalogScanOptions scan;
         scan.onlyPacks = { kPack };
-        catalog = kke::AssetCatalog::scan(folder, scan);
+        catalog = khy::AssetCatalog::scan(folder, scan);
     }
-    const kke::CatalogAsset* asset = catalog.find(kPlane);
+    const khy::CatalogAsset* asset = catalog.find(kPlane);
     if (!asset) {
         m_art.status = "POLYGON Stunt Plane isn't installed: the planes are built from boxes. Put the extracted pack in assets/synty/ or set "
-                       "KKE_ASSETS_DIR (README.md \"The plane\").";
+                       "KHY_ASSETS_DIR (README.md \"The plane\").";
         log->info("{}", m_art.status); // an optional pack: the HUD says so too
         return;
     }
-    kke::ModelData data;
+    khy::ModelData data;
     try {
-        data = kke::loadModel(asset->path, kke::packLoadOptions(catalog, *asset));
+        data = khy::loadModel(asset->path, khy::packLoadOptions(catalog, *asset));
     } catch (const std::exception& e) {
         m_art.status = std::string("The stunt plane didn't load (") + e.what() + "): the planes are built from boxes.";
         log->warn("{}", m_art.status);
@@ -87,7 +87,7 @@ void FlyingModule::loadArt() {
     // Sort the meshes into parts by name (MaterialList_PolygonStuntPlane.txt).
     struct Part {
         Art::Kind kind;
-        std::vector<kke::ModelMesh> meshes;
+        std::vector<khy::ModelMesh> meshes;
     };
     std::vector<Part> parts;
     auto partFor = [&](Art::Kind k) -> Part& {
@@ -97,7 +97,7 @@ void FlyingModule::loadArt() {
         return parts.back();
     };
     partFor(Art::Kind::Body); // first
-    for (kke::ModelMesh& m : data.meshes) {
+    for (khy::ModelMesh& m : data.meshes) {
         const std::string& n = m.name;
         if (n.find("Crop_Duster") != std::string::npos) continue; // the crop-spraying kit: not on a stunt plane
         if (endsWith(n, "_Prop")) partFor(Art::Kind::Prop).meshes.push_back(std::move(m));
@@ -161,9 +161,9 @@ void FlyingModule::loadArt() {
         // As made, for dents (Damage.cpp).
         std::vector<std::vector<glm::vec3>> positions, normals;
         std::vector<std::vector<uint32_t>> indices;
-        for (const kke::ModelMesh& m : p.meshes) {
+        for (const khy::ModelMesh& m : p.meshes) {
             std::vector<glm::vec3> pos, nrm;
-            for (const kke::ModelVertex& v : m.vertices) {
+            for (const khy::ModelVertex& v : m.vertices) {
                 pos.push_back(v.position);
                 nrm.push_back(v.normal);
             }
@@ -171,13 +171,13 @@ void FlyingModule::loadArt() {
             normals.push_back(std::move(nrm));
             indices.push_back(m.indices);
         }
-        kke::ModelData d;
+        khy::ModelData d;
         d.sourcePath = data.sourcePath;
         d.materials = data.materials;
         d.meshes = std::move(p.meshes);
         d.boundsMin = plo;
         d.boundsMax = phi;
-        const kke::ModelModule::ModelId id = m_models->add(std::move(d), std::string(kPlane) + "#" + std::to_string(m_art.parts.size()));
+        const khy::ModelModule::ModelId id = m_models->add(std::move(d), std::string(kPlane) + "#" + std::to_string(m_art.parts.size()));
         if (!id) continue;
         m_art.parts.push_back(id);
         m_art.kinds.push_back(p.kind);
@@ -210,7 +210,7 @@ void FlyingModule::loadArt() {
         m_art.eye = glm::mix(seat, prop, 0.5f);
         m_art.eye.y = std::max(seat.y + 1.0f, prop.y + propRadius * 0.6f);
     }
-    if (const kke::CatalogPack* pack = catalog.pack(asset->pack)) m_art.liveries = pack->textureVariants;
+    if (const khy::CatalogPack* pack = catalog.pack(asset->pack)) m_art.liveries = pack->textureVariants;
     m_art.loaded = !m_art.parts.empty();
     log->info("stunt plane: {} parts, {:.1f} m span (scale {}), nose along ({:.0f}, {:.0f}, {:.0f}), {} paint jobs", m_art.parts.size(), span * scale,
               scale, nose.x, nose.y, nose.z, m_art.liveries.size());
@@ -219,8 +219,8 @@ void FlyingModule::loadArt() {
 void FlyingModule::spawnArt(Pilot& p) {
     removeArt(p);
     if (m_art.loaded) {
-        for (kke::ModelModule::ModelId id : m_art.parts) {
-            const kke::ModelModule::InstanceId inst = m_models->spawn(id);
+        for (khy::ModelModule::ModelId id : m_art.parts) {
+            const khy::ModelModule::InstanceId inst = m_models->spawn(id);
             if (!m_art.liveries.empty()) m_models->setTextureOverride(inst, m_art.liveries[static_cast<size_t>(p.livery) % m_art.liveries.size()]);
             p.parts.push_back(inst);
         }
@@ -228,7 +228,7 @@ void FlyingModule::spawnArt(Pilot& p) {
     }
     // No pack: a biplane of boxes, in the pilot's colour (plane space:
     // nose -Z, right wing +X, wheels' bottom a gear height down).
-    std::vector<kke::Vertex> v;
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     const glm::vec3 c = p.tint, dark = p.tint * 0.55f, white(0.92f), black(0.08f);
     const float g = -m_flight.gearHeight;
@@ -242,14 +242,14 @@ void FlyingModule::spawnArt(Pilot& p) {
     appendBox({ 0.0f, g + 2.3f, 2.7f }, { 0.05f, 0.65f, 0.4f }, c, v, idx);           // fin
     appendBox({ 0.0f, g + 2.1f, 0.4f }, { 0.35f, 0.18f, 0.4f }, { 0.25f, 0.4f, 0.55f }, v, idx); // cockpit
     for (float x : { -0.9f, 0.9f }) appendBox({ x, g + 0.3f, -1.2f }, { 0.08f, 0.3f, 0.3f }, black, v, idx); // wheels
-    p.blockPlane = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+    p.blockPlane = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
     p.blockPlane->upload(v, idx);
     p.blockBase = std::move(v);
     p.blockIndices = std::move(idx);
 }
 
 void FlyingModule::removeArt(Pilot& p) {
-    for (kke::ModelModule::InstanceId i : p.parts) m_models->remove(i);
+    for (khy::ModelModule::InstanceId i : p.parts) m_models->remove(i);
     p.parts.clear();
     p.dented.clear();
     p.dentedNormals.clear();
@@ -319,12 +319,12 @@ void FlyingModule::updateTrail(Pilot& p, float dt) {
     const glm::quat rotation = p.remote ? p.drawnRotation : p.plane.rotation;
     const glm::vec3 velocity = p.remote ? p.net.velocity : p.plane.velocity;
     const glm::vec3 tail = position + rotation * glm::vec3(0.0f, 0.4f, 4.5f);
-    // The engine's soft smoke (kke::ParticleEffects, as the racing cars'
+    // The engine's soft smoke (khy::ParticleEffects, as the racing cars'
     // tyre smoke): a puff every 1.5 m flown, tinted with the plane's
     // colour, spreading and drifting up as it hangs in the air.
     const glm::vec3 tint = glm::mix(p.tint, glm::vec3(1.0f), 0.7f);
     auto puff = [&](const glm::vec3& at, float age) {
-        kke::ParticleEffects::Particle s;
+        khy::ParticleEffects::Particle s;
         s.position = at;
         s.velocity = velocity * 0.04f;
         s.color = tint;
@@ -368,7 +368,7 @@ void FlyingModule::rebuildTrails() {
                                           : glm::mix(glm::vec3(1.0f, 0.45f, 0.1f), glm::vec3(0.15f, 0.12f, 0.1f), (t - 0.5f) * 2.0f);
         m_puffs.push_back({ f.position, f.size * (0.45f + 1.1f * std::sqrt(t)), colour, std::max(0.0f, 1.0f - t * 1.3f), 1.0f });
     }
-    if (!m_smoke && !m_puffs.empty()) m_smoke = std::make_unique<kke::SphereImpostorRenderer>(*m_app);
+    if (!m_smoke && !m_puffs.empty()) m_smoke = std::make_unique<khy::SphereImpostorRenderer>(*m_app);
 }
 
 } // namespace flying

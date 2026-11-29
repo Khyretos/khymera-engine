@@ -1,7 +1,7 @@
-// Credit: see kke/SteamAudioSpatializer.h.
-#include "kke/AudioMixer.h"
+// Credit: see khy/SteamAudioSpatializer.h.
+#include "khy/AudioMixer.h"
 
-#include "kke/RoomAcoustics.h"
+#include "khy/RoomAcoustics.h"
 
 #include <glm/gtc/constants.hpp>
 
@@ -9,7 +9,7 @@
 #include <cmath>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 const char* soundCategoryName(SoundCategory c) {
     switch (c) {
@@ -824,4 +824,4 @@ uint64_t AudioStream::underruns() const {
     return m_underruns;
 }
 
-} // namespace kke
+} // namespace khy

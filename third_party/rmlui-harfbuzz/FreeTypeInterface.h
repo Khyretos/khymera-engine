@@ -1,4 +1,4 @@
-#include "KkeFreeTypeBridge.h"
+#include "KhyFreeTypeBridge.h"
 #include "FontGlyph.h"
 #include <RmlUi/Core.h>
 

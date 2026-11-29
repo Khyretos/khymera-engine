@@ -1,4 +1,4 @@
-#include "kke/net/LocalNetworks.h"
+#include "khy/net/LocalNetworks.h"
 
 #if defined(_WIN32)
 #include <winsock2.h>
@@ -14,7 +14,7 @@
 
 #include <utility>
 
-namespace kke::net {
+namespace khy::net {
 
 namespace {
 
@@ -103,4 +103,4 @@ std::string ipv4Text(uint32_t address) {
            "." + std::to_string(address & 0xFF);
 }
 
-} // namespace kke::net
+} // namespace khy::net

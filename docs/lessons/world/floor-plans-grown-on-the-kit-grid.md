@@ -14,11 +14,11 @@ purpose: "Any procedural building with interiors: plan on the asset kit's grid, 
 kees: we can make houses and apartment buildings with the building blocks ... add it to the city demo so we build the city entirely procedurally
 source: Kees 2026-11-14 20:42; papers he sent 23:05 (Müller 2006, Merrell 2010, Hendrikx 2013), research note research/procedural-buildings-156a.md
 settings:
-  - name: KKE_TOWN_PLANS
+  - name: KHY_TOWN_PLANS
     default: 1
     range: 0 or 1
     does: 0 gives task 156b's one furnished room a storey (same buildings), for before/after videos
-  - name: KKE_CROWD_VIEW=plans
+  - name: KHY_CROWD_VIEW=plans
     default: "off"
     range: view name
     does: the camera from above over each house and stair core in turn, five seconds each, the walls off
@@ -48,7 +48,7 @@ related: [world/buildings-from-a-grammar-on-the-kit-grid, world/interiors-inside
 tests/test_floor_plan.cpp: 600 houses and 1000+ flats over 150 seeds; every cell in one room, every
 room reached through doorways, one door per room pair, no bathroom off a kitchen, the rooms each home
 needs, furniture inside its room, out of doorways and not overlapping; the same seed gives the same
-town and KKE_TOWN_PLANS=0 the old one. tests/test_town_kit.cpp: floors and ceilings account for the
+town and KHY_TOWN_PLANS=0 the old one. tests/test_town_kit.cpp: floors and ceilings account for the
 stair holes; one flats' door per cored shop.
 
 ## Soucouyant result (2026-11-15)

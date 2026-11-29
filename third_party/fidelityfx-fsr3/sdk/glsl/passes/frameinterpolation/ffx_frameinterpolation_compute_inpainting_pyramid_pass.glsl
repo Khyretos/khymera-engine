@@ -26,7 +26,7 @@
 #extension GL_EXT_samplerless_texture_functions : require
 
 #define FFX_FRAMEINTERPOLATION_BIND_SRV_OUTPUT                          0
-// kke: SDK 2.4.0 keeps the inpainting weight in its own R8 mask; the pyramid reads it next to the colour.
+// khy: SDK 2.4.0 keeps the inpainting weight in its own R8 mask; the pyramid reads it next to the colour.
 #define FFX_FRAMEINTERPOLATION_BIND_SRV_INPAINTING_MASK                 17
 
 #define FFX_FRAMEINTERPOLATION_BIND_UAV_COUNTERS                        1

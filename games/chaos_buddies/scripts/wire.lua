@@ -61,7 +61,7 @@ hook.Add("Tick", "cb.wire", function()
     end
     if not w then return end
     if person.loseGrip then person.loseGrip() end
-    local now = kke.time()
+    local now = khy.time()
     if now - (last[person.id] or -10) < COOLDOWN then return end
     last[person.id] = now
     if shared.cb.hurt then shared.cb.hurt(person.id, DAMAGE, "barbed wire") end

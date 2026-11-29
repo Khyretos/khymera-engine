@@ -1,14 +1,14 @@
 # Outfits: dressing a mannequin in the colours a player picks
 
-`kke::Outfit` (`kke/Outfit.h`) is a humanoid's clothes as four colours: the
-skin, a top, the trousers and the shoes. `kke::dressModel` paints them onto
+`khy::Outfit` (`khy/Outfit.h`) is a humanoid's clothes as four colours: the
+skin, a top, the trousers and the shoes. `khy::dressModel` paints them onto
 any skinned humanoid (the UAL mannequin, a Synty character) by which bone
 moves each part of the mesh, so no textures or extra meshes are needed.
 Climb Race and Tennis use it for their start menus.
 
 ## How it works
 
-- Each bone belongs to a region (`kke::regionOfBone`): head, neck and hands
+- Each bone belongs to a region (`khy::regionOfBone`): head, neck and hands
   are skin; spine, clavicles and upper arms are the top (forearms too with
   `sleeves`); pelvis and legs are the trousers; feet and toes are the shoes.
   Names go through `canonicalBoneName`, so Mixamo, UE and Synty rigs work.
@@ -23,16 +23,16 @@ Climb Race and Tennis use it for their start menus.
 ## Using it in a game
 
 ```cpp
-#include "kke/Outfit.h"
+#include "khy/Outfit.h"
 
-kke::Outfit o;
-o.skin = kke::skinTones()[6].rgb;
+khy::Outfit o;
+o.skin = khy::skinTones()[6].rgb;
 o.top = { 0.35f, 0.65f, 1.0f };
-o.bottom = kke::clothColours()[3].rgb;
+o.bottom = khy::clothColours()[3].rgb;
 
 // One dressed copy per outfit, shared by everyone wearing it.
-const std::string key = kke::outfitKey(o);
-ModelModule::ModelId id = models.add(kke::dressModel(baseModel, o), "mygame/person/" + key);
+const std::string key = khy::outfitKey(o);
+ModelModule::ModelId id = models.add(khy::dressModel(baseModel, o), "mygame/person/" + key);
 models.spawn(id, transform); // no tint: the colours are the materials'
 ```
 
@@ -41,14 +41,14 @@ the same transform; the animator and bone locals carry on.
 
 ## Menu rows
 
-`kke::skinTones()` is nine tones from Porcelain to Ebony (lightest first),
-so everyone can play as themselves. `kke::clothColours()` is twelve
+`khy::skinTones()` is nine tones from Porcelain to Ebony (lightest first),
+so everyone can play as themselves. `khy::clothColours()` is twelve
 clothing colours. Climb Race and Tennis add them as start-menu look fields
 (Skin, Trousers, Shoes; the existing Colour row is the top):
 
 ```cpp
-kke::Lobby::LookField skin{ "skin", "Skin", {}, {} };
-for (const kke::NamedColour& c : kke::skinTones()) {
+khy::Lobby::LookField skin{ "skin", "Skin", {}, {} };
+for (const khy::NamedColour& c : khy::skinTones()) {
     skin.choices.push_back(c.name);
     skin.swatches.push_back(c.rgb);
 }
@@ -68,20 +68,20 @@ from their name, so they look the same everywhere too.
 When the POLYGON City Characters pack is installed, Climb Race and Tennis
 add a **Body** row: the mannequin, or one of eleven City people (Jock,
 Tourist, Firefighter, Paramedic, Grandpa, Grandma, Hipster, Punk,
-Beachgoer, Roadworker, Hot dog). `kke::PeopleLibrary` (`kke/PeopleLibrary.h`)
+Beachgoer, Roadworker, Hot dog). `khy::PeopleLibrary` (`khy/PeopleLibrary.h`)
 finds the pack and loads a person the first time someone picks them.
 
 The game keeps animating its mannequin, hidden, with all its clips and IK
 (hands on holds, the racket in the hand), and each frame
-`kke::PoseRetarget` (`kke/AnimRig.h`) copies that pose onto the person:
+`khy::PoseRetarget` (`khy/AnimRig.h`) copies that pose onto the person:
 
 ```cpp
-kke::PeopleLibrary people;
+khy::PeopleLibrary people;
 people.scan("MyGame");
-if (const kke::PeopleLibrary::Body* b = people.body(person, models, mannequin)) {
+if (const khy::PeopleLibrary::Body* b = people.body(person, models, mannequin)) {
     personInstance = models.spawn(b->model);
     // every frame, after the mannequin's pose is in rigLocals:
-    kke::PeopleLibrary::follow(models, personInstance, *b, rigLocals, mannequinTransform);
+    khy::PeopleLibrary::follow(models, personInstance, *b, rigLocals, mannequinTransform);
 }
 ```
 

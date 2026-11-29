@@ -6,11 +6,11 @@
 
 #include "HordeModule.h"
 
-#include "kke/Application.h"
-#include "kke/Log.h"
-#include "kke/Viewports.h"
-#include "kke/modules/InputModule.h"
-#include "kke/ui/Page.h"
+#include "khy/Application.h"
+#include "khy/Log.h"
+#include "khy/Viewports.h"
+#include "khy/modules/InputModule.h"
+#include "khy/ui/Page.h"
 
 #include <algorithm>
 #include <cmath>
@@ -18,7 +18,7 @@
 
 namespace horde {
 
-namespace ui = kke::ui;
+namespace ui = khy::ui;
 
 namespace {
 
@@ -94,7 +94,7 @@ void HordeModule::buildHud() {
     for (const char* name : { "inv_w", "inv_h" }) m_hudPage->declare(name, "100%");
     for (const char* name : { "boss_shown", "inventory" }) m_hudPage->declare(name, false);
     if (!m_hudPage->load("ui/horde_hud.rml")) {
-        kke::log::get(name())->error("HUD: could not load ui/horde_hud.rml");
+        khy::log::get(name())->error("HUD: could not load ui/horde_hud.rml");
         return;
     }
     m_hudPage->show();
@@ -120,7 +120,7 @@ void HordeModule::updateInventory() {
         m_inventoryFresh = false;
         return;
     }
-    kke::InputMap& in = m_input->map(h.player);
+    khy::InputMap& in = m_input->map(h.player);
     const int n = static_cast<int>(m_roster.weapons.size());
     if (in.pressed("horde.up")) m_inventoryRow = (m_inventoryRow + n - 1) % n;
     if (in.pressed("horde.down")) m_inventoryRow = (m_inventoryRow + 1) % n;
@@ -144,7 +144,7 @@ void HordeModule::updateHud() {
         field = value;
         m_hudPage->set(var, field);
     };
-    const kke::InputModule* input = m_input;
+    const khy::InputModule* input = m_input;
     auto prompt = [input](const std::string& text, int player) { return input ? input->promptText(text, player) : text; };
 
     // A panel per player here, in their part of the screen.
@@ -152,12 +152,12 @@ void HordeModule::updateHud() {
     for (auto& h : m_heroes)
         if (!h->remote) here.push_back(h.get());
     std::sort(here.begin(), here.end(), [](const Hero* a, const Hero* b) { return a->slot < b->slot; });
-    const std::vector<kke::ViewRect> rects = kke::splitScreen(std::max(1, static_cast<int>(here.size())), true);
+    const std::vector<khy::ViewRect> rects = khy::splitScreen(std::max(1, static_cast<int>(here.size())), true);
     std::vector<PlayerHud> players;
     const bool playing = m_phase != Phase::Lobby;
     for (size_t i = 0; playing && i < here.size(); ++i) {
         const Hero& h = *here[i];
-        const kke::Combatant& c = m_combat.get(h.id);
+        const khy::Combatant& c = m_combat.get(h.id);
         const Weapon& w = weaponOf(h);
         PlayerHud p;
         p.name = h.name;
@@ -183,7 +183,7 @@ void HordeModule::updateHud() {
             p.ammo = h.charged ? "Spin ready: let go" : h.combo > 0 && h.sinceSwing < 0.9f ? "Combo " + std::to_string(h.combo) + "/3" : "";
         }
         p.status = p.down ? "Down: back next wave" : "";
-        const kke::ViewRect r = rects[std::min(i, rects.size() - 1)];
+        const khy::ViewRect r = rects[std::min(i, rects.size() - 1)];
         p.x = percent(r.x);
         p.y = percent(r.y);
         p.w = percent(r.w);
@@ -246,7 +246,7 @@ void HordeModule::updateHud() {
     std::string hint;
     if (playing && !here.empty() && m_phase != Phase::Overrun) {
         const Hero& h = *here.front();
-        const bool keyboard = !input || input->promptStyle(h.player) == kke::PromptStyle::Keyboard;
+        const bool keyboard = !input || input->promptStyle(h.player) == khy::PromptStyle::Keyboard;
         const Weapon& w = weaponOf(h);
         std::string moves;
         if (w.kind == Weapon::Kind::Bow) moves = "{horde.aim} aim  ·  hold {horde.attack} draw, let go to shoot  ·  {horde.heavy} kick";
@@ -285,7 +285,7 @@ void HordeModule::updateHud() {
         set(m_hud.inventoryHint, prompt("{horde.up} {horde.down} choose  ·  {horde.accept} equip  ·  {horde.back} close", h.player), "inventory_hint");
         size_t i = 0;
         while (i < here.size() && here[i] != &h) ++i;
-        const kke::ViewRect r = rects[std::min(i, rects.size() - 1)];
+        const khy::ViewRect r = rects[std::min(i, rects.size() - 1)];
         set(m_hud.invX, percent(r.x), "inv_x");
         set(m_hud.invY, percent(r.y), "inv_y");
         set(m_hud.invW, percent(r.w), "inv_w");

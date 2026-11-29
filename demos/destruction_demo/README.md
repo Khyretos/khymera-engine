@@ -23,11 +23,11 @@ what each button does with it. Scenes and settings: the panel (F3).
 | Jackhammer | Synty POLYGON_Construction SM_Tool_Concrete_Breaker_Jackhammer_01 (and its bit) standing in front of you, both hands on its handles; it lifts and drops onto its chisel with every blow. |
 | Grenade | SM_Wep_Grenade_01, thrown (pin click, throw animation); it beeps faster and faster, then goes off (2.5 s fuse, 48 shrapnel fragments flown like bullets). |
 | C4 | SM_Prop_C4_01, stuck where the green one shows (within reach, up to 4); the detonator (SM_Item_WalkieTalkie_01) sets them off. |
-| Sledgehammer | POLYGON_Construction SM_Tool_Hammer_Sledge in both hands, upright by the right shoulder; fire swings it level, alt fire (right mouse, L2) overhead onto the ground or a slab, the face onto where the crosshair is (within 1.9 m of the chest; further, it swings through the air). The same swing Kreative Destruction and Chaos Buddies use (kke/TwoHandTool.h, kke/TwoHandBody.h), the grips Kreative Destruction's editor gave the model; each blow is the engine's real crack (kke::RigidBreakables::crackHit, as first person and Chaos Buddies): deeper on the same spot each hit, and about the fifth breaks the pieces out. [Sledge.cpp](Sledge.cpp). |
+| Sledgehammer | POLYGON_Construction SM_Tool_Hammer_Sledge in both hands, upright by the right shoulder; fire swings it level, alt fire (right mouse, L2) overhead onto the ground or a slab, the face onto where the crosshair is (within 1.9 m of the chest; further, it swings through the air). The same swing Kreative Destruction and Chaos Buddies use (khy/TwoHandTool.h, khy/TwoHandBody.h), the grips Kreative Destruction's editor gave the model; each blow is the engine's real crack (khy::RigidBreakables::crackHit, as first person and Chaos Buddies): deeper on the same spot each hit, and about the fifth breaks the pieces out. [Sledge.cpp](Sledge.cpp). |
 
 Guns: the muzzle flashes and lights the walls, a spent case flies out of
 the right side and rings on the ground, the camera kicks, and a bright
-streak shows the bullet's whole path each frame (kke::ShotTrails), its
+streak shows the bullet's whole path each frame (khy::ShotTrails), its
 head a glowing dot. "Game speed (slow motion)" in the panel slows the
 world down so you see the bullets themselves fly. Hits: a hole decal (a
 crack on glass), dust and chips (or sparks off steel) from the particle
@@ -38,21 +38,21 @@ When a pack file is missing, a block of the same size stands in and the
 panel says which (the guns, grenade and C4 come from POLYGON_BattleRoyale,
 the breaker and the walkie-talkie from POLYGON_Construction, both under
 assets/synty). Grips, muzzles, the breaker's handles and chisel tip are
-found on the meshes themselves (kke/HandheldFit.h), so another pack's
+found on the meshes themselves (khy/HandheldFit.h), so another pack's
 guns are held the same way. The breaker's two grips are measured on their
 own points (centre, tilt, thickness); the arm IK gets the wrist that puts
-each palm on top of its grip (kke::Equipment::handFor), the fingers close
-round the grips until they touch them (kke::wrapFingers), and when the
+each palm on top of its grip (khy::Equipment::handFor), the fingers close
+round the grips until they touch them (khy::wrapFingers), and when the
 handles are out of reach you lean over the breaker from the waist, never
 faster than a person can (task 132e, docs/lessons/animation/hold-a-tool-by-its-grips.md).
 The chisel stands on the highest thing under its whole foot (a ray down
-its middle and six round its edge, kke_destruct::chiselRest), steps up onto
+its middle and six round its edge, khy_destruct::chiselRest), steps up onto
 a lump at once and drops into its hole no faster than falling, so it is
 never drawn inside the street (task 189,
-docs/lessons/destruction/chisel-rests-on-top.md). `KKE_DESTRUCT_DEBUG=1`
+docs/lessons/destruction/chisel-rests-on-top.md). `KHY_DESTRUCT_DEBUG=1`
 logs a `chisel:` line with how far the tip is from that surface.
 
-Bullets fly for real (`kke::Projectiles`, docs/BREAKABLES.md "Bullets,
+Bullets fly for real (`khy::Projectiles`, docs/BREAKABLES.md "Bullets,
 holes and dents"): they drop, go through planks and glass, stop in brick,
 bounce off steel and concrete at a shallow angle and push light things.
 Each hit leaves a hole (a decal that stays on the piece it hit and goes
@@ -67,13 +67,13 @@ few pistol shots for a brick, the .50 takes the pieces round it too);
 before that every hit takes a little out as dust. A hole on a piece that
 crumbles moves onto what was behind it. Loose pieces that land
 hard (7 m/s, a panel slider) break up again, down to 5 cm. Steel plates dent where they're hit
-(`kke::Dents`). The ball throws dust and chips where it lands.
+(`khy::Dents`). The ball throws dust and chips where it lands.
 
 ## Fracture modes (task 220c)
-Two stone pillars with a thin waist low down. Throw the ball at each column high up: the left one breaks where the ball lands; the right one knows its natural ways of breaking (fracture modes, `kke/FractureModes.h`, Sellán et al. 2023, [docs/BREAKABLES.md](../../docs/BREAKABLES.md)) and gives at its waist, so its column falls in one piece.
+Two stone pillars with a thin waist low down. Throw the ball at each column high up: the left one breaks where the ball lands; the right one knows its natural ways of breaking (fracture modes, `khy/FractureModes.h`, Sellán et al. 2023, [docs/BREAKABLES.md](../../docs/BREAKABLES.md)) and gives at its waist, so its column falls in one piece.
 
 ## Material range (task 220)
-The last scene stands a sample of every material the engine knows (`kke/MaterialLibrary.h`, [docs/MATERIALS.md](../../docs/MATERIALS.md)) in a row, each with a sign saying what it is, what it weighs and how it breaks. Each breaks its own way: tempered glass bursts all at once, plain glass breaks where it is hit, wood splits along its grain into long pieces, car glass cracks but hangs in its steel frame on its film, and steel, aluminium and Kevlar are plates on a post that dent where they are hit (aluminium deepest). The panel (F3) says what the middle of the screen is made of in every scene.
+The last scene stands a sample of every material the engine knows (`khy/MaterialLibrary.h`, [docs/MATERIALS.md](../../docs/MATERIALS.md)) in a row, each with a sign saying what it is, what it weighs and how it breaks. Each breaks its own way: tempered glass bursts all at once, plain glass breaks where it is hit, wood splits along its grain into long pieces, car glass cracks but hangs in its steel frame on its film, and steel, aluminium and Kevlar are plates on a post that dent where they are hit (aluminium deepest). The panel (F3) says what the middle of the screen is made of in every scene.
 
 ## Controls
 
@@ -97,7 +97,7 @@ Every demo uses the same layout, the usual third-person one ([docs/INPUT.md, "De
 | Pause menu (Controls page: rebind, Reset) | Esc | Start |
 | Controls bar big / small | H | - |
 
-The demo hangs its own jobs on the shared actions in [DestructionDemoModule.cpp](DestructionDemoModule.cpp) through `kke::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
+The demo hangs its own jobs on the shared actions in [DestructionDemoModule.cpp](DestructionDemoModule.cpp) through `khy::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
 
 ## Settings (panel)
 
@@ -118,26 +118,26 @@ gives the module's own time against 16.7 ms a frame at 60 fps.
 
 | Variable | What it does |
 |---|---|
-| `KKE_DESTRUCT_SCENE=0..9` | Start in that scene: 0, 1, 6, 8 and 9 are the one open field (ball walls, shooting range = the middle and the default, house to breach, materials, fracture pillars: only where you start); 2 crane, 3 implosion, 4 street, 5 car, 7 slab |
-| `KKE_DESTRUCT_PANEL=1` | Start with the panel open (pictures) |
-| `KKE_DESTRUCT_TOOL=0..8` | Ball, pistol, rifle, jackhammer, .50, grenade, C4, impact grenade, sledgehammer (with AUTOFIRE it wins over the tool a scene picks; the sledgehammer takes turns, level then overhead) |
-| `KKE_DESTRUCT_VIEW=x,y,z,tx,ty,tz` | The camera fixed there, looking at the target (for recordings from a chosen side; the tools aim along it) |
-| `KKE_DESTRUCT_AUTOFIRE=N` | Fire every N frames (all the frame numbers here are 60ths of a simulated second, so a benchmark run at 190 fps and a video at 60 fps mean the same moment; `SimFrames.h`) where the view points (the range: round the six targets, a little off each time; the car scene: launch; the jackhammer: held, under the breaker's chisel, or in first person where the view points; on the street the character walks the breaker over it, a second on each spot, 7 spots a row, 5 rows), and log a line every 120 frames |
-| `KKE_DESTRUCT_SPEED=s[@from[-to]]` | Game speed (the panel's slow motion, 0.02 to 1) for recordings: `0.05` from the start, `0.05@240` from frame 240 on, `0.05@240-600` back to full speed at frame 600. Below 0.35 the bullets themselves show in flight |
-| `KKE_DESTRUCT_HANDCAM=0/1` | A close look at the hands on the breaker's grips, from the side (off by default; the panel's "Close view of the hands"; wins over the side view) |
-| `KKE_DESTRUCT_SIDECAM=0/1` | The camera swings to your side while you hold the breaker, looking at the chisel (on by default; the panel's "Side view while hammering") |
-| `KKE_DESTRUCT_DETONATE=N` | Set the charges (and any C4) off at frame N |
-| `KKE_DESTRUCT_CRANE=m/s` | Run the crane's trolley out by itself |
-| `KKE_DESTRUCT_CAB=1` | In the crane's cab from the start, the camera turning slowly round it (pictures of the third-person crane camera) |
-| `KKE_DESTRUCT_SWING=m/s[@frame]` | At that frame (90 if not given) push the wrecking ball away from the building; it swings out on its rope and back into it at about that speed, about 3.5 s later (7 or more cuts a crater; 5 only taps it). The ball hangs before the middle of a brick panel, and the camera films that wall from the side, close in, so the crater shows (task 144c) |
-| `KKE_DESTRUCT_HITCAM=0` | With `KKE_DESTRUCT_SWING`: keep the normal camera instead of the one on the side the ball hits (`KKE_DESTRUCT_VIEW` also wins over it) |
-| `KKE_DESTRUCT_PROFILE=1` | Log where a frame's CPU time goes (physics step, breakables, meshes, the demo) every 30 frames and on any frame over 8 ms |
-| `KKE_DESTRUCT_HITSCAN=1` | Guns hit at once along the aim (the panel's Hitscan), for comparing with flown bullets |
-| `KKE_DESTRUCT_CONTACTS=1` | Every second: how many bodies are awake and how many contacts were loud enough to be heard (over 0.8 m/s), and the fastest of them (what keeps ringing) |
-| `KKE_DESTRUCT_FRACTURE=0/1` | Real fracture off or on (on by default); 0 also brings back the old voxel pieces, for before/after recordings |
-| `KKE_DESTRUCT_EXACT=0/1` | Exact pieces off or on, whatever FRACTURE says |
-| `KKE_DESTRUCT_FRACTURE_LOG=1` | Log each frame that cuts: hits cut, pieces cut in all, and the time it took |
-| `KKE_DESTRUCT_DEBUG=1` | Log every shot and hit, the hammer's blows, the car's contacts and the buildings' held pieces; every second a 'grip:' line with each palm's distance off its grip (mm, minus = pressed in), the lean and the fingers; in the breach scene, what is in the hole's way and how many of 9 rays at chest and head height get through it |
+| `KHY_DESTRUCT_SCENE=0..9` | Start in that scene: 0, 1, 6, 8 and 9 are the one open field (ball walls, shooting range = the middle and the default, house to breach, materials, fracture pillars: only where you start); 2 crane, 3 implosion, 4 street, 5 car, 7 slab |
+| `KHY_DESTRUCT_PANEL=1` | Start with the panel open (pictures) |
+| `KHY_DESTRUCT_TOOL=0..8` | Ball, pistol, rifle, jackhammer, .50, grenade, C4, impact grenade, sledgehammer (with AUTOFIRE it wins over the tool a scene picks; the sledgehammer takes turns, level then overhead) |
+| `KHY_DESTRUCT_VIEW=x,y,z,tx,ty,tz` | The camera fixed there, looking at the target (for recordings from a chosen side; the tools aim along it) |
+| `KHY_DESTRUCT_AUTOFIRE=N` | Fire every N frames (all the frame numbers here are 60ths of a simulated second, so a benchmark run at 190 fps and a video at 60 fps mean the same moment; `SimFrames.h`) where the view points (the range: round the six targets, a little off each time; the car scene: launch; the jackhammer: held, under the breaker's chisel, or in first person where the view points; on the street the character walks the breaker over it, a second on each spot, 7 spots a row, 5 rows), and log a line every 120 frames |
+| `KHY_DESTRUCT_SPEED=s[@from[-to]]` | Game speed (the panel's slow motion, 0.02 to 1) for recordings: `0.05` from the start, `0.05@240` from frame 240 on, `0.05@240-600` back to full speed at frame 600. Below 0.35 the bullets themselves show in flight |
+| `KHY_DESTRUCT_HANDCAM=0/1` | A close look at the hands on the breaker's grips, from the side (off by default; the panel's "Close view of the hands"; wins over the side view) |
+| `KHY_DESTRUCT_SIDECAM=0/1` | The camera swings to your side while you hold the breaker, looking at the chisel (on by default; the panel's "Side view while hammering") |
+| `KHY_DESTRUCT_DETONATE=N` | Set the charges (and any C4) off at frame N |
+| `KHY_DESTRUCT_CRANE=m/s` | Run the crane's trolley out by itself |
+| `KHY_DESTRUCT_CAB=1` | In the crane's cab from the start, the camera turning slowly round it (pictures of the third-person crane camera) |
+| `KHY_DESTRUCT_SWING=m/s[@frame]` | At that frame (90 if not given) push the wrecking ball away from the building; it swings out on its rope and back into it at about that speed, about 3.5 s later (7 or more cuts a crater; 5 only taps it). The ball hangs before the middle of a brick panel, and the camera films that wall from the side, close in, so the crater shows (task 144c) |
+| `KHY_DESTRUCT_HITCAM=0` | With `KHY_DESTRUCT_SWING`: keep the normal camera instead of the one on the side the ball hits (`KHY_DESTRUCT_VIEW` also wins over it) |
+| `KHY_DESTRUCT_PROFILE=1` | Log where a frame's CPU time goes (physics step, breakables, meshes, the demo) every 30 frames and on any frame over 8 ms |
+| `KHY_DESTRUCT_HITSCAN=1` | Guns hit at once along the aim (the panel's Hitscan), for comparing with flown bullets |
+| `KHY_DESTRUCT_CONTACTS=1` | Every second: how many bodies are awake and how many contacts were loud enough to be heard (over 0.8 m/s), and the fastest of them (what keeps ringing) |
+| `KHY_DESTRUCT_FRACTURE=0/1` | Real fracture off or on (on by default); 0 also brings back the old voxel pieces, for before/after recordings |
+| `KHY_DESTRUCT_EXACT=0/1` | Exact pieces off or on, whatever FRACTURE says |
+| `KHY_DESTRUCT_FRACTURE_LOG=1` | Log each frame that cuts: hits cut, pieces cut in all, and the time it took |
+| `KHY_DESTRUCT_DEBUG=1` | Log every shot and hit, the hammer's blows, the car's contacts and the buildings' held pieces; every second a 'grip:' line with each palm's distance off its grip (mm, minus = pressed in), the lean and the fingers; in the breach scene, what is in the hole's way and how many of 9 rays at chest and head height get through it |
 
 Made from the starter game template (games/template/README.md):
 PlayerModule walks you round, DestructionDemoModule holds the scenes and

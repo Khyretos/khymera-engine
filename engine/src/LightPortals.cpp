@@ -1,11 +1,11 @@
-#include "kke/LightPortals.h"
+#include "khy/LightPortals.h"
 
-#include "kke/Sky.h"
+#include "khy/Sky.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 float portalFormFactor(const LightPortal& portal, const glm::vec3& p, const glm::vec3& n) {
     // Only the room's side sees it.
@@ -49,4 +49,4 @@ glm::vec3 ambientWithPortals(const LightPortals& set, const glm::vec3& p, const 
     return inside ? sky.irradiance(n) * set.leak + light : sky.irradiance(n);
 }
 
-} // namespace kke
+} // namespace khy

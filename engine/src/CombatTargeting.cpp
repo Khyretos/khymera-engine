@@ -1,12 +1,12 @@
-// Credit: see kke/CombatTargeting.h.
-#include "kke/CombatTargeting.h"
+// Credit: see khy/CombatTargeting.h.
+#include "khy/CombatTargeting.h"
 
 #include <glm/gtc/constants.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke::targeting {
+namespace khy::targeting {
 
 namespace {
 
@@ -141,4 +141,4 @@ Approach approach(const glm::vec3& self, const glm::vec3& facing, const glm::vec
     return a;
 }
 
-} // namespace kke::targeting
+} // namespace khy::targeting

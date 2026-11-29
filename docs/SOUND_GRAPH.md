@@ -16,7 +16,7 @@ A sound built from nodes, rendered offline to a mono `SoundBuffer`, played throu
 - Nodes: `const`, `osc` (sine/square/saw/triangle), `noise` (white/pink/brown, `seed`), `env` (attack, decay, sustain, hold,
   release), `scale` (mul, add), `gain`, `mix` (`in` is a list), `filter` (lowpass/highpass/bandpass, cutoff, q), `delay`
   (time, feedback, mix), `distort` (drive), and one `output` (soft limit at the end).
-- `kke::sound::check(json)` names the first problem (unknown node or setting, a link to nothing, a loop, no output, a value out
+- `khy::sound::check(json)` names the first problem (unknown node or setting, a link to nothing, a loop, no output, a value out
   of range); `render(json, rate, seconds, &error)` returns an empty buffer and the reason when the graph is wrong;
   `nodeTypes()` lists every node with its settings and tips (the editor builds its widgets from it); `newGraph(name)` is a plucked tone.
 - Sources: biquad filter coefficients from Robert Bristow-Johnson's "Audio EQ Cookbook" (public domain text); pink noise from Paul
@@ -30,7 +30,7 @@ input dot to take its link away (a setting goes back to a number). A box you cli
 (a slider; `link` lets another node move it; `number` takes the link away), Add a node, Remove node, Undo/Redo, **Play** renders and
 plays it, the wave shows its loudness, **Save** writes the file.
 A wrong edit is refused with the reason in red; nothing changes.
-Picture script: `KKE_EDITOR_SOUND=/tmp/pluck.sound.json KKE_EDITOR_SOUND_STEP=new,add:filter,pick:filter,set:filter.cutoff=1200,set:tone.wave=square,link:shape>filter.cutoff,move:filter=190,150,save` (quote the value: `>` is a shell redirection).
+Picture script: `KHY_EDITOR_SOUND=/tmp/pluck.sound.json KHY_EDITOR_SOUND_STEP=new,add:filter,pick:filter,set:filter.cutoff=1200,set:tone.wave=square,link:shape>filter.cutoff,move:filter=190,150,save` (quote the value: `>` is a shell redirection).
 
 Not done: a live spectrum, sample-based nodes, a
 game call that plays a `.sound.json` by name.

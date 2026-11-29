@@ -1,4 +1,4 @@
-#include "kke/Isolation.h"
+#include "khy/Isolation.h"
 #include "TownRules.h"
 
 #include <nlohmann/json.hpp>
@@ -14,7 +14,7 @@
 #include <sstream>
 #include <utility>
 
-namespace kke_crowd {
+namespace khy_crowd {
 
 namespace {
 
@@ -100,7 +100,7 @@ void dress(RoomRule& room) {
 
 TownRules makeDefaults() {
     TownRules r;
-    // Footprints measured on soucouyant with kke_model_info (2026-11-15, showcase/3d-gameplay/task156c/
+    // Footprints measured on soucouyant with khy_model_info (2026-11-15, showcase/3d-gameplay/task156c/
     // sizes.md): the beds, couch, bookshelf, counters, oven, bath, toilet and basin; the others estimated.
     // POLYGON Town's (packs that share a name are named). Synty's beds and bath are about a fifth over
     // life size, so they may shrink to fit a small room.
@@ -194,7 +194,7 @@ TownRules makeDefaults() {
         { "SM_Prop_LaundryBin_01", 0.0f, 0.45f },  // 1.01 x 0.66 -> 0.45 x 0.30, a laundry basket
         { "SM_Prop_PetBowl_01", 0.0f, 0.66f },     // 0.46 x 0.53 -> 0.30 x 0.35
         // Task 156k: POLYGON Town's big leafy plant, a living room's corner clutter (0.45 x 0.45 rule, a 0.5 m
-        // cell): 0.72 x 0.71, 1.43 high (kke_model_info, PC run 2026-11-15 21:20) -> 0.45 x 0.44, 0.89 high.
+        // cell): 0.72 x 0.71, 1.43 high (khy_model_info, PC run 2026-11-15 21:20) -> 0.45 x 0.44, 0.89 high.
         { "SM_Prop_Plant_02", 0.0f, 0.62f },
         // Task 156j: the rugs stretched to their 1.8 x 1.2 m spot in front of the couch or the bed (FloorPlan.cpp),
         // the bath mat to its 1.0 x 0.6: by one even scale POLYGON Town's own rugs (2.13 x 1.76, 2.36 x 1.54 m,
@@ -541,7 +541,7 @@ bool townRulesFromJson(const std::string& text, TownRules& out, std::string* err
 }
 
 bool loadTownRules(const std::string& path, TownRules& out, std::string* error) {
-    kke::isolation::ifstream f(path);
+    khy::isolation::ifstream f(path);
     if (!f) {
         if (error) *error = path + ": can't be read";
         return false;
@@ -551,4 +551,4 @@ bool loadTownRules(const std::string& path, TownRules& out, std::string* error) 
     return townRulesFromJson(ss.str(), out, error);
 }
 
-} // namespace kke_crowd
+} // namespace khy_crowd

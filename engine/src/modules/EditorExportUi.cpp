@@ -1,21 +1,21 @@
 // Export (task 66, docs/EDITOR.md "Export"): File > Export Game packs one project into a folder and an archive a player
 // downloads and runs. The work is tools/packaging/export_game.py (the same for people, the editor and agents); this
 // window picks the project, the version and where it goes, runs the script on its own and shows each line it prints.
-#include "kke/AssetCatalog.h"
-#include "kke/modules/EditorModule.h"
-#include "kke/Platform.h"
+#include "khy/AssetCatalog.h"
+#include "khy/modules/EditorModule.h"
+#include "khy/Platform.h"
 
 #include "../ExportStatus.h"
 #include "../ProjectList.h"
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorShell.h"
-#include "kke/EditorUi.h"
-#include "kke/Log.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorShell.h"
+#include "khy/EditorUi.h"
+#include "khy/Log.h"
+#include "khy/RuntimeFolder.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <nlohmann/json.hpp>
 
@@ -29,7 +29,7 @@
 #include <string_view>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 namespace fs = std::filesystem;
@@ -79,7 +79,7 @@ struct ExportState {
     bool rebuild = true;
     bool canBuild = true;             // false: no build folder around the programs (a download, an install): they are packed as they came
     bool canCook = true;              // false: no art cooking tool here, so "Include assets" is greyed and off
-    bool soundLibrary = false;        // this PC has the engine's sound library (assets/sounds, or KKE_SOUNDS_DIR)
+    bool soundLibrary = false;        // this PC has the engine's sound library (assets/sounds, or KHY_SOUNDS_DIR)
     bool assets = true;               // on by default: every build ships with all its assets, as a normal release (Kees 2026-11-28); put the art and sounds this game opens inside the folder, cooked (--assets)
     bool console = false;             // Windows: the game opens a debug console with its log (--console); off: one window, log in logs/
     bool manual = false;              // the engine's manual (runtime/manual/) goes in too (--manual); off: a smaller download
@@ -93,7 +93,7 @@ struct ExportState {
     std::vector<std::string> warnings; // the tool's "!! " lines, once each (exportstatus::warning)
     int exitCode = -1;
     bool showResults = false;          // an export just ended: scroll to what came out
-    int shotIn = -1;                  // KKE_EDITOR_EXPORT_SHOT: frames until the picture of the finished window
+    int shotIn = -1;                  // KHY_EDITOR_EXPORT_SHOT: frames until the picture of the finished window
     // The Files list (G122, like Godot's export dialog): every file the chosen game exports, by kind, all ticked at first.
     // Learned from: https://docs.godotengine.org/en/stable/tutorials/export/exporting_projects.html (idea only).
     std::unique_ptr<platform::Process> lister; // export_game.py --list-assets while it runs
@@ -252,7 +252,7 @@ void listProjects(ExportState& s) {
     if (!s.out[0]) std::snprintf(s.out, sizeof s.out, "%s", (s.canBuild ? s.repo / "dist" / "export" : projects::myProjectsFolder() / "exports").string().c_str());
     s.canCook = exportstatus::canCookArt(s.canBuild, s.programs, s.repo);
     {
-        const char* named = std::getenv("KKE_SOUNDS_DIR");
+        const char* named = std::getenv("KHY_SOUNDS_DIR");
         const char* root = assetRootSetting();
         const fs::path sounds = named && *named ? fs::path(named) : (root && *root ? fs::path(root) : s.repo) / "assets" / "sounds";
         std::error_code ec;
@@ -269,21 +269,21 @@ void listProjects(ExportState& s) {
         t.unavailable = exportstatus::unavailableHere(t.arg, s.canBuild, thisPlatform);
         if (!t.unavailable.empty()) t.checked = false;
     }
-    // KKE_EDITOR_EXPORT_ASSETS=0 (tests, pictures, agents): the "Include assets" box unticked (it is ticked by default).
-    if (const char* a = dev::env("KKE_EDITOR_EXPORT_ASSETS"); a && *a) s.assets = *a != '0';
+    // KHY_EDITOR_EXPORT_ASSETS=0 (tests, pictures, agents): the "Include assets" box unticked (it is ticked by default).
+    if (const char* a = dev::env("KHY_EDITOR_EXPORT_ASSETS"); a && *a) s.assets = *a != '0';
     if (!s.canCook) s.assets = false; // what the switch shows is what happens
-    if (const char* c = dev::env("KKE_EDITOR_EXPORT_CONSOLE"); c && *c && *c != '0') s.console = true; // the "Show debug console" box ticked
-    // KKE_EDITOR_EXPORT_MANUAL=1 (tests, pictures, agents): the "Include engine manual" box ticked.
-    if (const char* m = dev::env("KKE_EDITOR_EXPORT_MANUAL"); m && *m && *m != '0') s.manual = true;
-    // KKE_EDITOR_EXPORT_LOOSE=1 (tests, pictures, agents): the "Allow loose, extractable assets" box ticked.
-    if (const char* l = dev::env("KKE_EDITOR_EXPORT_LOOSE"); l && *l && *l != '0') s.loose = true;
+    if (const char* c = dev::env("KHY_EDITOR_EXPORT_CONSOLE"); c && *c && *c != '0') s.console = true; // the "Show debug console" box ticked
+    // KHY_EDITOR_EXPORT_MANUAL=1 (tests, pictures, agents): the "Include engine manual" box ticked.
+    if (const char* m = dev::env("KHY_EDITOR_EXPORT_MANUAL"); m && *m && *m != '0') s.manual = true;
+    // KHY_EDITOR_EXPORT_LOOSE=1 (tests, pictures, agents): the "Allow loose, extractable assets" box ticked.
+    if (const char* l = dev::env("KHY_EDITOR_EXPORT_LOOSE"); l && *l && *l != '0') s.loose = true;
     if (!s.canCook) s.loose = true; // no cooking tool: the files can only go in loose
-    // KKE_EDITOR_EXPORT_FOR=host,windows,android (tests, pictures, agents): which "Build for" rows are ticked.
-    if (const char* to = dev::env("KKE_EDITOR_EXPORT_FOR"); to && *to) {
+    // KHY_EDITOR_EXPORT_FOR=host,windows,android (tests, pictures, agents): which "Build for" rows are ticked.
+    if (const char* to = dev::env("KHY_EDITOR_EXPORT_FOR"); to && *to) {
         const std::string wanted = std::string(",") + to + ",";
         for (Target& t : s.targets) t.checked = t.can() && wanted.find(std::string(",") + t.arg + ",") != std::string::npos;
     }
-    // The project this editor was opened on (currentProjectFolder: KKE_PROJECT_DIR, else the project whose program is
+    // The project this editor was opened on (currentProjectFolder: KHY_PROJECT_DIR, else the project whose program is
     // running), else the one exported last, wherever its folder is; else none: never another game in their place.
     const fs::path open = currentProjectFolder();
     s.pick = projects::exportChoice(s.list, open, lastExported(), s.programs);
@@ -292,10 +292,10 @@ void listProjects(ExportState& s) {
         std::rotate(s.list.begin(), s.list.begin() + s.pick, s.list.begin() + s.pick + 1);
         s.pick = 0;
     }
-    // KKE_EDITOR_EXPORT_REBUILD=0 (tests, pictures, agents): "Build it first" unticked (a container build tree cannot be built from here).
-    if (const char* r = dev::env("KKE_EDITOR_EXPORT_REBUILD"); r && std::string_view(r) == "0") s.rebuild = false;
-    // KKE_EDITOR_EXPORT_GAME=my_game (tests, pictures, agents): the project the Game list starts on.
-    if (const char* g = dev::env("KKE_EDITOR_EXPORT_GAME"); g && *g)
+    // KHY_EDITOR_EXPORT_REBUILD=0 (tests, pictures, agents): "Build it first" unticked (a container build tree cannot be built from here).
+    if (const char* r = dev::env("KHY_EDITOR_EXPORT_REBUILD"); r && std::string_view(r) == "0") s.rebuild = false;
+    // KHY_EDITOR_EXPORT_GAME=my_game (tests, pictures, agents): the project the Game list starts on.
+    if (const char* g = dev::env("KHY_EDITOR_EXPORT_GAME"); g && *g)
         for (size_t i = 0; i < s.list.size(); ++i)
             if (s.list[i].name == g) s.pick = int(i);
 }
@@ -509,15 +509,15 @@ bool startExport(ExportState& s, std::string* why) {
 void EditorModule::exportWindow() {
     ExportState& s = exportState();
     readOutput(s); // a running export keeps going with the window closed
-    // KKE_EDITOR_EXPORT_SHOT=file.png (pictures): once the export has finished, a picture of the window, then the game quits.
+    // KHY_EDITOR_EXPORT_SHOT=file.png (pictures): once the export has finished, a picture of the window, then the game quits.
     // A frame number came too early on a fast PC (still packing at frame 900); the end of the export doesn't.
     if (s.shotIn > 0 && --s.shotIn == 0) {
         s.shotIn = -1;
-        if (const char* shot = dev::env("KKE_EDITOR_EXPORT_SHOT"); shot && *shot && m_app) {
+        if (const char* shot = dev::env("KHY_EDITOR_EXPORT_SHOT"); shot && *shot && m_app) {
             Application* app = m_app;
             app->saveScreenshot(shot, [app, path = std::string(shot)](bool ok, const std::string& error) {
-                if (ok) log::get("Editor")->info("KKE_EDITOR_EXPORT_SHOT: {}", path);
-                else log::get("Editor")->error("KKE_EDITOR_EXPORT_SHOT: {}", error);
+                if (ok) log::get("Editor")->info("KHY_EDITOR_EXPORT_SHOT: {}", path);
+                else log::get("Editor")->error("KHY_EDITOR_EXPORT_SHOT: {}", error);
                 app->window().requestClose();
             });
         }
@@ -554,7 +554,7 @@ void EditorModule::exportWindow() {
     }
     if (s.list.empty()) {
         gui::pushTextWrapPos(0.0f);
-        gui::textDisabled(s.repo.empty() ? "The engine's source folder was not found next to this program (KKE_REPO names it): export runs its "
+        gui::textDisabled(s.repo.empty() ? "The engine's source folder was not found next to this program (KHY_REPO names it): export runs its "
                                              "tools/packaging/export_game.py."
                                            : "No game or demo was found next to this program.");
         gui::popTextWrapPos();
@@ -735,9 +735,9 @@ void EditorModule::exportWindow() {
         gui::beginDisabled(!s.canCook);
         ui::toggle(tb::Photo, "Include assets", &s.assets,
                    s.canCook ? "Put the Synty art, animations and sounds this game really uses inside its folder, cooked so only this game reads them, and "
-                               "nothing it does not use (a few hundred MB, not the whole packs). Pack art needs your packs (assets/synty, or KKE_ASSETS_DIR). Private: "
+                               "nothing it does not use (a few hundred MB, not the whole packs). Pack art needs your packs (assets/synty, or KHY_ASSETS_DIR). Private: "
                                "send the folder to friends, never publish it."
-                             : "Packing art needs the engine's cooking tool (tools/kke_cook), which a download or an install leaves out. Export from an "
+                             : "Packing art needs the engine's cooking tool (tools/khy_cook), which a download or an install leaves out. Export from an "
                                "engine built from source to put pack art inside (docs/COOKED_ART.md).");
         gui::endDisabled();
         gui::sameLine();
@@ -831,4 +831,4 @@ void EditorModule::exportWindow() {
     gui::end();
 }
 
-} // namespace kke
+} // namespace khy

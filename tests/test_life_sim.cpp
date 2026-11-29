@@ -1,7 +1,7 @@
-#include "kke/BigCrowd.h"
-#include "kke/Index.h"
-#include "kke/LifeSim.h"
-#include "kke/TaskPool.h"
+#include "khy/BigCrowd.h"
+#include "khy/Index.h"
+#include "khy/LifeSim.h"
+#include "khy/TaskPool.h"
 
 #include "TownLayout.h"
 #include "TownLife.h"
@@ -23,10 +23,10 @@ namespace {
 
 // A small town: a 5 x 5 grid of walkway corners 20 m apart, a crossing in the middle.
 struct SmallTown {
-    kke::CrowdWalkMap map;
-    std::vector<kke::CrowdSpot> spots;
-    std::vector<kke::LifePlace> places;
-    std::vector<kke::LifeJobSlot> jobs;
+    khy::CrowdWalkMap map;
+    std::vector<khy::CrowdSpot> spots;
+    std::vector<khy::LifePlace> places;
+    std::vector<khy::LifeJobSlot> jobs;
     int plaza = -1, office = -1, post = -1;
 };
 
@@ -36,23 +36,23 @@ SmallTown smallTown() {
     std::vector<uint32_t> id(static_cast<size_t>(n * n));
     for (int z = 0; z < n; ++z)
         for (int x = 0; x < n; ++x)
-            id[kke::toIndex(z * n + x)] = t.map.addNode(glm::vec3(static_cast<float>(x) * 20.0f, 0.0f, static_cast<float>(z) * 20.0f), 3.0f);
+            id[khy::toIndex(z * n + x)] = t.map.addNode(glm::vec3(static_cast<float>(x) * 20.0f, 0.0f, static_cast<float>(z) * 20.0f), 3.0f);
     for (int z = 0; z < n; ++z)
         for (int x = 0; x < n; ++x) {
-            if (x + 1 < n) t.map.link(id[kke::toIndex(z * n + x)], id[kke::toIndex(z * n + x + 1)], (z == 2 && x == 1) ? 0 : -1);
-            if (z + 1 < n) t.map.link(id[kke::toIndex(z * n + x)], id[kke::toIndex((z + 1) * n + x)]);
+            if (x + 1 < n) t.map.link(id[khy::toIndex(z * n + x)], id[khy::toIndex(z * n + x + 1)], (z == 2 && x == 1) ? 0 : -1);
+            if (z + 1 < n) t.map.link(id[khy::toIndex(z * n + x)], id[khy::toIndex((z + 1) * n + x)]);
         }
-    auto node = [&](int x, int z) { return id[kke::toIndex(z * n + x)]; };
-    auto place = [&](const char* name, kke::LifePlaceKind kind, uint32_t at) {
-        kke::LifePlace p;
+    auto node = [&](int x, int z) { return id[khy::toIndex(z * n + x)]; };
+    auto place = [&](const char* name, khy::LifePlaceKind kind, uint32_t at) {
+        khy::LifePlace p;
         p.name = name;
         p.kind = kind;
         p.node = at;
         t.places.push_back(p);
         return static_cast<int>(t.places.size() - 1);
     };
-    auto job = [&](int at, kke::LifeJob j, int start, int end, uint8_t days, int count) {
-        kke::LifeJobSlot s;
+    auto job = [&](int at, khy::LifeJob j, int start, int end, uint8_t days, int count) {
+        khy::LifeJobSlot s;
         s.place = static_cast<uint32_t>(at);
         s.job = j;
         s.start = start;
@@ -63,60 +63,60 @@ SmallTown smallTown() {
     };
     // Homes round the edge: 6 x 12 households of up to 4: room for everyone.
     for (int k = 0; k < 6; ++k) {
-        const int h = place("Flats", kke::LifePlaceKind::Home, node(k % 5, k < 5 ? 0 : 4));
+        const int h = place("Flats", khy::LifePlaceKind::Home, node(k % 5, k < 5 ? 0 : 4));
         t.places[static_cast<size_t>(h)].homes = 16;
     }
-    const int shop = place("Shop", kke::LifePlaceKind::Shop, node(1, 1));
+    const int shop = place("Shop", khy::LifePlaceKind::Shop, node(1, 1));
     t.places[static_cast<size_t>(shop)].opens = 9 * 60;
     t.places[static_cast<size_t>(shop)].closes = 18 * 60;
-    const int bakery = place("Bakery", kke::LifePlaceKind::Bakery, node(3, 1));
+    const int bakery = place("Bakery", khy::LifePlaceKind::Bakery, node(3, 1));
     t.places[static_cast<size_t>(bakery)].opens = 7 * 60;
     t.places[static_cast<size_t>(bakery)].closes = 15 * 60;
-    const int cafe = place("Cafe", kke::LifePlaceKind::Cafe, node(1, 3));
+    const int cafe = place("Cafe", khy::LifePlaceKind::Cafe, node(1, 3));
     t.places[static_cast<size_t>(cafe)].opens = 7 * 60;
     t.places[static_cast<size_t>(cafe)].closes = 23 * 60;
-    t.office = place("Office", kke::LifePlaceKind::Office, node(3, 3));
-    place("Park", kke::LifePlaceKind::Park, node(4, 2));
+    t.office = place("Office", khy::LifePlaceKind::Office, node(3, 3));
+    place("Park", khy::LifePlaceKind::Park, node(4, 2));
     t.places.back().outdoor = true;
-    t.plaza = place("Plaza", kke::LifePlaceKind::Plaza, node(2, 2));
+    t.plaza = place("Plaza", khy::LifePlaceKind::Plaza, node(2, 2));
     t.places.back().outdoor = true;
-    place("Bus stop", kke::LifePlaceKind::BusStop, node(0, 2));
+    place("Bus stop", khy::LifePlaceKind::BusStop, node(0, 2));
     // The plaza: the busker's pitch (staff only), the audience (only while the busker plays), two tables.
-    kke::CrowdSpot pitch;
+    khy::CrowdSpot pitch;
     pitch.pos = glm::vec3(40.0f, 0.0f, 43.0f);
-    pitch.action = kke::CrowdAction::Dance;
+    pitch.action = khy::CrowdAction::Dance;
     pitch.staffOnly = true;
     t.spots.push_back(pitch);
     t.post = 0;
-    kke::CrowdSpot audience;
+    khy::CrowdSpot audience;
     audience.pos = glm::vec3(40.0f, 0.0f, 38.0f);
-    audience.action = kke::CrowdAction::Cheer;
+    audience.action = khy::CrowdAction::Cheer;
     audience.spread = 2.0f;
     audience.capacity = 8;
     audience.needs = 0;
     t.spots.push_back(audience);
     for (int k = 0; k < 2; ++k) {
-        kke::CrowdSpot table;
+        khy::CrowdSpot table;
         table.pos = glm::vec3(36.0f + 8.0f * static_cast<float>(k), 0.0f, 37.0f);
-        table.action = kke::CrowdAction::SitTalk;
+        table.action = khy::CrowdAction::SitTalk;
         table.capacity = 1;
         t.spots.push_back(table);
         t.places[static_cast<size_t>(t.plaza)].seats.push_back(static_cast<int>(t.spots.size() - 1));
     }
     t.places[static_cast<size_t>(t.plaza)].post = t.post;
-    job(shop, kke::LifeJob::ShopAssistant, 9 * 60, 18 * 60, 0x3F, 3);
-    job(bakery, kke::LifeJob::Baker, 6 * 60, 14 * 60, 0x3F, 2);
-    job(cafe, kke::LifeJob::CafeStaff, 15 * 60, 23 * 60, 0x7F, 2);
-    job(t.office, kke::LifeJob::OfficeWorker, 9 * 60, 17 * 60, 0x1F, 60);
-    job(t.plaza, kke::LifeJob::Busker, 12 * 60, 19 * 60, 0x7F, 1);
-    job(0, kke::LifeJob::Sweeper, 6 * 60, 14 * 60, 0x7F, 2);
+    job(shop, khy::LifeJob::ShopAssistant, 9 * 60, 18 * 60, 0x3F, 3);
+    job(bakery, khy::LifeJob::Baker, 6 * 60, 14 * 60, 0x3F, 2);
+    job(cafe, khy::LifeJob::CafeStaff, 15 * 60, 23 * 60, 0x7F, 2);
+    job(t.office, khy::LifeJob::OfficeWorker, 9 * 60, 17 * 60, 0x1F, 60);
+    job(t.plaza, khy::LifeJob::Busker, 12 * 60, 19 * 60, 0x7F, 1);
+    job(0, khy::LifeJob::Sweeper, 6 * 60, 14 * 60, 0x7F, 2);
     return t;
 }
 
 struct World {
     SmallTown layout = smallTown();
-    kke::CrowdTown town;
-    kke::LifeSim life;
+    khy::CrowdTown town;
+    khy::LifeSim life;
     explicit World(uint64_t seed = 7, float hour = 3.0f, uint32_t people = 200) {
         town.setMap(layout.map);
         town.setSpots(layout.spots);
@@ -126,7 +126,7 @@ struct World {
         life.populate(town, seed, 0, hour);
     }
     // Real seconds at 30 ticks a second.
-    void run(float seconds, kke::TaskPool* pool = nullptr) {
+    void run(float seconds, khy::TaskPool* pool = nullptr) {
         const int ticks = static_cast<int>(seconds * 30.0f);
         for (int k = 0; k < ticks; ++k) {
             life.step(1.0f / 30.0f, town);
@@ -134,9 +134,9 @@ struct World {
         }
     }
     // Until the town's clock reads `hour` (today or on a later day).
-    void runTo(float hour, kke::TaskPool* pool = nullptr) {
-        double m = std::floor(life.minutes() / kke::kLifeDay) * kke::kLifeDay + static_cast<double>(hour) * 60.0;
-        if (m <= life.minutes()) m += kke::kLifeDay;
+    void runTo(float hour, khy::TaskPool* pool = nullptr) {
+        double m = std::floor(life.minutes() / khy::kLifeDay) * khy::kLifeDay + static_cast<double>(hour) * 60.0;
+        if (m <= life.minutes()) m += khy::kLifeDay;
         while (life.minutes() < m) {
             life.step(1.0f / 30.0f, town);
             town.step(1.0f / 30.0f, pool);
@@ -151,46 +151,46 @@ TEST(LifeSim, EveryoneLivesSomewhereAndTheJobsAreTaken) {
     ASSERT_EQ(w.life.size(), 200u);
     std::vector<int> taken(w.layout.jobs.size(), 0);
     int retired = 0, outOfTown = 0;
-    for (const kke::LifeResident& r : w.life.residents()) {
+    for (const khy::LifeResident& r : w.life.residents()) {
         ASSERT_GE(r.home, 0);
-        EXPECT_EQ(w.life.places()[static_cast<size_t>(r.home)].kind, kke::LifePlaceKind::Home);
+        EXPECT_EQ(w.life.places()[static_cast<size_t>(r.home)].kind, khy::LifePlaceKind::Home);
         EXPECT_GT(r.steps, 2u);
         // A plan is a day: in order, starts asleep and ends asleep.
-        EXPECT_EQ(r.plan[0].what, kke::LifeActivity::Sleep);
-        EXPECT_EQ(r.plan[r.steps - 1].what, kke::LifeActivity::Sleep);
+        EXPECT_EQ(r.plan[0].what, khy::LifeActivity::Sleep);
+        EXPECT_EQ(r.plan[r.steps - 1].what, khy::LifeActivity::Sleep);
         for (uint8_t k = 0; k + 1 < r.steps; ++k) {
             EXPECT_LT(r.plan[k].start, r.plan[k + 1].start);
             EXPECT_EQ(r.plan[k].end, r.plan[k + 1].start);
         }
-        retired += r.job == kke::LifeJob::Retired;
-        outOfTown += r.job == kke::LifeJob::OutOfTown;
+        retired += r.job == khy::LifeJob::Retired;
+        outOfTown += r.job == khy::LifeJob::OutOfTown;
         for (size_t s = 0; s < w.layout.jobs.size(); ++s)
-            if (w.layout.jobs[s].job == r.job && (r.job == kke::LifeJob::Sweeper || static_cast<uint32_t>(r.work) == w.layout.jobs[s].place)) ++taken[s];
+            if (w.layout.jobs[s].job == r.job && (r.job == khy::LifeJob::Sweeper || static_cast<uint32_t>(r.work) == w.layout.jobs[s].place)) ++taken[s];
     }
     for (size_t s = 0; s < w.layout.jobs.size(); ++s) EXPECT_EQ(taken[s], w.layout.jobs[s].count) << "job slot " << s;
     EXPECT_GT(retired, 10);
     EXPECT_GT(outOfTown, 0);
     // At 3 in the morning everyone is indoors and nobody is drawn.
-    const kke::LifeCensus c = w.life.census();
+    const khy::LifeCensus c = w.life.census();
     EXPECT_EQ(c.inside, 200u);
     for (size_t i = 0; i < w.town.size(); ++i) EXPECT_TRUE(w.town.hidden(i));
-    std::vector<kke::CrowdAgentGpu> gpu;
+    std::vector<khy::CrowdAgentGpu> gpu;
     w.town.write(gpu, 1.0f);
-    for (const kke::CrowdAgentGpu& g : gpu) EXPECT_LT(g.spare, 0.0f);
+    for (const khy::CrowdAgentGpu& g : gpu) EXPECT_LT(g.spare, 0.0f);
 }
 
 TEST(LifeSim, AWorkingDay) {
     World w; // Monday, 03:00
     w.runTo(8.5f);
-    const kke::LifeCensus rush = w.life.census();
+    const khy::LifeCensus rush = w.life.census();
     EXPECT_GT(rush.walking, 10u) << "people on their way at half past eight";
     w.runTo(10.5f);
     // Office workers are at the office mid-morning.
     int office = 0, there = 0;
-    for (const kke::LifeResident& r : w.life.residents()) {
-        if (r.job != kke::LifeJob::OfficeWorker) continue;
+    for (const khy::LifeResident& r : w.life.residents()) {
+        if (r.job != khy::LifeJob::OfficeWorker) continue;
         ++office;
-        there += r.where == kke::LifeResident::Where::Inside && r.at == w.layout.office;
+        there += r.where == khy::LifeResident::Where::Inside && r.at == w.layout.office;
     }
     ASSERT_GT(office, 40);
     EXPECT_GT(there, office * 8 / 10);
@@ -198,18 +198,18 @@ TEST(LifeSim, AWorkingDay) {
     w.runTo(13.0f);
     EXPECT_TRUE(w.town.spotTaken(w.layout.post));
     int busking = 0;
-    for (const kke::LifeResident& r : w.life.residents())
-        busking += r.job == kke::LifeJob::Busker && r.where == kke::LifeResident::Where::AtPost;
+    for (const khy::LifeResident& r : w.life.residents())
+        busking += r.job == khy::LifeJob::Busker && r.where == khy::LifeResident::Where::AtPost;
     EXPECT_EQ(busking, 1);
     // Errands go to places that are open then.
-    for (const kke::LifeResident& r : w.life.residents())
+    for (const khy::LifeResident& r : w.life.residents())
         for (uint8_t k = 0; k < r.steps; ++k) {
-            if (r.plan[k].what != kke::LifeActivity::Shopping || r.plan[k].place < 0) continue;
-            EXPECT_TRUE(w.life.places()[static_cast<size_t>(r.plan[k].place)].openAt((r.plan[k].start + kke::kLifeDayStart) % kke::kLifeDay + 10));
+            if (r.plan[k].what != khy::LifeActivity::Shopping || r.plan[k].place < 0) continue;
+            EXPECT_TRUE(w.life.places()[static_cast<size_t>(r.plan[k].place)].openAt((r.plan[k].start + khy::kLifeDayStart) % khy::kLifeDay + 10));
         }
     // Late at night the streets are empty again.
     w.runTo(3.5f);
-    const kke::LifeCensus night = w.life.census();
+    const khy::LifeCensus night = w.life.census();
     EXPECT_GT(night.inside, 190u);
     EXPECT_EQ(w.life.day(), 1);
 }
@@ -230,32 +230,32 @@ TEST(LifeSim, CottagesAndTheFarm) {
         }();
         trail.push_back(last);
     }
-    kke::LifePlace cottage;
+    khy::LifePlace cottage;
     cottage.name = "Cottage A";
-    cottage.kind = kke::LifePlaceKind::Home;
+    cottage.kind = khy::LifePlaceKind::Home;
     cottage.node = trail[9];
     cottage.homes = 1;
     cottage.first = true;
     t.places.push_back(cottage);
     const int cottageAt = static_cast<int>(t.places.size() - 1);
-    kke::CrowdSpot paddock;
+    khy::CrowdSpot paddock;
     paddock.pos = glm::vec3(206.0f, 0.0f, 84.0f);
     paddock.spread = 6.0f;
     paddock.capacity = 4;
     paddock.staffOnly = true;
     t.spots.push_back(paddock);
-    kke::LifePlace farm;
+    khy::LifePlace farm;
     farm.name = "the farm";
-    farm.kind = kke::LifePlaceKind::Farm;
+    farm.kind = khy::LifePlaceKind::Farm;
     farm.node = trail.back();
     farm.outdoor = true;
     farm.opens = 5 * 60;
     farm.closes = 20 * 60;
     farm.post = static_cast<int>(t.spots.size() - 1);
     t.places.push_back(farm);
-    kke::LifeJobSlot farmers;
+    khy::LifeJobSlot farmers;
     farmers.place = static_cast<uint32_t>(t.places.size() - 1);
-    farmers.job = kke::LifeJob::Farmer;
+    farmers.job = khy::LifeJob::Farmer;
     farmers.start = 6 * 60;
     farmers.end = 14 * 60;
     farmers.days = 0x7F;
@@ -263,7 +263,7 @@ TEST(LifeSim, CottagesAndTheFarm) {
     t.jobs.push_back(farmers);
 
     auto hill = [](float x, float z) { return 0.05f * std::max(0.0f, x - 82.0f) + 0.0f * z; };
-    kke::CrowdTown town;
+    khy::CrowdTown town;
     town.setMap(t.map);
     town.setSpots(t.spots);
     town.setGround([&](float x, float z, float& y) {
@@ -272,16 +272,16 @@ TEST(LifeSim, CottagesAndTheFarm) {
         return true;
     });
     town.populate(400, { 2, 3 }, 5);
-    kke::LifeSim life;
+    khy::LifeSim life;
     life.setPlaces(t.places, t.jobs);
     life.settings().timeScale = 30.0f;
     life.populate(town, 5, 0, 5.0f);
     int cottagers = 0;
-    for (const kke::LifeResident& r : life.residents()) cottagers += r.home == cottageAt;
+    for (const khy::LifeResident& r : life.residents()) cottagers += r.home == cottageAt;
     EXPECT_GE(cottagers, 1); // lived in, though the flats are full
     float highest = 0.0f;
     bool onTheHill = true;
-    std::vector<kke::CrowdAgentGpu> gpu;
+    std::vector<khy::CrowdAgentGpu> gpu;
     while (life.hour() < 9.0f) {
         life.step(1.0f / 30.0f, town);
         town.step(1.0f / 30.0f, nullptr);
@@ -298,17 +298,17 @@ TEST(LifeSim, CottagesAndTheFarm) {
     EXPECT_TRUE(onTheHill);
     EXPECT_GT(highest, 3.0f); // someone went up the trail
     int atPost = 0;
-    for (const kke::LifeResident& r : life.residents()) atPost += r.job == kke::LifeJob::Farmer && r.where == kke::LifeResident::Where::AtPost;
+    for (const khy::LifeResident& r : life.residents()) atPost += r.job == khy::LifeJob::Farmer && r.where == khy::LifeResident::Where::AtPost;
     EXPECT_EQ(atPost, 2);
-    EXPECT_STREQ(kke::lifeJobName(kke::LifeJob::Farmer), "farmer");
+    EXPECT_STREQ(khy::lifeJobName(khy::LifeJob::Farmer), "farmer");
 }
 
 TEST(LifeSim, FurnishedPlacesKeepTheirPeopleInSight) {
     // A cottage with two beds and a couch, and the cafe with a counter and two chairs: the people in
     // them are drawn there (at the spots, on the floor's height), not hidden at the door.
     SmallTown t = smallTown();
-    auto inside = [&](glm::vec3 pos, kke::CrowdAction action, int capacity = 1, float spread = 0.0f) {
-        kke::CrowdSpot s;
+    auto inside = [&](glm::vec3 pos, khy::CrowdAction action, int capacity = 1, float spread = 0.0f) {
+        khy::CrowdSpot s;
         s.pos = pos;
         s.action = action;
         s.capacity = capacity;
@@ -318,37 +318,37 @@ TEST(LifeSim, FurnishedPlacesKeepTheirPeopleInSight) {
         t.spots.push_back(s);
         return static_cast<int>(t.spots.size() - 1);
     };
-    kke::LifePlace cottage;
+    khy::LifePlace cottage;
     cottage.name = "Cottage A";
-    cottage.kind = kke::LifePlaceKind::Home;
+    cottage.kind = khy::LifePlaceKind::Home;
     cottage.node = 24; // the corner (80, 0, 80)
     cottage.homes = 1;
     cottage.first = true;
     cottage.interior = true;
-    for (float x : { 84.0f, 85.0f }) cottage.beds.push_back(inside(glm::vec3(x, 1.8f, 84.0f), kke::CrowdAction::Sleep));
-    for (float x : { 84.0f, 84.6f, 85.2f }) cottage.seats.push_back(inside(glm::vec3(x, 1.0f, 86.0f), kke::CrowdAction::Sit));
+    for (float x : { 84.0f, 85.0f }) cottage.beds.push_back(inside(glm::vec3(x, 1.8f, 84.0f), khy::CrowdAction::Sleep));
+    for (float x : { 84.0f, 84.6f, 85.2f }) cottage.seats.push_back(inside(glm::vec3(x, 1.0f, 86.0f), khy::CrowdAction::Sit));
     t.places.push_back(cottage);
     const int cottageAt = static_cast<int>(t.places.size() - 1);
     int cafeAt = -1;
     for (size_t p = 0; p < t.places.size(); ++p)
-        if (t.places[p].kind == kke::LifePlaceKind::Cafe) cafeAt = static_cast<int>(p);
+        if (t.places[p].kind == khy::LifePlaceKind::Cafe) cafeAt = static_cast<int>(p);
     ASSERT_GE(cafeAt, 0);
-    kke::LifePlace& cafe = t.places[static_cast<size_t>(cafeAt)];
+    khy::LifePlace& cafe = t.places[static_cast<size_t>(cafeAt)];
     cafe.interior = true;
-    cafe.post = inside(glm::vec3(18.0f, 0.0f, 58.0f), kke::CrowdAction::Idle, 2, 0.8f);
-    for (float x : { 17.0f, 19.0f }) cafe.seats.push_back(inside(glm::vec3(x, 0.0f, 61.0f), kke::CrowdAction::Sit));
+    cafe.post = inside(glm::vec3(18.0f, 0.0f, 58.0f), khy::CrowdAction::Idle, 2, 0.8f);
+    for (float x : { 17.0f, 19.0f }) cafe.seats.push_back(inside(glm::vec3(x, 0.0f, 61.0f), khy::CrowdAction::Sit));
 
-    kke::CrowdTown town;
+    khy::CrowdTown town;
     town.setMap(t.map);
     town.setSpots(t.spots);
     town.populate(200, { 2, 3 }, 9);
-    kke::LifeSim life;
+    khy::LifeSim life;
     life.setPlaces(t.places, t.jobs);
     life.settings().timeScale = 30.0f;
     life.populate(town, 9, 0, 3.0f);
     auto step = [&](float hour) {
-        double m = std::floor(life.minutes() / kke::kLifeDay) * kke::kLifeDay + static_cast<double>(hour) * 60.0;
-        if (m <= life.minutes()) m += kke::kLifeDay;
+        double m = std::floor(life.minutes() / khy::kLifeDay) * khy::kLifeDay + static_cast<double>(hour) * 60.0;
+        if (m <= life.minutes()) m += khy::kLifeDay;
         while (life.minutes() < m) {
             life.step(1.0f / 30.0f, town);
             town.step(1.0f / 30.0f, nullptr);
@@ -360,17 +360,17 @@ TEST(LifeSim, FurnishedPlacesKeepTheirPeopleInSight) {
     // 03:00: the cottage's people asleep in its beds (those beyond two in another room).
     int inBed = 0, out = 0, family = 0;
     for (size_t i = 0; i < life.size(); ++i) {
-        const kke::LifeResident& r = life.residents()[i];
+        const khy::LifeResident& r = life.residents()[i];
         if (r.home != cottageAt) continue;
         ++family;
-        ASSERT_EQ(r.where, kke::LifeResident::Where::Inside);
+        ASSERT_EQ(r.where, khy::LifeResident::Where::Inside);
         if (town.hidden(i)) {
             ++out;
             continue;
         }
-        const kke::CrowdTown::Walker& w = town.walkers()[i];
+        const khy::CrowdTown::Walker& w = town.walkers()[i];
         EXPECT_TRUE(isOneOf(w.spot, cottage.beds)) << i;
-        EXPECT_EQ(w.state, kke::CrowdTown::AtSpot);
+        EXPECT_EQ(w.state, khy::CrowdTown::AtSpot);
         EXPECT_NEAR(w.pos.y, 1.8f, 1e-4f); // on the mattress
         ++inBed;
     }
@@ -386,15 +386,15 @@ TEST(LifeSim, FurnishedPlacesKeepTheirPeopleInSight) {
     step(21.0f);
     int staff = 0, behind = 0, asleep = 0, awake = 0, inBeds = 0, onSeats = 0;
     for (size_t i = 0; i < life.size(); ++i) {
-        const kke::LifeResident& r = life.residents()[i];
-        if (r.where != kke::LifeResident::Where::Inside) continue;
-        if (r.at == cafeAt && r.job == kke::LifeJob::CafeStaff) {
+        const khy::LifeResident& r = life.residents()[i];
+        if (r.where != khy::LifeResident::Where::Inside) continue;
+        if (r.at == cafeAt && r.job == khy::LifeJob::CafeStaff) {
             ++staff;
             behind += spotOf(i) == cafe.post && !town.hidden(i);
         }
         if (r.at == cottageAt) {
             // Early to bed: a bed (both taken: another room); else the couch.
-            if (r.plan[r.step].what == kke::LifeActivity::Sleep) {
+            if (r.plan[r.step].what == khy::LifeActivity::Sleep) {
                 ++asleep;
                 inBeds += isOneOf(spotOf(i), cottage.beds) && !town.hidden(i);
             } else {
@@ -410,33 +410,33 @@ TEST(LifeSim, FurnishedPlacesKeepTheirPeopleInSight) {
     EXPECT_EQ(onSeats, std::min(awake, 3));
     // Out of the door: the seat is free again for the next one.
     for (size_t i = 0; i < life.size(); ++i)
-        if (life.residents()[i].at == cottageAt && life.residents()[i].where == kke::LifeResident::Where::Inside && spotOf(i) >= 0) {
+        if (life.residents()[i].at == cottageAt && life.residents()[i].where == khy::LifeResident::Where::Inside && spotOf(i) >= 0) {
             town.show(i, cottage.node);
             EXPECT_LT(town.walkers()[i].spot, 0);
             break;
         }
     // A save keeps them where they are.
-    kke::CrowdTown again;
+    khy::CrowdTown again;
     again.setMap(t.map);
     again.setSpots(t.spots);
     again.populate(200, { 2, 3 }, 9);
-    kke::LifeSim loaded;
+    khy::LifeSim loaded;
     loaded.setPlaces(t.places, t.jobs);
     std::string error;
     ASSERT_TRUE(loaded.load(life.save(), again, &error)) << error;
     int drawnInside = 0;
     for (size_t i = 0; i < loaded.size(); ++i)
-        drawnInside += loaded.residents()[i].where == kke::LifeResident::Where::Inside && !again.hidden(i) && again.walkers()[i].spot >= 0;
+        drawnInside += loaded.residents()[i].where == khy::LifeResident::Where::Inside && !again.hidden(i) && again.walkers()[i].spot >= 0;
     EXPECT_GE(drawnInside, 2);
 }
 
 TEST(LifeSim, SameSeedSameTown) {
-    auto run = [](kke::TaskPool* pool) {
+    auto run = [](khy::TaskPool* pool) {
         World w(11, 6.0f);
         w.run(240.0f, pool); // two hours of town time
         return std::make_pair(w.life.stateHash(), w.town.stateHash());
     };
-    kke::TaskPool pool(4);
+    khy::TaskPool pool(4);
     const auto a = run(nullptr), b = run(&pool);
     EXPECT_EQ(a.first, b.first);
     EXPECT_EQ(a.second, b.second);
@@ -456,7 +456,7 @@ TEST(LifeSim, SavesAndLoads) {
     EXPECT_EQ(fresh.life.clockText(), w.life.clockText());
     // Whoever is indoors is hidden; whoever is out is drawn.
     for (size_t i = 0; i < fresh.life.size(); ++i)
-        EXPECT_EQ(fresh.town.hidden(i), fresh.life.residents()[i].where == kke::LifeResident::Where::Inside) << i;
+        EXPECT_EQ(fresh.town.hidden(i), fresh.life.residents()[i].where == khy::LifeResident::Where::Inside) << i;
     // Carries on from there.
     fresh.run(30.0f);
     EXPECT_GT(fresh.life.minutes(), w.life.minutes());
@@ -475,8 +475,8 @@ TEST(LifeSim, JumpsToAnHour) {
     w.life.jumpTo(9.0f, w.town); // the next 9 o'clock: tomorrow's
     EXPECT_EQ(w.life.day(), 1);
     int working = 0;
-    for (const kke::LifeResident& r : w.life.residents())
-        working += r.where == kke::LifeResident::Where::Inside && r.plan[r.step].what == kke::LifeActivity::Work;
+    for (const khy::LifeResident& r : w.life.residents())
+        working += r.where == khy::LifeResident::Where::Inside && r.plan[r.step].what == khy::LifeActivity::Work;
     EXPECT_GT(working, 40);
     // Who someone is, in a few lines.
     const std::vector<std::string> card = w.life.describe(0);
@@ -490,19 +490,19 @@ TEST(LifeSim, JumpsToAnHour) {
 namespace {
 
 struct DemoTown {
-    kke_crowd::TownLayout layout = kke_crowd::buildTown({});
-    kke::CrowdTown town;
-    kke::LifeSim life;
+    khy_crowd::TownLayout layout = khy_crowd::buildTown({});
+    khy::CrowdTown town;
+    khy::LifeSim life;
     explicit DemoTown(uint32_t people, float hour, float speed) {
         town.setMap(layout.map);
         town.setSpots(layout.spots);
         town.populate(people, { 4, 4, 4 }, 1234);
-        kke_crowd::TownLife tl = kke_crowd::makeTownLife(layout, town, 11);
+        khy_crowd::TownLife tl = khy_crowd::makeTownLife(layout, town, 11);
         life.setPlaces(std::move(tl.places), std::move(tl.jobs));
         life.settings().timeScale = speed;
         life.populate(town, 1234, 0, hour);
     }
-    void tick(kke::TaskPool* pool) {
+    void tick(khy::TaskPool* pool) {
         life.step(1.0f / 30.0f, town);
         town.step(1.0f / 30.0f, pool);
     }
@@ -513,40 +513,40 @@ struct DemoTown {
 TEST(LifeSim, TheCrowdDemosTownComesToLife) {
     DemoTown d(3000, 7.0f, 30.0f); // the demo's default speed
     // Every kind of place the demo builds, with its doors on the walkways.
-    std::array<int, static_cast<size_t>(kke::LifePlaceKind::Count)> kinds{};
-    for (const kke::LifePlace& p : d.life.places()) {
+    std::array<int, static_cast<size_t>(khy::LifePlaceKind::Count)> kinds{};
+    for (const khy::LifePlace& p : d.life.places()) {
         ++kinds[static_cast<size_t>(p.kind)];
         EXPECT_LT(p.node, d.layout.map.nodes.size());
     }
     for (size_t k = 0; k < kinds.size(); ++k)
-        if (static_cast<kke::LifePlaceKind>(k) != kke::LifePlaceKind::Farm) { // the wild edge's (CrowdDemoModule::addEdgeLife)
-            EXPECT_GT(kinds[k], 0) << kke::lifePlaceKindName(static_cast<kke::LifePlaceKind>(k));
+        if (static_cast<khy::LifePlaceKind>(k) != khy::LifePlaceKind::Farm) { // the wild edge's (CrowdDemoModule::addEdgeLife)
+            EXPECT_GT(kinds[k], 0) << khy::lifePlaceKindName(static_cast<khy::LifePlaceKind>(k));
         }
     int homesRoom = 0;
-    for (const kke::LifePlace& p : d.life.places()) homesRoom += p.homes;
+    for (const khy::LifePlace& p : d.life.places()) homesRoom += p.homes;
     // Households: most of 3000 people live in town (task 156i: the office district between the towers
     // has no flats, 942 households for 1262 with one district).
     EXPECT_GT(homesRoom, 900);
     // Mid-morning the offices are full; after noon the busker and the hot dog vendor are at their posts.
-    kke::TaskPool pool(4);
+    khy::TaskPool pool(4);
     while (d.life.hour() < 11.0f) d.tick(&pool);
     // (Those not at their desks are on their way to lunch: from the corner towers the plaza is a long walk.)
     int office = 0, working = 0, atOffice = 0, toLunch = 0;
-    for (const kke::LifeResident& r : d.life.residents()) {
-        if (r.job != kke::LifeJob::OfficeWorker) continue;
+    for (const khy::LifeResident& r : d.life.residents()) {
+        if (r.job != khy::LifeJob::OfficeWorker) continue;
         ++office;
-        const kke::LifeActivity now = r.plan[r.step].what;
-        toLunch += now == kke::LifeActivity::Lunch;
-        if (now != kke::LifeActivity::Work) continue;
+        const khy::LifeActivity now = r.plan[r.step].what;
+        toLunch += now == khy::LifeActivity::Lunch;
+        if (now != khy::LifeActivity::Work) continue;
         ++working;
-        atOffice += r.where == kke::LifeResident::Where::Inside && r.at == r.work;
+        atOffice += r.where == khy::LifeResident::Where::Inside && r.at == r.work;
     }
     EXPECT_GT(office, 600);
     EXPECT_EQ(working + toLunch, office);
     EXPECT_GT(atOffice, working * 95 / 100);
     while (d.life.hour() < 13.0f) d.tick(&pool);
     int posts = 0;
-    for (const kke::LifeResident& r : d.life.residents()) posts += r.where == kke::LifeResident::Where::AtPost;
+    for (const khy::LifeResident& r : d.life.residents()) posts += r.where == khy::LifeResident::Where::AtPost;
     EXPECT_EQ(posts, 2); // the hot dog vendor and the busker
 }
 
@@ -556,14 +556,14 @@ TEST(LifeSim, TheCrowdDemosTownComesToLife) {
 TEST(LifeSim, NoTwoPeopleIndoorsOverlap) {
     constexpr float kMinApart = 0.5f;
     DemoTown d(3000, 8.0f, 30.0f);
-    kke::TaskPool pool(4);
+    khy::TaskPool pool(4);
     int looked = 0;
     for (float hour : { 10.0f, 15.05f, 21.0f }) {
         while (d.life.hour() < hour) d.tick(&pool);
         std::vector<glm::vec3> in;
         for (size_t i = 0; i < d.town.size(); ++i) {
-            const kke::CrowdTown::Walker& w = d.town.walkers()[i];
-            if (d.town.hidden(i) || w.state != kke::CrowdTown::AtSpot || w.spot < 0) continue;
+            const khy::CrowdTown::Walker& w = d.town.walkers()[i];
+            if (d.town.hidden(i) || w.state != khy::CrowdTown::AtSpot || w.spot < 0) continue;
             if (!d.town.spots()[static_cast<size_t>(w.spot)].inside) continue;
             in.push_back(w.pos);
         }
@@ -587,11 +587,11 @@ TEST(LifeSim, NoTwoPeopleIndoorsOverlap) {
 
 // A whole weekday of the demo's town, an hour a row: who is doing what, and
 // what the town's tick costs. Run by hand (it takes a while):
-//   KKE_LIFE_DAY_CSV=day.csv kke_tests --gtest_also_run_disabled_tests --gtest_filter=*ADayInTheDemoTown*
+//   KHY_LIFE_DAY_CSV=day.csv khy_tests --gtest_also_run_disabled_tests --gtest_filter=*ADayInTheDemoTown*
 TEST(LifeSim, DISABLED_ADayInTheDemoTown) {
     DemoTown d(3000, 4.0f, 30.0f);
-    kke::TaskPool pool(4);
-    const char* path = std::getenv("KKE_LIFE_DAY_CSV");
+    khy::TaskPool pool(4);
+    const char* path = std::getenv("KHY_LIFE_DAY_CSV");
     std::FILE* f = path ? std::fopen(path, "w") : nullptr;
     if (f) std::fputs("hour,asleep,at_home,at_work,lunch,shopping,out,on_the_way,life_ms,town_ms\n", f);
     double lifeMs = 0.0, townMs = 0.0;
@@ -611,11 +611,11 @@ TEST(LifeSim, DISABLED_ADayInTheDemoTown) {
         const int now = static_cast<int>(d.life.minutes() / 60.0);
         if (now == hour) continue;
         hour = now;
-        const kke::LifeCensus cs = d.life.census();
-        auto n = [&](kke::LifeActivity x) { return cs.doing[static_cast<size_t>(x)]; };
+        const khy::LifeCensus cs = d.life.census();
+        auto n = [&](khy::LifeActivity x) { return cs.doing[static_cast<size_t>(x)]; };
         if (f)
-            std::fprintf(f, "%d,%u,%u,%u,%u,%u,%u,%u,%.4f,%.4f\n", hour % 24, n(kke::LifeActivity::Sleep), n(kke::LifeActivity::AtHome),
-                         n(kke::LifeActivity::Work), n(kke::LifeActivity::Lunch), n(kke::LifeActivity::Shopping), n(kke::LifeActivity::Leisure), cs.walking,
+            std::fprintf(f, "%d,%u,%u,%u,%u,%u,%u,%u,%.4f,%.4f\n", hour % 24, n(khy::LifeActivity::Sleep), n(khy::LifeActivity::AtHome),
+                         n(khy::LifeActivity::Work), n(khy::LifeActivity::Lunch), n(khy::LifeActivity::Shopping), n(khy::LifeActivity::Leisure), cs.walking,
                          lifeMs / ticks, townMs / ticks);
         lifeMs = townMs = 0.0;
         ticks = 0;

@@ -36,9 +36,9 @@ class GatherAssets(unittest.TestCase):
         self.tmp.cleanup()
 
     def run_tool(self, *args):
-        # --only: just the fake packs below, never the machine's real ones (<repo>/assets, $KKE_ASSETS_DIR), so the
+        # --only: just the fake packs below, never the machine's real ones (<repo>/assets, $KHY_ASSETS_DIR), so the
         # counts and picks are the same on every machine (the PC's packs hold SM_Prop_Crate_01 four times).
-        env = {k: v for k, v in os.environ.items() if k != "KKE_ASSETS_DIR"}
+        env = {k: v for k, v in os.environ.items() if k != "KHY_ASSETS_DIR"}
         r = subprocess.run([sys.executable, TOOL, self.proj, "--only", "--search", self.packs, *args],
                            capture_output=True, text=True, env=env)
         self.assertEqual(r.returncode, 0, r.stderr)
@@ -115,7 +115,7 @@ class GatherAssets(unittest.TestCase):
 
     def test_a_model_brings_the_pictures_the_engine_draws_it_with(self):
         # A pack without a MaterialList whose FBX names no picture (MeadowForest's trees): only the engine knows
-        # which pictures it finds, so the tool asks kke_impostor --list-textures (here a stand-in script).
+        # which pictures it finds, so the tool asks khy_impostor --list-textures (here a stand-in script).
         pack = os.path.join(self.packs, "POLYGON_MeadowForest")
         write(os.path.join(pack, "FBX", "SM_Env_Tree_Meadow_01.fbx"), b"Kaydara FBX Binary\x00")
         write(os.path.join(pack, "Textures", "Leaves_01.png"), "leaves")
@@ -124,11 +124,11 @@ class GatherAssets(unittest.TestCase):
         write(fake, "#!%s\nprint('texture %s')\n" % (sys.executable, os.path.join(pack, "Textures", "Leaves_01.png")))
         os.chmod(fake, 0o755)
         self.lua('models.load("SM_Env_Tree_Meadow_01")\n')
-        os.environ["KKE_IMPOSTOR"] = fake
+        os.environ["KHY_IMPOSTOR"] = fake
         try:
             self.run_tool()
         finally:
-            del os.environ["KKE_IMPOSTOR"]
+            del os.environ["KHY_IMPOSTOR"]
         self.assertTrue(self.copied("POLYGON_MeadowForest", "Textures", "Leaves_01.png"))
         self.assertFalse(self.copied("POLYGON_MeadowForest", "Textures", "Unused.png"))
 

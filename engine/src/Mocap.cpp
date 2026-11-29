@@ -1,8 +1,8 @@
-// Credit: see kke/Mocap.h.
-#include "kke/Mocap.h"
-#include "kke/Text.h"
+// Credit: see khy/Mocap.h.
+#include "khy/Mocap.h"
+#include "khy/Text.h"
 
-#include "kke/CookedFile.h"
+#include "khy/CookedFile.h"
 
 #define GLM_ENABLE_EXPERIMENTAL
 #include <glm/gtc/constants.hpp>
@@ -17,7 +17,7 @@
 #include <system_error>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -167,7 +167,7 @@ struct Parser {
                 lex.next(skip);
                 float n = 0.0f;
                 if (!number(n)) return false;
-                if (n < 0.0f || n > 6.0f || n != std::floor(n)) return fail("a joint has 0 to 6 channels, not " + kke::floatText(n));
+                if (n < 0.0f || n > 6.0f || n != std::floor(n)) return fail("a joint has 0 to 6 channels, not " + khy::floatText(n));
                 BvhJoint& jj = out->joints[static_cast<size_t>(self)];
                 jj.firstChannel = channels;
                 for (int k = 0; k < static_cast<int>(n); ++k) {
@@ -225,7 +225,7 @@ bool parseBvh(const std::string& text, BvhMotion& out, std::string* error) {
     float frames = 0.0f, frameTime = 0.0f;
     if (!p.expect("Frames") || !p.expect(":") || !p.number(frames)) return done(false);
     if (frames < 0.0f || frames != std::floor(frames) || frames > static_cast<float>(kBvhMaxFrames))
-        return done(p.fail("a clip has 0 to " + std::to_string(kBvhMaxFrames) + " frames, not " + kke::floatText(frames)));
+        return done(p.fail("a clip has 0 to " + std::to_string(kBvhMaxFrames) + " frames, not " + khy::floatText(frames)));
     if (!p.expect("Frame") || !p.expect("Time") || !p.expect(":") || !p.number(frameTime)) return done(false);
     if (!(frameTime > 0.0f) || frameTime > 10.0f) return done(p.fail("the frame time must be above 0 and at most 10 seconds"));
     motion.frameCount = static_cast<size_t>(frames);
@@ -636,4 +636,4 @@ ModelAnimation cleanAnimation(const ModelAnimation& clip, const MotionCleanOptio
     return out;
 }
 
-} // namespace kke
+} // namespace khy

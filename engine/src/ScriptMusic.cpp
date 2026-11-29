@@ -1,8 +1,8 @@
-#include "kke/ScriptMusic.h"
-#include "kke/Isolation.h"
-#include "kke/LuaAux.h"
+#include "khy/ScriptMusic.h"
+#include "khy/Isolation.h"
+#include "khy/LuaAux.h"
 
-#include "kke/ScriptVM.h"
+#include "khy/ScriptVM.h"
 
 #include <lua.h>
 
@@ -13,7 +13,7 @@
 #include <fstream>
 #include <sstream>
 
-namespace kke {
+namespace khy {
 
 using nlohmann::json;
 
@@ -155,7 +155,7 @@ void ScriptMusic::bind(ScriptVM& vm) {
             return 1;
         }
         const double v = luaL_checknumber(L, 1);
-        if (!std::isfinite(v)) kke::luaError(L, "music.intensity: a number");
+        if (!std::isfinite(v)) khy::luaError(L, "music.intensity: a number");
         m_director.setIntensity(static_cast<float>(v));
         return 0;
     });
@@ -166,7 +166,7 @@ void ScriptMusic::bind(ScriptVM& vm) {
             return 1;
         }
         const double v = luaL_checknumber(L, 2);
-        if (!std::isfinite(v)) kke::luaError(L, "music.param: a number");
+        if (!std::isfinite(v)) khy::luaError(L, "music.param: a number");
         m_director.setParameter(name, static_cast<float>(v));
         return 0;
     });
@@ -202,4 +202,4 @@ void ScriptMusic::bind(ScriptVM& vm) {
     });
 }
 
-} // namespace kke
+} // namespace khy

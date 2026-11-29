@@ -1,8 +1,8 @@
-// Adaptive music (kke/MusicDirector.h, AudioMixer::playScheduled, ENG-F39).
-#include "kke/Index.h"
-#include "kke/Text.h"
-#include "kke/Steps.h"
-#include "kke/MusicDirector.h"
+// Adaptive music (khy/MusicDirector.h, AudioMixer::playScheduled, ENG-F39).
+#include "khy/Index.h"
+#include "khy/Text.h"
+#include "khy/Steps.h"
+#include "khy/MusicDirector.h"
 
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>
@@ -11,7 +11,7 @@
 #include <limits>
 #include <set>
 
-using namespace kke;
+using namespace khy;
 using nlohmann::json;
 
 namespace {
@@ -42,7 +42,7 @@ std::vector<float> render(AudioMixer& m, int frames, int block = 441) {
     for (int done = 0; done < frames;) {
         const int n = std::min(block, frames - done);
         m.mix(out.data(), n);
-        for (int i = 0; i < n; ++i) left.push_back(out[kke::toIndex(2 * i)]);
+        for (int i = 0; i < n; ++i) left.push_back(out[khy::toIndex(2 * i)]);
         done += n;
     }
     return left;
@@ -289,16 +289,16 @@ public:
         }
         std::string line = "start";
         for (uint32_t id : ids) line += ":" + std::to_string(id);
-        log.push_back(line + " ref=" + std::to_string(reference) + " at=" + kke::floatText(atSeconds));
+        log.push_back(line + " ref=" + std::to_string(reference) + " at=" + khy::floatText(atSeconds));
         return ids;
     }
     void setGain(uint32_t voice, float gain, float seconds) override {
         voices[voice].gain = gain;
-        log.push_back("gain:" + std::to_string(voice) + ":" + kke::floatText(gain) + ":" + kke::floatText(seconds));
+        log.push_back("gain:" + std::to_string(voice) + ":" + khy::floatText(gain) + ":" + khy::floatText(seconds));
     }
     void stop(uint32_t voice, float fade) override {
         if (voices.count(voice)) voices[voice].stopped = true;
-        log.push_back("stop:" + std::to_string(voice) + ":" + kke::floatText(fade));
+        log.push_back("stop:" + std::to_string(voice) + ":" + khy::floatText(fade));
     }
     double startTime(uint32_t id) const {
         const V& v = voices.at(id);
@@ -375,7 +375,7 @@ struct Rig {
         EXPECT_TRUE(director.defineSegment(combat()));
     }
     void run(double seconds, double step = 0.05) {
-        for ([[maybe_unused]] const double t : kke::stepsBelow<double>(0.0, seconds - 1e-9, step)) {
+        for ([[maybe_unused]] const double t : khy::stepsBelow<double>(0.0, seconds - 1e-9, step)) {
             backend.advance(step);
             director.update(static_cast<float>(step));
         }
@@ -1006,7 +1006,7 @@ TEST(MusicDirector, ATransitionOnTheRealMixerLandsOnTheBarLineToTheSample) {
             asked = true;
         }
         mixer.mix(block.data(), 441);
-        for (int i = 0; i < 441; ++i) all.push_back(block[kke::toIndex(2 * i)]);
+        for (int i = 0; i < 441; ++i) all.push_back(block[khy::toIndex(2 * i)]);
         frame += 441;
         director.update(441.0f / kRate);
     }

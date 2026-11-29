@@ -10,7 +10,7 @@
 #include <algorithm>
 #include <cstring>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -149,7 +149,7 @@ void GpuCuller::ensureCapacity(uint32_t slots, uint32_t passes) {
         m_device.retire(std::move(m_slotBuffer));
         m_device.retire(std::move(m_lods));
         m_slotBuffer = std::make_unique<Buffer>(m_device, VkDeviceSize(m_slotCapacity) * sizeof(GpuCullSlot), storage | dst, BufferMemory::Device);
-        m_lods = std::make_unique<Buffer>(m_device, VkDeviceSize(m_slotCapacity) * kLodStateBytes, storage | dst | VK_BUFFER_USAGE_TRANSFER_SRC_BIT, // KKE_LOD_DUMP reads it back
+        m_lods = std::make_unique<Buffer>(m_device, VkDeviceSize(m_slotCapacity) * kLodStateBytes, storage | dst | VK_BUFFER_USAGE_TRANSFER_SRC_BIT, // KHY_LOD_DUMP reads it back
                                          BufferMemory::Device);
     }
     m_device.retire(std::move(m_counts));
@@ -395,13 +395,13 @@ bool GpuCuller::takeLodDump(uint32_t frame, std::vector<uint32_t>& out) {
     return true;
 }
 
-} // namespace kke
+} // namespace khy
 
-namespace kke {
+namespace khy {
 void GpuCuller::record(rhi::CommandList& list, uint32_t frame, GpuCullSlots& slots, const std::vector<std::array<glm::vec4, 6>>& planes, const Lod& lod) {
     record(rhi::VulkanCommandList::vk(list), frame, slots, planes, lod);
 }
 void GpuCuller::recordLate(rhi::CommandList& list, uint32_t frame) { recordLate(rhi::VulkanCommandList::vk(list), frame); }
 rhi::BufferRef GpuCuller::instancesRef() const { return rhi::VulkanCommandList::buffer(instances()); }
 rhi::BufferRef GpuCuller::commandsRef() const { return rhi::VulkanCommandList::buffer(commands()); }
-} // namespace kke
+} // namespace khy

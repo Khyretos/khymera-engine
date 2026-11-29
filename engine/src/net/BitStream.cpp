@@ -1,10 +1,10 @@
-// Credit: see kke/net/BitStream.h.
-#include "kke/net/BitStream.h"
+// Credit: see khy/net/BitStream.h.
+#include "khy/net/BitStream.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke::net {
+namespace khy::net {
 
 namespace {
 
@@ -162,4 +162,4 @@ void ReadStream::bytes(std::vector<uint8_t>& data, size_t maxLength) {
     for (uint32_t i = 0; i < n; ++i) data.push_back(static_cast<uint8_t>(readBits(8)));
 }
 
-} // namespace kke::net
+} // namespace khy::net

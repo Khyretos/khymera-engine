@@ -8,8 +8,8 @@
 #include "Bean.h"
 #include "Show.h"
 
-#include "kke/CameraRig.h"
-#include "kke/RigidWorld.h"
+#include "khy/CameraRig.h"
+#include "khy/RigidWorld.h"
 
 #include <glm/glm.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -19,12 +19,12 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 class Application;
 class DynamicMeshRenderer;
 struct RenderContext;
 struct ShadowRenderContext;
-} // namespace kke
+} // namespace khy
 
 namespace party {
 
@@ -56,7 +56,7 @@ struct Bean {
 
     // The body. The capsule is a RigidWorld character, moved by our own
     // controller (PartyModule::moveBean): run, jump, dive, get knocked.
-    kke::RigidWorld::CharacterId id = 0;
+    khy::RigidWorld::CharacterId id = 0;
     glm::vec3 velocity{0.0f};  // horizontal, what the controller asks for
     glm::vec3 push{0.0f};      // knocked: extra velocity that fades
     float launch = 0.0f;       // knocked: m/s upwards, next step
@@ -102,13 +102,13 @@ struct Bean {
     float walkPhase = 0.0f, tumble = 0.0f, wave = 0.0f;
     glm::vec3 lastVelocity{0.0f};
     std::shared_ptr<PersonBody> person; // a person's model and animator (People), or none: a bean
-    std::shared_ptr<kke::DynamicMeshRenderer> body, limb;
+    std::shared_ptr<khy::DynamicMeshRenderer> body, limb;
     BeanLook builtLook;
     bool meshBuilt = false;
 
     // The player's camera (split screen: one each).
-    kke::CameraRig rig;
-    kke::Camera camera;
+    khy::CameraRig rig;
+    khy::Camera camera;
     int watching = -1;         // out: whose round they watch (bean index)
     float idleLook = 0.0f;
 
@@ -118,14 +118,14 @@ struct Bean {
     glm::vec3 v{0.0f};
     float botTimer = 0.0f;
 
-    glm::vec3 feet(const kke::RigidWorld& w) const { return w.characterPosition(id); }
+    glm::vec3 feet(const khy::RigidWorld& w) const { return w.characterPosition(id); }
 };
 
 // A piece of a level that moves, falls or goes away (a sweeper, a glass
 // pane, a tile), with its own mesh. Static scenery goes in the level mesh.
 struct Part {
-    kke::RigidWorld::BodyId body = kke::RigidWorld::kNoBody;
-    std::shared_ptr<kke::DynamicMeshRenderer> mesh;
+    khy::RigidWorld::BodyId body = khy::RigidWorld::kNoBody;
+    std::shared_ptr<khy::DynamicMeshRenderer> mesh;
     glm::mat4 transform{1.0f};  // drawn here when it has no body
     bool visible = true;
     bool translucent = false;   // glass: drawn after everything else, see-through
@@ -138,8 +138,8 @@ struct Part {
 class Arena {
 public:
     virtual ~Arena() = default;
-    virtual kke::Application& app() = 0;
-    virtual kke::RigidWorld& world() = 0;
+    virtual khy::Application& app() = 0;
+    virtual khy::RigidWorld& world() = 0;
     virtual std::vector<Bean>& beans() = 0;
     virtual float time() const = 0;           // s since GO (0 during the countdown)
     virtual bool playing() const = 0;         // after GO, before the end
@@ -150,14 +150,14 @@ public:
 
     // Building the level (in Minigame::build).
     // A static box: in the level's one mesh, and a Jolt body.
-    virtual kke::RigidWorld::BodyId staticBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& color,
+    virtual khy::RigidWorld::BodyId staticBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& color,
                                               const glm::quat& rot = glm::quat(1.0f, 0.0f, 0.0f, 0.0f), float friction = 0.8f) = 0;
     // Only drawn (no body): decoration, far scenery, markings.
     virtual MeshBuilder levelMesh() = 0;
     // A part with a body (motion Kinematic to move it, Dynamic to fall).
-    virtual int addPart(const kke::RigidWorld::BodyDesc& desc, std::vector<kke::Vertex> v, std::vector<uint32_t> idx) = 0;
+    virtual int addPart(const khy::RigidWorld::BodyDesc& desc, std::vector<khy::Vertex> v, std::vector<uint32_t> idx) = 0;
     // A part with no body (a rope, a doll, a flag): moved with its transform.
-    virtual int addVisual(std::vector<kke::Vertex> v, std::vector<uint32_t> idx) = 0;
+    virtual int addVisual(std::vector<khy::Vertex> v, std::vector<uint32_t> idx) = 0;
     virtual Part& part(int index) = 0;
     virtual void removePart(int index) = 0;   // its body goes; its mesh after the frames in flight
     virtual int partCount() const = 0;
@@ -181,7 +181,7 @@ public:
     // barely spread and fall like stones, nothing to collide with.
     virtual void rubble(const glm::vec3& at, const glm::vec3& color, int count, float radius) = 0;
     virtual void flame(const glm::vec3& at, float size) = 0;  // one frame of fire at a point
-    virtual void sound(const glm::vec3& at, uint32_t material, float intensity) = 0; // kke::AudioMaterialTable ids
+    virtual void sound(const glm::vec3& at, uint32_t material, float intensity) = 0; // khy::AudioMaterialTable ids
     virtual void tone(int earcon, float gain = 0.6f) = 0;
     virtual void flash(const std::string& text, float seconds = 1.6f) = 0; // a line in the middle for everyone
     virtual void status(const std::string& text) = 0;         // the line under the clock this frame ("Green light!")
@@ -200,14 +200,14 @@ enum class CameraStyle : uint8_t {
 class Minigame {
 public:
     virtual ~Minigame() = default;
-    virtual const char* id() const = 0;       // "obstacle" (the playlist, logs, KKE_PARTY_GAME)
+    virtual const char* id() const = 0;       // "obstacle" (the playlist, logs, KHY_PARTY_GAME)
     virtual const char* title() const = 0;    // "Obstacle Dash"
     virtual const char* goal() const = 0;     // the round card's one line: what to do
     virtual std::string controls() const { return "{move} run  ·  {jump} jump  ·  {dive} dive  ·  {push} push"; }
     virtual const char* mood() const { return "clear_day"; }
     virtual float timeLimit() const { return 90.0f; }
     virtual CameraStyle camera() const { return CameraStyle::Follow; }
-    virtual void overview(kke::Camera& cam) const { (void)cam; }
+    virtual void overview(khy::Camera& cam) const { (void)cam; }
     virtual float followYaw() const { return 0.0f; } // the camera's starting direction (degrees, 0 = -Z)
     // The camera behind each bean: how far to the side (m, over the right
     // shoulder) and how steeply it looks down (degrees), when the bean's
@@ -241,7 +241,7 @@ public:
     virtual float bumpStrength() const { return 2.5f; }
     virtual void touched(Arena& a, Bean& by, Bean& other) { (void)a; (void)by; (void)other; } // one bean ran or dived into another
     virtual void onEvent(Arena& a, int kind, int x, int y) { (void)a; (void)kind; (void)x; (void)y; }
-    virtual void render(Arena& a, const kke::RenderContext& ctx) { (void)a; (void)ctx; }
+    virtual void render(Arena& a, const khy::RenderContext& ctx) { (void)a; (void)ctx; }
 };
 
 // Every minigame, in the order the menu lists them (Minigames.cpp).

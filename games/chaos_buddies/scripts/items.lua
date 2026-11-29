@@ -165,7 +165,7 @@ local function setOpen(person, on)
   open[person.id] = on or nil
   placePanels()
   ui.property(menu, "panel" .. person.n, "display", on and "block" or "none")
-  openedAt[person.id] = on and kke.time() or nil
+  openedAt[person.id] = on and khy.time() or nil
   -- player 1 clicks the cards: the mouse pointer shows while the menu is open,
   -- and the "Use computer" prompt steps aside (it sat over the cards; E still closes)
   if person.id == "p1" then
@@ -239,7 +239,7 @@ end
 
 local GLOW = 1.8 -- how bright an item you can take pulses
 hook.Add("Think", "cb.items.spin", function(dt)
-  local now = kke.time()
+  local now = khy.time()
   for _, list in pairs(pickups) do
     for _, p in ipairs(list) do
       if p.inst then
@@ -323,7 +323,7 @@ hook.Add("Think", "cb.items.menu", function()
     if not open[person.id] then return end
     if (bases[person.team].computer - person.pos()):length() > 3.2 then return setOpen(person, false) end
     -- E or pad Y closes it (player 1's prompt is off while it is open)
-    if person.pressed("interact") and kke.time() - (openedAt[person.id] or 0) > 0.25 then
+    if person.pressed("interact") and khy.time() - (openedAt[person.id] or 0) > 0.25 then
       return setOpen(person, false)
     end
     for i = 1, #ORDER do
@@ -373,8 +373,8 @@ end
 -- Chaos Buddies animations once Kreative Destruction's set is shared): an
 -- item with "two_hands" in items.json is held and swung by it whenever the
 -- engine has it (person.swing); without it, the old one-hand hold and punch
--- clip stay. KKE_OPTION_OLD_SWING=1 forces the old path (to compare).
-local OLD_SWING = kke.option and kke.option("old_swing") == "1"
+-- clip stay. KHY_OPTION_OLD_SWING=1 forces the old path (to compare).
+local OLD_SWING = khy.option and khy.option("old_swing") == "1"
 local function twoHanded(person, it)
   return it.two_hands and person.swing ~= nil and not OLD_SWING
 end
@@ -650,10 +650,10 @@ use.sledgehammer = function(person, it) sledgeSwing(person, it) end
 -- Only with the shared two-handed tool; the old swing has no overhead.
 shared.cb.altFire = function(pid)
   local person, h = shared.cb.people[pid], held[pid]
-  if not person or not h or kke.time() < h.next then return false end
+  if not person or not h or khy.time() < h.next then return false end
   local it = items[h.key]
   if h.key ~= "sledgehammer" or not twoHanded(person, it) then return false end
-  h.next = kke.time() + (it.overhead_s or it.swing_s or 0.9)
+  h.next = khy.time() + (it.overhead_s or it.swing_s or 0.9)
   sledgeSwing(person, it, "overhead")
   if shared.cb.attack then shared.cb.attack(pid) end
   return true
@@ -858,7 +858,7 @@ shared.cb.meteorAs = function(pid, seconds)
   local m = meteor[pid] or { ring = {} }
   meteor[pid] = m
   if m.flight then return false end
-  m.aiming, m.releaseAt = true, kke.time() + (seconds or 1)
+  m.aiming, m.releaseAt = true, khy.time() + (seconds or 1)
   return true
 end
 local function meteorThrow(person, it, m)
@@ -887,12 +887,12 @@ hook.Add("Tick", "cb.items.meteor", function(dt)
     if not person or not h or h.key ~= "meteor_hammer" then
       if m.aiming then m.aiming = false; ringClear(m) end
     elseif m.aiming then
-      local let = m.releaseAt and kke.time() >= m.releaseAt or (not m.releaseAt and not person.held("fire"))
+      local let = m.releaseAt and khy.time() >= m.releaseAt or (not m.releaseAt and not person.held("fire"))
       if let then
         m.releaseAt = nil
         meteorThrow(person, it, m)
-      elseif kke.time() >= (m.ringAt or 0) then
-        m.ringAt = kke.time() + 0.1
+      elseif khy.time() >= (m.ringAt or 0) then
+        m.ringAt = khy.time() + 0.1
         local spot, full = meteorSpot(person, it)
         drawRing(m, spot, full, it)
       end
@@ -941,7 +941,7 @@ use.morning_star = function(person, it)
   local st = star[person.id] or {}
   star[person.id] = st
   if st.swing then return false end
-  st.since, st.angle = kke.time(), 0
+  st.since, st.angle = khy.time(), 0
   return false -- it hits on letting go (below)
 end
 -- For filmed proofs: whirl for `seconds`, then let go.
@@ -949,7 +949,7 @@ shared.cb.starAs = function(pid, seconds)
   local st = star[pid] or {}
   star[pid] = st
   if st.swing then return false end
-  st.since, st.angle, st.releaseAt = kke.time(), 0, kke.time() + (seconds or 1)
+  st.since, st.angle, st.releaseAt = khy.time(), 0, khy.time() + (seconds or 1)
   return true
 end
 local function starHit(person, it, at, dir, k)
@@ -973,7 +973,7 @@ hook.Add("Tick", "cb.items.star", function(dt)
       local hand = person.pos() + Vec(0, 1.95, 0) + person.facing() * 0.15 -- above the head, clear of the body
       if st.since then
         -- whirling: a circle over the head, tipped 30 degrees toward the front
-        local held_s = kke.time() - st.since
+        local held_s = khy.time() - st.since
         st.angle = st.angle + dt * (6 + 8 * math.min(1, held_s / (it.spin_s or 1.2)))
         local f = person.facing()
         local side = Vec(-f.z, 0, f.x)
@@ -981,7 +981,7 @@ hook.Add("Tick", "cb.items.star", function(dt)
         local fwd = math.cos(st.angle) * r
         local p = hand + Vec(0, 0.35, 0) + side * (math.sin(st.angle) * r) + f * (fwd * 0.87) + Vec(0, -fwd * 0.5, 0)
         starDraw(st, hand, p)
-        local let = st.releaseAt and kke.time() >= st.releaseAt or (not st.releaseAt and not person.held("fire"))
+        local let = st.releaseAt and khy.time() >= st.releaseAt or (not st.releaseAt and not person.held("fire"))
         if let then
           local target, dir = aimPoint(person, (it.reach_m or 2.6) + 4)
           local flat = Vec(dir.x, 0, dir.z)
@@ -1092,7 +1092,7 @@ hook.Add("Tick", "cb.items.c4fly", function(dt)
       f.pos = f.pos + step
       if f.rocket then
         f.spin = math.deg(math.atan(f.vel.x, f.vel.z)) -- nose along the flight
-        if fx and kke.time() >= (f.smoke or 0) then f.smoke = kke.time() + 0.05; fx.play("dust", f.pos - f.vel:normalized() * 0.4, { scale = 0.3 }) end
+        if fx and khy.time() >= (f.smoke or 0) then f.smoke = khy.time() + 0.05; fx.play("dust", f.pos - f.vel:normalized() * 0.4, { scale = 0.3 }) end
       else
         f.spin = (f.spin + 540 * dt) % 360
       end
@@ -1152,9 +1152,9 @@ shared.cb.plant = function(pos, normal, it, who)
     mark = physics.box { pos = pos + normal * 0.05, size = Vec(0.25, 0.18, 0.1), color = Vec(0.85, 0.75, 0.45), static = true, yaw = yaw }
   end
   local t = it.timer_s or 0
-  -- on a wall: pinned to the piece it is on, so it rides that piece when the wall breaks (task 1.29, kke/BreakablePin.h)
+  -- on a wall: pinned to the piece it is on, so it rides that piece when the wall breaks (task 1.29, khy/BreakablePin.h)
   local pin = normal.y < 0.7 and breakable.pin and breakable.pin(pos, normal, 0.3) or nil
-  charges[#charges + 1] = { pos = pos, normal = normal, at = t > 0 and kke.time() + t or math.huge, mark = mark, inst = inst, m = m, it = it, who = who, pin = pin,
+  charges[#charges + 1] = { pos = pos, normal = normal, at = t > 0 and khy.time() + t or math.huge, mark = mark, inst = inst, m = m, it = it, who = who, pin = pin,
     depth = depth or 0.1 }
   print(string.format("C4: stuck on %s", pin and "a wall piece (rides it)" or "something that isn't a breakable"))
 end
@@ -1265,7 +1265,7 @@ end
 -- beep and blink fast for arm_s (0.7 s) and go: you know it's coming.
 local ARM_BEEP, BEEP = audio and audio.beep and audio.beep(1500, 0.3), audio and audio.beep and audio.beep(2600, 0.05)
 shared.cb.detonate = function(who)
-  local n, now = 0, kke.time()
+  local n, now = 0, khy.time()
   for _, c in ipairs(charges) do
     if c.who == who and not c.armed then
       n = n + 1
@@ -1281,7 +1281,7 @@ shared.cb.detonate = function(who)
 end
 -- The countdown: a beep every 0.15 s from each charge, then the blast.
 hook.Add("Tick", "cb.items.c4arm", function()
-  local now = kke.time()
+  local now = khy.time()
   for i = #charges, 1, -1 do
     local c = charges[i]
     if c.armed then
@@ -1302,7 +1302,7 @@ end)
 -- waits, fast (every 0.15 s) once armed (the demo's blink, Tools.cpp).
 hook.Add("Think", "cb.items.c4blink", function()
   if not (light and light.point) then return end
-  local now = kke.time()
+  local now = khy.time()
   for _, c in ipairs(charges) do
     local every = c.armed and 0.15 or 0.8
     local on = (now % every) < (c.armed and 0.075 or 0.12)
@@ -1320,9 +1320,9 @@ input.define("cb_detonate", "Set off your C4", "Q", "rb")
 -- Uses the item in a person's hand once (left mouse / right trigger; tests call it too).
 shared.cb.useHeld = function(pid)
   local person, h = shared.cb.people[pid], held[pid]
-  if not person or not h or kke.time() < h.next then return false end
+  if not person or not h or khy.time() < h.next then return false end
   local it = items[h.key]
-  h.next = kke.time() + (it.swing_s or it.every_s or 0.5)
+  h.next = khy.time() + (it.swing_s or it.every_s or 0.5)
   local spent = use[h.key](person, it)
   -- any weapon used ends your spawn protection (rules.lua; the cloud hammer
   -- film still showed "protection 2 s" after four hits on a wall)
@@ -1356,7 +1356,7 @@ hook.Add("Think", "cb.items.use", function()
 end)
 
 hook.Add("Tick", "cb.items.fuses", function()
-  local now = kke.time()
+  local now = khy.time()
   for i = #charges, 1, -1 do
     if now >= charges[i].at then detonate(i) end
   end

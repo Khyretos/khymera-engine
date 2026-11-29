@@ -1,8 +1,8 @@
-// Movesets: weapons, combo tables, builds and the combo runner (kke/Moveset.h, task 175).
-#include "kke/Moveset.h"
-#include "kke/Isolation.h"
+// Movesets: weapons, combo tables, builds and the combo runner (khy/Moveset.h, task 175).
+#include "khy/Moveset.h"
+#include "khy/Isolation.h"
 
-#include "kke/DataFile.h"
+#include "khy/DataFile.h"
 
 #include <algorithm>
 #include <cmath>
@@ -10,7 +10,7 @@
 #include <sstream>
 #include <system_error>
 
-namespace kke {
+namespace khy {
 
 const char* toString(StrikeKind k) {
     switch (k) {
@@ -428,4 +428,4 @@ void ComboRunner::update(Combatant& c, float dt) {
     m_startedNow = true;
 }
 
-} // namespace kke
+} // namespace khy

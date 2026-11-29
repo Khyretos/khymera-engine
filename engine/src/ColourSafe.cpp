@@ -1,10 +1,10 @@
-// Colour-blind-safe colour pairs (kke/ColourSafe.h).
-#include "kke/ColourSafe.h"
+// Colour-blind-safe colour pairs (khy/ColourSafe.h).
+#include "khy/ColourSafe.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke::colour {
+namespace khy::colour {
 
 namespace {
 
@@ -50,4 +50,4 @@ float worstContrast(glm::vec3 a, glm::vec3 b) {
     return worst;
 }
 
-} // namespace kke::colour
+} // namespace khy::colour

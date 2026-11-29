@@ -1,6 +1,6 @@
-// Game settings scripts declare and the editor edits (kke/TuneScript.h, gap G6): tune.flag, tune.number, tuning.json.
+// Game settings scripts declare and the editor edits (khy/TuneScript.h, gap G6): tune.flag, tune.number, tuning.json.
 
-#include "kke/TuneScript.h"
+#include "khy/TuneScript.h"
 
 #include <gtest/gtest.h>
 
@@ -11,13 +11,13 @@
 #include <string>
 #include <vector>
 
-#if KKE_ENABLE_LUA
-#include "kke/ScriptVM.h"
+#if KHY_ENABLE_LUA
+#include "khy/ScriptVM.h"
 
 #include <lua.h>
 #endif
 
-using namespace kke;
+using namespace khy;
 namespace fs = std::filesystem;
 
 namespace {
@@ -34,7 +34,7 @@ std::string readAll(const fs::path& file) {
 } // namespace
 
 TEST(TuneScript, DefaultsUntilSetThenSavedAndReadBack) {
-    const fs::path dir = freshFolder("kke_tune_");
+    const fs::path dir = freshFolder("khy_tune_");
     ScriptTune tune;
     EXPECT_EQ(loadTuneFile(tune, dir), 0) << "no tuning.json yet";
     Tunable sword;
@@ -73,9 +73,9 @@ TEST(TuneScript, DefaultsUntilSetThenSavedAndReadBack) {
     fs::remove_all(dir);
 }
 
-#if KKE_ENABLE_LUA
+#if KHY_ENABLE_LUA
 TEST(TuneScript, FlagAndNumberInLua) {
-    const fs::path dir = freshFolder("kke_tune_lua_");
+    const fs::path dir = freshFolder("khy_tune_lua_");
     {
         std::ofstream f(dir / "tuning.json");
         f << "{ \"weapons.bow\": false, \"speed\": 7 }";

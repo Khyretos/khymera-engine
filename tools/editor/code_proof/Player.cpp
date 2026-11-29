@@ -1,4 +1,4 @@
-#include "kke/InputKeys.h"
+#include "khy/InputKeys.h"
 
 struct Player {
     void jump();
@@ -9,7 +9,7 @@ void Player::jump() {}
 
 int main() {
     Player p;
-    kke::Key k = kke::Key::Escape;
+    khy::Key k = khy::Key::Escape;
     p.jum();
     return missingCounter;
 }

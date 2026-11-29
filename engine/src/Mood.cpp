@@ -1,11 +1,11 @@
-#include "kke/Mood.h"
-#include "kke/CookedFile.h"
-#include "kke/Isolation.h"
+#include "khy/Mood.h"
+#include "khy/CookedFile.h"
+#include "khy/Isolation.h"
 
-#include "kke/Application.h"
-#include "kke/Concat.h"
-#include "kke/DataFile.h"
-#include "kke/Index.h"
+#include "khy/Application.h"
+#include "khy/Concat.h"
+#include "khy/DataFile.h"
+#include "khy/Index.h"
 
 #include <algorithm>
 #include <cmath>
@@ -17,7 +17,7 @@
 #include <sstream>
 #include <system_error>
 
-namespace kke {
+namespace khy {
 
 namespace fs = std::filesystem;
 
@@ -45,7 +45,7 @@ bool readNumber(const nlohmann::json& obj, const char* key, const std::string& p
                 float lo = -1e9f, float hi = 1e9f) {
     auto it = obj.find(key);
     if (it == obj.end()) return true;
-    // Any spelling: YAML keeps "0.900000", "9e-1" and "-.5" as text (kke/DataFile.h, task 160).
+    // Any spelling: YAML keeps "0.900000", "9e-1" and "-.5" as text (khy/DataFile.h, task 160).
     const std::optional<double> n = datafile::numberOf(*it);
     if (!n || *n < lo || *n > hi) {
         if (error) {
@@ -465,8 +465,8 @@ void Mood::applyTo(Lighting& lighting) const {
     }
 }
 
-std::string moodToLoad(const std::string& asked, MoodAsker from, const std::string& kkeMood) {
-    if (from == MoodAsker::Game && !kkeMood.empty()) return {};
+std::string moodToLoad(const std::string& asked, MoodAsker from, const std::string& khyMood) {
+    if (from == MoodAsker::Game && !khyMood.empty()) return {};
     return asked;
 }
 
@@ -610,14 +610,14 @@ bool saveMoodChanges(const Mood& edited, const fs::path& to, std::string* error)
         if (fresh || differs(edited.fog.sunScatter, was.sunScatter)) setYaml(lines, "fog", "sunScatter", number(edited.fog.sunScatter));
     }
     std::error_code ec;
-    kke::isolation::makeFolders(to.parent_path(), ec);
+    khy::isolation::makeFolders(to.parent_path(), ec);
     const fs::path temp = to.string() + ".tmp";
     {
-        kke::isolation::ofstream out(temp, std::ios::binary | std::ios::trunc);
+        khy::isolation::ofstream out(temp, std::ios::binary | std::ios::trunc);
         for (const std::string& line : lines) out << line << '\n';
         if (!out) return fail(temp.string() + ": can't write");
     }
-    kke::isolation::rename(temp, to, ec);
+    khy::isolation::rename(temp, to, ec);
     if (ec) return fail(to.string() + ": " + ec.message());
     return true;
 }
@@ -686,4 +686,4 @@ std::vector<std::string> listMoods() {
     return { names.begin(), names.end() };
 }
 
-} // namespace kke
+} // namespace khy

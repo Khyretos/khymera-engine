@@ -9,18 +9,18 @@
 // triangles' fronts (green, along the normal) and backs (red) in the scene
 // view, so a wall built the wrong way round shows at once. Assets lists the
 // textures beside the picked model's own and in the game's folder.
-#include "kke/modules/EditorModule.h"
+#include "khy/modules/EditorModule.h"
 
-#include "kke/Application.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/EditorView.h"
-#include "kke/Log.h"
-#include "kke/ModelAsset.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/EditorView.h"
+#include "khy/Log.h"
+#include "khy/ModelAsset.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/modules/ScriptModule.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <cctype>
@@ -34,13 +34,13 @@
 #include <unordered_map>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 using Kind = EditorModule::Item::Kind;
 
 namespace {
-constexpr const char* kTexturePayload = "KKE_TEXTURE"; // a texture file dragged from Assets onto a model's Surfaces section
+constexpr const char* kTexturePayload = "KHY_TEXTURE"; // a texture file dragged from Assets onto a model's Surfaces section
 constexpr size_t kMaxTexturesPerFolder = 300;
 constexpr size_t kFaceMarks = 48; // the biggest triangles shown by Faces
 
@@ -371,4 +371,4 @@ void EditorModule::surfaceAssets() {
     ui::endSection();
 }
 
-} // namespace kke
+} // namespace khy

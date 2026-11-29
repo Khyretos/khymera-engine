@@ -1,14 +1,14 @@
-// Arms in the air: see kke/JumpArms.h.
-#include "kke/JumpArms.h"
+// Arms in the air: see khy/JumpArms.h.
+#include "khy/JumpArms.h"
 
-#include "kke/ProceduralAnim.h"
+#include "khy/ProceduralAnim.h"
 
 #include <glm/gtc/quaternion.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -61,4 +61,4 @@ void lowerArmsInAir(const ModelData& rig, std::vector<glm::mat4>& modelBones, fl
     modelBones = poseToModel(rig, pose);
 }
 
-} // namespace kke
+} // namespace khy

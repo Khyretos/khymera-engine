@@ -36,9 +36,9 @@ every screen walk about together, meet at a gate and play each other.
 
 ## Run it
 
-The executable is `tennis` (`kke_add_game(tennis ...)` in
+The executable is `tennis` (`khy_add_game(tennis ...)` in
 [CMakeLists.txt](CMakeLists.txt)). The root `CMakeLists.txt` adds it when
-`KKE_ENABLE_JOLT`, `KKE_ENABLE_FEMFX` and `KKE_ENABLE_NET` are all on: the
+`KHY_ENABLE_JOLT`, `KHY_ENABLE_FEMFX` and `KHY_ENABLE_NET` are all on: the
 `everything` presets. FEMFX has no ARM port yet, so there is no Android
 build.
 
@@ -46,47 +46,47 @@ build.
 cmake --build build --target tennis
 cd build/bin
 ./games/tennis
-KKE_SKIP_INTRO=1 ./games/tennis                            # skip the logo intro
-KKE_TENNIS_BOTS=1 KKE_TENNIS_QUIT=120 ./games/tennis       # watch two CPU players, with a log
-KKE_TENNIS_BALLTEST=1 ./games/tennis                       # the ball's test shots, logged
-KKE_TENNIS_CENTER=1 KKE_TENNIS_BOTS=1 KKE_TENNIS_CROWD=100 ./games/tennis  # the whole sport center, CPU players only
-KKE_TENNIS_BENCH=singles ./games/tennis                    # the busiest case: 100 people, 10 matches, a flying camera
-KKE_TENNIS_BENCH=doubles KKE_BENCHMARK=40 ./games/tennis   # the same with doubles, measured, with a report
-KKE_NET=host KKE_NET_NAME=Pip ./games/tennis                # host an online match...
-KKE_NET=join:127.0.0.1 KKE_NET_NAME=Rook ./games/tennis     # ...and join it from a second terminal
+KHY_SKIP_INTRO=1 ./games/tennis                            # skip the logo intro
+KHY_TENNIS_BOTS=1 KHY_TENNIS_QUIT=120 ./games/tennis       # watch two CPU players, with a log
+KHY_TENNIS_BALLTEST=1 ./games/tennis                       # the ball's test shots, logged
+KHY_TENNIS_CENTER=1 KHY_TENNIS_BOTS=1 KHY_TENNIS_CROWD=100 ./games/tennis  # the whole sport center, CPU players only
+KHY_TENNIS_BENCH=singles ./games/tennis                    # the busiest case: 100 people, 10 matches, a flying camera
+KHY_TENNIS_BENCH=doubles KHY_BENCHMARK=40 ./games/tennis   # the same with doubles, measured, with a report
+KHY_NET=host KHY_NET_NAME=Pip ./games/tennis                # host an online match...
+KHY_NET=join:127.0.0.1 KHY_NET_NAME=Rook ./games/tennis     # ...and join it from a second terminal
 ```
 
 | Variable | Effect |
 |---|---|
-| `KKE_TENNIS_BOTS=1` | CPU players only, no menu (a demo that plays itself) |
-| `KKE_TENNIS_DOUBLES=1` | four players, two a side |
-| `KKE_TENNIS_LEVEL=0..3` | the CPU players' level when there is no menu: Easy, Normal (default), Hard, Expert |
-| `KKE_TENNIS_GAMES=<n>` | games to win the set, over the menu's choice |
-| `KKE_TENNIS_LOBBY=0` | skip the menu: you against one CPU player |
-| `KKE_TENNIS_QUIT=<s>` | quit after that many seconds of play, logging the score every 10 s and every call |
-| `KKE_TENNIS_SEED=<n>` | the CPU players' dice (default 1) |
-| `KKE_TENNIS_REPLAYS=0` | no slow-motion replays of winners and aces (the menu's Replays row) |
-| `KKE_TENNIS_BENCH=singles` / `doubles` | the busiest case, a showcase and a benchmark: 100 people in the sport center, a CPU match on every court (20 players in singles, 40 in doubles), 6 or 5 people watching each match from the benches, the rest walking, and a camera flying from court to court. `kke_benchmark` runs both |
-| `KKE_NET=host` / `KKE_NET=join:ADDRESS` | host, or join a host, at startup ([docs/NETWORKING.md](../../docs/NETWORKING.md)); `KKE_NET_NAME=<name>` is player 1's name |
-| `KKE_TENNIS_CENTER=1` | the sport center instead of one match (the menu's Play row; skips the menu by itself) |
-| `KKE_TENNIS_CROWD=<n>` | how many CPU people walk about the sport center and watch (the menu's Crowd row: 0, 20, 40 or 100) |
-| `KKE_TENNIS_EMPTY=1` | the sport center's free courts stay empty (no CPU matches) |
-| `KKE_TENNIS_WAIT=<n>` | hosting: start the match by itself once `n` people have joined (tests) |
-| `KKE_TENNIS_AUTOPLAY=1` | the players at this screen are played by the CPU (tests: two copies that play each other online; in the sport center, walk to a free gate and play the CPU) |
-| `KKE_TENNIS_SHOT=out` | screenshots: two seconds into the first serve the umpire calls "Out" (leave out for the serve hint, which shows while a human serves) |
-| `KKE_TENNIS_BALLTEST=1` | no match: seven scripted shots (a drop, a groundstroke, into the net, a serve, both fences, the roof), every contact logged with how far the FEMFX body is from the flight |
-| `KKE_TENNIS_SWINGLOG=1` | a log line for every hit: the stroke, the timing error and word, the spacing, the quality, the power, the stamina |
-| `KKE_TENNIS_STRINGTEST=1` | one string bed on its own hit by a 30 m/s ball every 2 s, and every racket's pocket, logged in mm |
-| `KKE_TENNIS_TIMING=1` | every 300 frames, the average ms of each part of the tennis frame: the bodies (posing over the threads, handing over), cameras, marks, HUD, online, and the fixed steps (matches, sport center). The same parts are profiler zones (`Tennis.bodies` ...) |
-| `KKE_TENNIS_HASH=1` | every 300 frames, a fingerprint of every body's pose (players and crowd), to check that a change keeps them exactly as they were |
-| `KKE_TENNIS_POSEDUMP=<frame>,<file>` | every body's pose that frame as raw floats, to compare two builds number by number |
-| `KKE_TENNIS_THREADS=<n>` | how many threads pose the bodies (default: the engine's worker count; 1 = one by one, the same result) |
-| `KKE_SKELETON_BRANCHES=0` | (engine) the IK computes every bone again after each step, as before PF2b: slower, the same poses |
-| `KKE_TENNIS_CLOSEUP=<n>` | the camera side-on to player `n` (0 = the first), close: for looking at swings |
-| `KKE_TENNIS_CLOSEUP_DISTANCE=<m>` | how far that camera is (default 3.8): about 1.5 to look at the hands on the racket; negative puts it on the player's other side |
-| `KKE_TENNIS_POSE=<stroke>,<f\|b>,<t>` | player 1 held in one moment of a stroke, e.g. `drive,b,-1` (a backhand drive's full takeback) or `flat serve,f,0` (contact); names as `strokeName` in [Swing.cpp](animation/Swing.cpp) |
-| `KKE_ANIMATIONS_DIR` | where to look for `UAL1_Standard.fbx` and `UAL2.fbx` |
-| `KKE_ASSETS_DIR` | also searched for `Universal Animation Library 2/Unity/UAL2.fbx` |
+| `KHY_TENNIS_BOTS=1` | CPU players only, no menu (a demo that plays itself) |
+| `KHY_TENNIS_DOUBLES=1` | four players, two a side |
+| `KHY_TENNIS_LEVEL=0..3` | the CPU players' level when there is no menu: Easy, Normal (default), Hard, Expert |
+| `KHY_TENNIS_GAMES=<n>` | games to win the set, over the menu's choice |
+| `KHY_TENNIS_LOBBY=0` | skip the menu: you against one CPU player |
+| `KHY_TENNIS_QUIT=<s>` | quit after that many seconds of play, logging the score every 10 s and every call |
+| `KHY_TENNIS_SEED=<n>` | the CPU players' dice (default 1) |
+| `KHY_TENNIS_REPLAYS=0` | no slow-motion replays of winners and aces (the menu's Replays row) |
+| `KHY_TENNIS_BENCH=singles` / `doubles` | the busiest case, a showcase and a benchmark: 100 people in the sport center, a CPU match on every court (20 players in singles, 40 in doubles), 6 or 5 people watching each match from the benches, the rest walking, and a camera flying from court to court. `khy_benchmark` runs both |
+| `KHY_NET=host` / `KHY_NET=join:ADDRESS` | host, or join a host, at startup ([docs/NETWORKING.md](../../docs/NETWORKING.md)); `KHY_NET_NAME=<name>` is player 1's name |
+| `KHY_TENNIS_CENTER=1` | the sport center instead of one match (the menu's Play row; skips the menu by itself) |
+| `KHY_TENNIS_CROWD=<n>` | how many CPU people walk about the sport center and watch (the menu's Crowd row: 0, 20, 40 or 100) |
+| `KHY_TENNIS_EMPTY=1` | the sport center's free courts stay empty (no CPU matches) |
+| `KHY_TENNIS_WAIT=<n>` | hosting: start the match by itself once `n` people have joined (tests) |
+| `KHY_TENNIS_AUTOPLAY=1` | the players at this screen are played by the CPU (tests: two copies that play each other online; in the sport center, walk to a free gate and play the CPU) |
+| `KHY_TENNIS_SHOT=out` | screenshots: two seconds into the first serve the umpire calls "Out" (leave out for the serve hint, which shows while a human serves) |
+| `KHY_TENNIS_BALLTEST=1` | no match: seven scripted shots (a drop, a groundstroke, into the net, a serve, both fences, the roof), every contact logged with how far the FEMFX body is from the flight |
+| `KHY_TENNIS_SWINGLOG=1` | a log line for every hit: the stroke, the timing error and word, the spacing, the quality, the power, the stamina |
+| `KHY_TENNIS_STRINGTEST=1` | one string bed on its own hit by a 30 m/s ball every 2 s, and every racket's pocket, logged in mm |
+| `KHY_TENNIS_TIMING=1` | every 300 frames, the average ms of each part of the tennis frame: the bodies (posing over the threads, handing over), cameras, marks, HUD, online, and the fixed steps (matches, sport center). The same parts are profiler zones (`Tennis.bodies` ...) |
+| `KHY_TENNIS_HASH=1` | every 300 frames, a fingerprint of every body's pose (players and crowd), to check that a change keeps them exactly as they were |
+| `KHY_TENNIS_POSEDUMP=<frame>,<file>` | every body's pose that frame as raw floats, to compare two builds number by number |
+| `KHY_TENNIS_THREADS=<n>` | how many threads pose the bodies (default: the engine's worker count; 1 = one by one, the same result) |
+| `KHY_SKELETON_BRANCHES=0` | (engine) the IK computes every bone again after each step, as before PF2b: slower, the same poses |
+| `KHY_TENNIS_CLOSEUP=<n>` | the camera side-on to player `n` (0 = the first), close: for looking at swings |
+| `KHY_TENNIS_CLOSEUP_DISTANCE=<m>` | how far that camera is (default 3.8): about 1.5 to look at the hands on the racket; negative puts it on the player's other side |
+| `KHY_TENNIS_POSE=<stroke>,<f\|b>,<t>` | player 1 held in one moment of a stroke, e.g. `drive,b,-1` (a backhand drive's full takeback) or `flat serve,f,0` (contact); names as `strokeName` in [Swing.cpp](animation/Swing.cpp) |
+| `KHY_ANIMATIONS_DIR` | where to look for `UAL1_Standard.fbx` and `UAL2.fbx` |
+| `KHY_ASSETS_DIR` | also searched for `Universal Animation Library 2/Unity/UAL2.fbx` |
 
 Rebindings are saved to `tennis_input.json` and the menu's choices to
 `tennis_lobby.json` (the names passed in [main.cpp](src/main.cpp)).
@@ -150,8 +150,8 @@ are rebindable actions in the "Shots" and "Game" groups.
 - The engine's character actions this game doesn't use (jump, sprint,
   fire, look and so on) have their bindings cleared; `voice.talk` moves
   to V and LB (B is the slice).
-- **Proximity voice chat** online (`kke::VoiceModule` +
-  `kke::VoiceHudModule`, [docs/NETWORKING.md](../../docs/NETWORKING.md)
+- **Proximity voice chat** online (`khy::VoiceModule` +
+  `khy::VoiceHudModule`, [docs/NETWORKING.md](../../docs/NETWORKING.md)
   "Voice"): people within 30 m are heard from where they stand (the next
   court faintly), a ring over a talker's head or an arrow at the screen's
   edge shows where a voice comes from, and the menu's "Voices nearby" has
@@ -258,7 +258,7 @@ between two steps. So the ball is two parts:
   where it lands.
 
 The engine calls it uses are new and general
-([PhysicsModule.h](../../engine/include/kke/modules/PhysicsModule.h)
+([PhysicsModule.h](../../engine/include/khy/modules/PhysicsModule.h)
 "Steering a whole object"): `objectMotion`, `changeVertexVelocities`,
 `translateObject`, `resetObject`.
 
@@ -351,10 +351,10 @@ whose rim is pinned in the frame (`TetSpawnOptions::pinnedVerts`) and
 stretched 3% into it (`moveVertices`), so it has tension like strings.
 The slab stays still 150 m above the sport center, never drawn; the
 16 x 19 strings are ribbons drawn on the racket from points embedded in
-it (`kke::embedPoints`, `deformEmbedded`), moved along the face's normal
+it (`khy::embedPoints`, `deformEmbedded`), moved along the face's normal
 as the slab bends. A hit pushes the slab's vertices around the contact
 point in proportion to the ball's speed; FEMFX bends it into a pocket
-(about 17 mm for 30 m/s, measured with `KKE_TENNIS_STRINGTEST`) and lets
+(about 17 mm for 30 m/s, measured with `KHY_TENNIS_STRINGTEST`) and lets
 it ring out over ~0.4 s, and then it is put to sleep (`sleepObject`;
 FEMFX never sleeps a lone object by itself). A real pocket lasts about
 5 ms, less than a frame: these strings are softer, so it can be seen.
@@ -376,12 +376,12 @@ pack is there, and sitting, cheering and groaning. There are no swing
 clips: `racketAt` gives the racket head's place, and the body follows it.
 The pelvis and spine turn (30% / 70%) with the shoulders, the hips drop
 and two-bone IK keeps the feet planted. The racket is an equipped item
-([docs/EQUIPMENT.md](../../docs/EQUIPMENT.md)): `kke::Equipment` puts it
+([docs/EQUIPMENT.md](../../docs/EQUIPMENT.md)): `khy::Equipment` puts it
 in the right hand's palm socket by its "main" grip (the handle along the
 palm, the head past the thumb and index finger, the strings facing as the
 palm), and the fingers close round the handle until they touch it. The
 right arm reaches for where that puts the hand with the body-aware
-`kke::solveHumanArm`, which keeps to what a person's shoulder, elbow,
+`khy::solveHumanArm`, which keeps to what a person's shoulder, elbow,
 forearm and wrist can do and never lets the arm or the racket go through
 the body (a follow-through wraps round the shoulder instead of through
 the head); the racket is then drawn where the hand got to. The left hand
@@ -401,14 +401,14 @@ the hit step the swing is at contact and the contact is where the ball
 was struck. The body turns that into the racket: the strings' middle a
 ball's radius behind the ball, the strings facing the shot's way (opened
 or closed by the stroke), the shaft in the strings' plane. The racket's
-strike surface is a face with two sides (`kke::StrikeSurface`, task 196),
+strike surface is a face with two sides (`khy::StrikeSurface`, task 196),
 so a backhand turns the racket over about its shaft in the takeback and
 meets the ball with the back face, the palm behind the handle, instead of
 twisting the wrist round. Where the arm's joint ranges leave the strings
 short of the ball, the arm is asked again for the difference (twice at
 most). The players face the ball in a rally (up to 35 degrees off the
-net) and their eyes follow it (`kke::Gaze`, neck and head only, so the
-arms keep their place). `KKE_TENNIS_SWINGLOG=1` logs every contact (how
+net) and their eyes follow it (`khy::Gaze`, neck and head only, so the
+arms keep their place). `KHY_TENNIS_SWINGLOG=1` logs every contact (how
 far the ball was from the face's middle, the face's angle off the shot,
 how deep each arm was in the body) and a table per stroke at the end; the
 panel shows the last hit. The racket is POLYGON Shops' tennis racket when that pack is
@@ -498,11 +498,11 @@ from `0x5400`).
   side wins).
 
 Tested with two copies on one PC, both played by the CPU
-(`KKE_TENNIS_AUTOPLAY=1`, the commands in "Run it" plus
-`KKE_TENNIS_WAIT=1 KKE_TENNIS_LOBBY=0 KKE_TENNIS_QUIT=70`): both logs make
+(`KHY_TENNIS_AUTOPLAY=1`, the commands in "Run it" plus
+`KHY_TENNIS_WAIT=1 KHY_TENNIS_LOBBY=0 KHY_TENNIS_QUIT=70`): both logs make
 the same calls after the same number of shots, rallies of 6 to 15 shots.
-The sport center the same way, the host with `KKE_TENNIS_CENTER=1` (no
-`KKE_TENNIS_WAIT`): each copy's person walks to a different free court's
+The sport center the same way, the host with `KHY_TENNIS_CENTER=1` (no
+`KHY_TENNIS_WAIT`): each copy's person walks to a different free court's
 gate and plays the CPU, and both logs show every court's matches.
 
 ### Replays
@@ -522,7 +522,7 @@ watches the ball come in and the swing meet it; after the hit it swoops
 off after the ball, beside and behind it, and stays on the landing spot
 once the ball has bounced.
 
-### The busiest case (KKE_TENNIS_BENCH)
+### The busiest case (KHY_TENNIS_BENCH)
 
 [Bench.cpp](src/Bench.cpp) fills the sport center to 100 people: a CPU match
 on every court (always singles, or always doubles), 6 (or 5) spectators
@@ -612,7 +612,7 @@ sits between the stick and the shot buttons, or above them upright.
   ([docs/INPUT.md](../../docs/INPUT.md))
 - Skinned models, the animator and two-bone IK (`ModelModule`,
   [docs/PROCEDURAL_ANIMATION.md](../../docs/PROCEDURAL_ANIMATION.md))
-- Split screen (`kke::splitScreen`)
+- Split screen (`khy::splitScreen`)
 - RmlUi for the HUD, the demo panel (`DemoPanelModule`,
   [docs/DEMO_PANEL.md](../../docs/DEMO_PANEL.md))
 - Impact sounds (`AudioModule::playImpact`)
@@ -626,13 +626,13 @@ sits between the stick and the shot buttons, or above them upright.
 - The mannequin and its clips: `assets/animations/UAL1_Standard.fbx`
   (Quaternius' Universal Animation Library, CC0), in the repository.
 - Side steps: `UAL2.fbx` (Universal Animation Library 2, CC0) from
-  `assets/animations/` or `KKE_ASSETS_DIR`. Without it the log says so
+  `assets/animations/` or `KHY_ASSETS_DIR`. Without it the log says so
   once at info level and players turn to run sideways.
 - The ball's felt and seam: [textures/tennis_ball.png](textures/tennis_ball.png),
   made by [textures/make_ball_texture.py](textures/make_ball_texture.py).
 - The racket: `SM_Prop_Sport_Tennis_Racket_01.fbx` and its atlas
   `PolygonShops_Texture_01_A.png` from Synty's POLYGON Shops pack, found
-  anywhere under `assets/synty` or `KKE_ASSETS_DIR` (Synty packs are
+  anywhere under `assets/synty` or `KHY_ASSETS_DIR` (Synty packs are
   never in the repository). Without it the racket is built in code.
 - Everything else (the courts) is built in code.
 

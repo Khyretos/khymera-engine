@@ -1,9 +1,9 @@
 // Animation-only FBX files (clip packs, mocap) and clip lists
-// (<file>.kke-clips.json, the frame ranges a Unity pack cuts its takes into).
+// (<file>.khy-clips.json, the frame ranges a Unity pack cuts its takes into).
 // The test file is a small ASCII FBX 6.1 written here: the same old format
 // as the CMU mocap library in the Unity store packs.
-#include "kke/ModelAsset.h"
-#include "kke/Text.h"
+#include "khy/ModelAsset.h"
+#include "khy/Text.h"
 
 #include <gtest/gtest.h>
 
@@ -37,11 +37,11 @@ struct Scratch {
     explicit Scratch(const char* name) : dir(fs::temp_directory_path() / name) {
         fs::remove_all(dir);
         fs::create_directories(dir);
-        if (const char* v = std::getenv("KKE_MODEL_CACHE")) oldCache = v;
-        setEnv("KKE_MODEL_CACHE", (dir / "cache").string());
+        if (const char* v = std::getenv("KHY_MODEL_CACHE")) oldCache = v;
+        setEnv("KHY_MODEL_CACHE", (dir / "cache").string());
     }
     ~Scratch() {
-        setEnv("KKE_MODEL_CACHE", oldCache);
+        setEnv("KHY_MODEL_CACHE", oldCache);
         std::error_code ec;
         fs::remove_all(dir, ec);
     }
@@ -54,7 +54,7 @@ void writeText(const fs::path& p, const std::string& text) {
 
 std::string model(const char* name, const char* type, double y) {
     return std::string("\tModel: \"Model::") + name + "\", \"" + type + "\" {\n\t\tVersion: 232\n\t\tProperties60:  {\n" +
-           "\t\t\tProperty: \"Lcl Translation\", \"Lcl Translation\", \"A+\",0," + kke::floatText(y) + ",0\n" +
+           "\t\t\tProperty: \"Lcl Translation\", \"Lcl Translation\", \"A+\",0," + khy::floatText(y) + ",0\n" +
            "\t\t\tProperty: \"Lcl Rotation\", \"Lcl Rotation\", \"A+\",0,0,0\n" +
            "\t\t\tProperty: \"Lcl Scaling\", \"Lcl Scaling\", \"A+\",1,1,1\n\t\t}\n\t}\n";
 }
@@ -66,7 +66,7 @@ fs::path writeAnimOnlyFbx(const fs::path& dir, const char* limb = "Limb", bool t
     std::string keys;
     for (int f = 0; f <= 60; ++f) {
         if (f) keys += ',';
-        keys += std::to_string(f * second / 30) + "," + kke::floatText(f * 0.1) + ",L";
+        keys += std::to_string(f * second / 30) + "," + khy::floatText(f * 0.1) + ",L";
     }
     std::string fbx = "; FBX 6.1.0 project file\nFBXHeaderExtension:  {\n\tFBXHeaderVersion: 1003\n\tFBXVersion: 6100\n}\nObjects:  {\n";
     fbx += model("Rig", "Null", 0) + model("hip", limb, 1) + model("spine", limb, 0.2) + model("head", limb, 0.3);
@@ -90,28 +90,28 @@ fs::path writeAnimOnlyFbx(const fs::path& dir, const char* limb = "Limb", bool t
     return file;
 }
 
-kke::ModelLoadOptions clipOptions() {
-    kke::ModelLoadOptions o;
+khy::ModelLoadOptions clipOptions() {
+    khy::ModelLoadOptions o;
     o.allowNoMeshes = true;
     o.clipsInPlace = false; // keep the hip's slide: the tests measure it
     return o;
 }
 
-int boneNamed(const kke::ModelData& m, const std::string& name) {
+int boneNamed(const khy::ModelData& m, const std::string& name) {
     for (size_t b = 0; b < m.bones.size(); ++b)
         if (m.bones[b].name == name) return static_cast<int>(b);
     return -1;
 }
 
-float hipX(const kke::ModelData& m, size_t clip, size_t frame) {
+float hipX(const khy::ModelData& m, size_t clip, size_t frame) {
     return m.animations[clip].frames[frame][static_cast<size_t>(boneNamed(m, "hip"))][3].x;
 }
 
 } // namespace
 
 TEST(ClipList, AnimationOnlyAsciiFbx61LoadsBonesAndClip) {
-    Scratch s("kke_clip_list_anim_only");
-    const kke::ModelData m = kke::loadModel(writeAnimOnlyFbx(s.dir).string(), clipOptions());
+    Scratch s("khy_clip_list_anim_only");
+    const khy::ModelData m = khy::loadModel(writeAnimOnlyFbx(s.dir).string(), clipOptions());
     EXPECT_TRUE(m.meshes.empty());
     ASSERT_EQ(m.bones.size(), 4u);
     EXPECT_GE(boneNamed(m, "hip"), 0);
@@ -126,8 +126,8 @@ TEST(ClipList, AnimationOnlyAsciiFbx61LoadsBonesAndClip) {
 // 3ds Max dummies (MalberS' animal clips): no node says it is a bone, so
 // every node that holds nothing else is one.
 TEST(ClipList, AnimationOnlyFbxOfPlainNodesLoadsBonesAndClip) {
-    Scratch s("kke_clip_list_plain_nodes");
-    const kke::ModelData m = kke::loadModel(writeAnimOnlyFbx(s.dir, "Null").string(), clipOptions());
+    Scratch s("khy_clip_list_plain_nodes");
+    const khy::ModelData m = khy::loadModel(writeAnimOnlyFbx(s.dir, "Null").string(), clipOptions());
     ASSERT_EQ(m.bones.size(), 4u);
     ASSERT_GE(boneNamed(m, "hip"), 0);
     ASSERT_EQ(m.animations.size(), 1u);
@@ -137,10 +137,10 @@ TEST(ClipList, AnimationOnlyFbxOfPlainNodesLoadsBonesAndClip) {
 // A part that is no skin but hangs under a bone (antlers, tusks) moves with
 // that bone: skinned to it wholly, where it was at rest.
 TEST(ClipList, ARigidPartUnderABoneFollowsIt) {
-    Scratch s("kke_clip_list_rigid_part");
-    const kke::ModelData m = kke::loadModel(writeAnimOnlyFbx(s.dir, "Limb", true).string(), clipOptions());
+    Scratch s("khy_clip_list_rigid_part");
+    const khy::ModelData m = khy::loadModel(writeAnimOnlyFbx(s.dir, "Limb", true).string(), clipOptions());
     ASSERT_EQ(m.meshes.size(), 1u);
-    const kke::ModelMesh& tusk = m.meshes[0];
+    const khy::ModelMesh& tusk = m.meshes[0];
     EXPECT_TRUE(tusk.skinned);
     ASSERT_FALSE(tusk.vertices.empty());
     const int head = boneNamed(m, "head");
@@ -148,18 +148,18 @@ TEST(ClipList, ARigidPartUnderABoneFollowsIt) {
     EXPECT_EQ(tusk.vertices[0].joints[0], static_cast<uint32_t>(head));
     EXPECT_FLOAT_EQ(tusk.vertices[0].weights[0], 1.0f);
     auto lowest = [&](const std::vector<glm::mat4>& locals) {
-        const std::vector<glm::mat4> skin = kke::computeSkinMatrices(m, locals);
+        const std::vector<glm::mat4> skin = khy::computeSkinMatrices(m, locals);
         glm::vec3 lo(1e9f);
-        for (const kke::ModelVertex& v : tusk.vertices) {
+        for (const khy::ModelVertex& v : tusk.vertices) {
             glm::vec3 p, n;
-            kke::skinVertex(v, skin, p, n);
+            khy::skinVertex(v, skin, p, n);
             lo = glm::min(lo, p);
         }
         return lo;
     };
     std::vector<glm::mat4> rest;
     rest.reserve(m.bones.size());
-    for (const kke::ModelBone& b : m.bones) rest.push_back(b.localRest);
+    for (const khy::ModelBone& b : m.bones) rest.push_back(b.localRest);
     // At rest: where the file put it (head at 1.5 units, tusk 10 above; centimeters).
     EXPECT_NEAR(lowest(rest).y, 0.115f, 1e-4f);
     // The hip slides 0.06 m along x over the take: the tusk goes with it.
@@ -168,18 +168,18 @@ TEST(ClipList, ARigidPartUnderABoneFollowsIt) {
 }
 
 TEST(ClipList, AnimationOnlyFbxNeedsAllowNoMeshes) {
-    Scratch s("kke_clip_list_needs_option");
-    EXPECT_THROW(kke::loadModel(writeAnimOnlyFbx(s.dir).string()), std::runtime_error);
+    Scratch s("khy_clip_list_needs_option");
+    EXPECT_THROW(khy::loadModel(writeAnimOnlyFbx(s.dir).string()), std::runtime_error);
 }
 
 TEST(ClipList, CutsAndRenamesTakes) {
-    Scratch s("kke_clip_list_cuts");
+    Scratch s("khy_clip_list_cuts");
     const fs::path file = writeAnimOnlyFbx(s.dir);
-    const kke::ModelData whole = kke::loadModel(file.string(), clipOptions());
-    writeText(kke::clipListPath(file.string()),
+    const khy::ModelData whole = khy::loadModel(file.string(), clipOptions());
+    writeText(khy::clipListPath(file.string()),
               R"({"fps": 30, "clips": [{"name": "Start", "take": "Take 001", "first": 0, "last": 30},
                                        {"name": "End", "take": "Take 001", "first": 30, "last": 60}]})");
-    const kke::ModelData cut = kke::loadModel(file.string(), clipOptions());
+    const khy::ModelData cut = khy::loadModel(file.string(), clipOptions());
     ASSERT_EQ(cut.animations.size(), 2u);
     EXPECT_EQ(cut.animations[0].name, "Start");
     EXPECT_EQ(cut.animations[1].name, "End");
@@ -192,40 +192,40 @@ TEST(ClipList, CutsAndRenamesTakes) {
 }
 
 TEST(ClipList, OneTakeFileUsesItWhateverTheListCallsIt) {
-    Scratch s("kke_clip_list_one_take");
+    Scratch s("khy_clip_list_one_take");
     const fs::path file = writeAnimOnlyFbx(s.dir);
-    writeText(kke::clipListPath(file.string()), R"({"fps": 30, "clips": [{"name": "Walk", "take": "Walk", "first": 15, "last": 45}]})");
-    const kke::ModelData m = kke::loadModel(file.string(), clipOptions());
+    writeText(khy::clipListPath(file.string()), R"({"fps": 30, "clips": [{"name": "Walk", "take": "Walk", "first": 15, "last": 45}]})");
+    const khy::ModelData m = khy::loadModel(file.string(), clipOptions());
     ASSERT_EQ(m.animations.size(), 1u);
     EXPECT_EQ(m.animations[0].name, "Walk");
     EXPECT_NEAR(m.animations[0].duration, 1.0f, 1e-3f);
 }
 
 TEST(ClipList, OffOrUnreadableLoadsTheTakes) {
-    Scratch s("kke_clip_list_off");
+    Scratch s("khy_clip_list_off");
     const fs::path file = writeAnimOnlyFbx(s.dir);
-    writeText(kke::clipListPath(file.string()), R"({"fps": 30, "clips": [{"name": "Walk", "first": 0, "last": 10}]})");
-    kke::ModelLoadOptions off = clipOptions();
+    writeText(khy::clipListPath(file.string()), R"({"fps": 30, "clips": [{"name": "Walk", "first": 0, "last": 10}]})");
+    khy::ModelLoadOptions off = clipOptions();
     off.clipList = false;
-    const kke::ModelData m = kke::loadModel(file.string(), off);
+    const khy::ModelData m = khy::loadModel(file.string(), off);
     ASSERT_EQ(m.animations.size(), 1u);
     EXPECT_EQ(m.animations[0].name, "Take 001");
 
-    writeText(kke::clipListPath(file.string()), "not json {");
-    const kke::ModelData bad = kke::loadModel(file.string(), clipOptions());
+    writeText(khy::clipListPath(file.string()), "not json {");
+    const khy::ModelData bad = khy::loadModel(file.string(), clipOptions());
     ASSERT_EQ(bad.animations.size(), 1u);
     EXPECT_EQ(bad.animations[0].name, "Take 001");
 }
 
 TEST(ClipList, ChangedListIsNotServedFromTheModelCache) {
-    Scratch s("kke_clip_list_cache");
+    Scratch s("khy_clip_list_cache");
     const fs::path file = writeAnimOnlyFbx(s.dir);
-    writeText(kke::clipListPath(file.string()), R"({"fps": 30, "clips": [{"name": "A", "first": 0, "last": 60}]})");
-    EXPECT_EQ(kke::loadModel(file.string(), clipOptions()).animations.size(), 1u);
-    EXPECT_EQ(kke::loadModel(file.string(), clipOptions()).animations.size(), 1u); // from the cache
-    writeText(kke::clipListPath(file.string()),
+    writeText(khy::clipListPath(file.string()), R"({"fps": 30, "clips": [{"name": "A", "first": 0, "last": 60}]})");
+    EXPECT_EQ(khy::loadModel(file.string(), clipOptions()).animations.size(), 1u);
+    EXPECT_EQ(khy::loadModel(file.string(), clipOptions()).animations.size(), 1u); // from the cache
+    writeText(khy::clipListPath(file.string()),
               R"({"fps": 30, "clips": [{"name": "A", "first": 0, "last": 30}, {"name": "B", "first": 30, "last": 60}]})");
-    const kke::ModelData m = kke::loadModel(file.string(), clipOptions());
+    const khy::ModelData m = khy::loadModel(file.string(), clipOptions());
     ASSERT_EQ(m.animations.size(), 2u);
     EXPECT_EQ(m.animations[1].name, "B");
 }

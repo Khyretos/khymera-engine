@@ -1,10 +1,10 @@
-// Credit: see kke/RuleBook.h.
+// Credit: see khy/RuleBook.h.
 
-// Rule books for generated places (kke/RuleBook.h, docs/RULE_BOOKS.md, task 195).
+// Rule books for generated places (khy/RuleBook.h, docs/RULE_BOOKS.md, task 195).
 
-#include "kke/RuleBook.h"
+#include "khy/RuleBook.h"
 
-#include "kke/Random.h"
+#include "khy/Random.h"
 
 #include <algorithm>
 #include <array>
@@ -13,7 +13,7 @@
 #include <mutex>
 #include <unordered_map>
 
-namespace kke::rulebook {
+namespace khy::rulebook {
 
 namespace {
 
@@ -1253,4 +1253,4 @@ PlanResult plan(Grid& grid, const Book& book, const PlanOptions& options) {
     return r;
 }
 
-} // namespace kke::rulebook
+} // namespace khy::rulebook

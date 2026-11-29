@@ -1,10 +1,10 @@
 // The events graph's data (task 158 filler, docs/EDITOR.md "The events graph"): hook.Run counts who ran each
 // event, the engine (C++, no script running) as "".
-#include "kke/ScriptVM.h"
+#include "khy/ScriptVM.h"
 
 #include <gtest/gtest.h>
 
-using namespace kke;
+using namespace khy;
 
 TEST(ScriptVM, ListingSaysWhoRanEachEvent) {
     ScriptVM vm;

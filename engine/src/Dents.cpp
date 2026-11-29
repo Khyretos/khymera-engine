@@ -1,4 +1,4 @@
-#include "kke/Dents.h"
+#include "khy/Dents.h"
 
 // Folds and tears (task 220c-C). A fold moves the shape later dents measure from, so a crease stays: the plastic
 // rest-shape update. A triangle whose side stretched past a share of its length tears away.
@@ -14,7 +14,7 @@
 #include <utility>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 Dents::Dents(std::vector<glm::vec3> positions, std::vector<uint32_t> indices) : m_pos(std::move(positions)), m_idx(std::move(indices)) {
     m_rest = m_made = m_pos;
@@ -187,4 +187,4 @@ void Dents::recomputeNormals() {
     }
 }
 
-} // namespace kke
+} // namespace khy

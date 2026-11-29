@@ -28,7 +28,7 @@ ap.add_argument("--out", default=None)
 a = ap.parse_args()
 if "/kk-engine-builds/" in os.path.realpath(a.bin) + "/" and "/kk-engine-builds/tmp/" not in os.path.realpath(a.bin) + "/":
     sys.exit("refusing to run from the shared builds folder: the game writes into it. Copy the build to a throwaway folder first.")
-tmp = pathlib.Path(tempfile.mkdtemp(prefix="kke-lesson0d-nocode."))
+tmp = pathlib.Path(tempfile.mkdtemp(prefix="khy-lesson0d-nocode."))
 out = pathlib.Path(a.out) if a.out else tmp / "pictures"
 out.mkdir(parents=True, exist_ok=True)
 D, S, RIGHT, SPACE = (7, 100), (22, 115), (79, 1073741903), (44, 32)
@@ -55,7 +55,7 @@ hook.Add("Tick", "check_0d_nocode", function()
   if frame == 30 or frame == 85 or frame == 175 or frame == 255 or (frame >= 260 and frame <= 320 and frame % 10 == 0) or frame == 355 or frame == 440 then print(string.format("AT %d %.3f %.3f %.3f %.3f %.3f %.3f", frame, p.x, p.y, p.z, c.x, c.y, c.z)) end
 end)
 """)
-lines = ["kke-input-tape 1"]
+lines = ["khy-input-tape 1"]
 for frame, (sc, code), length in TAPE:
     lines += [f"{frame} keydown {sc} {code} 0 0", f"{frame + length} keyup {sc} {code} 0 0"]
 (project / "keys.tape").write_text("\n".join(lines) + "\n")
@@ -63,7 +63,7 @@ cmd = [sys.executable, str(ROOT / "tools" / "check_game"), "starter_game", "--bi
        "--frames", str(FRAMES), "--replay", str(project / "keys.tape"),
        "--shots", f"140:{out / 'nocode-walk.png'},280:{out / 'nocode-jump.png'}", "--headless", "--seconds", "900"]
 for _ in range(3):  # another test may have taken the virtual display this one picked a moment before
-    r = subprocess.run(cmd, env=dict(os.environ, KKE_PROJECT_DIR=str(project)), capture_output=True, text=True, timeout=1200)
+    r = subprocess.run(cmd, env=dict(os.environ, KHY_PROJECT_DIR=str(project)), capture_output=True, text=True, timeout=1200)
     text = r.stdout + r.stderr
     if "SDL_Init failed" not in text:
         break

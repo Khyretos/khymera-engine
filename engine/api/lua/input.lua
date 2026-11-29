@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Actions (kke/InputMap.h): a script names an action and its default key and pad button, then
+--- Actions (khy/InputMap.h): a script names an action and its default key and pad button, then
 --- asks whether it was pressed this frame, is held, or how far (a trigger, a stick). Players can
 --- rebind every action in the settings, so ask about actions, never keys. Button prompts show the
 --- key or button for an action as the player's current device draws it. Haptics rumble the

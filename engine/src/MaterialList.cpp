@@ -1,5 +1,5 @@
-#include "kke/MaterialList.h"
-#include "kke/CookedFile.h"
+#include "khy/MaterialList.h"
+#include "khy/CookedFile.h"
 
 #include <algorithm>
 #include <cctype>
@@ -7,7 +7,7 @@
 #include <sstream>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -94,7 +94,7 @@ void parseMaterialList(std::istream& in, MaterialList& into) {
 }
 
 bool readMaterialList(const std::string& path, MaterialList& into) {
-    // Plain as the pack ships it, or cooked into an exported game with the art (kke/CookedFile.h); the same project
+    // Plain as the pack ships it, or cooked into an exported game with the art (khy/CookedFile.h); the same project
     // isolation as every art file, and recorded for the export like one.
     std::vector<uint8_t> bytes;
     if (!cooked::readAssetFile(path, bytes)) return false;
@@ -132,4 +132,4 @@ const std::vector<MaterialListSlot>* findMaterialListMesh(const MaterialList& li
     return nullptr;
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,9 +1,9 @@
 #pragma once
 
-#include "kke/Animator.h"
-#include "kke/CharacterIk.h"
-#include "kke/ModelAsset.h"
-#include "kke/ProceduralAnim.h"
+#include "khy/Animator.h"
+#include "khy/CharacterIk.h"
+#include "khy/ModelAsset.h"
+#include "khy/ProceduralAnim.h"
 
 #include <glm/glm.hpp>
 
@@ -33,7 +33,7 @@ namespace starter {
 //
 // Each one has a switch and its numbers in Settings, so a game can turn
 // any off or make it stronger (Lua: player.gestures{...}). It poses after
-// the clip and before kke::CharacterIk (which it hands its hand targets
+// the clip and before khy::CharacterIk (which it hands its hand targets
 // to), so feet stay on the ground: a lowered pelvis bends the knees.
 // Pure CPU, no physics of its own: the world is seen through a ray
 // function. Unit-tested in tests/test_player_gestures.cpp.
@@ -56,7 +56,7 @@ public:
         float slopeMaxLean = 12.0f;     // degrees, at most
         float wallTouchReach = 0.62f;   // m from the shoulder to a wall a hand brushes
         float lookWeight = 0.85f;       // how far the head turns to what it looks at (0..1)
-        bool headLayer = true;          // turn the head here (LookAt); off when the body's kke::Gaze does it from focus() (task 122d)
+        bool headLayer = true;          // turn the head here (LookAt); off when the body's khy::Gaze does it from focus() (task 122d)
         // Task 122b: a hand sent somewhere stops at what is in the way
         // (a ray from the shoulder), and its skin stays out of that surface
         // (CharacterIk::handKeepOut). True lets hands through (a ghost).
@@ -93,7 +93,7 @@ public:
     using OnGrab = std::function<void(const glm::vec3& hand)>;
     // How the hand takes a thing (task 122b): where the hand bone goes and
     // how it is turned to hold it (world; from the thing's own grip,
-    // kke::Equipment::handFor), and the thing's body as a box the hand must
+    // khy::Equipment::handFor), and the thing's body as a box the hand must
     // stay out of (only the handle is held: before, the hand went to the
     // middle of the lantern and into it).
     struct Grab {
@@ -105,7 +105,7 @@ public:
     };
 
     Gestures() = default;
-    explicit Gestures(const kke::ModelData& rig);
+    explicit Gestures(const khy::ModelData& rig);
     bool valid() const { return m_pelvis >= 0 && m_handBone[0] >= 0 && m_handBone[1] >= 0; }
 
     // A hand to `point` (world) for `holdSeconds`, then back. hand: 0
@@ -130,7 +130,7 @@ public:
     void look(const std::optional<glm::vec3>& point) { m_lookAt = point; }
     // What the body means to look at this frame (world): the thing it
     // picks up, the point it reaches for, else what look() set. The
-    // intention's look (task 122d): PlayerBody's kke::Gaze turns the eyes to it.
+    // intention's look (task 122d): PlayerBody's khy::Gaze turns the eyes to it.
     const std::optional<glm::vec3>& focus() const { return m_focus; }
     // Stop everything at once (a teleport, the script reloading).
     void reset();
@@ -140,8 +140,8 @@ public:
     // way it faces (flat), `speed` over the ground (m/s), `onGround` it
     // stands (not climbing, hanging or in the air), `heldRight` the right
     // hand carries something (the reach and touch use the left then).
-    void apply(const kke::ModelData& rig, kke::Pose& pose, const glm::mat4& toWorld, const glm::vec3& facing, float speed, bool onGround,
-               bool heldRight, kke::CharacterIk& ik, const RayQuery& ray, float dt);
+    void apply(const khy::ModelData& rig, khy::Pose& pose, const glm::mat4& toWorld, const glm::vec3& facing, float speed, bool onGround,
+               bool heldRight, khy::CharacterIk& ik, const RayQuery& ray, float dt);
 
     const State& state() const { return m_state; }
     Settings& settings() { return m_s; }
@@ -149,12 +149,12 @@ public:
 
 private:
     void sense(const glm::vec3& feet, const glm::vec3& fwd, const glm::vec3& right, bool onGround, const RayQuery& ray, float dt);
-    void turnSpine(const kke::ModelData& rig, kke::Pose& pose, const glm::quat& modelDelta) const;
+    void turnSpine(const khy::ModelData& rig, khy::Pose& pose, const glm::quat& modelDelta) const;
 
     Settings m_s;
     int m_pelvis = -1, m_spine[3] = { -1, -1, -1 }, m_handBone[2] = { -1, -1 }, m_shoulder[2] = { -1, -1 };
     float m_shoulderHeight = 1.4f, m_armLength = 0.6f;
-    kke::LookAt m_head;
+    khy::LookAt m_head;
     State m_state;
     std::optional<glm::vec3> m_lookAt;
     std::optional<glm::vec3> m_focus;

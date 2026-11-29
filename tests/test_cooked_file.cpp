@@ -1,4 +1,4 @@
-#include "kke/CookedFile.h"
+#include "khy/CookedFile.h"
 
 #include <SDL3/SDL.h>
 #include <gtest/gtest.h>
@@ -15,7 +15,7 @@
 #endif
 
 namespace fs = std::filesystem;
-namespace cooked = kke::cooked;
+namespace cooked = khy::cooked;
 
 TEST(CookedFile, RoundTripsAndHidesTheBytes) {
     const std::vector<uint8_t> plain = { 'K', 'a', 'y', 'd', 'a', 'r', 'a', ' ', 'F', 'B', 'X', 0, 1, 2, 3 };
@@ -53,7 +53,7 @@ TEST(CookedFile, AnotherBuildsArtIsRefused) {
 }
 
 TEST(CookedFile, ReadAssetFileReadsPlainAndCookedAndTraces) {
-    const fs::path dir = fs::temp_directory_path() / "kke_cooked_test";
+    const fs::path dir = fs::temp_directory_path() / "khy_cooked_test";
     fs::create_directories(dir);
     const std::vector<uint8_t> plain = { 1, 2, 3, 4, 5 };
     std::vector<uint8_t> c;
@@ -64,11 +64,11 @@ TEST(CookedFile, ReadAssetFileReadsPlainAndCookedAndTraces) {
     fs::remove(trace);
     // SDL_getenv reads SDL's copy of the environment, which setenv() no
     // longer reaches once any earlier test has touched SDL.
-    SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "KKE_ASSET_TRACE", trace.string().c_str(), true);
+    SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "KHY_ASSET_TRACE", trace.string().c_str(), true);
     std::vector<uint8_t> a, b;
     EXPECT_TRUE(cooked::readAssetFile((dir / "plain.png").string(), a));
     EXPECT_TRUE(cooked::readAssetFile((dir / "cooked.png").string(), b));
-    SDL_UnsetEnvironmentVariable(SDL_GetEnvironment(), "KKE_ASSET_TRACE");
+    SDL_UnsetEnvironmentVariable(SDL_GetEnvironment(), "KHY_ASSET_TRACE");
     EXPECT_EQ(a, plain);
     EXPECT_EQ(b, plain);
     EXPECT_TRUE(cooked::isCookedFile((dir / "cooked.png").string()));

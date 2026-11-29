@@ -2,12 +2,12 @@
 // motion through the depth and last frame's camera, the smear's length and
 // the depth weighing, as engine/shaders/motion_blur.glsl uses them.
 
-#include "kke/MotionBlur.h"
+#include "khy/MotionBlur.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <gtest/gtest.h>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 

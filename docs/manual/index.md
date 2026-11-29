@@ -38,7 +38,7 @@ and the shortcuts.
 | paint a **2D** tilemap, auto-tile it, place objects and physics shapes | [The editor](editor.md) "2D" and "Auto-tile" rows |
 | make a **particle effect** or a **sound** in the editor | [The editor](editor.md) "Effects" and "Sound Graph" rows, [SOUND_GRAPH.md](../SOUND_GRAPH.md) |
 | make far things **cheaper** (levels of detail, cross-fade, hair LOD) | [The engine API for games](new-apis.md) "Levels of detail and hair LOD", [LOD.md](../LOD.md) |
-| write an editor **panel** or a debug tool | [The editor](editor.md) "For tool authors", [The engine API for games](new-apis.md) "`kke::gui`" |
+| write an editor **panel** or a debug tool | [The editor](editor.md) "For tool authors", [The engine API for games](new-apis.md) "`khy::gui`" |
 | check the real-time light against a **path-traced** reference | [PATH_TRACE.md](../PATH_TRACE.md), the editor's Path traced panel |
 | make a surface's **look from nodes** (bricks, rust, stone) and bake its texture maps | [MATERIAL_GRAPH.md](../MATERIAL_GRAPH.md), the Node Graph tab's New material graph, `matgraph.bake` |
 | see what **reloads** while the game runs | [The editor](editor.md) "Live reload" row |
@@ -51,9 +51,9 @@ and the shortcuts.
 
 1. A game is a folder with a `game.json`. The engine is a library; a game picks the **modules** it needs in a small `main.cpp`.
 2. Most of a game is **Lua scripts** in `scripts/`. Save a file and the running game reloads it.
-3. Screens are **RML/RCSS** files (HTML and CSS look-alikes) in `ui/`, driven by a `kke::ui::Page`.
-4. A game includes only `kke/...` headers. SDL, Jolt, RmlUi, ImGui, miniaudio, ENet and Vulkan sit behind the engine, so they can change without breaking games.
-5. `./kke editor` opens the editor, `./kke game NAME` runs a game, `./kke demo NAME` runs a demo.
+3. Screens are **RML/RCSS** files (HTML and CSS look-alikes) in `ui/`, driven by a `khy::ui::Page`.
+4. A game includes only `khy/...` headers. SDL, Jolt, RmlUi, ImGui, miniaudio, ENet and Vulkan sit behind the engine, so they can change without breaking games.
+5. `./khy editor` opens the editor, `./khy game NAME` runs a game, `./khy demo NAME` runs a demo.
 6. `tools/check_game NAME` runs a game for a few seconds with no screen and prints OK or FAILED.
 7. Every demo shows its own feature and every engine system ([demo coverage](../DEMO_COVERAGE.md)).
 8. Art comes from packs on your disk (Synty, Unity packs, our own); paid packs are never in git ([assets](../ASSETS.md)).

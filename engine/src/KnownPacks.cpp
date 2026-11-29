@@ -1,6 +1,6 @@
-#include "kke/KnownPacks.h"
-#include "kke/AssetCatalog.h"
-#include "kke/Bytes.h"
+#include "khy/KnownPacks.h"
+#include "khy/AssetCatalog.h"
+#include "khy/Bytes.h"
 
 #include <algorithm>
 #include <cctype>
@@ -11,7 +11,7 @@
 #include <set>
 #include <system_error>
 
-namespace kke {
+namespace khy {
 
 namespace fs = std::filesystem;
 
@@ -27,9 +27,9 @@ std::string lower(std::string s) {
 // the extracted packs (no other pack in the share has them).
 const std::vector<KnownPack> kPacks = {
     { "POLYGON_Town", "Environment", "assets/synty", { "SK_Character_Father_01.fbx", "PolygonTown_Texture_01_A.png" },
-      { "kke_demo", "flying_demo", "pet_companion", "sandbox" }, "houses, shops, streets and townspeople" },
+      { "khy_demo", "flying_demo", "pet_companion", "sandbox" }, "houses, shops, streets and townspeople" },
     { "POLYGON_Nature", "Environment", "assets/synty", { "River_Plane_WaterFall_01.fbx", "MountainSkybox.fbx" },
-      { "kke_demo", "racing" }, "trees, rocks, grass and water" },
+      { "khy_demo", "racing" }, "trees, rocks, grass and water" },
     { "POLYGON_Farm", "Environment", "assets/synty", { "SK_Chr_Farmer_Male_01.fbx", "PolygonFarm_Texture_01_A.png" },
       { "farm_demo" }, "barns, fences, crops and farmers" },
     { "POLYGON_Prototype", "Environment", "assets/synty", { "SK_Character_Dummy_Male_01.fbx", "PolygonPrototype_Texture_01.png" },
@@ -52,12 +52,12 @@ const std::vector<KnownPack> kPacks = {
     { "POLYGON_Fantasy_Rivals", "Characters", "assets/synty", { "SK_BR_Character_Troll_01.fbx" }, { "goblin_horde" },
       "the giants: troll, big ork, barbarian, pig butcher" },
     { "SIDEKICK_Goblin_Fighters", "Characters", "assets/synty", { "GoblinFighter_01.sk" }, {},
-      "modular Sidekick goblins (kke/Sidekick.h reads them)" },
+      "modular Sidekick goblins (khy/Sidekick.h reads them)" },
     { "Farm Animals Animated  by Quaternius", "Characters", "assets/synty", { "Llama.fbx" },
       { "farm_demo", "pet_companion" }, "sheep, cows, pigs, horses and the pug (CC0)" },
     { "ANIMATION_Goblin_Locomotion", "Animations", "assets/synty", { "A_MOD_GBL_BodyLook_D_Additive_Neut.fbx" }, {},
       "goblin walk, run and attack clips for the Sidekick goblins" },
-    { "Universal Animation Library 2", "Animations", "assets/synty", { "UAL2.fbx" }, { "duel", "goblin_horde", "tennis", "kke_demo" },
+    { "Universal Animation Library 2", "Animations", "assets/synty", { "UAL2.fbx" }, { "duel", "goblin_horde", "tennis", "khy_demo" },
       "extra mannequin clips: sword swings, vaults, climbs (CC0)" },
     { "Universal Animation Library", "Animations", "assets/synty", { "UAL1.fbx" }, { "duel" },
       "the full mannequin library (CC0); the games already ship its Standard set (the duel adds its kick, dodges and body hits)" },
@@ -116,7 +116,7 @@ std::string packKey(const std::string& nameOrFolder) {
     static const std::regex kVersion(R"([_ .-]?v[0-9]+([._][0-9]+)*$)", std::regex::icase);
     std::string base = std::regex_replace(packBaseName(nameOrFolder), kVersion, "");
     std::string key;
-    for (unsigned char c : kke::bytes(base))
+    for (unsigned char c : khy::bytes(base))
         if (std::isalnum(c)) key += static_cast<char>(std::tolower(c));
     // "Pack" on the end is spelling, not a name: Synty sells "POLYGON -
     // Dungeon Pack" and it unzips as POLYGON_Dungeon (soucouyant), while
@@ -203,7 +203,7 @@ std::string findFileInPack(const std::string& root, const std::string& pack, con
 std::string findPackFile(const std::string& pack, const std::string& fileName, const std::string& executableDir) {
     // Every assets/synty up the tree, nearest first: a runtime/ copy with
     // some packs must not hide the pack in kk-engine/assets/synty (task 138).
-    for (const std::string& root : findAssetFolders("assets/synty", { "KKE_ASSETS_DIR", "KKE_SYNTY_DIR" }, executableDir))
+    for (const std::string& root : findAssetFolders("assets/synty", { "KHY_ASSETS_DIR", "KHY_SYNTY_DIR" }, executableDir))
         if (std::string file = findFileInPack(root, pack, fileName); !file.empty()) return file;
     return {};
 }
@@ -259,4 +259,4 @@ PackContents analyzePackFolder(const std::string& folder) {
     return c;
 }
 
-} // namespace kke
+} // namespace khy

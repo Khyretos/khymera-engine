@@ -13,7 +13,7 @@
 #include <thread>
 #include <vector>
 
-namespace kke::installer {
+namespace khy::installer {
 
 struct Options {
     std::filesystem::path to;   // the install folder
@@ -33,7 +33,7 @@ struct Part {
 // Linux ~/.local/share/kreative-kompas, Windows %LOCALAPPDATA%\Programs\Kreative Kompas.
 std::filesystem::path defaultFolder();
 // The programs' folder (bin/) of the running program, and its payload (bin/install/); empty when there is none.
-// KKE_INSTALL_PROGRAMS and KKE_INSTALL_PAYLOAD name others (tests, proofs).
+// KHY_INSTALL_PROGRAMS and KHY_INSTALL_PAYLOAD name others (tests, proofs).
 std::filesystem::path programsFolder();
 std::filesystem::path payloadFolder();
 // True when this program can install: it has a payload next to it.
@@ -76,7 +76,7 @@ private:
     std::thread m_thread;
 };
 
-// Starts the installed editor (its kke launcher with "editor"), on its own. False and why when it can't.
+// Starts the installed editor (its khy launcher with "editor"), on its own. False and why when it can't.
 bool openInstalled(const std::filesystem::path& folder, std::string* error);
 
-} // namespace kke::installer
+} // namespace khy::installer

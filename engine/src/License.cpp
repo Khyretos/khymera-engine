@@ -1,7 +1,7 @@
-#include "kke/License.h"
+#include "khy/License.h"
 
-#include "kke/DataFile.h"
-#include "kke/Platform.h"
+#include "khy/DataFile.h"
+#include "khy/Platform.h"
 
 #include <monocypher.h>
 #include <nlohmann/json.hpp>
@@ -12,11 +12,11 @@
 #include <sstream>
 
 
-namespace kke::license {
+namespace khy::license {
 
 namespace {
 
-constexpr const char* kFormat = "kke-license-1";
+constexpr const char* kFormat = "khy-license-1";
 
 void fail(std::string* error, const std::string& what) {
     if (error) *error = what;
@@ -214,4 +214,4 @@ Check verifyFile(const std::filesystem::path& file, const seal::PublicKey& publi
     return verify(l, publicKey, game, machineId(game), now);
 }
 
-} // namespace kke::license
+} // namespace khy::license

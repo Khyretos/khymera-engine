@@ -1,16 +1,16 @@
-# Sky images for the moods in assets/moods (kke::Mood, docs/MOODS.md):
+# Sky images for the moods in assets/moods (khy::Mood, docs/MOODS.md):
 # equirectangular HDR "pure skies" from Poly Haven (https://polyhaven.com),
 # CC0 (public domain), 2K. Fetched once at configure time like the other
 # dependencies, checked against their SHA-256, cached in the build folder
 # and copied to bin/runtime/assets/skies. Not in the repository: 40 MB of pictures
 # would weigh on every clone.
 #
-# -DKKE_FETCH_SKIES=OFF skips the download; the moods then show their
+# -DKHY_FETCH_SKIES=OFF skips the download; the moods then show their
 # gradient skies instead (and say so once in the log).
-option(KKE_FETCH_SKIES "Download the CC0 sky images the moods use (assets/moods)" ON)
+option(KHY_FETCH_SKIES "Download the CC0 sky images the moods use (assets/moods)" ON)
 
 # name (as the moods use it) | Poly Haven id | SHA-256 of the 2K .hdr
-set(KKE_SKIES
+set(KHY_SKIES
     "clear_day|kloofendal_48d_partly_cloudy_puresky|5244534e9cf5b606f2ff513aa00ddb161b0a4826ffd88a0d3bd03ac29247d198"
     "morning|qwantani_mid_morning_puresky|c7df6496906754b8068e78a1766c79ac7438b7cd7c17e7b3f9c7f851d7125b44"
     "noon|qwantani_noon_puresky|d070d48c8e802c92027b0f7b1965b5bd820b0d25afca225503abfec67e00ad07"
@@ -23,10 +23,10 @@ set(KKE_SKIES
     "stormy|wasteland_clouds_puresky|c9be5b722797528f2deae5969d6af061e75fca912675bcb11d467de5eea427c6"
 )
 
-set(KKE_SKY_FILES "")
-if(KKE_FETCH_SKIES)
+set(KHY_SKY_FILES "")
+if(KHY_FETCH_SKIES)
     set(_sky_cache ${CMAKE_BINARY_DIR}/_skies)
-    foreach(entry ${KKE_SKIES})
+    foreach(entry ${KHY_SKIES})
         string(REPLACE "|" ";" parts "${entry}")
         list(GET parts 0 name)
         list(GET parts 1 id)
@@ -61,31 +61,31 @@ if(KKE_FETCH_SKIES)
                 continue()
             endif()
         endif()
-        list(APPEND KKE_SKY_FILES ${name})
+        list(APPEND KHY_SKY_FILES ${name})
     endforeach()
 endif()
 
 # Every game gets the moods, their ambience loops and whichever skies were fetched (called from
-# engine/CMakeLists.txt for kke_engine, an INTERFACE dependency of all games).
-function(kke_add_moods TARGET)
+# engine/CMakeLists.txt for khy_engine, an INTERFACE dependency of all games).
+function(khy_add_moods TARGET)
     file(GLOB mood_files CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/assets/moods/*.yaml ${CMAKE_SOURCE_DIR}/assets/moods/*.yml ${CMAKE_SOURCE_DIR}/assets/moods/*.json)
     foreach(f ${mood_files})
         get_filename_component(n ${f} NAME)
         engine_copy_runtime_file(${TARGET} ${f} assets/moods/${n})
     endforeach()
-    # The weapons and their combo tables (kke/Moveset.h, combat.* in Lua; task 175).
+    # The weapons and their combo tables (khy/Moveset.h, combat.* in Lua; task 175).
     file(GLOB combat_files CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/assets/combat/*.combo.json)
     foreach(f ${combat_files})
         get_filename_component(n ${f} NAME)
         engine_copy_runtime_file(${TARGET} ${f} assets/combat/${n})
     endforeach()
-    # The powered ragdolls' tuning (kke/ScriptRagdoll.h, ragdoll.* in Lua; task 196).
+    # The powered ragdolls' tuning (khy/ScriptRagdoll.h, ragdoll.* in Lua; task 196).
     file(GLOB ragdoll_files CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/assets/ragdoll/*.ragdoll.json)
     foreach(f ${ragdoll_files})
         get_filename_component(n ${f} NAME)
         engine_copy_runtime_file(${TARGET} ${f} assets/ragdoll/${n})
     endforeach()
-    # The packs' kit tags (kke/Kit.h, ./kke kit; task 171): generators pick pieces by role and tag.
+    # The packs' kit tags (khy/Kit.h, ./khy kit; task 171): generators pick pieces by role and tag.
     file(GLOB kit_files CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/assets/kits/*.kit.json)
     foreach(f ${kit_files})
         get_filename_component(n ${f} NAME)
@@ -103,7 +103,7 @@ function(kke_add_moods TARGET)
         get_filename_component(n ${f} NAME)
         engine_copy_runtime_file(${TARGET} ${f} assets/ambience/${n})
     endforeach()
-    foreach(name ${KKE_SKY_FILES})
+    foreach(name ${KHY_SKY_FILES})
         engine_copy_runtime_file(${TARGET} ${CMAKE_BINARY_DIR}/_skies/${name}.hdr assets/skies/${name}.hdr)
     endforeach()
 endfunction()

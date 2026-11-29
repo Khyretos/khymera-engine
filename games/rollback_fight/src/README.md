@@ -1,6 +1,6 @@
 # Rollback Fight: src/
 
-The C++ of Rollback Fight. It uses only the engine's API (`kke/...`); no SDL, RmlUi, ImGui or Vulkan header is included here
+The C++ of Rollback Fight. It uses only the engine's API (`khy/...`); no SDL, RmlUi, ImGui or Vulkan header is included here
 (`python3 tools/ci/check_layer.py` checks that). Quoted includes resolve across `src/` and `animation/`.
 
 - `Draw.cpp`: The fighters as boxes posed from the fight's state, the stage, the hit

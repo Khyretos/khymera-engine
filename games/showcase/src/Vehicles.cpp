@@ -3,7 +3,7 @@
 // The race track (layout::kZones[4]): an oval 585 m round with kerbs on
 // the bends, a start line, a slalom of cones on the far straight and a
 // jump by the car park. Three cars wait in the car park: a hatch, a coupe
-// and a truck, each its own kke::VehicleDesc on Jolt's vehicle physics
+// and a truck, each its own khy::VehicleDesc on Jolt's vehicle physics
 // (docs/VEHICLES.md). Drive a lap and the HUD times it.
 //
 // The airfield (layout::kZones[3]): a stunt plane at the west end of the
@@ -14,19 +14,19 @@
 // else is a crash (a fireball, then the plane is back at the hangar).
 //
 // Walk up to either and press pickup (F / X) to get in; the same button
-// gets you out once you've stopped. KKE_DEMO_DRIVE=1 drives a lap, then
+// gets you out once you've stopped. KHY_DEMO_DRIVE=1 drives a lap, then
 // takes off, flies a circuit and crashes on purpose (checks, screenshots).
 
 #include <cstdlib>
 #include "ShowcaseModule.h"
-#include "kke/Steps.h"
+#include "khy/Steps.h"
 #include "Geometry.h"
 
-#include "kke/Application.h"
-#include "kke/Log.h"
-#include "kke/modules/AudioModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/RigidBodyModule.h"
+#include "khy/Application.h"
+#include "khy/Log.h"
+#include "khy/modules/AudioModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/RigidBodyModule.h"
 
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -39,7 +39,7 @@
 #include <string>
 #include <vector>
 
-namespace kke_showcase {
+namespace khy_showcase {
 
 using namespace layout;
 
@@ -95,7 +95,7 @@ float ovalDistance(const glm::vec2& p) {
 }
 
 // A flat quad (two triangles) on the ground, facing up.
-void appendQuad(const glm::vec3& a, const glm::vec3& b, const glm::vec3& c, const glm::vec3& d, const glm::vec3& color, std::vector<kke::Vertex>& v,
+void appendQuad(const glm::vec3& a, const glm::vec3& b, const glm::vec3& c, const glm::vec3& d, const glm::vec3& color, std::vector<khy::Vertex>& v,
                 std::vector<uint32_t>& idx) {
     const uint32_t base = static_cast<uint32_t>(v.size());
     for (const glm::vec3& p : { a, b, c, d }) v.push_back({ p, color, glm::vec3(0, 1, 0), glm::vec2(0.0f) });
@@ -123,8 +123,8 @@ const CarKind kCarKinds[] = {
     { "yellow truck", { 0.98f, 0.45f, 2.35f }, { 0.92f, 0.7f, 0.1f }, 1750.0f, 650.0f, 5600.0f, 0.42f, 1.4f, 32.0f, 2 },
 };
 
-kke::VehicleDesc carDesc(const CarKind& k, const glm::vec3& at, float yaw) {
-    kke::VehicleDesc d;
+khy::VehicleDesc carDesc(const CarKind& k, const glm::vec3& at, float yaw) {
+    khy::VehicleDesc d;
     d.halfExtents = k.half;
     d.position = at + glm::vec3(0.0f, k.wheelRadius + k.half.y + 0.25f, 0.0f);
     d.rotation = carRotation(yaw);
@@ -134,7 +134,7 @@ kke::VehicleDesc carDesc(const CarKind& k, const glm::vec3& at, float yaw) {
     d.shiftUpRpm = k.maxRpm * 0.8f;
     d.material = 3; // metal (sounds)
     for (int i = 0; i < 4; ++i) {
-        kke::VehicleWheelDesc w;
+        khy::VehicleWheelDesc w;
         const bool front = i < 2;
         w.position = { (i % 2 == 0 ? 1.0f : -1.0f) * (k.half.x - 0.08f), -0.05f, (front ? 1.0f : -1.0f) * (k.half.z - 0.55f) };
         w.radius = k.wheelRadius;
@@ -153,21 +153,21 @@ kke::VehicleDesc carDesc(const CarKind& k, const glm::vec3& at, float yaw) {
 } // namespace
 
 void ShowcaseModule::defineRideActions() {
-    kke::InputMap& in = m_input->map(0);
-    using IM = kke::InputModule;
+    khy::InputMap& in = m_input->map(0);
+    using IM = khy::InputModule;
     // Throttle (the plane) / gas (a car), and brake / throttle down. W and S
     // drive a car too; the plane's W and S are the stick (nose down, up).
-    in.defineAction({ "drive.gas", "Gas, throttle up (cars, the plane)", "Vehicles", "game", kke::ActionType::Axis1D });
-    in.defineAction({ "drive.brake", "Brake, throttle down (cars, the plane)", "Vehicles", "game", kke::ActionType::Axis1D });
-    in.addBinding(IM::bind("drive.gas", IM::key(kke::Key::LeftShift), kke::Trigger::Continuous));
-    in.addBinding(IM::bind("drive.gas", IM::padAxis(kke::PadAxis::RightTrigger, 1), kke::Trigger::Continuous));
-    in.addBinding(IM::bind("drive.brake", IM::key(kke::Key::LeftCtrl), kke::Trigger::Continuous));
-    in.addBinding(IM::bind("drive.brake", IM::padAxis(kke::PadAxis::LeftTrigger, 1), kke::Trigger::Continuous));
+    in.defineAction({ "drive.gas", "Gas, throttle up (cars, the plane)", "Vehicles", "game", khy::ActionType::Axis1D });
+    in.defineAction({ "drive.brake", "Brake, throttle down (cars, the plane)", "Vehicles", "game", khy::ActionType::Axis1D });
+    in.addBinding(IM::bind("drive.gas", IM::key(khy::Key::LeftShift), khy::Trigger::Continuous));
+    in.addBinding(IM::bind("drive.gas", IM::padAxis(khy::PadAxis::RightTrigger, 1), khy::Trigger::Continuous));
+    in.addBinding(IM::bind("drive.brake", IM::key(khy::Key::LeftCtrl), khy::Trigger::Continuous));
+    in.addBinding(IM::bind("drive.brake", IM::padAxis(khy::PadAxis::LeftTrigger, 1), khy::Trigger::Continuous));
 }
 
 // What never moves: the oval with its kerbs and start line, the car park,
 // the jump, the hangar.
-void ShowcaseModule::buildVehicles(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx) {
+void ShowcaseModule::buildVehicles(std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx) {
     const glm::vec3 asphalt(0.36f, 0.36f, 0.38f), white(0.92f), red(0.8f, 0.12f, 0.1f);
     const float lift = 0.07f; // above the terrain (the roads are 0.06)
     // The track: a strip every 2 m.
@@ -210,9 +210,9 @@ void ShowcaseModule::buildVehicles(std::vector<kke::Vertex>& v, std::vector<uint
         const glm::quat q = glm::angleAxis(glm::radians(-kRampPitch), glm::vec3(1, 0, 0));
         const float rise = kRampHalf.z * std::sin(glm::radians(kRampPitch)) - kRampHalf.y * std::cos(glm::radians(kRampPitch));
         const glm::vec3 c = kRamp + glm::vec3(0.0f, rise, 0.0f);
-        kke::RigidWorld::BodyDesc d;
-        d.shape = kke::RigidWorld::Shape::Box;
-        d.motion = kke::RigidWorld::Motion::Static;
+        khy::RigidWorld::BodyDesc d;
+        d.shape = khy::RigidWorld::Shape::Box;
+        d.motion = khy::RigidWorld::Motion::Static;
         d.halfExtents = kRampHalf;
         d.position = c;
         d.rotation = q;
@@ -238,10 +238,10 @@ void ShowcaseModule::buildVehicles(std::vector<kke::Vertex>& v, std::vector<uint
 
 void ShowcaseModule::clearVehicles() {
     if (m_ride != Ride::None) exitVehicle(true);
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     for (const Car& c : m_cars) w.removeVehicle(c.id);
     m_cars.clear();
-    if (m_plane.body != kke::RigidWorld::kNoBody) w.remove(m_plane.body);
+    if (m_plane.body != khy::RigidWorld::kNoBody) w.remove(m_plane.body);
     m_plane = Plane{};
     for (const RangeThing& r : m_cones) w.remove(r.body);
     m_cones.clear();
@@ -250,7 +250,7 @@ void ShowcaseModule::clearVehicles() {
 // Cars in their bays, the plane on the runway, the cones up.
 void ShowcaseModule::spawnVehicles() {
     clearVehicles();
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     for (size_t i = 0; i < std::size(kCarKinds); ++i) {
         const CarKind& k = kCarKinds[i];
         Car c;
@@ -270,9 +270,9 @@ void ShowcaseModule::spawnVehicles() {
     m_plane.drawPos = m_plane.s.position;
     m_plane.drawRot = m_plane.s.rotation;
     {
-        kke::RigidWorld::BodyDesc d;
-        d.shape = kke::RigidWorld::Shape::Box;
-        d.motion = kke::RigidWorld::Motion::Kinematic;
+        khy::RigidWorld::BodyDesc d;
+        d.shape = khy::RigidWorld::Shape::Box;
+        d.motion = khy::RigidWorld::Motion::Kinematic;
         d.halfExtents = glm::vec3(0.5f, 0.6f, 3.0f); // the fuselage (the wings don't push)
         d.position = m_plane.s.position;
         d.rotation = m_plane.s.rotation;
@@ -281,23 +281,23 @@ void ShowcaseModule::spawnVehicles() {
     }
     // A slalom on the far straight.
     for (int k = 0; k < 8; ++k) {
-        kke::RigidWorld::BodyDesc d;
-        d.shape = kke::RigidWorld::Shape::ConvexHull;
+        khy::RigidWorld::BodyDesc d;
+        d.shape = khy::RigidWorld::Shape::ConvexHull;
         d.points = cylinderPoints(0.16f, 0.3f, 8);
         d.position = glm::vec3(-35.0f + 10.0f * static_cast<float>(k), 0.38f, kOval.y + kBend + (k % 2 == 0 ? -2.5f : 2.5f));
         d.mass = 2.5f;
         d.friction = 0.8f;
-        const kke::RigidWorld::BodyId id = w.add(d);
-        if (id != kke::RigidWorld::kNoBody) m_cones.push_back({ id, RangeKind::Crate, glm::vec3(0.16f, 0.3f, 0.0f), kConeColor, -1.0f });
+        const khy::RigidWorld::BodyId id = w.add(d);
+        if (id != khy::RigidWorld::kNoBody) m_cones.push_back({ id, RangeKind::Crate, glm::vec3(0.16f, 0.3f, 0.0f), kConeColor, -1.0f });
     }
     m_lapAngle = 0.0f;
     m_lapTime = -1.0f;
-    kke::log::get(name())->info("vehicles: {} cars at the race track, the plane at {:.0f} {:.0f}", m_cars.size(), kPlaneHome.x, kPlaneHome.z);
+    khy::log::get(name())->info("vehicles: {} cars at the race track, the plane at {:.0f} {:.0f}", m_cars.size(), kPlaneHome.x, kPlaneHome.z);
 }
 
 // The cars and the cones in one mesh; the plane has its own (batchPlane): its propeller never stops, so it changes every frame.
 void ShowcaseModule::batchVehicles() {
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     // PF4b: the mesh is built again only when a car or a cone has moved by something to see (to 0.1 mm): parked cars'
     // wheels never quite rest on their springs, so a bit-for-bit compare would rebuild every frame.
     m_vehInputs.begin();
@@ -307,7 +307,7 @@ void ShowcaseModule::batchVehicles() {
         m_vehInputs.addNear(w.transform(w.vehicleBody(c.id)));
         m_vehInputs.add(c.color);
         m_vehInputs.add(c.half);
-        for (const kke::VehicleWheelState& ws : c.state.wheels) m_vehInputs.addNear(ws.transform);
+        for (const khy::VehicleWheelState& ws : c.state.wheels) m_vehInputs.addNear(ws.transform);
     }
     m_vehInputs.add(m_cones.size());
     for (const RangeThing& c : m_cones) {
@@ -315,9 +315,9 @@ void ShowcaseModule::batchVehicles() {
         m_vehInputs.add(c.half);
         m_vehInputs.add(c.color);
     }
-    static const bool always = [] { const char* v = std::getenv("KKE_VEH_BATCH_ALWAYS"); return v && *v && *v != '0'; }(); // the old build every frame, for A/B
+    static const bool always = [] { const char* v = std::getenv("KHY_VEH_BATCH_ALWAYS"); return v && *v && *v != '0'; }(); // the old build every frame, for A/B
     if (m_vehInputs.unchanged() && !always) return; // the mesh on the GPU is still right
-    static std::vector<kke::Vertex> v;
+    static std::vector<khy::Vertex> v;
     static std::vector<uint32_t> i;
     v.clear();
     i.clear();
@@ -338,7 +338,7 @@ void ShowcaseModule::batchVehicles() {
         }
         // Wheels: the state's transforms (spin, steer, suspension), axle along X.
         const float r = c.state.wheels.empty() ? 0.33f : c.state.wheels[0].radius;
-        for (const kke::VehicleWheelState& ws : c.state.wheels) {
+        for (const khy::VehicleWheelState& ws : c.state.wheels) {
             const glm::mat4 wt = ws.transform * glm::rotate(glm::mat4(1.0f), glm::half_pi<float>(), glm::vec3(0, 0, 1));
             appendCylinder(wt, r, 0.12f, tyre, v, i);
             appendCylinder(wt, r * 0.55f, 0.125f, chrome, v, i);
@@ -355,8 +355,8 @@ void ShowcaseModule::batchVehicles() {
 // The plane: its propeller always turns, so this mesh is built every frame (about twenty boxes).
 void ShowcaseModule::batchPlane() {
     m_planeBatchIndices = 0;
-    if (m_plane.body == kke::RigidWorld::kNoBody) return;
-    static std::vector<kke::Vertex> v;
+    if (m_plane.body == khy::RigidWorld::kNoBody) return;
+    static std::vector<khy::Vertex> v;
     static std::vector<uint32_t> i;
     v.clear();
     i.clear();
@@ -401,7 +401,7 @@ void ShowcaseModule::batchPlane() {
 }
 
 int ShowcaseModule::carInReach() const {
-    const kke::RigidWorld& w = m_rigid->world();
+    const khy::RigidWorld& w = m_rigid->world();
     const glm::vec3 me = w.characterPosition(m_player);
     int best = -1;
     float bestD = 2.2f; // m from the car's side
@@ -419,7 +419,7 @@ int ShowcaseModule::carInReach() const {
 }
 
 bool ShowcaseModule::planeInReach() const {
-    if (m_plane.body == kke::RigidWorld::kNoBody || m_plane.wreck >= 0.0f || !m_plane.s.onGround) return false;
+    if (m_plane.body == khy::RigidWorld::kNoBody || m_plane.wreck >= 0.0f || !m_plane.s.onGround) return false;
     const glm::vec3 me = m_rigid->world().characterPosition(m_player);
     const glm::vec3 d = me - m_plane.s.position;
     return glm::length(glm::vec2(d.x, d.z)) < 4.5f && std::abs(d.y) < 3.0f;
@@ -430,7 +430,7 @@ bool ShowcaseModule::useVehicle() {
         exitVehicle();
         return true;
     }
-    if (m_held.body != kke::RigidWorld::kNoBody || itemInReach() >= 0) return false;
+    if (m_held.body != khy::RigidWorld::kNoBody || itemInReach() >= 0) return false;
     if (const int c = carInReach(); c >= 0) {
         enterVehicle(Ride::Car, c);
         return true;
@@ -446,7 +446,7 @@ void ShowcaseModule::enterVehicle(Ride ride, int car) {
     dropHeld();
     m_ride = ride;
     m_rideCar = car;
-    m_carIn = kke::VehicleInput{};
+    m_carIn = khy::VehicleInput{};
     m_walkArm = m_rig.settings.armLength;
     m_rideArm = ride == Ride::Plane ? 15.0f : 7.0f;
     m_lookIdle = 10.0f; // swing in behind at once
@@ -457,12 +457,12 @@ void ShowcaseModule::enterVehicle(Ride ride, int car) {
     m_lapAngle = 0.0f;
     m_lapTime = -1.0f;
     toast(ride == Ride::Plane ? "In the plane" : std::string("In the ") + m_cars[static_cast<size_t>(car)].name);
-    kke::log::get(name())->info("vehicles: in the {}", ride == Ride::Plane ? "plane" : m_cars[static_cast<size_t>(car)].name);
+    khy::log::get(name())->info("vehicles: in the {}", ride == Ride::Plane ? "plane" : m_cars[static_cast<size_t>(car)].name);
 }
 
 void ShowcaseModule::exitVehicle(bool force) {
     if (m_ride == Ride::None) return;
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     glm::vec3 spot;
     if (m_ride == Ride::Car && m_rideCar >= 0 && static_cast<size_t>(m_rideCar) < m_cars.size()) {
         const Car& c = m_cars[static_cast<size_t>(m_rideCar)];
@@ -472,7 +472,7 @@ void ShowcaseModule::exitVehicle(bool force) {
         }
         const glm::mat4 t = w.transform(w.vehicleBody(c.id));
         spot = glm::vec3(t * glm::vec4(c.half.x + 0.9f, 0.0f, 0.0f, 1.0f)); // the driver's side (+X is the car's left)
-        m_carIn = kke::VehicleInput{};
+        m_carIn = khy::VehicleInput{};
         m_carIn.handBrake = 1.0f;
         w.setVehicleInput(c.id, m_carIn);
     } else {
@@ -490,18 +490,18 @@ void ShowcaseModule::exitVehicle(bool force) {
     m_loco->teleport(spot); // kinematic off again
     m_rig.settings.armLength = m_walkArm;
     m_ik.reset();
-    if (kke::AudioModule* audio = m_app->getModule<kke::AudioModule>(); audio && m_engineVoice) audio->mixer().stop(m_engineVoice);
+    if (khy::AudioModule* audio = m_app->getModule<khy::AudioModule>(); audio && m_engineVoice) audio->mixer().stop(m_engineVoice);
     m_engineVoice = 0;
     if (m_engineStream) m_engineStream->close();
     m_engineStream.reset();
-    kke::log::get(name())->info("vehicles: out at {:.1f} {:.1f} {:.1f}", spot.x, spot.y, spot.z);
+    khy::log::get(name())->info("vehicles: out at {:.1f} {:.1f} {:.1f}", spot.x, spot.y, spot.z);
 }
 
 void ShowcaseModule::flipCar() {
     if (m_ride != Ride::Car || m_rideCar < 0) return;
     const Car& c = m_cars[static_cast<size_t>(m_rideCar)];
-    kke::RigidWorld& w = m_rigid->world();
-    const kke::RigidWorld::BodyId b = w.vehicleBody(c.id);
+    khy::RigidWorld& w = m_rigid->world();
+    const khy::RigidWorld::BodyId b = w.vehicleBody(c.id);
     const glm::vec3 p = w.position(b);
     const glm::vec3 f = w.rotation(b) * glm::vec3(0, 0, 1);
     w.setTransform(b, glm::vec3(p.x, groundHeight(p.x, p.z) + 1.4f, p.z), carRotation(yawOf(glm::vec3(f.x, 0.0f, f.z))));
@@ -511,15 +511,15 @@ void ShowcaseModule::flipCar() {
     toast("Back on its wheels");
 }
 
-kke::RigidWorld::BodyId ShowcaseModule::rideBody() const {
+khy::RigidWorld::BodyId ShowcaseModule::rideBody() const {
     if (m_ride == Ride::Car && m_rideCar >= 0) return m_rigid->world().vehicleBody(m_cars[static_cast<size_t>(m_rideCar)].id);
     if (m_ride == Ride::Plane) return m_plane.body;
-    return kke::RigidWorld::kNoBody;
+    return khy::RigidWorld::kNoBody;
 }
 
 glm::vec3 ShowcaseModule::ridePosition() const {
     if (m_ride == Ride::Plane) return glm::mix(m_plane.drawPos, m_plane.s.position, m_app->fixedAlpha());
-    const kke::RigidWorld& w = m_rigid->world();
+    const khy::RigidWorld& w = m_rigid->world();
     return w.position(rideBody());
 }
 
@@ -536,7 +536,7 @@ flying::Ground ShowcaseModule::flightGround() const {
 }
 
 // The controls while riding (readActions hands over when m_ride is set).
-void ShowcaseModule::readRide(kke::InputMap& in, float dt) {
+void ShowcaseModule::readRide(khy::InputMap& in, float dt) {
     glm::vec2 move = in.axis2("move");
     float gas = in.axis("drive.gas"), brake = in.axis("drive.brake");
     bool handBrake = in.held("jump");
@@ -544,7 +544,7 @@ void ShowcaseModule::readRide(kke::InputMap& in, float dt) {
     if (m_captured && in.axis("camera.zoom") != 0.0f) m_rideArm = std::clamp(m_rideArm - in.axis("camera.zoom") * 1.0f, 4.0f, 30.0f);
     if (const float z = in.axis("zoom.pad"); z != 0.0f) m_rideArm = std::clamp(m_rideArm - z * 8.0f * dt, 4.0f, 30.0f);
     if (in.pressed("camera.toggle"))
-        m_rig.mode = m_rig.mode == kke::CameraRig::Mode::ThirdPerson ? kke::CameraRig::Mode::FirstPerson : kke::CameraRig::Mode::ThirdPerson;
+        m_rig.mode = m_rig.mode == khy::CameraRig::Mode::ThirdPerson ? khy::CameraRig::Mode::FirstPerson : khy::CameraRig::Mode::ThirdPerson;
     if (m_demoDrive >= 0.0f) updateDriveDemo(dt, move, gas, brake, handBrake);
     if (in.pressed("pickup")) {
         exitVehicle();
@@ -553,7 +553,7 @@ void ShowcaseModule::readRide(kke::InputMap& in, float dt) {
     if (in.pressed("reset")) flipCar();
     if (m_ride == Ride::Car && m_rideCar >= 0) {
         const Car& c = m_cars[static_cast<size_t>(m_rideCar)];
-        kke::VehicleInput vi;
+        khy::VehicleInput vi;
         const float ahead = std::max(move.y, gas);
         const float back = std::max(-move.y, brake);
         vi.steer = std::clamp(move.x, -1.0f, 1.0f);
@@ -578,7 +578,7 @@ void ShowcaseModule::readRide(kke::InputMap& in, float dt) {
 
 // Physics rate: the car's controls; the plane flies a step and its body follows.
 void ShowcaseModule::stepVehicles(float dt) {
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     for (size_t k = 0; k < m_cars.size(); ++k) {
         if (m_ride == Ride::Car && static_cast<int>(k) == m_rideCar) {
             w.setVehicleInput(m_cars[k].id, m_carIn);
@@ -591,7 +591,7 @@ void ShowcaseModule::stepVehicles(float dt) {
             w.resetVehicle(m_cars[k].id);
         }
     }
-    if (m_plane.body == kke::RigidWorld::kNoBody) return;
+    if (m_plane.body == khy::RigidWorld::kNoBody) return;
     Plane& p = m_plane;
     p.drawPos = p.s.position;
     p.drawRot = p.s.rotation;
@@ -607,7 +607,7 @@ void ShowcaseModule::stepVehicles(float dt) {
             p.drawPos = p.s.position;
             p.drawRot = p.s.rotation;
             w.setTransform(p.body, p.s.position, p.s.rotation);
-            kke::log::get(name())->info("vehicles: the plane is back on the runway");
+            khy::log::get(name())->info("vehicles: the plane is back on the runway");
         }
         return;
     }
@@ -621,10 +621,10 @@ void ShowcaseModule::stepVehicles(float dt) {
     // Into something built (a wall, the hangar, a ramp): a crash too.
     const glm::vec3 moved = p.s.position - before;
     if (!p.s.crashed && glm::length(moved) > 1e-3f && !p.s.onGround) {
-        const kke::RigidWorld::BodyId self = p.body;
+        const khy::RigidWorld::BodyId self = p.body;
         const float len = glm::length(moved) + 3.2f; // the nose is 3.2 m ahead
-        const kke::RigidWorld::RayHit hit = w.raycast(before, moved / glm::length(moved), len, [self](kke::RigidWorld::BodyId b, kke::RigidWorld::Motion m) {
-            return b != self && m == kke::RigidWorld::Motion::Static;
+        const khy::RigidWorld::RayHit hit = w.raycast(before, moved / glm::length(moved), len, [self](khy::RigidWorld::BodyId b, khy::RigidWorld::Motion m) {
+            return b != self && m == khy::RigidWorld::Motion::Static;
         });
         if (hit.hit && hit.distance > 3.2f * 0.5f && p.s.position.y - groundHeight(p.s.position.x, p.s.position.z) > 1.3f) {
             p.s.crashed = true;
@@ -635,7 +635,7 @@ void ShowcaseModule::stepVehicles(float dt) {
     if (p.s.crashed) {
         p.wreck = 0.0f;
         const glm::vec3 at = p.s.position;
-        kke::log::get(name())->info("vehicles: the plane crashed at {:.1f} {:.1f} {:.1f} ({:.0f} km/h)", at.x, at.y, at.z, glm::length(moved) / dt * 3.6f);
+        khy::log::get(name())->info("vehicles: the plane crashed at {:.1f} {:.1f} {:.1f} ({:.0f} km/h)", at.x, at.y, at.z, glm::length(moved) / dt * 3.6f);
         explode(at, 1.2f);
         // The wreck slews and stops where it hit.
         p.s.rotation = glm::normalize(p.s.rotation * glm::angleAxis(glm::radians(25.0f), glm::normalize(glm::vec3(0.3f, 0.2f, 1.0f))));
@@ -647,7 +647,7 @@ void ShowcaseModule::stepVehicles(float dt) {
 
 // Riding: the character sits in the seat (hidden), the camera chases.
 void ShowcaseModule::updateRide(float dt) {
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     const glm::vec3 at = ridePosition();
     glm::vec3 fwd(0.0f, 0.0f, -1.0f);
     float speed = 0.0f;
@@ -680,7 +680,7 @@ void ShowcaseModule::updateRide(float dt) {
             char buf[64];
             std::snprintf(buf, sizeof(buf), "Lap %.1f s", static_cast<double>(m_lastLap));
             toast(buf);
-            kke::log::get(name())->info("vehicles: lap {} in {:.1f} s (best {:.1f} s)", m_laps, m_lastLap, m_bestLap);
+            khy::log::get(name())->info("vehicles: lap {} in {:.1f} s (best {:.1f} s)", m_laps, m_lastLap, m_bestLap);
         }
     } else {
         fwd = m_plane.s.forward();
@@ -702,22 +702,22 @@ void ShowcaseModule::updateRide(float dt) {
     m_rig.settings.pivotHeight = m_ride == Ride::Plane ? 1.6f : 1.2f;
     m_rig.settings.eyeHeight = m_ride == Ride::Plane ? 0.6f : 0.55f;
     m_rig.settings.shoulderOffset = 0.0f;
-    const kke::RigidWorld::BodyId self = rideBody();
+    const khy::RigidWorld::BodyId self = rideBody();
     m_rig.update(dt, at, [&w, self](const glm::vec3& from, const glm::vec3& d, float maxD) {
-        auto h = w.raycast(from, d, maxD, [self](kke::RigidWorld::BodyId b, kke::RigidWorld::Motion m) { return b != self && m == kke::RigidWorld::Motion::Static; });
+        auto h = w.raycast(from, d, maxD, [self](khy::RigidWorld::BodyId b, khy::RigidWorld::Motion m) { return b != self && m == khy::RigidWorld::Motion::Static; });
         return h.hit ? h.distance : maxD;
     }, m_app->camera());
     // The camera never moves on its own (Kees 2026-11-25): what is between it and the ride is cut away. The ride is
     // you here, so the circle starts at its back end, never cutting the car or plane itself.
     {
         constexpr float kCarReach = 2.4f, kPlaneReach = 3.2f; // m from a ride's middle to its back (the longest car, the fuselage)
-        kke::CameraRig::Cutout c = m_rig.cutout();
+        khy::CameraRig::Cutout c = m_rig.cutout();
         const glm::vec3 toCamera = m_app->camera().position - c.point;
         if (c.radius > 0.0f && glm::length(toCamera) > 1e-3f) c.point += glm::normalize(toCamera) * (m_ride == Ride::Plane ? kPlaneReach : kCarReach);
         m_app->lighting().cutouts[0] = c;
     }
     if (m_shake > 0.01f) {
-        kke::Camera& cam = m_app->camera();
+        khy::Camera& cam = m_app->camera();
         const float t = m_app->frameTime(); // a replay shakes the same way
         const glm::vec3 j = glm::vec3(std::sin(t * 61.0f), std::sin(t * 47.0f + 1.3f), std::sin(t * 53.0f + 2.1f)) * (0.12f * m_shake);
         cam.position += j;
@@ -725,11 +725,11 @@ void ShowcaseModule::updateRide(float dt) {
     }
 }
 
-// The ridden vehicle's engine: synthesized (kke::EngineSound), from where it is.
+// The ridden vehicle's engine: synthesized (khy::EngineSound), from where it is.
 void ShowcaseModule::updateEngineSound(float dt) {
-    kke::AudioModule* audio = m_app->getModule<kke::AudioModule>();
+    khy::AudioModule* audio = m_app->getModule<khy::AudioModule>();
     if (!audio) return;
-    kke::AudioMixer& mixer = audio->mixer();
+    khy::AudioMixer& mixer = audio->mixer();
     if (m_ride == Ride::None) return;
     float rpm = 0.0f, throttle = 0.0f, slide = 0.0f, speed = 0.0f;
     if (m_ride == Ride::Car) {
@@ -737,7 +737,7 @@ void ShowcaseModule::updateEngineSound(float dt) {
         rpm = c.state.rpm;
         throttle = std::abs(m_carIn.throttle);
         speed = std::abs(c.state.speed);
-        for (const kke::VehicleWheelState& ws : c.state.wheels)
+        for (const khy::VehicleWheelState& ws : c.state.wheels)
             if (ws.contact && speed > 2.0f)
                 slide = std::max(slide, std::clamp((std::abs(ws.lateralSlip) - 8.0f) / 25.0f, 0.0f, 1.0f));
     } else {
@@ -747,7 +747,7 @@ void ShowcaseModule::updateEngineSound(float dt) {
         rpm = 900.0f + 1900.0f * throttle + 8.0f * speed;
     }
     if (!m_engineVoice || !mixer.isPlaying(m_engineVoice)) {
-        kke::EngineSound::Params p = m_ride == Ride::Plane ? kke::EngineSound::inline6() : m_rideCar == 2 ? kke::EngineSound::v8() : m_rideCar == 1 ? kke::EngineSound::inline6() : kke::EngineSound::inline4();
+        khy::EngineSound::Params p = m_ride == Ride::Plane ? khy::EngineSound::inline6() : m_rideCar == 2 ? khy::EngineSound::v8() : m_rideCar == 1 ? khy::EngineSound::inline6() : khy::EngineSound::inline4();
         if (m_ride == Ride::Plane) {
             p.maxRpm = 3000.0f;
             p.exhaustHz = 90.0f;
@@ -756,8 +756,8 @@ void ShowcaseModule::updateEngineSound(float dt) {
         }
         m_engine.setParams(p);
         if (m_engineStream) m_engineStream->close();
-        m_engineStream = std::make_shared<kke::AudioStream>(static_cast<size_t>(mixer.sampleRate()) / 2);
-        kke::VoiceDesc d;
+        m_engineStream = std::make_shared<khy::AudioStream>(static_cast<size_t>(mixer.sampleRate()) / 2);
+        khy::VoiceDesc d;
         d.stream = m_engineStream;
         d.position = ridePosition();
         d.spatial = true;
@@ -765,7 +765,7 @@ void ShowcaseModule::updateEngineSound(float dt) {
         d.maxDistance = 200.0f;
         d.gain = 0.8f;
         d.priority = 3.0f;
-        d.category = kke::SoundCategory::Ambient;
+        d.category = khy::SoundCategory::Ambient;
         d.reverbSend = 0.3f;
         m_engineVoice = audio->play(d);
     } else {
@@ -813,7 +813,7 @@ std::string ShowcaseModule::rideHud() const {
     return "";
 }
 
-// KKE_DEMO_DRIVE=1: to the race track, into the red hatch, a lap of the
+// KHY_DEMO_DRIVE=1: to the race track, into the red hatch, a lap of the
 // oval (steering at a point ahead on the centre line); then the airfield,
 // a take-off, a circuit at 80 m on the Flying demo's autopilot, and a dive
 // into a field (the crash). Logs each step.
@@ -821,7 +821,7 @@ void ShowcaseModule::updateDriveDemo(float dt, glm::vec2& move, float& gas, floa
     m_demoDrive += dt;
     const float t = m_demoDrive;
     auto at = [&](float mark) { return t >= mark && t - dt < mark; };
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     // Phase by what is happening, not only by time (physics is slower on a slow PC).
     if (m_ride == Ride::Car && m_rideCar >= 0) {
         const Car& c = m_cars[static_cast<size_t>(m_rideCar)];
@@ -833,7 +833,7 @@ void ShowcaseModule::updateDriveDemo(float dt, glm::vec2& move, float& gas, floa
         } else {
             // The nearest centre-line point, then 18 m on.
             float bestS = 0.0f, bestD = 1e9f;
-            for (const float s : kke::stepsBelow<float>(0.0f, kOvalLength, 2.0f)) {
+            for (const float s : khy::stepsBelow<float>(0.0f, kOvalLength, 2.0f)) {
                 const float d = glm::length(ovalPoint(s) - glm::vec2(p.x, p.z));
                 if (d < bestD) { bestD = d; bestS = s; }
             }
@@ -848,14 +848,14 @@ void ShowcaseModule::updateDriveDemo(float dt, glm::vec2& move, float& gas, floa
         brake = c.state.speed > want + 4.0f ? 0.5f : 0.0f;
         handBrake = false;
         if (at(std::floor(t / 10.0f) * 10.0f))
-            kke::log::get(name())->info("drive demo: car at {:.0f} {:.0f}, {:.0f} km/h, {:.0f} degrees round ({:.0f} s)", p.x, p.z, c.state.speed * 3.6f,
+            khy::log::get(name())->info("drive demo: car at {:.0f} {:.0f}, {:.0f} km/h, {:.0f} degrees round ({:.0f} s)", p.x, p.z, c.state.speed * 3.6f,
                                         glm::degrees(m_lapAngle), t);
         if (m_laps >= 1 || t > 170.0f) {
             // Stop, get out, on to the airfield.
             gas = 0.0f;
             brake = 1.0f;
             if (std::abs(c.state.speed) < 3.0f) {
-                kke::log::get(name())->info("drive demo: {} lap(s), last {:.1f} s; out of the car at {:.0f} s", m_laps, m_lastLap, t);
+                khy::log::get(name())->info("drive demo: {} lap(s), last {:.1f} s; out of the car at {:.0f} s", m_laps, m_lastLap, t);
                 exitVehicle();
                 travelTo(3);
                 m_demoWaypoint = 0;
@@ -879,7 +879,7 @@ void ShowcaseModule::updateDriveDemo(float dt, glm::vec2& move, float& gas, floa
             m_demoClosest = std::min(m_demoClosest, dist);
             if (dist < 80.0f || passed) {
                 m_demoClosest = 1e9f;
-                kke::log::get(name())->info("drive demo: plane at waypoint {}: {:.0f} m up, {:.0f} km/h ({:.0f} s)", m_demoWaypoint + 1,
+                khy::log::get(name())->info("drive demo: plane at waypoint {}: {:.0f} m up, {:.0f} km/h ({:.0f} s)", m_demoWaypoint + 1,
                                             s.position.y - groundHeight(s.position.x, s.position.z), s.airspeed * 3.6f, t);
                 ++m_demoWaypoint;
             }
@@ -889,7 +889,7 @@ void ShowcaseModule::updateDriveDemo(float dt, glm::vec2& move, float& gas, floa
             gas = 1.0f;
         }
         if (m_demoWaypoint == 0 && s.onGround && s.airspeed > 1.0f && at(std::floor(t))) {
-            kke::log::get(name())->info("drive demo: plane rolling at {:.0f} km/h", s.airspeed * 3.6f);
+            khy::log::get(name())->info("drive demo: plane rolling at {:.0f} km/h", s.airspeed * 3.6f);
         }
         return;
     }
@@ -899,19 +899,19 @@ void ShowcaseModule::updateDriveDemo(float dt, glm::vec2& move, float& gas, floa
         m_loco->teleport(glm::vec3(-6.0f + 1.8f, 0.05f, 172.0f));
     }
     if (at(1.0f) && m_laps == 0) {
-        if (!useVehicle()) kke::log::get(name())->info("drive demo: no car in reach");
+        if (!useVehicle()) khy::log::get(name())->info("drive demo: no car in reach");
     }
     // After the car: at the airfield, walk up to the plane and get in.
     if (m_laps >= 1 || t > 170.0f) {
         if (m_plane.wreck < 0.0f && m_demoWaypoint == 0 && t > 1.5f) {
             if (zoneAt(m_rigid->world().characterPosition(m_player)) != 3) travelTo(3);
             m_loco->teleport(m_plane.s.position - glm::vec3(0.0f, 1.05f, -2.5f));
-            if (!useVehicle()) kke::log::get(name())->info("drive demo: the plane isn't in reach");
+            if (!useVehicle()) khy::log::get(name())->info("drive demo: the plane isn't in reach");
         } else if (m_demoWaypoint > 0 && m_plane.wreck < 0.0f) { // flown (and crashed): back on the runway
-            kke::log::get(name())->info("drive demo: done ({:.0f} s)", t);
+            khy::log::get(name())->info("drive demo: done ({:.0f} s)", t);
             m_demoDrive = -1.0f;
         }
     }
 }
 
-} // namespace kke_showcase
+} // namespace khy_showcase

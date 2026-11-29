@@ -1,7 +1,7 @@
 #pragma once
-// Credit: see kke/Smaa.h.
+// Credit: see khy/Smaa.h.
 
-#include "kke/DepthOfField.h"
+#include "khy/DepthOfField.h"
 #include "VulkanRenderer.h"
 
 #include <glm/glm.hpp>
@@ -10,15 +10,15 @@
 #include <cstdint>
 #include <memory>
 
-namespace kke {
+namespace khy {
 
 class Buffer;
 class VulkanDevice;
 
-// Depth of field (ENG-F10 part 3, kke/DepthOfField.h): four compute steps
+// Depth of field (ENG-F10 part 3, khy/DepthOfField.h): four compute steps
 // (engine/shaders/dof.glsl) after SMAA and TAA, before bloom and the tone map: the
 // auto focus, a half-size image with each pixel's circle, the blur, and the
-// mix into the sharp image. Owned by kke::Renderer.
+// mix into the sharp image. Owned by khy::Renderer.
 class DofPass {
 public:
     explicit DofPass(VulkanDevice& device);
@@ -63,4 +63,4 @@ private:
     bool m_focusFresh = true;
 };
 
-} // namespace kke
+} // namespace khy

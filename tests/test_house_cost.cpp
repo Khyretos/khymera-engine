@@ -5,10 +5,10 @@
 // things (chairs, bottles, lamps, plates). Everything is breakable. Measured: what it takes to make, the memory, the
 // triangles a whole house draws, and the step (physics, breakables, fasteners) while it stands and while one wall is
 // being knocked down; then the same house cut lazily (nothing cut up front, each hit cuts round itself). CPU only (no GPU here): the draw side is counted, not timed.
-#include "kke/Fasteners.h"
-#include "kke/RigidBreakables.h"
-#include "kke/RigidFracture.h"
-#include "kke/RigidWorld.h"
+#include "khy/Fasteners.h"
+#include "khy/RigidBreakables.h"
+#include "khy/RigidFracture.h"
+#include "khy/RigidWorld.h"
 
 #include <gtest/gtest.h>
 
@@ -36,10 +36,10 @@ double residentMb() {
 }
 
 struct House {
-    kke::RigidWorld w;
-    kke::RigidBreakables br{ w };
-    kke::Fasteners screws{ br };
-    std::vector<kke::RigidBreakables::ObjectId> walls, things;
+    khy::RigidWorld w;
+    khy::RigidBreakables br{ w };
+    khy::Fasteners screws{ br };
+    std::vector<khy::RigidBreakables::ObjectId> walls, things;
     size_t sheets = 0, letGo = 0;
     double wallCutMs = 0, wallAddMs = 0, screwMs = 0, thingCutMs = 0, thingAddMs = 0;
 
@@ -47,23 +47,23 @@ struct House {
     // RigidBreakables "real fracture"): the house is ready at once, the cutting is paid where and when it is hit.
     bool lazy = false;
     explicit House(int threads, bool lazyCut = false) : w([threads] {
-        kke::RigidWorld::Settings s;
+        khy::RigidWorld::Settings s;
         s.threads = threads;
         return s;
     }()) {
         lazy = lazyCut;
-        screws.onLetGo = [this](kke::Fasteners::Id, const kke::Fastener&) { ++letGo; };
-        kke::RigidWorld::BodyDesc g;
-        g.shape = kke::RigidWorld::Shape::Box;
-        g.motion = kke::RigidWorld::Motion::Static;
+        screws.onLetGo = [this](khy::Fasteners::Id, const khy::Fastener&) { ++letGo; };
+        khy::RigidWorld::BodyDesc g;
+        g.shape = khy::RigidWorld::Shape::Box;
+        g.motion = khy::RigidWorld::Motion::Static;
         g.halfExtents = glm::vec3(60.0f, 0.5f, 60.0f);
         g.position = glm::vec3(0.0f, -0.5f, 0.0f);
         w.add(g);
     }
 
-    static kke::RigidFracture::Material material(const char* name) {
-        kke::RigidFracture::Material m;
-        EXPECT_TRUE(kke::structureMaterial(name, m)) << name;
+    static khy::RigidFracture::Material material(const char* name) {
+        khy::RigidFracture::Material m;
+        EXPECT_TRUE(khy::structureMaterial(name, m)) << name;
         return m;
     }
 
@@ -71,11 +71,11 @@ struct House {
     // sheathing and stucco outside (`outside`), each sheet screwed to every stud it covers every 0.3 m up.
     void wall(glm::vec3 at, float length, bool outside, bool alongZ) {
         const float h = 2.6f, stud = 0.05f, depth = 0.1f, sheetW = 1.2f;
-        std::vector<kke::StructurePart> parts;
+        std::vector<khy::StructurePart> parts;
         std::vector<float> studX;
         for (float x = 0.0f; x <= length - stud + 1e-3f; x += 0.4f) studX.push_back(x + stud * 0.5f);
         for (float x : studX) {
-            kke::StructurePart p;
+            khy::StructurePart p;
             p.centre = glm::vec3(x, h * 0.5f, 0.0f);
             p.size = glm::vec3(stud, h, depth);
             p.material = 0;
@@ -93,7 +93,7 @@ struct House {
         for (const Layer& l : layers)
             for (float x0 = 0.0f; x0 < length - 1e-3f; x0 += sheetW) {
                 const float x1 = std::min(length, x0 + sheetW);
-                kke::StructurePart p;
+                khy::StructurePart p;
                 p.centre = glm::vec3((x0 + x1) * 0.5f, h * 0.5f, l.z);
                 p.size = glm::vec3(x1 - x0, h, l.thick);
                 p.material = l.mat;
@@ -102,13 +102,13 @@ struct House {
                 sheetParts.emplace_back(parts.size(), l);
                 parts.push_back(p);
             }
-        kke::StructureOptions so;
+        khy::StructureOptions so;
         so.cell = 0.05f;
         const auto cut = Clock::now();
-        kke::RigidFracture f = kke::makeStructure(parts, { material("wood"), material("brick") /* drywall: gypsum breaks like a soft brick */, material("concrete") }, so);
+        khy::RigidFracture f = khy::makeStructure(parts, { material("wood"), material("brick") /* drywall: gypsum breaks like a soft brick */, material("concrete") }, so);
         wallCutMs += msSince(cut);
         const auto added = Clock::now();
-        kke::RigidBreakables::Options o;
+        khy::RigidBreakables::Options o;
         o.structural = true;
         o.fracture.enabled = lazy;
         o.density = 600.0f;
@@ -121,15 +121,15 @@ struct House {
         for (const auto& [index, l] : sheetParts) {
             if (l.mat == 2) continue;
             ++sheets;
-            const kke::StructurePart& s = parts[index];
+            const khy::StructurePart& s = parts[index];
             const float x0 = s.centre.x - s.size.x * 0.5f, x1 = s.centre.x + s.size.x * 0.5f;
             const float face = l.z > 0.0f ? l.z + l.thick * 0.5f : l.z - l.thick * 0.5f;
             const glm::vec3 inward(0.0f, 0.0f, l.z > 0.0f ? -1.0f : 1.0f);
             for (float x : studX) {
                 if (x < x0 || x > x1) continue;
                 for (float y = 0.15f; y < h - 0.1f; y += 0.3f) {
-                    kke::FastenerDesc d;
-                    d.kind = kke::FastenerKind::Screw;
+                    khy::FastenerDesc d;
+                    d.kind = khy::FastenerKind::Screw;
                     d.position = at + turn * glm::vec3(x, y, face);
                     d.axis = turn * inward;
                     screws.add(d);
@@ -141,18 +141,18 @@ struct House {
 
     // One breakable thing (a cabinet, a bottle): a box of `mat` cut in pieces `chunk` wide (0 = whole).
     void thing(glm::vec3 centre, glm::vec3 size, const char* mat, float chunk) {
-        kke::StructurePart p;
+        khy::StructurePart p;
         p.size = size;
         p.chunk = lazy ? 0.0f : chunk;
         p.seed = uint32_t(things.size() + 7);
-        kke::StructureOptions so;
+        khy::StructureOptions so;
         so.cell = std::clamp(std::min({ size.x, size.y, size.z }) * 0.25f, 0.01f, 0.05f);
-        kke::RigidFracture::Material m = material(mat);
-        kke::RigidBreakables::Options o;
+        khy::RigidFracture::Material m = material(mat);
+        khy::RigidBreakables::Options o;
         o.density = m.density;
         o.fracture.enabled = lazy;
         const auto cut = Clock::now();
-        kke::RigidFracture f = kke::makeStructure({ p }, { m }, so);
+        khy::RigidFracture f = khy::makeStructure({ p }, { m }, so);
         thingCutMs += msSince(cut);
         const auto added = Clock::now();
         things.push_back(br.add(std::move(f), centre, glm::quat(1, 0, 0, 0), o));
@@ -252,8 +252,8 @@ void print(const char* what, const House::Times& t) {
 } // namespace
 
 TEST(HouseCost, AFullyKittedBreakableHouse) {
-    // About 35 s on 4 cloud cores (the cutting): a measurement, run on purpose with KKE_HOUSE_BENCH=1.
-    if (const char* on = std::getenv("KKE_HOUSE_BENCH"); !on || on[0] != '1') GTEST_SKIP() << "KKE_HOUSE_BENCH=1 runs it";
+    // About 35 s on 4 cloud cores (the cutting): a measurement, run on purpose with KHY_HOUSE_BENCH=1.
+    if (const char* on = std::getenv("KHY_HOUSE_BENCH"); !on || on[0] != '1') GTEST_SKIP() << "KHY_HOUSE_BENCH=1 runs it";
     for (const bool lazy : { false, true }) {
         const unsigned cores = std::max(1u, std::thread::hardware_concurrency());
         const double before = residentMb();

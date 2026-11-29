@@ -1,9 +1,9 @@
 // The game's rules in Lua, in the node graph and from game_rules.json
-// (kke/RulesScript.h, issue #59): the same kke::GameRules a server checks.
+// (khy/RulesScript.h, issue #59): the same khy::GameRules a server checks.
 
-#include "kke/GameRules.h"
-#include "kke/NodeGraph.h"
-#include "kke/RulesScript.h"
+#include "khy/GameRules.h"
+#include "khy/NodeGraph.h"
+#include "khy/RulesScript.h"
 
 #include <gtest/gtest.h>
 
@@ -12,14 +12,14 @@
 #include <string>
 #include <vector>
 
-#if KKE_ENABLE_LUA
-#include "kke/PlayScript.h"
-#include "kke/ScriptVM.h"
+#if KHY_ENABLE_LUA
+#include "khy/PlayScript.h"
+#include "khy/ScriptVM.h"
 
 #include "FakePlayWorld.h"
 #endif
 
-using namespace kke;
+using namespace khy;
 
 TEST(GameRulesRemove, TakesAwayByName) {
     GameRules r;
@@ -32,7 +32,7 @@ TEST(GameRulesRemove, TakesAwayByName) {
 }
 
 TEST(RulesScript, GameRulesFileLoads) {
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "kke_rules_file_test";
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_rules_file_test";
     std::filesystem::remove_all(dir);
     std::filesystem::create_directories(dir);
     ScriptRules rules;
@@ -55,7 +55,7 @@ TEST(RulesScript, GameRulesFileLoads) {
     std::filesystem::remove_all(dir);
 }
 
-#if KKE_ENABLE_LUA
+#if KHY_ENABLE_LUA
 
 namespace {
 

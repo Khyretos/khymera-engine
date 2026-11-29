@@ -56,8 +56,8 @@ The cloud has no sound library, so none of this showed there.
 
 ## How to check it
 
-`./kke_tests --gtest_filter='AudioMixer.*Load*:ScriptProfile.*'`, then on
-the PC `KKE_OPTION_AUTO=3 KKE_OPTION_HITCHES=1 ./wfc_demo` in real time:
+`./khy_tests --gtest_filter='AudioMixer.*Load*:ScriptProfile.*'`, then on
+the PC `KHY_OPTION_AUTO=3 KHY_OPTION_HITCHES=1 ./wfc_demo` in real time:
 any `wfc hitch:` line now names the part that was slow in that frame.
 
 ## Lesson

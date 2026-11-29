@@ -68,14 +68,14 @@ Then open `http://localhost:8080/` in your browser. The page shows a loading bar
 
 - **itch.io:** make a new project, choose **HTML** as the kind, upload `web/<game>.zip`, and tick **SharedArrayBuffer
   support** in the embed options. Save, and open the page.
-- **Your own website or another web host:** copy the whole `web/<game>/` folder. The page includes `kke-isolation.js`,
+- **Your own website or another web host:** copy the whole `web/<game>/` folder. The page includes `khy-isolation.js`,
   which fixes up hosts that cannot send the special headers below; the first visit reloads once.
 
 > [!NOTE]
 > **Why the special headers?** The engine works on several threads at once, and a browser only allows that for a page
 > sent with two headers: `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`
 > (COOP and COEP). itch.io sets them when you tick SharedArrayBuffer support, `serve.py` sends them itself, and
-> `kke-isolation.js` covers other hosts. If the game stays on the loading bar, this is the first thing to check.
+> `khy-isolation.js` covers other hosts. If the game stays on the loading bar, this is the first thing to check.
 
 ## What does not work yet
 

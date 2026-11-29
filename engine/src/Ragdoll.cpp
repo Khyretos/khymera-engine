@@ -1,5 +1,5 @@
-#include "kke/Ragdoll.h"
-#include "kke/AnimRig.h"
+#include "khy/Ragdoll.h"
+#include "khy/AnimRig.h"
 
 #include <glm/gtc/quaternion.hpp>
 
@@ -7,7 +7,7 @@
 #include <cctype>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -25,7 +25,7 @@ int findBoneCI(const ModelData& model, const std::string& name) {
 }
 
 // A humanoid's bone: by its name, else by another rig's name for the same
-// bone ("Hips" for Pelvis, "Shoulder_L" for UpperArm_L: kke/AnimRig.h).
+// bone ("Hips" for Pelvis, "Shoulder_L" for UpperArm_L: khy/AnimRig.h).
 int findHumanBone(const ModelData& model, const std::string& name) {
     if (const int b = findBoneCI(model, name); b >= 0) return b;
     const std::string canonical = canonicalBoneName(name);
@@ -467,4 +467,4 @@ float blendWeight(float elapsed, float duration) {
     return x * x * (3.0f - 2.0f * x);
 }
 
-} // namespace kke
+} // namespace khy

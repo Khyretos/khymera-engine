@@ -1,10 +1,10 @@
-// The Lua script checker (kke/LuaCheck.h, docs/LUA_CHECK.md).
+// The Lua script checker (khy/LuaCheck.h, docs/LUA_CHECK.md).
 
-#include "kke/LuaCheck.h"
-#include "kke/NodeGraph.h"
-#include "kke/PlayBlocks.h"
-#include "kke/PlayScript.h"
-#include "kke/ScriptVM.h"
+#include "khy/LuaCheck.h"
+#include "khy/NodeGraph.h"
+#include "khy/PlayBlocks.h"
+#include "khy/PlayScript.h"
+#include "khy/ScriptVM.h"
 
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>
@@ -17,7 +17,7 @@
 #include <sstream>
 #include "TestOptional.h"
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 
@@ -83,9 +83,9 @@ TEST(LuaCheck, UnknownEngineFunctionGetsAFix) {
     EXPECT_EQ(d->range.col, 9);
     EXPECT_EQ(d->range.endCol, 12);
     ASSERT_TRUE(d->fix.has_value());
-    EXPECT_EQ(kke::test::must(d->fix).text, "box");
-    EXPECT_EQ(kke::test::must(d->fix).range.col, 9);
-    EXPECT_EQ(kke::test::must(d->fix).range.endCol, 12);
+    EXPECT_EQ(khy::test::must(d->fix).text, "box");
+    EXPECT_EQ(khy::test::must(d->fix).range.col, 9);
+    EXPECT_EQ(khy::test::must(d->fix).range.endCol, 12);
 }
 
 TEST(LuaCheck, TypoedGlobalsAndSandbox) {
@@ -94,7 +94,7 @@ TEST(LuaCheck, TypoedGlobalsAndSandbox) {
     ASSERT_NE(typo, nullptr) << dump(ds);
     EXPECT_NE(typo->message.find("'print'"), std::string::npos);
     ASSERT_TRUE(typo->fix.has_value());
-    EXPECT_EQ(kke::test::must(typo->fix).text, "print");
+    EXPECT_EQ(khy::test::must(typo->fix).text, "print");
     for (int line : {2, 3, 4, 5}) {
         const Diagnostic* d = find(ds, "K105", line);
         ASSERT_NE(d, nullptr) << "line " << line << "\n" << dump(ds);
@@ -115,8 +115,8 @@ TEST(LuaCheck, ColonOnAnEngineTable) {
     const Diagnostic* d = find(ds, "K109");
     ASSERT_NE(d, nullptr) << dump(ds);
     ASSERT_TRUE(d->fix.has_value());
-    EXPECT_EQ(kke::test::must(d->fix).text, ".");
-    EXPECT_EQ(kke::test::must(d->fix).range.col, 8);
+    EXPECT_EQ(khy::test::must(d->fix).text, ".");
+    EXPECT_EQ(khy::test::must(d->fix).range.col, 8);
 }
 
 TEST(LuaCheck, ArgumentCounts) {
@@ -155,7 +155,7 @@ x = ball
     const Diagnostic* typo = find(ds, "K104", 2);
     ASSERT_NE(typo, nullptr) << dump(ds);
     ASSERT_TRUE(typo->fix.has_value());
-    EXPECT_EQ(kke::test::must(typo->fix).text, "\"Think\"");
+    EXPECT_EQ(khy::test::must(typo->fix).text, "\"Think\"");
     ASSERT_NE(find(ds, "K104", 3), nullptr) << dump(ds);
     // A script's own event (no engine hook looks like it) is fine.
     EXPECT_EQ(find(ds, "K104", 4), nullptr) << dump(ds);
@@ -163,7 +163,7 @@ x = ball
     const Diagnostic* rain = find(ds, "K104", 6);
     ASSERT_NE(rain, nullptr) << dump(ds);
     ASSERT_TRUE(rain->fix.has_value());
-    EXPECT_EQ(kke::test::must(rain->fix).text, "\"RainStarted\"");
+    EXPECT_EQ(khy::test::must(rain->fix).text, "\"RainStarted\"");
     // Short names: a guess two letters off only when it starts the same.
     const Diagnostic* boks = find(ds, "K101", 7);
     ASSERT_NE(boks, nullptr) << dump(ds);
@@ -360,7 +360,7 @@ TEST(LuaCheck, HoverTextAndCodes) {
     EXPECT_FALSE(defaultLuaChecker().hoverText("lua-hook:Think").empty());
     EXPECT_TRUE(defaultLuaChecker().hoverText("lua:nope.nothing").empty());
     // Every code is documented in docs/LUA_CHECK.md, with a tip under 90 characters.
-    const std::string doc = readFile(std::filesystem::path(KKE_SOURCE_DIR) / "docs" / "LUA_CHECK.md");
+    const std::string doc = readFile(std::filesystem::path(KHY_SOURCE_DIR) / "docs" / "LUA_CHECK.md");
     ASSERT_FALSE(doc.empty());
     const auto codes = defaultLuaChecker().codes();
     EXPECT_GT(codes.size(), 40u);
@@ -372,7 +372,7 @@ TEST(LuaCheck, HoverTextAndCodes) {
 }
 
 TEST(LuaCheck, FilesAndStamps) {
-    const auto dir = std::filesystem::temp_directory_path() / "kke_lua_check_test";
+    const auto dir = std::filesystem::temp_directory_path() / "khy_lua_check_test";
     std::filesystem::create_directories(dir);
     const auto file = dir / "a.lua";
     EXPECT_FALSE(fileStamp(file).exists);
@@ -422,7 +422,7 @@ TEST(LuaCheck, RepositoryScriptsAreClean) {
     const auto t0 = std::chrono::steady_clock::now();
     size_t bytes = 0;
     for (const char* top : {"games", "docs/cookbook"}) {
-        for (const auto& e : std::filesystem::recursive_directory_iterator(std::filesystem::path(KKE_SOURCE_DIR) / top)) {
+        for (const auto& e : std::filesystem::recursive_directory_iterator(std::filesystem::path(KHY_SOURCE_DIR) / top)) {
             if (!e.is_regular_file() || e.path().extension() != ".lua") continue;
             ++files;
             bytes += e.file_size();
@@ -443,7 +443,7 @@ TEST(LuaCheck, RepositoryScriptsAreClean) {
 // Snippets use names they don't define (a body, a document), so only syntax
 // and the engine rules (K) count here, not luacheck's.
 TEST(LuaCheck, ApiDocExamplesUseTheApiRight) {
-    std::ifstream in(std::filesystem::path(KKE_SOURCE_DIR) / "engine" / "api" / "kke_lua_api.json");
+    std::ifstream in(std::filesystem::path(KHY_SOURCE_DIR) / "engine" / "api" / "khy_lua_api.json");
     ASSERT_TRUE(in);
     const nlohmann::json api = nlohmann::json::parse(in);
     LuaCheckOptions o;
@@ -462,7 +462,7 @@ TEST(LuaCheck, ApiDocExamplesUseTheApiRight) {
     EXPECT_TRUE(problems.empty()) << problems;
 }
 
-// Node graphs (kke/NodeGraph.h): the graph's own problems and the checker's
+// Node graphs (khy/NodeGraph.h): the graph's own problems and the checker's
 // findings in the Lua it compiles to, both on the node they're about.
 TEST(LuaCheck, NodeGraphProblemsLandOnTheirNodes) {
     const NodeLibrary lib = NodeLibrary::fromApi(playApiFunctions(), playApiEvents());

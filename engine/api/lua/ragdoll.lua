@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- A powered ragdoll for a person-shaped model (kke/PoweredRagdoll.h, docs/COMBAT.md "Hit reactions",
+--- A powered ragdoll for a person-shaped model (khy/PoweredRagdoll.h, docs/COMBAT.md "Hit reactions",
 --- task 196). It is built on the first hit from the pose the body has then. A light hit moves only the
 --- struck part (a thigh hit moves the thigh); a harder one makes the legs step toward the capture
 --- point; one past what balance and bracing take drops the body loose, with muscle tone (knees and

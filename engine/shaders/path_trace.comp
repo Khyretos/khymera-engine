@@ -1,6 +1,6 @@
 #version 460
 #extension GL_GOOGLE_include_directive : require
-// The path-traced reference view (task 68b, kke/PathTrace.h, docs/PATH_TRACE.md): one path per pixel per frame through
+// The path-traced reference view (task 68b, khy/PathTrace.h, docs/PATH_TRACE.md): one path per pixel per frame through
 // the frame's ray scene (classic: the full meshes), added to the running sum in `accum`; the average is written over the
 // scene's light before the tone map. Lambert surfaces only, lit the way the real-time shaders light them
 // (albedo x sky + albedo / pi x sun x cos, engine/shaders/pbr_common.glsl), so the two pictures compare one to one.

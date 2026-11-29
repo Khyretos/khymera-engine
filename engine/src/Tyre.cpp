@@ -1,9 +1,9 @@
-#include "kke/Tyre.h"
+#include "khy/Tyre.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -155,4 +155,4 @@ void Tyre::replace() {
     m_condition = TyreCondition::Inflated;
 }
 
-} // namespace kke
+} // namespace khy

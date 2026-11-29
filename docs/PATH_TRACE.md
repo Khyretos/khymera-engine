@@ -9,8 +9,8 @@ screen-space GI, probes) land where a full trace says it should? It is slow on p
 - Editor: **View > Path Traced** opens the panel (Scene view, bottom tab); tick **Path-traced reference view**.
   **View > Path Traced: Reference View On/Off** (`pathTrace.toggle`) flips it from the command palette. While it is on,
   the scene view says **Path traced n / 1024 samples** in its corner.
-- Any game, from the start: `KKE_PATH_TRACE=1 ./kke game starter_game`.
-- C++: `kke::pathtrace::setOn(true)` (`kke/PathTrace.h`); `pathtrace::stats()` says how many samples the picture has,
+- Any game, from the start: `KHY_PATH_TRACE=1 ./khy game starter_game`.
+- C++: `khy::pathtrace::setOn(true)` (`khy/PathTrace.h`); `pathtrace::stats()` says how many samples the picture has,
   or why it can't trace.
 
 Moving the camera starts the picture again; so do **Restart** and any change of setting. After **Samples** (1024 by
@@ -26,7 +26,7 @@ flip it to compare.
 
 ## How it works
 
-- **Same scene, same post.** It traces the frame's ray scene (`kke::RayScene`) in classic mode: every model as its full
+- **Same scene, same post.** It traces the frame's ray scene (`khy::RayScene`) in classic mode: every model as its full
   mesh with its normals and vertex colours, each part in the colour it mostly shows (the one reflections use). The
   result goes over the scene's light *before* the tone map, so exposure, bloom, colour grading and the tone mapper are
   the real-time picture's own.
@@ -37,7 +37,7 @@ flip it to compare.
   cosine round the normal. A ray that leaves the scene brings the sky's average light (the ambient the game lights
   with). After the third bounce Russian roulette ends weak paths without biasing the average.
 - **A camera ray that misses** keeps the real-time pixel, so the sky looks the same in both.
-- Inline ray queries (`VK_KHR_ray_query`) only. With software rays (`KKE_SOFTWARE_RAYS=1`, or a device without ray
+- Inline ray queries (`VK_KHR_ray_query`) only. With software rays (`KHY_SOFTWARE_RAYS=1`, or a device without ray
   query) it stays off and the panel says why: the software ray scene carries no materials.
 
 Cost: the panel's numbers and the GPU zone "path trace" in the profiler say what a frame of paths takes; on a real

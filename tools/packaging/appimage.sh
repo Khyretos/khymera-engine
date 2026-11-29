@@ -17,7 +17,7 @@
 #   ./kk-engine-...AppImage              the installer the first time (docs/INSTALL.md), then the installed editor
 #   ./kk-engine-...AppImage --install    the installer again (update, or another folder)
 #   ./kk-engine-...AppImage racing       any demo by name
-#   ./kk-engine-...AppImage benchmark    the benchmark (results in ~/.local/share/Kreative Kompas/KKE Benchmark/results)
+#   ./kk-engine-...AppImage benchmark    the benchmark (results in ~/.local/share/Kreative Kompas/KHY Benchmark/results)
 #   ./kk-engine-...AppImage --list       the names
 # A copy or link renamed to a demo's name (racing.AppImage) starts that demo.
 # Games run in ~/.local/share/kk-engine (links to the AppImage's files), so
@@ -65,7 +65,7 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 tar -xzf "$tarball" -C "$work"
 app="$work/$base"
-[ -x "$app/games/kke_demo" ] || die "'$tarball' has no games/kke_demo: is it a package.sh download?"
+[ -x "$app/games/khy_demo" ] || die "'$tarball' has no games/khy_demo: is it a package.sh download?"
 
 # --- The programs AppRun may start: name and folder, one per line. -------
 (cd "$app" && find editor games demos -maxdepth 1 \( -type f -o -type l \) -perm -u+x ! -name '*.so*' |
@@ -82,13 +82,13 @@ called="$(basename "${ARGV0:-}" .AppImage)"
 game=""
 if is_game "$called"; then game="$called"; fi
 [ -n "$game" ] || case "${1:-}" in
-benchmark | kke_benchmark)
+benchmark | khy_benchmark)
     # Results go where the benchmark puts them when its own folder is
     # read-only (SDL's app data folder), also when the AppImage is only
     # unpacked for the run (--appimage-extract-and-run) and then deleted.
     shift
-    case " $* " in *" --out "*) exec "$here/benchmark/kke_benchmark" "$@" ;; esac
-    exec "$here/benchmark/kke_benchmark" --out "${XDG_DATA_HOME:-$HOME/.local/share}/Kreative Kompas/KKE Benchmark/results" "$@" ;;
+    case " $* " in *" --out "*) exec "$here/benchmark/khy_benchmark" "$@" ;; esac
+    exec "$here/benchmark/khy_benchmark" --out "${XDG_DATA_HOME:-$HOME/.local/share}/Kreative Kompas/KHY Benchmark/results" "$@" ;;
 --list | --help | -h)
     echo "Start one demo by its name, for example: $(basename "${ARGV0:-kk-engine.AppImage}") racing"
     echo "  benchmark (how well it runs on this computer)"
@@ -100,16 +100,16 @@ esac
 # nothing asked for opens the installed editor.
 installed="${XDG_DATA_HOME:-$HOME/.local/share}/kreative-kompas"
 if [ -z "$game" ] && [ -d "$here/install" ]; then
-    if [ "${1:-}" = --install ] || { [ $# -eq 0 ] && [ ! -f "$installed/.kke-install" ]; }; then
+    if [ "${1:-}" = --install ] || { [ $# -eq 0 ] && [ ! -f "$installed/.khy-install" ]; }; then
         [ "${1:-}" = --install ] && shift
-        export KKE_INSTALLER=1
-        game=kke_demo
-    elif [ $# -eq 0 ] && [ -x "$installed/kke" ]; then
-        exec "$installed/kke" editor
+        export KHY_INSTALLER=1
+        game=khy_demo
+    elif [ $# -eq 0 ] && [ -x "$installed/khy" ]; then
+        exec "$installed/khy" editor
     fi
 fi
 if [ -z "$game" ]; then
-    game=kke_demo
+    game=khy_demo
     if is_game "${1:-}"; then game="$1"; shift; fi
 fi
 # The AppImage is read-only, but games save their settings, controls and
@@ -144,7 +144,7 @@ Exec=AppRun
 Icon=kk-engine
 Categories=Game;
 Terminal=false
-StartupWMClass=com.kreativekompas.kke
+StartupWMClass=com.kreativekompas.khy
 EOF
 if command -v desktop-file-validate >/dev/null; then
 	desktop-file-validate "$app/kk-engine.desktop" || die "kk-engine.desktop is not a valid desktop entry"

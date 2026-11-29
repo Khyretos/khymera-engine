@@ -1,5 +1,5 @@
-#include "kke/BoneAutoMap.h"
-#include "kke/ModelAsset.h"
+#include "khy/BoneAutoMap.h"
+#include "khy/ModelAsset.h"
 
 #include <gtest/gtest.h>
 #include <glm/gtc/matrix_transform.hpp>
@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-using kke::ModelData;
+using khy::ModelData;
 
 namespace {
 
@@ -25,7 +25,7 @@ struct Rig {
     std::vector<std::string> truth; // per bone: the slot it should get ("" = none)
     // Adds a bone named by `name(slot)`; `slot` is what it really is.
     int add(const std::string& slot, int parent, const glm::mat4& local, const std::function<std::string(const std::string&, int)>& name) {
-        kke::ModelBone b;
+        khy::ModelBone b;
         b.parent = parent;
         b.localRest = local;
         b.name = name(slot, int(model.bones.size()));
@@ -76,7 +76,7 @@ std::string blind(const std::string&, int index) { return "Bone" + std::to_strin
 
 TEST(BoneAutoMap, NamesAloneMapARigWhoseNamesSayWhatTheyAre) {
     const Rig r = person(honest);
-    const kke::SlotMap m = kke::autoMapHumanoid(r.model);
+    const khy::SlotMap m = khy::autoMapHumanoid(r.model);
     EXPECT_TRUE(m.complete());
     EXPECT_EQ(m.shaped, 0);
     EXPECT_GE(m.named, 20);
@@ -84,7 +84,7 @@ TEST(BoneAutoMap, NamesAloneMapARigWhoseNamesSayWhatTheyAre) {
 
 TEST(BoneAutoMap, TheShapeMapsARigWithNoUsefulNames) {
     const Rig r = person(blind);
-    const kke::SlotMap m = kke::autoMapHumanoid(r.model);
+    const khy::SlotMap m = khy::autoMapHumanoid(r.model);
     EXPECT_TRUE(m.complete()) << m.missing.size() << " core slots missing";
     EXPECT_EQ(m.named, 0);
     EXPECT_GE(m.shaped, 20);
@@ -100,21 +100,21 @@ TEST(BoneAutoMap, TheShapeMapsARigWithNoUsefulNames) {
 
 TEST(BoneAutoMap, LeftAndRightFollowWhichWayTheRigFaces) {
     const Rig r = person(blind, true, -1.0f); // faces -Z (UAL's mannequin), its left at -X
-    kke::SlotMapOptions o;
+    khy::SlotMapOptions o;
     o.forward = glm::vec3(0, 0, -1);
-    const kke::SlotMap m = kke::autoMapHumanoid(r.model, {}, o);
+    const khy::SlotMap m = khy::autoMapHumanoid(r.model, {}, o);
     EXPECT_TRUE(m.complete());
     const int l = m.boneOf("hand_l");
     ASSERT_GE(l, 0);
     EXPECT_EQ(r.truth[size_t(l)], "hand_l"); // the bone really on the character's left
     // Told it faces +Z, the same rig comes out mirrored: the other bone is "left".
-    const kke::SlotMap wrong = kke::autoMapHumanoid(r.model);
+    const khy::SlotMap wrong = khy::autoMapHumanoid(r.model);
     EXPECT_NE(wrong.boneOf("hand_l"), l);
 }
 
 TEST(BoneAutoMap, ArmsWithoutAClavicleStartAtTheUpperArm) {
     const Rig r = person(blind, false);
-    const kke::SlotMap m = kke::autoMapHumanoid(r.model);
+    const khy::SlotMap m = khy::autoMapHumanoid(r.model);
     EXPECT_TRUE(m.complete());
     EXPECT_EQ(m.boneOf("clavicle_l"), -1);
     const int upper = m.boneOf("upperarm_l");
@@ -125,7 +125,7 @@ TEST(BoneAutoMap, ArmsWithoutAClavicleStartAtTheUpperArm) {
 TEST(BoneAutoMap, ANamedBoneKeepsItsNameAndTheShapeFillsTheRest) {
     // Only the hands carry their names; everything else is blind.
     const Rig r = person([](const std::string& slot, int index) { return slot.rfind("hand", 0) == 0 ? slot : "Bone" + std::to_string(index); });
-    const kke::SlotMap m = kke::autoMapHumanoid(r.model);
+    const khy::SlotMap m = khy::autoMapHumanoid(r.model);
     EXPECT_TRUE(m.complete());
     EXPECT_EQ(m.named, 2);
     EXPECT_EQ(m.byShape[size_t(m.boneOf("hand_l"))], 0);
@@ -134,9 +134,9 @@ TEST(BoneAutoMap, ANamedBoneKeepsItsNameAndTheShapeFillsTheRest) {
 
 TEST(BoneAutoMap, NamesOnlyDoesNotGuess) {
     const Rig r = person(blind);
-    kke::SlotMapOptions o;
+    khy::SlotMapOptions o;
     o.namesOnly = true;
-    const kke::SlotMap m = kke::autoMapHumanoid(r.model, {}, o);
+    const khy::SlotMap m = khy::autoMapHumanoid(r.model, {}, o);
     EXPECT_FALSE(m.complete());
     EXPECT_EQ(m.shaped, 0);
 }
@@ -145,7 +145,7 @@ TEST(BoneAutoMap, AFourLeggedRigIsNotMadeIntoAPerson) {
     // A spine along Z with a leg pair at each end and a head: no pelvis with legs down and a spine up.
     ModelData model;
     auto add = [&](const std::string& name, int parent, const glm::mat4& local) {
-        kke::ModelBone b;
+        khy::ModelBone b;
         b.name = name;
         b.parent = parent;
         b.localRest = local;
@@ -162,7 +162,7 @@ TEST(BoneAutoMap, AFourLeggedRigIsNotMadeIntoAPerson) {
             add("f", l, at(0, -0.3f, 0));
         }
     add("head", front, at(0, 0.1f, 0.3f));
-    const kke::SlotMap m = kke::autoMapHumanoid(model);
+    const khy::SlotMap m = khy::autoMapHumanoid(model);
     EXPECT_FALSE(m.complete());
     EXPECT_EQ(m.boneOf("pelvis"), -1);
 }
@@ -170,17 +170,17 @@ TEST(BoneAutoMap, AFourLeggedRigIsNotMadeIntoAPerson) {
 // Real rigs: the bones' names are blanked, so only the shape is left, and the core slots must be the same bones the names give.
 namespace {
 void expectShapeAgreesWithNames(const char* file) {
-    const std::filesystem::path path = std::filesystem::path(KKE_SOURCE_DIR) / file;
+    const std::filesystem::path path = std::filesystem::path(KHY_SOURCE_DIR) / file;
     if (!std::filesystem::exists(path)) GTEST_SKIP() << file << " not installed";
-    kke::ModelData model = kke::loadModel(path.string());
+    khy::ModelData model = khy::loadModel(path.string());
     if (model.bones.empty()) GTEST_SKIP() << file << " has no skeleton";
-    const kke::SlotMap named = kke::autoMapHumanoid(model);
+    const khy::SlotMap named = khy::autoMapHumanoid(model);
     ASSERT_TRUE(named.complete()) << file << ": the names alone leave " << named.missing.size() << " core slots empty";
-    kke::ModelData blind = model;
+    khy::ModelData blind = model;
     for (size_t i = 0; i < blind.bones.size(); ++i) blind.bones[i].name = "B" + std::to_string(i);
-    kke::SlotMapOptions o;
-    o.forward = kke::modelForward(model); // the facing the names gave (the blind rig cannot tell)
-    const kke::SlotMap shaped = kke::autoMapHumanoid(blind, {}, o);
+    khy::SlotMapOptions o;
+    o.forward = khy::modelForward(model); // the facing the names gave (the blind rig cannot tell)
+    const khy::SlotMap shaped = khy::autoMapHumanoid(blind, {}, o);
     for (const char* slot : { "pelvis", "head", "thigh_l", "thigh_r", "calf_l", "calf_r", "foot_l", "foot_r", "upperarm_l", "upperarm_r", "lowerarm_l",
                               "lowerarm_r", "hand_l", "hand_r" })
         EXPECT_EQ(shaped.boneOf(slot), named.boneOf(slot)) << file << ": " << slot << " (named: " << model.bones[size_t(std::max(0, named.boneOf(slot)))].name << ")";
@@ -192,33 +192,33 @@ TEST(BoneAutoMap, TheShapeAgreesWithTheNamesOnTheVitruvianBody) { expectShapeAgr
 
 // The rig profile: the slot names as data.
 TEST(BoneAutoMap, TheProfileRoundTripsThroughJson) {
-    kke::RigProfile p = kke::defaultRigProfile();
+    khy::RigProfile p = khy::defaultRigProfile();
     p.name = "mine";
     p.aliases["Hip_Ctrl"] = "pelvis";
-    kke::RigProfile back;
+    khy::RigProfile back;
     std::string error;
-    ASSERT_TRUE(kke::rigProfileFromJson(kke::rigProfileToJson(p), back, &error)) << error;
+    ASSERT_TRUE(khy::rigProfileFromJson(khy::rigProfileToJson(p), back, &error)) << error;
     EXPECT_EQ(back.name, "mine");
     EXPECT_EQ(back.leg, p.leg);
     EXPECT_EQ(back.core, p.core);
     EXPECT_EQ(back.aliases.at("Hip_Ctrl"), "pelvis");
-    EXPECT_FALSE(kke::rigProfileFromJson("not json", back, &error));
+    EXPECT_FALSE(khy::rigProfileFromJson("not json", back, &error));
     EXPECT_FALSE(error.empty());
-    EXPECT_FALSE(kke::rigProfileFromJson(R"({"sides": ["_l"]})", back, &error)); // two sides are needed
-    EXPECT_TRUE(kke::rigProfileFromJson("{}", back)); // every key left out keeps the built-in value
+    EXPECT_FALSE(khy::rigProfileFromJson(R"({"sides": ["_l"]})", back, &error)); // two sides are needed
+    EXPECT_TRUE(khy::rigProfileFromJson("{}", back)); // every key left out keeps the built-in value
     EXPECT_EQ(back.leg, p.leg);
 }
 
 TEST(BoneAutoMap, TheShippedProfileIsTheBuiltInOne) {
-    const std::filesystem::path path = std::filesystem::path(KKE_SOURCE_DIR) / "assets/rigs/humanoid.json";
+    const std::filesystem::path path = std::filesystem::path(KHY_SOURCE_DIR) / "assets/rigs/humanoid.json";
     if (!std::filesystem::exists(path)) GTEST_SKIP() << "assets/rigs/humanoid.json missing";
     std::ifstream in(path);
     std::stringstream text;
     text << in.rdbuf();
-    kke::RigProfile file;
+    khy::RigProfile file;
     std::string error;
-    ASSERT_TRUE(kke::rigProfileFromJson(text.str(), file, &error)) << error;
-    const kke::RigProfile built = kke::defaultRigProfile();
+    ASSERT_TRUE(khy::rigProfileFromJson(text.str(), file, &error)) << error;
+    const khy::RigProfile built = khy::defaultRigProfile();
     EXPECT_EQ(file.pelvis, built.pelvis);
     EXPECT_EQ(file.spine, built.spine);
     EXPECT_EQ(file.neck, built.neck);
@@ -229,14 +229,14 @@ TEST(BoneAutoMap, TheShippedProfileIsTheBuiltInOne) {
 
 TEST(BoneAutoMap, AProfileWithOtherSlotNamesIsWhatTheShapeStepHandsOut) {
     const Rig r = person(blind);
-    kke::RigProfile p;
+    khy::RigProfile p;
     p.pelvis = "hips";
     p.leg = { "upleg", "knee", "ankle", "toe" };
     p.sides = { "_L", "_R" };
     p.core = { "hips", "upleg_L", "upleg_R" };
-    kke::SlotMapOptions o;
+    khy::SlotMapOptions o;
     o.profile = &p;
-    const kke::SlotMap m = kke::autoMapHumanoid(r.model, {}, o);
+    const khy::SlotMap m = khy::autoMapHumanoid(r.model, {}, o);
     EXPECT_TRUE(m.complete());
     EXPECT_GE(m.boneOf("hips"), 0);
     const int l = m.boneOf("knee_L");
@@ -254,19 +254,19 @@ TEST(BoneAutoMap, RetargetBySlotsMovesTheSameBonesWhateverTheyAreCalled) {
     const int dstArm = [&] { for (size_t i = 0; i < target.truth.size(); ++i) if (target.truth[i] == "upperarm_l") return int(i); return -1; }();
     ASSERT_GE(srcArm, 0);
     ASSERT_GE(dstArm, 0);
-    kke::ModelAnimation clip;
+    khy::ModelAnimation clip;
     clip.name = "wave";
     clip.sampleRate = 30.0f;
     clip.duration = 1.0f / 30.0f;
     for (int f = 0; f < 2; ++f) {
         std::vector<glm::mat4> frame;
-        for (const kke::ModelBone& b : source.model.bones) frame.push_back(b.localRest);
+        for (const khy::ModelBone& b : source.model.bones) frame.push_back(b.localRest);
         if (f == 1) frame[size_t(srcArm)] = frame[size_t(srcArm)] * glm::rotate(glm::mat4(1.0f), glm::radians(40.0f), glm::vec3(0, 0, 1));
         clip.frames.push_back(frame);
     }
     source.model.animations.push_back(clip);
-    kke::BoneMatch report;
-    const std::vector<kke::ModelAnimation> out = kke::retargetBySlots(source.model, target.model, &report);
+    khy::BoneMatch report;
+    const std::vector<khy::ModelAnimation> out = khy::retargetBySlots(source.model, target.model, &report);
     ASSERT_EQ(out.size(), 1u);
     EXPECT_GE(report.matched, 18);
     ASSERT_EQ(out[0].frames.size(), 2u);
@@ -281,15 +281,15 @@ TEST(BoneAutoMap, RetargetBySlotsMovesTheSameBonesWhateverTheyAreCalled) {
 // and a bone already called one of them is that slot.
 TEST(BoneAutoMap, TheNamesStepUsesTheProfilesSlotNames) {
     const Rig r = person(honest);
-    kke::RigProfile p;
+    khy::RigProfile p;
     p.pelvis = "hips";
     p.leg = { "upleg", "knee", "ankle", "toe" };
     p.sides = { "_L", "_R" };
     p.core = { "hips", "upleg_L", "upleg_R" };
-    kke::SlotMapOptions o;
+    khy::SlotMapOptions o;
     o.profile = &p;
     o.namesOnly = true;
-    const kke::SlotMap m = kke::autoMapHumanoid(r.model, {}, o);
+    const khy::SlotMap m = khy::autoMapHumanoid(r.model, {}, o);
     EXPECT_TRUE(m.complete());
     const int pelvis = m.boneOf("hips");
     ASSERT_GE(pelvis, 0);
@@ -306,7 +306,7 @@ TEST(BoneAutoMap, TheNamesStepUsesTheProfilesSlotNames) {
         if (slot == "calf_l") return std::string("knee_L");
         return std::string("x") + slot;
     });
-    const kke::SlotMap m2 = kke::autoMapHumanoid(own.model, {}, o);
+    const khy::SlotMap m2 = khy::autoMapHumanoid(own.model, {}, o);
     EXPECT_GE(m2.boneOf("hips"), 0);
     EXPECT_GE(m2.boneOf("upleg_L"), 0);
     EXPECT_GE(m2.boneOf("knee_L"), 0);
@@ -316,23 +316,23 @@ TEST(BoneAutoMap, TheNamesStepUsesTheProfilesSlotNames) {
 TEST(BoneAutoMap, RetargetBySlotsWorksWithACustomProfile) {
     Rig source = person(honest);
     Rig target = person(blind);
-    kke::RigProfile p;
+    khy::RigProfile p;
     p.pelvis = "hips";
     p.leg = { "upleg", "knee", "ankle", "toe" };
     p.sides = { "_L", "_R" };
-    kke::SlotMapOptions o;
+    khy::SlotMapOptions o;
     o.profile = &p;
-    kke::ModelAnimation clip;
+    khy::ModelAnimation clip;
     clip.name = "still";
     clip.sampleRate = 30.0f;
     clip.duration = 1.0f / 30.0f;
     std::vector<glm::mat4> frame;
-    for (const kke::ModelBone& b : source.model.bones) frame.push_back(b.localRest);
+    for (const khy::ModelBone& b : source.model.bones) frame.push_back(b.localRest);
     clip.frames = { frame, frame };
     source.model.animations.push_back(clip);
-    kke::BoneMatch plain, custom;
-    kke::retargetBySlots(source.model, target.model, &plain);
-    kke::retargetBySlots(source.model, target.model, &custom, o, o);
+    khy::BoneMatch plain, custom;
+    khy::retargetBySlots(source.model, target.model, &plain);
+    khy::retargetBySlots(source.model, target.model, &custom, o, o);
     EXPECT_EQ(custom.matched, plain.matched);
     EXPECT_GE(custom.matched, 18);
 }

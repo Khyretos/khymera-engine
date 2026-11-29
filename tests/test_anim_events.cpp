@@ -1,29 +1,29 @@
-#include "kke/AnimEvents.h"
-#include "kke/Animator.h"
+#include "khy/AnimEvents.h"
+#include "khy/Animator.h"
 
 #include <gtest/gtest.h>
 #include <glm/gtc/matrix_transform.hpp>
 
 namespace {
 
-std::vector<std::string> passed(const std::vector<kke::AnimEvent>& ev, float before, float advance, float length, bool loop, bool fromStart = false) {
-    std::vector<const kke::AnimEvent*> out;
-    kke::passedEvents(ev, before, advance, length, loop, fromStart, out);
+std::vector<std::string> passed(const std::vector<khy::AnimEvent>& ev, float before, float advance, float length, bool loop, bool fromStart = false) {
+    std::vector<const khy::AnimEvent*> out;
+    khy::passedEvents(ev, before, advance, length, loop, fromStart, out);
     std::vector<std::string> names;
     names.reserve(out.size());
-    for (const kke::AnimEvent* e : out) names.push_back(e->name);
+    for (const khy::AnimEvent* e : out) names.push_back(e->name);
     return names;
 }
 
 using Names = std::vector<std::string>;
 
 // One bone, one 1-second clip and one 2-second clip.
-kke::ModelData model() {
-    kke::ModelData m;
-    m.bones.push_back(kke::ModelBone{});
+khy::ModelData model() {
+    khy::ModelData m;
+    m.bones.push_back(khy::ModelBone{});
     m.bones[0].name = "root";
     for (float d : { 1.0f, 2.0f }) {
-        kke::ModelAnimation a;
+        khy::ModelAnimation a;
         a.name = d == 1.0f ? "Walk_Loop" : "Swing";
         a.duration = d;
         for (int f = 0; f <= int(d * 30); ++f) a.frames.push_back({ glm::mat4(1.0f) });
@@ -35,10 +35,10 @@ kke::ModelData model() {
 } // namespace
 
 TEST(AnimEvents, KeptInTimeOrder) {
-    std::vector<kke::AnimEvent> ev;
-    kke::addAnimEvent(ev, 0.75f, "right");
-    kke::addAnimEvent(ev, 0.25f, "left");
-    kke::addAnimEvent(ev, 0.75f, "dust"); // same time: after the first
+    std::vector<khy::AnimEvent> ev;
+    khy::addAnimEvent(ev, 0.75f, "right");
+    khy::addAnimEvent(ev, 0.25f, "left");
+    khy::addAnimEvent(ev, 0.75f, "dust"); // same time: after the first
     ASSERT_EQ(ev.size(), 3u);
     EXPECT_EQ(ev[0].name, "left");
     EXPECT_EQ(ev[1].name, "right");
@@ -46,9 +46,9 @@ TEST(AnimEvents, KeptInTimeOrder) {
 }
 
 TEST(AnimEvents, FiresWhatTheTimePassedOnce) {
-    std::vector<kke::AnimEvent> ev;
-    kke::addAnimEvent(ev, 0.25f, "left");
-    kke::addAnimEvent(ev, 0.75f, "right");
+    std::vector<khy::AnimEvent> ev;
+    khy::addAnimEvent(ev, 0.25f, "left");
+    khy::addAnimEvent(ev, 0.75f, "right");
     EXPECT_EQ(passed(ev, 0.0f, 0.2f, 1.0f, true), Names{});
     EXPECT_EQ(passed(ev, 0.2f, 0.05f, 1.0f, true), Names{ "left" }); // lands exactly on it
     EXPECT_EQ(passed(ev, 0.25f, 0.1f, 1.0f, true), Names{});         // not twice
@@ -56,9 +56,9 @@ TEST(AnimEvents, FiresWhatTheTimePassedOnce) {
 }
 
 TEST(AnimEvents, LoopsFireAgainEachCycle) {
-    std::vector<kke::AnimEvent> ev;
-    kke::addAnimEvent(ev, 0.0f, "start");
-    kke::addAnimEvent(ev, 0.5f, "mid");
+    std::vector<khy::AnimEvent> ev;
+    khy::addAnimEvent(ev, 0.0f, "start");
+    khy::addAnimEvent(ev, 0.5f, "mid");
     // 0.9 -> 1.1 wraps: the cycle's start is passed.
     EXPECT_EQ(passed(ev, 0.9f, 0.2f, 1.0f, true), Names{ "start" });
     // A huge step: two and a bit cycles.
@@ -70,10 +70,10 @@ TEST(AnimEvents, LoopsFireAgainEachCycle) {
 }
 
 TEST(AnimEvents, StartAndEndOfAOneShot) {
-    std::vector<kke::AnimEvent> ev;
-    kke::addAnimEvent(ev, 0.0f, "begin");
-    kke::addAnimEvent(ev, 2.0f, "end");
-    kke::addAnimEvent(ev, 3.0f, "never"); // past the clip
+    std::vector<khy::AnimEvent> ev;
+    khy::addAnimEvent(ev, 0.0f, "begin");
+    khy::addAnimEvent(ev, 2.0f, "end");
+    khy::addAnimEvent(ev, 3.0f, "never"); // past the clip
     EXPECT_EQ(passed(ev, 0.0f, 0.1f, 2.0f, false), Names{});                 // 0 only from the start
     EXPECT_EQ(passed(ev, 0.0f, 0.1f, 2.0f, false, true), Names{ "begin" });
     EXPECT_EQ(passed(ev, 1.9f, 5.0f, 2.0f, false), Names{ "end" });          // stops at the end
@@ -81,16 +81,16 @@ TEST(AnimEvents, StartAndEndOfAOneShot) {
 }
 
 TEST(AnimEvents, IgnoresNonsense) {
-    std::vector<kke::AnimEvent> ev;
-    kke::addAnimEvent(ev, 0.5f, "x");
+    std::vector<khy::AnimEvent> ev;
+    khy::addAnimEvent(ev, 0.5f, "x");
     EXPECT_EQ(passed(ev, 0.0f, -1.0f, 1.0f, true), Names{});
     EXPECT_EQ(passed(ev, 0.0f, 1.0f, 0.0f, true), Names{});
 }
 
 TEST(AnimEvents, AnimatorReportsTheCurrentStatesEvents) {
-    const kke::ModelData m = model();
-    const kke::AnimationSet set(m);
-    kke::Animator a(set);
+    const khy::ModelData m = model();
+    const khy::AnimationSet set(m);
+    khy::Animator a(set);
     const int walk = a.addClipState("walk", 0, true);
     const int swing = a.addClipState("swing", 1, false);
     a.addEvent(walk, 0.25f, "left");
@@ -141,10 +141,10 @@ TEST(AnimEvents, AnimatorReportsTheCurrentStatesEvents) {
 // Events on a blend space are fractions of the shared cycle, whatever its
 // length in seconds.
 TEST(AnimEvents, BlendSpaceEventsFollowThePhase) {
-    const kke::ModelData m = model();
-    const kke::AnimationSet set(m);
-    kke::Animator a(set);
-    kke::BlendSpace1D space;
+    const khy::ModelData m = model();
+    const khy::AnimationSet set(m);
+    khy::Animator a(set);
+    khy::BlendSpace1D space;
     space.points = { { 0, 0.0f }, { 1, 2.0f } }; // 1 s cycle at 0, 2 s at 2
     const int move = a.addBlendState("move", space);
     a.addEvent(move, 0.5f, "step");

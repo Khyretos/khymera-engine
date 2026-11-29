@@ -1,8 +1,8 @@
-#include "kke/UiProfile.h"
+#include "khy/UiProfile.h"
 
 #include <algorithm>
 
-namespace kke {
+namespace khy {
 
 const char* uiProfileName(UiProfile profile) {
     switch (profile) {
@@ -41,4 +41,4 @@ ScreenRect safeScreenRect(float width, float height, const ScreenRect& system, f
     return { left, top, right - left, bottom - top };
 }
 
-} // namespace kke
+} // namespace khy

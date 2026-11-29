@@ -1,6 +1,6 @@
-#include "kke/Ktx2.h"
-#include "kke/TextureCompress.h"
-#include "kke/TextureMips.h"
+#include "khy/Ktx2.h"
+#include "khy/TextureCompress.h"
+#include "khy/TextureMips.h"
 
 #include <gtest/gtest.h>
 
@@ -41,11 +41,11 @@ double psnr(const uint8_t* a, const uint8_t* b, size_t texels, int channels) {
 TEST(TextureCompress, Bc7RoundTripLooksLikeTheSource) {
     const uint32_t w = 70, h = 45;
     const std::vector<uint8_t> src = card(w, h);
-    const std::vector<uint8_t> blocks = kke::encodeBc7(src.data(), w, h, true, 2);
-    ASSERT_EQ(blocks.size(), kke::ktx2::levelSize(kke::ktx2::kBc7Srgb, w, h));
+    const std::vector<uint8_t> blocks = khy::encodeBc7(src.data(), w, h, true, 2);
+    ASSERT_EQ(blocks.size(), khy::ktx2::levelSize(khy::ktx2::kBc7Srgb, w, h));
     EXPECT_EQ(blocks.size(), size_t(18) * 12 * 16);
     std::vector<uint8_t> back(src.size());
-    kke::decodeBc7(blocks.data(), w, h, back.data());
+    khy::decodeBc7(blocks.data(), w, h, back.data());
     // BC7 on smooth gradients and a hard edge: well over 35 dB, and the
     // cutout hole stays a hole.
     EXPECT_GT(psnr(src.data(), back.data(), size_t(w) * h, 3), 35.0);
@@ -56,34 +56,34 @@ TEST(TextureCompress, Bc7RoundTripLooksLikeTheSource) {
 
 TEST(TextureCompress, ThreadCountDoesNotChangeTheResult) {
     const std::vector<uint8_t> src = card(64, 64);
-    EXPECT_EQ(kke::encodeBc7(src.data(), 64, 64, true, 1), kke::encodeBc7(src.data(), 64, 64, true, 4));
+    EXPECT_EQ(khy::encodeBc7(src.data(), 64, 64, true, 1), khy::encodeBc7(src.data(), 64, 64, true, 4));
 }
 
 TEST(TextureCompress, CookedImageHasTheSameMipsAsTheLoader) {
     const uint32_t w = 37, h = 20;
     const std::vector<uint8_t> src = card(w, h);
-    const kke::ktx2::Image img = kke::cookBc7(src.data(), w, h, true, 2);
+    const khy::ktx2::Image img = khy::cookBc7(src.data(), w, h, true, 2);
     std::vector<uint8_t> chain;
-    const uint32_t levels = kke::buildMipChainRgba8(src.data(), w, h, true, chain);
+    const uint32_t levels = khy::buildMipChainRgba8(src.data(), w, h, true, chain);
     ASSERT_EQ(img.levels.size(), levels);
     EXPECT_EQ(levels, 6u); // 37 -> 18 -> 9 -> 4 -> 2 -> 1
-    EXPECT_EQ(img.pixelFormat, kke::ktx2::kBc7Srgb);
-    const std::vector<uint8_t> decoded = kke::toRgba8Chain(img);
+    EXPECT_EQ(img.pixelFormat, khy::ktx2::kBc7Srgb);
+    const std::vector<uint8_t> decoded = khy::toRgba8Chain(img);
     ASSERT_EQ(decoded.size(), chain.size());
     // Lower than level 0 alone: the 4x4 and smaller levels of a card this
     // sharp are mostly edge.
     EXPECT_GT(psnr(chain.data(), decoded.data(), chain.size() / 4, 4), 28.0);
-    EXPECT_EQ(kke::cookBc7(src.data(), w, h, false, 1).pixelFormat, kke::ktx2::kBc7Unorm);
+    EXPECT_EQ(khy::cookBc7(src.data(), w, h, false, 1).pixelFormat, khy::ktx2::kBc7Unorm);
 }
 
 TEST(Ktx2, WritesAndReadsBackEveryLevel) {
     const std::vector<uint8_t> src = card(33, 17);
-    const kke::ktx2::Image img = kke::cookBc7(src.data(), 33, 17, true, 1);
-    const std::vector<uint8_t> file = kke::ktx2::write(img);
-    ASSERT_TRUE(kke::ktx2::isKtx2(file.data(), file.size()));
-    kke::ktx2::Image back;
+    const khy::ktx2::Image img = khy::cookBc7(src.data(), 33, 17, true, 1);
+    const std::vector<uint8_t> file = khy::ktx2::write(img);
+    ASSERT_TRUE(khy::ktx2::isKtx2(file.data(), file.size()));
+    khy::ktx2::Image back;
     std::string why;
-    ASSERT_TRUE(kke::ktx2::read(file.data(), file.size(), back, &why)) << why;
+    ASSERT_TRUE(khy::ktx2::read(file.data(), file.size(), back, &why)) << why;
     EXPECT_EQ(back.pixelFormat, img.pixelFormat);
     EXPECT_EQ(back.width, 33u);
     EXPECT_EQ(back.height, 17u);
@@ -103,47 +103,47 @@ TEST(Ktx2, WritesAndReadsBackEveryLevel) {
 }
 
 TEST(Ktx2, RefusesWhatItCannotRead) {
-    kke::ktx2::Image img;
-    img.pixelFormat = kke::ktx2::kRgba8Unorm;
+    khy::ktx2::Image img;
+    img.pixelFormat = khy::ktx2::kRgba8Unorm;
     img.width = 2;
     img.height = 2;
     img.levels = { std::vector<uint8_t>(16, 7), std::vector<uint8_t>(4, 9) };
-    std::vector<uint8_t> file = kke::ktx2::write(img);
-    kke::ktx2::Image back;
+    std::vector<uint8_t> file = khy::ktx2::write(img);
+    khy::ktx2::Image back;
     std::string why;
-    ASSERT_TRUE(kke::ktx2::read(file.data(), file.size(), back, &why)) << why;
-    EXPECT_EQ(kke::toRgba8Chain(back).size(), 20u);
+    ASSERT_TRUE(khy::ktx2::read(file.data(), file.size(), back, &why)) << why;
+    EXPECT_EQ(khy::toRgba8Chain(back).size(), 20u);
 
-    EXPECT_FALSE(kke::ktx2::read(file.data(), 40, back, &why)); // cut short
+    EXPECT_FALSE(khy::ktx2::read(file.data(), 40, back, &why)); // cut short
     std::vector<uint8_t> bad = file;
     bad[0] = 'x';
-    EXPECT_FALSE(kke::ktx2::read(bad.data(), bad.size(), back, &why));
+    EXPECT_FALSE(khy::ktx2::read(bad.data(), bad.size(), back, &why));
     bad = file;
     const uint32_t bc1 = 131; // VK_FORMAT_BC1_RGB_UNORM_BLOCK: not one of ours
     std::memcpy(bad.data() + 12, &bc1, 4);
-    EXPECT_FALSE(kke::ktx2::read(bad.data(), bad.size(), back, &why));
+    EXPECT_FALSE(khy::ktx2::read(bad.data(), bad.size(), back, &why));
     EXPECT_NE(why.find("131"), std::string::npos);
     bad = file;
     const uint32_t zstd = 2;
     std::memcpy(bad.data() + 44, &zstd, 4);
-    EXPECT_FALSE(kke::ktx2::read(bad.data(), bad.size(), back, &why));
+    EXPECT_FALSE(khy::ktx2::read(bad.data(), bad.size(), back, &why));
     bad = file;
     const uint64_t huge = 1ull << 40;
     std::memcpy(bad.data() + 80, &huge, 8);
-    EXPECT_FALSE(kke::ktx2::read(bad.data(), bad.size(), back, &why)); // a level past the end
+    EXPECT_FALSE(khy::ktx2::read(bad.data(), bad.size(), back, &why)); // a level past the end
     file.resize(file.size() - 2);
-    EXPECT_FALSE(kke::ktx2::read(file.data(), file.size(), back, &why));
+    EXPECT_FALSE(khy::ktx2::read(file.data(), file.size(), back, &why));
 }
 
 TEST(TextureCompress, AstcRoundTripLooksLikeTheSource) {
     const uint32_t w = 70, h = 45;
     const std::vector<uint8_t> src = card(w, h);
     for (uint32_t block : { 4u, 6u }) {
-        const uint32_t format = block == 4 ? kke::ktx2::kAstc4x4Unorm : kke::ktx2::kAstc6x6Unorm;
-        const std::vector<uint8_t> blocks = kke::encodeAstc(src.data(), w, h, block, false, 60.0f, 2);
-        ASSERT_EQ(blocks.size(), kke::ktx2::levelSize(format, w, h)) << block;
+        const uint32_t format = block == 4 ? khy::ktx2::kAstc4x4Unorm : khy::ktx2::kAstc6x6Unorm;
+        const std::vector<uint8_t> blocks = khy::encodeAstc(src.data(), w, h, block, false, 60.0f, 2);
+        ASSERT_EQ(blocks.size(), khy::ktx2::levelSize(format, w, h)) << block;
         std::vector<uint8_t> back(src.size());
-        kke::decodeAstc(blocks.data(), w, h, block, false, back.data());
+        khy::decodeAstc(blocks.data(), w, h, block, false, back.data());
         // 4x4 is near BC7; 6x6 half the bits, softer but still a picture.
         EXPECT_GT(psnr(src.data(), back.data(), size_t(w) * h, 3), block == 4 ? 35.0 : 28.0) << block;
         EXPECT_LT(back[(size_t(h / 2) * w + w / 2) * 4 + 3], 24) << "the cutout hole stays a hole";
@@ -153,17 +153,17 @@ TEST(TextureCompress, AstcRoundTripLooksLikeTheSource) {
 TEST(TextureCompress, AstcCookedImageWritesAndReadsBack) {
     const uint32_t w = 64, h = 32;
     const std::vector<uint8_t> src = card(w, h);
-    const kke::ktx2::Image image = kke::cookAstc(src.data(), w, h, true, 6, 10.0f, 2);
-    EXPECT_EQ(image.pixelFormat, kke::ktx2::kAstc6x6Srgb);
+    const khy::ktx2::Image image = khy::cookAstc(src.data(), w, h, true, 6, 10.0f, 2);
+    EXPECT_EQ(image.pixelFormat, khy::ktx2::kAstc6x6Srgb);
     EXPECT_EQ(image.levels.size(), 7u) << "64x32 down to 1x1";
-    const std::vector<uint8_t> file = kke::ktx2::write(image);
-    kke::ktx2::Image back;
+    const std::vector<uint8_t> file = khy::ktx2::write(image);
+    khy::ktx2::Image back;
     std::string error;
-    ASSERT_TRUE(kke::ktx2::read(file.data(), file.size(), back, &error)) << error;
+    ASSERT_TRUE(khy::ktx2::read(file.data(), file.size(), back, &error)) << error;
     EXPECT_EQ(back.pixelFormat, image.pixelFormat);
-    EXPECT_TRUE(kke::ktx2::isSrgb(back.pixelFormat));
-    EXPECT_EQ(kke::ktx2::astcBlock(back.pixelFormat), 6u);
+    EXPECT_TRUE(khy::ktx2::isSrgb(back.pixelFormat));
+    EXPECT_EQ(khy::ktx2::astcBlock(back.pixelFormat), 6u);
     EXPECT_EQ(back.levels, image.levels);
-    const std::vector<uint8_t> chain = kke::toRgba8Chain(back);
+    const std::vector<uint8_t> chain = khy::toRgba8Chain(back);
     EXPECT_GT(psnr(src.data(), chain.data(), size_t(w) * h, 3), 28.0) << "the decode fallback gives the picture back";
 }

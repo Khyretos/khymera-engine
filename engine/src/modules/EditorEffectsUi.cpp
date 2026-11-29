@@ -1,22 +1,22 @@
 // The editor's Effects tool (task 158-37, docs/EDITOR.md "The Effects panel"): a particle effect edited as data. Pick an
 // effect (or make a new one, or a copy), then change its layers: a layer's kind, rate, speed, size, colours, curves,
-// forces, trails and what it spawns when a particle dies. The fields come from kke/EffectFields.h, every edit is checked
+// forces, trails and what it spawns when a particle dies. The fields come from khy/EffectFields.h, every edit is checked
 // by the engine's own loader first (a wrong value is refused and named), the effect changes live everywhere it plays,
 // Play shows it in the scene, Undo goes back, Save writes editor_effects.json next to the game's scripts.
-#include "kke/Isolation.h"
-#include "kke/modules/EditorModule.h"
+#include "khy/Isolation.h"
+#include "khy/modules/EditorModule.h"
 
 #include "EditorWindows.h"
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/EditorWatch.h"
-#include "kke/EffectFields.h"
-#include "kke/Gui.h"
-#include "kke/Log.h"
-#include "kke/ParticleLibrary.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/EditorWatch.h"
+#include "khy/EffectFields.h"
+#include "khy/Gui.h"
+#include "khy/Log.h"
+#include "khy/ParticleLibrary.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -25,7 +25,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 using json = nlohmann::json;
@@ -168,7 +168,7 @@ bool curveEditor(EffectsView& v, const EffectField& f, const json& now, float fs
     for (size_t i = 0; i < list.size(); ++i)
         dl.addCircleFilled(pos(i, list[i].get<float>()), fs * 0.3f, ui::colour(int(i) == hot || (v.curveDrag == f.key && v.dragIndex == int(i)) ? ui::Colour::Orange : ui::Colour::Mist));
     bool changed = false;
-    if (hovered && gui::isMouseClicked(kke::MouseButton::Left)) {
+    if (hovered && gui::isMouseClicked(khy::MouseButton::Left)) {
         if (hot >= 0) {
             v.curveDrag = f.key;
             v.dragIndex = hot;
@@ -181,11 +181,11 @@ bool curveEditor(EffectsView& v, const EffectField& f, const json& now, float fs
             changed = true;
         }
     }
-    if (hovered && gui::isMouseClicked(kke::MouseButton::Right) && hot >= 0 && list.size() > 1) {
+    if (hovered && gui::isMouseClicked(khy::MouseButton::Right) && hot >= 0 && list.size() > 1) {
         list.erase(list.begin() + hot);
         changed = true;
     }
-    if (!gui::isMouseDown(kke::MouseButton::Left)) {
+    if (!gui::isMouseDown(khy::MouseButton::Left)) {
         v.curveDrag.clear();
         v.dragIndex = -1;
     } else if (v.curveDrag == f.key && v.dragIndex >= 0 && v.dragIndex < int(list.size())) {
@@ -234,10 +234,10 @@ bool EditorModule::showEffects() {
     return true;
 }
 
-// KKE_EDITOR_EFFECTS=<effect name> and KKE_EDITOR_EFFECTS_STEP=layer:4;set:key=json;add:spark;copy:name;play;save (or with commas when no value has one) opens the tool on
+// KHY_EDITOR_EFFECTS=<effect name> and KHY_EDITOR_EFFECTS_STEP=layer:4;set:key=json;add:spark;copy:name;play;save (or with commas when no value has one) opens the tool on
 // that effect and does those edits, one every 10 frames, for the pictures of task 158-37.
 void EditorModule::effectsTick() {
-    const char* effect = dev::env("KKE_EDITOR_EFFECTS");
+    const char* effect = dev::env("KHY_EDITOR_EFFECTS");
     if (!effect || !*effect || m_openFrames < 3) return;
     static std::string left;
     static bool started = false;
@@ -246,7 +246,7 @@ void EditorModule::effectsTick() {
     EffectsView& v = ev();
     if (!started) {
         started = true;
-        const char* steps = dev::env("KKE_EDITOR_EFFECTS_STEP");
+        const char* steps = dev::env("KHY_EDITOR_EFFECTS_STEP");
         left = steps ? steps : "";
         // Steps are split on ';' when there is one (a value like [0,1,0.5] has commas), else on ','. Decided once for the
         // whole list: the last step has no ';' after it, and splitting it on ',' would cut its value apart.
@@ -267,7 +267,7 @@ void EditorModule::effectsTick() {
         if (eq != std::string::npos) {
             const std::string key = rest.substr(0, eq);
             json value = json::parse(rest.substr(eq + 1), nullptr, false);
-            if (value.is_discarded()) v.error = "KKE_EDITOR_EFFECTS_STEP: " + key + " is not a JSON value";
+            if (value.is_discarded()) v.error = "KHY_EDITOR_EFFECTS_STEP: " + key + " is not a JSON value";
             else
                 change(v, [&](json& e) { return v.layer < int(e["layers"].size()) ? editor::setLayerField(e["layers"][size_t(v.layer)], key, value) : std::string("no layer"); });
         }
@@ -290,8 +290,8 @@ void EditorModule::effectsTick() {
         if (scripts) {
             const fs::path file = ParticleLibrary::editsFileIn(scripts->scriptsDir());
             std::error_code ec;
-            kke::isolation::makeFolders(file.parent_path(), ec);
-            kke::isolation::ofstream out(file);
+            khy::isolation::makeFolders(file.parent_path(), ec);
+            khy::isolation::ofstream out(file);
             out << (ParticleLibrary::edits() ? ParticleLibrary::edits()->dump(2) : std::string("{}")) << "\n";
             v.dirty = false;
             log::get(name())->info("Effects saved: {}", file.string());
@@ -364,8 +364,8 @@ void EditorModule::effectsPanel() {
     if (ui::button(tb::DeviceFloppy, "Save", "Writes the effects you changed to editor_effects.json next to the game's scripts; the game loads them every run.") && canSave) {
         const fs::path file = ParticleLibrary::editsFileIn(scripts->scriptsDir());
         std::error_code ec;
-        kke::isolation::makeFolders(file.parent_path(), ec);
-        kke::isolation::ofstream out(file);
+        khy::isolation::makeFolders(file.parent_path(), ec);
+        khy::isolation::ofstream out(file);
         out << (ParticleLibrary::edits() ? ParticleLibrary::edits()->dump(2) : std::string("{}")) << "\n";
         if (out) {
             v.dirty = false;
@@ -486,8 +486,8 @@ void EditorModule::effectsPanel() {
             for (const EffectField& f : editor::effectFields())
                 if (std::string(f.group) == group) any = true;
             if (!any) continue;
-            // KKE_EDITOR_EFFECTS_OPEN=Over life: only that group starts open (for the pictures).
-            const char* only = dev::env("KKE_EDITOR_EFFECTS_OPEN");
+            // KHY_EDITOR_EFFECTS_OPEN=Over life: only that group starts open (for the pictures).
+            const char* only = dev::env("KHY_EDITOR_EFFECTS_OPEN");
             const bool startOpen = only && *only ? std::string(group) == only : (std::string(group) == "What" || std::string(group) == "Emit");
             if (!ui::section(tb::Adjustments, group, startOpen, "A group of the picked layer's settings.")) continue;
             if (!ui::beginProps(group)) {
@@ -616,4 +616,4 @@ void EditorModule::effectsPanel() {
     gui::end();
 }
 
-} // namespace kke
+} // namespace khy

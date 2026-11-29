@@ -4,11 +4,11 @@
 
 *Khymera Jiggle Demo* (`demos/jiggle_demo/`). Things attached to a moving body lag, overshoot and settle; a spring does that for you.
 
-Run it: `cd build/bin && ./kke demo jiggle`. The page that describes the demo: [jiggle_demo](../../demos/jiggle_demo.md).
+Run it: `cd build/bin && ./khy demo jiggle`. The page that describes the demo: [jiggle_demo](../../demos/jiggle_demo.md).
 
 ## Do this
 
-1. Mark the bones that should jiggle (`kke/JigglePhysics.h`) and set stiffness and damping.
+1. Mark the bones that should jiggle (`khy/JigglePhysics.h`) and set stiffness and damping.
 2. Play any clip on the body; the jiggle follows its motion.
 3. Tune on the panel, then save the numbers into the character's data.
 
@@ -16,7 +16,7 @@ Run it: `cd build/bin && ./kke demo jiggle`. The page that describes the demo: [
 
 - Engine modules (from its `game.json`): `Models`, `OrbitCamera`, `UI`, `DebugControl`, `DemoPanel`, `GameShell`, `Input`, `JiggleDemo`, `Stats`, `DemoControls`.
 - 12 files in the folder; C++ of its own besides `main.cpp`.
-- C++ headers worth reading: `kke/JigglePhysics.h`, `kke/AnimRig.h` ([all headers](../reference/cpp-api.md)).
+- C++ headers worth reading: `khy/JigglePhysics.h`, `khy/AnimRig.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [JIGGLE.md](../../JIGGLE.md), [AUTO_RIG.md](../../AUTO_RIG.md).
 
 All the recipes: [make this kind of game](index.md). The project layout and how a demo is put together: [projects](../projects.md), [anatomy of a demo](../demo-anatomy.md).

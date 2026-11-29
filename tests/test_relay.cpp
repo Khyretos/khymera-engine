@@ -3,18 +3,18 @@
 // failures, tampering, the relay's rules, and a whole join by code over
 // this machine's UDP, direct and relayed.
 
-#include "kke/net/NetSession.h"
-#include "kke/Steps.h"
-#include "kke/net/Relay.h"
-#include "kke/net/SecureTransport.h"
-#include "kke/net/Transport.h"
-#include "kke/server/ServerConfig.h"
+#include "khy/net/NetSession.h"
+#include "khy/Steps.h"
+#include "khy/net/Relay.h"
+#include "khy/net/SecureTransport.h"
+#include "khy/net/Transport.h"
+#include "khy/server/ServerConfig.h"
 
-#if KKE_ENABLE_NET
-#include "kke/net/EnetTransport.h"
-#include "kke/server/DedicatedServer.h"
-#include "kke/server/RelayService.h"
-#include "kke/net/WebSocketTransport.h"
+#if KHY_ENABLE_NET
+#include "khy/net/EnetTransport.h"
+#include "khy/server/DedicatedServer.h"
+#include "khy/server/RelayService.h"
+#include "khy/net/WebSocketTransport.h"
 #endif
 
 #include <gtest/gtest.h>
@@ -27,12 +27,12 @@
 #include <thread>
 #include "TestOptional.h"
 
-using namespace kke::net;
+using namespace khy::net;
 
 namespace {
 
 std::string tempDir(const char* name) {
-    const auto dir = std::filesystem::temp_directory_path() / ("kke_relay_test_" + std::string(name));
+    const auto dir = std::filesystem::temp_directory_path() / ("khy_relay_test_" + std::string(name));
     std::filesystem::remove_all(dir);
     std::filesystem::create_directories(dir);
     return dir.string();
@@ -71,7 +71,7 @@ struct Secure {
         return *clients.back();
     }
     void run(double seconds) {
-        for ([[maybe_unused]] const double t : kke::stepsBelow<double>(0, seconds, 1.0 / 60.0)) {
+        for ([[maybe_unused]] const double t : khy::stepsBelow<double>(0, seconds, 1.0 / 60.0)) {
             now += 1.0 / 60.0;
             net.advance(1.0 / 60.0);
             server->update(now);
@@ -163,7 +163,7 @@ TEST(SecureTransport, TamperedPacketsAreDroppedThenThePeer) {
     ASSERT_TRUE(client.connect("localhost", 7100, "Mallory's victim", ""));
     double now = 0;
     auto run = [&](double sec) {
-        for ([[maybe_unused]] const double t : kke::stepsBelow<double>(0, sec, 1.0 / 60.0)) {
+        for ([[maybe_unused]] const double t : khy::stepsBelow<double>(0, sec, 1.0 / 60.0)) {
             now += 1.0 / 60.0;
             net.advance(1.0 / 60.0);
             server.update(now);
@@ -228,12 +228,12 @@ TEST(JoinCodes, AreEasyToTypeAndRead) {
 
     std::string error;
     auto t = parseJoinTarget("k7m-q2p@relay.example.org:4000", "", &error);
-    KKE_ASSERT_HAS_VALUE(t) << error;
+    KHY_ASSERT_HAS_VALUE(t) << error;
     EXPECT_EQ(t->code, "K7MQ2P");
     EXPECT_EQ(t->relayHost, "relay.example.org");
     EXPECT_EQ(t->relayPort, 4000);
     t = parseJoinTarget("K7M-Q2P", "my.relay", &error);
-    KKE_ASSERT_HAS_VALUE(t);
+    KHY_ASSERT_HAS_VALUE(t);
     EXPECT_EQ(t->relayPort, kDefaultRelayPort);
     EXPECT_FALSE(parseJoinTarget("K7M-Q2P", "", &error).has_value());
     EXPECT_NE(error.find("relay"), std::string::npos);
@@ -243,24 +243,24 @@ TEST(JoinCodes, AreEasyToTypeAndRead) {
 
 TEST(RelayDatagrams, RoundTripAndRefuseJunk) {
     relay::Register r;
-    r.game = "kke";
+    r.game = "khy";
     r.code = "K7MQ2P";
     r.secret[3] = 7;
     r.serverKey[31] = 9;
     const auto rr = relay::decodeRegister(relay::encode(r));
-    KKE_ASSERT_HAS_VALUE(rr);
+    KHY_ASSERT_HAS_VALUE(rr);
     EXPECT_EQ(rr->code, "K7MQ2P");
     EXPECT_EQ(rr->secret, r.secret);
     EXPECT_EQ(rr->serverKey, r.serverKey);
 
     relay::Introduce in{ {}, "203.0.113.5", 50000, 27971 };
     const auto ri = relay::decodeIntroduce(relay::encode(in));
-    KKE_ASSERT_HAS_VALUE(ri);
+    KHY_ASSERT_HAS_VALUE(ri);
     EXPECT_EQ(ri->clientHost, "203.0.113.5");
     EXPECT_EQ(ri->relayPort, 27971);
 
     // A Lookup is padded; every answer to it is smaller (no amplification).
-    const auto lookup = relay::encode(relay::Lookup{ "K7MQ2P", "kke" });
+    const auto lookup = relay::encode(relay::Lookup{ "K7MQ2P", "khy" });
     EXPECT_EQ(lookup.size(), relay::kLookupSize);
     relay::Found f;
     f.serverHost = std::string(64, '9');
@@ -290,7 +290,7 @@ TEST(RelayDatagrams, RoundTripAndRefuseJunk) {
 }
 
 TEST(RelayConfig, PortsDontCollideAndCodesNeedPlayers) {
-    kke::server::ServerConfig c;
+    khy::server::ServerConfig c;
     std::vector<std::string> errors;
     c.roles = { "players", "relay" };
     c.port = 27980; // inside the relay's 27970-28034
@@ -302,7 +302,7 @@ TEST(RelayConfig, PortsDontCollideAndCodesNeedPlayers) {
     c.relay = "relay.example.org";
     EXPECT_FALSE(c.validate(errors)); // a join code for a server nobody plays on
     errors.clear();
-    std::map<std::string, std::string> env{ { "KKE_SERVER_RELAY", "r.example.org:4000" }, { "KKE_SERVER_RELAY_SLOTS", "9" } };
+    std::map<std::string, std::string> env{ { "KHY_SERVER_RELAY", "r.example.org:4000" }, { "KHY_SERVER_RELAY_SLOTS", "9" } };
     EXPECT_TRUE(c.applyEnv([&](const char* k) -> const char* { auto it = env.find(k); return it == env.end() ? nullptr : it->second.c_str(); }, errors));
     EXPECT_EQ(c.relay, "r.example.org:4000");
     EXPECT_EQ(c.relaySlots, 9);
@@ -312,10 +312,10 @@ TEST(RelayConfig, PortsDontCollideAndCodesNeedPlayers) {
 
 // ---------------------------------------------------------------- relay rules
 
-#if KKE_ENABLE_NET
+#if KHY_ENABLE_NET
 namespace {
 
-using kke::server::RelayCore;
+using khy::server::RelayCore;
 
 struct Sent { size_t socket; std::string host; uint16_t port; std::vector<uint8_t> data; };
 
@@ -333,7 +333,7 @@ struct Relay {
 
 relay::Register reg(const std::string& code = {}, uint8_t secret = 1) {
     relay::Register r;
-    r.game = "kke";
+    r.game = "khy";
     r.code = code;
     r.secret.fill(secret);
     r.serverKey.fill(0xAB);
@@ -348,20 +348,20 @@ TEST(RelayCore, GivesCodesIntroducesAndPassesPacketsOn) {
     auto out = r.take();
     ASSERT_EQ(out.size(), 1u);
     const auto registered = relay::decodeRegistered(out[0].data);
-    KKE_ASSERT_HAS_VALUE(registered);
+    KHY_ASSERT_HAS_VALUE(registered);
     EXPECT_EQ(registered->publicHost, "198.51.100.1"); // where it really is, not what it says
     const std::string code = registered->code;
 
     // A player looks it up: they get the server, the server hears of them.
-    r.in(0, "203.0.113.9", 50000, relay::encode(relay::Lookup{ code, "kke" }));
+    r.in(0, "203.0.113.9", 50000, relay::encode(relay::Lookup{ code, "khy" }));
     out = r.take();
     ASSERT_EQ(out.size(), 2u);
     const auto found = relay::decodeFound(out[0].data);
-    KKE_ASSERT_HAS_VALUE(found);
+    KHY_ASSERT_HAS_VALUE(found);
     EXPECT_EQ(found->serverHost, "198.51.100.1");
     EXPECT_EQ(found->serverKey[0], 0xAB);
     const auto intro = relay::decodeIntroduce(out[1].data);
-    KKE_ASSERT_HAS_VALUE(intro);
+    KHY_ASSERT_HAS_VALUE(intro);
     EXPECT_EQ(out[1].host, "198.51.100.1");
     EXPECT_EQ(intro->clientHost, "203.0.113.9");
     EXPECT_EQ(intro->relayPort, 27971);
@@ -400,13 +400,13 @@ TEST(RelayCore, CodesBelongToTheirServer) {
     Relay r;
     r.in(0, "198.51.100.1", 40000, relay::encode(reg("K7MQ2P", 1))); // asks for its old code: free, so granted
     auto out = r.take();
-    ASSERT_EQ(kke::test::must(relay::decodeRegistered(out[0].data)).code, "K7MQ2P");
+    ASSERT_EQ(khy::test::must(relay::decodeRegistered(out[0].data)).code, "K7MQ2P");
     r.in(0, "192.0.2.66", 999, relay::encode(reg("K7MQ2P", 2))); // someone else asks for it
     out = r.take();
-    EXPECT_NE(kke::test::must(relay::decodeRegistered(out[0].data)).code, "K7MQ2P");
+    EXPECT_NE(khy::test::must(relay::decodeRegistered(out[0].data)).code, "K7MQ2P");
     r.in(0, "198.51.100.77", 40000, relay::encode(reg("K7MQ2P", 1))); // the owner, from a new address
     out = r.take();
-    EXPECT_EQ(kke::test::must(relay::decodeRegistered(out[0].data)).code, "K7MQ2P");
+    EXPECT_EQ(khy::test::must(relay::decodeRegistered(out[0].data)).code, "K7MQ2P");
     // A bye with the wrong secret does nothing; the right one frees the code.
     relay::Bye bye;
     bye.secret.fill(2);
@@ -420,11 +420,11 @@ TEST(RelayCore, CodesBelongToTheirServer) {
 TEST(RelayCore, LookupsAreLimitedAndSilentServersForgotten) {
     Relay r;
     r.in(0, "198.51.100.1", 40000, relay::encode(reg()));
-    const std::string code = kke::test::must(relay::decodeRegistered(r.take()[0].data)).code;
+    const std::string code = khy::test::must(relay::decodeRegistered(r.take()[0].data)).code;
     // Guessing: a burst, then one a second; over that, no answer at all.
     size_t answers = 0;
     for (int i = 0; i < 50; ++i) {
-        r.in(0, "192.0.2.66", 2000, relay::encode(relay::Lookup{ "000000", "kke" }));
+        r.in(0, "192.0.2.66", 2000, relay::encode(relay::Lookup{ "000000", "khy" }));
         answers += r.take().size();
     }
     EXPECT_LE(answers, 11u);
@@ -432,7 +432,7 @@ TEST(RelayCore, LookupsAreLimitedAndSilentServersForgotten) {
     r.in(0, "203.0.113.1", 1, relay::encode(relay::Lookup{ code, "othergame" }));
     EXPECT_TRUE(relay::decodeRefused(r.take()[0].data).has_value());
     // No heartbeat for 30 s: gone, and so are its players' slots.
-    r.in(0, "203.0.113.9", 50000, relay::encode(relay::Lookup{ code, "kke" }));
+    r.in(0, "203.0.113.9", 50000, relay::encode(relay::Lookup{ code, "khy" }));
     EXPECT_EQ(r.core.sessions(), 1u);
     r.now = 31;
     r.core.update(r.now);
@@ -446,12 +446,12 @@ TEST(RelayCore, SlotsRunOutAndBandwidthIsCapped) {
     l.bytesPerSecond = 10000;
     Relay r(l);
     r.in(0, "198.51.100.1", 40000, relay::encode(reg()));
-    const std::string code = kke::test::must(relay::decodeRegistered(r.take()[0].data)).code;
-    for (int i = 0; i < 3; ++i) r.in(0, "203.0.113." + std::to_string(i), 50000, relay::encode(relay::Lookup{ code, "kke" }));
+    const std::string code = khy::test::must(relay::decodeRegistered(r.take()[0].data)).code;
+    for (int i = 0; i < 3; ++i) r.in(0, "203.0.113." + std::to_string(i), 50000, relay::encode(relay::Lookup{ code, "khy" }));
     auto out = r.take();
     EXPECT_TRUE(relay::decodeRefused(out.back().data).has_value()) << "the third player finds the relay full";
     const auto intro = relay::decodeIntroduce(out[1].data);
-    r.in(1, "198.51.100.1", 40000, relay::encode(relay::Open{ kke::test::must(intro).token }));
+    r.in(1, "198.51.100.1", 40000, relay::encode(relay::Open{ khy::test::must(intro).token }));
     size_t passed = 0;
     for (int i = 0; i < 100; ++i) {
         r.in(0, "203.0.113.0", 50000, std::vector<uint8_t>(1000, 1));
@@ -465,8 +465,8 @@ TEST(RelayCore, SlotsRunOutAndBandwidthIsCapped) {
 namespace {
 
 struct Pump {
-    kke::server::DedicatedServer* server = nullptr;
-    kke::server::RelayService* relay = nullptr;
+    khy::server::DedicatedServer* server = nullptr;
+    khy::server::RelayService* relay = nullptr;
     std::vector<std::pair<RelayJoin*, EnetTransport*>> joiners;
     std::vector<NetClient*> clients;
     std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
@@ -496,17 +496,17 @@ struct Pump {
 void joinByCode(bool forceRelay) {
     const uint16_t base = forceRelay ? 38970 : 39170;
     // A relay, as anyone would run one.
-    kke::server::RelayService relaySvc;
+    khy::server::RelayService relaySvc;
     std::string error;
     ASSERT_TRUE(relaySvc.start(base, 4, &error)) << error;
 
     // A server with a join code from it.
-    kke::server::ServerConfig c;
+    khy::server::ServerConfig c;
     c.port = static_cast<uint16_t>(base + 100);
     c.saveDir = tempDir(forceRelay ? "e2e_relayed" : "e2e_direct") + "/save";
     c.relay = "127.0.0.1:" + std::to_string(base);
     EnetTransport serverEnet;
-    kke::server::DedicatedServer server(c, serverEnet);
+    khy::server::DedicatedServer server(c, serverEnet);
     server.setRawSocket(&serverEnet);
     serverEnet.realAddress = [&server](const std::string& h, uint16_t p) { return server.relayedAddress(h, p); };
     std::vector<std::string> errors;
@@ -526,8 +526,8 @@ void joinByCode(bool forceRelay) {
     joiner.forceRelay = forceRelay;
     enet.onRaw = [&](const std::string& h, uint16_t p, const std::vector<uint8_t>& d) { joiner.onDatagram(h, p, d); };
     const auto target = parseJoinTarget(code, "", &error);
-    KKE_ASSERT_HAS_VALUE(target) << error;
-    ASSERT_TRUE(joiner.start(*target, "kke", pump.t(), &error)) << error;
+    KHY_ASSERT_HAS_VALUE(target) << error;
+    ASSERT_TRUE(joiner.start(*target, "khy", pump.t(), &error)) << error;
     pump.joiners.push_back({ &joiner, &enet });
     ASSERT_TRUE(pump.until([&] { return joiner.done(); }, 5.0));
     ASSERT_NE(joiner.state(), RelayJoin::State::Failed) << joiner.error();
@@ -555,7 +555,7 @@ void joinByCode(bool forceRelay) {
 
     // Restarted, it gets the same code back: the one friends saved still works.
     EnetTransport againEnet;
-    kke::server::DedicatedServer again(c, againEnet);
+    khy::server::DedicatedServer again(c, againEnet);
     again.setRawSocket(&againEnet);
     ASSERT_TRUE(again.start(errors)) << (errors.empty() ? "" : errors.front());
     pump.server = &again;
@@ -573,17 +573,17 @@ TEST(JoinByCode, ThroughTheRelayOtherwise) { joinByCode(true); }
 // and the relay joins for it (F59). The game stays encrypted end to end.
 TEST(JoinByCode, BrowsersJoinThroughTheRelaysWebSocket) {
     const uint16_t base = 39370;
-    kke::server::RelayService relaySvc;
+    khy::server::RelayService relaySvc;
     std::string error;
     ASSERT_TRUE(relaySvc.start(base, 4, &error)) << error;
     ASSERT_TRUE(relaySvc.takesBrowsers()) << relaySvc.browserError();
 
-    kke::server::ServerConfig c;
+    khy::server::ServerConfig c;
     c.port = static_cast<uint16_t>(base + 100);
     c.saveDir = tempDir("e2e_browser") + "/save";
     c.relay = "127.0.0.1:" + std::to_string(base);
     EnetTransport serverEnet;
-    kke::server::DedicatedServer server(c, serverEnet);
+    khy::server::DedicatedServer server(c, serverEnet);
     server.setRawSocket(&serverEnet);
     serverEnet.realAddress = [&server](const std::string& h, uint16_t p) { return server.relayedAddress(h, p); };
     std::vector<std::string> errors;
@@ -599,7 +599,7 @@ TEST(JoinByCode, BrowsersJoinThroughTheRelaysWebSocket) {
         WebSocketTransport ws;
         SecureTransport secure(ws);
         NetClient lost(secure);
-        ASSERT_TRUE(lost.connect("ws://127.0.0.1:" + std::to_string(base) + "/join/000-000/kke", base, "Lost", "", &error)) << error;
+        ASSERT_TRUE(lost.connect("ws://127.0.0.1:" + std::to_string(base) + "/join/000-000/khy", base, "Lost", "", &error)) << error;
         pump.clients.push_back(&lost);
         EXPECT_TRUE(pump.until([&] { return lost.status() == NetClient::Status::Disconnected || lost.status() == NetClient::Status::Rejected; }, 20.0))
             << lost.statusText();
@@ -610,7 +610,7 @@ TEST(JoinByCode, BrowsersJoinThroughTheRelaysWebSocket) {
     WebSocketTransport ws;
     SecureTransport secure(ws);
     NetClient browser(secure);
-    ASSERT_TRUE(browser.connect("ws://127.0.0.1:" + std::to_string(base) + "/join/" + code + "/kke", base, "Browser", "", &error)) << error;
+    ASSERT_TRUE(browser.connect("ws://127.0.0.1:" + std::to_string(base) + "/join/" + code + "/khy", base, "Browser", "", &error)) << error;
     pump.clients.push_back(&browser);
     ASSERT_TRUE(pump.until([&] { return browser.status() == NetClient::Status::Connected; }, 10.0)) << browser.statusText() << " / " << secure.failure();
     EXPECT_EQ(server.game()->clientCount(), 1u);

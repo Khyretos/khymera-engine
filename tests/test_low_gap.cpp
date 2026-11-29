@@ -1,12 +1,12 @@
-// Low gaps (kke/LowGap.h, task G120): Kees's head, torso, hips and knee rays read the room of an opening,
+// Low gaps (khy/LowGap.h, task G120): Kees's head, torso, hips and knee rays read the room of an opening,
 // the room picks a duck, a crouch or a crawl whose capsule fits through it, and the procedural duck bends
 // the mannequin's back and neck until its head is under the roof without moving its hips or feet.
 
-#include "kke/AnimRig.h"
-#include "kke/Animator.h"
-#include "kke/LowGap.h"
-#include "kke/ModelAsset.h"
-#include "kke/RigidWorld.h"
+#include "khy/AnimRig.h"
+#include "khy/Animator.h"
+#include "khy/LowGap.h"
+#include "khy/ModelAsset.h"
+#include "khy/RigidWorld.h"
 
 #include <algorithm>
 #include <gtest/gtest.h>
@@ -15,16 +15,16 @@
 
 namespace {
 
-kke::RigidWorld::Settings single() {
-    kke::RigidWorld::Settings s;
+khy::RigidWorld::Settings single() {
+    khy::RigidWorld::Settings s;
     s.threads = 0;
     return s;
 }
 
-void box(kke::RigidWorld& w, const glm::vec3& centre, const glm::vec3& half) {
-    kke::RigidWorld::BodyDesc d;
-    d.shape = kke::RigidWorld::Shape::Box;
-    d.motion = kke::RigidWorld::Motion::Static;
+void box(khy::RigidWorld& w, const glm::vec3& centre, const glm::vec3& half) {
+    khy::RigidWorld::BodyDesc d;
+    d.shape = khy::RigidWorld::Shape::Box;
+    d.motion = khy::RigidWorld::Motion::Static;
     d.halfExtents = half;
     d.position = centre;
     w.add(d);
@@ -32,7 +32,7 @@ void box(kke::RigidWorld& w, const glm::vec3& centre, const glm::vec3& half) {
 
 // The floor, and a 0.3 m thick wall 0.55 m ahead (+Z) with a 1 m wide hole from the floor up to `top`
 // (a C4 hole whose rubble is cleared): two side pieces and the lintel over it.
-void holeInAWall(kke::RigidWorld& w, float top) {
+void holeInAWall(khy::RigidWorld& w, float top) {
     box(w, glm::vec3(0.0f, -0.5f, 0.0f), glm::vec3(20.0f, 0.5f, 20.0f));
     box(w, glm::vec3(-2.0f, 1.5f, 0.7f), glm::vec3(1.5f, 1.5f, 0.15f));
     box(w, glm::vec3(2.0f, 1.5f, 0.7f), glm::vec3(1.5f, 1.5f, 0.15f));
@@ -40,92 +40,92 @@ void holeInAWall(kke::RigidWorld& w, float top) {
     w.step(1.0f / 60.0f);
 }
 
-kke::LowGapProbe probeAt(float top, const glm::vec3& feet = glm::vec3(0.0f)) {
-    kke::RigidWorld w(single());
+khy::LowGapProbe probeAt(float top, const glm::vec3& feet = glm::vec3(0.0f)) {
+    khy::RigidWorld w(single());
     holeInAWall(w, top);
-    return kke::probeLowGap(w, feet, glm::vec3(0.0f, 0.0f, 1.0f), kke::LowGapSettings{});
+    return khy::probeLowGap(w, feet, glm::vec3(0.0f, 0.0f, 1.0f), khy::LowGapSettings{});
 }
 
-const kke::ModelData* mannequin() {
-    static const kke::ModelData rig = [] {
-        const std::filesystem::path f = std::filesystem::path(KKE_SOURCE_DIR) / "assets/animations/UAL1_Standard.fbx";
-        return std::filesystem::exists(f) ? kke::loadModel(f.string()) : kke::ModelData{};
+const khy::ModelData* mannequin() {
+    static const khy::ModelData rig = [] {
+        const std::filesystem::path f = std::filesystem::path(KHY_SOURCE_DIR) / "assets/animations/UAL1_Standard.fbx";
+        return std::filesystem::exists(f) ? khy::loadModel(f.string()) : khy::ModelData{};
     }();
     return rig.bones.empty() ? nullptr : &rig;
 }
 
 // The bone by its canonical name (UAL's head is "Head"; findBone alone missed it and the duck test read 0 for the head).
-glm::vec3 at(const kke::ModelData& m, const kke::Pose& p, const char* bone) {
+glm::vec3 at(const khy::ModelData& m, const khy::Pose& p, const char* bone) {
     int b = m.findBone(bone);
     for (size_t i = 0; b < 0 && i < m.bones.size(); ++i)
-        if (kke::canonicalBoneName(m.bones[i].name) == bone) b = static_cast<int>(i);
+        if (khy::canonicalBoneName(m.bones[i].name) == bone) b = static_cast<int>(i);
     if (b < 0) {
         ADD_FAILURE() << "no bone " << bone;
         return glm::vec3(0.0f);
     }
-    return glm::vec3(kke::poseToModel(m, p)[static_cast<size_t>(b)][3]);
+    return glm::vec3(khy::poseToModel(m, p)[static_cast<size_t>(b)][3]);
 }
 
 } // namespace
 
 TEST(LowGap, TheRaysReadTheRoomOfAHoleInAWall) {
-    const kke::LowGapSettings s;
-    struct Case { float top; kke::LowGapPosture want; bool head, torso, hips; };
-    for (const Case c : { Case{ 1.6f, kke::LowGapPosture::Duck, true, false, false },
-                          Case{ 1.1f, kke::LowGapPosture::Crouch, true, true, false },
-                          Case{ 0.85f, kke::LowGapPosture::Crawl, true, true, true } }) {
-        const kke::LowGapProbe p = probeAt(c.top);
+    const khy::LowGapSettings s;
+    struct Case { float top; khy::LowGapPosture want; bool head, torso, hips; };
+    for (const Case c : { Case{ 1.6f, khy::LowGapPosture::Duck, true, false, false },
+                          Case{ 1.1f, khy::LowGapPosture::Crouch, true, true, false },
+                          Case{ 0.85f, khy::LowGapPosture::Crawl, true, true, true } }) {
+        const khy::LowGapProbe p = probeAt(c.top);
         EXPECT_NEAR(p.room, c.top, 0.02f) << "a hole " << c.top << " m high";
         EXPECT_EQ(p.hit[0], c.head) << c.top;
         EXPECT_EQ(p.hit[1], c.torso) << c.top;
         EXPECT_EQ(p.hit[2], c.hips) << c.top;
         EXPECT_FALSE(p.hit[3]) << "the knees go through the hole";
-        EXPECT_EQ(kke::choosePosture(p.room, s), c.want) << c.top;
-        EXPECT_LE(kke::postureCapsule(kke::choosePosture(p.room, s), p.room, s), p.room - s.margin + 1e-4f) << "the capsule fits through " << c.top;
+        EXPECT_EQ(khy::choosePosture(p.room, s), c.want) << c.top;
+        EXPECT_LE(khy::postureCapsule(khy::choosePosture(p.room, s), p.room, s), p.room - s.margin + 1e-4f) << "the capsule fits through " << c.top;
     }
 }
 
 TEST(LowGap, AWallIsNotARoof) {
     // No hole: every forward ray meets the wall, and there is nothing over the way to duck under.
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     holeInAWall(w, 0.0f);
-    const kke::LowGapProbe p = kke::probeLowGap(w, glm::vec3(0.0f), glm::vec3(0.0f, 0.0f, 1.0f), kke::LowGapSettings{});
+    const khy::LowGapProbe p = khy::probeLowGap(w, glm::vec3(0.0f), glm::vec3(0.0f, 0.0f, 1.0f), khy::LowGapSettings{});
     EXPECT_TRUE(p.hit[0] && p.hit[1] && p.hit[2] && p.hit[3]);
-    EXPECT_EQ(kke::choosePosture(p.room, kke::LowGapSettings{}), kke::LowGapPosture::Stand) << p.room;
+    EXPECT_EQ(khy::choosePosture(p.room, khy::LowGapSettings{}), khy::LowGapPosture::Stand) << p.room;
     // And open ground.
-    kke::RigidWorld open(single());
+    khy::RigidWorld open(single());
     box(open, glm::vec3(0.0f, -0.5f, 0.0f), glm::vec3(20.0f, 0.5f, 20.0f));
     open.step(1.0f / 60.0f);
-    EXPECT_GT(kke::probeLowGap(open, glm::vec3(0.0f), glm::vec3(0.0f, 0.0f, 1.0f), kke::LowGapSettings{}).room, 50.0f);
+    EXPECT_GT(khy::probeLowGap(open, glm::vec3(0.0f), glm::vec3(0.0f, 0.0f, 1.0f), khy::LowGapSettings{}).room, 50.0f);
 }
 
 TEST(LowGap, EveryRoomFromCrawlToStandHasACapsuleThatFits) {
-    const kke::LowGapSettings s;
+    const khy::LowGapSettings s;
     for (float room = s.crawlCapsule + s.margin; room < 2.0f; room += 0.01f) {
-        const float h = kke::postureCapsule(kke::choosePosture(room, s), room, s);
+        const float h = khy::postureCapsule(khy::choosePosture(room, s), room, s);
         EXPECT_LE(h, room < s.standRoom ? room - s.margin + 1e-4f : s.height) << room;
         EXPECT_GE(h, s.crawlCapsule) << room;
     }
 }
 
 TEST(LowGap, TheDuckBendsTheBackUntilTheHeadFits) {
-    const kke::ModelData* rig = mannequin();
+    const khy::ModelData* rig = mannequin();
     if (!rig) GTEST_SKIP() << "UAL 1 not installed";
-    const kke::AnimationSet set(*rig);
+    const khy::AnimationSet set(*rig);
     int tested = 0;
     for (const char* clip : { "Idle_Loop", "Walk_Loop", "Crouch_Fwd_Loop" }) {
         const int c = set.find(clip);
         if (c < 0) continue;
-        kke::Pose p;
+        khy::Pose p;
         set.sample(c, 0.3f, true, p);
-        const kke::Pose before = p;
+        const khy::Pose before = p;
         const float floor = std::min(at(*rig, before, "foot_l").y, at(*rig, before, "foot_r").y);
         const float head0 = at(*rig, before, "head").y - floor;
         if (head0 < 0.5f) continue; // (a clip sampled raw whose root is turned: not standing on +Y here)
         // A roof that wants the head 15 % lower than this clip has it.
         const float roof = floor + 0.85f * head0;
         ++tested;
-        const float bend = kke::duckHead(*rig, p, roof);
+        const float bend = khy::duckHead(*rig, p, roof);
         EXPECT_GT(bend, 0.0f) << clip;
         EXPECT_LT(bend, 70.0f) << clip << ": a 15 % duck fits without the most bend";
         const float head = at(*rig, p, "head").y - floor;
@@ -134,11 +134,11 @@ TEST(LowGap, TheDuckBendsTheBackUntilTheHeadFits) {
         for (const char* still : { "pelvis", "foot_l", "foot_r", "calf_l", "calf_r" })
             EXPECT_LT(glm::length(at(*rig, p, still) - at(*rig, before, still)), 1e-4f) << clip << ": " << still << " stays";
         // Bent forward: the head ends up ahead of where it was (toward the way the body faces).
-        glm::vec3 F = kke::modelForward(*rig);
+        glm::vec3 F = khy::modelForward(*rig);
         EXPECT_GT(glm::dot(at(*rig, p, "head") - at(*rig, before, "head"), F), 0.0f) << clip;
         // Open room: the pose is left as it is.
-        kke::Pose q = before;
-        EXPECT_EQ(kke::duckHead(*rig, q, floor + 2.0f * head0), 0.0f);
+        khy::Pose q = before;
+        EXPECT_EQ(khy::duckHead(*rig, q, floor + 2.0f * head0), 0.0f);
         EXPECT_LT(glm::length(at(*rig, q, "head") - at(*rig, before, "head")), 1e-5f);
     }
     EXPECT_GE(tested, 2) << "the idle and the crouch at least";
@@ -148,19 +148,19 @@ TEST(LowGap, TheDuckBendsTheBackUntilTheHeadFits) {
 // it the heap is a block in the way (jumped onto, never crawled into); on its top the room is over the heap,
 // so the body crouches through. An up ray that starts inside a piece of the heap is no roof.
 TEST(LowGap, AHeapUnderALintelIsRoomOverTheHeapAndNoRoofFromInside) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     holeInAWall(w, 1.75f);
     // A heap 0.45 m high filling the hole and 0.4 m in front of it (from z 0.15 to 0.85).
     box(w, glm::vec3(0.0f, 0.225f, 0.5f), glm::vec3(0.5f, 0.225f, 0.35f));
     w.step(1.0f / 60.0f);
-    const kke::LowGapSettings s;
+    const khy::LowGapSettings s;
     const glm::vec3 in(0.0f, 0.0f, 1.0f);
-    const kke::LowGapProbe before = kke::probeLowGap(w, glm::vec3(0.0f), in, s);
-    EXPECT_NE(kke::choosePosture(before.room, s), kke::LowGapPosture::Crawl) << "in front of the heap: no crawl into it (room " << before.room << ")";
-    const kke::LowGapProbe on = kke::probeLowGap(w, glm::vec3(0.0f, 0.45f, 0.2f), in, s);
+    const khy::LowGapProbe before = khy::probeLowGap(w, glm::vec3(0.0f), in, s);
+    EXPECT_NE(khy::choosePosture(before.room, s), khy::LowGapPosture::Crawl) << "in front of the heap: no crawl into it (room " << before.room << ")";
+    const khy::LowGapProbe on = khy::probeLowGap(w, glm::vec3(0.0f, 0.45f, 0.2f), in, s);
     EXPECT_NEAR(on.room, 1.75f - 0.45f, 0.03f) << "on the heap: the lintel over the heap's top";
-    EXPECT_NE(kke::choosePosture(on.room, s), kke::LowGapPosture::Crawl) << "on the heap: a duck or a crouch under the lintel";
+    EXPECT_NE(khy::choosePosture(on.room, s), khy::LowGapPosture::Crawl) << "on the heap: a duck or a crouch under the lintel";
     // Feet 0.1 m into the heap's top (standing in loose rubble): the up rays start inside it and see no roof there.
-    const kke::LowGapProbe sunk = kke::probeLowGap(w, glm::vec3(0.0f, 0.1f, 0.0f), in, s);
+    const khy::LowGapProbe sunk = khy::probeLowGap(w, glm::vec3(0.0f, 0.1f, 0.0f), in, s);
     EXPECT_GT(sunk.room, s.crouchRoom) << "a heap piece around a ray's start is not a roof over the way";
 }

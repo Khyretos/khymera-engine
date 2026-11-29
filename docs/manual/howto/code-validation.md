@@ -54,10 +54,10 @@ alt: The editor's Problems panel listing warnings and errors with Source, Module
 ## 3. On the command line and in CI
 
 ```bash
-kke_lua_check games/my_game/scripts              # every .lua under the folder
-kke_lua_check games/my_game/scripts --strict     # warnings count as errors (what CI runs)
-kke_lua_check a.lua --json                       # {"diagnostics": [...]} for other tools
-kke_lua_check --codes                            # every code (K101, L113...) with its tip
+khy_lua_check games/my_game/scripts              # every .lua under the folder
+khy_lua_check games/my_game/scripts --strict     # warnings count as errors (what CI runs)
+khy_lua_check a.lua --json                       # {"diagnostics": [...]} for other tools
+khy_lua_check --codes                            # every code (K101, L113...) with its tip
 ```
 
 It prints one problem per line, like a compiler, then a count, and exits with 0 when there are no errors:

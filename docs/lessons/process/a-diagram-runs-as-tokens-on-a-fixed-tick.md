@@ -7,7 +7,7 @@ status: queued
 date: 2026-11-23
 tasks: [209]
 tags: [gpmn, interpreter, determinism, save-load]
-what: "kke::ProcessRun plays a checked process diagram: tokens wait on events, pass through steps, split and join at gateways, and its whole state saves to JSON."
+what: "khy::ProcessRun plays a checked process diagram: tokens wait on events, pass through steps, split and join at gateways, and its whole state saves to JSON."
 why: "A run that advances only on update(dt) and signal() replays the same way and can be saved mid-game; a loop that asks inside one tick would spin."
 how: "A token enters a node and settles: steps call the host and move on, events wait for update or signal, All joins wait for every incoming edge, First cancels its siblings by sharing a group id, an Act runs the diagram of its children, a failure takes a Recover edge or loses the game, and a Loop waits one update before it asks again."
 purpose: "Drive every game's goals from one diagram the editor can draw; test it headless with a fake host."

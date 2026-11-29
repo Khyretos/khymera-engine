@@ -2,7 +2,7 @@
 #include "QueueWait.h"
 
 #include "ReflectionPass.h"
-#include "kke/Log.h"
+#include "khy/Log.h"
 #include "PipelineCache.h"
 #include "RayScene.h"
 #include "ShaderUtils.h"
@@ -15,13 +15,13 @@
 #include <cstdlib>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
 struct ShadowRayPush {
     glm::mat4 invProj;
-    glm::vec4 limits; // size in pixels, KKE's nearest traced distance, the farthest
+    glm::vec4 limits; // size in pixels, KHY's nearest traced distance, the farthest
     glm::vec4 point;  // the ray-shadowed point light: where, w its range (0 = none)
     glm::vec4 pointOpts; // x: how far short of it rays stop
 };
@@ -91,7 +91,7 @@ ShadowRayPass::ShadowRayPass(VulkanDevice& device, bool software) : m_device(dev
     VK_CHECK(vkAllocateDescriptorSets(dev, &ai, m_sets));
     for (Slot& slot : m_slots)
         slot.params = std::make_unique<Buffer>(m_device, sizeof(RayParams), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, BufferMemory::Upload);
-    if (const char* timing = std::getenv("KKE_SHADOW_RAY_TIMING"); timing && timing[0] == '1') {
+    if (const char* timing = std::getenv("KHY_SHADOW_RAY_TIMING"); timing && timing[0] == '1') {
         VkPhysicalDeviceProperties props{};
         vkGetPhysicalDeviceProperties(device.physicalDevice(), &props);
         m_timestampPeriod = props.limits.timestampPeriod;
@@ -258,7 +258,7 @@ void ShadowRayPass::record(VkCommandBuffer cmd, uint32_t frame, const VulkanRend
     vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, pipeline(scene.depthSamples > 1));
     vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_layout, 0, 1, &set, 0, nullptr);
     const ShadowRayPush push{ glm::inverse(proj),
-                              glm::vec4(static_cast<float>(m_extent.width), static_cast<float>(m_extent.height), settings.kkeFrom, settings.maxDistance),
+                              glm::vec4(static_cast<float>(m_extent.width), static_cast<float>(m_extent.height), settings.khyFrom, settings.maxDistance),
                               m_software ? glm::vec4(0.0f) : point, glm::vec4(pointNear, 0.0f, 0.0f, 0.0f) };
     vkCmdPushConstants(cmd, m_layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(push), &push);
     if (m_timing) {
@@ -299,4 +299,4 @@ void ShadowRayPass::readTiming(uint32_t slot) {
     m_timingCount = 0;
 }
 
-} // namespace kke
+} // namespace khy

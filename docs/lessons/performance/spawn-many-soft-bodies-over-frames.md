@@ -16,13 +16,13 @@ source: task 182c thread, 2026-11-16
 settings:
   - name: "Bodies lab panel: Parts spawned a frame"
     does: "Default 2 (a person is 13 parts: 8 people take 52 frames, 0.9 s); 1 is smoothest, 40 is close to all at once."
-proof: ["kke_physics_lab bodyspawn 4 2 1,2,4,8", tests/test_soft_body_lab.cpp]
+proof: ["khy_physics_lab bodyspawn 4 2 1,2,4,8", tests/test_soft_body_lab.cpp]
 related: [performance/soft-bodies-wake-only-where-hit, performance/make-first-use-things-while-loading]
 ---
 
 ## Details
 
-`kke_physics_lab bodyspawn 4 <parts> 8`, cloud Xeon 2.1 GHz, 4 threads, slowest
+`khy_physics_lab bodyspawn 4 <parts> 8`, cloud Xeon 2.1 GHz, 4 threads, slowest
 frame (spawning plus the lab step plus the FEMFX step), until everyone is there
 and 30 steps more:
 

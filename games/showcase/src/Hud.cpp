@@ -1,25 +1,25 @@
-// kke_demo's RmlUi HUD (docs/ACTION_PLAN.md 1.4, issue #12) and its rows in the
+// khy_demo's RmlUi HUD (docs/ACTION_PLAN.md 1.4, issue #12) and its rows in the
 // shared pause menu. The HUD says what the character is doing and, near a
 // station, what to try there (live numbers where there are some). Esc or a
-// controller's Start or Select opens the pause menu (kke::GameShellModule,
-// whose look started as this game's own; KKE_MAIN_MENU=pause opens it at
+// controller's Start or Select opens the pause menu (khy::GameShellModule,
+// whose look started as this game's own; KHY_MAIN_MENU=pause opens it at
 // start, for screenshots): the game stops (unless it's online), the mouse
 // is free, and the menu works with a controller too.
 
 #include "ShowcaseModule.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/RuntimeFolder.h"
 
-#include "kke/Application.h"
-#include "kke/Localization.h"
-#include "kke/Log.h"
-#include "kke/DevTools.h"
-#include "kke/modules/GameShellModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/InteractionModule.h"
-#include "kke/modules/RigidBodyModule.h"
-#include "kke/modules/UiModule.h"
-#if KKE_ENABLE_NET
-#include "kke/modules/NetModule.h"
+#include "khy/Application.h"
+#include "khy/Localization.h"
+#include "khy/Log.h"
+#include "khy/DevTools.h"
+#include "khy/modules/GameShellModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/InteractionModule.h"
+#include "khy/modules/RigidBodyModule.h"
+#include "khy/modules/UiModule.h"
+#if KHY_ENABLE_NET
+#include "khy/modules/NetModule.h"
 #endif
 
 
@@ -30,19 +30,19 @@
 #include <cstdio>
 #include <cstdlib>
 
-namespace kke_showcase {
+namespace khy_showcase {
 
 using namespace layout;
 
 void ShowcaseModule::buildHud() {
-    m_ui = m_app->getModule<kke::UiModule>();
+    m_ui = m_app->getModule<khy::UiModule>();
     if (!m_ui) return;
-    m_hudPage = std::make_unique<kke::ui::Page>(*m_app, "demo");
+    m_hudPage = std::make_unique<khy::ui::Page>(*m_app, "demo");
     for (const char* text : { "move", "speed", "station", "station_text", "menu_hint", "station_live", "prompt", "toast", "ammo" })
         m_hudPage->declare(text, "");
     for (const char* flag : { "trick", "crosshair", "reloading" }) m_hudPage->declare(flag, false);
     if (!m_hudPage->load("ui/showcase_hud.rml")) {
-        kke::log::get(name())->warn("HUD: could not load ui/showcase_hud.rml");
+        khy::log::get(name())->warn("HUD: could not load ui/showcase_hud.rml");
         m_hudPage.reset();
         return;
     }
@@ -52,7 +52,7 @@ void ShowcaseModule::buildHud() {
 // This game's rows in the shared pause menu: back to the start, how many
 // players share the screen, and the engine's panels.
 void ShowcaseModule::buildPauseRows() {
-    m_shell = m_app->getModule<kke::GameShellModule>();
+    m_shell = m_app->getModule<khy::GameShellModule>();
     if (!m_shell) return;
     // Esc, Start or Select close the bag or the spawn menu first (onEvent).
     m_shell->blockPause = [this] { return m_invOpen || m_spawnOpen || m_mapOpen; };
@@ -68,15 +68,15 @@ void ShowcaseModule::buildPauseRows() {
     m_shell->pauseRows().choice("Players on this screen", &m_playersChoice, { "1", "2", "3", "4" },
                                 [this] { setLocalPlayers(m_playersChoice + 1); });
     buildWeatherRows(); // Weather, Mist amount (Weather.cpp)
-    if (kke::dev::kEnabled)
+    if (khy::dev::kEnabled)
         m_shell->pauseRows().toggle("Engine panels (F1)", &m_showPanels, [this] {
-            for (kke::Module* p : m_panels) p->setUiVisible(m_showPanels);
+            for (khy::Module* p : m_panels) p->setUiVisible(m_showPanels);
         });
 }
 
 // Before the game's update, paused or not: follow the shared menu (it
 // freed the mouse when it opened).
-void ShowcaseModule::frameStart(const kke::UpdateContext& ctx) {
+void ShowcaseModule::frameStart(const khy::UpdateContext& ctx) {
     const bool open = m_shell && m_shell->menuOpen();
     if (open && !m_menuOpen) m_captured = false;
     m_menuOpen = open;
@@ -86,9 +86,9 @@ void ShowcaseModule::frameStart(const kke::UpdateContext& ctx) {
 
 namespace {
 // Words come from locales/<code>.json (BUG 218-29): "{value} m/s" is one string so a language sets the unit and the order.
-std::string hudWord(const char* key) { return kke::Localization::get().tr(key); }
+std::string hudWord(const char* key) { return khy::Localization::get().tr(key); }
 std::string metres(float v) {
-    const kke::Localization& loc = kke::Localization::get();
+    const khy::Localization& loc = khy::Localization::get();
     return loc.tr("hud.speed", { { "value", loc.number(static_cast<double>(v), 1) } });
 }
 bool within(const glm::vec3& p, const glm::vec3& c, float hx, float hz) { return std::abs(p.x - c.x) < hx && std::abs(p.z - c.z) < hz; }
@@ -96,7 +96,7 @@ bool within(const glm::vec3& p, const glm::vec3& c, float hx, float hz) { return
 
 void ShowcaseModule::updateHud() {
     if (!m_hudPage || !m_loco) return;
-    using State = kke::Locomotion::State;
+    using State = khy::Locomotion::State;
     const State st = m_loco->state();
     const float speed = m_loco->groundSpeed();
     std::string move;
@@ -188,21 +188,21 @@ void ShowcaseModule::updateHud() {
     set("speed", speedText);
     set("station", station);
     // Station text is prompt text: {action} shows that button on the device in use.
-    const kke::InputModule* input = m_app->getModule<kke::InputModule>();
+    const khy::InputModule* input = m_app->getModule<khy::InputModule>();
     set("station_text", input ? input->promptText(text) : text);
     set("station_live", live);
     // "Esc menu" on the keyboard, "(Start) menu" on a controller.
-    const bool keys = !input || input->promptStyle() == kke::PromptStyle::Keyboard;
+    const bool keys = !input || input->promptStyle() == khy::PromptStyle::Keyboard;
     set("menu_hint", keys ? "<span class=\"keycap\">Esc</span> " + hudWord("hud.menu") : input->promptText("{shell.pause} " + hudWord("hud.menu")));
     // What pickup would do here: with the shared interaction system it is
     // outlined and prompted there (offerInteractions); the HUD keeps the
     // gun's buttons.
     std::string prompt;
     if (m_inter) offerInteractions();
-    if (!m_invOpen && !m_spawnOpen && m_held.body == kke::RigidWorld::kNoBody && st == State::Ground) {
+    if (!m_invOpen && !m_spawnOpen && m_held.body == khy::RigidWorld::kNoBody && st == State::Ground) {
         const int item = m_inter ? -1 : itemInReach();
         if (item >= 0)
-            if (const kke::ItemDef* def = m_items.find(m_worldItems[static_cast<size_t>(item)].id)) {
+            if (const khy::ItemDef* def = m_items.find(m_worldItems[static_cast<size_t>(item)].id)) {
                 const int n = m_worldItems[static_cast<size_t>(item)].count;
                 prompt = "{pickup} Pick up " + (n > 1 ? std::to_string(n) + " x " : std::string()) + def->name;
             }
@@ -241,15 +241,15 @@ void ShowcaseModule::updateHud() {
 // system outlines it, prompts it and calls back on the press.
 void ShowcaseModule::offerInteractions() {
     if (!m_inter || !m_loco) return;
-    if (m_invOpen || m_spawnOpen || m_mapOpen || m_ride != Ride::None || m_held.body != kke::RigidWorld::kNoBody) return;
-    if (m_loco->state() != kke::Locomotion::State::Ground) return;
-    kke::RigidWorld& w = m_rigid->world();
+    if (m_invOpen || m_spawnOpen || m_mapOpen || m_ride != Ride::None || m_held.body != khy::RigidWorld::kNoBody) return;
+    if (m_loco->state() != khy::Locomotion::State::Ground) return;
+    khy::RigidWorld& w = m_rigid->world();
     auto base = [](std::string name, std::string label) {
-        kke::Interactable t;
+        khy::Interactable t;
         t.owner = "showcase";
         t.name = std::move(name);
         t.inReach = true;
-        kke::InteractAction a;
+        khy::InteractAction a;
         a.id = "pickup";
         a.label = std::move(label);
         a.input = "pickup";
@@ -258,16 +258,16 @@ void ShowcaseModule::offerInteractions() {
     };
     if (const int item = itemInReach(); item >= 0) {
         const WorldItem& it = m_worldItems[static_cast<size_t>(item)];
-        const kke::ItemDef* def = m_items.find(it.id);
+        const khy::ItemDef* def = m_items.find(it.id);
         if (!def) return;
         std::string what = def->name;
         for (char& ch : what) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
         // "Pick up the rifle"; a stack says how many ("Pick up 30 x Rifle rounds", as before).
-        kke::Interactable t = it.count > 1 ? base(what, "Pick up " + std::to_string(it.count) + " x " + def->name) : base(what, "Pick up");
+        khy::Interactable t = it.count > 1 ? base(what, "Pick up " + std::to_string(it.count) + " x " + def->name) : base(what, "Pick up");
         t.world = w.transform(it.body);
         if (auto f = m_looks.find(it.id); f != m_looks.end()) t.half = glm::max((f->second.hi - f->second.lo) * 0.5f, glm::vec3(0.025f));
-        const kke::RigidWorld::BodyId body = it.body;
-        t.onAction = [this, body](const kke::Interactable&, const kke::InteractAction&) {
+        const khy::RigidWorld::BodyId body = it.body;
+        t.onAction = [this, body](const khy::Interactable&, const khy::InteractAction&) {
             for (size_t k = 0; k < m_worldItems.size(); ++k)
                 if (m_worldItems[k].body == body) {
                     takeItem(static_cast<int>(k));
@@ -281,35 +281,35 @@ void ShowcaseModule::offerInteractions() {
         const auto& c = m_cars[static_cast<size_t>(car)];
         std::string what = c.name;
         for (char& ch : what) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
-        kke::Interactable t = base(what, "Drive");
+        khy::Interactable t = base(what, "Drive");
         t.world = w.transform(w.vehicleBody(c.id));
         t.half = c.half;
-        t.onAction = [this, car](const kke::Interactable&, const kke::InteractAction&) { enterVehicle(Ride::Car, car); };
+        t.onAction = [this, car](const khy::Interactable&, const khy::InteractAction&) { enterVehicle(Ride::Car, car); };
         m_inter->things().offer("car", std::move(t));
         return;
     }
     if (planeInReach()) {
-        kke::Interactable t = base("plane", "Fly");
+        khy::Interactable t = base("plane", "Fly");
         t.world = glm::translate(glm::mat4(1.0f), m_plane.s.position);
         t.center = glm::vec3(0.0f, 0.6f, 0.0f);
         t.half = glm::vec3(4.2f, 1.2f, 4.2f);
-        t.onAction = [this](const kke::Interactable&, const kke::InteractAction&) { enterVehicle(Ride::Plane, -1); };
+        t.onAction = [this](const khy::Interactable&, const khy::InteractAction&) { enterVehicle(Ride::Plane, -1); };
         m_inter->things().offer("plane", std::move(t));
         return;
     }
     if (const int f = flowerInReach(); f >= 0) {
-        kke::Interactable t = base(flowerName(f), "Pick the " + flowerName(f));
+        khy::Interactable t = base(flowerName(f), "Pick the " + flowerName(f));
         t.world = glm::translate(glm::mat4(1.0f), m_flowers[static_cast<size_t>(f)].at);
         t.center = glm::vec3(0.0f, 0.18f, 0.0f);
         t.half = glm::vec3(0.12f, 0.2f, 0.12f);
-        t.onAction = [this, f](const kke::Interactable&, const kke::InteractAction&) { pickFlower(f); };
+        t.onAction = [this, f](const khy::Interactable&, const khy::InteractAction&) { pickFlower(f); };
         m_inter->things().offer("flower", std::move(t));
     }
 }
 
 bool ShowcaseModule::interactionFocused() const {
-    const kke::Interactable* f = m_inter ? m_inter->focused() : nullptr;
+    const khy::Interactable* f = m_inter ? m_inter->focused() : nullptr;
     return f && f->owner == "showcase";
 }
 
-} // namespace kke_showcase
+} // namespace khy_showcase

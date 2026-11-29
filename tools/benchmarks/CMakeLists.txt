@@ -1,28 +1,28 @@
-# The headless benchmark suite (docs/BENCHMARKS.md). kke_bench links the
+# The headless benchmark suite (docs/BENCHMARKS.md). khy_bench links the
 # engine library only for its pure-logic code; it never opens a window.
-add_executable(kke_bench kke_bench/main.cpp)
-target_link_libraries(kke_bench PRIVATE kke_engine)
+add_executable(khy_bench khy_bench/main.cpp)
+target_link_libraries(khy_bench PRIVATE khy_engine)
 
 # The benchmark anyone can run (docs/BENCHMARKS.md "Benchmark for
 # everyone"): plays every demo next to it and writes one results file.
 # It lives in its own folder, bin/benchmark/, with the suite next to it as
 # benchmark_suite.yaml, and finds the demos in bin/games/ and bin/demos/
 # (or one folder up, in a flat download).
-# On Android (kke_add_game makes it a library) the app runs the demos and
+# On Android (khy_add_game makes it a library) the app runs the demos and
 # calls it with --collect; the suite ships in the APK (build-setup/android/).
-kke_add_game(kke_benchmark kke_benchmark/main.cpp)
-target_link_libraries(kke_benchmark PRIVATE kke_engine kke_render_vulkan)
-target_include_directories(kke_benchmark PRIVATE ${CMAKE_SOURCE_DIR}/engine/src) # TestHarness.h is engine-internal
+khy_add_game(khy_benchmark khy_benchmark/main.cpp)
+target_link_libraries(khy_benchmark PRIVATE khy_engine khy_render_vulkan)
+target_include_directories(khy_benchmark PRIVATE ${CMAKE_SOURCE_DIR}/engine/src) # TestHarness.h is engine-internal
 if(NOT ANDROID)
-    set_target_properties(kke_benchmark PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${KKE_BIN_DIR}/benchmark)
-    add_custom_command(TARGET kke_benchmark POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_CURRENT_SOURCE_DIR}/suite.yaml $<TARGET_FILE_DIR:kke_benchmark>/benchmark_suite.yaml
+    set_target_properties(khy_benchmark PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${KHY_BIN_DIR}/benchmark)
+    add_custom_command(TARGET khy_benchmark POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_CURRENT_SOURCE_DIR}/suite.yaml $<TARGET_FILE_DIR:khy_benchmark>/benchmark_suite.yaml
         VERBATIM)
     # Windows looks for DLLs next to the program: give it its own copies
-    # (kke_set_program_kind, through kke_add_game, does it in a build by kind).
-    if(WIN32 AND NOT KKE_BIN_BY_KIND)
-        add_custom_command(TARGET kke_benchmark POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_RUNTIME_DLLS:kke_benchmark> $<TARGET_FILE_DIR:kke_benchmark>
+    # (khy_set_program_kind, through khy_add_game, does it in a build by kind).
+    if(WIN32 AND NOT KHY_BIN_BY_KIND)
+        add_custom_command(TARGET khy_benchmark POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_RUNTIME_DLLS:khy_benchmark> $<TARGET_FILE_DIR:khy_benchmark>
             COMMAND_EXPAND_LISTS VERBATIM)
     endif()
 endif()

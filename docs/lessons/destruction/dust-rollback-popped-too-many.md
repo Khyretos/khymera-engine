@@ -27,7 +27,7 @@ push_back had just allocated: size() read as -1.
 ## The fix
 
 `RigidBreakables::cutChunk` (engine/src/RigidBreakablesFracture.cpp).
-Whether this is the only cause: the PC re-runs the hunt (KKE_DESTRUCT_HUNT=90)
+Whether this is the only cause: the PC re-runs the hunt (KHY_DESTRUCT_HUNT=90)
 and the Slab scene on the fixed build.
 
 ## Lesson

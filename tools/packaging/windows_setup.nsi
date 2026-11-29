@@ -1,6 +1,6 @@
 ; Khymera Engine setup for Windows (task 158-40j, docs/INSTALL.md): one .exe to double-click.
 ; It holds a package.sh download (the programs and install/, the payload), unpacks it to a
-; temporary folder and starts the editor on its installer screen (KKE_INSTALLER=1), which asks
+; temporary folder and starts the editor on its installer screen (KHY_INSTALLER=1), which asks
 ; where to install and does the copying (engine/src/Installer.cpp). NSIS only carries the files:
 ; the screen is the engine's own.
 ;
@@ -27,7 +27,7 @@ Section
 	InitPluginsDir
 	SetOutPath "$PLUGINSDIR\khymera-engine"
 	File /r "${STAGE}\*"
-	System::Call 'Kernel32::SetEnvironmentVariable(t "KKE_INSTALLER", t "1")i'
+	System::Call 'Kernel32::SetEnvironmentVariable(t "KHY_INSTALLER", t "1")i'
 	; Waits for the installer screen to close: the temporary folder is removed after.
-	ExecWait '"$PLUGINSDIR\khymera-engine\editor\kke_editor.exe"'
+	ExecWait '"$PLUGINSDIR\khymera-engine\editor\khy_editor.exe"'
 SectionEnd

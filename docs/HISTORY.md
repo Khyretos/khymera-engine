@@ -15,10 +15,10 @@
 </p>
 
 <p align="center">
-  <a href="https://ko-fi.com/khyretos"><img src="https://img.shields.io/badge/Ko--fi-support%20KKE-FF5E5B?logo=ko-fi&logoColor=white" alt="Support KKE on Ko-fi"></a>
+  <a href="https://ko-fi.com/khyretos"><img src="https://img.shields.io/badge/Ko--fi-support%20KHY-FF5E5B?logo=ko-fi&logoColor=white" alt="Support KHY on Ko-fi"></a>
 </p>
 
-# <img src="../assets/branding/generated/app-128.png" alt="" height="40" align="top"> Kreative Kompas Engine (KKE)
+# <img src="../assets/branding/generated/app-128.png" alt="" height="40" align="top"> Kreative Kompas Engine (KHY)
 
 A bare-bones, modular Vulkan game engine built from "lego pieces" — each
 library does one job, and every gameplay/rendering system beyond the core
@@ -38,9 +38,9 @@ extruded into a bevelled 3D emblem, assembles itself (the ring's arcs fly
 in, the Ks swing into place, the crown drops, the needle spins and settles
 on north), a light sweep crosses it and the name fades in. It lasts 4.5
 seconds, any key or click skips it, and its last frame stays up while the
-game loads (`kke::LogoIntro`, played by `Application::run()` before module
-init). Games turn it off with `app.setIntroEnabled(false)`; `KKE_SKIP_INTRO=1`
-skips it for one run (benchmarks, automated tests) and `KKE_INTRO_AT=3.2`
+game loads (`khy::LogoIntro`, played by `Application::run()` before module
+init). Games turn it off with `app.setIntroEnabled(false)`; `KHY_SKIP_INTRO=1`
+skips it for one run (benchmarks, automated tests) and `KHY_INTRO_AT=3.2`
 freezes it at that second (screenshots). The logo is also every window's
 icon (Linux/Windows via SDL3) and the Windows `.exe` icon. Sources and how
 to regenerate the 3D outlines: `assets/README.md` → Branding. Not done yet:
@@ -51,7 +51,7 @@ their own licences (e.g. `third_party/FEMFX/`, fonts in `assets/fonts/`).
 The Kreative Kompas logo and banner are the project's branding; Synty
 packs are never part of the repo.
 
-**Support and plans:** KKE is built by one person. If you want to help it
+**Support and plans:** KHY is built by one person. If you want to help it
 exist, [Ko-fi](https://ko-fi.com/khyretos) is the place. How the engine
 will reach people (free-only launch plan, funding ladder) is in
 `GO_TO_MARKET.md`; open work is tracked as GitHub issues by milestone.
@@ -72,7 +72,7 @@ yet — treat it as this project's memory, not aspirational marketing.
 ## What's actually in this milestone
 
 - A window (SDL3) with a Vulkan swapchain, depth buffer, and render pass
-- A **module system** (`kke::Module` + `kke::Application`) that drives
+- A **module system** (`khy::Module` + `khy::Application`) that drives
   everything else — see "Architecture" below
 - A spinning cube (`CubeModule`) — the original milestone, ported into
   the module shape. **A real, reported rendering bug was found and
@@ -121,20 +121,20 @@ yet — treat it as this project's memory, not aspirational marketing.
   and per-module fault isolation (a module that throws is logged,
   disabled for the rest of the session, and never crashes anything
   else) — both verified with real repros, not just code review. Plus
-  `kke::EngineError` — structured errors with a plain-language message,
+  `khy::EngineError` — structured errors with a plain-language message,
   a source (script/engine/unknown), and a file/line, shown as the
   headline in the Emergency Log instead of a raw C++ exception string —
   see "Debugging: pause/step and per-module fault isolation."
 - AMD FEMFX (deformable-material FEM physics), patched to build on
   Linux/GCC from ~1,871 initial compile errors down to a real, linked,
   running library — verified twice, standalone and inside this
-  engine's own CMake build. `kke::PhysicsModule` now exposes a real,
+  engine's own CMake build. `khy::PhysicsModule` now exposes a real,
   general, runtime-callable spawn API (`spawnTetMesh()`/
   `spawnTetrahedron()`/`removeObject()`) that accepts genuinely
   arbitrary tetrahedral meshes, not just one hardcoded shape. Meshes become
-  tetrahedra at runtime via `kke::voxelizeToTets` (the earlier offline
+  tetrahedra at runtime via `khy::voxelizeToTets` (the earlier offline
   CGAL tool was removed — see "Content pipeline"); `.ktet.json` files
-  load with `kke::loadTetMeshFromFile()`. Verified genuinely end-to-end in a live session:
+  load with `khy::loadTetMeshFromFile()`. Verified genuinely end-to-end in a live session:
   a real 401-tetrahedron mesh, produced by the (since removed) offline tool,
   spawned via this API, and observed falling under real gravity to a
   stable rest. Got there via `gdb`-traced debugging through four
@@ -151,11 +151,11 @@ yet — treat it as this project's memory, not aspirational marketing.
   honestly on real multi-core hardware — this sandbox's single core
   can only prove correctness, not performance, and says so plainly
   rather than reporting a misleading number. Opt-in via
-  `KKE_ENABLE_FEMFX` (default OFF); the tetrahedralizer tool is
-  separately opt-in via `KKE_ENABLE_TETRAHEDRALIZER` (also default
+  `KHY_ENABLE_FEMFX` (default OFF); the tetrahedralizer tool is
+  separately opt-in via `KHY_ENABLE_TETRAHEDRALIZER` (also default
   OFF).
 - VulkanProfiler (`VK_LAYER_PROFILER_unified`) integration —
-  conditionally enabled via `KKE_ENABLE_GPU_PROFILER`, actually built
+  conditionally enabled via `KHY_ENABLE_GPU_PROFILER`, actually built
   from source, installed, and confirmed running against this engine
   with a real screenshot of its live overlay reading this engine's
   actual per-frame GPU/CPU timing. Pulling that data into our *own*
@@ -163,9 +163,9 @@ yet — treat it as this project's memory, not aspirational marketing.
   disabled by default after a real, `gdb`-diagnosed crash inside the
   layer's own code (not this engine's) — see "GPU profiler
   (VulkanProfiler) integration" for the full incident writeup.
-- The engine/game directory split is real: `games/kke_demo_game/` is a
+- The engine/game directory split is real: `games/khy_demo_game/` is a
   self-contained "game folder" with its own `game.json` manifest,
-  `kke::MarketplaceIndex` (verified by `tests/marketplace_test.cpp`,
+  `khy::MarketplaceIndex` (verified by `tests/marketplace_test.cpp`,
   which passes) scans and imports such folders idempotently, and
   `MarketplaceUiModule` renders the result as a real, on-screen RmlUi
   card. Non-interactive, scans once at startup, no sandboxing — see
@@ -201,7 +201,7 @@ just "it compiles."
 | Data/manifests | [nlohmann/json](https://github.com/nlohmann/json) 3.11.3 | `game.json` manifests, the marketplace index — see "Game folder convention & marketplace" |
 | Testing | [GoogleTest](https://github.com/google/googletest) 1.18.0 | unit tests for pure-logic code — see "Test suite & coverage" |
 | Logging | [spdlog](https://github.com/gabime/spdlog) 1.17.0 | async, non-blocking, colored, formatted logging — see "Logging" |
-| Physics | [AMD FEMFX](https://github.com/GPUOpen-Effects/FEMFX) (patched fork, vendored at `third_party/FEMFX/`) | deformable-material FEM physics — cloth/cushions, impact deformation, density-based destruction, melting. Opt-in via `KKE_ENABLE_FEMFX`. See "Physics: AMD FEMFX integration" |
+| Physics | [AMD FEMFX](https://github.com/GPUOpen-Effects/FEMFX) (patched fork, vendored at `third_party/FEMFX/`) | deformable-material FEM physics — cloth/cushions, impact deformation, density-based destruction, melting. Opt-in via `KHY_ENABLE_FEMFX`. See "Physics: AMD FEMFX integration" |
 | Images       | [stb](https://github.com/nothings/stb)      | fetched, not consumed yet — no texture loading until there's a texture |
 | Scripting    | [Lua](https://www.lua.org) 5.5.1 (MIT), compiled as C++ | gameplay scripts, Garry's Mod-style hooks/timers, hot reload, sandboxed — see [SCRIPTING.md](SCRIPTING.md) |
 | Particles    | custom (GPU compute, see below)              | see "Why a custom particle system" |
@@ -213,7 +213,7 @@ version on every platform, no system package hunting.
 ## Lighting — a real multi-light system, verified visually
 
 **A genuine multi-light system exists now, not a single hardcoded
-light**: `kke::Light`/`kke::Lighting` on `Application` (mirroring the
+light**: `khy::Light`/`khy::Lighting` on `Application` (mirroring the
 existing `Camera` pattern — most modules want to read this, so it
 lives on `Application` directly rather than behind a `getModule<>()`
 lookup) hold up to 4 directional or point lights plus an ambient
@@ -236,7 +236,7 @@ one comparison that actually distinguishes "two lights blending" from
 
 **A real, substantial crash found and fixed getting here — worth the
 honest account**: after building all of this and confirming it
-compiled clean, `kke_demo` started, logged its hardware check
+compiled clean, `khy_demo` started, logged its hardware check
 successfully, and then died with **no error message at all** — just
 silently gone. `gdb -batch -ex run -ex bt` (not guessing) traced it to
 `vkCreateGraphicsPipelines` segfaulting deep inside the Vulkan driver,
@@ -252,7 +252,7 @@ crashed instead of erroring. Found every consumer this time by
 actually searching for `cube.vert.spv`/`cube.frag.spv` across the
 whole codebase (three files, not two) rather than fixing one crash and
 assuming that was the only one — fixed all three consistently, then
-re-verified: `kke_demo`'s cube, its destruction-fragment explosion
+re-verified: `khy_demo`'s cube, its destruction-fragment explosion
 (triggered live, screenshotted mid-flight), and `physics_demo`'s
 ground and tetrahedra all render correctly with real, visible shading.
 
@@ -295,7 +295,7 @@ which this system attempts yet.
 > Update, 2026-10-13: most of the list below has been built since; docs/GAPS.md
 > tracks what is left. The sky now lights the scene through spherical
 > harmonics and shiny surfaces reflect it from a prefiltered environment
-> map (`kke::EnvMap`, ENG-G06).
+> map (`khy::EnvMap`, ENG-G06).
 
 Shadow mapping (a single directional light, single shadow-casting
 module), PBR materials (Cook-Torrance, real metallic/roughness), real
@@ -389,32 +389,32 @@ The short version, once system packages are installed:
 
 ```bash
 cmake --workflow --preset everything   # configures AND builds, every optional feature on
-cd build/bin && ./kke_demo
+cd build/bin && ./khy_demo
 ```
 
-`kke_demo` is the walkable showcase (`games/showcase/`, needs
-`KKE_ENABLE_JOLT`, on by default): click to control, WASD/Shift/Alt/Space/C
+`khy_demo` is the walkable showcase (`games/showcase/`, needs
+`KHY_ENABLE_JOLT`, on by default): click to control, WASD/Shift/Alt/Space/C
 to move, mouse to look, V first/third person, F or left click shoots the
 breaking yard, E or right click pushes crates, R resets, F1 shows the engine
 panels. The character is Quaternius' Universal Animation Library mannequin
 (CC0): put `UAL1_Standard.fbx` in `assets/animations/` (git-ignored, 23 MB),
 or the character is a box. `UAL2.fbx` (volume 2, 70 MB) next to it adds the
-real vault and climb clips. The old building-block demo is `kke_basics`.
+real vault and climb clips. The old building-block demo is `khy_basics`.
 
 **Multiplayer** (see [NETWORKING.md](NETWORKING.md)): host or join a
-`kke_demo` game on your LAN or on one PC, from the F1 **Network** panel
+`khy_demo` game on your LAN or on one PC, from the F1 **Network** panel
 (Host, Join, Search LAN) or the command line:
-`KKE_NET=host ./kke_demo` in one terminal, `KKE_NET=join:127.0.0.1 ./kke_demo`
+`KHY_NET=host ./khy_demo` in one terminal, `KHY_NET=join:127.0.0.1 ./khy_demo`
 in another. You see each other walk, vault and climb, push the same crates
-and see each other's shots. `KKE_NET_LAG`, `KKE_NET_JITTER` and
-`KKE_NET_LOSS` (or the panel sliders) simulate a bad connection.
+and see each other's shots. `KHY_NET_LAG`, `KHY_NET_JITTER` and
+`KHY_NET_LOSS` (or the panel sliders) simulate a bad connection.
 
 **Input** (see [INPUT.md](INPUT.md)): every control is an action you can
 rebind to anything: keys, mouse, gamepads (incl. paddles and gyro), HOTAS
 and other raw joysticks, identical twins (HOSAS) kept apart by USB port,
 with Tarkov-style press/hold/tap/double-tap/toggle triggers and chords.
 The RmlUi demo's **Input** tab tests every peripheral live and edits the
-bindings (saved to `input.json`, shared by the demos); `kke_demo` has a
+bindings (saved to `input.json`, shared by the demos); `khy_demo` has a
 left-handed key mirror. On Linux install `libudev-dev` (controller
 hot-plug) and `libdbus-1-dev` before configuring, or SDL builds without
 them.
@@ -453,7 +453,7 @@ Everything in this subsection was found by an actual person building
 on actual hardware, not anticipated in advance:
 
 - **A real Vulkan crash** (`vkCreateInstance` failing with
-  `VK_ERROR_LAYER_NOT_PRESENT`, real AMD hardware, `KKE_ENABLE_GPU_
+  `VK_ERROR_LAYER_NOT_PRESENT`, real AMD hardware, `KHY_ENABLE_GPU_
   PROFILER=ON`) — a required extension (`VK_EXT_layer_settings`)
   wasn't enabled alongside the profiler layer's settings chain, which
   this project's original software-rendered (`lavapipe`) test
@@ -479,7 +479,7 @@ on actual hardware, not anticipated in advance:
   warnings, down from 30+. (2026-09-26: that was with the compiler's
   default warnings only. Our own code now builds with `-Wall -Wextra`,
   every warning that turned up was fixed rather than silenced, and
-  CI's plain build uses `-DKKE_WARNINGS_AS_ERRORS=ON` so a new one fails
+  CI's plain build uses `-DKHY_WARNINGS_AS_ERRORS=ON` so a new one fails
   the build. See docs/BUGS.md BUG-058.)
 - **No single-command build** — `CMakePresets.json` added (see above).
 
@@ -487,7 +487,7 @@ on actual hardware, not anticipated in advance:
 
 ```bash
 Xvfb :99 -screen 0 1280x720x24 &
-DISPLAY=:99 SDL_VIDEODRIVER=x11 ./build/bin/kke_demo
+DISPLAY=:99 SDL_VIDEODRIVER=x11 ./build/bin/khy_demo
 ```
 
 Works against Mesa's `lavapipe` software Vulkan driver, no GPU required
@@ -499,7 +499,7 @@ alone didn't catch.
 ## Architecture: the module system
 
 Everything that isn't core frame plumbing (window, swapchain, sync
-objects, command buffers) is a **`kke::Module`**:
+objects, command buffers) is a **`khy::Module`**:
 
 ```cpp
 class Module {
@@ -514,7 +514,7 @@ public:
 };
 ```
 
-`kke::Application` owns the window, the `Renderer`, the debug UI, and a
+`khy::Application` owns the window, the `Renderer`, the debug UI, and a
 list of `Module`s, and drives them all through one loop:
 
 ```
@@ -536,11 +536,11 @@ Partial implementations are the normal case, not a workaround.
 `main.cpp` is deliberately almost empty:
 
 ```cpp
-kke::Application app("Kreative Kompas Engine - Demo", 1280, 720);
-app.addModule<kke_demo::CubeModule>();
-app.addModule<kke::GridModule>();
-app.addModule<kke::ParticleModule>(20000);
-app.addModule<kke::StatsModule>();
+khy::Application app("Kreative Kompas Engine - Demo", 1280, 720);
+app.addModule<khy_demo::CubeModule>();
+app.addModule<khy::GridModule>();
+app.addModule<khy::ParticleModule>(20000);
+app.addModule<khy::StatsModule>();
 app.run();
 ```
 
@@ -554,15 +554,15 @@ in place of `CubeModule`.
 |---|---|
 | The frame lifecycle itself (acquire/record/submit/present, GPU timing) | `engine/src/Renderer.cpp` |
 | How a render pass, framebuffers, and the depth buffer are set up | `engine/src/SwapChain.cpp` |
-| How a graphics pipeline is configured (cull mode, blend, depth, push constants) | `engine/include/kke/Pipeline.h`'s `PipelineConfig` struct |
+| How a graphics pipeline is configured (cull mode, blend, depth, push constants) | `engine/include/khy/Pipeline.h`'s `PipelineConfig` struct |
 | The **simplest possible** draw — no vertex buffer, no mesh, just a pipeline and a `vkCmdDraw` | `engine/src/modules/GridModule.cpp` |
-| A conventional draw — vertex/index buffer, push-constant MVP matrix | `games/kke_demo_game/CubeModule.cpp` |
+| A conventional draw — vertex/index buffer, push-constant MVP matrix | `games/khy_demo_game/CubeModule.cpp` |
 | A compute shader feeding a graphics pipeline through a shared buffer | `engine/src/modules/ParticleModule.cpp` |
 | GPU-side profiling (Vulkan timestamp queries) | `Renderer::createQueryPools`/`beginFrame` in `engine/src/Renderer.cpp` |
 
 The actual "how do I draw something" recipe, concretely:
 
-1. In your module's `init(Application& app)`, build a `kke::Pipeline` with
+1. In your module's `init(Application& app)`, build a `khy::Pipeline` with
    a `PipelineConfig` describing your fixed-function state, pointing at
    compiled `.spv` shaders.
 2. In `render(const RenderContext& ctx)`, call `pipeline.bind(ctx.cmd)`,
@@ -585,38 +585,38 @@ a **3D destruction sim** or a **networking client**.
 2. **Write the class:**
 
    ```cpp
-   class DestructionModule : public kke::Module {
+   class DestructionModule : public khy::Module {
    public:
        const char* name() const override { return "Destruction"; }
-       void init(kke::Application& app) override {
+       void init(khy::Application& app) override {
            // build fragment mesh/buffers, a Pipeline for drawing them
        }
-       void update(const kke::UpdateContext& ctx) override {
+       void update(const khy::UpdateContext& ctx) override {
            // CPU-side: which objects fractured this frame, impulse data, etc.
        }
        void compute(VkCommandBuffer cmd) override {
            // GPU-side fragment simulation, same shape as ParticleModule
        }
-       void render(const kke::RenderContext& ctx) override {
+       void render(const khy::RenderContext& ctx) override {
            // draw the fragments
        }
    };
    ```
 
    ```cpp
-   class DestructionModule : public kke::Module, public kke::INetworkReplicable {
+   class DestructionModule : public khy::Module, public khy::INetworkReplicable {
    public:
        const char* name() const override { return "Destruction"; }
-       void init(kke::Application& app) override {
+       void init(khy::Application& app) override {
            // build fragment mesh/buffers, a Pipeline for drawing them
        }
-       void fixedUpdate(const kke::FixedUpdateContext& ctx) override {
+       void fixedUpdate(const khy::FixedUpdateContext& ctx) override {
            // deterministic — tick-indexed, not frame-rate-dependent
        }
-       void render(const kke::RenderContext& ctx) override {
+       void render(const khy::RenderContext& ctx) override {
            // draw the fragments
        }
-       // kke::INetworkReplicable — see below
+       // khy::INetworkReplicable — see below
        std::string replicationChannelName() const override { return "destruction.demo"; }
        std::vector<uint8_t> serializeReplicatedState() override { /* seed + trigger tick, not geometry */ }
        void deserializeReplicatedState(const std::vector<uint8_t>& data) override { /* ... */ }
@@ -624,14 +624,14 @@ a **3D destruction sim** or a **networking client**.
    ```
 
    ```cpp
-   class NetworkModule : public kke::Module {
+   class NetworkModule : public khy::Module {
    public:
        const char* name() const override { return "Network"; }
-       void init(kke::Application& app) override {
+       void init(khy::Application& app) override {
            // discovers replicable modules without knowing their concrete types
-           for (auto* r : app.findCapability<kke::INetworkReplicable>()) { /* ... */ }
+           for (auto* r : app.findCapability<khy::INetworkReplicable>()) { /* ... */ }
        }
-       void update(const kke::UpdateContext& ctx) override {
+       void update(const khy::UpdateContext& ctx) override {
            // poll socket, apply incoming state, send outgoing state
        }
        // no render()/compute() overrides needed at all
@@ -640,15 +640,15 @@ a **3D destruction sim** or a **networking client**.
 
 3. **Register it** in `main.cpp`: `app.addModule<DestructionModule>();`
 
-This is a real, working example, not a sketch — `games/kke_demo_game/DestructionModule.*` and
-`games/kke_demo_game/NetworkModule.*` in this repo are exactly the two classes above, and
+This is a real, working example, not a sketch — `games/khy_demo_game/DestructionModule.*` and
+`games/khy_demo_game/NetworkModule.*` in this repo are exactly the two classes above, and
 `main.cpp` adds both. Comment out the `NetworkModule` line and
 `DestructionModule` behaves identically — it never references
 `NetworkModule` or even knows the concept "network" exists.
 
-Copy `games/kke_demo_game/CubeModule.h`/`.cpp` as the template for a
+Copy `games/khy_demo_game/CubeModule.h`/`.cpp` as the template for a
 straightforward render-only module,
-`games/kke_demo_game/DestructionModule.h`/`.cpp` for a
+`games/khy_demo_game/DestructionModule.h`/`.cpp` for a
 capability-implementing one, or `engine/src/modules/ParticleModule.cpp`
 for a compute-driven one.
 
@@ -657,7 +657,7 @@ for a compute-driven one.
 The engine/game split is a real directory boundary, not just a coding
 convention: `engine/` is the "lego pieces" (this repo, forked as-is),
 and everything that makes a specific game a specific game lives in its
-own folder under `games/`. `games/kke_demo_game/` is that pattern's own
+own folder under `games/`. `games/khy_demo_game/` is that pattern's own
 first example — it's not special-cased by the build; it's just the one
 game folder `CMakeLists.txt` currently builds (see the Roadmap for
 building/discovering more than one).
@@ -667,8 +667,8 @@ whatever source/assets that game needs. The manifest is what makes the
 folder recognizable and importable — everything else about the folder's
 internal layout is up to the game.
 
-**`game.json` schema** (see `kke::GameManifest` /
-`engine/include/kke/GameManifest.h` for the authoritative parser):
+**`game.json` schema** (see `khy::GameManifest` /
+`engine/include/khy/GameManifest.h` for the authoritative parser):
 
 | Field | Required | Meaning |
 |---|---|---|
@@ -715,8 +715,8 @@ publisher, not computed from the executable:
 }
 ```
 
-At startup, `kke::checkHardwareRequirements()`
-(`engine/include/kke/HardwareCheck.h`) compares this against the
+At startup, `khy::checkHardwareRequirements()`
+(`engine/include/khy/HardwareCheck.h`) compares this against the
 **actual running hardware** — real Vulkan API version, real available
 VRAM (via VMA's heap budget query), a small set of queryable device
 features — and logs warnings for anything unmet. Verified both ways,
@@ -725,15 +725,15 @@ VRAM to an absurd 999999 MB and confirmed the exact expected warning
 fired —
 
 ```
-[HardwareCheck][KKE Engine Demo][warning]: Recommended requirements ask for
+[HardwareCheck][KHY Engine Demo][warning]: Recommended requirements ask for
 ~999999 MB VRAM; this device reports approximately 3198 MB available.
 ```
 
 — then reverted it and confirmed the passing case logs cleanly instead:
 
 ```
-[HardwareCheck][KKE Engine Demo][info]: Hardware check: this device meets
-'KKE Engine Demo' recommended requirements.
+[HardwareCheck][KHY Engine Demo][info]: Hardware check: this device meets
+'KHY Engine Demo' recommended requirements.
 ```
 
 (3198 MB is lavapipe's real reported budget in this environment — a
@@ -757,8 +757,8 @@ can't verify shouldn't silently pass. Extend the recognized set in
 learns to query.
 
 **Importing into a marketplace** is exactly "copy the game folder into
-the marketplace's directory." `kke::MarketplaceIndex`
-(`engine/include/kke/MarketplaceIndex.h`) is the scanner: point
+the marketplace's directory." `khy::MarketplaceIndex`
+(`engine/include/khy/MarketplaceIndex.h`) is the scanner: point
 `scanDirectory()` at a folder full of game folders, and it imports every
 one with a valid `game.json`, keyed by that manifest's `id` — **not** by
 folder name. This is specifically what makes "importing a game twice
@@ -773,7 +773,7 @@ marketplace's own ordering" the request asked for, independent of
 whatever order the filesystem happens to return subdirectories in.
 
 All of this is verified by an actual test
-(`tests/marketplace_test.cpp`, run via `./build/bin/kke_marketplace_test`)
+(`tests/marketplace_test.cpp`, run via `./build/bin/khy_marketplace_test`)
 that creates real folders on disk — including a deliberate same-id
 duplicate under a different folder name, a broken manifest, and a
 non-game folder — and asserts on the real scan result. It passes.
@@ -782,12 +782,12 @@ non-game folder — and asserts on the real scan result. It passes.
 anything else in this section:
 
 - ~~There is no marketplace UI~~ — **done, minimally.**
-  `MarketplaceUiModule` (`engine/include/kke/modules/MarketplaceUiModule.h`)
+  `MarketplaceUiModule` (`engine/include/khy/modules/MarketplaceUiModule.h`)
   depends on `UiModule`, scans a marketplace directory with
   `MarketplaceIndex`, and renders each game as a real RmlUi card — title,
   id, description, tags — verified on screen with the demo's own
   `game.json`. Every manifest field is passed through
-  `kke::escapeRmlText` (`engine/include/kke/RmlTextSafety.h`) before
+  `khy::escapeRmlText` (`engine/include/khy/RmlTextSafety.h`) before
   being placed in the generated markup, since a game folder's manifest
   is exactly the "not this engine's own code" content that function
   exists for. **This is non-interactive** (no click-to-launch — RmlUi
@@ -805,7 +805,7 @@ anything else in this section:
   doesn't have will currently just fail at `add_subdirectory`/link time
   with a normal CMake/linker error, not a friendly marketplace message.
 - **There is no dynamic multi-game build.** The top-level `CMakeLists.txt`
-  hardcodes one `add_subdirectory(games/kke_demo_game)`. Building a
+  hardcodes one `add_subdirectory(games/khy_demo_game)`. Building a
   second game folder today means adding a second explicit
   `add_subdirectory` line by hand — `MarketplaceIndex` scanning a
   directory and CMake actually building whatever it finds are two
@@ -844,7 +844,7 @@ without a specific other one (a gameplay module that needs the physics
 module's results this frame). Pair it with declaring the dependency:
 
 ```cpp
-std::vector<kke::ModuleDependency> dependencies() const override {
+std::vector<khy::ModuleDependency> dependencies() const override {
     return { { std::type_index(typeid(PhysicsModule)), /*required=*/true, "reads collision results" } };
 }
 ```
@@ -861,11 +861,11 @@ whatever its concrete type, that implements interface `Capability`." This
 is the "recognize each other if both present, work fine standalone if
 not" mechanism you asked for. Neither side declares a `ModuleDependency`
 on the other, and neither side's header includes the other's — they only
-share a small interface header (`kke/Capabilities.h`).
+share a small interface header (`khy/Capabilities.h`).
 
 This repo's worked example is exactly your destruction/networking case:
 
-- `kke::INetworkReplicable` (`engine/include/kke/Capabilities.h`) is the
+- `khy::INetworkReplicable` (`engine/include/khy/Capabilities.h`) is the
   shared interface: `replicationChannelName()`,
   `serializeReplicatedState()`, `deserializeReplicatedState()`.
 - `DestructionModule` implements it. It "shatters" into fragments whose
@@ -877,7 +877,7 @@ This repo's worked example is exactly your destruction/networking case:
   verified by actually triggering it and watching the reported payload
   size stay at 17 bytes.
 - `NetworkModule` never includes `DestructionModule.h`. In `init()` it
-  calls `app.findCapability<kke::INetworkReplicable>()`, and — if and
+  calls `app.findCapability<khy::INetworkReplicable>()`, and — if and
   only if a `DestructionModule` (or anything else implementing the
   interface) happens to be in the same `Application` — gets a pointer to
   it back and can call `serializeReplicatedState()` on it every second.
@@ -959,13 +959,13 @@ particle library surfaces later, swapping it in only touches
 
 Uses [spdlog](https://github.com/gabime/spdlog) (MIT licensed) — **not**
 plain `std::cout`/`std::cerr`, which is what most of this engine used
-until this was added. `Application`'s constructor calls `kke::log::init()`
+until this was added. `Application`'s constructor calls `khy::log::init()`
 automatically (using the title you pass it as the game name), and its
-destructor calls `kke::log::shutdown()`; a module just does:
+destructor calls `khy::log::shutdown()`; a module just does:
 
 ```cpp
-kke::log::get("MyModuleName")->info("something happened: {}", value);
-kke::log::get("MyModuleName")->warn("something's off: {}", reason);
+khy::log::get("MyModuleName")->info("something happened: {}", value);
+khy::log::get("MyModuleName")->warn("something's off: {}", reason);
 ```
 
 **Format**: `[timestamp][engine][module][game name][level]: message`,
@@ -1033,7 +1033,7 @@ the bundled fonts are a floor, not a lock-in.
 
 ## Where the RmlUi Vulkan backend lives
 
-`RmlVulkanRenderInterface` (`engine/include/kke/RmlVulkanRenderInterface.h`
+`RmlVulkanRenderInterface` (`engine/include/khy/RmlVulkanRenderInterface.h`
 and `.cpp`) is the whole thing: geometry compiles into the engine's own
 `Buffer` objects, textures (currently: glyph atlases only) get a real
 VMA-backed `VkImage` + `VkSampler` + descriptor set, and untextured draws
@@ -1071,7 +1071,7 @@ of the pipeline below, not asserted:
   is a closing brace — a standard gcov line-attribution artifact, not a
   missed code path; every real statement is covered.
 - Whole engine (`engine/src/`, including every Vulkan file), combining
-  the unit tests *and* an actual headless run of `kke_demo` (with mouse
+  the unit tests *and* an actual headless run of `khy_demo` (with mouse
   interaction — the destruction trigger button, a camera drag — exactly
   like the manual verification this project has done throughout):
   **94.0%** (1505/1601 lines). Per-file: most render/logic files hit
@@ -1092,15 +1092,15 @@ current number rather than trusting this one indefinitely.
 # Unit tests (fast, no GPU needed)
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
 cmake --build build -j
-./build/bin/kke_tests
+./build/bin/khy_tests
 
 # Coverage (separate build dir — don't mix instrumented and
 # non-instrumented objects, it corrupts gcov data)
-cmake -B build-coverage -G Ninja -DCMAKE_BUILD_TYPE=Debug -DKKE_ENABLE_COVERAGE=ON
+cmake -B build-coverage -G Ninja -DCMAKE_BUILD_TYPE=Debug -DKHY_ENABLE_COVERAGE=ON
 cmake --build build-coverage -j
-./build-coverage/bin/kke_tests
+./build-coverage/bin/khy_tests
 Xvfb :99 -screen 0 1280x720x24 &
-DISPLAY=:99 SDL_VIDEODRIVER=x11 timeout 8 ./build-coverage/bin/kke_demo
+DISPLAY=:99 SDL_VIDEODRIVER=x11 timeout 8 ./build-coverage/bin/khy_demo
 
 lcov --capture --directory build-coverage --output-file coverage_full.info \
     --ignore-errors mismatch,unused,negative,inconsistent,gcov,source
@@ -1120,14 +1120,14 @@ any number here. Use `--summary`/`genhtml`, not `--list`, in this setup.
 ### CI pipeline
 
 `.github/workflows/ci.yml` runs on every push/PR: plain build → unit
-tests → headless smoke tests (kke_demo, physics_demo, melt_demo,
+tests → headless smoke tests (khy_demo, physics_demo, melt_demo,
 sandbox, rmlui_demo and synty_demo each run 8 seconds under Xvfb +
 lavapipe without crashing or logging a fatal error; the Synty-based
 ones without assets, which they must survive) → coverage-instrumented
 build → unit tests again → headless demo run again → `lcov`/`genhtml` →
 coverage reported as a warning annotation. **The 85% floor is paused
 during the POC phase** (2026-09-26): new GPU-side modules are covered by
-the smoke runs, not the instrumented kke_demo run, so every feature
+the smoke runs, not the instrumented khy_demo run, so every feature
 lowered the number and failed CI with nothing broken (78.7%). It comes
 back as a ratchet at alpha. Push CI runs for `main` only (every commit
 also goes to a working branch, which doubled every result), and a newer
@@ -1155,14 +1155,14 @@ actual failure log and reproducing it locally before fixing — see
   appear (a real physics module's math, procedural generation seeds),
   they should get the same unit-test treatment and count toward the 85%
   floor; as more Vulkan modules appear, they extend the headless
-  smoke-test's coverage contribution the same way `kke_demo` already
+  smoke-test's coverage contribution the same way `khy_demo` already
   does. Neither tier is finished — both grow with the engine.
 
 ## Physics: AMD FEMFX integration
 
 [FEMFX](https://github.com/GPUOpen-Effects/FEMFX) (AMD, GPUOpen, MIT/
 MITx11 licensed) is vendored — patched — at `third_party/FEMFX/`, gated
-behind `KKE_ENABLE_FEMFX` (default `OFF`). It's a multithreaded CPU
+behind `KHY_ENABLE_FEMFX` (default `OFF`). It's a multithreaded CPU
 library for deformable material physics via the Finite Element Method:
 tetrahedral meshes with per-element material parameters controlling
 stiffness, volume resistance, and stress limits where fracture or
@@ -1235,7 +1235,7 @@ correct.
 
 ### `PhysicsModule` — a real tetrahedron, genuinely simulating, falling under real gravity
 
-`kke::PhysicsModule` (`engine/include/kke/modules/PhysicsModule.h`) is
+`khy::PhysicsModule` (`engine/include/khy/modules/PhysicsModule.h`) is
 a real `Module` wrapping FEMFX's `FmScene`, with one real tetrahedron
 (4 verts, 1 tet, no fracture) added to it. **Genuinely verified, not
 just "compiles":** confirmed running 20+ real seconds with zero
@@ -1257,7 +1257,7 @@ fixed, one still open but non-blocking:
    stiffness-matrix row structure never built. `gdb` confirmed the
    crash: `FmAddRowSubmatrices` with `rowSize=0`.
 2. **Fixed** (real, but not the direct cause of #3): a SIMD ABI
-   mismatch. `femfx` is compiled with `-mavx2 -mfma`; `kke_engine` —
+   mismatch. `femfx` is compiled with `-mavx2 -mfma`; `khy_engine` —
    which compiles `PhysicsModule.cpp`, inlining many of FEMFX's own
    AVX2/FMA header functions directly — wasn't. Fixed by matching the
    compile options exactly (`engine/CMakeLists.txt`).
@@ -1308,9 +1308,9 @@ program before being wired into the engine:
   the declaration is global) and expects the application to define.
   Implemented via `std::aligned_alloc`.
 
-### `kke::Material` — wired onto FEMFX, verified through a stable running simulation
+### `khy::Material` — wired onto FEMFX, verified through a stable running simulation
 
-`engine/include/kke/Material.h` defines the engine-level vocabulary
+`engine/include/khy/Material.h` defines the engine-level vocabulary
 every deformable/destructible object should eventually read from —
 density, stiffness, Poisson's ratio, fracture stress threshold,
 plastic yield threshold and creep — deliberately not FEMFX-specific
@@ -1328,23 +1328,23 @@ phones and browsers perform?" with measured numbers (FEMFX costs
 ~0.15-0.2 ms per awake body per step on one core; a rock storm needs a
 rigid-body layer) and the build order for what's missing: rigid bodies,
 instancing/LOD/split screen, networking, platforms. The numbers come
-from `tools/physics_lab` (`kke_physics_lab volcano|shoot|fracture`), a
+from `tools/physics_lab` (`khy_physics_lab volcano|shoot|fracture`), a
 headless FEMFX harness that needs no window or GPU.
 
 ## Content pipeline: turning meshes into physics volumes
 
 FEMFX simulates tetrahedral meshes. The engine builds them **at runtime
-from any render mesh** with `kke::voxelizeToTets` (VoxelTets.h): the
+from any render mesh** with `khy::voxelizeToTets` (VoxelTets.h): the
 triangles are rasterized into a grid fitted to the mesh's bounds, the
 outside is flood-filled so open, non-watertight meshes (most Synty
 props) still produce a solid, each solid cell becomes 6 tetrahedra,
-and `kke::fitSurfaceToMesh` pulls the outer vertices onto the real
+and `khy::fitSurfaceToMesh` pulls the outer vertices onto the real
 surface. A typical prop takes ~12 ms end to end, including fracture
 patterns and gluing the render mesh on (see the sandbox).
-`.ktet.json` (`kke::loadTetMeshFromFile`, TetMeshAsset.h) stays as the
+`.ktet.json` (`khy::loadTetMeshFromFile`, TetMeshAsset.h) stays as the
 on-disk format for cooked tet meshes, for when asset cooking lands.
 
-**History:** until 2026-09-26 this section described `kke_tetrahedralizer`,
+**History:** until 2026-09-26 this section described `khy_tetrahedralizer`,
 an offline CGAL-based command-line tool that turned *closed* meshes
 into `.ktet.json`. It was removed: the runtime voxelizer handles every
 mesh it did plus the open ones it rejected, its only consumer was a
@@ -1355,7 +1355,7 @@ offline cooking option.
 
 ## The demo suite
 
-Beyond `kke_demo_game` (the general building-block showcase) and
+Beyond `khy_demo_game` (the general building-block showcase) and
 `demos/physics_demo` (see below), there are now dedicated demos for
 individual capabilities, matching the same "one focused demo per
 thing, verified visually before moving on" discipline throughout.
@@ -1373,7 +1373,7 @@ menus, popups, text editing, plotting), all in one place. Verified
 interactively, not just "the window opened": clicked into the
 "Widgets" section and confirmed it expands to the real, full category
 list (Basic, Tree Nodes, Text Input, Tabs, Plotting, Drag and Drop,
-and more). Always built (no `KKE_ENABLE_*` gate needed — no
+and more). Always built (no `KHY_ENABLE_*` gate needed — no
 dependency beyond the core engine).
 
 ### `demos/rmlui_demo` — the UI showcase
@@ -1387,15 +1387,15 @@ reloads stylesheets.
 | Screen | What it shows off |
 |---|---|
 | **Main menu** | Staggered entrance animations, hover transitions, radial-gradient vignette over a live 3D scene, modal dialogs (Credits, Quit → really quits), `@media` rules for small windows. |
-| **Settings** | Every control is data-bound straight to `kke::EngineSettings` and **actually changes the engine** live: fullscreen, VSync, frame-rate limit, FOV, shadows, brightness, UI scale, developer overlay, mouse sensitivity/invert, key rebinding (click, press a key), difficulty, physics catch-up steps. Apply & save writes `settings.json`; Revert/Defaults work; "unsaved changes" indicator. Tabs, checkboxes, radios, sliders, dropdown, scrolling. |
+| **Settings** | Every control is data-bound straight to `khy::EngineSettings` and **actually changes the engine** live: fullscreen, VSync, frame-rate limit, FOV, shadows, brightness, UI scale, developer overlay, mouse sensitivity/invert, key rebinding (click, press a key), difficulty, physics catch-up steps. Apply & save writes `settings.json`; Revert/Defaults work; "unsaved changes" indicator. Tabs, checkboxes, radios, sliders, dropdown, scrolling. |
 | **Inventory** | Drag & drop between slots, equipment slots that refuse the wrong item type, stacking, rarity borders, filter chips, sort, hover details panel, double-click to consume, weight bar with gradient that turns red when heavy. Item icons are color emoji — no image assets needed. |
 | **HUD** | Health/mana/stamina/XP bars with a lagging "ghost" damage bar, hotbar with cooldown sweeps (keys 1–6), floating damage numbers, hit flash, minimap with a conic-gradient radar sweep, compass, quest tracker, toasts. `pointer-events` set so only the interactive parts take clicks. |
 | **Dialogue & chat** | Typewriter NPC text with a branching conversation tree and numbered choices; a chat log with text input where player text is inserted as text, never markup. |
 | **Loading** | Animated spinner, gradient progress bar, step checklist, rotating tips, "press any key". |
 
 Run it: `cd build/bin && ./rmlui_demo`. Iterate on one screen with
-`KKE_SHOWCASE_START=inventory ./rmlui_demo`; edit the source `.rcss`
-live with `KKE_UI_ROOT=../../games/rmlui_demo/ui ./rmlui_demo` and press F5.
+`KHY_SHOWCASE_START=inventory ./rmlui_demo`; edit the source `.rcss`
+live with `KHY_UI_ROOT=../../games/rmlui_demo/ui ./rmlui_demo` and press F5.
 
 What the engine gained to make this possible (all in `engine/`, usable by
 any game): dp-based scaling by window height × UI scale; RmlUi ticking
@@ -1403,7 +1403,7 @@ while paused; SDL3 text input; HiDPI mouse mapping; UI mouse capture so
 clicks don't also move the camera; CSS transforms, CSS gradients
 (`linear-/radial-/conic-gradient`) and stencil clip masks in the Vulkan
 backend; correct sRGB + premultiplied-alpha color; bold/italic fonts;
-`kke::EngineSettings` (+ unit tests) and `kke::SettingsModule`, which
+`khy::EngineSettings` (+ unit tests) and `khy::SettingsModule`, which
 applies settings through `ISettingsListener`. Still not implemented in
 the backend: RmlUi *filters and layers* (`filter: blur()`,
 `box-shadow`, `drop-shadow`), which need render-to-texture — those
@@ -1411,7 +1411,7 @@ properties are silently ignored for now.
 
 ### `demos/synty_demo` — Synty assets, skinning and bones
 
-Loads Synty POLYGON FBX files directly (via `kke::loadModel`, backed by
+Loads Synty POLYGON FBX files directly (via `khy::loadModel`, backed by
 ufbx) and builds a small level from the Prototype pack: floor tiles,
 walls, stairs, crates, barrels, trees, barrier, flag. Four skinned
 characters stand in the middle, each doing something different — the
@@ -1425,10 +1425,10 @@ shove, **Shift+R** knocks everyone over, **T** stands them back up, and
 **G** stands a FEMFX glass pane in front of the selected character and
 throws them through it — rigid-body ragdoll meets fracturable deformable
 body; the pane shatters (~57 pieces) and everything goes to sleep once it
-settles. The character side only talks to `kke::IRagdollPhysics`
+settles. The character side only talks to `khy::IRagdollPhysics`
 (`Capabilities.h`), so another physics module could provide ragdolls
 without the character code changing. The ragdoll itself is built from the
-skeleton by `kke::buildHumanoidRagdoll()` (`Ragdoll.h`, unit-tested):
+skeleton by `khy::buildHumanoidRagdoll()` (`Ragdoll.h`, unit-tested):
 11 boxes (pelvis, torso, head, upper/lower arms, thighs, calves), ball
 joints, hinge knees, starting from whatever pose the character is in.
 **Current limits, from FEMFX itself:** limbs don't collide with each other
@@ -1437,18 +1437,18 @@ disable them too) and there are no cone/twist limits, so limbs can
 over-rotate. Ragdolls do collide with the floor and FEMFX objects.
 
 The pack is never committed (licensed per user): put the extracted pack
-folder(s) in `assets/synty/` (any layout) or set `KKE_ASSETS_DIR` — see
+folder(s) in `assets/synty/` (any layout) or set `KHY_ASSETS_DIR` — see
 `assets/README.md`. Without it the demo runs and lists where it looked.
 
 Engine pieces this added, usable by any game:
 
-- `kke::loadModel()` (`ModelAsset.h`) — FBX/OBJ to meshes, materials,
+- `khy::loadModel()` (`ModelAsset.h`) — FBX/OBJ to meshes, materials,
   skeleton, skin weights and sampled animation clips; meters, +Y up.
   Resolves textures the file points at with an artist's own path
   (`U:/Dropbox/...`) by file name, also trying `.png`/`.tga` for
   `.psd` references, with an optional fallback texture. Unit-tested,
   including against the real Synty character when installed.
-- `kke::ModelModule` — cached loading, instances, lit/textured/shadowed
+- `khy::ModelModule` — cached loading, instances, lit/textured/shadowed
   drawing, CPU skinning, clip playback, per-bone posing
   (`boneLocals()`), and `setBoneWorldOverride()` for physics-driven
   skeletons.
@@ -1458,17 +1458,17 @@ Engine pieces this added, usable by any game:
 ### `games/sandbox` — build with your packs, then break it
 
 `cd build/bin && ./sandbox`. Finds your asset packs (same rules as the
-Synty demo: `assets/synty/`, `KKE_ASSETS_DIR`, or type a folder into the
+Synty demo: `assets/synty/`, `KHY_ASSETS_DIR`, or type a folder into the
 Assets panel, which also lists everywhere it looked) and lists every
 model in them.
 
 - **Assets panel:** filter by pack, category (from Synty's name prefixes)
   or search; click an asset, then click in the world to place it.
-  "Pictures" shows a grid of thumbnails (`kke::ThumbnailModule`): each
+  "Pictures" shows a grid of thumbnails (`khy::ThumbnailModule`): each
   model is rendered once (lit, framed by its bounds) into a 128 px
   offscreen target with the main pass's attachments, copied into a
   2048 px atlas ImGui draws directly, and saved as a PNG per pack in your
-  cache folder (`KKE_THUMBNAIL_CACHE`, else `~/.cache/kk-engine/thumbnails`,
+  cache folder (`KHY_THUMBNAIL_CACHE`, else `~/.cache/kk-engine/thumbnails`,
   `%LOCALAPPDATA%\kk-engine\thumbnails` on Windows; never in the repo:
   they're renders of licensed packs). Files are read on a worker thread,
   at most 2 renders and 16 cached pictures a frame, and only what's on
@@ -1493,15 +1493,15 @@ model in them.
   Every edit can be undone: `Ctrl+Z`, `Ctrl+Y` / `Ctrl+Shift+Z` (100
   steps; undo puts back exactly what changed, so a broken prop elsewhere
   keeps its pieces).
-- **Levels:** `Ctrl+S` / `Ctrl+L` save/load a **kke.scene** (SCENES.md,
-  `kke/SceneFile.h`), by default `scenes/sandbox.scene.json`, so kke_demo
-  lists it in its Scenes panel (`KKE_SCENE=sandbox` starts in it) and
+- **Levels:** `Ctrl+S` / `Ctrl+L` save/load a **khy.scene** (SCENES.md,
+  `khy/SceneFile.h`), by default `scenes/sandbox.scene.json`, so khy_demo
+  lists it in its Scenes panel (`KHY_SCENE=sandbox` starts in it) and
   you walk it with Jolt collision per object: mesh, box or none. Saved
   with the level: name, player spawn ("Spawn here", cyan box), sun,
   ambient and up to 2 point lights, texture variants, breakable
   materials and fracture seeds, and a floor under everything. Older
-  sandbox layouts still load. `KKE_SANDBOX_LAYOUT=file` loads one at
-  startup, `KKE_SANDBOX_SAVE=file` saves right after (converting).
+  sandbox layouts still load. `KHY_SANDBOX_LAYOUT=file` loads one at
+  startup, `KHY_SANDBOX_SAVE=file` saves right after (converting).
 - **Camera (editor controls):** right-drag orbit, middle-drag pan, wheel
   zoom, WASD/QE move, Shift faster.
 - **Physics (FEMFX build):** `K` ragdolls/stands up a selected character;
@@ -1512,17 +1512,17 @@ model in them.
 
 **How breakable props work** (engine pieces, reusable by any game):
 
-1. `kke::voxelizeToTets` turns the prop's own triangles into a tet volume
+1. `khy::voxelizeToTets` turns the prop's own triangles into a tet volume
    (cells fitted to its bounds; works on open, non-watertight meshes),
-   and `kke::fitSurfaceToMesh` pulls the outside onto the real surface.
-2. `kke::fractureChunks` groups tets by the material's pattern — wood
+   and `khy::fitSurfaceToMesh` pulls the outside onto the real surface.
+2. `khy::fractureChunks` groups tets by the material's pattern — wood
    **splinters** along its longest axis, stone breaks into **Voronoi
    chunks**, glass shatters **radially**, ceramic into **shards**, metal
-   is **solid** and dents (plasticity). `kke::fractureFlagsFromChunks`
+   is **solid** and dents (plasticity). `khy::fractureFlagsFromChunks`
    bakes that into FEMFX face flags, so cracks can only run between
    chunks. "Pattern" in the panel overrides the material's own.
 3. The prop's mesh is subdivided and each triangle glued to the tet under
-   it (`kke::embedTriangles`); `PhysicsModule::deformEmbedded` moves it
+   it (`khy::embedTriangles`); `PhysicsModule::deformEmbedded` moves it
    every frame the physics is awake, so the prop bends, dents and breaks
    *as itself* (its texture, variant and grid). Fresh crack faces are
    drawn in the prop's own colours.
@@ -1546,18 +1546,18 @@ resets. Wind speed, direction and choppiness shape the swell.
 
 How it works (the approach most games use — "feels right", cheap):
 
-- `kke::OceanWaves` — 4 Gerstner waves with real deep-water dispersion,
+- `khy::OceanWaves` — 4 Gerstner waves with real deep-water dispersion,
   generated from wind. The CPU evaluates exactly what `ocean.vert` draws
   (128 bytes of push constants, no textures), so floating things ride
   the visible waves.
-- `kke::FloatingBodies` — rigid boxes sampled by points; each submerged
+- `khy::FloatingBodies` — rigid boxes sampled by points; each submerged
   point gets Archimedes' buoyancy and drag against the moving water, at
   the point, so tilting creates righting torque on its own. Density
   decides: water is 1025 kg/m³. Heave damping (radiation damping, the
   cheap way) and a low centre of mass (ballast) keep the boat from being
   launched off crests or capsizing — both found by testing, see docs/BUGS.md
   BUG-044.
-- `kke::OceanRenderer` — camera-following grid (snapped so it doesn't
+- `khy::OceanRenderer` — camera-following grid (snapped so it doesn't
   swim), Fresnel sky reflection, sun glint, crest foam, horizon haze,
   gradient sky with a sun.
 
@@ -1571,8 +1571,8 @@ FEMFX objects float yet, spray is simple ballistic particles.
 jelly with balls raining onto it (they dent it, it throws them back), and
 a Synty character given curves and soft-tissue bones that jiggle as she
 jogs, jumps and stops on UAL clips, with an optional twin without jiggle
-to compare. Engine pieces: `kke::JiggleRig`, `kke::JiggleSkin`,
-`kke::JellyBody`, `kke::addHumanoidSoftTissue` — see [JIGGLE.md](JIGGLE.md).
+to compare. Engine pieces: `khy::JiggleRig`, `khy::JiggleSkin`,
+`khy::JellyBody`, `khy::addHumanoidSoftTissue` — see [JIGGLE.md](JIGGLE.md).
 
 ### `demos/audio_demo` — every audio case, one station each
 
@@ -1587,7 +1587,7 @@ reverb, openings, how much got through the walls) and has switches for
 reverb, muffling, openings and binaural. Walls and floors are Jolt bodies
 built from boxes in code: no assets.
 
-`KKE_AUDIO_DEMO_TOUR=1 KKE_AUDIO_DEMO_EXIT=1 KKE_AUDIO_RECORD=tour.wav`
+`KHY_AUDIO_DEMO_TOUR=1 KHY_AUDIO_DEMO_EXIT=1 KHY_AUDIO_RECORD=tour.wav`
 visits every station, logs the numbers per station and saves the 80 s mix.
 First tour (2026-09-26, headless) after the realism work: open field
 reverb 0; small stone room RT60 0.9 s, reverb 40%, 8 echoes; great hall
@@ -1598,12 +1598,12 @@ and turning probes); 42 crate impacts; 18 footsteps.
 
 ### Steam Audio as an optional HRTF backend (2026-09-26)
 
-`-DKKE_ENABLE_STEAM_AUDIO=ON` downloads Valve's Steam Audio SDK (v4.6.1,
+`-DKHY_ENABLE_STEAM_AUDIO=ON` downloads Valve's Steam Audio SDK (v4.6.1,
 Apache-2.0, hash-pinned, licence fetched beside it) and adds
-`kke::SteamAudioSpatializer`: every spatial voice through its own
+`khy::SteamAudioSpatializer`: every spatial voice through its own
 `IPLBinauralEffect` on the default or a SOFA HRTF, behind a small
-`kke::Spatializer` interface in the mixer. Mode "HRTF" in the Audio panel
-and the audio demo, `KKE_AUDIO_HRTF=1|file.sofa`. Loudness matched to the
+`khy::Spatializer` interface in the mixer. Mode "HRTF" in the Audio panel
+and the audio demo, `KHY_AUDIO_HRTF=1|file.sofa`. Loudness matched to the
 built-in model (measured from five directions), 5.3 ms of latency from
 the frame FIFO, falls back to Binaural with the reason logged if it can't
 start. The audio demo's tour ran with it (headless, recorded); 7 tests.
@@ -1611,7 +1611,7 @@ Off by default (a 150 MB download), and not in CI yet.
 
 ### `demos/melt_demo` — pour lava, melt things
 
-`cd build/bin && ./melt_demo` (`KKE_MELT_PRESET=0..3` picks the block).
+`cd build/bin && ./melt_demo` (`KHY_MELT_PRESET=0..3` picks the block).
 Lava pours from a spout onto a block of ice, wax, chocolate or aluminium.
 Ice melts into water that runs off and quenches the lava into crust; wax
 and chocolate slump and harden again as they cool; aluminium glows before
@@ -1619,18 +1619,18 @@ it melts. `Space` toggles the pour, `R` resets.
 
 Engine pieces (reusable, unit-tested, render-agnostic):
 
-- `kke::ParticleFluid` — Position Based Fluids (Macklin & Müller 2013):
+- `khy::ParticleFluid` — Position Based Fluids (Macklin & Müller 2013):
   counting-sorted spatial hash, per-substep neighbour lists, per-particle
   temperature (diffusion, cooling), per-material viscosity and
   solidification (lava crusts below 550 °C), SDF colliders, a particle
   budget. ~2,000 particles in a few ms on one core.
-- `kke::MeltVolume` — a voxel solid with temperature: heat from touching
+- `khy::MeltVolume` — a voxel solid with temperature: heat from touching
   liquid, conduction, latent-heat melting, melted matter re-emitted as
   liquid particles, a chamfer signed-distance field for collisions, and a
   surface by marching *tetrahedra* (no lookup tables, watertight).
-- `kke::SphereImpostorRenderer` (lit sphere impostors with real depth and
-  incandescent glow) and `kke::DynamicMeshRenderer` (CPU-updated meshes).
-- `kke::FluidSurfaceRenderer` — screen-space fluid rendering (van der
+- `khy::SphereImpostorRenderer` (lit sphere impostors with real depth and
+  incandescent glow) and `khy::DynamicMeshRenderer` (CPU-updated meshes).
+- `khy::FluidSurfaceRenderer` — screen-space fluid rendering (van der
   Laan et al. 2009, the approach behind NVIDIA Flex's liquids): particles
   into an offscreen linear-depth + colour target, a bilateral blur in
   compute (fixed size in world units, stops at depth jumps), then a
@@ -1649,7 +1649,7 @@ remains in the scripted benchmark.
 
 ### `demos/physics_demo` — a dedicated demo, because the shared one couldn't show this legibly
 
-`kke_demo_game`'s render bridge worked, but was genuinely hard to
+`khy_demo_game`'s render bridge worked, but was genuinely hard to
 see: a single small tetrahedron at a render scale (0.02) tuned to fit
 a camera built for a unit cube, not real physics content. Rather than
 keep tuning that mismatch, `demos/physics_demo` is a real, separate
@@ -1681,7 +1681,7 @@ technique used the first time: disabling just the ground draw fixed
 the view immediately, isolating it before touching anything else.
 Fixed by clamping the ground's *visual* width independently of
 `renderScale` (0.5 to 10 units) rather than letting it scale
-unboundedly — verified to leave `kke_demo_game`'s already-working
+unboundedly — verified to leave `khy_demo_game`'s already-working
 2-unit floor (100 × 0.02) completely untouched, since 2 is well under
 the clamp, while giving `physics_demo`'s real-scale floor a
 proportionate, legible size instead of 100 units. The actual physics
@@ -1708,9 +1708,9 @@ deriving the translation from it, so the rendered top surface is
 always exactly `y=0` regardless of how the clamp scales the box.
 Verified with real screenshots before and after — objects visibly
 resting flush on the floor now, not floating above it — and a
-regression check against `kke_demo_game`'s own much smaller
+regression check against `khy_demo_game`'s own much smaller
 `renderScale=0.02` ground confirmed no change there.
-regression screenshot of `kke_demo_game` afterward confirmed no visual
+regression screenshot of `khy_demo_game` afterward confirmed no visual
 change there, and — a genuine bonus, not engineered for — its
 Marketplace panel now shows "# 2 games," correctly auto-discovering
 `physics_demo`'s `game.json` through the same scanning this engine
@@ -1816,7 +1816,7 @@ tasks (not just queued-and-ignored). Integrated into `PhysicsModule`
 (replacing the stand-in entirely, sized via
 `std::thread::hardware_concurrency()` with a guard for the "0 means
 unknown" case the standard allows), rebuilt clean, all 40 tests still
-pass, and both `physics_demo` and `kke_demo_game` produce byte-
+pass, and both `physics_demo` and `khy_demo_game` produce byte-
 identical settling behavior to every prior verified run.
 
 **The one honest, important limit on what could be verified here**:
@@ -1826,14 +1826,14 @@ parallelism to use — confirmed directly: 4 workers measurably ran
 *slower* than 1 in this environment, exactly the pure thread/sync
 overhead you'd expect with zero real parallelism to offset it.
 
-`tools/physics_benchmark` (`kke_physics_benchmark`, gated by
-`KKE_ENABLE_FEMFX`) exists specifically so this can be measured
+`tools/physics_benchmark` (`khy_physics_benchmark`, gated by
+`KHY_ENABLE_FEMFX`) exists specifically so this can be measured
 honestly on real multi-core hardware: it runs the same scene with 1
 worker and with `hardware_concurrency()` workers back-to-back, checks
 that both produce the same result, and prints a clear speed
 comparison — including an explicit note if it detects it's running on
 a single-core machine, rather than reporting a misleading number.
-Usage: `kke_physics_benchmark [numTets] [numSteps] [forceMultiWorkers]`.
+Usage: `khy_physics_benchmark [numTets] [numSteps] [forceMultiWorkers]`.
 
 ### What's not done yet
 
@@ -1878,7 +1878,7 @@ instrumenting call sites.
 
 ### What's actually wired up
 
-- `KKE_ENABLE_GPU_PROFILER` CMake option (default `OFF`). When on,
+- `KHY_ENABLE_GPU_PROFILER` CMake option (default `OFF`). When on,
   `VulkanDevice::createInstance()` checks whether
   `VK_LAYER_PROFILER_unified` is actually installed
   (`isInstanceLayerAvailable()` — the same helper the validation-layer
@@ -1923,8 +1923,8 @@ This took real, hard-won verification, worth recording precisely:
    fixed it immediately — worth remembering as a real, non-obvious
    install step, not assuming `cmake --install` alone is sufficient on
    every system.
-4. With the cache refreshed, re-running `kke_demo` with
-   `KKE_ENABLE_GPU_PROFILER=ON` logged `GPU profiler layer
+4. With the cache refreshed, re-running `khy_demo` with
+   `KHY_ENABLE_GPU_PROFILER=ON` logged `GPU profiler layer
    'VK_LAYER_PROFILER_unified' found and will be enabled`, and its real
    overlay rendered on top of this engine's own frame — a genuine
    screenshot showed `VkProfiler - llvmpipe (LLVM 20.1.2, 256 bits)`,
@@ -1946,9 +1946,9 @@ cmake .. -DCMAKE_BUILD_TYPE=Release && make all -j$(nproc)
 sudo cmake --install . --prefix /usr/local/
 sudo ldconfig   # do not skip this — see step 3 above
 
-cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DKKE_ENABLE_GPU_PROFILER=ON
+cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DKHY_ENABLE_GPU_PROFILER=ON
 cmake --build build -j
-./build/bin/kke_demo   # the layer's overlay should appear on top of the engine's window
+./build/bin/khy_demo   # the layer's overlay should appear on top of the engine's window
 ```
 
 ### Not yet done — the honest remainder
@@ -1976,7 +1976,7 @@ cmake --build build -j
   the layer), not evidence the layer itself is broken. Root-causing
   further needs the layer's own debug symbols or source stepping — real
   work, disproportionate to guess-and-check further. **The code is
-  written and disabled behind `#ifdef KKE_QUERY_GPU_PROFILER_DATA`** in
+  written and disabled behind `#ifdef KHY_QUERY_GPU_PROFILER_DATA`** in
   `StatsModule.cpp` rather than deleted, so re-attempting this (on a
   different Vulkan implementation, a newer layer version, or with real
   hardware instead of a software rasterizer) is a one-line change, not
@@ -1988,7 +1988,7 @@ cmake --build build -j
 - **The layer itself is not part of this repo** and can't sensibly be —
   it's a large, platform-specific, system-installed artifact (like the
   validation layer), not something `FetchContent` should vendor.
-  Anyone building this engine with `KKE_ENABLE_GPU_PROFILER=ON` needs to
+  Anyone building this engine with `KHY_ENABLE_GPU_PROFILER=ON` needs to
   build and install it separately, following the steps above.
 
 ## Debugging: pause/step and per-module fault isolation
@@ -2029,7 +2029,7 @@ added a temporary module that threw `std::runtime_error` on its 30th
 log line appeared —
 
 ```
-[ThrowTest][KKE Engine Demo][error]: disabled for the rest of this
+[ThrowTest][KHY Engine Demo][error]: disabled for the rest of this
 session after throwing during update(): deliberate test failure to
 verify fault isolation
 ```
@@ -2059,16 +2059,16 @@ Fault isolation (above) answers "does one bad module crash everything"
 what's wrong." A raw C++ exception message like `basic_string::at: __n
 (which is 5) >= this->size() (which is 3)` is precise and completely
 useless to someone who wrote a script and has never heard of
-`basic_string::at`. That's what `kke::EngineError`
-(`engine/include/kke/EngineError.h`) exists to fix.
+`basic_string::at`. That's what `khy::EngineError`
+(`engine/include/khy/EngineError.h`) exists to fix.
 
 Any module — and, once it exists, the Lua scripting layer — can throw
-`EngineError` (or the `KKE_SCRIPT_ERROR(friendly, technical)` /
-`KKE_ENGINE_ERROR(friendly, technical)` convenience macros, which also
+`EngineError` (or the `KHY_SCRIPT_ERROR(friendly, technical)` /
+`KHY_ENGINE_ERROR(friendly, technical)` convenience macros, which also
 splice in `__FILE__`/`__LINE__`) instead of a bare `std::runtime_error`.
 It carries **three things a bare exception can't**: a plain-language
 message, which of engine-code/script-code is likely at fault
-(`kke::ErrorSource`), and a file/line when known. `what()` still
+(`khy::ErrorSource`), and a file/line when known. `what()` still
 returns the technical text — `EngineError` is a real `std::exception`,
 so any code that doesn't know it's special (a generic `catch
 (std::exception&)`, plain logging) keeps working exactly as before.
@@ -2088,11 +2088,11 @@ SOURCE` rather than guessed at.
 Verified with both paths side by side, not just one:
 
 ```
-[ScriptErrorTest][KKE Engine Demo][error]: disabled for the rest of this
+[ScriptErrorTest][KHY Engine Demo][error]: disabled for the rest of this
 session after throwing during update() at .../ThrowTestModule.h:14 —
 The recipe needs more sugar than you gave it — check line 14.
 
-[PlainThrowTest][KKE Engine Demo][error]: disabled for the rest of this
+[PlainThrowTest][KHY Engine Demo][error]: disabled for the rest of this
 session after throwing during update(): a plain std::exception with no
 friendly-message split
 ```
@@ -2147,7 +2147,7 @@ debugging something and want to know if it's a known issue, start in
 A few things not yet tracked as a specific system in `docs/ROADMAP.md`
 because they're small, standalone facts rather than a whole subsystem:
 shader paths are relative to the working directory, not the executable
-path (fine for `./build/bin/kke_demo` run from within `build/bin/`, will
+path (fine for `./build/bin/khy_demo` run from within `build/bin/`, will
 need `SDL_GetBasePath()` before shipping elsewhere); mouse orbit doesn't
 use locked/relative cursor mode (dragging past the window edge stalls
 the drag rather than wrapping, a deliberate simplicity trade-off against
@@ -2235,7 +2235,7 @@ own intro for the discipline expected).
   - The temporary diagnostic added to FEMFX's own vendored source was
     fully removed afterward — confirmed via a real search across the
     whole tree, not assumed.
-  - Full comprehensive verification: both `KKE_ENABLE_FEMFX` on and off
+  - Full comprehensive verification: both `KHY_ENABLE_FEMFX` on and off
     configurations rebuilt clean from scratch — zero errors, zero
     warnings, all 40 tests passing, correct binary set, in each — plus
     every demo swept individually with real Vulkan validation layers
@@ -2265,7 +2265,7 @@ own intro for the discipline expected).
     **0.5** — real, dramatic, 50% compression — confirmed visually too,
     with the lava chunks' own distinct red-orange texture clearly
     visible in a real screenshot next to the sagged block.
-  - Full comprehensive verification: both `KKE_ENABLE_FEMFX` on and off
+  - Full comprehensive verification: both `KHY_ENABLE_FEMFX` on and off
     configurations rebuilt clean from scratch — zero errors, zero
     warnings, all 40 tests passing, correct binary set, in each — plus
     every demo swept individually with real Vulkan validation layers
@@ -2317,7 +2317,7 @@ own intro for the discipline expected).
     and confirmed the entire panel — including every game card inside
     it — moved together as one unit, following the mouse.
   - Full comprehensive verification, after removing every temporary
-    diagnostic added during the investigation: both `KKE_ENABLE_FEMFX`
+    diagnostic added during the investigation: both `KHY_ENABLE_FEMFX`
     on and off configurations rebuilt clean from scratch — zero
     errors, zero warnings, all 40 tests passing, correct binary set,
     in each — plus every demo swept individually with real Vulkan
@@ -2396,7 +2396,7 @@ own intro for the discipline expected).
     Controls panel's own title text also appeared to go missing in
     the same resized screenshot, a smaller, distinct issue not yet
     investigated.
-  - Full comprehensive verification: both `KKE_ENABLE_FEMFX` on and off
+  - Full comprehensive verification: both `KHY_ENABLE_FEMFX` on and off
     configurations rebuilt clean from scratch — zero errors, zero
     warnings, all 40 tests passing, correct binary set, in each — plus
     every demo swept individually with real Vulkan validation layers
@@ -2450,10 +2450,10 @@ own intro for the discipline expected).
     visibly moved the slider thumb from one end of the track to the
     other in an actual screenshot comparison.
   - Full comprehensive verification, after removing every temporary
-    diagnostic added during the investigation: both `KKE_ENABLE_FEMFX`
+    diagnostic added during the investigation: both `KHY_ENABLE_FEMFX`
     on and off configurations rebuilt clean from scratch — zero
     errors, zero warnings, all 40 tests passing, correct binary set,
-    in each — plus every demo (`kke_demo`, `physics_demo`,
+    in each — plus every demo (`khy_demo`, `physics_demo`,
     `rmlui_demo`, `imgui_demo`) swept individually with real Vulkan
     validation layers active in both configurations: zero validation
     errors, zero crashes, zero assertions throughout.
@@ -2519,9 +2519,9 @@ own intro for the discipline expected).
     checkerboard texture pattern exactly where expected.
   - Full comprehensive verification, after fully removing every
     temporary diagnostic added during the investigation: both
-    `KKE_ENABLE_FEMFX` on and off configurations rebuilt clean from
+    `KHY_ENABLE_FEMFX` on and off configurations rebuilt clean from
     scratch — zero errors, zero warnings, all 40 tests passing,
-    correct binary set, in each — plus every demo (`kke_demo`,
+    correct binary set, in each — plus every demo (`khy_demo`,
     `physics_demo`, `rmlui_demo`, `imgui_demo`) swept individually with
     real Vulkan validation layers active in both configurations: zero
     validation errors, zero crashes, zero assertions throughout.
@@ -2559,7 +2559,7 @@ own intro for the discipline expected).
     tiled), giving fracture genuine room to separate into many
     distinct fragments.
   - **The button never actually used the selected material**: despite
-    `kke::MaterialGridModule` existing specifically so a chosen
+    `khy::MaterialGridModule` existing specifically so a chosen
     material's own `fractureStressThreshold` would apply, "Spawn
     fracturable cube" ignored `m_selectedMaterial` entirely and used a
     single hardcoded material regardless of what was selected —
@@ -2653,15 +2653,15 @@ own intro for the discipline expected).
     rather than a bug. Worth revisiting with a texture pattern tuned
     for small-scale legibility (larger, higher-contrast bands) if this
     matters more later — not chased further this round.
-  - Full comprehensive verification: both `KKE_ENABLE_FEMFX` on and off
+  - Full comprehensive verification: both `KHY_ENABLE_FEMFX` on and off
     configurations rebuilt clean from scratch — zero errors, zero
     warnings, all 40 tests passing, correct binary set, in each — plus
-    every demo (`kke_demo`, `physics_demo`, `rmlui_demo`, `imgui_demo`)
+    every demo (`khy_demo`, `physics_demo`, `rmlui_demo`, `imgui_demo`)
     swept individually with real Vulkan validation layers active in
     both configurations: zero validation errors, zero crashes, zero
     assertions throughout.
 - **Real material texture library — five distinct, generated textures
-  in `PhysicsModule`, tied to `kke::MaterialGridModule`'s existing
+  in `PhysicsModule`, tied to `khy::MaterialGridModule`'s existing
   presets, not a one-off added to `CubeModule` alone.** Added a real
   `textureId` field to `Material` (defaults to -1, meaning "use the
   shared default white texture," matching the same convention every
@@ -2697,16 +2697,16 @@ own intro for the discipline expected).
     assumed, before trusting either conclusion. Both temporary
     diagnostics (a shader bypass outputting the raw texture sample,
     and the bind-call log) were reverted afterward.
-  - Full comprehensive verification: both `KKE_ENABLE_FEMFX` on and off
+  - Full comprehensive verification: both `KHY_ENABLE_FEMFX` on and off
     configurations rebuilt clean from scratch — zero errors, zero
     warnings, all 40 tests passing, correct binary set, in each — plus
-    every demo (`kke_demo`, `physics_demo`, `rmlui_demo`, `imgui_demo`)
+    every demo (`khy_demo`, `physics_demo`, `rmlui_demo`, `imgui_demo`)
     swept individually with real Vulkan validation layers active in
     both configurations: zero validation errors, zero crashes, zero
     assertions throughout.
 - **Real material textures — the core `Vertex` format gained genuine
   UV coordinates, and `CubeModule` now samples a real, generated
-  albedo texture.** A real, reusable `kke::Texture` class, built
+  albedo texture.** A real, reusable `khy::Texture` class, built
   specifically as its own independent code rather than reusing
   `RmlVulkanRenderInterface`'s own texture-loading internals — sharing
   it risked destabilizing an already-verified, working RmlUi code path
@@ -2741,10 +2741,10 @@ own intro for the discipline expected).
     faces, while `PhysicsModule`'s ground plane (using the shared
     default white texture) stays a flat, solid color, exactly as
     intended — confirmed with a zoomed screenshot of each.
-  - Full comprehensive verification: both `KKE_ENABLE_FEMFX` on and off
+  - Full comprehensive verification: both `KHY_ENABLE_FEMFX` on and off
     configurations rebuilt clean from scratch — zero errors, zero
     warnings, all 40 tests passing, correct binary set, in each — plus
-    every demo (`kke_demo`, `physics_demo`, `rmlui_demo`, `imgui_demo`)
+    every demo (`khy_demo`, `physics_demo`, `rmlui_demo`, `imgui_demo`)
     swept individually with real Vulkan validation layers active in
     both configurations: zero validation errors, zero crashes, zero
     assertions throughout.
@@ -2771,7 +2771,7 @@ own intro for the discipline expected).
     `LightingUBO` once per frame instead — freeing real room for
     genuine per-object `metallic`/`roughness`, and removing real
     duplicated per-object matrix work as a side effect.
-  - **Genuinely integrated, not bolted on**: `kke::Material` gained
+  - **Genuinely integrated, not bolted on**: `khy::Material` gained
     real `metallic`/`roughness` fields living alongside its existing
     physical properties (the same struct FEMFX already reads density/
     stiffness from), and `MaterialGridModule`'s five presets now double
@@ -2817,10 +2817,10 @@ own intro for the discipline expected).
     viewing angle, so roughness (which only affects the specular lobe)
     has less to act on here than metallic (which also reduces the
     diffuse term directly) does.
-  - Full comprehensive verification: both `KKE_ENABLE_FEMFX` on and off
+  - Full comprehensive verification: both `KHY_ENABLE_FEMFX` on and off
     configurations rebuilt clean from scratch — zero errors, zero
     warnings, all 40 tests passing, correct binary set, in each — plus
-    every demo (`kke_demo`, `physics_demo`, `rmlui_demo`, `imgui_demo`)
+    every demo (`khy_demo`, `physics_demo`, `rmlui_demo`, `imgui_demo`)
     swept individually with real Vulkan validation layers active in
     both configurations: zero validation errors, zero crashes, zero
     assertions throughout.
@@ -2833,14 +2833,14 @@ own intro for the discipline expected).
 - **Real shadow mapping — the first concrete piece of "shadows/PBR,"
   this project's own longest-standing unstarted lighting item, now
   genuinely working.** Deliberately scoped narrow rather than
-  generalized to every light and caster at once (see `kke::ShadowMap`'s
+  generalized to every light and caster at once (see `khy::ShadowMap`'s
   own class comment for exactly what's in and out of scope): one
   directional light (the key light), one real shadow caster
   (`CubeModule`), single-tap sampling with a checked depth bias rather
   than PCF/soft shadows. A real, working single-caster proof, not a
   half-built system trying to cover every case and getting none of
   them fully right.
-  - **A genuine second render pass, not a shader trick**: `kke::
+  - **A genuine second render pass, not a shader trick**: `khy::
     ShadowMap` owns a real depth-only render target, render pass (with
     correct subpass dependencies for entering/leaving it safely), and
     sampler. `Module` gained a real `renderShadow()` lifecycle method
@@ -2865,7 +2865,7 @@ own intro for the discipline expected).
     lighting shader.
   - **Verified as genuinely dynamic, not a static decal**: a real
     screenshot showed a dark shadow shape cast onto `physics_demo`'s
-    (and `kke_demo`'s own FEMFX-enabled) ground plane, correctly
+    (and `khy_demo`'s own FEMFX-enabled) ground plane, correctly
     positioned relative to the spinning cube. A second screenshot,
     taken a few seconds later with the cube still rotating, showed the
     shadow's own shape had genuinely changed — confirming this is
@@ -2877,13 +2877,13 @@ own intro for the discipline expected).
     ("peter-panning") — confirmed against real screenshots, the same
     discipline as every other tuned constant in this project.
   - **Full comprehensive verification, both build configurations**:
-    every demo (`kke_demo`, `physics_demo`, `rmlui_demo`, `imgui_demo`)
+    every demo (`khy_demo`, `physics_demo`, `rmlui_demo`, `imgui_demo`)
     swept individually with real Vulkan validation layers active —
     zero validation errors, zero crashes, zero assertions, in each —
     exactly the kind of feature prone to subtle synchronization bugs,
     made a real confirmation rather than a hopeful one by those same
     validation layers this session installed earlier. Both
-    `KKE_ENABLE_FEMFX` on and off configurations rebuilt clean from
+    `KHY_ENABLE_FEMFX` on and off configurations rebuilt clean from
     scratch: zero errors, zero warnings, all 40 tests passing, correct
     binary set, in each — `CubeModule` (and therefore shadow mapping)
     doesn't depend on FEMFX at all, confirmed by checking the `OFF`
@@ -2918,7 +2918,7 @@ own intro for the discipline expected).
     red borders around every visible element, exactly as intended,
     with zero validation errors across a sustained run.
   - **Bug 2 (found by the same validation layers, unrelated to
-    Outlines)**: a broader regression sweep of `kke_demo`'s full
+    Outlines)**: a broader regression sweep of `khy_demo`'s full
     showcase turned up validation errors during ordinary shutdown —
     `vkDestroyBuffer(): can't be called on VkBuffer ... that is
     currently in use by VkCommandBuffer`. Traced to `Application`'s
@@ -2951,10 +2951,10 @@ own intro for the discipline expected).
     exact combined scenario that caught Bug 3 — Outlines clicked,
     geometry actively churning through the deferred-deletion queue,
     then a real, clean shutdown — now runs with zero validation
-    errors and zero assertions. Every demo (`kke_demo`, `physics_demo`,
+    errors and zero assertions. Every demo (`khy_demo`, `physics_demo`,
     `rmlui_demo`, `imgui_demo`) swept individually with validation
     layers active after all three fixes: zero validation errors, zero
-    crashes, zero assertions, in each. Both `KKE_ENABLE_FEMFX`
+    crashes, zero assertions, in each. Both `KHY_ENABLE_FEMFX`
     configurations rebuilt clean from scratch: zero errors, zero
     warnings, all 40 tests passing, correct binary set, in each.
 - ~~**Real plasticity support**~~ Fixed — `enablePlasticity` was false
@@ -3000,10 +3000,10 @@ own intro for the discipline expected).
     else this session — a real screenshot, not assumed. Widened the
     panel's default size properly rather than leaving it to manual
     resizing.
-  - Full verification: both `KKE_ENABLE_FEMFX` on and off configurations
+  - Full verification: both `KHY_ENABLE_FEMFX` on and off configurations
     rebuilt clean from scratch, zero errors, zero warnings, all 40
     tests passing in each, correct binary set in each, plus a live
-    10-second regression run of `kke_demo`'s own non-plastic physics
+    10-second regression run of `khy_demo`'s own non-plastic physics
     object confirming identical settling behavior to every prior check.
 - ~~**Real `<img>`/`background-image` support**~~ Fixed — `LoadTexture`
   was the one remaining stub in `RmlVulkanRenderInterface` (see its own
@@ -3026,11 +3026,11 @@ own intro for the discipline expected).
     the identical icon correctly.
   - **A real, separate bug found and fixed along the way, not
     related to image loading at all**: `MaterialGridModule`
-    unconditionally used `PhysicsModule` with no `KKE_ENABLE_FEMFX`
+    unconditionally used `PhysicsModule` with no `KHY_ENABLE_FEMFX`
     guard — silently fine every time it had ever been built (always
-    with FEMFX on), but `kke_engine` itself builds once per CMake
+    with FEMFX on), but `khy_engine` itself builds once per CMake
     configuration regardless of which demo enables FEMFX, and a
-    default `KKE_ENABLE_FEMFX=OFF` build failed immediately once this
+    default `KHY_ENABLE_FEMFX=OFF` build failed immediately once this
     file was actually part of one. Fixed by wrapping the whole module
     in the same guard `PhysicsModule` itself already uses — the honest
     reflection of reality anyway, since this module has nothing
@@ -3038,10 +3038,10 @@ own intro for the discipline expected).
   - Full verification: both the default `OFF` and `FEMFX=ON`
     configurations rebuilt clean from scratch afterward — zero errors,
     zero warnings, all 40 tests passing in each, correct binary set in
-    each (`physics_demo`/`kke_physics_benchmark` present only when
-    FEMFX is on) — plus a live regression run of `kke_demo`'s full
+    each (`physics_demo`/`khy_physics_benchmark` present only when
+    FEMFX is on) — plus a live regression run of `khy_demo`'s full
     integrated showcase confirming no behavior changed.
-- **`kke_demo` is now the real, integrated showcase it was always meant
+- **`khy_demo` is now the real, integrated showcase it was always meant
   to be** — `LightingControlsModule` and `MaterialGridModule` both
   added, alongside everything it already had (physics with real
   fracture, destruction, marketplace, particles). Getting there
@@ -3062,7 +3062,7 @@ own intro for the discipline expected).
     succeeded, then a real screenshot revealed why: Marketplace's own
     opaque background actually extends continuously well past y=500
     (four stacked game cards), silently hiding anything placed
-    underneath it. Fixed by widening `kke_demo`'s window from 1280×720
+    underneath it. Fixed by widening `khy_demo`'s window from 1280×720
     to 1600×900 (genuinely warranted — this many real panels needs the
     room, not a workaround) and stacking `MaterialGridModule` *below*
     `LightingControlsModule` instead, in the new vertical space.
@@ -3082,7 +3082,7 @@ own intro for the discipline expected).
     `MaterialGridModule`'s original, unmodified default position)
     re-verified with a real sustained run afterward, same correct
     settling behavior as every prior check.
-- **`kke::MaterialGridModule` — a real extraction-shooter-style grid
+- **`khy::MaterialGridModule` — a real extraction-shooter-style grid
   menu, wired to real state, not decoration.** Five material preset
   cards (Wood, Stone, Iron, Rubber, Glass) with genuinely
   differentiated values matching `Material.h`'s own documented intent
@@ -3141,7 +3141,7 @@ own intro for the discipline expected).
     from each current sub-mesh's actual topology every frame, instead
     of uploading once at spawn time. The existing, already-verified
     non-fracturing path is completely untouched — confirmed by
-    regression testing `kke_demo`'s own physics object afterward,
+    regression testing `khy_demo`'s own physics object afterward,
     exact same settling height as every prior verification.
   - **A real, humbling tuning journey, honestly recorded**: getting an
     object to actually fracture took far more empirical work than
@@ -3187,11 +3187,11 @@ own intro for the discipline expected).
   proved RmlUi text rendering worked. `UiModule` is content-agnostic
   now — it only owns the RmlUi Context/render pipeline/input
   forwarding, matching what its own class comment already said it
-  should be. In their place: `kke::LightingControlsModule`, a real,
+  should be. In their place: `khy::LightingControlsModule`, a real,
   new, reusable engine module (any demo can opt in, the same way
   `MarketplaceUiModule` already works) — genuine sliders and preset
   buttons wired directly to `Application::lighting()`, the real
-  multi-light system built earlier. Added to `kke_demo_game`
+  multi-light system built earlier. Added to `khy_demo_game`
   specifically, where the lit cube makes the effect immediately
   visible. Verified with real interaction, not just layout: clicked
   "Dramatic (low ambient)" and watched the cube's lit/shadowed
@@ -3264,7 +3264,7 @@ own intro for the discipline expected).
     end up calling internally. Verified with real screenshots: a
     sequence of clicks across the full track correctly moves the
     thumb to each clicked position, and a full regression pass (
-    checkbox, radio, tabs, and `kke_demo`'s marketplace) confirmed
+    checkbox, radio, tabs, and `khy_demo`'s marketplace) confirmed
     nothing else broke from a fix living in shared `UiModule` code.
 - ~~**Marketplace card text running together unformatted**~~ Fixed —
   and there was already an honest comment in the code flagging this
@@ -3283,7 +3283,7 @@ own intro for the discipline expected).
   Confirmed — and it found a real bug on the very first real run, not a
   clean pass. The "Headless smoke test" step failed with "Process
   completed with exit code 124" despite that step's own script being
-  written specifically to treat 124 (from `timeout 8 ./kke_demo`) as
+  written specifically to treat 124 (from `timeout 8 ./khy_demo`) as
   success. Root cause, confirmed by reproducing it locally under the
   exact same `bash -e` GitHub Actions uses: errexit aborts a script
   immediately when a bare command on its own line returns non-zero —
@@ -3370,7 +3370,7 @@ own intro for the discipline expected).
   software-rendered, single-core environment.
 - **`vkGetProfilerFrameDataEXT` into `StatsModule` and spdlog** — see
   "GPU profiler (VulkanProfiler) integration." Written and functional
-  in structure, but disabled behind `KKE_QUERY_GPU_PROFILER_DATA` after
+  in structure, but disabled behind `KHY_QUERY_GPU_PROFILER_DATA` after
   a real, diagnosed crash inside the layer's own code when calling it
   from application code in this (lavapipe) environment. Re-enabling on
   real hardware or a newer layer version is a one-line change away.
@@ -3444,7 +3444,7 @@ own intro for the discipline expected).
   fields in `game.json` are recorded but not validated against what the
   running engine build actually provides.
 - **Dynamic multi-game builds** — CMake currently hardcodes one
-  `add_subdirectory(games/kke_demo_game)`; scanning a `games/` directory
+  `add_subdirectory(games/khy_demo_game)`; scanning a `games/` directory
   and building whatever's found is separate, unstarted work from
   `MarketplaceIndex` scanning it at runtime.
 - **Marketplace sandboxing — the most important open item on this whole
@@ -3554,7 +3554,7 @@ third-party content — see "Game folder convention & marketplace"'s
 sandboxing caveat above; scripted (not compiled) game folders are the
 realistic route to that, not a smaller version of what exists today.
 When that binding layer gets built, its errors should surface through
-`kke::EngineError` (see "Clear errors for scripters" above) — that
+`khy::EngineError` (see "Clear errors for scripters" above) — that
 plumbing already exists and is verified, specifically so this doesn't
 need its own error-reporting mechanism invented later.
 

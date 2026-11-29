@@ -1,7 +1,7 @@
 #include "Mountains.h"
 
-#include "kke/DataFile.h"
-#include "kke/Concat.h"
+#include "khy/DataFile.h"
+#include "khy/Concat.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -15,8 +15,8 @@ namespace {
 bool number(const nlohmann::json& j, const char* key, float lo, float hi, float& out, std::vector<std::string>& problems) {
     const auto it = j.find(key);
     if (it == j.end()) return false;
-    // Any spelling: YAML keeps "0.900000" or "-.5" as text (kke/DataFile.h, task 160).
-    const std::optional<double> n = kke::datafile::numberOf(*it);
+    // Any spelling: YAML keeps "0.900000" or "-.5" as text (khy/DataFile.h, task 160).
+    const std::optional<double> n = khy::datafile::numberOf(*it);
     if (!n) {
         problems.push_back(std::string(key) + " should be a number, not " + it->dump());
         return false;
@@ -46,12 +46,12 @@ bool mountainFromJson(const nlohmann::json& j, Mountain& out, std::vector<std::s
         if (std::find_if(std::begin(kKeys), std::end(kKeys), [&key](const char* k) { return key == k; }) == std::end(kKeys))
             problems.push_back("unknown key \"" + key + "\" (ignored)");
     }
-    out.name = kke::datafile::text(j, "name", out.name);
-    out.about = kke::datafile::text(j, "about", out.about);
-    out.mood = kke::datafile::text(j, "mood", out.mood);
+    out.name = khy::datafile::text(j, "name", out.name);
+    out.about = khy::datafile::text(j, "about", out.about);
+    out.mood = khy::datafile::text(j, "mood", out.mood);
     float v = 0.0f;
     if (number(j, "order", -1000.0f, 1000.0f, v, problems)) out.order = static_cast<int>(v);
-    kke::ClimbWallDesc& d = out.desc;
+    khy::ClimbWallDesc& d = out.desc;
     if (number(j, "seed", 0.0f, 1.0e9f, v, problems)) d.seed = static_cast<uint32_t>(v);
     number(j, "height", 6.0f, 80.0f, d.height, problems);
     if (number(j, "ledges", 0.0f, 8.0f, v, problems)) d.ledges = static_cast<int>(v);
@@ -64,8 +64,8 @@ bool mountainFromJson(const nlohmann::json& j, Mountain& out, std::vector<std::s
     // Longer than an arm span and the line isn't climbable any more.
     number(j, "step", 0.6f, 1.3f, d.routeStep, problems);
     if (const auto it = j.find("medals"); it != j.end()) {
-        if (it->is_array() && it->size() == 3 && std::all_of(it->begin(), it->end(), [](const nlohmann::json& m) { return kke::datafile::isNumber(m); })) {
-            for (int i = 0; i < 3; ++i) out.medals[i] = std::max(0.0f, kke::datafile::as<float>((*it)[static_cast<size_t>(i)]));
+        if (it->is_array() && it->size() == 3 && std::all_of(it->begin(), it->end(), [](const nlohmann::json& m) { return khy::datafile::isNumber(m); })) {
+            for (int i = 0; i < 3; ++i) out.medals[i] = std::max(0.0f, khy::datafile::as<float>((*it)[static_cast<size_t>(i)]));
             if (!(out.medals[0] <= out.medals[1] && out.medals[1] <= out.medals[2]))
                 problems.push_back("medals should go gold, silver, bronze (fastest first)");
         } else {
@@ -84,18 +84,18 @@ std::vector<Mountain> loadMountains(const std::filesystem::path& folder, std::ve
         return out;
     }
     // One mountain per name: pebble_hill.yaml and pebble_hill.json are the
-    // same mountain (the newest wins, kke::datafile says so).
+    // same mountain (the newest wins, khy::datafile says so).
     std::vector<std::string> stems;
     for (const auto& entry : std::filesystem::directory_iterator(folder, ec)) {
-        if (!entry.is_regular_file() || !kke::datafile::formatOf(entry.path())) continue;
+        if (!entry.is_regular_file() || !khy::datafile::formatOf(entry.path())) continue;
         const std::string stem = entry.path().stem().string();
         if (std::find(stems.begin(), stems.end(), stem) == stems.end()) stems.push_back(stem);
     }
     for (const std::string& stem : stems) {
-        kke::datafile::Loaded loaded;
+        khy::datafile::Loaded loaded;
         std::string error;
-        if (!kke::datafile::load(folder, stem, loaded, &error)) {
-            problems.push_back(kke::concat(stem, ": ", error));
+        if (!khy::datafile::load(folder, stem, loaded, &error)) {
+            problems.push_back(khy::concat(stem, ": ", error));
             continue;
         }
         Mountain m;

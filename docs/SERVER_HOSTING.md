@@ -26,9 +26,9 @@ or PlayFab, so **our relay and directory are programs anyone can run**.
 ## Run one
 
 ```sh
-./tools/kke_server                                   # server.json in the folder you start it from, or defaults
-./tools/kke_server --name "Kees's world" --port 27960 --password hunter2 --max-players 16
-KKE_SERVER_NAME="Kees's world" ./tools/kke_server    # same, as environment (Docker)
+./tools/khy_server                                   # server.json in the folder you start it from, or defaults
+./tools/khy_server --name "Kees's world" --port 27960 --password hunter2 --max-players 16
+KHY_SERVER_NAME="Kees's world" ./tools/khy_server    # same, as environment (Docker)
 ```
 
 ```sh
@@ -36,7 +36,7 @@ docker compose -f build-setup/docker/server/docker-compose.yml up -d   # docs be
 ```
 
 Settings come from, later winning: built-in defaults, `server.json`,
-`KKE_SERVER_*` environment variables, command-line flags. The server
+`KHY_SERVER_*` environment variables, command-line flags. The server
 prints what it ended up with (the password as `***`) and every problem it
 found in the file, with the line to fix, and refuses to start on a
 setting it can't use rather than guessing.
@@ -44,7 +44,7 @@ setting it can't use rather than guessing.
 ```json
 {
   "name": "Kees's world",
-  "game": "kke",
+  "game": "khy",
   "port": 27960,
   "maxPlayers": 16,
   "password": "",
@@ -64,21 +64,21 @@ setting it can't use rather than guessing.
 }
 ```
 
-Every setting also has a variable (`KKE_SERVER_NAME`, `_GAME`, `_PORT`,
+Every setting also has a variable (`KHY_SERVER_NAME`, `_GAME`, `_PORT`,
 `_MAX_PLAYERS`, `_PASSWORD`, `_MOTD`, `_ROLES` as `a,b`, `_SCENE`,
 `_SAVE_DIR`, `_DIRECTORIES`, `_DIRECTORY_PORT`, `_PUBLIC`,
-`_CLIENT_SCORES`, `_FOG_OF_WAR`, `_STORAGE`, `_BACKUPS`, `_BACKUP_MINUTES`, `_WORLD_SAVE`, `_RETURN_PLAYERS`) and a flag (`./tools/kke_server --help`). `KKE_SERVER_CONFIG`
+`_CLIENT_SCORES`, `_FOG_OF_WAR`, `_STORAGE`, `_BACKUPS`, `_BACKUP_MINUTES`, `_WORLD_SAVE`, `_RETURN_PLAYERS`) and a flag (`./tools/khy_server --help`). `KHY_SERVER_CONFIG`
 or `--config` picks another file. For the `physics` role the models of the
-scene come from the asset folder (`KKE_ASSETS_DIR`, as for the games).
+scene come from the asset folder (`KHY_ASSETS_DIR`, as for the games).
 
 Players join with the game's Network panel (address and password, or a
 click in its **Internet servers** list, see below) or
-`KKE_NET=join:ADDRESS KKE_NET_PASSWORD=...`. A dedicated server has no
+`KHY_NET=join:ADDRESS KHY_NET_PASSWORD=...`. A dedicated server has no
 player of its own, so all `maxPlayers` slots are for players. It may be
 up to 254; past a few dozen, put players in groups (docs/SCRIPTING.md
 "Groups") so each is sent only its own court or room.
 
-Console (stdin, or `docker attach kke-server`): `help`, `status`,
+Console (stdin, or `docker attach khy-server`): `help`, `status`,
 `players`, `kick <id|name> [reason]`, `ban <id|name|address> [reason]`,
 `unban <name|address>`, `bans`, `admin <name>`, `allow <name>`,
 `say <text>`, `mute <id|name>`, `unmute <id|name>` (voice), `top [board]`,
@@ -115,7 +115,7 @@ by many game servers):
   script survives restarts and lands in the backups.
 
 - **The world** (`"worldSave": true`, the default; `--no-world-save` or
-  `KKE_SERVER_WORLD_SAVE=false` turns it off). The server saves it
+  `KHY_SERVER_WORLD_SAVE=false` turns it off). The server saves it
   without any script asking: every minute, on `save`, and on stop. That
   covers what the scripts spawned and is still there, where it lies and
   how it moves, and for a breakable the bonds that broke and where its
@@ -158,7 +158,7 @@ settings; a server runs any mix.
 | `relay` | Join codes: servers register and get a short code; players type it; the relay introduces them for a hole punch and passes packets on when that fails. Anyone can run one | built (#44) |
 | `crashes` | Keeps the crash reports (and Windows minidumps) games send when their players opted in, in `saveDir/crashes/<day>/<player>/`; limits per file and in all (`"crashes": {"maxFileKB", "maxTotalMB"}`). Never passed on to other players (docs/CRASH_REPORTS.md "A server for them") | built |
 | `relay` matchmaking | The relay also pairs players who queue for a match, close ratings first; seat 0 hosts and gets a join code, the others join it ("Matchmaking" below) | built (F58) |
-| `rollback` / `lockstep` | Rollback runs peer to peer on the players' machines (kke/net/RollbackLink.h): no server role needed. Lockstep (RTS) | rollback built (F55); lockstep planned |
+| `rollback` / `lockstep` | Rollback runs peer to peer on the players' machines (khy/net/RollbackLink.h): no server role needed. Lockstep (RTS) | rollback built (F55); lockstep planned |
 | `persistence` | Players, leaderboards and the world in the store, backups on a schedule: every server does it ("Saves" below) | built (#45) |
 
 The `players`, `physics`, `leaderboard`, `scripts` and `crashes` roles share the
@@ -178,7 +178,7 @@ an edited input or a run in another setup is rejected and kept in
 "roles": ["players", "leaderboard"],
 "verify": {
   "command": ["/opt/game/racing"],
-  "env": { "KKE_SKIP_INTRO": "1" },
+  "env": { "KHY_SKIP_INTRO": "1" },
   "jobs": 2,
   "timeoutSeconds": 300,
   "maxReplayKB": 2048,
@@ -192,8 +192,8 @@ an edited input or a run in another setup is rejected and kept in
 ```
 
 - `command` is the game, the same build and data the players have (a
-  replay only plays back on its own build). The server adds `KKE_REPLAY`
-  and `KKE_REPLAY_VERIFY` to its environment. A server without a GPU
+  replay only plays back on its own build). The server adds `KHY_REPLAY`
+  and `KHY_REPLAY_VERIFY` to its environment. A server without a GPU
   runs it on Mesa's software Vulkan (lavapipe: `VK_ICD_FILENAMES` in
   `env`); verify mode draws one frame in 60.
 - `score` is the claim that holds the score, times `scale` (seconds to
@@ -208,12 +208,12 @@ an edited input or a run in another setup is rejected and kept in
 - Verifying needs a Linux or macOS server for now.
 
 Games send a run as `kEventRunUpload` parts (`splitRun`,
-kke/server/Leaderboard.h; a new upload number for each run, at most
+khy/server/Leaderboard.h; a new upload number for each run, at most
 `kRunPartsPerSecond` parts a second, since a server drops a player's
 events past 60 a second; a run whose parts stop coming for 30 s is
 refused with how many went missing) and get a
 `RunResult` back: queued, then verified (score and place) or rejected
-(why). A game uses `kke::server::RunSender` (kke/server/RunSender.h): its own
+(why). A game uses `khy::server::RunSender` (khy/server/RunSender.h): its own
 connection, so an offline game can send a time trial; `update()` each
 frame, `statusText()` for the player. Racing's "send your time" is the
 example (games/racing/README.md "Verified times"). A game must never
@@ -221,18 +221,18 @@ send while a replay plays (`Application::replaying()`), or the server's
 own verify would send the run again. To send a saved replay by hand:
 
 ```sh
-kke_send_run localhost:27960 kompas-oval-3 run.kkereplay --name Kees --game racing
+khy_send_run localhost:27960 kompas-oval-3 run.khyreplay --name Kees --game racing
 # queued: the server is verifying the run
 # verified: 37683 on kompas-oval-3, place 1
 ```
 
 ## Browser players
 
-A `kke_server` also takes players whose game runs in a web browser
+A `khy_server` also takes players whose game runs in a web browser
 (docs/WEB.md): beside ENet on UDP `port` it listens for WebSocket on TCP
 `port`, and they play in the same game as everyone else
 (NETWORKING.md "Browser players"). Open TCP `port` as well as UDP, or turn
-it off with `--no-browsers` (`"browsers": false`, `KKE_SERVER_BROWSERS=0`).
+it off with `--no-browsers` (`"browsers": false`, `KHY_SERVER_BROWSERS=0`).
 
 A page served over https (itch.io, your own site) may only open `wss://`,
 which needs a certificate. Put a web server that has one in front of the
@@ -254,20 +254,20 @@ LAN party, `web/serve.py`) join `ws://server:27960/` directly.
 
 Like Core Keeper's Game ID: the server gets a short code, players type it,
 and nobody opens a port on their router. The difference: the **relay** that
-makes it work is a `kke_server` role anyone can run (a friend with a VPS,
+makes it work is a `khy_server` role anyone can run (a friend with a VPS,
 a community, a studio), not a Steam or PlayFab service.
 
 ```sh
-./tools/kke_server --roles relay                                   # on a machine with open UDP 27970-28034
-./tools/kke_server --name "Kees's world" --relay relay.example.org # at home: prints "join code K7M-Q2P@relay.example.org"
+./tools/khy_server --roles relay                                   # on a machine with open UDP 27970-28034
+./tools/khy_server --name "Kees's world" --relay relay.example.org # at home: prints "join code K7M-Q2P@relay.example.org"
 ```
 
 Players type `K7M-Q2P@relay.example.org` in the Multiplayer panel's
 Address box (or just `K7M-Q2P` when their game has the relay set:
-`KKE_NET_RELAY`, or the game's own default), or `KKE_NET=join:K7M-Q2P@relay.example.org`.
+`KHY_NET_RELAY`, or the game's own default), or `KHY_NET=join:K7M-Q2P@relay.example.org`.
 A game that hosts gets a code the same way when a relay is set.
 
-What happens (`kke/net/Relay.h`, `kke/server/RelayService.h`):
+What happens (`khy/net/Relay.h`, `khy/server/RelayService.h`):
 
 1. The server registers with the relay from its game socket every 10 s.
    The relay answers with a code and remembers where the server's
@@ -292,9 +292,9 @@ relays you (or your community) run.
 
 | Setting | Variable | Flag | Meaning |
 |---|---|---|---|
-| `relay` | `KKE_SERVER_RELAY` | `--relay HOST[:PORT]` | get a join code from this relay |
-| `relayPort` | `KKE_SERVER_RELAY_PORT` | `--relay-port N` | the relay role's port (27970) |
-| `relaySlots` | `KKE_SERVER_RELAY_SLOTS` | `--relay-slots N` | players relayed at once, one UDP port each above `relayPort` (64) |
+| `relay` | `KHY_SERVER_RELAY` | `--relay HOST[:PORT]` | get a join code from this relay |
+| `relayPort` | `KHY_SERVER_RELAY_PORT` | `--relay-port N` | the relay role's port (27970) |
+| `relaySlots` | `KHY_SERVER_RELAY_SLOTS` | `--relay-slots N` | players relayed at once, one UDP port each above `relayPort` (64) |
 
 Console: `code` shows the join code. A relay's `status` shows how many
 servers it knows and how many players it is relaying.
@@ -330,11 +330,11 @@ join it like any code (a hole punch, or through the relay). The match
 itself is then an ordinary hosted game or rollback match.
 
 ```sh
-./tools/kke_server --roles relay        # join codes and matchmaking, UDP 27970
+./tools/khy_server --roles relay        # join codes and matchmaking, UDP 27970
 ```
 
-In a game, `kke::net::RollbackOnline::findMatch(name, rating)` does it
-all; `kke::net::MatchSearch` (kke/net/Matchmaking.h) is the player's side
+In a game, `khy::net::RollbackOnline::findMatch(name, rating)` does it
+all; `khy::net::MatchSearch` (khy/net/Matchmaking.h) is the player's side
 for other kinds of games. games/rollback_fight has a Find a match button.
 
 | Datagram | From → to | Carries |
@@ -357,10 +357,10 @@ after 5 s with "no answer from the matchmaker".
 The `scripts` role runs a game's server scripts with no GPU, as the
 player who hosts a game runs them in theirs (docs/SCRIPTING.md). Put the
 game's `scripts/` folder next to the server, or point `"scripts"`
-(`KKE_SERVER_SCRIPTS`, `--scripts DIR`) at it:
+(`KHY_SERVER_SCRIPTS`, `--scripts DIR`) at it:
 
 ```sh
-./tools/kke_server --roles players,scripts,leaderboard --scripts games/my_game/scripts --scene scenes/arena.json
+./tools/khy_server --roles players,scripts,leaderboard --scripts games/my_game/scripts --scene scenes/arena.json
 ```
 
 - **Which files**: `sv_*.lua` and `sh_*.lua`, in name order. Other
@@ -369,7 +369,7 @@ game's `scripts/` folder next to the server, or point `"scripts"`
   `physics` role); without one the world is empty and scripts build
   their own floor. It steps 60 times a second; players are capsules in
   it, so they push what scripts spawn.
-- **What they can use**: `hook`, `timer`, `shared`, `Vec`, `kke.*`,
+- **What they can use**: `hook`, `timer`, `shared`, `Vec`, `khy.*`,
   `physics.*` (bodies are replicated: every player builds a copy, moving
   ones travel in snapshots, late joiners get the ones still there),
   `net.*` (`role()` is `"server"`; `send(name, data [, player])` to
@@ -402,9 +402,9 @@ game's `scripts/` folder next to the server, or point `"scripts"`
 -- sv_race.lua: the server times the race, so nobody can post a fake time.
 local started = {}
 hook.Add("NetMessage", "race", function(name, data, from)
-    if name == "start" then started[from] = kke.time() end
+    if name == "start" then started[from] = khy.time() end
     if name == "finish" and started[from] then
-        local ms = math.floor((kke.time() - started[from]) * 1000)
+        local ms = math.floor((khy.time() - started[from]) * 1000)
         server.score("race", from, ms)
         net.send("time", { ms = ms }, from)
         started[from] = nil
@@ -413,7 +413,7 @@ end)
 ```
 
 **Leaderboards from a game**: the messages are game events
-(`kke/server/Leaderboard.h`). Send `kEventLeaderboardQuery` with
+(`khy/server/Leaderboard.h`). Send `kEventLeaderboardQuery` with
 `encode(LeaderboardQuery{"race", 10})`; the answer comes back to you alone
 as `kEventLeaderboardReply` (`decodeLeaderboardReply`). A
 `kEventLeaderboardSubmit` from a player counts only on a server with
@@ -425,7 +425,7 @@ Why roles and not one big server: a phone game's leaderboard shouldn't
 need a physics world, a 64-player sandbox may want physics on one box and
 chat and leaderboards on another, and a jam game wants all of it in the
 same process on the host's PC. The same code runs in the game (host a
-game = client + server in one process, as today), in `kke_server`, and in
+game = client + server in one process, as today), in `khy_server`, and in
 Docker.
 
 ## Servers helping each other
@@ -441,7 +441,7 @@ Docker.
   directory over WebSocket on TCP 27950 (open both UDP and TCP 27950;
   `--no-browsers` turns the TCP side off) and can only pick servers that
   take browser players. Which directory: the game sets
-  `NetModule::directories`, or `KKE_DIRECTORIES=host:port[,host:port]`;
+  `NetModule::directories`, or `KHY_DIRECTORIES=host:port[,host:port]`;
   the player can type another. The default list is empty: no Khymera-run
   service is required.
 - **Shared leaderboard**: several game servers post to one leaderboard
@@ -468,7 +468,7 @@ On each game server:
 - The game server links as `service:<its name>` and sends the key. A wrong
   key is refused and logged on both sides; the key itself is never
   logged or shown by `describe`. Keep it in `server.json` or in
-  `KKE_SERVER_SERVICE_KEY`, not on the command line.
+  `KHY_SERVER_SERVICE_KEY`, not on the command line.
 - Every score that goes on the game server's boards (`server.score` from
   its scripts, or a player's score when `clientScores` is on) goes on to
   the shared board. While the link is down, up to 1000 scores wait and go
@@ -534,13 +534,13 @@ Designed in from the first piece; hardened as the parts grow.
 
 ## Docker
 
-`build-setup/docker/server/Dockerfile` builds a small image with only `kke_server`
+`build-setup/docker/server/Dockerfile` builds a small image with only `khy_server`
 and the few libraries it links (no GPU, no X). From the repo root:
 
 ```sh
 docker compose -f build-setup/docker/server/docker-compose.yml up -d     # build and start
 docker compose -f build-setup/docker/server/docker-compose.yml logs -f   # watch
-docker attach kke-server                                     # console; Ctrl+P Ctrl+Q leaves it running
+docker attach khy-server                                     # console; Ctrl+P Ctrl+Q leaves it running
 docker compose -f build-setup/docker/server/docker-compose.yml down      # stop cleanly
 ```
 
@@ -549,18 +549,18 @@ variables, keeps everything in `build-setup/docker/server/data` (`server.json` t
 read too), and has a commented-out `directory` service for your own
 server list, and a commented-out `relay` service. Open UDP and TCP 27960 on the
 router or firewall for players from outside (27950 UDP and TCP for a directory,
-27970-28034 UDP and TCP 27970 for a relay), or skip that with a join code (`KKE_SERVER_RELAY`).
+27970-28034 UDP and TCP 27970 for a relay), or skip that with a join code (`KHY_SERVER_RELAY`).
 
 Several servers on one machine: copy the service, change the name, the
 host port and the data folder. A directory is the same image with
-`KKE_SERVER_ROLES=directory`.
+`KHY_SERVER_ROLES=directory`.
 
 ## Status
 
 | Part | Issue | Status |
 |---|---|---|
 | Design (this page) | #41 | done |
-| `kke_server`: headless, config file + env + flags, password, access file, console, clean stop | #42 | built |
+| `khy_server`: headless, config file + env + flags, password, access file, console, clean stop | #42 | built |
 | Roles `physics` (scene collision, move checks), `leaderboard`, `directory` | #42 | built |
 | Docker image + compose | #42 | built |
 | Directory list in the game's Network panel | #42 | built |

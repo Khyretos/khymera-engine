@@ -1,9 +1,9 @@
 // Real fracture for RigidBreakables (Options::fracture, task 144): the
 // pieces round a hit are cut with a pattern placed on the hit
-// (kke/ImpactFracture.h; Müller et al. 2013), sized by the hit (Hahn and
+// (khy/ImpactFracture.h; Müller et al. 2013), sized by the hit (Hahn and
 // Wojtan 2016), and bonded where they touch.
-#include "kke/RigidBreakables.h"
-#include "kke/Profiler.h"
+#include "khy/RigidBreakables.h"
+#include "khy/Profiler.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -14,7 +14,7 @@
 #include <map>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -68,7 +68,7 @@ std::vector<uint32_t> RigidBreakables::cutChunk(Object& o, uint32_t c, const Imp
                          t / 3 < parent.crackFaceNeighbour.size() ? parent.crackFaceNeighbour[t / 3] : c });
     if (tris.size() < 4) return {};
     // Its solid: exact when it is convex (every corner behind every face's
-    // plane: a piece cut exactly, kke::StructureOptions::exact), otherwise
+    // plane: a piece cut exactly, khy::StructureOptions::exact), otherwise
     // Müller's 26-dop round its corners (a voxel piece).
     std::vector<glm::vec3> pts;
     std::vector<glm::vec4> planes;
@@ -803,4 +803,4 @@ void RigidBreakables::clearCracks(ObjectId id) {
     ++it->second.version;
 }
 
-} // namespace kke
+} // namespace khy

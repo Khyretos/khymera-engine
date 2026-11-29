@@ -1,11 +1,11 @@
 #include "CommandHud.h"
 
-#include "kke/Application.h"
-#include "kke/Log.h"
-#include "kke/RmlTextSafety.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/UiModule.h"
-#include "kke/ui/Page.h"
+#include "khy/Application.h"
+#include "khy/Log.h"
+#include "khy/RmlTextSafety.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/UiModule.h"
+#include "khy/ui/Page.h"
 
 #include <algorithm>
 #include <cmath>
@@ -23,11 +23,11 @@ std::string px(float v) {
 
 } // namespace
 
-CommandHud::CommandHud(kke::Application& app) : m_app(app) {}
+CommandHud::CommandHud(khy::Application& app) : m_app(app) {}
 
 CommandHud::~CommandHud() = default;
 
-namespace ui = kke::ui;
+namespace ui = khy::ui;
 
 namespace {
 
@@ -85,7 +85,7 @@ bool CommandHud::build(const std::string& title) {
         if (!args.empty() && onButton) onButton(args[0].asInt());
     });
     if (!m_page->load("ui/command_hud.rml")) {
-        kke::log::get("CommandHud")->warn("could not load ui/command_hud.rml");
+        khy::log::get("CommandHud")->warn("could not load ui/command_hud.rml");
         return false;
     }
     m_page->show();
@@ -93,13 +93,13 @@ bool CommandHud::build(const std::string& title) {
 }
 
 bool CommandHud::touch() const {
-    const kke::InputModule* in = m_app.getModule<kke::InputModule>();
-    return in && in->promptStyle() == kke::PromptStyle::Touch;
+    const khy::InputModule* in = m_app.getModule<khy::InputModule>();
+    return in && in->promptStyle() == khy::PromptStyle::Touch;
 }
 
 std::string CommandHud::prompts(const std::string& text) const {
-    const kke::InputModule* in = m_app.getModule<kke::InputModule>();
-    return in ? in->promptText(text) : kke::escapeRmlText(text);
+    const khy::InputModule* in = m_app.getModule<khy::InputModule>();
+    return in ? in->promptText(text) : khy::escapeRmlText(text);
 }
 
 void CommandHud::setButtons(std::vector<Button> buttons) {
@@ -163,7 +163,7 @@ void CommandHud::toast(const std::string& text, float seconds) {
 void CommandHud::update(const CommandInput::Frame& in, float dt) {
     if (!m_page || !m_page->loaded()) return;
     // Window points -> the UI's pixels (the UI covers the screen's safe area).
-    const kke::UiModule* ui = m_app.getModule<kke::UiModule>();
+    const khy::UiModule* ui = m_app.getModule<khy::UiModule>();
     const float scale = m_app.window().pixelsPerPoint();
     auto toUi = [&](glm::vec2 points) { return ui ? ui->toContext(points) : points * scale; };
     m_page->setClass("root", "touch", touch());
@@ -191,7 +191,7 @@ void CommandHud::update(const CommandInput::Frame& in, float dt) {
         set(m_wheelLeft, px(c.x), "wheel_left");
         set(m_wheelTop, px(c.y), "wheel_top");
         // Items on a ring around the centre (the wheel's own directions).
-        kke::RadialMenu ring(static_cast<int>(m_wheel.size()));
+        khy::RadialMenu ring(static_cast<int>(m_wheel.size()));
         const float radius = 120.0f * scale;
         std::vector<Item> items;
         for (size_t i = 0; i < m_wheel.size(); ++i) {

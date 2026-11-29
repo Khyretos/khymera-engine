@@ -9,7 +9,7 @@ itself (the data-bench kit in the plan measures this).
 So the engine keeps both:
 
 - **The text file is the source.** You edit it, commit it, review it.
-- **The baked file (`.kkb`) is a cache.** `kke_bakedata` writes it beside the
+- **The baked file (`.kkb`) is a cache.** `khy_bakedata` writes it beside the
   text, and the engine reads it instead whenever it is still up to date.
 
 Scenes are baked so far. Other data kinds will follow the same pattern.
@@ -17,8 +17,8 @@ Scenes are baked so far. Other data kinds will follow the same pattern.
 ## Baking
 
 ```sh
-kke_bakedata scenes games            # bake every scene under these folders
-kke_bakedata --check scenes games    # exit 1 when a .kkb is missing or stale
+khy_bakedata scenes games            # bake every scene under these folders
+khy_bakedata --check scenes games    # exit 1 when a .kkb is missing or stale
 ```
 
 `forest.scene.json` (or `.yml` / `.yaml`) becomes `forest.scene.kkb`. The tool
@@ -41,7 +41,7 @@ scene that would fail to load also fails to bake.
 | neither | an error naming the file |
 
 "That exact text" means each `.kkb` stores `hash64` of the text it was baked
-from (`kke/Hash.h`). Editing the text by hand therefore can never be
+from (`khy/Hash.h`). Editing the text by hand therefore can never be
 hidden by an old bake. Touching a file without changing it doesn't matter.
 
 Pass a `SceneFile::LoadInfo*` to `load` to learn which file was used and

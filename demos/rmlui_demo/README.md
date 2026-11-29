@@ -21,7 +21,7 @@ own base theme.
 ## Run it
 
 The executable is `rmlui_demo` ([CMakeLists.txt](CMakeLists.txt)). It is
-always built: no `KKE_ENABLE_*` option guards it in the root
+always built: no `KHY_ENABLE_*` option guards it in the root
 `CMakeLists.txt`, and the `default` preset includes it
 ([docs/BUILDING.md](../../docs/BUILDING.md)).
 
@@ -31,17 +31,17 @@ cd build/bin
 ./demos/rmlui_demo
 ```
 
-Start it from anywhere (`./kke demo rmlui` in `build/bin`): the documents
+Start it from anywhere (`./khy demo rmlui` in `build/bin`): the documents
 are loaded from `ui/` in the runtime folder (`bin/runtime/`), and the
 fonts from `assets/fonts/` there.
 
 | Environment variable | What it does |
 |---|---|
-| `KKE_SKIP_INTRO=1` | Skips the engine's logo intro (developer builds). |
-| `KKE_SHOWCASE_START=<screen>` | Opens straight on one screen: `menu`, `settings`, `input`, `inventory`, `hud`, `dialog` or `loading`. Handy when you work on one `.rml` file, and for screenshots. |
-| `KKE_UI_ROOT=<folder>` | Loads the documents from another folder instead of `ui/`. Point it at the source folder (`KKE_UI_ROOT=ui ./demos/rmlui_demo`) and your `.rcss` edits show up when you press F5, without a rebuild. |
-| `KKE_VIRTUAL_INPUT=pad` (or `hosas,pad`, ...) | Attaches virtual controllers, so the Input screen has something to show without hardware ([docs/INPUT.md](../../docs/INPUT.md) "Testing without hardware"). |
-| `KKE_PROMPT_STYLE=xbox` (etc.) | Forces the button-prompt style. This demo does not show prompts yet (see "Button prompts" below). |
+| `KHY_SKIP_INTRO=1` | Skips the engine's logo intro (developer builds). |
+| `KHY_SHOWCASE_START=<screen>` | Opens straight on one screen: `menu`, `settings`, `input`, `inventory`, `hud`, `dialog` or `loading`. Handy when you work on one `.rml` file, and for screenshots. |
+| `KHY_UI_ROOT=<folder>` | Loads the documents from another folder instead of `ui/`. Point it at the source folder (`KHY_UI_ROOT=ui ./demos/rmlui_demo`) and your `.rcss` edits show up when you press F5, without a rebuild. |
+| `KHY_VIRTUAL_INPUT=pad` (or `hosas,pad`, ...) | Attaches virtual controllers, so the Input screen has something to show without hardware ([docs/INPUT.md](../../docs/INPUT.md) "Testing without hardware"). |
+| `KHY_PROMPT_STYLE=xbox` (etc.) | Forces the button-prompt style. This demo does not show prompts yet (see "Button prompts" below). |
 
 The demo can write two files in the runtime folder (`bin/runtime/`): `settings.json`
 (the Settings screen's "Apply & save", via `SettingsModule`) and
@@ -144,16 +144,16 @@ UI, with enough fake game state behind it to feel real.
 [main.cpp](src/main.cpp) builds the application in this order:
 
 ```cpp
-auto& camera = app.addModule<kke::OrbitCameraModule>(/*distance=*/9.0f, /*pitch=*/-0.35f, /*yaw=*/-0.6f, glm::vec3(0.0f, 0.6f, 0.0f));
+auto& camera = app.addModule<khy::OrbitCameraModule>(/*distance=*/9.0f, /*pitch=*/-0.35f, /*yaw=*/-0.6f, glm::vec3(0.0f, 0.6f, 0.0f));
 camera.setAutoOrbit(true, 6.0f);
-app.addModule<kke_demo::BackdropModule>();
-app.addModule<kke::InputModule>("input.json");
-app.addModule<kke::UiModule>();
-app.addModule<kke::SettingsModule>("settings.json");
-app.addModule<kke_demo::InputScreen>();
-app.addModule<kke_demo::ShowcaseModule>();
-app.addModule<kke::DebugControlModule>();
-app.addModule<kke::StatsModule>();
+app.addModule<khy_demo::BackdropModule>();
+app.addModule<khy::InputModule>("input.json");
+app.addModule<khy::UiModule>();
+app.addModule<khy::SettingsModule>("settings.json");
+app.addModule<khy_demo::InputScreen>();
+app.addModule<khy_demo::ShowcaseModule>();
+app.addModule<khy::DebugControlModule>();
+app.addModule<khy::StatsModule>();
 ```
 
 It also sets the `studio` mood (a calm, neutral lighting preset from
@@ -353,14 +353,14 @@ tester whose values really do change every frame.
 `{{ m.text }}`. RmlUi inserts data-bound text as a text node, so typing
 `<b>markup</b>` shows the tags literally. The first chat line invites you
 to try. If you ever build RML strings from player text yourself, escape
-them with `kke/RmlTextSafety.h` (the comment in `sendChat()` points
+them with `khy/RmlTextSafety.h` (the comment in `sendChat()` points
 there).
 
 ### Settings that change the engine
 
 `buildSettingsModel()` binds the controls straight to the live
-`kke::EngineSettings` owned by `SettingsModule`
-([kke/modules/SettingsModule.h](../../engine/include/kke/modules/SettingsModule.h)):
+`khy::EngineSettings` owned by `SettingsModule`
+([khy/modules/SettingsModule.h](../../engine/include/khy/modules/SettingsModule.h)):
 
 ```cpp
 c.Bind("fullscreen", &s.graphics.fullscreen);
@@ -396,7 +396,7 @@ reads and which a controller could not edit: BUG-066.)
 
 [InputScreen.cpp](src/InputScreen.cpp) is a module of its own because it is
 a complete tool: a device tester and the bindings editor for
-`kke::InputModule` ([docs/INPUT.md](../../docs/INPUT.md)).
+`khy::InputModule` ([docs/INPUT.md](../../docs/INPUT.md)).
 
 - **Actions to test.** `defineGameActions()` defines the standard
   character actions (`InputModule::defineCharacterActions`: move, look,
@@ -415,7 +415,7 @@ a complete tool: a device tester and the bindings editor for
 - **Capture.** "+ Add" calls `startCapture()`, which asks `InputDevices`
   to listen and turns the `game` and `ui` contexts off, so nothing else
   reacts while you press things. `frameStart()` notices when the capture
-  ends and `finishCapture()` builds a `kke::Binding`: a stick captured
+  ends and `finishCapture()` builds a `khy::Binding`: a stick captured
   for a 2D action binds both of its axes, mouse motion or gyro binds x and
   y as two bindings, an axis for a 1D action gets a 0.08 dead zone.
 - **Editing.** `cycle_trigger` steps a binding through press, hold, tap,
@@ -546,7 +546,7 @@ there is no on-screen keyboard yet.
 The engine has a `<prompt>` element that shows the right button picture
 for the device the player is using and changes by itself when they
 switch (`<prompt action="jump" label="Jump"/>`; see
-[kke/modules/UiModule.h](../../engine/include/kke/modules/UiModule.h) and
+[khy/modules/UiModule.h](../../engine/include/khy/modules/UiModule.h) and
 [docs/INPUT.md](../../docs/INPUT.md) "Button prompts"). **This demo does
 not use it yet**: its hints are written as keyboard keycaps (`.keycap` in
 `theme.rcss`, for example "Press 1 to 6" on the HUD and the Esc / F1 / F5
@@ -630,19 +630,19 @@ cast a shadow (it is skipped in `renderShadow()`).
 | Loading speed | `updateLoading()` | `14 + 10 * sin(step * 2.1)` percent per second | Uneven speed per step, like a real load. |
 | Tip rotation | `updateLoading()` | every 5 s | |
 | Input "just fired" flash | `refreshActions()` | 0.35 s | |
-| Colours, sizes, animations | [ui/theme.rcss](ui/theme.rcss) and each `.rml` `<style>` | | Edit and press F5 (with `KKE_UI_ROOT` for the source folder). |
+| Colours, sizes, animations | [ui/theme.rcss](ui/theme.rcss) and each `.rml` `<style>` | | Edit and press F5 (with `KHY_UI_ROOT` for the source folder). |
 
 ## Engine features it uses
 
 | Feature | Header / module | Doc |
 |---|---|---|
-| RmlUi context, dp scaling, F5 reload, controller focus, `<prompt>` | `UiModule` ([kke/modules/UiModule.h](../../engine/include/kke/modules/UiModule.h)) | [HISTORY.md](../../docs/HISTORY.md) "The demo suite" |
+| RmlUi context, dp scaling, F5 reload, controller focus, `<prompt>` | `UiModule` ([khy/modules/UiModule.h](../../engine/include/khy/modules/UiModule.h)) | [HISTORY.md](../../docs/HISTORY.md) "The demo suite" |
 | RmlUi Vulkan renderer (gradients, transforms, clip masks, images) | `RmlVulkanRenderInterface` ([engine/src/backends/rmlui/vulkan/RmlVulkanRenderInterface.h](../../engine/src/backends/rmlui/vulkan/RmlVulkanRenderInterface.h)) | [RENDERING_PRINCIPLES.md](../../docs/RENDERING_PRINCIPLES.md) |
-| Player settings, save / revert / defaults, `ISettingsListener` | `SettingsModule`, `EngineSettings` ([kke/modules/SettingsModule.h](../../engine/include/kke/modules/SettingsModule.h), [kke/EngineSettings.h](../../engine/include/kke/EngineSettings.h)) | [PLATFORMS.md](../../docs/PLATFORMS.md) (per-device defaults) |
-| Actions, bindings, triggers, devices, capture, twins, left-handed | `InputModule`, `InputMap`, `InputDevices` ([kke/modules/InputModule.h](../../engine/include/kke/modules/InputModule.h), [kke/InputMap.h](../../engine/include/kke/InputMap.h), [kke/InputDevices.h](../../engine/include/kke/InputDevices.h)) | [INPUT.md](../../docs/INPUT.md) |
-| Safe player text in RML | [kke/RmlTextSafety.h](../../engine/include/kke/RmlTextSafety.h) | |
-| Orbit camera with UI mouse capture | `OrbitCameraModule` ([kke/modules/OrbitCameraModule.h](../../engine/include/kke/modules/OrbitCameraModule.h)) | |
-| Lit meshes and shadow map | `Pipeline`, `Mesh`, `ShadowMap` ([kke/Pipeline.h](../../engine/include/kke/Pipeline.h), [kke/Mesh.h](../../engine/include/kke/Mesh.h)) | [RENDERING_PRINCIPLES.md](../../docs/RENDERING_PRINCIPLES.md) |
+| Player settings, save / revert / defaults, `ISettingsListener` | `SettingsModule`, `EngineSettings` ([khy/modules/SettingsModule.h](../../engine/include/khy/modules/SettingsModule.h), [khy/EngineSettings.h](../../engine/include/khy/EngineSettings.h)) | [PLATFORMS.md](../../docs/PLATFORMS.md) (per-device defaults) |
+| Actions, bindings, triggers, devices, capture, twins, left-handed | `InputModule`, `InputMap`, `InputDevices` ([khy/modules/InputModule.h](../../engine/include/khy/modules/InputModule.h), [khy/InputMap.h](../../engine/include/khy/InputMap.h), [khy/InputDevices.h](../../engine/include/khy/InputDevices.h)) | [INPUT.md](../../docs/INPUT.md) |
+| Safe player text in RML | [khy/RmlTextSafety.h](../../engine/include/khy/RmlTextSafety.h) | |
+| Orbit camera with UI mouse capture | `OrbitCameraModule` ([khy/modules/OrbitCameraModule.h](../../engine/include/khy/modules/OrbitCameraModule.h)) | |
+| Lit meshes and shadow map | `Pipeline`, `Mesh`, `ShadowMap` ([khy/Pipeline.h](../../engine/include/khy/Pipeline.h), [khy/Mesh.h](../../engine/include/khy/Mesh.h)) | [RENDERING_PRINCIPLES.md](../../docs/RENDERING_PRINCIPLES.md) |
 | Moods (lighting presets) | `Application::setMood` | [MOODS.md](../../docs/MOODS.md) |
 | ImGui developer panels (pause, stats) | `DebugControlModule`, `StatsModule` | see [../imgui_demo/README.md](../imgui_demo/README.md) |
 
@@ -693,8 +693,8 @@ cast a shadow (it is skipped in `renderShadow()`).
    a model you use, list that module in `dependencies()`.
 6. **Dirty what you change.** After changing a bound value in C++, call
    `DirtyVariable("name")`. Dirty lists only when they change.
-7. **Iterate live.** Run with `KKE_UI_ROOT=<your source ui folder>` and
-   `KKE_SHOWCASE_START`-style switches of your own; edit RCSS and press F5.
+7. **Iterate live.** Run with `KHY_UI_ROOT=<your source ui folder>` and
+   `KHY_SHOWCASE_START`-style switches of your own; edit RCSS and press F5.
 8. **Make it work with a controller.** Keep the focus rules at the end of
    `theme.rcss`, give every clickable element `data-event-click` or a
    focusable class, and handle `ui.back` (and `ui.prev` / `ui.next` if
@@ -719,7 +719,7 @@ Pitfalls the code and comments reveal:
 - Remove your `Rml::EventListener`s before you close a document.
 - Enter does not submit a `<form>`; handle it yourself.
 - Put player text in `{{ }}` bindings, or escape it with
-  `kke/RmlTextSafety.h`; never paste it into RML.
+  `khy/RmlTextSafety.h`; never paste it into RML.
 
 ## Files
 

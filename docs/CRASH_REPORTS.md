@@ -1,15 +1,15 @@
 # Crash reports: what a game leaves behind when it dies
 
 When a game dies (a bad pointer, an `abort()`, a divide by zero, an
-exception nobody caught) `kke::crash` ([kke/CrashReporter.h](../engine/include/kke/CrashReporter.h))
+exception nobody caught) `khy::crash` ([khy/CrashReporter.h](../engine/include/khy/CrashReporter.h))
 writes one text file to the game's crash folder before the process goes.
 It is on in every game, costs nothing while the game runs, and **never sends
 anything by itself.**
 
 ```
-kke crash report
+khy crash report
 app: My Game
-engine: kke 0.1
+engine: khy 0.1
 reason: SIGSEGV (invalid memory access) at 0x0
 time: 1793139208 (unix seconds)
 language: nl
@@ -48,14 +48,14 @@ the Settings page (**Privacy**). A game tells the engine where reports go;
 the easiest is the engine's own server ("A server for them" below):
 
 ```cpp
-#include "kke/server/CrashUploader.h"
-kke::crash::setUploader(kke::server::crashServerUploader("crashes.example.org:27960", "my-game"));
+#include "khy/server/CrashUploader.h"
+khy::crash::setUploader(khy::server::crashServerUploader("crashes.example.org:27960", "my-game"));
 ```
 
 or anything else that takes a file:
 
 ```cpp
-kke::crash::setUploader([](const std::string& path, const std::string& bytes) {
+khy::crash::setUploader([](const std::string& path, const std::string& bytes) {
     return myServer.post("/crash", bytes); // true when it took it
 });
 ```
@@ -69,11 +69,11 @@ kept; one the server refused (or whose minidump it refused) stays pending.
 
 ## A server for them
 
-`kke_server` with the **`crashes`** role keeps what games send
+`khy_server` with the **`crashes`** role keeps what games send
 (docs/SERVER_HOSTING.md):
 
 ```sh
-./tools/kke_server --roles crashes --game my-game --save-dir /srv/crashes
+./tools/khy_server --roles crashes --game my-game --save-dir /srv/crashes
 ```
 
 ```json
@@ -89,12 +89,12 @@ kept; one the server refused (or whose minidump it refused) stays pending.
   machine.
 - A report travels like a verified run: in 400-byte parts, 40 a second, over
   the encrypted game connection (`kEventCrashUpload` / `kEventCrashResult`,
-  kke/server/CrashInbox.h). A 300 KB minidump takes about 20 seconds. Crash
+  khy/server/CrashInbox.h). A 300 KB minidump takes about 20 seconds. Crash
   events are never passed on to other players, so the role can share a
   server with `players`.
 - The game's id must match (`--game`), and a `password` is asked as for
   players. Developers can point a non-shipping build at a server with
-  `KKE_CRASH_SERVER=host:port` (and `KKE_CRASH_GAME=id`, default `kke`).
+  `KHY_CRASH_SERVER=host:port` (and `KHY_CRASH_GAME=id`, default `khy`).
 - Grouping: `python3 tools/crashes/group_crashes.py INBOX_DIR [--out DIR]` reads every `crash-*.txt`
   under a crash folder (the server's inbox, or one machine's `crashes/`) and writes `groups.json` and a
   static `index.html`: one row per crash, most reports first, with players, builds, graphics cards, first
@@ -105,8 +105,8 @@ kept; one the server refused (or whose minidump it refused) stays pending.
 
 ## Fitting it in
 
-- **Developers:** `KKE_NO_CRASH_REPORTS=1` leaves your debugger's own handler in
-  place. `KKE_TEST_CRASH=segv|abort|throw` makes a game die on its 20th frame,
+- **Developers:** `KHY_NO_CRASH_REPORTS=1` leaves your debugger's own handler in
+  place. `KHY_TEST_CRASH=segv|abort|throw` makes a game die on its 20th frame,
   to see a report.
 - **Signal safety:** the handler uses `open`, `write` and
   `backtrace_symbols_fd` only, on its own 64 KB stack (a stack overflow is
@@ -154,5 +154,5 @@ Tested in `tests/test_crash_reporter.cpp`: the log ring, the sending rules
 that segfault, abort and throw, whose reports and exit statuses the test
 reads (on Windows, minidumps too). `tests/test_server.cpp`: the crash inbox
 (names, folders, limits), the crashes role over the loopback transport, and
-a real `kke_server` socket on 127.0.0.1 taking a report and a minidump from
+a real `khy_server` socket on 127.0.0.1 taking a report and a minidump from
 `crashServerUploader` and turning away a wrong name and another game.

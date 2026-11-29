@@ -1,4 +1,4 @@
-#include "kke/Random.h"
+#include "khy/Random.h"
 
 #include <gtest/gtest.h>
 
@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <set>
 
-using namespace kke;
+using namespace khy;
 
 TEST(Random, SessionSeedCanBeSetAndStays) {
     setSessionSeed(0xC0FFEEull);

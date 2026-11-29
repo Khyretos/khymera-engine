@@ -1,11 +1,11 @@
-#include "kke/SoftBodyLab.h"
+#include "khy/SoftBodyLab.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke::softlab {
+namespace khy::softlab {
 
 namespace {
 
@@ -294,4 +294,4 @@ bool SleepTimer::feed(float maxSpeed, float dt, const SleepRule& rule) {
     return true;
 }
 
-} // namespace kke::softlab
+} // namespace khy::softlab

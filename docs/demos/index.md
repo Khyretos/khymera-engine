@@ -18,7 +18,7 @@ so you can use any of them as the starting point for a game of your own:
 | Files | Every source file and what is in it |
 
 Run any demo from `build/bin/` (building: [BUILDING.md](../BUILDING.md)).
-`KKE_SKIP_INTRO=1` skips the logo intro.
+`KHY_SKIP_INTRO=1` skips the logo intro.
 
 ## Which demo to start from
 
@@ -39,7 +39,7 @@ Run any demo from `build/bin/` (building: [BUILDING.md](../BUILDING.md)).
 | Creatures that walk without animation clips | [Procedural animation](../../demos/procedural_demo/README.md) | [procedural animation](../PROCEDURAL_ANIMATION.md) |
 | Characters that run in any direction, play clips made for another skeleton, or reach with long chains | [Animation](../../demos/anim_demo/README.md) | [movement](../MOVEMENT.md), [procedural animation](../PROCEDURAL_ANIMATION.md) |
 | Asset-store packs (Unity) in your game: their models, clips on your characters, animals, effects | [Unity import](../../demos/unity_import_demo/README.md) | [assets](../ASSETS.md), [movement: retargeting](../MOVEMENT.md), [particle effects](../PARTICLE_EFFECTS.md) |
-| A third-person adventure, or anything using every system at once | [kke_demo showcase](../../games/showcase/README.md) | [the showcase guide](../SHOWCASE.md) |
+| A third-person adventure, or anything using every system at once | [khy_demo showcase](../../games/showcase/README.md) | [the showcase guide](../SHOWCASE.md) |
 | A building or level-editing game, or a game made while playing | [Sandbox](../../games/sandbox/README.md) | [play to make](../PLAY_TO_MAKE.md) |
 | Menus, a HUD, settings, an inventory | [RmlUi demo](../../demos/rmlui_demo/README.md) | [input](../INPUT.md) |
 | Debug panels and tools for yourself | [ImGui demo](../../demos/imgui_demo/README.md) | |

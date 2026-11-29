@@ -1,15 +1,15 @@
-#include "kke/ButtonPrompts.h"
-#include "kke/InputDevices.h"
-#include "kke/InputKeys.h"
+#include "khy/ButtonPrompts.h"
+#include "khy/InputDevices.h"
+#include "khy/InputKeys.h"
 
-#include "kke/RmlTextSafety.h"
+#include "khy/RmlTextSafety.h"
 
 
 #include <algorithm>
 #include <cctype>
 #include <string_view>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -99,30 +99,30 @@ std::string ButtonPrompts::padButtonFile(PromptStyle style, int b) {
     const bool deck = style == PromptStyle::SteamDeck;
     const bool steam = style == PromptStyle::SteamController;
     const char* name = nullptr;
-    switch (static_cast<kke::PadButton>(b)) {
-    case kke::PadButton::South: name = f.south; break;
-    case kke::PadButton::East: name = f.east; break;
-    case kke::PadButton::West: name = f.west; break;
-    case kke::PadButton::North: name = f.north; break;
-    case kke::PadButton::Back: name = ps ? "Share" : sw ? "Minus" : deck ? "Square" : steam ? "Back" : "View"; break;
-    case kke::PadButton::Start: name = ps ? "Options" : sw ? "Plus" : deck ? "Menu" : steam ? "Start" : "Menu"; break;
-    case kke::PadButton::Guide: name = sw ? "Home" : deck ? "Steam" : steam ? "System" : nullptr; break;
-    case kke::PadButton::Misc1: name = ps ? "Microphone" : sw ? "Square" : deck ? "Dots" : steam ? nullptr : "Share"; break;
-    case kke::PadButton::Touchpad: name = ps ? "Touch_Pad" : nullptr; break;
-    case kke::PadButton::LeftStick: name = steam ? "Stick" : "Left_Stick_Click"; break;
-    case kke::PadButton::RightStick: name = steam ? "Right_Track_Center" : "Right_Stick_Click"; break;
-    case kke::PadButton::LeftShoulder: name = ps || deck ? "L1" : "LB"; break;
-    case kke::PadButton::RightShoulder: name = ps || deck ? "R1" : "RB"; break;
-    case kke::PadButton::DpadUp: name = steam ? "Left_Track_Up" : "Dpad_Up"; break;
-    case kke::PadButton::DpadDown: name = steam ? "Left_Track_Down" : "Dpad_Down"; break;
-    case kke::PadButton::DpadLeft: name = steam ? "Left_Track_Left" : "Dpad_Left"; break;
-    case kke::PadButton::DpadRight: name = steam ? "Left_Track_Right" : "Dpad_Right"; break;
+    switch (static_cast<khy::PadButton>(b)) {
+    case khy::PadButton::South: name = f.south; break;
+    case khy::PadButton::East: name = f.east; break;
+    case khy::PadButton::West: name = f.west; break;
+    case khy::PadButton::North: name = f.north; break;
+    case khy::PadButton::Back: name = ps ? "Share" : sw ? "Minus" : deck ? "Square" : steam ? "Back" : "View"; break;
+    case khy::PadButton::Start: name = ps ? "Options" : sw ? "Plus" : deck ? "Menu" : steam ? "Start" : "Menu"; break;
+    case khy::PadButton::Guide: name = sw ? "Home" : deck ? "Steam" : steam ? "System" : nullptr; break;
+    case khy::PadButton::Misc1: name = ps ? "Microphone" : sw ? "Square" : deck ? "Dots" : steam ? nullptr : "Share"; break;
+    case khy::PadButton::Touchpad: name = ps ? "Touch_Pad" : nullptr; break;
+    case khy::PadButton::LeftStick: name = steam ? "Stick" : "Left_Stick_Click"; break;
+    case khy::PadButton::RightStick: name = steam ? "Right_Track_Center" : "Right_Stick_Click"; break;
+    case khy::PadButton::LeftShoulder: name = ps || deck ? "L1" : "LB"; break;
+    case khy::PadButton::RightShoulder: name = ps || deck ? "R1" : "RB"; break;
+    case khy::PadButton::DpadUp: name = steam ? "Left_Track_Up" : "Dpad_Up"; break;
+    case khy::PadButton::DpadDown: name = steam ? "Left_Track_Down" : "Dpad_Down"; break;
+    case khy::PadButton::DpadLeft: name = steam ? "Left_Track_Left" : "Dpad_Left"; break;
+    case khy::PadButton::DpadRight: name = steam ? "Left_Track_Right" : "Dpad_Right"; break;
     // Back paddles: the Deck's L4/R4 (upper) and L5/R5, the Steam
     // Controller's grips. Xbox Elite / DualSense Edge paddles have no glyph.
-    case kke::PadButton::RightPaddle1: name = deck ? "R4" : steam ? "Right_Grip" : nullptr; break;
-    case kke::PadButton::LeftPaddle1: name = deck ? "L4" : steam ? "Left_Grip" : nullptr; break;
-    case kke::PadButton::RightPaddle2: name = deck ? "R5" : nullptr; break;
-    case kke::PadButton::LeftPaddle2: name = deck ? "L5" : nullptr; break;
+    case khy::PadButton::RightPaddle1: name = deck ? "R4" : steam ? "Right_Grip" : nullptr; break;
+    case khy::PadButton::LeftPaddle1: name = deck ? "L4" : steam ? "Left_Grip" : nullptr; break;
+    case khy::PadButton::RightPaddle2: name = deck ? "R5" : nullptr; break;
+    case khy::PadButton::LeftPaddle2: name = deck ? "L5" : nullptr; break;
     default: break;
     }
     return name ? std::string(padPrefix(style)) + name + ".png" : std::string();
@@ -133,21 +133,21 @@ std::string ButtonPrompts::padAxisFile(PromptStyle style, int a) {
     const bool deck = style == PromptStyle::SteamDeck;
     const bool steam = style == PromptStyle::SteamController;
     const char* name = nullptr;
-    switch (static_cast<kke::PadAxis>(a)) {
-    case kke::PadAxis::LeftX:
-    case kke::PadAxis::LeftY: name = steam ? "Stick" : "Left_Stick"; break;
-    case kke::PadAxis::RightX:
-    case kke::PadAxis::RightY: name = steam ? "Right_Track" : "Right_Stick"; break;
-    case kke::PadAxis::LeftTrigger: name = ps || deck ? "L2" : "LT"; break;
-    case kke::PadAxis::RightTrigger: name = ps || deck ? "R2" : "RT"; break;
+    switch (static_cast<khy::PadAxis>(a)) {
+    case khy::PadAxis::LeftX:
+    case khy::PadAxis::LeftY: name = steam ? "Stick" : "Left_Stick"; break;
+    case khy::PadAxis::RightX:
+    case khy::PadAxis::RightY: name = steam ? "Right_Track" : "Right_Stick"; break;
+    case khy::PadAxis::LeftTrigger: name = ps || deck ? "L2" : "LT"; break;
+    case khy::PadAxis::RightTrigger: name = ps || deck ? "R2" : "RT"; break;
     default: break;
     }
     return name ? std::string(padPrefix(style)) + name + ".png" : std::string();
 }
 
 std::string ButtonPrompts::mouseFile(int button, bool light) {
-    const char* name = button == kke::asInt(kke::MouseButton::Left) ? "Mouse_Left" : button == kke::asInt(kke::MouseButton::Right) ? "Mouse_Right"
-                     : button == kke::asInt(kke::MouseButton::Middle) ? "Mouse_Middle" : "Mouse_Simple";
+    const char* name = button == khy::asInt(khy::MouseButton::Left) ? "Mouse_Left" : button == khy::asInt(khy::MouseButton::Right) ? "Mouse_Right"
+                     : button == khy::asInt(khy::MouseButton::Middle) ? "Mouse_Middle" : "Mouse_Simple";
     return std::string(light ? "keyboard_light/" : "keyboard_dark/") + name + (light ? "_Key_Light.png" : "_Key_Dark.png");
 }
 
@@ -197,19 +197,19 @@ ButtonPrompts::Glyph ButtonPrompts::glyph(PromptStyle style, const InputSource& 
     switch (s.kind) {
     case SourceKind::Key: {
         // The layout's name for the physical key (AZERTY: the Q position is A).
-        const std::string name = keyLayoutName(static_cast<kke::Key>(s.code));
+        const std::string name = keyLayoutName(static_cast<khy::Key>(s.code));
         return keyGlyph(name.empty() ? "?" : name, m_lightKeys);
     }
     case SourceKind::MouseButton: return { mouseFile(s.code, m_lightKeys), "Mouse " + std::to_string(s.code) };
-    case SourceKind::MouseWheel: return { mouseFile(kke::asInt(kke::MouseButton::Middle), m_lightKeys), "Wheel" };
+    case SourceKind::MouseWheel: return { mouseFile(khy::asInt(khy::MouseButton::Middle), m_lightKeys), "Wheel" };
     case SourceKind::MouseMotion: return { mouseFile(0, m_lightKeys), "Mouse" };
     case SourceKind::GamepadButton: {
         std::string file = padButtonFile(pad, s.code);
-        const std::string label = padButtonName(static_cast<kke::PadButton>(s.code));
+        const std::string label = padButtonName(static_cast<khy::PadButton>(s.code));
         return { file, label.empty() ? "Button" : label };
     }
     case SourceKind::GamepadAxis: {
-        const std::string label = padAxisName(static_cast<kke::PadAxis>(s.code));
+        const std::string label = padAxisName(static_cast<khy::PadAxis>(s.code));
         return { padAxisFile(pad, s.code), label.empty() ? "Stick" : label };
     }
     case SourceKind::Gyro: return { pad == PromptStyle::SteamDeck ? "steam_deck/SteamDeck_Gyro.png" : pad == PromptStyle::SteamController ? "others/steam/Steam_Gyro.png" : "", "Gyro" };
@@ -270,35 +270,35 @@ std::vector<ButtonPrompts::Glyph> ButtonPrompts::actionGlyphs(PromptStyle style,
 
 int ButtonPrompts::padButtonFromName(const std::string& name) {
     static const std::map<std::string, int> names = {
-        { "a", kke::asInt(kke::PadButton::South) }, { "south", kke::asInt(kke::PadButton::South) }, { "cross", kke::asInt(kke::PadButton::South) },
-        { "b", kke::asInt(kke::PadButton::East) }, { "east", kke::asInt(kke::PadButton::East) }, { "circle", kke::asInt(kke::PadButton::East) },
-        { "x", kke::asInt(kke::PadButton::West) }, { "west", kke::asInt(kke::PadButton::West) }, { "square", kke::asInt(kke::PadButton::West) },
-        { "y", kke::asInt(kke::PadButton::North) }, { "north", kke::asInt(kke::PadButton::North) }, { "triangle", kke::asInt(kke::PadButton::North) },
-        { "back", kke::asInt(kke::PadButton::Back) }, { "view", kke::asInt(kke::PadButton::Back) }, { "select", kke::asInt(kke::PadButton::Back) },
-        { "start", kke::asInt(kke::PadButton::Start) }, { "menu", kke::asInt(kke::PadButton::Start) }, { "options", kke::asInt(kke::PadButton::Start) },
-        { "guide", kke::asInt(kke::PadButton::Guide) }, { "home", kke::asInt(kke::PadButton::Guide) },
-        { "misc", kke::asInt(kke::PadButton::Misc1) }, { "share", kke::asInt(kke::PadButton::Misc1) }, { "touchpad", kke::asInt(kke::PadButton::Touchpad) },
-        { "ls", kke::asInt(kke::PadButton::LeftStick) }, { "l3", kke::asInt(kke::PadButton::LeftStick) }, { "left_stick_click", kke::asInt(kke::PadButton::LeftStick) },
-        { "rs", kke::asInt(kke::PadButton::RightStick) }, { "r3", kke::asInt(kke::PadButton::RightStick) }, { "right_stick_click", kke::asInt(kke::PadButton::RightStick) },
-        { "lb", kke::asInt(kke::PadButton::LeftShoulder) }, { "l1", kke::asInt(kke::PadButton::LeftShoulder) }, { "left_shoulder", kke::asInt(kke::PadButton::LeftShoulder) },
-        { "rb", kke::asInt(kke::PadButton::RightShoulder) }, { "r1", kke::asInt(kke::PadButton::RightShoulder) }, { "right_shoulder", kke::asInt(kke::PadButton::RightShoulder) },
-        { "dpad_up", kke::asInt(kke::PadButton::DpadUp) }, { "dpad_down", kke::asInt(kke::PadButton::DpadDown) },
-        { "dpad_left", kke::asInt(kke::PadButton::DpadLeft) }, { "dpad_right", kke::asInt(kke::PadButton::DpadRight) },
-        { "r4", kke::asInt(kke::PadButton::RightPaddle1) }, { "l4", kke::asInt(kke::PadButton::LeftPaddle1) },
-        { "r5", kke::asInt(kke::PadButton::RightPaddle2) }, { "l5", kke::asInt(kke::PadButton::LeftPaddle2) },
+        { "a", khy::asInt(khy::PadButton::South) }, { "south", khy::asInt(khy::PadButton::South) }, { "cross", khy::asInt(khy::PadButton::South) },
+        { "b", khy::asInt(khy::PadButton::East) }, { "east", khy::asInt(khy::PadButton::East) }, { "circle", khy::asInt(khy::PadButton::East) },
+        { "x", khy::asInt(khy::PadButton::West) }, { "west", khy::asInt(khy::PadButton::West) }, { "square", khy::asInt(khy::PadButton::West) },
+        { "y", khy::asInt(khy::PadButton::North) }, { "north", khy::asInt(khy::PadButton::North) }, { "triangle", khy::asInt(khy::PadButton::North) },
+        { "back", khy::asInt(khy::PadButton::Back) }, { "view", khy::asInt(khy::PadButton::Back) }, { "select", khy::asInt(khy::PadButton::Back) },
+        { "start", khy::asInt(khy::PadButton::Start) }, { "menu", khy::asInt(khy::PadButton::Start) }, { "options", khy::asInt(khy::PadButton::Start) },
+        { "guide", khy::asInt(khy::PadButton::Guide) }, { "home", khy::asInt(khy::PadButton::Guide) },
+        { "misc", khy::asInt(khy::PadButton::Misc1) }, { "share", khy::asInt(khy::PadButton::Misc1) }, { "touchpad", khy::asInt(khy::PadButton::Touchpad) },
+        { "ls", khy::asInt(khy::PadButton::LeftStick) }, { "l3", khy::asInt(khy::PadButton::LeftStick) }, { "left_stick_click", khy::asInt(khy::PadButton::LeftStick) },
+        { "rs", khy::asInt(khy::PadButton::RightStick) }, { "r3", khy::asInt(khy::PadButton::RightStick) }, { "right_stick_click", khy::asInt(khy::PadButton::RightStick) },
+        { "lb", khy::asInt(khy::PadButton::LeftShoulder) }, { "l1", khy::asInt(khy::PadButton::LeftShoulder) }, { "left_shoulder", khy::asInt(khy::PadButton::LeftShoulder) },
+        { "rb", khy::asInt(khy::PadButton::RightShoulder) }, { "r1", khy::asInt(khy::PadButton::RightShoulder) }, { "right_shoulder", khy::asInt(khy::PadButton::RightShoulder) },
+        { "dpad_up", khy::asInt(khy::PadButton::DpadUp) }, { "dpad_down", khy::asInt(khy::PadButton::DpadDown) },
+        { "dpad_left", khy::asInt(khy::PadButton::DpadLeft) }, { "dpad_right", khy::asInt(khy::PadButton::DpadRight) },
+        { "r4", khy::asInt(khy::PadButton::RightPaddle1) }, { "l4", khy::asInt(khy::PadButton::LeftPaddle1) },
+        { "r5", khy::asInt(khy::PadButton::RightPaddle2) }, { "l5", khy::asInt(khy::PadButton::LeftPaddle2) },
     };
     auto it = names.find(lower(name));
-    return it == names.end() ? kke::padAxisFromName(lower(name)) : it->second; // the library's own names too: leftx, righttrigger
+    return it == names.end() ? khy::padAxisFromName(lower(name)) : it->second; // the library's own names too: leftx, righttrigger
 }
 
 int ButtonPrompts::padAxisFromName(const std::string& name) {
     static const std::map<std::string, int> names = {
-        { "left_stick", kke::asInt(kke::PadAxis::LeftX) }, { "right_stick", kke::asInt(kke::PadAxis::RightX) },
-        { "lt", kke::asInt(kke::PadAxis::LeftTrigger) }, { "l2", kke::asInt(kke::PadAxis::LeftTrigger) }, { "left_trigger", kke::asInt(kke::PadAxis::LeftTrigger) },
-        { "rt", kke::asInt(kke::PadAxis::RightTrigger) }, { "r2", kke::asInt(kke::PadAxis::RightTrigger) }, { "right_trigger", kke::asInt(kke::PadAxis::RightTrigger) },
+        { "left_stick", khy::asInt(khy::PadAxis::LeftX) }, { "right_stick", khy::asInt(khy::PadAxis::RightX) },
+        { "lt", khy::asInt(khy::PadAxis::LeftTrigger) }, { "l2", khy::asInt(khy::PadAxis::LeftTrigger) }, { "left_trigger", khy::asInt(khy::PadAxis::LeftTrigger) },
+        { "rt", khy::asInt(khy::PadAxis::RightTrigger) }, { "r2", khy::asInt(khy::PadAxis::RightTrigger) }, { "right_trigger", khy::asInt(khy::PadAxis::RightTrigger) },
     };
     auto it = names.find(lower(name));
-    return it == names.end() ? kke::padAxisFromName(lower(name)) : it->second; // the library's own names too: rightx, righty
+    return it == names.end() ? khy::padAxisFromName(lower(name)) : it->second; // the library's own names too: rightx, righty
 }
 
 std::vector<ButtonPrompts::Glyph> ButtonPrompts::namedGlyphs(PromptStyle style, const std::string& name) const {
@@ -306,13 +306,13 @@ std::vector<ButtonPrompts::Glyph> ButtonPrompts::namedGlyphs(PromptStyle style, 
     const PromptStyle pad = isPadStyle(style) ? style : PromptStyle::Xbox;
     if (l.rfind("key:", 0) == 0) {
         const std::string key = name.substr(4);
-        const kke::Key sc = keyFromName(key);
-        if (sc != kke::Key::Unknown) return { glyph(PromptStyle::Keyboard, { SourceKind::Key, 0, static_cast<int32_t>(sc), 0 }) };
+        const khy::Key sc = keyFromName(key);
+        if (sc != khy::Key::Unknown) return { glyph(PromptStyle::Keyboard, { SourceKind::Key, 0, static_cast<int32_t>(sc), 0 }) };
         return { keyGlyph(key, m_lightKeys) };
     }
     if (l.rfind("mouse:", 0) == 0) {
         const std::string b = l.substr(6);
-        const int button = b == "left" ? kke::asInt(kke::MouseButton::Left) : b == "right" ? kke::asInt(kke::MouseButton::Right) : b == "middle" ? kke::asInt(kke::MouseButton::Middle) : 0;
+        const int button = b == "left" ? khy::asInt(khy::MouseButton::Left) : b == "right" ? khy::asInt(khy::MouseButton::Right) : b == "middle" ? khy::asInt(khy::MouseButton::Middle) : 0;
         return { { mouseFile(button, m_lightKeys), "Mouse" } };
     }
     if (l.rfind("touch:", 0) == 0) return { gestureGlyph(name.substr(6)) };
@@ -323,14 +323,14 @@ std::vector<ButtonPrompts::Glyph> ButtonPrompts::namedGlyphs(PromptStyle style, 
 }
 
 std::string ButtonPrompts::rml(const std::vector<Glyph>& glyphs, const std::string& label) const {
-    std::string out = "<span class=\"kke-prompt\" style=\"white-space: nowrap;\">";
+    std::string out = "<span class=\"khy-prompt\" style=\"white-space: nowrap;\">";
     for (const Glyph& g : glyphs) {
         // Sized inline in em so a prompt looks right in any document; a
         // document scales them with `img { font-size: ... }`.
         if (!g.file.empty()) out += "<img src=\"" + m_root + "/" + g.file + "\" style=\"height: 1.6em; width: 1.6em; vertical-align: middle;\"/>";
-        else out += "<span class=\"kke-prompt-key\" style=\"border: 1dp #ffffffaa; border-radius: 4dp; padding: 0 0.3em; margin: 0 0.15em;\">" + escapeRmlText(g.text) + "</span>";
+        else out += "<span class=\"khy-prompt-key\" style=\"border: 1dp #ffffffaa; border-radius: 4dp; padding: 0 0.3em; margin: 0 0.15em;\">" + escapeRmlText(g.text) + "</span>";
     }
-    if (!label.empty()) out += "<span class=\"kke-prompt-label\"> " + escapeRmlText(label) + "</span>";
+    if (!label.empty()) out += "<span class=\"khy-prompt-label\"> " + escapeRmlText(label) + "</span>";
     return out + "</span>";
 }
 
@@ -375,7 +375,7 @@ std::string ButtonPrompts::touchButton(const std::string& action, const std::str
     static const char* fills[] = { "#2f6fd6f0", "#2e9e5bf0", "#d9772bf0", "#8a4fd0f0", "#c9405af0" };
     static const char* edges[] = { "#173a73", "#16532f", "#6f3a12", "#45276b", "#6a1c2b" };
     const size_t k = static_cast<size_t>(colour < 0 ? -colour : colour) % 5;
-    std::string out = "<span class=\"kke-touch-button\" data-kke-action=\"" + escapeRmlText(action) + "\" data-kke-player=\"" +
+    std::string out = "<span class=\"khy-touch-button\" data-khy-action=\"" + escapeRmlText(action) + "\" data-khy-player=\"" +
                       std::to_string(player) + "\" style=\"display: inline-block; white-space: nowrap; vertical-align: middle; " +
                       "padding: 0.35em 0.9em; margin: 0.2em 0.25em; border-radius: 1.1em; border-width: 2dp 2dp 4dp 2dp; " +
                       "border-color: #ffffffd0 #ffffffd0 " + edges[k] + " #ffffffd0; background-color: " + fills[k] +
@@ -442,4 +442,4 @@ std::string ButtonPrompts::format(PromptStyle style, const InputMap& map, const 
     return out;
 }
 
-} // namespace kke
+} // namespace khy

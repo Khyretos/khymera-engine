@@ -1,6 +1,6 @@
-#ifndef KKE_EFFECT_GPU_MOTION_GLSL
-#define KKE_EFFECT_GPU_MOTION_GLSL
-// Where a GPU particle is at a time (kke::ParticleEffects, ENG-G18 part 4 and
+#ifndef KHY_EFFECT_GPU_MOTION_GLSL
+#define KHY_EFFECT_GPU_MOTION_GLSL
+// Where a GPU particle is at a time (khy::ParticleEffects, ENG-G18 part 4 and
 // ENG-F11), shared by effect_gpu.vert (the particle), effect_trail_gpu.vert
 // (its trail: the same formula at earlier times) and effect_sort.comp (its
 // distance, for drawing see-through ones back to front). The CPU copy is

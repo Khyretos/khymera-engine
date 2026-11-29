@@ -10,7 +10,7 @@
 #include <memory>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 ColorLutTexture::ColorLutTexture(VulkanDevice& device, const ColorLut& lut) : m_device(device), m_size(lut.size) {
     VkDevice dev = device.device();
@@ -102,4 +102,4 @@ ColorLutTexture::~ColorLutTexture() {
     if (m_image) vmaDestroyImage(m_device.allocator(), m_image, m_alloc);
 }
 
-} // namespace kke
+} // namespace khy

@@ -4,15 +4,15 @@
 
 #include "PartyModule.h"
 
-#include "kke/Application.h"
-#include "kke/ImpactSynth.h"
-#include "kke/Log.h"
-#include "kke/SphereImpostors.h"
-#include "kke/Viewports.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/LobbyModule.h"
-#include "kke/modules/RigidBodyModule.h"
-#include "kke/Renderer.h"
+#include "khy/Application.h"
+#include "khy/ImpactSynth.h"
+#include "khy/Log.h"
+#include "khy/SphereImpostors.h"
+#include "khy/Viewports.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/LobbyModule.h"
+#include "khy/modules/RigidBodyModule.h"
+#include "khy/Renderer.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -51,40 +51,40 @@ float wrap180(float a) {
 } // namespace
 
 void PartyModule::defineControls() {
-    for (int p = 0; p < kke::Lobby::kMaxSeats; ++p) {
+    for (int p = 0; p < khy::Lobby::kMaxSeats; ++p) {
         m_input->setPlayers(p + 1);
-        kke::InputMap& in = m_input->map(p);
-        kke::InputModule::defineCharacterActions(in);
+        khy::InputMap& in = m_input->map(p);
+        khy::InputModule::defineCharacterActions(in);
         // Beans always run; the pad's other buttons are the party's.
         for (const char* a : { "fire", "aim", "interact", "crouch", "camera.toggle", "sprint", "walk" }) in.clearBindings(a);
-        using IM = kke::InputModule;
+        using IM = khy::InputModule;
         in.defineAction({ "dive", "Dive (and shove whoever you land on)", "Party", "game" });
         in.defineAction({ "menu", "Back to the menu (players, rounds, games)", "Party", "game" });
         in.defineAction({ "panels", "Developer panels", "Game", "game" });
         in.defineAction({ "push", "Push whoever is in front of you", "Party", "game" });
-        in.addBinding(IM::bind("push", IM::pad(kke::PadButton::East)));
-        in.addBinding(IM::bind("push", IM::key(kke::Key::F)));
-        in.addBinding(IM::bind("dive", IM::pad(kke::PadButton::West)));
-        in.addBinding(IM::bind("dive", IM::pad(kke::PadButton::RightShoulder)));
-        in.addBinding(IM::bind("dive", IM::key(kke::Key::E)));
-        in.addBinding(IM::bind("dive", IM::mouse(kke::MouseButton::Right)));
+        in.addBinding(IM::bind("push", IM::pad(khy::PadButton::East)));
+        in.addBinding(IM::bind("push", IM::key(khy::Key::F)));
+        in.addBinding(IM::bind("dive", IM::pad(khy::PadButton::West)));
+        in.addBinding(IM::bind("dive", IM::pad(khy::PadButton::RightShoulder)));
+        in.addBinding(IM::bind("dive", IM::key(khy::Key::E)));
+        in.addBinding(IM::bind("dive", IM::mouse(khy::MouseButton::Right)));
         // A controller's Back opens the pause menu (Pause.cpp), which has "Back to the start menu".
-        in.addBinding(IM::bind("menu", IM::key(kke::Key::M)));
-        in.addBinding(IM::bind("panels", IM::key(kke::Key::F1)));
+        in.addBinding(IM::bind("menu", IM::key(khy::Key::M)));
+        in.addBinding(IM::bind("panels", IM::key(khy::Key::F1)));
     }
     m_input->setPlayers(1);
-    kke::TouchLayoutOptions touch; // touch: the bean's own moves, not every character action
+    khy::TouchLayoutOptions touch; // touch: the bean's own moves, not every character action
     touch.buttons = { "jump", "dive", "push" };
     m_input->setTouchLayout(touch);
     m_input->commitDefaults();
 }
 
-kke::Camera& PartyModule::cameraOf(Bean& b) { return b.seat >= 0 && b.player == 0 ? m_app->camera() : b.camera; }
+khy::Camera& PartyModule::cameraOf(Bean& b) { return b.seat >= 0 && b.player == 0 ? m_app->camera() : b.camera; }
 
 BeanInput PartyModule::readPlayer(Bean& b, float dt) {
     BeanInput bi;
-    kke::InputMap& in = m_input->map(b.player);
-    const bool mouse = !m_lobby || m_lobby->lobby().seat(std::max(0, b.seat)).device != kke::Lobby::Device::Pad;
+    khy::InputMap& in = m_input->map(b.player);
+    const bool mouse = !m_lobby || m_lobby->lobby().seat(std::max(0, b.seat)).device != khy::Lobby::Device::Pad;
     glm::vec2 look(0.0f);
     if (mouse && m_captured) look += in.axis2("look") * kLookMouse;
     const glm::vec2 rate = in.axis2("look.rate");
@@ -108,7 +108,7 @@ BeanInput PartyModule::readPlayer(Bean& b, float dt) {
 }
 
 void PartyModule::park(Bean& b) {
-    kke::RigidWorld& w = world();
+    khy::RigidWorld& w = world();
     b.hidden = true;
     b.velocity = b.push = glm::vec3(0.0f);
     w.teleportCharacter(b.id, glm::vec3(static_cast<float>(b.index) * 3.0f, -200.0f, -300.0f));
@@ -116,7 +116,7 @@ void PartyModule::park(Bean& b) {
 }
 
 void PartyModule::moveBean(Bean& b, float dt) {
-    kke::RigidWorld& w = world();
+    khy::RigidWorld& w = world();
     if (b.hidden) return;
     const bool was = b.grounded;
     b.grounded = w.characterOnGround(b.id);
@@ -132,7 +132,7 @@ void PartyModule::moveBean(Bean& b, float dt) {
     BeanInput in = b.stun > 0.0f ? BeanInput{} : b.input;
     if (!b.active && m_phase == Phase::Play) in = BeanInput{}; // finished: wait at the goal
     glm::vec3 wish = glm::vec3(in.move.x, 0.0f, in.move.y) * kRunSpeed;
-    kke::RigidWorld::CharacterInput ci;
+    khy::RigidWorld::CharacterInput ci;
     ci.airSteer = 1000.0f; // we send the exact horizontal velocity
     // Dive: a burst forward, then a belly slide that slows down. Not
     // again straight away, and not on an empty tank.
@@ -155,7 +155,7 @@ void PartyModule::moveBean(Bean& b, float dt) {
         b.velocity = facingOf(b.yaw) * kDiveSpeed * (0.75f + 0.25f * b.divePower);
         if (b.grounded) b.launch = std::max(b.launch, 3.2f);
         else if (m_game) b.launch = std::max(b.launch, m_game->airDiveLift(*this, b));
-        sound(b.feet(w), kke::AudioMaterialTable::Rubber, 0.25f * b.divePower);
+        sound(b.feet(w), khy::AudioMaterialTable::Rubber, 0.25f * b.divePower);
     }
     if (diveNow || !in.diveHeld) b.charge = 0.0f;
     if (b.dive > 0.0f) {
@@ -198,7 +198,7 @@ void PartyModule::moveBean(Bean& b, float dt) {
         b.jumped = true;
         b.airTime = kCoyote;
         b.squash = -0.25f;   // stretch
-        sound(b.feet(w), kke::AudioMaterialTable::Rubber, 0.12f);
+        sound(b.feet(w), khy::AudioMaterialTable::Rubber, 0.12f);
     }
     if (b.launch > 0.0f) {
         if (b.grounded) {
@@ -233,13 +233,13 @@ void PartyModule::moveBean(Bean& b, float dt) {
     if (b.grounded && !was) {
         const float fall = std::max(0.0f, -b.lastVelocity.y);
         b.squashVel += std::min(fall, 12.0f) * 0.25f;
-        if (fall > 4.0f) sound(b.feet(w), kke::AudioMaterialTable::Rubber, std::min(1.0f, fall / 14.0f));
+        if (fall > 4.0f) sound(b.feet(w), khy::AudioMaterialTable::Rubber, std::min(1.0f, fall / 14.0f));
     }
 }
 
 // The push button: a two-handed shove at whoever is closest in front.
 void PartyModule::pushFrom(Bean& b) {
-    kke::RigidWorld& w = world();
+    khy::RigidWorld& w = world();
     b.pushCooldown = kPushCooldown;
     b.pushPose = 0.3f;
     b.stamina = std::max(0.0f, b.stamina - kPushCost);
@@ -257,7 +257,7 @@ void PartyModule::pushFrom(Bean& b) {
         bestD = dist;
         best = &o;
     }
-    sound(at + glm::vec3(0.0f, 0.8f, 0.0f), kke::AudioMaterialTable::Rubber, best ? 0.45f : 0.1f);
+    sound(at + glm::vec3(0.0f, 0.8f, 0.0f), khy::AudioMaterialTable::Rubber, best ? 0.45f : 0.1f);
     if (!best) return;
     glm::vec3 dir = (best->remote ? best->drawFeet : best->feet(w)) - at;
     dir.y = 0.0f;
@@ -271,7 +271,7 @@ void PartyModule::pushFrom(Bean& b) {
 }
 
 void PartyModule::bumpBeans(float dt) {
-    kke::RigidWorld& w = world();
+    khy::RigidWorld& w = world();
     const float reach = kBeanRadius * 2.0f;
     const float strength = m_game ? m_game->bumpStrength() : 2.5f;
     for (size_t i = 0; i < m_beans.size(); ++i) {
@@ -300,7 +300,7 @@ void PartyModule::bumpBeans(float dt) {
                 if (dived) knock(hit, dir * (strength * 1.6f + 2.0f) * by.divePower + glm::vec3(0.0f, 3.5f, 0.0f), 0.9f);
                 else if (speed > 2.5f) knock(hit, dir * strength * std::min(speed / kRunSpeed, 1.2f) + glm::vec3(0.0f, 1.2f, 0.0f), 0.0f);
                 knock(by, -dir * 1.2f, 0.0f);
-                sound((pa + pc) * 0.5f + glm::vec3(0.0f, 0.7f, 0.0f), kke::AudioMaterialTable::Rubber, std::min(1.0f, speed / 8.0f + (dived ? 0.3f : 0.0f)));
+                sound((pa + pc) * 0.5f + glm::vec3(0.0f, 0.7f, 0.0f), khy::AudioMaterialTable::Rubber, std::min(1.0f, speed / 8.0f + (dived ? 0.3f : 0.0f)));
                 if (m_game && m_phase == Phase::Play) m_game->touched(*this, by, hit);
             };
             // Head-on dives at the same power: a clash (both here, a game that has them).
@@ -329,9 +329,9 @@ void PartyModule::startClash(Bean& a, Bean& b, const glm::vec3& dir) {
         x->charge = 0.0f;
         x->velocity = x->push = glm::vec3(0.0f);
     }
-    kke::RigidWorld& w = world();
+    khy::RigidWorld& w = world();
     const glm::vec3 mid = (a.feet(w) + b.feet(w)) * 0.5f + glm::vec3(0.0f, 0.8f, 0.0f);
-    sound(mid, kke::AudioMaterialTable::Wood, 1.0f);
+    sound(mid, khy::AudioMaterialTable::Wood, 1.0f);
     burst(mid, glm::vec3(1.0f, 0.85f, 0.3f), 30, 5.0f);
     flash("CLASH! Mash jump!", 1.2f);
 }
@@ -344,7 +344,7 @@ void PartyModule::updateClash(float dt) {
         if (b.index == m_clash.b) side[1] = &b;
     }
     const bool broken = !side[0] || !side[1] || m_phase != Phase::Play || side[0]->hidden || side[1]->hidden || !side[0]->active || !side[1]->active;
-    kke::RigidWorld& w = world();
+    khy::RigidWorld& w = world();
     if (!broken) {
         const glm::vec3 mid = (side[0]->feet(w) + side[1]->feet(w)) * 0.5f + glm::vec3(0.0f, 0.8f, 0.0f);
         for (int k = 0; k < 2; ++k) {
@@ -373,7 +373,7 @@ void PartyModule::updateClash(float dt) {
         const float strength = m_game ? m_game->bumpStrength() : 2.5f;
         knock(lose, dir * (strength * 1.6f + 2.0f) * m_clash.power * 2.0f + glm::vec3(0.0f, 5.0f, 0.0f), 1.2f);
         knock(win, -dir * 1.0f, 0.0f);
-        sound(lose.feet(w) + glm::vec3(0.0f, 0.8f, 0.0f), kke::AudioMaterialTable::Rubber, 1.0f);
+        sound(lose.feet(w) + glm::vec3(0.0f, 0.8f, 0.0f), khy::AudioMaterialTable::Rubber, 1.0f);
         if (m_game) m_game->touched(*this, win, lose);
     }
     for (Bean* b : side)
@@ -383,17 +383,17 @@ void PartyModule::updateClash(float dt) {
 
 void PartyModule::ensureMesh(Bean& b) {
     if (b.meshBuilt && b.builtLook == b.look) return;
-    std::vector<kke::Vertex> v;
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     buildBean(b.look, v, idx);
     if (b.body) m_app->renderer().retire(std::shared_ptr<void>(std::move(b.body)));
-    b.body = std::make_shared<kke::DynamicMeshRenderer>(*m_app);
+    b.body = std::make_shared<khy::DynamicMeshRenderer>(*m_app);
     b.body->upload(v, idx);
     v.clear();
     idx.clear();
     buildLimb(b.look, v, idx);
     if (b.limb) m_app->renderer().retire(std::shared_ptr<void>(std::move(b.limb)));
-    b.limb = std::make_shared<kke::DynamicMeshRenderer>(*m_app);
+    b.limb = std::make_shared<khy::DynamicMeshRenderer>(*m_app);
     b.limb->upload(v, idx);
     b.builtLook = b.look;
     b.meshBuilt = true;
@@ -438,7 +438,7 @@ glm::mat4 PartyModule::bodyMatrix(const Bean& b) {
     return glm::translate(m, glm::vec3(0.0f, -mid, 0.0f));
 }
 
-void PartyModule::drawBean(const Bean& b, const kke::RenderContext* ctx, const kke::ShadowRenderContext* shadow) {
+void PartyModule::drawBean(const Bean& b, const khy::RenderContext* ctx, const khy::ShadowRenderContext* shadow) {
     if (b.hidden || !b.meshBuilt || b.person) return; // a person is drawn by ModelModule (People)
     const glm::mat4 m = bodyMatrix(b);
     const glm::mat4 body = glm::scale(m, glm::vec3(1.0f + b.squash * 0.5f, 1.0f - b.squash, 1.0f + b.squash * 0.5f));
@@ -472,13 +472,13 @@ void PartyModule::drawBean(const Bean& b, const kke::RenderContext* ctx, const k
 }
 
 void PartyModule::updateCameras(float dt) {
-    std::vector<kke::Application::View>& views = m_app->views();
+    std::vector<khy::Application::View>& views = m_app->views();
     views.clear();
     std::vector<Bean*> players;
     for (Bean& b : m_beans)
         if (b.seat >= 0 && !b.remote) players.push_back(&b);
     std::sort(players.begin(), players.end(), [](const Bean* a, const Bean* b) { return a->player < b->player; });
-    kke::Camera& main = m_app->camera();
+    khy::Camera& main = m_app->camera();
     const bool shared = !m_game || m_phase == Phase::Podium || players.empty(); // every round: behind your own bean
     if (shared) {
         if (m_game) {
@@ -499,11 +499,11 @@ void PartyModule::updateCameras(float dt) {
         main.target = m_overview.target;
         return;
     }
-    kke::RigidWorld& w = world();
-    const std::vector<kke::ViewRect> rects = kke::splitScreen(static_cast<int>(players.size()), true);
+    khy::RigidWorld& w = world();
+    const std::vector<khy::ViewRect> rects = khy::splitScreen(static_cast<int>(players.size()), true);
     for (size_t i = 0; i < players.size(); ++i) {
         Bean& b = *players[i];
-        kke::Camera& cam = cameraOf(b);
+        khy::Camera& cam = cameraOf(b);
         if (&cam != &main) {
             cam.fovDegrees = main.fovDegrees;
             cam.nearPlane = main.nearPlane;
@@ -516,7 +516,7 @@ void PartyModule::updateCameras(float dt) {
                 for (const Bean& o : m_beans)
                     if (o.active && !o.hidden) b.watching = o.index;
             // (an out bean's own controls are off, so ask the buttons)
-            const kke::InputMap& in = m_input->map(b.player);
+            const khy::InputMap& in = m_input->map(b.player);
             if (in.pressed("jump") || in.pressed("dive")) {
                 // Next one still playing.
                 for (size_t k = 1; k <= m_beans.size(); ++k) {
@@ -582,7 +582,7 @@ void PartyModule::updateCameras(float dt) {
         m_overview.fovDegrees = main.fovDegrees;
         m_overview.nearPlane = main.nearPlane;
         m_overview.farPlane = main.farPlane;
-        views.push_back({ m_overview, kke::splitScreen(4, true)[3] });
+        views.push_back({ m_overview, khy::splitScreen(4, true)[3] });
     }
 }
 
@@ -636,7 +636,7 @@ void PartyModule::flame(const glm::vec3& at, float size) {
 }
 
 void PartyModule::updateParticles(float dt) {
-    std::vector<kke::Vertex> v;
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     MeshBuilder mb{ v, idx };
     for (Particle& p : m_particles) {

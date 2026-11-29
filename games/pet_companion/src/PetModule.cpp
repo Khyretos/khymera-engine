@@ -1,16 +1,16 @@
 #include "PetModule.h"
-#include "kke/Parse.h"
+#include "khy/Parse.h"
 
-#include "kke/AnimRig.h"
-#include "kke/Application.h"
-#include "kke/Log.h"
-#include "kke/Picking.h"
-#include "kke/Profiler.h"
-#include "kke/SphereImpostors.h"
-#include "kke/modules/GameShellModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/RigidBodyModule.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/AnimRig.h"
+#include "khy/Application.h"
+#include "khy/Log.h"
+#include "khy/Picking.h"
+#include "khy/Profiler.h"
+#include "khy/SphereImpostors.h"
+#include "khy/modules/GameShellModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/RigidBodyModule.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <nlohmann/json.hpp>
@@ -41,8 +41,8 @@ float aiYaw(const glm::vec3& d) { return glm::degrees(std::atan2(d.x, d.z)); }
 glm::vec3 aiDir(float yaw) { return glm::vec3(std::sin(glm::radians(yaw)), 0.0f, std::cos(glm::radians(yaw))); }
 
 // The wheel, clockwise from the top.
-const kke::OrderKind kWheel[] = { kke::OrderKind::Follow, kke::OrderKind::Fetch, kke::OrderKind::Move, kke::OrderKind::Drop,
-                                  kke::OrderKind::Free,   kke::OrderKind::Pet,   kke::OrderKind::Stay, kke::OrderKind::Sit };
+const khy::OrderKind kWheel[] = { khy::OrderKind::Follow, khy::OrderKind::Fetch, khy::OrderKind::Move, khy::OrderKind::Drop,
+                                  khy::OrderKind::Free,   khy::OrderKind::Pet,   khy::OrderKind::Stay, khy::OrderKind::Sit };
 const char* kWheelIcons[] = { "👋", "🎾", "📍", "👇", "🌼", "❤", "✋", "🐕" };
 const char* kWheelLabels[] = { "Come", "Fetch", "Go there", "Drop it", "At ease", "Pet", "Stay", "Sit" };
 
@@ -71,45 +71,45 @@ void addBox(std::vector<glm::vec3>& v, std::vector<uint32_t>& idx, const command
 PetModule::PetModule() = default;
 PetModule::~PetModule() = default;
 
-std::vector<kke::ModuleDependency> PetModule::dependencies() const {
-    return { { std::type_index(typeid(kke::RigidBodyModule)), true, "the characters, the toys and the garden" },
-             { std::type_index(typeid(kke::InputModule)), true, "moving, looking and giving orders" },
-             { std::type_index(typeid(kke::ModelModule)), true, "the dog, the person and the garden" },
-             { std::type_index(typeid(kke::ScriptModule)), false, "order.* in Lua (scripts/pet.lua)" } };
+std::vector<khy::ModuleDependency> PetModule::dependencies() const {
+    return { { std::type_index(typeid(khy::RigidBodyModule)), true, "the characters, the toys and the garden" },
+             { std::type_index(typeid(khy::InputModule)), true, "moving, looking and giving orders" },
+             { std::type_index(typeid(khy::ModelModule)), true, "the dog, the person and the garden" },
+             { std::type_index(typeid(khy::ScriptModule)), false, "order.* in Lua (scripts/pet.lua)" } };
 }
 
-void PetModule::init(kke::Application& app) {
+void PetModule::init(khy::Application& app) {
     m_app = &app;
-    m_rigid = app.getModule<kke::RigidBodyModule>();
-    m_input = app.getModule<kke::InputModule>();
-    m_models = app.getModule<kke::ModelModule>();
+    m_rigid = app.getModule<khy::RigidBodyModule>();
+    m_input = app.getModule<khy::InputModule>();
+    m_models = app.getModule<khy::ModelModule>();
 
-    kke::InputMap& in = m_input->map(0);
-    kke::InputModule::defineCharacterActions(in);
+    khy::InputMap& in = m_input->map(0);
+    khy::InputModule::defineCharacterActions(in);
     command_kit::CommandInput::defineActions(in);
     // BUG-065: the d-pad down is Sit here and Select is the pause menu, so
     // audio.ping is Q only; orders don't queue in the garden, so Left Shift
     // is only sprint.
     in.clearBindings("audio.ping");
     in.clearBindings("cmd.queue");
-    using IM = kke::InputModule;
-    auto quick = [&](const char* id, const char* label, kke::Key key, kke::PadButton pad) {
+    using IM = khy::InputModule;
+    auto quick = [&](const char* id, const char* label, khy::Key key, khy::PadButton pad) {
         in.defineAction({ id, label, "Orders", "game" });
         in.addBinding(IM::bind(id, IM::key(key)));
-        if (pad != kke::PadButton::Invalid) in.addBinding(IM::bind(id, IM::pad(pad)));
+        if (pad != khy::PadButton::Invalid) in.addBinding(IM::bind(id, IM::pad(pad)));
     };
-    quick("pet.come", "Come", kke::Key::Num1, kke::PadButton::DpadUp);
-    quick("pet.sit", "Sit", kke::Key::Num2, kke::PadButton::DpadDown);
-    quick("pet.stay", "Stay", kke::Key::Num3, kke::PadButton::DpadLeft);
-    quick("pet.fetch", "Fetch", kke::Key::Num4, kke::PadButton::DpadRight);
-    quick("pet.drop", "Drop it", kke::Key::Num5, kke::PadButton::West);
-    in.addBinding(IM::bind("audio.ping", IM::key(kke::Key::Q)));
-    // Esc is the pause menu (kke::GameShellModule), which frees the mouse too.
-    quick("pet.mouse", "Free the mouse / look with it", kke::Key::Tab, kke::PadButton::Invalid);
-    quick("panels", "Developer panels", kke::Key::F1, kke::PadButton::Invalid);
+    quick("pet.come", "Come", khy::Key::Num1, khy::PadButton::DpadUp);
+    quick("pet.sit", "Sit", khy::Key::Num2, khy::PadButton::DpadDown);
+    quick("pet.stay", "Stay", khy::Key::Num3, khy::PadButton::DpadLeft);
+    quick("pet.fetch", "Fetch", khy::Key::Num4, khy::PadButton::DpadRight);
+    quick("pet.drop", "Drop it", khy::Key::Num5, khy::PadButton::West);
+    in.addBinding(IM::bind("audio.ping", IM::key(khy::Key::Q)));
+    // Esc is the pause menu (khy::GameShellModule), which frees the mouse too.
+    quick("pet.mouse", "Free the mouse / look with it", khy::Key::Tab, khy::PadButton::Invalid);
+    quick("panels", "Developer panels", khy::Key::F1, khy::PadButton::Invalid);
     // Touch: a tap on the world points (orders), so looking is a right stick, not a drag.
-    kke::TouchLayoutOptions touch;
-    touch.look = kke::TouchLayoutOptions::Look::Stick;
+    khy::TouchLayoutOptions touch;
+    touch.look = khy::TouchLayoutOptions::Look::Stick;
     m_input->setTouchLayout(touch);
     m_input->commitDefaults();
     app.window().setQuitOnEscape(false);
@@ -119,21 +119,21 @@ void PetModule::init(kke::Application& app) {
                                                        std::vector<std::string>{ "POLYGON_Town", "POLYGON_Dogs", "Farm Animals Animated  by Quaternius" });
     buildGarden();
 
-    kke::RigidWorld& w = m_rigid->world();
-    kke::RigidWorld::CharacterDesc pd;
+    khy::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld::CharacterDesc pd;
     pd.position = glm::vec3(0.0f, 0.05f, 5.0f);
     m_playerChar = w.addCharacter(pd);
-    m_loco = std::make_unique<kke::Locomotion>(w, m_playerChar);
+    m_loco = std::make_unique<khy::Locomotion>(w, m_playerChar);
     m_kit = std::make_unique<command_kit::HumanoidKit>(app);
     m_kit->load(*m_models);
     m_body = std::make_unique<command_kit::Humanoid>(*m_kit, *m_models, glm::vec3(0.55f, 0.75f, 1.0f));
-    // Feet on the ground and hands on what they hold (kke::CharacterIk).
+    // Feet on the ground and hands on what they hold (khy::CharacterIk).
     m_body->enableIk([this](const glm::vec3& from, glm::vec3& hit, glm::vec3& normal) { return groundAt(from, hit, normal); });
-    m_rig.mode = kke::CameraRig::Mode::ThirdPerson;
+    m_rig.mode = khy::CameraRig::Mode::ThirdPerson;
     m_rig.pitch = -16.0f;
     m_rig.settings.armLength = 4.2f;
 
-    kke::RigidWorld::CharacterDesc dd;
+    khy::RigidWorld::CharacterDesc dd;
     dd.radius = 0.22f;
     dd.height = 0.6f;
     dd.mass = 20.0f;
@@ -156,13 +156,13 @@ void PetModule::init(kke::Application& app) {
     addToy(Toy::Kind::Stick, { 1.5f, 0.3f, 6.5f });
 
     m_board.setPositionFn([this](uint32_t t) { return positionOf(t); });
-    m_board.listen({ [](uint32_t, const kke::UnitOrder& o) { kke::log::get("Pet")->info("order: {}", kke::orderName(o.kind)); },
-                     [this](uint32_t unit, const kke::UnitOrder& o, bool ok) {
-                         kke::log::get("Pet")->info("{} {}", kke::orderName(o.kind), ok ? "done" : "failed");
+    m_board.listen({ [](uint32_t, const khy::UnitOrder& o) { khy::log::get("Pet")->info("order: {}", khy::orderName(o.kind)); },
+                     [this](uint32_t unit, const khy::UnitOrder& o, bool ok) {
+                         khy::log::get("Pet")->info("{} {}", khy::orderName(o.kind), ok ? "done" : "failed");
                          // There: it waits on that spot for the next order.
-                         if (o.kind == kke::OrderKind::Move && ok) {
-                             kke::Order stay;
-                             stay.kind = kke::OrderKind::Stay;
+                         if (o.kind == khy::OrderKind::Move && ok) {
+                             khy::Order stay;
+                             stay.kind = khy::OrderKind::Stay;
                              stay.units = { unit };
                              stay.point = o.point;
                              stay.hasPoint = true;
@@ -171,17 +171,17 @@ void PetModule::init(kke::Application& app) {
                          }
                      } });
 
-    // Which pet: KKE_PET_BREED, else the one you had, else the first there is.
+    // Which pet: KHY_PET_BREED, else the one you had, else the first there is.
     loadSave();
-    if (const char* b = std::getenv("KKE_PET_BREED"); b && breedIndex(b) >= 0) m_breed = breedIndex(b);
-    if (const char* c = std::getenv("KKE_PET_COAT")) m_coat = std::clamp(kke::toInt(c), 0, 2);
+    if (const char* b = std::getenv("KHY_PET_BREED"); b && breedIndex(b) >= 0) m_breed = breedIndex(b);
+    if (const char* c = std::getenv("KHY_PET_COAT")) m_coat = std::clamp(khy::toInt(c), 0, 2);
     if (std::find(m_breedIds.begin(), m_breedIds.end(), m_breed) == m_breedIds.end())
         m_breed = m_breedIds.empty() ? breedIndex("pug") : m_breedIds.front();
     m_dog->load(m_breed, m_coat);
     setUpAi();
     choosePet(m_breed, m_coat);
     buildNavMesh();
-    if (auto* scripts = app.getModule<kke::ScriptModule>()) m_script = std::make_unique<kke::OrderScript>(scripts->vm(), m_board, *this);
+    if (auto* scripts = app.getModule<khy::ScriptModule>()) m_script = std::make_unique<khy::OrderScript>(scripts->vm(), m_board, *this);
 
     m_hud = std::make_unique<command_kit::CommandHud>(app);
     m_hud->build("YOUR DOG");
@@ -194,11 +194,11 @@ void PetModule::init(kke::Application& app) {
     m_cmd.overUi = [this](const glm::vec2& p) { return m_hud->overButtons(p); };
 
     // The shared menus: where to start, the pet picker, the course.
-    if (auto* shell = app.getModule<kke::GameShellModule>()) {
+    if (auto* shell = app.getModule<khy::GameShellModule>()) {
         auto toCourse = [this] {
             m_loco->teleport(m_course.start() + glm::vec3(0.0f, 0.05f, 0.0f));
             m_loco->setFacing(m_course.startFacing());
-            m_rig.yaw = kke::yawOf(m_course.startFacing());
+            m_rig.yaw = khy::yawOf(m_course.startFacing());
             m_rigid->world().teleportCharacter(m_dogChar, m_course.start() + glm::vec3(-0.6f, 0.05f, 1.2f));
             m_course.reset();
             m_over = {};
@@ -228,14 +228,14 @@ void PetModule::init(kke::Application& app) {
         shell->addPauseItem("Back to the garden", toGarden);
     }
 
-    m_demo = envOn("KKE_PET_DEMO");
-    m_demoLoop = m_demo && envOn("KKE_PET_DEMO_LOOP"); // plays everything again and again (the profiling window outlasts one run)
+    m_demo = envOn("KHY_PET_DEMO");
+    m_demoLoop = m_demo && envOn("KHY_PET_DEMO_LOOP"); // plays everything again and again (the profiling window outlasts one run)
     // Self-play from a later step (a quicker check of one part).
-    if (const char* st = std::getenv("KKE_PET_DEMO_STEP")) m_demoStep = std::max(0, kke::toInt(st));
-    if (const char* q = std::getenv("KKE_PET_QUIT")) m_quitAfter = float(kke::toDouble(q));
+    if (const char* st = std::getenv("KHY_PET_DEMO_STEP")) m_demoStep = std::max(0, khy::toInt(st));
+    if (const char* q = std::getenv("KHY_PET_QUIT")) m_quitAfter = float(khy::toDouble(q));
     if (m_demo && !m_demoLoop && m_quitAfter < 0.0f) m_quitAfter = 150.0f;
     m_scenery->logUsed(name());
-    kke::log::get(name())->info("the garden is ready: {} ({} pets to pick from), its brain the AI core's \"dog\"",
+    khy::log::get(name())->info("the garden is ready: {} ({} pets to pick from), its brain the AI core's \"dog\"",
                                 m_dog->isBlock() ? "no dog model found, the dog is a block" : m_dog->label(), m_breedIds.size());
 }
 
@@ -315,19 +315,19 @@ void PetModule::buildNavMesh() {
         if (c.center.y + c.half.y < 0.05f) continue; // the ground itself
         addBox(v, idx, c);
     }
-    kke::ai::NavMeshSettings s;
+    khy::ai::NavMeshSettings s;
     s.cellSize = 0.2f;
     s.cellHeight = 0.1f;
     s.agentRadius = 0.3f;
     s.agentHeight = 0.8f;
     s.agentMaxClimb = 0.2f;
     std::string error;
-    const kke::Stopwatch sw;
+    const khy::Stopwatch sw;
     if (m_nav.build(v, idx, s, &error)) {
         m_ai.setNavMesh(&m_nav);
-        kke::log::get(name())->info("navmesh: {} polygons in {} ms", m_nav.polygonCount(), static_cast<int>(sw.ms()));
+        khy::log::get(name())->info("navmesh: {} polygons in {} ms", m_nav.polygonCount(), static_cast<int>(sw.ms()));
     } else {
-        kke::log::get(name())->warn("navmesh failed ({}): the dog walks straight at things", error);
+        khy::log::get(name())->warn("navmesh failed ({}): the dog walks straight at things", error);
     }
 }
 
@@ -365,8 +365,8 @@ void PetModule::addToy(Toy::Kind kind, const glm::vec3& pos) {
     t.color = s.color;
     const bool round = kind == Toy::Kind::Ball || kind == Toy::Kind::Football;
     glm::vec3 size = round ? glm::vec3(s.size) : glm::vec3(s.size, s.size * 0.25f, s.size * 0.4f);
-    if (const kke::ModelModule::ModelId m = m_scenery->model(s.asset, { s.pack })) {
-        const kke::ModelData* d = m_models->model(m);
+    if (const khy::ModelModule::ModelId m = m_scenery->model(s.asset, { s.pack })) {
+        const khy::ModelData* d = m_models->model(m);
         const glm::vec3 ext = d->boundsMax - d->boundsMin;
         // Sized to the toy it is, whatever units the file is in.
         t.modelScale = s.size / std::max({ ext.x, ext.y, ext.z, 1e-4f });
@@ -375,16 +375,16 @@ void PetModule::addToy(Toy::Kind kind, const glm::vec3& pos) {
         t.model = m_models->spawn(m);
         m_models->setOverlayEnabled(t.model, false);
     } else if (!m_toyBlock) {
-        std::vector<kke::Vertex> v;
+        std::vector<khy::Vertex> v;
         std::vector<uint32_t> idx;
         command_kit::appendBox(glm::vec3(0.0f), glm::vec3(0.5f), glm::vec3(1.0f), v, idx);
-        m_toyBlock = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+        m_toyBlock = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
         m_toyBlock->upload(v, idx);
     }
     t.half = size * 0.5f;
     if (round) t.radius = std::max(t.half.x, std::max(t.half.y, t.half.z));
-    kke::RigidWorld::BodyDesc d;
-    d.shape = round ? kke::RigidWorld::Shape::Sphere : kke::RigidWorld::Shape::Box;
+    khy::RigidWorld::BodyDesc d;
+    d.shape = round ? khy::RigidWorld::Shape::Sphere : khy::RigidWorld::Shape::Box;
     d.radius = t.radius;
     d.halfExtents = t.half;
     d.position = pos;
@@ -402,7 +402,7 @@ PetModule::Toy* PetModule::toy(uint32_t id) {
 }
 
 glm::vec3 PetModule::positionOf(uint32_t thing) const {
-    const kke::RigidWorld& w = m_rigid->world();
+    const khy::RigidWorld& w = m_rigid->world();
     if (thing == kPlayer) return w.characterPosition(m_playerChar);
     if (thing == kDog) return w.characterPosition(m_dogChar);
     for (const Toy& t : m_toys)
@@ -416,7 +416,7 @@ bool PetModule::exists(uint32_t thing) const {
 
 bool PetModule::groundAt(const glm::vec3& from, glm::vec3& hit, glm::vec3& normal) const {
     // Down from a little above the point; small loose things (toys) don't count.
-    const kke::RigidWorld::RayHit h = m_rigid->world().raycast(from + glm::vec3(0.0f, 0.4f, 0.0f), glm::vec3(0.0f, -1.0f, 0.0f), 3.0f);
+    const khy::RigidWorld::RayHit h = m_rigid->world().raycast(from + glm::vec3(0.0f, 0.4f, 0.0f), glm::vec3(0.0f, -1.0f, 0.0f), 3.0f);
     const bool toyHit = h.hit && std::any_of(m_toys.begin(), m_toys.end(), [&](const Toy& t) { return t.body == h.body; });
     if (!h.hit || toyHit || h.point.y > from.y + 0.3f) {
         hit = glm::vec3(from.x, 0.0f, from.z);
@@ -439,7 +439,7 @@ void PetModule::choosePet(int breed, int coat) {
     // Its body: a capsule its size (the head is above the shoulders).
     m_rigid->world().setCharacterHeight(m_dogChar, std::clamp(m_dog->height() * 0.8f, 0.4f, 1.0f));
     updateSpecies();
-    kke::log::get(name())->info("your pet: {} (coat {}), {:.2f} m tall", m_dog->label(), m_coat + 1, m_dog->height());
+    khy::log::get(name())->info("your pet: {} (coat {}), {:.2f} m tall", m_dog->label(), m_coat + 1, m_dog->height());
 }
 
 void PetModule::loadSave() {
@@ -447,7 +447,7 @@ void PetModule::loadSave() {
     if (!f) return;
     nlohmann::json j = nlohmann::json::parse(f, nullptr, false);
     if (!j.is_object()) {
-        kke::log::get(name())->warn("{} isn't JSON: starting afresh", kSaveFile);
+        khy::log::get(name())->warn("{} isn't JSON: starting afresh", kSaveFile);
         return;
     }
     if (const int b = breedIndex(j.value("pet", std::string())); b >= 0) m_breed = b;
@@ -478,19 +478,19 @@ void PetModule::writeSave() const {
 
 // ---------------------------------------------------------------- orders
 
-void PetModule::give(kke::OrderKind kind, uint32_t target, const glm::vec3* point) {
+void PetModule::give(khy::OrderKind kind, uint32_t target, const glm::vec3* point) {
     if (m_care.dead()) {
         m_hud->toast("Your dog has passed away: adopt a new pet in the pause menu", 2.5f);
         return;
     }
-    kke::Order o;
+    khy::Order o;
     o.kind = kind;
     o.units = { kDog };
     o.issuer = kPlayer;
     o.target = target;
-    if (kind == kke::OrderKind::Follow && !target) o.target = kPlayer;
-    if (kind == kke::OrderKind::Pet) o.target = kPlayer;
-    if (kind == kke::OrderKind::Fetch && !o.target) {
+    if (kind == khy::OrderKind::Follow && !target) o.target = kPlayer;
+    if (kind == khy::OrderKind::Pet) o.target = kPlayer;
+    if (kind == khy::OrderKind::Fetch && !o.target) {
         // The nearest toy nobody is holding.
         const glm::vec3 dog = positionOf(kDog);
         float best = 1e9f;
@@ -514,24 +514,24 @@ void PetModule::give(kke::OrderKind kind, uint32_t target, const glm::vec3* poin
     m_toBed = false;
     std::string why;
     if (!m_board.issue(o, &why)) {
-        kke::log::get(name())->info("order not given: {}", why);
+        khy::log::get(name())->info("order not given: {}", why);
         return;
     }
-    playerSay(std::string(kke::orderLabel(kind)) + "!");
+    playerSay(std::string(khy::orderLabel(kind)) + "!");
 }
 
-kke::PointerTarget PetModule::pick(const glm::vec2& pointer, int* obstacle) const {
-    const kke::Camera& cam = m_app->camera();
+khy::PointerTarget PetModule::pick(const glm::vec2& pointer, int* obstacle) const {
+    const khy::Camera& cam = m_app->camera();
     int w = 1, h = 1;
     m_app->window().size(w, h);
     const glm::mat4 view = glm::lookAt(cam.position, cam.target, cam.up);
-    const glm::mat4 proj = kke::engineProjection(cam.fovDegrees, float(w) / float(std::max(h, 1)), cam.nearPlane, cam.farPlane);
-    const kke::Ray ray = kke::screenToRay(pointer, { float(w), float(h) }, view, proj);
-    kke::PointerTarget t;
+    const glm::mat4 proj = khy::engineProjection(cam.fovDegrees, float(w) / float(std::max(h, 1)), cam.nearPlane, cam.farPlane);
+    const khy::Ray ray = khy::screenToRay(pointer, { float(w), float(h) }, view, proj);
+    khy::PointerTarget t;
     float best = 1e30f;
     int hitObstacle = -1;
-    auto test = [&](uint32_t id, kke::Relation rel, const glm::vec3& mn, const glm::vec3& mx, int obs = -1) {
-        const float d = kke::rayAabb(ray, mn, mx);
+    auto test = [&](uint32_t id, khy::Relation rel, const glm::vec3& mn, const glm::vec3& mx, int obs = -1) {
+        const float d = khy::rayAabb(ray, mn, mx);
         if (d >= 0.0f && d < best) {
             best = d;
             t.thing = id;
@@ -542,29 +542,29 @@ kke::PointerTarget PetModule::pick(const glm::vec2& pointer, int* obstacle) cons
     };
     // Generous boxes: a toy is small, and a finger is big.
     for (const Toy& toy : m_toys)
-        if (toy.held == Toy::Held::No) test(toy.id, kke::Relation::Item, toy.pos - glm::vec3(0.35f), toy.pos + glm::vec3(0.35f));
+        if (toy.held == Toy::Held::No) test(toy.id, khy::Relation::Item, toy.pos - glm::vec3(0.35f), toy.pos + glm::vec3(0.35f));
     const glm::vec3 dog = positionOf(kDog), me = positionOf(kPlayer);
     const float r = std::max(0.45f, m_dog->length() * 0.6f);
-    test(kDog, kke::Relation::Own, dog + glm::vec3(-r, 0.0f, -r), dog + glm::vec3(r, m_dog->height() + 0.1f, r));
-    test(kPlayer, kke::Relation::Self, me + glm::vec3(-0.3f, 0.0f, -0.3f), me + glm::vec3(0.3f, 1.8f, 0.3f));
+    test(kDog, khy::Relation::Own, dog + glm::vec3(-r, 0.0f, -r), dog + glm::vec3(r, m_dog->height() + 0.1f, r));
+    test(kPlayer, khy::Relation::Self, me + glm::vec3(-0.3f, 0.0f, -0.3f), me + glm::vec3(0.3f, 1.8f, 0.3f));
     // The agility obstacles.
     const std::vector<Obstacle>& obs = m_course.obstacles();
     for (size_t i = 0; i < obs.size(); ++i) {
         const glm::vec3 ext = glm::abs(obs[i].dir) * (obs[i].length * 0.5f) + glm::abs(glm::vec3(obs[i].dir.z, 0.0f, obs[i].dir.x)) * 0.8f;
-        test(0, kke::Relation::Ground, obs[i].centre - glm::vec3(ext.x, 0.0f, ext.z), obs[i].centre + glm::vec3(ext.x, 1.4f, ext.z), int(i));
+        test(0, khy::Relation::Ground, obs[i].centre - glm::vec3(ext.x, 0.0f, ext.z), obs[i].centre + glm::vec3(ext.x, 1.4f, ext.z), int(i));
     }
     if (obstacle) *obstacle = hitObstacle;
     if (t.thing || hitObstacle >= 0) return t;
-    const kke::RigidWorld::RayHit hit = m_rigid->world().raycast(ray.origin, ray.direction, 200.0f);
+    const khy::RigidWorld::RayHit hit = m_rigid->world().raycast(ray.origin, ray.direction, 200.0f);
     if (hit.hit) t.point = hit.point;
-    else if (float d = kke::rayPlaneY(ray, 0.0f); d > 0.0f) t.point = ray.at(d);
+    else if (float d = khy::rayPlaneY(ray, 0.0f); d > 0.0f) t.point = ray.at(d);
     else t.point = positionOf(kDog);
     return t;
 }
 
 void PetModule::giveContext(const glm::vec2& pointer, bool force) {
     int obstacle = -1;
-    const kke::PointerTarget t = pick(pointer, &obstacle);
+    const khy::PointerTarget t = pick(pointer, &obstacle);
     // An obstacle: over it.
     if (obstacle >= 0) {
         sendOver(obstacle);
@@ -575,41 +575,41 @@ void PetModule::giveContext(const glm::vec2& pointer, bool force) {
         pet();
         return;
     }
-    kke::UnitAbilities dog;
+    khy::UnitAbilities dog;
     dog.attack = false;
     dog.fetch = true;
-    kke::PointerModifiers mods;
+    khy::PointerModifiers mods;
     mods.force = force;
-    const kke::Order o = kke::contextOrder({ kDog }, t, dog, mods, kPlayer);
+    const khy::Order o = khy::contextOrder({ kDog }, t, dog, mods, kPlayer);
     give(o.kind, o.target, o.hasPoint ? &o.point : nullptr);
 }
 
 void PetModule::giveWheel(int item, const glm::vec2& pointer) {
     if (item < 0 || item >= int(std::size(kWheel))) return;
-    const kke::OrderKind k = kWheel[item];
-    const kke::PointerTarget t = pick(pointer);
+    const khy::OrderKind k = kWheel[item];
+    const khy::PointerTarget t = pick(pointer);
     switch (k) {
-    case kke::OrderKind::Fetch: give(k, t.relation == kke::Relation::Item ? t.thing : 0); break;
-    case kke::OrderKind::Move: give(k, 0, &t.point); break;
-    case kke::OrderKind::Pet: pet(); break;
+    case khy::OrderKind::Fetch: give(k, t.relation == khy::Relation::Item ? t.thing : 0); break;
+    case khy::OrderKind::Move: give(k, 0, &t.point); break;
+    case khy::OrderKind::Pet: pet(); break;
     default: give(k); break;
     }
 }
 
 void PetModule::pressButton(int button) {
     switch (button) {
-    case 0: give(kke::OrderKind::Follow); break;
-    case 1: give(kke::OrderKind::Sit); break;
-    case 2: give(kke::OrderKind::Stay); break;
-    case 3: give(kke::OrderKind::Fetch); break;
-    case 4: give(kke::OrderKind::Drop); break;
+    case 0: give(khy::OrderKind::Follow); break;
+    case 1: give(khy::OrderKind::Sit); break;
+    case 2: give(khy::OrderKind::Stay); break;
+    case 3: give(khy::OrderKind::Fetch); break;
+    case 4: give(khy::OrderKind::Drop); break;
     case 5: interact(); break;
     case 6: throwToy(); break;
     default: break;
     }
 }
 
-void PetModule::pet() { give(kke::OrderKind::Pet); }
+void PetModule::pet() { give(khy::OrderKind::Pet); }
 
 void PetModule::adopt() {
     m_care.adopt();
@@ -625,7 +625,7 @@ void PetModule::adopt() {
     m_rigid->world().teleportCharacter(m_dogChar, positionOf(kPlayer) + aiDir(aiYaw(m_loco->facing())) * 1.5f + glm::vec3(0.0f, 0.05f, 0.0f));
     updateSpecies();
     m_hud->toast("Welcome home, " + m_dog->label() + "!", 3.0f);
-    kke::log::get(name())->info("a new pet: {}", m_dog->label());
+    khy::log::get(name())->info("a new pet: {}", m_dog->label());
 }
 
 void PetModule::throwToy() {
@@ -690,18 +690,18 @@ void PetModule::interact() {
 }
 
 void PetModule::grab(Toy& t) {
-    if (t.body != kke::RigidWorld::kNoBody) m_rigid->world().remove(t.body);
-    t.body = kke::RigidWorld::kNoBody;
+    if (t.body != khy::RigidWorld::kNoBody) m_rigid->world().remove(t.body);
+    t.body = khy::RigidWorld::kNoBody;
     t.held = Toy::Held::Dog;
     // A toy in a mouth or a hand isn't a thing on the lawn: the AI stops seeing it.
     m_ai.setEnabled(t.id, false);
 }
 
 void PetModule::release(Toy& t, const glm::vec3& velocity) {
-    if (t.body == kke::RigidWorld::kNoBody) {
+    if (t.body == khy::RigidWorld::kNoBody) {
         const bool round = t.kind == Toy::Kind::Ball || t.kind == Toy::Kind::Football;
-        kke::RigidWorld::BodyDesc d;
-        d.shape = round ? kke::RigidWorld::Shape::Sphere : kke::RigidWorld::Shape::Box;
+        khy::RigidWorld::BodyDesc d;
+        d.shape = round ? khy::RigidWorld::Shape::Sphere : khy::RigidWorld::Shape::Box;
         d.radius = t.radius;
         d.halfExtents = t.half;
         d.position = t.pos;
@@ -729,7 +729,7 @@ void PetModule::playerSay(const std::string& text) { m_hud->toast(text, 1.2f); }
 
 void PetModule::setUpAi() {
     // A toy: something to see and fetch, with no life of its own.
-    kke::ai::Species toys;
+    khy::ai::Species toys;
     toys.id = "toy";
     toys.label = "Toy";
     toys.radius = 0.1f;
@@ -744,20 +744,20 @@ void PetModule::setUpAi() {
     m_ai.addAgent(kDog, "dog", positionOf(kDog));
     m_ai.setNeed(kDog, "hunger", m_lastHunger);
     m_ai.setNeed(kDog, "thirst", m_lastThirst);
-    if (kke::ai::Agent* a = m_ai.agent(kDog)) a->home = glm::vec3(0.0f); // the middle of the garden
+    if (khy::ai::Agent* a = m_ai.agent(kDog)) a->home = glm::vec3(0.0f); // the middle of the garden
     for (const Toy& t : m_toys) m_ai.addActor(t.id, "toy", t.pos);
     // Its bowls (while there is something in them) and its bed.
     for (Bowl& b : m_bowls)
         if (b.level > 0.02f) b.place = m_ai.addPlace(b.water ? "water" : "dogfood", b.pos, 0.85f);
     m_bedPlace = m_ai.addPlace("bed", m_bed, 0.8f);
 
-    m_bridge = std::make_unique<kke::AiOrderBridge>(m_board, m_ai);
+    m_bridge = std::make_unique<khy::AiOrderBridge>(m_board, m_ai);
     m_bridge->followDistance = 1.6f;
     m_bridge->pickUp = [this](uint32_t, uint32_t thing) {
         Toy* t = toy(thing);
         if (!t || t->held != Toy::Held::No) return false; // you picked it up first
         grab(*t);
-        kke::log::get(name())->info("got the {}", t->label);
+        khy::log::get(name())->info("got the {}", t->label);
         return true;
     };
     m_bridge->deliver = [this](uint32_t, uint32_t thing, uint32_t) {
@@ -779,7 +779,7 @@ void PetModule::setUpAi() {
 
 void PetModule::updateSpecies() {
     // The built-in dog with this breed's pace, slower when it is ill.
-    kke::ai::Species dog = *m_ai.species("dog");
+    khy::ai::Species dog = *m_ai.species("dog");
     dog.label = m_dog->label();
     const float pace = m_care.sick() ? 0.6f : 1.0f;
     dog.walkSpeed = m_dog->walkSpeed() * pace;
@@ -800,8 +800,8 @@ DogAct PetModule::chooseAct() const {
     if (m_joyTime > 0.0f) return DogAct::Joy;
     if (m_petTime > 0.0f) return m_petTime > 2.6f ? DogAct::Sit : DogAct::Wag;
     if (m_toilet.phase == Toilet::Phase::Doing) return m_toilet.poop ? DogAct::Poop : DogAct::Pee;
-    if (m_board.currentKind(kDog) == kke::OrderKind::Sit) return DogAct::Sit;
-    const kke::ai::Agent* a = m_ai.agent(kDog);
+    if (m_board.currentKind(kDog) == khy::OrderKind::Sit) return DogAct::Sit;
+    const khy::ai::Agent* a = m_ai.agent(kDog);
     const float speed = glm::length(flat(m_rigid->world().characterVelocity(m_dogChar)));
     if (!a || speed > 0.3f) return DogAct::Move;
     if (a->anim == "eat") return DogAct::Eat;
@@ -810,8 +810,8 @@ DogAct PetModule::chooseAct() const {
     if (a->anim == "sniff") return DogAct::Sniff;
     if (a->anim == "attack") return DogAct::Bark;
     if (a->anim == "alert") return DogAct::Wag;
-    const kke::OrderKind now = m_board.currentKind(kDog);
-    if (now == kke::OrderKind::None || now == kke::OrderKind::Free) {
+    const khy::OrderKind now = m_board.currentKind(kDog);
+    if (now == khy::OrderKind::None || now == khy::OrderKind::Free) {
         // How it feels shows when it has nothing to do.
         if (m_care.sick()) return DogAct::Cower;
         const bool emptyBowl = std::any_of(m_bowls.begin(), m_bowls.end(), [](const Bowl& b) { return !b.water && b.level < 0.05f; });
@@ -822,7 +822,7 @@ DogAct PetModule::chooseAct() const {
 }
 
 void PetModule::updateDog(float dt) {
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     if (m_care.dead()) {
         // It lies where it was; nothing more for its brain to do.
         if (!m_mourned) {
@@ -836,7 +836,7 @@ void PetModule::updateDog(float dt) {
             m_ai.clearOrder(kDog);
             m_ai.setEnabled(kDog, false);
             m_hud->toast(m_dog->label() + " has passed away. Adopt a new pet in the pause menu.", 8.0f);
-            kke::log::get(name())->info("the pet died of neglect");
+            khy::log::get(name())->info("the pet died of neglect");
         }
         w.setCharacterInput(m_dogChar, {});
         m_turnRate = 0.0f;
@@ -852,25 +852,25 @@ void PetModule::updateDog(float dt) {
         if (t.held == Toy::Held::No) m_ai.setTransform(t.id, t.pos, glm::vec3(0.0f), 0.0f);
 
     // A good companion fetches a toy you throw without being told.
-    kke::OrderKind now = m_board.currentKind(kDog);
+    khy::OrderKind now = m_board.currentKind(kDog);
     const bool busy = m_over.obstacle >= 0 || m_toilet.phase != Toilet::Phase::None;
-    if (!busy && (now == kke::OrderKind::None || now == kke::OrderKind::Free || now == kke::OrderKind::Follow)) {
+    if (!busy && (now == khy::OrderKind::None || now == khy::OrderKind::Free || now == khy::OrderKind::Follow)) {
         for (const Toy& t : m_toys)
             if (t.held == Toy::Held::No && t.thrownAgo < 1.0f && t.thrownAgo > 0.2f) {
-                give(kke::OrderKind::Fetch, t.id);
-                kke::log::get(name())->info("the dog goes after the {} on its own", t.label);
+                give(khy::OrderKind::Fetch, t.id);
+                khy::log::get(name())->info("the dog goes after the {} on its own", t.label);
                 break;
             }
     }
-    const kke::UnitOrder* o = m_board.current(kDog);
-    if (o && o->status == kke::UnitOrder::Status::Given) m_board.markRunning(kDog);
+    const khy::UnitOrder* o = m_board.current(kDog);
+    if (o && o->status == khy::UnitOrder::Status::Given) m_board.markRunning(kDog);
     now = m_board.currentKind(kDog);
 
     // Tired with nothing to do: to its bed first.
-    const bool free = now == kke::OrderKind::None || now == kke::OrderKind::Free;
+    const bool free = now == khy::OrderKind::None || now == khy::OrderKind::Free;
     if (free && !busy && m_ai.actionName(kDog) == "rest" && glm::length(flat(dog - m_bed)) > 0.9f && !m_toBed) {
-        kke::ai::Order bed;
-        bed.kind = kke::ai::Order::Kind::MoveTo;
+        khy::ai::Order bed;
+        bed.kind = khy::ai::Order::Kind::MoveTo;
         bed.position = m_bed;
         bed.distance = 0.4f;
         m_ai.order(kDog, bed);
@@ -881,33 +881,33 @@ void PetModule::updateDog(float dt) {
         m_toBed = false;
     }
 
-    // No command: it reads what you're doing (kke::IntentReader) and plays along.
+    // No command: it reads what you're doing (khy::IntentReader) and plays along.
     if (free && !busy && !m_toBed) {
-        const kke::Intent& in = m_intent.intent();
-        Reflex want{ kke::Intent::Kind::Idle, 0, true };
-        kke::ai::Order soft;
-        if (in.kind == kke::Intent::Kind::Approaching && in.thing == kDog) {
-            soft.kind = kke::ai::Order::Kind::Hold; // you're coming over: it waits for a pat
+        const khy::Intent& in = m_intent.intent();
+        Reflex want{ khy::Intent::Kind::Idle, 0, true };
+        khy::ai::Order soft;
+        if (in.kind == khy::Intent::Kind::Approaching && in.thing == kDog) {
+            soft.kind = khy::ai::Order::Kind::Hold; // you're coming over: it waits for a pat
             soft.position = dog;
-        } else if (in.kind == kke::Intent::Kind::LookingAt && in.thing != kDog && exists(in.thing)) {
-            soft.kind = kke::ai::Order::Kind::Follow; // what are you looking at?
+        } else if (in.kind == khy::Intent::Kind::LookingAt && in.thing != kDog && exists(in.thing)) {
+            soft.kind = khy::ai::Order::Kind::Follow; // what are you looking at?
             soft.target = in.thing;
             soft.distance = 1.0f;
-        } else if (in.kind == kke::Intent::Kind::Walking || in.kind == kke::Intent::Kind::Running) {
-            soft.kind = kke::ai::Order::Kind::Follow; // off somewhere: it trots along
+        } else if (in.kind == khy::Intent::Kind::Walking || in.kind == khy::Intent::Kind::Running) {
+            soft.kind = khy::ai::Order::Kind::Follow; // off somewhere: it trots along
             soft.target = kPlayer;
             soft.distance = 1.8f;
-            soft.run = in.kind == kke::Intent::Kind::Running;
+            soft.run = in.kind == khy::Intent::Kind::Running;
         }
         // Hungry, thirsty or tired, it sees to that first (the AI's own wants).
         if (m_care.needs().hunger > 0.6f || m_care.needs().thirst > 0.6f || m_care.needs().tiredness > 0.8f)
-            soft.kind = kke::ai::Order::Kind::None;
-        if (soft.kind != kke::ai::Order::Kind::None) {
+            soft.kind = khy::ai::Order::Kind::None;
+        if (soft.kind != khy::ai::Order::Kind::None) {
             want.kind = in.kind;
             want.thing = in.thing;
         }
         if (!m_reflex.on || want.kind != m_reflex.kind || want.thing != m_reflex.thing) {
-            if (soft.kind == kke::ai::Order::Kind::None) m_ai.clearOrder(kDog); // its own life: sniff, eat, rest, watch you
+            if (soft.kind == khy::ai::Order::Kind::None) m_ai.clearOrder(kDog); // its own life: sniff, eat, rest, watch you
             else m_ai.order(kDog, soft);
             m_reflex = want;
         }
@@ -920,7 +920,7 @@ void PetModule::updateDog(float dt) {
     now = m_board.currentKind(kDog);
 
     // The pat.
-    if (now == kke::OrderKind::Pet && m_petTime > 0.0f) {
+    if (now == khy::OrderKind::Pet && m_petTime > 0.0f) {
         m_petTime -= dt;
         m_care.petted(dt);
         if (m_petTime <= 0.0f) {
@@ -928,12 +928,12 @@ void PetModule::updateDog(float dt) {
             m_joyTime = 1.2f;
             m_hud->toast("❤");
         }
-    } else if (now != kke::OrderKind::Pet) {
+    } else if (now != khy::OrderKind::Pet) {
         m_petTime = 0.0f;
     }
 
     // The body goes where the AI wants, except while it sits, eats, naps, is petted or jumps for joy.
-    const kke::ai::Agent* a = m_ai.agent(kDog);
+    const khy::ai::Agent* a = m_ai.agent(kDog);
     if (m_joyTime > 0.0f) m_joyTime -= dt;
     const DogAct act = chooseAct();
     glm::vec3 want = flat(a->desiredVelocity);
@@ -941,7 +941,7 @@ void PetModule::updateDog(float dt) {
                        act == DogAct::Pee || (act == DogAct::Eat && glm::length(want) < 0.5f) || (act == DogAct::Drink && glm::length(want) < 0.5f);
     if (still || m_over.crossing) want = glm::vec3(0.0f);
     if (!m_over.crossing) {
-        kke::RigidWorld::CharacterInput ci;
+        khy::RigidWorld::CharacterInput ci;
         ci.move = want;
         w.setCharacterInput(m_dogChar, ci);
     }
@@ -952,7 +952,7 @@ void PetModule::updateDog(float dt) {
     if (a->hasLookAt) look = a->lookAt;
     else if (a->focus && m_ai.agent(a->focus)) look = m_ai.agent(a->focus)->position;
     else if (m_reflex.on && m_reflex.thing && m_reflex.thing != kDog) look = positionOf(m_reflex.thing);
-    else if (now == kke::OrderKind::Fetch && o && !m_bridge->carrying(kDog)) look = positionOf(o->target);
+    else if (now == khy::OrderKind::Fetch && o && !m_bridge->carrying(kDog)) look = positionOf(o->target);
     if (m_over.crossing) face = aiYaw(m_overPose.forward);
     else if (glm::length(dogVel) > 0.4f) face = aiYaw(dogVel);
     else if (glm::length(flat(look - dog)) > 0.1f && act != DogAct::Sleep && act != DogAct::Poop && act != DogAct::Pee) face = aiYaw(flat(look - dog));
@@ -966,7 +966,7 @@ void PetModule::updateDog(float dt) {
 
 void PetModule::updateCare(float dt) {
     const glm::vec3 dog = positionOf(kDog);
-    const kke::ai::Agent* a = m_ai.agent(kDog);
+    const khy::ai::Agent* a = m_ai.agent(kDog);
     // Eating and drinking empty the bowls.
     for (Bowl& b : m_bowls) {
         const bool at = glm::length(flat(dog - b.pos)) < 1.1f;
@@ -979,7 +979,7 @@ void PetModule::updateCare(float dt) {
                 b.level = 0.0f;
                 m_ai.removePlace(b.place);
                 b.place = 0;
-                kke::log::get(name())->info("the {} bowl is empty", b.water ? "water" : "food");
+                khy::log::get(name())->info("the {} bowl is empty", b.water ? "water" : "food");
             }
         }
         // The food or water in it sinks as it goes.
@@ -1001,7 +1001,7 @@ void PetModule::updateCare(float dt) {
     world.poops = int(m_poops.size());
     world.oldestPoop = oldest;
     world.playerDistance = glm::length(flat(positionOf(kPlayer) - dog));
-    world.playing = m_petTime > 0.0f || m_over.obstacle >= 0 || m_board.currentKind(kDog) == kke::OrderKind::Fetch;
+    world.playing = m_petTime > 0.0f || m_over.obstacle >= 0 || m_board.currentKind(kDog) == khy::OrderKind::Fetch;
     const bool wasSick = m_care.sick(), wasDying = m_care.dying() > 0.0f;
     m_care.update(n, world, dt);
     if (!wasDying && m_care.dying() > 0.0f) m_hud->toast("Your dog is dying: fill its food and water bowls now!", 4.0f);
@@ -1018,8 +1018,8 @@ void PetModule::updateCare(float dt) {
 
 void PetModule::updateToilet(float dt) {
     if (m_care.dead()) return;
-    const kke::OrderKind now = m_board.currentKind(kDog);
-    const bool free = now == kke::OrderKind::None || now == kke::OrderKind::Free;
+    const khy::OrderKind now = m_board.currentKind(kDog);
+    const bool free = now == khy::OrderKind::None || now == khy::OrderKind::Free;
     const glm::vec3 dog = positionOf(kDog);
     switch (m_toilet.phase) {
     case Toilet::Phase::None:
@@ -1036,8 +1036,8 @@ void PetModule::updateToilet(float dt) {
                     m_toilet.spot = s;
                 }
             }
-            kke::ai::Order go;
-            go.kind = kke::ai::Order::Kind::MoveTo;
+            khy::ai::Order go;
+            go.kind = khy::ai::Order::Kind::MoveTo;
             go.position = m_toilet.spot;
             go.distance = 0.5f;
             m_ai.order(kDog, go);
@@ -1064,14 +1064,14 @@ void PetModule::updateToilet(float dt) {
             if (m_toilet.poop) {
                 Poop p;
                 p.pos = flat(dog) - aiDir(m_dogYaw) * (m_dog->length() * 0.5f);
-                if (const kke::ModelModule::ModelId m = m_scenery->model("SM_Prop_Poop_01", { "POLYGON_Dogs" })) {
+                if (const khy::ModelModule::ModelId m = m_scenery->model("SM_Prop_Poop_01", { "POLYGON_Dogs" })) {
                     p.model = m_models->spawn(m, glm::rotate(glm::translate(glm::mat4(1.0f), p.pos), m_clock, glm::vec3(0, 1, 0)));
                     m_models->setOverlayEnabled(p.model, false);
                 } else if (!m_poopBlock) {
-                    std::vector<kke::Vertex> v;
+                    std::vector<khy::Vertex> v;
                     std::vector<uint32_t> idx;
                     command_kit::appendBox({ 0.0f, 0.04f, 0.0f }, { 0.07f, 0.04f, 0.07f }, { 0.35f, 0.22f, 0.1f }, v, idx);
-                    m_poopBlock = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+                    m_poopBlock = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
                     m_poopBlock->upload(v, idx);
                 }
                 m_poops.push_back(p);
@@ -1102,8 +1102,8 @@ void PetModule::sendOver(int obstacle) {
     m_toilet.phase = Toilet::Phase::None;
     m_toBed = false;
     m_over = { obstacle, false, 0.0f, 12.0f };
-    kke::ai::Order go;
-    go.kind = kke::ai::Order::Kind::MoveTo;
+    khy::ai::Order go;
+    go.kind = khy::ai::Order::Kind::MoveTo;
     go.position = obs[size_t(obstacle)].entry();
     go.distance = 0.3f;
     go.run = true;
@@ -1115,15 +1115,15 @@ void PetModule::updateAgility(float dt) {
     m_course.update(dt);
     const std::vector<Obstacle>& obs = m_course.obstacles();
     const glm::vec3 me = positionOf(kPlayer), dog = positionOf(kDog);
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     // Back in the garden in the middle of a run: it's off.
     if (m_course.running() && !m_course.finished() && me.x < kGarden - 0.5f) {
         m_course.reset();
         m_hud->toast("Agility run stopped", 2.0f);
     }
     // You run past the next obstacle: the dog takes it.
-    const kke::OrderKind now = m_board.currentKind(kDog);
-    const bool follows = now == kke::OrderKind::None || now == kke::OrderKind::Free || now == kke::OrderKind::Follow;
+    const khy::OrderKind now = m_board.currentKind(kDog);
+    const bool follows = now == khy::OrderKind::None || now == khy::OrderKind::Free || now == khy::OrderKind::Follow;
     if (m_over.obstacle < 0 && follows && m_course.next() < int(obs.size()) && me.x > kGarden + 0.5f) {
         const Obstacle& o = obs[size_t(m_course.next())];
         if (glm::length(flat(me - o.centre)) < o.length * 0.5f + 3.0f) sendOver(m_course.next());
@@ -1154,7 +1154,7 @@ void PetModule::updateAgility(float dt) {
         const int i = m_over.obstacle;
         m_over = {};
         if (m_course.took(i)) {
-            kke::log::get(name())->info("agility: over the {} ({} of {}), {:.1f} s", obstacleName(o.kind), i + 1, obs.size(), m_course.time());
+            khy::log::get(name())->info("agility: over the {} ({} of {}), {:.1f} s", obstacleName(o.kind), i + 1, obs.size(), m_course.time());
             if (m_course.finished()) {
                 char line[96];
                 std::snprintf(line, sizeof(line), "Clear round! %.1f s%s", static_cast<double>(m_course.result()),
@@ -1162,13 +1162,13 @@ void PetModule::updateAgility(float dt) {
                 m_hud->toast(line, 4.0f);
                 m_care.praised(0.3f);
                 m_joyTime = 1.2f;
-                kke::log::get(name())->info("agility: finished in {:.1f} s with {} faults, best {:.1f} s", m_course.time(), m_course.faults(),
+                khy::log::get(name())->info("agility: finished in {:.1f} s with {} faults, best {:.1f} s", m_course.time(), m_course.faults(),
                                             m_course.best());
             }
         }
         // And back to you.
-        kke::ai::Order back;
-        back.kind = kke::ai::Order::Kind::Follow;
+        khy::ai::Order back;
+        back.kind = khy::ai::Order::Kind::Follow;
         back.target = kPlayer;
         back.distance = 1.6f;
         back.run = true;
@@ -1185,12 +1185,12 @@ std::string PetModule::doing() const {
     if (m_petTime > 0.0f) return "enjoying a pat";
     if (m_toilet.phase != Toilet::Phase::None) return "doing its business";
     switch (m_board.currentKind(kDog)) {
-    case kke::OrderKind::Follow: return "at your side";
-    case kke::OrderKind::Stay: return "staying put";
-    case kke::OrderKind::Sit: return "sitting";
-    case kke::OrderKind::Move: return "on its way";
-    case kke::OrderKind::Pet: return "coming for a pat";
-    case kke::OrderKind::Fetch: return m_bridge->carrying(kDog) ? "bringing it back" : "chasing it";
+    case khy::OrderKind::Follow: return "at your side";
+    case khy::OrderKind::Stay: return "staying put";
+    case khy::OrderKind::Sit: return "sitting";
+    case khy::OrderKind::Move: return "on its way";
+    case khy::OrderKind::Pet: return "coming for a pat";
+    case khy::OrderKind::Fetch: return m_bridge->carrying(kDog) ? "bringing it back" : "chasing it";
     default: break;
     }
     if (m_toBed) return "off to its bed";
@@ -1203,10 +1203,10 @@ std::string PetModule::doing() const {
     default: break;
     }
     if (m_reflex.on) switch (m_reflex.kind) {
-        case kke::Intent::Kind::Approaching: return "waiting for a pat";
-        case kke::Intent::Kind::LookingAt: return "curious";
-        case kke::Intent::Kind::Walking: return "trotting along";
-        case kke::Intent::Kind::Running: return "running with you";
+        case khy::Intent::Kind::Approaching: return "waiting for a pat";
+        case khy::Intent::Kind::LookingAt: return "curious";
+        case khy::Intent::Kind::Walking: return "trotting along";
+        case khy::Intent::Kind::Running: return "running with you";
         default: break;
         }
     std::string act = m_ai.actionName(kDog); // not const: returned by move
@@ -1223,7 +1223,7 @@ std::string PetModule::doing() const {
 void PetModule::animateDog(float dt) {
     // Drawn between the last two physics steps: at its raw position the
     // body moves in 60 Hz jumps while the planted feet stay put.
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     DogBody::Frame f;
     f.feet = m_over.crossing ? m_overPose.feet : w.characterDrawPosition(m_dogChar, m_app->fixedAlpha());
     f.yaw = m_dogYaw;
@@ -1325,7 +1325,7 @@ void PetModule::updateHands(float dt) {
                 if (t->kind != Toy::Kind::Ball && t->kind != Toy::Kind::Football)
                     m_rigid->world().setAngularVelocity(t->body, t->kind == Toy::Kind::Frisbee ? up * 18.0f : right * 9.0f);
                 m_care.excite(0.4f);
-                kke::log::get(name())->info("{} thrown", t->label);
+                khy::log::get(name())->info("{} thrown", t->label);
             }
             m_busyToy = 0;
         }
@@ -1362,8 +1362,8 @@ void PetModule::updateHands(float dt) {
 }
 
 void PetModule::updatePlayer(float dt) {
-    kke::InputMap& in = m_input->map(0);
-    kke::RigidWorld& world = m_rigid->world();
+    khy::InputMap& in = m_input->map(0);
+    khy::RigidWorld& world = m_rigid->world();
     const bool wheel = m_cmd.wheelOpen();
     if (m_captured && !wheel) {
         const glm::vec2 look = in.axis2("look");
@@ -1380,9 +1380,9 @@ void PetModule::updatePlayer(float dt) {
         // Self-play: nobody at the controls, so the camera keeps the dog in view.
         move = glm::vec2(0.0f);
         const glm::vec3 toDog = flat(positionOf(kDog) - world.characterPosition(m_playerChar));
-        if (glm::length(toDog) > 1.5f) m_rig.yaw += angleDelta(m_rig.yaw, kke::yawOf(toDog)) * (1.0f - std::exp(-2.0f * dt));
+        if (glm::length(toDog) > 1.5f) m_rig.yaw += angleDelta(m_rig.yaw, khy::yawOf(toDog)) * (1.0f - std::exp(-2.0f * dt));
     }
-    kke::Locomotion::Input li;
+    khy::Locomotion::Input li;
     li.move = m_rig.forward() * move.y + m_rig.right() * move.x;
     li.move.y = 0.0f;
     if (glm::length(li.move) > 1e-3f) li.move = glm::normalize(li.move) * std::min(1.0f, glm::length(move));
@@ -1409,26 +1409,26 @@ void PetModule::updatePlayer(float dt) {
     m_app->lighting().cutouts[0] = m_rig.cutout();
 
     // What the player seems to be doing, for the dog.
-    kke::IntentSample s;
+    khy::IntentSample s;
     s.position = feet;
     s.velocity = world.characterVelocity(m_playerChar);
     s.view = glm::normalize(m_app->camera().target - m_app->camera().position);
-    std::vector<kke::IntentCandidate> things;
+    std::vector<khy::IntentCandidate> things;
     for (const Toy& t : m_toys)
-        if (t.held == Toy::Held::No) things.push_back({ t.id, t.pos, kke::Relation::Item });
-    things.push_back({ kDog, positionOf(kDog), kke::Relation::Own });
+        if (t.held == Toy::Held::No) things.push_back({ t.id, t.pos, khy::Relation::Item });
+    things.push_back({ kDog, positionOf(kDog), khy::Relation::Own });
     m_intent.update(s, things, dt);
 }
 
 void PetModule::updateToys(float dt) {
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     const glm::vec3 me = positionOf(kPlayer);
     const glm::mat4 mouth = m_dog->mouthFrame();
     for (Toy& t : m_toys) {
         t.thrownAgo += dt;
         switch (t.held) {
         case Toy::Held::No:
-            if (t.body != kke::RigidWorld::kNoBody) {
+            if (t.body != khy::RigidWorld::kNoBody) {
                 t.pos = w.position(t.body);
                 t.rot = w.rotation(t.body);
                 // A frisbee glides: lift from its speed while it flies flat, a little drag.
@@ -1445,7 +1445,7 @@ void PetModule::updateToys(float dt) {
             // Out over the field: back into the garden.
             if (std::abs(t.pos.x) > kGround - 1.0f || std::abs(t.pos.z) > kGround - 1.0f || t.pos.y < -5.0f) {
                 w.remove(t.body);
-                t.body = kke::RigidWorld::kNoBody;
+                t.body = khy::RigidWorld::kNoBody;
                 t.pos = glm::vec3(0.0f, 0.5f, 0.0f);
                 release(t, glm::vec3(0.0f));
             }
@@ -1474,9 +1474,9 @@ void PetModule::updateToys(float dt) {
         }
         }
         // The toy it just brought: yours again when it's at your feet (you crouch for it).
-        const bool fetching = m_board.currentKind(kDog) == kke::OrderKind::Fetch && m_board.current(kDog)->target == t.id;
+        const bool fetching = m_board.currentKind(kDog) == khy::OrderKind::Fetch && m_board.current(kDog)->target == t.id;
         if (t.held == Toy::Held::No && !fetching && m_busy == Busy::None && t.thrownAgo > 2.0f && glm::length(flat(t.pos - me)) < 1.2f &&
-            m_board.currentKind(kDog) != kke::OrderKind::Fetch &&
+            m_board.currentKind(kDog) != khy::OrderKind::Fetch &&
             std::none_of(m_toys.begin(), m_toys.end(), [](const Toy& o) { return o.held == Toy::Held::Player; }) &&
             glm::length(w.characterVelocity(m_playerChar)) < 0.5f && t.thrownAgo < 60.0f) {
             m_busy = Busy::PickUp;
@@ -1494,22 +1494,22 @@ void PetModule::updateToys(float dt) {
 
 // ---------------------------------------------------------------- the frame
 
-void PetModule::onInput(const kke::InputEvent& e) {
+void PetModule::onInput(const khy::InputEvent& e) {
     m_cmd.onInput(e);
     // A finger on the screen: the pointer is the finger, not the reticle.
-    if (e.type == kke::EventType::TouchDown && m_captured) {
+    if (e.type == khy::EventType::TouchDown && m_captured) {
         m_captured = false;
         m_app->window().setMouseCaptured(false);
     }
 }
 
-void PetModule::update(const kke::UpdateContext& ctx) {
+void PetModule::update(const khy::UpdateContext& ctx) {
     const float dt = std::min(ctx.dt, 0.05f);
     m_clock += dt;
     if (m_quitAfter > 0.0f && m_clock > m_quitAfter) {
         m_app->window().requestClose();
     }
-    kke::InputMap& in = m_input->map(0);
+    khy::InputMap& in = m_input->map(0);
     if (in.pressed("panels")) m_app->setPanelsVisible(!m_app->panelsVisible());
     m_captured = m_app->window().mouseCaptured(); // the pause menu frees it
     if (in.pressed("pet.mouse")) {
@@ -1522,11 +1522,11 @@ void PetModule::update(const kke::UpdateContext& ctx) {
     if (f.context) giveContext(f.pointer, f.force);
     if (f.wheelGiven >= 0) giveWheel(f.wheelGiven, f.wheelTarget);
     if (!f.wheelOpen) {
-        if (in.pressed("pet.come")) give(kke::OrderKind::Follow);
-        if (in.pressed("pet.sit")) give(kke::OrderKind::Sit);
-        if (in.pressed("pet.stay")) give(kke::OrderKind::Stay);
-        if (in.pressed("pet.fetch")) give(kke::OrderKind::Fetch);
-        if (in.pressed("pet.drop")) give(kke::OrderKind::Drop);
+        if (in.pressed("pet.come")) give(khy::OrderKind::Follow);
+        if (in.pressed("pet.sit")) give(khy::OrderKind::Sit);
+        if (in.pressed("pet.stay")) give(khy::OrderKind::Stay);
+        if (in.pressed("pet.fetch")) give(khy::OrderKind::Fetch);
+        if (in.pressed("pet.drop")) give(khy::OrderKind::Drop);
         if (in.pressed("interact")) interact();
         // Left mouse throws while the mouse turns the camera; RT always.
         if (in.pressed("fire") && (m_captured || m_cmd.padActive())) throwToy();
@@ -1546,13 +1546,13 @@ void PetModule::update(const kke::UpdateContext& ctx) {
 
 void PetModule::updateHud(float dt) {
     const command_kit::CommandInput::Frame& f = m_cmd.frame();
-    const kke::UnitOrder* o = m_board.current(kDog);
+    const khy::UnitOrder* o = m_board.current(kDog);
     std::string toyText = "Toys: on the grass";
     for (const Toy& t : m_toys) {
         if (t.held == Toy::Held::Player) toyText = "Toy: the " + t.label + " in your hand (throw it)";
         if (t.held == Toy::Held::Dog) toyText = "Toy: the " + t.label + " in its mouth";
     }
-    std::vector<command_kit::CommandHud::Line> lines{ { std::string("Order: ") + (o ? kke::orderLabel(o->kind) : "none"), "#ffcf5c" },
+    std::vector<command_kit::CommandHud::Line> lines{ { std::string("Order: ") + (o ? khy::orderLabel(o->kind) : "none"), "#ffcf5c" },
                                                       { m_dog->label() + ": " + doing() },
                                                       { "Mood: " + m_care.mood(), m_care.moodColor() },
                                                       { toyText, "#aab3cc" } };
@@ -1579,19 +1579,19 @@ void PetModule::updateHud(float dt) {
                        { "⚡", "Energy", 1.0f - n.tiredness, color(1.0f - n.tiredness) },
                        { "❤", "Happy", m_care.happiness(), color(m_care.happiness()) },
                        { "✚", "Health", m_care.health(), color(m_care.health()) } });
-    const kke::OrderKind k = o ? o->kind : kke::OrderKind::None;
+    const khy::OrderKind k = o ? o->kind : khy::OrderKind::None;
     const std::string what = interactLabel();
     const char* whatIcon = what == "Pet" ? "❤" : what == "Feed" ? "🍖" : what == "Water" ? "💧" : "🧹";
     // Prompt text: {action} shows that button on the device in use.
-    m_hud->setButtons({ { "👋", "Come", "{pet.come}", k == kke::OrderKind::Follow },
-                        { "🐕", "Sit", "{pet.sit}", k == kke::OrderKind::Sit },
-                        { "✋", "Stay", "{pet.stay}", k == kke::OrderKind::Stay },
-                        { "🎾", "Fetch", "{pet.fetch}", k == kke::OrderKind::Fetch },
-                        { "👇", "Drop it", "{pet.drop}", k == kke::OrderKind::Drop },
-                        { whatIcon, what, "{interact}", k == kke::OrderKind::Pet },
+    m_hud->setButtons({ { "👋", "Come", "{pet.come}", k == khy::OrderKind::Follow },
+                        { "🐕", "Sit", "{pet.sit}", k == khy::OrderKind::Sit },
+                        { "✋", "Stay", "{pet.stay}", k == khy::OrderKind::Stay },
+                        { "🎾", "Fetch", "{pet.fetch}", k == khy::OrderKind::Fetch },
+                        { "👇", "Drop it", "{pet.drop}", k == khy::OrderKind::Drop },
+                        { whatIcon, what, "{interact}", k == khy::OrderKind::Pet },
                         { "🥏", "Throw", "{fire}", false } });
-    const kke::PromptStyle style = m_input->promptStyle();
-    m_hud->setHint(style == kke::PromptStyle::Touch ? "{touch:tap} order there (tap the dog to pet it, an obstacle to send it over) · {touch:hold} order wheel"
+    const khy::PromptStyle style = m_input->promptStyle();
+    m_hud->setHint(style == khy::PromptStyle::Touch ? "{touch:tap} order there (tap the dog to pet it, an obstacle to send it over) · {touch:hold} order wheel"
                    : m_cmd.padActive() || m_captured
                        ? "{move} move · {cmd.context} order at the ring (an obstacle: over it) · hold {cmd.wheel} order wheel · "
                          "{pet.come}{pet.sit}{pet.stay}{pet.fetch} quick orders · {interact} " + what + " · {fire} pick up / throw · {pet.mouse} free the mouse"
@@ -1599,7 +1599,7 @@ void PetModule::updateHud(float dt) {
     m_hud->update(f, dt);
 }
 
-void PetModule::render(const kke::RenderContext& ctx) {
+void PetModule::render(const khy::RenderContext& ctx) {
     m_scenery->render(ctx);
     m_body->render(ctx);
     m_dog->render(ctx);
@@ -1610,18 +1610,18 @@ void PetModule::render(const kke::RenderContext& ctx) {
         for (const Poop& p : m_poops) m_poopBlock->draw(ctx, glm::translate(glm::mat4(1.0f), p.pos), 0.0f, 0.6f);
 }
 
-void PetModule::renderShadow(const kke::ShadowRenderContext& ctx) {
+void PetModule::renderShadow(const khy::ShadowRenderContext& ctx) {
     m_scenery->renderShadow(ctx);
     m_body->renderShadow(ctx);
     m_dog->renderShadow(ctx);
 }
 
-// ---------------------------------------------------------------- KKE_PET_DEMO
+// ---------------------------------------------------------------- KHY_PET_DEMO
 
 void PetModule::runDemo(float dt) {
     m_demoTimer += dt;
     auto next = [&](const char* what) {
-        kke::log::get(name())->info("demo: {}", what);
+        khy::log::get(name())->info("demo: {}", what);
         ++m_demoStep;
         m_demoTimer = 0.0f;
     };
@@ -1638,15 +1638,15 @@ void PetModule::runDemo(float dt) {
         break;
     case 1:
         if (m_demoTimer > 1.5f) {
-            kke::log::get(name())->info("demo: the ball is {:.2f} m from the right palm", glm::length(m_toys[0].pos - m_body->inPalm(kRight, m_toys[0].radius)));
+            khy::log::get(name())->info("demo: the ball is {:.2f} m from the right palm", glm::length(m_toys[0].pos - m_body->inPalm(kRight, m_toys[0].radius)));
             m_rig.yaw = 0.0f; // throw toward -Z
             throwToy();
             next("threw the ball");
         }
         break;
     case 2:
-        if (m_board.currentKind(kDog) != kke::OrderKind::Fetch && m_demoTimer > 1.0f) {
-            kke::log::get(name())->info("demo: fetch finished after {:.1f} s, the ball is {:.1f} m from the player", m_demoTimer,
+        if (m_board.currentKind(kDog) != khy::OrderKind::Fetch && m_demoTimer > 1.0f) {
+            khy::log::get(name())->info("demo: fetch finished after {:.1f} s, the ball is {:.1f} m from the player", m_demoTimer,
                                         glm::length(flat(m_toys[0].pos - me)));
             next("fetched");
         } else if (m_demoTimer > 20.0f) {
@@ -1659,29 +1659,29 @@ void PetModule::runDemo(float dt) {
             Toy& t = m_toys[1];
             if (t.held != Toy::Held::No) release(t, glm::vec3(0.0f));
             m_rigid->world().remove(t.body);
-            t.body = kke::RigidWorld::kNoBody;
+            t.body = khy::RigidWorld::kNoBody;
             t.pos = { 6.0f, 0.3f, -14.0f };
             release(t, glm::vec3(0.0f));
-            give(kke::OrderKind::Fetch, t.id);
+            give(khy::OrderKind::Fetch, t.id);
             next("fetch the football outside the fence");
         }
         break;
     case 4:
-        if (m_board.currentKind(kDog) != kke::OrderKind::Fetch && m_demoTimer > 1.0f) {
-            kke::log::get(name())->info("demo: fetched from outside the fence in {:.1f} s", m_demoTimer);
+        if (m_board.currentKind(kDog) != khy::OrderKind::Fetch && m_demoTimer > 1.0f) {
+            khy::log::get(name())->info("demo: fetched from outside the fence in {:.1f} s", m_demoTimer);
             next("fetched from outside");
         } else if (m_demoTimer > 40.0f) {
-            kke::log::get(name())->info("demo: the dog got to {:.1f} {:.1f}", dog.x, dog.z);
+            khy::log::get(name())->info("demo: the dog got to {:.1f} {:.1f}", dog.x, dog.z);
             next("FETCH OUTSIDE TIMED OUT");
         }
         break;
     case 5:
-        give(kke::OrderKind::Sit);
+        give(khy::OrderKind::Sit);
         next("sit");
         break;
     case 6:
         if (m_demoTimer > 2.5f) {
-            give(kke::OrderKind::Stay);
+            give(khy::OrderKind::Stay);
             m_demoWant = dog;
             next("stay, and the player walks away");
         }
@@ -1689,8 +1689,8 @@ void PetModule::runDemo(float dt) {
     case 7:
         m_loco->teleport(me + glm::vec3(2.0f * dt, 0.0f, 0.0f)); // walks off
         if (m_demoTimer > 3.0f) {
-            kke::log::get(name())->info("demo: the dog stayed within {:.2f} m of its spot", glm::length(flat(dog - m_demoWant)));
-            give(kke::OrderKind::Follow);
+            khy::log::get(name())->info("demo: the dog stayed within {:.2f} m of its spot", glm::length(flat(dog - m_demoWant)));
+            give(khy::OrderKind::Follow);
             next("come");
         }
         break;
@@ -1704,11 +1704,11 @@ void PetModule::runDemo(float dt) {
         if (m_busy == Busy::Pet && m_petTime < 1.5f && m_demoBlocked == 0) {
             glm::mat4 palm(1.0f);
             m_body->palm(kRight, palm);
-            kke::log::get(name())->info("demo: patting, the palm is {:.2f} m from the top of its head", glm::length(glm::vec3(palm[3]) - m_dog->headTop()));
+            khy::log::get(name())->info("demo: patting, the palm is {:.2f} m from the top of its head", glm::length(glm::vec3(palm[3]) - m_dog->headTop()));
             m_demoBlocked = 1;
         }
-        if (m_board.currentKind(kDog) != kke::OrderKind::Pet && m_demoTimer > 1.0f) {
-            kke::log::get(name())->info("demo: petted, happiness {:.2f}", m_care.happiness());
+        if (m_board.currentKind(kDog) != khy::OrderKind::Pet && m_demoTimer > 1.0f) {
+            khy::log::get(name())->info("demo: petted, happiness {:.2f}", m_care.happiness());
             next("petted");
         } else if (m_demoTimer > 15.0f) {
             next("PET TIMED OUT");
@@ -1724,7 +1724,7 @@ void PetModule::runDemo(float dt) {
                 m_loco->teleport(b.pos + glm::vec3(0.0f, 0.05f, 1.0f));
             }
         m_ai.setNeed(kDog, "hunger", 0.9f);
-        give(kke::OrderKind::Free);
+        give(khy::OrderKind::Free);
         next("hungry, the bowl empty");
         break;
     case 11:
@@ -1737,10 +1737,10 @@ void PetModule::runDemo(float dt) {
         // Out of its way once the bowl is full.
         if (m_busy == Busy::None && glm::length(flat(me - m_bowls[0].pos)) < 2.0f) m_loco->teleport(m_bowls[0].pos + glm::vec3(2.5f, 0.05f, 2.0f));
         if (m_ai.need(kDog, "hunger") < 0.5f) {
-            kke::log::get(name())->info("demo: it ate, hunger {:.2f}, the bowl at {:.2f}", m_ai.need(kDog, "hunger"), m_bowls[0].level);
+            khy::log::get(name())->info("demo: it ate, hunger {:.2f}, the bowl at {:.2f}", m_ai.need(kDog, "hunger"), m_bowls[0].level);
             next("ate");
         } else if (m_demoTimer > 60.0f) {
-            kke::log::get(name())->info("demo: hunger still {:.2f}, doing: {}", m_ai.need(kDog, "hunger"), doing());
+            khy::log::get(name())->info("demo: hunger still {:.2f}, doing: {}", m_ai.need(kDog, "hunger"), doing());
             next("EATING TIMED OUT");
         }
         break;
@@ -1759,7 +1759,7 @@ void PetModule::runDemo(float dt) {
         break;
     case 15:
         if (m_demoTimer > 1.5f) {
-            kke::log::get(name())->info("demo: {} poops left", m_poops.size());
+            khy::log::get(name())->info("demo: {} poops left", m_poops.size());
             m_loco->teleport(m_course.start() + glm::vec3(0.0f, 0.05f, 0.0f));
             m_rigid->world().teleportCharacter(m_dogChar, m_course.start() + glm::vec3(-0.5f, 0.05f, 1.0f));
             m_course.reset();
@@ -1783,7 +1783,7 @@ void PetModule::runDemo(float dt) {
     case 17:
         if (m_demoTimer > 2.0f) {
             if (m_demoLoop) {
-                kke::log::get(name())->info("demo: again");
+                khy::log::get(name())->info("demo: again");
                 m_demoStep = 0;
                 m_demoTimer = 0.0f;
             } else {

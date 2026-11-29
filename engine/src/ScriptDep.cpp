@@ -1,21 +1,21 @@
-// dep.* for Lua scripts: check a dependency graph (task 211, kke/DepGraph.h, docs/api/lua/dep.yaml).
+// dep.* for Lua scripts: check a dependency graph (task 211, khy/DepGraph.h, docs/api/lua/dep.yaml).
 //
 //   local r = dep.check({ goal = "boss", nodes = {...}, edges = {...} }, { players = 2 })
 //   if not r.ok then print(r.text) end
-#include "kke/DepGraph.h"
-#include "kke/MissionGrammar.h"
-#include "kke/MissionSpace.h"
-#include "kke/RoomChoice.h"
-#include "kke/DataFile.h"
-#include "kke/LuaAux.h"
-#include "kke/ScriptVM.h"
+#include "khy/DepGraph.h"
+#include "khy/MissionGrammar.h"
+#include "khy/MissionSpace.h"
+#include "khy/RoomChoice.h"
+#include "khy/DataFile.h"
+#include "khy/LuaAux.h"
+#include "khy/ScriptVM.h"
 
 #include <lua.h>
 #include <nlohmann/json.hpp>
 
 #include <string>
 
-namespace kke::dep {
+namespace khy::dep {
 
 namespace {
 
@@ -205,4 +205,4 @@ void bindLua(ScriptVM& vm) {
     });
 }
 
-} // namespace kke::dep
+} // namespace khy::dep

@@ -1,4 +1,4 @@
-// VoxelField (kke/VoxelField.h, docs/VOXELS.md, task 164): the samples, the
+// VoxelField (khy/VoxelField.h, docs/VOXELS.md, task 164): the samples, the
 // recipe that fills them, and the edits that change them.
 //
 // The recipe follows Geiss, "Generating Complex Procedural Terrains Using the
@@ -7,17 +7,17 @@
 // overhangs. Tunnels are the places where two independent noise fields are
 // both near zero (the zero sets of two smooth fields cross along curves).
 // Learned from those ideas and reimplemented here; no code copied.
-#include "kke/VoxelField.h"
-#include "kke/Index.h"
+#include "khy/VoxelField.h"
+#include "khy/Index.h"
 
-#include "kke/TaskPool.h"
+#include "khy/TaskPool.h"
 
 #include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstring>
 
-namespace kke::voxel {
+namespace khy::voxel {
 
 namespace {
 
@@ -192,7 +192,7 @@ void Field::generateChunk(int index) {
                 Sample s;
                 s.d = quantize(d, cell);
                 s.m = s.d < 0 ? mat : 0;
-                ch.data[kke::toIndex((z * kChunk + y) * kChunk + x)] = s;
+                ch.data[khy::toIndex((z * kChunk + y) * kChunk + x)] = s;
             }
         }
     compact(ch);
@@ -236,7 +236,7 @@ Sample Field::at(const glm::ivec3& p) const {
     const glm::ivec3 c = q / kChunk, l = q - c * kChunk;
     const Chunk& ch = m_chunks[size_t(chunkIndex(c))];
     if (!ch.data) return ch.uniform;
-    return ch.data[kke::toIndex((l.z * kChunk + l.y) * kChunk + l.x)];
+    return ch.data[khy::toIndex((l.z * kChunk + l.y) * kChunk + l.x)];
 }
 
 void Field::set(const glm::ivec3& p, Sample s) {
@@ -262,7 +262,7 @@ void Field::gather(const glm::ivec3& lo, int n, std::vector<Sample>& out) const 
                     ch = &m_chunks[size_t(chunkIndex({ cx, cy, cz }))];
                     lastCx = cx;
                 }
-                out[o++] = ch->data ? ch->data[kke::toIndex((lz * kChunk + ly) * kChunk + (px - cx * kChunk))] : ch->uniform;
+                out[o++] = ch->data ? ch->data[khy::toIndex((lz * kChunk + ly) * kChunk + (px - cx * kChunk))] : ch->uniform;
             }
         }
 }
@@ -391,7 +391,7 @@ bool Field::edit(const Edit& e, std::vector<int>* dirty) {
     const int bn = std::max(n.x, std::max(n.y, n.z));
     auto old = [&](const glm::ivec3& q) {
         const glm::ivec3 l = glm::clamp(q - lo, glm::ivec3(0), n - 1);
-        return before[kke::toIndex((l.z * bn + l.y) * bn + l.x)];
+        return before[khy::toIndex((l.z * bn + l.y) * bn + l.x)];
     };
     glm::ivec3 changedLo(INT32_MAX), changedHi(INT32_MIN);
     bool any = false;
@@ -507,4 +507,4 @@ uint64_t Field::hash() const {
     return h;
 }
 
-} // namespace kke::voxel
+} // namespace khy::voxel

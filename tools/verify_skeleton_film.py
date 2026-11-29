@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws a KKE_VERIFY_SKELETON dump (MotionScenario.cpp) as side-view frames (z along, y up): bones as lines, the
+"""Draws a KHY_VERIFY_SKELETON dump (MotionScenario.cpp) as side-view frames (z along, y up): bones as lines, the
 feet red when the IK says they are down, the stairs/ground in grey. Usage: verify_skeleton_film.py dump.txt outdir [every] [x0 x1]"""
 import sys, os
 import matplotlib

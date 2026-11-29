@@ -1,7 +1,7 @@
 # Kit tags: tag a pack once, every generator uses it
 
-Task 171 (plan `research/souls-dungeon-tools.md` section 3 "Kit tagger"). Code: `engine/include/kke/Kit.h`,
-`engine/src/Kit.cpp`, the tool `tools/kit` (`./kke kit`), the editor's Kit panel
+Task 171 (plan `research/souls-dungeon-tools.md` section 3 "Kit tagger"). Code: `engine/include/khy/Kit.h`,
+`engine/src/Kit.cpp`, the tool `tools/kit` (`./khy kit`), the editor's Kit panel
 (`engine/src/modules/EditorKitUi.cpp`). Lesson: `world/tag-a-kit-once-every-generator-asks-by-role`.
 
 A generator should never know a file name. It asks the pack's kit for "the plainest wall", "a door
@@ -9,10 +9,10 @@ with bars" or "a torch that is not hand-held", and takes the grid from the kit's
 
 ## The files
 
-One file a pack: `assets/kits/<pack>.kit.json` (format `kke.kit` v1). Only names and numbers, never a
+One file a pack: `assets/kits/<pack>.kit.json` (format `khy.kit` v1). Only names and numbers, never a
 mesh: the packs stay on the PC. The build copies the files to `bin/runtime/assets/kits`, and packages
 ship them: the art guard (`tools/packaging/art_guard.sh`) lets through a file directly in
-`runtime/assets/kits/` named `*.kit.json` that starts with `"format": "kke.kit"`, and still refuses
+`runtime/assets/kits/` named `*.kit.json` that starts with `"format": "khy.kit"`, and still refuses
 every mesh, texture and pack path next to it (tests/test_art_guard.cpp).
 
 | Pack | File | Pieces |
@@ -68,11 +68,11 @@ the **hit rate** is the share that a rule named. Checked samples a person answer
 ## The command
 
 ```
-./kke kit list
-./kke kit report POLYGON_Dungeon --needs dungeon --truth assets/kits/checked/POLYGON_Dungeon.truth.tsv
-./kke kit pick POLYGON_Dungeon light torch --not handheld
-./kke kit guess --pack POLYGON_Dungeon --folder assets/synty/POLYGON_Dungeon --measure --out assets/kits/POLYGON_Dungeon.kit.json
-./kke kit guess --pack POLYGON_City_SourceFiles --alias POLYGON_City --listing list.txt --prefix assets/synty/POLYGON_City_SourceFiles/ --bounds kit-bounds.tsv
+./khy kit list
+./khy kit report POLYGON_Dungeon --needs dungeon --truth assets/kits/checked/POLYGON_Dungeon.truth.tsv
+./khy kit pick POLYGON_Dungeon light torch --not handheld
+./khy kit guess --pack POLYGON_Dungeon --folder assets/synty/POLYGON_Dungeon --measure --out assets/kits/POLYGON_Dungeon.kit.json
+./khy kit guess --pack POLYGON_City_SourceFiles --alias POLYGON_City --listing list.txt --prefix assets/synty/POLYGON_City_SourceFiles/ --bounds kit-bounds.tsv
 ```
 
 `--bounds` reads `path<TAB>minx miny minz maxx maxy maxz` lines or an engine log's `loaded '...': ...

@@ -1,9 +1,9 @@
 #version 450
-// Impostors (ENG-F62, docs/LOD.md "Impostors", kke/Impostor.h): one card per
+// Impostors (ENG-F62, docs/LOD.md "Impostors", khy/Impostor.h): one card per
 // far instance showing the baked view nearest the camera's direction. The
 // same instance data as model_instanced.vert (binding 0 here, per instance);
 // the corners come from gl_VertexIndex (6 per card, no vertex buffer).
-// Frame layout and card axes: kke::impostorFrameFor / impostorFrameDirection /
+// Frame layout and card axes: khy::impostorFrameFor / impostorFrameDirection /
 // impostorFrameBasis, mirrored below.
 layout(location = 8) in vec4 inModel0;
 layout(location = 9) in vec4 inModel1;
@@ -30,7 +30,7 @@ layout(push_constant) uniform PushConstants {
 
 struct GPULight { vec4 directionOrPosition; vec4 colorIntensity; vec4 params; };
 layout(set = 0, binding = 0) uniform LightingUBO {
-    GPULight lights[16]; // kke::Lighting::kMaxLights
+    GPULight lights[16]; // khy::Lighting::kMaxLights
     vec4 ambient;
     vec4 cameraPos;
     mat4 lightViewProj;

@@ -1,5 +1,5 @@
 // Task 204: the building rule book (demos/crowd_demo/src/TownValidate.h validateBuildingRules, book "building" on
-// kke/RuleBook.h's engine): from the street every room, floor and the roof; whole flats; room before the stairs.
+// khy/RuleBook.h's engine): from the street every room, floor and the roof; whole flats; room before the stairs.
 // Kees 2026-11-15: "from the entrance of the building, you should be able to enter into any apartment ... the roof
 // should be accessible". Many seeds report none; a building with a cut-off room, a flat torn apart or a stair onto
 // a bedroom is named.
@@ -9,7 +9,7 @@
 #include "../demos/crowd_demo/src/TownLayout.h"
 #include "../demos/crowd_demo/src/TownRules.h"
 #include "../demos/crowd_demo/src/TownValidate.h"
-#include "kke/RuleBook.h"
+#include "khy/RuleBook.h"
 
 #include <gtest/gtest.h>
 
@@ -19,7 +19,7 @@
 
 namespace {
 
-using namespace kke_crowd;
+using namespace khy_crowd;
 
 struct Case {
     KitPlan plan;
@@ -32,7 +32,7 @@ template <typename Pick>
 bool findCase(Case& out, Pick pick) {
     const TownRules& rules = defaultTownRules();
     for (uint64_t seed = 1; seed <= 400; ++seed) {
-        kke::Rng rng(seed), cores(seed * 7u + 1u);
+        khy::Rng rng(seed), cores(seed * 7u + 1u);
         std::vector<ShopLot> block = shopsBlockLots(rng, static_cast<float>(seed % 5) * 0.25f, true, 2, rules.shops);
         addStairCores(block, cores, rules.flats);
         KitPlan plan;
@@ -40,7 +40,7 @@ bool findCase(Case& out, Pick pick) {
         plan.inside = glm::vec2(15.0f);
         for (const ShopLot& l : block) plan.units.push_back(l.unit);
         for (size_t u = 0; u < block.size(); ++u) {
-            kke::Rng planRng(seed * 131u + u);
+            khy::Rng planRng(seed * 131u + u);
             std::vector<StoreyPlan> plans = planUnit(plan, u, &block[u], planRng);
             if (pick(plan.units[u], plans)) {
                 out.plan = plan;
@@ -63,7 +63,7 @@ TEST(BuildingRules, TheBookIsRegisteredWithItsRules) {
     Case c;
     ASSERT_TRUE(findCase(c, [](const KitUnit&, const std::vector<StoreyPlan>&) { return true; }));
     validateBuildingRules(c.plan, c.unit, c.plans);
-    const kke::rulebook::Book* book = kke::rulebook::findBook("building");
+    const khy::rulebook::Book* book = khy::rulebook::findBook("building");
     ASSERT_NE(book, nullptr);
     EXPECT_NE(std::find(book->rules.begin(), book->rules.end(), "street-reaches-every-room"), book->rules.end());
     EXPECT_NE(std::find(book->rules.begin(), book->rules.end(), "flats-are-whole"), book->rules.end());
@@ -75,7 +75,7 @@ TEST(BuildingRules, EveryGeneratedBuildingIsWalkable) {
     int buildings = 0, tall = 0, withFlats = 0, tight = 0;
     for (int office = 0; office < 2; ++office) {
         for (uint64_t seed = 1; seed <= (office ? 100u : 300u); ++seed) {
-            kke::Rng rng(seed), cores(seed * 7u + 1u);
+            khy::Rng rng(seed), cores(seed * 7u + 1u);
             std::vector<ShopLot> block = shopsBlockLots(rng, office ? 1.0f : static_cast<float>(seed % 5) * 0.25f, true, 2, office ? rules.offices : rules.shops);
             if (office) {
                 for (ShopLot& l : block) {
@@ -89,7 +89,7 @@ TEST(BuildingRules, EveryGeneratedBuildingIsWalkable) {
             plan.inside = glm::vec2(15.0f);
             for (const ShopLot& l : block) plan.units.push_back(l.unit);
             for (size_t u = 0; u < block.size(); ++u) {
-                kke::Rng planRng(seed * 131u + u);
+                khy::Rng planRng(seed * 131u + u);
                 const std::vector<StoreyPlan> plans = planUnit(plan, u, &block[u], planRng);
                 for (const TownProblem& p : validateBuildingRules(plan, u, plans)) {
                     if (p.check == "tight stair front") {

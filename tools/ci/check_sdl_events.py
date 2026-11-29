@@ -7,12 +7,12 @@
 SDL_Event is a union. `SDL_Event e{}` (or `= {}`, or `SDL_Event{}`) only
 initializes the union's first member, `type`; the other bytes keep whatever
 was in that memory. GCC happens to zero them all, clang doesn't. A key event
-made that way carries a random `which` (keyboard id), and kke::InputDevices
+made that way carries a random `which` (keyboard id), and khy::InputDevices
 then files the key under a keyboard that doesn't exist: a played input tape
 lost its first key release on every clang build and the key stayed held.
 
 Write `SDL_Event e; SDL_zero(e);` instead (SDL's memset), or give a struct
-holding one a constructor that does (kke::TapeEvent). An event SDL_PollEvent
+holding one a constructor that does (khy::TapeEvent). An event SDL_PollEvent
 fills needs neither.
 
 It is a text scan, not a compiler. Comments are skipped.

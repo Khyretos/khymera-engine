@@ -13,11 +13,11 @@ how: "The UAL walk stride is 0.98 m/s but the controller walked at 1.6 m/s: matc
 purpose: Every walking character matches clip speed to ground speed; never let the controller outrun the clip.
 source: Kees 2026-11-14 17:31 (body limits rule)
 settings:
-  - name: KKE_STRIDE_MATCH
+  - name: KHY_STRIDE_MATCH
     default: 1
     range: 0 or 1
     does: plays the walk clip at the rate that matches the ground speed
-  - name: KKE_STANCE_PUSH
+  - name: KHY_STANCE_PUSH
     default: 1
     range: 0 or 1
     does: pushes the body from the planted stance foot

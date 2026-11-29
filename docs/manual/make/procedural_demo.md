@@ -4,7 +4,7 @@
 
 *Procedural Animation* (`demos/procedural_demo/`). Skeletons built in code and moved each frame by blocks: gait, arm swing, tail, look-at, then physics on top.
 
-Run it: `cd build/bin && ./kke demo procedural`. The page that describes the demo: [procedural_demo](../../demos/procedural_demo.md).
+Run it: `cd build/bin && ./khy demo procedural`. The page that describes the demo: [procedural_demo](../../demos/procedural_demo.md).
 
 ## Do this
 
@@ -19,7 +19,7 @@ Run it: `cd build/bin && ./kke demo procedural`. The page that describes the dem
 - Engine modules (from its `game.json`): `Settings`, `RigidBodies`, `OrbitCamera`, `ProceduralDemo`, `Stats`, `Audio`, `DemoPanel`, `GameShell`, `Input`, `UI`, `DemoControls`.
 - Screens (RML/RCSS): `ui/tour_card.rml`.
 - 15 files in the folder; C++ of its own besides `main.cpp`.
-- C++ headers worth reading: `kke/ProceduralAnim.h`, `kke/AnimRig.h`, `kke/Animator.h`, `kke/Ragdoll.h` ([all headers](../reference/cpp-api.md)).
+- C++ headers worth reading: `khy/ProceduralAnim.h`, `khy/AnimRig.h`, `khy/Animator.h`, `khy/Ragdoll.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [PROCEDURAL_ANIMATION.md](../../PROCEDURAL_ANIMATION.md), [RAGDOLLS.md](../../RAGDOLLS.md).
 
 All the recipes: [make this kind of game](index.md). The project layout and how a demo is put together: [projects](../projects.md), [anatomy of a demo](../demo-anatomy.md).

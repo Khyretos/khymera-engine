@@ -1,9 +1,9 @@
-#include "kke/voice/JitterBuffer.h"
+#include "khy/voice/JitterBuffer.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke::voice {
+namespace khy::voice {
 
 void JitterBuffer::reset() {
     m_frames.clear();
@@ -97,4 +97,4 @@ bool VoiceActivity::process(const float* samples, size_t count, float seconds) {
     return loud || m_open > 0.0f;
 }
 
-} // namespace kke::voice
+} // namespace khy::voice

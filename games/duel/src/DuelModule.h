@@ -1,17 +1,17 @@
 #pragma once
 
-#include "kke/AnimRig.h"
-#include "kke/Animator.h"
-#include "kke/Capabilities.h"
-#include "kke/CharacterIk.h"
-#include "kke/Combat.h"
-#include "kke/HitboxView.h"
-#include "kke/Hitboxes.h"
-#include "kke/Module.h"
-#include "kke/Ragdoll.h"
-#include "kke/RigidWorld.h"
-#include "kke/ai/AiWorld.h"
-#include "kke/modules/ModelModule.h"
+#include "khy/AnimRig.h"
+#include "khy/Animator.h"
+#include "khy/Capabilities.h"
+#include "khy/CharacterIk.h"
+#include "khy/Combat.h"
+#include "khy/HitboxView.h"
+#include "khy/Hitboxes.h"
+#include "khy/Module.h"
+#include "khy/Ragdoll.h"
+#include "khy/RigidWorld.h"
+#include "khy/ai/AiWorld.h"
+#include "khy/modules/ModelModule.h"
 
 
 #include <cstdint>
@@ -20,13 +20,13 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 class DebugDrawModule;
 class DynamicMeshRenderer;
 class InputModule;
 class RigidBodyModule;
-} // namespace kke
-namespace kke::ui { class Page; }
+} // namespace khy
+namespace khy::ui { class Page; }
 
 namespace duel {
 
@@ -39,7 +39,7 @@ struct Corner {
 };
 
 // Duel: a one-on-one fist fight in a ring, best of three rounds. The rules
-// are kke::Combatant's (kke/Combat.h): jabs are quick and cheap, the
+// are khy::Combatant's (khy/Combat.h): jabs are quick and cheap, the
 // uppercut is slow and knocks people down, the knee breaks a guard, a
 // block raised just in time parries, stamina runs every one of them. A
 // knockdown is a Jolt ragdoll that gets back up; a knockout stays down.
@@ -50,24 +50,24 @@ struct Corner {
 //
 // Bodies: Quaternius' Universal Animation Library mannequin (CC0), with
 // UAL 2's melee clips when it's there (assets/animations/UAL2.fbx, or the
-// pack under KKE_ASSETS_DIR); UAL 1's punches otherwise.
+// pack under KHY_ASSETS_DIR); UAL 1's punches otherwise.
 //
-// Headless / demo switches: KKE_DUEL_BOTS=1 (both corners are bots),
-// KKE_DUEL_QUIT=<s> (quit after that long, logging the score), KKE_DUEL_SEED
-// (the bots' dice), KKE_DUEL_LEVEL=easy|normal|hard (the bot).
-class DuelModule : public kke::Module {
+// Headless / demo switches: KHY_DUEL_BOTS=1 (both corners are bots),
+// KHY_DUEL_QUIT=<s> (quit after that long, logging the score), KHY_DUEL_SEED
+// (the bots' dice), KHY_DUEL_LEVEL=easy|normal|hard (the bot).
+class DuelModule : public khy::Module {
 public:
     DuelModule();
     ~DuelModule() override;
     void shutdown() override;
     const char* name() const override { return "Duel"; }
     bool drawsOnGlTier() const override { return true; } // its drawing goes through the RHI the GL tier runs
-    std::vector<kke::ModuleDependency> dependencies() const override;
-    void init(kke::Application& app) override;
-    void update(const kke::UpdateContext& ctx) override;
-    void render(const kke::RenderContext& ctx) override;
-    void renderShadow(const kke::ShadowRenderContext& ctx) override;
-    void onInput(const kke::InputEvent& event) override;
+    std::vector<khy::ModuleDependency> dependencies() const override;
+    void init(khy::Application& app) override;
+    void update(const khy::UpdateContext& ctx) override;
+    void render(const khy::RenderContext& ctx) override;
+    void renderShadow(const khy::ShadowRenderContext& ctx) override;
+    void onInput(const khy::InputEvent& event) override;
 
     // What a fighter wants this frame: from a player's controls or a bot.
     struct Intent {
@@ -83,18 +83,18 @@ public:
         bool bot = true;
         int player = 0;                 // input map
         std::unique_ptr<SparringBot> brain;
-        kke::CombatantId id = 0;
-        kke::RigidWorld::CharacterId body = 0;
+        khy::CombatantId id = 0;
+        khy::RigidWorld::CharacterId body = 0;
         glm::vec3 facing{0.0f, 0.0f, -1.0f};
         glm::vec3 push{0.0f};           // knockback still being applied (m/s)
         int wins = 0;
         // Drawing.
-        kke::ModelModule::InstanceId model = 0;
-        std::unique_ptr<kke::Animator> anim;
+        khy::ModelModule::InstanceId model = 0;
+        std::unique_ptr<khy::Animator> anim;
         int lastState = -1;
         bool leftHand = false;          // hit reactions alternate
         float guard = 0.0f;             // IK hands up: 0 relaxed .. 1 blocking
-        std::unique_ptr<kke::CharacterIk> ik; // feet on the canvas, the lean, the guard's hands
+        std::unique_ptr<khy::CharacterIk> ik; // feet on the canvas, the lean, the guard's hands
         glm::vec3 lastFeet{0.0f};
         // Strikes: light chains jab, cross, hook; a press during a strike
         // is kept for a moment and thrown when the fighter can act.
@@ -108,9 +108,9 @@ public:
         float flinch = 0.0f;            // hit reaction weight (fades)
         glm::vec3 flinchDir{0.0f};
         // Ragdoll (knockdown / knockout).
-        kke::IRagdollPhysics::RagdollHandle ragdoll = 0;
-        kke::RagdollDesc ragdollDesc;
-        kke::RagdollSkinBinding binding;
+        khy::IRagdollPhysics::RagdollHandle ragdoll = 0;
+        khy::RagdollDesc ragdollDesc;
+        khy::RagdollSkinBinding binding;
         float downTime = 0.0f;
         std::vector<glm::mat4> getUpFrom; // the lying pose, blended out of
         float getUpAge = -1.0f;
@@ -128,10 +128,10 @@ private:
 
     Intent readPlayer(Fighter& f);
     void updateFighter(Fighter& f, Fighter& other, float dt);
-    void onHit(const kke::HitEvent& e);
+    void onHit(const khy::HitEvent& e);
     // The strikes by name: jab, cross, hook, uppercut, knee, kick.
-    kke::AttackDesc attackNamed(const std::string& name) const;
-    void throwStrike(Fighter& f, kke::Combatant& c, float distance, float dt);
+    khy::AttackDesc attackNamed(const std::string& name) const;
+    void throwStrike(Fighter& f, khy::Combatant& c, float distance, float dt);
     void knockDown(Fighter& f, const glm::vec3& push);
     void getUp(Fighter& f);
     void updateCamera(float dt);
@@ -147,22 +147,22 @@ private:
     void buildHud();
     void updateHud();
 
-    Fighter& fighter(kke::CombatantId id) { return m_fighters[0].id == id ? m_fighters[0] : m_fighters[1]; }
+    Fighter& fighter(khy::CombatantId id) { return m_fighters[0].id == id ? m_fighters[0] : m_fighters[1]; }
 
-    kke::Application* m_app = nullptr;
-    kke::RigidBodyModule* m_rigid = nullptr;
-    kke::InputModule* m_input = nullptr;
-    kke::ModelModule* m_models = nullptr;
-    kke::IRagdollPhysics* m_ragdolls = nullptr;
-    std::vector<kke::RigidWorld::BodyId> m_ropes; // what a kick or a hook can bounce off
+    khy::Application* m_app = nullptr;
+    khy::RigidBodyModule* m_rigid = nullptr;
+    khy::InputModule* m_input = nullptr;
+    khy::ModelModule* m_models = nullptr;
+    khy::IRagdollPhysics* m_ragdolls = nullptr;
+    std::vector<khy::RigidWorld::BodyId> m_ropes; // what a kick or a hook can bounce off
 
-    kke::CombatWorld m_combat;
+    khy::CombatWorld m_combat;
     // Tactics for the bots (SparringBot, data/boxer.yml); a player is an actor.
-    kke::ai::AiWorld m_ai;
+    khy::ai::AiWorld m_ai;
     void syncAi();
     void thinkAi(float dt);
     Fighter m_fighters[2];
-    std::unique_ptr<kke::DynamicMeshRenderer> m_arena, m_block;
+    std::unique_ptr<khy::DynamicMeshRenderer> m_arena, m_block;
 
     enum class Phase : uint8_t { Intro, Fight, RoundOver, MatchOver };
     Phase m_phase = Phase::Intro;
@@ -184,20 +184,20 @@ private:
 
     // Hitboxes: one set for the mannequin (BodyShape's 16 capsules), fists,
     // knees and feet as strike volumes, and the hitbox view (F3).
-    kke::HitboxSet m_hitboxes;
-    struct Volumes { kke::StrikeVolume fist[2], knee[2], foot[2]; } m_volumes;
+    khy::HitboxSet m_hitboxes;
+    struct Volumes { khy::StrikeVolume fist[2], knee[2], foot[2]; } m_volumes;
     bool m_hitboxesReady = false;
-    kke::HitboxView m_hitboxView;
-    kke::DebugDrawModule* m_debugDraw = nullptr;
-    std::vector<kke::HurtBox> m_hurtScratch;
-    std::vector<kke::Capsule> m_strikeScratch;
-    // Each strike's active window found in its clip (kke::strikeTiming), by attack name.
-    std::map<std::string, kke::StrikeTiming> m_strikeTiming;
+    khy::HitboxView m_hitboxView;
+    khy::DebugDrawModule* m_debugDraw = nullptr;
+    std::vector<khy::HurtBox> m_hurtScratch;
+    std::vector<khy::Capsule> m_strikeScratch;
+    // Each strike's active window found in its clip (khy::strikeTiming), by attack name.
+    std::map<std::string, khy::StrikeTiming> m_strikeTiming;
 
     // The mannequin and its clips.
-    kke::ModelModule::ModelId m_charModel = 0;
-    kke::ModelData m_rigData;
-    std::unique_ptr<kke::AnimationSet> m_animSet;
+    khy::ModelModule::ModelId m_charModel = 0;
+    khy::ModelData m_rigData;
+    std::unique_ptr<khy::AnimationSet> m_animSet;
     float m_modelYaw = 0.0f;
     bool m_meleeClips = false; // UAL 2 is there
     bool m_fullUal1 = false;   // the whole UAL 1 (a kick, dodges, more hits) is there
@@ -211,7 +211,7 @@ private:
     // HUD.
     struct Hud { Corner c[2]; std::string banner, sub, hint, round; };
     Hud m_hud;
-    std::unique_ptr<kke::ui::Page> m_hudPage;
+    std::unique_ptr<khy::ui::Page> m_hudPage;
 };
 
 } // namespace duel

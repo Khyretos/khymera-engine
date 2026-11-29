@@ -54,7 +54,7 @@ renamed from a pack matches no pack name.
 
 ## 3. History holds nothing private
 
-- No art keys: `git log --all --oneline -- .kke-art.key .kke-art.build` prints nothing.
+- No art keys: `git log --all --oneline -- .khy-art.key .khy-art.build` prints nothing.
 - Private network addresses: `python3 tools/ci/check_no_addresses.py` checks today's files only. 22 commits in history
   changed a line with a private network address (2026-11-26: `git log --all -G'192\.168\.[0-9]+\.[0-9]+'`): read them,
   and add those that matter to the rewrite of step 1.

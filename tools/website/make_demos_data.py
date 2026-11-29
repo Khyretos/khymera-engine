@@ -105,7 +105,7 @@ def table(lines):
 
 def packs():
     text = (ROOT / "docs/ASSETS.md").read_text(encoding="utf-8")
-    block = text.split("## What each game needs", 1)[1].split("`kke_assets needs`", 1)[0]
+    block = text.split("## What each game needs", 1)[1].split("`khy_assets needs`", 1)[0]
     out = {}
     for name, cell in re.findall(r"^\| ([a-z0-9_]+) \| (.*) \|$", block, re.M):
         used = [p.strip() for p in cell.split(",")]
@@ -127,12 +127,12 @@ def data():
             tries = next((bullets(parts[h]) for h in PLAY_HEADS if h in parts and bullets(parts[h])), [])
             control_head = next((h for h in parts if h.startswith("controls")), None) or next((h for h in parts if "control" in h), None)
             run = folder.name if folder.name != "template" else "starter_game"
-            run = "kke_demo" if folder.name == "showcase" else run
+            run = "khy_demo" if folder.name == "showcase" else run
             items.append({"id": folder.name.replace("_", "-"), "folder": folder.name, "kind": "game" if base == "games" else "demo",
                           "title": info.get("title") or info.get("name") or folder.name, "summary": plain(info.get("description", "")),
                           "intro": public(paragraph(parts.get("", []))), "try": [t for t in tries if public(t)],
                           "controls": table(parts[control_head]) if control_head else None,
-                          "packs": needs.get("kke_demo" if folder.name == "showcase" else folder.name, []), "program": run,
+                          "packs": needs.get("khy_demo" if folder.name == "showcase" else folder.name, []), "program": run,
                           "web": WEB.get(folder.name, "")})
     items.sort(key=lambda d: (FIRST.index(d["folder"]) if d["folder"] in FIRST else len(FIRST), d["kind"] != "game", d["title"]))
     return json.dumps(items, indent=1, ensure_ascii=False) + "\n"

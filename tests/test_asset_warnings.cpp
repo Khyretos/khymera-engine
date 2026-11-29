@@ -1,12 +1,12 @@
 // Task 46c: a missing asset is reported once, kept for the on-screen banner, and written to the log in the words the capture check reads.
-#include "kke/AssetWarnings.h"
-#include "kke/modules/AssetWarningModule.h"
+#include "khy/AssetWarnings.h"
+#include "khy/modules/AssetWarningModule.h"
 
 #include <gtest/gtest.h>
 
 #include <string>
 
-using namespace kke;
+using namespace khy;
 
 TEST(AssetWarnings, ReportedOnceKeptInOrderAndClearable) {
     assetwarn::clear();

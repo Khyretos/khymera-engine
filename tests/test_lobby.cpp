@@ -1,8 +1,8 @@
-#include "kke/Lobby.h"
+#include "khy/Lobby.h"
 
 #include <gtest/gtest.h>
 
-using kke::Lobby;
+using khy::Lobby;
 
 namespace {
 
@@ -327,7 +327,7 @@ TEST(Lobby, TextRowsAreSavedEvenWhenAddedAfterLoading) {
 // Online (docs/LOBBY.md "Online"): a look goes over the network as its
 // choice numbers; any lobby of the same game reads it back.
 TEST(Lobby, LooksGoOnlineAsTextAndComeBack) {
-    kke::Lobby l;
+    khy::Lobby l;
     l.addLookField({ "name", "Name", { "Pip", "Juno", "Rook" }, {} });
     l.addLookField({ "colour", "Colour", { "Sky", "Ember" }, { { 0.3f, 0.6f, 1.0f }, { 1.0f, 0.4f, 0.2f } } });
     l.setLook(0, 0, 2);
@@ -335,8 +335,8 @@ TEST(Lobby, LooksGoOnlineAsTextAndComeBack) {
     EXPECT_EQ(l.lookText(0), "look:2.1");
     EXPECT_EQ(l.lookFromText("look:2.1"), (std::vector<int>{ 2, 1 }));
     EXPECT_EQ(l.lookFromText("look:2.1|cpu,#ff7333"), (std::vector<int>{ 2, 1 }));
-    EXPECT_EQ(kke::Lobby::characterExtra("look:2.1|cpu,#ff7333"), "cpu,#ff7333");
-    EXPECT_EQ(kke::Lobby::characterExtra("look:2.1"), "");
+    EXPECT_EQ(khy::Lobby::characterExtra("look:2.1|cpu,#ff7333"), "cpu,#ff7333");
+    EXPECT_EQ(khy::Lobby::characterExtra("look:2.1"), "");
     // Another version's choices, short or broken text: the first choice, never out of range.
     EXPECT_EQ(l.lookFromText("look:9.1"), (std::vector<int>{ 0, 1 }));
     EXPECT_EQ(l.lookFromText("look:1"), (std::vector<int>{ 1, 0 }));
@@ -347,7 +347,7 @@ TEST(Lobby, LooksGoOnlineAsTextAndComeBack) {
 }
 
 TEST(Lobby, OnlinePlayersAreShownOnlyWhenTheyChange) {
-    kke::Lobby l;
+    khy::Lobby l;
     l.addLookField({ "colour", "Colour", { "Sky", "Ember" }, {} });
     const uint64_t r0 = l.revision();
     l.setOnlinePlayers({ { 0, "Kees", { 1 }, true, false } });

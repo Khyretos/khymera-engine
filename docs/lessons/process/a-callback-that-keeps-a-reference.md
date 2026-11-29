@@ -55,7 +55,7 @@ Build it with `g++ -std=c++20 -fsanitize=address -g lesson.cpp` and it
 prints 12. Change main to call `byRef()()` and run with
 `ASAN_OPTIONS=detect_stack_use_after_return=1`: AddressSanitizer stops with
 "stack-use-after-return". On the engine test,
-`valgrind ./kke_tests --gtest_filter=AssetCatalog.KeptPackOptionsOutliveTheirCatalog`
+`valgrind ./khy_tests --gtest_filter=AssetCatalog.KeptPackOptionsOutliveTheirCatalog`
 showed "Invalid read of size 8" with the old reference version and no errors with the new one.
 
 **Rule of thumb.** A lambda that captures `&` must not outlive the scope
@@ -108,7 +108,7 @@ int main() {
 `g++ -std=c++20 -pthread lesson2.cpp && ./a.out` prints "frame waited
 0.00 ms". Change the read line to lock `slowLock` and read `device`, and it
 prints ~45 ms. On soucouyant after a replug: sandbox 0 stalls with the
-thread, 7 stalls (worst 14.8 ms) with `KKE_PAD_THREAD=0`.
+thread, 7 stalls (worst 14.8 ms) with `KHY_PAD_THREAD=0`.
 
 Sources: SDL3 source `SDL_joystick.c` (`SDL_UpdateJoysticks` and the
 getters take `SDL_LockJoysticks`), the SDL3 wiki pages for

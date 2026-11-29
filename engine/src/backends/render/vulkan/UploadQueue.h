@@ -11,7 +11,7 @@
 #include <mutex>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 class VulkanDevice;
 
@@ -87,4 +87,4 @@ private:
     double m_waitedMs = 0.0;
 };
 
-} // namespace kke
+} // namespace khy

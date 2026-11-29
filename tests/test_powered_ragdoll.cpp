@@ -1,18 +1,18 @@
-// Task 196: hit reactions on a powered ragdoll (kke/PoweredRagdoll.h), muscle tone and its tuning
-// file (kke/ScriptRagdoll.h), and strike surfaces (Weapon::strike, kke::strikeWideAxis,
+// Task 196: hit reactions on a powered ragdoll (khy/PoweredRagdoll.h), muscle tone and its tuning
+// file (khy/ScriptRagdoll.h), and strike surfaces (Weapon::strike, khy::strikeWideAxis,
 // Combatant::setStrikeScale).
 //
 // Kees 2026-11-15: a thigh hit moves the thigh, an upper-body hit makes the legs step, a blow
 // stronger than balance and bracing can take drops the body loose, a braced block leans in and
 // slides back; limp bodies keep muscle tone (knees ~12, elbows ~15 degrees bent, fingers curled);
 // every weapon strikes with its edge, face or point and a flat lands softer.
-#include "kke/Combat.h"
-#include "kke/ModelAsset.h"
-#include "kke/Moveset.h"
-#include "kke/PoweredRagdoll.h"
-#include "kke/Ragdoll.h"
-#include "kke/ScriptCombat.h"
-#include "kke/ScriptRagdoll.h"
+#include "khy/Combat.h"
+#include "khy/ModelAsset.h"
+#include "khy/Moveset.h"
+#include "khy/PoweredRagdoll.h"
+#include "khy/Ragdoll.h"
+#include "khy/ScriptCombat.h"
+#include "khy/ScriptRagdoll.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <gtest/gtest.h>
@@ -26,14 +26,14 @@
 namespace {
 
 namespace fs = std::filesystem;
-using kke::HitReaction;
-using kke::PoweredRagdoll;
+using khy::HitReaction;
+using khy::PoweredRagdoll;
 
 // Pelvis, torso and one leg (thigh, calf with a knee hinge): enough for the rules and the states.
-kke::RagdollDesc smallBody() {
-    kke::RagdollDesc d;
+khy::RagdollDesc smallBody() {
+    khy::RagdollDesc d;
     auto body = [](const char* n, glm::vec3 p, float mass) {
-        kke::RagdollBody b;
+        khy::RagdollBody b;
         b.name = n;
         b.transform = glm::translate(glm::mat4(1.0f), p);
         b.halfExtents = glm::vec3(0.1f, 0.2f, 0.1f);
@@ -42,7 +42,7 @@ kke::RagdollDesc smallBody() {
     };
     d.bodies = { body("pelvis", { 0, 1.0f, 0 }, 12), body("torso", { 0, 1.4f, 0 }, 25), body("thigh_l", { 0.1f, 0.7f, 0 }, 8),
                  body("calf_l", { 0.1f, 0.3f, 0 }, 4) };
-    kke::RagdollJoint spine, hip, knee;
+    khy::RagdollJoint spine, hip, knee;
     spine.name = "spine";
     spine.bodyA = 0;
     spine.bodyB = 1;
@@ -61,14 +61,14 @@ kke::RagdollDesc smallBody() {
     return d;
 }
 
-std::vector<glm::mat4> transforms(const kke::RagdollDesc& d) {
+std::vector<glm::mat4> transforms(const khy::RagdollDesc& d) {
     std::vector<glm::mat4> t;
     t.reserve(d.bodies.size());
     for (const auto& b : d.bodies) t.push_back(b.transform);
     return t;
 }
 
-PoweredRagdoll standing(const kke::RagdollDesc& d) {
+PoweredRagdoll standing(const khy::RagdollDesc& d) {
     PoweredRagdoll r(d);
     r.setRoot(glm::vec3(0.0f), glm::vec3(0, 0, 1));
     r.plantFeet(glm::vec3(0.1f, 0.08f, 0), glm::vec3(-0.1f, 0.08f, 0));
@@ -78,29 +78,29 @@ PoweredRagdoll standing(const kke::RagdollDesc& d) {
 } // namespace
 
 TEST(PoweredRagdoll, TheHitRulesAreNumbers) {
-    kke::PoweredRagdollSettings s; // absorb 4.5, flinch under 40% of it, a brace takes 2.6 more
-    EXPECT_EQ(kke::hitReaction(1.0f, 1.0f, 0.0f, false, s), HitReaction::Flinch);
-    EXPECT_EQ(kke::hitReaction(3.0f, 1.0f, 0.0f, false, s), HitReaction::Stagger);
-    EXPECT_EQ(kke::hitReaction(5.0f, 1.0f, 0.0f, false, s), HitReaction::Fall);
+    khy::PoweredRagdollSettings s; // absorb 4.5, flinch under 40% of it, a brace takes 2.6 more
+    EXPECT_EQ(khy::hitReaction(1.0f, 1.0f, 0.0f, false, s), HitReaction::Flinch);
+    EXPECT_EQ(khy::hitReaction(3.0f, 1.0f, 0.0f, false, s), HitReaction::Stagger);
+    EXPECT_EQ(khy::hitReaction(5.0f, 1.0f, 0.0f, false, s), HitReaction::Fall);
     // The same blow on a body already off balance drops it.
-    EXPECT_EQ(kke::hitReaction(3.0f, 0.5f, 0.0f, false, s), HitReaction::Fall);
+    EXPECT_EQ(khy::hitReaction(3.0f, 0.5f, 0.0f, false, s), HitReaction::Fall);
     // Braced it takes more, and leans in instead of stepping.
-    EXPECT_EQ(kke::hitReaction(5.0f, 1.0f, 1.0f, false, s), HitReaction::Braced);
-    EXPECT_EQ(kke::hitReaction(8.0f, 1.0f, 1.0f, false, s), HitReaction::Fall); // a hammer through the guard
+    EXPECT_EQ(khy::hitReaction(5.0f, 1.0f, 1.0f, false, s), HitReaction::Braced);
+    EXPECT_EQ(khy::hitReaction(8.0f, 1.0f, 1.0f, false, s), HitReaction::Fall); // a hammer through the guard
     // The combat says knocked down: down, whatever the push.
-    EXPECT_EQ(kke::hitReaction(0.5f, 1.0f, 1.0f, true, s), HitReaction::Fall);
-    EXPECT_EQ(kke::hitReaction(0.0f, 1.0f, 0.0f, false, s), HitReaction::None);
+    EXPECT_EQ(khy::hitReaction(0.5f, 1.0f, 1.0f, true, s), HitReaction::Fall);
+    EXPECT_EQ(khy::hitReaction(0.0f, 1.0f, 0.0f, false, s), HitReaction::None);
 }
 
 TEST(PoweredRagdoll, ACapturePointLiesWhereThePushCarriesTheBody) {
-    const glm::vec3 cp = kke::capturePoint(glm::vec3(0.0f), glm::vec3(1.0f, -3.0f, 0.0f), 0.95f);
+    const glm::vec3 cp = khy::capturePoint(glm::vec3(0.0f), glm::vec3(1.0f, -3.0f, 0.0f), 0.95f);
     EXPECT_NEAR(cp.x, std::sqrt(0.95f / 9.81f), 1e-4f); // x = v sqrt(h/g); the fall speed doesn't count
     EXPECT_FLOAT_EQ(cp.y, 0.0f);
     EXPECT_FLOAT_EQ(cp.z, 0.0f);
 }
 
 TEST(PoweredRagdoll, AThighHitMovesTheThighNotTheBody) {
-    const kke::RagdollDesc d = smallBody();
+    const khy::RagdollDesc d = smallBody();
     PoweredRagdoll r = standing(d);
     const HitReaction h = r.hit(2, glm::vec3(0, 0, 1.2f), 0.0f, false);
     EXPECT_EQ(h, HitReaction::Flinch);
@@ -120,7 +120,7 @@ TEST(PoweredRagdoll, AThighHitMovesTheThighNotTheBody) {
 }
 
 TEST(PoweredRagdoll, AnUpperBodyHitMakesTheLegsStep) {
-    const kke::RagdollDesc d = smallBody();
+    const khy::RagdollDesc d = smallBody();
     PoweredRagdoll r = standing(d);
     EXPECT_EQ(r.hit(1, glm::vec3(0, 0, -3.0f), 0.0f, false), HitReaction::Stagger);
     EXPECT_GT(glm::length(r.pushes()[0]), 0.5f); // the pelvis is moved too
@@ -138,7 +138,7 @@ TEST(PoweredRagdoll, AnUpperBodyHitMakesTheLegsStep) {
 }
 
 TEST(PoweredRagdoll, ABracedBlockLeansInAndSlidesBack) {
-    const kke::RagdollDesc d = smallBody();
+    const khy::RagdollDesc d = smallBody();
     PoweredRagdoll r = standing(d);
     // The attacker in front (+z), the blow pushing back (-z).
     EXPECT_EQ(r.hit(1, glm::vec3(0, 0, -4.0f), 1.0f, false, glm::vec3(0, 0, 1)), HitReaction::Braced);
@@ -148,7 +148,7 @@ TEST(PoweredRagdoll, ABracedBlockLeansInAndSlidesBack) {
     EXPECT_LT(r.root().z, -0.1f);   // slid back
     EXPECT_GT(r.root().z, -0.45f);  // a little
     // The lean turns the torso target toward the attacker (+z) about the pelvis.
-    const kke::RagdollDrive dr = r.drive();
+    const khy::RagdollDrive dr = r.drive();
     EXPECT_GT(dr.targets[1][3].z, 0.0f);
     EXPECT_EQ(r.stepsTaken(), 0);
 }
@@ -156,7 +156,7 @@ TEST(PoweredRagdoll, ABracedBlockLeansInAndSlidesBack) {
 // Task 176 (Kees: "if you hit somebody from the side, but they have the shield on that side, it should react to that shield"): a guard
 // meets the blows that come at it and nothing from behind it.
 TEST(PoweredRagdoll, TheShieldSideTakesTheBlowAndTheOtherSideDoesNot) {
-    const kke::RagdollDesc d = smallBody();
+    const khy::RagdollDesc d = smallBody();
     const glm::vec3 guard(1, 0, 0); // the shield on the +x side
     {
         PoweredRagdoll r = standing(d);
@@ -189,7 +189,7 @@ TEST(PoweredRagdoll, TheShieldSideTakesTheBlowAndTheOtherSideDoesNot) {
 // Task 176: knocked into a wall: the step or slide stops short, the wall takes the rest as extra stagger and damage, and a hard enough hit
 // falls.
 TEST(PoweredRagdoll, ABodyKnockedIntoAWallStopsShortHurtsAndFallsWhenHard) {
-    const kke::RagdollDesc d = smallBody();
+    const khy::RagdollDesc d = smallBody();
     const auto bodies = transforms(d);
     const auto wallAt = [](float dist) { return [dist](const glm::vec3&, const glm::vec3& dir) { return dir.z < -0.5f ? dist : -1.0f; }; };
     // The same blow with no wall, and with one 0.3 m behind.
@@ -212,7 +212,7 @@ TEST(PoweredRagdoll, ABodyKnockedIntoAWallStopsShortHurtsAndFallsWhenHard) {
     PoweredRagdoll hard = standing(d);
     hard.setWallQuery(wallAt(0.05f));
     EXPECT_EQ(hard.hit(1, glm::vec3(0, 0, -4.4f), 0.0f, false, glm::vec3(0, 0, 1)), HitReaction::Fall);
-    EXPECT_EQ(hard.fallCause(), kke::FallCause::Wall);
+    EXPECT_EQ(hard.fallCause(), khy::FallCause::Wall);
     // A wall out of reach, or behind the other way, changes nothing.
     PoweredRagdoll far = standing(d);
     far.setWallQuery(wallAt(2.0f));
@@ -221,13 +221,13 @@ TEST(PoweredRagdoll, ABodyKnockedIntoAWallStopsShortHurtsAndFallsWhenHard) {
 }
 
 TEST(PoweredRagdoll, LimpKeepsMuscleToneTowardItsRest) {
-    const kke::RagdollDesc d = smallBody();
+    const khy::RagdollDesc d = smallBody();
     PoweredRagdoll r = standing(d);
     EXPECT_EQ(r.hit(1, glm::vec3(0, 0, -9.0f), 0.0f, false), HitReaction::Fall);
     EXPECT_EQ(r.state(), PoweredRagdoll::State::Limp);
     // The whole body is sent, mostly flat.
     for (const glm::vec3& p : r.pushes()) EXPECT_GT(std::abs(p.z), 0.2f);
-    const kke::RagdollDrive dr = r.drive();
+    const khy::RagdollDrive dr = r.drive();
     ASSERT_EQ(dr.relaxed.size(), 3u);
     for (size_t j = 0; j < 3; ++j) {
         EXPECT_EQ(dr.relaxed[j], 1);
@@ -240,7 +240,7 @@ TEST(PoweredRagdoll, LimpKeepsMuscleToneTowardItsRest) {
 }
 
 TEST(PoweredRagdoll, AFallenBodyGetsUpByItself) {
-    const kke::RagdollDesc d = smallBody();
+    const khy::RagdollDesc d = smallBody();
     PoweredRagdoll r = standing(d);
     r.goLimp();
     // Lying on its back: everything at floor height, the torso beside the pelvis, its front up.
@@ -258,7 +258,7 @@ TEST(PoweredRagdoll, AFallenBodyGetsUpByItself) {
         rose = rose || r.state() == PoweredRagdoll::State::Rising;
         if (r.state() == PoweredRagdoll::State::Rising) {
             // The muscles come back from tone; the pelvis and chest are lifted, the feet (calves) held where the sit-up put them.
-            const kke::RagdollDrive dr = r.drive();
+            const khy::RagdollDrive dr = r.drive();
             EXPECT_GE(dr.assistBodies.size(), 2u);
             EXPECT_TRUE(dr.relaxed.empty());
         }
@@ -277,7 +277,7 @@ TEST(PoweredRagdoll, AFallenBodyGetsUpByItself) {
 // Ragdoll demo (task 219): a body that fell down a flight of stairs stood up at the height of the top step,
 // in the air, because the root kept the height it was placed at. It stands on the floor under it now.
 TEST(PoweredRagdoll, GettingUpStandsOnTheFloorUnderTheBodyNotTheOneItFellFrom) {
-    const kke::RagdollDesc d = smallBody();
+    const khy::RagdollDesc d = smallBody();
     PoweredRagdoll r = standing(d);
     const float top = r.root().y;
     r.setFloorQuery([](const glm::vec3&) { return -1.8f; }); // the foot of the stairs, 1.8 m under the top
@@ -290,7 +290,7 @@ TEST(PoweredRagdoll, GettingUpStandsOnTheFloorUnderTheBodyNotTheOneItFellFrom) {
 }
 
 TEST(PoweredRagdoll, AHitWhileGettingUpPutsItBackDown) {
-    const kke::RagdollDesc d = smallBody();
+    const khy::RagdollDesc d = smallBody();
     PoweredRagdoll r = standing(d);
     r.goLimp();
     const auto t = transforms(d);
@@ -303,7 +303,7 @@ TEST(PoweredRagdoll, AHitWhileGettingUpPutsItBackDown) {
 // Task 196b (the 196 PC run): after a light hit the partner leaned back ~40 degrees, stiff, for
 // seconds, so the next swings passed over it. A reaction has a time now.
 namespace {
-std::vector<glm::mat4> leaningBack(const kke::RagdollDesc& d, float degrees) {
+std::vector<glm::mat4> leaningBack(const khy::RagdollDesc& d, float degrees) {
     std::vector<glm::mat4> t = transforms(d);
     const glm::vec3 pelvis(t[0][3]);
     const float a = glm::radians(degrees);
@@ -313,7 +313,7 @@ std::vector<glm::mat4> leaningBack(const kke::RagdollDesc& d, float degrees) {
 } // namespace
 
 TEST(PoweredRagdoll, AFlinchIsBackWithItsClipWithinHalfASecond) {
-    const kke::RagdollDesc d = smallBody();
+    const khy::RagdollDesc d = smallBody();
     PoweredRagdoll r = standing(d);
     ASSERT_EQ(r.hit(1, glm::vec3(0, 0, -1.2f), 0.0f, false, glm::vec3(0, 0, 1)), HitReaction::Flinch);
     // The physics holds the torso 40 degrees back (past calmTilt, short of fallTilt): before 196b
@@ -334,7 +334,7 @@ TEST(PoweredRagdoll, AFlinchIsBackWithItsClipWithinHalfASecond) {
 }
 
 TEST(PoweredRagdoll, TheChestIsPulledBackAfterTheFirstGive) {
-    const kke::RagdollDesc d = smallBody();
+    const khy::RagdollDesc d = smallBody();
     PoweredRagdoll r = standing(d);
     r.hit(1, glm::vec3(0, 0, -1.2f), 0.0f, false);
     const auto t = transforms(d);
@@ -342,29 +342,29 @@ TEST(PoweredRagdoll, TheChestIsPulledBackAfterTheFirstGive) {
     EXPECT_EQ(r.drive().assistBodies.size(), 1u);
     for (int f = 0; f < 18; ++f) r.update(1.0f / 60.0f, t, t); // 0.3 s
     ASSERT_EQ(r.state(), PoweredRagdoll::State::Reacting);
-    const kke::RagdollDrive dr = r.drive();
+    const khy::RagdollDrive dr = r.drive();
     EXPECT_EQ(dr.assistBodies.size(), 2u);
     EXPECT_GT(dr.assist, 0.3f);
 }
 
 TEST(PoweredRagdoll, ALeanPastFallTiltFallsAndSaysWhy) {
-    const kke::RagdollDesc d = smallBody();
+    const khy::RagdollDesc d = smallBody();
     PoweredRagdoll r = standing(d);
     r.hit(1, glm::vec3(0, 0, -1.2f), 0.0f, false);
-    EXPECT_EQ(r.fallCause(), kke::FallCause::None);
+    EXPECT_EQ(r.fallCause(), khy::FallCause::None);
     r.update(1.0f / 60.0f, leaningBack(d, 65.0f), transforms(d));
     EXPECT_EQ(r.state(), PoweredRagdoll::State::Limp);
-    EXPECT_EQ(r.fallCause(), kke::FallCause::Tilt);
+    EXPECT_EQ(r.fallCause(), khy::FallCause::Tilt);
     EXPECT_EQ(r.falls(), 1);
-    EXPECT_STREQ(kke::toString(kke::FallCause::Tilt), "leaned too far");
+    EXPECT_STREQ(khy::toString(khy::FallCause::Tilt), "leaned too far");
     // A blow past what it takes says "hit"; the combat's knockdown says so.
     PoweredRagdoll k = standing(d);
     k.hit(1, glm::vec3(0, 0, -1.0f), 0.0f, true);
-    EXPECT_EQ(k.fallCause(), kke::FallCause::Forced);
+    EXPECT_EQ(k.fallCause(), khy::FallCause::Forced);
 }
 
 TEST(PoweredRagdoll, ABodyHitStepsBackWithTheStanceLegPlanted) {
-    const kke::RagdollDesc d = smallBody();
+    const khy::RagdollDesc d = smallBody();
     PoweredRagdoll r = standing(d);
     const glm::vec3 left = r.footTarget(0), right = r.footTarget(1);
     ASSERT_EQ(r.hit(1, glm::vec3(0, 0, -1.2f), 0.0f, false), HitReaction::Flinch);
@@ -383,7 +383,7 @@ TEST(PoweredRagdoll, ABodyHitStepsBackWithTheStanceLegPlanted) {
 }
 
 TEST(PoweredRagdoll, AHitBodyTurnsBackTowardItsAttacker) {
-    const kke::RagdollDesc d = smallBody();
+    const khy::RagdollDesc d = smallBody();
     PoweredRagdoll r = standing(d); // facing +z
     // The attacker stands at +x: it hits from there.
     r.hit(2, glm::vec3(-1.0f, 0, 0), 0.0f, false, glm::vec3(2.0f, 0, 0));
@@ -397,47 +397,47 @@ TEST(RagdollTuning, AFileTunesEveryJointInAPersonsRange) {
         "tone": 0.1, "fingerCurl": 0.5, "absorb": 6,
         "joints": { "knee": { "rest": 20, "min": -30, "max": 200, "tone": 0.2 }, "knee_l": { "rest": 10 },
                     "spine": { "swing": 40, "twist": 500, "stiffness": 2 } } })");
-    kke::RagdollTuning t;
+    khy::RagdollTuning t;
     std::string err;
-    ASSERT_TRUE(kke::parseRagdollTuning(j, t, &err)) << err;
+    ASSERT_TRUE(khy::parseRagdollTuning(j, t, &err)) << err;
     EXPECT_FLOAT_EQ(t.settings.tone, 0.1f);
     EXPECT_FLOAT_EQ(t.settings.fingerCurl, 0.5f);
     EXPECT_FLOAT_EQ(t.settings.absorb, 6.0f);
-    kke::RagdollDesc d = smallBody();
-    kke::RagdollJoint kneeR = d.joints[2];
+    khy::RagdollDesc d = smallBody();
+    khy::RagdollJoint kneeR = d.joints[2];
     kneeR.name = "knee_r";
     d.joints.push_back(kneeR);
-    kke::applyRagdollTuning(d, t);
-    const kke::RagdollJoint& kl = *d.findJoint("knee_l");
-    const kke::RagdollJoint& kr = *d.findJoint("knee_r");
+    khy::applyRagdollTuning(d, t);
+    const khy::RagdollJoint& kl = *d.findJoint("knee_l");
+    const khy::RagdollJoint& kr = *d.findJoint("knee_r");
     EXPECT_FLOAT_EQ(kl.restDegrees, 10.0f); // its own entry
     EXPECT_FLOAT_EQ(kr.restDegrees, 20.0f); // the pair's ("knee")
     EXPECT_FLOAT_EQ(kr.tone, 0.2f);
     // Ranges from straight, held to a person's: 15 past straight at most, 170 bent at most.
     EXPECT_FLOAT_EQ(kr.hingeMinDegrees, -5.0f - 15.0f);
     EXPECT_FLOAT_EQ(kr.hingeMaxDegrees, -5.0f + 170.0f);
-    const kke::RagdollJoint& sp = *d.findJoint("spine");
+    const khy::RagdollJoint& sp = *d.findJoint("spine");
     EXPECT_FLOAT_EQ(sp.swingDegrees, 40.0f);
     EXPECT_FLOAT_EQ(sp.twistDegrees, 170.0f);
     EXPECT_FLOAT_EQ(sp.stiffness, 2.0f);
     // And back: what a desc has, written and read again, gives the same joints.
-    const kke::RagdollTuning back = kke::ragdollTuningOf(d, t.settings);
+    const khy::RagdollTuning back = khy::ragdollTuningOf(d, t.settings);
     nlohmann::json out;
-    kke::ragdollTuningToJson(back, out);
-    kke::RagdollTuning again;
-    ASSERT_TRUE(kke::parseRagdollTuning(out, again, &err)) << err;
-    kke::RagdollDesc d2 = smallBody();
+    khy::ragdollTuningToJson(back, out);
+    khy::RagdollTuning again;
+    ASSERT_TRUE(khy::parseRagdollTuning(out, again, &err)) << err;
+    khy::RagdollDesc d2 = smallBody();
     d2.joints.push_back(kneeR);
-    kke::applyRagdollTuning(d2, again);
+    khy::applyRagdollTuning(d2, again);
     EXPECT_FLOAT_EQ(d2.findJoint("knee_r")->restDegrees, 20.0f);
     EXPECT_FLOAT_EQ(d2.findJoint("knee_r")->hingeMaxDegrees, kr.hingeMaxDegrees);
 }
 
 TEST(RagdollTuning, TheShippedFileReadsAndKeepsTheKneesSoft) {
-    const fs::path p = fs::path(KKE_SOURCE_DIR) / "assets/ragdoll/humanoid.ragdoll.json";
-    kke::RagdollTuning t;
+    const fs::path p = fs::path(KHY_SOURCE_DIR) / "assets/ragdoll/humanoid.ragdoll.json";
+    khy::RagdollTuning t;
     std::string err;
-    ASSERT_TRUE(kke::loadRagdollTuning(p, t, &err)) << err;
+    ASSERT_TRUE(khy::loadRagdollTuning(p, t, &err)) << err;
     ASSERT_TRUE(t.joints.count("knee"));
     EXPECT_GE(t.joints.at("knee").rest, 10.0f); // Kees: 10-15 degrees, never locked straight
     EXPECT_LE(t.joints.at("knee").rest, 15.0f);
@@ -446,18 +446,18 @@ TEST(RagdollTuning, TheShippedFileReadsAndKeepsTheKneesSoft) {
 }
 
 TEST(RagdollTuning, AHumanoidRestsWithSoftKneesAndElbows) {
-    const fs::path p = fs::path(KKE_SOURCE_DIR) / "assets/animations/UAL1_Standard.fbx";
+    const fs::path p = fs::path(KHY_SOURCE_DIR) / "assets/animations/UAL1_Standard.fbx";
     if (!fs::exists(p)) GTEST_SKIP() << "assets/animations/UAL1_Standard.fbx missing";
-    const kke::ModelData m = kke::loadModel(p.string());
+    const khy::ModelData m = khy::loadModel(p.string());
     std::vector<glm::mat4> world(m.bones.size());
     for (size_t b = 0; b < m.bones.size(); ++b) {
         const int parent = m.bones[b].parent;
         world[b] = parent >= 0 ? world[static_cast<size_t>(parent)] * m.bones[b].localRest : m.bones[b].localRest;
     }
-    const kke::RagdollDesc d = kke::buildHumanoidRagdoll(m, world, 75.0f);
+    const khy::RagdollDesc d = khy::buildHumanoidRagdoll(m, world, 75.0f);
     ASSERT_FALSE(d.bodies.empty());
     for (const char* n : { "knee_l", "knee_r", "elbow_l", "elbow_r" }) {
-        const kke::RagdollJoint* j = d.findJoint(n);
+        const khy::RagdollJoint* j = d.findJoint(n);
         ASSERT_NE(j, nullptr) << n;
         EXPECT_GE(j->restDegrees, 10.0f) << n;
         EXPECT_LE(j->restDegrees, 15.0f) << n;
@@ -471,12 +471,12 @@ TEST(RagdollTuning, AHumanoidRestsWithSoftKneesAndElbows) {
 
 namespace {
 // A knife standing up in its file: a round 12 cm handle, a flat 20 cm blade 4 cm wide (along x), 3 mm thick.
-kke::ModelData knife() {
-    kke::ModelData m;
-    kke::ModelMesh mesh;
+khy::ModelData knife() {
+    khy::ModelData m;
+    khy::ModelMesh mesh;
     auto box = [&mesh](glm::vec3 lo, glm::vec3 hi) {
         for (int i = 0; i < 8; ++i) {
-            kke::ModelVertex v;
+            khy::ModelVertex v;
             v.position = glm::vec3(i & 1 ? hi.x : lo.x, i & 2 ? hi.y : lo.y, i & 4 ? hi.z : lo.z);
             mesh.vertices.push_back(v);
         }
@@ -491,60 +491,60 @@ kke::ModelData knife() {
 } // namespace
 
 TEST(StrikeSurface, ABladesEdgesPointAcrossItsWidth) {
-    kke::WeaponGrip g;
+    khy::WeaponGrip g;
     g.handle = glm::vec3(0, 0.06f, 0);
     g.along = glm::vec3(0, 1, 0);
     g.toTip = 0.26f;
     float flat = 0.0f;
-    const glm::vec3 w = kke::strikeWideAxis(knife(), g, 0.3f, 1.0f, &flat);
+    const glm::vec3 w = khy::strikeWideAxis(knife(), g, 0.3f, 1.0f, &flat);
     EXPECT_GT(std::abs(w.x), 0.99f); // the edges are the blade's width (x), not its flat (z)
     EXPECT_GT(flat, 5.0f);
     // The handle alone is round: nothing to aim.
-    kke::strikeWideAxis(knife(), g, 0.0f, 0.2f, &flat);
-    EXPECT_LT(flat, kke::kRoundFlatness);
+    khy::strikeWideAxis(knife(), g, 0.0f, 0.2f, &flat);
+    EXPECT_LT(flat, khy::kRoundFlatness);
 }
 
 TEST(StrikeSurface, WeaponsSayWhatStrikes) {
-    kke::Weapon w;
+    khy::Weapon w;
     std::string err;
-    ASSERT_TRUE(kke::loadWeapon(R"({ "name": "knife", "length": 0.3,
+    ASSERT_TRUE(khy::loadWeapon(R"({ "name": "knife", "length": 0.3,
         "strike": { "kind": "edge", "from": 0.4, "to": 1.0, "sides": 1, "wrongScale": 0.3 },
         "moves": [ { "id": "L1", "input": "light", "opener": true, "clip": "x" }, { "id": "H1", "input": "heavy", "opener": true, "clip": "x" } ] })",
                                 w, &err))
         << err;
-    EXPECT_EQ(w.strike.kind, kke::StrikeKind::Edge);
+    EXPECT_EQ(w.strike.kind, khy::StrikeKind::Edge);
     EXPECT_FLOAT_EQ(w.strike.from, 0.4f);
     EXPECT_FALSE(w.strike.bothSides);
     EXPECT_FLOAT_EQ(w.strike.wrongScale, 0.3f);
-    kke::Weapon hammer;
-    ASSERT_TRUE(kke::loadWeapon(R"({ "name": "hammer", "blunt": true,
+    khy::Weapon hammer;
+    ASSERT_TRUE(khy::loadWeapon(R"({ "name": "hammer", "blunt": true,
         "moves": [ { "id": "L1", "input": "light", "opener": true, "clip": "x" }, { "id": "H1", "input": "heavy", "opener": true, "clip": "x" } ] })",
                                 hammer, &err))
         << err;
-    EXPECT_EQ(hammer.strike.kind, kke::StrikeKind::Face); // blunt: its face strikes
-    kke::Weapon bad;
-    EXPECT_FALSE(kke::loadWeapon(R"({ "name": "b", "strike": { "kind": "spoon" }, "moves": [ { "id": "L1", "clip": "x" } ] })", bad, &err));
+    EXPECT_EQ(hammer.strike.kind, khy::StrikeKind::Face); // blunt: its face strikes
+    khy::Weapon bad;
+    EXPECT_FALSE(khy::loadWeapon(R"({ "name": "b", "strike": { "kind": "spoon" }, "moves": [ { "id": "L1", "clip": "x" } ] })", bad, &err));
     // Every shipped weapon says what strikes.
     for (const char* n : { "sword_shield", "greatsword", "dual_blades", "hammer" }) {
-        kke::Weapon s;
-        ASSERT_TRUE(kke::loadWeaponFile(fs::path(KKE_SOURCE_DIR) / "assets/combat" / (std::string(n) + ".combo.json"), s, &err)) << err;
-        EXPECT_EQ(s.strike.kind, std::string(n) == "hammer" ? kke::StrikeKind::Face : kke::StrikeKind::Edge) << n;
+        khy::Weapon s;
+        ASSERT_TRUE(khy::loadWeaponFile(fs::path(KHY_SOURCE_DIR) / "assets/combat" / (std::string(n) + ".combo.json"), s, &err)) << err;
+        EXPECT_EQ(s.strike.kind, std::string(n) == "hammer" ? khy::StrikeKind::Face : khy::StrikeKind::Edge) << n;
     }
 }
 
 TEST(StrikeSurface, AFlatLandsSofterThanTheEdge) {
     auto landed = [](float scale) {
-        kke::CombatWorld world;
-        const kke::CombatantId a = world.add(0, kke::CombatStats{}), b = world.add(1, kke::CombatStats{});
+        khy::CombatWorld world;
+        const khy::CombatantId a = world.add(0, khy::CombatStats{}), b = world.add(1, khy::CombatStats{});
         world.get(a).place(glm::vec3(0, 0, 0), glm::vec3(0, 0, 1));
         world.get(b).place(glm::vec3(0, 0, 1.0f), glm::vec3(0, 0, -1));
         world.get(a).setStrikeScale(scale);
-        kke::AttackDesc atk;
+        khy::AttackDesc atk;
         atk.damage = 20.0f;
         world.get(a).attack(atk);
         float dmg = 0.0f, reported = 0.0f;
         for (int f = 0; f < 120; ++f)
-            for (const kke::HitEvent& e : world.step(1.0f / 60.0f))
+            for (const khy::HitEvent& e : world.step(1.0f / 60.0f))
                 if (e.attacker == a) {
                     dmg = e.damage;
                     reported = e.strikeScale;
@@ -559,14 +559,14 @@ TEST(StrikeSurface, AFlatLandsSofterThanTheEdge) {
 
 TEST(StrikeSurface, ADownedFightersWeaponLiesBesideItNotOnItsPoint) {
     // The 202b run: the knocked-down partner's sword stood upright on its point by the body.
-    kke::WeaponGrip g;
+    khy::WeaponGrip g;
     g.handle = glm::vec3(0, 0.06f, 0);
     g.along = glm::vec3(0, 1, 0);
     g.toTip = 0.8f;
     g.toEnd = 0.1f;
     // The hand 8 cm above the floor, the blade straight up.
     glm::mat4 held = glm::translate(glm::mat4(1.0f), glm::vec3(0.5f, 0.08f - 0.06f, 0.0f));
-    ASSERT_TRUE(kke::layHeldOnFloor(held, g, 0.03f, glm::vec3(1, 0, 0), 1.0f));
+    ASSERT_TRUE(khy::layHeldOnFloor(held, g, 0.03f, glm::vec3(1, 0, 0), 1.0f));
     const glm::vec3 p(held * glm::vec4(g.handle, 1.0f));
     const glm::vec3 tip(held * glm::vec4(g.handle + g.along * g.toTip, 1.0f));
     EXPECT_NEAR(p.y, 0.08f, 1e-4f);       // the hand keeps it
@@ -574,7 +574,7 @@ TEST(StrikeSurface, ADownedFightersWeaponLiesBesideItNotOnItsPoint) {
     EXPECT_GT(tip.x - p.x, 0.75f);        // lying flat, away from the body (+x)
     // Half eased in: on its way down, not yet there.
     glm::mat4 half = glm::translate(glm::mat4(1.0f), glm::vec3(0.5f, 0.02f, 0.0f));
-    kke::layHeldOnFloor(half, g, 0.03f, glm::vec3(1, 0, 0), 0.5f);
+    khy::layHeldOnFloor(half, g, 0.03f, glm::vec3(1, 0, 0), 0.5f);
     const glm::vec3 tipHalf(half * glm::vec4(g.handle + g.along * g.toTip, 1.0f));
     EXPECT_GT(tipHalf.y, 0.3f);
     EXPECT_LT(tipHalf.y, 0.85f);

@@ -4,7 +4,7 @@ The editor runs **inside the game**: you play, and the editor opens on top of th
 no separate tool to install. Everything the editor does is a command with an id, a tooltip and (often) a shortcut.
 The full reference is [EDITOR.md](../EDITOR.md); this page is the map.
 
-Start it: `cd build/bin && ./kke editor` (or press **F2** in any developer build, or `KKE_EDITOR=1`). It opens on the
+Start it: `cd build/bin && ./khy editor` (or press **F2** in any developer build, or `KHY_EDITOR=1`). It opens on the
 **Projects** page: every demo and game; double-click one to open it ([EDITOR.md](../EDITOR.md) "The Projects page").
 
 ## What it looks like
@@ -68,16 +68,16 @@ it is listed once in `engine/src/modules/EditorViews.cpp` (see "For tool authors
 | **Export** | File > Export Game: build for this PC, Linux, Windows, Android, pick the files by type, get a folder and an archive to send | [Export](editor-export.md) |
 | **Clip viewer** | Bones drawn, notes on frames, bone fixes and joint limits | "The clip viewer" |
 | **Matching tab** | For a character played by motion matching (`anim.match`): what each part of the cost adds, the path asked for against the picked frame's from above, the closest frames; read only | "The Matching tab (46d)", [MOTION_MATCHING.md](../MOTION_MATCHING.md) |
-| **Terrain panel** | Raise, lower, smooth, flatten, paint a ground layer or cut a hole with a brush; one stroke is one undo step; Save writes `terrain_editor.kkterrain`; try it with `./kke game biomes` | "The Terrain panel" |
+| **Terrain panel** | Raise, lower, smooth, flatten, paint a ground layer or cut a hole with a brush; one stroke is one undo step; Save writes `terrain_editor.kkterrain`; try it with `./khy game biomes` | "The Terrain panel" |
 | **Cloth** | Every cloth live: state, clipping, fabric sliders with undo, saved per cloth | "The Cloth panel" |
 | **Hair** | Every hair live: stiffness, damping, wind and volume with a wind test, saved per hair | "The Hair panel" |
 | **Crowd** | Every AI world and navmesh crowd live: agents, paths, places, and the picked agent's needs and moods as graphs | "The Crowd panel" |
 | **Zones** | Every trigger area live: drawn in the scene view, size and place edited while the game runs, saved by name in `zones.json` | "The Zones panel" |
 | **Things** | Every thing and its parts (model, light, trigger area, body, state, your own kinds), edited from the parts' descriptions; add and remove parts while the game runs; find things by their parts; saved in `things.json` | "The Things panel" |
 | **Level** | Block out a level in a top, front, side and 3D view with grid snapping; a problems list finds leaks and missing things; imports a TrenchBroom `.map`; saved as `levels/<name>.level.json` | "The Level panel" |
-| **Level: cuts and bake (CSG)** | **Cut** makes a shape carve itself out of the brushes before it (doors, windows, tunnels); **Solid** shows the carved level in 3D; **Bake mesh** writes it as one model, `levels/<name>.obj`, hidden faces gone (`kke/Csg.h`, `blockout.bake` in Lua) | "The Level panel", [LEVEL.md](../LEVEL.md) "How the bake works" |
+| **Level: cuts and bake (CSG)** | **Cut** makes a shape carve itself out of the brushes before it (doors, windows, tunnels); **Solid** shows the carved level in 3D; **Bake mesh** writes it as one model, `levels/<name>.obj`, hidden faces gone (`khy/Csg.h`, `blockout.bake` in Lua) | "The Level panel", [LEVEL.md](../LEVEL.md) "How the bake works" |
 | **2D** | Paint the tilemaps scripts made (`twod.tilemap`, `twod.tiled`): paint, erase, fill, box, pick, with the atlas picture on each tile; solid and one-way tiles; lights and sprites moved; Tiled objects moved, added, deleted; static physics shapes (box, circle, polygon); saved in `tilemap_edits.json` and put back on the next run | "The 2D panel (task 67)" |
-| **Auto-tile** | Rules as in LDtk: a 3x3 pattern around a cell (any, empty, not empty, a tile) gives the tile to show; Apply to layer paints the result; saved in `autotile_rules.json` (`kke/AutoTile.h`) | "The 2D panel", "Auto-tile rules" |
+| **Auto-tile** | Rules as in LDtk: a 3x3 pattern around a cell (any, empty, not empty, a tile) gives the tile to show; Apply to layer paints the result; saved in `autotile_rules.json` (`khy/AutoTile.h`) | "The 2D panel", "Auto-tile rules" |
 | **Wires** | Join one thing's output to another's input (a button to a door) with a delay, test-fire it, see the Lua it means; drawn as lines in the scene view, saved in the scene file | "The Wires panel" |
 | **Docs** | F1 on a name in the Code view or a block in the Node Graph view opens the API docs: signature, parameters, example, the engine source and the cookbook recipes that use it; a Recipes list by chapter | "The Docs panel" |
 | **Lighting** | Moods, sky, sun, clock, weather, lights, bounce light | "The Lighting panel" |
@@ -100,7 +100,7 @@ it is listed once in `engine/src/modules/EditorViews.cpp` (see "For tool authors
   whether it is a **middle tool** (drawn full size in the middle, listed in that view's side bar and its strip, like
   the graphs) or a **bottom tab**, its icon, name and one-line tip, its draw function and its open flag
   (`&E::terrainPanel, &E::m_showTerrain`). Don't call the panel from `renderUi()` yourself: the view draws it.
-- The panel calls `gui::begin(title + kTerrain, &m_showTerrain)` (`kke/Gui.h`; a panel never includes ImGui itself,
+- The panel calls `gui::begin(title + kTerrain, &m_showTerrain)` (`khy/Gui.h`; a panel never includes ImGui itself,
   `check_layer.py` fails if it does). A middle tool is docked into the middle just before it is drawn, without a tab
   bar, so it fills the middle as one surface.
 - To show a picture in a panel: `gui::texture(texture)` gives a `gui::TextureId` for an engine `Texture` (or

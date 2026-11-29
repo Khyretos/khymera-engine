@@ -9,21 +9,21 @@
 // calls (setAutoLod, setLodBias, setLodFade, setImpostors, lodOf,
 // lodCensus (every copy's level as the view drew it, GPU-culled ones too), lodFadingNow,
 // impostorsLastFrame); the LOD and simplify code itself is not touched.
-#include "kke/Isolation.h"
-#include "kke/modules/EditorModule.h"
+#include "khy/Isolation.h"
+#include "khy/modules/EditorModule.h"
 
 #include "EditorWindows.h"
-#include "kke/Application.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/EditorView.h"
-#include "kke/EngineSettings.h"
-#include "kke/Impostor.h"
-#include "kke/Log.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/EditorView.h"
+#include "khy/EngineSettings.h"
+#include "khy/Impostor.h"
+#include "khy/Log.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/modules/ScriptModule.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <chrono>
@@ -35,7 +35,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 using Kind = EditorModule::Item::Kind;
@@ -209,7 +209,7 @@ void EditorModule::lodPanel() {
     gui::sameLine();
     bool cards = models->impostors();
     if (ui::toggle(tb::EyeCheck, "Impostors", &cards, "Impostors",
-                   "A rigid model with a baked card (kke_impostor) is drawn as that one flat card once it is about 20 pixels tall. "
+                   "A rigid model with a baked card (khy_impostor) is drawn as that one flat card once it is about 20 pixels tall. "
                    "Settings: graphics.impostors."))
         models->setImpostors(cards);
     gui::sameLine();
@@ -336,13 +336,13 @@ void EditorModule::lodPanel() {
         const bool hasCard = models->hasImpostor(models->instanceModel(id));
         gui::textDisabled(hasCard ? "(has a card)" : "(no card)");
         ui::tip(hasCard ? "A baked impostor card was found for its file: once very small it is drawn as that card."
-                        : "No impostor card for its file: it stays a mesh at every distance (Bake its card, or ./kke bake <project>).");
+                        : "No impostor card for its file: it stays a mesh at every distance (Bake its card, or ./khy bake <project>).");
         // Its levels (task 125): triangles and the distance each starts at.
         const ModelModule::ModelId mid = models->instanceModel(id);
         const ModelModule::ModelLods lods = models->modelLods(mid);
         if (!lods.built) {
             gui::textDisabled("Its levels are made the first time a copy is small enough on screen.");
-            if (ui::button(tb::Stack2, "Build its levels", "Makes them now (./kke bake <project> makes every model's ahead, so the game never does it mid-frame)."))
+            if (ui::button(tb::Stack2, "Build its levels", "Makes them now (./khy bake <project> makes every model's ahead, so the game never does it mid-frame)."))
                 lodBuildPicked();
         } else if (gui::beginTable("##modelLods", 3, gui::TableFlags::SizingFixedFit | gui::TableFlags::RowBg)) {
             gui::tableSetupColumn("Level");
@@ -373,7 +373,7 @@ void EditorModule::lodPanel() {
         }
         const ModelData* data = models->model(mid);
         if (data && data->bones.empty() && ui::button(tb::Photo, hasCard ? "Bake its card again" : "Bake its card",
-                                                      "Bakes an impostor card (8 x 8 views) into the game's impostors/ folder, as kke_impostor does, and uses it at "
+                                                      "Bakes an impostor card (8 x 8 views) into the game's impostors/ folder, as khy_impostor does, and uses it at "
                                                       "once. A card baked again shows after a restart."))
             lodBakePickedCard();
         if (!m_lodNote.empty()) gui::textDisabled("%s", m_lodNote.c_str());
@@ -403,7 +403,7 @@ bool EditorModule::lodBakePickedCard() {
     const auto t0 = std::chrono::steady_clock::now();
     const std::filesystem::path folder = std::filesystem::path(scripts->projectFolder()) / "impostors";
     std::error_code ec;
-    kke::isolation::makeFolders(folder, ec);
+    khy::isolation::makeFolders(folder, ec);
     std::string error;
     if (!saveImpostor(bakeImpostor(*data), folder / std::filesystem::path(file).stem(), &error)) {
         m_lodNote = "Not baked: " + error;
@@ -465,4 +465,4 @@ void EditorModule::lodOverlay(gui::DrawList dl, const glm::mat4& viewProj, const
     }
 }
 
-} // namespace kke
+} // namespace khy

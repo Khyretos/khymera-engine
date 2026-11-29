@@ -1,12 +1,12 @@
-#include "kke/Texture.h"
-#include "kke/TextureStyle.h"
-#include "kke/CookedFile.h"
-#include "kke/Hash.h"
-#include "kke/Ktx2.h"
-#include "kke/TextureCache.h"
-#include "kke/TextureCompress.h"
-#include "kke/TextureMips.h"
-#include "kke/Log.h"
+#include "khy/Texture.h"
+#include "khy/TextureStyle.h"
+#include "khy/CookedFile.h"
+#include "khy/Hash.h"
+#include "khy/Ktx2.h"
+#include "khy/TextureCache.h"
+#include "khy/TextureCompress.h"
+#include "khy/TextureMips.h"
+#include "khy/Log.h"
 
 // The implementation is in engine/third_party_impl/stb_image.cpp.
 #include <stb_image.h>
@@ -21,14 +21,14 @@
 #include <system_error>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 std::string Texture::compressedTwin(const std::string& filePath, bool astc) {
     std::filesystem::path p(filePath);
     std::string ext = p.extension().string();
     for (char& c : ext) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
     if (ext == ".ktx2") return filePath;
-    if (const char* off = std::getenv("KKE_TEXTURE_KTX2"); off && std::string(off) == "0") return {};
+    if (const char* off = std::getenv("KHY_TEXTURE_KTX2"); off && std::string(off) == "0") return {};
     std::error_code ec;
     if (astc) {
         std::filesystem::path a(filePath);
@@ -46,7 +46,7 @@ bool Texture::loadKtx2(const std::string& ktxPath, bool srgb, std::string& why) 
     ktx2::Image image;
     if (!ktx2::read(bytes.data(), bytes.size(), image, &why)) return false;
     if (ktx2::isSrgb(image.pixelFormat) != srgb) {
-        why = srgb ? "cooked as data (kke_texcook --linear), used as colour" : "cooked as colour, used as data (normal, roughness or metallic map)";
+        why = srgb ? "cooked as data (khy_texcook --linear), used as colour" : "cooked as colour, used as data (normal, roughness or metallic map)";
         return false;
     }
     createFromKtx2(image, 0, srgb);
@@ -107,26 +107,26 @@ void Texture::createFromKtx2(const ktx2::Image& image, uint32_t firstLevel, bool
 }
 
 void Texture::loadFile(const std::string& filePath, bool srgb) {
-    // A stylised colour picture (kke/TextureStyle.h) is made from the decoded pixels: no cooked twin, no cache.
+    // A stylised colour picture (khy/TextureStyle.h) is made from the decoded pixels: no cooked twin, no cache.
     const TextureStyle* style = srgb ? TextureStyles::shared().find(filePath) : nullptr;
-    // A cooked twin (kke_texcook) first: smaller on disk and in VRAM, and
+    // A cooked twin (khy_texcook) first: smaller on disk and in VRAM, and
     // its mips are already made.
     // The ASTC twin first where the GPU samples ASTC (phones), else the BC7 one.
     if (const std::string twin = style ? std::string() : compressedTwin(filePath, m_device.astcSupported()); !twin.empty()) {
         std::string why;
         if (loadKtx2(twin, srgb, why)) return;
-        if (twin == filePath) throw std::runtime_error("kke::Texture: '" + filePath + "': " + why);
+        if (twin == filePath) throw std::runtime_error("khy::Texture: '" + filePath + "': " + why);
         log::get("Texture")->warn("'{}' not used ({}): loading '{}' instead", twin, why, filePath);
     }
     int width = 0, height = 0, channels = 0;
     // Forcing 4 channels (RGBA), same reasoning as
     // RmlVulkanRenderInterface::LoadTexture: matches this class's own
     // fixed VK_FORMAT_R8G8B8A8_SRGB exactly.
-    // Through kke::cooked so cooked art (docs/COOKED_ART.md) loads too.
+    // Through khy::cooked so cooked art (docs/COOKED_ART.md) loads too.
     std::vector<uint8_t> bytes;
     std::string readError;
-    if (!cooked::readAssetFile(filePath, bytes, &readError)) throw std::runtime_error("kke::Texture: " + readError);
-    // The texture cache (kke/TextureCache.h): this image cooked on an earlier start.
+    if (!cooked::readAssetFile(filePath, bytes, &readError)) throw std::runtime_error("khy::Texture: " + readError);
+    // The texture cache (khy/TextureCache.h): this image cooked on an earlier start.
     const std::string cached = style ? std::string() : cachePath(filePath, bytes, srgb);
     if (!cached.empty()) {
         std::error_code ec;
@@ -139,7 +139,7 @@ void Texture::loadFile(const std::string& filePath, bool srgb) {
     }
     stbi_uc* pixels = stbi_load_from_memory(bytes.data(), static_cast<int>(bytes.size()), &width, &height, &channels, 4);
     if (!pixels) {
-        throw std::runtime_error("kke::Texture: failed to load '" + filePath + "' (" +
+        throw std::runtime_error("khy::Texture: failed to load '" + filePath + "' (" +
                                   (stbi_failure_reason() ? stbi_failure_reason() : "unknown reason") + ")");
     }
     if (style) stylizeImage(pixels, static_cast<uint32_t>(width), static_cast<uint32_t>(height), *style);
@@ -166,7 +166,7 @@ std::string Texture::cachePath(const std::string& filePath, const std::vector<ui
 Texture::Texture(rhi::Device& device, const std::string& filePath) : m_device(device) { loadFile(filePath, true); }
 
 Texture::Texture(rhi::Device& device, const ktx2::Image& image, uint32_t firstLevel, bool srgb) : m_device(device) {
-    if (ktx2::isSrgb(image.pixelFormat) != srgb) throw std::runtime_error("kke::Texture: a KTX2 image cooked as the other colour space");
+    if (ktx2::isSrgb(image.pixelFormat) != srgb) throw std::runtime_error("khy::Texture: a KTX2 image cooked as the other colour space");
     createFromKtx2(image, firstLevel, srgb);
 }
 
@@ -243,4 +243,4 @@ Texture::Texture(rhi::Device& device, const uint16_t* halfRgba, uint32_t width, 
 Texture::~Texture() = default;
 
 
-} // namespace kke
+} // namespace khy

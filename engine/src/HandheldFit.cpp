@@ -1,4 +1,4 @@
-#include "kke/HandheldFit.h"
+#include "khy/HandheldFit.h"
 
 #include <algorithm>
 #include <array>
@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <limits>
 
-namespace kke {
+namespace khy {
 
 bool pointBounds(const std::vector<glm::vec3>& points, glm::vec3& lo, glm::vec3& hi) {
     if (points.empty()) return false;
@@ -315,4 +315,4 @@ void edgePoints(const std::vector<glm::vec3>& vertices, const std::vector<uint32
         }
 }
 
-} // namespace kke
+} // namespace khy

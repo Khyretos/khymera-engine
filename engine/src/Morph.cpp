@@ -1,9 +1,9 @@
-#include "kke/Morph.h"
+#include "khy/Morph.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 std::vector<std::string> morphNames(const ModelData& model) {
     std::vector<std::string> names;
@@ -68,4 +68,4 @@ std::vector<ModelVertex> morphedVertices(const ModelMesh& mesh, const std::vecto
     return out;
 }
 
-} // namespace kke
+} // namespace khy

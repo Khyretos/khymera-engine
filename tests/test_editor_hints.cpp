@@ -1,9 +1,9 @@
-// The editor's guided hints (kke/EditorHints.h).
-#include "kke/EditorHints.h"
+// The editor's guided hints (khy/EditorHints.h).
+#include "khy/EditorHints.h"
 
 #include <gtest/gtest.h>
 
-using namespace kke::editor;
+using namespace khy::editor;
 
 TEST(EditorHints, ACharacterWithoutAColliderIsToldSo) {
     ModelFacts f;

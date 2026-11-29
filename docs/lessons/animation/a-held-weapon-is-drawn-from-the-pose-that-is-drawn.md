@@ -29,7 +29,7 @@ drawing. `ScriptCombat::follow` attaches with the grip it worked out; down on th
 
 ## How to check it
 
-`KKE_OPTION_SPAR=auto ./kke demo dungeon`: the run fails with "R11: ... sword is drawn N cm from its
+`KHY_OPTION_SPAR=auto ./khy demo dungeon`: the run fails with "R11: ... sword is drawn N cm from its
 fist" if a sword is ever more than 3 cm off its fist for 4 frames. Watch a heavy swing slowed down:
 the hilt stays in the fist.
 

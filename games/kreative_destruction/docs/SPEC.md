@@ -118,8 +118,8 @@ sledgehammer comes after about half the hut.
 | `scripts/skip.lua` | The skip pays for what lands in it (D-49) |
 | `scripts/carry.lua` | Use picks up / puts down, Throw throws, the carry limit (D-48) |
 | `scripts/tools_bar.lua` | The tool bar on the number keys (D-47) |
-| `src/CarryModule.cpp` | **New C++** (Lua can't reach breakable pieces): `carry.*` Lua table: `aim()` (the loose piece under the crosshair: mass, material, size), `pickUp()`, `drop()`, `throw(speed)`, `inside(boxMin, boxMax)` (pieces in the skip) and `take(piece)` (out of the world, for the payout). It uses only engine headers (`kke/RigidBreakables.h`, `kke/ScriptBreakables.h`, `kke/RigidWorld.h`) |
-| `animation/` | The template's body (walk, run, climb, hands on held things); PlayerBody::poseTwoHands calls the engine's shared two-handed tool (kke/TwoHandTool.h: the swing keys, styles and holds; kke/TwoHandBody.h: the body's turns and the hands' targets; kke/PoseCheck.h), D-55; stow on the back (D-43, D-44) |
+| `src/CarryModule.cpp` | **New C++** (Lua can't reach breakable pieces): `carry.*` Lua table: `aim()` (the loose piece under the crosshair: mass, material, size), `pickUp()`, `drop()`, `throw(speed)`, `inside(boxMin, boxMax)` (pieces in the skip) and `take(piece)` (out of the world, for the payout). It uses only engine headers (`khy/RigidBreakables.h`, `khy/ScriptBreakables.h`, `khy/RigidWorld.h`) |
+| `animation/` | The template's body (walk, run, climb, hands on held things); PlayerBody::poseTwoHands calls the engine's shared two-handed tool (khy/TwoHandTool.h: the swing keys, styles and holds; khy/TwoHandBody.h: the body's turns and the hands' targets; khy/PoseCheck.h), D-55; stow on the back (D-43, D-44) |
 
 **Engine requests** (go to the engine thread through the coordinator, not patched here):
 - E1: a Lua way to reach a breakable's loose pieces (what `src/CarryModule.cpp` does by hand), so
@@ -130,7 +130,7 @@ sledgehammer comes after about half the hut.
 
 ## 6. Done when (MVP)
 
-- `./kke game kreative_destruction` starts on the site; the foreman's steps play from first hit to "job done".
+- `./khy game kreative_destruction` starts on the site; the foreman's steps play from first hit to "job done".
 - Screenshots on the PC: the site, a hammer hit, carrying a plank, the skip payout, the shop, level up, job done.
   A video of the whole first day (about 15 min, or a 2-minute cut).
 - 60+ fps on soucouyant while the hut comes down; 0 warnings; `tools/check_game kreative_destruction` OK.

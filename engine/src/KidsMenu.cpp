@@ -1,10 +1,10 @@
-#include "kke/KidsMenu.h"
+#include "khy/KidsMenu.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 
-namespace kke {
+namespace khy {
 
 bool menuInputFromName(const std::string& name, MenuInput& out) {
     static const std::pair<const char*, MenuInput> all[] = { { "up", MenuInput::Up },       { "down", MenuInput::Down },     { "left", MenuInput::Left },
@@ -270,4 +270,4 @@ MenuView KidsMenu::view() const {
     return v;
 }
 
-} // namespace kke
+} // namespace khy

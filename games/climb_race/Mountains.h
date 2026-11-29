@@ -1,6 +1,6 @@
 #pragma once
 
-#include "kke/ClimbWall.h"
+#include "khy/ClimbWall.h"
 
 #include <nlohmann/json.hpp>
 
@@ -12,7 +12,7 @@ namespace climb_race {
 
 // A mountain of the tour (games/climb_race/mountains/*.yaml, JSON works
 // too): its name, a line about it, the knobs of the rock generator
-// (kke::ClimbWallDesc), its mood and its medal times. Copy one, change a
+// (khy::ClimbWallDesc), its mood and its medal times. Copy one, change a
 // few numbers, and it's a new mountain in the start menu. The keys:
 //
 //   name: Pebble Hill        what the menu calls it
@@ -34,7 +34,7 @@ struct Mountain {
     std::string id;             // the file's name ("pebble_hill"); "random" for Random
     std::string name, about, mood;
     int order = 100;
-    kke::ClimbWallDesc desc;
+    khy::ClimbWallDesc desc;
     float medals[3] = {};       // gold, silver, bronze (s; 0 = no medal)
 };
 

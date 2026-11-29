@@ -1,10 +1,10 @@
-#include "kke/AutoTile.h"
+#include "khy/AutoTile.h"
 
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
 
-namespace kke::autotile {
+namespace khy::autotile {
 
 namespace {
 
@@ -79,4 +79,4 @@ std::string rulesToJson(std::span<const Rule> rules) {
     return nlohmann::json{ { "rules", list } }.dump(2);
 }
 
-} // namespace kke::autotile
+} // namespace khy::autotile

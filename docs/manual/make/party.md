@@ -4,7 +4,7 @@
 
 *Party* (`games/party/`). A minigame is one file with a small interface; the party does lobby, scoring and voting.
 
-Run it: `cd build/bin && ./kke game party`. The page that describes the game: [party](../../demos/party.md).
+Run it: `cd build/bin && ./khy game party`. The page that describes the game: [party](../../demos/party.md).
 
 ## Do this
 
@@ -18,7 +18,7 @@ Run it: `cd build/bin && ./kke game party`. The page that describes the game: [p
 - Engine modules (from its `game.json`): `Settings`, `Input`, `RigidBodies`, `UI`, `Audio`, `Lobby`, `Network`, `Voice`, `Party`, `Stats`, `DemoPanel`, `GameShell`, `Models`, `VoiceHud`.
 - Screens (RML/RCSS): `ui/party_hud.rml`.
 - 35 files in the folder; C++ of its own besides `main.cpp`.
-- C++ headers worth reading: `kke/ImpactSynth.h`, `kke/Viewports.h` ([all headers](../reference/cpp-api.md)).
+- C++ headers worth reading: `khy/ImpactSynth.h`, `khy/Viewports.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [LOBBY.md](../../LOBBY.md), [MOODS.md](../../MOODS.md), [NETWORKING.md](../../NETWORKING.md), [SCENES.md](../../SCENES.md).
 
 All the recipes: [make this kind of game](index.md). The project layout and how a demo is put together: [projects](../projects.md), [anatomy of a demo](../demo-anatomy.md).

@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Navigation (Recast/Detour, kke/ai/NavMesh.h, docs/AI.md "Navigation"). nav.build makes a
+--- Navigation (Recast/Detour, khy/ai/NavMesh.h, docs/AI.md "Navigation"). nav.build makes a
 --- navmesh from every static body in the level (scenes, terrain, physics.box{static = true});
 --- then paths go round walls, climb steps, take jumps and ladders you link, and avoid
 --- obstacles you add while the game runs. Ground can cost more (mud, water) so paths prefer

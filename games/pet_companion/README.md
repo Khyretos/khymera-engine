@@ -16,17 +16,17 @@ This demo is the starting point for any game with a companion: a pet, a
 sidekick, a horse that comes when called, a follower in an RPG. It shows
 the three parts a good companion needs and how they fit together:
 
-- **Orders**: the engine's command layer (`kke/Orders.h`,
+- **Orders**: the engine's command layer (`khy/Orders.h`,
   [docs/COMMANDS.md](../../docs/COMMANDS.md)), with the same `order.*` Lua
   and nodes every game has.
-- **A brain**: the AI core's built-in `dog` species (`kke/ai/AiWorld.h`,
+- **A brain**: the AI core's built-in `dog` species (`khy/ai/AiWorld.h`,
   [docs/AI.md](../../docs/AI.md)), sized and paced for the breed. Orders reach it through
-  `kke::AiOrderBridge`.
+  `khy::AiOrderBridge`.
 - **A body**: a Jolt character that moves where the brain wants, drawn
   with the POLYGON Dogs clips (walk, run, sit, lie down, eat, drink, poop,
-  ...) made in place, feet kept on the ground by `kke::LegPlacer`, and a
+  ...) made in place, feet kept on the ground by `khy::LegPlacer`, and a
   look-at head (`DogBody`). The pug has procedural legs
-  (`kke::ProceduralGait`, [docs/PROCEDURAL_ANIMATION.md](../../docs/PROCEDURAL_ANIMATION.md)).
+  (`khy::ProceduralGait`, [docs/PROCEDURAL_ANIMATION.md](../../docs/PROCEDURAL_ANIMATION.md)).
 
 The input, HUD, people and scenery come from the shared
 [command kit](../command_kit/README.md), which the [platoon](../platoon/README.md)
@@ -42,20 +42,20 @@ cd build/bin && ./games/pet_companion
 ```
 
 The executable is `pet_companion` ([CMakeLists.txt](CMakeLists.txt)). The
-root `CMakeLists.txt` only builds it when `KKE_ENABLE_JOLT` and
+root `CMakeLists.txt` only builds it when `KHY_ENABLE_JOLT` and
 `ENGINE_ENABLE_LUA` are both on (both default to ON).
 
 | Variable | Effect |
 |---|---|
-| `KKE_SKIP_INTRO=1` | skip the logo intro |
-| `KKE_ASSETS_DIR=/path/to/packs` | where the packs are (default `assets/synty/`; `KKE_SYNTY_DIR` also works) |
-| `KKE_ANIMATIONS_DIR=/path` | where `UAL1_Standard.fbx` is (default `assets/animations/`) |
-| `KKE_PET_DEMO_LOOP=1` | with `KKE_PET_DEMO=1`: starts the whole run again instead of quitting (the profiling window is longer than one run; `tools/benchmarks/test_suite.py` checks it) |
-| `KKE_PET_DEMO=1` | plays through everything by itself (fetch, fetch outside the fence, sit, stay, come, pet, feeding, cleaning up, the agility course), logs what the dog did, then quits (after 150 s at most unless `KKE_PET_QUIT` says otherwise); it never touches your save |
-| `KKE_PET_DEMO_STEP=10` | self-play from that step (10 is feeding, 15 agility) |
-| `KKE_PET_QUIT=30` | quits after 30 seconds |
-| `KKE_PET_BREED=husky` | the pet (`labrador`, `golden`, `shepherd`, `husky`, `shiba`, `dalmatian`, `doberman`, `greyhound`, `pointer`, `ridgeback`, `wolf`, `fox`, `coyote`, `robot`, `scifi`, `hellhound`, `zombie`, `pug`) |
-| `KKE_PET_COAT=0..2` | its coat (the pack's three textures) |
+| `KHY_SKIP_INTRO=1` | skip the logo intro |
+| `KHY_ASSETS_DIR=/path/to/packs` | where the packs are (default `assets/synty/`; `KHY_SYNTY_DIR` also works) |
+| `KHY_ANIMATIONS_DIR=/path` | where `UAL1_Standard.fbx` is (default `assets/animations/`) |
+| `KHY_PET_DEMO_LOOP=1` | with `KHY_PET_DEMO=1`: starts the whole run again instead of quitting (the profiling window is longer than one run; `tools/benchmarks/test_suite.py` checks it) |
+| `KHY_PET_DEMO=1` | plays through everything by itself (fetch, fetch outside the fence, sit, stay, come, pet, feeding, cleaning up, the agility course), logs what the dog did, then quits (after 150 s at most unless `KHY_PET_QUIT` says otherwise); it never touches your save |
+| `KHY_PET_DEMO_STEP=10` | self-play from that step (10 is feeding, 15 agility) |
+| `KHY_PET_QUIT=30` | quits after 30 seconds |
+| `KHY_PET_BREED=husky` | the pet (`labrador`, `golden`, `shepherd`, `husky`, `shiba`, `dalmatian`, `doberman`, `greyhound`, `pointer`, `ridgeback`, `wolf`, `fox`, `coyote`, `robot`, `scifi`, `hellhound`, `zombie`, `pug`) |
+| `KHY_PET_COAT=0..2` | its coat (the pack's three textures) |
 
 Your pet, its care, the bowls and your best agility time are saved in
 `pet_companion_save.json` every 30 seconds and when you quit.
@@ -82,7 +82,7 @@ Your pet, its care, the bowls and your best agility time are saved in
 | Every button on the HUD bar | click it | its button: the prompt under it (Pet is Y, Throw is RT) | tap it |
 
 What the context order does depends on what the pointer is on
-(`kke::contextOrder`): a toy is Fetch, an agility obstacle is Over it, the player is Follow, the ground is
+(`khy::contextOrder`): a toy is Fetch, an agility obstacle is Over it, the player is Follow, the ground is
 Go there (Stay there with the force modifier). The dog itself is a pat
 (`giveContext` checks for the dog first).
 
@@ -170,15 +170,15 @@ reloads it while the game runs), else the copy in the runtime folder.
    (`pet.come` .. `pet.drop`, `pet.mouse`, `panels`). The d-pad down is
    Sit and Select is the pause menu, so the ping goes on Q only; `cmd.queue` loses its Left Shift, because Shift runs and orders
    do not queue in the garden (BUG-065). Esc is the pause menu
-   (kke::GameShellModule); Tab captures and frees the mouse.
+   (khy::GameShellModule); Tab captures and frees the mouse.
 2. Builds the garden (`buildGarden`).
-3. Adds the player (a Jolt character with `kke::Locomotion` and a UAL
+3. Adds the player (a Jolt character with `khy::Locomotion` and a UAL
    mannequin `command_kit::Humanoid` with hand and foot IK) and the dog (a
    smaller Jolt character, its height set from the breed).
 4. Lists the breeds this machine has, adds the six toys, reads the save
    (`loadSave`), loads the pet (`DogBody`), sets up the AI (`setUpAi`) and
    builds the navmesh.
-5. Creates the Lua `kke::OrderScript` and the RmlUi `CommandHud`, and adds
+5. Creates the Lua `khy::OrderScript` and the RmlUi `CommandHud`, and adds
    the modes (garden, agility) and pause rows (pet, coat, adopt, agility)
    to the game shell.
 
@@ -200,13 +200,13 @@ Each frame `PetModule::update` (with `dt` clamped to 0.05 s):
 
 ### Orders: board, bridge, brain
 
-The dog's orders live on a `kke::OrderBoard` (`m_board`). `give()` builds a
-`kke::Order` for unit `kDog` (2), issued by `kPlayer` (1), and fills in the
+The dog's orders live on a `khy::OrderBoard` (`m_board`). `give()` builds a
+`khy::Order` for unit `kDog` (2), issued by `kPlayer` (1), and fills in the
 blanks: Follow and Pet target the player; Fetch with no target picks the
 nearest toy nobody holds (or shows "You have the toy: throw it first").
 
 ```cpp
-m_bridge = std::make_unique<kke::AiOrderBridge>(m_board, m_ai);
+m_bridge = std::make_unique<khy::AiOrderBridge>(m_board, m_ai);
 m_bridge->followDistance = 1.6f;
 m_bridge->pickUp = [this](uint32_t, uint32_t thing) {
     Toy* t = toy(thing);
@@ -244,21 +244,21 @@ neither sees it nor steps away from it.
 ### Reading you: soft orders
 
 When the dog has no order (or At ease), it plays along with what you do.
-`updatePlayer` feeds a `kke::IntentReader` your position, velocity and view
+`updatePlayer` feeds a `khy::IntentReader` your position, velocity and view
 direction, with the free toys and the dog as candidates. `updateDog` turns
 the result into a **soft** AI order: it goes straight to `m_ai.order`, never
 onto the board, so the HUD still says "Order: none".
 
 ```cpp
-if (in.kind == kke::Intent::Kind::Approaching && in.thing == kDog) {
-    soft.kind = kke::ai::Order::Kind::Hold; // you're coming over: it waits for a pat
+if (in.kind == khy::Intent::Kind::Approaching && in.thing == kDog) {
+    soft.kind = khy::ai::Order::Kind::Hold; // you're coming over: it waits for a pat
     soft.position = dog;
-} else if (in.kind == kke::Intent::Kind::LookingAt && in.thing != kDog && exists(in.thing)) {
-    soft.kind = kke::ai::Order::Kind::Follow; // what are you looking at?
+} else if (in.kind == khy::Intent::Kind::LookingAt && in.thing != kDog && exists(in.thing)) {
+    soft.kind = khy::ai::Order::Kind::Follow; // what are you looking at?
     soft.target = in.thing;
     soft.distance = 1.0f;
-} else if (in.kind == kke::Intent::Kind::Walking || in.kind == kke::Intent::Kind::Running) {
-    soft.kind = kke::ai::Order::Kind::Follow; // off somewhere: it trots along
+} else if (in.kind == khy::Intent::Kind::Walking || in.kind == khy::Intent::Kind::Running) {
+    soft.kind = khy::ai::Order::Kind::Follow; // off somewhere: it trots along
 ```
 
 The soft order is only re-sent when the intent changes (`m_reflex`), and an
@@ -293,19 +293,19 @@ hips travel per second) and then made in place, so the Jolt body moves the
 dog and the clip plays at the speed it really goes (`BlendSpace1D` on the
 speed): no sliding feet. Sitting and lying down go through the pack's
 transitions both ways; sitting it wags, barks, begs or yawns with the
-sitting versions. `kke::LegPlacer` keeps each foot on the ground under it
-(a Jolt ray down), and `kke::LookAt` turns the neck and head toward what it
+sitting versions. `khy::LegPlacer` keeps each foot on the ground under it
+(a Jolt ray down), and `khy::LookAt` turns the neck and head toward what it
 attends to. Over a jump it plays the jump clip at the arc's phase.
 
 The pug (Quaternius, two clips) keeps procedural legs: a
-`kke::ProceduralGait` with a high step (0.45) so its feet clearly lift, and
+`khy::ProceduralGait` with a high step (0.45) so its feet clearly lift, and
 a procedural sit.
 
 ### The player and the camera
 
 `updatePlayer` reads `move`, `sprint`, `walk` and `jump`, makes the move
 relative to the `CameraRig` (third person, arm 4.2 m, pitch -16 degrees),
-and runs `kke::Locomotion`. While petting, input is ignored, you face the
+and runs `khy::Locomotion`. While petting, input is ignored, you face the
 dog and play the `Fixing_Kneeling` clip. The camera ray-casts against the
 Jolt world so it pulls in in front of walls. Throwing plays
 `Spell_Simple_Shoot`, picking up plays `PickUp_Table`.
@@ -314,28 +314,28 @@ Jolt world so it pulls in in front of walls. Throwing plays
 
 A toy is a Jolt sphere or box (sized from its model) while it is loose.
 `grab` removes the body; `release` adds a new one with a velocity. Your
-hands are `kke::CharacterIk` on the mannequin (`Humanoid::enableIk`): to
+hands are `khy::CharacterIk` on the mannequin (`Humanoid::enableIk`): to
 pick a toy up you crouch and reach for it, it then sits in the right palm
-with the fingers wrapped round it (`kke::wrapFingers`), and a throw lets it
+with the fingers wrapped round it (`khy::wrapFingers`), and a throw lets it
 go from the palm part way through `Spell_Simple_Shoot`. A pat is kneeling
 (`Fixing_Kneeling`) with the palm going down on top of its head and up
 again. The same crouch and reach fills a bowl and cleans up a poo.
 
 ### The navmesh
 
-`buildNavMesh` builds a Recast navmesh (`kke::ai::NavMesh`) from the field
+`buildNavMesh` builds a Recast navmesh (`khy::ai::NavMesh`) from the field
 and every collider the scenery placed (the fence, the gate, the house, the
 obstacles), and the AI paths on it, so a toy outside the fence is fetched
 through the open gate.
 
 ### Picking
 
-`pick()` turns the pointer into a ray (`kke::screenToRay`) and tests
-generous boxes with `kke::rayAabb`: 0.7 m cubes around free toys ("a toy
+`pick()` turns the pointer into a ray (`khy::screenToRay`) and tests
+generous boxes with `khy::rayAabb`: 0.7 m cubes around free toys ("a toy
 is small, and a finger is big"), a box around the dog and one around you.
 If none is hit, it ray-casts the Jolt world, then the ground plane. The
-result is a `kke::PointerTarget` with a relation (Item, Own, Self) that
-`kke::contextOrder` reads.
+result is a `khy::PointerTarget` with a relation (Item, Own, Self) that
+`khy::contextOrder` reads.
 
 ### The HUD
 
@@ -347,7 +347,7 @@ captured mouse, or free mouse. See the [command kit README](../command_kit/READM
 
 ### Lua
 
-`PetModule` is a `kke::IOrderHost`: `player()` is 1 and `selected()` is
+`PetModule` is a `khy::IOrderHost`: `player()` is 1 and `selected()` is
 always the dog, so `order.sit(...)` and friends in Lua go to the dog.
 [scripts/pet.lua](scripts/pet.lua) counts fetches, prints every order, and
 sits the dog after every third good fetch:
@@ -365,7 +365,7 @@ Events queue during the frame and fire once in `m_script->fireEvents()`.
 
 ### Self-play
 
-`KKE_PET_DEMO=1` runs `runDemo`, steps that log what happened: pick up the
+`KHY_PET_DEMO=1` runs `runDemo`, steps that log what happened: pick up the
 ball (logs how far it is from the palm), throw it, wait for the fetch, a
 football outside the fence (it goes round through the gate), sit, stay
 while you walk off (logs how far it moved), come, pet (logs how far the
@@ -388,7 +388,7 @@ controllers, without self-play.)
   gave always wins, and the HUD never shows an order the player did not give.
 - **Following uses the AI core's follow slot.** Commit 2ed140d removed a
   game-side sidestep once `AiWorld` Follow learned to keep out of the
-  leader's way (`kke::followSlot`).
+  leader's way (`khy::followSlot`).
 - **A carried toy is disabled in the AI** instead of removed and re-added.
   The same commit replaced that workaround with `setEnabled`.
 - **The AI plans, Jolt moves.** The dog is a physics character reading
@@ -435,29 +435,29 @@ controllers, without self-play.)
 | Dog height | `kDogHeight` | 0.55 m | a bigger dog (also the Jolt capsule) |
 | Mood drift | `updateDog`, `approach(...)` | happy to 0.55 at rate 0.02 | |
 | Camera | `m_rig.settings.armLength`, `m_rig.pitch` | 4.2 m, -16 deg | |
-| Intent thresholds | `kke::IntentSettings` defaults | walk 0.5 m/s, run 4 m/s, look 0.6 s | pass your own to `IntentReader` |
+| Intent thresholds | `khy::IntentSettings` defaults | walk 0.5 m/s, run 4 m/s, look 0.6 s | pass your own to `IntentReader` |
 
 ## Engine features it uses
 
 | Feature | Header / module | Doc |
 |---|---|---|
-| Orders, selection, context orders, intent reading, follow slot | `kke/Orders.h` | [COMMANDS.md](../../docs/COMMANDS.md) |
-| Orders to AI | `kke/OrderBridge.h` | [COMMANDS.md](../../docs/COMMANDS.md) |
-| `order.*` in Lua | `kke/OrderScript.h`, `kke/modules/ScriptModule.h` | [COMMANDS.md](../../docs/COMMANDS.md), [SCRIPTING.md](../../docs/SCRIPTING.md) |
-| AI core (species, soft orders, obstacles) | `kke/ai/AiWorld.h` | [AI.md](../../docs/AI.md) |
-| Procedural gait, look-at | `kke/ProceduralAnim.h` | [PROCEDURAL_ANIMATION.md](../../docs/PROCEDURAL_ANIMATION.md) |
-| Clips | `kke/Animator.h`, `kke/AnimRig.h` | |
-| Physics characters and balls (Jolt) | `kke/RigidWorld.h`, `kke/modules/RigidBodyModule.h` | |
-| Player movement | `kke/Locomotion.h` | [MOVEMENT.md](../../docs/MOVEMENT.md) |
-| Picking rays | `kke/Picking.h` | |
-| Rebindable input, button prompts | `kke/modules/InputModule.h`, `kke/ButtonPrompts.h` | [INPUT.md](../../docs/INPUT.md) |
-| RmlUi HUD | `kke/modules/UiModule.h` via the command kit | |
+| Orders, selection, context orders, intent reading, follow slot | `khy/Orders.h` | [COMMANDS.md](../../docs/COMMANDS.md) |
+| Orders to AI | `khy/OrderBridge.h` | [COMMANDS.md](../../docs/COMMANDS.md) |
+| `order.*` in Lua | `khy/OrderScript.h`, `khy/modules/ScriptModule.h` | [COMMANDS.md](../../docs/COMMANDS.md), [SCRIPTING.md](../../docs/SCRIPTING.md) |
+| AI core (species, soft orders, obstacles) | `khy/ai/AiWorld.h` | [AI.md](../../docs/AI.md) |
+| Procedural gait, look-at | `khy/ProceduralAnim.h` | [PROCEDURAL_ANIMATION.md](../../docs/PROCEDURAL_ANIMATION.md) |
+| Clips | `khy/Animator.h`, `khy/AnimRig.h` | |
+| Physics characters and balls (Jolt) | `khy/RigidWorld.h`, `khy/modules/RigidBodyModule.h` | |
+| Player movement | `khy/Locomotion.h` | [MOVEMENT.md](../../docs/MOVEMENT.md) |
+| Picking rays | `khy/Picking.h` | |
+| Rebindable input, button prompts | `khy/modules/InputModule.h`, `khy/ButtonPrompts.h` | [INPUT.md](../../docs/INPUT.md) |
+| RmlUi HUD | `khy/modules/UiModule.h` via the command kit | |
 | Moods | `Application::setMood` | [MOODS.md](../../docs/MOODS.md) |
 
 ## Assets
 
 Not in the repository unless marked. Put packs in `assets/synty/` or set
-`KKE_ASSETS_DIR`; `tools/fetch_assets.sh POLYGON_Town` downloads the Synty
+`KHY_ASSETS_DIR`; `tools/fetch_assets.sh POLYGON_Town` downloads the Synty
 pack from the owner's share.
 
 | Pack | Files | If missing |
@@ -478,9 +478,9 @@ Fonts (Noto) and the RmlUi theme are copied to the runtime folder (`bin/runtime/
 
 1. Copy `games/pet_companion` to `games/<your_game>`. Rename the
    executable, the namespace and `PetModule`, and give `game.json` a new id.
-   Keep `target_link_libraries(... kke_command_kit)` and
+   Keep `target_link_libraries(... khy_command_kit)` and
    `command_kit_game(<target>)` in `CMakeLists.txt`, and add the folder to
-   the root `CMakeLists.txt` inside the `KKE_ENABLE_JOLT AND
+   the root `CMakeLists.txt` inside the `KHY_ENABLE_JOLT AND
    ENGINE_ENABLE_LUA` block (the command kit is only built there).
 2. Pick your companion's species. Copy a built-in one like `setUpAi` does,
    or define one in YAML ([docs/AI.md](../../docs/AI.md), "Species").
@@ -496,11 +496,11 @@ Fonts (Noto) and the RmlUi theme are copied to the runtime folder (`bin/runtime/
 5. Decide what the companion reads from the player: the `if` chain in
    `updateDog` that turns an `Intent` into a soft order is the place.
 6. Give it a body. A rigged quadruped with Quaternius-style bone names gets
-   legs from `quadrupedLegChains`; other rigs need `kke::QuadrupedBones`
+   legs from `quadrupedLegChains`; other rigs need `khy::QuadrupedBones`
    ([docs/PROCEDURAL_ANIMATION.md](../../docs/PROCEDURAL_ANIMATION.md)).
 7. Put rules in Lua (`scripts/*.lua`, `hook.Add("OrderDone", ...)`) so they
    reload while you play.
-8. Add a `KKE_<GAME>_DEMO` self-play like `runDemo` so CI can check it.
+8. Add a `KHY_<GAME>_DEMO` self-play like `runDemo` so CI can check it.
 
 Pitfalls the code shows:
 
@@ -510,14 +510,14 @@ Pitfalls the code shows:
   before `m_ai.update`, or the brain plans from last frame's spot.
 - Disable carried things in the AI, or the carrier avoids them.
 - Two yaw conventions meet here: the AI's (0 = +Z) and the camera rig's
-  (0 = -Z). `aiYaw` and `kke::yawOf` convert.
+  (0 = -Z). `aiYaw` and `khy::yawOf` convert.
 
 ## Files
 
 | File | What is in it |
 |---|---|
 | [main.cpp](src/main.cpp) | the app, the mood, the module list, where scripts load from |
-| [PetModule.h](src/PetModule.h) | the module (also a `kke::IOrderHost`), toys, bowls, poo, all state |
+| [PetModule.h](src/PetModule.h) | the module (also a `khy::IOrderHost`), toys, bowls, poo, all state |
 | [PetModule.cpp](src/PetModule.cpp) | input, garden, navmesh, orders, AI setup, intent reflexes, care, toilet, agility runs, hands, toys, HUD, save, self-play |
 | [DogBody.h](animation/DogBody.h) / [.cpp](animation/DogBody.cpp) | the breeds, the dog's model, clips, postures, feet on the ground and head |
 | [Care.h](src/Care.h) / [.cpp](src/Care.cpp) | happiness, health, digestion, death: pure logic |

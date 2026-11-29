@@ -3,7 +3,7 @@
 // OpenGL ES 3 backend will): a buffer being bytes a draw names by ref(), a
 // bind group a table of what each binding points at.
 
-#include "kke/rhi/Device.h"
+#include "khy/rhi/Device.h"
 #include "VulkanGpuDevice.h"
 
 #include <gtest/gtest.h>
@@ -12,7 +12,7 @@
 #include <map>
 #include <vector>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 

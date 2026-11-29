@@ -1,11 +1,11 @@
-#include "kke/TextureStyle.h"
+#include "khy/TextureStyle.h"
 
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -241,4 +241,4 @@ void TextureStyles::clear() {
     ++m_revision;
 }
 
-} // namespace kke
+} // namespace khy

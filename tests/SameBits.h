@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace kke::test {
+namespace khy::test {
 
 inline bool sameBits(float a, float b) { return std::bit_cast<uint32_t>(a) == std::bit_cast<uint32_t>(b); }
 
@@ -23,4 +23,4 @@ template <class T> bool sameBits(const std::vector<T>& a, const std::vector<T>& 
     return true;
 }
 
-} // namespace kke::test
+} // namespace khy::test

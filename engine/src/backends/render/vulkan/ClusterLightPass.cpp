@@ -9,7 +9,7 @@
 #include <algorithm>
 #include <array>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -126,4 +126,4 @@ void ClusterLightPass::record(VkCommandBuffer cmd, uint32_t frame, const glm::ma
     vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, 1, &mb, 0, nullptr, 0, nullptr);
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,4 +1,4 @@
-#include "kke/AiTools.h"
+#include "khy/AiTools.h"
 
 #include <algorithm>
 #include <chrono>
@@ -6,7 +6,7 @@
 #include <mutex>
 #include <sstream>
 
-namespace kke::aitools {
+namespace khy::aitools {
 
 namespace {
 std::mutex g_mutex;
@@ -199,4 +199,4 @@ std::vector<DiffRow> diffRows(const std::string& oldText, const std::string& new
     return rows;
 }
 
-} // namespace kke::aitools
+} // namespace khy::aitools

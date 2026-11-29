@@ -6,16 +6,16 @@ everything that starts must end.
 
 A rule book is a list of rules a generated place must keep. The engine checks them on the real cells
 of the map (not on what the generator meant) and a generator makes another layout when one breaks its
-book. Code: `engine/include/kke/RuleBook.h`, `engine/src/RuleBook.cpp`; generators: `gen::rulesStage()`
-in `kke/Gen.h`; Lua: `rulebook.*` (`docs/api/lua/rulebook.yaml`); tests: `tests/test_rulebook.cpp`.
+book. Code: `engine/include/khy/RuleBook.h`, `engine/src/RuleBook.cpp`; generators: `gen::rulesStage()`
+in `khy/Gen.h`; Lua: `rulebook.*` (`docs/api/lua/rulebook.yaml`); tests: `tests/test_rulebook.cpp`.
 
 ## Try it
 
-    ./kke gen dungeon --seed 42                 # the report, and the traced way as '*' on the map
-    ./kke gen dungeon --seed 42 --rules zelda   # the last gate needs a hookshot from outside
-    ./kke gen wfc --seed 162 --fallback crawl   # a crawl hole round the cracked wall instead of a bomb flower
-    ./kke demo wfc                              # seed 162: footprints from the entrance to the far room, keys, doors, bombs
-    RULES=none ./kke demo wfc                   # the old dungeon, nothing added or checked
+    ./khy gen dungeon --seed 42                 # the report, and the traced way as '*' on the map
+    ./khy gen dungeon --seed 42 --rules zelda   # the last gate needs a hookshot from outside
+    ./khy gen wfc --seed 162 --fallback crawl   # a crawl hole round the cracked wall instead of a bomb flower
+    ./khy demo wfc                              # seed 162: footprints from the entrance to the far room, keys, doors, bombs
+    RULES=none ./khy demo wfc                   # the old dungeon, nothing added or checked
 
 ## How it works
 
@@ -108,7 +108,7 @@ player can be in). Task 172 builds the full lock-and-key graph on this; task 204
 
 ## The shortest way to get stuck (task 212)
 
-When the rule `never-stuck` fails, the message now says how: `softLocks(map, book, analysis)` (kke/RuleBook.h) takes the states
+When the rule `never-stuck` fails, the message now says how: `softLocks(map, book, analysis)` (khy/RuleBook.h) takes the states
 `analyse()` found, shortest first, and for each different last move that makes the end unreachable it returns a `SoftLock`:
 
 - `trace`: the steps from the start, numbered, in plain words ("1. Use a bomb on the cracked wall between the entrance and the closet").
@@ -118,7 +118,7 @@ When the rule `never-stuck` fails, the message now says how: `softLocks(map, boo
   key or item where it can be reached, make a one-way drop work both ways, or take the lock off. The fix for the move that was made comes
   first (a wasted bomb: more bombs; a drop: a way back).
 
-`SoftLock::text()` joins the three; `never-stuck` appends it to its message, so the editor's Problems list and `kke_gen` show it. A map
+`SoftLock::text()` joins the three; `never-stuck` appends it to its message, so the editor's Problems list and `khy_gen` show it. A map
 that cannot be finished at all has no soft lock (nothing was lost): `end-reachable` reports that. The search is the same state walk as
 before (`Analysis::parent` and `via` now keep how each state was reached), so a level the check passes costs nothing more. Plan:
 research/puzzle-dependency-graphs.md section 5; the idea (the fewest moves to a dead end, from the reachability search) is the soft-lock

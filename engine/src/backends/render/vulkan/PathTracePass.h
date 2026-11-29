@@ -1,5 +1,5 @@
 #pragma once
-// Credit: see kke/PathTrace.h.
+// Credit: see khy/PathTrace.h.
 
 #include "Buffer.h"
 #include "ReflectionPass.h"
@@ -10,11 +10,11 @@
 
 #include <memory>
 
-namespace kke {
+namespace khy {
 
 class VulkanDevice;
 
-// The path-traced reference view (task 68b, kke/PathTrace.h): after the scene pass, one compute dispatch
+// The path-traced reference view (task 68b, khy/PathTrace.h): after the scene pass, one compute dispatch
 // (engine/shaders/path_trace.comp) traces a path per pixel through the frame's ray scene (classic: full meshes) and
 // adds it to a running sum in a 32-bit float image of its own; the average goes over the scene's light, so the tone
 // map, bloom and the rest of the post treat it like the real-time picture. The sum starts again when the camera moves,
@@ -60,4 +60,4 @@ private:
     glm::mat4 m_viewProj{ 0.0f };
 };
 
-} // namespace kke
+} // namespace khy

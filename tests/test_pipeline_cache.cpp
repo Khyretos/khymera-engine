@@ -13,7 +13,7 @@
 
 namespace {
 
-namespace pc = kke::pipelinecache;
+namespace pc = khy::pipelinecache;
 
 void setEnv(const char* name, const std::string& value) {
 #if defined(_WIN32)
@@ -82,16 +82,16 @@ TEST(PipelineCache, DamagedFilesAreAMiss) {
 }
 
 TEST(PipelineCache, EachGpuAndDriverHasItsOwnFile) {
-    setEnv("KKE_PIPELINE_CACHE", "/tmp/kke-pso");
+    setEnv("KHY_PIPELINE_CACHE", "/tmp/khy-pso");
     auto p = gpu();
     const std::string a = pc::pathFor(p);
-    EXPECT_NE(a.find("kke-pso"), std::string::npos);
+    EXPECT_NE(a.find("khy-pso"), std::string::npos);
     p.driverVersion += 1;
     EXPECT_NE(pc::pathFor(p), a);
-    setEnv("KKE_PIPELINE_CACHE", "0");
+    setEnv("KHY_PIPELINE_CACHE", "0");
     EXPECT_TRUE(pc::folder().empty());
     EXPECT_TRUE(pc::pathFor(p).empty());
-    setEnv("KKE_PIPELINE_CACHE", "");
+    setEnv("KHY_PIPELINE_CACHE", "");
 }
 
 TEST(PipelineCache, NoDeviceNoCache) {

@@ -1,4 +1,4 @@
-#include "kke/Platform.h"
+#include "khy/Platform.h"
 
 #include <gtest/gtest.h>
 
@@ -17,15 +17,15 @@ namespace {
 // start replaces the first run's text.
 TEST(PlatformProcess, OutputGoesToTheNamedFileErrorsIncluded) {
     namespace fs = std::filesystem;
-    const fs::path file = fs::temp_directory_path() / "kke_process_output_test.log";
+    const fs::path file = fs::temp_directory_path() / "khy_process_output_test.log";
     std::error_code ec;
     fs::remove(file, ec);
     for (const char* word : { "first", "second" }) {
-        kke::platform::ProcessSpec spec;
+        khy::platform::ProcessSpec spec;
         spec.args = { "/bin/sh", "-c", std::string("echo out-") + word + "; echo err-" + word + " 1>&2" };
         spec.outputFile = file.string();
         std::string why;
-        std::unique_ptr<kke::platform::Process> p = kke::platform::Process::start(spec, &why);
+        std::unique_ptr<khy::platform::Process> p = khy::platform::Process::start(spec, &why);
         ASSERT_TRUE(p) << why;
         int code = -1;
         for (int i = 0; i < 500 && !p->finished(&code); ++i) std::this_thread::sleep_for(std::chrono::milliseconds(10));

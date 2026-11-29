@@ -2,7 +2,7 @@
 #extension GL_GOOGLE_include_directive : require
 // Credit: idea only (a material specification, no code taken): MToon, the toon material of VRM (VRM Consortium,
 // from Dwango's MToon). We changed it towards a gacha look (docs/ANIME.md): a face lit as one shape, an angel ring.
-// kke::AnimeRenderer: MToon (VRM's toon material) pushed towards the
+// khy::AnimeRenderer: MToon (VRM's toon material) pushed towards the
 // gacha look (docs/ANIME.md). Light is a lit and a shade colour split at
 // a crisp line; the face is lit as one smooth shape; the hair carries an
 // angel ring; a rim of light on the silhouette; MToon's matcap and

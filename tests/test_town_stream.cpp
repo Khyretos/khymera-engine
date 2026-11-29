@@ -2,12 +2,12 @@
 // menu (demos/crowd_demo/src/TownStream.h): what a 60 fps frame has left.
 
 #include "../demos/crowd_demo/src/TownStream.h"
-#include "kke/Steps.h"
+#include "khy/Steps.h"
 
 #include <gtest/gtest.h>
 
-using kke_crowd::townShareMs;
-using kke_crowd::TownShare;
+using khy_crowd::townShareMs;
+using khy_crowd::TownShare;
 
 TEST(TownStream, AFastFrameGivesTheTownTheRestOf60Fps) {
     // 8 ms frames (120 fps menu) of which the town took 2: 6 ms of other work, 9 left.
@@ -30,7 +30,7 @@ TEST(TownStream, TheFirstFrameTakesTheLeast) {
 
 TEST(TownStream, ShareAndFrameStayAt60FpsWhereTheRestAllows) {
     // The share plus the rest of the frame: 15 ms whenever the rest is 3..13.5 ms.
-    for (const double rest : kke::steps<double>(3.0, 13.5, 0.5)) {
+    for (const double rest : khy::steps<double>(3.0, 13.5, 0.5)) {
         const double share = townShareMs(rest + 4.0, 4.0);
         EXPECT_NEAR(share + rest, TownShare{}.targetMs, 1e-9) << "rest " << rest;
     }

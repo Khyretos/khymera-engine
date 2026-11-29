@@ -1,13 +1,13 @@
 #include "VulkanDevice.h"
 #include "VulkanSurface.h"
-#include "kke/DevTools.h"
-#include "kke/Window.h"
+#include "khy/DevTools.h"
+#include "khy/Window.h"
 #include "VulkanCheck.h"
-#include "kke/Log.h"
+#include "khy/Log.h"
 #include "PipelineCache.h"
 #include "UploadQueue.h"
 
-#if KKE_ENABLE_GPU_PROFILER
+#if KHY_ENABLE_GPU_PROFILER
 #include <VkProfilerEXT.h>
 #endif
 // VK_KHR_portability_subset (MoltenVK) is still a provisional extension: its
@@ -33,16 +33,16 @@
 #endif
 #include <atomic>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
 // A GPU driver (Mesa's RADV, for one) can crash inside vkCreateSwapchainKHR or the first present on an X server that cannot
 // share GPU buffers: Xvfb and other virtual displays lack the DRI3 extension. This asks the X server. True only when there is
-// an X display (no Wayland) that answers and has no DRI3; any doubt is false. KKE_PRESENT_CHECK=0 skips it.
+// an X display (no Wayland) that answers and has no DRI3; any doubt is false. KHY_PRESENT_CHECK=0 skips it.
 bool xServerLacksDri3() {
 #ifdef __linux__
-    if (const char* mode = std::getenv("KKE_PRESENT_CHECK")) {
+    if (const char* mode = std::getenv("KHY_PRESENT_CHECK")) {
         if (std::strcmp(mode, "0") == 0) return false;
         if (std::strcmp(mode, "pretend") == 0) return true; // tests: act as if the X server had no DRI3
     }
@@ -82,7 +82,7 @@ const std::vector<const char*> kValidationLayers = {
 // validation layer above. This constant, the availability check, and
 // the enable logic below all work correctly whether or not it's
 // actually installed, exactly like validation layers already do.
-#if KKE_ENABLE_GPU_PROFILER
+#if KHY_ENABLE_GPU_PROFILER
 const char* kGpuProfilerLayerName = "VK_LAYER_PROFILER_unified";
 #endif
 
@@ -244,20 +244,20 @@ bool noteSkippedLayer(const char* layer, VkResult withLayer) {
 uint64_t VulkanDevice::validationErrors() { return g_validationErrors.load(std::memory_order_relaxed); }
 
 bool VulkanDevice::gpuAssistedValidationRequested() {
-    const char* v = dev::env("KKE_GPU_AV");
+    const char* v = dev::env("KHY_GPU_AV");
     return v && *v && std::strcmp(v, "0") != 0;
 }
 
 VulkanDevice::VulkanDevice(Window& window, bool enableValidation)
     : m_window(window), m_validationEnabled(enableValidation) {
-    // KKE_GPU_AV=1 (task 124): the validation layer also checks, on the GPU,
+    // KHY_GPU_AV=1 (task 124): the validation layer also checks, on the GPU,
     // every buffer and descriptor index the shaders use. Several times
     // slower; for test runs only (tools/ci/gpu_av_demos.sh).
     if (gpuAssistedValidationRequested()) {
         enableValidation = true;
         m_validationEnabled = true;
     }
-    // The library the window loaded (MoltenVK in a Mac bundle, KKE_VULKAN_LIBRARY), else the system's loader.
+    // The library the window loaded (MoltenVK in a Mac bundle, KHY_VULKAN_LIBRARY), else the system's loader.
     for (const std::string& note : window.vulkanLibraryNotes()) log::get("VulkanDevice")->warn("{}", note);
     if (!window.vulkanLibrary().empty()) {
         log::get("VulkanDevice")->info("Vulkan from {}", window.vulkanLibrary());
@@ -344,7 +344,7 @@ void VulkanDevice::createInstance(bool enableValidation) {
         layers.insert(layers.end(), kValidationLayers.begin(), kValidationLayers.end());
     }
 
-#if KKE_ENABLE_GPU_PROFILER
+#if KHY_ENABLE_GPU_PROFILER
     // See the comment on kGpuProfilerLayerName: this degrades gracefully
     // to "not enabled, logged, nothing else changes" if the layer isn't
     // actually installed on this machine — same pattern as validation
@@ -356,7 +356,7 @@ void VulkanDevice::createInstance(bool enableValidation) {
         // layer can be listed and still fail to load.
     } else {
         log::get("VulkanDevice")->warn(
-            "KKE_ENABLE_GPU_PROFILER is on but layer '{}' isn't installed — see docs/HISTORY.md "
+            "KHY_ENABLE_GPU_PROFILER is on but layer '{}' isn't installed — see docs/HISTORY.md "
             "'GPU profiler (VulkanProfiler) integration' for how to build/install it. Continuing without it.",
             kGpuProfilerLayerName);
     }
@@ -374,7 +374,7 @@ void VulkanDevice::createInstance(bool enableValidation) {
     if (enableValidation) {
         extensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
     }
-    // KKE_GPU_AV: VkValidationFeaturesEXT below; the layer itself offers its extension.
+    // KHY_GPU_AV: VkValidationFeaturesEXT below; the layer itself offers its extension.
     m_gpuAssistedValidation = enableValidation && gpuAssistedValidationRequested();
     if (m_gpuAssistedValidation) {
         uint32_t count = 0;
@@ -394,7 +394,7 @@ void VulkanDevice::createInstance(bool enableValidation) {
         addWanted(extensions, vulkanDeviceNeeds().instanceExtensions, available, "instance");
     }
 
-#if KKE_ENABLE_GPU_PROFILER
+#if KHY_ENABLE_GPU_PROFILER
     // Requests VK_PROFILER_MODE_PER_DRAWCALL_EXT — the finest-grained
     // sampling mode the layer supports, matching "check everything up to
     // the draw calls." Only meaningful if m_gpuProfilerEnabled is true;
@@ -447,13 +447,13 @@ void VulkanDevice::createInstance(bool enableValidation) {
     createInfo.enabledLayerCount = static_cast<uint32_t>(layers.size());
     createInfo.ppEnabledLayerNames = layers.empty() ? nullptr : layers.data();
 
-#if KKE_ENABLE_GPU_PROFILER
+#if KHY_ENABLE_GPU_PROFILER
     if (m_gpuProfilerEnabled) {
         createInfo.pNext = &layerSettingsInfo;
     }
 #endif
 
-    // GPU-assisted validation (KKE_GPU_AV, task 124): the layer adds bounds
+    // GPU-assisted validation (KHY_GPU_AV, task 124): the layer adds bounds
     // checks to every shader and reports an index outside a buffer or a
     // descriptor array with the shader and line. VkValidationFeaturesEXT
     // (VK_EXT_validation_features, provided by the layer) works on every
@@ -472,13 +472,13 @@ void VulkanDevice::createInstance(bool enableValidation) {
     if (m_gpuAssistedValidation) {
         validationFeatures.pNext = createInfo.pNext;
         createInfo.pNext = &validationFeatures;
-        log::get("VulkanDevice")->info("GPU-assisted validation on (KKE_GPU_AV): every shader's buffer and descriptor indices are checked");
+        log::get("VulkanDevice")->info("GPU-assisted validation on (KHY_GPU_AV): every shader's buffer and descriptor indices are checked");
     } else if (gpuAssistedValidationRequested()) {
-        log::get("VulkanDevice")->error("KKE_GPU_AV is set but the validation layer is not installed: nothing is checked");
+        log::get("VulkanDevice")->error("KHY_GPU_AV is set but the validation layer is not installed: nothing is checked");
     }
     (void)retryFeatures;
 
-#if KKE_ENABLE_GPU_PROFILER
+#if KHY_ENABLE_GPU_PROFILER
 
     VkResult result = VK_SUCCESS;
     if (m_gpuProfilerEnabled) {
@@ -610,8 +610,8 @@ void VulkanDevice::pickPhysicalDevice() {
         if (noDri3) {
             VkPhysicalDeviceProperties dp{};
             vkGetPhysicalDeviceProperties(device, &dp);
-            const char* mode = std::getenv("KKE_PRESENT_CHECK");
-            const bool pretendHardware = mode && std::strcmp(mode, "pretend") == 0 && std::getenv("KKE_PRESENT_CHECK_CPU_IS_HARDWARE");
+            const char* mode = std::getenv("KHY_PRESENT_CHECK");
+            const bool pretendHardware = mode && std::strcmp(mode, "pretend") == 0 && std::getenv("KHY_PRESENT_CHECK_CPU_IS_HARDWARE");
             if (dp.deviceType != VK_PHYSICAL_DEVICE_TYPE_CPU || pretendHardware) {
                 log::get("VulkanDevice")->warn("skipping GPU '{}': this X display has no DRI3 (a virtual display such as Xvfb), where a hardware GPU can crash showing the first frame", dp.deviceName);
                 skippedHardware = true;
@@ -626,7 +626,7 @@ void VulkanDevice::pickPhysicalDevice() {
         if (skippedHardware)
             throw std::runtime_error("this X display (a virtual display such as Xvfb) cannot show frames from a hardware GPU, and no software Vulkan "
                                      "driver (lavapipe) was found. Install mesa-vulkan-drivers' lavapipe and set VK_ICD_FILENAMES to lvp_icd.*.json, "
-                                     "run on a real display, or set KKE_PRESENT_CHECK=0 to try the GPU anyway.");
+                                     "run on a real display, or set KHY_PRESENT_CHECK=0 to try the GPU anyway.");
         throw std::runtime_error("no suitable GPU found");
     }
 
@@ -646,15 +646,15 @@ void VulkanDevice::pickPhysicalDevice() {
 // VK_KHR_fragment_shading_rate with a shading-rate image the 3D pass can
 // take (ENG-F06): the extension, the attachment and pipeline rates, a
 // texel size of 8 to 16 pixels, and R8_UINT usable both as that image and
-// as a compute shader's storage image. KKE_VRS=0 leaves it all off (the
+// as a compute shader's storage image. KHY_VRS=0 leaves it all off (the
 // scene pass is then exactly as it was before ENG-F06).
 template <class Has>
 bool VulkanDevice::detectShadingRate(const Has& has) {
     m_shadingRate = false;
-    const char* env = std::getenv("KKE_VRS");
+    const char* env = std::getenv("KHY_VRS");
     auto log = log::get("VulkanDevice");
     if (env && env[0] == '0') {
-        log->info("variable-rate shading: off (KKE_VRS=0)");
+        log->info("variable-rate shading: off (KHY_VRS=0)");
         return false;
     }
     if (!has(VK_KHR_FRAGMENT_SHADING_RATE_EXTENSION_NAME) || !vkGetPhysicalDeviceFragmentShadingRatesKHR) {
@@ -738,28 +738,28 @@ void VulkanDevice::createLogicalDevice() {
     deviceFeatures.wideLines = supportedFeatures.wideLines;       // handy for future debug-line rendering
     m_largePointsSupported = (supportedFeatures.largePoints == VK_TRUE);
     // Block-compressed textures (ENG-F60): desktop GPUs have them; phones
-    // usually don't (KKE_TEXTURE_BC=0 tries the decode path anywhere).
+    // usually don't (KHY_TEXTURE_BC=0 tries the decode path anywhere).
     if (supportedFeatures.textureCompressionBC == VK_TRUE) {
         VkFormatProperties bc7{};
         vkGetPhysicalDeviceFormatProperties(m_physicalDevice, VK_FORMAT_BC7_SRGB_BLOCK, &bc7);
-        const char* off = std::getenv("KKE_TEXTURE_BC");
+        const char* off = std::getenv("KHY_TEXTURE_BC");
         m_bc7Supported = (bc7.optimalTilingFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT) && !(off && std::string(off) == "0");
         deviceFeatures.textureCompressionBC = m_bc7Supported ? VK_TRUE : VK_FALSE;
     }
-    // ASTC (ENG-F60): what phones sample; KKE_TEXTURE_ASTC=0 tries the decode path anywhere.
+    // ASTC (ENG-F60): what phones sample; KHY_TEXTURE_ASTC=0 tries the decode path anywhere.
     if (supportedFeatures.textureCompressionASTC_LDR == VK_TRUE) {
         VkFormatProperties astc{};
         vkGetPhysicalDeviceFormatProperties(m_physicalDevice, VK_FORMAT_ASTC_4x4_SRGB_BLOCK, &astc);
-        const char* off = std::getenv("KKE_TEXTURE_ASTC");
+        const char* off = std::getenv("KHY_TEXTURE_ASTC");
         m_astcSupported = (astc.optimalTilingFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT) && !(off && std::string(off) == "0");
         deviceFeatures.textureCompressionASTC_LDR = m_astcSupported ? VK_TRUE : VK_FALSE;
     }
-    deviceFeatures.samplerAnisotropy = supportedFeatures.samplerAnisotropy; // kke::Texture's sampler
+    deviceFeatures.samplerAnisotropy = supportedFeatures.samplerAnisotropy; // khy::Texture's sampler
     // GPU culling (docs/OPTIMIZATION.md #58): its indirect draws start at the
     // instance the culling pass wrote. Without it the CPU path draws.
     deviceFeatures.drawIndirectFirstInstance = supportedFeatures.drawIndirectFirstInstance;
     m_drawIndirectFirstInstance = supportedFeatures.drawIndirectFirstInstance == VK_TRUE;
-    // Big crowds (kke::BigCrowdModule): one call draws every body at a level of detail; a loop without it.
+    // Big crowds (khy::BigCrowdModule): one call draws every body at a level of detail; a loop without it.
     deviceFeatures.multiDrawIndirect = supportedFeatures.multiDrawIndirect;
     m_multiDrawIndirect = supportedFeatures.multiDrawIndirect == VK_TRUE;
     // Texture streaming (ENG-F61): model.frag writes which resolution it wanted into a buffer.
@@ -798,7 +798,7 @@ void VulkanDevice::createLogicalDevice() {
         auto has = [&](const char* name) {
             return std::any_of(available.begin(), available.end(), [&](const VkExtensionProperties& e) { return std::strcmp(e.extensionName, name) == 0; });
         };
-        const char* off = std::getenv("KKE_RAY_QUERY");
+        const char* off = std::getenv("KHY_RAY_QUERY");
         const bool wanted = !(off && off[0] == '0');
         if (wanted && props.apiVersion >= VK_API_VERSION_1_2 && has(VK_KHR_ACCELERATION_STRUCTURE_EXTENSION_NAME) &&
             has(VK_KHR_RAY_QUERY_EXTENSION_NAME) && has(VK_KHR_DEFERRED_HOST_OPERATIONS_EXTENSION_NAME)) {
@@ -835,7 +835,7 @@ void VulkanDevice::createLogicalDevice() {
             features2.features = deviceFeatures;
             features2.pNext = &v12;
         }
-        log::get("VulkanDevice")->info("inline ray tracing (VK_KHR_ray_query): {}", m_rayQuery ? "on" : wanted ? "not available" : "off (KKE_RAY_QUERY=0)");
+        log::get("VulkanDevice")->info("inline ray tracing (VK_KHR_ray_query): {}", m_rayQuery ? "on" : wanted ? "not available" : "off (KHY_RAY_QUERY=0)");
         // FSR 2 (ENG-F14) picks FP16 and wave64 shaders whenever the device lists
         // them: turn the features (and the subgroup size extension) on so those
         // shaders are legal here.
@@ -874,7 +874,7 @@ void VulkanDevice::createLogicalDevice() {
                 v12.pNext = const_cast<void*>(rest);
             }
             m_v11.pNext = &v12;
-            // Variable-rate shading (ENG-F06, kke/ShadingRate.h): a shading-rate image in the 3D pass.
+            // Variable-rate shading (ENG-F06, khy/ShadingRate.h): a shading-rate image in the 3D pass.
             if (detectShadingRate(has)) {
                 extensions.push_back(VK_KHR_FRAGMENT_SHADING_RATE_EXTENSION_NAME);
                 m_shadingRateFeatures.pNext = m_v11.pNext;
@@ -885,15 +885,15 @@ void VulkanDevice::createLogicalDevice() {
             m_featureChain = true;
         }
         // Software ray tracing (ENG-F86): the compute BVH tracer, where there's
-        // no ray query; KKE_SOFTWARE_RAYS=1 uses it even where there is (to
+        // no ray query; KHY_SOFTWARE_RAYS=1 uses it even where there is (to
         // compare the two on one GPU), =0 never.
-        const char* sw = std::getenv("KKE_SOFTWARE_RAYS");
+        const char* sw = std::getenv("KHY_SOFTWARE_RAYS");
         const bool swForced = sw && sw[0] == '1', swOff = sw && sw[0] == '0';
         m_softwareRays = m_bufferAddresses && !swOff && (!m_rayQuery || swForced);
         log::get("VulkanDevice")->info("software ray tracing (compute BVH): {}",
-                                       m_softwareRays ? (m_rayQuery ? "on (KKE_SOFTWARE_RAYS=1, instead of ray query)" : "on")
+                                       m_softwareRays ? (m_rayQuery ? "on (KHY_SOFTWARE_RAYS=1, instead of ray query)" : "on")
                                        : m_rayQuery ? "not needed (ray query)"
-                                       : swOff      ? "off (KKE_SOFTWARE_RAYS=0)"
+                                       : swOff      ? "off (KHY_SOFTWARE_RAYS=0)"
                                                     : "not available (no buffer device addresses)");
     }
 
@@ -961,7 +961,7 @@ void VulkanDevice::createAllocator() {
     allocatorInfo.vulkanApiVersion = std::min<uint32_t>(VK_API_VERSION_1_2, VK_MAKE_API_VERSION(0, VK_API_VERSION_MAJOR(props.apiVersion),
                                                                                              VK_API_VERSION_MINOR(props.apiVersion), 0));
 
-    // KKE_VRAM_BUDGET_MB=512: behave as if the GPU had only that much
+    // KHY_VRAM_BUDGET_MB=512: behave as if the GPU had only that much
     // video memory (docs/BENCHMARKS.md "Hardware profiles"). Docker can
     // limit cores and RAM but not VRAM, so the low-end profiles cap VMA's
     // device-local heaps instead: allocations past the cap fail exactly as
@@ -969,13 +969,13 @@ void VulkanDevice::createAllocator() {
     VkPhysicalDeviceMemoryProperties memory{};
     vkGetPhysicalDeviceMemoryProperties(m_physicalDevice, &memory);
     std::vector<VkDeviceSize> heapLimits(memory.memoryHeapCount, VK_WHOLE_SIZE);
-    if (const char* budget = std::getenv("KKE_VRAM_BUDGET_MB"); budget && *budget) {
+    if (const char* budget = std::getenv("KHY_VRAM_BUDGET_MB"); budget && *budget) {
         const VkDeviceSize bytes = VkDeviceSize(std::strtoull(budget, nullptr, 10)) * 1024u * 1024u;
         if (bytes > 0) {
             for (uint32_t i = 0; i < memory.memoryHeapCount; ++i)
                 if (memory.memoryHeaps[i].flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT) heapLimits[i] = std::min(bytes, memory.memoryHeaps[i].size);
             allocatorInfo.pHeapSizeLimit = heapLimits.data();
-            log::get("VulkanDevice")->info("VRAM budget: device-local heaps capped at {} MB (KKE_VRAM_BUDGET_MB)", bytes / (VkDeviceSize{ 1024 } * 1024));
+            log::get("VulkanDevice")->info("VRAM budget: device-local heaps capped at {} MB (KHY_VRAM_BUDGET_MB)", bytes / (VkDeviceSize{ 1024 } * 1024));
         }
     }
 
@@ -1007,7 +1007,7 @@ uint32_t VulkanDevice::findMemoryType(uint32_t typeFilter, VkMemoryPropertyFlags
 }
 
 void VulkanDevice::loadGpuProfilerFunctions() {
-#if KKE_ENABLE_GPU_PROFILER
+#if KHY_ENABLE_GPU_PROFILER
     if (!m_gpuProfilerEnabled) return;
 
     // These are the layer's own extension functions — volk's generated
@@ -1030,7 +1030,7 @@ void VulkanDevice::loadGpuProfilerFunctions() {
 }
 
 namespace {
-#if KKE_ENABLE_GPU_PROFILER
+#if KHY_ENABLE_GPU_PROFILER
 // Recursively counts actual leaf commands (draws/dispatches/copies —
 // VK_PROFILER_REGION_TYPE_COMMAND_EXT) in the layer's returned region
 // tree, skipping over the render-pass/pipeline/command-buffer grouping
@@ -1048,7 +1048,7 @@ uint32_t countCommandRegions(const VkProfilerRegionDataEXT& region) {
 
 VulkanDevice::GpuProfilerFrameSummary VulkanDevice::queryGpuProfilerFrameSummary() const {
     GpuProfilerFrameSummary summary;
-#if KKE_ENABLE_GPU_PROFILER
+#if KHY_ENABLE_GPU_PROFILER
     if (!m_gpuProfilerEnabled || !m_vkGetProfilerFrameDataEXT || !m_vkFreeProfilerFrameDataEXT) {
         return summary;
     }
@@ -1072,4 +1072,4 @@ VulkanDevice::GpuProfilerFrameSummary VulkanDevice::queryGpuProfilerFrameSummary
     return summary;
 }
 
-} // namespace kke
+} // namespace khy

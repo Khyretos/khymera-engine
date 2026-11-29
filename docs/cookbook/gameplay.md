@@ -125,9 +125,9 @@ switches the ring.
 
 Shadows of the sun and the moon in every mode, one after another on the
 same scene: the shadow maps alone, then rays with the GPU's ray query
-(`classic`, `kke`) and with the engine's own BVH in a compute shader
-(`classic_software`, `kke_software`, which also runs on GPUs without ray
-query). With `KKE_SHADOW_RAY_TIMING=1` each step logs what the shadow pass
+(`classic`, `khy`) and with the engine's own BVH in a compute shader
+(`classic_software`, `khy_software`, which also runs on GPUs without ray
+query). With `KHY_SHADOW_RAY_TIMING=1` each step logs what the shadow pass
 cost on the GPU. `rays.shadows(name)` switches, `rays.info()` says what
 runs.
 
@@ -194,7 +194,7 @@ last frame's pushes reached the mist: the recipe prints it once a second
 and warns when it stays 0. On hills, `mist.ground(true)` lays the mist on
 the script's terrain, and `mist.at(pos)` gives the ground's height there
 as its second result. To walk through it in a finished scene, run
-kke_demo and pick Weather: Mist in the pause menu.
+khy_demo and pick Weather: Mist in the pause menu.
 
 ```lua title="mist.lua"
 --8<-- "docs/cookbook/recipes/mist.lua"

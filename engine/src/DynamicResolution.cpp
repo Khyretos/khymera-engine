@@ -1,9 +1,9 @@
-#include "kke/DynamicResolution.h"
+#include "khy/DynamicResolution.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 void DynamicResolution::setSettings(const Settings& s) {
     m_set = s;
@@ -43,4 +43,4 @@ float DynamicResolution::frame(double gpuMs) {
     return m_scale;
 }
 
-} // namespace kke
+} // namespace khy

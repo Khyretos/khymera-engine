@@ -18,7 +18,7 @@ settings:
 related: [testing/speed-videos-show-fps]
 ---
 
-## Numbers (cloud, kke_demo, 150 pictures)
+## Numbers (cloud, khy_demo, 150 pictures)
 
 On the game's thread a frame took 271 ms with saving against 227 ms without; with one writer thread 235.5
 against 234.9 ms. `FpsCounter.LeavesFrameSavingOutOfTheNumber` plays a 160 fps game that saves a picture for

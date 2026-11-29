@@ -1,12 +1,12 @@
 // EffectFields (task 158-37): the particle effect editor's table of layer settings and its checked edits.
-#include "kke/EffectFields.h"
+#include "khy/EffectFields.h"
 
-#include "kke/DataFile.h"
-#include "kke/ParticleLibrary.h"
+#include "khy/DataFile.h"
+#include "khy/ParticleLibrary.h"
 
 #include <gtest/gtest.h>
 
-using namespace kke::editor;
+using namespace khy::editor;
 using json = nlohmann::json;
 
 TEST(EffectFields, EveryNewLayerKindValidates) {
@@ -32,7 +32,7 @@ TEST(EffectFields, EveryFieldIsAKeyTheEngineAccepts) {
 TEST(EffectFields, TheTableCoversEveryKeyOfTheBuiltInEffects) {
     json all;
     std::string error;
-    ASSERT_TRUE(kke::datafile::parse(kke::ParticleLibrary::builtInYaml(), kke::datafile::Format::Yaml, all, &error)) << error;
+    ASSERT_TRUE(khy::datafile::parse(khy::ParticleLibrary::builtInYaml(), khy::datafile::Format::Yaml, all, &error)) << error;
     for (auto e = all.begin(); e != all.end(); ++e)
         for (const json& layer : e.value()["layers"])
             for (auto k = layer.begin(); k != layer.end(); ++k) EXPECT_NE(effectField(k.key()), nullptr) << e.key() << ": " << k.key() << " is not in the table";
@@ -41,7 +41,7 @@ TEST(EffectFields, TheTableCoversEveryKeyOfTheBuiltInEffects) {
 TEST(EffectFields, EveryBuiltInLayerRoundTripsThroughOneEditAtATime) {
     json all;
     std::string error;
-    ASSERT_TRUE(kke::datafile::parse(kke::ParticleLibrary::builtInYaml(), kke::datafile::Format::Yaml, all, &error)) << error;
+    ASSERT_TRUE(khy::datafile::parse(khy::ParticleLibrary::builtInYaml(), khy::datafile::Format::Yaml, all, &error)) << error;
     for (auto e = all.begin(); e != all.end(); ++e)
         for (const json& layer : e.value()["layers"]) {
             json rebuilt = newLayer("smoke", layer.contains("rate"));

@@ -80,7 +80,7 @@ Bot::Decision Bot::think(const View& v, float dt) {
     d.urgency = 1.0f;
     if (!m_planned) {
         m_planned = true;
-        auto u = [](kke::Rng& r) { return r.unit(); };
+        auto u = [](khy::Rng& r) { return r.unit(); };
         const float roll = u(m_rng);
         const bool opponentAtNet = std::abs(v.opponent.z) < 5.0f;
         if (opponentAtNet && roll < 0.3f) m_kind = ShotKind::Lob;

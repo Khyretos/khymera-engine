@@ -1,19 +1,19 @@
 // Scenes made in the editor (Kees 2026-11-25: "can we save multiple scenes in a 'scenes' folder and switch between them
 // seamlessly"). What is placed in the editor ("editor#N" keys) belongs to the open scene and is saved in
-// <project>/scenes/<name>.scene.json, in the kke.scene format scene.load reads too (kke/SceneFile.h). What scripts place,
+// <project>/scenes/<name>.scene.json, in the khy.scene format scene.load reads too (khy/SceneFile.h). What scripts place,
 // and the edits to it, stays in editor_placed.json: the scripts run in every scene. Opening another scene takes the open
 // one's things away and places the next one's; scene.switch does the same from Lua, between frames, and moves the player
 // to the scene's spawn point. Like Unity's scenes and Godot's scene files, minus the scripts, which stay the game's.
 //
 // Learned from, written anew (nothing copied): Godot's scene files and SceneTree.change_scene_to_file
 // (https://docs.godotengine.org, "Change scenes manually") and Unity's SceneManager.LoadScene (https://docs.unity3d.com).
-#include "kke/modules/ScriptModule.h"
+#include "khy/modules/ScriptModule.h"
 
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/Log.h"
-#include "kke/ProjectHistory.h"
-#include "kke/ScriptVM.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/Log.h"
+#include "khy/ProjectHistory.h"
+#include "khy/ScriptVM.h"
 
 #include <lua.h>
 
@@ -25,7 +25,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -237,4 +237,4 @@ void ScriptModule::runSceneSwitch() {
     if (!openScene(name, &why)) log::get("Scripts")->error("scene.switch(\"{}\"): {}", name, why);
 }
 
-} // namespace kke
+} // namespace khy

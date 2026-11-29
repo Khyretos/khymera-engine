@@ -33,7 +33,7 @@ def git(root, *args):
 
 class CheckDependencies(unittest.TestCase):
     def setUp(self):
-        self.root = tempfile.mkdtemp(prefix="kke-checkdeps-")
+        self.root = tempfile.mkdtemp(prefix="khy-checkdeps-")
         write(self.root, "tools/ci/check_dependencies.py", open(CHECKER, encoding="utf-8").read())
         write(self.root, "docs/DEPENDENCIES.md", "| `listed.png` | a listed asset |\n")
         write(self.root, "assets/textures/listed.png")

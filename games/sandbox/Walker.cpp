@@ -1,12 +1,12 @@
 #include "Walker.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/RuntimeFolder.h"
 
-#include "kke/AnimRig.h"
-#include "kke/Application.h"
-#include "kke/AssetCatalog.h"
-#include "kke/Equipment.h"
-#include "kke/Log.h"
-#include "kke/SceneLoader.h"
+#include "khy/AnimRig.h"
+#include "khy/Application.h"
+#include "khy/AssetCatalog.h"
+#include "khy/Equipment.h"
+#include "khy/Log.h"
+#include "khy/SceneLoader.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -14,7 +14,7 @@
 #include <cmath>
 #include <filesystem>
 
-namespace kke_sandbox {
+namespace khy_sandbox {
 
 namespace {
 
@@ -37,33 +37,33 @@ void Walker::loadMannequin() {
     m_ualTried = true;
     // Quaternius' Universal Animation Library (CC0), shipped with the
     // engine: a mannequin and 43 clips.
-    const char* base = kke::runtimeBasePath();
-    const std::string dir = kke::findAssetFolder("assets/animations", { "KKE_ANIMATIONS_DIR" }, base ? base : "");
+    const char* base = khy::runtimeBasePath();
+    const std::string dir = khy::findAssetFolder("assets/animations", { "KHY_ANIMATIONS_DIR" }, base ? base : "");
     const std::string file = dir.empty() ? std::string() : (std::filesystem::path(dir) / "UAL1_Standard.fbx").string();
     std::error_code ec;
     if (file.empty() || !std::filesystem::exists(file, ec)) {
-        kke::log::get(kLog)->warn("assets/animations/UAL1_Standard.fbx not found: the walker is a capsule");
+        khy::log::get(kLog)->warn("assets/animations/UAL1_Standard.fbx not found: the walker is a capsule");
         return;
     }
     m_ual = m_models->load(file);
-    if (const kke::ModelData* d = m_ual ? m_models->model(m_ual) : nullptr; !d || d->animations.empty()) {
-        kke::log::get(kLog)->warn("'{}' has no clips: the walker is a capsule", file);
+    if (const khy::ModelData* d = m_ual ? m_models->model(m_ual) : nullptr; !d || d->animations.empty()) {
+        khy::log::get(kLog)->warn("'{}' has no clips: the walker is a capsule", file);
         m_ual = 0;
     }
 }
 
-void Walker::begin(kke::Application& app, kke::RigidWorld& world, const glm::vec3& feet, float yaw) {
+void Walker::begin(khy::Application& app, khy::RigidWorld& world, const glm::vec3& feet, float yaw) {
     if (m_id) end();
     m_app = &app;
     m_world = &world;
-    m_models = app.getModule<kke::ModelModule>();
-    kke::RigidWorld::CharacterDesc cd;
+    m_models = app.getModule<khy::ModelModule>();
+    khy::RigidWorld::CharacterDesc cd;
     cd.position = feet;
     m_id = world.addCharacter(cd);
-    m_loco = std::make_unique<kke::Locomotion>(world, m_id);
+    m_loco = std::make_unique<khy::Locomotion>(world, m_id);
     const glm::vec3 dir(-std::sin(glm::radians(yaw)), 0.0f, -std::cos(glm::radians(yaw)));
     m_loco->setFacing(dir);
-    m_rig.mode = kke::CameraRig::Mode::ThirdPerson;
+    m_rig.mode = khy::CameraRig::Mode::ThirdPerson;
     m_rig.yaw = yaw;
     m_rig.pitch = -12.0f;
     m_crouch = false;
@@ -82,28 +82,28 @@ void Walker::end() {
     if (m_models && m_instance) m_models->setVisible(m_instance, false);
 }
 
-bool Walker::useCharacter(const kke::AssetCatalog* catalog, const std::string& asset) {
-    const kke::ModelData* ual = m_ual ? m_models->model(m_ual) : nullptr;
+bool Walker::useCharacter(const khy::AssetCatalog* catalog, const std::string& asset) {
+    const khy::ModelData* ual = m_ual ? m_models->model(m_ual) : nullptr;
     if (!ual) return false;
-    kke::ModelModule::ModelId model = m_ual;
+    khy::ModelModule::ModelId model = m_ual;
     if (!asset.empty() && catalog) {
-        const kke::CatalogAsset* a = catalog->find(asset);
+        const khy::CatalogAsset* a = catalog->find(asset);
         if (!a) return false;
-        model = m_models->load(a->path, kke::packLoadOptions(*catalog, *a));
+        model = m_models->load(a->path, khy::packLoadOptions(*catalog, *a));
     }
-    const kke::ModelData* d = model ? m_models->model(model) : nullptr;
+    const khy::ModelData* d = model ? m_models->model(model) : nullptr;
     if (!d || d->bones.empty()) {
-        kke::log::get(kLog)->warn("walker: '{}' has no skeleton", asset);
+        khy::log::get(kLog)->warn("walker: '{}' has no skeleton", asset);
         return false;
     }
     // The rig: this model's bones and the UAL clips made for them.
-    m_rigData = kke::ModelData{};
+    m_rigData = khy::ModelData{};
     m_rigData.bones = d->bones;
     if (model == m_ual) {
         m_rigData.animations = ual->animations;
     } else {
-        const kke::BoneMatch match = kke::matchBones(*ual, *d);
-        m_rigData.animations = kke::retargetAnimations(*ual, *d, match);
+        const khy::BoneMatch match = khy::matchBones(*ual, *d);
+        m_rigData.animations = khy::retargetAnimations(*ual, *d, match);
     }
     if (m_instance) m_models->remove(m_instance);
     m_model = model;
@@ -112,20 +112,20 @@ bool Walker::useCharacter(const kke::AssetCatalog* catalog, const std::string& a
     m_models->setOverlayEnabled(m_instance, false);
     m_models->setVisible(m_instance, m_id != 0);
     buildAnimator();
-    m_ik = kke::CharacterIk(m_rigData, d); // the body's capsules fitted to this mesh
-    const kke::HandRig left = kke::makeHandRig(m_rigData, true), right = kke::makeHandRig(m_rigData, false);
+    m_ik = khy::CharacterIk(m_rigData, d); // the body's capsules fitted to this mesh
+    const khy::HandRig left = khy::makeHandRig(m_rigData, true), right = khy::makeHandRig(m_rigData, false);
     m_handBone[0] = left.hand;
     m_handBone[1] = right.hand;
-    const glm::vec3 fwd = kke::modelForward(m_rigData);
+    const glm::vec3 fwd = khy::modelForward(m_rigData);
     m_modelYaw = 180.0f - glm::degrees(std::atan2(fwd.x, fwd.z));
     m_lastBones.clear();
     return true;
 }
 
 void Walker::buildAnimator() {
-    m_set = std::make_unique<kke::AnimationSet>(m_rigData);
-    m_anim = std::make_unique<kke::Animator>(*m_set);
-    const kke::AnimationSet& s = *m_set;
+    m_set = std::make_unique<khy::AnimationSet>(m_rigData);
+    m_anim = std::make_unique<khy::Animator>(*m_set);
+    const khy::AnimationSet& s = *m_set;
     m_stMove = m_anim->addBlendState("move", { { { s.find("|Idle_Loop"), 0.0f },
                                                  { s.find("|Walk_Loop"), kWalkSpeed },
                                                  { s.find("Jog_Fwd_Loop"), kJogSpeed },
@@ -163,7 +163,7 @@ void Walker::holdPose(const std::string& clip) {
     if (c >= 0) m_stHold = m_anim->addClipState("hold:" + clip, c, true);
 }
 
-void Walker::hand(kke::CharacterIk::Side side, const glm::vec3& point, const std::optional<glm::vec3>& elbow) {
+void Walker::hand(khy::CharacterIk::Side side, const glm::vec3& point, const std::optional<glm::vec3>& elbow) {
     m_hands[side] = { point, elbow, true };
 }
 
@@ -186,34 +186,34 @@ void Walker::teleport(const glm::vec3& at) {
     m_ik.reset();
 }
 
-glm::vec3 Walker::shoulder(kke::CharacterIk::Side side) const {
-    const kke::HumanArm& arm = m_ik.arm(side);
+glm::vec3 Walker::shoulder(khy::CharacterIk::Side side) const {
+    const khy::HumanArm& arm = m_ik.arm(side);
     if (arm.valid() && static_cast<size_t>(arm.chain.upper) < m_lastBones.size())
         return glm::vec3(m_lastWorld * m_lastBones[static_cast<size_t>(arm.chain.upper)][3]);
     const glm::vec3 right(-facing().z, 0.0f, facing().x);
-    return feet() + glm::vec3(0.0f, 1.42f, 0.0f) + right * (side == kke::CharacterIk::Right ? 0.18f : -0.18f);
+    return feet() + glm::vec3(0.0f, 1.42f, 0.0f) + right * (side == khy::CharacterIk::Right ? 0.18f : -0.18f);
 }
 
-bool Walker::palm(kke::CharacterIk::Side side, glm::mat4& out) const {
+bool Walker::palm(khy::CharacterIk::Side side, glm::mat4& out) const {
     const int bone = m_handBone[side];
     if (bone < 0 || static_cast<size_t>(bone) >= m_lastBones.size()) return false;
-    const kke::HandRig rig = kke::makeHandRig(m_rigData, side == kke::CharacterIk::Left);
+    const khy::HandRig rig = khy::makeHandRig(m_rigData, side == khy::CharacterIk::Left);
     out = m_lastWorld * rig.palmSocket().world(m_lastBones);
     return true;
 }
 
-void Walker::update(float dt, float alpha, const Controls& c, kke::Camera& camera) {
+void Walker::update(float dt, float alpha, const Controls& c, khy::Camera& camera) {
     if (!m_id || !m_loco) return;
     (void)alpha;
     m_rig.addLook(c.look.x, c.look.y);
-    if (c.toggleView) m_rig.mode = firstPerson() ? kke::CameraRig::Mode::ThirdPerson : kke::CameraRig::Mode::FirstPerson;
+    if (c.toggleView) m_rig.mode = firstPerson() ? khy::CameraRig::Mode::ThirdPerson : khy::CameraRig::Mode::FirstPerson;
     if (c.zoom != 0.0f) m_rig.settings.armLength = std::clamp(m_rig.settings.armLength - c.zoom, 1.5f, 10.0f);
     if (c.jump) m_jump = true;
     m_crouch = c.crouch;
 
     // Move relative to where the camera looks; what "jump" becomes (a
     // jump, a vault, a climb) is Locomotion's call.
-    kke::Locomotion::Input in;
+    khy::Locomotion::Input in;
     in.move = m_rig.forward() * c.move.y + m_rig.right() * c.move.x;
     in.move.y = 0.0f;
     if (glm::length(in.move) > 1e-3f) in.move = glm::normalize(in.move) * std::min(1.0f, glm::length(c.move));
@@ -240,9 +240,9 @@ void Walker::update(float dt, float alpha, const Controls& c, kke::Camera& camer
     // The camera stays out of the level, but not out of crates and
     // ragdolls: only static bodies stop the arm (a crate rolling past
     // would make it jump in and out).
-    kke::RigidWorld& w = *m_world;
+    khy::RigidWorld& w = *m_world;
     m_rig.update(dt, drawFeet, [&w](const glm::vec3& from, const glm::vec3& d, float maxD) {
-        const kke::RigidWorld::RayHit h = w.raycast(from, d, maxD, [](kke::RigidWorld::BodyId, kke::RigidWorld::Motion m) { return m == kke::RigidWorld::Motion::Static; });
+        const khy::RigidWorld::RayHit h = w.raycast(from, d, maxD, [](khy::RigidWorld::BodyId, khy::RigidWorld::Motion m) { return m == khy::RigidWorld::Motion::Static; });
         return h.hit ? h.distance : maxD;
     }, camera);
     // The camera never moves on its own (Kees 2026-11-25): what is between it and you is cut away round you.
@@ -251,7 +251,7 @@ void Walker::update(float dt, float alpha, const Controls& c, kke::Camera& camer
 
 void Walker::animate(float dt) {
     if (!m_anim) return;
-    using State = kke::Locomotion::State;
+    using State = khy::Locomotion::State;
     if (m_loco->jumped()) m_anim->play(m_stJump, 0.08f, true);
     const int cur = m_anim->current();
     const bool once = cur == m_stOnce && m_stOnce >= 0 && !m_anim->finished();
@@ -283,13 +283,13 @@ void Walker::animate(float dt) {
 void Walker::applyIk(float dt) {
     std::vector<glm::mat4>* locals = m_models->boneLocals(m_instance);
     if (!locals || !m_anim) return;
-    kke::Pose pose = m_anim->pose();
-    using State = kke::Locomotion::State;
-    using Side = kke::CharacterIk::Side;
+    khy::Pose pose = m_anim->pose();
+    using State = khy::Locomotion::State;
+    using Side = khy::CharacterIk::Side;
     const State st = m_loco->state();
-    kke::RigidWorld& w = *m_world;
+    khy::RigidWorld& w = *m_world;
     auto ground = [&](const glm::vec3& from, glm::vec3& hit, glm::vec3& normal) {
-        const kke::RigidWorld::RayHit h = w.raycast(from, glm::vec3(0, -1, 0), 1.2f);
+        const khy::RigidWorld::RayHit h = w.raycast(from, glm::vec3(0, -1, 0), 1.2f);
         if (!h.hit || h.normal.y < 0.5f) return false;
         hit = h.point;
         normal = h.normal;
@@ -309,8 +309,8 @@ void Walker::applyIk(float dt) {
     }
     m_ik.apply(m_rigData, pose, m_lastWorld, ground, w.characterVelocity(m_id), dt);
     m_hands[0].set = m_hands[1].set = false;
-    kke::poseToLocals(pose, *locals);
-    m_lastBones = kke::poseToModel(m_rigData, pose);
+    khy::poseToLocals(pose, *locals);
+    m_lastBones = khy::poseToModel(m_rigData, pose);
 }
 
-} // namespace kke_sandbox
+} // namespace khy_sandbox

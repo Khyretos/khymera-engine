@@ -3,7 +3,7 @@
 Every box and ball a script makes is a rigid body in Jolt: it has mass,
 it falls, it bounces, it pushes other things. The settings on
 `physics.box` and `physics.sphere` decide how, and the same world is
-there from C++ as `kke::RigidWorld`.
+there from C++ as `khy::RigidWorld`.
 
 ## Bounce and friction, side by side
 
@@ -112,7 +112,7 @@ how the weight is worked out.
 
 ## Physics from C++
 
-`kke::RigidWorld` (`engine/include/kke/RigidWorld.h`) is what the Lua
+`khy::RigidWorld` (`engine/include/khy/RigidWorld.h`) is what the Lua
 `physics` table calls. The cookbook's `games/cookbook/src/PhysicsRecipes.h`
 has the two things every game does with it, and the unit test
 `Cookbook.CrateLandsWhereTheRaySaysTheGroundIs` runs them in a world of
@@ -127,7 +127,7 @@ their own:
 ```
 
 In a game, the world belongs to `RigidBodyModule`
-(`app.getModule<kke::RigidBodyModule>()->world()`), which steps it at 60
+(`app.getModule<khy::RigidBodyModule>()->world()`), which steps it at 60
 Hz and draws script bodies. Contacts come out of `frameContacts()` each
 frame; the character controller (`addCharacter`) is what
 [`Locomotion`](../MOVEMENT.md) drives. For a whole world of your own
@@ -136,7 +136,7 @@ yourself, as the test does.
 
 ## Other physics
 
-- **Jiggle** (`kke::JiggleRig`): soft parts on a skeleton.
+- **Jiggle** (`khy::JiggleRig`): soft parts on a skeleton.
   [Jiggle physics](../JIGGLE.md).
 - **Ragdolls** on Jolt and FEMFX. [Ragdolls](../RAGDOLLS.md).
 - **Water**: an ocean with buoyancy (`sea_demo`), particle liquids and

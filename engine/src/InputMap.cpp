@@ -1,12 +1,12 @@
-#include "kke/InputMap.h"
-#include "kke/InputKeys.h"
+#include "khy/InputMap.h"
+#include "khy/InputKeys.h"
 
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 bool InputSource::isAnalog() const {
     switch (kind) {
@@ -113,7 +113,7 @@ float InputMap::sourceValue(const InputState& s, const InputSource& src) const {
 }
 
 namespace {
-// kke::PadAxis: 0..3 are the sticks (left x, left y, right x, right y), 4 and 5 the triggers.
+// khy::PadAxis: 0..3 are the sticks (left x, left y, right x, right y), 4 and 5 the triggers.
 constexpr int32_t kFirstTriggerAxis = 4;
 bool isPadStick(const InputSource& s) { return s.kind == SourceKind::GamepadAxis && s.code < kFirstTriggerAxis; }
 bool isPadTrigger(const InputSource& s) { return s.kind == SourceKind::GamepadAxis && s.code >= kFirstTriggerAxis; }
@@ -503,4 +503,4 @@ int InputMap::load(const nlohmann::json& j) {
     return dropped;
 }
 
-} // namespace kke
+} // namespace khy

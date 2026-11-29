@@ -1,10 +1,10 @@
-// Signs in the world (kke/WorldSigns.h, task 220): where they land on the screen and how they fade.
-#include "kke/Application.h"
-#include "kke/WorldSigns.h"
+// Signs in the world (khy/WorldSigns.h, task 220): where they land on the screen and how they fade.
+#include "khy/Application.h"
+#include "khy/WorldSigns.h"
 
 #include <gtest/gtest.h>
 
-using namespace kke;
+using namespace khy;
 
 TEST(WorldSigns, SignsLandWhereTheyHangAndFadeWithDistance) {
     WorldSigns signs;

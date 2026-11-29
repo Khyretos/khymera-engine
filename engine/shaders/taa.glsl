@@ -1,5 +1,5 @@
 // Temporal anti-aliasing, an option over the clean image (ENG-F05 part 2,
-// kke::TaaPass; the CPU copy and the tests' reference is engine/src/Taa.cpp).
+// khy::TaaPass; the CPU copy and the tests' reference is engine/src/Taa.cpp).
 // This frame (drawn with a sub-pixel shift) is mixed into the history of
 // earlier frames, found through the depth with last frame's camera; the
 // history is clipped to the colours around the pixel now, so a moving
@@ -60,7 +60,7 @@ void main() {
         vec4 prev = pc.reproject * vec4(ndc, depthAt(p), 1.0);
         vec2 uv = prev.xy / prev.w * 0.5 + 0.5;
         if (all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0)))) {
-            // kke::taaClip: pulled inside the box along the line to the mean.
+            // khy::taaClip: pulled inside the box along the line to the mean.
             vec3 h = toYCoCg(historyAt(uv)) - mean;
             vec3 units = abs(h / max(deviation * pc.params.y, vec3(1e-4)));
             float most = max(units.x, max(units.y, units.z));

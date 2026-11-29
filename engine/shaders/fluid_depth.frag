@@ -1,5 +1,5 @@
 #version 450
-// Screen-space fluid, pass 1 (kke::FluidSurfaceRenderer): each particle
+// Screen-space fluid, pass 1 (khy::FluidSurfaceRenderer): each particle
 // as a sphere, writing its linear view depth (R32F) and colour + glow.
 layout(location = 0) in vec3 fragCenter;
 layout(location = 1) in vec3 fragColor;
@@ -10,7 +10,7 @@ layout(location = 1) out vec4 outColor;
 
 struct GPULight { vec4 directionOrPosition; vec4 colorIntensity; vec4 params; };
 layout(set = 0, binding = 0) uniform LightingUBO {
-    GPULight lights[16]; // kke::Lighting::kMaxLights
+    GPULight lights[16]; // khy::Lighting::kMaxLights
     vec4 ambient;
     vec4 cameraPos;
     mat4 lightViewProj;

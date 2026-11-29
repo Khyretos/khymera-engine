@@ -1,13 +1,13 @@
-// Tests for kke::EngineError — the structured error type that lets a
+// Tests for khy::EngineError — the structured error type that lets a
 // module (and eventually the Lua scripting layer) report a plain-
 // language message and a location alongside the usual technical
-// exception text. See kke/EngineError.h for the full reasoning.
+// exception text. See khy/EngineError.h for the full reasoning.
 
-#include "kke/EngineError.h"
+#include "khy/EngineError.h"
 #include <gtest/gtest.h>
 
-using kke::EngineError;
-using kke::ErrorSource;
+using khy::EngineError;
+using khy::ErrorSource;
 
 TEST(EngineError, WhatReturnsTechnicalMessageNotFriendlyOne) {
     EngineError err("The recipe needs more sugar", "std::out_of_range: index 5 >= size 3");
@@ -59,7 +59,7 @@ TEST(EngineError, IsARealStdException) {
 
 TEST(EngineError, ScriptErrorMacroSetsScriptSourceAndRealLocation) {
     try {
-        throw KKE_SCRIPT_ERROR("The recipe needs more sugar", "index out of range");
+        throw KHY_SCRIPT_ERROR("The recipe needs more sugar", "index out of range");
     } catch (const EngineError& e) {
         EXPECT_EQ(e.source(), ErrorSource::Script);
         EXPECT_TRUE(e.hasLocation());
@@ -73,7 +73,7 @@ TEST(EngineError, ScriptErrorMacroSetsScriptSourceAndRealLocation) {
 
 TEST(EngineError, EngineErrorMacroSetsEngineSource) {
     try {
-        throw KKE_ENGINE_ERROR("Something the engine itself got wrong", "null pointer dereference");
+        throw KHY_ENGINE_ERROR("Something the engine itself got wrong", "null pointer dereference");
     } catch (const EngineError& e) {
         EXPECT_EQ(e.source(), ErrorSource::Engine);
         EXPECT_TRUE(e.hasLocation());

@@ -17,20 +17,20 @@
 // it's pressed, drawn in chunks that are rebuilt when pressed), with snow
 // falling round the camera. Reset the world makes it fresh again.
 //
-// KKE_DEMO_NATURE=1 takes the axe, fells a tree, splits a log, picks
+// KHY_DEMO_NATURE=1 takes the axe, fells a tree, splits a log, picks
 // flowers and walks a trail through the snow (checks, screenshots).
 
 #include "ShowcaseModule.h"
 #include "Geometry.h"
 
-#include "kke/Application.h"
-#include "kke/Index.h"
-#include "kke/Log.h"
-#include "kke/PhysicsWorld.h"
-#include "kke/SceneLoader.h"
-#include "kke/Timers.h"
-#include "kke/modules/AudioModule.h"
-#include "kke/modules/RigidBodyModule.h"
+#include "khy/Application.h"
+#include "khy/Index.h"
+#include "khy/Log.h"
+#include "khy/PhysicsWorld.h"
+#include "khy/SceneLoader.h"
+#include "khy/Timers.h"
+#include "khy/modules/AudioModule.h"
+#include "khy/modules/RigidBodyModule.h"
 
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -43,7 +43,7 @@
 #include <string>
 #include <vector>
 
-namespace kke_showcase {
+namespace khy_showcase {
 
 using namespace layout;
 
@@ -100,7 +100,7 @@ struct Rng {
 };
 
 // A cone standing on its base (local Y up from `m`'s origin), both sides.
-void appendCone(const glm::mat4& m, float radius, float height, const glm::vec3& color, std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx) {
+void appendCone(const glm::mat4& m, float radius, float height, const glm::vec3& color, std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx) {
     constexpr int kSides = 10;
     const glm::mat3 nm = glm::mat3(m);
     const glm::vec3 tip(m * glm::vec4(0.0f, height, 0.0f, 1.0f));
@@ -118,7 +118,7 @@ void appendCone(const glm::mat4& m, float radius, float height, const glm::vec3&
 }
 
 // A blade of grass (or a stem): a thin triangle from `base` to `tip`, both sides.
-void appendBlade(const glm::vec3& base, const glm::vec3& tip, const glm::vec3& side, const glm::vec3& root, const glm::vec3& top, std::vector<kke::Vertex>& v,
+void appendBlade(const glm::vec3& base, const glm::vec3& tip, const glm::vec3& side, const glm::vec3& root, const glm::vec3& top, std::vector<khy::Vertex>& v,
                  std::vector<uint32_t>& idx) {
     const uint32_t b = static_cast<uint32_t>(v.size());
     const glm::vec3 n(0.0f, 1.0f, 0.0f); // lit like the ground it grows from
@@ -146,13 +146,13 @@ glm::mat4 ShowcaseModule::swayOf(const glm::vec3& base, float phase, float amoun
 }
 
 // What never moves: the chopping block at the park's gate.
-void ShowcaseModule::buildNature(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx) {
+void ShowcaseModule::buildNature(std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx) {
     const float g = groundHeight(kChopBlock.x, kChopBlock.z);
     appendCylinder(glm::translate(glm::mat4(1.0f), glm::vec3(kChopBlock.x, g + 0.3f, kChopBlock.z)), 0.38f, 0.3f, glm::vec3(0.5f, 0.36f, 0.22f), v, idx);
     appendCylinder(glm::translate(glm::mat4(1.0f), glm::vec3(kChopBlock.x, g + 0.605f, kChopBlock.z)), 0.36f, 0.005f, glm::vec3(0.78f, 0.62f, 0.42f), v, idx);
-    kke::RigidWorld::BodyDesc d;
-    d.shape = kke::RigidWorld::Shape::ConvexHull;
-    d.motion = kke::RigidWorld::Motion::Static;
+    khy::RigidWorld::BodyDesc d;
+    d.shape = khy::RigidWorld::Shape::ConvexHull;
+    d.motion = khy::RigidWorld::Motion::Static;
     d.points = cylinderPoints(0.38f, 0.3f);
     d.position = glm::vec3(kChopBlock.x, g + 0.3f, kChopBlock.z);
     d.material = 2;
@@ -165,9 +165,9 @@ void ShowcaseModule::buildNature(std::vector<kke::Vertex>& v, std::vector<uint32
 }
 
 void ShowcaseModule::clearNature() {
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     for (Tree& t : m_trees) {
-        if (t.body != kke::RigidWorld::kNoBody) w.remove(t.body);
+        if (t.body != khy::RigidWorld::kNoBody) w.remove(t.body);
         if (t.instance) m_models->remove(t.instance);
         if (t.stump) m_models->remove(t.stump);
     }
@@ -186,13 +186,13 @@ void ShowcaseModule::spawnNature() {
     // Synty's trees, once: all of them or none (half would look like a bug).
     if (!m_natureTried) {
         m_natureTried = true;
-        const char* off = std::getenv("KKE_NATURE_ART");
+        const char* off = std::getenv("KHY_NATURE_ART");
         if (!(off && *off == '0')) {
             scanCatalog();
             const std::vector<std::string> packs = { "POLYGON_Nature" };
-            auto load = [&](const char* asset) -> kke::ModelModule::ModelId {
-                const kke::CatalogAsset* a = m_catalog.find(asset, packs);
-                return a ? m_models->load(a->path, kke::packLoadOptions(m_catalog, *a)) : 0;
+            auto load = [&](const char* asset) -> khy::ModelModule::ModelId {
+                const khy::CatalogAsset* a = m_catalog.find(asset, packs);
+                return a ? m_models->load(a->path, khy::packLoadOptions(m_catalog, *a)) : 0;
             };
             bool all = true;
             for (const TreeKind& k : kTreeKinds) {
@@ -208,10 +208,10 @@ void ShowcaseModule::spawnNature() {
                 all = all && m_plantModels.back();
             }
             m_natureSynty = all;
-            kke::log::get(name())->info("nature: {}", all ? "POLYGON Nature trees and plants" : "POLYGON Nature isn't installed: trees built from shapes");
+            khy::log::get(name())->info("nature: {}", all ? "POLYGON Nature trees and plants" : "POLYGON Nature isn't installed: trees built from shapes");
         }
     }
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     Rng rng{ 0x5eed1234u };
     // The forest: round the meadow, off the roads, not too close together.
     for (int tries = 0; tries < 1200 && m_trees.size() < 85; ++tries) {
@@ -231,18 +231,18 @@ void ShowcaseModule::spawnNature() {
         t.height = k.height * t.scale;
         t.trunk = k.trunk * t.scale;
         if (m_natureSynty) {
-            if (const kke::ModelData* d = m_models->model(m_treeModels[static_cast<size_t>(t.kind)])) {
+            if (const khy::ModelData* d = m_models->model(m_treeModels[static_cast<size_t>(t.kind)])) {
                 float top = 0.0f;
-                for (const kke::ModelMesh& mesh : d->meshes)
-                    for (const kke::ModelVertex& mv : mesh.vertices) top = std::max(top, mv.position.y);
+                for (const khy::ModelMesh& mesh : d->meshes)
+                    for (const khy::ModelVertex& mv : mesh.vertices) top = std::max(top, mv.position.y);
                 if (top > 1.0f) t.height = top * t.scale;
             }
             t.instance = m_models->spawn(m_treeModels[static_cast<size_t>(t.kind)]);
         }
         // The trunk: a static capsule you can't walk through (the crown has none).
-        kke::RigidWorld::BodyDesc d;
-        d.shape = kke::RigidWorld::Shape::Capsule;
-        d.motion = kke::RigidWorld::Motion::Static;
+        khy::RigidWorld::BodyDesc d;
+        d.shape = khy::RigidWorld::Shape::Capsule;
+        d.motion = khy::RigidWorld::Motion::Static;
         d.radius = t.trunk;
         d.halfHeight = 1.6f;
         d.position = t.base + glm::vec3(0.0f, 1.6f + t.trunk, 0.0f);
@@ -275,22 +275,22 @@ void ShowcaseModule::spawnNature() {
         m_flowers.push_back({ glm::vec3(p.x, groundHeight(p.x, p.y), p.y), k % 3, rng.next() * 6.28f, false });
     }
     // Fresh snow.
-    m_snowPress.assign(kke::toIndex(kSnowSide * kSnowSide), 0.0f);
+    m_snowPress.assign(khy::toIndex(kSnowSide * kSnowSide), 0.0f);
     if (m_snowGround.empty()) {
         m_snowGround.resize(m_snowPress.size());
         for (int j = 0; j < kSnowSide; ++j)
             for (int i = 0; i < kSnowSide; ++i)
-                m_snowGround[kke::toIndex(j * kSnowSide + i)] =
+                m_snowGround[khy::toIndex(j * kSnowSide + i)] =
                     groundHeight(kSnowOrigin.x + kSnowCell * static_cast<float>(i), kSnowOrigin.y + kSnowCell * static_cast<float>(j));
     }
-    m_snowDirty.assign(kke::toIndex(kSnowChunks * kSnowChunks), 1);
+    m_snowDirty.assign(khy::toIndex(kSnowChunks * kSnowChunks), 1);
     m_felled = 0;
-    kke::log::get(name())->info("nature: {} trees, {} plants, {} flowers; snow {} x {} cells", m_trees.size(), m_plants.size(), m_flowers.size(), kSnowCells, kSnowCells);
+    khy::log::get(name())->info("nature: {} trees, {} plants, {} flowers; snow {} x {} cells", m_trees.size(), m_plants.size(), m_flowers.size(), kSnowCells, kSnowCells);
 }
 
 bool ShowcaseModule::axeInHand() const {
-    const kke::InventoryItem* it = m_inv.equipped(kke::EquipSlot::RightHand);
-    return it && it->id == "axe" && m_held.body == kke::RigidWorld::kNoBody && m_ride == Ride::None;
+    const khy::InventoryItem* it = m_inv.equipped(khy::EquipSlot::RightHand);
+    return it && it->id == "axe" && m_held.body == khy::RigidWorld::kNoBody && m_ride == Ride::None;
 }
 
 int ShowcaseModule::treeInReach(float reach) const {
@@ -336,7 +336,7 @@ int ShowcaseModule::flowerInReach() const {
 
 std::string ShowcaseModule::flowerName(int index) const {
     if (index < 0 || static_cast<size_t>(index) >= m_flowers.size()) return {};
-    const kke::ItemDef* def = m_items.find(kFlowerIds[m_flowers[static_cast<size_t>(index)].kind]);
+    const khy::ItemDef* def = m_items.find(kFlowerIds[m_flowers[static_cast<size_t>(index)].kind]);
     return def ? def->name : std::string("flower");
 }
 
@@ -344,7 +344,7 @@ void ShowcaseModule::pickFlower(int index) {
     if (index < 0 || static_cast<size_t>(index) >= m_flowers.size()) return;
     Flower& fl = m_flowers[static_cast<size_t>(index)];
     const char* id = kFlowerIds[fl.kind];
-    const kke::ItemDef* def = m_items.find(id);
+    const khy::ItemDef* def = m_items.find(id);
     if (!def) return;
     if (m_inv.add(m_items, id, 1) > 0) {
         toast("No room in your bag for the " + def->name);
@@ -356,14 +356,14 @@ void ShowcaseModule::pickFlower(int index) {
     m_invDirty = true;
     playSound("plant.pick", fl.at, 0.5f, 25.0f);
     toast("Picked a " + def->name + " (" + std::to_string(m_inv.count(id)) + " in the bag)");
-    kke::log::get(name())->info("nature: picked a {} ({} in the bag)", id, m_inv.count(id));
+    khy::log::get(name())->info("nature: picked a {} ({} in the bag)", id, m_inv.count(id));
 }
 
 // A swing of the axe: at a tree in reach (four hits fell it), at a log
 // (splits it into firewood), or at the air.
 void ShowcaseModule::startChop() {
     if (m_chop >= 0.0f) return;
-    const kke::RigidWorld& w = m_rigid->world();
+    const khy::RigidWorld& w = m_rigid->world();
     const glm::vec3 me = w.characterPosition(m_player);
     m_chop = 0.0f;
     m_chopTree = treeInReach(1.6f);
@@ -383,7 +383,7 @@ void ShowcaseModule::startChop() {
 }
 
 void ShowcaseModule::chopHit() {
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     const glm::vec3 me = w.characterPosition(m_player);
     {
         // The blade's rush of air throws the ground mist ahead of the swing.
@@ -400,15 +400,15 @@ void ShowcaseModule::chopHit() {
         out = glm::length(out) > 1e-3f ? glm::normalize(out) : glm::vec3(1, 0, 0);
         m_fxLib->play("wood_chips", { m_chopAt, out, glm::vec3(0.0f), 0.6f, t.base.y });
         playSound("tree.chop", m_chopAt, 0.9f, 60.0f);
-        kke::log::get(name())->info("nature: chop {} of {} at the tree at {:.1f} {:.1f}", t.hits, kHitsToFell, t.base.x, t.base.z);
+        khy::log::get(name())->info("nature: chop {} of {} at the tree at {:.1f} {:.1f}", t.hits, kHitsToFell, t.base.x, t.base.z);
         if (t.hits >= kHitsToFell) {
             // Down it goes, away from you.
             t.state = TreeState::Falling;
             t.fallDir = -out;
             t.fall = 0.02f;
             t.fallSpeed = 0.1f;
-            if (t.body != kke::RigidWorld::kNoBody) w.remove(t.body);
-            t.body = kke::RigidWorld::kNoBody;
+            if (t.body != khy::RigidWorld::kNoBody) w.remove(t.body);
+            t.body = khy::RigidWorld::kNoBody;
             ++m_felled;
             playSound("tree.fall", t.base + glm::vec3(0, 2, 0), 0.5f, 120.0f); // the creak and crack (the crash is in it)
             toast("Timber!");
@@ -429,18 +429,18 @@ void ShowcaseModule::chopHit() {
         m_fxLib->play("wood_chips", { at + glm::vec3(0, 0.2f, 0), glm::vec3(0, 1, 0), glm::vec3(0.0f), 0.8f, groundHeight(at.x, at.z) });
         playSound("tree.chop", at, 1.0f, 60.0f);
         toast("Split into firewood");
-        kke::log::get(name())->info("nature: split a log into firewood at {:.1f} {:.1f}", at.x, at.z);
+        khy::log::get(name())->info("nature: split a log into firewood at {:.1f} {:.1f}", at.x, at.z);
         return;
     }
 }
 
 // The swing's arms: both hands on the handle, up over the right shoulder,
 // then down onto where the blade lands. And a hand down to pick a flower.
-void ShowcaseModule::chopHands(const kke::Pose& pose, const glm::mat4& toWorld) {
-    if (!m_ik.arm(kke::CharacterIk::Right).valid()) return;
-    using Side = kke::CharacterIk::Side;
-    const std::vector<glm::mat4> bones = kke::poseToModel(m_rigData, pose);
-    const kke::HumanArm& arm = m_ik.arm(Side::Right);
+void ShowcaseModule::chopHands(const khy::Pose& pose, const glm::mat4& toWorld) {
+    if (!m_ik.arm(khy::CharacterIk::Right).valid()) return;
+    using Side = khy::CharacterIk::Side;
+    const std::vector<glm::mat4> bones = khy::poseToModel(m_rigData, pose);
+    const khy::HumanArm& arm = m_ik.arm(Side::Right);
     const glm::vec3 sr = glm::vec3(toWorld * bones[static_cast<size_t>(arm.chain.upper)][3]);
     glm::vec3 f = m_loco->facing();
     f.y = 0.0f;
@@ -462,7 +462,7 @@ void ShowcaseModule::chopHands(const kke::Pose& pose, const glm::mat4& toWorld) 
             hand = glm::mix(struck, sr + f * 0.3f - up * 0.3f, k);
         }
         m_ik.hand(Side::Right, hand, hand - up * 0.3f + right * 0.35f);
-        if (!m_inv.equipped(kke::EquipSlot::LeftHand)) {
+        if (!m_inv.equipped(khy::EquipSlot::LeftHand)) {
             const glm::vec3 low = hand - glm::normalize(hand - sr + f * 0.2f) * 0.22f;
             m_ik.hand(Side::Left, low, low - up * 0.3f - right * 0.35f);
         }
@@ -478,7 +478,7 @@ void ShowcaseModule::chopHands(const kke::Pose& pose, const glm::mat4& toWorld) 
 // The park, every frame: wind, falling trees, Synty swaying, the axe, snow.
 void ShowcaseModule::updateNature(float dt) {
     m_windTime += dt;
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     const glm::vec3 cam = m_app->camera().position;
     // The swing.
     if (m_chop >= 0.0f) {
@@ -487,7 +487,7 @@ void ShowcaseModule::updateNature(float dt) {
         if (before < kChopHitAt && m_chop >= kChopHitAt) chopHit();
         if (m_chop >= kChopEnd) m_chop = -1.0f;
     }
-    if (m_pickReach >= 0.0f && kke::tickUp(m_pickReach, dt, 0.6f)) m_pickReach = -1.0f;
+    if (m_pickReach >= 0.0f && khy::tickUp(m_pickReach, dt, 0.6f)) m_pickReach = -1.0f;
     for (Tree& t : m_trees) {
         t.shake = std::max(0.0f, t.shake - dt * 2.5f);
         if (t.state == TreeState::Falling) {
@@ -505,12 +505,12 @@ void ShowcaseModule::updateNature(float dt) {
                     const glm::vec3 p = t.base + t.fallDir * (t.height * s);
                     m_fxLib->play("impact_dirt", { glm::vec3(p.x, groundHeight(p.x, p.z) + 0.1f, p.z), glm::vec3(0, 1, 0), glm::vec3(0.0f), 1.2f, groundHeight(p.x, p.z) });
                 }
-                kke::physicsBlast(m_app->findCapability<kke::IPhysicsWorld>(), crown, 3.5f, 4.0f); // it knocks what it lands on
+                khy::physicsBlast(m_app->findCapability<khy::IPhysicsWorld>(), crown, 3.5f, 4.0f); // it knocks what it lands on
                 const float near = glm::length(crown - w.characterPosition(m_player));
                 if (near < 25.0f) m_shake = std::max(m_shake, 0.6f * (1.0f - near / 25.0f));
-                kke::log::get(name())->info("nature: a tree came down at {:.1f} {:.1f}, {:.1f} m tall", t.base.x, t.base.z, t.height);
+                khy::log::get(name())->info("nature: a tree came down at {:.1f} {:.1f}, {:.1f} m tall", t.base.x, t.base.z, t.height);
             }
-        } else if (t.state == TreeState::Down && kke::tickUp(t.downTime, dt, 1.2f)) {
+        } else if (t.state == TreeState::Down && khy::tickUp(t.downTime, dt, 1.2f)) {
             // It lies as logs now: to carry, throw, or split with the axe.
             t.state = TreeState::Gone;
             if (t.instance) m_models->remove(t.instance);
@@ -529,14 +529,14 @@ void ShowcaseModule::updateNature(float dt) {
                 t.stump = m_models->spawn(m_stumpModels[static_cast<size_t>(t.kind) % m_stumpModels.size()],
                                           glm::translate(glm::mat4(1.0f), t.base) * glm::rotate(glm::mat4(1.0f), glm::radians(t.yaw), glm::vec3(0, 1, 0)) *
                                               glm::scale(glm::mat4(1.0f), glm::vec3(t.scale)));
-            kke::RigidWorld::BodyDesc d;
-            d.shape = kke::RigidWorld::Shape::ConvexHull;
-            d.motion = kke::RigidWorld::Motion::Static;
+            khy::RigidWorld::BodyDesc d;
+            d.shape = khy::RigidWorld::Shape::ConvexHull;
+            d.motion = khy::RigidWorld::Motion::Static;
             d.points = cylinderPoints(t.trunk * 1.15f, 0.25f);
             d.position = t.base + glm::vec3(0.0f, 0.25f, 0.0f);
             d.material = 2;
             t.body = w.add(d);
-            kke::log::get(name())->info("nature: the tree lies as {} logs", logs);
+            khy::log::get(name())->info("nature: the tree lies as {} logs", logs);
         }
         // Synty trees: their instance placed, swaying (only near enough to see it).
         if (t.instance && glm::length(t.base - cam) < 260.0f) {
@@ -575,7 +575,7 @@ void ShowcaseModule::updateNature(float dt) {
 
     // Footprints: one foot then the other, every stride, while on the ground in the snow.
     const glm::vec3 feet = w.characterPosition(m_player);
-    if (m_ride == Ride::None && inSnow(feet) && m_loco->state() == kke::Locomotion::State::Ground) {
+    if (m_ride == Ride::None && inSnow(feet) && m_loco->state() == khy::Locomotion::State::Ground) {
         m_stride += glm::length(glm::vec2(feet.x - m_lastSnowFeet.x, feet.z - m_lastSnowFeet.z));
         if (m_stride > 0.62f) {
             m_stride = 0.0f;
@@ -589,7 +589,7 @@ void ShowcaseModule::updateNature(float dt) {
     m_lastSnowFeet = feet;
     // Tyre tracks.
     for (const Car& c : m_cars)
-        for (const kke::VehicleWheelState& ws : c.state.wheels)
+        for (const khy::VehicleWheelState& ws : c.state.wheels)
             if (ws.contact && inSnow(ws.contactPoint)) {
                 const glm::vec3 f = w.rotation(w.vehicleBody(c.id)) * glm::vec3(0, 0, 1);
                 stampSnow({ ws.contactPoint.x, ws.contactPoint.z }, { 0.12f, 0.22f }, std::atan2(f.x, f.z), 0.75f);
@@ -613,14 +613,14 @@ void ShowcaseModule::stampSnow(const glm::vec2& at, const glm::vec2& half, float
             const float across = d.x * c - d.y * s, along = d.x * s + d.y * c;
             const float r = std::sqrt((across * across) / ((half.x + 0.08f) * (half.x + 0.08f)) + (along * along) / ((half.y + 0.08f) * (half.y + 0.08f)));
             if (r >= 1.0f) continue;
-            float& p = m_snowPress[kke::toIndex(j * kSnowSide + i)];
+            float& p = m_snowPress[khy::toIndex(j * kSnowSide + i)];
             const float want = depth * std::min(1.0f, (1.0f - r) * 2.5f);
             if (want <= p) continue;
             p = want;
             // The chunks this vertex belongs to (a vertex on a seam is in two).
             for (int cj = std::max(0, (j - 1) / kSnowChunk); cj <= std::min(kSnowChunks - 1, j / kSnowChunk); ++cj)
                 for (int ci = std::max(0, (i - 1) / kSnowChunk); ci <= std::min(kSnowChunks - 1, i / kSnowChunk); ++ci)
-                    m_snowDirty[kke::toIndex(cj * kSnowChunks + ci)] = 1;
+                    m_snowDirty[khy::toIndex(cj * kSnowChunks + ci)] = 1;
         }
 }
 
@@ -628,24 +628,24 @@ void ShowcaseModule::stampSnow(const glm::vec2& at, const glm::vec2& half, float
 void ShowcaseModule::rebuildSnow() {
     if (m_snowPress.empty() || !m_natureStatic) return;
     if (m_snowChunks.empty()) {
-        for (int k = 0; k < kSnowChunks * kSnowChunks; ++k) m_snowChunks.push_back(std::make_unique<kke::DynamicMeshRenderer>(*m_app));
+        for (int k = 0; k < kSnowChunks * kSnowChunks; ++k) m_snowChunks.push_back(std::make_unique<khy::DynamicMeshRenderer>(*m_app));
         m_snowIndices.assign(m_snowChunks.size(), 0);
     }
     auto height = [this](int i, int j) {
         i = std::clamp(i, 0, kSnowSide - 1);
         j = std::clamp(j, 0, kSnowSide - 1);
-        const size_t n = kke::toIndex(j * kSnowSide + i);
+        const size_t n = khy::toIndex(j * kSnowSide + i);
         const glm::vec2 p = kSnowOrigin + glm::vec2(static_cast<float>(i), static_cast<float>(j)) * kSnowCell;
         const float r = glm::length(p - kSnow);
         const float thick = kSnowDepth * std::clamp((kSnowR - r) / 8.0f, 0.0f, 1.0f);
         return m_snowGround[n] + 0.03f + thick * (1.0f - 0.92f * m_snowPress[n]);
     };
-    static std::vector<kke::Vertex> v;
+    static std::vector<khy::Vertex> v;
     static std::vector<uint32_t> idx;
     int budget = 6;
     for (int cj = 0; cj < kSnowChunks && budget > 0; ++cj)
         for (int ci = 0; ci < kSnowChunks && budget > 0; ++ci) {
-            const size_t c = kke::toIndex(cj * kSnowChunks + ci);
+            const size_t c = khy::toIndex(cj * kSnowChunks + ci);
             if (!m_snowDirty[c]) continue;
             m_snowDirty[c] = 0;
             --budget;
@@ -657,7 +657,7 @@ void ShowcaseModule::rebuildSnow() {
                     const int gi = bi + i, gj = bj + j;
                     const float h = height(gi, gj);
                     const glm::vec3 n = glm::normalize(glm::vec3(height(gi - 1, gj) - height(gi + 1, gj), 2.0f * kSnowCell, height(gi, gj - 1) - height(gi, gj + 1)));
-                    const float press = m_snowPress[kke::toIndex(gj * kSnowSide + gi)];
+                    const float press = m_snowPress[khy::toIndex(gj * kSnowSide + gi)];
                     const glm::vec3 color = glm::mix(glm::vec3(0.95f, 0.96f, 0.99f), glm::vec3(0.66f, 0.72f, 0.82f), press);
                     v.push_back({ glm::vec3(kSnowOrigin.x + kSnowCell * static_cast<float>(gi), h, kSnowOrigin.y + kSnowCell * static_cast<float>(gj)), color, n, glm::vec2(0.0f) });
                 }
@@ -677,7 +677,7 @@ void ShowcaseModule::rebuildSnow() {
 // Everything in the park that's drawn from shapes, every frame: trees
 // (when there's no Synty), stumps, logs-to-be, flowers; and the grass.
 void ShowcaseModule::batchNature() {
-    static std::vector<kke::Vertex> v, gv;
+    static std::vector<khy::Vertex> v, gv;
     static std::vector<uint32_t> idx, gi;
     v.clear();
     idx.clear();
@@ -783,13 +783,13 @@ void ShowcaseModule::batchNature() {
 
 glm::vec3 ShowcaseModule::chopBlockAt() const { return kChopBlock; }
 
-// KKE_DEMO_NATURE=1: the axe from the chopping block, a tree felled, a log
+// KHY_DEMO_NATURE=1: the axe from the chopping block, a tree felled, a log
 // split, three flowers picked, a walk through the snow. Logs each step.
 void ShowcaseModule::updateNatureDemo(float dt, bool& chop) {
     m_demoNature += dt;
     const float t = m_demoNature;
     auto at = [&](float mark) { return t >= mark && t - dt < mark; };
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     if (at(0.3f)) {
         travelTo(5);
         m_loco->teleport(kChopBlock + glm::vec3(0.0f, groundHeight(kChopBlock.x, kChopBlock.z) + 0.05f, 0.9f));
@@ -799,7 +799,7 @@ void ShowcaseModule::updateNatureDemo(float dt, bool& chop) {
     if (at(1.0f)) {
         const int item = itemInReach();
         if (item >= 0) takeItem(item);
-        kke::log::get(name())->info("nature demo: {} in the right hand", axeInHand() ? "the axe" : "nothing");
+        khy::log::get(name())->info("nature demo: {} in the right hand", axeInHand() ? "the axe" : "nothing");
     }
     if (at(1.5f)) {
         // To the nearest tree, a step from its trunk, facing it.
@@ -842,7 +842,7 @@ void ShowcaseModule::updateNatureDemo(float dt, bool& chop) {
     if (at(12.0f)) {
         int logs = 0;
         for (const Prop& p : m_props) logs += p.shape == PropShape::Barrel && p.color == kLogColor ? 1 : 0;
-        kke::log::get(name())->info("nature demo: {} tree(s) felled, {} logs lying, {} piles of firewood on the ground", m_felled, logs,
+        khy::log::get(name())->info("nature demo: {} tree(s) felled, {} logs lying, {} piles of firewood on the ground", m_felled, logs,
                                     std::count_if(m_worldItems.begin(), m_worldItems.end(), [](const WorldItem& i) { return i.id == "firewood"; }));
     }
     // Three flowers.
@@ -871,13 +871,13 @@ void ShowcaseModule::updateNatureDemo(float dt, bool& chop) {
     if (at(33.0f)) {
         int pressed = 0;
         for (float p : m_snowPress) pressed += p > 0.4f ? 1 : 0;
-        kke::log::get(name())->info("nature demo: {} snow cells pressed by the walk; flowers in the bag: {} {} {}", pressed, m_inv.count("flower_red"),
+        khy::log::get(name())->info("nature demo: {} snow cells pressed by the walk; flowers in the bag: {} {} {}", pressed, m_inv.count("flower_red"),
                                     m_inv.count("flower_yellow"), m_inv.count("flower_blue"));
     }
     if (at(36.0f)) {
-        kke::log::get(name())->info("nature demo: done");
+        khy::log::get(name())->info("nature demo: done");
         m_demoNature = -1.0f;
     }
 }
 
-} // namespace kke_showcase
+} // namespace khy_showcase

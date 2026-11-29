@@ -1,12 +1,12 @@
-// World generators as bricks (kke/Gen.h, kke/ScriptGen.h, docs/WORLD_GENERATORS.md, task 170).
+// World generators as bricks (khy/Gen.h, khy/ScriptGen.h, docs/WORLD_GENERATORS.md, task 170).
 #include "../demos/crowd_demo/src/CityGen.h"
 
-#include "kke/Gen.h"
-#include "kke/LuaAux.h"
-#include "kke/SceneFile.h"
-#include "kke/RuleBook.h"
-#include "kke/ScriptGen.h"
-#include "kke/ScriptVM.h"
+#include "khy/Gen.h"
+#include "khy/LuaAux.h"
+#include "khy/SceneFile.h"
+#include "khy/RuleBook.h"
+#include "khy/ScriptGen.h"
+#include "khy/ScriptVM.h"
 
 #include <gtest/gtest.h>
 #include <lua.h>
@@ -18,7 +18,7 @@
 #include <sstream>
 #include <thread>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 
@@ -205,7 +205,7 @@ TEST(Gen, CommandMakesTheSameLayoutAgain) {
     std::string error;
     ASSERT_TRUE(gen::resolve(g, { { "seed", "42" }, { "rooms", "14" }, { "loops", "0.6" } }, p, error));
     const std::string cmd = gen::toCommand(g, p);
-    EXPECT_EQ(cmd, "./kke gen dungeon --seed 42 --rooms 14 --loops 0.6");
+    EXPECT_EQ(cmd, "./khy gen dungeon --seed 42 --rooms 14 --loops 0.6");
     EXPECT_EQ(gen::toLua(g, p), "gen.run(\"dungeon\", { seed = 42, rooms = 14, loops = 0.6 })");
     std::istringstream in(cmd);
     std::string word, name;
@@ -239,7 +239,7 @@ TEST(Gen, LayoutBecomesAScene) {
 
 TEST(Gen, CityIsTheCrowdDemosTownBehindTheBrick) {
     gen::Registry r;
-    kke_crowd::registerCityGenerator(r);
+    khy_crowd::registerCityGenerator(r);
     const gen::Generator* g = r.find("city");
     ASSERT_NE(g, nullptr);
     const std::map<std::string, std::string> given{ { "seed", "7" }, { "blocks", "3" } };
@@ -296,7 +296,7 @@ TEST(ScriptGen, RunListAndCommandFromLua) {
     )")) << f.error();
     EXPECT_EQ(f.str("ok"), "true");
     EXPECT_EQ(f.str("rows"), "36");
-    EXPECT_EQ(f.str("cmd"), "./kke gen dungeon --seed 42 --rooms 12");
+    EXPECT_EQ(f.str("cmd"), "./khy gen dungeon --seed 42 --rooms 12");
     EXPECT_EQ(f.str("same"), "true");
     EXPECT_NE(f.str("list").find("dungeon,wfc"), std::string::npos) << f.str("list");
     EXPECT_EQ(f.str("spawns"), "1");

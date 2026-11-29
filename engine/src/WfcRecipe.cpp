@@ -1,13 +1,13 @@
-// Credit: see kke/Wfc.h.
+// Credit: see khy/Wfc.h.
 // A Wave Function Collapse problem as data, built for the solver
-// (kke/WfcRecipe.h, docs/WFC.md, task 162).
-#include "kke/WfcRecipe.h"
-#include "kke/Index.h"
+// (khy/WfcRecipe.h, docs/WFC.md, task 162).
+#include "khy/WfcRecipe.h"
+#include "khy/Index.h"
 
 #include <algorithm>
 #include <cstdio>
 
-namespace kke::wfc {
+namespace khy::wfc {
 
 namespace {
 
@@ -335,7 +335,7 @@ std::vector<std::string> charMap(const Built& built, const std::vector<int>& til
         const auto px = built.overlap->decode(tiles, built.outW, built.outH, built.problem.topology.wraps(0), static_cast<uint32_t>('?'));
         for (int y = 0; y < built.outH; ++y) {
             std::string row;
-            for (int x = 0; x < built.outW; ++x) row += static_cast<char>(px[kke::toIndex(x + y * built.outW)] & 0xffu);
+            for (int x = 0; x < built.outW; ++x) row += static_cast<char>(px[khy::toIndex(x + y * built.outW)] & 0xffu);
             rows.push_back(std::move(row));
         }
         return rows;
@@ -358,4 +358,4 @@ std::vector<std::string> charMap(const Built& built, const std::vector<int>& til
     return rows;
 }
 
-} // namespace kke::wfc
+} // namespace khy::wfc

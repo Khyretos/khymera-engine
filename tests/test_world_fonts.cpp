@@ -1,13 +1,13 @@
 // World fonts and shaped text (docs/LOCALIZATION.md "Fonts"): the font list a
 // language gets, and RmlUi drawing Devanagari, Thai, CJK, Arabic and mixed
-// strings through the HarfBuzz engine the game UI uses (kke/UiText.h), plus
+// strings through the HarfBuzz engine the game UI uses (khy/UiText.h), plus
 // typing with an input method. Run against a real RmlUi with a do-nothing
 // renderer; glyphs are counted from the quads the engine builds.
 
-#include "kke/Bidi.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/Bidi.h"
+#include "khy/RuntimeFolder.h"
 #include "backends/rmlui/UiText.h"
-#include "kke/WorldFonts.h"
+#include "khy/WorldFonts.h"
 
 #include <RmlUi/Core.h>
 #include <RmlUi/Core/Elements/ElementFormControlInput.h>
@@ -56,7 +56,7 @@ public:
 
 // The source tree's fonts, or the copy next to the test binary (a packaged build).
 std::string fontsDir() {
-    const fs::path source = KKE_SOURCE_DIR "/assets/fonts";
+    const fs::path source = KHY_SOURCE_DIR "/assets/fonts";
     if (fs::exists(source / "NotoSans-Regular.ttf")) return source.string();
     return "assets/fonts";
 }
@@ -64,36 +64,36 @@ std::string fontsDir() {
 // The CJK collection is fetched at configure time (build-setup/cmake/world_fonts.cmake) into the build's assets.
 std::string cjkFontsDir() {
     std::vector<fs::path> dirs = { "assets/fonts" };
-    if (const char* base = kke::runtimeBasePath()) dirs.push_back(fs::path(base) / "assets/fonts");
+    if (const char* base = khy::runtimeBasePath()) dirs.push_back(fs::path(base) / "assets/fonts");
     for (const fs::path& d : dirs)
         if (fs::exists(d / "NotoSansCJK-Regular.ttc")) return d.string();
     return {};
 }
 
 TEST(WorldFonts, CjkFaceFollowsTheLanguage) {
-    using kke::CjkRegion;
-    EXPECT_EQ(kke::cjkRegionFor("ja"), CjkRegion::Japanese);
-    EXPECT_EQ(kke::cjkRegionFor("ko"), CjkRegion::Korean);
-    EXPECT_EQ(kke::cjkRegionFor("ko-KR"), CjkRegion::Korean);
-    EXPECT_EQ(kke::cjkRegionFor("zh"), CjkRegion::SimplifiedChinese);
-    EXPECT_EQ(kke::cjkRegionFor("zh-CN"), CjkRegion::SimplifiedChinese);
-    EXPECT_EQ(kke::cjkRegionFor("zh-Hans"), CjkRegion::SimplifiedChinese);
-    EXPECT_EQ(kke::cjkRegionFor("zh-TW"), CjkRegion::TraditionalChinese);
-    EXPECT_EQ(kke::cjkRegionFor("zh-Hant"), CjkRegion::TraditionalChinese);
-    EXPECT_EQ(kke::cjkRegionFor("zh-HK"), CjkRegion::HongKong);
-    EXPECT_EQ(kke::cjkRegionFor("zh_MO"), CjkRegion::HongKong);
-    EXPECT_EQ(kke::cjkRegionFor("en"), CjkRegion::Japanese);
-    EXPECT_EQ(kke::cjkRegionFor("nl"), CjkRegion::Japanese);
-    EXPECT_EQ(kke::notoCjkFaceIndex(CjkRegion::Japanese), 0);
-    EXPECT_EQ(kke::notoCjkFaceIndex(CjkRegion::Korean), 1);
-    EXPECT_EQ(kke::notoCjkFaceIndex(CjkRegion::SimplifiedChinese), 2);
-    EXPECT_EQ(kke::notoCjkFaceIndex(CjkRegion::TraditionalChinese), 3);
-    EXPECT_EQ(kke::notoCjkFaceIndex(CjkRegion::HongKong), 4);
+    using khy::CjkRegion;
+    EXPECT_EQ(khy::cjkRegionFor("ja"), CjkRegion::Japanese);
+    EXPECT_EQ(khy::cjkRegionFor("ko"), CjkRegion::Korean);
+    EXPECT_EQ(khy::cjkRegionFor("ko-KR"), CjkRegion::Korean);
+    EXPECT_EQ(khy::cjkRegionFor("zh"), CjkRegion::SimplifiedChinese);
+    EXPECT_EQ(khy::cjkRegionFor("zh-CN"), CjkRegion::SimplifiedChinese);
+    EXPECT_EQ(khy::cjkRegionFor("zh-Hans"), CjkRegion::SimplifiedChinese);
+    EXPECT_EQ(khy::cjkRegionFor("zh-TW"), CjkRegion::TraditionalChinese);
+    EXPECT_EQ(khy::cjkRegionFor("zh-Hant"), CjkRegion::TraditionalChinese);
+    EXPECT_EQ(khy::cjkRegionFor("zh-HK"), CjkRegion::HongKong);
+    EXPECT_EQ(khy::cjkRegionFor("zh_MO"), CjkRegion::HongKong);
+    EXPECT_EQ(khy::cjkRegionFor("en"), CjkRegion::Japanese);
+    EXPECT_EQ(khy::cjkRegionFor("nl"), CjkRegion::Japanese);
+    EXPECT_EQ(khy::notoCjkFaceIndex(CjkRegion::Japanese), 0);
+    EXPECT_EQ(khy::notoCjkFaceIndex(CjkRegion::Korean), 1);
+    EXPECT_EQ(khy::notoCjkFaceIndex(CjkRegion::SimplifiedChinese), 2);
+    EXPECT_EQ(khy::notoCjkFaceIndex(CjkRegion::TraditionalChinese), 3);
+    EXPECT_EQ(khy::notoCjkFaceIndex(CjkRegion::HongKong), 4);
 }
 
 TEST(WorldFonts, EveryShippedScriptIsInTheRepoAndListedInOrder) {
-    const std::vector<kke::WorldFont> fonts = kke::worldFonts("en", fontsDir(), /*systemFonts=*/false);
-    const std::vector<std::string>& scripts = kke::shippedScripts();
+    const std::vector<khy::WorldFont> fonts = khy::worldFonts("en", fontsDir(), /*systemFonts=*/false);
+    const std::vector<std::string>& scripts = khy::shippedScripts();
     ASSERT_GE(fonts.size(), scripts.size());
     for (size_t i = 0; i < scripts.size(); ++i) {
         EXPECT_EQ(fonts[i].script, scripts[i]);
@@ -106,9 +106,9 @@ TEST(WorldFonts, EveryShippedScriptIsInTheRepoAndListedInOrder) {
 
 TEST(WorldFonts, TheShippedCjkCollectionIsPickedForTheLanguage) {
     const std::string dir = cjkFontsDir();
-    if (dir.empty()) GTEST_SKIP() << "NotoSansCJK-Regular.ttc not fetched (KKE_FETCH_CJK_FONT off or offline)";
+    if (dir.empty()) GTEST_SKIP() << "NotoSansCJK-Regular.ttc not fetched (KHY_FETCH_CJK_FONT off or offline)";
     for (const auto& [lang, face] : std::vector<std::pair<std::string, int>>{ { "ja", 0 }, { "ko", 1 }, { "zh-CN", 2 }, { "zh-TW", 3 }, { "zh-HK", 4 } }) {
-        const std::vector<kke::WorldFont> fonts = kke::worldFonts(lang, dir, false);
+        const std::vector<khy::WorldFont> fonts = khy::worldFonts(lang, dir, false);
         ASSERT_FALSE(fonts.empty());
         EXPECT_EQ(fonts.back().script, "CJK");
         EXPECT_EQ(fonts.back().faceIndex, face) << lang;
@@ -117,13 +117,13 @@ TEST(WorldFonts, TheShippedCjkCollectionIsPickedForTheLanguage) {
 }
 
 TEST(WorldFonts, MissingFolderGivesNothingWithoutSystemFonts) {
-    EXPECT_TRUE(kke::worldFonts("ja", "/nonexistent/fonts", false).empty());
+    EXPECT_TRUE(khy::worldFonts("ja", "/nonexistent/fonts", false).empty());
 }
 
 class ShapedText : public ::testing::Test {
 protected:
     static void SetUpTestSuite() {
-        s_engine = kke::ui::makeShapingFontEngine();
+        s_engine = khy::ui::makeShapingFontEngine();
         Rml::SetFontEngineInterface(s_engine.get());
         Rml::SetTextInputHandler(&s_composition);
         Rml::SetRenderInterface(&s_renderer);
@@ -133,11 +133,11 @@ protected:
         ASSERT_TRUE(Rml::LoadFontFace(fontsDir() + "/NotoColorEmoji.ttf", true));
         ASSERT_TRUE(Rml::LoadFontFace(fontsDir() + "/NotoSansArabic-Regular.ttf", true));
         std::set<std::string> loaded;
-        EXPECT_GE(kke::ui::loadWorldFonts("ja", loaded, fontsDir()), static_cast<int>(kke::shippedScripts().size()));
+        EXPECT_GE(khy::ui::loadWorldFonts("ja", loaded, fontsDir()), static_cast<int>(khy::shippedScripts().size()));
         const std::string cjk = cjkFontsDir();
-        s_haveCjk = !cjk.empty() && kke::ui::loadWorldFonts("ja", loaded, cjk) > 0;
+        s_haveCjk = !cjk.empty() && khy::ui::loadWorldFonts("ja", loaded, cjk) > 0;
         // Loading the same faces again adds nothing.
-        EXPECT_EQ(kke::ui::loadWorldFonts("ja", loaded, fontsDir()), 0);
+        EXPECT_EQ(khy::ui::loadWorldFonts("ja", loaded, fontsDir()), 0);
         s_face = s_engine->GetFontFaceHandle("noto sans", Rml::Style::FontStyle::Normal, Rml::Style::FontWeight::Normal, kSize);
         ASSERT_NE(s_face, 0u);
         s_effects = s_engine->PrepareFontEffects(s_face, {});
@@ -179,7 +179,7 @@ protected:
     static inline std::unique_ptr<Rml::RenderManager> s_render;
     static inline CapturingSystem s_system;
     static inline std::unique_ptr<Rml::FontEngineInterface> s_engine;
-    static inline kke::ui::TextComposition s_composition;
+    static inline khy::ui::TextComposition s_composition;
     static inline Rml::FontFaceHandle s_face = 0;
     static inline Rml::FontEffectsHandle s_effects = 0;
     static inline bool s_haveCjk = false;
@@ -228,8 +228,8 @@ TEST_F(ShapedText, MixedScriptsRunLeftToRightWithoutOverlap) {
 }
 
 TEST_F(ShapedText, ArabicArrivesInDisplayOrderAndIsNotReversedAgain) {
-    // kke::bidi already joined the letters and put them in visual order; the engine must keep that order.
-    const std::string shown = kke::bidi::display("مرحبا"); // مرحبا
+    // khy::bidi already joined the letters and put them in visual order; the engine must keep that order.
+    const std::string shown = khy::bidi::display("مرحبا"); // مرحبا
     const Glyphs g = shape(shown);
     ASSERT_EQ(g.lefts.size(), 5u);
     EXPECT_GT(g.width, 0);
@@ -243,10 +243,10 @@ TEST_F(ShapedText, ArabicArrivesInDisplayOrderAndIsNotReversedAgain) {
 TEST_F(ShapedText, ArabicLettersThatMeetOnlyInDisplayOrderAreNotJoinedAgain) {
     // بالعالم: alef then lam, logically; reversed for display they read lam, alef, which a font
     // would turn into the lam-alef ligature if it shaped the display string again.
-    const std::string shown = kke::bidi::display("\u0645\u0631\u062D\u0628\u0627 \u0628\u0627\u0644\u0639\u0627\u0644\u0645\u060C \u0627\u0644\u0644\u063A\u0629");
+    const std::string shown = khy::bidi::display("\u0645\u0631\u062D\u0628\u0627 \u0628\u0627\u0644\u0639\u0627\u0644\u0645\u060C \u0627\u0644\u0644\u063A\u0629");
     // Each letter drawn as it stands (some fonts draw a letter's dots as a glyph of their own).
     size_t alone = 0;
-    for (char32_t c : kke::bidi::decode(shown)) {
+    for (char32_t c : khy::bidi::decode(shown)) {
         std::string one;
         if (c < 0x80) one = std::string(1, char(c));
         else if (c < 0x800) one = { char(0xC0 | (c >> 6)), char(0x80 | (c & 0x3F)) };

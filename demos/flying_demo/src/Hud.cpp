@@ -6,12 +6,12 @@
 
 #include "FlyingModule.h"
 
-#include "kke/Log.h"
-#include "kke/Viewports.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/LobbyModule.h"
-#include "kke/modules/NetModule.h"
-#include "kke/ui/Page.h"
+#include "khy/Log.h"
+#include "khy/Viewports.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/LobbyModule.h"
+#include "khy/modules/NetModule.h"
+#include "khy/ui/Page.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <algorithm>
@@ -20,7 +20,7 @@
 
 namespace flying {
 
-namespace ui = kke::ui;
+namespace ui = khy::ui;
 
 namespace {
 
@@ -122,7 +122,7 @@ void FlyingModule::buildHud() {
     for (const char* name : { "banner", "sub", "hint", "flash", "clock", "art_status", "pause_title", "pause_hint" }) m_hudPage->declare(name, std::string());
     for (const char* name : { "flying", "results", "paused", "has_standings", "has_devices" }) m_hudPage->declare(name, false);
     if (!m_hudPage->load("ui/flying_hud.rml")) {
-        kke::log::get(name())->warn("HUD: could not load ui/flying_hud.rml");
+        khy::log::get(name())->warn("HUD: could not load ui/flying_hud.rml");
         return;
     }
     m_hudPage->show();
@@ -145,7 +145,7 @@ void FlyingModule::updateHud(float) {
     for (const Pilot& p : m_pilots)
         if (p.seat >= 0 && !p.remote) players.push_back(&p);
     std::sort(players.begin(), players.end(), [](const Pilot* a, const Pilot* b) { return a->player < b->player; });
-    const std::vector<kke::ViewRect> rects = kke::splitScreen(std::max(1, static_cast<int>(players.size())), true);
+    const std::vector<khy::ViewRect> rects = khy::splitScreen(std::max(1, static_cast<int>(players.size())), true);
     int winW = 1, winH = 1;
     m_app->window().getFramebufferSize(winW, winH);
     const int n = static_cast<int>(m_rings.size());
@@ -205,8 +205,8 @@ void FlyingModule::updateHud(float) {
         h.hurt = p.health < 35.0f;
         // Dogfight: the gun sight, where the nose points 250 m out, as this
         // player's camera sees it.
-        const kke::ViewRect& view = rects[std::min(i, rects.size() - 1)];
-        const kke::Camera& cam = p.camera;
+        const khy::ViewRect& view = rects[std::min(i, rects.size() - 1)];
+        const khy::Camera& cam = p.camera;
         const float aspect = (static_cast<float>(winW) * view.w) / std::max(1.0f, static_cast<float>(winH) * view.h);
         const glm::mat4 vp = glm::perspective(glm::radians(cam.fovDegrees), aspect, cam.nearPlane, cam.farPlane) * glm::lookAt(cam.position, cam.target, cam.up);
         // The other planes in view, near enough to matter: a name over each,
@@ -247,7 +247,7 @@ void FlyingModule::updateHud(float) {
         h.trick = p.trickTime > 0.0f ? p.trick : std::string();
         h.device = deviceName(p.seat);
         h.accent = hexColour(p.tint);
-        const kke::ViewRect& v = rects[std::min(i, rects.size() - 1)];
+        const khy::ViewRect& v = rects[std::min(i, rects.size() - 1)];
         h.x = percent(v.x);
         h.y = percent(v.y);
         h.w = percent(v.w);

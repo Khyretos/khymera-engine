@@ -2,29 +2,29 @@
 
 #include "Ships.h"
 
-#include "kke/CameraRig.h"
-#include "kke/Capabilities.h"
-#include "kke/FloatingBodies.h"
-#include "kke/Module.h"
-#include "kke/Ocean.h"
-#include "kke/OceanRenderer.h"
-#include "kke/ParticleEffects.h"
-#include "kke/SphereImpostors.h"
-#include "kke/modules/ModelModule.h"
+#include "khy/CameraRig.h"
+#include "khy/Capabilities.h"
+#include "khy/FloatingBodies.h"
+#include "khy/Module.h"
+#include "khy/Ocean.h"
+#include "khy/OceanRenderer.h"
+#include "khy/ParticleEffects.h"
+#include "khy/SphereImpostors.h"
+#include "khy/modules/ModelModule.h"
 
 #include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 class LobbyModule;
 class PhysicsModule;
 class NetModule;
 namespace net { struct GameEventMsg; }
 }
 
-namespace kke_sea {
+namespace khy_sea {
 
 // What the voyage is for (the start menu's Mode row, m_mode).
 inline constexpr int kModeBattle = 0;  // enemy ships fight back
@@ -39,24 +39,24 @@ inline constexpr int kModeFree = 2;    // just sailing
 // ships. Throw things overboard and density decides whether they float.
 // A friend can sail alongside online (each gets their own ship).
 //
-// Built from kke::OceanWaves (the sea), kke::FloatingBodies (buoyancy,
-// every hull, mast, splinter and crate), kke::ParticleEffects (smoke,
-// spray, wakes, fire), kke::ModelModule (the Synty ships, dented per
-// ship), kke::CameraRig (the chase camera) and kke::NetModule.
-class SeaDemoModule : public kke::Module, public kke::ISettingsListener {
+// Built from khy::OceanWaves (the sea), khy::FloatingBodies (buoyancy,
+// every hull, mast, splinter and crate), khy::ParticleEffects (smoke,
+// spray, wakes, fire), khy::ModelModule (the Synty ships, dented per
+// ship), khy::CameraRig (the chase camera) and khy::NetModule.
+class SeaDemoModule : public khy::Module, public khy::ISettingsListener {
 public:
     SeaDemoModule();
     ~SeaDemoModule() override;
     const char* name() const override { return "SeaDemo"; }
     bool drawsOnGlTier() const override { return true; } // its drawing goes through the RHI the GL tier runs
-    void init(kke::Application& app) override;
-    void fixedUpdate(const kke::FixedUpdateContext& ctx) override;
-    void update(const kke::UpdateContext& ctx) override;
-    void render(const kke::RenderContext& ctx) override;
-    void renderTranslucent(const kke::RenderContext& ctx) override;
-    void renderShadow(const kke::ShadowRenderContext& ctx) override;
+    void init(khy::Application& app) override;
+    void fixedUpdate(const khy::FixedUpdateContext& ctx) override;
+    void update(const khy::UpdateContext& ctx) override;
+    void render(const khy::RenderContext& ctx) override;
+    void renderTranslucent(const khy::RenderContext& ctx) override;
+    void renderShadow(const khy::ShadowRenderContext& ctx) override;
     void shutdown() override;
-    void onSettingsChanged(const kke::EngineSettings& settings) override;
+    void onSettingsChanged(const khy::EngineSettings& settings) override;
 
     struct Kind { const char* name; float density; glm::vec3 halfExtents; glm::vec3 color; };
 
@@ -82,8 +82,8 @@ public:
         float reload[2] = { 0.0f, 0.0f }; // port, starboard: s until loaded
         std::vector<bool> mastUp;
         std::vector<float> mastHealth;
-        std::vector<kke::ModelModule::InstanceId> instances; // one per art part (Synty)
-        kke::ModelModule::InstanceId flag = 0;
+        std::vector<khy::ModelModule::InstanceId> instances; // one per art part (Synty)
+        khy::ModelModule::InstanceId flag = 0;
         // Dents (Synty hull), model space, per hull mesh.
         std::vector<std::vector<glm::vec3>> dented, dentedNormals;
         bool dentsChanged = false;
@@ -111,7 +111,7 @@ public:
         int ship = -1;             // index into m_ships
         int cls = 3;               // the ship class they sail
         std::string name;
-        kke::CameraRig rig;
+        khy::CameraRig rig;
         float zoom = 1.0f;
         float lookIdle = 0.0f;     // s since they last turned the camera
         bool aiming = false;
@@ -121,7 +121,7 @@ public:
         float sailInput = 0.0f;    // last sail axis value (edge detection)
         float respawn = -1.0f;     // s until back after sinking
         int sunk = 0, lost = 0;
-        kke::Camera camera;
+        khy::Camera camera;
     };
 
     struct Ball {
@@ -184,7 +184,7 @@ private:
     // World.cpp
     void buildWorld();
     void keepOffIslands();
-    void drawWorld(const kke::RenderContext& ctx);
+    void drawWorld(const khy::RenderContext& ctx);
     // The fort (FEMFX builds): wooden walls that splinter along the grain.
     void buildFort();
     bool fortHit(const Ball& b, const glm::vec3& from, const glm::vec3& to);
@@ -194,22 +194,22 @@ private:
     void setupNet();
     void sendNet();
     void receiveNet();
-    void onNetEvent(const kke::net::GameEventMsg& e);
+    void onNetEvent(const khy::net::GameEventMsg& e);
     void sendShot(const glm::vec3& pos, const glm::vec3& vel, float mass);
     void sendHit(int victimNetId, const glm::vec3& shipPoint, const glm::vec3& shipDir, float amount);
 
-    kke::Application* m_app = nullptr;
-    kke::ModelModule* m_models = nullptr;
-    kke::NetModule* m_net = nullptr;
+    khy::Application* m_app = nullptr;
+    khy::ModelModule* m_models = nullptr;
+    khy::NetModule* m_net = nullptr;
     ShipArtLibrary m_library;
-    kke::OceanWaves m_waves;
-    kke::FloatingBodies m_bodies;
-    std::unique_ptr<kke::OceanRenderer> m_ocean;
-    std::unique_ptr<kke::SphereImpostorRenderer> m_spheres;
-    std::unique_ptr<kke::ParticleEffects> m_fx;
-    std::vector<std::unique_ptr<kke::DynamicMeshRenderer>> m_kindMeshes; // unit box per throwable kind
-    std::unique_ptr<kke::DynamicMeshRenderer> m_plankMesh, m_mastMesh;
-    std::vector<kke::SphereImpostorRenderer::Sphere> m_sphereScratch;
+    khy::OceanWaves m_waves;
+    khy::FloatingBodies m_bodies;
+    std::unique_ptr<khy::OceanRenderer> m_ocean;
+    std::unique_ptr<khy::SphereImpostorRenderer> m_spheres;
+    std::unique_ptr<khy::ParticleEffects> m_fx;
+    std::vector<std::unique_ptr<khy::DynamicMeshRenderer>> m_kindMeshes; // unit box per throwable kind
+    std::unique_ptr<khy::DynamicMeshRenderer> m_plankMesh, m_mastMesh;
+    std::vector<khy::SphereImpostorRenderer::Sphere> m_sphereScratch;
 
     std::vector<Ship> m_ships;
     std::vector<Ball> m_balls;
@@ -224,7 +224,7 @@ private:
         int kind = 0;              // thrown: kKinds index; mast: ship class
         int mast = -1;             // a broken mast: which one of its class
         float life = 0.0f;         // s left (splinters and masts fade out)
-        std::vector<kke::ModelModule::InstanceId> instances; // a broken Synty mast and its sails
+        std::vector<khy::ModelModule::InstanceId> instances; // a broken Synty mast and its sails
         glm::mat4 artOffset{1.0f}; // body space -> ship space of the mast art
     };
     std::vector<Floater> m_floaters;
@@ -236,10 +236,10 @@ private:
     // The world: islands (circles ships can't sail into), props.
     struct Island { glm::vec3 center{0.0f}; float radius = 10.0f; };
     std::vector<Island> m_islands;
-    std::vector<kke::ModelModule::InstanceId> m_worldInstances;
-    std::unique_ptr<kke::DynamicMeshRenderer> m_islandMesh; // no pack: a sandy mound
+    std::vector<khy::ModelModule::InstanceId> m_worldInstances;
+    std::unique_ptr<khy::DynamicMeshRenderer> m_islandMesh; // no pack: a sandy mound
     std::vector<glm::mat4> m_islandBoxes;
-    kke::PhysicsModule* m_physics = nullptr; // FEMFX (null in a build without it)
+    khy::PhysicsModule* m_physics = nullptr; // FEMFX (null in a build without it)
     glm::vec3 m_fortCenter{0.0f};
     float m_fortFacing = 0.0f;               // radians: the walls face the open sea this way
     glm::vec3 m_fortOut{0.0f, 0.0f, 1.0f};   // the palisade's axis-aligned outward normal (buildFort)
@@ -249,9 +249,9 @@ private:
 
     // People at this screen.
     std::vector<Captain> m_captains;
-    kke::LobbyModule* m_lobby = nullptr;
+    khy::LobbyModule* m_lobby = nullptr;
     bool m_started = false;        // past the lobby
-    bool m_shotFired = false;      // KKE_SEA_SHOT=broadside has fired
+    bool m_shotFired = false;      // KHY_SEA_SHOT=broadside has fired
     float m_lookSpeed = 1.0f;
     bool m_invertY = false;
 
@@ -279,4 +279,4 @@ private:
     std::vector<uint8_t> m_lastRoster;
 };
 
-} // namespace kke_sea
+} // namespace khy_sea

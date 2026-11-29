@@ -1,5 +1,5 @@
-// Credit: see kke/AsepriteFile.h.
-#include "kke/AsepriteFile.h"
+// Credit: see khy/AsepriteFile.h.
+#include "khy/AsepriteFile.h"
 
 #include <stb_image.h> // its zlib decoder (stbi_zlib_decode_buffer), for compressed cels
 
@@ -8,7 +8,7 @@
 #include <cstddef>
 #include <optional>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -347,4 +347,4 @@ std::vector<uint8_t> asepriteSheet(const AsepriteFile& file, int columns, int& s
     return sheet;
 }
 
-} // namespace kke
+} // namespace khy

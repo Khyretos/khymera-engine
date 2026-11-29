@@ -48,8 +48,8 @@ Cloud, the worst `Scripts.update` frame during a new layout: 13 ms before,
 
 ## How to check it
 
-`./kke_tests --gtest_filter='RigidWorld.ManyBodiesGoInOneCall'`, then on the
-PC `KKE_OPTION_AUTO=3 KKE_OPTION_HITCHES=1 ./wfc_demo` in real time: no
+`./khy_tests --gtest_filter='RigidWorld.ManyBodiesGoInOneCall'`, then on the
+PC `KHY_OPTION_AUTO=3 KHY_OPTION_HITCHES=1 ./wfc_demo` in real time: no
 `wfc hitch:` line naming Scripts.update.
 
 ## Lesson

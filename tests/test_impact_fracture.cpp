@@ -1,11 +1,11 @@
 // Real fracture: pieces cut where a thing is hit (task 144,
-// kke/ImpactFracture.h, RigidBreakables::Options::fracture,
+// khy/ImpactFracture.h, RigidBreakables::Options::fracture,
 // StructureOptions::exact; docs/BREAKABLES.md "Real fracture").
-#include "kke/ImpactFracture.h"
-#include "kke/Profiler.h"
-#include "kke/RigidBreakables.h"
-#include "kke/RigidFracture.h"
-#include "kke/RigidWorld.h"
+#include "khy/ImpactFracture.h"
+#include "khy/Profiler.h"
+#include "khy/RigidBreakables.h"
+#include "khy/RigidFracture.h"
+#include "khy/RigidWorld.h"
 
 #include <gtest/gtest.h>
 
@@ -17,24 +17,24 @@
 
 namespace {
 
-kke::RigidWorld::Settings threads(int n) {
-    kke::RigidWorld::Settings s;
+khy::RigidWorld::Settings threads(int n) {
+    khy::RigidWorld::Settings s;
     s.threads = n;
     return s;
 }
 
-void ground(kke::RigidWorld& w) {
-    kke::RigidWorld::BodyDesc g;
-    g.shape = kke::RigidWorld::Shape::Box;
-    g.motion = kke::RigidWorld::Motion::Static;
+void ground(khy::RigidWorld& w) {
+    khy::RigidWorld::BodyDesc g;
+    g.shape = khy::RigidWorld::Shape::Box;
+    g.motion = khy::RigidWorld::Motion::Static;
     g.halfExtents = glm::vec3(50.0f, 0.5f, 50.0f);
     g.position = glm::vec3(0.0f, -0.5f, 0.0f);
     w.add(g);
 }
 
-kke::RigidWorld::BodyId ball(kke::RigidWorld& w, const glm::vec3& at, const glm::vec3& v, float mass) {
-    kke::RigidWorld::BodyDesc d;
-    d.shape = kke::RigidWorld::Shape::Sphere;
+khy::RigidWorld::BodyId ball(khy::RigidWorld& w, const glm::vec3& at, const glm::vec3& v, float mass) {
+    khy::RigidWorld::BodyDesc d;
+    d.shape = khy::RigidWorld::Shape::Sphere;
     d.radius = 0.12f;
     d.position = at;
     d.velocity = v;
@@ -42,16 +42,16 @@ kke::RigidWorld::BodyId ball(kke::RigidWorld& w, const glm::vec3& at, const glm:
     return w.add(d);
 }
 
-float sumVolume(const std::vector<kke::ConvexSolid>& pieces) {
+float sumVolume(const std::vector<khy::ConvexSolid>& pieces) {
     float v = 0.0f;
-    for (const kke::ConvexSolid& s : pieces) v += s.volume();
+    for (const khy::ConvexSolid& s : pieces) v += s.volume();
     return v;
 }
 
 // Every corner of a solid behind every one of its faces' planes.
-bool convex(const kke::ConvexSolid& s) {
+bool convex(const khy::ConvexSolid& s) {
     const std::vector<glm::vec3> pts = s.corners();
-    for (const kke::ConvexPolygon& f : s.faces) {
+    for (const khy::ConvexPolygon& f : s.faces) {
         const glm::vec3 n = glm::normalize(glm::cross(f.corners[1] - f.corners[0], f.corners[2] - f.corners[0]));
         for (const glm::vec3& p : pts)
             if (glm::dot(n, p - f.corners[0]) > 1e-4f) return false;
@@ -59,26 +59,26 @@ bool convex(const kke::ConvexSolid& s) {
     return true;
 }
 
-kke::RigidFracture::Material mat(const char* name) {
-    kke::RigidFracture::Material m;
-    EXPECT_TRUE(kke::structureMaterial(name, m)) << name;
+khy::RigidFracture::Material mat(const char* name) {
+    khy::RigidFracture::Material m;
+    EXPECT_TRUE(khy::structureMaterial(name, m)) << name;
     return m;
 }
 
 // A brick wall 2 x 1.5 x 0.25 m, cut exactly into pieces about `chunk` wide.
-kke::RigidFracture wall(float chunk, uint32_t seed, bool exact = true) {
-    kke::StructurePart p;
+khy::RigidFracture wall(float chunk, uint32_t seed, bool exact = true) {
+    khy::StructurePart p;
     p.size = glm::vec3(2.0f, 1.5f, 0.25f);
     p.centre = glm::vec3(0.0f, 0.75f, 0.0f);
     p.chunk = chunk;
     p.seed = seed;
-    kke::StructureOptions so;
+    khy::StructureOptions so;
     so.exact = exact;
-    return kke::makeStructure({ p }, { mat("brick") }, so);
+    return khy::makeStructure({ p }, { mat("brick") }, so);
 }
 
-float presentVolume(const kke::RigidBreakables& br, kke::RigidBreakables::ObjectId id) {
-    const kke::RigidFracture* f = br.fracture(id);
+float presentVolume(const khy::RigidBreakables& br, khy::RigidBreakables::ObjectId id) {
+    const khy::RigidFracture* f = br.fracture(id);
     float v = 0.0f;
     for (uint32_t c = 0; c < f->chunks.size(); ++c)
         if (br.chunkPresent(id, c)) v += f->chunks[c].volume;
@@ -88,28 +88,28 @@ float presentVolume(const kke::RigidBreakables& br, kke::RigidBreakables::Object
 } // namespace
 
 TEST(ImpactFracture, ClippingABoxKeepsItsVolumeAndClosesTheCut) {
-    const kke::ConvexSolid box = kke::boxSolid(glm::vec3(-1.0f), glm::vec3(1.0f), 7);
+    const khy::ConvexSolid box = khy::boxSolid(glm::vec3(-1.0f), glm::vec3(1.0f), 7);
     EXPECT_NEAR(box.volume(), 8.0f, 1e-5f);
     const glm::vec3 n = glm::normalize(glm::vec3(1.0f, 0.3f, -0.2f));
-    const kke::ConvexSolid a = kke::clipSolid(box, n, 0.1f, 9), b = kke::clipSolid(box, -n, -0.1f, 9);
+    const khy::ConvexSolid a = khy::clipSolid(box, n, 0.1f, 9), b = khy::clipSolid(box, -n, -0.1f, 9);
     EXPECT_NEAR(a.volume() + b.volume(), 8.0f, 1e-4f);
     EXPECT_TRUE(convex(a));
     EXPECT_TRUE(convex(b));
     // Exactly one new face, the cut, on each side, as big on both.
     float capA = 0.0f, capB = 0.0f;
-    for (const kke::ConvexPolygon& f : a.faces) capA += f.tag == 9 ? kke::polygonArea(f.corners) : 0.0f;
-    for (const kke::ConvexPolygon& f : b.faces) capB += f.tag == 9 ? kke::polygonArea(f.corners) : 0.0f;
+    for (const khy::ConvexPolygon& f : a.faces) capA += f.tag == 9 ? khy::polygonArea(f.corners) : 0.0f;
+    for (const khy::ConvexPolygon& f : b.faces) capB += f.tag == 9 ? khy::polygonArea(f.corners) : 0.0f;
     EXPECT_GT(capA, 3.9f);
     EXPECT_NEAR(capA, capB, 1e-4f);
     // A plane that misses it leaves it alone.
-    EXPECT_EQ(kke::clipSolid(box, n, 5.0f, 9).faces.size(), box.faces.size());
-    EXPECT_TRUE(kke::clipSolid(box, n, -5.0f, 9).empty());
+    EXPECT_EQ(khy::clipSolid(box, n, 5.0f, 9).faces.size(), box.faces.size());
+    EXPECT_TRUE(khy::clipSolid(box, n, -5.0f, 9).empty());
 }
 
 TEST(ImpactFracture, ShardsAreSmallAtTheHitAndGrowAwayFromIt) {
-    const kke::ConvexSolid slab = kke::boxSolid(glm::vec3(-1.0f, -0.75f, -0.125f), glm::vec3(1.0f, 0.75f, 0.125f));
+    const khy::ConvexSolid slab = khy::boxSolid(glm::vec3(-1.0f, -0.75f, -0.125f), glm::vec3(1.0f, 0.75f, 0.125f));
     for (uint32_t seed = 1; seed <= 5; ++seed) {
-        kke::ImpactPatternOptions o;
+        khy::ImpactPatternOptions o;
         o.smallest = 0.04f;
         o.reach = 0.3f;
         o.extent = 1.0f;
@@ -117,13 +117,13 @@ TEST(ImpactFracture, ShardsAreSmallAtTheHitAndGrowAwayFromIt) {
         o.direction = glm::vec3(0.0f, 0.0f, -1.0f);
         o.seed = seed;
         const glm::vec3 hit(0.1f * float(seed) - 0.3f, 0.2f, 0.125f);
-        const kke::ImpactPattern p = kke::makeImpactPattern(hit, o);
-        const kke::ImpactCut cut = kke::cutWithPattern(slab, p);
+        const khy::ImpactPattern p = khy::makeImpactPattern(hit, o);
+        const khy::ImpactCut cut = khy::cutWithPattern(slab, p);
         ASSERT_GT(cut.pieces.size(), 12u) << "seed " << seed;
         EXPECT_NEAR(sumVolume(cut.pieces), slab.volume(), 1e-4f) << "seed " << seed;
         float nearV = 0.0f, farV = 0.0f;
         int nearN = 0, farN = 0;
-        for (const kke::ConvexSolid& s : cut.pieces) {
+        for (const khy::ConvexSolid& s : cut.pieces) {
             EXPECT_TRUE(convex(s));
             const float d = glm::length(s.centre() - hit);
             if (d < 0.2f) {
@@ -141,21 +141,21 @@ TEST(ImpactFracture, ShardsAreSmallAtTheHitAndGrowAwayFromIt) {
 }
 
 TEST(ImpactFracture, GlassBreaksInASpiderWebAroundTheHit) {
-    const kke::ConvexSolid pane = kke::boxSolid(glm::vec3(-0.6f, -0.6f, -0.004f), glm::vec3(0.6f, 0.6f, 0.004f));
-    kke::ImpactPatternOptions o;
-    o.kind = kke::ImpactPatternKind::Web;
+    const khy::ConvexSolid pane = khy::boxSolid(glm::vec3(-0.6f, -0.6f, -0.004f), glm::vec3(0.6f, 0.6f, 0.004f));
+    khy::ImpactPatternOptions o;
+    o.kind = khy::ImpactPatternKind::Web;
     o.smallest = 0.03f;
     o.reach = 0.2f;
     o.extent = 1.0f;
     o.direction = glm::vec3(0.0f, 0.0f, -1.0f);
-    const kke::ImpactPattern p = kke::makeImpactPattern(glm::vec3(0.0f, 0.0f, 0.004f), o);
-    const kke::ImpactCut cut = kke::cutWithPattern(pane, p);
+    const khy::ImpactPattern p = khy::makeImpactPattern(glm::vec3(0.0f, 0.0f, 0.004f), o);
+    const khy::ImpactCut cut = khy::cutWithPattern(pane, p);
     ASSERT_GE(p.spokes.size(), 6u);
     EXPECT_GE(cut.pieces.size(), p.spokes.size() * 3);
     EXPECT_NEAR(sumVolume(cut.pieces), pane.volume(), 1e-6f);
     // Every piece goes through the whole thickness and is a wedge (longer
     // radially than it is wide at the middle ring).
-    for (const kke::ConvexSolid& s : cut.pieces) {
+    for (const khy::ConvexSolid& s : cut.pieces) {
         glm::vec3 lo, hi;
         s.bounds(lo, hi);
         EXPECT_NEAR(hi.z - lo.z, 0.008f, 1e-5f);
@@ -164,19 +164,19 @@ TEST(ImpactFracture, GlassBreaksInASpiderWebAroundTheHit) {
 }
 
 TEST(ImpactFracture, WoodSplintersRunAlongTheGrain) {
-    const kke::ConvexSolid plank = kke::boxSolid(glm::vec3(-1.0f, -0.1f, -0.02f), glm::vec3(1.0f, 0.1f, 0.02f));
-    kke::ImpactPatternOptions o;
-    o.kind = kke::ImpactPatternKind::Splinters;
+    const khy::ConvexSolid plank = khy::boxSolid(glm::vec3(-1.0f, -0.1f, -0.02f), glm::vec3(1.0f, 0.1f, 0.02f));
+    khy::ImpactPatternOptions o;
+    o.kind = khy::ImpactPatternKind::Splinters;
     o.smallest = 0.03f;
     o.reach = 0.25f;
     o.extent = 0.8f;
     o.grain = glm::vec3(1.0f, 0.0f, 0.0f);
     o.stretch = 3.0f;
     o.direction = glm::vec3(0.0f, 0.0f, -1.0f);
-    const kke::ImpactCut cut = kke::cutWithPattern(plank, kke::makeImpactPattern(glm::vec3(0.0f, 0.0f, 0.02f), o));
+    const khy::ImpactCut cut = khy::cutWithPattern(plank, khy::makeImpactPattern(glm::vec3(0.0f, 0.0f, 0.02f), o));
     ASSERT_GT(cut.pieces.size(), 4u);
     float along = 0.0f, across = 0.0f;
-    for (const kke::ConvexSolid& s : cut.pieces) {
+    for (const khy::ConvexSolid& s : cut.pieces) {
         glm::vec3 lo, hi;
         s.bounds(lo, hi);
         if (hi.x - lo.x > 1.5f) continue; // the ends, cut off long
@@ -188,23 +188,23 @@ TEST(ImpactFracture, WoodSplintersRunAlongTheGrain) {
 
 TEST(ImpactFracture, APieceInsideOneCellIsNotCut) {
     // Müller's welding: a small piece far from the hit lies in one cell.
-    const kke::ConvexSolid small = kke::boxSolid(glm::vec3(2.0f), glm::vec3(2.05f));
-    kke::ImpactPatternOptions o;
+    const khy::ConvexSolid small = khy::boxSolid(glm::vec3(2.0f), glm::vec3(2.05f));
+    khy::ImpactPatternOptions o;
     o.extent = 0.5f;
-    const kke::ImpactCut cut = kke::cutWithPattern(small, kke::makeImpactPattern(glm::vec3(0.0f), o));
+    const khy::ImpactCut cut = khy::cutWithPattern(small, khy::makeImpactPattern(glm::vec3(0.0f), o));
     ASSERT_EQ(cut.pieces.size(), 1u);
     EXPECT_NEAR(cut.pieces[0].volume(), small.volume(), 1e-9f);
 }
 
 TEST(ImpactFracture, HarderHitsMakeBiggerCratersAndToughStuffSmallerOnes) {
     // A 20 kg steel ball on brick: contact time well under a millisecond.
-    const float t = kke::hertzContactTime(15e9f, 0.2f, 200e9f, 0.3f, 20.0f, 0.12f, 15.0f);
+    const float t = khy::hertzContactTime(15e9f, 0.2f, 200e9f, 0.3f, 20.0f, 0.12f, 15.0f);
     EXPECT_GT(t, 1e-4f);
     EXPECT_LT(t, 3e-3f);
-    EXPECT_LT(kke::hertzContactTime(15e9f, 0.2f, 200e9f, 0.3f, 20.0f, 0.12f, 30.0f), t); // faster: shorter
-    const float slow = kke::impactReach(150.0f, t, 0.4e6f, 0.5f * 150.0f * 7.5f, 1.5e6f);
-    const float fast = kke::impactReach(300.0f, t, 0.4e6f, 0.5f * 300.0f * 15.0f, 1.5e6f);
-    const float tough = kke::impactReach(300.0f, t, 1.0e6f, 0.5f * 300.0f * 15.0f, 4.0e6f);
+    EXPECT_LT(khy::hertzContactTime(15e9f, 0.2f, 200e9f, 0.3f, 20.0f, 0.12f, 30.0f), t); // faster: shorter
+    const float slow = khy::impactReach(150.0f, t, 0.4e6f, 0.5f * 150.0f * 7.5f, 1.5e6f);
+    const float fast = khy::impactReach(300.0f, t, 0.4e6f, 0.5f * 300.0f * 15.0f, 1.5e6f);
+    const float tough = khy::impactReach(300.0f, t, 1.0e6f, 0.5f * 300.0f * 15.0f, 4.0e6f);
     EXPECT_GT(fast, slow);
     EXPECT_LT(tough, fast);
     EXPECT_GT(fast, 0.04f);
@@ -215,27 +215,27 @@ TEST(ImpactFracture, LargestPrincipalFindsTheTension) {
     const glm::vec3 axis = glm::normalize(glm::vec3(1.0f, 2.0f, -0.5f));
     const glm::mat3 s = 5.0f * glm::outerProduct(axis, axis) + 0.5f * glm::mat3(1.0f);
     float v = 0.0f;
-    const glm::vec3 e = kke::largestPrincipal(s, &v);
+    const glm::vec3 e = khy::largestPrincipal(s, &v);
     EXPECT_NEAR(std::fabs(glm::dot(e, axis)), 1.0f, 1e-4f);
     EXPECT_NEAR(v, 5.5f, 1e-3f);
 }
 
 TEST(Structure, ExactPiecesFillTheBoxAndAreBondedWhereTheyTouch) {
     for (uint32_t seed = 1; seed <= 4; ++seed) {
-        const kke::RigidFracture f = wall(0.3f, seed);
+        const khy::RigidFracture f = wall(0.3f, seed);
         ASSERT_GT(f.chunks.size(), 20u);
         float vol = 0.0f, crack = 0.0f, bonded = 0.0f;
-        for (const kke::RigidFracture::Chunk& c : f.chunks) {
+        for (const khy::RigidFracture::Chunk& c : f.chunks) {
             vol += c.volume;
             for (size_t t = 0; t + 2 < c.crackFaces.size(); t += 3)
                 crack += 0.5f * glm::length(glm::cross(c.crackFaces[t + 1] - c.crackFaces[t], c.crackFaces[t + 2] - c.crackFaces[t]));
         }
-        for (const kke::RigidFracture::Bond& b : f.bonds) bonded += b.area;
+        for (const khy::RigidFracture::Bond& b : f.bonds) bonded += b.area;
         EXPECT_NEAR(vol, 2.0f * 1.5f * 0.25f, 1e-4f);
         // Each crack face is on both pieces it divides; each bond once.
         EXPECT_NEAR(crack, 2.0f * bonded, 1e-3f) << "seed " << seed;
         // A bond's two pieces lie on either side of it (no piece reaches into its neighbour).
-        for (const kke::RigidFracture::Bond& b : f.bonds) {
+        for (const khy::RigidFracture::Bond& b : f.bonds) {
             for (const glm::vec3& p : f.chunks[b.a].hull) EXPECT_LE(glm::dot(b.normal, p - b.centre), 1e-4f);
             for (const glm::vec3& p : f.chunks[b.b].hull) EXPECT_GE(glm::dot(b.normal, p - b.centre), -1e-4f);
         }
@@ -244,18 +244,18 @@ TEST(Structure, ExactPiecesFillTheBoxAndAreBondedWhereTheyTouch) {
 
 TEST(Structure, ExactBoxesAreBondedByTheFaceTheyShare) {
     // Two boxes stacked, each cut: what bonds them is their whole shared face.
-    std::vector<kke::StructurePart> parts(2);
+    std::vector<khy::StructurePart> parts(2);
     parts[0].size = glm::vec3(1.0f, 0.5f, 0.4f);
     parts[0].centre = glm::vec3(0.0f, 0.25f, 0.0f);
     parts[0].chunk = 0.25f;
     parts[1] = parts[0];
     parts[1].centre.y = 0.75f;
     parts[1].seed = 9;
-    kke::StructureOptions so;
+    khy::StructureOptions so;
     so.exact = true;
-    const kke::RigidFracture f = kke::makeStructure(parts, { mat("stone") }, so);
+    const khy::RigidFracture f = khy::makeStructure(parts, { mat("stone") }, so);
     float between = 0.0f;
-    for (const kke::RigidFracture::Bond& b : f.bonds)
+    for (const khy::RigidFracture::Bond& b : f.bonds)
         if (std::fabs(b.centre.y - 0.5f) < 1e-3f && std::fabs(b.normal.y) > 0.99f) between += b.area;
     EXPECT_NEAR(between, 0.4f, 2e-3f);
 }
@@ -272,14 +272,14 @@ TEST(RigidBreakables, ABallCutsTheWallWhereItHits) {
     const Way ways[] = { { 7.0f, { 0.0f, 0.9f }, 0 }, { 8.0f, { 0.3f, 0.7f }, 0 }, { 6.5f, { -0.4f, 1.0f }, 3 }, { 9.0f, { 0.1f, 0.5f }, 3 },
                          { 7.5f, { -0.2f, 1.2f }, 0 } };
     for (const Way& way : ways) {
-        kke::RigidWorld w(threads(way.threads));
+        khy::RigidWorld w(threads(way.threads));
         ground(w);
-        kke::RigidBreakables br(w);
-        kke::RigidBreakables::Options o;
+        khy::RigidBreakables br(w);
+        khy::RigidBreakables::Options o;
         o.structural = true;
         o.anchorBottom = 0.05f;
         o.fracture.enabled = true;
-        kke::RigidFracture f = wall(0.35f, 3);
+        khy::RigidFracture f = wall(0.35f, 3);
         const size_t before = f.chunks.size();
         const float volume = 2.0f * 1.5f * 0.25f;
         const auto id = br.add(std::move(f), glm::vec3(0.0f), glm::quat(1, 0, 0, 0), o);
@@ -297,7 +297,7 @@ TEST(RigidBreakables, ABallCutsTheWallWhereItHits) {
             worst = std::max(worst, br.fractureMsLastStep());
             cuts += br.fracturesLastStep();
         }
-        const kke::RigidFracture* fr = br.fracture(id);
+        const khy::RigidFracture* fr = br.fracture(id);
         std::printf("speed %.1f at %.1f,%.1f threads %d: %zu cuts, %zu pieces (was %zu), %zu bodies, worst cut step %.2f ms\n", double(way.speed),
                     double(way.at.x), double(way.at.y), way.threads, cuts, fr->chunks.size(), before, br.bodyCount(id), worst);
         EXPECT_GE(cuts, 1u);
@@ -317,7 +317,7 @@ TEST(RigidBreakables, ABallCutsTheWallWhereItHits) {
         for (uint32_t c = 0; c < fr->chunks.size(); ++c) standing += br.chunkPresent(id, c) && br.anchored(id, c) ? fr->chunks[c].volume : 0.0f;
         EXPECT_GT(standing, 0.6f * volume);
         // Bonded pieces never reach into each other (Kees hates clipping).
-        for (const kke::RigidFracture::Bond& b : fr->bonds) {
+        for (const khy::RigidFracture::Bond& b : fr->bonds) {
             if (b.broken() || !br.chunkPresent(id, b.a) || !br.chunkPresent(id, b.b)) continue;
             for (const glm::vec3& p : fr->chunks[b.a].hull) EXPECT_LE(glm::dot(b.normal, p - b.centre), 2e-3f);
             for (const glm::vec3& p : fr->chunks[b.b].hull) EXPECT_GE(glm::dot(b.normal, p - b.centre), -2e-3f);
@@ -336,10 +336,10 @@ TEST(RigidBreakables, ABallCutsTheWallWhereItHits) {
 TEST(RigidBreakables, TheSameHitCutsTheSameWay) {
     size_t pieces[2] = {}, broken[2] = {};
     for (int run = 0; run < 2; ++run) {
-        kke::RigidWorld w(threads(0));
+        khy::RigidWorld w(threads(0));
         ground(w);
-        kke::RigidBreakables br(w);
-        kke::RigidBreakables::Options o;
+        khy::RigidBreakables br(w);
+        khy::RigidBreakables::Options o;
         o.fracture.enabled = true;
         o.structural = true;
         o.anchorBottom = 0.05f;
@@ -359,13 +359,13 @@ TEST(RigidBreakables, TheSameHitCutsTheSameWay) {
 }
 
 TEST(RigidBreakables, WithFractureOffNothingIsCut) {
-    kke::RigidWorld w(threads(0));
+    khy::RigidWorld w(threads(0));
     ground(w);
-    kke::RigidBreakables br(w);
-    kke::RigidBreakables::Options o;
+    khy::RigidBreakables br(w);
+    khy::RigidBreakables::Options o;
     o.structural = true;
     o.anchorBottom = 0.05f;
-    kke::RigidFracture f = wall(0.35f, 5);
+    khy::RigidFracture f = wall(0.35f, 5);
     const size_t before = f.chunks.size();
     const auto id = br.add(std::move(f), glm::vec3(0.0f), glm::quat(1, 0, 0, 0), o);
     br.strike(id, glm::vec3(0.2f, 0.8f, 0.125f), glm::vec3(0.0f, 0.0f, -8.0f), 0.0f, 850.0f);
@@ -376,10 +376,10 @@ TEST(RigidBreakables, WithFractureOffNothingIsCut) {
 TEST(RigidBreakables, ShotsChipCratersAndTheWallStaysWhole) {
     // A burst into one spot: each shot cuts smaller pieces round where it
     // landed, pieces too small are left alone, and the count stays bounded.
-    kke::RigidWorld w(threads(0));
+    khy::RigidWorld w(threads(0));
     ground(w);
-    kke::RigidBreakables br(w);
-    kke::RigidBreakables::Options o;
+    khy::RigidBreakables br(w);
+    khy::RigidBreakables::Options o;
     o.fracture.enabled = true;
     o.structural = true;
     o.anchorBottom = 0.05f;
@@ -391,13 +391,13 @@ TEST(RigidBreakables, ShotsChipCratersAndTheWallStaysWhole) {
             br.step(1.0f / 60.0f, w.takeContacts());
         }
         const glm::vec3 at(0.05f * std::sin(float(shot)), 0.8f + 0.05f * std::cos(float(shot) * 1.7f), 0.125f);
-        kke::Stopwatch sw;
+        khy::Stopwatch sw;
         br.strike(id, at, glm::vec3(0.0f, 0.0f, -0.0095f * 850.0f * 0.35f), 0.0f, 850.0f);
         const double ms = sw.ms();
         most = std::max(most, ms);
         total += ms;
     }
-    const kke::RigidFracture* f = br.fracture(id);
+    const khy::RigidFracture* f = br.fracture(id);
     std::printf("30 rifle shots: %zu pieces, %zu cut, worst strike %.2f ms, average %.2f ms\n", f->chunks.size(), br.fracturePieces(), most, total / 30.0);
     EXPECT_LT(f->chunks.size(), 3000u);
     EXPECT_NEAR(presentVolume(br, id) + 0.0f, 0.75f, 0.05f); // loose bits may have been trimmed as debris, not much

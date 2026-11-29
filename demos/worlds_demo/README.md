@@ -65,16 +65,16 @@ and it reloads (the demo you are on is built again).
 ## Run it
 
 ```bash
-./kke demo worlds
-KKE_OPTION_SCENE=dungeon KKE_OPTION_DEMO=2 ./kke demo worlds
+./khy demo worlds
+KHY_OPTION_SCENE=dungeon KHY_OPTION_DEMO=2 ./khy demo worlds
 ```
 
-Options (developer builds, `KKE_OPTION_<NAME>`): `SCENE=<name>` (land,
+Options (developer builds, `KHY_OPTION_<NAME>`): `SCENE=<name>` (land,
 voxels, marching, dual, farland, wfc tiled, wfc sample, kits, dungeon,
 city, deform), `DEMO=<n>`, `SEED=<n>`, `WALK=1` (start walking, not in the
 overview), `TOUR=<seconds>` (every small demo in turn, each one's action
 once halfway; logs `worlds tour: ...` and `worlds tour: done`, then the
-window closes by itself, `kke.quit`; the benchmark suite uses `TOUR=4`),
+window closes by itself, `khy.quit`; the benchmark suite uses `TOUR=4`),
 `ONLY=<scene>` (the tour of one scene), `STAY=1` (the window stays open
 after the tour).
 
@@ -105,7 +105,7 @@ after the tour).
 - The kit scene draws its pieces as boxes cut to the corner case; the C++
   `KitPlacer` with measured Synty modules and WFC picking variants is P6.
 - The city scene draws the buildings' modules as boxes in their role's
-  colour; the textured town is the crowd demo (`./kke demo crowd`).
+  colour; the textured town is the crowd demo (`./khy demo crowd`).
 - Bending metal as an FEMFX patch (P8) needs the FEMFX build; the deform
   scene's pieces are rigid (every build has them).
 

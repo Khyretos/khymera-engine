@@ -34,8 +34,8 @@ python3 tools/packaging/web/serve.py dist/web/starter_game   # then open http://
 | `<game>.js`, `<game>.wasm.gz` | The engine and the game |
 | `<game>.data.gz`, `<game>.data.js` | The game's files (scripts, models, scenes, moods, shaders, fonts) and their loader |
 | `<game>.late1.gz`, `.late2.gz`, `<game>.late.json` | Big files the game starts without, fetched while it runs (see "Download size") |
-| `kke-isolation.js` | Cross-origin isolation for hosts that can't set headers (see below) |
-| `kke-saves.js` | Keeps what the game writes in the browser (see "Saves in the browser") |
+| `khy-isolation.js` | Cross-origin isolation for hosts that can't set headers (see below) |
+| `khy-saves.js` | Keeps what the game writes in the browser (see "Saves in the browser") |
 | `LICENSE.txt`, `THIRD_PARTY_LICENSES.txt` | Ours, and every third-party part linked in, Emscripten's runtime too |
 
 The game's files are what its CMake copies into `bin/` (the same files a
@@ -52,8 +52,8 @@ batch after the other: first Noto Sans CJK (19 MB) and the color emoji
 (11 MB), then the sky pictures (10 of them, ~45 MB). Until a batch
 arrives, a second or a few later on a fast line, Chinese, Japanese and
 Korean text and emoji show as boxes and a mood with a sky picture shows its
-gradient sky; then the UI and the sky pick them up (`kke::lateFilesArrived`,
-kke/LateFiles.h). A game that starts on a picture sky keeps that one in the
+gradient sky; then the UI and the sky pick them up (`khy::lateFilesArrived`,
+khy/LateFiles.h). A game that starts on a picture sky keeps that one in the
 first download: `--early assets/skies/clear_day.hdr`.
 
 | starter_game | Before it starts | While it runs |
@@ -70,7 +70,7 @@ keeps everything in the first download. The zip itself stays ~48 MB.
 
 The engine writes its files where it does on a PC (settings.json, save
 slots, replays, the character creator's characters); in a browser those
-live in the page's memory. `kke-saves.js` copies every file the game
+live in the page's memory. `khy-saves.js` copies every file the game
 wrote or changed into the browser's IndexedDB a moment later (every 2 s
 when something changed, and when the tab is hidden or closed) and puts
 them back before `main()` the next time the page opens, after the game's
@@ -100,7 +100,7 @@ end when they should.
 - **itch.io:** upload the zip as an HTML game and tick **"SharedArrayBuffer
   support"** in the embed options.
 - **Our site, GitHub Pages, any static host:** copy the folder. Hosts that
-  can't send headers get them from `kke-isolation.js`, which installs itself
+  can't send headers get them from `khy-isolation.js`, which installs itself
   as the page's service worker and reloads the page once.
 - **Trying it locally:** `serve.py` sends the headers itself. Opening
   `index.html` as a file doesn't work: browsers don't run WebAssembly
@@ -122,22 +122,22 @@ game keeps up; shown then stays at the display's refresh.
 
 ## Trying switches
 
-A developer build reads `KKE_*` switches from the page's address, as the
+A developer build reads `KHY_*` switches from the page's address, as the
 desktop builds read them from the environment:
-`index.html?KKE_MOOD=night&KKE_FIXED_DT=60`. `KKE_SHOTS=90:/shot.png` saves a
+`index.html?KHY_MOOD=night&KHY_FIXED_DT=60`. `KHY_SHOTS=90:/shot.png` saves a
 screenshot into the page's memory, where `Module.FS.readFile('/shot.png')` reads it back. Shipping builds
-(`KKE_SHIPPING=ON`) ignore them, as they ignore the environment.
+(`KHY_SHIPPING=ON`) ignore them, as they ignore the environment.
 
 ## How it works
 
 - **Flags for everything** (`build-setup/cmake/web.cmake`): every library is compiled
   with `-pthread` and `-fexceptions`, no shared libraries, and each game
   links with WebGL2, a growing memory and a pool of workers started with
-  the page (`KKE_WEB_WORKER_POOL`, 4 x `KKE_WEB_CORES` + 9 = 25; the engine counts at most `KKE_WEB_CORES`, 4, cores in a browser).
+  the page (`KHY_WEB_WORKER_POOL`, 4 x `KHY_WEB_CORES` + 9 = 25; the engine counts at most `KHY_WEB_CORES`, 4, cores in a browser).
 - **The renderer:** a web build always starts on the GL tier as GLES 3.0
   (`gpuBackendFromEnvironment`), which is WebGL2. The Vulkan code is
   compiled in but never started (volk finds no driver), the same as a
-  desktop run with `KKE_RENDERER=gles`.
+  desktop run with `KHY_RENDERER=gles`.
 - **The frame loop:** a browser draws only when the page gives control
   back, so `Window::pollEvents` waits for the next animation frame once a
   frame. Asyncify keeps `Application::run`'s loop and every local in it as
@@ -145,25 +145,25 @@ screenshot into the page's memory, where `Module.FS.readFile('/shot.png')` reads
   `Application::run`, `Window::pollEvents`, `build-setup/cmake/web_asyncify.json`) are
   rewritten, so the rest of the engine runs at full speed. The browser
   paces animation frames to the display, so that is the vsync.
-- **Hardware target:** `web` (kke/HardwareTarget.h): 1024 shadow tiles, no
+- **Hardware target:** `web` (khy/HardwareTarget.h): 1024 shadow tiles, no
   fps cap.
 
 ## Online play
 
-A web build joins games over WebSocket (`kke::net::WebSocketTransport`
+A web build joins games over WebSocket (`khy::net::WebSocketTransport`
 on the browser's own WebSocket); every host on a PC and every
-`kke_server` listens for it beside ENet, so browser and PC players share
+`khy_server` listens for it beside ENet, so browser and PC players share
 a match (NETWORKING.md "Browser players"). Type the host's address as on
 a PC, or a `ws://`/`wss://` URL; developer builds also take it from the
-page address: `index.html?KKE_NET=join:ws://192.168.1.20:27960/`.
+page address: `index.html?KHY_NET=join:ws://192.168.1.20:27960/`.
 
 `tools/web_net_probe` checks it end to end: the engine's client
 (WebSocket, encryption, NetClient) compiled to WebAssembly joins a
-desktop `kke_server` in Chromium and walks a circle:
+desktop `khy_server` in Chromium and walks a circle:
 
 ```sh
 emcmake cmake --preset web && cmake --build build-web --target web_net_probe
-build/bin/tools/kke_server --port 27960 &                 # a desktop build
+build/bin/tools/khy_server --port 27960 &                 # a desktop build
 python3 tools/web_net_probe/run_probe.py build-web  # prints PROBE OK players=... id=...
 ```
 
@@ -173,8 +173,8 @@ over WebSocket first and joins the first server there that takes browser
 players:
 
 ```sh
-build/bin/tools/kke_server --roles directory &
-build/bin/tools/kke_server --port 27960 --public --directory 127.0.0.1:27950 &
+build/bin/tools/khy_server --roles directory &
+build/bin/tools/khy_server --port 27960 --public --directory 127.0.0.1:27950 &
 python3 tools/web_net_probe/run_probe.py build-web --directory ws://127.0.0.1:27950/
 # PROBE OK players=... id=... listed=1 via=<the server's name>
 ```
@@ -184,7 +184,7 @@ probe checks it with Chromium's fake microphone (a beep): one tab sends,
 another listens.
 
 ```sh
-build/bin/tools/kke_server --port 27960 &
+build/bin/tools/khy_server --port 27960 &
 python3 tools/web_net_probe/run_probe.py build-web --voice listen --name Listener --port 8096 --timeout 70 &
 python3 tools/web_net_probe/run_probe.py build-web --voice send --name Talker --port 8097
 # PROBE OK ... mic=384768 sent=400 (on)        8 s of microphone, 400 Opus frames
@@ -193,13 +193,13 @@ python3 tools/web_net_probe/run_probe.py build-web --voice send --name Talker --
 
 ## Soft bodies (FEMFX)
 
-A web build with `-DKKE_ENABLE_FEMFX=ON` compiles AMD FEMFX to WebAssembly:
+A web build with `-DKHY_ENABLE_FEMFX=ON` compiles AMD FEMFX to WebAssembly:
 its x86 SSE/AVX2 code runs on WebAssembly SIMD through SIMDe, as on phones
-(third_party/simde/KKE_VENDORED.md). Every library in a web build is compiled
+(third_party/simde/KHY_VENDORED.md). Every library in a web build is compiled
 with `-msimd128` (build-setup/cmake/web.cmake; every current browser has it), Jolt uses
 its SSE 4.2 path there too (`USE_WASM_SIMD`).
 
-Checked with `kke_physics_lab` in Node against the x86 build on the same PC:
+Checked with `khy_physics_lab` in Node against the x86 build on the same PC:
 
 | Check | x86 (AVX2) | WebAssembly |
 |---|---|---|
@@ -224,8 +224,8 @@ the browser.
 
 Piece counts differ by a piece or two, as on ARM: float rounding decides
 which crack opens first. To repeat it: `emcmake cmake --preset web
--DKKE_ENABLE_FEMFX=ON`, build `kke_physics_lab`, then `node
-kke_physics_lab.js rest 3` (also `freefall`, `shoot voronoi 18`, `fracture
+-DKHY_ENABLE_FEMFX=ON`, build `khy_physics_lab`, then `node
+khy_physics_lab.js rest 3` (also `freefall`, `shoot voronoi 18`, `fracture
 all 3 1`) next to the same commands on a desktop build.
 
 Two things were needed: SIMDe's plain vector types (`SIMDE_NO_NATIVE`; with

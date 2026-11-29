@@ -1,12 +1,12 @@
-#include "kke/HardwareCheck.h"
-#include "kke/Parse.h"
+#include "khy/HardwareCheck.h"
+#include "khy/Parse.h"
 #include "VulkanDevice.h"
 
 #include <vk_mem_alloc.h>
 #include <cstdio>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -95,4 +95,4 @@ HardwareCheckResult checkHardwareRequirements(const GameManifest& manifest, Vulk
     return result;
 }
 
-} // namespace kke
+} // namespace khy

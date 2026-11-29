@@ -1,11 +1,11 @@
-// Crumpling bodies on FEMFX (the build's KKE_ENABLE_FEMFX): each car's body
+// Crumpling bodies on FEMFX (the build's KHY_ENABLE_FEMFX): each car's body
 // is also a soft, plastic solid in AMD FEMFX (a box of tetrahedra the size
 // of the car, sheet steel's yield). Jolt still drives the car; a hit is
 // replayed into the solid as a shove where it landed, the way it was
 // pushed, and FEMFX works out how the metal gives: the dent spreads,
 // the panel buckles round it, a hard enough one folds the corner in, and
 // it stays (plastic). The Synty body is skinned to the solid
-// (kke::embedPoints, PhysicsModule::deformEmbedded), so the car on screen
+// (khy::embedPoints, PhysicsModule::deformEmbedded), so the car on screen
 // is the car FEMFX crumpled.
 //
 // The solids sit on FEMFX's ground far from the track, one per car, each
@@ -22,11 +22,11 @@
 
 #include "RacingModule.h"
 
-#if KKE_ENABLE_FEMFX
-#include "kke/Log.h"
-#include "kke/Material.h"
-#include "kke/VoxelTets.h"
-#include "kke/modules/PhysicsModule.h"
+#if KHY_ENABLE_FEMFX
+#include "khy/Log.h"
+#include "khy/Material.h"
+#include "khy/VoxelTets.h"
+#include "khy/modules/PhysicsModule.h"
 
 #include <glm/gtc/matrix_inverse.hpp>
 
@@ -36,7 +36,7 @@
 
 namespace racing {
 
-#if KKE_ENABLE_FEMFX
+#if KHY_ENABLE_FEMFX
 
 namespace {
 
@@ -45,9 +45,9 @@ const glm::vec3 kShellYard(3000.0f, 0.0f, 3000.0f);      // where they are: nowh
 
 // Sheet steel on a frame, lumped into a solid: stiff enough to hold its
 // shape at speed, a low yield so a hit leaves a dent, creep so the dent
-// stays. Tuned with KKE_RACE_CRASH=1 (README.md "Crumpling").
-kke::Material bodyMaterial() {
-    kke::Material m;
+// stays. Tuned with KHY_RACE_CRASH=1 (README.md "Crumpling").
+khy::Material bodyMaterial() {
+    khy::Material m;
     m.density = 900.0f;          // a car is mostly air: 1300 kg over ~8 m^3 of box is ~160, but FEMFX wants some mass to push against
     m.stiffness = 2.5e7f;
     m.poissonsRatio = 0.3f;
@@ -60,10 +60,10 @@ kke::Material bodyMaterial() {
 } // namespace
 
 struct RacingModule::Shell {
-    kke::PhysicsModule::ObjectHandle handle = kke::PhysicsModule::kInvalidHandle;
+    khy::PhysicsModule::ObjectHandle handle = khy::PhysicsModule::kInvalidHandle;
     glm::vec3 anchor{0.0f};       // where its rest centre is
     glm::vec3 center{0.0f};       // the car's bounds' centre, car space (the solid's origin)
-    kke::TetEmbedding embedding;  // every body vertex, all parts in a row
+    khy::TetEmbedding embedding;  // every body vertex, all parts in a row
     std::vector<glm::vec3> restNormals;
     std::vector<size_t> partSizes;
     std::vector<glm::vec3> positions, normals; // scratch
@@ -84,20 +84,20 @@ void RacingModule::makeShell(Car& c, int slot) {
     const int nx = std::clamp(static_cast<int>(std::lround(size.x / 0.6f)), 2, 4);
     const int ny = 2;
     const int nz = std::clamp(static_cast<int>(std::lround(size.z / 0.6f)), 4, 9);
-    const kke::TetMeshData mesh = kke::PhysicsModule::buildGridBox(nx, ny, nz, size.x, size.y, size.z);
+    const khy::TetMeshData mesh = khy::PhysicsModule::buildGridBox(nx, ny, nz, size.x, size.y, size.z);
     std::vector<glm::vec3> points;
     for (size_t p = 0; p < art.positions.size(); ++p) {
         shell->partSizes.push_back(art.positions[p].size());
         for (const glm::vec3& v : art.positions[p]) points.push_back(v - shell->center);
         shell->restNormals.insert(shell->restNormals.end(), art.normals[p].begin(), art.normals[p].end());
     }
-    shell->embedding = kke::embedPoints(mesh, points);
+    shell->embedding = khy::embedPoints(mesh, points);
     shell->anchor = kShellYard + glm::vec3(kSpacing * static_cast<float>(slot), size.y * 0.5f + 0.01f, 0.0f);
-    kke::PhysicsModule::TetSpawnOptions o;
+    khy::PhysicsModule::TetSpawnOptions o;
     o.plastic = true;
     o.drawOnlyCracks = true; // the Synty body is what's drawn
     shell->handle = m_femfx->spawnTetMeshWithOptions(mesh, shell->anchor, bodyMaterial(), o);
-    if (shell->handle == kke::PhysicsModule::kInvalidHandle) return;
+    if (shell->handle == khy::PhysicsModule::kInvalidHandle) return;
     c.shell = std::move(shell);
 }
 

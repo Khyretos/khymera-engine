@@ -1,9 +1,9 @@
-// Credit: see kke/DepLayout.h.
+// Credit: see khy/DepLayout.h.
 
-// Drawing, measuring and fixing a dependency graph for the editor (task 214). See kke/DepLayout.h.
-#include "kke/DepLayout.h"
+// Drawing, measuring and fixing a dependency graph for the editor (task 214). See khy/DepLayout.h.
+#include "khy/DepLayout.h"
 
-#include "kke/Gen.h"
+#include "khy/Gen.h"
 
 #include <algorithm>
 #include <cmath>
@@ -12,7 +12,7 @@
 #include <numeric>
 #include <set>
 
-namespace kke::dep {
+namespace khy::dep {
 
 namespace {
 
@@ -974,4 +974,4 @@ Graph fromLayout(const gen::Layout& l) {
     return g;
 }
 
-} // namespace kke::dep
+} // namespace khy::dep

@@ -1,11 +1,11 @@
-// Credit: see kke/ShaderInfo.h.
-#include "kke/ShaderInfo.h"
+// Credit: see khy/ShaderInfo.h.
+#include "khy/ShaderInfo.h"
 
 #include <algorithm>
 #include <cctype>
 #include <cstdlib>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -237,4 +237,4 @@ ShaderInfo readShader(const std::string& source, const std::string& fileName) {
     return info;
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,38 +1,38 @@
-#include "kke/Isolation.h"
+#include "khy/Isolation.h"
 #include "SandboxModule.h"
-#include "kke/Parse.h"
-#include "kke/Uuid.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/Parse.h"
+#include "khy/Uuid.h"
+#include "khy/RuntimeFolder.h"
 
-#include "kke/Application.h"
-#include "kke/Breakables.h"
-#include "kke/DataFile.h"
-#include "kke/DevTools.h"
-#include "kke/EditorUi.h"
-#include "kke/Index.h"
-#include "kke/Log.h"
-#include "kke/FracturePattern.h"
-#include "kke/InteriorColor.h"
-#include "kke/VoronoiFracture.h"
-#include "kke/Material.h"
-#include "kke/Mood.h"
-#include "kke/SceneLoader.h"
-#include "kke/Thumbnails.h"
-#include "kke/ai/Clips.h"
-#include "kke/ParticleEffects.h"
-#include "kke/ParticleLibrary.h"
-#include "kke/VirtualPad.h"
-#include "kke/ui/Overlay.h"
-#include "kke/modules/AudioModule.h"
-#include "kke/modules/GameShellModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/OrbitCameraModule.h"
-#include "kke/modules/UiModule.h"
-#if KKE_ENABLE_JOLT
-#include "kke/modules/RigidBodyModule.h"
+#include "khy/Application.h"
+#include "khy/Breakables.h"
+#include "khy/DataFile.h"
+#include "khy/DevTools.h"
+#include "khy/EditorUi.h"
+#include "khy/Index.h"
+#include "khy/Log.h"
+#include "khy/FracturePattern.h"
+#include "khy/InteriorColor.h"
+#include "khy/VoronoiFracture.h"
+#include "khy/Material.h"
+#include "khy/Mood.h"
+#include "khy/SceneLoader.h"
+#include "khy/Thumbnails.h"
+#include "khy/ai/Clips.h"
+#include "khy/ParticleEffects.h"
+#include "khy/ParticleLibrary.h"
+#include "khy/VirtualPad.h"
+#include "khy/ui/Overlay.h"
+#include "khy/modules/AudioModule.h"
+#include "khy/modules/GameShellModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/OrbitCameraModule.h"
+#include "khy/modules/UiModule.h"
+#if KHY_ENABLE_JOLT
+#include "khy/modules/RigidBodyModule.h"
 #endif
-#if KKE_ENABLE_FEMFX
-#include "kke/modules/PhysicsModule.h"
+#if KHY_ENABLE_FEMFX
+#include "khy/modules/PhysicsModule.h"
 #endif
 
 #include <glm/gtc/matrix_transform.hpp>
@@ -51,15 +51,15 @@
 #include <typeindex>
 #include <stdexcept>
 
-namespace kke_sandbox {
+namespace khy_sandbox {
 
 namespace {
 
-// What "Make breakable" turns a prop into: kke::BreakKind's presets
-// (kke/Breakables.h), by index. The material decides the pattern, so wood
+// What "Make breakable" turns a prop into: khy::BreakKind's presets
+// (khy/Breakables.h), by index. The material decides the pattern, so wood
 // splinters, stone crumbles into chunks, glass shatters radially and metal
 // bends instead of breaking.
-constexpr int kBreakMaterialCount = kke::kBreakKindCount;
+constexpr int kBreakMaterialCount = khy::kBreakKindCount;
 
 // Budgets (docs/OPTIMIZATION.md rule 5: everything that can pile up gets a cap
 // and a policy). Past the cap the oldest ball is removed — a thrown ball
@@ -75,11 +75,11 @@ const glm::vec3 kGhostColor(0.55f, 1.0f, 0.55f); // placement outline
 const glm::vec3 kSpawnColor(0.3f, 0.9f, 1.0f);
 const glm::vec3 kLightColor(1.0f, 0.85f, 0.4f);
 
-// Break materials by their kke.scene name ("breakable": "wood", ...) or an
+// Break materials by their khy.scene name ("breakable": "wood", ...) or an
 // old layout's label.
 int breakMaterialFromName(const std::string& n) {
-    kke::BreakKind kind;
-    return kke::breakKindFromId(n, kind) ? static_cast<int>(kind) : -1;
+    khy::BreakKind kind;
+    return khy::breakKindFromId(n, kind) ? static_cast<int>(kind) : -1;
 }
 
 // Play mode makes every prop that can break breakable by itself, at most
@@ -90,7 +90,7 @@ constexpr int kAutoBreakablesPerFrame = 3;
 constexpr float kAutoBreakableMaxSize = 4.5f; // m: a whole house or a cliff stays put
 
 // Closest points between a ray and the line p + s*axis: s on the line.
-float rayLineParam(const kke::Ray& ray, const glm::vec3& p, const glm::vec3& axis, float* distance = nullptr) {
+float rayLineParam(const khy::Ray& ray, const glm::vec3& p, const glm::vec3& axis, float* distance = nullptr) {
     const glm::vec3 w = ray.origin - p;
     const float b = glm::dot(ray.direction, axis), d = glm::dot(ray.direction, w), e = glm::dot(axis, w);
     const float denom = 1.0f - b * b; // both unit length
@@ -108,67 +108,67 @@ float rayLineParam(const kke::Ray& ray, const glm::vec3& p, const glm::vec3& axi
 
 } // namespace
 
-std::vector<kke::ModuleDependency> SandboxModule::dependencies() const {
+std::vector<khy::ModuleDependency> SandboxModule::dependencies() const {
     return {
-        { std::type_index(typeid(kke::ModelModule)), true, "loads and draws the placed assets" },
-        { std::type_index(typeid(kke::DebugDrawModule)), true, "selection boxes, grid, placement preview" },
-        { std::type_index(typeid(kke::UiModule)), false, "the node graph editor (Look, in Play mode)" },
+        { std::type_index(typeid(khy::ModelModule)), true, "loads and draws the placed assets" },
+        { std::type_index(typeid(khy::DebugDrawModule)), true, "selection boxes, grid, placement preview" },
+        { std::type_index(typeid(khy::UiModule)), false, "the node graph editor (Look, in Play mode)" },
         // After these, so the menu sees Esc first, Walk mode reads this
         // frame's input and the walker's camera wins over the orbit one.
-        { std::type_index(typeid(kke::GameShellModule)), false, "title, pause and settings menus" },
-        { std::type_index(typeid(kke::InputModule)), false, "Walk mode's controls" },
-        { std::type_index(typeid(kke::OrbitCameraModule)), false, "Fly mode's camera" },
+        { std::type_index(typeid(khy::GameShellModule)), false, "title, pause and settings menus" },
+        { std::type_index(typeid(khy::InputModule)), false, "Walk mode's controls" },
+        { std::type_index(typeid(khy::OrbitCameraModule)), false, "Fly mode's camera" },
     };
 }
 
-void SandboxModule::init(kke::Application& app) {
+void SandboxModule::init(khy::Application& app) {
     m_app = &app;
-    m_models = app.getModule<kke::ModelModule>();
-    m_thumbs = app.getModule<kke::ThumbnailModule>();
-    m_debug = app.getModule<kke::DebugDrawModule>();
+    m_models = app.getModule<khy::ModelModule>();
+    m_thumbs = app.getModule<khy::ThumbnailModule>();
+    m_debug = app.getModule<khy::DebugDrawModule>();
     // The best ragdolls on offer: Jolt's (joint limits, colliding limbs)
     // over FEMFX's when both are there.
-    m_ragdolls = kke::bestRagdollPhysics(app.findCapability<kke::IRagdollPhysics>());
-    if (kke::RigidWorld* w = rigidWorld()) {
+    m_ragdolls = khy::bestRagdollPhysics(app.findCapability<khy::IRagdollPhysics>());
+    if (khy::RigidWorld* w = rigidWorld()) {
         // The floor Jolt ragdolls land on: top at y = 0, where pieces stand.
-        kke::RigidWorld::BodyDesc floor;
-        floor.motion = kke::RigidWorld::Motion::Static;
+        khy::RigidWorld::BodyDesc floor;
+        floor.motion = khy::RigidWorld::Motion::Static;
         floor.position = glm::vec3(0.0f, -0.5f, 0.0f);
         floor.halfExtents = glm::vec3(200.0f, 0.5f, 200.0f);
-        if (w->add(floor) == kke::RigidWorld::kNoBody) kke::log::get(name())->warn("Jolt refused the floor: ragdolls will fall through");
+        if (w->add(floor) == khy::RigidWorld::kNoBody) khy::log::get(name())->warn("Jolt refused the floor: ragdolls will fall through");
     }
-#if KKE_ENABLE_FEMFX
-    m_hasFemfx = app.getModule<kke::PhysicsModule>() != nullptr;
+#if KHY_ENABLE_FEMFX
+    m_hasFemfx = app.getModule<khy::PhysicsModule>() != nullptr;
 #endif
-#if KKE_ENABLE_JOLT
-    m_canBreak = m_hasFemfx || app.getModule<kke::RigidBodyModule>() != nullptr;
+#if KHY_ENABLE_JOLT
+    m_canBreak = m_hasFemfx || app.getModule<khy::RigidBodyModule>() != nullptr;
 #else
     m_canBreak = m_hasFemfx;
 #endif
-    m_breakables = std::make_unique<kke::Breakables>(app);
-    m_blocks = kke::defaultPlayBlocks();
+    m_breakables = std::make_unique<khy::Breakables>(app);
+    m_blocks = khy::defaultPlayBlocks();
     // Blocks from files: the sandbox's own (play_blocks/ next to it), then
     // a game's (its blocks/), each replacing a block of the same id.
     {
-        const char* exeDir = kke::runtimeBasePath();
+        const char* exeDir = khy::runtimeBasePath();
         loadBlockFiles((std::filesystem::path(exeDir ? exeDir : "") / "play_blocks").string());
-        if (const char* extra = kke::dev::env("KKE_SANDBOX_BLOCKS"); extra && *extra) loadBlockFiles(extra);
+        if (const char* extra = khy::dev::env("KHY_SANDBOX_BLOCKS"); extra && *extra) loadBlockFiles(extra);
         if (!m_gameFolder.empty()) loadBlockFiles((std::filesystem::path(m_gameFolder) / "blocks").string());
     }
     m_blockAssets.assign(m_blocks.size(), {});
     initGraphs(); // before a level loads: levels carry graphs
-    if (const char* mode = std::getenv("KKE_SANDBOX_MODE")) {
+    if (const char* mode = std::getenv("KHY_SANDBOX_MODE")) {
         if (std::strcmp(mode, "build") == 0) m_mode = Mode::Build;
-        else if (std::strcmp(mode, "play") != 0) kke::log::get(name())->warn("KKE_SANDBOX_MODE='{}' is not 'play' or 'build'; starting in play", mode);
+        else if (std::strcmp(mode, "play") != 0) khy::log::get(name())->warn("KHY_SANDBOX_MODE='{}' is not 'play' or 'build'; starting in play", mode);
     }
-    if (const char* replay = std::getenv("KKE_SANDBOX_REPLAY"); replay && *replay) loadReplay(replay);
-    const char* base = kke::runtimeBasePath();
-    std::string folder = kke::findAssetFolder("assets/synty", { "KKE_ASSETS_DIR", "KKE_SYNTY_DIR" }, base ? base : "", &m_searched);
+    if (const char* replay = std::getenv("KHY_SANDBOX_REPLAY"); replay && *replay) loadReplay(replay);
+    const char* base = khy::runtimeBasePath();
+    std::string folder = khy::findAssetFolder("assets/synty", { "KHY_ASSETS_DIR", "KHY_SYNTY_DIR" }, base ? base : "", &m_searched);
     if (!folder.empty() || !m_gameFolder.empty()) openAssetFolder(folder);
-    else kke::log::get(name())->info("no asset folder found - the Assets panel lists where it looked and takes a path");
-    // Save next to the scenes kke_demo loads (its Scenes panel lists every
+    else khy::log::get(name())->info("no asset folder found - the Assets panel lists where it looked and takes a path");
+    // Save next to the scenes khy_demo loads (its Scenes panel lists every
     // assets/scenes/*.scene.json), so a level built here is playable there.
-    const std::string scenes = kke::findAssetFolder("scenes", { "KKE_SCENES_DIR" }, base ? base : "");
+    const std::string scenes = khy::findAssetFolder("scenes", { "KHY_SCENES_DIR" }, base ? base : "");
     if (!scenes.empty())
         m_layoutPath = (std::filesystem::path(scenes) / "sandbox.scene.json").string();
     // A game's level: saved in the game's own assets/scenes/, which its Lua
@@ -180,20 +180,20 @@ void SandboxModule::init(kke::Application& app) {
         std::error_code ec;
         if (std::filesystem::exists(m_layoutPath, ec)) loadLayout(m_layoutPath);
         else m_status = "New level: Save (Ctrl+S) writes " + m_layoutPath;
-        kke::log::get(name())->info("editing the level '{}' of the game in '{}'", m_gameLevel, m_gameFolder);
+        khy::log::get(name())->info("editing the level '{}' of the game in '{}'", m_gameLevel, m_gameFolder);
     }
-    // Optional: KKE_SANDBOX_LAYOUT=file.json loads a layout at startup
+    // Optional: KHY_SANDBOX_LAYOUT=file.json loads a layout at startup
     // (used by the automated screenshot tests, handy for sharing scenes).
-    if (const char* layout = std::getenv("KKE_SANDBOX_LAYOUT")) {
+    if (const char* layout = std::getenv("KHY_SANDBOX_LAYOUT")) {
         m_layoutPath = layout;
         loadLayout(layout);
     }
-    // KKE_SANDBOX_SAVE=file.scene.json saves the level right after startup
-    // (with KKE_SANDBOX_LAYOUT: converts an old layout, and the automated
+    // KHY_SANDBOX_SAVE=file.scene.json saves the level right after startup
+    // (with KHY_SANDBOX_LAYOUT: converts an old layout, and the automated
     // round-trip check in tests/sandbox_roundtrip.sh).
-    if (const char* save = std::getenv("KKE_SANDBOX_SAVE")) saveLayout(save);
+    if (const char* save = std::getenv("KHY_SANDBOX_SAVE")) saveLayout(save);
     openLookFromEnv();
-    if (auto* ui = app.getModule<kke::UiModule>(); ui && ui->running()) {
+    if (auto* ui = app.getModule<khy::UiModule>(); ui && ui->running()) {
         m_palette.attach(*ui);
         m_palette.onPress = [this](const std::string& id) {
             // Walking with the mouse turning the view, a click is the tool,
@@ -203,7 +203,7 @@ void SandboxModule::init(kke::Application& app) {
         };
         for (FormPanel* p : { &m_assetsPanel, &m_toolsPanel, &m_modePanel }) p->attach(*ui);
     } else {
-        kke::log::get(name())->warn("no RmlUi context: Play mode has no palette");
+        khy::log::get(name())->warn("no RmlUi context: Play mode has no palette");
     }
     initToys(); // the menus, Walk mode's controls, flames and smoke
     setMode(m_mode); // the camera limits that go with it
@@ -214,26 +214,26 @@ void SandboxModule::loadBlockFiles(const std::string& folder) {
     if (folder.empty() || !std::filesystem::is_directory(folder, ec)) return;
     std::vector<std::filesystem::path> files;
     for (const auto& entry : std::filesystem::directory_iterator(folder, ec))
-        if (entry.is_regular_file(ec) && kke::datafile::formatOf(entry.path())) files.push_back(entry.path());
+        if (entry.is_regular_file(ec) && khy::datafile::formatOf(entry.path())) files.push_back(entry.path());
     std::sort(files.begin(), files.end()); // the same palette order on every machine
     for (const std::filesystem::path& file : files) {
-        kke::isolation::ifstream in(file, std::ios::binary);
+        khy::isolation::ifstream in(file, std::ios::binary);
         std::stringstream text;
         text << in.rdbuf();
-        std::vector<kke::PlayBlock> blocks;
+        std::vector<khy::PlayBlock> blocks;
         std::string error;
-        if (!kke::playBlocksFromText(text.str(), blocks, &error)) {
-            kke::log::get(name())->warn("{}: {}", file.string(), error);
+        if (!khy::playBlocksFromText(text.str(), blocks, &error)) {
+            khy::log::get(name())->warn("{}: {}", file.string(), error);
             continue;
         }
-        kke::mergePlayBlocks(m_blocks, blocks);
-        kke::log::get(name())->info("{}: {} block(s)", file.filename().string(), blocks.size());
+        khy::mergePlayBlocks(m_blocks, blocks);
+        khy::log::get(name())->info("{}: {} block(s)", file.filename().string(), blocks.size());
     }
 }
 
-void SandboxModule::setEnginePanels(std::vector<kke::Module*> panels) {
+void SandboxModule::setEnginePanels(std::vector<khy::Module*> panels) {
     m_enginePanels = std::move(panels);
-    for (kke::Module* m : m_enginePanels) m->setUiVisible(m_showEnginePanels);
+    for (khy::Module* m : m_enginePanels) m->setUiVisible(m_showEnginePanels);
 }
 
 void SandboxModule::setGame(const std::string& folder, const std::string& level) {
@@ -259,19 +259,19 @@ void SandboxModule::openAssetFolder(const std::string& folder) {
     for (Pickup& p : m_pickups)
         if (p.instance) m_models->remove(p.instance);
     m_pickups.clear();
-    m_catalog = folder.empty() ? kke::AssetCatalog{} : kke::AssetCatalog::scan(folder);
+    m_catalog = folder.empty() ? khy::AssetCatalog{} : khy::AssetCatalog::scan(folder);
     // The game's own models first, as the game itself sees them.
     if (!m_gameFolder.empty()) m_catalog.addOwnModels((std::filesystem::path(m_gameFolder) / "models").string());
     m_assetFolder = m_catalog.assets.empty() ? std::string() : folder.empty() ? m_gameFolder : folder;
     // The palette shows only the blocks whose assets these packs have.
     for (size_t i = 0; i < m_blocks.size(); ++i)
-        m_blockAssets[i] = kke::availableAssets(m_blocks[i], [&](const std::string& n) { return m_catalog.find(n) != nullptr; });
+        m_blockAssets[i] = khy::availableAssets(m_blocks[i], [&](const std::string& n) { return m_catalog.find(n) != nullptr; });
     m_filterPack.clear();
     m_filterCategory.clear();
     m_filterDirty = true;
     if (m_assetFolder.empty()) {
         m_status = "No model files (.fbx/.obj/.gltf/.glb) under '" + (folder.empty() ? m_gameFolder + "/models" : folder) + "'";
-        kke::log::get(name())->warn("{}", m_status);
+        khy::log::get(name())->warn("{}", m_status);
         return;
     }
     m_folderInput = folder;
@@ -279,12 +279,12 @@ void SandboxModule::openAssetFolder(const std::string& folder) {
     m_overlay = 1; // the pack's first grid, if it has one: Synty's Prototype look
     applyLook();
     m_status = std::to_string(m_catalog.assets.size()) + " assets in " + std::to_string(m_catalog.packs.size()) + " pack(s)";
-    kke::log::get(name())->info("asset folder '{}': {}", m_assetFolder, m_status);
+    khy::log::get(name())->info("asset folder '{}': {}", m_assetFolder, m_status);
 }
 
 // ---------------------------------------------------------------- objects
 
-const kke::CatalogAsset* SandboxModule::resolve(const std::string& name, const std::string& pack) const {
+const khy::CatalogAsset* SandboxModule::resolve(const std::string& name, const std::string& pack) const {
     if (!pack.empty()) {
         std::vector<std::string> prefer{ pack };
         prefer.insert(prefer.end(), m_scenePacks.begin(), m_scenePacks.end());
@@ -293,26 +293,26 @@ const kke::CatalogAsset* SandboxModule::resolve(const std::string& name, const s
     return m_catalog.find(name, m_scenePacks);
 }
 
-const kke::CatalogPack* SandboxModule::packOf(const std::string& asset, const std::string& pack) const {
-    const kke::CatalogAsset* a = resolve(asset, pack);
+const khy::CatalogPack* SandboxModule::packOf(const std::string& asset, const std::string& pack) const {
+    const khy::CatalogAsset* a = resolve(asset, pack);
     return a ? m_catalog.pack(a->pack) : nullptr;
 }
 
 // The overlay comes from the first pack that has grids (packs rarely mix).
 void SandboxModule::applyLook() {
     std::string overlay;
-    for (const kke::CatalogPack& p : m_catalog.packs) {
+    for (const khy::CatalogPack& p : m_catalog.packs) {
         if (m_overlay > 0 && m_overlay <= static_cast<int>(p.overlayTextures.size())) { overlay = p.overlayTextures[static_cast<size_t>(m_overlay - 1)]; break; }
     }
     m_models->setWorldOverlay(overlay, m_overlayTile, m_overlayStrength);
 }
 
-kke::ModelModule::ModelId SandboxModule::loadAsset(const std::string& assetName, const std::string& pack) {
-    const kke::CatalogAsset* asset = resolve(assetName, pack);
+khy::ModelModule::ModelId SandboxModule::loadAsset(const std::string& assetName, const std::string& pack) {
+    const khy::CatalogAsset* asset = resolve(assetName, pack);
     if (!asset) return 0;
-    // The same options kke::loadScene uses, so a level looks the same here
+    // The same options khy::loadScene uses, so a level looks the same here
     // and in the games that load it; plus animations (characters idle).
-    kke::ModelLoadOptions opts = kke::packLoadOptions(m_catalog, *asset);
+    khy::ModelLoadOptions opts = khy::packLoadOptions(m_catalog, *asset);
     opts.loadAnimations = true;
     // Synchronous: a Synty FBX loads in a few ms and ModelModule caches
     // it. Streaming/time-sliced loading is in docs/OPTIMIZATION.md's backlog.
@@ -321,9 +321,9 @@ kke::ModelModule::ModelId SandboxModule::loadAsset(const std::string& assetName,
 
 // Synty pivots differ per piece (corner for walls, center for props), so
 // objects are positioned by their bounds: `position` is the bottom-center.
-// Same maths as kke::SceneFile::placement, so saved scenes load where
+// Same maths as khy::SceneFile::placement, so saved scenes load where
 // they were placed.
-glm::mat4 SandboxModule::objectTransform(const kke::ModelData& d, const glm::vec3& position, float yawDegrees, float scale) const {
+glm::mat4 SandboxModule::objectTransform(const khy::ModelData& d, const glm::vec3& position, float yawDegrees, float scale) const {
     glm::vec3 center = (d.boundsMin + d.boundsMax) * 0.5f;
     glm::mat4 t = glm::translate(glm::mat4(1.0f), position);
     t = glm::rotate(t, glm::radians(yawDegrees), glm::vec3(0, 1, 0));
@@ -332,11 +332,11 @@ glm::mat4 SandboxModule::objectTransform(const kke::ModelData& d, const glm::vec
 }
 
 glm::mat4 SandboxModule::objectTransform(const Object& o) const {
-    const kke::ModelData* d = m_models->model(o.model);
+    const khy::ModelData* d = m_models->model(o.model);
     if (!d) return glm::translate(glm::mat4(1.0f), o.position);
     const glm::mat4 placed = objectTransform(*d, o.position, o.yawDegrees, o.scale);
     // A door turns about its hinge, in its own (model) space.
-    return o.door.angle != 0.0f ? placed * kke::doorHingeTransform(d->boundsMin, d->boundsMax, o.door.angle) : placed;
+    return o.door.angle != 0.0f ? placed * khy::doorHingeTransform(d->boundsMin, d->boundsMax, o.door.angle) : placed;
 }
 
 void SandboxModule::applyTransform(Object& o) {
@@ -344,17 +344,17 @@ void SandboxModule::applyTransform(Object& o) {
     syncCollider(o);
 }
 
-kke::RigidWorld* SandboxModule::rigidWorld() const {
-#if KKE_ENABLE_JOLT
-    if (auto* rb = m_app->getModule<kke::RigidBodyModule>()) return &rb->world();
+khy::RigidWorld* SandboxModule::rigidWorld() const {
+#if KHY_ENABLE_JOLT
+    if (auto* rb = m_app->getModule<khy::RigidBodyModule>()) return &rb->world();
 #endif
     return nullptr;
 }
 
 void SandboxModule::dropCollider(Object& o) {
-    if (o.collider == kke::RigidWorld::kNoBody) return;
-    if (kke::RigidWorld* w = rigidWorld()) w->remove(o.collider);
-    o.collider = kke::RigidWorld::kNoBody;
+    if (o.collider == khy::RigidWorld::kNoBody) return;
+    if (khy::RigidWorld* w = rigidWorld()) w->remove(o.collider);
+    o.collider = khy::RigidWorld::kNoBody;
 }
 
 // A static box of the piece's world bounds, rebuilt whenever it moves (a
@@ -362,24 +362,24 @@ void SandboxModule::dropCollider(Object& o) {
 // knocked-over people land on, and 2,000 boxes cost Jolt nothing.
 void SandboxModule::syncCollider(Object& o) {
     dropCollider(o);
-    kke::RigidWorld* w = rigidWorld();
+    khy::RigidWorld* w = rigidWorld();
     if (!w || o.character || o.animal || o.proxy) return;
     glm::vec3 mn, mx;
     worldBounds(o, mn, mx);
     const glm::vec3 half = glm::max((mx - mn) * 0.5f, glm::vec3(0.01f));
-    kke::RigidWorld::BodyDesc b;
-    b.motion = kke::RigidWorld::Motion::Static;
+    khy::RigidWorld::BodyDesc b;
+    b.motion = khy::RigidWorld::Motion::Static;
     b.position = (mn + mx) * 0.5f;
     b.halfExtents = half;
-    b.material = kke::AudioMaterialTable::Wood;
+    b.material = khy::AudioMaterialTable::Wood;
     o.collider = w->add(b);
-    if (o.collider == kke::RigidWorld::kNoBody) kke::log::get(name())->warn("Jolt refused the collider of '{}'", o.asset);
+    if (o.collider == khy::RigidWorld::kNoBody) khy::log::get(name())->warn("Jolt refused the collider of '{}'", o.asset);
 }
 
 SandboxModule::Object* SandboxModule::spawnObject(const std::string& asset, const glm::vec3& position, float yawDegrees, uint32_t id,
                                                   const std::string& pack) {
-    kke::ModelModule::ModelId model = loadAsset(asset, pack);
-    const kke::ModelData* d = model ? m_models->model(model) : nullptr;
+    khy::ModelModule::ModelId model = loadAsset(asset, pack);
+    const khy::ModelData* d = model ? m_models->model(model) : nullptr;
     if (!d) {
         m_status = "Could not load '" + asset + "'";
         return nullptr;
@@ -387,22 +387,22 @@ SandboxModule::Object* SandboxModule::spawnObject(const std::string& asset, cons
     Object o;
     o.id = id ? id : m_nextId++;
     m_nextId = std::max(m_nextId, o.id + 1);
-    o.uuid = kke::Uuid::make().str();
+    o.uuid = khy::Uuid::make().str();
     o.asset = asset;
     o.pack = resolve(asset, pack)->pack; // loaded, so it resolves
     o.position = position;
     o.yawDegrees = yawDegrees;
     o.model = model;
     o.instance = m_models->spawn(model, objectTransform(*d, position, yawDegrees));
-    const kke::PlayBlock* block = blockFor(asset);
-    o.animal = block && block->kind == kke::PlayBlockKind::Animal;
+    const khy::PlayBlock* block = blockFor(asset);
+    o.animal = block && block->kind == khy::PlayBlockKind::Animal;
     o.fixed = block && block->fixed;
     if (block) o.scale = block->scale; // a loaded scene sets its own after this
     if (o.scale != 1.0f) m_models->setTransform(o.instance, objectTransform(*d, position, yawDegrees, o.scale));
     o.character = !o.animal && !d->bones.empty() && d->meshes.size() > 0 && resolve(asset, pack)->skinned;
     if (o.character && !d->animations.empty()) m_models->playAnimation(o.instance, 0, true);
     if (o.animal) {
-        m_models->playAnimation(o.instance, kke::ai::clipForAnim(*d, "idle").clip, true);
+        m_models->playAnimation(o.instance, khy::ai::clipForAnim(*d, "idle").clip, true);
         m_models->setOverlayEnabled(o.instance, false); // its own colours, not the Prototype grid
     }
     m_objects.push_back(std::move(o));
@@ -420,8 +420,8 @@ void SandboxModule::removeObject(uint32_t id) {
     if (it == m_objects.end()) return;
     if (it->ragdoll && m_ragdolls) m_ragdolls->destroyRagdoll(it->ragdoll);
     if (it->fire && m_effects) m_effects->stop(it->fire);
-    if (it->body != kke::RigidWorld::kNoBody)
-        if (kke::RigidWorld* w = rigidWorld()) w->remove(it->body);
+    if (it->body != khy::RigidWorld::kNoBody)
+        if (khy::RigidWorld* w = rigidWorld()) w->remove(it->body);
     dropCollider(*it);
     if (it->proxy && m_breakables) m_breakables->remove(it->instance);
     m_models->remove(it->instance);
@@ -435,44 +435,44 @@ void SandboxModule::removeObject(uint32_t id) {
 void SandboxModule::clearAll() {
     cancelPlacing();
     while (!m_objects.empty()) removeObject(m_objects.back().id);
-#if KKE_ENABLE_FEMFX
-    if (auto* p = m_app->getModule<kke::PhysicsModule>()) for (uint32_t b : m_balls) p->removeObject(b);
+#if KHY_ENABLE_FEMFX
+    if (auto* p = m_app->getModule<khy::PhysicsModule>()) for (uint32_t b : m_balls) p->removeObject(b);
 #endif
     m_balls.clear();
 }
 
 void SandboxModule::worldBounds(const Object& o, glm::vec3& mn, glm::vec3& mx) const {
-    const kke::ModelData* d = m_models->model(o.model);
+    const khy::ModelData* d = m_models->model(o.model);
     if (!d) { mn = mx = o.position; return; }
-    kke::transformAabb(d->boundsMin, d->boundsMax, objectTransform(o), mn, mx);
+    khy::transformAabb(d->boundsMin, d->boundsMax, objectTransform(o), mn, mx);
 }
 
 // ---------------------------------------------------------------- picking
 
-kke::Ray SandboxModule::mouseRay() const {
-    const kke::Camera& cam = m_app->camera();
+khy::Ray SandboxModule::mouseRay() const {
+    const khy::Camera& cam = m_app->camera();
     // Walking with the mouse turning the view: the crosshair, mid-screen.
     if (m_view == View::Walk && m_captured) return { cam.position, glm::normalize(cam.target - cam.position) };
     const auto& mouse = m_app->window().mouseState();
     int w = 1, h = 1;
     m_app->window().size(w, h); // points, same space as the mouse
     glm::mat4 view = glm::lookAt(cam.position, cam.target, cam.up);
-    glm::mat4 proj = kke::engineProjection(cam.fovDegrees, static_cast<float>(w) / static_cast<float>(std::max(h, 1)), cam.nearPlane, cam.farPlane);
-    return kke::screenToRay({ mouse.x, mouse.y }, { static_cast<float>(w), static_cast<float>(h) }, view, proj);
+    glm::mat4 proj = khy::engineProjection(cam.fovDegrees, static_cast<float>(w) / static_cast<float>(std::max(h, 1)), cam.nearPlane, cam.farPlane);
+    return khy::screenToRay({ mouse.x, mouse.y }, { static_cast<float>(w), static_cast<float>(h) }, view, proj);
 }
 
 // Brute force over every object's bounds: a slab test is ~20 flops, so
 // even 2,000 objects is well under 0.1 ms. A grid/BVH is in the
 // docs/OPTIMIZATION.md backlog for when levels outgrow that.
 uint32_t SandboxModule::pickObject() const {
-    kke::Ray ray = mouseRay();
+    khy::Ray ray = mouseRay();
     float best = 1e30f;
     uint32_t hit = 0;
     for (const Object& o : m_objects) {
         if (o.id == m_movingId || o.proxy || o.ragdoll) continue;
         glm::vec3 mn, mx;
         bodyBounds(o, mn, mx); // where it is now: a crate may have rolled
-        float t = kke::rayAabb(ray, mn, mx);
+        float t = khy::rayAabb(ray, mn, mx);
         if (t >= 0.0f && t < best) { best = t; hit = o.id; }
     }
     return hit;
@@ -482,8 +482,8 @@ uint32_t SandboxModule::pickObject() const {
 // crates, props on tables), else on the ground plane y = 0. X/Z snap to
 // the grid; Y never snaps, so stacking is exact.
 bool SandboxModule::placementPoint(glm::vec3& out, uint32_t ignoreId) const {
-    kke::Ray ray = mouseRay();
-    float best = kke::rayPlaneY(ray, 0.0f);
+    khy::Ray ray = mouseRay();
+    float best = khy::rayPlaneY(ray, 0.0f);
     float topY = 0.0f;
     for (const Object& o : m_objects) {
         if (o.id == ignoreId || o.proxy || o.ragdoll) continue;
@@ -492,12 +492,12 @@ bool SandboxModule::placementPoint(glm::vec3& out, uint32_t ignoreId) const {
         if (std::any_of(m_groupMove.begin(), m_groupMove.end(), [&](const DragStart& g) { return g.id == o.id; })) continue;
         glm::vec3 mn, mx;
         bodyBounds(o, mn, mx);
-        float t = kke::rayAabb(ray, mn, mx);
+        float t = khy::rayAabb(ray, mn, mx);
         if (t >= 0.0f && (best < 0.0f || t < best)) { best = t; topY = mx.y; }
     }
     if (best < 0.0f || best > m_app->camera().farPlane) return false;
     glm::vec3 p = ray.at(best);
-    out = glm::vec3(kke::snapTo(p.x, m_snap), topY, kke::snapTo(p.z, m_snap));
+    out = glm::vec3(khy::snapTo(p.x, m_snap), topY, khy::snapTo(p.z, m_snap));
     return true;
 }
 
@@ -669,7 +669,7 @@ void SandboxModule::duplicateSelection() {
     std::vector<Object*> sel = selectedObjects();
     if (sel.empty()) return;
     pushUndo();
-    struct Copy { std::string asset, pack, texture; glm::vec3 position; float yaw, scale; kke::SceneObject::Collision collision; bool primary; };
+    struct Copy { std::string asset, pack, texture; glm::vec3 position; float yaw, scale; khy::SceneObject::Collision collision; bool primary; };
     std::vector<Copy> copies;
     copies.reserve(sel.size());
     for (Object* o : sel) copies.push_back({ o->asset, o->pack, o->texture, o->position, o->yawDegrees, o->scale, o->collision, o->id == m_selected });
@@ -697,7 +697,7 @@ void SandboxModule::duplicateSelection() {
 
 void SandboxModule::beginPlacing(const std::string& asset, float yawDegrees, uint32_t movingId, const std::string& pack) {
     cancelPlacing();
-    kke::ModelModule::ModelId model = loadAsset(asset, pack);
+    khy::ModelModule::ModelId model = loadAsset(asset, pack);
     if (!model) { m_status = "Could not load '" + asset + "'"; return; }
     m_tool = Tool::Place;
     m_placeAsset = asset;
@@ -714,11 +714,11 @@ void SandboxModule::beginPlacing(const std::string& asset, float yawDegrees, uin
     } else {
         // The preview is the real model with its real texture; the green
         // outline (drawn in update()) marks it as not placed yet.
-        const kke::PlayBlock* block = blockFor(asset);
+        const khy::PlayBlock* block = blockFor(asset);
         m_placeScale = block ? block->scale : 1.0f; // what spawnObject will give it
         m_ghost = m_models->spawn(model);
-        if (block && block->kind == kke::PlayBlockKind::Animal) m_models->setOverlayEnabled(m_ghost, false);
-        if (const kke::CatalogPack* p = packOf(asset, pack); p && m_variant > 0 && m_variant < static_cast<int>(p->textureVariants.size()))
+        if (block && block->kind == khy::PlayBlockKind::Animal) m_models->setOverlayEnabled(m_ghost, false);
+        if (const khy::CatalogPack* p = packOf(asset, pack); p && m_variant > 0 && m_variant < static_cast<int>(p->textureVariants.size()))
             m_models->setTextureOverride(m_ghost, p->textureVariants[static_cast<size_t>(m_variant)]);
     }
     m_ghostModel = model;
@@ -806,7 +806,7 @@ SandboxModule::Handle SandboxModule::hoverHandle() const {
     glm::vec3 pivot;
     float size;
     if (!gizmoPivot(pivot, size)) return Handle::None;
-    const kke::Ray ray = mouseRay();
+    const khy::Ray ray = mouseRay();
     const float grab = size * 0.08f;
     if (m_gizmo == Gizmo::Move) {
         Handle best = Handle::None;
@@ -821,13 +821,13 @@ SandboxModule::Handle SandboxModule::hoverHandle() const {
         return best;
     }
     if (m_gizmo == Gizmo::Rotate) {
-        const float t = kke::rayPlaneY(ray, pivot.y);
+        const float t = khy::rayPlaneY(ray, pivot.y);
         if (t < 0.0f) return Handle::None;
         const glm::vec3 h = ray.at(t) - pivot;
         return std::fabs(glm::length(glm::vec2(h.x, h.z)) - size) < grab * 1.5f ? Handle::Ring : Handle::None;
     }
     const glm::vec3 c = pivot + glm::vec3(0.0f, size, 0.0f);
-    const float t = kke::rayAabb(ray, c - glm::vec3(size * 0.1f), c + glm::vec3(size * 0.1f));
+    const float t = khy::rayAabb(ray, c - glm::vec3(size * 0.1f), c + glm::vec3(size * 0.1f));
     return t >= 0.0f ? Handle::Scale : Handle::None;
 }
 
@@ -843,35 +843,35 @@ void SandboxModule::beginDrag(Handle h) {
     for (Object* o : selectedObjects()) m_dragStart.push_back({ o->id, o->position, o->yawDegrees, o->scale });
     m_undo.push_back(snapshot()); // popped again if the drag changes nothing
     if (m_undo.size() > kMaxUndo) m_undo.erase(m_undo.begin());
-    const kke::Ray ray = mouseRay();
+    const khy::Ray ray = mouseRay();
     if (h == Handle::X || h == Handle::Y || h == Handle::Z) {
         const glm::vec3 axis = h == Handle::X ? glm::vec3(1, 0, 0) : h == Handle::Y ? glm::vec3(0, 1, 0) : glm::vec3(0, 0, 1);
         m_dragStartParam = rayLineParam(ray, pivot, axis);
     } else if (h == Handle::Ring) {
-        const glm::vec3 p = ray.at(std::max(0.0f, kke::rayPlaneY(ray, pivot.y))) - pivot;
+        const glm::vec3 p = ray.at(std::max(0.0f, khy::rayPlaneY(ray, pivot.y))) - pivot;
         m_dragStartParam = std::atan2(p.x, p.z);
     }
     m_dragStartMouseY = m_app->window().mouseState().y;
 }
 
 void SandboxModule::updateDrag() {
-    const kke::Ray ray = mouseRay();
-    const bool fine = (m_app->window().heldMods() & kke::Mod::Shift) != 0; // Shift: no snapping
+    const khy::Ray ray = mouseRay();
+    const bool fine = (m_app->window().heldMods() & khy::Mod::Shift) != 0; // Shift: no snapping
     for (const DragStart& g : m_dragStart) {
         Object* o = find(g.id);
         if (!o) continue;
         if (m_drag == Handle::X || m_drag == Handle::Y || m_drag == Handle::Z) {
             const glm::vec3 axis = m_drag == Handle::X ? glm::vec3(1, 0, 0) : m_drag == Handle::Y ? glm::vec3(0, 1, 0) : glm::vec3(0, 0, 1);
             float delta = rayLineParam(ray, m_dragPivot, axis) - m_dragStartParam;
-            if (!fine && m_snap > 0.0f) delta = kke::snapTo(delta, m_snap);
+            if (!fine && m_snap > 0.0f) delta = khy::snapTo(delta, m_snap);
             o->position = g.position + axis * delta;
             if (m_drag == Handle::Y) o->position.y = std::max(o->position.y, 0.0f); // not under the ground
         } else if (m_drag == Handle::Ring) {
-            const float t = kke::rayPlaneY(ray, m_dragPivot.y);
+            const float t = khy::rayPlaneY(ray, m_dragPivot.y);
             if (t < 0.0f) continue;
             const glm::vec3 p = ray.at(t) - m_dragPivot;
             float deg = glm::degrees(std::atan2(p.x, p.z) - m_dragStartParam);
-            if (!fine && m_rotateStep > 0.0f) deg = kke::snapTo(deg, m_rotateStep);
+            if (!fine && m_rotateStep > 0.0f) deg = khy::snapTo(deg, m_rotateStep);
             const float c = std::cos(glm::radians(deg)), sn = std::sin(glm::radians(deg));
             const glm::vec3 d = g.position - m_dragPivot;
             o->position = m_dragPivot + glm::vec3(d.x * c + d.z * sn, d.y, -d.x * sn + d.z * c);
@@ -923,7 +923,7 @@ void SandboxModule::drawGizmo() {
 
 // ---------------------------------------------------------------- frame
 
-void SandboxModule::update(const kke::UpdateContext& ctx) {
+void SandboxModule::update(const khy::UpdateContext& ctx) {
     // Play mode drags from the palette into the world, and ImGui keeps the
     // mouse while its button is held, so there "free" means not over a window.
     const bool play = m_mode == Mode::Play;
@@ -934,7 +934,7 @@ void SandboxModule::update(const kke::UpdateContext& ctx) {
     // Ground grid around the camera target, snapped so it doesn't swim.
     glm::vec3 target = m_app->camera().target;
     float gridStep = m_snap > 0.0f ? std::max(m_snap, 0.5f) : 1.0f;
-    glm::vec3 gridCenter(kke::snapTo(target.x, gridStep * 2), 0.002f, kke::snapTo(target.z, gridStep * 2));
+    glm::vec3 gridCenter(khy::snapTo(target.x, gridStep * 2), 0.002f, khy::snapTo(target.z, gridStep * 2));
     m_debug->gridXZ(gridCenter, 12.0f, gridStep, glm::vec3(0.32f, 0.34f, 0.4f), 0.012f);
 
     updateAutoBreakables();
@@ -945,14 +945,14 @@ void SandboxModule::update(const kke::UpdateContext& ctx) {
     std::vector<glm::mat4> bodies;
     for (Object& o : m_objects) {
         if (o.ragdoll && m_ragdolls && m_ragdolls->ragdollBodyTransforms(o.ragdoll, bodies)) {
-            const kke::ModelData* d = m_models->model(o.model);
+            const khy::ModelData* d = m_models->model(o.model);
             glm::mat4 worldToModel = glm::inverse(m_models->transform(o.instance));
-            std::vector<glm::mat4> pose = kke::poseFromRagdoll(*d, o.binding, bodies, worldToModel);
-            if (o.active.state() == kke::ActiveRagdoll::State::GettingUp && o.standPose.size() == pose.size()) {
+            std::vector<glm::mat4> pose = khy::poseFromRagdoll(*d, o.binding, bodies, worldToModel);
+            if (o.active.state() == khy::ActiveRagdoll::State::GettingUp && o.standPose.size() == pose.size()) {
                 // Back into the pose they had, from however they ended up.
-                kke::Pose blended;
-                kke::blendPoses(kke::poseFromModel(*d, pose), kke::poseFromModel(*d, o.standPose), o.active.getUpBlend(), blended);
-                pose = kke::poseToModel(*d, blended);
+                khy::Pose blended;
+                khy::blendPoses(khy::poseFromModel(*d, pose), khy::poseFromModel(*d, o.standPose), o.active.getUpBlend(), blended);
+                pose = khy::poseToModel(*d, blended);
             }
             m_models->setBoneWorldOverride(o.instance, std::move(pose));
         }
@@ -967,9 +967,9 @@ void SandboxModule::update(const kke::UpdateContext& ctx) {
             m_debug->box(m_spawn + glm::vec3(-0.3f, 0.0f, -0.3f), m_spawn + glm::vec3(0.3f, 1.8f, 0.3f), kSpawnColor, 0.02f);
             m_debug->line(m_spawn + glm::vec3(0, 0.05f, 0), m_spawn + glm::vec3(0, 0.05f, 0) + fwd, kSpawnColor, 0.03f);
         }
-        kke::Lighting& lighting = m_app->lighting();
+        khy::Lighting& lighting = m_app->lighting();
         for (int i = 0; i < 2; ++i) {
-            kke::Light& l = lighting.lights[kke::toIndex(2 + i)];
+            khy::Light& l = lighting.lights[khy::toIndex(2 + i)];
             l.enabled = i < static_cast<int>(m_pointLights.size());
             if (!l.enabled) continue;
             l.isDirectional = false;
@@ -988,12 +988,12 @@ void SandboxModule::update(const kke::UpdateContext& ctx) {
         m_ghostValid = mouseFree && placementPoint(m_ghostPos, m_movingId);
         // Play mode: new people turn to look at you.
         if (play && m_ghostValid && !m_movingId) {
-            const kke::CatalogAsset* a = resolve(m_placeAsset, m_placePack);
-            if (a && a->skinned) m_placeYaw = kke::yawToFace(m_ghostPos, m_app->camera().position);
+            const khy::CatalogAsset* a = resolve(m_placeAsset, m_placePack);
+            if (a && a->skinned) m_placeYaw = khy::yawToFace(m_ghostPos, m_app->camera().position);
         }
         m_models->setVisible(m_ghost, m_ghostValid);
         if (m_ghostValid) {
-            if (const kke::ModelData* d = m_models->model(m_ghostModel)) {
+            if (const khy::ModelData* d = m_models->model(m_ghostModel)) {
                 glm::mat4 t = objectTransform(*d, m_ghostPos, m_placeYaw, m_placeScale);
                 m_models->setTransform(m_ghost, t);
                 m_debug->box(t, d->boundsMin, d->boundsMax, kGhostColor, 0.02f, true);
@@ -1004,7 +1004,7 @@ void SandboxModule::update(const kke::UpdateContext& ctx) {
                 for (const DragStart& g : m_groupMove) {
                     Object* o = find(g.id);
                     if (!o || o->id == m_movingId) continue;
-                    const kke::ModelData* d = m_models->model(o->model);
+                    const khy::ModelData* d = m_models->model(o->model);
                     if (!d) continue;
                     const glm::mat4 t = objectTransform(*d, g.position + delta, g.yaw, g.scale);
                     m_models->setTransform(o->instance, t);
@@ -1032,7 +1032,7 @@ void SandboxModule::update(const kke::UpdateContext& ctx) {
         const bool selected = isSelected(o.id);
         if (!selected && o.id != m_hovered) continue;
         if (o.proxy || o.ragdoll) continue;
-        const kke::ModelData* d = m_models->model(o.model);
+        const khy::ModelData* d = m_models->model(o.model);
         if (!d) continue;
         m_debug->box(objectTransform(o), d->boundsMin, d->boundsMax, selected ? kSelectColor : kHoverColor,
                      selected ? (o.id == m_selected ? 0.03f : 0.02f) : 0.015f, true);
@@ -1040,39 +1040,39 @@ void SandboxModule::update(const kke::UpdateContext& ctx) {
     drawGizmo();
 }
 
-void SandboxModule::onInput(const kke::InputEvent& event) {
+void SandboxModule::onInput(const khy::InputEvent& event) {
     // The title or pause menu is up: it has the keys, the mouse and the pads.
     if (m_shell && m_shell->menuOpen()) return;
     if (m_mode == Mode::Play && m_view == View::Walk) {
         // Walk mode: moving, looking and the tool are InputModule actions
         // (updateWalker). Here only what isn't: a click that takes the
         // mouse back, the number keys for the palette, Esc, F1/F2.
-        if (event.type == kke::EventType::PadButtonDown || event.type == kke::EventType::PadButtonUp) {
-            graphEditorPadButton(event.padButton, event.type == kke::EventType::PadButtonDown);
+        if (event.type == khy::EventType::PadButtonDown || event.type == khy::EventType::PadButtonUp) {
+            graphEditorPadButton(event.padButton, event.type == khy::EventType::PadButtonDown);
             return;
         }
-        if (event.type == kke::EventType::MouseDown && event.button == kke::MouseButton::Left && !m_captured && !mouseOverUi()) {
+        if (event.type == khy::EventType::MouseDown && event.button == khy::MouseButton::Left && !m_captured && !mouseOverUi()) {
             setCaptured(true);
             m_swallowFire = true;
             return;
         }
-        if (event.type != kke::EventType::KeyDown || event.repeat || typingInUi()) return;
+        if (event.type != khy::EventType::KeyDown || event.repeat || typingInUi()) return;
         if (graphEditorKey(event.key)) return;
-        if (event.key >= kke::Key::Num1 && event.key <= kke::Key::Num9) {
-            const size_t cell = static_cast<size_t>(static_cast<int>(event.key) - static_cast<int>(kke::Key::Num1));
+        if (event.key >= khy::Key::Num1 && event.key <= khy::Key::Num9) {
+            const size_t cell = static_cast<size_t>(static_cast<int>(event.key) - static_cast<int>(khy::Key::Num1));
             if (cell < m_cellIds.size()) palettePressed(m_cellIds[cell]);
             return;
         }
         switch (event.key) {
-        case kke::Key::Escape:
+        case khy::Key::Escape:
             if (m_tool == Tool::Place) cancelPlacing();
             else if (m_playing) stopPlaying();
             break;
-        case kke::Key::F1:
+        case khy::Key::F1:
             m_showEnginePanels = !m_showEnginePanels;
-            for (kke::Module* m : m_enginePanels) m->setUiVisible(m_showEnginePanels);
+            for (khy::Module* m : m_enginePanels) m->setUiVisible(m_showEnginePanels);
             break;
-        case kke::Key::F2:
+        case khy::Key::F2:
             setMode(Mode::Build);
             break;
         default:
@@ -1088,33 +1088,33 @@ void SandboxModule::onInput(const kke::InputEvent& event) {
         int w = 1, h = 1;
         m_app->window().size(w, h);
         const glm::vec2 finger(event.x * static_cast<float>(w), event.y * static_cast<float>(h)); // window points
-        if (event.type == kke::EventType::TouchDown) {
+        if (event.type == khy::EventType::TouchDown) {
             if (m_touches.fingers() == 0) m_graphTouch = graphEditorContains(finger);
-            if (auto* camera = m_app->getModule<kke::OrbitCameraModule>()) camera->setTouchGestures(!m_graphTouch);
+            if (auto* camera = m_app->getModule<khy::OrbitCameraModule>()) camera->setTouchGestures(!m_graphTouch);
             m_touches.fingerDown(event.finger, finger);
             if (m_touches.multiTouch()) dropFingerDrag();
             return;
         }
-        if (event.type == kke::EventType::TouchMove) {
+        if (event.type == khy::EventType::TouchMove) {
             m_touches.fingerMove(event.finger, finger);
             return;
         }
-        if (event.type == kke::EventType::TouchUp) {
+        if (event.type == khy::EventType::TouchUp) {
             m_touches.fingerUp(event.finger);
             if (m_touches.fingers() == 0 && m_graphTouch) {
                 m_graphTouch = false;
-                if (auto* camera = m_app->getModule<kke::OrbitCameraModule>()) camera->setTouchGestures(true);
+                if (auto* camera = m_app->getModule<khy::OrbitCameraModule>()) camera->setTouchGestures(true);
             }
             return;
         }
-        if (event.type == kke::EventType::PadButtonDown || event.type == kke::EventType::PadButtonUp) {
-            padButton(event.padButton, event.type == kke::EventType::PadButtonDown);
+        if (event.type == khy::EventType::PadButtonDown || event.type == khy::EventType::PadButtonUp) {
+            padButton(event.padButton, event.type == khy::EventType::PadButtonDown);
             return;
         }
         // Simple mode: click or drag, nothing to remember. Placing that
         // started with a press (on a palette picture, or on something in
         // the world to pick it up) ends where the mouse is let go.
-        if (event.type == kke::EventType::MouseUp && event.button == kke::MouseButton::Left) {
+        if (event.type == khy::EventType::MouseUp && event.button == khy::MouseButton::Left) {
             // Pressed on a thing with the hand and let go without moving:
             // a tap, which graphs hear as "When tapped". It stays put.
             if (m_tapThing && m_dropOnRelease && m_tool == Tool::Place && m_movingId == m_tapThing &&
@@ -1135,7 +1135,7 @@ void SandboxModule::onInput(const kke::InputEvent& event) {
             m_dropOnRelease = false;
             return;
         }
-        if (event.type == kke::EventType::MouseDown && event.button == kke::MouseButton::Left) {
+        if (event.type == khy::EventType::MouseDown && event.button == khy::MouseButton::Left) {
             if (mouseOverUi() || m_touches.multiTouch()) return;
             if (m_tool == Tool::Place) commitPlacement(false);
             else if (m_tool == Tool::Bat) swingBat();
@@ -1147,7 +1147,7 @@ void SandboxModule::onInput(const kke::InputEvent& event) {
                 openThingGraph(pickObject()); // the ground: the level's own graph
                 m_tool = Tool::Select;
             } else if (Object* o = find(pickObject()); o && o->meltFrom.empty()) {
-                if (o->body != kke::RigidWorld::kNoBody) {
+                if (o->body != khy::RigidWorld::kNoBody) {
                     // Picked up from wherever it rolled to, the right way up.
                     glm::vec3 mn, mx;
                     bodyBounds(*o, mn, mx);
@@ -1162,24 +1162,24 @@ void SandboxModule::onInput(const kke::InputEvent& event) {
             }
             return;
         }
-        if (event.type != kke::EventType::KeyDown || event.repeat || kke::ui::overlay::toolWantsText()) return;
+        if (event.type != khy::EventType::KeyDown || event.repeat || khy::ui::overlay::toolWantsText()) return;
         if (graphEditorKey(event.key)) return;
         switch (event.key) {
-        case kke::Key::Escape: // only when the menu didn't take it (escWouldCancel)
+        case khy::Key::Escape: // only when the menu didn't take it (escWouldCancel)
             if (m_tool == Tool::Place) cancelPlacing();
             else if (m_playing) stopPlaying();
             break;
-        case kke::Key::Space:
+        case khy::Key::Space:
             if (m_tool == Tool::Bat) swingBat();
             break;
-        case kke::Key::Z:
-            if (event.mods & kke::Mod::Ctrl) undo();
+        case khy::Key::Z:
+            if (event.mods & khy::Mod::Ctrl) undo();
             break;
-        case kke::Key::F1:
+        case khy::Key::F1:
             m_showEnginePanels = !m_showEnginePanels;
-            for (kke::Module* m : m_enginePanels) m->setUiVisible(m_showEnginePanels);
+            for (khy::Module* m : m_enginePanels) m->setUiVisible(m_showEnginePanels);
             break;
-        case kke::Key::F2:
+        case khy::Key::F2:
             setMode(Mode::Build);
             break;
         default:
@@ -1187,26 +1187,26 @@ void SandboxModule::onInput(const kke::InputEvent& event) {
         }
         return;
     }
-    if (event.type == kke::EventType::PadButtonDown || event.type == kke::EventType::PadButtonUp) {
-        buildPadButton(event.padButton, event.type == kke::EventType::PadButtonDown);
+    if (event.type == khy::EventType::PadButtonDown || event.type == khy::EventType::PadButtonUp) {
+        buildPadButton(event.padButton, event.type == khy::EventType::PadButtonDown);
         return;
     }
-    if (event.type == kke::EventType::MouseUp && event.button == kke::MouseButton::Left && m_drag != Handle::None) {
+    if (event.type == khy::EventType::MouseUp && event.button == khy::MouseButton::Left && m_drag != Handle::None) {
         m_drag = Handle::None;
         if (!m_dragMoved && !m_undo.empty()) m_undo.pop_back(); // a click on a handle is not an edit
         else m_redo.clear();
         return;
     }
-    if (event.type == kke::EventType::MouseDown && event.button == kke::MouseButton::Left) {
+    if (event.type == khy::EventType::MouseDown && event.button == khy::MouseButton::Left) {
         if (m_app->toolsCaptureMouse() || m_app->uiCapturesMouse() || mouseOverUi()) return;
-        bool shift = (m_app->window().heldMods() & kke::Mod::Shift) != 0;
+        bool shift = (m_app->window().heldMods() & khy::Mod::Shift) != 0;
         if (m_tool == Tool::Place) commitPlacement(/*keepPlacing=*/shift);
         else if (m_tool == Tool::Shoot) throwBall();
         else if (Handle h = hoverHandle(); h != Handle::None) beginDrag(h);
         else select(pickObject(), shift);
         return;
     }
-    if (event.type == kke::EventType::MouseWheel && m_tool == Tool::Place && (m_app->window().heldMods() & kke::Mod::Ctrl)) {
+    if (event.type == khy::EventType::MouseWheel && m_tool == Tool::Place && (m_app->window().heldMods() & khy::Mod::Ctrl)) {
         m_placeYaw += event.dy > 0 ? m_rotateStep : -m_rotateStep;
         return;
     }
@@ -1215,76 +1215,76 @@ void SandboxModule::onInput(const kke::InputEvent& event) {
     // asset), which silently swallowed F/Del/R. Only typing into a text
     // field should block the shortcuts (BUG-041). A text field in the
     // panels has the keyboard the same way; Enter or Esc gives it back.
-    if (event.type == kke::EventType::KeyDown && (m_assetsPanel.typing() || m_toolsPanel.typing()) &&
-        (event.key == kke::Key::Return || event.key == kke::Key::KeypadEnter || event.key == kke::Key::Escape)) {
+    if (event.type == khy::EventType::KeyDown && (m_assetsPanel.typing() || m_toolsPanel.typing()) &&
+        (event.key == khy::Key::Return || event.key == khy::Key::KeypadEnter || event.key == khy::Key::Escape)) {
         m_assetsPanel.blur();
         m_toolsPanel.blur();
         return;
     }
-    if (event.type != kke::EventType::KeyDown || event.repeat || typingInUi()) return;
-    bool ctrl = (event.mods & kke::Mod::Ctrl) != 0;
-    bool shift = (event.mods & kke::Mod::Shift) != 0;
+    if (event.type != khy::EventType::KeyDown || event.repeat || typingInUi()) return;
+    bool ctrl = (event.mods & khy::Mod::Ctrl) != 0;
+    bool shift = (event.mods & khy::Mod::Shift) != 0;
     Object* sel = find(m_selected);
     switch (event.key) {
-    case kke::Key::Escape:
+    case khy::Key::Escape:
         if (m_tool == Tool::Place) cancelPlacing();
         else if (m_tool == Tool::Shoot) m_tool = Tool::Select;
         else clearSelection();
         break;
-    case kke::Key::Num1:
+    case khy::Key::Num1:
         cancelPlacing();
         m_tool = Tool::Select;
         break;
-    case kke::Key::Num2:
+    case khy::Key::Num2:
         cancelPlacing();
         if (m_hasFemfx) m_tool = Tool::Shoot;
         break;
-    case kke::Key::Tab:
+    case khy::Key::Tab:
         // Gizmo: move -> rotate -> scale.
         m_gizmo = m_gizmo == Gizmo::Move ? Gizmo::Rotate : m_gizmo == Gizmo::Rotate ? Gizmo::Scale : Gizmo::Move;
         break;
-    case kke::Key::Space:
+    case khy::Key::Space:
         throwBall();
         break;
-    case kke::Key::R:
+    case khy::Key::R:
         if (m_tool == Tool::Place) m_placeYaw += shift ? -m_rotateStep : m_rotateStep;
         else rotateSelection(shift ? -m_rotateStep : m_rotateStep);
         break;
-    case kke::Key::Delete:
-    case kke::Key::Backspace:
+    case khy::Key::Delete:
+    case khy::Key::Backspace:
         if (m_tool == Tool::Select) deleteSelection();
         break;
-    case kke::Key::G:
+    case khy::Key::G:
         if (sel && !sel->ragdoll && !sel->proxy) beginPlacing(sel->asset, sel->yawDegrees, sel->id, sel->pack);
         break;
-    case kke::Key::D:
+    case khy::Key::D:
         if (ctrl) duplicateSelection();
         break;
-    case kke::Key::A:
+    case khy::Key::A:
         if (ctrl) {
             clearSelection();
             for (const Object& o : m_objects) m_selection.push_back(o.id);
             m_selected = m_selection.empty() ? 0 : m_selection.back();
         }
         break;
-    case kke::Key::Z:
+    case khy::Key::Z:
         if (ctrl && shift) redo();
         else if (ctrl) undo();
         break;
-    case kke::Key::Y:
+    case khy::Key::Y:
         if (ctrl) redo();
         break;
-    case kke::Key::F1:
+    case khy::Key::F1:
         m_showEnginePanels = !m_showEnginePanels;
-        for (kke::Module* m : m_enginePanels) m->setUiVisible(m_showEnginePanels);
+        for (khy::Module* m : m_enginePanels) m->setUiVisible(m_showEnginePanels);
         break;
-    case kke::Key::F2:
+    case khy::Key::F2:
         setMode(Mode::Play);
         break;
-    case kke::Key::F:
+    case khy::Key::F:
         throwBall();
         break;
-    case kke::Key::K:
+    case khy::Key::K:
         if (sel && sel->character) {
             if (sel->ragdoll) standUp(*sel);
             else {
@@ -1295,17 +1295,17 @@ void SandboxModule::onInput(const kke::InputEvent& event) {
             }
         }
         break;
-    case kke::Key::X:
+    case khy::Key::X:
         if (sel && !sel->character) {
             pushUndo();
             if (sel->proxy) restoreProp(*sel);
             else makeBreakable(*sel);
         }
         break;
-    case kke::Key::S:
+    case khy::Key::S:
         if (ctrl) saveLayout(m_layoutPath);
         break;
-    case kke::Key::L:
+    case khy::Key::L:
         if (ctrl) loadLayout(m_layoutPath);
         break;
     default:
@@ -1317,18 +1317,18 @@ void SandboxModule::onInput(const kke::InputEvent& event) {
 
 bool SandboxModule::makeRagdoll(Object& o) {
     if (!m_ragdolls || o.ragdoll) return false;
-    const kke::ModelData* d = m_models->model(o.model);
+    const khy::ModelData* d = m_models->model(o.model);
     if (!d) return false;
     glm::mat4 instance = m_models->transform(o.instance);
     std::vector<glm::mat4> world = m_models->boneWorld(o.instance);
     for (glm::mat4& w : world) w = instance * w;
     std::string missing;
-    o.ragdollDesc = kke::buildHumanoidRagdoll(*d, world, 70.0f, &missing);
+    o.ragdollDesc = khy::buildHumanoidRagdoll(*d, world, 70.0f, &missing);
     if (o.ragdollDesc.bodies.empty()) {
         m_status = o.asset + " can't ragdoll: no '" + missing + "' bone";
         return false;
     }
-    o.binding = kke::bindSkeletonToRagdoll(*d, world, o.ragdollDesc);
+    o.binding = khy::bindSkeletonToRagdoll(*d, world, o.ragdollDesc);
     o.ragdoll = m_ragdolls->createRagdoll(o.ragdollDesc, glm::vec3(0.0f));
     return o.ragdoll != 0;
 }
@@ -1359,7 +1359,7 @@ void SandboxModule::standUp(Object& o) {
 }
 
 // A shove they try to stay up through: a ragdoll on joint motors that
-// hold the pose they had (kke::ActiveRagdoll). A small one staggers them
+// hold the pose they had (khy::ActiveRagdoll). A small one staggers them
 // and they settle back into their animation where they ended up; a big
 // one (or a physics without motors) knocks them over.
 bool SandboxModule::stagger(Object& o, const glm::vec3& push) {
@@ -1372,7 +1372,7 @@ bool SandboxModule::stagger(Object& o, const glm::vec3& push) {
     }
     const std::vector<glm::mat4> local = m_models->boneWorld(o.instance);
     if (!makeRagdoll(o)) return false;
-    o.active = kke::ActiveRagdoll(o.ragdollDesc);
+    o.active = khy::ActiveRagdoll(o.ragdollDesc);
     o.standPose = local;
     std::vector<glm::mat4> world = local;
     const glm::mat4 instance = m_models->transform(o.instance);
@@ -1404,10 +1404,10 @@ void SandboxModule::updateStaggers(float dt) {
     for (Object& o : m_objects) {
         if (!o.ragdoll || !o.active.valid() || !m_ragdolls->ragdollBodyTransforms(o.ragdoll, bodies)) continue;
         const bool wasDown = isDown(o);
-        const kke::ActiveRagdoll::State before = o.active.state();
+        const khy::ActiveRagdoll::State before = o.active.state();
         o.active.update(dt, bodies);
         if (!wasDown && isDown(o)) queueFellOver(o.id);
-        if (o.active.state() == kke::ActiveRagdoll::State::GettingUp && before != o.active.state()) {
+        if (o.active.state() == khy::ActiveRagdoll::State::GettingUp && before != o.active.state()) {
             // Steady, or getting up: they stand where the stagger took them
             // (the skeleton blends into it below, in the ragdoll loop).
             const int pelvis = o.ragdollDesc.findBody("pelvis");
@@ -1416,9 +1416,9 @@ void SandboxModule::updateStaggers(float dt) {
                 o.position += glm::vec3(moved.x, 0.0f, moved.z);
                 m_models->setTransform(o.instance, objectTransform(o));
             }
-            if (before == kke::ActiveRagdoll::State::Fallen) queueStoodUp(o.id);
+            if (before == khy::ActiveRagdoll::State::Fallen) queueStoodUp(o.id);
         }
-        if (o.active.state() == kke::ActiveRagdoll::State::Animated) {
+        if (o.active.state() == khy::ActiveRagdoll::State::Animated) {
             m_ragdolls->destroyRagdoll(o.ragdoll);
             o.ragdoll = 0;
             o.active = {};
@@ -1431,9 +1431,9 @@ void SandboxModule::updateStaggers(float dt) {
 }
 
 void SandboxModule::lookAt(Object& o, uint32_t thing, const glm::vec3& point) {
-    const kke::ModelData* d = m_models->model(o.model);
+    const khy::ModelData* d = m_models->model(o.model);
     if (!d) return;
-    if (!o.look.valid()) o.look = kke::LookAt::humanoid(*d);
+    if (!o.look.valid()) o.look = khy::LookAt::humanoid(*d);
     if (!o.look.valid()) return;
     o.lookThing = thing;
     o.lookPoint = point;
@@ -1443,7 +1443,7 @@ void SandboxModule::lookAt(Object& o, uint32_t thing, const glm::vec3& point) {
     m_models->setPoseModifier(o.instance, [this, id](std::vector<glm::mat4>& bones, float dt) {
         Object* self = find(id);
         if (!self) return;
-        const kke::ModelData* model = m_models->model(self->model);
+        const khy::ModelData* model = m_models->model(self->model);
         if (!model) return;
         const glm::mat4 toModel = glm::inverse(m_models->transform(self->instance));
         glm::vec3 at(NAN);
@@ -1461,9 +1461,9 @@ void SandboxModule::lookAt(Object& o, uint32_t thing, const glm::vec3& point) {
         }
         const bool has = std::isfinite(at.x);
         const glm::vec3 target = has ? glm::vec3(toModel * glm::vec4(at, 1.0f)) : glm::vec3(0.0f);
-        kke::Pose pose = kke::poseFromModel(*model, bones);
+        khy::Pose pose = khy::poseFromModel(*model, bones);
         self->look.apply(*model, pose, has ? &target : nullptr, dt);
-        bones = kke::poseToModel(*model, pose);
+        bones = khy::poseToModel(*model, pose);
         // Looked away and back to straight ahead: the layer is done.
         if (!self->looking && std::abs(self->look.yawDegrees()) < 0.5f && std::abs(self->look.pitchDegrees()) < 0.5f)
             m_models->setPoseModifier(self->instance, nullptr);
@@ -1477,12 +1477,12 @@ void SandboxModule::lookAway(Object& o) {
 
 // Turns a placed prop into a physics object with its own shape and look:
 //   1. the prop's triangles (all mesh parts, in world space) are voxelized
-//      into a tet volume (kke::voxelizeToTets, budget m_detailCells);
+//      into a tet volume (khy::voxelizeToTets, budget m_detailCells);
 //   2. tets are grouped into chunks by the material's fracture pattern and
-//      faces inside a chunk are locked (kke::fractureFlagsFromChunks), so
+//      faces inside a chunk are locked (khy::fractureFlagsFromChunks), so
 //      it breaks into splinters / chunks / radial shards, not single tets;
 //      interior vertices are jittered so cracks aren't grid-straight;
-//   3. every render vertex is glued to its tet (kke::embedPoints), and
+//   3. every render vertex is glued to its tet (khy::embedPoints), and
 //      each frame the physics is awake the prop's own mesh is redrawn from
 //      the tets (updateBreakables) — same UVs, texture and overlay, bending
 //      and breaking with the simulation. PhysicsModule only draws the
@@ -1494,14 +1494,14 @@ void SandboxModule::makeBreakable(Object& o) {
     // breaks its own way, and the same layout + seeds breaks the same way
     // every time.
     if (!o.fractureSeed) o.fractureSeed = o.id;
-    kke::Breakables::Options opts;
-    opts.kind = static_cast<kke::BreakKind>(material);
+    khy::Breakables::Options opts;
+    opts.kind = static_cast<khy::BreakKind>(material);
     opts.overridePattern = m_patternOverride > 0;
-    if (opts.overridePattern) opts.pattern = static_cast<kke::FracturePattern>(m_patternOverride - 1);
+    if (opts.overridePattern) opts.pattern = static_cast<khy::FracturePattern>(m_patternOverride - 1);
     opts.chunkScale = m_chunkScale;
     opts.toughness = m_toughness;
     opts.maxCells = static_cast<size_t>(m_detailCells);
-    opts.seed = kke::fractureSeed(m_worldSeed, o.fractureSeed);
+    opts.seed = khy::fractureSeed(m_worldSeed, o.fractureSeed);
     opts.texture = o.texture;
     std::string stats;
     o.proxy = m_breakables->make(o.instance, objectTransform(o), opts, &stats);
@@ -1512,11 +1512,11 @@ void SandboxModule::makeBreakable(Object& o) {
     o.breakMaterial = material;
     dropCollider(o); // it moves and breaks now: a static box would be in the way
     m_lastBreakStats = o.asset + ": " + stats;
-    m_status = o.asset + " is now " + kke::breakPreset(opts.kind).label + " - shoot it (2, then click)";
-    kke::log::get(name())->info("breakable {}", m_lastBreakStats);
+    m_status = o.asset + " is now " + khy::breakPreset(opts.kind).label + " - shoot it (2, then click)";
+    khy::log::get(name())->info("breakable {}", m_lastBreakStats);
 }
 
-// Play mode: props whose name says what they're made of (kke::guessBreakKind)
+// Play mode: props whose name says what they're made of (khy::guessBreakKind)
 // become breakable by themselves, a few per frame; back in Build they are
 // whole again where they were placed.
 void SandboxModule::updateAutoBreakables() {
@@ -1535,8 +1535,8 @@ void SandboxModule::updateAutoBreakables() {
         if (budget <= 0 || made >= kMaxAutoBreakables) break;
         if (o.autoTried || o.proxy || o.character || o.animal || o.fixed || o.ragdoll || o.id == m_movingId) continue;
         o.autoTried = true;
-        kke::BreakKind kind;
-        if (!kke::guessBreakKind(o.asset, kind)) continue;
+        khy::BreakKind kind;
+        if (!khy::guessBreakKind(o.asset, kind)) continue;
         glm::vec3 mn, mx;
         worldBounds(o, mn, mx);
         const glm::vec3 size = mx - mn;
@@ -1557,11 +1557,11 @@ void SandboxModule::updateAutoBreakables() {
     }
 }
 
-// Redraws breakable props from their physics tets (kke::Breakables).
+// Redraws breakable props from their physics tets (khy::Breakables).
 void SandboxModule::updateBreakables() {
     if (!m_breakables) return;
     m_breakables->update();
-    for (kke::ModelModule::InstanceId lost : m_breakables->lost())
+    for (khy::ModelModule::InstanceId lost : m_breakables->lost())
         for (Object& o : m_objects)
             if (o.instance == lost) {
                 // Physics removed it (runaway guard): the prop is back.
@@ -1582,14 +1582,14 @@ void SandboxModule::restoreProp(Object& o) {
 
 // A heavy rubber-ish ball from the camera toward the mouse cursor.
 void SandboxModule::throwBall() {
-#if KKE_ENABLE_FEMFX
-    auto* physics = m_app->getModule<kke::PhysicsModule>();
+#if KHY_ENABLE_FEMFX
+    auto* physics = m_app->getModule<khy::PhysicsModule>();
     if (!physics) return;
     if (m_balls.size() >= kMaxBalls) {
         physics->removeObject(m_balls.front());
         m_balls.erase(m_balls.begin());
     }
-    kke::Ray ray = mouseRay();
+    khy::Ray ray = mouseRay();
     if (m_view == View::Walk && m_walker.active()) {
         // Thrown by you, from the chest, toward what the dot is on.
         const glm::vec3 from = m_walker.feet() + glm::vec3(0.0f, 1.5f, 0.0f) + m_walker.facing() * 0.5f;
@@ -1597,7 +1597,7 @@ void SandboxModule::throwBall() {
         const glm::vec3 to = aim.hit ? aim.point : ray.at(30.0f);
         ray = { from - glm::normalize(to - from), glm::normalize(to - from) };
     }
-    kke::Material ball;
+    khy::Material ball;
     ball.density = 3000.0f;        // dense: carries enough momentum to break things
     ball.stiffness = 2.0e6f;
     ball.poissonsRatio = 0.4f;
@@ -1607,22 +1607,22 @@ void SandboxModule::throwBall() {
     ball.roughness = 0.6f;
     ball.textureId = 3;
     glm::vec3 start = ray.origin + ray.direction * 1.0f;
-    uint32_t handle = physics->spawnFracturableTetMesh(kke::PhysicsModule::buildSphere(3, 0.22f), start, ball, ray.direction * m_ballSpeed);
+    uint32_t handle = physics->spawnFracturableTetMesh(khy::PhysicsModule::buildSphere(3, 0.22f), start, ball, ray.direction * m_ballSpeed);
     if (handle) m_balls.push_back(handle);
 #endif
 }
 
 // ---------------------------------------------------------------- save / load
 
-kke::SceneFile SandboxModule::toScene() const {
-    kke::SceneFile scene;
+khy::SceneFile SandboxModule::toScene() const {
+    khy::SceneFile scene;
     scene.name = m_levelName;
     scene.description = m_levelDescription;
     scene.spawn = m_spawn;
     scene.spawnYaw = m_spawnYaw;
     scene.worldSeed = m_worldSeed;
     scene.mood = m_app->mood().name;
-    const kke::Lighting& lighting = m_app->lighting();
+    const khy::Lighting& lighting = m_app->lighting();
     scene.hasSun = true;
     scene.sunDirection = lighting.lights[0].direction;
     scene.sunColor = lighting.lights[0].color;
@@ -1631,7 +1631,7 @@ kke::SceneFile SandboxModule::toScene() const {
     scene.ambient = lighting.ambientColor;
     scene.lights = m_pointLights;
     // A floor under everything: the sandbox's ground plane is implicit,
-    // a game's isn't. Centred on the scene origin (where kke::loadScene
+    // a game's isn't. Centred on the scene origin (where khy::loadScene
     // puts it), 20 m past the furthest object, at least 40 x 40 m.
     float reach = std::max(std::fabs(m_spawn.x), std::fabs(m_spawn.z));
     std::set<std::string> packs;
@@ -1642,17 +1642,17 @@ kke::SceneFile SandboxModule::toScene() const {
         glm::vec3 mn, mx;
         worldBounds(o, mn, mx);
         reach = std::max({ reach, std::fabs(mn.x), std::fabs(mx.x), std::fabs(mn.z), std::fabs(mx.z) });
-        kke::SceneObject so;
+        khy::SceneObject so;
         so.asset = o.asset;
         so.position = o.position;
         so.yaw = o.yawDegrees;
         so.scale = glm::vec3(o.scale);
         // Characters are decoration in a level (the game spawns its own
         // player); skinned meshes have no static collision anyway.
-        so.collision = o.character ? kke::SceneObject::Collision::None : o.collision;
+        so.collision = o.character ? khy::SceneObject::Collision::None : o.collision;
         // File name only, so a scene works on another machine's pack folder.
         if (!o.texture.empty()) so.texture = std::filesystem::path(o.texture).filename().string();
-        if (o.proxy && o.breakMaterial >= 0 && !o.autoBreak) so.breakable = kke::breakPreset(static_cast<kke::BreakKind>(o.breakMaterial)).id;
+        if (o.proxy && o.breakMaterial >= 0 && !o.autoBreak) so.breakable = khy::breakPreset(static_cast<khy::BreakKind>(o.breakMaterial)).id;
         so.fractureSeed = o.fractureSeed;
         so.id = o.uuid;
         so.graph = o.graph;
@@ -1664,7 +1664,7 @@ kke::SceneFile SandboxModule::toScene() const {
     scene.packs = m_scenePacks;
     for (const std::string& p : packs) {
         const bool listed = std::any_of(scene.packs.begin(), scene.packs.end(), [&](const std::string& s) {
-            const kke::CatalogPack* cp = m_catalog.pack(p);
+            const khy::CatalogPack* cp = m_catalog.pack(p);
             return s == p || (cp && std::filesystem::path(cp->root).filename().string() == s); // listed by folder name
         });
         if (!listed) scene.packs.push_back(p);
@@ -1672,7 +1672,7 @@ kke::SceneFile SandboxModule::toScene() const {
     // Name the pack per object only where the list would pick another
     // pack's same-named model.
     for (size_t i = 0; i < scene.objects.size(); ++i) {
-        const kke::CatalogAsset* picked = m_catalog.find(saved[i]->asset, scene.packs);
+        const khy::CatalogAsset* picked = m_catalog.find(saved[i]->asset, scene.packs);
         if (picked && picked->pack != saved[i]->pack) scene.objects[i].pack = saved[i]->pack;
     }
     const float size = std::max(40.0f, 2.0f * (std::ceil(reach) + 20.0f));
@@ -1684,22 +1684,22 @@ kke::SceneFile SandboxModule::toScene() const {
 
 bool SandboxModule::saveLayout(const std::string& path) {
     try {
-        const kke::SceneFile scene = toScene();
+        const khy::SceneFile scene = toScene();
         // A game's first level: its assets/scenes/ folder may not exist yet.
         if (!m_gameFolder.empty() && std::filesystem::path(path).has_parent_path())
             std::filesystem::create_directories(std::filesystem::path(path).parent_path());
         scene.save(path);
         m_status = "Saved " + std::to_string(m_objects.size()) + " objects to " + path;
-        kke::log::get(name())->info("{} (assets: {})", m_status, scene.assetsUsed().size());
+        khy::log::get(name())->info("{} (assets: {})", m_status, scene.assetsUsed().size());
         return true;
     } catch (const std::exception& e) {
         m_status = e.what();
-        kke::log::get(name())->error("save failed: {}", e.what());
+        khy::log::get(name())->error("save failed: {}", e.what());
         return false;
     }
 }
 
-void SandboxModule::fromScene(const kke::SceneFile& scene) {
+void SandboxModule::fromScene(const khy::SceneFile& scene) {
     clearAll();
     clearSelection();
     graphsFromScene(scene);
@@ -1711,8 +1711,8 @@ void SandboxModule::fromScene(const kke::SceneFile& scene) {
     m_spawnYaw = scene.spawnYaw;
     if (scene.worldSeed) m_worldSeed = scene.worldSeed;
     std::string moodError;
-    if (!scene.mood.empty() && !m_app->setMood(scene.mood, &moodError)) kke::log::get(name())->warn("{}", moodError);
-    kke::Lighting& lighting = m_app->lighting();
+    if (!scene.mood.empty() && !m_app->setMood(scene.mood, &moodError)) khy::log::get(name())->warn("{}", moodError);
+    khy::Lighting& lighting = m_app->lighting();
     if (scene.hasSun) {
         lighting.lights[0].direction = scene.sunDirection;
         lighting.lights[0].color = scene.sunColor;
@@ -1721,18 +1721,18 @@ void SandboxModule::fromScene(const kke::SceneFile& scene) {
     if (scene.hasAmbient) lighting.ambientColor = scene.ambient;
     m_pointLights = scene.lights;
     if (m_pointLights.size() > 2) {
-        kke::log::get(name())->info("scene has {} point lights; the sandbox shows the first 2 (4 light slots, 2 for sun and sky), all are kept",
+        khy::log::get(name())->info("scene has {} point lights; the sandbox shows the first 2 (4 light slots, 2 for sun and sky), all are kept",
                                     m_pointLights.size());
     }
     m_selectedLight = -1;
     m_scenePacks = scene.packs;
     size_t missing = 0, gridsExpanded = 0;
-    for (const kke::SceneObject& so : scene.objects) {
+    for (const khy::SceneObject& so : scene.objects) {
         // The sandbox edits single objects: a grid becomes its cells.
         const glm::mat4 rot = glm::rotate(glm::mat4(1.0f), glm::radians(so.yaw), glm::vec3(0, 1, 0));
         if (so.gridCount != glm::ivec2(1, 1)) ++gridsExpanded;
         if (so.pivot || so.scale.x != so.scale.y || so.scale.y != so.scale.z)
-            kke::log::get(name())->info("'{}': pivot placement / non-uniform scale is kept as bounds placement / uniform scale here", so.asset);
+            khy::log::get(name())->info("'{}': pivot placement / non-uniform scale is kept as bounds placement / uniform scale here", so.asset);
         for (int gz = 0; gz < so.gridCount.y; ++gz)
             for (int gx = 0; gx < so.gridCount.x; ++gx) {
                 const glm::vec3 step = glm::vec3(rot * glm::vec4(static_cast<float>(gx) * so.gridStep.x, 0.0f, static_cast<float>(gz) * so.gridStep.y, 0.0f));
@@ -1745,7 +1745,7 @@ void SandboxModule::fromScene(const kke::SceneFile& scene) {
                 o->graph = so.graph;
                 o->script = so.script;
                 queuePlaced(o->id, o->position); // a loaded level puts its things down: recipes run (an animal becomes that animal)
-                if (const kke::CatalogPack* pack = packOf(so.asset, so.pack); pack && !so.texture.empty()) {
+                if (const khy::CatalogPack* pack = packOf(so.asset, so.pack); pack && !so.texture.empty()) {
                     for (const std::string& v : pack->textureVariants)
                         if (std::filesystem::path(v).filename() == so.texture) { o->texture = v; m_models->setTextureOverride(o->instance, v); }
                 }
@@ -1768,23 +1768,23 @@ void SandboxModule::fromScene(const kke::SceneFile& scene) {
     if (missing) m_status += " (" + std::to_string(missing) + " not found in these packs)";
 }
 
-// Reads a kke.scene, or a layout saved by an older sandbox
-// ("kke-sandbox-layout": objects with asset/position/yaw/texture/
+// Reads a khy.scene, or a layout saved by an older sandbox
+// ("khy-sandbox-layout": objects with asset/position/yaw/texture/
 // fractureSeed/breakable, which is converted).
 bool SandboxModule::loadLayout(const std::string& path) {
     std::string text;
     std::filesystem::path used;
-    if (!kke::datafile::readText(path, text, nullptr, &used)) { m_status = "Could not open " + path; kke::log::get(name())->error("{}", m_status); return false; }
+    if (!khy::datafile::readText(path, text, nullptr, &used)) { m_status = "Could not open " + path; khy::log::get(name())->error("{}", m_status); return false; }
     try {
         std::string why;
         nlohmann::json j;
-        if (!kke::datafile::parseAny(text, j, &why) || !j.is_object()) throw std::runtime_error(used.generic_string() + ": not valid JSON or YAML" + (why.empty() ? std::string() : ": " + why));
-        kke::SceneFile scene;
-        if (j.value("format", std::string()) == "kke-sandbox-layout") {
+        if (!khy::datafile::parseAny(text, j, &why) || !j.is_object()) throw std::runtime_error(used.generic_string() + ": not valid JSON or YAML" + (why.empty() ? std::string() : ": " + why));
+        khy::SceneFile scene;
+        if (j.value("format", std::string()) == "khy-sandbox-layout") {
             scene.worldSeed = j.value("worldSeed", 0u);
             if (!j.contains("objects") || !j["objects"].is_array()) throw std::runtime_error(path + ": no \"objects\" array");
             for (const auto& e : j["objects"]) {
-                kke::SceneObject so;
+                khy::SceneObject so;
                 so.asset = e.value("asset", "");
                 auto p = e.value("position", std::vector<float>{ 0, 0, 0 });
                 if (so.asset.empty() || p.size() != 3) continue;
@@ -1793,22 +1793,22 @@ bool SandboxModule::loadLayout(const std::string& path) {
                 so.texture = e.value("texture", "");
                 so.fractureSeed = e.value("fractureSeed", 0u);
                 const int m = breakMaterialFromName(e.value("breakable", ""));
-                if (m >= 0) so.breakable = kke::breakPreset(static_cast<kke::BreakKind>(m)).id;
+                if (m >= 0) so.breakable = khy::breakPreset(static_cast<khy::BreakKind>(m)).id;
                 scene.objects.push_back(std::move(so));
             }
             scene.spawn = m_spawn;
             scene.spawnYaw = m_spawnYaw;
         } else {
-            scene = kke::SceneFile::parse(text, used.generic_string());
+            scene = khy::SceneFile::parse(text, used.generic_string());
         }
         fromScene(scene);
     } catch (const std::exception& e) {
         m_status = e.what();
-        kke::log::get(name())->error("load failed: {}", e.what());
+        khy::log::get(name())->error("load failed: {}", e.what());
         return false;
     }
     m_status += " from " + path;
-    kke::log::get(name())->info("{}", m_status);
+    khy::log::get(name())->info("{}", m_status);
     return true;
 }
 
@@ -1817,9 +1817,9 @@ bool SandboxModule::loadLayout(const std::string& path) {
 void SandboxModule::folderNotFoundUi() {
     FormPanel& p = m_assetsPanel;
     p.text("No asset packs found. Extract your packs (any layout, e.g. POLYGON_Town/{Characters,FBX,Textures}) into assets/synty/, "
-           "set KKE_ASSETS_DIR, or type a folder below. Assets are never committed to git: they're licensed per user.");
+           "set KHY_ASSETS_DIR, or type a folder below. Assets are never committed to git: they're licensed per user.");
     p.textField("Folder", m_folderInput);
-    if (auto* in = m_app->getModule<kke::InputModule>(); in && in->padCount() > 0) folderKeyboardUi(); // a pad can't type: keys on screen
+    if (auto* in = m_app->getModule<khy::InputModule>(); in && in->padCount() > 0) folderKeyboardUi(); // a pad can't type: keys on screen
     if (p.button("Use this folder")) openAssetFolder(m_folderInput);
     if (p.section("Places searched", false))
         for (const std::string& place : m_searched) p.text(place, FormPanel::Tone::Muted);
@@ -1869,7 +1869,7 @@ void SandboxModule::assetBrowserUi() {
     };
     std::vector<std::string> packNames;
     packNames.reserve(m_catalog.packs.size());
-    for (const kke::CatalogPack& pack : m_catalog.packs) packNames.push_back(pack.name);
+    for (const khy::CatalogPack& pack : m_catalog.packs) packNames.push_back(pack.name);
     filter("Pack", m_filterPack, packNames);
     filter("Category", m_filterCategory, m_catalog.categories());
     if (p.textField("Search", m_search)) m_filterDirty = true;
@@ -1898,7 +1898,7 @@ void SandboxModule::assetGridUi() {
     }
     const int end = std::min(count, (m_assetPage + 1) * kPage);
     for (int i = m_assetPage * kPage; i < end; ++i) {
-        const kke::CatalogAsset* a = m_filtered[static_cast<size_t>(i)];
+        const khy::CatalogAsset* a = m_filtered[static_cast<size_t>(i)];
         std::string mark;
         const std::string image = paletteImage(a, &mark);
         const bool active = m_tool == Tool::Place && !m_movingId && m_placeAsset == a->name && m_placePack == a->pack;
@@ -1915,7 +1915,7 @@ void SandboxModule::inspectorUi() {
                   m_models->drawCallsLastFrame(), m_models->culledLastFrame(), static_cast<double>(m_fps));
     p.text(line, Tone::Muted);
     if (p.toggle("Developer panels (F1)", m_showEnginePanels))
-        for (kke::Module* m : m_enginePanels) m->setUiVisible(m_showEnginePanels);
+        for (khy::Module* m : m_enginePanels) m->setUiVisible(m_showEnginePanels);
     p.text(pad ? "View: right stick turns, triggers zoom. Left stick moves the pointer, A clicks."
                : "View: right-drag orbit, middle-drag pan, wheel zoom, WASD/QE move",
            Tone::Muted);
@@ -1998,21 +1998,21 @@ void SandboxModule::inspectorUi() {
                 if (p.choice("Collision", c, { "Mesh (exact)", "Box (cheap)", "None" })) {
                     pushUndo();
                     for (Object* sel : selectedObjects())
-                        if (!sel->character) sel->collision = static_cast<kke::SceneObject::Collision>(c);
-                    o->collision = static_cast<kke::SceneObject::Collision>(c);
+                        if (!sel->character) sel->collision = static_cast<khy::SceneObject::Collision>(c);
+                    o->collision = static_cast<khy::SceneObject::Collision>(c);
                 }
                 p.text("How games that load this level collide with it (Jolt): mesh for buildings, floors and stairs; box for props; "
                        "none for grass. Applies to every selected object.",
                        Tone::Muted);
             }
-            if (const kke::ModelData* d = m_models->model(o->model)) {
+            if (const khy::ModelData* d = m_models->model(o->model)) {
                 const glm::vec3 size = d->boundsMax - d->boundsMin;
                 char dims[128];
                 std::snprintf(dims, sizeof(dims), "%.2f x %.2f x %.2f m, %zu tris, %zu bones", static_cast<double>(size.x),
                               static_cast<double>(size.y), static_cast<double>(size.z), d->triangleCount(), d->bones.size());
                 p.text(dims, Tone::Muted);
             }
-            if (const kke::CatalogPack* pack = packOf(o->asset, o->pack); pack && pack->textureVariants.size() > 1) {
+            if (const khy::CatalogPack* pack = packOf(o->asset, o->pack); pack && pack->textureVariants.size() > 1) {
                 std::vector<std::string> names{ "Model's own" };
                 int current = 0;
                 for (size_t i = 0; i < pack->textureVariants.size(); ++i) {
@@ -2046,9 +2046,9 @@ void SandboxModule::inspectorUi() {
             if (o && o->character) {
                 if (!m_ragdolls) p.text("Ragdolls need a physics module (Jolt or FEMFX)", Tone::Muted);
                 else if (p.button(o->ragdoll ? "Stand up (K)" : "Ragdoll (K)")) {
-                    kke::InputEvent e;
-                    e.type = kke::EventType::KeyDown;
-                    e.key = kke::Key::K;
+                    khy::InputEvent e;
+                    e.type = khy::EventType::KeyDown;
+                    e.key = khy::Key::K;
                     onInput(e);
                 }
             } else if (o) {
@@ -2089,7 +2089,7 @@ void SandboxModule::inspectorUi() {
                Tone::Muted);
         std::vector<std::string> names;
         names.reserve(static_cast<size_t>(kBreakMaterialCount));
-        for (int i = 0; i < kBreakMaterialCount; ++i) names.emplace_back(kke::breakPreset(static_cast<kke::BreakKind>(i)).label);
+        for (int i = 0; i < kBreakMaterialCount; ++i) names.emplace_back(khy::breakPreset(static_cast<khy::BreakKind>(i)).label);
         p.choice("Breaks as", m_breakMaterial, names);
         p.choice("Pattern", m_patternOverride, { "Material's own", "Shards", "Voronoi chunks", "Splinters", "Radial (glass)", "Solid (bends only)" });
         p.slider("Chunk size", m_chunkScale, 0.4f, 3.0f, "x%.1f", 0.1f);
@@ -2125,7 +2125,7 @@ void SandboxModule::inspectorUi() {
             p.text("This game's level: its Lua loads it with scene.load(\"" + m_gameLevel + "\"), the models from the game's models/ folder.",
                    Tone::Muted);
         else
-            p.text("A kke.scene file in scenes/: kke_demo lists it in its Scenes panel (walk it with collision). "
+            p.text("A khy.scene file in scenes/: khy_demo lists it in its Scenes panel (walk it with collision). "
                    "Older sandbox layouts load too.",
                    Tone::Muted);
         if (p.button("Save (Ctrl+S)")) saveLayout(m_layoutPath);
@@ -2141,8 +2141,8 @@ void SandboxModule::inspectorUi() {
 
 void SandboxModule::lookUi() {
     // Variants/overlays of the first pack that has them.
-    const kke::CatalogPack* pack = nullptr;
-    for (const kke::CatalogPack& cp : m_catalog.packs)
+    const khy::CatalogPack* pack = nullptr;
+    for (const khy::CatalogPack& cp : m_catalog.packs)
         if (!cp.textureVariants.empty() || !cp.overlayTextures.empty()) {
             pack = &cp;
             break;
@@ -2160,7 +2160,7 @@ void SandboxModule::lookUi() {
         if (p.button("Apply to all objects")) {
             pushUndo();
             for (Object& o : m_objects) {
-                const kke::CatalogPack* op = packOf(o.asset, o.pack);
+                const khy::CatalogPack* op = packOf(o.asset, o.pack);
                 if (op != pack) continue;
                 o.texture = m_variant ? pack->textureVariants[static_cast<size_t>(m_variant)] : "";
                 m_models->setTextureOverride(o.instance, o.texture);
@@ -2196,7 +2196,7 @@ void SandboxModule::lightsUi() {
     p.text(at, Tone::Muted);
     // The mood sets sky, sun, fog and look together (docs/MOODS.md); the
     // rows below then fine-tune the sun and are saved with the level.
-    if (m_moodNames.empty()) m_moodNames = kke::listMoods();
+    if (m_moodNames.empty()) m_moodNames = khy::listMoods();
     const std::string current = m_app->mood().name;
     std::vector<std::string> moods = m_moodNames;
     int mood = -1;
@@ -2211,7 +2211,7 @@ void SandboxModule::lightsUi() {
         if (!m_app->setMood(moods[static_cast<size_t>(mood)], &error)) m_status = error;
     }
     p.text("Sky, sun, haze, colours and background sound in one go", Tone::Muted);
-    kke::Lighting& lighting = m_app->lighting();
+    khy::Lighting& lighting = m_app->lighting();
     const glm::vec3 dir = lighting.lights[0].direction;
     float azimuth = glm::degrees(std::atan2(-dir.x, -dir.z)), elevation = glm::degrees(std::asin(std::clamp(-dir.y, -1.0f, 1.0f)));
     bool sun = p.slider("Sun direction", azimuth, -180.0f, 180.0f, "%.0f deg", 5.0f);
@@ -2224,7 +2224,7 @@ void SandboxModule::lightsUi() {
     p.slider("Sun strength", lighting.lights[0].intensity, 0.0f, 3.0f, "%.2f", 0.05f);
     p.colour("Ambient", lighting.ambientColor);
     for (int i = 0; i < static_cast<int>(m_pointLights.size()); ++i) {
-        kke::SceneLight& l = m_pointLights[static_cast<size_t>(i)];
+        khy::SceneLight& l = m_pointLights[static_cast<size_t>(i)];
         p.text("Light " + std::to_string(i + 1), m_selectedLight == i ? Tone::Good : Tone::Normal);
         p.colour("Colour", l.color);
         p.slider("Strength", l.intensity, 0.0f, 10.0f, "%.1f", 0.2f);
@@ -2243,7 +2243,7 @@ void SandboxModule::lightsUi() {
         }
     }
     if (m_pointLights.size() < 2 && p.button("Add point light")) {
-        kke::SceneLight l;
+        khy::SceneLight l;
         l.position = m_app->camera().target + glm::vec3(0.0f, 2.5f, 0.0f);
         l.color = glm::vec3(1.0f, 0.8f, 0.55f);
         l.intensity = 2.0f;
@@ -2299,7 +2299,7 @@ void SandboxModule::setMode(Mode mode) {
     m_mode = mode;
     // Play keeps the view above the ground whatever fingers or sticks do;
     // the editor may look from anywhere.
-    if (auto* camera = m_app->getModule<kke::OrbitCameraModule>()) {
+    if (auto* camera = m_app->getModule<khy::OrbitCameraModule>()) {
         if (mode == Mode::Play) camera->setPitchLimits(-1.45f, -0.12f);
         else camera->setPitchLimits(-1.52f, 1.52f);
     }
@@ -2312,18 +2312,18 @@ bool SandboxModule::mouseOverUi() const {
     // (RmlUi's own "mouse interacting" stays on while the press lasts).
     const auto& mouse = m_app->window().mouseState();
     const glm::vec2 p(mouse.x, mouse.y);
-    return kke::ui::overlay::mouseOverToolWindow() ||
+    return khy::ui::overlay::mouseOverToolWindow() ||
            m_palette.contains(p) || graphEditorContains(p) || m_assetsPanel.contains(p) || m_toolsPanel.contains(p) ||
            m_modePanel.contains(p);
 }
 
 bool SandboxModule::typingInUi() const {
-    return kke::ui::overlay::toolWantsText() || m_assetsPanel.typing() || m_toolsPanel.typing();
+    return khy::ui::overlay::toolWantsText() || m_assetsPanel.typing() || m_toolsPanel.typing();
 }
 
 void SandboxModule::placeBlock(size_t block) {
     if (block >= m_blocks.size()) return;
-    const std::string asset = kke::chooseAsset(m_blocks[block], m_blockAssets[block], m_lookPick++);
+    const std::string asset = khy::chooseAsset(m_blocks[block], m_blockAssets[block], m_lookPick++);
     if (asset.empty()) return;
     beginPlacing(asset, 0.0f);
 }
@@ -2373,7 +2373,7 @@ void SandboxModule::swingBat() {
 bool SandboxModule::swingBatAt(const glm::vec3& target, const glm::vec3* exact) {
     if (m_swing.active()) return false;
     const glm::vec3 forward = target - m_app->camera().position;
-    m_swing = kke::BatSwing{}; // Walk mode sizes its own swings
+    m_swing = khy::BatSwing{}; // Walk mode sizes its own swings
     glm::vec3 pivot = m_swing.pivotFor(target, forward);
     if (exact) pivot.y = exact->y; // a level swing through that very spot
     else m_swingPoint = target + glm::vec3(0.0f, m_swing.settings().pivotHeight, 0.0f);
@@ -2401,12 +2401,12 @@ void SandboxModule::updateBat(float dt) {
                 mn = glm::vec3(c.x - half.x, mn.y, c.z - half.z);
                 mx = glm::vec3(c.x + half.x, mx.y, c.z + half.z);
             }
-            const kke::BatSwing::Hit hit = m_swing.sweep(mn, mx);
+            const khy::BatSwing::Hit hit = m_swing.sweep(mn, mx);
             if (!hit.hit) continue;
             m_swingHits.push_back(o.id);
             // Where it was aimed if that's what it hit, so the blow lands there.
             const glm::vec3 point = o.id == m_swingThing && glm::length(m_swingPoint - hit.point) < 1.0f ? m_swingPoint : hit.point;
-            kke::log::get(name())->info("bat hit '{}' at {:.0f} deg: push ({:.1f}, {:.1f}, {:.1f}) m/s", o.asset, hit.degrees,
+            khy::log::get(name())->info("bat hit '{}' at {:.0f} deg: push ({:.1f}, {:.1f}, {:.1f}) m/s", o.asset, hit.degrees,
                                         hit.push.x, hit.push.y, hit.push.z);
             // What a hit on a person does is the bat's recipe, a node graph
             // ("when it hits someone: knock them over, wooden bonk"; Look
@@ -2417,18 +2417,18 @@ void SandboxModule::updateBat(float dt) {
                 queueHit(o.id, point, hit.push);
                 continue;
             }
-            strike(o.id, point, hit.push, kke::AudioMaterialTable::Wood); // the bat's wooden bonk
+            strike(o.id, point, hit.push, khy::AudioMaterialTable::Wood); // the bat's wooden bonk
         }
     }
     // Walking: both hands on the handle, wherever the swing has it.
     if (m_view == View::Walk && m_walker.active()) {
         const glm::vec3 d = glm::normalize(m_swing.direction() + glm::vec3(0.0f, -0.2f, 0.0f));
         const glm::vec3 grip = m_swing.pivot() + d * m_swing.settings().innerReach;
-        m_walker.hand(kke::CharacterIk::Right, grip + d * 0.05f);
-        m_walker.hand(kke::CharacterIk::Left, grip - d * 0.06f);
+        m_walker.hand(khy::CharacterIk::Right, grip + d * 0.05f);
+        m_walker.hand(khy::CharacterIk::Left, grip - d * 0.06f);
     }
     // Draw the bat along the swing, tipped a little down.
-    const kke::SwingSettings& st = m_swing.settings();
+    const khy::SwingSettings& st = m_swing.settings();
     const glm::vec3 dir = glm::normalize(m_swing.direction() + glm::vec3(0.0f, -0.2f, 0.0f));
     const glm::vec3 hands = m_swing.pivot() + dir * st.innerReach;
     if (m_bat && m_batAxis.length > 0.0f) {
@@ -2494,9 +2494,9 @@ void SandboxModule::updatePalette() {
     if (!m_assetFolder.empty()) {
         cells.push_back({ "grab", walk ? "Hands" : "Grab", "Hand", "", m_tool == Tool::Select });
         for (size_t i = 0; i < m_blocks.size(); ++i) {
-            const kke::PlayBlock& b = m_blocks[i];
+            const khy::PlayBlock& b = m_blocks[i];
             if (m_blockAssets[i].empty()) continue; // not in these packs
-            const bool on = b.kind == kke::PlayBlockKind::Tool
+            const bool on = b.kind == khy::PlayBlockKind::Tool
                                 ? m_tool == Tool::Bat
                                 : m_tool == Tool::Place && !m_movingId &&
                                       std::find(m_blockAssets[i].begin(), m_blockAssets[i].end(), m_placeAsset) != m_blockAssets[i].end();
@@ -2515,7 +2515,7 @@ void SandboxModule::updatePalette() {
     if (anyoneDown) cells.push_back({ "getup", "Get up", "Up!", "", false });
     if (!m_objects.empty()) cells.push_back({ "clear", "Clear", "Empty", "", false });
     // Walking with a controller: LB/RB point at a picture, X presses it.
-    if (walk && (m_app->getModule<kke::InputModule>() && m_app->getModule<kke::InputModule>()->padCount() > 0) && !cells.empty()) {
+    if (walk && (m_app->getModule<khy::InputModule>() && m_app->getModule<khy::InputModule>()->padCount() > 0) && !cells.empty()) {
         m_walkCell = std::clamp(m_walkCell, 0, static_cast<int>(cells.size()) - 1);
         cells[static_cast<size_t>(m_walkCell)].on = true;
     }
@@ -2575,7 +2575,7 @@ void SandboxModule::palettePressed(const std::string& id) {
     } else if (id == "look") {
         toggle(Tool::Look);
     } else if (id.rfind("block:", 0) == 0) {
-        const size_t i = static_cast<size_t>(kke::toInt(id.c_str() + 6));
+        const size_t i = static_cast<size_t>(khy::toInt(id.c_str() + 6));
         if (i >= m_blocks.size()) return;
         if (m_tool == Tool::Look) {
             openRecipe(m_blocks[i].id); // what every one of these does
@@ -2583,7 +2583,7 @@ void SandboxModule::palettePressed(const std::string& id) {
             return;
         }
         if (m_tool == Tool::Place) cancelPlacing();
-        if (m_blocks[i].kind == kke::PlayBlockKind::Tool) {
+        if (m_blocks[i].kind == khy::PlayBlockKind::Tool) {
             if (walk) bring(Tool::Bat);
             else m_tool = m_tool == Tool::Bat ? Tool::Select : Tool::Bat;
         } else {
@@ -2595,17 +2595,17 @@ void SandboxModule::palettePressed(const std::string& id) {
 
 // RmlUi shows pictures from files: the thumbnail's PNG in the cache
 // folder, once ThumbnailModule has it (made or read back from disk).
-std::string SandboxModule::paletteImage(const kke::CatalogAsset* asset, std::string* mark) {
+std::string SandboxModule::paletteImage(const khy::CatalogAsset* asset, std::string* mark) {
     if (mark) *mark = asset ? asset->category : std::string();
     if (!asset || !m_thumbs) return {};
-    const kke::ThumbnailModule::View v = m_thumbs->get(asset->path, asset->pack, [&] { return kke::packLoadOptions(m_catalog, *asset); });
-    if (mark && v.state != kke::ThumbnailModule::State::Ready)
-        *mark = v.state == kke::ThumbnailModule::State::Failed   ? "no picture"
-                : v.state == kke::ThumbnailModule::State::NoMesh ? "animation"
+    const khy::ThumbnailModule::View v = m_thumbs->get(asset->path, asset->pack, [&] { return khy::packLoadOptions(m_catalog, *asset); });
+    if (mark && v.state != khy::ThumbnailModule::State::Ready)
+        *mark = v.state == khy::ThumbnailModule::State::Failed   ? "no picture"
+                : v.state == khy::ThumbnailModule::State::NoMesh ? "animation"
                                                                  : "...";
-    if (v.state != kke::ThumbnailModule::State::Ready || !m_thumbs->settings.diskCache) return {};
+    if (v.state != khy::ThumbnailModule::State::Ready || !m_thumbs->settings.diskCache) return {};
     const std::string& root = m_thumbs->settings.cacheRoot;
-    const std::string file = kke::thumbnailCacheFile(root.empty() ? kke::defaultThumbnailCacheRoot() : root, asset->pack, asset->path);
+    const std::string file = khy::thumbnailCacheFile(root.empty() ? khy::defaultThumbnailCacheRoot() : root, asset->pack, asset->path);
     bool& known = m_thumbOnDisk[file];
     if (!known) {
         std::error_code ec;
@@ -2619,58 +2619,58 @@ std::string SandboxModule::paletteImage(const kke::CatalogAsset* asset, std::str
 // while A is held).
 void SandboxModule::padCursorUi() {
     if (static_cast<double>(m_app->frameTime()) - m_padLastUsed >= 5.0) return;
-    namespace ov = kke::ui::overlay;
+    namespace ov = khy::ui::overlay;
     const float s = ov::scale();
     const glm::vec2 c = ov::mousePos();
-    ov::circle(c, 15.0f * s, 6.0f * s, kke::ui::rgba(20, 20, 30, 220));
-    ov::circle(c, 15.0f * s, 3.0f * s, kke::ui::rgba(255, 230, 120, 255));
-    if (m_padPressing) ov::circleFilled(c, 8.0f * s, kke::ui::rgba(255, 230, 120, 255));
+    ov::circle(c, 15.0f * s, 6.0f * s, khy::ui::rgba(20, 20, 30, 220));
+    ov::circle(c, 15.0f * s, 3.0f * s, khy::ui::rgba(255, 230, 120, 255));
+    if (m_padPressing) ov::circleFilled(c, 8.0f * s, khy::ui::rgba(255, 230, 120, 255));
 }
 
 // Build mode on a controller: the left stick is the mouse pointer and A
 // its left button (the same as in Play), so the panels, the gizmo and
 // placing work as with a mouse; the other buttons are the editor's keys.
-void SandboxModule::buildPadButton(kke::PadButton button, bool down) {
+void SandboxModule::buildPadButton(khy::PadButton button, bool down) {
     m_padLastUsed = static_cast<double>(m_app->frameTime());
     if (m_padCursor.x < 0.0f) {
         const auto& mouse = m_app->window().mouseState();
         m_padCursor = glm::vec2(mouse.x, mouse.y);
     }
-    if (button == kke::PadButton::South) { // A: click, hold to drag
+    if (button == khy::PadButton::South) { // A: click, hold to drag
         if (down != m_padPressing) pointerButton(down);
         return;
     }
     if (!down) return;
     switch (button) {
-    case kke::PadButton::East: // B: like Esc
+    case khy::PadButton::East: // B: like Esc
         if (m_padPressing) pointerButton(false);
         if (m_tool == Tool::Place) cancelPlacing();
         else if (m_tool == Tool::Shoot) m_tool = Tool::Select;
         else clearSelection();
         break;
-    case kke::PadButton::West: // X: delete
+    case khy::PadButton::West: // X: delete
         if (m_tool == Tool::Select) deleteSelection();
         break;
-    case kke::PadButton::North: // Y: duplicate
+    case khy::PadButton::North: // Y: duplicate
         duplicateSelection();
         break;
-    case kke::PadButton::LeftShoulder: // LB / RB: turn (R / Shift+R)
-    case kke::PadButton::RightShoulder: {
-        const float step = button == kke::PadButton::RightShoulder ? m_rotateStep : -m_rotateStep;
+    case khy::PadButton::LeftShoulder: // LB / RB: turn (R / Shift+R)
+    case khy::PadButton::RightShoulder: {
+        const float step = button == khy::PadButton::RightShoulder ? m_rotateStep : -m_rotateStep;
         if (m_tool == Tool::Place) m_placeYaw += step;
         else rotateSelection(step);
         break;
     }
-    case kke::PadButton::DpadUp: // the gizmo: move -> rotate -> scale (Tab)
+    case khy::PadButton::DpadUp: // the gizmo: move -> rotate -> scale (Tab)
         m_gizmo = m_gizmo == Gizmo::Move ? Gizmo::Rotate : m_gizmo == Gizmo::Rotate ? Gizmo::Scale : Gizmo::Move;
         break;
-    case kke::PadButton::DpadLeft: // undo / redo (Ctrl+Z / Ctrl+Y)
+    case khy::PadButton::DpadLeft: // undo / redo (Ctrl+Z / Ctrl+Y)
         undo();
         break;
-    case kke::PadButton::DpadRight:
+    case khy::PadButton::DpadRight:
         redo();
         break;
-    case kke::PadButton::Start: // back to Play (F2)
+    case khy::PadButton::Start: // back to Play (F2)
         if (m_padPressing) pointerButton(false);
         setMode(Mode::Play);
         break;
@@ -2695,11 +2695,11 @@ void SandboxModule::warpPointer(const glm::vec2& p) {
 // The same event a mouse click makes, so the palette and panels (RmlUi), dragging
 // and the bat can't tell a gamepad from a mouse.
 void SandboxModule::pointerButton(bool down) {
-    m_app->window().injectMouseButton(kke::MouseButton::Left, down);
+    m_app->window().injectMouseButton(khy::MouseButton::Left, down);
     m_padPressing = down;
 }
 
-void SandboxModule::padButton(kke::PadButton button, bool down) {
+void SandboxModule::padButton(khy::PadButton button, bool down) {
     m_padLastUsed = static_cast<double>(m_app->frameTime());
     if (m_padCursor.x < 0.0f) {
         const auto& mouse = m_app->window().mouseState();
@@ -2708,27 +2708,27 @@ void SandboxModule::padButton(kke::PadButton button, bool down) {
     if (graphEditorPadButton(button, down)) return; // B closes it, X removes, Y shows everything
     if (m_view == View::Walk) return; // Walk mode's buttons are InputModule actions (updateWalker)
     switch (button) {
-    case kke::PadButton::South: // A: press, hold and move to drag, let go to drop
+    case khy::PadButton::South: // A: press, hold and move to drag, let go to drop
         if (down != m_padPressing) pointerButton(down);
         break;
-    case kke::PadButton::East:  // B: put it back / back to the hand
+    case khy::PadButton::East:  // B: put it back / back to the hand
         if (!down) break;
         if (m_padPressing) pointerButton(false);
         if (m_tool == Tool::Place) cancelPlacing();
         m_tool = Tool::Select;
         m_dropOnRelease = false;
         break;
-    case kke::PadButton::LeftShoulder:
-    case kke::PadButton::DpadLeft:
-    case kke::PadButton::RightShoulder:
-    case kke::PadButton::DpadRight: {
+    case khy::PadButton::LeftShoulder:
+    case khy::PadButton::DpadLeft:
+    case khy::PadButton::RightShoulder:
+    case khy::PadButton::DpadRight: {
         if (!down) break;
-        const bool right = button == kke::PadButton::RightShoulder || button == kke::PadButton::DpadRight;
-        const int cell = kke::stepPaletteCell(m_paletteCells, m_padCursor, right ? 1 : -1);
+        const bool right = button == khy::PadButton::RightShoulder || button == khy::PadButton::DpadRight;
+        const int cell = khy::stepPaletteCell(m_paletteCells, m_padCursor, right ? 1 : -1);
         if (cell >= 0) warpPointer(m_paletteCells[static_cast<size_t>(cell)]);
         break;
     }
-    case kke::PadButton::North: // Y: everyone up
+    case khy::PadButton::North: // Y: everyone up
         if (down) standEveryoneUp();
         break;
     default: // Start and Select: the pause menu (GameShellModule), where Build mode is
@@ -2737,12 +2737,12 @@ void SandboxModule::padButton(kke::PadButton button, bool down) {
 }
 
 void SandboxModule::updatePad(float dt) {
-    auto* input = m_app->getModule<kke::InputModule>();
+    auto* input = m_app->getModule<khy::InputModule>();
     if (!input || input->padCount() == 0 || (m_view == View::Walk && m_mode == Mode::Play)) return; // walking: the sticks move you and the view
-    auto axis = [&](kke::PadAxis a) { return input->padAxisValue(a); };
+    auto axis = [&](khy::PadAxis a) { return input->padAxisValue(a); };
     int w = 1, h = 1;
     m_app->window().size(w, h);
-    const glm::vec2 step = kke::padPointerStep({ axis(kke::PadAxis::LeftX), axis(kke::PadAxis::LeftY) }, dt, static_cast<float>(h));
+    const glm::vec2 step = khy::padPointerStep({ axis(khy::PadAxis::LeftX), axis(khy::PadAxis::LeftY) }, dt, static_cast<float>(h));
     if (step.x != 0.0f || step.y != 0.0f) {
         if (m_padCursor.x < 0.0f) {
             const auto& mouse = m_app->window().mouseState();
@@ -2755,8 +2755,8 @@ void SandboxModule::updatePad(float dt) {
     // Right stick turns the view, the triggers zoom (right in, left out);
     // over the node graph editor they move and zoom the graph instead.
     auto dead = [](float v) { return std::abs(v) < 0.2f ? 0.0f : (v - std::copysign(0.2f, v)) / 0.8f; };
-    const float rx = dead(axis(kke::PadAxis::RightX)), ry = dead(axis(kke::PadAxis::RightY));
-    const float zoom = axis(kke::PadAxis::LeftTrigger) - axis(kke::PadAxis::RightTrigger);
+    const float rx = dead(axis(khy::PadAxis::RightX)), ry = dead(axis(khy::PadAxis::RightY));
+    const float zoom = axis(khy::PadAxis::LeftTrigger) - axis(khy::PadAxis::RightTrigger);
     if (graphEditorPadSticks(dt, glm::vec2(rx, ry), std::abs(zoom) > 0.1f ? zoom : 0.0f)) return;
     // Over a Build panel the right stick scrolls it instead.
     if (m_mode != Mode::Play && (rx != 0.0f || ry != 0.0f)) {
@@ -2767,7 +2767,7 @@ void SandboxModule::updatePad(float dt) {
             return;
         }
     }
-    if (auto* camera = m_app->getModule<kke::OrbitCameraModule>()) {
+    if (auto* camera = m_app->getModule<khy::OrbitCameraModule>()) {
         if (rx != 0.0f || ry != 0.0f || std::abs(zoom) > 0.1f)
             camera->nudge(rx * 2.2f * dt, -ry * 1.6f * dt, 1.0f + zoom * 1.5f * dt);
     }
@@ -2783,7 +2783,7 @@ void SandboxModule::updatePad(float dt) {
 bool SandboxModule::loadReplay(const std::string& path) {
     std::ifstream in(path); // R7 allowed: a replay file named on the command line
     if (!in) {
-        kke::log::get(name())->error("replay '{}' can't be read", path);
+        khy::log::get(name())->error("replay '{}' can't be read", path);
         return false;
     }
     std::vector<ReplayStep> steps;
@@ -2800,7 +2800,7 @@ bool SandboxModule::loadReplay(const std::string& path) {
         else if (ok && st.kind == "pad" && (st.what == "axis" || st.what == "button")) ok = static_cast<bool>(ls >> st.name >> st.value);
         else if (ok) ok = st.kind == "pad" && st.what == "attach";
         if (!ok) {
-            kke::log::get(name())->error("replay '{}' line {}: can't read '{}'", path, lineNo, text);
+            khy::log::get(name())->error("replay '{}' line {}: can't read '{}'", path, lineNo, text);
             return false;
         }
         steps.push_back(std::move(st));
@@ -2809,7 +2809,7 @@ bool SandboxModule::loadReplay(const std::string& path) {
     m_replay = std::move(steps);
     m_replayNext = 0;
     m_replayTime = 0.0f;
-    kke::log::get(name())->info("replay '{}': {} steps", path, m_replay.size());
+    khy::log::get(name())->info("replay '{}': {} steps", path, m_replay.size());
     return true;
 }
 
@@ -2819,33 +2819,33 @@ void SandboxModule::updateReplay(float dt) {
     while (m_replayNext < m_replay.size() && m_replay[m_replayNext].time <= m_replayTime) {
         const ReplayStep& st = m_replay[m_replayNext++];
         if (st.kind == "finger") {
-            m_app->window().injectTouch(st.what == "down" ? kke::EventType::TouchDown : st.what == "up" ? kke::EventType::TouchUp : kke::EventType::TouchMove,
+            m_app->window().injectTouch(st.what == "down" ? khy::EventType::TouchDown : st.what == "up" ? khy::EventType::TouchUp : khy::EventType::TouchMove,
                                         st.finger, st.x, st.y);
             continue;
         }
         if (st.what == "attach") {
             if (m_replayPad.attached()) continue;
-            if (!m_replayPad.attach("KKE replay gamepad"))
-                kke::log::get(name())->error("replay line {}: virtual gamepad failed: {}", st.line, m_replayPad.error());
+            if (!m_replayPad.attach("KHY replay gamepad"))
+                khy::log::get(name())->error("replay line {}: virtual gamepad failed: {}", st.line, m_replayPad.error());
             continue;
         }
         if (!m_replayPad.attached()) {
-            kke::log::get(name())->error("replay line {}: 'pad attach' must come first", st.line);
+            khy::log::get(name())->error("replay line {}: 'pad attach' must come first", st.line);
             continue;
         }
         if (st.what == "axis") {
-            static const std::pair<const char*, kke::PadAxis> axes[] = { { "leftx", kke::PadAxis::LeftX }, { "lefty", kke::PadAxis::LeftY },
-                                                                         { "rightx", kke::PadAxis::RightX }, { "righty", kke::PadAxis::RightY } };
+            static const std::pair<const char*, khy::PadAxis> axes[] = { { "leftx", khy::PadAxis::LeftX }, { "lefty", khy::PadAxis::LeftY },
+                                                                         { "rightx", khy::PadAxis::RightX }, { "righty", khy::PadAxis::RightY } };
             const auto* a = std::find_if(std::begin(axes), std::end(axes), [&](const auto& x) { return st.name == x.first; });
-            if (a == std::end(axes)) { kke::log::get(name())->error("replay line {}: unknown axis '{}'", st.line, st.name); continue; }
+            if (a == std::end(axes)) { khy::log::get(name())->error("replay line {}: unknown axis '{}'", st.line, st.name); continue; }
             m_replayPad.setAxis(a->second, st.value);
         } else {
-            static const std::pair<const char*, kke::PadButton> buttons[] = {
-                { "a", kke::PadButton::South }, { "b", kke::PadButton::East }, { "x", kke::PadButton::West }, { "y", kke::PadButton::North },
-                { "lb", kke::PadButton::LeftShoulder }, { "rb", kke::PadButton::RightShoulder }, { "start", kke::PadButton::Start },
-                { "left", kke::PadButton::DpadLeft }, { "right", kke::PadButton::DpadRight } };
+            static const std::pair<const char*, khy::PadButton> buttons[] = {
+                { "a", khy::PadButton::South }, { "b", khy::PadButton::East }, { "x", khy::PadButton::West }, { "y", khy::PadButton::North },
+                { "lb", khy::PadButton::LeftShoulder }, { "rb", khy::PadButton::RightShoulder }, { "start", khy::PadButton::Start },
+                { "left", khy::PadButton::DpadLeft }, { "right", khy::PadButton::DpadRight } };
             const auto* b = std::find_if(std::begin(buttons), std::end(buttons), [&](const auto& x) { return st.name == x.first; });
-            if (b == std::end(buttons)) { kke::log::get(name())->error("replay line {}: unknown button '{}'", st.line, st.name); continue; }
+            if (b == std::end(buttons)) { khy::log::get(name())->error("replay line {}: unknown button '{}'", st.line, st.name); continue; }
             m_replayPad.setButton(b->second, st.value > 0.5f);
         }
     }
@@ -2885,4 +2885,4 @@ void SandboxModule::renderUi() {
     toysUi();
 }
 
-} // namespace kke_sandbox
+} // namespace khy_sandbox

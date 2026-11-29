@@ -1,4 +1,4 @@
-#include "kke/RigidWorld.h"
+#include "khy/RigidWorld.h"
 
 #include <gtest/gtest.h>
 
@@ -7,7 +7,7 @@
 // Joints (ENG-F37): each kind does what a game expects of it, measured
 // on a single-threaded world.
 namespace {
-using W = kke::RigidWorld;
+using W = khy::RigidWorld;
 
 W::Settings single() {
     W::Settings s;

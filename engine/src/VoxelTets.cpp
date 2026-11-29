@@ -1,5 +1,5 @@
-// Credit: see kke/VoxelTets.h.
-#include "kke/VoxelTets.h"
+// Credit: see khy/VoxelTets.h.
+#include "khy/VoxelTets.h"
 
 #include <algorithm>
 #include <cmath>
@@ -8,7 +8,7 @@
 #include <map>
 #include <unordered_map>
 
-namespace kke {
+namespace khy {
 
 float tetVolume(const glm::vec3& a, const glm::vec3& b, const glm::vec3& c, const glm::vec3& d) {
     return glm::dot(b - a, glm::cross(c - a, d - a)) / 6.0f;
@@ -469,4 +469,4 @@ size_t keepShell(TetMeshData& tets, const std::vector<glm::vec3>& positions, con
     return dropped;
 }
 
-} // namespace kke
+} // namespace khy

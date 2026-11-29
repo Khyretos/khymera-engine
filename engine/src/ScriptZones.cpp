@@ -1,14 +1,14 @@
-#include "kke/ScriptZones.h"
+#include "khy/ScriptZones.h"
 
-#include "kke/LuaAux.h"
-#include "kke/ScriptVM.h"
+#include "khy/LuaAux.h"
+#include "khy/ScriptVM.h"
 
 #include <lua.h>
 
 #include <algorithm>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -29,7 +29,7 @@ void pushWho(lua_State* L, int zone, const std::string& name, const std::string&
 void readFields(lua_State* L, int idx, ZoneDesc& z) {
     z.name = ScriptVM::fieldString(L, idx, "name", z.name);
     const std::string shape = ScriptVM::fieldString(L, idx, "shape", zoneShapeName(z.shape));
-    if (!zoneShapeFromName(shape, z.shape)) kke::luaError(L, "zone: shape must be \"box\", \"sphere\" or \"capsule\", not \"%s\"", shape.c_str());
+    if (!zoneShapeFromName(shape, z.shape)) khy::luaError(L, "zone: shape must be \"box\", \"sphere\" or \"capsule\", not \"%s\"", shape.c_str());
     z.position = ScriptVM::fieldVec3(L, idx, "pos", z.position);
     z.size = ScriptVM::fieldVec3(L, idx, "size", z.size);
     z.radius = std::max(ScriptVM::fieldNumber(L, idx, "radius", z.radius), 0.01f);
@@ -241,7 +241,7 @@ void ScriptZones::bind(ScriptVM& vm) {
         const int id = int(luaL_checkinteger(L, 1));
         luaL_checktype(L, 2, LUA_TTABLE);
         const ZoneDesc* d = m_set.get(id);
-        if (!d) kke::luaError(L, "zone.set: no zone %d", id);
+        if (!d) khy::luaError(L, "zone.set: no zone %d", id);
         ZoneDesc next = *d;
         readFields(L, 2, next);
         m_set.set(id, next);
@@ -250,7 +250,7 @@ void ScriptZones::bind(ScriptVM& vm) {
     vm.registerFunction("zone", "remove", [this](lua_State* L) {
         const int id = int(luaL_checkinteger(L, 1));
         const auto it = m_entries.find(id);
-        if (it == m_entries.end() || it->second.source != m_vm->currentSource()) kke::luaError(L, "zone.remove: not a zone this script made");
+        if (it == m_entries.end() || it->second.source != m_vm->currentSource()) khy::luaError(L, "zone.remove: not a zone this script made");
         removeZone(id);
         return 0;
     });
@@ -286,7 +286,7 @@ void ScriptZones::bind(ScriptVM& vm) {
         const std::string kind = luaL_checkstring(L, 1);
         const uint32_t id = uint32_t(luaL_checkinteger(L, 2));
         luaL_checktype(L, 3, LUA_TFUNCTION);
-        if (kind.empty()) kke::luaError(L, "zone.track: kind is empty");
+        if (kind.empty()) khy::luaError(L, "zone.track: kind is empty");
         for (Tracked& t : m_tracked)
             if (t.kind == kind && t.id == id) {
                 vm.unref(t.ref);
@@ -294,7 +294,7 @@ void ScriptZones::bind(ScriptVM& vm) {
                 t.source = vm.currentSource();
                 return 0;
             }
-        if (m_tracked.size() >= 1024) kke::luaError(L, "zone.track: too many things are tracked (1024)");
+        if (m_tracked.size() >= 1024) khy::luaError(L, "zone.track: too many things are tracked (1024)");
         m_tracked.push_back({ kind, id, vm.currentSource(), vm.ref(L, 3) });
         return 0;
     });
@@ -320,4 +320,4 @@ void ScriptZones::bind(ScriptVM& vm) {
     });
 }
 
-} // namespace kke
+} // namespace khy

@@ -9,13 +9,13 @@ Release with ready-to-run builds of the engine's demos:
 | `kk-engine-<version>-linux-x86_64.tar.gz` | Linux, 64-bit, glibc 2.39+ (Ubuntu 24.04, Debian 13, Fedora 40 or newer) |
 
 Each archive has a `.sha256` next to it. Unpack it anywhere and start
-`./kke` (Linux), or double-click `games\kke_demo.exe` (the showcase) or
-`editor\kke_editor.exe` (the editor) on Windows. The folders are the same
+`./khy` (Linux), or double-click `games\khy_demo.exe` (the showcase) or
+`editor\khy_editor.exe` (the editor) on Windows. The folders are the same
 as in a build ([WHERE_IS_WHAT.md](WHERE_IS_WHAT.md)): `editor/`, `games/`,
 `demos/`, `tools/`, `benchmark/`, and `runtime/` with what they read.
-`benchmark/kke_benchmark` plays every
+`benchmark/khy_benchmark` plays every
 demo by itself and writes one results file to send back
-([BENCHMARKS.md](BENCHMARKS.md#benchmark-for-everyone-kke_benchmark)). Both need a CPU with AVX2 and a Vulkan
+([BENCHMARKS.md](BENCHMARKS.md#benchmark-for-everyone-khy_benchmark)). Both need a CPU with AVX2 and a Vulkan
 1.3 GPU driver. README.txt inside the archive says the same for players.
 
 ## Making a release
@@ -89,7 +89,7 @@ sort and leaves nothing for the compiler to doubt.
 ## What goes in a package
 
 Everything CMake puts in `bin/` (the program folders, `runtime/` with the
-compiled shaders, fonts, branding and game manifests, the `kke` launcher)
+compiled shaders, fonts, branding and game manifests, the `khy` launcher)
 except `tests/`, saves, logs, `imgui.ini`, benchmark results (they name the PC), ghosts and renders a run wrote,
 the art cooker and link by-products, plus `README.txt`, `LICENSE.txt` and
 `THIRD_PARTY_LICENSES.txt` (the licence of every bundled library, collected
@@ -98,7 +98,7 @@ by `tools/packaging/third_party_licenses.sh` from the build's `_deps/`,
 runtime; the full list is [DEPENDENCIES.md](DEPENDENCIES.md)).
 
 **Paid art packs are never shipped.** Synty packs are found at run time from
-`assets/synty/` or `KKE_ASSETS_DIR` and are never copied into `bin/`. The
+`assets/synty/` or `KHY_ASSETS_DIR` and are never copied into `bin/`. The
 installer's payload (`install/`) takes only the repository's own files, never
 what a checkout holds beside them, such as art filled into a project's
 `assets/`. Last, `package.sh` refuses to pack if any FBX, Unity file or
@@ -109,11 +109,11 @@ asset-pack demo (`sandbox`) shows its "assets not found" screen in a download.
 
 Every Linux and Windows download from `package.sh` (the editor-only one and
 the full release alike) carries `python/`, its own Python, so export, the AI
-assistant and `./kke` need nothing installed. It is pinned by name and SHA-256
+assistant and `./khy` need nothing installed. It is pinned by name and SHA-256
 in `tools/packaging/python_runtime.py` and comes from a build cache:
 `package.sh` runs `python3 tools/packaging/python_runtime.py fetch linux` (or
 `windows`) itself, which downloads it once into `~/.cache/kk-engine/python`
-(`KKE_PYTHON_CACHE`). `--no-python` leaves it out, for a quick local test
+(`KHY_PYTHON_CACHE`). `--no-python` leaves it out, for a quick local test
 package only; never ship one.
 
 `package.sh ... --editor-only` makes the editor's download without the example
@@ -135,7 +135,7 @@ tools/packaging/export_game.py --build build-release --game climb_race --out dis
 
 For Windows or Android from this PC, add `--platform windows` or
 `--platform android` (no `--build`): the game's target is built in its
-Docker container (build-setup/docker-compose.yml, `KKE_TARGET` in
+Docker container (build-setup/docker-compose.yml, `KHY_TARGET` in
 build-setup/docker/build.sh) into `build-docker/<platform>/`. Windows gives
 the same folder with `<game>.bat` and a `.zip`; Android gives
 `dist/climb_race-v0.1-android-arm64.apk`, packed by
@@ -155,15 +155,15 @@ Tests: `tools/packaging/test_export_game.py`.
 ## Running from any folder
 
 Games open shaders, fonts and manifests by relative path. When the working
-directory has no compiled shaders (`shaders/*.spv`), `kke::Application`
+directory has no compiled shaders (`shaders/*.spv`), `khy::Application`
 switches to the runtime folder before anything is loaded and logs that it
 did (engine/src/Application.cpp, `enterRuntimeDirectory`). The runtime folder
-is `runtime/` next to the program's kind folder (`bin/games/kke_demo` uses
+is `runtime/` next to the program's kind folder (`bin/games/khy_demo` uses
 `bin/runtime/`), or the program's own folder in a flat build (web, Android)
 (engine/src/backends/sdl/RuntimeFolder.cpp). Path settings given as relative paths
-(`KKE_ASSETS_DIR=../packs`, `KKE_INPUT_RECORD=run.tape`) are made absolute first,
+(`KHY_ASSETS_DIR=../packs`, `KHY_INPUT_RECORD=run.tape`) are made absolute first,
 from the folder you started in, so they still mean what you typed. So
-`./build/bin/games/kke_demo` from the repository root, `./kke editor`, a
+`./build/bin/games/khy_demo` from the repository root, `./khy editor`, a
 desktop launcher, or a file manager's double-click all work.
 
 ## Not done yet

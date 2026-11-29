@@ -6,23 +6,23 @@
 // atlas recolours a wall without touching its file. The swap is
 // ModelModule::setTextureOverride, one descriptor set per texture, so many
 // copies with the same texture still draw together.
-#include "kke/modules/ScriptModule.h"
+#include "khy/modules/ScriptModule.h"
 
-#include "kke/Decals.h"
+#include "khy/Decals.h"
 
-#include "kke/Application.h"
-#include "kke/AssetCatalog.h"
-#include "kke/DataFile.h"
-#include "kke/DevTools.h"
-#include "kke/Isolation.h"
-#include "kke/LuaAux.h"
-#include "kke/Log.h"
-#include "kke/MaterialLibrary.h"
-#include "kke/PropMaterials.h"
-#include "kke/TextureStyle.h"
-#include "kke/RuntimeFolder.h"
-#include "kke/ScriptVM.h"
-#include "kke/modules/ModelModule.h"
+#include "khy/Application.h"
+#include "khy/AssetCatalog.h"
+#include "khy/DataFile.h"
+#include "khy/DevTools.h"
+#include "khy/Isolation.h"
+#include "khy/LuaAux.h"
+#include "khy/Log.h"
+#include "khy/MaterialLibrary.h"
+#include "khy/PropMaterials.h"
+#include "khy/TextureStyle.h"
+#include "khy/RuntimeFolder.h"
+#include "khy/ScriptVM.h"
+#include "khy/modules/ModelModule.h"
 
 #include <nlohmann/json.hpp>
 
@@ -32,11 +32,11 @@
 #include <string>
 #include <system_error>
 
-namespace kke {
+namespace khy {
 
 namespace {
 std::string runtimeBase() {
-    const char* base = kke::runtimeBasePath();
+    const char* base = khy::runtimeBasePath();
     return base ? base : "";
 }
 
@@ -51,12 +51,12 @@ std::string inside(const std::string& root, const std::filesystem::path& file) {
 } // namespace
 
 std::string ScriptModule::packsFolder() {
-    return findAssetFolder("assets/synty", { "KKE_ASSETS_DIR", "KKE_SYNTY_DIR" }, runtimeBase());
+    return findAssetFolder("assets/synty", { "KHY_ASSETS_DIR", "KHY_SYNTY_DIR" }, runtimeBase());
 }
 
 std::string ScriptModule::materialLooksFile() const {
     std::string folder = gameFolder();
-    if (const char* project = dev::env("KKE_PROJECT_DIR"); project && *project) folder = project;
+    if (const char* project = dev::env("KHY_PROJECT_DIR"); project && *project) folder = project;
     return folder.empty() ? std::string() : (std::filesystem::path(folder) / "material_looks.json").string();
 }
 
@@ -74,7 +74,7 @@ bool ScriptModule::setPropMaterial(const std::string& asset, const std::string& 
         return false;
     }
     const std::filesystem::path file = std::filesystem::path(looks).parent_path() / "prop_materials.json";
-    kke::isolation::ofstream out{ file, std::ios::binary | std::ios::trunc };
+    khy::isolation::ofstream out{ file, std::ios::binary | std::ios::trunc };
     out << props.toJson().dump(2) << '\n';
     if (!out) {
         if (why) *why = "can't write " + file.string();
@@ -94,7 +94,7 @@ bool writeJson(const std::string& file, const nlohmann::json& j, std::string* wh
         if (why) *why = "no game folder to save in";
         return false;
     }
-    kke::isolation::ofstream out{ std::filesystem::path(file), std::ios::binary | std::ios::trunc };
+    khy::isolation::ofstream out{ std::filesystem::path(file), std::ios::binary | std::ios::trunc };
     out << j.dump(2) << '\n';
     if (!out) {
         if (why) *why = "can't write " + file;
@@ -160,7 +160,7 @@ void ScriptModule::loadMaterialLooks() {
             if (!datafile::loadFile(props, choices, &why) || !PropMaterials::shared().add(choices, &why))
                 log::get(name())->warn("{} not used: {}", props.string(), why);
         }
-        // Stylised pictures (kke/TextureStyle.h): {pattern: style}, before any of the game's pictures load.
+        // Stylised pictures (khy/TextureStyle.h): {pattern: style}, before any of the game's pictures load.
         const std::filesystem::path styles = std::filesystem::path(looks).parent_path() / "texture_styles.json";
         TextureStyles::shared().clear();
         if (std::filesystem::is_regular_file(styles, ec)) {
@@ -190,7 +190,7 @@ bool ScriptModule::setMaterialLook(const std::string& material, const MaterialLo
         if (why) *why = "no game folder to save material_looks.json in";
         return false;
     }
-    kke::isolation::ofstream out{ std::filesystem::path(file), std::ios::binary | std::ios::trunc };
+    khy::isolation::ofstream out{ std::filesystem::path(file), std::ios::binary | std::ios::trunc };
     out << library.looksJson().dump(2) << '\n';
     if (!out) {
         if (why) *why = "can't write " + file;
@@ -305,4 +305,4 @@ std::string ScriptModule::surfaceTexture(ModelModule::InstanceId instance, bool*
     return {};
 }
 
-} // namespace kke
+} // namespace khy

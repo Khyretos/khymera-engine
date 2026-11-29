@@ -1,4 +1,4 @@
-#include "kke/VrmSprings.h"
+#include "khy/VrmSprings.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -6,7 +6,7 @@
 #include <cmath>
 #include <functional>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -150,4 +150,4 @@ void VrmSprings::substep(float dt, std::vector<glm::mat4>& locals, const glm::ma
     }
 }
 
-} // namespace kke
+} // namespace khy

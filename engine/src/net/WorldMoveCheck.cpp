@@ -1,9 +1,9 @@
-#include "kke/net/WorldMoveCheck.h"
+#include "khy/net/WorldMoveCheck.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke::net {
+namespace khy::net {
 
 namespace {
 // A hit this close to the start is the ray starting on a surface (the
@@ -80,4 +80,4 @@ WorldMoveCheck::Verdict WorldMoveCheck::check(uint8_t player, const NetPlayerSta
     return Verdict::Flying;
 }
 
-} // namespace kke::net
+} // namespace khy::net

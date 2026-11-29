@@ -1,7 +1,7 @@
-// Motion capture: BVH import and clean-up (kke/Mocap.h, ENG-F23).
-#include "kke/AnimRig.h"
-#include "kke/Steps.h"
-#include "kke/Mocap.h"
+// Motion capture: BVH import and clean-up (khy/Mocap.h, ENG-F23).
+#include "khy/AnimRig.h"
+#include "khy/Steps.h"
+#include "khy/Mocap.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -15,7 +15,7 @@
 #include <random>
 #include <stdexcept>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 
@@ -238,9 +238,9 @@ TEST(Bvh, SaysWhatIsWrongWithALine) {
 }
 
 TEST(Bvh, LoadsThroughLoadModelAndReportsAMissingFile) {
-    const std::string path = writeTemp("kke_walk.bvh", kBvh);
+    const std::string path = writeTemp("khy_walk.bvh", kBvh);
     const ModelData viaBvh = loadBvh(path);
-    EXPECT_EQ(viaBvh.animations[0].name, "kke_walk") << "the clip is named for the file";
+    EXPECT_EQ(viaBvh.animations[0].name, "khy_walk") << "the clip is named for the file";
     EXPECT_EQ(viaBvh.bones.size(), 4u);
     EXPECT_EQ(viaBvh.sourcePath, path);
     const ModelData viaLoad = loadModel(path);
@@ -248,12 +248,12 @@ TEST(Bvh, LoadsThroughLoadModelAndReportsAMissingFile) {
     EXPECT_EQ(viaLoad.animations.size(), 1u);
     EXPECT_TRUE(viaLoad.meshes.empty());
     EXPECT_THROW(loadBvh(::testing::TempDir() + "nope.bvh"), std::runtime_error);
-    const std::string broken = writeTemp("kke_broken.bvh", "HIERARCHY\nnonsense");
+    const std::string broken = writeTemp("khy_broken.bvh", "HIERARCHY\nnonsense");
     try {
         loadBvh(broken);
         FAIL() << "no error";
     } catch (const std::exception& e) {
-        EXPECT_NE(std::string(e.what()).find("kke_broken.bvh"), std::string::npos) << e.what();
+        EXPECT_NE(std::string(e.what()).find("khy_broken.bvh"), std::string::npos) << e.what();
         EXPECT_NE(std::string(e.what()).find("line"), std::string::npos) << e.what();
     }
     std::filesystem::remove(path);
@@ -435,13 +435,13 @@ TEST(MocapClean, ACleanedModelClipKeepsItsShape) {
 // CMU-style BVH names (Mixamo's, without its prefix) match the engine's
 // skeletons, so a capture retargets onto UAL and Synty characters.
 TEST(Bvh, CmuNamesMatchTheEnginesBones) {
-    EXPECT_EQ(kke::canonicalBoneName("Hips"), kke::canonicalBoneName("pelvis"));
-    EXPECT_EQ(kke::canonicalBoneName("LeftUpLeg"), kke::canonicalBoneName("thigh_l"));
-    EXPECT_EQ(kke::canonicalBoneName("RightLeg"), kke::canonicalBoneName("calf_r"));
-    EXPECT_EQ(kke::canonicalBoneName("LeftForeArm"), kke::canonicalBoneName("lowerarm_l"));
-    EXPECT_EQ(kke::canonicalBoneName("RightArm"), kke::canonicalBoneName("upperarm_r"));
-    EXPECT_EQ(kke::canonicalBoneName("Spine1"), kke::canonicalBoneName("spine_02"));
-    EXPECT_EQ(kke::canonicalBoneName("LeftToeBase"), kke::canonicalBoneName("ball_l"));
+    EXPECT_EQ(khy::canonicalBoneName("Hips"), khy::canonicalBoneName("pelvis"));
+    EXPECT_EQ(khy::canonicalBoneName("LeftUpLeg"), khy::canonicalBoneName("thigh_l"));
+    EXPECT_EQ(khy::canonicalBoneName("RightLeg"), khy::canonicalBoneName("calf_r"));
+    EXPECT_EQ(khy::canonicalBoneName("LeftForeArm"), khy::canonicalBoneName("lowerarm_l"));
+    EXPECT_EQ(khy::canonicalBoneName("RightArm"), khy::canonicalBoneName("upperarm_r"));
+    EXPECT_EQ(khy::canonicalBoneName("Spine1"), khy::canonicalBoneName("spine_02"));
+    EXPECT_EQ(khy::canonicalBoneName("LeftToeBase"), khy::canonicalBoneName("ball_l"));
 }
 
 // ---- foot contacts ---------------------------------------------------------------------
@@ -546,7 +546,7 @@ TEST(MocapFeet, PlantedFeetStopSkatingAndTheSwingIsLeftAlone) {
 
     for (size_t k = 0; k < 2; ++k) {
         // each stance's middle: the foot stands on one spot (it skated 3 cm before)
-        for (const float start : kke::stepsBelow<float>(-Walker::offset(k), Walker::kSeconds, 1.0f)) {
+        for (const float start : khy::stepsBelow<float>(-Walker::offset(k), Walker::kSeconds, 1.0f)) {
             const float a = std::max(start + 0.15f, 0.15f), b = std::min(start + 0.45f, Walker::kSeconds - 0.1f);
             if (b - a < 0.2f) continue;
             float spreadBefore = 0.0f, spreadAfter = 0.0f;

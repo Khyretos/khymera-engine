@@ -9,7 +9,7 @@
 #include <cstdint>
 #include <type_traits>
 
-namespace kke::rhi::gl {
+namespace khy::rhi::gl {
 
 using GLenum = unsigned int;
 using GLboolean = unsigned char;
@@ -60,7 +60,7 @@ inline constexpr GLbitfield kColorBufferBit = 0x4000, kDepthBufferBit = 0x0100, 
 inline constexpr GLenum kMaxTextureImageUnits = 0x8872, kMaxUniformBufferBindings = 0x8A2F, kUniformBufferOffsetAlignment = 0x8A34;
 
 // Each entry: return type, name, parameters. GL_FN(ret, name, params).
-#define KKE_GL_FUNCTIONS(GL_FN)                                                                                          \
+#define KHY_GL_FUNCTIONS(GL_FN)                                                                                          \
     GL_FN(GLenum, GetError, ())                                                                                          \
     GL_FN(const GLubyte*, GetString, (GLenum name))                                                                      \
     GL_FN(const GLubyte*, GetStringi, (GLenum name, GLuint index))                                                       \
@@ -148,13 +148,13 @@ inline constexpr GLenum kMaxTextureImageUnits = 0x8872, kMaxUniformBufferBinding
 
 // The loaded functions. Every one of them is there once load() returns true.
 struct Api {
-#define KKE_GL_MEMBER(ret, name, params) std::add_pointer_t<ret params> name{};
-    KKE_GL_FUNCTIONS(KKE_GL_MEMBER)
-#undef KKE_GL_MEMBER
+#define KHY_GL_MEMBER(ret, name, params) std::add_pointer_t<ret params> name{};
+    KHY_GL_FUNCTIONS(KHY_GL_MEMBER)
+#undef KHY_GL_MEMBER
 
     // `getProc`: the context's loader (SDL_GL_GetProcAddress, eglGetProcAddress).
     // False, with the first missing name in `missing`, when one isn't there.
     bool load(void* (*getProc)(const char* name), const char** missing = nullptr);
 };
 
-} // namespace kke::rhi::gl
+} // namespace khy::rhi::gl

@@ -1,9 +1,9 @@
-// kke::Projectiles (bullets that fly, push, go through or bounce) and kke::Dents.
-#include "kke/Dents.h"
-#include "kke/MaterialLibrary.h"
-#include "kke/Steps.h"
-#include "kke/Projectiles.h"
-#include "kke/RigidWorld.h"
+// khy::Projectiles (bullets that fly, push, go through or bounce) and khy::Dents.
+#include "khy/Dents.h"
+#include "khy/MaterialLibrary.h"
+#include "khy/Steps.h"
+#include "khy/Projectiles.h"
+#include "khy/RigidWorld.h"
 
 #include <gtest/gtest.h>
 
@@ -15,18 +15,18 @@
 
 namespace {
 
-kke::RigidWorld::Settings single() {
-    kke::RigidWorld::Settings s;
+khy::RigidWorld::Settings single() {
+    khy::RigidWorld::Settings s;
     s.threads = 0;
     return s;
 }
 
 enum : uint32_t { kWood = 1, kBrick = 2, kSteel = 3 };
 
-kke::RigidWorld::BodyId wall(kke::RigidWorld& w, const glm::vec3& at, float thickness, uint32_t material, bool fixed = true) {
-    kke::RigidWorld::BodyDesc d;
-    d.shape = kke::RigidWorld::Shape::Box;
-    d.motion = fixed ? kke::RigidWorld::Motion::Static : kke::RigidWorld::Motion::Dynamic;
+khy::RigidWorld::BodyId wall(khy::RigidWorld& w, const glm::vec3& at, float thickness, uint32_t material, bool fixed = true) {
+    khy::RigidWorld::BodyDesc d;
+    d.shape = khy::RigidWorld::Shape::Box;
+    d.motion = fixed ? khy::RigidWorld::Motion::Static : khy::RigidWorld::Motion::Dynamic;
     d.halfExtents = glm::vec3(1.0f, 1.0f, thickness * 0.5f);
     d.position = at;
     d.material = material;
@@ -34,17 +34,17 @@ kke::RigidWorld::BodyId wall(kke::RigidWorld& w, const glm::vec3& at, float thic
 }
 
 struct Range {
-    kke::RigidWorld world{ single() };
-    kke::Projectiles shots{ world };
-    std::vector<kke::Projectiles::Hit> hits;
+    khy::RigidWorld world{ single() };
+    khy::Projectiles shots{ world };
+    std::vector<khy::Projectiles::Hit> hits;
     Range() {
         shots.materialOf = [](uint32_t m) {
-            return m == kWood ? kke::Projectiles::wood() : m == kSteel ? kke::Projectiles::steel() : kke::Projectiles::brick();
+            return m == kWood ? khy::Projectiles::wood() : m == kSteel ? khy::Projectiles::steel() : khy::Projectiles::brick();
         };
-        shots.onHit = [this](const kke::Projectiles::Hit& h) { hits.push_back(h); };
+        shots.onHit = [this](const khy::Projectiles::Hit& h) { hits.push_back(h); };
     }
     void run(float seconds) {
-        for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, seconds, 1.0f / 60.0f)) {
+        for ([[maybe_unused]] const float t : khy::stepsBelow<float>(0.0f, seconds, 1.0f / 60.0f)) {
             world.step(1.0f / 60.0f);
             shots.step(1.0f / 60.0f);
         }
@@ -55,10 +55,10 @@ struct Range {
 
 TEST(Projectiles, ABulletDropsAndSlowsOnItsWay) {
     Range r;
-    r.shots.fire(glm::vec3(0.0f, 10.0f, 0.0f), glm::vec3(0.0f, 0.0f, -380.0f), kke::Projectiles::pistol());
+    r.shots.fire(glm::vec3(0.0f, 10.0f, 0.0f), glm::vec3(0.0f, 0.0f, -380.0f), khy::Projectiles::pistol());
     r.run(0.5f);
     ASSERT_EQ(r.shots.shots().size(), 1u);
-    const kke::Projectiles::Shot& s = r.shots.shots()[0];
+    const khy::Projectiles::Shot& s = r.shots.shots()[0];
     EXPECT_NEAR(s.position.y, 10.0f - 0.5f * 9.81f * 0.25f, 0.1f); // half a second of falling
     EXPECT_LT(glm::length(s.velocity), 380.0f * 0.85f);         // air drag
     EXPECT_GT(-s.position.z, 120.0f);
@@ -68,7 +68,7 @@ TEST(Projectiles, ItGoesThroughThinWoodButStopsInThickBrick) {
     Range r;
     wall(r.world, glm::vec3(0, 1, -5), 0.02f, kWood);
     wall(r.world, glm::vec3(0, 1, -10), 0.3f, kBrick);
-    r.shots.fire(glm::vec3(0, 1, 0), glm::vec3(0, 0, -380.0f), kke::Projectiles::pistol());
+    r.shots.fire(glm::vec3(0, 1, 0), glm::vec3(0, 0, -380.0f), khy::Projectiles::pistol());
     r.run(0.2f);
     // In and out of the plank, then stuck in the brick.
     ASSERT_EQ(r.hits.size(), 3u);
@@ -78,7 +78,7 @@ TEST(Projectiles, ItGoesThroughThinWoodButStopsInThickBrick) {
     EXPECT_LT(r.hits[1].energy, r.hits[0].energy);
     EXPECT_TRUE(r.hits[2].stopped);
     // Each hit carries the bullet's mass: its momentum, for wearing a breakable down.
-    for (const kke::Projectiles::Hit& h : r.hits) EXPECT_FLOAT_EQ(h.mass, kke::Projectiles::pistol().mass);
+    for (const khy::Projectiles::Hit& h : r.hits) EXPECT_FLOAT_EQ(h.mass, khy::Projectiles::pistol().mass);
     EXPECT_NEAR(r.hits[1].energy, 0.5f * r.hits[1].mass * glm::dot(r.hits[1].velocity, r.hits[1].velocity), 1.0f);
     EXPECT_NEAR(r.hits[2].point.z, -9.85f, 0.005f);
     EXPECT_TRUE(r.shots.shots().empty());
@@ -88,7 +88,7 @@ TEST(Projectiles, ARifleGetsThroughBrickAPistolDoesNot) {
     for (int rifle = 0; rifle < 2; ++rifle) {
         Range r;
         wall(r.world, glm::vec3(0, 1, -10), 0.1f, kBrick);
-        r.shots.fire(glm::vec3(0, 1, 0), glm::vec3(0, 0, rifle ? -850.0f : -380.0f), rifle ? kke::Projectiles::rifle() : kke::Projectiles::pistol());
+        r.shots.fire(glm::vec3(0, 1, 0), glm::vec3(0, 0, rifle ? -850.0f : -380.0f), rifle ? khy::Projectiles::rifle() : khy::Projectiles::pistol());
         r.run(0.2f);
         ASSERT_FALSE(r.hits.empty());
         EXPECT_EQ(r.hits[0].through, rifle == 1) << (rifle ? "rifle" : "pistol");
@@ -98,14 +98,14 @@ TEST(Projectiles, ARifleGetsThroughBrickAPistolDoesNot) {
 TEST(Projectiles, AGlancingShotBouncesOffSteel) {
     Range r;
     // A steel floor plate; shot at it 10 degrees off its surface.
-    kke::RigidWorld::BodyDesc d;
-    d.shape = kke::RigidWorld::Shape::Box;
-    d.motion = kke::RigidWorld::Motion::Static;
+    khy::RigidWorld::BodyDesc d;
+    d.shape = khy::RigidWorld::Shape::Box;
+    d.motion = khy::RigidWorld::Motion::Static;
     d.halfExtents = glm::vec3(5.0f, 0.01f, 5.0f);
     d.material = kSteel;
     r.world.add(d);
     const float a = glm::radians(10.0f);
-    r.shots.fire(glm::vec3(0, 0.5f, 2.0f), glm::vec3(0, -std::sin(a), -std::cos(a)) * 380.0f, kke::Projectiles::pistol());
+    r.shots.fire(glm::vec3(0, 0.5f, 2.0f), glm::vec3(0, -std::sin(a), -std::cos(a)) * 380.0f, khy::Projectiles::pistol());
     r.run(0.1f);
     ASSERT_FALSE(r.hits.empty());
     EXPECT_TRUE(r.hits[0].ricochet);
@@ -114,7 +114,7 @@ TEST(Projectiles, AGlancingShotBouncesOffSteel) {
     // Head on, it stops in the steel.
     Range h;
     h.world.add(d);
-    h.shots.fire(glm::vec3(0, 0.5f, 0), glm::vec3(0, -380.0f, 0), kke::Projectiles::pistol());
+    h.shots.fire(glm::vec3(0, 0.5f, 0), glm::vec3(0, -380.0f, 0), khy::Projectiles::pistol());
     h.run(0.05f);
     ASSERT_FALSE(h.hits.empty());
     EXPECT_TRUE(h.hits[0].stopped);
@@ -122,21 +122,21 @@ TEST(Projectiles, AGlancingShotBouncesOffSteel) {
 
 TEST(Projectiles, ItPushesWhatItHits) {
     Range r;
-    kke::RigidWorld::BodyDesc d;
-    d.shape = kke::RigidWorld::Shape::Box;
+    khy::RigidWorld::BodyDesc d;
+    d.shape = khy::RigidWorld::Shape::Box;
     d.halfExtents = glm::vec3(0.1f);
     d.mass = 1.0f;
     d.position = glm::vec3(0, 1, -3);
     d.material = kSteel; // stops it: all its momentum
     const auto box = r.world.add(d);
-    r.shots.fire(glm::vec3(0, 1, 0), glm::vec3(0, 0, -380.0f), kke::Projectiles::pistol());
+    r.shots.fire(glm::vec3(0, 1, 0), glm::vec3(0, 0, -380.0f), khy::Projectiles::pistol());
     r.shots.step(1.0f / 60.0f);
     // 8 g at ~380 m/s into 1 kg: ~3 m/s.
     EXPECT_NEAR(r.world.velocity(box).z, -0.008f * 380.0f, 0.4f);
 }
 
 TEST(Dents, AHitDimplesAPlateAndBothFacesMoveTogether) {
-    kke::Dents plate = kke::Dents::box(glm::vec3(1.0f, 1.0f, 0.01f), 40);
+    khy::Dents plate = khy::Dents::box(glm::vec3(1.0f, 1.0f, 0.01f), 40);
     plate.maxDepth = 0.05f;
     const float moved = plate.dent(glm::vec3(0, 0, 0.005f), glm::vec3(0, 0, -1), 0.1f, 0.02f);
     EXPECT_NEAR(moved, 0.02f, 0.002f);
@@ -169,8 +169,8 @@ TEST(Dents, AHitDimplesAPlateAndBothFacesMoveTogether) {
 // hits; the same rounds into the same spot of a 1.6 x 2 m plate (the material range's).
 TEST(Dents, MetalTearsWhereItIsStretchedMostAluminiumFirst) {
     auto shotsToTear = [](const char* name, float energy) {
-        const kke::MaterialInfo& m = *kke::MaterialLibrary::shared().find(name);
-        kke::Dents plate = kke::Dents::box(glm::vec3(1.6f, 2.0f, 0.02f), 64);
+        const khy::MaterialInfo& m = *khy::MaterialLibrary::shared().find(name);
+        khy::Dents plate = khy::Dents::box(glm::vec3(1.6f, 2.0f, 0.02f), 64);
         plate.maxDepth = m.dent;
         plate.tearStretch = m.stretch;
         int shots = 1;
@@ -201,12 +201,12 @@ TEST(Dents, MetalTearsWhereItIsStretchedMostAluminiumFirst) {
 // 220c-C: a big blow folds a plate along a line (a crease the width of the plate), and the fold stays when it is
 // dented again (dents measure from the folded shape); reset() brings back the flat, whole plate.
 TEST(Dents, ABigBlowFoldsAPlateAlongALineAndItStays) {
-    const kke::MaterialInfo& al = *kke::MaterialLibrary::shared().find("aluminium");
-    const kke::MaterialInfo& steel = *kke::MaterialLibrary::shared().find("steel");
+    const khy::MaterialInfo& al = *khy::MaterialLibrary::shared().find("aluminium");
+    const khy::MaterialInfo& steel = *khy::MaterialLibrary::shared().find("steel");
     const float ball = 0.3f * 0.5f * 30.0f * 22.0f * 22.0f; // the range's steel ball, as the demo spreads it
     EXPECT_GT(al.foldDepth(ball), steel.foldDepth(ball)) << "aluminium folds deeper than steel";
     EXPECT_EQ(al.foldDepth(0.5f * al.crease), 0.0f) << "below its crease a blow only dents";
-    kke::Dents plate = kke::Dents::box(glm::vec3(1.6f, 2.0f, 0.02f), 64);
+    khy::Dents plate = khy::Dents::box(glm::vec3(1.6f, 2.0f, 0.02f), 64);
     plate.maxDepth = al.dent;
     const float fold = al.foldDepth(ball);
     ASSERT_GT(fold, 0.01f);
@@ -231,11 +231,11 @@ TEST(Dents, ABigBlowFoldsAPlateAlongALineAndItStays) {
     for (const glm::vec3& p : plate.positions()) ASSERT_LE(std::fabs(p.z), 0.0101f);
 }
 
-// A torn hole opens in the plate's collision too (kke::Dents::solidParts): a ball thrown at the hole goes through,
+// A torn hole opens in the plate's collision too (khy::Dents::solidParts): a ball thrown at the hole goes through,
 // one thrown at the whole plate beside it bounces off.
 TEST(Dents, ABallGoesThroughATornHoleAndBouncesOffTheRest) {
-    const kke::MaterialInfo& al = *kke::MaterialLibrary::shared().find("aluminium");
-    kke::Dents plate = kke::Dents::box(glm::vec3(1.6f, 2.0f, 0.02f), 64);
+    const khy::MaterialInfo& al = *khy::MaterialLibrary::shared().find("aluminium");
+    khy::Dents plate = khy::Dents::box(glm::vec3(1.6f, 2.0f, 0.02f), 64);
     plate.maxDepth = al.dent;
     plate.tearStretch = al.stretch;
     const auto whole = plate.solidParts(0.1f, 0.38f);
@@ -269,16 +269,16 @@ TEST(Dents, ABallGoesThroughATornHoleAndBouncesOffTheRest) {
         EXPECT_NEAR(lo.z, -0.39f, 1e-4f);
     }
     auto throwAt = [](const std::vector<std::vector<glm::vec3>>& parts, const glm::vec2& at) {
-        kke::RigidWorld w;
-        kke::RigidWorld::BodyDesc d;
-        d.shape = kke::RigidWorld::Shape::Compound;
-        d.motion = kke::RigidWorld::Motion::Static;
+        khy::RigidWorld w;
+        khy::RigidWorld::BodyDesc d;
+        d.shape = khy::RigidWorld::Shape::Compound;
+        d.motion = khy::RigidWorld::Motion::Static;
         d.parts = parts;
         d.hullRadius = 0.002f;
         d.position = glm::vec3(0.0f, 2.0f, 0.0f);
         w.add(d);
-        kke::RigidWorld::BodyDesc b;
-        b.shape = kke::RigidWorld::Shape::Sphere;
+        khy::RigidWorld::BodyDesc b;
+        b.shape = khy::RigidWorld::Shape::Sphere;
         b.radius = 0.097f; // the range's 30 kg steel ball
         b.mass = 30.0f;
         b.position = glm::vec3(at.x, 2.0f + at.y, 2.0f);

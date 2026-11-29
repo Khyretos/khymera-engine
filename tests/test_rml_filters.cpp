@@ -1,9 +1,9 @@
 // ENG-G09: the CPU half of the RmlUi Vulkan backend's layers and filters
-// (kke/RmlFilters.h). The GPU half (layer targets, engine/shaders/rml_filter.frag)
+// (khy/RmlFilters.h). The GPU half (layer targets, engine/shaders/rml_filter.frag)
 // is checked by the picture check on rmlui_demo; the shader's maths are
 // line-for-line copies of the functions tested here.
 
-#include "kke/Index.h"
+#include "khy/Index.h"
 #include "backends/rmlui/RmlFilters.h"
 
 #include <RmlUi/Core.h>
@@ -17,7 +17,7 @@
 #include <string>
 #include <vector>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 
@@ -132,11 +132,11 @@ TEST(RmlFilters, PairedTapsMatchTheKernel) {
         const float sigma = static_cast<float>(radius) / 3.0f;
         const std::vector<float> w = rmlBlurWeights(sigma, radius);
         float direct = w[0] * row[20];
-        for (int i = 1; i <= radius; ++i) direct += w[static_cast<size_t>(i)] * (row[kke::toIndex(20 + i)] + row[static_cast<size_t>(20 - i)]);
+        for (int i = 1; i <= radius; ++i) direct += w[static_cast<size_t>(i)] * (row[khy::toIndex(20 + i)] + row[static_cast<size_t>(20 - i)]);
         const auto lerp = [&](float at) {
             const int i = static_cast<int>(std::floor(at));
             const float f = at - static_cast<float>(i);
-            return row[static_cast<size_t>(i)] * (1.0f - f) + row[kke::toIndex(i + 1)] * f;
+            return row[static_cast<size_t>(i)] * (1.0f - f) + row[khy::toIndex(i + 1)] * f;
         };
         float sum = row[20], total = 1.0f;
         for (const RmlBlurTap& t : rmlBlurTaps(sigma, radius)) {
@@ -201,7 +201,7 @@ TEST(RmlFilters, EveryCssFilterRmlUiSendsCompiles) {
     LayerRecorder recorder;
     Rml::SetRenderInterface(&recorder);
     ASSERT_TRUE(Rml::Initialise());
-    const std::filesystem::path sourceFont = KKE_SOURCE_DIR "/assets/fonts/NotoSans-Regular.ttf";
+    const std::filesystem::path sourceFont = KHY_SOURCE_DIR "/assets/fonts/NotoSans-Regular.ttf";
     const std::string font = std::filesystem::exists(sourceFont) ? sourceFont.string() : "assets/fonts/NotoSans-Regular.ttf";
     ASSERT_TRUE(Rml::LoadFontFace(font));
     Rml::Context* context = Rml::CreateContext("filters_test", { 400, 300 });
@@ -236,14 +236,14 @@ TEST(RmlFilters, EveryCssFilterRmlUiSendsCompiles) {
 // ENG-G17: on a 10-bit (UNORM) swapchain the UI layers hold sRGB-encoded
 // colour, so a drop shadow's colour is encoded back before it is drawn.
 TEST(RmlFilters, TargetColourOnAnEncodedTarget) {
-    const glm::vec4 linear = kke::rmlLinearPremultiplied(Rml::Colourb(128, 64, 255, 128));
-    const glm::vec4 same = kke::rmlTargetColor(linear, false);
+    const glm::vec4 linear = khy::rmlLinearPremultiplied(Rml::Colourb(128, 64, 255, 128));
+    const glm::vec4 same = khy::rmlTargetColor(linear, false);
     EXPECT_EQ(same, linear);
-    const glm::vec4 enc = kke::rmlTargetColor(linear, true);
+    const glm::vec4 enc = khy::rmlTargetColor(linear, true);
     const float a = 128.0f / 255.0f;
     EXPECT_NEAR(enc.a, a, 1e-6f);
     EXPECT_NEAR(enc.r / a, 128.0f / 255.0f, 1e-3f);
     EXPECT_NEAR(enc.g / a, 64.0f / 255.0f, 1e-3f);
     EXPECT_NEAR(enc.b / a, 1.0f, 1e-3f);
-    EXPECT_EQ(kke::rmlTargetColor(glm::vec4(0.0f), true), glm::vec4(0.0f));
+    EXPECT_EQ(khy::rmlTargetColor(glm::vec4(0.0f), true), glm::vec4(0.0f));
 }

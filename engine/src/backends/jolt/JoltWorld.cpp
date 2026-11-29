@@ -1,20 +1,20 @@
 #include "JoltWorld.h"
 #include "JoltLayerFilter.h"
-#include "kke/RigidWorld.h"
-#include "kke/Profiler.h"
-#include "kke/KinematicDriver.h"
-#include "kke/BenchRecorder.h"
-#include "kke/ClothEdits.h"
-#include "kke/HairEdits.h"
-#include "kke/LiveWatch.h"
-#include "kke/Platform.h"
+#include "khy/RigidWorld.h"
+#include "khy/Profiler.h"
+#include "khy/KinematicDriver.h"
+#include "khy/BenchRecorder.h"
+#include "khy/ClothEdits.h"
+#include "khy/HairEdits.h"
+#include "khy/LiveWatch.h"
+#include "khy/Platform.h"
 
 #include "JoltCloth.h"
 
-#include "kke/Hash.h"
-#include "kke/ProceduralAnim.h"
-#include "kke/Ragdoll.h"
-#include "kke/Tyre.h"
+#include "khy/Hash.h"
+#include "khy/ProceduralAnim.h"
+#include "khy/Ragdoll.h"
+#include "khy/Tyre.h"
 
 #include <Jolt/Jolt.h>
 
@@ -71,7 +71,7 @@
 #include <vector>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -159,7 +159,7 @@ void initJoltOnce() {
 struct JoltWorld::Impl : public JPH::ContactListener {
     JPH::Ref<JPH::GroupFilter> layerFilter; // collision layers (JoltLayerFilter.cpp), made on first use (after Jolt's allocator is set)
     Settings settings;
-    KinematicDriver kinematic; // moveKinematic's targets, applied by step() (kke/KinematicDriver.h)
+    KinematicDriver kinematic; // moveKinematic's targets, applied by step() (khy/KinematicDriver.h)
     HairLod hairLod;       // RigidWorld::setHairLod, given to the cloth system once it exists
     glm::vec3 hairViewer{0.0f};
     BroadPhaseLayers broadLayers;
@@ -254,7 +254,7 @@ struct JoltWorld::Impl : public JPH::ContactListener {
         std::vector<float> slipLoss; // per wheel: VehicleWheelDesc::combinedSlipLoss
         float torque = 0.0f;      // VehicleDesc::maxTorque (setVehiclePower scales it)
         bool manual = false;
-        // Tyres (kke/Tyre.h): heat, wear, air, what's left; the ground each
+        // Tyres (khy/Tyre.h): heat, wear, air, what's left; the ground each
         // wheel was on last step; the friction curves' peaks; the wheel
         // settings (the constraint holds them) whose radius a flat lowers.
         std::vector<Tyre> tyres;
@@ -601,7 +601,7 @@ uint64_t JoltWorld::stateHash() const {
         glm::quat rotation;
         glm::vec3 velocity, spin;
     };
-    uint64_t h = hash64("kke.rigid", 9);
+    uint64_t h = hash64("khy.rigid", 9);
     for (const JPH::BodyID& id : ids) {
         if (m->bodies().GetMotionType(id) == JPH::EMotionType::Static) continue;
         State s{};
@@ -710,7 +710,7 @@ void JoltWorld::addVelocity(BodyId body, const glm::vec3& dv) {
     if (body == kNoBody || !m->bodies().IsAdded(id)) return;
     m->bodies().AddLinearVelocity(id, toJ(dv));
 }
-// Only the target is kept: step() moves the body over the physics step (kke/KinematicDriver.h, task 218-15). Moving it here with the
+// Only the target is kept: step() moves the body over the physics step (khy/KinematicDriver.h, task 218-15). Moving it here with the
 // caller's frame dt made it too fast above 60 fps, where no step runs between two calls.
 void JoltWorld::moveKinematic(BodyId body, const glm::vec3& position, const glm::quat& rotation, float dt) {
     JPH::BodyID id(body);
@@ -1747,7 +1747,7 @@ void JoltWorld::step(float dt) {
     StepParts& parts = m->stepParts;
     parts = {};
     {
-        KKE_PROFILE_SCOPE("Jolt.characters");
+        KHY_PROFILE_SCOPE("Jolt.characters");
         for (auto& [id, rd] : m->ragdolls) m->applyAssist(rd, dt);
         for (auto& [id, c] : m->characters) {
             if (c.manual) continue;
@@ -1759,7 +1759,7 @@ void JoltWorld::step(float dt) {
     }
     parts.charactersMs = lap.lapMs();
     {
-        KKE_PROFILE_SCOPE("Jolt.update");
+        KHY_PROFILE_SCOPE("Jolt.update");
         // One collision step per 1/60 s (more for bigger steps), cut in
         // sub-steps while cloth is being kept from going through cloth
         // (ClothSystem::beginStep).
@@ -1771,7 +1771,7 @@ void JoltWorld::step(float dt) {
     parts.updateMs = lap.lapMs();
     m->lastDt = dt;
     {
-        KKE_PROFILE_SCOPE("Jolt.vehicles");
+        KHY_PROFILE_SCOPE("Jolt.vehicles");
         for (auto& [id, v] : m->vehicles) m->updateTyres(v, dt);
     }
     parts.vehiclesMs = lap.lapMs();
@@ -1780,7 +1780,7 @@ void JoltWorld::step(float dt) {
     m->stepMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
 }
 
-// ---- vehicles (kke/Vehicle.h)
+// ---- vehicles (khy/Vehicle.h)
 
 namespace {
 
@@ -2174,7 +2174,7 @@ double JoltWorld::lastStepMs() const { return m->stepMs; }
 RigidWorld::StepParts JoltWorld::lastStepParts() const { return m->stepParts; }
 
 RigidWorld::ClothId JoltWorld::addCloth(const ClothDesc& desc) {
-    // The project's saved Cloth panel edits for this name (kke/ClothEdits.h), if any.
+    // The project's saved Cloth panel edits for this name (khy/ClothEdits.h), if any.
     if (const auto& edits = watch::clothEdits(); edits && !desc.name.empty() && edits->cloths.count(desc.name) != 0) {
         ClothDesc tuned = desc;
         edits->apply(tuned);
@@ -2244,7 +2244,7 @@ void JoltWorld::setClothGpu(const std::shared_ptr<ClothGpu>& gpu) {
     if (m->cloth) m->cloth->setGpu(m->clothGpu);
 }
 RigidWorld::HairId JoltWorld::addHair(const HairDesc& desc) {
-    // The project's saved Hair panel edits for this name (kke/HairEdits.h), if any.
+    // The project's saved Hair panel edits for this name (khy/HairEdits.h), if any.
     if (const auto& edits = watch::hairEdits(); edits && !desc.name.empty() && edits->hairs.count(desc.name) != 0) {
         HairDesc tuned = desc;
         edits->apply(tuned);
@@ -2354,4 +2354,4 @@ std::vector<glm::vec3> convexHullTriangles(const std::vector<glm::vec3>& points,
 
 std::unique_ptr<PhysicsBackend> makeJoltBackend(const RigidWorld::Settings& settings) { return std::make_unique<JoltWorld>(settings); }
 
-} // namespace kke
+} // namespace khy

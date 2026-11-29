@@ -1,5 +1,5 @@
 #pragma once
-// Credit: see kke/HiZ.h.
+// Credit: see khy/HiZ.h.
 
 // PF7, GPU occlusion for GpuCuller (docs/OPTIMIZATION.md #58): the camera's depth of the copies that were seen
 // last frame, drawn again at this frame's places before anything else, and its pyramid (hiz_build.comp), each
@@ -13,7 +13,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 class VulkanDevice;
 
@@ -73,4 +73,4 @@ private:
     uint64_t m_version = 0;
 };
 
-} // namespace kke
+} // namespace khy

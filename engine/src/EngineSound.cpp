@@ -1,9 +1,9 @@
-#include "kke/EngineSound.h"
+#include "khy/EngineSound.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 constexpr float kPi = 3.14159265358979f;
@@ -181,4 +181,4 @@ void EngineSound::render(float* out, size_t count, int sampleRate) {
     m_speedNow = m_speed;
 }
 
-} // namespace kke
+} // namespace khy

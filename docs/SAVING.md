@@ -1,7 +1,7 @@
 # Saving games: slots, versions and the cloud
 
 A game's "Continue" and "Load game" menus read **save slots**
-(`kke/SaveSlots.h`, Lua `saves.*`). A slot holds one save, plus what the menu
+(`khy/SaveSlots.h`, Lua `saves.*`). A slot holds one save, plus what the menu
 shows about it: a title, when it was saved, the play time, and the game's
 save version. Small things that aren't a whole game (a best score, unlocked
 skins) go in `store.*` instead ([SCRIPTING.md](SCRIPTING.md) "Saving").
@@ -70,8 +70,8 @@ Steam Cloud, a phone and PC sharing saves, or a game's own server: the
 engine gives the files, the platform layer moves them.
 
 ```cpp
-kke::SaveSlots& slots = *scriptModule.scriptStore()->saveSlots();
-slots.onWritten = [&](const kke::SaveInfo& info, const std::string& file) { cloud.upload(info.slot, file); };
+khy::SaveSlots& slots = *scriptModule.scriptStore()->saveSlots();
+slots.onWritten = [&](const khy::SaveInfo& info, const std::string& file) { cloud.upload(info.slot, file); };
 slots.onRemoved = [&](const std::string& slot) { cloud.remove(slot); };
 // At start, or when the platform says something changed:
 for (const std::string& file : cloud.downloadAll()) slots.importFile(file); // Taken, Older, Damaged or Failed

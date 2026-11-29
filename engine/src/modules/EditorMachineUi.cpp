@@ -1,34 +1,34 @@
 // The editor's State Machine panel (phase 3, docs/EDITOR.md "The State
-// Machine panel"): a live kke::fsm machine drawn as nested boxes (a
+// Machine panel"): a live khy::fsm machine drawn as nested boxes (a
 // compound state holds its children, a parallel one its regions side by
 // side) with its transitions as labelled arrows, the active states lit, a
 // transition flashing as it fires. Buttons send its events; double-click a
 // state to go there. Scripts' machines (fsm.*) and the ones games name
-// (kke/LiveWatch.h) are listed. The layout and sums are in
-// kke/EditorMachine.h (tested); this file draws.
+// (khy/LiveWatch.h) are listed. The layout and sums are in
+// khy/EditorMachine.h (tested); this file draws.
 //
 // Learned from, written anew (nothing copied): Godot's GraphEdit
 // (https://docs.godotengine.org/en/stable/classes/class_graphedit.html) and Unity's Animator window
 // (https://docs.unity3d.com/Manual/AnimatorWindow.html): while a graph panel has focus, undo, redo and save act on the
 // graph, not on the scene.
-#include "kke/Isolation.h"
-#include "kke/modules/EditorModule.h"
-#include "kke/Steps.h"
+#include "khy/Isolation.h"
+#include "khy/modules/EditorModule.h"
+#include "khy/Steps.h"
 
 #include "EditorWindows.h"
-#include "kke/Application.h"
-#include "kke/EditorGraph.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorMachine.h"
-#include "kke/EditorUi.h"
-#include "kke/DevTools.h"
-#include "kke/LiveWatch.h"
-#include "kke/MachineDoc.h"
-#include "kke/Log.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/EditorGraph.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorMachine.h"
+#include "khy/EditorUi.h"
+#include "khy/DevTools.h"
+#include "khy/LiveWatch.h"
+#include "khy/MachineDoc.h"
+#include "khy/Log.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <glm/glm.hpp>
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <cctype>
@@ -40,7 +40,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 namespace tbf = ui::icons::tbf;
@@ -147,7 +147,7 @@ void dashed(gui::DrawList dl, glm::vec2 a, glm::vec2 b, uint32_t col, float thic
     const float len = glm::length(b - a);
     if (len < 1e-3f) return;
     const glm::vec2 d = (b - a) / len;
-    for (const float t : kke::stepsBelow<float>(0.0f, len, dash * 2.0f)) ui::line(dl, iv(a + d * t), iv(a + d * std::min(t + dash, len)), col, thick);
+    for (const float t : khy::stepsBelow<float>(0.0f, len, dash * 2.0f)) ui::line(dl, iv(a + d * t), iv(a + d * std::min(t + dash, len)), col, thick);
 }
 
 } // namespace
@@ -298,7 +298,7 @@ void EditorModule::machinePanel() {
                 v.transition = -1;
                 v.fitPending = true;
             }
-            ui::itemTip("%s", s.scriptId ? ("Made by " + s.source + " (fsm.create).").c_str() : "Named by the game (kke/LiveWatch.h).");
+            ui::itemTip("%s", s.scriptId ? ("Made by " + s.source + " (fsm.create).").c_str() : "Named by the game (khy/LiveWatch.h).");
         }
         // Saved machines: open one to edit it, or start a new one (task 158-36).
         const std::filesystem::path folder = machineFolder(m_app);
@@ -399,12 +399,12 @@ void EditorModule::machinePanel() {
     // keys do). The pass of 2026-11-29 found Ctrl+Z undoing the scene while a state just added stayed.
     if (v.doc && !gui::wantTextInput()) {
         editor::MachineDoc& doc = *v.doc;
-        if (gui::shortcut(kke::Key::Z, gui::Mod::Ctrl, false) && doc.canUndo()) doc.undo();
-        if ((gui::shortcut(kke::Key::Y, gui::Mod::Ctrl, false) || gui::shortcut(kke::Key::Z, gui::Mod::Ctrl | gui::Mod::Shift, false)) && doc.canRedo())
+        if (gui::shortcut(khy::Key::Z, gui::Mod::Ctrl, false) && doc.canUndo()) doc.undo();
+        if ((gui::shortcut(khy::Key::Y, gui::Mod::Ctrl, false) || gui::shortcut(khy::Key::Z, gui::Mod::Ctrl | gui::Mod::Shift, false)) && doc.canRedo())
             doc.redo();
-        if (gui::shortcut(kke::Key::S, gui::Mod::Ctrl, false)) {
+        if (gui::shortcut(khy::Key::S, gui::Mod::Ctrl, false)) {
             std::error_code ec;
-            kke::isolation::makeFolders(std::filesystem::path(v.docPath).parent_path(), ec);
+            khy::isolation::makeFolders(std::filesystem::path(v.docPath).parent_path(), ec);
             std::string error;
             if (doc.save(v.docPath, error)) {
                 v.docError.clear();
@@ -482,14 +482,14 @@ void EditorModule::machineCanvas(float) {
         else
             log::get(name())->warn("State machine {}: could not go to {}: {}", v.shown->label, def.state(s).path, error);
     };
-    if (hovered && gui::isMouseClicked(kke::MouseButton::Left)) {
+    if (hovered && gui::isMouseClicked(khy::MouseButton::Left)) {
         if (hoverArrow >= 0) {
             v.transition = v.arrows[size_t(hoverArrow)].transition;
             v.state = fsm::kNoState;
         } else {
             v.state = hoverState > fsm::kRoot ? hoverState : fsm::kNoState;
             v.transition = -1;
-            if (v.state != fsm::kNoState && gui::isMouseDoubleClicked(kke::MouseButton::Left)) goTo(v.state);
+            if (v.state != fsm::kNoState && gui::isMouseDoubleClicked(khy::MouseButton::Left)) goTo(v.state);
             if (v.shown->doc && v.doc && v.state != fsm::kNoState) {
                 v.linkFrom = v.state;
                 v.linkPress = mouse;
@@ -502,7 +502,7 @@ void EditorModule::machineCanvas(float) {
     }
     // A saved machine: dragging from a box onto another adds an arrow between them (MachineDoc::link) and picks it.
     if (v.linkFrom != fsm::kNoState && v.linkShowTo == fsm::kNoState) {
-        if (gui::isMouseDown(kke::MouseButton::Left)) {
+        if (gui::isMouseDown(khy::MouseButton::Left)) {
             if (glm::length(mouse - v.linkPress) > 6.0f) v.linking = true;
         } else {
             const StateId target = editor::stateAt(v.layout, def, mc);
@@ -523,13 +523,13 @@ void EditorModule::machineCanvas(float) {
             v.linking = false;
         }
     }
-    for (kke::MouseButton b : { kke::MouseButton::Right, kke::MouseButton::Middle })
+    for (khy::MouseButton b : { khy::MouseButton::Right, khy::MouseButton::Middle })
         if (hovered && gui::isMouseClicked(b)) {
             v.panning = true;
             v.pressAt = mouse;
         }
     if (v.panning) {
-        if (gui::isMouseDown(kke::MouseButton::Right) || gui::isMouseDown(kke::MouseButton::Middle))
+        if (gui::isMouseDown(khy::MouseButton::Right) || gui::isMouseDown(khy::MouseButton::Middle))
             cv.pan += gv(gui::mouseDelta()) / z;
         else {
             if (glm::length(mouse - v.pressAt) < 4.0f && hoverState > fsm::kRoot) {
@@ -541,7 +541,7 @@ void EditorModule::machineCanvas(float) {
         }
     }
     if (hovered || focused) claimFrameKey();
-    if ((hovered || focused) && !gui::wantTextInput() && gui::isKeyPressed(kke::Key::F, false)) v.fitPending = true;
+    if ((hovered || focused) && !gui::wantTextInput() && gui::isKeyPressed(khy::Key::F, false)) v.fitPending = true;
     if (gui::beginPopup("##statemenu")) {
         if (v.state > fsm::kRoot) {
             gui::textColored(colourVec(ui::Colour::Mist), "%s", def.state(v.state).path.c_str());
@@ -562,8 +562,8 @@ void EditorModule::machineCanvas(float) {
         const float step = fs * 2.0f * z;
         if (step > 6.0f) {
             const glm::vec2 first = cv.toScreen(glm::floor(cv.toCanvas(origin, origin) / (fs * 2.0f)) * (fs * 2.0f), origin);
-            for (const float x : kke::stepsBelow<float>(first.x, origin.x + size.x, step))
-                for (const float y : kke::stepsBelow<float>(first.y, origin.y + size.y, step)) dl.addRectFilled(glm::vec2(x, y), glm::vec2(x + 1.5f, y + 1.5f), ui::colour(ui::Colour::Slate, 0.35f));
+            for (const float x : khy::stepsBelow<float>(first.x, origin.x + size.x, step))
+                for (const float y : khy::stepsBelow<float>(first.y, origin.y + size.y, step)) dl.addRectFilled(glm::vec2(x, y), glm::vec2(x + 1.5f, y + 1.5f), ui::colour(ui::Colour::Slate, 0.35f));
         }
     }
     auto S = [&](glm::vec2 p) { return cv.toScreen(p, origin); };
@@ -822,15 +822,15 @@ void EditorModule::machineSide() {
 
 // ---- Editing a saved machine (task 158-36) -------------------------------------------------------------------------
 
-// KKE_EDITOR_MACHINE_DOC=<file.fsm.json> and KKE_EDITOR_MACHINE_STEP=new,add,kid,transition,arrow,arrow:A>event>B,rename,anim,pick,save (quote the value: > is a shell
+// KHY_EDITOR_MACHINE_DOC=<file.fsm.json> and KHY_EDITOR_MACHINE_STEP=new,add,kid,transition,arrow,arrow:A>event>B,rename,anim,pick,save (quote the value: > is a shell
 // redirection; open loads the file as it is instead of new, show:<name> picks a running machine
 // redirection): opens the
 // State Machine panel on a new saved machine and does those edits, one every 10 frames, for the pictures of task 158-36.
 // 158-36b adds guard (a health < 30 condition on the second arrow), tag (Patrol ui=hud), drag and drop (an arrow from Rest
 // to Defend, drawn mid-drag, then made) and arrow (picks the second arrow).
 void EditorModule::machineDocStep(MachineViewState& v) {
-    const char* file = dev::env("KKE_EDITOR_MACHINE_DOC");
-    const char* steps = dev::env("KKE_EDITOR_MACHINE_STEP");
+    const char* file = dev::env("KHY_EDITOR_MACHINE_DOC");
+    const char* steps = dev::env("KHY_EDITOR_MACHINE_STEP");
     if (!file || !*file || !steps || m_openFrames < 3) return;
     static std::string left;
     static bool started = false;
@@ -925,7 +925,7 @@ void EditorModule::machineDocStep(MachineViewState& v) {
         m_inspectorSceneLabel = selectedLabel();
     } else if (step == "save") {
         std::error_code ec;
-        kke::isolation::makeFolders(std::filesystem::path(v.docPath).parent_path(), ec);
+        khy::isolation::makeFolders(std::filesystem::path(v.docPath).parent_path(), ec);
         if (!v.doc->save(v.docPath, error) && error.empty()) error = "could not save " + v.docPath;
     }
     if (!error.empty()) log::get(name())->warn("State machine step {}: {}", step, error);
@@ -947,7 +947,7 @@ void EditorModule::machineDocSide() {
     };
     if (ui::button(tb::DeviceFloppy, "Save", "Writes the machine to its file (animation/<name>.fsm.json in the game's folder). Ctrl+S while the panel has focus.")) {
         std::error_code ec;
-        kke::isolation::makeFolders(std::filesystem::path(v.docPath).parent_path(), ec);
+        khy::isolation::makeFolders(std::filesystem::path(v.docPath).parent_path(), ec);
         std::string error;
         if (doc.save(v.docPath, error)) {
             v.docError.clear();
@@ -1296,4 +1296,4 @@ bool EditorModule::machineInspector() {
     return true;
 }
 
-} // namespace kke
+} // namespace khy

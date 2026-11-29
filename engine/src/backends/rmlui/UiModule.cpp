@@ -1,31 +1,31 @@
-#include "kke/Profiler.h"
-#include "kke/modules/UiModule.h"
-#include "kke/Text.h"
+#include "khy/Profiler.h"
+#include "khy/modules/UiModule.h"
+#include "khy/Text.h"
 #include "RmlAccess.h"
 #include <unordered_map>
-#include "kke/Parse.h"
-#include "kke/InputKeys.h"
-#include "kke/ui/Page.h"
+#include "khy/Parse.h"
+#include "khy/InputKeys.h"
+#include "khy/ui/Page.h"
 #include "RmlBackend.h"
 #include "UiText.h"
 #include "RmlFrameRenderer.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/RuntimeFolder.h"
 
 #include "TouchOverlay.h"
-#include "kke/Accessibility.h"
-#include "kke/Application.h"
-#include "kke/Bidi.h"
-#include "kke/Localization.h"
-#include "kke/Subtitles.h"
-#include "kke/LateFiles.h"
-#include "kke/Log.h"
-#include "kke/EngineSettings.h"
-#include "kke/modules/AudioModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/RmlTextSafety.h"
-#include "kke/SpriteCatalog.h"
-#include "kke/rhi/GlDevice.h"
-#include "kke/CookedFile.h"
+#include "khy/Accessibility.h"
+#include "khy/Application.h"
+#include "khy/Bidi.h"
+#include "khy/Localization.h"
+#include "khy/Subtitles.h"
+#include "khy/LateFiles.h"
+#include "khy/Log.h"
+#include "khy/EngineSettings.h"
+#include "khy/modules/AudioModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/RmlTextSafety.h"
+#include "khy/SpriteCatalog.h"
+#include "khy/rhi/GlDevice.h"
+#include "khy/CookedFile.h"
 
 #include <RmlUi_Renderer_GL3.h>
 #include <stb_image.h>
@@ -55,7 +55,7 @@
 #include <cstdlib>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 // Plays an earcon for what just happened in a menu, so it can be used by
@@ -77,7 +77,7 @@ public:
             if (m_app.window().anyMouseButtonDown()) return;
             audio->playEarcon(Earcon::Focus);
         } else if (type == "click") {
-            if (tag == "button" || inputType == "submit" || inputType == "button" || target->HasAttribute("data-kke-script-doc") ||
+            if (tag == "button" || inputType == "submit" || inputType == "button" || target->HasAttribute("data-khy-script-doc") ||
                 target->IsClassSet("button"))
                 audio->playEarcon(Earcon::Activate);
         } else if (type == "change") {
@@ -219,7 +219,7 @@ int rmlModifiers(uint16_t mods) {
 // Common keys only — see UiModule.h for why this isn't (and shouldn't
 // try to be) exhaustive. Returns KI_UNKNOWN for anything not mapped,
 // which UiModule::onInput() treats as "don't forward this key." Keys are
-// where they sit on the keyboard (kke::Key), so the letters are a US
+// where they sit on the keyboard (khy::Key), so the letters are a US
 // layout's: Ctrl+A in a text field is the key left of S.
 Rml::Input::KeyIdentifier rmlKey(Key key) {
     using namespace Rml::Input;
@@ -278,7 +278,7 @@ void setRangeSliderValueFromMouseX(Rml::Element* rangeInput, float mouseX) {
         rawValue = minValue + std::round((rawValue - minValue) / step) * step;
     }
     if (auto* control = dynamic_cast<Rml::ElementFormControl*>(rangeInput)) {
-        control->SetValue(kke::floatText(rawValue));
+        control->SetValue(khy::floatText(rawValue));
     }
 }
 
@@ -388,7 +388,7 @@ ui::Element UiModule::screenButtonAt(float nx, float ny) const {
     if (!m_state->context) return nullptr;
     Rml::Element* e = m_state->context->GetElementAtPoint(Rml::Vector2f(nx * m_frameSize.x - m_origin.x, ny * m_frameSize.y - m_origin.y));
     for (; e; e = e->GetParentNode())
-        if (e->HasAttribute("data-kke-action")) return ui::Element::fromNative(e);
+        if (e->HasAttribute("data-khy-action")) return ui::Element::fromNative(e);
     return nullptr;
 }
 
@@ -407,7 +407,7 @@ void UiModule::frameStart(const UpdateContext& ctx) {
     ui::rml::collectListeners();
     if (!m_state->context || !m_app) return;
     if (const unsigned late = lateFilesArrived(); late != m_lateFiles) {
-        // Fonts a web export fetched after the start (kke/LateFiles.h): load
+        // Fonts a web export fetched after the start (khy/LateFiles.h): load
         // them, then drop the glyph caches so text already on screen is
         // shaped again and picks up the glyphs that were boxes (documents
         // made from memory can't be reloaded from their files).
@@ -431,8 +431,8 @@ void UiModule::frameStart(const UpdateContext& ctx) {
         input->setScreenButtonFinder([this](float nx, float ny, int& player, std::string& action) {
             auto* b = static_cast<Rml::Element*>(screenButtonAt(nx, ny).native());
             if (!b) return false;
-            action = b->GetAttribute<Rml::String>("data-kke-action", "");
-            player = b->GetAttribute<int>("data-kke-player", 0);
+            action = b->GetAttribute<Rml::String>("data-khy-action", "");
+            player = b->GetAttribute<int>("data-khy-player", 0);
             return !action.empty();
         });
         // The touch controls leave a menu's buttons and tappable prompts alone.
@@ -441,8 +441,8 @@ void UiModule::frameStart(const UpdateContext& ctx) {
             Rml::Element* e = m_state->context->GetElementAtPoint(Rml::Vector2f(nx * m_frameSize.x - m_origin.x, ny * m_frameSize.y - m_origin.y));
             for (; e; e = e->GetParentNode()) {
                 const Rml::String& tag = e->GetTagName();
-                if (tag == "button" || tag == "input" || tag == "select" || tag == "textarea" || e->HasAttribute("data-kke-action") ||
-                    e->HasAttribute("data-kke-touch-ui") || e->HasAttribute("onclick"))
+                if (tag == "button" || tag == "input" || tag == "select" || tag == "textarea" || e->HasAttribute("data-khy-action") ||
+                    e->HasAttribute("data-khy-touch-ui") || e->HasAttribute("onclick"))
                     return true;
             }
             return false;
@@ -484,16 +484,16 @@ namespace {
 // RmlUi's GL3 renderer reads only TGA files; the game's images go through
 // the same loading as the Vulkan renderer's (RmlVulkanRenderInterface::
 // LoadTexture): sprite references, the cooked-art reader, stb, premultiplied.
-class KkeRmlGl3 final : public RenderInterface_GL3 {
+class KhyRmlGl3 final : public RenderInterface_GL3 {
 public:
     Rml::TextureHandle LoadTexture(Rml::Vector2i& dimensions, const Rml::String& source) override {
         dimensions = Rml::Vector2i(1, 1);
         std::string path = source;
         if (isSpriteReference(source)) {
-            const char* base = kke::runtimeBasePath();
+            const char* base = khy::runtimeBasePath();
             path = resolveSprite(source, base ? base : "");
             if (path.empty()) {
-                log::get("UI")->warn("GL tier: no sprite '{}' in the sprite folder (assets/sprites or KKE_SPRITES_DIR)", source.substr(7));
+                log::get("UI")->warn("GL tier: no sprite '{}' in the sprite folder (assets/sprites or KHY_SPRITES_DIR)", source.substr(7));
                 return 0;
             }
         }
@@ -535,7 +535,7 @@ void UiModule::init(Application& app) {
         Rml::String message;
         if (!RmlGL3::Initialize(&message, [](const char* name) { return Window::glProcAddress(name); }, es))
             throw std::runtime_error("RmlUi's GL3 renderer: " + message);
-        m_glRenderInterface = std::make_unique<KkeRmlGl3>();
+        m_glRenderInterface = std::make_unique<KhyRmlGl3>();
         if (!*m_glRenderInterface) throw std::runtime_error("RmlUi's GL3 renderer couldn't make its shaders");
         log::get(name())->info("RmlUi on the GL tier: {}", message);
     } else {
@@ -557,7 +557,7 @@ void UiModule::init(Application& app) {
     m_initialised = true;
     m_prompts = std::make_unique<PromptInstancer>();
     Rml::Factory::RegisterElementInstancer("prompt", m_prompts.get());
-    ui::rml::registerElements(); // <draw> (kke/ui/Element.h onDraw)
+    ui::rml::registerElements(); // <draw> (khy/ui/Element.h onDraw)
 
     // The default fallback font every game gets even if it never loads
     // its own — see docs/HISTORY.md "Default fonts / font fallback chain." A game
@@ -581,7 +581,7 @@ void UiModule::init(Application& app) {
         }
     }
 #ifdef __EMSCRIPTEN__
-    // A web export fetches it once the game runs (kke/LateFiles.h).
+    // A web export fetches it once the game runs (khy/LateFiles.h).
     std::error_code emojiError;
     m_emojiLoaded = std::filesystem::exists("assets/fonts/NotoColorEmoji.ttf", emojiError) &&
                     Rml::LoadFontFace("assets/fonts/NotoColorEmoji.ttf", /*fallback_face=*/true);
@@ -622,7 +622,7 @@ void UiModule::init(Application& app) {
     loadLanguageFonts();
     m_localeListener = Localization::get().onChange([this] { loadLanguageFonts(); });
 
-    // Captions (kke/Subtitles.h): one document, lines rebuilt when they change.
+    // Captions (khy/Subtitles.h): one document, lines rebuilt when they change.
     static const char* kSubtitleRml = R"(<rml><head><style>
         body { font-family: Noto Sans; width: 100%; height: 100%; pointer-events: none; }
         #subtitles { position: absolute; left: 8%; right: 8%; bottom: 7%; text-align: center; pointer-events: none; }
@@ -677,7 +677,7 @@ void UiModule::renderUi() {
     const auto tStart = Clock::now();
     const glm::uvec2 extent = m_app->frameSize();
     // Menus keep to the safe area: clear of notches, rounded corners, the
-    // system bars and the profile's standard margin (kke/UiProfile.h).
+    // system bars and the profile's standard margin (khy/UiProfile.h).
     const ScreenRect safe = m_app->uiSafeRect();
     m_frameSize = glm::vec2(static_cast<float>(extent.x), static_cast<float>(extent.y));
     // The screen the UI is laid out for: the game's own area when it has one (the
@@ -703,12 +703,12 @@ void UiModule::renderUi() {
         const bool touch = input && input->touchShown();
         for (int i = 0; i < m_state->context->GetNumDocuments(); ++i) {
             Rml::ElementDocument* doc = m_state->context->GetDocument(i);
-            doc->SetClass("kke-phone", profile == UiProfile::Phone);
-            doc->SetClass("kke-desktop", profile == UiProfile::Desktop);
-            doc->SetClass("kke-console", profile == UiProfile::Console);
-            doc->SetClass("kke-portrait", portrait);
-            doc->SetClass("kke-landscape", !portrait);
-            doc->SetClass("kke-touch", touch);
+            doc->SetClass("khy-phone", profile == UiProfile::Phone);
+            doc->SetClass("khy-desktop", profile == UiProfile::Desktop);
+            doc->SetClass("khy-console", profile == UiProfile::Console);
+            doc->SetClass("khy-portrait", portrait);
+            doc->SetClass("khy-landscape", !portrait);
+            doc->SetClass("khy-touch", touch);
             // Menus can mirror themselves in a right-to-left language and thicken up for high
             // contrast (docs/LOCALIZATION.md, docs/ACCESSIBILITY.md): `.rtl .row { flex-direction: row-reverse; }`.
             doc->SetClass("rtl", rtl);
@@ -725,7 +725,7 @@ void UiModule::renderUi() {
         m_dpRatio = ratio;
         m_state->context->SetDensityIndependentPixelRatio(ratio);
     }
-    // Where the frame's allocations go (KKE_ALLOC_STATS=1; docs/PROFILING.md "Allocations"): the classes and
+    // Where the frame's allocations go (KHY_ALLOC_STATS=1; docs/PROFILING.md "Allocations"): the classes and
     // prompts, the games' before-layout hooks, and RmlUi's own Update (style, layout, text), logged every 300 frames.
     const bool counting = alloc::tracking();
     const uint64_t a0 = counting ? alloc::thisThread().count : 0;
@@ -846,7 +846,7 @@ bool UiModule::loadFont(const std::string& path) {
 }
 
 void UiModule::loadLanguageFonts() {
-    // Chinese, Japanese, Korean, Thai and the Indian scripts (kke/WorldFonts.h): the CJK face
+    // Chinese, Japanese, Korean, Thai and the Indian scripts (khy/WorldFonts.h): the CJK face
     // follows the language, so a Japanese UI gets Japanese glyph shapes.
     ui::loadWorldFonts(Localization::get().language(), m_worldFonts);
     for (const Localization::Language& l : Localization::get().languages())
@@ -915,7 +915,7 @@ void UiModule::doAccessActions() {
                 const double lo = e->GetAttribute<double>("min", 0.0), hi = e->GetAttribute<double>("max", 100.0);
                 double step = e->GetAttribute<double>("step", 0.0);
                 if (step <= 0) step = (hi - lo) / 10.0;
-                double v = kke::toDouble(control->GetValue().c_str()) + (a.kind == ui::AccessKitBridge::Action::Increment ? step : -step);
+                double v = khy::toDouble(control->GetValue().c_str()) + (a.kind == ui::AccessKitBridge::Action::Increment ? step : -step);
                 v = std::clamp(v, std::min(lo, hi), std::max(lo, hi));
                 char buf[32];
                 std::snprintf(buf, sizeof(buf), "%g", v);
@@ -1112,8 +1112,8 @@ void UiModule::onInput(const InputEvent& event) {
                 float newLeftPx = m_dragPanelStartOffset.x + dx;
                 float newTopPx = m_dragPanelStartOffset.y + dy;
                 if (ctxSize.x > 0 && ctxSize.y > 0) {
-                    m_state->draggingPanel->SetProperty("left", kke::floatText(newLeftPx / static_cast<float>(ctxSize.x) * 100.0f) + "%");
-                    m_state->draggingPanel->SetProperty("top", kke::floatText(newTopPx / static_cast<float>(ctxSize.y) * 100.0f) + "%");
+                    m_state->draggingPanel->SetProperty("left", khy::floatText(newLeftPx / static_cast<float>(ctxSize.x) * 100.0f) + "%");
+                    m_state->draggingPanel->SetProperty("top", khy::floatText(newTopPx / static_cast<float>(ctxSize.y) * 100.0f) + "%");
                 }
             }
             break;
@@ -1299,4 +1299,4 @@ std::vector<ui::Document> UiModule::documents() const {
 ui::Element UiModule::hovered() const { return ui::Element::fromNative(m_state->context ? m_state->context->GetHoverElement() : nullptr); }
 ui::Element UiModule::focused() const { return ui::Element::fromNative(m_state->context ? m_state->context->GetFocusElement() : nullptr); }
 
-} // namespace kke
+} // namespace khy

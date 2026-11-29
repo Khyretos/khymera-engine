@@ -1,12 +1,12 @@
-// Game Process Model Notation: the model, the file and the validator (kke/Process.h, docs/plans/gpmn.md).
-#include "kke/Process.h"
+// Game Process Model Notation: the model, the file and the validator (khy/Process.h, docs/plans/gpmn.md).
+#include "khy/Process.h"
 
 #include <gtest/gtest.h>
 
 #include <string>
 #include <utility>
 
-using namespace kke;
+using namespace khy;
 using nlohmann::json;
 
 namespace {

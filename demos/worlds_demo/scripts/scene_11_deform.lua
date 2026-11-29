@@ -5,11 +5,11 @@
 --   voxel zones   dig and build (voxel.dig / build, only inside `deformable` boxes); a blast leaves a
 --                 crater in the field
 --   brittle       placed pieces that shatter: voronoi stone, glass shards, wood splinters
---                 (breakable.box, kke/Breakables.h, docs/BREAKABLES.md)
+--                 (breakable.box, khy/Breakables.h, docs/BREAKABLES.md)
 --   held up       parts joined into a structure that carries its own weight: knock out a support and
 --                 what it held comes down (breakable.structure, stress per joint)
 -- Bending metal as an FEMFX patch that wakes on a hit and sleeps again is phase P8 / femfx P2: it
--- needs the FEMFX build (KKE_ENABLE_FEMFX), which is off by default; the rigid pieces here are what
+-- needs the FEMFX build (KHY_ENABLE_FEMFX), which is off by default; the rigid pieces here are what
 -- every build has.
 
 local function materials(M)

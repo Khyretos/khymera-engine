@@ -14,7 +14,7 @@ purpose: Testing any search with an undo (WFC, a solver, a planner) on a case wh
 settings:
   - name: subset seed
     default: 33
-    range: any kke::Rng seed
+    range: any khy::Rng seed
     does: Which 18% of the 81 Wang tiles are kept; 33 traps plain WFC on 40 of 40 seeds on 12 x 12.
 proof: [tests/test_wfc.cpp]
 ---
@@ -34,7 +34,7 @@ least 15, backtracking none, and every result is checked tile by tile).
 
 ## How to check it
 
-`./kke_tests --gtest_filter='Wfc.Backtracking*'`.
+`./khy_tests --gtest_filter='Wfc.Backtracking*'`.
 
 ## Lesson
 

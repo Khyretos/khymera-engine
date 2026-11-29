@@ -1,10 +1,10 @@
-// The game's changes to its models' own materials (kke/ModelMaterialOverrides.h): laid over by name, kept as data.
-#include "kke/ModelMaterialOverrides.h"
+// The game's changes to its models' own materials (khy/ModelMaterialOverrides.h): laid over by name, kept as data.
+#include "khy/ModelMaterialOverrides.h"
 
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 std::vector<ModelMaterial> fileMaterials() {

@@ -48,8 +48,8 @@ local BUILD_COLOR = Vec(0.95, 0.72, 0.2) -- a crate an order is being built in (
 local BUILD_TINT = Vec(1.6, 1.25, 0.35)  -- the same on the model
 
 -- The model, scaled so it is SIZE wide; HEIGHT follows its shape.
--- KKE_OPTION_CRATE_MODEL="Pack/Name" tries another crate without editing the data.
-local crateName = (kke.option and kke.option("crate_model")) or data.model
+-- KHY_OPTION_CRATE_MODEL="Pack/Name" tries another crate without editing the data.
+local crateName = (khy.option and khy.option("crate_model")) or data.model
 local crateModel = models and crateName and models.load(crateName) or nil
 local SCALE, HEIGHT, LIFT = 1, SIZE, 0
 if crateModel then
@@ -272,7 +272,7 @@ end
 shared.cb.isTop = function(c) return c.state ~= "stack" or c.slot == #stacks[c.team] end
 
 -- n new crates straight into a team's stack (for proof runs and tests).
--- Returns how many fit. F8 puts 4 on your own pad; KKE_OPTION_FILL_PAD=n
+-- Returns how many fit. F8 puts 4 on your own pad; KHY_OPTION_FILL_PAD=n
 -- fills both pads with n at the start.
 shared.cb.fillPad = function(team, n)
   local put = 0
@@ -406,14 +406,14 @@ hook.Add("Think", "cb.crates.carry", function()
     local st = stateOf(person)
     if shared.cb.isDown and shared.cb.isDown(person.id) then return end -- knocked out (knockout.lua)
     if person.pressed("interact") then
-      st.held, st.start = true, kke.time()
+      st.held, st.start = true, khy.time()
       if not st.c and not nearButton(person) then
         local c = nearestCrate(person)
         if c then pickUp(person, c); st.held = false end -- this press picked it up
       end
     end
     if st.held and st.c and not person.held("interact") then
-      local throw = kke.time() - st.start >= THROW_HOLD
+      local throw = khy.time() - st.start >= THROW_HOLD
       letGo(person, throw and (person.facing() * 7 + Vec(0, 3.5, 0)) or nil)
     end
     -- the model between the hands, level, facing the way they face
@@ -521,7 +521,7 @@ print(string.format("crates: preset %s, a crate every %g s, %d drop zones, caps 
   match.crate_preset or "normal", preset.every_s, #zones, preset.cap.centre, preset.cap.side,
   crateModel and ("model " .. crateName) or "stand-in boxes", SIZE, HEIGHT))
 
--- Test helpers: F8 fills your own pad, KKE_OPTION_FILL_PAD=n both at the start.
+-- Test helpers: F8 fills your own pad, KHY_OPTION_FILL_PAD=n both at the start.
 input.define("cb_debug_fill", "Debug: 4 crates on my pad", "F8")
 hook.Add("Think", "cb.crates.debug", function()
   shared.cb.each(function(person)
@@ -530,8 +530,8 @@ hook.Add("Think", "cb.crates.debug", function()
     end
   end)
 end)
-local fill = tonumber(kke.option and kke.option("fill_pad") or "")
+local fill = tonumber(khy.option and khy.option("fill_pad") or "")
 if fill and fill > 0 then
   for team in pairs(bases) do shared.cb.fillPad(team, fill) end
-  print(string.format("crates: %d on each pad (KKE_OPTION_FILL_PAD)", fill))
+  print(string.format("crates: %d on each pad (KHY_OPTION_FILL_PAD)", fill))
 end

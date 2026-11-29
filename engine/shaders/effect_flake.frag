@@ -1,6 +1,6 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-// Flakes (kke::ParticleEffects): small solid cards (confetti, snow, leaves,
+// Flakes (khy::ParticleEffects): small solid cards (confetti, snow, leaves,
 // wood chips, shards of glass) lit by the sun, with its shadow, and the
 // sky, fogged like everything else, premultiplied alpha. Edges are
 // antialiased from the shape's own derivatives (no dithering).

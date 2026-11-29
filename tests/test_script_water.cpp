@@ -1,7 +1,7 @@
-// water.* in Lua (kke/ScriptWater.h, ENG-F30).
-#include "kke/ScriptVM.h"
-#include "kke/Steps.h"
-#include "kke/ScriptWater.h"
+// water.* in Lua (khy/ScriptWater.h, ENG-F30).
+#include "khy/ScriptVM.h"
+#include "khy/Steps.h"
+#include "khy/ScriptWater.h"
 
 #include <gtest/gtest.h>
 #include <lua.h>
@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 
@@ -169,7 +169,7 @@ TEST(ScriptWater, ARiverFlowsDownstreamFasterDownSlopes) {
     for (size_t i = 0; i < velocity.size(); ++i) EXPECT_GT(velocity[i].x, 0.0f);
     EXPECT_GT(velocity[2].x, velocity[0].x); // the middle outruns the bank
 
-    for (const float t : kke::stepsBelow<float>(0.0f, 6.0f, 0.05f)) {
+    for (const float t : khy::stepsBelow<float>(0.0f, 6.0f, 0.05f)) {
         const ScriptWater::FlowBlend f = ScriptWater::flowBlend(t);
         EXPECT_GE(f.weightA, 0.0f);
         EXPECT_LE(f.weightA, 1.0f);

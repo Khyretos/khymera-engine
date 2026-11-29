@@ -6,7 +6,7 @@
 LESSON is 0, 1 or 3 (lesson 2 is a long build; see docs/lessons/EDITOR-GAPS.md for what stops it).
 It uses the editor UI test harness (tools/editor/uitest: kkui.py and driver.py's Session, lock and DP-3 rule),
 so every click is real input at a control that is under the pointer. Run it through the same wrapper as
-uitest/run.sh (ws7.sh keeps the window on DP-3). One mouse user at a time: it takes /tmp/kke-mouse.lock.
+uitest/run.sh (ws7.sh keeps the window on DP-3). One mouse user at a time: it takes /tmp/khy-mouse.lock.
 
 Pictures are named lessonN-STEP.png, labelled "driver-clicked" in the lessons. A step that a person could not
 do (no such control, covered, nothing changed) is written to OUT_DIR/gaps.json with the reason, for
@@ -108,7 +108,7 @@ def lesson1(r):
         r.shot("game-made")
     r.gap("open the new game and drag a character in",
           "double-click my_first: it starts in the editor",
-          "a new game must be built first (./kke build my_first); the editor has no Build button here (confirm by hand)")
+          "a new game must be built first (./khy build my_first); the editor has no Build button here (confirm by hand)")
 
 
 def lesson1b(r):
@@ -124,7 +124,7 @@ def lesson1b(r):
     import time
     t = time.time()
     while time.time() - t < 180 and child is None:
-        for port in range(7350, 7440):  # the live link starts at 7357 when KKE_LIVE=1 (seen 2026-11-24)
+        for port in range(7350, 7440):  # the live link starts at 7357 when KHY_LIVE=1 (seen 2026-11-24)
             if port == first:
                 continue
             e = kkui.Editor(port, r.out)
@@ -331,7 +331,7 @@ def two_d_steps(r, undo=True, final="Top-down"):
     if r.click("Save", step="press Save"):
         ed.settle(30)
         r.shot("saved")
-    saved = pathlib.Path("/tmp/kke-lessons-repo/games/template/twod_project.json")
+    saved = pathlib.Path("/tmp/khy-lessons-repo/games/template/twod_project.json")
     print("project file:", saved, "exists" if saved.exists() else "MISSING", flush=True)
     if saved.exists():
         import json
@@ -364,7 +364,7 @@ def lessonB(r):
 
 def find_child(r, first, needle):
     """The program Open started for the project whose folder name holds `needle` (a second live link, from port 7350 up).
-    Other threads' editors answer on those ports too: only the one whose KKE_PROJECT_DIR names this project counts. None when none comes in 3 minutes."""
+    Other threads' editors answer on those ports too: only the one whose KHY_PROJECT_DIR names this project counts. None when none comes in 3 minutes."""
     import re
     import subprocess
     import time
@@ -372,8 +372,8 @@ def find_child(r, first, needle):
     t = time.time()
     while time.time() - t < 180:
         listing = subprocess.run(["ss", "-ltnp"], capture_output=True, text=True).stdout
-        # the opened project's program inherits the launcher's KKE_LIVE port (7600-7899, private to this run) or takes one from 7350 up;
-        # only the program whose KKE_PROJECT_DIR names this project counts, so the launcher's own port is allowed too (it quits once the project opens)
+        # the opened project's program inherits the launcher's KHY_LIVE port (7600-7899, private to this run) or takes one from 7350 up;
+        # only the program whose KHY_PROJECT_DIR names this project counts, so the launcher's own port is allowed too (it quits once the project opens)
         for port in list(range(first, first + 16)) + list(range(7350, 7440)):
             m = re.search(rf"127\.0\.0\.1:{port}\b.*pid=(\d+)", listing)
             if not m:
@@ -382,7 +382,7 @@ def find_child(r, first, needle):
                 env = open(f"/proc/{m.group(1)}/environ", "rb").read().decode(errors="replace")
             except OSError:
                 continue
-            if f"KKE_PROJECT_DIR=" in env and needle in env.split("KKE_PROJECT_DIR=", 1)[1].split("\0", 1)[0]:
+            if f"KHY_PROJECT_DIR=" in env and needle in env.split("KHY_PROJECT_DIR=", 1)[1].split("\0", 1)[0]:
                 e = kkui.Editor(port, r.out)
                 if e.alive():
                     OPENED.append(int(m.group(1)))
@@ -768,7 +768,7 @@ class Lab:
     def project_file(self, *parts):
         """A file of the project the opened editor works in (read only)."""
         env = open(f"/proc/{OPENED[-1]}/environ", "rb").read().decode(errors="replace")
-        return pathlib.Path(env.split("KKE_PROJECT_DIR=", 1)[1].split("\0", 1)[0]).joinpath(*parts)
+        return pathlib.Path(env.split("KHY_PROJECT_DIR=", 1)[1].split("\0", 1)[0]).joinpath(*parts)
 
     def tint(self, rgb, step):
         """The Inspector's Tint row (three numbers beside the "0-1" button): types a colour."""
@@ -1053,7 +1053,7 @@ def lessonC40(r):
     # The line is written into the project's main.lua from outside (test setup, not a lesson step); the running game reloads it.
     try:
         env = open(f"/proc/{OPENED[-1]}/environ", "rb").read().decode(errors="replace")
-        main_lua = pathlib.Path(env.split("KKE_PROJECT_DIR=", 1)[1].split("\0", 1)[0]) / "scripts" / "main.lua"
+        main_lua = pathlib.Path(env.split("KHY_PROJECT_DIR=", 1)[1].split("\0", 1)[0]) / "scripts" / "main.lua"
         main_lua.write_text("local crate = physics.box { pos = Vec(0, 3, 0), size = Vec(1, 1, 1), color = Vec(0.6, 0.4, 0.2) }\n")
         r.ed.settle(90)
     except (OSError, IndexError) as why:
@@ -1092,7 +1092,7 @@ def lessonC40(r):
             r.shot("open-source")
             try:  # the project the opened editor works in: its prefab file is kept beside the pictures
                 env = open(f"/proc/{OPENED[-1]}/environ", "rb").read().decode(errors="replace")
-                proj = pathlib.Path(env.split("KKE_PROJECT_DIR=", 1)[1].split("\0", 1)[0])
+                proj = pathlib.Path(env.split("KHY_PROJECT_DIR=", 1)[1].split("\0", 1)[0])
                 f = proj / "prefabs" / "cube.prefab.json"
                 shutil.copy(f, r.out / "cube.prefab.json")
                 lab.say("prefabs/cube.prefab.json as the editor wrote it: " + f.read_text())
@@ -1146,7 +1146,7 @@ def lesson1_full(r):
 
     def project():
         env = open(f"/proc/{OPENED[-1]}/environ", "rb").read().decode(errors="replace")
-        return pathlib.Path(env.split("KKE_PROJECT_DIR=", 1)[1].split("\0", 1)[0])
+        return pathlib.Path(env.split("KHY_PROJECT_DIR=", 1)[1].split("\0", 1)[0])
 
     def saved():
         return (project() / "scripts" / "main.lua").read_text()
@@ -1386,7 +1386,7 @@ def lesson0d(r):
     try:
         env = open(f"/proc/{OPENED[-1]}/environ", "rb").read().decode(errors="replace")
         lab.say("the opened project runs in: " + os.path.basename(os.readlink(f"/proc/{OPENED[-1]}/exe")) + "; its game.json: "
-                + (pathlib.Path(env.split("KKE_PROJECT_DIR=", 1)[1].split("\0", 1)[0]) / "game.json").read_text().replace("\n", " "))
+                + (pathlib.Path(env.split("KHY_PROJECT_DIR=", 1)[1].split("\0", 1)[0]) / "game.json").read_text().replace("\n", " "))
     except (OSError, IndexError) as why:
         lab.say(f"could not read which program runs the project: {why}")
     lab.say("jump action's key text: " + lab.lua("print('UT', tostring(input.promptText('jump')))"))
@@ -1871,7 +1871,7 @@ def series1_import(r, page, name, view, files, mistakes, wall=None, more_views=(
 
     def project():
         env = open(f"/proc/{OPENED[-1]}/environ", "rb").read().decode(errors="replace")
-        return pathlib.Path(env.split("KKE_PROJECT_DIR=", 1)[1].split("\0", 1)[0])
+        return pathlib.Path(env.split("KHY_PROJECT_DIR=", 1)[1].split("\0", 1)[0])
 
     def texts():
         return sorted({i.text for i in ed.frame().dedup() if i.visible and i.text})
@@ -2170,7 +2170,7 @@ def lessonG83(r):
     ed.settle(60)
     r.shot("saved")
     env = open(f"/proc/{OPENED[-1]}/environ", "rb").read().decode(errors="replace")
-    project = pathlib.Path(env.split("KKE_PROJECT_DIR=", 1)[1].split("\0", 1)[0])
+    project = pathlib.Path(env.split("KHY_PROJECT_DIR=", 1)[1].split("\0", 1)[0])
     lab.say(f"saved graph files: {[f.name for f in project.glob('graphs/*.graph.json')]}")
     lab.say("texts at the picker: " + str([i.text or i.label for i in lab.vis() if i.centre[1] < 90 and 430 < i.centre[0] < 700]))
     (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
@@ -2340,7 +2340,7 @@ def lessonHUD(r):
     ed.settle(40)
     r.shot("back")
     env = open(f"/proc/{OPENED[-1]}/environ", "rb").read().decode(errors="replace")
-    project = pathlib.Path(env.split("KKE_PROJECT_DIR=", 1)[1].split("\0", 1)[0])
+    project = pathlib.Path(env.split("KHY_PROJECT_DIR=", 1)[1].split("\0", 1)[0])
     got_file = sorted(f.name for f in project.rglob("twod_project.json"))
     lab.say(f"twod_project.json after the 2D tab's Save: {got_file}")
     script = project / "scripts" / "dungeon_game.lua"   # diagnosis only: change the file so the script reloads, as a save in the Code view does
@@ -2398,7 +2398,7 @@ def node_lesson(r, page, nodes_file, graph_file, name, play_keys, ground=None, m
     ed = r.ed
     if ground:
         env = open(f"/proc/{OPENED[-1]}/environ", "rb").read().decode(errors="replace")
-        ground_2d(r, lab, pathlib.Path(env.split("KKE_PROJECT_DIR=", 1)[1].split("\0", 1)[0]), *ground)
+        ground_2d(r, lab, pathlib.Path(env.split("KHY_PROJECT_DIR=", 1)[1].split("\0", 1)[0]), *ground)
         ed.drag(940, 470, 940, 744)   # the bottom panel back to its height, so the node canvas has room
         ed.settle(20)
         r.shot("ground-done")
@@ -2465,7 +2465,7 @@ def node_lesson(r, page, nodes_file, graph_file, name, play_keys, ground=None, m
         _, header, row = geom()
         return spot[nm][1] + (header + row * (i + 0.5)) * z
 
-    # Pin and box places as kke::editor::layoutNode (engine/src/EditorGraph.cpp) puts them. ImGui sizes a font by its ascent plus
+    # Pin and box places as khy::editor::layoutNode (engine/src/EditorGraph.cpp) puts them. ImGui sizes a font by its ascent plus
     # descent, so a text is as wide as the same font at em = size / that.
     from PIL import ImageFont
     font_file = str(pathlib.Path(r.bin) / "runtime" / "assets" / "fonts" / "Inter-Regular.ttf")
@@ -2651,7 +2651,7 @@ def node_lesson(r, page, nodes_file, graph_file, name, play_keys, ground=None, m
     project = None
     try:
         env = open(f"/proc/{OPENED[-1]}/environ", "rb").read().decode(errors="replace")
-        project = pathlib.Path(env.split("KKE_PROJECT_DIR=", 1)[1].split("\0", 1)[0])
+        project = pathlib.Path(env.split("KHY_PROJECT_DIR=", 1)[1].split("\0", 1)[0])
     except (OSError, IndexError):
         pass
     saved = sorted(project.glob("graphs/*.graph.json")) if project else []
@@ -3322,7 +3322,7 @@ def steps_0f_nocode(r, env):
     lab.say(f"0f step 6: after typing: Speed {shown('Speed')} Stop distance {shown('Stop distance')}")
     save()
     problems("0f step 7")
-    # frames at 60 a second (KKE_FIXED_DT=60): the ball needs about 195 to cross the 5.2 m; the cube walks 2 m in 30
+    # frames at 60 a second (KHY_FIXED_DT=60): the ball needs about 195 to cross the 5.2 m; the cube walks 2 m in 30
     play("0fn-play", [("R", 3)] + [(None, 40)] * 6 + [("Left", 30), (None, 60)])
     play("0fn-coins", [("Right", 30), ("Right", 30), ("Up", 30), (None, 60)])
     if only_player("Sphere", "0f mistake 1: untick"):
@@ -3335,7 +3335,7 @@ def steps_0f_nocode(r, env):
 
 
 def delete_file_check(r, lab):
-    """Gap G100: a new script, Delete... from its right-click menu (it goes to .kke/trash), Ctrl+Z brings it back."""
+    """Gap G100: a new script, Delete... from its right-click menu (it goes to .khy/trash), Ctrl+Z brings it back."""
     ed = r.ed
     r.click("Code", step="G100: the Code view")
     ed.settle(20)
@@ -3368,8 +3368,8 @@ def delete_file_check(r, lab):
     lab.press([i for i in lab.vis() if i.popup and i.text.strip() == "Delete"], "G100: confirm", "the Delete button")
     ed.settle(30)
     r.shot("g100-deleted")
-    trash = list(lab.project_file(".kke", "trash").rglob("throwaway.lua"))
-    lab.say(f"G100: file gone: {not file.exists()}; in .kke/trash: {bool(trash)}; row gone: {not [i for i in lab.vis() if i.text.strip() == 'throwaway.lua' and 'SideBar' in i.window]}")
+    trash = list(lab.project_file(".khy", "trash").rglob("throwaway.lua"))
+    lab.say(f"G100: file gone: {not file.exists()}; in .khy/trash: {bool(trash)}; row gone: {not [i for i in lab.vis() if i.text.strip() == 'throwaway.lua' and 'SideBar' in i.window]}")
     r.click("Scene", step="G100: Scene")
     ed.settle(20)
     ed.key("z", "ctrl")
@@ -4468,7 +4468,7 @@ class PrivateDisplay:
         if not icd:
             raise SystemExit("lessons_shots: the software Vulkan driver (lavapipe) is not installed; a hidden screen can not use the graphics card")
         return {"DISPLAY": self.name, "WAYLAND_DISPLAY": "", "HYPRLAND_INSTANCE_SIGNATURE": "", "SDL_VIDEODRIVER": "x11", "SDL_VIDEO_DRIVER": "x11",
-                "VK_DRIVER_FILES": icd, "VK_ICD_FILENAMES": icd, "KKE_FULL_SPEED_IN_BACKGROUND": "1"}
+                "VK_DRIVER_FILES": icd, "VK_ICD_FILENAMES": icd, "KHY_FULL_SPEED_IN_BACKGROUND": "1"}
 
     def stop(self):
         self.proc.terminate()

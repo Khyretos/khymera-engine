@@ -9,13 +9,13 @@
 #include "Shot.h"
 #include "Swing.h"
 
-#include "kke/Application.h"
-#include "kke/CameraRig.h"
-#include "kke/Mesh.h"
-#include "kke/Module.h"
-#include "kke/RigidWorld.h"
+#include "khy/Application.h"
+#include "khy/CameraRig.h"
+#include "khy/Mesh.h"
+#include "khy/Module.h"
+#include "khy/RigidWorld.h"
 
-#include "kke/ui/Page.h"
+#include "khy/ui/Page.h"
 
 #include <algorithm>
 #include <array>
@@ -25,7 +25,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 class InteractionModule;
 class DynamicMeshRenderer;
 class TaskPool;
@@ -35,7 +35,7 @@ class ModelModule;
 class NetModule;
 class PhysicsModule;
 class RigidBodyModule;
-} // namespace kke
+} // namespace khy
 
 namespace tennis {
 
@@ -49,11 +49,11 @@ namespace tennis {
 // deep (up) or short (down). Serving: a shot button tosses, the next one
 // hits (at the top of the toss is best).
 //
-// Headless / demo switches: KKE_TENNIS_BOTS=1 (everyone is a CPU),
-// KKE_TENNIS_QUIT=<s> (quit after that long, logging the score),
-// KKE_TENNIS_DOUBLES=1, KKE_TENNIS_LEVEL=0..3, KKE_TENNIS_BALLTEST=1
+// Headless / demo switches: KHY_TENNIS_BOTS=1 (everyone is a CPU),
+// KHY_TENNIS_QUIT=<s> (quit after that long, logging the score),
+// KHY_TENNIS_DOUBLES=1, KHY_TENNIS_LEVEL=0..3, KHY_TENNIS_BALLTEST=1
 // (fire test shots at the net, the court and the fence and log what the
-// FEMFX ball does), KKE_TENNIS_SEED.
+// FEMFX ball does), KHY_TENNIS_SEED.
 struct TeamRow { std::string name, sets, points; bool serving = false; };
 // A person at this screen, in a match: their legs and their swing.
 struct MeterRow {
@@ -63,18 +63,18 @@ struct MeterRow {
     bool operator==(const MeterRow&) const = default;
 };
 
-class TennisModule : public kke::Module {
+class TennisModule : public khy::Module {
 public:
     TennisModule();
     ~TennisModule() override;
     const char* name() const override { return "Tennis"; }
-    std::vector<kke::ModuleDependency> dependencies() const override;
-    void init(kke::Application& app) override;
-    void fixedUpdate(const kke::FixedUpdateContext& ctx) override;
-    void update(const kke::UpdateContext& ctx) override;
-    void render(const kke::RenderContext& ctx) override;
-    void renderShadow(const kke::ShadowRenderContext& ctx) override;
-    void renderTranslucent(const kke::RenderContext& ctx) override;
+    std::vector<khy::ModuleDependency> dependencies() const override;
+    void init(khy::Application& app) override;
+    void fixedUpdate(const khy::FixedUpdateContext& ctx) override;
+    void update(const khy::UpdateContext& ctx) override;
+    void render(const khy::RenderContext& ctx) override;
+    void renderShadow(const khy::ShadowRenderContext& ctx) override;
+    void renderTranslucent(const khy::RenderContext& ctx) override;
     void shutdown() override;
 
     // A shot a player wants to play (from their controls or the CPU).
@@ -90,7 +90,7 @@ public:
         std::string name;
         glm::vec3 tint{1.0f};
         int team = 0, slot = 0;        // slot: 0 or 1 within a doubles team
-        bool cpu = true;               // a CPU brain moves it (the host's CPU players; KKE_TENNIS_AUTOPLAY)
+        bool cpu = true;               // a CPU brain moves it (the host's CPU players; KHY_TENNIS_AUTOPLAY)
         bool remote = false;           // online: another machine runs it; we draw what it sends
         bool netCpu = false;           // ... a host's CPU player (its moves come in the Cpus event)
         bool hasPose = false;
@@ -99,7 +99,7 @@ public:
         bool alive = false;            // a slot in use (matches come and go in the sport center)
         int input = -1;                // InputModule player (humans)
         int level = 1;                 // CPU level
-        kke::RigidWorld::CharacterId body = 0;
+        khy::RigidWorld::CharacterId body = 0;
         glm::vec3 feet{0.0f};          // court space, this frame
         glm::vec3 vel{0.0f};
         glm::vec3 facing{0.0f, 0.0f, -1.0f}; // court space
@@ -115,7 +115,7 @@ public:
         glm::vec3 swingFace{0.0f, 0.0f, 1.0f}; // body frame, level: the way the strings face at contact (the shot's way)
         float meetAt = -1.0f;          // on the swing's clock: when racket and ball meet (predicted; -1 not known)
         float releasedAt = -1.0f;      // ... when the forward swing began
-        bool hitFrame = false;         // the ball was hit this step (the body logs how close the racket was: KKE_TENNIS_SWINGLOG)
+        bool hitFrame = false;         // the ball was hit this step (the body logs how close the racket was: KHY_TENNIS_SWINGLOG)
         ShotKind armedKind = ShotKind::Topspin; // the shot button pressed
         float charge = 0.0f;           // 0..1 power built in the takeback
         float clock = 0.0f;            // s since the swing began
@@ -131,13 +131,13 @@ public:
         float celebrate = 0.0f;        // s left of a cheer or a groan
         bool cheer = true;
         net::Pose pose;                // online, a remote player: what its machine last sent (world)
-        kke::Camera camera;
+        khy::Camera camera;
         bool cameraInit = false;
         int camSide = 0;               // the half the camera last sat behind
-        // A person's camera: close behind them (kke::CameraRig, third
+        // A person's camera: close behind them (khy::CameraRig, third
         // person); the right stick looks round, and it settles back to
         // looking over the net.
-        kke::CameraRig rig;
+        khy::CameraRig rig;
         float idleLook = 10.0f;        // s since the right stick was last used
     };
 
@@ -207,7 +207,7 @@ public:
     struct Entry {
         std::string name;
         glm::vec3 tint{1.0f};
-        kke::Outfit outfit;            // what they wear (the menu's look)
+        khy::Outfit outfit;            // what they wear (the menu's look)
         bool dressed = false;          // ... or the tinted mannequin
         int person = 0;                // the menu's Body: a Synty person, or 0
         bool cpu = false;
@@ -225,7 +225,7 @@ public:
     struct Walker {
         std::string name;
         glm::vec3 tint{1.0f};
-        kke::Outfit outfit;            // a person's clothes (the crowd: tinted)
+        khy::Outfit outfit;            // a person's clothes (the crowd: tinted)
         bool dressed = false;
         int person = 0;                // the menu's Body
         bool cpu = true;               // the crowd
@@ -234,7 +234,7 @@ public:
         int netId = -1;                // online: their network player id
         int localSlot = -1;            // a person at this screen: their NetModule local player slot
         bool gone = false;             // left the game (the slot stays, so indices hold)
-        kke::RigidWorld::CharacterId body = 0;
+        khy::RigidWorld::CharacterId body = 0;
         std::unique_ptr<Body> look;
         glm::vec3 facing{0.0f, 0.0f, 1.0f}; // world
         int playing = -1;              // the Player while in a match
@@ -251,7 +251,7 @@ public:
         bool happy = true;
         uint32_t dice = 1;
         // A person's view.
-        kke::Camera camera;
+        khy::Camera camera;
         bool cameraInit = false;
         float camYaw = 0.0f;           // degrees, the way the camera looks
         glm::vec2 stick{0.0f};
@@ -305,7 +305,7 @@ private:
 
     // The sport center (Center.cpp): walk about, pick a court, watch.
     void enterCenter();
-    void spawnWalker(const std::string& name, const glm::vec3& tint, bool cpu, int input, const glm::vec3& at, const kke::Outfit* outfit = nullptr,
+    void spawnWalker(const std::string& name, const glm::vec3& tint, bool cpu, int input, const glm::vec3& at, const khy::Outfit* outfit = nullptr,
                      int person = 0);
     void readWalker(Walker& w);
     void stepCenter(float dt);
@@ -321,7 +321,7 @@ private:
     glm::vec3 gatePoint(int court) const;
     Match* matchOn(int court);
     const Match* focusMatch() const;            // the one the HUD shows
-    void updateWalkerCameras(float dt, std::vector<kke::Camera*>& cams);
+    void updateWalkerCameras(float dt, std::vector<khy::Camera*>& cams);
     std::string centerHint() const;
     void onPointForCrowd(const Match& m);
     void updateWalkerBodies();
@@ -333,36 +333,36 @@ private:
     void startReplay(Match& m);
     void stepReplay(Match& m, float dt);
     void endReplay(Match& m);
-    bool replayCamera(Match& m, float realDt, kke::Camera& cam);
+    bool replayCamera(Match& m, float realDt, khy::Camera& cam);
     bool replaysOn(const Match& m) const;
     // The pause menu's "Watch the last shot slowly": the latest hit again,
     // at a tenth of the speed from the ball camera, to see the ball and the
     // strings squash (on a phone there's no other way to get that close).
     Match* lastShotMatch();
     void replayLastShot();
-    // The busiest case (Bench.cpp, KKE_TENNIS_BENCH).
+    // The busiest case (Bench.cpp, KHY_TENNIS_BENCH).
     void setupBench();
     void seatBenchCrowd();
-    void benchCamera(float dt, kke::Camera& cam);
+    void benchCamera(float dt, khy::Camera& cam);
 
-    // The ball test (KKE_TENNIS_BALLTEST=1).
+    // The ball test (KHY_TENNIS_BALLTEST=1).
     void ballTest(float dt);
 
     // Cameras and drawing (Scene.cpp).
     void updateCameras(float dt);
     void updateBodies();                // the players' (and updateWalkerBodies the crowd's) into m_bodyJobs
     void poseBodies(float dt);          // ... then all of them, over the threads
-    void renderCourts(const kke::RenderContext& ctx);
+    void renderCourts(const khy::RenderContext& ctx);
     void updateNets(float dt);           // the dented nets' meshes (Scene.cpp)
     void offerGates();                   // the sport center's gates as interactables (Center.cpp, task 208)
-    kke::InteractionModule* m_interact = nullptr;
+    khy::InteractionModule* m_interact = nullptr;
     void rebuildNets();                  // every net again (the panel's Net mesh)
     bool m_eyesOnBall = true;            // the players' gaze follows the ball (panel)
     std::string m_lastContact = "Last hit: none yet"; // the panel's line: how close the last racket came
     void aimSwing(const Match& m, const Player& p, const glm::vec3& feetWorld, SwingPose& sp) const;
     std::vector<int> m_measured;         // players hit this frame: their racket's contact is logged
     // Every contact's numbers over the run, per stroke (the end of the run
-    // logs them: KKE_TENNIS_SWINGLOG, task 199).
+    // logs them: KHY_TENNIS_SWINGLOG, task 199).
     struct ContactStats {
         struct Row { int n = 0; float gapSum = 0.0f, gapMax = 0.0f, faceSum = 0.0f, faceMax = 0.0f, penMax = 0.0f; };
         std::map<std::string, Row> rows;
@@ -397,20 +397,20 @@ private:
     void syncNetPlayers();
     void updateNet(float dt);
     void sendNet();
-    void onNetEvent(const kke::net::GameEventMsg& e);
+    void onNetEvent(const khy::net::GameEventMsg& e);
     void sendSetup(Match& m);               // host: gives it a network id if it has none
     net::Setup setupOf(const Match& m) const;
     void closeMatchByNet(uint32_t id, const std::string& why);
     void applySetup(const net::Setup& s);
     std::string netStatus() const;
-    bool waitsOnline() const;       // KKE_NET join, or a host waiting for KKE_TENNIS_WAIT players
+    bool waitsOnline() const;       // KHY_NET join, or a host waiting for KHY_TENNIS_WAIT players
     std::vector<Entry> seatEntries() const; // this screen's players, as the menu has them
     // Clothes (docs/OUTFITS.md): a menu look (name, colour, skin, trousers,
     // shoes), another screen's (its NetModule character), and a CPU
     // player's, the same on every screen (from its name).
-    kke::Outfit outfitOf(const std::vector<int>& look, const glm::vec3& tint) const;
-    kke::Outfit outfitOfCharacter(const std::string& character, const glm::vec3& tint) const;
-    static kke::Outfit cpuOutfit(const std::string& name, const glm::vec3& tint);
+    khy::Outfit outfitOf(const std::vector<int>& look, const glm::vec3& tint) const;
+    khy::Outfit outfitOfCharacter(const std::string& character, const glm::vec3& tint) const;
+    static khy::Outfit cpuOutfit(const std::string& name, const glm::vec3& tint);
     int personOf(const std::vector<int>& look) const; // the Body row (0: the mannequin)
     int personOfCharacter(const std::string& character) const;
     std::vector<Entry> netEntries() const;  // ... as network players (slot order), with netId
@@ -421,13 +421,13 @@ private:
     void syncRemoteWalkers();
     void enterCenterOnline();                   // a client: the host is in the sport center
 
-    kke::Application* m_app = nullptr;
-    kke::RigidBodyModule* m_rigid = nullptr;
-    kke::PhysicsModule* m_physics = nullptr;
-    kke::InputModule* m_input = nullptr;
-    kke::ModelModule* m_models = nullptr;
-    kke::LobbyModule* m_lobby = nullptr;
-    kke::NetModule* m_net = nullptr;
+    khy::Application* m_app = nullptr;
+    khy::RigidBodyModule* m_rigid = nullptr;
+    khy::PhysicsModule* m_physics = nullptr;
+    khy::InputModule* m_input = nullptr;
+    khy::ModelModule* m_models = nullptr;
+    khy::LobbyModule* m_lobby = nullptr;
+    khy::NetModule* m_net = nullptr;
 
     SportCenter m_center;
     std::unique_ptr<Rig> m_rig;
@@ -436,41 +436,41 @@ private:
     std::string m_ballTexture;
 
     // The world's look.
-    std::unique_ptr<kke::DynamicMeshRenderer> m_courtMesh, m_standMesh, m_fenceMesh, m_wireMesh;
+    std::unique_ptr<khy::DynamicMeshRenderer> m_courtMesh, m_standMesh, m_fenceMesh, m_wireMesh;
     // Each court's net (Netting.h): its cords, tape and strap, and the
     // see-through veil, rebuilt only while a ball dents it.
     struct CourtNet {
-        std::unique_ptr<kke::DynamicMeshRenderer> cords, fill;
+        std::unique_ptr<khy::DynamicMeshRenderer> cords, fill;
         float shownDepth = 0.0f, shownX = 0.0f, shownY = 0.5f; // what the meshes show
     };
     std::vector<CourtNet> m_nets;
-    std::unique_ptr<kke::DynamicMeshRenderer> m_shadowMesh, m_markMesh; // Marks.cpp, rebuilt every frame
-    std::vector<kke::Vertex> m_shadowVerts, m_markVerts;
+    std::unique_ptr<khy::DynamicMeshRenderer> m_shadowMesh, m_markMesh; // Marks.cpp, rebuilt every frame
+    std::vector<khy::Vertex> m_shadowVerts, m_markVerts;
     std::vector<uint32_t> m_shadowIdx, m_markIdx;
-    std::vector<kke::RigidWorld::BodyId> m_statics;
-    std::vector<kke::RigidWorld::BodyId> m_seeThrough; // the fences' walls (sorted): cameras look through them
-    bool seeThrough(kke::RigidWorld::BodyId b) const { return std::binary_search(m_seeThrough.begin(), m_seeThrough.end(), b); }
+    std::vector<khy::RigidWorld::BodyId> m_statics;
+    std::vector<khy::RigidWorld::BodyId> m_seeThrough; // the fences' walls (sorted): cameras look through them
+    bool seeThrough(khy::RigidWorld::BodyId b) const { return std::binary_search(m_seeThrough.begin(), m_seeThrough.end(), b); }
 
     // Switches.
     bool m_allBots = false, m_doubles = false, m_inMenu = false;
     int m_level = 1;
     uint32_t m_seed = 1;
-    std::string m_poseTest;         // KKE_TENNIS_POSE: a stroke held still (Scene.cpp)
-    bool m_stringTest = false;      // KKE_TENNIS_STRINGTEST: log each racket's pocket (Strings.h)
-    int m_closeUp = -1;             // KKE_TENNIS_CLOSEUP=<n>: the camera side on to player n of the first match
-    float m_closeUpDistance = 3.8f; // KKE_TENNIS_CLOSEUP_DISTANCE=<m>: how far away (for looking at hands)
-    bool m_swingLog = false;        // KKE_TENNIS_SWINGLOG=1: every swing in the log (stroke, timing, power, stamina)
+    std::string m_poseTest;         // KHY_TENNIS_POSE: a stroke held still (Scene.cpp)
+    bool m_stringTest = false;      // KHY_TENNIS_STRINGTEST: log each racket's pocket (Strings.h)
+    int m_closeUp = -1;             // KHY_TENNIS_CLOSEUP=<n>: the camera side on to player n of the first match
+    float m_closeUpDistance = 3.8f; // KHY_TENNIS_CLOSEUP_DISTANCE=<m>: how far away (for looking at hands)
+    bool m_swingLog = false;        // KHY_TENNIS_SWINGLOG=1: every swing in the log (stroke, timing, power, stamina)
     float m_quitAfter = -1.0f, m_clock = 0.0f, m_reportAt = 10.0f;
     bool m_ballTest = false;
     float m_testTime = 0.0f;
     int m_testShot = -1;
     std::unique_ptr<Ball> m_testBall;
-    std::unique_ptr<StringBed> m_testBed; // KKE_TENNIS_STRINGTEST
+    std::unique_ptr<StringBed> m_testBed; // KHY_TENNIS_STRINGTEST
     float m_testBedTime = 0.0f;
     void stringTest(float dt);
     float m_timingScale = 1.0f;     // the timing window: the menu's Swing timing (Relaxed 1.5, Normal 1, Pro 0.7)
     bool m_autoTiming = false;      // ... Automatic: the swing goes by itself at the right moment
-    bool m_replays = true;          // the menu's Replays row / KKE_TENNIS_REPLAYS=0
+    bool m_replays = true;          // the menu's Replays row / KHY_TENNIS_REPLAYS=0
     void setTiming(int choice) {
         m_timingScale = choice == 0 ? 1.5f : choice == 2 ? 0.7f : 1.0f;
         m_autoTiming = choice == 3;
@@ -478,8 +478,8 @@ private:
     bool m_assist = true;
     int m_length = 0;               // the menu's Length row
     int m_teams = 0;                // the menu's Teams row
-    std::string m_shot;             // KKE_TENNIS_SHOT=out: call "Out" two seconds into the first serve (screenshot of the umpire's call)
-    bool m_autoplay = false;        // KKE_TENNIS_AUTOPLAY: this screen's players have CPU brains (tests)
+    std::string m_shot;             // KHY_TENNIS_SHOT=out: call "Out" two seconds into the first serve (screenshot of the umpire's call)
+    bool m_autoplay = false;        // KHY_TENNIS_AUTOPLAY: this screen's players have CPU brains (tests)
 
     // The sport center.
     int m_where = 0;                // the menu's Play row: 0 one match, 1 the sport center
@@ -493,7 +493,7 @@ private:
     std::array<float, SportCenter::kCourts> m_courtRest{}; // s each court has been empty
     std::vector<std::pair<std::string, int>> m_wins; // matches won here, best first
     float m_overviewYaw = 0.0f;
-    int m_bench = 0;                // KKE_TENNIS_BENCH: 1 = ten singles matches, 2 = ten doubles (Bench.cpp)
+    int m_bench = 0;                // KHY_TENNIS_BENCH: 1 = ten singles matches, 2 = ten doubles (Bench.cpp)
     float m_benchClock = 0.0f;      // s the flying camera has been touring
 
     // Online.
@@ -503,20 +503,20 @@ private:
     std::vector<uint8_t> m_newcomers;           // host: players who joined, to be sent every match
     net::Board m_board;                         // a client: the host's gates and wins
     bool m_wasOnline = false;
-    int m_netWait = 0;              // KKE_TENNIS_WAIT: the host starts once this many others are in
+    int m_netWait = 0;              // KHY_TENNIS_WAIT: the host starts once this many others are in
     std::string m_lastNetStatus;
 
-    // KKE_TENNIS_TIMING=1: the average ms of each part of the frame's
+    // KHY_TENNIS_TIMING=1: the average ms of each part of the frame's
     // tennis work, logged every 300 frames (the same parts are profiler
     // zones, "Tennis.players" and so on, for a Perfetto capture).
     struct Timing {
         enum Which { Pose, Apply, Cameras, Marks, Hud, Net, Matches, Center, Count };
         bool on = false;
-        bool hash = false;   // KKE_TENNIS_HASH=1: a fingerprint of every body's pose every 300 frames
+        bool hash = false;   // KHY_TENNIS_HASH=1: a fingerprint of every body's pose every 300 frames
         uint64_t players = 1469598103934665603ull, crowd = 1469598103934665603ull;
         std::array<double, Count> ms{};
         int frames = 0, hashes = 0;
-        int dumpAt = 0, dumpFrame = 0;  // KKE_TENNIS_POSEDUMP=<frame>,<file>
+        int dumpAt = 0, dumpFrame = 0;  // KHY_TENNIS_POSEDUMP=<frame>,<file>
         std::string dumpFile;
         struct Part {
             Part(Timing& t, Which w) : m_t(t.on ? &t : nullptr), m_w(w) {
@@ -536,7 +536,7 @@ private:
     Timing m_timing;
 
     // Every body to pose this frame (updateBodies, updateWalkerBodies), and
-    // the threads that pose them (KKE_TENNIS_THREADS, default: the
+    // the threads that pose them (KHY_TENNIS_THREADS, default: the
     // engine's worker count).
     struct BodyJob {
         Body* body = nullptr;
@@ -547,7 +547,7 @@ private:
         Body::Mood mood = Body::Mood::Stand;
     };
     std::vector<BodyJob> m_bodyJobs;
-    std::unique_ptr<kke::TaskPool> m_bodyPool;
+    std::unique_ptr<khy::TaskPool> m_bodyPool;
 
     // Tally for the log.
     int m_pointsPlayed = 0, m_longestRally = 0;
@@ -555,7 +555,7 @@ private:
     // HUD.
     struct Hud { TeamRow t[2]; std::string call, sub, hint, banner, ranking; std::vector<MeterRow> meters; };
     Hud m_hud;
-    std::unique_ptr<kke::ui::Page> m_page;
+    std::unique_ptr<khy::ui::Page> m_page;
     bool m_broadcastInit = false;   // the TV camera (nobody at this screen plays) has a place
 };
 

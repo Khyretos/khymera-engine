@@ -1,8 +1,8 @@
-#include "kke/HeldKeys.h"
+#include "khy/HeldKeys.h"
 
-#include "kke/InputEvent.h"
+#include "khy/InputEvent.h"
 
-namespace kke {
+namespace khy {
 
 void HeldKeys::onEvent(const InputEvent& e) {
     switch (e.type) {
@@ -17,4 +17,4 @@ void HeldKeys::onEvent(const InputEvent& e) {
     }
 }
 
-} // namespace kke
+} // namespace khy

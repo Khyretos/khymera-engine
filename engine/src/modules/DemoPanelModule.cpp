@@ -1,20 +1,20 @@
 #include <chrono>
-#include "kke/modules/DemoPanelModule.h"
-#include "kke/InputEvent.h"
-#include "kke/InputKeys.h"
+#include "khy/modules/DemoPanelModule.h"
+#include "khy/InputEvent.h"
+#include "khy/InputKeys.h"
 
-#include "kke/Application.h"
+#include "khy/Application.h"
 #include "DebugUi.h"
-#include "kke/DevTools.h"
-#include "kke/Log.h"
-#include "kke/Profiler.h"
-#include "kke/RmlTextSafety.h"
-#include "kke/UiPages.h"
-#include "kke/UiProfile.h"
-#include "kke/Concat.h"
-#include "kke/modules/GameShellModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/UiModule.h"
+#include "khy/DevTools.h"
+#include "khy/Log.h"
+#include "khy/Profiler.h"
+#include "khy/RmlTextSafety.h"
+#include "khy/UiPages.h"
+#include "khy/UiProfile.h"
+#include "khy/Concat.h"
+#include "khy/modules/GameShellModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/UiModule.h"
 
 
 #include <algorithm>
@@ -23,7 +23,7 @@
 #include <cstdio>
 #include <typeindex>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -33,7 +33,7 @@ constexpr float kCollapsedWidth = 200.0f;
 // The panel draws itself (no theme file): it has to look the same in
 // every game that adds it. Only the panel takes the mouse; the rest of
 // the screen stays the game's.
-// The document itself: engine/ui/demo_panel.rml (kke/UiPages.h, task 158-12).
+// The document itself: engine/ui/demo_panel.rml (khy/UiPages.h, task 158-12).
 
 } // namespace
 
@@ -242,8 +242,8 @@ void DemoPanelModule::init(Application& app) {
         InputMap& m = m_input->map(p);
         if (!m.action("panel.toggle")) m.defineAction({ "panel.toggle", "Settings panel", "Menus", "panel" });
         if (m.bindingsFor("panel.toggle").empty()) {
-            if (!shell) m.addBinding(InputModule::bind("panel.toggle", InputModule::pad(kke::PadButton::Back)));
-            m.addBinding(InputModule::bind("panel.toggle", InputModule::key(kke::Key::F3)));
+            if (!shell) m.addBinding(InputModule::bind("panel.toggle", InputModule::pad(khy::PadButton::Back)));
+            m.addBinding(InputModule::bind("panel.toggle", InputModule::key(khy::Key::F3)));
         }
     }
     if (m_devPanelsKey) app.debugUi().setVisible(false); // Ctrl+` shows them (onInput)
@@ -398,7 +398,7 @@ std::string DemoPanelModule::prompts(const std::string& text) const {
 
 void DemoPanelModule::build() {
     m_dirty = false;
-    if (alloc::tracking()) log::get(name())->info("Panel built again ({} rows)", m_rows.size()); // KKE_ALLOC_STATS: a build costs a whole layout
+    if (alloc::tracking()) log::get(name())->info("Panel built again ({} rows)", m_rows.size()); // KHY_ALLOC_STATS: a build costs a whole layout
     if (!m_rowsEl) return;
     for (Row& r : m_rows) {
         r.el = r.value = r.fill = r.countEl = nullptr;
@@ -440,7 +440,7 @@ void DemoPanelModule::build() {
             case Row::Kind::SliderF:
             case Row::Kind::SliderI:
                 open(i, "slider");
-                kke::append(rml, "<span class=\"label\" id=\"l", id, "\">", escapeRmlText(r.label), "</span><span class=\"value\" id=\"v", id, "\"></span><div class=\"bar\" id=\"b", id, "\"><div class=\"fill\" id=\"f", id, "\"></div></div></div>");
+                khy::append(rml, "<span class=\"label\" id=\"l", id, "\">", escapeRmlText(r.label), "</span><span class=\"value\" id=\"v", id, "\"></span><div class=\"bar\" id=\"b", id, "\"><div class=\"fill\" id=\"f", id, "\"></div></div></div>");
                 break;
             case Row::Kind::Choice:
                 open(i, "choice");
@@ -448,7 +448,7 @@ void DemoPanelModule::build() {
                 break;
             case Row::Kind::Toggle:
                 open(i, "toggle");
-                kke::append(rml, "<span class=\"box\" id=\"v", id, "\"></span><span id=\"l", id, "\">", escapeRmlText(r.label), "</span></div>");
+                khy::append(rml, "<span class=\"box\" id=\"v", id, "\"></span><span id=\"l", id, "\">", escapeRmlText(r.label), "</span></div>");
                 break;
             case Row::Kind::Button:
                 open(i, "button");
@@ -694,40 +694,40 @@ void DemoPanelModule::onClick(ui::Element target, float mouseX, bool down) {
     else press(index);
 }
 
-void DemoPanelModule::onInput(const kke::InputEvent& e) {
-    if (e.type == kke::EventType::MouseMove && m_dragRow >= 0) {
+void DemoPanelModule::onInput(const khy::InputEvent& e) {
+    if (e.type == khy::EventType::MouseMove && m_dragRow >= 0) {
         const UiModule* ui = m_app ? m_app->getModule<UiModule>() : nullptr;
         if (ui) setSliderFromMouse(static_cast<size_t>(m_dragRow), ui->toContext(glm::vec2(e.x, e.y)).x);
-    } else if (e.type == kke::EventType::MouseUp) {
+    } else if (e.type == khy::EventType::MouseUp) {
         m_dragRow = -1;
     }
     // The key left of 1 (the console key of Morrowind and the Bethesda games, task 218-9): it hides and shows
     // the settings and scenario panel; with Ctrl, in developer builds only (shipping builds never show the
     // ImGui panels), the developer panels. F1 is the mouse (InputModule: it comes back on screen).
-    if (m_app && e.type == kke::EventType::KeyDown && !e.repeat && e.key == kke::Key::Grave && !m_editorOpen) {
-        if (dev::kEnabled && m_devPanelsKey && (e.mods & kke::Mod::Ctrl)) m_app->debugUi().setVisible(!m_app->debugUi().visible());
+    if (m_app && e.type == khy::EventType::KeyDown && !e.repeat && e.key == khy::Key::Grave && !m_editorOpen) {
+        if (dev::kEnabled && m_devPanelsKey && (e.mods & khy::Mod::Ctrl)) m_app->debugUi().setVisible(!m_app->debugUi().visible());
         else if (m_visible && uiVisible() && m_hasContent) setState(m_state == State::Collapsed ? State::Open : State::Collapsed);
     }
     // Esc is the pause-menu key (setEscapeMenu): it opens the panel with
     // the keyboard on it; while Active it goes back (below).
-    if (m_escapeMenu && e.type == kke::EventType::KeyDown && !e.repeat && e.key == kke::Key::Escape && m_state != State::Active &&
+    if (m_escapeMenu && e.type == khy::EventType::KeyDown && !e.repeat && e.key == khy::Key::Escape && m_state != State::Active &&
         m_visible && !m_editorOpen && uiVisible()) {
         setState(State::Active);
         return;
     }
-    if (e.type != kke::EventType::KeyDown || m_state != State::Active || !m_visible || m_editorOpen) return;
+    if (e.type != khy::EventType::KeyDown || m_state != State::Active || !m_visible || m_editorOpen) return;
     // The keyboard reaches the panel directly (ui.* are pad-only by
     // default, see InputModule::defineUiActions); key repeat repeats.
     switch (e.key) {
-    case kke::Key::Up: move(-1); break;
-    case kke::Key::Down: move(1); break;
-    case kke::Key::Left: change(-1); break;
-    case kke::Key::Right: change(1); break;
-    case kke::Key::Return:
-    case kke::Key::KeypadEnter:
+    case khy::Key::Up: move(-1); break;
+    case khy::Key::Down: move(1); break;
+    case khy::Key::Left: change(-1); break;
+    case khy::Key::Right: change(1); break;
+    case khy::Key::Return:
+    case khy::Key::KeypadEnter:
         if (!e.repeat) press();
         break;
-    case kke::Key::Escape:
+    case khy::Key::Escape:
         if (!e.repeat) setState(State::Open);
         break;
     default: break;
@@ -816,14 +816,14 @@ float DemoPanelModule::screenShareOf(ui::Element panel, int viewWidth, Side side
 
 void DemoPanelModule::draw() {
     if (!m_doc) return;
-    // KKE_HIDE_UI (clean screenshots) hides it like any module's panels.
+    // KHY_HIDE_UI (clean screenshots) hides it like any module's panels.
     const bool show = m_visible && !m_editorOpen && uiVisible() && m_hasContent;
     if (show != m_docShown) {
         m_docShown = show;
         m_doc.root().setProperty("visibility", show ? "visible" : "hidden");
     }
     if (m_dirty) build();
-    // The frame-rate readout (kke/FpsCounter.h) has the top left corner: a left panel starts under it.
+    // The frame-rate readout (khy/FpsCounter.h) has the top left corner: a left panel starts under it.
     const float bottom = m_side == Side::Left && m_app ? m_app->debugUi().fpsBoxBottom() : 0.0f;
     const int topPx = bottom > 0.0f ? static_cast<int>(std::ceil(bottom * (m_app->getModule<UiModule>() ? m_app->getModule<UiModule>()->size().y : 0.0f))) + 8 : 0;
     if (topPx != m_fpsShown) {
@@ -884,8 +884,8 @@ void DemoPanelModule::refresh() {
         page = pb.height;
         viewTop = pb.y;
         viewBottom = pb.y + pb.height;
-        static const size_t minRows = [] { const char* v = std::getenv("KKE_PANEL_CULL_ROWS"); return v && *v ? size_t(std::max(0, std::atoi(v))) : size_t(24); }();
-        cull = page > 1.0f && m_rows.size() > minRows; // short panels are cheap whole (KKE_PANEL_CULL_ROWS=<n> to try it on a short one)
+        static const size_t minRows = [] { const char* v = std::getenv("KHY_PANEL_CULL_ROWS"); return v && *v ? size_t(std::max(0, std::atoi(v))) : size_t(24); }();
+        cull = page > 1.0f && m_rows.size() > minRows; // short panels are cheap whole (KHY_PANEL_CULL_ROWS=<n> to try it on a short one)
     }
     size_t culledNow = 0, broughtBack = 0;
     for (size_t i = 0; i < m_rows.size(); ++i) {
@@ -976,7 +976,7 @@ void DemoPanelModule::refresh() {
         }
     }
     if ((culledNow || broughtBack) && alloc::tracking()) log::get(name())->info("Panel rows held empty {}, brought back {}", culledNow, broughtBack);
-    // KKE_ALLOC_STATS=1: how many rows the panel rewrote (each rewrite makes RmlUi lay the panel out again), logged every 300 frames.
+    // KHY_ALLOC_STATS=1: how many rows the panel rewrote (each rewrite makes RmlUi lay the panel out again), logged every 300 frames.
     if (alloc::tracking() && ++m_refreshFrames >= 300) {
         size_t visible = 0, culled = 0;
         for (size_t i = 0; i < m_rows.size(); ++i) {
@@ -990,4 +990,4 @@ void DemoPanelModule::refresh() {
     if (focusLost && m_state == State::Active) move(1);
 }
 
-} // namespace kke
+} // namespace khy

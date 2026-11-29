@@ -1,15 +1,15 @@
 #include "BodiesLab.h"
-#include "kke/Steps.h"
-#include "kke/Parse.h"
+#include "khy/Steps.h"
+#include "khy/Parse.h"
 
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/Log.h"
-#include "kke/Renderer.h"
-#include "kke/Window.h"
-#include "kke/modules/DebugDrawModule.h"
-#include "kke/modules/DemoPanelModule.h"
-#include "kke/modules/PhysicsModule.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/Log.h"
+#include "khy/Renderer.h"
+#include "khy/Window.h"
+#include "khy/modules/DebugDrawModule.h"
+#include "khy/modules/DemoPanelModule.h"
+#include "khy/modules/PhysicsModule.h"
 
 #include "PlayerModule.h"
 
@@ -23,19 +23,19 @@
 #include <string>
 #include <typeindex>
 
-namespace kke_physics_demo {
+namespace khy_physics_demo {
 
 namespace {
 
-using kke::softlab::Case;
+using khy::softlab::Case;
 
-// kke::softlab::Host on PhysicsModule: the lab's tet meshes are ordinary
+// khy::softlab::Host on PhysicsModule: the lab's tet meshes are ordinary
 // PhysicsModule objects, so they are drawn, cast shadows and make sounds.
-class PhysicsHost : public kke::softlab::Host {
+class PhysicsHost : public khy::softlab::Host {
 public:
-    explicit PhysicsHost(kke::PhysicsModule& physics) : m_physics(physics) {}
-    Handle spawn(const kke::TetMeshData& mesh, const kke::Material& material, const SpawnOptions& so) override {
-        kke::PhysicsModule::TetSpawnOptions o;
+    explicit PhysicsHost(khy::PhysicsModule& physics) : m_physics(physics) {}
+    Handle spawn(const khy::TetMeshData& mesh, const khy::Material& material, const SpawnOptions& so) override {
+        khy::PhysicsModule::TetSpawnOptions o;
         o.fracture = so.fracture;
         o.plastic = so.plastic;
         o.pinnedVerts = so.pinned;
@@ -46,11 +46,11 @@ public:
         return m_physics.spawnTetMeshWithOptions(mesh, glm::vec3(0.0f), material, o);
     }
     void remove(Handle handle) override { m_physics.removeObject(handle); }
-    kke::SoftScene* scene() override { return m_physics.femfxScene(); }
-    void forEachPiece(Handle handle, const std::function<void(kke::SoftMesh&)>& fn) override { m_physics.forEachTetMesh(handle, fn); }
+    khy::SoftScene* scene() override { return m_physics.femfxScene(); }
+    void forEachPiece(Handle handle, const std::function<void(khy::SoftMesh&)>& fn) override { m_physics.forEachTetMesh(handle, fn); }
 
 private:
-    kke::PhysicsModule& m_physics;
+    khy::PhysicsModule& m_physics;
 };
 
 constexpr int kBenchCounts[] = { 1, 2, 4, 8 };
@@ -64,45 +64,45 @@ double nowMs() { return std::chrono::duration<double, std::milli>(std::chrono::s
 BodiesLabModule::BodiesLabModule() {
     // In front of where the player starts (0, 0, 7), facing him.
     m_options.origin = glm::vec3(0.0f, 0.0f, -2.0f);
-    m_options.wood.textureId = 0;  // the demo's wood and iron looks (kke::MaterialGridModule)
+    m_options.wood.textureId = 0;  // the demo's wood and iron looks (khy::MaterialGridModule)
     m_options.steel.textureId = 2;
 }
 
 BodiesLabModule::~BodiesLabModule() = default;
 
-std::vector<kke::ModuleDependency> BodiesLabModule::dependencies() const {
-    return { { std::type_index(typeid(kke::PhysicsModule)), true, "the FEMFX scene the lab lives in" },
-             { std::type_index(typeid(kke::DebugDrawModule)), false, "the scripted arm and the arrows" },
-             { std::type_index(typeid(kke::DemoPanelModule)), false, "the lab's knobs and numbers" } };
+std::vector<khy::ModuleDependency> BodiesLabModule::dependencies() const {
+    return { { std::type_index(typeid(khy::PhysicsModule)), true, "the FEMFX scene the lab lives in" },
+             { std::type_index(typeid(khy::DebugDrawModule)), false, "the scripted arm and the arrows" },
+             { std::type_index(typeid(khy::DemoPanelModule)), false, "the lab's knobs and numbers" } };
 }
 
 std::vector<std::string> BodiesLabModule::caseLabels() {
     std::vector<std::string> out;
-    for (Case c : { Case::ShieldBlock, Case::SwordOnArm, Case::Arrow, Case::All }) out.emplace_back(kke::softlab::caseLabel(c));
+    for (Case c : { Case::ShieldBlock, Case::SwordOnArm, Case::Arrow, Case::All }) out.emplace_back(khy::softlab::caseLabel(c));
     return out;
 }
 
-void BodiesLabModule::init(kke::Application& app) {
+void BodiesLabModule::init(khy::Application& app) {
     m_app = &app;
-    m_physics = app.getModule<kke::PhysicsModule>();
+    m_physics = app.getModule<khy::PhysicsModule>();
     m_host = std::make_unique<PhysicsHost>(*m_physics);
-    if (const char* v = kke::dev::env("KKE_OPTION_BODIES"); v && *v) m_bodies = std::clamp(kke::toInt(v), 1, 16);
-    if (const char* v = kke::dev::env("KKE_OPTION_SLOWMO"); v && *v) m_slowmo = std::clamp(static_cast<float>(kke::toDouble(v)), 0.05f, 1.0f);
-    if (const char* v = kke::dev::env("KKE_OPTION_AWAKE"); v && *v) m_options.allAwake = kke::toInt(v) != 0;
-    if (const char* v = kke::dev::env("KKE_OPTION_CASE"); v && *v) {
+    if (const char* v = khy::dev::env("KHY_OPTION_BODIES"); v && *v) m_bodies = std::clamp(khy::toInt(v), 1, 16);
+    if (const char* v = khy::dev::env("KHY_OPTION_SLOWMO"); v && *v) m_slowmo = std::clamp(static_cast<float>(khy::toDouble(v)), 0.05f, 1.0f);
+    if (const char* v = khy::dev::env("KHY_OPTION_AWAKE"); v && *v) m_options.allAwake = khy::toInt(v) != 0;
+    if (const char* v = khy::dev::env("KHY_OPTION_CASE"); v && *v) {
         Case c;
-        if (kke::softlab::parseCase(v, c)) {
+        if (khy::softlab::parseCase(v, c)) {
             m_case = static_cast<int>(c);
             m_autoCaseIn = 1.5f;
         }
     }
-    if (const char* v = kke::dev::env("KKE_OPTION_LAB_CSV"); v && *v) m_benchCsv = v;
-    if (const char* v = kke::dev::env("KKE_OPTION_LAB_CAMERA"); v && *v) m_labCamera = kke::toInt(v) != 0;
-    if (const char* v = kke::dev::env("KKE_OPTION_LAB_BENCH"); v && *v && kke::toInt(v) != 0) {
+    if (const char* v = khy::dev::env("KHY_OPTION_LAB_CSV"); v && *v) m_benchCsv = v;
+    if (const char* v = khy::dev::env("KHY_OPTION_LAB_CAMERA"); v && *v) m_labCamera = khy::toInt(v) != 0;
+    if (const char* v = khy::dev::env("KHY_OPTION_LAB_BENCH"); v && *v && khy::toInt(v) != 0) {
         m_bench = true;
         m_bodies = kBenchCounts[0];
     }
-    const char* lab = kke::dev::env("KKE_OPTION_LAB");
+    const char* lab = khy::dev::env("KHY_OPTION_LAB");
     if (m_bench || (lab && std::string(lab) == "bodies")) m_wantSetUp = true;
     addPanel();
 }
@@ -113,7 +113,7 @@ void BodiesLabModule::setUp() {
     m_rebuilding = false;
     m_physics->clearAll();
     m_options.bodies = m_bodies;
-    m_lab = std::make_unique<kke::softlab::Lab>(*m_host, m_options);
+    m_lab = std::make_unique<khy::softlab::Lab>(*m_host, m_options);
     // A few parts a frame (update()): all at once, 8 people stopped one frame for 81 ms.
     m_lab->beginBuild();
     m_buildMsMax = 0.0;
@@ -141,7 +141,7 @@ void BodiesLabModule::setLabCamera(bool on) {
 
 void BodiesLabModule::updateCamera(float realDt) {
     if (!m_labCamera || !m_lab) return;
-    kke::Camera& cam = m_app->camera();
+    khy::Camera& cam = m_app->camera();
     int w = static_cast<int>(m_app->renderer().size().x), h = static_cast<int>(m_app->renderer().size().y);
     if (w <= 0 || h <= 0) {
         w = 16;
@@ -149,8 +149,8 @@ void BodiesLabModule::updateCamera(float realDt) {
     }
     // The panel covers the left of the window while it is open: frame in the rest.
     float share = 0.0f;
-    if (auto* panel = m_app->getModule<kke::DemoPanelModule>()) share = panel->screenShare();
-    const kke::softlab::Shot shot = m_lab->shot(static_cast<Case>(m_case), static_cast<float>(w) / static_cast<float>(h), cam.fovDegrees, share);
+    if (auto* panel = m_app->getModule<khy::DemoPanelModule>()) share = panel->screenShare();
+    const khy::softlab::Shot shot = m_lab->shot(static_cast<Case>(m_case), static_cast<float>(w) / static_cast<float>(h), cam.fovDegrees, share);
     if (m_snapCamera) {
         m_eye = shot.eye;
         m_target = shot.target;
@@ -196,14 +196,14 @@ void BodiesLabModule::nextBodyCount() {
     setUp();
 }
 
-void BodiesLabModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
+void BodiesLabModule::fixedUpdate(const khy::FixedUpdateContext& ctx) {
     if (!m_active || !m_lab) return;
     const double t0 = nowMs();
     m_lab->step(ctx.fixedDt);
     m_labStepMs = nowMs() - t0;
 }
 
-void BodiesLabModule::update(const kke::UpdateContext& ctx) {
+void BodiesLabModule::update(const khy::UpdateContext& ctx) {
     if (m_wantSetUp) {
         m_wantSetUp = false;
         setUp();
@@ -212,8 +212,8 @@ void BodiesLabModule::update(const kke::UpdateContext& ctx) {
     if (m_active && m_lab && m_lab->building()) {
         const double t0 = nowMs();
         if (m_lab->buildSome(m_buildParts)) {
-            const kke::softlab::Lab::Stats s = m_lab->stats();
-            kke::log::get(name())->info("bodies lab: {} people, {} tets ({} flesh), slowest set-up frame {:.1f} ms", m_bodies, s.tets, s.fleshTets,
+            const khy::softlab::Lab::Stats s = m_lab->stats();
+            khy::log::get(name())->info("bodies lab: {} people, {} tets ({} flesh), slowest set-up frame {:.1f} ms", m_bodies, s.tets, s.fleshTets,
                                         std::max(m_buildMsMax, nowMs() - t0));
             if (m_runWhenBuilt >= 0) {
                 const int c = m_runWhenBuilt;
@@ -243,7 +243,7 @@ void BodiesLabModule::update(const kke::UpdateContext& ctx) {
 
 void BodiesLabModule::sampleFrame(float realDt) {
     if (!m_active || !m_lab) return;
-    const kke::softlab::Lab::Stats s = m_lab->stats();
+    const khy::softlab::Lab::Stats s = m_lab->stats();
     m_acc.frameMs += static_cast<double>(realDt) * 1000.0;
     m_acc.physicsMs += m_physics->panelStats().stepMsAvg;
     m_acc.labMs += m_labStepMs;
@@ -280,7 +280,7 @@ void BodiesLabModule::benchUpdate(float realDt) {
     m_benchTime += realDt;
     if (m_benchTime < kBenchSeconds[m_benchPhase]) return;
     // The phase is over: one row.
-    const kke::softlab::Lab::Stats s = m_lab->stats();
+    const khy::softlab::Lab::Stats s = m_lab->stats();
     BenchRow row;
     row.bodies = m_bodies;
     row.phase = kBenchPhases[m_benchPhase];
@@ -297,7 +297,7 @@ void BodiesLabModule::benchUpdate(float realDt) {
     row.arrowEntry = s.arrowEntry;
     row.arrowExit = s.arrowExit;
     m_benchRows.push_back(row);
-    kke::log::get(name())->info("bench {} people {}: frame {:.2f} ms (max {:.2f}), FEMFX {:.2f} ms, lab {:.3f} ms, GPU {:.2f} ms, awake tets {} of {}",
+    khy::log::get(name())->info("bench {} people {}: frame {:.2f} ms (max {:.2f}), FEMFX {:.2f} ms, lab {:.3f} ms, GPU {:.2f} ms, awake tets {} of {}",
                                 row.bodies, row.phase, row.perf.frameMs, row.frameMax, row.perf.physicsMs, row.perf.labMs, row.perf.gpuMs,
                                 row.perf.awakeTets, row.perf.tets);
     m_benchAcc = {};
@@ -323,13 +323,13 @@ void BodiesLabModule::benchUpdate(float realDt) {
         csv << r.bodies << ',' << r.phase << ',' << r.perf.frameMs << ',' << r.frameMax << ',' << r.perf.physicsMs << ',' << r.perf.labMs << ','
             << r.perf.gpuMs << ',' << r.perf.tets << ',' << r.perf.awakeTets << ',' << r.chips << ',' << r.bend << ',' << r.arrowEntry << ','
             << r.arrowExit << '\n';
-    kke::log::get(name())->info("bench written to {}", m_benchCsv);
+    khy::log::get(name())->info("bench written to {}", m_benchCsv);
     m_bench = false;
     m_app->window().requestClose();
 }
 
 void BodiesLabModule::drawHelpers() {
-    auto* draw = m_app->getModule<kke::DebugDrawModule>();
+    auto* draw = m_app->getModule<khy::DebugDrawModule>();
     if (!draw || !m_lab) return;
     // The scripted swordsman is only an arm: shoulder to fist.
     for (const glm::mat4& grip : m_lab->hands()) {
@@ -340,14 +340,14 @@ void BodiesLabModule::drawHelpers() {
     // The back wall the arrows stop in (a plane in the lab): drawn as a grid,
     // so a stuck arrow is seen stuck in something, from the side too.
     {
-        const kke::softlab::LabOptions& o = m_lab->options();
-        const glm::vec3 first = kke::softlab::personBase(o, 0), last = kke::softlab::personBase(o, std::max(1, o.bodies) - 1);
+        const khy::softlab::LabOptions& o = m_lab->options();
+        const glm::vec3 first = khy::softlab::personBase(o, 0), last = khy::softlab::personBase(o, std::max(1, o.bodies) - 1);
         const float z = o.origin.z + o.wallZ, x0 = first.x - 1.0f, x1 = last.x + 1.0f, top = 2.2f;
         const glm::vec3 c(0.45f, 0.42f, 0.38f);
-        for (const float y : kke::steps<float>(0.0f, top + 1e-3f, 0.25f)) draw->line(glm::vec3(x0, y, z), glm::vec3(x1, y, z), c, 0.012f);
-        for (const float x : kke::steps<float>(x0, x1 + 1e-3f, 0.25f)) draw->line(glm::vec3(x, 0.0f, z), glm::vec3(x, top, z), c, 0.012f);
+        for (const float y : khy::steps<float>(0.0f, top + 1e-3f, 0.25f)) draw->line(glm::vec3(x0, y, z), glm::vec3(x1, y, z), c, 0.012f);
+        for (const float x : khy::steps<float>(x0, x1 + 1e-3f, 0.25f)) draw->line(glm::vec3(x, 0.0f, z), glm::vec3(x, top, z), c, 0.012f);
     }
-    for (const kke::softlab::Lab::ArrowView& a : m_lab->arrows()) {
+    for (const khy::softlab::Lab::ArrowView& a : m_lab->arrows()) {
         const glm::vec3 nock = a.tip - a.dir * a.length;
         // Drawn thicker than a real 8 mm shaft, so it can be followed in flight.
         draw->line(nock, a.tip, glm::vec3(0.75f, 0.5f, 0.2f), 0.02f);
@@ -358,7 +358,7 @@ void BodiesLabModule::drawHelpers() {
 
 std::string BodiesLabModule::statusLine() const {
     if (!m_lab) return "Not set up: pick the Bodies lab scene and press F.";
-    const kke::softlab::Lab::Stats s = m_lab->stats();
+    const khy::softlab::Lab::Stats s = m_lab->stats();
     if (m_lab->building()) return "Setting up " + std::to_string(m_bodies) + " people...";
     char gpu[32] = "?";
     if (m_shown.gpuMs >= 0.0) std::snprintf(gpu, sizeof(gpu), "%.2f", m_shown.gpuMs);
@@ -381,7 +381,7 @@ std::string BodiesLabModule::statusLine() const {
 }
 
 void BodiesLabModule::addPanel() {
-    auto* panel = m_app->getModule<kke::DemoPanelModule>();
+    auto* panel = m_app->getModule<khy::DemoPanelModule>();
     if (!panel) return;
     auto& s = panel->section("Bodies lab");
     s.sectionIf([this] { return m_active; });
@@ -414,4 +414,4 @@ void BodiesLabModule::shutdown() {
     m_host.reset();
 }
 
-} // namespace kke_physics_demo
+} // namespace khy_physics_demo

@@ -1,8 +1,8 @@
-// weather.* in Lua (kke/ScriptWeather.h, ENG-F81).
-#include "kke/Application.h"
-#include "kke/LuaAux.h"
-#include "kke/ScriptVM.h"
-#include "kke/ScriptWeather.h"
+// weather.* in Lua (khy/ScriptWeather.h, ENG-F81).
+#include "khy/Application.h"
+#include "khy/LuaAux.h"
+#include "khy/ScriptVM.h"
+#include "khy/ScriptWeather.h"
 
 #include <gtest/gtest.h>
 #include <lua.h>
@@ -10,7 +10,7 @@
 #include <cmath>
 #include <map>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 
@@ -424,7 +424,7 @@ TEST(ScriptWeather, TheCloudsDriftWithTheWind) {
 // the player's settings scale it again, and 0 turns each off; the weather itself runs on.
 TEST(ScriptWeather, GameAndPlayerScaleWhatIsDrawn) {
     Fixture f;
-    kke::WeatherQuality quality;
+    khy::WeatherQuality quality;
     f.weather.setQuality(&quality);
     ASSERT_TRUE(f.run("weather.set('storm', 0)")) << lastError(f.vm);
     f.tick(600); // a minute of storm: the ground soaks
@@ -453,7 +453,7 @@ TEST(ScriptWeather, GameAndPlayerScaleWhatIsDrawn) {
     f.tick();
     EXPECT_EQ(f.streams["rain"].count, 0);
     EXPECT_EQ(f.streams["rain"].effect, "");
-    quality = kke::WeatherQuality{};
+    quality = khy::WeatherQuality{};
     f.tick();
     EXPECT_EQ(f.streams["rain"].effect, "downpour") << "and back";
     EXPECT_FALSE(f.run("weather.surfaces(3)")) << "out of range is an error";
@@ -480,9 +480,9 @@ TEST(ScriptWeather, SkyLifeIsAGameNumberEachAndAPlayerSetting) {
     EXPECT_NE(lastError(f.vm).find("weather.particles: a number from 0 to 2"), std::string::npos) << lastError(f.vm);
     EXPECT_FLOAT_EQ(f.lighting.life.twinkle, 0.5f) << "and then nothing in it is set";
     // The player: twinkle 0 also stops the meteors (a flash across the sky); cloud detail scales motion and light.
-    kke::SkyLife game;
+    khy::SkyLife game;
     game.cloudShadows = 2.0f;
-    const kke::SkyLife d = kke::drawnSkyLife(game, kke::SkyQuality{ 0.0f, 0.5f, 0.25f });
+    const khy::SkyLife d = khy::drawnSkyLife(game, khy::SkyQuality{ 0.0f, 0.5f, 0.25f });
     EXPECT_FLOAT_EQ(d.twinkle, 0.0f);
     EXPECT_FLOAT_EQ(d.meteors, 0.0f);
     EXPECT_FLOAT_EQ(d.starColors, 1.0f) << "colours are not flicker: they stay";
@@ -501,13 +501,13 @@ TEST(ScriptWeather, SunsetGlowIsAGameNumberAndAPlayerSetting) {
     EXPECT_FALSE(f.run("sky.cloudGlow(2.5)")) << "0..2";
     ASSERT_TRUE(f.run("sky.cloudGlow(false)")) << lastError(f.vm);
     EXPECT_FLOAT_EQ(f.lighting.life.cloudGlow, 0.0f);
-    kke::SkyLife game;
+    khy::SkyLife game;
     game.cloudGlow = 2.0f;
-    kke::SkyQuality player;
+    khy::SkyQuality player;
     player.cloudGlow = 0.25f;
-    EXPECT_FLOAT_EQ(kke::drawnSkyLife(game, player).cloudGlow, 0.5f);
+    EXPECT_FLOAT_EQ(khy::drawnSkyLife(game, player).cloudGlow, 0.5f);
     player.cloudGlow = 0.0f;
-    EXPECT_FLOAT_EQ(kke::drawnSkyLife(game, player).cloudGlow, 0.0f) << "the player can turn it off";
+    EXPECT_FLOAT_EQ(khy::drawnSkyLife(game, player).cloudGlow, 0.0f) << "the player can turn it off";
 }
 
 // Two ways to draw clouds side by side: the flat layer (the default, cheap) and the
@@ -519,20 +519,20 @@ TEST(ScriptWeather, AGameChoosesFlatOrVolumetricCloudsAndThePlayerCanStepDown) {
     ASSERT_TRUE(f.run("sky.cloudVolume(true) on = sky.life().cloudVolume")) << lastError(f.vm);
     EXPECT_DOUBLE_EQ(globalNumber(f.vm, "on"), 1.0);
     EXPECT_FALSE(f.run("sky.cloudVolume(1.5)")) << "0..1";
-    kke::SkyLife game = f.lighting.life;
-    EXPECT_FLOAT_EQ(kke::drawnSkyLife(game, kke::SkyQuality{}).cloudVolume, 1.0f);
-    kke::SkyQuality player;
+    khy::SkyLife game = f.lighting.life;
+    EXPECT_FLOAT_EQ(khy::drawnSkyLife(game, khy::SkyQuality{}).cloudVolume, 1.0f);
+    khy::SkyQuality player;
     player.cloudVolume = 0.5f; // fewer steps
-    EXPECT_FLOAT_EQ(kke::drawnSkyLife(game, player).cloudVolume, 0.5f);
+    EXPECT_FLOAT_EQ(khy::drawnSkyLife(game, player).cloudVolume, 0.5f);
     player.cloudVolume = 0.0f; // the flat layer instead
-    EXPECT_FLOAT_EQ(kke::drawnSkyLife(game, player).cloudVolume, 0.0f);
+    EXPECT_FLOAT_EQ(khy::drawnSkyLife(game, player).cloudVolume, 0.0f);
     game.cloudVolume = 0.0f;
-    EXPECT_FLOAT_EQ(kke::drawnSkyLife(game, kke::SkyQuality{}).cloudVolume, 0.0f) << "a flat-cloud game stays flat";
+    EXPECT_FLOAT_EQ(khy::drawnSkyLife(game, khy::SkyQuality{}).cloudVolume, 0.0f) << "a flat-cloud game stays flat";
 }
 
 TEST(ScriptWeather, CloudsChangeShapeFasterInWindAndHoldStillWhenAsked) {
     Fixture f;
-    kke::SkyQuality player;
+    khy::SkyQuality player;
     f.weather.setSkyQuality(&player);
     ASSERT_TRUE(f.run("weather.set('clear', 0)")) << lastError(f.vm);
     f.tick(100); // ten seconds

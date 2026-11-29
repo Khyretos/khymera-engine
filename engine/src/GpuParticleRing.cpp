@@ -1,8 +1,8 @@
-#include "kke/GpuParticleRing.h"
+#include "khy/GpuParticleRing.h"
 
 #include <algorithm>
 
-namespace kke {
+namespace khy {
 
 GpuParticleRing::GpuParticleRing(size_t initial, size_t max)
     : m_diesAt(std::max<size_t>(1, std::min(initial, max)), -1.0f), m_max(std::max<size_t>(1, max)) {}
@@ -31,4 +31,4 @@ void GpuParticleRing::clear() {
     m_used = 0;
 }
 
-} // namespace kke
+} // namespace khy

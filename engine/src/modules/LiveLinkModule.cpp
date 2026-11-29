@@ -1,25 +1,25 @@
 // The live link (LiveLinkModule.h).
 #include "LiveLinkModule.h"
-#include "kke/Parse.h"
+#include "khy/Parse.h"
 
 #include "../ProjectList.h"
 #include "../live/LiveServer.h"
 
-#include "kke/AiTools.h"
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/EditorShell.h"
-#include "kke/InputDevices.h"
-#include "kke/EditorUi.h"
-#include "kke/GameManifest.h"
-#include "kke/InputDevices.h"
-#include "kke/Log.h"
-#include "kke/UiProbe.h"
-#include "kke/Window.h"
-#include "kke/RuntimeFolder.h"
-#include "kke/ScriptVM.h"
-#include "kke/modules/EditorModule.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/AiTools.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/EditorShell.h"
+#include "khy/InputDevices.h"
+#include "khy/EditorUi.h"
+#include "khy/GameManifest.h"
+#include "khy/InputDevices.h"
+#include "khy/Log.h"
+#include "khy/UiProbe.h"
+#include "khy/Window.h"
+#include "khy/RuntimeFolder.h"
+#include "khy/ScriptVM.h"
+#include "khy/modules/EditorModule.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <nlohmann/json.hpp>
 
@@ -36,7 +36,7 @@
 #include <string>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 using json = nlohmann::json;
 
@@ -73,8 +73,8 @@ std::unique_ptr<live::LiveServer>& earlyServer() {
 
 std::unique_ptr<live::LiveServer> listenNow(const char* owner, const char* v) {
     uint16_t first = live::kDefaultPort;
-    const bool asked = v && kke::toInt(v) > 1;
-    if (asked) first = static_cast<uint16_t>(kke::toInt(v)); // KKE_LIVE=<port>
+    const bool asked = v && khy::toInt(v) > 1;
+    if (asked) first = static_cast<uint16_t>(khy::toInt(v)); // KHY_LIVE=<port>
     auto server = std::make_unique<live::LiveServer>();
     std::string error;
     if (asked) {
@@ -88,7 +88,7 @@ std::unique_ptr<live::LiveServer> listenNow(const char* owner, const char* v) {
         if (!ok) {
             // Not given up yet: the program that has it may be closing slowly (a launcher saving and stopping its workers);
             // the module tries again for a minute (m_retryPort).
-            log::get(owner)->warn("live link: port {} was asked for (KKE_LIVE) but is still taken after 5 s: {}. Trying again for a "
+            log::get(owner)->warn("live link: port {} was asked for (KHY_LIVE) but is still taken after 5 s: {}. Trying again for a "
                                   "minute; close the other editor or game that has it, or ask for another port.",
                                   first, error);
             return nullptr;
@@ -103,32 +103,32 @@ std::unique_ptr<live::LiveServer> listenNow(const char* owner, const char* v) {
         return json{ { "ok", true }, { "early", true }, { "ready", false }, { "program", "starting" }, { "stage", live::stage() }, { "frame", live::frameNow() },
                      { "stalled", std::round(stalled * 10.0) / 10.0 }, { "port", port } }.dump();
     });
-    log::get(owner)->info("live link on 127.0.0.1:{} (./kke live ping)", server->port());
+    log::get(owner)->info("live link on 127.0.0.1:{} (./khy live ping)", server->port());
     return server;
 }
 } // namespace
 
 void LiveLinkModule::startEarly() {
     if (earlyServer()) return;
-    earlyServer() = listenNow("LiveLink", dev::env("KKE_LIVE"));
+    earlyServer() = listenNow("LiveLink", dev::env("KHY_LIVE"));
 }
 
 void LiveLinkModule::init(Application& app) {
     m_app = &app;
     if (earlyServer()) {
         m_server = std::move(earlyServer());
-        if (const char* v = dev::env("KKE_LIVE"); v && kke::toInt(v) > 1) uiprobe::start();
+        if (const char* v = dev::env("KHY_LIVE"); v && khy::toInt(v) > 1) uiprobe::start();
         return;
     }
-    const char* v = dev::env("KKE_LIVE");
+    const char* v = dev::env("KHY_LIVE");
     m_server = listenNow(name(), v);
-    if (!m_server && v && kke::toInt(v) > 1) { // the asked-for port is still held: try again for a minute (update())
-        m_retryPort = static_cast<uint16_t>(kke::toInt(v));
+    if (!m_server && v && khy::toInt(v) > 1) { // the asked-for port is still held: try again for a minute (update())
+        m_retryPort = static_cast<uint16_t>(khy::toInt(v));
         m_retryLeft = 60.0;
     }
     // A port asked for by name means a test or an agent drives this window: list the controls from the first frame, so its
     // first ui_items already holds the whole page (it came back empty while the probe started: launcher cards "missing").
-    if (m_server && v && kke::toInt(v) > 1) uiprobe::start();
+    if (m_server && v && khy::toInt(v) > 1) uiprobe::start();
 }
 
 void LiveLinkModule::shutdown() { m_server.reset(); }
@@ -169,10 +169,10 @@ void LiveLinkModule::frameStart(const UpdateContext& ctx) {
             std::string error;
             if (server->listen(m_retryPort, 1, &error)) {
                 m_server = std::move(server);
-                log::get(name())->info("live link on 127.0.0.1:{} (./kke live ping)", m_retryPort);
+                log::get(name())->info("live link on 127.0.0.1:{} (./khy live ping)", m_retryPort);
                 m_retryPort = 0;
             } else if (m_retryLeft <= 0.0) {
-                log::get(name())->error("live link: port {} was asked for (KKE_LIVE) but stayed taken for a minute: {}. Close the "
+                log::get(name())->error("live link: port {} was asked for (KHY_LIVE) but stayed taken for a minute: {}. Close the "
                                         "other editor or game that has it, or ask for another port.",
                                         m_retryPort, error);
                 m_retryPort = 0;
@@ -374,7 +374,7 @@ std::string resolvePath(const std::string& p, Application& app) {
     std::filesystem::path path(p);
     if (path.is_relative()) {
         std::vector<std::filesystem::path> bases;
-        if (const char* project = dev::env("KKE_PROJECT_DIR"); project && *project) bases.emplace_back(project);
+        if (const char* project = dev::env("KHY_PROJECT_DIR"); project && *project) bases.emplace_back(project);
         if (auto* scripts = app.getModule<ScriptModule>()) bases.emplace_back(scripts->gameFolder());
         for (const auto& b : bases) {
             std::error_code ec;
@@ -538,7 +538,7 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
         r["redo"] = editor->undoStack().redoLabel();
     };
     if (what == "ping") {
-        const char* project = dev::env("KKE_PROJECT_DIR");
+        const char* project = dev::env("KHY_PROJECT_DIR");
         json r = { { "ok", true }, { "program", app.window().title() }, { "frame", m_frame }, { "port", port() },
                    { "editor", editor && editor->open() }, { "paused", app.isPaused() } };
         editorState(r);
@@ -658,7 +658,7 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
         editorState(r);
         return r.dump();
     }
-    if (what == "ui_items") { // every control the editor drew last frame, with its rectangle (kke/UiProbe.h)
+    if (what == "ui_items") { // every control the editor drew last frame, with its rectangle (khy/UiProbe.h)
         const bool fresh = !uiprobe::active(); // just started: nothing drawn has been seen yet, ask again next frame
         if (fresh) uiprobe::start();
         const auto items = uiprobe::items();
@@ -688,7 +688,7 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
         }
         return r.dump();
     }
-    if (what == "ui_texts") { // every run of text drawn last frame: size, colour, background, indent (kke/UiProbe.h)
+    if (what == "ui_texts") { // every run of text drawn last frame: size, colour, background, indent (khy/UiProbe.h)
         if (!uiprobe::active()) uiprobe::start();
         json list = json::array();
         for (const uiprobe::TextRun& t : uiprobe::textRuns())
@@ -712,7 +712,7 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
         m_pending.push_back({ client, 2, 0.0, 0, what });
         return {};
     }
-    // ---- The assistant's tools (kke/AiTools.h): the lists below are what the editor's panels draw.
+    // ---- The assistant's tools (khy/AiTools.h): the lists below are what the editor's panels draw.
     if (what == "open_at" || what == "open_manual" || what == "highlight" || what == "clear_highlights" || what == "pulse" || what == "suggest" ||
         what == "suggestions" || what == "accept" || what == "reject")
         return aiTool(what, arg, req.contains("args") && req["args"].is_object() ? req["args"].dump() : std::string("{}"), editor);
@@ -743,7 +743,7 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
         return json{ { "ok", c.errors == 0 && c.warnings == 0 }, { "errors", c.errors }, { "warnings", c.warnings }, { "problems", list } }.dump();
     }
     if (what == "log") {
-        const int n = arg.empty() ? 100 : std::max(1, kke::toInt(arg.c_str()));
+        const int n = arg.empty() ? 100 : std::max(1, khy::toInt(arg.c_str()));
         const std::vector<log::Entry> all = log::entriesSince(0);
         json lines = json::array();
         for (size_t i = all.size() > size_t(n) ? all.size() - size_t(n) : 0; i < all.size(); ++i) lines.push_back(entryJson(all[i]));
@@ -757,7 +757,7 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
             if (!projects::open(p, &error)) return fail(error);
             return json{ { "ok", true }, { "opened", p.name }, { "program", p.program.string() } }.dump();
         }
-        return fail("no project '" + arg + "' (./kke projects lists them)");
+        return fail("no project '" + arg + "' (./khy projects lists them)");
     }
     if (what == "key") {
         // A key pressed for the game, as a player would: "J" (held 6 frames) or "J 500" (held 500 ms). It goes through the
@@ -789,4 +789,4 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
     return fail("no request '" + what + "': ping, lua, command, key, shot, problems, log, open, open_at, highlight, clear_highlights, pulse, suggest, suggestions, accept, reject or quit");
 }
 
-} // namespace kke
+} // namespace khy

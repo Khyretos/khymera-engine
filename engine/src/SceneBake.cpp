@@ -1,6 +1,6 @@
 // SceneFile <-> .kkb (FlatBuffers, engine/schemas/scene.fbs; docs/BAKING_DATA.md).
 
-#include "kke/SceneFile.h"
+#include "khy/SceneFile.h"
 
 #include <baked/scene_generated.h> // generated from engine/schemas/scene.fbs (engine/generated/)
 
@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -19,7 +19,7 @@ namespace {
 // every older bake then counts as stale and the text is read instead.
 constexpr uint32_t kSceneBakeVersion = 1;
 
-namespace fb = kke::baked;
+namespace fb = khy::baked;
 
 fb::Vec2 v2(const glm::vec2& v) { return fb::Vec2(v.x, v.y); }
 fb::Vec3 v3(const glm::vec3& v) { return fb::Vec3(v.x, v.y, v.z); }
@@ -221,4 +221,4 @@ bool SceneFile::fromBaked(const void* data, size_t size, SceneFile& out, std::st
     return true;
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,4 +1,4 @@
-# Khymera Showcase (kke_demo)
+# Khymera Showcase (khy_demo)
 
 A walkable course where every spot shows one part of the engine. You run
 an animated character around a 60 x 60 m yard: push and shoot crates,
@@ -22,25 +22,25 @@ Other pictures from this demo: `ledge-hang.webp`, `parkour.webp`,
 
 ## Run it
 
-The executable is `kke_demo` (`add_executable(kke_demo ...)` in
+The executable is `khy_demo` (`add_executable(khy_demo ...)` in
 [CMakeLists.txt](CMakeLists.txt)). The root `CMakeLists.txt` only adds this
-folder when `KKE_ENABLE_JOLT` is on, which is the default.
+folder when `KHY_ENABLE_JOLT` is on, which is the default.
 
 ```sh
 cmake --preset default && cmake --build build
-cd build/bin && ./games/kke_demo
-KKE_SKIP_INTRO=1 ./games/kke_demo      # no logo intro (needed when headless)
+cd build/bin && ./games/khy_demo
+KHY_SKIP_INTRO=1 ./games/khy_demo      # no logo intro (needed when headless)
 ```
 
 Build options change what you get:
 
 | Option | Default | Without it |
 |---|---|---|
-| `KKE_ENABLE_JOLT` | ON | The demo is not built at all |
-| `KKE_ENABLE_FEMFX` | OFF (ON in the `everything` preset) | No breaking yard, no FEMFX balls when you shoot, the stress test's impact phase fires Jolt iron blocks instead |
+| `KHY_ENABLE_JOLT` | ON | The demo is not built at all |
+| `KHY_ENABLE_FEMFX` | OFF (ON in the `everything` preset) | No breaking yard, no FEMFX balls when you shoot, the stress test's impact phase fires Jolt iron blocks instead |
 | `ENGINE_ENABLE_LUA` | ON | No `scripts/` folder, no `ScriptModule` (no toys, no break-the-targets) |
-| `KKE_ENABLE_NET` | ON | No `NetModule`: offline only |
-| `KKE_ENABLE_VOICE` | ON (needs NET) | No voice chat |
+| `KHY_ENABLE_NET` | ON | No `NetModule`: offline only |
+| `KHY_ENABLE_VOICE` | ON (needs NET) | No voice chat |
 
 So `cmake --preset everything` is the way to see the breaking yard.
 
@@ -49,38 +49,38 @@ are read in `ShowcaseModule::init` unless noted:
 
 | Variable | What it does |
 |---|---|
-| `KKE_SKIP_INTRO=1` | No logo intro (engine) |
-| `KKE_START_AT=x,y,z[,yaw]` | Start there, facing yaw degrees (the camera too) |
-| `KKE_DEMO_AUTOPILOT=1` | The character runs the parkour lane (or a scene's trail) by itself and logs each vault and climb |
-| `KKE_DEMO_HANG=1` | Jump at the 3 m wall, hang, shimmy round its end, jump off. Loops every 10 s |
-| `KKE_DEMO_TRICKS=1` | Wall run and wall jump, pillar leaps, the leap up to the beam. Loops every 13.5 s |
-| `KKE_DEMO_WORLD=1` | Opens the world map for a few seconds, then visits every zone in turn (5 s each) and logs the ground there |
-| `KKE_DEMO_ITEMS=1` | At the supply table: picks up what's in reach, opens the bag, equips an axe, a rifle, a helmet, a canteen and a lantern, closes it and turns the camera to see them worn. Logs the bag and the weight. `=2` leaves the bag open (drive it with keys or the mouse; each place and drop is logged) |
-| `KKE_DEMO_CARRY=1` | Spawns a crate, lifts it, carries it a few steps and throws it, and logs where it is. Loops every 7 s |
-| `KKE_DEMO_GUNS=1` | At the firing range: takes the guns off the bench, knocks down plates with the rifle, breaks the glass, the plank and a stone wall, sets off the red barrels, switches to the pistol, throws a grenade. Logs every hit and blast |
-| `KKE_DEMO_DRIVE=1` | At the race track: gets in the red hatch and drives a lap of the oval (logs its progress and the lap time), then flies the plane from the airfield round four waypoints and dives it into the runway (the crash). `=2` skips the car |
-| `KKE_DEMO_NATURE=1` | In the nature park: takes the axe, fells a tree, splits a log, picks three flowers, then walks a trail through the snow field and looks back at it |
-| `KKE_DEMO_WEATHER=<name>` | Starts with that weather instead of the clear day: `partly_cloudy`, `overcast`, `rain`, `storm`, `fog` or `mist`. `KKE_DEMO_MIST_AMOUNT=0..1` is the Mist amount row (0.75) |
-| `KKE_DEMO_MIST=1` | In the nature park's meadow, in the mist, 40 s in four shots: standing still while a breeze rolls the mist past (0-7 s), a slow walk then a run that leaves a wake (7-15 s), three axe swings and a throw that throw the mist aside (15-22 s), a running circle and a grenade's blast seen from high above (22-31 s), then a tree felled into it. It logs what each shot moved, twice a second the mist at the feet, and at the end `mist demo: done` or `mist demo: FAILED` with the shot that did not happen |
-| `KKE_DEMO_PARKOUR=1` | In the parkour park: runs up the 3.6 m wall and climbs onto it, vaults over a thin wall from a hang, shimmies round the corner of the shimmy wall and leaps the gap, then runs the rooftops. Logs every move. `=2` starts at the hang vault, `=3` the shimmy, `=4` the rooftops |
-| `KKE_DEMO_BRIDGE=1` | Drops an iron ball on the yard glass, then rolls one into a crate, and logs how far the crates moved (FEMFX builds) |
-| `KKE_BRIDGE=0` | Turns the FEMFX-Jolt bridge off, to compare |
-| `KKE_SPLIT=2..4` | Start with that many local players |
-| `KKE_OVERHEAD=1` | An overhead picture-in-picture view of player 1 |
-| `KKE_MAIN_MENU=pause` | Opens the pause menu 1.5 s after start (the game shell's switch; `KKE_MAIN_MENU=0` skips the title) |
-| `KKE_SCENE=town_block` | Start in the Synty scene whose path contains this text |
-| `KKE_COURSE_ART=0` | Leaves the Synty art off the course |
-| `KKE_CHARACTER=SK_Character_...` | Play as a Synty character, retargeted |
-| `KKE_LEFT_HANDED=1` | Mirror the keyboard bindings across the G/H line |
-| `KKE_STRESS_TEST=1` | Runs the 36 s stress test at start and quits when done |
-| `KKE_LAVA_THREAD=0` | The lava station steps inside the frame, not on its own thread (to compare; `=1` forces the thread) |
-| `KKE_LAVA_UNSEEN=1` | The lava station also runs while it is near but out of view |
-| `KKE_BENCH_DIR=dir` | Where the stress report goes (default `benchmark/`) |
-| `KKE_NET=host` / `KKE_NET=join:ADDRESS` | Host or join (read by `NetModule`) |
-| `KKE_DEMO_ONLINE=1` | Run it on a host and a guest: the host spawns a barrel; the guest asks for a crate, walks to it, lifts it, carries it, throws it and clears. Both log what they see (`online demo (host)`, `online: player 1 picked up body ...`) |
-| `KKE_VOICE=off` | No microphone (read by `VoiceModule`) |
-| `KKE_SCRIPTS_DIR=<repo>/games/showcase/scripts` | Run the Lua scripts from the source folder, so edits reload live |
-| `KKE_ANIMATIONS_DIR`, `KKE_SCENES_DIR`, `KKE_ASSETS_DIR` / `KKE_SYNTY_DIR`, `KKE_COURSE_DIR` | Where to find the animations, scenes, Synty packs and the course art |
+| `KHY_SKIP_INTRO=1` | No logo intro (engine) |
+| `KHY_START_AT=x,y,z[,yaw]` | Start there, facing yaw degrees (the camera too) |
+| `KHY_DEMO_AUTOPILOT=1` | The character runs the parkour lane (or a scene's trail) by itself and logs each vault and climb |
+| `KHY_DEMO_HANG=1` | Jump at the 3 m wall, hang, shimmy round its end, jump off. Loops every 10 s |
+| `KHY_DEMO_TRICKS=1` | Wall run and wall jump, pillar leaps, the leap up to the beam. Loops every 13.5 s |
+| `KHY_DEMO_WORLD=1` | Opens the world map for a few seconds, then visits every zone in turn (5 s each) and logs the ground there |
+| `KHY_DEMO_ITEMS=1` | At the supply table: picks up what's in reach, opens the bag, equips an axe, a rifle, a helmet, a canteen and a lantern, closes it and turns the camera to see them worn. Logs the bag and the weight. `=2` leaves the bag open (drive it with keys or the mouse; each place and drop is logged) |
+| `KHY_DEMO_CARRY=1` | Spawns a crate, lifts it, carries it a few steps and throws it, and logs where it is. Loops every 7 s |
+| `KHY_DEMO_GUNS=1` | At the firing range: takes the guns off the bench, knocks down plates with the rifle, breaks the glass, the plank and a stone wall, sets off the red barrels, switches to the pistol, throws a grenade. Logs every hit and blast |
+| `KHY_DEMO_DRIVE=1` | At the race track: gets in the red hatch and drives a lap of the oval (logs its progress and the lap time), then flies the plane from the airfield round four waypoints and dives it into the runway (the crash). `=2` skips the car |
+| `KHY_DEMO_NATURE=1` | In the nature park: takes the axe, fells a tree, splits a log, picks three flowers, then walks a trail through the snow field and looks back at it |
+| `KHY_DEMO_WEATHER=<name>` | Starts with that weather instead of the clear day: `partly_cloudy`, `overcast`, `rain`, `storm`, `fog` or `mist`. `KHY_DEMO_MIST_AMOUNT=0..1` is the Mist amount row (0.75) |
+| `KHY_DEMO_MIST=1` | In the nature park's meadow, in the mist, 40 s in four shots: standing still while a breeze rolls the mist past (0-7 s), a slow walk then a run that leaves a wake (7-15 s), three axe swings and a throw that throw the mist aside (15-22 s), a running circle and a grenade's blast seen from high above (22-31 s), then a tree felled into it. It logs what each shot moved, twice a second the mist at the feet, and at the end `mist demo: done` or `mist demo: FAILED` with the shot that did not happen |
+| `KHY_DEMO_PARKOUR=1` | In the parkour park: runs up the 3.6 m wall and climbs onto it, vaults over a thin wall from a hang, shimmies round the corner of the shimmy wall and leaps the gap, then runs the rooftops. Logs every move. `=2` starts at the hang vault, `=3` the shimmy, `=4` the rooftops |
+| `KHY_DEMO_BRIDGE=1` | Drops an iron ball on the yard glass, then rolls one into a crate, and logs how far the crates moved (FEMFX builds) |
+| `KHY_BRIDGE=0` | Turns the FEMFX-Jolt bridge off, to compare |
+| `KHY_SPLIT=2..4` | Start with that many local players |
+| `KHY_OVERHEAD=1` | An overhead picture-in-picture view of player 1 |
+| `KHY_MAIN_MENU=pause` | Opens the pause menu 1.5 s after start (the game shell's switch; `KHY_MAIN_MENU=0` skips the title) |
+| `KHY_SCENE=town_block` | Start in the Synty scene whose path contains this text |
+| `KHY_COURSE_ART=0` | Leaves the Synty art off the course |
+| `KHY_CHARACTER=SK_Character_...` | Play as a Synty character, retargeted |
+| `KHY_LEFT_HANDED=1` | Mirror the keyboard bindings across the G/H line |
+| `KHY_STRESS_TEST=1` | Runs the 36 s stress test at start and quits when done |
+| `KHY_LAVA_THREAD=0` | The lava station steps inside the frame, not on its own thread (to compare; `=1` forces the thread) |
+| `KHY_LAVA_UNSEEN=1` | The lava station also runs while it is near but out of view |
+| `KHY_BENCH_DIR=dir` | Where the stress report goes (default `benchmark/`) |
+| `KHY_NET=host` / `KHY_NET=join:ADDRESS` | Host or join (read by `NetModule`) |
+| `KHY_DEMO_ONLINE=1` | Run it on a host and a guest: the host spawns a barrel; the guest asks for a crate, walks to it, lifts it, carries it, throws it and clears. Both log what they see (`online demo (host)`, `online: player 1 picked up body ...`) |
+| `KHY_VOICE=off` | No microphone (read by `VoiceModule`) |
+| `KHY_SCRIPTS_DIR=<repo>/games/showcase/scripts` | Run the Lua scripts from the source folder, so edits reload live |
+| `KHY_ANIMATIONS_DIR`, `KHY_SCENES_DIR`, `KHY_ASSETS_DIR` / `KHY_SYNTY_DIR`, `KHY_COURSE_DIR` | Where to find the animations, scenes, Synty packs and the course art |
 
 ## Controls
 
@@ -122,7 +122,7 @@ climbs up, back plus Space jumps off, C lets go. Jump with left or right
 held leaps to the next edge. Running fast beside a wall and jumping starts
 a wall run; jump again to kick off.
 
-The pause menu is the one every Khymera game shares (`kke::GameShellModule`,
+The pause menu is the one every Khymera game shares (`khy::GameShellModule`,
 [GAME_SHELL.md](../../docs/GAME_SHELL.md)): the mouse, the arrows and
 Enter, or the d-pad / left stick and A; B, Esc or Start closes it. The
 HUD's corner hint shows the pause button of the device in use.
@@ -147,8 +147,8 @@ interact then presses the button instead of pushing.
 Guns: the HUD shows their buttons while one is in your hand: fire (left
 click, RT), aim (right click, LT) and reload (F, X on a controller, when
 nothing to pick up is in reach; it also reloads by itself when empty). The
-magazine is `kke::Magazine` and bullets break the scripts' breakables with
-`kke/BulletDamage.h`, the same as the destruction demo's guns.
+magazine is `khy::Magazine` and bullets break the scripts' breakables with
+`khy/BulletDamage.h`, the same as the destruction demo's guns.
 
 ## How it plays
 
@@ -222,8 +222,8 @@ right hand puts it straight in that hand. Down range, from left to right:
 How a shot works (task 188): the crosshair point is a ray from the camera.
 Pulling the trigger from the hip first brings the gun up and turns the
 body to the aim; the shot leaves once the barrel is on the crosshair
-(`kke::ShotGate`, 0.22 s at most, kke/GunAim.h), so it always comes out
-along the gun. The bullet then flies (`kke::Projectiles`, 850 m/s rifle,
+(`khy::ShotGate`, 0.22 s at most, khy/GunAim.h), so it always comes out
+along the gun. The bullet then flies (`khy::Projectiles`, 850 m/s rifle,
 380 m/s pistol, a little spread: 0.25 degrees aimed, 1.6 from the hip): it
 drops and slows, and each step a ray along its flight finds the nearer of
 Jolt and FEMFX. What it hits takes its momentum there (x "Bullet push" in
@@ -234,13 +234,13 @@ breakables (`IPhysicsWorld::physicsWear`, `Material::wearEnergy`): the
 plank gives on the 2nd rifle round into one piece, a stone wall on the
 4th or 5th ("Bullet wear" in the panel, 0 = every round on its own).
 Glass and thin wood let it
-through, steel glances it off. Where it stops it stays (`kke::StuckRounds`:
+through, steel glances it off. Where it stops it stays (`khy::StuckRounds`:
 a copper stub that rides along with a crate it is in), and static things
 get a hole. Each bullet draws a streak along its real flight
-(`kke::ShotTrails`). Magazines refill from the bag's rounds when empty (30
+(`khy::ShotTrails`). Magazines refill from the bag's rounds when empty (30
 rifle, 12 pistol); no rounds left is a click and a toast.
 
-Grenades and barrels call `explode`: `kke::physicsBlast` pushes everything
+Grenades and barrels call `explode`: `khy::physicsBlast` pushes everything
 in both physics engines away (7 m), FEMFX walls crack, barrels and
 grenades in reach go up after it, and there is a fireball, smoke, a
 shockwave ring, a point-light flash, camera shake and the explosion recording from the sound library.
@@ -248,7 +248,7 @@ Fuses count in physics time (`fixedUpdate`), so a slow machine does not
 blow a grenade up in mid-air. Every sound is a recording from the
 sound library (task 145, docs/AUDIO.md "Sound library"): the events
 `gun.rifle`, `gun.pistol`, `gun.dry_fire`, `gun.reload` and `explosion`. The effects are the built-in
-`kke::ParticleLibrary` ones, drawn in `renderTranslucent`; their shaders
+`khy::ParticleLibrary` ones, drawn in `renderTranslucent`; their shaders
 are copied by this game's CMakeLists.
 
 While aiming, the character turns with the camera and walks; the arms
@@ -272,7 +272,7 @@ stop turning it; the wheel or the d-pad moves it out (V: from the seat).
 **The race track** (zone 5): an oval 585 m round (two 120 m straights and
 two bends of 55 m radius), kerbs on the bends, a start gantry, a slalom of
 cones on the far straight and a jump beside the car park. Three cars wait
-in the car park, each its own `kke::VehicleDesc` on Jolt's vehicle physics
+in the car park, each its own `khy::VehicleDesc` on Jolt's vehicle physics
 ([VEHICLES.md](../../docs/VEHICLES.md)): a light front-drive hatch, a
 rear-drive coupe and a heavy all-wheel-drive truck that sits higher. Go
 once round the oval on the track and the HUD gives the lap time (physics
@@ -288,7 +288,7 @@ hillside or anything built is a crash: an explosion (the guns' `explode`),
 a wreck, and a new plane on the runway four seconds later.
 
 Each machine drives its own cars and plane: they aren't shared online
-yet (see "Online" below). The engine note is `kke::EngineSound`, synthesized from the rpm
+yet (see "Online" below). The engine note is `khy::EngineSound`, synthesized from the rpm
 and the throttle like the racing demo's.
 
 ### The parkour park
@@ -320,7 +320,7 @@ sways in gusts of wind and bends away from your legs. With POLYGON Nature
 installed the trees, stumps and plants are Synty's (each tree an instance
 turned about its foot every frame, which is the sway); without it the
 trees are built from shapes (round, pine and birch) and look the same
-from a distance (`KKE_NATURE_ART=0` shows those even with the pack). The grass blades are always this file's own: a blade or
+from a distance (`KHY_NATURE_ART=0` shows those even with the pack). The grass blades are always this file's own: a blade or
 two every half metre within 20 m of you, rebuilt each frame, no shadows.
 Leaves drift down while you are in the forest.
 
@@ -345,14 +345,14 @@ snow.
 
 [Weather.cpp](src/Weather.cpp). The pause menu has a **Weather** row: Clear
 day (how the demo starts), Partly cloudy, Overcast, Rain, Storm, Fog and
-Mist. The six after the first are the engine's weather (`kke::Weather`,
+Mist. The six after the first are the engine's weather (`khy::Weather`,
 the same as Lua's `weather.set`): rain falls and wets the ground, a storm
 has lightning, and the clouds are the engine's 3D ones
 (`sky.cloudVolume`), drawn on the engine's own sky in the mood's colours.
 Players turn rain, wet ground and clouds down in Settings.
 
 **Mist** is the `misty_morning` mood plus low mist lying on the land
-(`kke::GroundMist`, docs/RENDERING_PRINCIPLES.md "Ground mist"). It
+(`khy::GroundMist`, docs/RENDERING_PRINCIPLES.md "Ground mist"). It
 reacts to what happens in it: a slow walk barely stirs it, a run throws
 it aside and leaves a wake that swirls and closes behind you, an axe
 swing throws it ahead of the blade into a bank that rolls back, and it
@@ -365,7 +365,7 @@ it), **Mist wind** (0 to 2: how much of the wind it drifts with),
 top of the amount) and **Mist heaviness** (0 to 2, 1 to start: how heavy
 it moves; 0 is quick and sloshing like a liquid, 1 is mist pushed by the
 wind: slower to get going, softer, it creeps back), all in
-`mistSettings`. `KKE_DEMO_MIST_DENSITY` and `KKE_DEMO_MIST_HEAVINESS` set
+`mistSettings`. `KHY_DEMO_MIST_DENSITY` and `KHY_DEMO_MIST_HEAVINESS` set
 the last two from the start (heaviness 0 = the task 96b mist, for
 before/after videos). Two more rows set how it is drawn: **Mist steps**
 (1 to 16, 8 to start: the most steps along a view ray; fewer is cheaper
@@ -392,7 +392,7 @@ For scripts the demo has Lua's `player.position()`, `player.facing()` and
 the mist where the player is (docs/cookbook/recipes/mist.lua) does so
 here too.
 
-`KKE_DEMO_MIST=1` is the look-check run (see the table at the top), 40
+`KHY_DEMO_MIST=1` is the look-check run (see the table at the top), 40
 seconds in four shots: the wind alone, a slow walk then a run, three axe
 swings and a throw, and a running circle and a blast seen from high
 above; then a tree felled into the mist. It logs what each shot moved
@@ -445,7 +445,7 @@ or on an equipment slot. R or Y turns what you're moving, E, X or a
 right-click equips or takes off, Q or RB drops it in front of you, T or
 R3 sorts the bag biggest first. B, View, Tab or Esc closes it.
 
-What you equip is drawn on the character (kke::Equipment): the axe or the
+What you equip is drawn on the character (khy::Equipment): the axe or the
 rifle in the right hand or across the back, the pistol or the canteen on
 a hip, the lantern in the left hand, the helmet on the head, the fingers
 closed round what a hand holds. Carrying a crate stows the hands' things.
@@ -458,21 +458,21 @@ stack, slots); [Items.cpp](src/Items.cpp) makes their meshes.
 
 ### Startup and the frame
 
-[main.cpp](src/main.cpp) builds the `kke::Application` (1280 x 720, mood
+[main.cpp](src/main.cpp) builds the `khy::Application` (1280 x 720, mood
 `clear_day`, far plane 1500 m: the open world is 1.4 km across) and adds modules in this order:
 
 1. `SettingsModule("settings.json")`: first, so the resource budget
    (threads, frame caps) is set before physics starts its workers.
 2. `InputModule("input.json")`: actions and bindings.
 3. `RigidBodyModule`: Jolt collision, rigid bodies, character controllers.
-4. `NetModule` (NET builds), game id `"kke_demo"`: added before the
+4. `NetModule` (NET builds), game id `"khy_demo"`: added before the
    showcase "so a join is under way when the crates spawn".
 5. `ModelModule` (the animated character), `UiModule` (RmlUi),
    `AudioModule`, `VoiceModule` (voice builds), `SoundVisualizerModule`
    (on by default here).
 6. `PhysicsModule` and `PhysicsBridgeModule` (FEMFX builds). The FEMFX
    ground plane is not drawn: the course has its own floor.
-7. `kke_showcase::ShowcaseModule`: the demo itself.
+7. `khy_showcase::ShowcaseModule`: the demo itself.
 8. `ScriptModule("scripts")` (Lua builds), `DebugControlModule`,
    `StatsModule`.
 
@@ -514,7 +514,7 @@ art), [LavaStation.cpp](src/LavaStation.cpp) (its own class),
 ### The layout
 
 [Layout.h](src/Layout.h) holds every station's position as `constexpr`
-values in `kke_showcase::layout` (`kYard`, `kCratePile`, `kPoolCenter`,
+values in `khy_showcase::layout` (`kYard`, `kCratePile`, `kPoolCenter`,
 `kLavaCenter`, `kLaneX`, `kTrickX`, `kPlatform`, `kLowRoof`). The level
 builder, the stress test (which aims at the yard) and the HUD (which
 decides which station you are at) all read it, so moving a station is one
@@ -535,12 +535,12 @@ of it:
   "stone" for impact sounds).
 
 ```cpp
-void ShowcaseModule::addStaticBox(const Box& b, std::vector<kke::Vertex>& v, std::vector<uint32_t>& i) {
+void ShowcaseModule::addStaticBox(const Box& b, std::vector<khy::Vertex>& v, std::vector<uint32_t>& i) {
     glm::mat4 m = glm::rotate(glm::translate(glm::mat4(1.0f), b.center), glm::radians(b.yaw), glm::vec3(0, 1, 0));
     appendBox(m, b.half, b.color, v, i);
-    kke::RigidWorld::BodyDesc d;
-    d.shape = kke::RigidWorld::Shape::Box;
-    d.motion = kke::RigidWorld::Motion::Static;
+    khy::RigidWorld::BodyDesc d;
+    d.shape = khy::RigidWorld::Shape::Box;
+    d.motion = khy::RigidWorld::Motion::Static;
     ...
     m_rigid->world().add(d);
 }
@@ -555,7 +555,7 @@ another axis than Y. Everything ends in one `DynamicMeshRenderer`
 (`m_level`) uploaded once: the whole static course is one draw call.
 
 The parkour lane is "not marked up": there is no "vault here" tag. Heights
-are chosen so `kke::Locomotion`'s sensors classify each piece by shape: a
+are chosen so `khy::Locomotion`'s sensors classify each piece by shape: a
 1 m fence and 0.6 m wall are vaults, a 1.5 m block is a climb, the 2.1 m
 ledge is only reachable with the sprint sensor, and the 3 m wall is too
 high to climb so you hang from it. See [MOVEMENT.md](../../docs/MOVEMENT.md).
@@ -588,7 +588,7 @@ carried. It is drawn with `m_cubes[3]` scaled to its half extents.
 ### The player
 
 `setupPlayer` adds a Jolt character (`RigidWorld::addCharacter`) at
-`m_spawn` and wraps it in a `kke::Locomotion`, the movement layer that
+`m_spawn` and wraps it in a `khy::Locomotion`, the movement layer that
 does turning, air control, vault, climb, hang, leap and wall run.
 
 `readActions` turns the input map into flags: `move` (2D), `sprint`,
@@ -619,7 +619,7 @@ teleports you back to the spawn.
 
 ### The camera
 
-A `kke::CameraRig` in third person (`m_rig`). Mouse look goes through
+A `khy::CameraRig` in third person (`m_rig`). Mouse look goes through
 `addLook` scaled by `m_mouseSensitivity` (0.12 degrees per pixel), the
 stick through `look.rate` times `m_stickSpeed` (200 degrees per second,
 70 % of that vertically). The pivot height eases between 1.5 m and 0.85 m
@@ -636,13 +636,13 @@ hidden.
 
 The character is Quaternius' Universal Animation Library mannequin.
 `setupPlayer` looks for `assets/animations/UAL1_Standard.fbx` (with
-`kke::findAssetFolder`, or `KKE_ANIMATIONS_DIR`). If it is missing, the log
+`khy::findAssetFolder`, or `KHY_ANIMATIONS_DIR`). If it is missing, the log
 says so and the character is a blue box (`m_capsule`). If `UAL2.fbx` is
 next to it, `setupPlayer` loads it as CPU data only, keeps just five clips
 (`SafetyVault`, `ClimbUp_1m`, `ClimbUp_2m`, `WallRun_L_Loop`,
 `WallRun_R_Loop`) and drops its meshes.
 
-`buildAnimator` creates a `kke::AnimationSet` and removes the pelvis "lift"
+`buildAnimator` creates a `khy::AnimationSet` and removes the pelvis "lift"
 from the traversal clips (`removeLift`): Locomotion already moves the
 capsule up the wall, so the clip must not lift the body a second time.
 
@@ -652,7 +652,7 @@ indices `m_stMove`, `m_stJump` and so on mean the same everywhere:
 
 - `move`: a blend state of Idle (0), Walk (1.6 m/s), Jog (3.6 m/s) and
   Sprint (6.2 m/s). These are "the animations' own foot speeds, which are
-  also kke::Locomotion's default walk/run/sprint/crouch speeds, so feet
+  also khy::Locomotion's default walk/run/sprint/crouch speeds, so feet
   don't slide". The parameter is the measured ground speed.
 - `crouch`: Crouch_Idle (0) and Crouch_Fwd (1.4 m/s).
 - `jump`, `fall`, `land`: clip states.
@@ -676,10 +676,10 @@ from more than 0.6 m plays `land`. `MotionInfo` is a small struct so the
 same function drives our player (from Locomotion) and remote players
 (from network state).
 
-**Other characters.** The Character panel (or `KKE_CHARACTER`) lists every
+**Other characters.** The Character panel (or `KHY_CHARACTER`) lists every
 skinned `SK_Character*` in the Synty catalog. `useCharacter` loads it,
-matches its bones to the mannequin's by name (`kke::matchBones`), and
-retargets the UAL clips onto it (`kke::retargetAnimations`); the log says
+matches its bones to the mannequin's by name (`khy::matchBones`), and
+retargets the UAL clips onto it (`khy::retargetAnimations`); the log says
 how many bones matched. `m_modelYaw` turns the model so it faces -Z
 (Synty characters face +Z).
 
@@ -688,14 +688,14 @@ how many bones matched. `m_modelYaw` turns the model so it faces -Z
 `applyIk` runs after the animator, on the pose, before it is written to
 the model's bone locals:
 
-- **Feet.** A `kke::FootPlacer` casts a ray down from each foot (Jolt,
+- **Feet.** A `khy::FootPlacer` casts a ray down from each foot (Jolt,
   1.2 m, only surfaces with normal.y above 0.5) and plants the foot on
   stairs and slopes, lowering the hips if needed. Its weight eases to 1 on
   the ground and to 0 in the air.
-- **Footsteps.** `kke::CharacterFootsteps` plays step sounds when the
+- **Footsteps.** `khy::CharacterFootsteps` plays step sounds when the
   placed feet actually touch down ([AUDIO.md](../../docs/AUDIO.md)).
 - **Hands.** While hanging, at the end of a leap, and in the first part of
-  a climb (progress under 0.7) or vault (under 0.45), `kke::solveTwoBone`
+  a climb (progress under 0.7) or vault (under 0.45), `khy::solveTwoBone`
   puts each hand on the edge, shoulder width apart, with the elbow pole
   pushed out and down. The grip point is `Locomotion::hangEdge()` or the
   last obstacle's top.
@@ -736,7 +736,7 @@ boxes: "FEMFX mustn't see a second one in the same place".
 `PhysicsBridgeModule` mirrors Jolt bodies near moving FEMFX pieces into
 FEMFX and feeds the pushes back into Jolt, so falling shards knock the
 three crates under the glass
-([PHYSICS_BRIDGE.md](../../docs/PHYSICS_BRIDGE.md)). `KKE_DEMO_BRIDGE=1`
+([PHYSICS_BRIDGE.md](../../docs/PHYSICS_BRIDGE.md)). `KHY_DEMO_BRIDGE=1`
 (`updateBridgeDemo`) measures it: at 3 s it drops a ball on the glass,
 at 7 s logs how far each crate moved and rolls a ball into the pyramid's
 first crate, at 10 s logs how far that crate went.
@@ -745,13 +745,13 @@ first crate, at 10 s logs how far that crate went.
 
 `buildPool` ([Stations.cpp](src/Stations.cpp)) adds four 1 m stone walls
 round an 8 x 8 m basin and a tile floor. The water is a
-`kke::OceanRenderer` grid (40 cells, 20 cm each) drawing `m_poolWaves`, a
-`kke::OceanWaves` with a light breeze (`setWind(1.5f, 0.6f, 0.3f)`) and
+`khy::OceanRenderer` grid (40 cells, 20 cm each) drawing `m_poolWaves`, a
+`khy::OceanWaves` with a light breeze (`setWind(1.5f, 0.6f, 0.3f)`) and
 sea level 0.75 m.
 
 `floatBodies` runs every fixed step. It asks Jolt for the bodies in the
 basin (`bodiesInBox`) and, for each dynamic one inside it, calls
-`kke::boxBuoyancy` with a `WaterSurface` callback that reads the same
+`khy::boxBuoyancy` with a `WaterSurface` callback that reads the same
 waves the renderer draws. The result is a list of forces at sample points,
 applied as impulses (`force * dt`). "So what bobs matches what you see."
 
@@ -765,11 +765,11 @@ spout arm, then creates a `LavaStation`
 ([LavaStation.h](src/LavaStation.h), [LavaStation.cpp](src/LavaStation.cpp)).
 It has three parts:
 
-- **The lava**: a `kke::ParticleFluid` of at most 700 particles, radius
+- **The lava**: a `khy::ParticleFluid` of at most 700 particles, radius
   4 cm, poured at 50 a second from 1.5 m up at 1200 C. Two substeps per
   fixed step "keep it from tunnelling" at the ~6 m/s the drop reaches.
   Below 550 C it turns to dark crust (`solidifyTemperature`).
-- **The block**: a `kke::MeltVolume`, a 0.5 m cube of 2.5 cm voxels
+- **The block**: a `khy::MeltVolume`, a 0.5 m cube of 2.5 cm voxels
   (24 x 24 x 24). Heat from the lava melts voxels into liquid particles of
   the block's own material. Three presets from `melt_demo` cycle: ice,
   wax, aluminium (which glows as it heats).
@@ -783,7 +783,7 @@ When the block is under 3 % or the particle budget is full, it waits 4 s
 "Next block" button.
 
 Drawing: particles are coloured by material and temperature in `prepass`.
-With one view, `kke::FluidSurfaceRenderer` draws a smooth screen-space
+With one view, `khy::FluidSurfaceRenderer` draws a smooth screen-space
 surface. In split screen it draws `SphereImpostorRenderer` spheres
 instead, because the smooth surface is "made for the one main view".
 
@@ -792,7 +792,7 @@ Three cost rules. The station only simulates while a camera is within
 view): "a station nobody looks at costs nothing". Turn your back and it
 waits; look again and it carries on from where it was. (From the spot the
 game starts at it is 14 m behind you: before this rule it took 3.5 of the
-frame's 7.3 ms there, unseen.) `KKE_LAVA_UNSEEN=1`, or a VR headset,
+frame's 7.3 ms there, unseen.) `KHY_LAVA_UNSEEN=1`, or a VR headset,
 keeps it running whenever someone is near.
 
 It steps on its own thread, one fixed step behind the picture:
@@ -801,7 +801,7 @@ particles and the block's mesh, copied out), notes what is in the basin
 now and sends the thread off on the next step. The game's frame never
 waits for the lava unless a frame is shorter than a lava step. One step
 (1/60 s) later is not visible, and nothing else in the game reads the
-lava. With one worker thread, on the web, or with `KKE_LAVA_THREAD=0` it
+lava. With one worker thread, on the web, or with `KHY_LAVA_THREAD=0` it
 steps inside `fixedUpdate` as before.
 
 And the lava runs locally on every machine, not over the network: "what
@@ -811,7 +811,7 @@ it looks like isn't gameplay state".
 
 `dressCourse` loads [course_art.scene.json](course_art.scene.json) (copied
 to `bin/runtime/course/`) on the course itself at origin 0. It is a normal
-`kke.scene` file ([SceneFile.h](../../engine/include/kke/SceneFile.h)):
+`khy.scene` file ([SceneFile.h](../../engine/include/khy/SceneFile.h)):
 50 entries (8 of them grids) placing 37 POLYGON Nature and POLYGON Town
 assets, 108 instances in all. Collision per object: 26 `"box"`, 2
 `"mesh"` (the rock piles), 22 `"none"` (mountains, trees beyond the walls,
@@ -822,7 +822,7 @@ asset catalog, and if any is missing the log says which pack is needed and
 nothing is placed. The comment: "half the art would look like a bug".
 
 `findScenes` lists `assets/scenes/*.scene.json` (found by walking up from the
-working folder, or `KKE_SCENES_DIR`). The Scenes panel's Go button calls
+working folder, or `KHY_SCENES_DIR`). The Scenes panel's Go button calls
 `visitScene`, which loads the scene the first time at its own origin
 200 m along X per scene, adds a flat ground box if the file has one,
 teleports you to its spawn, and copies its sun, ambient and up to two
@@ -852,7 +852,7 @@ Hints are written with action names in braces, such as
 `InputModule::promptText`, which swaps each `{action}` for the button
 glyph of the device in use ([INPUT.md](../../docs/INPUT.md)).
 
-The pause menu is `kke::GameShellModule`'s ([GAME_SHELL.md](../../docs/GAME_SHELL.md)).
+The pause menu is `khy::GameShellModule`'s ([GAME_SHELL.md](../../docs/GAME_SHELL.md)).
 `buildPauseRows` adds the showcase's rows to it: Back to the start, the
 number of players on this screen, and the engine panels in developer
 builds. The shell pauses the `Application` only when not online, opens on
@@ -875,10 +875,10 @@ before, so split screen can be tried with no controllers at all.
 
 `updateLocalPlayers` steps each player's Locomotion and camera, animates
 them with the same `animate` function (no IK), then fills
-`Application::views()`: `kke::splitScreen(players, sideBySide)` gives the
+`Application::views()`: `khy::splitScreen(players, sideBySide)` gives the
 rectangles, player 1 uses the engine camera. With `m_overhead` a camera
 14 m above player 1 is added as a picture-in-picture
-(`kke::pictureInPicture`). Up to `kke::kMaxViews` (4) views are drawn;
+(`khy::pictureInPicture`). Up to `khy::kMaxViews` (4) views are drawn;
 each module's `render` runs once per view.
 
 Players 2 to 4 also shoot, push (along their own camera: `shoot(p.camera)`,
@@ -910,7 +910,7 @@ shared:
   remote player and feeds `animate` a `MotionInfo` rebuilt from their
   state (a jump is a Ground to Air change going up faster than 1 m/s).
 - **Events.** Shots, pushes and resets are game events serialised with
-  `serialize` template functions over `kke::net::WriteStream` /
+  `serialize` template functions over `khy::net::WriteStream` /
   `ReadStream` (one function per message for both directions). The host
   relays shots to everyone. A client's push is applied locally and sent to
   the host, which ignores it if the crate is more than 2 m from the pushed
@@ -935,7 +935,7 @@ shared:
 ### The stress test
 
 [StressTest.cpp](src/StressTest.cpp). The Performance panel button, or
-`KKE_STRESS_TEST=1` (which quits at the end). The same script on every
+`KHY_STRESS_TEST=1` (which quits at the end). The same script on every
 machine "so reports compare":
 
 | Time (s) | Phase | What runs |
@@ -949,9 +949,9 @@ machine "so reports compare":
 ("this measures the machine, not the player's cap"). A fixed random seed
 makes the rain the same every run. `stressShoot` computes a ballistic
 velocity that lands on the target at 18 m/s horizontal. Every frame a
-`kke::FrameStats::Frame` records frame, GPU and physics time and body
+`khy::FrameStats::Frame` records frame, GPU and physics time and body
 count. `finishStressTest` removes the rain, restores the settings, and
-writes a `kke::BenchmarkReport` (`stress_<time>_<host>.txt` and `.json`)
+writes a `khy::BenchmarkReport` (`stress_<time>_<host>.txt` and `.json`)
 with the system, the settings, the list of running modules and the peak
 memory. See [BENCHMARKS.md](../../docs/BENCHMARKS.md).
 
@@ -973,7 +973,7 @@ it changes. CMake copies two sets there:
   break-the-targets, a whole small game in one Lua file (see that game's
   README).
 
-The copy in `bin/runtime/scripts/` is what runs. Set `KKE_SCRIPTS_DIR` to the
+The copy in `bin/runtime/scripts/` is what runs. Set `KHY_SCRIPTS_DIR` to the
 source folder to edit live. API: [SCRIPTING.md](../../docs/SCRIPTING.md).
 
 ## Design decisions
@@ -984,7 +984,7 @@ source folder to edit live. API: [SCRIPTING.md](../../docs/SCRIPTING.md).
 - **Station positions live in one header.** The commit that added
   `Layout.h` moved them there "so the level, the stress test and the HUD
   agree".
-- **Nothing on the parkour lane is marked up.** `kke::Locomotion` reads
+- **Nothing on the parkour lane is marked up.** `khy::Locomotion` reads
   the shapes with its sensors. A game built on this works on any level
   geometry, including Synty scenes (the autopilot runs their trails),
   without tagging every ledge.
@@ -1054,23 +1054,23 @@ source folder to edit live. API: [SCRIPTING.md](../../docs/SCRIPTING.md).
 
 | Feature | Header / module | Doc |
 |---|---|---|
-| Module system, views, pause | [kke/Application.h](../../engine/include/kke/Application.h), [kke/Module.h](../../engine/include/kke/Module.h) | [HISTORY.md](../../docs/HISTORY.md) |
-| Jolt bodies, character controller, ray casts | [kke/RigidWorld.h](../../engine/include/kke/RigidWorld.h), `RigidBodyModule` | |
-| Character movement and parkour | [kke/Locomotion.h](../../engine/include/kke/Locomotion.h) | [MOVEMENT.md](../../docs/MOVEMENT.md) |
-| Camera spring arm | [kke/CameraRig.h](../../engine/include/kke/CameraRig.h) | |
-| Animation blending, retargeting, IK | [kke/Animator.h](../../engine/include/kke/Animator.h), [kke/AnimRig.h](../../engine/include/kke/AnimRig.h), `ModelModule` | [cookbook/animation.md](../../docs/cookbook/animation.md) |
-| Footstep sounds | [kke/Footsteps.h](../../engine/include/kke/Footsteps.h), `AudioModule` | [AUDIO.md](../../docs/AUDIO.md) |
-| Input actions, controllers, prompts | [kke/InputMap.h](../../engine/include/kke/InputMap.h), `InputModule` | [INPUT.md](../../docs/INPUT.md) |
+| Module system, views, pause | [khy/Application.h](../../engine/include/khy/Application.h), [khy/Module.h](../../engine/include/khy/Module.h) | [HISTORY.md](../../docs/HISTORY.md) |
+| Jolt bodies, character controller, ray casts | [khy/RigidWorld.h](../../engine/include/khy/RigidWorld.h), `RigidBodyModule` | |
+| Character movement and parkour | [khy/Locomotion.h](../../engine/include/khy/Locomotion.h) | [MOVEMENT.md](../../docs/MOVEMENT.md) |
+| Camera spring arm | [khy/CameraRig.h](../../engine/include/khy/CameraRig.h) | |
+| Animation blending, retargeting, IK | [khy/Animator.h](../../engine/include/khy/Animator.h), [khy/AnimRig.h](../../engine/include/khy/AnimRig.h), `ModelModule` | [cookbook/animation.md](../../docs/cookbook/animation.md) |
+| Footstep sounds | [khy/Footsteps.h](../../engine/include/khy/Footsteps.h), `AudioModule` | [AUDIO.md](../../docs/AUDIO.md) |
+| Input actions, controllers, prompts | [khy/InputMap.h](../../engine/include/khy/InputMap.h), `InputModule` | [INPUT.md](../../docs/INPUT.md) |
 | RmlUi HUD and menu | `UiModule` | |
-| FEMFX breakables | `PhysicsModule`, [kke/FracturePattern.h](../../engine/include/kke/FracturePattern.h) | |
-| FEMFX-Jolt bridge | `PhysicsBridgeModule`, [kke/PhysicsBridge.h](../../engine/include/kke/PhysicsBridge.h) | [PHYSICS_BRIDGE.md](../../docs/PHYSICS_BRIDGE.md) |
-| Buoyancy and waves | [kke/Buoyancy.h](../../engine/include/kke/Buoyancy.h), [kke/Ocean.h](../../engine/include/kke/Ocean.h), [kke/OceanRenderer.h](../../engine/include/kke/OceanRenderer.h) | |
-| Particle liquid and melting | [kke/ParticleFluid.h](../../engine/include/kke/ParticleFluid.h), [kke/MeltVolume.h](../../engine/include/kke/MeltVolume.h), [kke/FluidSurface.h](../../engine/include/kke/FluidSurface.h), [kke/SphereImpostors.h](../../engine/include/kke/SphereImpostors.h) | |
-| Split screen and picture-in-picture | [kke/Viewports.h](../../engine/include/kke/Viewports.h) | |
-| Networking, input replay, voice | `NetModule`, `VoiceModule`, [kke/net/](../../engine/include/kke/net) | [NETWORKING.md](../../docs/NETWORKING.md) |
-| Scene files and the asset catalog | [kke/SceneFile.h](../../engine/include/kke/SceneFile.h), [kke/SceneLoader.h](../../engine/include/kke/SceneLoader.h), [kke/AssetCatalog.h](../../engine/include/kke/AssetCatalog.h) | [SCENES.md](../../docs/SCENES.md) |
-| Frame stats and reports | [kke/FrameStats.h](../../engine/include/kke/FrameStats.h), [kke/BenchmarkReport.h](../../engine/include/kke/BenchmarkReport.h) | [BENCHMARKS.md](../../docs/BENCHMARKS.md) |
-| Resource budget | [kke/ResourceGovernor.h](../../engine/include/kke/ResourceGovernor.h), `SettingsModule` | |
+| FEMFX breakables | `PhysicsModule`, [khy/FracturePattern.h](../../engine/include/khy/FracturePattern.h) | |
+| FEMFX-Jolt bridge | `PhysicsBridgeModule`, [khy/PhysicsBridge.h](../../engine/include/khy/PhysicsBridge.h) | [PHYSICS_BRIDGE.md](../../docs/PHYSICS_BRIDGE.md) |
+| Buoyancy and waves | [khy/Buoyancy.h](../../engine/include/khy/Buoyancy.h), [khy/Ocean.h](../../engine/include/khy/Ocean.h), [khy/OceanRenderer.h](../../engine/include/khy/OceanRenderer.h) | |
+| Particle liquid and melting | [khy/ParticleFluid.h](../../engine/include/khy/ParticleFluid.h), [khy/MeltVolume.h](../../engine/include/khy/MeltVolume.h), [khy/FluidSurface.h](../../engine/include/khy/FluidSurface.h), [khy/SphereImpostors.h](../../engine/include/khy/SphereImpostors.h) | |
+| Split screen and picture-in-picture | [khy/Viewports.h](../../engine/include/khy/Viewports.h) | |
+| Networking, input replay, voice | `NetModule`, `VoiceModule`, [khy/net/](../../engine/include/khy/net) | [NETWORKING.md](../../docs/NETWORKING.md) |
+| Scene files and the asset catalog | [khy/SceneFile.h](../../engine/include/khy/SceneFile.h), [khy/SceneLoader.h](../../engine/include/khy/SceneLoader.h), [khy/AssetCatalog.h](../../engine/include/khy/AssetCatalog.h) | [SCENES.md](../../docs/SCENES.md) |
+| Frame stats and reports | [khy/FrameStats.h](../../engine/include/khy/FrameStats.h), [khy/BenchmarkReport.h](../../engine/include/khy/BenchmarkReport.h) | [BENCHMARKS.md](../../docs/BENCHMARKS.md) |
+| Resource budget | [khy/ResourceGovernor.h](../../engine/include/khy/ResourceGovernor.h), `SettingsModule` | |
 | Lua scripting | `ScriptModule` | [SCRIPTING.md](../../docs/SCRIPTING.md) |
 | Moods (sky, fog, ambience) | `Application::setMood` | [MOODS.md](../../docs/MOODS.md) |
 
@@ -1120,7 +1120,7 @@ Synty packs are never committed. Get them with `tools/fetch_assets.sh`
 3. **Put your level's positions in a `Layout.h`** before you build
    anything, so the level, HUD and any scripted tests read one place.
 4. **Build the level.** Start with `addStaticBox` for blockout, then move
-   to a scene file ([SCENES.md](../../docs/SCENES.md)) and `kke::loadScene`
+   to a scene file ([SCENES.md](../../docs/SCENES.md)) and `khy::loadScene`
    when you have art, like `dressCourse` and `visitScene` do.
 5. **Keep the player chain**: input map to `Locomotion::Input` (camera
    relative), `Locomotion::update`, `animate`, `applyIk`, `CameraRig`.
@@ -1136,7 +1136,7 @@ Synty packs are never committed. Get them with `tools/fetch_assets.sh`
    local.
 9. **Give every cost a switch.** Simulate stations only when watched,
    batch many small objects into one mesh.
-10. **Check it**: `KKE_SKIP_INTRO=1 ./games/my_game`, then read the log for
+10. **Check it**: `KHY_SKIP_INTRO=1 ./games/my_game`, then read the log for
     warnings. For a Lua game, `tools/check_game`. Read
     [MOVEMENT.md](../../docs/MOVEMENT.md),
     [NETWORKING.md](../../docs/NETWORKING.md) and
@@ -1171,12 +1171,12 @@ Pitfalls the code shows:
 | [SplitScreen.cpp](src/SplitScreen.cpp) | Local players 2-4, controller assignment, views, the overhead view |
 | [StressTest.cpp](src/StressTest.cpp) | The 36 s stress test and its report |
 | [Guns.cpp](src/Guns.cpp) | Guns, grenades, explosions: firing, hits, recorded sounds (sound library), effects, aiming arms |
-| [Online.cpp](src/Online.cpp), [NetEvents.h](src/NetEvents.h) | Spawned props and carrying online: the host makes what guests spawn, carries what they lift; the game's event messages; the `KKE_DEMO_ONLINE` run |
-| [Parkour.cpp](src/Parkour.cpp) | The parkour park's seven sections, the HUD's name for each, the `KKE_DEMO_PARKOUR` run |
-| [Weather.cpp](src/Weather.cpp) | The pause menu's Weather and Mist rows, the ground mist and what pushes and gusts it, Lua's `player.*`, the `KKE_DEMO_MIST` run |
-| [Nature.cpp](src/Nature.cpp) | The nature park (trees, undergrowth, grass, wind), chopping trees and splitting logs, picking flowers, the snow field and its footprints, the `KKE_DEMO_NATURE` run |
-| [Vehicles.cpp](src/Vehicles.cpp) | The race track (oval, kerbs, cones, jump), three cars, the plane and its crash, getting in and out, the chase camera, lap times, the engine sound, the `KKE_DEMO_DRIVE` run |
-| [Range.cpp](src/Range.cpp) | The firing range: bench, plates, barrels, crates, dummies, FEMFX glass and walls, the `KKE_DEMO_GUNS` run |
+| [Online.cpp](src/Online.cpp), [NetEvents.h](src/NetEvents.h) | Spawned props and carrying online: the host makes what guests spawn, carries what they lift; the game's event messages; the `KHY_DEMO_ONLINE` run |
+| [Parkour.cpp](src/Parkour.cpp) | The parkour park's seven sections, the HUD's name for each, the `KHY_DEMO_PARKOUR` run |
+| [Weather.cpp](src/Weather.cpp) | The pause menu's Weather and Mist rows, the ground mist and what pushes and gusts it, Lua's `player.*`, the `KHY_DEMO_MIST` run |
+| [Nature.cpp](src/Nature.cpp) | The nature park (trees, undergrowth, grass, wind), chopping trees and splitting logs, picking flowers, the snow field and its footprints, the `KHY_DEMO_NATURE` run |
+| [Vehicles.cpp](src/Vehicles.cpp) | The race track (oval, kerbs, cones, jump), three cars, the plane and its crash, getting in and out, the chase camera, lap times, the engine sound, the `KHY_DEMO_DRIVE` run |
+| [Range.cpp](src/Range.cpp) | The firing range: bench, plates, barrels, crates, dummies, FEMFX glass and walls, the `KHY_DEMO_GUNS` run |
 | [Hud.cpp](src/Hud.cpp) | RmlUi data model, HUD updates, the pause menu's rows |
 | [Layout.h](src/Layout.h) | Station positions |
 | [course_art.scene.json](course_art.scene.json) | Synty art placed around the stations |

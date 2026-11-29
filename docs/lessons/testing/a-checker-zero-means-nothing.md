@@ -38,7 +38,7 @@ Count what reaches a `VK_EXT_debug_utils` callback (`pMessageIdName` contains `S
 **Result (tested 2026-11-08, kk-engine `tools/sync_canary`).**
 - Cloud, lavapipe, layer 1.3.275: no layer gave 0 hazards, exit 1 (correct: nothing ran). Layer plus settings file gave 1. With the barrier, 0. Forced on from code, 1. A missing driver exited 2 cleanly.
 - Kees's PC, RX 9070 XT, layer 1.4.363: the same four results. So the crowd demo's 0 hazards there were real, and the cloud's 45 most likely came from the older layer checking that one render-pass case more strictly. The fix is still worth applying, because the spec requires it.
-- The same idea caught a second blind spot. The CI demo runs only ever used Vulkan, so the crowd demo's crash on the GL fallback went unseen until someone ran it with no Vulkan driver. One more loop with `KKE_RENDERER=gl` now covers all 29 demos.
+- The same idea caught a second blind spot. The CI demo runs only ever used Vulkan, so the crowd demo's crash on the GL fallback went unseen until someone ran it with no Vulkan driver. One more loop with `KHY_RENDERER=gl` now covers all 29 demos.
 
 **Rule.** For any check whose silence you rely on (validators, linters, sanitizers, test filters), keep one input that must fail, and run it wherever the check runs.
 

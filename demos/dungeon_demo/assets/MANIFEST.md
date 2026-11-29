@@ -38,7 +38,7 @@ Made by `tools/project/gather_assets.py`.
 - `branding/banner.png` (1738.9 KB)
 - `unity-store/RayFire for Unity - Obsolete/Assets/RayFire/Tutorial/Fbx/bend.FBX` (16.3 KB)
 - `sprites/kenney_scribble/kenney_scribble-platformer-expansion_1.0/PNG/Default/block.png` (0.5 KB)
-- `unity-store/FREE Low Poly Human - RPG Character/kke-baked/Body.png` (0.1 KB)
+- `unity-store/FREE Low Poly Human - RPG Character/khy-baked/Body.png` (0.1 KB)
 - `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Particles/Textures/bubble.png` (9.5 KB)
 - `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Materials & Textures/UI/Button.png` (15.2 KB)
 - `sprites/kenney_scribble/kenney_scribble-dungeons/PNG/Double (128px)/campfire.png` (3.0 KB)
@@ -48,7 +48,7 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_City_Characters/Textures/Polygon_City_Characters_Texture_01_A.png` (114.6 KB)
 - `sprites/kenney_scribble/kenney_scribble-dungeons/PNG/Double (128px)/chest.png` (1.7 KB)
 - `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Meshes/Crate.fbx` (82.3 KB)
-- `unity-store/Animal Controller Malbers Character Controller/kke-baked/WeaponMat.png` (0.5 KB)
+- `unity-store/Animal Controller Malbers Character Controller/khy-baked/WeaponMat.png` (0.5 KB)
 - `unity-store/Undead Survivor Assets Pack/Assets/Undead Survivor/Audio/Dead.wav` (13.6 KB)
 - `models/door_leaf.obj` (0.4 KB)
 - `synty/POLYGON_Scifi_Space/Textures/FX_Textures/Explosion.png` (336.7 KB)
@@ -72,7 +72,7 @@ Made by `tools/project/gather_assets.py`.
 
 ## Named but not found (0)
 
-Made at run time, downloaded by `kke_assets`, or in a pack this machine doesn't have.
+Made at run time, downloaded by `khy_assets`, or in a pack this machine doesn't have.
 
 
 ## Guessed: a name in more than one pack (1)

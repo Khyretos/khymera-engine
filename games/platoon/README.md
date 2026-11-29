@@ -11,14 +11,14 @@ This demo is the starting point for real-time strategy and squad games:
 anything where the player selects units and tells them what to do instead
 of steering them. It shows how the pieces split:
 
-- **Orders**: the engine's command layer (`kke/Orders.h`,
+- **Orders**: the engine's command layer (`khy/Orders.h`,
   [docs/COMMANDS.md](../../docs/COMMANDS.md)): selection, formations with
   slots matched to soldiers so paths do not cross, queues, and the same
   `order.*` Lua and nodes every game has.
 - **Brains**: every soldier on both sides is an agent of the AI core
-  (`kke/ai/AiWorld.h`, [docs/AI.md](../../docs/AI.md)), one `soldier`
+  (`khy/ai/AiWorld.h`, [docs/AI.md](../../docs/AI.md)), one `soldier`
   species with the team deciding who is an enemy. Orders reach it through
-  `kke::AiOrderBridge`.
+  `khy::AiOrderBridge`.
 - **This game's layer**: cover spots behind the crates and barriers, and
   the shots. The AI says who fires at whom; the game rolls the hit (line of
   sight and cover count) and deals the damage.
@@ -37,17 +37,17 @@ cd build/bin && ./games/platoon
 ```
 
 The executable is `platoon` ([CMakeLists.txt](CMakeLists.txt)). The root
-`CMakeLists.txt` only builds it when `KKE_ENABLE_JOLT` and
+`CMakeLists.txt` only builds it when `KHY_ENABLE_JOLT` and
 `ENGINE_ENABLE_LUA` are both on (both default to ON).
 
 | Variable | Effect |
 |---|---|
-| `KKE_SKIP_INTRO=1` | skip the logo intro |
-| `KKE_ASSETS_DIR=/path/to/packs` | where the packs are (default `assets/synty/`; `KKE_SYNTY_DIR` also works) |
-| `KKE_ANIMATIONS_DIR=/path` | where `UAL1_Standard.fbx` is (default `assets/animations/`) |
-| `KKE_PLATOON_DEMO_LOOP=1` | with `KKE_PLATOON_DEMO=1`: everyone is put back at the start and the assault plays again instead of quitting (for the profiling window) |
-| `KKE_PLATOON_DEMO=1` | plays a whole assault by itself, logs it, then quits (after 150 s at most unless `KKE_PLATOON_QUIT` says otherwise) |
-| `KKE_PLATOON_QUIT=60` | quits after 60 seconds |
+| `KHY_SKIP_INTRO=1` | skip the logo intro |
+| `KHY_ASSETS_DIR=/path/to/packs` | where the packs are (default `assets/synty/`; `KHY_SYNTY_DIR` also works) |
+| `KHY_ANIMATIONS_DIR=/path` | where `UAL1_Standard.fbx` is (default `assets/animations/`) |
+| `KHY_PLATOON_DEMO_LOOP=1` | with `KHY_PLATOON_DEMO=1`: everyone is put back at the start and the assault plays again instead of quitting (for the profiling window) |
+| `KHY_PLATOON_DEMO=1` | plays a whole assault by itself, logs it, then quits (after 150 s at most unless `KHY_PLATOON_QUIT` says otherwise) |
+| `KHY_PLATOON_QUIT=60` | quits after 60 seconds |
 
 ## Controls
 
@@ -80,13 +80,13 @@ The executable is `platoon` ([CMakeLists.txt](CMakeLists.txt)). The root
 | Quit | Esc, then Quit | Start, then Quit | none |
 
 What the context order does depends on what is under the pointer
-(`kke::contextOrder`): an enemy is Attack (Focus fire with the force
+(`khy::contextOrder`): an enemy is Attack (Focus fire with the force
 modifier), one of your soldiers is Follow them, the ground is Go there
 (Hold there with the force modifier). Soldiers never fetch.
 
 The HUD bar buttons are clickable with the mouse and tappable; a
 controller reaches the same orders through its buttons, the wheel and the
-menu (`kke::DemoPanelModule`, right side, folded until Start, F3 or Esc
+menu (`khy::DemoPanelModule`, right side, folded until Start, F3 or Esc
 opens it). All game actions are rebindable and saved to
 `platoon_input.json`; storing a group uses `cmd.force` (Ctrl, LT) as the
 modifier. Esc opens the menu rather than quitting; its Quit row ends the
@@ -143,7 +143,7 @@ Each frame `PlatoonModule::update` (with `dt` clamped to 0.05 s):
 1. `m_cmd.update(...)` turns input into a `Frame`: click, drag-box, context
    order, wheel pick, force and queue modifiers.
 2. Clicks select or order (`click`), a finished box selects your soldiers
-   inside it (`kke::unitsInRect`), context orders and wheel picks become
+   inside it (`khy::unitsInRect`), context orders and wheel picks become
    orders, and the `rts.*` keys run while the wheel is closed.
 3. `runDemo` in self-play.
 4. New board orders are marked running, `m_ai.update(dt)` runs, and its
@@ -154,7 +154,7 @@ Each frame `PlatoonModule::update` (with `dt` clamped to 0.05 s):
 ### Soldiers: one species, two teams
 
 ```cpp
-kke::ai::Species s;
+khy::ai::Species s;
 s.id = "soldier";
 s.walkSpeed = 1.6f;
 s.runSpeed = 4.2f;
@@ -199,12 +199,12 @@ steers clear of them.
 
 ### Giving orders
 
-`give()` makes one `kke::Order` for the whole selection, with the current
+`give()` makes one `khy::Order` for the whole selection, with the current
 formation and 2.2 m spacing. When there is a point more than 1 m from the
 squad's centre, it sets `yawDegrees` so the formation faces the way they
 travel. Regroup with no point gathers in a circle around the first
 selected soldier. `m_board.issue` then hands each soldier its slot; the
-board uses the Hungarian method (`kke::assignSlots`) so the total walk is
+board uses the Hungarian method (`khy::assignSlots`) so the total walk is
 the least and paths rarely cross.
 
 `takeCover()` is this game's own order. It takes the free spots (nobody
@@ -219,7 +219,7 @@ it there:
 
 ```cpp
 if (Soldier* s = soldier(unit);
-    s && s->covering && !(o.kind == kke::OrderKind::Stay && o.hasPoint && glm::length(o.point - s->coverPos) < 0.1f))
+    s && s->covering && !(o.kind == khy::OrderKind::Stay && o.hasPoint && glm::length(o.point - s->coverPos) < 0.1f))
     s->covering = false;
 ```
 
@@ -233,11 +233,11 @@ the next click or tap on an enemy is the target.
 
 - `screenUnits()` projects every living soldier's chest point to the screen.
 - `pick()` finds the soldier within 34 pixels of the pointer
-  (`kke::unitNear`, "a finger's width"), else the ground point under it.
+  (`khy::unitNear`, "a finger's width"), else the ground point under it.
 - `click()` selects (Shift or touch toggles), clears on empty ground, or,
   for a finger with soldiers selected, gives the context order (a finger has
   no right button).
-- `kke::Selection` stores and recalls groups.
+- `khy::Selection` stores and recalls groups.
 
 ### The fight
 
@@ -295,7 +295,7 @@ and a hint line for controller or mouse. See the
 
 ### Lua
 
-`PlatoonModule` is a `kke::IOrderHost` whose `selected()` is the current
+`PlatoonModule` is a `khy::IOrderHost` whose `selected()` is the current
 selection, so `order.*` in Lua acts on whoever you have selected.
 [scripts/platoon.lua](scripts/platoon.lua) prints when a soldier reaches
 its spot and every focus-fire order:
@@ -308,7 +308,7 @@ end)
 
 ### Self-play
 
-`KKE_PLATOON_DEMO=1` runs `runDemo` with the camera following the squad:
+`KHY_PLATOON_DEMO=1` runs `runDemo` with the camera following the squad:
 everyone moves to (0, 0, 13) in a wedge and the log reports the closest
 two soldiers' distance; everyone takes cover and, once all are in or after 9 s, the log counts
 who is behind cover; Alpha 1 alone attacks the nearest enemy; after 6 s
@@ -370,21 +370,21 @@ result and quit.
 
 | Feature | Header / module | Doc |
 |---|---|---|
-| Orders, selection, formations, context orders, groups | `kke/Orders.h` | [COMMANDS.md](../../docs/COMMANDS.md) |
-| Orders to AI | `kke/OrderBridge.h` | [COMMANDS.md](../../docs/COMMANDS.md) |
-| `order.*` in Lua | `kke/OrderScript.h`, `kke/modules/ScriptModule.h` | [COMMANDS.md](../../docs/COMMANDS.md), [SCRIPTING.md](../../docs/SCRIPTING.md) |
-| AI core (species, teams, Hold, Attack events, line of sight, obstacles) | `kke/ai/AiWorld.h` | [AI.md](../../docs/AI.md) |
-| Ray casts for line of sight and colliders (Jolt) | `kke/RigidWorld.h`, `kke/modules/RigidBodyModule.h` | |
-| Picking rays | `kke/Picking.h` | |
-| Rebindable input, button prompts | `kke/modules/InputModule.h`, `kke/ButtonPrompts.h` | [INPUT.md](../../docs/INPUT.md) |
-| RmlUi HUD | `kke/modules/UiModule.h` via the command kit | |
+| Orders, selection, formations, context orders, groups | `khy/Orders.h` | [COMMANDS.md](../../docs/COMMANDS.md) |
+| Orders to AI | `khy/OrderBridge.h` | [COMMANDS.md](../../docs/COMMANDS.md) |
+| `order.*` in Lua | `khy/OrderScript.h`, `khy/modules/ScriptModule.h` | [COMMANDS.md](../../docs/COMMANDS.md), [SCRIPTING.md](../../docs/SCRIPTING.md) |
+| AI core (species, teams, Hold, Attack events, line of sight, obstacles) | `khy/ai/AiWorld.h` | [AI.md](../../docs/AI.md) |
+| Ray casts for line of sight and colliders (Jolt) | `khy/RigidWorld.h`, `khy/modules/RigidBodyModule.h` | |
+| Picking rays | `khy/Picking.h` | |
+| Rebindable input, button prompts | `khy/modules/InputModule.h`, `khy/ButtonPrompts.h` | [INPUT.md](../../docs/INPUT.md) |
+| RmlUi HUD | `khy/modules/UiModule.h` via the command kit | |
 | Moods | `Application::setMood` | [MOODS.md](../../docs/MOODS.md) |
-| Debug boxes (rings, bars, tracers) | `DynamicMeshRenderer` (`kke/SphereImpostors.h`) | |
+| Debug boxes (rings, bars, tracers) | `DynamicMeshRenderer` (`khy/SphereImpostors.h`) | |
 
 ## Assets
 
 Not in the repository unless marked. Put packs in `assets/synty/` or set
-`KKE_ASSETS_DIR`; `tools/fetch_assets.sh POLYGON_Prototype` downloads the
+`KHY_ASSETS_DIR`; `tools/fetch_assets.sh POLYGON_Prototype` downloads the
 Synty pack from the owner's share.
 
 | Pack | Files | If missing |
@@ -401,9 +401,9 @@ The clips used from the mannequin are `Pistol_Shoot`, `Pistol_Idle_Loop`,
 
 1. Copy `games/platoon` to `games/<your_game>`. Rename the executable, the
    namespace and `PlatoonModule`, and give `game.json` a new id. Keep
-   `kke_command_kit` and `command_kit_game(<target>)` in `CMakeLists.txt`,
+   `khy_command_kit` and `command_kit_game(<target>)` in `CMakeLists.txt`,
    and add the folder to the root `CMakeLists.txt` inside the
-   `KKE_ENABLE_JOLT AND ENGINE_ENABLE_LUA` block.
+   `KHY_ENABLE_JOLT AND ENGINE_ENABLE_LUA` block.
 2. Define your unit species (or several). Clear the needs for units that
    should not eat or sleep, and set teams with `setTeam`.
 3. Set `m_ai.lineOfSight` to a real ray cast against your level.
@@ -417,7 +417,7 @@ The clips used from the mannequin are `Pistol_Shoot`, `Pistol_Idle_Loop`,
    button bar (`Button`, `setButtons`) together with the `rts.*` actions.
 7. Put reactions in Lua with `hook.Add("Ordered", ...)` and
    `hook.Add("OrderDone", ...)`.
-8. Keep a `KKE_<GAME>_DEMO` self-play like `runDemo`: it is how you check a
+8. Keep a `KHY_<GAME>_DEMO` self-play like `runDemo`: it is how you check a
    change to the rules without playing by hand.
 
 Pitfalls the code shows:
@@ -426,7 +426,7 @@ Pitfalls the code shows:
   `takeEvents()` call; a second call returns nothing.
 - Mark new orders running (`m_board.markRunning`) before the AI update.
 - A formation faces `yawDegrees` in the camera's convention (0 = -Z, see
-  `kke::yawForward`), while AI yaws are 0 = +Z.
+  `khy::yawForward`), while AI yaws are 0 = +Z.
 - A ray at ankle height hits the ground; `clearShot` ignores hits below
   2 cm for that reason.
 
@@ -435,7 +435,7 @@ Pitfalls the code shows:
 | File | What is in it |
 |---|---|
 | [main.cpp](src/main.cpp) | the app, the mood, the module list, where scripts load from |
-| [PlatoonModule.h](src/PlatoonModule.h) | the module (also a `kke::IOrderHost`), soldier, cover spot and tracer structs |
+| [PlatoonModule.h](src/PlatoonModule.h) | the module (also a `khy::IOrderHost`), soldier, cover spot and tracer structs |
 | [PlatoonModule.cpp](src/PlatoonModule.cpp) | input, field and cover, species and soldiers, orders, selection and picking, shots, camera, bodies, HUD, self-play |
 | [scripts/platoon.lua](scripts/platoon.lua) | Lua reactions to orders |
 | [CMakeLists.txt](CMakeLists.txt) | the `platoon` executable, script and `game.json` copies, `command_kit_game` |

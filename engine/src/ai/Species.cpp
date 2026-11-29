@@ -1,6 +1,6 @@
-#include "kke/ai/AiWorld.h"
+#include "khy/ai/AiWorld.h"
 
-#include "kke/DataFile.h"
+#include "khy/DataFile.h"
 
 #include <nlohmann/json.hpp>
 
@@ -8,7 +8,7 @@
 #include <cctype>
 #include <cmath>
 
-namespace kke::ai {
+namespace khy::ai {
 
 namespace {
 
@@ -412,7 +412,7 @@ template <typename T>
 void get(const nlohmann::json& j, const char* key, T& out) {
     auto it = j.find(key);
     if (it == j.end() || it->is_null()) return;
-    // Numbers in any spelling: YAML keeps "0.900000", "9e-1" or "-.5" as text (kke/DataFile.h, task 160).
+    // Numbers in any spelling: YAML keeps "0.900000", "9e-1" or "-.5" as text (khy/DataFile.h, task 160).
     if constexpr (std::is_arithmetic_v<T> && !std::is_same_v<T, bool>) out = datafile::as<T>(*it);
     else out = it->get<T>();
 }
@@ -823,4 +823,4 @@ nlohmann::json speciesToJson(const Species& s) {
     return j;
 }
 
-} // namespace kke::ai
+} // namespace khy::ai

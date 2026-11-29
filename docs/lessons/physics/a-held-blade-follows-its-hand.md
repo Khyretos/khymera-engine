@@ -18,7 +18,7 @@ settings:
     does: "FEMFX CG iterations for the blade; 300 default. 60 (FEMFX's default) trails the hand; 2000 follows exactly at ~3x the cost."
   - name: LabOptions::followHeld / followFlesh
     does: "Share of the driver's change of motion given to the free vertices at once: 1 for held items (bend only from contacts), 0.7 for flesh (keeps some wobble)."
-proof: [tests/test_soft_body_lab.cpp (SoftBodyLabScene.TheHeldBladeFollowsItsHandInsteadOfTrailingLikeARope), "kke_physics_lab bodycase shield (the bend it prints)"]
+proof: [tests/test_soft_body_lab.cpp (SoftBodyLabScene.TheHeldBladeFollowsItsHandInsteadOfTrailingLikeARope), "khy_physics_lab bodycase shield (the bend it prints)"]
 related: [physics/a-kinematic-hand-is-not-infinitely-strong, performance/soft-bodies-wake-only-where-hit]
 ---
 

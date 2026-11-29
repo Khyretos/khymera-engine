@@ -1,5 +1,5 @@
-#include "kke/Isolation.h"
-#include "kke/ClothEdits.h"
+#include "khy/Isolation.h"
+#include "khy/ClothEdits.h"
 
 #include <nlohmann/json.hpp>
 
@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 ClothTune clothTuneOf(const ClothDesc& desc) {
     ClothTune t;
@@ -155,7 +155,7 @@ bool ClothEdits::load(const std::filesystem::path& file, std::string* error) {
 bool ClothEdits::save(const std::filesystem::path& file, std::string* error) const {
     const std::filesystem::path tmp = file.string() + ".tmp";
     {
-        kke::isolation::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+        khy::isolation::ofstream out(tmp, std::ios::binary | std::ios::trunc);
         if (!out) {
             if (error) *error = "can't write " + tmp.string();
             return false;
@@ -167,7 +167,7 @@ bool ClothEdits::save(const std::filesystem::path& file, std::string* error) con
         }
     }
     std::error_code ec;
-    kke::isolation::rename(tmp, file, ec); // whole or not at all
+    khy::isolation::rename(tmp, file, ec); // whole or not at all
     if (ec) {
         if (error) *error = "can't replace " + file.string() + ": " + ec.message();
         return false;
@@ -195,7 +195,7 @@ std::string vecCpp(const glm::vec3& v) { return "{ " + num(v.x) + ", " + num(v.y
 } // namespace
 
 std::string clothTuneCpp(const ClothTune& tune, const std::string& desc) {
-    std::string out = desc + ".fabric = kke::clothFabric(\"" + tune.fabric.name + "\");\n";
+    std::string out = desc + ".fabric = khy::clothFabric(\"" + tune.fabric.name + "\");\n";
     Fabric preset = clothFabric(tune.fabric.name);
     Fabric now = tune.fabric;
     std::vector<float> was;
@@ -216,4 +216,4 @@ std::string clothTuneCpp(const ClothTune& tune, const std::string& desc) {
     return out;
 }
 
-} // namespace kke
+} // namespace khy

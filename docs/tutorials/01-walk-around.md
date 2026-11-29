@@ -10,10 +10,10 @@ You'll learn how the player moves, tune it, and grow the level around it.
    the input map (not keys: players can rebind them, and a controller
    drives the same actions),
 2. turns them into a wish, "go this way, this fast, and go up now", for
-   **`kke::Locomotion`**, which decides what that means where the
+   **`khy::Locomotion`**, which decides what that means where the
    character stands: a jump in the open, a vault in front of a hip-high
    fence, a climb in front of a ledge ([Movement](../MOVEMENT.md)),
-3. moves the **`kke::CameraRig`** after it. The camera asks the physics
+3. moves the **`khy::CameraRig`** after it. The camera asks the physics
    world what is in the way, so it never ends up inside a wall.
 
 The level is built by `scripts/game.lua` with `physics.box`: a static box
@@ -34,7 +34,7 @@ move.airAcceleration = 8.0f; // more steering in the air (default 5)
 
 Rebuild (`cmake --build build`) and run. Try the fence and the block
 again: a faster run reaches further before the vault. All the settings,
-with their defaults, are in `engine/include/kke/Locomotion.h`.
+with their defaults, are in `engine/include/khy/Locomotion.h`.
 
 The camera has its own: `m_rig.settings.armLength` (distance behind the
 character, 3.5 m), `shoulderOffset` and `fovDegrees`.

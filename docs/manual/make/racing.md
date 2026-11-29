@@ -4,7 +4,7 @@
 
 *Racing* (`games/racing/`). Jolt vehicle physics with tyres, damage, bump drafting and five race types.
 
-Run it: `cd build/bin && ./kke game racing`. The page that describes the game: [racing](../../demos/racing.md).
+Run it: `cd build/bin && ./khy game racing`. The page that describes the game: [racing](../../demos/racing.md).
 
 ## Do this
 
@@ -18,7 +18,7 @@ Run it: `cd build/bin && ./kke game racing`. The page that describes the game: [
 - Engine modules (from its `game.json`): `Settings`, `Input`, `RigidBodies`, `Models`, `UI`, `Audio`, `Lobby`, `Network`, `Racing`, `Stats`, `GameShell`, `Physics`.
 - Screens (RML/RCSS): `ui/racing_hud.rml`.
 - 38 files in the folder; C++ of its own besides `main.cpp`.
-- C++ headers worth reading: `kke/Vehicle.h`, `kke/Tyre.h`, `kke/Viewports.h` ([all headers](../reference/cpp-api.md)).
+- C++ headers worth reading: `khy/Vehicle.h`, `khy/Tyre.h`, `khy/Viewports.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [VEHICLES.md](../../VEHICLES.md), [DETERMINISM.md](../../DETERMINISM.md), [LOBBY.md](../../LOBBY.md), [NETWORKING.md](../../NETWORKING.md), [SERVER_HOSTING.md](../../SERVER_HOSTING.md).
 
 All the recipes: [make this kind of game](index.md). The project layout and how a demo is put together: [projects](../projects.md), [anatomy of a demo](../demo-anatomy.md).

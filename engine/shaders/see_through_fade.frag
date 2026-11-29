@@ -21,7 +21,7 @@ layout(set = 2, binding = 0) uniform sampler2D albedoTexture;
 #include "camera_cutout.glsl"
 
 void main() {
-    // the see-through mark (kke::Lighting::kSeeThroughMark) comes off the metallic
+    // the see-through mark (khy::Lighting::kSeeThroughMark) comes off the metallic
     vec2 metallicRoughness = fragMetallicRoughness.x > 1.5 ? fragMetallicRoughness - vec2(2.0, 0.0) : fragMetallicRoughness;
     float cover = cameraCutoutCover(fragPosWorld);
     if (cover >= kCutoutOpaque || cover <= 0.0) discard; // drawn opaque already, or gone

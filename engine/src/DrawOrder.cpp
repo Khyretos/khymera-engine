@@ -1,9 +1,9 @@
-#include "kke/DrawOrder.h"
+#include "khy/DrawOrder.h"
 
 #include <algorithm>
 #include <numeric>
 
-namespace kke {
+namespace khy {
 
 std::vector<uint32_t> frontToBackOrder(const std::vector<glm::vec3>& positions, const glm::vec3& eye) {
     std::vector<float> dist(positions.size());
@@ -17,4 +17,4 @@ std::vector<uint32_t> frontToBackOrder(const std::vector<glm::vec3>& positions, 
     return order;
 }
 
-} // namespace kke
+} // namespace khy

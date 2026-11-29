@@ -1,4 +1,4 @@
-#include "kke/VulkanLibrary.h"
+#include "khy/VulkanLibrary.h"
 
 #include <filesystem>
 
@@ -6,7 +6,7 @@
 #include <TargetConditionals.h>
 #endif
 
-namespace kke {
+namespace khy {
 
 std::vector<std::string> vulkanLibraryCandidates(const std::string& basePath, const std::string& override, VulkanLibraryPlatform platform) {
     if (!override.empty()) return { override };
@@ -50,4 +50,4 @@ VulkanLibraryPlatform vulkanLibraryPlatform() {
 #endif
 }
 
-} // namespace kke
+} // namespace khy

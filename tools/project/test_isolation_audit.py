@@ -43,7 +43,7 @@ class AuditTimeouts(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             tb = self.build(tmp)
             def slow(cmd, **kw):
-                report = Path(kw["env"]["KKE_ISOLATE_AUDIT"])
+                report = Path(kw["env"]["KHY_ISOLATE_AUDIT"])
                 report.write_text("/somewhere/else/a.rml\n")
                 raise subprocess.TimeoutExpired(cmd, 1)
             with mock.patch.object(ia.subprocess, "run", slow):

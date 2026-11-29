@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 // The two volumes with all their mips, back to back, ready to upload: the CPU half
 // (about half a second on all cores), so it runs on a worker thread while a level loads.
@@ -15,4 +15,4 @@ struct CloudNoiseData {
 };
 CloudNoiseData makeCloudNoiseData();
 
-} // namespace kke
+} // namespace khy

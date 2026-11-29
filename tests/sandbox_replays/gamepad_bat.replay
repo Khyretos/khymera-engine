@@ -1,5 +1,5 @@
 # Play mode with only a gamepad: a person from the palette, the bat, a swing.
-# KKE_MAIN_MENU=0 KKE_SANDBOX_REPLAY=tests/sandbox_replays/gamepad_bat.replay ./sandbox
+# KHY_MAIN_MENU=0 KHY_SANDBOX_REPLAY=tests/sandbox_replays/gamepad_bat.replay ./sandbox
 # (times assume the asset scan has finished; start it with the packs cached)
 1.0 pad attach
 2.0 pad button rb 1

@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Orders (kke/Orders.h, docs/COMMANDS.md): what a player tells squad mates, units or pets to do.
+--- Orders (khy/Orders.h, docs/COMMANDS.md): what a player tells squad mates, units or pets to do.
 --- Each order goes to one unit, a list, or whoever is selected; a group moves in formation. The
 --- hooks Ordered and OrderDone follow every order, from the player, a script or a node graph. Up
 --- to 256 units in one order.

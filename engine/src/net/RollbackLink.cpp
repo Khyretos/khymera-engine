@@ -1,16 +1,16 @@
-#include "kke/net/RollbackLink.h"
+#include "khy/net/RollbackLink.h"
 
-#include "kke/Index.h"
+#include "khy/Index.h"
 
 #include <algorithm>
 #include <utility>
 
-namespace kke::net {
+namespace khy::net {
 
 namespace {
 
 // The first byte of every message. Rollback packets themselves start with
-// kke::RollbackSession's own magic ('R') and go unreliable, as they are.
+// khy::RollbackSession's own magic ('R') and go unreliable, as they are.
 enum Msg : uint8_t {
     kHello = 1,   // guest -> host: protocol, game, version, spectate?, name
     kWelcome,     // host -> guest: seat (255 = spectator) and the match's rollback settings
@@ -581,4 +581,4 @@ void RollbackLink::sendPackets() {
     }
 }
 
-} // namespace kke::net
+} // namespace khy::net

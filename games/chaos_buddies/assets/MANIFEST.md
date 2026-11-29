@@ -22,7 +22,7 @@ Made by `tools/project/gather_assets.py`.
 - `animations/UAL2.fbx` (68737.8 KB)
 - `animations/UAL2_RM.fbx` (68806.8 KB)
 - `animations/UAL1_Standard.fbx` (23197.9 KB)
-- `unity-store/FREE Low Poly Human - RPG Character/kke-baked/Body.png` (0.1 KB)
+- `unity-store/FREE Low Poly Human - RPG Character/khy-baked/Body.png` (0.1 KB)
 - `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Audio/Collect.wav` (108.5 KB)
 - `unity-store/RayFire for Unity - Obsolete/Assets/RayFire/Tutorial/Fbx/column.FBX` (72.1 KB)
 - `sounds/Classic Arcade SFX Complete/Classic Arcade SFX Complete/Explosions/Explosion.wav` (65.1 KB)
@@ -38,5 +38,5 @@ Made by `tools/project/gather_assets.py`.
 
 ## Named but not found (0)
 
-Made at run time, downloaded by `kke_assets`, or in a pack this machine doesn't have.
+Made at run time, downloaded by `khy_assets`, or in a pack this machine doesn't have.
 

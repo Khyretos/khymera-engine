@@ -4,13 +4,13 @@
 #include "PlayerBody.h"
 #include "PlayerModule.h"
 
-#include "kke/Application.h"
-#include "kke/Interactions.h"
-#include "kke/Log.h"
-#include "kke/ParticleEffects.h"
-#include "kke/RigidBreakables.h"
-#include "kke/ScriptBreakables.h"
-#include "kke/modules/RigidBodyModule.h"
+#include "khy/Application.h"
+#include "khy/Interactions.h"
+#include "khy/Log.h"
+#include "khy/ParticleEffects.h"
+#include "khy/RigidBreakables.h"
+#include "khy/ScriptBreakables.h"
+#include "khy/modules/RigidBodyModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -21,7 +21,7 @@
 #include <map>
 #include <string>
 
-namespace kke_destruct {
+namespace khy_destruct {
 
 namespace {
 
@@ -43,23 +43,23 @@ constexpr const char* kGrips = R"({
 
 void Sledge::setup() {
     if (m_ready) return;
-    std::map<std::string, kke::interact::Entry> entries;
+    std::map<std::string, khy::interact::Entry> entries;
     std::string error;
-    if (!kke::interact::fromJson(kGrips, entries, &error) || entries.empty()) {
-        kke::log::get("DestructionDemo")->warn("sledgehammer grips: {}", error);
+    if (!khy::interact::fromJson(kGrips, entries, &error) || entries.empty()) {
+        khy::log::get("DestructionDemo")->warn("sledgehammer grips: {}", error);
         return;
     }
-    const kke::interact::Entry& e = entries.begin()->second;
+    const khy::interact::Entry& e = entries.begin()->second;
     const int top = e.find("top"), bottom = e.find("bottom"), face = e.find("face");
     if (top < 0 || bottom < 0 || face < 0) return;
-    const kke::interact::Shape& t = e.shapes[size_t(top)];
-    const kke::interact::Shape& b = e.shapes[size_t(bottom)];
+    const khy::interact::Shape& t = e.shapes[size_t(top)];
+    const khy::interact::Shape& b = e.shapes[size_t(bottom)];
     const glm::mat4 topFrame = t.local();
     // The lower hand's palm faces the other way round the handle (as a bat is held: KD's holdTwoHands).
     const glm::mat4 flip = glm::rotate(glm::mat4(1.0f), glm::pi<float>(), glm::vec3(0, 1, 0));
-    m_item = kke::Equippable{};
+    m_item = khy::Equippable{};
     m_item.name = "sledgehammer";
-    m_item.slots = kke::kBothHands;
+    m_item.slots = khy::kBothHands;
     m_item.grips.push_back({ "top", topFrame, std::max(0.005f, t.halfSize.x), 0.05f });
     m_item.grips.push_back({ "bottom", b.local() * flip, std::max(0.005f, b.halfSize.x), 0.05f });
     // The head: the face's look, how far along the handle from the top grip, and how far ahead of its axis.
@@ -70,11 +70,11 @@ void Sledge::setup() {
     m_length = std::max(0.2f, glm::dot(off, along));
     m_faceOffset = std::clamp(glm::dot(off, m_face), 0.0f, 0.3f);
     m_swing.setSide(1.0f);
-    m_swing.setStyle(kke::TwoHandSwing::Style::Side);
+    m_swing.setStyle(khy::TwoHandSwing::Style::Side);
     m_ready = true;
 }
 
-void Sledge::hold(PlayerBody& body, const kke::Equipment& equip, const glm::mat4& toWorld, const glm::vec3& facing, float pace, float raiseTo, float dt) {
+void Sledge::hold(PlayerBody& body, const khy::Equipment& equip, const glm::mat4& toWorld, const glm::vec3& facing, float pace, float raiseTo, float dt) {
     if (!m_ready) return;
     // Taken up in about 0.4 s; the hold follows the pace on a damped spring (KD B26: a capped rate jolted the hands).
     m_raise = std::clamp(m_raise + (raiseTo > m_raise ? dt : -dt) * 2.5f, 0.0f, 1.0f);
@@ -82,14 +82,14 @@ void Sledge::hold(PlayerBody& body, const kke::Equipment& equip, const glm::mat4
     m_paceVel += (w * w * (pace - m_pace) - 2.0f * w * m_paceVel) * dt;
     m_pace += m_paceVel * dt;
     m_swing.setHold(m_pace, false);
-    kke::TwoHandHeld held;
+    khy::TwoHandHeld held;
     held.equip = &equip;
     held.item = &m_item;
     held.topSide = 1;
     held.support = 1;
     held.face = m_face;
     held.length = m_length;
-    kke::TwoHandFrame frame;
+    khy::TwoHandFrame frame;
     frame.facing = facing;
     frame.toWorld = toWorld;
     frame.raise = m_raise;
@@ -97,7 +97,7 @@ void Sledge::hold(PlayerBody& body, const kke::Equipment& equip, const glm::mat4
         frame.shoulderWorld[s] = body.shoulder(s);
         frame.armReach[s] = body.armLength(s);
     }
-    const kke::TwoHandTargets t = kke::twoHandTargets(m_swing, held, frame);
+    const khy::TwoHandTargets t = khy::twoHandTargets(m_swing, held, frame);
     m_itemWorld = t.itemWorld;
     body.hand(1, t.hand[1], t.elbow[1], t.handTurn[1]); // the top hand
     if (t.raised > 0.6f) body.hand(0, t.hand[0], t.elbow[0], t.handTurn[0]);
@@ -105,11 +105,11 @@ void Sledge::hold(PlayerBody& body, const kke::Equipment& equip, const glm::mat4
 
 bool Sledge::start(bool overhead, const glm::vec3& feet, const glm::vec3& facing, const std::optional<glm::vec3>& target, const glm::vec3& face) {
     if (!m_ready || m_swing.active() || m_raise < 1.0f) return false;
-    m_swing.setStyle(overhead ? kke::TwoHandSwing::Style::Overhead : kke::TwoHandSwing::Style::Side);
+    m_swing.setStyle(overhead ? khy::TwoHandSwing::Style::Overhead : khy::TwoHandSwing::Style::Side);
     std::optional<glm::vec3> targetBody;
     glm::vec3 faceBody(0.0f, 0.0f, 1.0f);
     if (target) {
-        const kke::TwoHandStance st = kke::twoHandStanceHere(feet, facing, *target, face);
+        const khy::TwoHandStance st = khy::twoHandStanceHere(feet, facing, *target, face);
         targetBody = st.targetBody;
         faceBody = st.faceBody;
     }
@@ -130,11 +130,11 @@ bool Sledge::advance(float dt) {
     return before < m_swing.hitAt && now >= m_swing.hitAt;
 }
 
-} // namespace kke_destruct
+} // namespace khy_destruct
 
 // ---- the demo's side: when it is out, a press starts a swing, the head's landing breaks things ----
 
-namespace kke_destruct {
+namespace khy_destruct {
 
 bool DestructionDemoModule::sledgeOut() const {
     return m_tool == kSledge && m_scene != kCar && !m_inCrane && m_player && m_player->body() && !m_player->firstPerson() && m_equipBuilt;
@@ -145,9 +145,9 @@ bool DestructionDemoModule::sledgeOut() const {
 void DestructionDemoModule::sledgeSwing(bool overhead) {
     if (!sledgeOut() || !m_rigid) return;
     m_sledge.setup();
-    const kke::Camera& cam = m_app->camera();
+    const khy::Camera& cam = m_app->camera();
     const glm::vec3 dir = glm::normalize(cam.target - cam.position);
-    const kke::RigidWorld::RayHit h = m_rigid->world().raycastWithDebris(cam.position, dir, 60.0f, solidOnly());
+    const khy::RigidWorld::RayHit h = m_rigid->world().raycastWithDebris(cam.position, dir, 60.0f, solidOnly());
     const glm::vec3 feet = m_player->feet(), chest = feet + glm::vec3(0.0f, 1.2f, 0.0f);
     std::optional<glm::vec3> target;
     glm::vec3 face(0.0f);
@@ -158,7 +158,7 @@ void DestructionDemoModule::sledgeSwing(bool overhead) {
     // The body turns to where the camera looks for the swing (updateTools: face): the stance is worked out for that.
     glm::vec3 facing(dir.x, 0.0f, dir.z);
     facing = glm::length(facing) > 1e-4f ? glm::normalize(facing) : m_player->facing();
-    if (m_sledge.start(overhead, feet, facing, target, face) && std::getenv("KKE_DESTRUCT_DEBUG"))
+    if (m_sledge.start(overhead, feet, facing, target, face) && std::getenv("KHY_DESTRUCT_DEBUG"))
         std::printf("[destruct] sledge: %s swing, %s\n", overhead ? "overhead" : "level", target ? "at the crosshair" : "through the air");
 }
 
@@ -175,7 +175,7 @@ void DestructionDemoModule::sledgeUpdate(float dt) {
 }
 
 // The head lands: looked for again from the chest (the wall may have lost pieces since), then the engine's
-// sledgehammer blow, kke::RigidBreakables::crackHit (as sledgeHit and Chaos Buddies): it cuts the stone round
+// sledgehammer blow, khy::RigidBreakables::crackHit (as sledgeHit and Chaos Buddies): it cuts the stone round
 // the hit and opens the crack, deeper on the same spot each blow, and about the fifth throws the pieces out
 // along the swing. Not a blast: that blew a metre out of the slab each hit, and the player fell through it.
 void DestructionDemoModule::sledgeLand() {
@@ -185,7 +185,7 @@ void DestructionDemoModule::sledgeLand() {
     const glm::vec3 chest = m_player->feet() + glm::vec3(0.0f, 1.2f, 0.0f);
     const glm::vec3 to = *aimed - chest;
     if (glm::length(to) < 0.05f) return;
-    const kke::RigidWorld::RayHit h = m_rigid->world().raycastWithDebris(chest, glm::normalize(to), glm::length(to) + 0.25f, solidOnly());
+    const khy::RigidWorld::RayHit h = m_rigid->world().raycastWithDebris(chest, glm::normalize(to), glm::length(to) + 0.25f, solidOnly());
     if (!h.hit) return;
     uint32_t object = 0, chunk = 0;
     const Stuff& st = stuffAt(h.body, h.point, &object, &chunk);
@@ -195,16 +195,16 @@ void DestructionDemoModule::sledgeLand() {
     // Into the surface from the hands, not along the camera (behind and above).
     glm::vec3 into = to;
     if (glm::dot(into, -h.normal) <= 0.1f * glm::length(into)) into = -h.normal;
-    const kke::RigidBreakables::CrackHit hit = m_breakables->rigid().crackHit(h.point, glm::normalize(into), m_sledge.impulse * m_sledgePower, 0.3f);
+    const khy::RigidBreakables::CrackHit hit = m_breakables->rigid().crackHit(h.point, glm::normalize(into), m_sledge.impulse * m_sledgePower, 0.3f);
     m_fx->smoke(h.point + h.normal * 0.05f, h.normal * 0.8f, st.chip, 0.2f + 0.04f * float(hit.hits), 1.6f, 0.5f);
     if (m_chipsOn) spawnChips(h.point, h.normal, glm::normalize(to), st.chip, 3 + hit.hits, 0.03f);
     m_player->shake(hit.flew ? 0.02f : 0.008f);
     if (!hit.object) return;
     ++m_sledgeHits;
-    if (std::getenv("KKE_DESTRUCT_DEBUG"))
+    if (std::getenv("KHY_DESTRUCT_DEBUG"))
         std::printf("[destruct] sledge hit %d on the spot at %.2f %.2f %.2f on %s: %zu cut, %zu in the crack, %.0f%% through%s, %zu thrown\n", hit.hits,
                     double(h.point.x), double(h.point.y), double(h.point.z), st.name, hit.cut, hit.cracked, double(hit.depth) * 100.0,
                     hit.through ? " (through: the next hit breaks it out)" : "", hit.flew);
 }
 
-} // namespace kke_destruct
+} // namespace khy_destruct

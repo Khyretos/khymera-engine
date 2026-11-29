@@ -1,9 +1,9 @@
 # Shared by the command demos (docs/COMMANDS.md): people (the UAL
 # mannequin), input that turns into orders (mouse, controller, touch), the
 # HUD with the radial wheel, and pack art when it is on this machine.
-add_library(kke_command_kit STATIC animation/Humanoid.cpp src/Scenery.cpp src/CommandInput.cpp src/CommandHud.cpp)
-target_include_directories(kke_command_kit PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/animation)
-target_link_libraries(kke_command_kit PUBLIC kke_engine)
+add_library(khy_command_kit STATIC animation/Humanoid.cpp src/Scenery.cpp src/CommandInput.cpp src/CommandHud.cpp)
+target_include_directories(khy_command_kit PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/animation)
+target_link_libraries(khy_command_kit PUBLIC khy_engine)
 
 # Everything a command demo needs next to its executable.
 function(command_kit_game target)

@@ -1,9 +1,9 @@
-// kke/JsonForm.h: the Code view's form beside a JSON file (CB TASKS 1.32).
-#include "kke/JsonForm.h"
+// khy/JsonForm.h: the Code view's form beside a JSON file (CB TASKS 1.32).
+#include "khy/JsonForm.h"
 
 #include <gtest/gtest.h>
 
-namespace jf = kke::jsonform;
+namespace jf = khy::jsonform;
 
 namespace {
 const jf::Node* member(const jf::Node& obj, const char* key) {

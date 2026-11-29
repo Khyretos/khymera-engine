@@ -1,8 +1,8 @@
-#include "kke/ScriptFx.h"
+#include "khy/ScriptFx.h"
 
 #include <algorithm>
 
-namespace kke {
+namespace khy {
 
 void ScriptFx::track(EmitterId id, const std::string& owner) { m_entries.push_back({ id, owner }); }
 
@@ -40,4 +40,4 @@ size_t ScriptFx::count(const std::string& owner) const {
     return static_cast<size_t>(std::count_if(m_entries.begin(), m_entries.end(), [&](const Entry& e) { return e.owner == owner; }));
 }
 
-} // namespace kke
+} // namespace khy

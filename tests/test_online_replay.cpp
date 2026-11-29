@@ -3,9 +3,9 @@
 // no network so the session runs exactly as it did.
 
 #include "backends/sdl/TestHarness.h"
-#include "kke/net/NetSession.h"
-#include "kke/net/TapeTransport.h"
-#include "kke/net/Transport.h"
+#include "khy/net/NetSession.h"
+#include "khy/net/TapeTransport.h"
+#include "khy/net/Transport.h"
 
 #include <gtest/gtest.h>
 
@@ -16,7 +16,7 @@
 #include <vector>
 #include "TestOptional.h"
 
-using namespace kke::net;
+using namespace khy::net;
 
 namespace {
 
@@ -158,7 +158,7 @@ TEST(OnlineReplay, EventLinesRoundTrip) {
     r.data = { 0, 255, 7 };
     uint64_t poll = 0;
     auto back = TapeTransport::parseEventLine(TapeTransport::eventLine(41, r), poll);
-    KKE_ASSERT_HAS_VALUE(back);
+    KHY_ASSERT_HAS_VALUE(back);
     EXPECT_EQ(poll, 41u);
     EXPECT_EQ(back->type, NetEvent::Type::Received);
     EXPECT_EQ(back->peer, 3u);
@@ -168,7 +168,7 @@ TEST(OnlineReplay, EventLinesRoundTrip) {
     c.type = NetEvent::Type::Connected;
     c.peer = 9;
     back = TapeTransport::parseEventLine(TapeTransport::eventLine(0, c), poll);
-    KKE_ASSERT_HAS_VALUE(back);
+    KHY_ASSERT_HAS_VALUE(back);
     EXPECT_EQ(back->type, NetEvent::Type::Connected);
     EXPECT_EQ(back->peer, 9u);
     EXPECT_FALSE(TapeTransport::parseEventLine("e 1 r 2 3 AAAA", poll)) << "channel 3";
@@ -248,17 +248,17 @@ TEST(OnlineReplay, AHostPlaysBackItsGuestsWithNoNetwork) {
 }
 
 TEST(OnlineReplay, DataLinesSurviveTheReplayFile) {
-    kke::Replay r;
+    khy::Replay r;
     r.seed = 5;
     r.dts = { 0.016f, 0.016f, 0.017f };
     r.data.push_back({ 0, "net", "env join:K7M-Q2P" });
     r.data.push_back({ 1, "net", "e 0 r 1 0 TWFu" });
     r.data.push_back({ 1, "other", "  starts with spaces" });
     r.data.push_back({ 2, "net", "" });
-    kke::Replay back;
+    khy::Replay back;
     std::string err;
     ASSERT_TRUE(back.parse(r.serialize(), &err)) << err;
     EXPECT_EQ(back.data, r.data);
-    EXPECT_FALSE(back.parse("kke-replay 1\ndata 1 Bad!Stream x\ntape\nkke-input-tape 1\n", &err));
-    EXPECT_FALSE(back.parse("kke-replay 1\ndata 5 net a\ndata 4 net b\ntape\nkke-input-tape 1\n", &err)) << "out of frame order";
+    EXPECT_FALSE(back.parse("khy-replay 1\ndata 1 Bad!Stream x\ntape\nkhy-input-tape 1\n", &err));
+    EXPECT_FALSE(back.parse("khy-replay 1\ndata 5 net a\ndata 4 net b\ntape\nkhy-input-tape 1\n", &err)) << "out of frame order";
 }

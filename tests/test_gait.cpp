@@ -1,9 +1,9 @@
-#include "kke/AnimPlayer.h"
-#include "kke/Steps.h"
-#include "kke/Parse.h"
-#include "kke/AnimRig.h"
-#include "kke/CharacterIk.h"
-#include "kke/MotionLimits.h"
+#include "khy/AnimPlayer.h"
+#include "khy/Steps.h"
+#include "khy/Parse.h"
+#include "khy/AnimRig.h"
+#include "khy/CharacterIk.h"
+#include "khy/MotionLimits.h"
 
 #include <gtest/gtest.h>
 #include <glm/gtc/matrix_transform.hpp>
@@ -17,18 +17,18 @@
 
 namespace {
 
-const kke::ModelData& ual() {
-    static const kke::ModelData m = [] {
+const khy::ModelData& ual() {
+    static const khy::ModelData m = [] {
         namespace fs = std::filesystem;
-        const fs::path p = fs::path(KKE_SOURCE_DIR) / "assets/animations/UAL1_Standard.fbx";
-        return fs::exists(p) ? kke::loadModel(p.string()) : kke::ModelData{};
+        const fs::path p = fs::path(KHY_SOURCE_DIR) / "assets/animations/UAL1_Standard.fbx";
+        return fs::exists(p) ? khy::loadModel(p.string()) : khy::ModelData{};
     }();
     return m;
 }
 
 int bone(const char* name) {
     for (size_t b = 0; b < ual().bones.size(); ++b)
-        if (kke::canonicalBoneName(ual().bones[b].name) == name) return static_cast<int>(b);
+        if (khy::canonicalBoneName(ual().bones[b].name) == name) return static_cast<int>(b);
     return -1;
 }
 
@@ -41,15 +41,15 @@ float kneeDeg(const std::vector<glm::mat4>& w, int hip, int knee, int ankle) {
 } // namespace
 
 TEST(GaitProbe, ClipHeights) {
-    if (ual().bones.empty() || !std::getenv("KKE_GAIT_PROBE")) GTEST_SKIP();
-    kke::AnimationSet set(ual());
+    if (ual().bones.empty() || !std::getenv("KHY_GAIT_PROBE")) GTEST_SKIP();
+    khy::AnimationSet set(ual());
     const int pelvis = bone("pelvis"), th[2] = { bone("thigh_l"), bone("thigh_r") }, ca[2] = { bone("calf_l"), bone("calf_r") },
               ft[2] = { bone("foot_l"), bone("foot_r") };
-    const glm::vec3 fwd = kke::modelForward(ual());
+    const glm::vec3 fwd = khy::modelForward(ual());
     const int ba[2] = { bone("ball_l"), bone("ball_r") };
     float ankleRest[2], ballRest[2];
     {
-        const auto r = kke::computeRestPose(ual());
+        const auto r = khy::computeRestPose(ual());
         for (int s = 0; s < 2; ++s) {
             ankleRest[s] = r[size_t(ft[s])][3].y;
             ballRest[s] = r[size_t(ba[s])][3].y;
@@ -57,17 +57,17 @@ TEST(GaitProbe, ClipHeights) {
         std::printf("[ gait ] rest: pelvis %.3f, ankle %.3f, ball %.3f, bounds y %.3f..%.3f\n", double(r[size_t(pelvis)][3].y), double(ankleRest[0]),
                     double(ballRest[0]), double(ual().boundsMin.y), double(ual().boundsMax.y));
     }
-    kke::AnimPlayer player(set);
+    khy::AnimPlayer player(set);
     for (const char* name : { "Idle_Loop", "Walk_Loop", "Jog_Fwd_Loop", "Sprint_Loop" }) {
         const int c = player.findClip(name);
         if (c < 0) continue;
         const float d = set.duration(c);
         double sum = 0, mn = 1e9, mx = -1e9, kneeSum = 0, soleMin[2] = { 1e9, 1e9 };
         int n = 0, kn = 0;
-        kke::Pose p;
-        for (const float t : kke::stepsBelow<float>(0, d, 1.0f / 120.0f)) {
+        khy::Pose p;
+        for (const float t : khy::stepsBelow<float>(0, d, 1.0f / 120.0f)) {
             set.sample(c, t, true, p);
-            const auto w = kke::poseToModel(ual(), p);
+            const auto w = khy::poseToModel(ual(), p);
             const float y = w[size_t(pelvis)][3].y;
             sum += y; mn = std::min(mn, double(y)); mx = std::max(mx, double(y)); ++n;
             for (int s = 0; s < 2; ++s) {
@@ -107,7 +107,7 @@ glm::vec3 slopeNormal(Ground g, float z) {
 }
 
 struct Gait {
-    kke::GaitMeter::Result r;
+    khy::GaitMeter::Result r;
     double slideCm = 0.0;
     uint64_t twitchOver = 0;
     int steps[16] = {}; // stairs: plants per tread, by tread index (0 = the floor)
@@ -120,15 +120,15 @@ struct Gait {
 // for 6 s at 1.6 m/s along +Z over `ground`, the body drawn where a capsule
 // would be (on stairs it follows each step up over a few frames).
 Gait walkOver(Ground ground, bool tall, float plan = -1.0f) {
-    kke::AnimationSet set(ual());
-    kke::AnimPlayer player(set);
-    const float walkAt = std::getenv("KKE_GAIT_SPEED") && ground == Ground::Stairs ? float(kke::toDouble(std::getenv("KKE_GAIT_SPEED"))) : 1.6f;
-    const float strideWalk = kke::clipStrideSpeed(ual(), set, set.find("Walk_Loop"));
-    kke::AnimState* move = player.linearMixer("move", { { "Idle_Loop", 0.0f }, { "Walk_Loop", 1.6f }, { "Jog_Fwd_Loop", 3.6f } });
-    kke::AnimPlay now;
+    khy::AnimationSet set(ual());
+    khy::AnimPlayer player(set);
+    const float walkAt = std::getenv("KHY_GAIT_SPEED") && ground == Ground::Stairs ? float(khy::toDouble(std::getenv("KHY_GAIT_SPEED"))) : 1.6f;
+    const float strideWalk = khy::clipStrideSpeed(ual(), set, set.find("Walk_Loop"));
+    khy::AnimState* move = player.linearMixer("move", { { "Idle_Loop", 0.0f }, { "Walk_Loop", 1.6f }, { "Jog_Fwd_Loop", 3.6f } });
+    khy::AnimPlay now;
     now.fade = 0.0f;
     player.play(*move, now);
-    kke::CharacterIk ik(ual(), &ual());
+    khy::CharacterIk ik(ual(), &ual());
     ik.settings().measure = true;
     ik.settings().tall.on = tall;
     ik.settings().feet.soleSnap = tall ? 0.03f : 0.0f;
@@ -141,16 +141,16 @@ Gait walkOver(Ground ground, bool tall, float plan = -1.0f) {
     }
     if (!tall) { ik.settings().feet.heelOnTread = 0.0f; ik.settings().feet.pelvisRiseAccel = 0.0f;}
     if (plan >= 0.0f) ik.settings().feet.planFoothold = plan;
-    if (const char* p = std::getenv("KKE_GAIT_PLAN")) ik.settings().feet.planFoothold = float(kke::toDouble(p));
+    if (const char* p = std::getenv("KHY_GAIT_PLAN")) ik.settings().feet.planFoothold = float(khy::toDouble(p));
     float idleY = 0.0f;
     {
         const std::vector<glm::vec3> t = set.boneTrack(ual(), bone("pelvis"), player.findClip("Idle_Loop"), 31);
         for (const glm::vec3& v : t) idleY += v.y / float(t.size());
     }
-    ik.settings().tall.height = kke::computeRestPose(ual())[size_t(bone("pelvis"))][3].y; // straight legs, as the starter player
-    kke::GaitMeter meter(ual(), idleY);
-    kke::TwitchMeter twitch(ual());
-    const glm::vec3 fwd = kke::modelForward(ual());
+    ik.settings().tall.height = khy::computeRestPose(ual())[size_t(bone("pelvis"))][3].y; // straight legs, as the starter player
+    khy::GaitMeter meter(ual(), idleY);
+    khy::TwitchMeter twitch(ual());
+    const glm::vec3 fwd = khy::modelForward(ual());
     const float modelYaw = glm::degrees(std::atan2(fwd.x, fwd.z));
     const float dt = 1.0f / 60.0f;
     auto query = [ground](const glm::vec3& from, glm::vec3& hit, glm::vec3& normal) {
@@ -178,26 +178,26 @@ Gait walkOver(Ground ground, bool tall, float plan = -1.0f) {
         move->setParameter(speed);
         move->speed = strideWalk > 0.3f ? std::clamp(1.0f + (1.6f / strideWalk - 1.0f) * std::min(1.0f, speed / 1.6f), 0.5f, 2.0f) : 1.0f;
         player.update(dt);
-        kke::Pose p = player.pose();
-        const kke::Pose clip = p;
+        khy::Pose p = player.pose();
+        const khy::Pose clip = p;
         ik.apply(ual(), p, toWorld, query, glm::vec3(0, 0, speed), dt);
         twitch.feed(ual(), clip, p, dt, toWorld);
-        const bool planted[2] = { ik.clipPlanted(kke::CharacterIk::Left), ik.clipPlanted(kke::CharacterIk::Right) };
+        const bool planted[2] = { ik.clipPlanted(khy::CharacterIk::Left), ik.clipPlanted(khy::CharacterIk::Right) };
         meter.feed(ual(), p, toWorld, planted, glm::vec3(0, 0, 1), f > 60 && speed > walkAt * 0.9f, meterGround);
-        if (ground == Ground::Stairs && tall && std::getenv("KKE_GAIT_DUMP") && f > 60) {
-            const std::vector<glm::mat4> m = kke::poseToModel(ual(), p);
+        if (ground == Ground::Stairs && tall && std::getenv("KHY_GAIT_DUMP") && f > 60) {
+            const std::vector<glm::mat4> m = khy::poseToModel(ual(), p);
             const int th[2] = { bone("thigh_l"), bone("thigh_r") };
-            const std::vector<glm::mat4> mc = kke::poseToModel(ual(), clip);
+            const std::vector<glm::mat4> mc = khy::poseToModel(ual(), clip);
             std::printf("f%d z %.2f drawnY %.3f pel %+.3f tall %+.3f feet %+.3f:", f, pos.z, drawnY, m[size_t(bone("pelvis"))][3].y - mc[size_t(bone("pelvis"))][3].y, ik.tallRaise(), ik.feetPelvisOffset());
             for (int i = 0; i < 2; ++i) {
                 const glm::vec3 a(toWorld * m[size_t(ankle[i])][3]), bl(toWorld * m[size_t(ball[i])][3]), h(toWorld * m[size_t(th[i])][3]);
-                std::printf("  %c%s ankle z %.2f gap %+.0f ball z %.2f gap %+.0f stretch %.2f", i ? 'R' : 'L', ik.clipPlanted(kke::CharacterIk::Side(i)) ? "*" : " ",
+                std::printf("  %c%s ankle z %.2f gap %+.0f ball z %.2f gap %+.0f stretch %.2f", i ? 'R' : 'L', ik.clipPlanted(khy::CharacterIk::Side(i)) ? "*" : " ",
                             a.z, (a.y - 0.082f - groundY(ground, a.z)) * 1000.0f, bl.z, (bl.y - 0.02f - groundY(ground, bl.z)) * 1000.0f, glm::length(h - a) / 0.84f);
             }
             std::printf(" %s\n", twitch.lastOver().c_str());
         }
         if (ground == Ground::Stairs) {
-            const std::vector<glm::mat4> m = kke::poseToModel(ual(), p);
+            const std::vector<glm::mat4> m = khy::poseToModel(ual(), p);
             int tread[2];
             for (int i = 0; i < 2; ++i) {
                 const glm::vec3 mid = glm::vec3(toWorld * ((m[size_t(ankle[i])][3] + m[size_t(ball[i])][3]) * 0.5f));
@@ -212,7 +212,7 @@ Gait walkOver(Ground ground, bool tall, float plan = -1.0f) {
                 const bool heelUp = (a.y - b.y) - (0.082f - 0.02f) > 0.03f; // pushing off: the heel is meant to be up
                 if (planted[i] && !heelUp && treadAt(heel.z) != treadAt(b.z)) {
                     ++g.straddle;
-                    if (std::getenv("KKE_GAIT_DUMP")) std::printf("straddle%s f%d foot %d heel z %.3f y %.3f ball z %.3f y %.3f\n", tall ? "" : "(before)", f, i, heel.z, heel.y, b.z, b.y);
+                    if (std::getenv("KHY_GAIT_DUMP")) std::printf("straddle%s f%d foot %d heel z %.3f y %.3f ball z %.3f y %.3f\n", tall ? "" : "(before)", f, i, heel.z, heel.y, b.z, b.y);
                 }
             }
             for (int i = 0; i < 2; ++i) {

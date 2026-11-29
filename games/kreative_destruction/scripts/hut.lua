@@ -302,9 +302,9 @@ for _, e in ipairs(extraBoxes) do
 end
 
 -- Kees 2026-11-29 ("the hut already existed in the Synty assets ... rebuild it piece by piece"): model = a building's
--- model (level prop, or KKE_OPTION_HUT_MODEL): the hut is that model cut into its boards, posts, door and roof sheets
+-- model (level prop, or KHY_OPTION_HUT_MODEL): the hut is that model cut into its boards, posts, door and roof sheets
 -- (building.lua), drawn as the model while whole. The boxes above are the hut without one.
-HUT.model = (kke.option and kke.option("hut_model")) or HUT.model
+HUT.model = (khy.option and khy.option("hut_model")) or HUT.model
 local hutModel = HUT.model and models and models.load and models.load(HUT.model) or nil
 local hutPos = site.hut
 if HUT.model and not hutModel then print("hut.lua: no model " .. tostring(HUT.model) .. ", the box hut instead") end

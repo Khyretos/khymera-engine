@@ -1,7 +1,7 @@
-// Dependency graphs for games (task 211): see kke/DepGraph.h and docs/DEPENDENCY_GRAPHS.md.
-#include "kke/DepGraph.h"
+// Dependency graphs for games (task 211): see khy/DepGraph.h and docs/DEPENDENCY_GRAPHS.md.
+#include "khy/DepGraph.h"
 
-#include "kke/DataFile.h"
+#include "khy/DataFile.h"
 
 #include <nlohmann/json.hpp>
 
@@ -16,7 +16,7 @@
 #include <sstream>
 #include <utility>
 
-namespace kke::dep {
+namespace khy::dep {
 
 namespace {
 
@@ -1291,4 +1291,4 @@ std::string toDot(const Graph& graph, const Report* report) {
     return o.str();
 }
 
-} // namespace kke::dep
+} // namespace khy::dep

@@ -1,4 +1,4 @@
-/* kke: stand-in for a header RNNoise v0.2 forgot to ship.
+/* khy: stand-in for a header RNNoise v0.2 forgot to ship.
  *
  * RNNoise v0.2 took its neural network code from Opus. On every CPU that is
  * not x86 (ARM phones with NEON, the web, anything else) src/vec.h and
@@ -10,8 +10,8 @@
  * RNNoise's own RNN_CLEAR. Drop it when the RNNoise pin moves past v0.2
  * (the build stops if the upstream tree ever has an os_support.h of its own:
  * see the RNNoise block in the top-level CMakeLists.txt). */
-#ifndef KKE_RNNOISE_OS_SUPPORT_H
-#define KKE_RNNOISE_OS_SUPPORT_H
+#ifndef KHY_RNNOISE_OS_SUPPORT_H
+#define KHY_RNNOISE_OS_SUPPORT_H
 
 #include "common.h"
 

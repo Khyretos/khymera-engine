@@ -7,7 +7,7 @@ status: merged
 date: 2026-11-16
 tasks: [156k]
 tags: [camera, tour, shops, clerks, stills, procedural city]
-what: "PC run 2026-11-15 21:20 (156j): shop-clerks.png (KKE_CROWD_VIEW=shops, frame 600) showed no clerk."
+what: "PC run 2026-11-15 21:20 (156j): shop-clerks.png (KHY_CROWD_VIEW=shops, frame 600) showed no clerk."
 why: "The shop tour reached the counter at 8 s and began its look round at once; frame 600 (10 s) was half turned to a side wall."
 how: "makeTour (CrowdDemoTown.cpp) stands 2.4 m across the counter from the clerks' post, the way they face, with a clear line to them (TownWalk walkClear; in by the doorways), and holds 3 s there before the look round. Log: shop tour: place N ... before the counter across from the clerks."
 purpose: "Any tour or cutscene with a still taken from it: hold on its subject for a second or more around the still's frame."

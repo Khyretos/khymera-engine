@@ -1,11 +1,11 @@
-// Credit: see kke/CameraRig.h.
+// Credit: see khy/CameraRig.h.
 // Drawn hairs built on the GPU from the simulated guide strands
-// (kke::HairRenderer, kke/HairRenderer.h): the CPU uploads only the guides'
+// (khy::HairRenderer, khy/HairRenderer.h): the CPU uploads only the guides'
 // points each frame; every drawn hair is expanded here from its guide, the
 // neighbour it leans towards and its offset. #define HAIR_SET before
 // including (the descriptor set holding the two buffers).
-#ifndef KKE_HAIR_COMMON_GLSL
-#define KKE_HAIR_COMMON_GLSL
+#ifndef KHY_HAIR_COMMON_GLSL
+#define KHY_HAIR_COMMON_GLSL
 
 // Mirrors HairRenderer's HairGpu (std430, 64 bytes).
 struct HairGpu {

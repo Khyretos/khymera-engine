@@ -9,14 +9,14 @@ tasks: [158]
 tags: [editor, tooltips, imgui, audit, ci, test engine hooks, item hooks, work light, dark level]
 what: Nothing checked that every editor control had a tooltip; a grep for SetTooltip cannot tell which widget a tip belongs to, and new panels kept adding bare sliders, fields and tabs.
 why: "Kees (editor vision, 158-11): an audit tool lists every control without a tooltip; zero left. Runs in CI like the warnings check."
-how: "IMGUI_ENABLE_TEST_ENGINE turns on ImGui's item hooks (one branch per item while off). kke/TooltipAudit.h implements ImGuiTestEngineHook_ItemInfo inside the imgui library: every button, box, slider, field, tab, tree row and menu entry drawn is recorded by id; ui::tip, ui::explain, ui::itemTip and ui::hasTip mark the item they follow whether hovered or not. KKE_EDITOR_TIP_AUDIT=file walks every view (palette commands, 12 frames each) and writes the unmarked ones; tools/editor/tip_audit.sh runs it per program and pick and fails on any gap (CI step). Dock tabs, open combo entries and table headers are skipped."
+how: "IMGUI_ENABLE_TEST_ENGINE turns on ImGui's item hooks (one branch per item while off). khy/TooltipAudit.h implements ImGuiTestEngineHook_ItemInfo inside the imgui library: every button, box, slider, field, tab, tree row and menu entry drawn is recorded by id; ui::tip, ui::explain, ui::itemTip and ui::hasTip mark the item they follow whether hovered or not. KHY_EDITOR_TIP_AUDIT=file walks every view (palette commands, 12 frames each) and writes the unmarked ones; tools/editor/tip_audit.sh runs it per program and pick and fails on any gap (CI step). Dock tabs, open combo entries and table headers are skipped."
 purpose: Keep every editor control self-explaining as panels grow, without reading every file.
 settings:
   - name: frames per view
     default: 12
     range: kFramesPerView
     does: how long the audit shows each view before the next (EditorModule::tipAuditStep)
-  - name: KKE_TIP_PICKS
+  - name: KHY_TIP_PICKS
     default: "torch;light;sound"
     range: "names separated by ;"
     does: what tip_audit.sh picks in turn so the inspector's sections are drawn too
@@ -41,7 +41,7 @@ or a generated level could not be seen in the editor's view.
 ## The fix
 
 `engine/src/imgui_hooks/TooltipAudit.cpp` (built into the imgui library,
-which calls the hooks) and `kke/TooltipAudit.h`. `ui::tip`/`ui::explain`
+which calls the hooks) and `khy/TooltipAudit.h`. `ui::tip`/`ui::explain`
 mark; new `ui::itemTip` (for `ImGui::SetItemTooltip`) and `ui::hasTip` (for
 tooltips drawn by hand while hovered). `EditorModule::tipAuditStep` walks
 the views. `tools/editor/tip_audit.sh` and a CI step. Every gap found got a
@@ -50,12 +50,12 @@ tooltip (Lighting rows show their row's explanation on the slider too:
 
 The work light: `EditorModule::updateWorkLight`, one of the many lights (no
 shadows) at the camera each frame while on; toolbar light-bulb button,
-palette Toggle Work Light, `KKE_EDITOR_WORKLIGHT=1`. The dungeon's look
+palette Toggle Work Light, `KHY_EDITOR_WORKLIGHT=1`. The dungeon's look
 switches turn it on.
 
 ## How to check it
 
-`VK_ICD_FILENAMES=... tools/editor/tip_audit.sh build/bin /tmp/tips dungeon_demo kke_editor`
+`VK_ICD_FILENAMES=... tools/editor/tip_audit.sh build/bin /tmp/tips dungeon_demo khy_editor`
 prints "0 control(s) without a tooltip". Take away a `ui::tip` line, run it
 again: that control is listed with its panel. Work light: open the dungeon
 demo with the editor, click the light-bulb in the scene toolbar: the floor,

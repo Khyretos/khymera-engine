@@ -17,7 +17,7 @@ proof: []
 
 ## What happened
 
-The wfc run asked by Kees (host `KKE_OPTION_LAYOUT=wfc KKE_OPTION_SEED=5`): the
+The wfc run asked by Kees (host `KHY_OPTION_LAYOUT=wfc KHY_OPTION_SEED=5`): the
 joiner logged `the host's dungeon differs from this one: building theirs` and
 built the same 33 x 24 cells, but the host's checksum said `crate2+` and the
 joiner's `crate2-`. The host's break arrived while the joiner still had its own

@@ -1,7 +1,7 @@
 table: vkeyboard
 module: VirtualInputModule
 tip: An on-screen keyboard - show it, switch its layer, press keys from code.
-doc: The on-screen keyboard (docs/VIRTUAL_INPUT.md). Its keys go out as real key events and typed text, so games and text fields hear them like a keyboard's. Needs a kke::VirtualInputModule in the game.
+doc: The on-screen keyboard (docs/VIRTUAL_INPUT.md). Its keys go out as real key events and typed text, so games and text fields hear them like a keyboard's. Needs a khy::VirtualInputModule in the game.
 page: docs/VIRTUAL_INPUT.md
 functions:
 - name: show

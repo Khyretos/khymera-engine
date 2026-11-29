@@ -1,6 +1,6 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-// kke::MpmWater on the GPU, sorting step 1 of 3 (once a step, before the
+// khy::MpmWater on the GPU, sorting step 1 of 3 (once a step, before the
 // substeps): how many particles each grid block holds. One thread a
 // particle. The sort is a counting sort (Satish, Harris and Garland,
 // "Designing Efficient Sorting Algorithms for Manycore GPUs", 2009):

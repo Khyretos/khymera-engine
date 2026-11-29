@@ -4,7 +4,7 @@
 #include <cmath>
 #include <vector>
 
-namespace kke_crowd {
+namespace khy_crowd {
 
 namespace {
 
@@ -17,11 +17,11 @@ float snapTile(float measured, float span) {
 
 } // namespace
 
-ContinuousUvResult continuousUvs(kke::ModelData& model, const std::function<bool(const kke::ModelMaterial&)>& tiles, float run, float height) {
+ContinuousUvResult continuousUvs(khy::ModelData& model, const std::function<bool(const khy::ModelMaterial&)>& tiles, float run, float height) {
     ContinuousUvResult out;
     glm::vec3 lo(1e9f), hi(-1e9f);
-    for (const kke::ModelMesh& m : model.meshes)
-        for (const kke::ModelVertex& v : m.vertices) {
+    for (const khy::ModelMesh& m : model.meshes)
+        for (const khy::ModelVertex& v : m.vertices) {
             lo = glm::min(lo, v.position);
             hi = glm::max(hi, v.position);
         }
@@ -31,12 +31,12 @@ ContinuousUvResult continuousUvs(kke::ModelData& model, const std::function<bool
         if (!tiles(model.materials[mi])) continue;
         // The image's scale on these surfaces in the file: metres per UV unit along each triangle edge.
         std::vector<float> perUv;
-        for (const kke::ModelMesh& m : model.meshes) {
+        for (const khy::ModelMesh& m : model.meshes) {
             if (m.material != mi) continue;
             for (size_t i = 0; i + 2 < m.indices.size(); i += 3)
                 for (int e = 0; e < 3; ++e) {
-                    const kke::ModelVertex& a = m.vertices[m.indices[i + static_cast<size_t>(e)]];
-                    const kke::ModelVertex& b = m.vertices[m.indices[i + static_cast<size_t>((e + 1) % 3)]];
+                    const khy::ModelVertex& a = m.vertices[m.indices[i + static_cast<size_t>(e)]];
+                    const khy::ModelVertex& b = m.vertices[m.indices[i + static_cast<size_t>((e + 1) % 3)]];
                     const float duv = glm::length(b.uv - a.uv);
                     const glm::vec3 d = b.position - a.position;
                     const float dp = glm::length(glm::vec3(d.x * sx, d.y, d.z));
@@ -47,9 +47,9 @@ ContinuousUvResult continuousUvs(kke::ModelData& model, const std::function<bool
         std::nth_element(perUv.begin(), perUv.begin() + static_cast<std::ptrdiff_t>(perUv.size() / 2), perUv.end());
         const float measured = perUv[perUv.size() / 2];
         const glm::vec2 tile(snapTile(measured, run > 0.0f ? run : hi.x - lo.x), snapTile(measured, height > 0.0f ? height : hi.y - lo.y));
-        for (kke::ModelMesh& m : model.meshes) {
+        for (khy::ModelMesh& m : model.meshes) {
             if (m.material != mi) continue;
-            for (kke::ModelVertex& v : m.vertices) {
+            for (khy::ModelVertex& v : m.vertices) {
                 const glm::vec3 p((v.position.x - lo.x) * sx, v.position.y - lo.y, v.position.z - lo.z);
                 const glm::vec3 n = glm::abs(v.normal);
                 glm::vec2 uv;
@@ -65,4 +65,4 @@ ContinuousUvResult continuousUvs(kke::ModelData& model, const std::function<bool
     return out;
 }
 
-} // namespace kke_crowd
+} // namespace khy_crowd

@@ -1,9 +1,9 @@
-#include "kke/Isolation.h"
-#include "kke/ScriptTimeline.h"
-#include "kke/WalkOut.h"
-#include "kke/LuaAux.h"
+#include "khy/Isolation.h"
+#include "khy/ScriptTimeline.h"
+#include "khy/WalkOut.h"
+#include "khy/LuaAux.h"
 
-#include "kke/ScriptVM.h"
+#include "khy/ScriptVM.h"
 
 #include <lua.h>
 
@@ -16,7 +16,7 @@
 #include <system_error>
 #include <sstream>
 
-namespace kke {
+namespace khy {
 
 using nlohmann::json;
 
@@ -315,8 +315,8 @@ bool ScriptTimeline::save(int id, std::string* where, std::string* error) {
         return false;
     }
     std::error_code ec;
-    kke::isolation::makeFolders(std::filesystem::path(path).parent_path(), ec);
-    kke::isolation::ofstream out(path, std::ios::binary);
+    khy::isolation::makeFolders(std::filesystem::path(path).parent_path(), ec);
+    khy::isolation::ofstream out(path, std::ios::binary);
     if (!out) {
         if (error) *error = path + ": can't write";
         return false;
@@ -348,11 +348,11 @@ void ScriptTimeline::bind(ScriptVM& vm) {
     auto entryArg = [this](lua_State* L, int idx, const char* what) -> std::pair<int, Entry&> {
         const int id = static_cast<int>(luaL_checkinteger(L, idx));
         const auto it = m_timelines.find(id);
-        if (it == m_timelines.end()) kke::luaError(L, "%s: no timeline %d (destroyed, or its script was reloaded)", what, id);
+        if (it == m_timelines.end()) khy::luaError(L, "%s: no timeline %d (destroyed, or its script was reloaded)", what, id);
         return { id, *it->second };
     };
     auto add = [this](lua_State* L, Timeline&& tl, const std::string& source) {
-        if (m_timelines.size() >= kMaxTimelines) kke::luaError(L, "timeline.create: %d timelines already (timeline.destroy the ones you are done with)", static_cast<int>(kMaxTimelines));
+        if (m_timelines.size() >= kMaxTimelines) khy::luaError(L, "timeline.create: %d timelines already (timeline.destroy the ones you are done with)", static_cast<int>(kMaxTimelines));
         auto e = std::make_unique<Entry>();
         e->tl = std::move(tl);
         e->source = source;
@@ -366,23 +366,23 @@ void ScriptTimeline::bind(ScriptVM& vm) {
         luaL_checktype(L, 1, LUA_TTABLE);
         Timeline tl;
         std::string error;
-        if (!Timeline::fromJson(ScriptVM::toJson(L, 1), tl, &error)) kke::luaError(L, "timeline.create: %s", error.c_str());
+        if (!Timeline::fromJson(ScriptVM::toJson(L, 1), tl, &error)) khy::luaError(L, "timeline.create: %s", error.c_str());
         lua_pushinteger(L, add(L, std::move(tl), vm.currentSource()));
         return 1;
     });
     // timeline.walkOut{actors = {{name=, from=Vec, yaw=}}, door = Vec, out = Vec, via = {Vec, ...},
     //   clips = {getUp=, stretch=, cheer=, walk=}, seconds = {getUp=, stretch=, cheer=}, speed=, stagger=, beyond=,
-    //   line = "Yeah, let's go!"} -> timeline: the walk out of a lobby (kke/WalkOut.h), an ordinary timeline to bind
+    //   line = "Yeah, let's go!"} -> timeline: the walk out of a lobby (khy/WalkOut.h), an ordinary timeline to bind
     //   ("<name>" "position"/"yaw"), play and open in the Timeline panel; events "line", "light", "out".
     vm.registerFunction("timeline", "walkOut", [&vm, add](lua_State* L) {
         luaL_checktype(L, 1, LUA_TTABLE);
         WalkOutSpec spec;
         lua_getfield(L, 1, "actors");
-        if (!lua_istable(L, -1)) kke::luaError(L, "timeline.walkOut: needs actors = {{name=, from=Vec}, ...}");
+        if (!lua_istable(L, -1)) khy::luaError(L, "timeline.walkOut: needs actors = {{name=, from=Vec}, ...}");
         const int actors = lua_gettop(L);
         for (lua_Integer i = 1; i <= static_cast<lua_Integer>(lua_rawlen(L, actors)); ++i) {
             lua_rawgeti(L, actors, i);
-            if (!lua_istable(L, -1)) kke::luaError(L, "timeline.walkOut: actors[%d] is not a table", static_cast<int>(i));
+            if (!lua_istable(L, -1)) khy::luaError(L, "timeline.walkOut: actors[%d] is not a table", static_cast<int>(i));
             const int at = lua_gettop(L);
             WalkOutSpec::Actor a;
             a.name = ScriptVM::fieldString(L, at, "name", "actor" + std::to_string(i));
@@ -432,7 +432,7 @@ void ScriptTimeline::bind(ScriptVM& vm) {
         spec.heights = lua_toboolean(L, -1) != 0;
         lua_pop(L, 1);
         spec.line = ScriptVM::fieldString(L, 1, "line", "");
-        if (spec.actors.empty()) kke::luaError(L, "timeline.walkOut: no actors");
+        if (spec.actors.empty()) khy::luaError(L, "timeline.walkOut: no actors");
         lua_pushinteger(L, add(L, walkOutTimeline(spec), vm.currentSource()));
         return 1;
     });
@@ -467,7 +467,7 @@ void ScriptTimeline::bind(ScriptVM& vm) {
             from = ScriptVM::fieldNumber(L, 2, "from", -1.0f);
             e.tl.speed = ScriptVM::fieldNumber(L, 2, "speed", e.tl.speed);
             const std::string wrap = ScriptVM::fieldString(L, 2, "wrap", "");
-            if (!wrap.empty() && !wrapModeFromName(wrap, e.tl.wrap)) kke::luaError(L, "timeline.play: wrap is \"once\", \"loop\" or \"pingpong\"");
+            if (!wrap.empty() && !wrapModeFromName(wrap, e.tl.wrap)) khy::luaError(L, "timeline.play: wrap is \"once\", \"loop\" or \"pingpong\"");
         }
         e.tl.play(from);
         return 0;
@@ -490,7 +490,7 @@ void ScriptTimeline::bind(ScriptVM& vm) {
     vm.registerFunction("timeline", "seek", [entryArg, this](lua_State* L) {
         auto [id, e] = entryArg(L, 1, "timeline.seek");
         const double t = luaL_checknumber(L, 2);
-        if (!std::isfinite(t)) kke::luaError(L, "timeline.seek: the time must be a number");
+        if (!std::isfinite(t)) khy::luaError(L, "timeline.seek: the time must be a number");
         Sink sink(*this, id, e);
         e.tl.seek(static_cast<float>(t), sink, lua_toboolean(L, 3) != 0);
         return 0;
@@ -526,7 +526,7 @@ void ScriptTimeline::bind(ScriptVM& vm) {
         Entry& e = entryArg(L, 1, "timeline.speed").second;
         if (!lua_isnoneornil(L, 2)) {
             const double s = luaL_checknumber(L, 2);
-            if (!std::isfinite(s)) kke::luaError(L, "timeline.speed: a number");
+            if (!std::isfinite(s)) khy::luaError(L, "timeline.speed: a number");
             e.tl.speed = static_cast<float>(s);
             return 0;
         }
@@ -557,7 +557,7 @@ void ScriptTimeline::bind(ScriptVM& vm) {
     });
     vm.registerFunction("timeline", "destroy", [this, &vm, entryArg](lua_State* L) {
         auto [id, e] = entryArg(L, 1, "timeline.destroy");
-        if (e.ticking) kke::luaError(L, "timeline.destroy: this timeline is ticking");
+        if (e.ticking) khy::luaError(L, "timeline.destroy: this timeline is ticking");
         for (const auto& [key, ref] : e.binders) vm.unref(ref);
         m_timelines.erase(id);
         return 0;
@@ -578,4 +578,4 @@ void ScriptTimeline::bind(ScriptVM& vm) {
     });
 }
 
-} // namespace kke
+} // namespace khy

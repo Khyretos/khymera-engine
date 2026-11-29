@@ -1,7 +1,7 @@
 #pragma once
 
 #include "VulkanRenderer.h"
-#include "kke/ShadingRate.h"
+#include "khy/ShadingRate.h"
 
 #include <glm/glm.hpp>
 #include <vk_mem_alloc.h>
@@ -11,18 +11,18 @@
 #include <memory>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 class Buffer;
 class VulkanDevice;
 
-// Variable-rate shading's GPU side (ENG-F06, kke/ShadingRate.h). Owns one
+// Variable-rate shading's GPU side (ENG-F06, khy/ShadingRate.h). Owns one
 // shading-rate image per frame in flight (R8_UINT, a texel per
 // VulkanDevice::shadingRateTexel() pixels), attached to the 3D pass, and
 // fills it before the pass: one compute dispatch (engine/shaders/shading_rate.comp)
-// with the rules of kke::shadingrate, or a clear to full rate when off. Also
+// with the rules of khy::shadingrate, or a clear to full rate when off. Also
 // a flat (full-rate) image for offscreen passes laid out like the scene's
-// (thumbnails). Owned by kke::Renderer; exists only when the device has a
+// (thumbnails). Owned by khy::Renderer; exists only when the device has a
 // shading-rate image.
 class ShadingRatePass {
 public:
@@ -87,7 +87,7 @@ private:
     VkDescriptorSetLayout m_setLayout = VK_NULL_HANDLE;
     VkPipelineLayout m_layout = VK_NULL_HANDLE;
     VkPipeline m_pipeline = VK_NULL_HANDLE;
-    bool m_serial = false; // KKE_VRS_ANALYSIS=serial
+    bool m_serial = false; // KHY_VRS_ANALYSIS=serial
     VkDescriptorPool m_pool = VK_NULL_HANDLE;
     VkDescriptorSet m_sets[Renderer::kMaxFramesInFlight] = {};
     Slot m_slots[Renderer::kMaxFramesInFlight];
@@ -102,4 +102,4 @@ private:
     Stats m_stats;
 };
 
-} // namespace kke
+} // namespace khy

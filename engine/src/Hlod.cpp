@@ -1,5 +1,5 @@
-#include "kke/Isolation.h"
-#include "kke/Hlod.h"
+#include "khy/Isolation.h"
+#include "khy/Hlod.h"
 #include "AssetImage.h"
 
 #include <stb_image.h>
@@ -13,7 +13,7 @@
 #include <system_error>
 #include <tuple>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -275,8 +275,8 @@ HlodResult hlodBake(std::span<const HlodItem> items, const HlodOptions& options)
 bool hlodWriteAtlas(HlodResult& result, const std::filesystem::path& png, std::string* error) {
     if (result.atlas.empty()) return true; // no atlas was baked
     std::error_code ec;
-    if (png.has_parent_path()) kke::isolation::makeFolders(png.parent_path(), ec);
-    if (!kke::isolation::checkWrite(png) || stbi_write_png(png.string().c_str(), result.atlas.width, result.atlas.height, 4, result.atlas.rgba.data(), result.atlas.width * 4) == 0) {
+    if (png.has_parent_path()) khy::isolation::makeFolders(png.parent_path(), ec);
+    if (!khy::isolation::checkWrite(png) || stbi_write_png(png.string().c_str(), result.atlas.width, result.atlas.height, 4, result.atlas.rgba.data(), result.atlas.width * 4) == 0) {
         if (error) *error = "cannot write " + png.string();
         return false;
     }
@@ -303,7 +303,7 @@ static std::string hlodTextureBeside(const std::string& texture, const std::file
         if (fs::file_size(dest, ec) != fs::file_size(tex, ec))
             dest = dir / (obj.stem().string() + "_m" + std::to_string(material) + "_" + tex.filename().string());
     }
-    if (!fs::exists(dest, ec)) kke::isolation::copyFile(tex, dest, fs::copy_options::overwrite_existing, ec);
+    if (!fs::exists(dest, ec)) khy::isolation::copyFile(tex, dest, fs::copy_options::overwrite_existing, ec);
     return dest.filename().string();
 }
 
@@ -313,12 +313,12 @@ bool hlodWriteObj(const ModelData& model, const std::filesystem::path& file, std
         return false;
     };
     std::error_code ec;
-    if (file.has_parent_path()) kke::isolation::makeFolders(file.parent_path(), ec);
+    if (file.has_parent_path()) khy::isolation::makeFolders(file.parent_path(), ec);
     const std::filesystem::path mtl = std::filesystem::path(file).replace_extension(".mtl");
-    kke::isolation::ofstream out(file);
-    kke::isolation::ofstream mat(mtl);
+    khy::isolation::ofstream out(file);
+    khy::isolation::ofstream mat(mtl);
     if (!out || !mat) return fail("cannot write " + file.string());
-    out << "# HLOD stand-in made by kke::hlodBake\nmtllib " << mtl.filename().string() << "\n";
+    out << "# HLOD stand-in made by khy::hlodBake\nmtllib " << mtl.filename().string() << "\n";
     for (size_t i = 0; i < model.materials.size(); ++i) {
         const ModelMaterial& m = model.materials[i];
         mat << "newmtl mat" << i << "\nKd " << m.baseColor.x << " " << m.baseColor.y << " " << m.baseColor.z << "\n";
@@ -340,4 +340,4 @@ bool hlodWriteObj(const ModelData& model, const std::filesystem::path& file, std
     return out.good() && mat.good() ? true : fail("writing " + file.string() + " failed");
 }
 
-} // namespace kke
+} // namespace khy

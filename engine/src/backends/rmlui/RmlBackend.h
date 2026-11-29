@@ -3,18 +3,18 @@
 // Inside the RmlUi backend only (engine/src/backends/rmlui): glue between the engine's UI types and the library.
 // No file outside this folder includes it (tools/ci/check_layer.py).
 
-#include "kke/ui/Element.h"
+#include "khy/ui/Element.h"
 
 namespace Rml {
 class Context;
 class Event;
 }
 
-namespace kke {
+namespace khy {
 class UiModule;
 }
 
-namespace kke::ui::rml {
+namespace khy::ui::rml {
 
 // Builds the engine's ElementEvent from RmlUi's and calls fn.
 void dispatch(Rml::Event& event, const ElementHandler& fn);
@@ -25,4 +25,4 @@ void collectListeners();
 // The module's RmlUi context (null when the UI isn't running).
 Rml::Context* context(const UiModule& ui);
 
-} // namespace kke::ui::rml
+} // namespace khy::ui::rml

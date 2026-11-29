@@ -17,7 +17,7 @@ written only in Lua with no C++:
 
 ```sh
 cd build/bin
-KKE_SCRIPTS_DIR=<repo>/demos/two_d_demo/scripts KKE_SKIP_INTRO=1 ./games/starter_game
+KHY_SCRIPTS_DIR=<repo>/demos/two_d_demo/scripts KHY_SKIP_INTRO=1 ./games/starter_game
 ```
 
 | Action | Keyboard | Controller |

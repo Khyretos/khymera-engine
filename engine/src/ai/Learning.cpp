@@ -1,6 +1,6 @@
-#include "kke/ai/Learning.h"
+#include "khy/ai/Learning.h"
 
-#include "kke/DataFile.h"
+#include "khy/DataFile.h"
 
 #include <genann.h>
 #include <nlohmann/json.hpp>
@@ -9,7 +9,7 @@
 #include <cmath>
 #include <numeric>
 
-namespace kke::ai {
+namespace khy::ai {
 
 namespace {
 
@@ -160,7 +160,7 @@ std::string LearnedPolicy::best(const std::vector<float>& features) const {
 
 nlohmann::json LearnedPolicy::toJson() const {
     nlohmann::json j;
-    j["format"] = "kke.ai.policy";
+    j["format"] = "khy.ai.policy";
     j["version"] = 1;
     j["features"] = m_features;
     j["actions"] = m_actions;
@@ -178,7 +178,7 @@ bool LearnedPolicy::fromJson(const nlohmann::json& j, std::string* error) {
         return false;
     };
     try {
-        if (!j.is_object() || j.value("format", std::string()) != "kke.ai.policy") return fail("not a kke.ai.policy");
+        if (!j.is_object() || j.value("format", std::string()) != "khy.ai.policy") return fail("not a khy.ai.policy");
         LearnedPolicy p;
         p.setup(j.at("features").get<std::vector<std::string>>(), j.at("actions").get<std::vector<std::string>>(), datafile::number<int>(j, "hidden", 8));
         if (j.contains("examples")) {
@@ -221,4 +221,4 @@ bool LearnedPolicy::load(const std::filesystem::path& file, std::string* error) 
     return true;
 }
 
-} // namespace kke::ai
+} // namespace khy::ai

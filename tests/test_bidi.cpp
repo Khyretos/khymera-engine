@@ -1,4 +1,4 @@
-#include "kke/Bidi.h"
+#include "khy/Bidi.h"
 
 #include <gtest/gtest.h>
 
@@ -7,7 +7,7 @@
 // worked out by hand from UAX #9 and the Arabic joining tables, written as
 // code points so the editor's own bidi never gets a say.
 
-using namespace kke::bidi;
+using namespace khy::bidi;
 
 namespace {
 const std::string kShalom = "\u05E9\u05DC\u05D5\u05DD";      // shin lamed vav mem (logical order)

@@ -1,7 +1,7 @@
-// Credit: see kke/ai/Crowd.h.
-#include "kke/ai/Crowd.h"
+// Credit: see khy/ai/Crowd.h.
+#include "khy/ai/Crowd.h"
 
-#include "kke/ai/NavMesh.h"
+#include "khy/ai/NavMesh.h"
 
 #include <DetourCrowd.h>
 #include <DetourNavMesh.h>
@@ -10,7 +10,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace kke::ai {
+namespace khy::ai {
 
 struct Crowd::Impl {
     dtCrowd* crowd = nullptr;
@@ -183,4 +183,4 @@ std::vector<Crowd::AgentId> Crowd::agents() const {
 
 int Crowd::capacity() const { return m->capacity; }
 
-} // namespace kke::ai
+} // namespace khy::ai

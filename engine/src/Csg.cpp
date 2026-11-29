@@ -1,7 +1,7 @@
-// Solids joined and cut with BSP trees (kke/Csg.h): Thibault and Naylor 1987, in the compact form of Evan Wallace's
+// Solids joined and cut with BSP trees (khy/Csg.h): Thibault and Naylor 1987, in the compact form of Evan Wallace's
 // csg.js (MIT). Every operation is built from two steps: clip one solid's faces to the inside or outside of the other,
 // and turn a solid inside out.
-#include "kke/Csg.h"
+#include "khy/Csg.h"
 
 #include <algorithm>
 #include <cmath>
@@ -10,7 +10,7 @@
 #include <unordered_map>
 #include <utility>
 
-namespace kke::csg {
+namespace khy::csg {
 
 namespace {
 
@@ -281,4 +281,4 @@ double area(const Solid& s) {
     return out;
 }
 
-} // namespace kke::csg
+} // namespace khy::csg

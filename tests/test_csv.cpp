@@ -1,8 +1,8 @@
-#include "kke/Csv.h"
+#include "khy/Csv.h"
 
 #include <gtest/gtest.h>
 
-using namespace kke::csv;
+using namespace khy::csv;
 
 TEST(Csv, ReadsQuotesSeparatorsAndLineBreaks) {
     const Table t = parse("name,note\n\"Smith, J\",\"say \"\"hi\"\"\"\nplain,\"two\nlines\"\n", ',');

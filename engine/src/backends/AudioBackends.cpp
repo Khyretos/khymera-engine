@@ -1,9 +1,9 @@
 // Audio backends by name, and the engine's makeAudioOutput / makeAudioInput / decodeAudio that use the chosen one
-// (kke/AudioBackend.h, docs/BACKENDS.md). The libraries are in engine/src/backends/miniaudio/ and webaudio/.
-#include "kke/AudioBackend.h"
+// (khy/AudioBackend.h, docs/BACKENDS.md). The libraries are in engine/src/backends/miniaudio/ and webaudio/.
+#include "khy/AudioBackend.h"
 
-#include "kke/DevTools.h"
-#include "kke/Log.h"
+#include "khy/DevTools.h"
+#include "khy/Log.h"
 
 #include <atomic>
 #include <chrono>
@@ -13,11 +13,11 @@
 #include <thread>
 #include <utility>
 
-#ifndef KKE_AUDIO_DEFAULT
-#define KKE_AUDIO_DEFAULT "miniaudio" // CMake KKE_AUDIO_BACKEND
+#ifndef KHY_AUDIO_DEFAULT
+#define KHY_AUDIO_DEFAULT "miniaudio" // CMake KHY_AUDIO_BACKEND
 #endif
 
-namespace kke {
+namespace khy {
 
 AudioBackend miniaudioBackend(); // src/backends/miniaudio/MiniaudioBackend.cpp
 #ifdef __EMSCRIPTEN__
@@ -43,7 +43,7 @@ Registry& registry() {
 }
 
 std::string wanted() {
-    if (const char* e = dev::env("KKE_AUDIO_BACKEND"); e && *e) return e;
+    if (const char* e = dev::env("KHY_AUDIO_BACKEND"); e && *e) return e;
     return defaultAudioBackend();
 }
 
@@ -79,7 +79,7 @@ std::string defaultAudioBackend() {
 #ifdef __EMSCRIPTEN__
     return "webaudio";
 #else
-    return KKE_AUDIO_DEFAULT;
+    return KHY_AUDIO_DEFAULT;
 #endif
 }
 
@@ -179,4 +179,4 @@ bool decodeAudio(const uint8_t* bytes, size_t size, int sampleRate, std::vector<
     return b.decode(bytes, size, sampleRate, mono, why);
 }
 
-} // namespace kke
+} // namespace khy

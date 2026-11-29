@@ -1,7 +1,7 @@
 #version 450
-// Credit: see kke/MpmWater.h.
+// Credit: see khy/MpmWater.h.
 #extension GL_GOOGLE_include_directive : require
-// kke::MpmWater on the GPU, sorting step 2 of 3: each block's count
+// khy::MpmWater on the GPU, sorting step 2 of 3: each block's count
 // becomes where its particles start (an exclusive prefix sum). One
 // workgroup: each thread adds up a run of blocks, the 256 run totals are
 // scanned in shared memory (Hillis and Steele), then each thread writes

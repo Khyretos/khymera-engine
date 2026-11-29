@@ -1,8 +1,8 @@
-#include "kke/SceneLoader.h"
-#include "kke/Platform.h"
+#include "khy/SceneLoader.h"
+#include "khy/Platform.h"
 
-#include "kke/Log.h"
-#include "kke/TaskPool.h"
+#include "khy/Log.h"
+#include "khy/TaskPool.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -14,7 +14,7 @@
 #include <set>
 #include <thread>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -346,4 +346,4 @@ void unloadScene(LoadedScene& scene, ModelModule& models, RigidWorld* world) {
     scene = LoadedScene{};
 }
 
-} // namespace kke
+} // namespace khy

@@ -4,14 +4,14 @@
 // EditorWeatherUi.cpp, the weather): a table of named rows, sliders that
 // note when a drag starts and ends (one undo step a drag), and a plot's frame.
 
-#include "kke/EditorUi.h"
+#include "khy/EditorUi.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <cfloat>
 
-namespace kke::look_rows {
+namespace khy::look_rows {
 
 inline glm::vec4 colourVec(ui::Colour c, float alpha = 1.0f) { return gui::toVec4(ui::colour(c, alpha)); }
 
@@ -73,4 +73,4 @@ inline gui::Rect plotFrame(const char* id, float height, const char* tip) {
     return gui::Rect{ glm::vec2(at.x + 6.0f, at.y + 6.0f), glm::vec2(at.x + w - 6.0f, at.y + height - 6.0f) };
 }
 
-} // namespace kke::look_rows
+} // namespace khy::look_rows

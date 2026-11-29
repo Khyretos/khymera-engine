@@ -1,4 +1,4 @@
-#include "kke/LogoMesh.h"
+#include "khy/LogoMesh.h"
 
 #include <gtest/gtest.h>
 
@@ -21,28 +21,28 @@ float triangleArea(const std::vector<glm::vec2>& p, const std::vector<uint32_t>&
 TEST(LogoMesh, TriangulatesConcavePolygonExactly) {
     // An L shape: one reflex corner.
     std::vector<glm::vec2> l = { { 0, 0 }, { 2, 0 }, { 2, 1 }, { 1, 1 }, { 1, 2 }, { 0, 2 } };
-    auto tris = kke::logo::triangulate(l);
+    auto tris = khy::logo::triangulate(l);
     EXPECT_EQ(tris.size(), 3u * (l.size() - 2));
-    EXPECT_NEAR(triangleArea(l, tris), kke::logo::signedArea(l), 1e-5f);
-    EXPECT_NEAR(kke::logo::signedArea(l), 3.0f, 1e-5f);
+    EXPECT_NEAR(triangleArea(l, tris), khy::logo::signedArea(l), 1e-5f);
+    EXPECT_NEAR(khy::logo::signedArea(l), 3.0f, 1e-5f);
 }
 
 TEST(LogoMesh, EveryOutlineIsCounterClockwiseAndFullyCovered) {
-    auto pieces = kke::logo::buildPieces();
+    auto pieces = khy::logo::buildPieces();
     for (const auto& piece : pieces)
         for (const auto& outline : piece.outlines) {
-            const float area = kke::logo::signedArea(outline.points);
+            const float area = khy::logo::signedArea(outline.points);
             EXPECT_GT(area, 0.0f) << piece.name;
             // Every triangle counter-clockwise, and together they cover the
             // outline exactly (no gaps, no overlaps).
-            auto tris = kke::logo::triangulate(outline.points);
+            auto tris = khy::logo::triangulate(outline.points);
             EXPECT_NEAR(triangleArea(outline.points, tris), area, area * 1e-3f) << piece.name;
         }
 }
 
 TEST(LogoMesh, HasEveryPartOfTheLogo) {
     std::set<std::string> names;
-    for (const auto& piece : kke::logo::buildPieces()) {
+    for (const auto& piece : khy::logo::buildPieces()) {
         names.insert(piece.name);
         EXPECT_FALSE(piece.indices.empty()) << piece.name;
         EXPECT_EQ(piece.indices.size() % 3, 0u) << piece.name;
@@ -63,10 +63,10 @@ TEST(LogoMesh, HasEveryPartOfTheLogo) {
 
 TEST(LogoMesh, FrontFacesPointAtTheViewer) {
     // The front cap of an extruded square: normals +Z, wound counter-clockwise seen from +Z.
-    kke::logo::Outline square{ { { 0, 0 }, { 1, 0 }, { 1, 1 }, { 0, 1 } } };
-    std::vector<kke::Vertex> v;
+    khy::logo::Outline square{ { { 0, 0 }, { 1, 0 }, { 1, 1 }, { 0, 1 } } };
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
-    kke::logo::extrude(square, -0.1f, 0.1f, 0.0f, glm::vec3(1), v, idx);
+    khy::logo::extrude(square, -0.1f, 0.1f, 0.0f, glm::vec3(1), v, idx);
     int front = 0;
     for (size_t i = 0; i + 2 < idx.size(); i += 3) {
         const auto &a = v[idx[i]], &b = v[idx[i + 1]], &c = v[idx[i + 2]];
@@ -81,7 +81,7 @@ TEST(LogoMesh, FrontFacesPointAtTheViewer) {
 TEST(LogoMesh, EveryTriangleWindsTheWayItsNormalFaces) {
     // Back-face culling keeps exactly the faces whose winding matches
     // their normal; a mismatch would show as a hole in the intro's logo.
-    for (const auto& piece : kke::logo::buildPieces()) {
+    for (const auto& piece : khy::logo::buildPieces()) {
         int wrong = 0;
         for (size_t i = 0; i + 2 < piece.indices.size(); i += 3) {
             const auto &a = piece.vertices[piece.indices[i]], &b = piece.vertices[piece.indices[i + 1]],

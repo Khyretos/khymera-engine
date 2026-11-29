@@ -13,8 +13,8 @@ how: "Split the difference: play the clip no slower than 80 % (rate = max(0.8, g
 purpose: "Any locomotion clip whose stride doesn't match the speed the controller moves at."
 source: PC run of 122b (run stride does not match)
 settings:
-  - name: KKE_STRIDE_WARP
-    default: KKE_ANIM_WEIGHT (1)
+  - name: KHY_STRIDE_WARP
+    default: KHY_ANIM_WEIGHT (1)
     range: 0 or 1
     does: shortens the run's steps instead of slowing the clip below 80 %
 proof: [showcase/3d-gameplay/task122c/]

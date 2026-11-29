@@ -1,14 +1,14 @@
-#include "kke/GlFrame.h"
+#include "khy/GlFrame.h"
 
-#include "kke/Application.h"
-#include "kke/CookedFile.h"
-#include "kke/DevTools.h"
-#include "kke/EnvMap.h"
-#include "kke/LightingBlock.h"
-#include "kke/Pipeline.h"
-#include "kke/TextureMips.h"
-#include "kke/TextureStyle.h"
-#include "kke/rhi/GlDevice.h"
+#include "khy/Application.h"
+#include "khy/CookedFile.h"
+#include "khy/DevTools.h"
+#include "khy/EnvMap.h"
+#include "khy/LightingBlock.h"
+#include "khy/Pipeline.h"
+#include "khy/TextureMips.h"
+#include "khy/TextureStyle.h"
+#include "khy/rhi/GlDevice.h"
 
 #include <SDL3/SDL.h>
 #include <stb_image.h>
@@ -18,7 +18,7 @@
 #include <stdexcept>
 #include <string>
 
-namespace kke {
+namespace khy {
 
 const char* gpuBackendName(GpuBackend backend) {
     switch (backend) {
@@ -48,10 +48,10 @@ const char* gpuChoiceName(GpuChoice choice) {
 
 GpuStart gpuStartChoice(const std::string& saved) {
     GpuStart s;
-    if (const char* env = dev::env("KKE_RENDERER"); env && *env) {
+    if (const char* env = dev::env("KHY_RENDERER"); env && *env) {
         s.choice = gpuChoiceFromName(env);
         s.forced = s.choice != GpuChoice::Auto;
-        s.source = "KKE_RENDERER";
+        s.source = "KHY_RENDERER";
         return s;
     }
     s.choice = gpuChoiceFromName(saved);
@@ -99,7 +99,7 @@ std::string tierShader(bool glTier, const std::string& path) {
 }
 
 std::unique_ptr<rhi::Texture> loadDeviceTexture(rhi::Device& device, const std::string& path, bool srgb, rhi::Wrap wrap, bool nearest) {
-    // Through the asset reader: glTF-embedded images are in-memory files (kke/CookedFile.h).
+    // Through the asset reader: glTF-embedded images are in-memory files (khy/CookedFile.h).
     std::vector<uint8_t> file;
     if (!cooked::readAssetFile(path, file)) return nullptr;
     int w = 0, h = 0, n = 0;
@@ -344,4 +344,4 @@ void GlFrame::swap(std::vector<uint8_t>* capture) {
     SDL_GL_SwapWindow(m_window);
 }
 
-} // namespace kke
+} // namespace khy

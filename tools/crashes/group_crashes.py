@@ -3,7 +3,7 @@
 
     python3 tools/crashes/group_crashes.py INBOX_DIR [--out DIR] [--top 4]
 
-INBOX_DIR is a crash folder: the `crashes` role's inbox of kke_server (<day>/<player>/crash-*.txt) or one
+INBOX_DIR is a crash folder: the `crashes` role's inbox of khy_server (<day>/<player>/crash-*.txt) or one
 machine's own `crashes/` folder. Every `crash-<time>-<pid>.txt` is read (docs/CRASH_REPORTS.md has the format).
 
 Two reports are one crash when they have the same signature: the kind of reason (a signal, or the message of

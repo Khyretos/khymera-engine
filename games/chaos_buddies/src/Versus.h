@@ -20,17 +20,17 @@
 //   p2.camera()                 -> their camera's position and forward
 //   hook "CbPlayerJoined" (2)     when player 2 comes in
 //
-// Developer switch: KKE_OPTION_COOP=2 brings player 2 in at the start (on the
-// first free controller, or standing still: screenshots). KKE_OPTION_SPLIT=
+// Developer switch: KHY_OPTION_COOP=2 brings player 2 in at the start (on the
+// first free controller, or standing still: screenshots). KHY_OPTION_SPLIT=
 // stacked puts the views one above the other.
 #include "PlayerModule.h"
 
-#include "kke/Module.h"
+#include "khy/Module.h"
 
-namespace kke {
+namespace khy {
 class InputModule;
 class LobbyModule;
-} // namespace kke
+} // namespace khy
 
 namespace chaos {
 
@@ -45,14 +45,14 @@ public:
     const char* name() const override { return "Player2"; }
 };
 
-class VersusModule : public kke::Module {
+class VersusModule : public khy::Module {
 public:
     const char* name() const override { return "Versus"; }
     bool drawsOnGlTier() const override { return true; } // draws nothing
-    std::vector<kke::ModuleDependency> dependencies() const override;
-    void init(kke::Application& app) override;
-    void update(const kke::UpdateContext& ctx) override;
-    void onInput(const kke::InputEvent& event) override;
+    std::vector<khy::ModuleDependency> dependencies() const override;
+    void init(khy::Application& app) override;
+    void update(const khy::UpdateContext& ctx) override;
+    void onInput(const khy::InputEvent& event) override;
     void shutdown() override;
     // G153: Play (Quick game) opens the lobby: each player picks a main and a second colour, player 1 the room.
     void openLobby();
@@ -69,9 +69,9 @@ private:
     void updateViews();
     bool in() const { return m_p2 && m_p2->started(); }
 
-    kke::Application* m_app = nullptr;
-    kke::InputModule* m_input = nullptr;
-    kke::LobbyModule* m_lobby = nullptr;
+    khy::Application* m_app = nullptr;
+    khy::InputModule* m_input = nullptr;
+    khy::LobbyModule* m_lobby = nullptr;
     starter::PlayerModule* m_p1 = nullptr;
     BlueModule* m_p2 = nullptr;
     bool m_firstFrame = true;
@@ -80,7 +80,7 @@ private:
     int m_forcedJoinIn = 0;
     bool m_tinted1 = false;
     bool m_tinted2 = false;
-    int m_lobbyStartIn = 0;    // KKE_OPTION_LOBBY=start: frames until Start
+    int m_lobbyStartIn = 0;    // KHY_OPTION_LOBBY=start: frames until Start
     bool m_fromLobby = false;  // started from the lobby: the players wear the colours they picked
     int m_walkingOut = 0; // frames left for the lobby room's walk-out (cblobby.done ends it)
 };

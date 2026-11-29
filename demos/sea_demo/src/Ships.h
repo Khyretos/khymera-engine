@@ -5,10 +5,10 @@
 // turning, guns and toughness. With the pack missing every class is built
 // from boxes at the same size, so the demo plays the same.
 
-#include "kke/AssetCatalog.h"
-#include "kke/Mesh.h"
-#include "kke/OceanRenderer.h"
-#include "kke/modules/ModelModule.h"
+#include "khy/AssetCatalog.h"
+#include "khy/Mesh.h"
+#include "khy/OceanRenderer.h"
+#include "khy/modules/ModelModule.h"
 
 #include <glm/glm.hpp>
 
@@ -17,12 +17,12 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 class Application;
 class DynamicMeshRenderer;
 }
 
-namespace kke_sea {
+namespace khy_sea {
 
 // Ship space: +Z is the bow, +Y up, +X port (left), -X starboard.
 struct ShipClass {
@@ -54,7 +54,7 @@ const std::vector<ShipClass>& shipClasses();
 struct ShipArt {
     enum class Role : uint8_t { Hull, Mast, Sail, Rigging };
     struct Part {
-        kke::ModelModule::ModelId model = 0;
+        khy::ModelModule::ModelId model = 0;
         Role role = Role::Hull;
         int mast = -1;          // masts and sails: which mast
         glm::vec3 lo{0.0f}, hi{0.0f}; // ship-space bounds
@@ -73,45 +73,45 @@ struct ShipArt {
     float deckY = 1.0f;          // the main deck, ship space
     float railY = 1.0f;          // the top of the hull's sides amidships (the deck on box art)
     // How the hull narrows to the bow and the stern (0 square .. 1 a point), measured
-    // from the hull at 80% of the way along: the sea's mask inside it (kke::WaterMask).
+    // from the hull at 80% of the way along: the sea's mask inside it (khy::WaterMask).
     float bowTaper = 0.6f, sternTaper = 0.3f;
     // The hull's real shape (keel to rail), measured from its mesh: the sea's mask follows
-    // it exactly, so no hole opens beside a stern or under a rising keel (kke::HullShape).
-    kke::HullShape hullShape;
+    // it exactly, so no hole opens beside a stern or under a rising keel (khy::HullShape).
+    khy::HullShape hullShape;
     std::vector<glm::vec3> guns; // muzzles on the port side (+X); starboard mirrors X
     // The hull as made (model space), for dents: one entry per mesh part.
     std::vector<std::vector<glm::vec3>> hullPositions, hullNormals;
     std::vector<std::vector<uint32_t>> hullIndices;
     float modelScale = 1.0f;     // model units -> metres
     // Box art.
-    std::unique_ptr<kke::DynamicMeshRenderer> boxHull, boxMast, boxSail;
+    std::unique_ptr<khy::DynamicMeshRenderer> boxHull, boxMast, boxSail;
 };
 
 class ShipArtLibrary {
 public:
-    // Finds the pack (assets/synty or KKE_ASSETS_DIR); builds box art for
+    // Finds the pack (assets/synty or KHY_ASSETS_DIR); builds box art for
     // every class either way.
-    void load(kke::Application& app, kke::ModelModule* models);
+    void load(khy::Application& app, khy::ModelModule* models);
     const ShipArt& art(int shipClass) const { return m_art[static_cast<size_t>(shipClass)]; }
     const std::string& status() const { return m_status; }
     const std::vector<std::string>& used() const { return m_used; }
     // Extra props from the same pack (flags, islands, rocks, debris): 0 when
     // missing. Same scale rules as the ships.
-    kke::ModelModule::ModelId prop(const std::string& asset);
-    float propScale(kke::ModelModule::ModelId id) const;
+    khy::ModelModule::ModelId prop(const std::string& asset);
+    float propScale(khy::ModelModule::ModelId id) const;
     bool packFound() const { return m_packFound; }
 
 private:
     void loadClass(int index, const ShipClass& c);
-    void buildBoxes(kke::Application& app, int index, const ShipClass& c);
+    void buildBoxes(khy::Application& app, int index, const ShipClass& c);
 
-    kke::ModelModule* m_models = nullptr;
-    kke::AssetCatalog m_catalog;
+    khy::ModelModule* m_models = nullptr;
+    khy::AssetCatalog m_catalog;
     bool m_packFound = false;
     std::vector<ShipArt> m_art;
-    std::vector<std::pair<kke::ModelModule::ModelId, float>> m_propScales;
+    std::vector<std::pair<khy::ModelModule::ModelId, float>> m_propScales;
     std::string m_status;
     std::vector<std::string> m_used;
 };
 
-} // namespace kke_sea
+} // namespace khy_sea

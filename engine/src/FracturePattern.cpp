@@ -1,6 +1,6 @@
-// Credit: see kke/VoronoiFracture.h.
-#include "kke/FracturePattern.h"
-#include "kke/VoxelTets.h"
+// Credit: see khy/VoronoiFracture.h.
+#include "khy/FracturePattern.h"
+#include "khy/VoxelTets.h"
 
 #include <algorithm>
 #include <array>
@@ -10,7 +10,7 @@
 #include <unordered_set>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -229,4 +229,4 @@ size_t chunkCount(const std::vector<uint32_t>& chunkOfTet) {
     return std::unordered_set<uint32_t>(chunkOfTet.begin(), chunkOfTet.end()).size();
 }
 
-} // namespace kke
+} // namespace khy

@@ -54,27 +54,27 @@ int FmAssertBreak()
     return -1;
 }
 
-#include <chrono> // KKE addition: step stage times
+#include <chrono> // KHY addition: step stage times
 
 namespace AMD
 {
-    // KKE addition (PF2c): a stage of the step ends now. The stages run one
+    // KHY addition (PF2c): a stage of the step ends now. The stages run one
     // after the other, each started by the one before, so plain writes are
     // ordered by the task system's own hand-over.
-    static double FmKkeNowUs()
+    static double FmKhyNowUs()
     {
         return std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now().time_since_epoch()).count();
     }
-    static void FmKkeStageEnd(FmScene* scene, FmStepStage stage)
+    static void FmKhyStageEnd(FmScene* scene, FmStepStage stage)
     {
-        scene->stepStageTimes.endUs[stage] = FmKkeNowUs() - scene->stepStartUs;
+        scene->stepStageTimes.endUs[stage] = FmKhyNowUs() - scene->stepStartUs;
     }
-    static void FmKkeStepBegin(FmScene* scene)
+    static void FmKhyStepBegin(FmScene* scene)
     {
         scene->stepStageTimes = FmStepStageTimes();
-        scene->stepStartUs = FmKkeNowUs();
+        scene->stepStartUs = FmKhyNowUs();
     }
-    static void FmKkeStepEnd(FmScene* scene)
+    static void FmKhyStepEnd(FmScene* scene)
     {
         FmStepStageTimes& t = scene->stepStageTimes;
         // A stage the step skipped ends where the one before it did.
@@ -1889,7 +1889,7 @@ namespace AMD
         FM_TRACE_STOP_EVENT(CONNECTED_COMPONENTS);
 
         FM_SET_MESH_COMPONENTS_TIME();
-        FmKkeStageEnd(scene, FM_STEP_STAGE_COMPONENTS);
+        FmKhyStageEnd(scene, FM_STEP_STAGE_COMPONENTS);
 
         FM_ASSERT(scene->numAwakeTetMeshes <= scene->maxTetMeshes);
 
@@ -2756,7 +2756,7 @@ namespace AMD
         FmScene* scene = taskData->scene;
         float timestep = taskData->timestep;
 
-        FmKkeStageEnd(scene, FM_STEP_STAGE_HANDOFF);
+        FmKhyStageEnd(scene, FM_STEP_STAGE_HANDOFF);
         FmUpdateUnconstrained(scene, timestep, FmTaskFuncUpdateSceneFindContacts, taskData);
     }
 
@@ -2777,7 +2777,7 @@ namespace AMD
 
         // Measure time for FmUpdateUnconstrained()
         FM_SET_IMPLICIT_STEP_TIME();
-        FmKkeStageEnd(scene, FM_STEP_STAGE_IMPLICIT);
+        FmKhyStageEnd(scene, FM_STEP_STAGE_IMPLICIT);
 
         FmFindContacts(scene, FmTaskFuncUpdateSceneWakeAndFindContacts, taskData);
     }
@@ -2795,7 +2795,7 @@ namespace AMD
         // Measure time for FmFindContacts()
         FM_ADD_MESH_CONTACTS_TIME();
         FM_SET_START_TIME();
-        FmKkeStageEnd(scene, FM_STEP_STAGE_CONTACTS);
+        FmKhyStageEnd(scene, FM_STEP_STAGE_CONTACTS);
         // The wake pass below runs the broad phase again for woken objects only.
         scene->stepStageTimes.numBroadPhasePairs = FmAtomicRead(&scene->constraintsBuffer->numBroadPhasePairs.val);
         scene->stepStageTimes.numDistanceContacts = FmAtomicRead(&scene->constraintsBuffer->numDistanceContacts.val);
@@ -2814,7 +2814,7 @@ namespace AMD
         FmScene* scene = taskData->scene;
 
         FM_ADD_MESH_CONTACTS_TIME();
-        FmKkeStageEnd(scene, FM_STEP_STAGE_WAKE);
+        FmKhyStageEnd(scene, FM_STEP_STAGE_WAKE);
 
 #if FM_DEBUG_MESHES
         for (uint meshIdx = 0; meshIdx < gFEMFXNumPreConstraintSolveMeshes; meshIdx++)
@@ -2847,7 +2847,7 @@ namespace AMD
 #endif
 
         FmFindConstraintIslands(scene, NULL);
-        FmKkeStageEnd(scene, FM_STEP_STAGE_ISLANDS);
+        FmKhyStageEnd(scene, FM_STEP_STAGE_ISLANDS);
 
         FmSceneConstraintSolve(scene, FmTaskFuncUpdateSceneEnd, taskData);
     }
@@ -2861,7 +2861,7 @@ namespace AMD
         FmScene* scene = taskData->scene;
 
         delete taskData;
-        FmKkeStageEnd(scene, FM_STEP_STAGE_SOLVE);
+        FmKhyStageEnd(scene, FM_STEP_STAGE_SOLVE);
 
         if (scene->postUpdateSceneCallback)
         {
@@ -2891,7 +2891,7 @@ namespace AMD
 
     void FmUpdateSceneAsync(FmScene* scene, float timestep)
     {
-        FmKkeStepBegin(scene);
+        FmKhyStepBegin(scene);
         FmSyncEvent* updateSceneFinishedEvent = scene->taskSystemCallbacks.CreateSyncEvent();
 
         FM_TRACE_START_FRAME();
@@ -2909,8 +2909,8 @@ namespace AMD
         scene->taskSystemCallbacks.SubmitAsyncTask("FEMFXTaskFuncUpdateSceneStart", FmTaskFuncUpdateSceneStart, taskData, 0, 1);
 
         scene->taskSystemCallbacks.WaitForSyncEvent(updateSceneFinishedEvent);
-        FmKkeStageEnd(scene, FM_STEP_STAGE_RETURN);
-        FmKkeStepEnd(scene);
+        FmKhyStageEnd(scene, FM_STEP_STAGE_RETURN);
+        FmKhyStepEnd(scene);
 
         scene->taskSystemCallbacks.DestroySyncEvent(updateSceneFinishedEvent);
 

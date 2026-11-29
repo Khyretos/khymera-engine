@@ -1,7 +1,7 @@
 # AI.md — animals, enemies, companions and soldiers
 
 Everything that thinks for itself in a Khymera game runs on one core,
-`kke::ai` (`engine/include/kke/ai/`). A sheep that bolts from a dog, a
+`khy::ai` (`engine/include/khy/ai/`). A sheep that bolts from a dog, a
 goose that chases it off, a companion that fetches a stick and a soldier
 holding a line are the same machine with different settings.
 
@@ -9,10 +9,10 @@ Each agent, every update, runs four layers:
 
 | Layer | What it does | Where |
 |---|---|---|
-| **Perceive** | Sight (range, cone, line of sight), hearing (noises and footsteps), smell (scent trails that drift with the wind), touch (close, any direction). Each sense gives a strength, and *awareness* of each other thing rises with it and fades without it. | `kke/ai/Perception.h` |
+| **Perceive** | Sight (range, cone, line of sight), hearing (noises and footsteps), smell (scent trails that drift with the wind), touch (close, any direction). Each sense gives a strength, and *awareness* of each other thing rises with it and fades without it. | `khy/ai/Perception.h` |
 | **Need** | Hunger, thirst and tiredness rise over time; grazing, drinking and resting lower them. Species can add their own. | `Species::needs` |
-| **Decide** | Utility AI: every action gets a score from its *considerations* (an input read through a response curve); the best one wins. A player's order is an action that wins while it stands. | `kke/ai/Utility.h` |
-| **Move** | The action's behaviour steers (Reynolds' steering behaviours and boids), along navmesh paths (Recast/Detour) when the level has one. | `kke/ai/Steering.h`, `kke/ai/NavMesh.h` |
+| **Decide** | Utility AI: every action gets a score from its *considerations* (an input read through a response curve); the best one wins. A player's order is an action that wins while it stands. | `khy/ai/Utility.h` |
+| **Move** | The action's behaviour steers (Reynolds' steering behaviours and boids), along navmesh paths (Recast/Detour) when the level has one. | `khy/ai/Steering.h`, `khy/ai/NavMesh.h` |
 
 All of it is pure CPU logic with no GPU, deterministic for a seed, and
 covered by `tests/test_ai.cpp` (farm scenarios included: sheep scatter
@@ -22,11 +22,11 @@ chickens and runs from the farmer, orders, navmesh walls).
 ## Using it from C++
 
 ```cpp
-#include "kke/ai/AiWorld.h"
-#include "kke/ai/NavMesh.h"
+#include "khy/ai/AiWorld.h"
+#include "khy/ai/NavMesh.h"
 
-kke::ai::AiWorld ai(/*seed*/ 1);          // knows the farm species already
-kke::ai::NavMesh nav;
+khy::ai::AiWorld ai(/*seed*/ 1);          // knows the farm species already
+khy::ai::NavMesh nav;
 nav.build(levelVertices, levelIndices);   // walls, fences, hills: automatic
 ai.setNavMesh(&nav);
 ai.lineOfSight = [&](glm::vec3 a, glm::vec3 b) { return !physics.rayHits(a, b); };
@@ -38,8 +38,8 @@ ai.addPlace("water", troughPos, 1.5f);    // food, water, beds
 // every frame
 ai.setTransform(playerId, playerPos, playerVel, playerYaw);
 ai.update(dt);
-for (const kke::ai::Agent& a : ai.agents()) drawAnimal(a.id, a.position, a.yaw, a.anim);
-for (const kke::ai::AiEvent& e : ai.takeEvents()) { /* Attack: deal damage; Heard: play a bleat */ }
+for (const khy::ai::Agent& a : ai.agents()) drawAnimal(a.id, a.position, a.yaw, a.anim);
+for (const khy::ai::AiEvent& e : ai.takeEvents()) { /* Attack: deal damage; Heard: play a bleat */ }
 ```
 
 - **Ids are yours.** The AI never owns meshes, bodies or animation. It
@@ -165,7 +165,7 @@ replacing this.
 | Kind | Does | Ends |
 |---|---|---|
 | MoveTo | walks (or runs) to `position` | on arrival: `Arrived`, then holds there |
-| Follow | beside and a little behind `target` (`kke::followSlot`, kke/Orders.h), never in their way; runs to catch up | when changed |
+| Follow | beside and a little behind `target` (`khy::followSlot`, khy/Orders.h), never in their way; runs to catch up | when changed |
 | Attack | goes for `target`, attacking in reach | target gone, or changed |
 | Hold | stays at `position`, faces and attacks what comes in reach; `focus` is the hostile it's watching (a shooter aims at it) | when changed |
 | Flee | runs from `target` (or `position`) | far enough |
@@ -175,7 +175,7 @@ replacing this.
 companion is a species with the owner as a friend and a Follow order; a
 platoon is agents on one team given orders one by one or together (focus
 fire = the same Attack target for all). Group formations and cover are
-the platoon demo's to build on top of this (kke/Orders.h, kke/OrderBridge.h).
+the platoon demo's to build on top of this (khy/Orders.h, khy/OrderBridge.h).
 Agents that are disabled (carried, ragdolled) are not kept clear of: a dog
 bringing a ball back doesn't back away from it.
 
@@ -223,10 +223,10 @@ hills.
 ## Crowds
 
 For thousands to millions of background people (a town's passers-by, a
-stadium) see [BIG_CROWDS.md](BIG_CROWDS.md): `kke::BigCrowdModule` draws
-them on the GPU and `kke::CrowdTown` walks a town's pavements.
+stadium) see [BIG_CROWDS.md](BIG_CROWDS.md): `khy::BigCrowdModule` draws
+them on the GPU and `khy::CrowdTown` walks a town's pavements.
 
-`kke::ai::Crowd` (kke/ai/Crowd.h, ENG-F73) runs DetourCrowd on a
+`khy::ai::Crowd` (khy/ai/Crowd.h, ENG-F73) runs DetourCrowd on a
 `NavMesh`: up to `maxAgents` agents, each with a target (`moveTo`) or a
 velocity (`setVelocity`), steering with obstacle avoidance (four quality
 levels) and separation, along a path corridor it keeps optimising.
@@ -272,7 +272,7 @@ Not done yet:
 (A few clear modes with clear reasons to switch, such as Patrol, Chase,
 Stunned, read better as a state machine: [STATE_MACHINES.md](STATE_MACHINES.md).)
 
-`kke/ai/BehaviorTree.h` (ENG-F71) is the layer for scripted behaviour: a
+`khy/ai/BehaviorTree.h` (ENG-F71) is the layer for scripted behaviour: a
 boss that opens with a charge, enrages under 30% health and summons adds; a
 guard that patrols, spots, chases and gives up. A tree is ticked once per
 frame; every node answers `success`, `failure` or `running`, and a running
@@ -328,7 +328,7 @@ The editor shows a tree live: [the Behaviour panel](EDITOR.md#the-behaviour-pane
 
 ## Lua
 
-`kke::ai::bindAi(vm, world, locate)` binds `ai.*` (`kke/ai/AiScript.h`),
+`khy::ai::bindAi(vm, world, locate)` binds `ai.*` (`khy/ai/AiScript.h`),
 and `fireAiEvents(vm, world.takeEvents())` runs the hooks.
 Every Lua game has them: `ScriptModule` keeps one `AiWorld` (`aiWorld()`)
 whose agents are the script's models, walking the `nav.build` navmesh and
@@ -369,8 +369,8 @@ same thing at all three levels:
   recipes of those nodes. *When put down → Be a "sheep"* is `ai.add(me,
   "sheep")`, so "look inside" opens a real graph. In Play the sandbox runs
   the AI and moves each animal. People are what the animals see, and the
-  bat's swing is a noise they hear. `kke::ai::clipForAnim`
-  (`kke/ai/Clips.h`) picks each model's clip for what it is doing.
+  bat's swing is a noise they hear. `khy::ai::clipForAnim`
+  (`khy/ai/Clips.h`) picks each model's clip for what it is doing.
 
 ## The farm demo
 
@@ -379,12 +379,12 @@ in one small game. You play a dog, and sheep, cows, pigs, horses and a fox
 live on built-in species. The level has only small tweaks: each species
 gets a `homeRadius` and there are water and grain places. The navmesh is
 built from the scene's own meshes. F1 shows each animal's action, score,
-fear, hunger and animation. `KKE_FARM_AUTOPILOT=1` runs it headless.
+fear, hunger and animation. `KHY_FARM_AUTOPILOT=1` runs it headless.
 
 ## Teaching by example
 
 An animal can learn what you show it: this is imitation learning, done on
-the device. `kke/ai/Learning.h` has the full description.
+the device. `khy/ai/Learning.h` has the full description.
 
 1. **Show.** `world.teach(id, "rest")` (Lua `ai.teach(thing, "rest")`,
    node *Show what to do*) records one example for that animal's species:
@@ -403,7 +403,7 @@ the device. `kke/ai/Learning.h` has the full description.
 
 `world.unlearn("cow")` (`ai.unlearn`) goes back to instinct and keeps the
 examples. `LearnedPolicy::save` / `load` write the examples and the
-weights as JSON or YAML (`kke.ai.policy` v1). `world.setPolicy` puts a
+weights as JSON or YAML (`khy.ai.policy` v1). `world.setPolicy` puts a
 loaded one back. Training is reproducible: the start weights and the
 shuffle come from the world's seed, not `rand()`.
 
@@ -425,7 +425,7 @@ and it sleeps there. Asleep: no sight, hearing at 0.6, and only a predator,
 something hostile or a strange noise wakes it, not its own herd. Hunger
 above 0.85 gets it up.
 
-Each agent has six feelings (`kke/ai/Emotion.h`, `Agent::emotions`): content,
+Each agent has six feelings (`khy/ai/Emotion.h`, `Agent::emotions`): content,
 playful, curious, lonely, afraid, angry, each 0..1. Every perception tick
 `appraise()` reads the moment (threat, something hostile, something new,
 alone, friends near, needs, awake, pain from `AiWorld::hurt`) and each
@@ -449,7 +449,7 @@ index by kind, and who-feels-what-about-whom is kept per pair of species.
 ## Not yet
 
 - Behaviour trees: a node-graph editor for them, and a utility selector node
-  that scores its children with `kke/ai/Utility.h` curves.
+  that scores its children with `khy/ai/Utility.h` curves.
 - Learning from rewards (reinforcement learning). Teaching by example
   (above) is built.
 - Off-mesh links for jumps and ladders, per-area costs (mud, water).

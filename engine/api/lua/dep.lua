@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Dependency graphs (kke/DepGraph.h, docs/DEPENDENCY_GRAPHS.md, task 211): what a player must do, get
+--- Dependency graphs (khy/DepGraph.h, docs/DEPENDENCY_GRAPHS.md, task 211): what a player must do, get
 --- and reach before the end. Nodes are start, goal, task, puzzle, item, key, lock, area, event, beat,
 --- and, or, slay (amount = how many enemies) and button (amount = the weight it needs); a node with
 --- minPlayers > 1 is a co-op step, a bonus that is never allowed to be required. Edges point from what
@@ -52,7 +52,7 @@ function dep.json(graph) end
 ---@return table kinds {nodes = {"start", "goal", ...}, edges = {"needs", "uses", "unlocks", "leads-to"}}
 function dep.kinds() end
 
---- A mission grammar (kke/MissionGrammar.h, after Dormans 2010) makes the graph of what the player must do and
+--- A mission grammar (khy/MissionGrammar.h, after Dormans 2010) makes the graph of what the player must do and
 --- get, from rules kept as data. The built-in grammar lays three acts (a one-act dungeon for the easy tier), a
 --- threshold guardian, a mid-boss whose tool the boss needs, key and lock rules (the key sits behind a test) and a
 --- learn, repeat, combine, test chain for each skill. Foes grow with the act and with the players; from two players each

@@ -22,8 +22,8 @@ That halves the RHI: the ~20 compute passes stay as they are, behind a
 
 ## Steps
 
-- **R1a, the command list (done).** `kke::rhi::CommandList`
-  (`kke/rhi/CommandList.h`): bind a pipeline, bind groups (what a
+- **R1a, the command list (done).** `khy::rhi::CommandList`
+  (`khy/rhi/CommandList.h`): bind a pipeline, bind groups (what a
   descriptor set binds), push constants, vertex and index buffers, draws,
   viewport and scissor: every command the graphics path records (the
   survey: 30 push constants, 28 set binds, 20 vertex binds, 25 draws, 11
@@ -31,13 +31,13 @@ That halves the RHI: the ~20 compute passes stay as they are, behind a
   `ShadowRenderContext::list` carry the frame's; `VulkanCommandList` is
   each call's one vkCmd*. `Pipeline::bind` and `Mesh` draw through it,
   and the grid and debug-draw modules are the first moved.
-- **R1c, the draw buffers (done).** `kke::rhi::Device` (`kke/rhi/Device.h`)
+- **R1c, the draw buffers (done).** `khy::rhi::Device` (`khy/rhi/Device.h`)
   makes `rhi::Buffer`s (vertex, index, uniform, storage; Upload memory the
   CPU writes, or Device memory filled once), and a draw names one by
   `ref()`. `Application::gpu()` is the frame's device; meshes, debug draw,
   sphere impostors, cloth, particle instances, physics objects and rubble,
   and models' instance, skinned and deformed buffers are made by it.
-  `VulkanGpuDevice` wraps `kke::Buffer`; buffers that ray tracing or
+  `VulkanGpuDevice` wraps `khy::Buffer`; buffers that ray tracing or
   compute skinning also read get their extra Vulkan bits there.
 - **R1d, bind groups (done).** The device makes bind group layouts
   (bindings: uniform buffer, storage buffer or texture, and the stages
@@ -49,13 +49,13 @@ That halves the RHI: the ~20 compute passes stay as they are, behind a
 - **R1e, textures (done).** The device makes sampled 2D textures from
   their pixels (every mip level, 8-bit sRGB or linear, or half-float),
   with the sampler a description asks for (repeat, or around the horizon
-  only; trilinear or nearest level; anisotropic). `kke::Texture` keeps
+  only; trilinear or nearest level; anisotropic). `khy::Texture` keeps
   decoding and building mips on the CPU and hands the levels over;
   bind groups name a texture by `ref()`. The decal array, shadow maps
   and post-process targets stay Vulkan for now.
 - **R1f, the pipeline state in the RHI's words (done).** `PipelineConfig`
   and the engine's `Vertex` say topology, culling, winding, blending,
-  stencil, push constants and vertex layouts with `kke/rhi/PipelineState.h`
+  stencil, push constants and vertex layouts with `khy/rhi/PipelineState.h`
   types instead of Vulkan's; `Pipeline` translates them. The 51 pipelines
   read the same; only their spelling changed.
 - **R1g, the lighting and shadow sets (done).** Set 0 (the lighting
@@ -68,10 +68,10 @@ That halves the RHI: the ~20 compute passes stay as they are, behind a
   them into GLSL ES) and `GraphicsPipeline` are made by `rhi::Device`
   (`createShaderModule`, `createGraphicsPipeline` from a
   `GraphicsPipelineDesc`: both shaders, the pass as a `RenderPassRef`, the
-  state in the RHI's words, bind group layouts). `kke::Pipeline` reads its
+  state in the RHI's words, bind group layouts). `khy::Pipeline` reads its
   .spv files, describes itself (`Pipeline::describe`) and asks the device;
   layouts a module still makes itself stand in as borrowed bind group
-  layouts. The command list still takes `kke::Pipeline`; render passes move
+  layouts. The command list still takes `khy::Pipeline`; render passes move
   in R1i. Output must not change (benchmarks within 2%, pictures identical).
 - **R1b, the modules moved (done).** Models (scene and shadow), physics
   objects and rubble, particle effects (CPU batches and GPU-stepped),
@@ -108,17 +108,17 @@ That halves the RHI: the ~20 compute passes stay as they are, behind a
   SPIR-V as now, turned into GLSL ES 300 by SPIRV-Cross (Apache-2.0) at
   build time; push constants become a uniform buffer, descriptor sets
   become binding points. CI runs it headless on Mesa llvmpipe.
-  *Done so far (1 Nov 2026, claude/rhi-r2):* `kke::rhi::GlDevice` and its
-  command list (kke/rhi/GlDevice.h) on GL 3.3 core and GLES 3.0, loaded
+  *Done so far (1 Nov 2026, claude/rhi-r2):* `khy::rhi::GlDevice` and its
+  command list (khy/rhi/GlDevice.h) on GL 3.3 core and GLES 3.0, loaded
   through SDL's GL loader; SPIRV-Cross vendored, run when a pipeline is made
   (not at build time: one set of .spv files). The device keeps Vulkan's
   image layout (row 0 on top) and turns the picture over only when it shows
   it, so projections and read-backs are the same; uniform blocks are named
   per stage (two stages may declare one binding differently). The lit
-  shaders have `.gl` variants (KKE_GL_TIER): no storage buffers, none of the
+  shaders have `.gl` variants (KHY_GL_TIER): no storage buffers, none of the
   compute-made images, so they fit in GLES 3.0's 16 texture units. Tests
   draw on Mesa llvmpipe in both context kinds and read the pixels back.
-  `tools/gl_view` (`kke_gl_view <model> [--mood m] [--es] [--shot out.png]`)
+  `tools/gl_view` (`khy_gl_view <model> [--mood m] [--es] [--shot out.png]`)
   is the GL tier's frame end to end: a shadow pass, the sky and the lit model
   into RGBA16F, the tone map into RGBA8. Its CPU side is the Vulkan frame's
   (`LightingBuffer::compose`, `Mood::applyTo`, `SkyResolver`, ShadowMap's
@@ -127,10 +127,10 @@ That halves the RHI: the ~20 compute passes stay as they are, behind a
   more than 8, at the edges). The volumetric clouds are off on GL (the flat
   layer), as their noise is compute-made.
   Modules make their pipelines through `Application::gpu()` with bind group
-  layouts (Vulkan pixel-identical). `KKE_RENDERER=gl` (or `gles`) starts the
-  game itself on GL: a GL window, `kke::GlFrame` (kke/GlFrame.h: the key
+  layouts (Vulkan pixel-identical). `KHY_RENDERER=gl` (or `gles`) starts the
+  game itself on GL: a GL window, `khy::GlFrame` (khy/GlFrame.h: the key
   light's four cascades in a 2x2 atlas, the sky, the scene into RGBA16F, the
-  tone map, screenshots through KKE_SHOTS) and the same update loop. Modules
+  tone map, screenshots through KHY_SHOTS) and the same update loop. Modules
   say whether they run there (`Module::drawsOnGlTier`); the rest are kept
   but never started, and the log names them.
   ModelModule, the Lua module and its mesh renderer run on GL too (CPU
@@ -157,7 +157,7 @@ That halves the RHI: the ~20 compute passes stay as they are, behind a
   The grid module draws on GL too (one RHI pipeline, no storage buffers; checked on llvmpipe in imgui_demo).
   R3, the web export, is its own thread.
 - **R3, the web export.** Emscripten (SDL3, Jolt, Lua, RmlUi, miniaudio all
-  build for it) and the GL backend as WebGL2. `kke_export web <game>`
+  build for it) and the GL backend as WebGL2. `khy_export web <game>`
   writes `index.html`, the `.wasm` and a data file: it plays from our site
   and uploads to itch.io as it is. Multiplayer over WebSockets (browsers
   have no UDP); FEMFX waits for its SIMD port (G11).
@@ -168,7 +168,7 @@ That halves the RHI: the ~20 compute passes stay as they are, behind a
   animation frame in `Window::pollEvents` (Asyncify on main, run and
   pollEvents only). `tools/packaging/web_export.py` writes the page, the
   .wasm, the game's files as a .data package, the licences and an itch.io
-  zip; `kke-isolation.js` gives hosts without headers the cross-origin
+  zip; `khy-isolation.js` gives hosts without headers the cross-origin
   isolation threads need. WebGL's stricter rules needed two GlDevice fixes
   (a target's texture off the units before drawing into it; index buffers
   made on the index target). starter_game plays in headless Chromium with
@@ -177,7 +177,7 @@ That halves the RHI: the ~20 compute passes stay as they are, behind a
   otherwise; the settings menu greys out what the GL tier can't do, and
   the project still lets a developer turn everything on (Kees's rule).
   Done (local): the window is made for the first API in a start order
-  (kke/GlFrame.h `gpuStartChoice`, `gpuBackendsToTry`). `KKE_RENDERER`
+  (khy/GlFrame.h `gpuStartChoice`, `gpuBackendsToTry`). `KHY_RENDERER`
   (auto, vulkan, gl, gles) wins and forces that API alone; else the
   player's `graphics.renderer` in settings.json, Settings > Renderer
   (Automatic, Vulkan, OpenGL, OpenGL ES; it applies after a restart),
@@ -188,7 +188,7 @@ That halves the RHI: the ~20 compute passes stay as they are, behind a
   GL on the GPU wins, GL on the CPU too loses (Vulkan has every
   feature). The log says what was chosen and why. On GL the menu greys
   out what isn't there (texture streaming, 3D clouds: "Vulkan only";
-  `Row::locked`); Vulkan or `KKE_RENDERER=vulkan` brings them back.
+  `Row::locked`); Vulkan or `KHY_RENDERER=vulkan` brings them back.
 
 Each step is its own PR, drafted by the Coder from Claude's checked
 reference, with the gap rule: beat the reference design and say by how

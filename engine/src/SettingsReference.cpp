@@ -1,18 +1,18 @@
 // docs/SETTINGS_REFERENCE.md, written from the settings catalog itself (G149, Kees 2026-11-28: every setting, how to
 // turn it on in code, its parameters, the GPU and CPU it needs, like the Unity, Godot and Unreal pages). Generated, so
 // it can't drift: tests/test_settings_catalog.cpp fails when the page and the catalog differ
-// (KKE_UPDATE_DOCS=1 writes it anew).
+// (KHY_UPDATE_DOCS=1 writes it anew).
 //
 // Credit (idea only, nothing copied): Godot writes its class reference from the engine itself (--doctool,
 // https://docs.godotengine.org/en/stable/contributing/documentation/updating_the_class_reference.html); one entry per
 // setting with its default and range follows Godot's ProjectSettings page and Unity's Quality settings manual
 // (https://docs.unity3d.com/Manual/class-QualitySettings.html).
-#include "kke/SettingsCatalog.h"
+#include "khy/SettingsCatalog.h"
 
 #include <cstdio>
 #include <string>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -44,7 +44,7 @@ std::string settingsReferenceMarkdown() {
     md += "Every player setting of the engine: what it does, its key, its range or choices, its default, what it needs\n"
           "from the computer, and how a game reads or changes it. **Generated from the settings catalog**\n"
           "(`engine/src/SettingsCatalog.cpp`, by `engine/src/SettingsReference.cpp`): do not edit by hand. After changing\n"
-          "the catalog, run `KKE_UPDATE_DOCS=1 kke_tests --gtest_filter=SettingsCatalog.TheReferencePageIsCurrent`.\n\n"
+          "the catalog, run `KHY_UPDATE_DOCS=1 khy_tests --gtest_filter=SettingsCatalog.TheReferencePageIsCurrent`.\n\n"
           "The Settings menu, Lua's `settings.*` and this page all come from that one list. The menu itself, the game's own\n"
           "settings and the load screen are in [GAME_SHELL.md](GAME_SHELL.md).\n\n";
     md += "## Using a setting from a game\n\n"
@@ -58,11 +58,11 @@ std::string settingsReferenceMarkdown() {
           "```\n\n"
           "C++ (a module, through the catalog, so ranges and checks hold):\n\n"
           "```cpp\n"
-          "#include \"kke/SettingsCatalog.h\"\n"
-          "#include \"kke/modules/SettingsModule.h\"\n"
-          "auto* settings = app.getModule<kke::SettingsModule>();\n"
+          "#include \"khy/SettingsCatalog.h\"\n"
+          "#include \"khy/modules/SettingsModule.h\"\n"
+          "auto* settings = app.getModule<khy::SettingsModule>();\n"
           "std::string why;\n"
-          "if (kke::setSettingValue(*kke::findSetting(\"graphics.bloom\"), settings->settings(), \"false\", &why)) {\n"
+          "if (khy::setSettingValue(*khy::findSetting(\"graphics.bloom\"), settings->settings(), \"false\", &why)) {\n"
           "    settings->apply(); // live\n"
           "    settings->save();  // kept in settings.json (what the menu's Apply does)\n"
           "}\n"
@@ -70,7 +70,7 @@ std::string settingsReferenceMarkdown() {
           "A game's own setting (its own row on any tab, saved with the player's others) is `settings.add{...}` in Lua or\n"
           "`GameShellModule::addGameSetting` in C++ ([GAME_SHELL.md](GAME_SHELL.md), \"The game's own settings\").\n\n";
     md += "## Adding a setting to the engine\n\n"
-          "1. A field in `EngineSettings` (`engine/include/kke/EngineSettings.h`), with its default, `sanitize` and the two JSON\n"
+          "1. A field in `EngineSettings` (`engine/include/khy/EngineSettings.h`), with its default, `sanitize` and the two JSON\n"
           "   lines (read and write).\n"
           "2. What applies it: `SettingsModule::apply` (`engine/src/modules/SettingsModule.cpp`), live where it can be;\n"
           "   otherwise mark the entry `restart`.\n"
@@ -139,4 +139,4 @@ std::string settingsReferenceMarkdown() {
     return md;
 }
 
-} // namespace kke
+} // namespace khy

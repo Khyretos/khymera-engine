@@ -1,11 +1,11 @@
-// Credit: see kke/voice/VoiceCodec.h.
-#include "kke/voice/VoiceCodec.h"
+// Credit: see khy/voice/VoiceCodec.h.
+#include "khy/voice/VoiceCodec.h"
 
 #include <opus.h>
 
 #include <algorithm>
 
-namespace kke::voice {
+namespace khy::voice {
 
 namespace {
 // opus_encoder_ctl(enc, OPUS_SET_X(value)) without the macro: OPUS_SET_X
@@ -74,4 +74,4 @@ bool VoiceDecoder::conceal(const std::vector<uint8_t>* next, float* out) {
     return false;
 }
 
-} // namespace kke::voice
+} // namespace khy::voice

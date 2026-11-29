@@ -74,13 +74,13 @@ which is how the cookbook knows they still do what this page says.
 A new building block is written once, in C++, and appears at all three
 levels:
 
-1. **The logic**, pure and unit-tested (`kke::BatSwing` in
-   `kke/PlayBlocks.h` is the model).
-2. **A Lua binding** registered with a `kke::ApiFunction` (label, doc,
+1. **The logic**, pure and unit-tested (`khy::BatSwing` in
+   `khy/PlayBlocks.h` is the model).
+2. **A Lua binding** registered with a `khy::ApiFunction` (label, doc,
    typed parameters), which is what makes it a documented function and
-   a node (`kke::bindPlayBlocks` in `PlayScript.cpp`).
-3. **A picture**, if it should be in the palette: a `kke::PlayBlock` with
+   a node (`khy::bindPlayBlocks` in `PlayScript.cpp`).
+3. **A picture**, if it should be in the palette: a `khy::PlayBlock` with
    an asset name, and a recipe graph if it does something on its own
-   (`kke::playBlockRecipe`).
+   (`khy::playBlockRecipe`).
 
 [C++](cpp.md) shows steps 1 and 2 for an ordinary game module.

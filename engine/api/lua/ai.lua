@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Creature AI (kke/ai/AiWorld.h, docs/AI.md). A mind sees, hears and smells, gets hungry,
+--- Creature AI (khy/ai/AiWorld.h, docs/AI.md). A mind sees, hears and smells, gets hungry,
 --- thirsty and tired, has a character (boldness, curiosity, aggression, sociability) and picks
 --- its own action by utility. Orders (goTo, follow, attack...) override that until ai.free. A
 --- species can learn from examples a player shows it. The hooks Spotted, LostSight, Heard,

@@ -1,7 +1,7 @@
-// Credit: see kke/GameRules.h.
-#include "kke/GameRules.h"
+// Credit: see khy/GameRules.h.
+#include "khy/GameRules.h"
 
-#include "kke/DataFile.h"
+#include "khy/DataFile.h"
 
 #include <nlohmann/json.hpp>
 
@@ -11,7 +11,7 @@
 #include <cstdlib>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -220,7 +220,7 @@ std::string GameRules::toJson() const {
 
 bool GameRules::loadJson(const std::string& text, std::string* error) {
     nlohmann::json j;
-    const bool parsed = datafile::parseAny(text, j); // JSON or YAML (kke/DataFile.h)
+    const bool parsed = datafile::parseAny(text, j); // JSON or YAML (khy/DataFile.h)
     if (!parsed || !j.is_object() || !j.contains("rules") || !j["rules"].is_array()) {
         fail(error, "expected {\"rules\": [...]}");
         return false;
@@ -249,4 +249,4 @@ bool GameRules::loadJson(const std::string& text, std::string* error) {
     return true;
 }
 
-} // namespace kke
+} // namespace khy

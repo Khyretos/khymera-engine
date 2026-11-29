@@ -1,5 +1,5 @@
-#include "kke/InputMap.h"
-#include "kke/Steps.h"
+#include "khy/InputMap.h"
+#include "khy/Steps.h"
 
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>
@@ -12,12 +12,12 @@
 
 namespace {
 
-using kke::InputSource;
-using kke::SourceKind;
-using kke::Trigger;
+using khy::InputSource;
+using khy::SourceKind;
+using khy::Trigger;
 
 // Source values set by the test; device 0 in a query = any device.
-class FakeState : public kke::InputState {
+class FakeState : public khy::InputState {
 public:
     std::map<std::tuple<int, uint32_t, int>, float> values;
     void set(SourceKind k, int code, float v, uint32_t device = 1) { values[{ int(k), device, code }] = v; }
@@ -38,8 +38,8 @@ InputSource key(int code) { return { SourceKind::Key, 0, code, 0 }; }
 InputSource pad(int button) { return { SourceKind::GamepadButton, 0, button, 0 }; }
 InputSource axis(int a, int8_t half = 0) { return { SourceKind::GamepadAxis, 0, a, half }; }
 
-kke::Binding bind(const std::string& action, InputSource s, Trigger t = Trigger::Press) {
-    kke::Binding b;
+khy::Binding bind(const std::string& action, InputSource s, Trigger t = Trigger::Press) {
+    khy::Binding b;
     b.action = action;
     b.source = s;
     b.trigger = t;
@@ -47,7 +47,7 @@ kke::Binding bind(const std::string& action, InputSource s, Trigger t = Trigger:
 }
 
 struct Rig {
-    kke::InputMap map;
+    khy::InputMap map;
     FakeState state;
     double t = 0.0;
     void step(double dt = 1.0 / 60.0) { t += dt; map.update(state, t); }
@@ -55,7 +55,7 @@ struct Rig {
     bool pressFor(int code, double seconds, const std::string& action) {
         bool fired = false;
         state.set(SourceKind::Key, code, 1.0f);
-        for ([[maybe_unused]] const double e : kke::stepsBelow<double>(0.0, seconds, 1.0 / 60.0)) { step(); fired = fired || map.pressed(action); }
+        for ([[maybe_unused]] const double e : khy::stepsBelow<double>(0.0, seconds, 1.0 / 60.0)) { step(); fired = fired || map.pressed(action); }
         state.set(SourceKind::Key, code, 0.0f);
         step();
         fired = fired || map.pressed(action);
@@ -63,7 +63,7 @@ struct Rig {
     }
     bool idleFor(double seconds, const std::string& action) {
         bool fired = false;
-        for ([[maybe_unused]] const double e : kke::stepsBelow<double>(0.0, seconds, 1.0 / 60.0)) { step(); fired = fired || map.pressed(action); }
+        for ([[maybe_unused]] const double e : khy::stepsBelow<double>(0.0, seconds, 1.0 / 60.0)) { step(); fired = fired || map.pressed(action); }
         return fired;
     }
 };
@@ -183,8 +183,8 @@ TEST(InputMap, ChordSuppressesThePlainBinding) {
 
 TEST(InputMap, KeysAndStickFeedOneMoveAxis) {
     Rig r;
-    kke::ActionDef move{ "move", "Move", "Movement" };
-    move.type = kke::ActionType::Axis2D;
+    khy::ActionDef move{ "move", "Move", "Movement" };
+    move.type = khy::ActionType::Axis2D;
     r.map.defineAction(move);
     auto w = bind("move", key(26), Trigger::Continuous);
     w.component = 1;
@@ -225,8 +225,8 @@ TEST(InputMap, KeysAndStickFeedOneMoveAxis) {
 TEST(InputMap, AxisHalfAsAButtonAndButtonAsAnAxis) {
     Rig r;
     r.map.defineAction({ "fire", "Fire" });
-    kke::ActionDef throttle{ "throttle", "Throttle" };
-    throttle.type = kke::ActionType::Axis1D;
+    khy::ActionDef throttle{ "throttle", "Throttle" };
+    throttle.type = khy::ActionType::Axis1D;
     r.map.defineAction(throttle);
     auto trigger = bind("fire", axis(5)); // right trigger past the threshold
     trigger.threshold = 0.6f;
@@ -252,8 +252,8 @@ TEST(InputMap, AxisHalfAsAButtonAndButtonAsAnAxis) {
 
 TEST(InputMap, DeadzoneCurveInvertShapeAnalog) {
     Rig r;
-    kke::ActionDef a{ "pitch", "Pitch" };
-    a.type = kke::ActionType::Axis1D;
+    khy::ActionDef a{ "pitch", "Pitch" };
+    a.type = khy::ActionType::Axis1D;
     r.map.defineAction(a);
     auto b = bind("pitch", { SourceKind::JoyAxis, 0, 1, 0 }, Trigger::Continuous);
     b.deadzone = 0.1f;
@@ -309,7 +309,7 @@ TEST(InputMap, DisabledContextIsSilent) {
 }
 
 TEST(InputMap, SaveLoadRoundTripAndConflicts) {
-    kke::InputMap m;
+    khy::InputMap m;
     m.defineAction({ "jump", "Jump" });
     m.defineAction({ "use", "Use" });
     auto b = bind("jump", key(44), Trigger::Hold);
@@ -320,7 +320,7 @@ TEST(InputMap, SaveLoadRoundTripAndConflicts) {
     m.addBinding(bind("jump", { SourceKind::JoyHat, 5, 2, 0 }));
     EXPECT_EQ(m.conflicts(1), std::vector<size_t>{ 2 });
     nlohmann::json j = m.save();
-    kke::InputMap n;
+    khy::InputMap n;
     n.defineAction({ "jump", "Jump" });
     n.defineAction({ "use", "Use" });
     EXPECT_EQ(n.load(j), 0);
@@ -338,7 +338,7 @@ TEST(InputMap, SaveLoadRoundTripAndConflicts) {
 }
 
 TEST(InputMap, RestoreDefaultsPerAction) {
-    kke::InputMap m;
+    khy::InputMap m;
     m.defineAction({ "jump", "Jump" });
     m.defineAction({ "use", "Use" });
     m.addBinding(bind("jump", key(44)));
@@ -355,12 +355,12 @@ TEST(InputMap, RestoreDefaultsPerAction) {
     EXPECT_EQ(m.bindings()[m.bindingsFor("use")[0]].source, key(8));
 }
 
-#include "kke/modules/InputModule.h"
+#include "khy/modules/InputModule.h"
 
 TEST(InputModule, LeftHandedMirrorKeepsDirections) {
-    kke::InputMap m;
-    kke::InputModule::defineCharacterActions(m);
-    kke::InputModule::mirrorKeyboard(m);
+    khy::InputMap m;
+    khy::InputModule::defineCharacterActions(m);
+    khy::InputModule::mirrorKeyboard(m);
     FakeState st;
     double t = 0.0;
     auto step = [&] { t += 1.0 / 60.0; m.update(st, t); };
@@ -381,8 +381,8 @@ TEST(InputModule, LeftHandedMirrorKeepsDirections) {
     step();
     EXPECT_TRUE(m.held("sprint"));
     // Mirroring twice is the identity.
-    EXPECT_EQ(kke::InputModule::mirrorScancode(kke::InputModule::mirrorScancode(SDL_SCANCODE_Q)), SDL_SCANCODE_Q);
-    EXPECT_EQ(kke::InputModule::mirrorScancode(SDL_SCANCODE_F1), SDL_SCANCODE_F1);
+    EXPECT_EQ(khy::InputModule::mirrorScancode(khy::InputModule::mirrorScancode(SDL_SCANCODE_Q)), SDL_SCANCODE_Q);
+    EXPECT_EQ(khy::InputModule::mirrorScancode(SDL_SCANCODE_F1), SDL_SCANCODE_F1);
 }
 
 TEST(InputMap, ScreenButtonsHoldAndNeverLoseAQuickTap) {
@@ -413,8 +413,8 @@ TEST(InputMap, ScreenButtonsHoldAndNeverLoseAQuickTap) {
 
 TEST(InputMap, ScreenAxesAddToBindingsUntilLetGo) {
     Rig r;
-    r.map.defineAction({ "throttle", "Throttle", "Driving", "game", kke::ActionType::Axis1D });
-    r.map.defineAction({ "look.rate", "Look", "Movement", "game", kke::ActionType::Axis2D, false });
+    r.map.defineAction({ "throttle", "Throttle", "Driving", "game", khy::ActionType::Axis1D });
+    r.map.defineAction({ "look.rate", "Look", "Movement", "game", khy::ActionType::Axis2D, false });
     r.map.addBinding(bind("throttle", axis(5, 1), Trigger::Continuous));
     r.map.setScreenAxis("throttle", { 1.0f, 0.0f });
     r.map.setScreenAxis("look.rate", { 2.5f, -0.5f });
@@ -439,11 +439,11 @@ TEST(InputMap, ScreenAxesAddToBindingsUntilLetGo) {
 }
 
 // Not run by default: what looking an action up by a literal name costs (task 120). The PC perf sheet runs
-//   kke_tests --gtest_also_run_disabled_tests --gtest_filter=InputMapSpeed.DISABLED_PrintsTheTimeOfALookup
+//   khy_tests --gtest_also_run_disabled_tests --gtest_filter=InputMapSpeed.DISABLED_PrintsTheTimeOfALookup
 #include <chrono>
 #include <cstdio>
 TEST(InputMapSpeed, DISABLED_PrintsTheTimeOfALookup) {
-    kke::InputMap map;
+    khy::InputMap map;
     for (int i = 0; i < 40; ++i) map.defineAction({ "game.action" + std::to_string(i), "Action", "Game" });
     map.defineAction({ "jump", "Jump", "Movement" });
     constexpr int kLookups = 5'000'000;
@@ -459,7 +459,7 @@ TEST(InputMapSpeed, DISABLED_PrintsTheTimeOfALookup) {
 }
 
 TEST(InputMapLookup, FindsAnActionByAStringViewOfLongerText) {
-    kke::InputMap map;
+    khy::InputMap map;
     map.defineAction({ "jump", "Jump", "Movement" });
     const std::string_view text = "jump.and.more";
     EXPECT_NE(map.action(text.substr(0, 4)), nullptr);

@@ -32,11 +32,11 @@ std::string slurp(const fs::path& p) {
     return s.str();
 }
 
-const char* kKitHead = "{\n  \"format\": \"kke.kit\",\n  \"version\": 1,\n  \"pack\": \"POLYGON_Dungeon\",\n  \"pieces\": []\n}\n";
+const char* kKitHead = "{\n  \"format\": \"khy.kit\",\n  \"version\": 1,\n  \"pack\": \"POLYGON_Dungeon\",\n  \"pieces\": []\n}\n";
 
 // Runs the guard on a stage folder: its exit code, and what it printed in *out.
 int guard(const fs::path& stage, std::string* out) {
-    const fs::path script = fs::path(KKE_SOURCE_DIR) / "tools/packaging/art_guard.sh";
+    const fs::path script = fs::path(KHY_SOURCE_DIR) / "tools/packaging/art_guard.sh";
     const fs::path log = stage.parent_path() / (stage.filename().string() + ".txt");
     const std::string cmd = "bash '" + script.string() + "' '" + stage.string() + "' > '" + log.string() + "' 2>&1";
     const int st = std::system(cmd.c_str());
@@ -47,20 +47,20 @@ int guard(const fs::path& stage, std::string* out) {
 struct Stage {
     fs::path dir;
     explicit Stage(const char* name) {
-        dir = fs::temp_directory_path() / ("kke_art_guard_" + std::to_string(getpid())) / name;
+        dir = fs::temp_directory_path() / ("khy_art_guard_" + std::to_string(getpid())) / name;
         fs::create_directories(dir);
         write(dir / "runtime/assets/kits/POLYGON_Dungeon.kit.json", kKitHead);
         write(dir / "runtime/assets/kits/POLYGON_City_SourceFiles.kit.json", kKitHead);
         write(dir / "runtime/assets/kits/Low_Poly_Medieval_Weapons.kit.json", kKitHead);
         write(dir / "runtime/assets/animations/UAL1_Standard.fbx", "Kaydara FBX Binary");
         write(dir / "runtime/assets/animations/UAL2_Starter_RM.fbx", "Kaydara FBX Binary");
-        write(dir / "games/kke_demo", "program");
+        write(dir / "games/khy_demo", "program");
     }
 };
 } // namespace
 
 TEST(ArtGuard, KitTagFilesPass) {
-    if (!fs::exists(fs::path(KKE_SOURCE_DIR) / "tools/packaging/art_guard.sh")) GTEST_SKIP() << "no source tree";
+    if (!fs::exists(fs::path(KHY_SOURCE_DIR) / "tools/packaging/art_guard.sh")) GTEST_SKIP() << "no source tree";
     Stage s("clean");
     std::string out;
     EXPECT_EQ(guard(s.dir, &out), 0) << out;
@@ -70,7 +70,7 @@ TEST(ArtGuard, KitTagFilesPass) {
 }
 
 TEST(ArtGuard, ManualPagesNamedAfterAPackPass) {
-    if (!fs::exists(fs::path(KKE_SOURCE_DIR) / "tools/packaging/art_guard.sh")) GTEST_SKIP() << "no source tree";
+    if (!fs::exists(fs::path(KHY_SOURCE_DIR) / "tools/packaging/art_guard.sh")) GTEST_SKIP() << "no source tree";
     Stage s("manual");
     write(s.dir / "runtime/manual/lessons/assets/synty-material-names-pick-their-texture.html", "<html>a lesson</html>");
     write(s.dir / "runtime/manual/lessons/assets/polygon-city-notes.md", "# notes");
@@ -84,7 +84,7 @@ TEST(ArtGuard, ManualPagesNamedAfterAPackPass) {
 }
 
 TEST(ArtGuard, NotesInTheInstallersPayloadPassButNotArt) {
-    if (!fs::exists(fs::path(KKE_SOURCE_DIR) / "tools/packaging/art_guard.sh")) GTEST_SKIP() << "no source tree";
+    if (!fs::exists(fs::path(KHY_SOURCE_DIR) / "tools/packaging/art_guard.sh")) GTEST_SKIP() << "no source tree";
     Stage s("payload");
     write(s.dir / "install/docs/lessons/assets/synty-material-names-pick-their-texture.md", "# a lesson");
     write(s.dir / "install/games/chaos_buddies/docs/pack/POLYGON_Town.files.txt", "SM_Env_Wall_01.fbx\n");
@@ -100,7 +100,7 @@ TEST(ArtGuard, NotesInTheInstallersPayloadPassButNotArt) {
 }
 
 TEST(ArtGuard, RealArtNextToTheKitsIsStillRefused) {
-    if (!fs::exists(fs::path(KKE_SOURCE_DIR) / "tools/packaging/art_guard.sh")) GTEST_SKIP() << "no source tree";
+    if (!fs::exists(fs::path(KHY_SOURCE_DIR) / "tools/packaging/art_guard.sh")) GTEST_SKIP() << "no source tree";
     // Each of these alone must stop the package.
     const std::pair<const char*, const char*> leaks[] = {
         { "runtime/assets/synty/POLYGON_Dungeon/FBX/SM_Env_Wall_01.fbx", "Kaydara FBX Binary" },   // a real mesh path
@@ -121,6 +121,6 @@ TEST(ArtGuard, RealArtNextToTheKitsIsStillRefused) {
         EXPECT_EQ(out.find("POLYGON_Dungeon.kit.json"), std::string::npos) << "a real kit file was refused: " << out;
     }
     std::error_code ec;
-    fs::remove_all(fs::temp_directory_path() / ("kke_art_guard_" + std::to_string(getpid())), ec);
+    fs::remove_all(fs::temp_directory_path() / ("khy_art_guard_" + std::to_string(getpid())), ec);
 }
 #endif

@@ -25,22 +25,22 @@ camera.hold(Vec(0, Y + 4, 16), Vec(0, Y + 2, -10), {fov = 65})
 clock.start{hour = 14, dayLength = 100000}
 clock.pause()
 local info = shading.rate{ stats = true }
-kke.log(string.format("shading: shading-rate image %s", info.available and "on this GPU" or "not on this GPU (every mode draws at full rate)"))
+khy.log(string.format("shading: shading-rate image %s", info.available and "on this GPU" or "not on this GPU (every mode draws at full rate)"))
 local step, last, frames = 0, -1, 0
 hook.Add("Think", "shading.demo", function(dt)
   frames = frames + 1
-  local s = math.floor(kke.time() / STEP)
+  local s = math.floor(khy.time() / STEP)
   if s ~= last and s <= #MODES then
     if last >= 0 then
       local r = shading.rate()
       local passes = {}
       for _, p in ipairs(profile.gpu(6)) do passes[#passes + 1] = string.format("%s %.2f", p.name, p.avg) end
-      kke.log(string.format("shading: result %s: %s of the shading left, %.1f fps; GPU ms: %s", MODES[last + 1],
+      khy.log(string.format("shading: result %s: %s of the shading left, %.1f fps; GPU ms: %s", MODES[last + 1],
         r.shaded and string.format("%.0f%%", r.shaded * 100) or "all", frames / STEP, table.concat(passes, ", ")))
     end
     if s == #MODES then last = s; return end -- the whole list measured
     local got = shading.rate{ mode = MODES[s + 1], strength = STRENGTH, gaze = { x = GAZE_X, y = 0.5 } }
-    kke.log(string.format("shading: step %d %s -> %s (strength %.2f)", s, MODES[s + 1], got.mode, got.strength))
+    khy.log(string.format("shading: step %d %s -> %s (strength %.2f)", s, MODES[s + 1], got.mode, got.strength))
     last, frames = s, 0
   end
 end)

@@ -10,12 +10,12 @@ from inside the game and its server:
 
 | The cheat | What stops it | Where |
 |---|---|---|
-| Opening the developer menu, console or debug switches in a released game | Shipping builds don't contain them | `KKE_SHIPPING`, `kke/DevTools.h` |
-| A hacked client saying "I'm over there", "I hit him", "I have 9999 gold" | The server decides what matters and checks the rest | `kke/net/Authority.h`, [NETWORKING.md](NETWORKING.md) "Movement checks" |
-| Wallhacks, radar hacks: seeing players through walls | The server doesn't send players nobody could see or hear yet | `kke/net/Visibility.h`, `NetModule::fogOfWar` |
-| "I hit for a million", "I'm flying without a plane" | The game's own rules, stated as facts and checked on the server | `kke/GameRules.h` |
-| Rapid-fire controllers, macro keys, scripted adapters, input bots | Their timing is too perfect for a human hand; it gets flagged | `kke/InputSanity.h` |
-| Edited game files (a script with more damage, a level with a wall removed) | Data is sealed with the developer's signature; a changed file shows | `kke/PackSeal.h`, `kke_seal` |
+| Opening the developer menu, console or debug switches in a released game | Shipping builds don't contain them | `KHY_SHIPPING`, `khy/DevTools.h` |
+| A hacked client saying "I'm over there", "I hit him", "I have 9999 gold" | The server decides what matters and checks the rest | `khy/net/Authority.h`, [NETWORKING.md](NETWORKING.md) "Movement checks" |
+| Wallhacks, radar hacks: seeing players through walls | The server doesn't send players nobody could see or hear yet | `khy/net/Visibility.h`, `NetModule::fogOfWar` |
+| "I hit for a million", "I'm flying without a plane" | The game's own rules, stated as facts and checked on the server | `khy/GameRules.h` |
+| Rapid-fire controllers, macro keys, scripted adapters, input bots | Their timing is too perfect for a human hand; it gets flagged | `khy/InputSanity.h` |
+| Edited game files (a script with more damage, a level with a wall removed) | Data is sealed with the developer's signature; a changed file shows | `khy/PackSeal.h`, `khy_seal` |
 
 None of this bans anyone by itself. Checks refuse what's impossible
 (a move through a wall is undone) and flag what's suspicious (a macro is
@@ -56,7 +56,7 @@ client the enemies it can't see, so a wallhack has nothing to show.
 competitive shooters): clients send only inputs; the server (or everyone)
 simulates the same thing, so a client can't send an outcome at all. Khymera
 has server-side input replay for player movement (docs/NETWORKING.md
-"Input replay": `NetModule::inputReplay`, `KKE_NET_REPLAY=1`).
+"Input replay": `NetModule::inputReplay`, `KHY_NET_REPLAY=1`).
 
 What we deliberately *don't* do: kernel drivers (Riot Vanguard, EasyAntiCheat's
 kernel mode, BattlEye), scanning other processes, screenshots of the
@@ -66,30 +66,30 @@ and in virtual machines, and they are the part players hate.
 ## Shipping builds
 
 ```bash
-cmake -B build-ship -G Ninja -DCMAKE_BUILD_TYPE=Release -DKKE_SHIPPING=ON
+cmake -B build-ship -G Ninja -DCMAKE_BUILD_TYPE=Release -DKHY_SHIPPING=ON
 ```
 
-`KKE_SHIPPING=ON` compiles out:
+`KHY_SHIPPING=ON` compiles out:
 
 - the ImGui developer panels (F1 in the sandbox and template; settings'
   debug overlay), which can't be turned back on. The players' menus and
   HUDs (RmlUi, `UiModule`, `Module::playerUi()`) stay;
 - the Lua console line in the Scripts panel, and script hot reload
   (a shipping build runs the scripts it started with);
-- the debug environment switches read through `kke::dev::env`:
-  `KKE_VIRTUAL_INPUT` (virtual gamepads, which could inject input),
-  `KKE_SKIP_INTRO`, `KKE_INTRO_AT`, `KKE_HIDE_UI`, `KKE_USE_EVERYTHING`,
-  `KKE_SCRIPTS_DIR`.
+- the debug environment switches read through `khy::dev::env`:
+  `KHY_VIRTUAL_INPUT` (virtual gamepads, which could inject input),
+  `KHY_SKIP_INTRO`, `KHY_INTRO_AT`, `KHY_HIDE_UI`, `KHY_USE_EVERYTHING`,
+  `KHY_SCRIPTS_DIR`.
 
 Compiled out rather than switched off, because a switch is a byte in a
 file or in memory, and flipping bytes is what cheat tools do. Game code
 uses the same pieces:
 
 ```cpp
-#include "kke/DevTools.h"
+#include "khy/DevTools.h"
 
-if constexpr (kke::dev::kEnabled) { /* god mode key, level skip, ... */ }
-if (kke::dev::flag("MYGAME_START_AT_BOSS")) { ... } // nullptr in shipping
+if constexpr (khy::dev::kEnabled) { /* god mode key, level skip, ... */ }
+if (khy::dev::flag("MYGAME_START_AT_BOSS")) { ... } // nullptr in shipping
 ```
 
 Settings players may legitimately change (VRAM budget, physics threads)
@@ -109,7 +109,7 @@ player **role**:
 | `Server` | Only the server decides; the client's messages for it are dropped | Spectators; damage, score and loot in competitive games |
 
 ```cpp
-server.authority = kke::net::AuthorityPolicy::competitive();
+server.authority = khy::net::AuthorityPolicy::competitive();
 server.authority.setRole("builder", { Authority::Checked, Authority::Client });
 server.authority.assign(playerId, "spectator");
 
@@ -147,7 +147,7 @@ net->fogOfWar = true;                        // NetModule, host side
 net->visibilitySettings.hearingRadius = 20;  // heard through walls within 20 m
 ```
 
-`kke::net::Visibility` decides, for every pair of players, from rays
+`khy::net::Visibility` decides, for every pair of players, from rays
 through the host's static level (crates and players are no cover). It
 costs players no input delay: the server decides while it builds
 snapshots, which it does anyway. The costs it does have, and how they're
@@ -172,16 +172,16 @@ Grenades, projectiles and sounds by hearing range are next (#49).
 
 The developer knows what's impossible in their game: nobody flies
 without a plane, a plane doesn't fly without fuel, no hit beats the best
-buffed attack. `kke::GameRules` lets them say so as plain facts, and the
+buffed attack. `khy::GameRules` lets them say so as plain facts, and the
 server checks every claim against them:
 
 ```cpp
-kke::GameRules rules;
+khy::GameRules rules;
 rules.rule("flying needs a plane with fuel", { "flying == 1" }, { "in_plane == 1", "fuel > 0" });
 rules.rule("no hit above the best buffed attack", {}, { "damage <= max_damage" });
 rules.limit("gold in range", "gold", 0, 1'000'000);
 
-std::vector<kke::RuleViolation> broken;
+std::vector<khy::RuleViolation> broken;
 if (!rules.check({ { "flying", 1 }, { "in_plane", 1 }, { "fuel", 0 } }, &broken))
     log("{}: {}", broken[0].rule, broken[0].detail); // "needs fuel > 0 (fuel = 0)"
 ```
@@ -192,7 +192,7 @@ condition compares a fact with a number or with another fact, so rare
 multipliers work: the game puts the real ceiling for that hit in
 `max_damage`. Rules are data (`toJson` / `loadJson`), so the Lua,
 node-graph and drag-and-drop tiers make the same rules (#59): `rules.*`
-in every game's scripts and on `kke_server`, a Rule block in the node
+in every game's scripts and on `khy_server`, a Rule block in the node
 graph, and `game_rules.json` in the scripts folder, which the server
 loads first ([SCRIPTING.md](SCRIPTING.md) "Game rules"). A server script
 checks a client's claim with `rules.check(facts)` in its `net.handle`
@@ -208,7 +208,7 @@ What gives it away is timing. People are noisy: a finger mashing a button
 drifts 10 to 30 ms between presses; a thumb holding a stick half-way
 jitters. Machines repeat themselves to the millisecond.
 
-`kke::InputSanity` watches every local key, mouse button, pad button and
+`khy::InputSanity` watches every local key, mouse button, pad button and
 stick (InputModule feeds it with the operating system's own event
 timestamps; frame times would make every human look regular) and flags:
 
@@ -237,16 +237,16 @@ receives (#51), and why authority above comes first.
 ## Sealed game data
 
 ```bash
-kke_seal keygen ~/.kke/mygame.key          # once; prints the public key
-kke_seal sign games/mygame/data ~/.kke/mygame.key   # at every release (CI: KKE_SEAL_KEY secret)
-kke_seal verify games/mygame/data <public-key-hex>
-kke_seal digest games/mygame/data          # one hash for the whole data set
+khy_seal keygen ~/.khy/mygame.key          # once; prints the public key
+khy_seal sign games/mygame/data ~/.khy/mygame.key   # at every release (CI: KHY_SEAL_KEY secret)
+khy_seal verify games/mygame/data <public-key-hex>
+khy_seal digest games/mygame/data          # one hash for the whole data set
 ```
 
-A seal (`kke.seal`, JSON) lists every file in the folder with its
+A seal (`khy.seal`, JSON) lists every file in the folder with its
 BLAKE2b-256 hash, signed with the developer's EdDSA key (Monocypher,
 BSD/CC0). The game has the public key compiled in and checks with
-`kke::seal::verify(folder, publicKey)`, which reports modified, missing
+`khy::seal::verify(folder, publicKey)`, which reports modified, missing
 and added files and whether the signature holds. Rewriting the seal to
 match edited files doesn't work without the private key, which never
 leaves the developer's machine or CI.
@@ -265,19 +265,19 @@ the check out of the executable. Its weight is:
 
 For single-player scores (lap times, speedruns, high scores), the server
 does not need to watch the game live. The player uploads the replay, and
-the server plays it back headless with `KKE_REPLAY_VERIFY` (see
+the server plays it back headless with `KHY_REPLAY_VERIFY` (see
 docs/DETERMINISM.md, "Verifying a run"). The run counts only if the
 replay reaches its end, every state hash matches and every claimed result
 comes out the same. A doctored time or an edited input fails. A run made
 with a cheat that only changes inputs (a bot, a macro) still verifies,
-which is what the input checks above are for. kke_server does this
+which is what the input checks above are for. khy_server does this
 for boards listed under `"verify"` (docs/SERVER_HOSTING.md, "Verified runs").
 
 ## What's next
 
 Tracked in #48, with one issue each (label `area: anti-cheat`):
 
-- #49 Fog of war for grenades, projectiles and sounds, and in kke_server (players done).
+- #49 Fog of war for grenades, projectiles and sounds, and in khy_server (players done).
 - #59 Game rules in Lua, the node graph and drag-and-drop, checked on the server.
 - #58 Kreative DRM's activation service (see [DRM.md](DRM.md)).
 - #50 Server-authoritative movement from inputs for competitive games (with #28).
@@ -287,4 +287,4 @@ Tracked in #48, with one issue each (label `area: anti-cheat`):
   delayed, human-confirmed bans on self-hosted servers.
 - #54 Aim analysis on the server: snaps, tracking and hit rates.
 - #55 Authority, rate limits and range checks for Lua `net` calls; the
-  remaining debug switches moved to `kke::dev::env`.
+  remaining debug switches moved to `khy::dev::env`.

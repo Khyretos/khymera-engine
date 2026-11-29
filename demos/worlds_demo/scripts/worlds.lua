@@ -26,7 +26,7 @@
 --   interact                 overview camera / walk (every demo opens in its overview)
 --   fire                     dig where you look (scenes with diggable voxels); aim + fire builds
 --
--- Options for tests and videos (developer builds, KKE_OPTION_<NAME>):
+-- Options for tests and videos (developer builds, KHY_OPTION_<NAME>):
 --   SCENE=<name>  start in that scene         DEMO=<n>   that small demo (1 = the first)
 --   SEED=<n>      the first seed              WALK=1     start walking, not in the overview
 --   TOUR=<s>      by itself: every small demo of every scene in turn, <s> seconds each (default 8),
@@ -35,7 +35,7 @@
 --   ONLY=<name>   with TOUR: only that scene's demos
 --   STAY=1        with TOUR: the window stays open after "worlds tour: done" (it closes by itself)
 
-local opt = kke.option or function() return nil end
+local opt = khy.option or function() return nil end
 -- The city scene's 4 x 4 block town places about 2800 street pieces, lamps and trees from here (its
 -- buildings' kit pieces come from city.kit in C++ and don't count): more than the 2000 a script may
 -- own unless it says so (task 165b).
@@ -156,7 +156,7 @@ local function makeCtx(key)
   function ctx.spawn(id, o) if id then return keep(made.models, models.spawn(id, o)) end end
   function ctx.box(spec) return keep(made.bodies, physics.box(spec)) end
   function ctx.sphere(spec) return keep(made.bodies, physics.sphere(spec)) end
-  -- A floor under the demo: a little under y = 0 (physics.ground, kke/Ground.h), so pieces at 0 never
+  -- A floor under the demo: a little under y = 0 (physics.ground, khy/Ground.h), so pieces at 0 never
   -- flicker against it.
   function ctx.floor(width, depth, color, view)
     return keep(made.bodies, physics.ground({ width = width, depth = depth or width, viewDistance = view or width * 1.5,
@@ -262,7 +262,7 @@ local hud = ui.open([[
     #stats { font-size: 14dp; color: #d8dde8; }
     .dim { color: #9aa3b8; font-size: 13dp; margin-top: 6dp; }
     .on { color: #ffd27a; font-weight: bold; }
-    .kke-phone #card { width: 92%; left: 4%; top: 8dp; font-size: 13dp; }
+    .khy-phone #card { width: 92%; left: 4%; top: 8dp; font-size: 13dp; }
   </style>
 </head>
 <body>
@@ -282,7 +282,7 @@ local function esc(s) return (tostring(s):gsub("&", "&amp;"):gsub("<", "&lt;"):g
 local hudTimer = 0
 local function updateHud(force)
   if not force then
-    hudTimer = hudTimer - kke.dt()
+    hudTimer = hudTimer - khy.dt()
     if hudTimer > 0 then return end
   end
   hudTimer = 0.4
@@ -370,7 +370,7 @@ local function build()
   local ok, err = pcall(d.build, ctx)
   profile.pop()
   if not ok then
-    kke.log("worlds: " .. s.name .. " / " .. d.name .. " failed: " .. tostring(err))
+    khy.log("worlds: " .. s.name .. " / " .. d.name .. " failed: " .. tostring(err))
     cur.say = "This demo hit an error (the log has it): " .. tostring(err)
   end
   if cur.start and player then
@@ -379,9 +379,9 @@ local function build()
   store.save("worlds.scene", s.name)
   store.save("worlds.demo", demoIx)
   store.save("worlds.seed", seed)
-  kke.log(string.format("worlds: %s / %s (seed %d)", s.name, d.name, seed))
+  khy.log(string.format("worlds: %s / %s (seed %d)", s.name, d.name, seed))
   if #missing > 0 then
-    kke.log("worlds: Synty pieces not found (plain shapes stand in): " .. table.concat(missing, ", "))
+    khy.log("worlds: Synty pieces not found (plain shapes stand in): " .. table.concat(missing, ", "))
     missing = {}
   end
   applyCamera()
@@ -416,7 +416,7 @@ local function dig(build)
     for _ = 1, 3 do
       local v = bestN * (1.5 + math.random() * 2) + Vec(math.random() - 0.5, math.random(), math.random() - 0.5) * 2
       local id = physics.sphere { pos = best + bestN * 0.3, radius = 0.07, velocity = v, density = 1600, color = Vec(0.45, 0.36, 0.26), material = M.Dirt or 0 }
-      if id then debris[#debris + 1] = { id = id, t = kke.time() + 3 } end
+      if id then debris[#debris + 1] = { id = id, t = khy.time() + 3 } end
     end
   end
 end
@@ -427,16 +427,16 @@ local function tourNext()
   tourIx = tourIx + 1
   local step = tourList[tourIx]
   if not step then
-    kke.log("worlds tour: done")
+    khy.log("worlds tour: done")
     TOUR = nil
     -- The run is over: close the window (benchmarks and videos end here; STAY=1 keeps it open).
-    if kke.quit and opt("stay") ~= "1" then kke.quit() end
+    if khy.quit and opt("stay") ~= "1" then khy.quit() end
     return
   end
   sceneIx, demoIx = step[1], step[2]
   tourT, tourUsed = 0, false
   build()
-  kke.log(string.format("worlds tour: %s / %s", scenes[sceneIx].name, scenes[sceneIx].demos[demoIx].name))
+  khy.log(string.format("worlds tour: %s / %s", scenes[sceneIx].name, scenes[sceneIx].demos[demoIx].name))
 end
 
 -- ------------------------------------------------------------------ the frame
@@ -455,7 +455,7 @@ hook.Add("Init", "worlds.start", function()
         for j = 1, #s.demos do tourList[#tourList + 1] = { i, j } end
       end
     end
-    kke.log(string.format("worlds tour: %d demos, %.0f s each", #tourList, TOUR))
+    khy.log(string.format("worlds tour: %d demos, %.0f s each", #tourList, TOUR))
     tourNext()
   else
     build()
@@ -479,7 +479,7 @@ hook.Add("Think", "worlds.frame", function(dt)
   -- demo you are on from it.
   local now = sceneList()[sceneIx]
   if now and scenes[sceneIx] and now ~= scenes[sceneIx] and not TOUR then
-    kke.log("worlds: " .. now.name .. " changed, building it again")
+    khy.log("worlds: " .. now.name .. " changed, building it again")
     build()
   end
   if reframeSoon then
@@ -494,14 +494,14 @@ hook.Add("Think", "worlds.frame", function(dt)
     queue[queueAt] = false
     queueAt = queueAt + 1
     local ok, err = pcall(fn)
-    if not ok then kke.log("worlds: placing failed: " .. tostring(err)) end
+    if not ok then khy.log("worlds: placing failed: " .. tostring(err)) end
     n = n + 1
   end
   -- The demo's own frame.
   for _, fn in ipairs(cur.think) do
     local ok, err = pcall(fn, dt)
     if not ok then
-      kke.log("worlds: " .. tostring(err))
+      khy.log("worlds: " .. tostring(err))
       cur.think = {}
       break
     end
@@ -512,15 +512,15 @@ hook.Add("Think", "worlds.frame", function(dt)
     if p and p.y < -150 then player.teleport(cur.start[1]) end
   end
   for i = #debris, 1, -1 do
-    if kke.time() > debris[i].t then pcall(physics.remove, debris[i].id) table.remove(debris, i) end
+    if khy.time() > debris[i].t then pcall(physics.remove, debris[i].id) table.remove(debris, i) end
   end
   if TOUR then
     tourT = tourT + dt
     if not tourUsed and tourT > TOUR * 0.5 and cur.use then
       tourUsed = true
       local ok, err = pcall(cur.use)
-      if not ok then kke.log("worlds: action failed: " .. tostring(err)) end
-      kke.log("worlds tour: action " .. (cur.useLabel or ""))
+      if not ok then khy.log("worlds: action failed: " .. tostring(err)) end
+      khy.log("worlds tour: action " .. (cur.useLabel or ""))
     end
     if tourT > TOUR then tourNext() end
   else
@@ -542,7 +542,7 @@ hook.Add("Think", "worlds.frame", function(dt)
       end
       if controls.pressed("use") and cur.use then
         local ok, err = pcall(cur.use)
-        if not ok then kke.log("worlds: action failed: " .. tostring(err)) end
+        if not ok then khy.log("worlds: action failed: " .. tostring(err)) end
         audio.event("ui.tick", { category = "ui" })
         prompts()
       end

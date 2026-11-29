@@ -8,9 +8,9 @@ then melts. The liquid is drawn as one smooth, glowing surface, and one
 button switches back to the raw particles underneath.
 
 The demo teaches two engine pieces that work together: a particle liquid
-with temperature (`kke::ParticleFluid`, Position Based Fluids) and a voxel
-solid that heats up and melts into more liquid (`kke::MeltVolume`), plus
-screen-space fluid rendering (`kke::FluidSurfaceRenderer`) to make
+with temperature (`khy::ParticleFluid`, Position Based Fluids) and a voxel
+solid that heats up and melts into more liquid (`khy::MeltVolume`), plus
+screen-space fluid rendering (`khy::FluidSurfaceRenderer`) to make
 particles read as a liquid. Start here for lava, water, slime, mud or
 honey in a game, for things that melt, burn away or erode, or for any
 effect where a solid turns into a liquid.
@@ -19,7 +19,7 @@ effect where a solid turns into a liquid.
 
 ## Run it
 
-The executable is `melt_demo` (`kke_add_game(melt_demo ...)` in
+The executable is `melt_demo` (`khy_add_game(melt_demo ...)` in
 [CMakeLists.txt](CMakeLists.txt): `add_executable` on desktop, a shared
 library on Android). The root `CMakeLists.txt` always adds it: it needs no
 optional library (not FEMFX, not Jolt) and no asset pack.
@@ -28,17 +28,17 @@ optional library (not FEMFX, not Jolt) and no asset pack.
 cmake --build build --target melt_demo
 cd build/bin
 ./demos/melt_demo
-KKE_SKIP_INTRO=1 ./demos/melt_demo      # skip the logo intro
-KKE_MELT_PRESET=3 ./demos/melt_demo     # start with the aluminium block
+KHY_SKIP_INTRO=1 ./demos/melt_demo      # skip the logo intro
+KHY_MELT_PRESET=3 ./demos/melt_demo     # start with the aluminium block
 ```
 
 | Variable | Effect |
 |---|---|
-| `KKE_MELT_PRESET=0..3` | the starting block: 0 ice, 1 wax, 2 chocolate, 3 aluminium (clamped to that range) |
-| `KKE_MELT_FILL=N` | start with N particles of lava already poured, beside the block (the budget grows to fit), and log the liquid's timings every 5 s: for measuring big liquids |
-| `KKE_FLUID_GPU=0` / `shared` | the liquid's neighbour search on the CPU only / on the graphics queue (a GPU with one queue); see `kke/FluidGpu.h` |
-| `KKE_FLUID_GPU_CHECK=1` | search on GPU and CPU both and log how often they differed (slow) |
-| `KKE_SKIP_INTRO=1` | skip the logo intro (engine-wide) |
+| `KHY_MELT_PRESET=0..3` | the starting block: 0 ice, 1 wax, 2 chocolate, 3 aluminium (clamped to that range) |
+| `KHY_MELT_FILL=N` | start with N particles of lava already poured, beside the block (the budget grows to fit), and log the liquid's timings every 5 s: for measuring big liquids |
+| `KHY_FLUID_GPU=0` / `shared` | the liquid's neighbour search on the CPU only / on the graphics queue (a GPU with one queue); see `khy/FluidGpu.h` |
+| `KHY_FLUID_GPU_CHECK=1` | search on GPU and CPU both and log how often they differed (slow) |
+| `KHY_SKIP_INTRO=1` | skip the logo intro (engine-wide) |
 
 Rebindings are saved to `melt_demo_input.json` (the name passed to
 `InputModule` in [main.cpp](src/main.cpp)).
@@ -62,11 +62,11 @@ Every demo uses the same layout, the usual third-person one ([docs/INPUT.md, "De
 | Pause menu (Controls page: rebind, Reset) | Esc | Start |
 | Controls bar big / small | H | - |
 
-The demo hangs its own jobs on the shared actions in [MeltDemoModule.cpp](src/MeltDemoModule.cpp) through `kke::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
+The demo hangs its own jobs on the shared actions in [MeltDemoModule.cpp](src/MeltDemoModule.cpp) through `khy::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
 
 ### The settings panel
 
-The settings are a `kke::DemoPanelModule` titled "Melt", drawn with RmlUi
+The settings are a `khy::DemoPanelModule` titled "Melt", drawn with RmlUi
 ([docs/DEMO_PANEL.md](../../docs/DEMO_PANEL.md)). It starts open at the
 left edge with the game keeping the controls; the mouse can click and drag
 any row. `panel.toggle` (View on a pad, F3 on the keyboard) makes it
@@ -146,14 +146,14 @@ sky") and adds the modules in this order:
 3. `AudioModule`, its ImGui window hidden: it plays the mood's ambience
    loop (the melt itself makes no sound)
 4. `OrbitCameraModule` (distance 2.8 m, pitch -0.35, yaw 0.6, target (0, 0.45, 0)), `setPadControls(true)`
-5. `kke_melt::MeltDemoModule`, the demo
+5. `khy_melt::MeltDemoModule`, the demo
 6. `DemoPanelModule("Melt")`
 7. `DebugControlModule`, its ImGui window hidden
 8. `StatsModule`
 
 `MeltDemoModule::init` defines the input, creates the sphere and fluid
 surface renderers (the surface's blur radius set to 2.5 particle radii),
-builds a 6 x 6 m ground quad at y = 0, reads `KKE_MELT_PRESET`, calls
+builds a 6 x 6 m ground quad at y = 0, reads `KHY_MELT_PRESET`, calls
 `reset()` and builds the panel.
 
 Each frame:
@@ -186,16 +186,16 @@ current preset:
    block's signed distance.
 
 ```cpp
-kke::MeltVolume* block = m_block.get();
+khy::MeltVolume* block = m_block.get();
 m_fluid->addCollider([block](const glm::vec3& pos, glm::vec3& n) { return block->signedDistance(pos, n); });
 ```
 
 That one line is the whole coupling for collisions: the fluid does not
 know what a voxel is, only a distance and a normal.
 
-### The liquid: `kke::ParticleFluid`
+### The liquid: `khy::ParticleFluid`
 
-[kke/ParticleFluid.h](../../engine/include/kke/ParticleFluid.h),
+[khy/ParticleFluid.h](../../engine/include/khy/ParticleFluid.h),
 [ParticleFluid.cpp](../../engine/src/ParticleFluid.cpp). Position Based
 Fluids (Macklin and Muller, SIGGRAPH 2013), the method behind NVIDIA Flex.
 Each substep:
@@ -226,9 +226,9 @@ spout at 1.5 m/s. An accumulator (`m_emitAccum`) turns the pour rate into
 whole particles per step. `ParticleFluid::add` returns false at the
 budget, and the loop stops.
 
-### The solid: `kke::MeltVolume`
+### The solid: `khy::MeltVolume`
 
-[kke/MeltVolume.h](../../engine/include/kke/MeltVolume.h),
+[khy/MeltVolume.h](../../engine/include/khy/MeltVolume.h),
 [MeltVolume.cpp](../../engine/src/MeltVolume.cpp). A voxel grid holding
 density (1 solid, 0 empty) and temperature. `step(dt, fluid)` does three
 things:
@@ -278,7 +278,7 @@ deck hang in the air, until the last voxel joining them melts. With
 `MeltMaterial::carriesWeight` (on), the block also carries itself:
 
 1. Every 2x2x2 (or 3x3x3) voxels with solid in them is a brick, a node of
-   `kke::StressSolver` with its mass (`massDensity`); the ground is one
+   `khy::StressSolver` with its mass (`massDensity`); the ground is one
    anchor node. Neighbouring bricks are joined across the face they
    share, as wide as the solid on both sides.
 2. Each joint's strength (`strength`: compression, tension, shear in Pa,
@@ -301,12 +301,12 @@ joints (the cap on a stalk), only every 0.1 s, against 16.7 ms a frame at
 `WithoutWeightAThinStalkStandsAsBefore`, `AnArchStandsColdAndFallsWhenLavaEatsALeg`,
 `LavaPooledRoundAStalkBringsTheCapDown`.
 
-### Pieces that break off: `kke::MeltPieces`
+### Pieces that break off: `khy::MeltPieces`
 
 Dropping a loose piece a voxel at a time looks wrong: it never turns, it
 can't tip off an edge, and it moves down in little steps. So the block
 hands such a piece over instead (`MeltVolume::detachLoose`) and
-`kke::MeltPieces` makes it a Jolt body in a small `kke::RigidWorld` of the
+`khy::MeltPieces` makes it a Jolt body in a small `khy::RigidWorld` of the
 demo's own (the ground, and the standing block as a static collider of
 merged boxes, rebuilt at most every 0.1 s as it melts):
 
@@ -340,7 +340,7 @@ The demo turns that into vertex colours: aluminium keeps its colour and
 puts the glow in `uv.x` (the dynamic mesh shader reads `uv.x` as
 incandescent glow); the other materials are tinted toward their liquid
 colour, so they look wet as they near melting. The mesh is drawn with
-`kke::DynamicMeshRenderer` (metallic 0.8 for aluminium).
+`khy::DynamicMeshRenderer` (metallic 0.8 for aluminium).
 
 ### Drawing the liquid
 
@@ -354,8 +354,8 @@ The colours are worked out once per frame in `prepass`:
 
 Then one of two paths draws them:
 
-- **Smooth surface (default).** `kke::FluidSurfaceRenderer`
-  ([kke/FluidSurface.h](../../engine/include/kke/FluidSurface.h)),
+- **Smooth surface (default).** `khy::FluidSurfaceRenderer`
+  ([khy/FluidSurface.h](../../engine/include/khy/FluidSurface.h)),
   screen-space fluid rendering (van der Laan, Green and Sainz, 2009). In
   `prepass`, the particles are drawn as spheres of 1.6 radii into an
   offscreen linear depth and colour target; a compute pass blurs the
@@ -364,7 +364,7 @@ Then one of two paths draws them:
   apart. In `render`, a full-screen pass rebuilds positions and normals
   from the blurred depth, lights them with Fresnel and glow, and writes
   real depth so the block and ground still hide it.
-- **Raw particles.** `kke::SphereImpostorRenderer` draws each particle as
+- **Raw particles.** `khy::SphereImpostorRenderer` draws each particle as
   a lit sphere impostor of 1.25 radii ("a little overlap reads as one
   liquid, not marbles").
 
@@ -416,7 +416,7 @@ opaque menu is up), because its work only feeds `render()`
   'feel' right in a ~1 minute pour, not measured from real materials
   (relative melting points and behaviour are real)".
 - **The settings panel is RmlUi.** Commit 944d596 moved the ImGui window
-  to `kke::DemoPanelModule` so a controller can reach every setting
+  to `khy::DemoPanelModule` so a controller can reach every setting
   ([docs/DEMO_PANEL.md](../../docs/DEMO_PANEL.md)).
 
 ## Tuning
@@ -440,16 +440,16 @@ opaque menu is up), because its work only feeds `render()`
 
 | Feature | Header / module | Doc |
 |---|---|---|
-| Particle liquid with temperature | `kke::ParticleFluid` ([kke/ParticleFluid.h](../../engine/include/kke/ParticleFluid.h)) | [OPTIMIZATION.md](../../docs/OPTIMIZATION.md) #18 |
-| Meltable voxel solid | `kke::MeltVolume` ([kke/MeltVolume.h](../../engine/include/kke/MeltVolume.h)) | [OPTIMIZATION.md](../../docs/OPTIMIZATION.md) #19, #32 |
-| Screen-space liquid surface | `kke::FluidSurfaceRenderer` ([kke/FluidSurface.h](../../engine/include/kke/FluidSurface.h)) | [OPTIMIZATION.md](../../docs/OPTIMIZATION.md) #20 |
-| Offscreen work before the main pass | `Module::prepass`, `PrepassContext::sceneCovered` ([kke/Module.h](../../engine/include/kke/Module.h)) | [RENDERING_PRINCIPLES.md](../../docs/RENDERING_PRINCIPLES.md) |
-| Sphere impostors, meshes updated from the CPU | `kke::SphereImpostorRenderer`, `kke::DynamicMeshRenderer` ([kke/SphereImpostors.h](../../engine/include/kke/SphereImpostors.h)) | |
-| Actions, bindings, prompts | `kke::InputModule` | [INPUT.md](../../docs/INPUT.md) |
-| Settings panel | `kke::DemoPanelModule` | [DEMO_PANEL.md](../../docs/DEMO_PANEL.md) |
-| Orbit camera with pad controls | `kke::OrbitCameraModule` | [DEMO_PANEL.md](../../docs/DEMO_PANEL.md) |
+| Particle liquid with temperature | `khy::ParticleFluid` ([khy/ParticleFluid.h](../../engine/include/khy/ParticleFluid.h)) | [OPTIMIZATION.md](../../docs/OPTIMIZATION.md) #18 |
+| Meltable voxel solid | `khy::MeltVolume` ([khy/MeltVolume.h](../../engine/include/khy/MeltVolume.h)) | [OPTIMIZATION.md](../../docs/OPTIMIZATION.md) #19, #32 |
+| Screen-space liquid surface | `khy::FluidSurfaceRenderer` ([khy/FluidSurface.h](../../engine/include/khy/FluidSurface.h)) | [OPTIMIZATION.md](../../docs/OPTIMIZATION.md) #20 |
+| Offscreen work before the main pass | `Module::prepass`, `PrepassContext::sceneCovered` ([khy/Module.h](../../engine/include/khy/Module.h)) | [RENDERING_PRINCIPLES.md](../../docs/RENDERING_PRINCIPLES.md) |
+| Sphere impostors, meshes updated from the CPU | `khy::SphereImpostorRenderer`, `khy::DynamicMeshRenderer` ([khy/SphereImpostors.h](../../engine/include/khy/SphereImpostors.h)) | |
+| Actions, bindings, prompts | `khy::InputModule` | [INPUT.md](../../docs/INPUT.md) |
+| Settings panel | `khy::DemoPanelModule` | [DEMO_PANEL.md](../../docs/DEMO_PANEL.md) |
+| Orbit camera with pad controls | `khy::OrbitCameraModule` | [DEMO_PANEL.md](../../docs/DEMO_PANEL.md) |
 | Sky, sun, colour look | `Application::setMood("dusk")` | [MOODS.md](../../docs/MOODS.md) |
-| Performance and pause panels (F1) | `kke::StatsModule`, `kke::DebugControlModule` | |
+| Performance and pause panels (F1) | `khy::StatsModule`, `khy::DebugControlModule` | |
 
 None of the liquid or melting pieces are exposed to Lua
 ([docs/SCRIPTING.md](../../docs/SCRIPTING.md) has no fluid functions).
@@ -471,7 +471,7 @@ and the demo is silent.
 
 1. **Copy the folder.** `cp -r demos/melt_demo games/my_lava`, rename the
    target in [CMakeLists.txt](CMakeLists.txt) (including the `game.json`
-   copy), the namespace `kke_melt` and `name()`, and add
+   copy), the namespace `khy_melt` and `name()`, and add
    `add_subdirectory(games/my_lava)` to the root `CMakeLists.txt`.
    `tools/new_game` makes Lua-only games from `games/template`; liquids
    have no Lua bindings, so this starts from C++.
@@ -515,4 +515,4 @@ Pitfalls the code shows:
 | [MeltDemoModule.h](src/MeltDemoModule.h) | The module, the `BlockPreset` struct, all state |
 | [MeltDemoModule.cpp](src/MeltDemoModule.cpp) | The four presets, reset, pouring, stepping, the block mesh, particle colours, drawing, input actions, the settings panel |
 | [game.json](game.json) | Marketplace manifest (id, title, tags, modules) |
-| [CMakeLists.txt](CMakeLists.txt) | The executable, its shaders (including `fluid_depth`, `fluid_blur`, `fluid_composite`), the manifest, and `kke_use_ui` (the RmlUi shaders and fonts) |
+| [CMakeLists.txt](CMakeLists.txt) | The executable, its shaders (including `fluid_depth`, `fluid_blur`, `fluid_composite`), the manifest, and `khy_use_ui` (the RmlUi shaders and fonts) |

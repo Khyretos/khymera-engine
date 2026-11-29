@@ -1,6 +1,6 @@
 ---
 name: cpp-module
-description: Write C++ for a Khymera game or the engine - a new kke::Module, new Lua functions for scripts, unit tests - with zero warnings. Use when Lua can't do it or the task is engine work.
+description: Write C++ for a Khymera game or the engine - a new khy::Module, new Lua functions for scripts, unit tests - with zero warnings. Use when Lua can't do it or the task is engine work.
 ---
 
 # C++ in Khymera: modules, Lua bindings, tests
@@ -16,18 +16,18 @@ A game is a list of modules in its `main.cpp`. A module is a class:
 ```cpp
 // games/my_game/Boat.h
 #pragma once
-#include <kke/Module.h>
+#include <khy/Module.h>
 #include <glm/glm.hpp>
 
 namespace my_game {
-class Boat : public kke::Module {
+class Boat : public khy::Module {
 public:
     const char* name() const override { return "Boat"; }
-    std::vector<kke::ModuleDependency> dependencies() const override;
-    void init(kke::Application& app) override;              // once, after its dependencies
-    void update(const kke::UpdateContext& ctx) override;    // every frame; ctx.dt in seconds
+    std::vector<khy::ModuleDependency> dependencies() const override;
+    void init(khy::Application& app) override;              // once, after its dependencies
+    void update(const khy::UpdateContext& ctx) override;    // every frame; ctx.dt in seconds
 private:
-    kke::Application* m_app = nullptr;
+    khy::Application* m_app = nullptr;
     float m_speed = 0.0f;
     glm::vec3 m_target{0.0f};
     bool m_ready = false;
@@ -38,27 +38,27 @@ private:
 ```cpp
 // games/my_game/Boat.cpp
 #include "Boat.h"
-#include <kke/Application.h>
-#include <kke/modules/RigidBodyModule.h>
-#include <kke/modules/ScriptModule.h>
+#include <khy/Application.h>
+#include <khy/modules/RigidBodyModule.h>
+#include <khy/modules/ScriptModule.h>
 #include <lauxlib.h>   // luaL_error, luaL_check*
 #include <lua.h>       // lua_push*
 #include <typeindex>
 
 namespace my_game {
-std::vector<kke::ModuleDependency> Boat::dependencies() const {
+std::vector<khy::ModuleDependency> Boat::dependencies() const {
     // true = required (the game won't start without it, and says why); false = optional
-    return { { std::type_index(typeid(kke::RigidBodyModule)), true, "the boat is a physics body" },
-             { std::type_index(typeid(kke::ScriptModule)), false, "the boat.* Lua functions" } };
+    return { { std::type_index(typeid(khy::RigidBodyModule)), true, "the boat is a physics body" },
+             { std::type_index(typeid(khy::ScriptModule)), false, "the boat.* Lua functions" } };
 }
 
-void Boat::init(kke::Application& app) {
+void Boat::init(khy::Application& app) {
     m_app = &app;
-    auto* rigid = app.getModule<kke::RigidBodyModule>();   // null only if optional and missing
+    auto* rigid = app.getModule<khy::RigidBodyModule>();   // null only if optional and missing
     (void)rigid;
 }
 
-void Boat::update(const kke::UpdateContext& ctx) {
+void Boat::update(const khy::UpdateContext& ctx) {
     (void)ctx;
 }
 }
@@ -70,15 +70,15 @@ and `cmake --build build --target my_game`.
 
 Other methods to override when needed: `fixedUpdate` (60 Hz),
 `render`, `renderShadow`, `renderUi` (developer ImGui panel),
-`onInput(const kke::InputEvent&)`, `shutdown`. All are in
-`engine/include/kke/Module.h`. A module that throws is disabled and
+`onInput(const khy::InputEvent&)`, `shutdown`. All are in
+`engine/include/khy/Module.h`. A module that throws is disabled and
 logged; the game carries on.
 
 The working example of all of this: `games/cookbook/CookbookPlayer.*`
 (explained in `docs/cookbook/cpp.md`); the smallest: `games/template/PlayerModule.*`.
 
-To change a module while the game runs, build it as a hot module (`kke_add_hot_module`, `KKE_HOT_MODULE(Type)`,
-`kke/HotModule.h`): the game swaps in each rebuild and keeps the state `hotSave()` gives. See `docs/HOT_RELOAD.md`.
+To change a module while the game runs, build it as a hot module (`khy_add_hot_module`, `KHY_HOT_MODULE(Type)`,
+`khy/HotModule.h`): the game swaps in each rebuild and keeps the state `hotSave()` gives. See `docs/HOT_RELOAD.md`.
 
 ## Lua functions from C++
 
@@ -86,14 +86,14 @@ Register them at the end of `Boat::init` (scripts can call them from
 hooks: they appear after the scripts first load):
 
 ```cpp
-if (auto* scripts = app.getModule<kke::ScriptModule>()) {
-    kke::ScriptVM& vm = scripts->vm();
+if (auto* scripts = app.getModule<khy::ScriptModule>()) {
+    khy::ScriptVM& vm = scripts->vm();
     vm.registerFunction("boat", "speed", [this](lua_State* L) {        // boat.speed() -> number
         lua_pushnumber(L, m_speed);
         return 1;                                                     // how many results
     });
     vm.registerFunction("boat", "moveTo", [this](lua_State* L) {       // boat.moveTo(Vec)
-        m_target = kke::ScriptVM::toVec3(L, 1);
+        m_target = khy::ScriptVM::toVec3(L, 1);
         if (!m_ready) return luaL_error(L, "boat.moveTo: the boat isn't in the water yet");
         return 0;
     });
@@ -105,8 +105,8 @@ if (auto* scripts = app.getModule<kke::ScriptModule>()) {
 - Results: `lua_pushnumber`, `lua_pushboolean`, `ScriptVM::pushVec3`.
 - `luaL_error` reports a mistake with the script's file and line and
   stops that call, not the game.
-- Registering with a `kke::ApiFunction` (label, doc, typed parameters;
-  `kke/LuaApi.h`) also makes it a node-graph block and a row in the
+- Registering with a `khy::ApiFunction` (label, doc, typed parameters;
+  `khy/LuaApi.h`) also makes it a node-graph block and a row in the
   generated Lua API reference.
 - Document new functions in `docs/SCRIPTING.md` (engine) or the game's
   README (game).
@@ -126,7 +126,7 @@ TEST(Boat, StopsAtTheDock) {
 ```
 
 ```bash
-cmake --build build --target kke_tests && ./build/bin/tests/kke_tests --gtest_filter='Boat*'
+cmake --build build --target khy_tests && ./build/bin/tests/khy_tests --gtest_filter='Boat*'
 tools/check_game my_game      # and the game itself still runs clean
 ```
 
@@ -135,7 +135,7 @@ tools/check_game my_game      # and the game itself still runs clean
 - **Zero warnings.** CI builds with warnings as errors. Fix the cause
   (initialise the variable, use the right type); never silence it with a
   pragma, a flag or a cast that hides a real problem.
-- C++20, `namespace kke` for engine code, your own namespace for a game.
+- C++20, `namespace khy` for engine code, your own namespace for a game.
 - A new third-party library needs a row in `docs/DEPENDENCIES.md` (CI
   checks) and a permissive licence. Prefer a proven library to writing
   your own.

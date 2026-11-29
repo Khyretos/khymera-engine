@@ -24,7 +24,7 @@ settings:
     default: 4 dp
     range: toolbar magnet (Ctrl flips)
     does: moved and sized values round to 4 dp, else 1 dp
-  - name: KKE_EDITOR_UI_PICK
+  - name: KHY_EDITOR_UI_PICK
     default: none
     range: element id
     does: picks that element at start (pictures, tests)
@@ -41,14 +41,14 @@ engine's own menus were string literals in C++.
 
 - `engine/ui/game_shell.rml`, `engine/ui/demo_panel.rml`: the pages as files.
   CMake turns each into bytes in `generated/UiPagesEmbedded.cpp`;
-  `kke::uipages::text(name)` reads the file in a dev build, else the copy.
-- `kke/RmlPatch.h`: find an element by id in RML text (skipping comments,
+  `khy::uipages::text(name)` reads the file in a dev build, else the copy.
+- `khy/RmlPatch.h`: find an element by id in RML text (skipping comments,
   counting nested tags) and change only its `style` property, its text, or
   add a child, so Save keeps the author's layout and comments. Unit tests.
 - `UiModule::setHidden`: no draw, no layout, no input while hidden.
 - `EditorUiTab.cpp`: the tab (tree, frame, styles, palette, source, Save).
   The game area is set to the frame, so the UI really lays out at that size.
-- `ui.open` marks its document with `data-kke-script` so the tab can say
+- `ui.open` marks its document with `data-khy-script` so the tab can say
   which script made a page.
 
 ## Why this way

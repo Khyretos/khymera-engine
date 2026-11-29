@@ -1,13 +1,13 @@
-#include "kke/LightingBlock.h"
+#include "khy/LightingBlock.h"
 #include "LightingBlockData.h"
-#include "kke/Parse.h"
+#include "khy/Parse.h"
 
 #include <glm/gtc/packing.hpp>
 #include <algorithm>
 #include <cstdlib>
 #include <cstring>
 
-namespace kke {
+namespace khy {
 
 namespace lighting {
 
@@ -132,4 +132,4 @@ std::vector<uint8_t> LightingBlock::compose(const Lighting& lighting, const glm:
     return bytes;
 }
 
-} // namespace kke
+} // namespace khy

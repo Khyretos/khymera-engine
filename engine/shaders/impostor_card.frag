@@ -26,7 +26,7 @@ layout(push_constant) uniform PushConstants {
 
 #include "pbr_common.glsl"
 
-// The cross-fade's pattern, as model.frag (kke::lodDitherThreshold).
+// The cross-fade's pattern, as model.frag (khy::lodDitherThreshold).
 float lodDitherThreshold(ivec2 p) {
     const int bayer[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
     return (float(bayer[(p.y & 3) * 4 + (p.x & 3)]) + 0.5) / 16.0;

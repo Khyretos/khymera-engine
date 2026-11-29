@@ -4,7 +4,7 @@
 
 *Khymera Walking Tour* (`demos/walk_demo/`). One walk clip and a procedural layer that reads the world with rays every frame.
 
-Run it: `cd build/bin && ./kke demo walk`. The page that describes the demo: [walk_demo](../../demos/walk_demo.md).
+Run it: `cd build/bin && ./khy demo walk`. The page that describes the demo: [walk_demo](../../demos/walk_demo.md).
 
 ## Do this
 
@@ -18,7 +18,7 @@ Run it: `cd build/bin && ./kke demo walk`. The page that describes the demo: [wa
 - Engine modules (from its `game.json`): `Settings`, `Input`, `DemoControls`, `RigidBodies`, `Models`, `UI`, `Interaction`, `GameShell`, `Audio`, `Scripts`, `Player`, `DebugControl`, `Stats`.
 - Lua scripts: `scripts/walk.lua`.
 - 7 files in the folder; no C++ beyond `main.cpp`, which only lists the modules.
-- C++ headers worth reading: `kke/ProceduralAnim.h`, `kke/CharacterIk.h` ([all headers](../reference/cpp-api.md)).
+- C++ headers worth reading: `khy/ProceduralAnim.h`, `khy/CharacterIk.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [PROCEDURAL_ANIMATION.md](../../PROCEDURAL_ANIMATION.md), [INPUT.md](../../INPUT.md).
 
 All the recipes: [make this kind of game](index.md). The project layout and how a demo is put together: [projects](../projects.md), [anatomy of a demo](../demo-anatomy.md).

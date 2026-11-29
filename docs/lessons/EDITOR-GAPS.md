@@ -60,7 +60,7 @@ Kees, 2026-11-24: he wants to open the editor, talk to the AI in the assistant w
   answers in text. No tool draws a highlight or pointer over the editor's own UI, and it can't name a button by what
   it says. (grep of docs/ASSISTANT.md and docs/AGENT_TOOLS.md for highlight, point, spotlight: nothing.)
 - **Needed:** an assistant tool `ui.point{target, label}` (find a control by its visible name or id, draw the
-  highlight, clear on click), plus a "Show me" button in the chat. Needs C++ in the editor (kke/EditorUi.h helpers),
+  highlight, clear on click), plus a "Show me" button in the chat. Needs C++ in the editor (khy/EditorUi.h helpers),
   so it is its own task, not part of the lessons.
 
 ## G8. The editor is not written for a first-time user [theory] (read, not clicked yet)
@@ -81,9 +81,9 @@ Run with `tools/editor/lessons_shots.py` (uses the editor UI harness in tools/ed
 
 - **Step:** Projects page > click **Starter Game** > **Open in editor**; or File > **Export Game**; or New game > `my_first` > **Make**.
 - **Expected:** the editor builds it (a Build button with progress), then opens it.
-- **Actual:** **Open in editor** stays grey with the yellow line "Not built yet: ./kke build starter_game"
-  (lesson0-02, lesson0-03). After **Make** the line says "Made games/my_first. Build it next: ./kke build my_first"
-  (lesson1-04). **Export Game** opens a window that says "No project is built yet: build one (./kke build <name>),
+- **Actual:** **Open in editor** stays grey with the yellow line "Not built yet: ./khy build starter_game"
+  (lesson0-02, lesson0-03). After **Make** the line says "Made games/my_first. Build it next: ./khy build my_first"
+  (lesson1-04). **Export Game** opens a window that says "No project is built yet: build one (./khy build <name>),
   then export it." A beginner with no terminal is stuck at all three. Lessons 1 and 3 stop here.
 - **Proof:** [../manual/lessons-media/lesson0-03-open-in-editor.jpg](../manual/lessons-media/lesson0-03-open-in-editor.jpg), [lesson1-04-game-made.jpg](../manual/lessons-media/lesson1-04-game-made.jpg). The Export Game text was read from the editor window in the first run (no picture kept): **[theory]** until re-run.
 
@@ -162,7 +162,7 @@ should include a tile sheet: it copies PNGs to assets/textures/, not assets/spri
 
 - **Step:** a Lua script that walks the mannequin up stairs, jumps, and turns: the Lesson 1 movement script.
 - **Expected:** a character controller call (a capsule that cannot tip over, steps up stairs, a grounded flag, jump).
-- **Actual:** `kke::Locomotion` and the Player module (walk, vault, climb) are C++ only (docs/tutorials/01-walk-around.md). In Lua there
+- **Actual:** `khy::Locomotion` and the Player module (walk, vault, climb) are C++ only (docs/tutorials/01-walk-around.md). In Lua there
   are named actions (`input.*`), physics bodies (`physics.sphere`, `setVelocity`, `raycast`) and models (`models.move`, `models.play`), so
   the lesson steers an invisible ball and puts the mannequin on it (docs/manual/lessons-plan.md "Lesson 1: the movement script"). A ball
   rolls and cannot be told "stay upright", so stairs and slopes feel wrong. 2D does have one: `twod.body`.
@@ -203,7 +203,7 @@ should include a tile sheet: it copies PNGs to assets/textures/, not assets/spri
 ## G21: no way to run a game at another window size in `tools/check_game` (found 2026-11-25)
 
 - **Wanted:** check that a HUD label stays on its door at 1920x1080, 2560x1440 and a tall phone shape.
-- **Actual:** `check_game` runs the game at 1280x720 whatever the Xvfb size (`KKE_XVFB_SIZE` now sets the virtual screen, but the game's
+- **Actual:** `check_game` runs the game at 1280x720 whatever the Xvfb size (`KHY_XVFB_SIZE` now sets the virtual screen, but the game's
   window stays 1280x720), and the engine has no `--window WxH` option for a Lua-only game. The kits place the label in pixels from
   `twod.pixelsPerUnit`, which is right for any window size *if* the drawing also uses fixed pixels per unit; not checked. **Needed:**
   a window-size option on the starter program (engine owner) and one more argument on `check_game`.
@@ -248,7 +248,7 @@ should include a tile sheet: it copies PNGs to assets/textures/, not assets/spri
 
 ## G29: the exported starter program crashed in a headless run [found 2026-11-25, not tried on a real screen] [build 42: did not happen: the exported game started, showed its menu and played in a virtual display] [build 43: SOLVED: the exported game runs in a virtual display]
 
-- **Repro:** `python3 tools/packaging/export_game.py --game starter_game --build build-lessons --platform host --out <dir>`, then run `<dir>/this-pc/starter_game/starter_game` in a virtual display (`tools/runner/xdisplay.py` Xvfb, lavapipe) with `KKE_SKIP_INTRO=1 KKE_MAIN_MENU=0 KKE_FIXED_DT=60 KKE_QUIT_AT_FRAME=160`.
+- **Repro:** `python3 tools/packaging/export_game.py --game starter_game --build build-lessons --platform host --out <dir>`, then run `<dir>/this-pc/starter_game/starter_game` in a virtual display (`tools/runner/xdisplay.py` Xvfb, lavapipe) with `KHY_SKIP_INTRO=1 KHY_MAIN_MENU=0 KHY_FIXED_DT=60 KHY_QUIT_AT_FRAME=160`.
 - **Actual:** exit code -11 (segfault) right after the log line `Player: first person: eyes at bone 'Head' of the mannequin`. The same game from the build folder (`tools/check_game starter_game`) runs clean.
 - **Needed:** try it on a real screen; if it also stops there, find the crash (bake/export owner).
 
@@ -274,7 +274,7 @@ should include a tile sheet: it copies PNGs to assets/textures/, not assets/spri
 
 ## G40 to G45: what a beginner can not see or change about a cube [found 2026-11-25, lesson 0c]
 
-Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engine/include/kke/RigidWorld.h` BodyDesc, `engine/src/backends/jolt/JoltWorld.cpp` layers, `engine/src/modules/EditorInspector.cpp` Body rows, `SceneFile.h`, `Prefab.h`, `docs/LEVEL.md`); none of it clicked.
+Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engine/include/khy/RigidWorld.h` BodyDesc, `engine/src/backends/jolt/JoltWorld.cpp` layers, `engine/src/modules/EditorInspector.cpp` Body rows, `SceneFile.h`, `Prefab.h`, `docs/LEVEL.md`); none of it clicked.
 
 - **G40, View source:** the Inspector of a script-made body (`Item::Kind::Body`) has no "Made by" row (a model has one: script and line from `spawnedBy`) and no button to open the script in the Code view. **Needed:** "Made by" for bodies (the script is in `Body.source`; the line needs recording) and a **View source** button on any selected object.
 - **G41, the body's description:** the Inspector shows only Moves (static/kinematic/dynamic), Centre, Half size, Velocity, Spin, Mass, all read-only ("Editing its shape and mass comes with the physics tools"). **Needed:** shape kind, density or mass, friction, bounce, material and layer, editable.
@@ -285,7 +285,7 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 
 ## G46: the dungeon map nodes fail at run time [found 2026-11-25, nodes-14 to nodes-18; SOLVED in nodes-19, commit dd3f8920f: lesson 4 uses the real nodes]
 
-- **Repro:** a Blank project with an isometric dungeon made, and a graph using **Map of a dungeon**, **Wall tile of a dungeon** or **Floor tile of a dungeon** (series 2 lesson 4's arrow did): `tools/check_game` prints `kke_nodes:178: attempt to call a nil value (global 'dungeon')` every frame.
+- **Repro:** a Blank project with an isometric dungeon made, and a graph using **Map of a dungeon**, **Wall tile of a dungeon** or **Floor tile of a dungeon** (series 2 lesson 4's arrow did): `tools/check_game` prints `khy_nodes:178: attempt to call a nil value (global 'dungeon')` every frame.
 - **Cause:** `node.dungeonMap`, `node.dungeonWallTile` and `node.dungeonFloorTile` in `engine/src/GameNodes.cpp` are defined (about line 204) before `local function dungeon(name)` (about line 250), so `dungeon` is a nil global inside them.
 - **Fix:** move them below the helper, or forward-declare `local dungeon`. Until then lesson 4 types map 1 and wall tile 7 (`Tile of a map` with `1`, `Is the same` with `7`).
 
@@ -356,7 +356,7 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 
 ## G58: the downloaded (packaged) editor can not export [found 2026-11-25, build 42] [build 43: SOLVED: the download exports by itself]
 
-- **Repro:** run the packaged editor with the engine's source folder named by `KKE_REPO` (it has no `tools/packaging` of its own, so without it the window says the source folder was not found) > File > Export Game > any listed game > Export.
+- **Repro:** run the packaged editor with the engine's source folder named by `KHY_REPO` (it has no `tools/packaging` of its own, so without it the window says the source folder was not found) > File > Export Game > any listed game > Export.
 - **Actual:** `1 target stopped`. By command: with Build it first, `Error: not a CMake build directory (missing CMakeCache.txt)`; without, `... has no bin/ folder: build the game first`.
 - **Needed:** export from a packaged build's own layout (games/, runtime/, no CMake tree), with the packaging tools shipped in it.
 
@@ -527,7 +527,7 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 
 ## G97: saving a node graph while the game runs breaks a graph that writes text on the screen [proven 2026-11-26, batch 59 mouse run; reproduced without the editor on batch 57]
 - **Step:** series 2, lesson 3, mistake 1: change the graph, **Ctrl+S**, **Play**.
-- **Actual:** the reload stops at **Show text on screen** with `kke_nodes: ui.text: 1 is not a document this script opened`, so everything after it in **When the game starts** is not made: Play shows the level
+- **Actual:** the reload stops at **Show text on screen** with `khy_nodes: ui.text: 1 is not a document this script opened`, so everything after it in **When the game starts** is not made: Play shows the level
   only (no hero, no coins). If the every-frame chain is wired, it then fails each frame (`twod.velocity: no body 0`). A later save keeps failing; closing the editor and opening the project again runs the saved graph cleanly.
 - **Cause (read in `engine/src/GameNodes.cpp`):** `node.hudText` keeps its documents by name in a table that outlives the graph; the reload closes the old documents, and the next call writes to a closed one.
   A second graph using the same text name should hit the same message **[theory]**.
@@ -547,7 +547,7 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
   The lesson therefore deletes the cube and adds a new one.
 - **Needed:** a behaviour runs only while its prefab has the **Script** part, or removing the part says that the file keeps running and offers to stop it.
 
-## G100: the Code view's file list has no Delete [theory: source read, 2026-11-26] [fixed in b62: editor test 2026-11-26, Delete... asks, moves the file to .kke/trash, Ctrl+Z brings it back]
+## G100: the Code view's file list has no Delete [theory: source read, 2026-11-26] [fixed in b62: editor test 2026-11-26, Delete... asks, moves the file to .khy/trash, Ctrl+Z brings it back]
 - **Step:** lesson 0f without code: get rid of a script that is no longer wanted.
 - **Read in `EditorFilesUi.cpp`:** a file's right-click menu has **Open Script**, **Copy Path**, **New Script...** and others, but no **Delete** (or move to trash); the file has to be removed in the computer's file manager.
 - **Needed:** **Delete** (to the trash, with an undo or a question first) in the file's menu.

@@ -14,11 +14,11 @@ purpose: When a game needs a sound, add or reuse an event and map it to a record
 kees: Also i have thousands of sounds and effects start using them because the generated ones are horrible
 source: Kees 2026-11-13 17:56
 settings:
-  - name: KKE_SOUNDS_DIR
+  - name: KHY_SOUNDS_DIR
     default: assets/sounds up the tree
     range: a folder or off
     does: where the mapped sound files are; off = silent
-  - name: KKE_GENERATED_SOUNDS
+  - name: KHY_GENERATED_SOUNDS
     default: 0
     range: 0 or 1
     does: 1 allows the old synthesized sounds (for comparisons only)

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Shot.h"
-#include "kke/Random.h"
+#include "khy/Random.h"
 
 #include <glm/glm.hpp>
 
@@ -59,7 +59,7 @@ public:
 
 private:
     BotSkill m_skill;
-    kke::Rng m_rng; // the same numbers on every platform
+    khy::Rng m_rng; // the same numbers on every platform
     float m_sinceHit = 10.0f;
     bool m_planned = false;
     ShotKind m_kind = ShotKind::Topspin;

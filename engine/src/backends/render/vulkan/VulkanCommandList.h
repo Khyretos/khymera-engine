@@ -1,6 +1,6 @@
 #pragma once
 
-#include "kke/rhi/CommandList.h"
+#include "khy/rhi/CommandList.h"
 
 #include <volk.h>
 
@@ -9,7 +9,7 @@
 #include <cstdint>
 #include <type_traits>
 
-namespace kke::rhi {
+namespace khy::rhi {
 
 // The command list on Vulkan (docs/plans/rhi.md): each call is the one
 // vkCmd* it stands for, into the frame's command buffer.
@@ -81,4 +81,4 @@ private:
     VkCommandBuffer m_cmd = VK_NULL_HANDLE;
 };
 
-} // namespace kke::rhi
+} // namespace khy::rhi

@@ -28,7 +28,7 @@ bool Window::pollEvents(...) { wait_frame(); /* SDL_PollEvent as before */ }
 ```
 
 Link with `-sASYNCIFY -sASYNCIFY_ONLY=@list.json`, where the list holds only the functions on the
-stack at the wait: `["main", "kke::Application::run()", "kke::Window::pollEvents*"]`. The rest of
+stack at the wait: `["main", "khy::Application::run()", "khy::Window::pollEvents*"]`. The rest of
 the program is not rewritten, so it runs at full speed. The link warns about any name in the list
 that doesn't exist, which is useful.
 

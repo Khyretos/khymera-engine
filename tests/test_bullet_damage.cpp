@@ -1,29 +1,29 @@
-// Bullets on rigid breakables (kke/BulletDamage.h) and the shared magazine
-// (kke/Magazine.h): what every game's and demo's guns now use (Kees
+// Bullets on rigid breakables (khy/BulletDamage.h) and the shared magazine
+// (khy/Magazine.h): what every game's and demo's guns now use (Kees
 // 2026-11-15: improvements for all demos, not one).
-#include "kke/BulletDamage.h"
-#include "kke/Magazine.h"
-#include "kke/Projectiles.h"
-#include "kke/RigidWorld.h"
-#include "kke/ScriptBreakables.h"
-#include "kke/net/ScriptSpawns.h"
+#include "khy/BulletDamage.h"
+#include "khy/Magazine.h"
+#include "khy/Projectiles.h"
+#include "khy/RigidWorld.h"
+#include "khy/ScriptBreakables.h"
+#include "khy/net/ScriptSpawns.h"
 
 #include <gtest/gtest.h>
 
 namespace {
 
 TEST(Magazine, FiresUntilEmptyThenReloadsByItself) {
-    kke::Magazine mag(3, 1.0f);
+    khy::Magazine mag(3, 1.0f);
     mag.fill(3);
-    EXPECT_EQ(mag.fire(), kke::Magazine::Shot::Fired);
-    EXPECT_EQ(mag.fire(), kke::Magazine::Shot::Fired);
-    EXPECT_EQ(mag.fire(), kke::Magazine::Shot::Fired);
-    EXPECT_EQ(mag.fire(), kke::Magazine::Shot::Empty);
+    EXPECT_EQ(mag.fire(), khy::Magazine::Shot::Fired);
+    EXPECT_EQ(mag.fire(), khy::Magazine::Shot::Fired);
+    EXPECT_EQ(mag.fire(), khy::Magazine::Shot::Fired);
+    EXPECT_EQ(mag.fire(), khy::Magazine::Shot::Empty);
     // Empty with rounds in the bag: the next update starts the reload.
     EXPECT_EQ(mag.update(0.1f, 10), 0);
     EXPECT_TRUE(mag.reloadStarted());
     EXPECT_TRUE(mag.reloading());
-    EXPECT_EQ(mag.fire(), kke::Magazine::Shot::Reloading);
+    EXPECT_EQ(mag.fire(), khy::Magazine::Shot::Reloading);
     EXPECT_EQ(mag.update(0.5f, 10), 0);
     EXPECT_FALSE(mag.reloadStarted());
     EXPECT_NEAR(mag.reloadProgress(), 0.5f, 1e-4f);
@@ -34,7 +34,7 @@ TEST(Magazine, FiresUntilEmptyThenReloadsByItself) {
 }
 
 TEST(Magazine, ReloadButtonTopsUpOnlyWhatTheBagHas) {
-    kke::Magazine mag(30, 1.6f);
+    khy::Magazine mag(30, 1.6f);
     mag.fill(10);
     EXPECT_TRUE(mag.startReload(5));
     EXPECT_FALSE(mag.startReload(5)); // already reloading
@@ -47,39 +47,39 @@ TEST(Magazine, ReloadButtonTopsUpOnlyWhatTheBagHas) {
     EXPECT_FALSE(mag.startReload(0));
     EXPECT_EQ(mag.update(0.1f, 0), 0);
     EXPECT_FALSE(mag.reloading()); // empty bag: it stays empty, no endless reloading
-    EXPECT_EQ(mag.fire(), kke::Magazine::Shot::Empty);
+    EXPECT_EQ(mag.fire(), khy::Magazine::Shot::Empty);
 }
 
 TEST(Magazine, EndlessReserveForDemos) {
-    kke::Magazine mag(10, 0.5f);
+    khy::Magazine mag(10, 0.5f);
     mag.fill(0);
-    mag.update(0.0f, kke::Magazine::kEndless);
+    mag.update(0.0f, khy::Magazine::kEndless);
     EXPECT_TRUE(mag.reloading());
-    EXPECT_EQ(mag.update(1.0f, kke::Magazine::kEndless), 10);
+    EXPECT_EQ(mag.update(1.0f, khy::Magazine::kEndless), 10);
 }
 
 TEST(PieceToughness, MaterialsAndUnbreakables) {
-    EXPECT_GT(kke::pieceToughness("stone"), kke::pieceToughness("glass"));
-    EXPECT_GT(kke::pieceToughness("ice"), 0.0f); // break-the-targets' ice blocks break
-    EXPECT_EQ(kke::pieceToughness("iron"), 0.0f);
-    EXPECT_EQ(kke::pieceToughness("steel"), 0.0f);
+    EXPECT_GT(khy::pieceToughness("stone"), khy::pieceToughness("glass"));
+    EXPECT_GT(khy::pieceToughness("ice"), 0.0f); // break-the-targets' ice blocks break
+    EXPECT_EQ(khy::pieceToughness("iron"), 0.0f);
+    EXPECT_EQ(khy::pieceToughness("steel"), 0.0f);
 }
 
 struct Range {
-    kke::RigidWorld world;
-    kke::ScriptBreakables breakables{ world };
-    kke::PieceWear wear{ breakables };
-    kke::RigidWorld::BodyId ground = kke::RigidWorld::kNoBody;
+    khy::RigidWorld world;
+    khy::ScriptBreakables breakables{ world };
+    khy::PieceWear wear{ breakables };
+    khy::RigidWorld::BodyId ground = khy::RigidWorld::kNoBody;
     Range() {
-        kke::RigidWorld::BodyDesc g;
-        g.shape = kke::RigidWorld::Shape::Box;
-        g.motion = kke::RigidWorld::Motion::Static;
+        khy::RigidWorld::BodyDesc g;
+        g.shape = khy::RigidWorld::Shape::Box;
+        g.motion = khy::RigidWorld::Motion::Static;
         g.halfExtents = glm::vec3(20.0f, 0.5f, 20.0f);
         g.position = glm::vec3(0.0f, -0.5f, 0.0f);
         ground = world.add(g);
     }
     uint32_t box(uint8_t look, const glm::vec3& size, const glm::vec3& at) {
-        kke::script_net::RigidBoxSpawn d;
+        khy::script_net::RigidBoxSpawn d;
         d.look = look; // stone 0, glass 1, wood 2, ice 3, iron 4
         d.size = size;
         d.position = at;
@@ -104,9 +104,9 @@ TEST(BulletDamage, RifleRoundsBreakAStoneTarget) {
     const glm::vec3 from(-5.0f, 0.3f, 0.02f), dir(1.0f, 0.0f, 0.0f);
     size_t broke = 0, cut = 0;
     for (int shot = 0; shot < 20; ++shot) {
-        const kke::RigidWorld::RayHit h = r.world.raycastWithDebris(from, dir, 20.0f);
+        const khy::RigidWorld::RayHit h = r.world.raycastWithDebris(from, dir, 20.0f);
         if (!h.hit || h.body == r.ground) break;
-        const kke::BulletHit bh = kke::bulletIntoBreakable(r.breakables, r.wear, h.body, h.point, dir, h.normal, kke::Projectiles::rifle().mass, 850.0f);
+        const khy::BulletHit bh = khy::bulletIntoBreakable(r.breakables, r.wear, h.body, h.point, dir, h.normal, khy::Projectiles::rifle().mass, 850.0f);
         if (!bh.piece) continue;
         broke += bh.broke.size();
         cut += bh.jointsCut;
@@ -121,12 +121,12 @@ TEST(BulletDamage, GlassTargetsAreGlassAndTheGroundIsNotAPiece) {
     ASSERT_NE(id, 0u);
     r.step(5);
     EXPECT_EQ(r.wear.materialOf(id, 0), "glass");
-    const kke::BulletHit none = kke::bulletIntoBreakable(r.breakables, r.wear, r.ground, glm::vec3(3.0f, 0.0f, 3.0f), glm::vec3(0, -1, 0), glm::vec3(0, 1, 0),
-                                                         kke::Projectiles::pistol().mass, 380.0f);
+    const khy::BulletHit none = khy::bulletIntoBreakable(r.breakables, r.wear, r.ground, glm::vec3(3.0f, 0.0f, 3.0f), glm::vec3(0, -1, 0), glm::vec3(0, 1, 0),
+                                                         khy::Projectiles::pistol().mass, 380.0f);
     EXPECT_FALSE(none.piece);
-    const kke::RigidWorld::RayHit h = r.world.raycastWithDebris(glm::vec3(-3.0f, 0.4f, 0.05f), glm::vec3(1, 0, 0), 10.0f);
+    const khy::RigidWorld::RayHit h = r.world.raycastWithDebris(glm::vec3(-3.0f, 0.4f, 0.05f), glm::vec3(1, 0, 0), 10.0f);
     ASSERT_TRUE(h.hit);
-    const kke::BulletHit bh = kke::bulletIntoBreakable(r.breakables, r.wear, h.body, h.point, glm::vec3(1, 0, 0), h.normal, kke::Projectiles::pistol().mass, 380.0f);
+    const khy::BulletHit bh = khy::bulletIntoBreakable(r.breakables, r.wear, h.body, h.point, glm::vec3(1, 0, 0), h.normal, khy::Projectiles::pistol().mass, 380.0f);
     EXPECT_TRUE(bh.piece);
     EXPECT_EQ(bh.object, id);
     EXPECT_EQ(bh.material, "glass");
@@ -138,9 +138,9 @@ TEST(BulletDamage, OnePistolRoundBreaksTheGlassWhereItHits) {
     const uint32_t id = r.box(1, glm::vec3(0.01f, 0.7f, 0.7f), glm::vec3(0.0f, 0.36f, 0.0f));
     ASSERT_NE(id, 0u);
     r.step(5);
-    const kke::RigidWorld::RayHit h = r.world.raycastWithDebris(glm::vec3(-3.0f, 0.4f, 0.05f), glm::vec3(1, 0, 0), 10.0f);
+    const khy::RigidWorld::RayHit h = r.world.raycastWithDebris(glm::vec3(-3.0f, 0.4f, 0.05f), glm::vec3(1, 0, 0), 10.0f);
     ASSERT_TRUE(h.hit);
-    const kke::BulletHit bh = kke::bulletIntoBreakable(r.breakables, r.wear, h.body, h.point, glm::vec3(1, 0, 0), h.normal, kke::Projectiles::pistol().mass, 380.0f);
+    const khy::BulletHit bh = khy::bulletIntoBreakable(r.breakables, r.wear, h.body, h.point, glm::vec3(1, 0, 0), h.normal, khy::Projectiles::pistol().mass, 380.0f);
     EXPECT_TRUE(bh.piece);
     EXPECT_EQ(bh.broke.size(), 1u) << "a pistol round through a pane left it whole";
 }

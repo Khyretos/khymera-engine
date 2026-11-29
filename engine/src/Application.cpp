@@ -1,59 +1,59 @@
-// Credit: see kke/ToneMap.h.
-#include "kke/GameManifest.h"
-#include "kke/Application.h"
+// Credit: see khy/ToneMap.h.
+#include "khy/GameManifest.h"
+#include "khy/Application.h"
 #include "ApplicationParts.h"
 #include "CoverageFlush.h"
-#include "kke/HotModule.h"
+#include "khy/HotModule.h"
 #include "DebugUi.h"
 #include "QueueWaits.h"
-#include "kke/Gui.h"
-#include "kke/Text.h"
-#include "kke/InputEvent.h"
+#include "khy/Gui.h"
+#include "khy/Text.h"
+#include "khy/InputEvent.h"
 // The Vulkan backend: Application still drives its frame (docs/BACKENDS.md, render).
-#include "kke/TextureStreaming.h"
-#include "kke/Parse.h"
-#include "kke/RuntimeFolder.h"
-#include "kke/GlFrame.h"
-#include "kke/Timers.h"
-#include "kke/rhi/GlDevice.h"
-#include "kke/modules/XrModule.h"
-#include "kke/InputDevices.h"
+#include "khy/TextureStreaming.h"
+#include "khy/Parse.h"
+#include "khy/RuntimeFolder.h"
+#include "khy/GlFrame.h"
+#include "khy/Timers.h"
+#include "khy/rhi/GlDevice.h"
+#include "khy/modules/XrModule.h"
+#include "khy/InputDevices.h"
 #include "backends/sdl/TestHarness.h"
-#include "kke/Random.h"
+#include "khy/Random.h"
 #include "SkyRenderer.h"
-#include "kke/modules/EditorModule.h"
-#include "kke/modules/InputModule.h"
+#include "khy/modules/EditorModule.h"
+#include "khy/modules/InputModule.h"
 #include "modules/LiveLinkModule.h"
 #include "live/LiveServer.h"
-#include "kke/modules/DroneCameraModule.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/modules/ThumbnailModule.h"
-#include "kke/EditorWatch.h"
-#include "kke/modules/RigidBodyModule.h"
-#include "kke/Capabilities.h"
-#include "kke/Accessibility.h"
-#include "kke/CrashReporter.h"
-#include "kke/server/CrashUploader.h"
-#include "kke/AssetCatalog.h"
-#include "kke/Localization.h"
-#include "kke/Printf.h"
-#include "kke/Profiler.h"
-#include "kke/SphereImpostors.h"
-#include "kke/Mood.h"
-#include "kke/ProbeMeshScene.h"
-#include "kke/ProbeTransfer.h"
-#include "kke/Hash.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/EngineSettings.h"
+#include "khy/modules/DroneCameraModule.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/modules/ThumbnailModule.h"
+#include "khy/EditorWatch.h"
+#include "khy/modules/RigidBodyModule.h"
+#include "khy/Capabilities.h"
+#include "khy/Accessibility.h"
+#include "khy/CrashReporter.h"
+#include "khy/server/CrashUploader.h"
+#include "khy/AssetCatalog.h"
+#include "khy/Localization.h"
+#include "khy/Printf.h"
+#include "khy/Profiler.h"
+#include "khy/SphereImpostors.h"
+#include "khy/Mood.h"
+#include "khy/ProbeMeshScene.h"
+#include "khy/ProbeTransfer.h"
+#include "khy/Hash.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/EngineSettings.h"
 #include "LogoIntro.h"
-#include "kke/DevTools.h"
-#include "kke/BenchRecorder.h"
-#include "kke/BenchmarkReport.h"
-#include "kke/Picking.h"
-#include "kke/Platform.h"
+#include "khy/DevTools.h"
+#include "khy/BenchRecorder.h"
+#include "khy/BenchmarkReport.h"
+#include "khy/Picking.h"
+#include "khy/Platform.h"
 
 #include <cstdlib>
-#include "kke/Log.h"
+#include "khy/Log.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -82,7 +82,7 @@
 #include <utility>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 std::optional<ToneMapper> parseToneMapper(const std::string& name) {
     std::string lower(name);
@@ -99,10 +99,10 @@ namespace {
 // Shaders, fonts and game manifests are opened by relative path
 // ("shaders/x.spv"), i.e. relative to the working directory. That holds
 // when a game is started from its files' folder, but not from a desktop
-// launcher, `./build/bin/games/kke_demo` in the repo root, or a program in
+// launcher, `./build/bin/games/khy_demo` in the repo root, or a program in
 // a build tree's bin/<kind>/ folder, whose files are in bin/runtime/. When
 // the working directory has no compiled shaders, switch to the folder that
-// has them (kke/RuntimeFolder.h, docs/RELEASES.md). Returns what happened,
+// has them (khy/RuntimeFolder.h, docs/RELEASES.md). Returns what happened,
 // for the log.
 std::string enterRuntimeDirectory() {
     namespace fs = std::filesystem;
@@ -141,7 +141,7 @@ std::string enterRuntimeDirectoryThen(const std::string& title) {
     g_displayName = title;
     // A game of scripts opened or packed runs in another game's program ("Starter Game"): the window and the log say the
     // project's own name (its game.json title).
-    if (const char* project = std::getenv("KKE_PROJECT_DIR"); project && *project)
+    if (const char* project = std::getenv("KHY_PROJECT_DIR"); project && *project)
         if (const GameManifest manifest = currentProjectManifest(project); !manifest.title.empty()) g_displayName = manifest.title;
     return g_displayName;
 }
@@ -192,21 +192,21 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
     installCoverageFlush();
     // The live link listens before anything heavy starts (the GPU, the modules), so a test that started this program can ping it
     // and read how far it got, instead of waiting on a program that is only slow.
-    if (dev::flag("KKE_LIVE") && !isExportedGame()) LiveLinkModule::startEarly();
+    if (dev::flag("KHY_LIVE") && !isExportedGame()) LiveLinkModule::startEarly();
     m_title = title;
     markStart("the window library and the window opened");
 #if defined(__linux__) && !defined(__ANDROID__)
     // Pads and sticks start on a worker while the GPU device and passes are
-    // made below and the modules start (kke/InputDevices.h startEarly; ~450 ms
+    // made below and the modules start (khy/InputDevices.h startEarly; ~450 ms
     // with several HID devices plugged in). Nothing waits for it: the pads
     // join on the first frame after it is done.
     InputDevices::startEarly();
 #endif
     if (!g_runtimeDirNote.empty()) log::get("Application")->info("{}", g_runtimeDirNote);
     m_replay = std::make_unique<ReplayRun>();
-    if (const char* replay = dev::env("KKE_REPLAY"); replay && *replay) { // developer builds: watch a saved session
+    if (const char* replay = dev::env("KHY_REPLAY"); replay && *replay) { // developer builds: watch a saved session
         std::string error;
-        if (!playReplay(replay, &error)) log::get("Replay")->error("KKE_REPLAY: {}", error);
+        if (!playReplay(replay, &error)) log::get("Replay")->error("KHY_REPLAY: {}", error);
     }
     // A game may ship its own tiers or tune the built-in ones
     // (targets.json / targets.yml next to the executable).
@@ -219,15 +219,15 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
     // Words (docs/LOCALIZATION.md): the engine's own languages, then the
     // system's; the player's settings choose again once they load.
     {
-        const char* exeDir = kke::runtimeBasePath();
-        const std::string folder = findAssetFolder("assets/locales", { "KKE_LOCALES_DIR" }, exeDir ? exeDir : "");
+        const char* exeDir = khy::runtimeBasePath();
+        const std::string folder = findAssetFolder("assets/locales", { "KHY_LOCALES_DIR" }, exeDir ? exeDir : "");
         if (!folder.empty()) {
             std::string errors;
             const int n = Localization::get().loadFolder(folder, &errors);
             log::get("Application")->info("{} language(s) from {}", n, folder);
             if (!errors.empty()) log::get("Application")->warn("{}", errors);
         }
-        if (const char* forced = dev::env("KKE_LANGUAGE"); forced && *forced) Localization::get().setLanguage(forced);
+        if (const char* forced = dev::env("KHY_LANGUAGE"); forced && *forced) Localization::get().setLanguage(forced);
         else Localization::get().useSystemLanguage();
         log::get("Application")->info("language: {}", Localization::get().language());
     }
@@ -236,124 +236,124 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
         crash::Options crashOptions;
         crashOptions.folder = crash::defaultFolder();
         crashOptions.app = title;
-        if (const char* off = dev::env("KKE_NO_CRASH_REPORTS"); !(off && *off == '1')) {
+        if (const char* off = dev::env("KHY_NO_CRASH_REPORTS"); !(off && *off == '1')) {
             if (crash::install(crashOptions)) log::get("Application")->info("crash reports go to {}", crashOptions.folder);
             crash::setContext("language", Localization::get().language());
             Localization::get().onChange([] { crash::setContext("language", Localization::get().language()); });
-            // KKE_CRASH_SERVER=host:port (development builds): send to a kke_server with the crashes role, as a game that
+            // KHY_CRASH_SERVER=host:port (development builds): send to a khy_server with the crashes role, as a game that
             // calls crash::setUploader(server::crashServerUploader(...)) does. Still only with the player's yes.
-            if (const char* server = dev::env("KKE_CRASH_SERVER"); server && *server)
-                crash::setUploader(server::crashServerUploader(server, dev::env("KKE_CRASH_GAME") ? dev::env("KKE_CRASH_GAME") : "kke"));
+            if (const char* server = dev::env("KHY_CRASH_SERVER"); server && *server)
+                crash::setUploader(server::crashServerUploader(server, dev::env("KHY_CRASH_GAME") ? dev::env("KHY_CRASH_GAME") : "khy"));
         }
     }
     m_target = detectHardwareTarget();
     log::get("Application")->info("Hardware target: {} ({}); platform backend: {}", m_target.target->name, m_target.reason,
                                   platform::backendName());
     {
-        const char* profile = dev::env("KKE_UI_PROFILE");
+        const char* profile = dev::env("KHY_UI_PROFILE");
         m_uiProfile = uiProfileForTarget(m_target.target->name, profile ? profile : "");
         log::get("Application")->info("UI profile: {}", uiProfileName(m_uiProfile));
     }
     {
         EngineSettings defaults = targetDefaultSettings();
-        if (const char* all = dev::env("KKE_USE_EVERYTHING"); all && *all == '1') defaults.performance.useEverything = true;
+        if (const char* all = dev::env("KHY_USE_EVERYTHING"); all && *all == '1') defaults.performance.useEverything = true;
         setResourceBudget(computeBudget(defaults, usableCpuCount()));
     }
     if (!startVulkan(title)) return; // the GL tier
-    if (const char* env = dev::env("KKE_TONEMAP"); env && *env) {
+    if (const char* env = dev::env("KHY_TONEMAP"); env && *env) {
         m_toneMapperOverride = parseToneMapper(env);
-        if (!m_toneMapperOverride) log::get("Application")->warn("KKE_TONEMAP={} is not agx, aces, reinhard or none; ignored", env);
+        if (!m_toneMapperOverride) log::get("Application")->warn("KHY_TONEMAP={} is not agx, aces, reinhard or none; ignored", env);
     }
-    // KKE_REFLECTIONS=off|screen|kke|classic: that, whatever the settings say.
-    if (const char* env = dev::env("KKE_REFLECTIONS"); env && *env) {
+    // KHY_REFLECTIONS=off|screen|khy|classic: that, whatever the settings say.
+    if (const char* env = dev::env("KHY_REFLECTIONS"); env && *env) {
         m_reflectionsEnv = reflectionsFromName(env, Reflections::Off);
         setReflections(*m_reflectionsEnv);
     }
-    // KKE_REFRACTIONS=0: see-through surfaces don't bend what's behind them, whatever the reflections (benchmarks).
-    if (const char* env = dev::env("KKE_REFRACTIONS"); env && *env) m_refractionsOff = std::string(env) == "0";
-    // KKE_REFLECT_ROUGHNESS=1: every surface up to that roughness reflects (benchmarks: the most work).
-    if (const char* env = dev::env("KKE_REFLECT_ROUGHNESS"); env && *env)
-        m_reflectionSettings.maxRoughness = std::clamp(static_cast<float>(kke::toDouble(env)), 0.01f, 1.0f);
-    // KKE_CLUSTERS=0: every lit pixel walks all the many lights (benchmarks: what clustering saves).
-    if (const char* env = dev::env("KKE_CLUSTERS"); env && *env) m_clustersOff = env[0] == '0';
-    // KKE_CLUSTER_GRID=32x18x32@5: the cells of the many lights and decals (across x down x deep, @ the first
-    // slice's end in metres; kke::ClusterGrid, default 24x14x32@4), to compare what finer or coarser cells cost.
-    if (const char* env = dev::env("KKE_CLUSTER_GRID"); env && *env) {
+    // KHY_REFRACTIONS=0: see-through surfaces don't bend what's behind them, whatever the reflections (benchmarks).
+    if (const char* env = dev::env("KHY_REFRACTIONS"); env && *env) m_refractionsOff = std::string(env) == "0";
+    // KHY_REFLECT_ROUGHNESS=1: every surface up to that roughness reflects (benchmarks: the most work).
+    if (const char* env = dev::env("KHY_REFLECT_ROUGHNESS"); env && *env)
+        m_reflectionSettings.maxRoughness = std::clamp(static_cast<float>(khy::toDouble(env)), 0.01f, 1.0f);
+    // KHY_CLUSTERS=0: every lit pixel walks all the many lights (benchmarks: what clustering saves).
+    if (const char* env = dev::env("KHY_CLUSTERS"); env && *env) m_clustersOff = env[0] == '0';
+    // KHY_CLUSTER_GRID=32x18x32@5: the cells of the many lights and decals (across x down x deep, @ the first
+    // slice's end in metres; khy::ClusterGrid, default 24x14x32@4), to compare what finer or coarser cells cost.
+    if (const char* env = dev::env("KHY_CLUSTER_GRID"); env && *env) {
         if (const std::optional<ClusterGrid> g = parseClusterGrid(env)) m_clusterGrid = *g;
-        else log::get("Application")->warn("KKE_CLUSTER_GRID={}: not like 24x14x32 or 24x14x32@4; the default cells stay", env);
+        else log::get("Application")->warn("KHY_CLUSTER_GRID={}: not like 24x14x32 or 24x14x32@4; the default cells stay", env);
     }
-    // KKE_SHADOW_RAYS=off|kke|classic|kke_software|classic_software: that, whatever the settings say.
-    if (const char* env = dev::env("KKE_SHADOW_RAYS"); env && *env) {
+    // KHY_SHADOW_RAYS=off|khy|classic|khy_software|classic_software: that, whatever the settings say.
+    if (const char* env = dev::env("KHY_SHADOW_RAYS"); env && *env) {
         m_shadowRaysEnv = shadowRaysFromName(env, ShadowRays::Off);
         m_shadowRaysSoftwareEnv = shadowRaysSoftwareFromName(env);
         setShadowRays(*m_shadowRaysEnv, *m_shadowRaysSoftwareEnv);
     }
-    // KKE_SHADOW_CACHE=n: the far sun-shadow cascade drawn every n frames (PF8; 1 = every frame), whatever the settings say.
-    if (const char* env = dev::env("KKE_SHADOW_CACHE"); env && *env) {
-        m_shadowCacheEnv = std::clamp(kke::toInt(env), 1, 8);
+    // KHY_SHADOW_CACHE=n: the far sun-shadow cascade drawn every n frames (PF8; 1 = every frame), whatever the settings say.
+    if (const char* env = dev::env("KHY_SHADOW_CACHE"); env && *env) {
+        m_shadowCacheEnv = std::clamp(khy::toInt(env), 1, 8);
         setShadowCacheFrames(*m_shadowCacheEnv);
     }
-    if (const char* env = dev::env("KKE_CONTACT_SHADOWS"); env && *env) {
+    if (const char* env = dev::env("KHY_CONTACT_SHADOWS"); env && *env) {
         m_contactShadowsEnv = env[0] == '1';
         setContactShadows(*m_contactShadowsEnv);
     } else {
         updateSceneDepthReadable(); // on by default: the march reads the depth
     }
-    if (const char* env = dev::env("KKE_LIGHT_PROBES"); env && *env) m_lightProbesOn = env[0] != '0';
-    if (const char* env = dev::env("KKE_PROBE_VISIBILITY"); env && *env) { // probe visibility (ENG-F01): that, whatever the settings say
+    if (const char* env = dev::env("KHY_LIGHT_PROBES"); env && *env) m_lightProbesOn = env[0] != '0';
+    if (const char* env = dev::env("KHY_PROBE_VISIBILITY"); env && *env) { // probe visibility (ENG-F01): that, whatever the settings say
         m_probeVisibilityEnv = env[0] != '0';
         m_probeVisibility = *m_probeVisibilityEnv;
     }
     // Volumetric clouds marched by the sky at full resolution instead of the half-resolution cloud pass (to compare).
-    if (const char* env = dev::env("KKE_CLOUDS_FULL_RES"); env && env[0] == '1') m_cloudsFullRes = true;
-    if (const char* env = dev::env("KKE_UPSCALER"); env && *env) {
+    if (const char* env = dev::env("KHY_CLOUDS_FULL_RES"); env && env[0] == '1') m_cloudsFullRes = true;
+    if (const char* env = dev::env("KHY_UPSCALER"); env && *env) {
         m_upscalerEnv = env;
         setUpscaler(env, 0.2f);
     }
-    // KKE_FRAME_GENERATION=0/1: FSR 3 frame generation off or on, whatever the settings say.
-    if (const char* env = dev::env("KKE_FRAME_GENERATION"); env && *env) {
+    // KHY_FRAME_GENERATION=0/1: FSR 3 frame generation off or on, whatever the settings say.
+    if (const char* env = dev::env("KHY_FRAME_GENERATION"); env && *env) {
         m_frameGenEnv = env[0] == '1';
         setFrameGeneration(*m_frameGenEnv);
     }
-    if (const char* env = dev::env("KKE_BLOOM"); env && *env) {
+    if (const char* env = dev::env("KHY_BLOOM"); env && *env) {
         m_bloomEnv = env[0] == '1';
         setBloom(*m_bloomEnv);
     }
-    if (const char* env = dev::env("KKE_DOF"); env && *env) {
+    if (const char* env = dev::env("KHY_DOF"); env && *env) {
         m_dofEnv = env[0] == '1';
         setDepthOfField(*m_dofEnv);
     }
-    if (const char* env = dev::env("KKE_OCCLUSION"); env && *env) {
+    if (const char* env = dev::env("KHY_OCCLUSION"); env && *env) {
         m_occlusionEnv = env[0] == '1';
         setOcclusionCulling(*m_occlusionEnv);
     }
-    if (const char* env = dev::env("KKE_MOTION_BLUR"); env && *env) {
+    if (const char* env = dev::env("KHY_MOTION_BLUR"); env && *env) {
         m_motionBlurEnv = env[0] == '1';
         setMotionBlur(*m_motionBlurEnv);
     }
-    if (const char* env = dev::env("KKE_DOF_FOCUS"); env && *env) depthOfFieldSettings().focusDistance = std::strtof(env, nullptr); // metres
-    if (const char* env = dev::env("KKE_TAA"); env && *env) {
+    if (const char* env = dev::env("KHY_DOF_FOCUS"); env && *env) depthOfFieldSettings().focusDistance = std::strtof(env, nullptr); // metres
+    if (const char* env = dev::env("KHY_TAA"); env && *env) {
         m_taaEnv = env[0] == '1';
         setTaa(*m_taaEnv);
     }
-    if (const char* env = dev::env("KKE_SMAA"); env && *env) {
+    if (const char* env = dev::env("KHY_SMAA"); env && *env) {
         m_smaaEnv = env[0] == '1';
         setSmaa(*m_smaaEnv);
     }
-    if (const char* env = dev::env("KKE_MIST_FOG_GRID"); env && (env[0] == '0' || env[0] == '1')) {
+    if (const char* env = dev::env("KHY_MIST_FOG_GRID"); env && (env[0] == '0' || env[0] == '1')) {
         m_groundMistFogGridEnv = env[0] - '0';
         m_groundMistFogGrid = env[0] == '1';
     }
-    if (const char* env = dev::env("KKE_VOLUMETRIC_FOG"); env && env[0] == '1') {
+    if (const char* env = dev::env("KHY_VOLUMETRIC_FOG"); env && env[0] == '1') {
         m_volumetricFogEnv = true;
         setVolumetricFog(true);
     }
-    if (const char* env = dev::env("KKE_GI"); env && env[0] == '1') {
+    if (const char* env = dev::env("KHY_GI"); env && env[0] == '1') {
         m_screenGiEnv = true;
         setScreenGi(true);
     }
     m_mood = std::make_unique<Mood>();
-    if (const char* env = dev::env("KKE_MOOD"); env && *env) m_moodOverride = env;
+    if (const char* env = dev::env("KHY_MOOD"); env && *env) m_moodOverride = env;
 
     startVulkanResources();
     markStart("engine set-up");
@@ -383,7 +383,7 @@ void startQuitWatchdog() {
         std::this_thread::sleep_for(std::chrono::seconds(kQuitGraceSeconds));
         const char* step = g_quitStep.load();
         const char* module = g_quitModule.load();
-        std::fprintf(stderr, "[kke][warning]: quitting took longer than %d s, stuck while %s%s%s; ending the process (please report this)\n",
+        std::fprintf(stderr, "[khy][warning]: quitting took longer than %d s, stuck while %s%s%s; ending the process (please report this)\n",
                      kQuitGraceSeconds, step ? step : "?", module ? " " : "", module ? module : "");
         std::fflush(stderr);
         std::_Exit(0);
@@ -410,7 +410,7 @@ Application::~Application() {
     // order — by then, every module's shutdown() has already run and
     // already destroyed things, too late for that wait to help.
     // Confirmed via real Vulkan validation errors during a live
-    // kke_demo shutdown ("vkDestroyBuffer(): can't be called on
+    // khy_demo shutdown ("vkDestroyBuffer(): can't be called on
     // VkBuffer ... that is currently in use by VkCommandBuffer"),
     // found specifically because this session installed real
     // validation layers for the first time — this exact bug had
@@ -472,7 +472,7 @@ Application::~Application() {
     if (!log::shutdownWithin(2000)) { // flush the async queue before the process exits, but never wait for it for ever
         // The logger's thread is stuck in a write to stdout that nobody reads (a pipe left unread): what is left to do is
         // end the process; the engine, the GPU and every module are already shut down by now.
-        std::fprintf(stderr, "[kke][warning]: the log could not be flushed within 2 s (is the program's output being read?); ending the process\n");
+        std::fprintf(stderr, "[khy][warning]: the log could not be flushed within 2 s (is the program's output being read?); ending the process\n");
         std::fflush(stderr);
         std::_Exit(0);
     }
@@ -530,7 +530,7 @@ void Application::safeInvoke(Module* m, const char* stage, const std::function<v
     const editor::watch::OwnerScope owner(dev::kEnabled ? m->name() : nullptr);
     const bool timed = m_bench && !m_benchModuleIndex.empty();
     // Every module call is timed, always: the Performance panel's per-module
-    // table and a capture's zones come from this (kke/Profiler.h).
+    // table and a capture's zones come from this (khy/Profiler.h).
     const auto started = std::chrono::steady_clock::now();
     const size_t brokenBefore = m_brokenModuleInfos.size();
     Profiler& profiler = Profiler::get();
@@ -603,7 +603,7 @@ void Application::safeInvoke(Module* m, const char* stage, const std::function<v
 }
 
 void Application::resolveInitOrder() {
-    // KKE_HOT_MODULES=a.so;b.so: game code to rebuild while the game runs (kke/HotModule.h, docs/HOT_RELOAD.md).
+    // KHY_HOT_MODULES=a.so;b.so: game code to rebuild while the game runs (khy/HotModule.h, docs/HOT_RELOAD.md).
     if (std::none_of(m_modules.begin(), m_modules.end(), [](const auto& m) { const auto* h = dynamic_cast<const HotModuleHost*>(m.get()); return h && h->fromEnvironment(); }))
         for (const std::string& lib : hotModulesFromEnvironment()) m_modules.push_back(std::make_unique<HotModuleHost>(lib, true));
     if (m_glFrame) {
@@ -699,7 +699,7 @@ bool Application::setMood(const std::string& nameOrPath, std::string* error) {
 }
 
 void Application::clearMood() {
-    if (!m_moodOverride.empty()) return; // KKE_MOOD stands in for every mood the game asks for (docs/MOODS.md)
+    if (!m_moodOverride.empty()) return; // KHY_MOOD stands in for every mood the game asks for (docs/MOODS.md)
     const Lighting plain;
     m_lighting.sky = plain.sky;
     m_lighting.fog = plain.fog;
@@ -724,7 +724,7 @@ bool Application::pickMood(const std::string& nameOrPath, std::string* error) {
 
 bool Application::loadMoodFor(const std::string& nameOrPath, MoodAsker from, std::string* error) {
     const std::string name = moodToLoad(nameOrPath, from, m_moodOverride);
-    if (name.empty()) return true; // the game asked, KKE_MOOD wins (applied in run())
+    if (name.empty()) return true; // the game asked, KHY_MOOD wins (applied in run())
     std::string err;
     std::optional<Mood> mood = loadMood(name, &err);
     if (!mood) {
@@ -862,11 +862,11 @@ void Application::writeBenchmarkReport() {
     const std::filesystem::path dir = o.dir.empty() ? std::filesystem::path("benchmark") : fromUtf8(o.dir);
     std::vector<std::pair<std::string, std::string>> config;
     config.emplace_back("game", m_title);
-    if (const char* item = dev::env("KKE_BENCH_ITEM"); item && *item) config.emplace_back("suite_item", item);
+    if (const char* item = dev::env("KHY_BENCH_ITEM"); item && *item) config.emplace_back("suite_item", item);
     if (m_renderer) {
         const glm::uvec2 extent = renderer().renderSize();
         config.emplace_back("render_resolution", std::to_string(extent.x) + "x" + std::to_string(extent.y));
-        config.emplace_back("render_scale", kke::floatText(m_budget.renderScale).substr(0, 4));
+        config.emplace_back("render_scale", khy::floatText(m_budget.renderScale).substr(0, 4));
         config.emplace_back("msaa", std::to_string(renderer().msaaSamples()));
         config.emplace_back("vsync", renderer().vsync() ? "on" : "off");
     } else if (m_glFrame) { // the GL tier: no Vulkan renderer, the window's size
@@ -943,11 +943,11 @@ void Application::run() {
         for (const auto& m : m_modules) have = have || dynamic_cast<EditorModule*>(m.get()) != nullptr;
         // An exported game has no editor, no live link and no free drone camera, whatever keys or settings it is given
         // (docs/EXPORT.md): they are developer tools.
-        if (isExportedGame()) log::get("Application")->info("the editor is not available in an exported game (F2 and KKE_EDITOR do nothing)");
+        if (isExportedGame()) log::get("Application")->info("the editor is not available in an exported game (F2 and KHY_EDITOR do nothing)");
         if (!have && !isExportedGame()) addModule<EditorModule>();
-        // Pictures for the editor's asset browser (task 66): only when the editor opens at start (KKE_EDITOR=1, ./kke editor),
+        // Pictures for the editor's asset browser (task 66): only when the editor opens at start (KHY_EDITOR=1, ./khy editor),
         // so a game run alone pays nothing for them, and only where models are drawn.
-        if (const char* ed = dev::env("KKE_EDITOR"); ed && *ed == '1') {
+        if (const char* ed = dev::env("KHY_EDITOR"); ed && *ed == '1') {
             bool models = false, thumbs = false;
             for (const auto& m : m_modules) {
                 models = models || dynamic_cast<ModelModule*>(m.get()) != nullptr;
@@ -959,12 +959,12 @@ void Application::run() {
         bool drone = false;
         for (const auto& m : m_modules) drone = drone || dynamic_cast<DroneCameraModule*>(m.get()) != nullptr;
         if (!drone && !isExportedGame()) addModule<DroneCameraModule>();
-        // The live link (task 227): KKE_LIVE=1 lets ./kke live and AI agents talk to this run.
-        if (dev::flag("KKE_LIVE") && !isExportedGame()) addModule<LiveLinkModule>();
+        // The live link (task 227): KHY_LIVE=1 lets ./khy live and AI agents talk to this run.
+        if (dev::flag("KHY_LIVE") && !isExportedGame()) addModule<LiveLinkModule>();
     }
     resolveInitOrder();
-    // The profiler (kke/Profiler.h): this thread is "main"; a capture also
-    // samples the GPU time and the memory once a frame; KKE_PROFILE=file or
+    // The profiler (khy/Profiler.h): this thread is "main"; a capture also
+    // samples the GPU time and the memory once a frame; KHY_PROFILE=file or
     // file:frames starts one now (600 frames unless it says).
     Profiler::get().nameThisThread("main");
     {
@@ -987,12 +987,12 @@ void Application::run() {
     });
     // Accessibility (docs/ACCESSIBILITY.md): the colour-blind correction goes
     // to the tone-map pass, and "reduce motion" turns motion blur off.
-    // KKE_COLORBLIND=deuteranopia (or protanopia, tritanopia) forces a mode for a screenshot.
+    // KHY_COLORBLIND=deuteranopia (or protanopia, tritanopia) forces a mode for a screenshot.
     auto applyAccessibility = [this] {
         const Accessibility::Options& o = Accessibility::get().options();
         std::string mode = o.colorBlind;
         float strength = o.colorBlindStrength;
-        if (const char* forced = dev::env("KKE_COLORBLIND"); forced && *forced) {
+        if (const char* forced = dev::env("KHY_COLORBLIND"); forced && *forced) {
             mode = forced;
             strength = 1.0f;
         }
@@ -1002,23 +1002,23 @@ void Application::run() {
         renderer().setColorRows(m_colorRows);
         setMotionBlur(m_motionBlurRequested);
     };
-    const char* crashTest = dev::env("KKE_TEST_CRASH");
+    const char* crashTest = dev::env("KHY_TEST_CRASH");
     int crashTestFrames = 0;
     const int accessibilityListener = Accessibility::get().onChange(applyAccessibility);
     applyAccessibility();
-    // KKE_PROFILE=file[:frames][@start]: a capture now, or from frame `start` (Profiler::parseEnvCapture).
+    // KHY_PROFILE=file[:frames][@start]: a capture now, or from frame `start` (Profiler::parseEnvCapture).
     std::optional<Profiler::CaptureOptions> pendingCapture;
     uint64_t pendingCaptureFrame = 0;
     auto startEnvCapture = [](const Profiler::CaptureOptions& options) {
         std::string error;
-        if (!Profiler::get().startCapture(options, &error)) log::get("Profiler")->warn("KKE_PROFILE: {}", error);
+        if (!Profiler::get().startCapture(options, &error)) log::get("Profiler")->warn("KHY_PROFILE: {}", error);
         else log::get("Profiler")->info("capturing {} frames to {}", options.frames, options.path);
     };
-    if (const char* env = dev::env("KKE_PROFILE"); env && *env) {
+    if (const char* env = dev::env("KHY_PROFILE"); env && *env) {
         Profiler::CaptureOptions options;
         int startFrame = 0;
         if (!Profiler::parseEnvCapture(env, options, startFrame)) {
-            log::get("Profiler")->warn("KKE_PROFILE: no file name in '{}'", env);
+            log::get("Profiler")->warn("KHY_PROFILE: no file name in '{}'", env);
         } else if (startFrame > 0) {
             pendingCapture = options;
             pendingCaptureFrame = static_cast<uint64_t>(startFrame);
@@ -1068,9 +1068,9 @@ void Application::run() {
     }
     endLoadScreen();
     log::get("Loading")->info("started in {:.0f} ms (the modules' init and afterInit)", msSince(loadStart, BenchClock::now()));
-    // KKE_REPLAY_VERIFY=verdict.json (with KKE_REPLAY): check the run instead
+    // KHY_REPLAY_VERIFY=verdict.json (with KHY_REPLAY): check the run instead
     // of watching it, as fast as the machine goes; the recorded time steps keep it exact.
-    if (const char* verdict = dev::env("KKE_REPLAY_VERIFY"); verdict && *verdict && m_replay->playing) {
+    if (const char* verdict = dev::env("KHY_REPLAY_VERIFY"); verdict && *verdict && m_replay->playing) {
         m_replay->verifying = true;
         m_replay->verdictPath = verdict;
         setRecordReplay(false);
@@ -1111,10 +1111,10 @@ void Application::run() {
     }
     // After init(): a game that picks its mood while starting up is overridden.
     if (!m_moodOverride.empty()) pickMood(m_moodOverride);
-    // KKE_HIDE_UI=1: start with every module's panels hidden (clean
+    // KHY_HIDE_UI=1: start with every module's panels hidden (clean
     // screenshots and recordings; modules that toggle panels, e.g. F1 in
     // the sandbox, can still show them).
-    if (dev::flag("KKE_HIDE_UI"))
+    if (dev::flag("KHY_HIDE_UI"))
         for (Module* m : m_initOrder) m->setUiVisible(false);
 
     m_harness = Harness::fromEnvironment();
@@ -1129,7 +1129,7 @@ void Application::run() {
             } else {
                 m_glFrame->setSkyAsync(false); // the reflections in the first picture
             }
-            // A recording (KKE_SHOTS) shows the frame-rate readout in its video: with vsync on, the readout counted the wait for the
+            // A recording (KHY_SHOTS) shows the frame-rate readout in its video: with vsync on, the readout counted the wait for the
             // display and read 63 fps where the benchmark measures 168 (task 15k). Recordings run without vsync and without the frame
             // cap, as the replay check does; the game's time is the fixed step anyway, so nothing runs faster than it should.
             ResourceBudget b = m_budget;
@@ -1144,15 +1144,15 @@ void Application::run() {
     harness::setLiveInputBlocked(inputTapePlaying());
     m_replay->pushDue(m_window);
 
-    // KKE_VIDEO_RECORD=<file.webm>: record from the first frame (./kke record; _SECONDS stops it, _FPS, _QUALITY, _SPEED).
-    if (const char* rec = dev::env("KKE_VIDEO_RECORD"); rec && *rec) {
+    // KHY_VIDEO_RECORD=<file.webm>: record from the first frame (./khy record; _SECONDS stops it, _FPS, _QUALITY, _SPEED).
+    if (const char* rec = dev::env("KHY_VIDEO_RECORD"); rec && *rec) {
         auto num = [](const char* name, int fallback) {
             const char* v = dev::env(name);
             return v && *v ? std::atoi(v) : fallback;
         };
         std::string why;
-        if (startVideoRecording(rec, num("KKE_VIDEO_RECORD_FPS", 30), num("KKE_VIDEO_RECORD_QUALITY", 30), num("KKE_VIDEO_RECORD_SPEED", 8), &why)) {
-            if (const char* s = dev::env("KKE_VIDEO_RECORD_SECONDS"); s && *s) m_videoRec->stopAt = std::atof(s);
+        if (startVideoRecording(rec, num("KHY_VIDEO_RECORD_FPS", 30), num("KHY_VIDEO_RECORD_QUALITY", 30), num("KHY_VIDEO_RECORD_SPEED", 8), &why)) {
+            if (const char* s = dev::env("KHY_VIDEO_RECORD_SECONDS"); s && *s) m_videoRec->stopAt = std::atof(s);
         }
     }
     auto startTime = std::chrono::high_resolution_clock::now();
@@ -1179,7 +1179,7 @@ void Application::run() {
         BenchClock::time_point benchAfterUpdate, benchBeforeBegin, benchAfterBegin, benchBeforeEnd, benchAfterEnd;
         float gpuMs;
     };
-    // Waits for the whole GPU queue (kke/QueueWait.h): those while loading don't count; in a running
+    // Waits for the whole GPU queue (khy/QueueWait.h): those while loading don't count; in a running
     // frame each one is a stall on the CPU's clock. Each place is logged once (task 148).
     queuewait::take();
     std::vector<std::string> queueWaitPlacesLogged;
@@ -1223,7 +1223,7 @@ void Application::run() {
         for (Module* m : m_initOrder) safeInvoke(m, "frameEnd", [&] { m->frameEnd(); });
         if (m_dynamicResolution && m_renderer && !m_glFrame) stepDynamicResolution();
         foldQueueWaits();
-        // The staging buffers of the uploads the GPU has done (kke/UploadQueue.h, task 217b).
+        // The staging buffers of the uploads the GPU has done (khy/UploadQueue.h, task 217b).
         if (!m_glFrame) gpu().collectUploads();
 
         // In the background the governor's cap wins (a paused game in
@@ -1250,11 +1250,11 @@ void Application::run() {
         if (m_bench)
             for (const Profiler::ModuleStat& pass : Profiler::get().gpuStats(kMaxBenchGpuPasses))
                 if (pass.lastMs > 0.0) m_bench->addGpuPass(pass.name, pass.lastMs);
-        // KKE_TEST_CRASH=segv|abort|throw: dies on the 20th frame, to see what a crash report holds (docs/CRASH_REPORTS.md).
+        // KHY_TEST_CRASH=segv|abort|throw: dies on the 20th frame, to see what a crash report holds (docs/CRASH_REPORTS.md).
         if (crashTest && ++crashTestFrames == 20) {
             const std::string how = crashTest;
             if (how == "abort") std::abort();
-            if (how == "throw") throw std::runtime_error("KKE_TEST_CRASH: a test exception nobody catches");
+            if (how == "throw") throw std::runtime_error("KHY_TEST_CRASH: a test exception nobody catches");
             *static_cast<volatile int*>(nullptr) = 1;
         }
         ++m_replay->frame;
@@ -1316,7 +1316,7 @@ void Application::run() {
     })) {
         auto now = std::chrono::high_resolution_clock::now();
         float dt = std::chrono::duration<float>(now - lastFrameTime).count();
-        if (m_harness) m_harness->count(static_cast<double>(dt)); // before KKE_FIXED_DT replaces it
+        if (m_harness) m_harness->count(static_cast<double>(dt)); // before KHY_FIXED_DT replaces it
         float totalTime = std::chrono::duration<float>(now - startTime).count();
         if (m_harness && m_harness->fixedDt) { // repeatable runs: frame time from the frame count
             dt = *m_harness->fixedDt;
@@ -1363,7 +1363,7 @@ void Application::run() {
             } else {
                 m_bench->setLoadSeconds(std::chrono::duration<double>(benchNow - m_createdAt).count());
             }
-            // KKE_FIXED_DT: every frame moves the game by the same step, so the warm-up and the measured
+            // KHY_FIXED_DT: every frame moves the game by the same step, so the warm-up and the measured
             // length count game seconds; a played run's clock is the wall's own (dt is the wall's step).
             const double gameStep = m_harness && m_harness->fixedDt ? static_cast<double>(dt) : 0.0;
             m_bench->beginFrame(std::chrono::duration<double>(benchNow - benchLoopStart).count(),
@@ -1521,7 +1521,7 @@ void Application::run() {
     }
     Accessibility::get().removeOnChange(accessibilityListener);
     {
-        // Whole-GPU waits while the game ran (kke/QueueWait.h): each one is a stall on the CPU's clock.
+        // Whole-GPU waits while the game ran (khy/QueueWait.h): each one is a stall on the CPU's clock.
         uint32_t count = 0;
         double ms = 0.0;
         std::string places;
@@ -1564,9 +1564,9 @@ void Application::run() {
     }
     joinLiveLightProbes(); // before the modules (and the physics world its rays read) shut down
     if (m_bench) writeBenchmarkReport();
-    // Developer builds: KKE_REPLAY_SAVE=file keeps this session's replay, so a
-    // script can record a run and play it back with KKE_REPLAY=file.
-    if (const char* save = dev::env("KKE_REPLAY_SAVE"); save && *save) saveReplay(save);
+    // Developer builds: KHY_REPLAY_SAVE=file keeps this session's replay, so a
+    // script can record a run and play it back with KHY_REPLAY=file.
+    if (const char* save = dev::env("KHY_REPLAY_SAVE"); save && *save) saveReplay(save);
     if (m_replay->verifying) {
         const ReplayCheck::Verdict v = m_replay->check.verdict(m_replay->frame);
         std::ofstream out(m_replay->verdictPath, std::ios::binary | std::ios::trunc);
@@ -1605,7 +1605,7 @@ bool Application::staticSceneBounds(glm::vec3& min, glm::vec3& max) const {
     return any;
 }
 
-// What the rays see: the level's own meshes in their colours (kke/ProbeMeshScene.h) and the static physics world
+// What the rays see: the level's own meshes in their colours (khy/ProbeMeshScene.h) and the static physics world
 // (the collision of what has no model, with the colours scripts gave it). Whatever is nearer along a ray wins.
 void Application::probeGeometry(ProbeScene& scene, size_t* triangles, bool reuse) {
     auto* bodies = getModule<RigidBodyModule>();
@@ -1660,11 +1660,11 @@ void Application::probeLights(ProbeScene& scene) const {
 }
 
 GroundMist& Application::enableGroundMist(const GroundMistSettings& settings) {
-    // For measuring and look checks (task 96c): KKE_MIST_STEPS (1..16) and KKE_MIST_DETAIL (1..4)
+    // For measuring and look checks (task 96c): KHY_MIST_STEPS (1..16) and KHY_MIST_DETAIL (1..4)
     // win over the game's drawing numbers.
     GroundMistSettings s = settings;
-    if (const char* v = dev::env("KKE_MIST_STEPS"); v && *v) s.drawSteps = kke::toInt(v);
-    if (const char* v = dev::env("KKE_MIST_DETAIL"); v && *v) s.drawDetail = static_cast<uint32_t>(std::max(kke::toInt(v), 1));
+    if (const char* v = dev::env("KHY_MIST_STEPS"); v && *v) s.drawSteps = khy::toInt(v);
+    if (const char* v = dev::env("KHY_MIST_DETAIL"); v && *v) s.drawDetail = static_cast<uint32_t>(std::max(khy::toInt(v), 1));
     if (m_groundMist) m_groundMist->configure(s);
     else m_groundMist = std::make_unique<GroundMist>(s);
     return *m_groundMist;
@@ -1700,7 +1700,7 @@ void Application::setLightProbeAutoBake(bool on, const ProbeBakeSettings& settin
 // placement, the sun, the lamps, the static bodies. Cheap enough for twice
 // a second.
 uint64_t Application::probeSceneSignature(bool withLights) const {
-    uint64_t h = hash64("kke.probes", 10);
+    uint64_t h = hash64("khy.probes", 10);
     auto mix = [&h](const void* p, size_t n) { h = hash64(p, n, h); };
     if (auto* models = const_cast<Application*>(this)->getModule<ModelModule>()) {
         const uint64_t materials = models->materialVersion(); // a material set glowing (models.glow)
@@ -1767,8 +1767,8 @@ void Application::stepLightProbeBake() {
     if (!m_lightProbeBake) return;
     LightProbeBake& b = *m_lightProbeBake;
     // A slice a frame: probes until about 4 ms have gone (a whole bounce in a screenshot test, so it is the same every run;
-    // KKE_PROBES_TIMED=1 keeps play's slices under the harness too, for videos that show what a bake costs in play).
-    static const bool timed = dev::flag("KKE_PROBES_TIMED");
+    // KHY_PROBES_TIMED=1 keeps play's slices under the harness too, for videos that show what a bake costs in play).
+    static const bool timed = dev::flag("KHY_PROBES_TIMED");
     const bool allAtOnce = m_harness != nullptr && !timed;
     const Stopwatch watch;
     double pumpedAt = 0.0;
@@ -1868,7 +1868,7 @@ void Application::stepLiveLightProbes(float dt) {
     }
     probeLights(live.scene); // the sun, lamps and sky as they are this frame
     const size_t total = m_lightProbeGrid.probes().size();
-    static const bool timed = dev::flag("KKE_PROBES_TIMED");
+    static const bool timed = dev::flag("KHY_PROBES_TIMED");
     const bool fixedCount = m_harness != nullptr && !timed;
     const size_t harnessSlice = LightProbeGrid::harnessSlice(total);
     if (live.instant && m_instantBounceAllowed && !live.job.valid()) {
@@ -1907,7 +1907,7 @@ void Application::stepLiveLightProbes(float dt) {
     // it is on, so a fast frame never waits for the whole slice. Under the test harness: a fixed count
     // (LightProbeGrid::harnessSlice, the grid once in about 30 frames), waited for to its end, so every run
     // lights the same and the frame pays only what the worker did not hide behind the drawing (task 159;
-    // KKE_PROBES_TIMED=1 keeps the play budget there too).
+    // KHY_PROBES_TIMED=1 keeps the play budget there too).
     if (live.job.valid()) return; // still out (joined before the next physics step)
     auto slice = std::make_unique<LiveLightProbes::Slice>();
     slice->grid = m_lightProbeGrid;
@@ -1979,7 +1979,7 @@ void Application::wantSceneBehind(const void* owner, bool want) {
 Reflections reflectionsFromName(const std::string& name, Reflections fallback) {
     if (name == "off") return Reflections::Off;
     if (name == "screen") return Reflections::Screen;
-    if (name == "kke") return Reflections::Kke;
+    if (name == "khy") return Reflections::Khy;
     if (name == "classic") return Reflections::Classic;
     return fallback;
 }
@@ -2043,12 +2043,12 @@ void Application::startGlTier(bool es) {
     m_device = &m_glFrame->device();
     const rhi::GlDevice::Caps& caps = m_glFrame->device().caps();
     log::get("Application")->info("GL tier: {} on {}; modules that can't draw on it are left out", caps.version, caps.renderer);
-    if (const char* env = dev::env("KKE_TONEMAP"); env && *env) {
+    if (const char* env = dev::env("KHY_TONEMAP"); env && *env) {
         m_toneMapperOverride = parseToneMapper(env);
-        if (!m_toneMapperOverride) log::get("Application")->warn("KKE_TONEMAP={} is not agx, aces, reinhard or none; ignored", env);
+        if (!m_toneMapperOverride) log::get("Application")->warn("KHY_TONEMAP={} is not agx, aces, reinhard or none; ignored", env);
     }
     m_mood = std::make_unique<Mood>();
-    if (const char* env = dev::env("KKE_MOOD"); env && *env) m_moodOverride = env;
+    if (const char* env = dev::env("KHY_MOOD"); env && *env) m_moodOverride = env;
     m_shadowMapLayout = nullptr; // set 1 is the frame's own
     const rhi::BindingLayout binding{ 0, rhi::BindingType::Texture, rhi::kFragment };
     m_materialTextureLayout = m_device->createBindGroupLayout({ &binding, 1 });
@@ -2219,4 +2219,4 @@ void Application::setGameInputBlocked(bool blocked) {
         for (int p = 0; p < input->players(); ++p) input->map(p).resetStates();
 }
 
-} // namespace kke
+} // namespace khy

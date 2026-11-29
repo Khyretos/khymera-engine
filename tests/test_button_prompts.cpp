@@ -1,5 +1,5 @@
-#include "kke/ButtonPrompts.h"
-#include "kke/InputMap.h"
+#include "khy/ButtonPrompts.h"
+#include "khy/InputMap.h"
 
 #include <SDL3/SDL.h>
 #include <gtest/gtest.h>
@@ -9,19 +9,19 @@
 
 namespace {
 
-using kke::ButtonPrompts;
-using kke::InputSource;
-using kke::PromptStyle;
-using kke::SourceKind;
+using khy::ButtonPrompts;
+using khy::InputSource;
+using khy::PromptStyle;
+using khy::SourceKind;
 
 const PromptStyle kPads[] = { PromptStyle::Xbox, PromptStyle::PlayStation, PromptStyle::Switch, PromptStyle::SteamDeck, PromptStyle::SteamController };
 
 bool exists(const std::string& rel) {
-    return std::filesystem::exists(std::filesystem::path(KKE_SOURCE_DIR) / "assets/prompts/xelu" / rel);
+    return std::filesystem::exists(std::filesystem::path(KHY_SOURCE_DIR) / "assets/prompts/xelu" / rel);
 }
 
-kke::Binding bind(const std::string& action, InputSource s) {
-    kke::Binding b;
+khy::Binding bind(const std::string& action, InputSource s) {
+    khy::Binding b;
     b.action = action;
     b.source = s;
     return b;
@@ -37,25 +37,25 @@ TEST(ButtonPrompts, StylesRoundTripThroughNames) {
     for (PromptStyle s : { PromptStyle::Keyboard, PromptStyle::Xbox, PromptStyle::PlayStation, PromptStyle::Switch,
                            PromptStyle::SteamDeck, PromptStyle::SteamController, PromptStyle::Touch }) {
         PromptStyle back{};
-        ASSERT_TRUE(kke::promptStyleFromString(kke::toString(s), back)) << kke::toString(s);
+        ASSERT_TRUE(khy::promptStyleFromString(khy::toString(s), back)) << khy::toString(s);
         EXPECT_EQ(back, s);
     }
     PromptStyle s{};
-    EXPECT_TRUE(kke::promptStyleFromString("PS5", s));
+    EXPECT_TRUE(khy::promptStyleFromString("PS5", s));
     EXPECT_EQ(s, PromptStyle::PlayStation);
-    EXPECT_FALSE(kke::promptStyleFromString("toaster", s));
+    EXPECT_FALSE(khy::promptStyleFromString("toaster", s));
 }
 
 TEST(ButtonPrompts, PadMakesPickTheirOwnGlyphs) {
-    EXPECT_EQ(kke::promptStyleForPad(SDL_GAMEPAD_TYPE_XBOXONE, 0x045e, 0x0b12), PromptStyle::Xbox);
-    EXPECT_EQ(kke::promptStyleForPad(SDL_GAMEPAD_TYPE_PS5, 0x054c, 0x0ce6), PromptStyle::PlayStation);
-    EXPECT_EQ(kke::promptStyleForPad(SDL_GAMEPAD_TYPE_PS4, 0x054c, 0x09cc), PromptStyle::PlayStation);
-    EXPECT_EQ(kke::promptStyleForPad(SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO, 0x057e, 0x2009), PromptStyle::Switch);
+    EXPECT_EQ(khy::promptStyleForPad(SDL_GAMEPAD_TYPE_XBOXONE, 0x045e, 0x0b12), PromptStyle::Xbox);
+    EXPECT_EQ(khy::promptStyleForPad(SDL_GAMEPAD_TYPE_PS5, 0x054c, 0x0ce6), PromptStyle::PlayStation);
+    EXPECT_EQ(khy::promptStyleForPad(SDL_GAMEPAD_TYPE_PS4, 0x054c, 0x09cc), PromptStyle::PlayStation);
+    EXPECT_EQ(khy::promptStyleForPad(SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO, 0x057e, 0x2009), PromptStyle::Switch);
     // The Deck and the Steam Controller look like plain pads to SDL.
-    EXPECT_EQ(kke::promptStyleForPad(SDL_GAMEPAD_TYPE_STANDARD, 0x28de, 0x1205), PromptStyle::SteamDeck);
-    EXPECT_EQ(kke::promptStyleForPad(SDL_GAMEPAD_TYPE_STANDARD, 0x28de, 0x1102), PromptStyle::SteamController);
+    EXPECT_EQ(khy::promptStyleForPad(SDL_GAMEPAD_TYPE_STANDARD, 0x28de, 0x1205), PromptStyle::SteamDeck);
+    EXPECT_EQ(khy::promptStyleForPad(SDL_GAMEPAD_TYPE_STANDARD, 0x28de, 0x1102), PromptStyle::SteamController);
     // Unknown pads get Xbox glyphs: the layout nearly every PC pad copies.
-    EXPECT_EQ(kke::promptStyleForPad(SDL_GAMEPAD_TYPE_STANDARD, 0x1234, 0x5678), PromptStyle::Xbox);
+    EXPECT_EQ(khy::promptStyleForPad(SDL_GAMEPAD_TYPE_STANDARD, 0x1234, 0x5678), PromptStyle::Xbox);
 }
 
 TEST(ButtonPrompts, FaceButtonsFollowPositionNotLetter) {
@@ -79,7 +79,7 @@ TEST(ButtonPrompts, EveryMappedGlyphIsInThePack) {
         }
         for (int a = 0; a < SDL_GAMEPAD_AXIS_COUNT; ++a) {
             const std::string f = ButtonPrompts::padAxisFile(s, a);
-            EXPECT_FALSE(f.empty()) << kke::toString(s) << " axis " << a;
+            EXPECT_FALSE(f.empty()) << khy::toString(s) << " axis " << a;
             EXPECT_TRUE(exists(f)) << f;
         }
     }
@@ -90,7 +90,7 @@ TEST(ButtonPrompts, EveryMappedGlyphIsInThePack) {
                                      SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, SDL_GAMEPAD_BUTTON_LEFT_STICK, SDL_GAMEPAD_BUTTON_RIGHT_STICK,
                                      SDL_GAMEPAD_BUTTON_DPAD_UP, SDL_GAMEPAD_BUTTON_DPAD_DOWN, SDL_GAMEPAD_BUTTON_DPAD_LEFT,
                                      SDL_GAMEPAD_BUTTON_DPAD_RIGHT })
-            EXPECT_FALSE(ButtonPrompts::padButtonFile(s, b).empty()) << kke::toString(s) << " button " << b;
+            EXPECT_FALSE(ButtonPrompts::padButtonFile(s, b).empty()) << khy::toString(s) << " button " << b;
     for (int m = 1; m <= 5; ++m) {
         EXPECT_TRUE(exists(ButtonPrompts::mouseFile(m))) << m;
         EXPECT_TRUE(exists(ButtonPrompts::mouseFile(m, true))) << m;
@@ -118,7 +118,7 @@ TEST(ButtonPrompts, KeysWithoutAPictureFallBackToTheirName) {
 }
 
 TEST(ButtonPrompts, ActionShowsTheBindingForTheDeviceInUse) {
-    kke::InputMap map;
+    khy::InputMap map;
     map.defineAction({ "jump", "Jump" });
     map.addBinding(bind("jump", key(SDL_SCANCODE_SPACE)));
     map.addBinding(bind("jump", pad(SDL_GAMEPAD_BUTTON_SOUTH)));
@@ -138,9 +138,9 @@ TEST(ButtonPrompts, ActionShowsTheBindingForTheDeviceInUse) {
 }
 
 TEST(ButtonPrompts, ChordsAndKeyAxes) {
-    kke::InputMap map;
+    khy::InputMap map;
     map.defineAction({ "save", "Save" });
-    kke::Binding b = bind("save", key(SDL_SCANCODE_S));
+    khy::Binding b = bind("save", key(SDL_SCANCODE_S));
     b.modifiers.push_back(key(SDL_SCANCODE_LCTRL));
     map.addBinding(b);
     ButtonPrompts prompts;
@@ -151,18 +151,18 @@ TEST(ButtonPrompts, ChordsAndKeyAxes) {
     // Nothing bound for pads: no glyphs (the caller shows the label alone).
     EXPECT_TRUE(prompts.actionGlyphs(PromptStyle::Xbox, map, "save").empty());
 
-    kke::InputMap move;
-    move.defineAction({ "move", "Move", "", "game", kke::ActionType::Axis2D });
+    khy::InputMap move;
+    move.defineAction({ "move", "Move", "", "game", khy::ActionType::Axis2D });
     // Bound in another order than they read: D, S, A, W.
     const struct { SDL_Scancode sc; int component; float scale; } keys[] = {
         { SDL_SCANCODE_D, 0, 1.0f }, { SDL_SCANCODE_S, 1, -1.0f }, { SDL_SCANCODE_A, 0, -1.0f }, { SDL_SCANCODE_W, 1, 1.0f } };
     for (const auto& k : keys) {
-        kke::Binding keyBinding = bind("move", key(k.sc));
+        khy::Binding keyBinding = bind("move", key(k.sc));
         keyBinding.component = k.component;
         keyBinding.scale = k.scale;
         move.addBinding(keyBinding);
     }
-    kke::Binding stick = bind("move", padAxis(SDL_GAMEPAD_AXIS_LEFTX));
+    khy::Binding stick = bind("move", padAxis(SDL_GAMEPAD_AXIS_LEFTX));
     stick.sourceY = padAxis(SDL_GAMEPAD_AXIS_LEFTY);
     move.addBinding(stick);
     auto wasd = prompts.actionGlyphs(PromptStyle::Keyboard, move, "move");
@@ -177,7 +177,7 @@ TEST(ButtonPrompts, ChordsAndKeyAxes) {
 }
 
 TEST(ButtonPrompts, MenuActionsShowTheKeysRmlUiAnswers) {
-    kke::InputMap map;
+    khy::InputMap map;
     map.defineAction({ "ui.accept", "Accept", "Menus", "ui" });
     map.addBinding(bind("ui.accept", pad(SDL_GAMEPAD_BUTTON_SOUTH)));
     ButtonPrompts prompts;
@@ -198,7 +198,7 @@ TEST(ButtonPrompts, NamedControlsForPromptsThatAreNotActions) {
 }
 
 TEST(ButtonPrompts, MarkupEscapesTextAndPointsAtTheRoot) {
-    kke::InputMap map;
+    khy::InputMap map;
     map.defineAction({ "jump", "Jump" });
     map.addBinding(bind("jump", pad(SDL_GAMEPAD_BUTTON_SOUTH)));
     ButtonPrompts prompts;
@@ -213,19 +213,19 @@ TEST(ButtonPrompts, MarkupEscapesTextAndPointsAtTheRoot) {
 }
 
 TEST(ButtonPrompts, TouchTurnsButtonActionsIntoTappableButtons) {
-    kke::InputMap map;
+    khy::InputMap map;
     map.defineAction({ "aim", "Aim" });
     map.defineAction({ "reach", "Reach" });
-    map.defineAction({ "move", "Move", "", "game", kke::ActionType::Axis2D });
+    map.defineAction({ "move", "Move", "", "game", khy::ActionType::Axis2D });
     ButtonPrompts prompts;
 
     // The words after each placeholder are its button's label.
     const std::string f = prompts.format(PromptStyle::Touch, map, "{aim} aim \xC2\xB7 {reach} reach far, {move} move", 1);
-    EXPECT_NE(f.find("data-kke-action=\"aim\" data-kke-player=\"1\""), std::string::npos) << f;
+    EXPECT_NE(f.find("data-khy-action=\"aim\" data-khy-player=\"1\""), std::string::npos) << f;
     EXPECT_NE(f.find(">aim</span> \xC2\xB7 "), std::string::npos) << f;
     EXPECT_NE(f.find(">reach far</span>, "), std::string::npos) << f;
     // An axis can't be tapped: it keeps its picture.
-    EXPECT_EQ(f.find("data-kke-action=\"move\""), std::string::npos) << f;
+    EXPECT_EQ(f.find("data-khy-action=\"move\""), std::string::npos) << f;
     // Neighbouring actions get different colours; a lone placeholder is
     // labelled with the action's name.
     EXPECT_NE(ButtonPrompts::touchButton("aim", "a", 0, ButtonPrompts::touchColour(map, "aim")),
@@ -237,16 +237,16 @@ TEST(ButtonPrompts, TouchTurnsButtonActionsIntoTappableButtons) {
 }
 
 TEST(ButtonPrompts, TouchKeepsSentencesAndMouseClicksAsText) {
-    kke::InputMap map;
+    khy::InputMap map;
     map.defineAction({ "rally", "Rally" });
     map.defineAction({ "select", "Select" });
     map.defineAction({ "call", "Call everyone to the middle of the screen" });
-    map.addBinding(bind("select", { kke::SourceKind::MouseButton, 0, SDL_BUTTON_LEFT, 0 }));
+    map.addBinding(bind("select", { khy::SourceKind::MouseButton, 0, SDL_BUTTON_LEFT, 0 }));
     ButtonPrompts prompts;
 
     // A mouse click is a tap on the scene, not a button.
     const std::string click = prompts.format(PromptStyle::Touch, map, "{select} select a soldier");
-    EXPECT_EQ(click.find("kke-touch-button"), std::string::npos) << click;
+    EXPECT_EQ(click.find("khy-touch-button"), std::string::npos) << click;
     EXPECT_NE(click.find("select a soldier"), std::string::npos) << click;
 
     // A sentence after the placeholder stays a sentence beside the button.
@@ -263,7 +263,7 @@ TEST(ButtonPrompts, TouchKeepsSentencesAndMouseClicksAsText) {
     EXPECT_NE(punct.find("(Ctrl: store)"), std::string::npos) << punct;
 }
 
-// The virtual pad script (KKE_VIRTUAL_PAD_SCRIPT "4:rightx=1") names axes the
+// The virtual pad script (KHY_VIRTUAL_PAD_SCRIPT "4:rightx=1") names axes the
 // library's way; those resolved for buttons but not for axes (task 220).
 TEST(ButtonPrompts, AxisNamesTakeTheLibrarysNamesToo) {
     EXPECT_GE(ButtonPrompts::padAxisFromName("rightx"), 0);

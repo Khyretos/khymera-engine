@@ -8,7 +8,7 @@
 
 #include <array>
 
-namespace kke {
+namespace khy {
 
 static_assert(sizeof(GroundMistBake::Push) <= 128, "push constants: the guaranteed minimum is 128 bytes");
 
@@ -111,4 +111,4 @@ void GroundMistBake::record(VkCommandBuffer cmd, uint32_t slot, const Push& push
                          0, nullptr, 0, nullptr);
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,11 +1,11 @@
-#include "kke/EffectFields.h"
+#include "khy/EffectFields.h"
 
-#include "kke/ParticleLibrary.h"
+#include "khy/ParticleLibrary.h"
 
 #include <algorithm>
 #include <cstdio>
 
-namespace kke::editor {
+namespace khy::editor {
 
 using json = nlohmann::json;
 using T = EffectFieldType;
@@ -154,4 +154,4 @@ std::string layerSummary(const json& layer) {
     return buf;
 }
 
-} // namespace kke::editor
+} // namespace khy::editor

@@ -1,9 +1,9 @@
-// Credit: see kke/MissionGrammar.h.
-#include "kke/MissionGrammar.h"
+// Credit: see khy/MissionGrammar.h.
+#include "khy/MissionGrammar.h"
 
-#include "kke/DungeonRules.h"
-#include "kke/Log.h"
-#include "kke/Random.h"
+#include "khy/DungeonRules.h"
+#include "khy/Log.h"
+#include "khy/Random.h"
 
 #include <nlohmann/json.hpp>
 
@@ -12,7 +12,7 @@
 #include <cmath>
 #include <functional>
 
-namespace kke::dep::mission {
+namespace khy::dep::mission {
 
 namespace {
 
@@ -516,4 +516,4 @@ Mission generate(const Grammar& grammar, const Options& options) {
     return m;
 }
 
-} // namespace kke::dep::mission
+} // namespace khy::dep::mission

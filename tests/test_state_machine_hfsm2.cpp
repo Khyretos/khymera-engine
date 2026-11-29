@@ -1,8 +1,8 @@
-// One machine through both state machines the engine has: kke::fsm (built
-// from data, kke/StateMachine.h) and HFSM2 (compile time, third_party/hfsm2).
+// One machine through both state machines the engine has: khy::fsm (built
+// from data, khy/StateMachine.h) and HFSM2 (compile time, third_party/hfsm2).
 // They must agree on which states are active after every event. This file
 // is also the example of using HFSM2 from engine or game C++.
-#include "kke/StateMachine.h"
+#include "khy/StateMachine.h"
 
 #include <hfsm2/machine.hpp>
 
@@ -79,7 +79,7 @@ struct Empty : FSM::State {
 };
 struct Aim : FSM::State {};
 
-// ---- kke::fsm, the same machine as data --------------------------------------
+// ---- khy::fsm, the same machine as data --------------------------------------
 
 const char* kSpec = R"({ "states": [
     { "name": "Patrol", "on": { "see": "Combat.Attack", "resume": "Combat", "gear": "Body" } },
@@ -109,7 +109,7 @@ std::string activeHfsm(const FSM::Instance& m) {
     return out;
 }
 
-std::string activeKke(const kke::fsm::StateMachine& m) {
+std::string activeKhy(const khy::fsm::StateMachine& m) {
     std::string out;
     for (const char* name : { "Patrol", "Combat", "Attack", "Defend", "Body", "Legs", "Stand", "Run", "Arms", "Empty", "Aim" })
         if (m.isIn(name)) out += std::string(out.empty() ? "" : " ") + name;
@@ -131,14 +131,14 @@ void sendHfsm(FSM::Instance& m, const std::string& e) {
 
 TEST(StateMachineHfsm2, BothMachinesAgreeOnEveryStep) {
     std::string error;
-    auto def = kke::fsm::Definition::fromJson(nlohmann::json::parse(kSpec), error);
+    auto def = khy::fsm::Definition::fromJson(nlohmann::json::parse(kSpec), error);
     ASSERT_TRUE(def) << error;
-    kke::fsm::StateMachine ours(def);
+    khy::fsm::StateMachine ours(def);
     ours.start();
     FSM::Instance theirs;
 
-    ASSERT_EQ(activeKke(ours), activeHfsm(theirs));
-    EXPECT_EQ(activeKke(ours), "Patrol");
+    ASSERT_EQ(activeKhy(ours), activeHfsm(theirs));
+    EXPECT_EQ(activeKhy(ours), "Patrol");
     const std::vector<std::pair<std::string, std::string>> steps = {
         { "see", "Combat Attack" },   { "block", "Combat Defend" }, { "lost", "Patrol" },
         { "resume", "Combat Defend" }, // history: back to Defend
@@ -152,7 +152,7 @@ TEST(StateMachineHfsm2, BothMachinesAgreeOnEveryStep) {
         ours.send(event);
         sendHfsm(theirs, event);
         EXPECT_EQ(activeHfsm(theirs), expected) << "HFSM2 after " << event;
-        EXPECT_EQ(activeKke(ours), expected) << "kke::fsm after " << event;
+        EXPECT_EQ(activeKhy(ours), expected) << "khy::fsm after " << event;
     }
 }
 
@@ -160,9 +160,9 @@ TEST(StateMachineHfsm2, CostPerEvent) {
     // Not a pass/fail speed test (Debug builds, shared CI machines): it
     // prints both numbers so a Release run can compare them.
     std::string error;
-    auto def = kke::fsm::Definition::fromJson(nlohmann::json::parse(kSpec), error);
+    auto def = khy::fsm::Definition::fromJson(nlohmann::json::parse(kSpec), error);
     ASSERT_TRUE(def) << error;
-    kke::fsm::StateMachine ours(def);
+    khy::fsm::StateMachine ours(def);
     ours.start();
     FSM::Instance theirs;
     const int see = def->findEvent("see"), block = def->findEvent("block"), lost = def->findEvent("lost");
@@ -182,8 +182,8 @@ TEST(StateMachineHfsm2, CostPerEvent) {
     }
     const auto t2 = Clock::now();
     const double ns = 1e9 / (3.0 * kRounds);
-    std::printf("[ cost     ] per event: kke::fsm %.0f ns, HFSM2 %.0f ns\n", std::chrono::duration<double>(t1 - t0).count() * ns,
+    std::printf("[ cost     ] per event: khy::fsm %.0f ns, HFSM2 %.0f ns\n", std::chrono::duration<double>(t1 - t0).count() * ns,
                 std::chrono::duration<double>(t2 - t1).count() * ns);
-    EXPECT_EQ(activeKke(ours), "Patrol");
+    EXPECT_EQ(activeKhy(ours), "Patrol");
     EXPECT_EQ(activeHfsm(theirs), "Patrol");
 }

@@ -9,7 +9,7 @@ tasks: [196b]
 tags: [combat, active-ragdoll, hit-reaction, balance, recovery, facing]
 what: "In the 196 PC run only 3 of 15 swings landed: after one light hit on the chest the sparring partner leaned back about 40 degrees, stiff, feet planted, for seconds, and the next swings passed over it. No fall was ever logged."
 why: "A hit body that hangs leaned back is neither a reaction nor a fall: it reads as broken, and the fight stops working because the hurt boxes lean out of reach. Weight is intention, not slowness: a body gives at once and comes back at once."
-how: "kke::PoweredRagdoll's Reacting state had no time limit and only the pelvis was held, so the torso sagged back under gravity to between calmTilt (18) and fallTilt (50) and stayed. Now a flinch or block lasts at most reactSeconds 0.5, a stagger staggerSeconds 1.1 (steps included); after the first fifth of it the chest is pulled back toward the clip too (recover, ramping in); a hit on the body steps back once with the stance leg planted; the body turns back toward its attacker at turnRate 240 deg/s. When the time is up the clip has it again unless it leans past fallTilt, which falls. Every fall records fallCause (ragdoll.info) and the spar logs it."
+how: "khy::PoweredRagdoll's Reacting state had no time limit and only the pelvis was held, so the torso sagged back under gravity to between calmTilt (18) and fallTilt (50) and stayed. Now a flinch or block lasts at most reactSeconds 0.5, a stagger staggerSeconds 1.1 (steps included); after the first fifth of it the chest is pulled back toward the clip too (recover, ramping in); a hit on the body steps back once with the stance leg planted; the body turns back toward its attacker at turnRate 240 deg/s. When the time is up the clip has it again unless it leans past fallTilt, which falls. Every fall records fallCause (ragdoll.info) and the spar logs it."
 purpose: "Any game with powered ragdoll hit reactions: give every reaction a time budget and pull the chest back, so a hit body is never stuck between standing and falling."
 settings:
   - name: reactSeconds
@@ -56,9 +56,9 @@ gives 27 degrees, steps twice and is back standing at 1.0 s, 12 degrees at 0.5 s
 
 ## How to check it
 
-`kke_tests --gtest_filter='JoltRagdoll.AChest*:JoltRagdoll.ABigBlow*:PoweredRagdoll.*'`: the
+`khy_tests --gtest_filter='JoltRagdoll.AChest*:JoltRagdoll.ABigBlow*:PoweredRagdoll.*'`: the
 flinch and stagger tests fail on the 196 code (1.85 s held; a silent fall) and pass now. In the game:
-`KKE_OPTION_SPAR=auto KKE_OPTION_SPAR_TRACE=1 ./kke demo dungeon`, every `reacting` trace line is
+`KHY_OPTION_SPAR=auto KHY_OPTION_SPAR_TRACE=1 ./khy demo dungeon`, every `reacting` trace line is
 followed by `settling` within about half a second (a stagger about a second).
 
 ## Lesson

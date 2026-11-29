@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Read Unity import data from an unpacked .unitypackage tree and write
 engine-neutral sidecars next to each source file (our own format, no Unity code):
-  <model>.fbx.kke-clips.json   clip splits from the FBX's .meta (name, frames, loop, mirror)
-  <name>.controller.kke-graph.json   AnimatorController -> states, blend trees, transitions
-  <name>.overrideController.kke-graph.json  base controller + clip overrides
+  <model>.fbx.khy-clips.json   clip splits from the FBX's .meta (name, frames, loop, mirror)
+  <name>.controller.khy-graph.json   AnimatorController -> states, blend trees, transitions
+  <name>.overrideController.khy-graph.json  base controller + clip overrides
 usage: unity_import.py ROOT"""
 import os, re, sys, json, yaml
 
@@ -104,7 +104,7 @@ for dp, _, fs in os.walk(root):
                                   'events': [{'name': e.get('functionName'), 'at': e.get('time'), 'data': e.get('data') or e.get('intParameter') or e.get('floatParameter') or None} for e in c.get('events') or []]})
                 if clips:
                     json.dump({'source': rel(p[:-5]), 'rig': {0: 'none', 1: 'legacy', 2: 'generic', 3: 'humanoid'}.get(rig, rig),
-                               'scale': mi.get('meshes', {}).get('globalScale'), 'clips': clips}, open(p[:-5] + '.kke-clips.json', 'w'), indent=1)
+                               'scale': mi.get('meshes', {}).get('globalScale'), 'clips': clips}, open(p[:-5] + '.khy-clips.json', 'w'), indent=1)
                     n_clip += 1
             elif fl.endswith('.controller') or fl.endswith('.overridecontroller'):
                 D = docs(p); names = {k: v[2].get('m_Name') for k, v in D.items()}
@@ -124,10 +124,10 @@ for dp, _, fs in os.walk(root):
                         bc = body.get('m_Controller') or {}
                         out['base'] = rel(guid_path.get(bc.get('guid')))
                         out['overrides'] = [{'from': motion_ref(c.get('m_OriginalClip'), D), 'to': motion_ref(c.get('m_OverrideClip'), D)} for c in body.get('m_Clips') or []]
-                json.dump(out, open(p + '.kke-graph.json', 'w'), indent=1); n_ctl += 1
+                json.dump(out, open(p + '.khy-graph.json', 'w'), indent=1); n_ctl += 1
         except Exception as e:
             n_err += 1; print('ERR', rel(p), type(e).__name__, str(e)[:120])
-# ---- materials: which texture each material shows, per pack (kke-materials.json)
+# ---- materials: which texture each material shows, per pack (khy-materials.json)
 TEX_KEYS = ('_MainTex', '_BaseMap', '_BaseColorMap', '_MainTexture', '_Albedo', '_AlbedoMap', '_Diffuse', '_BaseTexture')
 n_mat = 0
 for pack in sorted(os.listdir(root)):
@@ -169,6 +169,6 @@ for pack in sorted(os.listdir(root)):
             if remap:
                 by_model[os.path.relpath(os.path.join(dp, f[:-5]), pack_dir)] = remap
     if mats or by_model:
-        json.dump({'byName': mats, 'byModel': by_model}, open(os.path.join(pack_dir, 'kke-materials.json'), 'w'), indent=1)
+        json.dump({'byName': mats, 'byModel': by_model}, open(os.path.join(pack_dir, 'khy-materials.json'), 'w'), indent=1)
         n_mat += 1
 print('clip sidecars', n_clip, 'graphs', n_ctl, 'errors', n_err, 'packs with materials', n_mat)

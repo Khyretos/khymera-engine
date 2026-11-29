@@ -1,45 +1,45 @@
 #include "CommandInput.h"
 
-#include "kke/Application.h"
-#include "kke/InputEvent.h"
-#include "kke/modules/InputModule.h"
+#include "khy/Application.h"
+#include "khy/InputEvent.h"
+#include "khy/modules/InputModule.h"
 
 #include <algorithm>
 #include <cmath>
 
 namespace command_kit {
 
-void CommandInput::defineActions(kke::InputMap& m) {
-    using IM = kke::InputModule;
-    auto def = [&](const char* id, const char* label, kke::ActionType t = kke::ActionType::Button) {
+void CommandInput::defineActions(khy::InputMap& m) {
+    using IM = khy::InputModule;
+    auto def = [&](const char* id, const char* label, khy::ActionType t = khy::ActionType::Button) {
         m.defineAction({ id, label, "Orders", "game", t });
     };
     def("cmd.context", "Order (whatever is pointed at)");
     def("cmd.wheel", "Order wheel (hold)");
-    def("cmd.wheel.pick", "Order wheel: pick (stick)", kke::ActionType::Axis2D);
+    def("cmd.wheel.pick", "Order wheel: pick (stick)", khy::ActionType::Axis2D);
     def("cmd.cancel", "Order wheel: close");
     def("cmd.force", "Force: focus fire / hold there");
     def("cmd.queue", "Queue after the current order");
-    m.addBinding(IM::bind("cmd.context", IM::mouse(kke::MouseButton::Right)));
-    m.addBinding(IM::bind("cmd.context", IM::pad(kke::PadButton::RightShoulder)));
-    m.addBinding(IM::bind("cmd.wheel", IM::key(kke::Key::Tab), kke::Trigger::Continuous));
-    m.addBinding(IM::bind("cmd.wheel", IM::mouse(kke::MouseButton::Middle), kke::Trigger::Continuous));
-    m.addBinding(IM::bind("cmd.wheel", IM::pad(kke::PadButton::LeftShoulder), kke::Trigger::Continuous));
+    m.addBinding(IM::bind("cmd.context", IM::mouse(khy::MouseButton::Right)));
+    m.addBinding(IM::bind("cmd.context", IM::pad(khy::PadButton::RightShoulder)));
+    m.addBinding(IM::bind("cmd.wheel", IM::key(khy::Key::Tab), khy::Trigger::Continuous));
+    m.addBinding(IM::bind("cmd.wheel", IM::mouse(khy::MouseButton::Middle), khy::Trigger::Continuous));
+    m.addBinding(IM::bind("cmd.wheel", IM::pad(khy::PadButton::LeftShoulder), khy::Trigger::Continuous));
     // SDL's stick Y is down-positive, which is what the wheel wants: no invert.
-    kke::Binding rs = IM::bind("cmd.wheel.pick", IM::padAxis(kke::PadAxis::RightX), kke::Trigger::Continuous);
-    rs.sourceY = IM::padAxis(kke::PadAxis::RightY);
+    khy::Binding rs = IM::bind("cmd.wheel.pick", IM::padAxis(khy::PadAxis::RightX), khy::Trigger::Continuous);
+    rs.sourceY = IM::padAxis(khy::PadAxis::RightY);
     m.addBinding(rs);
-    m.addBinding(IM::bind("cmd.cancel", IM::pad(kke::PadButton::East)));
-    m.addBinding(IM::bind("cmd.force", IM::key(kke::Key::LeftCtrl), kke::Trigger::Continuous));
-    kke::Binding lt = IM::bind("cmd.force", IM::padAxis(kke::PadAxis::LeftTrigger, 1), kke::Trigger::Continuous);
+    m.addBinding(IM::bind("cmd.cancel", IM::pad(khy::PadButton::East)));
+    m.addBinding(IM::bind("cmd.force", IM::key(khy::Key::LeftCtrl), khy::Trigger::Continuous));
+    khy::Binding lt = IM::bind("cmd.force", IM::padAxis(khy::PadAxis::LeftTrigger, 1), khy::Trigger::Continuous);
     lt.threshold = 0.4f;
     m.addBinding(lt);
-    m.addBinding(IM::bind("cmd.queue", IM::key(kke::Key::LeftShift), kke::Trigger::Continuous));
+    m.addBinding(IM::bind("cmd.queue", IM::key(khy::Key::LeftShift), khy::Trigger::Continuous));
 }
 
-void CommandInput::onInput(const kke::InputEvent& e) {
-    using T = kke::EventType;
-    using B = kke::MouseButton;
+void CommandInput::onInput(const khy::InputEvent& e) {
+    using T = khy::EventType;
+    using B = khy::MouseButton;
     switch (e.type) {
     case T::PadButtonDown:
         m_pad = true;
@@ -111,7 +111,7 @@ void CommandInput::openWheel(const glm::vec2& center, const glm::vec2& target, i
     m_wheel.reset();
 }
 
-const CommandInput::Frame& CommandInput::update(kke::InputMap& in, kke::Application& app, bool captured, float dt) {
+const CommandInput::Frame& CommandInput::update(khy::InputMap& in, khy::Application& app, bool captured, float dt) {
     Frame f;
     int w = 1, h = 1;
     app.window().size(w, h);

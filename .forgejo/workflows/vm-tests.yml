@@ -3,18 +3,18 @@
 # The Windows build runs in a real Windows 11 (QEMU/KVM, the free evaluation
 # image) and the Android build in the Android emulator, instead of only Wine
 # and a compile. Each job builds the platform's package, boots the VM, runs
-# the unit tests (Windows) and every demo through kke_benchmark or the
+# the unit tests (Windows) and every demo through khy_benchmark or the
 # benchmark app, and keeps a summary, screenshots and logs as the run's
 # artifact. Vulkan in both VMs is Mesa's lavapipe on the CPU, as in the
 # Linux CI: the VMs prove the games start, play and quit on that platform;
 # their frame rates aren't a real GPU's.
 #
 # Runs on Sundays and by hand: a full run takes a few hours of the one
-# runner. The VMs' files live on soucouyant in $KKE_VM_DIR, which the job
+# runner. The VMs' files live on soucouyant in $KHY_VM_DIR, which the job
 # container gets as a volume, with /dev/kvm (the runner's config.yml must
 # allow both: docs/VM_TESTS.md "Setting up soucouyant"). The Windows image
 # is made the first time and remade when its 90-day evaluation nears its
-# end, from the ISO in $KKE_VM_DIR/iso.
+# end, from the ISO in $KHY_VM_DIR/iso.
 name: VM tests
 
 on:
@@ -98,10 +98,10 @@ env:
   GIT_CONFIG_VALUE_24: https://github.com/zeux/volk.git
   GIT_CONFIG_KEY_25: url.https://git.kreative-kompas.com/khyretos/mirror-wayland.git.insteadOf
   GIT_CONFIG_VALUE_25: https://gitlab.freedesktop.org/wayland/wayland.git
-  KKE_JOBS: "8"          # soucouyant has 32 GB of RAM; see ci.yml
-  KKE_VM_DIR: /srv/kke-vm
-  KKE_VM_CPUS: "8"       # of 16 threads; the job's own build is done by then
-  KKE_VM_MEM_MB: "8192"
+  KHY_JOBS: "8"          # soucouyant has 32 GB of RAM; see ci.yml
+  KHY_VM_DIR: /srv/khy-vm
+  KHY_VM_CPUS: "8"       # of 16 threads; the job's own build is done by then
+  KHY_VM_MEM_MB: "8192"
   VERSION: vm-test
 
 jobs:
@@ -110,31 +110,31 @@ jobs:
     runs-on: soucouyant
     timeout-minutes: 300
     container:
-      image: git.kreative-kompas.com/khyretos/kke-vm:1
-      options: --device /dev/kvm --volume /srv/kke-vm:/srv/kke-vm
+      image: git.kreative-kompas.com/khyretos/khy-vm:1
+      options: --device /dev/kvm --volume /srv/khy-vm:/srv/khy-vm
     steps:
       - uses: actions/checkout@v4
 
       - name: KVM and the VM tools are there
-        run: python3 -W error tools/vm/kke_vm.py check --windows
+        run: python3 -W error tools/vm/khy_vm.py check --windows
 
       # Made once (about 30 minutes), and again before the evaluation ends.
       - name: Windows image
         env:
           REBUILD: ${{ inputs.rebuild_windows && '--force' || '' }}
-        run: python3 -W error tools/vm/kke_vm.py windows-prepare --if-needed $REBUILD
+        run: python3 -W error tools/vm/khy_vm.py windows-prepare --if-needed $REBUILD
 
       - name: Configure (MinGW-w64 cross)
         run: |
           set -o pipefail
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
-            -DKKE_ENABLE_FEMFX=ON -DKKE_WARNINGS_AS_ERRORS=ON -DKKE_ENABLE_VALIDATION=OFF "-DKKE_VERSION_NAME=$VERSION" \
+            -DKHY_ENABLE_FEMFX=ON -DKHY_WARNINGS_AS_ERRORS=ON -DKHY_ENABLE_VALIDATION=OFF "-DKHY_VERSION_NAME=$VERSION" \
             -DCMAKE_TOOLCHAIN_FILE=build-setup/cmake/toolchains/mingw-w64-x86_64.cmake 2>&1 | tee configure.log
 
       - name: Build
         run: |
           set -o pipefail
-          cmake --build build -j "$KKE_JOBS" 2>&1 | tee build.log
+          cmake --build build -j "$KHY_JOBS" 2>&1 | tee build.log
 
       - name: No warnings anywhere
         run: tools/ci/check_warnings.sh configure.log build.log
@@ -146,7 +146,7 @@ jobs:
         env:
           QUICK: ${{ inputs.quick && '--quick' || '' }}
         run: |
-          python3 -W error tools/vm/kke_vm.py windows-test --package dist/kk-engine-$VERSION-windows-x86_64.zip \
+          python3 -W error tools/vm/khy_vm.py windows-test --package dist/kk-engine-$VERSION-windows-x86_64.zip \
             --tests build/bin/tests --source . --out vm-results/windows $QUICK
 
       - name: Summary
@@ -165,31 +165,31 @@ jobs:
     runs-on: soucouyant
     timeout-minutes: 240
     container:
-      image: git.kreative-kompas.com/khyretos/kke-vm:1
-      options: --device /dev/kvm --volume /srv/kke-vm:/srv/kke-vm
+      image: git.kreative-kompas.com/khyretos/khy-vm:1
+      options: --device /dev/kvm --volume /srv/khy-vm:/srv/khy-vm
     steps:
       - uses: actions/checkout@v4
 
       - name: KVM and the emulator are there
-        run: python3 -W error tools/vm/kke_vm.py check --android
+        run: python3 -W error tools/vm/khy_vm.py check --android
 
       # x86_64 rather than the phones' arm64: the emulator then runs the
       # games natively, with no ARM translation.
       - name: Configure (android-x86_64)
         run: |
           set -o pipefail
-          cmake --preset android-x86_64 -DKKE_WARNINGS_AS_ERRORS=ON 2>&1 | tee configure.log
+          cmake --preset android-x86_64 -DKHY_WARNINGS_AS_ERRORS=ON 2>&1 | tee configure.log
 
       - name: Build (android-x86_64)
         run: |
           set -o pipefail
-          cmake --build build-android-x86_64 -j "$KKE_JOBS" 2>&1 | tee build.log
+          cmake --build build-android-x86_64 -j "$KHY_JOBS" 2>&1 | tee build.log
 
       - name: APKs
         run: |
           set -o pipefail
-          python3 build-setup/android/build_apk.py --build build-android-x86_64 --out dist/kke-demos-android-x86_64.apk 2>&1 | tee apk.log
-          python3 build-setup/android/build_apk.py --build build-android-x86_64 --benchmark --out dist/kke-benchmark-android-x86_64.apk 2>&1 | tee -a apk.log
+          python3 build-setup/android/build_apk.py --build build-android-x86_64 --out dist/khy-demos-android-x86_64.apk 2>&1 | tee apk.log
+          python3 build-setup/android/build_apk.py --build build-android-x86_64 --benchmark --out dist/khy-benchmark-android-x86_64.apk 2>&1 | tee -a apk.log
 
       - name: No warnings anywhere
         run: tools/ci/check_warnings.sh configure.log build.log apk.log
@@ -198,8 +198,8 @@ jobs:
         env:
           QUICK: ${{ inputs.quick && '--quick' || '' }}
         run: |
-          python3 -W error tools/vm/kke_vm.py android-test --apk dist/kke-demos-android-x86_64.apk \
-            --benchmark-apk dist/kke-benchmark-android-x86_64.apk --out vm-results/android $QUICK
+          python3 -W error tools/vm/khy_vm.py android-test --apk dist/khy-demos-android-x86_64.apk \
+            --benchmark-apk dist/khy-benchmark-android-x86_64.apk --out vm-results/android $QUICK
 
       - name: Summary
         if: always()

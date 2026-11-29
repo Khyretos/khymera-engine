@@ -4,7 +4,7 @@
 
 *Tennis* (`games/tennis/`). Rules as a small state machine, a CPU player of pure logic, swings by IK, a soft-body ball.
 
-Run it: `cd build/bin && ./kke game tennis`. The page that describes the game: [tennis](../../demos/tennis.md).
+Run it: `cd build/bin && ./khy game tennis`. The page that describes the game: [tennis](../../demos/tennis.md).
 
 ## Do this
 
@@ -20,7 +20,7 @@ Run it: `cd build/bin && ./kke game tennis`. The page that describes the game: [
 - Screens (RML/RCSS): `ui/tennis_hud.rml`.
 - 46 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `fsm`.
-- C++ headers worth reading: `kke/CharacterIk.h`, `kke/Locomotion.h` ([all headers](../reference/cpp-api.md)).
+- C++ headers worth reading: `khy/CharacterIk.h`, `khy/Locomotion.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [PROCEDURAL_ANIMATION.md](../../PROCEDURAL_ANIMATION.md), [EQUIPMENT.md](../../EQUIPMENT.md), [LOBBY.md](../../LOBBY.md), [NETWORKING.md](../../NETWORKING.md).
 
 All the recipes: [make this kind of game](index.md). The project layout and how a demo is put together: [projects](../projects.md), [anatomy of a demo](../demo-anatomy.md).

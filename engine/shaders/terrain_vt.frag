@@ -1,7 +1,7 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-// Textured terrain from its virtual texture (ENG-F09, kke::VirtualTexture,
-// kke::TerrainLook): the layers were blended once per 128 px page by
+// Textured terrain from its virtual texture (ENG-F09, khy::VirtualTexture,
+// khy::TerrainLook): the layers were blended once per 128 px page by
 // terrain_vt_bake.frag, so a pixel here reads one page (two for trilinear)
 // instead of every layer from up to three sides. The page table says where
 // in the atlas each page is, or which coarser page stands in until it is
@@ -19,7 +19,7 @@ layout(location = 4) in vec2 fragMetallicRoughness;
 layout(location = 5) in vec2 fragUV;
 layout(location = 0) out vec4 outColor;
 
-#define KKE_TOON_KIND 1
+#define KHY_TOON_KIND 1
 #include "pbr_common.glsl"
 
 // Set 2: terrain.frag's control map and layers (for steep ground), then the
@@ -34,14 +34,14 @@ layout(set = 2, binding = 5) uniform usampler2D pageTable;
 layout(set = 2, binding = 6) uniform sampler2D pageAtlas;
 layout(set = 2, binding = 7) buffer PageFeedback { uint wanted[]; } feedback;
 
-// Mirrors kke::TerrainLook's TerrainVtPush (128 bytes).
+// Mirrors khy::TerrainLook's TerrainVtPush (128 bytes).
 layout(push_constant) uniform TerrainVtPush {
     vec4 area;    // corner x, corner z, size in metres, samples per side
     vec4 scale;   // metres per repeat, per layer
     vec4 tint[4]; // rgb: multiplies the texture; w: roughness
     vec4 options; // x: height blend, y: triplanar (1/0), z: detiling, w: steepness (1 - normal.y) from where layers blend live, >= 1: never
     vec4 vt;      // x: pages per side at mip 0, y: the last mip, z: mip bias,
-                  // w: flags (kke::VirtualTexture::shaderFlags): frame number (bits 0-15), feedback side shift (16-17), atlas mips (18)
+                  // w: flags (khy::VirtualTexture::shaderFlags): frame number (bits 0-15), feedback side shift (16-17), atlas mips (18)
 } pc;
 
 #define TERRAIN_CONTROL_GRADIENTS
@@ -71,7 +71,7 @@ void main() {
     vec2 uv = clamp((p.xz - pc.area.xy) / pc.area.z, vec2(0.0), vec2(0.999999));
     vec2 du = dFdx(uv), dv = dFdy(uv);
 
-    // The mip whose texels sit about a pixel apart (kke::vt::lodFor).
+    // The mip whose texels sit about a pixel apart (khy::vt::lodFor).
     float texels = pc.vt.x * kPage;
     vec2 a = du * texels, b = dv * texels;
     float lod = clamp(0.5 * log2(max(max(dot(a, a), dot(b, b)), 1e-12)) + pc.vt.z, 0.0, pc.vt.y);
@@ -111,7 +111,7 @@ void main() {
         vec4 live = terrainSurface(p, n, dpx, dpy);
         ground = mix(ground, live, smoothstep(pc.options.w - 0.06, pc.options.w, steep));
     }
-    ground = wetGround(ground, fragUV.y, p, lighting.cloudGlow.z); // by rivers and lakes (kke::Terrain::markWater)
+    ground = wetGround(ground, fragUV.y, p, lighting.cloudGlow.z); // by rivers and lakes (khy::Terrain::markWater)
     vec3 lit = shadeSurface(ground.rgb, vec2(0.0, ground.a), n, p, fragPosLightSpace);
     outColor = vec4(lit, reflectionMark(ground.a));
 }

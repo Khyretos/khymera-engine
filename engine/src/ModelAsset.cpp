@@ -1,11 +1,11 @@
-#include "kke/ModelAsset.h"
-#include "kke/Isolation.h"
-#include "kke/Parse.h"
-#include "kke/Log.h"
+#include "khy/ModelAsset.h"
+#include "khy/Isolation.h"
+#include "khy/Parse.h"
+#include "khy/Log.h"
 
-#include "kke/Mocap.h"
-#include "kke/CookedFile.h"
-#include "kke/ModelCache.h"
+#include "khy/Mocap.h"
+#include "khy/CookedFile.h"
+#include "khy/ModelCache.h"
 #include "ModelAssetDetail.h"
 
 #include <nlohmann/json.hpp>
@@ -26,7 +26,7 @@
 #include <system_error>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace fs = std::filesystem;
 
@@ -370,7 +370,7 @@ size_t ModelData::triangleCount() const {
 
 namespace {
 
-// One entry of a clip list (<file>.kke-clips.json): a named range of a take.
+// One entry of a clip list (<file>.khy-clips.json): a named range of a take.
 struct ClipCut {
     std::string name, take;
     double first = 0.0, last = 0.0; // frames on the file's timeline
@@ -763,7 +763,7 @@ modelcache::Baked parseUfbx(const std::string& path, const std::vector<uint8_t>&
 
 } // namespace
 
-std::string clipListPath(const std::string& modelPath) { return modelPath + ".kke-clips.json"; }
+std::string clipListPath(const std::string& modelPath) { return modelPath + ".khy-clips.json"; }
 
 std::string authoredLodBase(const std::string& meshName, int* level) {
     if (level) *level = -1;
@@ -773,7 +773,7 @@ std::string authoredLodBase(const std::string& meshName, int* level) {
     while (digits > 0 && std::isdigit(static_cast<unsigned char>(meshName[digits - 1]))) --digits;
     if (digits == end || digits < 5 || end - digits > 3) return meshName;
     if (toLower(meshName.substr(digits - 4, 4)) != "_lod") return meshName;
-    if (level) *level = kke::toInt(meshName.c_str() + digits);
+    if (level) *level = khy::toInt(meshName.c_str() + digits);
     return meshName.substr(0, digits - 4);
 }
 
@@ -941,9 +941,9 @@ ModelData loadModel(const std::string& path, const ModelLoadOptions& options) {
             applyPartOptions(model, options);
             return model;
         }
-        if (ext == ".bvh") return loadBvh(path); // motion capture: a skeleton and its clip (kke/Mocap.h)
+        if (ext == ".bvh") return loadBvh(path); // motion capture: a skeleton and its clip (khy/Mocap.h)
     }
-    // Through kke::cooked so cooked art (docs/COOKED_ART.md) loads too;
+    // Through khy::cooked so cooked art (docs/COOKED_ART.md) loads too;
     // the file name still resolves external files next to it.
     std::vector<uint8_t> bytes;
     std::string readError;
@@ -1067,4 +1067,4 @@ void skinVertex(const ModelVertex& in, const std::vector<glm::mat4>& skinMatrice
     outNormal = len > 1e-8f ? n / len : in.normal;
 }
 
-} // namespace kke
+} // namespace khy

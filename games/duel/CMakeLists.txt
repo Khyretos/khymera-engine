@@ -1,7 +1,7 @@
-# Duel (games/duel/README.md): a one-on-one fist fight on kke::Combatant,
+# Duel (games/duel/README.md): a one-on-one fist fight on khy::Combatant,
 # against a sparring bot or a second player.
-kke_add_game(duel src/main.cpp src/DuelModule.cpp src/SparringBot.cpp animation/Body.cpp src/Hud.cpp)
-target_link_libraries(duel PRIVATE kke_engine)
+khy_add_game(duel src/main.cpp src/DuelModule.cpp src/SparringBot.cpp animation/Body.cpp src/Hud.cpp)
+target_link_libraries(duel PRIVATE khy_engine)
 engine_copy_runtime_file(duel ${CMAKE_CURRENT_SOURCE_DIR}/game.json marketplace/duel/game.json)
 engine_copy_runtime_file(duel ${CMAKE_CURRENT_SOURCE_DIR}/ui/duel_hud.rml ui/duel_hud.rml)
 engine_copy_runtime_file(duel ${CMAKE_CURRENT_SOURCE_DIR}/data/boxer.yml data/boxer.yml)
@@ -14,8 +14,8 @@ foreach(shader cube.vert cube.frag shadow.vert shadow.frag model.vert model_inst
     engine_add_shader(duel ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
 endforeach()
 # The fighters (Quaternius' Universal Animation Library, CC0) are found at
-# runtime in assets/animations/ (or KKE_ANIMATIONS_DIR); UAL 2's melee
-# clips there too, or under KKE_ASSETS_DIR.
+# runtime in assets/animations/ (or KHY_ANIMATIONS_DIR); UAL 2's melee
+# clips there too, or under KHY_ASSETS_DIR.
 
 # project layout (docs/PROJECTS.md): code in src/ and animation/, quoted includes resolve there
 target_include_directories(duel PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/animation)

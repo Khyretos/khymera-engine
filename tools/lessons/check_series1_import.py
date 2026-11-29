@@ -2,7 +2,7 @@
 """Runs the scripts of lessons 2 to 5 as a reader makes them: a Blank project, the files the page's table names copied from Kenney's
 unpacked download into assets/textures/ (where Import puts them), scripts/dungeon_game.lua typed from the page's pieces.
 
-    python3 tools/lessons/check_series1_import.py --bin BUILD_BIN [--out DIR] [--tests KKE_TESTS] [--kenney DIR]
+    python3 tools/lessons/check_series1_import.py --bin BUILD_BIN [--out DIR] [--tests KHY_TESTS] [--kenney DIR]
 
 BUILD_BIN is a build of batch 48 or newer (it finds imported pictures by their bare name): your own build folder, or a throwaway
 copy of a shared build, never the shared one. --kenney is the folder holding the unpacked packs (kenney_scribble-dungeons/,
@@ -26,14 +26,14 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 ap = argparse.ArgumentParser()
 ap.add_argument("--bin", default=str(ROOT / "build-lessons" / "bin"))
 ap.add_argument("--out", default=None)
-ap.add_argument("--tests", default=str(ROOT / "build-lessons" / "bin" / "tests" / "kke_tests"))
+ap.add_argument("--tests", default=str(ROOT / "build-lessons" / "bin" / "tests" / "khy_tests"))
 ap.add_argument("--kenney", default="/media/development/Software/kk-engine/assets/sprites/kenney_scribble")
 ap.add_argument("--sound", action="store_true", help="also take the page's \"Add a sound\" step (batch 53 or newer): the coin sound must play")
 a = ap.parse_args()
 a.bin, a.tests = os.path.abspath(a.bin), os.path.abspath(a.tests)   # check_game changes folder
 if "/kk-engine-builds/" in os.path.realpath(a.bin) + "/" and "/kk-engine-builds/tmp/" not in os.path.realpath(a.bin) + "/":
     sys.exit("refusing to run from the shared builds folder: the game writes into it. Copy the build to a throwaway folder first.")
-tmp = pathlib.Path(tempfile.mkdtemp(prefix="kke-series1-import."))
+tmp = pathlib.Path(tempfile.mkdtemp(prefix="khy-series1-import."))
 out = pathlib.Path(a.out) if a.out else tmp / "pictures"
 out.mkdir(parents=True, exist_ok=True)
 D, TWO, J = (7, 100), (31, 50), (13, 106)
@@ -65,8 +65,8 @@ def dungeon(view, sheet, floor, wall):
         (fx / "assets" / "textures").mkdir(parents=True)
         shutil.copy(sheet, fx / "assets" / "textures" / sheet.name)
         r = subprocess.run([a.tests, "--gtest_filter=TwoDFixtures.*"], capture_output=True, text=True,
-                           env=dict(os.environ, KKE_WRITE_FIXTURE_DIR=str(fx), KKE_FIXTURE_VIEW=view,
-                                    KKE_FIXTURE_IMAGE=f"assets/textures/{sheet.name}", KKE_FIXTURE_FLOOR=str(floor), KKE_FIXTURE_WALL=str(wall)))
+                           env=dict(os.environ, KHY_WRITE_FIXTURE_DIR=str(fx), KHY_FIXTURE_VIEW=view,
+                                    KHY_FIXTURE_IMAGE=f"assets/textures/{sheet.name}", KHY_FIXTURE_FLOOR=str(floor), KHY_FIXTURE_WALL=str(wall)))
         if not (fx / "twod_project.json").exists():
             sys.exit(f"the TwoDFixtures test did not write the {view} dungeon:\n" + r.stdout[-1500:])
     return fx / "twod_project.json"
@@ -119,7 +119,7 @@ end)
             (project / "assets" / "sounds").mkdir(parents=True)
             shutil.copy(ROOT / "kits" / "2d_topdown" / "assets" / "sounds" / "kenney" / "handleCoins.ogg", project / "assets" / "sounds" / "handleCoins.ogg")
         (project / "scripts" / "dungeon_game.lua").write_text(run_script)
-        lines = ["kke-input-tape 1"]
+        lines = ["khy-input-tape 1"]
         for frame, (sc, code), length in TAPE:
             lines += [f"{frame} keydown {sc} {code} 0 0", f"{frame + length} keyup {sc} {code} 0 0"]
         (project / "keys.tape").write_text("\n".join(lines) + "\n")
@@ -127,7 +127,7 @@ end)
         cmd = [sys.executable, str(ROOT / "tools" / "check_game"), "starter_game", "--bin", a.bin, "--scripts", str(project / "scripts"),
                "--frames", "130", "--replay", str(project / "keys.tape"), "--shots", f"110:{pic}", "--headless", "--seconds", "900"]
         for _ in range(3):  # another test may have taken the virtual display this one picked a moment before
-            r = subprocess.run(cmd, env=dict(os.environ, KKE_PROJECT_DIR=str(project)), capture_output=True, text=True, timeout=1200)
+            r = subprocess.run(cmd, env=dict(os.environ, KHY_PROJECT_DIR=str(project)), capture_output=True, text=True, timeout=1200)
             log = r.stdout + r.stderr
             if "SDL_Init failed" not in log:
                 break

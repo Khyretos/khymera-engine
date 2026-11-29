@@ -1,12 +1,12 @@
-// Credit: see kke/Smaa.h.
-#include "kke/Smaa.h"
+// Credit: see khy/Smaa.h.
+#include "khy/Smaa.h"
 
-#include "kke/Index.h"
+#include "khy/Index.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -118,4 +118,4 @@ std::vector<glm::vec3> smaaBlend(const SmaaImage& image, const std::vector<glm::
     return out;
 }
 
-} // namespace kke
+} // namespace khy

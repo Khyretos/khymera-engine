@@ -1,17 +1,17 @@
-#include "kke/modules/InputModule.h"
-#include "kke/Parse.h"
-#include "kke/InputDevices.h"
-#include "kke/InputEvent.h"
-#include "kke/InputKeys.h"
-#include "kke/Platform.h"
+#include "khy/modules/InputModule.h"
+#include "khy/Parse.h"
+#include "khy/InputDevices.h"
+#include "khy/InputEvent.h"
+#include "khy/InputKeys.h"
+#include "khy/Platform.h"
 
-#include "kke/Application.h"
+#include "khy/Application.h"
 
-#include "kke/DataFile.h"
-#include "kke/DevTools.h"
-#include "kke/Log.h"
+#include "khy/DataFile.h"
+#include "khy/DevTools.h"
+#include "khy/Log.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 #include <nlohmann/json.hpp>
 
 #include <cmath>
@@ -21,7 +21,7 @@
 #include <string_view>
 #include <cstdio>
 
-namespace kke {
+namespace khy {
 
 InputModule::InputModule(std::string path, int players) : m_path(std::move(path)) { setPlayers(players); }
 InputModule::~InputModule() = default;
@@ -115,20 +115,20 @@ void InputModule::defineUiActions(InputMap& m) {
     // Every game: the mouse back on screen (setCursorFree), in a context of
     // its own that no menu or game turns off.
     m.defineAction({ kCursorFree, "Free the mouse (menus, panels)", "Menus", "cursor" });
-    m.addBinding(bind(kCursorFree, key(kke::Key::F6)));
-    m.addBinding(bind(kCursorFree, key(kke::Key::F1))); // F1 brings the mouse back (task 218-9)
-    m.addBinding(bind("ui.up", pad(kke::PadButton::DpadUp)));
-    m.addBinding(bind("ui.down", pad(kke::PadButton::DpadDown)));
-    m.addBinding(bind("ui.left", pad(kke::PadButton::DpadLeft)));
-    m.addBinding(bind("ui.right", pad(kke::PadButton::DpadRight)));
-    m.addBinding(bind("ui.up", padAxis(kke::PadAxis::LeftY, -1)));
-    m.addBinding(bind("ui.down", padAxis(kke::PadAxis::LeftY, 1)));
-    m.addBinding(bind("ui.left", padAxis(kke::PadAxis::LeftX, -1)));
-    m.addBinding(bind("ui.right", padAxis(kke::PadAxis::LeftX, 1)));
-    m.addBinding(bind("ui.accept", pad(kke::PadButton::South)));
-    m.addBinding(bind("ui.back", pad(kke::PadButton::East)));
-    m.addBinding(bind("ui.prev", pad(kke::PadButton::LeftShoulder)));
-    m.addBinding(bind("ui.next", pad(kke::PadButton::RightShoulder)));
+    m.addBinding(bind(kCursorFree, key(khy::Key::F6)));
+    m.addBinding(bind(kCursorFree, key(khy::Key::F1))); // F1 brings the mouse back (task 218-9)
+    m.addBinding(bind("ui.up", pad(khy::PadButton::DpadUp)));
+    m.addBinding(bind("ui.down", pad(khy::PadButton::DpadDown)));
+    m.addBinding(bind("ui.left", pad(khy::PadButton::DpadLeft)));
+    m.addBinding(bind("ui.right", pad(khy::PadButton::DpadRight)));
+    m.addBinding(bind("ui.up", padAxis(khy::PadAxis::LeftY, -1)));
+    m.addBinding(bind("ui.down", padAxis(khy::PadAxis::LeftY, 1)));
+    m.addBinding(bind("ui.left", padAxis(khy::PadAxis::LeftX, -1)));
+    m.addBinding(bind("ui.right", padAxis(khy::PadAxis::LeftX, 1)));
+    m.addBinding(bind("ui.accept", pad(khy::PadButton::South)));
+    m.addBinding(bind("ui.back", pad(khy::PadButton::East)));
+    m.addBinding(bind("ui.prev", pad(khy::PadButton::LeftShoulder)));
+    m.addBinding(bind("ui.next", pad(khy::PadButton::RightShoulder)));
 }
 
 void InputModule::defineCharacterActions(InputMap& m) {
@@ -150,24 +150,24 @@ void InputModule::defineCharacterActions(InputMap& m) {
     def("audio.ping", "Ping surroundings (hear the walls)", "Accessibility");
     def("voice.talk", "Push to talk (voice chat)", "Voice");
 
-    auto dirKey = [&](kke::Key sc, int component, float scale) {
+    auto dirKey = [&](khy::Key sc, int component, float scale) {
         Binding b = bind("move", key(sc), Trigger::Continuous);
         b.component = component;
         b.scale = scale;
         m.addBinding(b);
     };
-    dirKey(kke::Key::W, 1, 1.0f);
-    dirKey(kke::Key::S, 1, -1.0f);
-    dirKey(kke::Key::D, 0, 1.0f);
-    dirKey(kke::Key::A, 0, -1.0f);
+    dirKey(khy::Key::W, 1, 1.0f);
+    dirKey(khy::Key::S, 1, -1.0f);
+    dirKey(khy::Key::D, 0, 1.0f);
+    dirKey(khy::Key::A, 0, -1.0f);
     // The arrow keys too, as every help text says ("WASD or the arrow keys"): G67, the Player control component did not
     // move with them.
-    dirKey(kke::Key::Up, 1, 1.0f);
-    dirKey(kke::Key::Down, 1, -1.0f);
-    dirKey(kke::Key::Right, 0, 1.0f);
-    dirKey(kke::Key::Left, 0, -1.0f);
-    Binding stick = bind("move", padAxis(kke::PadAxis::LeftX), Trigger::Continuous);
-    stick.sourceY = padAxis(kke::PadAxis::LeftY);
+    dirKey(khy::Key::Up, 1, 1.0f);
+    dirKey(khy::Key::Down, 1, -1.0f);
+    dirKey(khy::Key::Right, 0, 1.0f);
+    dirKey(khy::Key::Left, 0, -1.0f);
+    Binding stick = bind("move", padAxis(khy::PadAxis::LeftX), Trigger::Continuous);
+    stick.sourceY = padAxis(khy::PadAxis::LeftY);
     stick.deadzone = 0.15f;
     stick.invert = true; // SDL's stick Y is down-positive; +Y is forward
     m.addBinding(stick);
@@ -177,58 +177,58 @@ void InputModule::defineCharacterActions(InputMap& m) {
     my.invert = true; // mouse down = look down
     m.addBinding(mx);
     m.addBinding(my);
-    Binding rs = bind("look.rate", padAxis(kke::PadAxis::RightX), Trigger::Continuous);
-    rs.sourceY = padAxis(kke::PadAxis::RightY);
+    Binding rs = bind("look.rate", padAxis(khy::PadAxis::RightX), Trigger::Continuous);
+    rs.sourceY = padAxis(khy::PadAxis::RightY);
     rs.deadzone = 0.12f;
     rs.curve = 1.6f; // fine aim near the centre
     rs.invert = true;
     m.addBinding(rs);
-    m.addBinding(bind("jump", key(kke::Key::Space)));
-    m.addBinding(bind("jump", pad(kke::PadButton::South)));
-    m.addBinding(bind("sprint", key(kke::Key::LeftShift), Trigger::Continuous));
-    m.addBinding(bind("sprint", pad(kke::PadButton::LeftStick), Trigger::Toggle));
+    m.addBinding(bind("jump", key(khy::Key::Space)));
+    m.addBinding(bind("jump", pad(khy::PadButton::South)));
+    m.addBinding(bind("sprint", key(khy::Key::LeftShift), Trigger::Continuous));
+    m.addBinding(bind("sprint", pad(khy::PadButton::LeftStick), Trigger::Toggle));
     m.setToggleRelease("sprint", "move", 0.3f); // a stick-click sprint ends when the stick comes back to the middle
-    m.addBinding(bind("walk", key(kke::Key::LeftAlt), Trigger::Continuous));
-    m.addBinding(bind("crouch", key(kke::Key::C), Trigger::Toggle));
-    m.addBinding(bind("crouch", pad(kke::PadButton::East), Trigger::Toggle));
-    m.addBinding(bind("fire", mouse(kke::MouseButton::Left), Trigger::Continuous));
-    Binding rt = bind("fire", padAxis(kke::PadAxis::RightTrigger, 1), Trigger::Continuous);
+    m.addBinding(bind("walk", key(khy::Key::LeftAlt), Trigger::Continuous));
+    m.addBinding(bind("crouch", key(khy::Key::C), Trigger::Toggle));
+    m.addBinding(bind("crouch", pad(khy::PadButton::East), Trigger::Toggle));
+    m.addBinding(bind("fire", mouse(khy::MouseButton::Left), Trigger::Continuous));
+    Binding rt = bind("fire", padAxis(khy::PadAxis::RightTrigger, 1), Trigger::Continuous);
     rt.threshold = 0.4f;
     m.addBinding(rt);
-    m.addBinding(bind("aim", mouse(kke::MouseButton::Right), Trigger::Continuous));
-    m.addBinding(bind("aim", padAxis(kke::PadAxis::LeftTrigger, 1), Trigger::Continuous));
-    m.addBinding(bind("interact", key(kke::Key::E)));
-    m.addBinding(bind("interact", pad(kke::PadButton::North)));
-    m.addBinding(bind("camera.toggle", key(kke::Key::V)));
-    m.addBinding(bind("camera.toggle", pad(kke::PadButton::RightStick)));
+    m.addBinding(bind("aim", mouse(khy::MouseButton::Right), Trigger::Continuous));
+    m.addBinding(bind("aim", padAxis(khy::PadAxis::LeftTrigger, 1), Trigger::Continuous));
+    m.addBinding(bind("interact", key(khy::Key::E)));
+    m.addBinding(bind("interact", pad(khy::PadButton::North)));
+    m.addBinding(bind("camera.toggle", key(khy::Key::V)));
+    m.addBinding(bind("camera.toggle", pad(khy::PadButton::RightStick)));
     m.addBinding(bind("camera.zoom", { SourceKind::MouseWheel, 0, 0, 0 }, Trigger::Continuous));
     // Ctrl+Q, not Q alone: a ping out of nowhere when a player reaches for
     // a nearby key was a surprise (Kees 2026-11-13, task 118). Q picks the
-    // next item in games that have items (kke/DemoControls.h).
-    Binding ping = bind("audio.ping", key(kke::Key::Q));
-    ping.modifiers.push_back(key(kke::Key::LeftCtrl));
+    // next item in games that have items (khy/DemoControls.h).
+    Binding ping = bind("audio.ping", key(khy::Key::Q));
+    ping.modifiers.push_back(key(khy::Key::LeftCtrl));
     m.addBinding(ping);
-    m.addBinding(bind("voice.talk", key(kke::Key::B))); // held while down
+    m.addBinding(bind("voice.talk", key(khy::Key::B))); // held while down
 }
 
 int InputModule::mirrorScancode(int scancode) {
-    const auto sc = static_cast<kke::Key>(scancode);
+    const auto sc = static_cast<khy::Key>(scancode);
     // Pairs mirrored across the G/H line (and the modifiers across the space bar).
-    static const kke::Key pairs[][2] = {
-        { kke::Key::Num1, kke::Key::Num0 }, { kke::Key::Num2, kke::Key::Num9 }, { kke::Key::Num3, kke::Key::Num8 },
-        { kke::Key::Num4, kke::Key::Num7 }, { kke::Key::Num5, kke::Key::Num6 },
-        { kke::Key::Q, kke::Key::P }, { kke::Key::W, kke::Key::O }, { kke::Key::E, kke::Key::I },
-        { kke::Key::R, kke::Key::U }, { kke::Key::T, kke::Key::Y },
-        { kke::Key::A, kke::Key::Semicolon }, { kke::Key::S, kke::Key::L }, { kke::Key::D, kke::Key::K },
-        { kke::Key::F, kke::Key::J }, { kke::Key::G, kke::Key::H },
-        { kke::Key::Z, kke::Key::Slash }, { kke::Key::X, kke::Key::Period }, { kke::Key::C, kke::Key::Comma },
-        { kke::Key::V, kke::Key::M }, { kke::Key::B, kke::Key::N },
-        { kke::Key::LeftShift, kke::Key::RightShift }, { kke::Key::LeftCtrl, kke::Key::RightCtrl }, { kke::Key::LeftAlt, kke::Key::RightAlt },
-        { kke::Key::Tab, kke::Key::Backslash }, { kke::Key::CapsLock, kke::Key::Return },
+    static const khy::Key pairs[][2] = {
+        { khy::Key::Num1, khy::Key::Num0 }, { khy::Key::Num2, khy::Key::Num9 }, { khy::Key::Num3, khy::Key::Num8 },
+        { khy::Key::Num4, khy::Key::Num7 }, { khy::Key::Num5, khy::Key::Num6 },
+        { khy::Key::Q, khy::Key::P }, { khy::Key::W, khy::Key::O }, { khy::Key::E, khy::Key::I },
+        { khy::Key::R, khy::Key::U }, { khy::Key::T, khy::Key::Y },
+        { khy::Key::A, khy::Key::Semicolon }, { khy::Key::S, khy::Key::L }, { khy::Key::D, khy::Key::K },
+        { khy::Key::F, khy::Key::J }, { khy::Key::G, khy::Key::H },
+        { khy::Key::Z, khy::Key::Slash }, { khy::Key::X, khy::Key::Period }, { khy::Key::C, khy::Key::Comma },
+        { khy::Key::V, khy::Key::M }, { khy::Key::B, khy::Key::N },
+        { khy::Key::LeftShift, khy::Key::RightShift }, { khy::Key::LeftCtrl, khy::Key::RightCtrl }, { khy::Key::LeftAlt, khy::Key::RightAlt },
+        { khy::Key::Tab, khy::Key::Backslash }, { khy::Key::CapsLock, khy::Key::Return },
     };
     for (const auto& p : pairs) {
-        if (sc == p[0]) return kke::asInt(p[1]);
-        if (sc == p[1]) return kke::asInt(p[0]);
+        if (sc == p[0]) return khy::asInt(p[1]);
+        if (sc == p[1]) return khy::asInt(p[0]);
     }
     return scancode;
 }
@@ -253,16 +253,16 @@ void InputModule::mirrorKeyboard(InputMap& m) {
 
 void InputModule::init(Application& app) {
     m_app = &app;
-    m_claimId = app.addEventClaim([this](const kke::InputEvent& e) { return claimTouch(e); });
+    m_claimId = app.addEventClaim([this](const khy::InputEvent& e) { return claimTouch(e); });
     m_devices.init();
     m_devices.setTapePlayback(app.inputTapePlaying()); // before the first frame's tape events arrive
     if (platform::isTouchDevice())
         for (PromptStyle& s : m_promptStyles) s = PromptStyle::Touch;
     if (dev::kEnabled) {
-        if (const char* forced = std::getenv("KKE_PROMPT_STYLE"); forced && *forced) {
+        if (const char* forced = std::getenv("KHY_PROMPT_STYLE"); forced && *forced) {
             PromptStyle s{};
             if (promptStyleFromString(forced, s)) forcePromptStyle(s);
-            else log::get(name())->warn("KKE_PROMPT_STYLE='{}' is not a prompt style (keyboard, xbox, playstation, switch, steamdeck, steamcontroller, touch)", forced);
+            else log::get(name())->warn("KHY_PROMPT_STYLE='{}' is not a prompt style (keyboard, xbox, playstation, switch, steamdeck, steamcontroller, touch)", forced);
         }
     }
     m_sanity.onFinding = [this](const InputSanity::Finding& f) {
@@ -284,23 +284,23 @@ void InputModule::init(Application& app) {
     }
     commitDefaults(); // UI actions; games call it again after adding theirs
     // Virtual devices are a developer tool (headless tests, recordings):
-    // a shipping build never creates them (kke/DevTools.h), so they
+    // a shipping build never creates them (khy/DevTools.h), so they
     // can't be used to inject input.
-    if (const char* v = dev::env("KKE_VIRTUAL_INPUT"); v && *v) attachVirtualDevices(v);
-    // KKE_VIRTUAL_INPUT_LATE=<s>:<spec>: plugged in <s> seconds in (hot-plug tests).
-    if (const char* v = dev::env("KKE_VIRTUAL_INPUT_LATE"); v && *v) {
+    if (const char* v = dev::env("KHY_VIRTUAL_INPUT"); v && *v) attachVirtualDevices(v);
+    // KHY_VIRTUAL_INPUT_LATE=<s>:<spec>: plugged in <s> seconds in (hot-plug tests).
+    if (const char* v = dev::env("KHY_VIRTUAL_INPUT_LATE"); v && *v) {
         const std::string late = v;
         const size_t colon = late.find(':');
         if (colon != std::string::npos) {
-            m_lateAt = kke::toDouble(late.substr(0, colon).c_str());
+            m_lateAt = khy::toDouble(late.substr(0, colon).c_str());
             m_lateSpec = late.substr(colon + 1);
         }
     }
-    m_animateVirtual = dev::flag("KKE_VIRTUAL_INPUT_ANIMATE");
-    if (const char* v = dev::env("KKE_VIRTUAL_PAD_SCRIPT"); v && *v) {
+    m_animateVirtual = dev::flag("KHY_VIRTUAL_INPUT_ANIMATE");
+    if (const char* v = dev::env("KHY_VIRTUAL_PAD_SCRIPT"); v && *v) {
         // A script needs a pad to play on: with none attached, attach one rather than silently doing nothing.
         const bool havePad = std::any_of(m_virtual.begin(), m_virtual.end(), [](const Virtual& d) { return d.pad; });
-        if (!havePad && dev::env("KKE_VIRTUAL_INPUT_LATE") == nullptr) attachVirtualDevices("pad");
+        if (!havePad && dev::env("KHY_VIRTUAL_INPUT_LATE") == nullptr) attachVirtualDevices("pad");
         std::string spec = v;
         size_t start = 0;
         while (start <= spec.size()) {
@@ -310,11 +310,11 @@ void InputModule::init(Application& app) {
             const size_t colon = item.find(':');
             if (colon == std::string::npos) continue;
             PadStep step;
-            step.at = kke::toDouble(item.substr(0, colon).c_str());
+            step.at = khy::toDouble(item.substr(0, colon).c_str());
             std::string control = item.substr(colon + 1);
             const size_t eq = control.find('=');
             if (eq != std::string::npos) {
-                step.value = static_cast<float>(kke::toDouble(control.substr(eq + 1).c_str()));
+                step.value = static_cast<float>(khy::toDouble(control.substr(eq + 1).c_str()));
                 control = control.substr(0, eq);
                 // The axis names (leftx, lefty, rightx, righty, lefttrigger,
                 // righttrigger) or the prompt names (lt, rt, ...).
@@ -322,20 +322,20 @@ void InputModule::init(Application& app) {
             } else {
                 // "a*1.5": held for 1.5 s instead of tapped.
                 if (const size_t star = control.find('*'); star != std::string::npos) {
-                    step.hold = std::max(0.05f, static_cast<float>(kke::toDouble(control.substr(star + 1).c_str())));
+                    step.hold = std::max(0.05f, static_cast<float>(khy::toDouble(control.substr(star + 1).c_str())));
                     control = control.substr(0, star);
                 }
                 step.button = ButtonPrompts::padButtonFromName(control);
             }
             if (step.button < 0 && step.axis < 0) {
-                log::get(name())->warn("KKE_VIRTUAL_PAD_SCRIPT: no pad control called '{}'", control);
+                log::get(name())->warn("KHY_VIRTUAL_PAD_SCRIPT: no pad control called '{}'", control);
                 continue;
             }
             m_padScript.push_back(step);
         }
         std::stable_sort(m_padScript.begin(), m_padScript.end(), [](const PadStep& a, const PadStep& b) { return a.at < b.at; });
     }
-    if (const char* v = dev::env("KKE_VIRTUAL_TOUCH_SCRIPT"); v && *v) {
+    if (const char* v = dev::env("KHY_VIRTUAL_TOUCH_SCRIPT"); v && *v) {
         // "3:down 1 0.15 0.8,3.5:move 1 0.15 0.6,5:up 1,6:tap 0.9 0.8":
         // fingers as SDL events, positions 0..1 of the window.
         std::string spec = v;
@@ -365,21 +365,21 @@ void InputModule::init(Application& app) {
                 }
             }
             if (k == "tap" && n >= 4) {
-                step.type = kke::EventType::TouchDown;
+                step.type = khy::EventType::TouchDown;
                 step.finger = 99;
                 step.pos = { a, b };
                 m_touchScript.push_back(step);
                 step.at += 0.1;
-                step.type = kke::EventType::TouchUp;
+                step.type = khy::EventType::TouchUp;
             } else if ((k == "down" || k == "move") && n >= 5) {
-                step.type = k == "down" ? kke::EventType::TouchDown : kke::EventType::TouchMove;
+                step.type = k == "down" ? khy::EventType::TouchDown : khy::EventType::TouchMove;
                 step.finger = static_cast<uint64_t>(a);
                 step.pos = { b, c };
             } else if (k == "up" && n >= 3) {
-                step.type = kke::EventType::TouchUp;
+                step.type = khy::EventType::TouchUp;
                 step.finger = static_cast<uint64_t>(a);
             } else {
-                log::get(name())->warn("KKE_VIRTUAL_TOUCH_SCRIPT: can't read '{}' (want <s>:down|move <finger> <x> <y>, <s>:up <finger>, <s>:tap <x> <y>)", item);
+                log::get(name())->warn("KHY_VIRTUAL_TOUCH_SCRIPT: can't read '{}' (want <s>:down|move <finger> <x> <y>, <s>:up <finger>, <s>:tap <x> <y>)", item);
                 continue;
             }
             m_touchScript.push_back(step);
@@ -392,7 +392,7 @@ void InputModule::playTouchScript(double now) {
     while (!m_touchScript.empty() && now >= m_touchScript.front().at) {
         TouchStep s = m_touchScript.front();
         m_touchScript.erase(m_touchScript.begin());
-        if (s.type == kke::EventType::TouchUp) {
+        if (s.type == khy::EventType::TouchUp) {
             if (auto it = m_scriptFingers.find(s.finger); it != m_scriptFingers.end()) s.pos = it->second;
             m_scriptFingers.erase(s.finger);
         } else {
@@ -409,13 +409,13 @@ void InputModule::playPadScript(double now) {
     if (!pad) {
         if (!m_padScriptWarned && now > 1.0) {
             m_padScriptWarned = true;
-            log::get(name())->warn("KKE_VIRTUAL_PAD_SCRIPT: no virtual gamepad is attached (it needs /dev/uinput), so the script does nothing");
+            log::get(name())->warn("KHY_VIRTUAL_PAD_SCRIPT: no virtual gamepad is attached (it needs /dev/uinput), so the script does nothing");
         }
         return;
     }
     for (auto it = m_padReleases.begin(); it != m_padReleases.end();) {
         if (now >= it->first) {
-            pad->setButton(static_cast<kke::PadButton>(it->second), false);
+            pad->setButton(static_cast<khy::PadButton>(it->second), false);
             it = m_padReleases.erase(it);
         } else {
             ++it;
@@ -425,10 +425,10 @@ void InputModule::playPadScript(double now) {
     for (; done < m_padScript.size() && m_padScript[done].at <= now; ++done) {
         const PadStep& s = m_padScript[done];
         if (s.button >= 0) {
-            pad->setButton(static_cast<kke::PadButton>(s.button), true);
+            pad->setButton(static_cast<khy::PadButton>(s.button), true);
             m_padReleases.emplace_back(now + double(s.hold), s.button);
         } else {
-            pad->setAxis(static_cast<kke::PadAxis>(s.axis), s.value); // the pad maps a trigger's 0..1 onto its axis
+            pad->setAxis(static_cast<khy::PadAxis>(s.axis), s.value); // the pad maps a trigger's 0..1 onto its axis
         }
     }
     m_padScript.erase(m_padScript.begin(), m_padScript.begin() + static_cast<std::ptrdiff_t>(done));
@@ -437,7 +437,7 @@ void InputModule::playPadScript(double now) {
 void InputModule::attachVirtualDevices(const std::string& spec) {
     auto attach = [&](bool pad, int index) {
         auto device = std::make_unique<VirtualPad>();
-        const char* name = pad ? "KKE virtual gamepad" : "KKE virtual flight stick"; // two flight sticks = a HOSAS pair
+        const char* name = pad ? "KHY virtual gamepad" : "KHY virtual flight stick"; // two flight sticks = a HOSAS pair
         if (!device->attach(name, pad ? VirtualPad::Kind::Gamepad : VirtualPad::Kind::FlightStick, true)) {
             log::get(this->name())->warn("virtual device failed: {}", device->error());
             return;
@@ -461,16 +461,16 @@ void InputModule::animateVirtualDevices(float t) {
         const float ph = t * (v.index ? 0.6f : 1.0f) + static_cast<float>(v.index) * 1.7f;
         if (v.pad) {
             // Right stick (the left one navigates menus).
-            d.setAxis(kke::PadAxis::RightX, std::sin(ph));
-            d.setAxis(kke::PadAxis::RightY, std::cos(ph));
-            d.setAxis(kke::PadAxis::RightTrigger, 0.5f + 0.5f * std::sin(ph * 2.0f));
+            d.setAxis(khy::PadAxis::RightX, std::sin(ph));
+            d.setAxis(khy::PadAxis::RightY, std::cos(ph));
+            d.setAxis(khy::PadAxis::RightTrigger, 0.5f + 0.5f * std::sin(ph * 2.0f));
             // Only buttons that don't drive menus (not D-pad/A/B/LB/RB/Back),
             // so an animated pad can't wander off the screen being tested.
-            static const kke::PadButton safe[] = { kke::PadButton::West, kke::PadButton::North, kke::PadButton::LeftStick, kke::PadButton::RightStick,
-                                                   kke::PadButton::Misc1, kke::PadButton::RightPaddle1, kke::PadButton::LeftPaddle1,
-                                                   kke::PadButton::RightPaddle2, kke::PadButton::LeftPaddle2 };
-            const kke::PadButton b = safe[static_cast<size_t>(static_cast<int>(t * 2.0f)) % std::size(safe)];
-            for (int k = 0; k < kPadButtons; ++k) d.setButton(static_cast<kke::PadButton>(k), static_cast<kke::PadButton>(k) == b);
+            static const khy::PadButton safe[] = { khy::PadButton::West, khy::PadButton::North, khy::PadButton::LeftStick, khy::PadButton::RightStick,
+                                                   khy::PadButton::Misc1, khy::PadButton::RightPaddle1, khy::PadButton::LeftPaddle1,
+                                                   khy::PadButton::RightPaddle2, khy::PadButton::LeftPaddle2 };
+            const khy::PadButton b = safe[static_cast<size_t>(static_cast<int>(t * 2.0f)) % std::size(safe)];
+            for (int k = 0; k < kPadButtons; ++k) d.setButton(static_cast<khy::PadButton>(k), static_cast<khy::PadButton>(k) == b);
             const float gyro[3] = { 0.3f * std::sin(ph), 1.5f * std::cos(ph * 0.5f), 0.0f }; // rad/s
             const float accel[3] = { 0.0f, 9.81f, 0.0f };
             d.setSensors(gyro, accel);
@@ -563,7 +563,7 @@ void InputModule::updateTouch(double now) {
 
 bool InputModule::touchCountShown() {
     static const bool on = [] {
-        for (const char* name : { "KKE_TOUCH_COUNT", "KKE_TOUCH_TRACE" }) {
+        for (const char* name : { "KHY_TOUCH_COUNT", "KHY_TOUCH_TRACE" }) {
             const char* v = dev::env(name);
             if (v && *v && std::string_view(v) != "0") return true;
         }
@@ -572,41 +572,41 @@ bool InputModule::touchCountShown() {
     return on;
 }
 
-bool InputModule::claimTouch(const kke::InputEvent& e) {
+bool InputModule::claimTouch(const khy::InputEvent& e) {
     // Every finger, claimed or not: how many are down, and the most at once (218-6a).
-    if (e.type == kke::EventType::TouchDown) {
+    if (e.type == khy::EventType::TouchDown) {
         if (std::find(m_touchIds.begin(), m_touchIds.end(), e.finger) == m_touchIds.end()) m_touchIds.push_back(e.finger);
         m_touchMost = std::max(m_touchMost, static_cast<int>(m_touchIds.size()));
-    } else if (e.type == kke::EventType::TouchUp) {
+    } else if (e.type == khy::EventType::TouchUp) {
         m_touchIds.erase(std::remove(m_touchIds.begin(), m_touchIds.end(), static_cast<uint64_t>(e.finger)), m_touchIds.end());
     }
     // A finger the look drag took (anywhere free, not a stick or button)
     // is a gesture too: a tap on the world while looking around is still
     // a tap. Fingers on the sticks and buttons never are.
     bool lookFinger = false;
-    if (e.type == kke::EventType::TouchDown || e.type == kke::EventType::TouchMove || e.type == kke::EventType::TouchUp) {
+    if (e.type == khy::EventType::TouchDown || e.type == khy::EventType::TouchMove || e.type == khy::EventType::TouchUp) {
         const uint64_t id = e.finger;
-        if (e.type == kke::EventType::TouchDown && m_app) {
+        if (e.type == khy::EventType::TouchDown && m_app) {
             const glm::uvec2 x = m_app->frameSize();
             const glm::vec2 px(e.x * static_cast<float>(x.x), e.y * static_cast<float>(x.y));
             if (touchEnabled() && !m_touch.editing() && m_touch.controlAt(px) < 0) m_lookFingers.push_back(id);
         }
         lookFinger = std::find(m_lookFingers.begin(), m_lookFingers.end(), id) != m_lookFingers.end();
-        if (e.type == kke::EventType::TouchUp)
+        if (e.type == khy::EventType::TouchUp)
             m_lookFingers.erase(std::remove(m_lookFingers.begin(), m_lookFingers.end(), id), m_lookFingers.end());
     }
     const bool claimed = claimTouchControls(e);
     if (!claimed || lookFinger) feedGesture(e);
-    // KKE_TOUCH_TRACE=1: every finger, mouse copy and who took it, for a phone that loses a second finger (218-6).
-    static const bool trace = [] { const char* v = dev::env("KKE_TOUCH_TRACE"); return v && *v && std::string_view(v) != "0"; }();
-    if (trace && (e.type == kke::EventType::TouchDown || e.type == kke::EventType::TouchUp || e.type == kke::EventType::MouseDown || e.type == kke::EventType::MouseUp))
-        log::get(name())->info("touch trace: {} finger {} at {:.2f},{:.2f}{} {} (controls hold {} fingers)", e.type == kke::EventType::TouchDown ? "down" : e.type == kke::EventType::TouchUp ? "up" : e.type == kke::EventType::MouseDown ? "mouse down" : "mouse up",
+    // KHY_TOUCH_TRACE=1: every finger, mouse copy and who took it, for a phone that loses a second finger (218-6).
+    static const bool trace = [] { const char* v = dev::env("KHY_TOUCH_TRACE"); return v && *v && std::string_view(v) != "0"; }();
+    if (trace && (e.type == khy::EventType::TouchDown || e.type == khy::EventType::TouchUp || e.type == khy::EventType::MouseDown || e.type == khy::EventType::MouseUp))
+        log::get(name())->info("touch trace: {} finger {} at {:.2f},{:.2f}{} {} (controls hold {} fingers)", e.type == khy::EventType::TouchDown ? "down" : e.type == khy::EventType::TouchUp ? "up" : e.type == khy::EventType::MouseDown ? "mouse down" : "mouse up",
                                e.finger, e.x, e.y, e.fromTouch ? " (SDL's copy of a finger)" : "", claimed ? "taken by the touch controls" : "left to the game", m_touch.fingerCount());
     return claimed;
 }
 
-void InputModule::feedGesture(const kke::InputEvent& e) {
-    if (e.type != kke::EventType::TouchDown && e.type != kke::EventType::TouchMove && e.type != kke::EventType::TouchUp) return;
+void InputModule::feedGesture(const khy::InputEvent& e) {
+    if (e.type != khy::EventType::TouchDown && e.type != khy::EventType::TouchMove && e.type != khy::EventType::TouchUp) return;
     glm::vec2 frame(1.0f);
     if (m_app) {
         const glm::uvec2 x = m_app->frameSize();
@@ -614,12 +614,12 @@ void InputModule::feedGesture(const kke::InputEvent& e) {
     }
     const glm::vec2 n(e.x, e.y);
     switch (e.type) {
-    case kke::EventType::TouchDown:
+    case khy::EventType::TouchDown:
         if (m_uiHit && m_uiHit(n.x, n.y)) return; // a button on the HUD, not the game
         m_gestures.fingerDown(e.finger, n * frame, m_now);
         break;
-    case kke::EventType::TouchMove: m_gestures.fingerMove(e.finger, n * frame, m_now); break;
-    case kke::EventType::TouchUp: m_gestures.fingerUp(e.finger, m_now); break;
+    case khy::EventType::TouchMove: m_gestures.fingerMove(e.finger, n * frame, m_now); break;
+    case khy::EventType::TouchUp: m_gestures.fingerUp(e.finger, m_now); break;
     default: m_gestures.clear(); break; // cancelled: nothing it was doing counts
     }
 }
@@ -637,7 +637,7 @@ void InputModule::unbindGestures(const std::string& action) {
                             m_gestureBindings.end());
 }
 
-bool InputModule::claimTouchControls(const kke::InputEvent& e) {
+bool InputModule::claimTouchControls(const khy::InputEvent& e) {
     if (!touchEnabled()) return false;
     const glm::vec2 frame = [&] {
         if (!m_app) return glm::vec2(0.0f);
@@ -660,16 +660,16 @@ bool InputModule::claimTouchControls(const kke::InputEvent& e) {
     };
     constexpr uint64_t kMouse = ~uint64_t{ 0 }; // the real mouse, while editing
     switch (e.type) {
-    case kke::EventType::TouchDown: {
+    case khy::EventType::TouchDown: {
         const glm::vec2 n(e.x, e.y);
         if (onUi(n) || !m_touch.fingerDown(e.finger, n * frame)) return false;
         notePromptDevice(0, false, PromptStyle::Touch);
         return true;
     }
-    case kke::EventType::TouchMove: return m_touch.fingerMove(e.finger, glm::vec2(e.x, e.y) * frame);
-    case kke::EventType::TouchUp: return m_touch.fingerUp(e.finger);
-    case kke::EventType::MouseDown: {
-        if (e.button != kke::MouseButton::Left) return false;
+    case khy::EventType::TouchMove: return m_touch.fingerMove(e.finger, glm::vec2(e.x, e.y) * frame);
+    case khy::EventType::TouchUp: return m_touch.fingerUp(e.finger);
+    case khy::EventType::MouseDown: {
+        if (e.button != khy::MouseButton::Left) return false;
         glm::vec2 n;
         if (!normalized(e.x, e.y, n) || onUi(n)) return false;
         if (e.fromTouch) {
@@ -680,14 +680,14 @@ bool InputModule::claimTouchControls(const kke::InputEvent& e) {
         }
         return m_touch.editing() && m_touch.fingerDown(kMouse, n * frame);
     }
-    case kke::EventType::MouseMove: {
+    case khy::EventType::MouseMove: {
         if (e.fromTouch) return m_touchMouse;
         if (!m_touch.owns(kMouse)) return false;
         glm::vec2 n;
         return normalized(e.x, e.y, n) && m_touch.fingerMove(kMouse, n * frame);
     }
-    case kke::EventType::MouseUp:
-        if (e.button != kke::MouseButton::Left) return false;
+    case khy::EventType::MouseUp:
+        if (e.button != khy::MouseButton::Left) return false;
         if (e.fromTouch) {
             const bool mine = m_touchMouse;
             m_touchMouse = false;
@@ -703,7 +703,7 @@ namespace {
 // demo controls now put "next item" (task 131): it moves to Ctrl+Q, as
 // the new default has it. A game whose own default is plain Q keeps it.
 void migratePing(InputMap& m) {
-    auto plainQ = [](const Binding& b) { return b.source.kind == SourceKind::Key && b.source.code == kke::asInt(kke::Key::Q) && b.modifiers.empty(); };
+    auto plainQ = [](const Binding& b) { return b.source.kind == SourceKind::Key && b.source.code == khy::asInt(khy::Key::Q) && b.modifiers.empty(); };
     const std::vector<Binding> defaults = m.defaultsFor("audio.ping");
     if (std::any_of(defaults.begin(), defaults.end(), plainQ)) return;
     std::vector<Binding> ping;
@@ -711,7 +711,7 @@ void migratePing(InputMap& m) {
     if (std::none_of(ping.begin(), ping.end(), plainQ)) return;
     m.clearBindings("audio.ping");
     for (Binding b : ping) {
-        if (plainQ(b)) b.modifiers.push_back(InputModule::key(kke::Key::LeftCtrl));
+        if (plainQ(b)) b.modifiers.push_back(InputModule::key(khy::Key::LeftCtrl));
         m.addBinding(b);
     }
 }
@@ -850,15 +850,15 @@ void InputModule::setCursorFree(bool free) {
     }
 }
 
-uint32_t InputModule::sanityControl(const kke::InputEvent& e) {
+uint32_t InputModule::sanityControl(const khy::InputEvent& e) {
     switch (e.type) {
-    case kke::EventType::KeyDown:
-    case kke::EventType::KeyUp: return (1u << 28) | (static_cast<uint32_t>(e.key) & 0xFFFFu);
-    case kke::EventType::MouseDown:
-    case kke::EventType::MouseUp: return (2u << 28) | static_cast<uint32_t>(e.button);
-    case kke::EventType::PadButtonDown:
-    case kke::EventType::PadButtonUp: return (3u << 28) | ((static_cast<uint32_t>(e.device) & 0xFFFu) << 8) | static_cast<uint32_t>(e.padButton);
-    case kke::EventType::PadAxisMove: return (4u << 28) | ((static_cast<uint32_t>(e.device) & 0xFFFu) << 8) | static_cast<uint32_t>(e.padAxis);
+    case khy::EventType::KeyDown:
+    case khy::EventType::KeyUp: return (1u << 28) | (static_cast<uint32_t>(e.key) & 0xFFFFu);
+    case khy::EventType::MouseDown:
+    case khy::EventType::MouseUp: return (2u << 28) | static_cast<uint32_t>(e.button);
+    case khy::EventType::PadButtonDown:
+    case khy::EventType::PadButtonUp: return (3u << 28) | ((static_cast<uint32_t>(e.device) & 0xFFFu) << 8) | static_cast<uint32_t>(e.padButton);
+    case khy::EventType::PadAxisMove: return (4u << 28) | ((static_cast<uint32_t>(e.device) & 0xFFFu) << 8) | static_cast<uint32_t>(e.padAxis);
     default: return 0;
     }
 }
@@ -888,7 +888,7 @@ std::string InputModule::padName(int pad) const {
     return d ? d->label() : std::string();
 }
 
-bool InputModule::screenButtonEvent(const kke::InputEvent& event) {
+bool InputModule::screenButtonEvent(const khy::InputEvent& event) {
     auto press = [&](const HeldScreenButton& b, bool down) {
         if (b.player >= 0 && b.player < players()) m_maps[static_cast<size_t>(b.player)]->setScreenButton(b.action, down);
     };
@@ -902,22 +902,22 @@ bool InputModule::screenButtonEvent(const kke::InputEvent& event) {
         return true;
     };
     switch (event.type) {
-    case kke::EventType::TouchDown: {
+    case khy::EventType::TouchDown: {
         HeldScreenButton b;
         if (!find(event.x, event.y, b)) return false;
         press(b, true);
         m_fingerButtons[event.finger] = std::move(b);
         return true;
     }
-    case kke::EventType::TouchUp: {
+    case khy::EventType::TouchUp: {
         auto it = m_fingerButtons.find(event.finger);
         if (it == m_fingerButtons.end()) return false;
         press(it->second, false);
         m_fingerButtons.erase(it);
         return true;
     }
-    case kke::EventType::MouseDown: {
-        if (event.button != kke::MouseButton::Left) return false;
+    case khy::EventType::MouseDown: {
+        if (event.button != khy::MouseButton::Left) return false;
         float nx = 0.0f, ny = 0.0f;
         HeldScreenButton b;
         if (!windowPoint(event.x, event.y, nx, ny) || !find(nx, ny, b)) return false;
@@ -929,8 +929,8 @@ bool InputModule::screenButtonEvent(const kke::InputEvent& event) {
         }
         return true;
     }
-    case kke::EventType::MouseUp:
-        if (event.button != kke::MouseButton::Left) return false;
+    case khy::EventType::MouseUp:
+        if (event.button != khy::MouseButton::Left) return false;
         if (event.fromTouch && m_touchMouseOnButton) {
             m_touchMouseOnButton = false;
             return true;
@@ -945,40 +945,40 @@ bool InputModule::screenButtonEvent(const kke::InputEvent& event) {
     }
 }
 
-void InputModule::onInput(const kke::InputEvent& event) {
+void InputModule::onInput(const khy::InputEvent& event) {
     // A free mouse goes back to the game on a click in its view (not on a
     // menu, a panel or the HUD's buttons), or as soon as a controller is used:
     // a pad player has no use for the cursor.
     if (m_cursorFree) {
-        if (event.type == kke::EventType::MouseDown && !event.fromTouch && m_app && !m_app->uiCapturesMouse() &&
+        if (event.type == khy::EventType::MouseDown && !event.fromTouch && m_app && !m_app->uiCapturesMouse() &&
             !(gui::hasContext() && gui::wantCaptureMouse())) {
             int ww = 0, wh = 0;
             m_app->window().size(ww, wh);
             const bool onUi = m_uiHit && ww > 0 && wh > 0 && m_uiHit(event.x / float(ww), event.y / float(wh));
             if (!onUi) setCursorFree(false);
-        } else if (event.type == kke::EventType::PadButtonDown) {
+        } else if (event.type == khy::EventType::PadButtonDown) {
             setCursorFree(false);
         }
     }
     // A press on an on-screen button is the button's, not a click in the game.
     if (!screenButtonEvent(event) && m_app) m_app->feedInputDevices(m_devices);
     // OS timestamps (ns), not frame times: frames would make every human
-    // look machine-regular (kke/InputSanity.h).
+    // look machine-regular (khy/InputSanity.h).
     const double t = static_cast<double>(event.timestampNs) * 1e-9;
     switch (event.type) {
-    case kke::EventType::KeyDown:
-    case kke::EventType::KeyUp:
-        if (!event.repeat) m_sanity.button(sanityControl(event), event.type == kke::EventType::KeyDown, t);
+    case khy::EventType::KeyDown:
+    case khy::EventType::KeyUp:
+        if (!event.repeat) m_sanity.button(sanityControl(event), event.type == khy::EventType::KeyDown, t);
         break;
-    case kke::EventType::MouseDown:
-    case kke::EventType::MouseUp:
-        m_sanity.button(sanityControl(event), event.type == kke::EventType::MouseDown, t);
+    case khy::EventType::MouseDown:
+    case khy::EventType::MouseUp:
+        m_sanity.button(sanityControl(event), event.type == khy::EventType::MouseDown, t);
         break;
-    case kke::EventType::PadButtonDown:
-    case kke::EventType::PadButtonUp:
-        m_sanity.button(sanityControl(event), event.type == kke::EventType::PadButtonDown, t);
+    case khy::EventType::PadButtonDown:
+    case khy::EventType::PadButtonUp:
+        m_sanity.button(sanityControl(event), event.type == khy::EventType::PadButtonDown, t);
         break;
-    case kke::EventType::PadAxisMove:
+    case khy::EventType::PadAxisMove:
         m_sanity.axis(sanityControl(event), event.value, t);
         break;
     default: break;
@@ -986,25 +986,25 @@ void InputModule::onInput(const kke::InputEvent& event) {
 
     // Button prompts follow the device that was just used.
     switch (event.type) {
-    case kke::EventType::KeyDown:
+    case khy::EventType::KeyDown:
         if (!event.repeat) notePromptDevice(0, true, PromptStyle::Keyboard);
         break;
-    case kke::EventType::MouseDown:
+    case khy::EventType::MouseDown:
         if (!event.fromTouch) notePromptDevice(0, true, PromptStyle::Keyboard);
         break;
-    case kke::EventType::MouseWheel:
+    case khy::EventType::MouseWheel:
         if (!event.fromTouch) notePromptDevice(0, true, PromptStyle::Keyboard);
         break;
-    case kke::EventType::MouseMove:
+    case khy::EventType::MouseMove:
         // A real push of the mouse, not a jitter or a finger's emulated one.
         if (!event.fromTouch && std::abs(event.dx) + std::abs(event.dy) > 6.0f)
             notePromptDevice(0, true, PromptStyle::Keyboard);
         break;
-    case kke::EventType::TouchDown: notePromptDevice(0, false, PromptStyle::Touch); break;
-    case kke::EventType::PadButtonDown:
-    case kke::EventType::PadAxisMove: {
+    case khy::EventType::TouchDown: notePromptDevice(0, false, PromptStyle::Touch); break;
+    case khy::EventType::PadButtonDown:
+    case khy::EventType::PadAxisMove: {
         const uint32_t which = event.device;
-        if (event.type == kke::EventType::PadAxisMove && std::abs(event.value) < 0.5f) break;
+        if (event.type == khy::EventType::PadAxisMove && std::abs(event.value) < 0.5f) break;
         for (const InputDevices::Device& d : m_devices.devices())
             if (d.connected && d.kind == InputDevices::Kind::Gamepad && d.sdlId == which) notePromptDevice(d.ref, false, promptStyleFor(d));
         break;
@@ -1077,4 +1077,4 @@ void InputModule::shutdown() {
     m_devices.shutdown();
 }
 
-} // namespace kke
+} // namespace khy

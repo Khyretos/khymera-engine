@@ -1,10 +1,10 @@
-// The editor shell, phase 1 (kke/EditorShell.h, docs/EDITOR.md "The shell"):
+// The editor shell, phase 1 (khy/EditorShell.h, docs/EDITOR.md "The shell"):
 // the command palette's matching and commands, the editor's settings file,
 // the scene tree's grouping, and the log store behind Problems and Output
-// (kke/Log.h).
+// (khy/Log.h).
 
-#include "kke/EditorShell.h"
-#include "kke/Log.h"
+#include "khy/EditorShell.h"
+#include "khy/Log.h"
 
 #include <gtest/gtest.h>
 
@@ -20,7 +20,7 @@
 #include <thread>
 #include <vector>
 
-using namespace kke;
+using namespace khy;
 using editor::fuzzyScore;
 
 TEST(EditorShell, FuzzyScoreMatchesInOrderIgnoringCase) {
@@ -376,35 +376,35 @@ TEST(EditorLog, StoreKeepsMessagesAndCountsProblemsOnce) {
 
 // The four-pane blueprint layout is for one run: a saved one made the Scene open as plans (158-23 on the PC).
 TEST(EditorShell, BlueprintLayoutIsNotKept) {
-    kke::editor::Prefs p;
+    khy::editor::Prefs p;
     p.blueprint = true;
-    kke::editor::Prefs back;
-    ASSERT_TRUE(kke::editor::Prefs::fromJson(p.toJson(), back));
+    khy::editor::Prefs back;
+    ASSERT_TRUE(khy::editor::Prefs::fromJson(p.toJson(), back));
     EXPECT_FALSE(back.blueprint);
-    ASSERT_TRUE(kke::editor::Prefs::fromJson("{\"blueprint\": true}", back));
+    ASSERT_TRUE(khy::editor::Prefs::fromJson("{\"blueprint\": true}", back));
     EXPECT_FALSE(back.blueprint);
 }
 
 TEST(EditorShell, TheLayoutIsKeptPerUserAndStartsFromTheProgramsOne) {
     // The layout was imgui.ini next to the program: shared by every user of the PC, and not writable in an install.
-    const std::filesystem::path root = std::filesystem::temp_directory_path() / "kke_layout_test";
+    const std::filesystem::path root = std::filesystem::temp_directory_path() / "khy_layout_test";
     std::error_code ec;
     std::filesystem::remove_all(root, ec);
     std::filesystem::create_directories(root / "program", ec);
     { std::ofstream(root / "program" / "imgui.ini") << "[Window][Scene]\nPos=1,2\n"; }
-    const std::filesystem::path mine = kke::editor::layoutPath(root / "user", root / "program" / "imgui.ini");
+    const std::filesystem::path mine = khy::editor::layoutPath(root / "user", root / "program" / "imgui.ini");
     EXPECT_EQ(mine, root / "user" / "layout.ini");
     std::ifstream seeded(mine);
     const std::string text((std::istreambuf_iterator<char>(seeded)), std::istreambuf_iterator<char>());
     EXPECT_EQ(text, "[Window][Scene]\nPos=1,2\n") << "the first run starts from the program's layout";
     { std::ofstream(mine) << "[Window][Scene]\nPos=5,6\n"; }
     { std::ofstream(root / "program" / "imgui.ini") << "[Window][Scene]\nPos=9,9\n"; }
-    kke::editor::layoutPath(root / "user", root / "program" / "imgui.ini");
+    khy::editor::layoutPath(root / "user", root / "program" / "imgui.ini");
     std::ifstream kept(mine);
     const std::string after((std::istreambuf_iterator<char>(kept)), std::istreambuf_iterator<char>());
     EXPECT_EQ(after, "[Window][Scene]\nPos=5,6\n") << "after that it is the user's own";
-    EXPECT_TRUE(kke::editor::layoutPath({}, root / "program" / "imgui.ini").empty());
-    EXPECT_EQ(kke::editor::layoutPath(root / "other", root / "none.ini"), root / "other" / "layout.ini") << "no program layout: ImGui's default";
+    EXPECT_TRUE(khy::editor::layoutPath({}, root / "program" / "imgui.ini").empty());
+    EXPECT_EQ(khy::editor::layoutPath(root / "other", root / "none.ini"), root / "other" / "layout.ini") << "no program layout: ImGui's default";
     std::filesystem::remove_all(root, ec);
 }
 
@@ -412,7 +412,7 @@ TEST(EditorShell, TheLayoutIsKeptPerUserAndStartsFromTheProgramsOne) {
 // panel with the keyboard (the Scene tree, the Inspector) and something picked makes it a rename. A closed editor
 // (playing) never renames: the press that brings the editor back must not open a rename box.
 TEST(EditorShell, F2RenamesOnlyInAPanelWithTheKeyboard) {
-    using kke::editor::f2Renames;
+    using khy::editor::f2Renames;
     EXPECT_TRUE(f2Renames(true, true, true));    // the tree has the keyboard, a model picked: rename
     EXPECT_FALSE(f2Renames(true, false, true));  // the scene view (no panel has the keyboard): Play/Stop
     EXPECT_FALSE(f2Renames(true, true, false));  // nothing picked: Play/Stop
@@ -423,11 +423,11 @@ TEST(EditorShell, F2RenamesOnlyInAPanelWithTheKeyboard) {
 // The list keeps each folder until the editor says it wrote files (forget) or the folder's time on disk moves (look).
 TEST(EditorShell, FilesListShowsNewFilesWithoutRefresh) {
     namespace fs = std::filesystem;
-    const fs::path dir = fs::temp_directory_path() / "kke_folder_list_test";
+    const fs::path dir = fs::temp_directory_path() / "khy_folder_list_test";
     std::error_code ec;
     fs::remove_all(dir, ec);
     fs::create_directories(dir / "scripts" / "enemies");
-    fs::create_directories(dir / "scripts" / ".kke");
+    fs::create_directories(dir / "scripts" / ".khy");
     std::ofstream(dir / "scripts" / "main.lua") << "-- main\n";
     const std::string scripts = (dir / "scripts").string();
     editor::FolderList list;
@@ -456,7 +456,7 @@ TEST(EditorShell, FilesListShowsNewFilesWithoutRefresh) {
 // G100: Delete in the Files list moves the file to the game's bin, and undo puts it back; nothing outside the game goes.
 TEST(EditorShell, DeleteMovesAFileToTheBinAndUndoPutsItBack) {
     namespace fs = std::filesystem;
-    const fs::path game = fs::temp_directory_path() / "kke_trash_test" / "game";
+    const fs::path game = fs::temp_directory_path() / "khy_trash_test" / "game";
     const fs::path outside = game.parent_path() / "other.lua";
     std::error_code ec;
     fs::remove_all(game.parent_path(), ec);
@@ -466,7 +466,7 @@ TEST(EditorShell, DeleteMovesAFileToTheBinAndUndoPutsItBack) {
     std::string why;
     const fs::path binned = editor::moveToTrash(game, game / "scripts" / "cube.lua", "20261126-070000", &why);
     ASSERT_FALSE(binned.empty()) << why;
-    EXPECT_EQ(binned, game / ".kke" / "trash" / "20261126-070000" / "scripts" / "cube.lua");
+    EXPECT_EQ(binned, game / ".khy" / "trash" / "20261126-070000" / "scripts" / "cube.lua");
     EXPECT_FALSE(fs::exists(game / "scripts" / "cube.lua"));
     EXPECT_TRUE(fs::exists(binned));
     ASSERT_TRUE(editor::restoreFromTrash(binned, game / "scripts" / "cube.lua", &why)) << why;

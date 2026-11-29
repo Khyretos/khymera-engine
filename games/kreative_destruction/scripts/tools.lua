@@ -267,12 +267,12 @@ local function swing(style)
 end
 shared.tools.swing = swing
 
--- Proof switch (b43, the PC films): KKE_OPTION_GIVE=sledge (a comma list of tool ids) starts with those
+-- Proof switch (b43, the PC films): KHY_OPTION_GIVE=sledge (a comma list of tool ids) starts with those
 -- tools owned and the first one in your hands, without buying them. The tool bar shows them too.
-local give = kke.option("give")
+local give = khy.option("give")
 if give then
   for id in give:gmatch("[^,%s]+") do
-    if byId[id] then S.tools[id] = true else print("KKE_OPTION_GIVE: no tool called " .. id) end
+    if byId[id] then S.tools[id] = true else print("KHY_OPTION_GIVE: no tool called " .. id) end
   end
 end
 

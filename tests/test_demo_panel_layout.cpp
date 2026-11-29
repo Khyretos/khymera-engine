@@ -3,7 +3,7 @@
 // came after `.row.hidden { display: none }` with the same specificity, so the crowd
 // demo's Plane-only "People" and "Scenario" rows showed in the Town scene.
 
-#include "kke/modules/DemoPanelModule.h"
+#include "khy/modules/DemoPanelModule.h"
 
 #include <RmlUi/Core.h>
 #include <gtest/gtest.h>
@@ -46,7 +46,7 @@ protected:
     void SetUp() override {
         m_context = Rml::CreateContext("demo_panel_layout_test", { 800, 600 });
         ASSERT_NE(m_context, nullptr);
-        m_doc = m_context->LoadDocumentFromMemory(kke::DemoPanelModule::panelRml(), "demo_panel");
+        m_doc = m_context->LoadDocumentFromMemory(khy::DemoPanelModule::panelRml(), "demo_panel");
         ASSERT_NE(m_doc, nullptr);
         m_doc->Show();
     }
@@ -88,7 +88,7 @@ TEST_F(DemoPanelLayout, OnAPhoneTheOpenPanelLeavesTheLowerHalfFree) {
     Rml::RemoveContext("demo_panel_layout_test");
     m_context = Rml::CreateContext("demo_panel_layout_test", { 450, 1000 });
     ASSERT_NE(m_context, nullptr);
-    m_doc = m_context->LoadDocumentFromMemory(kke::DemoPanelModule::panelRml(), "demo_panel");
+    m_doc = m_context->LoadDocumentFromMemory(khy::DemoPanelModule::panelRml(), "demo_panel");
     ASSERT_NE(m_doc, nullptr);
     m_doc->Show();
     Rml::Element* panel = m_doc->GetElementById("panel");
@@ -120,7 +120,7 @@ TEST_F(DemoPanelLayout, ThePanelsShareOfTheViewIsItsRealWidth) {
     m_context = Rml::CreateContext("demo_panel_layout_test", { 1280, 720 });
     ASSERT_NE(m_context, nullptr);
     m_context->SetDensityIndependentPixelRatio(720.0f / 900.0f);
-    m_doc = m_context->LoadDocumentFromMemory(kke::DemoPanelModule::panelRml(), "demo_panel");
+    m_doc = m_context->LoadDocumentFromMemory(khy::DemoPanelModule::panelRml(), "demo_panel");
     ASSERT_NE(m_doc, nullptr);
     m_doc->Show();
     m_context->Update(); // laid out as loaded: no side, no width yet
@@ -128,18 +128,18 @@ TEST_F(DemoPanelLayout, ThePanelsShareOfTheViewIsItsRealWidth) {
     ASSERT_NE(panel, nullptr);
     panel->SetProperty("width", "330dp");
     panel->SetProperty("right", "12dp");
-    using Side = kke::DemoPanelModule::Side;
+    using Side = khy::DemoPanelModule::Side;
     // No context update in between, as in the demo's frame.
-    const float right = kke::DemoPanelModule::screenShareOf(kke::ui::Element::fromNative(panel), 1280, Side::Right);
+    const float right = khy::DemoPanelModule::screenShareOf(khy::ui::Element::fromNative(panel), 1280, Side::Right);
     // 330 dp + 20 dp padding + 2 dp border + 12 dp gap, 0.8 px each, of 1280 px.
     EXPECT_NEAR(right, 364.0f * 0.8f / 1280.0f, 0.01f) << "left edge at " << panel->GetAbsoluteLeft() << " px, " << panel->GetOffsetWidth() << " px wide";
     EXPECT_GT(right, 0.15f);
     EXPECT_LT(right, 0.35f);
     m_context->Update();
-    EXPECT_FLOAT_EQ(kke::DemoPanelModule::screenShareOf(kke::ui::Element::fromNative(panel), 1280, Side::Right), right); // the same once the context lays it out
+    EXPECT_FLOAT_EQ(khy::DemoPanelModule::screenShareOf(khy::ui::Element::fromNative(panel), 1280, Side::Right), right); // the same once the context lays it out
     panel->RemoveProperty("right");
     panel->SetProperty("left", "12dp");
-    EXPECT_NEAR(kke::DemoPanelModule::screenShareOf(kke::ui::Element::fromNative(panel), 1280, Side::Left), right, 0.01f);
-    EXPECT_EQ(kke::DemoPanelModule::screenShareOf(nullptr, 1280, Side::Left), 0.0f);
-    EXPECT_EQ(kke::DemoPanelModule::screenShareOf(kke::ui::Element::fromNative(panel), 0, Side::Left), 0.0f);
+    EXPECT_NEAR(khy::DemoPanelModule::screenShareOf(khy::ui::Element::fromNative(panel), 1280, Side::Left), right, 0.01f);
+    EXPECT_EQ(khy::DemoPanelModule::screenShareOf(nullptr, 1280, Side::Left), 0.0f);
+    EXPECT_EQ(khy::DemoPanelModule::screenShareOf(khy::ui::Element::fromNative(panel), 0, Side::Left), 0.0f);
 }

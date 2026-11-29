@@ -1,10 +1,10 @@
-#include "kke/ui/Panel.h"
+#include "khy/ui/Panel.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <cstring>
 
-namespace kke::ui {
+namespace khy::ui {
 
 namespace {
 float scaleNow() { return gui::fontSize() / 13.0f; }
@@ -108,4 +108,4 @@ glm::vec2 Panel::workArea() { return { gui::mainViewport()->workPos.x, gui::main
 glm::vec2 Panel::workSize() { return { gui::mainViewport()->workSize.x, gui::mainViewport()->workSize.y }; }
 bool Panel::wantsText() { return gui::wantTextInput(); }
 
-} // namespace kke::ui
+} // namespace khy::ui

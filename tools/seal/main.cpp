@@ -1,17 +1,17 @@
-// kke_seal: seals a game's data folder so tampering shows
-// (kke/PackSeal.h, docs/ANTI_CHEAT.md "Sealed game data").
+// khy_seal: seals a game's data folder so tampering shows
+// (khy/PackSeal.h, docs/ANTI_CHEAT.md "Sealed game data").
 //
-//   kke_seal keygen <secret-key-file>      new key pair; prints the public key
-//   kke_seal sign <folder> [secret-key-file]  writes <folder>/kke.seal
+//   khy_seal keygen <secret-key-file>      new key pair; prints the public key
+//   khy_seal sign <folder> [secret-key-file]  writes <folder>/khy.seal
 //                                            (key from the file, or the
-//                                            KKE_SEAL_KEY variable in CI)
-//   kke_seal verify <folder> <public-key-hex> exit 0 when intact
-//   kke_seal digest <folder>                 the data set's digest (hex)
+//                                            KHY_SEAL_KEY variable in CI)
+//   khy_seal verify <folder> <public-key-hex> exit 0 when intact
+//   khy_seal digest <folder>                 the data set's digest (hex)
 //
 // The secret key file holds 128 hex digits. Keep it out of the repo: in
-// CI, store it as a secret and pass it as KKE_SEAL_KEY.
+// CI, store it as a secret and pass it as KHY_SEAL_KEY.
 
-#include "kke/PackSeal.h"
+#include "khy/PackSeal.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -21,17 +21,17 @@
 #include <string>
 #include <system_error>
 
-using namespace kke::seal;
+using namespace khy::seal;
 
 namespace {
 
 int usage() {
     std::fprintf(stderr,
                  "usage:\n"
-                 "  kke_seal keygen <secret-key-file>\n"
-                 "  kke_seal sign <folder> [secret-key-file]   (or KKE_SEAL_KEY=<hex>)\n"
-                 "  kke_seal verify <folder> <public-key-hex>\n"
-                 "  kke_seal digest <folder>\n");
+                 "  khy_seal keygen <secret-key-file>\n"
+                 "  khy_seal sign <folder> [secret-key-file]   (or KHY_SEAL_KEY=<hex>)\n"
+                 "  khy_seal verify <folder> <public-key-hex>\n"
+                 "  khy_seal digest <folder>\n");
     return 2;
 }
 
@@ -51,10 +51,10 @@ bool readSecret(const char* file, SecretKey& out, std::string& error) {
         std::ostringstream ss;
         ss << f.rdbuf();
         hex = trim(ss.str());
-    } else if (const char* v = std::getenv("KKE_SEAL_KEY")) {
+    } else if (const char* v = std::getenv("KHY_SEAL_KEY")) {
         hex = trim(v);
     } else {
-        error = "no secret key: pass a key file or set KKE_SEAL_KEY";
+        error = "no secret key: pass a key file or set KHY_SEAL_KEY";
         return false;
     }
     if (!fromHex(hex, out)) {
@@ -109,7 +109,7 @@ int sign(const char* folder, const char* keyFile) {
         std::fprintf(stderr, "%s\n", error.c_str());
         return 1;
     }
-    kke::seal::sign(m, secret);
+    khy::seal::sign(m, secret);
     const std::filesystem::path out = std::filesystem::path(folder) / kSealFileName;
     if (!save(m, out, &error)) {
         std::fprintf(stderr, "%s\n", error.c_str());

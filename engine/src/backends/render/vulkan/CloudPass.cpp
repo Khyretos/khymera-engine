@@ -1,4 +1,4 @@
-// Credit: see kke/CloudNoise.h.
+// Credit: see khy/CloudNoise.h.
 #include "CloudPass.h"
 #include "QueueWait.h"
 
@@ -7,7 +7,7 @@
 #include "VulkanCheck.h"
 #include "VulkanDevice.h"
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -182,4 +182,4 @@ void CloudPass::record(VkCommandBuffer cmd, VkDescriptorSet lighting, const glm:
                          nullptr, 0, nullptr, 1, &done);
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,10 +1,10 @@
-// Credit: see kke/ProcessRun.h.
-#include "kke/ProcessRun.h"
+// Credit: see khy/ProcessRun.h.
+#include "khy/ProcessRun.h"
 
 #include <algorithm>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace {
 constexpr int kMaxDepth = 10000; // a loop that never waits would run for ever: the validator forbids it, this stops it anyway
@@ -392,4 +392,4 @@ bool ProcessRun::loadState(const nlohmann::json& j, std::string* error) {
     return true;
 }
 
-} // namespace kke
+} // namespace khy

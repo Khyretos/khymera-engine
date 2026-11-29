@@ -24,7 +24,7 @@ The F78 note asked for the view direction to decide which cell loads first.
 
 ## How to check it
 
-`kke_tests --gtest_filter='WorldStreamer.*'`.
+`khy_tests --gtest_filter='WorldStreamer.*'`.
 
 ## Lesson
 

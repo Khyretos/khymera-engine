@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- State machines (kke/StateMachine.h, docs/STATE_MACHINES.md). A machine says what something is
+--- State machines (khy/StateMachine.h, docs/STATE_MACHINES.md). A machine says what something is
 --- doing now (Patrol, Chase, Stunned), what it does meanwhile, and what makes it switch. States
 --- can hold states (a transition on Combat works from every child), push and pop (a pause menu),
 --- run in parallel (Legs and Arms) and remember where they were (history). A machine shape is a

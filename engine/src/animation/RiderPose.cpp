@@ -1,5 +1,5 @@
-// Credit: see kke/RiderPose.h.
-#include "kke/RiderPose.h"
+// Credit: see khy/RiderPose.h.
+#include "khy/RiderPose.h"
 
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -9,7 +9,7 @@
 #include <cmath>
 #include <iterator>
 
-namespace kke {
+namespace khy {
 namespace {
 
 int boneNamed(const ModelData& m, const char* canonical) {
@@ -282,4 +282,4 @@ std::vector<glm::mat4> RiderRig::bones(const VehicleRiderPoints& points, float t
     return world;
 }
 
-} // namespace kke
+} // namespace khy

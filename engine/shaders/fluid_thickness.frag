@@ -1,5 +1,5 @@
 #version 450
-// Screen-space fluid, clear water (kke::FluidSurfaceRenderer, Settings::clearWater):
+// Screen-space fluid, clear water (khy::FluidSurfaceRenderer, Settings::clearWater):
 // every particle's sphere added up, front and back alike: how much water
 // each pixel looks through (r, metres) and how much of it is foam (g).
 layout(location = 0) in vec3 fragCenter;

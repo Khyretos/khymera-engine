@@ -1,9 +1,9 @@
-// Kit tags (kke/Kit.h, docs/KITS.md, task 171): the guess, the files, the shipped kits, and the
+// Kit tags (khy/Kit.h, docs/KITS.md, task 171): the guess, the files, the shipped kits, and the
 // generators that read them.
 #include "../demos/crowd_demo/src/CityKit.h"
 
-#include "kke/Gen.h"
-#include "kke/Kit.h"
+#include "khy/Gen.h"
+#include "khy/Kit.h"
 
 #include <gtest/gtest.h>
 
@@ -14,11 +14,11 @@
 #include <set>
 #include <sstream>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 
-std::filesystem::path kitsDir() { return std::filesystem::path(KKE_SOURCE_DIR) / "assets" / "kits"; }
+std::filesystem::path kitsDir() { return std::filesystem::path(KHY_SOURCE_DIR) / "assets" / "kits"; }
 
 // The shipped kits, from the source tree (whatever the runtime folder holds).
 struct ShippedKits {
@@ -185,7 +185,7 @@ TEST(Kit, AFileRoundTripsAndAPersonsFixSurvivesANewGuess) {
     EXPECT_TRUE(again.find("SM_Env_Wall_01")->bounds.known); // kept from the old file
 
     kit::Kit bad;
-    EXPECT_FALSE(kit::fromJson(R"({"format":"kke.kit","version":1,"pack":"X","pieces":[{"name":"A","role":"spaceship"}]})", bad, &why));
+    EXPECT_FALSE(kit::fromJson(R"({"format":"khy.kit","version":1,"pack":"X","pieces":[{"name":"A","role":"spaceship"}]})", bad, &why));
     EXPECT_NE(why.find("spaceship"), std::string::npos);
 }
 
@@ -291,10 +291,10 @@ TEST(Kit, TheDungeonIsDressedFromTheTagsAlone) {
 TEST(Kit, TheCitysStreetPiecesComeFromTheTags) {
     shipped();
     std::string pack;
-    EXPECT_EQ(kke_crowd::cityKitPicks(&pack), static_cast<int>(kke_crowd::CityThing::Count));
+    EXPECT_EQ(khy_crowd::cityKitPicks(&pack), static_cast<int>(khy_crowd::CityThing::Count));
     EXPECT_EQ(pack, "POLYGON_City_SourceFiles");
-    for (int i = 0; i < static_cast<int>(kke_crowd::CityThing::Count); ++i) {
-        const auto t = static_cast<kke_crowd::CityThing>(i);
-        EXPECT_EQ(kke_crowd::cityPiece(t), kke_crowd::cityBuiltIn(t)) << "the kit's pick for " << kke_crowd::cityWant(t);
+    for (int i = 0; i < static_cast<int>(khy_crowd::CityThing::Count); ++i) {
+        const auto t = static_cast<khy_crowd::CityThing>(i);
+        EXPECT_EQ(khy_crowd::cityPiece(t), khy_crowd::cityBuiltIn(t)) << "the kit's pick for " << khy_crowd::cityWant(t);
     }
 }

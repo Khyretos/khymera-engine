@@ -21,14 +21,14 @@
 #include "TownKit.h"
 #include "TownRules.h"
 
-#include "kke/Random.h"
+#include "khy/Random.h"
 
 #include <glm/glm.hpp>
 
 #include <cstdint>
 #include <vector>
 
-namespace kke_crowd {
+namespace khy_crowd {
 
 inline constexpr int kBlockCells = 12;  // a block's side in kit cells (30 m)
 inline constexpr int kBuildFirst = 2;   // the first buildable cell (inside the 5 m pavement)
@@ -53,8 +53,8 @@ float blockDensity(glm::vec2 block, glm::vec2 centre, float radius);
 
 // The lots of a shops block: varied widths, depths and heights, taller corners, setbacks over five
 // storeys, a facade style and window pattern each. `varied` false: the old ring of twelve 2 x 2
-// shops, all `floors` + 1 storeys (task 133's town, for A/B runs: KKE_TOWN_VARIED=0).
-std::vector<ShopLot> shopsBlockLots(kke::Rng& rng, float density, bool varied, int floors, const ShopRules& rules = defaultTownRules().shops);
+// shops, all `floors` + 1 storeys (task 133's town, for A/B runs: KHY_TOWN_VARIED=0).
+std::vector<ShopLot> shopsBlockLots(khy::Rng& rng, float density, bool varied, int floors, const ShopRules& rules = defaultTownRules().shops);
 
 // A suburb house: its lot's quarter of the block (block-local cells), the way it faces (one of the
 // four axes, block-local), and the house's own rectangle inside the lot.
@@ -63,7 +63,7 @@ std::vector<ShopLot> shopsBlockLots(kke::Rng& rng, float density, bool varied, i
 // the ground floor and its door moves off the core's cell.
 // Task 156i: every lot of two storeys or more (corners and two-cell lots too), and a lift beside the
 // landing in the tall ones (ApartmentRules::elevatorFromStoreys) and in offices.
-void addStairCores(std::vector<ShopLot>& lots, kke::Rng& rng, const ApartmentRules& rules = defaultTownRules().flats);
+void addStairCores(std::vector<ShopLot>& lots, khy::Rng& rng, const ApartmentRules& rules = defaultTownRules().flats);
 // The street side a lot's core, plan and shop room are laid out from (its first street side, -z, +z,
 // +x, -x in that order): one answer for addStairCores, planUnit and the town.
 glm::ivec2 lotStreetDir(uint8_t streetSides);
@@ -79,7 +79,7 @@ struct HouseLot {
 
 // The four houses of a suburb block, each hugging its lot's corner of the block so that the gaps
 // between neighbours face the block's middle: houses never touch (detached), a garden all round.
-std::vector<HouseLot> suburbBlockLots(kke::Rng& rng, const HouseRules& rules = defaultTownRules().houses);
+std::vector<HouseLot> suburbBlockLots(khy::Rng& rng, const HouseRules& rules = defaultTownRules().houses);
 
 // The kit plan of one house: its own grid, turned so its front (the plan's +z) faces `lot.face`, at
 // `blockOrigin` (the block's corner, world). Its one unit is lot's house.
@@ -91,6 +91,6 @@ KitPlan housePlan(const HouseLot& lot, glm::vec3 blockOrigin, const HouseRules& 
 // the shop; with a stair core (ShopLot::coreLo), the hall and stair beside the shop and a landing on
 // each floor, the flat's door off it.
 struct StoreyPlan;
-std::vector<StoreyPlan> planUnit(const KitPlan& plan, size_t u, const ShopLot* lot, kke::Rng& rng);
+std::vector<StoreyPlan> planUnit(const KitPlan& plan, size_t u, const ShopLot* lot, khy::Rng& rng);
 
-} // namespace kke_crowd
+} // namespace khy_crowd

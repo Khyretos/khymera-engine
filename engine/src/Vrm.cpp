@@ -1,8 +1,8 @@
-#include "kke/Vrm.h"
+#include "khy/Vrm.h"
 
 #include "ModelAssetDetail.h"
 #include "CgltfAssets.h"
-#include "kke/CookedFile.h"
+#include "khy/CookedFile.h"
 
 #include <cgltf.h>
 #include <nlohmann/json.hpp>
@@ -19,7 +19,7 @@
 #include <utility>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -401,4 +401,4 @@ void VrmAvatar::pose(const std::vector<glm::mat4>& locals, const std::vector<flo
     }
 }
 
-} // namespace kke
+} // namespace khy

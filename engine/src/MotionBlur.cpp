@@ -1,9 +1,9 @@
-// Credit: see kke/MotionBlur.h.
-#include "kke/MotionBlur.h"
+// Credit: see khy/MotionBlur.h.
+#include "khy/MotionBlur.h"
 
 #include <algorithm>
 
-namespace kke {
+namespace khy {
 
 glm::vec2 motionPrevious(const glm::vec2& uv, float depth, const glm::mat4& reproject) {
     const glm::vec4 prev = reproject * glm::vec4(uv * 2.0f - 1.0f, depth, 1.0f);
@@ -23,4 +23,4 @@ float motionInFront(float nearer, float farther) {
     return std::clamp((farther - nearer) / soft + 0.5f, 0.0f, 1.0f);
 }
 
-} // namespace kke
+} // namespace khy

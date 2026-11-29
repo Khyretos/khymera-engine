@@ -16,8 +16,8 @@ developer account and isn't done by any script here.
   `kk-engine-benchmark-<version>-android-arm64.apk` (the benchmark).
 - **From the latest build** (needs a GitHub login): on the repository's
   **Actions** tab, open **CI**, click the newest run with a green tick,
-  and under **Artifacts** at the bottom download **kke-android-arm64**. It
-  is a zip holding `kke-demos.apk` and `kke-benchmark.apk`: unzip it (the
+  and under **Artifacts** at the bottom download **khy-android-arm64**. It
+  is a zip holding `khy-demos.apk` and `khy-benchmark.apk`: unzip it (the
   phone's Files app can, or unzip on a PC and copy the APK to the phone
   over USB or a cloud drive).
 
@@ -52,7 +52,7 @@ makes private APKs with the art cooked in (below).
 
 ## The benchmark app
 
-Khymera Benchmark runs the same suite as `kke_benchmark` on a PC
+Khymera Benchmark runs the same suite as `khy_benchmark` on a PC
 (docs/BENCHMARKS.md, `tools/benchmarks/suite.yaml`): **Run the benchmark**
 (every demo) or **Quick run**. Every demo runs twice: all of them
 sideways (landscape) first, then all of them upright (portrait); the
@@ -62,14 +62,14 @@ itself for its measured time and closes; a demo that crashes or hangs
 and the next one starts. At the end:
 
 - the results are saved as one file in the app, and a copy goes to
-  `Downloads/KKE Benchmark` (Android 10+);
+  `Downloads/KHY Benchmark` (Android 10+);
 - the phone's share menu opens, so the file can be sent by mail, chat or
   a cloud drive. Nothing is sent by itself. **Send the results** opens
   the menu again.
 
 Step by step:
 
-1. Install `kke-benchmark.apk` (above). It shows up as **Khymera Benchmark**.
+1. Install `khy-benchmark.apk` (above). It shows up as **Khymera Benchmark**.
 2. Plug the phone in or charge it well, close other apps, and open
    Khymera Benchmark.
 3. Tap **Run the benchmark**. The demos open one after another, each
@@ -77,17 +77,17 @@ Step by step:
    run takes about twenty minutes (every demo sideways, then upright). (**Quick run** is shorter, for trying it out.)
 4. When it's done the share menu opens: pick mail, a chat app or a cloud
    drive and send the file to whoever asked for it. Missed it? Tap
-   **Send the results**, or find the file in `Downloads/KKE Benchmark`.
+   **Send the results**, or find the file in `Downloads/KHY Benchmark`.
 
-The file is the same results file `kke_benchmark` writes on a PC
-(`kke-benchmark-<date>_<time>.json`, docs/BENCHMARKS.md): the app runs
-the demos, then `kke_benchmark --collect` (inside the APK) puts their
+The file is the same results file `khy_benchmark` writes on a PC
+(`khy-benchmark-<date>_<time>.json`, docs/BENCHMARKS.md): the app runs
+the demos, then `khy_benchmark --collect` (inside the APK) puts their
 reports and logs together. If that step fails, the run goes out as a zip
 instead: `runs.json` (each demo's status and time), `reports/<id>.json`
 and `logs/<id>.log`.
 
 ```
-python3 build-setup/android/build_apk.py --build build-android-arm64 --benchmark --out dist/android/kke-benchmark.apk
+python3 build-setup/android/build_apk.py --build build-android-arm64 --benchmark --out dist/android/khy-benchmark.apk
 ```
 
 ## Screen orientation
@@ -96,13 +96,13 @@ A game follows the phone as it is turned, upright or sideways, and
 respects the phone's rotation lock: people, and children most of all, turn
 their phones all the time. On a turn the engine makes a new swapchain at
 the new shape and every screen lays itself out again (menus are sized from
-the screen's short side, so they keep their size). `KKE_ORIENTATION=landscape`
+the screen's short side, so they keep their size). `KHY_ORIENTATION=landscape`
 or `=portrait` holds a game one way; the benchmark app uses both to test
 every demo both ways.
 
 To see a phone's layout on a PC, open a game at a phone's shape and with
-the phone settings: `KKE_WINDOW=720x1600 KKE_TARGET=android ./build/bin/games/duel`
-(upright) or `KKE_WINDOW=1600x720` (sideways). Menus (RmlUi) are sized from
+the phone settings: `KHY_WINDOW=720x1600 KHY_TARGET=android ./build/bin/games/duel`
+(upright) or `KHY_WINDOW=1600x720` (sideways). Menus (RmlUi) are sized from
 the screen's short side, and the F1 developer panels (ImGui) from the
 screen's pixel density, so both read the same on a phone as on a PC.
 Both keep to the screen's safe area: clear of the camera notch, the
@@ -128,7 +128,7 @@ an edge (docs/INPUT.md "Phone, PC and console").
 With Docker (nothing else to install):
 
 ```
-docker compose -f build-setup/docker-compose.yml run --rm android      # -> dist/android/kke-demos.apk
+docker compose -f build-setup/docker-compose.yml run --rm android      # -> dist/android/khy-demos.apk
 ```
 
 Or with the Android NDK r29 and SDK command-line tools installed
@@ -137,7 +137,7 @@ Or with the Android NDK r29 and SDK command-line tools installed
 
 ```
 cmake --workflow --preset android-arm64
-python3 build-setup/android/build_apk.py --build build-android-arm64 --out dist/android/kke-demos.apk
+python3 build-setup/android/build_apk.py --build build-android-arm64 --out dist/android/khy-demos.apk
 python3 build-setup/android/build_apk.py --build build-android-arm64 --game climb_race --out dist/android/climb-race.apk
 ```
 
@@ -149,12 +149,12 @@ Install it on a phone plugged in over USB (with USB debugging on) and
 watch its log:
 
 ```
-adb install -r dist/android/kke-demos.apk
-adb logcat -s SDL kke
+adb install -r dist/android/khy-demos.apk
+adb logcat -s SDL khy
 ```
 
-The engine's log (stdout and stderr) goes to logcat with the tag `kke`,
-at each line's own level; with `KKE_LOG_FILE` set it is also written to
+The engine's log (stdout and stderr) goes to logcat with the tag `khy`,
+at each line's own level; with `KHY_LOG_FILE` set it is also written to
 that file (the benchmark app does this per demo).
 
 ## With the Synty art (private builds)
@@ -187,8 +187,8 @@ Making the project key (keep the file and password safe: a lost key means
 nobody can update the installed app):
 
 ```
-keytool -genkeypair -keystore kke-release.keystore -alias kke -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Kreative Kompas"
-base64 -w0 kke-release.keystore   # -> the ANDROID_KEYSTORE_BASE64 secret
+keytool -genkeypair -keystore khy-release.keystore -alias khy -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Kreative Kompas"
+base64 -w0 khy-release.keystore   # -> the ANDROID_KEYSTORE_BASE64 secret
 ```
 
 ## Store builds
@@ -200,7 +200,7 @@ Play Console, with a paid developer account.
 What makes it store-ready:
 
 - **A shipping build**: the `android-arm64-store` preset is
-  `android-arm64` with `KKE_SHIPPING=ON`, so the developer tools (F1
+  `android-arm64` with `KHY_SHIPPING=ON`, so the developer tools (F1
   panels, the Lua console, hot reload, debug switches) are compiled out
   (docs/ANTI_CHEAT.md). `--store` refuses any other build.
 - **One game** that starts straight away (no list of demos), never paid
@@ -226,13 +226,13 @@ It is kept in one place, outside the repository:
 
 | File | What |
 |---|---|
-| `~/.config/kk-engine/android/upload.keystore` | the upload key (PKCS12, alias `kke`), `chmod 600` |
+| `~/.config/kk-engine/android/upload.keystore` | the upload key (PKCS12, alias `khy`), `chmod 600` |
 | `~/.config/kk-engine/android/upload.keystore.password` | its password, made at random, `chmod 600` |
 
 (`$XDG_CONFIG_HOME` instead of `~/.config` when set.) The password is
 never printed and never on a command line: the scripts give it to
 keytool, jarsigner and bundletool through the environment or a private
-file. `$KKE_ANDROID_KEYSTORE` and `$KKE_ANDROID_KEYSTORE_PASSWORD` (or
+file. `$KHY_ANDROID_KEYSTORE` and `$KHY_ANDROID_KEYSTORE_PASSWORD` (or
 `--keystore`) point at another key, for CI. Play keeps the key that signs
 what players install (Play App Signing); this is only the key that
 proves an upload is yours, and a lost one can be reset through Play
@@ -249,18 +249,18 @@ python3 build-setup/android/install_aab.py dist/android/tennis.aab
 
 Bundles need **bundletool** 1.18.3 (Apache-2.0, a Java jar from
 github.com/google/bundletool/releases): put `bundletool-all-1.18.3.jar`
-in `~/.cache/kk-engine/` or point `$KKE_BUNDLETOOL` at it (the Docker
+in `~/.cache/kk-engine/` or point `$KHY_BUNDLETOOL` at it (the Docker
 image has it). The SDK needs `platforms;android-36` and
 `build-tools;36.0.0`.
 
 Before the first upload, decide the **package id** (default
-`com.kreativekompas.kke.<game>`, `--package`): Play never lets an app
+`com.kreativekompas.khy.<game>`, `--package`): Play never lets an app
 change it. The version code is the number of commits, so every later
 build is higher, as Play requires.
 
 ## How it works
 
-- **Games are libraries.** `kke_add_game()` (top-level `CMakeLists.txt`)
+- **Games are libraries.** `khy_add_game()` (top-level `CMakeLists.txt`)
   makes a game an executable on desktops and a shared library on Android.
   Every game uses it instead of `add_executable`, so a new game builds for
   Android with no extra work.
@@ -275,9 +275,9 @@ build is higher, as Play requires.
   with.
 - **Game files are unpacked once.** The build's `bin/` folder (shaders,
   fonts, moods, UI, scripts) is stored in the APK's assets with a list of
-  its files, `kke_bundle.txt`. The engine can't open files inside an APK
+  its files, `khy_bundle.txt`. The engine can't open files inside an APK
   by path, so on the first start after an install or update
-  `kke::platform::bundledFilesDir()` copies them to the app's private
+  `khy::platform::bundledFilesDir()` copies them to the app's private
   storage, which becomes the working directory. Settings and saves are
   written there too and survive updates.
 - **The screen turns.** Games run in landscape either way round. Phones
@@ -294,11 +294,11 @@ build is higher, as Play requires.
 
 FEMFX (the soft and breakable bodies, the tennis ball) is written in x86
 SSE/AVX2 instructions. On arm64 the same code is built on NEON through
-SIMDe (third_party/simde/KKE_VENDORED.md), so the `android-arm64` preset
+SIMDe (third_party/simde/KHY_VENDORED.md), so the `android-arm64` preset
 builds FEMFX, tennis and the physics demo.
 
 What was checked, in an ARM64 emulator (qemu) on a PC, with
-`kke_physics_lab` (fracture, free fall, resting stress, a ball shot at a
+`khy_physics_lab` (fracture, free fall, resting stress, a ball shot at a
 crate, falling rocks):
 
 - nothing exploded or blew up, on any fracture pattern;

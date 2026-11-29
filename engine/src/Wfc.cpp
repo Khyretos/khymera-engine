@@ -1,15 +1,15 @@
-// Wave Function Collapse solver (kke/Wfc.h, docs/WFC.md, task 162).
+// Wave Function Collapse solver (khy/Wfc.h, docs/WFC.md, task 162).
 // Learned from Gumin's WaveFunctionCollapse (2016, MIT) and Boris the
 // Brave's DeBroglie (MIT) and "WFC tips and tricks" (2020); written anew.
-#include "kke/Wfc.h"
-#include "kke/Index.h"
+#include "khy/Wfc.h"
+#include "khy/Index.h"
 
 #include <algorithm>
 #include <bit>
 #include <chrono>
 #include <cmath>
 
-namespace kke::wfc {
+namespace khy::wfc {
 
 // ------------------------------------------------------------------ Topology
 
@@ -220,7 +220,7 @@ Solver::Solver(const Topology& topology, const Rules& rules, Options options)
     }
     m_neighbor.resize(static_cast<size_t>(m_cells) * static_cast<size_t>(m_dirs));
     for (int c = 0; c < m_cells; ++c)
-        for (int d = 0; d < m_dirs; ++d) m_neighbor[kke::toIndex(c * m_dirs + d)] = m_topo.neighbor(c, d);
+        for (int d = 0; d < m_dirs; ++d) m_neighbor[khy::toIndex(c * m_dirs + d)] = m_topo.neighbor(c, d);
     for (int t = 0; t < m_tiles; ++t) // build the lists once, here, not inside a step
         for (int d = 0; d < m_dirs; ++d) (void)m_rules.compatible(d, t);
     m_stats.tries = 1;
@@ -578,4 +578,4 @@ Outcome solve(const Problem& p) {
     return out;
 }
 
-} // namespace kke::wfc
+} // namespace khy::wfc

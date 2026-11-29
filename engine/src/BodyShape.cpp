@@ -1,6 +1,6 @@
 // Learned from (textbook): Ericson 2005, "Real-Time Collision Detection" (Morgan Kaufmann), 5.1.9: closest points of two segments. Idea only, no code taken.
-#include "kke/BodyShape.h"
-#include "kke/Steps.h"
+#include "khy/BodyShape.h"
+#include "khy/Steps.h"
 
 #include <glm/gtc/quaternion.hpp>
 
@@ -9,7 +9,7 @@
 #include <cmath>
 #include <string>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -476,7 +476,7 @@ BodyAvoidResult solveHumanArm(const ModelData& model, Pose& pose, const HumanArm
         consider(prev);
         if (bestDepth > 0.0f) consider(0.0f);
         if (bestDepth > 0.0f)
-            for (const float o : kke::steps<float>(-range, range + 1e-3f, 10.0f)) consider(o);
+            for (const float o : khy::steps<float>(-range, range + 1e-3f, 10.0f)) consider(o);
         return bestDepth;
     };
     const ArmGoal aimed = goal; // after step 1
@@ -669,4 +669,4 @@ BodyAvoidResult solveHumanArm(const ModelData& model, Pose& pose, const HumanArm
     return res;
 }
 
-} // namespace kke
+} // namespace khy

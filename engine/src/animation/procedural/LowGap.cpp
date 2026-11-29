@@ -1,7 +1,7 @@
-// Low gaps: see kke/LowGap.h.
-#include "kke/LowGap.h"
+// Low gaps: see khy/LowGap.h.
+#include "khy/LowGap.h"
 
-#include "kke/ProceduralAnim.h"
+#include "khy/ProceduralAnim.h"
 
 #include <glm/gtc/quaternion.hpp>
 
@@ -9,7 +9,7 @@
 #include <cmath>
 #include <string>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -168,4 +168,4 @@ float duckHead(const ModelData& rig, std::vector<glm::mat4>& modelBones, float m
     return used;
 }
 
-} // namespace kke
+} // namespace khy

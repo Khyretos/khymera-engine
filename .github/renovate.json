@@ -94,10 +94,10 @@
       "extractVersionTemplate": "^v(?<version>\\d+\\.\\d+\\.\\d+)$"
     },
     {
-      "description": "Copies in third_party/: the version written in each KKE_VENDORED.md. The pull request only changes that note; the files are copied by hand.",
+      "description": "Copies in third_party/: the version written in each KHY_VENDORED.md. The pull request only changes that note; the files are copied by hand.",
       "customType": "regex",
       "managerFilePatterns": [
-        "/^third_party/[^/]+/KKE_VENDORED\\.md$/"
+        "/^third_party/[^/]+/KHY_VENDORED\\.md$/"
       ],
       "matchStrings": [
         "github\\.com/(?<depName>[\\w.-]+/[\\w.-]+?)>?,?\\s+(?:at\\s+)?tag\\s+`?(?<currentValue>[^\\s`,]+)",
@@ -110,7 +110,7 @@
       "description": "The SPIRV-Cross copy in third_party/ (same note-only rule)",
       "customType": "regex",
       "managerFilePatterns": [
-        "/^third_party/spirv-cross/README\\.kke$/"
+        "/^third_party/spirv-cross/README\\.khy$/"
       ],
       "matchStrings": [
         "SPIRV-Cross \\(Khronos Group\\), tag (?<currentValue>[^\\s,]+)"
@@ -129,7 +129,7 @@
         "vendored"
       ],
       "prBodyNotes": [
-        "This pull request only changes the version note. Copy the new files into the folder by the recipe in its KKE_VENDORED.md, then build and test."
+        "This pull request only changes the version note. Copy the new files into the folder by the recipe in its KHY_VENDORED.md, then build and test."
       ]
     },
     {
@@ -149,7 +149,7 @@
       ]
     },
     {
-      "description": "The FSR SDK copy: its tags are the SDK's, and an update is a port (see its KKE_VENDORED.md)",
+      "description": "The FSR SDK copy: its tags are the SDK's, and an update is a port (see its KHY_VENDORED.md)",
       "matchPackageNames": [
         "GPUOpen-LibrariesAndSDKs/FidelityFX-SDK"
       ],

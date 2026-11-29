@@ -1,11 +1,11 @@
-#include "kke/server/DirectoryNet.h"
+#include "khy/server/DirectoryNet.h"
 
-#include "kke/net/EnetTransport.h"
-#include "kke/server/ServerConfig.h"
+#include "khy/net/EnetTransport.h"
+#include "khy/server/ServerConfig.h"
 
 #include <enet/enet.h>
 
-namespace kke::server {
+namespace khy::server {
 
 namespace {
 ENetSocket sock(uint64_t s) { return static_cast<ENetSocket>(s); }
@@ -200,4 +200,4 @@ void DirectoryBrowser::update() {
     });
 }
 
-} // namespace kke::server
+} // namespace khy::server

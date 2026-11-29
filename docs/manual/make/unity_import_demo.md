@@ -4,11 +4,11 @@
 
 *Khymera Unity Import Demo* (`demos/unity_import_demo/`). Models and clips are read straight from the FBX files; Unity's import settings become small JSON files.
 
-Run it: `cd build/bin && ./kke demo unity_import`. The page that describes the demo: [unity_import_demo](../../demos/unity_import_demo.md).
+Run it: `cd build/bin && ./khy demo unity_import`. The page that describes the demo: [unity_import_demo](../../demos/unity_import_demo.md).
 
 ## Do this
 
-1. Keep the packs on your own disk (they are never in git); point `KKE_ASSETS_DIR` at them.
+1. Keep the packs on your own disk (they are never in git); point `KHY_ASSETS_DIR` at them.
 2. Run the import tool for a pack; it writes JSON beside each model.
 3. Retarget any clip pack onto your character (`matchBones`, `retargetAnimations`).
 4. What only Unity can run (C# scripts, its shaders) does not come over.

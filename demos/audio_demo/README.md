@@ -25,9 +25,9 @@ There is no screenshot of this demo in `docs/website/static/media/` yet.
 
 ## Run it
 
-The executable is `audio_demo` (`kke_add_game(audio_demo ...)` in
+The executable is `audio_demo` (`khy_add_game(audio_demo ...)` in
 [CMakeLists.txt](CMakeLists.txt), which is `add_executable` on desktop).
-The root `CMakeLists.txt` only adds it when `KKE_ENABLE_JOLT` is on, which
+The root `CMakeLists.txt` only adds it when `KHY_ENABLE_JOLT` is on, which
 is the default, because the walls and floors the sound rays hit are Jolt
 bodies.
 
@@ -35,21 +35,21 @@ bodies.
 cmake --build build --target audio_demo
 cd build/bin
 ./demos/audio_demo
-KKE_SKIP_INTRO=1 ./demos/audio_demo                              # skip the logo intro
-KKE_AUDIO_DEMO_TOUR=1 ./demos/audio_demo                         # visit every station, log what was measured
-KKE_AUDIO_DEMO_TOUR=1 KKE_AUDIO_DEMO_EXIT=1 KKE_AUDIO_RECORD=tour.wav ./demos/audio_demo   # record the tour, then close
+KHY_SKIP_INTRO=1 ./demos/audio_demo                              # skip the logo intro
+KHY_AUDIO_DEMO_TOUR=1 ./demos/audio_demo                         # visit every station, log what was measured
+KHY_AUDIO_DEMO_TOUR=1 KHY_AUDIO_DEMO_EXIT=1 KHY_AUDIO_RECORD=tour.wav ./demos/audio_demo   # record the tour, then close
 ```
 
 | Variable | Effect | Read in |
 |---|---|---|
-| `KKE_AUDIO_DEMO_TOUR=1` | visits every station in turn (7 s each; the hall 9 s, footsteps 10 s, crates 12 s) and logs one line per station | `AudioDemoModule::init` |
-| `KKE_AUDIO_DEMO_EXIT=1` | closes the window when the tour is done | `AudioDemoModule::init` |
-| `KKE_AUDIO_RECORD=file.wav` | saves the whole mix to a WAV when the game closes (any game) | `AudioModule` |
-| `KKE_AUDIO_BINAURAL=1` | starts in the built-in headphone model | `AudioModule` |
-| `KKE_AUDIO_HRTF=1` or `=my_ears.sofa` | starts in Steam Audio's HRTF (only in a Steam Audio build) | `AudioModule` |
-| `KKE_AUDIO=off` | no output device; the mix still runs silently | `AudioModule` |
+| `KHY_AUDIO_DEMO_TOUR=1` | visits every station in turn (7 s each; the hall 9 s, footsteps 10 s, crates 12 s) and logs one line per station | `AudioDemoModule::init` |
+| `KHY_AUDIO_DEMO_EXIT=1` | closes the window when the tour is done | `AudioDemoModule::init` |
+| `KHY_AUDIO_RECORD=file.wav` | saves the whole mix to a WAV when the game closes (any game) | `AudioModule` |
+| `KHY_AUDIO_BINAURAL=1` | starts in the built-in headphone model | `AudioModule` |
+| `KHY_AUDIO_HRTF=1` or `=my_ears.sofa` | starts in Steam Audio's HRTF (only in a Steam Audio build) | `AudioModule` |
+| `KHY_AUDIO=off` | no output device; the mix still runs silently | `AudioModule` |
 
-A build with `-DKKE_ENABLE_STEAM_AUDIO=ON` (off by default; it downloads
+A build with `-DKHY_ENABLE_STEAM_AUDIO=ON` (off by default; it downloads
 the SDK once, x64 Linux and Windows only) adds a "Steam Audio HRTF"
 choice to the panel. See [docs/AUDIO.md](../../docs/AUDIO.md) "Steam Audio".
 
@@ -73,14 +73,14 @@ Every demo uses the same layout, the usual third-person one ([docs/INPUT.md, "De
 | Pause menu (Controls page: rebind, Reset) | Esc | Start |
 | Controls bar big / small | H | - |
 
-The demo hangs its own jobs on the shared actions in [AudioDemoModule.cpp](src/AudioDemoModule.cpp) through `kke::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
+The demo hangs its own jobs on the shared actions in [AudioDemoModule.cpp](src/AudioDemoModule.cpp) through `khy::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
 
 Notes from the code:
 
 - Button names are positions (SDL's `WEST`, `SOUTH`), so on a
   PlayStation pad X is Square and A is Cross. The panel's help line shows
   the glyph of the device you last touched (`{action}` prompts,
-  `kke::ButtonPrompts`).
+  `khy::ButtonPrompts`).
 - The mouse only turns the camera when it is not over the panel
   (`OrbitCameraModule` checks `Application::uiCapturesMouse`).
 
@@ -142,7 +142,7 @@ adds the modules in this order:
 5. `ModelModule` (draws the boxes)
 6. `AudioModule` (mixer, synthesis, rays)
 7. `SoundVisualizerModule`, with `settings.enabled = true`
-8. `kke_audio_demo::AudioDemoModule`, the demo
+8. `khy_audio_demo::AudioDemoModule`, the demo
 9. `DemoPanelModule("Audio demo", Side::Right)`, 370 dp wide
 10. `DebugControlModule`, its panel hidden (`setUiVisible(false)`)
 11. `StatsModule`
@@ -182,9 +182,9 @@ Everything is a box. `AudioDemoModule::box(min, max, material, visible)`
 does two things with one call:
 
 ```cpp
-kke::RigidWorld::BodyDesc d;
-d.shape = kke::RigidWorld::Shape::Box;
-d.motion = kke::RigidWorld::Motion::Static;
+khy::RigidWorld::BodyDesc d;
+d.shape = khy::RigidWorld::Shape::Box;
+d.motion = khy::RigidWorld::Motion::Static;
 d.halfExtents = size * 0.5f;
 d.position = centre;
 d.material = material;
@@ -192,7 +192,7 @@ m_bodies->world().add(d);
 if (visible) m_models->spawn(cubeModel(material), glm::scale(glm::translate(glm::mat4(1.0f), centre), size));
 ```
 
-The `material` is an audio material id (`kke::AudioMaterialTable`: 0
+The `material` is an audio material id (`khy::AudioMaterialTable`: 0
 Default, 1 Stone, 2 Wood, 3 Metal, 4 Glass, 5 Rubber, 6 Dirt, 7
 Plastic). The Jolt body carries it, so any ray the audio casts knows what
 it hit, and any crate that lands on it knows what it landed on. That one
@@ -251,7 +251,7 @@ door.
 ### The listener: turning the camera turns your ears
 
 ```cpp
-kke::Listener l;
+khy::Listener l;
 l.position = m_stations[size_t(m_current)].ears;
 // Where the camera looks, level: turning the view turns your head.
 glm::vec3 f = cam.target - cam.position;
@@ -337,7 +337,7 @@ Then one of four special cases:
 `measure()` runs every frame and reads the mixer back:
 
 ```cpp
-for (const kke::ActiveSound& a : m_audio->mixer().activeSounds()) {
+for (const khy::ActiveSound& a : m_audio->mixer().activeSounds()) {
     const bool first = m_seen.insert(a.id).second;
     if (first) { ++m_measured.sounds; if (a.viaOpening) ++m_measured.throughDoor; }
     m_measured.minTransmission = std::min(m_measured.minTransmission, a.transmission);
@@ -361,7 +361,7 @@ headless and compare the numbers.
 
 ### The panel
 
-The panel is `kke::DemoPanelModule` ([docs/DEMO_PANEL.md](../../docs/DEMO_PANEL.md)),
+The panel is `khy::DemoPanelModule` ([docs/DEMO_PANEL.md](../../docs/DEMO_PANEL.md)),
 drawn with RmlUi. `buildPanel` adds one section. The values stay in the
 demo; the panel reads them every frame and calls a row's callback when
 the player changes it. Some rows worth reading:
@@ -447,16 +447,16 @@ panel).
   tests the real path.
 - **Footsteps find their ground with a ray.** The walker does not know
   which strip it is on; a ray down reads the body's material, the way
-  `kke::CharacterFootsteps` does for animated characters
+  `khy::CharacterFootsteps` does for animated characters
   ([docs/AUDIO.md](../../docs/AUDIO.md) "Footsteps").
 - **The circle station switches to headphone sound for you, and puts it
   back.** Speakers only give left and right, so a sound going behind you
   would not be heard as behind. If you pick a mode yourself in the panel,
   the demo stops restoring (`m_forcedBinaural = false`, with the comment
   "your choice now; leaving the station keeps it").
-- **A scripted tour that logs numbers.** `KKE_AUDIO_DEMO_TOUR` and
-  `KKE_AUDIO_DEMO_EXIT` make the demo usable headless: the commit that
-  added it (bcc4849) pairs it with `KKE_AUDIO_RECORD` so a run can be
+- **A scripted tour that logs numbers.** `KHY_AUDIO_DEMO_TOUR` and
+  `KHY_AUDIO_DEMO_EXIT` make the demo usable headless: the commit that
+  added it (bcc4849) pairs it with `KHY_AUDIO_RECORD` so a run can be
   listened to and its numbers compared.
 - **The panel is RmlUi; the engine's ImGui windows are for developers.**
   Commit 944d596 moved the demo's settings from ImGui onto
@@ -496,20 +496,20 @@ panel).
 
 | Feature | Header / module | Doc |
 |---|---|---|
-| Mixer, voices, spatial modes | `kke/AudioMixer.h`, `kke/modules/AudioModule.h` | [AUDIO.md](../../docs/AUDIO.md) |
-| Impact synthesis, material table | `kke/ImpactSynth.h` | [AUDIO.md](../../docs/AUDIO.md) "Impacts: modal synthesis", "Material ids" |
-| Occlusion and sound through openings | `AudioModule::soundPath`, `kke/RoomAcoustics.h` | [AUDIO.md](../../docs/AUDIO.md) "Occlusion", "Reverb, echoes and openings" |
-| Room reverb, echoes, room tracker | `kke/RoomAcoustics.h` | [AUDIO.md](../../docs/AUDIO.md) "Reverb, echoes and openings" |
-| Footstep sounds | `kke/Footsteps.h`, `AudioModule::playFootstep` | [AUDIO.md](../../docs/AUDIO.md) "Footsteps" |
-| Binaural and Steam Audio HRTF | `AudioModule::setSpatialMode`, `kke/SteamAudioSpatializer.h` | [AUDIO.md](../../docs/AUDIO.md) "Binaural", "Steam Audio" |
+| Mixer, voices, spatial modes | `khy/AudioMixer.h`, `khy/modules/AudioModule.h` | [AUDIO.md](../../docs/AUDIO.md) |
+| Impact synthesis, material table | `khy/ImpactSynth.h` | [AUDIO.md](../../docs/AUDIO.md) "Impacts: modal synthesis", "Material ids" |
+| Occlusion and sound through openings | `AudioModule::soundPath`, `khy/RoomAcoustics.h` | [AUDIO.md](../../docs/AUDIO.md) "Occlusion", "Reverb, echoes and openings" |
+| Room reverb, echoes, room tracker | `khy/RoomAcoustics.h` | [AUDIO.md](../../docs/AUDIO.md) "Reverb, echoes and openings" |
+| Footstep sounds | `khy/Footsteps.h`, `AudioModule::playFootstep` | [AUDIO.md](../../docs/AUDIO.md) "Footsteps" |
+| Binaural and Steam Audio HRTF | `AudioModule::setSpatialMode`, `khy/SteamAudioSpatializer.h` | [AUDIO.md](../../docs/AUDIO.md) "Binaural", "Steam Audio" |
 | Navigation pings | `AudioModule::ping` | [AUDIO.md](../../docs/AUDIO.md) "Accessibility" |
-| WAV recording | `kke/WavFile.h`, `KKE_AUDIO_RECORD` | [AUDIO.md](../../docs/AUDIO.md) |
-| Sound visualizer | `kke/modules/SoundVisualizerModule.h` | [AUDIO.md](../../docs/AUDIO.md) "Accessibility" |
-| Static and dynamic Jolt bodies with a material | `kke/RigidWorld.h`, `kke/modules/RigidBodyModule.h` | [PHYSICS_BRIDGE.md](../../docs/PHYSICS_BRIDGE.md) |
-| Box models built in code | `kke/modules/ModelModule.h` | |
-| Orbit camera with pad controls | `kke/modules/OrbitCameraModule.h` | [DEMO_PANEL.md](../../docs/DEMO_PANEL.md) "A camera for the controller" |
-| Settings panel (RmlUi, pad + keyboard + mouse) | `kke/modules/DemoPanelModule.h` | [DEMO_PANEL.md](../../docs/DEMO_PANEL.md) |
-| Actions and bindings | `kke/modules/InputModule.h` | [INPUT.md](../../docs/INPUT.md) |
+| WAV recording | `khy/WavFile.h`, `KHY_AUDIO_RECORD` | [AUDIO.md](../../docs/AUDIO.md) |
+| Sound visualizer | `khy/modules/SoundVisualizerModule.h` | [AUDIO.md](../../docs/AUDIO.md) "Accessibility" |
+| Static and dynamic Jolt bodies with a material | `khy/RigidWorld.h`, `khy/modules/RigidBodyModule.h` | [PHYSICS_BRIDGE.md](../../docs/PHYSICS_BRIDGE.md) |
+| Box models built in code | `khy/modules/ModelModule.h` | |
+| Orbit camera with pad controls | `khy/modules/OrbitCameraModule.h` | [DEMO_PANEL.md](../../docs/DEMO_PANEL.md) "A camera for the controller" |
+| Settings panel (RmlUi, pad + keyboard + mouse) | `khy/modules/DemoPanelModule.h` | [DEMO_PANEL.md](../../docs/DEMO_PANEL.md) |
+| Actions and bindings | `khy/modules/InputModule.h` | [INPUT.md](../../docs/INPUT.md) |
 | Moods (sky, sun, ambience) | `Application::setMood` | [MOODS.md](../../docs/MOODS.md) |
 
 ## Assets
@@ -525,14 +525,14 @@ the engine's shared `assets/`:
   (`assets/ambience/meadow_day.flac`). A missing ambience file is logged
   as a warning by `AudioModule` and the game runs without it.
 - the Noto Sans fonts for the panel, copied next to the game by
-  `kke_use_ui` in [CMakeLists.txt](CMakeLists.txt).
+  `khy_use_ui` in [CMakeLists.txt](CMakeLists.txt).
 
 ## Make a game like this
 
 1. **Copy the folder.** `cp -r demos/audio_demo games/my_sound_game`,
    rename the target in [CMakeLists.txt](CMakeLists.txt), the namespace
-   `kke_audio_demo`, the module name and the input file name, and add
-   `add_subdirectory(games/my_sound_game)` inside an `if(KKE_ENABLE_JOLT)`
+   `khy_audio_demo`, the module name and the input file name, and add
+   `add_subdirectory(games/my_sound_game)` inside an `if(KHY_ENABLE_JOLT)`
    block in the root `CMakeLists.txt`. (`tools/new_game` makes Lua-only
    games from `games/template`; a Lua game can play impacts with
    `audio.impact(pos, material, intensity)`, see
@@ -550,7 +550,7 @@ the engine's shared `assets/`:
    Call `playImpact` yourself only for things that are not physics (a
    door knock, a UI hit).
 5. **Add footsteps.** For an animated character, use
-   `kke::CharacterFootsteps` rather than the walker's timer
+   `khy::CharacterFootsteps` rather than the walker's timer
    ([docs/AUDIO.md](../../docs/AUDIO.md) "Footsteps").
 6. **Offer headphone sound.** Keep the "Sound for" choice (or the Audio
    panel's Spatial list) so players can pick Binaural or HRTF.
@@ -587,4 +587,4 @@ Pitfalls the code shows:
 | [AudioDemoModule.h](src/AudioDemoModule.h) | The module, `Kind` (the ten stations), `Emitter`, `Station`, `Measured`, `Crate`, `Door` |
 | [AudioDemoModule.cpp](src/AudioDemoModule.cpp) | Box and room builders, the ten stations, the listener, entering a station, emitters, crates, footsteps, circle, pings, measuring, the tour log, controls, the RmlUi panel, folding the ImGui panels |
 | [game.json](game.json) | Marketplace manifest (id, title, description, tags, modules, requirements) |
-| [CMakeLists.txt](CMakeLists.txt) | The executable, the shaders it needs, the manifest copy, `kke_use_ui` for the panel's shaders and fonts |
+| [CMakeLists.txt](CMakeLists.txt) | The executable, the shaders it needs, the manifest copy, `khy_use_ui` for the panel's shaders and fonts |

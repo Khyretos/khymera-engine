@@ -1,4 +1,4 @@
-// GPU particles that need a step each frame (ENG-F11, kke::ParticleEffects;
+// GPU particles that need a step each frame (ENG-F11, khy::ParticleEffects;
 // the CPU copy and the tests' reference is engine/src/ParticleStep.cpp):
 // pulled to their emitter, carried by turbulence, or bouncing off whatever
 // was on screen last frame (its depth). Each particle's record was written
@@ -40,7 +40,7 @@ layout(set = 0, binding = 3) uniform Frame {
     vec4 screen;      // xy = the depth's size
 } frame;
 layout(push_constant) uniform Push {
-    vec4 kindCount; // x = kke::ParticleSim::Kind, y = slots
+    vec4 kindCount; // x = khy::ParticleSim::Kind, y = slots
 } pc;
 
 const int kSmoke = 0;
@@ -48,7 +48,7 @@ const int kSpark = 1;
 const int kGlow = 2;
 const int kFlake = 3;
 
-// kke::particleTurbulence: four travelling waves of curl, divergence free.
+// khy::particleTurbulence: four travelling waves of curl, divergence free.
 const vec3 kWaveK[4] = vec3[4](vec3(0.8, 0.6, 0.0), vec3(0.0, 0.8, 0.6), vec3(0.6, 0.0, -0.8), vec3(-0.48, 0.6, 0.64));
 const vec3 kWaveA[4] = vec3[4](vec3(0.0, 0.0, 1.0), vec3(1.0, 0.0, 0.0), vec3(0.0, 1.0, 0.0), vec3(0.6, 0.0, 0.8));
 const float kWaveSpeed[4] = float[4](0.31, 0.47, 0.23, 0.39);
@@ -68,7 +68,7 @@ vec3 worldAt(ivec2 p) {
     return w.xyz / w.w;
 }
 
-// kke::particleBounce
+// khy::particleBounce
 void bounce(int kind, inout vec3 pos, inout vec3 vel, inout float rest, vec3 surface, vec3 n) {
     pos = surface + n * 0.01;
     float into = dot(vel, n);
@@ -124,7 +124,7 @@ void main() {
     float drag = r.motion.x, rise = r.motion.y, flutter = r.shape.z, floorY = r.shape.w, seed = r.turn.w;
     vec3 wind = frame.wind.xyz;
     if (dt > 0.0 && rest < 0.5) {
-        // kke::particleStep
+        // khy::particleStep
         if (kind == kSmoke || kind == kGlow) {
             vel += (wind - vel) * min(1.0, drag * dt);
             vel.y += rise * dt;

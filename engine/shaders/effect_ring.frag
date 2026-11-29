@@ -1,6 +1,6 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-// Rings (kke::ParticleEffects): an expanding band of light, brightest in
+// Rings (khy::ParticleEffects): an expanding band of light, brightest in
 // the middle of the band, smooth on both edges. A shockwave on the ground,
 // a portal, a pickup's pulse.
 layout(location = 0) in vec3 fragColor;

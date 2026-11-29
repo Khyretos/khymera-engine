@@ -1,7 +1,7 @@
-# The project registry: the hidden `.kke/` folder
+# The project registry: the hidden `.khy/` folder
 
-Every project keeps a small hidden folder, `.kke/`, for the engine, the editor and AI helpers.
-**Git stays the real backup.** `.kke/` is what lets a tool say what a project is, what changed
+Every project keeps a small hidden folder, `.khy/`, for the engine, the editor and AI helpers.
+**Git stays the real backup.** `.khy/` is what lets a tool say what a project is, what changed
 and whether it is healthy, even in a folder that is not under git. Everything in it can be
 deleted; the engine writes it again.
 
@@ -10,11 +10,11 @@ Health tests) and the mouse tests have driven the menu entry.
 
 | File | What | Commit it? |
 |---|---|---|
-| `.kke/project.json` | the project's own UUID, its name, the engine that made it, when | yes |
-| `.kke/history.jsonl` | one JSON object per line: what happened and when | yes |
-| `.kke/health.json`, `health.md` | the last Project Analyzer report | no |
-| `.kke/snapshots/` | copies of small text files, for time travel | no |
-| `.kke/.gitignore` | keeps the two "no" rows out of git | yes |
+| `.khy/project.json` | the project's own UUID, its name, the engine that made it, when | yes |
+| `.khy/history.jsonl` | one JSON object per line: what happened and when | yes |
+| `.khy/health.json`, `health.md` | the last Project Analyzer report | no |
+| `.khy/snapshots/` | copies of small text files, for time travel | no |
+| `.khy/.gitignore` | keeps the two "no" rows out of git | yes |
 
 ## The Project Analyzer
 
@@ -22,9 +22,9 @@ Asks "is this project in good shape?" in plain words.
 
 - Editor: **File > Analyze Project**. Problems go to the Problems panel, the report opens in the
   Code tab.
-- Terminal: `./kke analyze <project>` (a project name, or any folder). `--fix` gives assets and
-  the project their ids; without it nothing is written except the report in `.kke/` (only when the
-  project already has a `.kke/`). `--no-unused` leaves out the "nothing uses this" list.
+- Terminal: `./khy analyze <project>` (a project name, or any folder). `--fix` gives assets and
+  the project their ids; without it nothing is written except the report in `.khy/` (only when the
+  project already has a `.khy/`). `--no-unused` leaves out the "nothing uses this" list.
 - MCP: the same tool, `analyze`. Exit code 0 means no errors and no warnings.
 
 | Code | Meaning |
@@ -53,15 +53,15 @@ Time travel is **best effort and text only** (Lua, JSON, YAML, UI, Markdown, `.m
 each). Models, pictures and sounds are not copied: use git for those.
 
 ```
-./kke history <project>                          the last events
-./kke history <project> --versions scripts/editor_placed.json
-./kke history <project> --restore-file scripts/editor_placed.json --at 2026-11-25T00:12:03Z
-./kke history <project> --lost scripts/editor_placed.json  things the file had and has no more
-./kke history <project> --restore-part scripts/editor_placed.json --pointer /added/Crate_1   bring one back
-./kke history <project> --point "before the big change"    keep every text file now
-./kke history <project> --points                           the kept points
-./kke history <project> --diff 20261125T001203Z            what restoring would change
-./kke history <project> --restore 20261125T001203Z         put changed and missing files back
+./khy history <project>                          the last events
+./khy history <project> --versions scripts/editor_placed.json
+./khy history <project> --restore-file scripts/editor_placed.json --at 2026-11-25T00:12:03Z
+./khy history <project> --lost scripts/editor_placed.json  things the file had and has no more
+./khy history <project> --restore-part scripts/editor_placed.json --pointer /added/Crate_1   bring one back
+./khy history <project> --point "before the big change"    keep every text file now
+./khy history <project> --points                           the kept points
+./khy history <project> --diff 20261125T001203Z            what restoring would change
+./khy history <project> --restore 20261125T001203Z         put changed and missing files back
 ```
 
 Restoring keeps the file as it is now first, so a restore can be undone. Files made since a
@@ -69,10 +69,10 @@ point are never deleted.
 
 ## Code
 
-`kke/ProjectRegistry.h` (project id), `kke/ProjectHistory.h` (events, snapshots, points),
-`kke/ProjectHealth.h` (the analyzer), `tools/registry/main.cpp` (`kke_registry`, what `./kke`
-runs), `tools/agent/kke_agent.py` (`analyze`, `ids`, `history`). The engine's name is in one
-place: `kke/EngineName.h`.
+`khy/ProjectRegistry.h` (project id), `khy/ProjectHistory.h` (events, snapshots, points),
+`khy/ProjectHealth.h` (the analyzer), `tools/registry/main.cpp` (`khy_registry`, what `./khy`
+runs), `tools/agent/khy_agent.py` (`analyze`, `ids`, `history`). The engine's name is in one
+place: `khy/EngineName.h`.
 
 ## The panels
 
@@ -80,16 +80,16 @@ place: `kke/EngineName.h`.
   **Fix ids** and **Open report**. Click a row to open the file on its line (the Code tab).
 - **View > History** shows the versions kept of the open file (each save keeps one), **Keep a version now**, and
   **Restore** per version. A restore is one undo step (Edit > Undo writes the newer text back) and the text the file
-  had is kept first. The panel says that git stays the real backup: `.kke/snapshots/` is not committed.
+  had is kept first. The panel says that git stays the real backup: `.khy/snapshots/` is not committed.
 - The History panel also has **Things this file lost** (a placed model or light the JSON file had in a kept version:
 - **Things this file changed** lists what the file still has but had differently in a kept version (a model that was moved): **Put back as it was** puts just that thing back (its place and settings), the rest stays, and Edit > Undo changes it again. In the version table the whole row is a pick area, but its Restore button takes its own click.
   **Bring back** puts just that one thing back, one undo step) and **Restore points** (**Save a restore point** keeps every
   text file; **Put the project back** restores the files that changed or went missing, one undo step for all of them;
   files made since stay).
-- For pictures and tests: `KKE_EDITOR_RUN=health.open=H030` (what a click on the first H030 does),
+- For pictures and tests: `KHY_EDITOR_RUN=health.open=H030` (what a click on the first H030 does),
   `history.file=scripts/a.lua`, `history.restore=0` (0 is the newest kept version), `history.point=name`,
   `history.restorepoint=0` (0 is the newest point), `history.bringback=0` (the first thing the picked file lost), `health.fixids` (the Fix ids button: one undo step).
-- `kke_registry keep <project> <file> [why]` keeps a version from a terminal.
+- `khy_registry keep <project> <file> [why]` keeps a version from a terminal.
 
 ## Not done yet
 
@@ -100,4 +100,4 @@ place: `kke/EngineName.h`.
 
 ## Never in the program's files
 
-`.kke/` (registry, history, snapshots, health report) and `.meta` files are only made in a project folder of your own. A game folder inside the build tree or the download (what `programsRoot()` finds) is shared by everyone who runs that game, so `ensureInfo`, `keep`, `logEvent`, `takePoint` and Fix ids refuse it (`insideProgramFiles`); to edit a shipped game, copy it to your own folder first. The test `ProjectRegistry.NothingIsWrittenIntoTheProgramsOwnFiles` fails if that changes.
+`.khy/` (registry, history, snapshots, health report) and `.meta` files are only made in a project folder of your own. A game folder inside the build tree or the download (what `programsRoot()` finds) is shared by everyone who runs that game, so `ensureInfo`, `keep`, `logEvent`, `takePoint` and Fix ids refuse it (`insideProgramFiles`); to edit a shipped game, copy it to your own folder first. The test `ProjectRegistry.NothingIsWrittenIntoTheProgramsOwnFiles` fails if that changes.

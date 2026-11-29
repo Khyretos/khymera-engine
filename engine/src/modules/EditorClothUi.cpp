@@ -1,30 +1,30 @@
 // The editor's Cloth panel (phase 3, step 4a, docs/EDITOR.md "The Cloth
 // panel"): every cloth of every physics world a game shows the editor
-// (kke/LiveWatch.h), live. A table with what each one is and how it is doing
+// (khy/LiveWatch.h), live. A table with what each one is and how it is doing
 // (asleep or moving, how many contacts the protection pass pushed apart,
 // crossings it undid, and the vertices that are inside a solid: clipping),
 // and on the right the picked one's fabric, its gravity, wind and back-stop,
 // tuned live (RigidWorld::retuneCloth: the cloth goes on from where it is).
 // The scene view marks its pins, its seams and every vertex inside a solid.
-// Save writes the changes to editor_cloth.json (kke/ClothEdits.h), which the
+// Save writes the changes to editor_cloth.json (khy/ClothEdits.h), which the
 // game lays over each cloth by name from then on, editor open or not.
-#include "kke/modules/EditorModule.h"
+#include "khy/modules/EditorModule.h"
 
 #include "EditorWindows.h"
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/ClothEdits.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/EditorView.h"
-#include "kke/LiveWatch.h"
-#include "kke/Log.h"
-#include "kke/RigidWorld.h"
-#include "kke/RuntimeFolder.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/ClothEdits.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/EditorView.h"
+#include "khy/LiveWatch.h"
+#include "khy/Log.h"
+#include "khy/RigidWorld.h"
+#include "khy/RuntimeFolder.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <glm/glm.hpp>
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -36,7 +36,7 @@
 #include <utility>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 using namespace editor_windows;
@@ -107,9 +107,9 @@ struct ClothViewState {
     bool dragging = false;
     ClothTune dragBefore;
     double lastRetune = 0.0;
-    std::string want; // KKE_EDITOR_CLOTH: show this one (part of its name) once it exists
+    std::string want; // KHY_EDITOR_CLOTH: show this one (part of its name) once it exists
     int wantFrames = 0;
-    // KKE_EDITOR_CLOTH_STEP=soft,stiff,reset,revert,undo,save,marks: one every 90 frames once a cloth is picked (screenshots).
+    // KHY_EDITOR_CLOTH_STEP=soft,stiff,reset,revert,undo,save,marks: one every 90 frames once a cloth is picked (screenshots).
     std::vector<std::string> steps;
     size_t stepNext = 0;
     int stepWait = 0;
@@ -192,11 +192,11 @@ bool EditorModule::saveClothEdits(std::string* message) {
     return ok;
 }
 
-// KKE_EDITOR_CLOTH_STEP: the panel's actions one after another (soft, stiff, reset, revert, undo, save, marks), for the PC job's screenshots.
+// KHY_EDITOR_CLOTH_STEP: the panel's actions one after another (soft, stiff, reset, revert, undo, save, marks), for the PC job's screenshots.
 void EditorModule::clothStep(ClothViewState& c, const std::string& key, const std::string& label, RigidWorld& world, uint32_t id) {
     if (!c.stepsRead) {
         c.stepsRead = true;
-        if (const char* e = dev::env("KKE_EDITOR_CLOTH_STEP"))
+        if (const char* e = dev::env("KHY_EDITOR_CLOTH_STEP"))
             for (size_t a = 0, b; a < std::strlen(e); a = b + 1) {
                 b = std::string(e).find(',', a);
                 if (b == std::string::npos) b = std::strlen(e);
@@ -233,7 +233,7 @@ void EditorModule::clothStep(ClothViewState& c, const std::string& key, const st
     } else if (what == "marks") {
         c.showPins = c.showSeams = c.showClipping = true;
     } else {
-        log::get(name())->warn("KKE_EDITOR_CLOTH_STEP: unknown step '{}' (soft, stiff, reset, revert, undo, save, marks)", what);
+        log::get(name())->warn("KHY_EDITOR_CLOTH_STEP: unknown step '{}' (soft, stiff, reset, revert, undo, save, marks)", what);
     }
 }
 
@@ -248,7 +248,7 @@ void EditorModule::clothPanel() {
     for (const ClothRow& r : rows)
         if (!c.original.count(r.key))
             if (const ClothDesc* d = r.in->clothDesc(r.id)) c.original[r.key] = clothTuneOf(*d);
-    // KKE_EDITOR_CLOTH: pick it once it exists.
+    // KHY_EDITOR_CLOTH: pick it once it exists.
     if (!c.want.empty() && m_openFrames >= 3) {
         for (const ClothRow& r : rows)
             if (c.want == "*" || r.label.find(c.want) != std::string::npos) {
@@ -317,7 +317,7 @@ void EditorModule::clothPanel() {
         const char* heads[] = { "Cloth", "Fabric", "Vertices", "State", "Pushed", "Undone", "Clipping" };
         const char* tips[] = {
             "Its name (ClothDesc::name; edits are saved by it) and the physics world it is in.",
-            "The fabric preset it started from (kke::clothFabric). A tuned one keeps the name.",
+            "The fabric preset it started from (khy::clothFabric). A tuned one keeps the name.",
             "Vertices it is simulated with (the drawn mesh is finer).",
             "Moving, or asleep: settled, so it costs nothing until something touches it or the wind changes.",
             "Contacts the protection pass pushed apart last step: a vertex kept off its own or another cloth's triangles. Many is normal on a "
@@ -457,7 +457,7 @@ void EditorModule::clothPanel() {
     ui::fieldLabel("Protection");
     gui::setNextItemWidth(fs * 8.0f);
     if (gui::combo("##Protection", &prot, kProtection, 3)) world.setClothProtection(id, ClothProtection(prot));
-    ui::explain("Protection", "The engine's clipping protection on this cloth, live (kke::ClothProtection): Full keeps it off itself and other cloth, "
+    ui::explain("Protection", "The engine's clipping protection on this cloth, live (khy::ClothProtection): Full keeps it off itself and other cloth, "
                               "Basic only keeps its thickness and tethers, Off is raw Jolt. A game sets it; it is not saved with the tune.");
 
     // The tune, as sliders. Every change retunes the cloth (at most 10 times a second while dragging) and is one undo step.
@@ -583,4 +583,4 @@ void EditorModule::clothOverlay(gui::DrawList dl, const glm::mat4& viewProj, con
     }
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,5 +1,5 @@
-// The Code tab's checks, tooltips, C++ names and LSP framing (kke/CodeCheck.h, engine/src/modules/EditorLsp.h).
-#include "kke/CodeCheck.h"
+// The Code tab's checks, tooltips, C++ names and LSP framing (khy/CodeCheck.h, engine/src/modules/EditorLsp.h).
+#include "khy/CodeCheck.h"
 
 #include "../engine/src/modules/EditorLsp.h"
 
@@ -12,8 +12,8 @@
 #include <fstream>
 #include <thread>
 
-using namespace kke;
-using namespace kke::code;
+using namespace khy;
+using namespace khy::code;
 
 namespace {
 bool hasCode(const std::vector<Diagnostic>& list, const char* code) {
@@ -77,7 +77,7 @@ TEST(CodeCheck, RcssBraces) {
     EXPECT_TRUE(hasCode(check(Lang::Markup, "}", "a.rcss"), "C002"));
 }
 
-#if KKE_ENABLE_LUA
+#if KHY_ENABLE_LUA
 TEST(CodeCheck, LuaUsesTheChecker) {
     EXPECT_TRUE(check(Lang::Lua, "local x = 1\nprint(x)\n", "a.lua").empty() ||
                 countDiagnostics(check(Lang::Lua, "local x = 1\nprint(x)\n", "a.lua")).errors == 0);
@@ -101,19 +101,19 @@ TEST(CodeCheck, LuaHoverShowsTheEngineFunction) {
 TEST(CodeCheck, CppNamesFromThePublicHeaders) {
     bool anim = false, key = false;
     for (const ApiEntry& e : cppApi()) {
-        if (std::string_view(e.name) == "AnimPlayer" && std::string_view(e.header) == "kke/AnimPlayer.h") anim = true;
-        if (std::string_view(e.signature) == "enum class kke::Key") key = true;
+        if (std::string_view(e.name) == "AnimPlayer" && std::string_view(e.header) == "khy/AnimPlayer.h") anim = true;
+        if (std::string_view(e.signature) == "enum class khy::Key") key = true;
     }
     EXPECT_TRUE(anim);
     EXPECT_TRUE(key);
     size_t start = 0;
-    const auto words = complete(Lang::Cpp, "kke::AnimPl", 11, start);
+    const auto words = complete(Lang::Cpp, "khy::AnimPl", 11, start);
     EXPECT_NE(std::find(words.begin(), words.end(), "AnimPlayer"), words.end());
     EXPECT_EQ(start, 5u); // only the name after "::" is replaced
-    const std::string t = "kke::Key k = kke::Key::Escape;";
+    const std::string t = "khy::Key k = khy::Key::Escape;";
     const std::string tip = hover(Lang::Cpp, t, t.find("Escape"));
-    EXPECT_NE(tip.find("kke::Key::Escape"), std::string::npos) << tip;
-    EXPECT_NE(tip.find("kke/InputKeys.h"), std::string::npos);
+    EXPECT_NE(tip.find("khy::Key::Escape"), std::string::npos) << tip;
+    EXPECT_NE(tip.find("khy/InputKeys.h"), std::string::npos);
 }
 
 TEST(EditorLsp, FramesRoundTrip) {
@@ -158,10 +158,10 @@ TEST(EditorLsp, DiagnosticsCompletionHover) {
 
 // A real clangd, when one is installed: errors arrive for a broken file and completion answers.
 TEST(EditorLsp, ClangdLive) {
-    const std::string clangd = lsp::findProgram("clangd", "KKE_CLANGD");
+    const std::string clangd = lsp::findProgram("clangd", "KHY_CLANGD");
     if (clangd.empty()) GTEST_SKIP() << "clangd is not installed";
     namespace fs = std::filesystem;
-    const fs::path dir = fs::temp_directory_path() / "kke_lsp_test";
+    const fs::path dir = fs::temp_directory_path() / "khy_lsp_test";
     fs::create_directories(dir);
     const fs::path file = dir / "a.cpp";
     const std::string text = "struct Player { void jump(); void jog(); };\nint main() { Player p; p.j; undefinedThing(); }\n";
@@ -191,24 +191,24 @@ TEST(EditorLsp, ClangdLive) {
 TEST(Lsp, AnswersTheServersSettingsQuestionBySection) {
     const std::string settings = R"({"Lua":{"workspace":{"library":["/repo/engine/api/lua"]}}})";
     const std::string asked = R"({"items":[{"section":"Lua"},{"section":"files.associations"},{"scopeUri":"file:///x"}]})";
-    const std::string reply = kke::lsp::configurationResult(settings, asked);
+    const std::string reply = khy::lsp::configurationResult(settings, asked);
     EXPECT_EQ(reply, R"([{"workspace":{"library":["/repo/engine/api/lua"]}},null,null])");
-    EXPECT_EQ(kke::lsp::configurationResult("{}", R"({"items":[{"section":"Lua"}]})"), "[null]");
+    EXPECT_EQ(khy::lsp::configurationResult("{}", R"({"items":[{"section":"Lua"}]})"), "[null]");
 }
 
 // A real lua-language-server, when one is installed: with the engine's API as its library (the settings the Code tab
 // sends), an unknown name is flagged and the engine's own (physics, Vec) are not.
 TEST(EditorLsp, LuaLanguageServerLive) {
-    const std::string luals = lsp::findProgram("lua-language-server", "KKE_LUA_LS");
+    const std::string luals = lsp::findProgram("lua-language-server", "KHY_LUA_LS");
     if (luals.empty()) GTEST_SKIP() << "lua-language-server is not installed";
     namespace fs = std::filesystem;
-    const fs::path dir = fs::temp_directory_path() / "kke_luals_test";
+    const fs::path dir = fs::temp_directory_path() / "khy_luals_test";
     fs::create_directories(dir);
     const fs::path file = dir / "a.lua";
     const std::string text = "local crate = physics.box(Vec(0, 2, 0))\nundefinedThing(crate)\n";
     std::ofstream(file) << text;
     lsp::Client c;
-    const std::string library = (fs::path(KKE_SOURCE_DIR) / "engine" / "api" / "lua").generic_string(); // forward slashes: no JSON escapes
+    const std::string library = (fs::path(KHY_SOURCE_DIR) / "engine" / "api" / "lua").generic_string(); // forward slashes: no JSON escapes
     c.setSettings(R"({"Lua":{"workspace":{"checkThirdParty":false,"library":[")" + library + R"("]}}})");
     ASSERT_TRUE(c.start("lua-language-server", luals, {}, dir.string())) << c.status();
     c.open(file.string(), "lua", text);
@@ -244,22 +244,22 @@ TEST(EditorLsp, LuaLanguageServerLive) {
 // clangd's database is found in any build*/ folder, not only build/ (the PC builds in build-release), newest first.
 TEST(Lsp, FindsTheCompileDatabaseInAnyBuildFolder) {
     namespace fs = std::filesystem;
-    const fs::path root = fs::temp_directory_path() / "kke_lsp_compile_db";
+    const fs::path root = fs::temp_directory_path() / "khy_lsp_compile_db";
     fs::remove_all(root);
     fs::create_directories(root / "build");
-    EXPECT_EQ(kke::lsp::compileDatabaseDir(root.string()), "");
+    EXPECT_EQ(khy::lsp::compileDatabaseDir(root.string()), "");
     fs::create_directories(root / "build-release");
     std::ofstream(root / "build-release" / "compile_commands.json") << "[]";
-    EXPECT_EQ(kke::lsp::compileDatabaseDir(root.string()), (root / "build-release").string());
+    EXPECT_EQ(khy::lsp::compileDatabaseDir(root.string()), (root / "build-release").string());
     std::ofstream(root / "compile_commands.json") << "[]";
-    EXPECT_EQ(kke::lsp::compileDatabaseDir(root.string()), root.string()); // the folder's own comes first
+    EXPECT_EQ(khy::lsp::compileDatabaseDir(root.string()), root.string()); // the folder's own comes first
     fs::remove_all(root);
 }
 
-// kke check FILE (checkFile): every kind of file the built-in checker knows, with nothing installed.
+// khy check FILE (checkFile): every kind of file the built-in checker knows, with nothing installed.
 namespace {
 std::filesystem::path scratch(const char* name, const std::string& text) {
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "kke_check_file_test";
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_check_file_test";
     std::filesystem::create_directories(dir);
     const std::filesystem::path p = dir / name;
     std::ofstream(p, std::ios::binary) << text;
@@ -280,7 +280,7 @@ TEST(CheckFile, JsonLinesAndGameJson) {
     const auto lines = checkFile(scratch("bad.jsonl", "{\"a\":1}\n{nope\n"));
     ASSERT_EQ(lines.size(), 1u);
     EXPECT_EQ(lines[0].range.line, 2);
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "kke_check_file_test" / "proj";
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_check_file_test" / "proj";
     std::filesystem::create_directories(dir);
     std::ofstream(dir / "game.json") << R"({"id":"local.x","title":"X","modules":["Scripts", 3]})";
     EXPECT_TRUE(hasCode(checkFile(dir / "game.json"), "G004"));
@@ -295,7 +295,7 @@ TEST(CheckFile, DatabasesAndMissingFiles) {
 
 // Task 236: C++ and SQL are checked too, with nothing to install.
 TEST(CodeCheck, CppBracketsStringsAndLibraries) {
-    const char* good = "#include \"kke/Game.h\"\n#define WRAP(x) { x\nint n = 1'000'000; char q = '}';\n"
+    const char* good = "#include \"khy/Game.h\"\n#define WRAP(x) { x\nint n = 1'000'000; char q = '}';\n"
                        "const char* r = R\"x(a ) } \" (\n)x\"; // a } in a comment\n/* ( */ void f() { if (n) { g(\"}\"); } }\n";
     EXPECT_TRUE(check(Lang::Cpp, good, "games/demo/src/a.cpp").empty());
     const auto wrong = check(Lang::Cpp, "void f() {\n  g(1];\n}\n", "games/demo/src/a.cpp");

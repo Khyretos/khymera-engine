@@ -1,6 +1,6 @@
 #include "VulkanPipelineState.h"
 
-namespace kke::rhi::vulkan {
+namespace khy::rhi::vulkan {
 
 VkPrimitiveTopology topology(rhi::Topology t) {
     switch (t) {
@@ -78,4 +78,4 @@ std::vector<VkDynamicState> dynamicStates(const GraphicsPipelineDesc& desc) {
     return states;
 }
 
-} // namespace kke::rhi::vulkan
+} // namespace khy::rhi::vulkan

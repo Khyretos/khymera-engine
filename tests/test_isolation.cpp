@@ -1,11 +1,11 @@
 #include <gtest/gtest.h>
 
-#include "kke/AssetCatalog.h"
-#include "kke/CookedFile.h"
-#include "kke/Isolation.h"
-#include "kke/RuntimeFolder.h"
-#include "kke/UiPages.h"
-#include "kke/ScriptVM.h"
+#include "khy/AssetCatalog.h"
+#include "khy/CookedFile.h"
+#include "khy/Isolation.h"
+#include "khy/RuntimeFolder.h"
+#include "khy/UiPages.h"
+#include "khy/ScriptVM.h"
 
 #include <filesystem>
 #include <fstream>
@@ -15,13 +15,13 @@
 #include <system_error>
 
 namespace fs = std::filesystem;
-using namespace kke;
+using namespace khy;
 
 namespace {
 struct Folders {
     fs::path root, project, outside;
     Folders() {
-        root = fs::temp_directory_path() / "kke_isolation_test";
+        root = fs::temp_directory_path() / "khy_isolation_test";
         fs::remove_all(root);
         project = root / "game";
         outside = root / "shared";
@@ -154,7 +154,7 @@ TEST(Isolation, AnExportedGamesPacksAreInItsRuntimeFolder) {
 // R7: the editor writes only into the open project. The b47 sweep found the Dependencies window saving into the
 // program's own samples/dungeon-broken.json; its Save now goes through saveTarget, which refuses every path outside.
 TEST(IsolationWrites, SaveTargetRefusesEveryPathOutsideTheProject) {
-    const fs::path root = fs::temp_directory_path() / "kke_iso_writes";
+    const fs::path root = fs::temp_directory_path() / "khy_iso_writes";
     const fs::path project = root / "my_game";
     const fs::path program = root / "bin";
     std::string why;
@@ -172,7 +172,7 @@ TEST(IsolationWrites, SaveTargetRefusesEveryPathOutsideTheProject) {
 }
 
 TEST(IsolationWrites, ASampleOpenedFromOutsideIsSavedAsACopyInTheProject) {
-    const fs::path root = fs::temp_directory_path() / "kke_iso_writes";
+    const fs::path root = fs::temp_directory_path() / "khy_iso_writes";
     const fs::path project = root / "my_game";
     const fs::path sample = root / "bin" / "samples" / "dungeon-broken.json";
     const fs::path copy = isolation::saveCopyIn(project, "dependencies", sample);
@@ -184,18 +184,18 @@ TEST(IsolationWrites, ASampleOpenedFromOutsideIsSavedAsACopyInTheProject) {
 
 // The write guard (R7): armed, a write lands only in the project or the user's own folders; the program's folder is refused.
 TEST(IsolationWrites, TheArmedGuardRefusesTheProgramsFolder) {
-    const fs::path root = fs::temp_directory_path() / "kke_iso_guard";
+    const fs::path root = fs::temp_directory_path() / "khy_iso_guard";
     fs::remove_all(root);
     const fs::path project = root / "my_game";
     // Like build/bin: not the temp folder. When the tests run from inside the temp folder (a build on a RAM disk under /tmp, as the
     // cloud sessions do), that folder is allowed by design and says nothing, so the stand-in program folder goes to the filesystem's
     // root instead; the guard refuses it before anything is written (a failing guard would show as the extra "exists" failures).
-    fs::path program = fs::current_path() / "kke_iso_guard_program";
+    fs::path program = fs::current_path() / "khy_iso_guard_program";
     {
         std::error_code tec;
         const fs::path tmp = fs::weakly_canonical(fs::temp_directory_path(), tec), here = fs::weakly_canonical(program, tec);
         const std::string t = tmp.generic_string(), h = here.generic_string();
-        if (h.compare(0, t.size(), t) == 0) program = fs::current_path().root_path() / "kke_iso_guard_program";
+        if (h.compare(0, t.size(), t) == 0) program = fs::current_path().root_path() / "khy_iso_guard_program";
     }
     fs::create_directories(project);
     isolation::unguardWrites();
@@ -222,7 +222,7 @@ TEST(IsolationWrites, TheArmedGuardRefusesTheProgramsFolder) {
     EXPECT_NE(why.find("outside the project"), std::string::npos) << why;
     EXPECT_FALSE(isolation::refusedWrites().empty());
     // The temp folder is the user's own (dumps, renders made by tools); a folder named on the command line is allowed.
-    EXPECT_TRUE(isolation::checkWrite(fs::temp_directory_path() / "kke_dump.txt"));
+    EXPECT_TRUE(isolation::checkWrite(fs::temp_directory_path() / "khy_dump.txt"));
     isolation::allowWritesIn(program / "shots");
     EXPECT_TRUE(isolation::checkWrite(program / "shots" / "a.png"));
     EXPECT_FALSE(isolation::checkWrite(program / "a.png"));
@@ -237,7 +237,7 @@ TEST(IsolationWrites, TheArmedGuardRefusesTheProgramsFolder) {
 // writing, rename, copy or create_directories in them. A line that writes into the user's own folders on purpose says
 // "R7 allowed". A new raw writer in one of these files fails here.
 TEST(IsolationWrites, NoRawWritersInTheEditor) {
-    const fs::path src = fs::path(KKE_SOURCE_DIR) / "engine" / "src";
+    const fs::path src = fs::path(KHY_SOURCE_DIR) / "engine" / "src";
     std::vector<fs::path> files;
     for (const auto& e : fs::directory_iterator(src / "modules")) {
         const std::string n = e.path().filename().string();
@@ -269,17 +269,17 @@ TEST(IsolationWrites, NoRawWritersInTheEditor) {
     }
     std::string list;
     for (const std::string& s : found) list += "\n  " + s;
-    EXPECT_TRUE(found.empty()) << "write through kke::isolation (ofstream, makeFolders, checkWrite):" << list;
+    EXPECT_TRUE(found.empty()) << "write through khy::isolation (ofstream, makeFolders, checkWrite):" << list;
 }
 
 // R7, reads: a game or demo that opens a file the guard cannot see leaks without the audit noticing. In games/ and demos/ every
-// read goes through kke::isolation::ifstream (or the asset catalog), and no asset-folder setting is read straight from the
-// environment unless the program is isolated (kke::isolatedProject). A line that reads the player's own file, a file named
+// read goes through khy::isolation::ifstream (or the asset catalog), and no asset-folder setting is read straight from the
+// environment unless the program is isolated (khy::isolatedProject). A line that reads the player's own file, a file named
 // on the command line or the owner's own Unity packs on purpose says "R7 allowed" and why. A new raw reader fails here.
 TEST(Isolation, NoRawReadersOrOpenSettingsInGamesAndDemos) {
-    const fs::path root = fs::path(KKE_SOURCE_DIR);
+    const fs::path root = fs::path(KHY_SOURCE_DIR);
     const std::regex rawRead(R"(std::ifstream|fopen\s*\([^;]*"r)");
-    const std::regex setting(R"re(getenv\("KKE_(ASSETS|ANIMATIONS|SYNTY|MIXAMO|UNITY|UNITY_STORE|SPRITES|SOUNDS|KITS|ASSET)_(DIR|ROOT)"\))re");
+    const std::regex setting(R"re(getenv\("KHY_(ASSETS|ANIMATIONS|SYNTY|MIXAMO|UNITY|UNITY_STORE|SPRITES|SOUNDS|KITS|ASSET)_(DIR|ROOT)"\))re");
     size_t looked = 0;
     std::vector<std::string> found;
     for (const char* top : { "games", "demos" })
@@ -298,7 +298,7 @@ TEST(Isolation, NoRawReadersOrOpenSettingsInGamesAndDemos) {
                 const bool raw = std::regex_search(code, rawRead);
                 const bool open = std::regex_search(code, setting) && code.find("isolatedProject") == std::string::npos;
                 if (raw || open)
-                    found.push_back(fs::relative(e.path(), root).generic_string() + ":" + std::to_string(n) + (raw ? ": a raw read, use kke::isolation::ifstream: " : ": an asset setting read while isolated: ") + line);
+                    found.push_back(fs::relative(e.path(), root).generic_string() + ":" + std::to_string(n) + (raw ? ": a raw read, use khy::isolation::ifstream: " : ": an asset setting read while isolated: ") + line);
             }
         }
     ASSERT_GT(looked, 100u);

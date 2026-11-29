@@ -3,7 +3,7 @@ module: ScriptModule
 tip: Multiplayer - messages, calls the server answers, synced tables, groups (rooms).
 doc: |
   Networking for scripts (docs/NETWORKING.md, docs/SCRIPTING.md "Online"). Scripts whose file
-  starts with sv_ run where the game's truth is kept (the host, or kke_server); the others run on
+  starts with sv_ run where the game's truth is kept (the host, or khy_server); the others run on
   every player's machine. net.send passes messages (the NetMessage hook gets them), net.call asks
   the server and gets exactly one answer later, synced tables share state everyone watches, and
   groups split one server into rooms. Messages are plain values, about 400 bytes encoded. The
@@ -12,7 +12,7 @@ page: docs/SCRIPTING.md
 functions:
 - name: role
   tip: How this machine plays - "offline", "host", "client" or "server".
-  doc: '"server" in a dedicated kke_server.'
+  doc: '"server" in a dedicated khy_server.'
   params: []
   returns: [{name: role, type: string, doc: "\"offline\", \"host\", \"client\" or \"server\""}]
 - name: isServer
@@ -68,7 +68,7 @@ functions:
   tip: Answers net.call by name (in an sv_ script); nil removes the handler.
   doc: |
     fn(data, from) returns the answer, or nil and why. When it refuses or fails, what it sent,
-    saved and changed in synced tables is undone (on kke_server also spawns, kicks and scores).
+    saved and changed in synced tables is undone (on khy_server also spawns, kicks and scores).
     One handler per name.
   params:
   - {name: name, type: string, doc: "The call's name"}

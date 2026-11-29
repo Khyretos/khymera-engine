@@ -1,15 +1,15 @@
-#include "kke/UiPages.h"
-#include "kke/Isolation.h"
+#include "khy/UiPages.h"
+#include "khy/Isolation.h"
 
-#include "kke/DevTools.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/DevTools.h"
+#include "khy/RuntimeFolder.h"
 
 #include <filesystem>
 #include <fstream>
 #include <sstream>
 #include <system_error>
 
-namespace kke::uipages {
+namespace khy::uipages {
 
 std::string sourcePath(std::string_view name) {
     if constexpr (!dev::kEnabled) return {};
@@ -35,4 +35,4 @@ std::string text(std::string_view name) {
     return built ? std::string(built) : std::string();
 }
 
-} // namespace kke::uipages
+} // namespace khy::uipages

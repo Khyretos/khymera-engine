@@ -1,7 +1,7 @@
-// Credit: see kke/storage/ValkeyStore.h.
-#include "kke/storage/ValkeyStore.h"
+// Credit: see khy/storage/ValkeyStore.h.
+#include "khy/storage/ValkeyStore.h"
 
-#include "kke/storage/MemoryStore.h"
+#include "khy/storage/MemoryStore.h"
 
 #include <hiredis.h>
 
@@ -9,7 +9,7 @@
 #include <limits>
 #include <memory>
 
-namespace kke::storage {
+namespace khy::storage {
 
 namespace {
 struct FreeReply {
@@ -18,8 +18,8 @@ struct FreeReply {
     }
 };
 using Reply = std::unique_ptr<redisReply, FreeReply>;
-std::string hashKey(const std::string& c) { return "kke:v:" + c; }
-std::string indexKey(const std::string& c) { return "kke:k:" + c; }
+std::string hashKey(const std::string& c) { return "khy:v:" + c; }
+std::string indexKey(const std::string& c) { return "khy:k:" + c; }
 } // namespace
 
 ValkeyStore::~ValkeyStore() { close(); }
@@ -274,4 +274,4 @@ bool ValkeyStore::transaction(const std::function<bool()>& fn) {
     return e != nullptr;
 }
 
-} // namespace kke::storage
+} // namespace khy::storage

@@ -1,4 +1,4 @@
-#include "kke/StairGait.h"
+#include "khy/StairGait.h"
 
 #include <gtest/gtest.h>
 
@@ -6,14 +6,14 @@
 #include <cmath>
 #include <vector>
 
-// kke::StairGait (task 122i) on walk_demo's stairs: nine steps of 0.2 m, 0.4 m deep,
+// khy::StairGait (task 122i) on walk_demo's stairs: nine steps of 0.2 m, 0.4 m deep,
 // from z = -12 going -z. The feet go tread by tread, one foot at a time; they pass each
 // other at a walk, meet on each tread when slow, skip a tread at a run; no sole goes into
 // a riser; the gait hands the feet back to the clip on the floors at the ends.
 
 namespace {
 
-using kke::StairGait;
+using khy::StairGait;
 
 // The flight walked (walk_demo's unless a test sets another; Flight restores it).
 float kZ0 = -12.0f, kDepth = 0.4f, kRise = 0.2f;

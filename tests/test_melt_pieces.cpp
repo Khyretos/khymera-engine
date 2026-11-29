@@ -1,10 +1,10 @@
-// kke::MeltPieces: what breaks off a melting block falls, tips and breaks
-// up as a rigid body (and kke::MeltVolume's pose, which moves it).
-#include "kke/MeltPieces.h"
-#include "kke/Steps.h"
-#include "kke/MeltVolume.h"
-#include "kke/ParticleFluid.h"
-#include "kke/RigidWorld.h"
+// khy::MeltPieces: what breaks off a melting block falls, tips and breaks
+// up as a rigid body (and khy::MeltVolume's pose, which moves it).
+#include "khy/MeltPieces.h"
+#include "khy/Steps.h"
+#include "khy/MeltVolume.h"
+#include "khy/ParticleFluid.h"
+#include "khy/RigidWorld.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <gtest/gtest.h>
@@ -17,24 +17,24 @@
 
 namespace {
 
-kke::RigidWorld::Settings single() {
-    kke::RigidWorld::Settings s;
+khy::RigidWorld::Settings single() {
+    khy::RigidWorld::Settings s;
     s.threads = 0;
     return s;
 }
 
-void ground(kke::RigidWorld& w) {
-    kke::RigidWorld::BodyDesc g;
-    g.shape = kke::RigidWorld::Shape::Box;
-    g.motion = kke::RigidWorld::Motion::Static;
+void ground(khy::RigidWorld& w) {
+    khy::RigidWorld::BodyDesc g;
+    g.shape = khy::RigidWorld::Shape::Box;
+    g.motion = khy::RigidWorld::Motion::Static;
     g.halfExtents = glm::vec3(5.0f, 0.5f, 5.0f);
     g.position = glm::vec3(0.0f, -0.5f, 0.0f);
     w.add(g);
 }
 
 // A 60 cm grid of 2.5 cm voxels on the ground, ice that weakens over its last 4 degrees.
-kke::MeltVolume block() {
-    kke::MeltVolume v(glm::ivec3(24), glm::vec3(-0.3f, 0.0f, -0.3f), 0.025f);
+khy::MeltVolume block() {
+    khy::MeltVolume v(glm::ivec3(24), glm::vec3(-0.3f, 0.0f, -0.3f), 0.025f);
     v.material().meltingPoint = 0.0f;
     v.material().weakening = 4.0f;
     v.material().carriesWeight = false; // these tests cut it themselves
@@ -42,12 +42,12 @@ kke::MeltVolume block() {
 }
 
 struct Scene {
-    kke::RigidWorld world{ single() };
-    kke::MeltVolume vol = block();
-    kke::MeltPieces pieces{ world, vol };
+    khy::RigidWorld world{ single() };
+    khy::MeltVolume vol = block();
+    khy::MeltPieces pieces{ world, vol };
     Scene() { ground(world); }
     void run(float seconds) {
-        for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, seconds, 1.0f / 60.0f)) {
+        for ([[maybe_unused]] const float t : khy::stepsBelow<float>(0.0f, seconds, 1.0f / 60.0f)) {
             vol.collapse(1.0f / 60.0f);
             pieces.step(1.0f / 60.0f, nullptr);
             world.step(1.0f / 60.0f);
@@ -64,7 +64,7 @@ float tiltDegrees(const glm::mat4& m) {
 } // namespace
 
 TEST(MeltPieces, AMovedVolumeAnswersWhereItIsNow) {
-    kke::MeltVolume v = block();
+    khy::MeltVolume v = block();
     v.fillBox(glm::vec3(-0.1f, 0.0f, -0.05f), glm::vec3(0.1f, 0.1f, 0.05f), -5.0f);
     // Turned a quarter round y and moved a metre along x.
     const glm::mat4 pose = glm::rotate(glm::translate(glm::mat4(1.0f), glm::vec3(1, 0, 0)), glm::radians(90.0f), glm::vec3(0, 1, 0));
@@ -81,12 +81,12 @@ TEST(MeltPieces, AMovedVolumeAnswersWhereItIsNow) {
 }
 
 TEST(MeltPieces, HotLiquidMeltsAPieceWhereverItLies) {
-    kke::ParticleFluid::Params fp;
+    khy::ParticleFluid::Params fp;
     fp.radius = 0.03f;
     fp.boundsMin = glm::vec3(-3.0f);
     fp.boundsMax = glm::vec3(3.0f);
-    kke::ParticleFluid fluid(fp, 200);
-    kke::MeltVolume v = block();
+    khy::ParticleFluid fluid(fp, 200);
+    khy::MeltVolume v = block();
     v.fillBox(glm::vec3(-0.1f, 0.0f, -0.1f), glm::vec3(0.1f, 0.1f, 0.1f), -5.0f);
     v.setPose(glm::translate(glm::mat4(1.0f), glm::vec3(1.0f, 0.0f, 0.0f)));
     // Lava resting on its top, where it is now (a metre over).

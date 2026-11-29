@@ -6,7 +6,7 @@
 // impact, bigger ones out at the edges). Each cell becomes a prism, a Jolt
 // convex hull that falls. Pure geometry, unit-tested in tests/test_party.cpp.
 
-#include "kke/Mesh.h"
+#include "khy/Mesh.h"
 
 #include <glm/glm.hpp>
 
@@ -47,6 +47,6 @@ std::vector<Polygon2> shatterPolygon(const Polygon2& outline, const glm::vec2& i
 // pieces still in place). `material` goes in every vertex's uv (glow for
 // opaque parts, density/milkiness for translucent glass).
 void shardPrism(const Polygon2& cell, const glm::vec2& c, float halfThick, const glm::vec3& top, const glm::vec3& side, std::vector<glm::vec3>& hull,
-                std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, float shrink = 0.0f, const glm::vec2& material = glm::vec2(0.0f));
+                std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx, float shrink = 0.0f, const glm::vec2& material = glm::vec2(0.0f));
 
 } // namespace party

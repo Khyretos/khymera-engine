@@ -1,9 +1,9 @@
-#include "kke/Level.h"
-#include "kke/Isolation.h"
-#include "kke/ModelAsset.h"
-#include "kke/Text.h"
-#include "kke/Uuid.h"
-#include "kke/Parse.h"
+#include "khy/Level.h"
+#include "khy/Isolation.h"
+#include "khy/ModelAsset.h"
+#include "khy/Text.h"
+#include "khy/Uuid.h"
+#include "khy/Parse.h"
 
 #include <cctype>
 #include <glm/glm.hpp>
@@ -20,7 +20,7 @@
 #include <system_error>
 #include <unordered_map>
 
-namespace kke {
+namespace khy {
 
 using nlohmann::json;
 
@@ -269,17 +269,17 @@ bool Level::load(const std::string& file, std::string* error) {
 
 bool Level::save(const std::string& file, std::string* error) const {
     std::error_code ec;
-    if (const auto parent = std::filesystem::path(file).parent_path(); !parent.empty()) kke::isolation::makeFolders(parent, ec);
+    if (const auto parent = std::filesystem::path(file).parent_path(); !parent.empty()) khy::isolation::makeFolders(parent, ec);
     const std::string temp = file + ".tmp";
     {
-        kke::isolation::ofstream out(temp, std::ios::binary | std::ios::trunc);
+        khy::isolation::ofstream out(temp, std::ios::binary | std::ios::trunc);
         out << toJson();
         if (!out) {
             if (error) *error = temp + ": can't write";
             return false;
         }
     }
-    kke::isolation::rename(temp, file, ec);
+    khy::isolation::rename(temp, file, ec);
     if (ec) {
         if (error) *error = file + ": " + ec.message();
         return false;
@@ -654,7 +654,7 @@ std::vector<LevelProblem> levelProblems(const Level& level, float cell) {
         }
         if (level.grid > 0.0f) {
             const glm::vec3 lo = b.position - b.size * 0.5f, s = snapToGrid(lo, level.grid);
-            if (b.yaw == 0.0f && glm::distance(lo, s) > 0.001f) add(K::Info, nameOf(i) + " is off the " + kke::floatText(level.grid).substr(0, 4) + " m grid (gaps and overlaps can follow).", int(i));
+            if (b.yaw == 0.0f && glm::distance(lo, s) > 0.001f) add(K::Info, nameOf(i) + " is off the " + khy::floatText(level.grid).substr(0, 4) + " m grid (gaps and overlaps can follow).", int(i));
         }
     }
     int start = -1;
@@ -681,7 +681,7 @@ std::vector<LevelProblem> levelProblems(const Level& level, float cell) {
         hi = glm::max(hi, sp) + glm::vec3(cell * 2.0f);
         const glm::ivec3 n = glm::max(glm::ivec3(glm::ceil((hi - lo) / cell)), glm::ivec3(3));
         if (double(n.x) * n.y * n.z > 4.0e6) {
-            add(K::Info, "The level is too big to check for leaks on a " + kke::floatText(cell).substr(0, 4) + " m grid.");
+            add(K::Info, "The level is too big to check for leaks on a " + khy::floatText(cell).substr(0, 4) + " m grid.");
         } else {
             auto centre = [&](const glm::ivec3& c) { return lo + (glm::vec3(c) + 0.5f) * cell; };
             auto solid = [&](const glm::ivec3& c) { return levelSolidAt(level, centre(c)); };
@@ -883,7 +883,7 @@ bool importMap(const std::string& text, Level& out, std::string* error, std::vec
                 is >> o.x >> o.y >> o.z;
                 e.position = toLevel(o);
             }
-            if (props.count("angle")) e.yaw = kke::toFloat(props["angle"].c_str());
+            if (props.count("angle")) e.yaw = khy::toFloat(props["angle"].c_str());
             for (const auto& [k, v] : props)
                 if (k != "classname" && k != "origin" && k != "angle") e.props[k] = v;
             level.entities.push_back(std::move(e));
@@ -897,4 +897,4 @@ bool importMap(const std::string& text, Level& out, std::string* error, std::vec
     return true;
 }
 
-} // namespace kke
+} // namespace khy

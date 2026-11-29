@@ -1,11 +1,11 @@
-#include "kke/AssetWarnings.h"
+#include "khy/AssetWarnings.h"
 
-#include "kke/Log.h"
+#include "khy/Log.h"
 
 #include <algorithm>
 #include <mutex>
 
-namespace kke::assetwarn {
+namespace khy::assetwarn {
 
 namespace {
 std::mutex& lock() {
@@ -51,4 +51,4 @@ std::string bannerText() {
     return out;
 }
 
-} // namespace kke::assetwarn
+} // namespace khy::assetwarn

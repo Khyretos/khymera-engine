@@ -3,7 +3,7 @@
 // "Spawned objects").
 //
 //   Host     an sv_ script's body, breakable box or ball is described
-//            (kke/net/ScriptSpawns.h) and handed to NetModule::spawn;
+//            (khy/net/ScriptSpawns.h) and handed to NetModule::spawn;
 //            bodies then travel in snapshots, breakables send their
 //            breaks. Removing it (or reloading the script) despawns it.
 //   Client   builds the same thing from the description, owned by the
@@ -13,32 +13,32 @@
 // Scripts that aren't sv_ run on every machine already, so what they
 // spawn stays local (replicating it would make doubles).
 
-#include "kke/ScriptBodySpawn.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/ScriptBodySpawn.h"
+#include "khy/modules/ScriptModule.h"
 
-#include "kke/Log.h"
-#include "kke/ScriptBreakables.h"
-#include "kke/net/ScriptSpawns.h"
+#include "khy/Log.h"
+#include "khy/ScriptBreakables.h"
+#include "khy/net/ScriptSpawns.h"
 
-#if KKE_ENABLE_JOLT
-#include "kke/modules/RigidBodyModule.h"
+#if KHY_ENABLE_JOLT
+#include "khy/modules/RigidBodyModule.h"
 #endif
-#if KKE_ENABLE_FEMFX
-#include "kke/FracturePattern.h"
-#include "kke/modules/PhysicsModule.h"
+#if KHY_ENABLE_FEMFX
+#include "khy/FracturePattern.h"
+#include "khy/modules/PhysicsModule.h"
 #endif
-#if KKE_ENABLE_NET && KKE_ENABLE_JOLT
-#include "kke/modules/NetModule.h"
+#if KHY_ENABLE_NET && KHY_ENABLE_JOLT
+#include "khy/modules/NetModule.h"
 #endif
 
-#include "kke/Application.h"
+#include "khy/Application.h"
 
 #include <algorithm>
 #include <filesystem>
 #include <typeindex>
 #include <typeinfo>
 
-namespace kke {
+namespace khy {
 
 namespace {
 // Owner of what the host's scripts made, on a client.
@@ -49,7 +49,7 @@ const char* const kNetSource = "(host)";
 // load) is known at the first folder scan, so a joining client never runs
 // the host's sv_ scripts for a frame.
 std::vector<ModuleDependency> ScriptModule::dependencies() const {
-#if KKE_ENABLE_NET && KKE_ENABLE_JOLT
+#if KHY_ENABLE_NET && KHY_ENABLE_JOLT
     return { { std::type_index(typeid(NetModule)), false, "net.*, and which sv_ scripts run here (host or client)" } };
 #else
     return {};
@@ -57,7 +57,7 @@ std::vector<ModuleDependency> ScriptModule::dependencies() const {
 }
 
 bool ScriptModule::replicates(const std::string& source) const {
-#if KKE_ENABLE_NET && KKE_ENABLE_JOLT
+#if KHY_ENABLE_NET && KHY_ENABLE_JOLT
     const auto* net = m_app ? m_app->getModule<NetModule>() : nullptr;
     if (!net || net->role() != NetModule::Role::Host) return false;
     return std::filesystem::path(source).filename().string().rfind("sv_", 0) == 0;
@@ -68,7 +68,7 @@ bool ScriptModule::replicates(const std::string& source) const {
 }
 
 void ScriptModule::replicate(Body& b) {
-#if KKE_ENABLE_NET && KKE_ENABLE_JOLT
+#if KHY_ENABLE_NET && KHY_ENABLE_JOLT
     if (b.netDesc.empty() || !replicates(b.source)) return;
     auto* net = m_app->getModule<NetModule>();
     b.netId = net->spawn(script_net::kSpawnBody, b.netDesc);
@@ -82,7 +82,7 @@ void ScriptModule::replicate(Body& b) {
 }
 
 void ScriptModule::bodyLookChanged(Body& b) {
-#if KKE_ENABLE_NET && KKE_ENABLE_JOLT
+#if KHY_ENABLE_NET && KHY_ENABLE_JOLT
     auto desc = script_net::decodeBody(b.netDesc);
     if (!desc) return; // a body with no description (one that is never sent)
     desc->color = b.color;
@@ -96,7 +96,7 @@ void ScriptModule::bodyLookChanged(Body& b) {
 }
 
 void ScriptModule::replicate(Breakable& b) {
-#if KKE_ENABLE_NET && KKE_ENABLE_JOLT
+#if KHY_ENABLE_NET && KHY_ENABLE_JOLT
     if (b.netDesc.empty() || !replicates(b.source)) return;
     auto* net = m_app->getModule<NetModule>();
     // A ball is a throw: players who join later don't see it thrown again.
@@ -111,7 +111,7 @@ void ScriptModule::replicate(Breakable& b) {
 // Host: gone for everyone. Client (a script removing the host's copy
 // here): NetModule stops steering a body that no longer exists.
 void ScriptModule::unreplicate(uint16_t netId) {
-#if KKE_ENABLE_NET && KKE_ENABLE_JOLT
+#if KHY_ENABLE_NET && KHY_ENABLE_JOLT
     if (!netId) return;
     if (auto* net = m_app->getModule<NetModule>()) net->despawn(netId);
 #else
@@ -120,7 +120,7 @@ void ScriptModule::unreplicate(uint16_t netId) {
 }
 
 void ScriptModule::bindReplication() {
-#if KKE_ENABLE_NET && KKE_ENABLE_JOLT
+#if KHY_ENABLE_NET && KHY_ENABLE_JOLT
     auto* net = m_app->getModule<NetModule>();
     if (!net) return;
     net->addSpawnListener([this](const net::SpawnMsg& m) { onNetSpawn(m.id, m.kind, m.desc); });
@@ -129,11 +129,11 @@ void ScriptModule::bindReplication() {
 #endif
 }
 
-// breakable.box without FEMFX (kke::ScriptBreakables): an sv_ script's box
+// breakable.box without FEMFX (khy::ScriptBreakables): an sv_ script's box
 // is spawned on every client and bound to NetModule through its
 // RigidBreakables, so the clients' copies break along the host's bonds.
 void ScriptModule::bindRigidReplication() {
-#if KKE_ENABLE_NET && KKE_ENABLE_JOLT
+#if KHY_ENABLE_NET && KHY_ENABLE_JOLT
     if (!m_rigidBreakables) return;
     m_rigidBreakables->onMade = [this](uint32_t id, const std::string& source, const std::vector<uint8_t>& desc) -> uint16_t {
         if (!replicates(source)) return 0;
@@ -147,7 +147,7 @@ void ScriptModule::bindRigidReplication() {
 }
 
 void ScriptModule::unbindRigidReplication() {
-#if KKE_ENABLE_NET && KKE_ENABLE_JOLT
+#if KHY_ENABLE_NET && KHY_ENABLE_JOLT
     if (!m_rigidBreakables) return;
     m_rigidBreakables->onMade = {};
     m_rigidBreakables->onGone = {};
@@ -159,7 +159,7 @@ void ScriptModule::unbindRigidReplication() {
 // ends: those ids mean nothing any more. Leaving someone else's game:
 // what their scripts made goes with them.
 void ScriptModule::syncNetRole() {
-#if KKE_ENABLE_NET && KKE_ENABLE_JOLT
+#if KHY_ENABLE_NET && KHY_ENABLE_JOLT
     auto* net = m_app->getModule<NetModule>();
     if (!net) return;
     const int role = static_cast<int>(net->role());
@@ -187,7 +187,7 @@ void ScriptModule::syncNetRole() {
 }
 
 void ScriptModule::onNetSpawn(uint16_t id, uint16_t kind, const std::vector<uint8_t>& desc) {
-#if KKE_ENABLE_NET && KKE_ENABLE_JOLT
+#if KHY_ENABLE_NET && KHY_ENABLE_JOLT
     auto* net = m_app->getModule<NetModule>();
     const size_t mine = static_cast<size_t>(std::count_if(m_bodies.begin(), m_bodies.end(), [](const Body& b) { return b.source == kNetSource; }) +
                                             std::count_if(m_breakables.begin(), m_breakables.end(), [](const Breakable& b) { return b.source == kNetSource; }));
@@ -241,7 +241,7 @@ void ScriptModule::onNetSpawn(uint16_t id, uint16_t kind, const std::vector<uint
         net->bindSpawnedBreakable(id, made, m_rigidBreakables->rigid());
         return;
     }
-#if KKE_ENABLE_FEMFX
+#if KHY_ENABLE_FEMFX
     auto* femfx = m_app->getModule<PhysicsModule>();
     if (kind == script_net::kSpawnBreakableBox) {
         const auto b = script_net::decodeBreakableBox(desc);
@@ -285,7 +285,7 @@ void ScriptModule::onNetSpawn(uint16_t id, uint16_t kind, const std::vector<uint
 }
 
 void ScriptModule::onNetDespawn(uint16_t id) {
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     if (auto* rbm = m_app->getModule<RigidBodyModule>())
         for (const Body& b : m_bodies)
             if (b.source == kNetSource && b.netId == id) rbm->world().remove(b.id);
@@ -293,7 +293,7 @@ void ScriptModule::onNetDespawn(uint16_t id) {
     std::erase_if(m_bodies, [id](const Body& b) { return b.source == kNetSource && b.netId == id; });
     if (m_rigidBreakables)
         if (const uint32_t box = m_rigidBreakables->idOfNet(id)) m_rigidBreakables->remove(box);
-#if KKE_ENABLE_FEMFX
+#if KHY_ENABLE_FEMFX
     if (auto* femfx = m_app->getModule<PhysicsModule>())
         for (const Breakable& b : m_breakables)
             if (b.source == kNetSource && b.netId == id) femfx->removeObject(b.handle);
@@ -301,4 +301,4 @@ void ScriptModule::onNetDespawn(uint16_t id) {
     std::erase_if(m_breakables, [id](const Breakable& b) { return b.source == kNetSource && b.netId == id; });
 }
 
-} // namespace kke
+} // namespace khy

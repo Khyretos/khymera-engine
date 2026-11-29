@@ -21,7 +21,7 @@ The PC could not decode the website's `behind-wall.ogg` (Ogg Vorbis, stereo, 48 
 
 ## The fix
 
-`engine/src/backends/miniaudio/StbVorbis.c` builds Sean Barrett's stb_vorbis (public domain / MIT, from the stb checkout) into `kke_miniaudio`. `decodeMiniaudio` sends any file that starts with `OggS` to it, averages the channels to one, and converts to the mixer's rate with `ma_convert_frames`. An Ogg that is not Vorbis (Opus) fails with a clear reason instead of a vague one. Listed in docs/DEPENDENCIES.md and docs/AUDIO.md.
+`engine/src/backends/miniaudio/StbVorbis.c` builds Sean Barrett's stb_vorbis (public domain / MIT, from the stb checkout) into `khy_miniaudio`. `decodeMiniaudio` sends any file that starts with `OggS` to it, averages the channels to one, and converts to the mixer's rate with `ma_convert_frames`. An Ogg that is not Vorbis (Opus) fails with a clear reason instead of a vague one. Listed in docs/DEPENDENCIES.md and docs/AUDIO.md.
 
 ## How to check it
 

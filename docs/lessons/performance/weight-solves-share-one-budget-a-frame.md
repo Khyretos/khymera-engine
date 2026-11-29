@@ -12,7 +12,7 @@ why: "60+ fps (Kees), and the frame after a blast is the one people watch."
 how: "RigidBreakables::stressWorkPerStep (80 000 bond-iterations a step since the CB soak, first 160 000; all objects together): each pending object gets the iterations its bond count allows from what is left, at least one, and the next step starts after the object that went first. Still deterministic (counts, not clock time), so replays and the network agree. Cloud CB c4throw run: the slowest breakables step went from 40 ms to 9.9 ms (median 10.3 to 6.1 ms); the house's re-check after the blast took 72 steps instead of 45 and broke the same 68 bonds."
 purpose: "Any game with large breakable structures (CB houses, KD buildings, the destruction demo's crane building)."
 kees: "60+ fps"
-source: "Cloud CB MVP52 run with KKE_LUA_SLOW_MS and per-phase timing (coordinator 2026-11-26 00:50). Test ScriptBreakables.AfterABlastTheWeightSolvesShareOneBudgetAStep."
+source: "Cloud CB MVP52 run with KHY_LUA_SLOW_MS and per-phase timing (coordinator 2026-11-26 00:50). Test ScriptBreakables.AfterABlastTheWeightSolvesShareOneBudgetAStep."
 settings:
   - name: RigidBreakables::stressWorkPerStep
     default: "80000"

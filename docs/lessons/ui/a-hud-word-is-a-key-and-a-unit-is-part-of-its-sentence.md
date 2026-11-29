@@ -14,4 +14,4 @@ purpose: A new game HUD reads like the language it is shown in; tools/locale/ext
 proof: []
 ---
 
-Check on the PC with KKE_LANGUAGE=he and the showcase game: the state word in Hebrew, the speed with its Hebrew unit, "תפריט" beside Esc.
+Check on the PC with KHY_LANGUAGE=he and the showcase game: the state word in Hebrew, the speed with its Hebrew unit, "תפריט" beside Esc.

@@ -1,31 +1,31 @@
 // The sandbox's node graphs: play-to-make's Intermediate level
 // (docs/PLAY_TO_MAKE.md). The play blocks are bound in a ScriptVM over the
-// sandbox's world (kke/PlayScript.h), every graph is compiled to Lua and
-// loaded into it (kke/NodeGraph.h), and GraphEditor (RmlUi) edits them
+// sandbox's world (khy/PlayScript.h), every graph is compiled to Lua and
+// loaded into it (khy/NodeGraph.h), and GraphEditor (RmlUi) edits them
 // live. Recipes are the palette blocks' own graphs: the bat's is what
 // knocks people over.
 
-#include "kke/Isolation.h"
-#include "kke/ui/GraphEditor.h"
+#include "khy/Isolation.h"
+#include "khy/ui/GraphEditor.h"
 #include "SandboxModule.h"
 
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/Log.h"
-#include "kke/LuaAux.h"
-#include "kke/NodeGraph.h"
-#include "kke/ParticleEffects.h" // ~SandboxModule (here) frees the toys' effects
-#include "kke/ParticleLibrary.h"
-#include "kke/PlayScript.h"
-#include "kke/RulesScript.h"
-#include "kke/ai/AiWorld.h"
-#include "kke/ai/Clips.h"
-#include "kke/modules/AudioModule.h"
-#include "kke/modules/OrbitCameraModule.h"
-#include "kke/modules/UiModule.h"
-#if KKE_ENABLE_LUA
-#include "kke/ScriptVM.h"
-#include "kke/ai/AiScript.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/Log.h"
+#include "khy/LuaAux.h"
+#include "khy/NodeGraph.h"
+#include "khy/ParticleEffects.h" // ~SandboxModule (here) frees the toys' effects
+#include "khy/ParticleLibrary.h"
+#include "khy/PlayScript.h"
+#include "khy/RulesScript.h"
+#include "khy/ai/AiWorld.h"
+#include "khy/ai/Clips.h"
+#include "khy/modules/AudioModule.h"
+#include "khy/modules/OrbitCameraModule.h"
+#include "khy/modules/UiModule.h"
+#if KHY_ENABLE_LUA
+#include "khy/ScriptVM.h"
+#include "khy/ai/AiScript.h"
 
 #include <lua.h>
 #endif
@@ -41,9 +41,9 @@
 #include <cstdio>
 #include <sstream>
 
-namespace kke_sandbox {
+namespace khy_sandbox {
 
-using kke::ui::GraphEditor;
+using khy::ui::GraphEditor;
 
 namespace {
 
@@ -54,11 +54,11 @@ constexpr size_t kMaxSpawnsPerGraph = 200;
 const char* const kLevelSource = "graph:level";
 std::string thingSource(uint32_t id) { return "graph:thing:" + std::to_string(id); }
 std::string recipeSource(const std::string& block) { return "graph:recipe:" + block; }
-#if KKE_ENABLE_LUA
+#if KHY_ENABLE_LUA
 std::string luaSource(uint32_t id) { return "lua:thing:" + std::to_string(id); }
 
 std::string readText(const std::filesystem::path& file) {
-    kke::isolation::ifstream in(file, std::ios::binary);
+    khy::isolation::ifstream in(file, std::ios::binary);
     if (!in) return {};
     std::stringstream s;
     s << in.rdbuf();
@@ -70,7 +70,7 @@ std::string readText(const std::filesystem::path& file) {
 
 struct SandboxModule::PlayGraphs {
     // The sandbox's world as the play blocks see it.
-    struct World : kke::IPlayWorld {
+    struct World : khy::IPlayWorld {
         SandboxModule& s;
         PlayGraphs& g;
         World(SandboxModule& sandbox, PlayGraphs& graphs) : s(sandbox), g(graphs) {}
@@ -83,11 +83,11 @@ struct SandboxModule::PlayGraphs {
             std::vector<BlockInfo> out;
             for (size_t i = 0; i < s.m_blocks.size(); ++i) {
                 if (s.m_blockAssets[i].empty()) continue;
-                const kke::PlayBlock& b = s.m_blocks[i];
+                const khy::PlayBlock& b = s.m_blocks[i];
                 out.push_back({ b.id, b.label,
-                                b.kind == kke::PlayBlockKind::Character ? "character"
-                                : b.kind == kke::PlayBlockKind::Tool    ? "tool"
-                                : b.kind == kke::PlayBlockKind::Animal  ? "animal"
+                                b.kind == khy::PlayBlockKind::Character ? "character"
+                                : b.kind == khy::PlayBlockKind::Tool    ? "tool"
+                                : b.kind == khy::PlayBlockKind::Animal  ? "animal"
                                                                         : "prop" });
             }
             return out;
@@ -96,8 +96,8 @@ struct SandboxModule::PlayGraphs {
             const size_t mine = size_t(std::count_if(s.m_objects.begin(), s.m_objects.end(), [&](const Object& o) { return o.owner == owner; }));
             if (mine >= kMaxSpawnsPerGraph) return 0;
             for (size_t i = 0; i < s.m_blocks.size(); ++i) {
-                if (s.m_blocks[i].id != block || s.m_blocks[i].kind == kke::PlayBlockKind::Tool) continue;
-                const std::string asset = kke::chooseAsset(s.m_blocks[i], s.m_blockAssets[i], s.m_lookPick++);
+                if (s.m_blocks[i].id != block || s.m_blocks[i].kind == khy::PlayBlockKind::Tool) continue;
+                const std::string asset = khy::chooseAsset(s.m_blocks[i], s.m_blockAssets[i], s.m_lookPick++);
                 if (asset.empty()) return 0;
                 Object* o = s.spawnObject(asset, pos, yaw);
                 if (!o) return 0;
@@ -158,9 +158,9 @@ struct SandboxModule::PlayGraphs {
             return s.swingBatAt(glm::vec3((mn.x + mx.x) * 0.5f, mn.y, (mn.z + mx.z) * 0.5f));
         }
         void sound(const std::string& name, const glm::vec3& pos) override {
-            auto* audio = s.m_app->getModule<kke::AudioModule>();
+            auto* audio = s.m_app->getModule<khy::AudioModule>();
             if (!audio) return;
-            using M = kke::AudioMaterialTable;
+            using M = khy::AudioMaterialTable;
             static const std::map<std::string, uint32_t> kMaterials{
                 { "bonk", M::Wood }, { "wood", M::Wood },     { "stone", M::Stone }, { "metal", M::Metal },
                 { "glass", M::Glass }, { "rubber", M::Rubber }, { "dirt", M::Dirt },   { "plastic", M::Plastic },
@@ -191,13 +191,13 @@ struct SandboxModule::PlayGraphs {
             Object* o = thing(id);
             if (!o) return false;
             if (o->character) return s.stagger(*o, push);
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
             // Just brought out (a launcher's ball): loose now, so the push lands.
-            if (o->body == kke::RigidWorld::kNoBody && s.m_mode == Mode::Play && s.m_dynamicProps && !o->bodyTried && !o->fixed &&
+            if (o->body == khy::RigidWorld::kNoBody && s.m_mode == Mode::Play && s.m_dynamicProps && !o->bodyTried && !o->fixed &&
                 !o->proxy && !o->animal && o->meltFrom.empty())
                 s.makeDynamic(*o);
-            if (o->body != kke::RigidWorld::kNoBody) {
-                kke::RigidWorld* w = s.rigidWorld();
+            if (o->body != khy::RigidWorld::kNoBody) {
+                khy::RigidWorld* w = s.rigidWorld();
                 if (!w) return false;
                 glm::vec3 mn, mx;
                 s.worldBounds(*o, mn, mx);
@@ -220,7 +220,7 @@ struct SandboxModule::PlayGraphs {
         bool moveTo(uint32_t id, const glm::vec3& pos) override {
             Object* o = thing(id);
             if (!o || o->ragdoll || o->proxy || o->animal) return false; // in pieces, down, or walked by the AI
-            if (o->body != kke::RigidWorld::kNoBody) {
+            if (o->body != khy::RigidWorld::kNoBody) {
                 s.dropDynamic(*o);
                 o->bodyTried = false; // loose again from the new place
             }
@@ -266,9 +266,9 @@ struct SandboxModule::PlayGraphs {
     };
 
     GraphEditor editor;
-    kke::NodeLibrary library;
-    kke::NodeGraph level;
-    std::map<std::string, kke::NodeGraph> recipes; // block id -> graph
+    khy::NodeLibrary library;
+    khy::NodeGraph level;
+    std::map<std::string, khy::NodeGraph> recipes; // block id -> graph
 
     // What the editor has open: a copy, written back on every change (the
     // things' graphs live in a vector that moves).
@@ -276,7 +276,7 @@ struct SandboxModule::PlayGraphs {
     Target target = Target::None;
     std::string targetRecipe;
     uint32_t targetThing = 0;
-    kke::NodeGraph editing;
+    khy::NodeGraph editing;
     std::string editingSource;
 
     std::vector<Event> events;
@@ -292,16 +292,16 @@ struct SandboxModule::PlayGraphs {
     std::vector<Seen> seen;
 
     // Animals and the people they see (ai.add from the animal recipes).
-    kke::ai::AiWorld ai{ 2026 };
+    khy::ai::AiWorld ai{ 2026 };
     std::map<uint32_t, std::string> animPlaying; // thing -> the AI anim its model shows
 
     // rules.* (the Rule blocks): before the VM, whose unload hook reaches them.
-    kke::ScriptRules rules;
+    khy::ScriptRules rules;
 
-#if KKE_ENABLE_LUA
-    std::unique_ptr<kke::ScriptVM> vm;
+#if KHY_ENABLE_LUA
+    std::unique_ptr<khy::ScriptVM> vm;
     std::unique_ptr<World> world;
-    struct Loaded { kke::CompiledGraph compiled; };
+    struct Loaded { khy::CompiledGraph compiled; };
     std::map<std::string, Loaded> loaded; // by source
     // Things' own Lua files (Object::script): the text each source runs now.
     std::map<std::string, std::string> scripts;
@@ -313,7 +313,7 @@ SandboxModule::SandboxModule() = default;
 SandboxModule::~SandboxModule() = default;
 
 bool SandboxModule::lookAvailable() const {
-#if KKE_ENABLE_LUA
+#if KHY_ENABLE_LUA
     return m_graphs && m_graphs->vm != nullptr;
 #else
     return false;
@@ -333,36 +333,36 @@ std::string SandboxModule::blockOf(const std::string& asset) const {
 std::vector<std::string> SandboxModule::playBlockIds() const {
     std::vector<std::string> ids;
     for (size_t i = 0; i < m_blocks.size(); ++i)
-        if (!m_blockAssets[i].empty() && m_blocks[i].kind != kke::PlayBlockKind::Tool) ids.push_back(m_blocks[i].id);
+        if (!m_blockAssets[i].empty() && m_blocks[i].kind != khy::PlayBlockKind::Tool) ids.push_back(m_blocks[i].id);
     return ids;
 }
 
 void SandboxModule::initGraphs() {
     m_graphs = std::make_unique<PlayGraphs>();
     PlayGraphs& g = *m_graphs;
-    for (const kke::PlayBlock& b : m_blocks) g.recipes[b.id] = kke::playBlockRecipe(b);
-#if KKE_ENABLE_LUA
-    g.vm = std::make_unique<kke::ScriptVM>();
+    for (const khy::PlayBlock& b : m_blocks) g.recipes[b.id] = khy::playBlockRecipe(b);
+#if KHY_ENABLE_LUA
+    g.vm = std::make_unique<khy::ScriptVM>();
     g.world = std::make_unique<PlayGraphs::World>(*this, g);
-    kke::bindPlayBlocks(*g.vm, *g.world);
-    kke::bindGameRules(*g.vm, g.rules);
+    khy::bindPlayBlocks(*g.vm, *g.world);
+    khy::bindGameRules(*g.vm, g.rules);
     if (!m_gameFolder.empty()) {
         std::string why;
-        if (kke::loadGameRulesFile(g.rules, m_gameFolder, &why) < 0) kke::log::get(name())->warn("game rules not used: {}", why);
+        if (khy::loadGameRulesFile(g.rules, m_gameFolder, &why) < 0) khy::log::get(name())->warn("game rules not used: {}", why);
     }
     // ai.* before the node library is made, so the animal recipes' nodes exist.
-    kke::ai::bindAi(*g.vm, g.ai, [this](uint32_t id, glm::vec3& at) {
+    khy::ai::bindAi(*g.vm, g.ai, [this](uint32_t id, glm::vec3& at) {
         const Object* o = find(id);
         if (!o) return false;
         at = o->position;
         return true;
     });
-    // What just ran, for the editor to light up (kke::CompileOptions::trace).
+    // What just ran, for the editor to light up (khy::CompileOptions::trace).
     g.vm->registerFunction("graph", "ran", [this](lua_State* L) {
         if (m_graphs->ran.size() < 512) m_graphs->ran.emplace_back(m_graphs->vm->currentSource(), int(lua_tointeger(L, 1)));
         return 0;
     });
-    // What went along a wire (kke::CompileOptions::watch): only for the
+    // What went along a wire (khy::CompileOptions::watch): only for the
     // graph open in the editor, and passed on unchanged.
     g.vm->registerFunction("graph", "saw", [this](lua_State* L) {
         lua_settop(L, 3);
@@ -377,21 +377,21 @@ void SandboxModule::initGraphs() {
         }
         return 1;
     });
-    g.vm->printSink = [this](const std::string& source, const std::string& text) { kke::log::get(name())->info("{}: {}", source, text); };
-    g.library = kke::NodeLibrary::fromApi(g.vm->apiFunctions(), g.vm->apiEvents());
-    if (auto* ui = m_app->getModule<kke::UiModule>(); ui && ui->running())
+    g.vm->printSink = [this](const std::string& source, const std::string& text) { khy::log::get(name())->info("{}: {}", source, text); };
+    g.library = khy::NodeLibrary::fromApi(g.vm->apiFunctions(), g.vm->apiEvents());
+    if (auto* ui = m_app->getModule<khy::UiModule>(); ui && ui->running())
         g.editor.attach(*ui);
     else
-        kke::log::get(name())->info("no RmlUi context: the node graph editor (Look) is off");
+        khy::log::get(name())->info("no RmlUi context: the node graph editor (Look) is off");
 #endif
     m_graphsDirty = true;
 }
 
 void SandboxModule::openLookFromEnv() {
-    // KKE_SANDBOX_LOOK=<block id>|level: start with that graph open
+    // KHY_SANDBOX_LOOK=<block id>|level: start with that graph open
     // (screenshots, trying the editor headless). After the level loads,
     // which closes any open graph.
-    if (const char* look = kke::dev::env("KKE_SANDBOX_LOOK"); look && *look && lookAvailable()) {
+    if (const char* look = khy::dev::env("KHY_SANDBOX_LOOK"); look && *look && lookAvailable()) {
         if (std::strcmp(look, "level") == 0) openThingGraph(0);
         else openRecipe(look);
     }
@@ -400,7 +400,7 @@ void SandboxModule::openLookFromEnv() {
 void SandboxModule::shutdownGraphs() {
     if (!m_graphs) return;
     m_graphs->editor.detach(); // RmlUi goes down after us (modules shut down in reverse)
-#if KKE_ENABLE_LUA
+#if KHY_ENABLE_LUA
     // Unloading takes back what graphs brought out; the level is going anyway.
     if (m_graphs->vm) m_graphs->vm->onUnload = nullptr;
     m_graphs->loaded.clear();
@@ -428,10 +428,10 @@ void SandboxModule::queueTouched(uint32_t thing, uint32_t other, const glm::vec3
     if (m_graphs) m_graphs->events.push_back({ PlayGraphs::Event::Kind::Touched, thing, point, glm::vec3(0.0f), other });
 }
 
-kke::NodeGraph SandboxModule::builtInRecipe(const std::string& block) const {
-    for (const kke::PlayBlock& b : m_blocks)
-        if (b.id == block) return kke::playBlockRecipe(b);
-    return kke::playBlockRecipe(block);
+khy::NodeGraph SandboxModule::builtInRecipe(const std::string& block) const {
+    for (const khy::PlayBlock& b : m_blocks)
+        if (b.id == block) return khy::playBlockRecipe(b);
+    return khy::playBlockRecipe(block);
 }
 
 void SandboxModule::restartGraphs() {
@@ -442,7 +442,7 @@ void SandboxModule::restartGraphs() {
     g.said.clear();
     g.sayUntil = -1.0;
     g.rules.facts.clear();
-#if KKE_ENABLE_LUA
+#if KHY_ENABLE_LUA
     if (g.vm) {
         // Unloaded, then loaded again below: "When the game starts" runs
         // again, and what they brought out (and their rules) goes. The
@@ -481,7 +481,7 @@ std::string SandboxModule::scriptPath(const std::string& name) const {
 }
 
 void SandboxModule::updateThingScripts() {
-#if KKE_ENABLE_LUA
+#if KHY_ENABLE_LUA
     if (!m_graphs || !m_graphs->vm) return;
     PlayGraphs& g = *m_graphs;
     std::map<std::string, std::string> want; // source -> text
@@ -490,7 +490,7 @@ void SandboxModule::updateThingScripts() {
         const std::string path = scriptPath(o.script);
         std::string text = path.empty() ? std::string() : readText(path);
         if (path.empty()) {
-            kke::log::get(name())->warn("thing {}: \"{}\" is not a file name in {}", o.id, o.script, scriptFolder());
+            khy::log::get(name())->warn("thing {}: \"{}\" is not a file name in {}", o.id, o.script, scriptFolder());
             continue;
         }
         // `me` on the file's own first line, so error lines match the file.
@@ -506,13 +506,13 @@ void SandboxModule::updateThingScripts() {
         if (it != g.scripts.end() && it->second == text) continue;
         g.vm->reloadString(text, source);
         g.scripts[source] = text;
-        kke::log::get(name())->info("{}: loaded", source);
+        khy::log::get(name())->info("{}: loaded", source);
     }
 #endif
 }
 
 void SandboxModule::writeThingLua(uint32_t id) {
-#if KKE_ENABLE_LUA
+#if KHY_ENABLE_LUA
     Object* o = find(id);
     if (!o || !m_graphs) return;
     PlayGraphs& g = *m_graphs;
@@ -526,10 +526,10 @@ void SandboxModule::writeThingLua(uint32_t id) {
         // its own number: the file gets `me` when it runs.
         std::string lua;
         if (!o->graph.empty()) {
-            kke::CompileOptions opt;
+            khy::CompileOptions opt;
             opt.source = thingSource(id);
             opt.owner = id;
-            const kke::CompiledGraph c = kke::compileGraph(o->graph, g.library, opt);
+            const khy::CompiledGraph c = khy::compileGraph(o->graph, g.library, opt);
             std::stringstream in(c.lua);
             for (std::string line; std::getline(in, line);)
                 if (line.rfind("local me = ", 0) != 0) lua += line + "\n";
@@ -580,7 +580,7 @@ void SandboxModule::openThingGraph(uint32_t id) {
         g.editing = o->graph;
         g.editingSource = thingSource(id);
         std::string label = blockOf(o->asset);
-        for (const kke::PlayBlock& b : m_blocks)
+        for (const khy::PlayBlock& b : m_blocks)
             if (b.id == label) label = b.label;
         title = (label.empty() ? o->asset : label) + " " + std::to_string(id);
     } else {
@@ -593,7 +593,7 @@ void SandboxModule::openThingGraph(uint32_t id) {
     g.editor.allowToLua(g.target == PlayGraphs::Target::Thing);
     g.editor.open(&g.editing, &g.library, title);
     m_graphsDirty = true; // shows its compile result
-#if KKE_ENABLE_LUA
+#if KHY_ENABLE_LUA
     g.loaded.erase(g.editingSource);
 #endif
 }
@@ -603,7 +603,7 @@ void SandboxModule::openRecipe(const std::string& block) {
     PlayGraphs& g = *m_graphs;
     closeGraphEditor();
     std::string label = block;
-    for (const kke::PlayBlock& b : m_blocks)
+    for (const khy::PlayBlock& b : m_blocks)
         if (b.id == block) label = b.label;
     g.target = PlayGraphs::Target::Recipe;
     g.targetRecipe = block;
@@ -614,7 +614,7 @@ void SandboxModule::openRecipe(const std::string& block) {
     g.editor.allowToLua(false);
     g.editor.open(&g.editing, &g.library, "every " + label);
     m_graphsDirty = true;
-#if KKE_ENABLE_LUA
+#if KHY_ENABLE_LUA
     g.loaded.erase(g.editingSource);
 #endif
 }
@@ -627,30 +627,30 @@ void SandboxModule::closeGraphEditor() {
     g.editingSource.clear();
 }
 
-bool SandboxModule::graphEditorKey(kke::Key key) {
+bool SandboxModule::graphEditorKey(khy::Key key) {
     if (!graphEditorOpen()) return false;
-    if (key == kke::Key::Escape) {
+    if (key == khy::Key::Escape) {
         closeGraphEditor();
         return true;
     }
     // Not while typing a value into a block.
-    if ((key == kke::Key::Delete || key == kke::Key::Backspace) && !m_app->window().textInputActive()) {
+    if ((key == khy::Key::Delete || key == khy::Key::Backspace) && !m_app->window().textInputActive()) {
         m_graphs->editor.removeSelected();
         return true;
     }
     return false;
 }
 
-bool SandboxModule::graphEditorPadButton(kke::PadButton button, bool down) {
+bool SandboxModule::graphEditorPadButton(khy::PadButton button, bool down) {
     if (!graphEditorOpen()) return false;
     switch (button) {
-    case kke::PadButton::East: // B: done
+    case khy::PadButton::East: // B: done
         if (down) closeGraphEditor();
         return true;
-    case kke::PadButton::West: // X: remove what's selected
+    case khy::PadButton::West: // X: remove what's selected
         if (down) m_graphs->editor.removeSelected();
         return true;
-    case kke::PadButton::North: // Y: everything in view
+    case khy::PadButton::North: // Y: everything in view
         if (down) m_graphs->editor.showAll();
         return true;
     default:
@@ -668,7 +668,7 @@ bool SandboxModule::graphEditorPadSticks(float dt, const glm::vec2& rightStick, 
 
 // ---------------------------------------------------------------- scenes
 
-void SandboxModule::graphsToScene(kke::SceneFile& scene) const {
+void SandboxModule::graphsToScene(khy::SceneFile& scene) const {
     if (!m_graphs) return;
     scene.graph = m_graphs->level;
     // Recipes only where they differ from the built-in ones.
@@ -676,7 +676,7 @@ void SandboxModule::graphsToScene(kke::SceneFile& scene) const {
         if (graph.toJson() != builtInRecipe(block).toJson()) scene.recipes[block] = graph;
 }
 
-void SandboxModule::graphsFromScene(const kke::SceneFile& scene) {
+void SandboxModule::graphsFromScene(const khy::SceneFile& scene) {
     if (!m_graphs) return;
     closeGraphEditor();
     m_graphs->level = scene.graph;
@@ -715,7 +715,7 @@ void SandboxModule::updateGraphs(float dt) {
         }
         // Two fingers on the editor move and zoom it, not the world.
         if (m_graphTouch) {
-            const kke::TouchGestures::Frame t = m_touches.take();
+            const khy::TouchGestures::Frame t = m_touches.take();
             if (t.active) {
                 g.editor.pan(t.pan);
                 if (t.pinch > 1e-3f) g.editor.zoom(std::log(t.pinch) / std::log(1.15f), glm::vec2(mouse.x, mouse.y));
@@ -724,32 +724,32 @@ void SandboxModule::updateGraphs(float dt) {
     }
     if (!g.editor.isOpen() || !m_graphTouch) (void)m_touches.take(); // only gestures on the editor are used here
 
-#if KKE_ENABLE_LUA
+#if KHY_ENABLE_LUA
     if (!g.vm) return;
-    kke::ScriptVM& vm = *g.vm;
+    khy::ScriptVM& vm = *g.vm;
 
     // (Re)load what changed: a graph is reloaded only when its Lua does.
     if (m_graphsDirty) {
         m_graphsDirty = false;
         m_scriptsDirty = true; // things came or went: their Lua files too
         // Copies: loading a graph can bring things out, which moves m_objects.
-        struct Want { std::string source; kke::NodeGraph graph; kke::CompileOptions options; };
+        struct Want { std::string source; khy::NodeGraph graph; khy::CompileOptions options; };
         std::vector<Want> want;
-        kke::CompileOptions level;
+        khy::CompileOptions level;
         level.source = kLevelSource;
         want.push_back({ kLevelSource, g.level, level });
         for (const auto& [block, graph] : g.recipes) {
-            kke::CompileOptions o;
+            khy::CompileOptions o;
             o.source = recipeSource(block);
             o.block = block;
-            for (const kke::PlayBlock& b : m_blocks)
-                if (b.id == block) o.toolBlock = b.kind == kke::PlayBlockKind::Tool;
+            for (const khy::PlayBlock& b : m_blocks)
+                if (b.id == block) o.toolBlock = b.kind == khy::PlayBlockKind::Tool;
             want.push_back({ o.source, graph, o });
         }
         for (const Object& o : m_objects) {
             if (!o.script.empty()) continue; // its own Lua runs instead (updateThingScripts)
             if (o.graph.empty() && !(g.target == PlayGraphs::Target::Thing && g.targetThing == o.id)) continue;
-            kke::CompileOptions opt;
+            khy::CompileOptions opt;
             opt.source = thingSource(o.id);
             opt.owner = o.id;
             want.push_back({ opt.source, o.graph, opt });
@@ -765,7 +765,7 @@ void SandboxModule::updateGraphs(float dt) {
         for (Want& w : want) {
             w.options.trace = "graph.ran";
             w.options.watch = "graph.saw";
-            kke::CompiledGraph c = kke::compileGraph(w.graph, g.library, w.options);
+            khy::CompiledGraph c = khy::compileGraph(w.graph, g.library, w.options);
             const bool editing = w.source == g.editingSource;
             auto it = g.loaded.find(w.source);
             const bool same = it != g.loaded.end() && it->second.compiled.lua == c.lua;
@@ -774,10 +774,10 @@ void SandboxModule::updateGraphs(float dt) {
                 else vm.reloadString(c.lua, w.source);
             }
             if (editing && (!same || it == g.loaded.end())) {
-                kke::CompileOptions plain = w.options;
+                khy::CompileOptions plain = w.options;
                 plain.trace.clear();
                 plain.watch.clear();
-                g.editor.setCompiled(c, kke::compileGraph(w.graph, g.library, plain).lua);
+                g.editor.setCompiled(c, khy::compileGraph(w.graph, g.library, plain).lua);
             }
             g.loaded[w.source].compiled = std::move(c);
         }
@@ -797,15 +797,15 @@ void SandboxModule::updateGraphs(float dt) {
         const Object* o = find(e.thing);
         const std::string block = o ? blockOf(o->asset) : std::string();
         switch (e.kind) {
-        case PlayGraphs::Event::Kind::Hit: kke::firePlayHit(vm, { e.thing, "bat", e.point, e.push, block }); break;
-        case PlayGraphs::Event::Kind::Clicked: kke::firePlayClicked(vm, e.thing, e.point, block); break;
-        case PlayGraphs::Event::Kind::Placed: kke::firePlayPlaced(vm, e.thing, e.point, block); break;
-        case PlayGraphs::Event::Kind::FellOver: kke::firePlayFellOver(vm, e.thing, block); break;
-        case PlayGraphs::Event::Kind::StoodUp: kke::firePlayStoodUp(vm, e.thing, block); break;
+        case PlayGraphs::Event::Kind::Hit: khy::firePlayHit(vm, { e.thing, "bat", e.point, e.push, block }); break;
+        case PlayGraphs::Event::Kind::Clicked: khy::firePlayClicked(vm, e.thing, e.point, block); break;
+        case PlayGraphs::Event::Kind::Placed: khy::firePlayPlaced(vm, e.thing, e.point, block); break;
+        case PlayGraphs::Event::Kind::FellOver: khy::firePlayFellOver(vm, e.thing, block); break;
+        case PlayGraphs::Event::Kind::StoodUp: khy::firePlayStoodUp(vm, e.thing, block); break;
         case PlayGraphs::Event::Kind::Touched: {
             const Object* by = find(e.other);
             const std::string with = e.other == kWalkerThing ? std::string("you") : by ? blockOf(by->asset) : std::string();
-            if (o && (by || e.other == kWalkerThing)) kke::firePlayTouched(vm, { e.thing, e.other, with, e.point, block });
+            if (o && (by || e.other == kWalkerThing)) khy::firePlayTouched(vm, { e.thing, e.other, with, e.point, block });
             break;
         }
         }
@@ -821,8 +821,8 @@ void SandboxModule::updateGraphs(float dt) {
     for (uint32_t id : removing) removeObject(id);
 
     // Errors: logged, and shown on their block when that graph is open.
-    for (const kke::ScriptVM::Error& e : vm.errors()) {
-        kke::log::get(name())->warn("{}: {}", e.source, e.message);
+    for (const khy::ScriptVM::Error& e : vm.errors()) {
+        khy::log::get(name())->warn("{}: {}", e.source, e.message);
         if (e.source == g.editingSource && g.editor.isOpen()) {
             auto it = g.loaded.find(e.source);
             g.editor.setRuntimeError(it != g.loaded.end() ? it->second.compiled.nodeForError(e.message, e.source) : 0, e.message);
@@ -837,9 +837,9 @@ void SandboxModule::updateGraphs(float dt) {
 #endif
 }
 
-const kke::PlayBlock* SandboxModule::blockFor(const std::string& asset) const {
+const khy::PlayBlock* SandboxModule::blockFor(const std::string& asset) const {
     const std::string id = blockOf(asset);
-    for (const kke::PlayBlock& b : m_blocks)
+    for (const khy::PlayBlock& b : m_blocks)
         if (b.id == id) return &b;
     return nullptr;
 }
@@ -851,12 +851,12 @@ void SandboxModule::animalNoise(const glm::vec3& at, float loudness) {
 void SandboxModule::updateAnimals(float dt) {
     if (!m_graphs) return;
     PlayGraphs& g = *m_graphs;
-    kke::ai::AiWorld& ai = g.ai;
+    khy::ai::AiWorld& ai = g.ai;
     const bool play = m_mode == Mode::Play;
 
     // Gone things leave the AI; people are what the animals see.
     std::vector<uint32_t> gone;
-    for (const kke::ai::Agent& a : ai.agents())
+    for (const khy::ai::Agent& a : ai.agents())
         if (!find(a.id)) gone.push_back(a.id);
     for (uint32_t id : gone) {
         if (id == kWalkerThing && m_walker.active()) continue; // you, walking: not a placed thing
@@ -875,20 +875,20 @@ void SandboxModule::updateAnimals(float dt) {
 
     // In Build (or while carried) the thing leads: the AI takes it from where it is.
     for (const Object& o : m_objects) {
-        const kke::ai::Agent* a = ai.agent(o.id);
+        const khy::ai::Agent* a = ai.agent(o.id);
         if (a && (a->actor || !play || o.id == m_movingId || o.ragdoll || g.animPlaying.count(o.id) == 0))
             ai.setTransform(o.id, o.position, glm::vec3(0.0f), o.yawDegrees);
     }
     if (!play) return;
     ai.update(dt);
-    const std::vector<kke::ai::AiEvent> events = ai.takeEvents();
-#if KKE_ENABLE_LUA
-    if (g.vm) kke::ai::fireAiEvents(*g.vm, events); // "Spotted", "Scared", ... for the graphs
+    const std::vector<khy::ai::AiEvent> events = ai.takeEvents();
+#if KHY_ENABLE_LUA
+    if (g.vm) khy::ai::fireAiEvents(*g.vm, events); // "Spotted", "Scared", ... for the graphs
 #endif
 
     // Then the animal follows its mind: position, facing and the clip for what it's doing.
     for (Object& o : m_objects) {
-        const kke::ai::Agent* a = ai.agent(o.id);
+        const khy::ai::Agent* a = ai.agent(o.id);
         if (!a || a->actor || o.id == m_movingId || o.ragdoll) continue; // tumbling: the ragdoll has it
         o.position = a->position;
         o.yawDegrees = a->yaw;
@@ -896,8 +896,8 @@ void SandboxModule::updateAnimals(float dt) {
         std::string& playing = g.animPlaying[o.id];
         if (a->anim == playing) continue;
         playing = a->anim;
-        if (const kke::ModelData* d = m_models->model(o.model)) {
-            const kke::ai::ClipChoice c = kke::ai::clipForAnim(*d, a->anim);
+        if (const khy::ModelData* d = m_models->model(o.model)) {
+            const khy::ai::ClipChoice c = khy::ai::clipForAnim(*d, a->anim);
             m_models->playAnimation(o.instance, c.clip, a->anim != "attack", c.speed);
         }
     }
@@ -919,4 +919,4 @@ void SandboxModule::graphUi() {
     m_palette.setWords(said, score);
 }
 
-} // namespace kke_sandbox
+} // namespace khy_sandbox

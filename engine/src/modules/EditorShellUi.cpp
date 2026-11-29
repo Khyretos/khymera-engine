@@ -1,4 +1,4 @@
-// Credit: see kke/Wfc.h.
+// Credit: see khy/Wfc.h.
 // The editor's shell, phase 1 (docs/EDITOR.md "The shell"): the VS Code
 // layout around the running game. The menu bar, the activity bar on the
 // left, the side bar (the scene tree in the Godot look, the game's files,
@@ -6,47 +6,47 @@
 // inspector (EditorModule.cpp), Problems and Output in the bottom panel, the
 // status bar, and the command palette.
 
-#include "kke/Isolation.h"
-#include "kke/modules/EditorModule.h"
-#include "kke/modules/GameShellModule.h"
-#include "kke/RuleBook.h"
-#include "kke/ListStep.h"
-#include "kke/Parse.h"
-#include "kke/Platform.h"
-#include "kke/modules/UiModule.h"
+#include "khy/Isolation.h"
+#include "khy/modules/EditorModule.h"
+#include "khy/modules/GameShellModule.h"
+#include "khy/RuleBook.h"
+#include "khy/ListStep.h"
+#include "khy/Parse.h"
+#include "khy/Platform.h"
+#include "khy/modules/UiModule.h"
 
 #include "EditorCode.h"
 #include "EditorWindows.h"
 #include "../ProjectList.h"
 
-#include "kke/Application.h"
+#include "khy/Application.h"
 #include "DebugUi.h"
-#include "kke/DevTools.h"
-#include "kke/EditorGraph.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorIconsNerd.h"
-#include "kke/EditorIconNames.h"
-#include "kke/EditorShell.h"
-#include "kke/Branding.h"
-#include "kke/EditorUi.h"
-#include "kke/UiProbe.h"
-#include "kke/GameManifest.h"
-#include "kke/RuntimeFolder.h"
-#include "kke/Log.h"
-#include "kke/ProjectHealth.h"
-#include "kke/ProjectRegistry.h"
-#include "kke/ProjectHistory.h"
-#include "kke/Window.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/DevTools.h"
+#include "khy/EditorGraph.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorIconsNerd.h"
+#include "khy/EditorIconNames.h"
+#include "khy/EditorShell.h"
+#include "khy/Branding.h"
+#include "khy/EditorUi.h"
+#include "khy/UiProbe.h"
+#include "khy/GameManifest.h"
+#include "khy/RuntimeFolder.h"
+#include "khy/Log.h"
+#include "khy/ProjectHealth.h"
+#include "khy/ProjectRegistry.h"
+#include "khy/ProjectHistory.h"
+#include "khy/Window.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/modules/ScriptModule.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
-#ifndef KKE_VERSION_NAME // engine/CMakeLists.txt sets both
-#define KKE_VERSION_NAME "dev"
+#ifndef KHY_VERSION_NAME // engine/CMakeLists.txt sets both
+#define KHY_VERSION_NAME "dev"
 #endif
-#ifndef KKE_GIT_COMMIT
-#define KKE_GIT_COMMIT "unknown"
+#ifndef KHY_GIT_COMMIT
+#define KHY_GIT_COMMIT "unknown"
 #endif
 
 #include <algorithm>
@@ -70,7 +70,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 namespace tbf = ui::icons::tbf;
@@ -135,7 +135,7 @@ struct Tint {
     Tint& operator=(const Tint&) = delete;
 };
 
-// A group's icon by the name saved in editor_placed.json: any Tabler icon name (kke/EditorIconNames.h).
+// A group's icon by the name saved in editor_placed.json: any Tabler icon name (khy/EditorIconNames.h).
 std::optional<ui::Icon> groupIconByName(const std::string& name) { return name.empty() ? std::nullopt : ui::iconByName(name); }
 
 const char* kindGroup(Kind k) {
@@ -290,7 +290,7 @@ bool activityButton(ui::Icon icon, const char* id, bool active, ui::Colour hue, 
     return pressed;
 }
 
-// The files of the game's folder (kke/EditorShell.h FolderList): read once per folder, again when the editor wrote
+// The files of the game's folder (khy/EditorShell.h FolderList): read once per folder, again when the editor wrote
 // files or a folder changed on disk.
 using FileRow = editor::FolderList::Row;
 editor::FolderList& fileList() {
@@ -342,7 +342,7 @@ std::string sizeText(uintmax_t bytes) {
 // The game's name: its window title ("Starter Game"), else its folder's name.
 std::string gameName(Application& app) {
     // A project run by another game's program (a Lua game opened from the launcher): its own title, not the program's.
-    if (const char* project = std::getenv("KKE_PROJECT_DIR"); project && *project)
+    if (const char* project = std::getenv("KHY_PROJECT_DIR"); project && *project)
         if (const GameManifest m = currentProjectManifest(project); !m.title.empty()) return m.title;
     // A project opened from the launcher in the same program: its game.json's title (R9: a Blank project's root read
     // "Khymera Engine", the launcher's window title).
@@ -498,7 +498,7 @@ bool EditorModule::runCommand(const std::string& id) {
     // "dock.lose=###Scripts (Lua)": that panel moved into a dock that is not part of the layout, as when the layout lost
     // its dock while Play hid it (tests and pictures of the redock after Play, EditorModule.cpp).
     if (id.rfind("dock.lose=", 0) == 0) {
-        gui::dock::put(id.substr(10).c_str(), gui::hash("kke.test.lostDock"));
+        gui::dock::put(id.substr(10).c_str(), gui::hash("khy.test.lostDock"));
         return true;
     }
     // "project.new=my_game": the Projects page's New game, Make (tests and pictures, EditorProjectsUi.cpp).
@@ -519,7 +519,7 @@ bool EditorModule::runCommand(const std::string& id) {
         const std::filesystem::path where = prefs.folders.empty() ? projects::myProjectsFolder() : prefs.folders.front();
         std::string why;
         std::error_code ec;
-        kke::isolation::allowWritesIn(std::filesystem::path(where) / slug); // a new project, made where the person chose
+        khy::isolation::allowWritesIn(std::filesystem::path(where) / slug); // a new project, made where the person chose
         std::filesystem::create_directories(where, ec); // R7 allowed: the folder the person picked for new projects
         if (!projects::makeIn(repo, where, slug, std::string(), kit, &why))
             log::get("Editor")->error("project.makekit={}: {}", arg, why);
@@ -946,7 +946,7 @@ void EditorModule::registerCommands() {
         "Makes the picked model's levels now (they are made the first time a copy is small enough), so the panel shows their triangles and distances.",
         [this] { lodBuildPicked(); });
     add("lod.bakeCard", "View", "Levels of Detail: Bake the Picked Model's Card", "", tb::Photo,
-        "Bakes an impostor card for the picked model (no bones) into the game's impostors/ folder, as kke_impostor does, and uses it at once.",
+        "Bakes an impostor card for the picked model (no bones) into the game's impostors/ folder, as khy_impostor does, and uses it at once.",
         [this] { lodBakePickedCard(); });
     add("view.kit", "View", "Kit", "", tb::Tag,
         "The Kit panel: a pack's pieces as the generators see them (role, tags, grid cells, sockets, weapon grips), the guess's hit rate "
@@ -1247,7 +1247,7 @@ void EditorModule::registerCommands() {
         [this] { m_exportOpen = true; });
     add("project.analyze", "File", "Analyze Project", "", tb::HeartRateMonitor,
         "Check this project's health: asset ids, data files that do not parse, level leaks, scripts naming files that are not in the project, assets nothing uses. "
-        "Problems go to the Problems panel; the report opens in the Code tab (kke analyze does the same from a terminal).",
+        "Problems go to the Problems panel; the report opens in the Code tab (khy analyze does the same from a terminal).",
         [this] {
             auto* scripts = m_app->getModule<ScriptModule>();
             if (!scripts) {
@@ -1267,8 +1267,8 @@ void EditorModule::registerCommands() {
             }
             m_status = report.healthy() ? "Project health: no errors, no warnings (" + std::to_string(report.assets) + " assets)."
                                         : "Project health: " + std::to_string(report.errors()) + " error(s), " + std::to_string(report.warnings()) +
-                                              " warning(s); see Problems. The report is in .kke/health.md.";
-            if (const std::filesystem::path md = project::kkeDir(folder) / "health.md"; std::filesystem::exists(md)) openCode(md.string());
+                                              " warning(s); see Problems. The report is in .khy/health.md.";
+            if (const std::filesystem::path md = project::khyDir(folder) / "health.md"; std::filesystem::exists(md)) openCode(md.string());
         });
     add("run.play", "Run", "Play the Game", "F5", tb::PlayerPlay, "The game on its own: the editor steps aside and the game gets the whole window, mouse and keys. F2 brings the editor back.",
         [this] { playGame(); });
@@ -1295,13 +1295,13 @@ void EditorModule::registerCommands() {
 }
 
 void EditorModule::shortcuts() {
-    auto chord = [](int mods, kke::Key key) { return gui::shortcut(key, mods); };
-    if (chord(gui::Mod::Ctrl, kke::Key::Z)) undo();
-    if (chord(gui::Mod::Ctrl, kke::Key::Y) || chord(gui::Mod::Ctrl | gui::Mod::Shift, kke::Key::Z)) redo();
-    if (chord(gui::Mod::Ctrl, kke::Key::S)) m_tab == Tab::Graph ? (void)saveGraph() : m_tab == Tab::Ui ? (void)saveUi() : m_tab == Tab::Code ? (void)saveCode() : (void)save();
-    if (chord(gui::Mod::Ctrl | gui::Mod::Shift, kke::Key::U)) m_tab = Tab::Ui;
+    auto chord = [](int mods, khy::Key key) { return gui::shortcut(key, mods); };
+    if (chord(gui::Mod::Ctrl, khy::Key::Z)) undo();
+    if (chord(gui::Mod::Ctrl, khy::Key::Y) || chord(gui::Mod::Ctrl | gui::Mod::Shift, khy::Key::Z)) redo();
+    if (chord(gui::Mod::Ctrl, khy::Key::S)) m_tab == Tab::Graph ? (void)saveGraph() : m_tab == Tab::Ui ? (void)saveUi() : m_tab == Tab::Code ? (void)saveCode() : (void)save();
+    if (chord(gui::Mod::Ctrl | gui::Mod::Shift, khy::Key::U)) m_tab = Tab::Ui;
     // Shift twice, quickly, outside a text field: Search Everything (IntelliJ's Search Everywhere).
-    if (gui::isKeyPressed(kke::Key::LeftShift, false) || gui::isKeyPressed(kke::Key::RightShift, false)) {
+    if (gui::isKeyPressed(khy::Key::LeftShift, false) || gui::isKeyPressed(khy::Key::RightShift, false)) {
         const double now = gui::time();
         if (m_lastShift >= 0.0 && now - m_lastShift < 0.4 && !gui::wantTextInput()) {
             runCommand("palette.goto");
@@ -1312,44 +1312,44 @@ void EditorModule::shortcuts() {
     }
     struct Key {
         int mods;
-        kke::Key key;
+        khy::Key key;
         const char* command;
     };
     static constexpr Key keys[] = {
-        { gui::Mod::Ctrl | gui::Mod::Shift, kke::Key::P, "palette.open" },
-        { gui::Mod::Ctrl, kke::Key::P, "palette.goto" },
-        { gui::Mod::Ctrl, kke::Key::B, "view.sideBar" },
-        { gui::Mod::Ctrl | gui::Mod::Alt, kke::Key::B, "view.inspector" },
-        { gui::Mod::Ctrl, kke::Key::J, "view.panel" },
-        { gui::Mod::Ctrl | gui::Mod::Shift, kke::Key::E, "view.scene" },
-        { gui::Mod::Ctrl | gui::Mod::Shift, kke::Key::F, "view.search" },
-        { gui::Mod::Ctrl | gui::Mod::Shift, kke::Key::M, "view.problems" },
-        { gui::Mod::Ctrl | gui::Mod::Shift, kke::Key::U, "view.output" },
-        { gui::Mod::Ctrl, kke::Key::Grave, "view.console" },
-        { gui::Mod::Ctrl, kke::Key::Comma, "view.settings" },
-        { gui::Mod::Ctrl | gui::Mod::Shift, kke::Key::O, "view.projects" },
-        { gui::Mod::Ctrl, kke::Key::G, "scene.gameInput" },
-        { 0, kke::Key::F5, "run.play" },
-        { gui::Mod::Shift, kke::Key::F1, "help.manual" },
-        { gui::Mod::Ctrl | gui::Mod::Alt, kke::Key::I, "view.assistant" },
-        { gui::Mod::Ctrl, kke::Key::D, "edit.duplicate" },
-        { gui::Mod::Ctrl, kke::Key::C, "edit.copy" },
-        { gui::Mod::Ctrl, kke::Key::X, "edit.cut" },
-        { gui::Mod::Ctrl, kke::Key::V, "edit.paste" },
-        { 0, kke::Key::Delete, "edit.delete" },
-        { 0, kke::Key::End, "edit.dropToSurface" },
-        { gui::Mod::Ctrl | gui::Mod::Shift, kke::Key::A, "view.assets" },
-        { gui::Mod::Ctrl | gui::Mod::Shift, kke::Key::Num4, "scene.blueprint" },
-        { gui::Mod::Ctrl, kke::Key::Equals, "view.zoomIn" },
-        { gui::Mod::Ctrl, kke::Key::Minus, "view.zoomOut" },
-        { gui::Mod::Ctrl, kke::Key::Num0, "view.zoomReset" },
+        { gui::Mod::Ctrl | gui::Mod::Shift, khy::Key::P, "palette.open" },
+        { gui::Mod::Ctrl, khy::Key::P, "palette.goto" },
+        { gui::Mod::Ctrl, khy::Key::B, "view.sideBar" },
+        { gui::Mod::Ctrl | gui::Mod::Alt, khy::Key::B, "view.inspector" },
+        { gui::Mod::Ctrl, khy::Key::J, "view.panel" },
+        { gui::Mod::Ctrl | gui::Mod::Shift, khy::Key::E, "view.scene" },
+        { gui::Mod::Ctrl | gui::Mod::Shift, khy::Key::F, "view.search" },
+        { gui::Mod::Ctrl | gui::Mod::Shift, khy::Key::M, "view.problems" },
+        { gui::Mod::Ctrl | gui::Mod::Shift, khy::Key::U, "view.output" },
+        { gui::Mod::Ctrl, khy::Key::Grave, "view.console" },
+        { gui::Mod::Ctrl, khy::Key::Comma, "view.settings" },
+        { gui::Mod::Ctrl | gui::Mod::Shift, khy::Key::O, "view.projects" },
+        { gui::Mod::Ctrl, khy::Key::G, "scene.gameInput" },
+        { 0, khy::Key::F5, "run.play" },
+        { gui::Mod::Shift, khy::Key::F1, "help.manual" },
+        { gui::Mod::Ctrl | gui::Mod::Alt, khy::Key::I, "view.assistant" },
+        { gui::Mod::Ctrl, khy::Key::D, "edit.duplicate" },
+        { gui::Mod::Ctrl, khy::Key::C, "edit.copy" },
+        { gui::Mod::Ctrl, khy::Key::X, "edit.cut" },
+        { gui::Mod::Ctrl, khy::Key::V, "edit.paste" },
+        { 0, khy::Key::Delete, "edit.delete" },
+        { 0, khy::Key::End, "edit.dropToSurface" },
+        { gui::Mod::Ctrl | gui::Mod::Shift, khy::Key::A, "view.assets" },
+        { gui::Mod::Ctrl | gui::Mod::Shift, khy::Key::Num4, "scene.blueprint" },
+        { gui::Mod::Ctrl, khy::Key::Equals, "view.zoomIn" },
+        { gui::Mod::Ctrl, khy::Key::Minus, "view.zoomOut" },
+        { gui::Mod::Ctrl, khy::Key::Num0, "view.zoomReset" },
     };
     for (const Key& k : keys) {
         // Ctrl+C, X and V belong to a text field being typed in, and Ctrl+C to the Output panel's picked lines.
-        const bool clip = k.mods == gui::Mod::Ctrl && (k.key == kke::Key::C || k.key == kke::Key::X || k.key == kke::Key::V);
-        if (clip && (gui::wantTextInput() || (k.key == kke::Key::C && m_outputSelFrom))) continue;
+        const bool clip = k.mods == gui::Mod::Ctrl && (k.key == khy::Key::C || k.key == khy::Key::X || k.key == khy::Key::V);
+        if (clip && (gui::wantTextInput() || (k.key == khy::Key::C && m_outputSelFrom))) continue;
         // In the Code view's text, Ctrl+J puts the lines in the chat (task 236) instead of hiding the bottom panel.
-        if (k.key == kke::Key::J && m_tab == Tab::Code && gui::wantTextInput()) continue;
+        if (k.key == khy::Key::J && m_tab == Tab::Code && gui::wantTextInput()) continue;
         if (chord(k.mods, k.key)) runCommand(k.command);
     }
 }
@@ -1716,10 +1716,10 @@ void EditorModule::outputPanel() {
         if (err || warn) dl.addRectFilled(glm::vec2(left, y0), glm::vec2(left + barW, y1), ui::colour(hue));
         dl.channelsSetCurrent(1);
         if (linesHovered && gui::isMouseHoveringRect(lineLo, lineHi)) {
-            if (gui::isMouseClicked(kke::MouseButton::Left)) {
+            if (gui::isMouseClicked(khy::MouseButton::Left)) {
                 if (gui::keyShift() && m_outputSelFrom) m_outputSelTo = e.seq;
                 else m_outputSelFrom = m_outputSelTo = e.seq;
-            } else if (gui::isMouseClicked(kke::MouseButton::Right) && !picked) {
+            } else if (gui::isMouseClicked(khy::MouseButton::Right) && !picked) {
                 m_outputSelFrom = m_outputSelTo = e.seq; // the menu acts on the line under the mouse
             }
         }
@@ -1750,12 +1750,12 @@ void EditorModule::outputPanel() {
     };
     if (linesHovered || gui::isWindowFocused()) {
         const bool ctrl = gui::keyCtrl();
-        if (ctrl && gui::isKeyPressed(kke::Key::A, false) && !shown.empty()) {
+        if (ctrl && gui::isKeyPressed(khy::Key::A, false) && !shown.empty()) {
             m_outputSelFrom = shown.front()->seq;
             m_outputSelTo = shown.back()->seq;
         }
-        if (ctrl && gui::isKeyPressed(kke::Key::C, false) && m_outputSelFrom) copyLines(false);
-        if (gui::isKeyPressed(kke::Key::Escape, false)) m_outputSelFrom = m_outputSelTo = 0;
+        if (ctrl && gui::isKeyPressed(khy::Key::C, false) && m_outputSelFrom) copyLines(false);
+        if (gui::isKeyPressed(khy::Key::Escape, false)) m_outputSelFrom = m_outputSelTo = 0;
     }
     if (gui::beginPopupContextWindow("lineMenu", gui::PopupFlags::MouseButtonRight)) {
         ui::pushFont(ui::font(ui::Font::Ui));
@@ -2577,7 +2577,7 @@ void EditorModule::errorToast(uint32_t errors) {
         gui::sameLine();
         const std::string text = m_toastNew == 1 ? "A new error. Click to see it in Problems." : std::to_string(m_toastNew) + " new errors. Click to see them in Problems.";
         gui::textUnformatted(text.c_str());
-        if (gui::isWindowHovered() && gui::isMouseClicked(kke::MouseButton::Left)) {
+        if (gui::isWindowHovered() && gui::isMouseClicked(khy::MouseButton::Left)) {
             runCommand("view.problems");
             m_toastUntil = 0.0;
         }
@@ -2876,7 +2876,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         const bool clicked = gui::selectable("##row", selected, gui::SelectableFlags::AllowOverlap | gui::SelectableFlags::AllowDoubleClick, glm::vec2(0.0f, rowH));
         // The row's own right-click (b35 mouse test: on a model row the menu never opened, because a context menu takes the
         // last control drawn, which on such a row is its padlock or eye button, not the row).
-        const bool rowMenu = gui::isItemHovered() && gui::isMouseReleased(kke::MouseButton::Right);
+        const bool rowMenu = gui::isItemHovered() && gui::isMouseReleased(khy::MouseButton::Right);
         const bool rowHovered = gui::isItemHovered();
         ui::hasTip(); // what the row is, below once its parts are drawn
         // The row draws its words itself: its name and tooltip go to the mouse tests here, on the row's own item
@@ -2903,7 +2903,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         // onto another model to hang it under that one (E10), and onto Models or a group to take it off its parent.
         if (item && item->kind == Kind::Model && models && gui::beginDragDropSource()) {
             const uint32_t dragged = item->id;
-            gui::setDragDropPayload("KKE_TREE_MODEL", &dragged, sizeof dragged);
+            gui::setDragDropPayload("KHY_TREE_MODEL", &dragged, sizeof dragged);
             gui::text("%s", n.label.c_str());
             gui::endDragDropSource();
         }
@@ -2912,7 +2912,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             const bool modelsRow = !n.folder && n.label == kindGroup(Kind::Model);
             if ((!target.empty() || modelsRow) && gui::beginDragDropTarget()) {
                 gui::Payload p;
-                if (gui::acceptDragDropPayload("KKE_TREE_MODEL", p) && p.size == int(sizeof(uint32_t))) {
+                if (gui::acceptDragDropPayload("KHY_TREE_MODEL", p) && p.size == int(sizeof(uint32_t))) {
                     uint32_t dropped = 0;
                     std::memcpy(&dropped, p.data, sizeof dropped);
                     if (models->group(dropped) != target) setModelGroup(dropped, target);
@@ -2923,7 +2923,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         }
         if (item && item->kind == Kind::Model && models && gui::beginDragDropTarget()) {
             gui::Payload p;
-            if (gui::acceptDragDropPayload("KKE_TREE_MODEL", p) && p.size == int(sizeof(uint32_t))) {
+            if (gui::acceptDragDropPayload("KHY_TREE_MODEL", p) && p.size == int(sizeof(uint32_t))) {
                 uint32_t dropped = 0;
                 std::memcpy(&dropped, p.data, sizeof dropped);
                 if (dropped != item->id && setModelParent(dropped, item->id)) m_collapsed.erase(path); // open, so the child shows
@@ -3107,7 +3107,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         }
         // Double-click opens, it never renames (Kees 2026-11-26: "double click as like something to open something");
         // a model opens in the Assets view, as a double-click in the scene does. Renaming is F2 or right-click > Rename.
-        const bool openIt = clicked && item && item->kind == Kind::Model && gui::isMouseDoubleClicked(kke::MouseButton::Left);
+        const bool openIt = clicked && item && item->kind == Kind::Model && gui::isMouseDoubleClicked(khy::MouseButton::Left);
         // A model with children folds by its arrow (E10); a click elsewhere on the row picks it.
         const bool onArrow = clicked && item && hasKids && gui::mousePos().x < x + fs * kArrowW;
         if (onArrow) {
@@ -3367,8 +3367,8 @@ bool EditorModule::openByKind(const std::string& path, std::string* error) {
 void EditorModule::filesView() {
     auto* scripts = m_app->getModule<ScriptModule>();
     std::string root = scripts ? scripts->projectFolder() : std::string();
-    // Opened from the Projects page or ./kke open: the project's own folder, scripts or not (task 227).
-    if (const char* project = dev::env("KKE_PROJECT_DIR"); project && *project) root = project;
+    // Opened from the Projects page or ./khy open: the project's own folder, scripts or not (task 227).
+    if (const char* project = dev::env("KHY_PROJECT_DIR"); project && *project) root = project;
     if (root.empty()) {
         ui::emptyState(tb::Folder, "No game folder", "This game runs no scripts module, so it has no folder of its own to list. "
                                                          "Open a game with scripts (File > Projects) to see its files here.");
@@ -3444,7 +3444,7 @@ void EditorModule::filesView() {
         if ((ui::button(tb::Check, "Make", "Make the folder.") || enter) && !slug.empty()) {
             std::error_code ec;
             if (std::filesystem::exists(made, ec)) m_newScriptProblem = slug + " is already there. Pick another name.";
-            else if (!kke::isolation::makeFolders(made, ec)) m_newScriptProblem = "Couldn't make " + made.string() + ": " + ec.message();
+            else if (!khy::isolation::makeFolders(made, ec)) m_newScriptProblem = "Couldn't make " + made.string() + ": " + ec.message();
             else {
                 ++m_projectFilesSerial;
                 m_openFileFolders.insert(made.parent_path().string());
@@ -3471,8 +3471,8 @@ void EditorModule::filesView() {
             std::error_code ec;
             if (std::filesystem::exists(file, ec)) m_newScriptProblem = "scripts/" + slug + ".lua is already there. Pick another name.";
             else {
-                kke::isolation::makeFolders(file.parent_path(), ec);
-                kke::isolation::ofstream(file) << "-- " << slug << ".lua: runs when the game starts, like every script in scripts/, and again\n"
+                khy::isolation::makeFolders(file.parent_path(), ec);
+                khy::isolation::ofstream(file) << "-- " << slug << ".lua: runs when the game starts, like every script in scripts/, and again\n"
                                        "-- each time you save it. Help > Manual (Shift+F1), \"Scripting\", has every Lua function.\n\n"
                                        "print(\"" << slug << ".lua is running\")\n\n"
                                        "-- Something every frame while the game runs (dt: the seconds since the last frame):\n"
@@ -3511,7 +3511,7 @@ void EditorModule::filesView() {
             gui::closeCurrentPopup();
         }
         gui::sameLine();
-        if (ui::button(tb::X, "Cancel", "Keep the old name.") || gui::isKeyPressed(kke::Key::Escape)) gui::closeCurrentPopup();
+        if (ui::button(tb::X, "Cancel", "Keep the old name.") || gui::isKeyPressed(khy::Key::Escape)) gui::closeCurrentPopup();
         gui::endPopup();
     }
     if (gui::beginPopup("deleteFile")) { // G100: asked first; the file goes to the game's bin, and Ctrl+Z brings it back
@@ -3520,7 +3520,7 @@ void EditorModule::filesView() {
         ui::heading(tb::Trash, "Delete this file?");
         gui::pushTextWrapPos(gui::fontSize() * 24.0f);
         gui::textWrapped("%s", rel.c_str());
-        gui::textDisabled("It moves to the game's bin (.kke/trash), out of the game. Ctrl+Z (Edit > Undo) puts it back.");
+        gui::textDisabled("It moves to the game's bin (.khy/trash), out of the game. Ctrl+Z (Edit > Undo) puts it back.");
         if (std::filesystem::path(m_fileDelete).extension() == ".lua")
             gui::textDisabled("A script stops running when the game starts again.");
         gui::popTextWrapPos();
@@ -3529,7 +3529,7 @@ void EditorModule::filesView() {
             gui::closeCurrentPopup();
         }
         gui::sameLine();
-        if (ui::button(tb::X, "Cancel", "Keep the file.") || gui::isKeyPressed(kke::Key::Escape)) gui::closeCurrentPopup();
+        if (ui::button(tb::X, "Cancel", "Keep the file.") || gui::isKeyPressed(khy::Key::Escape)) gui::closeCurrentPopup();
         gui::endPopup();
     }
     // Files the editor itself wrote (an import, a dropped file, + Add, Save as prefab) show without Refresh.
@@ -3554,7 +3554,7 @@ void EditorModule::filesView() {
     }
     // Del on a picked file asks to delete it (G100), as the right-click menu's Delete... does.
     if (std::error_code delEc; (m_filesFocused || m_fileInspectorFocused) && !gui::wantTextInput() && !m_fileSelected.empty() && std::filesystem::is_regular_file(m_fileSelected, delEc) &&
-                               gui::isKeyPressed(kke::Key::Delete)) {
+                               gui::isKeyPressed(khy::Key::Delete)) {
         m_fileDelete = m_fileSelected;
         m_filePopup = "deleteFile";
     }
@@ -3590,9 +3590,9 @@ void EditorModule::filesView() {
         for (size_t i = firstFile; i < rows.size(); ++i)
             if (rows[i].path == m_fileSelected) selectedAt = int(i - firstFile);
         if (selectedAt >= 0 && gui::isWindowFocused() && !gui::wantTextInput()) {
-            const int dir = gui::isKeyPressed(kke::Key::Down) ? 1 : gui::isKeyPressed(kke::Key::Up) ? -1 : 0;
+            const int dir = gui::isKeyPressed(khy::Key::Down) ? 1 : gui::isKeyPressed(khy::Key::Up) ? -1 : 0;
             if (dir != 0) {
-                const int to = kke::stepListIndex(int(rows.size() - firstFile), selectedAt, dir);
+                const int to = khy::stepListIndex(int(rows.size() - firstFile), selectedAt, dir);
                 if (to != selectedAt) {
                     m_fileSelected = rows[firstFile + size_t(to)].path;
                     m_fileScrollDir = dir;
@@ -3636,7 +3636,7 @@ void EditorModule::filesView() {
                 fileHoverPreview(f.path);
                 fileDragSource(f.path);
             }
-            if (!f.folder && gui::isItemHovered() && gui::isMouseDoubleClicked(kke::MouseButton::Left)) openByKind(f.path);
+            if (!f.folder && gui::isItemHovered() && gui::isMouseDoubleClicked(khy::MouseButton::Left)) openByKind(f.path);
             if (m_fileScrollDir != 0 && picked && !f.folder) { // drawn: bring it fully into view, then stop
                 const glm::vec2 top = gui::windowPos();
                 if (gui::itemRectMin().y < top.y || gui::itemRectMax().y > top.y + gui::windowHeight()) gui::setScrollHereY(m_fileScrollDir > 0 ? 1.0f : 0.0f);
@@ -3744,7 +3744,7 @@ void EditorModule::searchView(const std::vector<Item>& items) {
     if (gui::isWindowAppearing()) {
         gui::setKeyboardFocusHere();
         m_searchFiles.clear(); // listed again, with the files made since
-        if (const char* words = dev::env("KKE_EDITOR_SEARCH"); words && *words && !m_search[0]) std::snprintf(m_search, sizeof m_search, "%s", words);
+        if (const char* words = dev::env("KHY_EDITOR_SEARCH"); words && *words && !m_search[0]) std::snprintf(m_search, sizeof m_search, "%s", words);
     }
     gui::inputTextWithHint("##search", "Search everything", m_search, sizeof m_search);
     ui::explain("Search", "Type part of anything: a command, a setting or any panel's control, a scene node, a file, a Lua function, a "
@@ -4060,7 +4060,7 @@ void EditorModule::aboutPopup() {
     centre(signature);
     editor::kompasSignature(signature);
     gui::separator();
-    const std::string version = std::string("Version ") + KKE_VERSION_NAME + "  ·  build " + KKE_GIT_COMMIT;
+    const std::string version = std::string("Version ") + KHY_VERSION_NAME + "  ·  build " + KHY_GIT_COMMIT;
     line(version.c_str(), false);
     line(branding::kCodeLine, true);
     line(branding::kBrandLine, true);
@@ -4216,7 +4216,7 @@ void EditorModule::settingsPage() {
             "When you work in a bright room (a light theme), or the purple tones tire your eyes.",
             "Kreative Kompas: the dark look every picture in the manual shows, so what you see matches the lessons.");
         {
-            const ui::Theme now = ui::theme(); // what is on screen (KKE_EDITOR_THEME may differ from the saved one)
+            const ui::Theme now = ui::theme(); // what is on screen (KHY_EDITOR_THEME may differ from the saved one)
             ui::fillNext();
             if (gui::beginCombo("##theme", ui::themeName(now))) {
                 for (int k = 0; k < int(ui::Theme::Count); ++k) {
@@ -4237,7 +4237,7 @@ void EditorModule::settingsPage() {
             "Colourful helps you find a kind of thing in a long list at a glance.",
             "Monochrome: calmer, and the look of every picture in the manual.");
         {
-            const ui::IconTheme now = ui::iconTheme(); // KKE_EDITOR_ICONS or a picture run may differ from the saved one
+            const ui::IconTheme now = ui::iconTheme(); // KHY_EDITOR_ICONS or a picture run may differ from the saved one
             for (int k = 0; k < int(ui::IconTheme::Count); ++k) {
                 const ui::IconTheme t = ui::IconTheme(k);
                 if (k) gui::sameLine();
@@ -4402,17 +4402,17 @@ void EditorModule::palette(const std::vector<Item>& items) {
     const int flags = gui::WindowFlags::NoDecoration | gui::WindowFlags::NoDocking | gui::WindowFlags::NoSavedSettings | gui::WindowFlags::NoMove |
                                    gui::WindowFlags::AlwaysAutoResize;
     if (gui::begin("##CommandPalette", nullptr, flags)) {
-        // KKE_EDITOR_SEARCH=<words> (pictures, tests): the first time the search opens, those words are typed in;
-        // KKE_EDITOR_SEARCH_PICK=<frames> then presses Enter that many frames later (the top hit is chosen).
+        // KHY_EDITOR_SEARCH=<words> (pictures, tests): the first time the search opens, those words are typed in;
+        // KHY_EDITOR_SEARCH_PICK=<frames> then presses Enter that many frames later (the top hit is chosen).
         static int pickIn = -1;
         if (m_paletteJustOpened) {
             gui::setKeyboardFocusHere();
             m_paletteJustOpened = false;
             static bool typed = false;
-            if (const char* words = dev::env("KKE_EDITOR_SEARCH"); words && *words && !typed && m_quickOpen) {
+            if (const char* words = dev::env("KHY_EDITOR_SEARCH"); words && *words && !typed && m_quickOpen) {
                 typed = true;
                 std::snprintf(m_paletteText, sizeof m_paletteText, "%s", words);
-                if (const char* pick = dev::env("KKE_EDITOR_SEARCH_PICK"); pick && *pick) pickIn = std::max(1, kke::toInt(pick));
+                if (const char* pick = dev::env("KHY_EDITOR_SEARCH_PICK"); pick && *pick) pickIn = std::max(1, khy::toInt(pick));
             }
         }
         const bool autoPick = pickIn > 0 && --pickIn == 0;
@@ -4443,10 +4443,10 @@ void EditorModule::palette(const std::vector<Item>& items) {
                 rows.push_back({ h.icon, std::move(h.text), std::move(h.right), std::move(h.tip), h.enabled, std::move(h.run), h.tint, std::move(h.group) });
         }
         const int count = int(std::min<size_t>(rows.size(), commandsMode ? 14 : 40));
-        if (gui::isKeyPressed(kke::Key::Down)) m_paletteRow = count ? (m_paletteRow + 1) % count : 0;
-        if (gui::isKeyPressed(kke::Key::Up)) m_paletteRow = count ? (m_paletteRow + count - 1) % count : 0;
+        if (gui::isKeyPressed(khy::Key::Down)) m_paletteRow = count ? (m_paletteRow + 1) % count : 0;
+        if (gui::isKeyPressed(khy::Key::Up)) m_paletteRow = count ? (m_paletteRow + count - 1) % count : 0;
         m_paletteRow = std::clamp(m_paletteRow, 0, std::max(count - 1, 0));
-        bool close = gui::isKeyPressed(kke::Key::Escape);
+        bool close = gui::isKeyPressed(khy::Key::Escape);
         std::function<void()> chosen;
         if (!commandsMode && count > 0) gui::beginChild("hits", glm::vec2(0.0f, std::min(vp->workSize.y * 0.6f, fs * 30.0f)));
         for (int k = 0; k < count; ++k) {
@@ -4460,7 +4460,7 @@ void EditorModule::palette(const std::vector<Item>& items) {
                 gui::sameLine(ui::contentRight() - gui::calcTextSize(r.right.c_str()).x);
                 gui::textDisabled("%s", r.right.c_str());
             }
-            if (k == m_paletteRow && (gui::isKeyPressed(kke::Key::Down) || gui::isKeyPressed(kke::Key::Up))) gui::setScrollHereY(0.5f);
+            if (k == m_paletteRow && (gui::isKeyPressed(khy::Key::Down) || gui::isKeyPressed(khy::Key::Up))) gui::setScrollHereY(0.5f);
             gui::endDisabled();
             gui::popId();
         }
@@ -4507,7 +4507,7 @@ void EditorModule::groupInspector() {
     gui::textUnformatted(shortName.c_str());
     gui::popFont();
     // Double-clicking the name itself edits it (the words, not the item: Kees 2026-11-26).
-    if (gui::isItemHovered() && gui::isMouseDoubleClicked(kke::MouseButton::Left)) startRename(nullptr, gp, shortName);
+    if (gui::isItemHovered() && gui::isMouseDoubleClicked(khy::MouseButton::Left)) startRename(nullptr, gp, shortName);
     ui::explain(shortName.c_str(), "The group's name. Double-click these words (or Rename below) for a new one: everything in it moves along.");
     idAtRight(id.substr(0, 8) + "...", "The group's id: " + id + ". Made once, it stays when the group is renamed.", "Copy the group's id (16 hex digits).", id);
     ui::hint("A group of your own: models filed together. Drag a model onto it in the Scene tree to put it in.");
@@ -4540,4 +4540,4 @@ void EditorModule::groupInspector() {
     }
 }
 
-} // namespace kke
+} // namespace khy

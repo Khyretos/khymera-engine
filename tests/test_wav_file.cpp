@@ -1,5 +1,5 @@
-#include "kke/AudioMixer.h"
-#include "kke/WavFile.h"
+#include "khy/AudioMixer.h"
+#include "khy/WavFile.h"
 
 #include <gtest/gtest.h>
 
@@ -10,7 +10,7 @@
 #include <memory>
 #include <vector>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 std::vector<unsigned char> readAll(const std::string& path) {
@@ -25,7 +25,7 @@ std::string tempPath(const char* name) { return (std::filesystem::temp_directory
 } // namespace
 
 TEST(WavFile, WritesA16BitPcmHeaderAndClippedSamples) {
-    const std::string path = tempPath("kke_test_wav_file.wav");
+    const std::string path = tempPath("khy_test_wav_file.wav");
     const float s[] = {0.0f, 1.0f, -1.0f, 0.5f, 2.0f, -3.0f};
     std::string err;
     ASSERT_TRUE(writeWav(path, s, 6, 2, 48000, &err)) << err;
@@ -49,10 +49,10 @@ TEST(WavFile, WritesA16BitPcmHeaderAndClippedSamples) {
 TEST(WavFile, RefusesBadArgumentsAndUnwritablePaths) {
     const float s[] = {0.0f, 0.0f, 0.0f};
     std::string err;
-    EXPECT_FALSE(writeWav(tempPath("kke_bad.wav"), s, 3, 2, 48000, &err));
+    EXPECT_FALSE(writeWav(tempPath("khy_bad.wav"), s, 3, 2, 48000, &err));
     EXPECT_NE(err.find("whole number"), std::string::npos);
-    EXPECT_FALSE(writeWav(tempPath("kke_bad.wav"), s, 3, 0, 48000, &err));
-    EXPECT_FALSE(writeWav(tempPath("kke_bad.wav"), s, 3, 1, 0, &err));
+    EXPECT_FALSE(writeWav(tempPath("khy_bad.wav"), s, 3, 0, 48000, &err));
+    EXPECT_FALSE(writeWav(tempPath("khy_bad.wav"), s, 3, 1, 0, &err));
     EXPECT_FALSE(writeWav("/nonexistent-dir/x/y.wav", s, 3, 1, 48000, &err));
     EXPECT_NE(err.find("can't open"), std::string::npos);
 }

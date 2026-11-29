@@ -1,13 +1,13 @@
 #include "People.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/RuntimeFolder.h"
 
 #include "Minigame.h"
 
-#include "kke/AnimRig.h"
-#include "kke/Application.h"
-#include "kke/AssetCatalog.h"
-#include "kke/Log.h"
-#include "kke/SceneLoader.h"
+#include "khy/AnimRig.h"
+#include "khy/Application.h"
+#include "khy/AssetCatalog.h"
+#include "khy/Log.h"
+#include "khy/SceneLoader.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -51,37 +51,37 @@ const std::vector<std::string>& People::all() {
 
 const char* People::assetOf(int body) { return body >= 1 && body <= kPeopleCount ? kPeople[body - 1].asset : ""; }
 
-void People::init(kke::Application& app) {
+void People::init(khy::Application& app) {
     m_app = &app;
-    m_models = app.getModule<kke::ModelModule>();
+    m_models = app.getModule<khy::ModelModule>();
     m_available = { 0 };
     m_rigs.clear();
     m_rigs.resize(static_cast<size_t>(kPeopleCount)); // never resized again: AnimationSets point into them
     m_paths.assign(static_cast<size_t>(kPeopleCount), std::string());
-    m_options.assign(static_cast<size_t>(kPeopleCount), kke::ModelLoadOptions{});
-    auto log = kke::log::get("Party");
+    m_options.assign(static_cast<size_t>(kPeopleCount), khy::ModelLoadOptions{});
+    auto log = khy::log::get("Party");
     if (!m_models) return;
-    const char* base = kke::runtimeBasePath();
-    const std::string animDir = kke::findAssetFolder("assets/animations", { "KKE_ANIMATIONS_DIR" }, base ? base : "");
+    const char* base = khy::runtimeBasePath();
+    const std::string animDir = khy::findAssetFolder("assets/animations", { "KHY_ANIMATIONS_DIR" }, base ? base : "");
     m_ualFile = animDir.empty() ? std::string() : (std::filesystem::path(animDir) / "UAL1_Standard.fbx").string();
     if (m_ualFile.empty() || !std::filesystem::exists(m_ualFile)) {
         log->info("people: no animation library (assets/animations/UAL1_Standard.fbx), so everyone is a bean");
         return;
     }
-    m_packDir = kke::findAssetFolder("assets/synty", { "KKE_ASSETS_DIR", "KKE_SYNTY_DIR" }, base ? base : "");
+    m_packDir = khy::findAssetFolder("assets/synty", { "KHY_ASSETS_DIR", "KHY_SYNTY_DIR" }, base ? base : "");
     if (m_packDir.empty()) {
-        log->info("people: no Synty packs (assets/synty or KKE_ASSETS_DIR), so everyone is a bean");
+        log->info("people: no Synty packs (assets/synty or KHY_ASSETS_DIR), so everyone is a bean");
         return;
     }
-    kke::CatalogScanOptions only;
+    khy::CatalogScanOptions only;
     only.onlyPacks = { "POLYGON_City_Characters" };
     // Shared with the options: a person loads later, the first time someone picks them (rig()).
-    const auto catalog = std::make_shared<const kke::AssetCatalog>(kke::AssetCatalog::scan(m_packDir, only));
+    const auto catalog = std::make_shared<const khy::AssetCatalog>(khy::AssetCatalog::scan(m_packDir, only));
     for (int i = 0; i < kPeopleCount; ++i) {
-        const kke::CatalogAsset* a = catalog->find(kPeople[i].asset, { "POLYGON_City_Characters" });
+        const khy::CatalogAsset* a = catalog->find(kPeople[i].asset, { "POLYGON_City_Characters" });
         if (!a) continue;
         m_paths[static_cast<size_t>(i)] = a->path;
-        m_options[static_cast<size_t>(i)] = kke::packLoadOptions(catalog, *a);
+        m_options[static_cast<size_t>(i)] = khy::packLoadOptions(catalog, *a);
         m_available.push_back(i + 1);
     }
     log->info("people: {} of {} City characters found", m_available.size() - 1, kPeopleCount);
@@ -94,21 +94,21 @@ People::Rig* People::rig(int body) {
     Rig& r = m_rigs[static_cast<size_t>(body - 1)];
     if (r.tried) return r.model ? &r : nullptr;
     r.tried = true;
-    auto log = kke::log::get("Party");
+    auto log = khy::log::get("Party");
     // Loaded the first time someone picks them (the menu cycles through
     // people one press at a time; loading all eleven up front is slow).
     try {
         if (!m_ualLoaded) {
-            m_ual = kke::loadModel(m_ualFile);
+            m_ual = khy::loadModel(m_ualFile);
             m_ualLoaded = true;
         }
-        kke::ModelData model = kke::loadModel(m_paths[static_cast<size_t>(body - 1)], m_options[static_cast<size_t>(body - 1)]);
-        const kke::BoneMatch match = kke::matchBones(m_ual, model);
+        khy::ModelData model = khy::loadModel(m_paths[static_cast<size_t>(body - 1)], m_options[static_cast<size_t>(body - 1)]);
+        const khy::BoneMatch match = khy::matchBones(m_ual, model);
         r.data.bones = model.bones;
         r.data.boundsMin = model.boundsMin;
         r.data.boundsMax = model.boundsMax;
-        r.data.animations = kke::retargetAnimations(m_ual, model, match);
-        const glm::vec3 fwd = kke::modelForward(r.data);
+        r.data.animations = khy::retargetAnimations(m_ual, model, match);
+        const glm::vec3 fwd = khy::modelForward(r.data);
         r.yaw = 180.0f - glm::degrees(std::atan2(fwd.x, fwd.z));
         const float height = std::max(0.1f, model.boundsMax.y - model.boundsMin.y);
         r.scale = kBeanHeight * 1.08f / height; // the capsule's height, the head just over it
@@ -120,7 +120,7 @@ People::Rig* People::rig(int body) {
         return nullptr;
     }
     if (!r.model) return nullptr;
-    r.set = std::make_unique<kke::AnimationSet>(r.data);
+    r.set = std::make_unique<khy::AnimationSet>(r.data);
     return &r;
 }
 
@@ -135,13 +135,13 @@ bool People::sync(Bean& b) {
     p->body = want;
     p->instance = m_models->spawn(r->model, glm::mat4(1.0f));
     m_models->setOverlayEnabled(p->instance, false);
-    const kke::AnimationSet& s = *r->set;
+    const khy::AnimationSet& s = *r->set;
     auto clip = [&s](const char* name, const char* fallback) {
         const int c = s.find(name);
         return c >= 0 ? c : std::max(0, s.find(fallback)); // the first clip when neither is there
     };
-    p->anim = std::make_unique<kke::Animator>(s);
-    kke::Animator& a = *p->anim;
+    p->anim = std::make_unique<khy::Animator>(s);
+    khy::Animator& a = *p->anim;
     // The same order as State.
     a.addBlendState("move", { { { clip("|Idle_Loop", "Idle"), 0.0f }, { clip("|Walk_Loop", "Walk"), 1.6f },
                                 { clip("Jog_Fwd_Loop", "Jog"), 3.6f }, { clip("Sprint_Loop", "Jog"), 6.2f } } });
@@ -173,7 +173,7 @@ void People::animate(Bean& b, const glm::mat4& m, float speed, bool cheer, bool 
     m_models->setVisible(p.instance, visible);
     if (!visible) return;
     m_models->setTransform(p.instance, glm::scale(glm::rotate(m, glm::radians(r->yaw), glm::vec3(0, 1, 0)), glm::vec3(r->scale)));
-    kke::Animator& a = *p.anim;
+    khy::Animator& a = *p.anim;
     auto go = [&](int state, float fade, bool restart = false) {
         if (p.state == state && !restart) return;
         a.play(state, fade, restart);
@@ -207,7 +207,7 @@ void People::animate(Bean& b, const glm::mat4& m, float speed, bool cheer, bool 
     p.wasGrounded = b.grounded;
     a.setParameter(speed);
     a.update(dt);
-    if (std::vector<glm::mat4>* locals = m_models->boneLocals(p.instance)) kke::poseToLocals(a.pose(), *locals);
+    if (std::vector<glm::mat4>* locals = m_models->boneLocals(p.instance)) khy::poseToLocals(a.pose(), *locals);
 }
 
 } // namespace party

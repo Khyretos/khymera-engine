@@ -2,10 +2,10 @@
 
 #include "Buffer.h"
 #include "QueueWait.h"
-#include "kke/CookedFile.h"
-#include "kke/Decals.h"
-#include "kke/Log.h"
-#include "kke/TextureMips.h"
+#include "khy/CookedFile.h"
+#include "khy/Decals.h"
+#include "khy/Log.h"
+#include "khy/TextureMips.h"
 #include "VulkanCheck.h"
 #include "VulkanDevice.h"
 
@@ -15,7 +15,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -128,7 +128,7 @@ int DecalTextures::layerOf(const std::string& name) {
     if (const auto it = m_layers.find(name); it != m_layers.end()) return it->second;
     std::vector<uint8_t> rgba = decalTexture(name, static_cast<int>(kSize));
     if (rgba.empty()) {
-        // assets/decals/<name>.png (through kke::cooked, so cooked art works too), or a file path the game's scripts
+        // assets/decals/<name>.png (through khy::cooked, so cooked art works too), or a file path the game's scripts
         // already found (decal.place looks in the game's folder, then the packs: ScriptModule::resolveTexture).
         std::vector<uint8_t> bytes;
         const bool isPath = name.size() > 4 && name.compare(name.size() - 4, 4, ".png") == 0;
@@ -203,4 +203,4 @@ void DecalTextures::upload(uint32_t layer, const std::vector<uint8_t>& rgba) {
     });
 }
 
-} // namespace kke
+} // namespace khy

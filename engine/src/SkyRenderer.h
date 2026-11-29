@@ -1,20 +1,20 @@
 #pragma once
 
-#include "kke/Sky.h"
-#include "kke/rhi/Device.h"
+#include "khy/Sky.h"
+#include "khy/rhi/Device.h"
 
 #include <glm/glm.hpp>
 
 #include <cstddef>
 #include <memory>
 
-namespace kke {
+namespace khy {
 
 class Application;
 class Pipeline;
 class Texture;
 
-// Draws kke::Lighting::sky behind every view (shaders/sky.*): one
+// Draws khy::Lighting::sky behind every view (shaders/sky.*): one
 // full-screen triangle at the far plane, before any module renders.
 // Owned by Application and made the first time a sky is switched on, so a
 // game without one pays nothing. It also turns the sky into what the lit
@@ -75,4 +75,4 @@ private:
     rhi::BindGroup m_group{};
 };
 
-} // namespace kke
+} // namespace khy

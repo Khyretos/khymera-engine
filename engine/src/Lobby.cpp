@@ -1,10 +1,10 @@
-#include "kke/Lobby.h"
+#include "khy/Lobby.h"
 
 #include <algorithm>
 #include <string>
 #include <string_view>
 
-namespace kke {
+namespace khy {
 
 namespace {
 constexpr const char* kCpus = "cpus";
@@ -607,4 +607,4 @@ void Lobby::load(const nlohmann::json& j) {
     changed();
 }
 
-} // namespace kke
+} // namespace khy

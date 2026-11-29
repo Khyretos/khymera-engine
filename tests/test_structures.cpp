@@ -1,11 +1,11 @@
-// Structures that carry their own weight (kke::makeStructure,
+// Structures that carry their own weight (khy::makeStructure,
 // RigidBreakables::Options::structural, docs/BREAKABLES.md "Weight and supports").
-#include "kke/RigidBreakables.h"
-#include "kke/RigidFracture.h"
-#include "kke/RigidWorld.h"
-#include "kke/ScriptBreakables.h"
-#include "kke/ScriptVM.h"
-#include "kke/Mesh.h"
+#include "khy/RigidBreakables.h"
+#include "khy/RigidFracture.h"
+#include "khy/RigidWorld.h"
+#include "khy/ScriptBreakables.h"
+#include "khy/ScriptVM.h"
+#include "khy/Mesh.h"
 
 #include <lua.h>
 
@@ -20,16 +20,16 @@
 
 namespace {
 
-kke::RigidWorld::Settings single() {
-    kke::RigidWorld::Settings s;
+khy::RigidWorld::Settings single() {
+    khy::RigidWorld::Settings s;
     s.threads = 0;
     return s;
 }
 
-void ground(kke::RigidWorld& w) {
-    kke::RigidWorld::BodyDesc g;
-    g.shape = kke::RigidWorld::Shape::Box;
-    g.motion = kke::RigidWorld::Motion::Static;
+void ground(khy::RigidWorld& w) {
+    khy::RigidWorld::BodyDesc g;
+    g.shape = khy::RigidWorld::Shape::Box;
+    g.motion = khy::RigidWorld::Motion::Static;
     g.halfExtents = glm::vec3(50.0f, 0.5f, 50.0f);
     g.position = glm::vec3(0.0f, -0.5f, 0.0f);
     w.add(g);
@@ -41,7 +41,7 @@ struct Stats {
     int steps = 0;
 };
 
-void run(kke::RigidWorld& w, kke::RigidBreakables& br, int steps, Stats* st = nullptr) {
+void run(khy::RigidWorld& w, khy::RigidBreakables& br, int steps, Stats* st = nullptr) {
     for (int i = 0; i < steps; ++i) {
         w.step(1.0f / 60.0f);
         br.step(1.0f / 60.0f, w.takeContacts());
@@ -54,16 +54,16 @@ void run(kke::RigidWorld& w, kke::RigidBreakables& br, int steps, Stats* st = nu
     }
 }
 
-kke::RigidFracture::Material mat(const char* name) {
-    kke::RigidFracture::Material m;
-    EXPECT_TRUE(kke::structureMaterial(name, m)) << name;
+khy::RigidFracture::Material mat(const char* name) {
+    khy::RigidFracture::Material m;
+    EXPECT_TRUE(khy::structureMaterial(name, m)) << name;
     return m;
 }
 
 // A stone hall bay: two columns 3 m tall, a slab 4 m long on them.
-kke::RigidFracture hall(std::vector<uint32_t>* slabChunks) {
-    std::vector<kke::StructurePart> parts;
-    kke::StructurePart col;
+khy::RigidFracture hall(std::vector<uint32_t>* slabChunks) {
+    std::vector<khy::StructurePart> parts;
+    khy::StructurePart col;
     col.size = glm::vec3(0.5f, 3.0f, 0.5f);
     col.chunk = 0.3f;
     col.centre = glm::vec3(-1.5f, 1.5f, 0.0f);
@@ -72,21 +72,21 @@ kke::RigidFracture hall(std::vector<uint32_t>* slabChunks) {
     col.centre.x = 1.5f;
     col.seed = 2;
     parts.push_back(col);
-    kke::StructurePart slab;
+    khy::StructurePart slab;
     slab.size = glm::vec3(4.0f, 0.3f, 1.2f);
     slab.centre = glm::vec3(0.0f, 3.15f, 0.0f);
     slab.chunk = 0.6f;
     slab.seed = 3;
     parts.push_back(slab);
-    kke::RigidFracture f = kke::makeStructure(parts, { mat("stone") });
+    khy::RigidFracture f = khy::makeStructure(parts, { mat("stone") });
     if (slabChunks)
         for (uint32_t c = 0; c < f.chunks.size(); ++c)
             if (f.chunks[c].centre.y > 3.0f) slabChunks->push_back(c);
     return f;
 }
 
-kke::RigidBreakables::Options structural() {
-    kke::RigidBreakables::Options o;
+khy::RigidBreakables::Options structural() {
+    khy::RigidBreakables::Options o;
     o.structural = true;
     o.anchorBottom = 0.05f;
     o.armAfterSeconds = 0.2f;
@@ -97,7 +97,7 @@ kke::RigidBreakables::Options structural() {
 
 TEST(Structure, BoxesThatTouchAreBondedWhereTheirFacesMeet) {
     std::vector<uint32_t> slab;
-    const kke::RigidFracture f = hall(&slab);
+    const khy::RigidFracture f = hall(&slab);
     ASSERT_GT(f.chunks.size(), 10u);
     ASSERT_FALSE(slab.empty());
     // Bonds between the slab and each column, over about the column's top (0.5 x 0.5 m).
@@ -115,16 +115,16 @@ TEST(Structure, BoxesThatTouchAreBondedWhereTheirFacesMeet) {
 }
 
 TEST(Structure, AHallStandsUnderItsOwnWeightAndStaysPut) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::RigidBreakables br(w);
+    khy::RigidBreakables br(w);
     const auto id = br.add(hall(nullptr), glm::vec3(0.0f), glm::quat(1, 0, 0, 0), structural());
     ASSERT_NE(id, 0u);
     Stats st;
     run(w, br, 180, &st);
     EXPECT_EQ(st.breaks, 0u);
     EXPECT_EQ(br.bodyCount(id), 1u);
-    const kke::RigidFracture* f = br.fracture(id);
+    const khy::RigidFracture* f = br.fracture(id);
     for (uint32_t c = 0; c < f->chunks.size(); ++c) EXPECT_TRUE(br.anchored(id, c)) << c;
     // Well inside its limits: the worst bond carries under half of what it can.
     const std::vector<float> s = br.chunkStress(id);
@@ -134,9 +134,9 @@ TEST(Structure, AHallStandsUnderItsOwnWeightAndStaysPut) {
 }
 
 TEST(Structure, KnockOutAColumnAndTheSlabComesDown) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::RigidBreakables br(w);
+    khy::RigidBreakables br(w);
     std::vector<uint32_t> slab;
     const auto id = br.add(hall(&slab), glm::vec3(0.0f), glm::quat(1, 0, 0, 0), structural());
     run(w, br, 30);
@@ -166,10 +166,10 @@ TEST(Structure, KnockOutAColumnAndTheSlabComesDown) {
 TEST(Structure, WithoutWeightTheSameHitLeavesTheSlabStanding) {
     // The old behaviour (structural off) is kept: the bonded rest is one
     // body resting on what is left, nothing gives by itself.
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::RigidBreakables br(w);
-    kke::RigidBreakables::Options o;
+    khy::RigidBreakables br(w);
+    khy::RigidBreakables::Options o;
     o.armAfterSeconds = 0.2f;
     const auto id = br.add(hall(nullptr), glm::vec3(0.0f), glm::quat(1, 0, 0, 0), o);
     run(w, br, 30);
@@ -183,8 +183,8 @@ TEST(Structure, WithoutWeightTheSameHitLeavesTheSlabStanding) {
 
 TEST(Structure, StoneStaysStuckToItsSteelFrame) {
     // A steel frame (two columns, a beam) filled with a stone wall.
-    std::vector<kke::StructurePart> parts;
-    kke::StructurePart p;
+    std::vector<khy::StructurePart> parts;
+    khy::StructurePart p;
     p.material = 1; // steel
     p.size = glm::vec3(0.2f, 3.2f, 0.2f);
     p.centre = glm::vec3(-1.6f, 1.6f, 0.0f);
@@ -194,24 +194,24 @@ TEST(Structure, StoneStaysStuckToItsSteelFrame) {
     p.size = glm::vec3(3.0f, 0.2f, 0.2f);
     p.centre = glm::vec3(0.0f, 3.1f, 0.0f);
     parts.push_back(p);
-    kke::StructurePart wall;
+    khy::StructurePart wall;
     wall.material = 0; // stone
     wall.size = glm::vec3(3.0f, 3.0f, 0.2f);
     wall.centre = glm::vec3(0.0f, 1.5f, 0.0f);
     wall.chunk = 0.35f;
     wall.seed = 7;
     parts.push_back(wall);
-    kke::StructureOptions so;
+    khy::StructureOptions so;
     so.maxPiecesPerPart = 120;
-    kke::RigidFracture f = kke::makeStructure(parts, { mat("stone"), mat("steel") }, so);
+    khy::RigidFracture f = khy::makeStructure(parts, { mat("stone"), mat("steel") }, so);
     size_t stone = 0, steelStone = 0;
     for (const auto& b : f.bonds) steelStone += f.chunks[b.a].material != f.chunks[b.b].material;
     for (const auto& c : f.chunks) stone += c.material == 0;
     ASSERT_GT(steelStone, 6u);
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::RigidBreakables br(w);
-    kke::RigidBreakables::Options o = structural();
+    khy::RigidBreakables br(w);
+    khy::RigidBreakables::Options o = structural();
     // Only the frame's feet are held: the wall stands on the ground but isn't built into it.
     o.anchorBottom = -1.0f;
     for (auto& c : f.chunks)
@@ -224,7 +224,7 @@ TEST(Structure, StoneStaysStuckToItsSteelFrame) {
     const size_t blasted = br.blast(glm::vec3(0.0f, 1.4f, 0.0f), 3.0e6f, 1.3f);
     EXPECT_GT(blasted, 0u);
     run(w, br, 240, &st);
-    const kke::RigidFracture* g = br.fracture(id);
+    const khy::RigidFracture* g = br.fracture(id);
     size_t stoneFell = 0, stoneStuck = 0;
     bool steelStands = true;
     for (uint32_t c = 0; c < g->chunks.size(); ++c) {
@@ -248,9 +248,9 @@ TEST(Structure, StoneStaysStuckToItsSteelFrame) {
 TEST(Structure, WeakenItAndItFallsUnderItsOwnWeight) {
     // A fire (or a game's "sturdiness" knob) takes the strength away: the
     // slab can't span its columns any more and breaks where it bends most.
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::RigidBreakables br(w);
+    khy::RigidBreakables br(w);
     std::vector<uint32_t> slab;
     const auto id = br.add(hall(&slab), glm::vec3(0.0f), glm::quat(1, 0, 0, 0), structural());
     Stats st;
@@ -265,10 +265,10 @@ TEST(Structure, WeakenItAndItFallsUnderItsOwnWeight) {
 }
 
 TEST(Structure, LuaBuildsAHallThatComesDownWhenItsColumnGoes) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::ScriptBreakables sb(w);
-    kke::ScriptVM vm;
+    khy::ScriptBreakables sb(w);
+    khy::ScriptVM vm;
     sb.bind(vm);
     auto err = [&] { return vm.errors().empty() ? std::string() : vm.errors().back().message; };
     ASSERT_TRUE(vm.runString(R"(
@@ -282,13 +282,13 @@ TEST(Structure, LuaBuildsAHallThatComesDownWhenItsColumnGoes) {
     EXPECT_FALSE(vm.runString("breakable.structure{ parts = { { material = 'cheese' } } }", "level.lua"));
     EXPECT_NE(err().find("unknown material 'cheese'"), std::string::npos) << err();
     EXPECT_FALSE(vm.runString("breakable.structure{ }", "level.lua"));
-    std::vector<kke::Vertex> v, gv;
+    std::vector<khy::Vertex> v, gv;
     std::vector<uint32_t> idx, gidx;
     sb.appendMeshes(v, idx, gv, gidx);
     ASSERT_GT(v.size(), 0u);
     // Steel is drawn darker than the stone and concrete.
     bool dark = false, light = false;
-    for (const kke::Vertex& x : v) (x.color.r < 0.35f ? dark : light) = true;
+    for (const khy::Vertex& x : v) (x.color.r < 0.35f ? dark : light) = true;
     EXPECT_TRUE(dark && light);
     for (int i = 0; i < 60; ++i) {
         w.step(1.0f / 60.0f);
@@ -311,10 +311,10 @@ TEST(Structure, LuaBuildsAHallThatComesDownWhenItsColumnGoes) {
 }
 
 TEST(Structure, LuaBricksBlownOutOfASteelFrameFallAndSomeStayStuck) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::ScriptBreakables sb(w);
-    kke::ScriptVM vm;
+    khy::ScriptBreakables sb(w);
+    khy::ScriptVM vm;
     sb.bind(vm);
     auto err = [&] { return vm.errors().empty() ? std::string() : vm.errors().back().message; };
     // As docs/cookbook/recipes/collapse.lua: only the frame is built into the ground.
@@ -337,13 +337,13 @@ TEST(Structure, LuaBricksBlownOutOfASteelFrameFallAndSomeStayStuck) {
     // thrown would just stand there stacked: a blast without push).
     ASSERT_TRUE(vm.runString("assert(breakable.blast(Vec(0, 1.6, 0.4), 1.0, 3e6, 15) > 0)", "level.lua")) << err();
     run(240);
-    const kke::RigidBreakables& rb = sb.rigid();
+    const khy::RigidBreakables& rb = sb.rigid();
     vm.pushEnv("level.lua");
     lua_getfield(vm.state(), -1, "wall");
     const uint32_t id = uint32_t(lua_tointeger(vm.state(), -1));
     lua_pop(vm.state(), 2);
     ASSERT_NE(id, 0u);
-    const kke::RigidFracture* g = rb.fracture(id);
+    const khy::RigidFracture* g = rb.fracture(id);
     size_t fell = 0, stuck = 0, bricks = 0, dropped = 0, inReach = 0, inReachOut = 0;
     const glm::vec3 blastAt(0.0f, 1.6f, 0.4f);
     const float blastRadius = 1.0f;
@@ -387,25 +387,25 @@ namespace {
 
 // A floor of a frame building as the destruction demo builds it: four
 // columns, and a 7.4 m slab cut into big flat pieces on them.
-kke::RigidFracture floorFrame(float slabChunk) {
-    std::vector<kke::RigidFracture::Material> mats(1);
-    kke::structureMaterial("concrete", mats[0]);
-    std::vector<kke::StructurePart> parts;
+khy::RigidFracture floorFrame(float slabChunk) {
+    std::vector<khy::RigidFracture::Material> mats(1);
+    khy::structureMaterial("concrete", mats[0]);
+    std::vector<khy::StructurePart> parts;
     for (int i = 0; i < 4; ++i) {
-        kke::StructurePart c;
+        khy::StructurePart c;
         c.centre = glm::vec3((i & 1) ? 3.5f : -3.5f, 1.5f, (i & 2) ? 3.5f : -3.5f);
         c.size = glm::vec3(0.4f, 3.0f, 0.4f);
         c.chunk = 0.75f;
         c.seed = uint32_t(11 + i);
         parts.push_back(c);
     }
-    kke::StructurePart slab;
+    khy::StructurePart slab;
     slab.centre = glm::vec3(0.0f, 3.125f, 0.0f);
     slab.size = glm::vec3(7.4f, 0.25f, 7.4f);
     slab.chunk = slabChunk;
     slab.seed = 15;
     parts.push_back(slab);
-    return kke::makeStructure(parts, mats);
+    return khy::makeStructure(parts, mats);
 }
 
 } // namespace
@@ -414,10 +414,10 @@ TEST(Structure, BigFlatSlabPiecesStillMakeABody) {
     // Jolt's hull builder gave up on some of these pieces at its 1 mm
     // tolerance ("point had an error of 0.139"), which refused the whole
     // building; RigidWorld now builds such a hull again a little coarser.
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::RigidBreakables rb(w);
-    kke::RigidBreakables::Options o;
+    khy::RigidBreakables rb(w);
+    khy::RigidBreakables::Options o;
     o.structural = true;
     o.anchorBottom = 0.05f;
     size_t made = 0;
@@ -429,10 +429,10 @@ TEST(Structure, BigFlatSlabPiecesStillMakeABody) {
 }
 
 TEST(Structure, PulverizeTakesOutWhatAChargeCutLooseAndLeavesTheRest) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::RigidBreakables rb(w);
-    kke::RigidBreakables::Options o;
+    khy::RigidBreakables rb(w);
+    khy::RigidBreakables::Options o;
     o.structural = true;
     o.anchorBottom = 0.05f;
     o.armAfterSeconds = 0.0f;
@@ -458,7 +458,7 @@ TEST(Structure, PulverizeTakesOutWhatAChargeCutLooseAndLeavesTheRest) {
     // Nothing held is taken, nor anything far away: the other columns and the slab stand.
     EXPECT_EQ(rb.pulverize(glm::vec3(3.5f, 1.5f, 3.5f), 0.65f), 0u) << "an untouched column is held, not loose";
     size_t held = 0;
-    const kke::RigidFracture* f = rb.fracture(id);
+    const khy::RigidFracture* f = rb.fracture(id);
     for (uint32_t c = 0; c < f->chunks.size(); ++c) held += rb.anchored(id, c);
     EXPECT_GT(held, 0u);
 }
@@ -466,21 +466,21 @@ TEST(Structure, PulverizeTakesOutWhatAChargeCutLooseAndLeavesTheRest) {
 namespace {
 
 // A 2 m glass pane standing on the ground (its bottom pieces held).
-uint32_t pane(kke::RigidBreakables& rb, float breakThrough) {
-    std::vector<kke::RigidFracture::Material> mats(1);
-    kke::structureMaterial("glass", mats[0]);
-    kke::StructurePart p;
+uint32_t pane(khy::RigidBreakables& rb, float breakThrough) {
+    std::vector<khy::RigidFracture::Material> mats(1);
+    khy::structureMaterial("glass", mats[0]);
+    khy::StructurePart p;
     p.centre = glm::vec3(0.0f, 1.0f, 0.0f);
     p.size = glm::vec3(2.0f, 2.0f, 0.06f);
     p.chunk = 0.2f;
-    kke::StructureOptions so;
+    khy::StructureOptions so;
     so.cell = 0.03f;
-    kke::RigidBreakables::Options o;
+    khy::RigidBreakables::Options o;
     o.structural = true;
     o.anchorBottom = 0.05f;
     o.armAfterSeconds = 0.0f;
     o.breakThrough = breakThrough;
-    return rb.add(kke::makeStructure({ p }, mats, so), glm::vec3(0.0f), glm::quat(1.0f, 0.0f, 0.0f, 0.0f), o);
+    return rb.add(khy::makeStructure({ p }, mats, so), glm::vec3(0.0f), glm::quat(1.0f, 0.0f, 0.0f, 0.0f), o);
 }
 
 } // namespace
@@ -488,13 +488,13 @@ uint32_t pane(kke::RigidBreakables& rb, float breakThrough) {
 TEST(Structure, WhatBreaksAPaneGoesOnThroughIt) {
     float beyond[2] = { 0.0f, 0.0f };
     for (int on = 0; on < 2; ++on) {
-        kke::RigidWorld w(single());
+        khy::RigidWorld w(single());
         ground(w);
-        kke::RigidBreakables rb(w);
+        khy::RigidBreakables rb(w);
         ASSERT_NE(pane(rb, on ? 0.7f : 0.0f), 0u);
         // A 20 kg ball at 12 m/s into the middle of it.
-        kke::RigidWorld::BodyDesc b;
-        b.shape = kke::RigidWorld::Shape::Sphere;
+        khy::RigidWorld::BodyDesc b;
+        b.shape = khy::RigidWorld::Shape::Sphere;
         b.radius = 0.2f;
         b.mass = 20.0f;
         b.position = glm::vec3(0.0f, 1.0f, 1.5f);
@@ -518,9 +518,9 @@ TEST(Structure, WhatBreaksAPaneGoesOnThroughIt) {
 }
 
 TEST(Structure, ShatterDicesAPaneAndLetsGoOfAllOfIt) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::RigidBreakables rb(w);
+    khy::RigidBreakables rb(w);
     const uint32_t id = pane(rb, 0.0f);
     ASSERT_NE(id, 0u);
     const size_t pieces = rb.fracture(id)->chunks.size();
@@ -543,11 +543,11 @@ TEST(Structure, ShatterDicesAPaneAndLetsGoOfAllOfIt) {
 // Flat outside faces are merged into rectangles: the same surface (area,
 // facing) in far fewer triangles than two per voxel face.
 TEST(Structure, FlatFacesAreMergedIntoFewTrianglesWithTheSameSurface) {
-    auto surface = [](const kke::RigidFracture& f, size_t* tris, glm::vec3* facing) {
+    auto surface = [](const khy::RigidFracture& f, size_t* tris, glm::vec3* facing) {
         float area = 0.0f;
         *tris = 0;
         *facing = glm::vec3(0.0f);
-        for (const kke::RigidFracture::Chunk& c : f.chunks)
+        for (const khy::RigidFracture::Chunk& c : f.chunks)
             for (size_t t = 0; t + 2 < c.outerFaces.size(); t += 3) {
                 const glm::vec3 n = glm::cross(c.outerFaces[t + 1] - c.outerFaces[t], c.outerFaces[t + 2] - c.outerFaces[t]);
                 area += 0.5f * glm::length(n);
@@ -557,16 +557,16 @@ TEST(Structure, FlatFacesAreMergedIntoFewTrianglesWithTheSameSurface) {
         return area;
     };
     for (float chunk : { 0.0f, 0.5f }) {
-        kke::StructurePart p;
+        khy::StructurePart p;
         p.size = glm::vec3(2.0f, 1.0f, 0.3f);
         p.chunk = chunk;
         p.seed = 4;
-        kke::StructureOptions merged, plain;
+        khy::StructureOptions merged, plain;
         plain.mergeFaces = false;
         size_t tm = 0, tp = 0;
         glm::vec3 fm(0.0f), fp(0.0f);
-        const float am = surface(kke::makeStructure({ p }, { mat("stone") }, merged), &tm, &fm);
-        const float ap = surface(kke::makeStructure({ p }, { mat("stone") }, plain), &tp, &fp);
+        const float am = surface(khy::makeStructure({ p }, { mat("stone") }, merged), &tm, &fm);
+        const float ap = surface(khy::makeStructure({ p }, { mat("stone") }, plain), &tp, &fp);
         EXPECT_NEAR(am, ap, 1e-3f * ap) << "chunk " << chunk;
         EXPECT_NEAR(glm::length(fm - fp), 0.0f, 1e-3f * ap) << "chunk " << chunk;
         std::printf("chunk %.1f: %zu triangles merged, %zu plain\n", double(chunk), tm, tp);
@@ -580,9 +580,9 @@ TEST(Structure, FlatFacesAreMergedIntoFewTrianglesWithTheSameSurface) {
 namespace {
 
 // The floor frame of PulverizeTakesOut..., standing and settled.
-uint32_t settledFrame(kke::RigidWorld& w, kke::RigidBreakables& rb) {
+uint32_t settledFrame(khy::RigidWorld& w, khy::RigidBreakables& rb) {
     ground(w);
-    kke::RigidBreakables::Options o;
+    khy::RigidBreakables::Options o;
     o.structural = true;
     o.anchorBottom = 0.05f;
     o.armAfterSeconds = 0.0f;
@@ -602,18 +602,18 @@ TEST(Structure, ChargesTogetherBreakTheSameAndSplitTheFrameOnce) {
     const std::vector<glm::vec3> at = { { -3.5f, 1.5f, -3.5f }, { 3.5f, 1.5f, -3.5f }, { -3.5f, 1.5f, 3.5f } };
     size_t brokeOne = 0, splitsOne = 0, bodiesOne = 0;
     {
-        kke::RigidWorld w(single());
-        kke::RigidBreakables rb(w);
+        khy::RigidWorld w(single());
+        khy::RigidBreakables rb(w);
         const uint32_t id = settledFrame(w, rb);
         ASSERT_NE(id, 0u);
         for (const glm::vec3& a : at) brokeOne += rb.blast(a, 2500.0f, 1.6f);
         splitsOne = rb.splitsLastStep();
         bodiesOne = rb.bodyCount(id);
     }
-    kke::RigidWorld w(single());
-    kke::RigidBreakables rb(w);
+    khy::RigidWorld w(single());
+    khy::RigidBreakables rb(w);
     const uint32_t id = settledFrame(w, rb);
-    std::vector<kke::RigidBreakables::Blast> blasts;
+    std::vector<khy::RigidBreakables::Blast> blasts;
     blasts.reserve(at.size());
     for (const glm::vec3& a : at) blasts.push_back({ a, 2500.0f, 1.6f, 0.0f });
     const size_t broke = rb.blast(blasts);
@@ -625,13 +625,13 @@ TEST(Structure, ChargesTogetherBreakTheSameAndSplitTheFrameOnce) {
 
 // A charge at a column's foot can take the held foot too (evenHeld).
 TEST(Structure, PulverizeEvenHeldTakesTheFootOut) {
-    kke::RigidWorld w(single());
-    kke::RigidBreakables rb(w);
+    khy::RigidWorld w(single());
+    khy::RigidBreakables rb(w);
     const uint32_t id = settledFrame(w, rb);
     ASSERT_NE(id, 0u);
     const glm::vec3 foot(-3.5f, 0.3f, -3.5f);
     // Every joint of the pieces at the foot goes (a cutting charge).
-    const kke::RigidFracture* f = rb.fracture(id);
+    const khy::RigidFracture* f = rb.fracture(id);
     std::vector<std::pair<uint32_t, uint32_t>> cut;
     std::vector<uint32_t> footPieces;
     for (uint32_t c = 0; c < f->chunks.size(); ++c) {
@@ -662,9 +662,9 @@ TEST(Structure, PulverizeEvenHeldTakesTheFootOut) {
 // A breakable rebuilt after a split reuses its pieces' hulls: the same
 // compound added again is the same shape (mass) and builds no new hull.
 TEST(Structure, ACompoundBuiltAgainReusesItsPartsHulls) {
-    kke::RigidWorld w(single());
-    kke::RigidWorld::BodyDesc d;
-    d.shape = kke::RigidWorld::Shape::Compound;
+    khy::RigidWorld w(single());
+    khy::RigidWorld::BodyDesc d;
+    d.shape = khy::RigidWorld::Shape::Compound;
     d.mass = 0.0f;
     for (int i = 0; i < 3; ++i) {
         std::vector<glm::vec3> box;
@@ -673,12 +673,12 @@ TEST(Structure, ACompoundBuiltAgainReusesItsPartsHulls) {
         d.parts.push_back(box);
     }
     const auto a = w.add(d);
-    ASSERT_NE(a, kke::RigidWorld::kNoBody);
+    ASSERT_NE(a, khy::RigidWorld::kNoBody);
     EXPECT_EQ(w.partHullCount(), 3u);
     d.parts.pop_back(); // fewer pieces, as after a break
     d.position = glm::vec3(0.0f, 3.0f, 0.0f);
     const auto b = w.add(d);
-    ASSERT_NE(b, kke::RigidWorld::kNoBody);
+    ASSERT_NE(b, khy::RigidWorld::kNoBody);
     EXPECT_EQ(w.partHullCount(), 3u) << "no new hulls";
     EXPECT_NEAR(w.mass(b), w.mass(a) * 2.0f / 3.0f, w.mass(a) * 1e-3f);
 }
@@ -687,18 +687,18 @@ TEST(Structure, ACompoundBuiltAgainReusesItsPartsHulls) {
 // points (~1 200 each) to find their hulls again, 4.7 ms, and kept every piece's points for good. By key
 // (BodyDesc::partRefs + partKeys) the same compound is the same shape, and a key seen before builds no hull.
 TEST(Structure, ACompoundByKeyIsTheSameShapeAndBuildsNoHullTwice) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     std::vector<std::vector<glm::vec3>> boxes;
     for (int i = 0; i < 3; ++i) {
         std::vector<glm::vec3> box;
         for (int k = 0; k < 8; ++k) box.push_back(glm::vec3(float(i) + float(k & 1), float((k >> 1) & 1), float((k >> 2) & 1)) * 0.5f);
         boxes.push_back(box);
     }
-    kke::RigidWorld::BodyDesc byPoints;
-    byPoints.shape = kke::RigidWorld::Shape::Compound;
+    khy::RigidWorld::BodyDesc byPoints;
+    byPoints.shape = khy::RigidWorld::Shape::Compound;
     byPoints.parts = boxes;
-    kke::RigidWorld::BodyDesc byKey;
-    byKey.shape = kke::RigidWorld::Shape::Compound;
+    khy::RigidWorld::BodyDesc byKey;
+    byKey.shape = khy::RigidWorld::Shape::Compound;
     for (size_t i = 0; i < boxes.size(); ++i) {
         byKey.partRefs.push_back(&boxes[i]);
         byKey.partKeys.push_back(100 + i);
@@ -706,46 +706,46 @@ TEST(Structure, ACompoundByKeyIsTheSameShapeAndBuildsNoHullTwice) {
     const auto a = w.add(byPoints);
     byKey.position = glm::vec3(0.0f, 3.0f, 0.0f);
     const auto b = w.add(byKey);
-    ASSERT_NE(a, kke::RigidWorld::kNoBody);
-    ASSERT_NE(b, kke::RigidWorld::kNoBody);
+    ASSERT_NE(a, khy::RigidWorld::kNoBody);
+    ASSERT_NE(b, khy::RigidWorld::kNoBody);
     EXPECT_NEAR(w.mass(b), w.mass(a), w.mass(a) * 1e-4f) << "the same shape either way";
     const size_t hulls = w.partHullCount();
     byKey.partRefs.pop_back(); // fewer pieces, as after a break
     byKey.partKeys.pop_back();
     byKey.position = glm::vec3(0.0f, 6.0f, 0.0f);
     const auto c = w.add(byKey);
-    ASSERT_NE(c, kke::RigidWorld::kNoBody);
+    ASSERT_NE(c, khy::RigidWorld::kNoBody);
     EXPECT_EQ(w.partHullCount(), hulls) << "no new hulls";
     EXPECT_NEAR(w.mass(c), w.mass(a) * 2.0f / 3.0f, w.mass(a) * 1e-3f);
     // Keys and pointers that don't match: refused, not a crash.
     byKey.partKeys.pop_back();
-    EXPECT_EQ(w.add(byKey), kke::RigidWorld::kNoBody);
+    EXPECT_EQ(w.add(byKey), khy::RigidWorld::kNoBody);
 }
 
 namespace {
 
 // A brick wall, 1.2 x 1.2 x 0.24 m in pieces ~0.3 m, standing on the ground.
-uint32_t brickWall(kke::ScriptBreakables& sb, const glm::vec3& at = glm::vec3(0.0f)) {
-    std::vector<kke::RigidFracture::Material> mats(1);
-    kke::structureMaterial("brick", mats[0]);
-    kke::StructurePart p;
+uint32_t brickWall(khy::ScriptBreakables& sb, const glm::vec3& at = glm::vec3(0.0f)) {
+    std::vector<khy::RigidFracture::Material> mats(1);
+    khy::structureMaterial("brick", mats[0]);
+    khy::StructurePart p;
     p.centre = glm::vec3(0.0f, 0.6f, 0.0f);
     p.size = glm::vec3(1.2f, 1.2f, 0.24f);
     p.chunk = 0.3f;
     p.seed = 9;
-    kke::StructureOptions so;
+    khy::StructureOptions so;
     so.cell = 0.04f;
-    kke::RigidBreakables::Options o;
+    khy::RigidBreakables::Options o;
     o.structural = true;
     o.anchorBottom = 0.05f;
     o.armAfterSeconds = 0.0f;
-    kke::RigidFracture f = kke::makeStructure({ p }, mats, so);
+    khy::RigidFracture f = khy::makeStructure({ p }, mats, so);
     std::vector<glm::vec3> colors(f.chunks.size(), glm::vec3(0.6f, 0.3f, 0.2f));
     return sb.makeStructure(std::move(f), at, o, std::move(colors), "test");
 }
 
-float volumeOf(const kke::RigidBreakables& rb, uint32_t id) {
-    const kke::RigidFracture* f = rb.fracture(id);
+float volumeOf(const khy::RigidBreakables& rb, uint32_t id) {
+    const khy::RigidFracture* f = rb.fracture(id);
     float v = 0.0f;
     for (uint32_t c = 0; f && c < f->chunks.size(); ++c)
         if (rb.chunkPresent(id, c)) v += f->chunks[c].volume;
@@ -757,14 +757,14 @@ float volumeOf(const kke::RigidBreakables& rb, uint32_t id) {
 // A piece crumbles into smaller pieces cut from its own shape, where it
 // was, and the wall goes on without it.
 TEST(Structure, APieceCrumblesIntoSmallerPiecesOfItsShape) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::ScriptBreakables sb(w);
+    khy::ScriptBreakables sb(w);
     const uint32_t wall = brickWall(sb);
     ASSERT_NE(wall, 0u);
-    kke::RigidBreakables& rb = sb.rigid();
+    khy::RigidBreakables& rb = sb.rigid();
     // A piece in the middle of the wall.
-    const kke::RigidFracture* f = rb.fracture(wall);
+    const khy::RigidFracture* f = rb.fracture(wall);
     uint32_t mid = 0;
     float best = 1e9f;
     for (uint32_t c = 0; c < f->chunks.size(); ++c) {
@@ -781,7 +781,7 @@ TEST(Structure, APieceCrumblesIntoSmallerPiecesOfItsShape) {
     ASSERT_NE(crumbs, 0u);
     EXPECT_FALSE(rb.chunkPresent(wall, mid)) << "the piece is gone from the wall";
     EXPECT_NEAR(volumeOf(rb, wall), wallBefore - pieceVolume, 1e-4f);
-    const kke::RigidFracture* g = rb.fracture(crumbs);
+    const khy::RigidFracture* g = rb.fracture(crumbs);
     ASSERT_NE(g, nullptr);
     EXPECT_GE(g->chunks.size(), 4u) << "smaller pieces";
     EXPECT_EQ(rb.bodyCount(crumbs), g->chunks.size()) << "each loose on its own";
@@ -809,21 +809,21 @@ TEST(Structure, APieceCrumblesIntoSmallerPiecesOfItsShape) {
 // A loose piece that lands hard crumbles by itself (crumbleSpeed); once
 // its last pieces are gone, so is the object they made.
 TEST(Structure, ALooseLumpLandingHardCrumblesByItself) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::ScriptBreakables sb(w);
+    khy::ScriptBreakables sb(w);
     sb.crumbleSpeed = 6.0f;
     sb.crumbleSmallest = 0.05f;
-    std::vector<kke::RigidFracture::Material> mats(1);
-    kke::structureMaterial("stone", mats[0]);
-    kke::StructurePart p;
+    std::vector<khy::RigidFracture::Material> mats(1);
+    khy::structureMaterial("stone", mats[0]);
+    khy::StructurePart p;
     p.size = glm::vec3(0.4f);
     p.chunk = 0.0f; // one lump
-    kke::StructureOptions so;
+    khy::StructureOptions so;
     so.cell = 0.05f;
-    kke::RigidBreakables::Options o;
+    khy::RigidBreakables::Options o;
     o.armAfterSeconds = 0.0f;
-    kke::RigidFracture f = kke::makeStructure({ p }, mats, so);
+    khy::RigidFracture f = khy::makeStructure({ p }, mats, so);
     const uint32_t lump = sb.makeStructure(std::move(f), glm::vec3(0.0f, 4.0f, 0.0f), o, { glm::vec3(0.5f) }, "test");
     ASSERT_NE(lump, 0u);
     const size_t before = sb.count();
@@ -834,7 +834,7 @@ TEST(Structure, ALooseLumpLandingHardCrumblesByItself) {
     EXPECT_FALSE(sb.rigid().chunkPresent(lump, 0)) << "it broke up on landing (~8.8 m/s from 4 m)";
     EXPECT_EQ(sb.count(), before + 1) << "into one object of crumbs";
     // A soft landing (from 0.5 m, ~3 m/s) leaves it whole.
-    kke::RigidFracture f2 = kke::makeStructure({ p }, mats, so);
+    khy::RigidFracture f2 = khy::makeStructure({ p }, mats, so);
     const uint32_t soft = sb.makeStructure(std::move(f2), glm::vec3(3.0f, 0.7f, 0.0f), o, { glm::vec3(0.5f) }, "test");
     for (int i = 0; i < 60; ++i) {
         w.step(1.0f / 60.0f);
@@ -850,12 +850,12 @@ TEST(Structure, ALooseLumpLandingHardCrumblesByItself) {
 
 // The hull a crumb is drawn as: closed, facing out, the box's own volume.
 TEST(Structure, AConvexHullOfABoxIsItsSixFacesFacingOut) {
-    kke::RigidWorld w(single()); // Jolt set up
+    khy::RigidWorld w(single()); // Jolt set up
     std::vector<glm::vec3> pts;
     pts.reserve(static_cast<size_t>(8));
     for (int i = 0; i < 8; ++i) pts.push_back(glm::vec3(i & 1 ? 0.5f : -0.5f, i & 2 ? 0.25f : -0.25f, i & 4 ? 1.0f : -1.0f));
     pts.push_back(glm::vec3(0.1f, 0.0f, 0.2f)); // inside: left out
-    const std::vector<glm::vec3> tris = kke::convexHullTriangles(pts, 1e-4f);
+    const std::vector<glm::vec3> tris = khy::convexHullTriangles(pts, 1e-4f);
     ASSERT_EQ(tris.size() % 3, 0u);
     EXPECT_EQ(tris.size() / 3, 12u) << "two triangles a face";
     float volume = 0.0f;
@@ -865,20 +865,20 @@ TEST(Structure, AConvexHullOfABoxIsItsSixFacesFacingOut) {
         volume += glm::dot(tris[t], glm::cross(tris[t + 1], tris[t + 2])) / 6.0f;
     }
     EXPECT_NEAR(volume, 1.0f * 0.5f * 2.0f, 1e-4f);
-    EXPECT_TRUE(kke::convexHullTriangles({ glm::vec3(0.0f), glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f) }, 1e-4f).empty()) << "flat: no hull";
+    EXPECT_TRUE(khy::convexHullTriangles({ glm::vec3(0.0f), glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f) }, 1e-4f).empty()) << "flat: no hull";
 }
 
 // Taking many pieces at once splits the wall once and leaves the same
 // wall as taking them one by one.
 TEST(Structure, TakingPiecesTogetherLeavesTheSameWallAsOneByOne) {
-    kke::RigidWorld w1(single()), w2(single());
+    khy::RigidWorld w1(single()), w2(single());
     ground(w1);
     ground(w2);
-    kke::ScriptBreakables a(w1), b(w2);
+    khy::ScriptBreakables a(w1), b(w2);
     const uint32_t wa = brickWall(a), wb = brickWall(b);
     ASSERT_NE(wa, 0u);
     ASSERT_NE(wb, 0u);
-    const kke::RigidFracture* f = a.rigid().fracture(wa);
+    const khy::RigidFracture* f = a.rigid().fracture(wa);
     std::vector<uint32_t> take;
     for (uint32_t c = 0; c < f->chunks.size() && take.size() < 6; ++c)
         if (std::fabs(f->chunks[c].centre.x) < 0.6f && f->chunks[c].centre.y > 0.3f) take.push_back(c);
@@ -894,12 +894,12 @@ TEST(Structure, TakingPiecesTogetherLeavesTheSameWallAsOneByOne) {
 // Drawing: the second call with nothing moved says so (nothing to send to
 // the GPU) and hands out the same triangles; a piece taken changes them.
 TEST(Structure, MeshesAreOnlyNewWhenSomethingChanged) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::ScriptBreakables sb(w);
+    khy::ScriptBreakables sb(w);
     const uint32_t wall = brickWall(sb);
     ASSERT_NE(wall, 0u);
-    std::vector<kke::Vertex> v1, v2, g;
+    std::vector<khy::Vertex> v1, v2, g;
     std::vector<uint32_t> i1, i2, gi;
     EXPECT_TRUE(sb.appendMeshes(v1, i1, g, gi));
     EXPECT_FALSE(sb.appendMeshes(v2, i2, g, gi));
@@ -922,12 +922,12 @@ TEST(Structure, MeshesAreOnlyNewWhenSomethingChanged) {
 // cloud). A breakable with nothing awake and the same version, and a standing piece of one, are now skipped. The
 // skip must not miss a change: a hit on one wall and a piece taken out of the other still come out, and only theirs.
 TEST(Structure, StillWallsArentLookedAtAgainButTheirChangesStillShow) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::ScriptBreakables sb(w);
+    khy::ScriptBreakables sb(w);
     const uint32_t a = brickWall(sb), b = brickWall(sb, glm::vec3(5.0f, 0.0f, 0.0f));
     ASSERT_TRUE(a && b);
-    std::vector<kke::ScriptBreakables::BucketChange> changed;
+    std::vector<khy::ScriptBreakables::BucketChange> changed;
     std::map<uint64_t, size_t> shown;
     auto take = [&] { // breakable -> buckets that changed
         if (sb.meshBuckets(changed)) shown.clear();
@@ -957,7 +957,7 @@ TEST(Structure, StillWallsArentLookedAtAgainButTheirChangesStillShow) {
     EXPECT_GT(whole, 0u);
     EXPECT_TRUE(take().empty()) << "all still: nothing to send";
     // A sledge's hit on wall a: a's buckets change, b's don't.
-    const kke::RigidBreakables::CrackHit hit = sb.rigid().crackHit(glm::vec3(0.0f, 0.6f, -0.12f), glm::vec3(0.0f, 0.0f, 1.0f), 5e5f, 0.5f);
+    const khy::RigidBreakables::CrackHit hit = sb.rigid().crackHit(glm::vec3(0.0f, 0.6f, -0.12f), glm::vec3(0.0f, 0.0f, 1.0f), 5e5f, 0.5f);
     ASSERT_EQ(hit.object, a);
     auto afterHit = take();
     EXPECT_GT(afterHit[a], 0);
@@ -976,30 +976,30 @@ namespace {
 
 // A steel beam sticking out 3 m from a steel post held by the ground (task 27): cut into pieces along it so it can
 // bend between them.
-kke::RigidFracture cantilever(std::vector<uint32_t>& beam) {
-    std::vector<kke::StructurePart> parts;
-    kke::StructurePart post;
+khy::RigidFracture cantilever(std::vector<uint32_t>& beam) {
+    std::vector<khy::StructurePart> parts;
+    khy::StructurePart post;
     post.size = glm::vec3(0.3f, 2.0f, 0.3f);
     post.centre = glm::vec3(0.0f, 1.0f, 0.0f);
     post.anchor = true;
     parts.push_back(post);
-    kke::StructurePart b;
+    khy::StructurePart b;
     b.size = glm::vec3(3.0f, 0.25f, 0.25f);
     b.centre = glm::vec3(1.65f, 1.85f, 0.0f);
     b.chunk = 0.25f; // pieces about as long as the beam is thick: places to bend every 25 cm or so
     b.seed = 5;
     parts.push_back(b);
-    kke::StructureOptions so;
+    khy::StructureOptions so;
     so.maxPiecesPerPart = 24;
     so.bend = true;
-    kke::RigidFracture f = kke::makeStructure(parts, { mat("steel") }, so);
+    khy::RigidFracture f = khy::makeStructure(parts, { mat("steel") }, so);
     for (uint32_t c = 0; c < f.chunks.size(); ++c)
         if (f.chunks[c].centre.x > 0.3f) beam.push_back(c);
     return f;
 }
 
 // Where the beam's far end is now (the piece furthest out).
-glm::vec3 tipOf(const kke::RigidBreakables& br, kke::RigidBreakables::ObjectId id, const std::vector<uint32_t>& beam) {
+glm::vec3 tipOf(const khy::RigidBreakables& br, khy::RigidBreakables::ObjectId id, const std::vector<uint32_t>& beam) {
     uint32_t far = beam.front();
     for (uint32_t c : beam)
         if (br.fracture(id)->chunks[c].centre.x > br.fracture(id)->chunks[far].centre.x) far = c;
@@ -1009,11 +1009,11 @@ glm::vec3 tipOf(const kke::RigidBreakables& br, kke::RigidBreakables::ObjectId i
 } // namespace
 
 TEST(Structure, SteelBendsWhereItIsHitAndHoldsThenGivesWhenBentFar) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::RigidBreakables br(w);
+    khy::RigidBreakables br(w);
     std::vector<uint32_t> beam;
-    kke::RigidFracture f = cantilever(beam);
+    khy::RigidFracture f = cantilever(beam);
     ASSERT_GT(beam.size(), 3u) << "the beam is in pieces it can bend between";
     const auto id = br.add(std::move(f), glm::vec3(0.0f), glm::quat(1, 0, 0, 0), structural());
     run(w, br, 120);
@@ -1030,7 +1030,7 @@ TEST(Structure, SteelBendsWhereItIsHitAndHoldsThenGivesWhenBentFar) {
     // A big one (a wrecking ball) down on it near the post: it bends there, and the beam holds on, kinked.
     br.strike(id, glm::vec3(0.6f, 1.85f, 0.0f), glm::vec3(0.0f, -10000.0f, 0.0f), 0.3f);
     run(w, br, 180);
-    const kke::RigidBreakables::Bends bent = br.bends(id);
+    const khy::RigidBreakables::Bends bent = br.bends(id);
     EXPECT_GT(bent.holding, 0u) << "bent, not broken";
     EXPECT_EQ(bent.gave, 0u);
     const glm::vec3 kinked = tipOf(br, id, beam);

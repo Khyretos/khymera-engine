@@ -1,6 +1,6 @@
-#include "kke/ClimbWall.h"
-#include "kke/Steps.h"
-#include "kke/Climber.h"
+#include "khy/ClimbWall.h"
+#include "khy/Steps.h"
+#include "khy/Climber.h"
 
 #include <gtest/gtest.h>
 
@@ -9,10 +9,10 @@
 
 namespace {
 
-using kke::ClimbHold;
-using kke::ClimbWall;
-using kke::ClimbWallDesc;
-using kke::Climber;
+using khy::ClimbHold;
+using khy::ClimbWall;
+using khy::ClimbWallDesc;
+using khy::Climber;
 
 constexpr float kDt = 1.0f / 60.0f;
 
@@ -75,7 +75,7 @@ TEST(ClimbWall, HasBandsOfSlabVerticalAndOverhang) {
     for (uint32_t seed = 1; seed <= 10; ++seed) {
         const ClimbWall w = wall(seed);
         float most = -90.0f;
-        for (const float y : kke::stepsBelow<float>(0.0f, w.summitY(), 0.5f)) most = std::max(most, w.leanAt(y));
+        for (const float y : khy::stepsBelow<float>(0.0f, w.summitY(), 0.5f)) most = std::max(most, w.leanAt(y));
         EXPECT_GT(most, 8.0f) << "seed " << seed << ": no overhang (the crux)";
         EXPECT_LE(w.leanAt(0.5f), 1.0f) << "the start should not overhang";
         // An overhang's rock at the top of the band is further out than at its foot.
@@ -111,7 +111,7 @@ TEST(ClimbWall, LedgesStickOutAndKeepTheirBandClear) {
     const ClimbWall w = wall(5);
     ASSERT_EQ(w.ledges().size(), 3u);
     for (size_t i = 0; i < w.ledges().size(); ++i) {
-        const kke::ClimbLedge& l = w.ledges()[i];
+        const khy::ClimbLedge& l = w.ledges()[i];
         // The front stands clear of the rock, the back is inside it.
         const float rock = w.surfaceZ(l.center.x, l.top());
         EXPECT_GT(l.center.z + l.halfExtents.z, rock + 0.8f);
@@ -129,7 +129,7 @@ TEST(ClimbWall, LedgesStickOutAndKeepTheirBandClear) {
     // where a hand on it would be inside the ledge.
     for (uint32_t seed = 1; seed <= 40; ++seed) {
         const ClimbWall m = wall(seed);
-        for (const kke::ClimbLedge& l : m.ledges())
+        for (const khy::ClimbLedge& l : m.ledges())
             for (const ClimbHold& h : m.holds()) {
                 if (h.kind == ClimbHold::Kind::Edge) continue;
                 const glm::vec3 d = glm::abs(h.position - l.center) - l.halfExtents;
@@ -140,7 +140,7 @@ TEST(ClimbWall, LedgesStickOutAndKeepTheirBandClear) {
 
 TEST(ClimbWall, MeshIsCleanAndFacesTheClimber) {
     const ClimbWall w = wall(2);
-    const kke::ClimbMesh m = w.buildMesh();
+    const khy::ClimbMesh m = w.buildMesh();
     ASSERT_EQ(m.indices.size() % 3, 0u);
     ASSERT_EQ(m.positions.size(), m.normals.size());
     ASSERT_EQ(m.positions.size(), m.colors.size());
@@ -457,12 +457,12 @@ TEST(Climber, TheBotClimbsToTheSummitAndMantles) {
         Climber::Settings s;
         s.maxStamina = 1e6f; // this checks the route and the moves, not the rests
         Climber c(w, s);
-        kke::ClimbBot bot(w.line());
+        khy::ClimbBot bot(w.line());
         const glm::vec3 p = w.holds()[static_cast<size_t>(bot.route().front())].position;
         ASSERT_TRUE(c.start(glm::vec3(p.x, 0.0f, w.surfaceZ(p.x, 1.0f) + 0.45f))) << "seed " << seed;
         float t = 0.0f;
         int lunges = 0;
-        for (const float step : kke::stepsBelow<float>(0.0f, 240.0f, kDt)) {
+        for (const float step : khy::stepsBelow<float>(0.0f, 240.0f, kDt)) {
             if (c.state() == Climber::State::Fell) break;
             t = step;
             c.update(bot.think(c, kDt), kDt);
@@ -490,11 +490,11 @@ TEST(Climber, TheArmsReachEveryHoldTheHandsAreOn) {
         Climber::Settings s;
         s.maxStamina = 1e6f;
         Climber c(w, s);
-        kke::ClimbBot bot(w.line());
+        khy::ClimbBot bot(w.line());
         const glm::vec3 p = w.holds()[static_cast<size_t>(bot.route().front())].position;
         ASSERT_TRUE(c.start(glm::vec3(p.x, 0.0f, w.surfaceZ(p.x, 1.0f) + 0.45f)));
         float worst = 0.0f, settle = 0.0f;
-        for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, 240.0f, kDt)) {
+        for ([[maybe_unused]] const float t : khy::stepsBelow<float>(0.0f, 240.0f, kDt)) {
             if (c.state() == Climber::State::Fell) break;
             c.update(bot.think(c, kDt), kDt);
             if (!onAgain(c)) break;
@@ -586,11 +586,11 @@ TEST(Climber, StaminaMattersOnTheWayUp) {
     for (uint32_t seed = 1; seed <= 40; ++seed) {
         ClimbWall w = wall(seed);
         Climber c(w);
-        kke::ClimbBot bot(w.line());
+        khy::ClimbBot bot(w.line());
         const glm::vec3 p = w.holds()[static_cast<size_t>(bot.route().front())].position;
         ASSERT_TRUE(c.start(glm::vec3(p.x, 0.0f, w.surfaceZ(p.x, 1.0f) + 0.45f)));
         float lowest = 1.0f, t = 0.0f;
-        for (const float step : kke::stepsBelow<float>(0.0f, 400.0f, kDt)) {
+        for (const float step : khy::stepsBelow<float>(0.0f, 400.0f, kDt)) {
             t = step;
             ASSERT_NE(c.state(), Climber::State::Fell) << "seed " << seed << " fell at y " << c.hips().y;
             c.update(bot.think(c, kDt), kDt);
@@ -623,11 +623,11 @@ TEST(Climber, TheBodyStaysOutOfTheRockAndTheLedges) {
         Climber::Settings s;
         s.maxStamina = 1e6f;
         Climber c(w, s);
-        kke::ClimbBot bot(w.line());
+        khy::ClimbBot bot(w.line());
         const glm::vec3 p = w.holds()[static_cast<size_t>(bot.route().front())].position;
         ASSERT_TRUE(c.start(glm::vec3(p.x, 0.0f, w.surfaceZ(p.x, 1.0f) + 0.45f)));
         float settle = 0.0f;
-        for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, 240.0f, kDt)) {
+        for ([[maybe_unused]] const float t : khy::stepsBelow<float>(0.0f, 240.0f, kDt)) {
             if (c.state() == Climber::State::Fell) break;
             c.update(bot.think(c, kDt), kDt);
             if (!onAgain(c)) break;
@@ -637,7 +637,7 @@ TEST(Climber, TheBodyStaysOutOfTheRockAndTheLedges) {
             EXPECT_GE(hips.z, w.surfaceZ(hips.x, hips.y) + s.bodyIn - 0.02f) << "seed " << seed;
             EXPECT_GE(hips.z, w.surfaceZ(hips.x, hips.y + s.headUp - 0.1f) + 0.13f - 0.02f) << "seed " << seed << ": the head in the rock";
             if (settle <= 0.0f)
-                for (const kke::ClimbLedge& l : w.ledges()) {
+                for (const khy::ClimbLedge& l : w.ledges()) {
                     if (std::abs(hips.x - l.center.x) > l.halfExtents.x + s.shoulderHalf) continue;
                     const float low = hips.y - s.hipsHeight + 0.05f, high = hips.y + s.headUp;
                     if (high < l.center.y - l.halfExtents.y || low > l.top() - 0.02f) continue;

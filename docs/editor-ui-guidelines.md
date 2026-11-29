@@ -2,7 +2,7 @@
 
 How every panel, tool and window of the live editor is laid out. One rule
 book, so the editor feels like one program and not forty panels that each
-found their own way. Every rule names the helper in `kke/EditorUi.h` that
+found their own way. Every rule names the helper in `khy/EditorUi.h` that
 does it for you: use the helper and the rule holds without thinking about
 it. A panel that needs something the helpers can't do adds a helper here,
 it doesn't hand-roll a one-off.
@@ -177,7 +177,7 @@ Two densities: Normal (room to breathe) and Compact (more on screen).
 toolbars and tool window headers, scaled-down spacings and paddings".)
 
 - Settings > Density: Normal or Compact (`density` in prefs.json,
-  `KKE_EDITOR_DENSITY=normal|compact` for one run). Compact reduces
+  `KHY_EDITOR_DENSITY=normal|compact` for one run). Compact reduces
   paddings, spacing, the indent step and the island gap; nothing moves.
 - Panels never hard-code paddings: they read the style, so both
   densities work.
@@ -196,7 +196,7 @@ uses Inter, as we do.)
 - Sentence case everywhere (VSC).
 - **Text size is a setting** (Settings > Text size, 80 to 200%; Ctrl+=,
   Ctrl+- and Ctrl+0 like VS Code's zoom; `textZoom` in prefs.json,
-  `KKE_EDITOR_ZOOM=1.5` for one run). It scales every font and spacing
+  `KHY_EDITOR_ZOOM=1.5` for one run). It scales every font and spacing
   at once, so sizes in code are font multiples (`gui::fontSize() * 8`),
   never pixels: a pixel width stays small when the text grows. Graphs
   keep their own wheel zoom on top.
@@ -209,9 +209,9 @@ stroke to text weight"; VSC.)
 
 - Settings > Icons: **Colourful** (icons tinted by kind and status, the
   default) or **Monochrome** (every icon white: the theme's text colour).
-  `iconTheme` in prefs.json, `KKE_EDITOR_ICONS=colour|mono` for one run.
+  `iconTheme` in prefs.json, `KHY_EDITOR_ICONS=colour|mono` for one run.
 - **Proof pictures use Monochrome** (Kees 2026-11-23): every picture run
-  (`KKE_SHOTS` set) starts in Monochrome unless `KKE_EDITOR_ICONS` says
+  (`KHY_SHOTS` set) starts in Monochrome unless `KHY_EDITOR_ICONS` says
   otherwise.
 - Code draws icons through the helpers (`ui::icon`, `ui::button`,
   `ui::pushIconTint`...) or takes the colour from `ui::iconColour(c)`, so

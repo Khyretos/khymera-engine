@@ -35,7 +35,7 @@ Idea:
 Result (cloud Xeon): 184 animals, 0.38 ms of a 16.7 ms frame at 60 fps. Ten hungry minutes:
 387 tufts eaten, 3 kills, 2 dragged home ("a fox dragged a squirrel home to its den").
 
-Check it yourself: `./kke_tests --gtest_filter='Wildlife.*:AiWild.*:ScriptTerrain.GrazedGrassGrowsBack'`
+Check it yourself: `./khy_tests --gtest_filter='Wildlife.*:AiWild.*:ScriptTerrain.GrazedGrassGrowsBack'`
 (16 tests pass).
 
 Mistake to avoid: a test that compresses a day into 72 seconds tests the clock, not hunger. Needs and

@@ -1,6 +1,6 @@
-#include "kke/MeltPieces.h"
-#include "kke/ParticleFluid.h"
-#include "kke/Profiler.h"
+#include "khy/MeltPieces.h"
+#include "khy/ParticleFluid.h"
+#include "khy/Profiler.h"
 
 #include <glm/gtc/quaternion.hpp>
 
@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 MeltPieces::MeltPieces(RigidWorld& world, MeltVolume& block) : m_world(world), m_block(block) { m_block.detachLoose = true; }
 
@@ -342,4 +342,4 @@ void MeltPieces::breakUp(size_t index, int parts, const glm::vec3& worldPoint, f
     ++m_stats.crumbled;
 }
 
-} // namespace kke
+} // namespace khy

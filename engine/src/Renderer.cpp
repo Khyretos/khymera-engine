@@ -1,8 +1,8 @@
-#include "kke/Renderer.h"
+#include "khy/Renderer.h"
 
 #include <algorithm>
 
-namespace kke {
+namespace khy {
 
 void Renderer::updateSceneClear() { m_clearScene = sceneClearColor(m_clearSrgb, m_post); }
 
@@ -23,10 +23,10 @@ void Renderer::setRenderScale(float scale) { m_renderScale = std::clamp(scale, 0
 
 ShadingRateParams Renderer::shadingRate() const {
     if (!shadingRateAvailable()) return ShadingRateParams{};
-    // KKE_VRS_MODE=off|foveated|adaptive|both and KKE_VRS_STRENGTH=0..2 stand in for the player's setting
+    // KHY_VRS_MODE=off|foveated|adaptive|both and KHY_VRS_STRENGTH=0..2 stand in for the player's setting
     // (benchmarks, docs/HARDWARE_TESTS.md HW-022).
-    static const char* envMode = std::getenv("KKE_VRS_MODE");
-    static const char* envStrength = std::getenv("KKE_VRS_STRENGTH");
+    static const char* envMode = std::getenv("KHY_VRS_MODE");
+    static const char* envStrength = std::getenv("KHY_VRS_STRENGTH");
     const std::string mode = envMode && *envMode ? std::string(envMode) : m_shadingRatePlayerMode;
     const float strength = envStrength && *envStrength ? std::strtof(envStrength, nullptr) : m_shadingRatePlayerStrength;
     return effectiveShadingRate(m_shadingRateGame, mode, strength);
@@ -37,4 +37,4 @@ void Renderer::setExtraObjectMotionWriter(const void* owner, std::function<void(
     if (writer) m_extraObjectMotion.emplace_back(owner, std::move(writer));
 }
 
-} // namespace kke
+} // namespace khy

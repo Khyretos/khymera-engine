@@ -1,12 +1,12 @@
-#include "kke/HeldKeys.h"
+#include "khy/HeldKeys.h"
 
 #include <gtest/gtest.h>
 
 namespace {
 
-kke::InputEvent key(bool down, kke::Key k, bool repeat = false) {
-    kke::InputEvent e;
-    e.type = down ? kke::EventType::KeyDown : kke::EventType::KeyUp;
+khy::InputEvent key(bool down, khy::Key k, bool repeat = false) {
+    khy::InputEvent e;
+    e.type = down ? khy::EventType::KeyDown : khy::EventType::KeyUp;
     e.key = k;
     e.repeat = repeat;
     return e;
@@ -16,29 +16,29 @@ kke::InputEvent key(bool down, kke::Key k, bool repeat = false) {
 
 // Tape-played keys (pushed events) never reach the keyboard's own state: the events alone must say what is held.
 TEST(HeldKeys, AKeyIsHeldFromItsDownToItsUp) {
-    kke::HeldKeys k;
-    EXPECT_FALSE(k.held(kke::Key::W));
-    k.onEvent(key(true, kke::Key::W));
-    k.onEvent(key(true, kke::Key::LeftShift));
-    EXPECT_TRUE(k.held(kke::Key::W));
-    EXPECT_TRUE(k.held(kke::Key::LeftShift));
-    EXPECT_FALSE(k.held(kke::Key::S));
-    k.onEvent(key(true, kke::Key::W, true)); // a repeat changes nothing
-    EXPECT_TRUE(k.held(kke::Key::W));
-    k.onEvent(key(false, kke::Key::W));
-    EXPECT_FALSE(k.held(kke::Key::W));
-    EXPECT_TRUE(k.held(kke::Key::LeftShift));
+    khy::HeldKeys k;
+    EXPECT_FALSE(k.held(khy::Key::W));
+    k.onEvent(key(true, khy::Key::W));
+    k.onEvent(key(true, khy::Key::LeftShift));
+    EXPECT_TRUE(k.held(khy::Key::W));
+    EXPECT_TRUE(k.held(khy::Key::LeftShift));
+    EXPECT_FALSE(k.held(khy::Key::S));
+    k.onEvent(key(true, khy::Key::W, true)); // a repeat changes nothing
+    EXPECT_TRUE(k.held(khy::Key::W));
+    k.onEvent(key(false, khy::Key::W));
+    EXPECT_FALSE(k.held(khy::Key::W));
+    EXPECT_TRUE(k.held(khy::Key::LeftShift));
 }
 
 TEST(HeldKeys, LosingFocusLetsGoOfEverythingAndOddCodesAreIgnored) {
-    kke::HeldKeys k;
-    k.onEvent(key(true, kke::Key::A));
-    k.onEvent(key(true, kke::Key::Unknown));
-    k.onEvent(key(true, static_cast<kke::Key>(517)));
-    EXPECT_FALSE(k.held(kke::Key::Unknown));
+    khy::HeldKeys k;
+    k.onEvent(key(true, khy::Key::A));
+    k.onEvent(key(true, khy::Key::Unknown));
+    k.onEvent(key(true, static_cast<khy::Key>(517)));
+    EXPECT_FALSE(k.held(khy::Key::Unknown));
     EXPECT_FALSE(k.held(517));
-    kke::InputEvent lost;
-    lost.type = kke::EventType::WindowFocusLost;
+    khy::InputEvent lost;
+    lost.type = khy::EventType::WindowFocusLost;
     k.onEvent(lost);
-    EXPECT_FALSE(k.held(kke::Key::A));
+    EXPECT_FALSE(k.held(khy::Key::A));
 }

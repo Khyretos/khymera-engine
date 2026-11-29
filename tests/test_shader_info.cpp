@@ -1,9 +1,9 @@
-// A shader's parameters read from its source (kke/ShaderInfo.h).
-#include "kke/ShaderInfo.h"
+// A shader's parameters read from its source (khy/ShaderInfo.h).
+#include "khy/ShaderInfo.h"
 
 #include <gtest/gtest.h>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 const ShaderParam* named(const ShaderInfo& info, const std::string& name) {

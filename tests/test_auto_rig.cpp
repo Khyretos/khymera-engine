@@ -1,8 +1,8 @@
-#include "kke/AutoRig.h"
+#include "khy/AutoRig.h"
 
-#include "kke/AnimRig.h"
-#include "kke/JigglePhysics.h"
-#include "kke/ModelAsset.h"
+#include "khy/AnimRig.h"
+#include "khy/JigglePhysics.h"
+#include "khy/ModelAsset.h"
 
 #include <gtest/gtest.h>
 #include <glm/gtc/matrix_transform.hpp>
@@ -13,7 +13,7 @@
 #include <string>
 #include <vector>
 
-using kke::ModelData;
+using khy::ModelData;
 
 namespace {
 
@@ -23,7 +23,7 @@ ModelData referenceSkeleton() {
     ModelData m;
     std::vector<glm::vec3> world;
     auto add = [&](const std::string& name, int parent, glm::vec3 pos) {
-        kke::ModelBone b;
+        khy::ModelBone b;
         b.name = name;
         b.parent = parent;
         b.localRest = glm::translate(glm::mat4(1.0f), parent >= 0 ? pos - world[size_t(parent)] : pos);
@@ -59,7 +59,7 @@ ModelData referenceSkeleton() {
 }
 
 // A tube of square rings from a to b (8 points a ring, `rings` rings).
-void tube(kke::ModelMesh& mesh, glm::vec3 a, glm::vec3 b, float r, int rings) {
+void tube(khy::ModelMesh& mesh, glm::vec3 a, glm::vec3 b, float r, int rings) {
     const glm::vec3 axis = glm::normalize(b - a);
     const glm::vec3 side = std::abs(axis.y) > 0.9f ? glm::vec3(1, 0, 0) : glm::normalize(glm::cross(axis, glm::vec3(0, 1, 0)));
     const glm::vec3 other = glm::cross(axis, side);
@@ -67,7 +67,7 @@ void tube(kke::ModelMesh& mesh, glm::vec3 a, glm::vec3 b, float r, int rings) {
     for (int i = 0; i <= rings; ++i)
         for (int k = 0; k < 8; ++k) {
             const float t = 6.2831853f * static_cast<float>(k) / 8.0f;
-            kke::ModelVertex v;
+            khy::ModelVertex v;
             const glm::vec3 out = side * std::cos(t) + other * std::sin(t);
             v.position = glm::mix(a, b, static_cast<float>(i) / static_cast<float>(rings)) + out * r;
             v.normal = out;
@@ -85,7 +85,7 @@ void tube(kke::ModelMesh& mesh, glm::vec3 a, glm::vec3 b, float r, int rings) {
 ModelData aPosePerson() {
     ModelData m;
     m.meshes.emplace_back();
-    kke::ModelMesh& mesh = m.meshes.back();
+    khy::ModelMesh& mesh = m.meshes.back();
     for (float x : { -0.09f, 0.09f }) tube(mesh, { x, 0.0f, 0.0f }, { x, 0.9f, 0.0f }, 0.06f, 30);
     tube(mesh, { 0, 0.85f, 0 }, { 0, 1.48f, 0 }, 0.14f, 30);
     tube(mesh, { 0, 1.46f, 0 }, { 0, 1.75f, 0 }, 0.08f, 15);
@@ -94,14 +94,14 @@ ModelData aPosePerson() {
         const glm::vec3 shoulder(0.19f * x, 1.42f, 0.0f);
         tube(mesh, shoulder, shoulder + glm::vec3(std::cos(drop) * x, -std::sin(drop), 0.0f) * 0.76f, 0.04f, 40);
     }
-    for (kke::ModelVertex& v : mesh.vertices) {
+    for (khy::ModelVertex& v : mesh.vertices) {
         m.boundsMin = glm::min(m.boundsMin, v.position);
         m.boundsMax = glm::max(m.boundsMax, v.position);
     }
     return m;
 }
 
-int strongest(const kke::ModelVertex& v) {
+int strongest(const khy::ModelVertex& v) {
     int best = 0;
     for (int k = 1; k < 4; ++k)
         if (v.weights[k] > v.weights[best]) best = k;
@@ -113,7 +113,7 @@ int strongest(const kke::ModelVertex& v) {
 TEST(AutoRig, FitsTheSkeletonAndLiftsTheArmsIntoTheTPose) {
     const ModelData ref = referenceSkeleton();
     ModelData body = aPosePerson();
-    const kke::AutoRigReport r = kke::autoRigHumanoid(body, ref);
+    const khy::AutoRigReport r = khy::autoRigHumanoid(body, ref);
     ASSERT_TRUE(r.ok) << r.reason;
     EXPECT_TRUE(body.isSkinned());
     ASSERT_EQ(body.bones.size(), ref.bones.size());
@@ -121,19 +121,19 @@ TEST(AutoRig, FitsTheSkeletonAndLiftsTheArmsIntoTheTPose) {
     EXPECT_NEAR(r.armDropDegrees[1], 40.0f, 3.0f);
     EXPECT_NEAR(r.scale, 1.75f / 1.83f, 0.01f);
 
-    const std::vector<glm::mat4> rest = kke::computeRestPose(body);
+    const std::vector<glm::mat4> rest = khy::computeRestPose(body);
     const int handL = body.findBone("hand_l"), handR = body.findBone("hand_r"), upperL = body.findBone("upperarm_l");
     // Turned to face as the reference does: her left is now at -X.
-    EXPECT_LT(kke::modelForward(body).z, -0.9f);
+    EXPECT_LT(khy::modelForward(body).z, -0.9f);
     EXPECT_LT(rest[size_t(handL)][3].x, -0.4f);
     // The arms are up in the T: the hand at shoulder height.
     EXPECT_NEAR(rest[size_t(handL)][3].y, rest[size_t(upperL)][3].y, 0.03f);
     // Bone rotations are the reference's (here none), so clips copy over unchanged.
     EXPECT_NEAR(glm::length(glm::vec3(rest[size_t(handL)][0]) - glm::vec3(1, 0, 0)), 0.0f, 1e-4f);
 
-    const kke::ModelMesh& mesh = body.meshes[0];
-    const kke::ModelVertex* tip = nullptr;
-    for (const kke::ModelVertex& v : mesh.vertices) {
+    const khy::ModelMesh& mesh = body.meshes[0];
+    const khy::ModelVertex* tip = nullptr;
+    for (const khy::ModelVertex& v : mesh.vertices) {
         EXPECT_NEAR(v.weights.x + v.weights.y + v.weights.z + v.weights.w, 1.0f, 1e-4f);
         if (!tip || v.position.x < tip->position.x) tip = &v;
         // No point of one side moves with the other side's limbs.
@@ -156,7 +156,7 @@ TEST(AutoRig, FitsTheSkeletonAndLiftsTheArmsIntoTheTPose) {
     EXPECT_NE(handR, -1);
 
     // The feet go with the feet.
-    for (const kke::ModelVertex& v : mesh.vertices) {
+    for (const khy::ModelVertex& v : mesh.vertices) {
         if (v.position.y > 0.03f) continue;
         const std::string& name = body.bones[size_t(strongest(v))].name;
         EXPECT_TRUE(name.rfind("foot", 0) == 0 || name.rfind("ball", 0) == 0 || name.rfind("calf", 0) == 0) << name;
@@ -166,7 +166,7 @@ TEST(AutoRig, FitsTheSkeletonAndLiftsTheArmsIntoTheTPose) {
 TEST(AutoRig, SaysWhyItCannotRig) {
     ModelData body = aPosePerson();
     ModelData noSkeleton;
-    const kke::AutoRigReport r = kke::autoRigHumanoid(body, noSkeleton);
+    const khy::AutoRigReport r = khy::autoRigHumanoid(body, noSkeleton);
     EXPECT_FALSE(r.ok);
     EXPECT_FALSE(r.reason.empty());
     EXPECT_FALSE(body.isSkinned()); // left as it was
@@ -178,20 +178,20 @@ TEST(AutoRig, SaysWhyItCannotRig) {
 // bends like the artist meant and takes UAL's clips by bone name.
 TEST(VitruvianBody, ShippedBodyIsRiggedAndTakesTheAnimationLibrary) {
     namespace fs = std::filesystem;
-    const fs::path bodyFile = fs::path(KKE_SOURCE_DIR) / "assets/bodies/vitruvian_voluptuous.glb";
-    const fs::path ualFile = fs::path(KKE_SOURCE_DIR) / "assets/animations/UAL1_Standard.fbx";
+    const fs::path bodyFile = fs::path(KHY_SOURCE_DIR) / "assets/bodies/vitruvian_voluptuous.glb";
+    const fs::path ualFile = fs::path(KHY_SOURCE_DIR) / "assets/animations/UAL1_Standard.fbx";
     ASSERT_TRUE(fs::exists(bodyFile)) << bodyFile; // shipped in the repository: not optional
     ASSERT_TRUE(fs::exists(ualFile)) << ualFile;
-    ModelData body = kke::loadModel(bodyFile.string());
-    ModelData ual = kke::loadModel(ualFile.string());
+    ModelData body = khy::loadModel(bodyFile.string());
+    ModelData ual = khy::loadModel(ualFile.string());
     ASSERT_TRUE(body.isSkinned());
     EXPECT_GE(body.bones.size(), 52u);
     size_t vertices = 0, loose = 0;
     bool skin = false;
-    for (const kke::ModelMesh& m : body.meshes) {
+    for (const khy::ModelMesh& m : body.meshes) {
         vertices += m.vertices.size();
         if (m.material < body.materials.size() && body.materials[m.material].name == "Skin") skin = true; // the demo's head search needs it
-        for (const kke::ModelVertex& v : m.vertices)
+        for (const khy::ModelVertex& v : m.vertices)
             if (std::abs(v.weights.x + v.weights.y + v.weights.z + v.weights.w - 1.0f) > 0.02f) ++loose;
     }
     EXPECT_TRUE(skin);
@@ -202,17 +202,17 @@ TEST(VitruvianBody, ShippedBodyIsRiggedAndTakesTheAnimationLibrary) {
     EXPECT_LT(height, 1.9f);
 
     // Mixamo's names reach UAL's: nearly every bone takes the clips.
-    const kke::BoneMatch match = kke::matchBones(ual, body);
+    const khy::BoneMatch match = khy::matchBones(ual, body);
     EXPECT_GE(match.matched, 50);
     for (const char* name : { "pelvis", "spine_03", "upperarm_l", "lowerarm_r", "thigh_l", "calf_r", "foot_l", "ball_r", "hand_l", "index_02_l" }) {
         bool found = false;
-        for (const kke::ModelBone& b : body.bones) found = found || kke::canonicalBoneName(b.name) == name;
+        for (const khy::ModelBone& b : body.bones) found = found || khy::canonicalBoneName(b.name) == name;
         EXPECT_TRUE(found) << name;
     }
     // The soft-tissue bones the demo adds: breasts and glutes, found on her.
-    kke::HumanoidSoftTissue tissue;
+    khy::HumanoidSoftTissue tissue;
     tissue.bust = tissue.glutes = tissue.hips = 0.0f; // her shape is in the mesh
-    const kke::HumanoidJiggleSetup setup = kke::addHumanoidSoftTissue(body, tissue);
+    const khy::HumanoidJiggleSetup setup = khy::addHumanoidSoftTissue(body, tissue);
     EXPECT_GE(setup.chains.size(), 4u) << "two breast and two glute bones";
     EXPECT_GE(setup.zones.size(), 2u);
 }
@@ -224,20 +224,20 @@ namespace {
 struct BreastTravel { float bone = 0, zone = 0, together = 0; size_t zones = 0, breastZones = 0; };
 BreastTravel breastTravel(const ModelData& shipped, bool zones, float amplitude, float hz) {
     ModelData body = shipped;
-    kke::HumanoidSoftTissue tissue;
+    khy::HumanoidSoftTissue tissue;
     tissue.bust = tissue.glutes = tissue.hips = 0.0f; // her shape is in the mesh
     tissue.breastZones = zones;
-    const kke::HumanoidJiggleSetup setup = kke::addHumanoidSoftTissue(body, tissue);
-    kke::JiggleRig rig(body, setup.chains);
-    kke::JiggleSkin skin(body, setup.zones, setup.zonePositions);
-    const kke::Pose rest = kke::AnimationSet(body).restPose();
-    const std::vector<glm::mat4> restModel = kke::poseToModel(body, rest);
+    const khy::HumanoidJiggleSetup setup = khy::addHumanoidSoftTissue(body, tissue);
+    khy::JiggleRig rig(body, setup.chains);
+    khy::JiggleSkin skin(body, setup.zones, setup.zonePositions);
+    const khy::Pose rest = khy::AnimationSet(body).restPose();
+    const std::vector<glm::mat4> restModel = khy::poseToModel(body, rest);
     // The probe: the most forward vertex of her left breast.
-    const glm::vec3 fwd = kke::modelForward(body);
-    const kke::ModelVertex* probe = nullptr;
+    const glm::vec3 fwd = khy::modelForward(body);
+    const khy::ModelVertex* probe = nullptr;
     float best = -1e9f;
-    for (const kke::ModelMesh& m : body.meshes)
-        for (const kke::ModelVertex& v : m.vertices)
+    for (const khy::ModelMesh& m : body.meshes)
+        for (const khy::ModelVertex& v : m.vertices)
             if (v.position.y > 1.15f && v.position.y < 1.4f && v.position.x > 0.03f && glm::dot(v.position, fwd) > best) {
                 best = glm::dot(v.position, fwd);
                 probe = &v;
@@ -255,12 +255,12 @@ BreastTravel breastTravel(const ModelData& shipped, bool zones, float amplitude,
     const glm::vec3 at0 = skinned(restModel);
     for (int f = 0; f < 360; ++f) {
         const float t = static_cast<float>(f) / 60.0f;
-        kke::Pose pose = rest;
+        khy::Pose pose = rest;
         const glm::mat4 toWorld = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, amplitude * std::sin(t * 6.2831853f * hz), 0.0f));
         rig.apply(body, pose, toWorld, 1.0f / 60.0f);
         skin.apply(body, pose, toWorld, 1.0f / 60.0f);
-        const glm::vec3 p = skinned(kke::poseToModel(body, pose));
-        const glm::vec3 d = kke::skinJiggleDisplacement(skin.offsets(), p);
+        const glm::vec3 p = skinned(khy::poseToModel(body, pose));
+        const glm::vec3 d = khy::skinJiggleDisplacement(skin.offsets(), p);
         out.bone = std::max(out.bone, glm::length(p - at0));
         out.zone = std::max(out.zone, glm::length(d));
         out.together = std::max(out.together, glm::length(p + d - at0));
@@ -275,9 +275,9 @@ BreastTravel breastTravel(const ModelData& shipped, bool zones, float amplitude,
 // them as a whole and let them lag.
 TEST(VitruvianBody, BreastsTravelWhenSheBounces) {
     namespace fs = std::filesystem;
-    const fs::path bodyFile = fs::path(KKE_SOURCE_DIR) / "assets/bodies/vitruvian_voluptuous.glb";
+    const fs::path bodyFile = fs::path(KHY_SOURCE_DIR) / "assets/bodies/vitruvian_voluptuous.glb";
     ASSERT_TRUE(fs::exists(bodyFile)) << bodyFile;
-    const ModelData shipped = kke::loadModel(bodyFile.string());
+    const ModelData shipped = khy::loadModel(bodyFile.string());
     for (float hz : { 2.0f, 3.0f }) {
         const BreastTravel bones = breastTravel(shipped, false, 0.035f, hz);
         const BreastTravel both = breastTravel(shipped, true, 0.035f, hz);

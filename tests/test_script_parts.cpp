@@ -1,8 +1,8 @@
-// thing.* in Lua and the real objects parts make (kke/ScriptParts.h, docs/PARTS.md).
-#include "kke/ScriptParts.h"
-#include "kke/Parts.h"
-#include "kke/ScriptVM.h"
-#include "kke/ScriptZones.h"
+// thing.* in Lua and the real objects parts make (khy/ScriptParts.h, docs/PARTS.md).
+#include "khy/ScriptParts.h"
+#include "khy/Parts.h"
+#include "khy/ScriptVM.h"
+#include "khy/ScriptZones.h"
 
 #include <gtest/gtest.h>
 #include <lua.h>
@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 
@@ -161,7 +161,7 @@ TEST(ScriptParts, ThingsGoWhenTheirScriptUnloads) {
 
 TEST(ScriptParts, ReloadingTheFileReplacesFileThingsAndKeepsScriptThings) {
     Fixture f;
-    const std::string file = (std::filesystem::temp_directory_path() / "kke_things_reload.json").string();
+    const std::string file = (std::filesystem::temp_directory_path() / "khy_things_reload.json").string();
     ASSERT_TRUE(f.run("a = thing.create{name='lamp', parts={transform={pos=Vec(1,2,3)}, light={intensity=3}}}")) << f.error();
     // pretend that thing came from the file (no script made it)
     ASSERT_TRUE(f.things.save(file));

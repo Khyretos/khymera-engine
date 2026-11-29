@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rewrites the SDL window calls games make into kke::Window's own (task 225).
+"""Rewrites the SDL window calls games make into khy::Window's own (task 225).
 
     python3 tools/input/migrate_window_calls.py [--dry]
 

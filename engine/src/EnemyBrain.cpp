@@ -1,12 +1,12 @@
-// Credit: see kke/EnemyBrain.h.
-#include "kke/EnemyBrain.h"
+// Credit: see khy/EnemyBrain.h.
+#include "khy/EnemyBrain.h"
 
 #include <glm/gtc/constants.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke::enemy {
+namespace khy::enemy {
 
 namespace {
 
@@ -309,4 +309,4 @@ Decision Brain::think(const Senses& s, float dt, AttackTokens* tokens, Combatant
     return d;
 }
 
-} // namespace kke::enemy
+} // namespace khy::enemy

@@ -10,7 +10,7 @@
 #include <cstdio>
 #include <vector>
 
-using namespace kke_crowd;
+using namespace khy_crowd;
 
 namespace {
 
@@ -20,7 +20,7 @@ bool says(const std::vector<TownProblem>& problems, const char* check) {
 
 RegionalBlock block(uint64_t seed) {
     const RegionalPack* pack = findRegionalPack("dutch");
-    kke::Rng rng(seed);
+    khy::Rng rng(seed);
     return regionalBlock(*pack, rng, 30.0f);
 }
 
@@ -120,7 +120,7 @@ TEST(RegionalPacks, TheDutchTownPassesEveryCheck) {
     EXPECT_GT(rowHouses, 0);
 }
 
-// KKE_CROWD_VIEW=block frames the middle suburb block: the layout says where it is, inside the town and beside a bike path with the pack.
+// KHY_CROWD_VIEW=block frames the middle suburb block: the layout says where it is, inside the town and beside a bike path with the pack.
 TEST(RegionalPack, TheLayoutNamesTheSuburbBlockForTheBlockCamera) {
     for (const char* region : { "none", "dutch" }) {
         TownOptions o;

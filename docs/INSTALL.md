@@ -7,14 +7,14 @@ change what is yours.
 
 ```
 Kreative Kompas/
-  kke, kke.cmd           start here: ./kke editor (Linux), kke editor (Windows)
+  khy, khy.cmd           start here: ./khy editor (Linux), khy editor (Windows)
   bin/                   the programs: the editor, example games, demos, tools, runtime/
   games/                 your games, the starter template and the example games
   demos/                 one project per engine feature (if you chose them)
   docs/                  the manual: index.html opens it offline
   skills/                what the AI assistant knows how to do: yours to change
   config/assistant.yaml  which AI models the assistant talks to
-  tools/                 the agent tools the assistant and ./kke use
+  tools/                 the agent tools the assistant and ./khy use
   AGENT-RULES.md         what the assistant may and may not do
   README.md              this map
 ```
@@ -27,7 +27,7 @@ Kreative Kompas/
 | `docs/` | The manual, in Markdown, and `index.html`, which opens the offline manual. The editor opens it with Help > Manual (Shift+F1). | Yes. |
 | `skills/` | Agent skills, one folder per job with a `SKILL.md` ([The AI assistant](ASSISTANT.md#skills)). Change one to change how the assistant works; add one to teach it. | Never: yours are kept. |
 | `config/assistant.yaml` | The assistant's models, speech server, MCP servers and rules ([The AI assistant](ASSISTANT.md)). | Never. |
-| `tools/` | The engine's agent tools (`./kke docs`, `./kke run`, the MCP server) and the assistant. | Yes. |
+| `tools/` | The engine's agent tools (`./khy docs`, `./khy run`, the MCP server) and the assistant. | Yes. |
 | `AGENT-RULES.md` | What agents may and may not do here, in plain words. The rules are in the assistant's own code. | Yes. |
 
 ## The installer
@@ -65,15 +65,15 @@ GPL-3.0-or-later). Only the idea: no code or art is taken.
 Behind the screen: `engine/src/Installer.cpp` copies the running
 program's folder (`bin/`) and its payload (`bin/install/`, which
 `install_layout.py --payload` writes; `package.sh` does it for every
-download) into the folder. `KKE_INSTALLER=1` asks the editor for the
-installer screen; `KKE_INSTALL_PAYLOAD` points it at another payload.
+download) into the folder. `KHY_INSTALLER=1` asks the editor for the
+installer screen; `KHY_INSTALL_PAYLOAD` points it at another payload.
 The Windows setup .exe is `tools/packaging/windows_setup.nsi` (NSIS, zlib
 licence): it only carries the files and starts the same screen.
 
 ## Making games in an install
 
 An install has no C++ compiler, so a new game (the **+** on the Projects
-page, or `./kke new my_game`) is the starter template's Lua, art and
+page, or `./khy new my_game`) is the starter template's Lua, art and
 docs, run by the starter game's program (`"host": "starter_game"` in its
 `game.json`). Everything a game's level, rules, controls and UI need is
 Lua ([Scripting](SCRIPTING.md)). New C++ modules need the engine's source

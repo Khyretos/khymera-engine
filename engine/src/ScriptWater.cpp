@@ -1,9 +1,9 @@
-#include "kke/ScriptWater.h"
-#include "kke/LuaAux.h"
+#include "khy/ScriptWater.h"
+#include "khy/LuaAux.h"
 
-#include "kke/Application.h"
-#include "kke/OceanRenderer.h"
-#include "kke/ScriptVM.h"
+#include "khy/Application.h"
+#include "khy/OceanRenderer.h"
+#include "khy/ScriptVM.h"
 
 #include <lua.h>
 
@@ -12,7 +12,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 ScriptWater::Lake::Lake() = default;
 ScriptWater::Lake::~Lake() = default;
@@ -431,4 +431,4 @@ void ScriptWater::bind(ScriptVM& vm) {
     });
 }
 
-} // namespace kke
+} // namespace khy

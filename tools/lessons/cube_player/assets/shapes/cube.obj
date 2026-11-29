@@ -1,4 +1,4 @@
-# cube, 1 x 1 x 1 m: made by the engine (engine/src/ShapeMesh.cpp, kke::shapes::make) for prefabs/cube.prefab.json.
+# cube, 1 x 1 x 1 m: made by the engine (engine/src/ShapeMesh.cpp, khy::shapes::make) for prefabs/cube.prefab.json.
 # Change its size in the editor's Inspector (Shape) and this file is made again.
 # To shape it by hand instead, set the prefab's "shape" aside first, or your change is written over.
 mtllib cube.mtl

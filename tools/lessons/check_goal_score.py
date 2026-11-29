@@ -66,7 +66,7 @@ page = (ROOT / "docs" / "manual" / "lesson-0e-goal-and-score.md").read_text()
 for x, z in COINS[1:]:
     if f"`{x}`, `0.2`, `{z}`" not in page:
         sys.exit(f"the page no longer places a coin at {x}, 0.2, {z}")
-tmp = pathlib.Path(tempfile.mkdtemp(prefix="kke-lesson0e."))
+tmp = pathlib.Path(tempfile.mkdtemp(prefix="khy-lesson0e."))
 out = pathlib.Path(a.out) if a.out else tmp / "pictures"
 out.mkdir(parents=True, exist_ok=True)
 RIGHT, UP, LEFT, R = (79, 1073741903), (82, 1073741906), (80, 1073741904), (21, 114)
@@ -110,7 +110,7 @@ hook.Add("AtGoal", "check_0e_goal", function()
   end
 end)
 """)
-    lines = ["kke-input-tape 1"]
+    lines = ["khy-input-tape 1"]
     for frame, (sc, code), length in tape:
         lines += [f"{frame} keydown {sc} {code} 0 0", f"{frame + length} keyup {sc} {code} 0 0"]
     (project / "keys.tape").write_text("\n".join(lines) + "\n")
@@ -119,7 +119,7 @@ end)
     if shots:
         cmd += ["--shots", shots]
     for _ in range(3):  # another test may have taken the virtual display this one picked a moment before
-        r = subprocess.run(cmd, env=dict(os.environ, KKE_PROJECT_DIR=str(project)), capture_output=True, text=True, timeout=1200)
+        r = subprocess.run(cmd, env=dict(os.environ, KHY_PROJECT_DIR=str(project)), capture_output=True, text=True, timeout=1200)
         text = r.stdout + r.stderr
         if "SDL_Init failed" not in text:
             break

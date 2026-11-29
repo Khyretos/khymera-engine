@@ -36,7 +36,7 @@ local p1 = {
   carry = function(...) if player.carry then return player.carry(...) end end,
   strike = function(c, o) if player.strike then player.strike(c, o) end end,
   windup = function(c, w, o) if player.windup then player.windup(c, w, o) end end,
-  -- the shared two-handed tool (kke/TwoHandTool.h, from Kreative Destruction):
+  -- the shared two-handed tool (khy/TwoHandTool.h, from Kreative Destruction):
   -- nil until the engine's module is in this game (items.lua then keeps the old swing)
   swing = player and player.swing and function(o) return player.swing(o) end or nil,
   swinging = function() if player.swinging then return player.swinging() end end,

@@ -1,8 +1,8 @@
 # Writes a C++ file holding other files as byte arrays, for text the engine
 # needs at run time without shipping or finding a file (the Lua checker's
-# Lua code and the API index, kke/LuaCheck.h). Run as a build step:
+# Lua code and the API index, khy/LuaCheck.h). Run as a build step:
 #
-#   cmake -DOUT=<file.cpp> -DNAMESPACE=kke -DTABLE=kLuaCheckFiles
+#   cmake -DOUT=<file.cpp> -DNAMESPACE=khy -DTABLE=kLuaCheckFiles
 #         "-DFILES=name1=path1|name2=path2" -P build-setup/cmake/embed_files.cmake
 #
 # (| between entries: a ; would split the command line.)

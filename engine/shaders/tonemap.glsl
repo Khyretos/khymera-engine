@@ -1,12 +1,12 @@
 // Learned from, written anew (nothing copied):
 // - Narkowicz 2016, "ACES Filmic Tone Mapping Curve" (https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/, published as a formula, no licence stated).
 // - Reinhard, Stark, Shirley, Ferwerda 2002, "Photographic Tone Reproduction for Digital Images" (SIGGRAPH 2002).
-#ifndef KKE_TONEMAP_GLSL
-#define KKE_TONEMAP_GLSL
+#ifndef KHY_TONEMAP_GLSL
+#define KHY_TONEMAP_GLSL
 // Tone mapping: scene light (unbounded, linear) -> displayable 0..1
 // (linear; the sRGB swapchain encodes it). Shared by every lit shader so
 // they can't drift apart. The operator and exposure come from the lighting
-// UBO's toneParams (kke::Lighting::toneMapper / exposure):
+// UBO's toneParams (khy::Lighting::toneMapper / exposure):
 //   0 = AgX (default): hue-preserving, highlights desaturate towards white
 //       the way film and eyes do, instead of skewing (bright red going
 //       orange, blue going purple).
@@ -31,7 +31,7 @@ vec3 agxSigmoid(vec3 x) {
 
 // The look: ASC CDL (slope, offset, power) then saturation around Rec.709
 // luminance, on display-encoded values -- where Wrensch's minimal AgX
-// applies its "punchy" and "golden" looks (kke::ColorGrade).
+// applies its "punchy" and "golden" looks (khy::ColorGrade).
 vec3 applyLook(vec3 v, vec4 slopeSat, vec4 offset, vec4 power) {
     v = pow(max(v * slopeSat.rgb + offset.rgb, vec3(0.0)), power.rgb);
     float luma = dot(v, vec3(0.2126, 0.7152, 0.0722));

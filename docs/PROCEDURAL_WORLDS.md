@@ -3,9 +3,9 @@
 The plan for making grand worlds (task 163, 2026-11-15). No engine code yet: the phases in section 7
 build it. Lesson: `world/each-technique-in-its-place` (`tools/lessons/lessons.py show world/each-technique-in-its-place`).
 
-**Built on:** `kke/Terrain.h` ([TERRAIN.md](TERRAIN.md)), `kke/VoxelTets.h`, `kke/Breakables.h`
-([BREAKABLES.md](BREAKABLES.md)), `kke/VoronoiFracture.h`, `kke/FracturePattern.h`, the WFC module
-(`kke/Wfc.h`, task 162) and the procedural city (156). The papers and links are listed in section 10.
+**Built on:** `khy/Terrain.h` ([TERRAIN.md](TERRAIN.md)), `khy/VoxelTets.h`, `khy/Breakables.h`
+([BREAKABLES.md](BREAKABLES.md)), `khy/VoronoiFracture.h`, `khy/FracturePattern.h`, the WFC module
+(`khy/Wfc.h`, task 162) and the procedural city (156). The papers and links are listed in section 10.
 Some sources were not read in full (the three WFC talks, a gist and a few ML project pages); their
 notes are marked *(from memory)*.
 
@@ -47,7 +47,7 @@ Research rule: **default** if better in speed and look, **option** if better in 
 
 | Where in the world | Technique | Verdict | Why this one here | Sources |
 |---|---|---|---|---|
-| Big open land, far land | Heightfield (`kke::Terrain`): noise, erosion, rivers, biomes | **Default** (exists) | 4 B per sample, collides as a Jolt heightfield, erosion already works | docs/TERRAIN.md; Beyer 2015 |
+| Big open land, far land | Heightfield (`khy::Terrain`): noise, erosion, rivers, biomes | **Default** (exists) | 4 B per sample, collides as a Jolt heightfield, erosion already works | docs/TERRAIN.md; Beyer 2015 |
 | Land LOD past ~1 km | **Geometry clipmaps**: nested n×n rings around the camera, toroidal updates, transition blend | **Default** for big worlds; today's 32×32 chunks + skirts stay for small ones | Constant triangle count, no pops (morph in the transition band), GPU-friendly | Losasso & Hoppe 2004 |
 | Caves, overhangs, arches, cliffs | Sparse **voxel field** (signed distance + material) in 32³ chunks, only where needed | **Default** for volumes | A heightfield can't hold a cave; a field can hold anything and edits are trivial | GPU Gems 3 ch. 1 (Geiss 2007) |
 | Soft ground made from the field (dirt, sand, caves) | **Marching cubes** (Bourke tables, consistent ambiguity choice) | **Default** | Simplest, fastest, easiest on the GPU; organic shapes don't need sharp edges | Lorensen & Cline 1987; Bourke 1994 |
@@ -119,23 +119,23 @@ Rules that keep it cohesive:
 
 ## 4. Module boundaries (Lego bricks)
 
-Each brick is a CMake target that can be left out (`KKE_WITH_<NAME>`), with a C++ API, a Lua API and
+Each brick is a CMake target that can be left out (`KHY_WITH_<NAME>`), with a C++ API, a Lua API and
 an editor view, like WFC in 162. Pure-function bricks (field in → mesh out) have no renderer or
 physics dependency, so they are testable headless.
 
 | Brick | Holds | Depends on | Status |
 |---|---|---|---|
-| `kke/Terrain` | heightfield, erosion, rivers, biomes, scatter, chunk LOD + skirts | core | **exists** |
-| `kke/WorldRecipe` (new) | seed tree, regions, zones, deform modes, material table, stage runner (workers, cache to `.kkworld`) | core, jobs | P5 |
-| `kke/VoxelField` (new) | sparse chunks, distance + material (`int8` quantized distance, `uint8` material = 2 B/cell; 32³ chunk = 64 KB raw, much less with all-solid/all-empty chunks), CSG ops, noise, sample terrain, integer edit log | core | P1 |
-| `kke/Isosurface` (new) | `marchingCubes`, `transvoxel`, `dualContour` (+QEF), `surfaceNets`, `greedyMesh`, later `cubicalMarchingSquares`; all `(FieldView) → MeshData` | core | P1-P3 |
-| `kke/VoxelWorld` (new, runtime) | chunk streaming, re-mesh queue with a per-frame budget, render + Jolt shapes + nav per chunk | VoxelField, Isosurface, renderer, physics | P1 |
-| `kke/Clipmap` (new, renderer) | geometry clipmap rings for `Terrain` | Terrain, renderer | P4 |
-| `kke/Wfc*` | WFC solver, models, recipes | core | **exists** (162) |
-| `kke/KitPlacer` (new) | dual-grid corner-pattern → module table, kit sockets, seam tools (weld normals, world UVs, merge per chunk) | Wfc, VoxelField, assets | P6 |
-| `kke/BuildingGrammar` (moves out of crowd_demo) | TownGrammar, FloorPlan, TownRules, TownValidate | Wfc, KitPlacer | after 156 |
-| `kke/Dungeon` (new) | mission graph, room layout, carve into field, WFC dressing | Wfc, VoxelField, KitPlacer | P7 |
-| `kke/DeformZones` (new) | zone flags; bridges to VoxelWorld edits, Breakables/fracture, FEMFX patches | VoxelWorld, Breakables, FEMFX (optional) | P8 |
+| `khy/Terrain` | heightfield, erosion, rivers, biomes, scatter, chunk LOD + skirts | core | **exists** |
+| `khy/WorldRecipe` (new) | seed tree, regions, zones, deform modes, material table, stage runner (workers, cache to `.kkworld`) | core, jobs | P5 |
+| `khy/VoxelField` (new) | sparse chunks, distance + material (`int8` quantized distance, `uint8` material = 2 B/cell; 32³ chunk = 64 KB raw, much less with all-solid/all-empty chunks), CSG ops, noise, sample terrain, integer edit log | core | P1 |
+| `khy/Isosurface` (new) | `marchingCubes`, `transvoxel`, `dualContour` (+QEF), `surfaceNets`, `greedyMesh`, later `cubicalMarchingSquares`; all `(FieldView) → MeshData` | core | P1-P3 |
+| `khy/VoxelWorld` (new, runtime) | chunk streaming, re-mesh queue with a per-frame budget, render + Jolt shapes + nav per chunk | VoxelField, Isosurface, renderer, physics | P1 |
+| `khy/Clipmap` (new, renderer) | geometry clipmap rings for `Terrain` | Terrain, renderer | P4 |
+| `khy/Wfc*` | WFC solver, models, recipes | core | **exists** (162) |
+| `khy/KitPlacer` (new) | dual-grid corner-pattern → module table, kit sockets, seam tools (weld normals, world UVs, merge per chunk) | Wfc, VoxelField, assets | P6 |
+| `khy/BuildingGrammar` (moves out of crowd_demo) | TownGrammar, FloorPlan, TownRules, TownValidate | Wfc, KitPlacer | after 156 |
+| `khy/Dungeon` (new) | mission graph, room layout, carve into field, WFC dressing | Wfc, VoxelField, KitPlacer | P7 |
+| `khy/DeformZones` (new) | zone flags; bridges to VoxelWorld edits, Breakables/fracture, FEMFX patches | VoxelWorld, Breakables, FEMFX (optional) | P8 |
 
 No ECS rewrite: these are systems and data types next to what we have.
 

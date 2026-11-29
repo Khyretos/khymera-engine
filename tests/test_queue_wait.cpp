@@ -1,4 +1,4 @@
-#include "kke/BenchRecorder.h"
+#include "khy/BenchRecorder.h"
 #include "QueueWaits.h"
 
 #include <gtest/gtest.h>
@@ -15,70 +15,70 @@ std::source_location here(std::source_location l = std::source_location::current
 } // namespace
 
 TEST(QueueWait, PlacesAreTheFileNameAndLine) {
-    EXPECT_EQ(kke::queuewait::placeName("/home/x/engine/src/SkyRenderer.cpp", 78), "SkyRenderer.cpp:78");
-    EXPECT_EQ(kke::queuewait::placeName("C:\\kk\\engine\\src\\Buffer.cpp", 137), "Buffer.cpp:137");
-    EXPECT_EQ(kke::queuewait::placeName("Plain.cpp", 1), "Plain.cpp:1");
-    EXPECT_EQ(kke::queuewait::placeName(nullptr, 2), "?:2");
+    EXPECT_EQ(khy::queuewait::placeName("/home/x/engine/src/SkyRenderer.cpp", 78), "SkyRenderer.cpp:78");
+    EXPECT_EQ(khy::queuewait::placeName("C:\\kk\\engine\\src\\Buffer.cpp", 137), "Buffer.cpp:137");
+    EXPECT_EQ(khy::queuewait::placeName("Plain.cpp", 1), "Plain.cpp:1");
+    EXPECT_EQ(khy::queuewait::placeName(nullptr, 2), "?:2");
 }
 
 TEST(QueueWait, AFrameSumsEachPlaceAndTakeEmptiesIt) {
-    kke::queuewait::take(); // whatever an earlier test left
+    khy::queuewait::take(); // whatever an earlier test left
     const std::source_location a = here();
     const std::source_location b = here(); // another line: another place
-    kke::queuewait::note(a, 2.0);
-    kke::queuewait::note(b, 1.0);
-    kke::queuewait::note(a, 3.5);
-    const std::vector<kke::queuewait::Place> frame = kke::queuewait::take();
+    khy::queuewait::note(a, 2.0);
+    khy::queuewait::note(b, 1.0);
+    khy::queuewait::note(a, 3.5);
+    const std::vector<khy::queuewait::Place> frame = khy::queuewait::take();
     ASSERT_EQ(frame.size(), 2u);
-    EXPECT_EQ(frame[0].where, kke::queuewait::placeName(a.file_name(), a.line()));
+    EXPECT_EQ(frame[0].where, khy::queuewait::placeName(a.file_name(), a.line()));
     EXPECT_EQ(frame[0].count, 2u);
     EXPECT_DOUBLE_EQ(frame[0].ms, 5.5);
     EXPECT_EQ(frame[1].count, 1u);
-    EXPECT_TRUE(kke::queuewait::take().empty());
+    EXPECT_TRUE(khy::queuewait::take().empty());
 }
 
 TEST(QueueWait, NotesFromManyThreadsAllCount) {
-    kke::queuewait::take();
+    khy::queuewait::take();
     const std::source_location a = here();
     std::vector<std::thread> threads;
     threads.reserve(static_cast<size_t>(4));
     for (int t = 0; t < 4; ++t)
         threads.emplace_back([&] {
-            for (int i = 0; i < 250; ++i) kke::queuewait::note(a, 0.5);
+            for (int i = 0; i < 250; ++i) khy::queuewait::note(a, 0.5);
         });
     for (std::thread& t : threads) t.join();
-    const std::vector<kke::queuewait::Place> frame = kke::queuewait::take();
+    const std::vector<khy::queuewait::Place> frame = khy::queuewait::take();
     ASSERT_EQ(frame.size(), 1u);
     EXPECT_EQ(frame[0].count, 1000u);
     EXPECT_DOUBLE_EQ(frame[0].ms, 500.0);
 }
 
 TEST(BenchRecorder, AFinerHitchRuleReadsFromText) {
-    kke::BenchOptions o;
-    EXPECT_TRUE(kke::BenchRecorder::parseHitchRule("1.1:2", o));
+    khy::BenchOptions o;
+    EXPECT_TRUE(khy::BenchRecorder::parseHitchRule("1.1:2", o));
     EXPECT_DOUBLE_EQ(o.hitchFactor, 1.1);
     EXPECT_DOUBLE_EQ(o.hitchMinMs, 2.0);
     for (const char* bad : { "", "1.1", "x:2", "1.1:", "0.5:2", "1.1:-1", "1.1:2ms", "2:3:4" }) {
-        kke::BenchOptions b;
-        EXPECT_FALSE(kke::BenchRecorder::parseHitchRule(bad, b)) << bad;
+        khy::BenchOptions b;
+        EXPECT_FALSE(khy::BenchRecorder::parseHitchRule(bad, b)) << bad;
         EXPECT_DOUBLE_EQ(b.hitchFactor, 2.0) << bad;
         EXPECT_DOUBLE_EQ(b.hitchMinMs, 8.0) << bad;
     }
-    EXPECT_FALSE(kke::BenchRecorder::parseHitchRule(nullptr, o));
+    EXPECT_FALSE(khy::BenchRecorder::parseHitchRule(nullptr, o));
 }
 
 TEST(BenchRecorder, TheFinerRuleFindsFramesThatJustMissVsync) {
-    kke::BenchOptions o;
+    khy::BenchOptions o;
     o.seconds = 2.0;
     o.warmup = 0.0;
-    ASSERT_TRUE(kke::BenchRecorder::parseHitchRule("1.1:2", o));
-    kke::BenchRecorder r(o);
+    ASSERT_TRUE(khy::BenchRecorder::parseHitchRule("1.1:2", o));
+    khy::BenchRecorder r(o);
     double t = 0.0;
     int n = 0;
     for (; n < 100; ++n) {
         const double ms = n % 30 == 29 ? 19.2 : 16.67; // a 19 ms frame twice a second, as in the town
         r.beginFrame(t, 1.7e12 + t * 1000.0);
-        r.addStage(kke::BenchRecorder::Present, ms);
+        r.addStage(khy::BenchRecorder::Present, ms);
         r.endFrame(ms, 100.0);
         t += ms / 1000.0;
     }

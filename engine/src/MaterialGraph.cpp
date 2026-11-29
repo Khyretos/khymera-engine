@@ -1,7 +1,7 @@
-// Material graph (task 220b, kke/MaterialGraph.h, docs/MATERIAL_GRAPH.md): node types, check, bake, files.
-// Credit: see kke/MaterialGraph.h (Learned from: Perlin 2002, Worley 1996, Quilez, Jarzynski & Olano 2020, Sobel 1968).
-#include "kke/Isolation.h"
-#include "kke/MaterialGraph.h"
+// Material graph (task 220b, khy/MaterialGraph.h, docs/MATERIAL_GRAPH.md): node types, check, bake, files.
+// Credit: see khy/MaterialGraph.h (Learned from: Perlin 2002, Worley 1996, Quilez, Jarzynski & Olano 2020, Sobel 1968).
+#include "khy/Isolation.h"
+#include "khy/MaterialGraph.h"
 
 #include <nlohmann/json.hpp>
 #include <stb_image_write.h>
@@ -17,7 +17,7 @@
 #include <set>
 #include <sstream>
 
-namespace kke::matgraph {
+namespace khy::matgraph {
 
 namespace {
 
@@ -661,7 +661,7 @@ std::string previewObj(const std::string& name) {
 }
 
 bool writeText(const std::filesystem::path& file, const std::string& text, std::string* error) {
-    kke::isolation::ofstream f(file, std::ios::binary);
+    khy::isolation::ofstream f(file, std::ios::binary);
     f << text;
     if (!f) {
         if (error) *error = "can't write " + file.generic_string();
@@ -678,7 +678,7 @@ bool writeMaps(const Maps& maps, const std::filesystem::path& folder, const std:
         return false;
     }
     std::error_code ec;
-    kke::isolation::makeFolders(folder, ec);
+    khy::isolation::makeFolders(folder, ec);
     Files f;
     f.albedo = folder / "albedo.png";
     f.normal = folder / "normal.png";
@@ -692,7 +692,7 @@ bool writeMaps(const Maps& maps, const std::filesystem::path& folder, const std:
         { &f.albedo, &maps.albedo }, { &f.normal, &maps.normal }, { &f.roughness, &maps.roughness }, { &f.metallic, &maps.metallic }, { &f.emission, &maps.emission }
     };
     for (const auto& [path, pixels] : images)
-        if (!kke::isolation::checkWrite(*path) || !stbi_write_png(path->string().c_str(), n, n, 4, pixels->data(), n * 4)) {
+        if (!khy::isolation::checkWrite(*path) || !stbi_write_png(path->string().c_str(), n, n, 4, pixels->data(), n * 4)) {
             if (error) *error = "can't write " + path->generic_string();
             return false;
         }
@@ -706,4 +706,4 @@ bool writeMaps(const Maps& maps, const std::filesystem::path& folder, const std:
     return true;
 }
 
-} // namespace kke::matgraph
+} // namespace khy::matgraph

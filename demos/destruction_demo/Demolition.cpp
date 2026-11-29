@@ -5,7 +5,7 @@
 #include <limits>
 #include <utility>
 
-namespace kke_destruct {
+namespace khy_destruct {
 
 FrameBuilding frameBuilding(int floors, int bays, float span, int wallsFrom, float wallChunk, bool steel) {
     FrameBuilding out;
@@ -13,16 +13,16 @@ FrameBuilding frameBuilding(int floors, int bays, float span, int wallsFrom, flo
     const float half = float(bays) * span * 0.5f;
     out.storey = colH + slabT;
     out.materials.resize(3);
-    kke::structureMaterial("concrete", out.materials[0]);
-    kke::structureMaterial("brick", out.materials[1]);
-    kke::structureMaterial("steel", out.materials[2]);
-    std::vector<kke::StructurePart>& parts = out.parts;
+    khy::structureMaterial("concrete", out.materials[0]);
+    khy::structureMaterial("brick", out.materials[1]);
+    khy::structureMaterial("steel", out.materials[2]);
+    std::vector<khy::StructurePart>& parts = out.parts;
     uint32_t seed = 11;
     for (int f = 0; f < floors; ++f) {
         const float y0 = float(f) * (colH + slabT);
         for (int i = 0; i <= bays; ++i)
             for (int j = 0; j <= bays; ++j) {
-                kke::StructurePart c;
+                khy::StructurePart c;
                 c.centre = glm::vec3(-half + float(i) * span, y0 + colH * 0.5f, -half + float(j) * span);
                 c.size = glm::vec3(col, steel ? colH - girder : colH, col);
                 if (steel) c.centre.y -= girder * 0.5f;
@@ -36,7 +36,7 @@ FrameBuilding frameBuilding(int floors, int bays, float span, int wallsFrom, flo
             // Girders along every grid line just under the slab, on the columns' heads.
             for (int i = 0; i <= bays; ++i)
                 for (int axis = 0; axis < 2; ++axis) {
-                    kke::StructurePart g;
+                    khy::StructurePart g;
                     const float at = -half + float(i) * span;
                     g.centre = axis == 0 ? glm::vec3(0.0f, y0 + colH - girder * 0.5f, at) : glm::vec3(at, y0 + colH - girder * 0.5f, 0.0f);
                     g.size = axis == 0 ? glm::vec3(2.0f * half + col, girder, col * 0.8f) : glm::vec3(col * 0.8f, girder, 2.0f * half + col);
@@ -44,7 +44,7 @@ FrameBuilding frameBuilding(int floors, int bays, float span, int wallsFrom, flo
                     if (axis == 1) {
                         // Between the x girders, not through them.
                         for (int j = 0; j < bays; ++j) {
-                            kke::StructurePart piece = g;
+                            khy::StructurePart piece = g;
                             piece.size.z = span - col * 0.8f;
                             piece.centre.z = -half + (float(j) + 0.5f) * span;
                             piece.material = 2;
@@ -56,7 +56,7 @@ FrameBuilding frameBuilding(int floors, int bays, float span, int wallsFrom, flo
                     parts.push_back(g);
                 }
         }
-        kke::StructurePart slab;
+        khy::StructurePart slab;
         slab.centre = glm::vec3(0.0f, y0 + colH + slabT * 0.5f, 0.0f);
         slab.size = glm::vec3(2.0f * half + col, slabT, 2.0f * half + col);
         slab.chunk = 1.4f;
@@ -65,7 +65,7 @@ FrameBuilding frameBuilding(int floors, int bays, float span, int wallsFrom, flo
         if (f < wallsFrom) continue;
         for (int side = 0; side < 4; ++side)
             for (int i = 0; i < bays; ++i) {
-                kke::StructurePart w;
+                khy::StructurePart w;
                 const float along = -half + (float(i) + 0.5f) * span;
                 const float edge = (side & 1) ? half : -half;
                 const float wallH = steel ? colH - girder : colH; // under the girders
@@ -80,7 +80,7 @@ FrameBuilding frameBuilding(int floors, int bays, float span, int wallsFrom, flo
     out.structureOptions.cell = 0.1f;
     out.structureOptions.bend = true; // steel columns and girders kink where the wrecking ball lands (task 27)
     out.structureOptions.maxPiecesPerPart = 48;
-    kke::RigidBreakables::Options& o = out.options;
+    khy::RigidBreakables::Options& o = out.options;
     o.structural = true;
     o.breakThrough = 0.5f; // a ball, a car or a wrecking ball that breaks it goes on through
     o.armAfterSeconds = 1.0f;
@@ -110,9 +110,9 @@ std::vector<Charge> implosionCharges(const FrameBuilding& b, const glm::vec3& or
     return out;
 }
 
-size_t fireDue(std::vector<Charge>& charges, float since, kke::ScriptBreakables& breakables, const std::vector<uint32_t>& objects, float power,
+size_t fireDue(std::vector<Charge>& charges, float since, khy::ScriptBreakables& breakables, const std::vector<uint32_t>& objects, float power,
                std::vector<glm::vec3>* dust, std::vector<glm::vec3>* fired) {
-    std::vector<kke::RigidBreakables::Blast> due;
+    std::vector<khy::RigidBreakables::Blast> due;
     std::vector<glm::vec3> at;
     for (Charge& c : charges) {
         if (c.fired || since < c.delay) continue;
@@ -126,9 +126,9 @@ size_t fireDue(std::vector<Charge>& charges, float since, kke::ScriptBreakables&
     // A cutting charge severs the column where it sits: every joint of the
     // column pieces round it goes (a piece is ~0.75 m of a 0.4 m column),
     // whatever else the blast does.
-    kke::RigidBreakables& rb = breakables.rigid();
+    khy::RigidBreakables& rb = breakables.rigid();
     for (uint32_t id : objects) {
-        const kke::RigidFracture* f = rb.fracture(id);
+        const khy::RigidFracture* f = rb.fracture(id);
         if (!f) continue;
         std::vector<std::pair<uint32_t, uint32_t>> cut;
         for (uint32_t c = 0; c < f->chunks.size(); ++c) {
@@ -151,8 +151,8 @@ size_t fireDue(std::vector<Charge>& charges, float since, kke::ScriptBreakables&
     return at.size();
 }
 
-float highestPiece(const kke::RigidBreakables& rb, uint32_t object) {
-    const kke::RigidFracture* f = rb.fracture(object);
+float highestPiece(const khy::RigidBreakables& rb, uint32_t object) {
+    const khy::RigidFracture* f = rb.fracture(object);
     float top = -std::numeric_limits<float>::max();
     if (!f) return top;
     for (uint32_t c = 0; c < f->chunks.size(); ++c)
@@ -160,55 +160,55 @@ float highestPiece(const kke::RigidBreakables& rb, uint32_t object) {
     return top;
 }
 
-} // namespace kke_destruct
+} // namespace khy_destruct
 
-namespace kke_destruct {
+namespace khy_destruct {
 
 Street street() {
     // A street is layers: asphalt in small pieces on gravel on packed soil.
     // The soil is held by the ground; the gravel and the asphalt only by
     // their joints, so the hammer breaks the asphalt up into lumps and
     // digs into the gravel under it.
-    std::vector<kke::StructurePart> parts;
-    std::vector<kke::RigidFracture::Material> mats(3);
-    kke::structureMaterial("concrete", mats[0]);
+    std::vector<khy::StructurePart> parts;
+    std::vector<khy::RigidFracture::Material> mats(3);
+    khy::structureMaterial("concrete", mats[0]);
     mats[0].name = "asphalt";
     mats[0].strength = 700.0f;
-    kke::structureMaterial("stone", mats[1]);
+    khy::structureMaterial("stone", mats[1]);
     mats[1].name = "gravel";
     mats[1].strength = 250.0f;
     mats[1].density = 1800.0f;
-    kke::structureMaterial("stone", mats[2]);
+    khy::structureMaterial("stone", mats[2]);
     mats[2].name = "soil";
     mats[2].density = 1600.0f;
     const float soil = 0.1f, gravel = 0.15f, asphalt = 0.08f;
     // One part per layer (tiles would leave straight seams a ray, or the
     // chisel, could slip down).
-    kke::StructurePart a;
+    khy::StructurePart a;
     a.centre = glm::vec3(0.0f, soil + gravel + asphalt * 0.5f, 0.0f);
     a.size = glm::vec3(4.0f, asphalt, 3.0f);
     a.chunk = 0.18f;
     a.seed = 31;
     parts.push_back(a);
-    kke::StructurePart g = a;
+    khy::StructurePart g = a;
     g.centre.y = soil + gravel * 0.5f;
     g.size.y = gravel;
     g.material = 1;
     g.chunk = 0.25f;
     g.seed = 32;
     parts.push_back(g);
-    kke::StructurePart base;
+    khy::StructurePart base;
     base.centre = glm::vec3(0.0f, soil * 0.5f, 0.0f);
     base.size = glm::vec3(4.0f, soil, 3.0f);
     base.material = 2;
     base.anchor = true;
     parts.push_back(base);
-    kke::StructureOptions so;
+    khy::StructureOptions so;
     so.cell = 0.04f;
     so.maxPiecesPerPart = 200;
     Street out;
-    out.fracture = kke::makeStructure(parts, mats, so);
-    kke::RigidBreakables::Options& o = out.options;
+    out.fracture = khy::makeStructure(parts, mats, so);
+    khy::RigidBreakables::Options& o = out.options;
     o.structural = true;
     o.breakThrough = 0.5f; // a ball, a car or a wrecking ball that breaks it goes on through
     o.armAfterSeconds = 0.5f;
@@ -223,16 +223,16 @@ Street street() {
     return out;
 }
 
-Blow hammerBlow(kke::RigidWorld& world, kke::ScriptBreakables& breakables, Wear& wear, const glm::vec3& from, const glm::vec3& dir, float reach,
+Blow hammerBlow(khy::RigidWorld& world, khy::ScriptBreakables& breakables, Wear& wear, const glm::vec3& from, const glm::vec3& dir, float reach,
                 float power) {
     Blow out;
-    const kke::RigidWorld::RayHit hit = world.raycastWithDebris(from, dir, reach);
+    const khy::RigidWorld::RayHit hit = world.raycastWithDebris(from, dir, reach);
     if (!hit.hit) return out;
     out.hit = true;
     out.point = hit.point;
     out.normal = hit.normal;
     out.body = hit.body;
-    kke::RigidBreakables& rb = breakables.rigid();
+    khy::RigidBreakables& rb = breakables.rigid();
     const bool onPiece = pieceAt(rb, hit.body, hit.point, out.object, out.chunk);
     if (!onPiece || rb.anchored(out.object, out.chunk)) {
         // On the ground, or on what the ground holds (the road, its soil):
@@ -240,13 +240,13 @@ Blow hammerBlow(kke::RigidWorld& world, kke::ScriptBreakables& breakables, Wear&
         // still takes the blow (a ray down its middle can meet the ground
         // first; Kees: "some stones will just not break"; task 132c: lumps
         // sunk a centimetre into the soil, which no longer wears away).
-        std::vector<kke::RigidWorld::BodyBox> near;
+        std::vector<khy::RigidWorld::BodyBox> near;
         world.bodiesInBox(hit.point - glm::vec3(0.06f, 0.1f, 0.06f), hit.point + glm::vec3(0.06f, 0.04f, 0.06f), near, true);
         float best = std::numeric_limits<float>::max();
         uint32_t lumpObject = 0, lumpChunk = 0;
-        for (const kke::RigidWorld::BodyBox& b : near) {
+        for (const khy::RigidWorld::BodyBox& b : near) {
             uint32_t object = 0, chunk = 0;
-            if (b.motion == kke::RigidWorld::Motion::Static || b.id == hit.body || !pieceAt(rb, b.id, hit.point, object, chunk) ||
+            if (b.motion == khy::RigidWorld::Motion::Static || b.id == hit.body || !pieceAt(rb, b.id, hit.point, object, chunk) ||
                 rb.anchored(object, chunk))
                 continue;
             const float d = glm::length(b.center - hit.point);
@@ -282,12 +282,12 @@ Blow hammerBlow(kke::RigidWorld& world, kke::ScriptBreakables& breakables, Wear&
     // last joints are what hold the rest of the street (task 132c: the
     // chisel reached the soil and all 113 held pieces came loose as one
     // body, 18-21 ms a frame from then on).
-    if (const kke::RigidFracture* f = rb.fracture(out.object);
+    if (const khy::RigidFracture* f = rb.fracture(out.object);
         f && out.chunk < f->bondsOfChunk.size() && rb.chunkPresent(out.object, out.chunk) && !f->chunks[out.chunk].anchor) {
         float total = 0.0f, gone = 0.0f;
         std::vector<std::pair<uint32_t, uint32_t>> rest;
         for (uint32_t k : f->bondsOfChunk[out.chunk]) {
-            const kke::RigidFracture::Bond& bd = f->bonds[k];
+            const khy::RigidFracture::Bond& bd = f->bonds[k];
             total += bd.area;
             if (bd.broken()) gone += bd.area;
             else rest.emplace_back(std::min(bd.a, bd.b), std::max(bd.a, bd.b));
@@ -300,8 +300,8 @@ Blow hammerBlow(kke::RigidWorld& world, kke::ScriptBreakables& breakables, Wear&
     return out;
 }
 
-ChiselRest chiselRest(const kke::RigidWorld& world, const glm::vec3& at, float radius, float above, float reach,
-                      const std::function<bool(kke::RigidWorld::BodyId, kke::RigidWorld::Motion)>& accept) {
+ChiselRest chiselRest(const khy::RigidWorld& world, const glm::vec3& at, float radius, float above, float reach,
+                      const std::function<bool(khy::RigidWorld::BodyId, khy::RigidWorld::Motion)>& accept) {
     ChiselRest out;
     const glm::vec3 up(0.0f, 1.0f, 0.0f);
     bool middle = false;
@@ -311,7 +311,7 @@ ChiselRest chiselRest(const kke::RigidWorld& world, const glm::vec3& at, float r
             const float a = 6.2831853f * static_cast<float>(i - 1) / static_cast<float>(kChiselRing);
             from += glm::vec3(std::cos(a), 0.0f, std::sin(a)) * radius;
         }
-        const kke::RigidWorld::RayHit h = world.raycastWithDebris(from, -up, reach, accept);
+        const khy::RigidWorld::RayHit h = world.raycastWithDebris(from, -up, reach, accept);
         if (!h.hit) continue;
         if (i == 0) {
             out.middleY = h.point.y;
@@ -324,4 +324,4 @@ ChiselRest chiselRest(const kke::RigidWorld& world, const glm::vec3& at, float r
     return out;
 }
 
-} // namespace kke_destruct
+} // namespace khy_destruct

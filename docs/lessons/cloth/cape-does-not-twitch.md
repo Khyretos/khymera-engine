@@ -14,10 +14,10 @@ purpose: Characters with capes or loose clothes keep skinBetween and the fail-sa
 kees: The cape twitches often ... it looks well, but it's not good enough
 source: Kees 2026-11-13 12:35
 settings:
-  - name: KKE_CLOTH_SHELL
+  - name: KHY_CLOTH_SHELL
     range: 0 or 1
     does: draw sheets as slabs
-  - name: KKE_CLOTH_LIFT_HOLD
+  - name: KHY_CLOTH_LIFT_HOLD
     range: 0 or 1
     does: hold the drawn lift while calm
 proof: [showcase/physics/134c-Cape-after.mp4]

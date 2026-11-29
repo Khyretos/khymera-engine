@@ -1,21 +1,21 @@
 #pragma once
-// Credit: see kke/ScreenGi.h.
+// Credit: see khy/ScreenGi.h.
 
 #include "VulkanRenderer.h"
-#include "kke/ScreenGi.h"
+#include "khy/ScreenGi.h"
 
 #include <glm/glm.hpp>
 #include <volk.h>
 
-namespace kke {
+namespace khy {
 
 class VulkanDevice;
 
-// The GPU side of kke::screenGi (ENG-F01): after the scene pass, one
+// The GPU side of khy::screenGi (ENG-F01): after the scene pass, one
 // compute dispatch over a half-resolution image reads the frame's depth and
 // light (engine/shaders/screen_gi.comp) and writes each pixel's bounce light and
 // visibility, plus its view depth. The next frame's lit shaders read them
-// (kke::LightingBuffer, binding 2 and 3), reprojected with this frame's
+// (khy::LightingBuffer, binding 2 and 3), reprojected with this frame's
 // camera: light reaches surfaces one frame late, every frame clean on its own.
 class ScreenGiPass {
 public:
@@ -66,4 +66,4 @@ private:
     glm::mat4 m_viewProj{1.0f};
 };
 
-} // namespace kke
+} // namespace khy

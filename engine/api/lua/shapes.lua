@@ -4,7 +4,7 @@
 
 
 --- shapes.fit looks at a loaded model's triangles and finds a handful of convex parts that fill it: a cheap collision
---- shape, an estimate of volume, the cage for a soft body (kke/ShapeFit.h, docs/SHAPE_FIT.md). The model must be
+--- shape, an estimate of volume, the cage for a soft body (khy/ShapeFit.h, docs/SHAPE_FIT.md). The model must be
 --- closed (no holes in its skin): an open one gives few or no parts. The same Make from the mesh button is in the
 --- editor, under the Collider of a prefab.
 shapes = {}

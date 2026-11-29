@@ -1,7 +1,7 @@
 // Content packs: DLC and mods (docs/MODDING.md): pack.json, discovery,
 // load order, the layered mount, and what a multiplayer session compares.
 
-#include "kke/ContentPacks.h"
+#include "khy/ContentPacks.h"
 
 #include <gtest/gtest.h>
 
@@ -12,8 +12,8 @@
 #include <iterator>
 #include "TestOptional.h"
 
-namespace packs = kke::packs;
-namespace seal = kke::seal;
+namespace packs = khy::packs;
+namespace seal = khy::seal;
 namespace fs = std::filesystem;
 using packs::Dependency;
 using packs::Kind;
@@ -25,7 +25,7 @@ struct TempDir {
     fs::path path;
     TempDir() {
         std::random_device rd;
-        path = fs::temp_directory_path() / ("kke_packs_" + std::to_string(rd()) + std::to_string(rd()));
+        path = fs::temp_directory_path() / ("khy_packs_" + std::to_string(rd()) + std::to_string(rd()));
         fs::create_directories(path);
     }
     ~TempDir() {
@@ -49,7 +49,7 @@ packs::PackManifest pack(const std::string& id, Kind kind = Kind::Mod, const std
     m.id = id;
     m.title = id;
     m.kind = kind;
-    for (const std::string& d : deps) m.dependencies.push_back(kke::test::must(Dependency::parse(d)));
+    for (const std::string& d : deps) m.dependencies.push_back(khy::test::must(Dependency::parse(d)));
     return m;
 }
 
@@ -71,10 +71,10 @@ std::string reason(const packs::MountPlan& plan, const std::string& id) {
 // ------------------------------------------------------------ versions and dependencies
 
 TEST(ContentPacks, Versions) {
-    EXPECT_EQ(kke::test::must(Version::parse("1.2.3")).str(), "1.2.3");
-    EXPECT_EQ(kke::test::must(Version::parse("2")).str(), "2.0.0");
-    EXPECT_EQ(kke::test::must(Version::parse(" 1.4-beta+7 ")).str(), "1.4.0");
-    EXPECT_LT(kke::test::must(Version::parse("1.9")), kke::test::must(Version::parse("1.10")));
+    EXPECT_EQ(khy::test::must(Version::parse("1.2.3")).str(), "1.2.3");
+    EXPECT_EQ(khy::test::must(Version::parse("2")).str(), "2.0.0");
+    EXPECT_EQ(khy::test::must(Version::parse(" 1.4-beta+7 ")).str(), "1.4.0");
+    EXPECT_LT(khy::test::must(Version::parse("1.9")), khy::test::must(Version::parse("1.10")));
     EXPECT_FALSE(Version::parse(""));
     EXPECT_FALSE(Version::parse("1..2"));
     EXPECT_FALSE(Version::parse("1.2.3.4"));
@@ -84,19 +84,19 @@ TEST(ContentPacks, Versions) {
 
 TEST(ContentPacks, FactorioDependencySyntax) {
     auto d = Dependency::parse("base_weapons >= 1.2");
-    KKE_ASSERT_HAS_VALUE(d);
+    KHY_ASSERT_HAS_VALUE(d);
     EXPECT_EQ(d->type, Dependency::Type::Required);
     EXPECT_EQ(d->id, "base_weapons");
-    EXPECT_TRUE(d->accepts(kke::test::must(Version::parse("1.2"))));
-    EXPECT_TRUE(d->accepts(kke::test::must(Version::parse("3"))));
-    EXPECT_FALSE(d->accepts(kke::test::must(Version::parse("1.1.9"))));
+    EXPECT_TRUE(d->accepts(khy::test::must(Version::parse("1.2"))));
+    EXPECT_TRUE(d->accepts(khy::test::must(Version::parse("3"))));
+    EXPECT_FALSE(d->accepts(khy::test::must(Version::parse("1.1.9"))));
     EXPECT_EQ(d->str(), "base_weapons >= 1.2.0");
 
-    EXPECT_EQ(kke::test::must(Dependency::parse("? hd_textures")).type, Dependency::Type::Optional);
-    EXPECT_EQ(kke::test::must(Dependency::parse("!old_ui")).type, Dependency::Type::Incompatible);
-    EXPECT_EQ(kke::test::must(Dependency::parse("~ lib_core")).type, Dependency::Type::NoOrder);
-    EXPECT_TRUE(kke::test::must(Dependency::parse("x<2")).accepts(kke::test::must(Version::parse("1.9"))));
-    EXPECT_TRUE(kke::test::must(Dependency::parse("lib")).accepts(kke::test::must(Version::parse("0.0.1"))));
+    EXPECT_EQ(khy::test::must(Dependency::parse("? hd_textures")).type, Dependency::Type::Optional);
+    EXPECT_EQ(khy::test::must(Dependency::parse("!old_ui")).type, Dependency::Type::Incompatible);
+    EXPECT_EQ(khy::test::must(Dependency::parse("~ lib_core")).type, Dependency::Type::NoOrder);
+    EXPECT_TRUE(khy::test::must(Dependency::parse("x<2")).accepts(khy::test::must(Version::parse("1.9"))));
+    EXPECT_TRUE(khy::test::must(Dependency::parse("lib")).accepts(khy::test::must(Version::parse("0.0.1"))));
 
     std::string error;
     EXPECT_FALSE(Dependency::parse("", &error));
@@ -228,7 +228,7 @@ TEST(ContentPacks, ModListOrderAndPersistence) {
     ASSERT_TRUE(packs::ModList::load(file, loaded));
     EXPECT_EQ(loaded.toJson(), list.toJson());
 
-    write(file, R"({"format": "kke-modlist-1", "packs": [{"id": "a"}, {"id": "a"}, {"id": "bad id"}, {"id": "z", "enabled": false}]})");
+    write(file, R"({"format": "khy-modlist-1", "packs": [{"id": "a"}, {"id": "a"}, {"id": "bad id"}, {"id": "z", "enabled": false}]})");
     ASSERT_TRUE(packs::ModList::load(file, loaded));
     ASSERT_EQ(loaded.entries.size(), 2u) << "repeats and junk from hand edits are dropped";
     EXPECT_FALSE(loaded.enabled("z"));
@@ -406,7 +406,7 @@ TEST(ContentPacks, LastLayerWinsCaseInsensitivelyWithConflicts) {
     write(frost / "scripts" / "weapons" / "axe.lua", "frost axe");
     write(axe / "pack.json", R"({"id": "axe", "title": "Axe"})");
     write(axe / "Scripts" / "Weapons" / "Axe.lua", "mod axe"); // made on Windows
-    write(axe / "kke.seal", "{}");
+    write(axe / "khy.seal", "{}");
 
     const auto found = packs::discover({ { t.path / "dlc", "dlc" }, { t.path / "mods", "mods" } });
     const packs::MountPlan plan = packs::resolve(found, {}, {});
@@ -418,7 +418,7 @@ TEST(ContentPacks, LastLayerWinsCaseInsensitivelyWithConflicts) {
     EXPECT_EQ(read(mount.resolve("scripts/main.lua")), "base main");
     EXPECT_EQ(mount.owner("maps/glacier.json"), "frost");
     EXPECT_TRUE(mount.resolve("pack.json").empty()) << "a pack's own metadata isn't data";
-    EXPECT_TRUE(mount.resolve("kke.seal").empty());
+    EXPECT_TRUE(mount.resolve("khy.seal").empty());
     EXPECT_TRUE(mount.resolve("../data/scripts/main.lua").empty());
     EXPECT_FALSE(mount.exists("scripts/missing.lua"));
 
@@ -498,7 +498,7 @@ TEST(ContentPacks, TextParsersTakeYamlToo) {
     EXPECT_EQ(m.version, "1.10");
     ASSERT_EQ(m.dependencies.size(), 1u);
     packs::ModList list;
-    ASSERT_TRUE(packs::ModList::fromJson("format: kke-modlist-1\npacks:\n  - {id: axe, enabled: false}\n", list, &error)) << error;
+    ASSERT_TRUE(packs::ModList::fromJson("format: khy-modlist-1\npacks:\n  - {id: axe, enabled: false}\n", list, &error)) << error;
     EXPECT_FALSE(list.enabled("axe"));
     EXPECT_FALSE(packs::ModList::fromJson("just words", list, &error));
 }

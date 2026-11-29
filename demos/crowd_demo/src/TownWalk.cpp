@@ -4,7 +4,7 @@
 #include <cmath>
 #include <limits>
 
-namespace kke_crowd {
+namespace khy_crowd {
 
 namespace {
 
@@ -137,4 +137,4 @@ glm::vec2 walkKeepClear(const WalkPlan& plan, glm::vec2 p, float radius) {
     return p;
 }
 
-} // namespace kke_crowd
+} // namespace khy_crowd

@@ -3,12 +3,12 @@
 // own adapter handle (Vulkan: VkPhysicalDevice). Used by collectSystemInfo.
 #pragma once
 
-#include "kke/BenchmarkReport.h"
+#include "khy/BenchmarkReport.h"
 
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 void appendGpuInfo(std::vector<BenchmarkReport::KeyValue>& info, void* gpu);
 
-} // namespace kke
+} // namespace khy

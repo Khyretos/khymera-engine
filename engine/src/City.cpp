@@ -1,7 +1,7 @@
-#include "kke/City.h"
-#include "kke/Isolation.h"
-#include "kke/Steps.h"
-#include "kke/Random.h"
+#include "khy/City.h"
+#include "khy/Isolation.h"
+#include "khy/Steps.h"
+#include "khy/Random.h"
 
 #include <nlohmann/json.hpp>
 
@@ -15,7 +15,7 @@
 #include <sstream>
 #include <system_error>
 
-namespace kke::city {
+namespace khy::city {
 
 using nlohmann::json;
 namespace {
@@ -242,8 +242,8 @@ void City::grow() {
     if (from.empty()) {
         float best = params.minPopulation;
         const float cell = std::max(params.size / 64.0f, 1.0f);
-        for (const float y : kke::stepsBelow<float>(-half + cell * 0.5f, half, cell))
-            for (const float x : kke::stepsBelow<float>(-half + cell * 0.5f, half, cell)) {
+        for (const float y : khy::stepsBelow<float>(-half + cell * 0.5f, half, cell))
+            for (const float x : khy::stepsBelow<float>(-half + cell * 0.5f, half, cell)) {
                 const float pop = populationAt({ x, y });
                 if (pop > best) {
                     best = pop;
@@ -509,8 +509,8 @@ void City::fillLots(Block& b) const {
     auto back = [&](const glm::vec2& q) { return glm::vec2(q.x * c - q.y * s, q.x * s + q.y * c); };
     const float w = std::max(params.lotWidth, 3.0f), d = std::max(params.lotDepth, 3.0f), margin = params.roadHalfWidth + 0.5f;
     size_t index = 0;
-    for (const float y : kke::steps<float>(bestLo.y + margin, bestHi.y - margin + 0.01f - d, d))
-        for (const float x : kke::steps<float>(bestLo.x + margin, bestHi.x - margin + 0.01f - w, w)) {
+    for (const float y : khy::steps<float>(bestLo.y + margin, bestHi.y - margin + 0.01f - d, d))
+        for (const float x : khy::steps<float>(bestLo.x + margin, bestHi.x - margin + 0.01f - w, w)) {
             const glm::vec2 centre = back(glm::vec2(x + w * 0.5f, y + d * 0.5f));
             bool fits = true;
             for (const glm::vec2 corner : { glm::vec2(x, y), glm::vec2(x + w, y), glm::vec2(x + w, y + d), glm::vec2(x, y + d) }) {
@@ -562,7 +562,7 @@ bool City::setStyle(int block, Style style) {
 
 json City::toJson() const {
     json j;
-    j["format"] = "kke-city-1";
+    j["format"] = "khy-city-1";
     j["size"] = params.size;
     j["cells"] = params.cells;
     j["seed"] = params.seed;
@@ -601,7 +601,7 @@ bool City::fromJson(const json& j, City& out, std::string* error) {
         if (error) *error = why;
         return false;
     };
-    if (!j.is_object() || j.value("format", "") != "kke-city-1") return fail("not a kke city file (format kke-city-1)");
+    if (!j.is_object() || j.value("format", "") != "khy-city-1") return fail("not a khy city file (format khy-city-1)");
     Params p;
     p.size = j.value("size", p.size);
     p.cells = j.value("cells", p.cells);
@@ -657,8 +657,8 @@ bool City::fromJson(const json& j, City& out, std::string* error) {
 
 bool City::save(const std::filesystem::path& file, std::string* error) const {
     std::error_code ec;
-    if (file.has_parent_path()) kke::isolation::makeFolders(file.parent_path(), ec);
-    kke::isolation::ofstream out(file, std::ios::binary);
+    if (file.has_parent_path()) khy::isolation::makeFolders(file.parent_path(), ec);
+    khy::isolation::ofstream out(file, std::ios::binary);
     if (!out) {
         if (error) *error = file.string() + ": can't write";
         return false;
@@ -692,4 +692,4 @@ bool City::load(const std::filesystem::path& file, City& out, std::string* error
     return true;
 }
 
-} // namespace kke::city
+} // namespace khy::city

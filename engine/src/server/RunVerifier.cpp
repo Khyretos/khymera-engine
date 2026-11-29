@@ -1,8 +1,8 @@
-#include "kke/server/RunVerifier.h"
+#include "khy/server/RunVerifier.h"
 
-#include "kke/Concat.h"
+#include "khy/Concat.h"
 #include "../backends/sdl/TestHarness.h"
-#include "kke/server/ServerFiles.h"
+#include "khy/server/ServerFiles.h"
 
 #include <nlohmann/json.hpp>
 
@@ -28,7 +28,7 @@
 extern char** environ;
 #endif
 
-namespace kke::server {
+namespace khy::server {
 
 const VerifiedBoard* VerifySettings::find(const std::string& board) const {
     for (const VerifiedBoard& b : boards)
@@ -164,12 +164,12 @@ RunVerifier::Result RunVerifier::State::verify(const Job& job) {
     for (char** e = environ; e && *e; ++e) {
         const std::string kv = *e;
         const std::string key = kv.substr(0, kv.find('='));
-        if (key == "KKE_REPLAY" || key == "KKE_REPLAY_VERIFY" || key == "KKE_REPLAY_SAVE" || settings.env.count(key)) continue;
+        if (key == "KHY_REPLAY" || key == "KHY_REPLAY_VERIFY" || key == "KHY_REPLAY_SAVE" || settings.env.count(key)) continue;
         envText.push_back(kv);
     }
     for (const auto& [k, v] : settings.env) envText.push_back(concat(k, "=", v));
-    envText.push_back("KKE_REPLAY=" + job.replayPath);
-    envText.push_back("KKE_REPLAY_VERIFY=" + verdictPath);
+    envText.push_back("KHY_REPLAY=" + job.replayPath);
+    envText.push_back("KHY_REPLAY_VERIFY=" + verdictPath);
     std::vector<char*> envp, argv;
     for (std::string& s : envText) envp.push_back(s.data());
     envp.push_back(nullptr);
@@ -309,7 +309,7 @@ uint32_t RunVerifier::submit(int player, const std::string& playerName, const st
     job.player = player;
     job.playerName = playerName;
     job.board = board;
-    job.replayPath = (std::filesystem::path(m->runsDir) / (stamp() + "-" + std::to_string(job.id) + "-" + board + ".kkereplay")).string();
+    job.replayPath = (std::filesystem::path(m->runsDir) / (stamp() + "-" + std::to_string(job.id) + "-" + board + ".khyreplay")).string();
     if (!writeFileAtomic(job.replayPath, replayText, &error)) {
         why = "the server couldn't keep the run: " + error;
         return 0;
@@ -342,4 +342,4 @@ size_t RunVerifier::running() const {
 
 const VerifySettings& RunVerifier::settings() const { return m->settings; }
 
-} // namespace kke::server
+} // namespace khy::server

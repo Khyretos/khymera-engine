@@ -1,12 +1,12 @@
 #include <gtest/gtest.h>
 
-#include "kke/GitRepo.h"
+#include "khy/GitRepo.h"
 
 #include <filesystem>
 #include <fstream>
 
 namespace fs = std::filesystem;
-using namespace kke;
+using namespace khy;
 
 TEST(GitRepo, StatusLinesGiveTheBranchItsCountsAndEachFileByKind) {
     git::State s;
@@ -65,17 +65,17 @@ TEST(GitRepo, LogLinesSplitOnTheUnitSeparator) {
 
 TEST(GitRepo, TurningGitOnCommitsTheProjectAndKeepsTheEnginesFolderOut) {
     if (!git::available()) GTEST_SKIP() << "no git program here";
-    const fs::path dir = fs::temp_directory_path() / "kke_git_repo_test";
+    const fs::path dir = fs::temp_directory_path() / "khy_git_repo_test";
     fs::remove_all(dir);
     fs::create_directories(dir / "scripts");
-    fs::create_directories(dir / ".kke");
+    fs::create_directories(dir / ".khy");
     std::ofstream(dir / "scripts" / "main.lua") << "print('hi')\n";
-    std::ofstream(dir / ".kke" / "history.jsonl") << "{}\n";
+    std::ofstream(dir / ".khy" / "history.jsonl") << "{}\n";
     std::string why;
     ASSERT_TRUE(git::init(dir, &why)) << why;
     git::State s = git::read(dir);
     EXPECT_TRUE(s.repo);
-    EXPECT_TRUE(s.changes.empty()); // everything committed, .kke ignored
+    EXPECT_TRUE(s.changes.empty()); // everything committed, .khy ignored
     ASSERT_EQ(s.log.size(), 1u);
     std::ofstream(dir / "scripts" / "main.lua", std::ios::app) << "print('two')\nprint('three')\n";
     std::ofstream(dir / "scripts" / "new.lua") << "a\nb\n";

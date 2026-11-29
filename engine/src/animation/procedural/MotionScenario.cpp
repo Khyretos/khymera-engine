@@ -1,8 +1,8 @@
-// Headless locomotion scenarios for the verifier (kke/MotionVerifier.h runLocomotionScenario):
+// Headless locomotion scenarios for the verifier (khy/MotionVerifier.h runLocomotionScenario):
 // the starter player's layers (CharacterIk, stand tall, the stair gait) over the UAL clips, the
 // ground a kerb or a flight of stairs, every frame checked. Credit: original.
-#include "kke/AnimPlayer.h"
-#include "kke/MotionVerifier.h"
+#include "khy/AnimPlayer.h"
+#include "khy/MotionVerifier.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -11,7 +11,7 @@
 #include <cstdio>
 #include <cstdlib>
 
-namespace kke {
+namespace khy {
 
 bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& sc, MotionVerifier::Report& out, const CharacterIk::Settings* settings,
                            const MotionVerifier::Limits* limits) {
@@ -43,7 +43,7 @@ bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& sc, M
         ik.settings().feet.soleSnap = 0.03f;
         if (pelvis >= 0) ik.settings().tall.height = computeRestPose(rig)[static_cast<size_t>(pelvis)][3].y;
     }
-    if (const char* e = std::getenv("KKE_STAIR_GAIT")) { if (std::atoi(e) == 0) ik.settings().stairs.on = false; } // (as the games' switch: the walk clip's feet on the stairs)
+    if (const char* e = std::getenv("KHY_STAIR_GAIT")) { if (std::atoi(e) == 0) ik.settings().stairs.on = false; } // (as the games' switch: the walk clip's feet on the stairs)
     MotionVerifier verify(rig, &rig);
     if (limits) verify.limits() = *limits;
     const glm::vec3 fwd = modelForward(rig);
@@ -63,9 +63,9 @@ bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& sc, M
     glm::vec3 pos(0.0f, 0.0f, sc.standStill > 0.0f ? sc.stepAt - 0.4f : sc.stepAt - 1.0f - 1.5f * sc.speed);
     float speed = 0.0f, drawnY = 0.0f, drawnVel = 0.0f;
     const int still = static_cast<int>(sc.standStill * 60.0f);
-    // KKE_VERIFY_DUMP=1: every frame with a violation, where the body was and what broke.
-    // KKE_VERIFY_DUMP=2: every frame, the ankles drawn and in the clip.
-    const char* dumpEnv = std::getenv("KKE_VERIFY_DUMP");
+    // KHY_VERIFY_DUMP=1: every frame with a violation, where the body was and what broke.
+    // KHY_VERIFY_DUMP=2: every frame, the ankles drawn and in the clip.
+    const char* dumpEnv = std::getenv("KHY_VERIFY_DUMP");
     const int dump = dumpEnv ? std::atoi(dumpEnv) : 0;
     int footL = -1, footR = -1, calfL = -1, calfR = -1;
     for (size_t b = 0; b < rig.bones.size(); ++b) {
@@ -75,10 +75,10 @@ bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& sc, M
         if (n == "calf_l") calfL = static_cast<int>(b);
         if (n == "calf_r") calfR = static_cast<int>(b);
     }
-    // KKE_VERIFY_SKELETON=<file>: every frame's bones (world) as a text file, for drawing the walk as
+    // KHY_VERIFY_SKELETON=<file>: every frame's bones (world) as a text file, for drawing the walk as
     // a skeleton film (tools/verify_skeleton_film.py): "bones <n>", the parents, then "f <frame> <ground y under body> <feet down>" and n "x y z" lines.
     std::FILE* skel = nullptr;
-    if (const char* sp = std::getenv("KKE_VERIFY_SKELETON")) {
+    if (const char* sp = std::getenv("KHY_VERIFY_SKELETON")) {
         std::string path = std::string(sp) + "." + sc.name; // one file a scenario
         for (char& c : path)
             if (c == ' ' || c == '+' || c == ',') c = '_';
@@ -89,7 +89,7 @@ bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& sc, M
         for (const auto& b : rig.bones) std::fprintf(skel, "%d ", b.parent);
         std::fprintf(skel, "\nstairs %d %.4f %.4f %.4f\n", sc.stairs, sc.stepAt, sc.stepHeight, sc.tread);
     }
-    // KKE_VERIFY_DUMP=3: every frame's joints (world), for tools/animation/scenario_frames.py to draw.
+    // KHY_VERIFY_DUMP=3: every frame's joints (world), for tools/animation/scenario_frames.py to draw.
     const char* jointNames[] = { "pelvis", "spine_03", "head", "thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r", "foot_r", "ball_r",
                                  "upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r" };
     int jointBone[17];
@@ -261,4 +261,4 @@ std::vector<SuiteScenario> scenarioSuite(const std::string& layer) {
     return out;
 }
 
-} // namespace kke
+} // namespace khy

@@ -107,7 +107,7 @@ namespace AMD
 #ifdef _MSC_VER
         return (int)_mm_popcnt_u32(x);
 #else
-        // KKE change: the GCC/Clang builtin is POPCNT on x86 and CNT on
+        // KHY change: the GCC/Clang builtin is POPCNT on x86 and CNT on
         // arm64, with no intrinsic header needed (the x86 one isn't there
         // on ARM).
         return (uint)__builtin_popcount(x);

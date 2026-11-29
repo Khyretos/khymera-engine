@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Timers on the script clock (kke.time). A script's timers go away when it is reloaded or unloaded. Due timers run in the order they were due.
+--- Timers on the script clock (khy.time). A script's timers go away when it is reloaded or unloaded. Due timers run in the order they were due.
 timer = {}
 
 --- Starts (or restarts, if the name is taken) a timer that calls fn after delay seconds, then again every delay seconds, reps times in all; reps 0 repeats until timer.Remove.

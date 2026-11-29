@@ -21,7 +21,7 @@ settings:
     default: 5
     range: "3 - 8 storeys"
     does: from how many storeys a tower gets flats on top
-  - name: KKE_TOWN_DISTRICT_KITS
+  - name: KHY_TOWN_DISTRICT_KITS
     default: 1
     range: 0 or 1
     does: "0: every district in the centre's kit and paints"

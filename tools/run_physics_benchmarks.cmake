@@ -3,9 +3,9 @@
 #   cmake -P tools/run_physics_benchmarks.cmake
 #   cmake -DBUILD_DIR=build -DTICKS=1200 -DTHREADS="1;2;4" -P tools/run_physics_benchmarks.cmake
 #
-# Runs physics_demo's scripted benchmark (KKE_PHYSICS_BENCH) once per
+# Runs physics_demo's scripted benchmark (KHY_PHYSICS_BENCH) once per
 # thread count and writes, under benchmark/sweep_<time>/:
-#   physics_*.txt/.json   one full report per run (kke/BenchmarkReport.h)
+#   physics_*.txt/.json   one full report per run (khy/BenchmarkReport.h)
 #   summary.txt / .json   one row per thread count — send this one back.
 # Defaults: BUILD_DIR = build-release if it exists, else build;
 # THREADS = 1, 2, 4, 8, ... up to this machine's logical core count.
@@ -25,7 +25,7 @@ if(EXISTS "${EXE}.exe")
     set(EXE "${EXE}.exe")
 endif()
 if(NOT EXISTS "${EXE}")
-    message(FATAL_ERROR "physics_demo not found in ${BIN} — build with -DKKE_ENABLE_FEMFX=ON first (e.g. cmake --workflow --preset everything-release).")
+    message(FATAL_ERROR "physics_demo not found in ${BIN} — build with -DKHY_ENABLE_FEMFX=ON first (e.g. cmake --workflow --preset everything-release).")
 endif()
 if(NOT TICKS)
     set(TICKS 1200)
@@ -50,7 +50,7 @@ message(STATUS "Physics benchmark sweep: threads = ${THREADS}, ${TICKS} ticks ea
 foreach(t IN LISTS THREADS)
     message(STATUS "  running with ${t} thread(s)...")
     execute_process(
-        COMMAND ${CMAKE_COMMAND} -E env KKE_PHYSICS_BENCH=${TICKS} KKE_PHYSICS_THREADS=${t} KKE_BENCH_DIR=${OUT} "${EXE}"
+        COMMAND ${CMAKE_COMMAND} -E env KHY_PHYSICS_BENCH=${TICKS} KHY_PHYSICS_THREADS=${t} KHY_BENCH_DIR=${OUT} "${EXE}"
         WORKING_DIRECTORY "${BIN}"
         RESULT_VARIABLE rc OUTPUT_QUIET ERROR_QUIET)
     if(NOT rc EQUAL 0)
@@ -85,7 +85,7 @@ foreach(f IN LISTS REPORTS)
     endif()
     string(APPEND JSON_ROWS "    {\"threads\": ${t}, \"realtime_factor\": ${rt}, \"step_avg_ms\": ${avg}, \"step_p95_ms\": ${p95}, \"step_max_ms\": ${mx}, \"fps_avg\": ${fps}, \"peak_rss_mb\": ${mem}}")
 endforeach()
-file(WRITE "${OUT}/summary.txt" "=== KKE physics thread sweep ${STAMP} (${TICKS} ticks per run) ===\n${SYSTEM}\nthreads\trealtime\tstep_avg_ms\tstep_p95_ms\tstep_max_ms\tfps_avg\tpeak_rss_mb\n${ROWS}")
+file(WRITE "${OUT}/summary.txt" "=== KHY physics thread sweep ${STAMP} (${TICKS} ticks per run) ===\n${SYSTEM}\nthreads\trealtime\tstep_avg_ms\tstep_p95_ms\tstep_max_ms\tfps_avg\tpeak_rss_mb\n${ROWS}")
 file(WRITE "${OUT}/summary.json" "{\n  \"benchmark\": \"physics_thread_sweep\",\n  \"ticks\": ${TICKS},\n  \"runs\": [\n${JSON_ROWS}\n  ]\n}\n")
 file(READ "${OUT}/summary.txt" SUMMARY)
 message("${SUMMARY}")

@@ -1,4 +1,4 @@
-#include "kke/LoadProgress.h"
+#include "khy/LoadProgress.h"
 
 #include <algorithm>
 #include <cmath>
@@ -6,7 +6,7 @@
 #include <cstdlib>
 #include <sstream>
 
-namespace kke {
+namespace khy {
 
 void LoadProgress::begin(const std::vector<std::string>& steps, const std::map<std::string, double>& lastMs) {
     m_names = steps;
@@ -69,7 +69,7 @@ float LoadProgress::shown(float dt) {
 }
 
 std::string LoadProgress::save(const std::map<std::string, double>& ms) {
-    std::string out = "kke-load-times 1\n";
+    std::string out = "khy-load-times 1\n";
     char line[64];
     for (const auto& [name, t] : ms) {
         std::snprintf(line, sizeof line, "%.1f ", t);
@@ -82,7 +82,7 @@ std::map<std::string, double> LoadProgress::load(const std::string& text) {
     std::map<std::string, double> out;
     std::istringstream in(text);
     std::string line;
-    if (!std::getline(in, line) || line.rfind("kke-load-times", 0) != 0) return out;
+    if (!std::getline(in, line) || line.rfind("khy-load-times", 0) != 0) return out;
     while (std::getline(in, line)) {
         const size_t space = line.find(' ');
         if (space == std::string::npos || space + 1 >= line.size()) continue;
@@ -94,4 +94,4 @@ std::map<std::string, double> LoadProgress::load(const std::string& text) {
     return out;
 }
 
-} // namespace kke
+} // namespace khy

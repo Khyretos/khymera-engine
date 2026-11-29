@@ -1,7 +1,7 @@
 #version 460
 #extension GL_GOOGLE_include_directive : require
-// kke::softwareRaySelfTest (ENG-F86): is each point in the sun's shadow,
-// through a small software kke::RayScene? Compared with the same question
+// khy::softwareRaySelfTest (ENG-F86): is each point in the sun's shadow,
+// through a small software khy::RayScene? Compared with the same question
 // asked of every triangle on the CPU.
 layout(local_size_x = 64) in;
 

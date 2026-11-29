@@ -35,7 +35,7 @@ public:
     // mountain in order (to know which one comes next).
     Result finish(const std::vector<Mountain>& tour, const Mountain& m, float seconds);
     bool isOpen(const std::vector<Mountain>& tour, size_t index) const;
-    // Every mountain open (KKE_CLIMB_ALL=1, testers): not saved.
+    // Every mountain open (KHY_CLIMB_ALL=1, testers): not saved.
     bool openAll = false;
 
     nlohmann::json save() const;

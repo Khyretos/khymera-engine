@@ -13,7 +13,7 @@
 #include <stdexcept>
 #include <string>
 
-#if KKE_ENABLE_GPU_PROFILER
+#if KHY_ENABLE_GPU_PROFILER
 // VulkanProfiler's extension header (see docs/HISTORY.md "GPU profiler
 // (VulkanProfiler) integration") — only required when this build option
 // is actually on. A default build never needs this header to exist, so
@@ -21,12 +21,12 @@
 #include <VkProfilerEXT.h>
 #endif
 
-namespace kke {
+namespace khy {
 
 class Window;
 class UploadQueue;
 
-// What a VR headset's runtime needs of the Vulkan device (kke/Xr.h, ENG-F20):
+// What a VR headset's runtime needs of the Vulkan device (khy/Xr.h, ENG-F20):
 // its instance and device extensions, and the GPU the headset is plugged
 // into. Set before the Application (and so the device) is made; empty =
 // the usual device. Extensions the driver lacks are left out and logged.
@@ -67,7 +67,7 @@ bool noteSkippedLayer(const char* layer, VkResult withLayer);
 struct QueueFamilyIndices {
     std::optional<uint32_t> graphics;
     std::optional<uint32_t> present;
-    // A queue for compute work of its own (kke::ClothGpu), when the GPU has
+    // A queue for compute work of its own (khy::ClothGpu), when the GPU has
     // one: a compute-only family, or a second queue of the graphics family.
     std::optional<uint32_t> compute;
     uint32_t computeIndex = 0;
@@ -139,7 +139,7 @@ public:
 
     // The pool command buffers come from.
     VkCommandPool commandPool() const { return m_commandPool; }
-    // Uploads that never stall the CPU (task 217b, kke/UploadQueue.h):
+    // Uploads that never stall the CPU (task 217b, khy/UploadQueue.h):
     // Buffer::createDeviceLocal and texture uploads go through it.
     UploadQueue& uploads() { return *m_uploads; }
 
@@ -150,8 +150,8 @@ public:
     // vkCmdWriteTimestamp results into real time for GPU profiling.
     double timestampPeriodNs() const { return m_timestampPeriodNs; }
     bool largePointsSupported() const { return m_largePointsSupported; }
-    // BC7 textures (KTX2 from kke_texcook) can be sampled as they are;
-    // without it kke::Texture decodes them to RGBA8 on load.
+    // BC7 textures (KTX2 from khy_texcook) can be sampled as they are;
+    // without it khy::Texture decodes them to RGBA8 on load.
     bool bc7Supported() const { return m_bc7Supported; }
     bool astcSupported() const { return m_astcSupported; } // ASTC 4x4 and 6x6 LDR sampled as they are (ENG-F60)
     // 1.0 when samplerAnisotropy isn't supported (and so not enabled).
@@ -163,16 +163,16 @@ public:
     // Inline ray tracing (ENG-F02): VK_KHR_ray_query with acceleration
     // structures, buffer device addresses and descriptor indexing, enabled
     // when the device has them all (RADV, lavapipe, NVIDIA, Intel Arc).
-    // KKE_RAY_QUERY=0 leaves them off, to test the fallback.
+    // KHY_RAY_QUERY=0 leaves them off, to test the fallback.
     bool rayQuery() const { return m_rayQuery; }
     // Buffer device addresses (VK 1.2 bufferDeviceAddress) are on: buffers
     // made with VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT have an address.
     bool bufferAddresses() const { return m_bufferAddresses; }
     // A portability driver: MoltenVK on macOS and iOS (P3, docs/MACOS.md).
     bool portabilitySubset() const { return m_portabilitySubset; }
-    // Software ray tracing (ENG-F86) from the start: kke::RayScene builds
+    // Software ray tracing (ENG-F86) from the start: khy::RayScene builds
     // BVHs on the CPU and sun shadow rays are a compute shader, because the
-    // device has no ray query (or KKE_SOFTWARE_RAYS=1 asked for it anyway).
+    // device has no ray query (or KHY_SOFTWARE_RAYS=1 asked for it anyway).
     // Application::setShadowRays can switch to it later too.
     bool softwareRays() const { return m_softwareRays; }
     // Indirect draws may start at any instance (GPU culling needs it).
@@ -181,13 +181,13 @@ public:
     bool multiDrawIndirect() const { return m_multiDrawIndirect; }
     // Fragment shaders may write storage buffers (texture streaming's feedback, ENG-F61).
     bool fragmentStores() const { return m_fragmentStores; }
-    // Variable-rate shading (ENG-F06, kke/ShadingRate.h): the 3D pass has a
+    // Variable-rate shading (ENG-F06, khy/ShadingRate.h): the 3D pass has a
     // shading-rate image with one texel per shadingRateTexel() pixels, and
     // every graphics pipeline takes its rate from that image. False when the
-    // GPU lacks it or KKE_VRS=0.
+    // GPU lacks it or KHY_VRS=0.
     bool shadingRateImage() const { return m_shadingRate; }
     VkExtent2D shadingRateTexel() const { return m_shadingRateTexel; }
-    // Sample count of the attachments in a render pass, so kke::Pipeline
+    // Sample count of the attachments in a render pass, so khy::Pipeline
     // can match it without every caller passing it along. Passes never
     // registered are single-sampled (shadow, UI, offscreen passes).
     void setRenderPassSamples(VkRenderPass pass, VkSampleCountFlagBits samples) { m_passSamples[pass] = samples; }
@@ -196,16 +196,16 @@ public:
         return it == m_passSamples.end() ? VK_SAMPLE_COUNT_1_BIT : it->second;
     }
 
-    // True only if KKE_ENABLE_GPU_PROFILER was set at build time AND the
+    // True only if KHY_ENABLE_GPU_PROFILER was set at build time AND the
     // VulkanProfiler layer was actually found installed at instance
     // creation — see docs/HISTORY.md "GPU profiler (VulkanProfiler) integration".
     // Code that wants to call vkGetProfilerFrameDataEXT (StatsModule,
     // once that slice lands) should check this first rather than assume
     // the layer is present just because the build option was on.
     bool gpuProfilerEnabled() const { return m_gpuProfilerEnabled; }
-    // Task 124. Whether the validation layer runs (KKE_ENABLE_VALIDATION or
-    // KKE_GPU_AV, and the layer is installed), and whether it also checks
-    // every shader's buffer and descriptor indices on the GPU (KKE_GPU_AV=1).
+    // Task 124. Whether the validation layer runs (KHY_ENABLE_VALIDATION or
+    // KHY_GPU_AV, and the layer is installed), and whether it also checks
+    // every shader's buffer and descriptor indices on the GPU (KHY_GPU_AV=1).
     bool validationEnabled() const { return m_validationEnabled; }
     bool gpuAssistedValidation() const { return m_gpuAssistedValidation; }
     static bool gpuAssistedValidationRequested();
@@ -284,7 +284,7 @@ private:
     bool m_gpuAssistedValidation = false;
     bool m_gpuProfilerEnabled = false;
 
-#if KKE_ENABLE_GPU_PROFILER
+#if KHY_ENABLE_GPU_PROFILER
     // Loaded via vkGetDeviceProcAddr, not volk — these are a third-party
     // layer's extension functions, not core Vulkan or something volk's
     // generated loader knows about. Null unless m_gpuProfilerEnabled.
@@ -300,4 +300,4 @@ private:
     VkExtent2D m_shadingRateTexel{ 0, 0 };
 };
 
-} // namespace kke
+} // namespace khy

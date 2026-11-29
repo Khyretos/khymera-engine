@@ -1,9 +1,9 @@
-// Tests for kke::MarketplaceIndex — specifically the exact behavior that
+// Tests for khy::MarketplaceIndex — specifically the exact behavior that
 // was asked for: importing the same game twice (including from a
 // differently-named folder) must not create a duplicate entry, and a
 // broken/missing manifest in the scan must not abort the whole scan.
 
-#include "kke/MarketplaceIndex.h"
+#include "khy/MarketplaceIndex.h"
 #include <gtest/gtest.h>
 #include <filesystem>
 #include <fstream>
@@ -21,7 +21,7 @@ void writeGameJson(const fs::path& folder, const std::string& id, const std::str
 class MarketplaceIndexTest : public ::testing::Test {
 protected:
     void SetUp() override {
-        root = fs::temp_directory_path() / "kke_marketplace_index_test";
+        root = fs::temp_directory_path() / "khy_marketplace_index_test";
         fs::remove_all(root);
         fs::create_directories(root);
     }
@@ -38,7 +38,7 @@ TEST_F(MarketplaceIndexTest, ImportingSameIdFromDifferentFoldersUpdatesInPlace) 
     writeGameJson(root / "alpha", "com.test.one", "Alpha (first import)");
     writeGameJson(root / "alpha_copy", "com.test.one", "Alpha (re-imported, updated title)");
 
-    kke::MarketplaceIndex index;
+    khy::MarketplaceIndex index;
     ASSERT_TRUE(index.importGame((root / "alpha").string()));
     EXPECT_EQ(index.count(), 1u);
 
@@ -51,7 +51,7 @@ TEST_F(MarketplaceIndexTest, ImportingSameIdFromDifferentFoldersUpdatesInPlace) 
 TEST_F(MarketplaceIndexTest, ReimportingTheExactSameFolderIsANoOp) {
     writeGameJson(root / "alpha", "com.test.one", "Alpha");
 
-    kke::MarketplaceIndex index;
+    khy::MarketplaceIndex index;
     index.importGame((root / "alpha").string());
     ASSERT_EQ(index.count(), 1u);
 
@@ -66,7 +66,7 @@ TEST_F(MarketplaceIndexTest, ScanDirectorySkipsNonGameAndBrokenFolders) {
     fs::create_directories(root / "broken");
     { std::ofstream f(root / "broken" / "game.json"); f << "{ not valid json"; }
 
-    kke::MarketplaceIndex index;
+    khy::MarketplaceIndex index;
     index.scanDirectory(root.string());
 
     EXPECT_EQ(index.count(), 2u) << "exactly the 2 valid game folders, broken/non-game ones skipped";
@@ -77,7 +77,7 @@ TEST_F(MarketplaceIndexTest, ScanDirectoryDedupsAcrossDuplicateIds) {
     writeGameJson(root / "alpha_copy", "com.test.one", "Alpha copy");
     writeGameJson(root / "beta", "com.test.two", "Beta");
 
-    kke::MarketplaceIndex index;
+    khy::MarketplaceIndex index;
     index.scanDirectory(root.string());
 
     EXPECT_EQ(index.count(), 2u) << "2 unique ids despite 3 folders (directory iteration order is unspecified, "
@@ -85,14 +85,14 @@ TEST_F(MarketplaceIndexTest, ScanDirectoryDedupsAcrossDuplicateIds) {
 }
 
 TEST_F(MarketplaceIndexTest, ScanningNonexistentDirectoryDoesNotCrash) {
-    kke::MarketplaceIndex index;
+    khy::MarketplaceIndex index;
     index.scanDirectory((root / "does_not_exist").string());
     EXPECT_EQ(index.count(), 0u);
 }
 
 TEST_F(MarketplaceIndexTest, ImportingFolderWithoutManifestFails) {
     fs::create_directories(root / "no_manifest");
-    kke::MarketplaceIndex index;
+    khy::MarketplaceIndex index;
     EXPECT_FALSE(index.importGame((root / "no_manifest").string()));
     EXPECT_EQ(index.count(), 0u);
 }
@@ -101,14 +101,14 @@ TEST_F(MarketplaceIndexTest, SaveLoadRoundTripPreservesOrderAndContent) {
     writeGameJson(root / "alpha", "com.test.one", "Alpha");
     writeGameJson(root / "beta", "com.test.two", "Beta");
 
-    kke::MarketplaceIndex index;
+    khy::MarketplaceIndex index;
     index.importGame((root / "alpha").string());
     index.importGame((root / "beta").string());
 
     fs::path indexPath = root / "marketplace.json";
     index.save(indexPath.string());
 
-    kke::MarketplaceIndex reloaded;
+    khy::MarketplaceIndex reloaded;
     reloaded.load(indexPath.string());
 
     ASSERT_EQ(reloaded.count(), 2u);
@@ -118,7 +118,7 @@ TEST_F(MarketplaceIndexTest, SaveLoadRoundTripPreservesOrderAndContent) {
 }
 
 TEST_F(MarketplaceIndexTest, LoadingNonexistentIndexFileIsNotAnError) {
-    kke::MarketplaceIndex index;
+    khy::MarketplaceIndex index;
     index.load((root / "does_not_exist.json").string());
     EXPECT_EQ(index.count(), 0u);
 }

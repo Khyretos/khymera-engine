@@ -4,13 +4,13 @@
 // any art pack).
 
 #include "FlyingModule.h"
-#include "kke/Steps.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/Steps.h"
+#include "khy/RuntimeFolder.h"
 
-#include "kke/AssetCatalog.h"
-#include "kke/Log.h"
-#include "kke/SceneLoader.h"
-#include "kke/SphereImpostors.h"
+#include "khy/AssetCatalog.h"
+#include "khy/Log.h"
+#include "khy/SceneLoader.h"
+#include "khy/SphereImpostors.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -25,7 +25,7 @@ namespace flying {
 namespace {
 
 
-void pushTriangle(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, const kke::Vertex& a, const kke::Vertex& b, const kke::Vertex& c) {
+void pushTriangle(std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx, const khy::Vertex& a, const khy::Vertex& b, const khy::Vertex& c) {
     // Wind so the face looks along its normal (the renderer culls back faces).
     const uint32_t base = static_cast<uint32_t>(v.size());
     v.push_back(a);
@@ -36,7 +36,7 @@ void pushTriangle(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, const
     else idx.insert(idx.end(), { base, base + 2, base + 1 });
 }
 
-void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& color, std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx,
+void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& color, std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx,
                const glm::mat3& turn = glm::mat3(1.0f)) {
     const glm::vec3 normals[6] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
     for (const glm::vec3& n : normals) {
@@ -52,7 +52,7 @@ void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& 
 
 // A band of glass round a box at height `y`, `half` m up and down: one
 // quad a side, just off the walls.
-void windowBand(const glm::vec3& lo, const glm::vec3& hi, float y, float half, const glm::vec3& glass, std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx) {
+void windowBand(const glm::vec3& lo, const glm::vec3& hi, float y, float half, const glm::vec3& glass, std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx) {
     const float inset = 1.2f, off = 0.05f;
     struct Side {
         glm::vec3 n, a, b; // outward, and the band's two ends along the wall
@@ -71,7 +71,7 @@ void windowBand(const glm::vec3& lo, const glm::vec3& hi, float y, float half, c
 }
 
 // A low-poly tree: a trunk and two cones of leaves.
-void appendTree(const glm::vec3& at, float size, const glm::vec3& leaf, std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx) {
+void appendTree(const glm::vec3& at, float size, const glm::vec3& leaf, std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx) {
     appendBox(at + glm::vec3(0.0f, size * 0.25f, 0.0f), glm::vec3(0.18f, 0.25f, 0.18f) * size, { 0.36f, 0.25f, 0.16f }, v, idx);
     for (int layer = 0; layer < 2; ++layer) {
         const float base = size * (0.45f + 0.55f * static_cast<float>(layer)), r = size * (0.95f - 0.3f * static_cast<float>(layer));
@@ -132,7 +132,7 @@ void FlyingModule::buildWorld() {
     const uint32_t seed = m_island.seed();
     if (m_terrain && m_builtSeed == seed) return;
     m_builtSeed = seed;
-    std::vector<kke::Vertex> v;
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     // The land, one quad per grid cell (flat-shaded: the low-poly look);
     // finer in the canyon, so its walls are walls.
@@ -171,7 +171,7 @@ void FlyingModule::buildWorld() {
     };
     const float x0 = w.start.x - w.width * 0.5f, x1 = w.start.x + w.width * 0.5f;
     quad(x0, x1, w.start.z - w.length, w.start.z, 0.0f, { 0.2f, 0.21f, 0.23f });
-    for (const float z : kke::stepsBelow<float>(w.start.z - 40.0f, w.start.z - w.length + 40.0f, -30.0f)) quad(w.start.x - 0.4f, w.start.x + 0.4f, z - 12.0f, z, 0.02f, { 0.92f, 0.92f, 0.9f });
+    for (const float z : khy::stepsBelow<float>(w.start.z - 40.0f, w.start.z - w.length + 40.0f, -30.0f)) quad(w.start.x - 0.4f, w.start.x + 0.4f, z - 12.0f, z, 0.02f, { 0.92f, 0.92f, 0.9f });
     for (int end = 0; end < 2; ++end) {
         const float z = end == 0 ? w.start.z - 6.0f : w.start.z - w.length + 26.0f;
         for (int s = 0; s < 8; ++s) {
@@ -209,21 +209,21 @@ void FlyingModule::buildWorld() {
         ++trees;
     }
     if (m_terrain) m_app->renderer().retire(std::move(m_terrain)); // frames in flight still draw it
-    m_terrain = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+    m_terrain = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
     m_terrain->upload(v, idx);
-    kke::log::get(name())->info("{} {}: {} triangles, {} trees, runway at ({:.0f}, {:.0f}, {:.0f})",
+    khy::log::get(name())->info("{} {}: {} triangles, {} trees, runway at ({:.0f}, {:.0f}, {:.0f})",
                                 map == Map::Canyon ? "canyon" : map == Map::City ? "mega city" : "island", seed & 0xFFFFFFu, idx.size() / 3, trees,
                                 w.start.x, w.start.y, w.start.z);
 
     // The sea: one big sheet, a little translucent-looking blue.
     if (!m_sea) {
-        std::vector<kke::Vertex> sv;
+        std::vector<khy::Vertex> sv;
         std::vector<uint32_t> si;
         const float s = 30000.0f; // past the far plane: no edge on the horizon
         const glm::vec3 c(0.12f, 0.36f, 0.52f);
         pushTriangle(sv, si, { { -s, Island::kSea, -s }, c, up, {} }, { { s, Island::kSea, -s }, c, up, {} }, { { s, Island::kSea, s }, c, up, {} });
         pushTriangle(sv, si, { { -s, Island::kSea, -s }, c, up, {} }, { { s, Island::kSea, s }, c, up, {} }, { { -s, Island::kSea, s }, c, up, {} });
-        m_sea = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+        m_sea = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
         m_sea->upload(sv, si);
     }
 }
@@ -234,7 +234,7 @@ void FlyingModule::buildWorld() {
 void FlyingModule::buildRings() {
     const int count = std::max(3, m_builtRings);
     m_rings = m_island.rings(count, m_builtRadius);
-    auto torus = [](const glm::vec3& center, const glm::vec3& normal, float radius, float thickness, const glm::vec3& colour, std::vector<kke::Vertex>& v,
+    auto torus = [](const glm::vec3& center, const glm::vec3& normal, float radius, float thickness, const glm::vec3& colour, std::vector<khy::Vertex>& v,
                     std::vector<uint32_t>& idx) {
         const glm::vec3 a = glm::normalize(std::abs(normal.y) < 0.9f ? glm::cross(normal, glm::vec3(0, 1, 0)) : glm::cross(normal, glm::vec3(1, 0, 0)));
         const glm::vec3 b = glm::cross(normal, a);
@@ -260,15 +260,15 @@ void FlyingModule::buildRings() {
                 else idx.insert(idx.end(), { p, q, p + 1, p + 1, q, q + 1 });
             }
     };
-    std::vector<kke::Vertex> v;
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     for (const Ring& r : m_rings) torus(r.center, r.normal, r.radius, 0.9f, { 0.95f, 0.95f, 0.98f }, v, idx);
-    if (!m_ringMesh) m_ringMesh = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+    if (!m_ringMesh) m_ringMesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
     m_ringMesh->upload(v, idx);
     v.clear();
     idx.clear();
     torus(glm::vec3(0.0f), glm::vec3(0.0f, 0.0f, -1.0f), 1.0f, 0.1f, { 1.0f, 0.78f, 0.15f }, v, idx);
-    if (!m_nextRingMesh) m_nextRingMesh = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+    if (!m_nextRingMesh) m_nextRingMesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
     m_nextRingMesh->upload(v, idx);
 }
 
@@ -277,36 +277,36 @@ void FlyingModule::buildRings() {
 void FlyingModule::loadTownArt() {
     if (!m_models || m_townArtTried) return;
     m_townArtTried = true;
-    const char* base = kke::runtimeBasePath();
-    const std::string folder = kke::findAssetFolder("assets/synty", { "KKE_ASSETS_DIR", "KKE_SYNTY_DIR" }, base ? base : "", nullptr);
+    const char* base = khy::runtimeBasePath();
+    const std::string folder = khy::findAssetFolder("assets/synty", { "KHY_ASSETS_DIR", "KHY_SYNTY_DIR" }, base ? base : "", nullptr);
     if (folder.empty()) return;
-    kke::CatalogScanOptions scan;
+    khy::CatalogScanOptions scan;
     scan.onlyPacks = { "POLYGON_Town" };
-    const kke::AssetCatalog catalog = kke::AssetCatalog::scan(folder, scan);
+    const khy::AssetCatalog catalog = khy::AssetCatalog::scan(folder, scan);
     std::vector<std::string> names;
     for (int i = 1; i <= 11; ++i) names.push_back("SM_Bld_House_Preset_" + std::string(i < 10 ? "0" : "") + std::to_string(i));
     for (const char* n : { "SM_Bld_Shop_01", "SM_Bld_Shop_02", "SM_Bld_Shop_03", "SM_Bld_Church_01" }) names.push_back(n);
     for (const std::string& n : names) {
-        const kke::CatalogAsset* asset = catalog.find(n);
+        const khy::CatalogAsset* asset = catalog.find(n);
         if (!asset) continue;
-        kke::ModelData data;
+        khy::ModelData data;
         try {
-            data = kke::loadModel(asset->path, kke::packLoadOptions(catalog, *asset));
+            data = khy::loadModel(asset->path, khy::packLoadOptions(catalog, *asset));
         } catch (const std::exception& e) {
-            kke::log::get(name())->warn("town: {} didn't load ({}): a box stands in", n, e.what());
+            khy::log::get(name())->warn("town: {} didn't load ({}): a box stands in", n, e.what());
             continue;
         }
         const glm::vec3 lo = data.boundsMin, hi = data.boundsMax;
         if (!(lo.x < hi.x)) continue;
         const float scale = glm::length(hi - lo) > 150.0f ? 0.01f : 1.0f;
-        const kke::ModelModule::ModelId id = m_models->add(std::move(data), n);
+        const khy::ModelModule::ModelId id = m_models->add(std::move(data), n);
         if (!id) continue;
         m_houseModels.push_back(id);
         m_houseSizes.push_back((hi - lo) * scale);
         m_houseOffsets.push_back(glm::vec3((lo.x + hi.x) * 0.5f, lo.y, (lo.z + hi.z) * 0.5f) * scale);
         m_houseScales.push_back(scale);
     }
-    if (!m_houseModels.empty()) kke::log::get(name())->info("town: {} Synty houses and shops", m_houseModels.size());
+    if (!m_houseModels.empty()) khy::log::get(name())->info("town: {} Synty houses and shops", m_houseModels.size());
 }
 
 // The buildings a plane can hit, drawn: the hangar and the control tower
@@ -318,9 +318,9 @@ void FlyingModule::buildTown() {
     if (m_townDistrict) loadTownArt(); // the first dogfight: the houses (a few seconds)
     m_townRings = m_rings.size();
     m_town = Town(m_island, m_townDistrict, m_houseSizes, m_rings);
-    for (kke::ModelModule::InstanceId h : m_houses) m_models->remove(h);
+    for (khy::ModelModule::InstanceId h : m_houses) m_models->remove(h);
     m_houses.clear();
-    std::vector<kke::Vertex> v;
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     const std::vector<Building>& all = m_town.buildings();
     for (size_t i = 0; i < all.size(); ++i) {
@@ -340,7 +340,7 @@ void FlyingModule::buildTown() {
         }
         if (b.art >= 0 && b.art < static_cast<int>(m_houseModels.size())) {
             const size_t k = static_cast<size_t>(b.art);
-            const kke::ModelModule::InstanceId inst = m_models->spawn(m_houseModels[k]);
+            const khy::ModelModule::InstanceId inst = m_models->spawn(m_houseModels[k]);
             const glm::mat4 xf = glm::translate(glm::mat4(1.0f), glm::vec3(mid.x, b.lo.y + 1.0f, mid.z)) *
                                  glm::rotate(glm::mat4(1.0f), glm::half_pi<float>() * static_cast<float>(b.turn), glm::vec3(0.0f, 1.0f, 0.0f)) *
                                  glm::translate(glm::mat4(1.0f), -m_houseOffsets[k]) * glm::scale(glm::mat4(1.0f), glm::vec3(m_houseScales[k]));
@@ -356,7 +356,7 @@ void FlyingModule::buildTown() {
             // triangles), and a parapet.
             const glm::vec3 glass(0.16f, 0.24f, 0.34f);
             const bool tall = b.hi.y - b.lo.y > 80.0f;
-            for (const float y : kke::stepsBelow<float>(b.lo.y + 4.5f, b.hi.y - 2.0f, tall ? 8.0f : 4.0f)) windowBand(b.lo, b.hi, y, tall ? 2.2f : 1.1f, glass, v, idx);
+            for (const float y : khy::stepsBelow<float>(b.lo.y + 4.5f, b.hi.y - 2.0f, tall ? 8.0f : 4.0f)) windowBand(b.lo, b.hi, y, tall ? 2.2f : 1.1f, glass, v, idx);
             appendBox({ mid.x, b.hi.y + 0.4f, mid.z }, { half.x * 0.35f, 0.4f, half.z * 0.35f }, b.colour * 0.8f, v, idx);
         } else {
             // A house of boxes: a roof of a darker red.
@@ -364,12 +364,12 @@ void FlyingModule::buildTown() {
         }
     }
     if (m_townMesh) m_app->renderer().retire(std::move(m_townMesh)); // frames in flight still draw it
-    m_townMesh = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+    m_townMesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
     m_townMesh->upload(v, idx);
     int towers = 0;
     for (const Building& b : all) towers += b.tower ? 1 : 0;
     if (m_townDistrict || m_island.map() != Map::Island)
-        kke::log::get(name())->info("town on {} {}: {} buildings ({} towers, {} Synty houses), {} triangles",
+        khy::log::get(name())->info("town on {} {}: {} buildings ({} towers, {} Synty houses), {} triangles",
                                     m_island.map() == Map::Canyon ? "canyon" : m_island.map() == Map::City ? "mega city" : "island", m_townSeed & 0xFFFFFFu,
                                     all.size(), towers, m_houses.size(), idx.size() / 3);
 }

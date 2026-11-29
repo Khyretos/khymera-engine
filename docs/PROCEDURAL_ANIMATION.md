@@ -9,16 +9,16 @@ bodies that stagger when hit and catch themselves (or don't).
 > (Shove, Look at, Look away) and `demos/procedural_demo` are on main and
 > tested.
 
-Everything lives in [`kke/ProceduralAnim.h`](../engine/include/kke/ProceduralAnim.h)
+Everything lives in [`khy/ProceduralAnim.h`](../engine/include/khy/ProceduralAnim.h)
 (the reference) on top of what was already there:
 
 | Already in the engine | Where |
 | --- | --- |
-| Clips, blend spaces, crossfading state machine | `kke/Animator.h` |
-| Two-bone IK, biped foot placement, retargeting | `kke/AnimRig.h` |
-| Ragdolls (humanoid, quadruped), joint limits | `kke/Ragdoll.h`, [RAGDOLLS.md](RAGDOLLS.md) |
-| Secondary motion (tails, ears, soft bodies) | `kke/JigglePhysics.h`, [JIGGLE.md](JIGGLE.md) |
-| Locomotion controller (what moves the capsule) | `kke/Locomotion.h`, [MOVEMENT.md](MOVEMENT.md) |
+| Clips, blend spaces, crossfading state machine | `khy/Animator.h` |
+| Two-bone IK, biped foot placement, retargeting | `khy/AnimRig.h` |
+| Ragdolls (humanoid, quadruped), joint limits | `khy/Ragdoll.h`, [RAGDOLLS.md](RAGDOLLS.md) |
+| Secondary motion (tails, ears, soft bodies) | `khy/JigglePhysics.h`, [JIGGLE.md](JIGGLE.md) |
+| Locomotion controller (what moves the capsule) | `khy/Locomotion.h`, [MOVEMENT.md](MOVEMENT.md) |
 
 Nothing here is new science. The algorithms are the standard published ones:
 FABRIK for long chains (Aristidou & Lasenby 2011), the Raibert heuristic for
@@ -30,7 +30,7 @@ dependency; no new library was needed).
 
 ## The layers, in order
 
-Every piece is a layer that takes a `kke::Pose` and changes it, with a weight
+Every piece is a layer that takes a `khy::Pose` and changes it, with a weight
 so it can fade in and out:
 
 ```
@@ -46,7 +46,7 @@ Animator (clips)                      or the rest pose, for a creature with no c
 
 ## Legs for any animal: `ProceduralGait`
 
-The controller (AI, player input, `kke::Locomotion`) moves the creature as a
+The controller (AI, player input, `khy::Locomotion`) moves the creature as a
 point with a heading. `ProceduralGait` plans the footsteps: each foot stays
 planted in the world until its turn in the gait, then swings in an arc to
 where it will be needed next, found by asking the ground. The body rises and
@@ -54,10 +54,10 @@ settles with the terrain, pitches and rolls to its feet, bobs at push-off and
 leans into turns.
 
 ```cpp
-#include "kke/ProceduralAnim.h"
+#include "khy/ProceduralAnim.h"
 
 // A dog-sized quadruped: 0.8 m long, 0.3 m wide, hips 0.5 m up.
-kke::ProceduralGait gait(kke::makeLegs(4, 0.8f, 0.3f, 0.5f));
+khy::ProceduralGait gait(khy::makeLegs(4, 0.8f, 0.3f, 0.5f));
 
 auto ground = [&](const glm::vec3& from, glm::vec3& hit, glm::vec3& normal) {
     auto h = physics->physicsRaycast(from, {0, -1, 0}, 3.0f); // any IPhysicsWorld
@@ -76,13 +76,13 @@ glm::mat4 drawnBody = gait.bodyPose();                        // for the torso /
 ```
 
 **Legs** are numbered front to back, left then right: a biped is L, R; a
-quadruped FL, FR, BL, BR (the same order as `kke::QuadrupedBones`); six legs
+quadruped FL, FR, BL, BR (the same order as `khy::QuadrupedBones`); six legs
 L1, R1, L2, R2, L3, R3; eight likewise. `makeLegs(count, length, width,
 hipHeight)` lays out mirror pairs; a `LegDesc` per leg (hip, rest foot, upper
 and lower segment lengths, in body space: +Z forward, origin on the ground)
 describes anything else.
 
-**Gaits** (`kke::Gait`): walk, trot, pace, canter, gallop, bound, pronk,
+**Gaits** (`khy::Gait`): walk, trot, pace, canter, gallop, bound, pronk,
 tripod, wave, and `Auto`, which picks from speed with the Froude number
 v²/(g·hip height): quadrupeds walk below 0.5, trot to 2.5 and gallop above;
 bipeds walk then run; six and eight legs wave then run on tripods. Because the
@@ -101,12 +101,12 @@ For a rigged animal (the Quaternius farm animals, anything with
 `QuadrupedBones` names) the same gait drives the bones:
 
 ```cpp
-auto chains = kke::quadrupedLegChains(model);                 // FL, FR, BL, BR
-kke::ProceduralGait gait(kke::legsFromSkeleton(model, chains, modelToBody));
+auto chains = khy::quadrupedLegChains(model);                 // FL, FR, BL, BR
+khy::ProceduralGait gait(khy::legsFromSkeleton(model, chains, modelToBody));
 int hips = /* index of "Hips" */;
 // per frame:
-kke::Pose pose = animSet.restPose();                          // or an Animator pose (idle, eat...)
-kke::applyGait(model, pose, chains, hips, gait, instanceTransform);
+khy::Pose pose = animSet.restPose();                          // or an Animator pose (idle, eat...)
+khy::applyGait(model, pose, chains, hips, gait, instanceTransform);
 ```
 
 `applyGait` moves the hips by the gait's body sway and puts every foot on its
@@ -122,15 +122,15 @@ drops as far as the lowest foot needs and pitches / rolls to the slope, and
 two-bone IK bends the legs.
 
 ```cpp
-kke::LegPlacer legs(kke::quadrupedLegChains(model), hips);
+khy::LegPlacer legs(khy::quadrupedLegChains(model), hips);
 legs.apply(model, pose, groundInModelSpace, dt, onGround ? 1.0f : 0.0f);
 ```
 
 ## Look-at and aim: `LookAt`
 
 ```cpp
-kke::LookAt look = kke::LookAt::quadruped(model);   // Neck, Head
-// or kke::LookAt::humanoid(model)                  // spine_02, spine_03, neck_01, head
+khy::LookAt look = khy::LookAt::quadruped(model);   // Neck, Head
+// or khy::LookAt::humanoid(model)                  // spine_02, spine_03, neck_01, head
 glm::vec3 target = worldToModel * glm::vec4(player, 1);
 look.apply(model, pose, noticed ? &target : nullptr, dt);
 ```
@@ -145,13 +145,13 @@ snapping over the shoulder. For aiming, build a `LookAt` from any chain of
 
 `LookAt` adds a turn from the model's forward to whatever the clip does; on
 a clip that already bends (picking something up) the view overshoots.
-`kke::Gaze` measures instead: a point between the eyes and the way it looks
+`khy::Gaze` measures instead: a point between the eyes and the way it looks
 are read off the posed head, and the neck and head turn until that view
 points at the target (task 122d, Kees: "a dot representing their centre of
 view ... the forward vector of that dot pointing towards the object").
 
 ```cpp
-kke::Gaze gaze(model);                            // neck_01, head (spineShare 0)
+khy::Gaze gaze(model);                            // neck_01, head (spineShare 0)
 glm::vec3 target = worldToModel * glm::vec4(lanternPos, 1);
 gaze.apply(model, pose, picking ? &target : nullptr, dt); // last, after IK
 float off = gaze.error();                          // degrees off the target
@@ -169,7 +169,7 @@ Lua `player.look(pos)`).
 `solveTwoBone` bends a chain wherever its pole says and swings it the
 shortest way, so a person's arm can end up reaching through its own back,
 bending its elbow backwards or twisting its upper arm. For people, use
-`solveHumanArm` ([kke/AnimRig.h](../engine/include/kke/AnimRig.h)): it
+`solveHumanArm` ([khy/AnimRig.h](../engine/include/khy/AnimRig.h)): it
 places the elbow by its swivel round the shoulder-hand line (Tolani,
 Goswami & Badler 2000), starting from where an elbow hangs, and builds
 each bone from its direction and the elbow's hinge, so the elbow only
@@ -180,12 +180,12 @@ to the nearest pose the arm can make, and the result says where the hand
 went: attach what the hand holds to that.
 
 ```cpp
-kke::HumanArm right = kke::makeHumanArm(model, rightArm, leftArm); // once
-kke::ArmGoal goal;
+khy::HumanArm right = khy::makeHumanArm(model, rightArm, leftArm); // once
+khy::ArmGoal goal;
 goal.hand = targetModelSpace;
 goal.handRotation = gripRotation;  // optional: the forearm and wrist turn it as far as they go
 goal.elbowToward = poleModelSpace; // optional: leans the elbow, within ArmLimits::swivel
-kke::ArmResult held = kke::solveHumanArm(model, pose, right, goal);
+khy::ArmResult held = khy::solveHumanArm(model, pose, right, goal);
 ```
 
 Raised overhead, the range closes in (`acrossOverhead`, `behindOverhead`:
@@ -200,14 +200,14 @@ shoulder and looks dislocated.
 
 Tennis holds its racket this way (the racket follows the hand) and Climb
 Race puts its hands on holds with it. Both use the overload that also
-knows the body (`kke/BodyShape.h`: the arm goes round the torso, head and
+knows the body (`khy/BodyShape.h`: the arm goes round the torso, head and
 legs, never through them) and hold things by the palm with the fingers
-closed on them (`kke/Equipment.h`); [EQUIPMENT.md](EQUIPMENT.md) explains
+closed on them (`khy/Equipment.h`); [EQUIPMENT.md](EQUIPMENT.md) explains
 both.
 
 ## Clip, contacts, lean: `CharacterIk`
 
-`kke::CharacterIk` ([kke/CharacterIk.h](../engine/include/kke/CharacterIk.h))
+`khy::CharacterIk` ([khy/CharacterIk.h](../engine/include/khy/CharacterIk.h))
 is the whole layer a person gets on top of their animation, in the order
 the big engines run it:
 
@@ -247,13 +247,13 @@ ik.apply(rig, pose, modelToWorld(drawYaw), groundRay, velocity, dt);
 ```
 
 `Settings::measure` makes `footSlide()` count how far each planted foot
-travels over the ground per plant (centimetres), and `kke::PosePopDetector`
-([kke/PosePops.h](../engine/include/kke/PosePops.h)) counts joints that turn
+travels over the ground per plant (centimetres), and `khy::PosePopDetector`
+([khy/PosePops.h](../engine/include/khy/PosePops.h)) counts joints that turn
 further in one frame than a body can (25 degrees at 60 fps), with what was
 playing: the tool for finding arm flips. The starter player logs both with
-`KKE_ANIM_STATS=1` (and every pop with `KKE_POSE_POPS=1`);
-`KKE_ANIM_WEIGHT=0` turns the weight layers off to compare, and
-`KKE_INERTIA`, `KKE_FOOT_LOCK`, `KKE_TURN_ORDER`, `KKE_SETTLE` (0 or 1)
+`KHY_ANIM_STATS=1` (and every pop with `KHY_POSE_POPS=1`);
+`KHY_ANIM_WEIGHT=0` turns the weight layers off to compare, and
+`KHY_INERTIA`, `KHY_FOOT_LOCK`, `KHY_TURN_ORDER`, `KHY_SETTLE` (0 or 1)
 switch them one by one. Clip switches can also be inertialized
 ([ANIMATION_PLAYER.md](ANIMATION_PLAYER.md#inertialization)). Tests:
 `tests/test_animation_weight.cpp`, which walks, stops, turns on the spot
@@ -280,7 +280,7 @@ and runs the mannequin with the weight off and on and prints the numbers.
   face as far as the clip takes it (before, it let go for a frame or two on
   every step: the arm flicked and the fingers sank into the corner). A grip
   eases in from where the clip has the hand and starts once the hand is
-  about at the top. All under `KKE_ANIM_FIXES` (on).
+  about at the top. All under `KHY_ANIM_FIXES` (on).
 - Numbers (cloud, with the same Mixamo files as soucouyant, 40 s tour):
   hand in the corner 379 of 503 hang frames (worst 9.9 cm) -> 1 frame;
   pose pops 150 (136 made after the clip) -> 25 (11); foot slide 2.14 ->
@@ -288,8 +288,8 @@ and runs the mannequin with the weight off and on and prints the numbers.
 
 #### Round 3 (task 122b): human limits, the standing foot, real grips
 
-- **Joint speed limits** (`kke::PoseRateLimiter`,
-  [kke/MotionLimits.h](../engine/include/kke/MotionLimits.h)): what the
+- **Joint speed limits** (`khy::PoseRateLimiter`,
+  [khy/MotionLimits.h](../engine/include/khy/MotionLimits.h)): what the
   layers add to the clip (IK, a reaching hand, balancing arms, the chest in
   a hallway) may turn each joint only so fast and speed up or slow down
   only so fast, per body part (arms 400 degrees/s, the chest slower, the
@@ -301,7 +301,7 @@ and runs the mannequin with the weight off and on and prints the numbers.
 - **The standing foot stays put.** The Universal Animation Library walk's
   stride covers 0.98 m/s; the controller walks at 1.6, so the standing
   foot was dragged 36 cm a step. Three fixes: the walk plays faster to
-  match (`strideRate`, `kke::clipStrideSpeed` measures each clip); the foot
+  match (`strideRate`, `khy::clipStrideSpeed` measures each clip); the foot
   is held by its ball, so the heel lifts while the ball stays
   (`FootLock::ballPivot`); and a held foot lets go only once the other
   foot is down (`FootLock::weightTransfer`). The drawn body is pushed by
@@ -327,18 +327,18 @@ and runs the mannequin with the weight off and on and prints the numbers.
   `PlayerBody::hold` in the same frame (before, nothing held the hand for
   one frame and it fell to the clip's), and the carry starts from where
   the hand is drawn, easing to its own place.
-- **Other bodies**: `kke::RetargetPins` puts a retargeted character's hands
+- **Other bodies**: `khy::RetargetPins` puts a retargeted character's hands
   and feet where the mannequin's are (a Synty body has other proportions,
   so the same joint turns put its hand in the lantern and slid its feet).
-- **Meters**: `kke::TwitchMeter` (per joint: how much faster and sharper
+- **Meters**: `khy::TwitchMeter` (per joint: how much faster and sharper
   than the clip it moves; limits 2.5 m/s and 60 m/s^2) and
-  `kke::StanceSlideMeter` (the standing foot's travel during single
-  support). `KKE_ANIM_STATS=1` logs them as `body limits` lines;
-  `KKE_POSE_POPS=1` also logs every frame past the twitch limits with what
+  `khy::StanceSlideMeter` (the standing foot's travel during single
+  support). `KHY_ANIM_STATS=1` logs them as `body limits` lines;
+  `KHY_POSE_POPS=1` also logs every frame past the twitch limits with what
   the body was doing. `tools/anim_weight/record_122b.sh` records the
   close-up before/after videos.
-- Switches (0 or 1): `KKE_BODY_LIMITS`, `KKE_STANCE_PUSH`,
-  `KKE_STRIDE_MATCH`, `KKE_SKIN_PINS`. Tests:
+- Switches (0 or 1): `KHY_BODY_LIMITS`, `KHY_STANCE_PUSH`,
+  `KHY_STRIDE_MATCH`, `KHY_SKIN_PINS`. Tests:
   `tests/test_motion_limits.cpp`, the lantern test in
   `tests/test_player_gestures.cpp`.
 - Numbers (mannequin, tests): standing foot 36 cm a step (ankle lock at
@@ -356,26 +356,26 @@ Task 122c (round 4, Kees: "One does not walk with bent knees", "it feels
 like the character is floating", stairs "walks like a kid", the hang
 "clipping through the wall and the shoulders are dislocated"):
 
-- **Stand tall** (`CharacterIk::Settings::tall`, `KKE_STAND_TALL`): after
+- **Stand tall** (`CharacterIk::Settings::tall`, `KHY_STAND_TALL`): after
   the feet are placed, the pelvis rises toward its rest height until a
   leg would pass 97 % of its length (per foot: the ankle's height plus
   sqrt(R^2 - h^2), the inverted pendulum), a soft minimum of the wanted
   height and both caps; both legs are solved again to the same feet.
   Turned down by crouching and under a low ceiling.
-- **Feet flush** (`KKE_FEET_FLUSH`): a held foot follows the clip down as
+- **Feet flush** (`KHY_FEET_FLUSH`): a held foot follows the clip down as
   well as up (`FootLock::followDown`); the floor is the plane under the
   ball (`FootPlacer::Settings::slopePlane`); a step seen ahead counts only
   while the foot rises (`lookAheadUntilDown`); a toe tip over a stair's
   edge backs the foot off the edge (`toeBackOff`); the last 3 cm snap the
   sole onto the ground (`soleSnap`).
-- **Stride warp** (`strideScale`, `KKE_STRIDE_WARP`): the run plays no
+- **Stride warp** (`strideScale`, `KHY_STRIDE_WARP`): the run plays no
   slower than 80 % and shortens the steps for the rest.
-- **Carry clear** (`BodyAvoid::held`, `KKE_CARRY_CLEAR`): the held item's
+- **Carry clear** (`BodyAvoid::held`, `KHY_CARRY_CLEAR`): the held item's
   capsule stays out of the body, not only the hand.
-- **Hang fit** (`PlayerBody::hangFit`, `KKE_HANG_FIT`): with the Mixamo
+- **Hang fit** (`PlayerBody::hangFit`, `KHY_HANG_FIT`): with the Mixamo
   hang clips, the body is pushed out of the wall and toward the grip
   until each shoulder is within 97 % of its arm's reach.
-- **Meters**: `kke::GaitMeter` (pelvis against idle, stance knee at
+- **Meters**: `khy::GaitMeter` (pelvis against idle, stance knee at
   mid-stance, sole gap) logged as `gait` lines; `carry clear`, `hang fit`
   and `twitch by joint` lines. Test: `tests/test_gait.cpp`.
   `tools/anim_weight/record_122c.sh` records the before/after videos.
@@ -406,20 +406,20 @@ public animation docs describe (distance matching, orientation warping) as
 ideas; no code from any of them.
 
 ```cpp
-kke::CharacterIk ik(rig, &skinnedModel);                  // once: bones, arms, body shape
+khy::CharacterIk ik(rig, &skinnedModel);                  // once: bones, arms, body shape
 // every frame, after the Animator:
-kke::Pose pose = animator.pose();
+khy::Pose pose = animator.pose();
 ik.feetOnGround(onGround);                                 // off in the air
 if (hanging) {
-    ik.hand(kke::CharacterIk::Left, edgeLeft, elbowHintLeft);
-    ik.hand(kke::CharacterIk::Right, edgeRight, elbowHintRight);
-    ik.foot(kke::CharacterIk::Left, wallPoint, wallNormal); // braced on the wall
+    ik.hand(khy::CharacterIk::Left, edgeLeft, elbowHintLeft);
+    ik.hand(khy::CharacterIk::Right, edgeRight, elbowHintRight);
+    ik.foot(khy::CharacterIk::Left, wallPoint, wallNormal); // braced on the wall
 }
 ik.apply(rig, pose, modelToWorld, groundRay, velocity, dt);
-kke::poseToLocals(pose, locals);
+khy::poseToLocals(pose, locals);
 ```
 
-The walkable showcase (`games/showcase`, `kke_demo`) uses it for walking,
+The walkable showcase (`games/showcase`, `khy_demo`) uses it for walking,
 vaulting, climbing, hanging and shimmying: hands on the edge, the balls of
 the feet braced on the wall while hanging, feet onto the top at the end of
 a climb. Tests: `tests/test_character_ik.cpp`.
@@ -437,12 +437,12 @@ root motion (`AnimationSet::extractRootMotion`).
 
 ## Long chains: `solveFabrik`
 
-Two-bone IK (`kke::solveTwoBone`, or `solveHumanArm` for people's arms) is exact for arms and most legs. Tails,
+Two-bone IK (`khy::solveTwoBone`, or `solveHumanArm` for people's arms) is exact for arms and most legs. Tails,
 necks, tentacles and three-segment insect legs use FABRIK:
 
 ```cpp
-kke::IkChain tail = kke::findIkChain(model, "Tail1", "Tail4");
-kke::solveFabrik(model, pose, tail, targetModelSpace, &pole);
+khy::IkChain tail = khy::findIkChain(model, "Tail1", "Tail4");
+khy::solveFabrik(model, pose, tail, targetModelSpace, &pole);
 ```
 
 `fabrikPoints` does the same on bare joint positions (creatures drawn from
@@ -454,10 +454,10 @@ limit, and a step limit per pass spreads the bend instead of curling the
 tip, which plain CCD does:
 
 ```cpp
-kke::CcdSettings ccd;
+khy::CcdSettings ccd;
 ccd.maxBendDegrees.assign(tail.bones.size() - 1, 25.0f); // per joint, root first
 ccd.maxStepDegrees = 4.0f;                                // damping
-kke::solveCcd(model, pose, tail, targetModelSpace, 1.0f, ccd);
+khy::solveCcd(model, pose, tail, targetModelSpace, 1.0f, ccd);
 ```
 
 Measured on 1000 random targets: FABRIK is faster (0.9 against 61 µs for 10
@@ -468,9 +468,9 @@ a 10-joint reach from 57 to 38 degrees. `ccdPoints` works on bare points.
 ## Layering clips: `blendPosesMasked`, `addPose`
 
 ```cpp
-kke::BoneMask upper = kke::boneMask(model, {"spine_01"});        // spine and everything above
-kke::blendPosesMasked(walkPose, wavePose, upper, 1.0f, pose);    // walk + wave
-kke::addPose(pose, flinchPose, flinchFirstFrame, {}, 0.7f, pose); // additive flinch on top
+khy::BoneMask upper = khy::boneMask(model, {"spine_01"});        // spine and everything above
+khy::blendPosesMasked(walkPose, wavePose, upper, 1.0f, pose);    // walk + wave
+khy::addPose(pose, flinchPose, flinchFirstFrame, {}, 0.7f, pose); // additive flinch on top
 ```
 
 ## Active ragdoll: hit reactions and balance
@@ -488,7 +488,7 @@ Animated --hit()--> Active --steady for calmSeconds--> GettingUp --> Animated
 ```
 
 ```cpp
-kke::ActiveRagdoll active(desc);                            // desc from buildHumanoidRagdoll / buildQuadrupedRagdoll
+khy::ActiveRagdoll active(desc);                            // desc from buildHumanoidRagdoll / buildQuadrupedRagdoll
 // when something hits the character:
 if (!active.physical()) handle = ragdolls->createRagdoll(desc, velocity);
 active.hit(body, push);
@@ -518,7 +518,7 @@ before every physics step, so it holds the same at 20 fps as at 144. FEMFX ragdo
 
 A baked clip is a 4x4 matrix per bone per frame: 64 bytes x 60 bones x 30 frames
 a second is 115 KB for every second of animation, and most of it says nothing a
-curve doesn't. `kke/AnimCompress.h` (ENG-F63) packs a clip:
+curve doesn't. `khy/AnimCompress.h` (ENG-F63) packs a clip:
 
 1. It splits the clip into translation, rotation and scale tracks per bone.
 2. It keeps only the frames a track needs. A key is dropped when the curve
@@ -530,8 +530,8 @@ curve doesn't. `kke/AnimCompress.h` (ENG-F63) packs a clip:
    quaternion ("smallest three").
 
 ```cpp
-kke::AnimationSet set(model);
-kke::AnimCompressionStats stats;
+khy::AnimationSet set(model);
+khy::AnimCompressionStats stats;
 set.compress({}, &stats);            // defaults: 0.5 mm, 0.05 degrees, 16-bit
 // set.sample(...) plays as before, from the packed clips; the frames are freed
 printf("%.1fx smaller, worst error %.2f mm\n", stats.ratio(), stats.maxPositionError * 1000);
@@ -564,9 +564,9 @@ take (and `poseToModel` back):
 
 ```cpp
 models.setPoseModifier(instance, [&](std::vector<glm::mat4>& bones, float dt) {
-    kke::Pose pose = kke::poseFromModel(model, bones);
+    khy::Pose pose = khy::poseFromModel(model, bones);
     look.apply(model, pose, &targetInModelSpace, dt);
-    bones = kke::poseToModel(model, pose);
+    bones = khy::poseToModel(model, pose);
 });
 ```
 
@@ -574,7 +574,7 @@ It is skipped while a ragdoll (`setBoneWorldOverride`) drives the skeleton.
 
 ## Driven by the AI
 
-`kke::ai::Agent` ([AI.md](AI.md)) already says what each animal wants, so a
+`khy::ai::Agent` ([AI.md](AI.md)) already says what each animal wants, so a
 rig reads it rather than keeping its own state:
 
 | Agent field | Drives |
@@ -611,7 +611,7 @@ hills and a flight of steps. Click the ground and everyone comes to the
 flag; click the dog or the person to hit them (Shift for a hard hit that
 knocks them down; they get up again); click a bug and it runs off. 1 / 2 / 3
 make the dog walk, trot or gallop, 0 lets it pick by speed. See its
-[README](../demos/procedural_demo/README.md) for the `KKE_PROC_*` switches.
+[README](../demos/procedural_demo/README.md) for the `KHY_PROC_*` switches.
 
 ![The procedural demo](images/procedural_demo.png)
 
@@ -630,11 +630,11 @@ staying up where a limp one falls (`tests/test_jolt_ragdoll.cpp`). The play
 blocks are covered in `tests/test_node_graph.cpp`
 (`ShoveAndLookAtWorkWithAnyWorld`).
 
-#### Task 122i: stairs tread by tread (`kke::StairGait`)
+#### Task 122i: stairs tread by tread (`khy::StairGait`)
 
 Kees: "the legs will go each on one step ... it shouldn't stop parallel ...
 some kind of point indicating the tip of the foot". On stairs the walk clip's
-steps are replaced by a planned gait (`engine/include/kke/StairGait.h`, after
+steps are replaced by a planned gait (`engine/include/khy/StairGait.h`, after
 Johansen 2009 ch. 5; runevision's LocomotionSystem learnt from, MPL-2.0,
 nothing copied): the ground along the walk is cut into treads, the back foot
 swings to the tread 1 past the other at a walk, 2 at a run, the same tread

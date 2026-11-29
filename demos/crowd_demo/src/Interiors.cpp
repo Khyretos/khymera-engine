@@ -3,12 +3,12 @@
 #include <algorithm>
 #include <cmath>
 
-namespace kke_crowd {
+namespace khy_crowd {
 
 namespace {
 
 using Use = RoomSpot::Use;
-using kke::CrowdAction;
+using khy::CrowdAction;
 
 constexpr float kDoubleBedTop = 0.80f; // SM_Prop_Bed_Double_01's mattress, less a little sink
 constexpr float kSingleBedTop = 0.62f; // SM_Prop_Bed_Single_01's
@@ -63,7 +63,7 @@ Interior cottageInterior() {
     return r;
 }
 
-Interior shopInterior(kke::LifePlaceKind kind, glm::vec2 half) {
+Interior shopInterior(khy::LifePlaceKind kind, glm::vec2 half) {
     // The room's inside, x -half.x..half.x, z -half.y..half.y, the shop window and its door at the front
     // (+z): the counter across the back (0.62 m deep), its staff between it and the back wall, the
     // customers in front; every spot's spread (where people stand round it) inside the walls too.
@@ -83,7 +83,7 @@ Interior shopInterior(kke::LifePlaceKind kind, glm::vec2 half) {
     const float queueZ = std::min(counterZ + 1.1f, half.y - 0.75f);
     const bool tables = counterZ + 1.75f + 0.55f <= half.y;
     switch (kind) {
-    case kke::LifePlaceKind::Cafe:
+    case khy::LifePlaceKind::Cafe:
     {
         // The counter off to one side for the drinks fridge beside it; in a narrow cafe in the middle.
         const bool fridge = half.x >= 1.6f;
@@ -99,15 +99,15 @@ Interior shopInterior(kke::LifePlaceKind kind, glm::vec2 half) {
             chair(r, "POLYGON_Coffee_Shop/SM_Prop_Chair_01", { x + 0.7f, counterZ + 1.75f }, -90.0f);
         }
         break;
-    case kke::LifePlaceKind::Bakery:
+    case khy::LifePlaceKind::Bakery:
         r.pieces.push_back({ "SM_Prop_ShopCounter_01", { 0.0f, counterZ }, 0.0f, 0.0f });
         r.pieces.push_back({ "SM_Prop_Cake_01", { -0.8f, counterZ }, 0.0f, 0.97f });
         r.pieces.push_back({ "SM_Prop_BreadBin_01", { 0.8f, counterZ }, 0.0f, 0.97f });
         r.spots.push_back({ Use::Post, { 0.0f, staffZ }, 0.0f, 0.0f, CrowdAction::Idle, 0.0f, 2, kStaffApart });
         r.spots.push_back({ Use::Seat, { 0.0f, queueZ }, 180.0f, 0.0f, CrowdAction::Idle, 0.6f, 3, 0.0f }); // the queue
         break;
-    case kke::LifePlaceKind::Shop:
-    case kke::LifePlaceKind::CornerShop:
+    case khy::LifePlaceKind::Shop:
+    case khy::LifePlaceKind::CornerShop:
         if (shelves) {
             r.pieces.push_back({ "SM_Prop_ShopShelf_01", { -shelfX, shelfZ }, 90.0f, 0.0f });
             r.pieces.push_back({ "SM_Prop_ShopShelf_01", { shelfX, shelfZ }, -90.0f, 0.0f });
@@ -120,7 +120,7 @@ Interior shopInterior(kke::LifePlaceKind kind, glm::vec2 half) {
         }
         r.spots.push_back({ Use::Seat, { 0.0f, tillZ }, 180.0f, 0.0f, CrowdAction::Idle, 0.4f, 2, 0.0f }); // at the till
         break;
-    case kke::LifePlaceKind::Office:
+    case khy::LifePlaceKind::Office:
         // Task 156i: an office building's lobby (the office district): POLYGON Office's desk as the
         // reception across the back, its receptionist behind it, visitors waiting in front.
         r.pieces.push_back({ "POLYGON_Office/SM_Prop_Desk_02", { 0.0f, counterZ }, 0.0f, 0.0f });
@@ -151,8 +151,8 @@ glm::vec3 roomToWorld(const glm::vec3& mid, float yaw, glm::vec2 at, float up) {
     return mid + glm::vec3(at.x * c + at.y * s, up, -at.x * s + at.y * c);
 }
 
-kke::CrowdSpot roomCrowdSpot(const RoomSpot& s, const glm::vec3& mid, float yaw) {
-    kke::CrowdSpot c;
+khy::CrowdSpot roomCrowdSpot(const RoomSpot& s, const glm::vec3& mid, float yaw) {
+    khy::CrowdSpot c;
     c.pos = roomToWorld(mid, yaw, s.at, s.height);
     c.yaw = glm::radians(yaw + s.turn);
     c.action = s.action;
@@ -165,4 +165,4 @@ kke::CrowdSpot roomCrowdSpot(const RoomSpot& s, const glm::vec3& mid, float yaw)
     return c;
 }
 
-} // namespace kke_crowd
+} // namespace khy_crowd

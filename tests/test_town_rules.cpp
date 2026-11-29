@@ -4,7 +4,7 @@
 // another piece (Kees 2026-11-15: "a stair in front of a wall, stores without roof").
 
 #include "../demos/crowd_demo/src/KitUv.h"
-#include "kke/Index.h"
+#include "khy/Index.h"
 #include "../demos/crowd_demo/src/RoomClutter.h"
 #include "../demos/crowd_demo/src/TownGrammar.h"
 #include "../demos/crowd_demo/src/TownLayout.h"
@@ -24,7 +24,7 @@
 
 namespace {
 
-using namespace kke_crowd;
+using namespace khy_crowd;
 
 std::string readFile(const std::filesystem::path& p) {
     std::ifstream in(p);
@@ -42,8 +42,8 @@ std::string firstNotes(const TownCheck& c) {
 } // namespace
 
 TEST(TownRules, ShippedFileIsTheDefaults) {
-    const std::filesystem::path file = std::filesystem::path(KKE_SOURCE_DIR) / "demos/crowd_demo/rules/town_rules.json";
-    if (std::getenv("KKE_WRITE_TOWN_RULES")) { // after changing a default: KKE_WRITE_TOWN_RULES=1 writes the file again
+    const std::filesystem::path file = std::filesystem::path(KHY_SOURCE_DIR) / "demos/crowd_demo/rules/town_rules.json";
+    if (std::getenv("KHY_WRITE_TOWN_RULES")) { // after changing a default: KHY_WRITE_TOWN_RULES=1 writes the file again
         std::filesystem::create_directories(file.parent_path());
         std::ofstream(file) << townRulesJson(defaultTownRules());
     }
@@ -116,12 +116,12 @@ TEST(TownValidate, ManySeedsPassEveryCheck) {
 TEST(TownValidate, HousesAndShopBlocksOnTheirOwn) {
     const TownRules& rules = defaultTownRules();
     for (uint64_t seed = 1; seed <= 200; ++seed) {
-        kke::Rng rng(seed);
+        khy::Rng rng(seed);
         for (const HouseLot& h : suburbBlockLots(rng, rules.houses)) {
             const KitPlan plan = housePlan(h, glm::vec3(0.0f), rules.houses);
             const KitBuilt built = buildKit(plan);
             for (const TownProblem& p : validateKit(plan, built)) ADD_FAILURE() << "house, seed " << seed << ": " << describe(p);
-            kke::Rng planRng(seed * 31u);
+            khy::Rng planRng(seed * 31u);
             const std::vector<StoreyPlan> plans = planUnit(plan, 0, nullptr, planRng);
             for (const TownProblem& p : validatePlan(plan, 0, plans)) ADD_FAILURE() << "house plan, seed " << seed << ": " << describe(p);
             for (const TownProblem& p : validateCirculation(plan, 0, plans)) ADD_FAILURE() << "house circulation, seed " << seed << ": " << describe(p);
@@ -140,7 +140,7 @@ TEST(TownValidate, HousesAndShopBlocksOnTheirOwn) {
 // pushed through a wall.
 TEST(TownValidate, CatchesTheBadCases) {
     const TownRules& rules = defaultTownRules();
-    kke::Rng rng(3);
+    khy::Rng rng(3);
     std::vector<HouseLot> lots = suburbBlockLots(rng, rules.houses);
     ASSERT_FALSE(lots.empty());
     HouseLot lot = lots[0];
@@ -177,7 +177,7 @@ TEST(TownValidate, CatchesTheBadCases) {
     EXPECT_TRUE(roof);
 
     // The plan: the stair's open side walled shut.
-    kke::Rng planRng(9);
+    khy::Rng planRng(9);
     std::vector<StoreyPlan> plans = planUnit(plan, 0, nullptr, planRng);
     ASSERT_TRUE(validatePlan(plan, 0, plans).empty());
     for (PlanWall& w : plans[0].walls)
@@ -209,15 +209,15 @@ TEST(TownValidate, CatchesTheBadCases) {
 // 2.5 m module) with its own UVs at 0.7 m a repeat is mapped again: the repeat divides 2.5 m along and
 // 3 m up, so a neighbour's pattern starts where this one's ends; its atlas part keeps its UVs.
 TEST(KitUv, WallPatternRunsOverTheJoints) {
-    kke::ModelData d;
+    khy::ModelData d;
     d.materials.resize(2);
     d.materials[0].albedoTexture = "brick.png";
     d.materials[1].albedoTexture = "atlas.png";
     auto quad = [](uint32_t material, float x0, float x1, float y0, float y1, float uvScale) {
-        kke::ModelMesh m;
+        khy::ModelMesh m;
         m.material = material;
         for (const glm::vec2 c : { glm::vec2(x0, y0), glm::vec2(x1, y0), glm::vec2(x1, y1), glm::vec2(x0, y1) }) {
-            kke::ModelVertex v;
+            khy::ModelVertex v;
             v.position = { c.x, c.y, 0.1f };
             v.normal = { 0.0f, 0.0f, 1.0f };
             v.uv = c / uvScale;
@@ -229,7 +229,7 @@ TEST(KitUv, WallPatternRunsOverTheJoints) {
     d.meshes.push_back(quad(0, 0.0f, 2.4f, 0.0f, 3.0f, 0.7f));
     d.meshes.push_back(quad(1, 1.0f, 1.4f, 1.0f, 2.0f, 9.0f));
     const glm::vec2 atlasUv = d.meshes[1].vertices[2].uv;
-    const auto r = continuousUvs(d, [](const kke::ModelMaterial& m) { return m.albedoTexture == "brick.png"; }, 2.5f, 3.0f);
+    const auto r = continuousUvs(d, [](const khy::ModelMaterial& m) { return m.albedoTexture == "brick.png"; }, 2.5f, 3.0f);
     EXPECT_EQ(r.surfaces, 1);
     EXPECT_NEAR(2.5f / r.tile.x, std::round(2.5f / r.tile.x), 1e-4f);
     EXPECT_NEAR(3.0f / r.tile.y, std::round(3.0f / r.tile.y), 1e-4f);
@@ -269,7 +269,7 @@ TEST(RoomClutter, ScatterKeepsItsRules) {
         std::vector<int> count(3, 0), at(n, -1);
         for (const Scattered& s : a) {
             const int x = static_cast<int>(std::floor((s.at.x - g.origin.x) / g.cell)), y = static_cast<int>(std::floor((s.at.y - g.origin.y) / g.cell));
-            const size_t i = kke::toIndex(x + y * g.width);
+            const size_t i = khy::toIndex(x + y * g.width);
             ASSERT_LT(i, n);
             EXPECT_TRUE(g.usable[i]);
             if (items[static_cast<size_t>(s.item)].spot == ClutterSpot::Wall) {
@@ -284,7 +284,7 @@ TEST(RoomClutter, ScatterKeepsItsRules) {
         for (size_t k = 0; k < 3; ++k) EXPECT_LE(count[k], items[k].max);
         for (int y = 0; y < g.height; ++y)
             for (int x = 0; x + 1 < g.width; ++x) {
-                const size_t i = kke::toIndex(x + y * g.width);
+                const size_t i = khy::toIndex(x + y * g.width);
                 EXPECT_FALSE(at[i] >= 0 && at[i + 1] >= 0) << "two things side by side, seed " << seed;
                 if (y + 1 < g.height) {
                     EXPECT_FALSE(at[i] >= 0 && at[i + static_cast<size_t>(g.width)] >= 0) << "seed " << seed;

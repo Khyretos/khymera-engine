@@ -1,4 +1,4 @@
-// Engines and tyres (kke::EngineSound, docs/AUDIO.md "Engines and tyres"):
+// Engines and tyres (khy::EngineSound, docs/AUDIO.md "Engines and tyres"):
 // each of the nearest cars gets its own synthesized engine and tyre squeal,
 // played from the car so you hear the pack around you, a car coming up
 // behind, the one you just passed. The players' own cars always have one;
@@ -6,7 +6,7 @@
 
 #include "RacingModule.h"
 
-#include "kke/modules/AudioModule.h"
+#include "khy/modules/AudioModule.h"
 
 #include <algorithm>
 #include <cmath>
@@ -20,26 +20,26 @@ constexpr float kAssignEvery = 0.25f;  // s between choosing which cars they are
 constexpr float kAheadSeconds = 0.1f;  // how far ahead of the speakers each engine is written
 
 // The engine each car type has.
-kke::EngineSound::Params engineFor(const CarType& t, uint32_t seed) {
-    kke::EngineSound::Params p;
+khy::EngineSound::Params engineFor(const CarType& t, uint32_t seed) {
+    khy::EngineSound::Params p;
     const std::string id = t.id;
     if (id == "muscle") {
-        p = kke::EngineSound::v8();
+        p = khy::EngineSound::v8();
     } else if (id == "exotic") {
-        p = kke::EngineSound::v10();
+        p = khy::EngineSound::v10();
     } else if (id == "sports") {
-        p = kke::EngineSound::inline6();
+        p = khy::EngineSound::inline6();
     } else if (id == "ute") {
-        p = kke::EngineSound::inline6();
+        p = khy::EngineSound::inline6();
         p.exhaustHz = 125.0f; // a big, lazy six
         p.roughness = 0.3f;
         p.brightness = 0.35f;
     } else if (id == "sedan") {
-        p = kke::EngineSound::inline4();
+        p = khy::EngineSound::inline4();
         p.exhaustHz = 160.0f;
         p.brightness = 0.5f;
     } else {
-        p = kke::EngineSound::inline4(); // the hatch: a buzzy four
+        p = khy::EngineSound::inline4(); // the hatch: a buzzy four
     }
     p.maxRpm = t.maxRpm;
     p.seed = seed;
@@ -50,7 +50,7 @@ kke::EngineSound::Params engineFor(const CarType& t, uint32_t seed) {
 
 void RacingModule::updateSounds(float dt) {
     if (!m_audio) return;
-    kke::AudioMixer& mixer = m_audio->mixer();
+    khy::AudioMixer& mixer = m_audio->mixer();
     const int rate = mixer.sampleRate();
     if (m_engines.empty()) m_engines.resize(kEngineVoices);
 
@@ -110,8 +110,8 @@ void RacingModule::updateSounds(float dt) {
         // A voice for it: started when needed (the mixer drops sounds out of range).
         if (!v.voice || !mixer.isPlaying(v.voice)) {
             if (v.stream) v.stream->close();
-            v.stream = std::make_shared<kke::AudioStream>(static_cast<size_t>(rate) / 2);
-            kke::VoiceDesc d;
+            v.stream = std::make_shared<khy::AudioStream>(static_cast<size_t>(rate) / 2);
+            khy::VoiceDesc d;
             d.stream = v.stream;
             d.position = carPosition(c);
             d.spatial = true;
@@ -119,7 +119,7 @@ void RacingModule::updateSounds(float dt) {
             d.maxDistance = 160.0f;
             d.gain = c.seat >= 0 && !c.remote ? 0.9f : 0.75f;
             d.priority = c.seat >= 0 && !c.remote ? 3.0f : 1.5f;
-            d.category = kke::SoundCategory::Ambient;
+            d.category = khy::SoundCategory::Ambient;
             d.reverbSend = 0.4f;
             v.voice = m_audio->play(d);
         } else {
@@ -138,7 +138,7 @@ void RacingModule::updateSounds(float dt) {
         } else {
             rpm = c.state.rpm;
             throttle = std::fabs(c.input.throttle);
-            for (const kke::VehicleWheelState& w : c.state.wheels) {
+            for (const khy::VehicleWheelState& w : c.state.wheels) {
                 if (!w.contact || speed < 2.0f) continue;
                 const float sideways = std::clamp((std::fabs(w.lateralSlip) - 8.0f) / 25.0f, 0.0f, 1.0f);
                 const float spinOrLock = std::clamp((w.longitudinalSlip - 0.3f) / 0.8f, 0.0f, 1.0f);

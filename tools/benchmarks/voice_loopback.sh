@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 # Voice chat end to end on one PC (docs/NETWORKING.md "Voice", PF2d): two
 # copies of a game over localhost. The host sends a tone instead of the
-# microphone (KKE_VOICE_TONE, 1 s on, 1 s off), the client joins and must
+# microphone (KHY_VOICE_TONE, 1 s on, 1 s off), the client joins and must
 # play what arrives. Both print their counts when they quit
 # ("Voice chat: sent S frames, played P, ...; cleaned C").
 #
 #   tools/benchmarks/voice_loopback.sh [BIN_DIR] [GAME] [SECONDS]
 #       BIN_DIR: the folder with the games (default build-release/bin/games in the repository)
-#       GAME: an executable in BIN_DIR with voice chat (default kke_demo;
-#             a bare KKE_NET tennis run has no walker of its own sending a
+#       GAME: an executable in BIN_DIR with voice chat (default khy_demo;
+#             a bare KHY_NET tennis run has no walker of its own sending a
 #             position, so its proximity voice reaches nobody, before PF2d too)
 #       SECONDS: how long the client listens (default 20)
-#   Extra environment (KKE_VOICE_THREAD=0, KKE_VOICE_GATE=0, ...) goes to both.
+#   Extra environment (KHY_VOICE_THREAD=0, KHY_VOICE_GATE=0, ...) goes to both.
 #
 # Passes when the client played at least a third of what the host sent
 # (the tone is on half the time; a slow software GPU still keeps up) and
@@ -19,17 +19,17 @@
 set -uo pipefail
 case "${1:-}" in -h|--help) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 0;; esac
 BIN=$(cd "${1:-$(dirname "$0")/../../build-release/bin/games}" 2>/dev/null && pwd) || { echo "no such folder: ${1:-build-release/bin/games} (pass BIN_DIR)"; exit 2; }
-GAME=${2:-kke_demo}
+GAME=${2:-khy_demo}
 SECS=${3:-20}
 PORT=${VOICE_LOOPBACK_PORT:-27991}
 OUT=$(mktemp -d)
 cd "$BIN" || exit 1
-common=(KKE_MAIN_MENU=0 KKE_SKIP_INTRO=1 KKE_WINDOW=320x180)
+common=(KHY_MAIN_MENU=0 KHY_SKIP_INTRO=1 KHY_WINDOW=320x180)
 
-env "${common[@]}" KKE_NET="host:$PORT" KKE_VOICE_TONE=440 timeout $((SECS + 15)) "./$GAME" > "$OUT/host.log" 2>&1 &
+env "${common[@]}" KHY_NET="host:$PORT" KHY_VOICE_TONE=440 timeout $((SECS + 15)) "./$GAME" > "$OUT/host.log" 2>&1 &
 host=$!
 sleep 5 # the host is listening before the client knocks
-env "${common[@]}" KKE_NET="join:127.0.0.1:$PORT" timeout "$SECS" "./$GAME" > "$OUT/client.log" 2>&1
+env "${common[@]}" KHY_NET="join:127.0.0.1:$PORT" timeout "$SECS" "./$GAME" > "$OUT/client.log" 2>&1
 # timeout ends the client with SIGTERM; games quit cleanly on it and log their counts.
 kill -TERM "$host" 2>/dev/null
 wait "$host" 2>/dev/null

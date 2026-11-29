@@ -1,8 +1,8 @@
-#include "kke/ReflectionMarch.h"
+#include "khy/ReflectionMarch.h"
 
 #include <algorithm>
 
-namespace kke {
+namespace khy {
 
 ReflectionMarchResult reflectionMarch(const ReflectionMarchView& view, const glm::vec3& origin, const glm::vec3& direction, int steps,
                                       float maxDistance, float thickness) {
@@ -47,4 +47,4 @@ ReflectionMarchResult reflectionMarch(const ReflectionMarchView& view, const glm
     return out;
 }
 
-} // namespace kke
+} // namespace khy

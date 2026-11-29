@@ -1,4 +1,4 @@
-#include "kke/TriangleBvh.h"
+#include "khy/TriangleBvh.h"
 
 #include <algorithm>
 #include <array>
@@ -6,7 +6,7 @@
 #include <limits>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -192,4 +192,4 @@ TriangleBvh::Hit TriangleBvh::intersect(const glm::vec3& origin, const glm::vec3
     return best;
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,4 +1,4 @@
--- scene_01_land.lua: heightfield land (kke/Terrain.h, docs/TERRAIN.md).
+-- scene_01_land.lua: heightfield land (khy/Terrain.h, docs/TERRAIN.md).
 --
 -- The bottom layer of every world (docs/PROCEDURAL_WORLDS.md section 2): a grid of heights, 4 bytes
 -- a sample, cheap to make, draw and collide with, and as big as you like. Everything else in this

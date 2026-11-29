@@ -22,7 +22,7 @@
 #include <string>
 #include <thread>
 
-namespace kke {
+namespace khy {
 
 class WebAudioOutput {
 public:
@@ -61,6 +61,6 @@ private:
     std::thread m_thread;
 };
 
-} // namespace kke
+} // namespace khy
 
 #endif

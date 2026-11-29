@@ -1,7 +1,7 @@
-#include "kke/ScriptBodySpawn.h"
+#include "khy/ScriptBodySpawn.h"
 
-#include "kke/LuaAux.h"
-#include "kke/ScriptVM.h"
+#include "khy/LuaAux.h"
+#include "khy/ScriptVM.h"
 
 #include <lua.h>
 
@@ -12,7 +12,7 @@
 #include <cmath>
 #include <limits>
 
-namespace kke::script_body {
+namespace khy::script_body {
 
 namespace {
 
@@ -33,12 +33,12 @@ std::vector<glm::vec3> readPoints(lua_State* L, int table, const char* what) {
     lua_getfield(L, table, "points");
     if (!lua_istable(L, -1)) {
         lua_pop(L, 1);
-        kke::luaError(L, "%s: points must be a list of Vec (the hull's corners around pos)", what);
+        khy::luaError(L, "%s: points must be a list of Vec (the hull's corners around pos)", what);
     }
     const auto n = static_cast<size_t>(lua_rawlen(L, -1));
     if (n < 4 || n > script_net::BodySpawn::kMaxHullPoints) {
         lua_pop(L, 1);
-        kke::luaError(L, "%s: a hull needs 4 to %d points, got %d", what, int(script_net::BodySpawn::kMaxHullPoints), int(n));
+        khy::luaError(L, "%s: a hull needs 4 to %d points, got %d", what, int(script_net::BodySpawn::kMaxHullPoints), int(n));
     }
     out.reserve(n);
     for (size_t i = 1; i <= n; ++i) {
@@ -47,7 +47,7 @@ std::vector<glm::vec3> readPoints(lua_State* L, int table, const char* what) {
         lua_pop(L, 1);
         if (!std::isfinite(p.x) || !std::isfinite(p.y) || !std::isfinite(p.z) || glm::any(glm::greaterThan(glm::abs(p), glm::vec3(100.0f)))) {
             lua_pop(L, 1);
-            kke::luaError(L, "%s: point %d is not a Vec within 100 m of pos", what, int(i));
+            khy::luaError(L, "%s: point %d is not a Vec within 100 m of pos", what, int(i));
         }
         out.push_back(p);
     }
@@ -64,7 +64,7 @@ std::vector<glm::vec3> readPoints(lua_State* L, int table, const char* what) {
         for (size_t j = i + 1; j < out.size() && !solid; ++j)
             for (size_t k = j + 1; k < out.size() && !solid; ++k)
                 solid = std::abs(glm::dot(glm::cross(out[i] - a, out[j] - a), out[k] - a)) > 1e-6f;
-    if (!solid) kke::luaError(L, "%s: the points are flat (all on one plane); a hull needs volume", what);
+    if (!solid) khy::luaError(L, "%s: the points are flat (all on one plane); a hull needs volume", what);
     return out;
 }
 
@@ -98,7 +98,7 @@ glm::quat readRotation(lua_State* L, int table) {
                           ScriptVM::fieldNumber(L, t, "z", 0.0f));
         lua_pop(L, 1);
         const float len = glm::length(q);
-        if (!(len > 1e-4f) || !std::isfinite(len)) kke::luaError(L, "physics: quat needs x, y, z, w with a length above 0");
+        if (!(len > 1e-4f) || !std::isfinite(len)) khy::luaError(L, "physics: quat needs x, y, z, w with a length above 0");
         return q / len;
     }
     lua_pop(L, 1);
@@ -131,7 +131,7 @@ void teleport(lua_State* L, RigidWorld& world, RigidWorld::BodyId body) {
     luaL_checktype(L, 2, LUA_TTABLE);
     const float none = std::numeric_limits<float>::quiet_NaN(); // a number left out stays "none", and is refused
     const glm::vec3 at = ScriptVM::toVec3(L, 2, glm::vec3(none));
-    if (!std::isfinite(at.x) || !std::isfinite(at.y) || !std::isfinite(at.z)) kke::luaError(L, "physics.setPosition: the place needs x, y and z as numbers");
+    if (!std::isfinite(at.x) || !std::isfinite(at.y) || !std::isfinite(at.z)) khy::luaError(L, "physics.setPosition: the place needs x, y and z as numbers");
     const glm::quat turn = lua_isnoneornil(L, 3) ? world.rotation(body) : readTurn(L, 3);
     world.setTransform(body, at, turn);
     world.setVelocity(body, glm::vec3(0.0f)); // a static body has none: both calls leave it alone
@@ -253,4 +253,4 @@ void capsuleTriangles(float r, float h, std::vector<glm::vec3>& pos, std::vector
         }
 }
 
-} // namespace kke::script_body
+} // namespace khy::script_body

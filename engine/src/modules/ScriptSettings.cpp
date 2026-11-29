@@ -1,14 +1,14 @@
-// settings.*: every player setting by key (kke/SettingsCatalog.h), and the
+// settings.*: every player setting by key (khy/SettingsCatalog.h), and the
 // game's own rows in the shared Settings menu (GameShellModule), from Lua.
 // docs/api/lua/settings.yaml; docs/GAME_SHELL.md "Settings".
-#include "kke/Application.h"
-#include "kke/ScriptVM.h"
-#include "kke/SettingsCatalog.h"
-#include "kke/modules/GameShellModule.h"
-#include "kke/modules/ScriptModule.h"
-#include "kke/modules/SettingsModule.h"
+#include "khy/Application.h"
+#include "khy/ScriptVM.h"
+#include "khy/SettingsCatalog.h"
+#include "khy/modules/GameShellModule.h"
+#include "khy/modules/ScriptModule.h"
+#include "khy/modules/SettingsModule.h"
 
-#include "kke/LuaAux.h"
+#include "khy/LuaAux.h"
 #include <lua.h>
 
 #include <cstdio>
@@ -16,7 +16,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -247,4 +247,4 @@ void ScriptModule::bindSettings() {
     });
 }
 
-} // namespace kke
+} // namespace khy

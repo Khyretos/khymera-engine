@@ -11,7 +11,7 @@ waiting their turn. Each kill shakes the wave's nerve, and when it breaks
 the last of them run for the trees.
 
 The demo teaches crowd AI on the engine AI core
-([docs/AI.md](../../docs/AI.md)), one-against-many melee on `kke::Combat`
+([docs/AI.md](../../docs/AI.md)), one-against-many melee on `khy::Combat`
 ([docs/COMBAT.md](../../docs/COMBAT.md)), enemies and weapons as data
 (YAML), telegraphed boss attacks, projectiles with charge and aim,
 split screen through the lobby ([docs/LOBBY.md](../../docs/LOBBY.md)),
@@ -30,26 +30,26 @@ screen at once.
 cmake --build build --target goblin_horde
 cd build/bin
 ./games/goblin_horde
-KKE_SKIP_INTRO=1 ./games/goblin_horde                     # skip the logo intro
-KKE_HORDE_BOT=1 KKE_HORDE_QUIT=60 ./games/goblin_horde    # a bot fights alone for a minute, with a report every 10 s
+KHY_SKIP_INTRO=1 ./games/goblin_horde                     # skip the logo intro
+KHY_HORDE_BOT=1 KHY_HORDE_QUIT=60 ./games/goblin_horde    # a bot fights alone for a minute, with a report every 10 s
 ```
 
-The root `CMakeLists.txt` adds it only when `KKE_ENABLE_JOLT` is on (the
+The root `CMakeLists.txt` adds it only when `KHY_ENABLE_JOLT` is on (the
 default).
 
 | Variable | Effect |
 |---|---|
-| `KKE_HORDE_BOT=1` | a bot plays (attract mode, headless runs); skips the title and lobby |
-| `KKE_HORDE_WEAPON=<id>` | the first hero's weapon: `sword`, `greataxe`, `bow`, `crossbow` |
-| `KKE_HORDE_WAVE=<n>` | start (and restart) at wave n |
-| `KKE_HORDE_BOSS=1` | a giant comes in the first wave |
-| `KKE_HORDE_LINEUP=1` | every goblin type and giant stands in a row and shows its moves in turn (for checking the art) |
-| `KKE_HORDE_POSE=<clip>` | every goblin plays that UAL clip (checking a clip on every skeleton) |
-| `KKE_HORDE_LOBBY=0` | skip the lobby: one player, keyboard and the first pad |
-| `KKE_HORDE_MAX=<n>` | goblins alive at once, at most (default 60) |
-| `KKE_HORDE_RAGDOLLS=<n>` | ragdolls at once (default 12; 0 = the dead just topple) |
-| `KKE_HORDE_QUIT=<s>` | quit after that long |
-| `KKE_ASSETS_DIR`, `KKE_SYNTY_DIR` | where the Synty packs are (else `assets/synty`) |
+| `KHY_HORDE_BOT=1` | a bot plays (attract mode, headless runs); skips the title and lobby |
+| `KHY_HORDE_WEAPON=<id>` | the first hero's weapon: `sword`, `greataxe`, `bow`, `crossbow` |
+| `KHY_HORDE_WAVE=<n>` | start (and restart) at wave n |
+| `KHY_HORDE_BOSS=1` | a giant comes in the first wave |
+| `KHY_HORDE_LINEUP=1` | every goblin type and giant stands in a row and shows its moves in turn (for checking the art) |
+| `KHY_HORDE_POSE=<clip>` | every goblin plays that UAL clip (checking a clip on every skeleton) |
+| `KHY_HORDE_LOBBY=0` | skip the lobby: one player, keyboard and the first pad |
+| `KHY_HORDE_MAX=<n>` | goblins alive at once, at most (default 60) |
+| `KHY_HORDE_RAGDOLLS=<n>` | ragdolls at once (default 12; 0 = the dead just topple) |
+| `KHY_HORDE_QUIT=<s>` | quit after that long |
+| `KHY_ASSETS_DIR`, `KHY_SYNTY_DIR` | where the Synty packs are (else `assets/synty`) |
 
 Rebindings are saved to `horde_input.json`, lobby choices to
 `horde_lobby.json` (both named in [main.cpp](src/main.cpp)).
@@ -159,11 +159,11 @@ what happens: `melee`, `dash`, `shot`, `lob`, `blast`, `slam`, `combo`,
 
 Every character, goblin and giant plays Quaternius's Universal Animation
 Library clips (UAL 1 and 2), retargeted by bone name
-(`kke::retargetAnimations`). The repository ships the 43-clip
+(`khy::retargetAnimations`). The repository ships the 43-clip
 `UAL1_Standard.fbx`; when the full pack is there, `Art.cpp` adds the rest
 of `UAL1.fbx` (kicks, spells, strafes). The War Camp goblins use Synty's
 older bone names (`Shoulder_L`, `Elbow_L`, `UpperLeg_L`, `Ankle_L`);
-`kke::canonicalBoneName` maps them to UAL's (`upperarm_l`, `lowerarm_l`,
+`khy::canonicalBoneName` maps them to UAL's (`upperarm_l`, `lowerarm_l`,
 `thigh_l`, `foot_l`), and the ragdoll builder looks bones up the same way.
 Without that mapping those goblins stood in a T-pose and had no ragdoll.
 
@@ -177,7 +177,7 @@ in [Shots.cpp](src/Shots.cpp)).
 ### Split screen and online
 
 The lobby gives every local seat its own input map and a part of the
-screen (`kke::splitScreen`); each hero has a camera, a HUD panel and an
+screen (`khy::splitScreen`); each hero has a camera, a HUD panel and an
 inventory in that part. Online, the host runs the horde: it sends wave
 state and every goblin (position, facing, move, health) 15 times a second;
 clients draw them, send their own hero's state, and report their hits on
@@ -188,14 +188,14 @@ owns it. A client starts when the host's game leaves the lobby.
 
 Goblins are not physics bodies: they move kinematically with a push-out
 from walls and heroes. Bodies are pooled and reused. Ragdolls are capped
-(`KKE_HORDE_RAGDOLLS`), oldest first. The bot report every 10 s prints
+(`KHY_HORDE_RAGDOLLS`), oldest first. The bot report every 10 s prints
 the frame time and the time spent on minds and animation.
 
 ## Assets
 
 The game runs without any pack: mannequins stand in for every character
 and boxes for weapons, and the log says what was missed. With the packs
-(`kke_assets needs` prints the required ones):
+(`khy_assets needs` prints the required ones):
 
 | Pack | What it gives |
 |---|---|
@@ -213,17 +213,17 @@ button prompts. The fort, trees and rubble are boxes built in code.
 
 1. **Copy the folder.** `cp -r games/goblin_horde games/my_horde`, rename
    the target and namespace, and add it to the root `CMakeLists.txt` inside
-   `if(KKE_ENABLE_JOLT)`.
+   `if(KHY_ENABLE_JOLT)`.
 2. **New enemies are data.** Add a type to `data/foes.yml` with models,
    a weapon and three moves; add it to a wave's `mix` in
-   `data/waves.yml`. Check it with `KKE_HORDE_LINEUP=1`.
+   `data/waves.yml`. Check it with `KHY_HORDE_LINEUP=1`.
 3. **New weapons are data.** Add one to `data/heroes.yml` with `kind`
    (`onehand`, `twohand`, `bow`, `crossbow`), a prop, a `combo`, `heavy`
    and `spin`.
-4. **Check the art.** `KKE_HORDE_LINEUP=1` for every type, then
-   `KKE_HORDE_POSE=Idle_Loop` if one stands in a T-pose (its bone names
+4. **Check the art.** `KHY_HORDE_LINEUP=1` for every type, then
+   `KHY_HORDE_POSE=Idle_Loop` if one stands in a T-pose (its bone names
    don't match; see "One clip library").
-5. **Measure.** `KKE_HORDE_BOT=1 KKE_HORDE_QUIT=60` and read the report.
+5. **Measure.** `KHY_HORDE_BOT=1 KHY_HORDE_QUIT=60` and read the report.
 
 Pitfalls:
 
@@ -236,4 +236,4 @@ Pitfalls:
 
 ## Proof runs
 
-- `KKE_HORDE_INVENTORY=1 KKE_HORDE_LOBBY=0 ./kke game goblin_horde (opens player 1's inventory once the fight starts)`
+- `KHY_HORDE_INVENTORY=1 KHY_HORDE_LOBBY=0 ./khy game goblin_horde (opens player 1's inventory once the fight starts)`

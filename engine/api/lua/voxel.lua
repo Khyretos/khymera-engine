@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Voxel worlds (kke/VoxelField.h, kke/Isosurface.h, docs/VOXELS.md). The heightfield terrain
+--- Voxel worlds (khy/VoxelField.h, khy/Isosurface.h, docs/VOXELS.md). The heightfield terrain
 --- stays the land; a voxel world fills only the places it cannot: a hill with caves and ledges,
 --- a cut-stone ruin, a diggable plot. A world is a box of points 0.5 m apart by default (0.25 m
 --- for four times the detail at about four times the cost). It is made on worker threads at the

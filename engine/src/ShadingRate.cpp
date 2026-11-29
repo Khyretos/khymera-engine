@@ -1,9 +1,9 @@
-#include "kke/ShadingRate.h"
+#include "khy/ShadingRate.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 bool shadingRateModeFromName(const std::string& name, ShadingRateMode& out) {
     if (name == "off") out = ShadingRateMode::Off;
@@ -111,4 +111,4 @@ float shadedFraction(const uint8_t* rates, size_t count) {
 
 } // namespace shadingrate
 
-} // namespace kke
+} // namespace khy

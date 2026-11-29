@@ -1,4 +1,4 @@
-#include "kke/CharacterIk.h"
+#include "khy/CharacterIk.h"
 
 #include <gtest/gtest.h>
 #include <glm/gtc/matrix_transform.hpp>
@@ -6,21 +6,21 @@
 #include <cmath>
 #include <filesystem>
 
-// kke::CharacterIk on the UAL mannequin (CC0, shipped in assets/animations):
+// khy::CharacterIk on the UAL mannequin (CC0, shipped in assets/animations):
 // hands on an edge overhead, a foot planted on a wall, the lean into
 // speeding up, contacts fading back to the clip.
 
 namespace {
 
-using kke::CharacterIk;
-using kke::ModelData;
-using kke::Pose;
+using khy::CharacterIk;
+using khy::ModelData;
+using khy::Pose;
 
 const ModelData& ual() {
     static const ModelData m = [] {
         namespace fs = std::filesystem;
-        const fs::path p = fs::path(KKE_SOURCE_DIR) / "assets/animations/UAL1_Standard.fbx";
-        return fs::exists(p) ? kke::loadModel(p.string()) : ModelData{};
+        const fs::path p = fs::path(KHY_SOURCE_DIR) / "assets/animations/UAL1_Standard.fbx";
+        return fs::exists(p) ? khy::loadModel(p.string()) : ModelData{};
     }();
     return m;
 }
@@ -28,7 +28,7 @@ const ModelData& ual() {
 #define NEED_UAL()                                                            \
     if (ual().bones.empty() || ual().meshes.empty()) GTEST_SKIP() << "assets/animations/UAL1_Standard.fbx missing"
 
-Pose idlePose(const kke::AnimationSet& set) {
+Pose idlePose(const khy::AnimationSet& set) {
     Pose p = set.restPose();
     for (size_t i = 0; i < ual().animations.size(); ++i)
         if (const std::string& n = ual().animations[i].name; n == "Idle_Loop" || n.ends_with("|Idle_Loop")) {
@@ -40,11 +40,11 @@ Pose idlePose(const kke::AnimationSet& set) {
 
 int bone(const char* name) {
     for (size_t b = 0; b < ual().bones.size(); ++b)
-        if (kke::canonicalBoneName(ual().bones[b].name) == name) return static_cast<int>(b);
+        if (khy::canonicalBoneName(ual().bones[b].name) == name) return static_cast<int>(b);
     return -1;
 }
 
-glm::vec3 at(const Pose& p, int b) { return glm::vec3(kke::poseToModel(ual(), p)[static_cast<size_t>(b)][3]); }
+glm::vec3 at(const Pose& p, int b) { return glm::vec3(khy::poseToModel(ual(), p)[static_cast<size_t>(b)][3]); }
 
 // Flat floor at y = 0.
 bool floor0(const glm::vec3& from, glm::vec3& hit, glm::vec3& normal) {
@@ -57,11 +57,11 @@ bool floor0(const glm::vec3& from, glm::vec3& hit, glm::vec3& normal) {
 
 TEST(CharacterIk, HandsReachAnEdgeOverheadWithTheShoulderUp) {
     NEED_UAL();
-    kke::AnimationSet set(ual());
+    khy::AnimationSet set(ual());
     CharacterIk ik(ual(), &ual());
     ASSERT_TRUE(ik.valid());
     ASSERT_GE(ik.arm(CharacterIk::Left).clavicle, 0);
-    const glm::vec3 fwd = kke::modelForward(ual());
+    const glm::vec3 fwd = khy::modelForward(ual());
     const glm::vec3 left = glm::normalize(glm::cross(glm::vec3(0, 1, 0), fwd));
     const int handL = bone("hand_l"), handR = bone("hand_r"), upperL = bone("upperarm_l");
     const float shoulderBefore = at(idlePose(set), upperL).y;
@@ -80,7 +80,7 @@ TEST(CharacterIk, HandsReachAnEdgeOverheadWithTheShoulderUp) {
     EXPECT_LT(glm::length(at(p, handR) - (edge - left * 0.2f)), 0.03f);
     EXPECT_GT(at(p, upperL).y, shoulderBefore + 0.02f); // the girdle lifted with the arm
     for (int s = 0; s < 2; ++s)
-        EXPECT_LT(kke::armPenetration(kke::poseToModel(ual(), p), ik.arm(static_cast<CharacterIk::Side>(s)), ik.bodyShape()), 0.02f);
+        EXPECT_LT(khy::armPenetration(khy::poseToModel(ual(), p), ik.arm(static_cast<CharacterIk::Side>(s)), ik.bodyShape()), 0.02f);
 
     // Let go: back to the clip.
     for (int i = 0; i < 90; ++i) {
@@ -97,13 +97,13 @@ TEST(CharacterIk, HandTurnsPalmDownFingersInOnAnEdge) {
     NEED_UAL();
     const int hand = bone("hand_l"), mid = bone("middle_01_l"), idx = bone("index_01_l"), pky = bone("pinky_01_l");
     if (mid < 0 || idx < 0 || pky < 0) GTEST_SKIP() << "no finger bones";
-    kke::AnimationSet set(ual());
+    khy::AnimationSet set(ual());
     CharacterIk ik(ual(), &ual());
-    const glm::vec3 fwd = kke::modelForward(ual());
+    const glm::vec3 fwd = khy::modelForward(ual());
     const glm::vec3 left = glm::normalize(glm::cross(glm::vec3(0, 1, 0), fwd));
     const glm::vec3 edge = fwd * 0.35f + glm::vec3(0, 1.75f, 0) + left * 0.2f;
     auto axes = [&](const Pose& p, glm::vec3& f, glm::vec3& n) {
-        const std::vector<glm::mat4> w = kke::poseToModel(ual(), p);
+        const std::vector<glm::mat4> w = khy::poseToModel(ual(), p);
         auto pos = [&](int b) { return glm::vec3(w[static_cast<size_t>(b)][3]); };
         f = glm::normalize(pos(mid) - pos(hand));
         n = glm::normalize(glm::cross(f, glm::normalize(pos(idx) - pos(pky)))); // out of a left palm
@@ -118,7 +118,7 @@ TEST(CharacterIk, HandTurnsPalmDownFingersInOnAnEdge) {
             y = glm::normalize(y - x * glm::dot(x, y));
             return glm::mat3(x, y, glm::cross(x, y));
         };
-        glm::mat3 r(kke::poseToModel(ual(), p)[static_cast<size_t>(hand)]);
+        glm::mat3 r(khy::poseToModel(ual(), p)[static_cast<size_t>(hand)]);
         for (int k = 0; k < 3; ++k) r[k] = glm::normalize(r[k]);
         const glm::quat rot = glm::normalize(glm::quat_cast(basis(fwd, glm::vec3(0, -1, 0)) * glm::transpose(basis(f, n))) * glm::quat_cast(r));
         ik.hand(CharacterIk::Left, edge, std::nullopt, rot);
@@ -134,9 +134,9 @@ TEST(CharacterIk, HandTurnsPalmDownFingersInOnAnEdge) {
 // Hanging from a ledge: the ball of the foot against the wall in front.
 TEST(CharacterIk, FootPlantsOnAWall) {
     NEED_UAL();
-    kke::AnimationSet set(ual());
+    khy::AnimationSet set(ual());
     CharacterIk ik(ual(), &ual());
-    const glm::vec3 fwd = kke::modelForward(ual());
+    const glm::vec3 fwd = khy::modelForward(ual());
     const glm::vec3 left = glm::normalize(glm::cross(glm::vec3(0, 1, 0), fwd));
     const int footL = bone("foot_l");
     const glm::vec3 wall = fwd * 0.35f + left * 0.1f + glm::vec3(0, 0.45f, 0); // on the wall's face
@@ -172,9 +172,9 @@ TEST(CharacterIk, FeetOffTheGroundFadeOrSwitchAtOnce) {
 
 TEST(CharacterIk, LeansIntoSpeedingUp) {
     NEED_UAL();
-    kke::AnimationSet set(ual());
+    khy::AnimationSet set(ual());
     CharacterIk ik(ual(), &ual());
-    const glm::vec3 fwd = kke::modelForward(ual());
+    const glm::vec3 fwd = khy::modelForward(ual());
     const int chest = bone("spine_03"), pelvis = bone("pelvis");
     const glm::vec3 upright = at(idlePose(set), chest) - at(idlePose(set), pelvis);
     Pose p;

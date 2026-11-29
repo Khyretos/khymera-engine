@@ -1,5 +1,5 @@
 #pragma once
-// Credit: see kke/ShadowMap.h.
+// Credit: see khy/ShadowMap.h.
 
 #include <volk.h>
 #include <vk_mem_alloc.h>
@@ -8,9 +8,9 @@
 #include <array>
 #include <cstdint>
 
-#include "kke/ShadowMap.h"
+#include "khy/ShadowMap.h"
 
-namespace kke {
+namespace khy {
 
 class VulkanDevice;
 
@@ -59,4 +59,4 @@ private:
     VkSampler m_sampler = VK_NULL_HANDLE;
 };
 
-} // namespace kke
+} // namespace khy

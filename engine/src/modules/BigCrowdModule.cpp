@@ -1,10 +1,10 @@
-#include "kke/modules/BigCrowdModule.h"
+#include "khy/modules/BigCrowdModule.h"
 
 // The bodies, the people and the calls games make. The GPU side (buffers, texture arrays, compute, indirect draws) is in
 // engine/src/backends/render/vulkan/BigCrowdModuleVulkan.cpp.
 
-#include "kke/Application.h"
-#include "kke/ShadowMap.h"
+#include "khy/Application.h"
+#include "khy/ShadowMap.h"
 
 #include <algorithm>
 #include <cctype>
@@ -12,7 +12,7 @@
 #include <system_error>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace {
 constexpr uint32_t kMaxBodies = 255; // the shader's 8 bits of body (BigCrowdModuleVulkan.cpp has the same)
@@ -130,4 +130,4 @@ void BigCrowdModule::update(const UpdateContext& ctx) {
 
 uint32_t BigCrowdModule::passCount() const { return m_app->frameViews().count * (1 + ShadowMap::kCascades); }
 
-} // namespace kke
+} // namespace khy

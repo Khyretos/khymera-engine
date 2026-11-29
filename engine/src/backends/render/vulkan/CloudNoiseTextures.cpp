@@ -1,9 +1,9 @@
-// Credit: see kke/CloudNoise.h.
+// Credit: see khy/CloudNoise.h.
 #include "CloudNoiseTextures.h"
 
 #include "Buffer.h"
 #include "QueueWait.h"
-#include "kke/CloudNoise.h"
+#include "khy/CloudNoise.h"
 #include "VulkanCheck.h"
 #include "VulkanDevice.h"
 
@@ -11,7 +11,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -150,4 +150,4 @@ CloudNoiseTextures::~CloudNoiseTextures() {
     }
 }
 
-} // namespace kke
+} // namespace khy

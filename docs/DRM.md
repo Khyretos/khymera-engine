@@ -36,7 +36,7 @@ and tells the developer what's going on.
 
 ## How it works
 
-The keys are the same as for sealed data (`kke_seal keygen`, see
+The keys are the same as for sealed data (`khy_seal keygen`, see
 [ANTI_CHEAT.md](ANTI_CHEAT.md) "Sealed game data"). A licence is a small
 JSON file signed with the developer's private key (EdDSA):
 
@@ -58,13 +58,13 @@ up. Reinstalling or switching Proton versions keeps the id; a new PC or a
 fresh OS install gets a new one.
 
 ```cpp
-#include "kke/License.h"
+#include "khy/License.h"
 
-constexpr kke::seal::PublicKey kDeveloperKey = { /* from kke_seal keygen */ };
-const kke::license::Check c = kke::license::verifyFile("license.json", kDeveloperKey, "com.example.mygame");
+constexpr khy::seal::PublicKey kDeveloperKey = { /* from khy_seal keygen */ };
+const khy::license::Check c = khy::license::verifyFile("license.json", kDeveloperKey, "com.example.mygame");
 switch (c.status) {
-case kke::license::Status::Valid: break;
-case kke::license::Status::NewMachine: /* your rule: ask "is this you?" and activate, or allow */ break;
+case khy::license::Status::Valid: break;
+case khy::license::Status::NewMachine: /* your rule: ask "is this you?" and activate, or allow */ break;
 default: /* show c.detail and offer to activate */ break;
 }
 ```
@@ -72,22 +72,22 @@ default: /* show c.detail and offer to activate */ break;
 The developer's side, by hand or from their activation service:
 
 ```bash
-kke_license machine com.example.mygame                 # a player's machine id (they send it when activating)
-kke_license issue com.example.mygame KEY-1234 --key dev.key --machine <id> --extra edition=deluxe > license.json
-kke_license verify license.json <public-key-hex> com.example.mygame
-kke_license issue com.example.mygame UNLOCK --key dev.key --unlock-all > unlock.json   # end of life
+khy_license machine com.example.mygame                 # a player's machine id (they send it when activating)
+khy_license issue com.example.mygame KEY-1234 --key dev.key --machine <id> --extra edition=deluxe > license.json
+khy_license verify license.json <public-key-hex> com.example.mygame
+khy_license issue com.example.mygame UNLOCK --key dev.key --unlock-all > unlock.json   # end of life
 ```
 
 ## DLC
 
 A licence's `dlc` extra lists the DLC the player bought
 (`--extra dlc=frost,maps`); the content pack loader reads it with
-`kke::packs::Entitlements::fromLicenseExtra` and only mounts DLC the player
+`khy::packs::Entitlements::fromLicenseExtra` and only mounts DLC the player
 owns, or that the host of their session shares. See [MODDING.md](MODDING.md).
 
 ## What's next
 
 The activation service itself, as a role of the dedicated server
-(`kke_server`, HTTPS only, many games at once, activation counts and
+(`khy_server`, HTTPS only, many games at once, activation counts and
 per-licence machine rules), and the in-game "enter your key" and
 "is this you?" screens: #58.

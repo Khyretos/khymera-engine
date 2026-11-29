@@ -37,7 +37,7 @@
 /// The size of the context specified in 32bit size units.
 ///
 /// @ingroup ffxOpticalflow
-// kke: twice the SDK default. wchar_t is 4 bytes on Linux (2 on Windows), so the
+// khy: twice the SDK default. wchar_t is 4 bytes on Linux (2 on Windows), so the
 // private context, full of wide resource names, does not fit the Windows-sized one.
 #define FFX_OPTICALFLOW_CONTEXT_SIZE (FFX_SDK_DEFAULT_CONTEXT_SIZE * 2)
 

@@ -1,14 +1,14 @@
-// Fitting a few convex parts to a mesh (task 183, kke/ShapeFit.h): the primitive's distance, and what the fit makes of a box, a cylinder, a cone,
+// Fitting a few convex parts to a mesh (task 183, khy/ShapeFit.h): the primitive's distance, and what the fit makes of a box, a cylinder, a cone,
 // two boxes side by side and a mesh that is not closed.
-#include "kke/ShapeFit.h"
+#include "khy/ShapeFit.h"
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
 #include <cmath>
 
-using kke::shapefit::Collider;
-using kke::shapefit::Frustum;
+using khy::shapefit::Collider;
+using khy::shapefit::Frustum;
 
 namespace {
 
@@ -78,38 +78,38 @@ TEST(ShapeFit, ThePrimitiveHasADistanceThatIsNegativeInsideAndExactOnABox) {
 TEST(ShapeFit, ABoxGivesOneBoxThatFitsIt) {
     Mesh m;
     addBox(m, { -1.0f, -0.5f, -2.0f }, { 1.0f, 0.5f, 2.0f });
-    const auto r = kke::shapefit::fit(m.p, m.i);
+    const auto r = khy::shapefit::fit(m.p, m.i);
     ASSERT_EQ(r.parts.size(), 1u);
     EXPECT_GT(r.coverage, 0.93f);
     EXPECT_LT(r.spill, 0.12f);
     EXPECT_NEAR(r.solidVolume, 8.0f, 1.2f);
-    const Collider c = kke::shapefit::collider(r.parts[0]);
+    const Collider c = khy::shapefit::collider(r.parts[0]);
     EXPECT_EQ(c.kind, Collider::Kind::Box);
 }
 
 TEST(ShapeFit, ACylinderGivesARoundPartAndAConeATaperedOne) {
     {
         const Mesh m = lathe(0.5f, 0.5f, -1.5f, 1.5f);
-        const auto r = kke::shapefit::fit(m.p, m.i);
+        const auto r = khy::shapefit::fit(m.p, m.i);
         ASSERT_GE(r.parts.size(), 1u);
         EXPECT_GT(r.coverage, 0.9f);
         EXPECT_LT(r.spill, 0.15f);
         EXPECT_GT(r.parts[0].roundness, 0.5f) << "round, not square";
         EXPECT_LT(std::abs(r.parts[0].taper), 0.25f);
-        const Collider c = kke::shapefit::collider(r.parts[0]);
+        const Collider c = khy::shapefit::collider(r.parts[0]);
         EXPECT_TRUE(c.kind == Collider::Kind::Capsule || c.kind == Collider::Kind::Hull);
     }
     {
         const Mesh m = lathe(0.8f, 0.2f, -1.5f, 1.5f);
-        const auto r = kke::shapefit::fit(m.p, m.i);
+        const auto r = khy::shapefit::fit(m.p, m.i);
         ASSERT_GE(r.parts.size(), 1u);
         EXPECT_GT(r.coverage, 0.85f);
         EXPECT_LT(r.spill, 0.2f);
         float best = 0.0f;
         for (const auto& p : r.parts) best = std::max(best, std::abs(p.taper));
         EXPECT_GT(best, 0.3f) << "a part that narrows";
-        EXPECT_EQ(kke::shapefit::collider(r.parts[0]).kind, Collider::Kind::Hull);
-        EXPECT_FALSE(kke::shapefit::collider(r.parts[0]).hull.empty());
+        EXPECT_EQ(khy::shapefit::collider(r.parts[0]).kind, Collider::Kind::Hull);
+        EXPECT_FALSE(khy::shapefit::collider(r.parts[0]).hull.empty());
     }
 }
 
@@ -117,9 +117,9 @@ TEST(ShapeFit, TwoBoxesSideBySideAreMoreThanOnePart) {
     Mesh m;
     addBox(m, { -2.0f, -0.5f, -0.5f }, { 0.0f, 0.5f, 0.5f });
     addBox(m, { 0.0f, -0.5f, -0.5f }, { 0.4f, 2.5f, 0.5f }); // a post rising from the end
-    kke::shapefit::Options o;
+    khy::shapefit::Options o;
     o.maxParts = 4;
-    const auto r = kke::shapefit::fit(m.p, m.i, o);
+    const auto r = khy::shapefit::fit(m.p, m.i, o);
     EXPECT_GE(r.parts.size(), 2u);
     EXPECT_GT(r.coverage, 0.85f);
     EXPECT_LT(r.spill, 0.25f);
@@ -128,8 +128,8 @@ TEST(ShapeFit, TwoBoxesSideBySideAreMoreThanOnePart) {
 TEST(ShapeFit, TheSameMeshGivesTheSamePartsEveryTime) {
     Mesh m;
     addBox(m, { -1.0f, -0.5f, -2.0f }, { 1.0f, 0.5f, 2.0f });
-    const auto a = kke::shapefit::fit(m.p, m.i);
-    const auto b = kke::shapefit::fit(m.p, m.i);
+    const auto a = khy::shapefit::fit(m.p, m.i);
+    const auto b = khy::shapefit::fit(m.p, m.i);
     ASSERT_EQ(a.parts.size(), b.parts.size());
     for (size_t k = 0; k < a.parts.size(); ++k) {
         EXPECT_EQ(a.parts[k].centre, b.parts[k].centre);
@@ -138,26 +138,26 @@ TEST(ShapeFit, TheSameMeshGivesTheSamePartsEveryTime) {
 }
 
 TEST(ShapeFit, AnOpenOrEmptyMeshGivesNoParts) {
-    EXPECT_TRUE(kke::shapefit::fit({}, {}).parts.empty());
+    EXPECT_TRUE(khy::shapefit::fit({}, {}).parts.empty());
     Mesh m;
     addBox(m, { -1, -1, -1 }, { 1, 1, 1 });
     m.i.erase(m.i.begin() + 6, m.i.begin() + 12); // the +z face is gone: a ray up a column meets one surface, not two
-    const auto open = kke::shapefit::fit(m.p, m.i);
+    const auto open = khy::shapefit::fit(m.p, m.i);
     EXPECT_LT(open.coverage, 0.1f) << "columns through the hole have no inside";
     Mesh bad;
     bad.p = { { 0, 0, 0 } };
     bad.i = { 0, 1, 2 };
-    EXPECT_TRUE(kke::shapefit::fit(bad.p, bad.i).parts.empty()) << "an index past the points";
+    EXPECT_TRUE(khy::shapefit::fit(bad.p, bad.i).parts.empty()) << "an index past the points";
 }
 
 TEST(ShapeFit, AVolumeIsCountedOnAFineGrid) {
     Frustum box;
     box.half = glm::vec3(1.0f, 0.5f, 2.0f);
-    EXPECT_NEAR(kke::shapefit::volume(box), 8.0f, 0.9f);
+    EXPECT_NEAR(khy::shapefit::volume(box), 8.0f, 0.9f);
     Frustum ball;
     ball.half = glm::vec3(1.0f);
     ball.roundness = 1.0f;
-    EXPECT_NEAR(kke::shapefit::volume(ball), 3.14159f * 2.0f, 0.5f) << "a cylinder 1 m across and 2 m long";
+    EXPECT_NEAR(khy::shapefit::volume(ball), 3.14159f * 2.0f, 0.5f) << "a cylinder 1 m across and 2 m long";
 }
 
 } // namespace
@@ -179,11 +179,11 @@ Mesh prism(float w, float h, float d) {
 // ridge bare; after Play it lay 14 cm up, tilted. A flat-sided convex mesh is now one exact hull of its own corners.
 TEST(ShapeFit, APrismIsOneExactHullThatNeverReachesBelowIt) {
     const Mesh m = prism(1.0f, 1.0f, 1.0f);
-    kke::shapefit::Options o;
+    khy::shapefit::Options o;
     o.maxParts = 4;
-    const auto r = kke::shapefit::fit(m.p, m.i, o);
+    const auto r = khy::shapefit::fit(m.p, m.i, o);
     ASSERT_EQ(r.parts.size(), 1u);
-    const Collider c = kke::shapefit::collider(r.parts[0]);
+    const Collider c = khy::shapefit::collider(r.parts[0]);
     ASSERT_EQ(c.kind, Collider::Kind::Hull);
     EXPECT_EQ(c.hull.size(), 6u) << "its six corners";
     EXPECT_EQ(r.parts[0].planes.size(), 5u) << "two triangles and three sides";
@@ -196,14 +196,14 @@ TEST(ShapeFit, APrismIsOneExactHullThatNeverReachesBelowIt) {
     EXPECT_FLOAT_EQ(highest, 1.0f) << "the ridge is covered";
     EXPECT_GT(r.coverage, 0.95f);
     EXPECT_LT(r.spill, 0.1f);
-    EXPECT_EQ(kke::shapefit::outline(r.parts[0]).size(), 9u) << "a wireframe of its nine edges";
+    EXPECT_EQ(khy::shapefit::outline(r.parts[0]).size(), 9u) << "a wireframe of its nine edges";
     EXPECT_LT(r.parts[0].sdf(glm::vec3(0.0f, 0.3f, 0.0f)), 0.0f);
     EXPECT_GT(r.parts[0].sdf(glm::vec3(0.0f, -0.1f, 0.0f)), 0.0f) << "below its floor is outside";
     EXPECT_GT(r.parts[0].sdf(glm::vec3(0.45f, 0.9f, 0.0f)), 0.0f) << "beside the ridge is outside";
     // A box still gets its box (one plain part fits it).
     Mesh box;
     addBox(box, { -1.0f, -0.5f, -2.0f }, { 1.0f, 0.5f, 2.0f });
-    EXPECT_EQ(kke::shapefit::collider(kke::shapefit::fit(box.p, box.i).parts.at(0)).kind, Collider::Kind::Box);
+    EXPECT_EQ(khy::shapefit::collider(khy::shapefit::fit(box.p, box.i).parts.at(0)).kind, Collider::Kind::Box);
 }
 
 // A shape that is not convex keeps its fitted parts, and none of them reaches below the model (it would stand on them, hovering).
@@ -211,14 +211,14 @@ TEST(ShapeFit, NoFittedPartReachesBelowTheModel) {
     Mesh m;
     addBox(m, { -2.0f, 0.0f, -0.5f }, { 0.0f, 1.0f, 0.5f });
     addBox(m, { 0.0f, 0.0f, -0.5f }, { 0.4f, 3.0f, 0.5f }); // an L: a post at the end of a low block
-    kke::shapefit::Options o;
+    khy::shapefit::Options o;
     o.maxParts = 4;
-    const auto r = kke::shapefit::fit(m.p, m.i, o);
+    const auto r = khy::shapefit::fit(m.p, m.i, o);
     ASSERT_GE(r.parts.size(), 2u);
     for (const Frustum& f : r.parts) {
         EXPECT_TRUE(f.points.empty());
         float lowest = 1e9f;
-        for (const glm::vec3& p : kke::shapefit::hullPoints(f)) lowest = std::min(lowest, p.y);
+        for (const glm::vec3& p : khy::shapefit::hullPoints(f)) lowest = std::min(lowest, p.y);
         EXPECT_GE(lowest, -1e-4f) << "nothing below the floor";
     }
 }

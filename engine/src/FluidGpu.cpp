@@ -1,7 +1,7 @@
-#include "kke/FluidGpu.h"
+#include "khy/FluidGpu.h"
 
-#include "kke/Log.h"
-#include "kke/rhi/Device.h"
+#include "khy/Log.h"
+#include "khy/rhi/Device.h"
 #include "ShaderFile.h"
 
 #include <algorithm>
@@ -10,7 +10,7 @@
 #include <mutex>
 #include <string>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -77,7 +77,7 @@ struct FluidGpu::Impl {
 };
 
 std::shared_ptr<FluidGpu> FluidGpu::create(rhi::Device& device) {
-    const char* e = std::getenv("KKE_FLUID_GPU");
+    const char* e = std::getenv("KHY_FLUID_GPU");
     const std::string mode = e ? e : "";
     if (mode == "0" || mode == "off") return nullptr;
     auto impl = std::make_unique<Impl>(device);
@@ -88,13 +88,13 @@ std::shared_ptr<FluidGpu> FluidGpu::create(rhi::Device& device) {
         own = false;
     }
     if (!impl->job) {
-        log::get("FluidGpu")->info("no compute queue of its own on this GPU: the liquid's neighbours are found on the CPU (KKE_FLUID_GPU=shared to try the graphics queue)");
+        log::get("FluidGpu")->info("no compute queue of its own on this GPU: the liquid's neighbours are found on the CPU (KHY_FLUID_GPU=shared to try the graphics queue)");
         return nullptr;
     }
     if (!impl->init()) return nullptr;
     log::get("FluidGpu")->info("liquid neighbour search on the GPU ({} queue)", own ? "its own" : "the graphics");
     std::shared_ptr<FluidGpu> gpu(new FluidGpu(std::move(impl)));
-    const char* check = std::getenv("KKE_FLUID_GPU_CHECK");
+    const char* check = std::getenv("KHY_FLUID_GPU_CHECK");
     gpu->m_check = check && std::string(check) == "1";
     return gpu;
 }
@@ -155,4 +155,4 @@ bool FluidGpu::search(const Query& q, uint32_t& stride, std::vector<uint32_t>& l
     return true;
 }
 
-} // namespace kke
+} // namespace khy

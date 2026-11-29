@@ -1,34 +1,34 @@
-// Credit: see kke/Wfc.h.
+// Credit: see khy/Wfc.h.
 // The World Blueprint view (task 174, docs/EDITOR.md "World Blueprint").
 //
 // Kees: "the blueprint editing of worlds ... where you can see the buildings and the collisions and
 // everything together, working together and generating as well". One generated world (the dungeon or
-// the WFC generator) three ways side by side, all from one layout and its blueprint (kke/Blueprint.h,
-// task 158-9; kke/WorldBlueprint.h):
+// the WFC generator) three ways side by side, all from one layout and its blueprint (khy/Blueprint.h,
+// task 158-9; khy/WorldBlueprint.h):
 //   graph  its rooms by depth and the links between them (locks, loops, links a hand edit opened);
-//          kke::dep (task 211) can supply its own through worldview::setGraphSource,
+//          khy::dep (task 211) can supply its own through worldview::setGraphSource,
 //   grid   its cells, walls, doors, items and the rule book's route,
 //   3D     floors and walls, the colliders and the navmesh built from them, orbiting.
 // A pick in one pane rings the same room, cell or wall in the others; Alt+click on a wall (grid or 3D)
 // takes it out or puts it back, Alt+Shift+click makes a door: the same hand edits as the scene's top
 // plan, so a world that stands in the scene follows too. The stage slider runs the generator only up to
 // a stage (task 170's stopAfter) on a worker thread, so the editor keeps its frame rate while it builds.
-#include "kke/modules/EditorModule.h"
+#include "khy/modules/EditorModule.h"
 
-#include "kke/Application.h"
-#include "kke/Blueprint.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/Gen.h"
-#include "kke/WorldBlueprint.h"
-#include "kke/ai/NavMesh.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/Blueprint.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/Gen.h"
+#include "khy/WorldBlueprint.h"
+#include "khy/ai/NavMesh.h"
+#include "khy/modules/ScriptModule.h"
 
 #include "EditorWindows.h"
 
 #include <cfloat>
 #include <glm/gtc/matrix_transform.hpp>
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <chrono>
@@ -41,7 +41,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 using Kind = EditorModule::Item::Kind;
@@ -421,7 +421,7 @@ void EditorModule::worldBlueprintPanel() {
         v.again = true;
         v.playing = -1;
     }
-    ui::explain("Stage", "Runs the generator only up to this stage (./kke gen ... --stopAfter): slide it to watch the world being built, "
+    ui::explain("Stage", "Runs the generator only up to this stage (./khy gen ... --stopAfter): slide it to watch the world being built, "
                          "rooms first, then their links, corridors, the rule book's check, the pieces. Hand edits and Playtest need the last stage.");
     gui::sameLine();
     if (ui::button(tb::PlayerPlay, "Play stages", "Runs the stage slider from the first stage to the last, one step every 0.8 s (48 frames).")) worldBlueprintPlayStages();
@@ -436,7 +436,7 @@ void EditorModule::worldBlueprintPanel() {
     gen::Params params;
     std::string paramError;
     const bool paramsOk = g && gen::resolve(*g, v.given, params, paramError);
-    if (ui::button(tb::Terminal2, "Copy as command", "Copies the ./kke gen command that makes this world: run it in the play folder for the map.") && paramsOk)
+    if (ui::button(tb::Terminal2, "Copy as command", "Copies the ./khy gen command that makes this world: run it in the play folder for the map.") && paramsOk)
         gui::setClipboardText(gen::toCommand(*g, params).c_str());
     gui::sameLine();
     if (ui::button(tb::Code, "Copy as Lua", "Copies the gen.run(...) call that makes this world, for a script (gen.place puts it down).") && paramsOk)
@@ -572,7 +572,7 @@ void EditorModule::worldBlueprintPanel() {
             }
             if (hovered && gui::mousePos().x >= p.x && gui::mousePos().x <= q.x && gui::mousePos().y >= p.y && gui::mousePos().y <= q.y) hoveredNode = int(i);
         }
-        if (hoveredNode >= 0 && gui::isMouseClicked(kke::MouseButton::Left)) {
+        if (hoveredNode >= 0 && gui::isMouseClicked(khy::MouseButton::Left)) {
             const worldview::GraphNode& n = b.graph.nodes[size_t(hoveredNode)];
             v.node = hoveredNode;
             v.cell = n.cell + n.size / 2;
@@ -672,9 +672,9 @@ void EditorModule::worldBlueprintPanel() {
                     blueprint::edgeLine(now, e, a, c);
                     dl.addLine(toGrid(a), toGrid(c), ui::colour(ui::Colour::Cyan), thick + 3.0f);
                     dl.addText(glm::vec2(gui::mousePos().x + 12.0f, gui::mousePos().y - fs), ui::colour(ui::Colour::Cyan), key.c_str());
-                    if (gui::isMouseClicked(kke::MouseButton::Left)) editKey(key, gui::keyShift());
+                    if (gui::isMouseClicked(khy::MouseButton::Left)) editKey(key, gui::keyShift());
                 }
-            } else if (gui::isMouseClicked(kke::MouseButton::Left)) {
+            } else if (gui::isMouseClicked(khy::MouseButton::Left)) {
                 const glm::ivec2 c = worldview::cellAt(l, xz);
                 if (c.x >= 0) {
                     pickCell(c);
@@ -697,7 +697,7 @@ void EditorModule::worldBlueprintPanel() {
         const bool hovered = gui::isItemHovered();
         ui::tip("The world in 3D: floors, walls and doors, items, the colliders (cyan, gates orange) and the navmesh (green). Right-drag turns it, the wheel zooms. "
                 "Click picks the cell under the mouse; Alt+click a wall takes it out or puts it back, Alt+Shift+click makes a door.");
-        if (hovered && gui::isMouseDragging(kke::MouseButton::Right)) {
+        if (hovered && gui::isMouseDragging(khy::MouseButton::Right)) {
             v.yaw += gui::mouseDelta().x * 0.01f;
             v.pitch = std::clamp(v.pitch + gui::mouseDelta().y * 0.01f, glm::radians(10.0f), glm::radians(85.0f));
         }
@@ -823,9 +823,9 @@ void EditorModule::worldBlueprintPanel() {
                     const std::string key = blueprint::edgeKeyAt(now, xz);
                     if (!key.empty()) {
                         dl.addText(glm::vec2(gui::mousePos().x + 12.0f, gui::mousePos().y - fs), ui::colour(ui::Colour::Cyan), key.c_str());
-                        if (gui::isMouseClicked(kke::MouseButton::Left)) editKey(key, gui::keyShift());
+                        if (gui::isMouseClicked(khy::MouseButton::Left)) editKey(key, gui::keyShift());
                     }
-                } else if (gui::isMouseClicked(kke::MouseButton::Left)) {
+                } else if (gui::isMouseClicked(khy::MouseButton::Left)) {
                     const glm::ivec2 c = worldview::cellAt(l, xz);
                     if (c.x >= 0) pickCell(c);
                 }
@@ -841,4 +841,4 @@ void EditorModule::worldBlueprintPanel() {
     gui::end();
 }
 
-} // namespace kke
+} // namespace khy

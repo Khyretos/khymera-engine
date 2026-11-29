@@ -22,7 +22,7 @@ settings:
     default: 1
     range: 0..2 scale
     does: how thick it looks (extinction)
-  - name: KKE_DEMO_MIST_HEAVINESS / KKE_DEMO_MIST_DENSITY
+  - name: KHY_DEMO_MIST_HEAVINESS / KHY_DEMO_MIST_DENSITY
     does: the same for videos
 proof: [showcase/rendering/task96d/]
 related: [effects/mist-reacts-to-actions-and-wind]

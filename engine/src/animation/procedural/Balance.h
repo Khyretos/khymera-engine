@@ -4,7 +4,7 @@
 
 #include <glm/glm.hpp>
 
-namespace kke::balance {
+namespace khy::balance {
 
 // How far `point` is ahead of `pelvis` along `heading` (unit, flat).
 float ahead(const glm::vec3& point, const glm::vec3& pelvis, const glm::vec3& heading);
@@ -18,4 +18,4 @@ glm::vec3 capSwing(const glm::vec3& point, const glm::vec3& pelvis, const glm::v
 // (`held`) and where the clip has it (`clip`), and no higher or lower than both.
 glm::vec3 between(const glm::vec3& point, const glm::vec3& held, const glm::vec3& clip, const glm::vec3& heading);
 
-} // namespace kke::balance
+} // namespace khy::balance

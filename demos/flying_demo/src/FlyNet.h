@@ -23,7 +23,7 @@
 // Which controller or flight stick flies which plane never goes over the
 // wire: that is each screen's own business (README.md "Controllers").
 
-#include "kke/net/Protocol.h"
+#include "khy/net/Protocol.h"
 
 #include <glm/glm.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -61,8 +61,8 @@ struct Plane {
     bool safe = false;           // on the runway (or just off it): can't be hit, passes through planes
 };
 
-kke::net::NetPlayerState toState(const Plane& p);
-Plane fromState(const kke::net::NetPlayerState& s);
+khy::net::NetPlayerState toState(const Plane& p);
+Plane fromState(const khy::net::NetPlayerState& s);
 
 struct Seat {
     uint8_t player = 0;          // network player id (the host's CPU pilots too)
@@ -122,7 +122,7 @@ std::optional<Down> decodeDown(const std::vector<uint8_t>& bytes);
 // A colour as the "character" every player joins with ("#5aa6ff").
 std::string tintText(const glm::vec3& tint);
 glm::vec3 tintFromText(const std::string& text, const glm::vec3& fallback);
-// The "character" a pilot joins with: their lobby look (kke::Lobby
+// The "character" a pilot joins with: their lobby look (khy::Lobby
 // lookText, which every lobby shows), then the paint and the exact
 // colour: "look:3.1.2|p2,#ff7333" ("cpu," first for a CPU pilot).
 std::string characterText(const std::string& look, bool cpu, int livery, const glm::vec3& tint);

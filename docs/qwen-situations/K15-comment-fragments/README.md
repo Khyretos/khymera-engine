@@ -1,7 +1,7 @@
 # Lesson K15: comments copied as lower-case fragments on one long line
 
 Situation: ENG-G05 (cascaded shadow maps), job `g05-hdr` (2026-10-13):
-declare seven cascade helpers in `engine/include/kke/ShadowMap.h`, each
+declare seven cascade helpers in `engine/include/khy/ShadowMap.h`, each
 with a short comment "saying what it is (facts below)".
 
 Wrong output (soucouyant `qwen3.5:9b-q8_0-64k`, attempt 1, check passed):

@@ -1,12 +1,12 @@
-// Clip edits (kke/AnimEdits.h): fixes, trims and joint limits laid over a
+// Clip edits (khy/AnimEdits.h): fixes, trims and joint limits laid over a
 // clip when AnimationSet samples it, the editor_animation.json file, the
-// checker, and the edits reaching a named player (kke/LiveWatch.h).
-#include "kke/AnimCompress.h"
-#include "kke/Parse.h"
-#include "kke/AnimEdits.h"
-#include "kke/AnimRig.h"
-#include "kke/AnimPlayer.h"
-#include "kke/LiveWatch.h"
+// checker, and the edits reaching a named player (khy/LiveWatch.h).
+#include "khy/AnimCompress.h"
+#include "khy/Parse.h"
+#include "khy/AnimEdits.h"
+#include "khy/AnimRig.h"
+#include "khy/AnimPlayer.h"
+#include "khy/LiveWatch.h"
 
 #include <gtest/gtest.h>
 #include <glm/gtc/matrix_transform.hpp>
@@ -25,12 +25,12 @@
 namespace {
 
 // Two bones: "upperarm_l" with "lowerarm_l" a metre up +y from it.
-kke::ModelData rig() {
-    kke::ModelData m;
-    kke::ModelBone a;
+khy::ModelData rig() {
+    khy::ModelData m;
+    khy::ModelBone a;
     a.name = "upperarm_l";
     m.bones.push_back(a);
-    kke::ModelBone b;
+    khy::ModelBone b;
     b.name = "lowerarm_l";
     b.parent = 0;
     b.localRest = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 1.0f, 0.0f));
@@ -40,8 +40,8 @@ kke::ModelData rig() {
 
 // A clip of `frames` frames at 30 a second: the first bone turned about x by
 // `angle(frame)` degrees and moved along x by frame/30 metres.
-kke::ModelAnimation clip(const std::string& name, int frames, float (*angle)(int)) {
-    kke::ModelAnimation a;
+khy::ModelAnimation clip(const std::string& name, int frames, float (*angle)(int)) {
+    khy::ModelAnimation a;
     a.name = name;
     a.sampleRate = 30.0f;
     a.duration = float(frames - 1) / 30.0f;
@@ -62,7 +62,7 @@ float turnedDegrees(const glm::quat& q) { return glm::degrees(2.0f * std::acos(s
 } // namespace
 
 TEST(AnimEdits, FixWeightEasesInAndOut) {
-    kke::BoneFix f;
+    khy::BoneFix f;
     f.from = 10.0f;
     f.to = 20.0f;
     f.easeIn = 4.0f;
@@ -80,13 +80,13 @@ TEST(AnimEdits, FixWeightEasesInAndOut) {
 }
 
 TEST(AnimEdits, FileRoundTripsAndKeepsWhatItHadWhenDamaged) {
-    kke::AnimEdits e;
-    kke::ClipEdit& c = e.clips["Armature|Walk_Loop"];
+    khy::AnimEdits e;
+    khy::ClipEdit& c = e.clips["Armature|Walk_Loop"];
     c.trimStart = 2.0f;
     c.trimEnd = 27.0f;
     c.marks.push_back({ 17.0f, "left elbow cracks", true });
     c.marks.push_back({ 3.0f, "heel down", false });
-    kke::BoneFix f;
+    khy::BoneFix f;
     f.bone = "lowerarm_l";
     f.from = 15.0f;
     f.to = 19.0f;
@@ -95,18 +95,18 @@ TEST(AnimEdits, FileRoundTripsAndKeepsWhatItHadWhenDamaged) {
     f.enabled = false;
     f.note = "less bend";
     c.fixes.push_back(f);
-    e.limits["lowerarm_l"] = kke::JointLimit{ 150.0f, 90.0f, true };
+    e.limits["lowerarm_l"] = khy::JointLimit{ 150.0f, 90.0f, true };
 
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "kke_anim_edits_test";
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_anim_edits_test";
     std::filesystem::create_directories(dir);
-    const std::filesystem::path file = kke::AnimEdits::fileIn(dir);
+    const std::filesystem::path file = khy::AnimEdits::fileIn(dir);
     EXPECT_EQ(file.filename(), "editor_animation.json");
     std::string why;
     ASSERT_TRUE(e.save(file, &why)) << why;
-    kke::AnimEdits back;
+    khy::AnimEdits back;
     ASSERT_TRUE(back.load(file, &why)) << why;
     EXPECT_TRUE(back == e);
-    const kke::ClipEdit* bc = back.clip("Armature|Walk_Loop");
+    const khy::ClipEdit* bc = back.clip("Armature|Walk_Loop");
     ASSERT_NE(bc, nullptr);
     ASSERT_EQ(bc->fixes.size(), 1u);
     EXPECT_EQ(bc->fixes[0].bone, "lowerarm_l");
@@ -115,7 +115,7 @@ TEST(AnimEdits, FileRoundTripsAndKeepsWhatItHadWhenDamaged) {
     EXPECT_TRUE(bc->marks[0].problem);
     EXPECT_TRUE(back.limit("lowerarm_l").enforce);
     // A bone with none set: the default.
-    EXPECT_EQ(back.limit("thigh_r"), kke::defaultJointLimit("thigh_r"));
+    EXPECT_EQ(back.limit("thigh_r"), khy::defaultJointLimit("thigh_r"));
 
     { std::ofstream(file) << "{ not json"; }
     EXPECT_FALSE(back.load(file, &why));
@@ -129,11 +129,11 @@ TEST(AnimEdits, FileRoundTripsAndKeepsWhatItHadWhenDamaged) {
 }
 
 TEST(AnimEdits, FixIsLaidOverTheClipWhereItIs) {
-    kke::ModelData m = rig();
+    khy::ModelData m = rig();
     m.animations.push_back(clip("Wave", 31, still));
-    kke::AnimationSet set(m);
-    kke::AnimEdits e;
-    kke::BoneFix f;
+    khy::AnimationSet set(m);
+    khy::AnimEdits e;
+    khy::BoneFix f;
     f.bone = "upperarm_l";
     f.from = 10.0f;
     f.to = 20.0f;
@@ -141,36 +141,36 @@ TEST(AnimEdits, FixIsLaidOverTheClipWhereItIs) {
     f.turn = glm::vec3(0.0f, 0.0f, 90.0f);
     f.move = glm::vec3(0.0f, 0.5f, 0.0f);
     e.clips["Wave"].fixes.push_back(f);
-    EXPECT_EQ(kke::applyAnimEdits(set, m, e), 1u);
+    EXPECT_EQ(khy::applyAnimEdits(set, m, e), 1u);
     ASSERT_NE(set.clipLayer(0), nullptr);
 
-    kke::Pose p;
+    khy::Pose p;
     set.sample(0, 15.0f / 30.0f, false, p);
     EXPECT_NEAR(turnedDegrees(p[0].r), 90.0f, 0.01f);
     EXPECT_NEAR(p[0].t.y, 0.5f, 1e-5f);
     EXPECT_NEAR(turnedDegrees(p[1].r), 0.0f, 0.01f); // other bones as they were
     set.sample(0, 5.0f / 30.0f, false, p);
     EXPECT_NEAR(turnedDegrees(p[0].r), 0.0f, 0.01f);
-    set.sample(0, 15.0f / 30.0f, false, p, kke::AnimationSet::Layers::None); // as authored
+    set.sample(0, 15.0f / 30.0f, false, p, khy::AnimationSet::Layers::None); // as authored
     EXPECT_NEAR(turnedDegrees(p[0].r), 0.0f, 0.01f);
 
     // Turned off: the clip loses its layer.
     e.clips["Wave"].fixes[0].enabled = false;
-    EXPECT_EQ(kke::applyAnimEdits(set, m, e), 0u);
+    EXPECT_EQ(khy::applyAnimEdits(set, m, e), 0u);
     EXPECT_EQ(set.clipLayer(0), nullptr);
     // A bone the rig hasn't: left out.
     e.clips["Wave"].fixes[0].enabled = true;
     e.clips["Wave"].fixes[0].bone = "tail_01";
-    EXPECT_EQ(kke::applyAnimEdits(set, m, e), 0u);
+    EXPECT_EQ(khy::applyAnimEdits(set, m, e), 0u);
 }
 
 namespace {
 
 // A symmetric pair of arms off a pelvis: upper arms 0.2 m to each side, forearms 0.3 m further out.
-kke::ModelData twoArms() {
-    kke::ModelData m;
+khy::ModelData twoArms() {
+    khy::ModelData m;
     auto bone = [&](const char* name, int parent, glm::vec3 at) {
-        kke::ModelBone b;
+        khy::ModelBone b;
         b.name = name;
         b.parent = parent;
         b.localRest = glm::translate(glm::mat4(1.0f), at);
@@ -184,9 +184,9 @@ kke::ModelData twoArms() {
     return m;
 }
 
-glm::vec3 worldOf(const kke::ModelData& m, const kke::Pose& p, int bone) {
+glm::vec3 worldOf(const khy::ModelData& m, const khy::Pose& p, int bone) {
     std::vector<glm::mat4> locals;
-    kke::poseToLocals(p, locals);
+    khy::poseToLocals(p, locals);
     glm::mat4 w(1.0f);
     std::vector<int> chain;
     for (int b = bone; b >= 0; b = m.bones[size_t(b)].parent) chain.insert(chain.begin(), b);
@@ -196,40 +196,40 @@ glm::vec3 worldOf(const kke::ModelData& m, const kke::Pose& p, int bone) {
 
 } // namespace
 
-// A mirrored clip (kke::mirrorAnimation, Chaos Buddies' "<clip>_Mirrored") without fixes of its own takes those of
+// A mirrored clip (khy::mirrorAnimation, Chaos Buddies' "<clip>_Mirrored") without fixes of its own takes those of
 // the clip it mirrors, mirrored: the right arm's fix lands on the left arm of the mirror (coordinator 2026-11-28).
 TEST(AnimEdits, MirroredClipTakesTheOriginalsFixesMirrored) {
-    kke::ModelData m = twoArms();
-    kke::ModelAnimation jab;
+    khy::ModelData m = twoArms();
+    khy::ModelAnimation jab;
     jab.name = "Jab";
     jab.sampleRate = 30.0f;
     jab.duration = 1.0f;
     for (int f = 0; f <= 30; ++f) {
         std::vector<glm::mat4> frame;
-        for (const kke::ModelBone& b : m.bones) frame.push_back(b.localRest);
+        for (const khy::ModelBone& b : m.bones) frame.push_back(b.localRest);
         frame[3] = frame[3] * glm::mat4_cast(glm::angleAxis(glm::radians(float(f)), glm::vec3(0, 0, 1))); // the right arm rises
         jab.frames.push_back(frame);
     }
-    kke::ModelAnimation mirrored = kke::mirrorAnimation(m, jab);
+    khy::ModelAnimation mirrored = khy::mirrorAnimation(m, jab);
     EXPECT_EQ(mirrored.mirrorOf, "Jab");
     mirrored.name = "Jab_Mirrored"; // the game's own name for it
     m.animations = { jab, mirrored };
-    kke::AnimationSet set(m);
+    khy::AnimationSet set(m);
 
-    kke::Pose plainMirror;
+    khy::Pose plainMirror;
     set.sample(1, 0.5f, false, plainMirror);
-    kke::AnimEdits e;
-    kke::BoneFix f;
+    khy::AnimEdits e;
+    khy::BoneFix f;
     f.bone = "upperarm_r";
     f.from = 0.0f;
     f.to = 30.0f;
     f.easeIn = f.easeOut = 0.0f;
     f.turn = glm::vec3(0.0f, 40.0f, 0.0f); // swung forward
     e.clips["Jab"].fixes.push_back(f);
-    EXPECT_EQ(kke::applyAnimEdits(set, m, e), 2u); // the jab and its mirror
+    EXPECT_EQ(khy::applyAnimEdits(set, m, e), 2u); // the jab and its mirror
     ASSERT_NE(set.clipLayer(1), nullptr);
 
-    kke::Pose fixed, fixedMirror;
+    khy::Pose fixed, fixedMirror;
     set.sample(0, 0.5f, false, fixed);
     set.sample(1, 0.5f, false, fixedMirror);
     // The mirror's left forearm is where the fixed jab's right one is, reflected through the middle (x to -x).
@@ -243,38 +243,38 @@ TEST(AnimEdits, MirroredClipTakesTheOriginalsFixesMirrored) {
 
     // Fixes of its own win.
     e.clips["Jab_Mirrored"].fixes.push_back(f);
-    kke::applyAnimEdits(set, m, e);
+    khy::applyAnimEdits(set, m, e);
     ASSERT_NE(set.clipLayer(1), nullptr);
     EXPECT_EQ(set.clipLayer(1)->mirror, nullptr);
 }
 
 TEST(AnimEdits, TrimPlaysTheRangeAndLoopsInsideIt) {
-    kke::ModelData m = rig();
+    khy::ModelData m = rig();
     m.animations.push_back(clip("Run", 61, still)); // 2 s; the first bone at x = time
-    kke::AnimationSet set(m);
-    kke::AnimEdits e;
+    khy::AnimationSet set(m);
+    khy::AnimEdits e;
     e.clips["Run"].trimStart = 15.0f;
     e.clips["Run"].trimEnd = 45.0f;
-    kke::applyAnimEdits(set, m, e);
+    khy::applyAnimEdits(set, m, e);
     EXPECT_NEAR(set.duration(0), 1.0f, 1e-5f);
     EXPECT_NEAR(set.fullDuration(0), 2.0f, 1e-5f);
-    kke::Pose p;
+    khy::Pose p;
     set.sample(0, 0.0f, true, p);
     EXPECT_NEAR(p[0].t.x, 0.5f, 1e-4f);
     set.sample(0, 1.25f, true, p); // wraps inside the trim
     EXPECT_NEAR(p[0].t.x, 0.75f, 1e-4f);
     set.sample(0, 5.0f, false, p); // held at the trim's end
     EXPECT_NEAR(p[0].t.x, 1.5f, 1e-4f);
-    set.sample(0, 0.0f, true, p, kke::AnimationSet::Layers::None);
+    set.sample(0, 0.0f, true, p, khy::AnimationSet::Layers::None);
     EXPECT_NEAR(p[0].t.x, 0.0f, 1e-4f);
     // An open end: to the clip's end.
     e.clips["Run"].trimEnd = -1.0f;
-    kke::applyAnimEdits(set, m, e);
+    khy::applyAnimEdits(set, m, e);
     EXPECT_NEAR(set.duration(0), 1.5f, 1e-5f);
     // Packed clips trim the same way.
-    kke::AnimationSet packed(m);
-    packed.compress(kke::AnimCompressionOptions{});
-    kke::applyAnimEdits(packed, m, e);
+    khy::AnimationSet packed(m);
+    packed.compress(khy::AnimCompressionOptions{});
+    khy::applyAnimEdits(packed, m, e);
     packed.sample(0, 0.25f, false, p);
     EXPECT_NEAR(p[0].t.x, 0.75f, 2e-3f);
 }
@@ -284,14 +284,14 @@ TEST(AnimEdits, JointAnglesAndClamp) {
     const glm::vec3 axis(0.0f, 1.0f, 0.0f);
     const glm::quat bend = glm::angleAxis(glm::radians(100.0f), glm::vec3(1.0f, 0.0f, 0.0f));
     const glm::quat twist = glm::angleAxis(glm::radians(-50.0f), axis);
-    kke::JointAngles a = kke::jointAngles(rest, bend * twist, axis);
+    khy::JointAngles a = khy::jointAngles(rest, bend * twist, axis);
     EXPECT_NEAR(a.swing, 100.0f, 0.05f);
     EXPECT_NEAR(a.twist, 50.0f, 0.05f);
-    kke::JointLimit lim;
+    khy::JointLimit lim;
     lim.swing = 60.0f;
     lim.twist = 30.0f;
-    const glm::quat held = kke::clampJoint(rest, bend * twist, axis, lim);
-    a = kke::jointAngles(rest, held, axis);
+    const glm::quat held = khy::clampJoint(rest, bend * twist, axis, lim);
+    a = khy::jointAngles(rest, held, axis);
     EXPECT_NEAR(a.swing, 60.0f, 0.05f);
     EXPECT_NEAR(a.twist, 30.0f, 0.05f);
     // Twist keeps its side, swing its direction.
@@ -300,72 +300,72 @@ TEST(AnimEdits, JointAnglesAndClamp) {
     // Inside the limit: untouched, from any rest.
     const glm::quat r2 = glm::angleAxis(glm::radians(30.0f), glm::vec3(0.0f, 0.0f, 1.0f));
     const glm::quat in = r2 * glm::angleAxis(glm::radians(20.0f), glm::vec3(1.0f, 0.0f, 0.0f));
-    EXPECT_EQ(kke::clampJoint(r2, in, axis, lim), in);
-    EXPECT_NEAR(kke::jointAngles(r2, in, axis).swing, 20.0f, 0.05f);
+    EXPECT_EQ(khy::clampJoint(r2, in, axis, lim), in);
+    EXPECT_NEAR(khy::jointAngles(r2, in, axis).swing, 20.0f, 0.05f);
 }
 
 TEST(AnimEdits, EnforcedLimitHoldsInGameOnly) {
-    kke::ModelData m = rig();
+    khy::ModelData m = rig();
     m.animations.push_back(clip("Over", 20, over));
-    kke::AnimationSet set(m);
-    kke::AnimEdits e;
-    e.limits["upperarm_l"] = kke::JointLimit{ 90.0f, 180.0f, true };
-    kke::applyAnimEdits(set, m, e);
+    khy::AnimationSet set(m);
+    khy::AnimEdits e;
+    e.limits["upperarm_l"] = khy::JointLimit{ 90.0f, 180.0f, true };
+    khy::applyAnimEdits(set, m, e);
     ASSERT_NE(set.limitLayer(), nullptr);
-    kke::Pose p;
+    khy::Pose p;
     set.sample(0, 8.0f / 30.0f, false, p);
     EXPECT_NEAR(turnedDegrees(p[0].r), 90.0f, 0.05f);
-    set.sample(0, 8.0f / 30.0f, false, p, kke::AnimationSet::Layers::NoLimits);
+    set.sample(0, 8.0f / 30.0f, false, p, khy::AnimationSet::Layers::NoLimits);
     EXPECT_NEAR(turnedDegrees(p[0].r), 108.0f, 0.05f);
     // Not enforced: flagged by the checker only.
     e.limits["upperarm_l"].enforce = false;
-    kke::applyAnimEdits(set, m, e);
+    khy::applyAnimEdits(set, m, e);
     EXPECT_EQ(set.limitLayer(), nullptr);
 }
 
 TEST(AnimEdits, DefaultsAndBoneAxis) {
-    EXPECT_FLOAT_EQ(kke::defaultJointLimit("lowerarm_l").swing, 160.0f);
-    EXPECT_FLOAT_EQ(kke::defaultJointLimit("mixamorig:LeftForeArm").swing, 160.0f); // by canonical name
-    EXPECT_FLOAT_EQ(kke::defaultJointLimit("pelvis").swing, 180.0f);
-    EXPECT_FLOAT_EQ(kke::defaultJointLimit("Prop_Socket").twist, 180.0f);
-    const kke::ModelData m = rig();
-    const glm::vec3 a0 = kke::boneAxis(m, 0), a1 = kke::boneAxis(m, 1);
+    EXPECT_FLOAT_EQ(khy::defaultJointLimit("lowerarm_l").swing, 160.0f);
+    EXPECT_FLOAT_EQ(khy::defaultJointLimit("mixamorig:LeftForeArm").swing, 160.0f); // by canonical name
+    EXPECT_FLOAT_EQ(khy::defaultJointLimit("pelvis").swing, 180.0f);
+    EXPECT_FLOAT_EQ(khy::defaultJointLimit("Prop_Socket").twist, 180.0f);
+    const khy::ModelData m = rig();
+    const glm::vec3 a0 = khy::boneAxis(m, 0), a1 = khy::boneAxis(m, 1);
     EXPECT_NEAR(a0.y, 1.0f, 1e-5f); // towards its child
     EXPECT_NEAR(a1.y, 1.0f, 1e-5f); // no child: on from its parent
 }
 
 TEST(AnimEdits, CheckerFindsJumpsAndLimitRuns) {
-    kke::ModelData m = rig();
+    khy::ModelData m = rig();
     m.animations.push_back(clip("Jumps", 20, jumps));
     m.animations.push_back(clip("Over", 20, over));
     m.animations.push_back(clip("Still", 20, still));
-    kke::AnimationSet set(m);
-    kke::AnimEdits e;
-    std::vector<kke::ClipFinding> f = kke::checkClip(set, m, 0, e);
+    khy::AnimationSet set(m);
+    khy::AnimEdits e;
+    std::vector<khy::ClipFinding> f = khy::checkClip(set, m, 0, e);
     ASSERT_EQ(f.size(), 1u);
-    EXPECT_EQ(f[0].kind, kke::ClipFinding::Kind::Jump);
+    EXPECT_EQ(f[0].kind, khy::ClipFinding::Kind::Jump);
     EXPECT_EQ(f[0].frame, 10);
     EXPECT_EQ(f[0].bone, 0);
     EXPECT_NEAR(f[0].amount, 60.0f, 0.1f);
 
-    e.limits["upperarm_l"] = kke::JointLimit{ 90.0f, 180.0f, false };
-    f = kke::checkClip(set, m, 1, e);
+    e.limits["upperarm_l"] = khy::JointLimit{ 90.0f, 180.0f, false };
+    f = khy::checkClip(set, m, 1, e);
     int limits = 0;
-    for (const kke::ClipFinding& x : f)
-        if (x.kind == kke::ClipFinding::Kind::Limit) {
+    for (const khy::ClipFinding& x : f)
+        if (x.kind == khy::ClipFinding::Kind::Limit) {
             ++limits;
             EXPECT_EQ(x.frame, 8); // the run's worst
             EXPECT_NEAR(x.amount, 18.0f, 0.1f);
             EXPECT_FALSE(x.twist);
         }
     EXPECT_EQ(limits, 1);
-    kke::CheckOptions each;
+    khy::CheckOptions each;
     each.mergeRuns = false;
     limits = 0;
-    for (const kke::ClipFinding& x : kke::checkClip(set, m, 1, e, each)) limits += x.kind == kke::ClipFinding::Kind::Limit;
+    for (const khy::ClipFinding& x : khy::checkClip(set, m, 1, e, each)) limits += x.kind == khy::ClipFinding::Kind::Limit;
     EXPECT_EQ(limits, 4);
     // A fix that takes the jump out: nothing left.
-    kke::BoneFix fix;
+    khy::BoneFix fix;
     fix.bone = "upperarm_l";
     fix.from = 10.0f;
     fix.to = 19.0f;
@@ -373,41 +373,41 @@ TEST(AnimEdits, CheckerFindsJumpsAndLimitRuns) {
     fix.easeOut = 0.0f;
     fix.turn = glm::vec3(-60.0f, 0.0f, 0.0f);
     e.clips["Jumps"].fixes.push_back(fix);
-    kke::applyAnimEdits(set, m, e);
-    EXPECT_TRUE(kke::checkClip(set, m, 0, e).empty());
-    EXPECT_TRUE(kke::checkClip(set, m, 2, e).empty());
+    khy::applyAnimEdits(set, m, e);
+    EXPECT_TRUE(khy::checkClip(set, m, 0, e).empty());
+    EXPECT_TRUE(khy::checkClip(set, m, 2, e).empty());
 }
 
 TEST(AnimEdits, NamedPlayerGetsTheEdits) {
-    kke::ModelData m = rig();
+    khy::ModelData m = rig();
     m.animations.push_back(clip("Run", 61, still));
-    kke::AnimationSet set(m);
-    kke::AnimPlayer player(set);
-    kke::AnimState* run = player.clipState(0);
+    khy::AnimationSet set(m);
+    khy::AnimPlayer player(set);
+    khy::AnimState* run = player.clipState(0);
     ASSERT_NE(run, nullptr);
     EXPECT_NEAR(run->length(), 2.0f, 1e-5f);
     {
-        kke::watch::Scope scope;
+        khy::watch::Scope scope;
         scope.watch("Runner", player, 0, &set, &m);
-        auto edits = std::make_shared<kke::AnimEdits>();
+        auto edits = std::make_shared<khy::AnimEdits>();
         edits->clips["Run"].trimEnd = 30.0f;
-        kke::watch::setAnimEdits(edits);
+        khy::watch::setAnimEdits(edits);
         EXPECT_NE(set.clipLayer(0), nullptr);
         EXPECT_NEAR(run->length(), 1.0f, 1e-5f);
         // Taken off again.
-        kke::watch::setAnimEdits(nullptr);
+        khy::watch::setAnimEdits(nullptr);
         EXPECT_EQ(set.clipLayer(0), nullptr);
         EXPECT_NEAR(run->length(), 2.0f, 1e-5f);
         // Edits set before a player is named reach it when it is.
-        kke::watch::setAnimEdits(edits);
-        kke::AnimationSet other(m);
-        kke::AnimPlayer second(other);
+        khy::watch::setAnimEdits(edits);
+        khy::AnimationSet other(m);
+        khy::AnimPlayer second(other);
         scope.watch("Second", second, 0, &other, &m);
         EXPECT_NE(other.clipLayer(0), nullptr);
-        kke::watch::setAnimEdits(nullptr);
+        khy::watch::setAnimEdits(nullptr);
         scope.clear();
     }
-    EXPECT_TRUE(kke::watch::players().empty());
+    EXPECT_TRUE(khy::watch::players().empty());
 }
 
 // The default limits on a real library: clips made by an animator stay inside
@@ -415,24 +415,24 @@ TEST(AnimEdits, NamedPlayerGetsTheEdits) {
 // rest pose's bone axes are found for every bone.
 TEST(AnimEdits, RealClipsPassTheDefaultLimits) {
     namespace fs = std::filesystem;
-    const fs::path file = fs::path(KKE_SOURCE_DIR) / "assets/animations/UAL1_Standard.fbx";
+    const fs::path file = fs::path(KHY_SOURCE_DIR) / "assets/animations/UAL1_Standard.fbx";
     if (!fs::exists(file)) GTEST_SKIP() << file << " missing";
-    const kke::ModelData model = kke::loadModel(file.string());
-    kke::AnimationSet set(model);
-    const kke::AnimEdits none;
+    const khy::ModelData model = khy::loadModel(file.string());
+    khy::AnimationSet set(model);
+    const khy::AnimEdits none;
     size_t limits = 0, jumps = 0;
     std::string worst;
     float worstAmount = 0.0f;
     for (size_t c = 0; c < set.clipCount(); ++c) {
-        kke::CheckOptions opt;
-        if (const char* j = std::getenv("KKE_CHECK_JUMP")) opt.jumpDegrees = float(kke::toDouble(j));
-        if (const char* r = std::getenv("KKE_CHECK_RATIO")) opt.jumpRatio = float(kke::toDouble(r));
-        for (const kke::ClipFinding& f : kke::checkClip(set, model, int(c), none, opt)) {
-            (f.kind == kke::ClipFinding::Kind::Limit ? limits : jumps) += 1;
-            if (std::getenv("KKE_CHECK_LIST"))
+        khy::CheckOptions opt;
+        if (const char* j = std::getenv("KHY_CHECK_JUMP")) opt.jumpDegrees = float(khy::toDouble(j));
+        if (const char* r = std::getenv("KHY_CHECK_RATIO")) opt.jumpRatio = float(khy::toDouble(r));
+        for (const khy::ClipFinding& f : khy::checkClip(set, model, int(c), none, opt)) {
+            (f.kind == khy::ClipFinding::Kind::Limit ? limits : jumps) += 1;
+            if (std::getenv("KHY_CHECK_LIST"))
                 std::printf("  %s f%d %s %s %.1f\n", set.clipName(int(c)).c_str(), f.frame, model.bones[size_t(f.bone)].name.c_str(),
-                            f.kind == kke::ClipFinding::Kind::Jump ? "jump" : f.twist ? "twist" : "swing", double(f.amount));
-            if (f.kind == kke::ClipFinding::Kind::Limit && f.amount > worstAmount) {
+                            f.kind == khy::ClipFinding::Kind::Jump ? "jump" : f.twist ? "twist" : "swing", double(f.amount));
+            if (f.kind == khy::ClipFinding::Kind::Limit && f.amount > worstAmount) {
                 worstAmount = f.amount;
                 worst = set.clipName(int(c)) + " frame " + std::to_string(f.frame) + " " + model.bones[size_t(f.bone)].name + (f.twist ? " twist" : " swing");
             }
@@ -446,7 +446,7 @@ TEST(AnimEdits, RealClipsPassTheDefaultLimits) {
 // The clip viewer's turning handle (task 54): a drag about the bone's own axes lands in the fix's x y z degrees, and the
 // degrees turn the bone the same way the drag did.
 TEST(AnimEdits, TurnAfterAddsADragAboutTheBonesOwnAxes) {
-    using namespace kke;
+    using namespace khy;
     const glm::vec3 z = turnAfter(glm::vec3(0.0f), glm::angleAxis(glm::radians(30.0f), glm::vec3(0, 0, 1)));
     EXPECT_NEAR(z.x, 0.0f, 1e-3f);
     EXPECT_NEAR(z.y, 0.0f, 1e-3f);
@@ -464,25 +464,25 @@ TEST(AnimEdits, TurnAfterAddsADragAboutTheBonesOwnAxes) {
 
 // Task 46b: windows and contacts moved in the clip viewer are kept in frames and laid over the baked track.
 TEST(AnimEdits, WarpWindowsAndContactsMovedByHand) {
-    kke::WarpTrack t;
+    khy::WarpTrack t;
     t.clip = "Armature|SafetyVault";
     t.sampleRate = 30.0f;
     t.path.assign(61, glm::vec3(0.0f)); // 2 s
     t.windows = { { "frontLedge", 0.0f, 0.3f }, { "backLedge", 0.3f, 0.8f } };
-    t.contacts = { { kke::WarpHandL, 0.3f, 0.6f, glm::vec3(0.0f) }, { kke::WarpHandL, 1.0f, 1.2f, glm::vec3(0.0f) } };
-    kke::AnimEdits edits;
-    kke::ClipEdit& e = edits.clips[t.clip];
+    t.contacts = { { khy::WarpHandL, 0.3f, 0.6f, glm::vec3(0.0f) }, { khy::WarpHandL, 1.0f, 1.2f, glm::vec3(0.0f) } };
+    khy::AnimEdits edits;
+    khy::ClipEdit& e = edits.clips[t.clip];
     e.warpWindows = { { "frontLedge", 0, 0.0f, 12.0f }, { "backFloor", 0, 30.0f, 45.0f } };
     e.warpContacts = { { "handL", 1, 27.0f, 39.0f }, { "footR", 0, 1.0f, 2.0f } }; // footR has none: skipped
     EXPECT_FALSE(e.empty());
 
-    kke::AnimEdits back;
+    khy::AnimEdits back;
     ASSERT_TRUE(back.fromJson(edits.toJson()));
     EXPECT_EQ(back.clips[t.clip].warpWindows, e.warpWindows);
     EXPECT_EQ(back.clips[t.clip].warpContacts, e.warpContacts);
 
-    const auto baked = std::make_shared<const kke::WarpTrack>(t);
-    const auto edited = kke::editedWarp(baked, &back);
+    const auto baked = std::make_shared<const khy::WarpTrack>(t);
+    const auto edited = khy::editedWarp(baked, &back);
     ASSERT_NE(edited, baked);
     ASSERT_NE(edited->window("frontLedge"), nullptr);
     EXPECT_FLOAT_EQ(edited->window("frontLedge")->end, 0.4f);
@@ -492,26 +492,26 @@ TEST(AnimEdits, WarpWindowsAndContactsMovedByHand) {
     EXPECT_FLOAT_EQ(edited->contacts[0].start, 0.3f);        // the first handL contact is untouched
     EXPECT_FLOAT_EQ(edited->contacts[1].start, 0.9f);        // the second moved: frames 27..39
     EXPECT_FLOAT_EQ(edited->contacts[1].end, 1.3f);
-    EXPECT_EQ(kke::editedWarp(baked, nullptr), baked);       // no edits: the baked track itself
+    EXPECT_EQ(khy::editedWarp(baked, nullptr), baked);       // no edits: the baked track itself
 }
 
-// A fix made on a clip shows on its mirrored copy ("<clip>_Mirrored", kke::mirrorAnimation), on the other side's
+// A fix made on a clip shows on its mirrored copy ("<clip>_Mirrored", khy::mirrorAnimation), on the other side's
 // bone and turning the other way: the mirrored clip with the mirrored fix is the mirror of the fixed clip.
 TEST(AnimEdits, AMirroredCopyTakesItsClipsFixesMirrored) {
-    kke::ModelData m;
-    kke::ModelBone pelvis;
+    khy::ModelData m;
+    khy::ModelBone pelvis;
     pelvis.name = "pelvis";
     m.bones.push_back(pelvis);
-    kke::ModelBone l;
+    khy::ModelBone l;
     l.name = "thigh_l";
     l.parent = 0;
     l.localRest = glm::translate(glm::mat4(1.0f), glm::vec3(0.1f, 0, 0)) * glm::rotate(glm::mat4(1.0f), glm::radians(80.0f), glm::vec3(0, 0, 1));
     m.bones.push_back(l);
-    kke::ModelBone r = l;
+    khy::ModelBone r = l;
     r.name = "thigh_r";
     r.localRest = glm::translate(glm::mat4(1.0f), glm::vec3(-0.1f, 0, 0)) * glm::rotate(glm::mat4(1.0f), glm::radians(-80.0f), glm::vec3(0, 0, 1));
     m.bones.push_back(r);
-    kke::ModelAnimation kick;
+    khy::ModelAnimation kick;
     kick.name = "Kick";
     kick.sampleRate = 30.0f;
     kick.duration = 1.0f;
@@ -519,12 +519,12 @@ TEST(AnimEdits, AMirroredCopyTakesItsClipsFixesMirrored) {
         kick.frames.push_back({ glm::mat4(1.0f), m.bones[1].localRest * glm::rotate(glm::mat4(1.0f), glm::radians(f * 1.5f), glm::vec3(1, 0, 0)),
                                 m.bones[2].localRest });
     m.animations.push_back(kick);
-    kke::ModelAnimation mir = kke::mirrorAnimation(m, kick);
+    khy::ModelAnimation mir = khy::mirrorAnimation(m, kick);
     mir.name = "Kick_Mirrored";
     m.animations.push_back(mir);
-    kke::AnimationSet set(m);
-    kke::AnimEdits e;
-    kke::BoneFix fix;
+    khy::AnimationSet set(m);
+    khy::AnimEdits e;
+    khy::BoneFix fix;
     fix.bone = "thigh_l";
     fix.from = 0.0f;
     fix.to = 30.0f;
@@ -532,17 +532,17 @@ TEST(AnimEdits, AMirroredCopyTakesItsClipsFixesMirrored) {
     fix.turn = glm::vec3(10.0f, 25.0f, -15.0f);
     fix.move = glm::vec3(0.02f, 0.05f, 0.03f);
     e.clips["Kick"].fixes.push_back(fix);
-    EXPECT_EQ(kke::applyAnimEdits(set, m, e), 2u) << "the mirrored copy is layered too";
+    EXPECT_EQ(khy::applyAnimEdits(set, m, e), 2u) << "the mirrored copy is layered too";
 
     // the fixed clip as frames, mirrored by mirrorAnimation: what the mirrored copy should play
-    kke::Pose p;
+    khy::Pose p;
     set.sample(0, 0.5f, false, p);
-    kke::ModelAnimation fixed;
+    khy::ModelAnimation fixed;
     fixed.name = "Fixed";
     std::vector<glm::mat4> frame;
     for (const auto& b : p) frame.push_back(glm::translate(glm::mat4(1.0f), b.t) * glm::mat4_cast(b.r));
     fixed.frames.push_back(frame);
-    const kke::ModelAnimation want = kke::mirrorAnimation(m, fixed);
+    const khy::ModelAnimation want = khy::mirrorAnimation(m, fixed);
     set.sample(1, 0.5f, false, p);
     for (size_t b = 0; b < 3; ++b) {
         const glm::mat4 got = glm::translate(glm::mat4(1.0f), p[b].t) * glm::mat4_cast(p[b].r);
@@ -551,47 +551,47 @@ TEST(AnimEdits, AMirroredCopyTakesItsClipsFixesMirrored) {
     }
     // edits of its own win
     e.clips["Kick_Mirrored"].marks.push_back({ 3.0f, "a note", false });
-    EXPECT_EQ(kke::applyAnimEdits(set, m, e), 1u);
+    EXPECT_EQ(khy::applyAnimEdits(set, m, e), 1u);
 }
 
 // Events placed on a clip in the Animation Studio (G157): saved with the clip's edits, laid on its layer as a fraction of
 // the clip as played (a trim moves them, one trimmed away is left out), and fired by a player that plays the clip.
 TEST(AnimEdits, ClipEventsSaveAndFireOnThePlayer) {
-    kke::AnimEdits e;
-    kke::ClipEdit& run = e.clips["Run"];
+    khy::AnimEdits e;
+    khy::ClipEdit& run = e.clips["Run"];
     run.events = { { 45.0f, "footstep_r" }, { 15.0f, "footstep_l" }, { 5.0f, "cut" } };
     run.sortEvents();
     EXPECT_EQ(run.events.front().name, "cut");
     EXPECT_FALSE(run.empty());
     EXPECT_FALSE(run.changesPose()); // an event is not a change to the pose
-    kke::AnimEdits back;
+    khy::AnimEdits back;
     ASSERT_TRUE(back.fromJson(e.toJson()));
     EXPECT_TRUE(back == e);
     ASSERT_EQ(back.clip("Run")->events.size(), 3u);
     EXPECT_EQ(back.clip("Run")->events[1].name, "footstep_l");
     // A nameless event in the file is skipped.
-    kke::AnimEdits odd;
+    khy::AnimEdits odd;
     ASSERT_TRUE(odd.fromJson(R"({"clips":{"Run":{"events":[{"frame":3,"name":""},{"frame":-2,"name":"x"}]}}})"));
     ASSERT_EQ(odd.clip("Run")->events.size(), 1u);
     EXPECT_EQ(odd.clip("Run")->events[0].frame, 0.0f);
 
-    kke::ModelData m = rig();
+    khy::ModelData m = rig();
     m.animations.push_back(clip("Run", 61, still)); // 2 s at 30 a second
-    kke::AnimationSet set(m);
+    khy::AnimationSet set(m);
     run.trimStart = 10.0f; // plays frames 10..60: "cut" at 5 is trimmed away
-    kke::applyAnimEdits(set, m, e);
-    const kke::ClipLayer* layer = set.clipLayer(0);
+    khy::applyAnimEdits(set, m, e);
+    const khy::ClipLayer* layer = set.clipLayer(0);
     ASSERT_NE(layer, nullptr);
     ASSERT_EQ(layer->events.size(), 2u);
     EXPECT_NEAR(layer->events[0].at, 5.0f / 50.0f, 1e-4f);
     EXPECT_NEAR(layer->events[1].at, 35.0f / 50.0f, 1e-4f);
 
-    kke::AnimPlayer player(set);
+    khy::AnimPlayer player(set);
     ASSERT_NE(player.play(0), nullptr);
     std::vector<std::string> heard;
     for (int i = 0; i < 100; ++i) { // 2 s: once round the trimmed clip (50 frames, 1.67 s) and a bit
         player.update(1.0f / 50.0f);
-        for (const kke::AnimPlayer::Fired& f : player.events())
+        for (const khy::AnimPlayer::Fired& f : player.events())
             if (!f.end) heard.push_back(f.name);
     }
     ASSERT_GE(heard.size(), 3u);

@@ -1,20 +1,20 @@
-// kke_server's scripts role (issue #43, docs/SERVER_HOSTING.md "Scripts"):
+// khy_server's scripts role (issue #43, docs/SERVER_HOSTING.md "Scripts"):
 // sv_ scripts run headless, what they spawn reaches every client, and
 // net.send works both ways, over a loopback network.
 
-#include "kke/RigidWorld.h"
-#include "kke/Steps.h"
-#include "kke/ScriptBreakables.h"
-#include "kke/ScriptCalls.h"
-#include "kke/ScriptStore.h"
-#include "kke/ScriptTables.h"
-#include "kke/ScriptVM.h"
-#include "kke/net/NetSession.h"
-#include "kke/net/ScriptSpawns.h"
-#include "kke/net/SecureTransport.h"
-#include "kke/net/Transport.h"
-#include "kke/server/DedicatedServer.h"
-#include "kke/server/ServerScripts.h"
+#include "khy/RigidWorld.h"
+#include "khy/Steps.h"
+#include "khy/ScriptBreakables.h"
+#include "khy/ScriptCalls.h"
+#include "khy/ScriptStore.h"
+#include "khy/ScriptTables.h"
+#include "khy/ScriptVM.h"
+#include "khy/net/NetSession.h"
+#include "khy/net/ScriptSpawns.h"
+#include "khy/net/SecureTransport.h"
+#include "khy/net/Transport.h"
+#include "khy/server/DedicatedServer.h"
+#include "khy/server/ServerScripts.h"
 
 #include <gtest/gtest.h>
 
@@ -26,13 +26,13 @@
 #include <map>
 #include "TestOptional.h"
 
-using namespace kke::server;
-using namespace kke::net;
+using namespace khy::server;
+using namespace khy::net;
 
 namespace {
 
 std::string tempDir(const char* name) {
-    const auto dir = std::filesystem::temp_directory_path() / ("kke_scripts_test_" + std::string(name));
+    const auto dir = std::filesystem::temp_directory_path() / ("khy_scripts_test_" + std::string(name));
     std::filesystem::remove_all(dir);
     std::filesystem::create_directories(dir);
     return dir.string();
@@ -80,7 +80,7 @@ struct Game {
         EXPECT_TRUE(client->connect("localhost", server->config().port, name, ""));
     }
     void run(double seconds) {
-        for ([[maybe_unused]] const double t : kke::stepsBelow<double>(0, seconds, 1.0 / 60.0)) {
+        for ([[maybe_unused]] const double t : khy::stepsBelow<double>(0, seconds, 1.0 / 60.0)) {
             now += 1.0 / 60.0;
             net.advance(1.0 / 60.0);
             server->update(now);
@@ -143,7 +143,7 @@ TEST(ServerScripts, MissingFolderRefusesToStart) {
     EXPECT_NE(errors.front().find("no folder"), std::string::npos);
 }
 
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
 TEST(ServerScripts, SpawnsReachPlayersAndMoveInSnapshots) {
     const std::string dir = tempDir("spawns");
     ServerConfig c = scriptsConfig(dir);
@@ -166,9 +166,9 @@ TEST(ServerScripts, SpawnsReachPlayersAndMoveInSnapshots) {
     ASSERT_EQ(g.spawns.size(), 2u); // the floor and the crate
     uint16_t crate = 0;
     for (const auto& [id, m] : g.spawns) {
-        EXPECT_EQ(m.kind, kke::script_net::kSpawnBody);
-        const auto b = kke::script_net::decodeBody(m.desc);
-        KKE_ASSERT_HAS_VALUE(b);
+        EXPECT_EQ(m.kind, khy::script_net::kSpawnBody);
+        const auto b = khy::script_net::decodeBody(m.desc);
+        KHY_ASSERT_HAS_VALUE(b);
         if (!b->isStatic) crate = id;
     }
     ASSERT_NE(crate, 0);
@@ -203,8 +203,8 @@ TEST(ServerScripts, ATurnedBoxCollidesTurned) {
     uint16_t crate = 0;
     int turned = 0;
     for (const auto& [id, m] : g.spawns) {
-        const auto b = kke::script_net::decodeBody(m.desc);
-        KKE_ASSERT_HAS_VALUE(b);
+        const auto b = khy::script_net::decodeBody(m.desc);
+        KHY_ASSERT_HAS_VALUE(b);
         if (!b->isStatic) crate = id;
         const glm::quat want = glm::angleAxis(glm::radians(45.0f), glm::vec3(0, 1, 0));
         turned += std::abs(glm::dot(b->rotation, want)) > 0.9999f;
@@ -249,8 +249,8 @@ TEST(ServerScripts, SetPositionPutsABodyThereStandingStill) {
     EXPECT_NE(refused.find("false"), std::string::npos) << refused;
     uint16_t crate = 0;
     for (const auto& [id, m] : g.spawns) {
-        const auto b = kke::script_net::decodeBody(m.desc);
-        KKE_ASSERT_HAS_VALUE(b);
+        const auto b = khy::script_net::decodeBody(m.desc);
+        KHY_ASSERT_HAS_VALUE(b);
         if (!b->isStatic) crate = id;
     }
     ASSERT_NE(crate, 0);
@@ -289,9 +289,9 @@ TEST(ServerScripts, CapsulesWedgesAndHullsCollideAsTheirShapes) {
     int wedges = 0, turned = 0;
     const glm::quat yaw45 = glm::angleAxis(glm::radians(45.0f), glm::vec3(0, 1, 0));
     for (const auto& [id, m] : g.spawns) {
-        const auto b = kke::script_net::decodeBody(m.desc);
-        KKE_ASSERT_HAS_VALUE(b);
-        using Shape = kke::script_net::BodySpawn::Shape;
+        const auto b = khy::script_net::decodeBody(m.desc);
+        KHY_ASSERT_HAS_VALUE(b);
+        using Shape = khy::script_net::BodySpawn::Shape;
         if (b->shape == Shape::Hull && b->isStatic) wedges += b->points.size() == 6;
         if (b->shape == Shape::Box && !b->isStatic) slider = id;
         if (b->shape == Shape::Capsule) {
@@ -335,8 +335,8 @@ TEST(ServerScripts, CollisionLayersAreSentToPlayers) {
     EXPECT_TRUE(g.warnings.empty()) << g.warnings.front();
     uint16_t ghost = 0, solid = 0;
     for (const auto& [id, m] : g.spawns) {
-        const auto b = kke::script_net::decodeBody(m.desc);
-        KKE_ASSERT_HAS_VALUE(b);
+        const auto b = khy::script_net::decodeBody(m.desc);
+        KHY_ASSERT_HAS_VALUE(b);
         if (b->isStatic) {
             EXPECT_EQ(b->layers, 1u);
             EXPECT_EQ(b->collidesWith, ~0u);
@@ -373,18 +373,18 @@ TEST(ServerScripts, BreakablesBreakOnTheServerAndPlayersFollow) {
     EXPECT_TRUE(g.logged("broke 1 into"));
     uint16_t paneNet = 0;
     for (const auto& [id, m] : g.spawns)
-        if (m.kind == kke::script_net::kSpawnRigidBox) paneNet = id;
+        if (m.kind == khy::script_net::kSpawnRigidBox) paneNet = id;
     ASSERT_NE(paneNet, 0);
     ASSERT_FALSE(g.breaks.empty());
     // The player's game builds the same pane and follows the server's bonds.
-    kke::RigidWorld w;
-    kke::ScriptBreakables mine(w);
-    const auto desc = kke::script_net::decodeRigidBox(g.spawns.at(paneNet).desc);
-    KKE_ASSERT_HAS_VALUE(desc);
+    khy::RigidWorld w;
+    khy::ScriptBreakables mine(w);
+    const auto desc = khy::script_net::decodeRigidBox(g.spawns.at(paneNet).desc);
+    KHY_ASSERT_HAS_VALUE(desc);
     const uint32_t copy = mine.make(*desc, "(host)");
     ASSERT_NE(copy, 0u);
     mine.rigid().setBreakableFollower(copy, true);
-    kke::RigidBreakables& server = g.server->scripts()->breakables()->rigid();
+    khy::RigidBreakables& server = g.server->scripts()->breakables()->rigid();
     for (const BreakMsg& m : g.breaks) {
         EXPECT_EQ(m.id, paneNet);
         ASSERT_EQ(m.seed, mine.rigid().breakableSeed(copy));
@@ -434,7 +434,7 @@ TEST(ServerScripts, TheWorldIsSavedAndComesBackAfterARestart) {
     EXPECT_TRUE(g.logged("restored body sv_level.lua#4")) << "the play-time box: floor #0, crate #1, pane #2, ball #3, box #4";
     EXPECT_TRUE(g.logged("restored body sv_level.lua#3")); // the ball, where it rolled
     EXPECT_EQ(g.server->scripts()->restoredCount(), 5u);
-    g.server->command("lua kke.log('crate y', physics.position(shared.crate).y)");
+    g.server->command("lua khy.log('crate y', physics.position(shared.crate).y)");
     float y = 99.0f;
     for (const std::string& l : g.logs)
         if (l.find("crate y") != std::string::npos) y = std::stof(l.substr(l.find("crate y") + 8));
@@ -506,7 +506,7 @@ TEST(ServerScripts, PlayersPushWhatScriptsSpawn) {
         g.run(1.0 / 60.0);
     }
     g.run(0.5);
-    g.server->command("lua kke.log('ball x', shared.x)");
+    g.server->command("lua khy.log('ball x', shared.x)");
     bool pushed = false;
     for (const std::string& l : g.logs)
         if (l.find("ball x") != std::string::npos) pushed = std::stof(l.substr(l.find("ball x") + 7)) > 0.3f;
@@ -534,16 +534,16 @@ TEST(ServerScripts, NetMessagesBothWaysAndServerScores) {
     g.run(0.3);
     std::vector<uint8_t> encoded;
     for (const GameEventMsg& e : g.events)
-        if (e.kind == kke::script_net::kScriptEvent && e.payload.size() > 9 && std::string(e.payload.begin(), e.payload.begin() + 8) == "selftest")
+        if (e.kind == khy::script_net::kScriptEvent && e.payload.size() > 9 && std::string(e.payload.begin(), e.payload.begin() + 8) == "selftest")
             encoded.assign(e.payload.begin() + 9, e.payload.end());
     ASSERT_FALSE(encoded.empty()) << "the server's net.send should reach the player";
     g.events.clear();
 
-    g.client->sendEvent(kke::script_net::kScriptEvent, scriptMessage("finished", std::string(encoded.begin(), encoded.end())));
+    g.client->sendEvent(khy::script_net::kScriptEvent, scriptMessage("finished", std::string(encoded.begin(), encoded.end())));
     g.run(0.5);
     bool rank = false, said = false;
     for (const GameEventMsg& e : g.events) {
-        if (e.kind == kke::script_net::kScriptEvent && std::string(e.payload.begin(), e.payload.begin() + 4) == "rank") rank = true;
+        if (e.kind == khy::script_net::kScriptEvent && std::string(e.payload.begin(), e.payload.begin() + 4) == "rank") rank = true;
         if (e.kind == kEventServerMessage && std::string(e.payload.begin(), e.payload.end()) == "someone finished") said = true;
     }
     EXPECT_TRUE(rank);
@@ -564,7 +564,7 @@ TEST(ServerScripts, BrokenAndRunawayScriptsDontStopTheServer) {
     Game g(c);
     g.run(0.5);
     EXPECT_GE(g.warnings.size(), 2u); // the syntax error and the stopped loop
-    g.server->command("lua kke.log('alive', shared.alive > 10)");
+    g.server->command("lua khy.log('alive', shared.alive > 10)");
     EXPECT_TRUE(g.logged("alive true"));
     const std::string list = g.server->command("scripts");
     EXPECT_NE(list.find("sv_b_loop.lua  STOPPED"), std::string::npos) << list;
@@ -591,25 +591,25 @@ TEST(ServerScripts, SaveInTheServersStoreAcrossRestarts) {
     EXPECT_TRUE(again.server->store()->get("lua.racer", "world.day").has_value()); // the game's own collection
 }
 
-// net.call / net.handle (kke/ScriptCalls.h): a player's script asks, the
+// net.call / net.handle (khy/ScriptCalls.h): a player's script asks, the
 // server's answers, refuses or fails, and a failed handler leaves nothing
 // behind (docs/SCRIPTING.md "Calls").
 namespace {
 
 // A player's side of it: a ScriptVM with net.call over the game's client.
 struct Caller {
-    kke::ScriptVM vm;
-    std::unique_ptr<kke::ScriptCalls> calls;
-    std::unique_ptr<kke::ScriptTables> tables;
+    khy::ScriptVM vm;
+    std::unique_ptr<khy::ScriptCalls> calls;
+    std::unique_ptr<khy::ScriptTables> tables;
     std::vector<std::string> printed;
     Game& g;
     explicit Caller(Game& game) : g(game) {
         vm.printSink = [this](const std::string&, const std::string& text) { printed.push_back(text); };
-        calls = std::make_unique<kke::ScriptCalls>(vm, kke::ScriptCalls::Link{
+        calls = std::make_unique<khy::ScriptCalls>(vm, khy::ScriptCalls::Link{
             [] { return false; },
             [this](const std::vector<uint8_t>& bytes) {
                 if (!g.client || g.client->status() != NetClient::Status::Connected) return false;
-                g.client->sendEvent(kke::script_net::kScriptCall, bytes);
+                g.client->sendEvent(khy::script_net::kScriptCall, bytes);
                 return true;
             },
             {},
@@ -617,7 +617,7 @@ struct Caller {
             {},
         });
         calls->bind();
-        tables = std::make_unique<kke::ScriptTables>(vm, kke::ScriptTables::Link{
+        tables = std::make_unique<khy::ScriptTables>(vm, khy::ScriptTables::Link{
             [] { return false; },
             [this] { return g.client && g.client->status() == NetClient::Status::Connected; },
             [this](uint16_t kind, const std::vector<uint8_t>& bytes) { g.client->sendEvent(kind, bytes); },
@@ -630,13 +630,13 @@ struct Caller {
         tables.reset();
     }
     void run(double seconds) {
-        for ([[maybe_unused]] const double t : kke::stepsBelow<double>(0, seconds, 1.0 / 60.0)) {
+        for ([[maybe_unused]] const double t : khy::stepsBelow<double>(0, seconds, 1.0 / 60.0)) {
             g.run(1.0 / 60.0);
             for (const GameEventMsg& e : g.events) {
-                if (e.kind == kke::script_net::kScriptReply) calls->replyReceived(e.payload);
-                if (e.kind == kke::net::kTableRows) tables->received(e.kind, 0, e.payload);
+                if (e.kind == khy::script_net::kScriptReply) calls->replyReceived(e.payload);
+                if (e.kind == khy::net::kTableRows) tables->received(e.kind, 0, e.payload);
             }
-            std::erase_if(g.events, [](const GameEventMsg& e) { return e.kind == kke::script_net::kScriptReply || e.kind == kke::net::kTableRows; });
+            std::erase_if(g.events, [](const GameEventMsg& e) { return e.kind == khy::script_net::kScriptReply || e.kind == khy::net::kTableRows; });
             calls->update(g.now);
             tables->update();
         }
@@ -699,7 +699,7 @@ TEST(ServerScripts, ARefusedCallUndoesWhatItDid) {
     Caller p(g);
     p.run(0.5);
     const size_t spawnsBefore = g.spawns.size();
-    const std::string collection = kke::ScriptStore::collectionFor(g.server->config().game);
+    const std::string collection = khy::ScriptStore::collectionFor(g.server->config().game);
     ASSERT_TRUE(p.vm.runString(R"lua(net.call("try", { court = 3 }, function(ok, why) print("try", ok, why) end))lua", "player"));
     p.run(0.5);
     EXPECT_TRUE(p.said("try\tfalse\tchanged my mind"));
@@ -708,7 +708,7 @@ TEST(ServerScripts, ARefusedCallUndoesWhatItDid) {
     EXPECT_TRUE(g.server->leaderboards().top("wins", 1).empty());
     EXPECT_FALSE(g.server->store()->get(collection, "court").has_value());
     for (const GameEventMsg& e : g.events)
-        EXPECT_FALSE(e.kind == kke::script_net::kScriptEvent && std::string(e.payload.begin(), e.payload.begin() + 10) == "made_a_box");
+        EXPECT_FALSE(e.kind == khy::script_net::kScriptEvent && std::string(e.payload.begin(), e.payload.begin() + 10) == "made_a_box");
 
     // The same call kept: all of it happens.
     ASSERT_TRUE(p.vm.runString(R"lua(net.call("try", { court = 4, keep = true }, function(ok) print("kept", ok) end))lua", "player"));
@@ -720,7 +720,7 @@ TEST(ServerScripts, ARefusedCallUndoesWhatItDid) {
     EXPECT_TRUE(g.server->store()->get(collection, "court").has_value());
     bool sent = false;
     for (const GameEventMsg& e : g.events)
-        sent |= e.kind == kke::script_net::kScriptEvent && e.payload.size() >= 10 && std::string(e.payload.begin(), e.payload.begin() + 10) == "made_a_box";
+        sent |= e.kind == khy::script_net::kScriptEvent && e.payload.size() >= 10 && std::string(e.payload.begin(), e.payload.begin() + 10) == "made_a_box";
     EXPECT_TRUE(sent);
 }
 
@@ -749,15 +749,15 @@ TEST(ServerScripts, CallsWithoutAnAnswerStillEnd) {
 }
 
 TEST(ScriptCalls, DamagedBytesAreRefused) {
-    using kke::ScriptCalls;
+    using khy::ScriptCalls;
     const auto call = ScriptCalls::encodeCall({ 7, "join", "x" });
     const auto back = ScriptCalls::decodeCall(call);
-    KKE_ASSERT_HAS_VALUE(back);
+    KHY_ASSERT_HAS_VALUE(back);
     EXPECT_EQ(back->id, 7u);
     EXPECT_EQ(back->name, "join");
     EXPECT_EQ(back->value, "x");
     const auto reply = ScriptCalls::decodeReply(ScriptCalls::encodeReply({ 9, ScriptCalls::Status::Refused, "y" }));
-    KKE_ASSERT_HAS_VALUE(reply);
+    KHY_ASSERT_HAS_VALUE(reply);
     EXPECT_EQ(reply->status, ScriptCalls::Status::Refused);
     EXPECT_FALSE(ScriptCalls::decodeCall({ 1, 0, 0, 0 }).has_value());          // no name
     EXPECT_FALSE(ScriptCalls::decodeCall({ 1, 0, 0, 0, 0, 1 }).has_value());    // an empty name
@@ -772,7 +772,7 @@ TEST(ScriptCalls, DamagedBytesAreRefused) {
     EXPECT_FALSE(ScriptCalls::decodeCall(longName).has_value());
 }
 
-// net.table / net.watch (kke/ScriptTables.h): the server's rows reach a
+// net.table / net.watch (khy/ScriptTables.h): the server's rows reach a
 // player's script, filtered, then only as they change; a refused call's
 // changes never show.
 TEST(ServerScripts, ScriptsPutPlayersOnCourtsAndMakeSpectatorsGhosts) {
@@ -891,7 +891,7 @@ TEST(SharedLeaderboard, GameServersPostToOneBoardAndPlayersSeeIt) {
     auto bad = game("arena-x", 6303, "not-the-key", "server.score('laps', 'Cheater', 9999)");
     double now = 0;
     auto run = [&](double seconds) {
-        for ([[maybe_unused]] const double t : kke::stepsBelow<double>(0, seconds, 1.0 / 60.0)) {
+        for ([[maybe_unused]] const double t : khy::stepsBelow<double>(0, seconds, 1.0 / 60.0)) {
             now += 1.0 / 60.0;
             net.advance(1.0 / 60.0);
             boards.update(now);
@@ -955,7 +955,7 @@ TEST(ServerScripts, CookbookArenaRecipe) {
     const std::string dir = tempDir("arena_recipe");
     ServerConfig c = scriptsConfig(dir);
     c.name = "The Pit";
-    std::filesystem::copy_file(std::string(KKE_SOURCE_DIR) + "/docs/cookbook/recipes/arena_server/sv_arena.lua", c.scripts + "/sv_arena.lua");
+    std::filesystem::copy_file(std::string(KHY_SOURCE_DIR) + "/docs/cookbook/recipes/arena_server/sv_arena.lua", c.scripts + "/sv_arena.lua");
     Game g(c);
     g.join("Runner");
     g.run(0.5);
@@ -987,7 +987,7 @@ TEST(ServerScripts, CookbookArenaRecipe) {
     EXPECT_NE(g.client->statusText().find("too many hits a second"), std::string::npos) << g.client->statusText();
 }
 
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
 // character.* on a server (task 234): a script spawns a walker, steers it with character.move and reads where it is. A wall stops it,
 // a gate (a body the script removes) stops it until it is gone.
 TEST(ServerScripts, AScriptWalksACharacterAroundAWallAndThroughAGate) {
@@ -1066,15 +1066,15 @@ TEST(ServerScripts, ABodyChangesColourAndSizeForEveryPlayer) {
     EXPECT_TRUE(g.logged("BALL\tfalse\ttrue"));
     bool sawBox = false, sawBall = false;
     for (const auto& [id, m] : g.spawns) {
-        const auto b = kke::script_net::decodeBody(m.desc);
-        KKE_ASSERT_HAS_VALUE(b);
+        const auto b = khy::script_net::decodeBody(m.desc);
+        KHY_ASSERT_HAS_VALUE(b);
         if (b->isStatic) continue;
-        if (b->shape == kke::script_net::BodySpawn::Shape::Box) {
+        if (b->shape == khy::script_net::BodySpawn::Shape::Box) {
             sawBox = true;
             EXPECT_NEAR(b->color.g, 1.0f, 0.01f);
             EXPECT_NEAR(b->color.r, 0.0f, 0.01f);
             EXPECT_NEAR(b->halfExtents.y, 1.5f, 0.01f);
-        } else if (b->shape == kke::script_net::BodySpawn::Shape::Sphere) {
+        } else if (b->shape == khy::script_net::BodySpawn::Shape::Sphere) {
             sawBall = true;
             EXPECT_NEAR(b->radius, 1.25f, 0.01f);
             EXPECT_NEAR(b->color.b, 1.0f, 0.01f);
@@ -1088,8 +1088,8 @@ TEST(ServerScripts, ABodyChangesColourAndSizeForEveryPlayer) {
     g.run(1.0);
     bool lateBox = false;
     for (const auto& [id, m] : g.spawns) {
-        const auto b = kke::script_net::decodeBody(m.desc);
-        if (b && !b->isStatic && b->shape == kke::script_net::BodySpawn::Shape::Box) lateBox = std::abs(b->halfExtents.y - 1.5f) < 0.01f && b->color.g > 0.99f;
+        const auto b = khy::script_net::decodeBody(m.desc);
+        if (b && !b->isStatic && b->shape == khy::script_net::BodySpawn::Shape::Box) lateBox = std::abs(b->halfExtents.y - 1.5f) < 0.01f && b->color.g > 0.99f;
     }
     EXPECT_TRUE(lateBox);
 }

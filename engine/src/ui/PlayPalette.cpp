@@ -1,15 +1,15 @@
-#include "kke/ui/PlayPalette.h"
-#include "kke/modules/UiModule.h"
+#include "khy/ui/PlayPalette.h"
+#include "khy/modules/UiModule.h"
 
-#include "kke/Log.h"
-#include "kke/RmlTextSafety.h"
+#include "khy/Log.h"
+#include "khy/RmlTextSafety.h"
 
 
 #include <string>
 #include <utility>
 #include <vector>
 
-namespace kke::ui {
+namespace khy::ui {
 
 namespace {
 
@@ -61,7 +61,7 @@ div { display: block; }
 <body><div id="sayrow"><div id="say" class="bubble empty"></div></div><div id="scorerow"><div id="score" class="bubble empty"></div></div><div id="row"><div id="bar"><div id="hint"></div><div id="cells"></div></div></div></body>
 </rml>)RML";
 
-std::string esc(const std::string& s) { return kke::escapeRmlText(s); }
+std::string esc(const std::string& s) { return khy::escapeRmlText(s); }
 
 // More pictures than this and they are drawn smaller (#bar.compact).
 constexpr size_t kRoomyCells = 12;
@@ -79,12 +79,12 @@ PlayPalette::PlayPalette() = default;
 
 PlayPalette::~PlayPalette() { detach(); }
 
-void PlayPalette::attach(kke::UiModule& ui) {
+void PlayPalette::attach(khy::UiModule& ui) {
     m_ui = &ui;
     if (m_doc) return;
     m_doc = ui.loadText(kDocument, "play-palette");
     if (!m_doc) {
-        kke::log::get("Sandbox")->warn("the Play palette's document didn't load");
+        khy::log::get("Sandbox")->warn("the Play palette's document didn't load");
         return;
     }
     // On the press (left button), not the release: a picture can be dragged out into the world.
@@ -159,4 +159,4 @@ std::vector<glm::vec2> PlayPalette::cellCentres() const {
     return out;
 }
 
-} // namespace kke::ui
+} // namespace khy::ui

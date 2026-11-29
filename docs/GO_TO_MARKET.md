@@ -23,7 +23,7 @@ What no free engine gives you in one package today:
 
 | Differentiator | Evidence we already have |
 |---|---|
-| Real deformable and breaking physics (AMD FEMFX: plastic dents, Voronoi fracture, melting, liquids, buoyancy) | physics_demo, melt_demo, sea_demo, kke_demo breaking yard |
+| Real deformable and breaking physics (AMD FEMFX: plastic dents, Voronoi fracture, melting, liquids, buoyancy) | physics_demo, melt_demo, sea_demo, khy_demo breaking yard |
 | Runs on a 1-core, 2 GB machine with no GPU (software Vulkan) | Stress test + physics benchmark numbers (PERFORMANCE_NOTES.md, audit 2026-09-26) |
 | Garry's Mod-style Lua scripting with hot reload | `ScriptVM` / `ScriptModule` (SCRIPTING.md) |
 | Accessibility built in (sound visualiser, captions, left-handed mirror, any controller incl. HOSAS and Steam Controller gyro) | AUDIO.md, INPUT.md |
@@ -100,7 +100,7 @@ tone differ a lot); **Kees** posts from Kees's own accounts and answers comments
 
 | Day | Where | What |
 |---|---|---|
-| Mon | YouTube + itch.io | 60-90 s trailer (destruction first, then "runs on 1 core", then Lua, then "free and open"). itch.io page with kke_demo as a free download and a "name your own price" option |
+| Mon | YouTube + itch.io | 60-90 s trailer (destruction first, then "runs on 1 core", then Lua, then "free and open"). itch.io page with khy_demo as a free download and a "name your own price" option |
 | Tue | Reddit: r/gamedev (follow its self-promotion rules), r/cpp, r/vulkan, r/opensource | Tech-first posts with GIFs; r/cpp and r/vulkan get the architecture story |
 | Wed | Hacker News "Show HN" | Short, honest, AI disclosure up front, link to repo + docs |
 | Thu | Bluesky, Mastodon (#gamedev, #indiedev, #screenshotsaturday), gamedev.net forums, IndieDB | GIF threads |

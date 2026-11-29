@@ -1,5 +1,5 @@
-#include "kke/Prefab.h"
-#include "kke/Isolation.h"
+#include "khy/Prefab.h"
+#include "khy/Isolation.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <nlohmann/json.hpp>
@@ -12,7 +12,7 @@
 #include <sstream>
 #include <system_error>
 
-namespace kke::prefab {
+namespace khy::prefab {
 
 namespace {
 constexpr const char* kKindNames[] = { "light", "effect", "sound", "model", "socket", "origin", "prefab" };
@@ -441,10 +441,10 @@ std::vector<std::string> Library::names() const {
 
 bool Library::save(const Prefab& prefab, std::string* error) {
     std::error_code ec;
-    kke::isolation::makeFolders(m_folder, ec);
+    khy::isolation::makeFolders(m_folder, ec);
     const std::filesystem::path file = fileOf(prefab.name);
     {
-        kke::isolation::ofstream out(file, std::ios::binary | std::ios::trunc);
+        khy::isolation::ofstream out(file, std::ios::binary | std::ios::trunc);
         out << toJson(prefab);
         if (!out) {
             if (error) *error = "could not write " + file.string();
@@ -492,4 +492,4 @@ Prefab withPlayerControl(Prefab p, bool sceneHasFollowCamera, bool* addedCamera)
     return p;
 }
 
-} // namespace kke::prefab
+} // namespace khy::prefab

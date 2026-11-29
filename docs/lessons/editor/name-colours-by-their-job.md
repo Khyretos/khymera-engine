@@ -22,4 +22,4 @@ on a near-white panel, found in the first picture and fixed with a line around f
 Numbers for what can be measured, a picture for the rest.
 
 Try it: change a theme's Muted colour to a pale one in `kLooks`, run
-`kke_tests --gtest_filter='EditorUi.*'`, and two tests fail naming the theme.
+`khy_tests --gtest_filter='EditorUi.*'`, and two tests fail naming the theme.

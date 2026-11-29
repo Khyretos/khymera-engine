@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- The profiler (kke/Profiler.h, docs/PROFILING.md). Read where the frame's time goes (CPU by
+--- The profiler (khy/Profiler.h, docs/PROFILING.md). Read where the frame's time goes (CPU by
 --- module, GPU by pass, averages over the last 120 frames, in milliseconds), mark your own script's
 --- zones, and record a trace that Perfetto (ui.perfetto.dev) opens. At 60 fps a frame has 16.7 ms.
 profile = {}

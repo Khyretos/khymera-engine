@@ -1,16 +1,16 @@
 // Procedural animation demo: creatures walking without clips, looking at
 // you and reacting to hits (see ProceduralDemoModule.h and README.md).
-#include "kke/Application.h"
-#include "kke/modules/AudioModule.h"
-#include "kke/modules/DemoPanelModule.h"
-#include "kke/modules/GameShellModule.h"
-#include "kke/modules/DemoControlsModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/OrbitCameraModule.h"
-#include "kke/modules/RigidBodyModule.h"
-#include "kke/modules/SettingsModule.h"
-#include "kke/modules/StatsModule.h"
-#include "kke/modules/UiModule.h"
+#include "khy/Application.h"
+#include "khy/modules/AudioModule.h"
+#include "khy/modules/DemoPanelModule.h"
+#include "khy/modules/GameShellModule.h"
+#include "khy/modules/DemoControlsModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/OrbitCameraModule.h"
+#include "khy/modules/RigidBodyModule.h"
+#include "khy/modules/SettingsModule.h"
+#include "khy/modules/StatsModule.h"
+#include "khy/modules/UiModule.h"
 
 #include "ProceduralDemoModule.h"
 
@@ -18,31 +18,31 @@
 
 int main() {
     try {
-        kke::Application app("Procedural Animation", 1280, 720);
+        khy::Application app("Procedural Animation", 1280, 720);
         // A fresh morning for the creatures to walk in (assets/moods/morning.yaml).
         app.setMood("morning");
 
-        app.addModule<kke::SettingsModule>("settings.json");
-        app.addModule<kke::RigidBodyModule>();
+        app.addModule<khy::SettingsModule>("settings.json");
+        app.addModule<khy::RigidBodyModule>();
         // Controls are actions (mouse, keyboard or controller, rebindable);
-        // the panel is RmlUi (kke::DemoPanelModule). A controller aims with
+        // the panel is RmlUi (khy::DemoPanelModule). A controller aims with
         // the crosshair: the left stick moves the view, the right one turns it.
-        app.addModule<kke::InputModule>("procedural_demo_input.json");
-        // The controls every demo shares, and the bar at the bottom that shows them (kke/DemoControls.h).
-        app.addModule<kke::DemoControlsModule>();
-        app.addModule<kke::UiModule>();
+        app.addModule<khy::InputModule>("procedural_demo_input.json");
+        // The controls every demo shares, and the bar at the bottom that shows them (khy/DemoControls.h).
+        app.addModule<khy::DemoControlsModule>();
+        app.addModule<khy::UiModule>();
         // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).
-        app.addModule<kke::GameShellModule>("Procedural Animation", "Gaits, looking around, reaching and ragdolls");
+        app.addModule<khy::GameShellModule>("Procedural Animation", "Gaits, looking around, reaching and ragdolls");
         // Plays the mood's ambience loop (BUG-086).
-        app.addModule<kke::AudioModule>().setUiVisible(false);
-        auto& camera = app.addModule<kke::OrbitCameraModule>(6.5f, -0.4f, -0.6f, glm::vec3(0.5f, 0.3f, 0.0f));
-        // camera: WASD / left stick move it, right stick or right-drag turns it (kke::DemoControlsModule).
+        app.addModule<khy::AudioModule>().setUiVisible(false);
+        auto& camera = app.addModule<khy::OrbitCameraModule>(6.5f, -0.4f, -0.6f, glm::vec3(0.5f, 0.3f, 0.0f));
+        // camera: WASD / left stick move it, right stick or right-drag turns it (khy::DemoControlsModule).
         camera.setPadPan(true);
         app.addModule<procedural_demo::ProceduralDemoModule>();
-        auto& panel = app.addModule<kke::DemoPanelModule>("Procedural animation");
+        auto& panel = app.addModule<khy::DemoPanelModule>("Procedural animation");
         panel.setPadCrosshair(true);
-        panel.setState(kke::DemoPanelModule::State::Collapsed); // the tour's card speaks first; F3 opens it
-        app.addModule<kke::StatsModule>().setUiVisible(false);
+        panel.setState(khy::DemoPanelModule::State::Collapsed); // the tour's card speaks first; F3 opens it
+        app.addModule<khy::StatsModule>().setUiVisible(false);
         app.run();
     } catch (const std::exception& e) {
         std::cerr << "Fatal error: " << e.what() << '\n';

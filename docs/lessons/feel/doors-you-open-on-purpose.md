@@ -9,7 +9,7 @@ tasks: [210]
 tags: [doors, interaction, stealth, noise, speech bubble]
 what: Opening a door is a deliberate act - the hand reaches the handle, the stick pushes or pulls - and a locked door tells you it is locked by not moving.
 why: "Kees: you need to actually feel out the door. A door that swings open on a button press feels like a menu, not a place."
-how: kke/Door.h - hold interact (the hand goes to the handle), stick towards the door pushes, away pulls; locked doors budge a degree and the bubble says why after 0.5 s; rusty doors burst open when run into at 3 m/s (a run); every creak, rattle and bash is noise for kke/Hearing.h.
+how: khy/Door.h - hold interact (the hand goes to the handle), stick towards the door pushes, away pulls; locked doors budge a degree and the bubble says why after 0.5 s; rusty doors burst open when run into at 3 m/s (a run); every creak, rattle and bash is noise for khy/Hearing.h.
 purpose: Doors in any game that feel physical, and that make stealth (noise through open ways) possible.
 settings:
   - name: reach
@@ -43,7 +43,7 @@ running into it, loudly, and the noise should alert enemies only through open wa
 
 ## The fix
 
-`engine/include/kke/Door.h`, `engine/src/Door.cpp` (the logic), Lua `door.*` and `hearing.*`
+`engine/include/khy/Door.h`, `engine/src/Door.cpp` (the logic), Lua `door.*` and `hearing.*`
 (`engine/src/ScriptHearing.cpp`), the dungeon demo's `scripts/rule_book.lua` (the leaf turns about its
 hinge, the collider goes when passable, the bubble follows the head, noises go to the foes and guard).
 

@@ -30,7 +30,7 @@ dynamic bodies. `demos/dungeon_demo/scripts/sparring.lua`: `player.crouch(false)
 
 ## How to check it
 
-`KKE_OPTION_SPAR=auto ./kke demo dungeon`: the player stays on its feet through the whole fight;
+`KHY_OPTION_SPAR=auto ./khy demo dungeon`: the player stays on its feet through the whole fight;
 `player.gesture().crawl` stays 0. Low roofs in the level (the walk demo's crawl passage) still crouch and crawl the player.
 
 ## Lesson

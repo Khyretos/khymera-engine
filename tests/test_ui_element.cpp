@@ -1,7 +1,7 @@
-// The engine's UI handles (kke/ui/Element.h, task 221) on the RmlUi backend: what every module and the editor's UI tab rely on,
+// The engine's UI handles (khy/ui/Element.h, task 221) on the RmlUi backend: what every module and the editor's UI tab rely on,
 // run against a real RmlUi layout. A new UI backend passes these the same way (docs/BACKENDS.md "Write a UI backend").
 
-#include "kke/ui/Element.h"
+#include "khy/ui/Element.h"
 #include "backends/rmlui/RmlBackend.h"
 
 #include <RmlUi/Core.h>
@@ -10,10 +10,10 @@
 #include <filesystem>
 #include <string>
 
-using kke::ui::Area;
-using kke::ui::Document;
-using kke::ui::Element;
-using kke::ui::ElementEvent;
+using khy::ui::Area;
+using khy::ui::Document;
+using khy::ui::Element;
+using khy::ui::ElementEvent;
 
 namespace {
 
@@ -52,13 +52,13 @@ protected:
         Rml::SetRenderInterface(&s_renderer);
         Rml::SetSystemInterface(&s_system);
         ASSERT_TRUE(Rml::Initialise());
-        kke::ui::rml::registerElements();
-        const std::filesystem::path font = std::filesystem::path(KKE_SOURCE_DIR "/assets/fonts") / "NotoSans-Regular.ttf";
+        khy::ui::rml::registerElements();
+        const std::filesystem::path font = std::filesystem::path(KHY_SOURCE_DIR "/assets/fonts") / "NotoSans-Regular.ttf";
         ASSERT_TRUE(Rml::LoadFontFace(std::filesystem::exists(font) ? font.string() : std::string("assets/fonts/NotoSans-Regular.ttf")));
     }
     static void TearDownTestSuite() {
         Rml::Shutdown();
-        kke::ui::rml::collectListeners();
+        khy::ui::rml::collectListeners();
     }
     void SetUp() override {
         m_context = Rml::CreateContext("ui_element_test", Rml::Vector2i(800, 600));
@@ -70,7 +70,7 @@ protected:
     }
     void TearDown() override {
         Rml::RemoveContext("ui_element_test");
-        kke::ui::rml::collectListeners();
+        khy::ui::rml::collectListeners();
     }
 
     static NullRenderer s_renderer;
@@ -118,13 +118,13 @@ TEST_F(UiElement, PropertiesSayWhenTheLibraryRefusesOne) {
     box.removeProperty("width");
     EXPECT_EQ(box.localProperty("width"), "100px") << "back to the style sheet's rule";
     EXPECT_EQ(box.localProperty("color"), "") << "inherited only";
-    EXPECT_TRUE(kke::ui::isProperty("height", "40%"));
-    EXPECT_FALSE(kke::ui::isProperty("height", "tall"));
+    EXPECT_TRUE(khy::ui::isProperty("height", "40%"));
+    EXPECT_FALSE(khy::ui::isProperty("height", "tall"));
 }
 
 TEST_F(UiElement, BoxFollowsTheCssBoxModel) {
     const Element box = m_doc.find("box");
-    const kke::ui::Box content = box.box(Area::Content), border = box.box(Area::Border), margin = box.box(Area::Margin);
+    const khy::ui::Box content = box.box(Area::Content), border = box.box(Area::Border), margin = box.box(Area::Margin);
     EXPECT_FLOAT_EQ(content.width, 100.0f);
     EXPECT_FLOAT_EQ(border.width, 100.0f + 2.0f * 5.0f + 2.0f * 2.0f);
     EXPECT_FLOAT_EQ(margin.width, border.width + 2.0f * 3.0f);
@@ -167,7 +167,7 @@ TEST_F(UiElement, AListenerGoesWithItsElement) {
     row.listen("click", [&](const ElementEvent&) { ++heard; });
     list.remove(row);
     m_context->Update();
-    kke::ui::rml::collectListeners(); // frees it: nothing left to call, nothing leaked (ASan builds check)
+    khy::ui::rml::collectListeners(); // frees it: nothing left to call, nothing leaked (ASan builds check)
     for (size_t i = 0; i < list.childCount(); ++i) list.child(i).click();
     EXPECT_EQ(heard, 0);
 }
@@ -176,11 +176,11 @@ TEST_F(UiElement, DrawElementsCallTheirMeshEachFrame) {
     const Element wires = m_doc.find("wires");
     ASSERT_TRUE(wires);
     int drawn = 0;
-    EXPECT_TRUE(wires.onDraw([&](kke::ui::Mesh& mesh) {
+    EXPECT_TRUE(wires.onDraw([&](khy::ui::Mesh& mesh) {
         ++drawn;
         mesh.quad({ 0, 0 }, { 10, 0 }, { 10, 10 }, { 0, 10 }, { 1, 1, 1, 1 });
     }));
-    EXPECT_FALSE(m_doc.find("box").onDraw([](kke::ui::Mesh&) {})) << "only a <draw> element draws a mesh";
+    EXPECT_FALSE(m_doc.find("box").onDraw([](khy::ui::Mesh&) {})) << "only a <draw> element draws a mesh";
     m_context->Update();
     m_context->Render();
     EXPECT_EQ(drawn, 1);

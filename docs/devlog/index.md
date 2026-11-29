@@ -25,7 +25,7 @@ plan is in [Going to market](../GO_TO_MARKET.md).
   terminal and in a window, and a low-end build you make yourself
   ([Platforms](../PLATFORMS.md), tasks 107 and 107c).
 
-- **Every demo and game opens in the editor** (F2 or `KKE_EDITOR=1`), with
+- **Every demo and game opens in the editor** (F2 or `KHY_EDITOR=1`), with
   its effects, sounds, scripts and events listed and editable (task 158).
 - **A lessons database**: every fix Kees asked for, with why, how and the
   settings that worked ([Lessons](../lessons/index.md), task 155).

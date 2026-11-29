@@ -11,7 +11,7 @@
 #include <array>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -359,4 +359,4 @@ void ReflectionPass::record(VkCommandBuffer cmd, uint32_t frame, const VulkanRen
     m_ready = true;
 }
 
-} // namespace kke
+} // namespace khy

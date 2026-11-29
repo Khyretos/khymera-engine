@@ -8,7 +8,7 @@ The engine checks game scripts before they run. It finds:
 - loops that can never end and functions that always call themselves;
 - the usual Lua slips: typo'd globals, unused locals, unreachable code.
 
-The editor shows the results as squiggles and in the Problems panel. `kke_lua_check` prints them, and CI can fail on them.
+The editor shows the results as squiggles and in the Problems panel. `khy_lua_check` prints them, and CI can fail on them.
 
 The check reads the script and never runs it, so a script can't hang the checker or change anything.
 
@@ -23,15 +23,15 @@ When one of these stops a script, the report says which file and line it stopped
 ## On the command line
 
 ```sh
-kke_lua_check games/my_game/scripts              # every .lua under the folder
-kke_lua_check games/my_game/scripts --strict     # warnings count as errors (CI)
-kke_lua_check a.lua --json                       # {"diagnostics": [...]} for other tools
-kke_lua_check scripts --hints --style            # also unused names, trailing spaces, long lines
-kke_lua_check scripts --game games/cookbook      # also knows the tables that game's own C++ adds
-kke_lua_check scripts --globals view,player      # or name extra globals yourself
-kke_lua_check scripts --ignore L212,K107         # leave codes out (a prefix such as L2 leaves out a group)
-kke_lua_check --tokens a.lua                     # the highlighting the editor gets
-kke_lua_check --codes                            # every code with its tip
+khy_lua_check games/my_game/scripts              # every .lua under the folder
+khy_lua_check games/my_game/scripts --strict     # warnings count as errors (CI)
+khy_lua_check a.lua --json                       # {"diagnostics": [...]} for other tools
+khy_lua_check scripts --hints --style            # also unused names, trailing spaces, long lines
+khy_lua_check scripts --game games/cookbook      # also knows the tables that game's own C++ adds
+khy_lua_check scripts --globals view,player      # or name extra globals yourself
+khy_lua_check scripts --ignore L212,K107         # leave codes out (a prefix such as L2 leaves out a group)
+khy_lua_check --tokens a.lua                     # the highlighting the editor gets
+khy_lua_check --codes                            # every code with its tip
 ```
 
 It prints one problem per line, like a compiler, then a count:
@@ -41,19 +41,19 @@ games/my_game/scripts/main.lua:12:11: warning: physics.boxx is not an engine fun
 1 file: 0 errors, 1 warnings, 0 notes
 ```
 
-It exits with 0 when there are no errors, 1 when there are errors, and 2 for a bad command line. It is built with the engine (`cmake --build build --target kke_lua_check`) and needs no other files: the checker and the API index are built into it.
+It exits with 0 when there are no errors, 1 when there are errors, and 2 for a bad command line. It is built with the engine (`cmake --build build --target khy_lua_check`) and needs no other files: the checker and the API index are built into it.
 
 ## In C++ (the editor, tools)
 
 ```cpp
-#include "kke/LuaCheck.h"
+#include "khy/LuaCheck.h"
 
-std::vector<kke::Diagnostic> problems = kke::luaCheckFile("games/my_game/scripts/main.lua");
-auto [diagnostics, tokens] = kke::defaultLuaChecker().analyze(code, "main.lua", opts); // after an edit
-std::string hover = kke::defaultLuaChecker().hoverText("lua:physics.box");           // signature + tip
+std::vector<khy::Diagnostic> problems = khy::luaCheckFile("games/my_game/scripts/main.lua");
+auto [diagnostics, tokens] = khy::defaultLuaChecker().analyze(code, "main.lua", opts); // after an edit
+std::string hover = khy::defaultLuaChecker().hoverText("lua:physics.box");           // signature + tip
 ```
 
-- `kke/Diagnostic.h` has the shared problem type. It has no Lua in it, and the same type carries node graph and C++ problems.
+- `khy/Diagnostic.h` has the shared problem type. It has no Lua in it, and the same type carries node graph and C++ problems.
 - `LuaCheckOptions` sets the following:
   - `strict`: warnings become errors.
   - `hints`: report hints too, which the editor shows faded.
@@ -67,7 +67,7 @@ Speed: a 435-line script takes about 30 ms to check in the cloud test machine's 
 
 ### The JSON
 
-`--json` and `kke::toJson` write one object per problem:
+`--json` and `khy::toJson` write one object per problem:
 
 | key | what |
 |---|---|
@@ -108,15 +108,15 @@ Names get their kinds from the same scope analysis the checker uses. A local `ph
 ## Where the rules come from
 
 - **Syntax** uses Lua 5.5's own parser, so "it checks" means "it loads". luacheck's parser gives the better position and names the block that is not closed. What Lua 5.5 added (`global` declarations, `local <const> a, b`, `function f(...args)`) is read by both; assigning to a `for` loop variable, which 5.5 refuses, is a K001.
-- **The engine API** comes from the documented index, `engine/api/kke_lua_api.json`, which `tools/api_index/lua_index.py` makes from `docs/api/lua/*.yaml` and the bindings themselves (see [API_INDEX.md](API_INDEX.md)). Argument counts are checked only for functions whose docs have been reviewed. Drafts guess their arguments from the C++, and a guess is not enough to call a call wrong.
+- **The engine API** comes from the documented index, `engine/api/khy_lua_api.json`, which `tools/api_index/lua_index.py` makes from `docs/api/lua/*.yaml` and the bindings themselves (see [API_INDEX.md](API_INDEX.md)). Argument counts are checked only for functions whose docs have been reviewed. Drafts guess their arguments from the C++, and a guess is not enough to call a call wrong.
 - **luacheck** handles the usual slips. It is MIT licensed, by Peter Melnichenko and the lunarmodules contributors, and kept in `third_party/luacheck` (see [DEPENDENCIES.md](DEPENDENCIES.md)). Its codes keep their numbers with an `L` in front, and its documentation explains each one: <https://luacheck.readthedocs.io/en/stable/warnings.html>.
-- **The engine's own rules** (K codes) live in `engine/src/lua_check/kke_check.lua`. That is Lua, so a new rule is a few lines of Lua plus a test in `tests/test_lua_check.cpp`.
+- **The engine's own rules** (K codes) live in `engine/src/lua_check/khy_check.lua`. That is Lua, so a new rule is a few lines of Lua plus a test in `tests/test_lua_check.cpp`.
 
 Globals a script sets at its top level are fine, because every script has its own globals. A global set inside a function is reported (L111), since it usually should have been a `local`.
 
 ## The codes
 
-Each code below has a severity and a tip. The tip is the editor's tooltip, and `kke_lua_check --codes` prints the same list. Strict mode turns warnings into errors.
+Each code below has a severity and a tip. The tip is the editor's tooltip, and `khy_lua_check --codes` prints the same list. Strict mode turns warnings into errors.
 
 ### Engine rules (K)
 
@@ -129,7 +129,7 @@ Each code below has a severity and a tip. The tip is the editor's tooltip, and `
 | `K102` | warning | Too few arguments for a reviewed engine function. | |
 | `K103` | warning | More arguments than the function takes; the extra ones are ignored. Marks the first extra one. | `Vec(1, 2, 3, 4)` |
 | `K104` | warning | Looks like a misspelt engine hook in `hook.Add` / `hook.Remove`, with a fix. A name that resembles no engine hook is taken as the script's own event and not reported. | `hook.Add("Thnik", ...)` |
-| `K105` | error | Not in the script sandbox: `load`, `loadfile`, `dofile`, `require`, `io`, `os`, `debug`, `package`, `string.dump`, and the Lua 5.1 names `unpack`, `setfenv`, `getfenv`, `loadstring`, `module`. The message says what to use instead. | `os.time()`: use `kke.time` |
+| `K105` | error | Not in the script sandbox: `load`, `loadfile`, `dofile`, `require`, `io`, `os`, `debug`, `package`, `string.dump`, and the Lua 5.1 names `unpack`, `setfenv`, `getfenv`, `loadstring`, `module`. The message says what to use instead. | `os.time()`: use `khy.time` |
 | `K106` | warning | The function is deprecated. It still works, but the message names the newer one. | |
 | `K107` | info | The function is experimental and may change in a later engine version. | `breakable.ball` |
 | `K108` | error | Writing to an engine table. They are read-only, so this is an error when it runs. | `physics.gravity = 3` |

@@ -1,4 +1,4 @@
-#include "kke/WorldFonts.h"
+#include "khy/WorldFonts.h"
 
 #include <algorithm>
 #include <cctype>
@@ -6,7 +6,7 @@
 #include <filesystem>
 #include <system_error>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -104,4 +104,4 @@ std::vector<WorldFont> worldFonts(const std::string& language, const std::string
     return out;
 }
 
-} // namespace kke
+} // namespace khy

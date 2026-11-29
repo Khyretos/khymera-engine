@@ -1,12 +1,12 @@
 #pragma once
 
-#include "kke/Animator.h"
-#include "kke/CameraRig.h"
-#include "kke/CharacterIk.h"
-#include "kke/Locomotion.h"
-#include "kke/ModelAsset.h"
-#include "kke/RigidWorld.h"
-#include "kke/modules/ModelModule.h"
+#include "khy/Animator.h"
+#include "khy/CameraRig.h"
+#include "khy/CharacterIk.h"
+#include "khy/Locomotion.h"
+#include "khy/ModelAsset.h"
+#include "khy/RigidWorld.h"
+#include "khy/modules/ModelModule.h"
 
 #include <glm/glm.hpp>
 
@@ -14,22 +14,22 @@
 #include <optional>
 #include <string>
 
-namespace kke {
+namespace khy {
 class Application;
 struct AssetCatalog;
 }
 
-namespace kke_sandbox {
+namespace khy_sandbox {
 
 // Walk mode's player (Kees, 2026-09-28: "a 3rd person one where you are a
 // character in a world"): a person you walk, run, jump and climb with on
-// Jolt's character controller (kke::Locomotion), seen over the shoulder
-// (kke::CameraRig, V for first person), animated from the Universal
-// Animation Library clips with kke::CharacterIk on top: feet on the
+// Jolt's character controller (khy::Locomotion), seen over the shoulder
+// (khy::CameraRig, V for first person), animated from the Universal
+// Animation Library clips with khy::CharacterIk on top: feet on the
 // ground, and hands on whatever the sandbox puts in them (the bat's
 // handle, the gun's grip).
 //
-// The same pieces as kke_demo's player (games/showcase), cut down to what a
+// The same pieces as khy_demo's player (games/showcase), cut down to what a
 // sandbox needs: no traversal clips, no split screen, no network.
 // Without assets/animations/UAL1_Standard.fbx the body is a capsule drawn
 // by the sandbox (body() is 0).
@@ -42,14 +42,14 @@ public:
 
     // Adds the character at `feet`, facing `yaw` (degrees, the CameraRig's
     // convention: 0 looks along -Z). Loads the mannequin on first use.
-    void begin(kke::Application& app, kke::RigidWorld& world, const glm::vec3& feet, float yaw);
+    void begin(khy::Application& app, khy::RigidWorld& world, const glm::vec3& feet, float yaw);
     // Takes the character out of the world (Fly mode, shutdown).
     void end();
     bool active() const { return m_id != 0; }
 
     // A Synty person (an SK_ asset in `catalog`) wearing the UAL clips, or
     // "" for the mannequin. False if it can't be used (no skeleton).
-    bool useCharacter(const kke::AssetCatalog* catalog, const std::string& asset);
+    bool useCharacter(const khy::AssetCatalog* catalog, const std::string& asset);
     const std::string& character() const { return m_character; }
 
     struct Controls {
@@ -61,11 +61,11 @@ public:
         float zoom = 0.0f;        // + = closer
     };
     // Moves the character, animates it and points the camera.
-    void update(float dt, float alpha, const Controls& c, kke::Camera& camera);
+    void update(float dt, float alpha, const Controls& c, khy::Camera& camera);
 
     // Hands for this frame's pose (world space), applied in update(); a
     // hand without one follows the clip. Call before update().
-    void hand(kke::CharacterIk::Side side, const glm::vec3& point, const std::optional<glm::vec3>& elbow = std::nullopt);
+    void hand(khy::CharacterIk::Side side, const glm::vec3& point, const std::optional<glm::vec3>& elbow = std::nullopt);
     // A one-off clip over the moves ("PickUp_Table", "Pistol_Shoot",
     // "Sword_Attack"): plays once, then back to walking. False if the
     // clip isn't in the set.
@@ -83,13 +83,13 @@ public:
     void launch(const glm::vec3& push);
     // Where the shoulders are now (world), from the last pose; a fallback
     // above the feet before the first one.
-    glm::vec3 shoulder(kke::CharacterIk::Side side) const;
+    glm::vec3 shoulder(khy::CharacterIk::Side side) const;
     // The palm's transform (world) after the last pose, for holding things.
-    bool palm(kke::CharacterIk::Side side, glm::mat4& out) const;
-    kke::CameraRig& rig() { return m_rig; }
-    bool firstPerson() const { return m_rig.mode == kke::CameraRig::Mode::FirstPerson; }
-    kke::ModelModule::InstanceId body() const { return m_instance; }
-    kke::RigidWorld::CharacterId id() const { return m_id; }
+    bool palm(khy::CharacterIk::Side side, glm::mat4& out) const;
+    khy::CameraRig& rig() { return m_rig; }
+    bool firstPerson() const { return m_rig.mode == khy::CameraRig::Mode::FirstPerson; }
+    khy::ModelModule::InstanceId body() const { return m_instance; }
+    khy::RigidWorld::CharacterId id() const { return m_id; }
 
 private:
     void loadMannequin();
@@ -97,24 +97,24 @@ private:
     void animate(float dt);
     void applyIk(float dt);
 
-    kke::Application* m_app = nullptr;
-    kke::RigidWorld* m_world = nullptr;
-    kke::ModelModule* m_models = nullptr;
-    kke::RigidWorld::CharacterId m_id = 0;
-    std::unique_ptr<kke::Locomotion> m_loco;
-    kke::CameraRig m_rig;
+    khy::Application* m_app = nullptr;
+    khy::RigidWorld* m_world = nullptr;
+    khy::ModelModule* m_models = nullptr;
+    khy::RigidWorld::CharacterId m_id = 0;
+    std::unique_ptr<khy::Locomotion> m_loco;
+    khy::CameraRig m_rig;
     bool m_crouch = false;
     bool m_jump = false;
 
-    kke::ModelModule::ModelId m_ual = 0;    // the UAL1 mannequin (and its clips)
+    khy::ModelModule::ModelId m_ual = 0;    // the UAL1 mannequin (and its clips)
     bool m_ualTried = false;
-    kke::ModelModule::ModelId m_model = 0;  // what is drawn: the mannequin or a Synty person
-    kke::ModelModule::InstanceId m_instance = 0;
+    khy::ModelModule::ModelId m_model = 0;  // what is drawn: the mannequin or a Synty person
+    khy::ModelModule::InstanceId m_instance = 0;
     std::string m_character;
-    kke::ModelData m_rigData;                 // the drawn model's bones + the UAL clips for them
-    std::unique_ptr<kke::AnimationSet> m_set;
-    std::unique_ptr<kke::Animator> m_anim;
-    kke::CharacterIk m_ik;
+    khy::ModelData m_rigData;                 // the drawn model's bones + the UAL clips for them
+    std::unique_ptr<khy::AnimationSet> m_set;
+    std::unique_ptr<khy::Animator> m_anim;
+    khy::CharacterIk m_ik;
     float m_modelYaw = 0.0f;                // turns the model to face -Z
     int m_stMove = -1, m_stCrouch = -1, m_stJump = -1, m_stFall = -1, m_stLand = -1;
     int m_stOnce = -1, m_stHold = -1;
@@ -126,4 +126,4 @@ private:
     int m_handBone[2] = { -1, -1 };
 };
 
-} // namespace kke_sandbox
+} // namespace khy_sandbox

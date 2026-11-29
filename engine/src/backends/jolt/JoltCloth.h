@@ -1,12 +1,12 @@
 #pragma once
 
-// Private to kke::RigidWorld: the cloth and hair it owns (Jolt soft
+// Private to khy::RigidWorld: the cloth and hair it owns (Jolt soft
 // bodies), air drag and wind on them, and the engine's clipping protection
-// pass, run before every Jolt step. kke/Cloth.h, kke/Hair.h, docs/CLOTH.md
+// pass, run before every Jolt step. khy/Cloth.h, khy/Hair.h, docs/CLOTH.md
 // and docs/HAIR.md describe what it does.
 
-#include "kke/Cloth.h"
-#include "kke/Hair.h"
+#include "khy/Cloth.h"
+#include "khy/Hair.h"
 
 #include <Jolt/Jolt.h>
 
@@ -28,11 +28,11 @@
 #include <utility>
 #include <vector>
 
-namespace kke {
+namespace khy {
 class ClothGpu;
 }
 
-namespace kke::detail {
+namespace khy::detail {
 
 class ClothSystem final : public JPH::PhysicsStepListener, public JPH::SoftBodyContactListener {
 public:
@@ -309,7 +309,7 @@ private:
     // The first narrow pass in tiles, on threads (task 134c): the crossings
     // undone, or UINT32_MAX when it can't (the old pass runs instead).
     uint32_t tiledPass(uint32_t pairCount);
-    bool m_tiles = false;              // KKE_CLOTH_TILES=1: the first pass in tiles on the threads (off: one pair after another, one thread, as before task 134c)
+    bool m_tiles = false;              // KHY_CLOTH_TILES=1: the first pass in tiles on the threads (off: one pair after another, one thread, as before task 134c)
     static constexpr float kTileEdges = 1.5f;        // a tile's side: this many of the coarsest cloth's edges (or 3 thicknesses)
     static constexpr uint32_t kTileColours = 27;     // 3 x 3 x 3
     static constexpr int kTileAxis = 1023;           // tiles along an axis at most (10 bits; more: the old pass)
@@ -321,12 +321,12 @@ private:
     std::vector<uint32_t> m_colourFirst; // per colour: its first tile (in rank), and the end
     std::vector<uint32_t> m_tileStart, m_tileFill, m_tileOrder; // the pairs by tile rank
     std::vector<uint32_t> m_tileCut;     // tiledPass(): a colour's tiles shared out over the threads
-    bool m_narrowLook = true;          // KKE_CLOTH_NARROW_LOOK=0: every pair gets the real test, one thread (to check the look against)
+    bool m_narrowLook = true;          // KHY_CLOTH_NARROW_LOOK=0: every pair gets the real test, one thread (to check the look against)
     std::vector<uint8_t> m_look;       // protect(): per pair, this pass's look said yes
     // The fail-safe (failSafe()): with it on, a look answers "is this pair
     // crossed now?" (in an only-crossings pass), not "would it write".
     bool m_checkCrossed = false;
-    bool m_failSafe = true;            // KKE_CLOTH_FAIL_SAFE=0: off (what was there before task 134b)
+    bool m_failSafe = true;            // KHY_CLOTH_FAIL_SAFE=0: off (what was there before task 134b)
     bool m_verified = false;           // protect(): its passes ended with one that found nothing crossed
     bool m_protected = false;          // protect() ran its passes this call (the pair lists are this step's)
     std::vector<uint32_t> m_safeGroup; // failSafe(): per vertex (pass-wide), its group (union-find), UINT32_MAX = not put back
@@ -334,12 +334,12 @@ private:
     std::vector<uint8_t> m_safeBack;   // failSafe(): per vertex (pass-wide): 0 not put back, then the stage (failSafe())
     std::vector<glm::vec3> m_safeFrom; // failSafe(): per vertex, where it was before it was put back
     std::vector<int> m_safeBy;         // failSafe(): per vertex, the active worn cloth it is carried with (-1 none)
-    bool m_safeHalf = true;            // KKE_CLOTH_FAIL_SAFE_HALF=0: put back all the way at once, not a step at a time
+    bool m_safeHalf = true;            // KHY_CLOTH_FAIL_SAFE_HALF=0: put back all the way at once, not a step at a time
     std::vector<uint8_t> m_safeWhen;   // failSafe(): per vertex, the round it was last put back in
     std::vector<glm::mat4> m_safeCarry;   // failSafe(): per active cloth, a worn one's move with the body this collision step
     std::vector<uint8_t> m_safeCarried;   // failSafe(): per active cloth, 1 = worn and moved (m_safeCarry)
-    bool m_eeEnds = true;              // KKE_CLOTH_EDGE_ENDS=0: edges crossing at the end of an edge that can't move are left to a vertex test (as before 134b round 2)
-    bool m_failSafeWorn = true;        // KKE_CLOTH_FAIL_SAFE_WORN=0: a worn cloth is put back as any other
+    bool m_eeEnds = true;              // KHY_CLOTH_EDGE_ENDS=0: edges crossing at the end of an edge that can't move are left to a vertex test (as before 134b round 2)
+    bool m_failSafeWorn = true;        // KHY_CLOTH_FAIL_SAFE_WORN=0: a worn cloth is put back as any other
     uint32_t m_safeRounds = 0, m_safeVerts = 0, m_safeLeft = 0; // this update: rounds run, vertices put back, crossings left after the last round
     void failSafe();
     bool m_untangledNow = false;       // protectAll(): untangle() ran this call (failSafe() leaves what it put back)
@@ -354,7 +354,7 @@ private:
     uint32_t m_next = 1;
     std::unordered_map<uint32_t, std::vector<uint32_t>> m_hairs; // hair id -> its parts (ids in m_cloths)
     std::unordered_map<uint32_t, std::shared_ptr<const HairDesc>> m_hairDescs; // hair id -> as added (retuneHair makes it anew from this)
-    // Hair LOD (kke/Hair.h): a hair's motion is what the game asked for (m_hairWanted, 1 by default)
+    // Hair LOD (khy/Hair.h): a hair's motion is what the game asked for (m_hairWanted, 1 by default)
     // times what its head's distance to the viewer allows (m_hairFar, 1 when near), in steps of a tenth.
     HairLod m_hairLod;
     glm::vec3 m_hairViewer{0.0f};
@@ -370,7 +370,7 @@ private:
     // Fewer sub-steps while layers only rest on each other (RigidWorld::
     // Settings::clothRestSubsteps; 0: always m_substeps).
     int m_restSubsteps = 0;
-    bool m_restFixed = false;  // KKE_CLOTH_REST_SUBSTEPS set it: setRestSubsteps() leaves it
+    bool m_restFixed = false;  // KHY_CLOTH_REST_SUBSTEPS set it: setRestSubsteps() leaves it
     bool m_restFailed = false; // a crossing got through at the rest count: m_substeps until every cloth has slept, or kCalmMost updates
     uint32_t m_restFailedFor = 0; // updates since
     bool m_atRest = false;     // this update takes the rest count (beginStep)
@@ -378,19 +378,19 @@ private:
     float m_moved = 0.0f;      // this update: the most an awake vertex moved between two passes, times the sub-steps (so metres an update)
     float m_thinnest = 0.0f;   // this update: the thinnest cloth in the pass
     bool m_awake = false;      // this update: a cloth in the pass was awake
-    bool m_skipCreases = true; // untangle() leaves a crease folding through its own neighbours (KKE_CLOTH_UNTANGLE_CREASES=1: those too)
-    bool m_untangle = true; // a vertex poked through alone goes back to its neighbours' side (KKE_CLOTH_UNTANGLE=0: off)
-    bool m_untangleLook = true; // untangle() looks on threads first (KKE_CLOTH_UNTANGLE_LOOK=0: every edge gets the real test, one thread, to check the look against)
+    bool m_skipCreases = true; // untangle() leaves a crease folding through its own neighbours (KHY_CLOTH_UNTANGLE_CREASES=1: those too)
+    bool m_untangle = true; // a vertex poked through alone goes back to its neighbours' side (KHY_CLOTH_UNTANGLE=0: off)
+    bool m_untangleLook = true; // untangle() looks on threads first (KHY_CLOTH_UNTANGLE_LOOK=0: every edge gets the real test, one thread, to check the look against)
     bool m_focus = true;       // RigidWorld::Settings::clothSubstepFocus
     bool m_restDrawn = false;  // RigidWorld::Settings::clothRestDrawn
     // Drawn lifts off solids' corners kept a while, and kept as it falls
     // asleep (task 134; the table cloths' edges "bubbled"): -1 (default,
     // task 134b) while the cloth is being helped to rest (calm > 0: not in
     // wind, where a held lift pointing the old way let an edge show
-    // through), 1 always (KKE_CLOTH_LIFT_HOLD=1), 0 never (=0).
+    // through), 1 always (KHY_CLOTH_LIFT_HOLD=1), 0 never (=0).
     int m_liftHold = -1;
     bool holdLift(const Cloth& c) const { return m_liftHold > 0 || (m_liftHold < 0 && c.calm > 0.0f); }
-    bool m_restDrawnFixed = false; // KKE_CLOTH_REST_DRAWN set: the setting can't change it
+    bool m_restDrawnFixed = false; // KHY_CLOTH_REST_DRAWN set: the setting can't change it
     bool m_focusNow = false;   // this pass is between sub-steps and looks only at busy patches
     std::vector<uint8_t> m_patchBusy; // markPatches(): per patch (pass-wide), busy (patchHeat > 0)
     void heatPatches(Cloth& c); // after a pass: what it moved makes its patches busy, the rest cool down
@@ -402,7 +402,7 @@ private:
     bool tangledAt(uint8_t streak) const;
     double m_stepMs = 0.0, m_lastMs = 0.0;
     ClothStepParts m_parts, m_lastParts; // this update's stages so far, and the last whole update's
-    // KKE_CLOTH_TIMING: the stages summed over m_timingEvery updates, then logged.
+    // KHY_CLOTH_TIMING: the stages summed over m_timingEvery updates, then logged.
     uint32_t m_timingEvery = 0, m_timingCount = 0, m_timingSubsteps = 0, m_timingSearches = 0, m_timingGpuSearches = 0, m_timingPasses = 0;
     uint32_t m_timingUndone = 0, m_timingAtRest = 0; // crossings undone; updates at the rest sub-steps
     double m_timingSlowestSearch = 0.0;
@@ -462,11 +462,11 @@ private:
     void parallel(uint32_t count, const std::function<void(uint32_t, uint32_t, Worker&)>& fn, uint32_t grain = 256);
     Grid m_triGrid, m_edgeGrid;
     std::vector<Cloth*> m_active;
-    // The GPU's search (kke::ClothGpu): the queries packed for it, its
+    // The GPU's search (khy::ClothGpu): the queries packed for it, its
     // answers, and every edge in a hash of its own (the CPU's holds only
     // those near another surface, known only after the vertex queries).
     std::shared_ptr<ClothGpu> m_gpu;
-    bool m_gpuCheck = false; // KKE_CLOTH_GPU_CHECK=1: the CPU searches too, and differences are logged
+    bool m_gpuCheck = false; // KHY_CLOTH_GPU_CHECK=1: the CPU searches too, and differences are logged
     std::vector<uint32_t> m_gpuWords, m_gpuVt, m_gpuEe, m_gpuFlags;
     std::vector<CellBox> m_vertBox, m_edgeAllBox;
     Grid m_edgeAllGrid;
@@ -495,4 +495,4 @@ private:
     }
 };
 
-} // namespace kke::detail
+} // namespace khy::detail

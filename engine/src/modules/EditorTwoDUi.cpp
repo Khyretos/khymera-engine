@@ -5,26 +5,26 @@
 // stroke, fill and rectangle is one undo step. Save writes tilemap_edits.json in the game's scripts folder, and the
 // same layer (same script, same order) gets its tiles back the next run.
 //
-// Test steps (nobody has to click): KKE_EDITOR_2D_STEPS=step,step,... runs one step every 10 frames through the same
+// Test steps (nobody has to click): KHY_EDITOR_2D_STEPS=step,step,... runs one step every 10 frames through the same
 // calls the mouse uses: layer:N (the Nth tilemap layer), tile:n, tool:paint|erase|fill|rect|pick, paint:x:y, erase:x:y,
 // fill:x:y, rect:x1:y1:x2:y2 (cells, y up, from the lower left), solid:on|off (for the tile picked), marks:on|off,
 // lightmove:N:x:y, spritemove:N:x:y, objsel:name, objmove:name:x:y (cells), objdel:name, objadd:name:x:y, shapebox:x1:y1:x2:y2, shapecircle:x:y:r, shapepoly:x_y:x_y:x_y, shapedel:N, ruleadd:p.p.p.p.p.p.p.p.p:out, ruleclear, rulesopen (opens the rules list), rulesapply, rulessave, rulesload, controls:on|off (off leaves the map alone in the window, for pictures), undo, redo, save, fit.
-#include "kke/Isolation.h"
-#include "kke/modules/EditorModule.h"
-#include "kke/Index.h"
-#include "kke/Parse.h"
+#include "khy/Isolation.h"
+#include "khy/modules/EditorModule.h"
+#include "khy/Index.h"
+#include "khy/Parse.h"
 
 #include "EditorWindows.h"
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/Log.h"
-#include "kke/AutoTile.h"
-#include "kke/ScriptTwoD.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/Log.h"
+#include "khy/AutoTile.h"
+#include "khy/ScriptTwoD.h"
+#include "khy/modules/ScriptModule.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <cmath>
@@ -37,7 +37,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 
@@ -54,7 +54,7 @@ uint32_t tileColour(int tile, int alpha = 255) {
     const float s = 0.55f, v = 0.85f;
     float r = 0, g = 0, b = 0;
     gui::hsvToRgb(h, s, v, r, g, b);
-    return kke::ui::rgba(int(r * 255), int(g * 255), int(b * 255), alpha);
+    return khy::ui::rgba(int(r * 255), int(g * 255), int(b * 255), alpha);
 }
 
 } // namespace
@@ -77,7 +77,7 @@ void EditorModule::twodBegin() {
     if (!m || m_twodHaveSnap) return;
     m_twodSnap.assign(size_t(m->width()) * size_t(m->height()), 0);
     for (int y = 0; y < m->height(); ++y)
-        for (int x = 0; x < m->width(); ++x) m_twodSnap[kke::toIndex(y * m->width() + x)] = m->at(x, y);
+        for (int x = 0; x < m->width(); ++x) m_twodSnap[khy::toIndex(y * m->width() + x)] = m->at(x, y);
     m_twodHaveSnap = true;
 }
 
@@ -88,7 +88,7 @@ void EditorModule::twodCommit(const char* label) {
     m_twodHaveSnap = false;
     std::vector<uint16_t> after(m_twodSnap.size(), 0);
     for (int y = 0; y < m->height(); ++y)
-        for (int x = 0; x < m->width(); ++x) after[kke::toIndex(y * m->width() + x)] = m->at(x, y);
+        for (int x = 0; x < m->width(); ++x) after[khy::toIndex(y * m->width() + x)] = m->at(x, y);
     if (after == m_twodSnap) return; // nothing changed: no undo step
     const int id = m_twodMap, w = m->width();
     auto put = [this, id, w](std::vector<uint16_t> tiles) {
@@ -155,7 +155,7 @@ bool EditorModule::twodSave(std::string* message) {
     return true;
 }
 
-// Auto-tile rules (kke/AutoTile.h): Apply runs them over the picked layer and writes the result into it, one undo step.
+// Auto-tile rules (khy/AutoTile.h): Apply runs them over the picked layer and writes the result into it, one undo step.
 bool EditorModule::twodRulesApply() {
     ScriptTwoD* t = scriptTwoD();
     Tilemap* m = t ? t->editableMap(m_twodMap) : nullptr;
@@ -174,7 +174,7 @@ bool EditorModule::twodRulesApply() {
 bool EditorModule::twodRulesSave(std::string* message) {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     const std::filesystem::path file = std::filesystem::path(scripts ? scripts->scriptsDir() : ".") / "autotile_rules.json";
-    kke::isolation::ofstream out(file);
+    khy::isolation::ofstream out(file);
     if (!out) {
         if (message) *message = "Rules not saved: cannot write " + file.string();
         return false;
@@ -320,7 +320,7 @@ void EditorModule::twodStep(const std::string& step) {
     }
     if (f.empty()) return;
     ScriptTwoD* t = scriptTwoD();
-    auto num = [&](size_t i) { return i < f.size() ? kke::toInt(f[i].c_str()) : 0; };
+    auto num = [&](size_t i) { return i < f.size() ? khy::toInt(f[i].c_str()) : 0; };
     const std::string& cmd = f[0];
     const std::vector<ScriptTwoD::MapInfo> maps = t ? t->mapInfos() : std::vector<ScriptTwoD::MapInfo>{};
     if (cmd == "layer") {
@@ -370,7 +370,7 @@ void EditorModule::twodStep(const std::string& step) {
                 ts = m.tileSize > 0.0f ? m.tileSize : 1.0f;
                 origin = m.origin;
             }
-        const auto numf = [&](size_t i) { return i < f.size() ? kke::toFloat(f[i].c_str()) : 0.0f; };
+        const auto numf = [&](size_t i) { return i < f.size() ? khy::toFloat(f[i].c_str()) : 0.0f; };
         const auto world = [&](float x, float y) { return origin + glm::vec2(x, y) * ts; };
         if (cmd == "shapebox") {
             const glm::vec2 a = world(numf(1), numf(2)), b = world(numf(3), numf(4));
@@ -381,7 +381,7 @@ void EditorModule::twodStep(const std::string& step) {
             std::vector<glm::vec2> pts;
             for (size_t i = 1; i < f.size(); ++i) {
                 const size_t u = f[i].find('_');
-                if (u != std::string::npos) pts.push_back(world(kke::toFloat(f[i].substr(0, u).c_str()), kke::toFloat(f[i].substr(u + 1).c_str())));
+                if (u != std::string::npos) pts.push_back(world(khy::toFloat(f[i].substr(0, u).c_str()), khy::toFloat(f[i].substr(u + 1).c_str())));
             }
             glm::vec2 c(0.0f);
             for (const glm::vec2& p : pts) c += p;
@@ -397,7 +397,7 @@ void EditorModule::twodStep(const std::string& step) {
         std::stringstream ps(f[1]);
         std::string one;
         size_t n = 0;
-        while (std::getline(ps, one, '.') && n < 9) r.pattern[n++] = kke::toInt(one.c_str());
+        while (std::getline(ps, one, '.') && n < 9) r.pattern[n++] = khy::toInt(one.c_str());
         r.out = uint16_t(std::max(0, num(2)));
         m_twodRules.push_back(r);
         m_twodRule = int(m_twodRules.size()) - 1;
@@ -422,7 +422,7 @@ void EditorModule::twodStep(const std::string& step) {
                 origin = m.origin;
             }
         const std::string kind = cmd == "lightmove" ? "light" : "sprite";
-        const glm::vec2 world = origin + glm::vec2(kke::toFloat(f[2].c_str()), kke::toFloat(f[3].c_str())) * ts;
+        const glm::vec2 world = origin + glm::vec2(khy::toFloat(f[2].c_str()), khy::toFloat(f[3].c_str())) * ts;
         int n = num(1);
         for (const ScriptTwoD::Mark& mk : t->marks())
             if (mk.kind == kind && n-- == 0) {
@@ -438,7 +438,7 @@ void EditorModule::twodStep(const std::string& step) {
                 ts = m.tileSize > 0.0f ? m.tileSize : 1.0f;
                 origin = m.origin;
             }
-        const auto numf = [&](size_t i) { return i < f.size() ? kke::toFloat(f[i].c_str()) : 0.0f; };
+        const auto numf = [&](size_t i) { return i < f.size() ? khy::toFloat(f[i].c_str()) : 0.0f; };
         const glm::vec2 world = origin + glm::vec2(numf(2), numf(3)) * ts;
         if (cmd == "objadd") {
             twodObjectAdd(f[1], world);
@@ -473,7 +473,7 @@ void EditorModule::twodStep(const std::string& step) {
     } else if (cmd == "fit") {
         m_twodFitted = false;
     } else {
-        log::get(name())->warn("KKE_EDITOR_2D_STEPS: unknown step '{}'", cmd);
+        log::get(name())->warn("KHY_EDITOR_2D_STEPS: unknown step '{}'", cmd);
     }
 }
 
@@ -486,7 +486,7 @@ void EditorModule::twodTick() {
     }
     if (!m_twodHookRead) {
         m_twodHookRead = true;
-        if (const char* h = dev::env("KKE_EDITOR_2D_STEPS"); h && *h) {
+        if (const char* h = dev::env("KHY_EDITOR_2D_STEPS"); h && *h) {
             const std::string all = h;
             size_t from = 0;
             while (from <= all.size()) {
@@ -608,7 +608,7 @@ void EditorModule::twodPanel() {
             if (gui::colorButton("##tile", col, gui::ColorEditFlags::NoTooltip | gui::ColorEditFlags::NoAlpha, glm::vec2(cell, cell))) m_twodTile = tile;
             if (const ScriptTwoD::TilePicture pic = picture(tile); pic.texture)
                 gui::windowDrawList().addImage(pic.texture, gui::itemRectMin(), gui::itemRectMax(), glm::vec2(pic.uv.x, pic.uv.y), glm::vec2(pic.uv.z, pic.uv.w));
-            if (m_twodTile == tile) gui::windowDrawList().addRect(gui::itemRectMin(), gui::itemRectMax(), kke::ui::rgba(255, 255, 255, 255), 0.0f, 2.0f);
+            if (m_twodTile == tile) gui::windowDrawList().addRect(gui::itemRectMin(), gui::itemRectMax(), khy::ui::rgba(255, 255, 255, 255), 0.0f, 2.0f);
             if (gui::isItemHovered()) gui::setTooltip("Tile %d (atlas cell %d)%s", tile, tile - 1, map->solid(uint16_t(tile)) ? ", solid" : "");
             gui::popId();
         }
@@ -701,9 +701,9 @@ void EditorModule::twodPanel() {
             m_twodZoom = std::clamp(m_twodZoom * (gui::mouseWheel() > 0 ? 1.15f : 1.0f / 1.15f), 1.0f, 120.0f);
             m_twodView += before - toCell(gui::mousePos());
         }
-        if (hovered && gui::isMouseDragging(kke::MouseButton::Middle)) m_twodView += glm::vec2(-gui::mouseDelta().x, gui::mouseDelta().y) / m_twodZoom;
+        if (hovered && gui::isMouseDragging(khy::MouseButton::Middle)) m_twodView += glm::vec2(-gui::mouseDelta().x, gui::mouseDelta().y) / m_twodZoom;
         dl.pushClipRect(p0, glm::vec2(p0.x + size.x, p0.y + size.y), true);
-        dl.addRectFilled(toScreen({ 0.0f, h }), toScreen({ w, 0.0f }), kke::ui::rgba(26, 28, 36, 255));
+        dl.addRectFilled(toScreen({ 0.0f, h }), toScreen({ w, 0.0f }), khy::ui::rgba(26, 28, 36, 255));
         for (int y = 0; y < info->height; ++y)
             for (int x = 0; x < info->width; ++x) {
                 const uint16_t tile = map->at(x, y);
@@ -713,14 +713,14 @@ void EditorModule::twodPanel() {
                         dl.addImage(pic.texture, a, b, glm::vec2(pic.uv.x, pic.uv.y), glm::vec2(pic.uv.z, pic.uv.w),
                                     map->solid(tile) ? 0xFFFFFFFFu : 0x96FFFFFFu);
                     else dl.addRectFilled(a, b, look(tile, map->solid(tile) ? 255 : 150));
-                    if (map->oneWay(tile)) dl.addLine(a, glm::vec2(b.x, a.y), kke::ui::rgba(255, 255, 255, 255), 2.0f);
+                    if (map->oneWay(tile)) dl.addLine(a, glm::vec2(b.x, a.y), khy::ui::rgba(255, 255, 255, 255), 2.0f);
                     if (m_twodZoom >= 14.0f) {
                         char n[8];
                         std::snprintf(n, sizeof(n), "%d", int(tile));
-                        dl.addText(glm::vec2(a.x + 2, a.y + 1), kke::ui::rgba(20, 20, 30, 255), n);
+                        dl.addText(glm::vec2(a.x + 2, a.y + 1), khy::ui::rgba(20, 20, 30, 255), n);
                     }
                 }
-                if (m_twodZoom >= 6.0f) dl.addRect(a, b, kke::ui::rgba(255, 255, 255, 18));
+                if (m_twodZoom >= 6.0f) dl.addRect(a, b, khy::ui::rgba(255, 255, 255, 18));
             }
         // Lights, sprites and occluders, in cells.
         if (m_twodMarks) {
@@ -729,13 +729,13 @@ void EditorModule::twodPanel() {
             for (const ScriptTwoD::Mark& mk : t->marks()) {
                 const glm::vec2 c = toScreen(cellOf(mk.position));
                 if (mk.kind == "light") {
-                    dl.addCircle(c, std::max(3.0f, mk.radius / ts * m_twodZoom), kke::ui::rgba(255, 220, 120, 90), 48, 1.5f);
-                    dl.addCircleFilled(c, 5.0f, kke::ui::rgba(255, 220, 120, 255));
+                    dl.addCircle(c, std::max(3.0f, mk.radius / ts * m_twodZoom), khy::ui::rgba(255, 220, 120, 90), 48, 1.5f);
+                    dl.addCircleFilled(c, 5.0f, khy::ui::rgba(255, 220, 120, 255));
                 } else if (mk.kind == "sprite") {
                     const float r = std::max(3.0f, mk.radius / ts * m_twodZoom);
-                    dl.addRect(glm::vec2(c.x - r, c.y - r), glm::vec2(c.x + r, c.y + r), kke::ui::rgba(110, 220, 255, 255), 0.0f, 2.0f);
+                    dl.addRect(glm::vec2(c.x - r, c.y - r), glm::vec2(c.x + r, c.y + r), khy::ui::rgba(110, 220, 255, 255), 0.0f, 2.0f);
                 } else {
-                    dl.addCircleFilled(c, 4.0f, kke::ui::rgba(255, 120, 200, 255));
+                    dl.addCircleFilled(c, 4.0f, khy::ui::rgba(255, 120, 200, 255));
                 }
             }
         }
@@ -747,7 +747,7 @@ void EditorModule::twodPanel() {
                 const ScriptTwoD::ObjectMark& o = objs[i];
                 if (o.deleted) continue;
                 const glm::vec2 c = toScreen((o.position - info->origin) / ts);
-                const uint32_t col = int(i) == m_twodObject ? kke::ui::rgba(255, 255, 255, 255) : kke::ui::rgba(255, 150, 40, 255);
+                const uint32_t col = int(i) == m_twodObject ? khy::ui::rgba(255, 255, 255, 255) : khy::ui::rgba(255, 150, 40, 255);
                 if (o.point || (o.size.x <= 0.0f && o.size.y <= 0.0f)) {
                     dl.addCircleFilled(c, 5.0f, col);
                     dl.addCircle(c, 8.0f, col, 16, 1.5f);
@@ -760,7 +760,7 @@ void EditorModule::twodPanel() {
             }
             // Move: grab the nearest object under the mouse; right button deletes it. Add: a click puts a point object there.
             const bool moving = m_twodTool == ToolMove;
-            if (hovered && moving && gui::isMouseClicked(kke::MouseButton::Left)) {
+            if (hovered && moving && gui::isMouseClicked(khy::MouseButton::Left)) {
                 int best = -1;
                 float bestD = 14.0f;
                 const glm::vec2 m = gui::mousePos();
@@ -795,7 +795,7 @@ void EditorModule::twodPanel() {
                 }
             }
             if (m_twodMarkGrab) {
-                if (gui::isMouseDown(kke::MouseButton::Left)) {
+                if (gui::isMouseDown(khy::MouseButton::Left)) {
                     t->moveMark(m_twodMarkKind, m_twodMarkId, info->origin + at * ts);
                 } else {
                     m_twodMarkGrab = false;
@@ -803,16 +803,16 @@ void EditorModule::twodPanel() {
                         if (mk.kind == m_twodMarkKind && mk.id == m_twodMarkId && mk.position != m_twodMarkFrom) twodMarkMoved(mk.kind, mk.id, m_twodMarkFrom, mk.position);
                 }
             }
-            if (hovered && moving && gui::isMouseClicked(kke::MouseButton::Right) && m_twodObject >= 0) twodObjectDelete(size_t(m_twodObject));
+            if (hovered && moving && gui::isMouseClicked(khy::MouseButton::Right) && m_twodObject >= 0) twodObjectDelete(size_t(m_twodObject));
             if (m_twodGrab) {
-                if (gui::isMouseDown(kke::MouseButton::Left)) {
+                if (gui::isMouseDown(khy::MouseButton::Left)) {
                     if (m_twodObject >= 0) t->moveObject(size_t(m_twodObject), info->origin + at * ts);
                 } else {
                     m_twodGrab = false;
                     if (m_twodObject >= 0 && t->objects()[size_t(m_twodObject)].position != m_twodGrabFrom) twodObjectMoved(size_t(m_twodObject), m_twodGrabFrom, t->objects()[size_t(m_twodObject)].position);
                 }
             }
-            if (hovered && m_twodTool == ToolAdd && gui::isMouseClicked(kke::MouseButton::Left)) twodObjectAdd("marker " + std::to_string(objs.size() + 1), info->origin + at * ts);
+            if (hovered && m_twodTool == ToolAdd && gui::isMouseClicked(khy::MouseButton::Left)) twodObjectAdd("marker " + std::to_string(objs.size() + 1), info->origin + at * ts);
         }
         // Static physics shapes (green): drawn with the shape tool, dragged with move (right button deletes).
         {
@@ -823,7 +823,7 @@ void EditorModule::twodPanel() {
             for (size_t i = 0; i < shapes.size(); ++i) {
                 const ScriptTwoD::ShapeMark& sh = shapes[i];
                 if (sh.deleted) continue;
-                const uint32_t col = int(i) == m_twodShape ? kke::ui::rgba(255, 255, 255, 255) : kke::ui::rgba(110, 235, 130, 255);
+                const uint32_t col = int(i) == m_twodShape ? khy::ui::rgba(255, 255, 255, 255) : khy::ui::rgba(110, 235, 130, 255);
                 const glm::vec2 c = toS(sh.position);
                 if (sh.type == "circle") {
                     dl.addCircle(c, sh.radius / ts * m_twodZoom, col, 40, 2.0f);
@@ -839,12 +839,12 @@ void EditorModule::twodPanel() {
                 const glm::vec2 here = snap(at);
                 if (m_twodShapeMode == 2) {
                     for (size_t k = 0; k < m_twodPoly.size(); ++k) {
-                        dl.addCircleFilled(toS(m_twodPoly[k]), 4.0f, kke::ui::rgba(255, 230, 140, 255));
-                        if (k) dl.addLine(toS(m_twodPoly[k - 1]), toS(m_twodPoly[k]), kke::ui::rgba(255, 230, 140, 255), 2.0f);
+                        dl.addCircleFilled(toS(m_twodPoly[k]), 4.0f, khy::ui::rgba(255, 230, 140, 255));
+                        if (k) dl.addLine(toS(m_twodPoly[k - 1]), toS(m_twodPoly[k]), khy::ui::rgba(255, 230, 140, 255), 2.0f);
                     }
-                    if (!m_twodPoly.empty()) dl.addLine(toS(m_twodPoly.back()), toS(here), kke::ui::rgba(255, 230, 140, 120), 1.5f);
-                    if (hovered && gui::isMouseClicked(kke::MouseButton::Left)) m_twodPoly.push_back(here);
-                    if (hovered && gui::isMouseClicked(kke::MouseButton::Right)) { // close it (3 to 8 points), or drop what was drawn
+                    if (!m_twodPoly.empty()) dl.addLine(toS(m_twodPoly.back()), toS(here), khy::ui::rgba(255, 230, 140, 120), 1.5f);
+                    if (hovered && gui::isMouseClicked(khy::MouseButton::Left)) m_twodPoly.push_back(here);
+                    if (hovered && gui::isMouseClicked(khy::MouseButton::Right)) { // close it (3 to 8 points), or drop what was drawn
                         if (m_twodPoly.size() >= 3 && m_twodPoly.size() <= 8) {
                             glm::vec2 c(0.0f);
                             for (const glm::vec2& p : m_twodPoly) c += p;
@@ -856,14 +856,14 @@ void EditorModule::twodPanel() {
                         m_twodPoly.clear();
                     }
                 } else {
-                    if (hovered && gui::isMouseClicked(kke::MouseButton::Left)) {
+                    if (hovered && gui::isMouseClicked(khy::MouseButton::Left)) {
                         m_twodShapeDrag = true;
                         m_twodShapeFrom = here;
                     }
                     if (m_twodShapeDrag) {
-                        if (m_twodShapeMode == 1) dl.addCircle(toS(m_twodShapeFrom), glm::length(here - m_twodShapeFrom) / ts * m_twodZoom, kke::ui::rgba(255, 230, 140, 255), 40, 2.0f);
-                        else dl.addRect(glm::min(toS(m_twodShapeFrom), toS(here)), glm::max(toS(m_twodShapeFrom), toS(here)), kke::ui::rgba(255, 230, 140, 255), 0.0f, 2.0f);
-                        if (!gui::isMouseDown(kke::MouseButton::Left)) {
+                        if (m_twodShapeMode == 1) dl.addCircle(toS(m_twodShapeFrom), glm::length(here - m_twodShapeFrom) / ts * m_twodZoom, khy::ui::rgba(255, 230, 140, 255), 40, 2.0f);
+                        else dl.addRect(glm::min(toS(m_twodShapeFrom), toS(here)), glm::max(toS(m_twodShapeFrom), toS(here)), khy::ui::rgba(255, 230, 140, 255), 0.0f, 2.0f);
+                        if (!gui::isMouseDown(khy::MouseButton::Left)) {
                             m_twodShapeDrag = false;
                             if (m_twodShapeMode == 1) {
                                 if (const float r = glm::length(here - m_twodShapeFrom); r > 0.0f) twodShapeAdd("circle", m_twodShapeFrom, glm::vec2(1.0f), r, {});
@@ -879,7 +879,7 @@ void EditorModule::twodPanel() {
             }
             // Move: grab a shape by its centre when no object, light or sprite is under the mouse; right button deletes the picked shape.
             if (m_twodTool == ToolMove) {
-                if (hovered && gui::isMouseClicked(kke::MouseButton::Left) && m_twodObject < 0 && !m_twodMarkGrab) {
+                if (hovered && gui::isMouseClicked(khy::MouseButton::Left) && m_twodObject < 0 && !m_twodMarkGrab) {
                     int best = -1;
                     float bestD = 14.0f;
                     for (size_t i = 0; i < shapes.size(); ++i) {
@@ -893,11 +893,11 @@ void EditorModule::twodPanel() {
                     m_twodShape = best;
                     m_twodShapeGrab = best >= 0;
                     if (best >= 0) m_twodShapeFrom = shapes[size_t(best)].position;
-                } else if (hovered && gui::isMouseClicked(kke::MouseButton::Left)) {
+                } else if (hovered && gui::isMouseClicked(khy::MouseButton::Left)) {
                     m_twodShape = -1;
                 }
                 if (m_twodShapeGrab && m_twodShape >= 0) {
-                    if (gui::isMouseDown(kke::MouseButton::Left)) {
+                    if (gui::isMouseDown(khy::MouseButton::Left)) {
                         t->moveShape(size_t(m_twodShape), snap(at));
                     } else {
                         m_twodShapeGrab = false;
@@ -905,34 +905,34 @@ void EditorModule::twodPanel() {
                         if (to != m_twodShapeFrom) twodShapeMoved(size_t(m_twodShape), m_twodShapeFrom, to);
                     }
                 }
-                if (hovered && gui::isMouseClicked(kke::MouseButton::Right) && m_twodShape >= 0 && m_twodObject < 0) twodShapeDelete(size_t(m_twodShape));
+                if (hovered && gui::isMouseClicked(khy::MouseButton::Right) && m_twodShape >= 0 && m_twodObject < 0) twodShapeDelete(size_t(m_twodShape));
             }
         }
         // The cell under the mouse and the rectangle being dragged.
         const bool inMap = cell.x >= 0 && cell.y >= 0 && cell.x < info->width && cell.y < info->height;
-        if (hovered && inMap) dl.addRect(toScreen({ float(cell.x), float(cell.y + 1) }), toScreen({ float(cell.x + 1), float(cell.y) }), kke::ui::rgba(255, 255, 255, 255), 0.0f, 2.0f);
+        if (hovered && inMap) dl.addRect(toScreen({ float(cell.x), float(cell.y + 1) }), toScreen({ float(cell.x + 1), float(cell.y) }), khy::ui::rgba(255, 255, 255, 255), 0.0f, 2.0f);
         if (m_twodDragRect) {
             const glm::ivec2 lo = glm::min(m_twodRectFrom, cell), hi = glm::max(m_twodRectFrom, cell);
-            dl.addRect(toScreen({ float(lo.x), float(hi.y + 1) }), toScreen({ float(hi.x + 1), float(lo.y) }), kke::ui::rgba(255, 230, 140, 255), 0.0f, 2.0f);
+            dl.addRect(toScreen({ float(lo.x), float(hi.y + 1) }), toScreen({ float(hi.x + 1), float(lo.y) }), khy::ui::rgba(255, 230, 140, 255), 0.0f, 2.0f);
         }
         dl.popClipRect();
         // The mouse.
         const uint16_t tile = uint16_t(m_twodTile);
         if (hovered && inMap) {
-            const bool left = gui::isMouseDown(kke::MouseButton::Left), right = gui::isMouseDown(kke::MouseButton::Right);
+            const bool left = gui::isMouseDown(khy::MouseButton::Left), right = gui::isMouseDown(khy::MouseButton::Right);
             if ((m_twodTool == ToolPaint || m_twodTool == ToolErase) && (left || right)) {
                 if (twodPaint(cell.x, cell.y, (m_twodTool == ToolErase || right) ? uint16_t(0) : tile)) m_twodLabel = (m_twodTool == ToolErase || right) ? "erase" : "paint";
                 m_twodStroke = true;
-            } else if (m_twodTool == ToolFill && gui::isMouseClicked(kke::MouseButton::Left)) {
+            } else if (m_twodTool == ToolFill && gui::isMouseClicked(khy::MouseButton::Left)) {
                 if (twodFill(cell.x, cell.y, tile)) twodCommit("fill");
-            } else if (m_twodTool == ToolPick && gui::isMouseClicked(kke::MouseButton::Left)) {
+            } else if (m_twodTool == ToolPick && gui::isMouseClicked(khy::MouseButton::Left)) {
                 if (map->at(cell.x, cell.y)) m_twodTile = map->at(cell.x, cell.y);
-            } else if (m_twodTool == ToolRect && gui::isMouseClicked(kke::MouseButton::Left)) {
+            } else if (m_twodTool == ToolRect && gui::isMouseClicked(khy::MouseButton::Left)) {
                 m_twodDragRect = true;
                 m_twodRectFrom = cell;
             }
         }
-        if (!gui::isMouseDown(kke::MouseButton::Left) && !gui::isMouseDown(kke::MouseButton::Right)) {
+        if (!gui::isMouseDown(khy::MouseButton::Left) && !gui::isMouseDown(khy::MouseButton::Right)) {
             if (m_twodDragRect) {
                 m_twodDragRect = false;
                 const glm::ivec2 c = glm::clamp(cell, glm::ivec2(0), glm::ivec2(info->width - 1, info->height - 1));
@@ -949,4 +949,4 @@ void EditorModule::twodPanel() {
     gui::end();
 }
 
-} // namespace kke
+} // namespace khy

@@ -15,11 +15,11 @@
 
 namespace {
 
-using kke_crowd::PlanFurniture;
-using kke_crowd::PlanRoom;
-using kke_crowd::PlanWall;
-using kke_crowd::RoomKind;
-using kke_crowd::StoreyPlan;
+using khy_crowd::PlanFurniture;
+using khy_crowd::PlanRoom;
+using khy_crowd::PlanWall;
+using khy_crowd::RoomKind;
+using khy_crowd::StoreyPlan;
 
 struct Rect {
     glm::vec2 lo, hi;
@@ -43,7 +43,7 @@ void checkStorey(const StoreyPlan& sp, const std::vector<glm::ivec2>& cells, con
         EXPECT_FALSE(r.cells.empty()) << what;
         for (const glm::ivec2 c : r.cells) EXPECT_NE(std::find(cells.begin(), cells.end(), c), cells.end()) << what;
     }
-    EXPECT_TRUE(kke_crowd::planConnected(sp)) << what;
+    EXPECT_TRUE(khy_crowd::planConnected(sp)) << what;
     // Walls only between two different rooms, one per edge; a room pair gets at most one doorway.
     std::map<std::pair<int, int>, int> doors;
     for (size_t a = 0; a < sp.walls.size(); ++a) {
@@ -65,14 +65,14 @@ void checkStorey(const StoreyPlan& sp, const std::vector<glm::ivec2>& cells, con
     // The furniture: in its room, clear of every doorway's way through and of each other (rugs lie under).
     std::vector<Rect> placed;
     for (size_t r = 0; r < sp.rooms.size(); ++r)
-        for (const PlanFurniture& f : kke_crowd::furnishPlan(sp, static_cast<int>(r), 7u)) {
-            EXPECT_TRUE(kke_crowd::footprintInRoom(sp.rooms[r], f.at, f.facing, f.size, 0.1f)) << what << " " << f.model;
+        for (const PlanFurniture& f : khy_crowd::furnishPlan(sp, static_cast<int>(r), 7u)) {
+            EXPECT_TRUE(khy_crowd::footprintInRoom(sp.rooms[r], f.at, f.facing, f.size, 0.1f)) << what << " " << f.model;
             if (isRug(f)) continue;
             const Rect b = box(f);
             for (const PlanWall& w : sp.walls) {
                 if (!w.door) continue;
                 // The doorway's middle and half a metre into each side stay free.
-                const glm::vec2 mid = (glm::vec2(w.cell) + glm::vec2(0.5f) + glm::vec2(w.dir) * 0.5f) * kke_crowd::kKitModule;
+                const glm::vec2 mid = (glm::vec2(w.cell) + glm::vec2(0.5f) + glm::vec2(w.dir) * 0.5f) * khy_crowd::kKitModule;
                 const glm::vec2 h = glm::vec2(std::fabs(static_cast<float>(w.dir.y)), std::fabs(static_cast<float>(w.dir.x))) * 0.45f +
                                     glm::vec2(std::fabs(static_cast<float>(w.dir.x)), std::fabs(static_cast<float>(w.dir.y))) * 0.5f;
                 EXPECT_FALSE(overlap(b, { mid - h, mid + h })) << what << " " << f.model << " in a doorway";
@@ -91,15 +91,15 @@ int count(const StoreyPlan& sp, RoomKind k) {
 TEST(FloorPlan, EveryHouseHasItsRoomsAndEveryRoomIsReached) {
     int houses = 0, twoStorey = 0, stairs = 0;
     for (uint64_t seed = 1; seed <= 150; ++seed) {
-        kke::Rng rng(seed);
-        for (const kke_crowd::HouseLot& h : kke_crowd::suburbBlockLots(rng)) {
-            const kke_crowd::KitPlan plan = kke_crowd::housePlan(h, glm::vec3(0.0f));
-            kke::Rng planRng(seed * 31u + static_cast<uint64_t>(houses));
-            const std::vector<StoreyPlan> plans = kke_crowd::planUnit(plan, 0, nullptr, planRng);
+        khy::Rng rng(seed);
+        for (const khy_crowd::HouseLot& h : khy_crowd::suburbBlockLots(rng)) {
+            const khy_crowd::KitPlan plan = khy_crowd::housePlan(h, glm::vec3(0.0f));
+            khy::Rng planRng(seed * 31u + static_cast<uint64_t>(houses));
+            const std::vector<StoreyPlan> plans = khy_crowd::planUnit(plan, 0, nullptr, planRng);
             ASSERT_EQ(static_cast<int>(plans.size()), h.storeys);
             int bedrooms = 0, baths = 0, kitchens = 0, living = 0;
             for (size_t s = 0; s < plans.size(); ++s) {
-                checkStorey(plans[s], kke_crowd::kitStoreyCells(plan.units[0], static_cast<int>(s)), "house " + std::to_string(seed) + " storey " + std::to_string(s));
+                checkStorey(plans[s], khy_crowd::kitStoreyCells(plan.units[0], static_cast<int>(s)), "house " + std::to_string(seed) + " storey " + std::to_string(s));
                 bedrooms += count(plans[s], RoomKind::Bedroom);
                 baths += count(plans[s], RoomKind::Bath);
                 kitchens += count(plans[s], RoomKind::Kitchen);
@@ -127,17 +127,17 @@ TEST(FloorPlan, EveryHouseHasItsRoomsAndEveryRoomIsReached) {
 TEST(FloorPlan, EveryFlatHasItsRoomsAndItsStairCore) {
     int flats = 0, cored = 0;
     for (uint64_t seed = 1; seed <= 150; ++seed) {
-        kke::Rng rng(seed), cores(seed + 1000u);
-        std::vector<kke_crowd::ShopLot> lots = kke_crowd::shopsBlockLots(rng, static_cast<float>(seed % 5) * 0.25f, true, 2);
-        kke_crowd::addStairCores(lots, cores);
-        kke_crowd::KitPlan plan;
-        plan.cells = glm::ivec2(kke_crowd::kBlockCells);
-        for (const kke_crowd::ShopLot& l : lots) plan.units.push_back(l.unit);
+        khy::Rng rng(seed), cores(seed + 1000u);
+        std::vector<khy_crowd::ShopLot> lots = khy_crowd::shopsBlockLots(rng, static_cast<float>(seed % 5) * 0.25f, true, 2);
+        khy_crowd::addStairCores(lots, cores);
+        khy_crowd::KitPlan plan;
+        plan.cells = glm::ivec2(khy_crowd::kBlockCells);
+        for (const khy_crowd::ShopLot& l : lots) plan.units.push_back(l.unit);
         for (size_t u = 0; u < lots.size(); ++u) {
-            const kke_crowd::ShopLot& l = lots[u];
-            const kke_crowd::KitUnit& k = l.unit;
-            kke::Rng planRng(seed * 17u + u);
-            const std::vector<StoreyPlan> plans = kke_crowd::planUnit(plan, u, &l, planRng);
+            const khy_crowd::ShopLot& l = lots[u];
+            const khy_crowd::KitUnit& k = l.unit;
+            khy::Rng planRng(seed * 17u + u);
+            const std::vector<StoreyPlan> plans = khy_crowd::planUnit(plan, u, &l, planRng);
             const bool core = l.coreLo.x >= 0;
             cored += core ? 1 : 0;
             // Task 156i: every lot of two storeys or more has a core (corners and 2-cell fronts too), its
@@ -159,7 +159,7 @@ TEST(FloorPlan, EveryFlatHasItsRoomsAndItsStairCore) {
                     continue;
                 }
                 const std::string what = "lot " + std::to_string(seed) + "/" + std::to_string(u) + " storey " + std::to_string(s);
-                checkStorey(sp, kke_crowd::kitStoreyCells(k, s), what);
+                checkStorey(sp, khy_crowd::kitStoreyCells(k, s), what);
                 if (s == 0) {
                     EXPECT_EQ(count(sp, RoomKind::Shop), 1) << what;
                     EXPECT_EQ(count(sp, RoomKind::Hall), 1) << what;
@@ -177,26 +177,26 @@ TEST(FloorPlan, EveryFlatHasItsRoomsAndItsStairCore) {
 }
 
 TEST(FloorPlan, OneSeedOnePlan) {
-    const kke_crowd::TownLayout a = kke_crowd::buildTown({}), b = kke_crowd::buildTown({});
+    const khy_crowd::TownLayout a = khy_crowd::buildTown({}), b = khy_crowd::buildTown({});
     ASSERT_EQ(a.kit.size(), b.kit.size());
     int inner = 0, doors = 0, stairs = 0;
     for (size_t i = 0; i < a.kit.size(); ++i) {
         EXPECT_EQ(a.kit[i].role, b.kit[i].role);
         EXPECT_EQ(a.kit[i].pos, b.kit[i].pos);
-        inner += a.kit[i].role == kke_crowd::KitRole::InnerWall ? 1 : 0;
-        doors += a.kit[i].role == kke_crowd::KitRole::InnerDoor ? 1 : 0;
-        stairs += a.kit[i].role == kke_crowd::KitRole::Stair ? 1 : 0;
+        inner += a.kit[i].role == khy_crowd::KitRole::InnerWall ? 1 : 0;
+        doors += a.kit[i].role == khy_crowd::KitRole::InnerDoor ? 1 : 0;
+        stairs += a.kit[i].role == khy_crowd::KitRole::Stair ? 1 : 0;
     }
     EXPECT_GT(inner, 500);
     EXPECT_GT(doors, 400);
     EXPECT_GT(stairs, 40);
-    // KKE_TOWN_PLANS=0: one room a storey, as before, the same buildings.
-    kke_crowd::TownOptions off;
+    // KHY_TOWN_PLANS=0: one room a storey, as before, the same buildings.
+    khy_crowd::TownOptions off;
     off.plans = false;
-    const kke_crowd::TownLayout c = kke_crowd::buildTown(off);
-    for (const kke_crowd::KitPiece& p : c.kit) {
-        EXPECT_NE(p.role, kke_crowd::KitRole::InnerWall);
-        EXPECT_NE(p.role, kke_crowd::KitRole::Stair);
+    const khy_crowd::TownLayout c = khy_crowd::buildTown(off);
+    for (const khy_crowd::KitPiece& p : c.kit) {
+        EXPECT_NE(p.role, khy_crowd::KitRole::InnerWall);
+        EXPECT_NE(p.role, khy_crowd::KitRole::Stair);
     }
     EXPECT_EQ(c.rooms.size(), a.rooms.size());
     EXPECT_EQ(c.places.size(), a.places.size());

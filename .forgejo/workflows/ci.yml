@@ -7,10 +7,10 @@
 # - Jobs run on any free worker (ubuntu-latest) inside the CI
 #   toolchain image built from build-setup/docker/ci.Dockerfile, which already has the
 #   compilers, Vulkan, Xvfb, lcov and the Android SDK with its NDK (r28c in
-#   kke-ci:2, r29 from the next image tag), so no job
+#   khy-ci:2, r29 from the next image tag), so no job
 #   installs packages. Changing the toolchain = edit that file, push a new
 #   image tag, then bump the `image:` lines here and in release.yml.
-# - KKE_JOBS caps parallel compiles. The heavy builds set it to 3, so they
+# - KHY_JOBS caps parallel compiles. The heavy builds set it to 3, so they
 #   fit the smallest worker (a WSL VM with 3 CPUs and 6 GB).
 # - Artifact actions are Forgejo's own v4 ports.
 name: CI
@@ -100,7 +100,7 @@ env:
   GIT_CONFIG_VALUE_24: https://github.com/zeux/volk.git
   GIT_CONFIG_KEY_25: url.https://git.kreative-kompas.com/khyretos/mirror-wayland.git.insteadOf
   GIT_CONFIG_VALUE_25: https://gitlab.freedesktop.org/wayland/wayland.git
-  KKE_JOBS: "8"
+  KHY_JOBS: "8"
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -120,7 +120,7 @@ jobs:
   dependencies:
     runs-on: ubuntu-latest
     container:
-      image: git.kreative-kompas.com/khyretos/kke-ci:2
+      image: git.kreative-kompas.com/khyretos/khy-ci:2
     steps:
       - uses: actions/checkout@v4
       - name: Every dependency is in docs/DEPENDENCIES.md
@@ -181,7 +181,7 @@ jobs:
         run: python3 -W error tools/ci/check_lessons.py
       - name: The lessons tool finds, checks and indexes lessons (task 155)
         run: python3 -W error -m unittest discover -s tools/lessons -p 'test_*.py'
-      - name: The agent tools (./kke commands, MCP server, live link client) and their reference page (task 227)
+      - name: The agent tools (./khy commands, MCP server, live link client) and their reference page (task 227)
         run: python3 -W error -m unittest discover -s tools/agent -p 'test_*.py'
       - name: One game exports with its files and never with paid art (task 66)
         run: python3 -W error -m unittest discover -s tools/packaging -p 'test_*_*.py'
@@ -200,12 +200,12 @@ jobs:
   api-docs:
     runs-on: ubuntu-latest
     container:
-      image: git.kreative-kompas.com/khyretos/kke-ci:2
+      image: git.kreative-kompas.com/khyretos/khy-ci:2
     steps:
       - uses: actions/checkout@v4
-      - name: Every Lua function, hook and type is documented (engine/api/kke_lua_api.json)
+      - name: Every Lua function, hook and type is documented (engine/api/khy_lua_api.json)
         run: python3 -W error tools/api_index/lua_index.py --strict --check
-      - name: The examples catalogue is up to date (engine/api/kke_examples.json)
+      - name: The examples catalogue is up to date (engine/api/khy_examples.json)
         run: python3 -W error tools/api_index/examples_index.py --check
       - name: "The manual is complete and up to date (task 226: every public C++ declaration documented, every demo has a recipe, generated pages remade with `python3 tools/docs_site/manual.py make`)"
         run: python3 -W error tools/docs_site/manual.py check
@@ -216,7 +216,7 @@ jobs:
   std-includes:
     runs-on: ubuntu-latest
     container:
-      image: git.kreative-kompas.com/khyretos/kke-ci:2
+      image: git.kreative-kompas.com/khyretos/khy-ci:2
     steps:
       - uses: actions/checkout@v4
       - name: Every standard name has its header included
@@ -226,7 +226,7 @@ jobs:
       - name: Clocks and randomness that would break replays
         run: python3 -W error tools/ci/check_determinism.py --strict
       # luaL_error/lua_pushfstring know only %s %d %c %f %p: a %g or %.2f
-      # replaces the whole message with "invalid option" (kke/LuaAux.h).
+      # replaces the whole message with "invalid option" (khy/LuaAux.h).
       - name: Lua error messages use formats Lua knows
         run: python3 -W error tools/ci/check_lua_formats.py
       - name: Every SDL_Event made is zeroed whole
@@ -242,9 +242,9 @@ jobs:
     runs-on: ubuntu-latest
     if: github.event_name != 'pull_request'
     env:
-      KKE_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM)
+      KHY_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM)
     container:
-      image: git.kreative-kompas.com/khyretos/kke-ci:2
+      image: git.kreative-kompas.com/khyretos/khy-ci:2
     steps:
       - uses: actions/checkout@v4
 
@@ -252,17 +252,17 @@ jobs:
         run: >
           cmake -B build-clang -G Ninja -DCMAKE_BUILD_TYPE=Debug
           -DCMAKE_C_COMPILER=clang-18 -DCMAKE_CXX_COMPILER=clang++-18
-          -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DKKE_WARNINGS_AS_ERRORS=ON
+          -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DKHY_WARNINGS_AS_ERRORS=ON
 
       - name: Build (clang, -Werror)
-        run: cmake --build build-clang -j "$KKE_JOBS"
+        run: cmake --build build-clang -j "$KHY_JOBS"
 
       - name: Strict warnings (0 allowed)
-        run: python3 -W error tools/quality/strict_warnings.py build-clang -j "$KKE_JOBS"
+        run: python3 -W error tools/quality/strict_warnings.py build-clang -j "$KHY_JOBS"
 
       - name: clang-tidy (0 findings allowed)
         run: >
-          run-clang-tidy-18 -p build-clang -j "$KKE_JOBS" -quiet
+          run-clang-tidy-18 -p build-clang -j "$KHY_JOBS" -quiet
           -clang-tidy-binary clang-tidy-18
           "$PWD/(engine/src|games|demos|tests|tools)/.*\.cpp$"
 
@@ -272,57 +272,57 @@ jobs:
         run: |
           python3 -m venv /tmp/tidy23
           /tmp/tidy23/bin/pip install clang-tidy==23.1.5
-          run-clang-tidy-18 -p build-clang -j "$KKE_JOBS" -quiet \
+          run-clang-tidy-18 -p build-clang -j "$KHY_JOBS" -quiet \
             -clang-tidy-binary /tmp/tidy23/bin/clang-tidy \
             "$PWD/(engine/src|games|demos|tests|tools)/.*\.cpp$"
 
-  # Shipping builds (-DKKE_SHIPPING=ON, docs/ANTI_CHEAT.md) compile the
+  # Shipping builds (-DKHY_SHIPPING=ON, docs/ANTI_CHEAT.md) compile the
   # developer tools out: this keeps that configuration building with zero
   # warnings and its tests passing (DevTools.* checks the debug switches
   # really are ignored).
   shipping-build:
     runs-on: ubuntu-latest
     env:
-      KKE_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
+      KHY_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
     container:
-      image: git.kreative-kompas.com/khyretos/kke-ci:2
+      image: git.kreative-kompas.com/khyretos/khy-ci:2
     steps:
       - uses: actions/checkout@v4
 
       - name: Configure (shipping)
-        run: cmake -B build-ship -G Ninja -DCMAKE_BUILD_TYPE=Release -DKKE_SHIPPING=ON -DKKE_WARNINGS_AS_ERRORS=ON -DKKE_ENABLE_VALIDATION=OFF -DKKE_ENABLE_BENCHMARKS=OFF
+        run: cmake -B build-ship -G Ninja -DCMAKE_BUILD_TYPE=Release -DKHY_SHIPPING=ON -DKHY_WARNINGS_AS_ERRORS=ON -DKHY_ENABLE_VALIDATION=OFF -DKHY_ENABLE_BENCHMARKS=OFF
 
       - name: Build (shipping)
-        run: cmake --build build-ship -j "$KKE_JOBS" --target kke_tests starter_game sandbox kke_seal
+        run: cmake --build build-ship -j "$KHY_JOBS" --target khy_tests starter_game sandbox khy_seal
 
       - name: Run unit tests (shipping)
-        run: ./build-ship/bin/tests/kke_tests
+        run: ./build-ship/bin/tests/khy_tests
 
   build-test-and-coverage:
     runs-on: ubuntu-latest
     env:
-      KKE_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
+      KHY_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
     container:
-      image: git.kreative-kompas.com/khyretos/kke-ci:2
+      image: git.kreative-kompas.com/khyretos/khy-ci:2
     steps:
       - uses: actions/checkout@v4
 
       # --- Plain build: this is what a contributor/CI should catch first,
       # fast, before paying for a second coverage-instrumented build. ---
       - name: Configure (plain)
-        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DKKE_WARNINGS_AS_ERRORS=ON
+        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DKHY_WARNINGS_AS_ERRORS=ON
 
       - name: Build (plain)
-        run: cmake --build build -j "$KKE_JOBS"
+        run: cmake --build build -j "$KHY_JOBS"
 
       - name: Run unit tests (plain)
-        run: ./build/bin/tests/kke_tests
+        run: ./build/bin/tests/khy_tests
 
       # docs/LUA_CHECK.md: the scripts that ship with the engine (games, cookbook
       # recipes, tutorials) have no errors or warnings, strict mode included. The
       # cookbook game adds `view` and `player`; a recipe may leave the knob VOLUME unset.
       - name: Lua checker on the engine's own scripts
-        run: ./build/bin/tools/kke_lua_check --strict --globals view,player,VOLUME games demos docs/cookbook/recipes docs/tutorials
+        run: ./build/bin/tools/khy_lua_check --strict --globals view,player,VOLUME games demos docs/cookbook/recipes docs/tutorials
 
       - name: Headless smoke tests — do the demos actually run?
         run: |
@@ -344,15 +344,15 @@ jobs:
           export VK_INSTANCE_LAYERS=VK_LAYER_KHRONOS_validation
           export VK_LAYER_ENABLES=VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT
           failed=0
-          for demo in kke_demo physics_demo melt_demo sea_demo sandbox rmlui_demo imgui_demo starter_game cookbook audio_demo procedural_demo duel goblin_horde pet_companion platoon climb_race racing farm_demo jiggle_demo particles_demo anim_demo unity_import_demo character_creator; do
+          for demo in khy_demo physics_demo melt_demo sea_demo sandbox rmlui_demo imgui_demo starter_game cookbook audio_demo procedural_demo duel goblin_horde pet_companion platoon climb_race racing farm_demo jiggle_demo particles_demo anim_demo unity_import_demo character_creator; do
             exe="./games/$demo"; [ -x "$exe" ] || exe="./demos/$demo"
             [ -x "$exe" ] || { echo "== $demo: not built, skipped"; continue; }
             set +e
             # Virtual HOSAS pair + gamepad (SDL virtual joysticks), moving:
             # exercises device keying, polling and bindings with no hardware.
-            # KKE_TARGET=desktop: lavapipe would get the software-gpu target
+            # KHY_TARGET=desktop: lavapipe would get the software-gpu target
             # (no shadows), and every desktop pass belongs under validation.
-            DISPLAY=:99 SDL_VIDEODRIVER=x11 KKE_TARGET=desktop KKE_VIRTUAL_INPUT=hosas,pad KKE_VIRTUAL_INPUT_ANIMATE=1 timeout 8 "$exe" > "run_$demo.log" 2>&1
+            DISPLAY=:99 SDL_VIDEODRIVER=x11 KHY_TARGET=desktop KHY_VIRTUAL_INPUT=hosas,pad KHY_VIRTUAL_INPUT_ANIMATE=1 timeout 8 "$exe" > "run_$demo.log" 2>&1
             code=$?
             set -e
             if { [ "$code" -ne 124 ] && [ "$code" -ne 0 ]; } || grep -qiE "Fatal error|Validation Error|SYNC-HAZARD" "run_$demo.log"; then
@@ -362,10 +362,10 @@ jobs:
             fi
           done
           # The phone path: portrait, 70% render scale scaled up by the tone-map pass, MSAA.
-          for demo in kke_demo climb_race racing; do
+          for demo in khy_demo climb_race racing; do
             exe="./games/$demo"; [ -x "$exe" ] || exe="./demos/$demo"
             set +e
-            DISPLAY=:99 SDL_VIDEODRIVER=x11 KKE_TARGET=android KKE_WINDOW=405x720 KKE_ORIENTATION=portrait timeout 8 "$exe" > "run_${demo}_phone.log" 2>&1
+            DISPLAY=:99 SDL_VIDEODRIVER=x11 KHY_TARGET=android KHY_WINDOW=405x720 KHY_ORIENTATION=portrait timeout 8 "$exe" > "run_${demo}_phone.log" 2>&1
             code=$?
             set -e
             if { [ "$code" -ne 124 ] && [ "$code" -ne 0 ]; } || grep -qiE "Fatal error|Validation Error|SYNC-HAZARD" "run_${demo}_phone.log"; then
@@ -374,14 +374,14 @@ jobs:
               echo "== $demo (phone shape): ok"
             fi
           done
-          # The GL tier (KKE_RENDERER=gl): what a PC with no Vulkan driver gets.
+          # The GL tier (KHY_RENDERER=gl): what a PC with no Vulkan driver gets.
           # Every demo must still start there; a Vulkan-only path reached on
           # it crashes (the crowd's GPU arena did, 2026-11-08).
-          for demo in kke_demo melt_demo sea_demo sandbox rmlui_demo imgui_demo starter_game cookbook audio_demo procedural_demo duel goblin_horde pet_companion platoon climb_race racing farm_demo jiggle_demo particles_demo anim_demo character_creator biomes cloth_demo crowd_demo flying_demo party rollback_fight water_demo; do
+          for demo in khy_demo melt_demo sea_demo sandbox rmlui_demo imgui_demo starter_game cookbook audio_demo procedural_demo duel goblin_horde pet_companion platoon climb_race racing farm_demo jiggle_demo particles_demo anim_demo character_creator biomes cloth_demo crowd_demo flying_demo party rollback_fight water_demo; do
             exe="./games/$demo"; [ -x "$exe" ] || exe="./demos/$demo"
             [ -x "$exe" ] || { echo "== $demo (GL tier): not built, skipped"; continue; }
             set +e
-            DISPLAY=:99 SDL_VIDEODRIVER=x11 KKE_RENDERER=gl timeout 8 "$exe" > "run_${demo}_gl.log" 2>&1
+            DISPLAY=:99 SDL_VIDEODRIVER=x11 KHY_RENDERER=gl timeout 8 "$exe" > "run_${demo}_gl.log" 2>&1
             code=$?
             set -e
             if { [ "$code" -ne 124 ] && [ "$code" -ne 0 ]; } || grep -qiE "Fatal error" "run_${demo}_gl.log" || ! grep -q "GL tier" "run_${demo}_gl.log"; then
@@ -395,10 +395,10 @@ jobs:
           # encode sRGB themselves.
           Xvfb :98 -screen 0 1280x720x30 &
           sleep 2
-          for demo in kke_demo rmlui_demo; do
+          for demo in khy_demo rmlui_demo; do
             exe="./games/$demo"; [ -x "$exe" ] || exe="./demos/$demo"
             set +e
-            DISPLAY=:98 SDL_VIDEODRIVER=x11 KKE_TARGET=desktop timeout 8 "$exe" > "run_${demo}_10bit.log" 2>&1
+            DISPLAY=:98 SDL_VIDEODRIVER=x11 KHY_TARGET=desktop timeout 8 "$exe" > "run_${demo}_10bit.log" 2>&1
             code=$?
             set -e
             if { [ "$code" -ne 124 ] && [ "$code" -ne 0 ]; } || grep -qiE "Fatal error|Validation Error|SYNC-HAZARD" "run_${demo}_10bit.log" ||
@@ -412,7 +412,7 @@ jobs:
           # through a share code and back unchanged, standing on the floor,
           # its hairstyle on its head and every random garment on its body.
           set +e
-          DISPLAY=:99 SDL_VIDEODRIVER=x11 KKE_TARGET=desktop KKE_CREATOR_SELFTEST=1 timeout 15 ./games/character_creator > run_creator_selftest.log 2>&1
+          DISPLAY=:99 SDL_VIDEODRIVER=x11 KHY_TARGET=desktop KHY_CREATOR_SELFTEST=1 timeout 15 ./games/character_creator > run_creator_selftest.log 2>&1
           set -e
           if grep -q "creator self-test passed" run_creator_selftest.log && ! grep -qiE "Fatal error|Validation Error|SYNC-HAZARD" run_creator_selftest.log; then
             echo "== creator self-test: ok"
@@ -423,7 +423,7 @@ jobs:
           # rays traced through a small scene on the GPU (and a mesh refitted
           # after it moved) must hit as expected.
           set +e
-          DISPLAY=:99 SDL_VIDEODRIVER=x11 KKE_TARGET=desktop KKE_RAY_SELFTEST=1 timeout 8 ./demos/particles_demo > run_ray_selftest.log 2>&1
+          DISPLAY=:99 SDL_VIDEODRIVER=x11 KHY_TARGET=desktop KHY_RAY_SELFTEST=1 timeout 8 ./demos/particles_demo > run_ray_selftest.log 2>&1
           set -e
           if grep -q "ray query self-test passed" run_ray_selftest.log && ! grep -qiE "Fatal error|Validation Error|SYNC-HAZARD" run_ray_selftest.log; then
             echo "== ray query self-test: ok"
@@ -442,7 +442,7 @@ jobs:
       # shows every view while ImGui's item hooks list each control drawn;
       # any control without a tooltip fails the step (gaps.md lists them).
       - name: Every editor control has a tooltip
-        run: DISPLAY=:99 tools/editor/tip_audit.sh build/bin /tmp/tip-audit dungeon_demo kke_editor
+        run: DISPLAY=:99 tools/editor/tip_audit.sh build/bin /tmp/tip-audit dungeon_demo khy_editor
 
       # The checker AI assistants are told to use (AGENTS.md): it must pass
       # on a clean game and fail on a broken script.
@@ -464,13 +464,13 @@ jobs:
       # reusing the plain one (mixing instrumented and non-instrumented
       # objects corrupts gcov data). ---
       - name: Configure (coverage)
-        run: cmake -B build-coverage -G Ninja -DCMAKE_BUILD_TYPE=Debug -DKKE_ENABLE_COVERAGE=ON
+        run: cmake -B build-coverage -G Ninja -DCMAKE_BUILD_TYPE=Debug -DKHY_ENABLE_COVERAGE=ON
 
       - name: Build (coverage)
-        run: cmake --build build-coverage -j "$KKE_JOBS"
+        run: cmake --build build-coverage -j "$KHY_JOBS"
 
       - name: Run unit tests (coverage)
-        run: ./build-coverage/bin/tests/kke_tests
+        run: ./build-coverage/bin/tests/khy_tests
 
       - name: The scene list names real programs and settings (task 57)
         run: python3 -W error tools/coverage/test_scenes.py
@@ -497,7 +497,7 @@ jobs:
 
       # Report-only during the POC phase: GPU-side modules (ModelModule,
       # DebugDraw, the demos' own modules) are exercised by the smoke tests
-      # above, not by kke_demo's coverage run, so every new feature lowered
+      # above, not by khy_demo's coverage run, so every new feature lowered
       # the percentage and failed CI without anything being broken
       # (78.7% vs the old 85% floor). The floor comes back as a ratchet at
       # alpha. A warning annotation keeps the number visible on every run.
@@ -522,28 +522,28 @@ jobs:
   release-build:
     runs-on: ubuntu-latest
     env:
-      KKE_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
+      KHY_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
     container:
-      image: git.kreative-kompas.com/khyretos/kke-ci:2
+      image: git.kreative-kompas.com/khyretos/khy-ci:2
     steps:
       - uses: actions/checkout@v4
 
       - name: Configure (Release, FEMFX)
         run: |
           set -o pipefail
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DKKE_ENABLE_FEMFX=ON \
-            -DKKE_WARNINGS_AS_ERRORS=ON -DKKE_ENABLE_VALIDATION=OFF 2>&1 | tee configure.log
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DKHY_ENABLE_FEMFX=ON \
+            -DKHY_WARNINGS_AS_ERRORS=ON -DKHY_ENABLE_VALIDATION=OFF 2>&1 | tee configure.log
 
       - name: Build (Release)
         run: |
           set -o pipefail
-          cmake --build build -j "$KKE_JOBS" 2>&1 | tee build.log
+          cmake --build build -j "$KHY_JOBS" 2>&1 | tee build.log
 
       - name: No warnings anywhere
         run: tools/ci/check_warnings.sh configure.log build.log
 
       - name: Unit tests (Release)
-        run: ./build/bin/tests/kke_tests --gtest_brief=1
+        run: ./build/bin/tests/khy_tests --gtest_brief=1
 
   # The Renovate config must be one Renovate accepts: with a bad key it ignored the whole file
   # (docs/RENOVATE.md, task 102i).
@@ -574,9 +574,9 @@ jobs:
   low-end-build:
     runs-on: ubuntu-latest
     env:
-      KKE_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
+      KHY_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
     container:
-      image: git.kreative-kompas.com/khyretos/kke-ci:2
+      image: git.kreative-kompas.com/khyretos/khy-ci:2
     steps:
       - uses: actions/checkout@v4
 
@@ -586,12 +586,12 @@ jobs:
       - name: Configure (low-end-pc)
         run: |
           set -o pipefail
-          cmake --preset low-end-pc -DKKE_WARNINGS_AS_ERRORS=ON -DKKE_ENABLE_VALIDATION=OFF 2>&1 | tee configure.log
+          cmake --preset low-end-pc -DKHY_WARNINGS_AS_ERRORS=ON -DKHY_ENABLE_VALIDATION=OFF 2>&1 | tee configure.log
 
       - name: Build (the engine and what it links)
         run: |
           set -o pipefail
-          cmake --build build-low-end-pc -j "$KKE_JOBS" --target kke_engine kke_demo 2>&1 | tee build.log
+          cmake --build build-low-end-pc -j "$KHY_JOBS" --target khy_engine khy_demo 2>&1 | tee build.log
 
       - name: No warnings anywhere
         run: tools/ci/check_warnings.sh configure.log build.log
@@ -604,9 +604,9 @@ jobs:
   cc0-build:
     runs-on: ubuntu-latest
     env:
-      KKE_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
+      KHY_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
     container:
-      image: git.kreative-kompas.com/khyretos/kke-ci:2
+      image: git.kreative-kompas.com/khyretos/khy-ci:2
     steps:
       - uses: actions/checkout@v4
 
@@ -617,13 +617,13 @@ jobs:
         run: python3 -W error tools/ci/check_cc0_build.py
 
       - name: Configure (cc0)
-        run: cmake --preset cc0 -DKKE_WARNINGS_AS_ERRORS=ON -DKKE_ENABLE_VALIDATION=OFF
+        run: cmake --preset cc0 -DKHY_WARNINGS_AS_ERRORS=ON -DKHY_ENABLE_VALIDATION=OFF
 
       - name: Build (cc0)
-        run: cmake --build build-cc0 -j "$KKE_JOBS" --target kke_tests kke_demo
+        run: cmake --build build-cc0 -j "$KHY_JOBS" --target khy_tests khy_demo
 
       - name: The asset search ignores licensed packs
-        run: ./build-cc0/bin/tests/kke_tests --gtest_filter='Asset*'
+        run: ./build-cc0/bin/tests/khy_tests --gtest_filter='Asset*'
 
       - name: The build folder holds no licensed pack file
         run: python3 -W error tools/ci/check_cc0_build.py build-cc0
@@ -634,41 +634,41 @@ jobs:
   android:
     runs-on: ubuntu-latest
     env:
-      KKE_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
+      KHY_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
     container:
-      image: git.kreative-kompas.com/khyretos/kke-ci:2
+      image: git.kreative-kompas.com/khyretos/khy-ci:2
     steps:
       - uses: actions/checkout@v4
 
       - name: Configure (android-arm64)
         run: |
           set -o pipefail
-          cmake --preset android-arm64 -DKKE_WARNINGS_AS_ERRORS=ON 2>&1 | tee configure.log
+          cmake --preset android-arm64 -DKHY_WARNINGS_AS_ERRORS=ON 2>&1 | tee configure.log
 
       - name: Build (android-arm64)
         run: |
           set -o pipefail
-          cmake --build build-android-arm64 -j "$KKE_JOBS" 2>&1 | tee build.log
+          cmake --build build-android-arm64 -j "$KHY_JOBS" 2>&1 | tee build.log
 
       - name: APK
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KKE_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KHY_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           set -o pipefail
           ks=()
           if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/kke.keystore"
-            ks=(--keystore "$RUNNER_TEMP/kke.keystore")
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/khy.keystore"
+            ks=(--keystore "$RUNNER_TEMP/khy.keystore")
           fi
-          python3 build-setup/android/build_apk.py --build build-android-arm64 --out dist/kke-demos-android-arm64.apk "${ks[@]}" 2>&1 | tee apk.log
-          python3 build-setup/android/build_apk.py --build build-android-arm64 --benchmark --out dist/kke-benchmark-android-arm64.apk "${ks[@]}" 2>&1 | tee -a apk.log
+          python3 build-setup/android/build_apk.py --build build-android-arm64 --out dist/khy-demos-android-arm64.apk "${ks[@]}" 2>&1 | tee apk.log
+          python3 build-setup/android/build_apk.py --build build-android-arm64 --benchmark --out dist/khy-benchmark-android-arm64.apk "${ks[@]}" 2>&1 | tee -a apk.log
 
       - name: No warnings anywhere
         run: tools/ci/check_warnings.sh configure.log build.log apk.log
 
       - uses: https://code.forgejo.org/forgejo/upload-artifact@v4
         with:
-          name: kke-android-arm64
+          name: khy-android-arm64
           path: dist/*.apk
           if-no-files-found: error

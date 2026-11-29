@@ -1,5 +1,5 @@
 ---
-title: "September 2026: KKE goes public"
+title: "September 2026: KHY goes public"
 date: 2026-09-26
 description: The engine is open source, and it grew Lua scripting, parkour movement, networking and a home of its own.
 ---

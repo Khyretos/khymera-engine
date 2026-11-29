@@ -23,8 +23,8 @@ naval shooter, a sailing game or anything that floats.
 cmake --build build --target sea_demo
 cd build/bin
 ./demos/sea_demo
-KKE_SKIP_INTRO=1 ./demos/sea_demo         # skip the logo intro
-KKE_MOOD=stormy ./demos/sea_demo          # the same sea under another mood
+KHY_SKIP_INTRO=1 ./demos/sea_demo         # skip the logo intro
+KHY_MOOD=stormy ./demos/sea_demo          # the same sea under another mood
 ```
 
 The ships need the POLYGON Pirate Pack (see [Assets](#assets)); without it
@@ -34,19 +34,19 @@ Developer switches (ignored in shipping builds):
 
 | Variable | Effect |
 |---|---|
-| `KKE_SEA_START=1` | Sail at once with the start menu's saved choices (headless checks) |
-| `KKE_SEA_SHOT=broadside` | Screenshots: the local ship fires one broadside three seconds after sailing (use with `KKE_SEA_START=1`) |
-| `KKE_SEA_MODE=0/1/2` | Battle, target practice or free sail |
-| `KKE_SEA_ENEMIES=n` | n enemy ships (0-6) |
-| `KKE_SEA_SHIP=0-4` | Player 1's ship: rowing boat, longboat, schooner, brig, man-o'-war |
-| `KKE_SEA_HULL_MASK=0` | Draw the sea inside the hulls too (to compare: waves show through decks) |
-| `KKE_SEA_HULL_MASK=box` | The older rounded-box mask instead of the hull's own measured shape (to compare) |
-| `KKE_NET=host`, `KKE_NET=join:ADDRESS` | Host or join online at startup |
-| `KKE_LOBBY_JOIN=n` | n more controllers join the start menu ([LOBBY.md](../../docs/LOBBY.md)) |
+| `KHY_SEA_START=1` | Sail at once with the start menu's saved choices (headless checks) |
+| `KHY_SEA_SHOT=broadside` | Screenshots: the local ship fires one broadside three seconds after sailing (use with `KHY_SEA_START=1`) |
+| `KHY_SEA_MODE=0/1/2` | Battle, target practice or free sail |
+| `KHY_SEA_ENEMIES=n` | n enemy ships (0-6) |
+| `KHY_SEA_SHIP=0-4` | Player 1's ship: rowing boat, longboat, schooner, brig, man-o'-war |
+| `KHY_SEA_HULL_MASK=0` | Draw the sea inside the hulls too (to compare: waves show through decks) |
+| `KHY_SEA_HULL_MASK=box` | The older rounded-box mask instead of the hull's own measured shape (to compare) |
+| `KHY_NET=host`, `KHY_NET=join:ADDRESS` | Host or join online at startup |
+| `KHY_LOBBY_JOIN=n` | n more controllers join the start menu ([LOBBY.md](../../docs/LOBBY.md)) |
 
 ```bash
 # A battle with three enemies, headless, with a screenshot:
-KKE_SEA_START=1 KKE_SEA_ENEMIES=3 tools/check_game sea_demo --seconds 30 --shot sea.jpg
+KHY_SEA_START=1 KHY_SEA_ENEMIES=3 tools/check_game sea_demo --seconds 30 --shot sea.jpg
 ```
 
 ## Controls
@@ -81,7 +81,7 @@ nearest enemy on that side and lead it.
 
 ## How it plays
 
-The start menu (kke::LobbyModule) picks each player's ship, the mode,
+The start menu (khy::LobbyModule) picks each player's ship, the mode,
 the enemy ship type, how many enemies (the CPU row) and how good they are,
 and Online (Off, Join, Host). Another controller joins with A for split
 screen.
@@ -119,7 +119,7 @@ with it. The hull's vertices are kept for dents.
 
 ### Sailing (`SeaDemoModule::sailShip`)
 
-A ship is one `kke::FloatingBody` box (470 kg/m³, low centre of mass), so
+A ship is one `khy::FloatingBody` box (470 kg/m³, low centre of mass), so
 buoyancy, pitching and rolling come from the waves. On top: thrust from
 the sails (scaled by the wind's angle) or the oars against quadratic drag,
 a keel force that stops it sliding sideways, and a rudder that sets a yaw
@@ -150,7 +150,7 @@ and sinks; its masts and splinters keep floating for a while.
 
 ### Effects (`Effects.cpp`)
 
-`kke::ParticleEffects` (smoke and sparks, 9000 at most): wake foam along
+`khy::ParticleEffects` (smoke and sparks, 9000 at most): wake foam along
 the sides and spray at the bow (more with speed), muzzle flashes and white
 powder smoke, water columns and foam rings where balls land, dust on
 islands, fire and black smoke on burning ships. Flags stream downwind and
@@ -158,7 +158,7 @@ sails swell with the wind.
 
 ### The sea and the world (`World.cpp`)
 
-`kke::OceanWaves` (Gerstner swell) is drawn by `kke::OceanRenderer` out to
+`khy::OceanWaves` (Gerstner swell) is drawn by `khy::OceanRenderer` out to
 the horizon: a graded grid (fine near the camera, coarse far away) whose
 waves fade out where the cells get too big to show them, so the far sea
 never flickers. Islands are Synty background islands and rocks (low mounds
@@ -174,7 +174,7 @@ cannonball that reaches the wall is handed to FEMFX as an iron sphere at
 through a plank between steps). The panels spawn unbreakable and arm
 once they have settled, so they never fall apart under their own weight.
 **Rebuild the fort** in the panel puts it back. Builds without FEMFX
-(`KKE_ENABLE_FEMFX=OFF`, the default) have no palisade; the panel says so.
+(`KHY_ENABLE_FEMFX=OFF`, the default) have no palisade; the panel says so.
 
 What it costs (the panel's fort row shows it live): standing, the panel
 pieces sleep and FEMFX takes about 0.1 ms a step. While a wall breaks, each
@@ -223,16 +223,16 @@ aimed high and a close one flat, the way a gun crew would.
 
 | Feature | Header / module | Doc |
 |---|---|---|
-| Gerstner ocean, CPU and GPU | `kke::OceanWaves`, `kke::OceanRenderer` | this page |
-| Buoyant bodies with capsule contacts | `kke::FloatingBodies` (`tests/test_floating_bodies.cpp`) | [cookbook: physics](../../docs/cookbook/physics.md) |
-| Synty models, dents | `kke::ModelModule`, `kke::AssetCatalog` | [ASSETS.md](../../docs/ASSETS.md) |
-| Breakable wood | `kke::PhysicsModule` (FEMFX) | [SCALING.md](../../docs/SCALING.md) |
-| Particles | `kke::ParticleEffects` | |
-| Start menu, split screen | `kke::LobbyModule`, `kke::splitScreen` | [LOBBY.md](../../docs/LOBBY.md) |
-| Title, pause, settings | `kke::GameShellModule` | [GAME_SHELL.md](../../docs/GAME_SHELL.md) |
-| Online | `kke::NetModule` | [NETWORKING.md](../../docs/NETWORKING.md) |
-| Settings panel | `kke::DemoPanelModule` | [DEMO_PANEL.md](../../docs/DEMO_PANEL.md) |
-| Third-person camera | `kke::CameraRig` | |
+| Gerstner ocean, CPU and GPU | `khy::OceanWaves`, `khy::OceanRenderer` | this page |
+| Buoyant bodies with capsule contacts | `khy::FloatingBodies` (`tests/test_floating_bodies.cpp`) | [cookbook: physics](../../docs/cookbook/physics.md) |
+| Synty models, dents | `khy::ModelModule`, `khy::AssetCatalog` | [ASSETS.md](../../docs/ASSETS.md) |
+| Breakable wood | `khy::PhysicsModule` (FEMFX) | [SCALING.md](../../docs/SCALING.md) |
+| Particles | `khy::ParticleEffects` | |
+| Start menu, split screen | `khy::LobbyModule`, `khy::splitScreen` | [LOBBY.md](../../docs/LOBBY.md) |
+| Title, pause, settings | `khy::GameShellModule` | [GAME_SHELL.md](../../docs/GAME_SHELL.md) |
+| Online | `khy::NetModule` | [NETWORKING.md](../../docs/NETWORKING.md) |
+| Settings panel | `khy::DemoPanelModule` | [DEMO_PANEL.md](../../docs/DEMO_PANEL.md) |
+| Third-person camera | `khy::CameraRig` | |
 
 Nothing of the ocean or ships is exposed to Lua yet, so a game of this
 kind is C++ for now.
@@ -240,7 +240,7 @@ kind is C++ for now.
 ## Assets
 
 Synty **POLYGON Pirate Pack** (`POLYGON_Pirate_Pack`), found at runtime in
-`assets/synty/` or `KKE_ASSETS_DIR`; never committed. Used: the hulls,
+`assets/synty/` or `KHY_ASSETS_DIR`; never committed. Used: the hulls,
 masts, sails and rigging of `SM_Veh_Boat_Rowing_01`, `SM_Veh_Boat_Small_01`,
 `SM_Veh_Boat_Medium_01`, `SM_Veh_Veh_Boat_Large_01` / `SM_Veh_Boat_Large_*`
 and `SM_Veh_Boat_Warship_01`; `SM_Flag_Pirate_01`, the British and Spanish
@@ -251,7 +251,7 @@ overboard are boxes built in code. The log lists every file it loaded ("pack ass
 ## Make a game like this
 
 1. **Copy the folder** (`cp -r demos/sea_demo games/my_ships`), rename the
-   target in CMakeLists.txt, the namespace `kke_sea` and add the folder to
+   target in CMakeLists.txt, the namespace `khy_sea` and add the folder to
    the root CMakeLists.txt.
 2. **Add or change ships** as rows in `kClasses`: Synty names, size,
    handling and guns.

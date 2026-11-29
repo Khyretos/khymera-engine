@@ -1,6 +1,6 @@
 // The installer (task 158-40j, engine/src/Installer.h, docs/INSTALL.md): it copies a programs folder and its payload
 // into the folder picked, laid out as the manual says, and an update keeps what the person changed. Small fake
-// folders stand in for a download (KKE_INSTALL_PROGRAMS, KKE_INSTALL_PAYLOAD).
+// folders stand in for a download (KHY_INSTALL_PROGRAMS, KHY_INSTALL_PAYLOAD).
 #include "Installer.h"
 
 #include <gtest/gtest.h>
@@ -15,7 +15,7 @@
 #include <thread>
 
 namespace fs = std::filesystem;
-namespace installer = kke::installer;
+namespace installer = khy::installer;
 
 namespace {
 
@@ -48,29 +48,29 @@ void unsetEnv(const char* name) {
 class Installer : public ::testing::Test {
 protected:
     void SetUp() override {
-        m_root = fs::temp_directory_path() / ("kke-installer-test-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+        m_root = fs::temp_directory_path() / ("khy-installer-test-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
         const fs::path bin = m_root / "download" / "bin", payload = bin / "install";
-        put(bin / "editor" / "kke_editor", "editor");
+        put(bin / "editor" / "khy_editor", "editor");
         put(bin / "runtime" / "shaders" / "a.spv", "spv");
         put(bin / "runtime" / "manual" / "index.html", "<html>");
         put(bin / "demos" / "cloth_demo", "demo");
-        put(bin / "tests" / "kke_tests", "tests");
+        put(bin / "tests" / "khy_tests", "tests");
         put(payload / "games" / "template" / "game.json", "{}");
         put(payload / "demos" / "cloth" / "game.json", "{}");
         put(payload / "skills" / "make-a-game" / "SKILL.md", "the engine's way");
         put(payload / "config" / "assistant.yaml", "models: []\n");
         put(payload / "docs" / "index.html", "<html>");
         put(payload / "docs" / "INSTALL.md", "# Installing");
-        put(payload / "tools" / "agent" / "kke_agent.py", "print()");
-        put(payload / "kke", "#!/bin/sh\n");
+        put(payload / "tools" / "agent" / "khy_agent.py", "print()");
+        put(payload / "khy", "#!/bin/sh\n");
         put(payload / "AGENT-RULES.md", "rules");
-        setEnv("KKE_INSTALL_PROGRAMS", bin.string());
-        setEnv("KKE_INSTALL_PAYLOAD", payload.string());
+        setEnv("KHY_INSTALL_PROGRAMS", bin.string());
+        setEnv("KHY_INSTALL_PAYLOAD", payload.string());
         m_to = m_root / "Kreative Kompas";
     }
     void TearDown() override {
-        unsetEnv("KKE_INSTALL_PROGRAMS");
-        unsetEnv("KKE_INSTALL_PAYLOAD");
+        unsetEnv("KHY_INSTALL_PROGRAMS");
+        unsetEnv("KHY_INSTALL_PAYLOAD");
         std::error_code ec;
         fs::remove_all(m_root, ec);
     }
@@ -93,9 +93,9 @@ TEST_F(Installer, EveryPartGoesWhereTheManualSays) {
     ASSERT_TRUE(installer::canInstall());
     EXPECT_FALSE(installer::isInstalled(m_to));
     ASSERT_EQ(install({}), "");
-    for (const char* part : { "bin/editor/kke_editor", "bin/runtime/shaders/a.spv", "bin/runtime/manual/index.html", "bin/demos/cloth_demo",
+    for (const char* part : { "bin/editor/khy_editor", "bin/runtime/shaders/a.spv", "bin/runtime/manual/index.html", "bin/demos/cloth_demo",
                               "games/template/game.json", "demos/cloth/game.json", "skills/make-a-game/SKILL.md", "config/assistant.yaml",
-                              "docs/index.html", "docs/INSTALL.md", "tools/agent/kke_agent.py", "kke", "AGENT-RULES.md" })
+                              "docs/index.html", "docs/INSTALL.md", "tools/agent/khy_agent.py", "khy", "AGENT-RULES.md" })
         EXPECT_TRUE(fs::exists(m_to / part)) << part;
     EXPECT_FALSE(fs::exists(m_to / "bin" / "tests"));   // a developer's tests never ship
     EXPECT_FALSE(fs::exists(m_to / "bin" / "install")); // nor the payload itself

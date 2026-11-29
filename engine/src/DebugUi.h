@@ -1,10 +1,10 @@
 #pragma once
 
-#include "kke/FpsCounter.h"
+#include "khy/FpsCounter.h"
 
-#include "kke/UiProfile.h"
-#include "kke/rhi/CommandList.h"
-#include "kke/rhi/Device.h"
+#include "khy/UiProfile.h"
+#include "khy/rhi/CommandList.h"
+#include "khy/rhi/Device.h"
 
 #include <cstdint>
 #include <functional>
@@ -12,16 +12,16 @@
 #include <string>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 class Window;
 struct InputEvent;
 
-// Runs Dear ImGui on the engine's window and input (kke::Window, kke::InputEvent) and draws it with a renderer for the
+// Runs Dear ImGui on the engine's window and input (khy::Window, khy::InputEvent) and draws it with a renderer for the
 // GPU in use (engine/src/backends/imgui/DebugUi.cpp; the GL one there, the Vulkan one in backends/imgui/vulkan/). It
 // never sees the window library or the graphics API itself: Application makes it with makeDebugUi
 // (backends/imgui/vulkan/DebugUiVulkan.h) or the Gl constructor. Panels draw
-// through kke/Gui.h; nothing outside the backend folder touches an ImGui header — same rule as Window.h hiding SDL3, so ImGui
+// through khy/Gui.h; nothing outside the backend folder touches an ImGui header — same rule as Window.h hiding SDL3, so ImGui
 // stays swappable/removable as its own lego piece.
 class DebugUi {
 public:
@@ -30,7 +30,7 @@ public:
     // instead of converted to linear first.
     struct Renderer;
     DebugUi(Window& window, bool targetEncoded, const std::function<std::unique_ptr<Renderer>()>& make);
-    // The GL tier (kke/GlFrame.h): ImGui's GL3 backend, drawn over the
+    // The GL tier (khy/GlFrame.h): ImGui's GL3 backend, drawn over the
     // window's back buffer (its colours written as they are).
     struct Gl {
         bool es = false;
@@ -87,14 +87,14 @@ public:
     bool wantsText() const;
     bool hasPopup() const; // a popup or menu is open (Escape closes it)
 
-    // The frame-rate readout (kke/FpsCounter.h): 0 off, 1 the number, 2 with the
+    // The frame-rate readout (khy/FpsCounter.h): 0 off, 1 the number, 2 with the
     // frame time and the slowest frame. Drawn top left over everything, also
-    // while the panels are hidden and in shipping builds. KKE_FPS=0/1/2 wins
+    // while the panels are hidden and in shipping builds. KHY_FPS=0/1/2 wins
     // over what the settings say.
     void setFpsCounter(int mode);
     int fpsCounter() const { return m_fpsMode; }
     const FpsCounter& fps() const { return m_fps; }
-    // Seconds the frame loop spent saving pictures for a recording (KKE_SHOTS): the readout
+    // Seconds the frame loop spent saving pictures for a recording (KHY_SHOTS): the readout
     // leaves them out of the frame they fell in, so a video shows the game's own frame rate.
     void addFrameSaving(double seconds) { m_savingPending += seconds; }
     // Where the readout's box ends, as a fraction of the window's height (0 when it's off):
@@ -121,7 +121,7 @@ private:
     bool m_linear = true;     // ImGui colours converted to linear (see DebugUi.cpp)
     FpsCounter m_fps;
     int m_fpsMode = 0;
-    int m_fpsEnv = -1;        // KKE_FPS, -1 when unset
+    int m_fpsEnv = -1;        // KHY_FPS, -1 when unset
     float m_fpsBottom = 0.0f;
     float m_fpsCornerX = -1.0f, m_fpsCornerY = 0.0f; // setFpsCorner
     double m_savingPending = 0.0; // added since ImGui last read its clock
@@ -131,4 +131,4 @@ private:
     std::string m_pendingLayout;
 };
 
-} // namespace kke
+} // namespace khy

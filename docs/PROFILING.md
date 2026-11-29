@@ -1,6 +1,6 @@
 # Profiling: where the time and the memory go
 
-`kke::Profiler` ([kke/Profiler.h](../engine/include/kke/Profiler.h)) answers
+`khy::Profiler` ([khy/Profiler.h](../engine/include/khy/Profiler.h)) answers
 "why is this frame slow" in three levels, from always-on to a file you open
 in a viewer.
 
@@ -24,7 +24,7 @@ allocations, below.
 A capture records, until it ends:
 
 - every **zone** from every thread (each module call, plus any
-  `KKE_PROFILE_SCOPE` and `profile.push` you add), each thread on its own
+  `KHY_PROFILE_SCOPE` and `profile.push` you add), each thread on its own
   named track;
 - **counters**, once a frame: GPU frame time, process memory, GPU memory;
 - a mark for every frame, with its length.
@@ -33,9 +33,9 @@ It ends in one `.json` file in Chrome's trace format. Open it at
 [ui.perfetto.dev](https://ui.perfetto.dev) (or `chrome://tracing`): zoom into
 a slow frame, see which module and which thread, and read the counters above
 the tracks. The same file holds a table of every zone (calls, total, average,
-95th percentile, worst) under `kkeSummary`, and the log prints its top ten.
-With `KKE_ALLOC_STATS=1` (or the Performance panel open) a capture also counts
-heap allocations: the file's `kkeAllocations` has the average and worst a frame
+95th percentile, worst) under `khySummary`, and the log prints its top ten.
+With `KHY_ALLOC_STATS=1` (or the Performance panel open) a capture also counts
+heap allocations: the file's `khyAllocations` has the average and worst a frame
 (count and KB, over the last 120 frames) and, per module call, who makes them,
 and the log prints the same under the table.
 
@@ -44,14 +44,14 @@ Start one from:
 | Where | How |
 |---|---|
 | The Performance panel | **Capture 5 s**, then the file's path is shown. **Stop and save** ends one early. |
-| The command line | `KKE_PROFILE=trace.json ./game` records 600 frames; `KKE_PROFILE=trace.json:120` records 120; `KKE_PROFILE=trace.json:300@1200` records 300 from frame 1200, after the loading and the first-use hitches. |
+| The command line | `KHY_PROFILE=trace.json ./game` records 600 frames; `KHY_PROFILE=trace.json:120` records 120; `KHY_PROFILE=trace.json:300@1200` records 300 from frame 1200, after the loading and the first-use hitches. |
 | Lua | `profile.capture(seconds, path)` (path optional) returns the path; `profile.stop()` ends it now; `profile.active()`. |
 | C++ | `Profiler::get().startCapture(options)`, `stopCapture()`. |
 
 Slow frames now and then, not every frame: `python3 tools/benchmarks/frame_spikes.py trace.json`
 sums each zone per frame and lists the zones that jump, how often and how far apart (a
 fixed spacing is work on a timer), and the slowest frames with what filled them. On a
-machine slower than the game (a cloud container), add `KKE_FIXED_DT=60` so timers land on
+machine slower than the game (a cloud container), add `KHY_FIXED_DT=60` so timers land on
 the same frames as at 60 fps.
 
 Files from the panel and from Lua go to `profiles/profile-YYYYMMDD-HHMMSS.json`
@@ -74,7 +74,7 @@ orders by the latest frame, which is what to print when one frame was long
 
 ```cpp
 void Thing::update(const UpdateContext&) {
-    KKE_PROFILE_SCOPE("Thing.update");
+    KHY_PROFILE_SCOPE("Thing.update");
     // ...
 }
 ```
@@ -88,10 +88,10 @@ a frame while a capture is on.
 
 A zone shows up only in a capture. For a timing the game shows all the time,
 such as "water step 1.2 ms" on a demo panel or "navmesh in 40 ms" in the log,
-use `kke::Stopwatch` (`kke/Profiler.h`) and don't read a clock yourself:
+use `khy::Stopwatch` (`khy/Profiler.h`) and don't read a clock yourself:
 
 ```cpp
-kke::Stopwatch sw;
+khy::Stopwatch sw;
 m_fluid->step(dt);
 const double fluidMs = sw.lapMs(); // and starts the next lap
 m_block->step(dt, *m_fluid);
@@ -136,7 +136,7 @@ and the numbers put side by side. The benchmark report
 - `modules`: each module's CPU ms a frame, split per lifecycle call
   (`calls`: `update`, `fixedUpdate`, `render`...);
 - `sections`: the engine's own CPU work outside module calls, timed like
-  a module call (Application.cpp `KKE_ENGINE_SECTION`): `sky prepare`,
+  a module call (Application.cpp `KHY_ENGINE_SECTION`): `sky prepare`,
   `light probes`, `ground mist` (only while there is mist), `pass setup`
   (the passes' setup and the lighting buffers), `ray scene build`, `developer UI`. They also show in the
   Performance panel and a capture as `engine: <name>`. Two more show there but not in the
@@ -155,7 +155,7 @@ and the numbers put side by side. The benchmark report
   ("events took 14.2 ms, mostly pads ...") and, for handling, the
   slowest single event. With the pad thread on (docs/INPUT.md "The pad
   thread", the default on Linux) `events: pads` stays near 0: the update
-  happens on that thread, and `KKE_PAD_THREAD=0` brings it back for A/B;
+  happens on that thread, and `KHY_PAD_THREAD=0` brings it back for A/B;
 - `gpu_passes`: the GPU ms a frame of every pass above ("GPU time per
   pass"), averaged over the measured frames.
 - `parts`: pieces of one module's call, already inside that module's
@@ -170,15 +170,15 @@ and the numbers put side by side. The benchmark report
   `breakables`, `arming`, `once a second`; Jolt gives `Jolt: before
   step`, `characters`, `update`, `vehicles`. The same parts are capture
   zones (`Physics.femfx.solve`, `Jolt.update`, ...), and
-  `KKE_PHYSICS_TIMING=1` logs them every 300 FEMFX steps with what was
+  `KHY_PHYSICS_TIMING=1` logs them every 300 FEMFX steps with what was
   awake, the broad-phase pairs, islands, contacts and the steps over
   2 ms.
   Cloth and hair give `Cloth: solve`, `air`, `hair`, `setup`, `broad`,
   `search`, `narrow`, `untangle`, `after`, `corners` (docs/CLOTH.md
   "Where the time goes"; zones `Cloth.<part>` for all but `solve`), from `RigidBodyModule`
   and from a game with its own world (`RigidWorld::reportClothParts`);
-  `KKE_CLOTH_TIMING=1` logs them every 60 updates.
-  kke_demo gives its own parts (PF4, `KKE_SHOWCASE_PART` in
+  `KHY_CLOTH_TIMING=1` logs them every 60 updates.
+  khy_demo gives its own parts (PF4, `KHY_SHOWCASE_PART` in
   `games/showcase/src/Parts.h`): `Showcase: lava step`, `carry`, `vehicles
   step`, `fuses`, `floating bodies` (fixedUpdate) and `batch crates`,
   `batch props`, `batch items`, `batch range`, `batch vehicles`,
@@ -191,17 +191,17 @@ and the numbers put side by side. The benchmark report
 
 `tools/benchmarks/profile.sh` runs the demos of `tools/benchmarks/profile_suite.yaml`
 (the friends' suite plus the demos it leaves out), one per call, at a
-pinned 1280x720 window, uncapped, with `KKE_FIXED_DT=60` so each frame
+pinned 1280x720 window, uncapped, with `KHY_FIXED_DT=60` so each frame
 does one 60 Hz frame's fixed-step work. `tools/benchmarks/rank_systems.py` reads
 the results and writes the ranking as Markdown.
 
 Reading a profile against play (task 159b):
 
-- Under `KKE_FIXED_DT` the benchmark's warm-up and measured length are seconds
+- Under `KHY_FIXED_DT` the benchmark's warm-up and measured length are seconds
   of the **game** (the report's `config.clock` says `"game"`, and
   `summary.game_seconds` how much was measured); frame times and fps are still
   wall time. So a 90 s run covers the same 90 s of the demo as a played
-  `KKE_BENCHMARK=90`, however fast the machine draws. (Before, it counted wall
+  `KHY_BENCHMARK=90`, however fast the machine draws. (Before, it counted wall
   seconds: walk_demo at 300 fps played 460 s of its 95 s tour and spent most of
   the run at the campfire, with its point-light shadows: the likely reason "record"
   was 25% dearer than in play; TEST-159b.md measures it.)
@@ -209,7 +209,7 @@ Reading a profile against play (task 159b):
   played frame at 380 fps does a sixth of one. "simulate" (and anything paid per
   fixed tick) is therefore higher per frame in a profile than in play, by design:
   it is what that work costs at 60 fps.
-- `kke_benchmark` gives a run under `KKE_FIXED_DT` up to 4 times its game
+- `khy_benchmark` gives a run under `KHY_FIXED_DT` up to 4 times its game
   seconds on the wall (down to 15 fps) before calling it hung.
 
 ```bash
@@ -230,7 +230,7 @@ look at the winners.
 finished everything queued, up to a whole GPU frame. While loading that is
 fine; in a running frame it is a stall on the CPU's clock, and with vsync
 on a missed frame even when the GPU itself is fast. Every such wait in the
-engine goes through `kke::waitQueueIdle` / `kke::waitDeviceIdle`
+engine goes through `khy::waitQueueIdle` / `khy::waitDeviceIdle`
 (engine/src/QueueWait.h), which counts it under the caller's file and line:
 
 - the log says `frame N waited for the whole GPU queue at <file:line>`
@@ -242,7 +242,7 @@ engine goes through `kke::waitQueueIdle` / `kke::waitDeviceIdle`
 
 A game that runs well has none after its first frames. To upload in a
 running frame, record the copy into the frame's commands and retire the
-staging buffer (`kke::Texture`'s `HalfFloatSkyMips` constructor with a
+staging buffer (`khy::Texture`'s `HalfFloatSkyMips` constructor with a
 command buffer, as `SkyRenderer::recordUploads` does for the day/night
 clock's reflection maps).
 
@@ -251,7 +251,7 @@ clock's reflection maps).
 The engine replaces the global `operator new` and `operator delete`
 (engine/src/Profiler.cpp), so every C++ allocation in the program can be
 counted. Counting is on only while the Performance panel is open, a capture
-runs, or `KKE_ALLOC_STATS=1` is set; off, an allocation costs one relaxed
+runs, or `KHY_ALLOC_STATS=1` is set; off, an allocation costs one relaxed
 atomic load more (measured: 200 000 new/delete pairs, about 2 ms off and 4 ms
 on, see the test `Profiler.CountingCostsLittle`).
 
@@ -262,7 +262,7 @@ on, see the test `Profiler.CountingCostsLittle`).
 - Lua: `profile.allocations(true)` turns counting on (`false` off, no
   argument leaves it), and returns this frame's `{count=, bytes=, worst=}`
   plus a table of modules `{ {name=, count=, bytes=}, ... }`.
-- C++: `kke::alloc::thisThread()` and `kke::alloc::total()` for your own
+- C++: `khy::alloc::thisThread()` and `khy::alloc::total()` for your own
   before/after checks.
 
 Only allocations are counted, not frees: a block made before counting began
@@ -275,12 +275,12 @@ counter covers VMA.
 
 [Tracy](https://github.com/wolfpld/tracy) (BSD-3, client vendored in
 third_party/tracy, v0.15.0) is a second view of the same data while the game
-runs. Build with `-DKKE_ENABLE_TRACY=ON`, start the game, and connect Tracy's
+runs. Build with `-DKHY_ENABLE_TRACY=ON`, start the game, and connect Tracy's
 own viewer, version 0.15.0 (client and viewer must match), to localhost.
 
 What it gets:
 
-- every module call and every `KKE_PROFILE_SCOPE` / `profile.push` zone, on
+- every module call and every `KHY_PROFILE_SCOPE` / `profile.push` zone, on
   the thread that ran it;
 - a frame mark every frame;
 - plots: `frame ms`, `allocations / frame` while counting is on, and one plot
@@ -288,7 +288,7 @@ What it gets:
 
 It is built with `TRACY_ON_DEMAND` (nothing is collected until a viewer
 connects) and `TRACY_ONLY_LOCALHOST`. The option is off by default, and the
-build stops if it is on together with `KKE_SHIPPING`: a shipped game never
+build stops if it is on together with `KHY_SHIPPING`: a shipped game never
 opens Tracy's port. Without the option the hooks are `if constexpr` branches
 that compile to nothing.
 

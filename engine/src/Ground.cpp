@@ -1,9 +1,9 @@
-#include "kke/Ground.h"
+#include "khy/Ground.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 float groundGap(float viewDistance, float nearPlane) {
     const float d = std::max(0.0f, viewDistance);
@@ -13,4 +13,4 @@ float groundGap(float viewDistance, float nearPlane) {
     return std::max(kGroundGap, kSteps * kDepthStep * d * d / n);
 }
 
-} // namespace kke
+} // namespace khy

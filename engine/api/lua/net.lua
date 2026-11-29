@@ -4,7 +4,7 @@
 
 
 --- Networking for scripts (docs/NETWORKING.md, docs/SCRIPTING.md "Online"). Scripts whose file
---- starts with sv_ run where the game's truth is kept (the host, or kke_server); the others run on
+--- starts with sv_ run where the game's truth is kept (the host, or khy_server); the others run on
 --- every player's machine. net.send passes messages (the NetMessage hook gets them), net.call asks
 --- the server and gets exactly one answer later, synced tables share state everyone watches, and
 --- groups split one server into rooms. Messages are plain values, about 400 bytes encoded. The
@@ -30,7 +30,7 @@ function net.connected() end
 function net.group(player) end
 
 --- fn(data, from) returns the answer, or nil and why. When it refuses or fails, what it sent,
---- saved and changed in synced tables is undone (on kke_server also spawns, kicks and scores).
+--- saved and changed in synced tables is undone (on khy_server also spawns, kicks and scores).
 --- One handler per name.
 ---@param name string The call's name
 ---@param fn function|nil fn(data, from) -> answer, or nil and why
@@ -48,7 +48,7 @@ function net.playerId() end
 ---@return table[] list {id, name, pos} each
 function net.players() end
 
---- "server" in a dedicated kke_server.
+--- "server" in a dedicated khy_server.
 ---@return string role "offline", "host", "client" or "server"
 function net.role() end
 

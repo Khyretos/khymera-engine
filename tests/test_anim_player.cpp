@@ -1,5 +1,5 @@
-#include "kke/AnimPlayer.h"
-#include "kke/Steps.h"
+#include "khy/AnimPlayer.h"
+#include "khy/Steps.h"
 
 #include <gtest/gtest.h>
 #include <cmath>
@@ -9,17 +9,17 @@ namespace {
 
 // Two bones (root, and "arm" under it). Clips turn both about Y: constant
 // angles, a 0 -> 90 degree sweep, and one that walks the root forward.
-kke::ModelData model() {
-    kke::ModelData m;
-    kke::ModelBone root;
+khy::ModelData model() {
+    khy::ModelData m;
+    khy::ModelBone root;
     root.name = "root";
     m.bones.push_back(root);
-    kke::ModelBone arm;
+    khy::ModelBone arm;
     arm.name = "arm";
     arm.parent = 0;
     m.bones.push_back(arm);
     auto clip = [](const char* name, float duration, auto degreesAt, auto forwardAt) {
-        kke::ModelAnimation a;
+        khy::ModelAnimation a;
         a.name = name;
         a.duration = duration;
         a.sampleRate = 30.0f;
@@ -41,26 +41,26 @@ kke::ModelData model() {
 }
 
 // The turn about Y (every clip here turns only about Y), past 90 degrees too.
-float yaw(const kke::BoneTRS& b) { return glm::degrees(2.0f * std::atan2(b.r.y, b.r.w)); }
+float yaw(const khy::BoneTRS& b) { return glm::degrees(2.0f * std::atan2(b.r.y, b.r.w)); }
 
-kke::AnimPlay fade(float seconds, kke::FadeMode mode = kke::FadeMode::FixedSpeed) {
-    kke::AnimPlay p;
+khy::AnimPlay fade(float seconds, khy::FadeMode mode = khy::FadeMode::FixedSpeed) {
+    khy::AnimPlay p;
     p.fade = seconds;
     p.mode = mode;
     return p;
 }
 
-void run(kke::AnimPlayer& p, float seconds, float dt = 0.01f) {
-    for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, seconds - 1e-4f, dt)) p.update(dt);
+void run(khy::AnimPlayer& p, float seconds, float dt = 0.01f) {
+    for ([[maybe_unused]] const float t : khy::stepsBelow<float>(0.0f, seconds - 1e-4f, dt)) p.update(dt);
 }
 
 } // namespace
 
 TEST(AnimPlayer, PlaysClipsByNameAndReusesTheirStates) {
-    const kke::ModelData m = model();
-    kke::AnimationSet set(m);
-    kke::AnimPlayer p(set);
-    kke::AnimState* walk = p.play("Walk", 0.0f);
+    const khy::ModelData m = model();
+    khy::AnimationSet set(m);
+    khy::AnimPlayer p(set);
+    khy::AnimState* walk = p.play("Walk", 0.0f);
     ASSERT_NE(walk, nullptr);
     EXPECT_EQ(p.play("Walk", 0.0f), walk);
     EXPECT_EQ(p.play(1, fade(0.0f)), walk);
@@ -72,12 +72,12 @@ TEST(AnimPlayer, PlaysClipsByNameAndReusesTheirStates) {
 }
 
 TEST(AnimPlayer, FixedSpeedFadeCrossfadesAndAStateHalfInArrivesInHalfTheTime) {
-    const kke::ModelData m = model();
-    kke::AnimationSet set(m);
-    kke::AnimPlayer p(set);
-    kke::AnimState* idle = p.play("Idle", 0.0f);
+    const khy::ModelData m = model();
+    khy::AnimationSet set(m);
+    khy::AnimPlayer p(set);
+    khy::AnimState* idle = p.play("Idle", 0.0f);
     p.update(0.01f);
-    kke::AnimState* walk = p.play("Walk", 1.0f);
+    khy::AnimState* walk = p.play("Walk", 1.0f);
     run(p, 0.5f);
     EXPECT_NEAR(walk->weight(), 0.5f, 0.02f);
     EXPECT_NEAR(idle->weight(), 0.5f, 0.02f);
@@ -93,13 +93,13 @@ TEST(AnimPlayer, FixedSpeedFadeCrossfadesAndAStateHalfInArrivesInHalfTheTime) {
 }
 
 TEST(AnimPlayer, FixedDurationAlwaysTakesTheWholeFade) {
-    const kke::ModelData m = model();
-    kke::AnimationSet set(m);
-    kke::AnimPlayer p(set);
-    kke::AnimState* idle = p.play("Idle", 0.0f);
+    const khy::ModelData m = model();
+    khy::AnimationSet set(m);
+    khy::AnimPlayer p(set);
+    khy::AnimState* idle = p.play("Idle", 0.0f);
     p.play("Walk", 1.0f);
     run(p, 0.5f);
-    p.play("Idle", fade(1.0f, kke::FadeMode::FixedDuration));
+    p.play("Idle", fade(1.0f, khy::FadeMode::FixedDuration));
     run(p, 0.5f);
     EXPECT_NEAR(idle->weight(), 0.75f, 0.03f);
     run(p, 0.5f);
@@ -107,24 +107,24 @@ TEST(AnimPlayer, FixedDurationAlwaysTakesTheWholeFade) {
 }
 
 TEST(AnimPlayer, FadeCurvesShapeTheFade) {
-    EXPECT_FLOAT_EQ(kke::fadeCurve(kke::FadeCurve::Linear, 0.25f), 0.25f);
-    EXPECT_LT(kke::fadeCurve(kke::FadeCurve::Smooth, 0.25f), 0.25f);
-    EXPECT_FLOAT_EQ(kke::fadeCurve(kke::FadeCurve::Smooth, 0.5f), 0.5f);
-    EXPECT_GT(kke::fadeCurve(kke::FadeCurve::EaseOut, 0.25f), 0.25f);
-    kke::AnimFade f;
-    f.start(1.0f, 1.0f, kke::FadeCurve::EaseIn);
+    EXPECT_FLOAT_EQ(khy::fadeCurve(khy::FadeCurve::Linear, 0.25f), 0.25f);
+    EXPECT_LT(khy::fadeCurve(khy::FadeCurve::Smooth, 0.25f), 0.25f);
+    EXPECT_FLOAT_EQ(khy::fadeCurve(khy::FadeCurve::Smooth, 0.5f), 0.5f);
+    EXPECT_GT(khy::fadeCurve(khy::FadeCurve::EaseOut, 0.25f), 0.25f);
+    khy::AnimFade f;
+    f.start(1.0f, 1.0f, khy::FadeCurve::EaseIn);
     f.advance(0.5f);
     EXPECT_NEAR(f.weight, 0.25f, 1e-5f);
 }
 
 TEST(AnimPlayer, FromStartRestartsWhileACopyFadesOut) {
-    const kke::ModelData m = model();
-    kke::AnimationSet set(m);
-    kke::AnimPlayer p(set);
-    kke::AnimState* sweep = p.play("Sweep", 0.0f);
+    const khy::ModelData m = model();
+    khy::AnimationSet set(m);
+    khy::AnimPlayer p(set);
+    khy::AnimState* sweep = p.play("Sweep", 0.0f);
     run(p, 0.5f);
     EXPECT_NEAR(yaw(p.pose()[0]), 45.0f, 1.5f);
-    p.play(*sweep, fade(0.2f, kke::FadeMode::FromStart));
+    p.play(*sweep, fade(0.2f, khy::FadeMode::FromStart));
     EXPECT_EQ(p.stateCount(), 2u); // the old run, still showing
     EXPECT_EQ(sweep->time(), 0.0f);
     EXPECT_EQ(sweep->weight(), 0.0f);
@@ -136,29 +136,29 @@ TEST(AnimPlayer, FromStartRestartsWhileACopyFadesOut) {
     EXPECT_NEAR(sweep->weight(), 1.0f, 1e-5f);
     // A state with almost no weight restarts in place instead.
     p.play("Idle", 0.0f);
-    p.play(*sweep, fade(0.2f, kke::FadeMode::FromStart));
+    p.play(*sweep, fade(0.2f, khy::FadeMode::FromStart));
     EXPECT_EQ(p.stateCount(), 2u); // idle + sweep: no copy
 }
 
 TEST(AnimPlayer, FromStartKeepsAtMostThreeCopies) {
-    const kke::ModelData m = model();
-    kke::AnimationSet set(m);
-    kke::AnimPlayer p(set);
-    kke::AnimState* sweep = p.play("Sweep", 0.0f);
+    const khy::ModelData m = model();
+    khy::AnimationSet set(m);
+    khy::AnimPlayer p(set);
+    khy::AnimState* sweep = p.play("Sweep", 0.0f);
     for (int i = 0; i < 8; ++i) {
         run(p, 0.1f);
-        p.play(*sweep, fade(0.3f, kke::FadeMode::FromStart));
+        p.play(*sweep, fade(0.3f, khy::FadeMode::FromStart));
         EXPECT_LE(p.stateCount(), 4u);
     }
     EXPECT_LE(p.stateCount(), 4u);
 }
 
 TEST(AnimPlayer, NormalizedFadesScaleWithTheClipLength) {
-    const kke::ModelData m = model();
-    kke::AnimationSet set(m);
-    kke::AnimPlayer p(set);
+    const khy::ModelData m = model();
+    khy::AnimationSet set(m);
+    khy::AnimPlayer p(set);
     p.play("Idle", 0.0f);
-    kke::AnimState* lng = p.play("Long", fade(0.5f, kke::FadeMode::NormalizedDuration)); // half of 2 s
+    khy::AnimState* lng = p.play("Long", fade(0.5f, khy::FadeMode::NormalizedDuration)); // half of 2 s
     run(p, 0.5f);
     EXPECT_NEAR(lng->weight(), 0.5f, 0.02f);
     run(p, 0.5f);
@@ -166,12 +166,12 @@ TEST(AnimPlayer, NormalizedFadesScaleWithTheClipLength) {
 }
 
 TEST(AnimPlayer, UpperLayerOverridesOnlyTheMaskedBones) {
-    const kke::ModelData m = model();
-    kke::AnimationSet set(m);
-    kke::AnimPlayer p(set);
+    const khy::ModelData m = model();
+    khy::AnimationSet set(m);
+    khy::AnimPlayer p(set);
     p.play("Idle", 0.0f);
     p.layer(1).mask = {0.0f, 1.0f}; // the arm only
-    kke::AnimPlay on1 = fade(0.0f);
+    khy::AnimPlay on1 = fade(0.0f);
     on1.layer = 1;
     p.play("Walk", on1);
     p.update(0.01f);
@@ -192,12 +192,12 @@ TEST(AnimPlayer, UpperLayerOverridesOnlyTheMaskedBones) {
 }
 
 TEST(AnimPlayer, AdditiveLayerAddsItsChangeFromTheFirstFrame) {
-    const kke::ModelData m = model();
-    kke::AnimationSet set(m);
-    kke::AnimPlayer p(set);
+    const khy::ModelData m = model();
+    khy::AnimationSet set(m);
+    khy::AnimPlayer p(set);
     p.play("Walk", 0.0f);
     p.layer(1).additive = true;
-    kke::AnimPlay on1 = fade(0.0f);
+    khy::AnimPlay on1 = fade(0.0f);
     on1.layer = 1;
     on1.loop = false;
     p.play("Sweep", on1);
@@ -214,10 +214,10 @@ TEST(AnimPlayer, AdditiveLayerAddsItsChangeFromTheFirstFrame) {
 }
 
 TEST(AnimPlayer, LinearMixerFollowsABoundParameterAndCanBeSmoothed) {
-    const kke::ModelData m = model();
-    kke::AnimationSet set(m);
-    kke::AnimPlayer p(set);
-    kke::AnimState* move = p.linearMixer("move", {{"Walk", 2.0f}, {"Idle", 0.0f}}); // any order
+    const khy::ModelData m = model();
+    khy::AnimationSet set(m);
+    khy::AnimPlayer p(set);
+    khy::AnimState* move = p.linearMixer("move", {{"Walk", 2.0f}, {"Idle", 0.0f}}); // any order
     ASSERT_NE(move, nullptr);
     EXPECT_EQ(p.linearMixer("bad", {{"Nope", 0.0f}}), nullptr);
     move->bindParameter("speed");
@@ -237,10 +237,10 @@ TEST(AnimPlayer, LinearMixerFollowsABoundParameterAndCanBeSmoothed) {
 }
 
 TEST(AnimPlayer, MixersSynchroniseTheirChildrenAndNest) {
-    const kke::ModelData m = model();
-    kke::AnimationSet set(m);
-    kke::AnimPlayer p(set);
-    kke::AnimState* mix = p.linearMixer("mix", {{"Walk", 0.0f}, {"Long", 1.0f}});
+    const khy::ModelData m = model();
+    khy::AnimationSet set(m);
+    khy::AnimPlayer p(set);
+    khy::AnimState* mix = p.linearMixer("mix", {{"Walk", 0.0f}, {"Long", 1.0f}});
     mix->setParameter(0.5f);
     p.play(*mix, fade(0.0f));
     run(p, 0.3f);
@@ -254,8 +254,8 @@ TEST(AnimPlayer, MixersSynchroniseTheirChildrenAndNest) {
     EXPECT_GT(std::abs(mix->child(0)->normalizedTime() - mix->child(1)->normalizedTime()), 0.01f);
 
     // A manual mixer holding a mixer.
-    kke::AnimState* outer = p.manualMixer("outer", {"Idle"});
-    kke::AnimState* inner = p.linearMixer("inner", {{"Walk", 0.0f}, {"Sweep", 1.0f}});
+    khy::AnimState* outer = p.manualMixer("outer", {"Idle"});
+    khy::AnimState* inner = p.linearMixer("inner", {{"Walk", 0.0f}, {"Sweep", 1.0f}});
     ASSERT_EQ(p.addChild(*outer, *inner, 1.0f), 1);
     EXPECT_EQ(p.addChild(*inner, *outer, 1.0f), -1); // no loops
     EXPECT_EQ(p.play(*inner, fade(0.0f)), nullptr);  // a child plays inside its mixer
@@ -271,10 +271,10 @@ TEST(AnimPlayer, MixersSynchroniseTheirChildrenAndNest) {
 }
 
 TEST(AnimPlayer, Mixer2DUsesTheSharedBlendSpaceWeights) {
-    const kke::ModelData m = model();
-    kke::AnimationSet set(m);
-    kke::AnimPlayer p(set);
-    kke::AnimState* mv = p.mixer2D("move", {{"Idle", {0, 0}}, {"Walk", {0, 1}}, {"Long", {1, 0}}});
+    const khy::ModelData m = model();
+    khy::AnimationSet set(m);
+    khy::AnimPlayer p(set);
+    khy::AnimState* mv = p.mixer2D("move", {{"Idle", {0, 0}}, {"Walk", {0, 1}}, {"Long", {1, 0}}});
     ASSERT_NE(mv, nullptr);
     mv->bindParameter("x", "y");
     p.play(*mv, fade(0.0f));
@@ -288,14 +288,14 @@ TEST(AnimPlayer, Mixer2DUsesTheSharedBlendSpaceWeights) {
 }
 
 TEST(AnimPlayer, EventsFireOncePerPassAndNotWhileFadingOut) {
-    const kke::ModelData m = model();
-    kke::AnimationSet set(m);
-    kke::AnimPlayer p(set);
-    kke::AnimState* walk = p.play("Walk", 0.0f);
+    const khy::ModelData m = model();
+    khy::AnimationSet set(m);
+    khy::AnimPlayer p(set);
+    khy::AnimState* walk = p.play("Walk", 0.0f);
     walk->addEvent(0.5f, "step");
     int steps = 0, ends = 0;
-    walk->onEvent = [&](kke::AnimState&, const std::string& n) { steps += n == "step"; };
-    walk->onEnd = [&](kke::AnimState&) { ++ends; };
+    walk->onEvent = [&](khy::AnimState&, const std::string& n) { steps += n == "step"; };
+    walk->onEnd = [&](khy::AnimState&) { ++ends; };
     run(p, 2.2f);
     EXPECT_EQ(steps, 2);
     EXPECT_EQ(ends, 2);
@@ -313,15 +313,15 @@ TEST(AnimPlayer, EventsFireOncePerPassAndNotWhileFadingOut) {
 }
 
 TEST(AnimPlayer, EndEventFiresOnceForAOneShotAndCanChainTheNextClip) {
-    const kke::ModelData m = model();
-    kke::AnimationSet set(m);
-    kke::AnimPlayer p(set);
-    kke::AnimPlay once = fade(0.0f);
+    const khy::ModelData m = model();
+    khy::AnimationSet set(m);
+    khy::AnimPlayer p(set);
+    khy::AnimPlay once = fade(0.0f);
     once.loop = false;
-    kke::AnimState* sweep = p.play("Sweep", once);
+    khy::AnimState* sweep = p.play("Sweep", once);
     sweep->endTime = 0.8f;
     int ends = 0;
-    sweep->onEnd = [&](kke::AnimState&) {
+    sweep->onEnd = [&](khy::AnimState&) {
         ++ends;
         p.play("Idle", 0.1f);
     };
@@ -336,10 +336,10 @@ TEST(AnimPlayer, EndEventFiresOnceForAOneShotAndCanChainTheNextClip) {
 }
 
 TEST(AnimPlayer, SetTimeSkipsEventsAndMoveTimeFiresThem) {
-    const kke::ModelData m = model();
-    kke::AnimationSet set(m);
-    kke::AnimPlayer p(set);
-    kke::AnimState* walk = p.play("Walk", 0.0f);
+    const khy::ModelData m = model();
+    khy::AnimationSet set(m);
+    khy::AnimPlayer p(set);
+    khy::AnimState* walk = p.play("Walk", 0.0f);
     walk->addEvent(0.5f, "step");
     p.update(0.01f);
     walk->setTime(0.7f);
@@ -354,9 +354,9 @@ TEST(AnimPlayer, SetTimeSkipsEventsAndMoveTimeFiresThem) {
 }
 
 TEST(AnimPlayer, TransitionsFromJsonWithPerPairFades) {
-    const kke::ModelData m = model();
-    kke::AnimationSet set(m);
-    kke::AnimPlayer p(set);
+    const khy::ModelData m = model();
+    khy::AnimationSet set(m);
+    khy::AnimPlayer p(set);
     const char* json = R"({
         "transitions": [
             {"name": "idle", "clip": "Idle", "fade": 0.5},
@@ -371,11 +371,11 @@ TEST(AnimPlayer, TransitionsFromJsonWithPerPairFades) {
     ASSERT_TRUE(p.loadTransitions(json, &error)) << error;
     p.playTransition("idle");
     run(p, 1.0f);
-    kke::AnimState* walk = p.playTransition("walk"); // the rule: no fade from idle
+    khy::AnimState* walk = p.playTransition("walk"); // the rule: no fade from idle
     p.update(0.01f);
     EXPECT_NEAR(walk->weight(), 1.0f, 1e-5f);
     EXPECT_EQ(walk->eventList().size(), 1u);
-    kke::AnimState* attack = p.play("attack"); // play() finds transitions by name too
+    khy::AnimState* attack = p.play("attack"); // play() finds transitions by name too
     ASSERT_NE(attack, nullptr);
     EXPECT_FALSE(attack->loop);
     EXPECT_FLOAT_EQ(attack->endTime, 0.9f);
@@ -390,10 +390,10 @@ TEST(AnimPlayer, TransitionsFromJsonWithPerPairFades) {
 }
 
 TEST(AnimPlayer, RootMotionBlendsFromTheBaseLayer) {
-    const kke::ModelData m = model();
-    kke::AnimationSet set(m);
+    const khy::ModelData m = model();
+    khy::AnimationSet set(m);
     set.extractRootMotion(m, 0);
-    kke::AnimPlayer p(set);
+    khy::AnimPlayer p(set);
     p.play("Forward", 0.0f);
     float z = 0.0f;
     for (int i = 0; i < 50; ++i) {
@@ -403,19 +403,19 @@ TEST(AnimPlayer, RootMotionBlendsFromTheBaseLayer) {
     EXPECT_NEAR(z, 1.0f, 0.02f); // 2 m/s for half a second
     EXPECT_NEAR(p.pose()[0].t.z, 0.0f, 1e-4f); // in place
     // Half faded to idle: half the travel.
-    p.play("Idle", fade(1.0f, kke::FadeMode::FixedDuration));
+    p.play("Idle", fade(1.0f, khy::FadeMode::FixedDuration));
     run(p, 0.5f);
     p.update(0.01f);
     EXPECT_NEAR(p.rootMotion().z, 0.5f * 0.02f, 0.002f);
 }
 
 TEST(AnimPlayer, CustomStatesWrapAnAnimator) {
-    const kke::ModelData m = model();
-    kke::AnimationSet set(m);
-    kke::Animator graph(set);
+    const khy::ModelData m = model();
+    khy::AnimationSet set(m);
+    khy::Animator graph(set);
     graph.play(graph.addClipState("walk", 1), 0.0f);
-    kke::AnimPlayer p(set);
-    kke::AnimState* c = p.customState("graph", [&](float dt, kke::Pose& out) {
+    khy::AnimPlayer p(set);
+    khy::AnimState* c = p.customState("graph", [&](float dt, khy::Pose& out) {
         graph.update(dt);
         out = graph.pose();
     });
@@ -425,13 +425,13 @@ TEST(AnimPlayer, CustomStatesWrapAnAnimator) {
 }
 
 TEST(AnimPlayer, SameCallsGiveTheSamePoses) {
-    const kke::ModelData m = model();
-    kke::AnimationSet set(m);
-    kke::AnimPlayer a(set), b(set);
-    for (kke::AnimPlayer* p : {&a, &b}) {
+    const khy::ModelData m = model();
+    khy::AnimationSet set(m);
+    khy::AnimPlayer a(set), b(set);
+    for (khy::AnimPlayer* p : {&a, &b}) {
         p->play("Walk", 0.0f);
         run(*p, 0.37f, 1.0f / 60.0f);
-        p->play("Sweep", fade(0.3f, kke::FadeMode::FromStart));
+        p->play("Sweep", fade(0.3f, khy::FadeMode::FromStart));
         run(*p, 0.21f, 1.0f / 60.0f);
     }
     for (size_t i = 0; i < a.pose().size(); ++i) {
@@ -442,11 +442,11 @@ TEST(AnimPlayer, SameCallsGiveTheSamePoses) {
 }
 
 TEST(AnimPlayer, FindsClipsByTheirWholeNameBeforeAPart) {
-    kke::ModelData m = model();
+    khy::ModelData m = model();
     m.animations[0].name = "Armature|Crouch_Idle_Loop";
     m.animations[1].name = "Armature|Idle_Loop";
-    kke::AnimationSet set(m);
-    kke::AnimPlayer p(set);
+    khy::AnimationSet set(m);
+    khy::AnimPlayer p(set);
     EXPECT_EQ(p.findClip("Armature|Idle_Loop"), 1);
     EXPECT_EQ(p.findClip("Idle_Loop"), 1);         // after the prefix
     EXPECT_EQ(p.findClip("idle_loop"), 1);         // any case
@@ -457,10 +457,10 @@ TEST(AnimPlayer, FindsClipsByTheirWholeNameBeforeAPart) {
 // Kees's hand test (round 2): a mixer whose weights change mid-cycle kept
 // its time in seconds, so a new length jumped the phase and the feet raced.
 TEST(AnimPlayer, MixerPhaseStaysPutWhenTheWeightsChange) {
-    const kke::ModelData m = model();
-    kke::AnimationSet set(m);
-    kke::AnimPlayer p(set);
-    kke::AnimState* mix = p.linearMixer("mix", {{"Walk", 0.0f}, {"Long", 1.0f}}); // 1 s and 2 s
+    const khy::ModelData m = model();
+    khy::AnimationSet set(m);
+    khy::AnimPlayer p(set);
+    khy::AnimState* mix = p.linearMixer("mix", {{"Walk", 0.0f}, {"Long", 1.0f}}); // 1 s and 2 s
     mix->bindParameter("speed");
     p.play(*mix, fade(0.0f));
     run(p, 3.5f);
@@ -484,9 +484,9 @@ TEST(AnimPlayer, MixerPhaseStaysPutWhenTheWeightsChange) {
 // Kees's hand test (round 2): playing a transition by name the second time
 // found its state and played that plainly: wrong layer, default fade.
 TEST(AnimPlayer, ATransitionPlaysAsATransitionEveryTime) {
-    const kke::ModelData m = model();
-    kke::AnimationSet set(m);
-    kke::AnimPlayer p(set);
+    const khy::ModelData m = model();
+    khy::AnimationSet set(m);
+    khy::AnimPlayer p(set);
     std::string error;
     ASSERT_TRUE(p.loadTransitions(R"({"transitions": [
         {"name": "idle", "clip": "Idle", "fade": 0.4},
@@ -497,11 +497,11 @@ TEST(AnimPlayer, ATransitionPlaysAsATransitionEveryTime) {
     p.play("idle", 0.0f);
     run(p, 0.5f);
     for (int round = 0; round < 3; ++round) {
-        kke::AnimState* f = p.play("flinch", 0.0f);
+        khy::AnimState* f = p.play("flinch", 0.0f);
         ASSERT_NE(f, nullptr);
         EXPECT_EQ(f->layer()->index(), 1) << round;
         EXPECT_FALSE(f->loop);
-        kke::AnimState* talk = p.play("talk", 0.25f); // the rule: no fade from idle
+        khy::AnimState* talk = p.play("talk", 0.25f); // the rule: no fade from idle
         p.update(0.01f);
         EXPECT_NEAR(talk->weight(), 1.0f, 1e-5f) << round;
         EXPECT_EQ(p.layer(0).current(), talk);

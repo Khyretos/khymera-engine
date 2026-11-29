@@ -1,10 +1,10 @@
-#include "kke/server/ServerConfig.h"
+#include "khy/server/ServerConfig.h"
 
-#include "kke/Concat.h"
-#include "kke/DataFile.h"
+#include "khy/Concat.h"
+#include "khy/DataFile.h"
 #include "../backends/sdl/TestHarness.h"
-#include "kke/server/Leaderboard.h"
-#include "kke/net/Protocol.h"
+#include "khy/server/Leaderboard.h"
+#include "khy/net/Protocol.h"
 
 #include <nlohmann/json.hpp>
 
@@ -13,7 +13,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace kke::server {
+namespace khy::server {
 
 namespace {
 
@@ -102,7 +102,7 @@ void loadVerify(const nlohmann::json& j, VerifySettings& out, std::vector<std::s
                 vb.board = b["board"].get<std::string>();
                 vb.score = b["score"].get<std::string>();
                 if (b.contains("scale")) {
-                    // Any spelling: YAML keeps "0.500000" or "1e-3" as text (kke/DataFile.h, task 160).
+                    // Any spelling: YAML keeps "0.500000" or "1e-3" as text (khy/DataFile.h, task 160).
                     if (const auto n = datafile::numberOf(b["scale"]); n && *n > 0.0) vb.scale = *n;
                     else errors.push_back(where + " board " + vb.board + " \"scale\": expected a number above 0");
                 }
@@ -261,32 +261,32 @@ bool ServerConfig::applyEnv(const std::function<const char*(const char*)>& geten
     auto portVar = [&](const char* key, uint16_t& out) {
         if (const char* v = get(key); v && !parsePort(v, out)) errors.push_back(std::string(key) + "='" + v + "': expected a port, 1 to 65535");
     };
-    if (const char* v = get("KKE_SERVER_NAME")) name = v;
-    if (const char* v = get("KKE_SERVER_GAME")) game = v;
-    portVar("KKE_SERVER_PORT", port);
-    if (const char* v = get("KKE_SERVER_MAX_PLAYERS")) {
+    if (const char* v = get("KHY_SERVER_NAME")) name = v;
+    if (const char* v = get("KHY_SERVER_GAME")) game = v;
+    portVar("KHY_SERVER_PORT", port);
+    if (const char* v = get("KHY_SERVER_MAX_PLAYERS")) {
         uint16_t n = 0;
         if (parsePort(v, n) && n >= 1 && n <= net::kMaxPlayers) maxPlayers = n;
-        else errors.push_back(std::string("KKE_SERVER_MAX_PLAYERS='") + v + "': expected 1 to " + std::to_string(net::kMaxPlayers));
+        else errors.push_back(std::string("KHY_SERVER_MAX_PLAYERS='") + v + "': expected 1 to " + std::to_string(net::kMaxPlayers));
     }
     // Empty is meaningful for a password ("no password"), so it is read as set.
-    if (const char* v = getenv("KKE_SERVER_PASSWORD")) password = v;
-    if (const char* v = get("KKE_SERVER_MOTD")) motd = v;
-    if (const char* v = get("KKE_SERVER_ROLES")) roles = splitList(v);
-    if (const char* v = get("KKE_SERVER_SCENE")) scene = v;
-    if (const char* v = get("KKE_SERVER_SCRIPTS")) scripts = v;
-    if (const char* v = get("KKE_SERVER_RELAY")) relay = v;
-    if (const char* v = get("KKE_SERVER_LEADERBOARD_SERVER")) leaderboardServer = v;
-    if (const char* v = get("KKE_SERVER_SERVICE_KEY")) serviceKey = v;
-    portVar("KKE_SERVER_RELAY_PORT", relayPort);
-    if (const char* v = get("KKE_SERVER_RELAY_SLOTS")) {
+    if (const char* v = getenv("KHY_SERVER_PASSWORD")) password = v;
+    if (const char* v = get("KHY_SERVER_MOTD")) motd = v;
+    if (const char* v = get("KHY_SERVER_ROLES")) roles = splitList(v);
+    if (const char* v = get("KHY_SERVER_SCENE")) scene = v;
+    if (const char* v = get("KHY_SERVER_SCRIPTS")) scripts = v;
+    if (const char* v = get("KHY_SERVER_RELAY")) relay = v;
+    if (const char* v = get("KHY_SERVER_LEADERBOARD_SERVER")) leaderboardServer = v;
+    if (const char* v = get("KHY_SERVER_SERVICE_KEY")) serviceKey = v;
+    portVar("KHY_SERVER_RELAY_PORT", relayPort);
+    if (const char* v = get("KHY_SERVER_RELAY_SLOTS")) {
         uint16_t n = 0;
         if (parsePort(v, n) && n <= 1000) relaySlots = n;
-        else errors.push_back(std::string("KKE_SERVER_RELAY_SLOTS='") + v + "': expected 1 to 1000");
+        else errors.push_back(std::string("KHY_SERVER_RELAY_SLOTS='") + v + "': expected 1 to 1000");
     }
-    if (const char* v = get("KKE_SERVER_SAVE_DIR")) saveDir = v;
-    if (const char* v = get("KKE_SERVER_STORAGE")) storage = v;
-    if (const char* v = get("KKE_SERVER_DIRECTORIES")) directories = splitList(v);
+    if (const char* v = get("KHY_SERVER_SAVE_DIR")) saveDir = v;
+    if (const char* v = get("KHY_SERVER_STORAGE")) storage = v;
+    if (const char* v = get("KHY_SERVER_DIRECTORIES")) directories = splitList(v);
     auto countVar = [&](const char* key, uint16_t& out, unsigned lo, unsigned hi) {
         const char* v = get(key);
         if (!v) return;
@@ -294,20 +294,20 @@ bool ServerConfig::applyEnv(const std::function<const char*(const char*)>& geten
         if ((parsePort(v, n) || std::string(v) == "0") && n >= lo && n <= hi) out = n;
         else errors.push_back(std::string(key) + "='" + v + "': expected " + std::to_string(lo) + " to " + std::to_string(hi));
     };
-    countVar("KKE_SERVER_BACKUPS", backups, 0, 1000);
-    countVar("KKE_SERVER_BACKUP_MINUTES", backupMinutes, 1, 10080);
-    portVar("KKE_SERVER_DIRECTORY_PORT", directoryPort);
-    if (const char* v = get("KKE_SERVER_PUBLIC"); v && !parseBool(v, isPublic)) errors.push_back(std::string("KKE_SERVER_PUBLIC='") + v + "': expected true or false");
-    if (const char* v = get("KKE_SERVER_CLIENT_SCORES"); v && !parseBool(v, clientScores))
-        errors.push_back(std::string("KKE_SERVER_CLIENT_SCORES='") + v + "': expected true or false");
-    if (const char* v = get("KKE_SERVER_BROWSERS"); v && !parseBool(v, browsers))
-        errors.push_back(std::string("KKE_SERVER_BROWSERS='") + v + "': expected true or false");
-    if (const char* v = get("KKE_SERVER_FOG_OF_WAR"); v && !parseBool(v, fogOfWar))
-        errors.push_back(std::string("KKE_SERVER_FOG_OF_WAR='") + v + "': expected true or false");
-    if (const char* v = get("KKE_SERVER_WORLD_SAVE"); v && !parseBool(v, worldSave))
-        errors.push_back(std::string("KKE_SERVER_WORLD_SAVE='") + v + "': expected true or false");
-    if (const char* v = get("KKE_SERVER_RETURN_PLAYERS"); v && !parseBool(v, returnPlayers))
-        errors.push_back(std::string("KKE_SERVER_RETURN_PLAYERS='") + v + "': expected true or false");
+    countVar("KHY_SERVER_BACKUPS", backups, 0, 1000);
+    countVar("KHY_SERVER_BACKUP_MINUTES", backupMinutes, 1, 10080);
+    portVar("KHY_SERVER_DIRECTORY_PORT", directoryPort);
+    if (const char* v = get("KHY_SERVER_PUBLIC"); v && !parseBool(v, isPublic)) errors.push_back(std::string("KHY_SERVER_PUBLIC='") + v + "': expected true or false");
+    if (const char* v = get("KHY_SERVER_CLIENT_SCORES"); v && !parseBool(v, clientScores))
+        errors.push_back(std::string("KHY_SERVER_CLIENT_SCORES='") + v + "': expected true or false");
+    if (const char* v = get("KHY_SERVER_BROWSERS"); v && !parseBool(v, browsers))
+        errors.push_back(std::string("KHY_SERVER_BROWSERS='") + v + "': expected true or false");
+    if (const char* v = get("KHY_SERVER_FOG_OF_WAR"); v && !parseBool(v, fogOfWar))
+        errors.push_back(std::string("KHY_SERVER_FOG_OF_WAR='") + v + "': expected true or false");
+    if (const char* v = get("KHY_SERVER_WORLD_SAVE"); v && !parseBool(v, worldSave))
+        errors.push_back(std::string("KHY_SERVER_WORLD_SAVE='") + v + "': expected true or false");
+    if (const char* v = get("KHY_SERVER_RETURN_PLAYERS"); v && !parseBool(v, returnPlayers))
+        errors.push_back(std::string("KHY_SERVER_RETURN_PLAYERS='") + v + "': expected true or false");
     return errors.size() == before;
 }
 
@@ -367,7 +367,7 @@ bool ServerConfig::applyArgs(const std::vector<std::string>& args, std::vector<s
         else if (a == "--no-browsers") browsers = false;
         else if (a == "--no-world-save") worldSave = false;
         else if (a == "--no-return") returnPlayers = false;
-        else if (a == "--config") { value(v); } // read before the layers are applied (kke_server's main)
+        else if (a == "--config") { value(v); } // read before the layers are applied (khy_server's main)
         else errors.push_back(a + ": unknown option (--help lists them)");
     }
     return errors.size() == before;
@@ -476,10 +476,10 @@ std::string ServerConfig::describe() const {
 }
 
 std::string ServerConfig::usage() {
-    return "kke_server: a Khymera Engine game server (docs/SERVER_HOSTING.md)\n"
+    return "khy_server: a Khymera Engine game server (docs/SERVER_HOSTING.md)\n"
            "  --config FILE         settings file (default server.json)\n"
            "  --name TEXT           shown in server lists\n"
-           "  --game ID             which game's players may join (default kke)\n"
+           "  --game ID             which game's players may join (default khy)\n"
            "  --port N              UDP port (default 27960)\n"
            "  --max-players N       1 to 32 (default 16)\n"
            "  --password TEXT       required to join\n"
@@ -503,11 +503,11 @@ std::string ServerConfig::usage() {
            "  --storage URL         sqlite:FILE (default save/server.db), valkey://HOST:PORT, postgres://...\n"
            "  --backups N           copies of the store kept in SAVE_DIR/backups (default 5, 0 = none)\n"
            "  --backup-minutes N    how often one is made (default 60)\n"
-           "Environment: KKE_SERVER_NAME, _GAME, _PORT, _MAX_PLAYERS, _PASSWORD, _MOTD, _ROLES,\n"
+           "Environment: KHY_SERVER_NAME, _GAME, _PORT, _MAX_PLAYERS, _PASSWORD, _MOTD, _ROLES,\n"
            "  _SCENE, _SCRIPTS, _SAVE_DIR, _DIRECTORIES, _DIRECTORY_PORT, _PUBLIC, _CLIENT_SCORES,\n"
            "  _FOG_OF_WAR, _BROWSERS, _STORAGE, _RELAY, _RELAY_PORT, _RELAY_SLOTS,\n"
            "  _BACKUPS, _BACKUP_MINUTES, _WORLD_SAVE, _RETURN_PLAYERS, _LEADERBOARD_SERVER, _SERVICE_KEY\n"
            "  (flags win over them).\n";
 }
 
-} // namespace kke::server
+} // namespace khy::server

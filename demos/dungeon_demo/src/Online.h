@@ -3,9 +3,9 @@
 // Task 181: online co-op in the dungeon, a friend on another PC (docs/NETWORKING.md, README.md
 // "Online").
 //
-// The engine's networking does the carrying (kke::NetModule): host or join from the title menu
-// (Play > Host online; friends hosting show up there as "Join <name>"), or KKE_NET=host /
-// KKE_NET=join:ADDRESS. This module only says what a dungeon player is on the wire and draws the
+// The engine's networking does the carrying (khy::NetModule): host or join from the title menu
+// (Play > Host online; friends hosting show up there as "Join <name>"), or KHY_NET=host /
+// KHY_NET=join:ADDRESS. This module only says what a dungeon player is on the wire and draws the
 // others:
 //
 //   You         every frame your feet, speed, facing and what the body is doing (walking, in the
@@ -48,12 +48,12 @@
 //                                    right after the body placed it (as player.onHeld: their torch's flame
 //                                    sits on it, not where the hand was a frame ago); nil stops it
 //
-// Developer switches: KKE_NET_NAME=<name>; KKE_OPTION_NETLOG=1 logs every remote body's error
+// Developer switches: KHY_NET_NAME=<name>; KHY_OPTION_NETLOG=1 logs every remote body's error
 // against the network once a second.
 #include "PlayerModule.h"
 
-#include "kke/Module.h"
-#include "kke/net/Protocol.h"
+#include "khy/Module.h"
+#include "khy/net/Protocol.h"
 
 #include <array>
 #include <cstdint>
@@ -62,11 +62,11 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 class NetModule;
 class ScriptModule;
 class GameShellModule;
-} // namespace kke
+} // namespace khy
 
 namespace dungeon {
 
@@ -92,14 +92,14 @@ public:
     }
 };
 
-class OnlineModule : public kke::Module {
+class OnlineModule : public khy::Module {
 public:
     static constexpr int kBodies = 3; // others drawn here: 4 players in all
     const char* name() const override { return "Online"; }
     bool drawsOnGlTier() const override { return true; } // draws nothing itself
-    std::vector<kke::ModuleDependency> dependencies() const override;
-    void init(kke::Application& app) override;
-    void update(const kke::UpdateContext& ctx) override;
+    std::vector<khy::ModuleDependency> dependencies() const override;
+    void init(khy::Application& app) override;
+    void update(const khy::UpdateContext& ctx) override;
     void shutdown() override;
 
 private:
@@ -107,15 +107,15 @@ private:
         uint8_t id = 0;
         int body = -1; // index into m_bodies, -1 none free
         std::string name, character;
-        kke::net::NetPlayerState state;
+        khy::net::NetPlayerState state;
         uint8_t held = 0, flags = 0, health = 0;
         bool fresh = true; // not placed yet
-        kke::ModelModule::ModelId holding = 0;
+        khy::ModelModule::ModelId holding = 0;
     };
     void registerLua();
     void sendLocal(float dt);
     void receiveRemotes();
-    void drive(int body, kke::Locomotion::Input& in, float dt);
+    void drive(int body, khy::Locomotion::Input& in, float dt);
     Remote* remoteOf(uint8_t id);
     void setupMenus();
     void logErrors(float dt);
@@ -127,9 +127,9 @@ private:
     std::optional<glm::vec3> freeSpotNear(const glm::vec3& at, const glm::vec3& facing, const void* self) const;
     void keepClear(float dt);
 
-    kke::Application* m_app = nullptr;
-    kke::NetModule* m_net = nullptr;
-    kke::ScriptModule* m_scripts = nullptr;
+    khy::Application* m_app = nullptr;
+    khy::NetModule* m_net = nullptr;
+    khy::ScriptModule* m_scripts = nullptr;
     starter::PlayerModule* m_player = nullptr;
     PartnerModule* m_partner = nullptr;
     std::array<RemoteBody*, kBodies> m_bodies{};

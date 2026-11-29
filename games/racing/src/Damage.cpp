@@ -6,13 +6,13 @@
 
 #include "RacingModule.h"
 
-#include "kke/Application.h"
-#include "kke/ImpactSynth.h"
-#include "kke/Log.h"
-#include "kke/ParticleEffects.h"
-#include "kke/SphereImpostors.h"
-#include "kke/modules/AudioModule.h"
-#include "kke/modules/RigidBodyModule.h"
+#include "khy/Application.h"
+#include "khy/ImpactSynth.h"
+#include "khy/Log.h"
+#include "khy/ParticleEffects.h"
+#include "khy/SphereImpostors.h"
+#include "khy/modules/AudioModule.h"
+#include "khy/modules/RigidBodyModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -30,7 +30,7 @@ constexpr size_t kMaxDebris = 80;
 constexpr float kDebrisLife = 14.0f; // s a bit of bodywork lies on the track
 
 // A box as 24 vertices (flat-shaded faces).
-void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& color, std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx) {
+void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& color, std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx) {
     const glm::vec3 normals[6] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
     for (const glm::vec3& n : normals) {
         const glm::vec3 u = std::abs(n.y) > 0.5f ? glm::vec3(1, 0, 0) : glm::vec3(0, 1, 0);
@@ -71,17 +71,17 @@ void RacingModule::warmUpCrashes() {
     for (const Car& c : m_cars) debrisMesh(c.color);
     if (!m_audio) return;
     for (uint32_t v = 0; v < 4; ++v)
-        for (uint32_t material : { kke::AudioMaterialTable::Metal, kke::AudioMaterialTable::Stone, kke::AudioMaterialTable::Wood, kke::AudioMaterialTable::Dirt })
+        for (uint32_t material : { khy::AudioMaterialTable::Metal, khy::AudioMaterialTable::Stone, khy::AudioMaterialTable::Wood, khy::AudioMaterialTable::Dirt })
             for (float level : { 0.1f, 0.3f, 0.55f, 1.0f }) m_audio->impacts().get(material, level, v);
 }
 
 int RacingModule::debrisMesh(const glm::vec3& color) {
     for (size_t i = 0; i < m_debrisColors.size(); ++i)
         if (glm::length(m_debrisColors[i] - color) < 0.02f) return static_cast<int>(i);
-    std::vector<kke::Vertex> v;
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     appendBox(glm::vec3(0.0f), glm::vec3(0.5f), color, v, idx);
-    auto mesh = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+    auto mesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
     mesh->upload(v, idx);
     m_debrisMeshes.push_back(std::move(mesh));
     m_debrisColors.push_back(color);
@@ -91,7 +91,7 @@ int RacingModule::debrisMesh(const glm::vec3& color) {
 void RacingModule::clearEffects() {
     if (m_fx) m_fx->clear();
     clearLooseWheels();
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     for (Debris& d : m_debris) w.remove(d.body);
     m_debris.clear();
     m_skids.clear();
@@ -103,15 +103,15 @@ void RacingModule::clearEffects() {
 
 void RacingModule::handleContacts() {
     if (m_phase == Phase::Lobby) return;
-    std::unordered_map<kke::RigidWorld::BodyId, size_t> carOf;
+    std::unordered_map<khy::RigidWorld::BodyId, size_t> carOf;
     for (size_t i = 0; i < m_cars.size(); ++i) carOf[m_cars[i].body] = i;
-    auto isTrack = [this](kke::RigidWorld::BodyId b) { return std::find(m_trackBodies.begin(), m_trackBodies.end(), b) != m_trackBodies.end(); };
-    for (const kke::RigidWorld::Contact& ct : m_rigid->frameContacts()) {
+    auto isTrack = [this](khy::RigidWorld::BodyId b) { return std::find(m_trackBodies.begin(), m_trackBodies.end(), b) != m_trackBodies.end(); };
+    for (const khy::RigidWorld::Contact& ct : m_rigid->frameContacts()) {
         const auto a = carOf.find(ct.a), b = carOf.find(ct.b);
         const bool carA = a != carOf.end(), carB = b != carOf.end();
         if (!carA && !carB) continue;
         // Debris doesn't hurt; the ground only when a car comes down on its roof.
-        const kke::RigidWorld::BodyId other = carA ? ct.b : ct.a;
+        const khy::RigidWorld::BodyId other = carA ? ct.b : ct.a;
         const bool byCar = carA && carB;
         if (!byCar && !isTrack(other)) continue;
         if (!byCar && other == m_trackBodies[0] && ct.speed < 6.0f) continue;
@@ -174,8 +174,8 @@ void RacingModule::hitCar(Car& c, const glm::vec3& point, const glm::vec3& into,
         c.note = "TOTALLED";
         c.noteTime = 5.0f;
         c.outAt = m_raceClock;
-        kke::log::get(name())->info("{} is totalled ({} hits, the last at {:.0f} km/h)", c.name, c.hits, speed * 3.6f);
-        if (c.seat >= 0) tone(static_cast<int>(kke::Earcon::Error), 0.9f);
+        khy::log::get(name())->info("{} is totalled ({} hits, the last at {:.0f} km/h)", c.name, c.hits, speed * 3.6f);
+        if (c.seat >= 0) tone(static_cast<int>(khy::Earcon::Error), 0.9f);
         if (event() == Event::Derby) knockOut(c, "");
     }
 }
@@ -241,7 +241,7 @@ void RacingModule::addPressedDents(Car& c) {
 // wheel less grip.
 void RacingModule::applyDamage(Car& c) {
     if (!c.vehicle) return;
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     w.setVehiclePower(c.vehicle, c.totalled ? 0.0f : 0.5f + 0.5f * c.health / 100.0f);
     for (int wh = 0; wh < 4; ++wh) w.setVehicleWheelGrip(c.vehicle, wh, 1.0f - 0.5f * c.bent[wh]);
 }
@@ -265,7 +265,7 @@ void RacingModule::repairCar(Car& c, float amount) {
 }
 
 void RacingModule::spawnDebris(const Car& c, const glm::vec3& point, const glm::vec3& push, int count) {
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     for (int i = 0; i < count; ++i) {
         if (m_debris.size() >= kMaxDebris) {
             w.remove(m_debris.front().body);
@@ -277,21 +277,21 @@ void RacingModule::spawnDebris(const Car& c, const glm::vec3& point, const glm::
         const int kind = i % 3; // a panel in the car's paint, black trim, glass
         d.half = kind == 0 ? glm::vec3(0.18f + 0.1f * r, 0.02f, 0.12f + 0.08f * r) : kind == 1 ? glm::vec3(0.12f, 0.04f, 0.08f) : glm::vec3(0.05f, 0.02f, 0.05f);
         d.mesh = debrisMesh(kind == 0 ? c.color : kind == 1 ? glm::vec3(0.06f) : glm::vec3(0.55f, 0.65f, 0.7f));
-        kke::RigidWorld::BodyDesc b;
+        khy::RigidWorld::BodyDesc b;
         b.halfExtents = d.half;
         b.position = point + glm::vec3(random01(rng) - 0.5f, 0.3f + 0.3f * random01(rng), random01(rng) - 0.5f) * 0.6f;
         b.velocity = push + glm::vec3(random01(rng) - 0.5f, 1.0f + 2.0f * random01(rng), random01(rng) - 0.5f) * 3.0f;
         b.angularVelocity = glm::vec3(random01(rng) - 0.5f, random01(rng) - 0.5f, random01(rng) - 0.5f) * 20.0f;
         b.density = kind == 2 ? 2500.0f : 1200.0f;
         b.friction = 0.6f;
-        b.material = kind == 2 ? kke::AudioMaterialTable::Glass : kind == 1 ? kke::AudioMaterialTable::Plastic : kke::AudioMaterialTable::Metal;
+        b.material = kind == 2 ? khy::AudioMaterialTable::Glass : kind == 1 ? khy::AudioMaterialTable::Plastic : khy::AudioMaterialTable::Metal;
         d.body = w.add(b);
         m_debris.push_back(d);
     }
 }
 
 void RacingModule::updateDebris(float dt) {
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     for (size_t i = m_debris.size(); i-- > 0;) {
         m_debris[i].age += dt;
         if (m_debris[i].age > kDebrisLife || w.position(m_debris[i].body).y < -5.0f) {
@@ -348,7 +348,7 @@ void RacingModule::updateScrapes(float dt) {
             c.health = std::max(0.0f, c.health - (m_damage == 2 ? 3.0f : 1.2f) * 0.035f * speed / 20.0f);
             if (c.health <= 0.0f) hitCar(c, at, -normal, 12.0f, nullptr);
         }
-        if (static_cast<int>(m_clock * 5.0f) != static_cast<int>((m_clock - dt) * 5.0f)) sound(at, kke::AudioMaterialTable::Metal, 0.15f + speed * 0.005f);
+        if (static_cast<int>(m_clock * 5.0f) != static_cast<int>((m_clock - dt) * 5.0f)) sound(at, khy::AudioMaterialTable::Metal, 0.15f + speed * 0.005f);
     }
 }
 
@@ -368,12 +368,12 @@ void RacingModule::updateEffects(Car& c, float dt) {
             intensity = (c.net.smoke >> wh) & 1u ? 0.8f : 0.0f;
             at = glm::vec3(xf * glm::vec4(c.art->wheelCenter[wh] - glm::vec3(0.0f, c.art->wheelRadius, 0.0f), 1.0f));
         } else if (static_cast<size_t>(wh) < c.state.wheels.size()) {
-            const kke::VehicleWheelState& ws = c.state.wheels[static_cast<size_t>(wh)];
+            const khy::VehicleWheelState& ws = c.state.wheels[static_cast<size_t>(wh)];
             contact = ws.contact && !((c.detached >> wh) & 1u);
             at = ws.contactPoint;
             wheelEffects(c, wh, dt);
             // A bare rim sparks instead; loose ground throws dust and stones.
-            if (ws.condition == kke::TyreCondition::Rim || loose(groundOf(ws.groundMaterial))) contact = false;
+            if (ws.condition == khy::TyreCondition::Rim || loose(groundOf(ws.groundMaterial))) contact = false;
             // Spinning (a burnout, a launch) or locked: the tyre's surface
             // slides along the road; sideways: a slip angle well past the
             // grip's peak (a few degrees is just cornering).
@@ -438,7 +438,7 @@ void RacingModule::rebuildSkids() {
     m_skidsChanged = false;
     m_skidRebuild = 0.2f;
     if (!m_skidMesh) return;
-    std::vector<kke::Vertex> v;
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     v.reserve(m_skids.size() * 4);
     idx.reserve(m_skids.size() * 6);
@@ -471,7 +471,7 @@ void RacingModule::updateDrift(Car& c, float dt) {
     v.y = f.y = 0.0f;
     const float speed = glm::length(v);
     int grounded = 0;
-    for (const kke::VehicleWheelState& w : c.state.wheels) grounded += w.contact ? 1 : 0;
+    for (const khy::VehicleWheelState& w : c.state.wheels) grounded += w.contact ? 1 : 0;
     float angle = 0.0f;
     if (speed > 7.0f && glm::length(f) > 1e-3f) angle = glm::degrees(std::acos(std::clamp(glm::dot(v / speed, glm::normalize(f)), -1.0f, 1.0f)));
     c.driftAngle = angle;

@@ -6,7 +6,7 @@
 // (PhysicsModule::TetSpawnOptions::pinnedVerts), a drum skin in its hoop.
 // A hit pushes the slab's vertices around the impact point along the
 // ball's path; FEMFX bends it into a pocket and lets it ring back. The
-// strings drawn on the racket ride on the slab (kke::TetEmbedding), so they
+// strings drawn on the racket ride on the slab (khy::TetEmbedding), so they
 // bend with it.
 //
 // The slab never moves with the racket: FEMFX would have to drag it
@@ -24,18 +24,18 @@
 // for about 5 ms, less than one frame at 60 fps. These strings are softer,
 // so the dent and the ringing last a few frames and can be seen.
 
-#include "kke/TetMeshAsset.h"
-#include "kke/VoxelTets.h"
+#include "khy/TetMeshAsset.h"
+#include "khy/VoxelTets.h"
 
 #include <glm/glm.hpp>
 
 #include <cstdint>
 #include <vector>
 
-namespace kke {
+namespace khy {
 class PhysicsModule;
 struct Vertex;
-} // namespace kke
+} // namespace khy
 
 namespace tennis {
 
@@ -56,14 +56,14 @@ struct StringLayout {
 
     // Flat ribbons along every string, `width` wide, facing both ways (+Z
     // and -Z): `bent[i]` is points[i] with the bed's pocket added.
-    void mesh(const std::vector<glm::vec3>& bent, float width, const glm::vec3& color, std::vector<kke::Vertex>& v,
+    void mesh(const std::vector<glm::vec3>& bent, float width, const glm::vec3& color, std::vector<khy::Vertex>& v,
               std::vector<uint32_t>& idx) const;
 };
 
 class StringBed {
 public:
     // `slot`: which parking place (each bed has its own, out of sight).
-    StringBed(kke::PhysicsModule& physics, const StringLayout& layout, int slot);
+    StringBed(khy::PhysicsModule& physics, const StringLayout& layout, int slot);
     ~StringBed();
     StringBed(const StringBed&) = delete;
     StringBed& operator=(const StringBed&) = delete;
@@ -77,16 +77,16 @@ public:
     // holds every layout point, racket frame); false once they are
     // straight again (the rest shape can be drawn).
     bool update(float dt, std::vector<glm::vec3>& bent);
-    // The deepest point of the pocket, m (tests, KKE_TENNIS_STRINGTEST).
+    // The deepest point of the pocket, m (tests, KHY_TENNIS_STRINGTEST).
     float depth() const { return m_depth; }
 
 private:
-    kke::PhysicsModule& m_physics;
+    khy::PhysicsModule& m_physics;
     const StringLayout& m_layout;
     int m_slot = 0;
     uint32_t m_handle = 0;      // PhysicsModule::ObjectHandle
     glm::vec3 m_park{0.0f};     // where the bed's middle is, world
-    kke::TetEmbedding m_embed;  // the layout's points in the slab
+    khy::TetEmbedding m_embed;  // the layout's points in the slab
     std::vector<glm::vec3> m_normals, m_out, m_outNormals;
     std::vector<float> m_rest;       // each point's offset along the normal once settled: "straight"
     std::vector<glm::vec3> m_settle; // settling: last frame's points

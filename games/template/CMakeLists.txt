@@ -3,8 +3,8 @@
 # start.
 set(GAME_NAME starter_game)
 
-kke_add_game(${GAME_NAME} src/main.cpp src/PlayerModule.cpp animation/PlayerBody.cpp animation/PlayerGestures.cpp animation/PlayerFingers.cpp animation/PlayerCrawl.cpp)
-target_link_libraries(${GAME_NAME} PRIVATE kke_engine)
+khy_add_game(${GAME_NAME} src/main.cpp src/PlayerModule.cpp animation/PlayerBody.cpp animation/PlayerGestures.cpp animation/PlayerFingers.cpp animation/PlayerCrawl.cpp)
+target_link_libraries(${GAME_NAME} PRIVATE khy_engine)
 # Scripts run straight from this folder while you develop (save a file and
 # the running game reloads it); the copy next to the executable is used
 # when this folder isn't there (a game you've shipped).
@@ -32,7 +32,7 @@ foreach(font NotoSans-Regular.ttf NotoSans-Bold.ttf NotoSans-Italic.ttf NotoColo
 endforeach()
 foreach(shader cube.vert cube.frag glow.frag terrain.vert terrain.frag shadow.vert shadow.frag model.vert model_instanced.vert impostor_card.vert impostor_card.frag shadow_instanced.vert shadow_cutout.vert shadow_cutout_instanced.vert shadow_cutout.frag model.frag
                rml_ui.vert rml_ui.frag rml_gradient.frag
-               translucent_absorb.frag translucent_light.frag) # sphere impostors (kke/SphereImpostors.h): kke_editor runs on these shaders and opens any project
+               translucent_absorb.frag translucent_light.frag) # sphere impostors (khy/SphereImpostors.h): khy_editor runs on these shaders and opens any project
     engine_add_shader(${GAME_NAME} ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
 endforeach()
 

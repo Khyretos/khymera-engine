@@ -1,4 +1,4 @@
-#include "kke/Index.h"
+#include "khy/Index.h"
 #include "Combat.h"
 
 #include <glm/gtc/constants.hpp>
@@ -300,7 +300,7 @@ void Town::addCity(const Island& island, const std::vector<Ring>& rings) {
     };
     constexpr int kHalf = 17;
     std::vector<float> tall(static_cast<size_t>((2 * kHalf + 1) * (2 * kHalf + 1)), 0.0f); // each lot's height (0: empty)
-    auto lot = [&](int bx, int bz) -> float& { return tall[kke::toIndex((bz + kHalf) * (2 * kHalf + 1) + (bx + kHalf))]; };
+    auto lot = [&](int bx, int bz) -> float& { return tall[khy::toIndex((bz + kHalf) * (2 * kHalf + 1) + (bx + kHalf))]; };
     for (int bz = -kHalf; bz <= kHalf; ++bz)
         for (int bx = -kHalf; bx <= kHalf; ++bx) {
             const glm::vec2 c(static_cast<float>(bx) * kPitch, static_cast<float>(bz) * kPitch);
@@ -357,13 +357,13 @@ void Town::index() {
     m_gridLo = lo - glm::vec2(1.0f);
     m_gridW = static_cast<int>((hi.x - m_gridLo.x) / kCell) + 1;
     m_gridH = static_cast<int>((hi.y - m_gridLo.y) / kCell) + 1;
-    m_cells.assign(kke::toIndex(m_gridW * m_gridH), {});
+    m_cells.assign(khy::toIndex(m_gridW * m_gridH), {});
     for (size_t i = 0; i < m_buildings.size(); ++i) {
         const Building& b = m_buildings[i];
         const int x0 = static_cast<int>((b.lo.x - m_gridLo.x) / kCell), x1 = static_cast<int>((b.hi.x - m_gridLo.x) / kCell);
         const int z0 = static_cast<int>((b.lo.z - m_gridLo.y) / kCell), z1 = static_cast<int>((b.hi.z - m_gridLo.y) / kCell);
         for (int z = z0; z <= z1; ++z)
-            for (int x = x0; x <= x1; ++x) m_cells[kke::toIndex(z * m_gridW + x)].push_back(static_cast<int>(i));
+            for (int x = x0; x <= x1; ++x) m_cells[khy::toIndex(z * m_gridW + x)].push_back(static_cast<int>(i));
     }
 }
 
@@ -376,7 +376,7 @@ std::vector<int> Town::near(float x0, float z0, float x1, float z1) const {
     const int cz1 = std::min(m_gridH - 1, static_cast<int>(std::floor((std::max(z0, z1) - m_gridLo.y) / kCell)));
     for (int z = cz0; z <= cz1; ++z)
         for (int x = cx0; x <= cx1; ++x)
-            for (int i : m_cells[kke::toIndex(z * m_gridW + x)])
+            for (int i : m_cells[khy::toIndex(z * m_gridW + x)])
                 if (std::find(out.begin(), out.end(), i) == out.end()) out.push_back(i);
     return out;
 }

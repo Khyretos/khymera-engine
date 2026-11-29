@@ -35,6 +35,6 @@ Gotchas that cost time:
 - lavapipe lacks external semaphores/fences; Monado still works because image sharing (external memory fd) is there.
 - The simulated headset is 128x128 per eye with 63 mm between the eyes; `SIMULATED_ROTATE=1` turns the head slowly.
 
-Proof the frames really reach the headset: read the eye images back after a few hundred frames (kke: `KKE_XR_CHECK=300`), check the session state is 5 (focused), both eyes have a non-black mean, and the eyes are about 0.063 m apart.
+Proof the frames really reach the headset: read the eye images back after a few hundred frames (khy: `KHY_XR_CHECK=300`), check the session state is 5 (focused), both eyes have a non-black mean, and the eyes are about 0.063 m apart.
 
 From the thread lesson file lessons/openxr-headless-monado.md.

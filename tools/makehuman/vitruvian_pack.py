@@ -9,7 +9,7 @@ CharMorph's Vitruvian body (CC0, Sean Buckley and Olaf Delgado-Friedrichs) is a
 over four UDIM tiles. MakeHuman's pack has the sliders (1,280 morph targets),
 the rig and its skin weights, and the helper meshes the clothes and the hair
 are cut from. This puts the first on the second's terms, so every part of the
-engine that reads a pack (kke::Human, the clothes, the hair, the creator)
+engine that reads a pack (khy::Human, the clothes, the hair, the creator)
 works on the better body unchanged:
 
 1. Vitruvian is moved into MakeHuman's pose and size by a thin-plate spline
@@ -183,7 +183,7 @@ def read_pack(path):
     return dict(meta=meta, pos=pos, uv=uv, quads=verts, quvs=uvi, qgroup=grp, targets=targets, weights=weights)
 
 
-# ---- kke::Human's body-type sliders, to know the default shape ---------------
+# ---- khy::Human's body-type sliders, to know the default shape ---------------
 
 LEVELS = {
     "female": ("Gender", 0), "male": ("Gender", 1),
@@ -376,7 +376,7 @@ def build_pack(P, vit_npz, vit_dir, log):
 
     # The body-type (macro) targets are Vitruvian's own morphs (gender, age, body type, ancestry, breast size,
     # morphs/L2), moved into the pack's frame and put under MakeHuman's target names, so the slider maths in
-    # kke::Human is unchanged. MakeHuman's own carried onto this finer body made crumpled chests and balloon
+    # khy::Human is unchanged. MakeHuman's own carried onto this finer body made crumpled chests and balloon
     # hips; its detail targets (nose, ears, ...) are still carried.
     skin_dm = S[vused] * 10
     helper_dm = want[nv:]

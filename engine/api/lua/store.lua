@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- What outlives the session (docs/SCRIPTING.md "Saving", kke/ScriptStore.h). Numbers, text,
+--- What outlives the session (docs/SCRIPTING.md "Saving", khy/ScriptStore.h). Numbers, text,
 --- booleans and tables of those, under a key. Every game has its own collection, so one game can't
 --- read another's. On a PC it is a file; on a server, the server's database (docs/STORAGE.md).
 --- load never fails a script: a value it can't read gives the default.

@@ -1,19 +1,19 @@
-#include "kke/modules/SoundVisualizerModule.h"
-#include "kke/Text.h"
+#include "khy/modules/SoundVisualizerModule.h"
+#include "khy/Text.h"
 
-#include "kke/Application.h"
-#include "kke/Concat.h"
-#include "kke/DataFile.h"
-#include "kke/Log.h"
-#include "kke/RmlTextSafety.h"
-#include "kke/modules/AudioModule.h"
-#include "kke/modules/UiModule.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
+#include "khy/Application.h"
+#include "khy/Concat.h"
+#include "khy/DataFile.h"
+#include "khy/Log.h"
+#include "khy/RmlTextSafety.h"
+#include "khy/modules/AudioModule.h"
+#include "khy/modules/UiModule.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
 
 
 #include <glm/gtc/constants.hpp>
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -24,7 +24,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 
@@ -140,7 +140,7 @@ std::string rgba(const glm::vec3& c, float alpha) {
     return "rgba(" + b(c.r) + "," + b(c.g) + "," + b(c.b) + "," + b(alpha) + ")";
 }
 
-std::string pxValue(float v) { return kke::floatText(v) + "px"; }
+std::string pxValue(float v) { return khy::floatText(v) + "px"; }
 
 } // namespace
 
@@ -198,7 +198,7 @@ bool SoundVisualizerModule::makeDocument() {
     auto* ui = m_app->getModule<UiModule>();
     if (!ui || !ui->running()) {
         if (!m_noUiLogged && settings.enabled)
-            log::get(name())->warn("The sound ring needs a UiModule (RmlUi): add app.addModule<kke::UiModule>()");
+            log::get(name())->warn("The sound ring needs a UiModule (RmlUi): add app.addModule<khy::UiModule>()");
         m_noUiLogged = true;
         return false;
     }
@@ -303,7 +303,7 @@ void SoundVisualizerModule::drawOverlay(float frameDt) {
             e.setProperty("height", pxValue(w));
             e.setProperty("background-color", color);
             e.setProperty("border-color", shadow);
-            e.setProperty("transform", "rotate(" + kke::floatText(glm::degrees(std::atan2(p1.y - p0.y, p1.x - p0.x))) + "deg)");
+            e.setProperty("transform", "rotate(" + khy::floatText(glm::degrees(std::atan2(p1.y - p0.y, p1.x - p0.x))) + "deg)");
         }
         if (settings.captions) {
             // The default material says nothing about the sound, so it is
@@ -392,4 +392,4 @@ void SoundVisualizerModule::drawPanel() {
     gui::end();
 }
 
-} // namespace kke
+} // namespace khy

@@ -70,8 +70,8 @@ local hud = ui.open([[
 -- The engine's crosshair: its look (cross or dot, pixels wide, thickness) is the player's, in
 -- Settings > Controls > CROSSHAIR (Kees 2026-11-24). Shared with Kreative Destruction.
 if ui.crosshair then ui.crosshair(true) end
--- Proof switch: KKE_OPTION_VIEW=first (KKE_OPTION_PITCH=-60 looks down) starts in first person.
-if kke.option("view") and player.view then player.view(kke.option("view"), tonumber(kke.option("pitch") or "")) end
+-- Proof switch: KHY_OPTION_VIEW=first (KHY_OPTION_PITCH=-60 looks down) starts in first person.
+if khy.option("view") and player.view then player.view(khy.option("view"), tonumber(khy.option("pitch") or "")) end
 
 -- The title or pause menu (engine hook "Menu") and the lobby (G153) cover the match: the HUD hides while
 -- either is up and comes back when both are gone.
@@ -137,10 +137,10 @@ local function picOf(it)
   local name = it.model or it.standin
   if not name then return nil end
   if pics[name] then return pics[name] end
-  if (picTried[name] or 0) > kke.time() then return nil end
+  if (picTried[name] or 0) > khy.time() then return nil end
   local file = models.icon(name)
   if not file and it.standin and it.standin ~= name then file = models.icon(it.standin) end
-  if file then pics[name] = file else picTried[name] = kke.time() + 0.3 end
+  if file then pics[name] = file else picTried[name] = khy.time() + 0.3 end
   return file
 end
 if shared.cb then shared.cb.picOf = picOf end -- the computer menu and the wheel use the same pictures
@@ -154,7 +154,7 @@ hook.Add("InputStyle", "cb.hud.keys", function(style)
   KEYS.p1 = (style == "keyboard" or style == "touch") and KEYBOARD or PAD
 end)
 local hurtAt = {} -- when each person was last hurt: the health line flashes red
-hook.Add("CbHurt", "cb.hud.hurt", function(who) hurtAt[who] = kke.time() end)
+hook.Add("CbHurt", "cb.hud.hurt", function(who) hurtAt[who] = khy.time() end)
 -- What changes at a person's pace (the hand line, the slots, health, protection) is
 -- redrawn 10 times a second; the slap bar and the hurt edge every frame (they move).
 -- (All of it every frame was about 0.11 ms of Lua a frame: the rubble thread's profile, 2026-11-26.)
@@ -163,7 +163,7 @@ local sweetSet = {}
 hook.Add("Think", "cb.hud.me", function()
   local cbs = shared.cb
   if not (cbs and cbs.each) then return end
-  local now = kke.time()
+  local now = khy.time()
   local slow = now >= nextSlow
   if slow then nextSlow = now + 0.1 end
   if slow then prop("me2", "display", cbs.count() > 1 and "block" or "none") end

@@ -1,7 +1,7 @@
-// wire.* in Lua and zones as wire things (kke/ScriptWires.h, docs/WIRES.md).
-#include "kke/ScriptVM.h"
-#include "kke/ScriptWires.h"
-#include "kke/ScriptZones.h"
+// wire.* in Lua and zones as wire things (khy/ScriptWires.h, docs/WIRES.md).
+#include "khy/ScriptVM.h"
+#include "khy/ScriptWires.h"
+#include "khy/ScriptZones.h"
 
 #include <gtest/gtest.h>
 #include <lua.h>
@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 

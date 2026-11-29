@@ -1,12 +1,12 @@
-// The copy fix-up for Windows hot modules (kke/HotPe.h, task 74c). Rewriting the .pdb name in a copied DLL is the
+// The copy fix-up for Windows hot modules (khy/HotPe.h, task 74c). Rewriting the .pdb name in a copied DLL is the
 // trick cr.h uses for Visual Studio builds (Danny Angelo Carminati Grein, MIT, github.com/fungos/cr); the field
 // layout is Microsoft's PE/COFF specification. Our own code.
-#include "kke/HotPe.h"
+#include "khy/HotPe.h"
 
 #include <algorithm>
 #include <cstring>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -142,4 +142,4 @@ bool fixHotModuleCopy(std::vector<uint8_t>& image, std::string_view hostName, st
     return true;
 }
 
-} // namespace kke
+} // namespace khy

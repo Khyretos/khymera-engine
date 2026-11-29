@@ -1,8 +1,8 @@
-// Weather (kke/Weather.h, ENG-F81, docs/MOODS.md "Weather").
-#include "kke/Mood.h"
-#include "kke/Sky.h"
-#include "kke/Steps.h"
-#include "kke/Weather.h"
+// Weather (khy/Weather.h, ENG-F81, docs/MOODS.md "Weather").
+#include "khy/Mood.h"
+#include "khy/Sky.h"
+#include "khy/Steps.h"
+#include "khy/Weather.h"
 
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>
@@ -10,7 +10,7 @@
 #include <algorithm>
 #include <cmath>
 
-using namespace kke;
+using namespace khy;
 using nlohmann::json;
 using K = WeatherEvent::Kind;
 
@@ -23,7 +23,7 @@ struct Timed {
 };
 std::vector<Timed> run(Weather& w, float seconds, float dt = 0.1f) {
     std::vector<Timed> out;
-    for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, seconds - 1e-4f, dt)) {
+    for ([[maybe_unused]] const float t : khy::stepsBelow<float>(0.0f, seconds - 1e-4f, dt)) {
         w.update(dt);
         for (const WeatherEvent& e : w.takeEvents()) out.push_back({ w.time(), e });
     }
@@ -624,7 +624,7 @@ TEST(Weather, EventsAreTakenOnce) {
     EXPECT_TRUE(w.takeEvents().empty());
 }
 
-// ---- what the shaders draw (kke/Sky.h, mirrors of pbr_common.glsl and sky.frag)
+// ---- what the shaders draw (khy/Sky.h, mirrors of pbr_common.glsl and sky.frag)
 
 TEST(WeatherLook, SnowLiesOnFacesThatPointUpAndSpreadsWithTheCover) {
     EXPECT_EQ(snowAmount(0.0f, 1.0f, 0.9f), 0.0f) << "no cover, no snow";

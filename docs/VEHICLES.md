@@ -2,7 +2,7 @@
 
 Cars, trucks, karts: wheeled vehicles on Jolt's vehicle physics
 (`JPH::VehicleConstraint` with a `WheeledVehicleController`), made with
-one call on `RigidWorld` (`kke/Vehicle.h`). Jolt does the suspension,
+one call on `RigidWorld` (`khy/Vehicle.h`). Jolt does the suspension,
 the tyres, the engine, the gearbox and the differentials; the engine adds
 a friction circle, per-wheel grip and a power scale so a game can model
 damage and drifting. The racing demo (games/racing/README.md) is built
@@ -27,20 +27,20 @@ A motorcycle uses Jolt's motorcycle controller (`VehicleDesc::maxLeanDegrees`).
 model), in the vehicle's own space: `seat` (sit), `hand_l`, `hand_r` (grab), `foot_l`, `foot_r` (use), and
 optionally `elbow_l`/`elbow_r`/`knee_l`/`knee_r` (use) to aim the elbows and knees. Select the model in the editor and
 move them with the Interactions section's gizmos; the rider follows at once. Missing ones are guessed from the model's
-parts. `kke::riderPoints` and `kke::RiderRig` (kke/RiderPose.h) give the same pose without a running game.
+parts. `khy::riderPoints` and `khy::RiderRig` (khy/RiderPose.h) give the same pose without a running game.
 
 ## A car in a few lines
 
 ```cpp
-#include "kke/RigidWorld.h"   // kke/Vehicle.h comes with it
+#include "khy/RigidWorld.h"   // khy/Vehicle.h comes with it
 
-kke::VehicleDesc d;
+khy::VehicleDesc d;
 d.halfExtents = { 0.9f, 0.4f, 2.1f };     // the chassis box (or d.hull = convex hull points)
 d.position = { 0.0f, 1.0f, 0.0f };
 d.mass = 1300.0f;
 d.maxTorque = 500.0f;                     // Nm
 for (int i = 0; i < 4; ++i) {             // front-left, front-right, rear-left, rear-right
-    kke::VehicleWheelDesc w;
+    khy::VehicleWheelDesc w;
     const bool front = i < 2;
     w.position = { i % 2 == 0 ? 0.8f : -0.8f, -0.1f, front ? 1.3f : -1.3f }; // +X is the car's left
     w.maxSteerDegrees = front ? 32.0f : 0.0f;
@@ -49,18 +49,18 @@ for (int i = 0; i < 4; ++i) {             // front-left, front-right, rear-left,
 }
 d.drivenAxles = { 1 };                    // rear-wheel drive ({0} front, {0, 1} all)
 
-kke::RigidWorld& world = rigidBodyModule->world();
-kke::RigidWorld::VehicleId car = world.addVehicle(d);
+khy::RigidWorld& world = rigidBodyModule->world();
+khy::RigidWorld::VehicleId car = world.addVehicle(d);
 
 // Every physics step (Module::fixedUpdate):
-kke::VehicleInput in;
+khy::VehicleInput in;
 in.throttle = 1.0f;       // 0..1 (automatic: below 0 reverses once stopped)
 in.brake = 0.0f;          // 0..1
 in.steer = -0.3f;         // -1 left .. 1 right
 in.handBrake = 0.0f;
 world.setVehicleInput(car, in);
 
-kke::VehicleState s;
+khy::VehicleState s;
 world.vehicleState(car, s);   // speed, rpm, gear, and every wheel's transform, contact and slip
 ```
 
@@ -104,7 +104,7 @@ rears and the back of the car steps out, like a real car.
 
 ## Tyres
 
-Every wheel has a tyre (`kke::Tyre`, `kke/Tyre.h`) that lives on beyond
+Every wheel has a tyre (`khy::Tyre`, `khy/Tyre.h`) that lives on beyond
 its friction curve, run by `RigidWorld` after every step and fed back
 into the grip on the next. It is what the driving sims do, cheaply:
 
@@ -126,7 +126,7 @@ into the grip on the next. It is what the driving sims do, cheaply:
   0.15: 85% of it per newton). Weight thrown onto the outside tyres in a
   corner costs grip, so a car has a balance instead of running on rails.
 - **The ground** (`RigidWorld::setGroundGrip` by the body's
-  `BodyDesc::material`, `kke::GroundGrip`): its grip, rolling resistance
+  `BodyDesc::material`, `khy::GroundGrip`): its grip, rolling resistance
   and the shape of the curve. On loose ground (`loose`: gravel 0.8, mud
   0.9) a sliding tyre keeps nearly all of its peak, because it digs in
   (rally drivers slide on purpose; on tarmac a slide loses grip). Presets:
@@ -178,7 +178,7 @@ not bodies, and report their ground in `VehicleWheelState::groundBody`.
 
 ## Sound
 
-`kke::EngineSound` (docs/AUDIO.md "Engines and tyres") turns
+`khy::EngineSound` (docs/AUDIO.md "Engines and tyres") turns
 `VehicleState::rpm`, the throttle and the wheels' slip into an engine and
 squealing tyres, with no recordings: feed it every frame and play its
 samples from the car.

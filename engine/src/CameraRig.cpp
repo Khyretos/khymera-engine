@@ -1,12 +1,12 @@
 // Learned from (textbook formula): Rodrigues 1840, "Des lois geometriques qui regissent les deplacements d'un systeme solide
 // dans l'espace" (J. Math. Pures Appl. 5): turning a vector about a unit axis. Idea only, no code taken;
 // https://en.wikipedia.org/wiki/Rodrigues%27_rotation_formula
-#include "kke/CameraRig.h"
+#include "khy/CameraRig.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 void CameraRig::addLook(float yawDegrees, float pitchDegrees) {
     yaw += yawDegrees;
@@ -217,4 +217,4 @@ void CameraRig::update(float dt, const glm::vec3& focus, const RayFn& ray, Camer
     out.up = glm::vec3(0.0f, 1.0f, 0.0f);
 }
 
-} // namespace kke
+} // namespace khy

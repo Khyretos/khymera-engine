@@ -2,8 +2,8 @@
 #include "VulkanRenderer.h"
 #include "VulkanCommandList.h"
 #include "QueueWait.h"
-#include "kke/Profiler.h"
-#include "kke/Log.h"
+#include "khy/Profiler.h"
+#include "khy/Log.h"
 
 #include "BloomPass.h"
 #include "ColorLutTexture.h"
@@ -18,8 +18,8 @@
 #include "Fsr3FrameGen.h"
 
 #include <cmath>
-#include "kke/Window.h"
-#include "kke/Pipeline.h"
+#include "khy/Window.h"
+#include "khy/Pipeline.h"
 #include "VulkanCheck.h"
 
 #include <algorithm>
@@ -28,10 +28,10 @@
 #include <stdexcept>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 VulkanRenderer::VulkanRenderer(Window& window) : m_window(window) {
-#if KKE_ENABLE_VALIDATION
+#if KHY_ENABLE_VALIDATION
     bool wantValidation = true;
 #else
     bool wantValidation = false;
@@ -1314,4 +1314,4 @@ void VulkanRenderer::endFrame() {
 }
 
 
-} // namespace kke
+} // namespace khy

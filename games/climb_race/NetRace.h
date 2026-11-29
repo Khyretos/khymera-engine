@@ -12,7 +12,7 @@
 //   The host decides the race: which mountain, who races on which face,
 //   when it starts. Events carry that, and each finish.
 
-#include "kke/net/Protocol.h"
+#include "khy/net/Protocol.h"
 
 #include "Mountains.h"
 
@@ -38,8 +38,8 @@ constexpr uint16_t kEventHit = kGameEventBase + 6;    // a racer's owner -> host
 struct Pose {
     glm::vec3 feet{0.0f};
     float yaw = 0.0f;             // degrees, 0 = -Z
-    uint8_t loco = 0;             // kke::Locomotion::State on foot
-    bool climbing = false;        // on the rock (kke::Climber)
+    uint8_t loco = 0;             // khy::Locomotion::State on foot
+    bool climbing = false;        // on the rock (khy::Climber)
     bool mantle = false;          // ... going over an edge
     bool finished = false;
     float mantleProgress = 0.0f;  // 0..1
@@ -53,8 +53,8 @@ struct Pose {
     bool onRock[2]{}, held[2]{};
 };
 
-kke::net::NetPlayerState toState(const Pose& p);
-Pose fromState(const kke::net::NetPlayerState& s);
+khy::net::NetPlayerState toState(const Pose& p);
+Pose fromState(const khy::net::NetPlayerState& s);
 
 // Who races where. The host sends it whenever it changes (someone joined
 // or left, a new mountain, a restart): every machine then builds the same
@@ -106,7 +106,7 @@ std::optional<Ready> decodeReady(const std::vector<uint8_t>& bytes);
 // A climber's colour as text ("#5aa6ff").
 std::string tintText(const glm::vec3& tint);
 glm::vec3 tintFromText(const std::string& text, const glm::vec3& fallback);
-// The "character" every player joins with: their lobby look (kke::Lobby
+// The "character" every player joins with: their lobby look (khy::Lobby
 // lookText, which every lobby shows) and the exact colour, "look:2.4|#5aa6ff";
 // a CPU climber's says so ("look:3.1|cpu,#ff7333"). It changes while
 // they're in the game when they pick another look.

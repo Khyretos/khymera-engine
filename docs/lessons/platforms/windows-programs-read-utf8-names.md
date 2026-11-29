@@ -9,7 +9,7 @@ tasks: [223]
 tags: [windows, unicode, export, file-names, manifest]
 what: "An exported Windows game named Tom's Café Game drew its player as a box and wrote no log; the same files under a plain name worked."
 why: "A game must run wherever the person puts it, under any name: C:\\Users\\Zoë, a folder called Café."
-how: "Narrow file names on Windows are read in the PC's code page, while the engine holds them as UTF-8. Every Windows program now carries assets/branding/kk-utf8.manifest (activeCodePage UTF-8, Windows 10 1903 and later) through kk-utf8.rc, added to every program kke_collect_programs finds."
+how: "Narrow file names on Windows are read in the PC's code page, while the engine holds them as UTF-8. Every Windows program now carries assets/branding/kk-utf8.manifest (activeCodePage UTF-8, Windows 10 1903 and later) through kk-utf8.rc, added to every program khy_collect_programs finds."
 purpose: "Test Windows exports under a name with a space, an apostrophe and an accented letter, and look at the picture: nothing warned."
 kees: "Everything must work in the exported game"
 source: "names run on the Windows test PC, 2026-11-26"

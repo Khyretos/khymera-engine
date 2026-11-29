@@ -39,8 +39,8 @@ dungeon (about 200 m across) now shows whole from above in the cloud too.
 
 ## How to check it
 
-`KKE_OPTION_SIZE=15x12 KKE_OPTION_FILL=2 KKE_FIXED_DT=60
-KKE_SHOTS=100:big.png KKE_QUIT_AT_FRAME=105 ./wfc_demo`: the whole dungeon
+`KHY_OPTION_SIZE=15x12 KHY_OPTION_FILL=2 KHY_FIXED_DT=60
+KHY_SHOTS=100:big.png KHY_QUIT_AT_FRAME=105 ./wfc_demo`: the whole dungeon
 is drawn, to the far wall.
 
 ## Lesson

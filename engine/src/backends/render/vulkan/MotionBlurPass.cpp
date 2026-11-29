@@ -1,4 +1,4 @@
-// Credit: see kke/Smaa.h.
+// Credit: see khy/Smaa.h.
 #include "MotionBlurPass.h"
 #include "QueueWait.h"
 
@@ -9,7 +9,7 @@
 
 #include <array>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -185,4 +185,4 @@ void MotionBlurPass::record(VkCommandBuffer cmd, uint32_t frame, VkImageView cur
                          nullptr, 0, nullptr, 1, &b);
 }
 
-} // namespace kke
+} // namespace khy

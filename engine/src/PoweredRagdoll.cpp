@@ -1,6 +1,6 @@
 // Credit: original (two-bone IK is the law of cosines on two limb lengths; no source needed).
 #include <glm/gtc/constants.hpp>
-#include "kke/PoweredRagdoll.h"
+#include "khy/PoweredRagdoll.h"
 
 #include <glm/gtc/quaternion.hpp>
 
@@ -9,7 +9,7 @@
 #include <deque>
 #include <string>
 
-namespace kke {
+namespace khy {
 
 namespace {
 constexpr glm::vec3 kUp{0.0f, 1.0f, 0.0f};
@@ -908,4 +908,4 @@ float PoweredRagdoll::rise() const {
     }
 }
 
-} // namespace kke
+} // namespace khy

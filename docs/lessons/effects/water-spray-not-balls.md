@@ -9,14 +9,14 @@ tasks: [140]
 tags: [water, spray, particles, streaks, film, fluid]
 what: In the water demo's Clear mode the spray showed as small round spheres over the surface.
 why: Visible balls break the look of water instantly.
-how: kke::FluidSprayRenderer draws soft motion-stretched premultiplied streaks; the thin film a dam break leaves (slow, near floor or wall, enough neighbours) stays in the surface instead of being drawn as spray.
+how: khy::FluidSprayRenderer draws soft motion-stretched premultiplied streaks; the thin film a dam break leaves (slow, near floor or wall, enough neighbours) stays in the surface instead of being drawn as spray.
 purpose: Fluids in a game draw spray as streaks and keep slow film in the surface.
 source: Kees 2026-11-13 17:07 (screenshot)
 settings:
   - name: graphics.waterSpray ('Splash spray')
     default: "on"
     does: the player's spray setting
-  - name: KKE_WATER_SPRAY=balls
+  - name: KHY_WATER_SPRAY=balls
     does: the old look, for before videos
   - name: film rule
     default: < 0.8 m/s, within 1.5 cells of a wall, >= 8 neighbours

@@ -3,7 +3,7 @@
 
 #include "PlayerGestures.h"
 
-#include "kke/AnimRig.h"
+#include "khy/AnimRig.h"
 
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -20,10 +20,10 @@ float smooth01(float x) {
     x = std::clamp(x, 0.0f, 1.0f);
     return x * x * (3.0f - 2.0f * x);
 }
-// By canonical name (kke::canonicalBoneName), so UAL, Mixamo and Synty rigs all match.
-int bone(const kke::ModelData& rig, const char* name) {
+// By canonical name (khy::canonicalBoneName), so UAL, Mixamo and Synty rigs all match.
+int bone(const khy::ModelData& rig, const char* name) {
     for (size_t b = 0; b < rig.bones.size(); ++b)
-        if (kke::canonicalBoneName(rig.bones[b].name) == name) return static_cast<int>(b);
+        if (khy::canonicalBoneName(rig.bones[b].name) == name) return static_cast<int>(b);
     return -1;
 }
 glm::quat rotationOf(const glm::mat4& m) {
@@ -50,7 +50,7 @@ glm::vec3 flat(glm::vec3 v) {
 
 } // namespace
 
-Gestures::Gestures(const kke::ModelData& rig) {
+Gestures::Gestures(const khy::ModelData& rig) {
     m_pelvis = bone(rig, "pelvis");
     m_spine[0] = bone(rig, "spine_01");
     m_spine[1] = bone(rig, "spine_02");
@@ -59,9 +59,9 @@ Gestures::Gestures(const kke::ModelData& rig) {
     m_handBone[1] = bone(rig, "hand_r");
     m_shoulder[0] = bone(rig, "upperarm_l");
     m_shoulder[1] = bone(rig, "upperarm_r");
-    m_head = kke::LookAt::humanoid(rig);
+    m_head = khy::LookAt::humanoid(rig);
     // The body's own sizes from its rest pose (model space, feet at 0).
-    kke::Pose rest(rig.bones.size());
+    khy::Pose rest(rig.bones.size());
     for (size_t i = 0; i < rig.bones.size(); ++i) {
         const glm::mat4& l = rig.bones[i].localRest;
         rest[i].t = glm::vec3(l[3]);
@@ -69,7 +69,7 @@ Gestures::Gestures(const kke::ModelData& rig) {
         rest[i].s = glm::vec3(glm::length(glm::vec3(l[0])), glm::length(glm::vec3(l[1])), glm::length(glm::vec3(l[2])));
     }
     if (valid() && m_shoulder[1] >= 0) {
-        const std::vector<glm::mat4> world = kke::poseToModel(rig, rest);
+        const std::vector<glm::mat4> world = khy::poseToModel(rig, rest);
         float footY = 0.0f;
         const int foot = bone(rig, "foot_r");
         if (foot >= 0) footY = world[static_cast<size_t>(foot)][3].y - 0.08f;
@@ -184,7 +184,7 @@ void Gestures::sense(const glm::vec3& feet, const glm::vec3& fwd, const glm::vec
 }
 
 // Turns the upper body by `modelDelta` (model space), shared up the spine.
-void Gestures::turnSpine(const kke::ModelData& rig, kke::Pose& pose, const glm::quat& modelDelta) const {
+void Gestures::turnSpine(const khy::ModelData& rig, khy::Pose& pose, const glm::quat& modelDelta) const {
     const float shares[3] = { 0.25f, 0.35f, 0.4f };
     float total = 0.0f;
     for (int i = 0; i < 3; ++i)
@@ -196,15 +196,15 @@ void Gestures::turnSpine(const kke::ModelData& rig, kke::Pose& pose, const glm::
     for (int i = 0; i < 3; ++i) {
         const int b = m_spine[i];
         if (b < 0) continue;
-        const std::vector<glm::mat4> world = kke::poseToModel(rig, pose);
+        const std::vector<glm::mat4> world = khy::poseToModel(rig, pose);
         const glm::quat boneWorld = rotationOf(world[static_cast<size_t>(b)]);
         const glm::quat d = glm::angleAxis(angle * shares[i] / total, axis);
         pose[static_cast<size_t>(b)].r = glm::normalize(pose[static_cast<size_t>(b)].r * (glm::inverse(boneWorld) * d * boneWorld));
     }
 }
 
-void Gestures::apply(const kke::ModelData& rig, kke::Pose& pose, const glm::mat4& toWorld, const glm::vec3& facing, float speed, bool onGround,
-                     bool heldRight, kke::CharacterIk& ik, const RayQuery& ray, float dt) {
+void Gestures::apply(const khy::ModelData& rig, khy::Pose& pose, const glm::mat4& toWorld, const glm::vec3& facing, float speed, bool onGround,
+                     bool heldRight, khy::CharacterIk& ik, const RayQuery& ray, float dt) {
     m_state = State{};
     if (!valid() || pose.size() != rig.bones.size()) return;
     m_time += dt;
@@ -300,7 +300,7 @@ void Gestures::apply(const kke::ModelData& rig, kke::Pose& pose, const glm::mat4
     if (crouch > 0.0f && m_pelvis >= 0) {
         const float itemUp = m_pick.point.y - feet.y;
         const float drop = std::clamp(m_shoulderHeight - itemUp - m_armLength * 0.9f - 0.12f, 0.0f, m_shoulderHeight * 0.5f) * crouch;
-        const std::vector<glm::mat4> w = kke::poseToModel(rig, pose);
+        const std::vector<glm::mat4> w = khy::poseToModel(rig, pose);
         const int parent = rig.bones[static_cast<size_t>(m_pelvis)].parent;
         const glm::vec3 modelDown = toModelR * (-up * drop) / std::max(1e-6f, glm::length(glm::vec3(toWorld[0])));
         const glm::vec3 local = parent >= 0 ? glm::vec3(glm::inverse(w[static_cast<size_t>(parent)]) * glm::vec4(modelDown, 0.0f)) : modelDown;
@@ -311,7 +311,7 @@ void Gestures::apply(const kke::ModelData& rig, kke::Pose& pose, const glm::mat4
     }
 
     // ---- the hands, from where the clip (and the turns above) left them.
-    const std::vector<glm::mat4> world = kke::poseToModel(rig, pose);
+    const std::vector<glm::mat4> world = khy::poseToModel(rig, pose);
     glm::vec3 clipHand[2], shoulder[2];
     for (int i = 0; i < 2; ++i) {
         clipHand[i] = glm::vec3(toWorld * world[static_cast<size_t>(m_handBone[i])][3]);
@@ -327,7 +327,7 @@ void Gestures::apply(const kke::ModelData& rig, kke::Pose& pose, const glm::mat4
         const float depth = 0.25f;
         const glm::vec3 c = point - n * depth;
         const glm::mat4 box(glm::vec4(t1, 0.0f), glm::vec4(n, 0.0f), glm::vec4(t2, 0.0f), glm::vec4(c, 1.0f));
-        ik.handKeepOut(static_cast<kke::CharacterIk::Side>(i), box, glm::vec3(0.5f, depth, 0.5f));
+        ik.handKeepOut(static_cast<khy::CharacterIk::Side>(i), box, glm::vec3(0.5f, depth, 0.5f));
     };
     auto setHand = [&](int i, const glm::vec3& to, float w, const glm::vec3& elbow, const std::optional<glm::quat>& rotation = std::nullopt) {
         if (used[i] || w < 0.01f) return;
@@ -347,7 +347,7 @@ void Gestures::apply(const kke::ModelData& rig, kke::Pose& pose, const glm::mat4
                 }
             }
         }
-        ik.hand(static_cast<kke::CharacterIk::Side>(i), at, elbow, rotation);
+        ik.hand(static_cast<khy::CharacterIk::Side>(i), at, elbow, rotation);
     };
     auto sideOf = [&](int i) { return i == 0 ? -right : right; };
 
@@ -365,13 +365,13 @@ void Gestures::apply(const kke::ModelData& rig, kke::Pose& pose, const glm::mat4
             at.y = std::max(at.y, g.hand.y + 0.10f * (1.0f - w)); // over it until the last moment
             std::optional<glm::quat> rot;
             if (g.rotation) {
-                const std::vector<glm::mat4> m = kke::poseToModel(rig, pose);
+                const std::vector<glm::mat4> m = khy::poseToModel(rig, pose);
                 const glm::quat clipRot = rotationOf(toWorld * m[static_cast<size_t>(m_handBone[1])]);
                 rot = glm::slerp(clipRot, *g.rotation, w);
             }
             used[1] = true;
-            ik.hand(kke::CharacterIk::Right, at, shoulder[1] + right * 0.35f + fwd * 0.1f, rot);
-            if (g.box) ik.handKeepOut(kke::CharacterIk::Right, *g.box, g.boxHalf, g.squeeze);
+            ik.hand(khy::CharacterIk::Right, at, shoulder[1] + right * 0.35f + fwd * 0.1f, rot);
+            if (g.box) ik.handKeepOut(khy::CharacterIk::Right, *g.box, g.boxHalf, g.squeeze);
         } else {
             const glm::vec3 to = m_pick.point + up * 0.05f;
             setHand(1, to, smooth01(crouch * 1.25f), shoulder[1] + right * 0.35f + fwd * 0.1f);

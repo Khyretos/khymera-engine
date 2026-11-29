@@ -3,7 +3,7 @@
 A level is **brushes** (boxes, wedges, cylinders, stairs) on a grid plus **entities** (a player start, lights), saved by the
 editor's **Level** panel as `<game>/levels/<name>.level.json`. A brush can also be a **cut**: it carves its shape out of
 the brushes before it (a door, a window, a tunnel). You block a room out in minutes, check it for mistakes, bake it to one
-mesh, and a script builds it with `physics.box`. Code: `kke/Level.h`, `kke/Csg.h`.
+mesh, and a script builds it with `physics.box`. Code: `khy/Level.h`, `khy/Csg.h`.
 
 ```json
 { "grid": 0.5,

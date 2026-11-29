@@ -5,8 +5,8 @@
 
 #include "../engine/src/ExportStatus.h"
 #include "../engine/src/ProjectList.h"
-#include "kke/GameManifest.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/GameManifest.h"
+#include "khy/RuntimeFolder.h"
 #include "../engine/src/live/LiveServer.h"
 #include "../engine/src/modules/LiveLinkModule.h"
 
@@ -33,7 +33,7 @@
 #include <unistd.h>
 #endif
 
-using namespace kke;
+using namespace khy;
 namespace fs = std::filesystem;
 
 namespace {
@@ -49,15 +49,15 @@ std::string readAll(const fs::path& p) {
 }
 
 struct TempRepo {
-    fs::path root = fs::temp_directory_path() / ("kke_projects_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    fs::path root = fs::temp_directory_path() / ("khy_projects_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     TempRepo() {
-        fs::create_directories(root / "engine" / "include" / "kke");
+        fs::create_directories(root / "engine" / "include" / "khy");
         fs::create_directories(root / "bin" / "engine"); // a build folder has demos/, games/ and engine/ too: not the repo
         fs::create_directories(root / "bin" / "demos");
         write(root / "demos" / "cloth_demo" / "game.json", R"({"id":"a","title":"Cloth and Hair","description":"Capes.","tags":["demo","cloth"]})");
-        write(root / "demos" / "cloth_demo" / "CMakeLists.txt", "kke_add_game(cloth_demo main.cpp)\n");
+        write(root / "demos" / "cloth_demo" / "CMakeLists.txt", "khy_add_game(cloth_demo main.cpp)\n");
         write(root / "demos" / "cloth_demo" / "README.md", "# Cloth\n");
-        write(root / "games" / "my_game" / "CMakeLists.txt", "set(GAME_NAME my_game)\nkke_add_game(${GAME_NAME} main.cpp)\n");
+        write(root / "games" / "my_game" / "CMakeLists.txt", "set(GAME_NAME my_game)\nkhy_add_game(${GAME_NAME} main.cpp)\n");
         write(root / "games" / "my_game" / "scripts" / "main.lua", "print('hi')\n");
         write(root / "games" / "my_game" / "animations" / "Walk.fbx", "x");
         write(root / "games" / "my_game" / "models" / "Knight.fbx", "x");
@@ -157,7 +157,7 @@ TEST(Projects, ExportStartsOnTheOpenProjectThenTheLastOneNeverAnother) {
 }
 
 TEST(ExportStatus, ARunAlwaysSaysWhatItIsDoingAndAFailureSaysWhy) {
-    namespace st = kke::exportstatus;
+    namespace st = khy::exportstatus;
     EXPECT_EQ(st::running("copying 12 files", 4.2, 0.5), "Exporting... 4 s: copying 12 files");
     const std::string quiet = st::running("recording which art starter_game opens", 140.0, 135.0);
     EXPECT_NE(quiet.find("still working: nothing new for 135 s"), std::string::npos);
@@ -179,7 +179,7 @@ TEST(ExportStatus, ARunAlwaysSaysWhatItIsDoingAndAFailureSaysWhy) {
 }
 
 TEST(ExportStatus, TheToolsWarningsAreShownWithTheResults) {
-    namespace st = kke::exportstatus;
+    namespace st = khy::exportstatus;
     EXPECT_EQ(st::warning("!! NO LEVEL YET: make one"), "NO LEVEL YET: make one");
     EXPECT_EQ(st::warning("!! WITHOUT ITS ART: 3 models\r"), "WITHOUT ITS ART: 3 models"); // Windows line ends
     EXPECT_EQ(st::warning("  copying 12 files"), "");
@@ -187,7 +187,7 @@ TEST(ExportStatus, TheToolsWarningsAreShownWithTheResults) {
 }
 
 TEST(ExportStatus, SaysWhyTheGameWillBeSilent) {
-    namespace st = kke::exportstatus;
+    namespace st = khy::exportstatus;
     EXPECT_EQ(st::soundNote(true, true, true), ""); // the library's sounds go in
     EXPECT_NE(st::soundNote(true, false, true).find("tick Include assets"), std::string::npos);
     EXPECT_NE(st::soundNote(false, false, true).find("can't pack"), std::string::npos);
@@ -195,7 +195,7 @@ TEST(ExportStatus, SaysWhyTheGameWillBeSilent) {
 }
 
 TEST(ExportStatus, ADownloadOffersOnlyThisKindOfPc) {
-    namespace st = kke::exportstatus;
+    namespace st = khy::exportstatus;
     for (const char* target : { "host", "linux", "windows", "android", "appimage", "msi", "web" })
         EXPECT_EQ(st::unavailableHere(target, true, "linux"), "") << target; // a source checkout builds them all
     EXPECT_EQ(st::unavailableHere("host", false, "linux"), "");
@@ -207,17 +207,17 @@ TEST(ExportStatus, ADownloadOffersOnlyThisKindOfPc) {
 }
 
 TEST(ExportStatus, IncludeAssetsWorksOnlyWhereTheArtCanBeCooked) {
-    namespace st = kke::exportstatus;
+    namespace st = khy::exportstatus;
     TempRepo repo;
     const fs::path play = repo.root / "play";
     fs::create_directories(play / "tools");
     EXPECT_TRUE(st::canCookArt(true, play, repo.root));   // a source checkout builds the cooker with the games
     EXPECT_FALSE(st::canCookArt(false, play, repo.root)); // a download leaves it out
     fs::create_directories(repo.root / "build-docker" / "linux" / "bin" / "tools");
-    std::ofstream(repo.root / "build-docker" / "linux" / "bin" / "tools" / "kke_cook") << "x";
+    std::ofstream(repo.root / "build-docker" / "linux" / "bin" / "tools" / "khy_cook") << "x";
     EXPECT_TRUE(st::canCookArt(false, play, repo.root)); // a container build of the checkout has it
-    fs::remove(repo.root / "build-docker" / "linux" / "bin" / "tools" / "kke_cook");
-    std::ofstream(play / "tools" / "kke_cook.exe") << "x";
+    fs::remove(repo.root / "build-docker" / "linux" / "bin" / "tools" / "khy_cook");
+    std::ofstream(play / "tools" / "khy_cook.exe") << "x";
     EXPECT_TRUE(st::canCookArt(false, play, repo.root));
 }
 
@@ -241,9 +241,9 @@ TEST(Projects, FindsTheRepoFromAFolderInsideIt) {
 
 // An install's games/template is what New project copies ("Starter Game"), not one of the person's games.
 TEST(Projects, AnInstallDoesNotListItsStarterTemplate) {
-    const fs::path root = fs::temp_directory_path() / "kke_projects_installed";
+    const fs::path root = fs::temp_directory_path() / "khy_projects_installed";
     fs::remove_all(root);
-    write(root / ".kke-install", "{}");
+    write(root / ".khy-install", "{}");
     write(root / "games" / "template" / "game.json", R"({"id":"t","title":"Starter Game"})");
     write(root / "games" / "mine" / "game.json", R"({"id":"m","title":"Mine"})");
     const auto list = projects::scan(root / "games", root / "bin");
@@ -282,14 +282,14 @@ TEST(Projects, AnInstallIsTheEnginesFolderToo) {
     TempRepo repo;
     const fs::path install = repo.root / "installed";
     write(install / "games" / "template" / "game.json", "{}");
-    write(install / ".kke-install", "{}");
+    write(install / ".khy-install", "{}");
     fs::create_directories(install / "bin" / "editor");
     EXPECT_EQ(projects::findRepo(install / "bin" / "editor"), install);
 }
 
 TEST(Projects, ABuildFolderElsewhereFindsItsSourceThroughTheCMakeCache) {
     TempRepo repo;
-    const fs::path build = fs::temp_directory_path() / ("kke_build_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    const fs::path build = fs::temp_directory_path() / ("khy_build_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     write(build / "CMakeCache.txt", "# cache\nCMAKE_HOME_DIRECTORY:INTERNAL=" + repo.root.string() + "\n");
     fs::create_directories(build / "bin" / "editor");
     EXPECT_EQ(projects::findRepo(build / "bin" / "editor"), repo.root);
@@ -299,15 +299,15 @@ TEST(Projects, ABuildFolderElsewhereFindsItsSourceThroughTheCMakeCache) {
 
 TEST(Projects, APackageFindsItsBundledGamesNextToThePrograms) {
     // A download's folder: the programs (editor/, games/ with the built games) and the installer's payload in install/,
-    // no source folder and no KKE_REPO (coordinator 2026-11-25: a packaged editor listed "0 games").
-    const fs::path pkg = fs::temp_directory_path() / ("kke_pkg_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    // no source folder and no KHY_REPO (coordinator 2026-11-25: a packaged editor listed "0 games").
+    const fs::path pkg = fs::temp_directory_path() / ("khy_pkg_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     fs::create_directories(pkg / "editor");
     write(pkg / "games" / "climb_race", "program");
     write(pkg / "install" / "games" / "climb_race" / "game.json", "{}");
     write(pkg / "install" / "AGENT-RULES.md", "rules");
     EXPECT_EQ(projects::findRepo(pkg / "editor"), pkg / "install");
     // install_layout.py's own layout: the programs in bin/, the games beside it.
-    const fs::path out = fs::temp_directory_path() / ("kke_out_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    const fs::path out = fs::temp_directory_path() / ("khy_out_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     fs::create_directories(out / "bin" / "editor");
     write(out / "games" / "template" / "game.json", "{}");
     write(out / "AGENT-RULES.md", "rules");
@@ -338,7 +338,7 @@ TEST(Projects, LauncherFoldersScanAndNewProject) {
     write(repo.root / "games" / "template" / "game.json", R"({"id":"local.starter_game","title":"Starter Game","modules":["Scripts"]})");
     write(repo.root / "games" / "template" / "scripts" / "main.lua", "print('start')\n");
     write(repo.root / "games" / "template" / "src" / "main.cpp", "int main() {}\n");
-    write(repo.root / "games" / "template" / "CMakeLists.txt", "set(GAME_NAME starter_game)\nkke_add_game(${GAME_NAME} src/main.cpp)\n");
+    write(repo.root / "games" / "template" / "CMakeLists.txt", "set(GAME_NAME starter_game)\nkhy_add_game(${GAME_NAME} src/main.cpp)\n");
     const fs::path prefs = repo.root / "prefs" / "launcher.json";
     // No file yet: the beginner's folder, then the engine's games and demos.
     projects::LauncherPrefs lp = projects::readLauncher(prefs, repo.root);
@@ -369,33 +369,33 @@ TEST(Projects, LauncherFoldersScanAndNewProject) {
     write(repo.root / "kits" / "3d_base" / "kit.json", R"({"title":"3D base","order":1,"from":"games/template","files":["scripts/main.lua"],"copy":["assets/animations/UAL1_Standard.fbx","assets/animations/not_here.fbx","assets/animations/only_in_root.fbx"]})");
     write(repo.root / "assets" / "animations" / "UAL1_Standard.fbx", "fbx");
     write(repo.root / "kits" / "3d_base" / "game.json", R"({"modules":["Scripts","Player"],"packs":[]})");
-    kke::setEnvironment("KKE_USER_KITS", (repo.root / "own_kits").string()); // none of this computer's own kits
+    khy::setEnvironment("KHY_USER_KITS", (repo.root / "own_kits").string()); // none of this computer's own kits
     ASSERT_EQ(projects::kits(repo.root).size(), 2u);
     EXPECT_EQ(projects::kits(repo.root)[0].name, "blank");
     ASSERT_TRUE(projects::makeIn(repo.root, mine, "my_space_game", "My Space Game!", "", &why)) << why;
-    EXPECT_TRUE(fs::exists(mine / "my_space_game" / ".kke" / "project.json")); // its registry from the start
+    EXPECT_TRUE(fs::exists(mine / "my_space_game" / ".khy" / "project.json")); // its registry from the start
     // Blank: its one script, no player, no packs, no template.
     EXPECT_EQ(readAll(mine / "my_space_game" / "scripts" / "main.lua"), "-- empty\n");
     EXPECT_FALSE(fs::exists(mine / "my_space_game" / "src"));
     EXPECT_FALSE(fs::exists(mine / "my_space_game" / "CMakeLists.txt"));
-    EXPECT_TRUE(fs::exists(mine / "my_space_game" / ".kke" / "project.json")) << "New project makes .kke at once";
+    EXPECT_TRUE(fs::exists(mine / "my_space_game" / ".khy" / "project.json")) << "New project makes .khy at once";
     {
-        const kke::GameManifest m = kke::loadGameManifest((mine / "my_space_game").string());
+        const khy::GameManifest m = khy::loadGameManifest((mine / "my_space_game").string());
         EXPECT_FALSE(m.wants("Player"));
         EXPECT_TRUE(m.packsListed);
         EXPECT_TRUE(m.packs.empty());
     }
     // The 3D base imported later: the player joins, the blank script stays as it was.
-    // A file the repository does not have comes from KKE_ASSET_ROOT (or the program's runtime folder) instead.
+    // A file the repository does not have comes from KHY_ASSET_ROOT (or the program's runtime folder) instead.
     write(repo.root / "elsewhere" / "assets" / "animations" / "only_in_root.fbx", "root");
-    const char* hadRoot = std::getenv("KKE_ASSET_ROOT");
+    const char* hadRoot = std::getenv("KHY_ASSET_ROOT");
     const std::string oldRoot = hadRoot ? hadRoot : "";
-    kke::setEnvironment("KKE_ASSET_ROOT", (repo.root / "elsewhere").string());
+    khy::setEnvironment("KHY_ASSET_ROOT", (repo.root / "elsewhere").string());
     ASSERT_TRUE(projects::applyKit(repo.root, "3d_base", mine / "my_space_game", &why)) << why;
-    kke::setEnvironment("KKE_ASSET_ROOT", oldRoot); // empty: as if not set
+    khy::setEnvironment("KHY_ASSET_ROOT", oldRoot); // empty: as if not set
     EXPECT_EQ(readAll(mine / "my_space_game" / "assets" / "animations" / "only_in_root.fbx"), "root");
     EXPECT_EQ(readAll(mine / "my_space_game" / "scripts" / "main.lua"), "-- empty\n");
-    EXPECT_TRUE(kke::loadGameManifest((mine / "my_space_game").string()).wants("Player"));
+    EXPECT_TRUE(khy::loadGameManifest((mine / "my_space_game").string()).wants("Player"));
     EXPECT_EQ(readAll(mine / "my_space_game" / "assets" / "animations" / "UAL1_Standard.fbx"), "fbx"); // the character's model comes with the kit
     EXPECT_FALSE(fs::exists(mine / "my_space_game" / "assets" / "animations" / "not_here.fbx"));
     EXPECT_FALSE(projects::applyKit(repo.root, "no_such_kit", mine / "my_space_game", &why));
@@ -404,7 +404,7 @@ TEST(Projects, LauncherFoldersScanAndNewProject) {
     write(flat / "game.json", R"({"id":"local.my_flat_game","title":"My Flat Game","modules":["Scripts","UI"],"packs":[],"tags":["2d"]})");
     EXPECT_FALSE(projects::applyKit(repo.root, "3d_base", flat, &why));
     EXPECT_NE(why.find("this game is 2D"), std::string::npos) << why;
-    EXPECT_FALSE(kke::loadGameManifest(flat.string()).wants("Player"));
+    EXPECT_FALSE(khy::loadGameManifest(flat.string()).wants("Player"));
     EXPECT_FALSE(fs::exists(flat / "assets" / "animations" / "UAL1_Standard.fbx"));
     EXPECT_FALSE(projects::nameProblemIn(mine, "my_space_game").empty()); // taken now
     const auto found = projects::scan(mine, repo.root / "bin");
@@ -440,7 +440,7 @@ TEST(Projects, LauncherFoldersScanAndNewProject) {
     EXPECT_EQ(projects::ago(1000, 1030), "just now");
     EXPECT_EQ(projects::ago(1000, 1000 + 7200), "2 hours ago");
     EXPECT_EQ(projects::ago(1000, 1000 + 86400 + 5), "yesterday");
-    kke::setEnvironment("KKE_USER_KITS", "");
+    khy::setEnvironment("KHY_USER_KITS", "");
 }
 
 // G66: File > Export as Starter Kit saves the open project as a kit of the person's own, and New project offers it.
@@ -449,7 +449,7 @@ TEST(Projects, AProjectSavedAsAStarterKitStartsTheNextGame) {
     write(repo.root / "kits" / "blank" / "kit.json", R"({"title":"Blank","order":0})");
     write(repo.root / "kits" / "blank" / "game.json", R"({"modules":["Scripts"],"packs":[]})");
     const fs::path own = repo.root / "own_kits";
-    kke::setEnvironment("KKE_USER_KITS", own.string());
+    khy::setEnvironment("KHY_USER_KITS", own.string());
     EXPECT_EQ(projects::ownKitsFolder(), own);
     const fs::path game = repo.root / "mine" / "shooter";
     write(game / "game.json", R"({"id":"local.shooter","title":"Shooter","modules":["Scripts","UI"],"packs":["kenney"],"tags":["2d"],"mood":"bright"})");
@@ -457,7 +457,7 @@ TEST(Projects, AProjectSavedAsAStarterKitStartsTheNextGame) {
     write(game / "scripts" / "main.lua", "-- shoot\n");
     write(game / "assets" / "hero.png", "png");
     write(game / "assets" / "hero.png.meta", "{}");
-    write(game / ".kke" / "project.json", "{}");          // hidden: not in the kit
+    write(game / ".khy" / "project.json", "{}");          // hidden: not in the kit
     write(game / "logs" / "game.log", "log");              // build output: not in the kit
     std::string why;
     fs::path made;
@@ -467,7 +467,7 @@ TEST(Projects, AProjectSavedAsAStarterKitStartsTheNextGame) {
     EXPECT_EQ(made, own / "my_shooter");
     EXPECT_TRUE(fs::exists(made / "scripts" / "main.lua"));
     EXPECT_TRUE(fs::exists(made / "assets" / "hero.png.meta"));
-    EXPECT_FALSE(fs::exists(made / ".kke"));
+    EXPECT_FALSE(fs::exists(made / ".khy"));
     EXPECT_FALSE(fs::exists(made / "logs"));
     EXPECT_FALSE(fs::exists(made / "README.md"));
     // Listed after the engine's kits, marked as one's own.
@@ -482,7 +482,7 @@ TEST(Projects, AProjectSavedAsAStarterKitStartsTheNextGame) {
     ASSERT_TRUE(projects::makeIn(repo.root, repo.root / "mine", "second", "Second", "my_shooter", &why)) << why;
     EXPECT_EQ(readAll(repo.root / "mine" / "second" / "scripts" / "main.lua"), "-- shoot\n");
     EXPECT_EQ(readAll(repo.root / "mine" / "second" / "assets" / "hero.png"), "png");
-    const kke::GameManifest m = kke::loadGameManifest((repo.root / "mine" / "second").string());
+    const khy::GameManifest m = khy::loadGameManifest((repo.root / "mine" / "second").string());
     EXPECT_TRUE(m.wants("UI"));
     ASSERT_EQ(m.packs.size(), 1u);
     EXPECT_EQ(m.packs[0], "kenney");
@@ -491,12 +491,12 @@ TEST(Projects, AProjectSavedAsAStarterKitStartsTheNextGame) {
     fs::remove(game / "assets" / "hero.png.meta");
     ASSERT_TRUE(projects::exportKit(repo.root, game, own, "My Shooter", "", &made, &why)) << why;
     EXPECT_FALSE(fs::exists(made / "assets" / "hero.png"));
-    kke::setEnvironment("KKE_USER_KITS", "");
+    khy::setEnvironment("KHY_USER_KITS", "");
 }
 
 TEST(Projects, TargetAndKinds) {
-    EXPECT_EQ(projects::targetOf("# x\n  kke_add_game(flying_demo a.cpp)\n"), "flying_demo");
-    EXPECT_EQ(projects::targetOf("set(GAME_NAME starter_game)\nkke_add_game(${GAME_NAME} main.cpp)\n"), "starter_game");
+    EXPECT_EQ(projects::targetOf("# x\n  khy_add_game(flying_demo a.cpp)\n"), "flying_demo");
+    EXPECT_EQ(projects::targetOf("set(GAME_NAME starter_game)\nkhy_add_game(${GAME_NAME} main.cpp)\n"), "starter_game");
     EXPECT_EQ(projects::targetOf("add_executable(x a.cpp)\n"), "");
     EXPECT_EQ(projects::kindOf("animations/Walk.fbx"), "animations");
     EXPECT_EQ(projects::kindOf("models/Knight.FBX"), "models");
@@ -658,7 +658,7 @@ TEST(Projects, ADownloadOpensYourOwnCopyOfItsGames) {
     EXPECT_FALSE(made);
     // The same folder as a download: no engine/, the install mark.
     fs::remove_all(repo.root / "engine");
-    write(repo.root / ".kke-install", "");
+    write(repo.root / ".khy-install", "");
     std::optional<fs::path> first = projects::userCopyToOpen(*from, bin, mine, &made, &error);
     ASSERT_TRUE(first && !first->empty()) << error;
     EXPECT_TRUE(made);

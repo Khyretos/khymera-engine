@@ -1,15 +1,15 @@
-// The sword form (kke/SwordForm.h): a one-handed sword's middle guard and cuts as hand paths about the
+// The sword form (khy/SwordForm.h): a one-handed sword's middle guard and cuts as hand paths about the
 // shoulder, each cut starting where the blade is. Credit: original (see the header).
-#include "kke/SwordForm.h"
+#include "khy/SwordForm.h"
 
-#include "kke/ProceduralAnim.h"
+#include "khy/ProceduralAnim.h"
 
 #include <glm/gtc/quaternion.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 namespace {
 
 glm::vec3 unit(const glm::vec3& v, const glm::vec3& fallback) {
@@ -208,4 +208,4 @@ void applySwordForm(const ModelData& rig, std::vector<glm::mat4>& bones, const T
     bones = poseToModel(rig, pose);
 }
 
-} // namespace kke
+} // namespace khy

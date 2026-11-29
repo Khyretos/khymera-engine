@@ -28,38 +28,38 @@ pieces land on him and bump off him.
 
 There is no screenshot of this demo itself in `docs/website/static/media/`.
 `glass-shatter.webp` there shows the same break-test kind of scene in
-`kke_demo`'s breaking yard.
+`khy_demo`'s breaking yard.
 
 ## Run it
 
-The executable is `physics_demo` (`kke_add_game(physics_demo ...)` in
+The executable is `physics_demo` (`khy_add_game(physics_demo ...)` in
 [CMakeLists.txt](CMakeLists.txt)). It needs the CMake option
-**`KKE_ENABLE_FEMFX=ON`**, which is **off by default**. The root
-`CMakeLists.txt` only adds this folder inside `if(KKE_ENABLE_FEMFX)`, so
+**`KHY_ENABLE_FEMFX=ON`**, which is **off by default**. The root
+`CMakeLists.txt` only adds this folder inside `if(KHY_ENABLE_FEMFX)`, so
 in a default build the target does not exist. The `everything` and
 `everything-release` presets turn it on, and so does `android-arm64`; the
 `low-end-pc` preset turns it off. On x86 FEMFX's code is compiled with
-AVX2 and FMA (`KKE_FEMFX_SIMD_FLAGS`: `-mavx2 -mfma`, or `/arch:AVX2` on
+AVX2 and FMA (`KHY_FEMFX_SIMD_FLAGS`: `-mavx2 -mfma`, or `/arch:AVX2` on
 MSVC), so the CPU must have them; on arm64 the same code runs on NEON
-through SIMDe (third_party/simde/KKE_VENDORED.md).
+through SIMDe (third_party/simde/KHY_VENDORED.md).
 
 ```bash
 cmake --workflow --preset everything          # FEMFX, GPU profiler, Lua; build/
 # or by hand:
-cmake -B build -G Ninja -DKKE_ENABLE_FEMFX=ON && cmake --build build --target physics_demo
+cmake -B build -G Ninja -DKHY_ENABLE_FEMFX=ON && cmake --build build --target physics_demo
 
 cd build/bin
 ./demos/physics_demo
-KKE_SKIP_INTRO=1 ./demos/physics_demo                    # skip the logo intro
-KKE_PHYSICS_SCENES=breaktest ./demos/physics_demo        # start with a scene already spawned
+KHY_SKIP_INTRO=1 ./demos/physics_demo                    # skip the logo intro
+KHY_PHYSICS_SCENES=breaktest ./demos/physics_demo        # start with a scene already spawned
 ```
 
 | Variable | Effect | Read in |
 |---|---|---|
-| `KKE_PHYSICS_SCENES=a,b,...` | spawns scenes on the first physics tick: `glass`, `brick`, `ball`, `car`, `lava`, `cube`, `plastic`, `breaktest` | `PhysicsModule::fixedUpdate` |
-| `KKE_PHYSICS_THREADS=<n>` | FEMFX worker threads (default: the usable cores, within the engine's resource budget) | `PhysicsModule::init` |
-| `KKE_PHYSICS_BENCH=<ticks>` | the scripted benchmark: spawns a fixed list of scenes at fixed ticks, logs a `BENCH RESULT:` line, writes a report and quits | `PhysicsModule::init`, `benchTick` |
-| `KKE_BENCH_DIR=<dir>` | where the benchmark report goes | `writeBenchReport` |
+| `KHY_PHYSICS_SCENES=a,b,...` | spawns scenes on the first physics tick: `glass`, `brick`, `ball`, `car`, `lava`, `cube`, `plastic`, `breaktest` | `PhysicsModule::fixedUpdate` |
+| `KHY_PHYSICS_THREADS=<n>` | FEMFX worker threads (default: the usable cores, within the engine's resource budget) | `PhysicsModule::init` |
+| `KHY_PHYSICS_BENCH=<ticks>` | the scripted benchmark: spawns a fixed list of scenes at fixed ticks, logs a `BENCH RESULT:` line, writes a report and quits | `PhysicsModule::init`, `benchTick` |
+| `KHY_BENCH_DIR=<dir>` | where the benchmark report goes | `writeBenchReport` |
 
 `cmake -P tools/run_physics_benchmarks.cmake` runs the benchmark once per
 thread count and writes a summary ([tools/run_physics_benchmarks.cmake](../../tools/run_physics_benchmarks.cmake),
@@ -71,8 +71,8 @@ Rebindings are saved to `physics_demo_input.json` (the name passed to
 ## Controls
 
 The demo uses the layout every demo shares
-([kke/DemoControls.h](../../engine/include/kke/DemoControls.h),
-`kke::DemoControlsModule`): the standard third-person layout. The
+([khy/DemoControls.h](../../engine/include/khy/DemoControls.h),
+`khy::DemoControlsModule`): the standard third-person layout. The
 character is the starter game's ([games/template/src/PlayerModule.cpp](../../games/template/src/PlayerModule.cpp)),
 compiled from that folder. `PhysicsDemoModule::init` hangs the demo's
 own actions on the shared buttons.
@@ -171,18 +171,18 @@ the materials break differently.
 
 The last scene in the list, **Bodies lab**, is a proof of concept for
 soft bodies in a fight ([BodiesLab.h](src/BodiesLab.h),
-[kke/SoftBodyLabScene.h](../../engine/include/kke/SoftBodyLabScene.h),
-[kke/SoftBodyLab.h](../../engine/include/kke/SoftBodyLab.h)): one to eight
+[khy/SoftBodyLabScene.h](../../engine/include/khy/SoftBodyLabScene.h),
+[khy/SoftBodyLab.h](../../engine/include/khy/SoftBodyLab.h)): one to eight
 people stand in a row, each body part a FEM muscle cage whose inner nodes
 are held on the bone, each person holding a wooden shield on the left
 forearm. A scripted arm swings a steel sword (also a FEM body, held by its
 grip) and a bow shoots from the front.
 
 ```bash
-./kke demo physics                                   # then Tab to "Bodies lab", F
-KKE_OPTION_LAB=bodies ./kke demo physics             # start in the lab
-KKE_OPTION_LAB=bodies KKE_OPTION_CASE=all KKE_OPTION_BODIES=4 ./kke demo physics
-KKE_OPTION_LAB_BENCH=1 KKE_OPTION_LAB_CSV=perf.csv ./kke demo physics   # 1/2/4/8 people, writes the csv, quits
+./khy demo physics                                   # then Tab to "Bodies lab", F
+KHY_OPTION_LAB=bodies ./khy demo physics             # start in the lab
+KHY_OPTION_LAB=bodies KHY_OPTION_CASE=all KHY_OPTION_BODIES=4 ./khy demo physics
+KHY_OPTION_LAB_BENCH=1 KHY_OPTION_LAB_CSV=perf.csv ./khy demo physics   # 1/2/4/8 people, writes the csv, quits
 ```
 
 | Key | Controller | Case |
@@ -207,17 +207,17 @@ middle person from the front right for 1, the right upper arm from the front
 for 2, the last person in the row from the side for 3 (thigh to back wall, the
 wall drawn as a frame), the whole row for 4. Changing case glides to the new
 framing. The player is parked out of the shot meanwhile; the panel's "Lab
-camera" off brings him back to walk among them (`KKE_OPTION_LAB_CAMERA=0`
+camera" off brings him back to walk among them (`KHY_OPTION_LAB_CAMERA=0`
 starts that way). People are spawned a few parts a frame ("Parts spawned a
 frame", 2 by default, a person is 13 parts: 8 people take 0.9 s), so 8 of them
-no longer stop one frame for 81 ms; `KKE_OPTION_CASE` counts its 1.5 s from
+no longer stop one frame for 81 ms; `KHY_OPTION_CASE` counts its 1.5 s from
 when everyone is there; a case asked for while they are still coming starts once
-everyone is there. `kke_physics_lab bodyspawn` measures the slowest frame of
+everyone is there. `khy_physics_lab bodyspawn` measures the slowest frame of
 both ways headless.
 
 What it shows and costs (cloud numbers in the lesson
 [performance/soft-bodies-wake-only-where-hit](../../docs/lessons/performance/soft-bodies-wake-only-where-hit.md);
-`kke_physics_lab bodies` measures the same headless): asleep it costs almost
+`khy_physics_lab bodies` measures the same headless): asleep it costs almost
 nothing; a hit costs about a millisecond a person; everything awake all the
 time does not fit beside a game on the CPU. Known limits: the swordsman is
 only an arm; the skeleton stands still (no Jolt ragdoll under it yet); an
@@ -229,8 +229,8 @@ section 8 of research/souls-dungeon-tools.md).
 
 ### Startup and the frame
 
-[main.cpp](src/main.cpp) is compiled with `#if KKE_ENABLE_FEMFX`. Without
-FEMFX, `main` prints "physics_demo requires -DKKE_ENABLE_FEMFX=ON" and
+[main.cpp](src/main.cpp) is compiled with `#if KHY_ENABLE_FEMFX`. Without
+FEMFX, `main` prints "physics_demo requires -DKHY_ENABLE_FEMFX=ON" and
 returns 1; in practice CMake never builds it then. With FEMFX it creates
 the `Application` (1280 x 720), sets the `studio` mood (a neutral
 backdrop, `assets/moods/studio.yaml`) and adds the modules in this order:
@@ -246,7 +246,7 @@ backdrop, `assets/moods/studio.yaml`) and adds the modules in this order:
 4. `AudioModule` ("impacts and breaks make sound")
 5. `SoundVisualizerModule`
 6. `UiModule` (RmlUi)
-7. `kke_physics_demo::PhysicsDemoModule`, the demo's controls and panel
+7. `khy_physics_demo::PhysicsDemoModule`, the demo's controls and panel
 8. `DemoPanelModule("Physics")`, on the left
 9. `DebugControlModule`
 10. `StatsModule`
@@ -273,7 +273,7 @@ Drops land 2.5 m in front of the player, 4 m up
 - `fixedUpdate` steps FEMFX (`AMD::FmUpdateScene(m_scene, ctx.fixedDt)`),
   splits Khymera breakables whose borders broke, enforces the debris budget,
   collects impacts for sound, and runs the break test's timer, the
-  `KKE_PHYSICS_SCENES` list (first tick) and the benchmark.
+  `KHY_PHYSICS_SCENES` list (first tick) and the benchmark.
 - `render` and `renderShadow` draw every piece and the floor.
 
 `AudioModule` reads `PhysicsModule::frameImpacts()` and `frameBreaks()`
@@ -289,8 +289,8 @@ and does little but hang panel rows and the shared buttons on calls that
 c->items("Material", materials, [this] { return m_material; }, [this](int i) { m_material = i; applyMaterial(); });
 c->scenes(scenes, [this] { return m_scene; }, [this](int i) { m_scene = i; });
 c->onPress("fire", "drop a tetrahedron", [this] { dropInFront(); });
-c->onPress(kke::demo_controls::kUse, "drop the chosen scene", [this] { spawnChosenScene(); });
-c->onPress(kke::demo_controls::kReset, "clear everything", [physics] { physics->clearAll(); });
+c->onPress(khy::demo_controls::kUse, "drop the chosen scene", [this] { spawnChosenScene(); });
+c->onPress(khy::demo_controls::kReset, "clear everything", [physics] { physics->clearAll(); });
 ```
 
 `applyMaterial` writes the preset into `PhysicsModule::selectedMaterial()`,
@@ -300,7 +300,7 @@ the scripted benchmark only; real melting lives in demos/melt_demo."
 
 ### Materials
 
-A `kke::Material` ([Material.h](../../engine/include/kke/Material.h))
+A `khy::Material` ([Material.h](../../engine/include/khy/Material.h))
 holds both physics and look: density, stiffness, Poisson's ratio,
 `fractureStressThreshold`, `plasticYieldThreshold`, `plasticCreep`,
 metallic, roughness and a texture id. The five presets are in
@@ -344,7 +344,7 @@ corners grew from 1.0000 to over 1.02 and never went back.
 
 Shapes come from `PhysicsModule::buildGridBox` (a box of cells, 6 tets
 per cell) and `buildSphere` (the same grid pushed out onto a sphere).
-Real meshes can be turned into tets with `kke::voxelizeToTets`
+Real meshes can be turned into tets with `khy::voxelizeToTets`
 (`VoxelTets.h`) or loaded from `.ktet.json` (`TetMeshAsset.h`).
 
 ### Two ways to break
@@ -357,15 +357,15 @@ single tets.
 
 **Khymera breakables** (`spawnPatternedBox`): the glass sheet, the brick and
 the break test. The object is baked into pieces first
-(`kke::bakeFracture` with a `FracturePattern`: `Radial` for glass,
+(`khy::bakeFracture` with a `FracturePattern`: `Radial` for glass,
 `Voronoi` for stone, `Splinters` for wood, see
-[FracturePattern.h](../../engine/include/kke/FracturePattern.h)). Each
+[FracturePattern.h](../../engine/include/khy/FracturePattern.h)). Each
 step the stress in tets on a piece border is compared with that border's
-threshold, overloaded borders break (`kke::BreakGraph`), and a part whose
+threshold, overloaded borders break (`khy::BreakGraph`), and a part whose
 pieces are no longer connected is swapped for one FEMFX body per
 connected group, starting from the old vertex positions and velocities.
 The reason is in the comment above `struct Breakable` in
-[PhysicsModule.h](../../engine/include/kke/modules/PhysicsModule.h):
+[PhysicsModule.h](../../engine/include/khy/modules/PhysicsModule.h):
 measured with `tools/physics_lab`, every chunked brick dropped at 20 m/s
 blew up under FEMFX's own fracture, whatever the settings.
 
@@ -409,7 +409,7 @@ its top is exactly at y = 0; the physics plane is unbounded.
 
 FEMFX needs a task system. `PhysicsModule` gives it a thread pool with
 one worker per usable core (capped by the engine's resource budget, or
-`KKE_PHYSICS_THREADS`). With one worker it runs tasks inline. The history
+`KHY_PHYSICS_THREADS`). With one worker it runs tasks inline. The history
 is in [docs/HISTORY.md](../../docs/HISTORY.md) "Real multithreading".
 
 ### Rendering
@@ -421,9 +421,9 @@ procedural texture per material (wood grain, stone speckle, brushed iron,
 rubber, glass, lava), 64 x 64, generated in `init`. Every frame it
 rebuilds the drawn surface of objects that still have an awake piece,
 from FEMFX's vertex positions; sleeping objects keep their last surface.
-Fresh crack faces get an interior colour (`kke/InteriorColor.h`). `renderScale` is 1.0 here,
+Fresh crack faces get an interior colour (`khy/InteriorColor.h`). `renderScale` is 1.0 here,
 so physics metres are render metres. The class's default is 0.02, which
-was tuned for `kke_demo_game`'s small camera.
+was tuned for `khy_demo_game`'s small camera.
 
 ### Sound
 
@@ -439,7 +439,7 @@ everything sounds as if outdoors
 
 ### The panel and the developer panels
 
-The panel is `kke::DemoPanelModule`
+The panel is `khy::DemoPanelModule`
 ([docs/DEMO_PANEL.md](../../docs/DEMO_PANEL.md)), built in
 `PhysicsDemoModule::init`. The stats line uses
 `PhysicsModule::panelStats()`, which exists so a game's own UI can show
@@ -454,10 +454,10 @@ copy of the fracture seed, "Debug Control", "Performance") start hidden
 
 ## Design decisions
 
-- **A separate demo instead of more buttons in `kke_demo_game`.** The
+- **A separate demo instead of more buttons in `khy_demo_game`.** The
   comment at the top of [main.cpp](src/main.cpp): real physics units (a floor
   at metre scale, gravity 9.88, objects falling from 5 m) "don't share a
-  sensible camera" with `kke_demo_game`'s unit cube "without a render-time
+  sensible camera" with `khy_demo_game`'s unit cube "without a render-time
   scale hack shrinking everything down to nearly invisible." So
   `PhysicsModule` and `OrbitCameraModule` got constructor parameters
   (`renderScale`, `initialObjectCount`, and the camera's distance, pitch,
@@ -502,7 +502,7 @@ copy of the fracture seed, "Debug Control", "Performance") start hidden
 - **A fill light.** The second light is turned on in
   [main.cpp](src/main.cpp) as a cool, dim fill from the opposite side of the
   key light.
-- **`main` still checks `KKE_ENABLE_FEMFX`.** CMake already skips the
+- **`main` still checks `KHY_ENABLE_FEMFX`.** CMake already skips the
   folder, but the `#if` keeps `main.cpp` compiling if it is ever built
   without FEMFX, and says why it exits.
 
@@ -511,7 +511,7 @@ copy of the fracture seed, "Debug Control", "Performance") start hidden
 | What | Where | Effect |
 |---|---|---|
 | `renderScale` (1.0), `initialObjectCount` (6) | [main.cpp](src/main.cpp), `PhysicsModule` constructor | render scale of physics units; objects at start |
-| Player spawn (0, 0.1, 7) | [main.cpp](src/main.cpp) | where you start; the camera is `kke::CameraRig`'s third-person view |
+| Player spawn (0, 0.1, 7) | [main.cpp](src/main.cpp) | where you start; the camera is `khy::CameraRig`'s third-person view |
 | Floor width 40 m (`kFloorWidth`) | [PhysicsDemoModule.h](src/PhysicsDemoModule.h) | drawn and walkable floor; past its edge you fall and start again |
 | Drop distance 2.5 m, height 4 m | `PhysicsDemoModule::dropInFront` | where a dropped tetrahedron falls |
 | Fill light direction, colour, intensity | [main.cpp](src/main.cpp) | softer or harder shadows |
@@ -521,28 +521,28 @@ copy of the fracture seed, "Debug Control", "Performance") start hidden
 | Debris budget (200 default, 0 = no limit) | panel slider, `setDebrisBudget` | fewer pieces kept, cheaper steps |
 | Break-test delay (240 ticks) | `m_breakTestTicks` in `spawnScene` | when the iron balls come |
 | Spawn height (5 m) | `m_nextSpawnHeight` in `PhysicsModule.h` | drop height for tetrahedra and scenes |
-| `KKE_PHYSICS_THREADS` | environment | FEMFX worker threads |
+| `KHY_PHYSICS_THREADS` | environment | FEMFX worker threads |
 | Fixed-step rate and maximum steps per frame | `Application` (60 Hz, 2) | accuracy versus cost; when the slow-motion warning shows |
 
 ## Engine features it uses
 
 | Feature | Header / module | Doc |
 |---|---|---|
-| FEMFX deformable bodies, plasticity, fracture | `kke/modules/PhysicsModule.h` | [HISTORY.md](../../docs/HISTORY.md) "Physics: AMD FEMFX integration" |
-| Materials (physics and look) | `kke/Material.h`, `MaterialGridModule` presets | [HISTORY.md](../../docs/HISTORY.md) "kke::Material" |
-| Fracture patterns, pre-baked pieces, break graph | `kke/FracturePattern.h`, `kke/VoronoiFracture.h`, `kke/BreakGraph.h` | [OPTIMIZATION.md](../../docs/OPTIMIZATION.md) |
-| Tet meshes from meshes or files | `kke/VoxelTets.h`, `kke/TetMeshAsset.h` | [HISTORY.md](../../docs/HISTORY.md) "Content pipeline" |
+| FEMFX deformable bodies, plasticity, fracture | `khy/modules/PhysicsModule.h` | [HISTORY.md](../../docs/HISTORY.md) "Physics: AMD FEMFX integration" |
+| Materials (physics and look) | `khy/Material.h`, `MaterialGridModule` presets | [HISTORY.md](../../docs/HISTORY.md) "khy::Material" |
+| Fracture patterns, pre-baked pieces, break graph | `khy/FracturePattern.h`, `khy/VoronoiFracture.h`, `khy/BreakGraph.h` | [OPTIMIZATION.md](../../docs/OPTIMIZATION.md) |
+| Tet meshes from meshes or files | `khy/VoxelTets.h`, `khy/TetMeshAsset.h` | [HISTORY.md](../../docs/HISTORY.md) "Content pipeline" |
 | Debris budget, sleeping | `PhysicsModule::setDebrisBudget` | [OPTIMIZATION.md](../../docs/OPTIMIZATION.md), [SCALING.md](../../docs/SCALING.md) |
-| Impact and break sounds | `kke/modules/AudioModule.h` | [AUDIO.md](../../docs/AUDIO.md) "FEMFX impacts" |
-| Sound visualizer | `kke/modules/SoundVisualizerModule.h` | [AUDIO.md](../../docs/AUDIO.md) |
-| The starter game's player: Jolt character, locomotion, animated mannequin, follow camera | `games/template/src/PlayerModule.h`, `kke/Locomotion.h`, `kke/CameraRig.h` | [MOVEMENT.md](../../docs/MOVEMENT.md) |
-| Shared demo controls and their bar | `kke/modules/DemoControlsModule.h` | [INPUT.md](../../docs/INPUT.md) |
-| Touch controls (phones) | `kke/TouchControls.h` | [TOUCH.md](../../docs/TOUCH.md) |
-| Settings panel (RmlUi, pad + keyboard + mouse) | `kke/modules/DemoPanelModule.h` | [DEMO_PANEL.md](../../docs/DEMO_PANEL.md) |
-| Actions and bindings | `kke/modules/InputModule.h` | [INPUT.md](../../docs/INPUT.md) |
+| Impact and break sounds | `khy/modules/AudioModule.h` | [AUDIO.md](../../docs/AUDIO.md) "FEMFX impacts" |
+| Sound visualizer | `khy/modules/SoundVisualizerModule.h` | [AUDIO.md](../../docs/AUDIO.md) |
+| The starter game's player: Jolt character, locomotion, animated mannequin, follow camera | `games/template/src/PlayerModule.h`, `khy/Locomotion.h`, `khy/CameraRig.h` | [MOVEMENT.md](../../docs/MOVEMENT.md) |
+| Shared demo controls and their bar | `khy/modules/DemoControlsModule.h` | [INPUT.md](../../docs/INPUT.md) |
+| Touch controls (phones) | `khy/TouchControls.h` | [TOUCH.md](../../docs/TOUCH.md) |
+| Settings panel (RmlUi, pad + keyboard + mouse) | `khy/modules/DemoPanelModule.h` | [DEMO_PANEL.md](../../docs/DEMO_PANEL.md) |
+| Actions and bindings | `khy/modules/InputModule.h` | [INPUT.md](../../docs/INPUT.md) |
 | Moods | `Application::setMood` | [MOODS.md](../../docs/MOODS.md) |
 | Ragdolls on FEMFX (not used here) | `IRagdollPhysics` on `PhysicsModule` | [RAGDOLLS.md](../../docs/RAGDOLLS.md) |
-| FEMFX and Jolt together | `kke/modules/PhysicsBridgeModule.h` | [PHYSICS_BRIDGE.md](../../docs/PHYSICS_BRIDGE.md) |
+| FEMFX and Jolt together | `khy/modules/PhysicsBridgeModule.h` | [PHYSICS_BRIDGE.md](../../docs/PHYSICS_BRIDGE.md) |
 
 ## Assets
 
@@ -559,10 +559,10 @@ inside under BSD-3-Clause, see
 ## Make a game like this
 
 1. **Build with FEMFX.** `cmake --workflow --preset everything`, or add
-   `-DKKE_ENABLE_FEMFX=ON`. Put your game's `add_subdirectory` inside an
-   `if(KKE_ENABLE_FEMFX)` block like this demo's.
+   `-DKHY_ENABLE_FEMFX=ON`. Put your game's `add_subdirectory` inside an
+   `if(KHY_ENABLE_FEMFX)` block like this demo's.
 2. **Copy the folder.** `cp -r demos/physics_demo games/my_wrecker`,
-   rename the target, the namespace `kke_physics_demo`, the module and the
+   rename the target, the namespace `khy_physics_demo`, the module and the
    input file. (For a Lua game, `tools/new_game` and the `breakable`
    table in [docs/SCRIPTING.md](../../docs/SCRIPTING.md) give you
    `breakable.box{...}` and `breakable.ball{...}` without C++.)

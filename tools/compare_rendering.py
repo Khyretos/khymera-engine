@@ -10,7 +10,7 @@ worst), the slowest GPU passes and the slowest CPU modules. Every run is its own
 
     tools/compare_rendering.py                      # everything, on this machine's GPU
     tools/compare_rendering.py --quick              # meadow only, 8 s flights
-    tools/compare_rendering.py --biomes 1 --modes shadow_map,hw_kke --light sun
+    tools/compare_rendering.py --biomes 1 --modes shadow_map,hw_khy --light sun
     tools/compare_rendering.py --lavapipe           # software Vulkan (no hardware rays)
 
 Writes OUT/results.json, OUT/results.md and OUT/shots/*.png (OUT is
@@ -20,7 +20,7 @@ present to Xvfb (RADV) falls back to software there: on a desktop use
 --display desktop, and on Hyprland --workspace 7 too, which floats the
 game's window at --window's size on that workspace without focusing it.
 Every run records the picture size it really drew at. Build first: cmake --build build --target biomes. Owners of the
-NatureBiomes packs set KKE_ASSETS_DIR first; without them the land, its
+NatureBiomes packs set KHY_ASSETS_DIR first; without them the land, its
 paint and the grass are still compared, and the results say so.
 """
 
@@ -45,19 +45,19 @@ LIGHTS = {"sun": 11.0, "moon": 23.0}
 # game's saved settings don't change what a mode means.
 MODES = {
     "shadow_map": ("Shadow map only (the cheapest: no rays, no GI)",
-                   {"KKE_SHADOW_RAYS": "off", "KKE_REFLECTIONS": "screen"}),
+                   {"KHY_SHADOW_RAYS": "off", "KHY_REFLECTIONS": "screen"}),
     "probes_gi": ("Shadow map + live light probes + screen-space GI",
-                  {"KKE_SHADOW_RAYS": "off", "KKE_REFLECTIONS": "screen", "KKE_GI": "1", "KKE_OPTION_PROBES": "1", "KKE_LIGHT_PROBES": "1",
+                  {"KHY_SHADOW_RAYS": "off", "KHY_REFLECTIONS": "screen", "KHY_GI": "1", "KHY_OPTION_PROBES": "1", "KHY_LIGHT_PROBES": "1",
                    # Relit within their 2 ms a frame as in a game, not the test harness's fixed count a frame.
-                   "KKE_PROBES_TIMED": "1"}),
-    "hw_kke": ("Hardware rays, Khymera: shadow rays past the shadow map's reach, ray-traced reflections",
-               {"KKE_SHADOW_RAYS": "kke", "KKE_REFLECTIONS": "kke"}),
+                   "KHY_PROBES_TIMED": "1"}),
+    "hw_khy": ("Hardware rays, Khymera: shadow rays past the shadow map's reach, ray-traced reflections",
+               {"KHY_SHADOW_RAYS": "khy", "KHY_REFLECTIONS": "khy"}),
     "hw_classic": ("Hardware rays, classic: a shadow ray for every pixel, ray-traced reflections",
-                   {"KKE_SHADOW_RAYS": "classic", "KKE_REFLECTIONS": "classic"}),
-    "sw_kke": ("Software rays (compute BVH), Khymera shadows; reflections stay screen-space",
-               {"KKE_SHADOW_RAYS": "kke_software", "KKE_REFLECTIONS": "screen"}),
+                   {"KHY_SHADOW_RAYS": "classic", "KHY_REFLECTIONS": "classic"}),
+    "sw_khy": ("Software rays (compute BVH), Khymera shadows; reflections stay screen-space",
+               {"KHY_SHADOW_RAYS": "khy_software", "KHY_REFLECTIONS": "screen"}),
     "sw_classic": ("Software rays (compute BVH), classic shadows; reflections stay screen-space",
-                   {"KKE_SHADOW_RAYS": "classic_software", "KKE_REFLECTIONS": "screen"}),
+                   {"KHY_SHADOW_RAYS": "classic_software", "KHY_REFLECTIONS": "screen"}),
 }
 
 RESULT = re.compile(r"biomes compare: (\{.*\})\s*$")
@@ -70,14 +70,14 @@ def run_one(binary, biome, light, mode, seconds, out, lavapipe, timeout, window,
     name = f"{BIOMES[biome]}-{light}-{mode}" + ("" if view == "flight" else f"-{view}")
     shot_dir = out / "shots"
     shot_dir.mkdir(parents=True, exist_ok=True)
-    env = dict(os.environ, KKE_SKIP_INTRO="1", KKE_MAIN_MENU="0", KKE_FULL_SPEED_IN_BACKGROUND="1", KKE_HIDE_UI="1",
-               KKE_WINDOW=window, KKE_FIXED_DT="60", KKE_QUIT_AT_FRAME=str(frames + 150),
+    env = dict(os.environ, KHY_SKIP_INTRO="1", KHY_MAIN_MENU="0", KHY_FULL_SPEED_IN_BACKGROUND="1", KHY_HIDE_UI="1",
+               KHY_WINDOW=window, KHY_FIXED_DT="60", KHY_QUIT_AT_FRAME=str(frames + 150),
                # Uncapped (no vsync, no frame cap) like every benchmark; its own report and best/worst pictures are not needed.
-               KKE_BENCHMARK="3600", KKE_BENCH_SHOTS="0", KKE_BENCH_DIR=str(out / "bench"), KKE_BENCH_NAME=name,
-               KKE_OPTION_BIOME=str(biome), KKE_OPTION_SECONDS=str(seconds), KKE_OPTION_HOUR=str(LIGHTS[light]),
-               KKE_OPTION_WEATHER="partly_cloudy", KKE_OPTION_COMPARE=name, KKE_OPTION_VIEW=view,
-               KKE_SHOTS=",".join(f"{f}:{shot_dir / f'{name}-{tag}.png'}" for f, tag in shots))
-    for k in ("KKE_GI", "KKE_LIGHT_PROBES", "KKE_OPTION_PROBES", "KKE_PROBES_TIMED"):
+               KHY_BENCHMARK="3600", KHY_BENCH_SHOTS="0", KHY_BENCH_DIR=str(out / "bench"), KHY_BENCH_NAME=name,
+               KHY_OPTION_BIOME=str(biome), KHY_OPTION_SECONDS=str(seconds), KHY_OPTION_HOUR=str(LIGHTS[light]),
+               KHY_OPTION_WEATHER="partly_cloudy", KHY_OPTION_COMPARE=name, KHY_OPTION_VIEW=view,
+               KHY_SHOTS=",".join(f"{f}:{shot_dir / f'{name}-{tag}.png'}" for f, tag in shots))
+    for k in ("KHY_GI", "KHY_LIGHT_PROBES", "KHY_OPTION_PROBES", "KHY_PROBES_TIMED"):
         env.pop(k, None)
     env.update(MODES[mode][1])
     if not desktop:
@@ -157,7 +157,7 @@ def hyprland_rules(workspace, window):
         return forget_keywords
     # Lua config: the rule registers even though hyprctl answers "expected a dispatcher".
     def lua_rule(enabled):
-        return (f'hl.window_rule({{ name = "kke-biomes-compare", match = {{ title = "{title}" }}, float = true, '
+        return (f'hl.window_rule({{ name = "khy-biomes-compare", match = {{ title = "{title}" }}, float = true, '
                 f'size = "{w} {h}", workspace = "{workspace} silent", no_initial_focus = true, '
                 f'enabled = {"true" if enabled else "false"} }})')
 
@@ -209,7 +209,7 @@ def main():
     ap.add_argument("--seconds", type=float, default=24, help="each flight's length (default 24)")
     ap.add_argument("--quick", action="store_true", help="the meadow only, 8 s flights")
     ap.add_argument("--lavapipe", action="store_true", help="software Vulkan instead of the GPU (no hardware rays)")
-    ap.add_argument("--window", default="1280x720", help="the game's size (KKE_WINDOW; it sets the render resolution)")
+    ap.add_argument("--window", default="1280x720", help="the game's size (KHY_WINDOW; it sets the render resolution)")
     ap.add_argument("--display", choices=("xvfb", "desktop"), default="xvfb",
                     help="xvfb (default: its own, no window on the desktop) or desktop (this session's own display, for GPUs that can't present to Xvfb)")
     ap.add_argument("--workspace", help="Hyprland: open the game's window floating on this workspace, unfocused (with --display desktop)")

@@ -1,9 +1,9 @@
 #pragma once
 
-#include "kke/Animator.h"
-#include "kke/AnimRig.h"
-#include "kke/ProceduralAnim.h"
-#include "kke/modules/ModelModule.h"
+#include "khy/Animator.h"
+#include "khy/AnimRig.h"
+#include "khy/ProceduralAnim.h"
+#include "khy/modules/ModelModule.h"
 
 #include <glm/glm.hpp>
 
@@ -13,10 +13,10 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 class Application;
 class DynamicMeshRenderer;
-} // namespace kke
+} // namespace khy
 
 namespace command_kit {
 class Scenery;
@@ -27,7 +27,7 @@ namespace pet_companion {
 // A pet you can pick (README.md, "Pets"). The POLYGON Dogs pack holds
 // every breed on one skeleton with one set of clips; `material` picks the
 // breed's meshes out of it. The pug is Quaternius' (Farm Animals, CC0):
-// two clips only, so its legs are procedural (kke::ProceduralGait).
+// two clips only, so its legs are procedural (khy::ProceduralGait).
 struct Breed {
     std::string id;       // "labrador"
     std::string label;    // "Labrador"
@@ -69,7 +69,7 @@ public:
     // Ground under a world point: hit point and normal. False = none.
     using Ground = std::function<bool(const glm::vec3& from, glm::vec3& hit, glm::vec3& normal)>;
 
-    DogBody(kke::Application& app, kke::ModelModule& models, command_kit::Scenery& scenery);
+    DogBody(khy::Application& app, khy::ModelModule& models, command_kit::Scenery& scenery);
     ~DogBody();
     DogBody(const DogBody&) = delete;
     DogBody& operator=(const DogBody&) = delete;
@@ -114,30 +114,30 @@ public:
     glm::mat4 mouthFrame() const; // +Z along the jaw, +Y up
     glm::vec3 headTop() const;
 
-    void render(const kke::RenderContext& ctx);
-    void renderShadow(const kke::ShadowRenderContext& ctx);
+    void render(const khy::RenderContext& ctx);
+    void renderShadow(const khy::ShadowRenderContext& ctx);
 
 private:
     struct Look {
-        kke::ModelModule::ModelId model = 0;
+        khy::ModelModule::ModelId model = 0;
         float walk = 1.3f, run = 5.5f;        // the clips' pace at scale 1
     };
     bool loadSynty(const Breed& b);
     bool loadPug();
-    void setUpRig(const kke::ModelData& d);
+    void setUpRig(const khy::ModelData& d);
     void play(DogAct act, float fade);
-    void animateSynty(const Frame& f, const Ground& ground, float dt, kke::Pose& pose);
-    void animatePug(const Frame& f, float dt, kke::Pose& pose);
+    void animateSynty(const Frame& f, const Ground& ground, float dt, khy::Pose& pose);
+    void animatePug(const Frame& f, float dt, khy::Pose& pose);
     glm::mat4 modelMatrix(const Frame& f) const;
 
-    kke::ModelModule& m_models;
+    khy::ModelModule& m_models;
     command_kit::Scenery& m_scenery;
     std::vector<Look> m_looks; // by breed, loaded once each
     int m_breed = -1, m_coat = 0;
-    kke::ModelModule::InstanceId m_instance = 0;
-    kke::ModelData m_rig; // bones and clips of the model shown
-    std::unique_ptr<kke::AnimationSet> m_set;
-    std::unique_ptr<kke::Animator> m_anim;
+    khy::ModelModule::InstanceId m_instance = 0;
+    khy::ModelData m_rig; // bones and clips of the model shown
+    std::unique_ptr<khy::AnimationSet> m_set;
+    std::unique_ptr<khy::Animator> m_anim;
     bool m_synty = false;
     float m_scale = 1.0f, m_yawOffset = 0.0f, m_height = 0.6f, m_length = 0.8f;
     float m_walk = 1.3f, m_run = 5.5f;
@@ -153,19 +153,19 @@ private:
     enum class Posture : uint8_t { Stand, Sitting, Sit, Rising, Lying, Lie, Waking } m_posture = Posture::Stand;
 
     // Layers.
-    kke::LegPlacer m_legs;
-    kke::LookAt m_look;
+    khy::LegPlacer m_legs;
+    khy::LookAt m_look;
     int m_head = -1, m_jaw = -1, m_snout = -1, m_hips = -1;
     // The pug: procedural legs and sit.
-    std::vector<kke::TwoBoneChain> m_legChains;
-    kke::ProceduralGait m_gait;
+    std::vector<khy::TwoBoneChain> m_legChains;
+    khy::ProceduralGait m_gait;
     bool m_gaitReady = false;
     std::vector<int> m_upLegs, m_lowLegs;
     float m_sit = 0.0f;
 
     glm::mat4 m_world{1.0f};          // the model's transform this frame
     std::vector<glm::mat4> m_bones;   // model space, this frame
-    std::unique_ptr<kke::DynamicMeshRenderer> m_block;
+    std::unique_ptr<khy::DynamicMeshRenderer> m_block;
     glm::mat4 m_blockXf{1.0f};
 };
 

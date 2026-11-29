@@ -1,22 +1,22 @@
-// Interactions at run time (task 158-6, kke/Interactions.h, docs/SCRIPTING.md "interact.*"),
+// Interactions at run time (task 158-6, khy/Interactions.h, docs/SCRIPTING.md "interact.*"),
 // and things a script makes usable in the shared interaction system
-// (task 208, interact.add, kke/modules/InteractionModule.h).
+// (task 208, interact.add, khy/modules/InteractionModule.h).
 //
 // One file per game, <game>/interactions.json: per asset, its tags and its
 // grab, sit and use shapes in the model's own space. Scripts ask per
 // instance (interact.points, interact.has, interact.inside, interact.near);
 // the answer is the file's shapes put where the instance stands now. Dev
 // builds read a changed file again twice a second.
-#include "kke/modules/ScriptModule.h"
+#include "khy/modules/ScriptModule.h"
 
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/Log.h"
-#include "kke/LuaAux.h"
-#include "kke/ScriptVM.h"
-#include "kke/modules/InteractionModule.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/modules/RigidBodyModule.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/Log.h"
+#include "khy/LuaAux.h"
+#include "khy/ScriptVM.h"
+#include "khy/modules/InteractionModule.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/modules/RigidBodyModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -27,7 +27,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace {
 constexpr size_t kMaxNear = 64; // results interact.near gives back
@@ -39,7 +39,7 @@ glm::vec3 unit(const glm::vec3& v, const glm::vec3& fallback) {
 } // namespace
 
 interact::Table& ScriptModule::interactions() {
-    const std::string folder = projectFolder(); // the open project (KKE_PROJECT_DIR), where the editor saves
+    const std::string folder = projectFolder(); // the open project (KHY_PROJECT_DIR), where the editor saves
     m_interactions.setFile(folder.empty() ? std::filesystem::path() : std::filesystem::path(folder) / "interactions.json");
     if (m_interactions.all().empty() && m_interactions.problem().empty() && m_interactScan <= 0.0) {
         m_interactions.refresh();
@@ -182,7 +182,7 @@ void ScriptModule::bindInteractions() {
     ScriptVM& vm = *m_vm;
     auto instanceArg = [models](lua_State* L, const char* what) {
         const auto inst = ModelModule::InstanceId(luaL_checkinteger(L, 1));
-        if (!models->instanceModel(inst)) kke::luaError(L, "%s: %d is not a model instance", what, int(inst));
+        if (!models->instanceModel(inst)) khy::luaError(L, "%s: %d is not a model instance", what, int(inst));
         return inst;
     };
     // interact.tags(inst) -> { "pickup", ... } (empty when it has none).
@@ -297,7 +297,7 @@ bool readActions(lua_State* L, int table, std::vector<InteractAction>& out) {
     }
     if (!lua_istable(L, -1)) {
         lua_pop(L, 1);
-        kke::luaError(L, "interact: actions must be a list of labels or {id, label, input} tables");
+        khy::luaError(L, "interact: actions must be a list of labels or {id, label, input} tables");
     }
     out.clear();
     const int list = lua_gettop(L);
@@ -318,7 +318,7 @@ bool readActions(lua_State* L, int table, std::vector<InteractAction>& out) {
             a.enabled = ScriptVM::fieldBool(L, t, "enabled", true);
         }
         lua_pop(L, 1);
-        if (a.label.empty() && a.id.empty()) kke::luaError(L, "interact: action %d has no label", int(i));
+        if (a.label.empty() && a.id.empty()) khy::luaError(L, "interact: action %d has no label", int(i));
         if (a.label.empty()) a.label = a.id;
         if (a.id.empty()) {
             // "Light the brazier" -> "light_the_brazier": the label as an id.
@@ -367,7 +367,7 @@ void ScriptModule::bindInteractables() {
         lua_getfield(L, table, "inst");
         if (!lua_isnil(L, -1)) {
             const auto inst = ModelModule::InstanceId(luaL_checkinteger(L, -1));
-            if (!models || !models->instanceModel(inst)) kke::luaError(L, "interact: inst %d is not a model instance", int(inst));
+            if (!models || !models->instanceModel(inst)) khy::luaError(L, "interact: inst %d is not a model instance", int(inst));
             st.inst = inst;
         }
         lua_pop(L, 1);
@@ -446,7 +446,7 @@ void ScriptModule::bindInteractables() {
     auto own = [this](lua_State* L, const char* what) -> ScriptThing& {
         const int id = int(luaL_checkinteger(L, 1));
         const auto it = std::find_if(m_scriptThings.begin(), m_scriptThings.end(), [&](const ScriptThing& s) { return s.id == id; });
-        if (it == m_scriptThings.end() || it->source != m_vm->currentSource()) kke::luaError(L, "%s: %d is not a thing this script added", what, id);
+        if (it == m_scriptThings.end() || it->source != m_vm->currentSource()) khy::luaError(L, "%s: %d is not a thing this script added", what, id);
         return *it;
     };
     // interact.set(id, { any of add's fields }): a new label, place, list or on/off.
@@ -509,4 +509,4 @@ void ScriptModule::bindInteractables() {
     });
 }
 
-} // namespace kke
+} // namespace khy

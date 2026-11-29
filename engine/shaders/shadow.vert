@@ -2,14 +2,14 @@
 
 // Deliberately minimal — the shadow pass only needs depth, so this
 // shader has nothing to output but clip-space position. Uses the same
-// kke::Vertex layout as cube.vert so it can bind the exact same vertex
+// khy::Vertex layout as cube.vert so it can bind the exact same vertex
 // buffers unmodified. color/normal/uv are simply left unused here --
 // but genuinely still declared, all four of them, matching Vertex's
 // own current attribute count exactly. A real bug, found and fixed:
 // this used to declare only 3 (position/color/normal), from before
 // Vertex grew a 4th (uv) field for material-texture work later this
 // project -- leaving the pipeline's own vertex input state (always
-// built from Vertex::attributeDescriptions(), see kke::Pipeline)
+// built from Vertex::attributeDescriptions(), see khy::Pipeline)
 // describing 4 attributes while this shader only consumed 3. That
 // mismatch didn't trip Vulkan validation (unused pipeline attributes
 // aren't strictly invalid), but caused a real, silent failure on this

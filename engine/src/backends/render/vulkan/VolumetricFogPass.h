@@ -1,23 +1,23 @@
 #pragma once
-// Credit: see kke/VolumetricFog.h.
+// Credit: see khy/VolumetricFog.h.
 
 #include "VulkanRenderer.h"
-#include "kke/VolumetricFog.h"
+#include "khy/VolumetricFog.h"
 
 #include <glm/glm.hpp>
 #include <vk_mem_alloc.h>
 #include <volk.h>
 
-namespace kke {
+namespace khy {
 
 class VulkanDevice;
 
-// Volumetric fog (ENG-F03, kke/VolumetricFog.h): two compute dispatches
+// Volumetric fog (ENG-F03, khy/VolumetricFog.h): two compute dispatches
 // after the shadow pass, before the scene. engine/shaders/volumetric_scatter.comp
 // lights each cell of a grid over the view frustum (the sun with its shadow,
 // the point lights) and engine/shaders/volumetric_integrate.comp sums each column
 // from the camera outwards. The lit shaders read the result this frame
-// (kke::LightingBuffer binding 7, lighting_ubo.glsl fogAlong).
+// (khy::LightingBuffer binding 7, lighting_ubo.glsl fogAlong).
 class VolumetricFogPass {
 public:
     // The lighting set (0) and the shadow map's set (1) the scatter step reads.
@@ -56,4 +56,4 @@ private:
     bool m_fresh = true; // the images are UNDEFINED: no reads to wait for
 };
 
-} // namespace kke
+} // namespace khy

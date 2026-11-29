@@ -1,7 +1,7 @@
-// See kke/ModelShape.h (task 133h).
-#include "kke/ModelShape.h"
+// See khy/ModelShape.h (task 133h).
+#include "khy/ModelShape.h"
 
-#include "kke/PlayBlocks.h"
+#include "khy/PlayBlocks.h"
 
 #include <glm/geometric.hpp>
 #include <glm/gtc/constants.hpp>
@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 glm::vec3 modelCentreAt(const ModelData& d, float from, float to) {
     const glm::vec3 lo = d.boundsMin, hi = d.boundsMax;
@@ -327,7 +327,7 @@ HeldTrim modelHeldTrim(const ModelData& d, float widen) {
     }
     out.islands = islandOf.size();
     if (out.islands < 2) return out;
-    // A piece lying on its side (kke::modelHeldShape turns it) has no upright column: left whole.
+    // A piece lying on its side (khy::modelHeldShape turns it) has no upright column: left whole.
     if (modelHeldShape(d, 0.3f).turned) return out;
     // The head: the middle of the top island's vertices in the top tenth of the piece.
     const float h = std::max(d.boundsMax.y - d.boundsMin.y, 1e-6f);
@@ -419,7 +419,7 @@ HeldTrim modelHeldTrim(const ModelData& d, float widen) {
             if (stays) kept.insert(kept.end(), { a, b, c });
             else ++out.trianglesDropped;
         }
-        // Only the vertices the kept triangles use (kke::modelCentreAt reads every vertex).
+        // Only the vertices the kept triangles use (khy::modelCentreAt reads every vertex).
         std::vector<uint32_t> remap(mesh.vertices.size(), UINT32_MAX);
         std::vector<ModelVertex> verts;
         for (uint32_t& i : kept) {
@@ -458,9 +458,9 @@ HeldTrim modelHeldTrim(const ModelData& d, float widen) {
     return out;
 }
 
-} // namespace kke
+} // namespace khy
 
-namespace kke {
+namespace khy {
 namespace {
 // The eigenvectors of a symmetric 3x3 matrix (Jacobi rotations), as columns, with their eigenvalues.
 void symmetricEigen(glm::dmat3 a, glm::dmat3& vectors, glm::dvec3& values) {
@@ -600,4 +600,4 @@ std::vector<ModelIsland> modelIslands(const ModelData& d) {
     return out;
 }
 
-} // namespace kke
+} // namespace khy

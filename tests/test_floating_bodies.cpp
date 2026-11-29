@@ -1,7 +1,7 @@
-#include "kke/FloatingBodies.h"
-#include "kke/Steps.h"
-#include "kke/Ocean.h"
-#include "kke/OceanRenderer.h"
+#include "khy/FloatingBodies.h"
+#include "khy/Steps.h"
+#include "khy/Ocean.h"
+#include "khy/OceanRenderer.h"
 
 #include <glm/gtc/quaternion.hpp>
 #include <gtest/gtest.h>
@@ -13,12 +13,12 @@
 
 namespace {
 // Calm water: no waves, surface at y = 0.
-kke::OceanWaves calm() {
-    kke::OceanWaves o;
+khy::OceanWaves calm() {
+    khy::OceanWaves o;
     o.waves().clear();
     return o;
 }
-float simulate(kke::FloatingBodies& fb, const kke::OceanWaves& o, float seconds) {
+float simulate(khy::FloatingBodies& fb, const khy::OceanWaves& o, float seconds) {
     const int frames = static_cast<int>(std::ceil(seconds * 60.0f));
     for (int i = 0; i < frames; ++i) fb.step(1.0f / 60.0f, o, static_cast<float>(i) / 60.0f);
     return static_cast<float>(frames) / 60.0f;
@@ -26,13 +26,13 @@ float simulate(kke::FloatingBodies& fb, const kke::OceanWaves& o, float seconds)
 } // namespace
 
 TEST(Ocean, CalmWaterIsFlatAndWavesStayBounded) {
-    kke::OceanWaves o = calm();
+    khy::OceanWaves o = calm();
     EXPECT_FLOAT_EQ(o.height({ 3.0f, -2.0f }, 1.0f), 0.0f);
-    kke::OceanWaves w;
+    khy::OceanWaves w;
     w.setWind(8.0f, 0.4f);
     float maxAmp = 0.0f;
     for (const auto& wave : w.waves()) maxAmp += wave.amplitude;
-    for (const float x : kke::stepsBelow<float>(-20, 20, 1.3f)) {
+    for (const float x : khy::stepsBelow<float>(-20, 20, 1.3f)) {
         float h = w.height({ x, x * 0.3f }, 2.0f);
         EXPECT_LE(std::fabs(h), maxAmp + 1e-3f);
         EXPECT_GT(w.normal({ x, 0.0f }, 2.0f).y, 0.3f);
@@ -41,7 +41,7 @@ TEST(Ocean, CalmWaterIsFlatAndWavesStayBounded) {
 
 TEST(Ocean, HeightMatchesDisplacedSurface) {
     // height(x) must land on the same surface displacement() draws.
-    kke::OceanWaves w;
+    khy::OceanWaves w;
     w.setWind(8.0f, 0.4f);
     glm::vec2 p(4.0f, -1.5f);
     glm::vec3 d = w.displacement(p, 3.0f);
@@ -49,8 +49,8 @@ TEST(Ocean, HeightMatchesDisplacedSurface) {
 }
 
 TEST(FloatingBodies, DensityDecidesFloatOrSink) {
-    kke::OceanWaves o = calm();
-    kke::FloatingBodies fb;
+    khy::OceanWaves o = calm();
+    khy::FloatingBodies fb;
     size_t wood = fb.add(glm::vec3(0.5f), 500.0f, { 0, 1, 0 });
     size_t ice = fb.add(glm::vec3(0.5f), 917.0f, { 5, 1, 0 });
     size_t iron = fb.add(glm::vec3(0.3f), 7800.0f, { 10, 1, 0 });
@@ -64,8 +64,8 @@ TEST(FloatingBodies, DensityDecidesFloatOrSink) {
 }
 
 TEST(FloatingBodies, TiltedBoxRightsItself) {
-    kke::OceanWaves o = calm();
-    kke::FloatingBodies fb;
+    khy::OceanWaves o = calm();
+    khy::FloatingBodies fb;
     // A flat raft (wide, low) starts tilted 30 degrees.
     size_t raft = fb.add(glm::vec3(1.0f, 0.15f, 0.6f), 400.0f, { 0, 0, 0 }, glm::angleAxis(0.52f, glm::vec3(0, 0, 1)));
     simulate(fb, o, 12.0f);
@@ -74,12 +74,12 @@ TEST(FloatingBodies, TiltedBoxRightsItself) {
 }
 
 TEST(FloatingBodies, WavesMoveFloatingThings) {
-    kke::OceanWaves w;
+    khy::OceanWaves w;
     w.setWind(8.0f, 0.0f);
-    kke::FloatingBodies fb;
+    khy::FloatingBodies fb;
     size_t crate = fb.add(glm::vec3(0.4f), 500.0f, { 0, 0.2f, 0 });
     float minY = 1e9f, maxY = -1e9f;
-    for (const float t : kke::stepsBelow<float>(0.0f, 12.0f, 1.0f / 60.0f)) {
+    for (const float t : khy::stepsBelow<float>(0.0f, 12.0f, 1.0f / 60.0f)) {
         fb.step(1.0f / 60.0f, w, t);
         if (t > 4.0f) { minY = std::min(minY, fb.bodies()[crate].position.y); maxY = std::max(maxY, fb.bodies()[crate].position.y); }
     }
@@ -90,8 +90,8 @@ TEST(FloatingBodies, WavesMoveFloatingThings) {
 TEST(FloatingBodies, LongFlatHullStaysUpright) {
     // The sea demo's boat: long, wide and low, light (hull + air). A narrow
     // sample grid (5x2x4) once tipped it over (point height bug).
-    kke::OceanWaves o = calm();
-    kke::FloatingBodies fb;
+    khy::OceanWaves o = calm();
+    khy::FloatingBodies fb;
     size_t boat = fb.add(glm::vec3(1.6f, 0.35f, 0.6f), 280.0f, { 0, 0.2f, 0 });
     simulate(fb, o, 10.0f);
     glm::vec3 up = glm::mat3_cast(fb.bodies()[boat].orientation) * glm::vec3(0, 1, 0);
@@ -103,14 +103,14 @@ TEST(FloatingBodies, BallastedBoatRidesSwellWithoutCapsizing) {
     // The sea demo's boat in its default 7 m/s wind swell for 20 s. Without
     // heave damping it was launched 2.7 m off a crest and capsized; without
     // a low centre of mass it heeled ~50 degrees.
-    kke::OceanWaves w;
+    khy::OceanWaves w;
     w.setWind(7.0f, 0.4f, 0.6f);
-    kke::FloatingBodies fb;
+    khy::FloatingBodies fb;
     size_t boat = fb.add(glm::vec3(1.6f, 0.35f, 0.6f), 280.0f, { 0, 0.2f, 0 });
     fb.bodies()[boat].linearDrag = 0.8f;
     fb.bodies()[boat].centerOfMassOffset = glm::vec3(0.0f, -0.3f, 0.0f);
     float minUp = 1.0f, maxY = -1e9f;
-    for (const float t : kke::stepsBelow<float>(0.0f, 20.0f, 1.0f / 60.0f)) {
+    for (const float t : khy::stepsBelow<float>(0.0f, 20.0f, 1.0f / 60.0f)) {
         fb.step(1.0f / 60.0f, w, t);
         minUp = std::min(minUp, (glm::mat3_cast(fb.bodies()[boat].orientation) * glm::vec3(0, 1, 0)).y);
         maxY = std::max(maxY, fb.bodies()[boat].position.y);
@@ -122,8 +122,8 @@ TEST(FloatingBodies, BallastedBoatRidesSwellWithoutCapsizing) {
 TEST(FloatingBodies, LongHullsSailSideBySideWithoutBouncing) {
     // Two 30 m ships 5 m apart, beam to beam (3 m wide each): bounding
     // spheres (12 m each) would shove them 19 m apart; capsules leave them be.
-    kke::OceanWaves o = calm();
-    kke::FloatingBodies fb;
+    khy::OceanWaves o = calm();
+    khy::FloatingBodies fb;
     size_t a = fb.add(glm::vec3(15.0f, 1.5f, 1.5f), 300.0f, { 0, 0, 0 });
     size_t b = fb.add(glm::vec3(15.0f, 1.5f, 1.5f), 300.0f, { 0, 0, 5.0f });
     simulate(fb, o, 3.0f);
@@ -131,8 +131,8 @@ TEST(FloatingBodies, LongHullsSailSideBySideWithoutBouncing) {
 }
 
 TEST(FloatingBodies, OverlappingHullsArePushedApart) {
-    kke::OceanWaves o = calm();
-    kke::FloatingBodies fb;
+    khy::OceanWaves o = calm();
+    khy::FloatingBodies fb;
     size_t a = fb.add(glm::vec3(15.0f, 1.5f, 1.5f), 300.0f, { 0, 0, 0 });
     size_t b = fb.add(glm::vec3(15.0f, 1.5f, 1.5f), 300.0f, { 10.0f, 0, 1.0f });
     simulate(fb, o, 1.0f);
@@ -140,7 +140,7 @@ TEST(FloatingBodies, OverlappingHullsArePushedApart) {
 }
 
 TEST(FloatingBodies, RemovedSlotsAreReused) {
-    kke::FloatingBodies fb;
+    khy::FloatingBodies fb;
     size_t a = fb.add(glm::vec3(0.5f), 500.0f, { 0, 0, 0 });
     size_t b = fb.add(glm::vec3(0.5f), 500.0f, { 3, 0, 0 });
     fb.remove(a);
@@ -150,11 +150,11 @@ TEST(FloatingBodies, RemovedSlotsAreReused) {
     EXPECT_TRUE(fb.bodies()[b].alive);
 }
 
-// The sea stays out of a hull (kke::WaterMask, ocean.frag's insideHull): inside its
+// The sea stays out of a hull (khy::WaterMask, ocean.frag's insideHull): inside its
 // footprint between keel and rail, turned and moved with the ship; the tapered bow
 // leaves the sea beside it; outside, above the rail and under the keel the sea stays.
 TEST(OceanMask, TheSeaStaysOutOfTheHullOnly) {
-    kke::WaterMask m;
+    khy::WaterMask m;
     m.position = glm::vec3(10.0f, 0.0f, 5.0f);
     m.rotation = glm::angleAxis(glm::radians(90.0f), glm::vec3(0, 1, 0)); // bow (+Z) turned to +X
     m.halfBeam = 2.0f;
@@ -163,13 +163,13 @@ TEST(OceanMask, TheSeaStaysOutOfTheHullOnly) {
     m.top = 1.5f;
     m.roundness = 4.0f;
     m.bowTaper = 0.8f;
-    EXPECT_TRUE(kke::OceanRenderer::masked(m, glm::vec3(10.0f, 0.5f, 5.0f)));   // amidships
-    EXPECT_TRUE(kke::OceanRenderer::masked(m, glm::vec3(14.0f, 0.0f, 5.0f)));   // toward the bow (+X now)
-    EXPECT_FALSE(kke::OceanRenderer::masked(m, glm::vec3(10.0f, 0.5f, 9.0f)));  // beside it
-    EXPECT_FALSE(kke::OceanRenderer::masked(m, glm::vec3(10.0f, 2.0f, 5.0f)));  // over the rail
-    EXPECT_FALSE(kke::OceanRenderer::masked(m, glm::vec3(10.0f, -2.0f, 5.0f))); // under the keel
-    EXPECT_FALSE(kke::OceanRenderer::masked(m, glm::vec3(14.5f, 0.0f, 6.5f)));  // beside the narrow bow
-    EXPECT_TRUE(kke::OceanRenderer::masked(m, glm::vec3(6.0f, 0.0f, 6.5f)));    // the square stern there is still hull
+    EXPECT_TRUE(khy::OceanRenderer::masked(m, glm::vec3(10.0f, 0.5f, 5.0f)));   // amidships
+    EXPECT_TRUE(khy::OceanRenderer::masked(m, glm::vec3(14.0f, 0.0f, 5.0f)));   // toward the bow (+X now)
+    EXPECT_FALSE(khy::OceanRenderer::masked(m, glm::vec3(10.0f, 0.5f, 9.0f)));  // beside it
+    EXPECT_FALSE(khy::OceanRenderer::masked(m, glm::vec3(10.0f, 2.0f, 5.0f)));  // over the rail
+    EXPECT_FALSE(khy::OceanRenderer::masked(m, glm::vec3(10.0f, -2.0f, 5.0f))); // under the keel
+    EXPECT_FALSE(khy::OceanRenderer::masked(m, glm::vec3(14.5f, 0.0f, 6.5f)));  // beside the narrow bow
+    EXPECT_TRUE(khy::OceanRenderer::masked(m, glm::vec3(6.0f, 0.0f, 6.5f)));    // the square stern there is still hull
 }
 
 namespace {
@@ -207,28 +207,28 @@ TEST(OceanMask, AHullsOwnShapeLeavesNoHoleInTheSea) {
     std::vector<glm::vec3> pos;
     std::vector<uint32_t> idx;
     testHullMesh(pos, idx);
-    kke::WaterMask m;
-    m.shape = kke::HullShape::fromTriangles(pos, idx, 1.0f);
+    khy::WaterMask m;
+    m.shape = khy::HullShape::fromTriangles(pos, idx, 1.0f);
     ASSERT_TRUE(m.shape.valid());
     m.position = glm::vec3(10.0f, 0.0f, 5.0f);
     m.rotation = glm::angleAxis(glm::radians(90.0f), glm::vec3(0, 1, 0)); // bow (+Z) turned to +X
     auto world = [&](glm::vec3 local) { return m.position + m.rotation * local; };
-    EXPECT_TRUE(kke::OceanRenderer::masked(m, world({ 0.0f, 0.0f, 0.0f })));     // amidships at the waterline
-    EXPECT_TRUE(kke::OceanRenderer::masked(m, world({ 1.2f, 0.3f, -2.0f })));    // near the side, aft
-    EXPECT_TRUE(kke::OceanRenderer::masked(m, world({ 0.05f, 0.5f, 2.5f })));    // in the narrow bow
-    EXPECT_FALSE(kke::OceanRenderer::masked(m, world({ 1.7f, 0.0f, 0.0f })));    // beside it
-    EXPECT_FALSE(kke::OceanRenderer::masked(m, world({ 0.0f, 1.2f, 0.0f })));    // over the rail
-    EXPECT_FALSE(kke::OceanRenderer::masked(m, world({ 0.0f, -1.1f, 0.0f })));   // under the keel
-    EXPECT_FALSE(kke::OceanRenderer::masked(m, world({ 0.0f, -0.4f, -2.8f })));  // under the keel where it rises aft
-    EXPECT_FALSE(kke::OceanRenderer::masked(m, world({ 0.5f, 0.0f, -3.2f })));   // behind the transom
-    EXPECT_FALSE(kke::OceanRenderer::masked(m, world({ 0.5f, 0.5f, 2.8f })));    // beside the bow's point
+    EXPECT_TRUE(khy::OceanRenderer::masked(m, world({ 0.0f, 0.0f, 0.0f })));     // amidships at the waterline
+    EXPECT_TRUE(khy::OceanRenderer::masked(m, world({ 1.2f, 0.3f, -2.0f })));    // near the side, aft
+    EXPECT_TRUE(khy::OceanRenderer::masked(m, world({ 0.05f, 0.5f, 2.5f })));    // in the narrow bow
+    EXPECT_FALSE(khy::OceanRenderer::masked(m, world({ 1.7f, 0.0f, 0.0f })));    // beside it
+    EXPECT_FALSE(khy::OceanRenderer::masked(m, world({ 0.0f, 1.2f, 0.0f })));    // over the rail
+    EXPECT_FALSE(khy::OceanRenderer::masked(m, world({ 0.0f, -1.1f, 0.0f })));   // under the keel
+    EXPECT_FALSE(khy::OceanRenderer::masked(m, world({ 0.0f, -0.4f, -2.8f })));  // under the keel where it rises aft
+    EXPECT_FALSE(khy::OceanRenderer::masked(m, world({ 0.5f, 0.0f, -3.2f })));   // behind the transom
+    EXPECT_FALSE(khy::OceanRenderer::masked(m, world({ 0.5f, 0.5f, 2.8f })));    // beside the bow's point
     // Everywhere: never left out outside the hull (no hole), and nearly all of its inside is.
     int inside = 0, covered = 0;
-    for (const float z : kke::steps<float>(-3.5f, 3.5f, 0.07f))
-        for (const float y : kke::steps<float>(-1.3f, 1.3f, 0.05f))
-            for (const float x : kke::steps<float>(-1.8f, 1.8f, 0.06f)) {
+    for (const float z : khy::steps<float>(-3.5f, 3.5f, 0.07f))
+        for (const float y : khy::steps<float>(-1.3f, 1.3f, 0.05f))
+            for (const float x : khy::steps<float>(-1.8f, 1.8f, 0.06f)) {
                 const glm::vec3 p(x, y, z);
-                const bool masked = kke::OceanRenderer::masked(m, world(p));
+                const bool masked = khy::OceanRenderer::masked(m, world(p));
                 if (masked) {
                     EXPECT_TRUE(insideTestHull(p, 0.01f)) << "a hole in the sea at " << x << ", " << y << ", " << z;
                 }

@@ -1,5 +1,5 @@
-// Prefab files (task 158-5, kke/Prefab.h): read, written back the same, refused with a reason, parts placed on a copy.
-#include "kke/Prefab.h"
+// Prefab files (task 158-5, khy/Prefab.h): read, written back the same, refused with a reason, parts placed on a copy.
+#include "khy/Prefab.h"
 
 #include <gtest/gtest.h>
 #include <glm/gtc/matrix_transform.hpp>
@@ -7,7 +7,7 @@
 #include <filesystem>
 #include <fstream>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 const char* kTorch = R"({
@@ -21,21 +21,21 @@ const char* kTorch = R"({
 })";
 // G103: a shape's own colour is kept in the prefab ("shape" "colour"), so picking yellow makes it yellow (Tint multiplies).
 TEST(Prefab, ShapeColourRoundTrips) {
-    kke::prefab::Prefab p;
+    khy::prefab::Prefab p;
     p.name = "sphere";
     p.model = "assets/shapes/sphere.obj";
     p.shape.kind = "sphere";
-    EXPECT_EQ(kke::prefab::toJson(p).find("colour"), std::string::npos); // none set: the kind's own colour, and the .mtl may be edited by hand
+    EXPECT_EQ(khy::prefab::toJson(p).find("colour"), std::string::npos); // none set: the kind's own colour, and the .mtl may be edited by hand
     p.shape.hasColour = true;
     p.shape.colour = glm::vec3(1.0f, 0.9f, 0.1f);
-    const std::string text = kke::prefab::toJson(p);
+    const std::string text = khy::prefab::toJson(p);
     ASSERT_NE(text.find("colour"), std::string::npos);
-    kke::prefab::Prefab back;
+    khy::prefab::Prefab back;
     std::string why;
-    ASSERT_TRUE(kke::prefab::fromJson(text, back, &why)) << why;
+    ASSERT_TRUE(khy::prefab::fromJson(text, back, &why)) << why;
     EXPECT_TRUE(back.shape.hasColour);
     EXPECT_NEAR(back.shape.colour.y, 0.9f, 1e-3f);
-    ASSERT_TRUE(kke::prefab::fromJson(R"({"name":"sphere","model":"assets/shapes/sphere.obj","shape":{"kind":"sphere","colour":[2,-1,0.5]}})", back, &why)) << why;
+    ASSERT_TRUE(khy::prefab::fromJson(R"({"name":"sphere","model":"assets/shapes/sphere.obj","shape":{"kind":"sphere","colour":[2,-1,0.5]}})", back, &why)) << why;
     EXPECT_EQ(back.shape.colour, glm::vec3(1.0f, 0.0f, 0.5f)); // kept within 0 to 1
 }
 
@@ -89,7 +89,7 @@ TEST(Prefab, PartsFollowTheCopyItsTurnAndPlace) {
 }
 
 TEST(Prefab, TheLibraryReadsAFolderSeesChangesAndSaves) {
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "kke_prefab_test";
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_prefab_test";
     std::filesystem::remove_all(dir);
     std::filesystem::create_directories(dir);
     { std::ofstream(dir / "torch.prefab.json") << kTorch; }
@@ -359,18 +359,18 @@ TEST(Prefab, AnOlderAddSpheresBoxBecomesASphere) {
 
 // G90: a Sound part names a file of the game's own, or an event of the sound library (a new game has no library).
 TEST(Prefab, ASoundPartCanNameAFileOfTheGame) {
-    EXPECT_TRUE(kke::prefab::soundIsFile("assets/sounds/fire.ogg"));
-    EXPECT_TRUE(kke::prefab::soundIsFile("hum.WAV"));
-    EXPECT_TRUE(kke::prefab::soundIsFile("assets/kenney/click.mp3"));
-    EXPECT_FALSE(kke::prefab::soundIsFile("fire.torch"));
-    EXPECT_FALSE(kke::prefab::soundIsFile("machine.hum"));
-    kke::prefab::Prefab p;
+    EXPECT_TRUE(khy::prefab::soundIsFile("assets/sounds/fire.ogg"));
+    EXPECT_TRUE(khy::prefab::soundIsFile("hum.WAV"));
+    EXPECT_TRUE(khy::prefab::soundIsFile("assets/kenney/click.mp3"));
+    EXPECT_FALSE(khy::prefab::soundIsFile("fire.torch"));
+    EXPECT_FALSE(khy::prefab::soundIsFile("machine.hum"));
+    khy::prefab::Prefab p;
     std::string error;
-    ASSERT_TRUE(kke::prefab::fromJson(R"({ "name": "radio", "model": "assets/shapes/cube.obj", "parts": [ { "name": "sound", "kind": "sound", "asset": "assets/sounds/song.ogg", "volume": 0.5 } ] })", p, &error)) << error;
+    ASSERT_TRUE(khy::prefab::fromJson(R"({ "name": "radio", "model": "assets/shapes/cube.obj", "parts": [ { "name": "sound", "kind": "sound", "asset": "assets/sounds/song.ogg", "volume": 0.5 } ] })", p, &error)) << error;
     ASSERT_EQ(p.parts.size(), 1u);
     EXPECT_EQ(p.parts[0].asset, "assets/sounds/song.ogg");
-    kke::prefab::Prefab back;
-    ASSERT_TRUE(kke::prefab::fromJson(kke::prefab::toJson(p), back, &error)) << error;
+    khy::prefab::Prefab back;
+    ASSERT_TRUE(khy::prefab::fromJson(khy::prefab::toJson(p), back, &error)) << error;
     EXPECT_EQ(back.parts[0].asset, "assets/sounds/song.ogg");
     EXPECT_FLOAT_EQ(back.parts[0].volume, 0.5f);
 }
@@ -437,22 +437,22 @@ TEST(Prefab, PlayerAnimateIsOnByDefaultAndOffWhenSaid) {
 
 // G106: Move between two points, no code: kept in the prefab file, and where it is at a time (A, wait, B, wait, back).
 TEST(Prefab, MoverRoundTripsAndGoesThereAndBack) {
-    kke::prefab::Prefab p;
+    khy::prefab::Prefab p;
     p.name = "lift";
     p.model = "assets/shapes/lift.obj";
     p.mover.on = true;
     p.mover.b = glm::vec3(0.0f, 4.0f, 0.0f);
     p.mover.speed = 2.0f; // 2 s from A to B
     p.mover.wait = 1.0f;
-    const std::string text = kke::prefab::toJson(p);
+    const std::string text = khy::prefab::toJson(p);
     ASSERT_NE(text.find("\"mover\""), std::string::npos);
-    kke::prefab::Prefab back;
+    khy::prefab::Prefab back;
     std::string why;
-    ASSERT_TRUE(kke::prefab::fromJson(text, back, &why)) << why;
+    ASSERT_TRUE(khy::prefab::fromJson(text, back, &why)) << why;
     ASSERT_TRUE(back.mover.on);
     EXPECT_EQ(back.mover.b, glm::vec3(0.0f, 4.0f, 0.0f));
     EXPECT_FLOAT_EQ(back.mover.wait, 1.0f);
-    const auto y = [&](float t) { return kke::prefab::moverOffset(back.mover, t).y; };
+    const auto y = [&](float t) { return khy::prefab::moverOffset(back.mover, t).y; };
     EXPECT_FLOAT_EQ(y(0.5f), 0.0f); // waits at A
     EXPECT_NEAR(y(2.0f), 2.0f, 1e-4f); // halfway up
     EXPECT_NEAR(y(3.5f), 4.0f, 1e-4f); // waits at B

@@ -1,21 +1,21 @@
-#ifndef KKE_LIGHTING_UBO_GLSL
-#define KKE_LIGHTING_UBO_GLSL
+#ifndef KHY_LIGHTING_UBO_GLSL
+#define KHY_LIGHTING_UBO_GLSL
 // The lighting uniform buffer (set 0, binding 0), shared by every lit
 // shader, and the helpers that read it: ambient light from the sky, the
 // gradient sky and height fog. Lit shaders write scene light; the tone
 // curve, exposure and look run once per pixel afterwards (tonemap_post.frag).
-// Mirrors kke::LightingBuffer's LightingUBOData (engine/src/LightingBuffer.cpp)
-// byte for byte; kke::Lighting (Application.h) is what fills it in.
+// Mirrors khy::LightingBuffer's LightingUBOData (engine/src/LightingBuffer.cpp)
+// byte for byte; khy::Lighting (Application.h) is what fills it in.
 // Every field is a vec4 so std140 adds no hidden padding.
 
-#define SHADOW_CASCADES 4 // kke::ShadowMap::kCascades
-#define POINT_SHADOW_FACES 24 // kke::ShadowMap::kMaxPointShadows * kke::ShadowMap::kPointFaces
-#define MAX_LIGHTS 16 // kke::Lighting::kMaxLights
+#define SHADOW_CASCADES 4 // khy::ShadowMap::kCascades
+#define POINT_SHADOW_FACES 24 // khy::ShadowMap::kMaxPointShadows * khy::ShadowMap::kPointFaces
+#define MAX_LIGHTS 16 // khy::Lighting::kMaxLights
 
 struct GPULight {
     vec4 directionOrPosition; // xyz = direction or position; w = 1.0 if positional (point), 0.0 if directional
     vec4 colorIntensity;      // rgb = color; a = intensity (<=0 means disabled)
-    vec4 params;              // x = range in metres (0 = no falloff), y = point-shadow slot (0..3, -1 = none), z = 1: ray-traced shadow (kke::Lighting::rayShadowLight), w = 1: inverse-square falloff (kke::Light::inverseSquare)
+    vec4 params;              // x = range in metres (0 = no falloff), y = point-shadow slot (0..3, -1 = none), z = 1: ray-traced shadow (khy::Lighting::rayShadowLight), w = 1: inverse-square falloff (khy::Light::inverseSquare)
 };
 
 layout(set = 0, binding = 0) uniform LightingUBO {
@@ -31,15 +31,15 @@ layout(set = 0, binding = 0) uniform LightingUBO {
     vec4 sunGlow;    // rgb = sun colour x glow strength, a = image sky scale
     vec4 fogColor;   // rgb = fog colour (already the sky's when it follows it), a = density (0 = no fog)
     vec4 fogParams;  // x = height falloff, y = fog height, z = max opacity, w = sun scatter
-    vec4 ambientSH[9]; // ambient light, order-2 spherical harmonics (kke::SkySH)
+    vec4 ambientSH[9]; // ambient light, order-2 spherical harmonics (khy::SkySH)
     vec4 shadowTiles[SHADOW_CASCADES];        // each cascade's tile of the shadow map: xy = top left, zw = size (0..1)
     vec4 cascadeScaleOffset[SHADOW_CASCADES]; // cascade c's clip xy = lightViewProj's (the far cascade's) xy * .xy + .zw
 
-    mat4 pointShadowViewProj[POINT_SHADOW_FACES]; // index light * 6 + face: that face's view-projection, kke::ShadowMap::pointFaceViewProj
+    mat4 pointShadowViewProj[POINT_SHADOW_FACES]; // index light * 6 + face: that face's view-projection, khy::ShadowMap::pointFaceViewProj
     vec4 pointShadowTiles[POINT_SHADOW_FACES]; // index light * 6 + face: its tile of the point map, xy = top left, zw = size, 0..1
-    vec4 envMap; // x = the reflections' top mip (kke::EnvMap levels - 1), 0 = no map: reflect the ambient SH
+    vec4 envMap; // x = the reflections' top mip (khy::EnvMap levels - 1), 0 = no map: reflect the ambient SH
     mat4 giViewProj; // the camera the screen-space GI images were made with (last frame's)
-    vec4 gi;         // x = 1 when they hold a frame's result, yz = their size in pixels, w = KKE_GI_VIEW (1: show the visibility alone)
+    vec4 gi;         // x = 1 when they hold a frame's result, yz = their size in pixels, w = KHY_GI_VIEW (1: show the visibility alone)
     mat4 reflViewProj; // the camera the reflection images were made with (last frame's)
     vec4 refl;         // x = 1 when they hold a frame's result, yz = their size, w = the roughest surface they're for
     vec4 behind;       // x = 1 when this frame's behind image is there (refraction), yz = its size in pixels, w = 1 when the image is there at all (also for the heat haze alone, task 203)
@@ -60,21 +60,21 @@ layout(set = 0, binding = 0) uniform LightingUBO {
     vec4 probeDims;         // xyz = probes on each axis
     vec4 portalInfo;        // light portals (ENG-F17): x = how many, y = the sky's share left inside their rooms
     vec4 portals[40];       // 5 per portal: center + intensity, halfU, halfV, roomMin, roomMax; tint in the w's of halfU/halfV/roomMin
-    vec4 weather;           // ENG-F81 (kke::WeatherLook): x = wetness, y = snow cover, z = cloud cover
+    vec4 weather;           // ENG-F81 (khy::WeatherLook): x = wetness, y = snow cover, z = cloud cover
     vec4 cloudLayer;        // xy = the clouds' drift (m), z = their height above the camera (m), w = volumetric (0 = the flat layer)
-    vec4 skyLife;           // a living sky (kke::SkyLife as drawn): x = twinkle, y = star colours, z = Milky Way, w = meteors
+    vec4 skyLife;           // a living sky (khy::SkyLife as drawn): x = twinkle, y = star colours, z = Milky Way, w = meteors
     vec4 cloudLife;         // x = cloud shape phase, y = cloud light, z = cloud shadows, w = sky time (s, wraps hourly)
     vec4 cloudWind;         // xy = the wind (m/s, x and z), z = lightning flash 0..1, w = cloud motion
     vec4 cloudImage;        // x = 1: the cloud pass drew this frame's clouds (binding 24), yz = 1 / the scene's size (px), w = history kept (0..1)
-    vec4 cloudGlow;         // x = the sunset glow under the clouds (kke::SkyLife::cloudGlow as drawn, 0 = none),
-                            // y = water foam, z = wet shores and shallows (kke::Lighting::water, 0..1), w unused
-    // Ground mist (kke::GroundMist, groundMistAlong below; mistGrid.w = 0: none).
+    vec4 cloudGlow;         // x = the sunset glow under the clouds (khy::SkyLife::cloudGlow as drawn, 0 = none),
+                            // y = water foam, z = wet shores and shallows (khy::Lighting::water, 0..1), w unused
+    // Ground mist (khy::GroundMist, groundMistAlong below; mistGrid.w = 0: none).
     vec4 mistGrid;          // the drawn grid (binding 26): xy = its corner (world x, z), z = drawn cells per metre, w = drawn cells per side
     vec4 mistShape;         // x = metres of mist where full, y = extinction per metre there, z = steps along a ray, w = not used
-    vec4 cutout;            // the see-through circle round the player (camera_cutout.glsl, kke::Lighting::cutouts): xyz = their middle, w = radius m (0 = none)
+    vec4 cutout;            // the see-through circle round the player (camera_cutout.glsl, khy::Lighting::cutouts): xyz = their middle, w = radius m (0 = none)
     vec4 mistSlab;          // x = the lowest ground under the map, y = the highest top the mist can reach (world y)
     vec4 cutoutView;        // the wide see-through circle (camera_cutout.glsl): x = the share of the screen it clears (0 = none), y = how see-through the rest of the wall in the way is (0 solid .. 1 gone)
-    vec4 toon;              // toon light (kke::Lighting::Toon, pbr_common.glsl toonLight): x = bands (0 = off), y = band edge softness, z = kinds (1 terrain, 2 boxes and breakables, 4 models and the rest), w = strength (0 smooth .. 1 banded)
+    vec4 toon;              // toon light (khy::Lighting::Toon, pbr_common.glsl toonLight): x = bands (0 = off), y = band edge softness, z = kinds (1 terrain, 2 boxes and breakables, 4 models and the rest), w = strength (0 smooth .. 1 banded)
 } lighting;
 
 // 0..1 value noise on a plane (smooth, cheap): the weather's patches and clouds.
@@ -102,62 +102,62 @@ float valueNoise3(vec3 p) {
     return mix(a, b, u.z);
 }
 
-// The sky prefiltered for reflections (kke::EnvMap, kke::LightingBuffer::setEnvironmentMap):
+// The sky prefiltered for reflections (khy::EnvMap, khy::LightingBuffer::setEnvironmentMap):
 // equirectangular, one mip per roughness level. A black 1x1 while there is none.
 layout(set = 0, binding = 1) uniform sampler2D skyReflections;
 
-// Screen-space GI (ENG-F01, kke::ScreenGiPass): last frame's bounce light
+// Screen-space GI (ENG-F01, khy::ScreenGiPass): last frame's bounce light
 // (rgb) and visibility (a) at half resolution, and its view depth. The
 // placeholder (0, 0, 0, 1) when off.
-// The GL tier (KKE_GL_TIER, docs/plans/rhi.md) has none of the compute-made
+// The GL tier (KHY_GL_TIER, docs/plans/rhi.md) has none of the compute-made
 // images below: GLES 3.0 / WebGL2 promise only 16 texture units, and the
 // passes that make them are Vulkan only. Each lookup answers "off" there.
-#ifndef KKE_GL_TIER
+#ifndef KHY_GL_TIER
 layout(set = 0, binding = 2) uniform sampler2D giLight;
 layout(set = 0, binding = 3) uniform sampler2D giDepth;
 
-// Reflections (ENG-F02, kke::ReflectionPass): last frame's reflected light
+// Reflections (ENG-F02, khy::ReflectionPass): last frame's reflected light
 // (a = 1 where the ray met something) at half resolution, and its view depth.
 layout(set = 0, binding = 4) uniform sampler2D reflLight;
 layout(set = 0, binding = 5) uniform sampler2D reflDepth;
 
-// Refraction (ENG-F02 part 4, kke::BehindPass): this frame's scene drawn
+// Refraction (ENG-F02 part 4, khy::BehindPass): this frame's scene drawn
 // before the see-through surfaces, with the distance from the camera in
 // alpha (0 = sky). translucent_refract.frag reads it, and effect_haze.frag (task 203).
 layout(set = 0, binding = 6) uniform sampler2D behindImage;
 
-// Volumetric fog (ENG-F03, kke::VolumetricFogPass): over the view frustum,
+// Volumetric fog (ENG-F03, khy::VolumetricFogPass): over the view frustum,
 // in exponential slices, the light the fog scatters towards the camera up
 // to each slice's far edge (rgb) and how much gets through (a).
 layout(set = 0, binding = 7) uniform sampler3D fogVolumeImage;
 
-// Ground mist (kke::GroundMist): per drawn cell, the mist there (x: 0..2.5, the resting pattern plus
+// Ground mist (khy::GroundMist): per drawn cell, the mist there (x: 0..2.5, the resting pattern plus
 // the change from it) and the ground's height (y), worked out once a frame by ground_mist_bake.comp.
 // Row by row along +x, rows along +z.
 layout(std430, set = 0, binding = 26) readonly buffer GroundMistMap { vec2 mistCells[]; };
 #endif
 
-// Many lights (ENG-F08, kke::ClusterLightPass): the small lights past the
-// 16 key ones, and per cell of the view (kke/ClusteredLights.h) how many
+// Many lights (ENG-F08, khy::ClusterLightPass): the small lights past the
+// 16 key ones, and per cell of the view (khy/ClusteredLights.h) how many
 // touch it and which (the cell's run of maxPerCluster entries).
 struct ManyLight {
     vec4 positionRange;  // xyz = world position, w = reach (m)
-    vec4 colorIntensity; // rgb = colour, a = intensity; negative: times 1 / (1 + d^2) too (kke::Light::inverseSquare)
-    // Task 133i (kke::ClusterLightPass::GpuLight): xyz = the middle of the room it stays in, w = its range
+    vec4 colorIntensity; // rgb = colour, a = intensity; negative: times 1 / (1 + d^2) too (khy::Light::inverseSquare)
+    // Task 133i (khy::ClusterLightPass::GpuLight): xyz = the middle of the room it stays in, w = its range
     // (the fade's window; positionRange.w can be shorter, to the room's far corner); xyz = half the
     // room's size (x 0: no room, it lights everything in reach), w = the room's turn about +y (radians).
     vec4 clipCentreRange;
     vec4 clipHalfYaw;
 };
-// Not on the GL tier (KKE_GL_TIER: OpenGL ES 3 / WebGL2 have no storage buffers;
+// Not on the GL tier (KHY_GL_TIER: OpenGL ES 3 / WebGL2 have no storage buffers;
 // docs/plans/rhi.md): there the 16 key lights light everything and decals are off.
-#ifndef KKE_GL_TIER
+#ifndef KHY_GL_TIER
 layout(std430, set = 0, binding = 9) readonly buffer ManyLights { ManyLight manyLights[]; };
 layout(std430, set = 0, binding = 10) readonly buffer ClusterCounts { uint clusterCounts[]; };
 layout(std430, set = 0, binding = 11) readonly buffer ClusterIndices { uint clusterIndices[]; };
 #endif
 
-// The cell (kke::clusterIndex) of a pixel at view depth viewDepth, for cells
+// The cell (khy::clusterIndex) of a pixel at view depth viewDepth, for cells
 // ending their first slice at `first` metres and their last at `far`; -1 past far.
 // The many lights and the decals share the grid (lighting.clusterGrid).
 int clusterCellAt(float viewDepth, vec2 fragCoord, vec2 screen, float first, float far) {
@@ -168,33 +168,33 @@ int clusterCellAt(float viewDepth, vec2 fragCoord, vec2 screen, float first, flo
     return int((cz * g.y + cxy.y) * g.x + cxy.x);
 }
 
-// Decals (ENG-F12, kke/Decals.h): their records, and per cell of the view the
-// ones whose box may touch it (the cells of the many lights, kke::ClusterLightPass).
+// Decals (ENG-F12, khy/Decals.h): their records, and per cell of the view the
+// ones whose box may touch it (the cells of the many lights, khy::ClusterLightPass).
 struct DecalData {
     mat4 worldToDecal; // the box to -1..1 on each axis, z along its normal
     vec4 colorOpacity; // linear tint, opacity
     vec4 params;       // x = texture layer, y = roughness (< 0: keep the surface's)
     vec4 normal;       // xyz
 };
-#ifndef KKE_GL_TIER
+#ifndef KHY_GL_TIER
 layout(std430, set = 0, binding = 12) readonly buffer Decals { DecalData decals[]; };
 layout(std430, set = 0, binding = 13) readonly buffer DecalCounts { uint decalCounts[]; };
 layout(std430, set = 0, binding = 14) readonly buffer DecalIndices { uint decalIndices[]; };
 #endif
-#ifndef KKE_GL_TIER
+#ifndef KHY_GL_TIER
 layout(set = 0, binding = 15) uniform sampler2DArray decalTextures;
 #endif
 
-// Ray-traced sun shadows (ENG-F07, kke::ShadowRayPass): last frame's rays,
+// Ray-traced sun shadows (ENG-F07, khy::ShadowRayPass): last frame's rays,
 // r = how lit, g = the view depth they were cast from (0 = not traced).
-#ifndef KKE_GL_TIER
+#ifndef KHY_GL_TIER
 layout(set = 0, binding = 8) uniform sampler2D shadowRayImage;
 #endif
 
-// kke::shadowRayLookup: last frame's ray for this surface, or -1 when there
+// khy::shadowRayLookup: last frame's ray for this surface, or -1 when there
 // is none (not traced, or the pixel showed something else): then the map answers.
 float shadowRayAt(vec3 worldPos) {
-#ifdef KKE_GL_TIER
+#ifdef KHY_GL_TIER
     return -1.0;
 #else
     if (lighting.shadowRays.x < 0.5) return -1.0;
@@ -207,10 +207,10 @@ float shadowRayAt(vec3 worldPos) {
 #endif
 }
 
-// Last frame's ray towards the ray-shadowed point light (kke::Light::rayShadows, task 133c): how
+// Last frame's ray towards the ray-shadowed point light (khy::Light::rayShadows, task 133c): how
 // lit (0..1), or -1 where it wasn't cast or the pixel showed something else (the map answers).
 float pointRayAt(vec3 worldPos) {
-#ifdef KKE_GL_TIER
+#ifdef KHY_GL_TIER
     return -1.0;
 #else
     if (lighting.shadowRays.x < 0.5) return -1.0;
@@ -223,16 +223,16 @@ float pointRayAt(vec3 worldPos) {
 #endif
 }
 
-// Contact shadows (ENG-F16, kke::ContactShadowPass): r = how lit, g = the
+// Contact shadows (ENG-F16, khy::ContactShadowPass): r = how lit, g = the
 // view depth they were marched from (0 = not marched).
-#ifndef KKE_GL_TIER
+#ifndef KHY_GL_TIER
 layout(set = 0, binding = 16) uniform sampler2D contactShadowImage;
 #endif
 
 // Last frame's contact shadow for this surface: how lit (0..1), 1 where
 // there is none (off, not marched, or the pixel showed something else).
 float contactShadowAt(vec3 worldPos) {
-#ifdef KKE_GL_TIER
+#ifdef KHY_GL_TIER
     return 1.0;
 #else
     if (lighting.contactShadows.x < 0.5) return 1.0;
@@ -248,7 +248,7 @@ float contactShadowAt(vec3 worldPos) {
 // The four nearest texels of a half-resolution screen image made with camera
 // `viewProj`, weighted by bilinear distance and by how close their depth is
 // to this surface's; (0, 0, 0, 0) and total 0 where none matches.
-#ifndef KKE_GL_TIER
+#ifndef KHY_GL_TIER
 vec4 screenLookup(sampler2D image, sampler2D depthImage, mat4 viewProj, vec2 size, vec3 worldPos, out float total) {
     total = 0.0;
     vec4 clip = viewProj * vec4(worldPos, 1.0);
@@ -274,7 +274,7 @@ vec4 screenLookup(sampler2D image, sampler2D depthImage, mat4 viewProj, vec2 siz
 // What a surface at worldPos reflects from the scene, and how sure (a, 0..1):
 // none (a = 0) where last frame's ray met nothing or didn't see this surface.
 vec4 screenReflectionAt(vec3 worldPos) {
-#ifdef KKE_GL_TIER
+#ifdef KHY_GL_TIER
     return vec4(0.0);
 #else
     if (lighting.refl.x < 0.5) return vec4(0.0);
@@ -289,7 +289,7 @@ vec4 screenReflectionAt(vec3 worldPos) {
 // image; where that frame didn't see this surface (it was hidden, or off
 // screen) there is none: (0, 0, 0, 1), the sky alone, as without GI.
 vec4 screenGiAt(vec3 worldPos) {
-#ifdef KKE_GL_TIER
+#ifdef KHY_GL_TIER
     return vec4(0.0, 0.0, 0.0, 1.0);
 #else
     if (lighting.gi.x < 0.5) return vec4(0.0, 0.0, 0.0, 1.0);
@@ -317,18 +317,18 @@ vec4 screenGiAt(vec3 worldPos) {
 #endif
 }
 
-// Ambient light reaching a surface facing n: kke::SkySH::irradiance.
-// Light probes (ENG-F15, kke::LightProbeTextures): one 3D image per colour,
+// Ambient light reaching a surface facing n: khy::SkySH::irradiance.
+// Light probes (ENG-F15, khy::LightProbeTextures): one 3D image per colour,
 // xyzw = that colour's four coefficients (SkySH's first four), filtered
 // linearly between the eight nearest probes.
-#ifndef KKE_GL_TIER
+#ifndef KHY_GL_TIER
 layout(set = 0, binding = 17) uniform sampler3D probeRed;
 layout(set = 0, binding = 18) uniform sampler3D probeGreen;
 layout(set = 0, binding = 19) uniform sampler3D probeBlue;
-// r = how much of the probe's light came from the sun or the moon (kke::LightProbeGrid::sunShares):
+// r = how much of the probe's light came from the sun or the moon (khy::LightProbeGrid::sunShares):
 // that part dims under a cloud's shadow, as the sunlit ground it bounced from does.
 layout(set = 0, binding = 23) uniform sampler3D probeSun;
-// Probe visibility (ENG-F01, kke::LightProbeGrid::depthMoments): each probe's octahedral tile of
+// Probe visibility (ENG-F01, khy::LightProbeGrid::depthMoments): each probe's octahedral tile of
 // its rays' mean distance (r) and mean squared distance (g), 10 x 10 texels (8 inside a border),
 // probe (x, y, z) at (x * 10, y * 10) of slice z. Read when probeDims.w = 1.
 layout(set = 0, binding = 25) uniform sampler3D probeDepth;
@@ -337,7 +337,7 @@ layout(set = 0, binding = 25) uniform sampler3D probeDepth;
 vec3 ambientIrradiance(vec3 n);
 float cloudShadowAt(vec3 worldPos);
 
-// Light portals (ENG-F17, kke/LightPortals.h): inside a portal's room the
+// Light portals (ENG-F17, khy/LightPortals.h): inside a portal's room the
 // sky comes in only through its portals (plus portalInfo.y of it), each a
 // rectangle of the sky seen through it, its exact diffuse form factor.
 float portalFormFactor(vec3 c, vec3 u, vec3 v, vec3 p, vec3 n) {
@@ -364,7 +364,7 @@ vec3 portalAmbient(vec3 p, vec3 n, vec3 sky) {
         // A little past the box, so the room's own walls (on its faces) are in it, not flickering in and out.
         if (any(lessThan(p, lo.xyz - 0.1)) || any(greaterThan(p, hi.xyz + 0.1))) continue;
         inside = true;
-        vec3 normal = normalize(cross(u.xyz, v.xyz)); // into the room (kke::LightingBuffer orders u and v so)
+        vec3 normal = normalize(cross(u.xyz, v.xyz)); // into the room (khy::LightingBuffer orders u and v so)
         if (dot(p - cI.xyz, normal) <= 1e-4) continue;
         float f = portalFormFactor(cI.xyz, u.xyz, v.xyz, p, n);
         if (f > 0.0) light += ambientIrradiance(normalize(cI.xyz - p)) * vec3(u.w, v.w, lo.w) * (cI.w * f);
@@ -372,8 +372,8 @@ vec3 portalAmbient(vec3 p, vec3 n, vec3 sky) {
     return inside ? sky * lighting.portalInfo.y + light : sky;
 }
 
-#ifndef KKE_GL_TIER
-// Probe visibility's octahedral mapping (kke::LightProbeGrid::octEncode): a unit direction to [0,1]^2.
+#ifndef KHY_GL_TIER
+// Probe visibility's octahedral mapping (khy::LightProbeGrid::octEncode): a unit direction to [0,1]^2.
 vec2 probeOctEncode(vec3 d) {
     d /= max(abs(d.x) + abs(d.y) + abs(d.z), 1e-20);
     vec2 e = d.xy;
@@ -381,7 +381,7 @@ vec2 probeOctEncode(vec3 d) {
     return e * 0.5 + 0.5;
 }
 
-// The eight nearest probes weighed as DDGI does (kke::LightProbeGrid::irradiance with visibility):
+// The eight nearest probes weighed as DDGI does (khy::LightProbeGrid::irradiance with visibility):
 // trilinear, times how much each faces the surface, times how likely it sees it (Chebyshev's bound
 // on its rays' distances that way), so a probe on a wall's far side gives the surface almost nothing.
 // t: the (normal-offset) point in probe units; basis: SH basis of n.
@@ -445,7 +445,7 @@ void probeWeighed(vec3 worldPos, vec3 n, vec3 t, vec4 basis, out vec3 probe, out
 // costs a noise lookup), or < 0 to work it out here if a probe needs it.
 vec3 ambientAt(vec3 worldPos, vec3 n, float clouds) {
     vec3 sky = portalAmbient(worldPos, n, ambientIrradiance(n));
-#ifdef KKE_GL_TIER
+#ifdef KHY_GL_TIER
     return sky;
 #else
     if (lighting.probeMin.w < 0.5) return sky;
@@ -483,17 +483,17 @@ vec3 ambientIrradiance(vec3 n) {
 }
 
 // What a surface of perceptual roughness `roughness` reflects of the sky
-// towards r: the prefiltered map at that roughness's mip (kke::EnvMap level
+// towards r: the prefiltered map at that roughness's mip (khy::EnvMap level
 // i is roughness i / (levels - 1)), or the ambient SH when there is no map.
 vec3 skyReflection(vec3 r, float roughness) {
     float top = lighting.envMap.x;
     if (top <= 0.0) return ambientIrradiance(r);
-    vec2 uv = vec2(0.5 + atan(r.x, -r.z) / (2.0 * 3.14159265), acos(clamp(r.y, -1.0, 1.0)) / 3.14159265); // kke::equirectUv
+    vec2 uv = vec2(0.5 + atan(r.x, -r.z) / (2.0 * 3.14159265), acos(clamp(r.y, -1.0, 1.0)) / 3.14159265); // khy::equirectUv
     return textureLod(skyReflections, uv, roughness * top).rgb;
 }
 
 // The share of the environment a surface reflects (the split sum's second
-// factor), Karis's analytic fit: kke::envBRDFApprox.
+// factor), Karis's analytic fit: khy::envBRDFApprox.
 vec3 envBRDFApprox(vec3 specularColor, float roughness, float NdotV) {
     const vec4 c0 = vec4(-1.0, -0.0275, -0.572, 0.022);
     const vec4 c1 = vec4(1.0, 0.0425, 1.04, -0.04);
@@ -505,8 +505,8 @@ vec3 envBRDFApprox(vec3 specularColor, float roughness, float NdotV) {
 
 int skyKind() { return int(lighting.skyZenith.a + 0.5); }
 
-// How much of light i reaches worldPos: 1 for the sun and for point lights with no range, params.x <= 0; otherwise (1 - (d / range)^4)^2, 1 at the light and 0 at range, as kke::Light::falloffAt.
-// params.w = 1: times 1 / (1 + d^2) as well (kke::Light::inverseSquare).
+// How much of light i reaches worldPos: 1 for the sun and for point lights with no range, params.x <= 0; otherwise (1 - (d / range)^4)^2, 1 at the light and 0 at range, as khy::Light::falloffAt.
+// params.w = 1: times 1 / (1 + d^2) as well (khy::Light::inverseSquare).
 float lightFalloff(int i, vec3 worldPos) {
     if (lighting.lights[i].directionOrPosition.w < 0.5) return 1.0;
     float range = lighting.lights[i].params.x;
@@ -520,7 +520,7 @@ float lightFalloff(int i, vec3 worldPos) {
     return lighting.lights[i].params.w > 0.5 ? w / (1.0 + d * d) : w;
 }
 
-// The gradient part of the sky: kke::gradientSkyRadiance.
+// The gradient part of the sky: khy::gradientSkyRadiance.
 vec3 skyGradient(vec3 d) {
     if (d.y >= 0.0) {
         float t = pow(clamp(d.y, 0.0, 1.0), 1.0 / max(lighting.skyHorizon.a, 0.05));
@@ -532,7 +532,7 @@ vec3 skyGradient(vec3 d) {
 
 vec3 sunDirection() { return normalize(-lighting.lights[0].directionOrPosition.xyz); }
 
-// The sunset glow (kke::SkyLife::cloudGlow): with the sun low or just set, its light comes in level
+// The sunset glow (khy::SkyLife::cloudGlow): with the sun low or just set, its light comes in level
 // through the clear air at the horizon and catches the clouds from below: their undersides go warm
 // orange, then pink as the sun sinks, brightest towards the sun, while the tops above stay in the
 // dusk. `under` 0..1: how much of this spot faces down (1 = a cloud's base). 0 by day, at night
@@ -599,35 +599,35 @@ float cloudNoise(vec2 xz, int octaves) {
     return sum / norm;
 }
 
-// kke::cloudDensity: how much cloud the noise makes at this cover (x, 0..1), and how thick it is there (y).
+// khy::cloudDensity: how much cloud the noise makes at this cover (x, 0..1), and how thick it is there (y).
 vec2 cloudCoverOf(float n) {
     float cover = lighting.weather.z;
     float edge = 1.0 - cover * 1.3;
     return vec2(smoothstep(edge, edge + 0.25, n), clamp((n - edge) * 2.0, 0.0, 1.0));
 }
 
-// Volumetric clouds (kke::SkyLife::cloudVolume > 0, cloudLayer.w): the same layer as
+// Volumetric clouds (khy::SkyLife::cloudVolume > 0, cloudLayer.w): the same layer as
 // a real 3D volume, ray-marched by sky.frag. The density is Andrew Schneider's
 // (GPU Pro 7, "Real-time volumetric cloudscapes", Guerrilla's Nubis) as written by
 // diharaw/volumetric-clouds (MIT, Dihara Wijetunga; src/shader/clouds_fs.glsl
 // sample_cloud_density): low-frequency Perlin-Worley dilated by Worley FBM for the
 // heaps, cut back by the coverage, then eroded by high-frequency Worley, wispy at
-// the base and billowy on top. kke::CloudNoise makes both textures. Ours: the
+// the base and billowy on top. khy::CloudNoise makes both textures. Ours: the
 // coverage map is a slow slice of the shape noise, the tops lean with the wind,
 // the shapes boil upwards as cloudLife.x moves on, storms build tall towers.
-// Not on the GL tier (KKE_GL_TIER: two more texture units than GLES 3.0's 16 allow, and
+// Not on the GL tier (KHY_GL_TIER: two more texture units than GLES 3.0's 16 allow, and
 // the noise is made for Vulkan only): there the clouds stay the flat layer.
-#ifndef KKE_GL_TIER
+#ifndef KHY_GL_TIER
 layout(set = 0, binding = 21) uniform sampler3D cloudShapeNoise; // read by the fragment shaders and clouds.comp
 layout(set = 0, binding = 22) uniform sampler3D cloudDetailNoise;
 #endif
 
 // The clouds are the volumetric ones (cloudLayer.w > 0), not the flat layer. A macro, so
 // Vulkan's shaders stay as they were.
-#ifdef KKE_GL_TIER
-#define KKE_CLOUDS_VOLUMETRIC false
+#ifdef KHY_GL_TIER
+#define KHY_CLOUDS_VOLUMETRIC false
 #else
-#define KKE_CLOUDS_VOLUMETRIC (lighting.cloudLayer.w > 0.0)
+#define KHY_CLOUDS_VOLUMETRIC (lighting.cloudLayer.w > 0.0)
 #endif
 
 const float kPlanetRadius = 6360000.0;
@@ -647,7 +647,7 @@ float cloudRemap(float x, float a, float b, float c, float d) { return c + (x - 
 // Where clouds may be at world (x, z), 0..1 (Schneider's weather map): the cover, broken into
 // fields and gaps tens of kilometres across.
 float cloudCoverageAt(vec2 xz) {
-#ifdef KKE_GL_TIER
+#ifdef KHY_GL_TIER
     return 0.0;
 #else
     float cover = lighting.weather.z;
@@ -660,7 +660,7 @@ float cloudCoverageAt(vec2 xz) {
 
 // Cloud density at world p, h = its height in the layer 0..1; `detail`: erode with the fine noise.
 float cloudVolumeDensity(vec3 p, float h, bool detail) {
-#ifdef KKE_GL_TIER
+#ifdef KHY_GL_TIER
     return 0.0;
 #else
     if (h <= 0.0 || h >= 1.0) return 0.0;
@@ -675,7 +675,7 @@ float cloudVolumeDensity(vec3 p, float h, bool detail) {
     vec4 lf = textureLod(cloudShapeNoise, q / 6500.0, 0.0);
     float fbm = lf.g * 0.625 + lf.b * 0.25 + lf.a * 0.125;
     float base = cloudRemap(lf.r, fbm - 1.0, 1.0, 0.0, 1.0);
-    base = clamp((base - 0.68) / 0.25, 0.0, 1.0); // kke::CloudNoise's spread (5th..95th percentile) to 0..1
+    base = clamp((base - 0.68) / 0.25, 0.0, 1.0); // khy::CloudNoise's spread (5th..95th percentile) to 0..1
     // Cumulus: a flat base, domed tops (less density higher up, so the coverage cut rounds them).
     float profile = smoothstep(0.0, 0.07, h) * smoothstep(1.0, 0.5, h);
     base = cloudRemap(base * profile, 1.0 - cov, 1.0, 0.0, 1.0) * cov;
@@ -715,7 +715,7 @@ float cloudShadowAt(vec3 worldPos) {
     vec3 l = sunDirection();
     if (l.y <= 0.02) return 1.0;
     float dark;
-    if (KKE_CLOUDS_VOLUMETRIC) {
+    if (KHY_CLOUDS_VOLUMETRIC) {
         // Volumetric: soft (light scatters on through a cloud's thin edge), dark under the heaps.
         dark = (1.0 - exp(-cloudVolumeDepth(worldPos, l) * 0.35)) * (1.0 - 0.6 * cover * cover);
     } else {
@@ -757,16 +757,16 @@ float fogDepth(vec3 ro, vec3 rd, float dist) {
 float fogAmount(vec3 ro, vec3 rd, float dist) { return clamp(1.0 - exp(-fogDepth(ro, rd, dist)), 0.0, lighting.fogParams.z); }
 
 
-// ---- Ground mist (kke::GroundMist, docs/RENDERING_PRINCIPLES.md "Ground mist") ----
+// ---- Ground mist (khy::GroundMist, docs/RENDERING_PRINCIPLES.md "Ground mist") ----
 // Drawn per pixel along the view ray, exactly: no depth slices, so no rings round the camera when it
 // looks down on the mist (task 96b; it used to live in the fog grid). Shaders that include
-// pbr_common.glsl light it with the sun's shadow (kkeMistSun); the rest light it fully.
-#ifdef KKE_MIST_SHADOWED
-float kkeMistSun(vec3 p);
+// pbr_common.glsl light it with the sun's shadow (khyMistSun); the rest light it fully.
+#ifdef KHY_MIST_SHADOWED
+float khyMistSun(vec3 p);
 #endif
 
-#ifndef KKE_GL_TIER
-// (mist 0..2.5, ground y) at a world point (kke::GroundMist::drawnAt): the drawn grid, blended between
+#ifndef KHY_GL_TIER
+// (mist 0..2.5, ground y) at a world point (khy::GroundMist::drawnAt): the drawn grid, blended between
 // its four nearest cells. The pattern, the change and the fade at the map's edge are in it already.
 vec2 groundMistAt(vec2 xz) {
     float n = lighting.mistGrid.w;
@@ -781,7 +781,7 @@ vec2 groundMistAt(vec2 xz) {
 }
 // The mist's thickness (extinction per metre) averaged over the ray from p0 to p1, read once at the
 // middle. Up and down the mist is a known curve (full at the ground, gone at its top, and more mist
-// stands taller), so its average between the two heights is exact (kke::groundMistDepth on the CPU).
+// stands taller), so its average between the two heights is exact (khy::groundMistDepth on the CPU).
 float groundMistAverage(vec3 p0, vec3 p1) {
     vec2 m = groundMistAt((p0.xz + p1.xz) * 0.5);
     float top = lighting.mistShape.x * m.x;
@@ -800,7 +800,7 @@ float groundMistAverage(vec3 p0, vec3 p1) {
 // ground mist: the stretch of the ray inside the mist's slab, in even steps, each lit by the sky's
 // fog colour, the sun (in its shadow where the shader has the shadow map) and the lamps.
 vec3 groundMistAlong(vec3 color, vec3 ro, vec3 rd, float dist) {
-#ifdef KKE_GL_TIER
+#ifdef KHY_GL_TIER
     return color;
 #else
     if (lighting.mistGrid.w < 2.0) return color;
@@ -828,7 +828,7 @@ vec3 groundMistAlong(vec3 color, vec3 ro, vec3 rd, float dist) {
         }
     }
     if (t1 <= t0) return color;
-    // mistShape.z even steps (kke::GroundMistSettings::drawSteps, 8 by default).
+    // mistShape.z even steps (khy::GroundMistSettings::drawSteps, 8 by default).
     int steps = clamp(int(lighting.mistShape.z), 1, 16);
     float step = (t1 - t0) / float(steps);
     // The light is the same along the stretch except the sun's shadow, so the steps only add up how
@@ -839,8 +839,8 @@ vec3 groundMistAlong(vec3 color, vec3 ro, vec3 rd, float dist) {
         float sigma = groundMistAverage(p0, p1);
         if (sigma <= 0.0) continue;
         float t = exp(-sigma * step);
-#ifdef KKE_MIST_SHADOWED
-        float sun = lighting.ambient.a > 0.5 ? kkeMistSun((p0 + p1) * 0.5) : 1.0;
+#ifdef KHY_MIST_SHADOWED
+        float sun = lighting.ambient.a > 0.5 ? khyMistSun((p0 + p1) * 0.5) : 1.0;
 #else
         float sun = 1.0;
 #endif
@@ -871,12 +871,12 @@ vec3 groundMistAlong(vec3 color, vec3 ro, vec3 rd, float dist) {
 
 // What reaches the camera from `color` seen `dist` away along `rd` (dist < 0:
 // the sky). With volumetric fog: the lit fog in the grid up to its far
-// distance (shafts and halos; the CPU copy is kke::integrateFogColumn),
+// distance (shafts and halos; the CPU copy is khy::integrateFogColumn),
 // then the analytic fog beyond it. Without: the analytic fog alone.
 vec3 fogAlong(vec3 color, vec3 ro, vec3 rd, float dist) {
     color = groundMistAlong(color, ro, rd, dist); // the mist lies under the fog: the fog covers it as it covers the ground
     if (lighting.fogColor.a <= 0.0) return color;
-#ifdef KKE_GL_TIER
+#ifdef KHY_GL_TIER
     return mix(color, fogInscatter(rd), fogAmount(ro, rd, dist)); // the analytic fog
 #else
     if (lighting.fogVolume.x < 0.5) return mix(color, fogInscatter(rd), fogAmount(ro, rd, dist));

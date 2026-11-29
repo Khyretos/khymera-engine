@@ -1,12 +1,12 @@
-#include "kke/MarketplaceIndex.h"
-#include "kke/DataFile.h"
-#include "kke/Log.h"
+#include "khy/MarketplaceIndex.h"
+#include "khy/DataFile.h"
+#include "khy/Log.h"
 
 #include <nlohmann/json.hpp>
 #include <filesystem>
 #include <fstream>
 
-namespace kke {
+namespace khy {
 
 void MarketplaceIndex::scanDirectory(const std::string& marketplaceRoot) {
     namespace fs = std::filesystem;
@@ -108,4 +108,4 @@ void MarketplaceIndex::load(const std::string& marketplaceJsonPath) {
     }
 }
 
-} // namespace kke
+} // namespace khy

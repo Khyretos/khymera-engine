@@ -1,5 +1,5 @@
-#include "kke/Isolation.h"
-#include "kke/WavFile.h"
+#include "khy/Isolation.h"
+#include "khy/WavFile.h"
 
 #include <cerrno>
 #include <cstdint>
@@ -7,7 +7,7 @@
 #include <fstream>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 bool writeWav(const std::string& path, const float* interleaved, size_t sampleCount, int channels, int sampleRate, std::string* error) {
     auto fail = [&](const std::string& why) {
@@ -21,7 +21,7 @@ bool writeWav(const std::string& path, const float* interleaved, size_t sampleCo
     const uint64_t bytes = uint64_t(sampleCount) * 2;
     if (bytes > 0xFFFFFFFFull - 36) return fail("too long for a WAV file (4 GB)");
 
-    kke::isolation::ofstream f(path, std::ios::binary | std::ios::trunc);
+    khy::isolation::ofstream f(path, std::ios::binary | std::ios::trunc);
     if (!f) return fail("can't open '" + path + "' for writing: " + std::strerror(errno));
     auto u32 = [&](uint32_t v) {
         const unsigned char b[4] = {uint8_t(v), uint8_t(v >> 8), uint8_t(v >> 16), uint8_t(v >> 24)};
@@ -62,4 +62,4 @@ bool writeWav(const std::string& path, const float* interleaved, size_t sampleCo
     return true;
 }
 
-} // namespace kke
+} // namespace khy

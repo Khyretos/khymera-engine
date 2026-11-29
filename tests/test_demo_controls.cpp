@@ -1,9 +1,9 @@
-// The shared demo controls (kke/DemoControls.h, task 131): the layout Kees
+// The shared demo controls (khy/DemoControls.h, task 131): the layout Kees
 // asked for, one press = one shot, the stick-click sprint, the audit that
 // every demo's controls report runs.
-#include "kke/DemoControls.h"
-#include "kke/TouchControls.h"
-#include "kke/modules/InputModule.h"
+#include "khy/DemoControls.h"
+#include "khy/TouchControls.h"
+#include "khy/modules/InputModule.h"
 
 #include <SDL3/SDL.h>
 #include <gtest/gtest.h>
@@ -18,11 +18,11 @@
 
 namespace {
 
-using kke::InputSource;
-using kke::SourceKind;
-namespace dc = kke::demo_controls;
+using khy::InputSource;
+using khy::SourceKind;
+namespace dc = khy::demo_controls;
 
-class FakeState : public kke::InputState {
+class FakeState : public khy::InputState {
 public:
     std::map<std::tuple<int, int>, float> values;
     void set(SourceKind k, int code, float v) { values[{ int(k), code }] = v; }
@@ -36,7 +36,7 @@ public:
 };
 
 struct Rig {
-    kke::InputMap m;
+    khy::InputMap m;
     FakeState st;
     double t = 0.0;
     Rig() { dc::define(m); }
@@ -272,7 +272,7 @@ TEST(DemoControls, HoldYToStartAgain) {
 TEST(DemoControls, AuditFindsTwoActionsOnOneButton) {
     Rig r;
     r.m.defineAction({ "water.wave", "Make a wave", "Water" });
-    r.m.addBinding(kke::InputModule::bind("water.wave", kke::InputModule::pad(SDL_GAMEPAD_BUTTON_SOUTH)));
+    r.m.addBinding(khy::InputModule::bind("water.wave", khy::InputModule::pad(SDL_GAMEPAD_BUTTON_SOUTH)));
     std::vector<std::string> p = dc::audit(r.m);
     ASSERT_EQ(p.size(), 1u);
     EXPECT_NE(p[0].find("water.wave"), std::string::npos);
@@ -283,18 +283,18 @@ TEST(DemoControls, AuditFindsTwoActionsOnOneButton) {
     // A hold on the same button clashes too (the press fires as it starts);
     // a tap is a different press.
     r.m.clearBindings("water.wave");
-    r.m.addBinding(kke::InputModule::bind("water.wave", kke::InputModule::pad(SDL_GAMEPAD_BUTTON_SOUTH), kke::Trigger::Hold));
+    r.m.addBinding(khy::InputModule::bind("water.wave", khy::InputModule::pad(SDL_GAMEPAD_BUTTON_SOUTH), khy::Trigger::Hold));
     EXPECT_EQ(dc::audit(r.m).size(), 1u);
     r.m.clearBindings("water.wave");
-    r.m.addBinding(kke::InputModule::bind("water.wave", kke::InputModule::pad(SDL_GAMEPAD_BUTTON_SOUTH), kke::Trigger::Tap));
+    r.m.addBinding(khy::InputModule::bind("water.wave", khy::InputModule::pad(SDL_GAMEPAD_BUTTON_SOUTH), khy::Trigger::Tap));
     EXPECT_TRUE(dc::audit(r.m).empty());
     // Menu-only actions ("ui") may share the d-pad with the game.
     r.m.defineAction({ "menu.up", "Up", "Menus", "ui" });
-    r.m.addBinding(kke::InputModule::bind("menu.up", kke::InputModule::pad(SDL_GAMEPAD_BUTTON_DPAD_UP)));
+    r.m.addBinding(khy::InputModule::bind("menu.up", khy::InputModule::pad(SDL_GAMEPAD_BUTTON_DPAD_UP)));
     EXPECT_TRUE(dc::audit(r.m).empty());
 }
 
-// KKE_VIRTUAL_PAD_SCRIPT taps Y for kScriptTap seconds. Interact on Y is a tap (a hold of a second resets), so
+// KHY_VIRTUAL_PAD_SCRIPT taps Y for kScriptTap seconds. Interact on Y is a tap (a hold of a second resets), so
 // a scripted tap must still be one when the game runs at 10 frames a second (a scene loading, a busy PC).
 TEST(DemoControls, ScriptedYTapInteractsOnSlowFrames) {
     for (double dt : { 1.0 / 60.0, 1.0 / 20.0, 1.0 / 10.0, 1.0 / 5.0 }) {
@@ -305,7 +305,7 @@ TEST(DemoControls, ScriptedYTapInteractsOnSlowFrames) {
             // As InputModule::playPadScript: the press at the start of a frame, the release on the first frame at or after the hold.
             if (i == 0) {
                 r.pad(SDL_GAMEPAD_BUTTON_NORTH, true);
-                release = r.t + dt + kke::InputModule::kScriptTapSeconds;
+                release = r.t + dt + khy::InputModule::kScriptTapSeconds;
             } else if (!released && r.t + dt >= release) {
                 r.pad(SDL_GAMEPAD_BUTTON_NORTH, false);
                 released = true;
@@ -321,8 +321,8 @@ TEST(DemoControls, ScriptedYTapInteractsOnSlowFrames) {
 TEST(DemoControls, AuditFindsAChordOnTheSprintKey) {
     Rig r;
     r.m.defineAction({ "water.back", "Back", "Water" });
-    kke::Binding b = kke::InputModule::bind("water.back", kke::InputModule::key(SDL_SCANCODE_TAB));
-    b.modifiers.push_back(kke::InputModule::key(SDL_SCANCODE_LSHIFT));
+    khy::Binding b = khy::InputModule::bind("water.back", khy::InputModule::key(SDL_SCANCODE_TAB));
+    b.modifiers.push_back(khy::InputModule::key(SDL_SCANCODE_LSHIFT));
     r.m.addBinding(b);
     const std::vector<std::string> p = dc::audit(r.m);
     ASSERT_EQ(p.size(), 1u);
@@ -331,8 +331,8 @@ TEST(DemoControls, AuditFindsAChordOnTheSprintKey) {
 
 TEST(DemoControls, AuditFindsAStickUsedTwice) {
     Rig r;
-    r.m.defineAction({ "drone.fly", "Fly", "Drone", "game", kke::ActionType::Axis2D });
-    kke::Binding b = kke::InputModule::bind("drone.fly", kke::InputModule::padAxis(SDL_GAMEPAD_AXIS_LEFTY, -1), kke::Trigger::Continuous);
+    r.m.defineAction({ "drone.fly", "Fly", "Drone", "game", khy::ActionType::Axis2D });
+    khy::Binding b = khy::InputModule::bind("drone.fly", khy::InputModule::padAxis(SDL_GAMEPAD_AXIS_LEFTY, -1), khy::Trigger::Continuous);
     r.m.addBinding(b);
     EXPECT_EQ(dc::audit(r.m).size(), 1u); // "move" has the whole left stick
 }
@@ -340,7 +340,7 @@ TEST(DemoControls, AuditFindsAStickUsedTwice) {
 TEST(DemoControls, AuditFindsAMissingBasic) {
     Rig r;
     r.m.clearBindings("fire");
-    r.m.addBinding(kke::InputModule::bind("fire", kke::InputModule::pad(SDL_GAMEPAD_BUTTON_MISC1))); // a free button
+    r.m.addBinding(khy::InputModule::bind("fire", khy::InputModule::pad(SDL_GAMEPAD_BUTTON_MISC1))); // a free button
     const std::vector<std::string> p = dc::audit(r.m);
     ASSERT_EQ(p.size(), 1u);
     EXPECT_NE(p[0].find("no keyboard or mouse"), std::string::npos);
@@ -379,14 +379,14 @@ TEST(DemoControls, DescribeListsEveryBinding) {
 // actions added after the engine's) keeps the first defaults: Reset goes
 // back to the real defaults, not to what the player had changed.
 TEST(DemoControls, ASecondCommitKeepsTheFirstDefaults) {
-    kke::InputMap m;
+    khy::InputMap m;
     m.defineAction({ "jump", "Jump", "Move" });
-    m.addBinding(kke::InputModule::bind("jump", kke::InputModule::key(SDL_SCANCODE_SPACE)));
+    m.addBinding(khy::InputModule::bind("jump", khy::InputModule::key(SDL_SCANCODE_SPACE)));
     m.storeDefaults();
     m.clearBindings("jump"); // the player's file moved it
-    m.addBinding(kke::InputModule::bind("jump", kke::InputModule::key(SDL_SCANCODE_J)));
+    m.addBinding(khy::InputModule::bind("jump", khy::InputModule::key(SDL_SCANCODE_J)));
     m.defineAction({ "wave", "Wave", "Water" });
-    m.addBinding(kke::InputModule::bind("wave", kke::InputModule::key(SDL_SCANCODE_K)));
+    m.addBinding(khy::InputModule::bind("wave", khy::InputModule::key(SDL_SCANCODE_K)));
     m.storeNewDefaults();
     ASSERT_EQ(m.defaultsFor("jump").size(), 1u);
     EXPECT_EQ(m.defaultsFor("jump")[0].source.code, SDL_SCANCODE_SPACE);
@@ -399,13 +399,13 @@ TEST(DemoControls, ASecondCommitKeepsTheFirstDefaults) {
 // ---- touch buttons (task 131b): a viewer demo shows only what does something
 
 namespace {
-std::vector<std::string> layoutButtons(const kke::InputMap& m, const std::vector<std::string>& buttons) {
-    kke::TouchLayoutOptions o;
+std::vector<std::string> layoutButtons(const khy::InputMap& m, const std::vector<std::string>& buttons) {
+    khy::TouchLayoutOptions o;
     o.buttons = buttons;
     o.maxButtons = buttons.empty() ? 0 : o.maxButtons;
     std::vector<std::string> out;
-    for (const kke::TouchControl& c : kke::TouchControls::autoLayout(m, o))
-        if (c.kind == kke::TouchControl::Kind::Button) out.push_back(c.action);
+    for (const khy::TouchControl& c : khy::TouchControls::autoLayout(m, o))
+        if (c.kind == khy::TouchControl::Kind::Button) out.push_back(c.action);
     return out;
 }
 } // namespace
@@ -426,8 +426,8 @@ TEST(DemoControls, TheGuessShowsJumpSoViewersGiveTheirList) {
     // jump and crouch too. An empty list with maxButtons 0 shows none.
     Rig r;
     std::vector<std::string> guessed;
-    for (const kke::TouchControl& c : kke::TouchControls::autoLayout(r.m))
-        if (c.kind == kke::TouchControl::Kind::Button) guessed.push_back(c.action);
+    for (const khy::TouchControl& c : khy::TouchControls::autoLayout(r.m))
+        if (c.kind == khy::TouchControl::Kind::Button) guessed.push_back(c.action);
     EXPECT_NE(std::find(guessed.begin(), guessed.end(), "jump"), guessed.end());
     EXPECT_TRUE(layoutButtons(r.m, {}).empty());
 }
@@ -504,13 +504,13 @@ TEST(DemoControls, TouchLabelsNameTheItemListAndLeaveTheRestAlone) {
 TEST(DemoControls, TouchLabelsReachTheLaidOutButtons) {
     Rig r;
     const auto buttons = dc::touchButtons(r.m, { "interact", dc::kSceneNext }, false, false);
-    kke::TouchControls t;
+    khy::TouchControls t;
     t.setButtonLabels(dc::touchLabels(buttons, { { "interact", "take the torch" }, { dc::kSceneNext, "shadows: off" } }));
-    kke::TouchLayoutOptions o;
+    khy::TouchLayoutOptions o;
     o.buttons = buttons;
-    t.setDefaults(kke::TouchControls::autoLayout(r.m, o)); // a layout made after the labels gets them too
+    t.setDefaults(khy::TouchControls::autoLayout(r.m, o)); // a layout made after the labels gets them too
     std::vector<std::pair<std::string, std::string>> shown;
-    for (const kke::TouchControl& c : t.layout())
-        if (c.kind == kke::TouchControl::Kind::Button) shown.emplace_back(c.action, c.label);
+    for (const khy::TouchControl& c : t.layout())
+        if (c.kind == khy::TouchControl::Kind::Button) shown.emplace_back(c.action, c.label);
     EXPECT_EQ(shown, (std::vector<std::pair<std::string, std::string>>{ { "interact", "Take the torch" }, { dc::kSceneNext, "Shadows: off" } }));
 }

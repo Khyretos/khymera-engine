@@ -19,7 +19,7 @@ source: thread lesson file perf/pf4/lesson.md
 
 **Three things to take away.**
 
-1. **Measure inside the box before you open it.** One macro (`KKE_SHOWCASE_PART(m_app, "lava step")`) around each part gave the answer in one run: lava step 2.2 ms + lava mesh 4.2 ms of 7.9 ms.
+1. **Measure inside the box before you open it.** One macro (`KHY_SHOWCASE_PART(m_app, "lava step")`) around each part gave the answer in one run: lava step 2.2 ms + lava mesh 4.2 ms of 7.9 ms.
 2. **The cheapest work is the work you skip.** Asking "can any camera see it?" took Showcase from 7.25 to 0.86 ms. Making the mesh 2.3x faster, which was far more code, matters only while you look at it.
 3. **Fewer instructions is not faster.** A tidier weight solver ran 8% fewer instructions and was 14% slower, because the compiler could no longer use SIMD on the fused loop. It was taken out. Time it on a quiet machine, keep what the clock likes.
 
@@ -27,9 +27,9 @@ source: thread lesson file perf/pf4/lesson.md
 
 ```bash
 benchmarks/profile.sh build/bin /tmp/a first_lua_game                                       # then read "parts" in /tmp/a/first_lua_game/*.json
-KKE_LAVA_UNSEEN=1 benchmarks/profile.sh build/bin /tmp/b first_lua_game                     # the lava runs unseen again: "Showcase: lava, on its thread"
-KKE_START_AT=0,0.05,13,180 KKE_LAVA_THREAD=0 benchmarks/profile.sh build/bin /tmp/c first_lua_game   # look at it, inside the frame: "lava step" and "lava mesh" are back
-build/bin/kke_tests --gtest_filter='MeltVolume.TheFast*'                                    # the fast mesh against the plain one
+KHY_LAVA_UNSEEN=1 benchmarks/profile.sh build/bin /tmp/b first_lua_game                     # the lava runs unseen again: "Showcase: lava, on its thread"
+KHY_START_AT=0,0.05,13,180 KHY_LAVA_THREAD=0 benchmarks/profile.sh build/bin /tmp/c first_lua_game   # look at it, inside the frame: "lava step" and "lava mesh" are back
+build/bin/khy_tests --gtest_filter='MeltVolume.TheFast*'                                    # the fast mesh against the plain one
 ```
 Break it on purpose: in `MeltVolume::rebuildMesh` change the edge slot `dx + 2 * dy + 4 * dz - 1` to `dx + 2 * dy + 4 * dz` and run the test. It fails, which is how you know the test looks at the right thing.
 

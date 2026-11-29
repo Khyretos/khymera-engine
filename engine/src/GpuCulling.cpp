@@ -1,6 +1,6 @@
-#include "kke/GpuCulling.h"
+#include "khy/GpuCulling.h"
 
-namespace kke {
+namespace khy {
 
 uint32_t GpuCullSlots::allocate() {
     uint32_t slot;
@@ -44,4 +44,4 @@ void GpuCullSlots::clearDirty() {
     m_dirty.clear();
 }
 
-} // namespace kke
+} // namespace khy

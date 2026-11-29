@@ -9,7 +9,7 @@ block names the licence.
 **250 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
-## `engine/include/kke/Accessibility.h`
+## `engine/include/khy/Accessibility.h`
 
 ```text
 Colour correction for the colour-blind (daltonisation, Machado et al.
@@ -19,7 +19,7 @@ into what they can; it does not simulate. Grey stays grey. Identity
 for "off" or strength 0; strength blends the matrix with the identity.
 ```
 
-## `engine/include/kke/AnimCompress.h`
+## `engine/include/khy/AnimCompress.h`
 
 ```text
 Credit: keys are dropped with Ramer-Douglas-Peucker (Ramer 1972, "An iterative procedure for the
@@ -48,7 +48,7 @@ tolerance, and a packed clip serializes to a compact file (cooked art).
 Unit-tested in tests/test_anim_compress.cpp.
 ```
 
-## `engine/include/kke/AnimRig.h`
+## `engine/include/khy/AnimRig.h`
 
 ```text
 ---------------------------------------------------------------------
@@ -91,7 +91,7 @@ onto the step instead of sliding along it at the end
 (toeBackOff and heelOnTread stay as the fallback). 0 = off.
 ```
 
-## `engine/include/kke/Animator.h`
+## `engine/include/khy/Animator.h`
 
 ```text
 Credit: idea only (product features, no code taken): blend spaces and a crossfading state machine as
@@ -119,7 +119,7 @@ full-speed diagonal blends forward and right only, never idle. All
 weighted clips play at one shared phase, like BlendSpace1D.
 ```
 
-## `engine/include/kke/AsepriteFile.h`
+## `engine/include/khy/AsepriteFile.h`
 
 ```text
 Sprites drawn in Aseprite or LibreSprite (.aseprite / .ase), read as they
@@ -135,7 +135,7 @@ raw cels; linked cels. Not read: tilemap layers, blend modes other than
 normal (drawn as normal), slices and user data.
 ```
 
-## `engine/include/kke/AudioDiffraction.h`
+## `engine/include/khy/AudioDiffraction.h`
 
 ```text
 Sound bending round edges (ENG-F41, docs/AUDIO.md "Diffraction"): a sound
@@ -148,7 +148,7 @@ round at 500 Hz, more for highs (shorter waves), so walls muffle by
 their material and edges by their geometry.
 ```
 
-## `engine/include/kke/AudioMixer.h`
+## `engine/include/khy/AudioMixer.h`
 
 ```text
 Head shadow (Brown & Duda 1998) for an ear `angle` radians away from
@@ -157,23 +157,23 @@ lifts highs up to +6 dB facing the sound and cuts them ~-20 dB behind
 the head. y = b0 x + b1 x[-1] - a1 y[-1].
 ```
 
-## `engine/include/kke/BenchRecorder.h`
+## `engine/include/khy/BenchRecorder.h`
 
 ```text
 --- One frame ---------------------------------------------------------
 A frame runs from one pass of the main loop to the next. tSeconds:
 time since the main loop started. epochMs: wall-clock time now, in
 ms since 1970 (to line hitches up with the log's time stamps).
-gameSeconds/gameStep (task 159b): with a fixed time step (KKE_FIXED_DT)
+gameSeconds/gameStep (task 159b): with a fixed time step (KHY_FIXED_DT)
 the game's clock, where this frame starts and how far it moves it.
 Given (gameStep > 0), the warm-up, the measured length and the three
 views count GAME seconds, so a harness run covers the same stretch of
-the game as a played one (a 90 s tour at 300 fps under KKE_FIXED_DT=60
+the game as a played one (a 90 s tour at 300 fps under KHY_FIXED_DT=60
 is 18 s of wall time; counted in wall time it ran 460 s of the game).
 Frame times, fps, hitches and the per-second rows stay wall time.
 ```
 
-## `engine/include/kke/Bloom.h`
+## `engine/include/khy/Bloom.h`
 
 ```text
 Bloom (ENG-F10): bright light bleeding into what is around it, as a lens
@@ -187,7 +187,7 @@ glass; `strength` mixes it in before the tone map. Spatial only: nothing
 carried between frames (docs/RENDERING_PRINCIPLES.md §1).
 ```
 
-## `engine/include/kke/BodyClipping.h`
+## `engine/include/khy/BodyClipping.h`
 
 ```text
 pragma once
@@ -195,21 +195,21 @@ Learned from (idea only, no code): capsule physics assets as Unreal's Physics As
 make them; closest points of two segments: Ericson 2005, "Real-Time Collision Detection" (Morgan Kaufmann), 5.1.9.
 ```
 
-## `engine/include/kke/BodyShape.h`
+## `engine/include/khy/BodyShape.h`
 
 ```text
 pragma once
 Credit: idea only (a product feature, no code taken): the Physics Asset capsules of Unreal Engine (Epic Games).
 ```
 
-## `engine/include/kke/BreakGraph.h`
+## `engine/include/khy/BreakGraph.h`
 
 ```text
 pragma once
 Credit: idea only (no code taken): the support graph of NVIDIA Blast (https://github.com/NVIDIAGameWorks/Blast, its own licence) and Unreal Chaos geometry collections.
 ```
 
-## `engine/include/kke/CameraRig.h`
+## `engine/include/khy/CameraRig.h`
 
 ```text
 pragma once
@@ -218,7 +218,7 @@ Learned from, written anew (nothing copied):
   Catmull-Rom spline for camera paths and hair curves.
 ```
 
-## `engine/include/kke/CharacterIk.h`
+## `engine/include/khy/CharacterIk.h`
 
 ```text
 s: letting go, the foot gliding back to the clip along a
@@ -239,7 +239,7 @@ sliding its feet or slowing to a float. 1 = off. `strideAxis`: the
 model-space way the body walks (unit, flat; zero = the model's forward).
 ```
 
-## `engine/include/kke/ChargedStrike.h`
+## `engine/include/khy/ChargedStrike.h`
 
 ```text
 pragma once
@@ -253,19 +253,19 @@ The usual charge-and-release of games (a bow's draw, a charged melee): the pose 
 time that moves with the charge (Unity: Animator normalizedTime / Playable time; Godot: AnimationPlayer.seek), then
 played on from there at release. Learned from those; our own code.
 
-  kke::ChargedStrike charge(settings);
+  khy::ChargedStrike charge(settings);
   every frame: charge.update(dt, buttonHeld);
   charge.state().charge (0..1), .sweet, .released (this frame), .force, .radius
 
 Credit: original (Kees's charge rules; the sweet-spot window from Chaos Buddies' slap, data/items.json).
 ```
 
-## `engine/include/kke/Cloth.h`
+## `engine/include/khy/Cloth.h`
 
 ```text
 Cloth: capes, flags, curtains, blankets, sheets, nets. Simulated by
 Jolt Physics' soft bodies (MIT, the same solver as the rigid bodies,
-so cloth collides with everything in a kke::RigidWorld), plus the
+so cloth collides with everything in a khy::RigidWorld), plus the
 engine's own clipping protection on top. docs/CLOTH.md.
 
 Why Jolt and not FEMFX: FEMFX solves volumes made of tetrahedra
@@ -309,7 +309,7 @@ bulges outwards, away from what it lies over. Edges are shared exactly,
 so there are no cracks. `uvs` may be empty.
 ```
 
-## `engine/include/kke/CloudNoise.h`
+## `engine/include/khy/CloudNoise.h`
 
 ```text
 The noise the volumetric clouds are cut from (the living sky, engine/shaders/lighting_ubo.glsl
@@ -326,12 +326,12 @@ on the CPU instead of in a compute pass:
 Both wrap at every face: uvw and uvw + 1 give the same value.
 ```
 
-## `engine/include/kke/ClusteredLights.h`
+## `engine/include/khy/ClusteredLights.h`
 
 ```text
-Many lights without a deferred path (ENG-F08, kke::ClusterLightPass).
+Many lights without a deferred path (ENG-F08, khy::ClusterLightPass).
 A deferred renderer pays for many lights with a G-buffer: no MSAA, no
-glass, a fat target read back per light. KKE stays forward and clusters
+glass, a fat target read back per light. KHY stays forward and clusters
 instead (Olsson et al. 2012): the view is cut into a grid of cells, 24
 across, 14 down and 32 deep (thin near the camera, deep far away); once a
 frame a compute pass lists, per cell, the lights whose reach touches it,
@@ -349,12 +349,12 @@ tested against the cell's four side planes, not only its box: far cells
 are long thin wedges whose box is much bigger than they are.
 
 Task 133f: the default cells are 24 across, 14 down and 32 deep, the first slice ending at 4 m.
-Soucouyant compared grids on the town at night (task 133e's runs, KKE_CLUSTER_GRID): 24x14x32@4 came
+Soucouyant compared grids on the town at night (task 133e's runs, KHY_CLUSTER_GRID): 24x14x32@4 came
 within 0.1 ms of the best one tried, with 40 % fewer cells than 32x18x32 to list each frame and to keep
 in memory (10752 cells of 128 entries: 5.5 MB of light lists instead of 9.4 MB).
 ```
 
-## `engine/include/kke/CombatTargeting.h`
+## `engine/include/khy/CombatTargeting.h`
 
 ```text
 pragma once
@@ -370,10 +370,10 @@ and a test all use the same rule (docs/COMBAT.md "Targeting").
     next enemy in that direction.
   - approach(): the turn and the step to the chosen enemy, within the body: it turns no faster than turnRate and steps no faster than
     stepSpeed, and an enemy out of reach is only faced (no teleport, no sliding past a person's running speed).
-include "kke/Combat.h"
+include "khy/Combat.h"
 ```
 
-## `engine/include/kke/ConvexPieces.h`
+## `engine/include/khy/ConvexPieces.h`
 
 ```text
 pragma once
@@ -389,7 +389,7 @@ https://github.com/kmammou/v-hacd) and Wei et al. 2022 (CoACD, https://github.co
 include <glm/glm.hpp>
 ```
 
-## `engine/include/kke/Csg.h`
+## `engine/include/khy/Csg.h`
 
 ```text
 pragma once
@@ -401,7 +401,7 @@ Pure maths: no renderer.
 include <glm/glm.hpp>
 ```
 
-## `engine/include/kke/DepGraph.h`
+## `engine/include/khy/DepGraph.h`
 
 ```text
 Dependency graphs for games (task 211, docs/DEPENDENCY_GRAPHS.md): what a player must do,
@@ -454,7 +454,7 @@ Pure CPU, no GPU, no window. Sizes are small (a dungeon is 10 to 200 nodes; 10 0
 well under a second); every pass is linear or n log n except the per-lock key check
 (one fixpoint per lock) and act widths.
 
-JSON (also YAML through kke/DataFile.h):
+JSON (also YAML through khy/DataFile.h):
   { "name": "Crypt", "goal": "boss",
     "nodes": [ { "id": "start", "kind": "start" },
                { "id": "key1", "kind": "key", "label": "Small key", "count": 1 },
@@ -464,11 +464,11 @@ JSON (also YAML through kke/DataFile.h):
 Nodes may also list "needs": ["a", "b"] (needs edges) instead of edges.
 ```
 
-## `engine/include/kke/DepLayout.h`
+## `engine/include/khy/DepLayout.h`
 
 ```text
 Drawing a dependency graph (task 214, docs/EDITOR.md "Dependencies"): the editor's
-Dependencies window lays a kke::dep graph (kke/DepGraph.h) out by itself, so a maker only says
+Dependencies window lays a khy::dep graph (khy/DepGraph.h) out by itself, so a maker only says
 what needs what and never drags boxes about. The graph is the truth; positions are only a view.
 
   layOut()        the layered drawing (Sugiyama, Tagawa and Toda 1981): loops broken by
@@ -497,7 +497,7 @@ layered drawing; Steward 1981 (the design structure matrix). Plan:
 /research/puzzle-dependency-graphs.md section 5.
 ```
 
-## `engine/include/kke/DroneCamera.h`
+## `engine/include/khy/DroneCamera.h`
 
 ```text
 pragma once
@@ -527,21 +527,21 @@ modes for the feel (slow, damped, level gimbal).
 
 Yaw 0 looks along -z (north), 90 degrees along +x, as editor::FlyCamera.
 Pure logic, no window: unit-tested (tests/test_drone_camera.cpp);
-kke::DroneCameraModule feeds it the keyboard, mouse and controller.
+khy::DroneCameraModule feeds it the keyboard, mouse and controller.
 ```
 
-## `engine/include/kke/DungeonRules.h`
+## `engine/include/khy/DungeonRules.h`
 
 ```text
 The dungeon rule book, round 2 (task 210, docs/DUNGEON_RULES.md): a generated dungeon is made in
 layers and kept only when every layer passes. "We need to focus on the rule book and how we can
 apply rules and define rules to make better dungeons" (Kees, 2026-11-15).
 
-  ./kke gen dungeon --seed 42 --tier hard                 a hard dungeon, its sections and its check
-  ./kke gen dungeon --seed 42 --tier easy --players 4     scaled for four friends
-  ./kke gen dungeon --seed 42 --tier hard --style fortress  floors above and below
+  ./khy gen dungeon --seed 42 --tier hard                 a hard dungeon, its sections and its check
+  ./khy gen dungeon --seed 42 --tier easy --players 4     scaled for four friends
+  ./khy gen dungeon --seed 42 --tier hard --style fortress  floors above and below
 
-The layers, each a stage of the "dungeon" generator (kke/Gen.h):
+The layers, each a stage of the "dungeon" generator (khy/Gen.h):
 
 1. rooms and graph: the tier sets how many rooms (easy 3-5, medium about 8, hard about 12, epic
    up to 20), scaled by the player count (more friends, more rooms: 5 rooms for 4 players is dull).
@@ -557,7 +557,7 @@ The layers, each a stage of the "dungeon" generator (kke/Gen.h):
    (push or pull, rusty ones that can be bashed open, loud).
 5. dress and spawns: kit pieces, then enemies and props by the rules (the slay rooms get their
    quota, scaled by players; the guard; the boss).
-6. check: the finished grid as a kke::dep graph (task 211): one area per open region between
+6. check: the finished grid as a khy::dep graph (task 211): one area per open region between
    gates, every gate a lock with what opens it, every condition a slay/puzzle/button node. The
    dungeon is kept only when dep::check() passes (a start, an end, no lock whose key is behind
    it, no co-op step needed to finish: dep's solo check) and this book's own rules pass
@@ -573,7 +573,7 @@ as lock-and-key graphs, the "Zelda dungeon" shapes) and Ron Gilbert's puzzle dep
 (Grumpy Gamer 2014); written anew. Pure CPU, no GPU, no window.
 ```
 
-## `engine/include/kke/DungeonTheme.h`
+## `engine/include/khy/DungeonTheme.h`
 
 ```text
 pragma once
@@ -583,11 +583,11 @@ that a generator emits abstract markers (ground, wall, door, corridor straight/c
 room centre, decor away from wall, ground clutter) and a theme maps markers to pieces with
 probabilities is the "theme graph" of a Godot 4.6 blueprint-dungeon plugin shown in a video
 (research/souls-dungeon-tools.md, row "Godot 4.6 procedural plugin"). Both are learned from and
-written anew here; no code is copied. The clutter fill is Wave Function Collapse (kke/Wfc.h,
+written anew here; no code is copied. The clutter fill is Wave Function Collapse (khy/Wfc.h,
 Gumin 2016).
 ```
 
-## `engine/include/kke/EditorEdits.h`
+## `engine/include/khy/EditorEdits.h`
 
 ```text
 pragma once
@@ -596,14 +596,14 @@ Learned from (ideas only, no code copied): Godot's node tree and Camera3D.curren
 https://docs.godotengine.org/en/stable/classes/class_camera3d.html): nesting and the scene's camera kept with the scene.
 ```
 
-## `engine/include/kke/EditorShell.h`
+## `engine/include/khy/EditorShell.h`
 
 ```text
 pragma once
 Credit: idea only (no code taken): the editor's look and layout follow Godot Engine's editor (https://godotengine.org, MIT): scene tree, inspector sections, project list.
 ```
 
-## `engine/include/kke/EnemyBrain.h`
+## `engine/include/khy/EnemyBrain.h`
 
 ```text
 pragma once
@@ -612,17 +612,17 @@ patrol / alert / chase / flee loop of stealth and action games). Our own state m
 
 EnemyBrain: what an enemy fighter decides each frame. A pure state machine over what it senses (where the target is, what the target's
 swing is doing, its own health); it says where to move, which way to face and which action to take (swing, guard, dodge). The game or
-kke::ScriptCombat does the moving and calls Combatant. Everything about how it behaves is in Personality, so a boss and a grunt are two
+khy::ScriptCombat does the moving and calls Combatant. Everything about how it behaves is in Personality, so a boss and a grunt are two
 sets of numbers, and difficulty is how fast it reads a swing and how often it reads it right (docs/COMBAT.md "Enemy AI").
 
   patrol -> alert -> approach -> circle -> attack -> (guard | dodge) -> circle ...
   wounded (holds the wound, screams) -> flee when its morale is gone -> cower, then back to alert once it has recovered
 
 AttackTokens: only a few enemies of a team strike at once (default 2); the rest circle until a token is free.
-include "kke/Combat.h"
+include "khy/Combat.h"
 ```
 
-## `engine/include/kke/EnvMap.h`
+## `engine/include/khy/EnvMap.h`
 
 ```text
 pragma once
@@ -632,7 +632,7 @@ Learned from, written anew (nothing copied):
 - Walter, Marschner, Li, Torrance 2007, "Microfacet Models for Refraction through Rough Surfaces" (EGSR 2007): GGX.
 ```
 
-## `engine/include/kke/FluidSpray.h`
+## `engine/include/khy/FluidSpray.h`
 
 ```text
 Water spray: the drops a splash throws into the air, drawn as soft,
@@ -650,10 +650,10 @@ The diffuse ("spray, foam and bubble") particles of Ihmsen, Akinci,
 Akinci & Teschner, "Unified spray, foam and bubbles for particle-based
 fluids" (2012) are drawn the same way: small, faint, motion-blurred,
 many of them together making the look. The caller decides which of its
-particles are spray (kke::MpmWater has no such flag; water_demo uses the
+particles are spray (khy::MpmWater has no such flag; water_demo uses the
 particles with little water around them that move fast).
 
-  m_spray = std::make_unique<kke::FluidSprayRenderer>(app);    // in init()
+  m_spray = std::make_unique<khy::FluidSprayRenderer>(app);    // in init()
   m_drops.push_back({ position, velocity, radius, 1.0f });    // each frame
   m_spray->draw(ctx, m_drops);                                // in renderTranslucent(), after the water
 
@@ -661,7 +661,7 @@ Cost: one instanced draw, 64 bytes a drop uploaded a frame; a few
 thousand drops are a fraction of a millisecond on any GPU with blending.
 ```
 
-## `engine/include/kke/FluidSurface.h`
+## `engine/include/khy/FluidSurface.h`
 
 ```text
 Draws a particle liquid as one smooth surface instead of a pile of
@@ -678,7 +678,7 @@ behind NVIDIA Flex's liquids and many game fluids).
                  blurred depth, normal from its differences, lit +
                  Fresnel + glow, real depth written so the scene still
                  occludes it.
-Clear water (Settings::clearWater; kke::MpmWater): instead of draw(),
+Clear water (Settings::clearWater; khy::MpmWater): instead of draw(),
 drawWater() from Module::renderTranslucent(). The prepass also adds up
 how much water each pixel looks through (every particle's sphere,
 additively: thickness and foam), and the surface then shows what is
@@ -704,7 +704,7 @@ How the depth is smoothed (engine/shaders/fluid_blur.comp).
               clamped. Flat water comes out flat, edges stay sharp.
 ```
 
-## `engine/include/kke/FractureModes.h`
+## `engine/include/khy/FractureModes.h`
 
 ```text
 pragma once
@@ -722,7 +722,7 @@ readily it breaks (the area it cuts against the size of the part it cuts off), s
 weak; the projection wears down the bonds across the faults (RigidFracture::damage) instead of cutting the mesh.
 ```
 
-## `engine/include/kke/GameRules.h`
+## `engine/include/khy/GameRules.h`
 
 ```text
 pragma once
@@ -730,7 +730,7 @@ Credit: original (no outside source): a table of plain comparisons of named numb
 (docs/ANTI_CHEAT.md "Game rules"); our own design.
 ```
 
-## `engine/include/kke/Garment.h`
+## `engine/include/khy/Garment.h`
 
 ```text
 Sewing patterns: clothes made the way a tailor makes them (docs/CLOTH.md,
@@ -742,14 +742,14 @@ draping it on a body makes the garment (the next steps). The ideas follow
 GarmentCode (Korosteleva and Sorkine-Hornung 2023, MIT): panels with
 edges and curvatures, stitches between edges, a placement per panel.
 
-  kke::GarmentPattern p = kke::garmentTemplate("tshirt");
+  khy::GarmentPattern p = khy::garmentTemplate("tshirt");
   p.panels[0].outline[1].x += 0.02f;          // a little wider
-  kke::GarmentBuild g = kke::buildGarment(p);  // mesh + stitches
+  khy::GarmentBuild g = khy::buildGarment(p);  // mesh + stitches
 
 Units are metres. Panels are drawn as seen from outside the garment.
 ```
 
-## `engine/include/kke/GpuCulling.h`
+## `engine/include/khy/GpuCulling.h`
 
 ```text
 Credit: culling the instances in a compute shader and writing the draw commands for indirect
@@ -759,7 +759,7 @@ https://advances.realtimerendering.com/s2015/aaltonenhaar_siggraph2015_combined_
 Idea only, nothing copied; ours culls whole instances of a rigid model, not clusters of triangles.
 ```
 
-## `engine/include/kke/GroundMist.h`
+## `engine/include/khy/GroundMist.h`
 
 ```text
 Ground mist that moves out of the way (docs/RENDERING_PRINCIPLES.md
@@ -801,7 +801,7 @@ It used to live in the volumetric fog grid, whose depth slices cut the
 thin layer into rings round the camera when seen from above.
 ```
 
-## `engine/include/kke/Hair.h`
+## `engine/include/khy/Hair.h`
 
 ```text
 --- the hair as a whole (docs/HAIR.md, "Volume and cohesion"): the
@@ -814,7 +814,7 @@ microseconds a head. 0 = off (each guide on its own, as before).
 weighted by how near their roots are (Chai et al. 2016), so no gaps open between clumps
 ```
 
-## `engine/include/kke/HiZ.h`
+## `engine/include/khy/HiZ.h`
 
 ```text
 PF7: the depth pyramid GPU occlusion tests boxes against (engine/shaders/hiz_build.comp and the occluded() test
@@ -827,14 +827,14 @@ behind the farthest depth of every pyramid texel its rectangle (one pixel wider 
 Hierarchical Z: Greene, Kass and Miller, "Hierarchical Z-Buffer Visibility" (SIGGRAPH 1993).
 ```
 
-## `engine/include/kke/Hitboxes.h`
+## `engine/include/khy/Hitboxes.h`
 
 ```text
 pragma once
 Learned from (textbook): Ericson 2005, "Real-Time Collision Detection" (Morgan Kaufmann), 5.1.9: closest points of two segments. Idea only, no code taken.
 ```
 
-## `engine/include/kke/ImpactFracture.h`
+## `engine/include/khy/ImpactFracture.h`
 
 ```text
 pragma once
@@ -899,7 +899,7 @@ Young's moduli e1, e2 (Pa), Poisson ratios nu1, nu2, reduced mass m (kg),
 contact radius r (m) and approach speed v (m/s).
 ```
 
-## `engine/include/kke/Inertialization.h`
+## `engine/include/khy/Inertialization.h`
 
 ```text
 Inertialization: switch animations at once, and let the old motion die
@@ -932,18 +932,18 @@ Pure CPU, deterministic, about a hundred floating point operations per
 bone and frame, no allocations after the first frame.
 ```
 
-## `engine/include/kke/InteriorColor.h`
+## `engine/include/khy/InteriorColor.h`
 
 ```text
 pragma once
 Credit: idea only (a product feature, no code taken): the "inner material" of RayFire's fracture tools.
 ```
 
-## `engine/include/kke/Isosurface.h`
+## `engine/include/khy/Isosurface.h`
 
 ```text
 pragma once
-Isosurface: turns one chunk of a kke::voxel::Field into triangles
+Isosurface: turns one chunk of a khy::voxel::Field into triangles
 (docs/VOXELS.md, docs/PROCEDURAL_WORLDS.md phase P1, task 164). Four
 meshers, one per look; each reads the chunk's points plus two on every
 side, so two chunks build the same vertices where they meet, bit for bit
@@ -969,10 +969,10 @@ side, so two chunks build the same vertices where they meet, bit for bit
 
 Pure functions of the samples (no renderer, no physics): tested headless
 in tests/test_voxels.cpp.
-include "kke/VoxelField.h"
+include "khy/VoxelField.h"
 ```
 
-## `engine/include/kke/JigglePhysics.h`
+## `engine/include/khy/JigglePhysics.h`
 
 ```text
 pragma once
@@ -988,7 +988,7 @@ robust method to extract the rotational part of deformations"), warm
 started from `q`. Exposed for tests.
 ```
 
-## `engine/include/kke/JumpArms.h`
+## `engine/include/khy/JumpArms.h`
 
 ```text
 pragma once
@@ -999,22 +999,22 @@ body's forward axis until the hand is at least `downDegrees` below the shoulder'
 and wrist; an arm already lower is left as it is. 52 degrees: Chaos Buddies' own jump arms (38 degrees from hanging down).
 
 Credit: original.
-include "kke/AnimRig.h"
-include "kke/ModelAsset.h"
+include "khy/AnimRig.h"
+include "khy/ModelAsset.h"
 ```
 
-## `engine/include/kke/LdtkMap.h`
+## `engine/include/khy/LdtkMap.h`
 
 ```text
 Levels made in LDtk (https://ldtk.io), the free 2D level editor (MIT):
 a .ldtk project with its levels inside it or in .ldtkl files beside it
 ("save levels to separate files"). ENG-F19, docs/TWO_D.md "LDtk levels".
 This is the file reader only: what the project holds in LDtk's own units
-(pixels, y down, from each level's top-left). kke::ScriptTwoD turns it
+(pixels, y down, from each level's top-left). khy::ScriptTwoD turns it
 into tilemaps, atlases and objects (`twod.ldtk`).
 ```
 
-## `engine/include/kke/Level.h`
+## `engine/include/khy/Level.h`
 
 ```text
 Level instances (Hammer's func_instance, Godot's scene instancing): an entity of class "func_instance" places another
@@ -1027,7 +1027,7 @@ Credit: idea only (no code taken): Valve's Hammer func_instance with $ replace f
 (https://developer.valvesoftware.com/wiki/Func_instance) and Godot's scene instancing (https://godotengine.org, MIT).
 ```
 
-## `engine/include/kke/LightProbes.h`
+## `engine/include/khy/LightProbes.h`
 
 ```text
 pragma once
@@ -1038,7 +1038,7 @@ Learned from, written anew (nothing copied):
   irradiance as low-order spherical harmonics.
 ```
 
-## `engine/include/kke/Locomotion.h`
+## `engine/include/khy/Locomotion.h`
 
 ```text
 Credit: learned from PointDown's character-controller, "mechanics museum" and parkour videos
@@ -1101,7 +1101,7 @@ Built on the principles from PointDown's controller and parkour series
    sliding(), slideStarted() and slideProgress() tell the animation; a
    Ground state, so games that switch on State need nothing new.
  - ALS mantling (Settings::traversal = TraversalStyle::Als,
-   kke/Mantle.h, docs/LOCOMOTION_ALS.md): climbs onto a top follow the
+   khy/Mantle.h, docs/LOCOMOTION_ALS.md): climbs onto a top follow the
    mantle clip's curve (low, high, or a falling catch from the air)
    instead of the fixed path, and follow a ledge that moves. Vaults,
    hangs, leaps and wall runs work the same in both styles.
@@ -1138,7 +1138,7 @@ on (a roof), when there is room; 0 = no stepping off at the top. A ladder stood 
 75.5 degrees, and its rails reach 0.9 m (3 ft) over the edge it leans on (OSHA 1926.1053(b)(1) and (b)(5)(i)).
 ```
 
-## `engine/include/kke/LowGap.h`
+## `engine/include/khy/LowGap.h`
 
 ```text
 pragma once
@@ -1157,7 +1157,7 @@ spine and neck forward until its head fits under the room (the procedural duck, 
 Credit: original (Kees's ray design); the room-to-posture ladder is task 122d's, moved here from the games.
 ```
 
-## `engine/include/kke/LuaCheck.h`
+## `engine/include/khy/LuaCheck.h`
 
 ```text
 The Lua script checker (docs/LUA_CHECK.md): finds mistakes in a game
@@ -1165,7 +1165,7 @@ script before it runs, for the editor (squiggles, Problems, hover tips),
 for tools/lua_check and for CI.
 
 - Syntax, with Lua 5.5's own parser, so "it checks" means "it loads".
-- The engine API from the documented index (engine/api/kke_lua_api.json, made by
+- The engine API from the documented index (engine/api/khy_lua_api.json, made by
   tools/api_index/lua_index.py): unknown tables and functions (with "did
   you mean"), too few or too many arguments, unknown hook names,
   deprecated and experimental functions, sandbox functions that are not
@@ -1174,7 +1174,7 @@ for tools/lua_check and for CI.
   or yield; a loop whose condition nothing in it changes; a for with
   step 0) and functions that call themselves on every path. These are
   what the ScriptVM's instruction budget would stop at run time
-  (kke/ScriptVM.h); the checker says so before it happens.
+  (khy/ScriptVM.h); the checker says so before it happens.
 - The usual Lua slips, from luacheck (MIT, third_party/luacheck): typo'd
   globals, unused and shadowed locals, unreachable code, values set and
   never used, unbalanced assignments.
@@ -1184,7 +1184,7 @@ One LuaChecker keeps its own Lua state with the checker loaded, so keep
 one around (the editor does) rather than making one per check.
 ```
 
-## `engine/include/kke/Mantle.h`
+## `engine/include/khy/Mantle.h`
 
 ```text
 ALS-style mantling (docs/LOCOMOTION_ALS.md): climbing onto a ledge with
@@ -1203,7 +1203,7 @@ of hand-drawn Unreal curve assets, and plain data (JSON) the editor can
 load and save. Pure math, deterministic, no GPU: tests/test_mantle.cpp.
 ```
 
-## `engine/include/kke/MaterialGraph.h`
+## `engine/include/khy/MaterialGraph.h`
 
 ```text
 pragma once
@@ -1211,15 +1211,15 @@ Material graph (task 220b, docs/MATERIAL_GRAPH.md): a surface's look built from 
 the way of Substance Designer, Blender's shader nodes or Unreal's material editor, saved as data and baked to the
 texture maps the engine's PBR shading already reads (albedo, normal, roughness, metallic, emission).
 
-A material graph is a kke::NodeGraph (the same file format, canvas and editing as the logic graphs, kke/NodeGraph.h)
+A material graph is a khy::NodeGraph (the same file format, canvas and editing as the logic graphs, khy/NodeGraph.h)
 whose nodes come from matgraph::library(): patterns (noise, cells, bricks, checker), maths (mix, remap, maths, colour
 ramp) and one Material output. Instead of compiling to Lua it is evaluated for every texel of a square, tiling image:
 every pattern repeats exactly across the edge, so the maps tile on any mesh. Height becomes the normal map (its slope),
-and the output's `physical` names the 220 material (kke/MaterialLibrary.h: brick, steel, wood ...) the surface is, so
+and the output's `physical` names the 220 material (khy/MaterialLibrary.h: brick, steel, wood ...) the surface is, so
 one file says how a thing looks and what it is made of. Pure CPU, deterministic (every pattern is seeded): tested by
 itself (tests/test_material_graph.cpp).
 
-Saved as materials/<name>.matgraph.json (kke.graph JSON with "kind": "material"); bake() + writeMaps() write
+Saved as materials/<name>.matgraph.json (khy.graph JSON with "kind": "material"); bake() + writeMaps() write
 materials/<name>/ albedo.png, normal.png, roughness.png, metallic.png, emission.png, <name>.mtl (an OBJ material with
 the PBR extension keys, so any .obj can use the look) and preview.obj (a sphere and a cube with texture coordinates).
 
@@ -1228,10 +1228,10 @@ fade curve; Steven Worley, "A Cellular Texture Basis Function" (SIGGRAPH 1996) f
 tileable-noise idea (wrapping the lattice at the period) as in Inigo Quilez's articles (iquilezles.org); Mark Jarzynski
 and Marc Olano, "Hash Functions for GPU Rendering" (JCGT 2020) for the PCG hash; the Sobel operator for normals from
 height, as in every normal-map tool; Wavefront MTL's PBR extension (Clara.io, 2015) for the .mtl keys.
-include "kke/NodeGraph.h"
+include "khy/NodeGraph.h"
 ```
 
-## `engine/include/kke/MediaInfo.h`
+## `engine/include/khy/MediaInfo.h`
 
 ```text
 pragma once
@@ -1240,7 +1240,7 @@ sound (codec, sample rate, channels, bit rate, length, file type) and a picture 
 mip levels), E4 of Kees's b68 editor review.
 
   std::vector<uint8_t> bytes = ...;               // the file (the header is enough for all but MP3 and Ogg length)
-  kke::SoundFileInfo s = kke::readSoundInfo(bytes);
+  khy::SoundFileInfo s = khy::readSoundInfo(bytes);
   if (s.ok) printf("%s, %d Hz, %d ch, %.1f s\n", s.codec.c_str(), s.sampleRate, s.channels, s.seconds);
 
 Learned from (ideas only, no code copied): the file formats' own specifications: RIFF/WAVE (Microsoft Multimedia
@@ -1257,11 +1257,11 @@ include <string>
 include <vector>
 ```
 
-## `engine/include/kke/MissionGrammar.h`
+## `engine/include/khy/MissionGrammar.h`
 
 ```text
 The mission grammar (task 213, docs/DEPENDENCY_GRAPHS.md "Mission grammar"): a dungeon's mission, the
-graph of what the player must do and get (kke/DepGraph.h), written by rewrite rules that are data,
+graph of what the player must do and get (khy/DepGraph.h), written by rewrite rules that are data,
 not code. After Dormans 2010 ("Adventures in Level Design: Generating Missions and Spaces for Action
 Adventure Games", PCGames 2010): the mission is made apart from the space, from a start symbol by
 replacing symbols with small graphs until only terminals are left; written anew.
@@ -1288,7 +1288,7 @@ The generator works from the goal's side as designers draw it: the start rule la
 the boss, the act rules grow them. A mission is kept only when dep::check() passes (a goal that can be
 reached, no key behind its own lock, no co-op step needed); else the next seed is tried. With two or more
 players every act also gets an optional co-op chest (minPlayers 2), never required.
-JSON (YAML through kke/DataFile.h):
+JSON (YAML through khy/DataFile.h):
   { "name": "zelda3", "start": "Dungeon", "skills": ["sword", "bow"],
     "terminals": { "Boss": { "kind": "goal", "label": "Boss", "minutes": 3 }, ... },
     "rules": [ { "name": "dungeon", "lhs": "Dungeon", "weight": 1,
@@ -1298,12 +1298,12 @@ JSON (YAML through kke/DataFile.h):
 Pure CPU, no GPU, no window.
 ```
 
-## `engine/include/kke/MissionSpace.h`
+## `engine/include/khy/MissionSpace.h`
 
 ```text
 A mission in a space (task 213b, docs/DEPENDENCY_GRAPHS.md "Mission in a space"): the second half of
 Dormans 2010 ("Adventures in Level Design: Generating Missions and Spaces for Action Adventure Games"):
-the mission graph made by kke/MissionGrammar.h is laid out as rooms on a grid, written anew.
+the mission graph made by khy/MissionGrammar.h is laid out as rooms on a grid, written anew.
 
   mission::Space s = mission::mapMission(m, {.seed = 7});   // m passed dep::check
   std::cout << s.ascii();                                    // a picture of the rooms and doors
@@ -1313,7 +1313,7 @@ How it goes, in the order of play (the dep report's order):
     neighbours already used (so the dungeon spreads instead of curling up). Keys, items and the goal
     sit in the room of the step they follow; a lock is not a room but a door on the way into the room
     behind it. The start is the entrance.
-  - tight edges (kke/MissionGrammar.h): the child stands behind its parent. A room holding a key behind
+  - tight edges (khy/MissionGrammar.h): the child stands behind its parent. A room holding a key behind
     its test is a dead end nothing else is built from, so the key is never on the way past.
   - loose steps may go anywhere next to their parent.
   - then loops are reconnected: two rooms side by side that are not joined yet are joined (a door
@@ -1327,14 +1327,14 @@ room a dead end where the mission said tight, every lock's key reachable without
 When a check fails the next seed is tried. Pure CPU, no GPU, no window.
 ```
 
-## `engine/include/kke/Mocap.h`
+## `engine/include/khy/Mocap.h`
 
 ```text
 pragma once
 Credit: original (two-bone IK is the law of cosines on two limb lengths; no source needed).
 ```
 
-## `engine/include/kke/ModelMaterialOverrides.h`
+## `engine/include/khy/ModelMaterialOverrides.h`
 
 ```text
 pragma once
@@ -1343,7 +1343,7 @@ Editor"): colour, metallic, roughness, glow, the texture maps, alpha test and op
 kept in model_materials.json in the game's folder. The model file itself is never written: the change is laid over
 the file's material when the model loads, and over a model already loaded at once (ModelModule::setModelMaterial).
 
-  kke::ModelMaterialOverride o;
+  khy::ModelMaterialOverride o;
   o.color = glm::vec3(0.8f, 0.1f, 0.1f);
   o.roughness = 0.3f;
   overrides.set("models/crate.glb", "Wood", o);
@@ -1353,10 +1353,10 @@ Learned from (ideas only, no code copied): Godot's external materials for an imp
 "Use External", https://docs.godotengine.org/en/stable/tutorials/assets_pipeline/importing_3d_scenes/import_configuration.html)
 and Unity's material remapping on a model importer (https://docs.unity3d.com/Manual/FBXImporter-Materials.html):
 the source file stays as it came, the game keeps what it changed beside it, by material name.
-include "kke/ModelAsset.h"
+include "khy/ModelAsset.h"
 ```
 
-## `engine/include/kke/MotionBlur.h`
+## `engine/include/khy/MotionBlur.h`
 
 ```text
 Motion blur (ENG-F10 part 4): the camera's movement smears the image
@@ -1374,7 +1374,7 @@ behind only within this pixel's smear, so a sharp thing near the camera
 never smears the background over itself.
 ```
 
-## `engine/include/kke/MotionLimits.h`
+## `engine/include/khy/MotionLimits.h`
 
 ```text
 Human limits on how fast a joint may move (task 122b).
@@ -1415,7 +1415,7 @@ grip is exact; back on the ground they ease in again. Pure CPU, one
 quaternion log/exp per limited bone a frame. tests/test_motion_limits.cpp.
 ```
 
-## `engine/include/kke/MotionMatching.h`
+## `engine/include/khy/MotionMatching.h`
 
 ```text
 pragma once
@@ -1424,7 +1424,7 @@ when, every frame of a set of clips goes into a database with a few numbers that
 how fast they move, how fast the hips move, and where the character will be (and face) a third, two thirds and one
 second later. While the game runs, a query made of the pose playing now and the path the player asks for is compared
 with every frame, and the closest one is where the animation jumps to. The switch is covered by inertialization
-(kke/Inertialization.h), so it does not pop. More clips give more choices; nothing has to be wired by hand.
+(khy/Inertialization.h), so it does not pop. More clips give more choices; nothing has to be wired by hand.
 
 Learned from (ideas only, no code copied):
   - Simon Clavet, "Motion Matching and The Road to Next-Gen Animation", GDC 2016 (Ubisoft, For Honor): the idea, the
@@ -1434,31 +1434,31 @@ Learned from (ideas only, no code copied):
     motion matching write-up on theorangeduck.com (2020-2021): this feature layout (foot positions and velocities, hip
     velocity, three future positions and facings, each group normalised by its spread and weighted), and predicting
     the asked-for path with a critically damped spring;
-  - David Bollo, "Inertialization", GDC 2018, through kke/Inertialization.h, for the switch.
+  - David Bollo, "Inertialization", GDC 2018, through khy/Inertialization.h, for the switch.
 The learned part of Holden et al. (networks that replace the database) is not used: the database is small enough to
 search directly (a few thousand frames, well under a tenth of a millisecond).
 
-Pure CPU and deterministic, like kke::AnimPlayer: no clocks, no randomness, so it runs in replays and on a server.
-include "kke/Animator.h"
-include "kke/Inertialization.h"
+Pure CPU and deterministic, like khy::AnimPlayer: no clocks, no randomness, so it runs in replays and on a server.
+include "khy/Animator.h"
+include "khy/Inertialization.h"
 ```
 
-## `engine/include/kke/MotionVerifier.h`
+## `engine/include/khy/MotionVerifier.h`
 
 ```text
 pragma once
 Credit: original (no outside source): the checks are written from Kees's request (2026-11-23, quoted below); the numbers they test
-are the engine's own limits (kke/AnimEdits.h, kke/MotionLimits.h).
+are the engine's own limits (khy/AnimEdits.h, khy/MotionLimits.h).
 Procedural animation verifier (Kees 2026-11-23: "a verification tool of testing the situation it is
 being programmed for ... whether all the movement is flawless ... what body parts moved beyond their
 limits that caused this, and how can we tweak that against the numbers"). Hardening by testing.
 
 Feed it the body frame by frame (a test, a headless scenario, or the game itself with
-KKE_VERIFY_MOTION=1); it lists every violation with the frame, the body part and the amount, and
+KHY_VERIFY_MOTION=1); it lists every violation with the frame, the body part and the amount, and
 names the settings that drive it, so they can be tuned between the limits:
-  Joint    a joint past a person's range (kke/AnimEdits.h defaultJointLimit, or the project's
+  Joint    a joint past a person's range (khy/AnimEdits.h defaultJointLimit, or the project's
            editor_animation.json limits), a knee bent backwards, a knee or elbow folded past its stop
-  Overlap  an arm (or what a hand holds) inside the body: the body's capsules (kke/BodyShape.h)
+  Overlap  an arm (or what a hand holds) inside the body: the body's capsules (khy/BodyShape.h)
   Grip     a hand off the grip it should hold (the target given each frame)
   Reach    a hand or foot that didn't get to its IK target: the target is out of reach
   Socket   a hand on an equipped item that moved along or off the item: a socketed hand never moves on what it holds
@@ -1469,20 +1469,20 @@ names the settings that drive it, so they can be tuned between the limits:
   ToeTip   a toe tip sunk into the ground (reported, like Floating: it does not fail a run; see CharacterIk::bendToes)
   Footing  a sole sunk into the ground (a heel in a step), or a standing foot half off an edge (with a ground query)
   Fluidity the hips falling behind the body's pace, or both feet standing still while it moves on (stop and decide)
-  Twitch   a joint moving faster or sharper than the clip moves it (kke/MotionLimits.h TwitchMeter)
+  Twitch   a joint moving faster or sharper than the clip moves it (khy/MotionLimits.h TwitchMeter)
   Floating a standing foot held over the ground under it (a soft kind, counted apart from the hard breaks, like Twitch)
 The engine's own scenarios (the kerb, the run start, carrying) run in tests/test_motion_verifier.cpp
 and through runLocomotionScenario below; engine/src/animation/procedural/README.md explains it.
 ```
 
-## `engine/include/kke/MotionWarp.h`
+## `engine/include/khy/MotionWarp.h`
 
 ```text
 pragma once
 Credit: idea only (a product feature, no code taken): Unreal Engine's Motion Warping and its Game Animation Sample (Epic Games).
 ```
 
-## `engine/include/kke/MpmWater.h`
+## `engine/include/khy/MpmWater.h`
 
 ```text
 Melting and freezing (off by default: water as before). Each particle
@@ -1502,7 +1502,7 @@ Method (Hu et al., "A Moving Least Squares Material Point Method with
 Displacement Discontinuity and Two-Way Rigid Body Coupling", SIGGRAPH
 2018; docs/RESEARCH.md), with APIC transfers (each particle carries its
 velocity's gradient, so swirls survive) and a weakly compressible fluid.
-Where kke::ParticleFluid (Position Based Fluids) is for lava and small
+Where khy::ParticleFluid (Position Based Fluids) is for lava and small
 pours, this is for water in bulk: dam breaks, waves sloshing in a tank,
 splashes, and bodies that float, bob and sink in it.
 
@@ -1519,12 +1519,12 @@ crossing at most cfl cells); step() takes as many as the frame needs
 
 On the CPU every pass is split over a TaskPool and the result does not
 depend on the thread count (particles write the grid in blocks, four
-colours of them one after another). On the GPU (setGpu; kke::MpmWaterGpu) the
+colours of them one after another). On the GPU (setGpu; khy::MpmWaterGpu) the
 particles stay on the GPU and each step reads back positions and
 velocities. Pure C++ without a GPU: tests/test_mpm_water.cpp.
 ```
 
-## `engine/include/kke/Occlusion.h`
+## `engine/include/khy/Occlusion.h`
 
 ```text
 Credit: the test is conservative hierarchical-depth occlusion: Greene, Kass and Miller 1993,
@@ -1534,7 +1534,7 @@ nothing copied; ours keeps one level (the farthest depth of each 8x8 block) and 
 the CPU two frames late.
 ```
 
-## `engine/include/kke/Ocean.h`
+## `engine/include/khy/Ocean.h`
 
 ```text
 An ocean surface as a sum of Gerstner (trochoidal) waves — the classic
@@ -1548,7 +1548,7 @@ waves that are drawn. Dispersion is real (omega = sqrt(g k)): long waves
 travel faster than short ones, which is most of why it looks right.
 ```
 
-## `engine/include/kke/ParticleFluid.h`
+## `engine/include/khy/ParticleFluid.h`
 
 ```text
 A particle liquid: Position Based Fluids (Macklin & Müller, "Position
@@ -1575,7 +1575,7 @@ count). Pure CPU and render-agnostic: unit-tested in
 tests/test_particle_fluid.cpp.
 ```
 
-## `engine/include/kke/PathTrace.h`
+## `engine/include/khy/PathTrace.h`
 
 ```text
 pragma once
@@ -1584,7 +1584,7 @@ with a path-traced one of the same scene, built up over frames while the camera 
 look checks ("is the real-time light right?"). Never for games: it is slow on purpose and only the editor and
 developer tools turn it on.
 
-It traces the frame's ray scene (kke::RayScene, classic mode: the full meshes, their normals and vertex colours, the
+It traces the frame's ray scene (khy::RayScene, classic mode: the full meshes, their normals and vertex colours, the
 colour a part mostly shows) with inline ray queries (VK_KHR_ray_query): a camera ray per pixel per frame, the sun as
 a direct light with its shadow traced, the sky's average light for rays that leave the scene, diffuse bounces
 chosen by cosine, and Russian roulette after the third bounce. The picture goes through the same tone map and post
@@ -1596,7 +1596,7 @@ hemisphere sampling and Russian roulette; Jarzynski and Olano, "Hash Functions f
 for the PCG hash that seeds each pixel's random numbers.
 ```
 
-## `engine/include/kke/PlayBlocks.h`
+## `engine/include/khy/PlayBlocks.h`
 
 ```text
 pragma once
@@ -1604,22 +1604,22 @@ Credit: original (no outside source): the Simple mode palette and the bat, from 
 logic with no outside technique.
 ```
 
-## `engine/include/kke/PoseCheck.h`
+## `engine/include/khy/PoseCheck.h`
 
 ```text
 pragma once
 Credit: original (no outside source): the checks are written from Kees's request (D-51, 2026-11-18, quoted below); the numbers they
-test are the engine's own kke::ArmLimits.
+test are the engine's own khy::ArmLimits.
 ```
 
-## `engine/include/kke/PoweredRagdoll.h`
+## `engine/include/khy/PoweredRagdoll.h`
 
 ```text
 pragma once
 A powered ragdoll for a fighter (task 196): hits land on the body part they touch, a
 balance controller decides what the whole body does, a limp body keeps some muscle tone,
 and a fallen body gets up by itself. Pure CPU, physics-agnostic: it says what to drive
-(kke::RagdollDrive, for IRagdollPhysics::driveRagdoll) and the game (ScriptRagdoll for
+(khy::RagdollDrive, for IRagdollPhysics::driveRagdoll) and the game (ScriptRagdoll for
 Lua's ragdoll.*) moves the bodies and skins from them. tests/test_powered_ragdoll.cpp.
 
 Kees 2026-11-15: "these are just rule sets in numbers". The rules:
@@ -1666,11 +1666,11 @@ body lies (face up: toward the feet; face down: toward the head); the targets ea
 lying bodies to it over riseSeconds while the muscles come back from tone to full and the
 pelvis and chest are lifted (the balance assist). The bodies keep colliding with the floor,
 so nothing goes through it.
-include "kke/ProceduralAnim.h"
-include "kke/Ragdoll.h"
+include "khy/ProceduralAnim.h"
+include "khy/Ragdoll.h"
 ```
 
-## `engine/include/kke/ProbeTransfer.h`
+## `engine/include/khy/ProbeTransfer.h`
 
 ```text
 Instant bounce (ENG-F01, docs/RENDERING_PRINCIPLES.md "Instant bounce"): light probes relit
@@ -1695,7 +1695,7 @@ engine builds it again once the level has held still (Application), and the live
 the mode for levels that change all the time.
 ```
 
-## `engine/include/kke/ProceduralAnim.h`
+## `engine/include/khy/ProceduralAnim.h`
 
 ```text
 Procedural animation: motion worked out every frame instead of played
@@ -1724,7 +1724,7 @@ v^2 / (g h): speed relative to leg length. Animals of every size change
 gait at about the same Froude number (Alexander 1984).
 ```
 
-## `engine/include/kke/Process.h`
+## `engine/include/khy/Process.h`
 
 ```text
 Game Process Model Notation (task 209, docs/plans/gpmn.md): a small, checked diagram of how a
@@ -1742,7 +1742,7 @@ Murata, "Petri nets: properties, analysis and applications" (1989): reachability
 space; Harel, "Statecharts: a visual formalism for complex systems" (1987): nested scopes.
 ```
 
-## `engine/include/kke/ProcessEdit.h`
+## `engine/include/khy/ProcessEdit.h`
 
 ```text
 Where the nodes of one level of a diagram are drawn, by themselves: layers left to right (what comes first is on
@@ -1752,7 +1752,7 @@ instead. Our own simple layered layout; the ordering by neighbours' average row 
 Sugiyama, Tagawa and Toda, "Methods for visual understanding of hierarchical system structures" (1981).
 ```
 
-## `engine/include/kke/ProcessRun.h`
+## `engine/include/khy/ProcessRun.h`
 
 ```text
 Runs a GPMN diagram (docs/plans/gpmn.md section 5): the player's progress is tokens that move along
@@ -1768,7 +1768,7 @@ events and boundary events; Flowable (flowable.com, Apache-2.0): the idea of an 
 checked definition; ideas only, no code.
 ```
 
-## `engine/include/kke/Projectiles.h`
+## `engine/include/khy/Projectiles.h`
 
 ```text
 How a material takes bullets. resistance: energy it soaks per metre the
@@ -1785,7 +1785,7 @@ more wall to cross, loses more, and a small slow pellet never gets through. Test
 research (docs: research/impact-physics.md 8.3): 9 mm through a 2 mm container wall at 289 m/s, an airsoft BB stops.
 ```
 
-## `engine/include/kke/Random.h`
+## `engine/include/khy/Random.h`
 
 ```text
 pragma once
@@ -1796,16 +1796,16 @@ Learned from, written anew (nothing copied):
 - Fowler, Noll, Vo, the FNV-1a hash (http://www.isthe.com/chongo/tech/comp/fnv/, public domain).
 ```
 
-## `engine/include/kke/RiderPose.h`
+## `engine/include/khy/RiderPose.h`
 
 ```text
 How a character sits on a vehicle, without a game running: the sitting clip, the hips on the seat, the hands and feet
-reaching their points by two-bone IK. kke::VehicleRider (player.ride) and an editor's ghost rider use the same solve,
+reaching their points by two-bone IK. khy::VehicleRider (player.ride) and an editor's ghost rider use the same solve,
 so what the editor shows is what the game draws.
-Learned from: the two-bone limb IK of kke/AnimRig.h (Tolani, Goswami & Badler 2000).
+Learned from: the two-bone limb IK of khy/AnimRig.h (Tolani, Goswami & Badler 2000).
 ```
 
-## `engine/include/kke/RigidBreakables.h`
+## `engine/include/khy/RigidBreakables.h`
 
 ```text
 Credit: the chunk-and-bond model and its damage idea come from NVIDIA Blast, the destruction
@@ -1813,8 +1813,8 @@ library inside the PhysX 5 repository (https://github.com/NVIDIA-Omniverse/PhysX
 object cut beforehand into chunks, a graph of bonds between them, damage taken by the bonds
 near a hit, and each group that still holds together a body of its own. Idea only; nothing
 copied. We changed it to run on Jolt (compound bodies), with our own contact damage and the
-stress solver in kke/StressSolver.h.
-Objects pre-cut into pieces (kke::RigidFracture) that break when hit,
+stress solver in khy/StressSolver.h.
+Objects pre-cut into pieces (khy::RigidFracture) that break when hit,
 all on Jolt, the way NVIDIA Blast drives PhysX: the pieces still bonded
 together are one compound body; every hit (a contact, from the speed and
 the masses on both sides) damages the bonds near where it landed; once
@@ -1826,8 +1826,8 @@ next hit. Single pieces go on the debris layer (characters walk through
 them, rays don't see them) and, past `maxDebris`, the oldest at rest is
 removed. Needs no FEMFX, so it works in every build with Jolt.
 
-  kke::RigidBreakables breaks(world);
-  auto id = breaks.add(kke::makeRigidFracture(cut.mesh, cut.chunkOfTet, 400.0f), position, rotation, {});
+  khy::RigidBreakables breaks(world);
+  auto id = breaks.add(khy::makeRigidFracture(cut.mesh, cut.chunkOfTet, 400.0f), position, rotation, {});
   // every frame, after the world stepped:
   breaks.step(dt, rigidBodyModule.frameContacts());
   glm::mat4 m = breaks.chunkTransform(id, piece); // draw piece `piece` (object space) with it
@@ -1858,21 +1858,21 @@ structure, the bond loads round the hit give it; pieces come
 out this many times thinner along it (1 = off).
 ```
 
-## `engine/include/kke/RigidFracture.h`
+## `engine/include/khy/RigidFracture.h`
 
 ```text
 The chunk-and-bond model of NVIDIA Blast (BSD-3), with no physics
 engine in it: the pieces of an object cut along a Voronoi diagram
-(kke/VoronoiFracture.h), which pieces touch (a bond, as strong as the
+(khy/VoronoiFracture.h), which pieces touch (a bond, as strong as the
 area they share), how much damage each bond has taken, and which pieces
-still hold together. kke::RigidBreakables drives Jolt bodies with it:
+still hold together. khy::RigidBreakables drives Jolt bodies with it:
 the pieces that hold together are one body, a hit damages the bonds
 near it, and the groups left over become bodies of their own, which
 collide with everything and can be broken again.
 ```
 
 ```text
-Fracture modes (kke/FractureModes.h, Sellán et al. 2023): the object's natural ways of coming apart, one value
+Fracture modes (khy/FractureModes.h, Sellán et al. 2023): the object's natural ways of coming apart, one value
 per piece and mode (computeFractureModes). When set and the pieces are still the ones they were made for,
 damage() wears down the bonds along the faults a hit's projection opens, wherever they are, instead of the
 bonds round the hit: a pillar hit at its top breaks at its thin waist.
@@ -1887,28 +1887,28 @@ Off: the box is voxelized at `cell` and the voxels are cut (stepped
 crack faces, hulls that overlap a little).
 ```
 
-## `engine/include/kke/RigidWorld.h`
+## `engine/include/khy/RigidWorld.h`
 
 ```text
 pragma once
 Credit: uses Jolt Physics as a library (https://github.com/jrouwe/JoltPhysics, MIT), which Horizon Forbidden West and Godot 4 use too.
 ```
 
-## `engine/include/kke/RigidWorld2D.h`
+## `engine/include/khy/RigidWorld2D.h`
 
 ```text
 2D rigid bodies for the 2D toolkit (ENG-F19, docs/TWO_D.md "Rigid
 bodies"): crates that tumble, balls that roll, seesaws, ropes, wheels,
 all on Box2D v3.2 (MIT). The world collides with the tilemaps (slopes and
 one-way platforms too) and with the kinematic characters of a
-kke::World2D: characters stand on, ride and push rigid bodies, and rigid
+khy::World2D: characters stand on, ride and push rigid bodies, and rigid
 bodies land on characters. Stepped on the engine's fixed tick, single-
 threaded, so it replays exactly (docs/DETERMINISM.md). Bodies are named by
 ids of our own (never 0), units are world units, angles radians
 counter-clockwise, y up. Without Box2D's types in this header.
 ```
 
-## `engine/include/kke/RoomAcoustics.h`
+## `engine/include/khy/RoomAcoustics.h`
 
 ```text
 Ray-traced room acoustics (docs/AUDIO.md "Reverb and openings"): what the
@@ -1922,11 +1922,11 @@ made of. The walls' distances give the echoes. Pure logic with a ray
 callback (Jolt in the engine, a fake in tests/test_room_acoustics.cpp).
 ```
 
-## `engine/include/kke/RoomChoice.h`
+## `engine/include/khy/RoomChoice.h`
 
 ```text
 Rooms that choose on first entry (task 216, docs/DEPENDENCY_GRAPHS.md "Rooms that choose"): the
-dependency graph (kke/DepGraph.h) of a dungeon may hold slots, placeholders that are not decided
+dependency graph (khy/DepGraph.h) of a dungeon may hold slots, placeholders that are not decided
 yet ("an obstacle here", "a reward here": the non-terminals of Dormans's mission grammar). The
 first time the player enters a slot's room the resolver picks what goes there from how they have
 been playing, and keeps only a choice after which the game can still be finished.
@@ -1953,7 +1953,7 @@ content generation), Hunicke 2005 (dynamic difficulty, "The Case for Dynamic Dif
 Adjustment in Games"); written anew. Pure CPU, no GPU, no window.
 ```
 
-## `engine/include/kke/RuleBook.h`
+## `engine/include/khy/RuleBook.h`
 
 ```text
 Rule books for generated places (task 195, docs/RULE_BOOKS.md): a dungeon, a building or a
@@ -1971,7 +1971,7 @@ Two layers, both pure CPU, no GPU, no window:
    analyse() walks every state a player can be in (where they stand, what they opened, what
    they picked up, how many bombs they carry) and check() runs a Book's rules over that.
 
-2. Glyph grids (Grid): the map every generator in kke/Gen.h already writes ('#' rock, the
+2. Glyph grids (Grid): the map every generator in khy/Gen.h already writes ('#' rock, the
    rest open). plan() adds a progression to a grid that has a start and an end: staged keys
    with a locked door at each narrow place on the way, a cracked wall (bomb) with its
    fallback, optional shortcut walls; mapOf() turns a grid into a Map (one place per open
@@ -1993,13 +1993,13 @@ Glyphs plan() writes and mapOf() reads (GridGlyphs can rename them):
   '%'      a gate that needs an item from outside  '#' rock; anything else is open floor
 ```
 
-## `engine/include/kke/SaveSlots.h`
+## `engine/include/khy/SaveSlots.h`
 
 ```text
 The clock write() stamps with (milliseconds since 1970); tests set it.
 ```
 
-## `engine/include/kke/ScreenGi.h`
+## `engine/include/khy/ScreenGi.h`
 
 ```text
 Screen-space global illumination (ENG-F01): the light a surface gets
@@ -2023,13 +2023,13 @@ every frame. This is the CPU copy and the tests' reference; the shader
 (engine/shaders/screen_gi.comp) does the same per pixel.
 ```
 
-## `engine/include/kke/ScriptRagdoll.h`
+## `engine/include/khy/ScriptRagdoll.h`
 
 ```text
 pragma once
-Credit: original (no outside source): the Lua binding of kke::PoweredRagdoll (its credits are in kke/PoweredRagdoll.h) and of the
+Credit: original (no outside source): the Lua binding of khy::PoweredRagdoll (its credits are in khy/PoweredRagdoll.h) and of the
 ragdoll physics interface; plain glue, no technique of its own.
-ScriptRagdoll: powered ragdolls for Lua, ragdoll.* (task 196, kke/PoweredRagdoll.h).
+ScriptRagdoll: powered ragdolls for Lua, ragdoll.* (task 196, khy/PoweredRagdoll.h).
 
   ragdoll.add(body, {mass = 95, tuning = "humanoid"})   -- a model instance (a skinned person)
   local r = ragdoll.hit(body, e.point, e.push, {brace = 1, fall = false, from = attackerPos})
@@ -2042,12 +2042,12 @@ motors). Every frame (after Think) each physical body is driven toward its clip 
 stepped, laid limp with muscle tone or got up, and skinned from the bodies. Joint tuning (rest
 bend, tone, stiffness, limits) comes from assets/ragdoll/<name>.ragdoll.json (the editor's
 Ragdoll panel writes it) and ragdoll.setJoint. docs/COMBAT.md "Hit reactions".
-include "kke/Equipment.h"
-include "kke/PoweredRagdoll.h"
-include "kke/Ragdoll.h"
+include "khy/Equipment.h"
+include "khy/PoweredRagdoll.h"
+include "khy/Ragdoll.h"
 ```
 
-## `engine/include/kke/ShaderInfo.h`
+## `engine/include/khy/ShaderInfo.h`
 
 ```text
 pragma once
@@ -2057,8 +2057,8 @@ fields, storage buffers, samplers and images, inputs and outputs by location, an
 one's trailing comment is kept as what it is for. Plain text work, no compiler: a declaration inside an #if branch
 is listed once per branch.
 
-  const kke::ShaderInfo info = kke::readShader(source, "model.frag");
-  for (const kke::ShaderParam& p : info.params) std::printf("%s %s set %d binding %d\n", p.kind.c_str(), p.name.c_str(), p.set, p.binding);
+  const khy::ShaderInfo info = khy::readShader(source, "model.frag");
+  for (const khy::ShaderParam& p : info.params) std::printf("%s %s set %d binding %d\n", p.kind.c_str(), p.name.c_str(), p.set, p.binding);
 
 Learned from (ideas only): Godot's shader editor, which lists a shader's uniforms as editable parameters
 (https://docs.godotengine.org/en/stable/tutorials/shaders/shader_reference/shading_language.html#uniforms), and
@@ -2068,7 +2068,7 @@ include <utility>
 include <vector>
 ```
 
-## `engine/include/kke/ShadowMap.h`
+## `engine/include/khy/ShadowMap.h`
 
 ```text
 pragma once
@@ -2078,7 +2078,7 @@ Learned from, written anew (nothing copied):
   (NVIDIA white paper): the frustum split into cascades.
 ```
 
-## `engine/include/kke/ShapeFit.h`
+## `engine/include/khy/ShapeFit.h`
 
 ```text
 pragma once
@@ -2089,8 +2089,8 @@ away, fit what is left" loop. The rounded-rectangle distance is the usual 2D rou
 ShapeFit: a handful of convex parts that stand in for a mesh. A weapon, a trunk or a crate model gives a few boxes, capsules and tapered
 pieces instead of a hand-made collider: a cheap collision shape, a volume estimate and the cage a soft body needs.
 
-    kke::shapefit::Result r = kke::shapefit::fit(positions, indices);          // a closed triangle mesh
-    for (const auto& p : r.parts) { auto c = kke::shapefit::collider(p); ... } // Box, Capsule, Sphere or Hull points
+    khy::shapefit::Result r = khy::shapefit::fit(positions, indices);          // a closed triangle mesh
+    for (const auto& p : r.parts) { auto c = khy::shapefit::collider(p); ... } // Box, Capsule, Sphere or Hull points
 
 A flat-sided convex mesh (a few face planes, every point behind each of them) is one exact hull part of its own corners instead, unless one
 plain part already fits it (a box stays a box).
@@ -2103,12 +2103,12 @@ include <glm/glm.hpp>
 include <glm/gtc/quaternion.hpp>
 ```
 
-## `engine/include/kke/ShellTets.h`
+## `engine/include/khy/ShellTets.h`
 
 ```text
 pragma once
 ShellTets: a hollow thing's wall as tetrahedra, cut into flat pieces along its surface (a cardboard box, a vase, a
-plastic barrel), for kke::makeRigidFracture. Physics research 8.2: shell fracture is a pattern on the surface pushed
+plastic barrel), for khy::makeRigidFracture. Physics research 8.2: shell fracture is a pattern on the surface pushed
 through the wall, not a block of voxels (whose 3 cm steps showed on cardboard as slats).
 
 The surface is cut into small triangles (about a third of a piece wide), each pushed inward by the wall thickness
@@ -2119,12 +2119,12 @@ share faces and makeRigidFracture bonds them.
 The pieces are Voronoi cells on the surface: seeds spread by farthest-point sampling, each small triangle to its
 nearest seed, borders smoothed so they don't zig-zag.
 
-  kke::ShellCut cut = kke::shellTets(points, indices, 0.005f, 0.15f, 60, 1);
-  auto fracture = kke::makeRigidFracture(cut.mesh, cut.chunkOfTet, 400.0f, 0.001f);
-include "kke/TetMeshAsset.h"
+  khy::ShellCut cut = khy::shellTets(points, indices, 0.005f, 0.15f, 60, 1);
+  auto fracture = khy::makeRigidFracture(cut.mesh, cut.chunkOfTet, 400.0f, 0.001f);
+include "khy/TetMeshAsset.h"
 ```
 
-## `engine/include/kke/Sky.h`
+## `engine/include/khy/Sky.h`
 
 ```text
 Order-2 spherical harmonics (9 coefficients per colour channel) of the
@@ -2141,7 +2141,7 @@ Plain Riemann sum over the sphere, weighted by each cell's solid
 angle. Basis constants from Ramamoorthi & Hanrahan (2001), eq. 3.
 ```
 
-## `engine/include/kke/Smaa.h`
+## `engine/include/khy/Smaa.h`
 
 ```text
 Morphological anti-aliasing on top of MSAA (ENG-F05, the SMAA family:
@@ -2161,18 +2161,18 @@ highlights, a render scale below 1).
 3. Blend: each pixel mixes in its four neighbours by those shares.
 
 This is the CPU copy and the tests' reference; engine/shaders/smaa_*.comp do the
-same per pixel (kke::SmaaPass).
+same per pixel (khy::SmaaPass).
 ```
 
-## `engine/include/kke/SoftBodyLab.h`
+## `engine/include/khy/SoftBodyLab.h`
 
 ```text
 The soft-body lab's building blocks (task 182, research/souls-dungeon-tools.md
 section 8): FEM muscle cages over a skeleton, a wooden shield and a steel
 sword as FEM bodies held by their grips, and an arrow that slows inside
 what it passes through. Pure geometry and maths, no FEMFX: unit-tested in
-tests/test_soft_body_lab.cpp; kke/SoftBodyBench.h runs them in a FEMFX
-scene (the physics demo's Bodies lab and `kke_physics_lab bodies`).
+tests/test_soft_body_lab.cpp; khy/SoftBodyBench.h runs them in a FEMFX
+scene (the physics demo's Bodies lab and `khy_physics_lab bodies`).
 
 Ideas learned from, reimplemented here (nothing copied):
  - Muscle cage with inner nodes on the bone: the "embedded skeleton" set-up of
@@ -2189,7 +2189,7 @@ Ideas learned from, reimplemented here (nothing copied):
    distortion map between disk and square", J. Graphics Tools 2(3), 1997.
 ```
 
-## `engine/include/kke/SoftwareBvh.h`
+## `engine/include/khy/SoftwareBvh.h`
 
 ```text
 Triangles that don't move, as tinybvh's compressed 8-wide BVH (CWBVH:
@@ -2198,7 +2198,7 @@ Compressed Wide BVHs"): 80 bytes a node, the children's boxes quantized
 to 8 bits per side, at most 3 triangles a leaf.
 ```
 
-## `engine/include/kke/StairGait.h`
+## `engine/include/khy/StairGait.h`
 
 ```text
 ---------------------------------------------------------------------
@@ -2240,7 +2240,7 @@ World space, no skeleton: CharacterIk turns its feet into the legs (and
 the hips over them). Pure CPU; tests/test_stair_gait.cpp.
 ```
 
-## `engine/include/kke/SteamAudioSpatializer.h`
+## `engine/include/khy/SteamAudioSpatializer.h`
 
 ```text
 pragma once
@@ -2251,7 +2251,7 @@ Learned from, uses as a library:
   the file format of measured HRTFs.
 ```
 
-## `engine/include/kke/StressSolver.h`
+## `engine/include/khy/StressSolver.h`
 
 ```text
 The idea is NVIDIA Blast's stress solver (BSD-3, ExtStressSolver),
@@ -2276,14 +2276,14 @@ each node's 6x6 block as the preconditioner. That is the displacement
 ones, but u is unique, so each solve can start from the last one's.
 Give solve() a budget per frame and keep calling until converged.
 
-  kke::StressSolver s;
+  khy::StressSolver s;
   s.nodes = { { {0, 0.5f, 0}, 100.0f, 0.5f, true }, { {0, 1.5f, 0}, 100.0f, 0.5f, false } };
   s.bonds = { { 0, 1, {0, 1, 0}, {0, 1, 0}, 0.25f } };
   s.prepare();
   if (s.solve(64).converged) for (uint32_t b : s.overloaded(8)) { /* break bond b */ }
 ```
 
-## `engine/include/kke/SwordForm.h`
+## `engine/include/khy/SwordForm.h`
 
 ```text
 pragma once
@@ -2309,12 +2309,12 @@ out) and turns the hand so the blade points along the key and its edge leads the
 Credit: original. The guard and the cut lines follow the common names of the longsword's and the
 one-handed sword's basic guards and cuts (middle guard; the forehand diagonal, the reverse cut, the
 vertical cut and the thrust); no source's numbers are copied.
-include "kke/AnimRig.h"
-include "kke/Combat.h"
-include "kke/ModelAsset.h"
+include "khy/AnimRig.h"
+include "khy/Combat.h"
+include "khy/ModelAsset.h"
 ```
 
-## `engine/include/kke/Taa.h`
+## `engine/include/khy/Taa.h`
 
 ```text
 pragma once
@@ -2326,7 +2326,7 @@ Learned from, written anew (nothing copied):
   (Numerische Mathematik 2): the jitter sequence.
 ```
 
-## `engine/include/kke/Terrain.h`
+## `engine/include/khy/Terrain.h`
 
 ```text
 ---- weathering (ENG-F77). Hydraulic erosion: `droplets` raindrops,
@@ -2337,7 +2337,7 @@ feet of slopes (the droplet model of Beyer 2015). ~1 s for 100 000
 drops on a 257-sample terrain.
 ```
 
-## `engine/include/kke/TextureCompress.h`
+## `engine/include/khy/TextureCompress.h`
 
 ```text
 ASTC (ENG-F60), with Arm's astc-encoder (Apache-2.0, third_party/astcenc):
@@ -2347,7 +2347,7 @@ softer). Same layout rules as encodeBc7. `quality` 0..100 (astcenc's
 presets: 10 fast, 60 thorough).
 ```
 
-## `engine/include/kke/TextureMips.h`
+## `engine/include/khy/TextureMips.h`
 
 ```text
 Scales alpha so the alpha test keeps `targetCoverage` of this level's
@@ -2357,7 +2357,7 @@ distance (Castano, "Computing Alpha Mipmaps", 2010). This keeps the
 silhouette solid without any dithering or temporal help.
 ```
 
-## `engine/include/kke/TextureStreaming.h`
+## `engine/include/khy/TextureStreaming.h`
 
 ```text
 Texture streaming (ENG-F61), after Wicked Engine's (MIT, wiResourceManager.cpp
@@ -2370,19 +2370,19 @@ while (sooner when video memory runs short). Loading the file happens on a
 background thread; only the upload is on the frame.
 
 Differences from Wicked's: no bindless heap here, so a texture that changes is a
-new kke::Texture, and the materials that use it get a new set (ModelModule
+new khy::Texture, and the materials that use it get a new set (ModelModule
 listens through onReplaced); streaming in goes straight to the wanted level
 instead of one level a pass; the player's settings (graphics.textureStreaming,
 textureDetail, textureMemory) say whether, how sharp and how much.
 
-Only KTX2 textures stream (kke_texcook twins and the texture cache's copies,
+Only KTX2 textures stream (khy_texcook twins and the texture cache's copies,
 docs/ASSETS.md): their mips are already made. Others load whole, as before.
 
-  KKE_TEXTURE_STREAMING=0      off: every texture loads whole
-  KKE_TEXTURE_STREAMING_LOG=N  logs stats() every N frames (resident against whole bytes)
+  KHY_TEXTURE_STREAMING=0      off: every texture loads whole
+  KHY_TEXTURE_STREAMING_LOG=N  logs stats() every N frames (resident against whole bytes)
 ```
 
-## `engine/include/kke/TextureStyle.h`
+## `engine/include/khy/TextureStyle.h`
 
 ```text
 pragma once
@@ -2393,29 +2393,29 @@ little bit flatter". Done once when a picture is loaded, so it costs nothing per
 brightness in a few soft steps (posterise), colour pulled toward a palette tint, and a strength that mixes it all
 with the original.
 
-  kke::TextureStyle cartoon;
+  khy::TextureStyle cartoon;
   cartoon.strength = 1.0f; cartoon.levels = 5; cartoon.soften = 0.5f;
-  kke::TextureStyles::shared().set("textures/ground/*", cartoon); // before the level loads its textures
+  khy::TextureStyles::shared().set("textures/ground/*", cartoon); // before the level loads its textures
 
 Credit: Kuwahara filter, M. Kuwahara et al. 1976, https://en.wikipedia.org/wiki/Kuwahara_filter (learned from the
 description, our own code); posterise and tint are the usual image-editor operations.
 include <glm/glm.hpp>
 ```
 
-## `engine/include/kke/TiledMap.h`
+## `engine/include/khy/TiledMap.h`
 
 ```text
 Maps made in Tiled (https://www.mapeditor.org), the free 2D level editor:
 .tmx (XML) and .tmj (JSON) maps, with their tilesets inside the map or in
 .tsx/.tsj files beside it (ENG-F19, docs/TWO_D.md "Tiled maps"). This is
 the file reader only: what is in the map, in Tiled's own units (pixels,
-y down, tile ids with flip bits). kke::ScriptTwoD turns it into tilemaps,
+y down, tile ids with flip bits). khy::ScriptTwoD turns it into tilemaps,
 atlases and objects (`twod.tiled`). Orthogonal maps; tile layers as CSV
 or base64 (plain, zlib or gzip; not zstd), finite or infinite; object,
 image and group layers; properties; tile animations.
 ```
 
-## `engine/include/kke/ToneMap.h`
+## `engine/include/khy/ToneMap.h`
 
 ```text
 pragma once
@@ -2425,7 +2425,7 @@ Learned from, written anew (nothing copied):
 - AgX: see engine/shaders/tonemap.glsl (Sobotka; Wrensch's minimal AgX, MIT).
 ```
 
-## `engine/include/kke/TwoHandTool.h`
+## `engine/include/khy/TwoHandTool.h`
 
 ```text
 A long tool held in two hands (a sledgehammer), carried and swung (games/kreative_destruction/docs/DECISIONS.md D-43, D-46; shared with every game since 2026-11-25).
@@ -2454,7 +2454,7 @@ so the pelvis can be posed a few hundredths of a second ahead of the chest (the 
 sequence: pelvis peaks before the trunk, about 33 ms in elite pitching, Leenen et al. 2022).
 ```
 
-## `engine/include/kke/Vehicle.h`
+## `engine/include/khy/Vehicle.h`
 
 ```text
 Above 0: a motorcycle. Two wheels, front then rear; the rear one drives, anti-roll bars and drivenAxles are
@@ -2463,7 +2463,7 @@ ignored, and Jolt's motorcycle controller keeps it upright and leans it into tur
 (https://github.com/jrouwe/JoltPhysics, MIT).
 ```
 
-## `engine/include/kke/VehicleRider.h`
+## `engine/include/khy/VehicleRider.h`
 
 ```text
 A game's player sitting on a vehicle.spawn vehicle (player.ride): a seated copy of the player's body rides on the
@@ -2474,7 +2474,7 @@ character on the vehicle themselves the same way (move it to a seat, play a sitt
 controller off; https://docs.godotengine.org/en/stable/classes/class_vehiclebody3d.html).
 ```
 
-## `engine/include/kke/VolumetricFog.h`
+## `engine/include/khy/VolumetricFog.h`
 
 ```text
 Integrates a column of cells from the camera outwards (Hillaire 2015's
@@ -2483,7 +2483,7 @@ camera up to its far edge (rgb) and how much of what lies behind gets
 through (a, transmittance). The CPU copy of engine/shaders/volumetric_integrate.comp.
 ```
 
-## `engine/include/kke/VoronoiFracture.h`
+## `engine/include/khy/VoronoiFracture.h`
 
 ```text
 pragma once
@@ -2492,16 +2492,16 @@ Learned from, written anew (nothing copied):
   (Journal fuer die reine und angewandte Mathematik 133): the diagram itself.
 - The shatter tools of RayFire, Unreal Chaos geometry collections and NVIDIA Blast (https://github.com/NVIDIAGameWorks/Blast, its own
   licence) show that cutting along a Voronoi diagram looks natural; idea only, no code taken. For the convex-cell cut
-  see kke/ImpactFracture.h (Mueller, Chentanez, Kim 2013).
+  see khy/ImpactFracture.h (Mueller, Chentanez, Kim 2013).
 ```
 
-## `engine/include/kke/VoxelTets.h`
+## `engine/include/khy/VoxelTets.h`
 
 ```text
 Closest point to p on triangle (a, b, c) (Ericson, Real-Time Collision Detection 5.1.5).
 ```
 
-## `engine/include/kke/Wfc.h`
+## `engine/include/khy/Wfc.h`
 
 ```text
 Wave Function Collapse (task 162, docs/WFC.md): fills a grid of cells with
@@ -2525,27 +2525,27 @@ neighbour still support the tile (AC-4 counting, as Gumin's code does), so
 removing a tile costs only its own partners. Every removal is written to a
 trail, so undoing a choice restores exactly what it changed.
 
-Grids (kke::wfc::Topology): square (4 neighbours), hex (6, axial
+Grids (khy::wfc::Topology): square (4 neighbours), hex (6, axial
 coordinates), cube (6, 3D voxels); each axis wraps round or not; a mask
 can leave cells out (an L-shaped room).
 
-  kke::wfc::Topology grid = kke::wfc::Topology::square(20, 12);
-  kke::wfc::Rules rules(3, grid.dirCount());   // tiles 0..2
-  rules.allowAll(0, 0); rules.allowAll(0, 1); ...  (or kke::wfc::TileSet, WfcModels.h)
-  kke::wfc::Solver s(grid, rules, { .seed = 7 });
+  khy::wfc::Topology grid = khy::wfc::Topology::square(20, 12);
+  khy::wfc::Rules rules(3, grid.dirCount());   // tiles 0..2
+  rules.allowAll(0, 0); rules.allowAll(0, 1); ...  (or khy::wfc::TileSet, WfcModels.h)
+  khy::wfc::Solver s(grid, rules, { .seed = 7 });
   s.fix(grid.index(0, 0), 2);                  // a fixed cell
-  if (s.run() == kke::wfc::Status::Done) use(s.result());
+  if (s.run() == khy::wfc::Status::Done) use(s.result());
 
 Pure CPU, no GPU, no window. Long runs go on a worker thread
-(kke::wfc::Job, WfcJob.h) or are stepped a little each frame
+(khy::wfc::Job, WfcJob.h) or are stepped a little each frame
 (Solver::runFor), so making a world never hitches a frame. The same seed
-always gives the same result, on every platform (kke::Rng, PCG32).
+always gives the same result, on every platform (khy::Rng, PCG32).
 ```
 
-## `engine/include/kke/WfcModels.h`
+## `engine/include/khy/WfcModels.h`
 
 ```text
-The two ways to make Wave Function Collapse rules (kke/Wfc.h, docs/WFC.md),
+The two ways to make Wave Function Collapse rules (khy/Wfc.h, docs/WFC.md),
 and the constraints beyond neighbour pairs.
 
  TileSet       the simple tiled model: pieces with named sides, a weight
@@ -2564,7 +2564,7 @@ All learned from mxgmn/WaveFunctionCollapse and BorisTheBrave/DeBroglie
 other's side read backwards) is the usual one for kit pieces.
 ```
 
-## `engine/include/kke/WorldSigns.h`
+## `engine/include/khy/WorldSigns.h`
 
 ```text
 pragma once
@@ -2574,23 +2574,23 @@ Signs in the world (task 220): a title and a line of text that hang at a point i
 fade out with distance, so a player can read what a thing is ("Brick: 1900 kg/m3. Crumbles brick by brick.").
 Drawn with the players' UI (RmlUi, UiModule) in every build, in the style of the world buttons' prompt.
 
-  kke::WorldSigns signs;
+  khy::WorldSigns signs;
   uint32_t id = signs.add({ glm::vec3(0, 2.6f, -6), "Brick", "1900 kg/m3. Crumbles brick by brick." });
   signs.setText(id, "Broken!");
-  signs.show(*app.getModule<kke::UiModule>(), app.camera());   // every frame, in update()
+  signs.show(*app.getModule<khy::UiModule>(), app.camera());   // every frame, in update()
 
 In Lua: sign.add{pos, title, text, reach} -> id, sign.text(id, title, text), sign.move(id, pos), sign.remove(id),
 sign.count(). A script's signs go when it is reloaded.
-include "kke/ui/Element.h"
+include "khy/ui/Element.h"
 ```
 
-## `engine/include/kke/WorldStream.h`
+## `engine/include/khy/WorldStream.h`
 
 ```text
 Non-positive threshold or step falls back to the defaults (2000 and 1000).
 ```
 
-## `engine/include/kke/ai/BehaviorTree.h`
+## `engine/include/khy/ai/BehaviorTree.h`
 
 ```text
 Credit: the node set (sequence, selector or fallback, parallel, decorators, a blackboard, nodes
@@ -2600,7 +2600,7 @@ reactive variants' pre-emption is Unreal Engine's "observer aborts" (named in th
 Idea only, nothing copied.
 ```
 
-## `engine/include/kke/ai/Crowd.h`
+## `engine/include/khy/ai/Crowd.h`
 
 ```text
 Credit: DetourCrowd from Recast & Detour (Mikko Mononen, https://github.com/recastnavigation/recastnavigation,
@@ -2617,7 +2617,7 @@ The crowd keeps a pointer to the navmesh: rebuild the crowd when the
 mesh is rebuilt (obstacles on a dynamic mesh are fine).
 ```
 
-## `engine/include/kke/ai/Emotion.h`
+## `engine/include/khy/ai/Emotion.h`
 
 ```text
 Emotions for animals (docs/AI.md "Emotions and the day"): six feelings
@@ -2640,14 +2640,14 @@ creeps up and is gone as soon as the pack is back. Pure CPU, no clocks,
 deterministic (tests/test_ai.cpp "Emotions").
 ```
 
-## `engine/include/kke/ai/NavMesh.h`
+## `engine/include/khy/ai/NavMesh.h`
 
 ```text
 pragma once
 Learned from, uses as a library: Mononen, Recast and Detour (https://github.com/recastnavigation/recastnavigation, zlib).
 ```
 
-## `engine/include/kke/ai/Perception.h`
+## `engine/include/khy/ai/Perception.h`
 
 ```text
 pragma once
@@ -2657,7 +2657,7 @@ Learned from, written anew (nothing copied):
 - Not traced yet: the Metal Gear, Splinter Cell and The Last of Us talks this model is also said to follow.
 ```
 
-## `engine/include/kke/ai/Steering.h`
+## `engine/include/khy/ai/Steering.h`
 
 ```text
 Craig Reynolds' steering behaviours ("Steering Behaviors For Autonomous
@@ -2666,11 +2666,11 @@ the standard formulas, on the ground plane (y is up and ignored, so
 animals on hills steer the same as on the flat). Each behaviour returns a
 desired change of velocity (a steering force, in m/s^2 once scaled by
 maxAccel); blend() adds them with weights and truncates, the usual
-"weighted truncated sum". Pure maths, no world: kke::ai::AiWorld and
+"weighted truncated sum". Pure maths, no world: khy::ai::AiWorld and
 games call these. Unit-tested in tests/test_ai.cpp.
 ```
 
-## `engine/include/kke/ai/Utility.h`
+## `engine/include/khy/ai/Utility.h`
 
 ```text
 Utility AI: the decision layer. Every action an agent could take gets a
@@ -2690,7 +2690,7 @@ player (companions, platoons) are just actions that score 1 while the
 order stands. Unit-tested in tests/test_ai.cpp.
 ```
 
-## `engine/include/kke/modules/GameShellModule.h`
+## `engine/include/khy/modules/GameShellModule.h`
 
 ```text
 pragma once
@@ -2698,7 +2698,7 @@ Learned from (idea only, nothing copied): Godot's Theme (https://docs.godotengin
 and Unity's USS (https://docs.unity3d.com/Manual/UIE-USS.html): a game restyles an engine page with its own sheet.
 ```
 
-## `engine/include/kke/modules/LobbyModule.h`
+## `engine/include/khy/modules/LobbyModule.h`
 
 ```text
 pragma once
@@ -2706,7 +2706,7 @@ Learned from (idea only, nothing copied): Godot's Theme (https://docs.godotengin
 and Unity's USS (https://docs.unity3d.com/Manual/UIE-USS.html): a game restyles an engine page with its own sheet.
 ```
 
-## `engine/include/kke/modules/ModelModule.h`
+## `engine/include/khy/modules/ModelModule.h`
 
 ```text
 This copy's own base colour for one material, in place of the material's (sRGB; a texture still
@@ -2720,19 +2720,19 @@ and Godot's set_surface_override_material (https://docs.godotengine.org/en/stabl
 idea only.
 ```
 
-## `engine/include/kke/net/BitStream.h`
+## `engine/include/khy/net/BitStream.h`
 
 ```text
 pragma once
 Learned from, written anew (nothing copied): Fiedler, the `serialize` library (https://github.com/mas-bandwidth/serialize, BSD-3-Clause).
 ```
 
-## `engine/include/kke/net/EnetTransport.h`
+## `engine/include/khy/net/EnetTransport.h`
 
 ```text
 ITransport over ENet (MIT, http://enet.bespin.org): reliable ordered and
 unreliable sequenced channels over one UDP socket, with RTT and loss
-measurement and its own keep-alive/timeout. Built when KKE_ENABLE_NET is
+measurement and its own keep-alive/timeout. Built when KHY_ENABLE_NET is
 on (the default).
 
 LAN discovery rides on the same socket: a searcher sends a small query
@@ -2745,7 +2745,7 @@ so all of them answer.
 
 VPNs need no setup either (docs/NETWORKING.md "Finding games"): a
 tunnel such as WireGuard carries no broadcast, so a search also asks
-every address of each tunnel network (kke/net/LocalNetworks.h), a few
+every address of each tunnel network (khy/net/LocalNetworks.h), a few
 hundred tiny datagrams spread over the next frames. A host's firewall
 may drop those questions (Windows puts a WireGuard tunnel on the Public
 profile), so a host also announces itself to every tunnel address now
@@ -2754,11 +2754,11 @@ that range, the announcements reach it, and each side has sent to the
 other first: both firewalls let the answer and the join through, the
 same way hole punching gets through a NAT.
 
-Join codes (kke/net/Relay.h) ride on the same socket too: relay
+Join codes (khy/net/Relay.h) ride on the same socket too: relay
 datagrams (sendRaw, onRaw) share the NAT mapping players connect through.
 ```
 
-## `engine/include/kke/net/Transport.h`
+## `engine/include/khy/net/Transport.h`
 
 ```text
 What moves bytes between game instances, behind one small interface so
@@ -2780,7 +2780,7 @@ Two channels, the pair every action game needs:
               a late one is useless, the next one supersedes it)
 ```
 
-## `engine/include/kke/storage/SqliteStore.h`
+## `engine/include/khy/storage/SqliteStore.h`
 
 ```text
 The built-in store: one SQLite file (public domain, https://sqlite.org),
@@ -2789,7 +2789,7 @@ cut loses at most the last moments, never the file; readers don't
 block the writer.
 ```
 
-## `engine/include/kke/storage/ValkeyStore.h`
+## `engine/include/khy/storage/ValkeyStore.h`
 
 ```text
 A store on a Valkey server (BSD, https://valkey.io; Redis speaks the same
@@ -2798,15 +2798,15 @@ online where, match queues, counters. Client: hiredis (BSD).
 
   valkey://[:password@]host[:port][/db]      (redis://... works too)
 
-Layout: each collection is a hash (kke:v:<collection>, key -> value)
-plus a sorted set of its keys (kke:k:<collection>) for listing in key
+Layout: each collection is a hash (khy:v:<collection>, key -> value)
+plus a sorted set of its keys (khy:k:<collection>) for listing in key
 order. A transaction's writes are held back and sent as one MULTI/EXEC
 when it succeeds, so they land together or not at all; reads inside it
 see its own writes. It does not lock what it read against other
 servers (use a counter, which is atomic on the server, for that).
 ```
 
-## `engine/include/kke/ui/Element.h`
+## `engine/include/khy/ui/Element.h`
 
 ```text
 pragma once
@@ -2814,12 +2814,12 @@ Learned from (idea only, nothing copied): Godot's Theme (https://docs.godotengin
 and Unity's USS (https://docs.unity3d.com/Manual/UIE-USS.html): a game restyles an engine page with its own sheet.
 ```
 
-## `engine/include/kke/voice/VoiceCodec.h`
+## `engine/include/khy/voice/VoiceCodec.h`
 
 ```text
 Opus (BSD, https://opus-codec.org), the codec for voice chat: 48 kHz
 mono, 20 ms frames (960 samples), with in-band forward error correction
-so one lost packet is rebuilt from the next. Built with KKE_ENABLE_VOICE.
+so one lost packet is rebuilt from the next. Built with KHY_ENABLE_VOICE.
 ```
 
 ## `engine/shaders/anime.frag`
@@ -2829,7 +2829,7 @@ version 450
 extension GL_GOOGLE_include_directive : require
 Credit: idea only (a material specification, no code taken): MToon, the toon material of VRM (VRM Consortium,
 from Dwango's MToon). We changed it towards a gacha look (docs/ANIME.md): a face lit as one shape, an angel ring.
-kke::AnimeRenderer: MToon (VRM's toon material) pushed towards the
+khy::AnimeRenderer: MToon (VRM's toon material) pushed towards the
 gacha look (docs/ANIME.md). Light is a lit and a shade colour split at
 a crisp line; the face is lit as one smooth shape; the hair carries an
 angel ring; a rim of light on the silhouette; MToon's matcap and
@@ -2839,14 +2839,14 @@ emission on top. The sun (light 0) and its shadow, the sky's light.
 ## `engine/shaders/camera_cutout.glsl`
 
 ```text
-ifndef KKE_CAMERA_CUTOUT_GLSL
-define KKE_CAMERA_CUTOUT_GLSL
+ifndef KHY_CAMERA_CUTOUT_GLSL
+define KHY_CAMERA_CUTOUT_GLSL
 The camera's see-through (Kees 2026-11-25 23:21: the camera never moves on its own, "make the wall invisible or
 draw a circle around the player"; 2026-11-26: "restore 80% of the visibility", and only what is between the
-camera and the player, never anything else). Off unless a game turns it on (kke::CameraRig::Settings::seeThrough,
+camera and the player, never anything else). Off unless a game turns it on (khy::CameraRig::Settings::seeThrough,
 Lua player.seeThrough): lighting.cutout.w is then 0 and nothing is cut.
 
-Hidden: what is on one of the see-through's layers (kke::Lighting::seeThroughLayers; the draw says so:
+Hidden: what is on one of the see-through's layers (khy::Lighting::seeThroughLayers; the draw says so:
 model_main.glsl, cube.frag, glow.frag) and nearer the camera than the player along the view, from the player's shins
 up. Inside a circle round the player on the screen that covers lighting.cutoutView.x of the screen (at least
 lighting.cutout.w m wide at the player) it is gone; outside it, it is lighting.cutoutView.y see-through (0.5: the
@@ -2876,7 +2876,7 @@ A surface with less cover than this is left out of the opaque pass and blended i
 version 450
 extension GL_GOOGLE_include_directive : require
 Fabric: what makes silk look like silk and denim like denim. Drawn with
-cube.vert by kke::DynamicMeshRenderer::drawCloth (kke/Cloth.h Fabric).
+cube.vert by khy::DynamicMeshRenderer::drawCloth (khy/Cloth.h Fabric).
  - Two-sided: the back of a flag is lit as its own side.
  - Weave: the threads, from the UVs (metres) x weaveScale: plain weave,
    twill (denim's diagonal ribs), satin (long glossy floats), knit
@@ -2898,7 +2898,7 @@ version 450
 Learned from, written anew (nothing copied): Jimenez 2014, "Next Generation Post Processing in Call of Duty: Advanced Warfare"
 (SIGGRAPH 2014, Advances in Real-Time Rendering in Games): interleaved gradient noise.
 extension GL_GOOGLE_include_directive : require
-The volumetric clouds at half resolution (kke::CloudPass): each texel marches the view ray
+The volumetric clouds at half resolution (khy::CloudPass): each texel marches the view ray
 through the 2x2 pixels it stands for (clouds_volume.glsl), starting a different fraction of
 a step in each frame, and keeps cloudImage.w of what the last frames found along the same
 direction (the clouds are kilometres off: a direction is enough to find them again after
@@ -2933,9 +2933,9 @@ three constants. Idea only, nothing copied.
 ## `engine/shaders/effect_flame.glsl`
 
 ```text
-ifndef KKE_EFFECT_FLAME_GLSL
-define KKE_EFFECT_FLAME_GLSL
-Task 203: one tongue of flame (kke::ParticleEffects, a glow with Particle::flame), shared by
+ifndef KHY_EFFECT_FLAME_GLSL
+define KHY_EFFECT_FLAME_GLSL
+Task 203: one tongue of flame (khy::ParticleEffects, a glow with Particle::flame), shared by
 effect_glow.frag (its light) and effect_haze.frag (the air it heats). Procedural, no texture:
 a teardrop whose outline is torn by two octaves of value noise scrolling up through it, so
 each tongue flickers and licks upward on its own. Learned from (reimplemented, nothing copied):
@@ -2958,9 +2958,9 @@ x = phase (seconds of flicker so far, from the particle's seed and age), y = how
 ```text
 version 450
 extension GL_GOOGLE_include_directive : require
-Task 203: heat haze over a flame (kke::ParticleEffects::FlameLook::haze). Drawn before the
+Task 203: heat haze over a flame (khy::ParticleEffects::FlameLook::haze). Drawn before the
 flames, on a card over each tongue (effect_quad.glsl's flame card, made taller and wider), it
-shows the scene behind (kke::BehindPass, lighting_ubo.glsl behindImage) a few pixels off, pushed
+shows the scene behind (khy::BehindPass, lighting_ubo.glsl behindImage) a few pixels off, pushed
 about by the same rising noise as the flame, strongest just above it and gone at the card's rim.
 Screen-space refraction by a noise offset: the usual way heat shimmer is drawn (e.g. GPU Gems 2,
 ch. 19, "Generic Refraction Simulation", Tiago Sousa; reimplemented here). Nothing is drawn where
@@ -3035,7 +3035,7 @@ Roots are darker (light reaches them through the rest of the hair).
 
 ```text
 version 450
-PF7 (GPU occlusion, kke::HiZOcclusion): the depth pyramid gpu_cull.comp tests copies against. Level 0 is
+PF7 (GPU occlusion, khy::HiZOcclusion): the depth pyramid gpu_cull.comp tests copies against. Level 0 is
 the occluders' depth as it is; each level after it holds the farthest depth of the 2x2 texels under it
 (3 when the level above has an odd width or height, on its last row or column), so a box whose nearest
 point is behind a texel's value is behind everything that texel covers.
@@ -3048,24 +3048,24 @@ two-phase use for GPU culling as described by Haar and Aaltonen, "GPU-Driven Ren
 ## `engine/shaders/lighting_ubo.glsl`
 
 ```text
-Volumetric clouds (kke::SkyLife::cloudVolume > 0, cloudLayer.w): the same layer as
+Volumetric clouds (khy::SkyLife::cloudVolume > 0, cloudLayer.w): the same layer as
 a real 3D volume, ray-marched by sky.frag. The density is Andrew Schneider's
 (GPU Pro 7, "Real-time volumetric cloudscapes", Guerrilla's Nubis) as written by
 diharaw/volumetric-clouds (MIT, Dihara Wijetunga; src/shader/clouds_fs.glsl
 sample_cloud_density): low-frequency Perlin-Worley dilated by Worley FBM for the
 heaps, cut back by the coverage, then eroded by high-frequency Worley, wispy at
-the base and billowy on top. kke::CloudNoise makes both textures. Ours: the
+the base and billowy on top. khy::CloudNoise makes both textures. Ours: the
 coverage map is a slow slice of the shape noise, the tops lean with the wind,
 the shapes boil upwards as cloudLife.x moves on, storms build tall towers.
-Not on the GL tier (KKE_GL_TIER: two more texture units than GLES 3.0's 16 allow, and
+Not on the GL tier (KHY_GL_TIER: two more texture units than GLES 3.0's 16 allow, and
 the noise is made for Vulkan only): there the clouds stay the flat layer.
-ifndef KKE_GL_TIER
+ifndef KHY_GL_TIER
 ```
 
 ## `engine/shaders/motion_blur.glsl`
 
 ```text
-Motion blur from the camera's movement (ENG-F10 part 4, kke::MotionBlurPass;
+Motion blur from the camera's movement (ENG-F10 part 4, khy::MotionBlurPass;
 the CPU copy and the tests' reference is engine/src/MotionBlur.cpp). Each
 pixel's motion comes from its depth and last frame's camera; the light is
 gathered along it, each sample weighed by depth (McGuire et al. 2012).
@@ -3081,7 +3081,7 @@ Interleaved gradient noise (Jimenez 2014) shifts the samples per pixel and frame
 ```text
 version 450
 extension GL_GOOGLE_include_directive : require
-kke::MpmWater on the GPU, pass 1 of 4 a substep, the fast way: particles
+khy::MpmWater on the GPU, pass 1 of 4 a substep, the fast way: particles
 -> grid through shared memory. The particles are sorted by grid block
 once a step (mpm_sort_*.comp), so the kChunk particles a workgroup takes
 in a row sit in one or two blocks. They add their shares to a tile of
@@ -3102,7 +3102,7 @@ the last bit.
 ```text
 version 450
 extension GL_GOOGLE_include_directive : require
-kke::MpmWater on the GPU, sorting step 1 of 3 (once a step, before the
+khy::MpmWater on the GPU, sorting step 1 of 3 (once a step, before the
 substeps): how many particles each grid block holds. One thread a
 particle. The sort is a counting sort (Satish, Harris and Garland,
 "Designing Efficient Sorting Algorithms for Manycore GPUs", 2009):
@@ -3132,7 +3132,7 @@ Analytic Gerstner normal (GPU Gems 1, ch. 1).
 ```text
 version 460
 extension GL_GOOGLE_include_directive : require
-The path-traced reference view (task 68b, kke/PathTrace.h, docs/PATH_TRACE.md): one path per pixel per frame through
+The path-traced reference view (task 68b, khy/PathTrace.h, docs/PATH_TRACE.md): one path per pixel per frame through
 the frame's ray scene (classic: the full meshes), added to the running sum in `accum`; the average is written over the
 scene's light before the tone map. Lambert surfaces only, lit the way the real-time shaders light them
 (albedo x sky + albedo / pi x sun x cos, engine/shaders/pbr_common.glsl), so the two pictures compare one to one.
@@ -3150,20 +3150,20 @@ microfacet normals are concentrated around the halfway vector.
 Concentrated (small denominator growth) for low roughness -> a
 tight, bright highlight; spread out for high roughness -> a broad,
 dim one. Standard formulation, e.g. https://learnopengl.com/PBR/Theory
-Toon light (kke::Lighting::Toon): a light's share on a surface (its angle times its shadow, 0..1) in flat bands
+Toon light (khy::Lighting::Toon): a light's share on a surface (its angle times its shadow, 0..1) in flat bands
 with soft edges, for the kinds of draw it is on for. A shader says its kind before including this file
-(KKE_TOON_KIND 1 terrain, 2 boxes and breakables; everything else 4).
-ifndef KKE_TOON_KIND
-define KKE_TOON_KIND 4
+(KHY_TOON_KIND 1 terrain, 2 boxes and breakables; everything else 4).
+ifndef KHY_TOON_KIND
+define KHY_TOON_KIND 4
 endif
 ```
 
 ```text
-Ambient: light from the sky (kke::Sky::lightsScene). Diffuse from its
-spherical harmonics (kke::SkySH), so a surface facing up takes the sky's
+Ambient: light from the sky (khy::Sky::lightsScene). Diffuse from its
+spherical harmonics (khy::SkySH), so a surface facing up takes the sky's
 blue and one facing down the ground's bounce; with no sky it is the flat
 Lighting::ambientColor exactly. Specular from the prefiltered sky
-(kke::EnvMap) along the reflection, weighted by the environment BRDF:
+(khy::EnvMap) along the reflection, weighted by the environment BRDF:
 metals and glancing angles mirror the sky, and what is reflected is
 not also scattered (the split sum, Karis 2013).
 With screen-space GI (ENG-F01) the sky is shaded by what hides it and
@@ -3182,7 +3182,7 @@ copied; ours is a plain fixed-step march, not their DDA march.
 ## `engine/shaders/sky.frag`
 
 ```text
-The cloud layer (ENG-F81, kke::WeatherLook; kke::cloudDensity; cloudNoise in
+The cloud layer (ENG-F81, khy::WeatherLook; khy::cloudDensity; cloudNoise in
 lighting_ubo.glsl). Lit by lights[0], the sun by day and the moon by night,
 with the participating-media model of Wicked Engine's volumetric clouds
 (MIT, Turánszki János; shaders/volumetricCloud_renderCS.hlsl): a dual-lobe
@@ -3210,7 +3210,7 @@ The history between pixels by a Catmull-Rom curve, in five bilinear taps
 ## `engine/shaders/terrain_layers.glsl`
 
 ```text
-The textured terrain's layers (ENG-F76, kke::TerrainLook), after Terrain3D
+The textured terrain's layers (ENG-F76, khy::TerrainLook), after Terrain3D
 (MIT): a control map holds each sample's four layer weights; every pixel
 looks up its weights there, samples each layer's texture where it shows,
 and blends them by height (the textures' alpha) so stones and tufts stand
@@ -3222,7 +3222,7 @@ repeating texture makes.
 Shared by terrain.frag (every pixel, every frame), terrain_vt_bake.frag
 (once per virtual texture page, ENG-F09) and terrain_vt.frag (its steep
 ground). The includer declares controlMap, layer0..3 and a push block `pc`
-that starts like kke::TerrainLook's TerrainPush:
+that starts like khy::TerrainLook's TerrainPush:
   vec4 area;    corner x, corner z, size in metres, samples per side
   vec4 scale;   metres per repeat, per layer
   vec4 tint[4]; rgb: multiplies the texture; w: roughness
@@ -3235,12 +3235,12 @@ that starts like kke::TerrainLook's TerrainPush:
 Learned from, written anew (nothing copied):
 - Narkowicz 2016, "ACES Filmic Tone Mapping Curve" (https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/, published as a formula, no licence stated).
 - Reinhard, Stark, Shirley, Ferwerda 2002, "Photographic Tone Reproduction for Digital Images" (SIGGRAPH 2002).
-ifndef KKE_TONEMAP_GLSL
-define KKE_TONEMAP_GLSL
+ifndef KHY_TONEMAP_GLSL
+define KHY_TONEMAP_GLSL
 Tone mapping: scene light (unbounded, linear) -> displayable 0..1
 (linear; the sRGB swapchain encodes it). Shared by every lit shader so
 they can't drift apart. The operator and exposure come from the lighting
-UBO's toneParams (kke::Lighting::toneMapper / exposure):
+UBO's toneParams (khy::Lighting::toneMapper / exposure):
   0 = AgX (default): hue-preserving, highlights desaturate towards white
       the way film and eyes do, instead of skewing (bright red going
       orange, blue going purple).
@@ -3262,7 +3262,7 @@ Mapping Curve", 2016), credited in docs/DEPENDENCIES.md.
 Learned from, written anew (nothing copied): Schlick 1994, "An Inexpensive BRDF Model for Physically-based Rendering"
 (Computer Graphics Forum 13(3), Eurographics 1994): the Fresnel approximation.
 Shared by translucent_absorb.frag and translucent_light.frag (see
-kke::DynamicMeshRenderer::drawTranslucent). #include after
+khy::DynamicMeshRenderer::drawTranslucent). #include after
 pbr_common.glsl. Per vertex: color = tint (sRGB), uv.x = density,
 uv.y = milkiness.
 
@@ -3278,7 +3278,7 @@ each colour gets through: transmittance = tint ^ (density * path).
 ```text
 Credit: AMD FidelityFX Super Resolution 1 (EASU and RCAS), https://github.com/GPUOpen-Effects/FidelityFX-FSR
 (MIT). Written from the published algorithm, not copied from its source; we mirror the tap weight on the CPU
-(kke::fsrEasuWeight) and sharpen from the source texels in one pass.
+(khy::fsrEasuWeight) and sharpen from the source texels in one pass.
 ENG-F14: FSR 1-style spatial upscaling inside the tone-map pass
 (engine/shaders/tonemap_post.frag), used when the scene is drawn at a render
 scale below 1. Written from AMD's published FSR 1 algorithm (EASU:
@@ -3288,7 +3288,7 @@ the HDR scene light through a reversible tone map (c / (1 + luma)), so
 bright pixels don't ring; the result goes on through the normal curve.
 The sharpening uses the source texels around the pixel (one pass, no
 extra full-resolution image), where AMD's RCAS reads the upscaled
-image: the same lobe, a little softer. kke::fsrEasuWeight is the CPU
+image: the same lobe, a little softer. khy::fsrEasuWeight is the CPU
 mirror of the tap weight (tests). #include after the uScene sampler.
 ```
 
@@ -3298,11 +3298,11 @@ mirror of the tap weight (tests). #include after the uScene sampler.
 version 450
 Learned from, written anew (nothing copied): Hillaire 2015, "Physically Based and Unified Volumetric Rendering in Frostbite"
 (SIGGRAPH 2015, Advances in Real-Time Rendering in Games): the energy-conserving integration along a view ray.
-Volumetric fog, step 2 of 2 (ENG-F03, kke::VolumetricFogPass): each column
+Volumetric fog, step 2 of 2 (ENG-F03, khy::VolumetricFogPass): each column
 of cells from the camera outwards, Hillaire's energy-conserving step: the
 light scattered towards the camera up to each slice's far edge (rgb) and
 how much of what lies behind gets through (a). The CPU copy is
-kke::integrateFogColumn. Lit shaders read the result (lighting_ubo.glsl fogAlong).
+khy::integrateFogColumn. Lit shaders read the result (lighting_ubo.glsl fogAlong).
 ```
 
 ## `engine/shaders/vt_pack_bc3.comp`
@@ -3310,7 +3310,7 @@ kke::integrateFogColumn. Lit shaders read the result (lighting_ubo.glsl fogAlong
 ```text
 version 450
 Packs freshly made virtual texture pages into BC3 blocks (ENG-F09,
-kke::VirtualTexture with compressed pages): BC1 for the colour, BC4 for the
+khy::VirtualTexture with compressed pages): BC1 for the colour, BC4 for the
 roughness in alpha. The fast bounding-box encoder of J.M.P. van Waveren's
 "Real-Time DXT Compression" (id Software, 2006): the box corners, pulled in by
 a sixteenth of the box, are the end points, and each texel takes the nearest
@@ -3319,7 +3319,7 @@ sRGB ones the bake wrote, which is what a BC3 sRGB atlas decodes.
 
 One thread per 4x4 block, one workgroup z per page. The page's slot in the
 scratch target is (z % side, z / side); its blocks land in the same place of
-`blocks` (RGBA32UI, one texel per block), which kke::VirtualTexture copies
+`blocks` (RGBA32UI, one texel per block), which khy::VirtualTexture copies
 into the atlas.
 ```
 
@@ -3337,16 +3337,16 @@ Clip edits kept beside a model file: trims, bone fixes and the events placed on 
 Events learned from (ideas only, no code copied): Unity's Animation Events
 (https://docs.unity3d.com/Manual/script-AnimationWindowEvent.html) and Godot's method tracks on an Animation
 (https://docs.godotengine.org/en/stable/tutorials/animation/animation_track_types.html).
-include "kke/Isolation.h"
-include "kke/AnimEdits.h"
+include "khy/Isolation.h"
+include "khy/AnimEdits.h"
 ```
 
 ## `engine/src/AnimRig.cpp`
 
 ```text
 Credit: original (two-bone IK is the law of cosines on two limb lengths; no source needed).
-include "kke/AnimRig.h"
-include "kke/Index.h"
+include "khy/AnimRig.h"
+include "khy/Index.h"
 ```
 
 ## `engine/src/Bloom.cpp`
@@ -3355,15 +3355,15 @@ include "kke/Index.h"
 Learned from, written anew (nothing copied):
 - Jimenez 2014, "Next Generation Post Processing in Call of Duty: Advanced Warfare" (SIGGRAPH 2014, Advances in Real-Time
   Rendering in Games): the 13-tap downsample and the Karis average (weights 1 / (1 + luma)) against fireflies; the tent upsample.
-include "kke/Bloom.h"
+include "khy/Bloom.h"
 ```
 
 ## `engine/src/BodyShape.cpp`
 
 ```text
 Learned from (textbook): Ericson 2005, "Real-Time Collision Detection" (Morgan Kaufmann), 5.1.9: closest points of two segments. Idea only, no code taken.
-include "kke/BodyShape.h"
-include "kke/Steps.h"
+include "khy/BodyShape.h"
+include "khy/Steps.h"
 ```
 
 ## `engine/src/CameraRig.cpp`
@@ -3372,7 +3372,7 @@ include "kke/Steps.h"
 Learned from (textbook formula): Rodrigues 1840, "Des lois geometriques qui regissent les deplacements d'un systeme solide
 dans l'espace" (J. Math. Pures Appl. 5): turning a vector about a unit axis. Idea only, no code taken;
 https://en.wikipedia.org/wiki/Rodrigues%27_rotation_formula
-include "kke/CameraRig.h"
+include "khy/CameraRig.h"
 ```
 
 ## `engine/src/ClimbWall.cpp`
@@ -3383,8 +3383,8 @@ Marsaglia's xorshift generators, scrambled", ACM TOMS, arXiv:1402.6246: shifts 1
 the multiplier 0x2545F4914F6CDD1D). The route finder is a plain breadth-first search over the
 holds within reach (textbook; the code is original). The constants of hash3 below are of
 unrecorded origin.
-include "kke/ClimbWall.h"
-include "kke/Steps.h"
+include "khy/ClimbWall.h"
+include "khy/Steps.h"
 ```
 
 ## `engine/src/ColorLut.cpp`
@@ -3396,10 +3396,10 @@ The tetrahedron of the cell's six that holds f (Kasson et al. 1995), by the orde
 ## `engine/src/Csg.cpp`
 
 ```text
-Solids joined and cut with BSP trees (kke/Csg.h): Thibault and Naylor 1987, in the compact form of Evan Wallace's
+Solids joined and cut with BSP trees (khy/Csg.h): Thibault and Naylor 1987, in the compact form of Evan Wallace's
 csg.js (MIT). Every operation is built from two steps: clip one solid's faces to the inside or outside of the other,
 and turn a solid inside out.
-include "kke/Csg.h"
+include "khy/Csg.h"
 ```
 
 ## `engine/src/Dents.cpp`
@@ -3461,7 +3461,7 @@ tip about 20 (AAOS, "Joint Motion: Method of Measuring and Recording", 1965). A 
 
 ```text
 Learned from, written anew (nothing copied): Ericson 2005, "Real-Time Collision Detection" (Morgan Kaufmann), 5.1.9, closest points of two segments.
-include "kke/FloatingBodies.h"
+include "khy/FloatingBodies.h"
 ```
 
 ## `engine/src/FractureModes.cpp`
@@ -3477,14 +3477,14 @@ inverse subspace iteration with deterministic starts.
 Learned from, written anew (nothing copied):
 - Bowyer 1981, "Computing Dirichlet tessellations" (The Computer Journal 24(2)) and Watson 1981, "Computing the n-dimensional
   Delaunay tessellation with application to Voronoi polytopes" (The Computer Journal 24(2)): the incremental Delaunay triangulation.
-include "kke/Garment.h"
-include "kke/Steps.h"
+include "khy/Garment.h"
+include "khy/Steps.h"
 ```
 
 ## `engine/src/GenDungeon.cpp`
 
 ```text
-The engine's own world generators (kke/Gen.h, docs/WORLD_GENERATORS.md, task 170):
+The engine's own world generators (khy/Gen.h, docs/WORLD_GENERATORS.md, task 170):
 
 "dungeon": rooms and corridors with a graph. Rooms are dropped on the grid without touching
   (rejection sampling), joined by a minimum spanning tree over their middles (Prim) plus a few
@@ -3501,7 +3501,7 @@ The engine's own world generators (kke/Gen.h, docs/WORLD_GENERATORS.md, task 170
 Both write the same glyph grid ('#' rock, '.' room floor, ',' corridor, '+' doorway) and share
 dress(): POLYGON_Dungeon pieces on it (floor tiles, walls on every side that faces rock,
 torches, chests), one collider per run of wall cells, markers for a game or a theme to use.
-The pieces come from the pack's kit tags (kke/Kit.h, task 171): a floor is "the plainest
+The pieces come from the pack's kit tags (khy/Kit.h, task 171): a floor is "the plainest
 floor", a locked door "a door with bars", a torch "a torch that is not hand-held". The grid's
 cell is the kit's module (the plainest wall's width: 5 m in POLYGON_Dungeon), and a measured
 piece that is not one cell wide is scaled to it, so walls neither overlap nor leave gaps.
@@ -3548,16 +3548,16 @@ drawn hair to several guides the same way).
 ```text
 Learned from (textbook): Dijkstra 1959, "A note on two problems in connexion with graphs" (Numerische Mathematik 1):
 the way through open portals that loses least. Idea only, no code taken.
-Hearing for enemies (task 210): kke/Hearing.h.
+Hearing for enemies (task 210): khy/Hearing.h.
 ```
 
 ## `engine/src/ImpactFracture.cpp`
 
 ```text
-Pieces cut where an object is hit (kke/ImpactFracture.h, task 144).
+Pieces cut where an object is hit (khy/ImpactFracture.h, task 144).
 Learned from Müller et al. 2013 and Hahn and Wojtan 2016 (see the
 header); written anew.
-include "kke/ImpactFracture.h"
+include "khy/ImpactFracture.h"
 ```
 
 ```text
@@ -3580,8 +3580,8 @@ E* = [(1 - nu1^2) / E1 + (1 - nu2^2) / E2]^-1, t = 2.87 (m^2 / (E*^2 R v))^(1/5)
 Learned from, written anew (nothing copied):
 - Holden 2021, "Spring-It-On: The Game Developer's Spring-Roll-Call" (https://theorangeduck.com/page/spring-roll-call):
   the critically damped spring in its half-life form.
-- Bollo 2018, "Inertialization: High-Performance Animation Transitions in Gears of War" (GDC 2018): see kke/Inertialization.h.
-include "kke/Inertialization.h"
+- Bollo 2018, "Inertialization: High-Performance Animation Transitions in Gears of War" (GDC 2018): see khy/Inertialization.h.
+include "khy/Inertialization.h"
 ```
 
 ## `engine/src/JsonForm.cpp`
@@ -3589,8 +3589,8 @@ include "kke/Inertialization.h"
 ```text
 A JSON file as a form: a small reader that keeps where each value sits in
 the text, so the editor can change one number without rewriting the file
-(kke/JsonForm.h). Grammar after RFC 8259 (https://www.rfc-editor.org/rfc/rfc8259).
-include "kke/JsonForm.h"
+(khy/JsonForm.h). Grammar after RFC 8259 (https://www.rfc-editor.org/rfc/rfc8259).
+include "khy/JsonForm.h"
 ```
 
 ## `engine/src/Level.cpp`
@@ -3604,7 +3604,7 @@ Learned from: Fowler, Noll, Vo, the FNV-1a hash (http://www.isthe.com/chongo/tec
 ```text
 Learned from (textbook): Bayer 1973, "An optimum method for two-level rendition of continuous-tone pictures"
 (IEEE International Conference on Communications 1973): the ordered-dither matrix. Idea only, no code taken.
-include "kke/LodChain.h"
+include "khy/LodChain.h"
 ```
 
 ## `engine/src/Mantle.cpp`
@@ -3612,9 +3612,9 @@ include "kke/LodChain.h"
 ```text
 ALS-style mantling. The motion (MantleMotion) follows ALS-Community's
 UALSMantleComponent::MantleStart / MantleUpdate (MIT, copyright 2020
-Doğa Can Yanıkoğlu & LongmireLocomotion); see kke/Mantle.h.
-include "kke/Mantle.h"
-include "kke/Index.h"
+Doğa Can Yanıkoğlu & LongmireLocomotion); see khy/Mantle.h.
+include "khy/Mantle.h"
+include "khy/Index.h"
 ```
 
 ## `engine/src/MeltVolume.cpp`
@@ -3656,7 +3656,7 @@ same with its sorted entry arrays.
 ```text
 Credit: original (two-bone IK is the law of cosines on two limb lengths; no source needed).
 include <glm/gtc/constants.hpp>
-include "kke/PoweredRagdoll.h"
+include "khy/PoweredRagdoll.h"
 ```
 
 ## `engine/src/ProceduralAnim.cpp`
@@ -3665,7 +3665,7 @@ include "kke/PoweredRagdoll.h"
 Learned from, written anew (nothing copied):
 - Aristidou, Lasenby 2011, "FABRIK: A fast, iterative solver for the Inverse Kinematics problem"
   (Graphical Models 73(5)).
-include "kke/ProceduralAnim.h"
+include "khy/ProceduralAnim.h"
 ```
 
 ## `engine/src/Process.cpp`
@@ -3684,7 +3684,7 @@ The same list with when each was opened (seconds since 1970; 0 for an entry writ
 
 ```text
 Credit: original (reading what a prop is made of from the words the art packs name it with).
-include "kke/PropMaterials.h"
+include "khy/PropMaterials.h"
 ```
 
 ## `engine/src/RigidBreakablesFracture.cpp`
@@ -3692,10 +3692,10 @@ include "kke/PropMaterials.h"
 ```text
 Real fracture for RigidBreakables (Options::fracture, task 144): the
 pieces round a hit are cut with a pattern placed on the hit
-(kke/ImpactFracture.h; Müller et al. 2013), sized by the hit (Hahn and
+(khy/ImpactFracture.h; Müller et al. 2013), sized by the hit (Hahn and
 Wojtan 2016), and bonded where they touch.
-include "kke/RigidBreakables.h"
-include "kke/Profiler.h"
+include "khy/RigidBreakables.h"
+include "khy/Profiler.h"
 ```
 
 ```text
@@ -3715,7 +3715,7 @@ stretched side) give it.
 ```text
 Learned from (textbook): Peterson, Brown 1961, "Cyclic Codes for Error Detection" (Proceedings of the IRE 49(1)): the
 CRC-32 checksum (the IEEE 802.3 polynomial). Idea only, no code taken.
-include "kke/SaveSlots.h"
+include "khy/SaveSlots.h"
 ```
 
 ## `engine/src/ScriptTwoDProject.cpp`
@@ -3725,8 +3725,8 @@ Project tilemaps: the atlases and tilemaps a person makes in the editor's 2D pan
 beside the scripts and made again by every run of the game. docs/TWO_D.md "Project tilemaps".
 Credit: original (the data shape follows the editor's own tilemap_edits.json, ScriptTwoD.cpp).
 include "AssetImage.h"
-include "kke/Isolation.h"
-include "kke/ScriptTwoD.h"
+include "khy/Isolation.h"
+include "khy/ScriptTwoD.h"
 ```
 
 ## `engine/src/SettingsReference.cpp`
@@ -3735,13 +3735,13 @@ include "kke/ScriptTwoD.h"
 docs/SETTINGS_REFERENCE.md, written from the settings catalog itself (G149, Kees 2026-11-28: every setting, how to
 turn it on in code, its parameters, the GPU and CPU it needs, like the Unity, Godot and Unreal pages). Generated, so
 it can't drift: tests/test_settings_catalog.cpp fails when the page and the catalog differ
-(KKE_UPDATE_DOCS=1 writes it anew).
+(KHY_UPDATE_DOCS=1 writes it anew).
 
 Credit (idea only, nothing copied): Godot writes its class reference from the engine itself (--doctool,
 https://docs.godotengine.org/en/stable/contributing/documentation/updating_the_class_reference.html); one entry per
 setting with its default and range follows Godot's ProjectSettings page and Unity's Quality settings manual
 (https://docs.unity3d.com/Manual/class-QualitySettings.html).
-include "kke/SettingsCatalog.h"
+include "khy/SettingsCatalog.h"
 ```
 
 ## `engine/src/ShellTets.cpp`
@@ -3761,7 +3761,7 @@ squaring the disc", 2014): smooth, keeps the grid's orientation.
 ## `engine/src/SoftwareBvh.cpp`
 
 ```text
-tinybvh (MIT, third_party/tinybvh/KKE_VENDORED.md): scalar, single-threaded,
+tinybvh (MIT, third_party/tinybvh/KHY_VENDORED.md): scalar, single-threaded,
 float only, so the same build runs on every CPU we ship to. This is the
 one file that compiles its implementation.
 define TINYBVH_IMPLEMENTATION
@@ -3796,15 +3796,15 @@ Learned from Pfaff, Narain, de Joya and O'Brien 2014, "Adaptive Tearing and Crac
 Learned from, written anew (nothing copied):
 - Perlin 2002, "Improving Noise" (SIGGRAPH 2002): the improved fade curve and gradient noise.
 - Worley 1996, "A Cellular Texture Basis Function" (SIGGRAPH 1996): cell (Worley) noise.
-include "kke/Terrain.h"
+include "khy/Terrain.h"
 include "AssetImage.h"
-include "kke/Isolation.h"
+include "khy/Isolation.h"
 ```
 
 ## `engine/src/TerrainLook.h`
 
 ```text
-How a kke::Terrain looks up close, after Terrain3D (MIT): a control map
+How a khy::Terrain looks up close, after Terrain3D (MIT): a control map
 texture with every sample's four layer weights (Terrain::controlMap),
 and one colour texture per layer, blended per pixel by terrain.frag
 with height blending, triplanar sides on steep ground and detiling.
@@ -3826,21 +3826,21 @@ RFC 1952: a 10-byte header, optional fields, then raw deflate.
 Credit: original (turns about the body's axes applied in each bone's parent frame; no source needed).
 The two-handed tool's body moves and hand targets, shared by every game (Kees 2026-11-25: one shared
 sledgehammer animation set); moved here from games/kreative_destruction/animation/PlayerBody.cpp.
-include "kke/TwoHandBody.h"
-include "kke/AnimRig.h"
+include "khy/TwoHandBody.h"
+include "khy/AnimRig.h"
 ```
 
 ## `engine/src/VehicleModel.cpp`
 
 ```text
 Credit: original (finding a vehicle's wheels by the part names the art packs use).
-include "kke/VehicleModel.h"
+include "khy/VehicleModel.h"
 ```
 
 ## `engine/src/VoxelField.cpp`
 
 ```text
-VoxelField (kke/VoxelField.h, docs/VOXELS.md, task 164): the samples, the
+VoxelField (khy/VoxelField.h, docs/VOXELS.md, task 164): the samples, the
 recipe that fills them, and the edits that change them.
 
 The recipe follows Geiss, "Generating Complex Procedural Terrains Using the
@@ -3849,33 +3849,33 @@ noise octaves, so one 3D noise term turns slopes into ledges and
 overhangs. Tunnels are the places where two independent noise fields are
 both near zero (the zero sets of two smooth fields cross along curves).
 Learned from those ideas and reimplemented here; no code copied.
-include "kke/VoxelField.h"
-include "kke/Index.h"
+include "khy/VoxelField.h"
+include "khy/Index.h"
 ```
 
 ## `engine/src/Wfc.cpp`
 
 ```text
-Wave Function Collapse solver (kke/Wfc.h, docs/WFC.md, task 162).
+Wave Function Collapse solver (khy/Wfc.h, docs/WFC.md, task 162).
 Learned from Gumin's WaveFunctionCollapse (2016, MIT) and Boris the
 Brave's DeBroglie (MIT) and "WFC tips and tricks" (2020); written anew.
-include "kke/Wfc.h"
-include "kke/Index.h"
+include "khy/Wfc.h"
+include "khy/Index.h"
 ```
 
 ## `engine/src/WorldBlueprint.cpp`
 
 ```text
 Credit: original (no outside source): a view of this engine's own generated layout (graph, grid plan, 3D boxes); no outside technique.
-The World Blueprint view's data (task 174): kke/WorldBlueprint.h.
-include "kke/WorldBlueprint.h"
+The World Blueprint view's data (task 174): khy/WorldBlueprint.h.
+include "khy/WorldBlueprint.h"
 ```
 
 ## `engine/src/Zones.cpp`
 
 ```text
 Learned from, written anew (nothing copied): Ericson 2005, "Real-Time Collision Detection" (Morgan Kaufmann), 5.1.9, closest points of two segments.
-include "kke/Zones.h"
+include "khy/Zones.h"
 ```
 
 ```text
@@ -3907,7 +3907,7 @@ include <cstdlib>
 Learned from, written anew (nothing copied):
 - Holden 2021, "Spring-It-On: The Game Developer's Spring-Roll-Call" (https://theorangeduck.com/page/spring-roll-call):
   the critically damped spring in its half-life form.
-include "kke/CharacterIk.h"
+include "khy/CharacterIk.h"
 ```
 
 ```text
@@ -3921,9 +3921,9 @@ knee 16 cm forward, calf 600 m/s^2 past the limit. (Standing legs stay inside 97
 
 ```text
 Credit: original (two-bone IK is the law of cosines on two limb lengths; no source needed).
-FootPlacer (kke/AnimRig.h): the feet on the ground under them, the hips as low as a standing foot needs, footstep
+FootPlacer (khy/AnimRig.h): the feet on the ground under them, the hips as low as a standing foot needs, footstep
 planning onto one tread. Part of the procedural body layers: see README.md in this folder.
-include "kke/AnimRig.h"
+include "khy/AnimRig.h"
 ```
 
 ## `engine/src/animation/procedural/HeldArm.cpp`
@@ -3943,24 +3943,24 @@ Held items (bug 218-34). Kees (2026-11-23): "you don't sway the arm that is hold
 
 Credit: original (two-pass exponential smoothing, the lever rule for the weight shift).
 
-Settings and their defaults: CharacterIk::Settings::Steady (kke/CharacterIk.h), and README.md here.
-include "kke/CharacterIk.h"
+Settings and their defaults: CharacterIk::Settings::Steady (khy/CharacterIk.h), and README.md here.
+include "khy/CharacterIk.h"
 ```
 
 ## `engine/src/animation/procedural/MotionScenario.cpp`
 
 ```text
-Headless locomotion scenarios for the verifier (kke/MotionVerifier.h runLocomotionScenario):
+Headless locomotion scenarios for the verifier (khy/MotionVerifier.h runLocomotionScenario):
 the starter player's layers (CharacterIk, stand tall, the stair gait) over the UAL clips, the
 ground a kerb or a flight of stairs, every frame checked. Credit: original.
-include "kke/AnimPlayer.h"
-include "kke/MotionVerifier.h"
+include "khy/AnimPlayer.h"
+include "khy/MotionVerifier.h"
 ```
 
 ## `engine/src/animation/procedural/MotionVerifier.cpp`
 
 ```text
-Procedural animation verifier (Kees 2026-11-23, "hardening by testing"). See kke/MotionVerifier.h
+Procedural animation verifier (Kees 2026-11-23, "hardening by testing"). See khy/MotionVerifier.h
 and README.md in this folder.
 
 Learned from: A. L. Hof, M. G. J. Gazendam, W. E. Sinke, "The condition for dynamic stability",
@@ -3968,15 +3968,15 @@ J. Biomechanics 38 (2005), doi 10.1016/j.jbiomech.2004.03.025 (standing: the cen
 the base of support; walking is a controlled fall, so moving bodies get the both-feet rules);
 D. A. Winter, "Biomechanics and Motor Control of Human Movement" (segment masses for the centre
 of mass, here by capsule volume).
-include "kke/MotionVerifier.h"
+include "khy/MotionVerifier.h"
 ```
 
 ## `engine/src/animation/procedural/SwordForm.cpp`
 
 ```text
-The sword form (kke/SwordForm.h): a one-handed sword's middle guard and cuts as hand paths about the
+The sword form (khy/SwordForm.h): a one-handed sword's middle guard and cuts as hand paths about the
 shoulder, each cut starting where the blade is. Credit: original (see the header).
-include "kke/SwordForm.h"
+include "khy/SwordForm.h"
 ```
 
 ## `engine/src/backends/femfx/PhysicsModuleRubble.cpp`
@@ -3989,7 +3989,7 @@ the rigid world and the wear of a piece (task 188b) are original (no outside sou
 PhysicsModule's rubble handoff and its IPhysicsWorld side (issue #31,
 docs/PHYSICS_BRIDGE.md): small broken-off pieces of breakables leave
 FEMFX for the rigid-body world, and the queries every physics engine
-answers (kke/PhysicsWorld.h).
+answers (khy/PhysicsWorld.h).
 ```
 
 ## `engine/src/backends/femfx/SoftBodyLabScene.cpp`
@@ -3997,10 +3997,10 @@ answers (kke/PhysicsWorld.h).
 ```text
 Credit: the scenes are built on AMD FEMFX, the finite-element soft body library (MIT,
 https://gpuopen.com/femfx/), vendored with our changes (docs/DEPENDENCIES.md,
-third_party/FEMFX/KKE_FORK.md); the scene recipes (people, shields, swords, collision groups)
+third_party/FEMFX/KHY_FORK.md); the scene recipes (people, shields, swords, collision groups)
 are original (no outside source).
 include "FemfxTypes.h"
-include "kke/SoftBodyLabScene.h"
+include "khy/SoftBodyLabScene.h"
 ```
 
 ## `engine/src/backends/imgui/EditorUi.cpp`
@@ -4053,7 +4053,7 @@ Bridson, Fedkiw and Anderson (2002), made simpler (back to the last
 safe positions instead of a rigid motion), and the guarantee that a
 state with nothing crossed stays so is that of Offset Geometric Contact
 (Chen et al. 2025) and Wu et al. (2020): only move each vertex as far as
-is safe. KKE_CLOTH_FAIL_SAFE=0: off.
+is safe. KHY_CLOTH_FAIL_SAFE=0: off.
 ```
 
 ```text
@@ -4099,7 +4099,7 @@ for bit. (Gauss-Seidel in colours, as for constraints in "Vivace",
 Fratarcangeli, Tibaldo and Pellacini 2016, with space tiles instead of a
 graph of the pairs: a vertex is in 30 to 130 of them here, as many
 colours, each too small to share out; tried, task 134c.)
-Off by default (KKE_CLOTH_TILES=1 turns it on): in the PF3 review scenes
+Off by default (KHY_CLOTH_TILES=1 turns it on): in the PF3 review scenes
 one second throw (denim from 1 m) kept 4 edges through for good with
 it, none in the old order; the rest the same or fewer. Its speed shows
 only on a desktop's cores (the cloud's 4 barely share work out).
@@ -4153,7 +4153,7 @@ that samples it also writes which pages it wanted into a bit per page (the same
 feedback idea as texture streaming, ENG-F61); the CPU reads that two frames later,
 makes the missing pages and forgets the ones nobody looked at for a while.
 
-Pages here are made on the GPU by the owner (kke::TerrainLook bakes the blended
+Pages here are made on the GPU by the owner (khy::TerrainLook bakes the blended
 terrain layers into them), so a far field costs one lookup instead of every
 layer. The owner draws into the atlas inside renderPass() when bake() is called.
 
@@ -4174,10 +4174,10 @@ compared side by side:
    same cache, and a quarter of the bytes read per sample. Needs BC3 support.
  - feedbackSide 4 or 8: one pixel in 16 or in 64 writes which page it wanted.
 
-  KKE_VIRTUAL_TEXTURE=0       off: owners draw the old way
-  KKE_VIRTUAL_TEXTURE=1       on for the terrain even where the game didn't ask (comparisons)
-  KKE_VIRTUAL_TEXTURE_LOG=N   logs stats() every N frames
-  KKE_VT_MIPS=0|1, KKE_VT_COMPRESS=0|1, KKE_VT_FEEDBACK=4|8   override the options (benchmarks)
+  KHY_VIRTUAL_TEXTURE=0       off: owners draw the old way
+  KHY_VIRTUAL_TEXTURE=1       on for the terrain even where the game didn't ask (comparisons)
+  KHY_VIRTUAL_TEXTURE_LOG=N   logs stats() every N frames
+  KHY_VT_MIPS=0|1, KHY_VT_COMPRESS=0|1, KHY_VT_FEEDBACK=4|8   override the options (benchmarks)
 ```
 
 ## `engine/src/backends/rmlui/UiText.h`
@@ -4193,7 +4193,7 @@ Rml::Initialise(). Adapted from RmlUi's SDL backend (MIT).
 ## `engine/src/backends/sdl/Window.cpp`
 
 ```text
-The web: the game waits for the browser in one place only, pollEvents (kke_web_wait_frame above): SDL must not pause
+The web: the game waits for the browser in one place only, pollEvents (khy_web_wait_frame above): SDL must not pause
 inside SDL_GL_SwapWindow or SDL_Delay too (SDL3's Emscripten_GLES_SwapWindow calls emscripten_sleep). Those
 calls come from functions Asyncify doesn't rewrite (web_asyncify.json), and a second one before the first has
 unwound aborts the page with "invalid state: 1", as games that draw loading frames while they start did.
@@ -4228,17 +4228,17 @@ change is saved to the file at once and is one undo step.
 Learned from (ideas only, no code copied): Godot's Add Child Node
 (https://docs.godotengine.org/en/stable/getting_started/step_by_step/nodes_and_scenes.html): a new node made under
 the picked one.
-include "kke/Layers.h"
-include "kke/Isolation.h"
-include "kke/modules/AudioModule.h"
-include "kke/modules/EditorModule.h"
+include "khy/Layers.h"
+include "khy/Isolation.h"
+include "khy/modules/AudioModule.h"
+include "khy/modules/EditorModule.h"
 ```
 
 ## `engine/src/modules/EditorAiUi.cpp`
 
 ```text
 The AI tools in the editor's panels (task 236, Kees 2026-11-24): what the assistant shows lands where the person is.
-The lists are filled by the live link, the kke commands and MCP (kke/AiTools.h); here they are drawn:
+The lists are filled by the live link, the khy commands and MCP (khy/AiTools.h); here they are drawn:
   - a suggested edit (a diff) above the Code view's text, with Accept and Reject;
   - Ctrl+I in the Code view: ask the AI to change the selected lines (it answers with a suggested edit);
   - Ctrl+J (or Ctrl+L) in the Code view: ask about the selected lines in the chat (the lines go in as the question's context);
@@ -4246,7 +4246,7 @@ The lists are filled by the live link, the kke commands and MCP (kke/AiTools.h);
   - code highlights are drawn by the Code view itself (EditorCodeUi.cpp), under the text.
 Learned from continue.dev's editor actions (Ctrl+I edit with an accept or reject diff, Ctrl+L add the selection to
 the chat): https://docs.continue.dev (2025). Written anew for this editor.
-include "kke/modules/EditorModule.h"
+include "khy/modules/EditorModule.h"
 ```
 
 ## `engine/src/modules/EditorBehaviourUi.cpp`
@@ -4259,14 +4259,14 @@ tree can be paused and stepped one tick at a time, a node can be renamed, and th
 read and changed live. Every change is an undo step. The structure itself is written in the script (a leaf is a Lua
 function and cannot be drawn as data), so the panel shows it and the script changes it.
 
-Test hooks (nobody has to click): KKE_EDITOR_BEHAVIOUR=<id> opens the panel on that tree;
-KKE_EDITOR_BEHAVIOUR_STEPS=step,step,... runs one step every 15 frames: select:1.2 (child numbers from the root),
+Test hooks (nobody has to click): KHY_EDITOR_BEHAVIOUR=<id> opens the panel on that tree;
+KHY_EDITOR_BEHAVIOUR_STEPS=step,step,... runs one step every 15 frames: select:1.2 (child numbers from the root),
 rename:1.2:name, set:key:value (a number, true, false or text), erase:key, freeze, thaw, step, copy, fit, undo, redo.
 
 Learned from, written anew: M. Colledanchise and P. Ogren, "Behavior Trees in Robotics and AI: An Introduction" (CRC Press,
 2018, arXiv:1709.00084), for what a node's success, failure and running mean.
-include "kke/modules/EditorModule.h"
-include "kke/Parse.h"
+include "khy/modules/EditorModule.h"
+include "khy/Parse.h"
 ```
 
 ## `engine/src/modules/EditorExportUi.cpp`
@@ -4281,16 +4281,16 @@ Learned from: https://docs.godotengine.org/en/stable/tutorials/export/exporting_
 ```text
 The Inspector's facts table for a sound, a picture or a model file picked in Project (E4 of Kees's b68 editor review),
 beside the video's (videoDetails): what Unity's and Godot's import inspectors show under a file's preview.
-- A sound: file type, codec, sample rate, channels, bits, bit rate, length (kke/MediaInfo.h, from its header).
-- A picture: format, size, how a pixel is stored, bit depth, alpha, mip levels (kke/MediaInfo.h).
-- A model: meshes, vertices, triangles, materials, bones, animations, size (kke::loadModel, on a worker: a big file
+- A sound: file type, codec, sample rate, channels, bits, bit rate, length (khy/MediaInfo.h, from its header).
+- A picture: format, size, how a pixel is stored, bit depth, alpha, mip levels (khy/MediaInfo.h).
+- A model: meshes, vertices, triangles, materials, bones, animations, size (khy::loadModel, on a worker: a big file
   takes a moment and the editor keeps drawing meanwhile).
 Each is read once per file and again only when the file changes.
 
 Learned from (ideas only, no code copied): Unity's import inspectors (https://docs.unity3d.com/Manual/class-AudioClip.html,
 https://docs.unity3d.com/Manual/class-TextureImporter.html) and Godot's Import dock
 (https://docs.godotengine.org/en/stable/tutorials/assets_pipeline/import_process.html): a file's facts beside its preview.
-include "kke/modules/EditorModule.h"
+include "khy/modules/EditorModule.h"
 ```
 
 ## `engine/src/modules/EditorFilesUi.cpp`
@@ -4310,32 +4310,32 @@ Inspector, you should be able to easily drag it into the scene ... and its own r
 Learned from, written anew (nothing copied): Godot's FileSystem dock (docs.godotengine.org, "Using the FileSystem dock")
 and Unity's Project window (docs.unity3d.com/Manual/ProjectView.html): thumbnails with a size slider, a preview on
 hover, the Inspector on a picked file, drag into the scene.
-include "kke/modules/EditorModule.h"
-include "kke/Video.h"
-include "kke/Isolation.h"
-include "kke/AssetIds.h"
-include "kke/EditorShell.h"
+include "khy/modules/EditorModule.h"
+include "khy/Video.h"
+include "khy/Isolation.h"
+include "khy/AssetIds.h"
+include "khy/EditorShell.h"
 ```
 
 ## `engine/src/modules/EditorMachineUi.cpp`
 
 ```text
 The editor's State Machine panel (phase 3, docs/EDITOR.md "The State
-Machine panel"): a live kke::fsm machine drawn as nested boxes (a
+Machine panel"): a live khy::fsm machine drawn as nested boxes (a
 compound state holds its children, a parallel one its regions side by
 side) with its transitions as labelled arrows, the active states lit, a
 transition flashing as it fires. Buttons send its events; double-click a
 state to go there. Scripts' machines (fsm.*) and the ones games name
-(kke/LiveWatch.h) are listed. The layout and sums are in
-kke/EditorMachine.h (tested); this file draws.
+(khy/LiveWatch.h) are listed. The layout and sums are in
+khy/EditorMachine.h (tested); this file draws.
 
 Learned from, written anew (nothing copied): Godot's GraphEdit
 (https://docs.godotengine.org/en/stable/classes/class_graphedit.html) and Unity's Animator window
 (https://docs.unity3d.com/Manual/AnimatorWindow.html): while a graph panel has focus, undo, redo and save act on the
 graph, not on the scene.
-include "kke/Isolation.h"
-include "kke/modules/EditorModule.h"
-include "kke/Steps.h"
+include "khy/Isolation.h"
+include "khy/modules/EditorModule.h"
+include "khy/Steps.h"
 ```
 
 ## `engine/src/modules/EditorMediaUi.cpp`
@@ -4343,29 +4343,29 @@ include "kke/Steps.h"
 ```text
 Sound and video preview and the table view (docs/EDITOR.md "Sounds and tables"): double-clicking a sound in the Files list
 plays it, and the Inspector shows its player (Play/Pause, Stop, Loop, a time bar, speed: soundPlayer); double-clicking a .webm video opens the video player (its pictures,
-Play/Pause, a time bar, its sound; kke/Video.h); double-clicking a .csv opens it as a table of cells you can edit, add rows
-and columns to, and save (kke/Csv.h).
+Play/Pause, a time bar, its sound; khy/Video.h); double-clicking a .csv opens it as a table of cells you can edit, add rows
+and columns to, and save (khy/Csv.h).
 
 The sound player learned from (ideas only, no code copied): Unity's AudioClip preview in the Inspector
 (https://docs.unity3d.com/Manual/class-AudioClip.html) and Godot's AudioStream player in the Inspector
 (https://docs.godotengine.org/en/stable/classes/class_audiostream.html): play, pause and a time bar beside the file's facts.
-include "kke/Isolation.h"
-include "kke/modules/EditorModule.h"
+include "khy/Isolation.h"
+include "khy/modules/EditorModule.h"
 ```
 
 ## `engine/src/modules/EditorProcessUi.cpp`
 
 ```text
 The editor's Process window (task 209f, docs/PROCESS.md "The editor"): a game's process diagram
-(kke/Process.h) drawn in our own shapes (circles for events, rounded boxes for steps, diamonds for
-gateways, a frame for an act), laid out by itself (kke/ProcessEdit.h), checked at every change (the
+(khy/Process.h) drawn in our own shapes (circles for events, rounded boxes for steps, diamonds for
+gateways, a frame for an act), laid out by itself (khy/ProcessEdit.h), checked at every change (the
 bar is green when the game can be finished and red when it cannot, with the problem in plain words),
 and edited by adding, linking and removing nodes. While a game plays, the path travelled is
 ringed green and the tokens pulse. Kids mode: big shapes, few words, and a way that makes no sense
 is refused with the reason. The diagram is the truth; the places are only a view.
 Ideas from: OMG, "Business Process Model and Notation 2.0" (2011): which shape means event, task or
 gateway; no shape or code from a diagram library.
-include "kke/modules/EditorModule.h"
+include "khy/modules/EditorModule.h"
 ```
 
 ## `engine/src/modules/EditorSearchUi.cpp`
@@ -4375,7 +4375,7 @@ Search Everything (task 158-40i, docs/EDITOR.md "Search everything"): one fuzzy 
 knows, used by the big search box (the command centre, Ctrl+P, Shift twice) and the Search side bar. The idea is
 IntelliJ's Search Everywhere (one box for actions, settings, files and symbols, https://www.jetbrains.com/help/idea/
 searching-everywhere.html) and VS Code's settings search, which takes you to the setting it found.
-include "kke/modules/EditorModule.h"
+include "khy/modules/EditorModule.h"
 ```
 
 ## `engine/src/modules/EditorStartUi.cpp`
@@ -4383,20 +4383,20 @@ include "kke/modules/EditorModule.h"
 ```text
 The launcher (Kees, 2026-11-24: "on start show a project launcher", and 20:58: "a sleek, nice launcher where things
 are clear... you set the folder where your projects will live, and then it should read every game, with a small icon
-of the game"): what the editor shows when it is started on its own (./kke editor, the menu entry, the desktop icon)
+of the game"): what the editor shows when it is started on its own (./khy editor, the menu entry, the desktop icon)
 instead of a game. One screen: on the left the project folders (add your own, any number), in the middle every game
 in them as a card with its icon, name, kind and when it was opened last, on the right the picked one with Open and its
 properties (name, description, icon). New project asks only for a name. No accounts, no graphics choices: the
 platform and the renderer are found by themselves. Double-click a card and it opens in its own editor window; this
-one closes. Started with a folder (KKE_OPEN: ./kke editor <folder>, right-click a folder > Open with Khymera Engine)
+one closes. Started with a folder (KHY_OPEN: ./khy editor <folder>, right-click a folder > Open with Khymera Engine)
 it opens that one straight away. Each project runs in its own program, so two projects can be open side by side.
 
 Learned from, written anew (nothing copied): the layout of the start pages of Visual Studio Code (Microsoft, "Welcome
 page", https://code.visualstudio.com/docs/getstarted/userinterface) and Godot's Project Manager (Godot Engine
 contributors, https://docs.godotengine.org/en/stable/tutorials/editor/project_manager.html): recent first, a scan
 folder of projects, open a folder, make a new one with a name, an icon per project.
-include "kke/Isolation.h"
-include "kke/modules/EditorModule.h"
+include "khy/Isolation.h"
+include "khy/modules/EditorModule.h"
 ```
 
 ## `engine/src/modules/EditorTwoDTools.cpp`
@@ -4409,7 +4409,7 @@ The 2D panel's tools for starting from nothing (docs/EDITOR.md "The 2D panel", t
 Both go through ScriptTwoD's project calls (ScriptTwoDProject.cpp), so a game with no script at all can have tilemaps: they are kept
 in twod_project.json by the panel's Save and made again by every run. Each Add and Make is one undo step.
 Credit: original.
-include "kke/modules/EditorModule.h"
+include "khy/modules/EditorModule.h"
 ```
 
 ## `engine/src/modules/ScriptBindings.cpp`
@@ -4425,14 +4425,14 @@ pieces). Copies of one model are drawn instanced, so the limit guards against ru
 ```text
 Scenes made in the editor (Kees 2026-11-25: "can we save multiple scenes in a 'scenes' folder and switch between them
 seamlessly"). What is placed in the editor ("editor#N" keys) belongs to the open scene and is saved in
-<project>/scenes/<name>.scene.json, in the kke.scene format scene.load reads too (kke/SceneFile.h). What scripts place,
+<project>/scenes/<name>.scene.json, in the khy.scene format scene.load reads too (khy/SceneFile.h). What scripts place,
 and the edits to it, stays in editor_placed.json: the scripts run in every scene. Opening another scene takes the open
 one's things away and places the next one's; scene.switch does the same from Lua, between frames, and moves the player
 to the scene's spawn point. Like Unity's scenes and Godot's scene files, minus the scripts, which stay the game's.
 
 Learned from, written anew (nothing copied): Godot's scene files and SceneTree.change_scene_to_file
 (https://docs.godotengine.org, "Change scenes manually") and Unity's SceneManager.LoadScene (https://docs.unity3d.com).
-include "kke/modules/ScriptModule.h"
+include "khy/modules/ScriptModule.h"
 ```
 
 ## `engine/src/modules/ScriptNesting.cpp`
@@ -4448,9 +4448,9 @@ Nesting and scene cameras for placed models (E9 and E10 of Kees's b68 editor rev
 Learned from (ideas only, no code copied): Godot's Node3D parenting and Camera3D.current
 (https://docs.godotengine.org/en/stable/classes/class_node3d.html, https://docs.godotengine.org/en/stable/classes/class_camera3d.html)
 and Unity's Transform.SetParent (https://docs.unity3d.com/ScriptReference/Transform.SetParent.html).
-include "kke/LuaAux.h"
-include "kke/modules/ScriptModule.h"
-include "kke/Application.h"
+include "khy/LuaAux.h"
+include "khy/modules/ScriptModule.h"
+include "khy/Application.h"
 ```
 
 ## `engine/src/modules/ScriptSlots.cpp`
@@ -4468,19 +4468,19 @@ Credit (idea only, nothing copied): Unreal's skeletal mesh sockets, a named fram
 (https://dev.epicgames.com/documentation/en-us/unreal-engine/skeletal-mesh-sockets-in-unreal-engine), and Godot's
 BoneAttachment3D (https://docs.godotengine.org/en/stable/classes/class_boneattachment3d.html). Here the data lives
 with the asset's other interaction shapes so one editor and one file hold them.
-include "kke/modules/ScriptModule.h"
+include "khy/modules/ScriptModule.h"
 ```
 
 ## `engine/src/modules/ScriptVehicles.cpp`
 
 ```text
-vehicle.*: drivable bikes and cars from Lua, made from a model whose wheels are separate parts (kke/VehicleModel.h)
-on Jolt's vehicle physics (kke/Vehicle.h, docs/VEHICLES.md). A rider sits on one with player.ride in the game's
-player module (kke/VehicleRider.h).
+vehicle.*: drivable bikes and cars from Lua, made from a model whose wheels are separate parts (khy/VehicleModel.h)
+on Jolt's vehicle physics (khy/Vehicle.h, docs/VEHICLES.md). A rider sits on one with player.ride in the game's
+player module (khy/VehicleRider.h).
 
 Learned from (idea only, nothing copied): Godot's VehicleBody3D, where a script sets throttle, brake and steering and
 seats the character itself (https://docs.godotengine.org/en/stable/classes/class_vehiclebody3d.html).
-include "kke/modules/ScriptModule.h"
+include "khy/modules/ScriptModule.h"
 ```
 
 ## `engine/src/rhi/GlShaderCross.h`
@@ -4491,13 +4491,13 @@ GLSL 330 core or GLSL ES 300 out, through SPIRV-Cross (Apache-2.0,
 third_party/spirv-cross). The same .spv files, no second copy of any shader.
 
 What changes on the way:
-- set S, binding B becomes a resource named kke_sS_bB (blocks: KkeSS_BBV in
-  the vertex stage, KkeSS_BBF in the fragment one),
+- set S, binding B becomes a resource named khy_sS_bB (blocks: KhySS_BBV in
+  the vertex stage, KhySS_BBF in the fragment one),
   which the GL device gives a texture unit or a uniform-buffer binding by
   name after linking (GL 3.3 / ES 3.0 have no layout(binding));
-- push constants become a uniform block per stage (KkePushV, KkePushF), fed
+- push constants become a uniform block per stage (KhyPushV, KhyPushF), fed
   from the same bytes;
-- the varyings are named by location (kke_vN), so the stages match by name;
+- the varyings are named by location (khy_vN), so the stages match by name;
 - clip-space depth goes from Vulkan's 0..1 to GL's -1..1. Y is left as it
   is: the GL backend keeps Vulkan's image layout (row 0 on top) and turns
   the picture only when it shows it, which also turns the triangles'
@@ -4506,206 +4506,206 @@ What changes on the way:
 
 ## Files that use an idea credited elsewhere
 
-- `engine/include/kke/AnimPlayer.h`: see `kke/Inertialization.h`
-- `engine/include/kke/Application.h`: see `kke/LightProbes.h`
-- `engine/include/kke/BigCrowd.h`: see `Hearing.cpp`
-- `engine/include/kke/Breakables.h`: see `kke/VoronoiFracture.h`
-- `engine/include/kke/CameraDirector.h`: see `kke/CameraRig.h`
-- `engine/include/kke/EditorProps.h`: see `kke/EditorShell.h`
-- `engine/include/kke/EditorView.h`: see `kke/EditorShell.h`
-- `engine/include/kke/EngineSettings.h`: see `kke/Smaa.h`
-- `engine/include/kke/FracturePattern.h`: see `kke/VoronoiFracture.h`
-- `engine/include/kke/Gen.h`: see `kke/Wfc.h`
-- `engine/include/kke/Hearing.h`: see `kke/ai/Perception.h`
-- `engine/include/kke/InputDevices.h`: see `kke/Random.h`
-- `engine/include/kke/Material.h`: see `pbr_common.glsl`
-- `engine/include/kke/Renderer.h`: see `kke/Smaa.h`
-- `engine/include/kke/Rollback.h`: see `kke/Random.h`
-- `engine/include/kke/ScriptBreakables.h`: see `kke/VoronoiFracture.h`
-- `engine/include/kke/ScriptVoxels.h`: see `kke/Isosurface.h`
-- `engine/include/kke/ScriptWfc.h`: see `kke/Wfc.h`
-- `engine/include/kke/SettingsCatalog.h`: see `engine/src/SettingsReference.cpp`
-- `engine/include/kke/TwoD.h`: see `kke/EditorShell.h`
-- `engine/include/kke/Upscale.h`: see `upscale_fsr1.glsl`
-- `engine/include/kke/VoxelField.h`: see `kke/Isosurface.h`
-- `engine/include/kke/WfcRecipe.h`: see `kke/Wfc.h`
-- `engine/include/kke/ai/AiWorld.h`: see `kke/ai/Utility.h`
-- `engine/include/kke/modules/AudioModule.h`: see `kke/SteamAudioSpatializer.h`
-- `engine/include/kke/modules/EditorModule.h`: see `kke/Wfc.h`
-- `engine/include/kke/modules/ScriptModule.h`: see `kke/Wfc.h`
-- `engine/shaders/bloom.glsl`: see `kke/Bloom.h`
+- `engine/include/khy/AnimPlayer.h`: see `khy/Inertialization.h`
+- `engine/include/khy/Application.h`: see `khy/LightProbes.h`
+- `engine/include/khy/BigCrowd.h`: see `Hearing.cpp`
+- `engine/include/khy/Breakables.h`: see `khy/VoronoiFracture.h`
+- `engine/include/khy/CameraDirector.h`: see `khy/CameraRig.h`
+- `engine/include/khy/EditorProps.h`: see `khy/EditorShell.h`
+- `engine/include/khy/EditorView.h`: see `khy/EditorShell.h`
+- `engine/include/khy/EngineSettings.h`: see `khy/Smaa.h`
+- `engine/include/khy/FracturePattern.h`: see `khy/VoronoiFracture.h`
+- `engine/include/khy/Gen.h`: see `khy/Wfc.h`
+- `engine/include/khy/Hearing.h`: see `khy/ai/Perception.h`
+- `engine/include/khy/InputDevices.h`: see `khy/Random.h`
+- `engine/include/khy/Material.h`: see `pbr_common.glsl`
+- `engine/include/khy/Renderer.h`: see `khy/Smaa.h`
+- `engine/include/khy/Rollback.h`: see `khy/Random.h`
+- `engine/include/khy/ScriptBreakables.h`: see `khy/VoronoiFracture.h`
+- `engine/include/khy/ScriptVoxels.h`: see `khy/Isosurface.h`
+- `engine/include/khy/ScriptWfc.h`: see `khy/Wfc.h`
+- `engine/include/khy/SettingsCatalog.h`: see `engine/src/SettingsReference.cpp`
+- `engine/include/khy/TwoD.h`: see `khy/EditorShell.h`
+- `engine/include/khy/Upscale.h`: see `upscale_fsr1.glsl`
+- `engine/include/khy/VoxelField.h`: see `khy/Isosurface.h`
+- `engine/include/khy/WfcRecipe.h`: see `khy/Wfc.h`
+- `engine/include/khy/ai/AiWorld.h`: see `khy/ai/Utility.h`
+- `engine/include/khy/modules/AudioModule.h`: see `khy/SteamAudioSpatializer.h`
+- `engine/include/khy/modules/EditorModule.h`: see `khy/Wfc.h`
+- `engine/include/khy/modules/ScriptModule.h`: see `khy/Wfc.h`
+- `engine/shaders/bloom.glsl`: see `khy/Bloom.h`
 - `engine/shaders/cloth_pairs.comp`: see `src/FloatingBodies.cpp`
-- `engine/shaders/cluster_lights.comp`: see `kke/ClusteredLights.h`
+- `engine/shaders/cluster_lights.comp`: see `khy/ClusteredLights.h`
 - `engine/shaders/depth_prepass.frag`: see `src/LodChain.cpp`
-- `engine/shaders/dof.glsl`: see `kke/Smaa.h`
+- `engine/shaders/dof.glsl`: see `khy/Smaa.h`
 - `engine/shaders/effect_spray.frag`: see `shaders/translucent.glsl`
-- `engine/shaders/fluid_neighbours.comp`: see `kke/ParticleFluid.h`
-- `engine/shaders/gpu_cull.comp`: see `kke/HiZ.h`
-- `engine/shaders/ground_mist_bake.comp`: see `kke/GroundMist.h`
-- `engine/shaders/hair_common.glsl`: see `kke/CameraRig.h`
+- `engine/shaders/fluid_neighbours.comp`: see `khy/ParticleFluid.h`
+- `engine/shaders/gpu_cull.comp`: see `khy/HiZ.h`
+- `engine/shaders/ground_mist_bake.comp`: see `khy/GroundMist.h`
+- `engine/shaders/hair_common.glsl`: see `khy/CameraRig.h`
 - `engine/shaders/impostor_card.frag`: see `src/LodChain.cpp`
 - `engine/shaders/model_main.glsl`: see `src/LodChain.cpp`
-- `engine/shaders/mpm_bodies.comp`: see `kke/MpmWater.h`
-- `engine/shaders/mpm_common.glsl`: see `kke/MpmWater.h`
-- `engine/shaders/mpm_g2p.comp`: see `kke/MpmWater.h`
-- `engine/shaders/mpm_grid.comp`: see `kke/MpmWater.h`
-- `engine/shaders/mpm_p2g.comp`: see `kke/MpmWater.h`
-- `engine/shaders/mpm_p2g_common.glsl`: see `kke/MpmWater.h`
-- `engine/shaders/mpm_sort_scan.comp`: see `kke/MpmWater.h`
-- `engine/shaders/mpm_sort_scatter.comp`: see `kke/MpmWater.h`
-- `engine/shaders/screen_gi.glsl`: see `kke/ScreenGi.h`
-- `engine/shaders/shadow.frag`: see `kke/ShadowMap.h`
-- `engine/shaders/smaa.glsl`: see `kke/Smaa.h`
-- `engine/shaders/smaa_blend.comp`: see `kke/Smaa.h`
-- `engine/shaders/smaa_edges.comp`: see `kke/Smaa.h`
-- `engine/shaders/smaa_weights.comp`: see `kke/Smaa.h`
-- `engine/shaders/sw_refit.comp`: see `kke/SoftwareBvh.h`
-- `engine/src/AnimCompress.cpp`: see `kke/AnimCompress.h`
-- `engine/src/AnimPlayer.cpp`: see `kke/MotionMatching.h`
-- `engine/src/Animator.cpp`: see `kke/Animator.h`
-- `engine/src/Application.cpp`: see `kke/ToneMap.h`
-- `engine/src/AsepriteFile.cpp`: see `kke/AsepriteFile.h`
-- `engine/src/AudioDiffraction.cpp`: see `kke/AudioDiffraction.h`
-- `engine/src/AudioMixer.cpp`: see `kke/SteamAudioSpatializer.h`
-- `engine/src/BenchRecorder.cpp`: see `kke/BenchRecorder.h`
-- `engine/src/BreakGraph.cpp`: see `kke/BreakGraph.h`
-- `engine/src/Breakables.cpp`: see `kke/VoronoiFracture.h`
-- `engine/src/Cloth.cpp`: see `kke/Cloth.h`
-- `engine/src/CloudNoise.cpp`: see `kke/CloudNoise.h`
-- `engine/src/ClusteredLights.cpp`: see `kke/ClusteredLights.h`
-- `engine/src/CombatTargeting.cpp`: see `kke/CombatTargeting.h`
-- `engine/src/DepLayout.cpp`: see `kke/DepLayout.h`
-- `engine/src/DroneCamera.cpp`: see `kke/DroneCamera.h`
-- `engine/src/DungeonRules.cpp`: see `kke/DungeonRules.h`
-- `engine/src/EditorShell.cpp`: see `kke/EditorShell.h`
-- `engine/src/EnemyBrain.cpp`: see `kke/EnemyBrain.h`
-- `engine/src/EngineSettings.cpp`: see `kke/Smaa.h`
-- `engine/src/FluidSpray.cpp`: see `kke/FluidSpray.h`
-- `engine/src/FluidSurface.cpp`: see `kke/FluidSurface.h`
-- `engine/src/FracturePattern.cpp`: see `kke/VoronoiFracture.h`
-- `engine/src/GameRules.cpp`: see `kke/GameRules.h`
-- `engine/src/Hair.cpp`: see `kke/Hair.h`
-- `engine/src/HardwareTarget.cpp`: see `kke/Smaa.h`
-- `engine/src/HiZ.cpp`: see `kke/HiZ.h`
-- `engine/src/Hitboxes.cpp`: see `kke/Hitboxes.h`
-- `engine/src/HumanLook.cpp`: see `kke/Random.h`
-- `engine/src/InteriorColor.cpp`: see `kke/InteriorColor.h`
-- `engine/src/Isosurface.cpp`: see `kke/Isosurface.h`
-- `engine/src/JigglePhysics.cpp`: see `kke/JigglePhysics.h`
-- `engine/src/LdtkMap.cpp`: see `kke/LdtkMap.h`
-- `engine/src/LightProbes.cpp`: see `kke/LightProbes.h`
-- `engine/src/Locomotion.cpp`: see `kke/Locomotion.h`
-- `engine/src/LuaCheck.cpp`: see `kke/LuaCheck.h`
-- `engine/src/MaterialGraph.cpp`: see `kke/MaterialGraph.h`
-- `engine/src/MediaInfo.cpp`: see `kke/MediaInfo.h`
-- `engine/src/MissionGrammar.cpp`: see `kke/MissionGrammar.h`
-- `engine/src/MissionSpace.cpp`: see `kke/MissionSpace.h`
-- `engine/src/Mocap.cpp`: see `kke/Mocap.h`
-- `engine/src/ModelMaterialOverrides.cpp`: see `kke/ModelMaterialOverrides.h`
-- `engine/src/MotionBlur.cpp`: see `kke/MotionBlur.h`
-- `engine/src/MotionMatching.cpp`: see `kke/MotionMatching.h`
-- `engine/src/MotionWarp.cpp`: see `kke/MotionWarp.h`
-- `engine/src/MpmWater.cpp`: see `kke/MpmWater.h`
-- `engine/src/Ocean.cpp`: see `kke/Ocean.h`
-- `engine/src/PathTrace.cpp`: see `kke/PathTrace.h`
-- `engine/src/PlayBlocks.cpp`: see `kke/PlayBlocks.h`
-- `engine/src/ProbeTransfer.cpp`: see `kke/LightProbes.h`
-- `engine/src/ProcessEdit.cpp`: see `kke/ProcessEdit.h`
-- `engine/src/ProcessRun.cpp`: see `kke/ProcessRun.h`
-- `engine/src/Random.cpp`: see `kke/Random.h`
+- `engine/shaders/mpm_bodies.comp`: see `khy/MpmWater.h`
+- `engine/shaders/mpm_common.glsl`: see `khy/MpmWater.h`
+- `engine/shaders/mpm_g2p.comp`: see `khy/MpmWater.h`
+- `engine/shaders/mpm_grid.comp`: see `khy/MpmWater.h`
+- `engine/shaders/mpm_p2g.comp`: see `khy/MpmWater.h`
+- `engine/shaders/mpm_p2g_common.glsl`: see `khy/MpmWater.h`
+- `engine/shaders/mpm_sort_scan.comp`: see `khy/MpmWater.h`
+- `engine/shaders/mpm_sort_scatter.comp`: see `khy/MpmWater.h`
+- `engine/shaders/screen_gi.glsl`: see `khy/ScreenGi.h`
+- `engine/shaders/shadow.frag`: see `khy/ShadowMap.h`
+- `engine/shaders/smaa.glsl`: see `khy/Smaa.h`
+- `engine/shaders/smaa_blend.comp`: see `khy/Smaa.h`
+- `engine/shaders/smaa_edges.comp`: see `khy/Smaa.h`
+- `engine/shaders/smaa_weights.comp`: see `khy/Smaa.h`
+- `engine/shaders/sw_refit.comp`: see `khy/SoftwareBvh.h`
+- `engine/src/AnimCompress.cpp`: see `khy/AnimCompress.h`
+- `engine/src/AnimPlayer.cpp`: see `khy/MotionMatching.h`
+- `engine/src/Animator.cpp`: see `khy/Animator.h`
+- `engine/src/Application.cpp`: see `khy/ToneMap.h`
+- `engine/src/AsepriteFile.cpp`: see `khy/AsepriteFile.h`
+- `engine/src/AudioDiffraction.cpp`: see `khy/AudioDiffraction.h`
+- `engine/src/AudioMixer.cpp`: see `khy/SteamAudioSpatializer.h`
+- `engine/src/BenchRecorder.cpp`: see `khy/BenchRecorder.h`
+- `engine/src/BreakGraph.cpp`: see `khy/BreakGraph.h`
+- `engine/src/Breakables.cpp`: see `khy/VoronoiFracture.h`
+- `engine/src/Cloth.cpp`: see `khy/Cloth.h`
+- `engine/src/CloudNoise.cpp`: see `khy/CloudNoise.h`
+- `engine/src/ClusteredLights.cpp`: see `khy/ClusteredLights.h`
+- `engine/src/CombatTargeting.cpp`: see `khy/CombatTargeting.h`
+- `engine/src/DepLayout.cpp`: see `khy/DepLayout.h`
+- `engine/src/DroneCamera.cpp`: see `khy/DroneCamera.h`
+- `engine/src/DungeonRules.cpp`: see `khy/DungeonRules.h`
+- `engine/src/EditorShell.cpp`: see `khy/EditorShell.h`
+- `engine/src/EnemyBrain.cpp`: see `khy/EnemyBrain.h`
+- `engine/src/EngineSettings.cpp`: see `khy/Smaa.h`
+- `engine/src/FluidSpray.cpp`: see `khy/FluidSpray.h`
+- `engine/src/FluidSurface.cpp`: see `khy/FluidSurface.h`
+- `engine/src/FracturePattern.cpp`: see `khy/VoronoiFracture.h`
+- `engine/src/GameRules.cpp`: see `khy/GameRules.h`
+- `engine/src/Hair.cpp`: see `khy/Hair.h`
+- `engine/src/HardwareTarget.cpp`: see `khy/Smaa.h`
+- `engine/src/HiZ.cpp`: see `khy/HiZ.h`
+- `engine/src/Hitboxes.cpp`: see `khy/Hitboxes.h`
+- `engine/src/HumanLook.cpp`: see `khy/Random.h`
+- `engine/src/InteriorColor.cpp`: see `khy/InteriorColor.h`
+- `engine/src/Isosurface.cpp`: see `khy/Isosurface.h`
+- `engine/src/JigglePhysics.cpp`: see `khy/JigglePhysics.h`
+- `engine/src/LdtkMap.cpp`: see `khy/LdtkMap.h`
+- `engine/src/LightProbes.cpp`: see `khy/LightProbes.h`
+- `engine/src/Locomotion.cpp`: see `khy/Locomotion.h`
+- `engine/src/LuaCheck.cpp`: see `khy/LuaCheck.h`
+- `engine/src/MaterialGraph.cpp`: see `khy/MaterialGraph.h`
+- `engine/src/MediaInfo.cpp`: see `khy/MediaInfo.h`
+- `engine/src/MissionGrammar.cpp`: see `khy/MissionGrammar.h`
+- `engine/src/MissionSpace.cpp`: see `khy/MissionSpace.h`
+- `engine/src/Mocap.cpp`: see `khy/Mocap.h`
+- `engine/src/ModelMaterialOverrides.cpp`: see `khy/ModelMaterialOverrides.h`
+- `engine/src/MotionBlur.cpp`: see `khy/MotionBlur.h`
+- `engine/src/MotionMatching.cpp`: see `khy/MotionMatching.h`
+- `engine/src/MotionWarp.cpp`: see `khy/MotionWarp.h`
+- `engine/src/MpmWater.cpp`: see `khy/MpmWater.h`
+- `engine/src/Ocean.cpp`: see `khy/Ocean.h`
+- `engine/src/PathTrace.cpp`: see `khy/PathTrace.h`
+- `engine/src/PlayBlocks.cpp`: see `khy/PlayBlocks.h`
+- `engine/src/ProbeTransfer.cpp`: see `khy/LightProbes.h`
+- `engine/src/ProcessEdit.cpp`: see `khy/ProcessEdit.h`
+- `engine/src/ProcessRun.cpp`: see `khy/ProcessRun.h`
+- `engine/src/Random.cpp`: see `khy/Random.h`
 - `engine/src/Refraction.cpp`: see `shaders/translucent.glsl`
-- `engine/src/RigidBreakables.cpp`: see `kke/Random.h`
-- `engine/src/RigidFracture.cpp`: see `kke/RigidFracture.h`
-- `engine/src/RigidWorld2D.cpp`: see `kke/RigidWorld2D.h`
-- `engine/src/RoomAcoustics.cpp`: see `kke/RoomAcoustics.h`
-- `engine/src/RoomChoice.cpp`: see `kke/RoomChoice.h`
-- `engine/src/RuleBook.cpp`: see `kke/RuleBook.h`
-- `engine/src/ScreenGi.cpp`: see `kke/ScreenGi.h`
-- `engine/src/ScriptBehavior.cpp`: see `kke/ai/Utility.h`
-- `engine/src/ScriptBreakables.cpp`: see `kke/VoronoiFracture.h`
-- `engine/src/ScriptRagdoll.cpp`: see `kke/ScriptRagdoll.h`
-- `engine/src/ScriptWfc.cpp`: see `kke/Wfc.h`
-- `engine/src/SettingsCatalog.cpp`: see `kke/Smaa.h`
-- `engine/src/ShaderInfo.cpp`: see `kke/ShaderInfo.h`
-- `engine/src/ShadowMap.cpp`: see `kke/ShadowMap.h`
-- `engine/src/ShapeFit.cpp`: see `kke/ShapeFit.h`
+- `engine/src/RigidBreakables.cpp`: see `khy/Random.h`
+- `engine/src/RigidFracture.cpp`: see `khy/RigidFracture.h`
+- `engine/src/RigidWorld2D.cpp`: see `khy/RigidWorld2D.h`
+- `engine/src/RoomAcoustics.cpp`: see `khy/RoomAcoustics.h`
+- `engine/src/RoomChoice.cpp`: see `khy/RoomChoice.h`
+- `engine/src/RuleBook.cpp`: see `khy/RuleBook.h`
+- `engine/src/ScreenGi.cpp`: see `khy/ScreenGi.h`
+- `engine/src/ScriptBehavior.cpp`: see `khy/ai/Utility.h`
+- `engine/src/ScriptBreakables.cpp`: see `khy/VoronoiFracture.h`
+- `engine/src/ScriptRagdoll.cpp`: see `khy/ScriptRagdoll.h`
+- `engine/src/ScriptWfc.cpp`: see `khy/Wfc.h`
+- `engine/src/SettingsCatalog.cpp`: see `khy/Smaa.h`
+- `engine/src/ShaderInfo.cpp`: see `khy/ShaderInfo.h`
+- `engine/src/ShadowMap.cpp`: see `khy/ShadowMap.h`
+- `engine/src/ShapeFit.cpp`: see `khy/ShapeFit.h`
 - `engine/src/Sky.cpp`: see `shaders/tonemap.glsl`
-- `engine/src/Smaa.cpp`: see `kke/Smaa.h`
-- `engine/src/SteamAudioSpatializer.cpp`: see `kke/SteamAudioSpatializer.h`
-- `engine/src/StressSolver.cpp`: see `kke/StressSolver.h`
-- `engine/src/Taa.cpp`: see `kke/Taa.h`
-- `engine/src/TextureCompress.cpp`: see `kke/TextureCompress.h`
-- `engine/src/TextureMips.cpp`: see `kke/TextureMips.h`
+- `engine/src/Smaa.cpp`: see `khy/Smaa.h`
+- `engine/src/SteamAudioSpatializer.cpp`: see `khy/SteamAudioSpatializer.h`
+- `engine/src/StressSolver.cpp`: see `khy/StressSolver.h`
+- `engine/src/Taa.cpp`: see `khy/Taa.h`
+- `engine/src/TextureCompress.cpp`: see `khy/TextureCompress.h`
+- `engine/src/TextureMips.cpp`: see `khy/TextureMips.h`
 - `engine/src/ToneMap.cpp`: see `shaders/tonemap.glsl`
-- `engine/src/VolumetricFog.cpp`: see `kke/VolumetricFog.h`
-- `engine/src/VoronoiFracture.cpp`: see `kke/VoronoiFracture.h`
-- `engine/src/VoxelTets.cpp`: see `kke/VoxelTets.h`
-- `engine/src/WfcModels.cpp`: see `kke/WfcModels.h`
-- `engine/src/WfcRecipe.cpp`: see `kke/Wfc.h`
-- `engine/src/WorldSigns.cpp`: see `kke/WorldSigns.h`
-- `engine/src/WorldStream.cpp`: see `kke/WorldStream.h`
-- `engine/src/ai/BehaviorTree.cpp`: see `kke/ai/BehaviorTree.h`
-- `engine/src/ai/Crowd.cpp`: see `kke/ai/Crowd.h`
-- `engine/src/ai/Emotion.cpp`: see `kke/ai/Emotion.h`
-- `engine/src/ai/NavMesh.cpp`: see `kke/ai/NavMesh.h`
-- `engine/src/ai/Perception.cpp`: see `kke/ai/Perception.h`
-- `engine/src/ai/Steering.cpp`: see `kke/ai/Steering.h`
-- `engine/src/ai/Utility.cpp`: see `kke/ai/Utility.h`
-- `engine/src/animation/RiderPose.cpp`: see `kke/RiderPose.h`
-- `engine/src/animation/procedural/MotionLimits.cpp`: see `kke/MotionLimits.h`
-- `engine/src/animation/procedural/StairGait.cpp`: see `kke/StairGait.h`
-- `engine/src/backends/enet/EnetTransport.cpp`: see `kke/net/EnetTransport.h`
-- `engine/src/backends/femfx/PhysicsModule.cpp`: see `kke/VoronoiFracture.h`
-- `engine/src/backends/render/vulkan/ApplicationVulkan.cpp`: see `kke/ShadowMap.h`
-- `engine/src/backends/render/vulkan/BloomPass.cpp`: see `kke/Smaa.h`
-- `engine/src/backends/render/vulkan/BloomPass.h`: see `kke/Bloom.h`
-- `engine/src/backends/render/vulkan/CloudNoiseTextures.cpp`: see `kke/CloudNoise.h`
-- `engine/src/backends/render/vulkan/CloudNoiseTextures.h`: see `kke/CloudNoise.h`
-- `engine/src/backends/render/vulkan/CloudPass.cpp`: see `kke/CloudNoise.h`
-- `engine/src/backends/render/vulkan/ClusterLightPass.h`: see `kke/ClusteredLights.h`
+- `engine/src/VolumetricFog.cpp`: see `khy/VolumetricFog.h`
+- `engine/src/VoronoiFracture.cpp`: see `khy/VoronoiFracture.h`
+- `engine/src/VoxelTets.cpp`: see `khy/VoxelTets.h`
+- `engine/src/WfcModels.cpp`: see `khy/WfcModels.h`
+- `engine/src/WfcRecipe.cpp`: see `khy/Wfc.h`
+- `engine/src/WorldSigns.cpp`: see `khy/WorldSigns.h`
+- `engine/src/WorldStream.cpp`: see `khy/WorldStream.h`
+- `engine/src/ai/BehaviorTree.cpp`: see `khy/ai/BehaviorTree.h`
+- `engine/src/ai/Crowd.cpp`: see `khy/ai/Crowd.h`
+- `engine/src/ai/Emotion.cpp`: see `khy/ai/Emotion.h`
+- `engine/src/ai/NavMesh.cpp`: see `khy/ai/NavMesh.h`
+- `engine/src/ai/Perception.cpp`: see `khy/ai/Perception.h`
+- `engine/src/ai/Steering.cpp`: see `khy/ai/Steering.h`
+- `engine/src/ai/Utility.cpp`: see `khy/ai/Utility.h`
+- `engine/src/animation/RiderPose.cpp`: see `khy/RiderPose.h`
+- `engine/src/animation/procedural/MotionLimits.cpp`: see `khy/MotionLimits.h`
+- `engine/src/animation/procedural/StairGait.cpp`: see `khy/StairGait.h`
+- `engine/src/backends/enet/EnetTransport.cpp`: see `khy/net/EnetTransport.h`
+- `engine/src/backends/femfx/PhysicsModule.cpp`: see `khy/VoronoiFracture.h`
+- `engine/src/backends/render/vulkan/ApplicationVulkan.cpp`: see `khy/ShadowMap.h`
+- `engine/src/backends/render/vulkan/BloomPass.cpp`: see `khy/Smaa.h`
+- `engine/src/backends/render/vulkan/BloomPass.h`: see `khy/Bloom.h`
+- `engine/src/backends/render/vulkan/CloudNoiseTextures.cpp`: see `khy/CloudNoise.h`
+- `engine/src/backends/render/vulkan/CloudNoiseTextures.h`: see `khy/CloudNoise.h`
+- `engine/src/backends/render/vulkan/CloudPass.cpp`: see `khy/CloudNoise.h`
+- `engine/src/backends/render/vulkan/ClusterLightPass.h`: see `khy/ClusteredLights.h`
 - `engine/src/backends/render/vulkan/ContactShadowPass.cpp`: see `contact_shadows.glsl`
-- `engine/src/backends/render/vulkan/DofPass.cpp`: see `kke/Smaa.h`
-- `engine/src/backends/render/vulkan/DofPass.h`: see `kke/Smaa.h`
-- `engine/src/backends/render/vulkan/GroundMistBake.h`: see `kke/GroundMist.h`
-- `engine/src/backends/render/vulkan/HiZOcclusion.cpp`: see `kke/HiZ.h`
-- `engine/src/backends/render/vulkan/HiZOcclusion.h`: see `kke/HiZ.h`
-- `engine/src/backends/render/vulkan/LightProbeTextures.h`: see `kke/LightProbes.h`
-- `engine/src/backends/render/vulkan/MotionBlurPass.cpp`: see `kke/Smaa.h`
-- `engine/src/backends/render/vulkan/MotionBlurPass.h`: see `kke/MotionBlur.h`
-- `engine/src/backends/render/vulkan/PathTracePass.cpp`: see `kke/PathTrace.h`
-- `engine/src/backends/render/vulkan/PathTracePass.h`: see `kke/PathTrace.h`
-- `engine/src/backends/render/vulkan/ScreenGiPass.h`: see `kke/ScreenGi.h`
-- `engine/src/backends/render/vulkan/SmaaPass.h`: see `kke/Smaa.h`
-- `engine/src/backends/render/vulkan/SoftwareRayScene.h`: see `kke/SoftwareBvh.h`
-- `engine/src/backends/render/vulkan/TaaPass.h`: see `kke/Taa.h`
+- `engine/src/backends/render/vulkan/DofPass.cpp`: see `khy/Smaa.h`
+- `engine/src/backends/render/vulkan/DofPass.h`: see `khy/Smaa.h`
+- `engine/src/backends/render/vulkan/GroundMistBake.h`: see `khy/GroundMist.h`
+- `engine/src/backends/render/vulkan/HiZOcclusion.cpp`: see `khy/HiZ.h`
+- `engine/src/backends/render/vulkan/HiZOcclusion.h`: see `khy/HiZ.h`
+- `engine/src/backends/render/vulkan/LightProbeTextures.h`: see `khy/LightProbes.h`
+- `engine/src/backends/render/vulkan/MotionBlurPass.cpp`: see `khy/Smaa.h`
+- `engine/src/backends/render/vulkan/MotionBlurPass.h`: see `khy/MotionBlur.h`
+- `engine/src/backends/render/vulkan/PathTracePass.cpp`: see `khy/PathTrace.h`
+- `engine/src/backends/render/vulkan/PathTracePass.h`: see `khy/PathTrace.h`
+- `engine/src/backends/render/vulkan/ScreenGiPass.h`: see `khy/ScreenGi.h`
+- `engine/src/backends/render/vulkan/SmaaPass.h`: see `khy/Smaa.h`
+- `engine/src/backends/render/vulkan/SoftwareRayScene.h`: see `khy/SoftwareBvh.h`
+- `engine/src/backends/render/vulkan/TaaPass.h`: see `khy/Taa.h`
 - `engine/src/backends/render/vulkan/TerrainLook.cpp`: see `VirtualTexture.h`
-- `engine/src/backends/render/vulkan/TextureStreaming.cpp`: see `kke/TextureStreaming.h`
+- `engine/src/backends/render/vulkan/TextureStreaming.cpp`: see `khy/TextureStreaming.h`
 - `engine/src/backends/render/vulkan/VirtualTexture.cpp`: see `VirtualTexture.h`
-- `engine/src/backends/render/vulkan/VolumetricFogPass.h`: see `kke/VolumetricFog.h`
-- `engine/src/backends/render/vulkan/VulkanRenderer.h`: see `kke/Smaa.h`
-- `engine/src/backends/render/vulkan/VulkanShadowMap.h`: see `kke/ShadowMap.h`
-- `engine/src/backends/sdl/InputDevices.cpp`: see `kke/Random.h`
-- `engine/src/modules/AudioModule.cpp`: see `kke/SteamAudioSpatializer.h`
-- `engine/src/modules/EditorClipUi.cpp`: see `kke/MotionMatching.h`, see `kke/EditorShell.h`
-- `engine/src/modules/EditorInspector.cpp`: see `kke/ToneMap.h`
-- `engine/src/modules/EditorLightsUi.cpp`: see `kke/LightProbes.h`
-- `engine/src/modules/EditorLookUi.cpp`: see `kke/ToneMap.h`
-- `engine/src/modules/EditorMaterialUi.cpp`: see `kke/ModelMaterialOverrides.h`
-- `engine/src/modules/EditorModule.cpp`: see `kke/EditorShell.h`
-- `engine/src/modules/EditorPrefabUi.cpp`: see `kke/EditorShell.h`
-- `engine/src/modules/EditorProjectsUi.cpp`: see `kke/EditorShell.h`
-- `engine/src/modules/EditorShellUi.cpp`: see `kke/Wfc.h`
-- `engine/src/modules/EditorViewport.cpp`: see `kke/EditorShell.h`
-- `engine/src/modules/EditorViews.cpp`: see `kke/Wfc.h`
-- `engine/src/modules/EditorVoxelUi.cpp`: see `kke/Isosurface.h`
-- `engine/src/modules/EditorWfcUi.cpp`: see `kke/Wfc.h`
-- `engine/src/modules/EditorWorldBlueprintUi.cpp`: see `kke/Wfc.h`
-- `engine/src/modules/ScriptAnim.cpp`: see `kke/MotionMatching.h`
-- `engine/src/modules/ScriptModule.cpp`: see `kke/Wfc.h`
-- `engine/src/modules/SettingsModule.cpp`: see `kke/Smaa.h`
-- `engine/src/modules/VehicleRider.cpp`: see `kke/VehicleRider.h`
-- `engine/src/net/BitStream.cpp`: see `kke/net/BitStream.h`
-- `engine/src/net/Transport.cpp`: see `kke/net/Transport.h`
-- `engine/src/storage/SqliteStore.cpp`: see `kke/storage/SqliteStore.h`
-- `engine/src/storage/ValkeyStore.cpp`: see `kke/storage/ValkeyStore.h`
-- `engine/src/voice/VoiceCodec.cpp`: see `kke/voice/VoiceCodec.h`
+- `engine/src/backends/render/vulkan/VolumetricFogPass.h`: see `khy/VolumetricFog.h`
+- `engine/src/backends/render/vulkan/VulkanRenderer.h`: see `khy/Smaa.h`
+- `engine/src/backends/render/vulkan/VulkanShadowMap.h`: see `khy/ShadowMap.h`
+- `engine/src/backends/sdl/InputDevices.cpp`: see `khy/Random.h`
+- `engine/src/modules/AudioModule.cpp`: see `khy/SteamAudioSpatializer.h`
+- `engine/src/modules/EditorClipUi.cpp`: see `khy/MotionMatching.h`, see `khy/EditorShell.h`
+- `engine/src/modules/EditorInspector.cpp`: see `khy/ToneMap.h`
+- `engine/src/modules/EditorLightsUi.cpp`: see `khy/LightProbes.h`
+- `engine/src/modules/EditorLookUi.cpp`: see `khy/ToneMap.h`
+- `engine/src/modules/EditorMaterialUi.cpp`: see `khy/ModelMaterialOverrides.h`
+- `engine/src/modules/EditorModule.cpp`: see `khy/EditorShell.h`
+- `engine/src/modules/EditorPrefabUi.cpp`: see `khy/EditorShell.h`
+- `engine/src/modules/EditorProjectsUi.cpp`: see `khy/EditorShell.h`
+- `engine/src/modules/EditorShellUi.cpp`: see `khy/Wfc.h`
+- `engine/src/modules/EditorViewport.cpp`: see `khy/EditorShell.h`
+- `engine/src/modules/EditorViews.cpp`: see `khy/Wfc.h`
+- `engine/src/modules/EditorVoxelUi.cpp`: see `khy/Isosurface.h`
+- `engine/src/modules/EditorWfcUi.cpp`: see `khy/Wfc.h`
+- `engine/src/modules/EditorWorldBlueprintUi.cpp`: see `khy/Wfc.h`
+- `engine/src/modules/ScriptAnim.cpp`: see `khy/MotionMatching.h`
+- `engine/src/modules/ScriptModule.cpp`: see `khy/Wfc.h`
+- `engine/src/modules/SettingsModule.cpp`: see `khy/Smaa.h`
+- `engine/src/modules/VehicleRider.cpp`: see `khy/VehicleRider.h`
+- `engine/src/net/BitStream.cpp`: see `khy/net/BitStream.h`
+- `engine/src/net/Transport.cpp`: see `khy/net/Transport.h`
+- `engine/src/storage/SqliteStore.cpp`: see `khy/storage/SqliteStore.h`
+- `engine/src/storage/ValkeyStore.cpp`: see `khy/storage/ValkeyStore.h`
+- `engine/src/voice/VoiceCodec.cpp`: see `khy/voice/VoiceCodec.h`

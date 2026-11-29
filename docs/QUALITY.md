@@ -4,16 +4,16 @@ Every check the engine runs on its own code, what each one catches, and where it
 
 | check | catches | command | runs in |
 |---|---|---|---|
-| Compiler warnings | the usual C++ slips | `-Wall -Wextra`, `-Werror` in CI (`KKE_WARNINGS_AS_ERRORS=ON`) | every build |
+| Compiler warnings | the usual C++ slips | `-Wall -Wextra`, `-Werror` in CI (`KHY_WARNINGS_AS_ERRORS=ON`) | every build |
 | Strict warnings | shadowed names, missing `override`, fall-through, unreachable code, maybe-uninitialised values | `tools/quality/strict_warnings.py build` | CI's nightly `static-analysis` job |
 | Static analysis | bugs a compiler can't see: null dereferences, use after move, wrong rounding, overflow before a widening cast, slow copies | `run-clang-tidy-18 -p build` (the checks are in `.clang-tidy`) | CI's nightly `static-analysis` job |
-| Sync validation | a missing Vulkan barrier (invisible on PCs, garbage on phone GPUs) | the validation layer in the smoke runs; `kke_sync_canary` proves it runs | CI (smoke tests); by hand on a PC ([below](#sync-validation)) |
-| The GL tier | a Vulkan-only path reached on a PC with no Vulkan driver | every demo with `KKE_RENDERER=gl` | CI (smoke tests) |
-| Unit tests | wrong behaviour | `build/bin/tests/kke_tests` | every build |
+| Sync validation | a missing Vulkan barrier (invisible on PCs, garbage on phone GPUs) | the validation layer in the smoke runs; `khy_sync_canary` proves it runs | CI (smoke tests); by hand on a PC ([below](#sync-validation)) |
+| The GL tier | a Vulkan-only path reached on a PC with no Vulkan driver | every demo with `KHY_RENDERER=gl` | CI (smoke tests) |
+| Unit tests | wrong behaviour | `build/bin/tests/khy_tests` | every build |
 | Coverage | code no test runs | `tools/coverage/report.py build-cov` ([COVERAGE.md](COVERAGE.md)) | CI's coverage job |
-| Lua checker | script mistakes, endless loops, misspelled hooks and functions | `kke_lua_check --strict` ([LUA_CHECK.md](LUA_CHECK.md)) | CI, on the games, recipes and tutorials |
+| Lua checker | script mistakes, endless loops, misspelled hooks and functions | `khy_lua_check --strict` ([LUA_CHECK.md](LUA_CHECK.md)) | CI, on the games, recipes and tutorials |
 | API docs | an engine function without docs, a long tooltip, a documented return count that differs from the code | `tools/api_index/lua_index.py --strict --check` ([API_INDEX.md](API_INDEX.md)) | CI (`api-docs`) |
-| Doc examples | an example in the API docs that misuses the API | `kke_tests --gtest_filter=LuaCheck.ApiDocExamplesUseTheApiRight` | every build |
+| Doc examples | an example in the API docs that misuses the API | `khy_tests --gtest_filter=LuaCheck.ApiDocExamplesUseTheApiRight` | every build |
 | Examples page | a catalogue that fell behind the recipes | `tools/api_index/examples_index.py --check` ([EXAMPLES.md](EXAMPLES.md)) | CI (`api-docs`) |
 | Starter kits in the editor download | a file a kit lists that the download leaves out; a kit New project cannot make or open for someone with only the download | `tools/packaging/check_kits_in_download.py <unpacked editor download>` (needs bwrap and Xvfb; look at its pictures) | **every batch, after packaging**, before the download is published |
 | Input reaches the UI | a menu, a HUD button, a text field, a tool panel or the pause menu that hears no mouse, key, text or pad | `tools/ci/check_input_smoke.py` ([TEST_HARNESS.md](TEST_HARNESS.md)) | CI |
@@ -29,7 +29,7 @@ Every check the engine runs on its own code, what each one catches, and where it
 | Coverage: unit tests (without the slowest suites) plus 66 headless game, editor and render-mode runs (`tools/coverage/scenes.txt`) | logic 89.8%, GPU 70.5%, game modules 29.3%, lines **70.0%** (measured 2026-11-26) |
 | clang-tidy | **0** in all 804 engine, game, tool, test and benchmark files, with every finding an error. A few checks are off, each with a reason ("Checks that are off"). No `NOLINT` anywhere. |
 | Strict warnings | **0** in all 819 files (it was 94). |
-| GL tier | all 29 built demos start with `KKE_RENDERER=gl` |
+| GL tier | all 29 built demos start with `KHY_RENDERER=gl` |
 | Lua checker | 49 shipped scripts: 0 errors, 0 warnings, 1 note |
 | API docs | 551 of 551 functions and every hook described; 401 return counts checked against the code |
 
@@ -41,11 +41,11 @@ What the round fixed: three wrong API docs (twod camera, atlas and gravity give 
 
 `-Wshadow`, `-Wshadow-uncaptured-local`, `-Wshadow-field-in-constructor`, `-Wimplicit-fallthrough`, `-Woverloaded-virtual`, `-Wnon-virtual-dtor`, `-Wsuggest-override`, `-Wformat=2`, `-Wnull-dereference`, `-Wextra-semi`, `-Wunreachable-code`, `-Wcast-qual`, `-Wrange-loop-analysis`, `-Wloop-analysis`, `-Wcomma`, `-Wconditional-uninitialized`, `-Wsometimes-uninitialized`, `-Wdeprecated`, `-Wmissing-noreturn`, `-Wunused-lambda-capture`, and the conversions: `-Wconversion`, `-Wsign-conversion`, `-Wdouble-promotion`, `-Wold-style-cast`.
 
-The conversion flags found 1,020 places where a value changed type without the code saying so (an `int` index into a vector, a `float` made a `double` for `printf`). Each one now says so: a `static_cast` where the conversion is meant, `kke::toIndex` for an index, `kke::bytes(text)` (kke/Bytes.h) for a string's bytes.
+The conversion flags found 1,020 places where a value changed type without the code saying so (an `int` index into a vector, a `float` made a `double` for `printf`). Each one now says so: a `static_cast` where the conversion is meant, `khy::toIndex` for an index, `khy::bytes(text)` (khy/Bytes.h) for a string's bytes.
 
 The count is 0 and stays 0: the nightly job fails on one.
 
-The script checks only what the build directory compiles. FEMFX is off by default, so `PhysicsModule.cpp`, `physics_demo`, `kke_physics_lab` and `kke_physics_benchmark` are checked only in a build configured with `-DKKE_ENABLE_FEMFX=ON`; that build is at 0 too (930 files). A file that stops at a compile error is listed and fails the run, because clang gives up on it before it has looked for warnings and it would otherwise count as clean.
+The script checks only what the build directory compiles. FEMFX is off by default, so `PhysicsModule.cpp`, `physics_demo`, `khy_physics_lab` and `khy_physics_benchmark` are checked only in a build configured with `-DKHY_ENABLE_FEMFX=ON`; that build is at 0 too (930 files). A file that stops at a compile error is listed and fails the run, because clang gives up on it before it has looked for warnings and it would otherwise count as clean.
 
 In code where speed matters, the conversion is written at the spot where it already happened (`tets[t][static_cast<size_t>(k)]` with `k` still an `int`), not by changing a variable's type: the compiler then produces the same machine code as before. `tools/quality/same_code.py build <files>` proves it: it compiles each file as it was at `HEAD` (or `--rev`) and as it is now, at `-O2` with the build's flags, and fails when the disassembly differs (`--compiler g++` for GCC).
 
@@ -62,15 +62,15 @@ Every check is on except the ones listed under "Checks that are off" below (the 
 
 | finding | written now as |
 |---|---|
-| an `int` sum cast to `size_t` as an index (`y * w + x`) | `kke::toIndex(y * w + x)` (kke/Index.h), which also asserts it isn't negative |
+| an `int` sum cast to `size_t` as an index (`y * w + x`) | `khy::toIndex(y * w + x)` (khy/Index.h), which also asserts it isn't negative |
 | a product widened after it was worked out (`n * 4` as a `size_t`) | `size_t{ n } * 4` |
-| `std::optional` read after gtest's `ASSERT_TRUE` | `KKE_ASSERT_HAS_VALUE(x)` or `kke::test::must(x)` (tests/TestOptional.h) |
+| `std::optional` read after gtest's `ASSERT_TRUE` | `KHY_ASSERT_HAS_VALUE(x)` or `khy::test::must(x)` (tests/TestOptional.h) |
 | a `std::optional` checked once at the top, then read with `->` all through a long function (the check loses the test after a loop) | bind it right after the test: `if (!loaded) return fail(err); const Mood& original = *loaded;` (Mood.cpp `saveMoodChanges`) |
-| an optional inside an optional (`back->sunColor->r`) in a test | `KKE_ASSERT_HAS_VALUE(back->sunColor); const glm::vec3 sun = *back->sunColor;` |
-| a timer counted down inside a condition | `kke::tickDown(timer, dt)` (kke/Timers.h) |
-| strings joined with `+` | `kke::concat(...)`, `kke::append(out, ...)` (kke/Concat.h) |
+| an optional inside an optional (`back->sunColor->r`) in a test | `KHY_ASSERT_HAS_VALUE(back->sunColor); const glm::vec3 sun = *back->sunColor;` |
+| a timer counted down inside a condition | `khy::tickDown(timer, dt)` (khy/Timers.h) |
+| strings joined with `+` | `khy::concat(...)`, `khy::append(out, ...)` (khy/Concat.h) |
 | an enum the size of an `int` | `enum class X : uint8_t` |
-| `class Texture;` in RmlUi's Types.h next to `kke::Texture` | include `<RmlUi/Core/Texture.h>` in the header that includes RmlUi |
+| `class Texture;` in RmlUi's Types.h next to `khy::Texture` | include `<RmlUi/Core/Texture.h>` in the header that includes RmlUi |
 
 Third-party code is never checked (the `HeaderFilterRegex` and the file list leave out `third_party/` and `_deps/`). A header library's implementation (stb_image, stb_image_write, cgltf) is compiled in its own file in `engine/third_party_impl/` (outside `engine/src`, so not in the file list), so an engine file sees only its declarations: compiled inside an engine file, the analyser followed calls into the library and reported its error paths as the engine's.
 
@@ -79,7 +79,7 @@ run-clang-tidy-18 -p build -j 8 -quiet -clang-tidy-binary clang-tidy-18 "$PWD/(e
 clang-tidy-18 -p build engine/src/Terrain.cpp                  # one file
 ```
 
-It reads `compile_commands.json`, so any configured clang build directory works. It is slow (about 20 seconds a file at -O0; the analyser checks alone took an hour over all 804 files on 4 cores), so it runs nightly in CI's `static-analysis` job (image `kke-ci:2`, which adds clang-18 and clang-tidy-18) rather than on every change.
+It reads `compile_commands.json`, so any configured clang build directory works. It is slow (about 20 seconds a file at -O0; the analyser checks alone took an hour over all 804 files on 4 cores), so it runs nightly in CI's `static-analysis` job (image `khy-ci:2`, which adds clang-18 and clang-tidy-18) rather than on every change.
 
 ### Checks that are off
 
@@ -93,9 +93,9 @@ Each one is off for a reason, also written at the top of `.clang-tidy`. A new ch
 | `bugprone-random-generator-seed` | fixed seeds are on purpose: replays, world generation and tests must repeat exactly (docs/DETERMINISM.md). |
 | `bugprone-invalid-enum-default-initialization` | every `VkFooInfo info{}` is flagged because Vulkan's flag enums have no zero value; zero-initialising the C structs is the Vulkan, Miniaudio, OpenXR and FidelityFX idiom. |
 | `performance-enum-size` | asks every enum for the smallest base type; the key, button and flag enums use `int32_t` on purpose, to match SDL's numbers. |
-| `bugprone-implicit-widening-of-multiplication-result` | `w * 4` bytes per row, `kChunk * kChunk` array sizes and `2u * 1024u * 1024u` limits are int products of small constants and image sizes; they cannot overflow. The index form `static_cast<size_t>(y * w + x)` is a different check, still on: write `kke::toIndex(y * w + x)`. |
+| `bugprone-implicit-widening-of-multiplication-result` | `w * 4` bytes per row, `kChunk * kChunk` array sizes and `2u * 1024u * 1024u` limits are int products of small constants and image sizes; they cannot overflow. The index form `static_cast<size_t>(y * w + x)` is a different check, still on: write `khy::toIndex(y * w + x)`. |
 | `bugprone-integer-division` | `i % 3` and `i / 3` for grid rows and columns are integer division on purpose. |
-| `performance-inefficient-string-concatenation` | `"a" + b + "c"` in error messages and one-off UI labels, never in a hot path; `kke::concat` is there when a loop needs it. |
+| `performance-inefficient-string-concatenation` | `"a" + b + "c"` in error messages and one-off UI labels, never in a hot path; `khy::concat` is there when a loop needs it. |
 | `bugprone-inc-dec-in-conditions`, `bugprone-assignment-in-if-condition` | the countdown idiom `if (n > 0 && --n == 0)` and `(t -= dt) <= 0` for frame and timer counters. |
 | `bugprone-branch-clone` | switch cases that give the same colour or shape for different kinds, kept apart so each kind can change on its own. |
 | `bugprone-suspicious-memory-comparison` | tests compare `vec3`, `quat` and `float` bit for bit on purpose (replays must repeat exactly). |
@@ -110,7 +110,7 @@ Each one is off for a reason, also written at the top of `.clang-tidy`. A new ch
 
 C++26 changes `std::to_string(float)` to the shortest text ("2" for `2.0f`,
 "1e-05" for tiny values), and keys, labels, scripts and CSS values depend on
-the old six-decimal text. Use `kke::floatText(x)` (kke/Text.h) for a float or
+the old six-decimal text. Use `khy::floatText(x)` (khy/Text.h) for a float or
 double. `python3 tools/ci/check_float_to_string.py build` compiles every file
 that mentions `to_string` with a header that refuses a floating argument and
 lists the calls left (task 119). It needs a configured build
@@ -127,18 +127,18 @@ The smoke runs in CI load the validation layer with synchronization checks, and 
 
 ```sh
 VK_INSTANCE_LAYERS=VK_LAYER_KHRONOS_validation \
-VK_LAYER_ENABLES=VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT build/bin/tools/kke_sync_canary
+VK_LAYER_ENABLES=VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT build/bin/tools/khy_sync_canary
 ```
 
-`kke_sync_canary` records one known hazard (two fills of the same buffer with no barrier between them) and says OK when the layer reports it; `--barrier` puts the barrier in and expects 0; `--force` turns the layer and the checks on from code. It exits 0 when the expectation holds, 1 when it doesn't, 2 with no Vulkan. Checked on lavapipe with layer 1.3.275 and on an RX 9070 XT with layer 1.4.363 (2026-11-08). Then run the game the same way and count `SYNC-HAZARD` in its log.
+`khy_sync_canary` records one known hazard (two fills of the same buffer with no barrier between them) and says OK when the layer reports it; `--barrier` puts the barrier in and expects 0; `--force` turns the layer and the checks on from code. It exits 0 when the expectation holds, 1 when it doesn't, 2 with no Vulkan. Checked on lavapipe with layer 1.3.275 and on an RX 9070 XT with layer 1.4.363 (2026-11-08). Then run the game the same way and count `SYNC-HAZARD` in its log.
 
 ## GPU-assisted validation (shader safety)
 
 Robust buffer access is off on our device (it costs speed), so a shader index outside a buffer is a real read or write somewhere in GPU memory. A new driver can turn that into a hang: the bug class behind an AMD driver freeze where an index was clamped at the top but not the bottom. A grep of the shaders can't prove there are none; the validation layer's GPU-assisted mode can. It adds a bounds check to every buffer and descriptor index each shader uses, while the program runs, and reports the shader and the line (Khronos, "GPU-Assisted Validation", `docs/gpu_validation.md` in KhronosGroup/Vulkan-ValidationLayers).
 
-- `KKE_GPU_AV=1` turns it on in any developer build (it loads the validation layer too; several times slower, test runs only). Without the layer installed it logs an error that nothing is checked. Every run with validation on ends with `validation summary: N error(s), GPU-assisted on`.
-- `build/bin/tools/kke_sync_canary --gpu-av` proves it runs on the machine: one compute shader write one past the end of a 64-value buffer must be reported (exit 0 when it is); `--gpu-av --in-range` writes inside and expects 0.
-- `tools/ci/gpu_av_demos.sh [--games] [BIN_DIR] [OUT_DIR]` runs the canary, then every demo (600 frames at a fixed step, `KKE_QUIT_AT_FRAME` to change) and the MPM water's NaN test under it, and writes `report.md` with each run's errors and their distinct messages. Exit 0 only when every run is clean.
+- `KHY_GPU_AV=1` turns it on in any developer build (it loads the validation layer too; several times slower, test runs only). Without the layer installed it logs an error that nothing is checked. Every run with validation on ends with `validation summary: N error(s), GPU-assisted on`.
+- `build/bin/tools/khy_sync_canary --gpu-av` proves it runs on the machine: one compute shader write one past the end of a 64-value buffer must be reported (exit 0 when it is); `--gpu-av --in-range` writes inside and expects 0.
+- `tools/ci/gpu_av_demos.sh [--games] [BIN_DIR] [OUT_DIR]` runs the canary, then every demo (600 frames at a fixed step, `KHY_QUIT_AT_FRAME` to change) and the MPM water's NaN test under it, and writes `report.md` with each run's errors and their distinct messages. Exit 0 only when every run is clean.
 
 Rules for shaders that came out of it (task 124):
 - An index built from a float or from data is clamped (or skipped) as an int, after the conversion: `int(floor(NaN))` is undefined in SPIR-V and a NaN passes every float comparison (`NaN < 0` is false), so a test on the float alone is not enough.
@@ -147,9 +147,9 @@ Rules for shaders that came out of it (task 124):
 
 ## What the editor takes from these
 
-- The Problems panel: `kke::Diagnostic` from the Lua checker, the node-graph checks and the script VM (kke/Diagnostic.h).
-- Autocomplete, hover and signature help: `engine/api/kke_lua_api.json`, and clangd for C++.
-- The Examples page: `engine/api/kke_examples.json`.
+- The Problems panel: `khy::Diagnostic` from the Lua checker, the node-graph checks and the script VM (khy/Diagnostic.h).
+- Autocomplete, hover and signature help: `engine/api/khy_lua_api.json`, and clangd for C++.
+- The Examples page: `engine/api/khy_examples.json`.
 - The coverage view: `build-cov/coverage/files.csv` (lines, functions and branches per file).
 
 ## Credits: every borrowed idea names its source
@@ -163,7 +163,7 @@ repositories and write the code anew, and we say whose idea it was.
   arXiv number or link. A link to a code repository also names its licence
   (MIT, BSD, zlib, Apache, ...) or says "idea only". An idea that is ours says
   `Credit: original`. A file that only uses an idea credited elsewhere says
-  `Credit: see kke/Taa.h.`
+  `Credit: see khy/Taa.h.`
 - Page: `docs/CREDITS.md` is made from those comments
   (`python3 tools/ci/check_credits.py --update`); never edit it by hand.
 - Check: `python3 tools/ci/check_credits.py` (CI) fails when a file in engine/

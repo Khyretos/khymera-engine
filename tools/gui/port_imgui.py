@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rewrites ImGui calls in a file to the engine's tool UI, kke/Gui.h (task 221).
+"""Rewrites ImGui calls in a file to the engine's tool UI, khy/Gui.h (task 221).
 
     python3 tools/gui/port_imgui.py FILE...
 
@@ -7,10 +7,10 @@ For a branch that still calls ImGui directly (it was started before the move): r
 files, build, and fix the few lines it leaves (the compiler names them). What it does:
 ImGui::SliderFloat( -> gui::sliderFloat(  (small first letter, no "Get", ID -> Id)
 ImGuiWindowFlags_NoTitleBar -> gui::WindowFlags::NoTitleBar, ImGuiCol_Text -> gui::StyleColor::Text,
-ImGuiKey_S -> kke::Key::S, ImGuiMouseButton_Left -> kke::MouseButton::Left, ImGuiMod_Ctrl -> gui::Mod::Ctrl
+ImGuiKey_S -> khy::Key::S, ImGuiMouseButton_Left -> khy::MouseButton::Left, ImGuiMod_Ctrl -> gui::Mod::Ctrl
 ImVec2 -> glm::vec2, ImU32 -> uint32_t, ImDrawList* dl -> gui::DrawList dl (dl->AddLine( -> dl.addLine()
 ImGui::GetIO().MousePos -> gui::mousePos(), ImGui::GetStyle().ItemSpacing -> gui::style().itemSpacing
-ImGuizmo:: -> gui::gizmo::, the include lines -> #include "kke/Gui.h"
+ImGuizmo:: -> gui::gizmo::, the include lines -> #include "khy/Gui.h"
 Left by hand: docking internals (use gui::dock), drag payloads (gui::acceptDragDropPayload), shortcuts
 (gui::shortcut(Key, mods)), text box hooks (gui::TextEdit). It is idempotent.
 """
@@ -63,7 +63,7 @@ def convert(src):
     def inc(m):
         if first[0]:
             first[0] = False
-            return '#include "kke/Gui.h"'
+            return '#include "khy/Gui.h"'
         return None
 
     lines = []
@@ -128,13 +128,13 @@ def convert(src):
     s = re.sub(r'\bImGuiMouseCursor_(\w+)', r'gui::Cursor::\1', s)
     s = re.sub(r'\bImDrawFlags_(\w+)', r'gui::DrawFlags::\1', s)
     s = re.sub(r'\bImGuiDir_(\w+)', r'gui::Dir::\1', s)
-    s = re.sub(r'\bImGuiMouseButton_(\w+)', r'kke::MouseButton::\1', s)
+    s = re.sub(r'\bImGuiMouseButton_(\w+)', r'khy::MouseButton::\1', s)
     s = re.sub(r'\bImGuiMod_(\w+)', r'gui::Mod::\1', s)
 
     def key(m):
         k = m.group(1)
-        if k.isdigit(): return 'kke::Key::Num' + k
-        return 'kke::Key::' + KEYS.get(k, k)
+        if k.isdigit(): return 'khy::Key::Num' + k
+        return 'khy::Key::' + KEYS.get(k, k)
     s = re.sub(r'\bImGuiKey_(\w+)', key, s)
     s = re.sub(r'\bImGui(' + '|'.join(FLAG_GROUPS) + r')_(\w+)', r'gui::\1::\2', s)
     # types
@@ -148,7 +148,7 @@ def convert(src):
     s = re.sub(r'\bImVec4\b', 'glm::vec4', s)
     s = re.sub(r'(?:const\s+)?\bImDrawList\s*\*\s*(const\s+)?', 'gui::DrawList ', s)
     s = re.sub(r'\bImFont\s*\*', 'gui::Font*', s)
-    s = re.sub(r'\bIM_COL32\(', 'kke::ui::rgba(', s)
+    s = re.sub(r'\bIM_COL32\(', 'khy::ui::rgba(', s)
     s = s.replace('gui::DrawList  ', 'gui::DrawList ')
     return s
 

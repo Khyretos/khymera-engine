@@ -1,10 +1,10 @@
-#include "kke/ai/Clips.h"
+#include "khy/ai/Clips.h"
 
 #include <algorithm>
 #include <cctype>
 #include <initializer_list>
 
-namespace kke::ai {
+namespace khy::ai {
 
 namespace {
 
@@ -72,4 +72,4 @@ ClipChoice clipForAnim(const ModelData& model, const std::string& anim) {
     return pick(findClip(model, { lower(anim).c_str() }), idle);
 }
 
-} // namespace kke::ai
+} // namespace khy::ai

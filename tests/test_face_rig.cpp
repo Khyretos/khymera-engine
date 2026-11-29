@@ -1,6 +1,6 @@
-#include "kke/FaceRig.h"
-#include "kke/Steps.h"
-#include "kke/ModelAsset.h"
+#include "khy/FaceRig.h"
+#include "khy/Steps.h"
+#include "khy/ModelAsset.h"
 
 #include <gtest/gtest.h>
 
@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-using kke::FaceRig;
+using khy::FaceRig;
 
 namespace {
 
@@ -20,7 +20,7 @@ const std::vector<std::string> kVrm = { "happy", "angry", "sad", "blink", "aa", 
 const std::vector<std::string> kVroid = { "Fcl_ALL_Joy", "Fcl_EYE_Close", "Fcl_MTH_A", "Fcl_MTH_I" };
 
 void settle(FaceRig& rig, float seconds = 1.5f) {
-    for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, seconds, 1.0f / 60.0f)) rig.update(1.0f / 60.0f);
+    for ([[maybe_unused]] const float t : khy::stepsBelow<float>(0.0f, seconds, 1.0f / 60.0f)) rig.update(1.0f / 60.0f);
 }
 
 float weight(const FaceRig& rig, const std::string& morph) {
@@ -99,7 +99,7 @@ TEST(FaceRig, BlinksByItselfAndOpensAgain) {
     rig.bind(kVrm);
     float most = 0.0f;
     int closedFrames = 0, frames = 0;
-    for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, 12.0f, 1.0f / 60.0f)) {
+    for ([[maybe_unused]] const float t : khy::stepsBelow<float>(0.0f, 12.0f, 1.0f / 60.0f)) {
         rig.update(1.0f / 60.0f);
         const float w = weight(rig, "blink");
         most = std::max(most, w);
@@ -113,7 +113,7 @@ TEST(FaceRig, BlinksByItselfAndOpensAgain) {
     FaceRig still;
     still.bind(kVrm);
     still.setAutoBlink(false);
-    for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, 12.0f, 1.0f / 60.0f)) {
+    for ([[maybe_unused]] const float t : khy::stepsBelow<float>(0.0f, 12.0f, 1.0f / 60.0f)) {
         still.update(1.0f / 60.0f);
         ASSERT_EQ(weight(still, "blink"), 0.0f);
     }
@@ -137,10 +137,10 @@ TEST(FaceRig, ASpokenLineMovesTheMouthThroughItsVowels) {
     rig.setAutoBlink(false);
     rig.say({ { 0.0f, "aa", 1.0f }, { 0.5f, "oh", 1.0f }, { 1.0f, "sil", 0.0f } });
     EXPECT_TRUE(rig.speaking());
-    for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, 0.4f, 1.0f / 60.0f)) rig.update(1.0f / 60.0f);
+    for ([[maybe_unused]] const float t : khy::stepsBelow<float>(0.0f, 0.4f, 1.0f / 60.0f)) rig.update(1.0f / 60.0f);
     EXPECT_GT(weight(rig, "aa"), 0.8f);
     EXPECT_EQ(weight(rig, "oh"), 0.0f);
-    for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, 0.4f, 1.0f / 60.0f)) rig.update(1.0f / 60.0f);
+    for ([[maybe_unused]] const float t : khy::stepsBelow<float>(0.0f, 0.4f, 1.0f / 60.0f)) rig.update(1.0f / 60.0f);
     EXPECT_GT(weight(rig, "oh"), 0.8f);
     EXPECT_LT(weight(rig, "aa"), 0.05f) << "the shape before it let go";
     settle(rig, 1.0f);
@@ -156,7 +156,7 @@ TEST(FaceRig, AVoiceLevelOpensTheJawAndClosesItWhenSilent) {
     settle(rig, 0.6f);
     EXPECT_TRUE(rig.speaking());
     float jaw = 0.0f;
-    for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, 1.0f, 1.0f / 60.0f)) {
+    for ([[maybe_unused]] const float t : khy::stepsBelow<float>(0.0f, 1.0f, 1.0f / 60.0f)) {
         rig.update(1.0f / 60.0f);
         jaw = std::max(jaw, weight(rig, "jawOpen"));
     }
@@ -199,11 +199,11 @@ TEST(FaceRig, FindsVroidShapesBehindTheirMeshPrefix) {
 // A VRM file loads as a model (it is a glTF binary), with the shape names
 // VRoid keeps on its primitives.
 TEST(FaceRig, AVroidAvatarLoadsWithItsShapeNames) {
-    const std::string file = std::string(KKE_SOURCE_DIR) + "/assets/anime/HairSample_Female.vrm";
-    const kke::ModelData model = kke::loadModel(file);
+    const std::string file = std::string(KHY_SOURCE_DIR) + "/assets/anime/HairSample_Female.vrm";
+    const khy::ModelData model = khy::loadModel(file);
     std::vector<std::string> names;
-    for (const kke::ModelMesh& mesh : model.meshes)
-        for (const kke::ModelMorphTarget& m : mesh.morphs) names.push_back(m.name);
+    for (const khy::ModelMesh& mesh : model.meshes)
+        for (const khy::ModelMorphTarget& m : mesh.morphs) names.push_back(m.name);
     ASSERT_FALSE(names.empty());
     EXPECT_NE(std::find(names.begin(), names.end(), "Face.M_F00_000_00_Fcl_ALL_Joy"), names.end());
     FaceRig rig;

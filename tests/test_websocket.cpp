@@ -2,15 +2,15 @@
 // then real sockets on 127.0.0.1, then a game session with a PC player
 // on ENet and a browser-style player on WebSocket in the same match.
 
-#include "kke/net/NetSession.h"
-#include "kke/net/WebSocketTransport.h"
-#if KKE_ENABLE_NET
-#include "kke/net/EnetTransport.h"
+#include "khy/net/NetSession.h"
+#include "khy/net/WebSocketTransport.h"
+#if KHY_ENABLE_NET
+#include "khy/net/EnetTransport.h"
 #endif
 
 #include <gtest/gtest.h>
 
-#if KKE_ENABLE_NET && !defined(_WIN32)
+#if KHY_ENABLE_NET && !defined(_WIN32)
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
@@ -22,7 +22,7 @@
 #include <string>
 #include <thread>
 
-using namespace kke::net;
+using namespace khy::net;
 
 namespace {
 
@@ -150,7 +150,7 @@ TEST(WebSocketRfc, HeadersAndAddresses) {
     EXPECT_EQ(ws::urlFor("wss://play.example/kk", 1, false), "wss://play.example/kk");
 }
 
-#if KKE_ENABLE_NET
+#if KHY_ENABLE_NET
 
 namespace {
 

@@ -7,20 +7,20 @@
 // for balance, the knees bent to pick up. The level and the tour are Lua
 // (scripts/walk.lua); the player is the starter game's, built from that
 // folder, not copied.
-#include "kke/Application.h"
-#include "kke/RuntimeFolder.h"
-#include "kke/modules/AudioModule.h"
-#include "kke/modules/DebugControlModule.h"
-#include "kke/modules/DemoControlsModule.h"
-#include "kke/modules/GameShellModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/InteractionModule.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/modules/RigidBodyModule.h"
-#include "kke/modules/ScriptModule.h"
-#include "kke/modules/SettingsModule.h"
-#include "kke/modules/StatsModule.h"
-#include "kke/modules/UiModule.h"
+#include "khy/Application.h"
+#include "khy/RuntimeFolder.h"
+#include "khy/modules/AudioModule.h"
+#include "khy/modules/DebugControlModule.h"
+#include "khy/modules/DemoControlsModule.h"
+#include "khy/modules/GameShellModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/InteractionModule.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/modules/RigidBodyModule.h"
+#include "khy/modules/ScriptModule.h"
+#include "khy/modules/SettingsModule.h"
+#include "khy/modules/StatsModule.h"
+#include "khy/modules/UiModule.h"
 
 #include "PlayerModule.h" // games/template: the starter game's player
 
@@ -29,30 +29,30 @@
 
 int main() {
     try {
-        kke::Application app("Khymera Engine - Walking Tour", 1280, 720);
+        khy::Application app("Khymera Engine - Walking Tour", 1280, 720);
         // Late afternoon until the script's clock takes over (walk.lua).
         app.setMood("golden_hour");
 
-        app.addModule<kke::SettingsModule>("settings.json");     // graphics, audio, accessibility
-        app.addModule<kke::InputModule>("walk_demo_input.json"); // rebindable controls
-        app.addModule<kke::DemoControlsModule>();                 // the controls every demo shares, and the bar that shows them
-        app.addModule<kke::RigidBodyModule>();                    // Jolt: the character, the stone, the bell, the vases
-        app.addModule<kke::ModelModule>();                        // the Synty pieces and the character (models.* in Lua)
-        app.addModule<kke::UiModule>();                           // HUD and menus
-        app.addModule<kke::InteractionModule>();                  // walk up to the bell, the lantern, the brazier: outline + "E Ring the bell" (task 208)
+        app.addModule<khy::SettingsModule>("settings.json");     // graphics, audio, accessibility
+        app.addModule<khy::InputModule>("walk_demo_input.json"); // rebindable controls
+        app.addModule<khy::DemoControlsModule>();                 // the controls every demo shares, and the bar that shows them
+        app.addModule<khy::RigidBodyModule>();                    // Jolt: the character, the stone, the bell, the vases
+        app.addModule<khy::ModelModule>();                        // the Synty pieces and the character (models.* in Lua)
+        app.addModule<khy::UiModule>();                           // HUD and menus
+        app.addModule<khy::InteractionModule>();                  // walk up to the bell, the lantern, the brazier: outline + "E Ring the bell" (task 208)
         // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).
-        app.addModule<kke::GameShellModule>("Walking Tour", "Over the dunes, through the ruins, to the fire");
-        app.addModule<kke::AudioModule>().setUiVisible(false);
+        app.addModule<khy::GameShellModule>("Walking Tour", "Over the dunes, through the ruins, to the fire");
+        app.addModule<khy::AudioModule>().setUiVisible(false);
         // scripts/*.lua, hot-reloaded: from this demo's source folder while
         // you develop, else the copy next to the executable.
         std::error_code ec;
-        const bool fromSource = !kke::isExportedGame() && std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec); // an exported game runs its own copy of the scripts, never the source tree's
-        app.addModule<kke::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
+        const bool fromSource = !khy::isExportedGame() && std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec); // an exported game runs its own copy of the scripts, never the source tree's
+        app.addModule<khy::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
         // You start at the camp on the dunes, facing the ruins (-Z);
         // walk.lua puts the feet on the sand once the dunes are made.
         app.addModule<starter::PlayerModule>().spawn = glm::vec3(0.0f, 2.0f, 18.0f);
-        app.addModule<kke::DebugControlModule>().setUiVisible(false); // F1 developer tools
-        app.addModule<kke::StatsModule>();
+        app.addModule<khy::DebugControlModule>().setUiVisible(false); // F1 developer tools
+        app.addModule<khy::StatsModule>();
         app.run();
     } catch (const std::exception& e) {
         std::cerr << "Fatal error: " << e.what() << '\n';

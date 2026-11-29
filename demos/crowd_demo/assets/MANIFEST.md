@@ -230,7 +230,7 @@ Made by `tools/project/gather_assets.py`.
 - `unity-store/Everyday Motion Pack Free/Assets/EverydayMotionPackFree/Model/Prop/Materials/floor.jpg` (6.4 KB)
 - `unity-store/Seamless - Procedural Texture Designer/Assets/Seamless/Examples/Pictures/Flower.png` (1253.4 KB)
 - `unity-store/Poly Art Animal Forest Set/Assets/Malbers Animations/Animals Packs/01 Forest Pack/Fox/Models/Fox.FBX` (785.8 KB)
-- `unity-store/RayFire for Unity - Obsolete/kke-baked/glass.png` (0.1 KB)
+- `unity-store/RayFire for Unity - Obsolete/khy-baked/glass.png` (0.1 KB)
 - `synty/POLYGON_Nature/Textures/Ground_Textures/Grass.png` (310.2 KB)
 - `animations/mixamo/Hanging.fbx` (538.7 KB)
 - `synty/Farm Animals Animated  by Quaternius/OBJ/Horse.obj` (32.0 KB)
@@ -257,7 +257,7 @@ Made by `tools/project/gather_assets.py`.
 - `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Particles/Textures/Trail.png` (46.1 KB)
 - `unity-store/RPG Character Mecanim Animation Pack FREE/Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Demo Elements/Models/Stage/Tree.FBX` (234.1 KB)
 - `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Human Anims/Locomotion/Walk.anim` (992.6 KB)
-- `unity-store/RPG Character Mecanim Animation Pack FREE/kke-baked/Water.png` (0.1 KB)
+- `unity-store/RPG Character Mecanim Animation Pack FREE/khy-baked/Water.png` (0.1 KB)
 - `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Meshes/Wheel.FBX` (38.7 KB)
 - `unity-store/Poly Art Animal Forest Set/Assets/Malbers Animations/Animals Packs/01 Forest Pack/Bear/Bear (Legacy)/Anims/Bear Sleep.FBX` (1118.0 KB)
 - `unity-store/Poly Art Animal Forest Set/Assets/Malbers Animations/Animals Packs/01 Forest Pack/Bear/Bear (Legacy)/Anims/Bear Fall_High_Forward.fbx` (158.9 KB)
@@ -598,5 +598,5 @@ Made by `tools/project/gather_assets.py`.
 
 ## Named but not found (0)
 
-Made at run time, downloaded by `kke_assets`, or in a pack this machine doesn't have.
+Made at run time, downloaded by `khy_assets`, or in a pack this machine doesn't have.
 

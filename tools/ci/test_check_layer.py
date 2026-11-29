@@ -37,7 +37,7 @@ class CheckLayer(unittest.TestCase):
             self.assertIn(lib, check_layer.LIBS)
             self.assertTrue(check_layer.BACKEND_HOMES[lib], lib)
         self.assertTrue(check_layer.LIBS["detour"].search("DetourNavMesh.h"))
-        self.assertFalse(check_layer.LIBS["detour"].search("kke/NavMesh.h"))
+        self.assertFalse(check_layer.LIBS["detour"].search("khy/NavMesh.h"))
 
     def test_femfx_lives_only_in_its_backend_folder(self):
         self.assertEqual(check_layer.BACKENDS["femfx"]["folder"], "engine/src/backends/femfx/")
@@ -45,7 +45,7 @@ class CheckLayer(unittest.TestCase):
         self.assertFalse(check_layer.BACKENDS["femfx"]["names"].search("SoftScene* s;"))
 
     def test_the_engines_own_headers_and_glm_are_fine(self):
-        self.assertEqual(libs_of('#include "kke/Module.h"'), [])
+        self.assertEqual(libs_of('#include "khy/Module.h"'), [])
         self.assertEqual(libs_of("#include <glm/glm.hpp>"), [])
         self.assertEqual(libs_of("#include <vector>"), [])
 
@@ -55,7 +55,7 @@ class CheckLayer(unittest.TestCase):
         self.assertTrue(names.search(check_layer.code_part("namespace Rml {")))
         self.assertFalse(names.search(check_layer.code_part("// Rml::Element is the library's")))
         self.assertFalse(names.search(check_layer.code_part('log("no Rml::Context yet");')))
-        self.assertFalse(names.search(check_layer.code_part("kke::ui::Element e;")))
+        self.assertFalse(names.search(check_layer.code_part("khy::ui::Element e;")))
 
     def test_rmlui_lives_only_in_its_backend_folder(self):
         # Task 221: every RmlUi include and name is in engine/src/backends/rmlui/; this list stays empty.

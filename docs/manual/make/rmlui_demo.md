@@ -4,12 +4,12 @@
 
 *Khymera RmlUi Demo* (`demos/rmlui_demo/`). Every screen is an .rml file (layout) and .rcss file (style); C++ only owns the data.
 
-Run it: `cd build/bin && ./kke demo rmlui`. The page that describes the demo: [rmlui_demo](../../demos/rmlui_demo.md).
+Run it: `cd build/bin && ./khy demo rmlui`. The page that describes the demo: [rmlui_demo](../../demos/rmlui_demo.md).
 
 ## Do this
 
 1. Copy `ui/theme.rcss` and the screen closest to yours.
-2. In C++, make a `kke::ui::Page`, declare the values the page shows, attach handlers to events, load the file (docs/manual/new-apis.md).
+2. In C++, make a `khy::ui::Page`, declare the values the page shows, attach handlers to events, load the file (docs/manual/new-apis.md).
 3. Bind a value in the page as `{{score}}`, repeat with `data-for`, click with `data-event-click`.
 4. Settings screens really change the engine through `SettingsModule`.
 
@@ -18,7 +18,7 @@ Run it: `cd build/bin && ./kke demo rmlui`. The page that describes the demo: [r
 - Engine modules (from its `game.json`): `UI`, `Stats`, `Audio`, `Backdrop`, `DebugControl`, `Input`, `InputScreen`, `OrbitCamera`, `Settings`, `UiShowcase`.
 - Screens (RML/RCSS): `ui/dialog.rml`, `ui/hud.rml`, `ui/input.rml`, `ui/inventory.rml`, `ui/loading.rml`, `ui/main_menu.rml`, `ui/nav.rml`, `ui/settings.rml`, `ui/theme.rcss`.
 - 29 files in the folder; C++ of its own besides `main.cpp`.
-- C++ headers worth reading: `kke/ui/Page.h`, `kke/EngineSettings.h`, `kke/InputMap.h`, `kke/modules/UiModule.h`, `kke/modules/SettingsModule.h` ([all headers](../reference/cpp-api.md)).
+- C++ headers worth reading: `khy/ui/Page.h`, `khy/EngineSettings.h`, `khy/InputMap.h`, `khy/modules/UiModule.h`, `khy/modules/SettingsModule.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [INPUT.md](../../INPUT.md), [PLATFORMS.md](../../PLATFORMS.md), [RENDERING_PRINCIPLES.md](../../RENDERING_PRINCIPLES.md).
 
 All the recipes: [make this kind of game](index.md). The project layout and how a demo is put together: [projects](../projects.md), [anatomy of a demo](../demo-anatomy.md).

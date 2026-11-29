@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <memory>
 
-namespace kke {
+namespace khy {
 
 class VulkanDevice;
 class Window;
@@ -17,4 +17,4 @@ class Window;
 // (10-bit), so ImGui's sRGB colours are written as they are instead of converted to linear first.
 std::unique_ptr<DebugUi> makeDebugUi(Window& window, VulkanDevice& device, VkRenderPass renderPass, uint32_t imageCount, bool targetEncoded);
 
-} // namespace kke
+} // namespace khy

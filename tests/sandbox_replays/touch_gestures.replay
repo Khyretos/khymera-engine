@@ -1,5 +1,5 @@
 # Two fingers: spread to zoom in, then drag up together to turn the view.
-# KKE_SANDBOX_REPLAY=tests/sandbox_replays/touch_gestures.replay ./sandbox
+# KHY_SANDBOX_REPLAY=tests/sandbox_replays/touch_gestures.replay ./sandbox
 1.0 finger down 1 0.40 0.45
 1.0 finger down 2 0.60 0.45
 1.1 finger move 1 0.37 0.45

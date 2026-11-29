@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 // The swapchain's colour formats (ENG-G17). Tests: tests/test_color_formats.cpp.
 
@@ -18,7 +18,7 @@ bool formatEncodesSrgb(VkFormat format);
 // A2R10G10B10, sRGB colour space) when offered and allowed, which leaves
 // no visible steps in dark gradients; else 8-bit BGRA or RGBA sRGB; else
 // whatever the surface offers first (a 30-bit X display offers only
-// A2R10G10B10). KKE_SWAPCHAIN_8BIT=1 sets allowTenBit to false.
+// A2R10G10B10). KHY_SWAPCHAIN_8BIT=1 sets allowTenBit to false.
 VkSurfaceFormatKHR chooseSurfaceFormat(const std::vector<VkSurfaceFormatKHR>& offered, bool allowTenBit);
 
 // Whether a screenshot of a swapchain in this format can be turned into
@@ -34,4 +34,4 @@ bool deepCaptureFormat(VkFormat format);
 // (task 133e). Nothing is written for other formats.
 void captureToRgb16(const uint8_t* src, size_t pixels, VkFormat format, uint16_t* rgb);
 
-} // namespace kke
+} // namespace khy

@@ -3,17 +3,17 @@
 // Crowds (demos/crowd_demo/README.md, docs/BIG_CROWDS.md): thousands of
 // POLYGON City people living in a small town, and a plane of up to a
 // million that the GPU moves itself, with or without collision. Both run
-// on kke::BigCrowdModule; this module builds the scenes, moves the town's
-// people (kke::CrowdTown), flies the camera and shows what it all costs.
+// on khy::BigCrowdModule; this module builds the scenes, moves the town's
+// people (khy::CrowdTown), flies the camera and shows what it all costs.
 
-#include "kke/AssetCatalog.h"
-#include "kke/BigCrowd.h"
-#include "kke/BlueprintHost.h"
-#include "kke/LifeSim.h"
-#include "kke/LiveWatch.h"
-#include "kke/Module.h"
-#include "kke/modules/BigCrowdModule.h"
-#include "kke/modules/ModelModule.h"
+#include "khy/AssetCatalog.h"
+#include "khy/BigCrowd.h"
+#include "khy/BlueprintHost.h"
+#include "khy/LifeSim.h"
+#include "khy/LiveWatch.h"
+#include "khy/Module.h"
+#include "khy/modules/BigCrowdModule.h"
+#include "khy/modules/ModelModule.h"
 
 #include "CrowdWorld.h"
 #include "Interiors.h"
@@ -30,7 +30,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 class DroneCameraModule;
 class LoadingBarModule;
 class TaskPool;
@@ -40,27 +40,27 @@ struct Camera;
 class DynamicMeshRenderer;
 }
 
-namespace kke_crowd {
+namespace khy_crowd {
 
-class CrowdDemoModule : public kke::Module, public kke::BlueprintHost {
+class CrowdDemoModule : public khy::Module, public khy::BlueprintHost {
 public:
     CrowdDemoModule();
     ~CrowdDemoModule() override;
     const char* name() const override { return "CrowdDemo"; }
     bool drawsOnGlTier() const override { return true; } // its drawing goes through the RHI the GL tier runs
-    std::vector<kke::ModuleDependency> dependencies() const override;
-    void init(kke::Application& app) override;
-    void afterInit(kke::Application& app) override;
-    void update(const kke::UpdateContext& ctx) override;
+    std::vector<khy::ModuleDependency> dependencies() const override;
+    void init(khy::Application& app) override;
+    void afterInit(khy::Application& app) override;
+    void update(const khy::UpdateContext& ctx) override;
     // Task 217: the town builds a little each frame (the title menu runs meanwhile, paused or not).
-    void frameStart(const kke::UpdateContext& ctx) override;
+    void frameStart(const khy::UpdateContext& ctx) override;
     void shutdown() override;
-    // Task 158-9b: the editor's City plans window edits the buildings' inside walls through these (kke/BlueprintHost.h).
+    // Task 158-9b: the editor's City plans window edits the buildings' inside walls through these (khy/BlueprintHost.h).
     std::string blueprintTitle() const override { return "Crowd town"; }
-    std::vector<kke::BlueprintBuilding> blueprintBuildings() const override;
-    bool setBlueprintEdits(int id, const kke::blueprint::Edits& edits, std::string* why = nullptr) override;
+    std::vector<khy::BlueprintBuilding> blueprintBuildings() const override;
+    bool setBlueprintEdits(int id, const khy::blueprint::Edits& edits, std::string* why = nullptr) override;
     bool rebuildBlueprintWorld(std::string* why = nullptr) override;
-    void renderTranslucent(const kke::RenderContext& ctx) override; // the town's glass (task 156j)
+    void renderTranslucent(const khy::RenderContext& ctx) override; // the town's glass (task 156j)
 
     enum class Scene : uint8_t { Town, Plane };
     enum class View : uint8_t { FlyOver, Street, Plaza, Free, Drone, Follow, Shops, Suburb, Plans, Inside, Block };
@@ -76,12 +76,12 @@ private:
     void spawnTownPiece(size_t k);
     bool townBuilding() const { return m_build != nullptr; }
     std::unique_ptr<TownBuild> m_build;
-    bool m_streamTown = true;   // KKE_TOWN_STREAM=0: the whole town at once, as before
-    double m_townBudgetMs = 6.0; // KKE_TOWN_BUDGET_MS: a fixed share of each frame while it builds
+    bool m_streamTown = true;   // KHY_TOWN_STREAM=0: the whole town at once, as before
+    double m_townBudgetMs = 6.0; // KHY_TOWN_BUDGET_MS: a fixed share of each frame while it builds
     bool m_townBudgetFixed = false; // without it, the share follows the frame (TownStream.h, task 217b)
     bool m_droneGuard = false;
-    kke::DroneCameraModule* m_drone = nullptr; // the engine's drone camera: the Free view (task 217)
-    kke::LoadingBarModule* m_bar = nullptr;
+    khy::DroneCameraModule* m_drone = nullptr; // the engine's drone camera: the Free view (task 217)
+    khy::LoadingBarModule* m_bar = nullptr;
     void buildPlane();
     void setScene(Scene scene);
     void populateTown();
@@ -89,13 +89,13 @@ private:
     void makeSignals();
     void updateSignals();
     // A box's six faces into `m` (outward, counter-clockwise), for the stand-ins and the bulbs.
-    static void addBox(kke::ModelMesh& m, glm::vec3 lo, glm::vec3 hi);
+    static void addBox(khy::ModelMesh& m, glm::vec3 lo, glm::vec3 hi);
     void makeGround(float side, float y, float squares, glm::vec3 a, glm::vec3 b);
     // The world round the plane (CrowdWorld.h): its models chosen once, then laid out for each size.
     void chooseWorldModels();
-    void buildWorld(float halfSide, kke::BigCrowdModule::Plane& plane);
+    void buildWorld(float halfSide, khy::BigCrowdModule::Plane& plane);
     void makeStrips(const std::vector<WorldStrip>& strips);
-    kke::ModelModule::ModelId modelForAsset(const kke::CatalogAsset& asset);
+    khy::ModelModule::ModelId modelForAsset(const khy::CatalogAsset& asset);
     // The drone: a loop from high over the ring road down into the crowd, past the things standing in it.
     void buildDronePath();
     // The island under each scene (scripts/island.lua): a plain `flat` metres round the middle for
@@ -103,20 +103,20 @@ private:
     void islandFor(float flat);
     void applyIsland();
     void applySky(); // the weather, the clouds and the light (panel)
-    bool droneCamera(kke::Camera& camera, float dt);
-    kke::ModelModule::ModelId modelFor(const std::string& name, bool optional = false); // optional: no warning when missing
+    bool droneCamera(khy::Camera& camera, float dt);
+    khy::ModelModule::ModelId modelFor(const std::string& name, bool optional = false); // optional: no warning when missing
     void buildPanel();
-    bool directCamera(kke::Camera& camera, float dt);
+    bool directCamera(khy::Camera& camera, float dt);
     void setView(View view);
     const char* freeViewName() const; // the Free view's row in the camera lists
     void stepTown(float dt);
-    // The living town (kke::LifeSim, docs/LIVING_TOWN.md): homes, jobs and days for the town's people.
+    // The living town (khy::LifeSim, docs/LIVING_TOWN.md): homes, jobs and days for the town's people.
     void startLife();
     void applyClock();             // the sky follows the town's clock (scripts/island.lua "CrowdClock")
-    bool followCamera(kke::Camera& camera, float dt);
+    bool followCamera(khy::Camera& camera, float dt);
     void followNext();             // the next person out on the street
     std::string lifeLine(size_t k) const; // the panel's lines about the person followed
-    void lifeStats();              // KKE_LIFE_STATS=<file.csv>: who is doing what, a row every town hour
+    void lifeStats();              // KHY_LIFE_STATS=<file.csv>: who is doing what, a row every town hour
     // The wild edge round the town (Wildlife.h, docs/WILDLIFE.md): animals baked from the Unity
     // packs (assets/unity-store), the lake, the farm and cottages, the meadows' grass.
     void bakeAnimals();
@@ -140,18 +140,18 @@ private:
     std::string frameLine() const;
     std::string peopleLine() const;
 
-    kke::Application* m_app = nullptr;
-    kke::ModelModule* m_models = nullptr;
-    kke::BigCrowdModule* m_crowd = nullptr;
-    kke::OrbitCameraModule* m_orbit = nullptr;
+    khy::Application* m_app = nullptr;
+    khy::ModelModule* m_models = nullptr;
+    khy::BigCrowdModule* m_crowd = nullptr;
+    khy::OrbitCameraModule* m_orbit = nullptr;
     std::string m_packDir, m_ualFile;
-    kke::AssetCatalog m_catalog;
+    khy::AssetCatalog m_catalog;
     bool m_city = false;   // POLYGON City is installed
-    std::map<std::string, kke::ModelModule::ModelId> m_modelIds;
-    std::vector<kke::ModelModule::InstanceId> m_instances;
+    std::map<std::string, khy::ModelModule::ModelId> m_modelIds;
+    std::vector<khy::ModelModule::InstanceId> m_instances;
     std::vector<uint32_t> m_variants; // per body
     struct Signal {
-        kke::ModelModule::InstanceId red = 0, green = 0;
+        khy::ModelModule::InstanceId red = 0, green = 0;
         int group = 0;
     };
     std::vector<Signal> m_signals;
@@ -165,27 +165,27 @@ private:
     // The town.
     TownLayout m_layout;
     // Hand edits per building (unit), read from the edits files once and kept in step with what the editor writes.
-    std::string townEditsFolder() const;      // where the editor writes: KKE_TOWN_EDITS, else the user's folder (never the source tree)
+    std::string townEditsFolder() const;      // where the editor writes: KHY_TOWN_EDITS, else the user's folder (never the source tree)
     std::string townShippedFolder() const;    // edits that come with the demo (data/blueprints), only read
     std::string townEditsFile(int unit) const;  // the file the editor writes for a building
     std::string townEditsReadFile(int unit) const; // the file the town reads: the user's, else the shipped one
-    const kke::blueprint::Edits& townEditsOf(int unit) const;
-    mutable std::map<int, kke::blueprint::Edits> m_townEdits;
+    const khy::blueprint::Edits& townEditsOf(int unit) const;
+    mutable std::map<int, khy::blueprint::Edits> m_townEdits;
     uint64_t m_layoutSeed = 11;
-    kke::CrowdTown m_town;
-    std::unique_ptr<kke::TaskPool> m_pool;
-    std::vector<kke::CrowdAgentGpu> m_agents;
+    khy::CrowdTown m_town;
+    std::unique_ptr<khy::TaskPool> m_pool;
+    std::vector<khy::CrowdAgentGpu> m_agents;
     int m_townPeople = 3000;
     float m_tickLeft = 0.0f;
     float m_tickMs = 0.0f; // the town's last tick, CPU time (for the panel)
     static constexpr float kTick = 1.0f / 30.0f;
     // Its life.
-    kke::LifeSim m_life;
-    bool m_lifeOn = true;          // KKE_LIFE=0: people wander as before
+    khy::LifeSim m_life;
+    bool m_lifeOn = true;          // KHY_LIFE=0: people wander as before
     int m_speedChoice = 2;         // index into kLifeSpeeds: x30
     bool m_skyClock = true;        // the sky follows the clock (off: the Light row's fixed light)
     bool m_clockOn = false;        // the clock is lighting the scene now
-    float m_startHour = 7.5f;      // KKE_LIFE_HOUR
+    float m_startHour = 7.5f;      // KHY_LIFE_HOUR
     int m_follow = -1;             // the person the Follow camera follows
     glm::vec3 m_followEye{ 0.0f };
     bool m_followEyeSet = false;
@@ -200,12 +200,12 @@ private:
     std::vector<Wildlife::Kind> m_wildKinds;
     WildEdge m_edge;
     Wildlife m_wild;
-    bool m_wildOn = true;      // KKE_WILD=0: the town alone
+    bool m_wildOn = true;      // KHY_WILD=0: the town alone
     bool m_edgePlaced = false;
     float m_wildHour = 7.5f;   // its clock while the town's life is off (x30 like the town's)
     float m_wildMs = 0.0f;     // its last step, CPU time
     int m_wildDensity = 100;   // percent of every species' number (panel)
-    int m_followAnimal = -1;   // >= 0: the Follow camera follows this animal (its kke::ai id)
+    int m_followAnimal = -1;   // >= 0: the Follow camera follows this animal (its khy::ai id)
     std::vector<glm::vec3> m_poles; // x, z, radius: lamp posts, trees, hydrants the follow camera keeps clear of
     std::vector<glm::vec3> m_nearEdge; // walkers out at the edge, the wild's "people"
     std::vector<uint32_t> m_cottageDoors; // walkway nodes at the cottages' doors
@@ -219,26 +219,26 @@ private:
         int firstSpot = 0;
     };
     std::vector<CottageRoom> m_cottageRooms;
-    bool m_wallsOff = false; // KKE_CROWD_WALLS=0
+    bool m_wallsOff = false; // KHY_CROWD_WALLS=0
     bool m_wallsBeforePlans = false; // the walls as they were before the floor plans camera turned them off
     bool planSpotsReady();
-    std::vector<glm::vec3> m_planSpots; // task 156c, KKE_CROWD_VIEW=plans: the buildings with a stair, from above
+    std::vector<glm::vec3> m_planSpots; // task 156c, KHY_CROWD_VIEW=plans: the buildings with a stair, from above
     void applyWalls();
 
     // The modular buildings (TownKit.h, TownDresser.h): each kit role's model (POLYGON Shops'
     // piece, or a plain box of the same size when the pack isn't installed), placed by its pivot.
     TownDresser m_dresser;
-    void placeFreeCamera(); // task 156i: KKE_CROWD_FREE_EYE / KKE_CROWD_FREE_LOOK
+    void placeFreeCamera(); // task 156i: KHY_CROWD_FREE_EYE / KHY_CROWD_FREE_LOOK
     void spawnKit(const std::vector<KitPiece>& pieces);
     void spawnKit(const std::vector<KitPiece>& pieces, size_t begin, size_t end); // pieces[begin, end) (task 217: a few a frame)
     size_t m_kitPieces = 0;
     // The walls-off view hides these: the buildings' walls, ceilings and upper storeys, the flats' furniture.
-    std::vector<kke::ModelModule::InstanceId> m_wallsHide;
+    std::vector<khy::ModelModule::InstanceId> m_wallsHide;
     // Task 156e: the floor plans' inside walls, stairs and furniture are left out past m_interiorFar
-    // metres from the camera (KKE_TOWN_INTERIOR_FAR, 0: never), where through a window they are a few
+    // metres from the camera (KHY_TOWN_INTERIOR_FAR, 0: never), where through a window they are a few
     // pixels: on soucouyant (156c, idle GPU) they cost 0.6 to 0.9 ms a frame.
     struct InteriorPiece {
-        kke::ModelModule::InstanceId id = 0;
+        khy::ModelModule::InstanceId id = 0;
         glm::vec2 at{ 0.0f };
         bool wallsHide = false; // also one of m_wallsHide
         bool shown = true;
@@ -249,19 +249,19 @@ private:
     // in front of them, and for 2 s after it arrives or someone steps in.
     struct LiftDoor {
         KitPiece piece;
-        kke::ModelModule::InstanceId left = 0, right = 0;
+        khy::ModelModule::InstanceId left = 0, right = 0;
         float open = 0.0f; // 0 shut .. 1 open
         int car = -1;      // m_liftCars
     };
     struct LiftCar {
         KitPiece piece;
-        kke::ModelModule::InstanceId id = 0;
+        khy::ModelModule::InstanceId id = 0;
         glm::mat4 at{ 1.0f }; // at the shaft's foot
         float y = 0.0f, top = 0.0f; // metres over the foot: now, and the top storey's
         bool inside = false, waiting = false;
         float stoppedAt = -100.0f, enteredAt = -100.0f;
         // Task 156k: its own doors (TownDresser::carDoors), open with the landing's, shut while it rides.
-        kke::ModelModule::InstanceId leftLeaf = 0, rightLeaf = 0;
+        khy::ModelModule::InstanceId leftLeaf = 0, rightLeaf = 0;
         float doorsOpen = -1.0f; // as drawn (-1: not placed yet)
     };
     std::vector<LiftDoor> m_liftDoors;
@@ -270,16 +270,16 @@ private:
     void updateLifts(float dt);
     void placeCarDoors(LiftCar& car, float open);
     // Task 156j: the town's window and shop glass, see-through (TownDresser::glassOf), one mesh;
-    // KKE_TOWN_GLASS=0 leaves the panes out (open frames, as before).
-    std::unique_ptr<kke::DynamicMeshRenderer> m_glass;
-    std::vector<kke::Vertex> m_glassVertices;
+    // KHY_TOWN_GLASS=0 leaves the panes out (open frames, as before).
+    std::unique_ptr<khy::DynamicMeshRenderer> m_glass;
+    std::vector<khy::Vertex> m_glassVertices;
     std::vector<uint32_t> m_glassIndices;
     size_t m_glassTriangles = 0;
     bool m_glassOn = true;
     float m_interiorFar = 70.0f;
     int m_interiorHidden = 0;
     void cullInterior();
-    // Lights at night (TownLayout::lamps, kke::Lighting::manyLights): street lamps from dusk, shops while
+    // Lights at night (TownLayout::lamps, khy::Lighting::manyLights): street lamps from dusk, shops while
     // open, flats in their household's evening hours.
     void makeLamps(const std::vector<glm::mat4>& pieceAt);
     void addCottageLamps(const KitRoom& room);
@@ -294,9 +294,9 @@ private:
     std::vector<int> m_tourPlaces; // the places it visits (open ones first: their lights on, their staff in)
     int m_tourStamp = -1;          // the half hour it was picked in (picked again when one of them closes)
     void makeTour();
-    bool tourCamera(kke::Camera& camera);
-    // Task 156i, KKE_CROWD_VIEW=inside: in at an office's door, across its lobby, up in its lift to the top.
-    bool insideCamera(kke::Camera& camera);
+    bool tourCamera(khy::Camera& camera);
+    // Task 156i, KHY_CROWD_VIEW=inside: in at an office's door, across its lobby, up in its lift to the top.
+    bool insideCamera(khy::Camera& camera);
     struct InsideStop {
         glm::vec3 eye{ 0.0f }, look{ 0.0f };
         float speed = 1.3f; // metres a second to here
@@ -312,23 +312,23 @@ private:
     struct Lamp {
         TownLamp::Kind kind = TownLamp::Kind::Street;
         glm::vec3 pos{ 0.0f };
-        int place = -1;   // kke::LifeSim place whose hours a shop light keeps
+        int place = -1;   // khy::LifeSim place whose hours a shop light keeps
         float on = 0.0f, off = 0.0f;
-        kke::ModelModule::InstanceId bulb = 0; // a street lamp's glowing bulb
+        khy::ModelModule::InstanceId bulb = 0; // a street lamp's glowing bulb
         bool lit = false;      // on now (updateLamps)
         bool shadowed = false; // lit from a key slot with shadows this frame instead of its many-light (updateLampShadows)
-        // Shops, flats, cottages (task 133i): the room the light stays in (kke::Light::clipHalf), and a
+        // Shops, flats, cottages (task 133i): the room the light stays in (khy::Light::clipHalf), and a
         // shop's street side (world, unit), from which its inside shows (which shops get shadows).
         RoomLightBox box;
         glm::vec3 front{ 0.0f };
     };
     std::vector<Lamp> m_lamps;
     size_t m_lampFirst = 0;     // where ours start in manyLights
-    int m_lampMode = 0;         // 0 at night (by the sun), 1 always on, 2 off (panel "Lights", KKE_TOWN_LIGHTS)
+    int m_lampMode = 0;         // 0 at night (by the sun), 1 always on, 2 off (panel "Lights", KHY_TOWN_LIGHTS)
     float m_lampBright = 1.0f;  // times each kind's own brightness (panel)
-    float m_lampGlow = 1.0f;    // times the street lamps' lens glow (panel, KKE_TOWN_LAMP_GLOW)
-    bool m_lampFade = true;     // street lamps fade with the square of the distance (panel, KKE_TOWN_LAMP_FADE; task 133f)
-    bool m_roomClip = true;     // shop, flat and cottage lights stay in their rooms (panel, KKE_TOWN_ROOM_CLIP; task 133i)
+    float m_lampGlow = 1.0f;    // times the street lamps' lens glow (panel, KHY_TOWN_LAMP_GLOW)
+    bool m_lampFade = true;     // street lamps fade with the square of the distance (panel, KHY_TOWN_LAMP_FADE; task 133f)
+    bool m_roomClip = true;     // shop, flat and cottage lights stay in their rooms (panel, KHY_TOWN_ROOM_CLIP; task 133i)
     float m_bulbGlowSet = 1.0f; // the glow the lens material has now
     float m_lampClock = 1.0f;   // until the next check (four a second)
     int m_lampsLit = 0;         // lit now (the panel)
@@ -337,17 +337,17 @@ private:
     // light hanging in the air: which layout pieces were placed from the pack (buildTown).
     std::vector<char> m_pieceSpawned;
     int m_lampPoles = 0; // poles of plain shapes placed (the log)
-    kke::ModelModule::ModelId lampPoleModel();
+    khy::ModelModule::ModelId lampPoleModel();
     // The night (task 133b, docs/LIVING_TOWN.md "The night"): the nearest lit street lamps cast shadows
-    // (0..4, panel "Lamp shadows", KKE_LAMP_SHADOWS; each is six more shadow passes), the moon's phase,
-    // its light and the moonlit sky's glow (the engine's day/night clock, kke::DayNight).
+    // (0..4, panel "Lamp shadows", KHY_LAMP_SHADOWS; each is six more shadow passes), the moon's phase,
+    // its light and the moonlit sky's glow (the engine's day/night clock, khy::DayNight).
     void updateLampShadows();
     // A room's light kept to its room (Lamp::box) while the panel says so, else free (task 133i).
-    void clipLamp(kke::Light& light, const Lamp& lamp) const;
+    void clipLamp(khy::Light& light, const Lamp& lamp) const;
     void applyNight();
     int m_lampShadows = 2;          // 0 off, else how many of the nearest lamps
     // Task 133i: how many of the nearest lit shops whose inside the camera sees cast shadows too (0..4,
-    // panel "Shop shadows", KKE_SHOP_SHADOWS). They share the engine's four point-shadow maps with the
+    // panel "Shop shadows", KHY_SHOP_SHADOWS). They share the engine's four point-shadow maps with the
     // street lamps (ShadowMap::kMaxPointShadows): the nearest of both kinds win.
     int m_shopShadows = 2;
     std::vector<int> m_shadowSlots; // the key light slots our shadowed lamps took this frame
@@ -359,13 +359,13 @@ private:
     float m_shotFov = 60.0f;
     bool m_shotEyeSet = false;
     int m_moonChoice = 0;           // index into kMoons: full
-    float m_moonLight = 1.0f;       // kke::DayNight::moonLight
-    float m_moonSky = 1.0f;         // kke::DayNight::moonSky
+    float m_moonLight = 1.0f;       // khy::DayNight::moonLight
+    float m_moonSky = 1.0f;         // khy::DayNight::moonSky
     std::vector<std::string> m_wildCensus; // the panel's, twice a second
     float m_censusClock = 0.0f;
 
     // The plane.
-    bool m_world = true;          // a world round it (KKE_CROWD_WORLD=0: the bare checkerboard)
+    bool m_world = true;          // a world round it (KHY_CROWD_WORLD=0: the bare checkerboard)
     bool m_worldChosen = false;
     WorldInput m_worldModels;      // the chosen models' sizes, per role
     std::map<uint32_t, float> m_unitScale; // per model: worldUnitScale
@@ -374,8 +374,8 @@ private:
     std::vector<float> m_droneLen;      // distance along it at each point
     float m_droneS = 0.0f;
     // The island and the sky round both scenes (scripts/island.lua).
-    kke::ScriptModule* m_scripts = nullptr;
-    bool m_island = true;          // KKE_CROWD_ISLAND=0: the flat ground of before
+    khy::ScriptModule* m_scripts = nullptr;
+    bool m_island = true;          // KHY_CROWD_ISLAND=0: the flat ground of before
     bool m_depthPrepass = false;   // task 148c, the town's depth prepass (ModelModule::setDepthPrepass)
     bool m_pointShadowCull = true; // task 148c, lamp and shop shadows walk only nearby copies (ModelModule::setPointShadowCull)
     bool m_islandPending = false;  // made (or taken away) on the next frame the scripts can
@@ -387,9 +387,9 @@ private:
     int m_cloudChoice = 1;         // 0 flat, 1 3D
     int m_lightChoice = 0;         // index into kLights
     int m_skyChoice = 0;           // 0 the engine sky (weather and clouds show), 1 the light's photo sky
-    int m_fpsMode = 1;            // the big frame-rate readout (kke/FpsCounter.h): on in this demo
+    int m_fpsMode = 1;            // the big frame-rate readout (khy/FpsCounter.h): on in this demo
     bool m_fpsApplied = false;
-    int m_switchAt = -1;   // KKE_CROWD_SWITCH=<frame>: the other scene at that frame (the bench's town-to-plane switch, for tests)
+    int m_switchAt = -1;   // KHY_CROWD_SWITCH=<frame>: the other scene at that frame (the bench's town-to-plane switch, for tests)
     int m_frameNo = 0;
     int m_planeChoice = 2; // index into kPlaneCounts
     bool m_collide = true;
@@ -400,7 +400,7 @@ private:
     std::vector<float> m_frameMs, m_gpuMs;
     size_t m_frameAt = 0;
 
-    // KKE_CROWD_BENCH=<file.csv>: every crowd size in turn, a row each.
+    // KHY_CROWD_BENCH=<file.csv>: every crowd size in turn, a row each.
     struct BenchRun {
         Scene scene;
         uint32_t people;
@@ -410,12 +410,12 @@ private:
     std::vector<BenchRun> m_bench;
     size_t m_benchAt = 0;
     float m_benchClock = 0.0f;
-    float m_benchSeconds = 6.0f; // KKE_CROWD_BENCH_SECONDS: each row measured this long
+    float m_benchSeconds = 6.0f; // KHY_CROWD_BENCH_SECONDS: each row measured this long
     bool m_benchSettle = false;   // the next frame follows a scene change or island: warm-up starts after it
     std::vector<float> m_benchFrames, m_benchGpu;
     std::string m_benchFile;
     bool m_benchDone = false;
-    kke::watch::Scope m_watch; // the wild edge's AI world, for the editor's Crowd panel (last: goes first)
+    khy::watch::Scope m_watch; // the wild edge's AI world, for the editor's Crowd panel (last: goes first)
 };
 
-} // namespace kke_crowd
+} // namespace khy_crowd

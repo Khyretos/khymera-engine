@@ -1,7 +1,7 @@
-#include "kke/Isolation.h"
-#include "kke/EditorEdits.h"
+#include "khy/Isolation.h"
+#include "khy/EditorEdits.h"
 
-#include "kke/Uuid.h"
+#include "khy/Uuid.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <nlohmann/json.hpp>
@@ -14,7 +14,7 @@
 #include <system_error>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 void UndoStack::push(Step step) {
     while (m_steps.size() > m_next) m_steps.pop_back();
@@ -309,18 +309,18 @@ bool EditorOverrides::save(const std::filesystem::path& file, std::string* error
         j["wires"] = nlohmann::json::parse(set.toJson())["wires"];
     }
     std::error_code ec;
-    kke::isolation::makeFolders(file.parent_path(), ec);
+    khy::isolation::makeFolders(file.parent_path(), ec);
     // Written next to it and moved over it: a crash mid-write leaves the old file whole.
     const std::filesystem::path temp = file.string() + ".tmp";
     {
-        kke::isolation::ofstream out(temp, std::ios::binary | std::ios::trunc);
+        khy::isolation::ofstream out(temp, std::ios::binary | std::ios::trunc);
         out << j.dump(2) << '\n';
         if (!out) {
             if (error) *error = temp.string() + ": can't write";
             return false;
         }
     }
-    kke::isolation::rename(temp, file, ec);
+    khy::isolation::rename(temp, file, ec);
     if (ec) {
         if (error) *error = file.string() + ": " + ec.message();
         return false;
@@ -352,4 +352,4 @@ std::vector<std::pair<uint32_t, bool>> PlayRestore::stop(const std::function<boo
     return back;
 }
 
-} // namespace kke
+} // namespace khy

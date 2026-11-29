@@ -4,7 +4,7 @@ Button glyphs by Nicolae "Xelu" Berbece (Those Awesome Guys), released
 into the public domain under **CC0** ([LICENSE.txt](LICENSE.txt), the
 pack's own readme). Thank you, Nick.
 
-The engine draws its button prompts with them (`kke::ButtonPrompts`,
+The engine draws its button prompts with them (`khy::ButtonPrompts`,
 docs/INPUT.md "Button prompts"). `tools/prompts/import_xelu.sh` copied
 them here from the pack on the asset share, with plain folder names:
 

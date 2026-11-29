@@ -6,12 +6,12 @@
 
 #include <source_location>
 
-namespace kke {
+namespace khy {
 
 // Records `record` into a one-time command buffer on the graphics queue and
 // waits for it, and for whatever was on the queue before (load time, or a
 // rare rebuild: never every frame). The waits are counted under the
-// caller's file and line (kke/QueueWait.h).
+// caller's file and line (khy/QueueWait.h).
 template <typename F>
 void submitNow(VulkanDevice& device, F&& record, std::source_location where = std::source_location::current()) {
     VkCommandBufferAllocateInfo ai{};
@@ -37,4 +37,4 @@ void submitNow(VulkanDevice& device, F&& record, std::source_location where = st
     vkFreeCommandBuffers(device.device(), device.commandPool(), 1, &cmd);
 }
 
-} // namespace kke
+} // namespace khy

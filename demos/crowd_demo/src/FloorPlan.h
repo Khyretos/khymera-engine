@@ -16,7 +16,7 @@
 //   Design Guidelines" and Yu et al. 2011, "Make It Home": furniture against a wall facing into the
 //   room, clear of doorways and of each other (a first, rule-based pass; 156d refines it).
 
-#include "kke/Random.h"
+#include "khy/Random.h"
 
 #include <glm/glm.hpp>
 
@@ -24,7 +24,7 @@
 #include <string>
 #include <vector>
 
-namespace kke_crowd {
+namespace khy_crowd {
 
 enum class RoomKind : uint8_t { Hall, Living, Kitchen, Bedroom, Bath, Landing, Stair, Shop, Corridor, Elevator, Office };
 const char* roomKindName(RoomKind kind);
@@ -109,7 +109,7 @@ std::vector<RoomWant> roomProgram(Program program, int cells);
 // corridor; here on the kit's cells, the shortest run of cells, taken from rooms that keep at least
 // one cell and stay in one piece). The doors then come from the circulation first: a room reached
 // through a hall, landing or corridor is never given its door from a bedroom or a kitchen.
-StoreyPlan planStorey(const StoreyBrief& brief, const std::vector<RoomWant>& program, kke::Rng& rng);
+StoreyPlan planStorey(const StoreyBrief& brief, const std::vector<RoomWant>& program, khy::Rng& rng);
 
 // A piece of furniture placed in a plan room (the plan's frame, metres, cell (0, 0)'s corner at the
 // origin, y up): its model, footprint middle and the direction its front faces (into the room), and
@@ -144,4 +144,4 @@ bool planConnected(const StoreyPlan& plan);
 // a bathroom. A bathroom whose doorway is a bedroom's is that bedroom's en-suite (an office's: its own toilet), not one of them.
 std::vector<int> roomsWithoutWayIn(const StoreyPlan& plan);
 
-} // namespace kke_crowd
+} // namespace khy_crowd

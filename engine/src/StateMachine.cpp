@@ -1,8 +1,8 @@
-#include "kke/StateMachine.h"
+#include "khy/StateMachine.h"
 
-#include "kke/Animator.h"
-#include "kke/Concat.h"
-#include "kke/Index.h"
+#include "khy/Animator.h"
+#include "khy/Concat.h"
+#include "khy/Index.h"
 
 #include <nlohmann/json.hpp>
 
@@ -11,7 +11,7 @@
 #include <sstream>
 #include <utility>
 
-namespace kke::fsm {
+namespace khy::fsm {
 
 using nlohmann::json;
 
@@ -1328,4 +1328,4 @@ AnimationTarget animatorTarget(Animator& animator) {
     return t;
 }
 
-} // namespace kke::fsm
+} // namespace khy::fsm

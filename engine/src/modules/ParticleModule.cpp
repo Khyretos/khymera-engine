@@ -1,16 +1,16 @@
-#include "kke/modules/ParticleModule.h"
-#include "kke/Application.h"
-#include "kke/rhi/Device.h"
+#include "khy/modules/ParticleModule.h"
+#include "khy/Application.h"
+#include "khy/rhi/Device.h"
 #include "ShaderFile.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 #include <array>
 #include <vector>
 #include "../ui/ToolPlacement.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 
@@ -126,4 +126,4 @@ void ParticleModule::shutdown() {
     m_groupLayout.reset();
 }
 
-} // namespace kke
+} // namespace khy

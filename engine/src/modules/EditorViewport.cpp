@@ -1,29 +1,29 @@
-// Credit: see kke/EditorShell.h.
+// Credit: see khy/EditorShell.h.
 // The editor's scene view (phase 2, docs/EDITOR.md "The scene view"): the
 // mouse over the running game picks things, handles (ImGuizmo) move, turn
 // and scale the selection with undo and snapping, and a free camera flies
-// around without the game knowing. The math is in kke/EditorView.h.
-#include "kke/modules/EditorModule.h"
-#include "kke/GameManifest.h"
-#include "kke/InputEvent.h"
-#include "kke/InputKeys.h"
-#include "kke/Platform.h"
-#include "kke/modules/DroneCameraModule.h"
+// around without the game knowing. The math is in khy/EditorView.h.
+#include "khy/modules/EditorModule.h"
+#include "khy/GameManifest.h"
+#include "khy/InputEvent.h"
+#include "khy/InputKeys.h"
+#include "khy/Platform.h"
+#include "khy/modules/DroneCameraModule.h"
 
-#include "kke/Application.h"
+#include "khy/Application.h"
 #include "DebugUi.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/Log.h"
-#include "kke/Window.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/modules/RigidBodyModule.h"
-#include "kke/modules/DebugDrawModule.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/Log.h"
+#include "khy/Window.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/modules/RigidBodyModule.h"
+#include "khy/modules/DebugDrawModule.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 // After imgui.h: it uses ImGui's types without including it.
 
 #include <algorithm>
@@ -38,14 +38,14 @@ namespace {
 // A 2D game (game.json tag "2d", the 2D kits): no ground grid, no camera to fly.
 bool twoDGame() {
     static const bool flat = [] {
-        const kke::GameManifest m = kke::currentProjectManifest({});
+        const khy::GameManifest m = khy::currentProjectManifest({});
         return std::find(m.tags.begin(), m.tags.end(), "2d") != m.tags.end();
     }();
     return flat;
 }
 } // namespace
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 using Kind = EditorModule::Item::Kind;
@@ -67,11 +67,11 @@ Light* lightOf(Application& app, uint32_t slot) {
     return i < l.manyLights.size() ? &l.manyLights[i] : nullptr;
 }
 
-bool isMovementKey(kke::Key s) {
-    return s == kke::Key::W || s == kke::Key::A || s == kke::Key::S || s == kke::Key::D || s == kke::Key::Q || s == kke::Key::E;
+bool isMovementKey(khy::Key s) {
+    return s == khy::Key::W || s == khy::Key::A || s == khy::Key::S || s == khy::Key::D || s == khy::Key::Q || s == khy::Key::E;
 }
 
-unsigned buttonBit(kke::MouseButton button) { return 1u << (static_cast<unsigned>(button) & 7u); }
+unsigned buttonBit(khy::MouseButton button) { return 1u << (static_cast<unsigned>(button) & 7u); }
 
 } // namespace
 
@@ -139,7 +139,7 @@ bool EditorModule::claimEvent(const InputEvent& e) {
     case EventType::MouseDown: {
         if (!inScene(e.x, e.y) || overUi) return false;
         m_mouseHeld |= buttonBit(e.button);
-        if (e.button == kke::MouseButton::Right) {
+        if (e.button == khy::MouseButton::Right) {
             m_rightDownAt = glm::vec2(e.x, e.y);
             m_rightDownMs = platform::ticksMs();
             m_rightMoved = 0.0f;
@@ -147,8 +147,8 @@ bool EditorModule::claimEvent(const InputEvent& e) {
             return true;
         }
         m_app->feedTools(); // the handles read the mouse through ImGui // the handles read the mouse through ImGui
-        if (e.button == kke::MouseButton::Left) m_click = glm::vec2(e.x, e.y);
-        if (e.button == kke::MouseButton::Middle) {
+        if (e.button == khy::MouseButton::Left) m_click = glm::vec2(e.x, e.y);
+        if (e.button == khy::MouseButton::Middle) {
             if (!m_freeCam) setFreeCamera(true);
             m_panning = true;
         }
@@ -158,13 +158,13 @@ bool EditorModule::claimEvent(const InputEvent& e) {
         const unsigned bit = buttonBit(e.button);
         if (!(m_mouseHeld & bit)) return false;
         m_mouseHeld &= ~bit;
-        if (e.button == kke::MouseButton::Right) {
+        if (e.button == khy::MouseButton::Right) {
             stopFlying();
             // A tap, not a fly: the item under the pointer gets its menu.
             if (m_rightMoved < 6.0f && platform::ticksMs() - m_rightDownMs < 350) m_contextClick = m_rightDownAt;
             return true;
         }
-        if (e.button == kke::MouseButton::Middle) m_panning = false;
+        if (e.button == khy::MouseButton::Middle) m_panning = false;
         m_app->feedTools(); // the handles read the mouse through ImGui
         return true;
     }
@@ -193,7 +193,7 @@ bool EditorModule::claimEvent(const InputEvent& e) {
         if (e.type != EventType::KeyDown || e.repeat || gui::wantTextInput()) return false;
         if (e.mods != 0) return false; // Ctrl, Alt, Super or Shift
         // F frames the pick wherever the mouse is (just picked in the scene tree, the mouse is over the tree).
-        if (e.key == kke::Key::F) {
+        if (e.key == khy::Key::F) {
             if (m_frameKeyClaimed >= gui::frameCount() - 1) return false; // a canvas under the mouse fits itself
             if (!frameSelection()) {
                 m_status = m_hasSelection ? "F: " + m_selected.label + " has no place in the world to fly to (pick a model, light, body or effect)"
@@ -206,12 +206,12 @@ bool EditorModule::claimEvent(const InputEvent& e) {
         m_app->window().mousePosition(x, y);
         if (!inScene(x, y) || overUi) return false;
         switch (e.key) {
-        case kke::Key::Q: setTool(Tool::Select); return true;
-        case kke::Key::W: setTool(Tool::Move); return true;
-        case kke::Key::E: setTool(Tool::Rotate); return true;
-        case kke::Key::R: setTool(Tool::Scale); return true;
-        case kke::Key::T: m_local = !m_local; return true;
-        case kke::Key::Keypad7: topView(); return true; // as in Blender: the plan from above
+        case khy::Key::Q: setTool(Tool::Select); return true;
+        case khy::Key::W: setTool(Tool::Move); return true;
+        case khy::Key::E: setTool(Tool::Rotate); return true;
+        case khy::Key::R: setTool(Tool::Scale); return true;
+        case khy::Key::T: m_local = !m_local; return true;
+        case khy::Key::Keypad7: topView(); return true; // as in Blender: the plan from above
         default:
             // Any other key over the scene in Edit: the game may not see it while an editor panel has the keyboard. Say how
             // to play, at most every 15 s.
@@ -239,10 +239,10 @@ void EditorModule::updateFlight(float dt) {
     }
     if (m_flying) {
         m_fly.look(m_lookDelta.x, m_lookDelta.y);
-        auto key = [this](kke::Key s) { return m_app->window().keyHeld(s) || m_heldKeys.held(s) ? 1.0f : 0.0f; };
-        const glm::vec3 input(key(kke::Key::D) - key(kke::Key::A), key(kke::Key::E) - key(kke::Key::Q),
-                              key(kke::Key::W) - key(kke::Key::S));
-        const float boost = (m_app->window().heldMods() & Mod::Shift) || m_heldKeys.held(kke::Key::LeftShift) || m_heldKeys.held(kke::Key::RightShift) ? 4.0f : 1.0f;
+        auto key = [this](khy::Key s) { return m_app->window().keyHeld(s) || m_heldKeys.held(s) ? 1.0f : 0.0f; };
+        const glm::vec3 input(key(khy::Key::D) - key(khy::Key::A), key(khy::Key::E) - key(khy::Key::Q),
+                              key(khy::Key::W) - key(khy::Key::S));
+        const float boost = (m_app->window().heldMods() & Mod::Shift) || m_heldKeys.held(khy::Key::LeftShift) || m_heldKeys.held(khy::Key::RightShift) ? 4.0f : 1.0f;
         m_fly.move(input, dt, boost);
         if (m_wheel != 0.0f) m_fly.changeSpeed(m_wheel);
     } else if (m_wheel != 0.0f) {
@@ -969,7 +969,7 @@ void EditorModule::sceneOverlay() {
 }
 
 // The work light (158-11): one of the many lights (no shadows), at the camera
-// every frame while on, freed when off. KKE_EDITOR_WORKLIGHT=1 starts with it (EditorModule.cpp).
+// every frame while on, freed when off. KHY_EDITOR_WORKLIGHT=1 starts with it (EditorModule.cpp).
 void EditorModule::updateWorkLight() {
     if (!m_app) return;
     // The hitbox view (158-15): the combat world's boxes through the debug lines, while the toggle is on.
@@ -1006,4 +1006,4 @@ void EditorModule::updateWorkLight() {
     l.inverseSquare = false;   // even over the whole view, not a hot spot near the lens
 }
 
-} // namespace kke
+} // namespace khy

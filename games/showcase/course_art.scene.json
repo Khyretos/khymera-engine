@@ -1,8 +1,8 @@
 {
-  "format": "kke.scene",
+  "format": "khy.scene",
   "version": 1,
   "name": "Course art",
-  "description": "Synty art around kke_demo's stations, loaded on the course itself: a volcanic corner at the lava, a park pond at the pool, a work yard at the breaking yard, hedges, pines and mountains around the walls, houses and a church beyond them.",
+  "description": "Synty art around khy_demo's stations, loaded on the course itself: a volcanic corner at the lava, a park pond at the pool, a work yard at the breaking yard, hedges, pines and mountains around the walls, houses and a church beyond them.",
   "packs": ["POLYGON_Nature", "POLYGON_Town"],
   "objects": [
     {

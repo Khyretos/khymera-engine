@@ -1,10 +1,10 @@
 #pragma once
 
-#include "kke/Application.h"
-#include "kke/Lobby.h"
-#include "kke/Module.h"
-#include "kke/SphereImpostors.h"
-#include "kke/modules/ModelModule.h"
+#include "khy/Application.h"
+#include "khy/Lobby.h"
+#include "khy/Module.h"
+#include "khy/SphereImpostors.h"
+#include "khy/modules/ModelModule.h"
 
 #include "Combat.h"
 #include "Course.h"
@@ -18,7 +18,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 class AudioModule;
 class AudioStream;
 class InputModule;
@@ -26,8 +26,8 @@ class LobbyModule;
 class NetModule;
 class ParticleEffects;
 namespace net { struct GameEventMsg; }
-} // namespace kke
-namespace kke::ui { class Page; }
+} // namespace khy
+namespace khy::ui { class Page; }
 
 namespace flying {
 
@@ -64,7 +64,7 @@ struct PauseRow {
 // a hard one (or the ground) and they explode (README.md "Collisions
 // and damage").
 //
-// It starts in the lobby (kke::LobbyModule): every controller, flight
+// It starts in the lobby (khy::LobbyModule): every controller, flight
 // stick or the keyboard that presses its button joins (the trigger on a
 // stick), each player picks a name, a colour and a paint job, player 1
 // the mode, the island, laps, rings, the sky and the CPU pilots.
@@ -76,27 +76,27 @@ struct PauseRow {
 // never to one another player holds. That's this screen's business
 // only: online players don't see or care.
 //
-// Headless / demo switches (developer builds): KKE_FLY_LOBBY=0 (straight
-// into a flight), KKE_FLY_MODE=race|stunts|free|dogfight, KKE_FLY_ISLAND=<n or
-// name>, KKE_FLY_CPUS=<n>, KKE_FLY_AUTOPILOT=1 (player 1 flies by
-// autopilot too), KKE_FLY_QUIT=<s> (quit after that long, with a log of
-// every plane's progress every few seconds), KKE_FLY_STUNT_TIME=<s>,
-// KKE_FLY_WAIT=<n> (online host: start once n players joined),
-// KKE_FLY_CAMERA=chase|cockpit|far, KKE_FLY_BENCH=pileup (every plane flies head-on into the others at
+// Headless / demo switches (developer builds): KHY_FLY_LOBBY=0 (straight
+// into a flight), KHY_FLY_MODE=race|stunts|free|dogfight, KHY_FLY_ISLAND=<n or
+// name>, KHY_FLY_CPUS=<n>, KHY_FLY_AUTOPILOT=1 (player 1 flies by
+// autopilot too), KHY_FLY_QUIT=<s> (quit after that long, with a log of
+// every plane's progress every few seconds), KHY_FLY_STUNT_TIME=<s>,
+// KHY_FLY_WAIT=<n> (online host: start once n players joined),
+// KHY_FLY_CAMERA=chase|cockpit|far, KHY_FLY_BENCH=pileup (every plane flies head-on into the others at
 // full speed, again every 7 s: a benchmark for explosions and dents),
-// KKE_LOBBY_JOIN=<n>.
-class FlyingModule : public kke::Module {
+// KHY_LOBBY_JOIN=<n>.
+class FlyingModule : public khy::Module {
 public:
     FlyingModule();
     ~FlyingModule() override;
     const char* name() const override { return "Flying"; }
-    std::vector<kke::ModuleDependency> dependencies() const override;
-    void init(kke::Application& app) override;
-    void update(const kke::UpdateContext& ctx) override;
-    void onInput(const kke::InputEvent& event) override;
-    void render(const kke::RenderContext& ctx) override;
-    void renderShadow(const kke::ShadowRenderContext& ctx) override;
-    void renderTranslucent(const kke::RenderContext& ctx) override;
+    std::vector<khy::ModuleDependency> dependencies() const override;
+    void init(khy::Application& app) override;
+    void update(const khy::UpdateContext& ctx) override;
+    void onInput(const khy::InputEvent& event) override;
+    void render(const khy::RenderContext& ctx) override;
+    void renderShadow(const khy::ShadowRenderContext& ctx) override;
+    void renderTranslucent(const khy::RenderContext& ctx) override;
     void shutdown() override;
 
     enum class Mode : uint8_t { Race, Stunts, Free, Dogfight };
@@ -111,7 +111,7 @@ private:
     };
     // The parts of the plane that move: each with the hinge it turns on.
     struct PartPose {
-        kke::ModelModule::InstanceId instance = 0;
+        khy::ModelModule::InstanceId instance = 0;
     };
     struct Pilot {
         int seat = -1;              // lobby seat (-1: a CPU pilot or another screen's)
@@ -125,7 +125,7 @@ private:
         PlaneState plane;
         Controls controls;
         RingPilot autopilot;
-        bool autopilotOn = false;   // KKE_FLY_AUTOPILOT: a player flown by the CPU pilot
+        bool autopilotOn = false;   // KHY_FLY_AUTOPILOT: a player flown by the CPU pilot
         // Race.
         int nextRing = 0, lap = 0;
         bool finished = false;
@@ -152,7 +152,7 @@ private:
         bool wasDown = false;       // remote: it was down last frame (its explosion once)
         float smokeTimer = 0.0f;    // a hurt plane's smoke
         std::vector<std::vector<std::vector<glm::vec3>>> dented, dentedNormals; // Synty: [part][mesh] model space
-        std::vector<kke::Vertex> blockBase, blockDented; // built plane: its vertices as made, and dented
+        std::vector<khy::Vertex> blockBase, blockDented; // built plane: its vertices as made, and dented
         std::vector<uint32_t> blockIndices;
         bool dentsChanged = false;
         // Guns (Dogfight).
@@ -169,7 +169,7 @@ private:
         bool smoke = false;
         Trail trail;
         // Camera.
-        kke::Camera camera;
+        khy::Camera camera;
         int cameraMode = 0;         // 0 chase, 1 cockpit, 2 far chase
         glm::vec2 look{0.0f};       // degrees off the nose (right stick, hat, mouse with the right button)
         glm::vec3 eye{0.0f};        // the chase camera, smoothed
@@ -180,8 +180,8 @@ private:
         float stickThrottle = -2.0f; // the flight stick's throttle lever last frame (-2: not read yet)
         // Drawing.
         float propAngle = 0.0f;
-        std::vector<kke::ModelModule::InstanceId> parts; // Synty plane: one instance per part (Art order)
-        std::unique_ptr<kke::DynamicMeshRenderer> blockPlane; // no Synty plane: a built one in its colour
+        std::vector<khy::ModelModule::InstanceId> parts; // Synty plane: one instance per part (Art order)
+        std::unique_ptr<khy::DynamicMeshRenderer> blockPlane; // no Synty plane: a built one in its colour
         // Online.
         int netId = -1;             // network player id (-1: offline)
         bool remote = false;        // another screen flies it (drawn from what it sends)
@@ -197,11 +197,11 @@ private:
     void buildTown();             // the airfield's buildings, and the town in a dogfight
     void loadTownArt();
     Town m_town;
-    std::unique_ptr<kke::DynamicMeshRenderer> m_townMesh;
-    std::vector<kke::ModelModule::ModelId> m_houseModels; // Synty POLYGON Town houses and shops
+    std::unique_ptr<khy::DynamicMeshRenderer> m_townMesh;
+    std::vector<khy::ModelModule::ModelId> m_houseModels; // Synty POLYGON Town houses and shops
     std::vector<glm::vec3> m_houseSizes, m_houseOffsets;  // their footprints (m) and where their bottom middle is (model space, m)
     std::vector<float> m_houseScales;
-    std::vector<kke::ModelModule::InstanceId> m_houses;
+    std::vector<khy::ModelModule::InstanceId> m_houses;
     uint32_t m_townSeed = 0;
     bool m_townDistrict = false;
     size_t m_townRings = 0;       // the course the town was laid round (the city's avenues)
@@ -209,7 +209,7 @@ private:
     bool m_townArtTried = false;
     Island m_island{ 1 };
     std::vector<Ring> m_rings;
-    std::unique_ptr<kke::DynamicMeshRenderer> m_terrain, m_sea, m_ringMesh, m_nextRingMesh;
+    std::unique_ptr<khy::DynamicMeshRenderer> m_terrain, m_sea, m_ringMesh, m_nextRingMesh;
     uint32_t m_builtSeed = 0;     // the island the terrain mesh was built for
     uint32_t m_ringSeed = 0;      // ... and the rings
     float m_builtRadius = 0.0f;
@@ -218,7 +218,7 @@ private:
     // ---- the planes (Planes.cpp)
     struct Art {
         bool loaded = false;
-        std::vector<kke::ModelModule::ModelId> parts;   // body first, then the moving parts
+        std::vector<khy::ModelModule::ModelId> parts;   // body first, then the moving parts
         enum class Kind : uint8_t { Body, Prop, AileronLeft, AileronRight, Elevator, Rudder, Stick };
         std::vector<Kind> kinds;
         std::vector<glm::vec3> hinges;                   // model space: where each part turns
@@ -239,8 +239,8 @@ private:
     void poseArt(Pilot& p, float dt);
     void rebuildTrails();
     void updateTrail(Pilot& p, float dt);
-    std::unique_ptr<kke::SphereImpostorRenderer> m_smoke; // the fireballs, drawn as glowing spheres
-    std::vector<kke::SphereImpostorRenderer::Sphere> m_puffs;
+    std::unique_ptr<khy::SphereImpostorRenderer> m_smoke; // the fireballs, drawn as glowing spheres
+    std::vector<khy::SphereImpostorRenderer::Sphere> m_puffs;
     uint32_t m_puffSeed = 0x2545F491u; // each smoke puff's shape
     std::vector<std::string> m_liveryNames;
 
@@ -272,7 +272,7 @@ private:
     // Pause: which seat opened it (their controller runs it), and the
     // devices a seat could move to (and who holds each).
     struct DeviceChoice {
-        kke::Lobby::Device kind = kke::Lobby::Device::KeyboardMouse;
+        khy::Lobby::Device kind = khy::Lobby::Device::KeyboardMouse;
         uint32_t ref = 0;
         std::string label;
         int holder = -1;          // seat, or -1 when free
@@ -293,7 +293,7 @@ private:
     void placeAtStart(Pilot& p);
     void respawn(Pilot& p, bool crashed = false);
     bool safe(const Pilot& p) const { return p.remote ? p.net.safe : p.safe; }
-    void placePileup(Pilot& p);   // KKE_FLY_BENCH=pileup: on the circle, full speed, nose to the middle
+    void placePileup(Pilot& p);   // KHY_FLY_BENCH=pileup: on the circle, full speed, nose to the middle
     void updatePileup(float dt);
     void updatePilot(Pilot& p, float dt);
     void passRings(Pilot& p, const glm::vec3& from);
@@ -322,7 +322,7 @@ private:
     void addKill(int killer, int victim, int cause);
     Controls readCpuDogfight(Pilot& p, const Controls& cruise);
     glm::mat4 planeToWorld(const Pilot& p) const;
-    std::unique_ptr<kke::ParticleEffects> m_fx;
+    std::unique_ptr<khy::ParticleEffects> m_fx;
     PlaneShape m_shape = planeShape(); // for hits: the built plane's, or Synty's (loadArt)
     struct Bullet {
         glm::vec3 position{0.0f}, velocity{0.0f};
@@ -343,7 +343,7 @@ private:
         int mesh = 0;             // 0 dark, 1 the plane's colour (m_chunkMeshes)
     };
     std::vector<Chunk> m_chunks;
-    std::vector<std::unique_ptr<kke::DynamicMeshRenderer>> m_chunkMeshes;
+    std::vector<std::unique_ptr<khy::DynamicMeshRenderer>> m_chunkMeshes;
     std::vector<glm::vec3> m_chunkColours;
     int chunkMesh(const glm::vec3& colour);
     uint32_t m_rng = 0x2545f491u;
@@ -363,7 +363,7 @@ private:
     void setupNet();
     void updateNet(float dt);
     void sendNet();
-    void onNetEvent(const kke::net::GameEventMsg& e);
+    void onNetEvent(const khy::net::GameEventMsg& e);
     void applySetup(const net::Setup& s);
     void sendSetup();
     void syncNetPlayers();
@@ -377,10 +377,10 @@ private:
     uint32_t m_round = 0;         // flights started (the host sends each one)
     bool m_netApplying = false;
     uint32_t m_sentRound = 0;     // the host: the last flight it sent
-    std::string m_netName;        // KKE_NET_NAME: player 1's name
-    int m_netWait = 0;            // KKE_FLY_WAIT: the host starts once this many others are in
-    bool m_pileup = false;        // KKE_FLY_BENCH=pileup
-    int m_startCamera = 0;        // KKE_FLY_CAMERA=chase|cockpit|far: the camera every flight starts with
+    std::string m_netName;        // KHY_NET_NAME: player 1's name
+    int m_netWait = 0;            // KHY_FLY_WAIT: the host starts once this many others are in
+    bool m_pileup = false;        // KHY_FLY_BENCH=pileup
+    int m_startCamera = 0;        // KHY_FLY_CAMERA=chase|cockpit|far: the camera every flight starts with
     float m_pileupIn = 0.0f;      // s to the next pile-up
     int m_pileups = 0;
 
@@ -388,15 +388,15 @@ private:
     void buildHud();
     void updateHud(float dt);
 
-    kke::Application* m_app = nullptr;
-    kke::InputModule* m_input = nullptr;
-    kke::ModelModule* m_models = nullptr;
-    kke::LobbyModule* m_lobby = nullptr;
-    kke::NetModule* m_net = nullptr;
-    kke::AudioModule* m_audio = nullptr;
+    khy::Application* m_app = nullptr;
+    khy::InputModule* m_input = nullptr;
+    khy::ModelModule* m_models = nullptr;
+    khy::LobbyModule* m_lobby = nullptr;
+    khy::NetModule* m_net = nullptr;
+    khy::AudioModule* m_audio = nullptr;
     FlightSettings m_flight;
     std::vector<Pilot> m_pilots;
-    kke::Camera m_overview;       // three players: the fourth quarter watches the leader
+    khy::Camera m_overview;       // three players: the fourth quarter watches the leader
 
     // The flight now (the lobby's settings, or the host's online).
     Mode m_mode = Mode::Race;
@@ -425,7 +425,7 @@ private:
     std::string m_mood;           // applied now
 
     // Engine sound: one stream per screen, the local planes' engines mixed.
-    std::shared_ptr<kke::AudioStream> m_engine;
+    std::shared_ptr<khy::AudioStream> m_engine;
     uint32_t m_engineVoice = 0;
     double m_enginePhase[4] = {};
 
@@ -440,7 +440,7 @@ private:
         std::vector<std::string> devices; // the pause menu's list: every device and who holds it
     };
     Hud m_hud;
-    std::unique_ptr<kke::ui::Page> m_hudPage;
+    std::unique_ptr<khy::ui::Page> m_hudPage;
 };
 
 } // namespace flying

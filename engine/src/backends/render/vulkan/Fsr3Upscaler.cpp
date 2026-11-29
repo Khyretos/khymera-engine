@@ -1,20 +1,20 @@
 #include "Fsr3Upscaler.h"
 
-#include "kke/Log.h"
+#include "khy/Log.h"
 #include "VulkanDevice.h"
 
 #include <array>
 #include <vector>
 
-#if KKE_HAS_FSR3
-#include <kke_names.h> // before the SDK: FSR 3.1's copies of the names FSR 2 also has
+#if KHY_HAS_FSR3
+#include <khy_names.h> // before the SDK: FSR 3.1's copies of the names FSR 2 also has
 #include <sdk/backend/vk/ffx_vk.h>
 #include <sdk/upscalers/fsr3/include/ffx_fsr3upscaler.h>
 #endif
 
-namespace kke {
+namespace khy {
 
-#if KKE_HAS_FSR3
+#if KHY_HAS_FSR3
 
 struct Fsr3Upscaler::Impl {
     VulkanDevice& device;
@@ -154,16 +154,16 @@ bool Fsr3Upscaler::dispatch(VkCommandBuffer cmd, const Dispatch& in) {
     }
     FfxFsr3UpscalerDispatchDescription d{};
     d.commandList = ffxGetCommandListVK(cmd);
-    d.color = m->resource(in.color, L"kke color", FFX_API_RESOURCE_STATE_COMPUTE_READ);
-    d.depth = m->resource(in.depth, L"kke depth", FFX_API_RESOURCE_STATE_COMPUTE_READ);
-    d.motionVectors = m->resource(in.motion, L"kke motion", FFX_API_RESOURCE_STATE_COMPUTE_READ);
-    d.output = m->resource(in.output, L"kke upscaled", FFX_API_RESOURCE_STATE_UNORDERED_ACCESS);
+    d.color = m->resource(in.color, L"khy color", FFX_API_RESOURCE_STATE_COMPUTE_READ);
+    d.depth = m->resource(in.depth, L"khy depth", FFX_API_RESOURCE_STATE_COMPUTE_READ);
+    d.motionVectors = m->resource(in.motion, L"khy motion", FFX_API_RESOURCE_STATE_COMPUTE_READ);
+    d.output = m->resource(in.output, L"khy upscaled", FFX_API_RESOURCE_STATE_UNORDERED_ACCESS);
     const Image sharedImg[3] = { { m->shared[0].image, Impl::kSharedFormats[0], m->render, Impl::kSharedUsage },
                                  { m->shared[1].image, Impl::kSharedFormats[1], m->render, Impl::kSharedUsage },
                                  { m->shared[2].image, Impl::kSharedFormats[2], m->render, Impl::kSharedUsage } };
-    d.dilatedDepth = m->resource(sharedImg[0], L"kke dilated depth", FFX_API_RESOURCE_STATE_UNORDERED_ACCESS);
-    d.dilatedMotionVectors = m->resource(sharedImg[1], L"kke dilated motion", FFX_API_RESOURCE_STATE_UNORDERED_ACCESS);
-    d.reconstructedPrevNearestDepth = m->resource(sharedImg[2], L"kke previous depth", FFX_API_RESOURCE_STATE_UNORDERED_ACCESS);
+    d.dilatedDepth = m->resource(sharedImg[0], L"khy dilated depth", FFX_API_RESOURCE_STATE_UNORDERED_ACCESS);
+    d.dilatedMotionVectors = m->resource(sharedImg[1], L"khy dilated motion", FFX_API_RESOURCE_STATE_UNORDERED_ACCESS);
+    d.reconstructedPrevNearestDepth = m->resource(sharedImg[2], L"khy previous depth", FFX_API_RESOURCE_STATE_UNORDERED_ACCESS);
     d.jitterOffset = { in.jitterX, in.jitterY };
     d.motionVectorScale = { static_cast<float>(in.color.extent.width), static_cast<float>(in.color.extent.height) }; // ours are in uv
     d.renderSize = { in.color.extent.width, in.color.extent.height };
@@ -205,4 +205,4 @@ bool Fsr3Upscaler::sharedImages(Image[3]) const { return false; }
 
 #endif
 
-} // namespace kke
+} // namespace khy

@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 // Reads every open joystick and gamepad on a thread of its own, so a slow
 // controller can't hold up a frame (PF6b, docs/INPUT.md "The pad thread").
@@ -35,9 +35,9 @@ namespace kke {
 // One per process (SDL has one joystick lock). InputDevices starts it once
 // SDL's joystick subsystem is up and stops it before closing the devices.
 // Window::pollEvents leaves SDL_UpdateJoysticks to it while it runs.
-// On by default on Linux desktops (where it was measured); KKE_PAD_THREAD=0
+// On by default on Linux desktops (where it was measured); KHY_PAD_THREAD=0
 // reads on the main thread as before (A/B), =1 turns it on elsewhere.
-// KKE_PAD_HZ sets how often it reads (default 500, so a press is at most
+// KHY_PAD_HZ sets how often it reads (default 500, so a press is at most
 // 2 ms old when the frame starts).
 class PadReader {
 public:
@@ -64,7 +64,7 @@ public:
         int buttons = 0, axes = 0, hats = 0;
         bool gyro = false, accel = false;
         std::vector<int> touchFingers; // per touchpad
-        bool isVirtual = false;        // SDL's virtual joystick (tests, recordings, KKE_VIRTUAL_INPUT)
+        bool isVirtual = false;        // SDL's virtual joystick (tests, recordings, KHY_VIRTUAL_INPUT)
     };
     // Its own timing, for the Performance panel and the benchmark.
     struct Stats {
@@ -74,7 +74,7 @@ public:
 
     // The pad reader.
     static PadReader& get();
-    // Whether this platform and KKE_PAD_THREAD want the thread.
+    // Whether this platform and KHY_PAD_THREAD want the thread.
     static bool wanted();
 
     // Starts the thread (counted: one start per stop). Call with SDL's
@@ -156,4 +156,4 @@ private:
     std::mutex m_startLock;
 };
 
-} // namespace kke
+} // namespace khy

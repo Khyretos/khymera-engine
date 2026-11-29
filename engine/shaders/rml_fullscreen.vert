@@ -1,6 +1,6 @@
 #version 450
 
-// One triangle that covers the whole target, for kke::RmlVulkanRenderInterface's
+// One triangle that covers the whole target, for khy::RmlVulkanRenderInterface's
 // layer passes (ENG-G09): filters, and compositing one layer onto another.
 // Draw 3 vertices with no vertex buffer; outUv is 0..1 across the target,
 // (0, 0) at the top left like the framebuffer.

@@ -1,15 +1,15 @@
-// Recording what the window shows to an AV1 WebM (Application::startVideoRecording; kke/Video.h Recorder): a picture
+// Recording what the window shows to an AV1 WebM (Application::startVideoRecording; khy/Video.h Recorder): a picture
 // each 1/fps of game time is read back from the renderer and handed to the encoder, and the mixer's output is kept
-// for the sound. KKE_VIDEO_RECORD=<file.webm> records from the start (KKE_VIDEO_RECORD_SECONDS, _FPS, _QUALITY,
-// _SPEED); Lua video.record and ./kke record drive the same.
+// for the sound. KHY_VIDEO_RECORD=<file.webm> records from the start (KHY_VIDEO_RECORD_SECONDS, _FPS, _QUALITY,
+// _SPEED); Lua video.record and ./khy record drive the same.
 #include "ApplicationParts.h"
 
-#include "kke/modules/AudioModule.h"
+#include "khy/modules/AudioModule.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 bool Application::startVideoRecording(const std::string& path, int fps, int quality, int speed, std::string* error) {
     auto fail = [&](const std::string& e) {
@@ -18,7 +18,7 @@ bool Application::startVideoRecording(const std::string& path, int fps, int qual
         return false;
     };
     if (m_videoRec) return fail("a recording is already going (" + m_videoRec->path + ")");
-    if (!video::recordingAvailable()) return fail("this build records no video (KKE_ENABLE_VIDEO_RECORDING is off: phones and the web don't record)");
+    if (!video::recordingAvailable()) return fail("this build records no video (KHY_ENABLE_VIDEO_RECORDING is off: phones and the web don't record)");
     if (m_glFrame || !m_renderer) return fail("recording needs the Vulkan renderer");
     if (path.empty()) return fail("no file named");
     m_videoRec = std::make_unique<VideoRecording>();
@@ -139,4 +139,4 @@ bool Application::stopVideoRecording(std::string* error) {
     return true;
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,9 +1,9 @@
 #include "JoltCloth.h"
-#include "kke/Parse.h"
+#include "khy/Parse.h"
 
-#include "kke/ClothGpu.h"
-#include "kke/Log.h"
-#include "kke/Profiler.h"
+#include "khy/ClothGpu.h"
+#include "khy/Log.h"
+#include "khy/Profiler.h"
 
 #include <Jolt/Core/JobSystem.h>
 #include <Jolt/Physics/Body/Body.h>
@@ -40,7 +40,7 @@
 #include <thread>
 #include <utility>
 
-namespace kke::detail {
+namespace khy::detail {
 
 namespace {
 
@@ -144,7 +144,7 @@ constexpr float kUntangleSlack = 0.001f; // m: untangle()'s look on threads keep
 constexpr float kMostPerPass = 3.0f;  // the pass moves a vertex at most this x (thickness + a tenth of an edge)
 
 // Adds its scope's time to one of ClothStepParts' stages (PF3), and is
-// the profiler zone of the same name (KKE_CLOTH_PART). Unlike
+// the profiler zone of the same name (KHY_CLOTH_PART). Unlike
 // Profiler::Scope it can end before its block does (stop()); zones still
 // have to end in the order they nest.
 class PartTimer {
@@ -174,10 +174,10 @@ private:
     double m_zoneStart = -1.0;
     Profiler::TracyZone m_tracy{};
 };
-#define KKE_CLOTH_PART_AS(name, stage)                                                              \
-    static const uint32_t clothPartZone_##stage = ::kke::Profiler::get().intern("Cloth." #stage); \
+#define KHY_CLOTH_PART_AS(name, stage)                                                              \
+    static const uint32_t clothPartZone_##stage = ::khy::Profiler::get().intern("Cloth." #stage); \
     PartTimer name(m_parts.stage, clothPartZone_##stage)
-#define KKE_CLOTH_PART(stage) KKE_CLOTH_PART_AS(clothPartTimer_##stage, stage)
+#define KHY_CLOTH_PART(stage) KHY_CLOTH_PART_AS(clothPartTimer_##stage, stage)
 
 // Sets a flag other worker threads may set too. The Android NDK's libc++
 // has no std::atomic_ref yet; the builtin is the same relaxed store.
@@ -356,27 +356,27 @@ ClothSystem::ClothSystem(JPH::PhysicsSystem& system, JPH::ObjectLayer layer, JPH
     : m_system(system), m_layer(layer), m_temp(temp), m_jobs(jobs) {
     m_substeps = std::clamp(substeps, 1, 16);
     m_focus = focus;
-    if (const char* e = std::getenv("KKE_CLOTH_FOCUS")) m_focus = *e != '0';
-    if (const char* e = std::getenv("KKE_CLOTH_LIFT_HOLD")) m_liftHold = *e == '1' ? 1 : *e == '0' ? 0 : -1;
-    if (const char* e = std::getenv("KKE_CLOTH_REST_DRAWN")) {
+    if (const char* e = std::getenv("KHY_CLOTH_FOCUS")) m_focus = *e != '0';
+    if (const char* e = std::getenv("KHY_CLOTH_LIFT_HOLD")) m_liftHold = *e == '1' ? 1 : *e == '0' ? 0 : -1;
+    if (const char* e = std::getenv("KHY_CLOTH_REST_DRAWN")) {
         m_restDrawn = *e != '0';
         m_restDrawnFixed = true;
     }
-    if (const char* e = std::getenv("KKE_CLOTH_UNTANGLE")) m_untangle = *e != '0';
-    if (const char* e = std::getenv("KKE_CLOTH_UNTANGLE_CREASES")) m_skipCreases = *e == '0';
-    if (const char* e = std::getenv("KKE_CLOTH_UNTANGLE_LOOK")) m_untangleLook = *e != '0';
-    if (const char* e = std::getenv("KKE_CLOTH_NARROW_LOOK")) m_narrowLook = *e != '0';
-    if (const char* e = std::getenv("KKE_CLOTH_TILES")) m_tiles = *e == '1';
-    if (const char* e = std::getenv("KKE_CLOTH_FAIL_SAFE")) m_failSafe = *e != '0';
-    if (const char* e = std::getenv("KKE_CLOTH_FAIL_SAFE_WORN")) m_failSafeWorn = *e != '0';
-    if (const char* e = std::getenv("KKE_CLOTH_FAIL_SAFE_HALF")) m_safeHalf = *e != '0';
-    if (const char* e = std::getenv("KKE_CLOTH_EDGE_ENDS")) m_eeEnds = *e != '0';
-    if (const char* e = std::getenv("KKE_CLOTH_REST_SUBSTEPS")) {
-        m_restSubsteps = std::clamp(kke::toInt(e), 0, 16);
+    if (const char* e = std::getenv("KHY_CLOTH_UNTANGLE")) m_untangle = *e != '0';
+    if (const char* e = std::getenv("KHY_CLOTH_UNTANGLE_CREASES")) m_skipCreases = *e == '0';
+    if (const char* e = std::getenv("KHY_CLOTH_UNTANGLE_LOOK")) m_untangleLook = *e != '0';
+    if (const char* e = std::getenv("KHY_CLOTH_NARROW_LOOK")) m_narrowLook = *e != '0';
+    if (const char* e = std::getenv("KHY_CLOTH_TILES")) m_tiles = *e == '1';
+    if (const char* e = std::getenv("KHY_CLOTH_FAIL_SAFE")) m_failSafe = *e != '0';
+    if (const char* e = std::getenv("KHY_CLOTH_FAIL_SAFE_WORN")) m_failSafeWorn = *e != '0';
+    if (const char* e = std::getenv("KHY_CLOTH_FAIL_SAFE_HALF")) m_safeHalf = *e != '0';
+    if (const char* e = std::getenv("KHY_CLOTH_EDGE_ENDS")) m_eeEnds = *e != '0';
+    if (const char* e = std::getenv("KHY_CLOTH_REST_SUBSTEPS")) {
+        m_restSubsteps = std::clamp(khy::toInt(e), 0, 16);
         m_restFixed = true;
     }
-    if (const char* e = std::getenv("KKE_CLOTH_GPU_CHECK")) m_gpuCheck = *e == '1';
-    if (const char* e = std::getenv("KKE_CLOTH_TIMING")) m_timingEvery = uint32_t(std::max(0, kke::toInt(e) == 1 ? 60 : kke::toInt(e)));
+    if (const char* e = std::getenv("KHY_CLOTH_GPU_CHECK")) m_gpuCheck = *e == '1';
+    if (const char* e = std::getenv("KHY_CLOTH_TIMING")) m_timingEvery = uint32_t(std::max(0, khy::toInt(e) == 1 ? 60 : khy::toInt(e)));
     m_system.AddStepListener(this);
     m_system.SetSoftBodyContactListener(this);
 }
@@ -627,7 +627,7 @@ uint32_t ClothSystem::addHairPart(const HairDesc& d, const std::vector<glm::vec3
     Cloth c;
     c.hair = true;
     c.strandVerts = per;
-    c.level = ClothProtection::Basic; // strands don't collide with each other (kke/Hair.h)
+    c.level = ClothProtection::Basic; // strands don't collide with each other (khy/Hair.h)
     c.fabric.name = "hair";
     c.fabric.airDrag = st.airDrag;
     c.hairWidth = st.width;
@@ -1116,7 +1116,7 @@ void ClothSystem::setProtection(uint32_t id, ClothProtection level) {
     auto it = m_cloths.find(id);
     if (it == m_cloths.end()) return;
     Cloth& c = it->second;
-    if (c.hair) return; // hair has one level (kke/Hair.h)
+    if (c.hair) return; // hair has one level (khy/Hair.h)
     c.level = level;
     c.prevValid = false;
     m_still = 0;
@@ -1224,7 +1224,7 @@ void ClothSystem::setWind(const glm::vec3& v) {
 // safe positions instead of a rigid motion), and the guarantee that a
 // state with nothing crossed stays so is that of Offset Geometric Contact
 // (Chen et al. 2025) and Wu et al. (2020): only move each vertex as far as
-// is safe. KKE_CLOTH_FAIL_SAFE=0: off.
+// is safe. KHY_CLOTH_FAIL_SAFE=0: off.
 void ClothSystem::failSafe() {
     const uint32_t pairCount = uint32_t(m_vtPairs.size() + m_eePairs.size());
     if (pairCount == 0) return;
@@ -1281,7 +1281,7 @@ void ClothSystem::failSafe() {
         // (to where it was on the body, if carried), then where it was. The
         // least that undoes the crossing, as a time of impact would: a hem
         // folding over itself fast, put all the way back at once, stops dead
-        // for a frame, a jerk. (KKE_CLOTH_FAIL_SAFE_HALF=0: all the way at
+        // for a frame, a jerk. (KHY_CLOTH_FAIL_SAFE_HALF=0: all the way at
         // once.)
         if (m_safeBack[g] == 0) {
             m_safeFrom[g] = c.pos[v];
@@ -1800,9 +1800,9 @@ void ClothSystem::protect() {
     }
     m_protected = false;
     if (cell <= 0.0f || triTotal == 0) return;
-    KKE_PROFILE_SCOPE("Cloth.protect");
+    KHY_PROFILE_SCOPE("Cloth.protect");
     m_protected = true;
-    KKE_CLOTH_PART_AS(broadTimer, broad);
+    KHY_CLOTH_PART_AS(broadTimer, broad);
 
     // --- Broad phase, once per step: who could touch whom ------------------
     // Everything's bounds swept from the last pass to now (+ thickness), in
@@ -1916,7 +1916,7 @@ void ClothSystem::protect() {
     // can't answer, or to check it). Each is timed; the slower one is tried
     // again every kSearchProbe searches, as the scene changes.
     broadTimer.stop();
-    KKE_CLOTH_PART_AS(searchTimer, search);
+    KHY_CLOTH_PART_AS(searchTimer, search);
     const auto clock = [] { return std::chrono::steady_clock::now(); };
     const auto average = [](double& avg, double ms) { avg = avg > 0.0 ? avg + 0.2 * (ms - avg) : ms; };
     ++m_searches;
@@ -2005,7 +2005,7 @@ void ClothSystem::protect() {
         searchTimer.stop();
         m_parts.slowestSearch = std::max(m_parts.slowestSearch, m_parts.search - before);
     }
-    KKE_CLOTH_PART(narrow);
+    KHY_CLOTH_PART(narrow);
 
     // --- Narrow phase, repeated while it undoes crossings -------------------
     // One pass fixes pairs one after another; in a stack (a throw landing
@@ -2027,7 +2027,7 @@ void ClothSystem::protect() {
     // what its look saw (an answer depends only on its own vertices, and
     // underWorn, set during a pass, only ever turns a change into none), so
     // skipping it changes nothing: the same cloth, bit for bit, as testing
-    // every pair on one thread (KKE_CLOTH_NARROW_LOOK=0 does that).
+    // every pair on one thread (KHY_CLOTH_NARROW_LOOK=0 does that).
     for (Cloth* c : m_active) c->movedIn.assign(c->pos.size(), 0);
     m_onlyCrossings = false;
     m_verified = false;
@@ -2077,7 +2077,7 @@ void ClothSystem::protect() {
 // Fratarcangeli, Tibaldo and Pellacini 2016, with space tiles instead of a
 // graph of the pairs: a vertex is in 30 to 130 of them here, as many
 // colours, each too small to share out; tried, task 134c.)
-// Off by default (KKE_CLOTH_TILES=1 turns it on): in the PF3 review scenes
+// Off by default (KHY_CLOTH_TILES=1 turns it on): in the PF3 review scenes
 // one second throw (denim from 1 m) kept 4 edges through for good with
 // it, none in the old order; the rest the same or fewer. Its speed shows
 // only on a desktop's cores (the cloud's 4 barely share work out).
@@ -2416,7 +2416,7 @@ void ClothSystem::searchOnCpu(size_t triTotal, size_t edgeTotal, float cell) {
     for (const Worker& w : m_workers) m_eePairs.insert(m_eePairs.end(), w.ee.begin(), w.ee.end());
 }
 
-// The same queries on the GPU (kke::ClothGpu, engine/shaders/cloth_pairs.comp):
+// The same queries on the GPU (khy::ClothGpu, engine/shaders/cloth_pairs.comp):
 // everything they read packed into one buffer of 32-bit words, the header
 // first (the shader's H_ words). False: the CPU must do it.
 bool ClothSystem::searchOnGpu(size_t triTotal, size_t edgeTotal, float cell) {
@@ -2969,7 +2969,7 @@ void ClothSystem::OnStep(const JPH::PhysicsStepListenerContext& ctx) {
     if (!m_protectedAfterStep) protectAll(locks);
     m_protectedAfterStep = false;
     {
-        KKE_CLOTH_PART(air);
+        KHY_CLOTH_PART(air);
         for (auto& [id, c] : m_cloths) {
             if (c.fabric.airDrag <= 0.0f || (c.tris.empty() && !c.hair)) continue;
             JPH::Body* body = locks.TryGetBody(c.body);
@@ -2984,7 +2984,7 @@ void ClothSystem::OnStep(const JPH::PhysicsStepListenerContext& ctx) {
         }
     }
     {
-        KKE_CLOTH_PART(hair);
+        KHY_CLOTH_PART(hair);
         for (const auto& [hid, parts] : m_hairs) hairAsAWhole(parts, ctx.mDeltaTime);
     }
     m_stepMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
@@ -3118,14 +3118,14 @@ void ClothSystem::endStep() {
         }
         m_passes += uint32_t(m_lifting.size());
         {
-            KKE_CLOTH_PART(corners);
+            KHY_CLOTH_PART(corners);
             parallel(uint32_t(m_lifting.size()), [&](uint32_t begin, uint32_t end, Worker&) {
                 for (uint32_t i = begin; i < end; ++i) solidCorners(*m_lifting[i].first, *m_lifting[i].second, !m_lifting[i].first->liftForSleep);
             }, 1);
         }
         protectAll(locks);
         {
-            KKE_CLOTH_PART(corners);
+            KHY_CLOTH_PART(corners);
             restAsDrawn();
         }
         m_between = false;
@@ -3165,7 +3165,7 @@ void ClothSystem::endStep() {
     if (m_timingEvery > 0) logTiming();
 }
 
-// KKE_CLOTH_TIMING=1 (or =N updates): every 60 (N) updates, each stage's
+// KHY_CLOTH_TIMING=1 (or =N updates): every 60 (N) updates, each stage's
 // mean and worst ms an update, and the worst update's own stages (PF3).
 void ClothSystem::logTiming() {
     const ClothStepParts& p = m_parts;
@@ -3218,7 +3218,7 @@ void ClothSystem::logTiming() {
 }
 
 void ClothSystem::protectAll(const JPH::BodyLockInterface& locks) {
-    KKE_CLOTH_PART_AS(setupTimer, setup);
+    KHY_CLOTH_PART_AS(setupTimer, setup);
     m_active.clear();
     // Hair on cloth (HairDesc::onCloth): a head's strands join the pass as
     // loose vertices (like a net's threads) where they come near a Full
@@ -3296,11 +3296,11 @@ void ClothSystem::protectAll(const JPH::BodyLockInterface& locks) {
     m_focusNow = false;
     m_untangledNow = false;
     if (m_between && m_untangle && ++m_untangleClock % kUntangleEvery == 0) {
-        KKE_CLOTH_PART(untangle);
+        KHY_CLOTH_PART(untangle);
         untangle();
         m_untangledNow = true;
     }
-    KKE_CLOTH_PART(after);
+    KHY_CLOTH_PART(after);
     for (Cloth* c : m_active) heatPatches(*c);
     std::vector<JPH::BodyID> sleep;
     bool clamped = false;
@@ -3450,7 +3450,7 @@ void ClothSystem::untangle() {
     // edge that what an earlier one moved could have changed: one of its
     // ends moved, or it reaches a cell of a triangle that moved. Every
     // other edge would see just what it saw on its thread: nothing to do.
-    // (KKE_CLOTH_UNTANGLE_LOOK=0: no look, every edge is put to the real
+    // (KHY_CLOTH_UNTANGLE_LOOK=0: no look, every edge is put to the real
     // test as it always was. The two must give the same cloth.)
     m_untangleFound.assign(m_untangleEdges.size(), 1);
     if (m_untangleLook)
@@ -4069,4 +4069,4 @@ bool ClothSystem::settle(Cloth& c) {
     return c.stillWindows >= kSettledWindows;
 }
 
-} // namespace kke::detail
+} // namespace khy::detail

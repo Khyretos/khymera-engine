@@ -39,7 +39,7 @@
         FfxFloat32      cameraNear;
         FfxFloat32      cameraFar;
 
-        FfxInt32x2      colorRectSize; // kke: SDK 2.4.0 (was upscalerTargetSize)
+        FfxInt32x2      colorRectSize; // khy: SDK 2.4.0 (was upscalerTargetSize)
         FfxInt32        Mode;
         FfxInt32        reset;
 
@@ -70,7 +70,7 @@
         FfxFloat32x2    fJitter;
         FfxFloat32x2    fMotionVectorScale;
 
-        // kke: SDK 2.4.0, as in ffx_frameinterpolation_callbacks_hlsl.h
+        // khy: SDK 2.4.0, as in ffx_frameinterpolation_callbacks_hlsl.h
         FfxInt32x2      colorRectBase;
         FfxInt32x2      _pad2;
     } cbFI;
@@ -90,7 +90,7 @@
         return cbFI.interpolationRectSize;
     }
 
-    // kke: SDK 2.4.0, as in ffx_frameinterpolation_callbacks_hlsl.h
+    // khy: SDK 2.4.0, as in ffx_frameinterpolation_callbacks_hlsl.h
     FfxInt32x2 ColorRectBase()
     {
         return cbFI.colorRectBase;
@@ -411,7 +411,7 @@ layout (set = 0, binding = 320) uniform sampler s_LinearClamp;
 #endif
 
 #if defined(FFX_FRAMEINTERPOLATION_BIND_SRV_INPAINTING_MASK) && defined(FFX_FRAMEINTERPOLATION_BIND_SRV_OUTPUT)
-    // kke: SDK 2.4.0, as in ffx_frameinterpolation_callbacks_hlsl.h
+    // khy: SDK 2.4.0, as in ffx_frameinterpolation_callbacks_hlsl.h
     layout (set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_SRV_OUTPUT)  uniform texture2D  r_output;
     layout (set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_SRV_INPAINTING_MASK)  uniform texture2D  r_inpainting_mask;
 
@@ -505,7 +505,7 @@ layout (set = 0, binding = 320) uniform sampler s_LinearClamp;
 ///////////////////////////////////////////////
 // declare UAVs and UAV accessors
 ///////////////////////////////////////////////
-// kke: SDK 2.4.0 keeps the inpainting weight in a mask of its own (R8), so an output format without
+// khy: SDK 2.4.0 keeps the inpainting weight in a mask of its own (R8), so an output format without
 // alpha does not lose it. Same two variants as ffx_frameinterpolation_callbacks_hlsl.h.
 #if defined(FFX_FRAMEINTERPOLATION_BIND_UAV_INPAINTING_MASK) && defined(FFX_FRAMEINTERPOLATION_BIND_UAV_OUTPUT)
     layout(set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_UAV_OUTPUT /* app controlled format */)  uniform image2D    rw_output;

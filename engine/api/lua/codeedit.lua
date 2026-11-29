@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- The in-game code editor (docs/IN_GAME_CODE.md). Needs a kke::InGameCodeModule in the game. It lists the game's scripts, edits one with a keyboard, the mouse, a finger or a controller (with the on-screen keyboard), saves it to its own file and shows the problems on their lines.
+--- The in-game code editor (docs/IN_GAME_CODE.md). Needs a khy::InGameCodeModule in the game. It lists the game's scripts, edits one with a keyboard, the mouse, a finger or a controller (with the on-screen keyboard), saves it to its own file and shows the problems on their lines.
 codeedit = {}
 
 --- The name is the file in the game's scripts folder ("player.lua"). The editor opens if it was closed.

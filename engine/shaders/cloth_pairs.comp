@@ -1,6 +1,6 @@
 #version 450
 // Credit: see src/FloatingBodies.cpp.
-// The cloth protection pass's broad phase on the GPU (kke::ClothGpu,
+// The cloth protection pass's broad phase on the GPU (khy::ClothGpu,
 // engine/src/ClothGpu.cpp): which vertices may touch which triangles, and
 // which edges which edges, exactly as ClothSystem::protect() finds them on
 // the CPU (engine/src/ClothSystem.cpp), one thread per vertex or edge.

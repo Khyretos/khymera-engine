@@ -1,5 +1,5 @@
-// The shared-files folder (kke/RuntimeFolder.h).
-#include "kke/RuntimeFolder.h"
+// The shared-files folder (khy/RuntimeFolder.h).
+#include "khy/RuntimeFolder.h"
 
 #include <SDL3/SDL.h>
 
@@ -11,7 +11,7 @@
 #include <string_view>
 #include <system_error>
 
-namespace kke {
+namespace khy {
 
 namespace fs = std::filesystem;
 
@@ -105,30 +105,30 @@ struct PathSetting {
 };
 
 // Every setting the engine, games, demos and tools read as a file or folder.
-// Not here: numbers and switches (KKE_TEXTURE_STREAMING_LOG=60,
-// KKE_NET_REPLAY=0), name parts (KKE_UNITY_FILE) and lists (KKE_SHOTS).
+// Not here: numbers and switches (KHY_TEXTURE_STREAMING_LOG=60,
+// KHY_NET_REPLAY=0), name parts (KHY_UNITY_FILE) and lists (KHY_SHOTS).
 constexpr PathSetting kPathSettings[] = {
-    { "KKE_ANIMATIONS_DIR", SettingPath::Whole },   { "KKE_ASSETS_DIR", SettingPath::Whole },
-    { "KKE_ASSET_TRACE", SettingPath::Whole },      { "KKE_AUDIO_HRTF", SettingPath::UnlessSwitch },
-    { "KKE_AUDIO_RECORD", SettingPath::Whole },     { "KKE_BENCH_DIR", SettingPath::Whole },
-    { "KKE_BODIES_DIR", SettingPath::Whole },       { "KKE_CLIMB_PROGRESS", SettingPath::Whole },
-    { "KKE_COURSE_DIR", SettingPath::Whole },       { "KKE_CREATOR_UI", SettingPath::Whole },
-    { "KKE_CROWD_BENCH", SettingPath::Whole },      { "KKE_HUMANS_DIR", SettingPath::Whole },
-    { "KKE_INPUT_PLAYBACK", SettingPath::Whole },   { "KKE_INPUT_RECORD", SettingPath::Whole },
-    { "KKE_LIFE_STATS", SettingPath::Whole },       { "KKE_LOCALES_DIR", SettingPath::Whole },
-    { "KKE_LOD_DUMP", SettingPath::AfterFrameColon }, { "KKE_LOG_FILE", SettingPath::Whole },
-    { "KKE_MIXAMO_DIR", SettingPath::Whole },       { "KKE_MODEL_CACHE", SettingPath::UnlessSwitch },
-    { "KKE_PIPELINE_CACHE", SettingPath::UnlessSwitch }, { "KKE_PROFILE", SettingPath::CaptureSuffix },
-    { "KKE_PROJECT_DIR", SettingPath::Whole },     { "KKE_REPO", SettingPath::Whole },
-    { "KKE_REPLAY", SettingPath::Whole },           { "KKE_REPLAY_SAVE", SettingPath::Whole },
-    { "KKE_REPLAY_VERIFY", SettingPath::Whole },    { "KKE_SANDBOX_BLOCKS", SettingPath::Whole },
-    { "KKE_SANDBOX_LAYOUT", SettingPath::Whole },   { "KKE_SANDBOX_REPLAY", SettingPath::Whole },
-    { "KKE_SANDBOX_SAVE", SettingPath::Whole },     { "KKE_SCENES_DIR", SettingPath::Whole },
-    { "KKE_SCRIPTS_DIR", SettingPath::Whole },      { "KKE_SPRITES_DIR", SettingPath::Whole },
-    { "KKE_SYNTY_DIR", SettingPath::Whole },        { "KKE_TENNIS_POSEDUMP", SettingPath::AfterFrameComma },
-    { "KKE_TEXTURE_CACHE", SettingPath::UnlessSwitch }, { "KKE_THUMBNAIL_CACHE", SettingPath::UnlessSwitch },
-    { "KKE_UI_ROOT", SettingPath::Whole },          { "KKE_UNITY_DIR", SettingPath::Whole },
-    { "KKE_UNITY_STORE_DIR", SettingPath::Whole },  { "KKE_VULKAN_LIBRARY", SettingPath::Whole },
+    { "KHY_ANIMATIONS_DIR", SettingPath::Whole },   { "KHY_ASSETS_DIR", SettingPath::Whole },
+    { "KHY_ASSET_TRACE", SettingPath::Whole },      { "KHY_AUDIO_HRTF", SettingPath::UnlessSwitch },
+    { "KHY_AUDIO_RECORD", SettingPath::Whole },     { "KHY_BENCH_DIR", SettingPath::Whole },
+    { "KHY_BODIES_DIR", SettingPath::Whole },       { "KHY_CLIMB_PROGRESS", SettingPath::Whole },
+    { "KHY_COURSE_DIR", SettingPath::Whole },       { "KHY_CREATOR_UI", SettingPath::Whole },
+    { "KHY_CROWD_BENCH", SettingPath::Whole },      { "KHY_HUMANS_DIR", SettingPath::Whole },
+    { "KHY_INPUT_PLAYBACK", SettingPath::Whole },   { "KHY_INPUT_RECORD", SettingPath::Whole },
+    { "KHY_LIFE_STATS", SettingPath::Whole },       { "KHY_LOCALES_DIR", SettingPath::Whole },
+    { "KHY_LOD_DUMP", SettingPath::AfterFrameColon }, { "KHY_LOG_FILE", SettingPath::Whole },
+    { "KHY_MIXAMO_DIR", SettingPath::Whole },       { "KHY_MODEL_CACHE", SettingPath::UnlessSwitch },
+    { "KHY_PIPELINE_CACHE", SettingPath::UnlessSwitch }, { "KHY_PROFILE", SettingPath::CaptureSuffix },
+    { "KHY_PROJECT_DIR", SettingPath::Whole },     { "KHY_REPO", SettingPath::Whole },
+    { "KHY_REPLAY", SettingPath::Whole },           { "KHY_REPLAY_SAVE", SettingPath::Whole },
+    { "KHY_REPLAY_VERIFY", SettingPath::Whole },    { "KHY_SANDBOX_BLOCKS", SettingPath::Whole },
+    { "KHY_SANDBOX_LAYOUT", SettingPath::Whole },   { "KHY_SANDBOX_REPLAY", SettingPath::Whole },
+    { "KHY_SANDBOX_SAVE", SettingPath::Whole },     { "KHY_SCENES_DIR", SettingPath::Whole },
+    { "KHY_SCRIPTS_DIR", SettingPath::Whole },      { "KHY_SPRITES_DIR", SettingPath::Whole },
+    { "KHY_SYNTY_DIR", SettingPath::Whole },        { "KHY_TENNIS_POSEDUMP", SettingPath::AfterFrameComma },
+    { "KHY_TEXTURE_CACHE", SettingPath::UnlessSwitch }, { "KHY_THUMBNAIL_CACHE", SettingPath::UnlessSwitch },
+    { "KHY_UI_ROOT", SettingPath::Whole },          { "KHY_UNITY_DIR", SettingPath::Whole },
+    { "KHY_UNITY_STORE_DIR", SettingPath::Whole },  { "KHY_VULKAN_LIBRARY", SettingPath::Whole },
 };
 
 bool allDigits(std::string_view v) { return !v.empty() && v.find_first_not_of("0123456789") == std::string_view::npos; }
@@ -199,7 +199,7 @@ std::string exportedCacheName() {
 bool isolatedProject() {
     // Worked out once: the program does not move while it runs.
     static const bool isolated = [] {
-        if (const char* e = SDL_getenv("KKE_ISOLATE"); e && *e) return std::string_view(e) != "0" || isExportedGame();
+        if (const char* e = SDL_getenv("KHY_ISOLATE"); e && *e) return std::string_view(e) != "0" || isExportedGame();
         return isExportedGame();
     }();
     return isolated;
@@ -208,9 +208,9 @@ bool isolatedProject() {
 namespace {
 // The settings that point at somewhere outside the program's own folder for art, sounds and animations.
 constexpr const char* kOutsideSettings[] = {
-    "KKE_ASSETS_DIR", "KKE_ANIMATIONS_DIR", "KKE_SYNTY_DIR",  "KKE_SPRITES_DIR", "KKE_SOUNDS_DIR",     "KKE_MIXAMO_DIR", "KKE_HUMANS_DIR",
-    "KKE_BODIES_DIR", "KKE_KITS_DIR",       "KKE_LOCALES_DIR", "KKE_UNITY_DIR",   "KKE_UNITY_STORE_DIR", "KKE_ASSET_ROOT", "KKE_REPO",
-    "KKE_RECORD_PACKS",
+    "KHY_ASSETS_DIR", "KHY_ANIMATIONS_DIR", "KHY_SYNTY_DIR",  "KHY_SPRITES_DIR", "KHY_SOUNDS_DIR",     "KHY_MIXAMO_DIR", "KHY_HUMANS_DIR",
+    "KHY_BODIES_DIR", "KHY_KITS_DIR",       "KHY_LOCALES_DIR", "KHY_UNITY_DIR",   "KHY_UNITY_STORE_DIR", "KHY_ASSET_ROOT", "KHY_REPO",
+    "KHY_RECORD_PACKS",
 };
 
 void unsetEnvironment(const char* name) {
@@ -236,7 +236,7 @@ void openPackedProject() {
     if (folder.empty()) return;
     const fs::path dir = (fromUtf8(base) / fromUtf8(folder)).lexically_normal();
     std::error_code ec;
-    if (fs::is_directory(dir, ec)) setEnvironment("KKE_PROJECT_DIR", toUtf8(dir));
+    if (fs::is_directory(dir, ec)) setEnvironment("KHY_PROJECT_DIR", toUtf8(dir));
 }
 } // namespace
 
@@ -244,9 +244,9 @@ void anchorRelativePathSettings(const fs::path& startDir) {
     // An isolated program (an exported game) reads only its own folder: the settings that point elsewhere are dropped.
     if (isolatedProject()) {
         for (const char* name : kOutsideSettings) unsetEnvironment(name);
-        unsetEnvironment("KKE_PROJECT_DIR"); // the PC's, not this game's
+        unsetEnvironment("KHY_PROJECT_DIR"); // the PC's, not this game's
     }
-    if (const char* open = SDL_getenv("KKE_PROJECT_DIR"); !open || !*open) openPackedProject();
+    if (const char* open = SDL_getenv("KHY_PROJECT_DIR"); !open || !*open) openPackedProject();
     for (const PathSetting& s : kPathSettings) {
         // SDL's copy is UTF-8 on every system; std::getenv on Windows is
         // in the ANSI code page, which a path made from UTF-8 can't read.
@@ -276,4 +276,4 @@ void setEnvironment(const char* name, const std::string& value, bool overwrite) 
 #endif
 }
 
-} // namespace kke
+} // namespace khy

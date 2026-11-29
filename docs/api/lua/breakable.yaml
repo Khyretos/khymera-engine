@@ -237,7 +237,7 @@ functions:
   doc: |
     Pins pos to the nearest breakable piece within reach (standing or loose). The pin keeps where it sits in that
     piece, so breakable.pinned gives where it is now: it falls or flies with the piece when the wall cracks, and a
-    piece cut again by real fracture hands it to the nearest piece still there (kke/BreakablePin.h,
+    piece cut again by real fracture hands it to the nearest piece still there (khy/BreakablePin.h,
     docs/BREAKABLES.md "Pinned points").
   params:
   - {name: pos, type: Vec, doc: "The point, on or near the piece (world)"}

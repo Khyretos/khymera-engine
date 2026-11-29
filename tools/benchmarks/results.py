@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Reads kke_benchmark results files (kke-benchmark-*.json) and compares them.
-Also one game's own report (KKE_BENCHMARK=<s>, format kke-benchmark-game/1):
+"""Reads khy_benchmark results files (khy-benchmark-*.json) and compares them.
+Also one game's own report (KHY_BENCHMARK=<s>, format khy-benchmark-game/1):
 it reads as a suite of that one game.
 
     tools/benchmarks/results.py FILE.json                 one machine: every demo, problems, hitches
@@ -19,12 +19,12 @@ import sys
 
 
 def from_game(data, path):
-    """One game's report (kke-benchmark-game/1, Application::startBenchmark) as a kke_benchmark
-    suite of one demo: kke_benchmark keeps each demo's report under demos[i].report (task 151)."""
+    """One game's report (khy-benchmark-game/1, Application::startBenchmark) as a khy_benchmark
+    suite of one demo: khy_benchmark keeps each demo's report under demos[i].report (task 151)."""
     config = data.get("config") or {}
     name = config.get("suite_item") or config.get("game") or os.path.splitext(os.path.basename(path))[0]
     return {
-        "format": "kke-benchmark/1",
+        "format": "khy-benchmark/1",
         "from_format": data["format"],
         "started": data.get("started", "?"),
         "system": data.get("system") or {},
@@ -32,7 +32,7 @@ def from_game(data, path):
             "id": name,
             "status": "ok",
             "report": data,
-            # A game's own report has no log of its run (kke_benchmark reads the demo's output).
+            # A game's own report has no log of its run (khy_benchmark reads the demo's output).
             "log": {"errors": 0, "warnings": 0, "messages": [], "tail": []},
         }],
     }
@@ -42,10 +42,10 @@ def load(path):
     with open(path, encoding="utf-8") as f:
         data = json.load(f)
     kind = data.get("format", "").split("/")[0]
-    if kind == "kke-benchmark-game":
+    if kind == "khy-benchmark-game":
         return from_game(data, path)
-    if kind != "kke-benchmark":
-        sys.exit(f"{path}: not a kke_benchmark results file")
+    if kind != "khy-benchmark":
+        sys.exit(f"{path}: not a khy_benchmark results file")
     return data
 
 

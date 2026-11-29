@@ -2,9 +2,9 @@
 """Writes a Lua script that walks an exported dungeon from the entrance to the boss (docs/WORLD_GENERATORS.md,
 "Walking a dungeon in the engine").
 
-    ./kke gen dungeon --seed 3 --mission grammar --dressing crypt --out dg3.json --scene scenes/dg3.scene.json
+    ./khy gen dungeon --seed 3 --mission grammar --dressing crypt --out dg3.json --scene scenes/dg3.scene.json
     python3 tools/gen/dungeon_walker.py dg3.json --out scripts          # scripts/walker.lua
-    KKE_SCENES_DIR=scenes tools/check_game starter_game --scripts scripts --headless --frames 100000 --seconds 900
+    KHY_SCENES_DIR=scenes tools/check_game starter_game --scripts scripts --headless --frames 100000 --seconds 900
 
 The route is found on the layout's glyph grid with the rule book's own gates: a locked door opens with its key,
 a cracked wall with the bombs, a section's bars once the walker has stood in its challenge. The script loads the
@@ -150,7 +150,7 @@ hook.Add("Init", "walker", function()
     physics.box{ pos = Vec(0, -0.5, 0), size = Vec(%(fw).1f, 1, %(fh).1f), static = true, visible = false }
   end
   who = character.spawn{ pos = SPAWN }
-  kke.timeScale(TIMESCALE)
+  khy.timeScale(TIMESCALE)
 end)
 
 local function run(act)
@@ -166,7 +166,7 @@ end
 local function finish(ok, why)
   local p = character.position(who)
   print(string.format("WALKER %%s at %%.1f, %%.1f after waypoint %%d of %%d%%s", ok and "OK" or "STUCK", p.x, p.z, at, #ROUTE, why or ""))
-  kke.quit()
+  khy.quit()
   if not ok then error("WALKER did not finish the dungeon") end
 end
 
@@ -209,11 +209,11 @@ end)
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("layout", help="the layout JSON (kke gen ... --out)")
+    ap.add_argument("layout", help="the layout JSON (khy gen ... --out)")
     ap.add_argument("--out", default=".", help="folder for walker.lua")
     ap.add_argument("--scene", help="the scene's name (default: the layout file's name without .json)")
     ap.add_argument("--speed", type=float, default=6.0, help="walking speed, m/s (default 6)")
-    ap.add_argument("--timescale", type=float, default=4.0, help="kke.timeScale for the run: a slow software renderer then still gets there (default 4, the most the engine allows)")
+    ap.add_argument("--timescale", type=float, default=4.0, help="khy.timeScale for the run: a slow software renderer then still gets there (default 4, the most the engine allows)")
     ap.add_argument("--print-route", action="store_true", help="print the plan, do not write")
     args = ap.parse_args()
     layout = json.loads(pathlib.Path(args.layout).read_text())

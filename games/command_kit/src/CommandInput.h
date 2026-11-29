@@ -1,14 +1,14 @@
 #pragma once
 
-#include "kke/InputMap.h"
-#include "kke/Orders.h"
+#include "khy/InputMap.h"
+#include "khy/Orders.h"
 
-#include "kke/InputEvent.h"
+#include "khy/InputEvent.h"
 #include <glm/glm.hpp>
 
 #include <functional>
 
-namespace kke {
+namespace khy {
 class Application;
 }
 
@@ -30,13 +30,13 @@ namespace command_kit {
 // Touch: a tap is a click, a held finger opens the wheel under it.
 class CommandInput {
 public:
-    static void defineActions(kke::InputMap& m);
+    static void defineActions(khy::InputMap& m);
 
     // True where the pointer is over the HUD's own buttons (they take the click).
     std::function<bool(const glm::vec2& points)> overUi;
 
     // Feed it every input event (Module::onInput).
-    void onInput(const kke::InputEvent& e);
+    void onInput(const khy::InputEvent& e);
 
     struct Frame {
         glm::vec2 pointer{0.0f};   // window points
@@ -57,10 +57,10 @@ public:
         glm::vec2 pan{0.0f};       // rightButtonGestures: middle-drag this frame (window points)
     };
     // `captured`: the mouse turns the camera (the pointer is the reticle).
-    const Frame& update(kke::InputMap& in, kke::Application& app, bool captured, float dt);
+    const Frame& update(khy::InputMap& in, khy::Application& app, bool captured, float dt);
     const Frame& frame() const { return m_frame; }
 
-    kke::RadialMenu& wheel() { return m_wheel; }
+    khy::RadialMenu& wheel() { return m_wheel; }
     bool wheelOpen() const { return m_wheelOpen; }
     bool padActive() const { return m_pad; } // the last thing touched was a controller
     float longPressSeconds = 0.5f;
@@ -74,7 +74,7 @@ public:
 
 private:
     void openWheel(const glm::vec2& center, const glm::vec2& target, int source);
-    kke::RadialMenu m_wheel{ 8 };
+    khy::RadialMenu m_wheel{ 8 };
     Frame m_frame;
     bool m_pad = false;
     // The left button / one finger: where it went down and what it has become.

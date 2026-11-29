@@ -18,8 +18,8 @@
 
 #include "../Shatter.h"
 
-#include "kke/ImpactSynth.h"
-#include "kke/Index.h"
+#include "khy/ImpactSynth.h"
+#include "khy/Index.h"
 
 #include <algorithm>
 #include <cmath>
@@ -102,12 +102,12 @@ public:
                 p.side = col;
                 p.centre = glm::vec3(colX(col), -kThick, rowZ(r));
                 p.tempered = col == safe && !m_leap[static_cast<size_t>(r)];
-                kke::RigidWorld::BodyDesc d;
-                d.motion = kke::RigidWorld::Motion::Static;
+                khy::RigidWorld::BodyDesc d;
+                d.motion = khy::RigidWorld::Motion::Static;
                 d.halfExtents = { kPaneHalf, kThick, kPaneHalf };
                 d.position = p.centre;
-                d.material = kke::AudioMaterialTable::Glass;
-                std::vector<kke::Vertex> v;
+                d.material = khy::AudioMaterialTable::Glass;
+                std::vector<khy::Vertex> v;
                 std::vector<uint32_t> idx;
                 MeshBuilder{ v, idx }.box(glm::vec3(0.0f), d.halfExtents, glm::vec3(0.75f, 0.92f, 1.0f));
                 makeGlass(v, 0, 1.2f, 0.06f);
@@ -135,7 +135,7 @@ public:
     void update(Arena& a, float dt) override {
         (void)dt;
         if (!a.playing()) return;
-        kke::RigidWorld& w = a.world();
+        khy::RigidWorld& w = a.world();
         for (Bean& b : a.beans()) {
             if (!b.active || b.hidden) continue;
             const glm::vec3 p = b.remote ? b.drawFeet : b.feet(w);
@@ -179,7 +179,7 @@ public:
         else if (left == 1 && !m_leap[static_cast<size_t>(pane.row)]) m_known[static_cast<size_t>(pane.row)] = last;
         a.removePart(pane.part);
         // Whoever was on it here gets the moment to dive out.
-        kke::RigidWorld& w = a.world();
+        khy::RigidWorld& w = a.world();
         for (const Bean& b : a.beans()) {
             if (b.remote || !b.active || b.hidden) continue;
             const glm::vec3 p = b.feet(w);
@@ -199,18 +199,18 @@ public:
         sd.seed = a.seed() * 31u + static_cast<uint32_t>(x);
         for (const Polygon2& cell : shatterPane(sd)) {
             const glm::vec2 c = polygonCentroid(cell);
-            kke::RigidWorld::BodyDesc d;
-            d.shape = kke::RigidWorld::Shape::ConvexHull;
-            d.motion = kke::RigidWorld::Motion::Dynamic;
+            khy::RigidWorld::BodyDesc d;
+            d.shape = khy::RigidWorld::Shape::ConvexHull;
+            d.motion = khy::RigidWorld::Motion::Dynamic;
             d.position = pane.centre + glm::vec3(c.x, 0.0f, c.y);
             d.density = 2500.0f;
             d.restitution = 0.2f;
-            d.material = kke::AudioMaterialTable::Glass;
+            d.material = khy::AudioMaterialTable::Glass;
             // Pushed down and out from the impact.
             const glm::vec2 out = c - impact;
             d.velocity = glm::vec3(out.x * 1.5f, -1.5f, out.y * 1.5f);
             d.angularVelocity = glm::vec3(out.y * 4.0f, 0.0f, -out.x * 4.0f);
-            std::vector<kke::Vertex> v;
+            std::vector<khy::Vertex> v;
             std::vector<uint32_t> idx;
             const glm::vec3 tint(0.75f, 0.92f, 1.0f);
             shardPrism(cell, c, kThick, tint, tint, d.points, v, idx, 0.0f, glm::vec2(1.2f, 0.06f));
@@ -218,7 +218,7 @@ public:
             a.part(part).translucent = true;
             a.part(part).roughness = 0.05f;
         }
-        a.sound(pane.centre, kke::AudioMaterialTable::Glass, 1.0f);
+        a.sound(pane.centre, khy::AudioMaterialTable::Glass, 1.0f);
         a.burst(pane.centre, glm::vec3(0.8f, 0.95f, 1.0f), 25, 3.0f);
     }
 
@@ -238,7 +238,7 @@ public:
 
     BeanInput bot(Arena& a, Bean& b, float dt) override {
         BeanInput in;
-        kke::RigidWorld& w = a.world();
+        khy::RigidWorld& w = a.world();
         const glm::vec3 p = b.feet(w);
         // Falling through: the good ones dive out of it in time.
         const size_t bi = static_cast<size_t>(b.index);
@@ -316,7 +316,7 @@ private:
     float m_endZ = 0.0f;
 
     float rowZ(int row) const { return m_rowZ[static_cast<size_t>(row)]; }
-    bool paneBroken(int row, int col) const { return m_panes[kke::toIndex(row * kCols + col)].broken; }
+    bool paneBroken(int row, int col) const { return m_panes[khy::toIndex(row * kCols + col)].broken; }
 };
 
 } // namespace

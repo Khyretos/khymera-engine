@@ -7,10 +7,10 @@ comment), the cookbook chapter that teaches it, its picture, the engine
 functions and hooks it calls, and how long it is. The same file lists, for
 each Lua table, the examples that use it, and which tables have none yet.
 
-    python3 tools/api_index/examples_index.py           # write engine/api/kke_examples.json and docs/EXAMPLES.md
+    python3 tools/api_index/examples_index.py           # write engine/api/khy_examples.json and docs/EXAMPLES.md
     python3 tools/api_index/examples_index.py --check   # CI: fails when either file is out of date
 
-Reads engine/api/kke_lua_api.json (tools/api_index/lua_index.py) for the names
+Reads engine/api/khy_lua_api.json (tools/api_index/lua_index.py) for the names
 that exist, so run that first.
 """
 import json
@@ -22,7 +22,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 RECIPES = "docs/cookbook/recipes"
 CHAPTERS = "docs/cookbook"
 TUTORIALS = "docs/tutorials"
-OUT_JSON = "engine/api/kke_examples.json"
+OUT_JSON = "engine/api/khy_examples.json"
 OUT_MD = "docs/EXAMPLES.md"
 
 CALL = re.compile(r"\b([A-Za-z_]\w*)\.([A-Za-z_]\w*)\s*[({\"']")
@@ -80,7 +80,7 @@ def level(entry):
 
 
 def build():
-    api = json.load(open(os.path.join(ROOT, "engine/api/kke_lua_api.json"), encoding="utf-8"))
+    api = json.load(open(os.path.join(ROOT, "engine/api/khy_lua_api.json"), encoding="utf-8"))
     known = {f["qualified"]: t["name"] for t in api["tables"] for f in t["functions"]}
     tips = {f["qualified"]: f["tip"] for t in api["tables"] for f in t["functions"]}
     hooks = {h["name"] for h in api["hooks"]}
@@ -165,7 +165,7 @@ def markdown(data, tips):
            "Every example that comes with the engine, by chapter and by what it uses. Each one is a",
            "small, complete script that runs in the starter game: save it into the game's `scripts/`",
            "folder and it starts at once. The editor's Examples page shows the same list, from",
-           "`engine/api/kke_examples.json`; open an example there to read it, run it, or copy it into your game.",
+           "`engine/api/khy_examples.json`; open an example there to read it, run it, or copy it into your game.",
            "",
            f"{c['examples']} examples call {c['functions_shown']} of the engine's {c['functions']} Lua functions,"
            f" from {c['tables_shown']} of its {c['tables']} tables. Every function's own example, one or two"
@@ -198,7 +198,7 @@ def markdown(data, tips):
         names = ", ".join(f"[{os.path.basename(by_id[i]['file'])}]({os.path.relpath(by_id[i]['file'], 'docs')})" for i in ids[:8])
         out.append(f"| `{t}` | {names + (' ...' if len(ids) > 8 else '') if ids else 'none yet: see its functions in the Lua API reference'} |")
     out += ["", "## In the editor", "",
-            "`engine/api/kke_examples.json` holds, for each example: `id`, `file`, `title`, `summary`, `chapter`,",
+            "`engine/api/khy_examples.json` holds, for each example: `id`, `file`, `title`, `summary`, `chapter`,",
             "`page`, `picture`, `lines`, `level`, `functions`, `tables` and `hooks`. `byFunction` maps each",
             "function (`physics.box`) to the examples that call it, so a tooltip can offer \"see it in",
             "maze.lua\"; `tablesWithoutExamples` is the list of what still needs one.", ""]

@@ -1,9 +1,9 @@
 // Ragdolls on Jolt (RigidWorld::addRagdoll, issue #31): limits, limb
 // self-collision, settling, cleanup.
-#include "kke/PoweredRagdoll.h"
-#include "kke/ProceduralAnim.h"
-#include "kke/Ragdoll.h"
-#include "kke/RigidWorld.h"
+#include "khy/PoweredRagdoll.h"
+#include "khy/ProceduralAnim.h"
+#include "khy/Ragdoll.h"
+#include "khy/RigidWorld.h"
 #include "RagdollTestRigs.h"
 
 #include <gtest/gtest.h>
@@ -16,26 +16,26 @@
 
 namespace {
 
-kke::RigidWorld::Settings single() {
-    kke::RigidWorld::Settings s;
+khy::RigidWorld::Settings single() {
+    khy::RigidWorld::Settings s;
     s.threads = 0;
     return s;
 }
 
-void ground(kke::RigidWorld& w) {
-    kke::RigidWorld::BodyDesc g;
-    g.motion = kke::RigidWorld::Motion::Static;
+void ground(khy::RigidWorld& w) {
+    khy::RigidWorld::BodyDesc g;
+    g.motion = khy::RigidWorld::Motion::Static;
     g.halfExtents = glm::vec3(50.0f, 0.5f, 50.0f);
     g.position = glm::vec3(0.0f, -0.5f, 0.0f);
-    if (const char* f = std::getenv("KKE_GROUND_FRICTION")) g.friction = static_cast<float>(std::atof(f));
-    ASSERT_NE(w.add(g), kke::RigidWorld::kNoBody);
+    if (const char* f = std::getenv("KHY_GROUND_FRICTION")) g.friction = static_cast<float>(std::atof(f));
+    ASSERT_NE(w.add(g), khy::RigidWorld::kNoBody);
 }
 
 // A standing humanoid (arms down), Synty bone names, feet at y = 0.
-kke::ModelData standing() {
-    kke::ModelData m;
+khy::ModelData standing() {
+    khy::ModelData m;
     auto add = [&](const char* name, int parent, glm::vec3 offset) {
-        kke::ModelBone b;
+        khy::ModelBone b;
         b.name = name;
         b.parent = parent;
         b.localRest = glm::translate(glm::mat4(1.0f), offset);
@@ -61,21 +61,21 @@ kke::ModelData standing() {
     return m;
 }
 
-kke::RagdollDesc humanoid(const glm::vec3& at = glm::vec3(0.0f)) {
-    kke::ModelData m = standing();
-    auto world = kke::computeRestPose(m);
+khy::RagdollDesc humanoid(const glm::vec3& at = glm::vec3(0.0f)) {
+    khy::ModelData m = standing();
+    auto world = khy::computeRestPose(m);
     for (auto& w : world) w = glm::translate(glm::mat4(1.0f), at) * w;
-    return kke::buildHumanoidRagdoll(m, world);
+    return khy::buildHumanoidRagdoll(m, world);
 }
 
-int jointTo(const kke::RagdollDesc& d, const char* body) {
+int jointTo(const khy::RagdollDesc& d, const char* body) {
     for (size_t i = 0; i < d.joints.size(); ++i)
         if (d.joints[i].bodyB == d.findBody(body)) return static_cast<int>(i);
     return -1;
 }
 
 // World position of a joint's anchor as seen from body `b`.
-glm::vec3 anchorOn(const kke::RagdollDesc& d, const std::vector<glm::mat4>& now, int joint, int b) {
+glm::vec3 anchorOn(const khy::RagdollDesc& d, const std::vector<glm::mat4>& now, int joint, int b) {
     const glm::mat4& t0 = d.bodies[static_cast<size_t>(b)].transform;
     const glm::vec3 local = glm::transpose(glm::mat3(t0)) * (d.joints[static_cast<size_t>(joint)].anchor - glm::vec3(t0[3]));
     return glm::vec3(now[static_cast<size_t>(b)] * glm::vec4(local, 1.0f));
@@ -84,9 +84,9 @@ glm::vec3 anchorOn(const kke::RagdollDesc& d, const std::vector<glm::mat4>& now,
 } // namespace
 
 TEST(JoltRagdoll, FallsSettlesAndStaysInOnePiece) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    const kke::RagdollDesc d = humanoid(glm::vec3(0, 0.05f, 0));
+    const khy::RagdollDesc d = humanoid(glm::vec3(0, 0.05f, 0));
     ASSERT_EQ(d.bodies.size(), 11u);
     const size_t before = w.bodyCount();
     auto id = w.addRagdoll(d, glm::vec3(0.0f));
@@ -119,15 +119,15 @@ TEST(JoltRagdoll, FallsSettlesAndStaysInOnePiece) {
 }
 
 TEST(JoltRagdoll, KneesBendOneWayOnly) {
-    kke::RigidWorld w(single());
-    const kke::RagdollDesc d = humanoid(glm::vec3(0, 5, 0));
+    khy::RigidWorld w(single());
+    const khy::RagdollDesc d = humanoid(glm::vec3(0, 5, 0));
     auto id = w.addRagdoll(d, glm::vec3(0.0f));
     ASSERT_NE(id, 0u);
     const int knee = jointTo(d, "calf_l");
     ASSERT_GE(knee, 0);
     ASSERT_TRUE(d.joints[static_cast<size_t>(knee)].hinge);
     const auto bodies = w.ragdollBodies(id);
-    const kke::RigidWorld::BodyId calf = bodies[static_cast<size_t>(d.findBody("calf_l"))];
+    const khy::RigidWorld::BodyId calf = bodies[static_cast<size_t>(d.findBody("calf_l"))];
     // Kick the foot forward, hard, every step (+Z is in front: that would
     // hyperextend). A kick can overshoot the stop for a step; it doesn't give.
     for (int i = 0; i < 30; ++i) {
@@ -139,7 +139,7 @@ TEST(JoltRagdoll, KneesBendOneWayOnly) {
     w.removeRagdoll(id);
     // Backward: it bends, up to the limit.
     id = w.addRagdoll(d, glm::vec3(0.0f));
-    const kke::RigidWorld::BodyId calf2 = w.ragdollBodies(id)[static_cast<size_t>(d.findBody("calf_l"))];
+    const khy::RigidWorld::BodyId calf2 = w.ragdollBodies(id)[static_cast<size_t>(d.findBody("calf_l"))];
     float most = 0.0f;
     for (int i = 0; i < 60; ++i) {
         w.addImpulse(calf2, glm::vec3(0, 0, -4.0f), w.position(calf2) + glm::vec3(0, -0.2f, 0));
@@ -151,11 +151,11 @@ TEST(JoltRagdoll, KneesBendOneWayOnly) {
 }
 
 TEST(JoltRagdoll, LimbsCollideWithEachOtherButNotAcrossAJoint) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
     // Two loose boxes of one ragdoll, one above the other: they stack.
-    kke::RagdollDesc d;
-    kke::RagdollBody low, high;
+    khy::RagdollDesc d;
+    khy::RagdollBody low, high;
     low.name = "low";
     low.transform = glm::translate(glm::mat4(1.0f), glm::vec3(0, 0.1f, 0));
     low.halfExtents = glm::vec3(0.3f, 0.1f, 0.3f);
@@ -174,7 +174,7 @@ TEST(JoltRagdoll, LimbsCollideWithEachOtherButNotAcrossAJoint) {
     // Overlapping and joined (an arm against the torso): no explosion.
     high.transform = glm::translate(glm::mat4(1.0f), glm::vec3(0.05f, 0.15f, 0));
     d.bodies = { low, high };
-    kke::RagdollJoint j;
+    khy::RagdollJoint j;
     j.bodyA = 0;
     j.bodyB = 1;
     j.anchor = glm::vec3(0.0f, 0.12f, 0.0f);
@@ -190,11 +190,11 @@ TEST(JoltRagdoll, LimbsCollideWithEachOtherButNotAcrossAJoint) {
 }
 
 TEST(JoltRagdoll, BadDescriptionsAreRefused) {
-    kke::RigidWorld w(single());
-    EXPECT_EQ(w.addRagdoll(kke::RagdollDesc{}, glm::vec3(0.0f)), 0u);
-    kke::RagdollDesc d;
+    khy::RigidWorld w(single());
+    EXPECT_EQ(w.addRagdoll(khy::RagdollDesc{}, glm::vec3(0.0f)), 0u);
+    khy::RagdollDesc d;
     d.bodies.resize(1);
-    kke::RagdollJoint j;
+    khy::RagdollJoint j;
     j.bodyA = 0;
     j.bodyB = 3; // no such body
     d.joints = { j };
@@ -206,19 +206,19 @@ TEST(JoltRagdoll, BadDescriptionsAreRefused) {
 }
 
 TEST(JoltRagdoll, ThrownRagdollKeepsItsVelocity) {
-    kke::RigidWorld w(single());
-    const kke::RagdollDesc d = humanoid(glm::vec3(0, 10, 0));
+    khy::RigidWorld w(single());
+    const khy::RagdollDesc d = humanoid(glm::vec3(0, 10, 0));
     auto id = w.addRagdoll(d, glm::vec3(3.0f, 0.0f, 0.0f));
     ASSERT_NE(id, 0u);
     w.step(1.0f / 60.0f);
-    for (kke::RigidWorld::BodyId b : w.ragdollBodies(id)) EXPECT_NEAR(w.velocity(b).x, 3.0f, 0.3f);
+    for (khy::RigidWorld::BodyId b : w.ragdollBodies(id)) EXPECT_NEAR(w.velocity(b).x, 3.0f, 0.3f);
 }
 
 namespace {
 
 // Forward/back angle of the left thigh in the pelvis's frame (0 = straight
 // down as built, positive = forward).
-float thighSwing(const kke::RagdollDesc& d, const std::vector<glm::mat4>& now) {
+float thighSwing(const khy::RagdollDesc& d, const std::vector<glm::mat4>& now) {
     const int pelvis = d.findBody("pelvis"), thigh = d.findBody("thigh_l");
     const glm::mat3 p0(d.bodies[static_cast<size_t>(pelvis)].transform), p(now[static_cast<size_t>(pelvis)]);
     const glm::vec3 local = glm::transpose(p) * glm::normalize(glm::vec3(now[static_cast<size_t>(thigh)][1]));
@@ -226,15 +226,15 @@ float thighSwing(const kke::RagdollDesc& d, const std::vector<glm::mat4>& now) {
     return glm::degrees(std::atan2(glm::dot(local, fwd), glm::dot(local, down)));
 }
 
-float kickThigh(const kke::RagdollDesc& d, float impulse, bool limited = true) {
-    kke::RigidWorld w(single());
-    kke::RagdollDesc desc = d;
+float kickThigh(const khy::RagdollDesc& d, float impulse, bool limited = true) {
+    khy::RigidWorld w(single());
+    khy::RagdollDesc desc = d;
     if (!limited) desc.findJoint("hip_l")->limited = false;
     auto id = w.addRagdoll(desc, glm::vec3(0.0f));
     EXPECT_NE(id, 0u);
     // Hold the pelvis still, so only the hip moves.
-    w.setMotion(w.ragdollBodies(id)[static_cast<size_t>(desc.findBody("pelvis"))], kke::RigidWorld::Motion::Kinematic);
-    const kke::RigidWorld::BodyId thigh = w.ragdollBodies(id)[static_cast<size_t>(desc.findBody("thigh_l"))];
+    w.setMotion(w.ragdollBodies(id)[static_cast<size_t>(desc.findBody("pelvis"))], khy::RigidWorld::Motion::Kinematic);
+    const khy::RigidWorld::BodyId thigh = w.ragdollBodies(id)[static_cast<size_t>(desc.findBody("thigh_l"))];
     float most = 0.0f;
     std::vector<glm::mat4> now;
     for (int i = 0; i < 60; ++i) {
@@ -251,7 +251,7 @@ float kickThigh(const kke::RagdollDesc& d, float impulse, bool limited = true) {
 
 // A hip flexes ~120 degrees forward but extends only ~20 back.
 TEST(JoltRagdoll, HipsSwingFarForwardButLittleBack) {
-    const kke::RagdollDesc d = humanoid(glm::vec3(0, 5, 0));
+    const khy::RagdollDesc d = humanoid(glm::vec3(0, 5, 0));
     const float forward = kickThigh(d, 3.0f);
     const float back = kickThigh(d, -3.0f);
     EXPECT_GT(forward, 100.0f);
@@ -263,14 +263,14 @@ TEST(JoltRagdoll, HipsSwingFarForwardButLittleBack) {
 }
 
 TEST(JoltRagdoll, QuadrupedFallsSettlesAndItsKneesStayInRange) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::ModelData m = kke_test::quadrupedSkeleton();
-    auto world = kke::computeRestPose(m);
+    khy::ModelData m = khy_test::quadrupedSkeleton();
+    auto world = khy::computeRestPose(m);
     // Horse.fbx is ~6 units tall: scale to a 1.7 m horse, 1 m up.
     const glm::mat4 place = glm::translate(glm::mat4(1.0f), glm::vec3(0, 1.0f, 0)) * glm::scale(glm::mat4(1.0f), glm::vec3(0.28f));
     for (auto& b : world) b = place * b;
-    const kke::RagdollDesc d = kke::buildQuadrupedRagdoll(m, world, 500.0f);
+    const khy::RagdollDesc d = khy::buildQuadrupedRagdoll(m, world, 500.0f);
     ASSERT_EQ(d.bodies.size(), 13u);
     auto id = w.addRagdoll(d, glm::vec3(0.0f));
     ASSERT_NE(id, 0u);
@@ -300,26 +300,26 @@ TEST(JoltRagdoll, QuadrupedFallsSettlesAndItsKneesStayInRange) {
 }
 
 TEST(RigidWorld, MassOverridesDensity) {
-    kke::RigidWorld w(single());
-    kke::RigidWorld::BodyDesc d;
+    khy::RigidWorld w(single());
+    khy::RigidWorld::BodyDesc d;
     d.halfExtents = glm::vec3(0.5f);
     d.mass = 2.0f; // a 1 m cube of water would be 1000 kg
     auto b = w.add(d);
-    ASSERT_NE(b, kke::RigidWorld::kNoBody);
+    ASSERT_NE(b, khy::RigidWorld::kNoBody);
     w.addImpulse(b, glm::vec3(4.0f, 0, 0), w.position(b));
     EXPECT_NEAR(w.velocity(b).x, 2.0f, 1e-3f);
 }
 
-// Active ragdolls (kke/ProceduralAnim.h): joint motors toward a pose.
+// Active ragdolls (khy/ProceduralAnim.h): joint motors toward a pose.
 TEST(JoltRagdoll, MotorsHoldAJointAtItsTarget) {
-    kke::RigidWorld w(single());
-    const kke::RagdollDesc d = humanoid(glm::vec3(0, 20, 0)); // falling freely: only the motors bend it
+    khy::RigidWorld w(single());
+    const khy::RagdollDesc d = humanoid(glm::vec3(0, 20, 0)); // falling freely: only the motors bend it
     auto id = w.addRagdoll(d, glm::vec3(0.0f));
     ASSERT_NE(id, 0u);
     const int knee = jointTo(d, "calf_l");
     ASSERT_GE(knee, 0);
-    const kke::RagdollJoint& j = d.joints[static_cast<size_t>(knee)];
-    kke::RagdollDrive drive;
+    const khy::RagdollJoint& j = d.joints[static_cast<size_t>(knee)];
+    khy::RagdollDrive drive;
     for (const auto& b : d.bodies) drive.targets.push_back(b.transform);
     drive.jointStrength.assign(d.joints.size(), 1.0f);
     // The calf bent 60 degrees about the knee.
@@ -341,12 +341,12 @@ TEST(JoltRagdoll, MotorsHoldAJointAtItsTarget) {
 
 TEST(JoltRagdoll, ActiveRagdollStaysStandingAndLimpOneFalls) {
     for (bool active : { true, false }) {
-        kke::RigidWorld w(single());
+        khy::RigidWorld w(single());
         ground(w);
-        const kke::RagdollDesc d = humanoid(glm::vec3(0, 0.02f, 0));
+        const khy::RagdollDesc d = humanoid(glm::vec3(0, 0.02f, 0));
         auto id = w.addRagdoll(d, glm::vec3(0.0f));
         ASSERT_NE(id, 0u);
-        kke::ActiveRagdoll a(d);
+        khy::ActiveRagdoll a(d);
         std::vector<glm::mat4> start;
         start.reserve(d.bodies.size());
         for (const auto& b : d.bodies) start.push_back(b.transform);
@@ -366,7 +366,7 @@ TEST(JoltRagdoll, ActiveRagdollStaysStandingAndLimpOneFalls) {
         const float head = now[static_cast<size_t>(d.findBody("head"))][3].y;
         if (active) {
             EXPECT_GT(head, 1.4f) << "the active ragdoll should still be standing";
-            EXPECT_EQ(a.state(), kke::ActiveRagdoll::State::Animated); // recovered and handed back
+            EXPECT_EQ(a.state(), khy::ActiveRagdoll::State::Animated); // recovered and handed back
         } else {
             EXPECT_LT(head, 0.8f) << "without motors it should have fallen";
         }
@@ -374,8 +374,8 @@ TEST(JoltRagdoll, ActiveRagdollStaysStandingAndLimpOneFalls) {
 }
 
 TEST(JoltRagdoll, BallJointMotorsReachTheirTarget) {
-    kke::RigidWorld w(single());
-    const kke::RagdollDesc d = humanoid(glm::vec3(0, 20, 0)); // free fall: only the motors act
+    khy::RigidWorld w(single());
+    const khy::RagdollDesc d = humanoid(glm::vec3(0, 20, 0)); // free fall: only the motors act
     auto id = w.addRagdoll(d, glm::vec3(0.0f));
     ASSERT_NE(id, 0u);
     const int torso = d.findBody("torso"), pelvis = d.findBody("pelvis");
@@ -383,7 +383,7 @@ TEST(JoltRagdoll, BallJointMotorsReachTheirTarget) {
     for (size_t j = 0; j < d.joints.size(); ++j)
         if (d.joints[j].bodyA == pelvis && d.joints[j].bodyB == torso) spine = static_cast<int>(j);
     ASSERT_GE(spine, 0);
-    kke::RagdollDrive drive;
+    khy::RagdollDrive drive;
     for (const auto& b : d.bodies) drive.targets.push_back(b.transform);
     drive.jointStrength.assign(d.joints.size(), 1.0f);
     // Everything above the pelvis leans 30 degrees forward about the spine joint.
@@ -413,16 +413,16 @@ namespace {
 struct ChestHit {
     float maxTilt = 0.0f, tiltAtHalf = -1.0f, physicalFor = 0.0f, headAtEnd = 0.0f;
     int falls = 0;
-    kke::HitReaction reaction = kke::HitReaction::None;
+    khy::HitReaction reaction = khy::HitReaction::None;
 };
 ChestHit hitTheChest(float push) {
     ChestHit out;
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    const kke::RagdollDesc d = humanoid(glm::vec3(0, 0.02f, 0));
+    const khy::RagdollDesc d = humanoid(glm::vec3(0, 0.02f, 0));
     auto id = w.addRagdoll(d, glm::vec3(0.0f));
     if (!id) return out;
-    kke::PoweredRagdoll r(d);
+    khy::PoweredRagdoll r(d);
     r.setRoot(glm::vec3(0.0f), glm::vec3(0, 0, 1));
     r.plantFeet(glm::vec3(0.1f, 0.05f, 0.0f), glm::vec3(-0.1f, 0.05f, 0.0f));
     std::vector<glm::mat4> clip;
@@ -449,7 +449,7 @@ ChestHit hitTheChest(float push) {
             }
         }
         out.maxTilt = std::max(out.maxTilt, r.tilt());
-        if (out.tiltAtHalf < 0.0f && t >= 0.5f) out.tiltAtHalf = r.state() == kke::PoweredRagdoll::State::Reacting ? r.tilt() : 0.0f;
+        if (out.tiltAtHalf < 0.0f && t >= 0.5f) out.tiltAtHalf = r.state() == khy::PoweredRagdoll::State::Reacting ? r.tilt() : 0.0f;
         w.step(1.0f / 60.0f);
         t += 1.0f / 60.0f;
     }
@@ -461,7 +461,7 @@ ChestHit hitTheChest(float push) {
 
 TEST(JoltRagdoll, AChestFlinchGivesAndIsBackWithinHalfASecond) {
     const ChestHit h = hitTheChest(1.2f);
-    EXPECT_EQ(h.reaction, kke::HitReaction::Flinch);
+    EXPECT_EQ(h.reaction, khy::HitReaction::Flinch);
     EXPECT_EQ(h.falls, 0);
     EXPECT_LT(h.physicalFor, 0.5f + 0.26f + 0.25f + 0.05f) << "a flinch held the body for " << h.physicalFor << " s";
     EXPECT_LT(h.tiltAtHalf, 18.0f);
@@ -470,7 +470,7 @@ TEST(JoltRagdoll, AChestFlinchGivesAndIsBackWithinHalfASecond) {
 
 TEST(JoltRagdoll, AChestStaggerStepsAndIsBackStanding) {
     const ChestHit h = hitTheChest(3.0f);
-    EXPECT_EQ(h.reaction, kke::HitReaction::Stagger);
+    EXPECT_EQ(h.reaction, khy::HitReaction::Stagger);
     EXPECT_EQ(h.falls, 0);
     EXPECT_LT(h.physicalFor, 1.1f + 0.26f + 0.25f + 0.05f);
     // (Before 196b it leaned on to 50 degrees and fell, with no word in the log.)
@@ -481,28 +481,28 @@ TEST(JoltRagdoll, AChestStaggerStepsAndIsBackStanding) {
 
 TEST(JoltRagdoll, ABigBlowFallsAndSaysWhy) {
     const ChestHit h = hitTheChest(6.0f);
-    EXPECT_EQ(h.reaction, kke::HitReaction::Fall);
+    EXPECT_EQ(h.reaction, khy::HitReaction::Fall);
     EXPECT_GE(h.falls, 1);
 }
 
 // The get-up (2026-11-25, CB: "the ragdoll get-up floats for a moment"): down by a big blow, lying, up again.
-// KKE_RISE_REPORT=1 prints every 5th frame of the rise: the pelvis, the lowest foot and hand, the chest.
+// KHY_RISE_REPORT=1 prints every 5th frame of the rise: the pelvis, the lowest foot and hand, the chest.
 namespace {
 void riseFrom(bool faceDownWanted, float slab = 0.0f, bool pushOff = false) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
     if (slab > 0.0f) { // a raised floor ahead (z 1.45 to 3): the hands of a face-down get-up land on it
-        kke::RigidWorld::BodyDesc g;
-        g.motion = kke::RigidWorld::Motion::Static;
+        khy::RigidWorld::BodyDesc g;
+        g.motion = khy::RigidWorld::Motion::Static;
         g.halfExtents = glm::vec3(50.0f, 0.5f * slab, 0.775f);
         g.position = glm::vec3(0.0f, 0.5f * slab, 2.225f);
-        ASSERT_NE(w.add(g), kke::RigidWorld::kNoBody);
+        ASSERT_NE(w.add(g), khy::RigidWorld::kNoBody);
     }
-    const kke::RagdollDesc d = humanoid(glm::vec3(0, 0.02f, 0));
+    const khy::RagdollDesc d = humanoid(glm::vec3(0, 0.02f, 0));
     auto id = w.addRagdoll(d, glm::vec3(0.0f));
     ASSERT_TRUE(id);
-    kke::PoweredRagdoll r(d, [&] {
-        kke::PoweredRagdollSettings st;
+    khy::PoweredRagdoll r(d, [&] {
+        khy::PoweredRagdollSettings st;
         st.pushOffGetUp = pushOff;
         if (pushOff) st.riseSeconds = 1.0f;
         return st;
@@ -517,7 +517,7 @@ void riseFrom(bool faceDownWanted, float slab = 0.0f, bool pushOff = false) {
     const auto bodies = w.ragdollBodies(id);
     for (size_t i = 0; i < r.pushes().size(); ++i)
         if (glm::length(r.pushes()[i]) > 1e-4f) w.addVelocity(bodies[i], r.pushes()[i]);
-    if (std::getenv("KKE_RISE_REPORT")) {
+    if (std::getenv("KHY_RISE_REPORT")) {
         std::printf("bodies:");
         for (const auto& b : d.bodies) std::printf(" %s", b.name.c_str());
         std::printf("\n");
@@ -545,7 +545,7 @@ void riseFrom(bool faceDownWanted, float slab = 0.0f, bool pushOff = false) {
             r.update(1.0f / 60.0f, now, targets);
             if (r.physical()) w.driveRagdoll(id, r.drive());
         }
-        if (r.state() == kke::PoweredRagdoll::State::Rising) {
+        if (r.state() == khy::PoweredRagdoll::State::Rising) {
             ++risingFrames;
             // Grounded (Kees 22:36: "floaty, not grounded"): with the hips off the floor, some limb (a hand, a shin or a foot, a thigh
             // for a knee) must be on it to carry them. Frames with the pelvis between 35 and 70 cm and nothing within 12 cm of the floor count.
@@ -580,7 +580,7 @@ void riseFrom(bool faceDownWanted, float slab = 0.0f, bool pushOff = false) {
                         nearest = std::min(nearest, glm::length(glm::vec2(com.x - ankle.x, com.z - ankle.z)));
                     }
                     baseGap = std::max(baseGap, nearest);
-                    if (std::getenv("KKE_RISE_REPORT")) {
+                    if (std::getenv("KHY_RISE_REPORT")) {
                         std::printf("base rise %.2f pelvis y %.2f z %.2f com y %.2f z %.2f", double(r.rise()), double(py), double(now[static_cast<size_t>(d.findBody("pelvis"))][3].z), double(com.y), double(com.z));
                         for (int l = 0; l < 2; ++l) {
                             const glm::vec3 ankle = ankleOf(l);
@@ -591,7 +591,7 @@ void riseFrom(bool faceDownWanted, float slab = 0.0f, bool pushOff = false) {
                 }
             }
             if (r.rise() > 0.3f && r.rise() < 0.55f) handY = std::min(handY, now[static_cast<size_t>(d.findBody("lowerarm_l"))][3].y);
-            if (std::getenv("KKE_RISE_REPORT") && risingFrames % 5 == 1) {
+            if (std::getenv("KHY_RISE_REPORT") && risingFrames % 5 == 1) {
                 std::printf("rise f%d t %.2f rise %.2f:", risingFrames, double(r.rise()), double(r.rise()));
                 for (size_t b = 0; b < now.size(); ++b)
                     if (d.bodies[b].name == "pelvis" || d.bodies[b].name == "calf_l" || d.bodies[b].name == "lowerarm_l" || d.bodies[b].name == "upperarm_l" || d.bodies[b].name == "torso" || d.bodies[b].name == "head")
@@ -615,7 +615,7 @@ void riseFrom(bool faceDownWanted, float slab = 0.0f, bool pushOff = false) {
     ASSERT_TRUE(w.ragdollTransforms(id, now));
     const auto at = [&](const char* n) { return glm::vec3(now[static_cast<size_t>(d.findBody(n))][3]); };
     std::printf("[ rise ] end: state %d head y %.2f pelvis z %.2f calf z %.2f\n", int(r.state()), double(at("head").y), double(at("pelvis").z), double(at("calf_l").z));
-    EXPECT_EQ(r.state(), kke::PoweredRagdoll::State::Animated);
+    EXPECT_EQ(r.state(), khy::PoweredRagdoll::State::Animated);
     EXPECT_GT(at("head").y, 1.4f) << "up and standing";
     EXPECT_LT(std::abs(at("pelvis").z - at("calf_l").z), slab > 0.0f ? 0.45f : 0.25f) << "the hips over the feet";
     if (slab > 0.0f) {
@@ -638,7 +638,7 @@ TEST(JoltRagdoll, AFaceDownGetUpOntoARaisedFloorPutsTheHandsOnIt) { riseFrom(tru
 
 // Task 176: the reaction cases (from the souls-like devlog's list: hit from behind, from the side, guard hit, guard break, heavy blow,
 // heavy chain, into the wall, folds around the impact, headshot, leg hit). One scripted blow (or two) on a standing active ragdoll;
-// the numbers say what the body did. KKE_REACT_REPORT=1 prints a line per case.
+// the numbers say what the body did. KHY_REACT_REPORT=1 prints a line per case.
 namespace {
 struct ReactCase {
     const char* name = "";
@@ -649,28 +649,28 @@ struct ReactCase {
     float secondAt = -1.0f;              // s: a second blow of the same kind (a chain), < 0: none
 };
 struct ReactResult {
-    kke::HitReaction first = kke::HitReaction::None, second = kke::HitReaction::None;
+    khy::HitReaction first = khy::HitReaction::None, second = khy::HitReaction::None;
     int falls = 0;
     float pelvisDrop = 0.0f;
     float maxTilt = 0.0f, headAtEnd = 0.0f, shift = 0.0f, shiftAlong = 0.0f, foldAlong = 0.0f, intoWall = 0.0f, physicalFor = 0.0f;
-    kke::PoweredRagdoll::State endState = kke::PoweredRagdoll::State::Animated;
+    khy::PoweredRagdoll::State endState = khy::PoweredRagdoll::State::Animated;
     glm::vec3 headMove{0.0f};
 };
 ReactResult reactTo(const ReactCase& c) {
     ReactResult out;
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
     if (c.wall) {
-        kke::RigidWorld::BodyDesc wall;
-        wall.motion = kke::RigidWorld::Motion::Static;
+        khy::RigidWorld::BodyDesc wall;
+        wall.motion = khy::RigidWorld::Motion::Static;
         wall.halfExtents = glm::vec3(3.0f, 2.0f, 0.2f);
         wall.position = glm::vec3(0.0f, 2.0f, -0.7f);
         w.add(wall);
     }
-    const kke::RagdollDesc d = humanoid(glm::vec3(0, 0.02f, 0));
+    const khy::RagdollDesc d = humanoid(glm::vec3(0, 0.02f, 0));
     auto id = w.addRagdoll(d, glm::vec3(0.0f));
     if (!id) return out;
-    kke::PoweredRagdoll r(d);
+    khy::PoweredRagdoll r(d);
     r.setRoot(glm::vec3(0.0f), glm::vec3(0, 0, 1));
     r.plantFeet(glm::vec3(0.1f, 0.05f, 0.0f), glm::vec3(-0.1f, 0.05f, 0.0f));
     std::vector<glm::mat4> clip;
@@ -678,7 +678,7 @@ ReactResult reactTo(const ReactCase& c) {
     const int struck = d.findBody(c.body), pelvis = d.findBody("pelvis"), torso = d.findBody("torso"), head = d.findBody("head");
     const glm::vec3 along = glm::length(c.push) > 1e-4f ? glm::normalize(glm::vec3(c.push.x, 0.0f, c.push.z)) : glm::vec3(0, 0, -1);
     auto blow = [&]() {
-        const kke::HitReaction rx = r.hit(struck, c.push, c.brace, false, -along * 1.5f);
+        const khy::HitReaction rx = r.hit(struck, c.push, c.brace, false, -along * 1.5f);
         const auto bodies = w.ragdollBodies(id);
         for (size_t i = 0; i < r.pushes().size(); ++i)
             if (glm::length(r.pushes()[i]) > 1e-4f) w.addVelocity(bodies[i], r.pushes()[i]);
@@ -723,7 +723,7 @@ ReactResult reactTo(const ReactCase& c) {
     }
     out.falls = r.falls();
     out.endState = r.state();
-    if (std::getenv("KKE_REACT_REPORT"))
+    if (std::getenv("KHY_REACT_REPORT"))
         std::printf("[ react ] %-26s first %d second %d falls %d tilt %.0f head %.2f shift %.2f along %.2f fold %.2f wall %.2f held %.2f drop %.2f state %d\n", c.name, int(out.first), int(out.second), out.falls,
                     double(out.maxTilt), double(out.headAtEnd), double(out.shift), double(out.shiftAlong), double(out.foldAlong), double(out.intoWall), double(out.physicalFor), double(out.pelvisDrop), int(out.endState));
     return out;

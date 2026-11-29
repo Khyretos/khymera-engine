@@ -1,20 +1,20 @@
-#include "kke/HitboxHistory.h"
+#include "khy/HitboxHistory.h"
 
 #include <gtest/gtest.h>
 
 namespace {
 
-std::vector<kke::HurtBox> bodyAt(const glm::vec3& feet) {
-    kke::HurtBox h;
+std::vector<khy::HurtBox> bodyAt(const glm::vec3& feet) {
+    khy::HurtBox h;
     h.shape = { feet + glm::vec3(0, 0.4f, 0), feet + glm::vec3(0, 1.5f, 0), 0.3f };
     h.part = 0;
     return { h };
 }
 
 TEST(HitboxHistory, RewindsEveryoneToWhereTheyWereAndBack) {
-    kke::CombatWorld w;
-    const kke::CombatantId a = w.add(0), b = w.add(1);
-    kke::HitboxHistory history(8);
+    khy::CombatWorld w;
+    const khy::CombatantId a = w.add(0), b = w.add(1);
+    khy::HitboxHistory history(8);
     // b runs along +x at 6 m/s, 0.1 m a tick; a stands still.
     for (uint32_t tick = 100; tick <= 110; ++tick) {
         const glm::vec3 feet(0.1f * static_cast<float>(tick - 100), 0, -1);
@@ -46,9 +46,9 @@ TEST(HitboxHistory, RewindsEveryoneToWhereTheyWereAndBack) {
 TEST(HitboxHistory, ASwingJudgedWhereTheAttackerSawItsTarget) {
     // a's jab reaches 1 m ahead; b was in front of it at tick 5 but has
     // stepped 1.5 m aside by tick 10, when the host gets the swing.
-    kke::CombatWorld w;
-    const kke::CombatantId a = w.add(0), b = w.add(1);
-    kke::HitboxHistory history;
+    khy::CombatWorld w;
+    const khy::CombatantId a = w.add(0), b = w.add(1);
+    khy::HitboxHistory history;
     for (uint32_t tick = 0; tick <= 10; ++tick) {
         const glm::vec3 feet(tick <= 5 ? 0.0f : 1.5f, 0, -1);
         w.get(b).place(feet, { 0, 0, 1 });
@@ -56,15 +56,15 @@ TEST(HitboxHistory, ASwingJudgedWhereTheAttackerSawItsTarget) {
         w.get(a).place({ 0, 0, 0 }, { 0, 0, -1 });
         history.record(tick, w);
     }
-    auto swing = [&](kke::CombatWorld& world) {
-        kke::Combatant& c = world.get(a);
+    auto swing = [&](khy::CombatWorld& world) {
+        khy::Combatant& c = world.get(a);
         c.clearStrikeVolumes();
         c.setStrikeVolumes({ { { 0, 1.2f, -0.1f }, { 0, 1.2f, -0.2f }, 0.05f } });
-        if (!c.attack(kke::AttackDesc::light())) return false;
-        for (int i = 0; i < 200 && c.state() != kke::Combatant::State::Active; ++i) world.step(1.0f / 60.0f);
+        if (!c.attack(khy::AttackDesc::light())) return false;
+        for (int i = 0; i < 200 && c.state() != khy::Combatant::State::Active; ++i) world.step(1.0f / 60.0f);
         c.setStrikeVolumes({ { { 0, 1.2f, -0.7f }, { 0, 1.2f, -0.8f }, 0.05f } });
         const bool hit = !world.step(1.0f / 60.0f).empty();
-        for (int i = 0; i < 200 && c.state() != kke::Combatant::State::Idle; ++i) world.step(1.0f / 60.0f);
+        for (int i = 0; i < 200 && c.state() != khy::Combatant::State::Idle; ++i) world.step(1.0f / 60.0f);
         return hit;
     };
     // Now: b has gone, the swing misses.

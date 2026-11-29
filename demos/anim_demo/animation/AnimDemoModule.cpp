@@ -1,19 +1,19 @@
 #include "AnimDemoModule.h"
-#include "kke/AssetWarnings.h"
-#include "kke/Parse.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/AssetWarnings.h"
+#include "khy/Parse.h"
+#include "khy/RuntimeFolder.h"
 
-#include "kke/Application.h"
-#include "kke/AssetCatalog.h"
-#include "kke/KnownPacks.h"
-#include "kke/Log.h"
-#include "kke/Mesh.h"
-#include "kke/ProceduralAnim.h"
-#include "kke/modules/DemoPanelModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/OrbitCameraModule.h"
-#include "kke/DemoControls.h"
-#include "kke/modules/DemoControlsModule.h"
+#include "khy/Application.h"
+#include "khy/AssetCatalog.h"
+#include "khy/KnownPacks.h"
+#include "khy/Log.h"
+#include "khy/Mesh.h"
+#include "khy/ProceduralAnim.h"
+#include "khy/modules/DemoPanelModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/OrbitCameraModule.h"
+#include "khy/DemoControls.h"
+#include "khy/modules/DemoControlsModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -28,7 +28,7 @@
 #include <utility>
 #include <vector>
 
-namespace kke_anim {
+namespace khy_anim {
 
 namespace {
 
@@ -38,20 +38,20 @@ constexpr float kArena = 6.0f;         // m: the mannequin stays this close to t
 const glm::vec3 kCopyAt[2] = { { 0.4f, 0.0f, 2.8f }, { -1.2f, 0.0f, 2.8f } }; // without, with rest matching (left, right as the camera starts)
 
 // A box as 24 vertices (flat normals) into v / idx.
-void box(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, const glm::vec3& mn, const glm::vec3& mx, const glm::vec3& color) {
+void box(std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx, const glm::vec3& mn, const glm::vec3& mx, const glm::vec3& color) {
     const glm::vec3 c[8] = { { mn.x, mn.y, mn.z }, { mx.x, mn.y, mn.z }, { mx.x, mx.y, mn.z }, { mn.x, mx.y, mn.z },
                              { mn.x, mn.y, mx.z }, { mx.x, mn.y, mx.z }, { mx.x, mx.y, mx.z }, { mn.x, mx.y, mx.z } };
     const int faces[6][4] = { { 4, 5, 6, 7 }, { 1, 0, 3, 2 }, { 5, 1, 2, 6 }, { 0, 4, 7, 3 }, { 7, 6, 2, 3 }, { 0, 1, 5, 4 } };
     const glm::vec3 normals[6] = { { 0, 0, 1 }, { 0, 0, -1 }, { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 } };
     for (int f = 0; f < 6; ++f) {
         const uint32_t base = static_cast<uint32_t>(v.size());
-        for (int k = 0; k < 4; ++k) v.push_back(kke::Vertex{ c[faces[f][k]], color, normals[f], { 0, 0 } });
+        for (int k = 0; k < 4; ++k) v.push_back(khy::Vertex{ c[faces[f][k]], color, normals[f], { 0, 0 } });
         for (uint32_t k : { 0u, 1u, 2u, 0u, 2u, 3u }) idx.push_back(base + k);
     }
 }
 
 // A four-sided limb from a to b, `ra` thick at a and `rb` at b.
-void limb(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, const glm::vec3& a, const glm::vec3& b, float ra, float rb,
+void limb(std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx, const glm::vec3& a, const glm::vec3& b, float ra, float rb,
           const glm::vec3& color) {
     const glm::vec3 d = b - a;
     if (glm::length(d) < 1e-5f) return;
@@ -63,16 +63,16 @@ void limb(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, const glm::ve
         const glm::vec3 p = around[f], q = around[(f + 1) % 4];
         const glm::vec3 n = glm::normalize(p + q);
         const uint32_t base = static_cast<uint32_t>(v.size());
-        v.push_back(kke::Vertex{ a + p * ra, color, n, { 0, 0 } });
-        v.push_back(kke::Vertex{ a + q * ra, color, n, { 0, 0 } });
-        v.push_back(kke::Vertex{ b + q * rb, color, n, { 0, 0 } });
-        v.push_back(kke::Vertex{ b + p * rb, color, n, { 0, 0 } });
+        v.push_back(khy::Vertex{ a + p * ra, color, n, { 0, 0 } });
+        v.push_back(khy::Vertex{ a + q * ra, color, n, { 0, 0 } });
+        v.push_back(khy::Vertex{ b + q * rb, color, n, { 0, 0 } });
+        v.push_back(khy::Vertex{ b + p * rb, color, n, { 0, 0 } });
         for (uint32_t k : { 0u, 2u, 1u, 0u, 3u, 2u }) idx.push_back(base + k);
     }
 }
 
 // The clip named exactly `name` (FBX names may carry an "Armature|" prefix), or -1.
-int clipNamed(const kke::AnimationSet& set, const std::string& name) {
+int clipNamed(const khy::AnimationSet& set, const std::string& name) {
     for (size_t i = 0; i < set.clipCount(); ++i) {
         const std::string& n = set.clipName(static_cast<int>(i));
         if (n == name || (n.size() > name.size() && n.compare(n.size() - name.size() - 1, std::string::npos, "|" + name) == 0))
@@ -86,14 +86,14 @@ glm::vec3 positionOf(const glm::mat4& m) { return glm::vec3(m[3]); }
 // The mannequin remodelled in an A-pose: each upper arm turned 45 degrees
 // down at rest. The skin keeps its T-pose binding, so drawn at rest the
 // arms hang down, the way an A-pose character's do.
-kke::ModelData aPoseOf(const kke::ModelData& model) {
-    kke::ModelData out = model;
+khy::ModelData aPoseOf(const khy::ModelData& model) {
+    khy::ModelData out = model;
     out.animations.clear();
     std::vector<glm::mat4> world(out.bones.size());
     for (size_t b = 0; b < out.bones.size(); ++b)
         world[b] = out.bones[b].parent >= 0 ? world[static_cast<size_t>(out.bones[b].parent)] * out.bones[b].localRest : out.bones[b].localRest;
     for (size_t b = 0; b < out.bones.size(); ++b) {
-        const std::string name = kke::canonicalBoneName(out.bones[b].name);
+        const std::string name = khy::canonicalBoneName(out.bones[b].name);
         if (name != "upperarm_l" && name != "upperarm_r") continue;
         int child = -1;
         for (size_t c = 0; c < out.bones.size(); ++c)
@@ -111,27 +111,27 @@ kke::ModelData aPoseOf(const kke::ModelData& model) {
 
 } // namespace
 
-void AnimDemoModule::init(kke::Application& app) {
+void AnimDemoModule::init(khy::Application& app) {
     m_app = &app;
-    m_models = app.getModule<kke::ModelModule>();
-    m_ground = std::make_unique<kke::DynamicMeshRenderer>(app);
-    m_arms = std::make_unique<kke::DynamicMeshRenderer>(app);
-    m_glass = std::make_unique<kke::DynamicMeshRenderer>(app);
-    if (const char* move = std::getenv("KKE_ANIM_MOVE")) {
+    m_models = app.getModule<khy::ModelModule>();
+    m_ground = std::make_unique<khy::DynamicMeshRenderer>(app);
+    m_arms = std::make_unique<khy::DynamicMeshRenderer>(app);
+    m_glass = std::make_unique<khy::DynamicMeshRenderer>(app);
+    if (const char* move = std::getenv("KHY_ANIM_MOVE")) {
         float xy[2] = {};
-        m_forced = kke::parseFloats(move, xy, 2) == 2;
+        m_forced = khy::parseFloats(move, xy, 2) == 2;
         if (m_forced) m_forcedMove = { xy[0], xy[1] };
     }
-    if (const char* circle = std::getenv("KKE_ANIM_CIRCLE")) m_circle = std::max(0.0f, static_cast<float>(kke::toDouble(circle)));
-    if (const char* rest = std::getenv("KKE_ANIM_REST")) m_showRest = rest[0] == '1';
-    if (const char* mirror = std::getenv("KKE_ANIM_MIRROR")) m_mirrorFloor = mirror[0] == '1';
-    if (const char* glass = std::getenv("KKE_ANIM_GLASS")) m_glassBlock = glass[0] == '1';
-    // KKE_ANIM_LIGHTS=n: n small coloured lamps over the floor (the many lights, ENG-F08; try it with KKE_MOOD=night).
-    if (const char* lamps = std::getenv("KKE_ANIM_LIGHTS")) {
-        const int n = std::clamp(kke::toInt(lamps), 0, static_cast<int>(kke::Lighting::kMaxManyLights));
+    if (const char* circle = std::getenv("KHY_ANIM_CIRCLE")) m_circle = std::max(0.0f, static_cast<float>(khy::toDouble(circle)));
+    if (const char* rest = std::getenv("KHY_ANIM_REST")) m_showRest = rest[0] == '1';
+    if (const char* mirror = std::getenv("KHY_ANIM_MIRROR")) m_mirrorFloor = mirror[0] == '1';
+    if (const char* glass = std::getenv("KHY_ANIM_GLASS")) m_glassBlock = glass[0] == '1';
+    // KHY_ANIM_LIGHTS=n: n small coloured lamps over the floor (the many lights, ENG-F08; try it with KHY_MOOD=night).
+    if (const char* lamps = std::getenv("KHY_ANIM_LIGHTS")) {
+        const int n = std::clamp(khy::toInt(lamps), 0, static_cast<int>(khy::Lighting::kMaxManyLights));
         const int side = static_cast<int>(std::ceil(std::sqrt(static_cast<float>(std::max(n, 1)))));
         for (int i = 0; i < n; ++i) {
-            kke::Light l;
+            khy::Light l;
             l.enabled = true;
             l.isDirectional = false;
             const auto column = i % side, row = i / side;
@@ -144,22 +144,22 @@ void AnimDemoModule::init(kke::Application& app) {
             app.lighting().manyLights.push_back(l);
         }
     }
-    // KKE_ANIM_VIEW=distance,pitch,yaw (metres, radians): where the camera starts, for pictures.
-    if (const char* view = std::getenv("KKE_ANIM_VIEW")) {
+    // KHY_ANIM_VIEW=distance,pitch,yaw (metres, radians): where the camera starts, for pictures.
+    if (const char* view = std::getenv("KHY_ANIM_VIEW")) {
         float dpy[3] = {};
-        if (kke::parseFloats(view, dpy, 3) == 3)
-            if (auto* orbit = app.getModule<kke::OrbitCameraModule>()) orbit->setView(glm::vec3(0.0f, 1.0f, 0.0f), dpy[0], dpy[1], dpy[2]);
+        if (khy::parseFloats(view, dpy, 3) == 3)
+            if (auto* orbit = app.getModule<khy::OrbitCameraModule>()) orbit->setView(glm::vec3(0.0f, 1.0f, 0.0f), dpy[0], dpy[1], dpy[2]);
     }
-    // The controls every demo shares (kke/DemoControls.h): the left stick or
+    // The controls every demo shares (khy/DemoControls.h): the left stick or
     // WASD walk the mannequin, the camera follows it and turns with the
     // right stick or a right-drag.
-    if (auto* in = app.getModule<kke::InputModule>()) kke::demo_controls::define(in->map(0));
-    if (auto* orbit = app.getModule<kke::OrbitCameraModule>()) orbit->setWalkMoves(false);
-    if (auto* c = app.getModule<kke::DemoControlsModule>()) {
-        auto* in = app.getModule<kke::InputModule>();
+    if (auto* in = app.getModule<khy::InputModule>()) khy::demo_controls::define(in->map(0));
+    if (auto* orbit = app.getModule<khy::OrbitCameraModule>()) orbit->setWalkMoves(false);
+    if (auto* c = app.getModule<khy::DemoControlsModule>()) {
+        auto* in = app.getModule<khy::InputModule>();
         c->prompt("move", "walk the mannequin");
         // "walk" has a key (Alt) but no controller button: on a pad the stick walks when pushed a little.
-        c->prompt("walk", "hold: walk, not run", [in] { return in && in->promptStyle(0) == kke::PromptStyle::Keyboard; });
+        c->prompt("walk", "hold: walk, not run", [in] { return in && in->promptStyle(0) == khy::PromptStyle::Keyboard; });
     }
     buildScenery();
     buildTentacles();
@@ -169,12 +169,12 @@ void AnimDemoModule::init(kke::Application& app) {
 
 void AnimDemoModule::loadCharacters() {
     if (!m_models) return;
-    auto log = kke::log::get(name());
+    auto log = khy::log::get(name());
     // Quaternius' Universal Animation Library (CC0): the mannequin and its
     // clips; UAL2 beside it (or as its pack) adds the eight-way walk and run.
-    const char* base = kke::runtimeBasePath();
+    const char* base = khy::runtimeBasePath();
     const std::string exe = base ? base : "";
-    const std::string dir = kke::findAssetFolder("assets/animations", { "KKE_ANIMATIONS_DIR" }, exe);
+    const std::string dir = khy::findAssetFolder("assets/animations", { "KHY_ANIMATIONS_DIR" }, exe);
     const std::string ual = dir.empty() ? std::string() : (std::filesystem::path(dir) / "UAL1_Standard.fbx").string();
     std::error_code ec;
     if (ual.empty() || !std::filesystem::exists(ual, ec)) {
@@ -182,53 +182,53 @@ void AnimDemoModule::loadCharacters() {
         log->warn("{}", m_status);
         return;
     }
-    const kke::ModelModule::ModelId model = m_models->load(ual);
-    const kke::ModelData* d = model ? m_models->model(model) : nullptr;
+    const khy::ModelModule::ModelId model = m_models->load(ual);
+    const khy::ModelData* d = model ? m_models->model(model) : nullptr;
     if (!d || d->animations.empty()) {
         m_status = "UAL1_Standard.fbx has no clips: only the tentacles play.";
         log->warn("{}", m_status);
         return;
     }
-    m_rig = kke::ModelData{};
+    m_rig = khy::ModelData{};
     m_rig.bones = d->bones;
     m_rig.animations = d->animations;
-    std::string ual2 = kke::findAnimationFile("UAL2.fbx", exe); // on its own: `dir` may have UAL1 only (task 138)
-    if (ual2.empty()) ual2 = kke::findPackFile("Universal Animation Library 2", "UAL2.fbx", exe);
+    std::string ual2 = khy::findAnimationFile("UAL2.fbx", exe); // on its own: `dir` may have UAL1 only (task 138)
+    if (ual2.empty()) ual2 = khy::findPackFile("Universal Animation Library 2", "UAL2.fbx", exe);
     if (!ual2.empty()) {
-        if (const kke::ModelData* d2 = m_models->model(m_models->load(ual2))) kke::appendClipsByBoneName(m_rig, *d2);
+        if (const khy::ModelData* d2 = m_models->model(m_models->load(ual2))) khy::appendClipsByBoneName(m_rig, *d2);
     } else {
-        kke::assetwarn::report("ual2", "UAL2.fbx not found: the mannequin turns to walk forward, no strafing (stand-in poses)");
+        khy::assetwarn::report("ual2", "UAL2.fbx not found: the mannequin turns to walk forward, no strafing (stand-in poses)");
     }
-    m_set = std::make_unique<kke::AnimationSet>(m_rig);
-    m_anim = std::make_unique<kke::Animator>(*m_set);
+    m_set = std::make_unique<khy::AnimationSet>(m_rig);
+    m_anim = std::make_unique<khy::Animator>(*m_set);
     buildBlendSpace();
     m_hero = m_models->spawn(model);
 
     // The A-pose copies, drawn with the same mesh.
     m_aPose = aPoseOf(*d);
-    const kke::ModelModule::ModelId aPose = m_models->add(m_aPose, "anim_demo:ual_a_pose");
-    const kke::BoneMatch match = kke::matchBones(m_rig, m_aPose);
+    const khy::ModelModule::ModelId aPose = m_models->add(m_aPose, "anim_demo:ual_a_pose");
+    const khy::BoneMatch match = khy::matchBones(m_rig, m_aPose);
     for (int i = 0; i < 2; ++i) {
-        m_retarget[i] = kke::PoseRetarget(m_rig, m_aPose, match, i == 1);
+        m_retarget[i] = khy::PoseRetarget(m_rig, m_aPose, match, i == 1);
         m_copy[i] = m_models->spawn(aPose, glm::translate(glm::mat4(1.0f), kCopyAt[i]));
     }
     log->info("rest matching turns the A-pose copy's limbs by up to {:.1f} degrees", m_retarget[1].restDifferenceDegrees());
 }
 
 void AnimDemoModule::buildBlendSpace() {
-    const kke::AnimationSet& s = *m_set;
+    const khy::AnimationSet& s = *m_set;
     const int idle = clipNamed(s, "Idle_Loop"), jog = clipNamed(s, "Jog_Fwd_Loop");
     // UAL2's walk in eight directions round idle, and UAL1's jog straight
     // ahead: strafing and backing off walk, going forward can run.
     const char* dirs[8] = { "Fwd", "Fwd_R", "R", "Bwd_R", "Bwd", "Bwd_L", "L", "Fwd_L" };
-    std::vector<kke::BlendSpace2D::Point> points;
+    std::vector<khy::BlendSpace2D::Point> points;
     bool all = idle >= 0 && jog >= 0;
     if (all) points.push_back({ idle, { 0.0f, 0.0f } });
     for (int k = 0; k < 8 && all; ++k) {
         const std::string clip = std::string("Walk_") + dirs[k] + "_Loop";
         const int c = clipNamed(s, clip);
         if (c < 0) {
-            kke::log::get(name())->info("no clip '{}': the mannequin turns to walk forward (no strafing)", clip);
+            khy::log::get(name())->info("no clip '{}': the mannequin turns to walk forward (no strafing)", clip);
             all = false;
             break;
         }
@@ -251,7 +251,7 @@ void AnimDemoModule::buildBlendSpace() {
     m_anim->play(m_state, 0.0f);
 }
 
-void AnimDemoModule::update(const kke::UpdateContext& ctx) {
+void AnimDemoModule::update(const khy::UpdateContext& ctx) {
     const float dt = ctx.dt;
     m_clock += dt;
     steer(dt);
@@ -260,10 +260,10 @@ void AnimDemoModule::update(const kke::UpdateContext& ctx) {
         m_anim->update(dt);
         const glm::mat4 at = glm::rotate(glm::translate(glm::mat4(1.0f), m_position), glm::radians(m_yaw), glm::vec3(0, 1, 0));
         m_models->setTransform(m_hero, at);
-        if (std::vector<glm::mat4>* locals = m_models->boneLocals(m_hero)) kke::poseToLocals(shownPose(), *locals);
+        if (std::vector<glm::mat4>* locals = m_models->boneLocals(m_hero)) khy::poseToLocals(shownPose(), *locals);
         copyPose();
     }
-    if (auto* orbit = m_app->getModule<kke::OrbitCameraModule>()) orbit->setTarget(m_position + glm::vec3(0.0f, 1.0f, 0.0f));
+    if (auto* orbit = m_app->getModule<khy::OrbitCameraModule>()) orbit->setTarget(m_position + glm::vec3(0.0f, 1.0f, 0.0f));
     // Each tentacle reaches for the mannequin's head when it is near
     // enough, else it sways about over its root.
     const glm::vec3 head = m_position + glm::vec3(0.0f, 1.65f, 0.0f);
@@ -285,14 +285,14 @@ void AnimDemoModule::steer(float dt) {
     }
     bool slow = false;
     if (!m_forced) {
-        if (auto* in = m_app->getModule<kke::InputModule>()) {
+        if (auto* in = m_app->getModule<khy::InputModule>()) {
             stick = in->map(0).axis2("move");
             slow = in->map(0).held("walk");
         }
     }
     if (glm::length(stick) > 1.0f) stick = glm::normalize(stick);
     // Camera-relative: the mannequin faces where the camera looks.
-    const kke::Camera& cam = m_app->camera();
+    const khy::Camera& cam = m_app->camera();
     glm::vec3 look = cam.target - cam.position;
     look.y = 0.0f;
     look = glm::length(look) > 1e-4f ? glm::normalize(look) : glm::vec3(0.0f, 0.0f, -1.0f);
@@ -321,11 +321,11 @@ void AnimDemoModule::steer(float dt) {
     m_param = glm::vec2(glm::dot(m_velocity, side), glm::dot(m_velocity, facing));
 }
 
-const kke::Pose& AnimDemoModule::shownPose() const { return m_showRest ? m_set->restPose() : m_anim->pose(); }
+const khy::Pose& AnimDemoModule::shownPose() const { return m_showRest ? m_set->restPose() : m_anim->pose(); }
 
 void AnimDemoModule::copyPose() {
     std::vector<glm::mat4> hero;
-    kke::poseToLocals(shownPose(), hero);
+    khy::poseToLocals(shownPose(), hero);
     for (int i = 0; i < 2; ++i) {
         if (!m_copy[i] || !m_retarget[i].valid()) continue;
         if (std::vector<glm::mat4>* locals = m_models->boneLocals(m_copy[i])) m_retarget[i].apply(hero, *locals);
@@ -336,13 +336,13 @@ void AnimDemoModule::copyPose() {
 
 void AnimDemoModule::reach(Tentacle& t, const glm::vec3& target) {
     if (t.ccd) {
-        kke::CcdSettings s;
+        khy::CcdSettings s;
         s.maxStepDegrees = m_damping;
         s.maxBendDegrees.assign(static_cast<size_t>(kJoints), m_bendLimit);
         s.maxBendDegrees[0] = 90.0f; // the base may lean over a lot
-        kke::ccdPoints(t.points, target, s);
+        khy::ccdPoints(t.points, target, s);
     } else {
-        kke::fabrikPoints(t.points, target);
+        khy::fabrikPoints(t.points, target);
     }
     // The sharpest bend, measured the same way for both.
     t.worstBend = 0.0f;
@@ -353,7 +353,7 @@ void AnimDemoModule::reach(Tentacle& t, const glm::vec3& target) {
 }
 
 void AnimDemoModule::buildScenery() {
-    std::vector<kke::Vertex> v;
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     box(v, idx, glm::vec3(-9.0f, -0.2f, -9.0f), glm::vec3(9.0f, 0.0f, 9.0f), glm::vec3(0.32f, 0.34f, 0.36f));
     // Plinths under the A-pose copies and the tentacles' roots.
@@ -369,15 +369,15 @@ void AnimDemoModule::buildScenery() {
     }
     m_ground->upload(v, idx);
     // A clear glass block in front of the tentacles (drawTranslucent: uv.x = density, uv.y = milkiness).
-    std::vector<kke::Vertex> g;
+    std::vector<khy::Vertex> g;
     std::vector<uint32_t> gi;
     box(g, gi, glm::vec3(1.2f, 0.0f, -1.2f), glm::vec3(1.8f, 1.6f, 1.2f), glm::vec3(0.85f, 0.95f, 1.0f));
-    for (kke::Vertex& x : g) x.uv = glm::vec2(0.15f, 0.0f);
+    for (khy::Vertex& x : g) x.uv = glm::vec2(0.15f, 0.0f);
     m_glass->upload(g, gi);
 }
 
 void AnimDemoModule::buildTentacles() {
-    std::vector<kke::Vertex> v;
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     for (const Tentacle& t : m_tentacles) {
         for (size_t i = 0; i + 1 < t.points.size(); ++i) {
@@ -397,16 +397,16 @@ void AnimDemoModule::buildTentacles() {
     m_arms->upload(v, idx);
 }
 
-void AnimDemoModule::render(const kke::RenderContext& ctx) {
+void AnimDemoModule::render(const khy::RenderContext& ctx) {
     m_ground->draw(ctx, glm::mat4(1.0f), m_mirrorFloor ? 0.6f : 0.0f, m_mirrorFloor ? 0.04f : 0.9f); // polished: brushed metal
     m_arms->draw(ctx, glm::mat4(1.0f), 0.0f, 0.5f);
 }
 
-void AnimDemoModule::renderTranslucent(const kke::RenderContext& ctx) {
+void AnimDemoModule::renderTranslucent(const khy::RenderContext& ctx) {
     if (m_glassBlock) m_glass->drawTranslucent(ctx, glm::mat4(1.0f), 0.05f, 1.5f); // glass: n = 1.5
 }
 
-void AnimDemoModule::renderShadow(const kke::ShadowRenderContext& ctx) {
+void AnimDemoModule::renderShadow(const khy::ShadowRenderContext& ctx) {
     m_ground->drawShadow(ctx);
     m_arms->drawShadow(ctx);
 }
@@ -420,7 +420,7 @@ std::string AnimDemoModule::weightRow(int row) const {
     }
     // The clips weighted now, heaviest first.
     std::vector<float> w;
-    kke::blendSpace2DWeights(m_space, m_param, w);
+    khy::blendSpace2DWeights(m_space, m_param, w);
     std::vector<std::pair<float, int>> on;
     for (size_t i = 0; i < w.size(); ++i)
         if (w[i] > 0.01f) on.push_back({ w[i], m_space.points[i].clip });
@@ -434,21 +434,21 @@ std::string AnimDemoModule::weightRow(int row) const {
     return buf;
 }
 
-// The settings (RmlUi, kke::DemoPanelModule): a controller opens them with
+// The settings (RmlUi, khy::DemoPanelModule): a controller opens them with
 // View, the keyboard with F3, the mouse just clicks.
 void AnimDemoModule::buildPanel() {
-    auto* panel = m_app->getModule<kke::DemoPanelModule>();
+    auto* panel = m_app->getModule<khy::DemoPanelModule>();
     if (!panel) return;
     auto& blend = panel->section("2D blend space");
     blend.text("Move with WASD or the left stick; the mannequin faces where the camera looks. Hold walk to walk.");
     blend.text([this] { return weightRow(-1); });
     for (int row = 0; row < 4; ++row) blend.text([this, row] { return weightRow(row); }).showIf([this, row] { return !weightRow(row).empty(); });
-    blend.note("One kke::BlendSpace2D over idle, UAL2's walk in eight directions and a forward jog: gradient band weights, "
+    blend.note("One khy::BlendSpace2D over idle, UAL2's walk in eight directions and a forward jog: gradient band weights, "
                "smooth as the stick turns, every clip at one shared phase so the feet never slide.");
     blend.text("No eight-way walk (UAL2.fbx): the mannequin turns to walk forward instead.").showIf([this] { return m_anim && !m_directions; });
 
     auto& rest = panel->section("Rest matching");
-    rest.text("The two figures behind copy the mannequin's pose (kke::PoseRetarget). They were modelled in an A-pose.");
+    rest.text("The two figures behind copy the mannequin's pose (khy::PoseRetarget). They were modelled in an A-pose.");
     rest.text([this] {
         char buf[160];
         std::snprintf(buf, sizeof(buf), "Left: rest matching off, the arms stay 45 degrees low.\nRight: on, limbs turned by up to %.0f degrees at rest.",
@@ -475,4 +475,4 @@ void AnimDemoModule::buildPanel() {
     look.toggle("Glass block (bends what's behind it when reflections are on)", &m_glassBlock);
 }
 
-} // namespace kke_anim
+} // namespace khy_anim

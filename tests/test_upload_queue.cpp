@@ -5,7 +5,7 @@
 
 #include <gtest/gtest.h>
 
-using kke::UploadLedger;
+using khy::UploadLedger;
 
 TEST(UploadLedger, TicketsCountUpFromOne) {
     UploadLedger l;

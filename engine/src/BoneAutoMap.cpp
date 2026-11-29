@@ -1,11 +1,11 @@
-#include "kke/BoneAutoMap.h"
+#include "khy/BoneAutoMap.h"
 
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -309,4 +309,4 @@ std::vector<ModelAnimation> retargetBySlots(const ModelData& source, const Model
     return retargetAnimations(a, b, match);
 }
 
-} // namespace kke
+} // namespace khy

@@ -6,10 +6,10 @@ cut-stone walls with sharp corners, and ground the player digs into and
 builds on. The heightfield terrain stays the land; voxels fill only the
 places it can't (docs/PROCEDURAL_WORLDS.md, phase P1).
 
-**Worked examples:** the world algorithms showcase (`./kke demo worlds`, [demos/worlds_demo](../demos/worlds_demo/README.md)): `demos/worlds_demo/scripts/` scene_02_voxels.lua, scene_03_marching.lua and scene_04_dual.lua (dig zones: scene_11_deform.lua).
+**Worked examples:** the world algorithms showcase (`./khy demo worlds`, [demos/worlds_demo](../demos/worlds_demo/README.md)): `demos/worlds_demo/scripts/` scene_02_voxels.lua, scene_03_marching.lua and scene_04_dual.lua (dig zones: scene_11_deform.lua).
 
-It is part of the engine (task 164): `kke/VoxelField.h` and
-`kke/Isosurface.h` in C++, `voxel.*` in Lua ([the API](api/lua/voxel.yaml)),
+It is part of the engine (task 164): `khy/VoxelField.h` and
+`khy/Isosurface.h` in C++, `voxel.*` in Lua ([the API](api/lua/voxel.yaml)),
 the Voxels view in the editor, and the voxel demo
 ([demos/voxel_demo](../demos/voxel_demo/README.md)).
 

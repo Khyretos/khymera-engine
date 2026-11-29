@@ -1,6 +1,6 @@
-#include "kke/Outfit.h"
+#include "khy/Outfit.h"
 
-#include "kke/AnimRig.h"
+#include "khy/AnimRig.h"
 
 #include <array>
 #include <cmath>
@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 BodyRegion regionOfBone(const std::string& boneName, bool sleeves) {
     const std::string n = canonicalBoneName(boneName);
@@ -113,4 +113,4 @@ const std::vector<NamedColour>& clothColours() {
     return colours;
 }
 
-} // namespace kke
+} // namespace khy

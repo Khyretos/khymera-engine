@@ -1,4 +1,4 @@
--- scene_05_farland.lua: big land round the camera (kke/TerrainStream.h, terrain.stream, docs/TERRAIN.md).
+-- scene_05_farland.lua: big land round the camera (khy/TerrainStream.h, terrain.stream, docs/TERRAIN.md).
 --
 -- One heightmap stops at about 2 km. A big world is made of tiles that load round the camera on two
 -- worker threads and unload behind it; noise tiles share their edge rows exactly, so there is no

@@ -3,18 +3,18 @@
 // saves, so a level can be built with a pad alone. The buttons run the same steps as the mouse, the keys and editor.* in Lua
 // (one undo step each). While a pad drives the editor, the game's bindings don't hear it (InputDevices::setPadsMuted), so
 // the player doesn't walk off too, and its buttons don't reach the game's own menus (the editor claims their events).
-#include "kke/modules/EditorModule.h"
-#include "kke/Parse.h"
+#include "khy/modules/EditorModule.h"
+#include "khy/Parse.h"
 
-#include "kke/DevTools.h"
-#include "kke/EditorUi.h"
-#include "kke/InputDevices.h"
-#include "kke/InputKeys.h"
-#include "kke/VirtualPad.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/ModelModule.h"
+#include "khy/DevTools.h"
+#include "khy/EditorUi.h"
+#include "khy/InputDevices.h"
+#include "khy/InputKeys.h"
+#include "khy/VirtualPad.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/ModelModule.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <cmath>
@@ -22,7 +22,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 using Kind = EditorModule::Item::Kind;
 
@@ -36,7 +36,7 @@ float dead(float v) { return std::abs(v) < kDeadZone ? 0.0f : (v - std::copysign
 
 bool isDpad(int b) { return b >= int(PadButton::DpadUp) && b <= int(PadButton::DpadRight); }
 
-// The tape's names for the controls (KKE_EDITOR_PAD).
+// The tape's names for the controls (KHY_EDITOR_PAD).
 struct ControlName { const char* name; bool axis; int id; };
 constexpr ControlName kControls[] = {
     { "A", false, int(PadButton::South) },          { "B", false, int(PadButton::East) },
@@ -295,13 +295,13 @@ void EditorModule::padOverlay() {
     gui::end();
 }
 
-// KKE_EDITOR_PAD="40:LX=0.8,70:LX=0,90:A=1,92:A=0": a virtual pad presses these at those frames, like a person holding a
+// KHY_EDITOR_PAD="40:LX=0.8,70:LX=0,90:A=1,92:A=0": a virtual pad presses these at those frames, like a person holding a
 // controller (proof pictures, tests). Buttons A B X Y LB RB Back Start L3 R3 Up Down Left Right (1 down, 0 up); sticks and
 // triggers LX LY RX RY LT RT (-1..1). The pad is plugged in at the first frame.
 void EditorModule::padTapeFrame() {
     if (m_padTapeFrame == -1) {
         m_padTapeFrame = -2; // read once
-        const char* env = dev::env("KKE_EDITOR_PAD");
+        const char* env = dev::env("KHY_EDITOR_PAD");
         if (!env || !*env) return;
         std::string spec = env;
         size_t at = 0;
@@ -312,15 +312,15 @@ void EditorModule::padTapeFrame() {
             const size_t colon = item.find(':'), eq = item.find('=');
             if (item.empty()) continue;
             if (colon == std::string::npos || eq == std::string::npos || eq < colon || !controlNamed(item.substr(colon + 1, eq - colon - 1))) {
-                log::get(name())->warn("KKE_EDITOR_PAD: '{}' is not frame:control=value (controls: A B X Y LB RB Back Start L3 R3 Up Down Left Right LX LY RX RY LT RT)", item);
+                log::get(name())->warn("KHY_EDITOR_PAD: '{}' is not frame:control=value (controls: A B X Y LB RB Back Start L3 R3 Up Down Left Right LX LY RX RY LT RT)", item);
                 continue;
             }
-            m_padTape.push_back({ kke::toInt(item.substr(0, colon).c_str()), item.substr(colon + 1, eq - colon - 1), float(kke::toDouble(item.substr(eq + 1).c_str())) });
+            m_padTape.push_back({ khy::toInt(item.substr(0, colon).c_str()), item.substr(colon + 1, eq - colon - 1), float(khy::toDouble(item.substr(eq + 1).c_str())) });
         }
         std::stable_sort(m_padTape.begin(), m_padTape.end(), [](const PadTapeStep& a, const PadTapeStep& b) { return a.frame < b.frame; });
         m_padTapePad = std::make_unique<VirtualPad>();
-        if (!m_padTapePad->attach("KKE editor tape gamepad")) {
-            log::get(name())->error("KKE_EDITOR_PAD: no virtual pad: {}", m_padTapePad->error());
+        if (!m_padTapePad->attach("KHY editor tape gamepad")) {
+            log::get(name())->error("KHY_EDITOR_PAD: no virtual pad: {}", m_padTapePad->error());
             m_padTapePad.reset();
             return;
         }
@@ -336,4 +336,4 @@ void EditorModule::padTapeFrame() {
     ++m_padTapeFrame;
 }
 
-} // namespace kke
+} // namespace khy

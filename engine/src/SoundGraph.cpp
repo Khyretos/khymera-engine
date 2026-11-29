@@ -1,5 +1,5 @@
-#include "kke/SoundGraph.h"
-#include "kke/Text.h"
+#include "khy/SoundGraph.h"
+#include "khy/Text.h"
 
 #include <algorithm>
 #include <cmath>
@@ -7,7 +7,7 @@
 #include <map>
 #include <set>
 
-namespace kke::sound {
+namespace khy::sound {
 
 using json = nlohmann::json;
 
@@ -312,7 +312,7 @@ std::string check(const json& graph) {
             if (const NodeParam* p = paramOf(*t, k)) {
                 const json& v = it.value();
                 if (v.is_number()) {
-                    if (v.get<float>() < p->min || v.get<float>() > p->max) return "node '" + id + "': " + k + " is " + kke::floatText(p->min) + " to " + kke::floatText(p->max);
+                    if (v.get<float>() < p->min || v.get<float>() > p->max) return "node '" + id + "': " + k + " is " + khy::floatText(p->min) + " to " + khy::floatText(p->max);
                 } else if (p->signal && v.is_object() && v.size() == 1 && v.contains("from") && v["from"].is_string()) {
                     // a link: checked below
                 } else {
@@ -411,4 +411,4 @@ json newGraph(const std::string& name) {
                                           { { "id", "out" }, { "type", "output" }, { "in", "amp" }, { "gain", 0.8 } } }) } };
 }
 
-} // namespace kke::sound
+} // namespace khy::sound

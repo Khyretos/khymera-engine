@@ -1,11 +1,11 @@
-#include "kke/TerrainBrush.h"
-#include "kke/Steps.h"
+#include "khy/TerrainBrush.h"
+#include "khy/Steps.h"
 
 #include <algorithm>
 #include <cctype>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 const char* terrainBrushName(TerrainBrushMode mode) {
     switch (mode) {
@@ -61,7 +61,7 @@ bool rayTerrain(const Terrain& t, const glm::vec3& o, const glm::vec3& d, float 
     const float step = std::max(0.25f, t.spacing() * 0.5f);
     float prev = 0.0f;
     bool prevAbove = true;
-    for (const float s : kke::steps<float>(0.0f, maxDistance, step)) {
+    for (const float s : khy::steps<float>(0.0f, maxDistance, step)) {
         const glm::vec3 p = o + dir * s;
         if (!t.contains(p.x, p.z)) {
             prevAbove = true;
@@ -87,4 +87,4 @@ bool rayTerrain(const Terrain& t, const glm::vec3& o, const glm::vec3& d, float 
     return false;
 }
 
-} // namespace kke
+} // namespace khy

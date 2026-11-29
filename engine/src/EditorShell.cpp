@@ -1,9 +1,9 @@
-// Credit: see kke/EditorShell.h.
-#include "kke/Isolation.h"
-#include "kke/EditorShell.h"
-#include "kke/UserData.h"
+// Credit: see khy/EditorShell.h.
+#include "khy/Isolation.h"
+#include "khy/EditorShell.h"
+#include "khy/UserData.h"
 
-#include "kke/Log.h"
+#include "khy/Log.h"
 
 #include <nlohmann/json.hpp>
 
@@ -16,7 +16,7 @@
 #include <system_error>
 #include <utility>
 
-namespace kke::editor {
+namespace khy::editor {
 
 namespace {
 
@@ -263,7 +263,7 @@ std::filesystem::path layoutPath(const std::filesystem::path& userFolder, const 
     const std::filesystem::path mine = userFolder / "layout.ini";
     std::error_code ec;
     if (!std::filesystem::exists(mine, ec) && !programLayout.empty() && std::filesystem::is_regular_file(programLayout, ec)) {
-        kke::isolation::makeFolders(userFolder, ec);
+        khy::isolation::makeFolders(userFolder, ec);
         std::filesystem::copy_file(programLayout, mine, ec); // R7 allowed: into the user's own settings folder
         if (ec) log::get("Editor")->info("layout: started without {} ({})", programLayout.string(), ec.message());
     }
@@ -287,7 +287,7 @@ Prefs loadPrefs() {
 bool savePrefs(const Prefs& prefs) {
     const std::filesystem::path path = prefsPath();
     if (path.empty()) return false;
-    kke::isolation::ofstream out(path, std::ios::trunc);
+    khy::isolation::ofstream out(path, std::ios::trunc);
     out << prefs.toJson();
     if (out) return true;
     log::get("Editor")->warn("could not save the editor settings to {}", path.string()); // the callers only toggle a switch: the log is where it shows
@@ -484,10 +484,10 @@ std::filesystem::path moveToTrash(const std::filesystem::path& project, const st
     if (!fs::is_regular_file(file, ec)) return fail(file.filename().string() + " is not a file there (deleted already?)");
     const fs::path rel = fs::relative(fs::weakly_canonical(file, ec), fs::weakly_canonical(project, ec), ec);
     if (ec || rel.empty() || *rel.begin() == ".." || rel.is_absolute()) return fail(file.string() + " is not inside the game's folder");
-    if (*rel.begin() == ".kke") return fail("the editor's own files (.kke) are not deleted from here");
-    const fs::path to = project / ".kke" / "trash" / stamp / rel;
-    if (!kke::isolation::makeFolders(to.parent_path(), ec) && ec) return fail("can't make " + to.parent_path().string() + ": " + ec.message());
-    if (!kke::isolation::rename(file, to, ec)) return fail("can't move " + rel.generic_string() + " to the bin: " + ec.message());
+    if (*rel.begin() == ".khy") return fail("the editor's own files (.khy) are not deleted from here");
+    const fs::path to = project / ".khy" / "trash" / stamp / rel;
+    if (!khy::isolation::makeFolders(to.parent_path(), ec) && ec) return fail("can't make " + to.parent_path().string() + ": " + ec.message());
+    if (!khy::isolation::rename(file, to, ec)) return fail("can't move " + rel.generic_string() + " to the bin: " + ec.message());
     return to;
 }
 
@@ -502,12 +502,12 @@ bool restoreFromTrash(const std::filesystem::path& trashed, const std::filesyste
         if (why) *why = "its copy in the bin is gone (" + trashed.string() + ")";
         return false;
     }
-    kke::isolation::makeFolders(file.parent_path(), ec);
-    if (!kke::isolation::rename(trashed, file, ec)) {
+    khy::isolation::makeFolders(file.parent_path(), ec);
+    if (!khy::isolation::rename(trashed, file, ec)) {
         if (why) *why = "can't move it back: " + ec.message();
         return false;
     }
     return true;
 }
 
-} // namespace kke::editor
+} // namespace khy::editor

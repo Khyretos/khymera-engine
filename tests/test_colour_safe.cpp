@@ -1,10 +1,10 @@
-// R6: colours told apart by brightness, not only hue (kke/ColourSafe.h).
-#include "kke/ColourSafe.h"
-#include "kke/ScriptTwoD.h"
+// R6: colours told apart by brightness, not only hue (khy/ColourSafe.h).
+#include "khy/ColourSafe.h"
+#include "khy/ScriptTwoD.h"
 
 #include <gtest/gtest.h>
 
-using namespace kke;
+using namespace khy;
 
 TEST(ColourSafe, BlackOnWhiteIsTwentyOneAndTheSameColourIsOne) {
     EXPECT_NEAR(colour::contrast({ 0, 0, 0 }, { 1, 1, 1 }), 21.0f, 0.01f);

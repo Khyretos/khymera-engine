@@ -13,12 +13,12 @@
 
 // ASSERT_TRUE(opt.has_value()), streamable like it: the test stops here
 // when opt is empty.
-#define KKE_ASSERT_HAS_VALUE(opt) \
+#define KHY_ASSERT_HAS_VALUE(opt) \
     if ((opt).has_value()) {      \
     } else                        \
         FAIL() << #opt " has no value. "
 
-namespace kke::test {
+namespace khy::test {
 
 // The value of an optional a test expects to be there, inside an
 // expression (`must(Version::parse("1.2")).str()`): an empty one fails
@@ -28,4 +28,4 @@ template <typename T> T must(std::optional<T> value) {
     return *std::move(value);
 }
 
-} // namespace kke::test
+} // namespace khy::test

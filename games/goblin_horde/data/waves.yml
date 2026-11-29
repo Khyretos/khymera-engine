@@ -1,5 +1,5 @@
 # The waves. goblins: how many in the wave; atOnce: alive at the same time
-# (never more than KKE_HORDE_MAX); speed and health: multipliers on every
+# (never more than KHY_HORDE_MAX); speed and health: multipliers on every
 # goblin type (foes.yml). mix: how common each type is in this wave
 # (missing types use their `share` from foes.yml; 0 = none).
 # Every `bossEvery`-th wave a boss comes with it (foes.yml `bosses`, in

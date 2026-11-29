@@ -1,14 +1,14 @@
-// Credit: see kke/FluidSpray.h.
-#include "kke/FluidSpray.h"
+// Credit: see khy/FluidSpray.h.
+#include "khy/FluidSpray.h"
 
-#include "kke/Application.h"
-#include "kke/GlFrame.h"
+#include "khy/Application.h"
+#include "khy/GlFrame.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 
-namespace kke {
+namespace khy {
 
 FluidSprayRenderer::FluidSprayRenderer(Application& app) : m_app(app) {}
 
@@ -91,4 +91,4 @@ void FluidSprayRenderer::draw(const RenderContext& ctx, const std::vector<Drop>&
     m_drawn = m_scratch.size();
 }
 
-} // namespace kke
+} // namespace khy

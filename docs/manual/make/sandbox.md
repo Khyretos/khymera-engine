@@ -4,7 +4,7 @@
 
 *Khymera Sandbox* (`games/sandbox/`). Drag things in, hit them, see the node graph that makes the bat work, change it live.
 
-Run it: `cd build/bin && ./kke game sandbox`. The page that describes the game: [sandbox](../../demos/sandbox.md).
+Run it: `cd build/bin && ./khy game sandbox`. The page that describes the game: [sandbox](../../demos/sandbox.md).
 
 ## Do this
 
@@ -18,7 +18,7 @@ Run it: `cd build/bin && ./kke game sandbox`. The page that describes the game: 
 - Engine modules (from its `game.json`): `Models`, `DebugDraw`, `OrbitCamera`, `Physics`, `Audio`, `DebugControl`, `GameShell`, `Input`, `PhysicsBridge`, `RigidBodies`, `Sandbox`, `SoundVisualizer`, `Stats`, `Thumbnails`, `UI`.
 - 15 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `play`, `ragdoll`, `scene`.
-- C++ headers worth reading: `kke/NodeGraph.h`, `kke/PlayBlocks.h`, `kke/PlayScript.h`, `kke/ui/PlayPalette.h`, `kke/ui/GraphEditor.h`, `kke/ui/FormPanel.h` ([all headers](../reference/cpp-api.md)).
+- C++ headers worth reading: `khy/NodeGraph.h`, `khy/PlayBlocks.h`, `khy/PlayScript.h`, `khy/ui/PlayPalette.h`, `khy/ui/GraphEditor.h`, `khy/ui/FormPanel.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [PLAY_TO_MAKE.md](../../PLAY_TO_MAKE.md), [SCRIPTING.md](../../SCRIPTING.md), [RAGDOLLS.md](../../RAGDOLLS.md), [DEMO_PANEL.md](../../DEMO_PANEL.md).
 
 All the recipes: [make this kind of game](index.md). The project layout and how a demo is put together: [projects](../projects.md), [anatomy of a demo](../demo-anatomy.md).

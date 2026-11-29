@@ -1,29 +1,29 @@
 // The editor's Hair panel (phase 3, step 4b, docs/EDITOR.md "The Hair
 // panel"): every hair of every physics world a game shows the editor
-// (kke/LiveWatch.h), live. A table with what each one is and how it is
+// (khy/LiveWatch.h), live. A table with what each one is and how it is
 // doing (guides, points, asleep or moving), and on the right the picked
 // one's stiffness, damping, wind and whole-head settings, tuned live
 // (RigidWorld::retuneHair: the hair goes on from where it is). A wind test
 // blows on the world while it is on. The scene view draws the picked hair's
-// strands. Save writes the changes to editor_hair.json (kke/HairEdits.h),
+// strands. Save writes the changes to editor_hair.json (khy/HairEdits.h),
 // which the game lays over each hair by name from then on, editor open or not.
-#include "kke/modules/EditorModule.h"
+#include "khy/modules/EditorModule.h"
 
 #include "EditorWindows.h"
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/EditorView.h"
-#include "kke/HairEdits.h"
-#include "kke/LiveWatch.h"
-#include "kke/Log.h"
-#include "kke/RigidWorld.h"
-#include "kke/RuntimeFolder.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/EditorView.h"
+#include "khy/HairEdits.h"
+#include "khy/LiveWatch.h"
+#include "khy/Log.h"
+#include "khy/RigidWorld.h"
+#include "khy/RuntimeFolder.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <glm/glm.hpp>
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <cstring>
@@ -34,7 +34,7 @@
 #include <utility>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 using namespace editor_windows;
@@ -99,9 +99,9 @@ struct HairViewState {
     float windSpeed = 6.0f;
     glm::vec3 windWas{0.0f};
     RigidWorld* windWorld = nullptr;
-    std::string want; // KKE_EDITOR_HAIR: show this one (part of its name) once it exists
+    std::string want; // KHY_EDITOR_HAIR: show this one (part of its name) once it exists
     int wantFrames = 0;
-    // KKE_EDITOR_HAIR_STEP=soft,stiff,wind,calm,reset,revert,undo,save,marks: one every 90 frames once a hair is picked (screenshots).
+    // KHY_EDITOR_HAIR_STEP=soft,stiff,wind,calm,reset,revert,undo,save,marks: one every 90 frames once a hair is picked (screenshots).
     std::vector<std::string> steps;
     size_t stepNext = 0;
     int stepWait = 0;
@@ -200,11 +200,11 @@ bool EditorModule::saveHairEdits(std::string* message) {
     return ok;
 }
 
-// KKE_EDITOR_HAIR_STEP: the panel's actions one after another (soft, stiff, wind, calm, reset, revert, undo, save, marks), for the PC job's screenshots.
+// KHY_EDITOR_HAIR_STEP: the panel's actions one after another (soft, stiff, wind, calm, reset, revert, undo, save, marks), for the PC job's screenshots.
 void EditorModule::hairStep(HairViewState& c, const std::string& key, const std::string& label, RigidWorld& world, uint32_t id) {
     if (!c.stepsRead) {
         c.stepsRead = true;
-        if (const char* e = dev::env("KKE_EDITOR_HAIR_STEP")) {
+        if (const char* e = dev::env("KHY_EDITOR_HAIR_STEP")) {
             const std::string all = e;
             for (size_t a = 0, b; a < all.size(); a = b + 1) {
                 b = all.find(',', a);
@@ -249,7 +249,7 @@ void EditorModule::hairStep(HairViewState& c, const std::string& key, const std:
     } else if (what == "marks") {
         c.showStrands = true;
     } else {
-        log::get(name())->warn("KKE_EDITOR_HAIR_STEP: unknown step '{}' (soft, stiff, wind, calm, reset, revert, undo, save, marks)", what);
+        log::get(name())->warn("KHY_EDITOR_HAIR_STEP: unknown step '{}' (soft, stiff, wind, calm, reset, revert, undo, save, marks)", what);
     }
 }
 
@@ -264,7 +264,7 @@ void EditorModule::hairPanel() {
     for (const HairRow& r : rows)
         if (!c.original.count(r.key))
             if (const HairDesc* d = r.in->hairDesc(r.id)) c.original[r.key] = hairTuneOf(*d);
-    // KKE_EDITOR_HAIR: pick it once it exists.
+    // KHY_EDITOR_HAIR: pick it once it exists.
     if (!c.want.empty() && m_openFrames >= 3) {
         for (const HairRow& r : rows)
             if (c.want == "*" || r.label.find(c.want) != std::string::npos) {
@@ -517,4 +517,4 @@ void EditorModule::hairOverlay(gui::DrawList dl, const glm::mat4& viewProj, cons
     }
 }
 
-} // namespace kke
+} // namespace khy

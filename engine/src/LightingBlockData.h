@@ -1,17 +1,17 @@
 #pragma once
 
 // The lighting block's bytes (set 0, binding 0 of every lit pipeline; shaders/lighting_ubo.glsl),
-// shared by every backend: kke::LightingBlock::compose fills it for the GL tier and tools,
+// shared by every backend: khy::LightingBlock::compose fills it for the GL tier and tools,
 // the Vulkan backend's LightingBuffer adds its images' fields and uploads it.
 
-#include "kke/Application.h"
-#include "kke/LightPortals.h"
-#include "kke/ShadowMap.h"
-#include "kke/Sky.h"
+#include "khy/Application.h"
+#include "khy/LightPortals.h"
+#include "khy/ShadowMap.h"
+#include "khy/Sky.h"
 
 #include <glm/glm.hpp>
 
-namespace kke::lighting {
+namespace khy::lighting {
 
 // Mirrors cube.frag's `LightingUBO` GLSL block byte-for-byte. Every
 // field is a vec4 deliberately, even where fewer components are
@@ -35,8 +35,8 @@ struct LightingUBOData {
                          // freeing this 64 bytes out of the push constant was what made room for
                          // real per-object metallic/roughness within the 128-byte guaranteed-minimum
                          // push constant limit)
-    // The sky and fog (kke/Sky.h); engine/shaders/lighting_ubo.glsl names each.
-    // The curve, exposure and look are the tone-map pass's (kke/ToneMap.h).
+    // The sky and fog (khy/Sky.h); engine/shaders/lighting_ubo.glsl names each.
+    // The curve, exposure and look are the tone-map pass's (khy/ToneMap.h).
     glm::vec4 skyZenith;
     glm::vec4 skyHorizon;
     glm::vec4 skyGround;
@@ -51,7 +51,7 @@ struct LightingUBOData {
     glm::vec4 pointShadowTiles[ShadowMap::kMaxPointShadows * ShadowMap::kPointFaces];    // that face's tile of the point map: x, y, width, height in 0..1
     glm::vec4 envMap; // x = the reflections' top mip (levels - 1), 0 = no map: reflect the ambient SH
     glm::mat4 giViewProj; // the camera the screen-space GI images were made with (ENG-F01)
-    glm::vec4 gi;         // x = 1 when they hold a frame's result, yz = their size in pixels, w = KKE_GI_VIEW
+    glm::vec4 gi;         // x = 1 when they hold a frame's result, yz = their size in pixels, w = KHY_GI_VIEW
     glm::mat4 reflViewProj; // the camera the reflection images were made with (ENG-F02)
     glm::vec4 refl;         // x = 1 when they hold a frame's result, yz = their size, w = the roughest surface they're for
     glm::vec4 behind;       // x = 1 when this frame's behind image is there (refraction, ENG-F02 part 4), yz = its size, w = 1 when it is there at all (the heat haze, task 203)
@@ -74,17 +74,17 @@ struct LightingUBOData {
     glm::vec4 portals[LightPortals::kMax * 5]; // center + intensity, halfU + tint.r, halfV + tint.g, roomMin + tint.b, roomMax
     glm::vec4 weather;           // ENG-F81: x = wetness, y = snow cover, z = cloud cover, w = 0
     glm::vec4 cloudLayer;        // xy = the clouds' drift (m), z = their height above the camera (m), w = the volumetric clouds (0..1, 0 = the flat layer)
-    glm::vec4 skyLife;           // kke::SkyLife as drawn: x = twinkle, y = star colours, z = Milky Way, w = meteors
+    glm::vec4 skyLife;           // khy::SkyLife as drawn: x = twinkle, y = star colours, z = Milky Way, w = meteors
     glm::vec4 cloudLife;         // x = cloud shape phase, y = cloud light, z = cloud shadows, w = sky time (s)
     glm::vec4 cloudWind;         // xy = the wind (m/s, x and z), z = lightning flash, w = cloud motion
     glm::vec4 cloudImage;        // x = 1: the cloud pass drew this frame's clouds, yz = 1 / the scene's size, w = history kept
     glm::vec4 cloudGlow;         // x = the sunset glow under the clouds
-    glm::vec4 mistGrid;          // ground mist (kke::GroundMist): the drawn grid, xy = its corner, z = drawn cells per metre, w = per side (0 = none)
+    glm::vec4 mistGrid;          // ground mist (khy::GroundMist): the drawn grid, xy = its corner, z = drawn cells per metre, w = per side (0 = none)
     glm::vec4 mistShape;         // x = metres of mist where full, y = extinction per metre there, z = steps along a ray, w = not used
-    glm::vec4 cutout;            // the camera cutout (kke::Lighting::cutouts, the one nearest the camera): xyz = the player's middle, w = radius (0 = none)
+    glm::vec4 cutout;            // the camera cutout (khy::Lighting::cutouts, the one nearest the camera): xyz = the player's middle, w = radius (0 = none)
     glm::vec4 mistSlab;          // x = the lowest ground under the map, y = the highest the mist can stand (world y)
-    glm::vec4 cutoutView;        // the wide see-through circle (kke::Lighting::CameraCutout::screenShare): x = the share of the screen (0 = none), y = how see-through the rest of the wall in the way is
-    glm::vec4 toon;              // kke::Lighting::Toon: x = bands (0 off), y = edge softness, z = kinds mask, w = strength (0 smooth .. 1 banded)
+    glm::vec4 cutoutView;        // the wide see-through circle (khy::Lighting::CameraCutout::screenShare): x = the share of the screen (0 = none), y = how see-through the rest of the wall in the way is
+    glm::vec4 toon;              // khy::Lighting::Toon: x = bands (0 off), y = edge softness, z = kinds mask, w = strength (0 smooth .. 1 banded)
 };
 static_assert(sizeof(LightingUBOData) == Lighting::kMaxLights * 3 * 16 + 2 * 16 + 2 * 64 + 7 * 16 + 9 * 16 + 2 * ShadowMap::kCascades * 16 + ShadowMap::kMaxPointShadows * ShadowMap::kPointFaces * (64 + 16) + 16 + 64 + 16 + 64 + 16 + 16 + 16 + 64 + 16 + 3 * 16 + 2 * 16 + 64 + 16 + 2 * 16 + 3 * 16 + 16 + LightPortals::kMax * 5 * 16 + 7 * 16 + 5 * 16 + 16, "must match shaders/lighting_ubo.glsl");
 static_assert(ShadowMap::kMaxPointShadows <= Lighting::kMaxLights, "every point-shadow slot needs a light");
@@ -97,4 +97,4 @@ void composeShared(LightingUBOData& data, const Lighting& lighting, const glm::v
                    const SkyEnvironment* sky, const glm::vec4* shadowTiles, const glm::vec4* cascadeScaleOffsets, const glm::mat4* pointViewProjs,
                    const glm::vec4* pointTiles, const SkyLife& life, float skyTime);
 
-} // namespace kke::lighting
+} // namespace khy::lighting

@@ -1,13 +1,13 @@
-#include "kke/Uuid.h"
+#include "khy/Uuid.h"
 
-#include "kke/Hash.h"
+#include "khy/Hash.h"
 
 #include <atomic>
 #include <chrono>
 #include <cstdio>
 #include <random>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -73,4 +73,4 @@ std::optional<Uuid> Uuid::parse(std::string_view text) {
 
 bool Uuid::looks(std::string_view text) { return parse(text).has_value(); }
 
-} // namespace kke
+} // namespace khy

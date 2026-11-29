@@ -1,12 +1,12 @@
-// The on-screen keyboard's logic (kke/VirtualKeyboard.h): keys held while pressed, sticky modifiers, layers, repeat, hit testing.
-#include "kke/VirtualKeyboard.h"
+// The on-screen keyboard's logic (khy/VirtualKeyboard.h): keys held while pressed, sticky modifiers, layers, repeat, hit testing.
+#include "khy/VirtualKeyboard.h"
 
 #include <gtest/gtest.h>
 
 #include <string>
 #include <vector>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 struct Rec {

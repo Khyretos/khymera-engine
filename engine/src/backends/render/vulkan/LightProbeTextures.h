@@ -1,7 +1,7 @@
 #pragma once
-// Credit: see kke/LightProbes.h.
+// Credit: see khy/LightProbes.h.
 
-#include "kke/LightProbes.h"
+#include "khy/LightProbes.h"
 
 #include <volk.h>
 #include <vk_mem_alloc.h>
@@ -10,12 +10,12 @@
 #include <memory>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 class Buffer;
 class VulkanDevice;
 
-// A kke::LightProbeGrid on the GPU (ENG-F15): three 3D images (RGBA16F, one
+// A khy::LightProbeGrid on the GPU (ENG-F15): three 3D images (RGBA16F, one
 // per colour; xyzw = the probe's four coefficients of that colour), and a
 // fourth whose r is the probe's sun share (LightProbeGrid::sunShares), the lit
 // shaders sample with linear filtering, so the hardware blends the eight
@@ -59,4 +59,4 @@ private:
     void copyDepth(VkCommandBuffer cmd, Buffer& staging, bool first);
 };
 
-} // namespace kke
+} // namespace khy

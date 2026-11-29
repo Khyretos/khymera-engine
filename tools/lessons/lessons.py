@@ -373,7 +373,7 @@ def index_of(entries):
         for t in it.get("tasks", []):
             by_task.setdefault(t, []).append(it["id"])
     return {
-        "format": "kke-lessons/1",
+        "format": "khy-lessons/1",
         "about": "Kees's fixes and rules for how games should feel and look. "
                  "Built by tools/lessons/lessons.py index from docs/lessons/<area>/<slug>.md; do not edit.",
         "areas": {a: {"about": d, "count": sum(1 for i in items if i["area"] == a)} for a, d in AREAS.items()},

@@ -6,7 +6,7 @@
 # completely clipping through the wall and the shoulders are dislocated"),
 # the lantern lifted without going through the chest and the run's stride.
 # Each place before (the task 122c switches off) and after, with the
-# frame-rate readout, side by side, and the numbers (KKE_ANIM_STATS=1). Run
+# frame-rate readout, side by side, and the numbers (KHY_ANIM_STATS=1). Run
 # from anywhere:
 #
 #   tools/anim_weight/record_122c.sh BUILD_BIN_DIR OUT_DIR
@@ -15,10 +15,10 @@
 # OUT_DIR gets 122c-<place>-{before,after,side-by-side}.mp4, the logs and
 # stills of the hang (122c-hang-{before,after}-<frame>.png).
 # Places (PLACES, default "dunes stairs lantern run hang"): dunes and stairs
-# walk the tour from there (KKE_OPTION_START), lantern picks it up and
-# carries it, run jogs the dunes (KKE_OPTION_RUN=1), hang is the starter
+# walk the tour from there (KHY_OPTION_START), lantern picks it up and
+# carries it, run jogs the dunes (KHY_OPTION_RUN=1), hang is the starter
 # game's ledge tour (tools/anim_weight/ledge_fingers_tour.lua, the wall camera: the whole body from the side).
-# KKE_WINDOW (default 1280x720) sets the size. Needs ffmpeg. At the end
+# KHY_WINDOW (default 1280x720) sets the size. Needs ffmpeg. At the end
 # tools/anim_weight/check_log.py checks each "after" log.
 set -euo pipefail
 bin=$(cd "$1" && pwd)
@@ -27,8 +27,8 @@ here=$(cd "$(dirname "$0")" && pwd)
 src=$(cd "$here/../.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-off="KKE_STAND_TALL=0 KKE_FEET_FLUSH=0 KKE_HANG_FIT=0 KKE_CARRY_CLEAR=0 KKE_STRIDE_WARP=0"
-on="KKE_STAND_TALL=1 KKE_FEET_FLUSH=1 KKE_HANG_FIT=1 KKE_CARRY_CLEAR=1 KKE_STRIDE_WARP=1"
+off="KHY_STAND_TALL=0 KHY_FEET_FLUSH=0 KHY_HANG_FIT=0 KHY_CARRY_CLEAR=0 KHY_STRIDE_WARP=0"
+on="KHY_STAND_TALL=1 KHY_FEET_FLUSH=1 KHY_HANG_FIT=1 KHY_CARRY_CLEAR=1 KHY_STRIDE_WARP=1"
 mkdir -p "$work/scripts"
 cp "$src"/games/template/scripts/*.lua "$work/scripts/"
 cp "$here/ledge_fingers_tour.lua" "$work/scripts/"
@@ -44,16 +44,16 @@ for place in ${PLACES:-dunes stairs lantern run hang}; do
         for ((f = 2; f < frames; f += 2)); do shots+="${f}:$dir/$(printf %05d $f).png,"; done
         switches=$on
         [ "$run" = before ] && switches=$off
-        common="KKE_ANIM_STATS=1 KKE_POSE_POPS=1 KKE_FIXED_DT=60 KKE_WINDOW=${KKE_WINDOW:-1280x720} KKE_FPS=1 KKE_MAIN_MENU=0 KKE_SKIP_INTRO=1 KKE_QUIT_AT_FRAME=$frames"
+        common="KHY_ANIM_STATS=1 KHY_POSE_POPS=1 KHY_FIXED_DT=60 KHY_WINDOW=${KHY_WINDOW:-1280x720} KHY_FPS=1 KHY_MAIN_MENU=0 KHY_SKIP_INTRO=1 KHY_QUIT_AT_FRAME=$frames"
         case $place in
         hang)
-            ( cd "$bin/games" && env $switches $common KKE_SCRIPTS_DIR="$work/scripts" KKE_OPTION_FINGERS_CAM=wall KKE_SHOTS="${shots%,}" ./starter_game ) \
+            ( cd "$bin/games" && env $switches $common KHY_SCRIPTS_DIR="$work/scripts" KHY_OPTION_FINGERS_CAM=wall KHY_SHOTS="${shots%,}" ./starter_game ) \
                 > "$out/122c-$place-$run.log" 2>&1 || true ;;
         run)
-            ( cd "$bin" && env $switches $common KKE_OPTION_TOUR=1 KKE_OPTION_START=dunes KKE_OPTION_RUN=1 KKE_SHOTS="${shots%,}" ./demos/walk_demo ) \
+            ( cd "$bin" && env $switches $common KHY_OPTION_TOUR=1 KHY_OPTION_START=dunes KHY_OPTION_RUN=1 KHY_SHOTS="${shots%,}" ./demos/walk_demo ) \
                 > "$out/122c-$place-$run.log" 2>&1 || true ;;
         *)
-            ( cd "$bin" && env $switches $common KKE_OPTION_TOUR=1 KKE_OPTION_START=$place KKE_SHOTS="${shots%,}" ./demos/walk_demo ) \
+            ( cd "$bin" && env $switches $common KHY_OPTION_TOUR=1 KHY_OPTION_START=$place KHY_SHOTS="${shots%,}" ./demos/walk_demo ) \
                 > "$out/122c-$place-$run.log" 2>&1 || true ;;
         esac
         ffmpeg -y -loglevel error -framerate 30 -pattern_type glob -i "$dir/*.png" -c:v libx264 -pix_fmt yuv420p -crf 18 "$out/122c-$place-$run.mp4"

@@ -4,14 +4,14 @@
 
 *Climb Race* (`games/climb_race/`). The engine's flagship: lobby, split screen, CPU players, medals, ghosts, online, HUD pages.
 
-Run it: `cd build/bin && ./kke game climb_race`. The page that describes the game: [climb_race](../../demos/climb_race.md).
+Run it: `cd build/bin && ./khy game climb_race`. The page that describes the game: [climb_race](../../demos/climb_race.md).
 
 ## Do this
 
 1. Start from the lobby: controllers join, the host decides the round.
 2. A climber has hands and feet that grab holds (`ClimbWall.h`, `Climber.h`); stamina limits the arms.
 3. Each player gets a clock, a result, a medal and a saved best; a ghost replays your best run.
-4. Screens are `kke::ui::Page` objects (see `Hud.cpp`): declare values, handle events, load an RML file.
+4. Screens are `khy::ui::Page` objects (see `Hud.cpp`): declare values, handle events, load an RML file.
 5. Online uses `NetModule` and the anti-cheat rules (docs/ANTI_CHEAT.md).
 
 ## What it is made of
@@ -19,7 +19,7 @@ Run it: `cd build/bin && ./kke game climb_race`. The page that describes the gam
 - Engine modules (from its `game.json`): `Settings`, `Input`, `RigidBodies`, `Models`, `UI`, `Audio`, `Lobby`, `Network`, `ClimbRace`, `Stats`, `GameShell`.
 - Screens (RML/RCSS): `ui/climb_hud.rml`.
 - 28 files in the folder; C++ of its own besides `main.cpp`.
-- C++ headers worth reading: `kke/ClimbWall.h`, `kke/Climber.h`, `kke/Viewports.h`, `kke/CameraRig.h`, `kke/ui/Page.h`, `kke/net/BitStream.h` ([all headers](../reference/cpp-api.md)).
+- C++ headers worth reading: `khy/ClimbWall.h`, `khy/Climber.h`, `khy/Viewports.h`, `khy/CameraRig.h`, `khy/ui/Page.h`, `khy/net/BitStream.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [LOBBY.md](../../LOBBY.md), [NETWORKING.md](../../NETWORKING.md), [SERVER_HOSTING.md](../../SERVER_HOSTING.md), [ANTI_CHEAT.md](../../ANTI_CHEAT.md), [EQUIPMENT.md](../../EQUIPMENT.md), [MOVEMENT.md](../../MOVEMENT.md).
 
 All the recipes: [make this kind of game](index.md). The project layout and how a demo is put together: [projects](../projects.md), [anatomy of a demo](../demo-anatomy.md).

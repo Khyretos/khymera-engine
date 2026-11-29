@@ -10,11 +10,11 @@ no width or precision (%.2f, %5d). Given one of those, Lua doesn't print the
 message at all; the script sees "invalid option '%g' to 'lua_pushfstring'".
 The compiler can't catch that (printf has all of them), so this does.
 
-kke/LuaAux.h gives both functions a printf format attribute, so -Wformat
+khy/LuaAux.h gives both functions a printf format attribute, so -Wformat
 checks the argument types; it also rejects %I and %U, which printf lacks.
-For a full printf format use kke::luaError (it formats with vsnprintf).
+For a full printf format use khy::luaError (it formats with vsnprintf).
 
-Also checked: code includes kke/LuaAux.h, never <lauxlib.h> itself, so the
+Also checked: code includes khy/LuaAux.h, never <lauxlib.h> itself, so the
 compiler's check covers every call; and the format is a string literal.
 
 It is a text scan, not a compiler. Comments are skipped.
@@ -28,7 +28,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 SCAN = ["engine", "games", "demos", "tools", "tests", "samples"]
 SKIP_DIRS = {"build", "_deps", "external", "third_party", ".git"}
 EXTS = (".cpp", ".h", ".hpp", ".cc")
-AUX = os.path.join("engine", "include", "kke", "LuaAux.h")
+AUX = os.path.join("engine", "include", "khy", "LuaAux.h")
 
 CALL = re.compile(r"(?<![\w:])(luaL_error|lua_pushfstring)\s*\(")
 # One % conversion: %% or % followed by anything up to a conversion letter.
@@ -116,7 +116,7 @@ def check_file(path, rel):
     problems = []
     for m in re.finditer(r'#\s*include\s*[<"](lauxlib\.h|lua\.hpp)[>"]', text):
         line = text.count("\n", 0, m.start()) + 1
-        problems.append(f"{rel}:{line}: include \"kke/LuaAux.h\" instead of <{m.group(1)}> (it adds the format check)")
+        problems.append(f"{rel}:{line}: include \"khy/LuaAux.h\" instead of <{m.group(1)}> (it adds the format check)")
     for m in CALL.finditer(text):
         # A declaration ("int luaL_error(lua_State* L, ...") is not a call.
         if re.search(r"\b(int|char\s*\*)\s*$", text[max(0, m.start() - 12):m.start()]):
@@ -134,7 +134,7 @@ def check_file(path, rel):
                 problems.append(f"{rel}:{line}: {spec} in {m.group(1)}: cast to int and use %d (or double and %f), which the compiler can check")
             else:
                 problems.append(f"{rel}:{line}: {spec} in {m.group(1)}: Lua's formatter has no {spec} and would print "
-                                f"\"invalid option\" instead of the message; use %s %d %c %f %p, or kke::luaError for printf formats")
+                                f"\"invalid option\" instead of the message; use %s %d %c %f %p, or khy::luaError for printf formats")
     return problems
 
 

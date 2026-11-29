@@ -1,6 +1,6 @@
 #version 450
 
-// The window while a VR headset plays (kke::Renderer::setHeadsetOutput):
+// The window while a VR headset plays (khy::Renderer::setHeadsetOutput):
 // the eyes' image, then the overlay over it. Both are in the window's own
 // format, so the colour is copied as it is; the overlay's is premultiplied.
 

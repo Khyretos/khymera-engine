@@ -4,17 +4,17 @@
 // go to the next and previous station; H hides the card.
 
 #include "ProceduralDemoModule.h"
-#include "kke/Parse.h"
+#include "khy/Parse.h"
 
-#include "kke/Application.h"
-#include "kke/ButtonPrompts.h"
-#include "kke/DevTools.h"
-#include "kke/Log.h"
-#include "kke/DemoControls.h"
-#include "kke/modules/DemoControlsModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/OrbitCameraModule.h"
-#include "kke/ui/Page.h"
+#include "khy/Application.h"
+#include "khy/ButtonPrompts.h"
+#include "khy/DevTools.h"
+#include "khy/Log.h"
+#include "khy/DemoControls.h"
+#include "khy/modules/DemoControlsModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/OrbitCameraModule.h"
+#include "khy/ui/Page.h"
 
 #include <glm/gtc/constants.hpp>
 
@@ -94,23 +94,23 @@ int ProceduralDemoModule::creatureIndex(Kind kind) const {
 }
 
 void ProceduralDemoModule::buildTour() {
-    // The tour's steps are the shared controls' scenes: LB/RB or Tab (kke/DemoControls.h).
-    if (auto* c = m_app->getModule<kke::DemoControlsModule>()) {
+    // The tour's steps are the shared controls' scenes: LB/RB or Tab (khy/DemoControls.h).
+    if (auto* c = m_app->getModule<khy::DemoControlsModule>()) {
         std::vector<std::string> titles;
         for (const Station& st : kStations) titles.push_back(st.title);
         c->scenes(titles, [this] { return m_station; }, [this](int i) { goToStation(i); });
-        c->relabel(kke::demo_controls::kSceneNext, "Tour: next");
-        c->relabel(kke::demo_controls::kScenePrev, "Tour: back");
+        c->relabel(khy::demo_controls::kSceneNext, "Tour: next");
+        c->relabel(khy::demo_controls::kScenePrev, "Tour: back");
     }
-    m_card = std::make_unique<kke::ui::Page>(*m_app, "procedural_tour");
+    m_card = std::make_unique<khy::ui::Page>(*m_app, "procedural_tour");
     if (m_card->load("ui/tour_card.rml")) m_card->show();
     else m_card.reset();
-    // KKE_PROC_STATION=<n>: start at station n, counted as the card shows it (1 is the first; screenshots). Without
-    // it, and with a KKE_PROC_FOCUS or KKE_PROC_VIEW, the camera is left
+    // KHY_PROC_STATION=<n>: start at station n, counted as the card shows it (1 is the first; screenshots). Without
+    // it, and with a KHY_PROC_FOCUS or KHY_PROC_VIEW, the camera is left
     // as those set it.
     int start = 0;
-    if (const char* s = kke::dev::env("KKE_PROC_STATION")) start = std::max(0, kke::toInt(s) - 1);
-    if (start > 0 || (m_focus < 0 && !kke::dev::env("KKE_PROC_VIEW"))) {
+    if (const char* s = khy::dev::env("KHY_PROC_STATION")) start = std::max(0, khy::toInt(s) - 1);
+    if (start > 0 || (m_focus < 0 && !khy::dev::env("KHY_PROC_VIEW"))) {
         goToStation(start);
     } else if (m_card) {
         // Keep the camera those switches set; the card still says hello.
@@ -144,14 +144,14 @@ void ProceduralDemoModule::goToStation(int index, bool moveCamera) {
         m_card->setText("use", s.useFor);
         m_cardPad = -1; // updateTour() fills in "try" for the device in use
     }
-    kke::log::get(name())->info("tour: {} ({}/{})", s.title, m_station + 1, kStationCount);
+    khy::log::get(name())->info("tour: {} ({}/{})", s.title, m_station + 1, kStationCount);
 }
 
 void ProceduralDemoModule::updateTour(float dt) {
     m_stationTime += dt;
     // The card goes with the controls bar: H shows and hides both.
-    if (const auto* c = m_app->getModule<kke::DemoControlsModule>(); c && m_card) {
-        const bool shown = c->bar() == kke::DemoControlsModule::Bar::Full;
+    if (const auto* c = m_app->getModule<khy::DemoControlsModule>(); c && m_card) {
+        const bool shown = c->bar() == khy::DemoControlsModule::Bar::Full;
         if (shown != m_cardShown) {
             m_cardShown = shown;
             if (shown) m_card->show();
@@ -160,9 +160,9 @@ void ProceduralDemoModule::updateTour(float dt) {
     }
     // "Try:" for the keyboard and mouse or for a controller, whichever is in use.
     if (m_card) {
-        const auto* in = m_app->getModule<kke::InputModule>();
-        const kke::PromptStyle style = in ? in->promptStyle(0) : kke::PromptStyle::Keyboard;
-        const int pad = style != kke::PromptStyle::Keyboard && style != kke::PromptStyle::Touch ? 1 : 0;
+        const auto* in = m_app->getModule<khy::InputModule>();
+        const khy::PromptStyle style = in ? in->promptStyle(0) : khy::PromptStyle::Keyboard;
+        const int pad = style != khy::PromptStyle::Keyboard && style != khy::PromptStyle::Touch ? 1 : 0;
         if (pad != m_cardPad) {
             m_cardPad = pad;
             const Station& s = kStations[m_station];

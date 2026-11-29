@@ -21,9 +21,9 @@ float smooth01(float x) {
     x = std::clamp(x, 0.0f, 1.0f);
     return x * x * (3.0f - 2.0f * x);
 }
-int bone(const kke::ModelData& rig, const char* name) {
+int bone(const khy::ModelData& rig, const char* name) {
     for (size_t b = 0; b < rig.bones.size(); ++b)
-        if (kke::canonicalBoneName(rig.bones[b].name) == name) return static_cast<int>(b);
+        if (khy::canonicalBoneName(rig.bones[b].name) == name) return static_cast<int>(b);
     return -1;
 }
 glm::mat3 unscaled(const glm::mat4& m) {
@@ -91,7 +91,7 @@ constexpr float kKneePhase[2] = { 0.75f, 0.25f };
 
 } // namespace
 
-Crawl::Crawl(const kke::ModelData& rig) {
+Crawl::Crawl(const khy::ModelData& rig) {
     m_pelvis = bone(rig, "pelvis");
     m_chest = bone(rig, "spine_03");
     if (m_chest < 0) m_chest = bone(rig, "spine_02");
@@ -99,10 +99,10 @@ Crawl::Crawl(const kke::ModelData& rig) {
     m_head = bone(rig, "head");
     m_ball[0] = bone(rig, "ball_l");
     m_ball[1] = bone(rig, "ball_r");
-    m_arm[0] = kke::findChain(rig, "upperarm_l", "lowerarm_l", "hand_l");
-    m_arm[1] = kke::findChain(rig, "upperarm_r", "lowerarm_r", "hand_r");
-    m_leg[0] = kke::findChain(rig, "thigh_l", "calf_l", "foot_l");
-    m_leg[1] = kke::findChain(rig, "thigh_r", "calf_r", "foot_r");
+    m_arm[0] = khy::findChain(rig, "upperarm_l", "lowerarm_l", "hand_l");
+    m_arm[1] = khy::findChain(rig, "upperarm_r", "lowerarm_r", "hand_r");
+    m_leg[0] = khy::findChain(rig, "thigh_l", "calf_l", "foot_l");
+    m_leg[1] = khy::findChain(rig, "thigh_r", "calf_r", "foot_r");
     for (int i = 0; i < 2; ++i) {
         const std::string side = i == 0 ? "_l" : "_r";
         m_middle[i] = bone(rig, ("middle_01" + side).c_str());
@@ -146,7 +146,7 @@ void Crawl::reset() {
     m_lift = 0.0f;
 }
 
-void Crawl::posture(const kke::ModelData& rig, kke::Pose& pose, const glm::mat4& toWorld, const glm::vec3& fwd, float groundY, float drop,
+void Crawl::posture(const khy::ModelData& rig, khy::Pose& pose, const glm::mat4& toWorld, const glm::vec3& fwd, float groundY, float drop,
                     const glm::vec3& shift, bool moving) const {
     const glm::mat3 toWorldR = unscaled(toWorld);
     const glm::mat3 toModelR = glm::transpose(toWorldR);
@@ -157,13 +157,13 @@ void Crawl::posture(const kke::ModelData& rig, kke::Pose& pose, const glm::mat4&
         const glm::quat qm = glm::normalize(glm::quat_cast(toModelR * glm::mat3_cast(q) * toWorldR));
         const glm::quat rb = rotationOf(w[static_cast<size_t>(b)]);
         pose[static_cast<size_t>(b)].r = glm::normalize(pose[static_cast<size_t>(b)].r * (glm::inverse(rb) * qm * rb));
-        kke::updateModelBelow(rig, pose, b, w);
+        khy::updateModelBelow(rig, pose, b, w);
     };
     // Two bones to `target` (world), the middle joint bent toward `bendTo` (a world direction
     // from the top joint): the middle joint found with the law of cosines, then each bone aimed.
-    // Unlike kke::solveTwoBone it does not start from the clip's own bend, so a leg the crouch
+    // Unlike khy::solveTwoBone it does not start from the clip's own bend, so a leg the crouch
     // walk has folded the other way cannot flip.
-    auto aimTwoBone = [&](std::vector<glm::mat4>& w, const kke::TwoBoneChain& c, const glm::vec3& target, const glm::vec3& bendTo) {
+    auto aimTwoBone = [&](std::vector<glm::mat4>& w, const khy::TwoBoneChain& c, const glm::vec3& target, const glm::vec3& bendTo) {
         const glm::vec3 a = worldPoint(w, c.upper), b = worldPoint(w, c.lower), e = worldPoint(w, c.end);
         const float l1 = glm::length(b - a), l2 = glm::length(e - b);
         if (l1 < 1e-4f || l2 < 1e-4f) return;
@@ -192,7 +192,7 @@ void Crawl::posture(const kke::ModelData& rig, kke::Pose& pose, const glm::mat4&
     const float shoulderY = std::max(m_s.minHipHeight + 0.05f, arm * m_s.shoulderReach + m_s.handRadius - drop);
     const glm::vec3 hip = feet - fwd * m_s.hipBack + kUp * hipY;
     const glm::vec3 shoulders = feet + fwd * m_s.shoulderAhead + kUp * shoulderY;
-    std::vector<glm::mat4> w = kke::poseToModel(rig, pose);
+    std::vector<glm::mat4> w = khy::poseToModel(rig, pose);
     auto shoulderMid = [&]() { return (worldPoint(w, m_arm[0].upper) + worldPoint(w, m_arm[1].upper)) * 0.5f; };
     {
         turnBone(w, m_pelvis, turnBetween(shoulderMid() - worldPoint(w, m_pelvis), shoulders - hip));
@@ -219,7 +219,7 @@ void Crawl::posture(const kke::ModelData& rig, kke::Pose& pose, const glm::mat4&
         const int parent = rig.bones[static_cast<size_t>(m_pelvis)].parent;
         const glm::vec3 local = parent >= 0 ? glm::vec3(glm::inverse(w[static_cast<size_t>(parent)]) * glm::vec4(dm, 0.0f)) : dm;
         pose[static_cast<size_t>(m_pelvis)].t += local;
-        kke::updateModelBelow(rig, pose, m_pelvis, w);
+        khy::updateModelBelow(rig, pose, m_pelvis, w);
     }
 
     // ---- the head comes up to look ahead.
@@ -275,7 +275,7 @@ void Crawl::posture(const kke::ModelData& rig, kke::Pose& pose, const glm::mat4&
         aimTwoBone(w, m_arm[i], hand, s - fwd * 0.5f + right * (side * 0.25f) - s);
         // The palm flat on the floor, the fingers ahead and laid out straight.
         for (size_t k = 0; k < m_fingers[i].size(); ++k) pose[static_cast<size_t>(m_fingers[i][k])].r = m_fingerRest[i][k];
-        kke::updateModelBelow(rig, pose, m_arm[i].end, w);
+        khy::updateModelBelow(rig, pose, m_arm[i].end, w);
         const int hb = m_arm[i].end;
         if (m_middle[i] >= 0) {
             const glm::vec3 hp = worldPoint(w, hb);
@@ -296,19 +296,19 @@ void Crawl::posture(const kke::ModelData& rig, kke::Pose& pose, const glm::mat4&
     }
 }
 
-float Crawl::clearance(const kke::ModelData& rig, const kke::Pose& pose, const glm::mat4& toWorld, const kke::BodyShape& body,
+float Crawl::clearance(const khy::ModelData& rig, const khy::Pose& pose, const glm::mat4& toWorld, const khy::BodyShape& body,
                        const RayQuery& ray, float* ceilingOver, float* wallOver, glm::vec3* wallPush) const {
     if (ceilingOver) *ceilingOver = 0.0f;
     if (wallOver) *wallOver = 0.0f;
     if (wallPush) *wallPush = glm::vec3(0.0f);
     if (!body.valid() || !ray) return 1.0f;
-    const std::vector<glm::mat4> w = kke::poseToModel(rig, pose);
-    const std::vector<kke::Capsule> caps = body.posed(w);
+    const std::vector<glm::mat4> w = khy::poseToModel(rig, pose);
+    const std::vector<khy::Capsule> caps = body.posed(w);
     const float scale = glm::length(glm::vec3(toWorld[0]));
     float least = 1.0f, ceil = 0.0f, wall = 0.0f;
     glm::vec3 push(0.0f);
     const glm::vec3 sides[4] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
-    for (const kke::Capsule& c : caps) {
+    for (const khy::Capsule& c : caps) {
         const float r = c.radius * scale;
         for (int k = 0; k < 3; ++k) {
             const glm::vec3 pm = k == 0 ? c.a : k == 1 ? c.b : (c.a + c.b) * 0.5f;
@@ -339,8 +339,8 @@ float Crawl::clearance(const kke::ModelData& rig, const kke::Pose& pose, const g
     return least;
 }
 
-void Crawl::apply(const kke::ModelData& rig, kke::Pose& pose, const glm::mat4& toWorld, const glm::vec3& facing, float speed, float want,
-                  const kke::BodyShape& body, const RayQuery& ray, float dt) {
+void Crawl::apply(const khy::ModelData& rig, khy::Pose& pose, const glm::mat4& toWorld, const glm::vec3& facing, float speed, float want,
+                  const khy::BodyShape& body, const RayQuery& ray, float dt) {
     const float target = m_s.on && m_ok ? std::clamp(want, 0.0f, 1.0f) : 0.0f;
     const float step = std::max(0.0f, dt) * m_s.blendRate; // steady; smooth01 below eases both ends
     m_state.weight += std::clamp(target - m_state.weight, -step, step);
@@ -384,8 +384,8 @@ void Crawl::apply(const kke::ModelData& rig, kke::Pose& pose, const glm::mat4& t
         m_base = pose;
         m_haveBase = true;
     }
-    const kke::Pose clip = pose;
-    kke::Pose base = m_base;
+    const khy::Pose clip = pose;
+    khy::Pose base = m_base;
     // The root and the pelvis's place stay the live clip's (posture() moves the pelvis to where
     // it belongs anyway; the root carries the body).
     if (m_pelvis >= 0) base[static_cast<size_t>(m_pelvis)].t = clip[static_cast<size_t>(m_pelvis)].t;
@@ -396,7 +396,7 @@ void Crawl::apply(const kke::ModelData& rig, kke::Pose& pose, const glm::mat4& t
     float drop = m_lowered;
     glm::vec3 shift = m_shift;
     const float maxDrop = std::max(0.0f, m_thigh * glm::length(glm::vec3(toWorld[0])) + m_s.kneeRadius - m_s.minHipHeight);
-    kke::Pose tryPose;
+    khy::Pose tryPose;
     for (int it = 0; it < 3; ++it) {
         tryPose = base;
         posture(rig, tryPose, toWorld, fwd, groundY, drop, shift, moving);
@@ -412,7 +412,7 @@ void Crawl::apply(const kke::ModelData& rig, kke::Pose& pose, const glm::mat4& t
     // Rise back slowly where there is room again (a test with less drop).
     {
         const float less = std::max(0.0f, drop - 0.02f);
-        kke::Pose probe = base;
+        khy::Pose probe = base;
         posture(rig, probe, toWorld, fwd, groundY, less, shift * 0.95f, moving);
         float ceilOver = 0.0f, wallOver = 0.0f;
         clearance(rig, probe, toWorld, body, ray, &ceilOver, &wallOver);
@@ -423,7 +423,7 @@ void Crawl::apply(const kke::ModelData& rig, kke::Pose& pose, const glm::mat4& t
     }
     m_lowered = drop;
     m_shift = shift;
-    kke::Pose crawl = base;
+    khy::Pose crawl = base;
     posture(rig, crawl, toWorld, fwd, groundY, drop, shift, moving);
     m_state.lowered = drop;
     m_state.shifted = glm::dot(shift, glm::normalize(glm::cross(fwd, kUp)));

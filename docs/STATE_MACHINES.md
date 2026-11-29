@@ -5,7 +5,7 @@ Stunned), what it does while it's doing it, and what makes it switch.
 It's the tool for characters, enemies, doors, menus, game rounds and
 anything else with a few clear modes.
 
-Khymera has one state machine runtime, `kke::fsm` (`kke/StateMachine.h`), that
+Khymera has one state machine runtime, `khy::fsm` (`khy/StateMachine.h`), that
 covers every kind games use, and runs the same from C++, Lua (`fsm.*`),
 the node graph and data files:
 
@@ -172,8 +172,8 @@ A child without an `anim` leaves its parent's playing.
 ## C++
 
 ```cpp
-#include "kke/StateMachine.h"
-using namespace kke::fsm;
+#include "khy/StateMachine.h"
+using namespace khy::fsm;
 
 auto def = std::make_shared<Definition>();
 StateId idle = def->add("Idle"), walk = def->add("Walk");
@@ -181,7 +181,7 @@ StateId combat = def->add("Combat");
 StateId attack = def->add("Attack", combat), defend = def->add("Defend", combat);
 def->on(idle, "move", walk);
 def->on(combat, "lost", idle);           // from Attack or Defend
-Guard hurt; hurt.key = "hp"; hurt.hasOp = true; hurt.op = kke::ai::BtOp::Less; hurt.value = 30.0;
+Guard hurt; hurt.key = "hp"; hurt.hasOp = true; hurt.op = khy::ai::BtOp::Less; hurt.value = 30.0;
 def->when(combat, hurt, idle);
 std::string error;
 def->finalize(error);                    // or Definition::fromJson(json, error)
@@ -224,15 +224,15 @@ For C++ whose machine never changes shape, the engine also carries
 `#include <hfsm2/machine.hpp>`). Its states are C++ types, so the
 compiler builds the machine: in the same test as above it ran at about
 13 ns per event (0.04 ms a frame for the 1000 machines), roughly 4 times
-faster than `kke::fsm`. The price is that nothing can build or change an
+faster than `khy::fsm`. The price is that nothing can build or change an
 HFSM2 machine while the game runs: not Lua, not the node graph, not the
-editor. That is why `kke::fsm` is the main one.
+editor. That is why `khy::fsm` is the main one.
 
 `tests/test_state_machine_hfsm2.cpp` builds the same machine (nested,
 history, parallel regions) in both and checks they agree after every
 event; it is also the example to copy for HFSM2. Use HFSM2 for hot C++
 systems with many thousands of machines whose shape is fixed; use
-`kke::fsm` for everything a designer, a script or the editor touches.
+`khy::fsm` for everything a designer, a script or the editor touches.
 
 ## Not there yet
 

@@ -1,9 +1,9 @@
-// Running a Game Process Model diagram: tokens, events, gateways, acts, recover, save/load (kke/ProcessRun.h).
-#include "kke/ProcessRun.h"
+// Running a Game Process Model diagram: tokens, events, gateways, acts, recover, save/load (khy/ProcessRun.h).
+#include "khy/ProcessRun.h"
 
 #include <gtest/gtest.h>
 
-using namespace kke;
+using namespace khy;
 using nlohmann::json;
 
 namespace {

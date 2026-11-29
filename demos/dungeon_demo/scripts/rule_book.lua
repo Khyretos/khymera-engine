@@ -2,7 +2,7 @@
 --
 -- dungeon.lua builds the rock, the floor and the torches of `gen.run("dungeon", ...)`; this script
 -- builds and plays what the rule book put on top, on the same cells:
---   doors you hold and push or pull (kke/Door.h): hold interact near one, the hand goes to the
+--   doors you hold and push or pull (khy/Door.h): hold interact near one, the hand goes to the
 --     handle, the move stick pushes it away (forward) or pulls it (back). A locked door (a digit)
 --     only budges and the bubble says "Locked. We need a key."; a rusty one says it could be forced:
 --     run into it and it bursts open, loudly. A window door (w) is barred from the inside.
@@ -10,20 +10,20 @@
 --     entrance) for cracked walls (=) and hidden walls ($): interact by a wall with a bomb places it;
 --   bars (!) that open when their room is done: every foe down (slay), every puzzle torch lit
 --     (torches), the crate on the plate (button), the guard lured out (lure);
---   noise through the sound engine's paths (kke/Hearing.h): footsteps, knocks, creaks, a bash, a
+--   noise through the sound engine's paths (khy/Hearing.h): footsteps, knocks, creaks, a bash, a
 --     bomb; foes and the guard hear only what comes round through open ways, closed doors damp it.
 --     Knock on the guard's window door (interact) and he comes to look; slip past while he does.
 --   chests (coins), the boss (a stand-in: strike it with fire) or the treasure: the end.
 -- Foes, the guard and the boss are stand-ins (models/stand_in.obj) until real enemies come (185).
 --
--- Options (developer builds, KKE_OPTION_<NAME>), on top of dungeon.lua's LAYOUT=gen, TIER, SEED, PLAYERS:
+-- Options (developer builds, KHY_OPTION_<NAME>), on top of dungeon.lua's LAYOUT=gen, TIER, SEED, PLAYERS:
 --   RULES_SHOW=doors    plays by itself: a plain door pushed open, a locked one tried (the bubble),
 --                       then opened with its key, a rusty one tried and bashed in (the foes hear it)
 --   RULES_SHOW=stealth  plays by itself: a knock on the guard's window door, he comes and opens it,
 --                       steps out, gives up and goes back; the log says each level heard
 --   RUSTY=<0..1>        the share of side doors that are rusty (the generator's `rusty`, default 0.3)
 
-local rawOpt = kke.option or function() return nil end
+local rawOpt = khy.option or function() return nil end
 local function opt(k)
   if online and (k == "layout" or k == "seed" or k == "tier" or k == "players" or k == "rusty") then
     local has, v = online.option(k)
@@ -33,7 +33,7 @@ local function opt(k)
 end
 if opt("layout") ~= "gen" then return end
 
-local function say(s) kke.log("rule book: " .. s) end
+local function say(s) khy.log("rule book: " .. s) end
 local SHOW = opt("rules_show")
 
 -- The same dungeon as dungeon.lua's (the same parameters).
@@ -101,18 +101,18 @@ local hud = ui and ui.open([[
 </rml>]]) or nil
 local bubble = { text = nil, at = nil, untilT = 0 }
 local function speak(text, who)
-  bubble.text, bubble.who, bubble.untilT = text, who, kke.time() + 2.8
+  bubble.text, bubble.who, bubble.untilT = text, who, khy.time() + 2.8
   if hud then ui.text(hud, "bubble", text) end
   say("bubble \"" .. text .. "\"")
 end
 
--- ------------------------------------------------------------------ hearing (kke/Hearing.h)
+-- ------------------------------------------------------------------ hearing (khy/Hearing.h)
 local zones, portals = hearing.grid(r.map, C, { open = "!", closed = "+123456789&", window = "w", sealed = "$=" })
 say(string.format("hearing: %d zones, %d portals (doors damp a sound, windows let it through, walls stop it)", zones, portals))
 local noises = {}
 local function noise(pos, db, what) noises[#noises + 1] = { pos = pos, db = db, what = what } end
 
--- ------------------------------------------------------------------ doors (kke/Door.h)
+-- ------------------------------------------------------------------ doors (khy/Door.h)
 local doors = {}
 local rustyAt = {}
 for _, m in ipairs(r.markers) do
@@ -432,7 +432,7 @@ end
 
 hook.Add("Think", "rulebook.frame", function(dt)
   if done and not show then return end
-  local now = kke.time()
+  local now = khy.time()
   local pos = player.position()
   local vel = lastPos and (flat(pos) - flat(lastPos)) * (1 / math.max(dt, 1e-3)) or Vec(0, 0, 0)
   lastPos = pos

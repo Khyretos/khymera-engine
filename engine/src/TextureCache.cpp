@@ -1,10 +1,10 @@
-#include "kke/TextureCache.h"
+#include "khy/TextureCache.h"
 
-#include "kke/Ktx2.h"
-#include "kke/Log.h"
-#include "kke/Platform.h"
-#include "kke/RuntimeFolder.h"
-#include "kke/TextureCompress.h"
+#include "khy/Ktx2.h"
+#include "khy/Log.h"
+#include "khy/Platform.h"
+#include "khy/RuntimeFolder.h"
+#include "khy/TextureCompress.h"
 
 #include <condition_variable>
 #include <cstdio>
@@ -17,7 +17,7 @@
 #include <thread>
 #include <utility>
 
-namespace kke::texcache {
+namespace khy::texcache {
 
 namespace {
 
@@ -91,10 +91,10 @@ void cook(const Job& job) {
 } // namespace
 
 std::string folder() {
-    if (const char* v = std::getenv("KKE_TEXTURE_CACHE"); v && *v) return std::string(v) == "0" ? std::string() : std::string(v);
+    if (const char* v = std::getenv("KHY_TEXTURE_CACHE"); v && *v) return std::string(v) == "0" ? std::string() : std::string(v);
     const std::string base = platform::userCacheDir();
     if (base.empty()) return std::string();
-    const std::string own = exportedCacheName(); // an exported game has caches of its own (kke/RuntimeFolder.h)
+    const std::string own = exportedCacheName(); // an exported game has caches of its own (khy/RuntimeFolder.h)
     return base + "/kk-engine" + (own.empty() ? std::string() : "/" + own) + "/textures";
 }
 
@@ -134,4 +134,4 @@ size_t pending() {
     return s.jobs.size() + s.running;
 }
 
-} // namespace kke::texcache
+} // namespace khy::texcache

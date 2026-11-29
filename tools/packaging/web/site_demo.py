@@ -29,7 +29,7 @@ import shutil
 import subprocess
 import sys
 
-# The script that opens the locked packs; the page's download() asks window.kkePacks (tools/packaging/web/index.html).
+# The script that opens the locked packs; the page's download() asks window.khyPacks (tools/packaging/web/index.html).
 LOCK_SCRIPT = """\
 'use strict';
 (() => {
@@ -37,9 +37,9 @@ LOCK_SCRIPT = """\
   const a = bytes('@A@'), b = bytes('@B@');
   let key = null;
   const files = @FILES@;
-  window.kkePacks = {};
+  window.khyPacks = {};
   for (const [name, f] of Object.entries(files)) {
-    window.kkePacks[name] = {
+    window.khyPacks[name] = {
       url: f.u,
       open: async (data) => {
         key = key || crypto.subtle.importKey('raw', a.map((v, i) => v ^ b[i]), 'AES-CTR', false, ['decrypt']);
@@ -156,16 +156,16 @@ def main(argv):
         page = page.replace(handler, "")
         (demo / "page-menu.js").write_text("document.getElementById('canvas').addEventListener('contextmenu', (e) => e.preventDefault());\n",
                                            encoding="utf-8")
-        page = page.replace('<script src="kke-isolation.js"></script>', '<script src="page-menu.js"></script>\n<script src="kke-isolation.js"></script>', 1)
+        page = page.replace('<script src="khy-isolation.js"></script>', '<script src="page-menu.js"></script>\n<script src="khy-isolation.js"></script>', 1)
     left = re.findall(r"<script(?![^>]*\bsrc=)[^>]*>|<style|\son[a-z]+=", page)
     if left or not scripts:
         print(f"site_demo: the export's page changed, inline code is left: {left}", file=sys.stderr)
         return 1
     if locked:
-        if not any("window.kkePacks" in script for script in scripts):
+        if not any("window.khyPacks" in script for script in scripts):
             print("site_demo: this export's page cannot open locked packs (export it again, or pass --open)", file=sys.stderr)
             return 1
-        mark = '<script src="kke-saves.js"></script>'
+        mark = '<script src="khy-saves.js"></script>'
         if mark not in page:
             print("site_demo: the export's page changed, no place for the pack script", file=sys.stderr)
             return 1

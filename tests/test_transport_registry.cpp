@@ -1,10 +1,10 @@
-#include "kke/net/TransportRegistry.h"
+#include "khy/net/TransportRegistry.h"
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
 
-using namespace kke::net;
+using namespace khy::net;
 
 // What every transport must do (docs/BACKENDS.md "Write a transport"): connect, deliver a reliable message once, in order.
 static void checkTransportRoundTrip(ITransport& server, ITransport& client, LoopbackNetwork* clock) {

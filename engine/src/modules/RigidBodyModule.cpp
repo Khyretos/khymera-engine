@@ -1,35 +1,35 @@
-#include "kke/modules/RigidBodyModule.h"
-#include "kke/Parse.h"
-#if KKE_ENABLE_FEMFX
-#include "kke/modules/PhysicsModule.h"
+#include "khy/modules/RigidBodyModule.h"
+#include "khy/Parse.h"
+#if KHY_ENABLE_FEMFX
+#include "khy/modules/PhysicsModule.h"
 #endif
 
-#include "kke/Application.h"
-#include "kke/BenchRecorder.h"
-#include "kke/Profiler.h"
-#include "kke/ClothGpu.h"
-#include "kke/LiveWatch.h"
-#include "kke/Log.h"
-#include "kke/PhysicsBridge.h"
-#include "kke/PhysicsWorld.h"
-#include "kke/Ragdoll.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
+#include "khy/Application.h"
+#include "khy/BenchRecorder.h"
+#include "khy/Profiler.h"
+#include "khy/ClothGpu.h"
+#include "khy/LiveWatch.h"
+#include "khy/Log.h"
+#include "khy/PhysicsBridge.h"
+#include "khy/PhysicsWorld.h"
+#include "khy/Ragdoll.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <cstdlib>
 #include <exception>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 
 RigidBodyModule::RigidBodyModule(const RigidWorld::Settings& settings) : m_settings(settings) {}
 
 std::vector<ModuleDependency> RigidBodyModule::dependencies() const {
-#if KKE_ENABLE_FEMFX
+#if KHY_ENABLE_FEMFX
     // Optional: when FEMFX is there it steps first, so what its bodies push
     // reaches Jolt in the same step (PhysicsBridgeModule, ENG-G10).
     return { { typeid(PhysicsModule), false, "FEMFX steps first: its pushes reach Jolt in the same step" } };
@@ -41,14 +41,14 @@ std::vector<ModuleDependency> RigidBodyModule::dependencies() const {
 void RigidBodyModule::init(Application& app) {
     m_app = &app;
     // Threads from the resource governor (Jolt's pool plus the calling
-    // thread), unless the game set a count. KKE_RIGID_THREADS overrides
+    // thread), unless the game set a count. KHY_RIGID_THREADS overrides
     // both (0 = run on the calling thread only).
     if (m_settings.threads < 0) m_settings.threads = std::max(0, app.resourceBudget().workerThreads - 1);
-    if (const char* t = std::getenv("KKE_RIGID_THREADS")) m_settings.threads = kke::toInt(t);
+    if (const char* t = std::getenv("KHY_RIGID_THREADS")) m_settings.threads = khy::toInt(t);
     m_world = std::make_unique<RigidWorld>(m_settings);
     watch::add("Game", *m_world); // the editor's Cloth panel lists its cloth
     // Full cloth protection searches its pairs on the GPU when the GPU has
-    // a queue of its own for it (kke/ClothGpu.h); otherwise on the CPU.
+    // a queue of its own for it (khy/ClothGpu.h); otherwise on the CPU.
     if (app.glTier()) {
         log::get(name())->info("cloth pairs are searched on the CPU: the GL tier has no compute");
     } else {
@@ -67,7 +67,7 @@ void RigidBodyModule::fixedUpdate(const FixedUpdateContext& ctx) {
     if (paused) return;
     Stopwatch lap;
     {
-        KKE_PROFILE_SCOPE("Jolt.beforeStep");
+        KHY_PROFILE_SCOPE("Jolt.beforeStep");
         for (const auto& fn : m_beforeStep) fn();
     }
     const double beforeMs = lap.lapMs();
@@ -195,4 +195,4 @@ void RigidBodyModule::physicsBoundsInBox(const glm::vec3& min, const glm::vec3& 
     }
 }
 
-} // namespace kke
+} // namespace khy

@@ -42,7 +42,7 @@ hook.Add("Think", "spin", function(dt) end)
 ## 4. From the command line, or for an AI
 
 ```bash
-./kke docs physics box        # searches every page and every project's notes: file and line
+./khy docs physics box        # searches every page and every project's notes: file and line
 python3 tools/lessons/lessons.py find jump feel   # the lessons: what worked, with the numbers
 ```
 

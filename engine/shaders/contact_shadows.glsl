@@ -3,11 +3,11 @@
 // https://iryoku.com/next-generation-post-processing-in-call-of-duty-advanced-warfare), the same
 // three constants. Idea only, nothing copied.
 
-// Contact shadows (ENG-F16, kke::ContactShadowPass; kke/ContactShadows.h):
+// Contact shadows (ENG-F16, khy::ContactShadowPass; khy/ContactShadows.h):
 // after the frame, a short march towards the sun through its depth from
 // each pixel. Writes how lit it is (r) and its view depth (g, 0 = not
 // marched) for the next frame's lit shaders (lighting_ubo.glsl
-// contactShadowAt). The loop mirrors kke::contactShadowMarch.
+// contactShadowAt). The loop mirrors khy::contactShadowMarch.
 // #include after #version, DEPTH_MS and the extensions.
 layout(local_size_x = 8, local_size_y = 8) in;
 
@@ -96,7 +96,7 @@ void main() {
             break;
         }
     }
-    // kke::contactShadowFade
+    // khy::contactShadowFade
     float keep = dist <= pc.limits.z ? 1.0 : clamp(1.0 - (dist - pc.limits.z) / max(pc.limits.w - pc.limits.z, 0.001), 0.0, 1.0);
     imageStore(contactOut, p, vec4(mix(1.0, lit, keep), -pos.z, 0.0, 0.0));
 }

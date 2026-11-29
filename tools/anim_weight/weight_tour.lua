@@ -1,6 +1,6 @@
 -- weight_tour.lua: the starter player on a fixed walk for task 121's
 -- before/after videos (tools/anim_weight/record.sh copies it next to the
--- starter game's own scripts). Same steps every run (KKE_FIXED_DT=60):
+-- starter game's own scripts). Same steps every run (KHY_FIXED_DT=60):
 --   1. side view, open floor: stand, walk, stop, a quarter turn on the
 --      spot, a run, a reversal while running, stop;
 --   2. the same from behind and above (the turn order: head, chest, hips);
@@ -8,8 +8,8 @@
 --   4. a jump down from the platform (the landing dip);
 --   5. a side view of the braced ledge: he drops past the edge, catches
 --      it, hangs and shimmies both ways (hands and forearms against the
---      corner: KKE_ANIM_STATS logs how far they go into it).
--- KKE_ANIM_STATS=1 makes the player log foot slide and pose pops.
+--      corner: KHY_ANIM_STATS logs how far they go into it).
+-- KHY_ANIM_STATS=1 makes the player log foot slide and pose pops.
 
 local t = 0
 local scene = 0
@@ -44,8 +44,8 @@ local function begin(i)
   camera.hold(s.cam, s.look, { fov = 50, blend = 0 })
 end
 
--- KKE_OPTION_TOUR_SCENE=n plays only scene n (to look at one thing).
-local only = tonumber(kke.option and kke.option("tour_scene") or nil)
+-- KHY_OPTION_TOUR_SCENE=n plays only scene n (to look at one thing).
+local only = tonumber(khy.option and khy.option("tour_scene") or nil)
 
 hook.Add("Init", "weight_tour.start", function() begin(only or 1) end)
 

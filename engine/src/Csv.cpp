@@ -1,8 +1,8 @@
-#include "kke/Csv.h"
+#include "khy/Csv.h"
 
 #include <algorithm>
 
-namespace kke::csv {
+namespace khy::csv {
 
 char detectSeparator(const std::string& text) {
     const size_t eol = text.find('\n');
@@ -86,4 +86,4 @@ size_t columns(const Table& table) {
     return n;
 }
 
-} // namespace kke::csv
+} // namespace khy::csv

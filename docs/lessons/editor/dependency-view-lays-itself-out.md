@@ -7,9 +7,9 @@ status: merged
 date: 2026-11-16
 tasks: [214, 211, 158]
 tags: [editor, dependency graph, puzzle, sugiyama, layout, swimlanes, dsm, kids mode, soft lock]
-what: A kke::dep graph had only a terminal report and Graphviz text, so a maker could not see or fix a soft lock while editing, and a child could not use it at all.
+what: A khy::dep graph had only a terminal report and Graphviz text, so a maker could not see or fix a soft lock while editing, and a child could not use it at all.
 why: "Kees (task 209 vision): a node language for games, always finishable, simple enough for his daughter; the editor shows problems as they are made."
-how: "kke/DepLayout.h is pure and tested: layOut breaks loops with a DFS (back edges turned round), longest-path layers, a waypoint per layer a long edge passes, barycentre sweeps keeping the order with the fewest crossings (sorted by lane first, so swimlanes stay bands), then rows pulled to the neighbours' middle without passing the next node. dsm and timeline come from Report::order. fixesFor reads each Problem's nodes (used-up-twice: item, victim, first users) and offers data-only Fix records; apply rebuilds the Graph (it has no remove). EditorDependenciesUi.cpp re-runs check + layOut on every change (dirty flag), keeps JSON snapshots for undo, and in kids mode asks wouldMakeCycle before adding a hard edge."
+how: "khy/DepLayout.h is pure and tested: layOut breaks loops with a DFS (back edges turned round), longest-path layers, a waypoint per layer a long edge passes, barycentre sweeps keeping the order with the fewest crossings (sorted by lane first, so swimlanes stay bands), then rows pulled to the neighbours' middle without passing the next node. dsm and timeline come from Report::order. fixesFor reads each Problem's nodes (used-up-twice: item, victim, first users) and offers data-only Fix records; apply rebuilds the Graph (it has no remove). EditorDependenciesUi.cpp re-runs check + layOut on every change (dirty flag), keeps JSON snapshots for undo, and in kids mode asks wouldMakeCycle before adding a hard edge."
 purpose: See a game's dependencies laid out, know at once whether it can be finished, and fix a soft lock in one click.
 settings:
   - name: sweeps

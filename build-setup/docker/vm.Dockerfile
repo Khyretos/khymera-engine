@@ -5,11 +5,11 @@
 # OpenSSH client to drive it, and the Android emulator with an x86_64
 # system image (AOSP, no Google apps).
 #
-# Built by hand on soucouyant like the CI image, after kke-ci:1 is there:
-#   docker build -f build-setup/docker/vm.Dockerfile -t git.kreative-kompas.com/khyretos/kke-vm:<n> .
-#   docker push git.kreative-kompas.com/khyretos/kke-vm:<n>
+# Built by hand on soucouyant like the CI image, after khy-ci:1 is there:
+#   docker build -f build-setup/docker/vm.Dockerfile -t git.kreative-kompas.com/khyretos/khy-vm:<n> .
+#   docker push git.kreative-kompas.com/khyretos/khy-vm:<n>
 # Bump <n> on every change to this file and in vm-tests.yml.
-ARG CI_IMAGE=git.kreative-kompas.com/khyretos/kke-ci:1
+ARG CI_IMAGE=git.kreative-kompas.com/khyretos/khy-ci:1
 FROM ${CI_IMAGE}
 
 ARG DEBIAN_FRONTEND=noninteractive

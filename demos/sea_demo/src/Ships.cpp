@@ -1,19 +1,19 @@
 // The ship classes and their art (Ships.h).
 
 #include "Ships.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/RuntimeFolder.h"
 
-#include "kke/Application.h"
-#include "kke/Log.h"
-#include "kke/SceneLoader.h"
-#include "kke/SphereImpostors.h"
+#include "khy/Application.h"
+#include "khy/Log.h"
+#include "khy/SceneLoader.h"
+#include "khy/SphereImpostors.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke_sea {
+namespace khy_sea {
 
 namespace {
 
@@ -42,7 +42,7 @@ const std::vector<ShipClass> kClasses = {
       { "SM_Veh_Boat_Warship_01_Rigging_Pirate" }, 34.0f, 10.0f, 9.0f, 7.0f, 0.55f, 8.5f, false, 7, 2, 8.0f, 11.0f, 1400.0f },
 };
 
-void appendBox(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, const glm::vec3& mn, const glm::vec3& mx, const glm::vec3& color,
+void appendBox(std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx, const glm::vec3& mn, const glm::vec3& mx, const glm::vec3& color,
                float bowTaper = 0.0f) {
     // bowTaper > 0 pinches the +Z end into a bow.
     auto P = [&](float x, float y, float z) {
@@ -60,16 +60,16 @@ void appendBox(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, const gl
         glm::vec3 n = glm::cross(c[q[1]] - c[q[0]], c[q[2]] - c[q[0]]);
         n = glm::length(n) > 1e-9f ? glm::normalize(n) : glm::vec3(0, 1, 0);
         const uint32_t base = static_cast<uint32_t>(v.size());
-        for (int k = 0; k < 4; ++k) v.push_back(kke::Vertex{ c[q[k]], color, n, { 0, 0 } });
+        for (int k = 0; k < 4; ++k) v.push_back(khy::Vertex{ c[q[k]], color, n, { 0, 0 } });
         idx.insert(idx.end(), { base, base + 1, base + 2, base, base + 2, base + 3 });
     }
 }
 
-void bounds(const kke::ModelData& d, const glm::mat4& m, glm::vec3& lo, glm::vec3& hi) {
+void bounds(const khy::ModelData& d, const glm::mat4& m, glm::vec3& lo, glm::vec3& hi) {
     lo = glm::vec3(1e9f);
     hi = glm::vec3(-1e9f);
-    for (const kke::ModelMesh& mesh : d.meshes)
-        for (const kke::ModelVertex& v : mesh.vertices) {
+    for (const khy::ModelMesh& mesh : d.meshes)
+        for (const khy::ModelVertex& v : mesh.vertices) {
             const glm::vec3 p = glm::vec3(m * glm::vec4(v.position, 1.0f));
             lo = glm::min(lo, p);
             hi = glm::max(hi, p);
@@ -80,18 +80,18 @@ void bounds(const kke::ModelData& d, const glm::mat4& m, glm::vec3& lo, glm::vec
 
 const std::vector<ShipClass>& shipClasses() { return kClasses; }
 
-void ShipArtLibrary::load(kke::Application& app, kke::ModelModule* models) {
+void ShipArtLibrary::load(khy::Application& app, khy::ModelModule* models) {
     m_models = models;
     m_art.clear();
     m_art.resize(kClasses.size());
-    auto log = kke::log::get("SeaDemo");
-    const char* base = kke::runtimeBasePath();
+    auto log = khy::log::get("SeaDemo");
+    const char* base = khy::runtimeBasePath();
     std::vector<std::string> searched;
-    const std::string folder = kke::findAssetFolder("assets/synty", { "KKE_ASSETS_DIR", "KKE_SYNTY_DIR" }, base ? base : "", &searched);
+    const std::string folder = khy::findAssetFolder("assets/synty", { "KHY_ASSETS_DIR", "KHY_SYNTY_DIR" }, base ? base : "", &searched);
     if (!folder.empty()) {
-        kke::CatalogScanOptions scan;
+        khy::CatalogScanOptions scan;
         scan.onlyPacks = { kPack };
-        m_catalog = kke::AssetCatalog::scan(folder, scan);
+        m_catalog = khy::AssetCatalog::scan(folder, scan);
     }
     m_packFound = m_models && m_catalog.find(kClasses[0].hull) != nullptr;
     for (size_t i = 0; i < kClasses.size(); ++i) {
@@ -101,7 +101,7 @@ void ShipArtLibrary::load(kke::Application& app, kke::ModelModule* models) {
     size_t loaded = 0;
     for (const ShipArt& a : m_art) loaded += a.loaded ? 1u : 0u;
     if (!m_packFound)
-        m_status = "POLYGON Pirate Pack isn't installed: the ships are built from boxes. Put the extracted pack in assets/synty/ or set KKE_ASSETS_DIR "
+        m_status = "POLYGON Pirate Pack isn't installed: the ships are built from boxes. Put the extracted pack in assets/synty/ or set KHY_ASSETS_DIR "
                    "(README.md \"Ships\").";
     else
         m_status = "Ships from POLYGON Pirate Pack (" + std::to_string(loaded) + " of " + std::to_string(kClasses.size()) + " classes).";
@@ -114,26 +114,26 @@ void ShipArtLibrary::load(kke::Application& app, kke::ModelModule* models) {
 }
 
 void ShipArtLibrary::loadClass(int index, const ShipClass& c) {
-    auto log = kke::log::get("SeaDemo");
+    auto log = khy::log::get("SeaDemo");
     ShipArt& art = m_art[static_cast<size_t>(index)];
     // Load every part raw: the pack mixes units per file only in the
     // loader's eyes (fixUnitMismatch would scale a tiny rigging file up and
     // not its hull); the parts themselves share one origin and one unit.
-    auto loadRaw = [&](const char* name, kke::ModelData& out) {
-        const kke::CatalogAsset* asset = m_catalog.find(name, { kPack });
+    auto loadRaw = [&](const char* name, khy::ModelData& out) {
+        const khy::CatalogAsset* asset = m_catalog.find(name, { kPack });
         if (!asset) return false;
         try {
-            kke::ModelLoadOptions opts = kke::packLoadOptions(m_catalog, *asset);
+            khy::ModelLoadOptions opts = khy::packLoadOptions(m_catalog, *asset);
             opts.fixUnitMismatch = false;
             opts.loadAnimations = false;
-            out = kke::loadModel(asset->path, opts);
+            out = khy::loadModel(asset->path, opts);
         } catch (const std::exception& e) {
             log->warn("{} didn't load ({}): that part is left out", name, e.what());
             return false;
         }
         return !out.meshes.empty();
     };
-    kke::ModelData hull;
+    khy::ModelData hull;
     if (!loadRaw(c.hull, hull)) return;
     glm::vec3 lo, hi;
     bounds(hull, glm::mat4(1.0f), lo, hi);
@@ -150,8 +150,8 @@ void ShipArtLibrary::loadClass(int index, const ShipClass& c) {
     // The rail amidships: the highest hull point near the middle.
     float rail = lo.y, beam = 0.0f;
     const float zMid = (lo.z + hi.z) * 0.5f;
-    for (const kke::ModelMesh& m : hull.meshes)
-        for (const kke::ModelVertex& v : m.vertices) {
+    for (const khy::ModelMesh& m : hull.meshes)
+        for (const khy::ModelVertex& v : m.vertices) {
             const glm::vec3 p = glm::vec3(toShip * glm::vec4(v.position, 1.0f));
             if (std::abs(p.z - zMid) < length * 0.08f) {
                 rail = std::max(rail, p.y);
@@ -162,8 +162,8 @@ void ShipArtLibrary::loadClass(int index, const ShipClass& c) {
     art.railY = rail;
     // The hull's real length: below the deck (the bowsprit is above it).
     float hz0 = 1e9f, hz1 = -1e9f;
-    for (const kke::ModelMesh& m : hull.meshes)
-        for (const kke::ModelVertex& v : m.vertices) {
+    for (const khy::ModelMesh& m : hull.meshes)
+        for (const khy::ModelVertex& v : m.vertices) {
             const glm::vec3 p = glm::vec3(toShip * glm::vec4(v.position, 1.0f));
             if (p.y < art.deckY - 0.3f) {
                 hz0 = std::min(hz0, p.z);
@@ -181,8 +181,8 @@ void ShipArtLibrary::loadClass(int index, const ShipClass& c) {
         // against amidships: how much the sea's mask must narrow to stay inside the hull.
         const float half = (hz1 - hz0) * 0.5f, mid = (hz0 + hz1) * 0.5f;
         float bowBeam = 0.0f, sternBeam = 0.0f;
-        for (const kke::ModelMesh& m : hull.meshes)
-            for (const kke::ModelVertex& v : m.vertices) {
+        for (const khy::ModelMesh& m : hull.meshes)
+            for (const khy::ModelVertex& v : m.vertices) {
                 const glm::vec3 p = glm::vec3(toShip * glm::vec4(v.position, 1.0f));
                 if (p.y < lo.y + (art.deckY - lo.y) * 0.4f || p.y > art.deckY) continue;
                 const float s = (p.z - mid) / std::max(half, 1e-3f);
@@ -197,19 +197,19 @@ void ShipArtLibrary::loadClass(int index, const ShipClass& c) {
         // Its shape for the sea's mask, in ship space.
         std::vector<glm::vec3> pos;
         std::vector<uint32_t> tris;
-        for (const kke::ModelMesh& m : hull.meshes) {
+        for (const khy::ModelMesh& m : hull.meshes) {
             const uint32_t first = static_cast<uint32_t>(pos.size());
-            for (const kke::ModelVertex& v : m.vertices) pos.push_back(glm::vec3(toShip * glm::vec4(v.position, 1.0f)));
+            for (const khy::ModelVertex& v : m.vertices) pos.push_back(glm::vec3(toShip * glm::vec4(v.position, 1.0f)));
             for (uint32_t i : m.indices) tris.push_back(first + i);
         }
-        art.hullShape = kke::HullShape::fromTriangles(pos, tris, art.railY);
+        art.hullShape = khy::HullShape::fromTriangles(pos, tris, art.railY);
     }
     // The hull as made, for dents.
-    for (const kke::ModelMesh& m : hull.meshes) {
+    for (const khy::ModelMesh& m : hull.meshes) {
         std::vector<glm::vec3> pos, nrm;
         pos.reserve(m.vertices.size());
         nrm.reserve(m.vertices.size());
-        for (const kke::ModelVertex& v : m.vertices) {
+        for (const khy::ModelVertex& v : m.vertices) {
             pos.push_back(v.position);
             nrm.push_back(v.normal);
         }
@@ -217,7 +217,7 @@ void ShipArtLibrary::loadClass(int index, const ShipClass& c) {
         art.hullNormals.push_back(std::move(nrm));
         art.hullIndices.push_back(m.indices);
     }
-    auto addPart = [&](kke::ModelData&& d, ShipArt::Role role, const char* name) {
+    auto addPart = [&](khy::ModelData&& d, ShipArt::Role role, const char* name) {
         ShipArt::Part p;
         p.role = role;
         bounds(d, toShip, p.lo, p.hi);
@@ -228,13 +228,13 @@ void ShipArtLibrary::loadClass(int index, const ShipClass& c) {
     };
     addPart(std::move(hull), ShipArt::Role::Hull, c.hull);
     for (const char* name : c.masts) {
-        kke::ModelData d;
+        khy::ModelData d;
         if (!loadRaw(name, d)) continue;
         // The mast stands where its top is (the yards and booms make the
         // bounds lopsided).
         glm::vec3 top(0.0f, -1e9f, 0.0f), mlo, mhi;
-        for (const kke::ModelMesh& m : d.meshes)
-            for (const kke::ModelVertex& v : m.vertices) {
+        for (const khy::ModelMesh& m : d.meshes)
+            for (const khy::ModelVertex& v : m.vertices) {
                 const glm::vec3 p = glm::vec3(toShip * glm::vec4(v.position, 1.0f));
                 if (p.y > top.y) top = p;
             }
@@ -248,7 +248,7 @@ void ShipArtLibrary::loadClass(int index, const ShipClass& c) {
         art.parts.back().mast = static_cast<int>(art.masts.size()) - 1;
     }
     for (const char* name : c.sails) {
-        kke::ModelData d;
+        khy::ModelData d;
         if (!loadRaw(name, d)) continue;
         addPart(std::move(d), ShipArt::Role::Sail, name);
         ShipArt::Part& p = art.parts.back();
@@ -263,7 +263,7 @@ void ShipArtLibrary::loadClass(int index, const ShipClass& c) {
         }
     }
     for (const char* name : c.rigging) {
-        kke::ModelData d;
+        khy::ModelData d;
         if (loadRaw(name, d)) addPart(std::move(d), ShipArt::Role::Rigging, name);
     }
     // Guns: evenly along the middle 60% of the hull, a little under the
@@ -287,7 +287,7 @@ void ShipArtLibrary::loadClass(int index, const ShipClass& c) {
               art.masts.size(), art.parts.size(), scale);
 }
 
-void ShipArtLibrary::buildBoxes(kke::Application& app, int index, const ShipClass& c) {
+void ShipArtLibrary::buildBoxes(khy::Application& app, int index, const ShipClass& c) {
     ShipArt& art = m_art[static_cast<size_t>(index)];
     const float L = c.length, B = c.beam, H = c.height;
     art.deckY = H * 0.62f;
@@ -297,7 +297,7 @@ void ShipArtLibrary::buildBoxes(kke::Application& app, int index, const ShipClas
     art.bowTaper = 0.85f; // appendBox's bowTaper 0.8 pinches the bow; the stern is square
     art.sternTaper = 0.0f;
     {
-        std::vector<kke::Vertex> v;
+        std::vector<khy::Vertex> v;
         std::vector<uint32_t> idx;
         const glm::vec3 hullColor(0.42f, 0.27f, 0.16f), deckColor(0.72f, 0.58f, 0.38f), stripe(0.12f, 0.1f, 0.09f);
         appendBox(v, idx, { -B * 0.5f, 0.0f, -L * 0.5f }, { B * 0.5f, art.deckY, L * 0.42f }, hullColor, 0.8f);
@@ -306,9 +306,9 @@ void ShipArtLibrary::buildBoxes(kke::Application& app, int index, const ShipClas
         if (!c.oars) appendBox(v, idx, { -B * 0.45f, art.deckY, -L * 0.5f }, { B * 0.45f, art.deckY + H * 0.25f, -L * 0.32f }, hullColor);
         std::vector<glm::vec3> pos;
         pos.reserve(v.size());
-        for (const kke::Vertex& p : v) pos.push_back(p.position);
-        art.hullShape = kke::HullShape::fromTriangles(pos, idx, art.railY);
-        art.boxHull = std::make_unique<kke::DynamicMeshRenderer>(app);
+        for (const khy::Vertex& p : v) pos.push_back(p.position);
+        art.hullShape = khy::HullShape::fromTriangles(pos, idx, art.railY);
+        art.boxHull = std::make_unique<khy::DynamicMeshRenderer>(app);
         art.boxHull->upload(v, idx);
     }
     art.masts.clear();
@@ -323,18 +323,18 @@ void ShipArtLibrary::buildBoxes(kke::Application& app, int index, const ShipClas
             mast.halfWidth = B * 0.9f;
             art.masts.push_back(mast);
         }
-        std::vector<kke::Vertex> v;
+        std::vector<khy::Vertex> v;
         std::vector<uint32_t> idx;
         appendBox(v, idx, { -0.18f, 0.0f, -0.18f }, { 0.18f, 1.0f, 0.18f }, { 0.33f, 0.22f, 0.13f }); // unit-height mast
         appendBox(v, idx, { -0.5f, 0.92f, -0.08f }, { 0.5f, 0.95f, 0.08f }, { 0.33f, 0.22f, 0.13f });  // top yard
         appendBox(v, idx, { -0.6f, 0.55f, -0.08f }, { 0.6f, 0.58f, 0.08f }, { 0.33f, 0.22f, 0.13f });  // lower yard
-        art.boxMast = std::make_unique<kke::DynamicMeshRenderer>(app);
+        art.boxMast = std::make_unique<khy::DynamicMeshRenderer>(app);
         art.boxMast->upload(v, idx);
         v.clear();
         idx.clear();
         appendBox(v, idx, { -0.48f, 0.6f, -0.03f }, { 0.48f, 0.9f, 0.03f }, { 0.93f, 0.9f, 0.82f });
         appendBox(v, idx, { -0.58f, 0.2f, -0.03f }, { 0.58f, 0.53f, 0.03f }, { 0.93f, 0.9f, 0.82f });
-        art.boxSail = std::make_unique<kke::DynamicMeshRenderer>(app);
+        art.boxSail = std::make_unique<khy::DynamicMeshRenderer>(app);
         art.boxSail->upload(v, idx);
     }
     for (int deck = 0; deck < c.gunDecks; ++deck)
@@ -344,17 +344,17 @@ void ShipArtLibrary::buildBoxes(kke::Application& app, int index, const ShipClas
         }
 }
 
-kke::ModelModule::ModelId ShipArtLibrary::prop(const std::string& asset) {
+khy::ModelModule::ModelId ShipArtLibrary::prop(const std::string& asset) {
     if (!m_packFound || !m_models) return 0;
-    const kke::CatalogAsset* a = m_catalog.find(asset, { kPack });
+    const khy::CatalogAsset* a = m_catalog.find(asset, { kPack });
     if (!a) return 0;
-    kke::ModelData d;
+    khy::ModelData d;
     try {
-        kke::ModelLoadOptions opts = kke::packLoadOptions(m_catalog, *a);
+        khy::ModelLoadOptions opts = khy::packLoadOptions(m_catalog, *a);
         opts.loadAnimations = false;
-        d = kke::loadModel(a->path, opts);
+        d = khy::loadModel(a->path, opts);
     } catch (const std::exception& e) {
-        kke::log::get("SeaDemo")->warn("{} didn't load ({}): left out", asset, e.what());
+        khy::log::get("SeaDemo")->warn("{} didn't load ({}): left out", asset, e.what());
         return 0;
     }
     glm::vec3 lo, hi;
@@ -362,7 +362,7 @@ kke::ModelModule::ModelId ShipArtLibrary::prop(const std::string& asset) {
     const glm::vec3 size = hi - lo;
     // Same rule as the ships: a file that came out a hundredth of its size.
     const float scale = std::max({ size.x, size.y, size.z }) < 0.6f && asset.find("CannonBall") == std::string::npos ? 100.0f : 1.0f;
-    const kke::ModelModule::ModelId id = m_models->add(std::move(d), "sea:" + asset);
+    const khy::ModelModule::ModelId id = m_models->add(std::move(d), "sea:" + asset);
     if (id) {
         m_propScales.push_back({ id, scale });
         m_used.push_back(asset);
@@ -370,10 +370,10 @@ kke::ModelModule::ModelId ShipArtLibrary::prop(const std::string& asset) {
     return id;
 }
 
-float ShipArtLibrary::propScale(kke::ModelModule::ModelId id) const {
+float ShipArtLibrary::propScale(khy::ModelModule::ModelId id) const {
     for (const auto& p : m_propScales)
         if (p.first == id) return p.second;
     return 1.0f;
 }
 
-} // namespace kke_sea
+} // namespace khy_sea

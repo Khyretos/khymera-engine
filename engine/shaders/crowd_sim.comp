@@ -1,5 +1,5 @@
 #version 450
-// Big crowds (kke::BigCrowdModule): the stress plane's people, moved on the
+// Big crowds (khy::BigCrowdModule): the stress plane's people, moved on the
 // GPU. Each walks to a goal, may stop there a while (talks, dances, cheers),
 // then picks another; with collision on they keep their distance, finding
 // their neighbours in a grid (each cell holds a few people):

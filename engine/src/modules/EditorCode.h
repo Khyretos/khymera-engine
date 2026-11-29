@@ -2,7 +2,7 @@
 
 // What the Problems panel (EditorShellUi.cpp) needs from the Code tab (EditorCodeUi.cpp).
 
-#include "kke/Diagnostic.h"
+#include "khy/Diagnostic.h"
 
 #include <cstdint>
 #include <functional>
@@ -10,7 +10,7 @@
 #include <vector>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 struct CodeState;
 
@@ -38,9 +38,9 @@ bool codeServerSettled(const CodeState& c, std::string* busy = nullptr);
 // The Code view's ground: darker than the panels in a dark look (the page and the text box share it).
 uint32_t codeBackground();
 
-// Test and screenshot steps for KKE_EDITOR_RUN ("code.type=phys", see docs/EDITOR.md "Code tab"): open=<file>,
+// Test and screenshot steps for KHY_EDITOR_RUN ("code.type=phys", see docs/EDITOR.md "Code tab"): open=<file>,
 // type=<text> (\n newline, \t tab, \c comma), goto=<line>[:<col>], edit=0|1, hover=<line>:<col> (holds the tooltip
 // there), complete (what Ctrl+Space does), save. False for an unknown step.
 bool codeRun(CodeState& c, const std::string& step, const std::string& arg, const std::function<bool(const std::string&)>& open);
 
-} // namespace kke
+} // namespace khy

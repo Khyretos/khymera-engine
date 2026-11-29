@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- The engine's charged strike (kke/ChargedStrike.h, Kees 2026-11-28): hold a button to charge, let go to strike.
+--- The engine's charged strike (khy/ChargedStrike.h, Kees 2026-11-28): hold a button to charge, let go to strike.
 --- The longer it is held (up to max_s) the further the arm or tool winds back (windBack, for player.windup) and the
 --- harder the hit: force and radius grow from their min to their max. Letting go inside the sweet spot (a band near
 --- the top of the charge, until sweet_over_s past full) multiplies the damage by sweet_bonus. Shared by Chaos

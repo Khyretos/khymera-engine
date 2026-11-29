@@ -1,12 +1,12 @@
-// Credit: see kke/RoomAcoustics.h.
-#include "kke/RoomAcoustics.h"
+// Credit: see khy/RoomAcoustics.h.
+#include "khy/RoomAcoustics.h"
 
 #include <glm/gtc/constants.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 std::vector<glm::vec3> fibonacciSphere(int count) {
     std::vector<glm::vec3> dirs;
@@ -346,4 +346,4 @@ void Reverb::process(const float* in, float* out, int frames) {
     }
 }
 
-} // namespace kke
+} // namespace khy

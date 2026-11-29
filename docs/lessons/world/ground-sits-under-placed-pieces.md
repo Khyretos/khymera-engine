@@ -9,7 +9,7 @@ tasks: [162, 162b]
 tags: [ground, z-fighting, depth, tiles, kit, town, flicker]
 what: "In the world builder's town the grass plane and the road and pavement tiles were at the same height; seen from above the whole block was striped with crawling triangles."
 why: "Two surfaces at the same depth draw in either order per pixel (z-fighting). Kees, 2026-11-15: \"one should always place the plane something like 0.01 unit below it so that this clipping does not happen.\""
-how: "The ground's top goes a gap under the pieces; the gap grows with the distance it is seen from (depth is coarser far away). C++ kke::groundGap / groundTop (kke/Ground.h), Lua physics.ground{top, viewDistance}. An invisible floor at the tiles' height keeps the walking height."
+how: "The ground's top goes a gap under the pieces; the gap grows with the distance it is seen from (depth is coarser far away). C++ khy::groundGap / groundTop (khy/Ground.h), Lua physics.ground{top, viewDistance}. An invisible floor at the tiles' height keeps the walking height."
 purpose: "Every base plane under kit pieces - grass under a town, a floor under floor tiles, a lot under paving, terrain under roads, water under a dock."
 settings:
   - name: kGroundGap
@@ -38,7 +38,7 @@ fill their lot.)
 
 ## The fix
 
-- `kke/Ground.h`: `kGroundGap` (0.02 m) and `groundGap(viewDistance,
+- `khy/Ground.h`: `kGroundGap` (0.02 m) and `groundGap(viewDistance,
   nearPlane)`, which grows the gap with the square of the distance (one
   depth step of a float depth buffer is about d^2 / near x 2^-24) and keeps
   eight steps of margin.
@@ -48,13 +48,13 @@ fill their lot.)
   `viewDistance` = 1.8 x the block's width (about 0.06 m below); you walk on
   an invisible box at the tiles' height. The dungeon's floor tiles already
   sit on an invisible ground (no fight), and the city (task 156) can use
-  `kke::groundTop` for its lots.
+  `khy::groundTop` for its lots.
 
 ## How to check it
 
-`./kke_tests --gtest_filter='Ground.*'` (the gap stays at least four depth
-steps at every distance and near plane). Then `KKE_OPTION_SCENE=town
-KKE_OPTION_SEED=7 KKE_OPTION_WALK=0 ./wfc_demo`: from above, no stripes on
+`./khy_tests --gtest_filter='Ground.*'` (the gap stays at least four depth
+steps at every distance and near plane). Then `KHY_OPTION_SCENE=town
+KHY_OPTION_SEED=7 KHY_OPTION_WALK=0 ./wfc_demo`: from above, no stripes on
 the tiles, also while the camera moves.
 
 ## Lesson

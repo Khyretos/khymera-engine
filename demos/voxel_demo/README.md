@@ -49,8 +49,8 @@ layers and colours (Regenerate keeps your digs), and Copy as Lua.
 ## Run it
 
 ```bash
-./kke demo voxel
-KKE_OPTION_STATION=compare ./kke demo voxel
+./khy demo voxel
+KHY_OPTION_STATION=compare ./khy demo voxel
 ```
 
 Options (developer builds): `TOUR=1` (a camera tour with digs, mesher swaps

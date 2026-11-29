@@ -1,12 +1,12 @@
 // Learned from, written anew (nothing copied):
 // - Perlin 2002, "Improving Noise" (SIGGRAPH 2002): the improved fade curve and gradient noise.
 // - Worley 1996, "A Cellular Texture Basis Function" (SIGGRAPH 1996): cell (Worley) noise.
-#include "kke/Terrain.h"
+#include "khy/Terrain.h"
 #include "AssetImage.h"
-#include "kke/Isolation.h"
+#include "khy/Isolation.h"
 
-#include "kke/Index.h"
-#include "kke/RigidWorld.h"
+#include "khy/Index.h"
+#include "khy/RigidWorld.h"
 
 #include <stb_image.h>
 
@@ -23,7 +23,7 @@
 #include <numeric>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -238,7 +238,7 @@ constexpr char kTerrainMagic[8] = { 'K', 'K', 'T', 'E', 'R', 'R', 'N', '2' };
 } // namespace
 
 bool Terrain::save(const std::filesystem::path& file, std::string* error) const {
-    kke::isolation::ofstream f(file, std::ios::binary);
+    khy::isolation::ofstream f(file, std::ios::binary);
     if (!f) {
         if (error) *error = "can't write " + file.string();
         return false;
@@ -1243,4 +1243,4 @@ void TerrainChunks::built(size_t i, int step) {
     m_chunks[i].dirty = false;
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,4 +1,4 @@
-// Inline ray queries through a kke::RayScene and how a hit looks (ENG-F02):
+// Inline ray queries through a khy::RayScene and how a hit looks (ENG-F02):
 // shared by reflections (engine/shaders/reflect.glsl) and refraction
 // (engine/shaders/translucent_refract.glsl). #define RAY_SET, RAY_TLAS,
 // RAY_MATERIALS and RAY_PARAMS (and RAY_BUDGET for a ray count) first.
@@ -6,7 +6,7 @@
 #extension GL_EXT_buffer_reference : require
 #extension GL_EXT_buffer_reference_uvec2 : require
 layout(set = RAY_SET, binding = RAY_TLAS) uniform accelerationStructureEXT standIns;
-// kke::RayMaterial, per instance (its custom index).
+// khy::RayMaterial, per instance (its custom index).
 struct RayMaterial {
     vec4 color;        // linear albedo
     uvec2 vertices;    // address, (0, 0): a stand-in with no vertex data

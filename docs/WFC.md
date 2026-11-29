@@ -6,9 +6,9 @@ the rules for which side fits which, or a small map drawn by hand to copy
 the look of, and it makes as many different dungeons, town blocks, rooms or
 patterns as you have seeds. The same seed always makes the same one.
 
-**Worked examples:** the world algorithms showcase (`./kke demo worlds`, [demos/worlds_demo](../demos/worlds_demo/README.md)): `demos/worlds_demo/scripts/` scene_06_wfc_tiled.lua (pieces with sides, 2D, hex, 3D) and scene_07_wfc_sample.lua (the overlapping model).
+**Worked examples:** the world algorithms showcase (`./khy demo worlds`, [demos/worlds_demo](../demos/worlds_demo/README.md)): `demos/worlds_demo/scripts/` scene_06_wfc_tiled.lua (pieces with sides, 2D, hex, 3D) and scene_07_wfc_sample.lua (the overlapping model).
 
-It is part of the engine (task 162): `kke/Wfc.h` and `kke/WfcModels.h` in
+It is part of the engine (task 162): `khy/Wfc.h` and `khy/WfcModels.h` in
 C++, `wfc.*` in Lua ([the API](api/lua/wfc.yaml)), a view in the editor,
 and the world builder demo ([demos/wfc_demo](../demos/wfc_demo/README.md)).
 
@@ -35,7 +35,7 @@ removal goes on a trail, so undoing a choice puts back exactly what it took.
 
 ## Two ways to make the rules
 
-**The simple tiled model** (`kke::wfc::TileSet`, Lua `tiles = {...}`):
+**The simple tiled model** (`khy::wfc::TileSet`, Lua `tiles = {...}`):
 pieces with named sides. Sides go round the piece (square: +x, +y, -x, -y;
 hex: the six neighbours from +q round; cube: +x, +z, -x, -z, then top and
 bottom). Two sides fit when one reads like the other backwards (`"ab"` fits
@@ -55,7 +55,7 @@ The copies share the piece's weight. In rules, `corner@1` names one copy
 Rules beyond the sides: `allow`, `ban`, and `turned` (allowed for every
 turn of both, like Gumin's neighbour lists).
 
-**The overlapping model** (`kke::wfc::OverlapModel`, Lua `sample = {...}`):
+**The overlapping model** (`khy::wfc::OverlapModel`, Lua `sample = {...}`):
 draw a small example (rows of characters or a picture), and every N x N
 patch of it becomes a pattern; the output only uses those patterns, overlapping
 where they agree. It copies the look of the example (rooms, caves, walls)
@@ -87,8 +87,8 @@ true` or `{x = true}`); a mask leaves cells out (C++ `Topology::setMask`).
 
 WFC can take from microseconds to seconds. Two ways to keep the frame:
 
-- **On a worker**: `wfc.start(spec, done)` in Lua, `kke::wfc::solve(problem)`
-  in a `kke::BackgroundJobs` job in C++. The result arrives on a later frame.
+- **On a worker**: `wfc.start(spec, done)` in Lua, `khy::wfc::solve(problem)`
+  in a `khy::BackgroundJobs` job in C++. The result arrives on a later frame.
 - **A bit every frame**: `Solver::runFor(ms)` steps for at most that long
   (the editor's view does this).
 
@@ -104,7 +104,7 @@ seeds each with the world builder's `BENCH=200` option:
 | town block (one road network, 1 to 3 parks) | 8 x 8 | 0.18 ms | 0.22 ms | 0.24 ms | 0 |
 | a room's clutter (32 pieces, 2 to 12 cells a side, 1000 rooms) | | 0.14 ms a room | | | |
 
-None failed. Run `KKE_OPTION_BENCH=200 ./kke demo wfc` for your own
+None failed. Run `KHY_OPTION_BENCH=200 ./khy demo wfc` for your own
 machine's numbers (the log lines start with `wfc bench:`).
 
 ## Watching it fill
@@ -132,8 +132,8 @@ game.
 ## From C++
 
 ```cpp
-#include "kke/WfcModels.h"
-using namespace kke::wfc;
+#include "khy/WfcModels.h"
+using namespace khy::wfc;
 
 TileSet kit(Grid::Square);
 kit.add({ "rock", 3.0, Symmetry::X, { "w" } });
@@ -149,7 +149,7 @@ if (solver.run() == Status::Done)
 
 Rules without sides (a room's clutter: which object may stand next to
 which): make `Rules(tiles, grid.dirCount())` and call `allow(a, dir, b)`
-yourself, with `setWeight` per tile. `kke/WfcRecipe.h` holds a whole
+yourself, with `setWeight` per tile. `khy/WfcRecipe.h` holds a whole
 problem as data (what Lua reads and the editor edits).
 
 ## Sources

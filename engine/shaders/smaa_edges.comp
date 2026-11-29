@@ -1,5 +1,5 @@
 #version 450
-// Credit: see kke/Smaa.h.
+// Credit: see khy/Smaa.h.
 #extension GL_GOOGLE_include_directive : require
 // Anti-aliasing, the edges step (engine/shaders/smaa.glsl).
 #define STEP_EDGES

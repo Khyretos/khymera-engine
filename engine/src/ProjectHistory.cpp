@@ -1,9 +1,9 @@
-#include "kke/Isolation.h"
-#include "kke/ProjectHistory.h"
+#include "khy/Isolation.h"
+#include "khy/ProjectHistory.h"
 
-#include "kke/AssetIds.h"
-#include "kke/Hash.h"
-#include "kke/ProjectRegistry.h"
+#include "khy/AssetIds.h"
+#include "khy/Hash.h"
+#include "khy/ProjectRegistry.h"
 
 #include <nlohmann/json.hpp>
 
@@ -18,7 +18,7 @@
 namespace fs = std::filesystem;
 using json = nlohmann::json;
 
-namespace kke::project {
+namespace khy::project {
 
 namespace {
 
@@ -35,15 +35,15 @@ bool readAll(const fs::path& p, std::string& out) {
 
 bool writeAtomic(const fs::path& p, const std::string& text) {
     std::error_code ec;
-    kke::isolation::makeFolders(p.parent_path(), ec);
+    khy::isolation::makeFolders(p.parent_path(), ec);
     fs::path tmp = p;
     tmp += ".tmp";
     {
-        kke::isolation::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+        khy::isolation::ofstream out(tmp, std::ios::binary | std::ios::trunc);
         out << text;
         if (!out) return false;
     }
-    kke::isolation::rename(tmp, p, ec);
+    khy::isolation::rename(tmp, p, ec);
     if (ec) {
         fs::remove(tmp, ec);
         return false;
@@ -63,8 +63,8 @@ bool safeRelative(const std::string& rel) {
     return rel.find("..") == std::string::npos;
 }
 
-fs::path objectFile(const fs::path& dir, const std::string& hash) { return kkeDir(dir) / "snapshots" / "objects" / hash.substr(0, 2) / hash; }
-fs::path indexFile(const fs::path& dir) { return kkeDir(dir) / "snapshots" / "index.jsonl"; }
+fs::path objectFile(const fs::path& dir, const std::string& hash) { return khyDir(dir) / "snapshots" / "objects" / hash.substr(0, 2) / hash; }
+fs::path indexFile(const fs::path& dir) { return khyDir(dir) / "snapshots" / "index.jsonl"; }
 
 std::string compactId(const std::string& iso) { // 2026-11-25T00:12:03Z -> 20261125T001203Z
     std::string out;
@@ -82,12 +82,12 @@ bool logEvent(const fs::path& projectDir, const std::string& event, const json& 
     line["event"] = event;
     if (fields.is_object())
         for (const auto& [k, v] : fields.items()) line[k] = v;
-    const fs::path file = kkeDir(projectDir) / "history.jsonl";
+    const fs::path file = khyDir(projectDir) / "history.jsonl";
     std::error_code ec;
     if (fs::exists(file, ec) && fs::file_size(file, ec) > kRotateAt) { // one old file is kept
-        kke::isolation::rename(file, kkeDir(projectDir) / "history.1.jsonl", ec);
+        khy::isolation::rename(file, khyDir(projectDir) / "history.1.jsonl", ec);
     }
-    kke::isolation::ofstream out(file, std::ios::binary | std::ios::app);
+    khy::isolation::ofstream out(file, std::ios::binary | std::ios::app);
     if (!out) return false;
     out << line.dump() << "\n";
     return bool(out);
@@ -95,7 +95,7 @@ bool logEvent(const fs::path& projectDir, const std::string& event, const json& 
 
 std::vector<json> readHistory(const fs::path& projectDir, size_t count) {
     std::vector<json> all;
-    std::ifstream in(kkeDir(projectDir) / "history.jsonl", std::ios::binary);
+    std::ifstream in(khyDir(projectDir) / "history.jsonl", std::ios::binary);
     std::string line;
     while (std::getline(in, line)) {
         json j = json::parse(line, nullptr, false);
@@ -173,7 +173,7 @@ bool keep(const fs::path& dir, const std::string& relative, const std::string& w
     j["hash"] = hash;
     j["size"] = text.size();
     j["why"] = why;
-    kke::isolation::ofstream out(indexFile(dir), std::ios::binary | std::ios::app);
+    khy::isolation::ofstream out(indexFile(dir), std::ios::binary | std::ios::app);
     if (!out) return false;
     out << j.dump() << "\n";
     return bool(out);
@@ -323,13 +323,13 @@ std::string takePoint(const fs::path& dir, const std::string& label) {
     }
     const std::string now = nowIso();
     std::string id = compactId(now);
-    for (int n = 2; fs::exists(kkeDir(dir) / "snapshots" / "points" / (id + ".json"), ec); ++n) id = compactId(now) + "-" + std::to_string(n);
+    for (int n = 2; fs::exists(khyDir(dir) / "snapshots" / "points" / (id + ".json"), ec); ++n) id = compactId(now) + "-" + std::to_string(n);
     json j;
     j["id"] = id;
     j["time"] = now;
     j["label"] = label;
     j["files"] = files;
-    if (!writeAtomic(kkeDir(dir) / "snapshots" / "points" / (id + ".json"), j.dump(1) + "\n")) return {};
+    if (!writeAtomic(khyDir(dir) / "snapshots" / "points" / (id + ".json"), j.dump(1) + "\n")) return {};
     logEvent(dir, "point.taken", { { "id", id }, { "label", label }, { "files", files.size() } });
     return id;
 }
@@ -337,7 +337,7 @@ std::string takePoint(const fs::path& dir, const std::string& label) {
 std::vector<Point> points(const fs::path& dir) {
     std::vector<Point> out;
     std::error_code ec;
-    for (const auto& e : fs::directory_iterator(kkeDir(dir) / "snapshots" / "points", ec)) {
+    for (const auto& e : fs::directory_iterator(khyDir(dir) / "snapshots" / "points", ec)) {
         std::ifstream in(e.path(), std::ios::binary);
         const json j = json::parse(in, nullptr, false);
         if (!j.is_object() || !j.contains("files") || !j["files"].is_object()) continue;
@@ -358,10 +358,10 @@ bool loadPoint(const fs::path& dir, const std::string& id, json& out, std::strin
         if (error) *error = "not a point id: " + id;
         return false;
     }
-    std::ifstream in(kkeDir(dir) / "snapshots" / "points" / (id + ".json"), std::ios::binary);
+    std::ifstream in(khyDir(dir) / "snapshots" / "points" / (id + ".json"), std::ios::binary);
     out = json::parse(in, nullptr, false);
     if (!out.is_object() || !out.contains("files") || !out["files"].is_object()) {
-        if (error) *error = "no point " + id + " (kke history points lists them)";
+        if (error) *error = "no point " + id + " (khy history points lists them)";
         return false;
     }
     return true;
@@ -416,4 +416,4 @@ int restorePoint(const fs::path& dir, const std::string& pointId, std::string* e
 
 } // namespace snapshots
 
-} // namespace kke::project
+} // namespace khy::project

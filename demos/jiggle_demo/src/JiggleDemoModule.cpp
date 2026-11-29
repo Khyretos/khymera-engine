@@ -1,20 +1,20 @@
 #include "JiggleDemoModule.h"
-#include "kke/Parse.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/Parse.h"
+#include "khy/RuntimeFolder.h"
 
-#include "kke/AnimRig.h"
-#include "kke/Application.h"
-#include "kke/Text.h"
-#include "kke/AssetCatalog.h"
-#include "kke/AutoRig.h"
-#include "kke/Log.h"
-#include "kke/Profiler.h"
-#include "kke/SceneLoader.h"
-#include "kke/DemoControls.h"
-#include "kke/modules/DemoControlsModule.h"
-#include "kke/modules/DemoPanelModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/OrbitCameraModule.h"
+#include "khy/AnimRig.h"
+#include "khy/Application.h"
+#include "khy/Text.h"
+#include "khy/AssetCatalog.h"
+#include "khy/AutoRig.h"
+#include "khy/Log.h"
+#include "khy/Profiler.h"
+#include "khy/SceneLoader.h"
+#include "khy/DemoControls.h"
+#include "khy/modules/DemoControlsModule.h"
+#include "khy/modules/DemoPanelModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/OrbitCameraModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -26,7 +26,7 @@
 #include <filesystem>
 #include <typeindex>
 
-namespace kke_jiggle {
+namespace khy_jiggle {
 
 namespace {
 
@@ -57,7 +57,7 @@ const Fruit kFruit[] = {
 const glm::vec3 kBallColors[] = { { 0.98f, 0.8f, 0.1f }, { 0.15f, 0.55f, 0.95f }, { 0.2f, 0.8f, 0.35f },
                                   { 0.95f, 0.45f, 0.1f }, { 0.75f, 0.3f, 0.9f },  { 0.95f, 0.95f, 0.95f } };
 
-// Her hair: "Bald", then kke::hairstyleOnHead names (docs/HAIR.md).
+// Her hair: "Bald", then khy::hairstyleOnHead names (docs/HAIR.md).
 const char* const kHairStyles[] = { "Bald", "box braids", "afro", "puff", "high-top fade", "twist-out", "bantu knots", "cornrows", "locs",
                                     "two-strand twists", "straight", "long", "wavy", "curly", "short" };
 constexpr int kHairStyleCount = static_cast<int>(sizeof(kHairStyles) / sizeof(kHairStyles[0]));
@@ -78,8 +78,8 @@ float rand01(uint32_t& s) {
 }
 
 // A flat disc (the plate) or square (the floor) facing up.
-void flatShape(kke::DynamicMeshRenderer& r, float y, float radius, int sides, const glm::vec3& color) {
-    std::vector<kke::Vertex> v;
+void flatShape(khy::DynamicMeshRenderer& r, float y, float radius, int sides, const glm::vec3& color) {
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     v.push_back({ glm::vec3(0, y, 0), color, glm::vec3(0, 1, 0), glm::vec2(0) });
     for (int i = 0; i < sides; ++i) {
@@ -95,11 +95,11 @@ void flatShape(kke::DynamicMeshRenderer& r, float y, float radius, int sides, co
 // The body: our own Vitruvian woman, assets/bodies/vitruvian_voluptuous.glb
 // (CC0, built by tools/vitruvian/build_body.py), a full figure so the
 // soft-tissue motion is easy to see. She brings Vitruvian's own skeleton and
-// skin weights; a body file without them (KKE_JIGGLE_BODY=<file>) is rigged
+// skin weights; a body file without them (KHY_JIGGLE_BODY=<file>) is rigged
 // at load.
 std::string findBodyFile(const char* executableDir) {
-    if (const char* e = std::getenv("KKE_JIGGLE_BODY"); e && *e) return e;
-    const std::string dir = kke::findAssetFolder("assets/bodies", { "KKE_BODIES_DIR" }, executableDir ? executableDir : "");
+    if (const char* e = std::getenv("KHY_JIGGLE_BODY"); e && *e) return e;
+    const std::string dir = khy::findAssetFolder("assets/bodies", { "KHY_BODIES_DIR" }, executableDir ? executableDir : "");
     if (dir.empty()) return {};
     const std::filesystem::path file = std::filesystem::path(dir) / "vitruvian_voluptuous.glb";
     std::error_code ec;
@@ -109,8 +109,8 @@ std::string findBodyFile(const char* executableDir) {
 // Character Creator's eye occlusion, tear lines and eyelashes are thin
 // see-through shells drawn with opacity maps; drawn opaque they'd cover the
 // eyes in grey, so they go.
-void dropSeeThroughShells(kke::ModelData& m) {
-    auto seeThrough = [&](const kke::ModelMesh& mesh) {
+void dropSeeThroughShells(khy::ModelData& m) {
+    auto seeThrough = [&](const khy::ModelMesh& mesh) {
         if (mesh.material >= m.materials.size()) return false;
         const std::string& n = m.materials[mesh.material].name;
         return n.find("Occlusion") != std::string::npos || n.find("Tearline") != std::string::npos ||
@@ -126,21 +126,21 @@ void dropSeeThroughShells(kke::ModelData& m) {
 
 // The head as a sphere, fitted (least squares) to the head's skin above
 // the brows, and the scalp's triangles for the painted cap.
-void JiggleDemoModule::findHead(const kke::ModelData& body) {
+void JiggleDemoModule::findHead(const khy::ModelData& body) {
     m_head = HeadShape{};
-    const kke::ModelMesh* head = nullptr;
-    for (const kke::ModelMesh& mesh : body.meshes)
+    const khy::ModelMesh* head = nullptr;
+    for (const khy::ModelMesh& mesh : body.meshes)
         if (mesh.material < body.materials.size() && body.materials[mesh.material].name.find("Skin_Head") != std::string::npos) head = &mesh;
     // A one-piece skin (our Vitruvian body: a single "Skin" material): the head
     // is the part of it that stands above the chin, a head's height under the crown.
-    kke::ModelMesh cut;
+    khy::ModelMesh cut;
     if (!head) {
-        const kke::ModelMesh* skin = nullptr;
-        for (const kke::ModelMesh& mesh : body.meshes)
+        const khy::ModelMesh* skin = nullptr;
+        for (const khy::ModelMesh& mesh : body.meshes)
             if (mesh.material < body.materials.size() && body.materials[mesh.material].name == "Skin") skin = &mesh;
         if (skin && !skin->vertices.empty()) {
             float crown = -1e9f;
-            for (const kke::ModelVertex& v : skin->vertices) crown = std::max(crown, v.position.y);
+            for (const khy::ModelVertex& v : skin->vertices) crown = std::max(crown, v.position.y);
             std::vector<uint32_t> remap(skin->vertices.size(), ~0u);
             for (size_t t = 0; t + 2 < skin->indices.size(); t += 3) {
                 const uint32_t tri[3] = { skin->indices[t], skin->indices[t + 1], skin->indices[t + 2] };
@@ -158,11 +158,11 @@ void JiggleDemoModule::findHead(const kke::ModelData& body) {
     }
     if (!head || head->vertices.empty()) return;
     float top = -1e9f;
-    for (const kke::ModelVertex& v : head->vertices) top = std::max(top, v.position.y);
+    for (const khy::ModelVertex& v : head->vertices) top = std::max(top, v.position.y);
     // x^2 + y^2 + z^2 = 2 c.p + (r^2 - |c|^2): linear in (c, k).
     glm::dmat4 ata(0.0);
     glm::dvec4 atb(0.0);
-    for (const kke::ModelVertex& v : head->vertices) {
+    for (const khy::ModelVertex& v : head->vertices) {
         if (v.position.y < top - 0.1f) continue;
         const glm::dvec4 row(2.0 * static_cast<double>(v.position.x), 2.0 * static_cast<double>(v.position.y), 2.0 * static_cast<double>(v.position.z), 1.0);
         ata += glm::outerProduct(row, row);
@@ -179,71 +179,71 @@ void JiggleDemoModule::findHead(const kke::ModelData& body) {
     // The chest and breasts below the shoulders, above the waist.
     m_head.torsoMin = glm::vec3(1e9f);
     m_head.torsoMax = glm::vec3(-1e9f);
-    for (const kke::ModelMesh& mesh : body.meshes)
-        for (const kke::ModelVertex& v : mesh.vertices) {
+    for (const khy::ModelMesh& mesh : body.meshes)
+        for (const khy::ModelVertex& v : mesh.vertices) {
             const glm::vec3 d = v.position - m_head.centre;
             if (d.y > -0.3f || d.y < -0.62f || std::abs(d.x) > 0.17f) continue; // below the shoulders: their capsule is rounder
             m_head.torsoMin = glm::min(m_head.torsoMin, v.position);
             m_head.torsoMax = glm::max(m_head.torsoMax, v.position);
         }
-    for (const kke::ModelVertex& v : head->vertices) m_head.scalp.push_back({ v.position, glm::vec3(0.0f), v.normal, glm::vec2(0.0f) });
+    for (const khy::ModelVertex& v : head->vertices) m_head.scalp.push_back({ v.position, glm::vec3(0.0f), v.normal, glm::vec2(0.0f) });
     m_head.scalpIndices = head->indices;
 }
 
 void JiggleDemoModule::buildHair() {
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     if (m_world && m_hair) m_world->removeHair(m_hair);
     m_hair = 0;
     m_hairDrawn.reset();
     m_scalpCap.reset();
     if (!m_head.found || m_hairStyle <= 0) return;
     if (!m_world) {
-        m_world = std::make_unique<kke::RigidWorld>();
+        m_world = std::make_unique<khy::RigidWorld>();
         // The head (moves with her) and her neck and shoulders, seen only by hair.
-        kke::RigidWorld::BodyDesc hb;
-        hb.shape = kke::RigidWorld::Shape::Sphere;
-        hb.motion = kke::RigidWorld::Motion::Kinematic;
+        khy::RigidWorld::BodyDesc hb;
+        hb.shape = khy::RigidWorld::Shape::Sphere;
+        hb.motion = khy::RigidWorld::Motion::Kinematic;
         hb.clothOnly = true;
         hb.radius = m_head.radius;
         hb.position = glm::vec3(m_headNow[3]);
         m_headCollider = m_world->add(hb);
         // Rest pose, model space; they move with her chest (m_chestNow).
         const glm::vec3 c = m_head.centre;
-        auto proxy = [&](kke::RigidWorld::BodyDesc b) {
+        auto proxy = [&](khy::RigidWorld::BodyDesc b) {
             const glm::vec3 pos = b.position;
             const glm::quat rot = b.rotation;
-            b.motion = kke::RigidWorld::Motion::Kinematic;
+            b.motion = khy::RigidWorld::Motion::Kinematic;
             b.clothOnly = true;
             b.position = glm::vec3(m_chestNow * glm::vec4(pos, 1.0f));
             b.rotation = glm::quat_cast(glm::mat3(m_chestNow)) * rot;
             m_proxies.push_back({ m_world->add(b), pos, rot });
         };
-        kke::RigidWorld::BodyDesc neck;
-        neck.shape = kke::RigidWorld::Shape::Capsule;
+        khy::RigidWorld::BodyDesc neck;
+        neck.shape = khy::RigidWorld::Shape::Capsule;
         neck.radius = 0.055f;
         neck.halfHeight = 0.05f;
         neck.position = c + glm::vec3(0.0f, -0.17f, 0.0f);
         proxy(neck);
-        kke::RigidWorld::BodyDesc shoulders = neck; // across, from shoulder to shoulder
+        khy::RigidWorld::BodyDesc shoulders = neck; // across, from shoulder to shoulder
         shoulders.radius = 0.065f;
         shoulders.halfHeight = 0.13f;
         shoulders.position = c + glm::vec3(0.0f, -0.26f, 0.0f);
         shoulders.rotation = glm::angleAxis(1.5707963f, glm::vec3(0, 0, 1));
         proxy(shoulders);
-        kke::RigidWorld::BodyDesc torso; // chest, breasts and back
-        torso.shape = kke::RigidWorld::Shape::Box;
+        khy::RigidWorld::BodyDesc torso; // chest, breasts and back
+        torso.shape = khy::RigidWorld::Shape::Box;
         torso.halfExtents = glm::max((m_head.torsoMax - m_head.torsoMin) * 0.5f - glm::vec3(0.01f), glm::vec3(0.02f));
         torso.position = (m_head.torsoMin + m_head.torsoMax) * 0.5f;
         proxy(torso);
     }
-    kke::HairDesc d;
+    khy::HairDesc d;
     d.style.rootColor = kHairColours[m_hairColour].root;
     d.style.tipColor = kHairColours[m_hairColour].tip;
     d.bindPose = m_headBind;
     const glm::vec3 centre(m_headBind * glm::vec4(0, 0, 0, 1));
     const glm::vec3 front = glm::normalize(glm::mat3(m_headBind) * m_head.front);
-    if (!kke::hairstyleOnHead(d, kHairStyles[m_hairStyle], centre, m_head.radius, 220, glm::vec3(0, 1, 0), front)) {
-        kke::log::get(name())->warn("hair: no style '{}'", kHairStyles[m_hairStyle]);
+    if (!khy::hairstyleOnHead(d, kHairStyles[m_hairStyle], centre, m_head.radius, 220, glm::vec3(0, 1, 0), front)) {
+        khy::log::get(name())->warn("hair: no style '{}'", kHairStyles[m_hairStyle]);
         return;
     }
     // Long hair rests falling a little back, so it lies down her back
@@ -251,9 +251,9 @@ void JiggleDemoModule::buildHair() {
     d.down = glm::normalize(glm::vec3(0.0f, -1.0f, 0.0f) - front * 0.4f);
     m_hair = m_world->addHair(d);
     m_hairFresh = true;
-    kke::log::get(name())->info("hair: '{}', {} guides on a head of {:.3f} m at ({:.3f}, {:.3f}, {:.3f})", kHairStyles[m_hairStyle], d.roots.size(),
+    khy::log::get(name())->info("hair: '{}', {} guides on a head of {:.3f} m at ({:.3f}, {:.3f}, {:.3f})", kHairStyles[m_hairStyle], d.roots.size(),
                                 m_head.radius, centre.x, centre.y, centre.z);
-    m_hairDrawn = std::make_unique<kke::HairRenderer>(*m_app);
+    m_hairDrawn = std::make_unique<khy::HairRenderer>(*m_app);
     m_hairDrawn->build(d);
     // The scalp painted the root colour where hair grows (docs/HAIR.md: skin
     // between the drawn hairs reads as thin hair): the head's own triangles
@@ -266,7 +266,7 @@ void JiggleDemoModule::buildHair() {
     for (size_t i = 0; i < m_head.scalp.size(); ++i)
         for (const glm::vec3& r : d.roots)
             if (glm::distance(m_head.scalp[i].position, r) < 1.4f * spacing) { covered[i] = 1; break; }
-    std::vector<kke::Vertex> v;
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     std::vector<uint32_t> remap(m_head.scalp.size(), ~0u);
     for (size_t t = 0; t + 2 < m_head.scalpIndices.size(); t += 3) {
@@ -275,7 +275,7 @@ void JiggleDemoModule::buildHair() {
         for (uint32_t k : { a, b, c }) {
             if (remap[k] == ~0u) {
                 remap[k] = static_cast<uint32_t>(v.size());
-                const kke::Vertex& s = m_head.scalp[k];
+                const khy::Vertex& s = m_head.scalp[k];
                 v.push_back({ glm::vec3(toHead * glm::vec4(s.position + s.normal * 0.0015f, 1.0f)), d.style.rootColor,
                               glm::normalize(glm::mat3(toHead) * s.normal), glm::vec2(0.0f) });
             }
@@ -283,7 +283,7 @@ void JiggleDemoModule::buildHair() {
         }
     }
     if (!idx.empty()) {
-        m_scalpCap = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+        m_scalpCap = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
         m_scalpCap->upload(v, idx);
     }
     m_world->setTransform(m_headCollider, glm::vec3(m_headNow[3]), glm::quat_cast(glm::mat3(m_headNow)));
@@ -292,7 +292,7 @@ void JiggleDemoModule::buildHair() {
 }
 
 void JiggleDemoModule::updateHair(float dt) {
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     if (!m_world || !m_hair) return;
     const glm::vec3 centre(m_headNow[3]);
     const glm::quat headRot = glm::quat_cast(glm::mat3(m_headNow)), chest = glm::quat_cast(glm::mat3(m_chestNow));
@@ -316,39 +316,39 @@ void JiggleDemoModule::updateHair(float dt) {
 #endif
 }
 
-std::vector<kke::ModuleDependency> JiggleDemoModule::dependencies() const {
-    return { { std::type_index(typeid(kke::ModelModule)), true, "draws the characters" } };
+std::vector<khy::ModuleDependency> JiggleDemoModule::dependencies() const {
+    return { { std::type_index(typeid(khy::ModelModule)), true, "draws the characters" } };
 }
 
-void JiggleDemoModule::init(kke::Application& app) {
+void JiggleDemoModule::init(khy::Application& app) {
     m_app = &app;
-    m_models = app.getModule<kke::ModelModule>();
-    m_camera = app.getModule<kke::OrbitCameraModule>();
-    m_spheres = std::make_unique<kke::SphereImpostorRenderer>(app);
-    m_jellyMesh = std::make_unique<kke::DynamicMeshRenderer>(app);
-    m_plate = std::make_unique<kke::DynamicMeshRenderer>(app);
-    m_floor = std::make_unique<kke::DynamicMeshRenderer>(app);
+    m_models = app.getModule<khy::ModelModule>();
+    m_camera = app.getModule<khy::OrbitCameraModule>();
+    m_spheres = std::make_unique<khy::SphereImpostorRenderer>(app);
+    m_jellyMesh = std::make_unique<khy::DynamicMeshRenderer>(app);
+    m_plate = std::make_unique<khy::DynamicMeshRenderer>(app);
+    m_floor = std::make_unique<khy::DynamicMeshRenderer>(app);
     flatShape(*m_plate, 0.002f, 0.8f, 48, glm::vec3(0.92f, 0.92f, 0.9f));
     flatShape(*m_floor, -0.004f, 12.0f, 4, glm::vec3(0.32f, 0.34f, 0.37f));
     resetJelly();
 
-    // KKE_JIGGLE_HAIR=<style> (or "bald"): her hair at the start, for screenshots.
-    if (const char* e = std::getenv("KKE_JIGGLE_HAIR"))
+    // KHY_JIGGLE_HAIR=<style> (or "bald"): her hair at the start, for screenshots.
+    if (const char* e = std::getenv("KHY_JIGGLE_HAIR"))
         for (int i = 0; i < kHairStyleCount; ++i)
-            if (kke::equalsNoCase(e, kHairStyles[i])) m_hairStyle = i;
+            if (khy::equalsNoCase(e, kHairStyles[i])) m_hairStyle = i;
     m_tissue.bust = 0.075f;
     m_tissue.glutes = 0.06f;
     m_tissue.hips = 0.03f;
     setupBodies();
 
     Scene start = Scene::Jelly;
-    if (const char* e = std::getenv("KKE_JIGGLE_SCENE"); e && (std::strcmp(e, "body") == 0 || std::strcmp(e, "character") == 0)) start = Scene::Body;
-    if (const char* e = std::getenv("KKE_JIGGLE_TWIN")) m_showTwin = *e == '1';
-    if (const char* e = std::getenv("KKE_JELLY_LOOK")) m_look = std::clamp(kke::toInt(e), 0, kLookCount - 1);
+    if (const char* e = std::getenv("KHY_JIGGLE_SCENE"); e && (std::strcmp(e, "body") == 0 || std::strcmp(e, "character") == 0)) start = Scene::Body;
+    if (const char* e = std::getenv("KHY_JIGGLE_TWIN")) m_showTwin = *e == '1';
+    if (const char* e = std::getenv("KHY_JELLY_LOOK")) m_look = std::clamp(khy::toInt(e), 0, kLookCount - 1);
     m_density = kLooks[m_look].density;
     m_milkiness = kLooks[m_look].milkiness;
-    if (const char* e = std::getenv("KKE_JIGGLE_MOVE")) {
-        const int m = kke::toInt(e);
+    if (const char* e = std::getenv("KHY_JIGGLE_MOVE")) {
+        const int m = khy::toInt(e);
         if (m >= 0 && m <= static_cast<int>(Move::Tour)) m_move = static_cast<Move>(m);
     }
     setScene(start);
@@ -363,11 +363,11 @@ void JiggleDemoModule::setScene(Scene s) {
     if (!m_camera) return;
     if (s == Scene::Jelly) m_camera->setView(glm::vec3(0.0f, 0.3f, 0.0f), 2.6f, -0.45f, 0.5f);
     else m_camera->setView(glm::vec3(0.0f, 0.95f, 0.0f), 3.4f, -0.12f, 0.0f);
-    // KKE_JIGGLE_VIEW="yaw,pitch,distance" (radians, metres): screenshots from a set angle.
-    if (const char* v = std::getenv("KKE_JIGGLE_VIEW")) {
+    // KHY_JIGGLE_VIEW="yaw,pitch,distance" (radians, metres): screenshots from a set angle.
+    if (const char* v = std::getenv("KHY_JIGGLE_VIEW")) {
         float yaw = 0.0f, pitch = -0.12f, dist = 3.4f;
         float view[3] = { yaw, pitch, dist };
-        if (kke::parseFloats(v, view, 3) >= 1) {
+        if (khy::parseFloats(v, view, 3) >= 1) {
             yaw = view[0];
             pitch = view[1];
             dist = view[2];
@@ -382,7 +382,7 @@ void JiggleDemoModule::setScene(Scene s) {
 // Jelly
 
 void JiggleDemoModule::resetJelly() {
-    kke::JellyBody::Params p = m_jelly.particleCount() ? m_jelly.params() : kke::JellyBody::Params{};
+    khy::JellyBody::Params p = m_jelly.particleCount() ? m_jelly.params() : khy::JellyBody::Params{};
     if (!m_jelly.particleCount()) {
         p.min = glm::vec3(-0.42f, 0.0f, -0.42f);
         p.max = glm::vec3(0.42f, 0.5f, 0.42f);
@@ -391,7 +391,7 @@ void JiggleDemoModule::resetJelly() {
         p.iterations = 3;
         p.damping = 0.015f;
     }
-    m_jelly = kke::JellyBody(p);
+    m_jelly = khy::JellyBody(p);
     m_jelly.buildSurface(14);
     m_balls.clear();
     m_ballColors.clear();
@@ -403,7 +403,7 @@ void JiggleDemoModule::dropBall(float radius, float height) {
         m_balls.erase(m_balls.begin());
         m_ballColors.erase(m_ballColors.begin());
     }
-    kke::JellyBody::Ball b;
+    khy::JellyBody::Ball b;
     b.pos = glm::vec3((rand01(m_rng) - 0.5f) * 0.5f, height, (rand01(m_rng) - 0.5f) * 0.5f);
     b.vel = glm::vec3((rand01(m_rng) - 0.5f) * 0.15f, 0.0f, (rand01(m_rng) - 0.5f) * 0.15f);
     b.radius = radius;
@@ -421,7 +421,7 @@ void JiggleDemoModule::updateJelly(float dt) {
             dropBall(0.07f + rand01(m_rng) * 0.05f, 1.4f + rand01(m_rng) * 0.6f);
         }
     }
-    const kke::Stopwatch sw;
+    const khy::Stopwatch sw;
     m_jelly.step(dt, m_balls);
     m_jelly.deform();
     m_jellyMs = m_jellyMs * 0.9 + sw.ms() * 0.1;
@@ -436,11 +436,11 @@ void JiggleDemoModule::updateJelly(float dt) {
     }
     const auto& pos = m_jelly.surfacePositions();
     const auto& nrm = m_jelly.surfaceNormals();
-    std::vector<kke::Vertex> v(pos.size());
+    std::vector<khy::Vertex> v(pos.size());
     // (The dynamic-mesh shader reads uv.x as glow: keep it 0.)
     // drawTranslucent reads uv.x = density, uv.y = milkiness.
     const JellyLook& look = kLooks[m_look];
-    for (size_t i = 0; i < pos.size(); ++i) v[i] = kke::Vertex{ pos[i], look.tint, nrm[i], glm::vec2(m_density, m_milkiness) };
+    for (size_t i = 0; i < pos.size(); ++i) v[i] = khy::Vertex{ pos[i], look.tint, nrm[i], glm::vec2(m_density, m_milkiness) };
     m_jellyMesh->upload(v, m_jelly.surfaceIndices());
 }
 
@@ -448,9 +448,9 @@ void JiggleDemoModule::updateJelly(float dt) {
 // Bodies
 
 void JiggleDemoModule::setupBodies() {
-    auto log = kke::log::get(name());
-    const char* base = kke::runtimeBasePath();
-    const std::string animDir = kke::findAssetFolder("assets/animations", { "KKE_ANIMATIONS_DIR" }, base ? base : "");
+    auto log = khy::log::get(name());
+    const char* base = khy::runtimeBasePath();
+    const std::string animDir = khy::findAssetFolder("assets/animations", { "KHY_ANIMATIONS_DIR" }, base ? base : "");
     const std::string ualFile = animDir.empty() ? std::string() : (std::filesystem::path(animDir) / "UAL1_Standard.fbx").string();
     if (ualFile.empty() || !std::filesystem::exists(ualFile)) {
         m_bodyStatus = "Animation library not found (assets/animations/UAL1_Standard.fbx).";
@@ -458,12 +458,12 @@ void JiggleDemoModule::setupBodies() {
         return;
     }
     std::vector<std::string> searched;
-    const std::string packDir = kke::findAssetFolder("assets/synty", { "KKE_ASSETS_DIR", "KKE_SYNTY_DIR" }, base ? base : "", &searched);
-    kke::ModelData ual, body;
-    // Our body, unless a Synty character is asked for (KKE_JIGGLE_CHARACTER).
-    const std::string realistic = std::getenv("KKE_JIGGLE_CHARACTER") ? std::string() : findBodyFile(base);
+    const std::string packDir = khy::findAssetFolder("assets/synty", { "KHY_ASSETS_DIR", "KHY_SYNTY_DIR" }, base ? base : "", &searched);
+    khy::ModelData ual, body;
+    // Our body, unless a Synty character is asked for (KHY_JIGGLE_CHARACTER).
+    const std::string realistic = std::getenv("KHY_JIGGLE_CHARACTER") ? std::string() : findBodyFile(base);
     try {
-        ual = kke::loadModel(ualFile);
+        ual = khy::loadModel(ualFile);
     } catch (const std::exception& e) {
         m_bodyStatus = e.what();
         log->error("{}", m_bodyStatus);
@@ -471,12 +471,12 @@ void JiggleDemoModule::setupBodies() {
     }
     try {
         if (!realistic.empty()) {
-            body = kke::loadModel(realistic);
+            body = khy::loadModel(realistic);
             dropSeeThroughShells(body);
             // OBJ has no units; Character Creator writes centimetres.
             if (!body.isSkinned() && body.boundsMax.y - body.boundsMin.y > 10.0f) {
-                for (kke::ModelMesh& mesh : body.meshes)
-                    for (kke::ModelVertex& v : mesh.vertices) v.position *= 0.01f;
+                for (khy::ModelMesh& mesh : body.meshes)
+                    for (khy::ModelVertex& v : mesh.vertices) v.position *= 0.01f;
                 body.boundsMin *= 0.01f;
                 body.boundsMax *= 0.01f;
             }
@@ -485,17 +485,17 @@ void JiggleDemoModule::setupBodies() {
         }
     } catch (const std::exception& e) {
         log->warn("{}: {}", realistic, e.what());
-        body = kke::ModelData{};
+        body = khy::ModelData{};
     }
-    // Our own body (or one picked with KKE_JIGGLE_BODY): its shape is in the mesh, so no
+    // Our own body (or one picked with KHY_JIGGLE_BODY): its shape is in the mesh, so no
     // reshaping below. A body with its own skeleton and skin weights (our Vitruvian file has
     // the artist's) keeps them; one without gets UAL's skeleton fitted.
     const bool realisticBody = !body.meshes.empty();
     if (!body.meshes.empty() && !body.isSkinned()) {
         // No skeleton in the file (the OBJ): fit UAL's skeleton to her and
-        // weight the skin to it (kke::autoRigHumanoid, docs/AUTO_RIG.md).
-        const kke::Stopwatch sw;
-        const kke::AutoRigReport rig = kke::autoRigHumanoid(body, ual);
+        // weight the skin to it (khy::autoRigHumanoid, docs/AUTO_RIG.md).
+        const khy::Stopwatch sw;
+        const khy::AutoRigReport rig = khy::autoRigHumanoid(body, ual);
         const double ms = sw.ms();
         if (!rig.ok) {
             m_bodyStatus = m_characterName + " could not be rigged (" + rig.reason + "), so it stands still.";
@@ -511,18 +511,18 @@ void JiggleDemoModule::setupBodies() {
                   rig.points, static_cast<double>(rig.scale), static_cast<double>(rig.armDropDegrees[0]), static_cast<double>(rig.armDropDegrees[1]));
     }
     if (body.meshes.empty()) {
-        const kke::AssetCatalog catalog = packDir.empty() ? kke::AssetCatalog{} : kke::AssetCatalog::scan(packDir);
-        const kke::CatalogAsset* asset = nullptr;
-        if (const char* want = std::getenv("KKE_JIGGLE_CHARACTER")) asset = catalog.find(want);
+        const khy::AssetCatalog catalog = packDir.empty() ? khy::AssetCatalog{} : khy::AssetCatalog::scan(packDir);
+        const khy::CatalogAsset* asset = nullptr;
+        if (const char* want = std::getenv("KHY_JIGGLE_CHARACTER")) asset = catalog.find(want);
         if (!asset) {
-            m_bodyStatus = std::getenv("KKE_JIGGLE_CHARACTER")
-                               ? std::string("No Synty character '") + std::getenv("KKE_JIGGLE_CHARACTER") + "' in assets/synty/ (KKE_ASSETS_DIR)."
-                               : "Body not found: assets/bodies/vitruvian_voluptuous.glb (or set KKE_BODIES_DIR, KKE_JIGGLE_BODY).";
+            m_bodyStatus = std::getenv("KHY_JIGGLE_CHARACTER")
+                               ? std::string("No Synty character '") + std::getenv("KHY_JIGGLE_CHARACTER") + "' in assets/synty/ (KHY_ASSETS_DIR)."
+                               : "Body not found: assets/bodies/vitruvian_voluptuous.glb (or set KHY_BODIES_DIR, KHY_JIGGLE_BODY).";
             log->info("{}", m_bodyStatus); // the panel says so too
             return;
         }
         try {
-            body = kke::loadModel(asset->path, kke::packLoadOptions(catalog, *asset));
+            body = khy::loadModel(asset->path, khy::packLoadOptions(catalog, *asset));
         } catch (const std::exception& e) {
             m_bodyStatus = e.what();
             log->error("{}", m_bodyStatus);
@@ -533,32 +533,32 @@ void JiggleDemoModule::setupBodies() {
     // The shape and the soft-tissue bones first, then the clips (the new
     // bones have no UAL counterpart and stay at rest in them).
     // Her shape is in the mesh (the morphs): soft-tissue bones only, no added volume.
-    kke::HumanoidSoftTissue tissue = m_tissue;
+    khy::HumanoidSoftTissue tissue = m_tissue;
     if (realisticBody) tissue.bust = tissue.glutes = tissue.hips = 0.0f;
-    const kke::HumanoidJiggleSetup setup = kke::addHumanoidSoftTissue(body, tissue);
+    const khy::HumanoidJiggleSetup setup = khy::addHumanoidSoftTissue(body, tissue);
     if (realisticBody) {
         findHead(body);
-        m_head.front = kke::modelForward(body); // the rig turned her to face as UAL does
+        m_head.front = khy::modelForward(body); // the rig turned her to face as UAL does
     }
     // A character without a breast or belly bone just jiggles less: info.
     for (const std::string& m : setup.missing) log->info("'{}': soft tissue: no {}", m_characterName, m);
-    const kke::BoneMatch match = kke::matchBones(ual, body);
-    m_rig = kke::ModelData{};
+    const khy::BoneMatch match = khy::matchBones(ual, body);
+    m_rig = khy::ModelData{};
     m_rig.bones = body.bones;
     m_rig.boundsMin = body.boundsMin;
     m_rig.boundsMax = body.boundsMax;
-    m_rig.animations = kke::retargetAnimations(ual, body, match);
+    m_rig.animations = khy::retargetAnimations(ual, body, match);
     m_bones = setup.chains.size();
     m_zones = setup.zones.size();
     m_breastZones = setup.breastZones;
     log->info("'{}': {} jiggle bones, {} skin zones, {} of {} bones take the UAL clips", m_characterName, m_bones, m_zones, match.matched,
               body.bones.size());
 
-    const kke::ModelModule::ModelId id = m_models->add(std::move(body), "jiggle:" + m_characterName);
+    const khy::ModelModule::ModelId id = m_models->add(std::move(body), "jiggle:" + m_characterName);
     if (!id) return;
-    m_animSet = std::make_unique<kke::AnimationSet>(m_rig);
-    m_anim = std::make_unique<kke::Animator>(*m_animSet);
-    const kke::AnimationSet& s = *m_animSet;
+    m_animSet = std::make_unique<khy::AnimationSet>(m_rig);
+    m_anim = std::make_unique<khy::Animator>(*m_animSet);
+    const khy::AnimationSet& s = *m_animSet;
     m_stMove = m_anim->addBlendState("move", { { { s.find("|Idle_Loop"), 0.0f },
                                                  { s.find("|Walk_Loop"), kWalkSpeed },
                                                  { s.find("Jog_Fwd_Loop"), kJogSpeed },
@@ -574,8 +574,8 @@ void JiggleDemoModule::setupBodies() {
         d.instance = m_models->spawn(id, glm::mat4(1.0f));
         m_models->setOverlayEnabled(d.instance, false);
         if (d.jiggle) {
-            d.rig = kke::JiggleRig(m_rig, setup.chains);
-            d.skin = kke::JiggleSkin(m_rig, setup.zones, setup.zonePositions);
+            d.rig = khy::JiggleRig(m_rig, setup.chains);
+            d.skin = khy::JiggleSkin(m_rig, setup.zones, setup.zonePositions);
         }
         m_dancers.push_back(std::move(d));
     }
@@ -584,10 +584,10 @@ void JiggleDemoModule::setupBodies() {
         // Hair on her head: it follows the head bone, its colliders the chest.
         auto find = [&](const char* n) {
             for (size_t b = 0; b < m_rig.bones.size(); ++b)
-                if (kke::canonicalBoneName(m_rig.bones[b].name) == n) return static_cast<int>(b);
+                if (khy::canonicalBoneName(m_rig.bones[b].name) == n) return static_cast<int>(b);
             return -1;
         };
-        const std::vector<glm::mat4> rest = kke::computeRestPose(m_rig);
+        const std::vector<glm::mat4> rest = khy::computeRestPose(m_rig);
         m_headBone = find("head");
         m_chestBone = find("spine_03");
         if (m_headBone >= 0 && m_chestBone >= 0) {
@@ -644,8 +644,8 @@ void JiggleDemoModule::updateBodies(float dt) {
     m_anim->setParameter(m_speed);
     m_anim->update(dt);
 
-    const glm::vec3 fwd = kke::modelForward(m_rig);
-    const kke::Stopwatch sw;
+    const glm::vec3 fwd = khy::modelForward(m_rig);
+    const khy::Stopwatch sw;
     for (size_t i = 0; i < m_dancers.size(); ++i) {
         Dancer& d = m_dancers[i];
         // Both on one circle, the twin 0.5 rad (a metre) ahead of her: the same clip in the
@@ -657,23 +657,23 @@ void JiggleDemoModule::updateBodies(float dt) {
         const float yaw = std::atan2(tangent.x, tangent.z) - std::atan2(fwd.x, fwd.z);
         const glm::mat4 toWorld = glm::rotate(glm::translate(glm::mat4(1.0f), pos), yaw, glm::vec3(0, 1, 0));
         m_models->setTransform(d.instance, toWorld);
-        kke::Pose pose = m_anim->pose();
+        khy::Pose pose = m_anim->pose();
         if (d.jiggle) {
             d.rig.apply(m_rig, pose, toWorld, dt);
             d.skin.apply(m_rig, pose, toWorld, dt);
             m_models->setSkinJiggle(d.instance, d.skin.offsets());
             m_swing = std::max(d.rig.maxSwingDegrees(), m_swing * std::exp(-dt));
             m_stretchNow = std::max(d.rig.maxStretchNow(), m_stretchNow * std::exp(-dt));
-            if (std::getenv("KKE_JIGGLE_TRACE")) {
+            if (std::getenv("KHY_JIGGLE_TRACE")) {
                 // The left breast's skin zone: its offset in model space (mm), x y z.
                 glm::vec3 br(0.0f);
                 if (!m_breastZones.empty() && m_breastZones[0] < d.skin.offsets().size()) br = d.skin.offsets()[m_breastZones[0]].offset * 1000.0f;
-                kke::log::get(name())->info("t={:.2f} speed={:.2f} y={:.2f} swing={:.1f} stretch={:.3f} breast_mm={:.1f},{:.1f},{:.1f}", m_tourTime, m_speed, m_jumpY,
+                khy::log::get(name())->info("t={:.2f} speed={:.2f} y={:.2f} swing={:.1f} stretch={:.3f} breast_mm={:.1f},{:.1f},{:.1f}", m_tourTime, m_speed, m_jumpY,
                                             d.rig.maxSwingDegrees(), d.rig.maxStretchNow(), br.x, br.y, br.z);
             }
         }
         if (std::vector<glm::mat4>* locals = m_models->boneLocals(d.instance)) {
-            kke::poseToLocals(pose, *locals);
+            khy::poseToLocals(pose, *locals);
             if (d.jiggle && m_headBone >= 0) {
                 // Where her head and chest are now, for the hair.
                 std::vector<glm::mat4> world(locals->size());
@@ -708,7 +708,7 @@ void JiggleDemoModule::updateBodies(float dt) {
 
 // ---------------------------------------------------------------------
 
-void JiggleDemoModule::update(const kke::UpdateContext& ctx) {
+void JiggleDemoModule::update(const khy::UpdateContext& ctx) {
     m_sceneIndex = m_scene == Scene::Jelly ? 0 : 1;
     const float dt = std::min(ctx.dt, 0.1f);
     if (m_scene == Scene::Jelly) updateJelly(dt);
@@ -718,15 +718,15 @@ void JiggleDemoModule::update(const kke::UpdateContext& ctx) {
     }
 }
 
-void JiggleDemoModule::onCompute(const kke::ComputeContext& ctx) {
-#if KKE_ENABLE_JOLT
+void JiggleDemoModule::onCompute(const khy::ComputeContext& ctx) {
+#if KHY_ENABLE_JOLT
     if (m_scene == Scene::Body && m_hairDrawn) m_hairDrawn->compute(ctx); // the hairs' points, before the passes draw them
 #else
     (void)ctx;
 #endif
 }
 
-void JiggleDemoModule::render(const kke::RenderContext& ctx) {
+void JiggleDemoModule::render(const khy::RenderContext& ctx) {
     m_floor->draw(ctx, glm::mat4(1.0f), 0.0f, 0.9f);
     m_sphereScratch.clear();
     if (m_scene == Scene::Jelly) {
@@ -750,7 +750,7 @@ void JiggleDemoModule::render(const kke::RenderContext& ctx) {
         }
     }
     if (!m_sphereScratch.empty()) m_spheres->draw(ctx, m_sphereScratch);
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     if (m_scene == Scene::Body && m_hairDrawn) {
         if (m_scalpCap) m_scalpCap->draw(ctx, m_headNow, 0.0f, 0.8f);
         m_hairDrawn->draw(ctx);
@@ -758,9 +758,9 @@ void JiggleDemoModule::render(const kke::RenderContext& ctx) {
 #endif
 }
 
-void JiggleDemoModule::renderShadow(const kke::ShadowRenderContext& ctx) {
+void JiggleDemoModule::renderShadow(const khy::ShadowRenderContext& ctx) {
     if (m_scene == Scene::Jelly) m_jellyMesh->drawShadow(ctx);
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     if (m_scene == Scene::Body && m_hairDrawn) {
         if (m_scalpCap) m_scalpCap->drawShadow(ctx, m_headNow);
         m_hairDrawn->drawShadow(ctx, -m_app->lighting().lights[0].direction);
@@ -769,9 +769,9 @@ void JiggleDemoModule::renderShadow(const kke::ShadowRenderContext& ctx) {
 }
 
 void JiggleDemoModule::defineInput() {
-    // The controls every demo shares (kke/DemoControls.h): LB/RB or Tab
+    // The controls every demo shares (khy/DemoControls.h): LB/RB or Tab
     // switch jelly and body, the d-pad or 1-5 pick the dancers' move.
-    auto* c = m_app->getModule<kke::DemoControlsModule>();
+    auto* c = m_app->getModule<khy::DemoControlsModule>();
     if (!c) return;
     c->scenes({ "Jelly", "Body" }, [this] { return m_scene == Scene::Jelly ? 0 : 1; }, [this](int i) { setScene(i == 0 ? Scene::Jelly : Scene::Body); });
     const auto jelly = [this] { return m_scene == Scene::Jelly; };
@@ -779,35 +779,35 @@ void JiggleDemoModule::defineInput() {
     c->items("Move", { "Idle", "Walk", "Jog", "Sprint", "Tour" }, [this] { return static_cast<int>(m_move); },
              [this](int i) { m_move = static_cast<Move>(i); }, body);
     c->onPress("fire", "rain balls on / off", [this] { m_rain = !m_rain; }, jelly);
-    c->onPress(kke::demo_controls::kUse, "drop a big ball", [this] { dropBall(0.16f, 2.2f); }, jelly);
+    c->onPress(khy::demo_controls::kUse, "drop a big ball", [this] { dropBall(0.16f, 2.2f); }, jelly);
     c->onPress("interact", "squish it", [this] { squish(); }, jelly);
-    c->onPress(kke::demo_controls::kReset, "reset the jelly", [this] { resetJelly(); }, jelly);
+    c->onPress(khy::demo_controls::kReset, "reset the jelly", [this] { resetJelly(); }, jelly);
     c->onPress("fire", "jump", [this] { jump(); }, body);
     c->onPress("jump", "jump", [this] { jump(); }, body);
 }
 
 void JiggleDemoModule::squish() { m_jelly.poke(glm::vec3(0.0f, m_jelly.params().max.y, 0.0f), glm::vec3(0.0f, -6.0f, 0.0f), 0.35f); }
 
-kke::JiggleSkin* JiggleDemoModule::jiggleSkin() {
+khy::JiggleSkin* JiggleDemoModule::jiggleSkin() {
     if (m_scene != Scene::Body || !m_bodiesReady) return nullptr;
     for (Dancer& d : m_dancers)
         if (d.jiggle && d.skin.valid()) return &d.skin;
     return nullptr;
 }
 
-kke::JiggleRig* JiggleDemoModule::jiggleRig() {
+khy::JiggleRig* JiggleDemoModule::jiggleRig() {
     if (m_scene != Scene::Body || !m_bodiesReady) return nullptr;
     for (Dancer& d : m_dancers)
         if (d.jiggle && d.rig.valid()) return &d.rig;
     return nullptr;
 }
 
-// The settings (RmlUi, kke::DemoPanelModule): View on a controller or F3
+// The settings (RmlUi, khy::DemoPanelModule): View on a controller or F3
 // opens them, the mouse just clicks. Rows for the other scene hide.
 void JiggleDemoModule::buildPanel() {
-    auto* panel = m_app->getModule<kke::DemoPanelModule>();
+    auto* panel = m_app->getModule<khy::DemoPanelModule>();
     if (!panel) return;
-    using Panel = kke::DemoPanelModule;
+    using Panel = khy::DemoPanelModule;
     auto jelly = [this] { return m_scene == Scene::Jelly; };
     auto body = [this] { return m_scene == Scene::Body; };
 
@@ -824,7 +824,7 @@ void JiggleDemoModule::buildPanel() {
     j.button("Big ball", [this] { dropBall(0.16f, 2.2f); });
     j.button("Squish", [this] { squish(); });
     j.button("Reset", [this] { resetJelly(); });
-    kke::JellyBody::Params& p = m_jelly.params();
+    khy::JellyBody::Params& p = m_jelly.params();
     j.slider("Firmness", &p.stiffness, 0.03f, 1.0f, "%.2f", {}, 0.01f);
     j.slider("Iterations", &p.iterations, 1, 8);
     j.slider("Damping", &p.damping, 0.0f, 0.2f, "%.3f", {}, 0.005f);
@@ -852,7 +852,7 @@ void JiggleDemoModule::buildPanel() {
     b.sectionIf(body);
     b.text([this] { return m_bodiesReady ? m_characterName : m_bodyStatus; });
     b.text("{item.next} next move  {fire} jump").showIf([this] { return m_bodiesReady; });
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     std::vector<std::string> styles(kHairStyles, kHairStyles + kHairStyleCount), colours;
     for (const HairColour& c : kHairColours) colours.push_back(c.name);
     b.choice("Hair", &m_hairStyle, styles, [this] { buildHair(); }).showIf([this] { return m_head.found; });
@@ -871,37 +871,37 @@ void JiggleDemoModule::buildPanel() {
     b.toggle("Side view", Panel::Ref<bool>([this] { return m_bodiesReady && m_follow ? &m_sideView : nullptr; }));
     // Both breasts share one setting, both glutes another: the rows edit
     // the left one and copy it to the right.
-    auto zone = [this](size_t bone, float kke::JiggleSettings::*field) {
+    auto zone = [this](size_t bone, float khy::JiggleSettings::*field) {
         return Panel::Ref<float>([this, bone, field]() -> float* {
-            kke::JiggleRig* rig = jiggleRig();
+            khy::JiggleRig* rig = jiggleRig();
             if (!rig || bone >= m_bones) return nullptr;
             return &(rig->settings(bone).*field);
         });
     };
     auto share = [this] {
-        kke::JiggleRig* rig = jiggleRig();
+        khy::JiggleRig* rig = jiggleRig();
         if (!rig) return;
         for (size_t c = 1; c < m_bones && c < 2; ++c) rig->settings(c) = rig->settings(0);
         if (m_bones >= 4) rig->settings(3) = rig->settings(2);
     };
     b.heading("Breasts").showIf([this] { return jiggleRig() != nullptr; });
-    b.slider("Stiffness", zone(0, &kke::JiggleSettings::stiffness), 0.02f, 1.0f, "%.2f", share, 0.02f);
-    b.slider("Soften", zone(0, &kke::JiggleSettings::soften), 0.0f, 1.0f, "%.2f", share, 0.02f);
-    b.slider("Stretch", zone(0, &kke::JiggleSettings::stretch), 0.0f, 0.6f, "%.2f", share, 0.02f);
-    b.slider("Drag", zone(0, &kke::JiggleSettings::drag), 0.0f, 0.6f, "%.2f", share, 0.02f);
-    b.slider("Gravity", zone(0, &kke::JiggleSettings::gravity), 0.0f, 2.0f, "%.2f", share, 0.05f);
-    b.slider("Blend", zone(0, &kke::JiggleSettings::blend), 0.0f, 1.0f, "%.2f", share, 0.02f);
+    b.slider("Stiffness", zone(0, &khy::JiggleSettings::stiffness), 0.02f, 1.0f, "%.2f", share, 0.02f);
+    b.slider("Soften", zone(0, &khy::JiggleSettings::soften), 0.0f, 1.0f, "%.2f", share, 0.02f);
+    b.slider("Stretch", zone(0, &khy::JiggleSettings::stretch), 0.0f, 0.6f, "%.2f", share, 0.02f);
+    b.slider("Drag", zone(0, &khy::JiggleSettings::drag), 0.0f, 0.6f, "%.2f", share, 0.02f);
+    b.slider("Gravity", zone(0, &khy::JiggleSettings::gravity), 0.0f, 2.0f, "%.2f", share, 0.05f);
+    b.slider("Blend", zone(0, &khy::JiggleSettings::blend), 0.0f, 1.0f, "%.2f", share, 0.02f);
     // The skin zones on the breasts: they move the breast as a whole (the bones only
     // swing it about a point inside it). Both breasts share one setting.
-    auto breastSkin = [this](float kke::JiggleSettings::*field) {
+    auto breastSkin = [this](float khy::JiggleSettings::*field) {
         return Panel::Ref<float>([this, field]() -> float* {
-            kke::JiggleSkin* skin = jiggleSkin();
+            khy::JiggleSkin* skin = jiggleSkin();
             if (!skin || m_breastZones.empty() || m_breastZones[0] >= skin->zoneCount()) return nullptr;
             return &(skin->settings(m_breastZones[0]).*field);
         });
     };
     auto shareSkin = [this] {
-        kke::JiggleSkin* skin = jiggleSkin();
+        khy::JiggleSkin* skin = jiggleSkin();
         if (!skin || m_breastZones.empty()) return;
         for (size_t i = 1; i < m_breastZones.size() && m_breastZones[i] < skin->zoneCount(); ++i) {
             skin->settings(m_breastZones[i]) = skin->settings(m_breastZones[0]);
@@ -910,22 +910,22 @@ void JiggleDemoModule::buildPanel() {
     };
     const auto hasBreastZones = [this] { return jiggleSkin() != nullptr && !m_breastZones.empty(); };
     b.heading("Breast skin").showIf(hasBreastZones);
-    b.slider("Stiffness", breastSkin(&kke::JiggleSettings::stiffness), 0.02f, 1.0f, "%.2f", shareSkin, 0.02f).showIf(hasBreastZones);
-    b.slider("Drag", breastSkin(&kke::JiggleSettings::drag), 0.0f, 0.6f, "%.2f", shareSkin, 0.02f).showIf(hasBreastZones);
-    b.slider("Gravity", breastSkin(&kke::JiggleSettings::gravity), 0.0f, 2.0f, "%.2f", shareSkin, 0.05f).showIf(hasBreastZones);
-    b.slider("Blend", breastSkin(&kke::JiggleSettings::blend), 0.0f, 2.0f, "%.2f", shareSkin, 0.05f).showIf(hasBreastZones);
+    b.slider("Stiffness", breastSkin(&khy::JiggleSettings::stiffness), 0.02f, 1.0f, "%.2f", shareSkin, 0.02f).showIf(hasBreastZones);
+    b.slider("Drag", breastSkin(&khy::JiggleSettings::drag), 0.0f, 0.6f, "%.2f", shareSkin, 0.02f).showIf(hasBreastZones);
+    b.slider("Gravity", breastSkin(&khy::JiggleSettings::gravity), 0.0f, 2.0f, "%.2f", shareSkin, 0.05f).showIf(hasBreastZones);
+    b.slider("Blend", breastSkin(&khy::JiggleSettings::blend), 0.0f, 2.0f, "%.2f", shareSkin, 0.05f).showIf(hasBreastZones);
     b.slider("Travel (m)", Panel::Ref<float>([this]() -> float* {
-                 kke::JiggleSkin* skin = jiggleSkin();
+                 khy::JiggleSkin* skin = jiggleSkin();
                  if (!skin || m_breastZones.empty() || m_breastZones[0] >= skin->zoneCount()) return nullptr;
                  return &skin->zone(m_breastZones[0]).maxOffset;
              }),
              0.0f, 0.12f, "%.3f", shareSkin, 0.005f).showIf(hasBreastZones);
     b.heading("Glutes").showIf([this] { return jiggleRig() != nullptr && m_bones >= 4; });
-    b.slider("Stiffness", zone(2, &kke::JiggleSettings::stiffness), 0.02f, 1.0f, "%.2f", share, 0.02f);
-    b.slider("Drag", zone(2, &kke::JiggleSettings::drag), 0.0f, 0.6f, "%.2f", share, 0.02f);
-    b.slider("Blend", zone(2, &kke::JiggleSettings::blend), 0.0f, 1.0f, "%.2f", share, 0.02f);
+    b.slider("Stiffness", zone(2, &khy::JiggleSettings::stiffness), 0.02f, 1.0f, "%.2f", share, 0.02f);
+    b.slider("Drag", zone(2, &khy::JiggleSettings::drag), 0.0f, 0.6f, "%.2f", share, 0.02f);
+    b.slider("Blend", zone(2, &khy::JiggleSettings::blend), 0.0f, 1.0f, "%.2f", share, 0.02f);
     b.text([this] {
-        kke::JiggleRig* rig = jiggleRig();
+        khy::JiggleRig* rig = jiggleRig();
         if (!rig) return std::string();
         char buf[240];
         std::snprintf(buf, sizeof(buf), "%zu jiggle bones, %zu skin zones, %zu points. Jiggle + pose: %.1f us per frame%s. Peak swing %.0f deg, stretch %.0f%%",
@@ -935,4 +935,4 @@ void JiggleDemoModule::buildPanel() {
     }).showIf([this] { return jiggleRig() != nullptr; });
 }
 
-} // namespace kke_jiggle
+} // namespace khy_jiggle

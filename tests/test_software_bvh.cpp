@@ -1,4 +1,4 @@
-#include "kke/SoftwareBvh.h"
+#include "khy/SoftwareBvh.h"
 
 #include <gtest/gtest.h>
 
@@ -12,7 +12,7 @@
 // ENG-F86: the CPU side of software ray tracing. The CPU twins of the
 // shader loops must answer exactly as a brute-force test of every triangle.
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 
@@ -151,7 +151,7 @@ TEST(SoftwareBvh, RefitFollowsTheVerticesWhereverTheyMove) {
 
 TEST(SoftwareBvh, RoomToGrowSpreadsOutAndTakesNewTrianglesOnARefit) {
     // A mesh of 300 triangles in buffers with room for 600: the rest empty triangles (index 0 three times),
-    // as kke::DynamicMeshRenderer leaves them. They must not pile into one leaf...
+    // as khy::DynamicMeshRenderer leaves them. They must not pile into one leaf...
     Soup s = soup(600, 33);
     Soup now = s;
     std::fill(now.idx.begin() + std::ptrdiff_t{300} * 3, now.idx.end(), 0u);

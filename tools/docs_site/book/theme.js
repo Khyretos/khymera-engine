@@ -2,7 +2,7 @@
 // the style follows the system.
 (function () {
   try {
-    var t = localStorage.getItem('kke-manual-theme') || localStorage.getItem('theme');
+    var t = localStorage.getItem('khy-manual-theme') || localStorage.getItem('theme');
     if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
   } catch (e) { /* private window: the system's */ }
 })();

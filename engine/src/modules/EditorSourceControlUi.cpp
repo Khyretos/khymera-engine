@@ -4,24 +4,24 @@
 //
 //  - Git on (the project has a .git): its changes with their line counts, Commit all with a message, the history, and
 //    the branches (switch, new). The status bar shows the branch and +added / -removed lines.
-//  - Git off: the engine's own history (task 233, kke/ProjectHistory.h): every save keeps the file's version, and a
+//  - Git off: the engine's own history (task 233, khy/ProjectHistory.h): every save keeps the file's version, and a
 //    restore point is a snapshot of the whole project. The panel shows what changed since the last restore point, saves
 //    a new one, opens the History panel, and turns Git on with one button (the engine's history stays as it is).
 //    When the editor closes it keeps a restore point of the project as it is ("When the editor closed"), so nothing of
 //    a session is lost; the next session shows what changed since.
 
-#include "kke/modules/EditorModule.h"
+#include "khy/modules/EditorModule.h"
 
-#include "kke/Application.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/GitRepo.h"
-#include "kke/Isolation.h"
-#include "kke/Gui.h"
-#include "kke/Log.h"
-#include "kke/ProjectHistory.h"
-#include "kke/RuntimeFolder.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/GitRepo.h"
+#include "khy/Isolation.h"
+#include "khy/Gui.h"
+#include "khy/Log.h"
+#include "khy/ProjectHistory.h"
+#include "khy/RuntimeFolder.h"
+#include "khy/modules/ScriptModule.h"
 
 #include "EditorCode.h"
 #include "EditorWindows.h"
@@ -37,7 +37,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 namespace fs = std::filesystem;
@@ -45,10 +45,10 @@ namespace fs = std::filesystem;
 namespace {
 
 // What the panel shows, read off the UI thread.
-// A code file whose unsaved edits the editor kept when it closed (G151): the text is in .kke/unsaved/<file>.
+// A code file whose unsaved edits the editor kept when it closed (G151): the text is in .khy/unsaved/<file>.
 struct KeptFile {
     std::string path;   // the file it belongs to
-    std::string file;   // the kept copy's name in .kke/unsaved
+    std::string file;   // the kept copy's name in .khy/unsaved
     std::string when;   // "2026-11-28 15:40"
 };
 
@@ -87,7 +87,7 @@ std::string projectFolder(Application* app) {
     return scripts ? scripts->projectFolder() : std::string();
 }
 
-fs::path keptFolder(const std::string& project) { return fs::path(project) / ".kke" / "unsaved"; }
+fs::path keptFolder(const std::string& project) { return fs::path(project) / ".khy" / "unsaved"; }
 
 std::vector<KeptFile> readKept(const std::string& project) {
     std::vector<KeptFile> out;
@@ -446,4 +446,4 @@ void EditorModule::sourceControlOnClose() {
     log::get("Editor")->info("source control: restore point when the editor closed: {}", id.empty() ? "nothing to keep" : id);
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,6 +1,6 @@
-#ifndef KKE_EFFECT_FLAME_GLSL
-#define KKE_EFFECT_FLAME_GLSL
-// Task 203: one tongue of flame (kke::ParticleEffects, a glow with Particle::flame), shared by
+#ifndef KHY_EFFECT_FLAME_GLSL
+#define KHY_EFFECT_FLAME_GLSL
+// Task 203: one tongue of flame (khy::ParticleEffects, a glow with Particle::flame), shared by
 // effect_glow.frag (its light) and effect_haze.frag (the air it heats). Procedural, no texture:
 // a teardrop whose outline is torn by two octaves of value noise scrolling up through it, so
 // each tongue flickers and licks upward on its own. Learned from (reimplemented, nothing copied):

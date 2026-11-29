@@ -1,10 +1,10 @@
 #include "JoltLayerFilter.h"
 
-#include "kke/RigidWorld.h"
+#include "khy/RigidWorld.h"
 
 #include <Jolt/Physics/Collision/CollisionGroup.h>
 
-namespace kke {
+namespace khy {
 
 namespace {
 // A body without this filter (the default layers) or with another filter (a ragdoll's table) counts as on layer 1 and
@@ -21,4 +21,4 @@ public:
 
 JPH::Ref<JPH::GroupFilter> makeJoltLayerFilter() { return new LayerFilter(); }
 
-} // namespace kke
+} // namespace khy

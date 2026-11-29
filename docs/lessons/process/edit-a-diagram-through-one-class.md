@@ -7,7 +7,7 @@ status: queued
 date: 2026-11-23
 tasks: [209]
 tags: [gpmn, editor, layout, kids]
-what: "kke::ProcessEdit is the only way a game process diagram is changed: add, join, remove, set, undo, check, save; the window only draws it."
+what: "khy::ProcessEdit is the only way a game process diagram is changed: add, join, remove, set, undo, check, save; the window only draws it."
 why: "A window that edits the diagram itself cannot be tested headless, and a second front end (the kids' build menu) would copy its rules and drift."
 how: "ProcessEdit refuses nonsense in plain words (no way into Start, none out of an end, none across an act's edge), snapshots the JSON for undo, re-validates lazily, and layoutProcess puts what comes first on the left (a depth-first walk drops loop edges, rows follow the neighbours' average)."
 purpose: "Build every new front end for processes (the kids' menu, a gamepad cursor) on ProcessEdit; a screenshot run of the window is the only thing that needs a GPU."

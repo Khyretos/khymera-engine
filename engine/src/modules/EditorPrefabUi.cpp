@@ -1,25 +1,25 @@
-// Credit: see kke/EditorShell.h.
+// Credit: see khy/EditorShell.h.
 // Prefabs in the editor (task 158-5, docs/EDITOR.md "Prefabs").
 //
 // Kees: "an item is a mini scene: the torch has its light, where the fire
 // starts, where it is held ... like Godot's scenes." A prefab file is a model
-// with named parts (kke/Prefab.h); here a copy's inspector lists its parts,
+// with named parts (khy/Prefab.h); here a copy's inspector lists its parts,
 // a part picked there is what the gizmo moves, the scene view marks every
 // part of the picked copy, Make prefab turns a model (and the lights around
 // it) into a prefab, and Assets lists the prefabs to drag in. Every change is
 // to the prefab itself, so every copy follows at once; Save (Ctrl+S) writes it.
-#include "kke/modules/EditorModule.h"
+#include "khy/modules/EditorModule.h"
 
-#include "kke/Application.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/EditorView.h"
-#include "kke/Log.h"
-#include "kke/Prefab.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/EditorView.h"
+#include "khy/Log.h"
+#include "khy/Prefab.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/modules/ScriptModule.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -31,7 +31,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 using Kind = EditorModule::Item::Kind;
@@ -46,7 +46,7 @@ struct PendingEdit {
 };
 PendingEdit g_pendingEdit;
 
-constexpr const char* kAssetPayload = "KKE_ASSET"; // EditorBuilderUi.cpp's: dropping it in the scene places it
+constexpr const char* kAssetPayload = "KHY_ASSET"; // EditorBuilderUi.cpp's: dropping it in the scene places it
 
 ui::Icon kindIcon(prefab::PartKind k) {
     switch (k) {
@@ -644,4 +644,4 @@ void EditorModule::prefabAssets() {
     ui::endSection();
 }
 
-} // namespace kke
+} // namespace khy

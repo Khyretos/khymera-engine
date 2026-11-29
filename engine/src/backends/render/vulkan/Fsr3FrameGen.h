@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <memory>
 
-namespace kke {
+namespace khy {
 
 class VulkanDevice;
 
@@ -14,8 +14,8 @@ class VulkanDevice;
 // frame's finished picture (tone mapped, without the HUD) and FSR 3.1's
 // dilated depth, dilated motion and reconstructed previous depth, a picture
 // halfway between the last frame and this one. The renderer presents it
-// before this frame (kke::Renderer::setFrameGeneration). Only built with
-// KKE_HAS_FSR3 (exists() says); in a file of its own for the same reason as
+// before this frame (khy::Renderer::setFrameGeneration). Only built with
+// KHY_HAS_FSR3 (exists() says); in a file of its own for the same reason as
 // Fsr3Upscaler (the SDK's backend shares names with FSR 2's).
 class Fsr3FrameGen {
 public:
@@ -53,4 +53,4 @@ private:
     std::unique_ptr<Impl> m;
 };
 
-} // namespace kke
+} // namespace khy

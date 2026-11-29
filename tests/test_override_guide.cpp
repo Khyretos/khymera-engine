@@ -1,7 +1,7 @@
 // docs/OVERRIDE_AND_PLUG_IN.md: every claim about overriding and plugging in that the guide makes about Lua is run here.
 
-#include "kke/LuaAux.h"
-#include "kke/ScriptVM.h"
+#include "khy/LuaAux.h"
+#include "khy/ScriptVM.h"
 
 #include <gtest/gtest.h>
 #include <lua.h>
@@ -13,7 +13,7 @@ namespace {
 
 // A tiny "engine function" a script can call, and a way to see what a script said.
 struct Rig {
-    kke::ScriptVM vm;
+    khy::ScriptVM vm;
     std::vector<double> said;
     Rig() {
         vm.registerFunction("test", "say", [this](lua_State* L) {
@@ -69,9 +69,9 @@ TEST(OverrideGuide, AReplacementMadeForOtherScriptsGoesInShared) {
 }
 
 TEST(OverrideGuide, WithoutIsolationAScriptReplacesTheFunctionForEveryone) {
-    kke::ScriptVM::Limits limits;
+    khy::ScriptVM::Limits limits;
     limits.isolateScripts = false;
-    kke::ScriptVM vm(limits);
+    khy::ScriptVM vm(limits);
     std::vector<double> said;
     vm.registerFunction("test", "say", [&said](lua_State* L) { said.push_back(luaL_checknumber(L, 1)); return 0; });
     vm.registerFunction("boat", "speed", [](lua_State* L) { lua_pushnumber(L, 5.0); return 1; });

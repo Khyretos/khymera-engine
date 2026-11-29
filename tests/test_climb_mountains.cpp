@@ -1,13 +1,13 @@
 // Climb Race's mountains (games/climb_race/mountains/*.yaml): every shipped
 // one loads cleanly, can be climbed, and goes over the network exactly.
 #include "Ghost.h"
-#include "kke/Steps.h"
+#include "khy/Steps.h"
 #include "Mountains.h"
 #include "NetRace.h"
 #include "Progress.h"
 
-#include "kke/ClimbWall.h"
-#include "kke/Climber.h"
+#include "khy/ClimbWall.h"
+#include "khy/Climber.h"
 
 #include <gtest/gtest.h>
 
@@ -23,7 +23,7 @@ constexpr float kDt = 1.0f / 60.0f;
 
 std::vector<Mountain> shipped() {
     std::vector<std::string> problems;
-    std::vector<Mountain> m = climb_race::loadMountains(KKE_CLIMB_MOUNTAINS_DIR, problems);
+    std::vector<Mountain> m = climb_race::loadMountains(KHY_CLIMB_MOUNTAINS_DIR, problems);
     for (const std::string& p : problems) ADD_FAILURE() << p;
     return m;
 }
@@ -48,40 +48,40 @@ TEST(ClimbMountains, TheTourLoadsInOrderWithoutProblems) {
 
 TEST(ClimbMountains, EveryMountainCanBeClimbedByTheBot) {
     for (const Mountain& m : shipped()) {
-        const kke::ClimbWall w = kke::ClimbWall::generate(m.desc);
+        const khy::ClimbWall w = khy::ClimbWall::generate(m.desc);
         ASSERT_FALSE(w.route(w.desc().routeStep + 0.01f).empty()) << m.id;
         EXPECT_EQ(static_cast<int>(w.ledges().size()), m.desc.ledges) << m.id;
-        kke::Climber::Settings s;
+        khy::Climber::Settings s;
         s.maxStamina = 1e6f; // the route and the moves, not the rests
-        kke::Climber c(w, s);
-        kke::ClimbBot bot(w.line());
+        khy::Climber c(w, s);
+        khy::ClimbBot bot(w.line());
         const glm::vec3 p = w.holds()[static_cast<size_t>(bot.route().front())].position;
         ASSERT_TRUE(c.start(glm::vec3(p.x, 0.0f, w.surfaceZ(p.x, 1.0f) + 0.45f))) << m.id;
         float t = 0.0f;
-        for (const float step : kke::stepsBelow<float>(0.0f, 300.0f, kDt)) {
-            if (c.state() == kke::Climber::State::Fell) break;
+        for (const float step : khy::stepsBelow<float>(0.0f, 300.0f, kDt)) {
+            if (c.state() == khy::Climber::State::Fell) break;
             t = step;
             c.update(bot.think(c, kDt), kDt);
-            if (c.state() != kke::Climber::State::Topped) continue;
+            if (c.state() != khy::Climber::State::Topped) continue;
             if (c.mantleLedge() < 0) break;
             ASSERT_TRUE(c.start(c.mantleFeet())) << m.id << ": nothing to grab above ledge " << c.mantleLedge(); // onto the ledge, and on
         }
-        EXPECT_EQ(c.state(), kke::Climber::State::Topped) << m.id << " stuck at y " << c.hips().y << " after " << t << " s";
+        EXPECT_EQ(c.state(), khy::Climber::State::Topped) << m.id << " stuck at y " << c.hips().y << " after " << t << " s";
         EXPECT_EQ(c.mantleLedge(), -1) << m.id;
     }
 }
 
 TEST(ClimbMountains, MoreJugsMeansMoreJugs) {
-    kke::ClimbWallDesc d;
+    khy::ClimbWallDesc d;
     d.seed = 5;
-    auto jugs = [](const kke::ClimbWall& w) {
+    auto jugs = [](const khy::ClimbWall& w) {
         int n = 0;
-        for (const kke::ClimbHold& h : w.holds()) n += h.kind == kke::ClimbHold::Kind::Jug ? 1 : 0;
+        for (const khy::ClimbHold& h : w.holds()) n += h.kind == khy::ClimbHold::Kind::Jug ? 1 : 0;
         return n;
     };
-    const int usual = jugs(kke::ClimbWall::generate(d));
+    const int usual = jugs(khy::ClimbWall::generate(d));
     d.jugBias = 0.8f;
-    EXPECT_GT(jugs(kke::ClimbWall::generate(d)), usual + 10);
+    EXPECT_GT(jugs(khy::ClimbWall::generate(d)), usual + 10);
 }
 
 TEST(ClimbMountains, MistakesAreReportedNotFatal) {
@@ -106,7 +106,7 @@ TEST(ClimbMountains, TheRaceSetupCarriesTheMountainExactly) {
     s.mode = 2; // Elimination
     s.seats.push_back({ 2, 1, false, "Pip", glm::vec3(0.2f, 0.4f, 0.6f) });
     const auto back = climb_race::netrace::decodeSetup(climb_race::netrace::encode(s));
-    KKE_ASSERT_HAS_VALUE(back);
+    KHY_ASSERT_HAS_VALUE(back);
     EXPECT_EQ(back->mountain.id, s.mountain.id);
     EXPECT_EQ(back->mountain.name, s.mountain.name);
     EXPECT_EQ(back->mountain.mood, s.mountain.mood);
@@ -188,7 +188,7 @@ TEST(ClimbGhost, RecordsSavesAndPlaysBack) {
     climb_race::Ghost g;
     g.name = "Pip";
     // Up the rock at 1 m/s, a hand on a hold 0.8 m above the feet.
-    for (const float t : kke::steps<float>(0.0f, 3.0f, 1.0f / 60.0f)) {
+    for (const float t : khy::steps<float>(0.0f, 3.0f, 1.0f / 60.0f)) {
         climb_race::netrace::Pose p;
         p.feet = glm::vec3(0.5f, t, 0.3f);
         p.climbing = true;
@@ -200,7 +200,7 @@ TEST(ClimbGhost, RecordsSavesAndPlaysBack) {
     }
     g.setTime(3.0f);
     const auto back = climb_race::Ghost::decode(g.encode());
-    KKE_ASSERT_HAS_VALUE(back);
+    KHY_ASSERT_HAS_VALUE(back);
     EXPECT_EQ(back->name, "Pip");
     EXPECT_NEAR(back->time(), 3.0f, 0.001f);
     const climb_race::netrace::Pose mid = back->at(1.525f); // between two samples

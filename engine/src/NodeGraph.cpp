@@ -1,7 +1,7 @@
-#include "kke/NodeGraph.h"
-#include "kke/Bytes.h"
-#include "kke/Log.h"
-#include "kke/PlayBlocks.h"
+#include "khy/NodeGraph.h"
+#include "khy/Bytes.h"
+#include "khy/Log.h"
+#include "khy/PlayBlocks.h"
 
 #include <nlohmann/json.hpp>
 
@@ -18,7 +18,7 @@
 #include <system_error>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 // ---------------------------------------------------------------- library
 
@@ -393,7 +393,7 @@ bool goodVariableName(const std::string& name, std::string* error) {
     };
     if (name.empty() || name.size() > 32) return fail("A variable's name is 1 to 32 letters long");
     if (name.front() == ' ' || name.back() == ' ') return fail("A variable's name can't start or end with a space");
-    for (unsigned char c : kke::bytes(name))
+    for (unsigned char c : khy::bytes(name))
         if (!(std::isalnum(c) || c == ' ' || c == '_')) return fail("A variable's name is letters, numbers, spaces and _");
     return true;
 }
@@ -920,7 +920,7 @@ std::string luaNumber(double v) {
 
 std::string luaString(const std::string& s) {
     std::string out = "\"";
-    for (unsigned char c : kke::bytes(s)) {
+    for (unsigned char c : khy::bytes(s)) {
         switch (c) {
         case '"': out += "\\\""; break;
         case '\\': out += "\\\\"; break;
@@ -1569,4 +1569,4 @@ NodeGraph playBlockRecipe(const PlayBlock& block) {
     return playBlockRecipe(block.id);
 }
 
-} // namespace kke
+} // namespace khy

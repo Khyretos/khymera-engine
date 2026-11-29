@@ -1,9 +1,9 @@
 // Task 74: a wrong id in a script and a binding to nothing in a page are found as text, with file and line.
-#include "kke/UiCheck.h"
+#include "khy/UiCheck.h"
 
 #include <gtest/gtest.h>
 
-using namespace kke::uicheck;
+using namespace khy::uicheck;
 
 namespace {
 const char* kHud = R"(<rml>

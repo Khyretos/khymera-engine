@@ -37,7 +37,7 @@ class Probe(unittest.TestCase):
         self.tmp.cleanup()
 
     def test_a_sealed_package_passes_and_a_loose_picture_is_named(self):
-        sealed = {"runtime/assets.kkpack": b"KKEPACK1" + b"x" * 40, "runtime/assets/a.png": b"", "runtime/assets/fonts/f.ttf": b"\0\1\0\0"}
+        sealed = {"runtime/assets.kkpack": b"KHYPACK1" + b"x" * 40, "runtime/assets/a.png": b"", "runtime/assets/fonts/f.ttf": b"\0\1\0\0"}
         code, said = self.pack(sealed)
         self.assertEqual(code, 0, said)
         self.assertIn("opens as art/sound: 0", said)

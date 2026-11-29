@@ -3,12 +3,12 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Script UI (RmlUi, kke/modules/UiModule.h). A script opens RML documents (HTML-like markup
+--- Script UI (RmlUi, khy/modules/UiModule.h). A script opens RML documents (HTML-like markup
 --- styled with RCSS) and changes their elements by id: text, markup, classes, properties, clicks,
 --- drag and drop and animation. Documents belong to the script that opened them and close when it
 --- reloads. Each script can have 16 documents open (ScriptModule::maxDocumentsPerScript). Every
---- document's body carries the classes kke-phone/kke-desktop/kke-console and
---- kke-portrait/kke-landscape, so RCSS can lay a menu out per screen.
+--- document's body carries the classes khy-phone/khy-desktop/khy-console and
+--- khy-portrait/khy-landscape, so RCSS can lay a menu out per screen.
 ui = {}
 
 --- Easing is "linear" or "<curve>-in", "<curve>-out", "<curve>-in-out", where curve is
@@ -84,7 +84,7 @@ function ui.onDrop(doc, id, fn) end
 ---@return Handle doc For the other ui functions
 function ui.open(rml) end
 
---- Chosen by the device (kke/UiProfile.h); the body classes kke-phone and so on say the same.
+--- Chosen by the device (khy/UiProfile.h); the body classes khy-phone and so on say the same.
 ---@return string profile "phone", "desktop" or "console"
 function ui.profile() end
 

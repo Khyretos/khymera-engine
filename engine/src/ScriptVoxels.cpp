@@ -1,18 +1,18 @@
-// voxel.* (kke/ScriptVoxels.h, docs/VOXELS.md, task 164).
-#include "kke/ScriptVoxels.h"
+// voxel.* (khy/ScriptVoxels.h, docs/VOXELS.md, task 164).
+#include "khy/ScriptVoxels.h"
 
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/EditorWatch.h"
-#include "kke/Log.h"
-#include "kke/LuaAux.h"
-#include "kke/Mesh.h"
-#include "kke/Picking.h"
-#include "kke/Platform.h"
-#include "kke/ScriptVM.h"
-#include "kke/SphereImpostors.h"
-#if KKE_ENABLE_JOLT
-#include "kke/RigidWorld.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/EditorWatch.h"
+#include "khy/Log.h"
+#include "khy/LuaAux.h"
+#include "khy/Mesh.h"
+#include "khy/Picking.h"
+#include "khy/Platform.h"
+#include "khy/ScriptVM.h"
+#include "khy/SphereImpostors.h"
+#if KHY_ENABLE_JOLT
+#include "khy/RigidWorld.h"
 #endif
 
 #include <lua.h>
@@ -23,7 +23,7 @@
 #include <cstdio>
 #include <sstream>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -93,7 +93,7 @@ void ScriptVoxels::dropChunk(Chunk& c) {
         c.ticket->wait();
         c.ticket.reset();
     }
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     if (m_world && c.body != kNoBody) m_world->remove(c.body);
 #endif
     c.body = kNoBody;
@@ -192,7 +192,7 @@ void ScriptVoxels::upload(World& w, int index, const voxel::ChunkMesh& m) {
     } else if (m_app && c.mesh) {
         retireMesh(c);
     }
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     if (m_world) {
         if (c.body != kNoBody) m_world->remove(c.body);
         c.body = kNoBody;
@@ -795,4 +795,4 @@ void ScriptVoxels::bind(ScriptVM& vm) {
     });
 }
 
-} // namespace kke
+} // namespace khy

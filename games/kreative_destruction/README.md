@@ -10,19 +10,19 @@ that swing at it (left click). Carrying and the payout are the next steps in [TA
 
 ```bash
 cmake --build build --target kreative_destruction
-cd build/bin && ./kke game kreative_destruction
+cd build/bin && ./khy game kreative_destruction
 ```
 
-In the play folder: `./kke game kreative_destruction`. Check the scripts without a window:
+In the play folder: `./khy game kreative_destruction`. Check the scripts without a window:
 `tools/check_game kreative_destruction`.
 
 Start switches for films and tests (environment variables):
 
 | Switch | What it does |
 |---|---|
-| `KKE_OPTION_GIVE=sledge` | Starts with these tools owned and the first in your hands (a comma list of tool ids from `scripts/00_balance.lua`: `claw`, `sledge`, ...) |
-| `KKE_OPTION_HOLD=low` | The sledge's standing hold: `shoulder` (the default, upright by the right shoulder) or `low` (across the hips) |
-| `KKE_OPTION_VIEW=first` | Starts in first person (`KKE_OPTION_PITCH=-60` looks down) |
+| `KHY_OPTION_GIVE=sledge` | Starts with these tools owned and the first in your hands (a comma list of tool ids from `scripts/00_balance.lua`: `claw`, `sledge`, ...) |
+| `KHY_OPTION_HOLD=low` | The sledge's standing hold: `shoulder` (the default, upright by the right shoulder) or `low` (across the hips) |
+| `KHY_OPTION_VIEW=first` | Starts in first person (`KHY_OPTION_PITCH=-60` looks down) |
 
 ## Pay out and the ka-ching
 
@@ -112,7 +112,7 @@ alt fire on it, with a buzz (0.9 s; Quick hands makes it faster).
 **Saving** (`scripts/save.lua`, what is kept in `B.save`): your money, level, stats, tools, skills and the tutorial's
 step go into the save slot "progress" (`saves.*`, docs/SAVING.md) when you get paid, level up, buy a tool, learn a skill
 or finish a job, and every 60 s; `scripts/01_state.lua` loads it when the game starts. Play > **New game** in the main
-menu clears it and starts over at the hut. `KKE_OPTION_SAVE=off` saves nothing and always starts fresh (tests).
+menu clears it and starts over at the hut. `KHY_OPTION_SAVE=off` saves nothing and always starts fresh (tests).
 
 ## Read first
 

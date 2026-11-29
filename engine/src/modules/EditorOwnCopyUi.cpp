@@ -3,24 +3,24 @@
 // did not work for a beginner. Now the first change (or Save) asks once: make your own copy in your projects folder
 // (the editor opens it, with what you changed so far), keep editing without saving, or save into the engine's files
 // (for people working on the engine itself).
-#include "kke/modules/EditorModule.h"
+#include "khy/modules/EditorModule.h"
 
 #include "../ProjectList.h"
-#include "kke/Application.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorShell.h"
-#include "kke/EditorUi.h"
-#include "kke/Gui.h"
-#include "kke/Log.h"
-#include "kke/RuntimeFolder.h"
-#include "kke/Window.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorShell.h"
+#include "khy/EditorUi.h"
+#include "khy/Gui.h"
+#include "khy/Log.h"
+#include "khy/RuntimeFolder.h"
+#include "khy/Window.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <cstdlib>
 #include <filesystem>
 #include <string>
 
-namespace kke {
+namespace khy {
 
 namespace fs = std::filesystem;
 namespace tb = ui::icons::tb;
@@ -31,9 +31,9 @@ constexpr const char* kOwnCopyPopup = "Make your own copy?##ownCopy";
 
 void setProjectDir(const fs::path& dir) {
 #ifdef _WIN32
-    _putenv_s("KKE_PROJECT_DIR", dir.string().c_str());
+    _putenv_s("KHY_PROJECT_DIR", dir.string().c_str());
 #else
-    setenv("KKE_PROJECT_DIR", dir.string().c_str(), 1);
+    setenv("KHY_PROJECT_DIR", dir.string().c_str(), 1);
 #endif
 }
 
@@ -43,8 +43,8 @@ bool EditorModule::shippedGame() {
     if (!m_shippedKnown) {
         m_shippedKnown = true;
         m_shipped = projects::shippedProject(currentProjectFolder(), programsRoot());
-        // KKE_OWN_COPY=0 (engine work, tests, mouse crawls of the demos): no question, saves go into the engine's files.
-        if (const char* ask = std::getenv("KKE_OWN_COPY"); ask && std::string(ask) == "0") m_saveIntoEngine = true;
+        // KHY_OWN_COPY=0 (engine work, tests, mouse crawls of the demos): no question, saves go into the engine's files.
+        if (const char* ask = std::getenv("KHY_OWN_COPY"); ask && std::string(ask) == "0") m_saveIntoEngine = true;
     }
     return m_shipped && !m_saveIntoEngine;
 }
@@ -125,4 +125,4 @@ void EditorModule::ownCopyWindow() {
     gui::endPopup();
 }
 
-} // namespace kke
+} // namespace khy

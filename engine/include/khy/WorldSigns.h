@@ -1,0 +1,90 @@
+#pragma once
+// Credit: original (no outside source): signs that hang at a point, face the camera and fade with distance, drawn with the UI; no
+// outside technique.
+// Signs in the world (task 220): a title and a line of text that hang at a point in the scene, face the camera and
+// fade out with distance, so a player can read what a thing is ("Brick: 1900 kg/m3. Crumbles brick by brick.").
+// Drawn with the players' UI (RmlUi, UiModule) in every build, in the style of the world buttons' prompt.
+//
+//   khy::WorldSigns signs;
+//   uint32_t id = signs.add({ glm::vec3(0, 2.6f, -6), "Brick", "1900 kg/m3. Crumbles brick by brick." });
+//   signs.setText(id, "Broken!");
+//   signs.show(*app.getModule<khy::UiModule>(), app.camera());   // every frame, in update()
+//
+// In Lua: sign.add{pos, title, text, reach} -> id, sign.text(id, title, text), sign.move(id, pos), sign.remove(id),
+// sign.count(). A script's signs go when it is reloaded.
+#include "khy/ui/Element.h"
+
+#include <glm/glm.hpp>
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace khy {
+
+struct Camera;
+class UiModule;
+
+// The signs of a scene: add them, change them, and draw them every frame.
+class WorldSigns {
+public:
+    // One sign: where it hangs, what it says, and how far away it can be read.
+    struct Sign {
+        glm::vec3 position{ 0.0f };
+        std::string title;   ///< big, on the first line: "Steel"
+        std::string text;    ///< smaller, under it, wrapped: "7850 kg/m3. Bends and dents."
+        float reach = 18.0f; ///< metres: fully readable to 70% of this, gone past it
+    };
+    // A sign placed on the screen this frame.
+    struct Placed {
+        uint32_t id = 0;
+        glm::vec2 anchor{ 0.0f }; ///< screen point (window points) the sign's bottom middle sits on
+        float distance = 0.0f;    ///< metres from the camera
+        float alpha = 1.0f;       ///< 0..1: fades with distance
+        float scale = 1.0f;       ///< size: 1 up to 5 m, smaller further away (never below 0.6)
+    };
+
+    /// Adds a sign; returns its id (never 0).
+    uint32_t add(Sign sign);
+    /// Changes what a sign says. False for an unknown id.
+    bool setText(uint32_t id, std::string title, std::string text);
+    /// Moves a sign. False for an unknown id.
+    bool move(uint32_t id, const glm::vec3& position);
+    /// Removes a sign. False for an unknown id.
+    bool remove(uint32_t id);
+    /// Removes every sign.
+    void clear() { m_signs.clear(); }
+    /// The sign with this id, or null.
+    const Sign* find(uint32_t id) const;
+    /// How many signs there are.
+    size_t count() const { return m_signs.size(); }
+
+    /// Where each readable sign lands on a `viewport` (window points) seen from `camera`, nearest last (so it draws on
+    /// top). Signs behind the camera, off the screen or out of reach are left out.
+    std::vector<Placed> layout(const Camera& camera, const glm::vec2& viewport) const;
+    /// Places the signs on the players' UI for this frame (a page of its own, under the menus). Call it every frame
+    /// after the camera moved; with no signs the page is hidden. At most kMaxShown signs show at once (the nearest).
+    void show(UiModule& ui, const Camera& camera);
+    /// Hides the page (a scene without signs, a cutscene). show() brings it back.
+    void hide();
+    /// Closes the page for good: call it in the owning module's shutdown(), while the UI still runs (list UiModule
+    /// in its dependencies so it shuts down first). The signs stay; show() makes a new page.
+    void closePage();
+    static constexpr int kMaxShown = 24;
+    WorldSigns() = default;
+    WorldSigns(const WorldSigns&) = delete; // it owns its page
+    WorldSigns& operator=(const WorldSigns&) = delete;
+
+private:
+    struct Entry {
+        uint32_t id;
+        Sign sign;
+    };
+    std::vector<Entry> m_signs;
+    uint32_t m_next = 1;
+    ui::Document m_doc;
+    bool m_docShown = false;
+    std::vector<std::string> m_slotText; // what each element of the page says now ("" = hidden)
+};
+
+} // namespace khy

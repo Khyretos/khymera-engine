@@ -1,8 +1,8 @@
 // 218-15: the destruction demo's wrecking-ball crane driven by scripted pad input for 60 s: the rope's error, the ball's speed,
 // whether the ball is still in the world. The crane here is the demo's (demos/destruction_demo, scene "Wrecking ball crane"):
 // a kinematic trolley on the boom tip, a 2500 kg ball on a Spring-joint rope (a hard distance limit), the rope length changed by
-// removing and adding the joint (updateCrane). KKE_CRANE_REPORT=1 prints a line a second.
-#include "kke/RigidWorld.h"
+// removing and adding the joint (updateCrane). KHY_CRANE_REPORT=1 prints a line a second.
+#include "khy/RigidWorld.h"
 
 #include <gtest/gtest.h>
 #include <glm/gtc/quaternion.hpp>
@@ -15,8 +15,8 @@
 namespace {
 
 struct Crane {
-    kke::RigidWorld::BodyId trolley = kke::RigidWorld::kNoBody, ball = kke::RigidWorld::kNoBody;
-    kke::RigidWorld::JointId rope = 0;
+    khy::RigidWorld::BodyId trolley = khy::RigidWorld::kNoBody, ball = khy::RigidWorld::kNoBody;
+    khy::RigidWorld::JointId rope = 0;
     glm::vec3 mast{10.0f, 0.0f, -14.25f};
     float height = 19.0f, yaw = 180.0f, reach = 5.0f, ropeLength = 11.0f;
     float ballRadius = 0.6f, ballMass = 2500.0f, turn = 20.0f;
@@ -30,14 +30,14 @@ struct Report {
     float lostAt = -1.0f;
 };
 
-void moveTrolley(kke::RigidWorld& w, Crane& c, float dt) {
+void moveTrolley(khy::RigidWorld& w, Crane& c, float dt) {
     const float yaw = glm::radians(c.yaw);
     const glm::vec3 tip = c.mast + glm::vec3(std::cos(yaw) * c.reach, c.height, std::sin(yaw) * c.reach);
     w.moveKinematic(c.trolley, tip, glm::quat(1.0f, 0.0f, 0.0f, 0.0f), std::max(dt, 1e-3f));
 }
 
 // The demo's updateCrane, input as numbers.
-void drive(kke::RigidWorld& w, Crane& c, glm::vec2 stick, bool fire, bool aim, float dt, bool moveHere = true) {
+void drive(khy::RigidWorld& w, Crane& c, glm::vec2 stick, bool fire, bool aim, float dt, bool moveHere = true) {
     c.yaw += -stick.x * c.turn * dt;
     c.reach = std::clamp(c.reach + stick.y * 2.5f * dt, 4.0f, 18.0f);
     const float down = (fire ? 1.0f : 0.0f) - (aim ? 1.0f : 0.0f);
@@ -46,8 +46,8 @@ void drive(kke::RigidWorld& w, Crane& c, glm::vec2 stick, bool fire, bool aim, f
         if (std::fabs(len - c.ropeLength) > 1e-4f) {
             c.ropeLength = len;
             w.removeJoint(c.rope);
-            kke::RigidWorld::JointDesc j;
-            j.type = kke::RigidWorld::JointType::Spring;
+            khy::RigidWorld::JointDesc j;
+            j.type = khy::RigidWorld::JointType::Spring;
             j.a = c.trolley;
             j.b = c.ball;
             j.anchor = glm::vec3(w.transform(c.trolley)[3]);
@@ -62,37 +62,37 @@ void drive(kke::RigidWorld& w, Crane& c, glm::vec2 stick, bool fire, bool aim, f
     if (moveHere) moveTrolley(w, c, dt);
 }
 
-Crane build(kke::RigidWorld& w, bool wall) {
+Crane build(khy::RigidWorld& w, bool wall) {
     Crane c;
     if (wall) { // the three-floor building's mass beside the swing: the steel frame is never broken by the ball, only pressed
-        kke::RigidWorld::BodyDesc bd;
-        bd.motion = kke::RigidWorld::Motion::Static;
+        khy::RigidWorld::BodyDesc bd;
+        bd.motion = khy::RigidWorld::Motion::Static;
         bd.halfExtents = glm::vec3(3.5f, 5.25f, 5.25f);
         bd.position = glm::vec3(0.0f, 5.25f, -16.0f);
         w.add(bd);
     }
-    kke::RigidWorld::BodyDesc g;
-    g.motion = kke::RigidWorld::Motion::Static;
+    khy::RigidWorld::BodyDesc g;
+    g.motion = khy::RigidWorld::Motion::Static;
     g.halfExtents = glm::vec3(80.0f, 0.5f, 80.0f);
     g.position = glm::vec3(0.0f, -0.5f, 0.0f);
     w.add(g);
     const glm::vec3 tip = c.mast + glm::vec3(-c.reach, c.height, 0.0f);
-    kke::RigidWorld::BodyDesc t;
-    t.shape = kke::RigidWorld::Shape::Sphere;
+    khy::RigidWorld::BodyDesc t;
+    t.shape = khy::RigidWorld::Shape::Sphere;
     t.radius = 0.15f;
-    t.motion = kke::RigidWorld::Motion::Kinematic;
+    t.motion = khy::RigidWorld::Motion::Kinematic;
     t.position = tip;
     c.trolley = w.add(t);
-    kke::RigidWorld::BodyDesc b;
-    b.shape = kke::RigidWorld::Shape::Sphere;
+    khy::RigidWorld::BodyDesc b;
+    b.shape = khy::RigidWorld::Shape::Sphere;
     b.radius = c.ballRadius;
     b.mass = c.ballMass;
     b.position = tip - glm::vec3(0.0f, c.ropeLength, 0.0f);
     b.friction = 0.4f;
     b.restitution = 0.05f;
     c.ball = w.add(b);
-    kke::RigidWorld::JointDesc j;
-    j.type = kke::RigidWorld::JointType::Spring;
+    khy::RigidWorld::JointDesc j;
+    j.type = khy::RigidWorld::JointType::Spring;
     j.a = c.trolley;
     j.b = c.ball;
     j.anchor = tip;
@@ -108,9 +108,9 @@ Crane build(kke::RigidWorld& w, bool wall) {
 // from an accumulator, like the engine (Application.cpp): the demo's update() runs per frame, the Jolt step per fixed tick.
 // fixedMove: the trolley is moved from the fixed tick (the fix) instead of from the frame.
 Report padRun(float seconds, float frameHz, bool fixedMove) {
-    kke::RigidWorld::Settings s;
+    khy::RigidWorld::Settings s;
     s.threads = 0;
-    kke::RigidWorld w(s);
+    khy::RigidWorld w(s);
     Crane c = build(w, false);
     Report r;
     const float dt = 1.0f / frameHz, fixedDt = 1.0f / 60.0f;
@@ -145,7 +145,7 @@ Report padRun(float seconds, float frameHz, bool fixedMove) {
         const float dist = glm::length(tp - (bp + glm::vec3(0.0f, c.ballRadius, 0.0f)));
         r.worstRopeError = std::max(r.worstRopeError, std::max(0.0f, dist - (c.ropeLength - c.ballRadius)));
         r.worstSpeed = std::max(r.worstSpeed, glm::length(w.velocity(c.ball)));
-        if (std::getenv("KKE_CRANE_REPORT") && f % int(frameHz) == 0)
+        if (std::getenv("KHY_CRANE_REPORT") && f % int(frameHz) == 0)
             std::printf("[ crane ] t %5.1f ball %6.2f %6.2f %6.2f speed %6.2f rope %.2f err %.3f\n", double(tt), double(bp.x), double(bp.y), double(bp.z), double(glm::length(w.velocity(c.ball))), double(c.ropeLength), double(std::max(0.0f, dist - (c.ropeLength - c.ballRadius))));
     }
     r.ropeRebuilds = c.ropeRebuilds;
@@ -162,7 +162,7 @@ TEST(CranePad, SixtySecondsOfPadDrivingKeepsTheBall) {
             std::printf("[ crane ] %3.0f fps, trolley moved from the %s: ball lost %d (at %.1f s), worst rope error %.3f m, worst ball speed %.1f m/s, worst trolley step %.3f m, rope rebuilds %d\n", double(hz),
                         fixedMove ? "fixed tick" : "frame", r.ballLost ? 1 : 0, double(r.lostAt), double(r.worstRopeError), double(r.worstSpeed), double(r.worstTrolleyJump), r.ropeRebuilds);
             // Both ways must hold at every frame rate: the demo moves it per tick, and RigidWorld::moveKinematic itself no longer cares
-            // how often it is called (kke/KinematicDriver.h).
+            // how often it is called (khy/KinematicDriver.h).
             EXPECT_FALSE(r.ballLost) << hz << " fps";
             EXPECT_LT(r.worstRopeError, 0.5f) << hz << " fps";
             EXPECT_LT(r.worstSpeed, 40.0f) << hz << " fps";

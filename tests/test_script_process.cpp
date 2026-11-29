@@ -1,7 +1,7 @@
-// process.* in Lua (kke/ScriptProcess.h, docs/PROCESS.md): load, run, zones as Area events, steps, hooks.
-#include "kke/ScriptProcess.h"
-#include "kke/ScriptVM.h"
-#include "kke/ScriptZones.h"
+// process.* in Lua (khy/ScriptProcess.h, docs/PROCESS.md): load, run, zones as Area events, steps, hooks.
+#include "khy/ScriptProcess.h"
+#include "khy/ScriptVM.h"
+#include "khy/ScriptZones.h"
 
 #include <gtest/gtest.h>
 #include <lua.h>
@@ -9,7 +9,7 @@
 #include <filesystem>
 #include <fstream>
 
-using namespace kke;
+using namespace khy;
 namespace fs = std::filesystem;
 
 namespace {
@@ -45,7 +45,7 @@ const char* kGame = R"({"gpmn":1,"name":"t","process":{"nodes":[
 const char* kBroken = R"({"gpmn":1,"name":"b","process":{"nodes":[{"id":"s","kind":"start"},{"id":"w","kind":"win"}],"edges":[]}})";
 
 struct Fixture {
-    fs::path dir = fs::temp_directory_path() / "kke_test_script_process";
+    fs::path dir = fs::temp_directory_path() / "khy_test_script_process";
     ScriptVM vm;
     ScriptZones zones;
     ScriptProcess proc;

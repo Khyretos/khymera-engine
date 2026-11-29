@@ -1,9 +1,9 @@
-#include "kke/ParticleMotion.h"
+#include "khy/ParticleMotion.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -82,4 +82,4 @@ ParticleMotion particleMotion(const ParticleSim::Particle& p, float t, const glm
     return m;
 }
 
-} // namespace kke
+} // namespace khy

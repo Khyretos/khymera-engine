@@ -1,7 +1,7 @@
 # Moving things
 
 Two kinds of things move in a Khymera game: **the character**, which walks,
-runs, jumps, vaults and climbs under `kke::Locomotion`, and **physics
+runs, jumps, vaults and climbs under `khy::Locomotion`, and **physics
 bodies**, which you move by giving them velocity and letting them roll,
 bounce and collide for real.
 
@@ -19,7 +19,7 @@ move.airAcceleration = 8.0f; // more steering in the air (default 5)
 move.coyoteTime = 0.2f;      // jump this long after running off an edge (default 0.12 s)
 ```
 
-Every setting and its default is in `engine/include/kke/Locomotion.h`;
+Every setting and its default is in `engine/include/khy/Locomotion.h`;
 [Movement](../MOVEMENT.md) explains the ideas behind them (why turning
 slows you down, why a jump pressed just before landing still counts).
 [Tutorial 1](../tutorials/01-walk-around.md) walks through the player

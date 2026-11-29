@@ -5,15 +5,15 @@
 // PhysicsModule's rubble handoff and its IPhysicsWorld side (issue #31,
 // docs/PHYSICS_BRIDGE.md): small broken-off pieces of breakables leave
 // FEMFX for the rigid-body world, and the queries every physics engine
-// answers (kke/PhysicsWorld.h).
+// answers (khy/PhysicsWorld.h).
 
 #include "FemfxTypes.h"
 
-#if KKE_ENABLE_FEMFX
+#if KHY_ENABLE_FEMFX
 
-#include "kke/Application.h"
-#include "kke/Log.h"
-#include "kke/PhysicsWorld.h"
+#include "khy/Application.h"
+#include "khy/Log.h"
+#include "khy/PhysicsWorld.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -22,7 +22,7 @@
 #include <cfloat>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace {
 glm::vec3 toG(const AMD::FmVector3& v) { return glm::vec3(v.x, v.y, v.z); }
@@ -373,7 +373,7 @@ bool PhysicsModule::physicsImpulse(uint64_t body, const glm::vec3& point, const 
 // border it has (a stress threshold per tet would need every round on the
 // same tet): its borders give to less and less stress, and when it has
 // taken Material::wearEnergy it comes loose, like a Jolt piece crumbling
-// (kke::PieceWear). `radius` is unused: the piece is the spot.
+// (khy::PieceWear). `radius` is unused: the piece is the spot.
 bool PhysicsModule::physicsWear(uint64_t body, const glm::vec3& point, float energy, float /*radius*/) {
     if (!fm(m_scene) || !(energy > 0.0f)) return false;
     const auto it = m_objects.find(static_cast<ObjectHandle>(body));
@@ -428,6 +428,6 @@ void PhysicsModule::physicsBoundsInBox(const glm::vec3& min, const glm::vec3& ma
     }
 }
 
-} // namespace kke
+} // namespace khy
 
-#endif // KKE_ENABLE_FEMFX
+#endif // KHY_ENABLE_FEMFX

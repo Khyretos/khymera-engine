@@ -2,7 +2,7 @@
 
 #include "Buffer.h"
 #include "VulkanRenderer.h"
-#include "kke/ShadowRays.h"
+#include "khy/ShadowRays.h"
 
 #include <glm/glm.hpp>
 #include <volk.h>
@@ -10,25 +10,25 @@
 #include <chrono>
 #include <memory>
 
-namespace kke {
+namespace khy {
 
 struct ReflectionRays;
 class VulkanDevice;
 
-// Ray-traced sun shadows (ENG-F07, kke/ShadowRays.h): after the frame, one
+// Ray-traced sun shadows (ENG-F07, khy/ShadowRays.h): after the frame, one
 // compute dispatch (engine/shaders/shadow_rays.comp) casts a ray towards the sun
-// from each pixel the setting traces, through the frame's kke::RayScene,
+// from each pixel the setting traces, through the frame's khy::RayScene,
 // and writes how lit it is and its view depth. The next frame's lit shaders
-// read it (kke::LightingBuffer binding 8), reprojected; where they can't,
+// read it (khy::LightingBuffer binding 8), reprojected; where they can't,
 // the shadow map answers. With ray query (engine/shaders/shadow_rays.comp), or,
-// with `software`, through a software kke::RayScene's buffers
-// (engine/shaders/shadow_rays_sw.comp, ENG-F86). KKE_SHADOW_RAY_TIMING=1 logs the
+// with `software`, through a software khy::RayScene's buffers
+// (engine/shaders/shadow_rays_sw.comp, ENG-F86). KHY_SHADOW_RAY_TIMING=1 logs the
 // pass's GPU time every 120 frames.
 class ShadowRayPass {
 public:
     ShadowRayPass(VulkanDevice& device, bool software);
     bool software() const { return m_software; }
-    float lastMs() const { return m_lastMs; } // KKE_SHADOW_RAY_TIMING=1: the last 120 frames' average GPU time
+    float lastMs() const { return m_lastMs; } // KHY_SHADOW_RAY_TIMING=1: the last 120 frames' average GPU time
     ~ShadowRayPass();
     // Says the GPU is done with this pass (frames that could use it have finished): the destructor then skips its stop of the GPU.
     void gpuIsDone() { m_gpuDone = true; }
@@ -40,7 +40,7 @@ public:
     void prepare(VkExtent2D sceneExtent);
     // Records the rays into cmd after Renderer::endScenePass(). `rays` holds
     // this frame's built scene, its materials and the sun; rays->classic
-    // traces every pixel. `point`: the ray-shadowed point light (kke::Light::rayShadows): xyz where it
+    // traces every pixel. `point`: the ray-shadowed point light (khy::Light::rayShadows): xyz where it
     // is, w its range, 0 for none; rays towards it stop `pointNear` short (its lamp's body). Hardware
     // rays only: with software ones the point light keeps its shadow map.
     void record(VkCommandBuffer cmd, uint32_t frame, const VulkanRenderer::SceneImages& scene, const glm::mat4& view, const glm::mat4& proj,
@@ -82,7 +82,7 @@ private:
     bool m_fresh = true;
     bool m_ready = false;
     glm::mat4 m_viewProj{1.0f};
-    // KKE_SHADOW_RAY_TIMING=1: two timestamps per slot round the dispatch.
+    // KHY_SHADOW_RAY_TIMING=1: two timestamps per slot round the dispatch.
     VkQueryPool m_timing = VK_NULL_HANDLE;
     float m_timestampPeriod = 1.0f; // ns per tick
     bool m_timed[Renderer::kMaxFramesInFlight] = {};
@@ -92,4 +92,4 @@ private:
     float m_lastMs = 0.0f;
 };
 
-} // namespace kke
+} // namespace khy

@@ -1,5 +1,5 @@
-#include "kke/AssetBundle.h"
-#include "kke/CookedFile.h"
+#include "khy/AssetBundle.h"
+#include "khy/CookedFile.h"
 
 #include <algorithm>
 #include <cctype>
@@ -13,12 +13,12 @@
 #include <system_error>
 #include <unordered_map>
 
-// The file: "KKEPACK1", the index's offset and size (two little-endian 64-bit
+// The file: "KHYPACK1", the index's offset and size (two little-endian 64-bit
 // numbers), the entries one after another, then the index: a cooked text of
 // "offset size path" lines (paths relative to the bundle's folder, '/' between
 // folders, UTF-8).
 
-namespace kke::bundle {
+namespace khy::bundle {
 
 namespace fs = std::filesystem;
 
@@ -300,4 +300,4 @@ bool verify(const fs::path& root, Packed& result, std::string* error) {
     return true;
 }
 
-} // namespace kke::bundle
+} // namespace khy::bundle

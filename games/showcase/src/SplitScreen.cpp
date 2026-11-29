@@ -1,23 +1,23 @@
 // Split screen (docs/ACTION_PLAN.md 1.3): up to four players on one machine,
 // each drawn in their own part of the window (Application::views(),
-// kke/Viewports.h). Players 2-4 each take the next controller; player 1
+// khy/Viewports.h). Players 2-4 each take the next controller; player 1
 // keeps the keyboard, mouse and everything nobody else took. A player
 // without a controller runs the parkour lane by itself (like
-// KKE_DEMO_AUTOPILOT), so split screen can be tried with no controllers.
-// KKE_SPLIT=2..4 starts with that many players.
+// KHY_DEMO_AUTOPILOT), so split screen can be tried with no controllers.
+// KHY_SPLIT=2..4 starts with that many players.
 
 #include "ShowcaseModule.h"
-#include "kke/Application.h"
-#include "kke/Viewports.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/RigidBodyModule.h"
+#include "khy/Application.h"
+#include "khy/Viewports.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/RigidBodyModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke_showcase {
+namespace khy_showcase {
 
 namespace {
 // The parkour lane, for players without a controller: they start a few
@@ -30,8 +30,8 @@ constexpr float kLaneMaxTime = 25.0f;
 } // namespace
 
 void ShowcaseModule::setLocalPlayers(int count) {
-    count = std::clamp(count, 1, static_cast<int>(kke::kMaxViews));
-    kke::RigidWorld& w = m_rigid->world();
+    count = std::clamp(count, 1, static_cast<int>(khy::kMaxViews));
+    khy::RigidWorld& w = m_rigid->world();
     while (static_cast<int>(m_locals.size()) + 1 > count) {
         LocalPlayer& p = m_locals.back();
         if (p.instance) m_models->remove(p.instance);
@@ -43,12 +43,12 @@ void ShowcaseModule::setLocalPlayers(int count) {
     while (static_cast<int>(m_locals.size()) + 1 < count) {
         const int n = static_cast<int>(m_locals.size()) + 2; // player number
         LocalPlayer p;
-        kke::RigidWorld::CharacterDesc cd;
+        khy::RigidWorld::CharacterDesc cd;
         cd.position = w.characterPosition(m_player) + glm::vec3(1.2f * static_cast<float>(n - 1), 0.0f, 0.0f);
         p.id = w.addCharacter(cd);
-        p.loco = std::make_unique<kke::Locomotion>(w, p.id);
+        p.loco = std::make_unique<khy::Locomotion>(w, p.id);
         p.loco->setFacing(glm::vec3(0, 0, -1));
-        p.rig.mode = kke::CameraRig::Mode::ThirdPerson;
+        p.rig.mode = khy::CameraRig::Mode::ThirdPerson;
         p.rig.yaw = 0.0f;
         p.rig.pitch = -12.0f;
         p.runTime = -kLaneGap * static_cast<float>(n - 1);
@@ -63,7 +63,7 @@ void ShowcaseModule::assignControllers() {
     // Controllers in the order they were plugged in, one per player 2-4.
     std::vector<uint32_t> pads;
     for (const auto& d : m_input->devices().devices())
-        if (d.connected && d.kind == kke::InputDevices::Kind::Gamepad) pads.push_back(d.ref);
+        if (d.connected && d.kind == khy::InputDevices::Kind::Gamepad) pads.push_back(d.ref);
     std::vector<uint32_t> taken;
     for (size_t i = 0; i < m_locals.size(); ++i) {
         LocalPlayer& p = m_locals[i];
@@ -84,25 +84,25 @@ void ShowcaseModule::assignControllers() {
 }
 
 void ShowcaseModule::updateLocalPlayers(float dt) {
-    std::vector<kke::Application::View>& views = m_app->views();
+    std::vector<khy::Application::View>& views = m_app->views();
     views.clear();
     if (m_locals.empty() && !m_overhead) return;
     if (!m_locals.empty()) assignControllers();
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     auto ray = [&w](const glm::vec3& from, const glm::vec3& d, float maxD) {
         auto h = w.raycast(from, d, maxD);
         return h.hit ? h.distance : maxD;
     };
-    using State = kke::Locomotion::State;
+    using State = khy::Locomotion::State;
     for (size_t i = 0; i < m_locals.size(); ++i) {
         LocalPlayer& p = m_locals[i];
-        kke::Locomotion& loco = *p.loco;
+        khy::Locomotion& loco = *p.loco;
         const glm::vec3 at = w.characterPosition(p.id);
         const bool hanging = loco.state() == State::Hang;
-        kke::Locomotion::Input in;
+        khy::Locomotion::Input in;
         bool sprint = false, walk = false, wantCrouch = p.crouch;
         if (p.pad) {
-            kke::InputMap& map = m_input->map(static_cast<int>(i) + 1);
+            khy::InputMap& map = m_input->map(static_cast<int>(i) + 1);
             const glm::vec2 rate = map.axis2("look.rate");
             p.rig.addLook(rate.x * m_stickSpeed * dt, rate.y * m_stickSpeed * 0.7f * dt);
             const glm::vec2 move = map.axis2("move");
@@ -123,7 +123,7 @@ void ShowcaseModule::updateLocalPlayers(float dt) {
             }
             if (map.pressed("interact")) forcePush(p.camera);
             if (map.pressed("camera.toggle"))
-                p.rig.mode = p.rig.mode == kke::CameraRig::Mode::ThirdPerson ? kke::CameraRig::Mode::FirstPerson : kke::CameraRig::Mode::ThirdPerson;
+                p.rig.mode = p.rig.mode == khy::CameraRig::Mode::ThirdPerson ? khy::CameraRig::Mode::FirstPerson : khy::CameraRig::Mode::ThirdPerson;
             if (const float z = map.axis("zoom.pad"); z != 0.0f)
                 p.rig.settings.armLength = std::clamp(p.rig.settings.armLength - z * 4.0f * dt, 1.5f, 10.0f);
         } else {
@@ -136,7 +136,7 @@ void ShowcaseModule::updateLocalPlayers(float dt) {
                 in.move = glm::vec3(0, 0, -1);
                 sprint = at.z < kLaneSprintFromZ;
                 const auto& ls = loco.settings();
-                if (loco.state() == State::Ground && loco.probe(in.move, sprint ? ls.sprintSensor : ls.walkSensor).kind != kke::Locomotion::Obstacle::Kind::None)
+                if (loco.state() == State::Ground && loco.probe(in.move, sprint ? ls.sprintSensor : ls.walkSensor).kind != khy::Locomotion::Obstacle::Kind::None)
                     p.jumpQueued = true;
                 if (at.z < kLaneEndZ || p.runTime > kLaneMaxTime) {
                     loco.teleport(kLaneStart);
@@ -156,7 +156,7 @@ void ShowcaseModule::updateLocalPlayers(float dt) {
         const glm::vec3 feet = w.characterDrawPosition(p.id, m_app->fixedAlpha());
 
         // The same camera settings as player 1 (field of view, clip planes).
-        const kke::Camera& main = m_app->camera();
+        const khy::Camera& main = m_app->camera();
         p.camera.fovDegrees = main.fovDegrees;
         p.camera.nearPlane = main.nearPlane;
         p.camera.farPlane = main.farPlane;
@@ -177,7 +177,7 @@ void ShowcaseModule::updateLocalPlayers(float dt) {
         if (!p.instance) {
             p.instance = m_models->spawn(m_charModel, t);
             m_models->setOverlayEnabled(p.instance, false);
-            p.anim = std::make_unique<kke::Animator>(*m_animSet);
+            p.anim = std::make_unique<khy::Animator>(*m_animSet);
             addAnimatorStates(*p.anim);
             p.anim->play(m_stMove, 0.0f);
         }
@@ -194,23 +194,23 @@ void ShowcaseModule::updateLocalPlayers(float dt) {
         m.jumped = loco.jumped();
         animate(*p.anim, m, dt);
         m_models->setTransform(p.instance, t);
-        if (std::vector<glm::mat4>* locals = m_models->boneLocals(p.instance)) kke::poseToLocals(p.anim->pose(), *locals);
+        if (std::vector<glm::mat4>* locals = m_models->boneLocals(p.instance)) khy::poseToLocals(p.anim->pose(), *locals);
     }
 
     // One view per player: player 1 is the engine's camera.
-    const std::vector<kke::ViewRect> rects = kke::splitScreen(static_cast<int>(m_locals.size()) + 1, m_splitSideBySide);
+    const std::vector<khy::ViewRect> rects = khy::splitScreen(static_cast<int>(m_locals.size()) + 1, m_splitSideBySide);
     views.push_back({ m_app->camera(), rects[0] });
     for (size_t i = 0; i < m_locals.size(); ++i) views.push_back({ m_locals[i].camera, rects[i + 1] });
     // The overhead view goes last, drawn over the top right corner (it
     // fits with up to three players).
-    if (m_overhead && views.size() < kke::kMaxViews) {
+    if (m_overhead && views.size() < khy::kMaxViews) {
         const glm::vec3 feet = w.characterDrawPosition(m_player, m_app->fixedAlpha());
-        kke::Camera top = m_app->camera();
+        khy::Camera top = m_app->camera();
         top.position = feet + glm::vec3(0.0f, 14.0f, 0.01f);
         top.target = feet;
         top.fovDegrees = 50.0f;
-        views.push_back({ top, kke::pictureInPicture(1, views.size() > 1 ? 0.18f : 0.25f) });
+        views.push_back({ top, khy::pictureInPicture(1, views.size() > 1 ? 0.18f : 0.25f) });
     }
 }
 
-} // namespace kke_showcase
+} // namespace khy_showcase

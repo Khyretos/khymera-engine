@@ -1,13 +1,13 @@
 #pragma once
 
-// The headset's Vulkan side (engine/src/backends/render/vulkan/Xr.cpp): what kke::XrSession needs from the render backend
-// to bind to its device and to copy the frame into the headset. Engine code includes kke/XrSession.h.
+// The headset's Vulkan side (engine/src/backends/render/vulkan/Xr.cpp): what khy::XrSession needs from the render backend
+// to bind to its device and to copy the frame into the headset. Engine code includes khy/XrSession.h.
 
-#include "kke/XrSession.h"
+#include "khy/XrSession.h"
 
 #include <volk.h>
 
-namespace kke {
+namespace khy {
 
 // The device and queue the headset draws with, and the window's swapchain format: the eyes get one that copies to it
 // unchanged (sRGB stays sRGB).
@@ -28,4 +28,4 @@ struct XrSession::ImageCopy {
     VkRect2D rects[2]{};
 };
 
-} // namespace kke
+} // namespace khy

@@ -4,13 +4,13 @@
     python3 tools/ci/check_cc0_build.py              # the repository: nothing licensed is tracked by git
     python3 tools/ci/check_cc0_build.py build-cc0    # and the build folder (and any export folder after it)
 
-The free download is built with `cmake --preset cc0` (KKE_ASSETS=cc0): licensed and non-free packs (Synty,
+The free download is built with `cmake --preset cc0` (KHY_ASSETS=cc0): licensed and non-free packs (Synty,
 Unity Asset Store, Mixamo, your own sprite and sound packs) are never looked for. This is the net under that:
 
   1. no file under assets/synty, assets/unity-store, assets/sprites, assets/sounds, assets/animations/mixamo or
      assets/animations/synty is tracked by git (their READMEs excepted), and no project's copies of a pack
      (games/*/assets, demos/*/assets) except the READMEs, MANIFEST.md and IGNORE.txt that explain them;
-  2. a build folder was configured with KKE_ASSETS=cc0 and compiled with KKE_CC0_ONLY;
+  2. a build folder was configured with KHY_ASSETS=cc0 and compiled with KHY_CC0_ONLY;
   3. no file inside a build or export folder sits in a licensed pack folder (those names, or a cooked-art file).
 """
 
@@ -23,7 +23,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 PAID_FOLDERS = ("assets/synty/", "assets/unity-store/", "assets/sprites/", "assets/sounds/",
                 "assets/animations/mixamo/", "assets/animations/synty/")
 ALLOWED_NAMES = {"README.md", "MANIFEST.md", "IGNORE.txt"}
-PAID_PART = re.compile(r"(^|/)(synty|unity-store|mixamo)(/|$)|(^|/)assets/(sprites|sounds)/|(^|/)cooked-art/|\.kke-art\.key$", re.I)
+PAID_PART = re.compile(r"(^|/)(synty|unity-store|mixamo)(/|$)|(^|/)assets/(sprites|sounds)/|(^|/)cooked-art/|\.khy-art\.key$", re.I)
 # Our own stand-ins that sit where a copy of a pack would (written by us, not taken from a pack).
 OWN_STAND_INS = {"demos/dungeon_demo/assets/models/torch.obj"}
 PROJECT_COPY = re.compile(r"^(games|demos)/[^/]+/assets/(.+)$")
@@ -57,14 +57,14 @@ def build_problems(build):
         return [f"{build}: no CMakeCache.txt: not a configured build folder"]
     with open(cache, encoding="utf-8", errors="replace") as f:
         text = f.read()
-    m = re.search(r"^KKE_ASSETS:[A-Z]+=(\S*)", text, re.M)
+    m = re.search(r"^KHY_ASSETS:[A-Z]+=(\S*)", text, re.M)
     if not m or m.group(1) != "cc0":
-        out.append(f"{build}: configured with KKE_ASSETS={m.group(1) if m else '(unset)'}, not cc0 (use `cmake --preset cc0`)")
+        out.append(f"{build}: configured with KHY_ASSETS={m.group(1) if m else '(unset)'}, not cc0 (use `cmake --preset cc0`)")
     ninja = os.path.join(build, "build.ninja")
     if os.path.exists(ninja):
         with open(ninja, encoding="utf-8", errors="replace") as f:
-            if "KKE_CC0_ONLY=1" not in f.read():
-                out.append(f"{build}: compiled without KKE_CC0_ONLY=1")
+            if "KHY_CC0_ONLY=1" not in f.read():
+                out.append(f"{build}: compiled without KHY_CC0_ONLY=1")
     for dirpath, dirs, names in os.walk(build):
         rel_dir = os.path.relpath(dirpath, build).replace(os.sep, "/")
         dirs[:] = [d for d in dirs if d not in ("CMakeFiles", "_deps", ".ninja_deps")]

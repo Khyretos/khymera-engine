@@ -1,8 +1,8 @@
 // Tooltip audit (task 158-11): ImGui's item hooks feed it every control drawn,
-// ui::tip and friends mark the ones with a tooltip; kke/TooltipAudit.h.
+// ui::tip and friends mark the ones with a tooltip; khy/TooltipAudit.h.
 // Built into the imgui library itself, because imgui.cpp calls the hooks.
-#include "kke/TooltipAudit.h"
-#include "kke/UiProbe.h"
+#include "khy/TooltipAudit.h"
+#include "khy/UiProbe.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>
@@ -18,7 +18,7 @@
 #include <utility>
 #include <vector>
 
-namespace kke::tipaudit {
+namespace khy::tipaudit {
 namespace {
 struct Seen {
     std::string window, label, kind;
@@ -107,7 +107,7 @@ bool writeReport(const std::string& file, std::string* summary) {
     if (summary) *summary = sum;
     std::ofstream f(file, std::ios::binary);
     if (!f) return false;
-    f << "# Tooltip audit (KKE_EDITOR_TIP_AUDIT, task 158-11)\n\n" << sum << ".\n\n";
+    f << "# Tooltip audit (KHY_EDITOR_TIP_AUDIT, task 158-11)\n\n" << sum << ".\n\n";
     if (g.empty()) return bool(f);
     f << "| Panel | Without a tooltip |\n|---|---|\n";
     for (const auto& [w, n] : perWindow) f << "| " << w << " | " << n << " |\n";
@@ -116,11 +116,11 @@ bool writeReport(const std::string& file, std::string* summary) {
     return bool(f);
 }
 
-} // namespace kke::tipaudit
+} // namespace khy::tipaudit
 
 // ---------------------------------------------------------------- UI probe
 
-namespace kke::uiprobe {
+namespace khy::uiprobe {
 namespace {
 struct TipRec {
     ImGuiID id;
@@ -284,7 +284,7 @@ void start() {
 
 void stop() {
     probe().on = false;
-    if (ImGuiContext* g = ImGui::GetCurrentContext()) g->TestEngineHookItems = kke::tipaudit::active();
+    if (ImGuiContext* g = ImGui::GetCurrentContext()) g->TestEngineHookItems = khy::tipaudit::active();
 }
 
 bool active() { return probe().on; }
@@ -427,23 +427,23 @@ std::vector<std::string> openPopups() {
     return out;
 }
 
-} // namespace kke::uiprobe
+} // namespace khy::uiprobe
 
 // ---------------------------------------------------------------- ImGui's hooks
 
-namespace kke::uiprobe {
+namespace khy::uiprobe {
 void note(ImGuiContext& g, ImGuiID id, const char* label, ImGuiItemStatusFlags flags);
 void placed(ImGuiContext& g, ImGuiID id, const ImRect& r);
-} // namespace kke::uiprobe
+} // namespace khy::uiprobe
 void ImGuiTestEngineHook_ItemAdd(ImGuiContext* ctx, ImGuiID id, const ImRect& bb, const ImGuiLastItemData*) {
-    if (ctx) kke::uiprobe::placed(*ctx, id, bb);
+    if (ctx) khy::uiprobe::placed(*ctx, id, bb);
 }
 
 void ImGuiTestEngineHook_ItemInfo(ImGuiContext* ctx, ImGuiID id, const char* label, ImGuiItemStatusFlags flags) {
-    auto& s = kke::tipaudit::state();
-    if (ctx && id) kke::uiprobe::note(*ctx, id, label, flags);
+    auto& s = khy::tipaudit::state();
+    if (ctx && id) khy::uiprobe::note(*ctx, id, label, flags);
     if (!s.on || !ctx || !id) return;
-    const char* kind = kke::tipaudit::kindOf(*ctx, id, label, flags);
+    const char* kind = khy::tipaudit::kindOf(*ctx, id, label, flags);
     if (!kind) return;
     ImGuiWindow* w = ctx->CurrentWindow;
     // The panel a child window belongs to names it best ("Inspector", not "Inspector/##body_1A2B").

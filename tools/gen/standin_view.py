@@ -4,7 +4,7 @@ The Synty meshes are not in the cloud, so the pieces a theme picks are drawn as 
 colour by role (floor grey, wall brown, light yellow, plant green, container brown, rock blue-grey, prop cream).
 Walls are cut down to 1.6 m so the room can be seen. It writes a Lua script for check_game to run:
 
-    ./kke gen dungeon --seed 7 --mission grammar --dressing crypt --out layout.json
+    ./khy gen dungeon --seed 7 --mission grammar --dressing crypt --out layout.json
     python3 tools/gen/standin_view.py layout.json out/scripts/main.lua [entrance|all]
     tools/check_game starter_game --scripts out/scripts --shot crypt.jpg --headless
 """

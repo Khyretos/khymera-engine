@@ -1,11 +1,11 @@
-// Credit: see kke/StairGait.h.
-#include "kke/StairGait.h"
-#include "kke/Index.h"
+// Credit: see khy/StairGait.h.
+#include "khy/StairGait.h"
+#include "khy/Index.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -253,7 +253,7 @@ bool StairGait::planStep(int i, float speed, bool force) {
             // The approach: the step evened out so the one after it reaches the first tread (two
             // steps over what is left), and never with the toes over the first riser.
             if (approach) {
-                const Tread& next = m_treads[kke::toIndex(frontTread + 1)];
+                const Tread& next = m_treads[khy::toIndex(frontTread + 1)];
                 const float first = next.s0 + m_s.heelBack + m_s.margin;
                 const float steps = std::max(1.0f, std::round((first - frontS) / flatLen));
                 s = frontS + (first - frontS) / steps;
@@ -662,4 +662,4 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
     }
 }
 
-} // namespace kke
+} // namespace khy

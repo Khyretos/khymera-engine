@@ -14,8 +14,8 @@ purpose: "Any pose that holds on to something (hanging, climbing, pulling): fit 
 kees: "the rested position of when the player is hanging is completely clipping through the wall and the shoulders are dislocated."
 source: Kees 2026-11-15 00:26 UTC, on the starter game's ledge after 121c
 settings:
-  - name: KKE_HANG_FIT
-    default: KKE_ANIM_WEIGHT (1)
+  - name: KHY_HANG_FIT
+    default: KHY_ANIM_WEIGHT (1)
     range: 0 or 1
     does: fits the hanging body out of the wall and the shoulders within the arms' reach
 proof: [showcase/3d-gameplay/task122c/]
@@ -24,7 +24,7 @@ related: [animation/ledge-hang-hands-on-the-edge, animation/fingers-on-the-ledge
 
 ## Measure
 
-`KKE_ANIM_STATS=1` logs "hang fit": how deep the drawn body is in the wall
+`KHY_ANIM_STATS=1` logs "hang fit": how deep the drawn body is in the wall
 at worst and how far a shoulder is past its arm's reach, next to what the
 clip alone would give. Both should be about 0 with the fit on.
 
@@ -33,7 +33,7 @@ clip alone would give. Both should be about 0 with the fit on.
 The fit runs only with the Mixamo hang clips (assets/animations/mixamo/,
 local only); without them the hang uses the stand-in pose, which was never
 in the wall. `tools/anim_weight/record_122c.sh` records the hang from the
-side (`KKE_OPTION_FINGERS_CAM=wall`) and saves stills of the rest pose.
+side (`KHY_OPTION_FINGERS_CAM=wall`) and saves stills of the rest pose.
 
 ## Soucouyant result (2026-11-15)
 

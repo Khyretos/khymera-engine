@@ -25,7 +25,7 @@ even when the game looks fine, so copy any `[warn]`/`[error]` line onto
 the Fix line of the section you were in. Have a controller plugged in and try
 it everywhere. `sea_demo`, `melt_demo`, `jiggle_demo`, `physics_demo`
 and `audio_demo` now have a settings panel ([DEMO_PANEL.md](DEMO_PANEL.md)):
-View or F3 gives it the controller. Demos marked *(Synty)* need your packs in `KKE_ASSETS_DIR`
+View or F3 gives it the controller. Demos marked *(Synty)* need your packs in `KHY_ASSETS_DIR`
 (or `assets/synty/`); without them they say so on screen and in the log.
 
 ---
@@ -86,7 +86,7 @@ Online (needs two PCs, or two copies on one PC)
 
 **Fix:**
 
-## 2. Showcase — `./games/kke_demo`
+## 2. Showcase — `./games/khy_demo`
 
 *Threads: Continue kk-engine work, Lava station and wall run, Idle and
 walk flicker, Networking v2, Game saves and voice polish, Assets, logo
@@ -100,8 +100,8 @@ intro and banner.*
 - [ ] Controller: every action above works from a pad (RT shoot, Y push, R3 view, X reset, d-pad up/down zoom, d-pad left ping), and the menu (Esc / Start) is usable with it. The HUD's corner shows Esc on the keyboard and the Start glyph on a pad.
 - [ ] Lua toys on the pad: RB builds a tower, View throws a ball, holding View a second clears. D-pad right starts break-the-targets.
 - [ ] Push-to-talk (voice builds): P or LB.
-- [ ] Split screen (`KKE_SPLIT=2 ./games/kke_demo`): the second player gets a pad and their own view, and can shoot (RT), push (Y), reset (X) and open the menu (Start) with it.
-- [ ] Multiplayer: `KKE_NET=host` on one copy, `KKE_NET=join:127.0.0.1` on another; both see each other move smoothly.
+- [ ] Split screen (`KHY_SPLIT=2 ./games/khy_demo`): the second player gets a pad and their own view, and can shoot (RT), push (Y), reset (X) and open the menu (Start) with it.
+- [ ] Multiplayer: `KHY_NET=host` on one copy, `KHY_NET=join:127.0.0.1` on another; both see each other move smoothly.
 - [ ] F1 engine panels open, can be dragged, and close again.
 - [ ] Voice chat echo/noise: see HW-018. The 1-core walk with sound: HW-019.
 
@@ -287,7 +287,7 @@ check: HW-008.
 
 - [ ] Each demo's sky and light fit it (Climb Race golden hour, Goblin Horde sunset, Duel night ring...).
 - [ ] No banding or dithering noise in the sky or fog.
-- [ ] `KKE_MOOD=night ./games/climb_race` (and a couple of others) changes the whole look.
+- [ ] `KHY_MOOD=night ./games/climb_race` (and a couple of others) changes the whole look.
 - [ ] Colours look natural (AgX), not washed out or oversaturated.
 
 **Fix:**
@@ -309,10 +309,10 @@ check: HW-008.
 *Threads: Networking v2, Server Lua and join codes, Game saves and voice
 polish.* Commands are in [SERVER_HOSTING.md](SERVER_HOSTING.md).
 
-- [ ] `./tools/kke_server` starts, the console answers (`help`, `seen <name>`, `backup`).
-- [ ] With a relay (`kke_server --roles relay`), a game server gets a join code and a friend joins by typing it.
+- [ ] `./tools/khy_server` starts, the console answers (`help`, `seen <name>`, `backup`).
+- [ ] With a relay (`khy_server --roles relay`), a game server gets a join code and a friend joins by typing it.
 - [ ] F1 → Network → Internet servers lists a server and Join works.
-- [ ] Input replay (`KKE_NET_REPLAY=1` on the host): the joiner can run the parkour lane without rubber-banding.
+- [ ] Input replay (`KHY_NET_REPLAY=1` on the host): the joiner can run the parkour lane without rubber-banding.
 
 **Fix:**
 
@@ -320,7 +320,7 @@ polish.* Commands are in [SERVER_HOSTING.md](SERVER_HOSTING.md).
 
 *Thread: DLC, mods and workshop.* Commands in [MODDING.md](MODDING.md).
 
-- [ ] `kke_packs new` then `kke_packs check` on a test pack: messages are clear.
+- [ ] `khy_packs new` then `khy_packs check` on a test pack: messages are clear.
 - [ ] A pack that overrides a file really changes it in the game; removing it brings the original back.
 
 **Fix:**

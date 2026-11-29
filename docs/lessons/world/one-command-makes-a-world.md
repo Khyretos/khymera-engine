@@ -9,7 +9,7 @@ tasks: [170]
 tags: [procedural, generator, dungeon, wfc, city, seed, determinism, command, lua, editor]
 what: Each procedural world (the town, the WFC dungeon) was code inside its own demo, started its own way with its own settings, so making a level meant hand-crafting it or re-explaining a generator every time.
 why: Kees wants to send one command that runs a script instead of anyone (him or an AI) having to think up a level; the same seed must give the same world so a level can be shared as a line of text.
-how: "kke/Gen.h: every generator is a parameter schema (name, type, range, default, tip; seed always), stages run in order, and one Layout out (grid of glyphs, graph of rooms and links, markers, kit placements, wall colliders, stats). Every random number comes from Context::rng(stage, salt), a seed tree hash(seed, stage, salt). One registry feeds ./kke gen (tools/gen), Lua gen.* (ScriptGen) and the coming World Blueprint view. Built in: dungeon (rooms + spanning tree + loops, entrance, boss = farthest room, intensity) and wfc (task 162's tiles); city wraps the crowd demo's buildTown."
+how: "khy/Gen.h: every generator is a parameter schema (name, type, range, default, tip; seed always), stages run in order, and one Layout out (grid of glyphs, graph of rooms and links, markers, kit placements, wall colliders, stats). Every random number comes from Context::rng(stage, salt), a seed tree hash(seed, stage, salt). One registry feeds ./khy gen (tools/gen), Lua gen.* (ScriptGen) and the coming World Blueprint view. Built in: dungeon (rooms + spanning tree + loops, entrance, boss = farthest room, intensity) and wfc (task 162's tiles); city wraps the crowd demo's buildTown."
 purpose: "Any game that wants levels from a seed: write the generator once as a brick and it gets a command, a Lua call, an editor panel and a determinism test for free; share a level as its command."
 kees: "it's easier to send just a command that executes a script instead of you needing to procedurally generate or think about these things"
 source: Kees 2026-11-15 03:44 + 03:47 UTC; plan research/souls-dungeon-tools.md section 3
@@ -20,7 +20,7 @@ settings:
     does: which world; the same seed always gives the same bytes (the layout's fingerprint)
   - name: "--stage"
     default: "(every stage)"
-    range: a stage name (./kke gen help NAME lists them)
+    range: a stage name (./khy gen help NAME lists them)
     does: stops after that stage, to see how it builds (the editor's stage slider)
   - name: "--check"
     default: "off"
@@ -43,9 +43,9 @@ them alone.
 
 ## The fix
 
-`engine/include/kke/Gen.h` gives every generator the same shape: a schema, stages, one layout. The
+`engine/include/khy/Gen.h` gives every generator the same shape: a schema, stages, one layout. The
 schema is the only place a knob is described: the command line's flags and `--help`, Lua's table
-and the editor's panel come from it, and a wrong value says what is allowed. `./kke gen dungeon
+and the editor's panel come from it, and a wrong value says what is allowed. `./khy gen dungeon
 --seed 42` prints the map, the counts, its fingerprint and the command and Lua that make it again;
 `--scene` writes a level file; `--check` proves it is deterministic. Generators register where their
 code lives: the engine's in `registerBuiltins`, the town in `demos/crowd_demo/src/CityGen.cpp`.
@@ -55,9 +55,9 @@ wfc 2.3 ms; city 60-80 ms for 5 x 5 blocks. Budget for a dungeon: 50 ms on a wor
 
 ## How to check it
 
-`./kke_tests --gtest_filter='Gen.*:ScriptGen.*'` (12 tests): the same bytes over 60 seeds and on
+`./khy_tests --gtest_filter='Gen.*:ScriptGen.*'` (12 tests): the same bytes over 60 seeds and on
 another thread, 300 dungeon seeds with every room reachable from the entrance and the boss in the
-farthest room, a command that makes the same layout again. By hand: `./kke gen dungeon --seed 42
+farthest room, a command that makes the same layout again. By hand: `./khy gen dungeon --seed 42
 --check` prints `check: 3 runs ... gave the same ... bytes`.
 
 ## Lesson

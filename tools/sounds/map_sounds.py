@@ -15,7 +15,7 @@ FLAC on the way (ffmpeg): the engine's decoder reads WAV, FLAC and MP3.
 What it writes into --out (all of it ignored by git: the packs are paid
 or licensed, docs/AUDIO.md "Sound library"):
 
-  sound_events.yaml        the mapping the engine loads (kke::SoundLibrary);
+  sound_events.yaml        the mapping the engine loads (khy::SoundLibrary);
                            edit it by hand freely, a re-run overwrites it
   sound_mapping_report.md  per event: the files picked, the next best, how
                            many matched; events with nothing, events that
@@ -57,7 +57,7 @@ def squeeze(s):
 
 
 def forbidden(path):
-    """Same test as kke::SoundLibrary::isForbidden."""
+    """Same test as khy::SoundLibrary::isForbidden."""
     return "silenthill" in squeeze(path)
 
 

@@ -98,7 +98,7 @@ the editor and an exported game has no editor. It does not apply to a web
 export.
 
 Everything the game needs is in this one folder. It never looks at your
-computer's folders (not `assets/synty`, not `KKE_ASSETS_DIR`), so it works
+computer's folders (not `assets/synty`, not `KHY_ASSETS_DIR`), so it works
 on a friend's PC exactly as it works on yours.
 
 ## One sealed file
@@ -161,10 +161,10 @@ Every export folder's `README.txt` says this too.
 
 ## No editor, no developer tools in a game you send
 
-A game from this export **never** opens the editor: F2, `KKE_EDITOR=1` and the
+A game from this export **never** opens the editor: F2, `KHY_EDITOR=1` and the
 other ways in do nothing, and the live link and the free drone camera are
 off too. The `--verify` check proves it on every Linux export (it presses F2
-and sets `KKE_EDITOR=1` and fails if the editor can be reached).
+and sets `KHY_EDITOR=1` and fails if the editor can be reached).
 
 The **developer panels** (Ctrl+` : Rigid body, Performance, Network, Scripts
 with the Lua console, and the node viewer) are off as well. A game can keep
@@ -263,5 +263,5 @@ The command prints a line saying what went wrong. The usual ones:
 
 - *"needs libXYZ.dll, which the build did not make"*: a library is missing
   from the build, tell whoever builds the engine.
-- *"no kke_cook program"*: build once with `tools/bake --only linux` so the
+- *"no khy_cook program"*: build once with `tools/bake --only linux` so the
   tools exist, then export again.

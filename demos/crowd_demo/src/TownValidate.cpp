@@ -1,8 +1,8 @@
 #include <numeric>
 #include "TownValidate.h"
 
-#include "kke/RuleBook.h"
-#include "kke/Index.h"
+#include "khy/RuleBook.h"
+#include "khy/Index.h"
 
 #include "TownRules.h"
 
@@ -13,7 +13,7 @@
 #include <set>
 #include <tuple>
 
-namespace kke_crowd {
+namespace khy_crowd {
 
 namespace {
 
@@ -130,7 +130,7 @@ std::vector<TownProblem> validateKit(const KitPlan& plan, const KitBuilt& built,
             for (const glm::ivec2 c : built_[uu][static_cast<size_t>(s)]) {
                 const bool lift = k.elevatorCell == c;
                 const bool stair = k.stairCell == c || lift; // a lift's shaft has its floor at the foot only, as a stair
-                const bool top = s + 1 >= k.storeys || !contains(built_[uu][kke::toIndex(s + 1)], c);
+                const bool top = s + 1 >= k.storeys || !contains(built_[uu][khy::toIndex(s + 1)], c);
                 if ((!stair || s == 0) && !has(u, s, c, KitRole::Floor)) add("floor", u, s, "cell " + cellText(c) + " has no floor");
                 if (lift && s == 0) {
                     const glm::ivec2 door = c + k.elevatorOpen;
@@ -143,7 +143,7 @@ std::vector<TownProblem> validateKit(const KitPlan& plan, const KitBuilt& built,
                     if (!has(u, s, c, KitRole::Stair)) add("stair", u, s, "stair cell " + cellText(c) + " has no flight");
                     const glm::ivec2 foot = c + k.stairOpen;
                     if (!contains(built_[uu][static_cast<size_t>(s)], foot)) add("stair open", u, s, "the stair opens onto " + cellText(foot) + ", outside the storey");
-                    if (!contains(built_[uu][kke::toIndex(s + 1)], foot)) add("stair open", u, s + 1, "the stair arrives at " + cellText(foot) + ", outside the storey");
+                    if (!contains(built_[uu][khy::toIndex(s + 1)], foot)) add("stair open", u, s + 1, "the stair arrives at " + cellText(foot) + ", outside the storey");
                 }
                 for (const glm::ivec2 n : kDirs) {
                     const glm::ivec2 e = c + n;
@@ -344,7 +344,7 @@ std::vector<TownProblem> validateCirculation(const KitPlan& plan, size_t unit, c
 namespace {
 
 void registerBuildingBook() {
-    using namespace kke::rulebook;
+    using namespace khy::rulebook;
     auto fail = [](Finding& f, std::string why) {
         f.ok = false;
         f.why = std::move(why);
@@ -405,7 +405,7 @@ std::vector<TownProblem> validateBuildingRules(const KitPlan& plan, size_t unit,
     const int n = static_cast<int>(storeys.size());
     registerBuildingBook();
     // The map: place 0 the street, then the rooms storey by storey, then the roof when a flat roof can be climbed to.
-    kke::rulebook::Map map;
+    khy::rulebook::Map map;
     std::vector<int> first(static_cast<size_t>(n) + 1, 0);
     map.names.push_back("the street");
     map.group.push_back(-1);
@@ -421,7 +421,7 @@ std::vector<TownProblem> validateBuildingRules(const KitPlan& plan, size_t unit,
     auto place = [&](int s, int r) { return (s < 0 || s >= n || r < 0 || r >= static_cast<int>(storeys[static_cast<size_t>(s)].rooms.size())) ? -1 : first[static_cast<size_t>(s)] + r; };
     auto way = [&](int a, int b, const char* kind) {
         if (a < 0 || b < 0 || a == b) return;
-        kke::rulebook::Way w;
+        khy::rulebook::Way w;
         w.a = a;
         w.b = b;
         w.kind = kind;
@@ -465,9 +465,9 @@ std::vector<TownProblem> validateBuildingRules(const KitPlan& plan, size_t unit,
         map.end = roof;
     }
     map.places = static_cast<int>(map.names.size());
-    const kke::rulebook::Book* book = kke::rulebook::findBook("building");
-    const kke::rulebook::Report report = kke::rulebook::check(map, *book);
-    for (const kke::rulebook::Finding& f : report.findings)
+    const khy::rulebook::Book* book = khy::rulebook::findBook("building");
+    const khy::rulebook::Report report = khy::rulebook::check(map, *book);
+    for (const khy::rulebook::Finding& f : report.findings)
         if (!f.ok) out.push_back({ "building rule", f.rule + ": " + f.why, u, -1 });
     // Stairs have room in front of them, on every storey.
     for (int s = 0; k.stairCell.x >= 0 && s < n; ++s) {
@@ -497,4 +497,4 @@ std::vector<TownProblem> validateBuildingRules(const KitPlan& plan, size_t unit,
     return out;
 }
 
-} // namespace kke_crowd
+} // namespace khy_crowd

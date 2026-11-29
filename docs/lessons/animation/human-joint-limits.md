@@ -9,19 +9,19 @@ tasks: [122b]
 tags: [twitch, jitter, balance, joint limits, rate limiter, superpower, weight]
 what: Every joint and limb has human speed and acceleration limits, so nothing twitches or jumps (for example 5 cm in one frame) while the body settles or balances. Superpower moves are an explicit exception.
 why: A person balancing does not twitch an arm ten times; twitching is the clearest sign of a fake, weightless body.
-how: kke/MotionLimits.h PoseRateLimiter limits speed and acceleration per joint on what the procedural layers add to the clip (legs and pelvis are left to the foot lock). TwitchMeter measures drawn motion past the clip's own.
+how: khy/MotionLimits.h PoseRateLimiter limits speed and acceleration per joint on what the procedural layers add to the clip (legs and pelvis are left to the foot lock). TwitchMeter measures drawn motion past the clip's own.
 purpose: Any game with procedural animation (IK, gestures, balance) keeps these limits on; lift them only for powers.
 kees: a muscle or a person cannot move within a certain speed ... when you try to balance yourself, you don't twitch your arm 10 times
 source: Kees 2026-11-14 17:31 (review of the 122 walking tour)
 settings:
-  - name: KKE_BODY_LIMITS
+  - name: KHY_BODY_LIMITS
     default: 1
     range: 0 or 1
     does: per-joint speed and acceleration limits on the procedural layers
   - name: player.superpower(s)
     range: Lua
     does: lifts the limits for a superhuman move
-  - name: KKE_ANIM_STATS
+  - name: KHY_ANIM_STATS
     default: 0
     range: 0 or 1
     does: logs 'body limits' lines; tools/anim_weight/check_log.py reads them

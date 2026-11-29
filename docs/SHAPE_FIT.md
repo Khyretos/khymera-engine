@@ -1,11 +1,11 @@
 # Shape fitting: a few simple parts for a mesh (task 183)
 
-`kke/ShapeFit.h` finds a handful of convex parts that stand in for a closed mesh: boxes, cylinders, tapered pieces. Use it for a cheap collision shape, an estimate of volume, or the cage of a soft body. Three ways in: C++ (`kke::shapefit`), Lua (`shapes.fit`) and the editor.
+`khy/ShapeFit.h` finds a handful of convex parts that stand in for a closed mesh: boxes, cylinders, tapered pieces. Use it for a cheap collision shape, an estimate of volume, or the cage of a soft body. Three ways in: C++ (`khy::shapefit`), Lua (`shapes.fit`) and the editor.
 
 ```cpp
-auto result = kke::shapefit::fit(positions, indices);        // three indices a triangle
+auto result = khy::shapefit::fit(positions, indices);        // three indices a triangle
 for (const auto& part : result.parts) {
-    auto c = kke::shapefit::collider(part);                  // Box, Sphere, Capsule, or Hull points
+    auto c = khy::shapefit::collider(part);                  // Box, Sphere, Capsule, or Hull points
 }
 // result.coverage: the share of the mesh's inside that the parts hold (0..1)
 // result.spill:    the share of the parts' volume that lies outside the mesh

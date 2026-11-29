@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # Task 158-11: every editor control says what it does. Opens programs with the
-# editor (KKE_EDITOR=1), lets the editor show every view in turn while ImGui's
-# item hooks list each control drawn (KKE_EDITOR_TIP_AUDIT, kke/TooltipAudit.h),
+# editor (KHY_EDITOR=1), lets the editor show every view in turn while ImGui's
+# item hooks list each control drawn (KHY_EDITOR_TIP_AUDIT, khy/TooltipAudit.h),
 # and lists the controls that had no tooltip. Each program runs once per pick
-# (nothing picked, then each KKE_EDITOR_SELECT in PICKS) so the inspector's
+# (nothing picked, then each KHY_EDITOR_SELECT in PICKS) so the inspector's
 # sections are seen too.
 #
 #   tools/editor/tip_audit.sh [BIN_DIR] [OUT_DIR] [PROGRAM...]
 #
 # BIN_DIR: the build's bin folder (default build/bin). OUT_DIR: one report per
 # run and gaps.md, every gap once (default a temporary folder). PROGRAM: demo or
-# game names (default: dungeon_demo, the editor's audit scene). KKE_TIP_PICKS:
+# game names (default: dungeon_demo, the editor's audit scene). KHY_TIP_PICKS:
 # what to pick, separated by ";" (default: a model, a light, a sound; set it empty for no picks). Without a
 # screen it runs under xvfb-run; without a GPU set
 # VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json (lavapipe).
@@ -19,14 +19,14 @@
 set -uo pipefail
 
 bin="$(cd "${1:-build/bin}" && pwd)"
-out="${2:-$(mktemp -d -t kke-tip-audit-XXXXXX)}"
+out="${2:-$(mktemp -d -t khy-tip-audit-XXXXXX)}"
 shift 2 2>/dev/null || shift $#
 programs=("$@")
 [ ${#programs[@]} -gt 0 ] || programs=(dungeon_demo)
 mkdir -p "$out"
 out="$(cd "$out" && pwd)"
-window="${KKE_WINDOW:-1920x1080}"
-IFS=";" read -r -a picks <<<"${KKE_TIP_PICKS-torch;light;sound}"
+window="${KHY_WINDOW:-1920x1080}"
+IFS=";" read -r -a picks <<<"${KHY_TIP_PICKS-torch;light;sound}"
 picks=("" "${picks[@]}")
 
 run() {
@@ -55,8 +55,8 @@ for name in "${programs[@]}"; do
 		rm -f "$report"
 		(
 			cd "$(dirname "$exe")" || exit 1
-			run env KKE_EDITOR=1 KKE_EDITOR_TIP_AUDIT="$report" ${pick:+"KKE_EDITOR_SELECT=$pick"} KKE_QUIT_AT_FRAME=500 KKE_FIXED_DT=60 \
-				KKE_MAIN_MENU=0 KKE_SKIP_INTRO=1 KKE_WINDOW="$window" timeout -k 10 900 "$exe"
+			run env KHY_EDITOR=1 KHY_EDITOR_TIP_AUDIT="$report" ${pick:+"KHY_EDITOR_SELECT=$pick"} KHY_QUIT_AT_FRAME=500 KHY_FIXED_DT=60 \
+				KHY_MAIN_MENU=0 KHY_SKIP_INTRO=1 KHY_WINDOW="$window" timeout -k 10 900 "$exe"
 		) >"$out/$name-$n.log" 2>&1
 		if [ -f "$report" ]; then
 			reports+=("$report")

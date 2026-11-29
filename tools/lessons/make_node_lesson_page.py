@@ -8,7 +8,7 @@ editor's own node titles and pin names, the Lua it compiles to, the checker's me
   python3 tools/lessons/make_node_lesson_page.py            write the pages
   python3 tools/lessons/make_node_lesson_page.py --check    fail when a page differs from what this would write
   python3 tools/lessons/make_node_lesson_page.py --check-snapshot DIR
-        fail when DIR (a fresh run: KKE_WRITE_LESSON_DIR=DIR kke_tests --gtest_filter='NodeLesson.*') differs from the snapshot
+        fail when DIR (a fresh run: KHY_WRITE_LESSON_DIR=DIR khy_tests --gtest_filter='NodeLesson.*') differs from the snapshot
 """
 import json
 import pathlib

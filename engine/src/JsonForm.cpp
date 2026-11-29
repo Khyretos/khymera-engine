@@ -1,7 +1,7 @@
 // A JSON file as a form: a small reader that keeps where each value sits in
 // the text, so the editor can change one number without rewriting the file
-// (kke/JsonForm.h). Grammar after RFC 8259 (https://www.rfc-editor.org/rfc/rfc8259).
-#include "kke/JsonForm.h"
+// (khy/JsonForm.h). Grammar after RFC 8259 (https://www.rfc-editor.org/rfc/rfc8259).
+#include "khy/JsonForm.h"
 
 #include <cctype>
 #include <cmath>
@@ -10,7 +10,7 @@
 #include <string>
 #include <utility>
 
-namespace kke::jsonform {
+namespace khy::jsonform {
 namespace {
 
 struct Reader {
@@ -223,4 +223,4 @@ void replace(std::string& text, const Node& node, const std::string& literal) {
     text.replace(node.start, node.end - node.start, literal);
 }
 
-} // namespace kke::jsonform
+} // namespace khy::jsonform

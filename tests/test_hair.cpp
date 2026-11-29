@@ -1,9 +1,9 @@
-#include "kke/Cloth.h"
-#include "kke/Hair.h"
-#include "kke/HairRenderer.h"
-#include "kke/HairStrands.h"
-#include "kke/ShadowMap.h"
-#include "kke/RigidWorld.h"
+#include "khy/Cloth.h"
+#include "khy/Hair.h"
+#include "khy/HairRenderer.h"
+#include "khy/HairStrands.h"
+#include "khy/ShadowMap.h"
+#include "khy/RigidWorld.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <gtest/gtest.h>
@@ -17,27 +17,27 @@
 namespace {
 
 struct Head {
-    kke::RigidWorld world;
-    kke::RigidWorld::BodyId body{};
-    kke::RigidWorld::HairId hair = 0;
-    kke::HairDesc desc;
+    khy::RigidWorld world;
+    khy::RigidWorld::BodyId body{};
+    khy::RigidWorld::HairId hair = 0;
+    khy::HairDesc desc;
     glm::vec3 neck{0.0f, 1.5f, 0.0f}, centre{0.0f, 1.62f, 0.0f};
     static constexpr float kRadius = 0.1f;
 
     explicit Head(const char* style, int guides) : world([] {
-        kke::RigidWorld::Settings s;
+        khy::RigidWorld::Settings s;
         s.threads = 0;
         return s;
     }()) {
-        kke::RigidWorld::BodyDesc b;
-        b.shape = kke::RigidWorld::Shape::Sphere;
-        b.motion = kke::RigidWorld::Motion::Kinematic;
+        khy::RigidWorld::BodyDesc b;
+        b.shape = khy::RigidWorld::Shape::Sphere;
+        b.motion = khy::RigidWorld::Motion::Kinematic;
         b.clothOnly = true;
         b.radius = kRadius;
         b.position = centre;
         body = world.add(b);
-        desc.style = kke::hairStyle(style);
-        kke::hairScalp(desc, centre, kRadius, guides);
+        desc.style = khy::hairStyle(style);
+        khy::hairScalp(desc, centre, kRadius, guides);
         hair = world.addHair(desc);
     }
     // Turns and nods about the neck; returns the head's matrix.
@@ -53,8 +53,8 @@ struct Head {
 } // namespace
 
 TEST(Hair, ScalpPutsRootsOnTheHeadAwayFromTheFace) {
-    kke::HairDesc d;
-    kke::hairScalp(d, glm::vec3(0.0f, 1.6f, 0.0f), 0.1f, 200);
+    khy::HairDesc d;
+    khy::hairScalp(d, glm::vec3(0.0f, 1.6f, 0.0f), 0.1f, 200);
     ASSERT_EQ(d.roots.size(), 200u);
     for (size_t i = 0; i < d.roots.size(); ++i) {
         EXPECT_NEAR(glm::length(d.roots[i] - glm::vec3(0.0f, 1.6f, 0.0f)), 0.1f, 1e-4f);
@@ -66,8 +66,8 @@ TEST(Hair, ScalpPutsRootsOnTheHeadAwayFromTheFace) {
 
 TEST(Hair, StaysOutOfATurningHeadAndDoesNotStretch) {
     Head h("long", 160);
-    const int per = kke::hairStrandVertices(h.desc.style);
-    const std::vector<glm::vec3> rest = kke::hairRestPose(h.desc);
+    const int per = khy::hairStrandVertices(h.desc.style);
+    const std::vector<glm::vec3> rest = khy::hairRestPose(h.desc);
     std::vector<glm::vec3> p;
     float t = 0.0f;
     int worstInside = 0;
@@ -97,7 +97,7 @@ TEST(Hair, StaysOutOfATurningHeadAndDoesNotStretch) {
     }
     EXPECT_EQ(worstInside, 0) << "guide vertices inside the head";
     EXPECT_LT(worstStretch, 1.12f);
-    const kke::HairStats st = h.world.hairStats(h.hair);
+    const khy::HairStats st = h.world.hairStats(h.hair);
     EXPECT_EQ(st.guides, 160u);
     EXPECT_EQ(st.vertices, uint32_t(160 * per));
 }
@@ -105,7 +105,7 @@ TEST(Hair, StaysOutOfATurningHeadAndDoesNotStretch) {
 TEST(Hair, WindBlowsItDownwind) {
     auto meanTipX = [](float wind) {
         Head h("long", 64);
-        const int per = kke::hairStrandVertices(h.desc.style);
+        const int per = khy::hairStrandVertices(h.desc.style);
         for (int f = 0; f < 180; ++f) {
             h.world.setWind(glm::vec3(wind, 0.0f, 0.0f));
             h.world.step(1.0f / 60.0f);
@@ -124,19 +124,19 @@ TEST(Hair, StrandsFollowTheirGuides) {
     Head h("wavy", 60);
     h.desc.style.hairsPerGuide = 8;
     h.desc.style.hairsPerCm2 = 0.0f; // per guide, not per cm2 of scalp
-    kke::HairStrands strands;
+    khy::HairStrands strands;
     strands.build(h.desc);
     EXPECT_EQ(strands.hairs(), 60u * 8u);
     for (int f = 0; f < 60; ++f) h.world.step(1.0f / 60.0f);
     std::vector<glm::vec3> p;
     h.world.hairPositions(h.hair, p);
-    std::vector<kke::Vertex> v;
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     strands.ribbons(p, glm::mat4(1.0f), glm::vec3(0.0f, 1.6f, 2.0f), 0.001f, v, idx);
     ASSERT_EQ(v.size(), strands.hairs() * size_t(strands.pointsPerHair()) * 2u);
     ASSERT_EQ(idx.size(), strands.hairs() * size_t(strands.pointsPerHair() - 1) * 6u);
     // Every drawn point is near its head of hair (no stray vertices).
-    for (const kke::Vertex& x : v) {
+    for (const khy::Vertex& x : v) {
         ASSERT_TRUE(std::isfinite(x.position.x + x.position.y + x.position.z));
         EXPECT_LT(glm::length(x.position - h.centre), 0.1f + h.desc.style.length * 1.2f);
     }
@@ -175,56 +175,56 @@ float mostStretched(const std::vector<glm::vec3>& p, const std::vector<glm::vec3
 TEST(Hair, TypesGoFromStraightToTightCoils) {
     // Andre Walker's chart: 1 straight, 2 wavy, 3 and 4
     // coiled (drawn), tighter and shrinking more from 3A to 4C.
-    for (const char* n : { "1a", "1b" }) EXPECT_EQ(kke::hairStyle(n).curl + kke::hairStyle(n).coil, 0.0f) << n;
+    for (const char* n : { "1a", "1b" }) EXPECT_EQ(khy::hairStyle(n).curl + khy::hairStyle(n).coil, 0.0f) << n;
     for (const char* n : { "2a", "2b", "2c" }) {
         // Waves drawn in one plane round straight guides (held in the guides
         // they never came to rest).
-        EXPECT_GT(kke::hairStyle(n).coil, 0.0f) << n;
-        EXPECT_EQ(kke::hairStyle(n).curl, 0.0f) << n;
-        EXPECT_FALSE(kke::hairStyle(n).helix) << n;
+        EXPECT_GT(khy::hairStyle(n).coil, 0.0f) << n;
+        EXPECT_EQ(khy::hairStyle(n).curl, 0.0f) << n;
+        EXPECT_FALSE(khy::hairStyle(n).helix) << n;
     }
     const char* coiled[] = { "3a", "3b", "3c", "4a", "4b", "4c" };
     for (int i = 0; i < 6; ++i) {
-        const kke::HairStyle s = kke::hairStyle(coiled[i]);
+        const khy::HairStyle s = khy::hairStyle(coiled[i]);
         EXPECT_EQ(s.name, coiled[i]);
         EXPECT_GT(s.coil, 0.0f);
         if (i == 0) continue;
-        const kke::HairStyle was = kke::hairStyle(coiled[i - 1]);
+        const khy::HairStyle was = khy::hairStyle(coiled[i - 1]);
         EXPECT_LE(s.coilRadius, was.coilRadius) << coiled[i];
         EXPECT_GE(s.coil, was.coil) << coiled[i];
         EXPECT_GE(s.shrinkage, was.shrinkage) << coiled[i];
     }
-    EXPECT_NEAR(kke::hairStyle("4c").shrinkage, 0.75f, 1e-6f);
-    EXPECT_GT(kke::hairStyle("4b").zigzag, 0.9f); // Z-shaped bends
+    EXPECT_NEAR(khy::hairStyle("4c").shrinkage, 0.75f, 1e-6f);
+    EXPECT_GT(khy::hairStyle("4b").zigzag, 0.9f); // Z-shaped bends
 }
 
 TEST(Hair, EveryTypeAndHairstyleStaysOnATurningHead) {
-    std::vector<std::string> names = kke::hairStyleNames();
-    for (const std::string& n : kke::hairstyleNames()) names.push_back(n);
+    std::vector<std::string> names = khy::hairStyleNames();
+    for (const std::string& n : khy::hairstyleNames()) names.push_back(n);
     for (const std::string& name : names) {
-        kke::RigidWorld::Settings set;
+        khy::RigidWorld::Settings set;
         set.threads = 0;
-        kke::RigidWorld world(set);
+        khy::RigidWorld world(set);
         const glm::vec3 neck(0.0f, 1.5f, 0.0f), centre(0.0f, 1.62f, 0.0f);
-        kke::RigidWorld::BodyDesc b;
-        b.shape = kke::RigidWorld::Shape::Sphere;
-        b.motion = kke::RigidWorld::Motion::Kinematic;
+        khy::RigidWorld::BodyDesc b;
+        b.shape = khy::RigidWorld::Shape::Sphere;
+        b.motion = khy::RigidWorld::Motion::Kinematic;
         b.clothOnly = true;
         b.radius = 0.1f;
         b.position = centre;
         const auto body = world.add(b);
-        kke::HairDesc d;
-        ASSERT_TRUE(kke::hairstyleOnHead(d, name, centre, 0.1f, 120)) << name;
+        khy::HairDesc d;
+        ASSERT_TRUE(khy::hairstyleOnHead(d, name, centre, 0.1f, 120)) << name;
         const auto hair = world.addHair(d);
-        const std::vector<glm::vec3> rest = kke::hairRestPose(d);
+        const std::vector<glm::vec3> rest = khy::hairRestPose(d);
         // The rest pose is clear of the head.
         for (const glm::vec3& v : rest) EXPECT_GE(glm::length(v - centre), 0.1f - 1e-4f) << name;
-        kke::HairStrands strands;
+        khy::HairStrands strands;
         d.style.hairsPerGuide = 4;
         d.style.hairsPerCm2 = 0.0f;
         strands.build(d);
         std::vector<glm::vec3> p;
-        std::vector<kke::Vertex> v;
+        std::vector<khy::Vertex> v;
         std::vector<uint32_t> idx;
         int inside = 0;
         float drawnInside = 0.0f, far = 0.0f;
@@ -243,7 +243,7 @@ TEST(Hair, EveryTypeAndHairstyleStaysOnATurningHead) {
             }
             if (f % 50 == 49) {
                 strands.ribbons(p, m, c + glm::vec3(0.0f, 0.0f, 2.0f), 0.001f, v, idx);
-                for (const kke::Vertex& x : v) {
+                for (const khy::Vertex& x : v) {
                     ASSERT_TRUE(std::isfinite(x.position.x + x.position.y + x.position.z)) << name;
                     drawnInside = std::max(drawnInside, 0.1f - glm::length(x.position - c));
                     far = std::max(far, glm::length(x.position - c));
@@ -260,8 +260,8 @@ TEST(Hair, CoilsSpringBackAndUnwindWhenPulled) {
     // A quick drop of the head pulls 3B ringlets out; they spring back.
     auto run = [](const char* style, float& most, float& after) {
         Head h(style, 80);
-        const int per = kke::hairStrandVertices(h.desc.style);
-        const std::vector<glm::vec3> rest = kke::hairRestPose(h.desc);
+        const int per = khy::hairStrandVertices(h.desc.style);
+        const std::vector<glm::vec3> rest = khy::hairRestPose(h.desc);
         std::vector<glm::vec3> p;
         most = 0.0f;
         for (int f = 0; f < 240; ++f) {
@@ -287,44 +287,44 @@ TEST(Hair, CoilsSpringBackAndUnwindWhenPulled) {
 
     // Drawn, a coil unwinds as its guide is pulled: at full stretch it is
     // straight when nothing holds it (coilHold 0) ...
-    kke::HairStyle s = kke::hairStyle("4c");
+    khy::HairStyle s = khy::hairStyle("4c");
     s.coilHold = 0.0f;
-    kke::HairStrands::Hair hair;
+    khy::HairStrands::Hair hair;
     hair.coilTurns = 10.0f;
     const glm::vec3 t(0, -1, 0);
-    const float atRest = glm::length(kke::HairStrands::coilOffset(s, hair, 0.5f, t, glm::vec4(1, 0, 0, 1.0f)));
-    const float half = glm::length(kke::HairStrands::coilOffset(s, hair, 0.5f, t, glm::vec4(1, 0, 0, 2.0f)));
-    const float straight = glm::length(kke::HairStrands::coilOffset(s, hair, 0.5f, t, glm::vec4(1, 0, 0, 1.0f / (1.0f - s.shrinkage))));
+    const float atRest = glm::length(khy::HairStrands::coilOffset(s, hair, 0.5f, t, glm::vec4(1, 0, 0, 1.0f)));
+    const float half = glm::length(khy::HairStrands::coilOffset(s, hair, 0.5f, t, glm::vec4(1, 0, 0, 2.0f)));
+    const float straight = glm::length(khy::HairStrands::coilOffset(s, hair, 0.5f, t, glm::vec4(1, 0, 0, 1.0f / (1.0f - s.shrinkage))));
     EXPECT_GT(atRest, 0.3f * s.coilRadius);
     EXPECT_LT(half, atRest * 1.01f + 1e-6f);
     EXPECT_LT(straight, 1e-5f);
     // ... and keeps the style's share of it otherwise, so a strand the
     // solver stretches for a moment doesn't draw as a spike (an afro).
-    s.coilHold = kke::hairStyle("4c").coilHold;
+    s.coilHold = khy::hairStyle("4c").coilHold;
     ASSERT_GT(s.coilHold, 0.0f);
-    const float held = glm::length(kke::HairStrands::coilOffset(s, hair, 0.5f, t, glm::vec4(1, 0, 0, 1.0f / (1.0f - s.shrinkage))));
+    const float held = glm::length(khy::HairStrands::coilOffset(s, hair, 0.5f, t, glm::vec4(1, 0, 0, 1.0f / (1.0f - s.shrinkage))));
     EXPECT_NEAR(held, s.coilHold * atRest, 0.02f * atRest);
 }
 
 TEST(Hair, TiedHairGathersToItsTies) {
-    kke::HairDesc d;
+    khy::HairDesc d;
     const glm::vec3 c(0.0f, 1.6f, 0.0f);
-    ASSERT_TRUE(kke::hairstyleOnHead(d, "puff", c, 0.1f, 200));
+    ASSERT_TRUE(khy::hairstyleOnHead(d, "puff", c, 0.1f, 200));
     ASSERT_EQ(d.ties.size(), 1u);
-    const int per = kke::hairStrandVertices(d.style);
-    std::vector<glm::vec3> rest = kke::hairRestPose(d);
+    const int per = khy::hairStrandVertices(d.style);
+    std::vector<glm::vec3> rest = khy::hairRestPose(d);
     // Every tip is out beyond the tie, above the head: a ball on top.
     for (size_t g = 0; g < d.roots.size(); ++g) {
         const glm::vec3 tip = rest[g * size_t(per) + size_t(per - 1)];
         EXPECT_GT(tip.y, c.y + 0.05f) << "strand " << g;
     }
-    ASSERT_TRUE(kke::hairstyleOnHead(d, "bantu knots", c, 0.1f, 200));
+    ASSERT_TRUE(khy::hairstyleOnHead(d, "bantu knots", c, 0.1f, 200));
     EXPECT_EQ(d.ties.size(), 7u);
-    rest = kke::hairRestPose(d);
+    rest = khy::hairRestPose(d);
     for (size_t g = 0; g < d.roots.size(); ++g) {
         const glm::vec3 tip = rest[g * size_t(per) + size_t(per - 1)];
         float nearest = 1e9f; // in knot sizes
-        for (const kke::HairDesc::Tie& t : d.ties) nearest = std::min(nearest, glm::distance(tip, t.at) / t.size);
+        for (const khy::HairDesc::Tie& t : d.ties) nearest = std::min(nearest, glm::distance(tip, t.at) / t.size);
         EXPECT_LT(nearest, 1.5f) << "strand " << g << " ends away from every knot";
     }
 }
@@ -343,7 +343,7 @@ TEST(Hair, BraidsStayPlaitedAndCornrowsOnTheScalp) {
             for (int i = 0; i <= 200; ++i) {
                 const float s = float(i) / 200.0f;
                 glm::vec3 change;
-                const glm::vec3 o = kke::HairStrands::plaitOffset(strands, width, turns, phase, rope, s, &change);
+                const glm::vec3 o = khy::HairStrands::plaitOffset(strands, width, turns, phase, rope, s, &change);
                 EXPECT_LE(glm::length(o), width * 1.001f) << strands;
                 if (rope.x == 0.0f) {
                     sideMin = std::min(sideMin, o.x);
@@ -351,8 +351,8 @@ TEST(Hair, BraidsStayPlaitedAndCornrowsOnTheScalp) {
                 }
                 if (s > 0.01f && s < 0.9f) { // (the taper at the tip isn't in the change)
                     const float h = 1e-3f;
-                    const glm::vec3 next = kke::HairStrands::plaitOffset(strands, width, turns, phase, rope, s + h);
-                    const glm::vec3 last = kke::HairStrands::plaitOffset(strands, width, turns, phase, rope, s - h);
+                    const glm::vec3 next = khy::HairStrands::plaitOffset(strands, width, turns, phase, rope, s + h);
+                    const glm::vec3 last = khy::HairStrands::plaitOffset(strands, width, turns, phase, rope, s - h);
                     EXPECT_NEAR(glm::length((next - last) / (2.0f * h) - change), 0.0f, 0.02f * glm::length(change) + 1e-4f) << strands;
                 }
             }
@@ -362,26 +362,26 @@ TEST(Hair, BraidsStayPlaitedAndCornrowsOnTheScalp) {
         }
     }
 
-    kke::RigidWorld::Settings set;
+    khy::RigidWorld::Settings set;
     set.threads = 0;
-    kke::RigidWorld world(set);
+    khy::RigidWorld world(set);
     const glm::vec3 neck(0.0f, 1.5f, 0.0f), centre(0.0f, 1.62f, 0.0f);
-    kke::RigidWorld::BodyDesc b;
-    b.shape = kke::RigidWorld::Shape::Sphere;
-    b.motion = kke::RigidWorld::Motion::Kinematic;
+    khy::RigidWorld::BodyDesc b;
+    b.shape = khy::RigidWorld::Shape::Sphere;
+    b.motion = khy::RigidWorld::Motion::Kinematic;
     b.clothOnly = true;
     b.radius = 0.1f;
     b.position = centre;
     const auto body = world.add(b);
-    kke::HairDesc d;
-    ASSERT_TRUE(kke::hairstyleOnHead(d, "cornrows", centre, 0.1f, 160));
+    khy::HairDesc d;
+    ASSERT_TRUE(khy::hairstyleOnHead(d, "cornrows", centre, 0.1f, 160));
     EXPECT_GE(d.roots.size(), 6u);
     const auto hair = world.addHair(d);
-    const size_t per = size_t(kke::hairStrandVertices(d.style));
+    const size_t per = size_t(khy::hairStrandVertices(d.style));
     // The part of each row along the scalp (to the nape, then the tail
     // hangs: where it leaves the scalp may lift).
     const float lying = 0.1f + 3.0f * d.style.thickness;
-    const std::vector<glm::vec3> rest = kke::hairRestPose(d);
+    const std::vector<glm::vec3> rest = khy::hairRestPose(d);
     std::vector<bool> onScalp;
     for (size_t i = 0; i < rest.size(); ++i) {
         const size_t later = std::min(i + 3, (i / per + 1) * per - 1);
@@ -414,24 +414,24 @@ TEST(Hair, MotionGoesFromNaturalToSolid) {
     // Cost is counted in solver iterations, not milliseconds: a shared CI
     // machine made the timing comparison fail now and then.
     auto run = [](float motion, float& drift, uint32_t& iterations) {
-        kke::RigidWorld::Settings set;
+        khy::RigidWorld::Settings set;
         set.threads = 0;
-        kke::RigidWorld world(set);
+        khy::RigidWorld world(set);
         const glm::vec3 neck(0.0f, 1.5f, 0.0f), centre(0.0f, 1.62f, 0.0f);
-        kke::RigidWorld::BodyDesc b;
-        b.shape = kke::RigidWorld::Shape::Sphere;
-        b.motion = kke::RigidWorld::Motion::Kinematic;
+        khy::RigidWorld::BodyDesc b;
+        b.shape = khy::RigidWorld::Shape::Sphere;
+        b.motion = khy::RigidWorld::Motion::Kinematic;
         b.clothOnly = true;
         b.radius = 0.1f;
         b.position = centre;
         const auto body = world.add(b);
-        kke::HairDesc d;
-        d.style = kke::hairStyle("long");
-        kke::hairScalp(d, centre, 0.1f, 200);
+        khy::HairDesc d;
+        d.style = khy::hairStyle("long");
+        khy::hairScalp(d, centre, 0.1f, 200);
         const auto hair = world.addHair(d);
         world.setHairMotion(hair, motion);
         EXPECT_FLOAT_EQ(world.hairMotion(hair), motion);
-        const std::vector<glm::vec3> rest = kke::hairRestPose(d);
+        const std::vector<glm::vec3> rest = khy::hairRestPose(d);
         std::vector<glm::vec3> p;
         drift = 0.0f;
         iterations = world.hairStats(hair).iterations;
@@ -464,13 +464,13 @@ TEST(Hair, MotionGoesFromNaturalToSolid) {
 // cloth) must leave it be. Jolt stepped it woken there without it being
 // in the broad phase, and crashed (the demo's Hair scene, set to solid).
 TEST(Hair, SolidHairInWindIsLeftAlone) {
-    kke::RigidWorld::Settings set;
+    khy::RigidWorld::Settings set;
     set.threads = 2;
-    kke::RigidWorld world(set);
+    khy::RigidWorld world(set);
     const glm::vec3 centre(0.0f, 1.62f, 0.0f);
-    kke::HairDesc d;
-    d.style = kke::hairStyle("long");
-    kke::hairScalp(d, centre, 0.1f, 200);
+    khy::HairDesc d;
+    d.style = khy::hairStyle("long");
+    khy::hairScalp(d, centre, 0.1f, 200);
     const auto hair = world.addHair(d);
     world.setHairMotion(hair, 0.0f);
     for (int f = 0; f < 60; ++f) {
@@ -490,29 +490,29 @@ TEST(Hair, SolidHairInWindIsLeftAlone) {
 // without, they fall through it.
 TEST(Hair, LiesOnClothInsteadOfThroughIt) {
     auto segmentsThroughSheet = [](bool onCloth) {
-        kke::RigidWorld::Settings s;
+        khy::RigidWorld::Settings s;
         s.threads = 0;
-        kke::RigidWorld w(s);
+        khy::RigidWorld w(s);
         // The head starts high, its hair hanging clear of the sheet, and
         // comes down in a second to 27 cm over it: the hair falls on it.
         const glm::vec3 centre(0.0f, 2.4f, 0.0f), end(0.0f, 1.62f, 0.0f);
-        kke::RigidWorld::BodyDesc b;
-        b.shape = kke::RigidWorld::Shape::Sphere;
-        b.motion = kke::RigidWorld::Motion::Kinematic;
+        khy::RigidWorld::BodyDesc b;
+        b.shape = khy::RigidWorld::Shape::Sphere;
+        b.motion = khy::RigidWorld::Motion::Kinematic;
         b.clothOnly = true;
         b.radius = 0.1f;
         b.position = centre;
         const auto head = w.add(b);
-        kke::ClothDesc sheet;
-        sheet.mesh = kke::clothGrid(glm::vec3(0.0f, 1.25f, 0.0f), 1.0f, 1.0f, 24, 24, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
-        sheet.fabric = kke::clothFabric("canvas");
+        khy::ClothDesc sheet;
+        sheet.mesh = khy::clothGrid(glm::vec3(0.0f, 1.25f, 0.0f), 1.0f, 1.0f, 24, 24, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
+        sheet.fabric = khy::clothFabric("canvas");
         for (int c : { 0, 23 })
-            for (int r : { 0, 23 }) sheet.pinned.push_back(kke::clothGridIndex(sheet.mesh, c, r));
+            for (int r : { 0, 23 }) sheet.pinned.push_back(khy::clothGridIndex(sheet.mesh, c, r));
         const auto cloth = w.addCloth(sheet);
-        kke::HairDesc d;
-        d.style = kke::hairStyle("long");
+        khy::HairDesc d;
+        d.style = khy::hairStyle("long");
         d.onCloth = onCloth;
-        kke::hairScalp(d, centre, 0.1f, 120);
+        khy::hairScalp(d, centre, 0.1f, 120);
         const auto hair = w.addHair(d);
         for (int i = 0; i < 240; ++i) {
             const float k = std::min(1.0f, float(i) / 60.0f);
@@ -538,7 +538,7 @@ TEST(Hair, LiesOnClothInsteadOfThroughIt) {
             const float t = glm::dot(e2, qv) / det;
             return t > 0.0f && t < 1.0f;
         };
-        const int per = kke::hairStrandVertices(d.style);
+        const int per = khy::hairStrandVertices(d.style);
         int under = 0;
         for (size_t i = 0; i + 1 < hp.size(); ++i) {
             if (int((i + 1) % size_t(per)) == 0 || int(i % size_t(per)) < 1) continue; // (not from one strand to the next, nor the root's segment)
@@ -570,7 +570,7 @@ TEST(Hair, VolumeKeepsStrandsApart) {
         }
         std::vector<glm::vec3> p;
         h.world.hairPositions(h.hair, p);
-        const int per = kke::hairStrandVertices(h.desc.style);
+        const int per = khy::hairStrandVertices(h.desc.style);
         // Mean distance of each tip from the tips' centre, across (x, z).
         glm::vec3 c(0.0f);
         int n = 0;
@@ -591,10 +591,10 @@ TEST(Hair, DrawnHairsFillTheScalpWhateverTheGuides) {
     // Per cm2 of scalp: about as many drawn hairs with few guides as with
     // many (types 1 and 2 looked bald at 32 a guide on 160 guides).
     auto count = [](int guides) {
-        kke::HairDesc d;
-        d.style = kke::hairStyle("1a");
-        kke::hairScalp(d, glm::vec3(0.0f), 0.1f, guides);
-        kke::HairStrands strands;
+        khy::HairDesc d;
+        d.style = khy::hairStyle("1a");
+        khy::hairScalp(d, glm::vec3(0.0f), 0.1f, guides);
+        khy::HairStrands strands;
         strands.build(d);
         return float(strands.hairs());
     };
@@ -606,13 +606,13 @@ TEST(Hair, DrawnHairsFillTheScalpWhateverTheGuides) {
 TEST(Hair, DrawnHairsBlendBetweenNeighbouringGuides) {
     // Skinned to up to three guides: hairs between clumps follow several,
     // weights in 0..1, and each hair still grows where its disc put it.
-    kke::HairDesc d;
-    d.style = kke::hairStyle("2a");
-    kke::hairScalp(d, glm::vec3(0.0f), 0.1f, 160);
-    kke::HairStrands strands;
+    khy::HairDesc d;
+    d.style = khy::hairStyle("2a");
+    khy::hairScalp(d, glm::vec3(0.0f), 0.1f, 160);
+    khy::HairStrands strands;
     strands.build(d);
     size_t blended = 0, three = 0;
-    for (const kke::HairStrands::Hair& h : strands.list()) {
+    for (const khy::HairStrands::Hair& h : strands.list()) {
         EXPECT_GE(h.blend, 0.0f);
         EXPECT_GE(h.blend2, 0.0f);
         EXPECT_LE(h.blend + h.blend2, 1.0f + 1e-5f);
@@ -625,22 +625,22 @@ TEST(Hair, DrawnHairsBlendBetweenNeighbouringGuides) {
     // One guide only: the old way.
     d.style.guidesPerHair = 1;
     strands.build(d);
-    for (const kke::HairStrands::Hair& h : strands.list()) EXPECT_EQ(h.blend + h.blend2, 0.0f);
+    for (const khy::HairStrands::Hair& h : strands.list()) EXPECT_EQ(h.blend + h.blend2, 0.0f);
 }
 
 TEST(Hair, LiftKeepsDrawnHairOffTheScalpPastTheRoot) {
     const glm::vec4 sphere(0.0f, 0.0f, 0.0f, 0.1f);
     const glm::vec3 onScalp(0.0f, 0.1f, 0.0f);
     // The root stays on the scalp; a little way along, the hair is lifted.
-    EXPECT_NEAR(glm::length(kke::HairStrands::keepOffHead(onScalp, sphere, 0.01f, 0.4f, 0.0f)), 0.1f, 1e-5f);
-    EXPECT_NEAR(glm::length(kke::HairStrands::keepOffHead(onScalp, sphere, 0.01f, 0.4f, 0.5f)), 0.11f, 1e-5f);
+    EXPECT_NEAR(glm::length(khy::HairStrands::keepOffHead(onScalp, sphere, 0.01f, 0.4f, 0.0f)), 0.1f, 1e-5f);
+    EXPECT_NEAR(glm::length(khy::HairStrands::keepOffHead(onScalp, sphere, 0.01f, 0.4f, 0.5f)), 0.11f, 1e-5f);
     // Already further out: left alone.
-    EXPECT_EQ(kke::HairStrands::keepOffHead(glm::vec3(0.0f, 0.3f, 0.0f), sphere, 0.01f, 0.4f, 0.5f), glm::vec3(0.0f, 0.3f, 0.0f));
+    EXPECT_EQ(khy::HairStrands::keepOffHead(glm::vec3(0.0f, 0.3f, 0.0f), sphere, 0.01f, 0.4f, 0.5f), glm::vec3(0.0f, 0.3f, 0.0f));
     // Volume lifts it further.
-    kke::HairDesc d;
-    d.style = kke::hairStyle("1a");
-    kke::hairScalp(d, glm::vec3(0.0f), 0.1f, 60);
-    kke::HairStrands strands;
+    khy::HairDesc d;
+    d.style = khy::hairStyle("1a");
+    khy::hairScalp(d, glm::vec3(0.0f), 0.1f, 60);
+    khy::HairStrands strands;
     strands.build(d);
     const float plain = strands.drawnLift();
     strands.setVolume(1.0f);
@@ -649,9 +649,9 @@ TEST(Hair, LiftKeepsDrawnHairOffTheScalpPastTheRoot) {
 }
 
 TEST(Hair, LongHairIsHeldOffTheFace) {
-    kke::HairDesc d;
+    khy::HairDesc d;
     const glm::vec3 centre(0.0f), front(0.0f, 0.0f, 1.0f);
-    ASSERT_TRUE(kke::hairstyleOnHead(d, "1a", centre, 0.1f, 160));
+    ASSERT_TRUE(khy::hairstyleOnHead(d, "1a", centre, 0.1f, 160));
     ASSERT_EQ(d.holds.size(), d.roots.size());
     float frontHold = 0.0f, backHold = 1.0f;
     for (size_t i = 0; i < d.roots.size(); ++i) {
@@ -663,10 +663,10 @@ TEST(Hair, LongHairIsHeldOffTheFace) {
     EXPECT_NEAR(backHold, d.style.hold, 1e-6f);
     // Curls that stand out from the head (3C) aren't held there: held, a
     // front lock stood out sideways over the head (Kees, 2026-11-08).
-    ASSERT_TRUE(kke::hairstyleOnHead(d, "3c", centre, 0.1f, 160));
+    ASSERT_TRUE(khy::hairstyleOnHead(d, "3c", centre, 0.1f, 160));
     EXPECT_TRUE(d.holds.empty());
     // Short hair can't reach the face: no holds.
-    ASSERT_TRUE(kke::hairstyleOnHead(d, "short", centre, 0.1f, 160));
+    ASSERT_TRUE(khy::hairstyleOnHead(d, "short", centre, 0.1f, 160));
     EXPECT_TRUE(d.holds.empty());
 }
 
@@ -676,19 +676,19 @@ TEST(Hair, DrawnHairsDontHangOverTheFace) {
     // over it (seen in the look check). Each goes with its own guide there.
     Head h("1a", 160);
     h.world.removeHair(h.hair);
-    h.desc = kke::HairDesc{};
-    ASSERT_TRUE(kke::hairstyleOnHead(h.desc, "1a", h.centre, Head::kRadius, 160));
+    h.desc = khy::HairDesc{};
+    ASSERT_TRUE(khy::hairstyleOnHead(h.desc, "1a", h.centre, Head::kRadius, 160));
     h.hair = h.world.addHair(h.desc);
     for (int f = 0; f < 120; ++f) h.world.step(1.0f / 60.0f);
     std::vector<glm::vec3> p;
     h.world.hairPositions(h.hair, p);
-    kke::HairStrands strands;
+    khy::HairStrands strands;
     strands.build(h.desc);
-    std::vector<kke::Vertex> v;
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     strands.ribbons(p, glm::mat4(1.0f), h.centre + glm::vec3(0.0f, 0.0f, 2.0f), 0.001f, v, idx);
     size_t face = 0;
-    for (const kke::Vertex& x : v) {
+    for (const khy::Vertex& x : v) {
         const glm::vec3 d = x.position - h.centre;
         if (d.z > 0.06f && d.y < 0.03f && d.y > -0.08f && std::fabs(d.x) < 0.04f) ++face;
     }
@@ -700,13 +700,13 @@ TEST(Hair, EveryStyleComesToRestOnAStillHead) {
     // Kees: "one type of hair never settles": waves and curls held in the
     // guides by distances kept flipping (2C 0.13 m/s, curly 0.43 m/s after
     // 15 s on a still head). Every preset and hairstyle must come to rest.
-    std::vector<std::string> names = kke::hairStyleNames();
-    for (const std::string& n : kke::hairstyleNames()) names.push_back(n);
+    std::vector<std::string> names = khy::hairStyleNames();
+    for (const std::string& n : khy::hairstyleNames()) names.push_back(n);
     for (const std::string& name : names) {
         Head h("1a", 120);
         h.world.removeHair(h.hair);
-        h.desc = kke::HairDesc{};
-        ASSERT_TRUE(kke::hairstyleOnHead(h.desc, name, h.centre, Head::kRadius, 120));
+        h.desc = khy::HairDesc{};
+        ASSERT_TRUE(khy::hairstyleOnHead(h.desc, name, h.centre, Head::kRadius, 120));
         h.hair = h.world.addHair(h.desc);
         std::vector<glm::vec3> p, prev;
         double speed = 0.0;
@@ -723,24 +723,24 @@ TEST(Hair, EveryStyleComesToRestOnAStillHead) {
 }
 
 // Not run by default: how much one update costs with hair on 1, 4 and 16 heads (PF12). The PC perf sheet runs
-//   kke_tests --gtest_also_run_disabled_tests --gtest_filter=Hair.DISABLED_PrintsTheTimeOfAnUpdate
+//   khy_tests --gtest_also_run_disabled_tests --gtest_filter=Hair.DISABLED_PrintsTheTimeOfAnUpdate
 TEST(Hair, DISABLED_PrintsTheTimeOfAnUpdate) {
     for (const char* style : { "long", "curly" }) {
         for (int heads : { 1, 4, 16 }) {
             std::vector<std::unique_ptr<Head>> all;
             // One world per head would not show what sharing a world costs: put them all in one.
             Head first(style, 160);
-            std::vector<kke::RigidWorld::BodyId> bodies;
-            std::vector<kke::RigidWorld::HairId> hairs{ first.hair };
+            std::vector<khy::RigidWorld::BodyId> bodies;
+            std::vector<khy::RigidWorld::HairId> hairs{ first.hair };
             for (int i = 1; i < heads; ++i) {
-                kke::RigidWorld::BodyDesc b;
-                b.shape = kke::RigidWorld::Shape::Sphere;
-                b.motion = kke::RigidWorld::Motion::Kinematic;
+                khy::RigidWorld::BodyDesc b;
+                b.shape = khy::RigidWorld::Shape::Sphere;
+                b.motion = khy::RigidWorld::Motion::Kinematic;
                 b.clothOnly = true;
                 b.radius = Head::kRadius;
                 b.position = first.centre + glm::vec3(0.5f * float(i), 0.0f, 0.0f);
                 bodies.push_back(first.world.add(b));
-                kke::HairDesc d = first.desc;
+                khy::HairDesc d = first.desc;
                 for (glm::vec3& r : d.roots) r += glm::vec3(0.5f * float(i), 0.0f, 0.0f);
                 hairs.push_back(first.world.addHair(d));
             }
@@ -766,25 +766,25 @@ TEST(Hair, DISABLED_PrintsTheTimeOfAnUpdate) {
 }
 
 TEST(HairLod, MotionFallsWithDistanceAndIsOneWhenOff) {
-    kke::HairLod lod;
-    EXPECT_FLOAT_EQ(kke::hairLodMotion(lod, 100.0f), 1.0f) << "off: as it always was";
+    khy::HairLod lod;
+    EXPECT_FLOAT_EQ(khy::hairLodMotion(lod, 100.0f), 1.0f) << "off: as it always was";
     lod.enabled = true;
     lod.nearDistance = 4.0f;
     lod.farDistance = 24.0f;
     lod.farMotion = 0.4f;
-    EXPECT_FLOAT_EQ(kke::hairLodMotion(lod, 0.0f), 1.0f);
-    EXPECT_FLOAT_EQ(kke::hairLodMotion(lod, 4.0f), 1.0f);
-    EXPECT_NEAR(kke::hairLodMotion(lod, 14.0f), 0.7f, 1e-5f);
-    EXPECT_FLOAT_EQ(kke::hairLodMotion(lod, 24.0f), 0.4f);
-    EXPECT_FLOAT_EQ(kke::hairLodMotion(lod, 500.0f), 0.4f);
+    EXPECT_FLOAT_EQ(khy::hairLodMotion(lod, 0.0f), 1.0f);
+    EXPECT_FLOAT_EQ(khy::hairLodMotion(lod, 4.0f), 1.0f);
+    EXPECT_NEAR(khy::hairLodMotion(lod, 14.0f), 0.7f, 1e-5f);
+    EXPECT_FLOAT_EQ(khy::hairLodMotion(lod, 24.0f), 0.4f);
+    EXPECT_FLOAT_EQ(khy::hairLodMotion(lod, 500.0f), 0.4f);
     lod.solidDistance = 60.0f;
-    EXPECT_FLOAT_EQ(kke::hairLodMotion(lod, 59.0f), 0.4f);
-    EXPECT_FLOAT_EQ(kke::hairLodMotion(lod, 60.0f), 0.0f) << "past solidDistance the hair is not simulated";
+    EXPECT_FLOAT_EQ(khy::hairLodMotion(lod, 59.0f), 0.4f);
+    EXPECT_FLOAT_EQ(khy::hairLodMotion(lod, 60.0f), 0.0f) << "past solidDistance the hair is not simulated";
 }
 
 TEST(HairLod, AFarHeadGetsLessMotionAndTheGamesOwnSettingIsTheMost) {
     Head h("long", 160);
-    kke::HairLod lod;
+    khy::HairLod lod;
     lod.enabled = true;
     lod.nearDistance = 3.0f;
     lod.farDistance = 13.0f;
@@ -811,15 +811,15 @@ TEST(HairLod, AFarHeadGetsLessMotionAndTheGamesOwnSettingIsTheMost) {
 // A hair built in world space far from the origin (bindPose identity, the head matrix only turns it about its neck, as the
 // cloth demo's row does): its distance is measured from where the hair is, not from the matrix's origin.
 TEST(HairLod, AHeadBuiltInWorldSpaceIsMeasuredWhereItIs) {
-    kke::RigidWorld::Settings s;
+    khy::RigidWorld::Settings s;
     s.threads = 0;
-    kke::RigidWorld world(s);
-    kke::HairDesc d;
-    d.style = kke::hairStyle("long");
+    khy::RigidWorld world(s);
+    khy::HairDesc d;
+    d.style = khy::hairStyle("long");
     const glm::vec3 centre(20.0f, 1.62f, 0.0f), neck(20.0f, 1.5f, 0.0f);
-    kke::hairScalp(d, centre, 0.1f, 64);
+    khy::hairScalp(d, centre, 0.1f, 64);
     const auto hair = world.addHair(d);
-    kke::HairLod lod;
+    khy::HairLod lod;
     lod.enabled = true;
     lod.nearDistance = 3.0f;
     lod.farDistance = 13.0f;
@@ -836,27 +836,27 @@ TEST(HairLod, AHeadBuiltInWorldSpaceIsMeasuredWhereItIs) {
 }
 
 // Not run by default: 16 heads standing in a row, 3 m apart, the viewer at the first one, with and without the hair LOD (PF12b).
-//   kke_tests --gtest_also_run_disabled_tests --gtest_filter=HairLod.DISABLED_PrintsWhatTheLodSaves
+//   khy_tests --gtest_also_run_disabled_tests --gtest_filter=HairLod.DISABLED_PrintsWhatTheLodSaves
 TEST(HairLod, DISABLED_PrintsWhatTheLodSaves) {
     for (int mode = 0; mode < 3; ++mode) {
         Head first("long", 160);
-        std::vector<kke::RigidWorld::HairId> hairs{ first.hair };
+        std::vector<khy::RigidWorld::HairId> hairs{ first.hair };
         std::vector<glm::vec3> offsets{ glm::vec3(0.0f) };
         for (int i = 1; i < 16; ++i) {
             const glm::vec3 offset(3.0f * float(i), 0.0f, 0.0f);
-            kke::RigidWorld::BodyDesc b;
-            b.shape = kke::RigidWorld::Shape::Sphere;
-            b.motion = kke::RigidWorld::Motion::Kinematic;
+            khy::RigidWorld::BodyDesc b;
+            b.shape = khy::RigidWorld::Shape::Sphere;
+            b.motion = khy::RigidWorld::Motion::Kinematic;
             b.clothOnly = true;
             b.radius = Head::kRadius;
             b.position = first.centre + offset;
             first.world.add(b);
-            kke::HairDesc d = first.desc;
+            khy::HairDesc d = first.desc;
             for (glm::vec3& r : d.roots) r += offset;
             hairs.push_back(first.world.addHair(d));
             offsets.push_back(offset);
         }
-        kke::HairLod lod;
+        khy::HairLod lod;
         lod.enabled = mode > 0;
         lod.nearDistance = 4.0f;
         lod.farDistance = 30.0f;
@@ -887,10 +887,10 @@ TEST(HairShadow, FarCascadesSkipSmallHair) {
     const glm::vec3 head(0.0f, 1.7f, 0.0f);
     const float hair = 0.25f; // a head of hair's radius with its strands
     // Cascades 8 m, 30 m, 100 m and 400 m across, 1024-texel tiles.
-    EXPECT_TRUE(kke::HairRenderer::shadowWorthDrawing(kke::ShadowMap::computeLightViewProj(sun, head, 4.0f), 1024, head, hair));
-    EXPECT_TRUE(kke::HairRenderer::shadowWorthDrawing(kke::ShadowMap::computeLightViewProj(sun, head, 15.0f), 1024, head, hair));
-    EXPECT_FALSE(kke::HairRenderer::shadowWorthDrawing(kke::ShadowMap::computeLightViewProj(sun, head, 50.0f), 1024, head, hair));
-    EXPECT_FALSE(kke::HairRenderer::shadowWorthDrawing(kke::ShadowMap::computeLightViewProj(sun, head, 200.0f), 1024, head, hair));
+    EXPECT_TRUE(khy::HairRenderer::shadowWorthDrawing(khy::ShadowMap::computeLightViewProj(sun, head, 4.0f), 1024, head, hair));
+    EXPECT_TRUE(khy::HairRenderer::shadowWorthDrawing(khy::ShadowMap::computeLightViewProj(sun, head, 15.0f), 1024, head, hair));
+    EXPECT_FALSE(khy::HairRenderer::shadowWorthDrawing(khy::ShadowMap::computeLightViewProj(sun, head, 50.0f), 1024, head, hair));
+    EXPECT_FALSE(khy::HairRenderer::shadowWorthDrawing(khy::ShadowMap::computeLightViewProj(sun, head, 200.0f), 1024, head, hair));
     // Off the cascade entirely: not drawn, however near.
-    EXPECT_FALSE(kke::HairRenderer::shadowWorthDrawing(kke::ShadowMap::computeLightViewProj(sun, head + glm::vec3(50.0f, 0.0f, 0.0f), 4.0f), 1024, head, hair));
+    EXPECT_FALSE(khy::HairRenderer::shadowWorthDrawing(khy::ShadowMap::computeLightViewProj(sun, head + glm::vec3(50.0f, 0.0f, 0.0f), 4.0f), 1024, head, hair));
 }

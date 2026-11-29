@@ -1,21 +1,21 @@
-// Prefabs at run time (task 158-5, kke/Prefab.h, docs/SCRIPTING.md "prefab.*").
+// Prefabs at run time (task 158-5, khy/Prefab.h, docs/SCRIPTING.md "prefab.*").
 //
 // A copy is an ordinary model instance in m_models, so everything that moves,
 // hides, saves or removes a model works on it. Its parts are the lights,
 // emitters, sounds and models they name, made when the copy is made and put
 // where the copy is each frame it moved. A copy that is gone (models.remove,
 // its script unloaded) takes its parts with it on the next frame.
-#include "kke/modules/ScriptModule.h"
+#include "khy/modules/ScriptModule.h"
 
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/LuaAux.h"
-#include "kke/Log.h"
-#include "kke/ParticleLibrary.h"
-#include "kke/ScriptVM.h"
-#include "kke/ShapeMesh.h"
-#include "kke/modules/AudioModule.h"
-#include "kke/modules/ModelModule.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/LuaAux.h"
+#include "khy/Log.h"
+#include "khy/ParticleLibrary.h"
+#include "khy/ScriptVM.h"
+#include "khy/ShapeMesh.h"
+#include "khy/modules/AudioModule.h"
+#include "khy/modules/ModelModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -26,7 +26,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace {
 constexpr size_t kMaxPrefabsPerScript = 4096;
@@ -48,7 +48,7 @@ ParticleLibrary::Spot spotOf(const glm::mat4& world, float scale) {
 } // namespace
 
 prefab::Library& ScriptModule::prefabs() {
-    const std::string folder = projectFolder(); // the open project (KKE_PROJECT_DIR), where the editor saves
+    const std::string folder = projectFolder(); // the open project (KHY_PROJECT_DIR), where the editor saves
     m_prefabLib.setFolder(folder.empty() ? std::filesystem::path() : std::filesystem::path(folder) / "prefabs");
     if (m_prefabLib.names().empty() && m_prefabLib.problems().empty()) m_prefabLib.refresh();
     return m_prefabLib;
@@ -584,4 +584,4 @@ void ScriptModule::bindPrefabs() {
     });
 }
 
-} // namespace kke
+} // namespace khy

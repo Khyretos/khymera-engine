@@ -1,7 +1,7 @@
-// Streamed terrain tiles (ENG-F78): kke::TerrainStream makes tiles on worker threads, they meet without seams,
+// Streamed terrain tiles (ENG-F78): khy::TerrainStream makes tiles on worker threads, they meet without seams,
 // and chunk detail follows the camera without the main thread cutting meshes.
-#include "kke/Index.h"
-#include "kke/TerrainStream.h"
+#include "khy/Index.h"
+#include "khy/TerrainStream.h"
 
 #include <gtest/gtest.h>
 
@@ -12,9 +12,9 @@
 #include <set>
 #include <thread>
 
-using kke::Terrain;
-using kke::TerrainStream;
-using kke::TerrainStreamConfig;
+using khy::Terrain;
+using khy::TerrainStream;
+using khy::TerrainStreamConfig;
 
 namespace {
 
@@ -104,14 +104,14 @@ TEST(TerrainStream, NeighbouringTilesShareTheirEdgeExactly) {
     // The same height from both sides of the line, and at world positions on it.
     EXPECT_NEAR(a->heightAt(64.0f, 20.0f), b->heightAt(64.0f, 20.0f), 1e-3f);
     // Normals along the shared edge match too (they look past the tile).
-    std::vector<kke::Vertex> va, vb;
+    std::vector<khy::Vertex> va, vb;
     std::vector<uint32_t> ia, ib;
     a->buildMesh(0, 0, last, last, 1, 0.0f, va, ia);
     b->buildMesh(0, 0, last, last, 1, 0.0f, vb, ib);
     const int n = last + 1;
     for (int k = 0; k < n; ++k) {
-        const kke::Vertex& ea = va[kke::toIndex(k * n + last)];
-        const kke::Vertex& eb = vb[kke::toIndex(k * n)];
+        const khy::Vertex& ea = va[khy::toIndex(k * n + last)];
+        const khy::Vertex& eb = vb[khy::toIndex(k * n)];
         EXPECT_NEAR(ea.position.x, eb.position.x, 1e-3f);
         EXPECT_NEAR(ea.position.y, eb.position.y, 1e-4f);
         EXPECT_NEAR(glm::dot(ea.normal, eb.normal), 1.0f, 1e-4f) << k;
@@ -146,7 +146,7 @@ TEST(TerrainStream, ChunkDetailFollowsTheCameraOnWorkers) {
 }
 
 TEST(TerrainStream, ATileFileWinsOverTheNoise) {
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "kke_terrain_stream_files";
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_terrain_stream_files";
     std::filesystem::create_directories(dir);
     {
         Terrain flat(64.0f, 33, {});

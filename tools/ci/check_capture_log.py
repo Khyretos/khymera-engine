@@ -6,7 +6,7 @@
 A video or screenshot made while an asset was missing shows hand-made stand-in poses or blocks, and judging a look from
 it costs trust (docs/lessons/testing/no-stand-in-poses-in-videos.md). The capture scripts (tools/anim_weight/record*.sh)
 call this on every log they write and exit non-zero on a hit; so does anyone who makes a capture by hand.
-Lines it looks for: "ASSET WARNING" (kke::assetwarn, which the demo also shows on screen), "stand-in pose",
+Lines it looks for: "ASSET WARNING" (khy::assetwarn, which the demo also shows on screen), "stand-in pose",
 "missing asset", "not found (assets/" and ".fbx not found" (the games' missing-animation wording). A log with none of them is clean;
 a log that is missing or empty fails too, since nothing says the run happened.
 """

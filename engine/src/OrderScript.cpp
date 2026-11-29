@@ -1,8 +1,8 @@
-#include "kke/OrderScript.h"
-#include "kke/LuaAux.h"
+#include "khy/OrderScript.h"
+#include "khy/LuaAux.h"
 
-#if KKE_ENABLE_LUA
-#include "kke/ScriptVM.h"
+#if KHY_ENABLE_LUA
+#include "khy/ScriptVM.h"
 
 #include <lua.h>
 #endif
@@ -11,7 +11,7 @@
 #include <cmath>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -79,7 +79,7 @@ std::vector<ApiEvent> orderApiEvents() {
     };
 }
 
-#if KKE_ENABLE_LUA
+#if KHY_ENABLE_LUA
 
 namespace {
 
@@ -258,4 +258,4 @@ void OrderScript::fireEvents() {
 
 #endif
 
-} // namespace kke
+} // namespace khy

@@ -1,10 +1,10 @@
-#include "kke/AssetCatalog.h"
-#include "kke/Platform.h"
-#include "kke/RuntimeFolder.h"
-#include "kke/KnownPacks.h"
-#include "kke/Log.h"
-#include "kke/MaterialList.h"
-#include "kke/ModelAsset.h"
+#include "khy/AssetCatalog.h"
+#include "khy/Platform.h"
+#include "khy/RuntimeFolder.h"
+#include "khy/KnownPacks.h"
+#include "khy/Log.h"
+#include "khy/MaterialList.h"
+#include "khy/ModelAsset.h"
 
 #include <algorithm>
 #include <atomic>
@@ -20,7 +20,7 @@
 #include <string_view>
 #include <thread>
 
-namespace kke {
+namespace khy {
 
 namespace fs = std::filesystem;
 
@@ -218,7 +218,7 @@ AssetCatalog AssetCatalog::scan(const std::string& rootPath, const CatalogScanOp
         }
         for (const fs::path& dir : candidates) {
             // Any spelling of a wanted pack's name, or a folder whose name
-            // isn't a known pack but whose contents are (kke/KnownPacks.h).
+            // isn't a known pack but whose contents are (khy/KnownPacks.h).
             const std::string dirName = dir.filename().string();
             if (!options.onlyPacks.empty() && std::none_of(options.onlyPacks.begin(), options.onlyPacks.end(), [&](const std::string& want) {
                     if (samePack(want, dirName)) return true;
@@ -419,7 +419,7 @@ std::string packBaseName(const std::string& folder) {
 
 const CatalogPack* AssetCatalog::pack(const std::string& name) const {
     for (const CatalogPack& p : packs) if (p.name == name) return &p;
-    // Any spelling of it: a folder name, as scenes saved them (kke/KnownPacks.h).
+    // Any spelling of it: a folder name, as scenes saved them (khy/KnownPacks.h).
     for (const CatalogPack& p : packs) if (samePack(p.name, name)) return &p;
     return nullptr;
 }
@@ -530,10 +530,10 @@ const CatalogAsset* AssetCatalog::findQualified(const std::string& name, std::st
 }
 
 bool cc0OnlyAssets() {
-#ifdef KKE_CC0_ONLY
+#ifdef KHY_CC0_ONLY
     return true;
 #else
-    const char* e = std::getenv("KKE_ASSETS_CC0");
+    const char* e = std::getenv("KHY_ASSETS_CC0");
     return e && *e && std::string_view(e) != "0";
 #endif
 }
@@ -560,9 +560,9 @@ bool isPaidAssetPath(const std::string& path) {
 }
 
 const char* assetRootSetting() {
-    if (const char* root = std::getenv("KKE_ASSET_ROOT"); root && *root) return root;
-#ifdef KKE_DEFAULT_ASSET_ROOT
-    return KKE_DEFAULT_ASSET_ROOT;
+    if (const char* root = std::getenv("KHY_ASSET_ROOT"); root && *root) return root;
+#ifdef KHY_DEFAULT_ASSET_ROOT
+    return KHY_DEFAULT_ASSET_ROOT;
 #else
     return nullptr;
 #endif
@@ -611,7 +611,7 @@ void eachAssetFolder(const std::string& relative, const std::vector<std::string>
         return visit(c);
     };
     // Project isolation (docs/ISOLATION.md): an exported game finds assets in its own runtime/ folder only, never
-    // through a setting, KKE_ASSET_ROOT or the folders above it.
+    // through a setting, KHY_ASSET_ROOT or the folders above it.
     if (isolatedProject()) {
         // The project's own folder first (games/<name>/assets/...: the copies it owns), then the runtime folder (the
         // shared basics the build copied in; in an export, the cooked art). Nothing else.
@@ -632,7 +632,7 @@ void eachAssetFolder(const std::string& relative, const std::vector<std::string>
     for (const std::string& var : envVars) {
         if (const char* v = std::getenv(var.c_str()); v && *v && !cc0OnlyAssets() && consider(v) && !found(v)) return;
     }
-    // KKE_ASSET_ROOT: the folder that holds assets/ (and samples/, scenes/ ...), for a build folder on another disk
+    // KHY_ASSET_ROOT: the folder that holds assets/ (and samples/, scenes/ ...), for a build folder on another disk
     // that cannot walk up to it (218-28). A root that is not a folder is said so, once.
     if (const char* root = assetRootSetting()) {
         std::error_code rootError;
@@ -640,9 +640,9 @@ void eachAssetFolder(const std::string& relative, const std::vector<std::string>
             static bool said = false;
             if (!said) {
                 said = true;
-                log::get("Assets")->error("KKE_ASSET_ROOT is '{}', which is not a folder: set it to the folder that holds assets/ (docs/ASSETS.md)", root);
+                log::get("Assets")->error("KHY_ASSET_ROOT is '{}', which is not a folder: set it to the folder that holds assets/ (docs/ASSETS.md)", root);
             }
-            if (searched) searched->push_back(std::string(root) + " (KKE_ASSET_ROOT: not a folder)");
+            if (searched) searched->push_back(std::string(root) + " (KHY_ASSET_ROOT: not a folder)");
         } else {
             // The folder that holds assets/, or assets/ itself (then "assets/synty" is just "synty" under it).
             const fs::path rooted = fs::path(root) / relative;
@@ -758,7 +758,7 @@ std::string findAssetFile(const std::string& relative, const std::string& name, 
 }
 
 std::string findAnimationFile(const std::string& name, const std::string& executableDir) {
-    return findAssetFile("assets/animations", name, { "KKE_ANIMATIONS_DIR" }, executableDir);
+    return findAssetFile("assets/animations", name, { "KHY_ANIMATIONS_DIR" }, executableDir);
 }
 
 namespace {
@@ -904,4 +904,4 @@ std::string AssetCatalog::namedTexture(const CatalogAsset& asset, const std::str
     return best;
 }
 
-} // namespace kke
+} // namespace khy

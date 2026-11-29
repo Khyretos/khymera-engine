@@ -1,67 +1,67 @@
-// Credit: see kke/Wfc.h.
-#include "kke/GameManifest.h"
+// Credit: see khy/Wfc.h.
+#include "khy/GameManifest.h"
 #include "../AssetImage.h"
-#include "kke/modules/ScriptModule.h"
-#include "kke/InputDevices.h"
-#include "kke/InputKeys.h"
-#include "kke/modules/InteractionModule.h"
-#include "kke/Capabilities.h"
-#include "kke/RuntimeFolder.h"
-#include "kke/LuaAux.h"
+#include "khy/modules/ScriptModule.h"
+#include "khy/InputDevices.h"
+#include "khy/InputKeys.h"
+#include "khy/modules/InteractionModule.h"
+#include "khy/Capabilities.h"
+#include "khy/RuntimeFolder.h"
+#include "khy/LuaAux.h"
 
-#include "kke/Application.h"
-#include "kke/Ground.h"
-#include "kke/GroundMist.h"
-#include "kke/AnimEdits.h"
-#include "kke/DataFile.h"
-#include "kke/MaterialLibrary.h"
-#include "kke/ClothEdits.h"
-#include "kke/HairEdits.h"
-#include "kke/DevTools.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/LiveWatch.h"
-#include "kke/Log.h"
-#include "kke/Mood.h"
-#include "kke/ParticleEffects.h"
-#include "kke/ParticleLibrary.h"
-#include "kke/Timers.h"
-#include "kke/UiCheck.h"
+#include "khy/Application.h"
+#include "khy/Ground.h"
+#include "khy/GroundMist.h"
+#include "khy/AnimEdits.h"
+#include "khy/DataFile.h"
+#include "khy/MaterialLibrary.h"
+#include "khy/ClothEdits.h"
+#include "khy/HairEdits.h"
+#include "khy/DevTools.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/LiveWatch.h"
+#include "khy/Log.h"
+#include "khy/Mood.h"
+#include "khy/ParticleEffects.h"
+#include "khy/ParticleLibrary.h"
+#include "khy/Timers.h"
+#include "khy/UiCheck.h"
 #include <fstream>
 #include <sstream>
-#include "kke/net/ScriptSpawns.h"
-#include "kke/ScriptBodySpawn.h"
-#include "kke/SphereImpostors.h"
-#include "kke/modules/GameShellModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/AudioModule.h"
-#include "kke/modules/UiModule.h"
-#if KKE_ENABLE_JOLT
-#include "kke/modules/RigidBodyModule.h"
-#include "kke/ScriptClock.h"
-#include "kke/Hearing.h"
-#include "kke/ScriptBreakables.h"
+#include "khy/net/ScriptSpawns.h"
+#include "khy/ScriptBodySpawn.h"
+#include "khy/SphereImpostors.h"
+#include "khy/modules/GameShellModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/AudioModule.h"
+#include "khy/modules/UiModule.h"
+#if KHY_ENABLE_JOLT
+#include "khy/modules/RigidBodyModule.h"
+#include "khy/ScriptClock.h"
+#include "khy/Hearing.h"
+#include "khy/ScriptBreakables.h"
 #include <stb_image.h>
 #include <chrono>
 #include <cstdlib>
 #include <map>
 #include <numeric>
-#include "kke/ScriptLevel.h"
-#include "kke/ScriptTerrain.h"
-#include "kke/ScriptVoxels.h"
-#include "kke/Terrain.h"
-#include "kke/TerrainStream.h"
-#include "kke/ScriptWater.h"
-#include "kke/ScriptTwoD.h"
+#include "khy/ScriptLevel.h"
+#include "khy/ScriptTerrain.h"
+#include "khy/ScriptVoxels.h"
+#include "khy/Terrain.h"
+#include "khy/TerrainStream.h"
+#include "khy/ScriptWater.h"
+#include "khy/ScriptTwoD.h"
 #endif
-#if KKE_ENABLE_NET
-#include "kke/modules/NetModule.h"
+#if KHY_ENABLE_NET
+#include "khy/modules/NetModule.h"
 #endif
-#if KKE_ENABLE_FEMFX
-#include "kke/modules/PhysicsModule.h"
+#if KHY_ENABLE_FEMFX
+#include "khy/modules/PhysicsModule.h"
 #endif
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <thread>
 #include <cfloat>
@@ -80,7 +80,7 @@
 #include <span>
 #include <unordered_set>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 
@@ -170,7 +170,7 @@ void pushQuat(lua_State* L, const glm::quat& q) {
 
 } // namespace
 
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
 // What the scene draws for a script body (physics.* here, or the host's on a client): its shape, size and look.
 ScriptModule::Body ScriptModule::drawnBody(uint32_t id, const std::string& source, const script_net::BodySpawn& s) {
     Body b{ id, source, uint8_t(s.shape), s.shape == script_net::BodySpawn::Shape::Box ? s.halfExtents : glm::vec3(s.radius), s.color };
@@ -217,7 +217,7 @@ void ScriptModule::syncPartWires() {
 
 void ScriptModule::collectZoneSubjects(std::vector<ZoneSubject>& out) {
     if (m_playerFeet) out.push_back({ "player", 1, m_playerFeet() });
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     if (m_app)
         if (auto* rbm = m_app->getModule<RigidBodyModule>()) {
             RigidWorld& w = rbm->world();
@@ -251,12 +251,12 @@ void ScriptModule::log(const std::string& source, const std::string& text) {
 void ScriptModule::init(Application& app) {
     m_app = &app;
     m_mainThread = std::this_thread::get_id();
-    if (const char* d = dev::env("KKE_SCRIPTS_DIR"); d && *d) m_dir = d;
+    if (const char* d = dev::env("KHY_SCRIPTS_DIR"); d && *d) m_dir = d;
     // The asset packs are read on a worker thread while the rest starts up (a big pack cache takes seconds).
     startCatalogScan();
     // A project run by another game's program (a Lua game from the launcher) starts with its own look, not that
     // program's: game.json "mood" (the starter kits say "studio" or "playful").
-    if (const char* project = dev::env("KKE_PROJECT_DIR"); project && *project) {
+    if (const char* project = dev::env("KHY_PROJECT_DIR"); project && *project) {
         const GameManifest manifest = currentProjectManifest(gameFolder());
         // Its own name on the window, not the program's ("Starter Game").
         if (!manifest.title.empty()) app.window().setTitle(manifest.title);
@@ -268,17 +268,17 @@ void ScriptModule::init(Application& app) {
         }
     }
     // Fixed frame times (replays, bot duels, tests): background scene loads land on the same frame every run.
-    if (const char* f = dev::env("KKE_FIXED_DT"); f && *f) deterministicLoads = true;
+    if (const char* f = dev::env("KHY_FIXED_DT"); f && *f) deterministicLoads = true;
     // The game's own moods (<game>/moods) come before the engine's: the editor saves an edited mood there.
     setGameMoodFolder(std::filesystem::path(gameFolder()) / "moods");
-    // The game's baked impostors (kke_impostor, docs/LOD.md "Impostors"): found by model file name.
+    // The game's baked impostors (khy_impostor, docs/LOD.md "Impostors"): found by model file name.
     if (auto* models = app.getModule<ModelModule>()) models->addImpostorFolder(std::filesystem::path(gameFolder()) / "impostors");
     // The live editor's saved edits to placed models (developer builds; a shipped game has them baked in its scripts' files).
     if (std::string why; !m_placed.load(EditorOverrides::fileIn(editsDir()), &why)) log::get(name())->warn("editor edits not used: {}", why);
     else if (!m_placed.models.empty() || !m_placed.lights.empty())
         log::get(name())->info("editor edits from {}: {} placed model(s), {} light(s)", EditorOverrides::fileIn(editsDir()).string(), m_placed.models.size(), m_placed.lights.size());
-    // The clip viewer's edits (kke/AnimEdits.h): trims, bone fixes and held joint limits, on every
-    // player a game names with its clips (kke/LiveWatch.h) and every model's clips (ModelModule).
+    // The clip viewer's edits (khy/AnimEdits.h): trims, bone fixes and held joint limits, on every
+    // player a game names with its clips (khy/LiveWatch.h) and every model's clips (ModelModule).
     {
         auto edits = std::make_shared<AnimEdits>();
         const std::filesystem::path file = AnimEdits::fileIn(editsDir());
@@ -289,7 +289,7 @@ void ScriptModule::init(Application& app) {
             watch::setAnimEdits(std::move(edits));
         }
     }
-    // Effects tuned in the editor and saved (kke/ParticleLibrary.h setEdits): on every library, the game's too.
+    // Effects tuned in the editor and saved (khy/ParticleLibrary.h setEdits): on every library, the game's too.
     if (const std::filesystem::path file = ParticleLibrary::editsFileIn(m_dir); std::filesystem::exists(file)) {
         auto edits = std::make_shared<nlohmann::json>();
         if (std::string why; !datafile::loadPath(file, *edits, &why) || !edits->is_object())
@@ -299,7 +299,7 @@ void ScriptModule::init(Application& app) {
             ParticleLibrary::setEdits(std::move(edits));
         }
     }
-    // The Cloth panel's edits (kke/ClothEdits.h): every cloth added with an edited name gets its tune.
+    // The Cloth panel's edits (khy/ClothEdits.h): every cloth added with an edited name gets its tune.
     {
         const std::filesystem::path file = ClothEdits::fileIn(editsDir());
         if (std::string why; !watch::loadClothEdits(file.string(), &why))
@@ -307,7 +307,7 @@ void ScriptModule::init(Application& app) {
         else if (const auto& e = watch::clothEdits(); e && !e->cloths.empty())
             log::get(name())->info("cloth edits from {}: {} cloth(s)", file.string(), e->cloths.size());
     }
-    // The Zones panel's edits (kke/Zones.h, zones.json): zones the editor made, and places for a script's by name.
+    // The Zones panel's edits (khy/Zones.h, zones.json): zones the editor made, and places for a script's by name.
     {
         const std::string file = m_dir + "/zones.json";
         ZoneEdits edits;
@@ -317,7 +317,7 @@ void ScriptModule::init(Application& app) {
             m_zones.setEdits(std::move(edits));
         }
     }
-    // The Hair panel's edits (kke/HairEdits.h): every hair added with an edited name gets its tune.
+    // The Hair panel's edits (khy/HairEdits.h): every hair added with an edited name gets its tune.
     {
         const std::filesystem::path file = HairEdits::fileIn(editsDir());
         if (std::string why; !watch::loadHairEdits(file.string(), &why))
@@ -325,7 +325,7 @@ void ScriptModule::init(Application& app) {
         else if (const auto& e = watch::hairEdits(); e && !e->hairs.empty())
             log::get(name())->info("hair edits from {}: {} hair(s)", file.string(), e->hairs.size());
     }
-    {   // The wires of the scene (kke/Wires.h, wires.json)
+    {   // The wires of the scene (khy/Wires.h, wires.json)
         WireSet wires;
         if (std::string why; !wires.load(m_dir + "/wires.json", &why)) log::get(name())->warn("wires not used: {}", why);
         else if (!wires.empty()) log::get(name())->info("wires from {}/wires.json: {}", m_dir, wires.wires.size());
@@ -376,7 +376,7 @@ void ScriptModule::init(Application& app) {
     m_batchSee = std::make_unique<DynamicMeshRenderer>(app);
     m_glass = std::make_unique<DynamicMeshRenderer>(app);
     RigidWorld* world = nullptr;
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     if (auto* rbm = app.getModule<RigidBodyModule>()) world = &rbm->world();
 #endif
     m_terrain = std::make_unique<ScriptTerrain>(&app, world);
@@ -387,8 +387,8 @@ void ScriptModule::init(Application& app) {
         m_terrain->searchDirs.push_back(up);
         m_terrain->searchDirs.push_back(up / "assets");
     }
-    if (const char* base = kke::runtimeBasePath()) m_terrain->searchDirs.push_back(base);
-#if KKE_ENABLE_NET
+    if (const char* base = khy::runtimeBasePath()) m_terrain->searchDirs.push_back(base);
+#if KHY_ENABLE_NET
     if (auto* net = app.getModule<NetModule>()) m_authority = net->authority();
 #endif
     bindAll();
@@ -417,7 +417,7 @@ void ScriptModule::init(Application& app) {
     });
     m_water->bind(*m_vm);
     // breakable.* (ENG-F34): FEMFX's when the game has it, else rigid pieces on Jolt.
-#if KKE_ENABLE_FEMFX
+#if KHY_ENABLE_FEMFX
     const bool femfx = app.getModule<PhysicsModule>() != nullptr;
 #else
     const bool femfx = false;
@@ -512,7 +512,7 @@ void ScriptModule::init(Application& app) {
     m_tune = std::make_unique<ScriptTune>();
     {
         std::string folder = gameFolder();
-        if (const char* project = dev::env("KKE_PROJECT_DIR"); project && *project) folder = project;
+        if (const char* project = dev::env("KHY_PROJECT_DIR"); project && *project) folder = project;
         std::string why;
         const int n = loadTuneFile(*m_tune, folder, &why);
         if (n < 0) log::get(name())->warn("game settings not read: {}", why);
@@ -531,7 +531,7 @@ void ScriptModule::init(Application& app) {
         if (n < 0) log::get(name())->warn("game rules not used: {}", why);
         else if (n > 0) log::get(name())->info("{} game rule(s) from {}", n, folder);
     }
-#if KKE_ENABLE_NET
+#if KHY_ENABLE_NET
     // The day/night clock in multiplayer (ENG-F82): clients take the host's.
     if (auto* net = app.getModule<NetModule>()) {
         net->addEventListener([this, net](const net::GameEventMsg& e) {
@@ -610,7 +610,7 @@ void ScriptModule::init(Application& app) {
         w.removeModel = [this](uint32_t inst) {
             if (auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr) models->remove(inst);
         };
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
         if (auto* rbm = m_app ? m_app->getModule<RigidBodyModule>() : nullptr) {
             w.addBody = [rbm](const ScriptParts::World::Body& b) -> uint32_t {
                 RigidWorld::BodyDesc d;
@@ -642,7 +642,7 @@ void ScriptModule::init(Application& app) {
         if (std::string why; !m_things.load(m_dir + "/things.json", &why)) log::get(name())->warn("things not loaded: {}", why);
         else if (m_things.store().size() > 0) log::get(name())->info("things from {}/things.json: {}", m_dir, m_things.store().size());
     }
-    bindLevelLua(*m_vm, [this] { return gameFolder(); }, [this](const std::string& file) { // blockout.* (kke/ScriptLevel.h, docs/LEVEL.md)
+    bindLevelLua(*m_vm, [this] { return gameFolder(); }, [this](const std::string& file) { // blockout.* (khy/ScriptLevel.h, docs/LEVEL.md)
         std::error_code ec;
         if (!m_levelsRead.count(file)) m_levelsRead[file] = std::filesystem::last_write_time(file, ec);
     });
@@ -833,7 +833,7 @@ void ScriptModule::scanFolder(bool reloadChanged) {
             if (reloadChanged) log(path, "loaded");
         } else if (dev::kEnabled && reloadChanged && mtime != it->mtime) {
             // Hot reload is a developer tool: a shipping build runs the
-            // scripts it started with (kke/DevTools.h).
+            // scripts it started with (khy/DevTools.h).
             it->mtime = mtime;
             it->ok = m_vm->reloadFile(path);
             log(path, it->ok ? "reloaded" : "reload failed (see error above)");
@@ -980,13 +980,13 @@ std::string ScriptModule::soundOwner(uint32_t voice) const {
 }
 
 void ScriptModule::bindOptions(ScriptVM& vm) {
-    // kke.option(name) -> the text of KKE_OPTION_<NAME> or nil: a run's own switches for a game's
+    // khy.option(name) -> the text of KHY_OPTION_<NAME> or nil: a run's own switches for a game's
     // scripts (tests, benchmarks, comparisons; docs/TEST_HARNESS.md). Developer builds only.
-    vm.registerFunction("kke", "option", [](lua_State* L) {
-        std::string var = "KKE_OPTION_";
+    vm.registerFunction("khy", "option", [](lua_State* L) {
+        std::string var = "KHY_OPTION_";
         for (const char* c = luaL_checkstring(L, 1); *c; ++c) {
             const unsigned char u = static_cast<unsigned char>(*c);
-            if (!std::isalnum(u) && u != '_') return luaL_error(L, "kke.option: a name of letters, digits and _ please, got '%s'", lua_tostring(L, 1));
+            if (!std::isalnum(u) && u != '_') return luaL_error(L, "khy.option: a name of letters, digits and _ please, got '%s'", lua_tostring(L, 1));
             var += static_cast<char>(std::toupper(u));
         }
         const char* v = dev::env(var.c_str());
@@ -1000,7 +1000,7 @@ void ScriptModule::bindAll() {
     ScriptVM& vm = *m_vm;
     Application* app = m_app;
 
-    vm.registerFunction("kke", "log", [this](lua_State* L) {
+    vm.registerFunction("khy", "log", [this](lua_State* L) {
         std::string out;
         for (int i = 1; i <= lua_gettop(L); ++i) {
             if (i > 1) out += ' ';
@@ -1010,34 +1010,34 @@ void ScriptModule::bindAll() {
         log(m_vm->currentSource(), out);
         return 0;
     });
-    vm.registerFunction("kke", "time", [this](lua_State* L) { lua_pushnumber(L, m_time); return 1; });
-    // kke.timeScale([scale]) -> the game's speed against the wall clock (1 normal, 0.25 slow motion); with a number it sets it (0.05..4).
-    vm.registerFunction("kke", "timeScale", [app](lua_State* L) {
+    vm.registerFunction("khy", "time", [this](lua_State* L) { lua_pushnumber(L, m_time); return 1; });
+    // khy.timeScale([scale]) -> the game's speed against the wall clock (1 normal, 0.25 slow motion); with a number it sets it (0.05..4).
+    vm.registerFunction("khy", "timeScale", [app](lua_State* L) {
         if (app && lua_gettop(L) >= 1 && !lua_isnil(L, 1)) app->setTimeScale(std::clamp(static_cast<float>(luaL_checknumber(L, 1)), 0.05f, 4.0f));
         lua_pushnumber(L, app ? static_cast<lua_Number>(app->timeScale()) : 1.0);
         return 1;
     });
-    vm.registerFunction("kke", "dt", [this](lua_State* L) { lua_pushnumber(L, static_cast<lua_Number>(m_dt)); return 1; });
-    // kke.gameName() -> this game's own name: its game.json "title", else its folder's name. For headings and screens that
+    vm.registerFunction("khy", "dt", [this](lua_State* L) { lua_pushnumber(L, static_cast<lua_Number>(m_dt)); return 1; });
+    // khy.gameName() -> this game's own name: its game.json "title", else its folder's name. For headings and screens that
     // must say the player's game, not the program it runs in.
-    vm.registerFunction("kke", "gameName", [this](lua_State* L) {
+    vm.registerFunction("khy", "gameName", [this](lua_State* L) {
         std::string name = currentProjectManifest(gameFolder()).title;
         if (name.empty()) name = std::filesystem::path(projectFolder()).filename().string();
         lua_pushstring(L, name.c_str());
         return 1;
     });
-    // kke.exported() -> true in a game made with File > Export Game, so a script keeps notes meant for the maker off a
+    // khy.exported() -> true in a game made with File > Export Game, so a script keeps notes meant for the maker off a
     // player's screen.
-    vm.registerFunction("kke", "exported", [](lua_State* L) {
+    vm.registerFunction("khy", "exported", [](lua_State* L) {
         lua_pushboolean(L, isExportedGame() ? 1 : 0);
         return 1;
     });
     bindOptions(vm);
-    // kke.quit(): closes the game after this frame (the end of a tour, a test or a benchmark run that
-    // has seen what it came for; task 165b). Developer builds only, as kke.option: a shipped game
+    // khy.quit(): closes the game after this frame (the end of a tour, a test or a benchmark run that
+    // has seen what it came for; task 165b). Developer builds only, as khy.option: a shipped game
     // quits from its menu.
     if constexpr (dev::kEnabled) {
-        vm.registerFunction("kke", "quit", [app](lua_State*) {
+        vm.registerFunction("khy", "quit", [app](lua_State*) {
             app->window().requestClose();
             return 0;
         });
@@ -1049,7 +1049,7 @@ void ScriptModule::bindAll() {
     bindLocale(); // loc.*, subtitles.*, accessibility.*: ScriptLocale.cpp
     bindSettings(); // settings.*: ScriptSettings.cpp
 
-    // mood.*: the sky, sun, fog and look (kke/Mood.h, docs/MOODS.md).
+    // mood.*: the sky, sun, fog and look (khy/Mood.h, docs/MOODS.md).
     vm.registerFunction("mood", "set", [app](lua_State* L) {
         std::string error;
         if (app->setMood(luaL_checkstring(L, 1), &error)) {
@@ -1071,7 +1071,7 @@ void ScriptModule::bindAll() {
         return 1;
     });
 
-    // light.*: lamps a script places, kke/ScriptLights.h: free slots of Lighting::lights after the sun, taken back when the script goes
+    // light.*: lamps a script places, khy/ScriptLights.h: free slots of Lighting::lights after the sun, taken back when the script goes
     vm.registerFunction("light", "point", [this, app](lua_State* L) {
         luaL_checktype(L, 1, LUA_TTABLE);
         ScriptLights::Desc d;
@@ -1107,7 +1107,7 @@ void ScriptModule::bindAll() {
     });
     auto ownLight = [this](lua_State* L, const char* what) -> int {
         const int slot = static_cast<int>(luaL_checkinteger(L, 1));
-        if (!m_lights.owns(slot, m_vm->currentSource())) kke::luaError(L, "%s: %d is not a light this script placed", what, slot);
+        if (!m_lights.owns(slot, m_vm->currentSource())) khy::luaError(L, "%s: %d is not a light this script placed", what, slot);
         return slot;
     };
     vm.registerFunction("light", "move", [app, ownLight](lua_State* L) {
@@ -1158,7 +1158,7 @@ void ScriptModule::bindAll() {
         return 1;
     });
 
-    // sign.*: signs in the world (kke/WorldSigns.h): a title and a line of text hanging at a point, facing the
+    // sign.*: signs in the world (khy/WorldSigns.h): a title and a line of text hanging at a point, facing the
     // camera, fading out with distance. sign.add{pos, title, text, reach = 18} -> id
     vm.registerFunction("sign", "add", [this](lua_State* L) {
         luaL_checktype(L, 1, LUA_TTABLE);
@@ -1178,7 +1178,7 @@ void ScriptModule::bindAll() {
     auto ownSign = [this](lua_State* L, const char* what) -> uint32_t {
         const uint32_t id = static_cast<uint32_t>(luaL_checkinteger(L, 1));
         auto it = m_signOwner.find(id);
-        if (it == m_signOwner.end()) kke::luaError(L, "%s: %d is not a sign a script placed", what, int(id));
+        if (it == m_signOwner.end()) khy::luaError(L, "%s: %d is not a sign a script placed", what, int(id));
         return id;
     };
     // sign.text(id, title [, text]): what it says now
@@ -1207,7 +1207,7 @@ void ScriptModule::bindAll() {
         return 1;
     });
 
-    // button.*: buttons in the world (kke/WorldButtons.h). Walk up to one
+    // button.*: buttons in the world (khy/WorldButtons.h). Walk up to one
     // and press interact (E, Y on a controller): its `press` runs. The
     // prompt ("E Start target practice") shows while one is in reach.
     vm.registerFunction("button", "add", [this](lua_State* L) {
@@ -1226,7 +1226,7 @@ void ScriptModule::bindAll() {
     auto ownButton = [this](lua_State* L, const char* what) -> WorldButtons::Button& {
         const int id = static_cast<int>(luaL_checkinteger(L, 1));
         WorldButtons::Button* b = m_worldButtons.find(id);
-        if (!b || b->owner != m_vm->currentSource()) kke::luaError(L, "%s: %d is not a button this script placed", what, id);
+        if (!b || b->owner != m_vm->currentSource()) khy::luaError(L, "%s: %d is not a button this script placed", what, id);
         return *b;
     };
     vm.registerFunction("button", "label", [ownButton](lua_State* L) {
@@ -1260,7 +1260,7 @@ void ScriptModule::bindAll() {
         return 1;
     });
 
-    // decal.*: marks laid onto surfaces (ENG-F12, kke/Decals.h, docs/DECALS.md)
+    // decal.*: marks laid onto surfaces (ENG-F12, khy/Decals.h, docs/DECALS.md)
     vm.registerFunction("decal", "place", [this](lua_State* L) {
         Decal d;
         d.texture = decalTexturePath(luaL_checkstring(L, 1));
@@ -1327,8 +1327,8 @@ void ScriptModule::bindAll() {
         return 1;
     });
 
-    // fx.*: particle effects by name (kke/ParticleLibrary.h, docs/PARTICLE_EFFECTS.md), made on first use;
-    // emitters a script starts stop when it goes (kke/ScriptFx.h)
+    // fx.*: particle effects by name (khy/ParticleLibrary.h, docs/PARTICLE_EFFECTS.md), made on first use;
+    // emitters a script starts stop when it goes (khy/ScriptFx.h)
     auto spotAt = [](lua_State* L, int pos, int opts) {
         ParticleLibrary::Spot s;
         s.position = ScriptVM::toVec3(L, pos);
@@ -1359,7 +1359,7 @@ void ScriptModule::bindAll() {
     });
     auto ownFx = [this](lua_State* L, const char* what) {
         const auto id = static_cast<ParticleLibrary::EmitterId>(luaL_checkinteger(L, 1));
-        if (!m_fx.owns(id, m_vm->currentSource())) kke::luaError(L, "%s: %d is not an effect this script started", what, static_cast<int>(id));
+        if (!m_fx.owns(id, m_vm->currentSource())) khy::luaError(L, "%s: %d is not an effect this script started", what, static_cast<int>(id));
         return id;
     };
     vm.registerFunction("fx", "move", [this, spotAt, ownFx](lua_State* L) {
@@ -1414,7 +1414,7 @@ void ScriptModule::bindAll() {
         return 0;
     });
     // fx.flames{ noise, core, edge, flicker, haze, hazeSize } -> the look now (task 203,
-    // kke::ParticleEffects::FlameLook): every flame's look; fields left out keep their value.
+    // khy::ParticleEffects::FlameLook): every flame's look; fields left out keep their value.
     vm.registerFunction("fx", "flames", [this](lua_State* L) {
         fxLibrary();
         ParticleEffects::FlameLook look = m_fxEffects->flameLook();
@@ -1447,8 +1447,8 @@ void ScriptModule::bindAll() {
             if (!map.action(id)) {
                 map.defineAction({id, label, "Scripts", "game"});
                 if (lua_isstring(L, 3)) {
-                    const kke::Key sc = keyFromName(lua_tostring(L, 3));
-                    if (sc == kke::Key::Unknown) return luaL_error(L, "input.define: unknown key name '%s'", lua_tostring(L, 3));
+                    const khy::Key sc = keyFromName(lua_tostring(L, 3));
+                    if (sc == khy::Key::Unknown) return luaL_error(L, "input.define: unknown key name '%s'", lua_tostring(L, 3));
                     map.addBinding(InputModule::bind(id, InputModule::key(sc)));
                 }
                 // A controller button too ("a", "rb", "rt", "dpad_up"...), so
@@ -1456,9 +1456,9 @@ void ScriptModule::bindAll() {
                 if (lua_isstring(L, 4)) {
                     const std::string pad = lua_tostring(L, 4);
                     if (const int b = ButtonPrompts::padButtonFromName(pad); b >= 0)
-                        map.addBinding(InputModule::bind(id, InputModule::pad(static_cast<kke::PadButton>(b))));
-                    else if (const int a = ButtonPrompts::padAxisFromName(pad); a >= 0 && (a == kke::asInt(kke::PadAxis::LeftTrigger) || a == kke::asInt(kke::PadAxis::RightTrigger)))
-                        map.addBinding(InputModule::bind(id, InputModule::padAxis(static_cast<kke::PadAxis>(a), 1)));
+                        map.addBinding(InputModule::bind(id, InputModule::pad(static_cast<khy::PadButton>(b))));
+                    else if (const int a = ButtonPrompts::padAxisFromName(pad); a >= 0 && (a == khy::asInt(khy::PadAxis::LeftTrigger) || a == khy::asInt(khy::PadAxis::RightTrigger)))
+                        map.addBinding(InputModule::bind(id, InputModule::padAxis(static_cast<khy::PadAxis>(a), 1)));
                     else
                         return luaL_error(L, "input.define: unknown controller button '%s' (a, b, x, y, lb, rb, lt, rt, start, back, ls, rs, dpad_up...)", pad.c_str());
                 }
@@ -1493,11 +1493,11 @@ void ScriptModule::bindAll() {
             lua_pushnumber(L, static_cast<lua_Number>(v.y));
             return 2;
         });
-        // Button prompts (kke/ButtonPrompts.h): what the player is holding,
+        // Button prompts (khy/ButtonPrompts.h): what the player is holding,
         // and pictures of the buttons to press on it.
         auto playerArg = [in](lua_State* L, int idx) {
             const int p = static_cast<int>(luaL_optinteger(L, idx, 1)) - 1;
-            if (p < 0 || p >= in->players()) kke::luaError(L, "player %d: this game has %d local player(s)", p + 1, in->players());
+            if (p < 0 || p >= in->players()) khy::luaError(L, "player %d: this game has %d local player(s)", p + 1, in->players());
             return p;
         };
         // Haptics (ENG-F48, docs/INPUT.md "Haptics").
@@ -1525,7 +1525,7 @@ void ScriptModule::bindAll() {
             if (!hapticPreset(name, strength, p)) {
                 std::string names;
                 for (const std::string& n : hapticPresetNames()) names += (names.empty() ? "" : ", ") + n;
-                kke::luaError(L, "%s: unknown haptic '%s' (%s)", fn, name.c_str(), names.c_str());
+                khy::luaError(L, "%s: unknown haptic '%s' (%s)", fn, name.c_str(), names.c_str());
             }
             return p;
         };
@@ -1634,13 +1634,13 @@ void ScriptModule::bindAll() {
         });
     }
 
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     if (auto* rbm = app->getModule<RigidBodyModule>()) {
         // Light probe bakes (ENG-F15) bounce the colour of the boxes scripts build.
         app->setProbeAlbedoSource(this, [this](std::unordered_map<uint32_t, glm::vec3>& out) {
             for (const Body& b : m_bodies) out[b.id] = b.color;
         });
-        // physics.box, sphere, capsule, wedge and hull (task G42, kke/ScriptBodySpawn.h): one reading of the options.
+        // physics.box, sphere, capsule, wedge and hull (task G42, khy/ScriptBodySpawn.h): one reading of the options.
         auto spawn = [this, rbm](lua_State* L, script_body::Kind kind) {
             const std::string src = m_vm->currentSource();
             size_t mine = 0;
@@ -1674,7 +1674,7 @@ void ScriptModule::bindAll() {
             for (const Body& b : m_bodies)
                 if (b.id == id) return id;
             if (isPrefabBody(id)) return id;
-            kke::luaError(L, "physics: %d is not a body spawned by a script or the body of a prefab copy", int(id));
+            khy::luaError(L, "physics: %d is not a body spawned by a script or the body of a prefab copy", int(id));
             return 0;
         };
         // Only a script's own: physics.remove would take a prefab copy's body away from the copy that owns it.
@@ -1682,8 +1682,8 @@ void ScriptModule::bindAll() {
             const auto id = uint32_t(luaL_checkinteger(L, idx));
             for (const Body& b : m_bodies)
                 if (b.id == id) return id;
-            if (isPrefabBody(id)) kke::luaError(L, "physics.remove: %d is a prefab copy's body: remove the copy (models.remove) and its body goes with it", int(id));
-            kke::luaError(L, "physics: %d is not a body spawned by a script", int(id));
+            if (isPrefabBody(id)) khy::luaError(L, "physics.remove: %d is a prefab copy's body: remove the copy (models.remove) and its body goes with it", int(id));
+            khy::luaError(L, "physics: %d is not a body spawned by a script", int(id));
             return 0;
         };
         vm.registerFunction("physics", "box", [spawn](lua_State* L) { return spawn(L, script_body::Kind::Box); });
@@ -1693,7 +1693,7 @@ void ScriptModule::bindAll() {
         vm.registerFunction("physics", "hull", [spawn](lua_State* L) { return spawn(L, script_body::Kind::Hull); });
         // physics.ground{top, size | width/depth, center, viewDistance, gap, ...}: a static floor
         // whose top sits a little under `top`, so pieces placed at `top` don't fight it in depth
-        // (kke/Ground.h, Kees's rule). The other physics.box fields pass through.
+        // (khy/Ground.h, Kees's rule). The other physics.box fields pass through.
         vm.registerFunction("physics", "ground", [spawn](lua_State* L) {
             if (lua_isnoneornil(L, 1)) lua_newtable(L);
             luaL_checktype(L, 1, LUA_TTABLE);
@@ -1968,7 +1968,7 @@ void ScriptModule::bindAll() {
             const auto id = uint32_t(luaL_checkinteger(L, idx));
             for (const Joint& j : m_joints)
                 if (j.id == id && rbm->world().hasJoint(id)) return id;
-            kke::luaError(L, "%s: %d is not a joint (a script's, still there: removing a body removes its joints)", what, int(id));
+            khy::luaError(L, "%s: %d is not a joint (a script's, still there: removing a body removes its joints)", what, int(id));
             return 0;
         };
         // physics.motor(joint, "velocity" | "position" | "off" [, target, maxForce]):
@@ -2004,7 +2004,7 @@ void ScriptModule::bindAll() {
     bindVehicles();
     bindInteractables();
     bindGenPlace();
-    // hearing.* and door.* (task 210, kke/Hearing.h, kke/Door.h): the straight way a noise takes is
+    // hearing.* and door.* (task 210, khy/Hearing.h, khy/Door.h): the straight way a noise takes is
     // the sound engine's own ray-traced path (walls by material, openings, edges) when there is one.
     hearing::bindLua(*m_vm, [this](const glm::vec3& from, const glm::vec3& to) {
         auto* audio = m_app ? m_app->getModule<AudioModule>() : nullptr;
@@ -2030,12 +2030,12 @@ void ScriptModule::bindAll() {
 void ScriptModule::bindStore() {
     if (!m_sharedStore) {
         std::string game = storeGame;
-#if KKE_ENABLE_NET
+#if KHY_ENABLE_NET
         if (game.empty())
             if (auto* net = m_app->getModule<NetModule>()) game = net->gameId();
 #endif
         std::string url = storeUrl;
-        if (const char* env = std::getenv("KKE_SCRIPT_STORE"); env && *env) url = env;
+        if (const char* env = std::getenv("KHY_SCRIPT_STORE"); env && *env) url = env;
         m_store = std::make_unique<ScriptStore>(url, game);
     } else {
         m_store = std::make_unique<ScriptStore>(*m_sharedStore, storeGame);
@@ -2075,7 +2075,7 @@ void ScriptModule::updateFlashes(float dt) {
 
 namespace {
 
-// KKE_LUA_SLOW_MS=2 (dev builds): every update whose scripts took longer than that logs which scripts the time went to,
+// KHY_LUA_SLOW_MS=2 (dev builds): every update whose scripts took longer than that logs which scripts the time went to,
 // so a one-frame Lua spike in a profile (Scripts.update) can be traced to its script (CB fps on heavy rubble).
 struct SlowScriptFrame {
     const ScriptVM* vm = nullptr;
@@ -2086,11 +2086,11 @@ struct SlowScriptFrame {
     std::vector<std::pair<const char*, std::chrono::steady_clock::time_point>> marks;
     // The end of a part of the update: the log gives each part's time.
     void mark(const char* what) const {
-        if (vm) const_cast<SlowScriptFrame*>(this)->marks.emplace_back(what, std::chrono::steady_clock::now());  // determinism: ok (KKE_LUA_SLOW_MS timing for the slow-script log only)
+        if (vm) const_cast<SlowScriptFrame*>(this)->marks.emplace_back(what, std::chrono::steady_clock::now());  // determinism: ok (KHY_LUA_SLOW_MS timing for the slow-script log only)
     }
     explicit SlowScriptFrame(const ScriptVM* v) {
         static const double limit = [] {
-            const char* e = dev::env("KKE_LUA_SLOW_MS");
+            const char* e = dev::env("KHY_LUA_SLOW_MS");
             return e && *e ? std::atof(e) : 0.0;
         }();
         if (!v || limit <= 0.0) return;
@@ -2158,7 +2158,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
         // The scene to start in (ScriptEditorScenes.cpp): the editor opens the one it had open; the game, game.json's
         // "startScene" (and the editor too when it had none open).
         const std::string start = currentProjectManifest(gameFolder()).startScene;
-        const bool editor = dev::env("KKE_EDITOR") != nullptr;
+        const bool editor = dev::env("KHY_EDITOR") != nullptr;
         std::string first = editor && !m_placed.scene.empty() ? m_placed.scene : start;
         std::error_code ec;
         if (first.empty() || !std::filesystem::exists(sceneFileOf(first), ec)) first = m_placed.scene;
@@ -2178,7 +2178,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
     // Polling for edits (hot reload) is compiled out of shipping builds;
     // a change of network role below still rescans.
     bool rescan = dev::kEnabled && (m_scanTimer -= static_cast<double>(ctx.dt)) <= 0.0;
-#if KKE_ENABLE_NET
+#if KHY_ENABLE_NET
     // Hosting, joining or leaving changes which scripts run here (sv_*).
     if (auto* net = m_app->getModule<NetModule>(); net && net->authority() != m_authority) {
         m_authority = net->authority();
@@ -2196,7 +2196,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
     dispatchClicks();
     checkBreaks();
     slowFrame.mark("checks");
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     if (auto* rbm = m_app->getModule<RigidBodyModule>(); rbm && m_rigidBreakables)
         for (uint32_t id : m_rigidBreakables->update(ctx.dt, rbm->frameContacts())) m_vm->callHook("Break", int(id));
     slowFrame.mark("breakables.update");
@@ -2309,7 +2309,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
     // The clouds drawn now (last frame's weather) dim the moonlit sky's glow (task 133b).
     m_clock->clock().cloudCover = m_app ? m_app->lighting().weather.clouds : 0.0f;
     m_clock->update(ctx.dt, *m_vm);                         // time of day: the sun, the sky, Dawn/Dusk/Hour hooks
-#if KKE_ENABLE_NET
+#if KHY_ENABLE_NET
     // A host sends its clock every few seconds while it runs (and once when it stops).
     if (auto* net = m_app->getModule<NetModule>(); net && net->role() == NetModule::Role::Host) {
         const bool on = m_clock->active();
@@ -2349,7 +2349,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
     }
 
     // One mesh for every script body, rebuilt each frame (same approach as
-    // kke_demo's crates: one draw instead of hundreds).
+    // khy_demo's crates: one draw instead of hundreds).
     static std::vector<Vertex> v, gv, sv;
     static std::vector<uint32_t> idx, gidx, sidx;
     v.clear();
@@ -2364,7 +2364,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
     const auto metBody = [&lit](uint32_t id) {
         return !lit.seeThroughMetOnly || std::find(lit.seeThroughBodies.begin(), lit.seeThroughBodies.end(), id) != lit.seeThroughBodies.end();
     };
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     if (auto* rbm = m_app->getModule<RigidBodyModule>()) {
         for (const Body& b : m_bodies) {
             if (b.look == script_net::BodySpawn::Hidden && !m_showHidden) continue;
@@ -2488,7 +2488,7 @@ ParticleLibrary& ScriptModule::fxLibrary() {
     if (!m_fxLibrary) {
         m_fxEffects = std::make_unique<ParticleEffects>(*m_app, kFxParticles);
         m_fxLibrary = std::make_unique<ParticleLibrary>(*m_fxEffects);
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
         // Layers with collide: true bounce off (and flakes settle on) the physics world.
         if (auto* rbm = m_app->getModule<RigidBodyModule>()) {
             m_fxEffects->sim().setCollider([rbm](const glm::vec3& from, const glm::vec3& to, glm::vec3& hit, glm::vec3& normal) {
@@ -2573,7 +2573,7 @@ void ScriptModule::drawButtonOverPanels() {
     const glm::vec2 pad(fs * 0.8f, fs * 0.35f);
     const glm::vec2 lo(mid.x - text.x * 0.5f - pad.x, mid.y - text.y * 0.5f - pad.y), hi(mid.x + text.x * 0.5f + pad.x, mid.y + text.y * 0.5f + pad.y);
     dl.addRectFilled(lo, hi, ui::srgb(16.0f / 255.0f, 19.0f / 255.0f, 30.0f / 255.0f, 236.0f / 255.0f), fs * 0.4f); // the RmlUi box's #10131ee0, as the screen shows it
-    dl.addText(gui::font(), fs, glm::vec2(lo.x + pad.x, lo.y + pad.y), kke::ui::rgba(255, 255, 255, 255), m_buttonPlain.c_str());
+    dl.addText(gui::font(), fs, glm::vec2(lo.x + pad.x, lo.y + pad.y), khy::ui::rgba(255, 255, 255, 255), m_buttonPlain.c_str());
 }
 
 // Every frame in dev builds, even with the Scripts panel hidden (task 166c:
@@ -2645,7 +2645,7 @@ void ScriptModule::renderUi() {
     }
     gui::sameLine();
     gui::setNextItemWidth(-1);
-    // The Lua console: compiled out of shipping builds (kke/DevTools.h).
+    // The Lua console: compiled out of shipping builds (khy/DevTools.h).
     if constexpr (dev::kEnabled) {
     const bool runIt = gui::inputTextWithHint("##lua", "Lua, e.g. print(camera.position())  (Enter runs)", m_consoleInput, sizeof(m_consoleInput),
                                                 gui::InputTextFlags::EnterReturnsTrue);
@@ -2819,4 +2819,4 @@ void ScriptModule::setEditing(bool editing) {
     }
 }
 
-} // namespace kke
+} // namespace khy

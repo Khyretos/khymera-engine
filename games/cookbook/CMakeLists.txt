@@ -4,9 +4,9 @@
 set(GAME_NAME cookbook)
 
 # The player's body is the starter game's (games/template/PlayerBody).
-kke_add_game(${GAME_NAME} src/main.cpp animation/CookbookPlayer.cpp animation/Mannequin.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerBody.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerGestures.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerFingers.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerCrawl.cpp)
+khy_add_game(${GAME_NAME} src/main.cpp animation/CookbookPlayer.cpp animation/Mannequin.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerBody.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerGestures.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerFingers.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerCrawl.cpp)
 target_include_directories(${GAME_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/games/template/src ${CMAKE_SOURCE_DIR}/games/template/animation)
-target_link_libraries(${GAME_NAME} PRIVATE kke_engine)
+target_link_libraries(${GAME_NAME} PRIVATE khy_engine)
 target_compile_definitions(${GAME_NAME} PRIVATE
     GAME_SCRIPTS_SOURCE="${CMAKE_CURRENT_SOURCE_DIR}/scripts"
     GAME_SCRIPTS_INSTALLED="games/${GAME_NAME}/scripts")
@@ -24,7 +24,7 @@ foreach(shader cube.vert cube.frag glow.frag terrain.vert terrain.frag shadow.ve
     engine_add_shader(${GAME_NAME} ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
 endforeach()
 # The mannequin (Quaternius' Universal Animation Library, CC0) is found at
-# runtime in assets/animations/ (or KKE_ANIMATIONS_DIR).
+# runtime in assets/animations/ (or KHY_ANIMATIONS_DIR).
 
 # project layout (docs/PROJECTS.md): code in src/ and animation/, quoted includes resolve there
 target_include_directories(${GAME_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/animation)

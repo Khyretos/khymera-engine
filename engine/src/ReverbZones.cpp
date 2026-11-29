@@ -1,10 +1,10 @@
-#include "kke/ReverbZones.h"
+#include "khy/ReverbZones.h"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -99,4 +99,4 @@ ReverbParams ReverbZones::apply(const glm::vec3& p, const ReverbParams& room, ui
     return out;
 }
 
-} // namespace kke
+} // namespace khy

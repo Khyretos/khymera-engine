@@ -22,7 +22,7 @@ local function load(pack, name)
   local id, why = models.load(pack .. "/" .. name)
   if not id and not missing[pack] then
     missing[pack] = true
-    kke.log("biomes: " .. pack .. " not installed (" .. tostring(why) .. "): its models are left out")
+    khy.log("biomes: " .. pack .. " not installed (" .. tostring(why) .. "): its models are left out")
   end
   return id
 end
@@ -120,20 +120,20 @@ local function corridor(shots, canopy, radius)
   return out
 end
 
--- A run's own switches (kke.option, KKE_OPTION_<NAME>; tools/compare_rendering.py
+-- A run's own switches (khy.option, KHY_OPTION_<NAME>; tools/compare_rendering.py
 -- sets them): BIOME=1..3 starts there and stays, SECONDS sets every flight's
 -- length, HOUR runs the sky's clock at that hour (11 the sun, 23 the moon),
 -- WEATHER replaces each biome's own, PROBES=1 bakes live light probes over
 -- the land, COMPARE=<name> times the flight and logs one line of numbers,
 -- and VIEW=river looks at the river from its bank instead of flying.
 local OPTION = {
-  biome = tonumber(kke.option("biome") or ""),
-  seconds = tonumber(kke.option("seconds") or ""),
-  hour = tonumber(kke.option("hour") or ""),
-  weather = kke.option("weather"),
-  probes = kke.option("probes") == "1",
-  compare = kke.option("compare"),
-  view = kke.option("view"),
+  biome = tonumber(khy.option("biome") or ""),
+  seconds = tonumber(khy.option("seconds") or ""),
+  hour = tonumber(khy.option("hour") or ""),
+  weather = khy.option("weather"),
+  probes = khy.option("probes") == "1",
+  compare = khy.option("compare"),
+  view = khy.option("view"),
 }
 
 local function flight(shots, seconds)
@@ -333,7 +333,7 @@ local function compareSetup()
     local lo, hi = heights()
     local ok, why = probes.bake{ min = Vec(-SIZE / 2, lo - 1, -SIZE / 2), max = Vec(SIZE / 2, hi + 24, SIZE / 2),
                                  spacing = 8, rays = 128, bounces = 2, live = true }
-    if not ok then kke.log("biomes: no light probes (" .. tostring(why) .. ")") end
+    if not ok then khy.log("biomes: no light probes (" .. tostring(why) .. ")") end
   end
   if OPTION.compare then timing = { frame = 0, cpu = {}, gpu = {}, passes = {}, modules = {}, windows = 0, waits = 0, waitMs = 0, probeMs = 0 } end
 end
@@ -387,7 +387,7 @@ local function compareReport()
   for i = 1, math.min(8, #mods) do mparts[#mparts + 1] = string.format("%q:%.3f", mods[i].name, mods[i].ms) end
   local info = probes and probes.info()
   local ray = rays and rays.info() or {}
-  kke.log(string.format('biomes compare: {"run":%q,"biome":%q,"frames":%d,"ray_query":%s,"software_rays":%s,' ..
+  khy.log(string.format('biomes compare: {"run":%q,"biome":%q,"frames":%d,"ray_query":%s,"software_rays":%s,' ..
     '"cpu_ms":{"median":%.3f,"p95":%.3f,"mean":%.3f,"max":%.3f},' ..
     '"gpu_ms":{"median":%.3f,"p95":%.3f,"mean":%.3f,"max":%.3f},"probes":%d,"probe_wait_ms":%.3f,"slowest_probe_ms":%.3f,"scattered":%d,"passes":{%s},"modules":{%s}}',
     OPTION.compare, biomes[current][1], #cpu, tostring(ray.rayQuery == true), tostring(ray.software == true), at(cpu, 0.5), at(cpu, 0.95), mean(cpu), cpu[#cpu] or 0,
@@ -405,7 +405,7 @@ local function show(i)
   if terrain.exists() then terrain.remove() end
   biomes[current][2]()
   compareSetup()
-  kke.log(string.format("biomes: %s, %d things scattered", biomes[current][1], terrain.scattered()))
+  khy.log(string.format("biomes: %s, %d things scattered", biomes[current][1], terrain.scattered()))
 end
 
 input.define("biomes.meadow", "Meadow forest", "1")
@@ -425,7 +425,7 @@ hook.Add("Think", "biomes.keys", function()
   end
   if input.pressed("biomes.hold") then
     holding = not holding
-    kke.log(holding and "biomes: holding this one" or "biomes: touring again")
+    khy.log(holding and "biomes: holding this one" or "biomes: touring again")
   end
 end)
 

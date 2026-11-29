@@ -1,12 +1,12 @@
-// Credit: see kke/ai/Emotion.h.
-#include "kke/ai/Emotion.h"
+// Credit: see khy/ai/Emotion.h.
+#include "khy/ai/Emotion.h"
 
-#include "kke/ai/AiWorld.h"
+#include "khy/ai/AiWorld.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke::ai {
+namespace khy::ai {
 
 namespace {
 
@@ -79,4 +79,4 @@ void updateEmotions(EmotionState& state, const Appraisal& a, const Temperament& 
     state.dominant = static_cast<Emotion>(best);
 }
 
-} // namespace kke::ai
+} // namespace khy::ai

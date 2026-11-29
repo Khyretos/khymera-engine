@@ -27,25 +27,25 @@ game was built from; this README is how the built game works.
 ## Run it
 
 The executable is `climb_race` (`add_executable(climb_race ...)` in
-[CMakeLists.txt](CMakeLists.txt)). It is built when `KKE_ENABLE_JOLT` is
+[CMakeLists.txt](CMakeLists.txt)). It is built when `KHY_ENABLE_JOLT` is
 on, which is the default (root `CMakeLists.txt`: the rock and the climbers
 are Jolt bodies), so the `default` preset builds it:
 
 ```sh
 cmake --workflow --preset default
 cd build/bin && ./games/climb_race
-KKE_SKIP_INTRO=1 ./games/climb_race     # skip the engine's logo intro
+KHY_SKIP_INTRO=1 ./games/climb_race     # skip the engine's logo intro
 ```
 
-Start it from anywhere (`./kke game climb_race` in `build/bin`): the
+Start it from anywhere (`./khy game climb_race` in `build/bin`): the
 mountains (`mountains/*.yaml`), the HUD (`ui/climb_hud.rml`) and the fonts
 are copied to `build/bin/runtime/` by the build and found there. The tour,
 the ghosts (see "Saving" below), the menu, settings and controls files are
 saved there too (`runtime/` in a download).
 
-It also needs `KKE_ENABLE_NET` (on by default): main.cpp always adds
-`kke::NetModule`, and `engine/CMakeLists.txt` only compiles NetModule.cpp
-when networking is on, so with `-DKKE_ENABLE_NET=OFF` the root
+It also needs `KHY_ENABLE_NET` (on by default): main.cpp always adds
+`khy::NetModule`, and `engine/CMakeLists.txt` only compiles NetModule.cpp
+when networking is on, so with `-DKHY_ENABLE_NET=OFF` the root
 CMakeLists.txt leaves Climb Race out of the build.
 
 The climbers' bodies are the UAL mannequin
@@ -100,7 +100,7 @@ the rest), clears the bindings of `fire`, `aim`, `interact` and `crouch`
 pulled past half way is one reach), `foot.left` / `foot.right`, `letgo`, `race.again`, `race.new`, `menu`,
 `panels` and `help`.
 
-The start menu is `kke::LobbyModule`: every controller that presses A
+The start menu is `khy::LobbyModule`: every controller that presses A
 joins, up and down pick a row, left and right change it, A moves on, B
 leaves the seat. Enter on the keyboard joins when player 1 is on a
 controller. See [docs/LOBBY.md](../../docs/LOBBY.md) for the full menu
@@ -181,7 +181,7 @@ A 3, 2, 1 countdown, then GO. Walk to the rock and grab it. On the rock:
   either. A hand can cross in front of the chest a little past the other
   shoulder (`crossReach`, 0.3 m) only when the arm really reaches around
   the front, and never over the other hand's hold. Bots and online
-  climbers follow the same rules (they live in `kke::Climber`).
+  climbers follow the same rules (they live in `khy::Climber`).
 - **Real arms**: the hands only go where the body can hang between them.
   A reach only offers holds the body can hang from with the other hand
   where it is. A lunge can go further; if a hand then ends up out of
@@ -210,7 +210,7 @@ speed, and the next one opens. Each mountain has three medal times; your
 best time and best medal on each are saved and shown in the menu line
 ("Pebble Hill (best 0:24.10, silver)"). Medals are for players, not CPU
 climbers; in split screen every player's finish counts.
-`KKE_CLIMB_ALL=1` opens every mountain for testing (not saved).
+`KHY_CLIMB_ALL=1` opens every mountain for testing (not saved).
 
 | Mountain | Height | Medals (gold, silver, bronze) | What it's about |
 |---|---|---|---|
@@ -229,7 +229,7 @@ To make your own mountain, copy a file in `mountains/` (say
 `pebble_hill.yaml` to `my_hill.yaml`), change its `name:` and a few
 numbers, rebuild (the build copies `mountains/*` to `bin/runtime/`)
 and start the game: it is in the Mountain row once the tour opens it (or
-at once with `KKE_CLIMB_ALL=1`). Every key is explained in
+at once with `KHY_CLIMB_ALL=1`). Every key is explained in
 [Mountains.h](Mountains.h). A mistake (an unknown key, a number out of
 range) is named in the log and the rest still loads. Online, the host's
 mountain goes to everyone, even one only the host has.
@@ -301,20 +301,20 @@ Each is its own climber for everyone.
 From a terminal (no menu), two windows on one PC:
 
 ```sh
-KKE_NET=host KKE_NET_NAME=Pip ./games/climb_race
-KKE_NET=join:127.0.0.1 KKE_NET_NAME=Rook ./games/climb_race    # a second terminal
+KHY_NET=host KHY_NET_NAME=Pip ./games/climb_race
+KHY_NET=join:127.0.0.1 KHY_NET_NAME=Rook ./games/climb_race    # a second terminal
 ```
 
 The joiner's card says it is online; the host presses Start. Everything in
 [docs/NETWORKING.md](../../docs/NETWORKING.md) "Try it" works here too
-(`KKE_NET_LAG`, `KKE_NET_LOSS`, join codes). F1 opens the developer panels,
+(`KHY_NET_LAG`, `KHY_NET_LOSS`, join codes). F1 opens the developer panels,
 including the network panel (round trip, loss, who is on which screen).
 
 ## How it works
 
 ### Startup and the frame
 
-[main.cpp](main.cpp) creates a 1280 x 720 `kke::Application`, sets the
+[main.cpp](main.cpp) creates a 1280 x 720 `khy::Application`, sets the
 `golden_hour` mood (each mountain sets its own later) and adds the modules
 in this order:
 
@@ -343,7 +343,7 @@ race, without audio it is silent.
 
 `ClimbRaceModule::init` then:
 
-1. reads the `KKE_CLIMB_*` switches;
+1. reads the `KHY_CLIMB_*` switches;
 2. defines the input actions for all four player maps (see "Input");
 3. builds the small marker cubes and the fallback body block;
 4. `loadCharacter()` (Body.cpp): the mannequin, its IK chains and the body
@@ -372,7 +372,7 @@ Racing, Finished }`. `ClimbRaceModule::update` each frame:
 10. `animateBody` for every racer (local, remote and ghost).
 11. `sendNet()`: our racers' poses.
 12. Cameras and split-screen views, then `updateHud` and the rockfall test.
-13. The `KKE_CLIMB_QUIT` report and quit timer.
+13. The `KHY_CLIMB_QUIT` report and quit timer.
 
 `render` draws the meadow, each face's rock mesh, the loose holds and
 rocks at their Jolt transforms, and the hold markers of players on the
@@ -381,11 +381,11 @@ rock. `renderShadow` draws the same into the shadow map.
 ### The mountains
 
 A mountain is a data file in [mountains/](mountains/), read by
-`loadMountains` in [Mountains.cpp](Mountains.cpp) through `kke::datafile`
+`loadMountains` in [Mountains.cpp](Mountains.cpp) through `khy::datafile`
 (YAML or JSON; `pebble_hill.yaml` and `pebble_hill.json` count as one
 mountain, and the newer file wins). Each key maps to a field of the
-engine's rock generator, `kke::ClimbWallDesc`
-([kke/ClimbWall.h](../../engine/include/kke/ClimbWall.h)):
+engine's rock generator, `khy::ClimbWallDesc`
+([khy/ClimbWall.h](../../engine/include/khy/ClimbWall.h)):
 
 | Key | ClimbWallDesc field | Range |
 |---|---|---|
@@ -405,7 +405,7 @@ an unknown key or an out-of-range number becomes a line in `problems`
 (clamped, not fatal), and `loadMountainList` logs each one as a warning.
 The mountains are sorted by `order`, then by file name.
 
-`kke::ClimbWall::generate` ([ClimbWall.cpp](../../engine/src/ClimbWall.cpp))
+`khy::ClimbWall::generate` ([ClimbWall.cpp](../../engine/src/ClimbWall.cpp))
 turns the desc into a face, in three steps, with its own xorshift random
 generator (never `std::` distributions, whose output differs between
 standard libraries), so the same seed makes the same rock on every
@@ -427,7 +427,7 @@ machine:
    jugs on overhangs, more crimps on slabs) plus `jugBias` / `crimpBias`.
 
 `tests/test_climb_mountains.cpp` checks that every shipped mountain loads
-without problems and that `kke::ClimbBot` tops out on each.
+without problems and that `khy::ClimbBot` tops out on each.
 
 `ClimbRaceModule::buildMountain(lanes)` ([ClimbRaceModule.cpp](ClimbRaceModule.cpp))
 generates the wall once and copies it into one `Lane` per climber, 20 m
@@ -449,13 +449,13 @@ buffers once the frames still drawing them are done.
 
 `useMountain` applies the mountain's mood with `Application::setMood`.
 `Random` is `randomMountain(seed)`: the generator's defaults (which are
-Granite Tower's numbers) on `KKE_CLIMB_SEED` (default 7), and each "next
+Granite Tower's numbers) on `KHY_CLIMB_SEED` (default 7), and each "next
 mountain" adds 1 to the seed.
 
 ### The climber
 
-The climbing itself is engine logic, `kke::Climber`
-([kke/Climber.h](../../engine/include/kke/Climber.h)): pure maths with no
+The climbing itself is engine logic, `khy::Climber`
+([khy/Climber.h](../../engine/include/khy/Climber.h)): pure maths with no
 physics, unit-tested in `tests/test_climb_wall.cpp`. It knows the wall,
 each hand's hold, each foot's hold, the hips and stamina. The game gives
 it a `Climber::Input` each frame (an aim, a reach press per hand, a step
@@ -523,9 +523,9 @@ cs.legReach = leg * 0.95f;
 ### A racer: from input to movement
 
 Each climber is a `Racer` ([ClimbRaceModule.h](ClimbRaceModule.h)): a Jolt
-character capsule, a `kke::Locomotion` for being on foot, a
-`kke::Climber` for the rock, a `kke::ClimbBot` if it is a CPU, a
-`kke::CameraRig`, a model instance and an `Animator`, plus race state
+character capsule, a `khy::Locomotion` for being on foot, a
+`khy::Climber` for the rock, a `khy::ClimbBot` if it is a CPU, a
+`khy::CameraRig`, a model instance and an `Animator`, plus race state
 (time, falls, medal, out, ghost, online ids).
 
 `updateRacer` ([ClimbRaceModule.cpp](ClimbRaceModule.cpp)) reads a
@@ -553,7 +553,7 @@ neither hand's `reachNow` covers the distance from the other hand's hold.
 
 ### CPU climbers
 
-A CPU climber is a `Racer` with `bot = true` and a `kke::ClimbBot` brain
+A CPU climber is a `Racer` with `bot = true` and a `khy::ClimbBot` brain
 (engine code, [Climber.cpp](../../engine/src/Climber.cpp)). On the rock
 `ClimbBot::think` produces the same `Climber::Input` a person would:
 it follows `ClimbWall::line()` hand over hand, matches holds, plans a
@@ -571,14 +571,14 @@ grabs; on a ledge (feet above 1 m) it stands until stamina is back to
 
 The difficulty only changes four `ClimbBot` numbers (`makeBrain`): `pause`
 between moves, `lunges`, `restBelow` and `restUntil` (table in "How it
-plays"). `KKE_CLIMB_BOT_PAUSE` overrides the pause for every CPU.
+plays"). `KHY_CLIMB_BOT_PAUSE` overrides the pause for every CPU.
 
 ### The body: animation and IK
 
 [Body.cpp](Body.cpp) draws each climber as the UAL mannequin. At load it
 makes a grey copy of the orange model (joint materials kept dark) so the
 per-climber tint from the menu multiplies cleanly, finds the arm and leg
-chains (`kke::findChain`), the pelvis, a `kke::FootPlacer`, and each
+chains (`khy::findChain`), the pelvis, a `khy::FootPlacer`, and each
 hand's finger bones.
 
 Each racer's `Animator` has six states: a `move` blend space (idle, walk
@@ -599,7 +599,7 @@ same as a local one. Per frame:
    so getting on and off the rock is smooth. The arms fade out late in a
    mantle, the legs earlier.
 4. Move the pelvis to the climber's hips.
-5. **Arms, up to four passes**: `kke::solveHumanArm` puts each wrist
+5. **Arms, up to four passes**: `khy::solveHumanArm` puts each wrist
    where the hand's grip on its hold says (the knuckles on the hold's
    upper front, the wrist a hand's length below), with the elbow leaning
    down and out from the rock, and turns the hand onto its hold, all
@@ -615,14 +615,14 @@ same as a local one. Per frame:
 6. **Legs**: two-bone IK puts each ankle a little out from and above its
    foothold, knees toward the rock and out ("like a frog").
 7. **Hands**: each hand is turned (in step 5) so the fingers point along
-   the hold with the thumb toward the body, and `kke::wrapFingers` curls
+   the hold with the thumb toward the body, and `khy::wrapFingers` curls
    each finger, knuckle first, until it touches the hold (a ball for a
    jug or sloper, a thin capsule for a crimp, a lip for an edge) or the
    rock, within a person's finger ranges. A hand in the air closes
    loosely. A travelling hand opens and closes over the last 20% of its
    move.
 
-With `KKE_CLIMB_QUIT`, the game measures the distance from the middle
+With `KHY_CLIMB_QUIT`, the game measures the distance from the middle
 knuckle to the held hold on every frame and logs the average and worst
 at the end: a regression check for the IK. The git history records the
 average going from 12 cm to 2.5 cm when the body proportions were taken
@@ -630,16 +630,16 @@ from the skeleton.
 
 ### Cameras and split screen
 
-Each person's racer has a `kke::CameraRig` in third-person mode. On foot
+Each person's racer has a `khy::CameraRig` in third-person mode. On foot
 the arm is 4 m with a 0.45 m shoulder offset; on the rock it moves to
-`m_climbCamera` (4.6 m, `KKE_CLIMB_CLOSEUP`), centred, and after 0.8 s
+`m_climbCamera` (4.6 m, `KHY_CLIMB_CLOSEUP`), centred, and after 0.8 s
 without looking around it settles behind the climber, pitched 12 degrees
 up the face. The rig ray-casts through Jolt so it never goes through the
 rock.
 
 Player 1's camera is the application camera. With more players, the
-frame builds `Application::views()` from `kke::splitScreen(count, true)`
-([kke/Viewports.h](../../engine/include/kke/Viewports.h)): side by side
+frame builds `Application::views()` from `khy::splitScreen(count, true)`
+([khy/Viewports.h](../../engine/include/khy/Viewports.h)): side by side
 for two, quarters for three and four. With three, a fourth view
 (`m_overview`) watches the whole mountain from in front, rising with the
 leader. In the lobby a fixed camera looks at the line-up; each climber
@@ -660,7 +660,7 @@ sets one CPU by default, adds the
 first, then the CPUs, which take the names and colours nobody picked
 (and, on a host, not the names of online players). `updateLobby` rebuilds
 the racers when the seats change, re-dresses them when looks change
-(`dress` in Body.cpp: one `kke::dressModel` copy of the mannequin per
+(`dress` in Body.cpp: one `khy::dressModel` copy of the mannequin per
 outfit, the ghost stays a tinted mannequin), and
 rebuilds the mountain behind the line-up when the Mountain row changes,
 so the menu is a live preview.
@@ -672,13 +672,13 @@ its own devices) and `resetRace()`. `resetRace` puts the loose holds back,
 places every racer at the start line in front of the first hold of the
 line, makes fresh climbers and brains, and calls `startMode()`.
 
-`KKE_CLIMB_LOBBY=0`, `KKE_CLIMB_AUTOPILOT=1` and `KKE_CLIMB_ROCKFALL=1`
-close the menu at startup, with `KKE_CLIMB_CPUS` CPUs on Hard.
+`KHY_CLIMB_LOBBY=0`, `KHY_CLIMB_AUTOPILOT=1` and `KHY_CLIMB_ROCKFALL=1`
+close the menu at startup, with `KHY_CLIMB_CPUS` CPUs on Hard.
 
 ### Party modes (Modes.cpp)
 
 [Modes.cpp](Modes.cpp) holds all four modes. `chosenMode()` reads
-`KKE_CLIMB_MODE` (case-insensitive) or the Mode row. `startMode()` clears
+`KHY_CLIMB_MODE` (case-insensitive) or the Mode row. `startMode()` clears
 rocks, seeds the rock random generator, resets the timers and loads the
 ghost.
 
@@ -703,7 +703,7 @@ numbers. Each machine counts hits only on its own climbers.
 
 ### Ghosts (Ghost.h, Ghost.cpp)
 
-A `Ghost` ([Ghost.h](Ghost.h)) is a list of `kke::net::NetPlayerState`,
+A `Ghost` ([Ghost.h](Ghost.h)) is a list of `khy::net::NetPlayerState`,
 one every 0.05 s (20 a second), in the mountain's own space (the lane
 offset subtracted), so it can be played back on any face. The pose it
 records is exactly the one online play sends (`poseOf` in Net.cpp), so
@@ -743,12 +743,12 @@ opened it refreshes the Mountain row and plays a tone.
 
 | File | What | Where |
 |---|---|---|
-| `climb_race_progress.json` (or `.yml`) | best time, medal, finishes per mountain | the runtime folder, or `KKE_CLIMB_PROGRESS` |
+| `climb_race_progress.json` (or `.yml`) | best time, medal, finishes per mountain | the runtime folder, or `KHY_CLIMB_PROGRESS` |
 | `climb_race_ghosts/<id>.ghost` | the best run per mountain | next to the progress file |
 | `climb_race_lobby.json` (or `.yml`) | the menu's looks and settings | LobbyModule |
 | `climb_race_input.json` | rebound controls | InputModule |
 
-Progress is read and written with `kke::datafile::loadPath` / `saveFile`
+Progress is read and written with `khy::datafile::loadPath` / `saveFile`
 ([docs/DATA_FILES.md](../../docs/DATA_FILES.md)). A damaged progress file
 is logged and the tour starts again.
 
@@ -759,7 +759,7 @@ a data model called `climb` built in `buildHud()` ([Hud.cpp](Hud.cpp)).
 C++ fills plain structs, and the document lays them out:
 
 - `players`: one panel per person, placed at the top-left of their
-  split-screen view (`x`, `y` in percent from `kke::splitScreen`): name,
+  split-screen view (`x`, `y` in percent from `khy::splitScreen`): name,
   race clock, height ("12.3 / 36 m"), a stamina bar (green over 50%,
   amber over 25%, red below and blinking when low on the rock), what
   each hand is doing ("reaching", "power 60%", "jug", "free") and a
@@ -793,7 +793,7 @@ and small flat marks on each foot's next foothold in the same colours.
 
 ### Networking (Net.cpp, NetRace.h, NetRace.cpp)
 
-Online play is built on `kke::NetModule`
+Online play is built on `khy::NetModule`
 ([docs/NETWORKING.md](../../docs/NETWORKING.md), "In Climb Race"). The
 model is **each machine simulates its own climbers, the host decides the
 race**.
@@ -868,7 +868,7 @@ turned away) the remote racers are removed and the game goes back to the
 menu with a toast. A remote player who disappears from `remotePlayers()`
 is removed and their face stays empty.
 
-`KKE_CLIMB_WAIT=n` makes a host start by itself once n players have
+`KHY_CLIMB_WAIT=n` makes a host start by itself once n players have
 joined, for tests with nobody at the keyboard.
 
 ### Sound
@@ -899,7 +899,7 @@ synthesises a hit on an audio material, and `tone()` calls
   collisions to settle (which is why `standIns` is off). DESIGN.md frames
   it as a speed-climbing final.
 - **The climbing is pure logic, the body is drawn from it.**
-  `kke::Climber` has no physics (its header says so); the capsule is
+  `khy::Climber` has no physics (its header says so); the capsule is
   moved kinematically to `feet()` while climbing and handed back to
   `Locomotion` on a fall or a top-out. The logic is unit-tested without a
   window, and what you see is exactly what the climber holds.
@@ -960,8 +960,8 @@ synthesises a hit on an audio material, and `tone()` calls
 | Mountain knobs (`height`, `ledges`, `overhang`, `slab`, `holds`, `jugs`, `crimps`, `loose`, `step`) | `mountains/*.yaml` | the shape and difficulty of a mountain |
 | `medals: [gold, silver, bronze]` | `mountains/*.yaml` | the medal times, in seconds |
 | `order:` | `mountains/*.yaml` | tour order; the next mountain opens after this one |
-| `span`, `lungeSpan`, `reachTime`, `quickTime`, `lungeTime`, `chargeTime` | `kke::Climber::Settings` ([Climber.h](../../engine/include/kke/Climber.h)) | how far and fast hands move |
-| `drainTwoHands`, `drainOneHand`, `overhangDrain`, `footRelief`, `shakeOut`, move costs | `kke::Climber::Settings` | how fast stamina goes and comes back |
+| `span`, `lungeSpan`, `reachTime`, `quickTime`, `lungeTime`, `chargeTime` | `khy::Climber::Settings` ([Climber.h](../../engine/include/khy/Climber.h)) | how far and fast hands move |
+| `drainTwoHands`, `drainOneHand`, `overhangDrain`, `footRelief`, `shakeOut`, move costs | `khy::Climber::Settings` | how fast stamina goes and comes back |
 | `kRestRate` (30) | ClimbRaceModule.cpp | stamina per second standing on a ledge or the ground |
 | `kFallRegrab` (0.35 s) | ClimbRaceModule.cpp | how soon after a fall you can grab again |
 | `kLaneX` (10), `kStartOut` (3.5) | ClimbRaceModule.cpp | lane spacing (half), start line distance from the rock |
@@ -977,51 +977,51 @@ Switches (environment variables), for demos, headless runs and tests:
 
 | Variable | Effect |
 |---|---|
-| `KKE_CLIMB_MOUNTAIN=<name>` | Which mountain: its file name (`crumble_peak`) or name, or `random`. A closed one is put in the row anyway. |
-| `KKE_CLIMB_MODE=<mode>` | `race`, `rockfall`, `elimination` or `time trial`, whatever the menu says. |
-| `KKE_CLIMB_ALL=1` | Every mountain open, whatever the saved tour says (not saved). |
-| `KKE_CLIMB_PROGRESS=<file>` | Where the tour is saved (default `climb_race_progress.json` in the runtime folder). |
-| `KKE_CLIMB_SEED=<n>` | Random, on that seed (default 7, Granite Tower's rock). |
-| `KKE_CLIMB_LOBBY=0` | No menu: straight into a race, you and `KKE_CLIMB_CPUS=<n>` CPU climbers (default 1, on Hard). |
-| `KKE_CLIMB_AUTOPILOT=1` | No menu, and you climb by yourself too (`kke::ClimbBot`). |
-| `KKE_CLIMB_BOT_PAUSE=<s>` | Every CPU climber's breath between moves (default: from its difficulty). |
-| `KKE_CLIMB_ROCKFALL=1` | No menu; every loose hold on the first face comes off two seconds in; where they land is logged at 14 s. |
-| `KKE_CLIMB_QUIT=<s>` | Quit after that long, logging every climber's height every 5 s and, at the end, how far the hands sat from their holds. |
-| `KKE_CLIMB_INTRO=0/1` | Force the how-to-play screen off or on (off by default in autopilot, quit, rockfall and `KKE_CLIMB_LOBBY=0` runs). |
-| `KKE_CLIMB_CLOSEUP=<m>` | How far behind you the camera sits on the rock (default 4.6; 1.5 to check the grip). |
-| `KKE_NET=host` / `KKE_NET=join:ADDRESS` | Host, or join a host, at startup. `KKE_NET_NAME=<name>` is player 1's name. |
-| `KKE_CLIMB_WAIT=<n>` | Hosting: start by itself once n players have joined online. |
-| `KKE_LOBBY_JOIN=<n>` | With `KKE_VIRTUAL_INPUT=pad,pad`: n controllers join the menu at startup ([docs/LOBBY.md](../../docs/LOBBY.md)). |
+| `KHY_CLIMB_MOUNTAIN=<name>` | Which mountain: its file name (`crumble_peak`) or name, or `random`. A closed one is put in the row anyway. |
+| `KHY_CLIMB_MODE=<mode>` | `race`, `rockfall`, `elimination` or `time trial`, whatever the menu says. |
+| `KHY_CLIMB_ALL=1` | Every mountain open, whatever the saved tour says (not saved). |
+| `KHY_CLIMB_PROGRESS=<file>` | Where the tour is saved (default `climb_race_progress.json` in the runtime folder). |
+| `KHY_CLIMB_SEED=<n>` | Random, on that seed (default 7, Granite Tower's rock). |
+| `KHY_CLIMB_LOBBY=0` | No menu: straight into a race, you and `KHY_CLIMB_CPUS=<n>` CPU climbers (default 1, on Hard). |
+| `KHY_CLIMB_AUTOPILOT=1` | No menu, and you climb by yourself too (`khy::ClimbBot`). |
+| `KHY_CLIMB_BOT_PAUSE=<s>` | Every CPU climber's breath between moves (default: from its difficulty). |
+| `KHY_CLIMB_ROCKFALL=1` | No menu; every loose hold on the first face comes off two seconds in; where they land is logged at 14 s. |
+| `KHY_CLIMB_QUIT=<s>` | Quit after that long, logging every climber's height every 5 s and, at the end, how far the hands sat from their holds. |
+| `KHY_CLIMB_INTRO=0/1` | Force the how-to-play screen off or on (off by default in autopilot, quit, rockfall and `KHY_CLIMB_LOBBY=0` runs). |
+| `KHY_CLIMB_CLOSEUP=<m>` | How far behind you the camera sits on the rock (default 4.6; 1.5 to check the grip). |
+| `KHY_NET=host` / `KHY_NET=join:ADDRESS` | Host, or join a host, at startup. `KHY_NET_NAME=<name>` is player 1's name. |
+| `KHY_CLIMB_WAIT=<n>` | Hosting: start by itself once n players have joined online. |
+| `KHY_LOBBY_JOIN=<n>` | With `KHY_VIRTUAL_INPUT=pad,pad`: n controllers join the menu at startup ([docs/LOBBY.md](../../docs/LOBBY.md)). |
 
 For example, this races you (on autopilot) and a Hard rival to the top of
 Granite Tower and quits after 110 s:
 
 ```sh
-KKE_SKIP_INTRO=1 KKE_CLIMB_MOUNTAIN=granite_tower KKE_CLIMB_AUTOPILOT=1 KKE_CLIMB_QUIT=110 ./games/climb_race
+KHY_SKIP_INTRO=1 KHY_CLIMB_MOUNTAIN=granite_tower KHY_CLIMB_AUTOPILOT=1 KHY_CLIMB_QUIT=110 ./games/climb_race
 ```
 
 ## Engine features it uses
 
 | Feature | Header / module | Doc |
 |---|---|---|
-| Generated climbing walls | `kke::ClimbWall` ([kke/ClimbWall.h](../../engine/include/kke/ClimbWall.h)) | |
-| Climbing logic, climbing bot | `kke::Climber`, `kke::ClimbBot` ([kke/Climber.h](../../engine/include/kke/Climber.h)) | |
-| Character movement (walk, jump, ledge hang) | `kke::Locomotion` ([kke/Locomotion.h](../../engine/include/kke/Locomotion.h)) | [MOVEMENT.md](../../docs/MOVEMENT.md) |
-| Rigid bodies, character capsules, ray casts | `kke::RigidWorld`, `RigidBodyModule` | [cookbook/physics.md](../../docs/cookbook/physics.md) |
-| Third-person camera | `kke::CameraRig` ([kke/CameraRig.h](../../engine/include/kke/CameraRig.h)) | |
-| Split screen | `kke::splitScreen`, `Application::views()` ([kke/Viewports.h](../../engine/include/kke/Viewports.h)) | |
+| Generated climbing walls | `khy::ClimbWall` ([khy/ClimbWall.h](../../engine/include/khy/ClimbWall.h)) | |
+| Climbing logic, climbing bot | `khy::Climber`, `khy::ClimbBot` ([khy/Climber.h](../../engine/include/khy/Climber.h)) | |
+| Character movement (walk, jump, ledge hang) | `khy::Locomotion` ([khy/Locomotion.h](../../engine/include/khy/Locomotion.h)) | [MOVEMENT.md](../../docs/MOVEMENT.md) |
+| Rigid bodies, character capsules, ray casts | `khy::RigidWorld`, `RigidBodyModule` | [cookbook/physics.md](../../docs/cookbook/physics.md) |
+| Third-person camera | `khy::CameraRig` ([khy/CameraRig.h](../../engine/include/khy/CameraRig.h)) | |
+| Split screen | `khy::splitScreen`, `Application::views()` ([khy/Viewports.h](../../engine/include/khy/Viewports.h)) | |
 | Skinned models, tint | `ModelModule` | |
-| Animation states and blend spaces | `kke::Animator`, `kke::AnimationSet` | [PROCEDURAL_ANIMATION.md](../../docs/PROCEDURAL_ANIMATION.md) |
-| Two-bone IK, foot placement | `kke::solveTwoBone`, `kke::FootPlacer` ([kke/AnimRig.h](../../engine/include/kke/AnimRig.h)) | [PROCEDURAL_ANIMATION.md](../../docs/PROCEDURAL_ANIMATION.md) |
-| Start menu, seats, CPU players | `kke::Lobby`, `LobbyModule` | [LOBBY.md](../../docs/LOBBY.md) |
+| Animation states and blend spaces | `khy::Animator`, `khy::AnimationSet` | [PROCEDURAL_ANIMATION.md](../../docs/PROCEDURAL_ANIMATION.md) |
+| Two-bone IK, foot placement | `khy::solveTwoBone`, `khy::FootPlacer` ([khy/AnimRig.h](../../engine/include/khy/AnimRig.h)) | [PROCEDURAL_ANIMATION.md](../../docs/PROCEDURAL_ANIMATION.md) |
+| Start menu, seats, CPU players | `khy::Lobby`, `LobbyModule` | [LOBBY.md](../../docs/LOBBY.md) |
 | Rebindable input, button prompts | `InputModule`, `InputMap` | [INPUT.md](../../docs/INPUT.md) |
 | RmlUi HUD with a data model | `UiModule` | |
-| Online play, LAN search, game events | `NetModule`, `kke::net` ([kke/modules/NetModule.h](../../engine/include/kke/modules/NetModule.h)) | [NETWORKING.md](../../docs/NETWORKING.md) |
-| Bit-packed serialisation | `kke::net::WriteStream` / `ReadStream` (kke/net/BitStream.h) | [NETWORKING.md](../../docs/NETWORKING.md) |
+| Online play, LAN search, game events | `NetModule`, `khy::net` ([khy/modules/NetModule.h](../../engine/include/khy/modules/NetModule.h)) | [NETWORKING.md](../../docs/NETWORKING.md) |
+| Bit-packed serialisation | `khy::net::WriteStream` / `ReadStream` (khy/net/BitStream.h) | [NETWORKING.md](../../docs/NETWORKING.md) |
 | Synthesised impacts and UI tones | `AudioModule::playImpact`, `playEarcon` | [AUDIO.md](../../docs/AUDIO.md) |
 | Moods (sky, light, fog) | `Application::setMood` | [MOODS.md](../../docs/MOODS.md) |
-| YAML / JSON data files | `kke::datafile` ([kke/DataFile.h](../../engine/include/kke/DataFile.h)) | [DATA_FILES.md](../../docs/DATA_FILES.md) |
-| Developer switches | `kke::dev::env` (kke/DevTools.h) | [ANTI_CHEAT.md](../../docs/ANTI_CHEAT.md) |
+| YAML / JSON data files | `khy::datafile` ([khy/DataFile.h](../../engine/include/khy/DataFile.h)) | [DATA_FILES.md](../../docs/DATA_FILES.md) |
+| Developer switches | `khy::dev::env` (khy/DevTools.h) | [ANTI_CHEAT.md](../../docs/ANTI_CHEAT.md) |
 
 ## Assets
 
@@ -1029,7 +1029,7 @@ KKE_SKIP_INTRO=1 KKE_CLIMB_MOUNTAIN=granite_tower KKE_CLIMB_AUTOPILOT=1 KKE_CLIM
 - **The climbers**: the UAL mannequin, `assets/animations/UAL1_Standard.fbx`
   (Quaternius' Universal Animation Library, CC0; see
   [docs/DEPENDENCIES.md](../../docs/DEPENDENCIES.md)). It is found at
-  runtime in `assets/animations/` (or `KKE_ANIMATIONS_DIR`). Its clips
+  runtime in `assets/animations/` (or `KHY_ANIMATIONS_DIR`). Its clips
   used: `Idle_Loop`, `Walk_Loop`, `Jog_Fwd_Loop`, `Sprint_Loop`,
   `Jump_Start`, `Jump_Loop`, `Jump_Land`, `Crouch_Idle_Loop`, and
   `Hang_Idle` if present. Without the file the log says "animation library
@@ -1051,7 +1051,7 @@ KKE_SKIP_INTRO=1 KKE_CLIMB_MOUNTAIN=granite_tower KKE_CLIMB_AUTOPILOT=1 KKE_CLIM
    so start by copying the folder: `cp -r games/climb_race games/my_race`.
    Rename the executable in its CMakeLists.txt, add
    `add_subdirectory(games/my_race)` to the root CMakeLists.txt (inside
-   an `if(KKE_ENABLE_JOLT)` like Climb Race's), and change the `gameId`
+   an `if(KHY_ENABLE_JOLT)` like Climb Race's), and change the `gameId`
    in main.cpp so your game does not show up in Climb Race's LAN list.
    `tools/new_game` is for Lua games made from the starter template; use
    it instead if your game does not need C++.
@@ -1064,7 +1064,7 @@ KKE_SKIP_INTRO=1 KKE_CLIMB_MOUNTAIN=granite_tower KKE_CLIMB_AUTOPILOT=1 KKE_CLIM
    into players. Read [docs/LOBBY.md](../../docs/LOBBY.md).
 4. **Levels as data.** Copy the Mountains.h pattern: a struct, a
    `fromJson` that reports problems instead of failing, a folder loaded
-   with `kke::datafile`, and a `keyOf` so you only rebuild on change.
+   with `khy::datafile`, and a `keyOf` so you only rebuild on change.
 5. **Draw from one input struct.** If you will ever go online or record
    replays, write your character's look into one struct (`BodyInput`,
    `netrace::Pose`) and draw only from it. Then remote players and
@@ -1072,14 +1072,14 @@ KKE_SKIP_INTRO=1 KKE_CLIMB_MOUNTAIN=granite_tower KKE_CLIMB_AUTOPILOT=1 KKE_CLIM
 6. **Online last, but plan for it.** Copy the Setup / Ready / Go / Finish
    pattern from NetRace.h and Net.cpp. Put a round number in every event
    and drop old ones. Read [docs/NETWORKING.md](../../docs/NETWORKING.md).
-7. **Test headless.** Give your game switches like `KKE_CLIMB_AUTOPILOT`
-   and `KKE_CLIMB_QUIT`, so a bot can play it to the end and the log says
+7. **Test headless.** Give your game switches like `KHY_CLIMB_AUTOPILOT`
+   and `KHY_CLIMB_QUIT`, so a bot can play it to the end and the log says
    what happened. Put pure logic (like Mountains.cpp and Progress.cpp)
    in files a unit test can compile, as `tests/CMakeLists.txt` does.
 
 Pitfalls the code shows:
 
-- Read developer switches through `kke::dev::env`, not `std::getenv`, so
+- Read developer switches through `khy::dev::env`, not `std::getenv`, so
   a shipping build ignores them ([docs/ANTI_CHEAT.md](../../docs/ANTI_CHEAT.md)).
 - Do not destroy GPU meshes while frames may still draw them: hand them
   to `renderer().retire()`.

@@ -1,12 +1,12 @@
-// Credit: see kke/MediaInfo.h.
-#include "kke/MediaInfo.h"
+// Credit: see khy/MediaInfo.h.
+#include "khy/MediaInfo.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -609,4 +609,4 @@ ImageFileInfo readImageInfo(const std::vector<uint8_t>& b) {
     return i;
 }
 
-} // namespace kke
+} // namespace khy

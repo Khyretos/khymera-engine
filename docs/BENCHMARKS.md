@@ -5,58 +5,58 @@ with no GPU. This page is the evidence: what is measured, how to measure
 it yourself, and the numbers so far.
 
 There are two engine benchmarks, and both write the same kind of report
-(`kke::BenchmarkReport`: a `.txt` for people and a `.json` for tools):
+(`khy::BenchmarkReport`: a `.txt` for people and a `.json` for tools):
 
 | | What it measures | Run it |
 |---|---|---|
-| **Stress test** | The whole engine as a player sees it: the showcase level for 36 s (walk with animation and IK, 300 crates raining, heavy impacts), uncapped. Frames per second, 1% lows, GPU and physics time per phase, and the list of modules that were running. | `KKE_STRESS_TEST=1 ./games/kke_demo`, or *Performance → Run stress test* |
-| **kke_bench** | The engine's CPU building blocks one at a time, headless and single-threaded, with fixed seeds, so a change in a number means the code changed. | `./tools/kke_bench` (`--quick`, `--filter NAME`, `--list`) |
+| **Stress test** | The whole engine as a player sees it: the showcase level for 36 s (walk with animation and IK, 300 crates raining, heavy impacts), uncapped. Frames per second, 1% lows, GPU and physics time per phase, and the list of modules that were running. | `KHY_STRESS_TEST=1 ./games/khy_demo`, or *Performance → Run stress test* |
+| **khy_bench** | The engine's CPU building blocks one at a time, headless and single-threaded, with fixed seeds, so a change in a number means the code changed. | `./tools/khy_bench` (`--quick`, `--filter NAME`, `--list`) |
 
-Reports go to `runtime/benchmark/` in the build folder or download (or `$KKE_BENCH_DIR`, or `kke_bench --out`). Use a Release build
+Reports go to `runtime/benchmark/` in the build folder or download (or `$KHY_BENCH_DIR`, or `khy_bench --out`). Use a Release build
 for numbers you compare; Debug is several times slower.
 
-## Benchmark for everyone: kke_benchmark
+## Benchmark for everyone: khy_benchmark
 
 The question the two above can't answer is "does every demo run, and how
-well, on *this* machine?". `kke_benchmark` answers it on anyone's
+well, on *this* machine?". `khy_benchmark` answers it on anyone's
 computer. It ships in every download in its own `benchmark/` folder,
 beside the demos it runs, so the steps for a friend are: unpack, open
-`benchmark/`, double-click `kke_benchmark` (on Linux, run
-`./benchmark/kke_benchmark` in a terminal), leave the mouse alone for
+`benchmark/`, double-click `khy_benchmark` (on Linux, run
+`./benchmark/khy_benchmark` in a terminal), leave the mouse alone for
 about ten minutes, send back the `.json` file and the `-shots.zip` from
 the `results` folder that opens at the end. README.txt in the download says the same. In a
-build tree it is `bin/benchmark/kke_benchmark`.
+build tree it is `bin/benchmark/khy_benchmark`.
 
 It plays every demo in [`tools/benchmarks/suite.yaml`](../tools/benchmarks/suite.yaml)
 one after the other, each in its own process with its own autopilot or bot
 mode, so nobody has to play and a demo that crashes, hangs or can't start
 is recorded as that while the rest still run. Each demo measures itself
-(`kke/BenchRecorder.h`): after a 3 s warm-up, 20 s uncapped (no vsync, no
-frame cap). With `KKE_FIXED_DT` set (`tools/benchmarks/profile.sh` does) those
+(`khy/BenchRecorder.h`): after a 3 s warm-up, 20 s uncapped (no vsync, no
+frame cap). With `KHY_FIXED_DT` set (`tools/benchmarks/profile.sh` does) those
 are seconds of the game, not of the wall: every frame moves the game by the
 same step, so the run covers the same part of the demo at any frame rate
 (`config.clock` = `"game"` in the report, `summary.game_seconds`; task 159b).
 
 ```bash
-./kke_benchmark                      # every demo, about 10 minutes
-./kke_benchmark --quick              # fewer demos, 8 s each, about 4 minutes
-./kke_benchmark --only duel,sea_demo # just these (ids: --list)
-./kke_benchmark --seconds 60         # longer runs catch rarer hitches
-./kke_benchmark --suite my_suite.yaml # another list of demos (any path)
+./khy_benchmark                      # every demo, about 10 minutes
+./khy_benchmark --quick              # fewer demos, 8 s each, about 4 minutes
+./khy_benchmark --only duel,sea_demo # just these (ids: --list)
+./khy_benchmark --seconds 60         # longer runs catch rarer hitches
+./khy_benchmark --suite my_suite.yaml # another list of demos (any path)
 ```
 
-Owners of the Synty packs can set `KKE_ASSETS_DIR` first; the results say
+Owners of the Synty packs can set `KHY_ASSETS_DIR` first; the results say
 per demo whether it ran on Synty art or on stand-in blocks. To send
 friends a download *with* the art, bake a private one:
 [COOKED_ART.md](COOKED_ART.md).
 
 **Collect mode** is for launchers that start the demos themselves (the
 Android app can't spawn processes): they run each demo with the same
-`KKE_BENCH_*` variables, then hand the folder to `kke_benchmark`, which
+`KHY_BENCH_*` variables, then hand the folder to `khy_benchmark`, which
 writes the usual results file without running anything:
 
 ```bash
-kke_benchmark --collect RUN_DIR --suite FILE [--out DIR] [--only ids] [--seconds S] --no-wait --no-open
+khy_benchmark --collect RUN_DIR --suite FILE [--out DIR] [--only ids] [--seconds S] --no-wait --no-open
 ```
 
 `RUN_DIR/runs.json` lists what was run:
@@ -65,7 +65,7 @@ kke_benchmark --collect RUN_DIR --suite FILE [--out DIR] [--only ids] [--seconds
 `"skipped"` takes a `reason`). An id may be `<suite id>@<variant>` when
 one entry is run several ways (the phone runs `duel@portrait` and
 `duel@landscape`). Screenshots are read from `RUN_DIR/reports/shots/`
-(`KKE_BENCH_DIR/shots/`, where the recorder writes them). Each demo's
+(`KHY_BENCH_DIR/shots/`, where the recorder writes them). Each demo's
 report is `RUN_DIR/reports/<id>.json` and its log `RUN_DIR/logs/<id>.log`
 (both optional: a missing report reads as `no_report`, a demo absent from
 runs.json as `missing`). Results go to `--out`, by default RUN_DIR's
@@ -73,8 +73,8 @@ parent folder.
 
 ### The results file
 
-`benchmark/results/kke-benchmark-<date>_<time>.json`, plus a `.txt` of the
-same for people, `kke-benchmark-<date>_<time>-shots.zip` with each demo's
+`benchmark/results/khy-benchmark-<date>_<time>.json`, plus a `.txt` of the
+same for people, `khy-benchmark-<date>_<time>-shots.zip` with each demo's
 screenshots, and `run_<stamp>/` with each demo's full log and report:
 
 | Key | What |
@@ -105,7 +105,7 @@ the next frame, a few milliseconds later. Names say what and when:
 replaces the earlier picture, so there are at most six per demo. The
 frames that copy or read back a picture aren't measured
 (`summary.screenshot_frames` counts them), and the JPEGs are written after
-measuring, so the pictures don't change the numbers. `KKE_BENCH_SHOTS=0`
+measuring, so the pictures don't change the numbers. `KHY_BENCH_SHOTS=0`
 turns them off.
 
 A **hitch** is a frame slower than both twice the median of the last 61
@@ -116,19 +116,19 @@ To read results, or compare them (two engine versions on one machine
 show the gains, several machines show who struggles where):
 
 ```bash
-python3 tools/benchmarks/results.py kke-benchmark-X.json               # one machine
+python3 tools/benchmarks/results.py khy-benchmark-X.json               # one machine
 python3 tools/benchmarks/results.py old.json new.json                  # side by side, % change
-python3 tools/benchmarks/results.py --hitches kke-benchmark-X.json     # every hitch with its cause
+python3 tools/benchmarks/results.py --hitches khy-benchmark-X.json     # every hitch with its cause
 ```
 
-It also reads one game's own report (`KKE_BENCHMARK=<s> ./games/<game>`, format
-`kke-benchmark-game/1`), as a suite of that one game: `--hitches` on such a file
+It also reads one game's own report (`KHY_BENCHMARK=<s> ./games/<game>`, format
+`khy-benchmark-game/1`), as a suite of that one game: `--hitches` on such a file
 lists its hitches too (task 151; `tools/benchmarks/test_results.py`).
 
 Any game can record itself the same way without the launcher:
-`KKE_BENCHMARK=20 ./games/my_game` writes `runtime/benchmark/<game>_<stamp>.json` and
-quits (`KKE_BENCH_WARMUP`, `KKE_BENCH_DIR`, `KKE_BENCH_NAME`,
-`KKE_BENCH_VSYNC=1` to keep vsync, `KKE_BENCH_HITCH=<factor>:<ms>` for
+`KHY_BENCHMARK=20 ./games/my_game` writes `runtime/benchmark/<game>_<stamp>.json` and
+quits (`KHY_BENCH_WARMUP`, `KHY_BENCH_DIR`, `KHY_BENCH_NAME`,
+`KHY_BENCH_VSYNC=1` to keep vsync, `KHY_BENCH_HITCH=<factor>:<ms>` for
 the hitch rule: the default `2:8` finds the big ones, `1.1:2` with vsync on
 finds the frames that just miss 16.7 ms). A launcher that can't set
 environment variables, such as an Android activity, calls
@@ -136,7 +136,7 @@ environment variables, such as an Android activity, calls
 markers with `app.benchmark()->addEvent("wave 3")`, so a hitch says what
 the game was doing.
 
-## kke_bench cases
+## khy_bench cases
 
 Each case reports the median and p95 time of one sample, in ms (lower is
 better), and a checksum of what it computed. The checksum is the same on
@@ -161,7 +161,7 @@ deterministic, and that's a bug.
 | `impact_synth_8_materials` | Synthesizing one impact sound for each default material |
 | `lua_think_50_hooks` | One `Think` hook fanned out to 50 Lua handlers |
 | `lua_script_work` | The Lua interpreter on everyday script work: 300 things with fields stepped through a method, sorted, counted and written into a line of text, in one hook. The number to compare when Lua is updated |
-| `log_1000_lines` | What the calling thread pays for 1000 log lines: formatting and the push onto spdlog's async queue, as `kke::log` sets it up, into a sink that drops them. Swings with the machine's thread scheduling; compare several runs |
+| `log_1000_lines` | What the calling thread pays for 1000 log lines: formatting and the push onto spdlog's async queue, as `khy::log` sets it up, into a sink that drops them. Swings with the machine's thread scheduling; compare several runs |
 | `fmt_format_1000` | Formatting those 1000 lines alone (fmt, bundled with spdlog). With the one above: the numbers to compare when spdlog is updated |
 | `net_snapshot_256_bodies` | Bit-packing and unpacking a 256-body network snapshot |
 
@@ -171,7 +171,7 @@ Cases for code that needs Jolt or Lua are left out of builds without them.
 
 The **Benchmarks** workflow (`.forgejo/workflows/benchmarks.yml`, on
 git.kreative-kompas.com) builds Release every night on `main`, on one fixed
-machine (soucouyant, in the CI image `build-setup/docker/ci.Dockerfile`), runs kke_bench and the stress test (under
+machine (soucouyant, in the CI image `build-setup/docker/ci.Dockerfile`), runs khy_bench and the stress test (under
 Xvfb with Mesa's lavapipe software Vulkan, like the smoke tests), and
 appends the results to the
 [`benchmark-data` branch](https://github.com/Khyretos/kk-engine/tree/benchmark-data):
@@ -213,7 +213,7 @@ docker compose -f tools/benchmarks/docker/compose.yml run --rm floor-1c-2g   # r
 | `high-8c-16g` | 8 | 16 GB | lavapipe |
 | `intel-arc`, `amd` | all | all | the host GPU through `/dev/dri` (and `/dev/kfd` for AMD) |
 | `nvidia` | all | all | the host GPU (needs nvidia-container-toolkit) |
-| `custom` | `KKE_CPUSET` | `KKE_MEM` | `KKE_VRAM_BUDGET_MB`, `KKE_GPU_DEVICE`, `KKE_VK_DRIVER_FILES` |
+| `custom` | `KHY_CPUSET` | `KHY_MEM` | `KHY_VRAM_BUDGET_MB`, `KHY_GPU_DEVICE`, `KHY_VK_DRIVER_FILES` |
 
 What this can and can't show, honestly:
 
@@ -221,7 +221,7 @@ What this can and can't show, honestly:
   (it sizes its worker threads from CPU affinity). RAM is a hard cgroup
   limit with no extra swap.
 - Docker can't limit VRAM or turn one GPU into another. The engine's
-  **`KKE_VRAM_BUDGET_MB`** setting caps the Vulkan allocator's
+  **`KHY_VRAM_BUDGET_MB`** setting caps the Vulkan allocator's
   device-local heaps, so allocations beyond the cap fail as they would on
   the smaller card, and the stress report records the cap. It works
   outside Docker too.
@@ -233,8 +233,8 @@ What this can and can't show, honestly:
 
 ## Results
 
-Release builds, `kke_demo` without FEMFX (the default build), 1280x720.
-Frame times are the stress test's; the kke_bench column is the
+Release builds, `khy_demo` without FEMFX (the default build), 1280x720.
+Frame times are the stress test's; the khy_bench column is the
 `rigid_crates_400` median as a CPU speed reference.
 
 ### Core modules (Settings, Input, RigidBodies, Network, Models, UI, Audio, Scripts, Showcase)
@@ -253,18 +253,18 @@ passes take about 95% of it; physics is under 1 ms). The stress test is
 deliberately harder than a normal scene, so "too slow" here is the worst
 case, not what a typical game on that machine gets. The fps roughly
 scale with cores because lavapipe renders on every core it's given. The
-Jolt column stays flat because kke_bench is single-threaded by design.
+Jolt column stays flat because khy_bench is single-threaded by design.
 The VRAM caps didn't change anything: the showcase fits in 512 MB.
 
 ### Core + FEMFX
 
 No rows yet: the default build leaves FEMFX off. Build with
-`-DKKE_ENABLE_FEMFX=ON` and send yours.
+`-DKHY_ENABLE_FEMFX=ON` and send yours.
 
 ### Your hardware
 
 Real machines are the rows that matter. Run the stress test (and
-`./tools/kke_bench` if you like) on a Release build, then open a
+`./tools/khy_bench` if you like) on a Release build, then open a
 [Benchmark result](https://github.com/Khyretos/kk-engine/issues/new?template=benchmark_result.yml)
 issue with the reports attached. Rows are added here with the CPU, GPU
 and OS from the report, never the host name.

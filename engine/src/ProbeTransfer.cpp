@@ -1,13 +1,13 @@
-// Credit: see kke/LightProbes.h.
-#include "kke/ProbeTransfer.h"
-#include "kke/Index.h"
+// Credit: see khy/LightProbes.h.
+#include "khy/ProbeTransfer.h"
+#include "khy/Index.h"
 
 #include <algorithm>
 #include <cmath>
 #include <unordered_map>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -36,7 +36,7 @@ uint64_t patchKey(const glm::vec3& p, const glm::vec3& n, float size) {
     const glm::ivec3 c = glm::ivec3(glm::floor(p / size));
     const glm::vec3 a = glm::abs(n);
     const int axis = a.x >= a.y && a.x >= a.z ? 0 : (a.y >= a.z ? 1 : 2);
-    const uint64_t face = kke::toIndex(axis * 2 + (n[axis] < 0.0f ? 1 : 0));
+    const uint64_t face = khy::toIndex(axis * 2 + (n[axis] < 0.0f ? 1 : 0));
     const auto field = [](int v) { return static_cast<uint64_t>(static_cast<uint32_t>(v + (1 << 19)) & 0xFFFFFu); };
     return (field(c.x) << 43) | (field(c.y) << 23) | (field(c.z) << 3) | face;
 }
@@ -429,4 +429,4 @@ void ProbeTransfer::update(LightProbeGrid& grid, const ProbeScene& scene) {
     }
 }
 
-} // namespace kke
+} // namespace khy

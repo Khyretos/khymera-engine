@@ -1,17 +1,17 @@
 #pragma once
 
-#include "kke/Module.h"
-#include "kke/RigidWorld.h"
+#include "khy/Module.h"
+#include "khy/RigidWorld.h"
 
 #include <string>
 #include <vector>
 
 struct lua_State;
 
-namespace kke {
+namespace khy {
 class RigidBreakables;
 class ScriptModule;
-} // namespace kke
+} // namespace khy
 
 namespace starter {
 
@@ -28,14 +28,14 @@ namespace starter {
 // The piece stays a physics body while carried: each frame its velocity pulls it to a point in front
 // of the chest, so it still bumps walls and can't go through them. Only loose pieces of breakables
 // count (not the parts still standing).
-class CarryModule : public kke::Module {
+class CarryModule : public khy::Module {
 public:
     const char* name() const override { return "Carry"; }
     // Runs on the GL tier too: moves bodies and models: no drawing of its own.
     bool drawsOnGlTier() const override { return true; }
-    std::vector<kke::ModuleDependency> dependencies() const override;
-    void init(kke::Application& app) override;
-    void update(const kke::UpdateContext& ctx) override;
+    std::vector<khy::ModuleDependency> dependencies() const override;
+    void init(khy::Application& app) override;
+    void update(const khy::UpdateContext& ctx) override;
 
     float ahead = 0.28f;   // m from the body's middle to the piece's near side: by the belly, within the arms' reach (G155; 0.33 left the palms 12-17 cm short)
     float chestUp = 1.12f; // m above the feet: the piece's middle, between the hips and the chest
@@ -59,7 +59,7 @@ public:
 
 private:
     struct Piece {
-        kke::RigidWorld::BodyId body = kke::RigidWorld::kNoBody;
+        khy::RigidWorld::BodyId body = khy::RigidWorld::kNoBody;
         uint32_t object = 0;
         float mass = 0.0f;
         float volume = 0.0f; // m^3 (job.lua weighs what is left of the hut by volume, as breakable.standing does)
@@ -70,21 +70,21 @@ private:
         glm::vec3 localMid{0.0f};  // its own box (in the body's frame): middle and half size
         glm::vec3 localHalf{0.0f};
     };
-    kke::RigidBreakables* breakables();
-    bool describe(kke::RigidWorld::BodyId body, Piece& out);
-    void pieceFaces(kke::RigidWorld::BodyId body, std::vector<glm::vec3>& tris);
+    khy::RigidBreakables* breakables();
+    bool describe(khy::RigidWorld::BodyId body, Piece& out);
+    void pieceFaces(khy::RigidWorld::BodyId body, std::vector<glm::vec3>& tris);
     void push(lua_State* L, const Piece& p);
     void registerLua();
 
-    kke::Application* m_app = nullptr;
-    kke::ScriptModule* m_scripts = nullptr;
-    kke::RigidWorld* m_world = nullptr;
-    kke::RigidWorld::BodyId m_held = kke::RigidWorld::kNoBody;
+    khy::Application* m_app = nullptr;
+    khy::ScriptModule* m_scripts = nullptr;
+    khy::RigidWorld* m_world = nullptr;
+    khy::RigidWorld::BodyId m_held = khy::RigidWorld::kNoBody;
     glm::vec3 m_dir{0.0f, 0.0f, -1.0f}; // which way from the body it is carried (turns toward the facing)
     bool m_dirSet = false;
     glm::vec3 m_lastMidAt{0.0f}; // where its middle was wanted last frame (the pull moves with it)
     bool m_lastMidSet = false;
-    float m_logClock = 0.0f; // KKE_CARRY_LOG=1
+    float m_logClock = 0.0f; // KHY_CARRY_LOG=1
     bool m_armsOn = false; // the player's arms are on the piece (PlayerModule::carryBox)
     float m_pin = 0.0f;              // 0..1: how far the piece is on the palms (G163)
     float m_pickT = -1.0f;           // s since the pick-up (-1: done); the hands go from where it lay to the carry
@@ -93,14 +93,14 @@ private:
     bool m_pickBent = false;         // this pick-up crouched him (stood up again after)
     bool m_placedSet = false;        // where the piece was put last frame, and how fast it was going then
     glm::vec3 m_placedMid{0.0f}, m_placedVel{0.0f};
-    kke::RigidWorld::BodyId m_ghost = kke::RigidWorld::kNoBody; // the held piece made debris (G163), and whether it was before
+    khy::RigidWorld::BodyId m_ghost = khy::RigidWorld::kNoBody; // the held piece made debris (G163), and whether it was before
     bool m_ghostWas = false;
     float m_worstGap = 0.0f;
     float m_lastGap = 0.0f;
     int m_gapFrames = 0, m_gapOver = 0;
     float m_lastDrawnGap = 0.0f, m_worstDrawnGap = 0.0f; // mm: palm skin to the piece's drawn faces (G163)
     std::vector<glm::vec3> m_tris;
-    std::vector<size_t> m_chunkStart; // where each chunk's faces start in m_tris   // the held piece's drawn faces this frame (pieceFaces)         // mm: the worst palm-to-slot gap this carry (KKE_CARRY_LOG)
+    std::vector<size_t> m_chunkStart; // where each chunk's faces start in m_tris   // the held piece's drawn faces this frame (pieceFaces)         // mm: the worst palm-to-slot gap this carry (KHY_CARRY_LOG)
 };
 
 } // namespace starter

@@ -1,6 +1,6 @@
-// Credit: see kke/ProcessEdit.h.
-#include "kke/Isolation.h"
-#include "kke/ProcessEdit.h"
+// Credit: see khy/ProcessEdit.h.
+#include "khy/Isolation.h"
+#include "khy/ProcessEdit.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -8,7 +8,7 @@
 #include <set>
 #include <sstream>
 
-namespace kke {
+namespace khy {
 
 using nlohmann::json;
 
@@ -236,7 +236,7 @@ bool ProcessEdit::open(const std::string& file, std::string* error) {
 }
 
 bool ProcessEdit::save(const std::string& file, std::string* error) {
-    kke::isolation::ofstream out(file, std::ios::binary);
+    khy::isolation::ofstream out(file, std::ios::binary);
     if (!out) {
         if (error) *error = file + ": can't write";
         return false;
@@ -409,4 +409,4 @@ bool ProcessEdit::redo() {
     return true;
 }
 
-} // namespace kke
+} // namespace khy

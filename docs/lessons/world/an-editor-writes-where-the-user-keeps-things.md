@@ -9,7 +9,7 @@ tasks: [158]
 tags: [blueprint, edits, user-data]
 what: The city plans editor wrote city-<seed>-b<unit>.json into demos/crowd_demo/data/blueprints whenever that folder existed.
 why: A run changed the checkout, and the same edits would not follow the user to an installed game.
-how: The edits folder is KKE_TOWN_EDITS or userDataFolder("crowd_demo")/blueprints. data/blueprints ships edits that are only read; the user's file wins; taking every edit out writes an empty file so a shipped one does not come back.
+how: The edits folder is KHY_TOWN_EDITS or userDataFolder("crowd_demo")/blueprints. data/blueprints ships edits that are only read; the user's file wins; taking every edit out writes an empty file so a shipped one does not come back.
 purpose: Running a demo leaves git status clean.
 proof: []
 ---

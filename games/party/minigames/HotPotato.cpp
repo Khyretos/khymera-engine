@@ -9,7 +9,7 @@
 
 #include "Common.h"
 
-#include "kke/ImpactSynth.h"
+#include "khy/ImpactSynth.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -40,7 +40,7 @@ public:
     // The 3-player split's spare quarter shows the arena from here.
     CameraStyle camera() const override { return CameraStyle::Overview; }
 
-    void overview(kke::Camera& cam) const override {
+    void overview(khy::Camera& cam) const override {
         cam.position = { 0.0f, 17.0f, 15.5f };
         cam.target = { 0.0f, 0.0f, 0.5f };
     }
@@ -72,7 +72,7 @@ public:
             m.box({ -kHalf + 1.125f + 2.25f * static_cast<float>(k), 0.005f, 0.0f }, { 1.0f, 0.005f, kHalf - 0.1f },
                   k % 2 ? glm::vec3(0.5f, 0.75f, 0.9f) : glm::vec3(0.42f, 0.66f, 0.82f));
         // The bomb: a black ball with a fuse.
-        std::vector<kke::Vertex> v;
+        std::vector<khy::Vertex> v;
         std::vector<uint32_t> idx;
         MeshBuilder bomb{ v, idx };
         bomb.ellipsoid(glm::vec3(0.0f), glm::vec3(0.34f), glm::vec3(0.08f), 14, 10);
@@ -94,7 +94,7 @@ public:
         (void)dt;
         const float t = a.time();
         std::vector<Bean>& beans = a.beans();
-        kke::RigidWorld& w = a.world();
+        khy::RigidWorld& w = a.world();
         // The bomb rides over its holder's head, fizzing.
         Part& bomb = a.part(m_bomb);
         bomb.visible = m_holder >= 0;
@@ -158,7 +158,7 @@ public:
             m_passAt = t + 0.5f;
             ++m_bombs;
             a.flash(beans[static_cast<size_t>(x)].name + " has the bomb!", 1.6f);
-            a.tone(static_cast<int>(kke::Earcon::Activate));
+            a.tone(static_cast<int>(khy::Earcon::Activate));
         } else if (kind == kEventPass && x == m_holder && y >= 0 && y < static_cast<int>(beans.size())) {
             m_from = x;
             m_holder = y;
@@ -166,7 +166,7 @@ public:
             Bean& to = beans[static_cast<size_t>(y)];
             const glm::vec3 at = to.remote ? to.drawFeet : to.feet(a.world());
             a.burst(at + glm::vec3(0.0f, 1.6f, 0.0f), glm::vec3(1.0f, 0.8f, 0.2f), 10, 2.0f);
-            a.sound(at, kke::AudioMaterialTable::Rubber, 0.6f);
+            a.sound(at, khy::AudioMaterialTable::Rubber, 0.6f);
         } else if (kind == kEventBang && x == m_holder) {
             Bean& h = beans[static_cast<size_t>(x)];
             const glm::vec3 at = h.remote ? h.drawFeet : h.feet(a.world());
@@ -174,7 +174,7 @@ public:
             m_nextAt = t + kPause;
             a.burst(at + glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(1.0f, 0.5f, 0.1f), 60, 7.0f);
             for (int k = 0; k < 30; ++k) a.flame(at + glm::vec3(a.botRng().range(-1.0f, 1.0f), a.botRng().range(0.2f, 2.0f), a.botRng().range(-1.0f, 1.0f)), 2.0f);
-            a.sound(at, kke::AudioMaterialTable::Stone, 1.0f);
+            a.sound(at, khy::AudioMaterialTable::Stone, 1.0f);
             // Everyone near gets blown back; the holder's gone.
             for (Bean& o : beans) {
                 if (o.remote || !o.active) continue;
@@ -209,7 +209,7 @@ public:
     BeanInput bot(Arena& a, Bean& b, float dt) override {
         (void)dt;
         BeanInput in;
-        kke::RigidWorld& w = a.world();
+        khy::RigidWorld& w = a.world();
         const glm::vec3 p = b.feet(w);
         std::vector<Bean>& beans = a.beans();
         if (m_holder < 0) {

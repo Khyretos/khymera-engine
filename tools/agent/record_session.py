@@ -3,7 +3,7 @@
 
     python3 tools/agent/record_session.py OUT_DIR [--headless] [--project voxel_demo]
 
-It is an MCP client: it starts the kke MCP server (tools/agent/kke_mcp.py) and does what an agent does, one
+It is an MCP client: it starts the khy MCP server (tools/agent/khy_mcp.py) and does what an agent does, one
 tool call at a time: reads the manual, lists the projects, looks at one, runs it, takes a picture, opens the
 editor on its Projects page, works in it over the live link (Lua, editor commands, problems, a picture; the
 Assets view: a model picked, its forward axis set, a grip added),
@@ -28,13 +28,13 @@ sys.dont_write_bytecode = True
 
 class Client:
     def __init__(self, out, env):
-        self.proc = subprocess.Popen([sys.executable, str(HERE / "kke_mcp.py")], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        self.proc = subprocess.Popen([sys.executable, str(HERE / "khy_mcp.py")], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                      text=True, env=env, cwd=ROOT)
         self.next = 0
         self.out = out
         self.log = open(out / "session.jsonl", "w")
         self.md = open(out / "session.md", "w")
-        self.md.write("# Agent session (tools/agent/record_session.py)\n\nAn MCP client talking to `./kke mcp`, one tool call at a time.\n\n")
+        self.md.write("# Agent session (tools/agent/record_session.py)\n\nAn MCP client talking to `./khy mcp`, one tool call at a time.\n\n")
         self.shots = 0
 
     def rpc(self, method, params=None):
@@ -81,8 +81,8 @@ def wait_for(client, count, seconds=180):
     end = time.monotonic() + seconds
     while time.monotonic() < end:
         sys.path.insert(0, str(HERE))
-        import kke_live  # noqa: E402
-        found = kke_live.open_ports()
+        import khy_live  # noqa: E402
+        found = khy_live.open_ports()
         if len(found) >= count:
             return found
         time.sleep(2)
@@ -97,7 +97,7 @@ def main():
     a = ap.parse_args()
     out = pathlib.Path(a.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    env = dict(os.environ, KKE_FULL_SPEED_IN_BACKGROUND="1", KKE_SKIP_INTRO="1", KKE_MAIN_MENU="0")
+    env = dict(os.environ, KHY_FULL_SPEED_IN_BACKGROUND="1", KHY_SKIP_INTRO="1", KHY_MAIN_MENU="0")
     xvfb = None
     if a.headless:
         sys.path.insert(0, str(ROOT / "tools" / "runner"))
@@ -120,7 +120,7 @@ def main():
         c.tool("Read a value from its manifest", "get", file=f"games/{p}/game.json" if (ROOT / "games" / p).exists() else f"demos/{p}/game.json", key="title")
         c.tool("Run it for 2 seconds of game time on a virtual screen", "run", name=p, frames=120)
         c.tool("Look at it", "shot", name=p, frame=120)
-        c.tool("Open the editor on its Projects page (what ./kke editor does)", "open", name="showcase", page="projects")
+        c.tool("Open the editor on its Projects page (what ./khy editor does)", "open", name="showcase", page="projects")
         if not wait_for(c, 1):
             raise SystemExit("the editor never answered on the live link")
         time.sleep(5)  # its first frames

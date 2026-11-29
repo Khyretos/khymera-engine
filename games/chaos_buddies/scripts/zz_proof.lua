@@ -1,7 +1,7 @@
 -- luacheck: read globals cb
 -- zz_proof.lua: camera for filmed proof runs, off unless asked for.
 --
---   KKE_OPTION_PROOF=chase   the camera follows the rival from behind and a
+--   KHY_OPTION_PROOF=chase   the camera follows the rival from behind and a
 --                            little above its shoulder, looking where it goes,
 --                            the way a player would see it (Kees 2026-11-24:
 --                            proof videos must look like real play). The
@@ -10,29 +10,29 @@
 --
 -- Loaded last (zz_) so the rival is there. Normal play never runs it.
 
---   KKE_OPTION_PROOF=climb   you (player 1, your own camera) try the red base
+--   KHY_OPTION_PROOF=climb   you (player 1, your own camera) try the red base
 --                            the climbing way (Kees 2026-11-24, D45): first a
 --                            run and jump at the 4.5 m wall (no grip), then up
 --                            a stack of steps against the wall and a jump for
 --                            its top: the barbed wire hurts and you fall back.
---                            Run it with KKE_OPTION_RIVAL=0.
+--                            Run it with KHY_OPTION_RIVAL=0.
 
-local mode = kke.option and kke.option("proof")
--- KKE_OPTION_CAMPOS=1: at 2 s you stand where the PC camera stuck at your shoulder (MVP45: an outer
--- wall 0.9 m behind you); with KKE_OPTION_CAMLOG=1 the log says how far the camera is.
-if kke.option and kke.option("campos") then
-  local t0 = kke.time()
+local mode = khy.option and khy.option("proof")
+-- KHY_OPTION_CAMPOS=1: at 2 s you stand where the PC camera stuck at your shoulder (MVP45: an outer
+-- wall 0.9 m behind you); with KHY_OPTION_CAMLOG=1 the log says how far the camera is.
+if khy.option and khy.option("campos") then
+  local t0 = khy.time()
   hook.Add("Tick", "cb.proof.campos", function()
-    if kke.time() - t0 > 2 then player.teleport(Vec(-37, 0, -5.2)); hook.Remove("Tick", "cb.proof.campos") end
+    if khy.time() - t0 > 2 then player.teleport(Vec(-37, 0, -5.2)); hook.Remove("Tick", "cb.proof.campos") end
   end)
 end
 
--- KKE_OPTION_CAMLOG=1 (any mode, also a plain match): every 5 s, where your
+-- KHY_OPTION_CAMLOG=1 (any mode, also a plain match): every 5 s, where your
 -- camera is against your body, for the PC MVP41 frames at 360 and 600 s where
 -- the red player could not be seen behind the rubble. "blocked" = the first
 -- solid on the line from the camera to your head, short of the head; "roof" =
 -- something solid over your head (buried by pieces).
-if kke.option and kke.option("camlog") == "1" then
+if khy.option and khy.option("camlog") == "1" then
   timer.Create("cb.proof.camlog", 5, 0, function()
     local me = shared.cb and shared.cb.people and shared.cb.people.p1
     local feet = (me and me.pos and me.pos()) or player.position()
@@ -43,19 +43,19 @@ if kke.option and kke.option("camlog") == "1" then
     local d = to:length()
     local hit = d > 0.05 and physics.raycast(cam, to:normalized(), d) or nil
     local roof = physics.raycast(head + Vec(0, 2.5, 0), Vec(0, -1, 0), 2.4)
-    print(string.format("camlog %.0f s: feet %.1f %.1f %.1f, camera %.1f m away, %s, %s", kke.time(), feet.x, feet.y, feet.z, d,
+    print(string.format("camlog %.0f s: feet %.1f %.1f %.1f, camera %.1f m away, %s, %s", khy.time(), feet.x, feet.y, feet.z, d,
       hit and string.format("blocked %.1f m from the camera", (hit.pos - cam):length()) or "clear to the head",
       roof and string.format("roof %.1f m over the head", (roof.pos - head).y) or "open sky"))
   end)
 end
---   KKE_OPTION_PROOF=knockout  a sweet-spot slap from in front knocks you (player 1)
+--   KHY_OPTION_PROOF=knockout  a sweet-spot slap from in front knocks you (player 1)
 --                            out at 11 s (after spawn protection): the body falls as a ragdoll and gets
 --                            up by itself; the log says how long it lay.
---   KKE_OPTION_PROOF=hammer  you (player 1) walk up to the red outer wall
+--   KHY_OPTION_PROOF=hammer  you (player 1) walk up to the red outer wall
 --                            with a sledgehammer and swing at it: hits 1 to 4
 --                            chip and crack it, the 5th bursts it (Kees
---                            2026-11-24 22:47). Run it with KKE_OPTION_RIVAL=0.
---                            KKE_OPTION_VIEWYAW=90 films it from the side.
+--                            2026-11-24 22:47). Run it with KHY_OPTION_RIVAL=0.
+--                            KHY_OPTION_VIEWYAW=90 films it from the side.
 if mode == "hammer" then
   -- the base whose gate wall faces the sun most (PC MVP24: the red wall's
   -- face was in deep shadow and the film was dark); clock.sun() is the
@@ -76,17 +76,17 @@ if mode == "hammer" then
   local out = base.gate.out
   local side = Vec(-out.z, 0, out.x)
   local spot = Vec(base.gate.pos.x, 0, base.gate.pos.z) + side * -8 + out * 1.5
-  local t0, step, nextSwing, swings = kke.time(), 0, 0, 0
+  local t0, step, nextSwing, swings = khy.time(), 0, 0, 0
   -- the hole is open: stop swinging (PC MVP26: it kept swinging at the hole)
   hook.Add("CbWallBurst", "cb.proof.hammer", function() step = 9; print("proof hammer: the wall burst, done") end)
-  -- KKE_OPTION_WALK=1 (TASKS 1.36): after the burst, walk out over the broken pieces; the feet's height
+  -- KHY_OPTION_WALK=1 (TASKS 1.36): after the burst, walk out over the broken pieces; the feet's height
   -- is logged (they rise on a piece when the debris is solid to people)
   local walkFrom
-  if kke.option and kke.option("walk") == "1" then
+  if khy.option and khy.option("walk") == "1" then
     hook.Add("Tick", "cb.proof.hammer.walk", function()
       if step ~= 9 then return end
-      walkFrom = walkFrom or kke.time() + 1.0
-      local t = kke.time() - walkFrom
+      walkFrom = walkFrom or khy.time() + 1.0
+      local t = khy.time() - walkFrom
       if t < 0 then return end
       if t < 4 then
         player.steer(out * -1) -- into the hole, over the pieces
@@ -105,42 +105,42 @@ if mode == "hammer" then
     light.point { pos = spot + out * 3 + Vec(0, 3.5, 0), color = Vec(1, 0.93, 0.8), intensity = 6, range = 14 }
   end
   hook.Add("Tick", "cb.proof.hammer", function()
-    local now = kke.time() - t0
+    local now = khy.time() - t0
     if step == 0 and now >= 1 then
       step = 1
       player.teleport(spot + out * 2.5, out * -1)
       shared.cb.equip(me, "sledgehammer")
       print("proof hammer: walking up to the wall with a sledgehammer")
-      -- KKE_OPTION_VIEW=first: filmed from the eyes (TASKS 1.52, the crosshair stays on the aimed spot)
-      if kke.option and kke.option("view") == "first" then player.view("first", 0) end
-    elseif step == 1 and kke.option and kke.option("equipfirst") == "1" and now < 2.5 then
-      -- KKE_OPTION_EQUIPFIRST=1 (TASKS 1.42): stand while the sledge comes up (taken out), then run
+      -- KHY_OPTION_VIEW=first: filmed from the eyes (TASKS 1.52, the crosshair stays on the aimed spot)
+      if khy.option and khy.option("view") == "first" then player.view("first", 0) end
+    elseif step == 1 and khy.option and khy.option("equipfirst") == "1" and now < 2.5 then
+      -- KHY_OPTION_EQUIPFIRST=1 (TASKS 1.42): stand while the sledge comes up (taken out), then run
     elseif step == 1 then
       player.steer(out * -1)
-      if (player.position() - spot):length() < 0.4 or now > (kke.option and kke.option("equipfirst") == "1" and 5 or 3.5) then
+      if (player.position() - spot):length() < 0.4 or now > (khy.option and khy.option("equipfirst") == "1" and 5 or 3.5) then
         player.steer(nil)
-        step, nextSwing = 2, kke.time() + 0.6
-        -- KKE_OPTION_VIEWYAW=90: filmed from the side to see the hands on the handle
+        step, nextSwing = 2, khy.time() + 0.6
+        -- KHY_OPTION_VIEWYAW=90: filmed from the side to see the hands on the handle
         -- (degrees round you from the usual view behind; 180 = from the front)
-        local yaw = kke.option and tonumber(kke.option("viewyaw") or "")
+        local yaw = khy.option and tonumber(khy.option("viewyaw") or "")
         if yaw then player.view("third", -8, math.deg(math.atan(-out.x, out.z)) + yaw) end
       end
-    elseif step == 2 and kke.time() >= nextSwing then
-      -- KKE_OPTION_SWING=overhead: every swing is the alt fire's overhead one; =both: they take turns
-      local how = kke.option and kke.option("swing") or nil
+    elseif step == 2 and khy.time() >= nextSwing then
+      -- KHY_OPTION_SWING=overhead: every swing is the alt fire's overhead one; =both: they take turns
+      local how = khy.option and khy.option("swing") or nil
       swings = swings + 1
       local over = how == "overhead" or (how == "both" and swings % 2 == 0)
       if not (over and shared.cb.altFire and shared.cb.altFire("p1")) then shared.cb.useHeld("p1") end
-      nextSwing = kke.time() + 1.6
+      nextSwing = khy.time() + 1.6
     end
   end)
   print("zz_proof.lua: hammer proof")
   return
 end
---   KKE_OPTION_PROOF=bazooka you (player 1) stand 14 m out from the red
+--   KHY_OPTION_PROOF=bazooka you (player 1) stand 14 m out from the red
 --                            outer wall with a bazooka and fire both rockets
 --                            at it (TASKS 1.34): each flies, goes off where it
---                            hits and breaks the wall. Run it with KKE_OPTION_RIVAL=0.
+--                            hits and breaks the wall. Run it with KHY_OPTION_RIVAL=0.
 if mode == "bazooka" then
   local base = shared.cb and shared.cb.bases and shared.cb.bases.red
   local me = shared.cb and shared.cb.people and shared.cb.people.p1
@@ -151,9 +151,9 @@ if mode == "bazooka" then
   local out = base.gate.out
   local side = Vec(-out.z, 0, out.x)
   local spot = Vec(base.gate.pos.x, 0, base.gate.pos.z) + side * -8 + out * 14
-  local t0, step, shots = kke.time(), 0, 0
+  local t0, step, shots = khy.time(), 0, 0
   hook.Add("Tick", "cb.proof.bazooka", function()
-    local now = kke.time() - t0
+    local now = khy.time() - t0
     if step == 0 and now >= 1 then
       step = 1
       player.teleport(spot, out * -1)
@@ -168,21 +168,21 @@ if mode == "bazooka" then
   print("zz_proof.lua: bazooka proof")
   return
 end
---   KKE_OPTION_PROOF=menu    you (player 1) stand at the red computer, so a
+--   KHY_OPTION_PROOF=menu    you (player 1) stand at the red computer, so a
 --                            mouse/key test can press E and pick with Up/Down.
---   KKE_OPTION_PROOF=wire     the camera looks along the red base's outer
+--   KHY_OPTION_PROOF=wire     the camera looks along the red base's outer
 --                            wall top from just above: the barbed wire coils.
 if mode == "wire" then
   local base = shared.cb and shared.cb.bases and shared.cb.bases.red
   local w = shared.cb and shared.cb.wires and shared.cb.wires[1]
   if not (base and w) then print("zz_proof.lua: wire proof needs the red base's wire"); return end
-  local t0 = kke.time()
+  local t0 = khy.time()
   hook.Add("Tick", "cb.proof.wire", function()
-    if kke.time() - t0 < 1 then return end
+    if khy.time() - t0 < 1 then return end
     local out = base.gate.out
     local side = Vec(-out.z, 0, out.x)
     local top = Vec(base.gate.pos.x, w.hi.y, base.gate.pos.z)
-    local t = kke.time() - t0
+    local t = khy.time() - t0
     if t < 6 then -- close, from outside and a little above
       camera.hold(top + out * 3.5 + side * -4 + Vec(0, 1.2, 0), top + side * -9, { blend = 0 })
     else          -- from the ground, 9 m out, as a player sees it; kept out of anything
@@ -199,9 +199,9 @@ end
 if mode == "menu" then
   local base = shared.cb and shared.cb.bases and shared.cb.bases.red
   if not base then print("zz_proof.lua: menu proof needs the red base"); return end
-  local t0, done = kke.time(), false
+  local t0, done = khy.time(), false
   hook.Add("Tick", "cb.proof.menu", function()
-    if not done and kke.time() - t0 >= 1 then
+    if not done and khy.time() - t0 >= 1 then
       done = true
       local c = base.computer
       local away = base.gate.out
@@ -212,14 +212,14 @@ if mode == "menu" then
   print("zz_proof.lua: menu proof")
   return
 end
---   KKE_OPTION_PROOF=stow     you take a sledgehammer, put it on your back (G),
+--   KHY_OPTION_PROOF=stow     you take a sledgehammer, put it on your back (G),
 --                            walk with it there, and take it out again (TASKS 1.21).
 if mode == "stow" then
   local me = shared.cb and shared.cb.people and shared.cb.people.p1
   if not (me and shared.cb.equip and shared.cb.stow) then print("zz_proof.lua: stow proof needs items.lua"); return end
-  local t0, step = kke.time(), 0
+  local t0, step = khy.time(), 0
   hook.Add("Tick", "cb.proof.stow", function()
-    local now = kke.time() - t0
+    local now = khy.time() - t0
     if step == 0 and now >= 1 then
       step = 1; shared.cb.equip(me, "sledgehammer"); print("proof stow: the sledgehammer in both hands")
     elseif step == 1 and now >= 3 then
@@ -233,7 +233,7 @@ if mode == "stow" then
   print("zz_proof.lua: stow proof")
   return
 end
---   KKE_OPTION_PROOF=kneewall you (player 1) walk along the outside of the red
+--   KHY_OPTION_PROOF=kneewall you (player 1) walk along the outside of the red
 --                            wall over two low walls (0.6 m, then 0.45 m: a
 --                            panel piece's height) without pressing jump: the
 --                            auto vault (the b62 c4throw stall, 2026-11-26).
@@ -249,9 +249,9 @@ if mode == "kneewall" then
     physics.box { pos = start + side * (i * 3) + Vec(0, h / 2, 0), size = across,
       color = Vec(0.6, 0.3, 0.25), static = true }
   end
-  local t0, step = kke.time(), 0
+  local t0, step = khy.time(), 0
   hook.Add("Tick", "cb.proof.kneewall", function()
-    local now = kke.time() - t0
+    local now = khy.time() - t0
     if step == 0 and now >= 1 then
       step = 1
       player.teleport(start, side)
@@ -271,13 +271,13 @@ if mode == "kneewall" then
   print("zz_proof.lua: kneewall proof")
   return
 end
---   KKE_OPTION_PROOF=c4throw you (player 1) throw a C4 at the foot of the red
+--   KHY_OPTION_PROOF=c4throw you (player 1) throw a C4 at the foot of the red
 --                            wall from 6 m and set it off: it goes on the wall,
 --                            not the grass, and bursts it. Run with RIVAL=0.
--- KKE_OPTION_PROOF=c4ride (TASKS 1.29): a C4 stuck high on the red base's
+-- KHY_OPTION_PROOF=c4ride (TASKS 1.29): a C4 stuck high on the red base's
 -- wall; at 5 s another goes off lower down beside it: the stuck one rides the
 -- piece it is on (flies and falls with it) instead of staying in the air.
--- Run it with KKE_OPTION_RIVAL=0.
+-- Run it with KHY_OPTION_RIVAL=0.
 if mode == "c4ride" then
   local base = shared.cb and shared.cb.bases and shared.cb.bases.red
   if not (base and shared.cb.plant and shared.cb.boom) then print("zz_proof.lua: c4ride proof needs the red base and items.lua"); return end
@@ -285,9 +285,9 @@ if mode == "c4ride" then
   local out = base.gate.out
   local side = Vec(-out.z, 0, out.x)
   local spot = Vec(base.gate.pos.x, 0, base.gate.pos.z) + side * -8 + out * 7
-  local t0, step, face = kke.time(), 0, nil
+  local t0, step, face = khy.time(), 0, nil
   hook.Add("Tick", "cb.proof.c4ride", function()
-    local now = kke.time() - t0
+    local now = khy.time() - t0
     if step == 0 and now >= 1 then
       step = 1
       player.teleport(spot + side * 6 + out * 4, (out * -1 - side * 0.8):normalized()) -- out of the blast, looking at the spot
@@ -313,13 +313,13 @@ if mode == "c4ride" then
   print("zz_proof.lua: c4ride proof")
   return
 end
---   KKE_OPTION_PROOF=c4face  (Kees 2026-11-26 17:35: the C4 must sit as in the destruction
+--   KHY_OPTION_PROOF=c4face  (Kees 2026-11-26 17:35: the C4 must sit as in the destruction
 --                            demo) you stick a C4 on the red outer wall by hand at 3 s and
 --                            throw one at it from 6 m at 6 s; from 9 s you stand 2 m off,
 --                            to one side, looking at them: back on the wall, front out,
 --                            a red blink every 0.8 s. At 13 s you set them off: an arming
 --                            beep, 0.7 s of fast beeps and blinks, the blast. Run with
---                            KKE_OPTION_RIVAL=0.
+--                            KHY_OPTION_RIVAL=0.
 if mode == "c4face" then
   local base = shared.cb and shared.cb.bases and shared.cb.bases.red
   local me = shared.cb and shared.cb.people and shared.cb.people.p1
@@ -327,9 +327,9 @@ if mode == "c4face" then
   local out = base.gate.out
   local side = Vec(-out.z, 0, out.x)
   local wall = Vec(base.gate.pos.x, 0, base.gate.pos.z) + side * -8
-  local t0, step = kke.time(), 0
+  local t0, step = khy.time(), 0
   hook.Add("Tick", "cb.proof.c4face", function()
-    local now = kke.time() - t0
+    local now = khy.time() - t0
     if step == 0 and now >= 1 then
       step = 1
       player.teleport(wall + out * 1.6, out * -1)
@@ -369,9 +369,9 @@ if mode == "c4throw" then
   local spot = Vec(base.gate.pos.x, 0, base.gate.pos.z) + side * -8 + out * 6
   local nearDone = false
   local walkTry -- the walk through the hole: walking, then crouching (TASKS 1.36)
-  local t0, step, walkAt = kke.time(), 0, math.huge
+  local t0, step, walkAt = khy.time(), 0, math.huge
   hook.Add("Tick", "cb.proof.c4throw", function()
-    local now = kke.time() - t0
+    local now = khy.time() - t0
     if step == 0 and now >= 1 then
       step = 1
       player.teleport(spot, out * -1)
@@ -381,16 +381,16 @@ if mode == "c4throw" then
       player.view("third", -14) -- held until the throw (PC MVP24: the camera came back level and it flew high)
     elseif step == 1 and now >= 4 then
       step = 2; shared.cb.useHeld("p1")
-    elseif step == 2 and now >= 6.5 and not nearDone and kke.option and kke.option("near") == "1" then
-      -- KKE_OPTION_NEAR=1 (TASKS 1.29): stand 2.5 m from the charge when it goes off: the blast throws you as a ragdoll
+    elseif step == 2 and now >= 6.5 and not nearDone and khy.option and khy.option("near") == "1" then
+      -- KHY_OPTION_NEAR=1 (TASKS 1.29): stand 2.5 m from the charge when it goes off: the blast throws you as a ragdoll
       nearDone = true
       player.teleport(spot - out * 3.5, out * -1)
     elseif step == 2 and now >= 7 then
       -- only once it is stuck (cloud 2026-11-28: at a few frames a second the throw was still in the air at 7 s,
       -- nothing went off and the walk hit a whole wall)
       if (shared.cb.detonate("p1") or 0) > 0 then step = 3; walkAt = now + 3 end
-    elseif step == 3 and now >= walkAt and kke.option and kke.option("walk") == "1" then
-      -- KKE_OPTION_WALK=1 (TASKS 1.36): walk through the hole over the broken pieces and on 4 m out
+    elseif step == 3 and now >= walkAt and khy.option and khy.option("walk") == "1" then
+      -- KHY_OPTION_WALK=1 (TASKS 1.36): walk through the hole over the broken pieces and on 4 m out
       -- the other side (the rubble thread: stopping in the hole and turning on the spot swung the
       -- legs through the pieces); the feet's height is logged (they rise on a piece when the
       -- debris is solid to people)
@@ -447,17 +447,17 @@ if mode == "c4throw" then
   print("zz_proof.lua: c4throw proof")
   return
 end
---   KKE_OPTION_PROOF=drone   you (player 1) launch a crate drone at 2 s; the
+--   KHY_OPTION_PROOF=drone   you (player 1) launch a crate drone at 2 s; the
 --                            camera follows it from behind and above while it
 --                            fetches crates to the red pad; at 45 s a shot
 --                            (as a pistol's) brings it down. Run with RIVAL=0.
 if mode == "drone" then
   local me = shared.cb and shared.cb.people and shared.cb.people.p1
   if not (me and shared.cb.equip and shared.cb.drones) then print("zz_proof.lua: drone proof needs items.lua and drone.lua"); return end
-  local t0, step = kke.time(), 0
+  local t0, step = khy.time(), 0
   if ui.crosshair then ui.crosshair(false) end
   hook.Add("Tick", "cb.proof.drone", function()
-    local now = kke.time() - t0
+    local now = khy.time() - t0
     if step == 0 and now >= 1 then
       step = 1
       shared.cb.equip(me, "drone")
@@ -480,7 +480,7 @@ if mode == "drone" then
   print("zz_proof.lua: drone proof")
   return
 end
---   KKE_OPTION_PROOF=star    you (player 1) at the red outer wall with a
+--   KHY_OPTION_PROOF=star    you (player 1) at the red outer wall with a
 --                            morning star: a short whirl (0.5 s, weak), then a
 --                            full one (1.5 s), each let go at the wall.
 if mode == "star" then
@@ -490,9 +490,9 @@ if mode == "star" then
   local out = base.gate.out
   local side = Vec(-out.z, 0, out.x)
   local spot = Vec(base.gate.pos.x, 0, base.gate.pos.z) + side * -8 + out * 2.4
-  local t0, step = kke.time(), 0
+  local t0, step = khy.time(), 0
   hook.Add("Tick", "cb.proof.star", function()
-    local now = kke.time() - t0
+    local now = khy.time() - t0
     if step == 0 and now >= 1 then
       step = 1
       player.teleport(spot, out * -1)
@@ -507,16 +507,16 @@ if mode == "star" then
   print("zz_proof.lua: star proof")
   return
 end
---   KKE_OPTION_PROOF=meteor  you (player 1) on the open field with a meteor
+--   KHY_OPTION_PROOF=meteor  you (player 1) on the open field with a meteor
 --                            hammer: a throw with the chain at full length
 --                            (yellow ring, full strength), then a short one
 --                            (white ring, half), each held 1.5 s to aim.
 if mode == "meteor" then
   local me = shared.cb and shared.cb.people and shared.cb.people.p1
   if not (me and shared.cb.equip) then print("zz_proof.lua: meteor proof needs items.lua"); return end
-  local t0, step = kke.time(), 0
+  local t0, step = khy.time(), 0
   hook.Add("Tick", "cb.proof.meteor", function()
-    local now = kke.time() - t0
+    local now = khy.time() - t0
     if step == 0 and now >= 1 then
       step = 1
       player.teleport(Vec(-6, 0, 12), Vec(1, 0, 0))
@@ -536,13 +536,13 @@ if mode == "meteor" then
   print("zz_proof.lua: meteor proof")
   return
 end
---   KKE_OPTION_PROOF=fpdown  first person, looking 60 degrees down, standing
+--   KHY_OPTION_PROOF=fpdown  first person, looking 60 degrees down, standing
 --                            and then walking: the neck and collar fold away
 --                            with the head, so you see your legs and feet.
 if mode == "fpdown" then
-  local t0, step = kke.time(), 0
+  local t0, step = khy.time(), 0
   hook.Add("Tick", "cb.proof.fpdown", function()
-    local now = kke.time() - t0
+    local now = khy.time() - t0
     if step == 0 and now >= 1 then
       step = 1
       player.teleport(Vec(-6, 0, 12), Vec(1, 0, 0))
@@ -555,24 +555,24 @@ if mode == "fpdown" then
   print("zz_proof.lua: fpdown proof")
   return
 end
---   KKE_OPTION_PROOF=jump    you (player 1) run and jump on the open field
+--   KHY_OPTION_PROOF=jump    you (player 1) run and jump on the open field
 --                            (the jump pose, Kees 2026-11-24: arms out in a T).
 if mode == "jump" then
-  local t0, step, nextJump = kke.time(), 0, 0
+  local t0, step, nextJump = khy.time(), 0, 0
   hook.Add("Tick", "cb.proof.jump", function()
-    local now = kke.time() - t0
+    local now = khy.time() - t0
     if step == 0 and now >= 1 then
       step = 1
       player.teleport(Vec(-6, 0, 12), Vec(1, 0, 0))
     elseif step == 1 and now >= 2 then
       player.steer(Vec(1, 0, 0))
-      if kke.time() >= nextJump then player.jump(); nextJump = kke.time() + 1.5 end
+      if khy.time() >= nextJump then player.jump(); nextJump = khy.time() + 1.5 end
     end
   end)
   print("zz_proof.lua: jump proof")
   return
 end
---   KKE_OPTION_PROOF=stones  (FAR=1: you and the rival 4.5 m inside, past the blast)
+--   KHY_OPTION_PROOF=stones  (FAR=1: you and the rival 4.5 m inside, past the blast)
 --                            C4 on the blue outer wall with the rival standing
 --                            just inside it (Kees 2026-11-24 22:05): you stick
 --                            the C4 on by hand, walk away, set it off (Q); the
@@ -591,10 +591,10 @@ if mode == "stones" then
   local side = Vec(-out.z, 0, out.x)
   local wall = Vec(base.gate.pos.x, 0, base.gate.pos.z) + side * -8
   local spot = wall + out * 1.4
-  local t0, step, nextLog = kke.time(), 0, 0
-  -- KKE_OPTION_FAR=1 (TASKS 1.45): the rival and you stand 4.5 m inside, past the C4's
+  local t0, step, nextLog = khy.time(), 0, 0
+  -- KHY_OPTION_FAR=1 (TASKS 1.45): the rival and you stand 4.5 m inside, past the C4's
   -- 3 m reach, where only the flying stones get there: a knock-out is a stone's
-  local far = kke.option and kke.option("far") == "1"
+  local far = khy.option and khy.option("far") == "1"
   local rivalAt = far and (wall - out * 4.5 - side * 0.8) or (wall - out * 1.6)
   if far then
     hook.Add("BreakableHit", "cb.proof.stones.hit", function(at, velocity, h)
@@ -603,7 +603,7 @@ if mode == "stones" then
   end
   hook.Add("CbHurt", "cb.proof.stones", function(who, amount, why) print("proof stones: hurt " .. tostring(who) .. " " .. tostring(amount) .. " " .. tostring(why)) end)
   hook.Add("Tick", "cb.proof.stones", function()
-    local now = kke.time() - t0
+    local now = khy.time() - t0
     if step == 0 and now >= 2 then -- early: the PC film is about 16 s (MVP24 ended before the blast); attacking ends the protection
       step = 1
       player.teleport(spot, out * -1)
@@ -638,8 +638,8 @@ if mode == "stones" then
       camera.hold(eye, at + out * 0.6 + Vec(0, 1.0, 0), { blend = 0 })
       if step == 3 then step = 3.5 end
     end
-    if step >= 4 and kke.time() >= nextLog then
-      nextLog = kke.time() + 0.5
+    if step >= 4 and khy.time() >= nextLog then
+      nextLog = khy.time() + 0.5
       local r = shared.cb.rival and shared.cb.rival()
       local flying = breakable.flying
       local n = 0
@@ -650,20 +650,20 @@ if mode == "stones" then
   print("zz_proof.lua: stones proof")
   return
 end
---   KKE_OPTION_PROOF=slap    Kees's slap rules on the parked rival: a light
+--   KHY_OPTION_PROOF=slap    Kees's slap rules on the parked rival: a light
 --                            slap (a shove), a sweet-spot slap (stunned), then
 --                            a slap at nobody (a miss: you stumble and slow).
 --                            Each is a real slap (slap.lua) with a set charge.
--- KKE_OPTION_PROOF=shot KKE_OPTION_COOP=2: player 1 shoots player 2 three
+-- KHY_OPTION_PROOF=shot KHY_OPTION_COOP=2: player 1 shoots player 2 three
 -- times across the open field (6 m), player 2's spawn protection ended; the
 -- log prints each hit and the health left (100 -> 88 -> 76 -> 64).
--- KKE_OPTION_PROOF=aim  (SPEC 3 #12) you (player 1) on the open field with a
+-- KHY_OPTION_PROOF=aim  (SPEC 3 #12) you (player 1) on the open field with a
 --                       pistol; hold the left trigger / right mouse (the
 --                       pad script does) and the camera comes in over the
 --                       shoulder and the view narrows; let go and it goes back.
 -- PROOF=overview: the whole map from high up (a picture of the level's layout, G154 map 1)
 if mode == "overview" then
-  local h = tonumber(kke.option("overview_height") or "") or 75
+  local h = tonumber(khy.option("overview_height") or "") or 75
   camera.hold(Vec(0, h, h * 0.75), Vec(0, 0, 0), { blend = 0 })
   if ui.crosshair then ui.crosshair(false) end
   print("proof overview: camera at height " .. h)
@@ -672,9 +672,9 @@ end
 if mode == "aim" then
   local me = shared.cb and shared.cb.people and shared.cb.people.p1
   if not (me and shared.cb.equip) then print("zz_proof.lua: aim proof needs items.lua"); return end
-  local t0, done = kke.time(), false
+  local t0, done = khy.time(), false
   hook.Add("Tick", "cb.proof.aim", function()
-    if done or kke.time() - t0 < 1 then return end
+    if done or khy.time() - t0 < 1 then return end
     done = true
     player.teleport(Vec(-6, 0, 12), Vec(1, 0, 0))
     shared.cb.equip(me, "pistol")
@@ -686,19 +686,19 @@ end
 if mode == "shot" then
   local P = shared.cb and shared.cb.people
   if not (P and P.p1 and P.p2 and shared.cb.equip and shared.cb.useHeld) then
-    print("zz_proof.lua: shot proof needs two players (KKE_OPTION_COOP=2) and items.lua")
+    print("zz_proof.lua: shot proof needs two players (KHY_OPTION_COOP=2) and items.lua")
     return
   end
   local at, face = Vec(-6, 0, 12), Vec(1, 0, 0)
-  local t0, shots, nextShot = kke.time(), 0, 0
+  local t0, shots, nextShot = khy.time(), 0, 0
   -- SAME=1: player 2 on your own team (friendly fire, D49): hurt with
-  -- data/match.json friendly_fire on, untouched with KKE_OPTION_FRIENDLY_FIRE=0
-  local same = kke.option("same") == "1"
+  -- data/match.json friendly_fire on, untouched with KHY_OPTION_FRIENDLY_FIRE=0
+  local same = khy.option("same") == "1"
   hook.Add("CbHurt", "cb.proof.shot", function(who, amount, why, left)
     print(string.format("proof shot: %s took %d (%s), health %d", who, amount, tostring(why), left))
   end)
   hook.Add("Tick", "cb.proof.shot", function()
-    local now = kke.time() - t0
+    local now = khy.time() - t0
     if now < 3 then return end
     if shots == 0 and nextShot == 0 then
       P.p1.teleport(at, face)
@@ -707,30 +707,30 @@ if mode == "shot" then
       if same then P.p2.team = P.p1.team end
       shared.cb.equip(P.p1, "pistol")
       if shared.cb.attack then shared.cb.attack("p2") end -- joined late: its spawn protection would block the hits
-      nextShot = kke.time() + 1
-    elseif shots < 3 and kke.time() >= nextShot then
+      nextShot = khy.time() + 1
+    elseif shots < 3 and khy.time() >= nextShot then
       shots = shots + 1
       P.p2.teleport(at + face * 6, face * -1)
       player.view("first", 0) -- level, as a player aims at a chest (the chase camera aimed at the feet)
       print(string.format("proof shot: shot %d, you %s, player 2 %s", shots, tostring(P.p1.team), tostring(P.p2.team)))
       shared.cb.useHeld("p1")
-      nextShot = kke.time() + 1
+      nextShot = khy.time() + 1
     end
   end)
   print("zz_proof.lua: shot proof")
   return
 end
--- KKE_OPTION_PROOF=wallfight (Kees 2026-11-26): you stand with an outer wall right behind you, so your camera is
+-- KHY_OPTION_PROOF=wallfight (Kees 2026-11-26): you stand with an outer wall right behind you, so your camera is
 -- on the wall's far side, and the rival slaps it out with you. The camera's see-through hides the wall in a circle
 -- round you (80% of the screen; the wall left at the edges); you and the rival, arms and all, are never hidden.
 -- It stays on the whole time (CB never turns it off: the player is always seen). Run it with the rival.
---   KKE_OPTION_PROOF=seefilm  (Kees 2026-11-26 13:01: show the see-through moving, not stills) you stand with
+--   KHY_OPTION_PROOF=seefilm  (Kees 2026-11-26 13:01: show the see-through moving, not stills) you stand with
 --                            an outer wall 0.9 m behind you while the camera swings round you through it and out
 --                            again, twice, with the rival parked in front; a parachute (if its pack is installed)
---                            falls far in front. Record it with KKE_SHOTS=@<folder>.
+--                            falls far in front. Record it with KHY_SHOTS=@<folder>.
 if mode == "seefilm" then
   if not (shared.cb and shared.cb.rivalPark and player.seeThrough) then
-    print("zz_proof.lua: seefilm proof needs player.seeThrough and the rival (run it WITHOUT KKE_OPTION_RIVAL=0)")
+    print("zz_proof.lua: seefilm proof needs player.seeThrough and the rival (run it WITHOUT KHY_OPTION_RIVAL=0)")
     return
   end
   local at = Vec(-37, 0, -5.2)
@@ -749,9 +749,9 @@ if mode == "seefilm" then
   local chuteScale = chute and shared.cb.fitScale and shared.cb.fitScale(chute, Vec(4, 3.5, 4), "parachute model") or 1
   local standIn = not chute
   if standIn then chute, chuteScale = models.load("models/barbed_wire_coil.obj"), 3 end
-  local t0, step, inst = kke.time(), 0, nil
+  local t0, step, inst = khy.time(), 0, nil
   hook.Add("Tick", "cb.proof.seefilm", function()
-    local now = kke.time() - t0
+    local now = khy.time() - t0
     if step == 0 and now >= 10.5 then
       step = 1
       player.teleport(at, face)
@@ -774,7 +774,7 @@ end
 if mode == "wallfight" then
   local me = shared.cb and shared.cb.people and shared.cb.people.p1
   if not (me and shared.cb.slapAs and shared.cb.rivalPark and player.seeThrough) then
-    print("zz_proof.lua: wallfight proof needs slap.lua, player.seeThrough and the rival (run it WITHOUT KKE_OPTION_RIVAL=0)")
+    print("zz_proof.lua: wallfight proof needs slap.lua, player.seeThrough and the rival (run it WITHOUT KHY_OPTION_RIVAL=0)")
     return
   end
   local at = Vec(-37, 0, -5.2) -- MVP45's spot: an outer wall 0.9 m behind you
@@ -797,9 +797,9 @@ if mode == "wallfight" then
     { t = 13.0, f = function() shared.cb.rivalPark(at + face * 1.3, face * -1, 30) end },
     { t = 16.5, f = function() shared.cb.slapAs("p1", 1.05) end },
   }
-  local t0, step = kke.time(), 0
+  local t0, step = khy.time(), 0
   hook.Add("Tick", "cb.proof.wallfight", function()
-    local now = kke.time() - t0
+    local now = khy.time() - t0
     local nxt = plan[step + 1]
     if nxt and now >= nxt.t then step = step + 1; nxt.f() end
   end)
@@ -809,7 +809,7 @@ end
 if mode == "slap" then
   local me = shared.cb and shared.cb.people and shared.cb.people.p1
   if not (me and shared.cb.slapAs and shared.cb.rivalPark) then
-    print("zz_proof.lua: slap proof needs slap.lua and the rival (run it WITHOUT KKE_OPTION_RIVAL=0)")
+    print("zz_proof.lua: slap proof needs slap.lua and the rival (run it WITHOUT KHY_OPTION_RIVAL=0)")
     return
   end
   local at, face = Vec(-6, 0, 12), Vec(1, 0, 0)
@@ -825,13 +825,13 @@ if mode == "slap" then
     { t = 17.0, f = function() shared.cb.rivalPark(at + face * 8, face * -1, 20) end },
     { t = 17.5, f = function() shared.cb.slapAs("p1", 0.6) end },   -- at nobody: a miss
   }
-  local t0, step, nextLog = kke.time(), 0, 0
+  local t0, step, nextLog = khy.time(), 0, 0
   hook.Add("Tick", "cb.proof.slap", function()
-    local now = kke.time() - t0
+    local now = khy.time() - t0
     local nxt = plan[step + 1]
     if nxt and now >= nxt.t then step = step + 1; nxt.f() end
-    if step >= 2 and kke.time() >= nextLog then
-      nextLog = kke.time() + 0.5
+    if step >= 2 and khy.time() >= nextLog then
+      nextLog = khy.time() + 0.5
       local r = shared.cb.rival()
       local p = player.position()
       print(string.format("proof slap: t %.1f rival %s at %.2f %.2f, you at %.2f %.2f speed %.2f", now, r.state, r.pos.x, r.pos.z, p.x, p.z,
@@ -841,18 +841,18 @@ if mode == "slap" then
   print("zz_proof.lua: slap proof")
   return
 end
--- KKE_OPTION_PROOF=slide (TASKS 1.33): on the open field, you sprint at the
+-- KHY_OPTION_PROOF=slide (TASKS 1.33): on the open field, you sprint at the
 -- parked rival, crouch into a slide and slap it while sliding (a slide slap:
 -- it is stunned); then again, jumping out of the slide and slapping in the
 -- air (a slide-jump slap). Camera from the side. Run it with the rival.
 if mode == "slide" then
   local me = shared.cb and shared.cb.people and shared.cb.people.p1
   if not (me and shared.cb.slapAs and shared.cb.rivalPark and player.crouch) then
-    print("zz_proof.lua: slide proof needs slap.lua, player.crouch and the rival (run it WITHOUT KKE_OPTION_RIVAL=0)")
+    print("zz_proof.lua: slide proof needs slap.lua, player.crouch and the rival (run it WITHOUT KHY_OPTION_RIVAL=0)")
     return
   end
   local at, face = Vec(-10, 0, 12), Vec(1, 0, 0)
-  local t0, phase, mark, nextLog = kke.time(), 0, 0, 0
+  local t0, phase, mark, nextLog = khy.time(), 0, 0, 0
   local function rivalDist()
     local r = shared.cb.rival()
     local d = r.pos - player.position()
@@ -867,7 +867,7 @@ if mode == "slide" then
     print("proof slide: run " .. (jump and "2, slide jump" or "1, slide"))
   end
   hook.Add("Tick", "cb.proof.slide", function()
-    local now = kke.time() - t0
+    local now = khy.time() - t0
     local slide = player.slide and player.slide()
     if phase == 0 and now >= 10.5 then phase = 1; start(false)
     elseif phase == 1 and rivalDist() < 4.2 then phase = 2; player.crouch(true)
@@ -882,8 +882,8 @@ if mode == "slide" then
     elseif phase == 8 and now > mark + 3 then
       phase = 9; player.steer(nil); player.crouch(false); print("proof slide: done")
     end
-    if phase >= 1 and phase < 9 and kke.time() >= nextLog then
-      nextLog = kke.time() + 0.1
+    if phase >= 1 and phase < 9 and khy.time() >= nextLog then
+      nextLog = khy.time() + 0.1
       local p = player.position()
       local r = shared.cb.rival()
       print(string.format("proof slide: t %.2f phase %d slide %s feet %.2f %.2f %.2f rival %s %.2f m", now, phase, tostring(slide),
@@ -893,9 +893,9 @@ if mode == "slide" then
   print("zz_proof.lua: slide proof")
   return
 end
--- KKE_OPTION_PROOF=vehicle (Kees 2026-11-28): a motorbike ordered for red comes down by parachute beside the red pad;
+-- KHY_OPTION_PROOF=vehicle (Kees 2026-11-28): a motorbike ordered for red comes down by parachute beside the red pad;
 -- you stand by and watch it land, get on with its Ride button (E), ride it out of the base for 6 s and get off.
--- "proof vehicle:" lines say where it is; shots: KKE_SHOTS.
+-- "proof vehicle:" lines say where it is; shots: KHY_SHOTS.
 if mode == "vehicle" then
   local me = shared.cb and shared.cb.people and shared.cb.people.p1
   local red = shared.cb and shared.cb.bases and shared.cb.bases.red
@@ -945,10 +945,10 @@ if mode == "vehicle" then
   print("zz_proof.lua: vehicle proof")
   return
 end
--- KKE_OPTION_PROOF=carry (G155, Kees 2026-11-28: "his arms go through" the crate): you (player 1) on the open
+-- KHY_OPTION_PROOF=carry (G155, Kees 2026-11-28: "his arms go through" the crate): you (player 1) on the open
 -- field carry a crate the game's size, stand, then walk; the camera goes round you (front, side, back, other side,
 -- from above), 3 s each. The body logs "crate arms: N mm in the crate" every 2 s (0 = clear).
--- KKE_OPTION_PROOF=windup (Kees 2026-11-28, the charged slap): the slap's wind-up held as at 0.2, 0.5, 0.8 and 1.2 s
+-- KHY_OPTION_PROOF=windup (Kees 2026-11-28, the charged slap): the slap's wind-up held as at 0.2, 0.5, 0.8 and 1.2 s
 -- of charge (the hand further back, the chest turned with it; shared.cb.slapPose), each from the front-left and from
 -- above, then a full slap let go. A game-time clock (slow software frames).
 if mode == "windup" then
@@ -987,10 +987,10 @@ if mode == "carry" then
   local me = shared.cb and shared.cb.people and shared.cb.people.p1
   if not (me and player.carry) then print("zz_proof.lua: carry proof needs the player"); return end
   local size = shared.cb.crateSize and shared.cb.crateSize() or 0.7
-  local t0, step = kke.time(), 0
+  local t0, step = khy.time(), 0
   local views = { { 180, -10, "front" }, { 90, -10, "left" }, { 0, -10, "back" }, { -90, -10, "right" }, { 150, -45, "above" } }
   hook.Add("Tick", "cb.proof.carry", function()
-    local now = kke.time() - t0
+    local now = khy.time() - t0
     if step == 0 and now >= 1 then
       step = 1
       player.teleport(Vec(0, 0, 30), Vec(0, 0, -1))
@@ -1015,7 +1015,7 @@ if mode == "carry" then
   print("zz_proof.lua: carry proof")
   return
 end
--- KKE_OPTION_PROOF=soak (long cloud soak): a bot plays player 1 (red)
+-- KHY_OPTION_PROOF=soak (long cloud soak): a bot plays player 1 (red)
 -- against the rival (blue) for as long as the run lasts, cycling through
 -- every move: carrying crates home, the sledgehammer on the blue wall, a C4
 -- thrown and set off, slide slaps and slide-jump slaps on the rival, the
@@ -1038,8 +1038,8 @@ if mode == "soak" then
   local function walkTo(p, fast)
     local here = player.position()
     -- a new path when the goal moved, at most twice a second (chasing the rival asked for one every tick)
-    if not pathTo or (flatDist(pathTo, p) > 0.5 and kke.time() - pathAt > 0.5) then
-      path, pathTo, corner, pathAt = nav and nav.path and nav.path(here, p) or nil, p, 1, kke.time()
+    if not pathTo or (flatDist(pathTo, p) > 0.5 and khy.time() - pathAt > 0.5) then
+      path, pathTo, corner, pathAt = nav and nav.path and nav.path(here, p) or nil, p, 1, khy.time()
     end
     local target = p
     if path and path[corner] then
@@ -1177,12 +1177,12 @@ if mode == "soak" then
     return now - c.at > 6
   end)
 
-  local t0, idx, ctx, started = kke.time(), 0, {}, 0
+  local t0, idx, ctx, started = khy.time(), 0, {}, 0
   local nextLog, lastPos, lastMove = 0, nil, 0
   local rivalLast, rivalMove = nil, 0
   local counts, stuck, overAt, finished, doorOpen = {}, 0, nil, false, false
   hook.Add("Tick", "cb.proof.soak", function()
-    local now = kke.time() - t0
+    local now = khy.time() - t0
     if now < 8 then return end
     if not doorOpen and shared.cb.door then doorOpen = true; shared.cb.door.set("red", true) end -- out through our own gate
     if shared.cb.over then
@@ -1232,19 +1232,19 @@ if mode == "soak" then
   print("zz_proof.lua: soak (bot player 1 against the rival)")
   return
 end
---   KKE_OPTION_PROOF=slapfeel  you (player 1) on the open field take three slaps from 1.2 m in front, as the
+--   KHY_OPTION_PROOF=slapfeel  you (player 1) on the open field take three slaps from 1.2 m in front, as the
 --                              rival's would be: a tap shove (push 3), a half charge (push 7) and a sweet-spot
 --                              slap (push 11). Every frame for 2.5 s after each: how far the feet moved, the
 --                              ragdoll's state, its tilt and rise (the per-frame numbers of the slap's feel).
 if mode == "slapfeel" then
-  local t0 = kke.time()
+  local t0 = khy.time()
   local plan = { { t = 11, push = 3, note = "a tap shove" }, { t = 15, push = 7, note = "a half-charged slap" },
     { t = 19, push = 11, sweet = true, note = "a sweet-spot slap" } }
   local i, watch = 1, nil
   local frame = 0
   hook.Add("Tick", "cb.proof.slapfeel", function()
     frame = frame + 1
-    local now = kke.time() - t0
+    local now = khy.time() - t0
     if now >= 8 and not watch and i == 1 and not plan.placed then
       plan.placed = true
       player.teleport(Vec(-6, 0, 12), Vec(1, 0, 0))
@@ -1277,7 +1277,7 @@ if mode == "slapfeel" then
       end
       print(string.format("slapfeel f %d t %.3f moved %.2f body %.2f pelvis %s up %.2f %s tilt %.0f rise %.2f speed %.2f %s", frame - watch.frame, now - watch.at, d,
         fd, pel and string.format("%.2f/%.2f", Vec(pel.x - watch.start.x, 0, pel.z - watch.start.z):length(), pel.y - watch.start.y) or "-",
-        p.y - watch.start.y, info and info.state or "-", info and info.tilt or 0, info and info.rise or 1, kke.timeScale and kke.timeScale() or 1,
+        p.y - watch.start.y, info and info.state or "-", info and info.tilt or 0, info and info.rise or 1, khy.timeScale and khy.timeScale() or 1,
         (shared.cb.isDown and shared.cb.isDown("p1")) and "down" or (shared.cb.isStaggered and shared.cb.isStaggered("p1")) and "staggered" or "free"))
       if now - watch.at >= 2.5 then
         print(string.format("proof slapfeel: %s: feet moved at most %.2f m; pelvis at most %.2f m out, %.2f m high", watch.note, watch.far,
@@ -1290,9 +1290,9 @@ if mode == "slapfeel" then
   return
 end
 if mode == "knockout" then
-  local t0, done, moved = kke.time(), false, false
+  local t0, done, moved = khy.time(), false, false
   hook.Add("Tick", "cb.proof.knockout", function()
-    local now = kke.time() - t0
+    local now = khy.time() - t0
     if not moved and now >= 8 then
       moved = true -- out on the open field between the bases, so it falls on grass
       player.teleport(Vec(-6, 0, 12), Vec(1, 0, 0))
@@ -1337,11 +1337,11 @@ if mode == "climb" then
     { t = 29, go = at(ALONG + 2, 0, 4.6), dir = side, nojump = true, still = true, note = "stood on the wall's top, in the wire" },
     { t = 33, stop = true },
   }
-  -- KKE_OPTION_FROM=22: start the plan that many seconds in (skip the first tries)
-  local from = tonumber(kke.option and kke.option("from") or "") or 0
-  local start, step, nextJump, nextLog = kke.time() - from, 0, 0, 0
+  -- KHY_OPTION_FROM=22: start the plan that many seconds in (skip the first tries)
+  local from = tonumber(khy.option and khy.option("from") or "") or 0
+  local start, step, nextJump, nextLog = khy.time() - from, 0, 0, 0
   hook.Add("Tick", "cb.proof.wire", function()
-    local now = kke.time() - start
+    local now = khy.time() - start
     local nxt = plan[step + 1]
     if nxt and now >= nxt.t then
       step = step + 1
@@ -1351,18 +1351,18 @@ if mode == "climb" then
       else
         player.teleport(nxt.go, nxt.dir)
         print("proof wire: " .. nxt.note)
-        nextJump = kke.time() + 1.6
+        nextJump = khy.time() + 1.6
       end
     end
     local cur = plan[step]
     if not cur or cur.stop then return end
     player.steer(not cur.still and cur.dir or nil)
-    if not cur.nojump and kke.time() >= nextJump then
+    if not cur.nojump and khy.time() >= nextJump then
       player.jump()
-      nextJump = kke.time() + 0.9
+      nextJump = khy.time() + 0.9
     end
-    if kke.time() >= nextLog then
-      nextLog = kke.time() + 0.5
+    if khy.time() >= nextLog then
+      nextLog = khy.time() + 0.5
       local p = player.position()
       print(string.format("proof wire: t %.1f feet %.2f %.2f %.2f grip %s health %s", now, p.x, p.y, p.z,
         tostring(player.grip()), tostring(shared.cb.health and shared.cb.health("p1"))))
@@ -1371,8 +1371,8 @@ if mode == "climb" then
   print("zz_proof.lua: climb proof (three tries at the red wall, then on its top)")
   return
 end
---   KKE_OPTION_PROOF=online  two copies of the game, one KKE_NET=host and one
---                            KKE_NET=join:127.0.0.1 (online.lua): both log once a
+--   KHY_OPTION_PROOF=online  two copies of the game, one KHY_NET=host and one
+--                            KHY_NET=join:127.0.0.1 (online.lua): both log once a
 --                            second who they see and how much of each base's
 --                            wall stands. 4 s after joining the joiner sets off a
 --                            C4 on the red wall (the host must break it, both
@@ -1409,8 +1409,8 @@ if mode == "online" and cbnet then
   hook.Add("Think", "cb.proof.online", function()
     local r, on = cbnet.state()
     if not on or #cbnet.remotes() == 0 then return end
-    joinedAt = joinedAt or kke.time()
-    local t = kke.time() - joinedAt
+    joinedAt = joinedAt or khy.time()
+    local t = khy.time() - joinedAt
     if r == "host" then
       -- the host walks 2 m (the joiner's log sees its body follow), then blows the blue house down
       if t > 10 and not did.walk then
@@ -1448,7 +1448,7 @@ end
 if mode ~= "chase" then return end
 local rival = shared.cb and shared.cb.rival
 if not rival then
-  print("zz_proof.lua: no rival to follow (KKE_OPTION_RIVAL=0?)")
+  print("zz_proof.lua: no rival to follow (KHY_OPTION_RIVAL=0?)")
   return
 end
 
@@ -1490,8 +1490,8 @@ hook.Add("Tick", "cb.proof", function(dt)
   local eye = head + dir * dist
   local look = r.pos + heading * AHEAD + Vec(0, 1.0, 0)
   camera.hold(eye, look, { blend = 0 })
-  if kke.time() >= nextLog then
-    nextLog = kke.time() + 5
+  if khy.time() >= nextLog then
+    nextLog = khy.time() + 5
     print(string.format("proof: rival %s at %.1f %.1f, facing %.2f %.2f%s", r.state, r.pos.x, r.pos.z,
       r.facing.x, r.facing.z, r.carrying and ", carrying a crate" or ""))
   end

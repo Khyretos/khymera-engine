@@ -1,11 +1,11 @@
-#include "kke/AnimeRenderer.h"
+#include "khy/AnimeRenderer.h"
 
-#include "kke/Application.h"
-#include "kke/Log.h"
-#include "kke/Mesh.h"
-#include "kke/ShadowMap.h"
-#include "kke/Texture.h"
-#include "kke/rhi/Device.h"
+#include "khy/Application.h"
+#include "khy/Log.h"
+#include "khy/Mesh.h"
+#include "khy/ShadowMap.h"
+#include "khy/Texture.h"
+#include "khy/rhi/Device.h"
 
 #include <algorithm>
 #include <cctype>
@@ -17,7 +17,7 @@
 #include <tuple>
 #include <unordered_map>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -308,4 +308,4 @@ void AnimeRenderer::drawShadow(const ShadowRenderContext& ctx) {
     }
 }
 
-} // namespace kke
+} // namespace khy

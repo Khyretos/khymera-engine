@@ -2,11 +2,11 @@ table: gen
 module: ScriptGen
 tip: World generators - one call makes a dungeon, a WFC level or (in the crowd demo's tools) a town.
 doc: |
-  World generators (kke/Gen.h, docs/WORLD_GENERATORS.md): every generator has a parameter schema
+  World generators (khy/Gen.h, docs/WORLD_GENERATORS.md): every generator has a parameter schema
   (gen.params), runs in stages and returns one layout: a grid map, a graph of rooms and links,
   markers (spawn, torches, doors, chests, enemies), kit pieces to place and wall colliders. The same
   generator, parameters and seed always give the same layout (its fingerprint), on every platform.
-  The same generators run from the command line: ./kke gen dungeon --seed 42. gen.run works here and
+  The same generators run from the command line: ./khy gen dungeon --seed 42. gen.run works here and
   now (a dungeon takes about a millisecond); gen.start runs it on a worker thread so a frame never
   waits. Cells and nodes are numbered from 1 like Lua tables.
 page: docs/WORLD_GENERATORS.md
@@ -20,7 +20,7 @@ functions:
     for _, g in ipairs(gen.list()) do print(g.name, g.title) end
 - name: params
   tip: A generator's parameters - name, type, default, range - for a menu or the editor.
-  doc: The same schema the command line's ./kke gen help NAME prints. seed comes first.
+  doc: The same schema the command line's ./khy gen help NAME prints. seed comes first.
   params: [{name: name, type: string, doc: "The generator, e.g. \"dungeon\""}]
   returns: [{name: params, type: table, doc: "{{name, type = int|float|bool|text|choice, tip, default, min, max, choices}, ...}"}]
   errors: ["no generator of that name (the message names the closest)"]
@@ -30,7 +30,7 @@ functions:
     Parameters not given take their defaults; a name the generator doesn't have, a value outside
     its range or a choice it doesn't offer is an error that says what is allowed. stopAfter = "rooms"
     stops after that stage (watch it build). The result keeps how to make it again: command (for
-    ./kke gen) and lua.
+    ./khy gen) and lua.
   params:
   - {name: name, type: string, doc: "The generator: dungeon, wfc, ..."}
   - {name: params, type: table, optional: true, doc: "{seed = 42, rooms = 12, ...}, plus stopAfter = stage name"}
@@ -70,12 +70,12 @@ functions:
   params: [{name: job, type: integer, doc: "From gen.start"}]
   returns: []
 - name: command
-  tip: The ./kke gen command that makes this world again.
+  tip: The ./khy gen command that makes this world again.
   doc: Only the parameters that differ from their defaults, and always the seed (the editor's Copy as command).
   params:
   - {name: name, type: string, doc: "The generator"}
   - {name: params, type: table, optional: true, doc: "As gen.run"}
-  returns: [{name: command, type: string, doc: "e.g. ./kke gen dungeon --seed 42 --rooms 12"}]
+  returns: [{name: command, type: string, doc: "e.g. ./khy gen dungeon --seed 42 --rooms 12"}]
   errors: ["as gen.run"]
 - name: place
   tip: Puts a layout's kit pieces in the scene; each remembers what made it.

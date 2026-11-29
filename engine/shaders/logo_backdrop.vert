@@ -1,6 +1,6 @@
 #version 450
 
-// Fullscreen triangle for the intro's backdrop, its fade and the load bar (kke::LogoIntro).
+// Fullscreen triangle for the intro's backdrop, its fade and the load bar (khy::LogoIntro).
 layout(location = 0) out vec2 outUV;
 
 void main() {

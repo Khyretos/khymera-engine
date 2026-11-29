@@ -1,9 +1,9 @@
-// AV1 WebM video (kke/Video.h). tests/data/red-blue-1s.webm is 64x48, 10 frames at 10 fps, red on the left half and
+// AV1 WebM video (khy/Video.h). tests/data/red-blue-1s.webm is 64x48, 10 frames at 10 fps, red on the left half and
 // blue on the right, with a 440 Hz mono Opus sound track; made with ffmpeg (libaom-av1, libopus) from lavfi colours.
 
-#include "kke/AssetImport.h"
-#include "kke/Platform.h"
-#include "kke/Video.h"
+#include "khy/AssetImport.h"
+#include "khy/Platform.h"
+#include "khy/Video.h"
 
 #include <gtest/gtest.h>
 
@@ -14,12 +14,12 @@
 #include <system_error>
 #include <thread>
 
-using namespace kke;
+using namespace khy;
 
-#if KKE_TEST_VIDEO
+#if KHY_TEST_VIDEO
 
 namespace {
-const std::string kRedBlue = std::string(KKE_SOURCE_DIR) + "/tests/data/red-blue-1s.webm";
+const std::string kRedBlue = std::string(KHY_SOURCE_DIR) + "/tests/data/red-blue-1s.webm";
 
 // The colour at (x, y) of a frame.
 struct Rgb {
@@ -81,7 +81,7 @@ TEST(Video, SeekingShowsThePictureAtThatTime) {
 TEST(Video, ItsOpusSoundTrackIsReadAt48kHz) {
     auto p = video::Player::open(kRedBlue);
     ASSERT_TRUE(p);
-#if KKE_TEST_OPUS_FILES
+#if KHY_TEST_OPUS_FILES
     ASSERT_TRUE(p->info().hasSound);
     EXPECT_EQ(p->info().soundChannels, 1);
     const std::vector<float> pcm = p->sound();
@@ -101,7 +101,7 @@ TEST(Video, AFileThatIsNotAv1WebmSaysWhy) {
     std::string err;
     EXPECT_FALSE(video::Player::openMemory({'h', 'e', 'l', 'l', 'o'}, &err));
     EXPECT_FALSE(err.empty());
-    EXPECT_FALSE(video::Player::open(std::string(KKE_SOURCE_DIR) + "/tests/data/no-such-video.webm", &err));
+    EXPECT_FALSE(video::Player::open(std::string(KHY_SOURCE_DIR) + "/tests/data/no-such-video.webm", &err));
     EXPECT_NE(err.find("can't open"), std::string::npos);
 }
 
@@ -112,7 +112,7 @@ TEST(Video, AVideoIsImportedAsItIsAndEncodedToAv1OnlyWhenAsked) {
     const std::string ffmpeg = video::ffmpegProgram();
     if (ffmpeg.empty()) GTEST_SKIP() << "no FFmpeg on this computer";
     namespace fs = std::filesystem;
-    const fs::path dir = fs::temp_directory_path() / ("kke-video-import-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    const fs::path dir = fs::temp_directory_path() / ("khy-video-import-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     const fs::path game = dir / "game", mp4 = dir / "clip.mkv";
     fs::create_directories(game);
     platform::ProcessSpec spec;
@@ -178,13 +178,13 @@ TEST(Video, AVideoIsImportedAsItIsAndEncodedToAv1OnlyWhenAsked) {
     fs::remove_all(dir, ec);
 }
 
-#if KKE_TEST_VIDEO_RECORDING
+#if KHY_TEST_VIDEO_RECORDING
 // Kees's support matrix, video 3: recording AV1 WebM. A second of a red square moving right over blue at 30 fps, with
 // a 440 Hz tone, recorded and played back by the engine itself.
 TEST(Video, ARecordingPlaysBackWithItsPicturesSoundAndTimes) {
     namespace fs = std::filesystem;
     ASSERT_TRUE(video::recordingAvailable());
-    const fs::path file = fs::temp_directory_path() / ("kke-record-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".webm");
+    const fs::path file = fs::temp_directory_path() / ("khy-record-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".webm");
     std::string err;
     video::RecordOptions o;
     o.fps = 30;
@@ -243,7 +243,7 @@ TEST(Video, ARecordingPlaysBackWithItsPicturesSoundAndTimes) {
 
 TEST(Video, ARecordingRefusesATinyPicture) {
     std::string err;
-    EXPECT_FALSE(video::Recorder::start(std::filesystem::temp_directory_path() / "kke-tiny.webm", 32, 32, {}, &err));
+    EXPECT_FALSE(video::Recorder::start(std::filesystem::temp_directory_path() / "khy-tiny.webm", 32, 32, {}, &err));
     EXPECT_NE(err.find("64"), std::string::npos) << err;
 }
 #endif

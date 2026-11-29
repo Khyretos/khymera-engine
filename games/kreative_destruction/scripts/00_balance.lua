@@ -31,7 +31,7 @@ B.tools = {
     pullsNails = "claw", -- alt fire: the claw on a nail (nails.lua, B.nails)
     low = true, restTilt = 110, -- at rest: the arm hanging, the head forward and down (Kees G124); the swing is the clip's, unchanged
     holster = { slot = "hip", swing = true, spring = 22, damping = 2.5, maxAngle = 40, out = 0.09, tiltOut = 10 },
-    -- The charged swing (Kees 2026-11-28, kke/ChargedStrike.h): hold fire to wind up further, let go to strike. force,
+    -- The charged swing (Kees 2026-11-28, khy/ChargedStrike.h): hold fire to wind up further, let go to strike. force,
     -- radius: shares of push and radius above; damage (force, x sweet_bonus in the sweet spot) of impulse. ESTIMATES by feel.
     charge = { max_s = 0.9, wind_back = 1, sweet = { 0.8, 1 }, sweet_over_s = 0.25, sweet_bonus = 1.5,
                force = { 0.6, 1.4 }, radius = { 0.8, 1.25 }, tap_s = 0.12 }, -- carrying, it hangs in the toolbelt on the right hip and swings like keys (Kees 2026-11-28); no holster: on the back

@@ -25,7 +25,7 @@ The slab scene (`kSlab`, the eighth scene) was added after the bar's list was wr
 
 ## How to check it
 
-The build itself: remove the last name and the demo does not compile. On screen: `./kke demo destruction`, pick the slab scene, the bar says "Concrete slab".
+The build itself: remove the last name and the demo does not compile. On screen: `./khy demo destruction`, pick the slab scene, the bar says "Concrete slab".
 
 ## Lesson
 

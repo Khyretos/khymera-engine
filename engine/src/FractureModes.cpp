@@ -1,15 +1,15 @@
-// Credit: see kke/FractureModes.h (Sellán et al. 2023, "Breaking Good: Fracture Modes for Realtime Destruction";
+// Credit: see khy/FractureModes.h (Sellán et al. 2023, "Breaking Good: Fracture Modes for Realtime Destruction";
 // Brandt and Hildebrandt 2017, "Compressed vibration modes of elastic bodies"). Written anew, idea only.
-#include "kke/FractureModes.h"
+#include "khy/FractureModes.h"
 
-#include "kke/RigidFracture.h"
+#include "khy/RigidFracture.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <functional>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -306,4 +306,4 @@ std::vector<float> fractureModeJumps(const RigidFracture& f, const glm::vec3& po
     return jump;
 }
 
-} // namespace kke
+} // namespace khy

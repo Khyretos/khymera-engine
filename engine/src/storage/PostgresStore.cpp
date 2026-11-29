@@ -1,6 +1,6 @@
-#include "kke/storage/PostgresStore.h"
+#include "khy/storage/PostgresStore.h"
 
-#include "kke/storage/MemoryStore.h"
+#include "khy/storage/MemoryStore.h"
 
 #include <libpq-fe.h>
 
@@ -8,7 +8,7 @@
 #include <limits>
 #include <algorithm>
 
-namespace kke::storage {
+namespace khy::storage {
 
 struct PostgresStore::Result {
     PGresult* r = nullptr;
@@ -47,13 +47,13 @@ bool PostgresStore::open(const std::string& url, std::string* error) {
     }, this);
     // Made only when missing, so a second server on the same database
     // doesn't get a "relation already exists, skipping" notice each start.
-    std::unique_ptr<Result> exists = run("SELECT to_regclass('kke_kv') IS NOT NULL", {}, false);
+    std::unique_ptr<Result> exists = run("SELECT to_regclass('khy_kv') IS NOT NULL", {}, false);
     if (!exists) {
         if (error) *error = "postgres: " + lastError();
         close();
         return false;
     }
-    if (exists->value(0, 0) != "t" && !exec("CREATE TABLE IF NOT EXISTS kke_kv (collection TEXT NOT NULL, key BYTEA NOT NULL, value BYTEA NOT NULL, PRIMARY KEY (collection, key))")) {
+    if (exists->value(0, 0) != "t" && !exec("CREATE TABLE IF NOT EXISTS khy_kv (collection TEXT NOT NULL, key BYTEA NOT NULL, value BYTEA NOT NULL, PRIMARY KEY (collection, key))")) {
         if (error) *error = "postgres: " + lastError();
         close();
         return false;
@@ -99,7 +99,7 @@ std::unique_ptr<PostgresStore::Result> PostgresStore::run(const char* sql, const
 bool PostgresStore::put(const std::string& collection, const std::string& key, const std::string& value) {
     if (!check(collection, key, value.size())) return false;
     std::lock_guard<std::recursive_mutex> lock(m_mutex);
-    return run("INSERT INTO kke_kv (collection, key, value) VALUES (convert_from($1, 'UTF8'), $2, $3) "
+    return run("INSERT INTO khy_kv (collection, key, value) VALUES (convert_from($1, 'UTF8'), $2, $3) "
                "ON CONFLICT (collection, key) DO UPDATE SET value = excluded.value",
                { collection, key, value }) != nullptr;
 }
@@ -107,7 +107,7 @@ bool PostgresStore::put(const std::string& collection, const std::string& key, c
 std::optional<std::string> PostgresStore::get(const std::string& collection, const std::string& key) {
     if (!check(collection, key)) return std::nullopt;
     std::lock_guard<std::recursive_mutex> lock(m_mutex);
-    auto r = run("SELECT value FROM kke_kv WHERE collection = convert_from($1, 'UTF8') AND key = $2", { collection, key });
+    auto r = run("SELECT value FROM khy_kv WHERE collection = convert_from($1, 'UTF8') AND key = $2", { collection, key });
     if (!r || r->rows() == 0) return std::nullopt;
     return r->value(0, 0);
 }
@@ -115,7 +115,7 @@ std::optional<std::string> PostgresStore::get(const std::string& collection, con
 bool PostgresStore::erase(const std::string& collection, const std::string& key) {
     if (!check(collection, key)) return false;
     std::lock_guard<std::recursive_mutex> lock(m_mutex);
-    return run("DELETE FROM kke_kv WHERE collection = convert_from($1, 'UTF8') AND key = $2", { collection, key }) != nullptr;
+    return run("DELETE FROM khy_kv WHERE collection = convert_from($1, 'UTF8') AND key = $2", { collection, key }) != nullptr;
 }
 
 std::vector<Store::Item> PostgresStore::list(const std::string& collection, const std::string& prefix, size_t limit) {
@@ -127,7 +127,7 @@ std::vector<Store::Item> PostgresStore::list(const std::string& collection, cons
     setError({});
     std::lock_guard<std::recursive_mutex> lock(m_mutex);
     // bytea compares bytewise, like the other stores.
-    auto r = run("SELECT key, value FROM kke_kv WHERE collection = convert_from($1, 'UTF8') AND key >= $2 "
+    auto r = run("SELECT key, value FROM khy_kv WHERE collection = convert_from($1, 'UTF8') AND key >= $2 "
                  "AND substring(key from 1 for length($2)) = $2 ORDER BY key LIMIT convert_from($3, 'UTF8')::bigint",
                  { collection, prefix, std::to_string(std::min<size_t>(limit, 1000000)) });
     if (!r) return out;
@@ -141,9 +141,9 @@ std::optional<int64_t> PostgresStore::increment(const std::string& collection, c
     std::optional<int64_t> result;
     transaction([&] {
         // Make the row if it's new, then lock it: servers sharing a counter queue up here.
-        if (!run("INSERT INTO kke_kv (collection, key, value) VALUES (convert_from($1, 'UTF8'), $2, '\\x30'::bytea) ON CONFLICT DO NOTHING", { collection, key }))
+        if (!run("INSERT INTO khy_kv (collection, key, value) VALUES (convert_from($1, 'UTF8'), $2, '\\x30'::bytea) ON CONFLICT DO NOTHING", { collection, key }))
             return false;
-        auto r = run("SELECT value FROM kke_kv WHERE collection = convert_from($1, 'UTF8') AND key = $2 FOR UPDATE", { collection, key });
+        auto r = run("SELECT value FROM khy_kv WHERE collection = convert_from($1, 'UTF8') AND key = $2 FOR UPDATE", { collection, key });
         if (!r || r->rows() != 1) return false;
         const std::optional<int64_t> now = parseCounter(r->value(0, 0));
         if (!now) {
@@ -167,7 +167,7 @@ bool PostgresStore::transaction(const std::function<bool()>& fn) {
         setError("not connected");
         return false;
     }
-    const std::string name = "kke" + std::to_string(m_depth);
+    const std::string name = "khy" + std::to_string(m_depth);
     if (!exec(m_depth == 0 ? "BEGIN" : "SAVEPOINT " + name)) return false;
     ++m_depth;
     const std::string undo = m_depth == 1 ? "ROLLBACK" : "ROLLBACK TO SAVEPOINT " + name + "; RELEASE SAVEPOINT " + name;
@@ -187,4 +187,4 @@ bool PostgresStore::transaction(const std::function<bool()>& fn) {
     return false;
 }
 
-} // namespace kke::storage
+} // namespace khy::storage

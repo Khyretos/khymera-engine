@@ -1,14 +1,14 @@
-// The node graph (Intermediate play-to-make, kke/NodeGraph.h): the library
+// The node graph (Intermediate play-to-make, khy/NodeGraph.h): the library
 // comes from the documented Lua bindings, graphs compile to Lua that runs
 // in the same ScriptVM as scripts, and errors map back to nodes.
 
-#include "kke/NodeGraph.h"
-#include "kke/PlayBlocks.h"
-#include "kke/PlayScript.h"
-#include "kke/SceneFile.h"
-#if KKE_ENABLE_LUA
-#include "kke/ScriptVM.h"
-#include "kke/ai/AiScript.h"
+#include "khy/NodeGraph.h"
+#include "khy/PlayBlocks.h"
+#include "khy/PlayScript.h"
+#include "khy/SceneFile.h"
+#if KHY_ENABLE_LUA
+#include "khy/ScriptVM.h"
+#include "khy/ai/AiScript.h"
 
 #include "FakePlayWorld.h"
 
@@ -22,7 +22,7 @@
 #include <map>
 #include <stdexcept>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 
@@ -212,7 +212,7 @@ TEST(NodeGraph, CirclesAreCaught) {
     EXPECT_FALSE(compileGraph(v, lib, opts("values")).ok());
 }
 
-#if KKE_ENABLE_LUA
+#if KHY_ENABLE_LUA
 
 namespace {
 
@@ -454,7 +454,7 @@ TEST(NodeGraphLua, RuntimeErrorsPointAtTheirNode) {
 
 #endif
 
-#if KKE_ENABLE_LUA
+#if KHY_ENABLE_LUA
 TEST(NodeGraphLua, TraceLightsUpWhatRanWithoutMovingLines) {
     ScriptVM vm;
     FakeWorld world;

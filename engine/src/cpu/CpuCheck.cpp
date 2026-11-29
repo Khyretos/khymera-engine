@@ -1,11 +1,11 @@
-// The start-up CPU check (kke/CpuCheck.h, task 107).
+// The start-up CPU check (khy/CpuCheck.h, task 107).
 //
 // BUILT FOR BASELINE x86-64 (SSE2 only) AND WITHOUT LTO (engine/CMakeLists.txt,
-// kke_cpu_check), so it runs on any 64-bit x86 CPU. Keep it that way:
+// khy_cpu_check), so it runs on any 64-bit x86 CPU. Keep it that way:
 //  - Call nothing of the engine from the start-up path, only the C library
 //    and the operating system.
 //  - No C++ templates or inline functions there either (std::string, the
-//    inline helpers in kke/CpuCheck.h): the linker keeps ONE copy of each for
+//    inline helpers in khy/CpuCheck.h): the linker keeps ONE copy of each for
 //    the whole program, and that copy can come from a file built for AVX2.
 //    Found on an emulated Westmere: RmlUi's start-up code ran the program's
 //    AVX copy of an inline Vector2 constructor. So the start-up path below is
@@ -24,19 +24,19 @@
 // Function Attributes", constructor (priority). MSVC: "CRT initialization",
 // the .CRT$XCA..XCZ sections; C++ static constructors go in XCU, so XCB runs
 // before them.
-#include "kke/CpuCheck.h"
+#include "khy/CpuCheck.h"
 
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 
 #if defined(__x86_64__) || defined(__i386__) || defined(_M_X64) || defined(_M_IX86)
-#define KKE_CPU_CHECK_X86 1
+#define KHY_CPU_CHECK_X86 1
 #else
-#define KKE_CPU_CHECK_X86 0
+#define KHY_CPU_CHECK_X86 0
 #endif
 
-#if KKE_CPU_CHECK_X86
+#if KHY_CPU_CHECK_X86
 #if defined(_MSC_VER)
 #include <intrin.h>
 #else
@@ -53,10 +53,10 @@
 #include <spawn.h>
 #include <sys/wait.h>
 #include <unistd.h>
-#define KKE_CPU_CHECK_POSIX_WINDOW 1
+#define KHY_CPU_CHECK_POSIX_WINDOW 1
 #endif
 
-extern "C" const uint32_t kke_cpu_built_features; // CpuBuiltFeatures.cpp
+extern "C" const uint32_t khy_cpu_built_features; // CpuBuiltFeatures.cpp
 #if !defined(_WIN32)
 extern "C" char** environ; // POSIX; macOS's <unistd.h> does not declare it
 #endif
@@ -73,9 +73,9 @@ struct FeatureName {
     const char* name;
 };
 constexpr FeatureName kNames[] = {
-    {kke::cpu::SSE4_1, "SSE4.1"}, {kke::cpu::SSE4_2, "SSE4.2"}, {kke::cpu::POPCNT, "POPCNT"}, {kke::cpu::AVX, "AVX"},
-    {kke::cpu::AVX2, "AVX2"},     {kke::cpu::FMA, "FMA"},       {kke::cpu::F16C, "F16C"},     {kke::cpu::LZCNT, "LZCNT"},
-    {kke::cpu::BMI1, "BMI1"},     {kke::cpu::BMI2, "BMI2"},     {kke::cpu::MOVBE, "MOVBE"},   {kke::cpu::AVX512F, "AVX-512"},
+    {khy::cpu::SSE4_1, "SSE4.1"}, {khy::cpu::SSE4_2, "SSE4.2"}, {khy::cpu::POPCNT, "POPCNT"}, {khy::cpu::AVX, "AVX"},
+    {khy::cpu::AVX2, "AVX2"},     {khy::cpu::FMA, "FMA"},       {khy::cpu::F16C, "F16C"},     {khy::cpu::LZCNT, "LZCNT"},
+    {khy::cpu::BMI1, "BMI1"},     {khy::cpu::BMI2, "BMI2"},     {khy::cpu::MOVBE, "MOVBE"},   {khy::cpu::AVX512F, "AVX-512"},
 };
 
 // Appends `s` to the zero-ended `buf` of `size` bytes, cutting it short when full.
@@ -99,7 +99,7 @@ void namesC(uint32_t features, char* buf, size_t size) {
 void messageC(uint32_t missing, char* buf, size_t size) {
     buf[0] = '\0';
     if (missing == 0) return;
-    if (missing & kke::cpu::AVX2)
+    if (missing & khy::cpu::AVX2)
         append(buf, size,
                "This build of Khymera Engine needs a CPU with AVX2, and this CPU does not have it.\n"
                "(Most PCs from 2013 to 2015 on have AVX2.)\n");
@@ -119,7 +119,7 @@ void messageC(uint32_t missing, char* buf, size_t size) {
     append(buf, size, "\n");
 }
 
-#if KKE_CPU_CHECK_X86
+#if KHY_CPU_CHECK_X86
 struct Regs {
     unsigned a, b, c, d;
 };
@@ -153,7 +153,7 @@ unsigned long long xcr0() {
 // The environment the start-up path reads. NOT std::getenv: from
 // .preinit_array the C library's own `environ` is still null (glibc sets it in
 // its own start-up code, which runs after the preinit array), so getenv()
-// finds nothing there: KKE_PRETEND_OLD_CPU, DISPLAY and WAYLAND_DISPLAY all
+// finds nothing there: KHY_PRETEND_OLD_CPU, DISPLAY and WAYLAND_DISPLAY all
 // looked unset, and the window and the pretend switch never worked (task
 // 107c, found on soucouyant). The loader hands the environment to every
 // preinit function as its third argument; startupCheck() keeps it here.
@@ -177,19 +177,19 @@ const char* envValue(char** env, const char* name) {
 }
 
 [[maybe_unused]] bool pretendOldCpu() {
-    const char* v = envValue(startupEnv(), "KKE_PRETEND_OLD_CPU");
+    const char* v = envValue(startupEnv(), "KHY_PRETEND_OLD_CPU");
     return v && v[0] != '\0' && !(v[0] == '0' && v[1] == '\0');
 }
 
 uint32_t cpuFeaturesC() {
-#if KKE_CPU_CHECK_X86
+#if KHY_CPU_CHECK_X86
     uint32_t f = 0;
     const unsigned maxLeaf = cpuid(0, 0).a;
     const Regs l1 = cpuid(1, 0);
-    if (l1.c & (1u << 19)) f |= kke::cpu::SSE4_1;
-    if (l1.c & (1u << 20)) f |= kke::cpu::SSE4_2;
-    if (l1.c & (1u << 22)) f |= kke::cpu::MOVBE;
-    if (l1.c & (1u << 23)) f |= kke::cpu::POPCNT;
+    if (l1.c & (1u << 19)) f |= khy::cpu::SSE4_1;
+    if (l1.c & (1u << 20)) f |= khy::cpu::SSE4_2;
+    if (l1.c & (1u << 22)) f |= khy::cpu::MOVBE;
+    if (l1.c & (1u << 23)) f |= khy::cpu::POPCNT;
     // The AVX family needs the OS to save the YMM (and ZMM) registers on a
     // task switch: OSXSAVE set and the matching XCR0 bits on.
     const bool osxsave = (l1.c & (1u << 27)) != 0;
@@ -197,18 +197,18 @@ uint32_t cpuFeaturesC() {
     const bool ymm = (xcr & 0x6) == 0x6;
     const bool zmm = (xcr & 0xE6) == 0xE6;
     if (ymm) {
-        if (l1.c & (1u << 28)) f |= kke::cpu::AVX;
-        if (l1.c & (1u << 12)) f |= kke::cpu::FMA;
-        if (l1.c & (1u << 29)) f |= kke::cpu::F16C;
+        if (l1.c & (1u << 28)) f |= khy::cpu::AVX;
+        if (l1.c & (1u << 12)) f |= khy::cpu::FMA;
+        if (l1.c & (1u << 29)) f |= khy::cpu::F16C;
     }
     if (maxLeaf >= 7) {
         const Regs l7 = cpuid(7, 0);
-        if (l7.b & (1u << 3)) f |= kke::cpu::BMI1;
-        if (l7.b & (1u << 8)) f |= kke::cpu::BMI2;
-        if (ymm && (l7.b & (1u << 5))) f |= kke::cpu::AVX2;
-        if (zmm && (l7.b & (1u << 16))) f |= kke::cpu::AVX512F;
+        if (l7.b & (1u << 3)) f |= khy::cpu::BMI1;
+        if (l7.b & (1u << 8)) f |= khy::cpu::BMI2;
+        if (ymm && (l7.b & (1u << 5))) f |= khy::cpu::AVX2;
+        if (zmm && (l7.b & (1u << 16))) f |= khy::cpu::AVX512F;
     }
-    if (cpuid(0x80000000u, 0).a >= 0x80000001u && (cpuid(0x80000001u, 0).c & (1u << 5))) f |= kke::cpu::LZCNT;
+    if (cpuid(0x80000000u, 0).a >= 0x80000001u && (cpuid(0x80000001u, 0).c & (1u << 5))) f |= khy::cpu::LZCNT;
     if (pretendOldCpu()) f = 0;
     return f;
 #else
@@ -217,14 +217,14 @@ uint32_t cpuFeaturesC() {
 }
 
 uint32_t builtFeaturesC() {
-#if KKE_CPU_CHECK_X86
-    return kke_cpu_built_features;
+#if KHY_CPU_CHECK_X86
+    return khy_cpu_built_features;
 #else
     return 0;
 #endif
 }
 
-#if defined(KKE_CPU_CHECK_POSIX_WINDOW)
+#if defined(KHY_CPU_CHECK_POSIX_WINDOW)
 // Runs `argv` and waits; true when the dialog tool ran, whatever it
 // exited with. Task 107d: zenity exits 1 when the player closes the box with
 // the window's X or Esc (5 on a timeout), and the box was still on screen, so
@@ -270,7 +270,7 @@ void showWindow(const char* text) {
         if (auto box = reinterpret_cast<MessageBoxFn>(reinterpret_cast<void*>(GetProcAddress(user32, "MessageBoxA"))))
             box(nullptr, text, kTitle, MB_OK | MB_ICONERROR);
     }
-#elif defined(KKE_CPU_CHECK_POSIX_WINDOW)
+#elif defined(KHY_CPU_CHECK_POSIX_WINDOW)
     // Started from a desktop icon there is no terminal to read: show it with
     // the desktop's own dialog tool when there is one (GNOME/GTK, then KDE).
     if (isatty(STDERR_FILENO)) return;
@@ -299,7 +299,7 @@ void showWindow(const char* text) {
     if (window) showWindow(text);
     // _Exit: no static destructors or atexit handlers, nothing of the engine
     // runs.
-    std::_Exit(kke::cpu::kCpuCheckExitCode);
+    std::_Exit(khy::cpu::kCpuCheckExitCode);
 }
 
 [[maybe_unused]] void startupCheck(char** env) { // run before main() on x86 only
@@ -314,10 +314,10 @@ void showWindow(const char* text) {
 
 } // namespace
 
-// ---- The API for the tests and tools (kke/CpuCheck.h) -------------------
+// ---- The API for the tests and tools (khy/CpuCheck.h) -------------------
 // Not called at start-up, so these may use std::string.
 
-namespace kke::cpu {
+namespace khy::cpu {
 
 uint32_t builtFeatures() { return builtFeaturesC(); }
 uint32_t cpuFeatures() { return cpuFeaturesC(); }
@@ -336,24 +336,24 @@ std::string startupMessage(uint32_t missing) {
 
 void refuseToStart(uint32_t missing, bool window) { refuseC(missing, window); }
 
-} // namespace kke::cpu
+} // namespace khy::cpu
 
 // ---- Running first ----------------------------------------------------------
-#if KKE_CPU_CHECK_X86
+#if KHY_CPU_CHECK_X86
 #if defined(_MSC_VER)
 // .CRT$XCB runs before .CRT$XCU, where every C++ static constructor goes.
-static void kkeCpuCheckEntry() { startupCheck(nullptr); }
+static void khyCpuCheckEntry() { startupCheck(nullptr); }
 #pragma section(".CRT$XCB", read)
-extern "C" __declspec(allocate(".CRT$XCB")) void (*kke_cpu_check_hook)() = kkeCpuCheckEntry;
+extern "C" __declspec(allocate(".CRT$XCB")) void (*khy_cpu_check_hook)() = khyCpuCheckEntry;
 #elif defined(__linux__) && !defined(__ANDROID__)
 // Linked into executables only (engine/CMakeLists.txt): a shared library may
 // not have a .preinit_array.
-static void kkeCpuCheckEntry(int, char**, char** envp) { startupCheck(envp); }
-__attribute__((section(".preinit_array"), used)) static void (*const kkeCpuCheckHook)(int, char**, char**) = kkeCpuCheckEntry;
+static void khyCpuCheckEntry(int, char**, char** envp) { startupCheck(envp); }
+__attribute__((section(".preinit_array"), used)) static void (*const khyCpuCheckHook)(int, char**, char**) = khyCpuCheckEntry;
 #else
 // Windows (MinGW), macOS, the BSDs: before every constructor without a
 // priority (0-100 are the C++ runtime's). A Windows DLL keeps its own copy of
 // each inline function, so a DLL's start-up code can't run ours.
-__attribute__((constructor(101), used)) static void kkeCpuCheckEntry() { startupCheck(nullptr); }
+__attribute__((constructor(101), used)) static void khyCpuCheckEntry() { startupCheck(nullptr); }
 #endif
 #endif

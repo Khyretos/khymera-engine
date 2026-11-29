@@ -51,7 +51,7 @@ protected:
 3. Logging is async, so a test must wait (bounded) for `lastSeq()` to reach the expected value
    before it checks the store.
 
-**Verify.** `kke_tests --gtest_filter='EditorLog.*'` covers dedupe counts, `file:line` parsing,
+**Verify.** `khy_tests --gtest_filter='EditorLog.*'` covers dedupe counts, `file:line` parsing,
 ordering, and clear-keeps-output.
 
 From the thread lesson file editor/phase1/lesson.md.

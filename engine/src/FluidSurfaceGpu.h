@@ -4,8 +4,8 @@
 // the offscreen sphere pass (linear depth + colour), the clear water thickness pass, the depth blur and the two full screen
 // draws. FluidSurfaceRenderer keeps the settings, the editor watch and what each pass is given, and never names the graphics API.
 
-#include "kke/FluidSurface.h"
-#include "kke/rhi/CommandList.h"
+#include "khy/FluidSurface.h"
+#include "khy/rhi/CommandList.h"
 
 #include <glm/glm.hpp>
 
@@ -14,7 +14,7 @@
 #include <memory>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 // What the shaders read as push constants (shaders/fluid_blur.comp, fluid_composite.frag, fluid_water.frag).
 struct FluidBlurPush { glm::ivec2 dir; float projScale; float worldRadius; float depthFalloff; int32_t mode; };
@@ -41,4 +41,4 @@ struct FluidSurfaceRenderer::Gpu {
     virtual void water(rhi::CommandList& list, rhi::BindGroup lighting, const FluidWaterPush& push) = 0;
 };
 
-} // namespace kke
+} // namespace khy

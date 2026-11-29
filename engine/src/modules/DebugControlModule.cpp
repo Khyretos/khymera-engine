@@ -1,12 +1,12 @@
-#include "kke/modules/DebugControlModule.h"
-#include "kke/Application.h"
+#include "khy/modules/DebugControlModule.h"
+#include "khy/Application.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 #include "../ui/ToolPlacement.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 
@@ -97,4 +97,4 @@ void DebugControlModule::renderUi() {
     }
 }
 
-} // namespace kke
+} // namespace khy

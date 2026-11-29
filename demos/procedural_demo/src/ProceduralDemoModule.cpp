@@ -1,16 +1,16 @@
 #include "ProceduralDemoModule.h"
-#include "kke/Parse.h"
+#include "khy/Parse.h"
 
-#include "kke/Application.h"
-#include "kke/Log.h"
-#include "kke/SphereImpostors.h"
-#include "kke/DemoControls.h"
-#include "kke/modules/DemoControlsModule.h"
-#include "kke/modules/DemoPanelModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/OrbitCameraModule.h"
-#include "kke/modules/RigidBodyModule.h"
-#include "kke/modules/UiModule.h"
+#include "khy/Application.h"
+#include "khy/Log.h"
+#include "khy/SphereImpostors.h"
+#include "khy/DemoControls.h"
+#include "khy/modules/DemoControlsModule.h"
+#include "khy/modules/DemoPanelModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/OrbitCameraModule.h"
+#include "khy/modules/RigidBodyModule.h"
+#include "khy/modules/UiModule.h"
 
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -30,7 +30,7 @@ const glm::vec3 kUp(0.0f, 1.0f, 0.0f);
 
 float envFloat(const char* name, float fallback) {
     const char* v = std::getenv(name);
-    return v && *v ? static_cast<float>(kke::toDouble(v)) : fallback;
+    return v && *v ? static_cast<float>(khy::toDouble(v)) : fallback;
 }
 
 std::string envString(const char* name) {
@@ -46,22 +46,22 @@ float wrapDegrees(float d) {
 
 glm::vec3 positionOf(const glm::mat4& m) { return glm::vec3(m[3]); }
 
-kke::ModelBone bone(const std::string& name, int parent, const glm::vec3& offset) {
-    kke::ModelBone b;
+khy::ModelBone bone(const std::string& name, int parent, const glm::vec3& offset) {
+    khy::ModelBone b;
     b.name = name;
     b.parent = parent;
     b.localRest = glm::translate(glm::mat4(1.0f), offset);
     return b;
 }
 
-int addBone(kke::ModelData& m, const std::string& name, int parent, const glm::vec3& offset) {
+int addBone(khy::ModelData& m, const std::string& name, int parent, const glm::vec3& offset) {
     m.bones.push_back(bone(name, parent, offset));
     return static_cast<int>(m.bones.size()) - 1;
 }
 
 // ------------------------------------------------------------- mesh building
 
-void appendEllipsoid(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, const glm::mat4& m, const glm::vec3& color) {
+void appendEllipsoid(std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx, const glm::mat4& m, const glm::vec3& color) {
     constexpr int rings = 8, segments = 12;
     const glm::mat3 normalMatrix = glm::transpose(glm::inverse(glm::mat3(m)));
     const uint32_t base = static_cast<uint32_t>(v.size());
@@ -70,7 +70,7 @@ void appendEllipsoid(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, co
         for (int s = 0; s <= segments; ++s) {
             const float theta = glm::two_pi<float>() * float(s) / float(segments);
             const glm::vec3 p(std::sin(phi) * std::cos(theta), std::cos(phi), std::sin(phi) * std::sin(theta));
-            kke::Vertex vert{};
+            khy::Vertex vert{};
             vert.position = glm::vec3(m * glm::vec4(p, 1.0f));
             vert.normal = glm::normalize(normalMatrix * p);
             vert.color = color;
@@ -84,7 +84,7 @@ void appendEllipsoid(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, co
         }
 }
 
-void appendCapsule(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, const glm::vec3& a, const glm::vec3& b, float r,
+void appendCapsule(std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx, const glm::vec3& a, const glm::vec3& b, float r,
                    const glm::vec3& color) {
     const glm::vec3 d = b - a;
     const float len = glm::length(d);
@@ -97,7 +97,7 @@ void appendCapsule(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, cons
         for (int s = 0; s <= segments; ++s) {
             const float t = glm::two_pi<float>() * float(s) / float(segments);
             const glm::vec3 n = side * std::cos(t) + other * std::sin(t);
-            kke::Vertex vert{};
+            khy::Vertex vert{};
             vert.position = (end ? b : a) + n * r;
             vert.normal = n;
             vert.color = color;
@@ -110,7 +110,7 @@ void appendCapsule(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, cons
     for (const glm::vec3& c : { a, b }) appendEllipsoid(v, idx, glm::scale(glm::translate(glm::mat4(1.0f), c), glm::vec3(r)), color);
 }
 
-void appendBox(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, const glm::vec3& center, const glm::vec3& half, const glm::vec3& color) {
+void appendBox(std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx, const glm::vec3& center, const glm::vec3& half, const glm::vec3& color) {
     for (int axis = 0; axis < 3; ++axis)
         for (int sign : { -1, 1 }) {
             glm::vec3 n(0.0f);
@@ -120,7 +120,7 @@ void appendBox(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, const gl
             const uint32_t base = static_cast<uint32_t>(v.size());
             for (int k = 0; k < 4; ++k) {
                 const float su = (k == 1 || k == 2) ? 1.0f : -1.0f, sw = k >= 2 ? 1.0f : -1.0f;
-                kke::Vertex vert{};
+                khy::Vertex vert{};
                 vert.position = center + (n + u * su + w * sw) * half;
                 vert.normal = n;
                 vert.color = color;
@@ -163,10 +163,10 @@ void ProceduralDemoModule::shutdown() {
             }
 }
 
-std::vector<kke::ModuleDependency> ProceduralDemoModule::dependencies() const {
-    return { { std::type_index(typeid(kke::RigidBodyModule)), true, "the ground under the feet, and ragdolls with joint motors (Jolt)" },
-             { std::type_index(typeid(kke::OrbitCameraModule)), false, "the camera" },
-             { std::type_index(typeid(kke::UiModule)), false, "the tour's card" } };
+std::vector<khy::ModuleDependency> ProceduralDemoModule::dependencies() const {
+    return { { std::type_index(typeid(khy::RigidBodyModule)), true, "the ground under the feet, and ragdolls with joint motors (Jolt)" },
+             { std::type_index(typeid(khy::OrbitCameraModule)), false, "the camera" },
+             { std::type_index(typeid(khy::UiModule)), false, "the tour's card" } };
 }
 
 // ------------------------------------------------------------- ground
@@ -181,8 +181,8 @@ float ProceduralDemoModule::groundHeight(float x, float z) const {
 
 bool ProceduralDemoModule::ground(const glm::vec3& from, glm::vec3& hit, glm::vec3& normal) const {
     // Only the level: not a ragdoll lying on it.
-    const kke::RigidWorld::RayHit h = m_rigid->world().raycast(from, glm::vec3(0, -1, 0), 6.0f, [](kke::RigidWorld::BodyId, kke::RigidWorld::Motion m) {
-        return m == kke::RigidWorld::Motion::Static;
+    const khy::RigidWorld::RayHit h = m_rigid->world().raycast(from, glm::vec3(0, -1, 0), 6.0f, [](khy::RigidWorld::BodyId, khy::RigidWorld::Motion m) {
+        return m == khy::RigidWorld::Motion::Static;
     });
     if (!h.hit) return false;
     hit = h.point;
@@ -193,7 +193,7 @@ bool ProceduralDemoModule::ground(const glm::vec3& from, glm::vec3& hit, glm::ve
 void ProceduralDemoModule::buildGround() {
     constexpr float half = 24.0f, step = 0.4f;
     const int n = static_cast<int>(2.0f * half / step) + 1;
-    std::vector<kke::Vertex> v;
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     std::vector<glm::vec3> points;
     for (int j = 0; j < n; ++j)
@@ -203,7 +203,7 @@ void ProceduralDemoModule::buildGround() {
             const float e = 0.05f;
             const glm::vec3 normal = glm::normalize(glm::vec3(groundHeight(x - e, z) - groundHeight(x + e, z), 2.0f * e,
                                                               groundHeight(x, z - e) - groundHeight(x, z + e)));
-            kke::Vertex vert{};
+            khy::Vertex vert{};
             vert.position = glm::vec3(x, y, z);
             vert.normal = normal;
             const float t = 0.5f + 0.5f * std::sin(0.7f * x + 1.3f * z) * std::cos(1.1f * x - 0.4f * z);
@@ -216,24 +216,24 @@ void ProceduralDemoModule::buildGround() {
             const uint32_t a = uint32_t(j * n + i), b = a + 1, c = a + uint32_t(n), d = c + 1;
             idx.insert(idx.end(), { a, c, b, b, c, d });
         }
-    kke::RigidWorld& w = m_rigid->world();
-    kke::RigidWorld::BodyDesc terrain;
-    terrain.shape = kke::RigidWorld::Shape::Mesh;
-    terrain.motion = kke::RigidWorld::Motion::Static;
+    khy::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld::BodyDesc terrain;
+    terrain.shape = khy::RigidWorld::Shape::Mesh;
+    terrain.motion = khy::RigidWorld::Motion::Static;
     terrain.points = points;
     terrain.indices = idx;
     terrain.friction = 0.9f;
     w.add(terrain);
     for (const Step& s : steps()) {
         appendBox(v, idx, s.center, s.half, glm::vec3(0.62f, 0.58f, 0.52f));
-        kke::RigidWorld::BodyDesc box;
-        box.motion = kke::RigidWorld::Motion::Static;
+        khy::RigidWorld::BodyDesc box;
+        box.motion = khy::RigidWorld::Motion::Static;
         box.halfExtents = s.half;
         box.position = s.center;
         box.friction = 0.9f;
         w.add(box);
     }
-    m_groundMesh = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+    m_groundMesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
     m_groundMesh->upload(v, idx);
 }
 
@@ -244,15 +244,15 @@ ProceduralDemoModule::Creature ProceduralDemoModule::makeSpider(int legCount, co
     const bool spider = legCount == 8;
     c.kind = spider ? Kind::Spider : Kind::Beetle;
     c.name = name;
-    const std::vector<kke::LegDesc> legs = spider ? kke::makeLegs(8, 0.12f * size, 0.09f * size, 0.13f * size)
-                                                  : kke::makeLegs(6, 0.2f * size, 0.13f * size, 0.08f * size);
+    const std::vector<khy::LegDesc> legs = spider ? khy::makeLegs(8, 0.12f * size, 0.09f * size, 0.13f * size)
+                                                  : khy::makeLegs(6, 0.2f * size, 0.13f * size, 0.08f * size);
     const float hipHeight = legs[0].hip.y;
     const int root = addBone(c.rig, "Root", -1, glm::vec3(0.0f));
     c.body = addBone(c.rig, "Body", root, glm::vec3(0.0f, hipHeight, 0.0f));
     const int head = addBone(c.rig, "Head", c.body, glm::vec3(0.0f, 0.01f * size, (spider ? 0.1f : 0.16f) * size));
     for (size_t i = 0; i < legs.size(); ++i) {
-        const kke::LegDesc& l = legs[i];
-        const glm::vec3 knee = kke::kneePosition(l.hip, l.restFoot, l.upper, l.lower, kUp);
+        const khy::LegDesc& l = legs[i];
+        const glm::vec3 knee = khy::kneePosition(l.hip, l.restFoot, l.upper, l.lower, kUp);
         const std::string n = "Leg" + std::to_string(i);
         const int up = addBone(c.rig, n + "Up", c.body, l.hip - glm::vec3(0, hipHeight, 0));
         const int low = addBone(c.rig, n + "Low", up, knee - l.hip);
@@ -269,16 +269,16 @@ ProceduralDemoModule::Creature ProceduralDemoModule::makeSpider(int legCount, co
         c.parts.push_back({ c.body, -1, 0.0f, glm::vec3(0.09f, 0.05f, 0.17f) * size, glm::vec3(0.0f, 0.02f, -0.04f) * size, shell });
         c.parts.push_back({ head, -1, 0.0f, glm::vec3(0.05f, 0.035f, 0.045f) * size, glm::vec3(0.0f), dark });
     }
-    for (const kke::TwoBoneChain& l : c.legs) {
+    for (const khy::TwoBoneChain& l : c.legs) {
         c.parts.push_back({ l.upper, l.lower, 0.012f * size, glm::vec3(1.0f), glm::vec3(0.0f), dark });
         c.parts.push_back({ l.lower, l.end, 0.009f * size, glm::vec3(1.0f), glm::vec3(0.0f), dark });
     }
-    c.rest = kke::AnimationSet(c.rig).restPose();
-    c.gait = kke::ProceduralGait(kke::legsFromSkeleton(c.rig, c.legs));
-    kke::LookAt::Settings look;
+    c.rest = khy::AnimationSet(c.rig).restPose();
+    c.gait = khy::ProceduralGait(khy::legsFromSkeleton(c.rig, c.legs));
+    khy::LookAt::Settings look;
     look.maxYaw = 50.0f;
     look.maxPitch = 30.0f;
-    c.look = kke::LookAt({ { head, 1.0f } }, glm::vec3(0, 0, 1), look);
+    c.look = khy::LookAt({ { head, 1.0f } }, glm::vec3(0, 0, 1), look);
     c.cruise = spider ? 0.55f : 0.35f;
     c.maxTurn = spider ? 240.0f : 120.0f;
     return c;
@@ -288,7 +288,7 @@ ProceduralDemoModule::Creature ProceduralDemoModule::makeDog() const {
     Creature c;
     c.kind = Kind::Dog;
     c.name = "dog";
-    kke::ModelData& m = c.rig;
+    khy::ModelData& m = c.rig;
     // Quaternius farm-animal bone names, so buildQuadrupedRagdoll and
     // quadrupedLegChains find everything.
     const int root = addBone(m, "Root", -1, glm::vec3(0.0f));
@@ -311,8 +311,8 @@ ProceduralDemoModule::Creature ProceduralDemoModule::makeDog() const {
     int tail = hips;
     for (int i = 1; i <= 4; ++i) tail = addBone(m, "Tail" + std::to_string(i), tail, i == 1 ? glm::vec3(0, 0.04f, -0.06f) : glm::vec3(0, 0.03f, -0.08f));
     c.body = hips;
-    c.legs = kke::quadrupedLegChains(m);
-    c.tail = kke::findIkChain(m, "Tail1", "Tail4");
+    c.legs = khy::quadrupedLegChains(m);
+    c.tail = khy::findIkChain(m, "Tail1", "Tail4");
     const glm::vec3 coat(0.72f, 0.5f, 0.28f), dark(0.35f, 0.22f, 0.12f), paw(0.92f, 0.86f, 0.76f);
     c.parts.push_back({ hips, shoulders, 0.12f, glm::vec3(1.0f), glm::vec3(0.0f), coat });
     c.parts.push_back({ shoulders, head, 0.07f, glm::vec3(1.0f), glm::vec3(0.0f), coat });
@@ -320,16 +320,16 @@ ProceduralDemoModule::Creature ProceduralDemoModule::makeDog() const {
     c.parts.push_back({ head, -1, 0.0f, glm::vec3(0.045f, 0.04f, 0.075f), glm::vec3(0.0f, -0.025f, 0.1f), paw });
     c.parts.push_back({ head, -1, 0.0f, glm::vec3(0.02f), glm::vec3(0.0f, -0.01f, 0.175f), glm::vec3(0.05f) });
     for (float s : { 1.0f, -1.0f }) c.parts.push_back({ head, -1, 0.0f, glm::vec3(0.022f, 0.05f, 0.032f), glm::vec3(0.055f * s, 0.07f, -0.02f), dark });
-    for (const kke::TwoBoneChain& l : c.legs) {
+    for (const khy::TwoBoneChain& l : c.legs) {
         c.parts.push_back({ l.upper, l.lower, 0.045f, glm::vec3(1.0f), glm::vec3(0.0f), coat });
         c.parts.push_back({ l.lower, l.end, 0.03f, glm::vec3(1.0f), glm::vec3(0.0f), coat });
         c.parts.push_back({ l.end, -1, 0.0f, glm::vec3(0.035f, 0.025f, 0.045f), glm::vec3(0.0f, 0.0f, 0.015f), paw });
     }
     for (size_t i = 0; i + 1 < c.tail.bones.size(); ++i)
         c.parts.push_back({ c.tail.bones[i], c.tail.bones[i + 1], 0.028f - 0.004f * float(i), glm::vec3(1.0f), glm::vec3(0.0f), coat });
-    c.rest = kke::AnimationSet(m).restPose();
-    c.gait = kke::ProceduralGait(kke::legsFromSkeleton(m, c.legs));
-    c.look = kke::LookAt::quadruped(m);
+    c.rest = khy::AnimationSet(m).restPose();
+    c.gait = khy::ProceduralGait(khy::legsFromSkeleton(m, c.legs));
+    c.look = khy::LookAt::quadruped(m);
     c.cruise = 1.2f;
     c.maxTurn = 160.0f;
     c.canRagdoll = true;
@@ -341,7 +341,7 @@ ProceduralDemoModule::Creature ProceduralDemoModule::makePerson() const {
     Creature c;
     c.kind = Kind::Person;
     c.name = "person";
-    kke::ModelData& m = c.rig;
+    khy::ModelData& m = c.rig;
     // Synty / Unreal-style names: buildHumanoidRagdoll and LookAt::humanoid know them.
     const int root = addBone(m, "Root", -1, glm::vec3(0.0f));
     const int pelvis = addBone(m, "Pelvis", root, { 0, 0.97f, 0 });
@@ -376,9 +376,9 @@ ProceduralDemoModule::Creature ProceduralDemoModule::makePerson() const {
     c.parts.push_back({ head, -1, 0.0f, glm::vec3(0.095f, 0.115f, 0.105f), glm::vec3(0.0f, 0.08f, 0.01f), skin });
     c.parts.push_back({ head, -1, 0.0f, glm::vec3(0.1f, 0.06f, 0.11f), glm::vec3(0.0f, 0.15f, -0.01f), glm::vec3(0.25f, 0.16f, 0.08f) });
     c.body = pelvis;
-    c.rest = kke::AnimationSet(m).restPose();
-    c.gait = kke::ProceduralGait(kke::legsFromSkeleton(m, c.legs));
-    c.look = kke::LookAt::humanoid(m);
+    c.rest = khy::AnimationSet(m).restPose();
+    c.gait = khy::ProceduralGait(khy::legsFromSkeleton(m, c.legs));
+    c.look = khy::LookAt::humanoid(m);
     c.cruise = 1.3f;
     c.maxTurn = 200.0f;
     c.canRagdoll = true;
@@ -394,18 +394,18 @@ void ProceduralDemoModule::place(Creature& c, const glm::vec3& at, float yaw) {
     c.goal = c.position;
     const glm::mat4 body = glm::translate(glm::mat4(1.0f), c.position) * glm::mat4_cast(glm::angleAxis(glm::radians(yaw), kUp));
     c.gait.reset(body, [this](const glm::vec3& f, glm::vec3& h, glm::vec3& n) { return ground(f, h, n); });
-    c.world = kke::poseToModel(c.rig, c.rest);
+    c.world = khy::poseToModel(c.rig, c.rest);
     for (glm::mat4& w : c.world) w = body * w;
 }
 
 // ------------------------------------------------------------- module
 
-void ProceduralDemoModule::init(kke::Application& app) {
+void ProceduralDemoModule::init(khy::Application& app) {
     m_app = &app;
-    m_rigid = app.getModule<kke::RigidBodyModule>();
-    m_orbit = app.getModule<kke::OrbitCameraModule>();
+    m_rigid = app.getModule<khy::RigidBodyModule>();
+    m_orbit = app.getModule<khy::OrbitCameraModule>();
     buildGround();
-    m_creatureMesh = std::make_unique<kke::DynamicMeshRenderer>(app);
+    m_creatureMesh = std::make_unique<khy::DynamicMeshRenderer>(app);
     if (!app.glTier()) app.renderer().setClearColor(glm::vec3(0.62f, 0.76f, 0.9f)); // a clear sky
 
     m_creatures.push_back(makeSpider(8, "spider", 1.0f));
@@ -415,23 +415,23 @@ void ProceduralDemoModule::init(kke::Application& app) {
     const glm::vec3 starts[] = { { -1.5f, 0, 1.0f }, { -0.5f, 0, 1.8f }, { 0.5f, 0, -1.5f }, { 1.5f, 0, 0.5f } };
     for (size_t i = 0; i < m_creatures.size(); ++i) place(m_creatures[i], starts[i], 90.0f * float(i));
 
-    const std::string gait = envString("KKE_PROC_GAIT");
-    if (!gait.empty()) m_dogGait = kke::gaitFromName(gait);
+    const std::string gait = envString("KHY_PROC_GAIT");
+    if (!gait.empty()) m_dogGait = khy::gaitFromName(gait);
     for (int g = 0; g < 4; ++g)
         if (gaitOf(g) == m_dogGait) m_gaitIndex = g;
-    const std::string focus = envString("KKE_PROC_FOCUS");
+    const std::string focus = envString("KHY_PROC_FOCUS");
     for (size_t i = 0; i < m_creatures.size(); ++i)
         if (m_creatures[i].name == focus) m_focus = static_cast<int>(i);
-    m_quitAfter = envFloat("KKE_PROC_QUIT", -1.0f);
-    m_hitAt = envFloat("KKE_PROC_HIT", -1.0f);
-    m_hitSpeed = envFloat("KKE_PROC_HIT_SPEED", 3.0f);
-    m_trace = envFloat("KKE_PROC_TRACE", 0.0f) > 0.0f;
+    m_quitAfter = envFloat("KHY_PROC_QUIT", -1.0f);
+    m_hitAt = envFloat("KHY_PROC_HIT", -1.0f);
+    m_hitSpeed = envFloat("KHY_PROC_HIT_SPEED", 3.0f);
+    m_trace = envFloat("KHY_PROC_TRACE", 0.0f) > 0.0f;
     if (m_orbit) {
-        m_orbit->setControls(kke::OrbitCameraModule::Controls::Editor);
+        m_orbit->setControls(khy::OrbitCameraModule::Controls::Editor);
         m_orbit->setDistanceLimits(0.6f, 30.0f);
         m_orbit->setPitchLimits(-1.45f, -0.05f);
         float yaw = -35.0f, pitch = -25.0f, dist = 6.5f;
-        const std::string view = envString("KKE_PROC_VIEW");
+        const std::string view = envString("KHY_PROC_VIEW");
         if (!view.empty()) {
             std::stringstream s(view);
             char comma = 0;
@@ -442,7 +442,7 @@ void ProceduralDemoModule::init(kke::Application& app) {
     defineInput();
     buildPanel();
     buildTour();
-    kke::log::get(name())->info("{} creatures, no animation clips: click the ground to call them, click the dog or the person to hit",
+    khy::log::get(name())->info("{} creatures, no animation clips: click the ground to call them, click the dog or the person to hit",
                                 m_creatures.size());
 }
 
@@ -466,12 +466,12 @@ void ProceduralDemoModule::think(Creature& c, float dt) {
     float cruise = c.cruise;
     if (c.kind == Kind::Dog) {
         // Walk, trot, gallop, round and round (or what 1/2/3 asked for).
-        kke::Gait g = m_dogGait;
-        if (g == kke::Gait::Auto) {
+        khy::Gait g = m_dogGait;
+        if (g == khy::Gait::Auto) {
             const float t = std::fmod(c.time, 18.0f);
-            g = t < 6.0f ? kke::Gait::Walk : t < 12.0f ? kke::Gait::Trot : kke::Gait::Gallop;
+            g = t < 6.0f ? khy::Gait::Walk : t < 12.0f ? khy::Gait::Trot : khy::Gait::Gallop;
         }
-        cruise = g == kke::Gait::Walk ? 1.1f : g == kke::Gait::Trot ? 2.6f : 5.5f;
+        cruise = g == khy::Gait::Walk ? 1.1f : g == khy::Gait::Trot ? 2.6f : 5.5f;
         c.gait.settings().gait = m_dogGait;
     }
     if (c.flee > 0.0f) cruise *= 2.5f;
@@ -497,9 +497,9 @@ void ProceduralDemoModule::move(Creature& c, float dt) {
     if (ground(c.position + kUp * 1.5f, hit, normal)) c.position.y = hit.y;
 }
 
-kke::Pose ProceduralDemoModule::animatedPose(Creature& c, float dt, const glm::mat4& modelWorld) {
-    kke::Pose pose = c.rest;
-    kke::applyGait(c.rig, pose, c.legs, c.body, c.gait, modelWorld);
+khy::Pose ProceduralDemoModule::animatedPose(Creature& c, float dt, const glm::mat4& modelWorld) {
+    khy::Pose pose = c.rest;
+    khy::applyGait(c.rig, pose, c.legs, c.body, c.gait, modelWorld);
     if (c.armL >= 0 && c.armR >= 0) {
         // Arms swing against the legs, more the faster it goes.
         const float amount = glm::radians(30.0f) * std::min(1.0f, c.speed / 1.6f);
@@ -510,13 +510,13 @@ kke::Pose ProceduralDemoModule::animatedPose(Creature& c, float dt, const glm::m
     const glm::mat4 toModel = glm::inverse(modelWorld);
     if (c.tail.valid()) {
         // A wag, faster when the camera is close.
-        const std::vector<glm::mat4> w = kke::poseToModel(c.rig, pose);
+        const std::vector<glm::mat4> w = khy::poseToModel(c.rig, pose);
         const glm::vec3 rootPos = positionOf(w[static_cast<size_t>(c.tail.bones.front())]);
         const float near = glm::length(m_app->camera().position - c.position) < 4.0f ? 1.0f : 0.0f;
         const float wag = std::sin(c.time * (7.0f + 7.0f * near)) * (0.1f + 0.08f * near);
         const glm::vec3 target = rootPos + glm::vec3(wag, 0.12f, -0.2f);
         const glm::vec3 pole = rootPos + glm::vec3(0.0f, 0.4f, 0.0f);
-        kke::solveFabrik(c.rig, pose, c.tail, target, &pole);
+        khy::solveFabrik(c.rig, pose, c.tail, target, &pole);
     }
     const glm::vec3 eye = glm::vec3(toModel * glm::vec4(m_app->camera().position, 1.0f));
     const bool watching = glm::length(m_app->camera().position - c.position) < 7.0f;
@@ -528,8 +528,8 @@ void ProceduralDemoModule::animate(Creature& c, float dt) {
     const glm::mat4 body = glm::translate(glm::mat4(1.0f), c.position) * glm::mat4_cast(glm::angleAxis(glm::radians(c.yaw), kUp));
     const glm::vec3 forward(std::sin(glm::radians(c.yaw)), 0.0f, std::cos(glm::radians(c.yaw)));
     c.gait.update(body, forward * c.speed, c.turnRate, [this](const glm::vec3& f, glm::vec3& h, glm::vec3& n) { return ground(f, h, n); }, dt);
-    const kke::Pose pose = animatedPose(c, dt, body);
-    c.world = kke::poseToModel(c.rig, pose);
+    const khy::Pose pose = animatedPose(c, dt, body);
+    c.world = khy::poseToModel(c.rig, pose);
     for (glm::mat4& w : c.world) w = body * w;
 }
 
@@ -544,17 +544,17 @@ void ProceduralDemoModule::hit(Creature& c, const glm::vec3& point, const glm::v
     }
     if (!c.active.physical()) {
         std::string missing;
-        c.ragdoll = c.kind == Kind::Dog ? kke::buildQuadrupedRagdoll(c.rig, c.world, c.mass, &missing)
-                                        : kke::buildHumanoidRagdoll(c.rig, c.world, c.mass, &missing);
+        c.ragdoll = c.kind == Kind::Dog ? khy::buildQuadrupedRagdoll(c.rig, c.world, c.mass, &missing)
+                                        : khy::buildHumanoidRagdoll(c.rig, c.world, c.mass, &missing);
         if (c.ragdoll.bodies.empty()) {
-            kke::log::get(name())->warn("{}: no ragdoll (missing bone '{}')", c.name, missing);
+            khy::log::get(name())->warn("{}: no ragdoll (missing bone '{}')", c.name, missing);
             return;
         }
-        c.binding = kke::bindSkeletonToRagdoll(c.rig, c.world, c.ragdoll);
+        c.binding = khy::bindSkeletonToRagdoll(c.rig, c.world, c.ragdoll);
         const glm::vec3 forward(std::sin(glm::radians(c.yaw)), 0.0f, std::cos(glm::radians(c.yaw)));
         c.handle = m_rigid->createRagdoll(c.ragdoll, forward * c.speed);
         if (!c.handle) return;
-        c.active = kke::ActiveRagdoll(c.ragdoll);
+        c.active = khy::ActiveRagdoll(c.ragdoll);
         c.active.setTargets(c.binding, c.world);
         c.speed = 0.0f;
         c.turnRate = 0.0f;
@@ -571,7 +571,7 @@ void ProceduralDemoModule::hit(Creature& c, const glm::vec3& point, const glm::v
     m_rigid->pushRagdollBody(c.handle, nearest, push);
     const int pelvis = c.ragdoll.findBody("pelvis");
     if (pelvis >= 0 && pelvis != nearest) m_rigid->pushRagdollBody(c.handle, pelvis, push * 0.3f);
-    kke::log::get(name())->info("{} hit at {:.1f} m/s", c.name, glm::length(push));
+    khy::log::get(name())->info("{} hit at {:.1f} m/s", c.name, glm::length(push));
 }
 
 void ProceduralDemoModule::updatePhysical(Creature& c, float dt) {
@@ -579,14 +579,14 @@ void ProceduralDemoModule::updatePhysical(Creature& c, float dt) {
     std::vector<glm::mat4> bodies;
     if (!m_rigid->ragdollBodyTransforms(c.handle, bodies)) {
         c.handle = 0;
-        c.active = kke::ActiveRagdoll();
+        c.active = khy::ActiveRagdoll();
         return;
     }
     // Staggering, the muscles pull back toward where it stood; once down,
     // it gets up wherever it ended up.
     const int pelvis = std::max(0, c.ragdoll.findBody("pelvis"));
     const glm::vec3 p = positionOf(bodies[static_cast<size_t>(pelvis)]);
-    if (c.active.state() != kke::ActiveRagdoll::State::Active) {
+    if (c.active.state() != khy::ActiveRagdoll::State::Active) {
         const float k = 1.0f - std::exp(-6.0f * dt);
         c.position.x += (p.x - c.position.x) * k;
         c.position.z += (p.z - c.position.z) * k;
@@ -596,8 +596,8 @@ void ProceduralDemoModule::updatePhysical(Creature& c, float dt) {
     const glm::mat4 body = glm::translate(glm::mat4(1.0f), c.position) * glm::mat4_cast(glm::angleAxis(glm::radians(c.yaw), kUp));
     // What the muscles aim for: standing where the body is now.
     c.gait.reset(body, [this](const glm::vec3& f, glm::vec3& h, glm::vec3& n) { return ground(f, h, n); });
-    const kke::Pose pose = animatedPose(c, dt, body);
-    std::vector<glm::mat4> animWorld = kke::poseToModel(c.rig, pose);
+    const khy::Pose pose = animatedPose(c, dt, body);
+    std::vector<glm::mat4> animWorld = khy::poseToModel(c.rig, pose);
     for (glm::mat4& w : animWorld) w = body * w;
 
     c.active.setTargets(c.binding, animWorld);
@@ -607,17 +607,17 @@ void ProceduralDemoModule::updatePhysical(Creature& c, float dt) {
         const glm::vec3 now = positionOf(bodies[size_t(torso)]) - p, want = positionOf(t[size_t(torso)]) - positionOf(t[size_t(pelvis)]);
         float weakest = 1.0f;
         for (size_t j = 0; j < c.ragdoll.joints.size(); ++j) weakest = std::min(weakest, c.active.jointStrength(int(j)));
-        kke::log::get(name())->info("{}: balance {:.2f}, weakest joint {:.2f}, lean {:.0f} deg from the pose, pelvis {:.2f} m (wants {:.2f})", c.name,
+        khy::log::get(name())->info("{}: balance {:.2f}, weakest joint {:.2f}, lean {:.0f} deg from the pose, pelvis {:.2f} m (wants {:.2f})", c.name,
                                     c.active.balance(), weakest,
                                     glm::degrees(std::acos(glm::clamp(glm::dot(glm::normalize(now), glm::normalize(want)), -1.0f, 1.0f))), p.y,
                                     positionOf(t[size_t(pelvis)]).y);
     }
     c.active.update(dt, bodies);
     if (c.active.physical()) {
-        const kke::RagdollDrive drive = c.active.drive();
-        if (!m_rigid->driveRagdoll(c.handle, drive)) kke::log::get(name())->warn("{}: the physics refused the ragdoll drive", c.name);
-        const std::vector<glm::mat4> ragWorld = kke::poseFromRagdoll(c.rig, c.binding, bodies, glm::mat4(1.0f));
-        c.world = c.active.state() == kke::ActiveRagdoll::State::GettingUp ? kke::blendPoses(ragWorld, animWorld, c.active.getUpBlend())
+        const khy::RagdollDrive drive = c.active.drive();
+        if (!m_rigid->driveRagdoll(c.handle, drive)) khy::log::get(name())->warn("{}: the physics refused the ragdoll drive", c.name);
+        const std::vector<glm::mat4> ragWorld = khy::poseFromRagdoll(c.rig, c.binding, bodies, glm::mat4(1.0f));
+        c.world = c.active.state() == khy::ActiveRagdoll::State::GettingUp ? khy::blendPoses(ragWorld, animWorld, c.active.getUpBlend())
                                                                              : ragWorld;
     } else {
         m_rigid->destroyRagdoll(c.handle);
@@ -627,7 +627,7 @@ void ProceduralDemoModule::updatePhysical(Creature& c, float dt) {
     }
 }
 
-void ProceduralDemoModule::update(const kke::UpdateContext& ctx) {
+void ProceduralDemoModule::update(const khy::UpdateContext& ctx) {
     const float dt = std::min(ctx.dt, 1.0f / 20.0f);
     m_time += dt;
     updateTour(dt);
@@ -654,7 +654,7 @@ void ProceduralDemoModule::update(const kke::UpdateContext& ctx) {
     }
     if (m_focus >= 0 && m_orbit) m_orbit->setTarget(m_creatures[static_cast<size_t>(m_focus)].position + kUp * 0.3f);
 
-    std::vector<kke::Vertex> v;
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     for (const Creature& c : m_creatures) appendCreature(c, v, idx);
     if (m_flagTime >= 0.0f && m_time - m_flagTime < 20.0f) {
@@ -671,12 +671,12 @@ void ProceduralDemoModule::update(const kke::UpdateContext& ctx) {
             std::string line;
             for (const Creature& c : m_creatures) {
                 const char* state = !c.handle ? "animated"
-                                    : c.active.state() == kke::ActiveRagdoll::State::Active ? "staggering"
-                                    : c.active.state() == kke::ActiveRagdoll::State::Fallen ? "down"
+                                    : c.active.state() == khy::ActiveRagdoll::State::Active ? "staggering"
+                                    : c.active.state() == khy::ActiveRagdoll::State::Fallen ? "down"
                                                                                                : "getting up";
-                line += fmt::format("{}: {} {:.1f} m/s {} | ", c.name, kke::gaitName(c.gait.gait()), c.speed, state);
+                line += fmt::format("{}: {} {:.1f} m/s {} | ", c.name, khy::gaitName(c.gait.gait()), c.speed, state);
             }
-            kke::log::get(name())->info("{:.0f} s: {}", m_time, line);
+            khy::log::get(name())->info("{:.0f} s: {}", m_time, line);
         }
         if (m_time >= m_quitAfter) {
             m_app->window().requestClose();
@@ -685,7 +685,7 @@ void ProceduralDemoModule::update(const kke::UpdateContext& ctx) {
     }
 }
 
-void ProceduralDemoModule::appendCreature(const Creature& c, std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx) const {
+void ProceduralDemoModule::appendCreature(const Creature& c, std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx) const {
     if (c.world.size() != c.rig.bones.size()) return;
     for (const Part& p : c.parts) {
         const glm::mat4& a = c.world[static_cast<size_t>(p.a)];
@@ -698,28 +698,28 @@ void ProceduralDemoModule::appendCreature(const Creature& c, std::vector<kke::Ve
     }
 }
 
-void ProceduralDemoModule::render(const kke::RenderContext& ctx) {
+void ProceduralDemoModule::render(const khy::RenderContext& ctx) {
     m_view = ctx.view;
     m_proj = ctx.proj;
     m_groundMesh->draw(ctx, glm::mat4(1.0f), 0.0f, 0.95f);
     m_creatureMesh->draw(ctx, glm::mat4(1.0f), 0.0f, 0.55f);
 }
 
-void ProceduralDemoModule::renderShadow(const kke::ShadowRenderContext& ctx) {
+void ProceduralDemoModule::renderShadow(const khy::ShadowRenderContext& ctx) {
     m_groundMesh->drawShadow(ctx);
     m_creatureMesh->drawShadow(ctx);
 }
 
 void ProceduralDemoModule::defineInput() {
-    // The controls every demo shares (kke/DemoControls.h). The mouse acts
+    // The controls every demo shares (khy/DemoControls.h). The mouse acts
     // where it points (onEvent); a controller acts on the middle of the
     // screen (the panel's crosshair): R2 hits or calls, X hits hard, Y
     // calls everyone. The d-pad or 1-4 pick the dog's gait, LB/RB or Tab
     // walk the tour.
-    auto* c = m_app->getModule<kke::DemoControlsModule>();
+    auto* c = m_app->getModule<khy::DemoControlsModule>();
     if (!c) return;
-    auto* in = m_app->getModule<kke::InputModule>();
-    const auto keyboard = [in] { return in && in->promptStyle(0) == kke::PromptStyle::Keyboard; };
+    auto* in = m_app->getModule<khy::InputModule>();
+    const auto keyboard = [in] { return in && in->promptStyle(0) == khy::PromptStyle::Keyboard; };
     // Where an action lands: the mouse for the keyboard, else the crosshair.
     const auto at = [this, keyboard](bool hard, bool call) {
         float x = 0.0f, y = 0.0f;
@@ -742,16 +742,16 @@ void ProceduralDemoModule::defineInput() {
     c->onPress("fire", "call to it or hit what is there", [at, keyboard] {
         if (!keyboard()) at(false, false); // a left click does it where it is (onEvent)
     });
-    c->onPress(kke::demo_controls::kUse, "hit it hard", [at] { at(true, false); });
+    c->onPress(khy::demo_controls::kUse, "hit it hard", [at] { at(true, false); });
     c->onPress("interact", "call everyone there", [at] { at(false, true); });
     c->relabel("fire", "Call to it, or hit what is there");
-    c->relabel(kke::demo_controls::kUse, "Hit it hard");
+    c->relabel(khy::demo_controls::kUse, "Hit it hard");
     c->relabel("interact", "Call everyone there");
 }
 
-// The panel (RmlUi, kke::DemoPanelModule) replaces the old ImGui HUD.
+// The panel (RmlUi, khy::DemoPanelModule) replaces the old ImGui HUD.
 void ProceduralDemoModule::buildPanel() {
-    auto* panel = m_app->getModule<kke::DemoPanelModule>();
+    auto* panel = m_app->getModule<khy::DemoPanelModule>();
     if (!panel) return;
     auto& s = panel->section("Procedural animation");
     s.note("No animation clips: every step is planned.");
@@ -764,19 +764,19 @@ void ProceduralDemoModule::buildPanel() {
     for (size_t i = 0; i < m_creatures.size(); ++i) {
         s.text([this, i] {
             const Creature& c = m_creatures[i];
-            const char* state = !c.handle ? "" : c.active.state() == kke::ActiveRagdoll::State::Active ? " (staggering)"
-                                             : c.active.state() == kke::ActiveRagdoll::State::Fallen ? " (down)"
+            const char* state = !c.handle ? "" : c.active.state() == khy::ActiveRagdoll::State::Active ? " (staggering)"
+                                             : c.active.state() == khy::ActiveRagdoll::State::Fallen ? " (down)"
                                                                                                       : " (getting up)";
             char buf[128];
-            std::snprintf(buf, sizeof(buf), "%s: %s, %.1f m/s, looking %+.0f deg%s", c.name.c_str(), kke::gaitName(c.gait.gait()),
+            std::snprintf(buf, sizeof(buf), "%s: %s, %.1f m/s, looking %+.0f deg%s", c.name.c_str(), khy::gaitName(c.gait.gait()),
                           static_cast<double>(c.speed), static_cast<double>(c.look.yawDegrees()), state);
             return std::string(buf);
         });
     }
 }
 
-kke::Gait ProceduralDemoModule::gaitOf(int index) {
-    const kke::Gait gaits[] = { kke::Gait::Auto, kke::Gait::Walk, kke::Gait::Trot, kke::Gait::Gallop };
+khy::Gait ProceduralDemoModule::gaitOf(int index) {
+    const khy::Gait gaits[] = { khy::Gait::Auto, khy::Gait::Walk, khy::Gait::Trot, khy::Gait::Gallop };
     return gaits[std::clamp(index, 0, 3)];
 }
 
@@ -815,17 +815,17 @@ void ProceduralDemoModule::click(float mouseX, float mouseY, bool hard, bool gro
         hit(*hitCreature, point, push);
         return;
     }
-    const kke::RigidWorld::RayHit g = m_rigid->world().raycast(origin, dir, 200.0f);
+    const khy::RigidWorld::RayHit g = m_rigid->world().raycast(origin, dir, 200.0f);
     if (g.hit) {
         m_flag = g.point;
         m_flagTime = m_time;
     }
 }
 
-void ProceduralDemoModule::onInput(const kke::InputEvent& event) {
-    if (event.type == kke::EventType::MouseDown && event.button == kke::MouseButton::Left) {
+void ProceduralDemoModule::onInput(const khy::InputEvent& event) {
+    if (event.type == khy::EventType::MouseDown && event.button == khy::MouseButton::Left) {
         if (m_app->toolsCaptureMouse() || m_app->uiCapturesMouse()) return;
-        click(event.x, event.y, (event.mods & kke::Mod::Shift) != 0, false);
+        click(event.x, event.y, (event.mods & khy::Mod::Shift) != 0, false);
     }
 }
 

@@ -1,10 +1,10 @@
-// Credit: see kke/Taa.h.
-#include "kke/Taa.h"
+// Credit: see khy/Taa.h.
+#include "khy/Taa.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 float taaHalton(uint32_t index, uint32_t base) {
     float f = 1.0f, r = 0.0f;
@@ -48,4 +48,4 @@ glm::vec3 taaClip(const glm::vec3& history, const glm::vec3& mean, const glm::ve
     return most > 1.0f ? mean + d / most : history;
 }
 
-} // namespace kke
+} // namespace khy

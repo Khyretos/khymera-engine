@@ -1,6 +1,6 @@
-# kke_demo: the showcase
+# khy_demo: the showcase
 
-`kke_demo` (`games/showcase/`) is the one demo that has to prove every
+`khy_demo` (`games/showcase/`) is the one demo that has to prove every
 system at once (ACTION_PLAN 1.4, issue #12). You walk a course
 where each spot shows one part of the engine. When you stand at one, the
 HUD at the bottom says what to try there.
@@ -14,10 +14,10 @@ and the HUD agree.
 |---|---|---|
 | Crate pile | (4, -3) | Jolt rigid bodies: push them (E / Y) or shoot them over |
 | Breaking yard | (14, -6) | FEMFX glass, plank and stone wall that break for real, with crates under the glass that the shards push (FEMFX-Jolt bridge, [PHYSICS_BRIDGE.md](PHYSICS_BRIDGE.md)) |
-| Parkour lane | x = 20, z 28 to 5 | Vault the fences, climb the blocks, sprint for the 2.1 m ledge, hang from the 3 m wall. Nothing is marked up: `kke::Locomotion` reads the shapes |
+| Parkour lane | x = 20, z 28 to 5 | Vault the fences, climb the blocks, sprint for the 2.1 m ledge, hang from the 3 m wall. Nothing is marked up: `khy::Locomotion` reads the shapes |
 | Trick course | x = 26 | A 12 m wall to run along, thin pillars to leap between, and a thin wall under a beam for the leap up ([MOVEMENT.md](MOVEMENT.md)) |
 | Lava | (0, 20) | Lava (`ParticleFluid`) pours on a block that melts (`MeltVolume`): ice, wax, then aluminium. Crates and the character push the lava aside. It runs only while a camera is within 18 m |
-| Pool | (-18, 20) | Crates, planks and a raft float on Gerstner waves (`kke::boxBuoyancy`) and steel sinks. Vault the wall to wade in |
+| Pool | (-18, 20) | Crates, planks and a raft float on Gerstner waves (`khy::boxBuoyancy`) and steel sinks. Vault the wall to wade in |
 | Moving platform | (-14, 6) | Stand on it and it carries you |
 | Low roof | (10, 6) | Crouch (C) to get under it |
 | Stairs, ramp, too-steep slope, pillars | around (-8, -4) and (8, -10) | Steps, slopes the controller walks, a slope it slides off, and the camera's spring arm |
@@ -117,27 +117,27 @@ it is, is in [games/showcase/README.md](../games/showcase/README.md).
 
 | Variable | What it does |
 |---|---|
-| `KKE_SKIP_INTRO=1` | No logo intro (needed headless) |
-| `KKE_START_AT=x,y,z[,yaw]` | Start there, facing yaw (the camera too) |
-| `KKE_DEMO_HANG=1` | Jump, hang, shimmy around the end and jump back at the lane's 3 m wall |
-| `KKE_DEMO_TRICKS=1` | Wall run and wall jump, then ledge leaps along the pillars and the leap up to the beam |
-| `KKE_DEMO_WORLD=1` | Shows the world map, then visits every zone in turn |
-| `KKE_DEMO_ITEMS=1` | At the supply table: picks things up, opens the bag, equips an axe, a rifle, a helmet, a canteen and a lantern, then shows them worn |
-| `KKE_DEMO_GUNS=1` | At the firing range: rifle at the plates, the glass and the stone walls, then the red barrels, the pistol and a grenade |
-| `KKE_DEMO_DRIVE=1` | Drives a timed lap of the race track, then flies the plane round the airfield and crashes it (`=2`: only the plane) |
-| `KKE_DEMO_PARKOUR=1` | Wall climb, hang vault, shimmy round a corner and a leap, then the rooftops, in the parkour park (`=2`, `=3`, `=4` start later; `KKE_DEMO_PARKOUR_FREEZE=wallclimb`, `hangvault` or `shimmy` stops mid-move for a screenshot) |
-| `KKE_DEMO_ONLINE=1` | With `KKE_NET=host` on one copy and `KKE_NET=join:ADDRESS` on another: the guest asks the host for a crate, lifts it, carries it and throws it; both log what they see |
-| `KKE_DEMO_NATURE=1` | Takes the axe, fells a tree, splits a log, picks three flowers, then walks a trail through the snow and looks back at it |
-| `KKE_DEMO_WEATHER=mist` | Starts with that weather: `partly_cloudy`, `overcast`, `rain`, `storm`, `fog` or `mist` (`KKE_DEMO_MIST_AMOUNT=0..1`: how much mist) |
-| `KKE_DEMO_MIST=1` | In the nature park's meadow in the mist: a winding walk seen from close behind, three balls thrown through it, a circle seen from above, then a tree felled into it. Logs how far the mist parted at the character's feet |
-| `KKE_DEMO_BRIDGE=1` | Drops an iron ball on the yard's glass, then rolls one into a crate, and logs how far the crates moved |
-| `KKE_SPLIT=2..4`, `KKE_OVERHEAD=1` | Local split screen, and an overhead picture-in-picture view |
-| `KKE_MAIN_MENU=pause` | Opens the pause menu after 1.5 s (`KKE_MAIN_MENU=0`: no title screen) |
-| `KKE_SCENE=town_block` | Starts in a Synty scene |
-| `KKE_DEMO_AUTOPILOT=1` | The character (and extra split-screen players) run the parkour lane on their own |
-| `KKE_BRIDGE=0` | Turns the FEMFX-Jolt bridge off, to compare |
-| `KKE_COURSE_ART=0` | Leaves the Synty art off the course, to compare |
-| `KKE_STRESS_TEST=1` | The stress test ([BENCHMARKS.md](BENCHMARKS.md)) |
+| `KHY_SKIP_INTRO=1` | No logo intro (needed headless) |
+| `KHY_START_AT=x,y,z[,yaw]` | Start there, facing yaw (the camera too) |
+| `KHY_DEMO_HANG=1` | Jump, hang, shimmy around the end and jump back at the lane's 3 m wall |
+| `KHY_DEMO_TRICKS=1` | Wall run and wall jump, then ledge leaps along the pillars and the leap up to the beam |
+| `KHY_DEMO_WORLD=1` | Shows the world map, then visits every zone in turn |
+| `KHY_DEMO_ITEMS=1` | At the supply table: picks things up, opens the bag, equips an axe, a rifle, a helmet, a canteen and a lantern, then shows them worn |
+| `KHY_DEMO_GUNS=1` | At the firing range: rifle at the plates, the glass and the stone walls, then the red barrels, the pistol and a grenade |
+| `KHY_DEMO_DRIVE=1` | Drives a timed lap of the race track, then flies the plane round the airfield and crashes it (`=2`: only the plane) |
+| `KHY_DEMO_PARKOUR=1` | Wall climb, hang vault, shimmy round a corner and a leap, then the rooftops, in the parkour park (`=2`, `=3`, `=4` start later; `KHY_DEMO_PARKOUR_FREEZE=wallclimb`, `hangvault` or `shimmy` stops mid-move for a screenshot) |
+| `KHY_DEMO_ONLINE=1` | With `KHY_NET=host` on one copy and `KHY_NET=join:ADDRESS` on another: the guest asks the host for a crate, lifts it, carries it and throws it; both log what they see |
+| `KHY_DEMO_NATURE=1` | Takes the axe, fells a tree, splits a log, picks three flowers, then walks a trail through the snow and looks back at it |
+| `KHY_DEMO_WEATHER=mist` | Starts with that weather: `partly_cloudy`, `overcast`, `rain`, `storm`, `fog` or `mist` (`KHY_DEMO_MIST_AMOUNT=0..1`: how much mist) |
+| `KHY_DEMO_MIST=1` | In the nature park's meadow in the mist: a winding walk seen from close behind, three balls thrown through it, a circle seen from above, then a tree felled into it. Logs how far the mist parted at the character's feet |
+| `KHY_DEMO_BRIDGE=1` | Drops an iron ball on the yard's glass, then rolls one into a crate, and logs how far the crates moved |
+| `KHY_SPLIT=2..4`, `KHY_OVERHEAD=1` | Local split screen, and an overhead picture-in-picture view |
+| `KHY_MAIN_MENU=pause` | Opens the pause menu after 1.5 s (`KHY_MAIN_MENU=0`: no title screen) |
+| `KHY_SCENE=town_block` | Starts in a Synty scene |
+| `KHY_DEMO_AUTOPILOT=1` | The character (and extra split-screen players) run the parkour lane on their own |
+| `KHY_BRIDGE=0` | Turns the FEMFX-Jolt bridge off, to compare |
+| `KHY_COURSE_ART=0` | Leaves the Synty art off the course, to compare |
+| `KHY_STRESS_TEST=1` | The stress test ([BENCHMARKS.md](BENCHMARKS.md)) |
 
 ## Assets
 

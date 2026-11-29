@@ -3,12 +3,12 @@
 ENG-F25. A face is a mesh whose shape changes: a smile, a blink, a jaw that drops, a mouth for each vowel. Those
 are **blend shapes** (glTF calls them morph targets): each is a list of offsets from the rest shape, and at weight
 `w` the mesh is `rest + w * offset`, summed over the targets. The engine reads them from glTF, applies them before
-skinning (so a face morphs and moves with its bones), and `kke::FaceRig` turns "happy", "say this" and "blink" into weights.
+skinning (so a face morphs and moves with its bones), and `khy::FaceRig` turns "happy", "say this" and "blink" into weights.
 
 ## Blend shapes
 
 A `.glb`/`.gltf` with morph targets loads them with their names (`mesh.extras.targetNames`, which Blender writes) and
-default weights (`kke::ModelMesh::morphs`, `morphWeights`; `kke/ModelAsset.h`). They are kept sparse, only the vertices a target moves.
+default weights (`khy::ModelMesh::morphs`, `morphWeights`; `khy/ModelAsset.h`). They are kept sparse, only the vertices a target moves.
 
 ```lua
 local head = models.spawn(models.load("my_character"), {pos = {0, 0, 0}})
@@ -29,7 +29,7 @@ path does the same maths on the CPU; the two give the same picture. A face at re
 
 A glTF animation with a `weights` channel moves blend shapes over time (Blender's shape key animation exports one). The loader reads it into the clip (`ModelAnimation::morphNames`, `morphFrames`, sampled at the clip's rate), and playing the clip, with `models.play` or the animation player, sets the weights by target name, blended by the state's weight. Clip states inside a mixer do not set weights, and a model with a face rig (`face.*`) keeps its own weights: the rig owns them. When the clip stops carrying weights the face goes back to rest.
 
-## Facial animation: `face.*` and `kke::FaceRig`
+## Facial animation: `face.*` and `khy::FaceRig`
 
 ```lua
 face.expressions(head)                   -- {"happy", "blink", "aa", ...}: what this model can do
@@ -61,7 +61,7 @@ the accented vowels open the mouth, m b p and pauses close it): it reads as spee
 the same number of seconds). For exact sync, give `FaceRig::say` your own keys. Once a model has a face rig, the rig owns its
 weights: use `face.morph`, not `models`-level calls.
 
-In C++: `models->face(instance).setExpression("happy", 0.8f)`; `FaceRig` itself (`kke/FaceRig.h`) is pure logic you can test or
+In C++: `models->face(instance).setExpression("happy", 0.8f)`; `FaceRig` itself (`khy/FaceRig.h`) is pure logic you can test or
 drive without a model.
 
 ## Not done

@@ -7,18 +7,18 @@
 // clicking picks it in the scene tree (the inspector shows the rest), and a
 // listener's Open goes to its line. Filled from ScriptVM::listing() (hook.Run
 // counts who ran it since the start: Listing::firedBy), read twice a second.
-#include "kke/modules/EditorModule.h"
-#include "kke/Platform.h"
+#include "khy/modules/EditorModule.h"
+#include "khy/Platform.h"
 
 #include "EditorWindows.h"
-#include "kke/Application.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/Log.h"
-#include "kke/ScriptVM.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/Log.h"
+#include "khy/ScriptVM.h"
+#include "khy/modules/ScriptModule.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <cctype>
@@ -30,7 +30,7 @@
 #include <system_error>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 
@@ -216,7 +216,7 @@ void EditorModule::eventsPanel() {
             gui::pushId(c * 100000 + int(i));
             if (gui::invisibleButton("##node", n.size)) clicked = { c, int(i) };
             if (gui::isItemHovered()) hot = { c, int(i) };
-            if (c == 2 && gui::isItemHovered() && gui::isMouseDoubleClicked(kke::MouseButton::Left)) openFile(n.file, *log::get(name()));
+            if (c == 2 && gui::isItemHovered() && gui::isMouseDoubleClicked(khy::MouseButton::Left)) openFile(n.file, *log::get(name()));
             ui::tip(n.tip.c_str());
             gui::popId();
         }
@@ -275,4 +275,4 @@ void EditorModule::eventsPanel() {
     }
 }
 
-} // namespace kke
+} // namespace khy

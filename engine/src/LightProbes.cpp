@@ -1,8 +1,8 @@
-// Credit: see kke/LightProbes.h.
-#include "kke/LightProbes.h"
-#include "kke/Isolation.h"
+// Credit: see khy/LightProbes.h.
+#include "khy/LightProbes.h"
+#include "khy/Isolation.h"
 
-#include "kke/Index.h"
+#include "khy/Index.h"
 
 #include <algorithm>
 #include <cmath>
@@ -10,7 +10,7 @@
 #include <fstream>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -431,7 +431,7 @@ float LightProbeGrid::sunShareAt(const glm::vec3& position) const {
 }
 
 bool LightProbeGrid::save(const std::string& path) const {
-    kke::isolation::ofstream f(path, std::ios::binary);
+    khy::isolation::ofstream f(path, std::ios::binary);
     if (!f || m_probes.empty()) return false;
     f.write(kMagic, sizeof(kMagic));
     const int32_t dims[3] = { m_dims.x, m_dims.y, m_dims.z };
@@ -498,4 +498,4 @@ bool LightProbeGrid::load(const std::string& path) {
     return true;
 }
 
-} // namespace kke
+} // namespace khy

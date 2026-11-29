@@ -20,10 +20,10 @@
 #include "ShowcaseModule.h"
 #include "NetEvents.h"
 
-#include "kke/Log.h"
-#include "kke/modules/RigidBodyModule.h"
-#if KKE_ENABLE_NET
-#include "kke/modules/NetModule.h"
+#include "khy/Log.h"
+#include "khy/modules/RigidBodyModule.h"
+#if KHY_ENABLE_NET
+#include "khy/modules/NetModule.h"
 #endif
 
 #include <glm/gtc/quaternion.hpp>
@@ -31,10 +31,10 @@
 #include <algorithm>
 #include <cmath>
 
-namespace kke_showcase {
+namespace khy_showcase {
 
 namespace {
-#if KKE_ENABLE_NET
+#if KHY_ENABLE_NET
 using namespace netev;
 constexpr float kSpawnReach = 8.0f; // m: a client's spawn spot must be this near the client
 constexpr float kCarryReach = 3.0f; // m: and what it picks up this near
@@ -47,7 +47,7 @@ glm::vec3 facingOf(float yawDegrees) {
 } // namespace
 
 bool ShowcaseModule::onlineClient() const {
-#if KKE_ENABLE_NET
+#if KHY_ENABLE_NET
     return m_net && m_net->connected() && !m_net->authority();
 #else
     return false;
@@ -55,8 +55,8 @@ bool ShowcaseModule::onlineClient() const {
 }
 
 bool ShowcaseModule::onlineHost() const {
-#if KKE_ENABLE_NET
-    return m_net && m_net->role() == kke::NetModule::Role::Host;
+#if KHY_ENABLE_NET
+    return m_net && m_net->role() == khy::NetModule::Role::Host;
 #else
     return false;
 #endif
@@ -65,14 +65,14 @@ bool ShowcaseModule::onlineHost() const {
 bool ShowcaseModule::replicating() const { return m_sharing && onlineHost(); }
 
 void ShowcaseModule::setupOnline() {
-#if KKE_ENABLE_NET
+#if KHY_ENABLE_NET
     if (!m_net) return;
     // A client: the host made a prop. Build our copy and tie it to theirs.
-    m_net->addSpawnListener([this](const kke::net::SpawnMsg& m) {
+    m_net->addSpawnListener([this](const khy::net::SpawnMsg& m) {
         if (m.kind != kSpawnProp) return;
         PropDesc d;
         if (!unpack(m.desc, d)) return;
-        const kke::RigidWorld::BodyId last = m_props.empty() ? kke::RigidWorld::kNoBody : m_props.back().body;
+        const khy::RigidWorld::BodyId last = m_props.empty() ? khy::RigidWorld::kNoBody : m_props.back().body;
         spawnProp(static_cast<PropShape>(d.shape), d.half, d.density, d.color, d.material, d.at, d.metallic, d.restitution);
         if (m_props.empty() || m_props.back().body == last) return; // the world was full
         Prop& p = m_props.back();
@@ -94,7 +94,7 @@ void ShowcaseModule::setupOnline() {
 
 // Host: this prop on every machine (it was just made by spawnRowAt).
 void ShowcaseModule::shareProp(Prop& p, const glm::quat& rotation, float density, uint32_t material, float restitution) {
-#if KKE_ENABLE_NET
+#if KHY_ENABLE_NET
     PropDesc d;
     d.shape = static_cast<uint8_t>(p.shape);
     d.half = p.half;
@@ -117,7 +117,7 @@ void ShowcaseModule::shareProp(Prop& p, const glm::quat& rotation, float density
 }
 
 void ShowcaseModule::forgetProp(const Prop& p) {
-#if KKE_ENABLE_NET
+#if KHY_ENABLE_NET
     if (!p.netId || !onlineHost()) return;
     std::erase_if(m_remoteCarries, [&](const RemoteCarry& c) { return c.body == p.body; });
     m_net->despawn(p.netId);
@@ -127,7 +127,7 @@ void ShowcaseModule::forgetProp(const Prop& p) {
 }
 
 // Network ids: 1.. the level's crates (0 is the platform), then spawned props.
-uint16_t ShowcaseModule::netIdOf(kke::RigidWorld::BodyId body) const {
+uint16_t ShowcaseModule::netIdOf(khy::RigidWorld::BodyId body) const {
     for (size_t k = 0; k < m_crates.size(); ++k)
         if (m_crates[k].body == body) return static_cast<uint16_t>(k + 1);
     for (const Prop& p : m_props)
@@ -135,16 +135,16 @@ uint16_t ShowcaseModule::netIdOf(kke::RigidWorld::BodyId body) const {
     return 0;
 }
 
-kke::RigidWorld::BodyId ShowcaseModule::bodyOfNet(uint16_t id) const {
-    if (id == 0) return kke::RigidWorld::kNoBody;
+khy::RigidWorld::BodyId ShowcaseModule::bodyOfNet(uint16_t id) const {
+    if (id == 0) return khy::RigidWorld::kNoBody;
     if (id <= m_crates.size()) return m_crates[id - 1].body;
     for (const Prop& p : m_props)
         if (p.netId == id) return p.body;
-    return kke::RigidWorld::kNoBody;
+    return khy::RigidWorld::kNoBody;
 }
 
 void ShowcaseModule::askHostToSpawn(int row, const glm::vec3& at, const glm::vec3& base) {
-#if KKE_ENABLE_NET
+#if KHY_ENABLE_NET
     if (!onlineClient()) return;
     m_net->sendEvent(kEventSpawnRow, pack(SpawnRowEvent{ static_cast<uint8_t>(row), at, base }));
 #else
@@ -155,7 +155,7 @@ void ShowcaseModule::askHostToSpawn(int row, const glm::vec3& at, const glm::vec
 }
 
 void ShowcaseModule::tellCarry(bool carrying, const glm::vec3& velocity) {
-#if KKE_ENABLE_NET
+#if KHY_ENABLE_NET
     if (!onlineClient()) return;
     if (const uint16_t id = netIdOf(m_held.body)) m_net->sendEvent(kEventCarry, pack(CarryEvent{ id, carrying, m_held.yawOffset, velocity }));
 #else
@@ -165,7 +165,7 @@ void ShowcaseModule::tellCarry(bool carrying, const glm::vec3& velocity) {
 }
 
 void ShowcaseModule::tellThrow(const glm::vec3& velocity, const glm::vec3& spin) {
-#if KKE_ENABLE_NET
+#if KHY_ENABLE_NET
     if (!onlineClient()) return;
     if (const uint16_t id = netIdOf(m_held.body)) m_net->sendEvent(kEventThrow, pack(ThrowEvent{ id, velocity, spin }));
 #else
@@ -176,16 +176,16 @@ void ShowcaseModule::tellThrow(const glm::vec3& velocity, const glm::vec3& spin)
 
 // Host: a client's spawn, carry or throw. False: not one of ours.
 bool ShowcaseModule::onOnlineEvent(uint16_t kind, uint8_t from, const std::vector<uint8_t>& payload) {
-#if KKE_ENABLE_NET
+#if KHY_ENABLE_NET
     if (kind != kEventSpawnRow && kind != kEventCarry && kind != kEventThrow) return false;
     if (!onlineHost()) return true;
-    const kke::net::RemotePlayer* who = nullptr;
-    for (const kke::net::RemotePlayer& r : m_net->remotePlayers())
+    const khy::net::RemotePlayer* who = nullptr;
+    for (const khy::net::RemotePlayer& r : m_net->remotePlayers())
         if (r.id == from && r.hasState) who = &r;
     if (!who) return true;
     const glm::vec3 feet = who->state.position;
-    auto log = kke::log::get(name());
-    kke::RigidWorld& w = m_rigid->world();
+    auto log = khy::log::get(name());
+    khy::RigidWorld& w = m_rigid->world();
     if (kind == kEventSpawnRow) {
         SpawnRowEvent e;
         if (!unpack(payload, e)) return true;
@@ -205,9 +205,9 @@ bool ShowcaseModule::onOnlineEvent(uint16_t kind, uint8_t from, const std::vecto
     if (kind == kEventCarry) {
         CarryEvent e;
         if (!unpack(payload, e)) return true;
-        const kke::RigidWorld::BodyId body = bodyOfNet(e.body);
+        const khy::RigidWorld::BodyId body = bodyOfNet(e.body);
         std::erase_if(m_remoteCarries, [&](const RemoteCarry& c) { return c.player == from || c.body == body; });
-        if (body == kke::RigidWorld::kNoBody) return true;
+        if (body == khy::RigidWorld::kNoBody) return true;
         if (!e.carrying) {
             w.setAngularVelocity(body, glm::vec3(0.0f));
             w.setVelocity(body, e.velocity);
@@ -215,11 +215,11 @@ bool ShowcaseModule::onOnlineEvent(uint16_t kind, uint8_t from, const std::vecto
             return true;
         }
         if (body == m_held.body || glm::length(w.position(body) - feet) > kCarryReach) return true; // ours, or out of their reach
-        std::vector<kke::RigidWorld::BodyBox> boxes;
+        std::vector<khy::RigidWorld::BodyBox> boxes;
         const glm::vec3 at = w.position(body);
         w.bodiesInBox(at - glm::vec3(0.05f), at + glm::vec3(0.05f), boxes);
         glm::vec3 half(0.3f);
-        for (const kke::RigidWorld::BodyBox& b : boxes)
+        for (const khy::RigidWorld::BodyBox& b : boxes)
             if (b.id == body) half = b.halfExtents;
         m_remoteCarries.push_back({ from, body, half, e.yawOffset });
         log->info("online: player {} picked up body {}", from, e.body);
@@ -227,9 +227,9 @@ bool ShowcaseModule::onOnlineEvent(uint16_t kind, uint8_t from, const std::vecto
     }
     ThrowEvent e;
     if (!unpack(payload, e)) return true;
-    const kke::RigidWorld::BodyId body = bodyOfNet(e.body);
+    const khy::RigidWorld::BodyId body = bodyOfNet(e.body);
     std::erase_if(m_remoteCarries, [&](const RemoteCarry& c) { return c.player == from; });
-    if (body == kke::RigidWorld::kNoBody || glm::length(w.position(body) - feet) > kCarryReach) return true;
+    if (body == khy::RigidWorld::kNoBody || glm::length(w.position(body) - feet) > kCarryReach) return true;
     w.setVelocity(body, e.velocity);
     w.setAngularVelocity(body, e.spin);
     log->info("online: player {} threw body {}", from, e.body);
@@ -244,20 +244,20 @@ bool ShowcaseModule::onOnlineEvent(uint16_t kind, uint8_t from, const std::vecto
 
 // Host, physics rate: what clients carry, in front of them.
 void ShowcaseModule::stepRemoteCarries(float dt) {
-#if KKE_ENABLE_NET
+#if KHY_ENABLE_NET
     if (m_remoteCarries.empty()) return;
     if (!onlineHost()) {
         m_remoteCarries.clear();
         return;
     }
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     const float radius = w.characterRadius(m_player);
     std::erase_if(m_remoteCarries, [&](const RemoteCarry& c) {
-        const kke::net::RemotePlayer* who = nullptr;
-        for (const kke::net::RemotePlayer& r : m_net->remotePlayers())
+        const khy::net::RemotePlayer* who = nullptr;
+        for (const khy::net::RemotePlayer& r : m_net->remotePlayers())
             if (r.id == c.player && r.hasState) who = &r;
         if (!who) return true; // left the game: it drops
-        const kke::net::NetPlayerState& s = who->state;
+        const khy::net::NetPlayerState& s = who->state;
         const glm::vec3 f = facingOf(s.yaw);
         const glm::vec3 target = holdPointFor(s.position, f, radius, (s.flags & kFlagCrouch) != 0, c.half);
         if (glm::length(target - w.position(c.body)) > 2.5f) return true; // snagged: it drops (the client's copy too, soon)
@@ -269,22 +269,22 @@ void ShowcaseModule::stepRemoteCarries(float dt) {
 #endif
 }
 
-} // namespace kke_showcase
+} // namespace khy_showcase
 
-namespace kke_showcase {
+namespace khy_showcase {
 
-// KKE_DEMO_ONLINE=1 (run it on a host and a client, KKE_NET=host /
+// KHY_DEMO_ONLINE=1 (run it on a host and a client, KHY_NET=host /
 // join:...): the host spawns a barrel; the client asks for a crate, walks
 // to it, lifts it, carries it a few steps and throws it. Both log what
 // they see: the checks for this file.
-void ShowcaseModule::updateOnlineDemo(float dt, kke::Locomotion::Input& in) {
-#if KKE_ENABLE_NET
+void ShowcaseModule::updateOnlineDemo(float dt, khy::Locomotion::Input& in) {
+#if KHY_ENABLE_NET
     if (!m_net || !m_net->connected()) return; // the clock starts once the game is joined
     m_demoOnline += dt;
     const float t = m_demoOnline;
     auto at = [&](float mark) { return t >= mark && t - dt < mark; };
-    auto log = kke::log::get(name());
-    kke::RigidWorld& w = m_rigid->world();
+    auto log = khy::log::get(name());
+    khy::RigidWorld& w = m_rigid->world();
     auto report = [&](const char* when) {
         std::string list;
         for (const Prop& p : m_props) {
@@ -292,7 +292,7 @@ void ShowcaseModule::updateOnlineDemo(float dt, kke::Locomotion::Input& in) {
             list += fmt::format(" [{} at {:.1f} {:.1f} {:.1f}]", p.netId, q.x, q.y, q.z);
         }
         log->info("online demo ({}): {} {} props:{}{}", onlineHost() ? "host" : "client", when, m_props.size(), list,
-                  m_held.body != kke::RigidWorld::kNoBody ? fmt::format(", holding body {}", netIdOf(m_held.body)) : std::string());
+                  m_held.body != khy::RigidWorld::kNoBody ? fmt::format(", holding body {}", netIdOf(m_held.body)) : std::string());
     };
     if (onlineHost()) {
         if (at(1.0f)) spawnRow(kRowBarrel);
@@ -371,4 +371,4 @@ void ShowcaseModule::updateOnlineDemo(float dt, kke::Locomotion::Input& in) {
 #endif
 }
 
-} // namespace kke_showcase
+} // namespace khy_showcase

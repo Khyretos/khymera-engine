@@ -1,14 +1,14 @@
-#include "kke/modules/VoiceHudModule.h"
-#include "kke/Text.h"
+#include "khy/modules/VoiceHudModule.h"
+#include "khy/Text.h"
 
-#include "kke/Application.h"
-#include "kke/Log.h"
-#include "kke/RmlTextSafety.h"
-#include "kke/modules/AudioModule.h"
-#include "kke/modules/DemoPanelModule.h"
-#include "kke/modules/LobbyModule.h"
-#include "kke/modules/NetModule.h"
-#include "kke/modules/UiModule.h"
+#include "khy/Application.h"
+#include "khy/Log.h"
+#include "khy/RmlTextSafety.h"
+#include "khy/modules/AudioModule.h"
+#include "khy/modules/DemoPanelModule.h"
+#include "khy/modules/LobbyModule.h"
+#include "khy/modules/NetModule.h"
+#include "khy/modules/UiModule.h"
 
 
 #include <glm/gtc/constants.hpp>
@@ -18,7 +18,7 @@
 #include <cstdio>
 #include <typeindex>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -219,7 +219,7 @@ bool VoiceHudModule::makeDocument() {
     if (m_doc) return true;
     auto* ui = m_app->getModule<UiModule>();
     if (!ui || !ui->running()) {
-        if (!m_noUiLogged) log::get(name())->warn("Voice markers need a UiModule (RmlUi): add app.addModule<kke::UiModule>()");
+        if (!m_noUiLogged) log::get(name())->warn("Voice markers need a UiModule (RmlUi): add app.addModule<khy::UiModule>()");
         m_noUiLogged = true;
         return false;
     }
@@ -303,7 +303,7 @@ void VoiceHudModule::draw() {
                 m.setClass("hidden", false);
                 m.setProperty("left", px(at.x));
                 m.setProperty("top", px(at.y));
-                m.setProperty("opacity", kke::floatText(fade));
+                m.setProperty("opacity", khy::floatText(fade));
                 ui::Element ring = m.child(0);
                 ring.setProperty("left", px(-r));
                 ring.setProperty("top", px(-r));
@@ -323,7 +323,7 @@ void VoiceHudModule::draw() {
                 a.setClass("hidden", false);
                 a.setProperty("left", px(p.x));
                 a.setProperty("top", px(p.y));
-                a.setProperty("opacity", kke::floatText(fade * (0.6f + 0.4f * t.level)));
+                a.setProperty("opacity", khy::floatText(fade * (0.6f + 0.4f * t.level)));
                 a.child(0).setProperty("transform", deg(angle - glm::quarter_pi<float>()));
                 ui::Element nm = a.child(1);
                 // The name on the inside of the arrow, so it stays on screen.
@@ -371,4 +371,4 @@ void VoiceHudModule::draw() {
     }
 }
 
-} // namespace kke
+} // namespace khy

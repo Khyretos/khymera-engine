@@ -4,7 +4,7 @@
 
 *Khymera World Algorithms* (`demos/worlds_demo/`). One scene per world algorithm, each a readable Lua file that is the worked example for that part of the engine.
 
-Run it: `cd build/bin && ./kke demo worlds`. The page that describes the demo: [worlds_demo](../../demos/worlds_demo.md).
+Run it: `cd build/bin && ./khy demo worlds`. The page that describes the demo: [worlds_demo](../../demos/worlds_demo.md).
 
 ## Do this
 

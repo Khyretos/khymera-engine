@@ -1,11 +1,11 @@
-// Bullets through sheets (kke::ProjectileMaterial::sheet and limitSpeed, the Recht-Ipson rule): a shipping
+// Bullets through sheets (khy::ProjectileMaterial::sheet and limitSpeed, the Recht-Ipson rule): a shipping
 // container of one-sided 2 mm steel, as game art is (no inner faces). Kees 2026-11-28: bullets through a container,
 // slower each wall; physics research 8.3 (research/impact-physics.md) measured the same numbers outside the engine.
-#include "kke/MaterialLibrary.h"
-#include "kke/Projectiles.h"
-#include "kke/RigidWorld.h"
-#include "kke/ScriptBreakables.h"
-#include "kke/ScriptVM.h"
+#include "khy/MaterialLibrary.h"
+#include "khy/Projectiles.h"
+#include "khy/RigidWorld.h"
+#include "khy/ScriptBreakables.h"
+#include "khy/ScriptVM.h"
 
 #include <gtest/gtest.h>
 #include <lua.h>
@@ -24,10 +24,10 @@ namespace {
 enum : uint32_t { kSteel = 3 };
 
 // A closed box of single faces, outward, 6 x 2.4 x 2.4 m, centred at `at`.
-kke::RigidWorld::BodyId container(kke::RigidWorld& w, const glm::vec3& at) {
-    kke::RigidWorld::BodyDesc d;
-    d.shape = kke::RigidWorld::Shape::Mesh;
-    d.motion = kke::RigidWorld::Motion::Static;
+khy::RigidWorld::BodyId container(khy::RigidWorld& w, const glm::vec3& at) {
+    khy::RigidWorld::BodyDesc d;
+    d.shape = khy::RigidWorld::Shape::Mesh;
+    d.motion = khy::RigidWorld::Motion::Static;
     const glm::vec3 h(3.0f, 1.2f, 1.2f);
     for (int i = 0; i < 8; ++i) d.points.push_back(glm::vec3(i & 1 ? h.x : -h.x, i & 2 ? h.y : -h.y, i & 4 ? h.z : -h.z));
     d.indices = { 0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5 };
@@ -37,17 +37,17 @@ kke::RigidWorld::BodyId container(kke::RigidWorld& w, const glm::vec3& at) {
 }
 
 struct Range {
-    kke::RigidWorld world;
-    kke::Projectiles shots{ world };
-    std::vector<kke::Projectiles::Hit> hits;
-    kke::ProjectileMaterial steel = kke::Projectiles::steelSheet();
+    khy::RigidWorld world;
+    khy::Projectiles shots{ world };
+    std::vector<khy::Projectiles::Hit> hits;
+    khy::ProjectileMaterial steel = khy::Projectiles::steelSheet();
     Range() {
         container(world, glm::vec3(0.0f, 1.2f, 0.0f));
         shots.materialOf = [this](uint32_t) { return steel; };
-        shots.onHit = [this](const kke::Projectiles::Hit& h) { hits.push_back(h); };
+        shots.onHit = [this](const khy::Projectiles::Hit& h) { hits.push_back(h); };
     }
     // Fires one shot across the container's width (z) at `deg` off straight, and runs it out.
-    void fire(const kke::Projectiles::Type& t, float speed, float deg) {
+    void fire(const khy::Projectiles::Type& t, float speed, float deg) {
         const float a = glm::radians(deg);
         const glm::vec3 dir(std::sin(a), 0.0f, -std::cos(a));
         shots.fire(glm::vec3(0.0f, 1.2f, 0.0f) - dir * 4.0f, dir * speed, t);
@@ -66,8 +66,8 @@ struct Range {
     }
 };
 
-kke::Projectiles::Type bb() {
-    kke::Projectiles::Type t;
+khy::Projectiles::Type bb() {
+    khy::Projectiles::Type t;
     t.mass = 0.0002f;
     t.diameter = 0.006f;
     t.minSpeed = 5.0f;
@@ -78,7 +78,7 @@ kke::Projectiles::Type bb() {
 
 TEST(SheetBullets, APistolGoesThroughBothWallsOfAContainerSlowerEachTime) {
     Range r;
-    r.fire(kke::Projectiles::pistol(), 360.0f, 0.0f);
+    r.fire(khy::Projectiles::pistol(), 360.0f, 0.0f);
     ASSERT_EQ(r.exits(), 2) << "in the near wall and out the far one";
     float first = 0.0f;
     for (const auto& h : r.hits)
@@ -99,7 +99,7 @@ TEST(SheetBullets, APistolGoesThroughBothWallsOfAContainerSlowerEachTime) {
 TEST(SheetBullets, WithoutASheetOneSidedArtStopsEveryBullet) {
     Range r;
     r.steel.sheet = 0.0f;
-    r.fire(kke::Projectiles::rifle(), 900.0f, 0.0f);
+    r.fire(khy::Projectiles::rifle(), 900.0f, 0.0f);
     EXPECT_EQ(r.exits(), 0) << "the old way: no far side found means solid";
 }
 
@@ -110,9 +110,9 @@ TEST(SheetBullets, AnAirsoftBBStopsASlantedPistolShotLosesMoreARifleKeepsGoing) 
 
     Range slant;
     slant.steel.ricochetBelow = 0.0f; // the angle alone, no bounce
-    slant.fire(kke::Projectiles::pistol(), 360.0f, 50.0f);
+    slant.fire(khy::Projectiles::pistol(), 360.0f, 50.0f);
     Range straight;
-    straight.fire(kke::Projectiles::pistol(), 360.0f, 0.0f);
+    straight.fire(khy::Projectiles::pistol(), 360.0f, 0.0f);
     float slantOut = 0.0f, straightOut = 0.0f;
     for (const auto& h : slant.hits)
         if (h.exit) {
@@ -128,7 +128,7 @@ TEST(SheetBullets, AnAirsoftBBStopsASlantedPistolShotLosesMoreARifleKeepsGoing) 
     EXPECT_LT(slantOut, straightOut - 20.0f) << "more wall in the way on the slant";
 
     Range rifle;
-    rifle.fire(kke::Projectiles::rifle(), 850.0f, 0.0f);
+    rifle.fire(khy::Projectiles::rifle(), 850.0f, 0.0f);
     EXPECT_EQ(rifle.exits(), 2);
     EXPECT_GT(rifle.lastExitSpeed(), 650.0f);
 }
@@ -138,7 +138,7 @@ TEST(SheetBullets, AHundredBulletsCostLittle) {
     for (int i = 0; i < 100; ++i) {
         const float a = glm::radians(float(i % 20) * 2.0f - 20.0f);
         const glm::vec3 dir(std::sin(a), 0.0f, -std::cos(a));
-        r.shots.fire(glm::vec3(0.0f, 0.4f + float(i / 20) * 0.4f, 0.0f) - dir * 4.0f, dir * 360.0f, kke::Projectiles::pistol());
+        r.shots.fire(glm::vec3(0.0f, 0.4f + float(i / 20) * 0.4f, 0.0f) - dir * 4.0f, dir * 360.0f, khy::Projectiles::pistol());
     }
     const auto t0 = std::chrono::steady_clock::now();
     r.shots.step(1.0f / 60.0f); // 360 m/s x 1/60 s = 6 m: every shot crosses both walls in this step
@@ -149,33 +149,33 @@ TEST(SheetBullets, AHundredBulletsCostLittle) {
 }
 
 TEST(SheetBullets, TheSharedMaterialsSayHowTheyTakeBulletsAndAGameCanChangeIt) {
-    const kke::ProjectileMaterial steel = kke::Projectiles::fromMaterial("steel");
+    const khy::ProjectileMaterial steel = khy::Projectiles::fromMaterial("steel");
     EXPECT_EQ(steel.limitSpeed, 700.0f);
     EXPECT_GT(steel.sheet, 0.0f);
     EXPECT_EQ(steel.ricochetBelow, 30.0f);
-    const kke::ProjectileMaterial card = kke::Projectiles::fromMaterial("cardboard");
+    const khy::ProjectileMaterial card = khy::Projectiles::fromMaterial("cardboard");
     EXPECT_EQ(card.sheet, 0.005f);
     EXPECT_LT(card.limitSpeed, 20.0f);
-    EXPECT_EQ(kke::Projectiles::fromMaterial("wood").limitSpeed, 0.0f);
-    EXPECT_EQ(kke::Projectiles::fromMaterial("no such thing").resistance, kke::Projectiles::brick().resistance);
+    EXPECT_EQ(khy::Projectiles::fromMaterial("wood").limitSpeed, 0.0f);
+    EXPECT_EQ(khy::Projectiles::fromMaterial("no such thing").resistance, khy::Projectiles::brick().resistance);
 
     // A game makes its containers bullet-proof: one number.
-    kke::MaterialLibrary lib;
+    khy::MaterialLibrary lib;
     std::string why;
     ASSERT_TRUE(lib.add({ { "armour_plate", { { "like", "steel" }, { "bullet_limit", 5000 } } } }, &why)) << why;
     EXPECT_EQ(lib.find("armour_plate")->bulletLimit, 5000.0f);
     Range r;
     r.steel.limitSpeed = lib.find("armour_plate")->bulletLimit;
-    r.fire(kke::Projectiles::rifle(), 850.0f, 0.0f);
+    r.fire(khy::Projectiles::rifle(), 850.0f, 0.0f);
     EXPECT_EQ(r.exits(), 0);
 }
 
 TEST(SheetBullets, ScriptsFireThroughWhatABodyIsMadeOf) {
-    kke::RigidWorld world;
-    kke::ScriptBreakables sb{ world };
-    kke::ScriptVM vm;
+    khy::RigidWorld world;
+    khy::ScriptBreakables sb{ world };
+    khy::ScriptVM vm;
     sb.bind(vm);
-    const kke::RigidWorld::BodyId box = container(world, glm::vec3(0.0f, 1.2f, 0.0f));
+    const khy::RigidWorld::BodyId box = container(world, glm::vec3(0.0f, 1.2f, 0.0f));
     std::map<std::string, double> kept;
     vm.registerFunction("test", "box", [box](lua_State* L) {
         lua_pushinteger(L, lua_Integer(box));
@@ -210,9 +210,9 @@ TEST(SheetBullets, ScriptsFireThroughWhatABodyIsMadeOf) {
 
 // A plate (breakable.plate) is its own material to a bullet, not the world's default (concrete), without bullet.made.
 TEST(SheetBullets, APlateIsWhatItIsMadeOfToABullet) {
-    kke::RigidWorld world;
-    kke::ScriptBreakables sb{ world };
-    kke::ScriptVM vm;
+    khy::RigidWorld world;
+    khy::ScriptBreakables sb{ world };
+    khy::ScriptVM vm;
     sb.bind(vm);
     std::map<std::string, double> kept;
     vm.registerFunction("test", "keep", [&kept](lua_State* L) {

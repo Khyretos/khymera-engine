@@ -20,7 +20,7 @@
 #include <string>
 #include <vector>
 
-namespace kke_crowd {
+namespace khy_crowd {
 
 struct InteriorRules;
 
@@ -45,7 +45,7 @@ std::vector<TownProblem> validatePlan(const KitPlan& plan, size_t unit, const st
 // room (it opens onto a hall, a landing, a corridor or the living room).
 std::vector<TownProblem> validateCirculation(const KitPlan& plan, size_t unit, const std::vector<StoreyPlan>& storeys);
 
-// Task 204, the building rule book (kke/RuleBook.h's engine, book "building"; docs/RULE_BOOKS.md "Buildings"): the
+// Task 204, the building rule book (khy/RuleBook.h's engine, book "building"; docs/RULE_BOOKS.md "Buildings"): the
 // building as a map of places (the street, every room of every storey, the roof) and the ways between them (doorways,
 // the street doors, stairs, the lift, the stair shaft's top onto a flat roof), checked by rules:
 //   street-reaches-every-room   from the street door every room of every storey can be reached
@@ -64,4 +64,4 @@ std::vector<TownProblem> validateFurniture(const KitPlan& plan, size_t unit, int
 // The problems as one line each ("unit 3 storey 1: roof: cell (2, 0) has no roof").
 std::string describe(const TownProblem& problem);
 
-} // namespace kke_crowd
+} // namespace khy_crowd

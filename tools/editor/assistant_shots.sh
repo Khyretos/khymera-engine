@@ -3,11 +3,11 @@
 # (tools/agent/standin_model.py): the panel in the right side bar, a question sent, the tools it ran (it opens the
 # Timeline through the live link and searches the manual) and its answer. With your own model instead: MODEL_CONFIG=
 # <your assistant.yaml> tools/editor/assistant_shots.sh.
-# Usage: tools/editor/assistant_shots.sh [OUT_DIR] [GAME_BINARY] [FRAME]   (defaults: showcase/editor/assistant, build/bin/games/kke_demo, 400)
+# Usage: tools/editor/assistant_shots.sh [OUT_DIR] [GAME_BINARY] [FRAME]   (defaults: showcase/editor/assistant, build/bin/games/khy_demo, 400)
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=${1:-$ROOT/showcase/editor/assistant}
-BIN=$(realpath "${2:-$ROOT/build/bin/games/kke_demo}")
+BIN=$(realpath "${2:-$ROOT/build/bin/games/khy_demo}")
 FRAME=${3:-400}
 mkdir -p "$OUT"
 OUT=$(cd "$OUT" && pwd)
@@ -21,13 +21,13 @@ if [ -z "$config" ]; then
     trap 'kill $standin 2>/dev/null || true' EXIT
     for _ in $(seq 50); do [ -s "$config" ] && break; sleep 0.1; done
     # A fresh conversation for the pictures (the old one is kept as chat-<time>.json).
-    KKE_ASSISTANT_CONFIG="$config" python3 "$ROOT/tools/agent/kke_assistant.py" --forget --project "$ROOT/${PROJECT:-games/showcase}" > /dev/null || true
+    KHY_ASSISTANT_CONFIG="$config" python3 "$ROOT/tools/agent/khy_assistant.py" --forget --project "$ROOT/${PROJECT:-games/showcase}" > /dev/null || true
 fi
 x=""
 [ -z "${DISPLAY:-}" ] && x="xvfb-run -a -s '-screen 0 1920x1080x24'"
-export KKE_MAIN_MENU=0 KKE_SKIP_INTRO=1 KKE_EDITOR=1 KKE_LIVE=1 KKE_FIXED_DT=60 KKE_WINDOW=${KKE_WINDOW:-1920x1080}
-(cd "$(dirname "$BIN")" && KKE_ASSISTANT_CONFIG="$config" KKE_EDITOR_ASSISTANT=1 KKE_EDITOR_ASSISTANT_SAY="$SAY" \
-    KKE_SHOTS="60:$OUT/1-asked.png,$FRAME:$OUT/2-answered.png" KKE_QUIT_AT_FRAME=$((FRAME + 3)) \
+export KHY_MAIN_MENU=0 KHY_SKIP_INTRO=1 KHY_EDITOR=1 KHY_LIVE=1 KHY_FIXED_DT=60 KHY_WINDOW=${KHY_WINDOW:-1920x1080}
+(cd "$(dirname "$BIN")" && KHY_ASSISTANT_CONFIG="$config" KHY_EDITOR_ASSISTANT=1 KHY_EDITOR_ASSISTANT_SAY="$SAY" \
+    KHY_SHOTS="60:$OUT/1-asked.png,$FRAME:$OUT/2-answered.png" KHY_QUIT_AT_FRAME=$((FRAME + 3)) \
     eval timeout -k 5 900 $x "$BIN" > "$OUT/assistant.log" 2>&1) || true
 grep -h "assistant turn finished" "$OUT/assistant.log" | sed 's/.*\]: //' || true
 echo "assistant_shots: $OUT/1-asked.png $OUT/2-answered.png"

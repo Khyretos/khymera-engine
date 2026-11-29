@@ -1,6 +1,6 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-// kke::MpmWater on the GPU, pass 1 of 4 a substep, the fast way: particles
+// khy::MpmWater on the GPU, pass 1 of 4 a substep, the fast way: particles
 // -> grid through shared memory. The particles are sorted by grid block
 // once a step (mpm_sort_*.comp), so the kChunk particles a workgroup takes
 // in a row sit in one or two blocks. They add their shares to a tile of

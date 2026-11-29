@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Game rules (kke/RulesScript.h, docs/SCRIPTING.md "Game rules", docs/ANTI_CHEAT.md). A rule
+--- Game rules (khy/RulesScript.h, docs/SCRIPTING.md "Game rules", docs/ANTI_CHEAT.md). A rule
 --- says: when these conditions hold (or always), these must hold too. Facts are numbers by name
 --- (true and "yes" are 1, false and "no" 0, unset facts 0). The same rules run in every game's
 --- scripts, on the dedicated server (to refuse a client's claim in net.handle) and as node graph

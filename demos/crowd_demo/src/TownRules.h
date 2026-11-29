@@ -5,7 +5,7 @@
 // plans of FloorPlan.h), each with its own numbers. Kees 2026-11-15: "city has its rules, apartments,
 // buildings, houses, interior they all have their own set of rules even though they use the same base
 // algorithm". The defaults are written out in demos/crowd_demo/rules/town_rules.json (a test keeps the
-// two the same); KKE_TOWN_RULES=<file> loads another set. What every result must then pass is
+// two the same); KHY_TOWN_RULES=<file> loads another set. What every result must then pass is
 // TownValidate.h's.
 
 #include "FloorPlan.h"
@@ -16,7 +16,7 @@
 #include <string>
 #include <vector>
 
-namespace kke_crowd {
+namespace khy_crowd {
 
 // The city: which blocks are what and what goes between them.
 struct CityRules {
@@ -67,7 +67,7 @@ struct HouseRules {
 };
 
 // One piece of furniture a room kind gets: its model, its footprint (width along the wall, depth into
-// the room, metres, measured with kke_model_info), whether it stands higher than a window's sill (then
+// the room, metres, measured with khy_model_info), whether it stands higher than a window's sill (then
 // only against a blank wall), the room it needs clear in front, and how far it may shrink to fit.
 struct FurnitureRule {
     std::string model;
@@ -77,7 +77,7 @@ struct FurnitureRule {
     float minScale = 1.0f;
 };
 // Task 156d: the small things that make a room lived in, placed after the furniture by Wave Function
-// Collapse (kke/Wfc.h) on a 0.5 m grid over the room's free floor (RoomClutter.h): where each may stand
+// Collapse (khy/Wfc.h) on a 0.5 m grid over the room's free floor (RoomClutter.h): where each may stand
 // (along a wall, in a corner, anywhere free), how likely against an empty cell, and how many at most.
 // No two touch (a free cell between), none in a doorway's or a piece's room in front.
 enum class ClutterSpot : uint8_t { Wall, Corner, Floor };
@@ -168,4 +168,4 @@ std::string townRulesJson(const TownRules& rules);
 bool townRulesFromJson(const std::string& text, TownRules& out, std::string* error = nullptr);
 bool loadTownRules(const std::string& path, TownRules& out, std::string* error = nullptr);
 
-} // namespace kke_crowd
+} // namespace khy_crowd

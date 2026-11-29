@@ -1,9 +1,9 @@
 // Dynamic resolution (task 148b): the picture shrinks when the GPU runs long and grows back when there is room.
-#include "kke/DynamicResolution.h"
+#include "khy/DynamicResolution.h"
 
 #include <gtest/gtest.h>
 
-using kke::DynamicResolution;
+using khy::DynamicResolution;
 
 namespace {
 // Feeds `frames` frames whose GPU cost is `costAtFull` ms at scale 1 (cost follows the pixels: scale squared).

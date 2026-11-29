@@ -1,10 +1,10 @@
-// camera.*: what the player sees, and cutscenes (kke/CameraDirector.h).
-#include "kke/LuaAux.h"
-#include "kke/modules/ScriptModule.h"
-#include "kke/Application.h"
-#include "kke/Renderer.h"
-#include "kke/CameraRig.h"
-#include "kke/modules/RigidBodyModule.h"
+// camera.*: what the player sees, and cutscenes (khy/CameraDirector.h).
+#include "khy/LuaAux.h"
+#include "khy/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/Renderer.h"
+#include "khy/CameraRig.h"
+#include "khy/modules/RigidBodyModule.h"
 
 #include <lua.h>
 
@@ -17,7 +17,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace {
 constexpr size_t kMaxShots = 256;
@@ -33,7 +33,7 @@ CameraDirector::Shot readShot(lua_State* L, int table, bool& timed) {
     timed = lua_isnumber(L, -1) != 0;
     s.time = timed ? static_cast<float>(lua_tonumber(L, -1)) : 0.0f;
     lua_pop(L, 1);
-    if (s.fovDegrees != 0.0f && (s.fovDegrees < 5.0f || s.fovDegrees > 150.0f)) kke::luaError(L, "camera: fov %f is outside 5..150 degrees", static_cast<double>(s.fovDegrees));
+    if (s.fovDegrees != 0.0f && (s.fovDegrees < 5.0f || s.fovDegrees > 150.0f)) khy::luaError(L, "camera: fov %f is outside 5..150 degrees", static_cast<double>(s.fovDegrees));
     return s;
 }
 } // namespace
@@ -96,7 +96,7 @@ void ScriptModule::bindCamera() {
     vm.registerFunction("camera", "range", [this](lua_State* L) {
         if (!lua_isnoneornil(L, 1)) {
             const lua_Number metres = luaL_checknumber(L, 1);
-            if (!(metres >= kMinRange && metres <= kMaxRange)) kke::luaError(L, "camera.range: %f is outside %d..%d metres", metres, int(kMinRange), int(kMaxRange));
+            if (!(metres >= kMinRange && metres <= kMaxRange)) khy::luaError(L, "camera.range: %f is outside %d..%d metres", metres, int(kMinRange), int(kMaxRange));
             m_app->camera().farPlane = static_cast<float>(metres);
         }
         lua_pushnumber(L, static_cast<lua_Number>(m_app->camera().farPlane));
@@ -108,20 +108,20 @@ void ScriptModule::bindCamera() {
         luaL_checktype(L, 1, LUA_TTABLE);
         const bool hasOptions = lua_istable(L, 2);
         const size_t n = lua_rawlen(L, 1);
-        if (n == 0) kke::luaError(L, "camera.path: no shots (a list of {pos=..., look=...})");
-        if (n > kMaxShots) kke::luaError(L, "camera.path: %d shots, at most %d", static_cast<int>(n), static_cast<int>(kMaxShots));
+        if (n == 0) khy::luaError(L, "camera.path: no shots (a list of {pos=..., look=...})");
+        if (n > kMaxShots) khy::luaError(L, "camera.path: %d shots, at most %d", static_cast<int>(n), static_cast<int>(kMaxShots));
         std::vector<CameraDirector::Shot> shots;
         shots.reserve(n);
         size_t timed = 0;
         for (size_t i = 1; i <= n; ++i) {
             lua_rawgeti(L, 1, static_cast<lua_Integer>(i));
-            if (!lua_istable(L, -1)) kke::luaError(L, "camera.path: shot %d is not a table", static_cast<int>(i));
+            if (!lua_istable(L, -1)) khy::luaError(L, "camera.path: shot %d is not a table", static_cast<int>(i));
             bool t = false;
             shots.push_back(readShot(L, lua_gettop(L), t));
             timed += t ? 1 : 0;
             lua_pop(L, 1);
         }
-        if (timed != 0 && timed != n) kke::luaError(L, "camera.path: give every shot a t, or none (then they are spread over `seconds`)");
+        if (timed != 0 && timed != n) khy::luaError(L, "camera.path: give every shot a t, or none (then they are spread over `seconds`)");
         CameraDirector::PathOptions o;
         float seconds = 2.0f * static_cast<float>(n - 1);
         if (hasOptions) {
@@ -132,7 +132,7 @@ void ScriptModule::bindCamera() {
             seconds = ScriptVM::fieldNumber(L, 2, "seconds", seconds);
         }
         if (timed == 0 && n > 1) {
-            if (seconds <= 0.0f) kke::luaError(L, "camera.path: seconds must be more than 0");
+            if (seconds <= 0.0f) khy::luaError(L, "camera.path: seconds must be more than 0");
             for (size_t i = 0; i < n; ++i) shots[i].time = seconds * static_cast<float>(i) / static_cast<float>(n - 1);
         }
         m_director.play(std::move(shots), o);
@@ -149,7 +149,7 @@ void ScriptModule::bindCamera() {
         if (lua_istable(L, 3)) {
             s.fovDegrees = ScriptVM::fieldNumber(L, 3, "fov", 0.0f);
             blend = ScriptVM::fieldNumber(L, 3, "blend", blend);
-            if (s.fovDegrees != 0.0f && (s.fovDegrees < 5.0f || s.fovDegrees > 150.0f)) kke::luaError(L, "camera.hold: fov %f is outside 5..150 degrees", static_cast<double>(s.fovDegrees));
+            if (s.fovDegrees != 0.0f && (s.fovDegrees < 5.0f || s.fovDegrees > 150.0f)) khy::luaError(L, "camera.hold: fov %f is outside 5..150 degrees", static_cast<double>(s.fovDegrees));
         }
         m_director.hold(s, blend);
         m_directorOwner = m_vm->currentSource();
@@ -165,8 +165,8 @@ void ScriptModule::bindCamera() {
         if (lua_istable(L, 3)) {
             radius = ScriptVM::fieldNumber(L, 3, "radius", radius);
             rays = int(ScriptVM::fieldNumber(L, 3, "rays", float(rays)));
-            if (radius < 0.0f || radius > 5.0f) kke::luaError(L, "camera.clear: radius %f is outside 0..5 metres", static_cast<double>(radius));
-            if (rays < 0 || rays > 32) kke::luaError(L, "camera.clear: rays %d is outside 0..32", rays);
+            if (radius < 0.0f || radius > 5.0f) khy::luaError(L, "camera.clear: radius %f is outside 0..5 metres", static_cast<double>(radius));
+            if (rays < 0 || rays > 32) khy::luaError(L, "camera.clear: rays %d is outside 0..32", rays);
         }
         const float length = glm::length(to - from);
         auto* rbm = m_app ? m_app->getModule<RigidBodyModule>() : nullptr;
@@ -191,4 +191,4 @@ void ScriptModule::bindCamera() {
     });
 }
 
-} // namespace kke
+} // namespace khy

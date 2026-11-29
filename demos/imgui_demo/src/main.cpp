@@ -1,8 +1,8 @@
-#include "kke/Application.h"
-#include "kke/modules/GridModule.h"
-#include "kke/modules/OrbitCameraModule.h"
-#include "kke/modules/DebugControlModule.h"
-#include "kke/modules/StatsModule.h"
+#include "khy/Application.h"
+#include "khy/modules/GridModule.h"
+#include "khy/modules/OrbitCameraModule.h"
+#include "khy/modules/DebugControlModule.h"
+#include "khy/modules/StatsModule.h"
 #include "ImGuiShowcaseModule.h"
 
 #include <iostream>
@@ -18,15 +18,15 @@
 // UI, not the 3D scene.
 int main() {
     try {
-        kke::Application app("Khymera Engine - ImGui Demo", 1280, 720);
+        khy::Application app("Khymera Engine - ImGui Demo", 1280, 720);
         // A calm neutral backdrop for a test bench (assets/moods/studio.yaml).
         app.setMood("studio");
 
-        app.addModule<kke::GridModule>();
-        app.addModule<kke::OrbitCameraModule>();
-        app.addModule<kke_demo::ImGuiShowcaseModule>();
-        app.addModule<kke::DebugControlModule>();
-        app.addModule<kke::StatsModule>();
+        app.addModule<khy::GridModule>();
+        app.addModule<khy::OrbitCameraModule>();
+        app.addModule<khy_demo::ImGuiShowcaseModule>();
+        app.addModule<khy::DebugControlModule>();
+        app.addModule<khy::StatsModule>();
 
         app.run();
     } catch (const std::exception& e) {

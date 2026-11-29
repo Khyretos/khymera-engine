@@ -1,6 +1,6 @@
 #include "NetRace.h"
 
-#include "kke/net/BitStream.h"
+#include "khy/net/BitStream.h"
 
 #include <algorithm>
 #include <cmath>
@@ -9,7 +9,7 @@ namespace racing::netrace {
 
 namespace {
 
-namespace net = kke::net;
+namespace net = khy::net;
 
 // NetPlayerState::state: the gear + 1 (0 reverse, 1 neutral, 2.. forward).
 // flags: these bits.

@@ -64,8 +64,8 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Dogs/FBX/Animations/Transitions/_POLYGON_Dog_Transition_Stand_ToSit.fbx` (3344.6 KB)
 - `synty/POLYGON_Dogs/FBX/Animations/Transitions/_POLYGON_Dog_Transition_Stand_ToSleep.fbx` (4034.2 KB)
 - `synty/POLYGON_Dogs/FBX/Unity_SK_Animals_Dog_01.fbx` (14030.5 KB)
-- `unity-store/RPG Character Mecanim Animation Pack FREE/kke-baked/Water.png` (0.1 KB)
-- `unity-store/Seamless - Procedural Texture Designer/kke-baked/Bark.png` (0.1 KB)
+- `unity-store/RPG Character Mecanim Animation Pack FREE/khy-baked/Water.png` (0.1 KB)
+- `unity-store/Seamless - Procedural Texture Designer/khy-baked/Bark.png` (0.1 KB)
 - `unity-store/Undead Survivor Assets Pack/Assets/Undead Survivor/Audio/Dead.wav` (13.6 KB)
 - `unity-store/Poly Art Animal Forest Set/Assets/Malbers Animations/Animals Packs/01 Forest Pack/Fox/Models/Fox.FBX` (785.8 KB)
 - `unity-store/FREE Low Poly Human - RPG Character/Assets/Blink/Art/Animations/Animations_Starter_Pack/Movement/Idle.fbx` (2749.8 KB)
@@ -73,9 +73,9 @@ Made by `tools/project/gather_assets.py`.
 - `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Human Anims/Locomotion/Run.anim` (653.6 KB)
 - `unity-store/FREE Low Poly Human - RPG Character/Assets/Blink/Art/Animations/Animations_Starter_Pack/Movement/Sprint.fbx` (1739.7 KB)
 - `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Human Anims/Locomotion/Walk.anim` (992.6 KB)
-- `unity-store/RPG Character Mecanim Animation Pack FREE/kke-baked/Water.png` (0.1 KB)
+- `unity-store/RPG Character Mecanim Animation Pack FREE/khy-baked/Water.png` (0.1 KB)
 
 ## Named but not found (0)
 
-Made at run time, downloaded by `kke_assets`, or in a pack this machine doesn't have.
+Made at run time, downloaded by `khy_assets`, or in a pack this machine doesn't have.
 

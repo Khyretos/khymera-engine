@@ -3,8 +3,8 @@
 
     tools/benchmarks/rank_systems.py RESULTS... [--budget-ms 16.7] [--top 5] [--out PROFILE.md]
 
-RESULTS are kke_benchmark results files (kke-benchmark-*.json, one or many
-demos each) or single-game reports (KKE_BENCHMARK=<s> ./game writes one).
+RESULTS are khy_benchmark results files (khy-benchmark-*.json, one or many
+demos each) or single-game reports (KHY_BENCHMARK=<s> ./game writes one).
 Folders are searched for both. tools/benchmarks/profile.sh makes them one demo at
 a time (docs/PROFILING.md "Ranking the systems").
 
@@ -74,7 +74,7 @@ def load_reports(paths):
         except (OSError, ValueError):
             continue
         fmt = str(data.get("format", ""))
-        if fmt.startswith("kke-benchmark/"):
+        if fmt.startswith("khy-benchmark/"):
             for d in data.get("demos", []):
                 key = d.get("id")
                 if d.get("report") and key not in seen:
@@ -82,9 +82,9 @@ def load_reports(paths):
                     report = dict(d["report"])
                     report.setdefault("system", data.get("system", {}))
                     yield key, d.get("title", key), report, d.get("status", "?")
-        elif fmt.startswith("kke-benchmark-game/") and (os.sep + "reports" + os.sep) in f and results_dirs(f, files):
+        elif fmt.startswith("khy-benchmark-game/") and (os.sep + "reports" + os.sep) in f and results_dirs(f, files):
             continue  # a demo's report inside a results file's run folder: already read from the results file
-        elif fmt.startswith("kke-benchmark-game/"):
+        elif fmt.startswith("khy-benchmark-game/"):
             key = data.get("config", {}).get("game") or os.path.splitext(os.path.basename(f))[0]
             # A results file's run folder also holds each demo's report: count it once.
             if key not in seen:
@@ -93,9 +93,9 @@ def load_reports(paths):
 
 
 def results_dirs(report_path, files):
-    """True when a kke-benchmark results file sits above this report's run folder."""
+    """True when a khy-benchmark results file sits above this report's run folder."""
     run_parent = os.path.dirname(os.path.dirname(os.path.dirname(report_path)))  # <out>/run_x/reports/id.json -> <out>
-    return any(os.path.dirname(f) == run_parent and os.path.basename(f).startswith("kke-benchmark-") for f in files)
+    return any(os.path.dirname(f) == run_parent and os.path.basename(f).startswith("khy-benchmark-") for f in files)
 
 
 def gpu_system(name, modules):
@@ -157,7 +157,7 @@ def main():
 
     demos = list(load_reports(args.paths))
     if not demos:
-        sys.exit("no kke_benchmark results or game reports found")
+        sys.exit("no khy_benchmark results or game reports found")
 
     lines = []
     out = lines.append

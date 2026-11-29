@@ -36,9 +36,9 @@
   docs: tutorials/getting-started/
   lang: cpp
   code: |
-    kke::Application app("My Game", 1280, 720);
-    app.addModule<kke::RigidBodyModule>();
-    app.addModule<kke::ScriptModule>("scripts");
+    khy::Application app("My Game", 1280, 720);
+    app.addModule<khy::RigidBodyModule>();
+    app.addModule<khy::ScriptModule>("scripts");
     app.addModule<PlayerModule>();
     app.run();
   page: modular/
@@ -67,7 +67,7 @@
     - Works with a mouse and keyboard or a controller
   media:
     - { src: media/editor-code.webp, caption: "The code editor, with the problems it found listed below" }
-  demo: kke_editor
+  demo: khy_editor
   docs: EDITOR/
   page: editor/
   how:
@@ -95,7 +95,7 @@
   media:
     - { src: media/lua-targets.webp, caption: "Break the targets: a whole game with a HUD, a timer and a results screen, in one Lua file" }
     - { src: media/lua-bodies.webp, caption: "Bodies spawned from a script, drawn as one batched mesh" }
-  demo: kke_demo (press T)
+  demo: khy_demo (press T)
   docs: SCRIPTING/
   lang: lua
   code: |
@@ -152,7 +152,7 @@
     - { src: media/vault-climb.webp, caption: "Vaulting and climbing on the parkour lane" }
     - { src: media/ledge-hang.webp, caption: "Hanging from a ledge and shimmying along it" }
     - { src: media/parkour.webp, caption: "The autopilot running the lane, frame by frame" }
-  demo: kke_demo
+  demo: khy_demo
   docs: MOVEMENT/
   how:
     - >-
@@ -181,7 +181,7 @@
     - { src: media/clips/destruction-sledge.webp, video: media/clips/destruction-sledge.mp4, caption: "A sledgehammer: the same spot cracks deeper with each hit, then breaks out" }
     - { src: media/glass-shatter.webp, video: media/glass-shatter.webm, caption: "Glass panes, a stone block and a plank hit by iron balls (tutorial 2, recorded in the engine)" }
     - { src: media/crate-rain.webp, caption: "The stress test: crate rain and breakables at an uncapped frame rate" }
-  demo: kke_demo, physics_demo, destruction_demo
+  demo: khy_demo, physics_demo, destruction_demo
   docs: BREAKABLES/
   how:
     - >-
@@ -205,7 +205,7 @@
     - { src: media/town-block.webp, synty: true, caption: "A town block built from an asset pack" }
     - { src: media/forest-trail.webp, synty: true, caption: "A forest trail scene" }
     - { src: media/synty-run.webp, synty: true, caption: "Characters from asset packs, retargeted onto the engine's animations" }
-  demo: kke_demo, sandbox
+  demo: khy_demo, sandbox
   docs: SCENES/
   how:
     - >-
@@ -590,7 +590,7 @@
     - { src: media/impact-plastic.ogg, label: Plastic }
     - { src: media/impact-dirt.ogg, label: Dirt }
     - { src: media/behind-wall.ogg, label: Behind a wooden wall }
-  demo: kke_demo
+  demo: khy_demo
   docs: AUDIO/
   how:
     - >-
@@ -612,7 +612,7 @@
     - Split screen for four players, each with their own controller
   media:
     - { src: media/split-screen.webp, caption: "Four players in split screen" }
-  demo: kke_demo (KKE_SPLIT=4)
+  demo: khy_demo (KHY_SPLIT=4)
   docs: INPUT/
   how:
     - >-
@@ -634,7 +634,7 @@
     - Lag, jitter and loss simulation built in
   media:
     - { src: media/networking.webp, caption: "Host and guest: the guest pushes a box, the host sees it too" }
-  demo: kke_demo (KKE_NET=host / join)
+  demo: khy_demo (KHY_NET=host / join)
   docs: NETWORKING/
   how:
     - >-

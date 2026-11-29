@@ -13,14 +13,14 @@
 //   WALL RUN         two tall walls side by side: run along one, kick to the other
 //   ROOFTOPS         seven roofs with gaps between: steps up, then run and jump
 //
-// KKE_DEMO_PARKOUR=1 runs the wall climb, the hang vault, the shimmy and the
+// KHY_DEMO_PARKOUR=1 runs the wall climb, the hang vault, the shimmy and the
 // rooftops by itself (logs each move: checks, screenshots).
 
 #include "ShowcaseModule.h"
 #include "Geometry.h"
 
-#include "kke/Log.h"
-#include "kke/modules/RigidBodyModule.h"
+#include "khy/Log.h"
+#include "khy/modules/RigidBodyModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -28,7 +28,7 @@
 #include <cmath>
 #include <iterator>
 
-namespace kke_showcase {
+namespace khy_showcase {
 
 namespace {
 
@@ -49,7 +49,7 @@ bool inRect(const glm::vec3& p, float x0, float x1, float z0, float z1) { return
 
 } // namespace
 
-void ShowcaseModule::buildParkourPark(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx) {
+void ShowcaseModule::buildParkourPark(std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx) {
     const glm::vec3 concrete(0.6f, 0.6f, 0.58f), dark(0.42f, 0.43f, 0.45f), fence(0.75f, 0.62f, 0.35f), blue(0.35f, 0.55f, 0.85f),
         orange(0.9f, 0.55f, 0.2f), green(0.35f, 0.7f, 0.45f), purple(0.6f, 0.45f, 0.75f), red(0.8f, 0.35f, 0.3f), paint(0.85f, 0.85f, 0.3f);
     auto box = [&](glm::vec3 c, glm::vec3 half, glm::vec3 color) { addStaticBox({ c, half, color }, v, idx); };
@@ -137,20 +137,20 @@ bool ShowcaseModule::parkourStation(const glm::vec3& p, std::string& station, st
     return true;
 }
 
-// KKE_DEMO_PARKOUR=1: each move in turn, driven by what Locomotion is
+// KHY_DEMO_PARKOUR=1: each move in turn, driven by what Locomotion is
 // doing (not by the clock: physics runs slower than the frames on a slow
 // machine). Steps: the 3.6 m wall climb and the climb onto it, the hang
 // vault over the 2.6 m wall, the shimmy round the corner and the leap
 // over the gap, then the rooftops. Logs each.
-void ShowcaseModule::updateParkourDemo(float dt, kke::Locomotion::Input& in) {
-    using State = kke::Locomotion::State;
-    kke::RigidWorld& w = m_rigid->world();
+void ShowcaseModule::updateParkourDemo(float dt, khy::Locomotion::Input& in) {
+    using State = khy::Locomotion::State;
+    khy::RigidWorld& w = m_rigid->world();
     const glm::vec3 feet = w.characterPosition(m_player);
     const State st = m_loco->state();
     m_demoParkourT += dt;
     const float t = m_demoParkourT;
     auto log = [&](const char* what) {
-        kke::log::get(name())->info("parkour demo: {} at {:.2f} {:.2f} {:.2f} ({:.1f} s, step {})", what, feet.x, feet.y, feet.z, t, m_demoParkourStep);
+        khy::log::get(name())->info("parkour demo: {} at {:.2f} {:.2f} {:.2f} ({:.1f} s, step {})", what, feet.x, feet.y, feet.z, t, m_demoParkourStep);
     };
     auto next = [&](int step) {
         m_demoParkourStep = step;
@@ -164,7 +164,7 @@ void ShowcaseModule::updateParkourDemo(float dt, kke::Locomotion::Input& in) {
     };
     if (st != m_demoParkourState) {
         static const char* const names[] = { "ground", "air", "vault", "climb", "hang", "leap", "wall run" };
-        kke::log::get(name())->info("parkour demo:   {} at {:.2f} {:.2f} {:.2f}", names[static_cast<int>(st)], feet.x, feet.y, feet.z);
+        khy::log::get(name())->info("parkour demo:   {} at {:.2f} {:.2f} {:.2f}", names[static_cast<int>(st)], feet.x, feet.y, feet.z);
         m_demoParkourState = st;
     }
     // Frozen mid-move for a screenshot.
@@ -314,12 +314,12 @@ void ShowcaseModule::updateParkourDemo(float dt, kke::Locomotion::Input& in) {
         }
         if (st == State::Ground && on >= 0 && feet.x > kRoofs[on].x1 - 0.9f && on + 1 < static_cast<int>(std::size(kRoofs))) m_jumpQueued = true;
         if (st == State::Ground) {
-            const kke::Locomotion::Obstacle o = m_loco->probe(glm::vec3(1, 0, 0), m_loco->settings().sprintSensor);
-            if (o.kind != kke::Locomotion::Obstacle::Kind::None) m_jumpQueued = true; // the rail, the box
+            const khy::Locomotion::Obstacle o = m_loco->probe(glm::vec3(1, 0, 0), m_loco->settings().sprintSensor);
+            if (o.kind != khy::Locomotion::Obstacle::Kind::None) m_jumpQueued = true; // the rail, the box
         }
         if (st == State::Hang && m_loco->stateTime() > 0.3f) m_jumpQueued = true; // caught an edge: climb up
         if (m_demoParkourRoof == static_cast<int>(std::size(kRoofs)) - 1 || t > 120.0f || feet.y < 1.0f) {
-            kke::log::get(name())->info("parkour demo: rooftops: reached roof {} of {}{}", m_demoParkourRoof + 1, std::size(kRoofs),
+            khy::log::get(name())->info("parkour demo: rooftops: reached roof {} of {}{}", m_demoParkourRoof + 1, std::size(kRoofs),
                                         feet.y < 1.0f && m_demoParkourRoof + 1 < static_cast<int>(std::size(kRoofs)) ? " (fell)" : "");
             next(12);
         }
@@ -327,11 +327,11 @@ void ShowcaseModule::updateParkourDemo(float dt, kke::Locomotion::Input& in) {
     }
     default:
         if (m_demoParkourStep == 12) {
-            kke::log::get(name())->info("parkour demo: done");
+            khy::log::get(name())->info("parkour demo: done");
             m_demoParkourStep = 13;
         }
         break;
     }
 }
 
-} // namespace kke_showcase
+} // namespace khy_showcase

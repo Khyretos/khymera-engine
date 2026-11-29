@@ -1,11 +1,11 @@
 #version 450
 // Learned from, written anew (nothing copied): Hillaire 2015, "Physically Based and Unified Volumetric Rendering in Frostbite"
 // (SIGGRAPH 2015, Advances in Real-Time Rendering in Games): the energy-conserving integration along a view ray.
-// Volumetric fog, step 2 of 2 (ENG-F03, kke::VolumetricFogPass): each column
+// Volumetric fog, step 2 of 2 (ENG-F03, khy::VolumetricFogPass): each column
 // of cells from the camera outwards, Hillaire's energy-conserving step: the
 // light scattered towards the camera up to each slice's far edge (rgb) and
 // how much of what lies behind gets through (a). The CPU copy is
-// kke::integrateFogColumn. Lit shaders read the result (lighting_ubo.glsl fogAlong).
+// khy::integrateFogColumn. Lit shaders read the result (lighting_ubo.glsl fogAlong).
 layout(local_size_x = 8, local_size_y = 8) in;
 
 layout(set = 0, binding = 0, rgba16f) uniform readonly image3D cells;

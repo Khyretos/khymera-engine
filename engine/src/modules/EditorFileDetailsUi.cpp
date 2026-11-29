@@ -1,20 +1,20 @@
 // The Inspector's facts table for a sound, a picture or a model file picked in Project (E4 of Kees's b68 editor review),
 // beside the video's (videoDetails): what Unity's and Godot's import inspectors show under a file's preview.
-// - A sound: file type, codec, sample rate, channels, bits, bit rate, length (kke/MediaInfo.h, from its header).
-// - A picture: format, size, how a pixel is stored, bit depth, alpha, mip levels (kke/MediaInfo.h).
-// - A model: meshes, vertices, triangles, materials, bones, animations, size (kke::loadModel, on a worker: a big file
+// - A sound: file type, codec, sample rate, channels, bits, bit rate, length (khy/MediaInfo.h, from its header).
+// - A picture: format, size, how a pixel is stored, bit depth, alpha, mip levels (khy/MediaInfo.h).
+// - A model: meshes, vertices, triangles, materials, bones, animations, size (khy::loadModel, on a worker: a big file
 //   takes a moment and the editor keeps drawing meanwhile).
 // Each is read once per file and again only when the file changes.
 //
 // Learned from (ideas only, no code copied): Unity's import inspectors (https://docs.unity3d.com/Manual/class-AudioClip.html,
 // https://docs.unity3d.com/Manual/class-TextureImporter.html) and Godot's Import dock
 // (https://docs.godotengine.org/en/stable/tutorials/assets_pipeline/import_process.html): a file's facts beside its preview.
-#include "kke/modules/EditorModule.h"
+#include "khy/modules/EditorModule.h"
 
-#include "kke/EditorUi.h"
-#include "kke/Gui.h"
-#include "kke/MediaInfo.h"
-#include "kke/ModelAsset.h"
+#include "khy/EditorUi.h"
+#include "khy/Gui.h"
+#include "khy/MediaInfo.h"
+#include "khy/ModelAsset.h"
 
 #include <algorithm>
 #include <chrono>
@@ -26,7 +26,7 @@
 #include <map>
 #include <memory>
 
-namespace kke {
+namespace khy {
 
 namespace fs = std::filesystem;
 
@@ -204,4 +204,4 @@ void EditorModule::modelDetails(const std::string& path) {
     }
 }
 
-} // namespace kke
+} // namespace khy

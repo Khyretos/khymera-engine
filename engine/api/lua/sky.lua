@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- How alive the sky is (kke/Sky.h SkyLife). Each knob is a number from 0 (off) up to its
+--- How alive the sky is (khy/Sky.h SkyLife). Each knob is a number from 0 (off) up to its
 --- maximum; true is 1 and false is 0. Call a knob without an argument to read it.
 --- The player's sky settings (Settings > Sky) scale these down further on slower machines.
 sky = {}

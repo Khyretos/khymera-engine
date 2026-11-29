@@ -1,9 +1,9 @@
 // Task 231: two games switch the virtual keyboard on through their own game.json, and keys pressed on it by pointer land in a real
 // text field (the in-game code editor), headless: no window, no pad, no UI page.
-#include "kke/GameManifest.h"
-#include "kke/InputEvent.h"
-#include "kke/modules/InGameCodeModule.h"
-#include "kke/modules/VirtualInputModule.h"
+#include "khy/GameManifest.h"
+#include "khy/InputEvent.h"
+#include "khy/modules/InGameCodeModule.h"
+#include "khy/modules/VirtualInputModule.h"
 
 #include <gtest/gtest.h>
 
@@ -13,12 +13,12 @@
 #include <sstream>
 #include <string>
 
-using namespace kke;
+using namespace khy;
 namespace fs = std::filesystem;
 
 namespace {
 fs::path tempFolder(const std::string& name) {
-    fs::path dir = fs::temp_directory_path() / ("kke_vinput_" + name);
+    fs::path dir = fs::temp_directory_path() / ("khy_vinput_" + name);
     fs::remove_all(dir);
     fs::create_directories(dir);
     return dir;
@@ -57,7 +57,7 @@ TEST(VirtualInput, GameSettingsAreDataInEachGamesOwnManifest) {
     // Two real games and a starter kit each carry the block in their own game.json: one module, no copy of its settings in code.
     for (const char* folder : { "games/duel", "games/template", "kits/3d_base", "kits/2d_base", "kits/blank" }) {
         SCOPED_TRACE(folder);
-        const GameManifest manifest = currentProjectManifest((fs::path(KKE_SOURCE_DIR) / folder).string());
+        const GameManifest manifest = currentProjectManifest((fs::path(KHY_SOURCE_DIR) / folder).string());
         ASSERT_FALSE(manifest.virtualInputJson.empty()) << "game.json has no virtualInput block";
         EXPECT_TRUE(manifest.wants("VirtualInput"));
         VirtualInputModule m;

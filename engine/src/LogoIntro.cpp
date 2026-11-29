@@ -1,8 +1,8 @@
 #include "LogoIntro.h"
-#include "kke/Application.h"
-#include "kke/Branding.h"
-#include "kke/Log.h"
-#include "kke/rhi/Device.h"
+#include "khy/Application.h"
+#include "khy/Branding.h"
+#include "khy/Log.h"
+#include "khy/rhi/Device.h"
 
 #include <algorithm>
 #include <cmath>
@@ -18,7 +18,7 @@
 // The implementation is in engine/third_party_impl/stb_image.cpp.
 #include <stb_image.h>
 
-namespace kke {
+namespace khy {
 
 // assets/branding/generated/splash-logo.png, embedded by engine/CMakeLists.txt.
 extern const unsigned char kSplashLogoPng[];
@@ -244,4 +244,4 @@ void LogoIntro::render(rhi::CommandList& list) {
     }
 }
 
-} // namespace kke
+} // namespace khy

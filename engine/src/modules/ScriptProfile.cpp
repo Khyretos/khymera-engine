@@ -1,7 +1,7 @@
-// profile.*: zones and captures for the profiler (kke/Profiler.h, docs/PROFILING.md).
-#include "kke/LuaAux.h"
-#include "kke/Profiler.h"
-#include "kke/modules/ScriptModule.h"
+// profile.*: zones and captures for the profiler (khy/Profiler.h, docs/PROFILING.md).
+#include "khy/LuaAux.h"
+#include "khy/Profiler.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <lua.h>
 
@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 void ScriptModule::bindProfile(ScriptVM& vm) {
 
@@ -174,4 +174,4 @@ void ScriptModule::bindProfile(ScriptVM& vm) {
     });
 }
 
-} // namespace kke
+} // namespace khy

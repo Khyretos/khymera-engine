@@ -1,10 +1,10 @@
-#include "kke/AudioBackend.h"
-#include "kke/AudioMixer.h"
-#include "kke/Steps.h"
-#include "kke/ImpactSynth.h"
-#include "kke/Index.h"
-#include "kke/modules/AudioModule.h"
-#include "kke/modules/SoundVisualizerModule.h"
+#include "khy/AudioBackend.h"
+#include "khy/AudioMixer.h"
+#include "khy/Steps.h"
+#include "khy/ImpactSynth.h"
+#include "khy/Index.h"
+#include "khy/modules/AudioModule.h"
+#include "khy/modules/SoundVisualizerModule.h"
 
 #include <gtest/gtest.h>
 #include <glm/gtc/constants.hpp>
@@ -18,7 +18,7 @@
 #include <memory>
 #include <cstdio>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 
@@ -35,7 +35,7 @@ Energy mixEnergy(AudioMixer& m, int frames) {
     std::vector<float> out(size_t(frames) * 2);
     m.mix(out.data(), frames);
     Energy e;
-    for (int i = 0; i < frames; ++i) { e.left += static_cast<double>(out[kke::toIndex(2 * i)] * out[kke::toIndex(2 * i)]); e.right += static_cast<double>(out[kke::toIndex(2 * i + 1)] * out[kke::toIndex(2 * i + 1)]); }
+    for (int i = 0; i < frames; ++i) { e.left += static_cast<double>(out[khy::toIndex(2 * i)] * out[khy::toIndex(2 * i)]); e.right += static_cast<double>(out[khy::toIndex(2 * i + 1)] * out[khy::toIndex(2 * i + 1)]); }
     return e;
 }
 
@@ -54,7 +54,7 @@ float ringTime(const SoundBuffer& b, float db = -40.0f) {
 float brightness(const SoundBuffer& b) {
     const size_t n = std::min(b.samples.size(), size_t(b.sampleRate / 20));
     double num = 0, den = 0;
-    for (const float f : kke::stepsBelow<float>(25.0f, 16000.0f, 25.0f)) {
+    for (const float f : khy::stepsBelow<float>(25.0f, 16000.0f, 25.0f)) {
         const double w = glm::two_pi<double>() * static_cast<double>(f) / b.sampleRate;
         double re = 0, im = 0;
         for (size_t i = 0; i < n; ++i) { re += static_cast<double>(b.samples[i]) * std::cos(w * static_cast<double>(i)); im += static_cast<double>(b.samples[i]) * std::sin(w * static_cast<double>(i)); }
@@ -130,7 +130,7 @@ TEST(AudioMixer, OcclusionMuffles) {
     EXPECT_LT(walled, clear * 0.3 * 0.3 * 0.5); // gain^2 would be 0.09; the filter takes at least half again
 }
 
-// A run with a fixed frame time (KKE_FIXED_DT) mixes on the game clock:
+// A run with a fixed frame time (KHY_FIXED_DT) mixes on the game clock:
 // with a sound card open, the music's bars ran on real time, so a recipe
 // drawn faster than real time quit before its "tense" segment began.
 TEST(AudioModule, AFixedFrameTimeRunsSilentUnlessAskedForSound) {
@@ -141,7 +141,7 @@ TEST(AudioModule, AFixedFrameTimeRunsSilentUnlessAskedForSound) {
     EXPECT_TRUE(AudioModule::wantsDevice(true, "1", "60"));
     EXPECT_FALSE(AudioModule::wantsDevice(true, "off", nullptr));
     EXPECT_FALSE(AudioModule::wantsDevice(true, "0", nullptr));
-    // 102d: a fixed-step run (even KKE_AUDIO=on) decodes in the asking frame, so a sound starts on the same frame every run.
+    // 102d: a fixed-step run (even KHY_AUDIO=on) decodes in the asking frame, so a sound starts on the same frame every run.
     EXPECT_TRUE(AudioModule::decodesOnWorker(true, true, nullptr));
     EXPECT_FALSE(AudioModule::decodesOnWorker(true, true, "60"));
     EXPECT_FALSE(AudioModule::decodesOnWorker(true, false, nullptr));
@@ -319,7 +319,7 @@ TEST(SoundVisualizer, RingPoints) {
 }
 
 TEST(SoundVisualizer, SettingsRoundTrip) {
-    const std::string path = ::testing::TempDir() + "kke_access_test.json";
+    const std::string path = ::testing::TempDir() + "khy_access_test.json";
     std::remove(path.c_str());
     {
         SoundVisualizerModule v(path);
@@ -598,12 +598,12 @@ float rmsOf(const std::vector<float>& v) {
 } // namespace
 
 TEST(AudioDecode, OggVorbisFileIsReadAtTheMixersRate) {
-    const std::vector<uint8_t> file = readFileBytes(std::string(KKE_SOURCE_DIR) + "/docs/website/static/media/behind-wall.ogg");
+    const std::vector<uint8_t> file = readFileBytes(std::string(KHY_SOURCE_DIR) + "/docs/website/static/media/behind-wall.ogg");
     ASSERT_GT(file.size(), 1000u);
     std::vector<float> at48, at44;
     std::string why;
-    ASSERT_TRUE(kke::decodeAudio(file.data(), file.size(), 48000, at48, &why)) << why;
-    ASSERT_TRUE(kke::decodeAudio(file.data(), file.size(), 44100, at44, &why)) << why;
+    ASSERT_TRUE(khy::decodeAudio(file.data(), file.size(), 48000, at48, &why)) << why;
+    ASSERT_TRUE(khy::decodeAudio(file.data(), file.size(), 44100, at44, &why)) << why;
     // 4.0 s, the two channels averaged; ffmpeg (pan=mono|c0=0.5*c0+0.5*c1) reads it as 192000 samples at 48 kHz, level (RMS) 0.01007, peak 0.0545.
     EXPECT_EQ(at48.size(), 192000u);
     EXPECT_NEAR(static_cast<double>(at44.size()), 4.0 * 44100.0, 8.0);
@@ -617,13 +617,13 @@ TEST(AudioDecode, OggVorbisFileIsReadAtTheMixersRate) {
 // Kees 2026-11-26: every open sound format plays. tests/data/behind-wall-1s.opus is the first second of the clip above as Ogg
 // Opus (ffmpeg -t 1 -c:a libopus -b:a 32k); ffmpeg reads it back, the two channels averaged, as 48000 samples, RMS 0.0096, peak 0.059.
 TEST(AudioDecode, OggOpusFileIsReadAtTheMixersRate) {
-#if KKE_TEST_OPUS_FILES
-    const std::vector<uint8_t> file = readFileBytes(std::string(KKE_SOURCE_DIR) + "/tests/data/behind-wall-1s.opus");
+#if KHY_TEST_OPUS_FILES
+    const std::vector<uint8_t> file = readFileBytes(std::string(KHY_SOURCE_DIR) + "/tests/data/behind-wall-1s.opus");
     ASSERT_GT(file.size(), 1000u);
     std::vector<float> at48, at44;
     std::string why;
-    ASSERT_TRUE(kke::decodeAudio(file.data(), file.size(), 48000, at48, &why)) << why;
-    ASSERT_TRUE(kke::decodeAudio(file.data(), file.size(), 44100, at44, &why)) << why;
+    ASSERT_TRUE(khy::decodeAudio(file.data(), file.size(), 48000, at48, &why)) << why;
+    ASSERT_TRUE(khy::decodeAudio(file.data(), file.size(), 44100, at44, &why)) << why;
     EXPECT_NEAR(static_cast<double>(at48.size()), 48000.0, 960.0); // within one 20 ms Opus frame
     EXPECT_NEAR(static_cast<double>(at44.size()), 44100.0, 900.0);
     EXPECT_NEAR(rmsOf(at48), 0.0096f, 0.0006f);
@@ -631,7 +631,7 @@ TEST(AudioDecode, OggOpusFileIsReadAtTheMixersRate) {
     for (float x : at48) peak = std::max(peak, std::fabs(x));
     EXPECT_NEAR(peak, 0.059f, 0.004f);
 #else
-    GTEST_SKIP() << "built without KKE_ENABLE_OPUS_FILES";
+    GTEST_SKIP() << "built without KHY_ENABLE_OPUS_FILES";
 #endif
 }
 
@@ -639,7 +639,7 @@ TEST(AudioDecode, AnOggThatIsNotVorbisSaysSoInsteadOfCrashing) {
     std::vector<uint8_t> junk = { 'O', 'g', 'g', 'S', 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3 };
     std::vector<float> out;
     std::string why;
-    EXPECT_FALSE(kke::decodeAudio(junk.data(), junk.size(), 48000, out, &why));
+    EXPECT_FALSE(khy::decodeAudio(junk.data(), junk.size(), 48000, out, &why));
     EXPECT_FALSE(why.empty());
 }
 

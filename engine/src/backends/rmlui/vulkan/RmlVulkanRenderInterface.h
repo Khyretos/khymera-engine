@@ -1,13 +1,13 @@
 #pragma once
 
-#include "kke/Pipeline.h"
+#include "khy/Pipeline.h"
 #include "Buffer.h"
 #include "VulkanRenderer.h"
 #include "../RmlFilters.h"
 #include "../RmlFrameRenderer.h"
 
 #include <RmlUi/Core/RenderInterface.h>
-#include <RmlUi/Core/Texture.h> // Rml::Texture defined, not only forward-declared beside kke::Texture (clang-tidy forward-declaration-namespace)
+#include <RmlUi/Core/Texture.h> // Rml::Texture defined, not only forward-declared beside khy::Texture (clang-tidy forward-declaration-namespace)
 #include <vk_mem_alloc.h>
 #include <glm/glm.hpp>
 #include <array>
@@ -15,7 +15,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 class VulkanDevice;
 
@@ -270,4 +270,4 @@ private:
     VkRect2D m_scissor{}; // frame pixels; the whole frame while scissoring is off
 };
 
-} // namespace kke
+} // namespace khy

@@ -1,16 +1,16 @@
 // Climb Race: race a rival up a generated mountain face, choosing every
 // hold yourself (see ClimbRaceModule.h and README.md).
-#include "kke/Application.h"
-#include "kke/modules/AudioModule.h"
-#include "kke/modules/GameShellModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/LobbyModule.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/modules/NetModule.h"
-#include "kke/modules/RigidBodyModule.h"
-#include "kke/modules/SettingsModule.h"
-#include "kke/modules/StatsModule.h"
-#include "kke/modules/UiModule.h"
+#include "khy/Application.h"
+#include "khy/modules/AudioModule.h"
+#include "khy/modules/GameShellModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/LobbyModule.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/modules/NetModule.h"
+#include "khy/modules/RigidBodyModule.h"
+#include "khy/modules/SettingsModule.h"
+#include "khy/modules/StatsModule.h"
+#include "khy/modules/UiModule.h"
 
 #include "ClimbRaceModule.h"
 
@@ -18,27 +18,27 @@
 
 int main() {
     try {
-        kke::Application app("Climb Race", 1280, 720);
+        khy::Application app("Climb Race", 1280, 720);
         // Late afternoon sun raking across the rock face (assets/moods/golden_hour.yaml);
         // each mountain then sets its own (mountains/*.yaml, "mood:").
         app.setMood("golden_hour");
 
-        app.addModule<kke::SettingsModule>("settings.json");
-        app.addModule<kke::InputModule>("climb_race_input.json");
-        app.addModule<kke::RigidBodyModule>();
-        app.addModule<kke::ModelModule>();
-        app.addModule<kke::UiModule>();
+        app.addModule<khy::SettingsModule>("settings.json");
+        app.addModule<khy::InputModule>("climb_race_input.json");
+        app.addModule<khy::RigidBodyModule>();
+        app.addModule<khy::ModelModule>();
+        app.addModule<khy::UiModule>();
         // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).
-        app.addModule<kke::GameShellModule>("Climb Race", "Race up the mountain");
-        app.addModule<kke::AudioModule>().setUiVisible(false);
-        app.addModule<kke::LobbyModule>("climb_race_lobby.json");
-        // Online: Host / Join in the start menu (or KKE_NET=host, KKE_NET=join:ADDRESS).
-        kke::net::NetConfig net;
+        app.addModule<khy::GameShellModule>("Climb Race", "Race up the mountain");
+        app.addModule<khy::AudioModule>().setUiVisible(false);
+        app.addModule<khy::LobbyModule>("climb_race_lobby.json");
+        // Online: Host / Join in the start menu (or KHY_NET=host, KHY_NET=join:ADDRESS).
+        khy::net::NetConfig net;
         net.gameId = "climb_race";
         net.maxPlayers = 16; // every climber a player: up to 4 at each screen, and the host's CPU climbers
-        app.addModule<kke::NetModule>(net);
+        app.addModule<khy::NetModule>(net);
         app.addModule<climb_race::ClimbRaceModule>();
-        app.addModule<kke::StatsModule>().setUiVisible(false);
+        app.addModule<khy::StatsModule>().setUiVisible(false);
         app.run();
     } catch (const std::exception& e) {
         std::cerr << "Fatal error: " << e.what() << '\n';

@@ -1,6 +1,6 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-// Big crowds (kke::BigCrowdModule): the people in the sun's shadow map, posed
+// Big crowds (khy::BigCrowdModule): the people in the sun's shadow map, posed
 // as crowd.vert. The culling pass made a list per cascade.
 #define CROWD_GRAPHICS 1
 layout(location = 0) in vec3 inPosition;

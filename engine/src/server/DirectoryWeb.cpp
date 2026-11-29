@@ -1,10 +1,10 @@
-#include "kke/server/DirectoryWeb.h"
+#include "khy/server/DirectoryWeb.h"
 
-#include "kke/net/WebSocketTransport.h"
+#include "khy/net/WebSocketTransport.h"
 
 #include <utility>
 
-namespace kke::server {
+namespace khy::server {
 
 namespace {
 std::unique_ptr<net::ITransport> orWebSocket(std::unique_ptr<net::ITransport> t) {
@@ -77,7 +77,7 @@ void DirectoryWebBrowser::update() {
 
 // ---- listener (the directory's side)
 
-#if KKE_NET_UDP
+#if KHY_NET_UDP
 DirectoryWebListener::DirectoryWebListener(std::unique_ptr<net::ITransport> transport) : m_transport(orWebSocket(std::move(transport))) {}
 
 DirectoryWebListener::~DirectoryWebListener() { stop(); }
@@ -115,4 +115,4 @@ void DirectoryWebListener::update(double now, const DirectoryRegistry& registry,
 }
 #endif
 
-} // namespace kke::server
+} // namespace khy::server

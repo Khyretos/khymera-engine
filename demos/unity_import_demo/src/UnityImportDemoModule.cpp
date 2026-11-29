@@ -1,25 +1,25 @@
 #include "UnityImportDemoModule.h"
-#include "kke/Index.h"
-#include "kke/Steps.h"
-#include "kke/Parse.h"
+#include "khy/Index.h"
+#include "khy/Steps.h"
+#include "khy/Parse.h"
 #include "CloseUp.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/RuntimeFolder.h"
 
-#include "kke/Animator.h"
-#include "kke/Application.h"
-#include "kke/AssetCatalog.h"
-#include "kke/Log.h"
-#include "kke/AnimPlayer.h"
-#include "kke/Mesh.h"
-#include "kke/ModelAsset.h"
-#include "kke/DemoControls.h"
-#include "kke/modules/DemoControlsModule.h"
-#include "kke/modules/DemoPanelModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/OrbitCameraModule.h"
-#include "kke/modules/StatsModule.h"
+#include "khy/Animator.h"
+#include "khy/Application.h"
+#include "khy/AssetCatalog.h"
+#include "khy/Log.h"
+#include "khy/AnimPlayer.h"
+#include "khy/Mesh.h"
+#include "khy/ModelAsset.h"
+#include "khy/DemoControls.h"
+#include "khy/modules/DemoControlsModule.h"
+#include "khy/modules/DemoPanelModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/OrbitCameraModule.h"
+#include "khy/modules/StatsModule.h"
 
-#include "kke/ui/Panel.h"
+#include "khy/ui/Panel.h"
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
@@ -38,9 +38,9 @@
 namespace fs = std::filesystem;
 using nlohmann::json;
 
-namespace kke_unity {
+namespace khy_unity {
 
-using kke::ui::Panel;
+using khy::ui::Panel;
 
 namespace {
 
@@ -64,20 +64,20 @@ std::string shortClip(const std::string& name) {
     return bar == std::string::npos ? name : name.substr(bar + 1);
 }
 
-void box(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, const glm::vec3& mn, const glm::vec3& mx, const glm::vec3& color) {
+void box(std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx, const glm::vec3& mn, const glm::vec3& mx, const glm::vec3& color) {
     const glm::vec3 c[8] = { { mn.x, mn.y, mn.z }, { mx.x, mn.y, mn.z }, { mx.x, mx.y, mn.z }, { mn.x, mx.y, mn.z },
                              { mn.x, mn.y, mx.z }, { mx.x, mn.y, mx.z }, { mx.x, mx.y, mx.z }, { mn.x, mx.y, mx.z } };
     const int faces[6][4] = { { 4, 5, 6, 7 }, { 1, 0, 3, 2 }, { 5, 1, 2, 6 }, { 0, 4, 7, 3 }, { 7, 6, 2, 3 }, { 0, 1, 5, 4 } };
     const glm::vec3 normals[6] = { { 0, 0, 1 }, { 0, 0, -1 }, { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 } };
     for (int f = 0; f < 6; ++f) {
         const uint32_t base = static_cast<uint32_t>(v.size());
-        for (int k = 0; k < 4; ++k) v.push_back(kke::Vertex{ c[faces[f][k]], color, normals[f], { 0, 0 } });
+        for (int k = 0; k < 4; ++k) v.push_back(khy::Vertex{ c[faces[f][k]], color, normals[f], { 0, 0 } });
         for (uint32_t k : { 0u, 1u, 2u, 0u, 2u, 3u }) idx.push_back(base + k);
     }
 }
 
 // A four-sided stick from a to b (the bones of a file with no mesh).
-void stick(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, const glm::vec3& a, const glm::vec3& b, float r, const glm::vec3& color) {
+void stick(std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx, const glm::vec3& a, const glm::vec3& b, float r, const glm::vec3& color) {
     const glm::vec3 d = b - a;
     if (glm::length(d) < 1e-4f) return;
     const glm::vec3 axis = glm::normalize(d);
@@ -88,10 +88,10 @@ void stick(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, const glm::v
         const glm::vec3 p = around[f], q = around[(f + 1) % 4];
         const glm::vec3 n = glm::normalize(p + q);
         const uint32_t base = static_cast<uint32_t>(v.size());
-        v.push_back(kke::Vertex{ a + p * r, color, n, { 0, 0 } });
-        v.push_back(kke::Vertex{ a + q * r, color, n, { 0, 0 } });
-        v.push_back(kke::Vertex{ b + q * r * 0.6f, color, n, { 0, 0 } });
-        v.push_back(kke::Vertex{ b + p * r * 0.6f, color, n, { 0, 0 } });
+        v.push_back(khy::Vertex{ a + p * r, color, n, { 0, 0 } });
+        v.push_back(khy::Vertex{ a + q * r, color, n, { 0, 0 } });
+        v.push_back(khy::Vertex{ b + q * r * 0.6f, color, n, { 0, 0 } });
+        v.push_back(khy::Vertex{ b + p * r * 0.6f, color, n, { 0, 0 } });
         for (uint32_t k : { 0u, 2u, 1u, 0u, 3u, 2u }) idx.push_back(base + k);
     }
 }
@@ -99,11 +99,11 @@ void stick(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, const glm::v
 // The lowest point of the skinned mesh in a pose (its bones' locals): what
 // stands on the ground. The rest pose's bounds are no good for that: a
 // MalberS animal's bind pose has its legs where its idle doesn't.
-float lowestPoint(const kke::ModelData& m, const std::vector<glm::mat4>& locals) {
-    const std::vector<glm::mat4> skin = kke::computeSkinMatrices(m, locals);
+float lowestPoint(const khy::ModelData& m, const std::vector<glm::mat4>& locals) {
+    const std::vector<glm::mat4> skin = khy::computeSkinMatrices(m, locals);
     float lowest = std::numeric_limits<float>::max();
-    for (const kke::ModelMesh& mesh : m.meshes)
-        for (const kke::ModelVertex& v : mesh.vertices) {
+    for (const khy::ModelMesh& mesh : m.meshes)
+        for (const khy::ModelVertex& v : mesh.vertices) {
             glm::vec3 p = v.position;
             if (mesh.skinned && !skin.empty()) {
                 glm::vec4 q(0.0f);
@@ -117,10 +117,10 @@ float lowestPoint(const kke::ModelData& m, const std::vector<glm::mat4>& locals)
 }
 
 // The lowest foot (foot or ball bone) of a pose, in model space; false if it has none.
-bool lowestFoot(const kke::ModelData& m, const std::vector<glm::mat4>& world, float& y) {
+bool lowestFoot(const khy::ModelData& m, const std::vector<glm::mat4>& world, float& y) {
     bool any = false;
     for (size_t b = 0; b < m.bones.size() && b < world.size(); ++b) {
-        const std::string n = kke::canonicalBoneName(m.bones[b].name);
+        const std::string n = khy::canonicalBoneName(m.bones[b].name);
         if (n.rfind("foot_", 0) != 0 && n.rfind("ball_", 0) != 0) continue;
         y = any ? std::min(y, world[b][3].y) : world[b][3].y;
         any = true;
@@ -128,16 +128,16 @@ bool lowestFoot(const kke::ModelData& m, const std::vector<glm::mat4>& world, fl
     return any;
 }
 
-std::vector<glm::mat4> worldOf(const kke::ModelData& m, const std::vector<glm::mat4>& locals);
+std::vector<glm::mat4> worldOf(const khy::ModelData& m, const std::vector<glm::mat4>& locals);
 
 // Retargeted clips with the mannequin's feet as high off the floor as the
 // file's, frame by frame (scaled by the two pelvis heights): a crouch in a
 // clip made for longer legs otherwise sinks the mannequin's feet into the
 // floor, a jump still jumps. The pelvis carries the correction.
-void keepFeetAsHigh(const kke::ModelData& source, const kke::ModelData& target, const kke::BoneMatch& match, std::vector<kke::ModelAnimation>& clips) {
+void keepFeetAsHigh(const khy::ModelData& source, const khy::ModelData& target, const khy::BoneMatch& match, std::vector<khy::ModelAnimation>& clips) {
     int pelvis = -1;
     for (size_t b = 0; b < target.bones.size(); ++b)
-        if (kke::canonicalBoneName(target.bones[b].name) == "pelvis" && match.sourceOf[b] >= 0) pelvis = static_cast<int>(b);
+        if (khy::canonicalBoneName(target.bones[b].name) == "pelvis" && match.sourceOf[b] >= 0) pelvis = static_cast<int>(b);
     if (pelvis < 0) return;
     std::vector<glm::mat4> srcRest(source.bones.size()), tgtRest(target.bones.size());
     for (size_t b = 0; b < source.bones.size(); ++b) srcRest[b] = source.bones[b].localRest;
@@ -166,7 +166,7 @@ void keepFeetAsHigh(const kke::ModelData& source, const kke::ModelData& target, 
         }
 }
 
-std::vector<glm::mat4> worldOf(const kke::ModelData& m, const std::vector<glm::mat4>& locals) {
+std::vector<glm::mat4> worldOf(const khy::ModelData& m, const std::vector<glm::mat4>& locals) {
     std::vector<glm::mat4> world(m.bones.size());
     for (size_t b = 0; b < m.bones.size(); ++b) {
         const int p = m.bones[b].parent;
@@ -178,7 +178,7 @@ std::vector<glm::mat4> worldOf(const kke::ModelData& m, const std::vector<glm::m
 // How fast a clip travels as authored (m/s along the ground): the root
 // chain's widest horizontal move from the first frame to the last. 0 when
 // it plays in place.
-float clipTravelSpeed(const kke::ModelData& m, const kke::ModelAnimation& clip) {
+float clipTravelSpeed(const khy::ModelData& m, const khy::ModelAnimation& clip) {
     if (clip.frames.size() < 2 || clip.duration <= 0.0f || m.bones.empty()) return 0.0f;
     const std::vector<glm::mat4> a = worldOf(m, clip.frames.front()), b = worldOf(m, clip.frames.back());
     float best = 0.0f;
@@ -190,10 +190,10 @@ float clipTravelSpeed(const kke::ModelData& m, const kke::ModelAnimation& clip) 
 }
 
 // The bones of `m` a person has (pelvis, thighs, hands...), by name.
-int humanBoneCount(const kke::ModelData& m) {
+int humanBoneCount(const khy::ModelData& m) {
     int n = 0;
-    for (const kke::ModelBone& b : m.bones)
-        if (kke::isHumanBoneName(kke::canonicalBoneName(b.name))) ++n;
+    for (const khy::ModelBone& b : m.bones)
+        if (khy::isHumanBoneName(khy::canonicalBoneName(b.name))) ++n;
     return n;
 }
 
@@ -213,8 +213,8 @@ std::string wrappable(const std::string& path) {
 void UnityImportDemoModule::showNeedsPacks(bool sent) {
     const std::string how = sent ? "Run it from the engine on a PC that has your own packs: docs/ASSETS.md, \"Unity Asset Store packs\", says how."
                                  : "Unpack your own packs into assets/unity-store (tools/unity_store/unpack_unitypackage.py), or set "
-                                   "KKE_UNITY_STORE_DIR, then start the demo again. docs/ASSETS.md has the steps.";
-    m_needsPacks = std::make_unique<kke::ui::Page>(*m_app, "needs_packs");
+                                   "KHY_UNITY_STORE_DIR, then start the demo again. docs/ASSETS.md has the steps.";
+    m_needsPacks = std::make_unique<khy::ui::Page>(*m_app, "needs_packs");
     const bool ok = m_needsPacks->loadText(
         "<rml><head><style>"
         "body { font-family: Noto Sans; font-size: 18dp; color: #f2f4f8; width: 100%; height: 100%; }"
@@ -230,32 +230,32 @@ void UnityImportDemoModule::showNeedsPacks(bool sent) {
     m_needsPacks->show();
 }
 
-void UnityImportDemoModule::init(kke::Application& app) {
+void UnityImportDemoModule::init(khy::Application& app) {
     m_app = &app;
-    m_models = app.getModule<kke::ModelModule>();
-    m_ground = std::make_unique<kke::DynamicMeshRenderer>(app);
-    m_sticks = std::make_unique<kke::DynamicMeshRenderer>(app);
-    m_fx = std::make_unique<kke::ParticleEffects>(app, 16000);
-    m_library = std::make_unique<kke::ParticleLibrary>(*m_fx);
-    auto log = kke::log::get(name());
+    m_models = app.getModule<khy::ModelModule>();
+    m_ground = std::make_unique<khy::DynamicMeshRenderer>(app);
+    m_sticks = std::make_unique<khy::DynamicMeshRenderer>(app);
+    m_fx = std::make_unique<khy::ParticleEffects>(app, 16000);
+    m_library = std::make_unique<khy::ParticleLibrary>(*m_fx);
+    auto log = khy::log::get(name());
 
-    const char* base = kke::runtimeBasePath();
+    const char* base = khy::runtimeBasePath();
     const std::string exe = base ? base : "";
-    // Kees's packs: KKE_UNITY_STORE_DIR, else assets/unity-store up from
-    // here or the executable, else KKE_ASSETS_DIR/unity-store.
+    // Kees's packs: KHY_UNITY_STORE_DIR, else assets/unity-store up from
+    // here or the executable, else KHY_ASSETS_DIR/unity-store.
     std::vector<std::string> searched;
-    std::string root = kke::findAssetFolder("assets/unity-store", { "KKE_UNITY_STORE_DIR" }, exe, &searched);
+    std::string root = khy::findAssetFolder("assets/unity-store", { "KHY_UNITY_STORE_DIR" }, exe, &searched);
     if (root.empty())
-        if (const char* assets = std::getenv("KKE_ASSETS_DIR"); assets && *assets) { // R7 allowed: the owner's own Unity packs, never part of an export
+        if (const char* assets = std::getenv("KHY_ASSETS_DIR"); assets && *assets) { // R7 allowed: the owner's own Unity packs, never part of an export
             std::error_code ec;
             if (fs::is_directory(fs::path(assets) / "unity-store", ec)) root = (fs::path(assets) / "unity-store").string();
         }
     if (root.empty()) {
         // An exported game can't carry the packs (they are licensed to whoever bought them): that is its normal state, said on
         // screen. Run from the engine it is something to fix.
-        const bool sent = kke::isExportedGame();
+        const bool sent = khy::isExportedGame();
         m_status = sent ? "This demo needs Unity Asset Store packs, which can't be shared with a game."
-                        : "No Unity packs found: unpack them to assets/unity-store (tools/unity_store/unpack_unitypackage.py) or set KKE_UNITY_STORE_DIR.";
+                        : "No Unity packs found: unpack them to assets/unity-store (tools/unity_store/unpack_unitypackage.py) or set KHY_UNITY_STORE_DIR.";
         if (sent) log->info("{}", m_status);
         else log->warn("{}", m_status);
         showNeedsPacks(sent);
@@ -281,7 +281,7 @@ void UnityImportDemoModule::init(kke::Application& app) {
         if (!m_packs[i].animations.empty()) m_animPacks.push_back(static_cast<int>(i));
         if (!m_packs[i].models.empty()) m_modelPacks.push_back(static_cast<int>(i));
     }
-    if (const char* n = std::getenv("KKE_UNITY_ANIMALS")) m_maxAnimals = std::clamp(kke::toInt(n), 0, 400);
+    if (const char* n = std::getenv("KHY_UNITY_ANIMALS")) m_maxAnimals = std::clamp(khy::toInt(n), 0, 400);
 
     // The nature pack's trees, rocks and shrubs for the meadow.
     for (const StorePack& p : m_packs) {
@@ -298,15 +298,15 @@ void UnityImportDemoModule::init(kke::Application& app) {
 
     // Our mannequin: Quaternius' Universal Animation Library (CC0, in the repo).
     if (m_models) {
-        const std::string dir = kke::findAssetFolder("assets/animations", { "KKE_ANIMATIONS_DIR" }, exe);
+        const std::string dir = khy::findAssetFolder("assets/animations", { "KHY_ANIMATIONS_DIR" }, exe);
         std::error_code ec;
         const fs::path ual = dir.empty() ? fs::path() : fs::path(dir) / "UAL1_Standard.fbx";
         if (!ual.empty() && fs::exists(ual, ec)) m_ual = m_models->load(ual.string());
-        if (const kke::ModelData* d = m_ual ? m_models->model(m_ual) : nullptr) m_ualClipCount = static_cast<int>(d->animations.size());
+        if (const khy::ModelData* d = m_ual ? m_models->model(m_ual) : nullptr) m_ualClipCount = static_cast<int>(d->animations.size());
         else log->warn("assets/animations/UAL1_Standard.fbx not found: nothing to retarget onto");
         if (m_ual) {
             m_mannequin = m_models->spawn(m_ual, glm::translate(glm::mat4(1.0f), kPlace[0] + kMannequinAt + glm::vec3(0.0f, 0.08f, 0.0f)));
-            if (kke::AnimPlayer* p = m_models->animPlayer(m_mannequin)) p->play("Idle_Loop", 0.0f);
+            if (khy::AnimPlayer* p = m_models->animPlayer(m_mannequin)) p->play("Idle_Loop", 0.0f);
         }
     }
 
@@ -315,10 +315,10 @@ void UnityImportDemoModule::init(kke::Application& app) {
     defineInput();
     buildPanel();
 
-    // KKE_UNITY_AREA=animations|models|wildlife|effects (or 1-4), and the
-    // first pick in each (KKE_UNITY_PACK, KKE_UNITY_FILE: a part of the name), for checks.
+    // KHY_UNITY_AREA=animations|models|wildlife|effects (or 1-4), and the
+    // first pick in each (KHY_UNITY_PACK, KHY_UNITY_FILE: a part of the name), for checks.
     int start = 0;
-    if (const char* a = std::getenv("KKE_UNITY_AREA")) {
+    if (const char* a = std::getenv("KHY_UNITY_AREA")) {
         const std::string s = lower(a);
         for (int i = 0; i < kAreas; ++i)
             if (s == lower(kAreaNames[i]) || s == std::to_string(i + 1)) start = i;
@@ -327,7 +327,7 @@ void UnityImportDemoModule::init(kke::Application& app) {
     // it ("rpg character" is RPG Character Mecanim, not FREE Low Poly Human
     // - RPG Character), then any pack that has it in its name.
     auto findPack = [&](const std::vector<int>& list) {
-        const char* want = std::getenv("KKE_UNITY_PACK");
+        const char* want = std::getenv("KHY_UNITY_PACK");
         if (!want) return 0;
         int best = 0, bestScore = 0;
         for (size_t i = 0; i < list.size(); ++i) {
@@ -344,11 +344,11 @@ void UnityImportDemoModule::init(kke::Application& app) {
     m_animPack = findPack(m_animPacks);
     m_modelPack = findPack(m_modelPacks);
     for (size_t i = 0; i < m_effectPacks.size(); ++i)
-        if (const char* want = std::getenv("KKE_UNITY_PACK"); want && lower(m_effectPacks[i].pack).find(lower(want)) != std::string::npos) {
+        if (const char* want = std::getenv("KHY_UNITY_PACK"); want && lower(m_effectPacks[i].pack).find(lower(want)) != std::string::npos) {
             m_effectPack = static_cast<int>(i);
             break;
         }
-    const char* file = std::getenv("KKE_UNITY_FILE");
+    const char* file = std::getenv("KHY_UNITY_FILE");
     auto findFile = [&](const std::vector<std::string>& list) {
         if (!file) return 0;
         for (size_t i = 0; i < list.size(); ++i)
@@ -365,10 +365,10 @@ void UnityImportDemoModule::init(kke::Application& app) {
                 break;
             }
     }
-    if (const char* f = std::getenv("KKE_UNITY_FOCUS")) m_pendingFocus = std::max(0, kke::toInt(f)); // picked once that many animals are in
-    // KKE_UNITY_ANIMAL=wolf,fox (a part of the panel's animal name, "(malbers)"
-    // works too): each one picked in turn, KKE_UNITY_ANIMAL_EVERY seconds apart.
-    if (const char* a = std::getenv("KKE_UNITY_ANIMAL")) {
+    if (const char* f = std::getenv("KHY_UNITY_FOCUS")) m_pendingFocus = std::max(0, khy::toInt(f)); // picked once that many animals are in
+    // KHY_UNITY_ANIMAL=wolf,fox (a part of the panel's animal name, "(malbers)"
+    // works too): each one picked in turn, KHY_UNITY_ANIMAL_EVERY seconds apart.
+    if (const char* a = std::getenv("KHY_UNITY_ANIMAL")) {
         std::string list = lower(a);
         for (size_t at = 0; at <= list.size();) {
             const size_t comma = std::min(list.find(',', at), list.size());
@@ -379,9 +379,9 @@ void UnityImportDemoModule::init(kke::Application& app) {
             at = comma + 1;
         }
     }
-    // KKE_UNITY_ALONE=1 (pictures): only the named animals come to the
+    // KHY_UNITY_ALONE=1 (pictures): only the named animals come to the
     // meadow, so the camera frames them, not a neighbour (task 137d).
-    if (const char* alone = std::getenv("KKE_UNITY_ALONE"); alone && kke::toInt(alone) != 0 && !m_wantedAnimals.empty()) {
+    if (const char* alone = std::getenv("KHY_UNITY_ALONE"); alone && khy::toInt(alone) != 0 && !m_wantedAnimals.empty()) {
         std::vector<AnimalSpec> kept;
         for (const std::string& want : m_wantedAnimals) {
             int bestRank = 0;
@@ -393,20 +393,20 @@ void UnityImportDemoModule::init(kke::Application& app) {
                 }
             if (bestRank > 0) kept.push_back(m_specs[best]);
         }
-        log->info("KKE_UNITY_ALONE: {} of {} animals", kept.size(), m_specs.size());
+        log->info("KHY_UNITY_ALONE: {} of {} animals", kept.size(), m_specs.size());
         m_specs = std::move(kept);
     }
-    if (const char* e = std::getenv("KKE_UNITY_ANIMAL_EVERY")) m_wantedEvery = std::max(1.0f, static_cast<float>(kke::toDouble(e)));
+    if (const char* e = std::getenv("KHY_UNITY_ANIMAL_EVERY")) m_wantedEvery = std::max(1.0f, static_cast<float>(khy::toDouble(e)));
     loadAnimFile();
     showModel();
     goTo(static_cast<Area>(start));
-    // Pictures and tests: KKE_UNITY_BROWSER=1 opens the file browser, KKE_UNITY_DRONE=1 starts in the drone.
+    // Pictures and tests: KHY_UNITY_BROWSER=1 opens the file browser, KHY_UNITY_DRONE=1 starts in the drone.
     // (On the first update: the demo panel hides the developer panels in its own init, after this one.)
-    if (const char* b = std::getenv("KKE_UNITY_BROWSER"); b && kke::toInt(b) != 0) m_browserAtStart = true;
-    if (const char* d = std::getenv("KKE_UNITY_DRONE"); d && kke::toInt(d) != 0) setDrone(true);
+    if (const char* b = std::getenv("KHY_UNITY_BROWSER"); b && khy::toInt(b) != 0) m_browserAtStart = true;
+    if (const char* d = std::getenv("KHY_UNITY_DRONE"); d && khy::toInt(d) != 0) setDrone(true);
     // The orbit camera stays above what it looks at: never under the
     // ground (small animals looked sunk from below it).
-    if (auto* orbit = m_app->getModule<kke::OrbitCameraModule>()) orbit->setPitchLimits(-(1.5707963f - 0.05f), -0.03f);
+    if (auto* orbit = m_app->getModule<khy::OrbitCameraModule>()) orbit->setPitchLimits(-(1.5707963f - 0.05f), -0.03f);
 }
 
 void UnityImportDemoModule::shutdown() {
@@ -415,7 +415,7 @@ void UnityImportDemoModule::shutdown() {
 }
 
 void UnityImportDemoModule::buildGround() {
-    std::vector<kke::Vertex> v;
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     box(v, idx, glm::vec3(-90.0f, -0.3f, -40.0f), glm::vec3(90.0f, 0.0f, 130.0f), glm::vec3(0.36f, 0.38f, 0.34f));
     // A stage for the clips, a pedestal for the models, a stone for the effects.
@@ -433,7 +433,7 @@ void UnityImportDemoModule::buildGround() {
 void UnityImportDemoModule::goTo(Area area) {
     m_area = area;
     m_areaChoice = static_cast<int>(area);
-    auto* orbit = m_app->getModule<kke::OrbitCameraModule>();
+    auto* orbit = m_app->getModule<khy::OrbitCameraModule>();
     if (!orbit) return;
     const glm::vec3 at = kPlace[static_cast<int>(area)];
     switch (area) {
@@ -452,18 +452,18 @@ std::string UnityImportDemoModule::Dress::key() const {
     return k;
 }
 
-// A switch that is on unless set to "0" (KKE_UNITY_OPAQUE, KKE_UNITY_TURN_FACES).
+// A switch that is on unless set to "0" (KHY_UNITY_OPAQUE, KHY_UNITY_TURN_FACES).
 static bool envOn(const char* name) {
     const char* v = std::getenv(name);
     return !(v && std::string(v) == "0");
 }
 
-kke::ModelLoadOptions UnityImportDemoModule::packOptions(const StorePack& pack, const std::string& relative, const Dress& dress) {
+khy::ModelLoadOptions UnityImportDemoModule::packOptions(const StorePack& pack, const std::string& relative, const Dress& dress) {
     const fs::path file = pack.dir / relative;
-    kke::ModelLoadOptions options;
+    khy::ModelLoadOptions options;
     options.allowNoMeshes = true; // clip files: bones and clips only
     // The texture each material shows in Unity: the pack's .mat files say
-    // (kke-materials.json), whatever path the FBX itself remembers; a
+    // (khy-materials.json), whatever path the FBX itself remembers; a
     // picked prefab skin first.
     const std::string look = dress.look;
     bool animal = false;
@@ -475,7 +475,7 @@ kke::ModelLoadOptions UnityImportDemoModule::packOptions(const StorePack& pack, 
         std::string t = textureFor(pack, relative, material, &why);
         // Which rule dressed each animal (task 137: the tiger wore another texture).
         if (animal)
-            kke::log::get("UnityImport")->info("{}: material '{}' -> {} ({})", fs::path(relative).filename().string(), material,
+            khy::log::get("UnityImport")->info("{}: material '{}' -> {} ({})", fs::path(relative).filename().string(), material,
                                                t.empty() ? std::string("the file's own") : fs::path(t).filename().string(), t.empty() ? "no pack rule" : why);
         return t;
     };
@@ -484,27 +484,27 @@ kke::ModelLoadOptions UnityImportDemoModule::packOptions(const StorePack& pack, 
     // A part the pack's prefab dresses in a texture of its own (a tusk
     // beside the skin).
     if (pack.textureByPart.count(relative) || !look.empty())
-        options.textureForMesh = [&pack, relative, look](const std::string& part, kke::FoliagePart) {
+        options.textureForMesh = [&pack, relative, look](const std::string& part, khy::FoliagePart) {
             if (!look.empty()) {
                 const auto m = pack.looks.find(relative);
                 const bool named = m != pack.looks.end() && m->second.count(look) && m->second.at(look).count(part);
-                if (named) return kke::MeshTexture{ lookTexture(pack, relative, look, part), false, {} };
+                if (named) return khy::MeshTexture{ lookTexture(pack, relative, look, part), false, {} };
             }
-            return kke::MeshTexture{ partTextureFor(pack, relative, part), false, {} };
+            return khy::MeshTexture{ partTextureFor(pack, relative, part), false, {} };
         };
     // As Unity shows it: one of each set of alternative parts, faces the
     // right way out (animals only: a person's clothes overlap the body on
     // purpose), at the import scale the .meta asks for.
     const float scale = unityImportScale(file);
     const std::vector<int> parts = dress.parts;
-    options.edit = [this, &pack, animal, scale, parts, file](kke::ModelData& m) {
+    options.edit = [this, &pack, animal, scale, parts, file](khy::ModelData& m) {
         const std::string label = file.filename().string();
         // Unity draws an Opaque material whole: the alpha its texture holds
         // (smoothness, often) cuts no holes (task 137: the giraffe's spots,
-        // the elephant's face). KKE_UNITY_OPAQUE=0 cuts as before, to compare.
-        if (envOn("KKE_UNITY_OPAQUE"))
+        // the elephant's face). KHY_UNITY_OPAQUE=0 cuts as before, to compare.
+        if (envOn("KHY_UNITY_OPAQUE"))
             if (const size_t opaque = markOpaqueMaterials(pack, m); opaque > 0 && animal)
-                kke::log::get("UnityImport")->info("{}: {} opaque material(s), alpha cuts nothing", label, opaque);
+                khy::log::get("UnityImport")->info("{}: {} opaque material(s), alpha cuts nothing", label, opaque);
         if (animal && !m.meshes.empty()) {
             const std::vector<PartGroup> groups = alternativeParts(m);
             m_partGroups[file.string()] = groups;
@@ -512,24 +512,24 @@ kke::ModelLoadOptions UnityImportDemoModule::packOptions(const StorePack& pack, 
             if (!gone.empty() && parts.empty()) {
                 std::string list;
                 for (const std::string& g : gone) list += (list.empty() ? "" : ", ") + g;
-                kke::log::get("UnityImport")->info("{} shows one of each look, hides {}", label, list);
+                khy::log::get("UnityImport")->info("{} shows one of each look, hides {}", label, list);
             }
-            if (!envOn("KKE_UNITY_TURN_FACES")) {
+            if (!envOn("KHY_UNITY_TURN_FACES")) {
             } else if (const size_t turned = turnFacesOut(m); turned > 0)
-                kke::log::get("UnityImport")->info("{}: {} faces turned the right way out", label, turned);
+                khy::log::get("UnityImport")->info("{}: {} faces turned the right way out", label, turned);
         }
         // A .meta scale that would make the thing a speck or a mountain is
         // one Unity undoes another way (useFileScale off): leave it.
         const float tall = (m.boundsMax.y - m.boundsMin.y) * scale, wide = glm::length(m.boundsMax - m.boundsMin) * scale;
         if (scale != 1.0f && !m.meshes.empty() && (wide < 0.03f || tall > 60.0f))
-            kke::log::get("UnityImport")->info("{}: Unity's scale x{} left out ({:.2f} m tall with it)", label, scale, tall);
+            khy::log::get("UnityImport")->info("{}: Unity's scale x{} left out ({:.2f} m tall with it)", label, scale, tall);
         else
             scaleModel(m, scale);
     };
     return options;
 }
 
-kke::ModelModule::ModelId UnityImportDemoModule::loadPackModel(const StorePack& pack, const std::string& relative) {
+khy::ModelModule::ModelId UnityImportDemoModule::loadPackModel(const StorePack& pack, const std::string& relative) {
     if (!m_models) return 0;
     const fs::path file = pack.dir / relative;
     if (const ModelId known = m_models->find(file.string())) return known;
@@ -571,21 +571,21 @@ const std::vector<PartGroup>* UnityImportDemoModule::focusedGroups() const {
 void UnityImportDemoModule::redress(Beast& b) {
     const AnimalSpec& spec = m_specs[static_cast<size_t>(b.spec)];
     const StorePack* pack = packOf(spec.model);
-    const kke::ModelData* base = m_models->model(b.model);
+    const khy::ModelData* base = m_models->model(b.model);
     if (!pack || !base) return;
     const std::string relative = relativeTo(*pack, spec.model);
     const std::string key = spec.model.string() + (spec.clipBindsFrom.empty() ? "" : "#clip-binds") + (b.dress.custom() ? b.dress.key() : std::string());
     ModelId id = m_models->find(key);
     if (!id) {
         try {
-            kke::ModelData data = kke::loadModel(spec.model.string(), packOptions(*pack, relative, b.dress));
+            khy::ModelData data = khy::loadModel(spec.model.string(), packOptions(*pack, relative, b.dress));
             if (!spec.clipBindsFrom.empty())
-                if (const kke::ModelData* c = m_models->model(loadPackModel(*pack, relativeTo(*pack, spec.clipBindsFrom)))) prepareClipWay(ClipWay::ClipBinds, data, *c);
+                if (const khy::ModelData* c = m_models->model(loadPackModel(*pack, relativeTo(*pack, spec.clipBindsFrom)))) prepareClipWay(ClipWay::ClipBinds, data, *c);
             // The clips it has gathered (its clip files' too) come along.
             if (data.bones.size() == base->bones.size()) data.animations = base->animations;
             id = m_models->add(std::move(data), key);
         } catch (const std::exception& e) {
-            kke::log::get("UnityImport")->warn("{}: {}", spec.model.filename().string(), e.what());
+            khy::log::get("UnityImport")->warn("{}: {}", spec.model.filename().string(), e.what());
             return;
         }
     }
@@ -613,13 +613,13 @@ std::string UnityImportDemoModule::relativeTo(const StorePack& pack, const fs::p
 int UnityImportDemoModule::ourClipsOn(ModelId model) {
     if (auto it = m_ourClips.find(model); it != m_ourClips.end()) return it->second;
     int first = -1;
-    const kke::ModelData* ual = m_ual ? m_models->model(m_ual) : nullptr;
-    const kke::ModelData* target = m_models->model(model);
+    const khy::ModelData* ual = m_ual ? m_models->model(m_ual) : nullptr;
+    const khy::ModelData* target = m_models->model(model);
     if (ual && target && target->isSkinned() && model != m_ual && humanBoneCount(*target) >= 12) {
-        const kke::BoneMatch match = kke::matchBones(*ual, *target);
-        std::vector<kke::ModelAnimation> clips = kke::retargetAnimations(*ual, *target, match, true);
+        const khy::BoneMatch match = khy::matchBones(*ual, *target);
+        std::vector<khy::ModelAnimation> clips = khy::retargetAnimations(*ual, *target, match, true);
         clips.resize(std::min<size_t>(clips.size(), static_cast<size_t>(m_ualClipCount)));
-        for (kke::ModelAnimation& c : clips) c.name = "UAL " + shortClip(c.name);
+        for (khy::ModelAnimation& c : clips) c.name = "UAL " + shortClip(c.name);
         if (!clips.empty()) first = m_models->addAnimations(model, std::move(clips));
     }
     m_ourClips[model] = first;
@@ -629,31 +629,31 @@ int UnityImportDemoModule::ourClipsOn(ModelId model) {
 // ============================================================ input and panel
 
 void UnityImportDemoModule::defineInput() {
-    auto* in = m_app->getModule<kke::InputModule>();
+    auto* in = m_app->getModule<khy::InputModule>();
     if (!in) return;
-    using IM = kke::InputModule;
-    kke::InputMap& m = in->map(0);
-    // The controls every demo shares (kke/DemoControls.h): LB/RB or Tab
+    using IM = khy::InputModule;
+    khy::InputMap& m = in->map(0);
+    // The controls every demo shares (khy/DemoControls.h): LB/RB or Tab
     // the place, the d-pad or Q the clip, model, animal or effect, X / F
     // the next file or pack, R2 / a left click plays it again, Y / E the
     // file tree, V / a right-stick click the drone camera.
-    kke::demo_controls::define(m);
-    auto* c = m_app->getModule<kke::DemoControlsModule>();
+    khy::demo_controls::define(m);
+    auto* c = m_app->getModule<khy::DemoControlsModule>();
     if (c) {
         c->scenes(std::vector<std::string>(kAreaNames, kAreaNames + kAreas), [this] { return static_cast<int>(m_area); },
                   [this](int i) { goTo(static_cast<Area>(i)); });
-        c->relabel(kke::demo_controls::kSceneNext, "Next place");
-        c->relabel(kke::demo_controls::kScenePrev, "Previous place");
-        c->relabel(kke::demo_controls::kItemNext, "Next clip, model, animal or effect");
-        c->relabel(kke::demo_controls::kItemPrev, "Previous clip, model, animal or effect");
-        c->relabel(kke::demo_controls::kUse, "Next file or pack");
+        c->relabel(khy::demo_controls::kSceneNext, "Next place");
+        c->relabel(khy::demo_controls::kScenePrev, "Previous place");
+        c->relabel(khy::demo_controls::kItemNext, "Next clip, model, animal or effect");
+        c->relabel(khy::demo_controls::kItemPrev, "Previous clip, model, animal or effect");
+        c->relabel(khy::demo_controls::kUse, "Next file or pack");
         c->relabel("fire", "Play it again");
         c->relabel("interact", "Browse files (tree)");
         c->relabel("camera.toggle", "Drone camera on or off");
         const auto orbit = [this] { return !m_drone; };
-        c->prompt(kke::demo_controls::kItemNext, "next", [this] { return !m_drone && m_area != Area::Models; });
-        c->prompt(kke::demo_controls::kItemNext, "next model", [this] { return !m_drone && m_area == Area::Models; });
-        c->prompt(kke::demo_controls::kUse, "next file or pack", [this] { return !m_drone && m_area != Area::Wildlife; });
+        c->prompt(khy::demo_controls::kItemNext, "next", [this] { return !m_drone && m_area != Area::Models; });
+        c->prompt(khy::demo_controls::kItemNext, "next model", [this] { return !m_drone && m_area == Area::Models; });
+        c->prompt(khy::demo_controls::kUse, "next file or pack", [this] { return !m_drone && m_area != Area::Wildlife; });
         c->prompt("fire", "play it again", [this] { return !m_drone && m_area != Area::Models; });
         c->prompt("interact", "file tree");
         c->prompt("camera.toggle", "drone camera", orbit);
@@ -669,42 +669,42 @@ void UnityImportDemoModule::defineInput() {
     }
     // What the shared layout has no button for: the previous file, the
     // drone's height and speed.
-    auto action = [&](const char* id, const char* label, kke::Key key) {
+    auto action = [&](const char* id, const char* label, khy::Key key) {
         m.defineAction({ id, label, "Unity import" });
         m.addBinding(IM::bind(id, IM::key(key)));
     };
-    action("unity.previousFile", "Previous file or pack", kke::Key::LeftBracket);
-    action("drone.faster", "Drone faster", kke::Key::Equals);
-    action("drone.slower", "Drone slower", kke::Key::Minus);
-    auto axis = [&](const char* id, const char* label, kke::Key key, kke::PadAxis padAxis) {
-        kke::ActionDef def{ id, label, "Drone camera" };
-        def.type = kke::ActionType::Axis1D;
+    action("unity.previousFile", "Previous file or pack", khy::Key::LeftBracket);
+    action("drone.faster", "Drone faster", khy::Key::Equals);
+    action("drone.slower", "Drone slower", khy::Key::Minus);
+    auto axis = [&](const char* id, const char* label, khy::Key key, khy::PadAxis padAxis) {
+        khy::ActionDef def{ id, label, "Drone camera" };
+        def.type = khy::ActionType::Axis1D;
         m.defineAction(def);
-        m.addBinding(IM::bind(id, IM::key(key), kke::Trigger::Continuous));
-        m.addBinding(IM::bind(id, IM::padAxis(padAxis, 0), kke::Trigger::Continuous));
+        m.addBinding(IM::bind(id, IM::key(key), khy::Trigger::Continuous));
+        m.addBinding(IM::bind(id, IM::padAxis(padAxis, 0), khy::Trigger::Continuous));
     };
-    axis("drone.up", "Drone: up", kke::Key::Space, kke::PadAxis::RightTrigger);
-    axis("drone.down", "Drone: down", kke::Key::LeftCtrl, kke::PadAxis::LeftTrigger);
+    axis("drone.up", "Drone: up", khy::Key::Space, khy::PadAxis::RightTrigger);
+    axis("drone.down", "Drone: down", khy::Key::LeftCtrl, khy::PadAxis::LeftTrigger);
     in->commitDefaults();
 }
 
 void UnityImportDemoModule::readInput() {
-    auto* in = m_app->getModule<kke::InputModule>();
+    auto* in = m_app->getModule<khy::InputModule>();
     if (!in) return;
-    const kke::InputMap& m = in->map(0);
-    auto* c = m_app->getModule<kke::DemoControlsModule>();
+    const khy::InputMap& m = in->map(0);
+    auto* c = m_app->getModule<khy::DemoControlsModule>();
     auto pressed = [&](const char* a) { return c ? c->pressed(a) : m.pressed(a); };
     // While the browser's search box has the keyboard, keys are for typing
     // (E must not close the browser, = and - not change the drone's speed).
-    if (m_browserOpen && kke::ui::Panel::wantsText()) return;
+    if (m_browserOpen && khy::ui::Panel::wantsText()) return;
     if (pressed("interact")) setBrowserOpen(!m_browserOpen);
     if (pressed("camera.toggle")) setDrone(!m_drone);
     if (m.pressed("drone.faster")) m_droneSpeed = std::min(80.0f, m_droneSpeed * 1.5f);
     if (m.pressed("drone.slower")) m_droneSpeed = std::max(1.0f, m_droneSpeed / 1.5f);
     // While the drone flies, the sticks and triggers are its.
     if (m_drone) return;
-    const int step = pressed(kke::demo_controls::kItemNext) ? 1 : pressed(kke::demo_controls::kItemPrev) ? -1 : 0;
-    const int fileStep = pressed(kke::demo_controls::kUse) ? 1 : m.pressed("unity.previousFile") ? -1 : 0;
+    const int step = pressed(khy::demo_controls::kItemNext) ? 1 : pressed(khy::demo_controls::kItemPrev) ? -1 : 0;
+    const int fileStep = pressed(khy::demo_controls::kUse) ? 1 : m.pressed("unity.previousFile") ? -1 : 0;
     auto wrap = [](int v, int n) { return n <= 0 ? 0 : ((v % n) + n) % n; };
     switch (m_area) {
     case Area::Animations:
@@ -753,7 +753,7 @@ void UnityImportDemoModule::readInput() {
 }
 
 void UnityImportDemoModule::buildPanel() {
-    auto* panel = m_app->getModule<kke::DemoPanelModule>();
+    auto* panel = m_app->getModule<khy::DemoPanelModule>();
     if (!panel) return;
     auto& s = panel->section("Unity import");
     s.text("{scene.next} next place  {item.prev} {item.next} next item  {unity.previousFile} {use} next file or pack  {fire} play again");
@@ -806,7 +806,7 @@ void UnityImportDemoModule::buildPanel() {
     a.text([this] { return m_animInfo; });
     a.text([this] { return m_animUnmatched; }).showIf([this] { return !m_animUnmatched.empty(); });
     a.note("Left: the clip on the skeleton it was made for (its own mesh, or its bones as sticks when the file has none). Right: our "
-           "mannequin playing the same clip through the engine's retargeting, bone by bone by name (kke::matchBones, canonicalBoneName).");
+           "mannequin playing the same clip through the engine's retargeting, bone by bone by name (khy::matchBones, canonicalBoneName).");
 
     // ---- Models
     auto& m = panel->section("Models");
@@ -825,7 +825,7 @@ void UnityImportDemoModule::buildPanel() {
              [this] { showModel(); });
     m.choice("Clip", [this] { return m_shownClips.empty() ? nullptr : &m_modelClip; }, [this] { return m_shownClips; },
              [this] {
-                 if (kke::AnimPlayer* p = m_shown ? m_models->animPlayer(m_shown) : nullptr) p->play(m_modelClip, kke::AnimPlay{});
+                 if (khy::AnimPlayer* p = m_shown ? m_models->animPlayer(m_shown) : nullptr) p->play(m_modelClip, khy::AnimPlay{});
              });
     m.toggle("Turntable", &m_turntable);
     m.toggle("The whole pack in rows", &m_wholePack, [this] { pickModelPack(); });
@@ -862,8 +862,8 @@ void UnityImportDemoModule::buildPanel() {
              [this] {
                  std::vector<std::string> out;
                  if (m_focus < 0 || static_cast<size_t>(m_focus) >= m_herd.size()) return out;
-                 if (const kke::ModelData* d = m_models->model(m_herd[static_cast<size_t>(m_focus)].model))
-                     for (const kke::ModelAnimation& c : d->animations) out.push_back(shortClip(c.name));
+                 if (const khy::ModelData* d = m_models->model(m_herd[static_cast<size_t>(m_focus)].model))
+                     for (const khy::ModelAnimation& c : d->animations) out.push_back(shortClip(c.name));
                  return out;
              },
              [this] {
@@ -916,7 +916,7 @@ void UnityImportDemoModule::buildPanel() {
     w.text([this] {
         if (m_focus < 0 || static_cast<size_t>(m_focus) >= m_herd.size()) return std::string();
         const Beast& b = m_herd[static_cast<size_t>(m_focus)];
-        const kke::ModelData* d = m_models->model(b.model);
+        const khy::ModelData* d = m_models->model(b.model);
         char buf[320];
         std::snprintf(buf, sizeof(buf), "%s: %zu bones, %zu clips. Walks %.2f m/s, runs %.2f m/s (from the clips' own travel). %s",
                       fs::path(m_specs[static_cast<size_t>(b.spec)].model).filename().string().c_str(), d ? d->bones.size() : 0u,
@@ -1006,12 +1006,12 @@ void UnityImportDemoModule::loadAnimFile() {
     const auto t0 = std::chrono::steady_clock::now();
     m_src = loadPackModel(pack, rel);
     const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count(); // determinism: ok (load time for the info line)
-    const kke::ModelData* src = m_src ? m_models->model(m_src) : nullptr;
+    const khy::ModelData* src = m_src ? m_models->model(m_src) : nullptr;
     if (!src) {
         m_animInfo = rel + " could not be read (see the log).";
         return;
     }
-    for (const kke::ModelAnimation& c : src->animations) m_srcClips.push_back(shortClip(c.name));
+    for (const khy::ModelAnimation& c : src->animations) m_srcClips.push_back(shortClip(c.name));
     m_srcSet = m_models->animationSet(m_src);
 
     // How big the skeleton stands (mocap files come in centimetres or inches).
@@ -1033,38 +1033,38 @@ void UnityImportDemoModule::loadAnimFile() {
     // Onto our mannequin, when the skeleton is a person's.
     m_restNote.clear();
     m_humanBones = humanBoneCount(*src);
-    const kke::ModelData* ual = m_ual ? m_models->model(m_ual) : nullptr;
+    const khy::ModelData* ual = m_ual ? m_models->model(m_ual) : nullptr;
     std::string retarget;
     if (ual && m_humanBones >= 10 && !src->animations.empty()) {
         // A Mecanim clip file ("RPG-Character@Attack1.FBX") stands in its
         // clip's first frame; the pack's character ("RPG-Character.FBX")
         // holds the rest pose the clips are made against.
-        kke::ModelData source = *src;
+        khy::ModelData source = *src;
         if (const std::string restFrom = restModelFor(pack, rel); !restFrom.empty())
             if (const ModelId restId = loadPackModel(pack, restFrom))
-                if (const kke::ModelData* r = m_models->model(restId)) {
+                if (const khy::ModelData* r = m_models->model(restId)) {
                     size_t taken = 0;
-                    for (kke::ModelBone& bone : source.bones)
+                    for (khy::ModelBone& bone : source.bones)
                         if (const int i = r->findBone(bone.name); i >= 0) {
                             bone.localRest = r->bones[static_cast<size_t>(i)].localRest;
                             ++taken;
                         }
                     if (taken) m_restNote = "Rest pose from " + fs::path(restFrom).filename().string() + ". ";
                 }
-        m_match = kke::matchBones(source, *ual);
+        m_match = khy::matchBones(source, *ual);
         const std::string key = (pack.dir / rel).string() + (m_restMatch ? "|rest" : "|plain");
         if (auto it = m_retargeted.find(key); it != m_retargeted.end()) {
             m_retargetedFirst = it->second;
         } else {
-            std::vector<kke::ModelAnimation> clips = kke::retargetAnimations(source, *ual, m_match, m_restMatch);
+            std::vector<khy::ModelAnimation> clips = khy::retargetAnimations(source, *ual, m_match, m_restMatch);
             keepFeetAsHigh(source, *ual, m_match, clips);
-            for (kke::ModelAnimation& c : clips) c.name = "unity: " + shortClip(c.name);
+            for (khy::ModelAnimation& c : clips) c.name = "unity: " + shortClip(c.name);
             m_retargetedFirst = clips.empty() ? -1 : m_models->addAnimations(m_ual, std::move(clips));
             m_retargeted[key] = m_retargetedFirst;
         }
         int humanTargets = 0, humanMatched = 0;
         for (size_t b = 0; b < ual->bones.size(); ++b)
-            if (kke::isHumanBoneName(kke::canonicalBoneName(ual->bones[b].name))) {
+            if (khy::isHumanBoneName(khy::canonicalBoneName(ual->bones[b].name))) {
                 ++humanTargets;
                 if (m_match.sourceOf[b] >= 0) ++humanMatched;
             }
@@ -1074,7 +1074,7 @@ void UnityImportDemoModule::loadAnimFile() {
         std::string missing;
         int shown = 0;
         for (const std::string& n : m_match.unmatchedTarget)
-            if (kke::isHumanBoneName(kke::canonicalBoneName(n)) && shown++ < 10) missing += (missing.empty() ? "" : ", ") + n;
+            if (khy::isHumanBoneName(khy::canonicalBoneName(n)) && shown++ < 10) missing += (missing.empty() ? "" : ", ") + n;
         if (!missing.empty()) m_animUnmatched = "Left at rest on the mannequin: " + missing + (shown > 10 ? ", ..." : "");
     } else if (ual) {
         retarget = m_humanBones < 10 ? "Not a person's skeleton: it plays on its own bones only." : "No clips to retarget.";
@@ -1092,19 +1092,19 @@ void UnityImportDemoModule::loadAnimFile() {
 void UnityImportDemoModule::playAnimClip() {
     m_srcTime = 0.0f;
     if (m_srcClips.empty()) {
-        if (kke::AnimPlayer* p = m_mannequin ? m_models->animPlayer(m_mannequin) : nullptr) p->play("Idle_Loop", 0.2f);
+        if (khy::AnimPlayer* p = m_mannequin ? m_models->animPlayer(m_mannequin) : nullptr) p->play("Idle_Loop", 0.2f);
         standOnPads();
         return;
     }
     m_animClip = std::clamp(m_animClip, 0, static_cast<int>(m_srcClips.size()) - 1);
-    kke::AnimPlay how;
+    khy::AnimPlay how;
     how.fade = 0.15f;
     how.speed = m_animSpeed;
     how.loop = m_animLoop;
     how.startTime = 0.0f;
     if (m_srcShown)
-        if (kke::AnimPlayer* p = m_models->animPlayer(m_srcShown)) p->play(m_animClip, how);
-    if (kke::AnimPlayer* p = m_mannequin ? m_models->animPlayer(m_mannequin) : nullptr) {
+        if (khy::AnimPlayer* p = m_models->animPlayer(m_srcShown)) p->play(m_animClip, how);
+    if (khy::AnimPlayer* p = m_mannequin ? m_models->animPlayer(m_mannequin) : nullptr) {
         if (m_retargetedFirst >= 0) p->play(m_retargetedFirst + m_animClip, how);
         else p->play("Idle_Loop", 0.2f);
     }
@@ -1115,7 +1115,7 @@ void UnityImportDemoModule::playAnimClip() {
 // (its mesh, else its skeleton's lowest bone) and the mannequin's (a clip
 // made for a taller or shorter skeleton can leave it floating or sunk).
 void UnityImportDemoModule::standOnPads() {
-    const kke::ModelData* src = m_src ? m_models->model(m_src) : nullptr;
+    const khy::ModelData* src = m_src ? m_models->model(m_src) : nullptr;
     m_srcLift = 0.0f;
     if (src && !src->bones.empty()) {
         std::vector<glm::mat4> locals(src->bones.size());
@@ -1137,24 +1137,24 @@ void UnityImportDemoModule::standOnPads() {
         glm::mat4 t = glm::translate(glm::mat4(1.0f), at) * glm::scale(glm::mat4(1.0f), glm::vec3(m_stickScale));
         m_models->setTransform(m_srcShown, glm::translate(t, glm::vec3(0.0f, m_srcLift, 0.0f)));
     }
-    const kke::ModelData* ual = m_ual ? m_models->model(m_ual) : nullptr;
+    const khy::ModelData* ual = m_ual ? m_models->model(m_ual) : nullptr;
     float lift = 0.0f;
     if (ual && m_retargetedFirst >= 0) {
-        const size_t c = kke::toIndex(m_retargetedFirst + m_animClip);
+        const size_t c = khy::toIndex(m_retargetedFirst + m_animClip);
         if (c < ual->animations.size() && !ual->animations[c].frames.empty()) lift = -lowestPoint(*ual, ual->animations[c].frames[0]);
         if (std::abs(lift) < 0.02f) lift = 0.0f; // already standing: leave it be
     }
     if (m_mannequin) m_models->setTransform(m_mannequin, glm::translate(glm::mat4(1.0f), kPlace[0] + kMannequinAt + glm::vec3(0.0f, 0.08f + lift, 0.0f)));
 }
 
-void UnityImportDemoModule::drawSticks(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx) {
-    const kke::ModelData* src = m_src ? m_models->model(m_src) : nullptr;
+void UnityImportDemoModule::drawSticks(std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx) {
+    const khy::ModelData* src = m_src ? m_models->model(m_src) : nullptr;
     if (!src || src->bones.empty() || !m_showBones) return;
     std::vector<glm::mat4> locals(src->bones.size());
     if (m_srcSet && !m_srcClips.empty() && static_cast<size_t>(m_animClip) < m_srcSet->clipCount()) {
-        kke::Pose pose;
+        khy::Pose pose;
         m_srcSet->sample(m_animClip, m_srcTime, m_animLoop, pose);
-        kke::poseToLocals(pose, locals);
+        khy::poseToLocals(pose, locals);
     } else {
         for (size_t b = 0; b < locals.size(); ++b) locals[b] = src->bones[b].localRest;
     }
@@ -1168,7 +1168,7 @@ void UnityImportDemoModule::drawSticks(std::vector<kke::Vertex>& v, std::vector<
         const int p = src->bones[b].parent;
         if (p < 0) continue;
         const glm::vec3 a = at + s * glm::vec3(world[static_cast<size_t>(p)][3]), c = at + s * glm::vec3(world[b][3]);
-        const bool human = kke::isHumanBoneName(kke::canonicalBoneName(src->bones[b].name));
+        const bool human = khy::isHumanBoneName(khy::canonicalBoneName(src->bones[b].name));
         // A person's bones (the ones retargeting follows) orange, the rest grey.
         stick(v, idx, a, c, overMesh ? 0.012f : 0.025f, human ? glm::vec3(0.95f, 0.55f, 0.15f) : glm::vec3(0.6f, 0.6f, 0.62f));
     }
@@ -1207,18 +1207,18 @@ void UnityImportDemoModule::showModel() {
     const auto t0 = std::chrono::steady_clock::now();
     m_shownModel = loadPackModel(pack, rel);
     const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count(); // determinism: ok (load time for the info line)
-    const kke::ModelData* d = m_shownModel ? m_models->model(m_shownModel) : nullptr;
-    auto* orbit = m_app->getModule<kke::OrbitCameraModule>();
+    const khy::ModelData* d = m_shownModel ? m_models->model(m_shownModel) : nullptr;
+    auto* orbit = m_app->getModule<khy::OrbitCameraModule>();
     if (!d) {
         m_modelInfo = rel + " could not be read (see the log).";
         return;
     }
     const int ours = ourClipsOn(m_shownModel);
     d = m_models->model(m_shownModel); // addAnimations may have moved it
-    for (const kke::ModelAnimation& c : d->animations) m_shownClips.push_back(shortClip(c.name));
+    for (const khy::ModelAnimation& c : d->animations) m_shownClips.push_back(shortClip(c.name));
     // Its textures: from the pack's materials, from the file's own paths, or none.
     int fromPack = 0, fromFile = 0, none = 0;
-    for (const kke::ModelMaterial& mat : d->materials) {
+    for (const khy::ModelMaterial& mat : d->materials) {
         if (!textureFor(pack, rel, mat.name).empty()) ++fromPack;
         else if (!mat.albedoTexture.empty()) ++fromFile;
         else ++none;
@@ -1234,11 +1234,11 @@ void UnityImportDemoModule::showModel() {
     m_modelInfo = buf;
     if (d->meshes.empty()) return;
     // Its face to the camera (on the -Z side) to start with.
-    const glm::vec3 forward = kke::modelForward(*d);
+    const glm::vec3 forward = khy::modelForward(*d);
     m_turn = 3.14159265f - std::atan2(forward.x, forward.z);
     m_shown = m_models->spawn(m_shownModel);
     if (!d->animations.empty())
-        if (kke::AnimPlayer* p = m_models->animPlayer(m_shown)) {
+        if (khy::AnimPlayer* p = m_models->animPlayer(m_shown)) {
             // Its own idle if it has one; else, for a person, our idle (a
             // file's first take is often just the bind pose: "Take 001");
             // else its first clip.
@@ -1256,7 +1256,7 @@ void UnityImportDemoModule::showModel() {
             if (pick < 0 && ours >= 0) pick = idleIn(ours, static_cast<int>(m_shownClips.size()));
             if (pick < 0) pick = 0;
             m_modelClip = pick;
-            p->play(pick, kke::AnimPlay{});
+            p->play(pick, khy::AnimPlay{});
         }
     if (orbit && m_area == Area::Models && !m_wholePack) {
         const float extent = std::max(0.5f, glm::length(size));
@@ -1275,7 +1275,7 @@ void UnityImportDemoModule::growGrid() {
            std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count() < 12.0) { // determinism: ok (reading budget)
         const std::string& rel = pack.models[m_gridNext++];
         const ModelId id = loadPackModel(pack, rel);
-        const kke::ModelData* d = id ? m_models->model(id) : nullptr;
+        const khy::ModelData* d = id ? m_models->model(id) : nullptr;
         if (!d || d->meshes.empty()) continue;
         const glm::vec3 size = glm::max(d->boundsMax - d->boundsMin, glm::vec3(0.2f));
         // Rows 22 m wide behind the turntable, going back.
@@ -1288,7 +1288,7 @@ void UnityImportDemoModule::growGrid() {
         const glm::vec3 at = kPlace[1] + glm::vec3(-11.0f + m_gridX + size.x * 0.5f, 0.0f, -4.0f - m_gridZ - size.z * 0.5f);
         const InstanceId inst = m_models->spawn(id, glm::translate(glm::mat4(1.0f), at - glm::vec3(centre.x, d->boundsMin.y, centre.z)));
         if (!d->animations.empty())
-            if (kke::AnimPlayer* p = m_models->animPlayer(inst)) p->play(0, kke::AnimPlay{});
+            if (khy::AnimPlayer* p = m_models->animPlayer(inst)) p->play(0, khy::AnimPlay{});
         m_grid.push_back(inst);
         m_gridX += size.x + 0.5f;
         m_gridRowDepth = std::max(m_gridRowDepth, size.z);
@@ -1304,13 +1304,13 @@ void UnityImportDemoModule::loadNextAnimal() {
     const StorePack* pack = packOf(spec.model);
     if (!pack) return;
     ModelId id = loadPackModel(*pack, relativeTo(*pack, spec.model));
-    const kke::ModelData* d = id ? m_models->model(id) : nullptr;
+    const khy::ModelData* d = id ? m_models->model(id) : nullptr;
     // The prefab's mesh with the clip file's clips (task 137b: the
     // elephant's clip file has a mesh of its own whose UVs don't fit the
     // prefab's texture). If the clips can't drive it, the clip file's own.
     if (!spec.clipFileModel.empty()) {
         const ModelId clipsId = loadPackModel(*pack, relativeTo(*pack, spec.clipFileModel));
-        const kke::ModelData* c = clipsId ? m_models->model(clipsId) : nullptr;
+        const khy::ModelData* c = clipsId ? m_models->model(clipsId) : nullptr;
         d = id ? m_models->model(id) : nullptr;
         std::string why = "it doesn't load", note;
         if (d && c && !d->meshes.empty() && clipsFitMesh(*d, *c, &why, &note)) {
@@ -1321,15 +1321,15 @@ void UnityImportDemoModule::loadNextAnimal() {
             note += std::string(note.empty() ? "" : "; ") + "stretch " + how.summary();
             spec.clipWay = how.way;
             if (how.way == ClipWay::ClipBinds) {
-                kke::ModelData rebound = *d;
+                khy::ModelData rebound = *d;
                 prepareClipWay(how.way, rebound, *c);
                 id = m_models->add(std::move(rebound), spec.model.string() + "#clip-binds");
                 spec.clipBindsFrom = spec.clipFileModel;
             }
-            kke::log::get("UnityImport")->info("{}: draws {} as its prefab does{}, clips from {} ({})", spec.label, spec.model.filename().string(),
+            khy::log::get("UnityImport")->info("{}: draws {} as its prefab does{}, clips from {} ({})", spec.label, spec.model.filename().string(),
                                                how.way == ClipWay::ClipBinds ? " on the clip file's binds" : "", spec.clipFileModel.filename().string(), note);
         } else {
-            kke::log::get("UnityImport")->info("{}: {} won't take the clips ({}): the clip file's own mesh instead", spec.label,
+            khy::log::get("UnityImport")->info("{}: {} won't take the clips ({}): the clip file's own mesh instead", spec.label,
                                                spec.model.filename().string(), why);
             spec.model = spec.clipFileModel;
             id = clipsId;
@@ -1340,7 +1340,7 @@ void UnityImportDemoModule::loadNextAnimal() {
     // Every animal that stays out of the meadow says why (task 137d: five
     // animals were missing with no word in the log).
     auto leftOut = [&](const char* reason) {
-        kke::log::get("UnityImport")->warn("{}: left out of the meadow: {} ({})", spec.label, reason, spec.model.filename().string());
+        khy::log::get("UnityImport")->warn("{}: left out of the meadow: {} ({})", spec.label, reason, spec.model.filename().string());
     };
     if (!d) return leftOut("its model doesn't load");
     if (d->meshes.empty()) return leftOut("its model has no mesh");
@@ -1348,27 +1348,27 @@ void UnityImportDemoModule::loadNextAnimal() {
     // Clip files for the same skeleton (MalberS): matched bone by bone by name.
     std::map<std::string, float> travel; // clip -> m/s as authored
     auto measure = [&](const fs::path& file) {
-        kke::ModelLoadOptions o;
+        khy::ModelLoadOptions o;
         o.allowNoMeshes = true;
         o.clipsInPlace = false;
         try {
-            const kke::ModelData m = kke::loadModel(file.string(), o);
+            const khy::ModelData m = khy::loadModel(file.string(), o);
             const float scale = unityImportScale(file); // as the model is shown
-            for (const kke::ModelAnimation& c : m.animations) travel[shortClip(c.name)] = clipTravelSpeed(m, c) * scale;
+            for (const khy::ModelAnimation& c : m.animations) travel[shortClip(c.name)] = clipTravelSpeed(m, c) * scale;
         } catch (const std::exception& e) {
-            kke::log::get("UnityImport")->info("{}: no travel speeds ({})", file.filename().string(), e.what());
+            khy::log::get("UnityImport")->info("{}: no travel speeds ({})", file.filename().string(), e.what());
         }
     };
     if (!d->animations.empty()) measure(spec.model);
     for (const fs::path& file : spec.clipFiles) {
         if (file == spec.model) continue;
         const ModelId clipsId = loadPackModel(*pack, relativeTo(*pack, file));
-        const kke::ModelData* c = clipsId ? m_models->model(clipsId) : nullptr;
+        const khy::ModelData* c = clipsId ? m_models->model(clipsId) : nullptr;
         if (!c || c->animations.empty()) continue;
-        kke::ModelData rig;
+        khy::ModelData rig;
         rig.bones = m_models->model(id)->bones;
         if (appendClipsTheWay(spec.clipWay, rig, *c) > 0) {
-            for (kke::ModelAnimation& a : rig.animations) a.name = shortClip(a.name);
+            for (khy::ModelAnimation& a : rig.animations) a.name = shortClip(a.name);
             m_models->addAnimations(id, std::move(rig.animations));
             measure(file);
         }
@@ -1377,7 +1377,7 @@ void UnityImportDemoModule::loadNextAnimal() {
     if (d->animations.empty()) return leftOut("no clips");
     std::vector<std::string> names;
     names.reserve(d->animations.size());
-    for (const kke::ModelAnimation& c : d->animations) names.push_back(shortClip(c.name));
+    for (const khy::ModelAnimation& c : d->animations) names.push_back(shortClip(c.name));
     Beast b;
     b.spec = specIndex;
     b.model = id;
@@ -1404,11 +1404,11 @@ void UnityImportDemoModule::loadNextAnimal() {
     b.walkSpeed = speedOf(b.roles.walk, 0.8f * length);
     b.runSpeed = speedOf(b.roles.run, 2.5f * b.walkSpeed);
     b.flySpeed = speedOf(b.roles.fly, std::max(4.0f, 3.0f * length));
-    const glm::vec3 fwd = kke::modelForward(*d);
+    const glm::vec3 fwd = khy::modelForward(*d);
     b.facing = std::atan2(fwd.x, fwd.z);
     // Feet on the ground: the lowest point of its idle (or walk) pose.
     const int standing = b.roles.idle >= 0 ? b.roles.idle : b.roles.walk >= 0 ? b.roles.walk : 0;
-    const kke::ModelAnimation& stand = d->animations[static_cast<size_t>(standing)];
+    const khy::ModelAnimation& stand = d->animations[static_cast<size_t>(standing)];
     if (!stand.frames.empty() && stand.frames.front().size() == d->bones.size()) b.lift = -lowestPoint(*d, stand.frames.front());
     else b.lift = -d->boundsMin.y;
     auto u = [this] { return m_rng.range(-1.0f, 1.0f); };
@@ -1422,7 +1422,7 @@ void UnityImportDemoModule::loadNextAnimal() {
     b.instance = m_models->spawn(id, glm::translate(glm::mat4(1.0f), b.position));
     m_herd.push_back(b);
     startDoing(m_herd.back(), Beast::Doing::Idle); // birds too: they take off from the ground
-    // KKE_UNITY_FOCUS=n: pick the n-th animal once it is in (pictures).
+    // KHY_UNITY_FOCUS=n: pick the n-th animal once it is in (pictures).
     if (m_pendingFocus >= 0 && static_cast<int>(m_herd.size()) == m_pendingFocus + 1) {
         m_focus = m_pendingFocus;
         m_pendingFocus = -1;
@@ -1459,7 +1459,7 @@ void UnityImportDemoModule::focusWantedAnimal() {
     // In the meadow, whatever place the demo started at (the r3b shots showed the Effects place).
     if (m_area != Area::Wildlife) goTo(Area::Wildlife); // frames the focused animal
     else focusAnimal();
-    kke::log::get("UnityImport")->info("KKE_UNITY_ANIMAL '{}': {}", want, m_specs[static_cast<size_t>(m_herd[best].spec)].label);
+    khy::log::get("UnityImport")->info("KHY_UNITY_ANIMAL '{}': {}", want, m_specs[static_cast<size_t>(m_herd[best].spec)].label);
 }
 
 void UnityImportDemoModule::loadNextScenery() {
@@ -1468,7 +1468,7 @@ void UnityImportDemoModule::loadNextScenery() {
     const StorePack* pack = packOf(file);
     if (!pack) return;
     const ModelId id = loadPackModel(*pack, relativeTo(*pack, file));
-    const kke::ModelData* d = id ? m_models->model(id) : nullptr;
+    const khy::ModelData* d = id ? m_models->model(id) : nullptr;
     if (!d || d->meshes.empty()) return;
     const std::string l = lower(file.stem().string());
     const bool small = l.find("grass") != std::string::npos || l.find("poppy") != std::string::npos || l.find("shrub") != std::string::npos;
@@ -1502,7 +1502,7 @@ void UnityImportDemoModule::loadNextScenery() {
 }
 
 void UnityImportDemoModule::keepCameraOutOfScenery() {
-    auto* orbit = m_app->getModule<kke::OrbitCameraModule>();
+    auto* orbit = m_app->getModule<khy::OrbitCameraModule>();
     if (!orbit || m_drone) return;
     // The player's zoom is what they asked for; this only shortens it.
     if (m_wantedDistance < 0.0f || std::abs(orbit->distance() - m_shownDistance) > 1e-3f) m_wantedDistance = orbit->distance();
@@ -1516,7 +1516,7 @@ float UnityImportDemoModule::clearDistance(const glm::vec3& target, float pitch,
     const glm::vec3 back = -glm::vec3(std::cos(pitch) * std::sin(yaw), std::sin(pitch), std::cos(pitch) * std::cos(yaw));
     // March out from the target; stop short of the first rock, tree or bush. (One the animal
     // stands in counts from where the line leaves it: the first 0.5 m are not tested.)
-    for (const float t : kke::steps<float>(0.5f, upTo, 0.25f)) {
+    for (const float t : khy::steps<float>(0.5f, upTo, 0.25f)) {
         const glm::vec3 p = target + back * t;
         for (const Obstacle& o : m_obstacles)
             if (p.y < o.top && glm::length(glm::vec2(p.x, p.z) - o.centre) < o.radius) return t - 0.5f;
@@ -1527,9 +1527,9 @@ float UnityImportDemoModule::clearDistance(const glm::vec3& target, float pitch,
 void UnityImportDemoModule::startDoing(Beast& b, Beast::Doing doing) {
     b.doing = doing;
     auto u = [this] { return m_rng.range(0.0f, 1.0f); };
-    kke::AnimPlayer* p = m_models->animPlayer(b.instance);
+    khy::AnimPlayer* p = m_models->animPlayer(b.instance);
     if (!p) return;
-    kke::AnimPlay how;
+    khy::AnimPlay how;
     how.fade = 0.3f;
     how.loop = true;
     switch (doing) {
@@ -1558,7 +1558,7 @@ void UnityImportDemoModule::startDoing(Beast& b, Beast::Doing doing) {
         break;
     }
     case Beast::Doing::Shown: {
-        const kke::ModelData* d = m_models->model(b.model);
+        const khy::ModelData* d = m_models->model(b.model);
         if (d && !d->animations.empty()) p->play(std::clamp(m_focusClip, 0, static_cast<int>(d->animations.size()) - 1), how);
         break;
     }
@@ -1636,35 +1636,35 @@ void UnityImportDemoModule::focusAnimal() {
         for (size_t g = 0; g < std::min<size_t>(b.dress.parts.size(), kPartChoices); ++g) m_partChoice[g] = b.dress.parts[g];
     }
     loadMoreClips(b);
-    // KKE_UNITY_CLIP=death (pictures, task 137e): the first of its clips
+    // KHY_UNITY_CLIP=death (pictures, task 137e): the first of its clips
     // whose name holds that, any case (the tears showed in Death and Sleep clips).
-    if (const char* want = std::getenv("KKE_UNITY_CLIP"); want && *want)
-        if (const kke::ModelData* d = m_models->model(b.model))
+    if (const char* want = std::getenv("KHY_UNITY_CLIP"); want && *want)
+        if (const khy::ModelData* d = m_models->model(b.model))
             for (size_t i = 0; i < d->animations.size(); ++i)
                 if (lower(d->animations[i].name).find(lower(want)) != std::string::npos) {
                     m_focusClip = static_cast<int>(i);
-                    kke::log::get("UnityImport")->info("KKE_UNITY_CLIP '{}': {}", want, d->animations[i].name);
+                    khy::log::get("UnityImport")->info("KHY_UNITY_CLIP '{}': {}", want, d->animations[i].name);
                     break;
                 }
     startDoing(b, Beast::Doing::Shown);
-    if (auto* orbit = m_app->getModule<kke::OrbitCameraModule>(); orbit && m_area == Area::Wildlife) {
-        const kke::ModelData* d = m_models->model(b.model);
+    if (auto* orbit = m_app->getModule<khy::OrbitCameraModule>(); orbit && m_area == Area::Wildlife) {
+        const khy::ModelData* d = m_models->model(b.model);
         const float size = d ? glm::length(d->boundsMax - d->boundsMin) : 1.0f;
         // The camera looks along (sin yaw, cos yaw); the animal walks along
         // (sin b.yaw, cos b.yaw). Its front: half a turn round (task 137b:
         // the pictures showed its back, never its face).
         const float front = b.yaw + 3.14159265f + 0.6f;
-        // KKE_UNITY_CLOSE=1 (pictures): its head, close up, from outside the animal
+        // KHY_UNITY_CLOSE=1 (pictures): its head, close up, from outside the animal
         // (task 137c: from the rest bounds the camera ended up under or inside it).
         leaveCloseUp();
-        if (const char* close = std::getenv("KKE_UNITY_CLOSE"); close && kke::toInt(close) != 0 && d && closeUpOnHead(b, *d, *orbit)) return;
+        if (const char* close = std::getenv("KHY_UNITY_CLOSE"); close && khy::toInt(close) != 0 && d && closeUpOnHead(b, *d, *orbit)) return;
         const glm::vec3 target = b.position + glm::vec3(0.0f, 0.4f * size, 0.0f);
         // A small animal from closer than 2.5 m (task 137e: the cockroach,
         // 0.18 m long, was a speck in the contact sheet); the orbit camera's
         // own floor (0.5 m) comes down for it.
         const float want = size < 1.25f ? std::max(2.0f * kCloseMinDistance, 2.0f * size) : std::max(2.5f, 1.8f * size);
         if (want < orbit->minDistance()) orbit->setDistanceLimits(want, orbit->maxDistance());
-        kke::log::get("UnityImport")->info("{}: framed from {:.2f} m ({:.2f} m across)", m_specs[static_cast<size_t>(b.spec)].label, want, size);
+        khy::log::get("UnityImport")->info("{}: framed from {:.2f} m ({:.2f} m across)", m_specs[static_cast<size_t>(b.spec)].label, want, size);
         // Its three-quarter view from the front if that is clear; else the clearest of twelve turns
         // round it, then from higher up (over the bushes and under no crown): the animal framed, not a leaf.
         float bestPitch = -0.2f, bestYaw = front, bestClear = -1.0f;
@@ -1692,19 +1692,19 @@ glm::mat4 UnityImportDemoModule::placeOf(const Beast& b) {
 void UnityImportDemoModule::leaveCloseUp() {
     if (!m_closeUp) return;
     m_closeUp = false;
-    if (auto* orbit = m_app->getModule<kke::OrbitCameraModule>()) orbit->setDistanceLimits(m_closeMinDistance, orbit->maxDistance());
+    if (auto* orbit = m_app->getModule<khy::OrbitCameraModule>()) orbit->setDistanceLimits(m_closeMinDistance, orbit->maxDistance());
 }
 
-bool UnityImportDemoModule::closeUpOnHead(const Beast& b, const kke::ModelData& d, kke::OrbitCameraModule& orbit) {
+bool UnityImportDemoModule::closeUpOnHead(const Beast& b, const khy::ModelData& d, khy::OrbitCameraModule& orbit) {
     // The pose it is shown in: the first frame of the clip it plays (the
     // instance may not be posed yet when it is picked as it comes in).
     std::vector<glm::mat4> world;
     if (!d.animations.empty()) {
-        const kke::ModelAnimation& clip = d.animations[static_cast<size_t>(std::clamp(m_focusClip, 0, static_cast<int>(d.animations.size()) - 1))];
+        const khy::ModelAnimation& clip = d.animations[static_cast<size_t>(std::clamp(m_focusClip, 0, static_cast<int>(d.animations.size()) - 1))];
         if (!clip.frames.empty() && clip.frames.front().size() == d.bones.size()) world = worldOf(d, clip.frames.front());
     }
     if (world.empty()) world = m_models->boneWorld(b.instance);
-    const HeadFrame head = findHead(d, world, kke::modelForward(d));
+    const HeadFrame head = findHead(d, world, khy::modelForward(d));
     if (!head.valid) return false;
     const glm::mat4 place = placeOf(b);
     const glm::vec3 target = glm::vec3(place * glm::vec4(head.centre, 1.0f));
@@ -1740,7 +1740,7 @@ bool UnityImportDemoModule::closeUpOnHead(const Beast& b, const kke::ModelData& 
     m_closeDistance = bestDistance;
     m_closePushed = -1.0f;
     m_wantedDistance = -1.0f; // the scenery check starts from this distance
-    kke::log::get("UnityImport")->info("close-up of {}: head {} ({:.2f} m across), camera {:.2f} m out in front of its face ({:.0f} degrees from its walking way), the animal {:.2f} m long and {:.2f} m high",
+    khy::log::get("UnityImport")->info("close-up of {}: head {} ({:.2f} m across), camera {:.2f} m out in front of its face ({:.0f} degrees from its walking way), the animal {:.2f} m long and {:.2f} m high",
                                        m_specs[static_cast<size_t>(b.spec)].label,
                                        head.bone >= 0 ? "bone '" + d.bones[static_cast<size_t>(head.bone)].name + "'" : std::string("by its shape"), head.size,
                                        bestDistance,
@@ -1753,18 +1753,18 @@ void UnityImportDemoModule::loadMoreClips(Beast& b) {
     AnimalSpec& spec = m_specs[static_cast<size_t>(b.spec)];
     if (spec.moreClips.empty()) return;
     const StorePack* pack = packOf(spec.model);
-    const kke::ModelData* d = m_models->model(b.model);
+    const khy::ModelData* d = m_models->model(b.model);
     if (!pack || !d) return;
-    kke::ModelData rig;
+    khy::ModelData rig;
     rig.bones = d->bones;
     for (const fs::path& file : spec.moreClips) {
         const ModelId clipsId = loadPackModel(*pack, relativeTo(*pack, file));
-        if (const kke::ModelData* c = clipsId ? m_models->model(clipsId) : nullptr) {
+        if (const khy::ModelData* c = clipsId ? m_models->model(clipsId) : nullptr) {
             appendClipsTheWay(spec.clipWay, rig, *c);
         }
     }
     spec.moreClips.clear();
-    for (kke::ModelAnimation& a : rig.animations) a.name = shortClip(a.name);
+    for (khy::ModelAnimation& a : rig.animations) a.name = shortClip(a.name);
     if (!rig.animations.empty()) m_models->addAnimations(b.model, std::move(rig.animations));
 }
 
@@ -1784,7 +1784,7 @@ void UnityImportDemoModule::loadEffects() {
         std::string error;
         if (!m_library->add(named, &error)) {
             // One bad effect sinks the whole file: add the good ones one by one.
-            kke::log::get(name())->warn("{}: {}", p.name, error);
+            khy::log::get(name())->warn("{}: {}", p.name, error);
             for (const auto& [n, e] : named.items()) {
                 json one = json::object();
                 one[n] = e;
@@ -1821,7 +1821,7 @@ void UnityImportDemoModule::playEffect() {
     if (p.names.empty()) return;
     m_effect = std::clamp(m_effect, 0, static_cast<int>(p.names.size()) - 1);
     auto one = [&](const std::string& n, const glm::vec3& at) {
-        kke::ParticleLibrary::Spot spot;
+        khy::ParticleLibrary::Spot spot;
         spot.position = at;
         spot.scale = m_effectScale;
         spot.floor = 0.0f;
@@ -1840,7 +1840,7 @@ void UnityImportDemoModule::playEffect() {
 
 // ============================================================ every frame
 
-void UnityImportDemoModule::update(const kke::UpdateContext& ctx) {
+void UnityImportDemoModule::update(const khy::UpdateContext& ctx) {
     const float dt = ctx.dt;
     m_clock += dt;
     if (m_browserAtStart) {
@@ -1856,7 +1856,7 @@ void UnityImportDemoModule::update(const kke::UpdateContext& ctx) {
 
     // Animations: the stick figure keeps its own clock.
     if (!m_srcClips.empty()) m_srcTime += dt * m_animSpeed;
-    std::vector<kke::Vertex> v;
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     drawSticks(v, idx);
     m_sticks->upload(v, idx);
@@ -1864,7 +1864,7 @@ void UnityImportDemoModule::update(const kke::UpdateContext& ctx) {
     // Models: the turntable.
     if (m_shown && m_turntable) m_turn += dt * 0.5f;
     if (m_shown) {
-        if (const kke::ModelData* d = m_models->model(m_shownModel)) {
+        if (const khy::ModelData* d = m_models->model(m_shownModel)) {
             const glm::vec3 centre = 0.5f * (d->boundsMin + d->boundsMax);
             glm::mat4 t = glm::translate(glm::mat4(1.0f), kPlace[1] + glm::vec3(0.0f, 0.02f, 0.0f));
             t = glm::rotate(t, m_turn, glm::vec3(0, 1, 0));
@@ -1892,9 +1892,9 @@ void UnityImportDemoModule::update(const kke::UpdateContext& ctx) {
     }
     if (m_closeUp && !(m_area == Area::Wildlife && m_follow && m_focus >= 0 && static_cast<size_t>(m_focus) < m_herd.size())) leaveCloseUp();
     if (m_area == Area::Wildlife && m_follow && m_focus >= 0 && static_cast<size_t>(m_focus) < m_herd.size())
-        if (auto* orbit = m_app->getModule<kke::OrbitCameraModule>()) {
+        if (auto* orbit = m_app->getModule<khy::OrbitCameraModule>()) {
             const Beast& b = m_herd[static_cast<size_t>(m_focus)];
-            const kke::ModelData* d = m_models->model(b.model);
+            const khy::ModelData* d = m_models->model(b.model);
             if (m_closeUp) {
                 // The head as it moves; eased, so an idle's nod doesn't shake the picture.
                 const std::vector<glm::mat4> world = m_models->boneWorld(b.instance);
@@ -1906,7 +1906,7 @@ void UnityImportDemoModule::update(const kke::UpdateContext& ctx) {
                 // The head in the middle of what the side panel leaves (task 137c r3:
                 // heads sat under the panel or at the edge), further back if it must be.
                 glm::vec3 aim = m_closeTarget;
-                if (const auto* panel = m_app->getModule<kke::DemoPanelModule>()) {
+                if (const auto* panel = m_app->getModule<khy::DemoPanelModule>()) {
                     int w = 0, h = 0;
                     m_app->window().getFramebufferSize(w, h);
                     const float tanHalfWide = h > 0 ? std::tan(0.5f * glm::radians(m_app->camera().fovDegrees)) * static_cast<float>(w) / static_cast<float>(h) : 0.0f;
@@ -1918,7 +1918,7 @@ void UnityImportDemoModule::update(const kke::UpdateContext& ctx) {
                     const PanelRoom room = roomBesidePanel(size, m_closeDistance, share, tanHalfWide);
                     if (share > 0.0f && std::abs(share - m_closePanelLogged) > 0.02f) {
                         m_closePanelLogged = share;
-                        kke::log::get("UnityImport")->info("close-up: the panel covers {:.0f}% of the {}x{} view; the head sits in the middle of the rest, camera {:.2f} m out",
+                        khy::log::get("UnityImport")->info("close-up: the panel covers {:.0f}% of the {}x{} view; the head sits in the middle of the rest, camera {:.2f} m out",
                                                            100.0f * share, w, h, room.distance);
                     }
                     // Out as far as the panel needs; back in when it needs less (it was pushed
@@ -1936,9 +1936,9 @@ void UnityImportDemoModule::update(const kke::UpdateContext& ctx) {
             }
         }
     keepCameraOutOfScenery();
-    // KKE_UNITY_ANIMAL: the next named animal after a while.
+    // KHY_UNITY_ANIMAL: the next named animal after a while.
     if (!m_wantedShown && m_wantedAnimal < m_wantedAnimals.size() && (m_nextSpec >= m_specs.size() || m_nextSpec >= static_cast<size_t>(m_maxAnimals)) && !m_herd.empty()) {
-        kke::log::get("UnityImport")->warn("KKE_UNITY_ANIMAL '{}': no animal of that name in the meadow", m_wantedAnimals[m_wantedAnimal]);
+        khy::log::get("UnityImport")->warn("KHY_UNITY_ANIMAL '{}': no animal of that name in the meadow", m_wantedAnimals[m_wantedAnimal]);
         ++m_wantedAnimal;
         focusWantedAnimal();
     }
@@ -1958,7 +1958,7 @@ void UnityImportDemoModule::update(const kke::UpdateContext& ctx) {
         const EffectPack& p = m_effectPacks[static_cast<size_t>(m_effectPack)];
         auto again = [&](const std::string& n, const glm::vec3& at) {
             if (m_library->looping(n)) return;
-            kke::ParticleLibrary::Spot spot;
+            khy::ParticleLibrary::Spot spot;
             spot.position = at;
             spot.scale = m_effectScale;
             m_library->play(n, spot);
@@ -1974,23 +1974,23 @@ void UnityImportDemoModule::update(const kke::UpdateContext& ctx) {
     if (m_drone) flyDrone(dt);
 }
 
-void UnityImportDemoModule::render(const kke::RenderContext& ctx) {
+void UnityImportDemoModule::render(const khy::RenderContext& ctx) {
     m_ground->draw(ctx, glm::mat4(1.0f), 0.0f, 0.9f);
     m_sticks->draw(ctx, glm::mat4(1.0f), 0.0f, 0.5f);
 }
 
-void UnityImportDemoModule::renderShadow(const kke::ShadowRenderContext& ctx) {
+void UnityImportDemoModule::renderShadow(const khy::ShadowRenderContext& ctx) {
     m_ground->drawShadow(ctx);
     m_sticks->drawShadow(ctx);
 }
 
-void UnityImportDemoModule::renderTranslucent(const kke::RenderContext& ctx) { m_fx->draw(ctx); }
+void UnityImportDemoModule::renderTranslucent(const khy::RenderContext& ctx) { m_fx->draw(ctx); }
 
-} // namespace kke_unity
+} // namespace khy_unity
 
 // ============================================================ file browser
 
-namespace kke_unity {
+namespace khy_unity {
 namespace {
 
 // A pack's files as folders and files, built from their relative paths.
@@ -2064,16 +2064,16 @@ void UnityImportDemoModule::setBrowserOpen(bool open) {
     // the browser, and hide the other developer panels meanwhile.
     if (open) {
         m_hiddenPanels.clear();
-        auto hide = [&](kke::Module* m) {
+        auto hide = [&](khy::Module* m) {
             if (m && m != this) {
                 m_hiddenPanels.emplace_back(m, m->uiVisible());
                 m->setUiVisible(false);
             }
         };
-        hide(m_app->getModule<kke::OrbitCameraModule>());
-        hide(m_app->getModule<kke::ModelModule>());
-        hide(m_app->getModule<kke::InputModule>());
-        hide(m_app->getModule<kke::StatsModule>());
+        hide(m_app->getModule<khy::OrbitCameraModule>());
+        hide(m_app->getModule<khy::ModelModule>());
+        hide(m_app->getModule<khy::InputModule>());
+        hide(m_app->getModule<khy::StatsModule>());
         m_hiddenPanels.emplace_back(nullptr, m_app->panelsVisible());
         m_app->setPanelsVisible(true);
         m_browserFocusFilter = true;
@@ -2218,15 +2218,15 @@ void UnityImportDemoModule::drawBrowser() {
     case Area::Models:
         drawClips("Clips on this model", m_shownClips, m_modelClip, [this](int i) {
             m_modelClip = i;
-            if (kke::AnimPlayer* p = m_shown ? m_models->animPlayer(m_shown) : nullptr) p->play(i, kke::AnimPlay{});
+            if (khy::AnimPlayer* p = m_shown ? m_models->animPlayer(m_shown) : nullptr) p->play(i, khy::AnimPlay{});
         });
         break;
     case Area::Wildlife:
         if (m_focus >= 0 && static_cast<size_t>(m_focus) < m_herd.size())
-            if (const kke::ModelData* d = m_models->model(m_herd[static_cast<size_t>(m_focus)].model)) {
+            if (const khy::ModelData* d = m_models->model(m_herd[static_cast<size_t>(m_focus)].model)) {
                 std::vector<std::string> clips;
                 clips.reserve(d->animations.size());
-                for (const kke::ModelAnimation& c : d->animations) clips.push_back(shortClip(c.name));
+                for (const khy::ModelAnimation& c : d->animations) clips.push_back(shortClip(c.name));
                 drawClips("Its clips", clips, m_focusClip, [this](int i) {
                     m_focusClip = i;
                     startDoing(m_herd[static_cast<size_t>(m_focus)], Beast::Doing::Shown);
@@ -2245,7 +2245,7 @@ void UnityImportDemoModule::drawBrowser() {
 void UnityImportDemoModule::setDrone(bool on) {
     if (on == m_drone) return;
     m_drone = on;
-    kke::Camera& cam = m_app->camera();
+    khy::Camera& cam = m_app->camera();
     if (on) {
         m_dronePos = cam.position;
         const glm::vec3 f = glm::normalize(cam.target - cam.position);
@@ -2254,7 +2254,7 @@ void UnityImportDemoModule::setDrone(bool on) {
         return;
     }
     // Back to orbiting: around the point a few metres ahead of the drone.
-    if (auto* orbit = m_app->getModule<kke::OrbitCameraModule>()) {
+    if (auto* orbit = m_app->getModule<khy::OrbitCameraModule>()) {
         const glm::vec3 f(std::sin(m_droneYaw) * std::cos(m_dronePitch), std::sin(m_dronePitch), std::cos(m_droneYaw) * std::cos(m_dronePitch));
         const float distance = 8.0f;
         // The orbit camera's yaw 0 looks along +Z from the -Z side, like ours.
@@ -2263,8 +2263,8 @@ void UnityImportDemoModule::setDrone(bool on) {
 }
 
 void UnityImportDemoModule::flyDrone(float dt) {
-    auto* in = m_app->getModule<kke::InputModule>();
-    const kke::Window::MouseState& mouse = m_app->window().mouseState();
+    auto* in = m_app->getModule<khy::InputModule>();
+    const khy::Window::MouseState& mouse = m_app->window().mouseState();
     const bool uiMouse = m_app->toolsCaptureMouse() || m_app->uiCapturesMouse();
     float look = 0.0f, lookUp = 0.0f;
     if (!uiMouse && (mouse.leftButtonDown || mouse.rightButtonDown)) {
@@ -2274,8 +2274,8 @@ void UnityImportDemoModule::flyDrone(float dt) {
     glm::vec3 move(0.0f);
     bool fast = false;
     if (in) {
-        const kke::InputMap& m = in->map(0);
-        // The shared walk, camera and sprint actions (kke/DemoControls.h); up and down are the drone's own.
+        const khy::InputMap& m = in->map(0);
+        // The shared walk, camera and sprint actions (khy/DemoControls.h); up and down are the drone's own.
         const glm::vec2 walk = m.axis2("move");
         move.z = walk.y;
         move.x = walk.x;
@@ -2293,9 +2293,9 @@ void UnityImportDemoModule::flyDrone(float dt) {
     const float speed = m_droneSpeed * (fast ? 4.0f : 1.0f);
     m_dronePos += (forward * move.z + right * move.x + glm::vec3(0.0f, move.y, 0.0f)) * speed * dt;
     m_dronePos.y = std::max(m_dronePos.y, 0.3f); // never under the ground
-    kke::Camera& cam = m_app->camera();
+    khy::Camera& cam = m_app->camera();
     cam.position = m_dronePos;
     cam.target = m_dronePos + glm::vec3(std::sin(m_droneYaw) * std::cos(m_dronePitch), std::sin(m_dronePitch), std::cos(m_droneYaw) * std::cos(m_dronePitch));
 }
 
-} // namespace kke_unity
+} // namespace khy_unity

@@ -1,5 +1,5 @@
-// Credit: see kke/net/EnetTransport.h.
-#include "kke/net/EnetTransport.h"
+// Credit: see khy/net/EnetTransport.h.
+#include "khy/net/EnetTransport.h"
 
 #include <enet/enet.h>
 
@@ -17,7 +17,7 @@
 #include <map>
 #include <mutex>
 
-namespace kke::net {
+namespace khy::net {
 
 namespace {
 
@@ -442,4 +442,4 @@ int EnetTransport::intercept() {
     return 0;
 }
 
-} // namespace kke::net
+} // namespace khy::net

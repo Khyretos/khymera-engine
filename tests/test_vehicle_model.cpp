@@ -1,7 +1,7 @@
-// vehicle.spawn's model split (kke/VehicleModel.h) and the motorcycle (VehicleDesc::maxLeanDegrees).
-#include "kke/RiderPose.h"
-#include "kke/RigidWorld.h"
-#include "kke/VehicleModel.h"
+// vehicle.spawn's model split (khy/VehicleModel.h) and the motorcycle (VehicleDesc::maxLeanDegrees).
+#include "khy/RiderPose.h"
+#include "khy/RigidWorld.h"
+#include "khy/VehicleModel.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <gtest/gtest.h>
@@ -13,11 +13,11 @@
 namespace {
 
 // A box mesh named `name` from lo to hi.
-kke::ModelMesh box(const char* name, const glm::vec3& lo, const glm::vec3& hi) {
-    kke::ModelMesh m;
+khy::ModelMesh box(const char* name, const glm::vec3& lo, const glm::vec3& hi) {
+    khy::ModelMesh m;
     m.name = name;
     for (int i = 0; i < 8; ++i) {
-        kke::ModelVertex v{};
+        khy::ModelVertex v{};
         v.position = glm::vec3(i & 1 ? hi.x : lo.x, i & 2 ? hi.y : lo.y, i & 4 ? hi.z : lo.z);
         m.vertices.push_back(v);
     }
@@ -28,14 +28,14 @@ kke::ModelMesh box(const char* name, const glm::vec3& lo, const glm::vec3& hi) {
 } // namespace
 
 TEST(VehicleModel, ABikeIsTakenApartFrontWheelFirst) {
-    kke::ModelData bike;
+    khy::ModelData bike;
     bike.meshes = { box("Bike_01", { -0.3f, 0.3f, -0.8f }, { 0.3f, 1.0f, 0.9f }),
                     box("Bike_01_Wheel_Rear", { -0.1f, 0.0f, -1.0f }, { 0.1f, 0.66f, -0.34f }),
                     box("Bike_01_Wheel_Front", { -0.08f, 0.0f, 0.6f }, { 0.08f, 0.62f, 1.22f }),
                     box("Bike_01_Kickstand", { -0.2f, 0.0f, -0.1f }, { -0.1f, 0.3f, 0.0f }) };
-    kke::VehicleModelParts parts;
+    khy::VehicleModelParts parts;
     std::string why;
-    ASSERT_TRUE(kke::splitVehicleModel(bike, parts, &why)) << why;
+    ASSERT_TRUE(khy::splitVehicleModel(bike, parts, &why)) << why;
     EXPECT_TRUE(parts.bike());
     ASSERT_EQ(parts.wheels.size(), 2u);
     EXPECT_NEAR(parts.centres[0].z, 0.91f, 1e-4f);
@@ -46,15 +46,15 @@ TEST(VehicleModel, ABikeIsTakenApartFrontWheelFirst) {
 }
 
 TEST(VehicleModel, ACarsWheelsComeFrontLeftFirstAndASteeringWheelStays) {
-    kke::ModelData car;
+    khy::ModelData car;
     car.meshes = { box("Car", { -0.9f, 0.3f, -2.0f }, { 0.9f, 1.4f, 2.0f }),
                    box("Car_SteeringWheel", { 0.2f, 0.9f, 0.3f }, { 0.5f, 1.1f, 0.4f }),
                    box("Car_Wheel_rr", { -1.0f, 0.0f, -1.6f }, { -0.75f, 0.7f, -0.9f }),
                    box("Car_Wheel_fl", { 0.75f, 0.0f, 0.9f }, { 1.0f, 0.7f, 1.6f }),
                    box("Car_Wheel_rl", { 0.75f, 0.0f, -1.6f }, { 1.0f, 0.7f, -0.9f }),
                    box("Car_Wheel_fr", { -1.0f, 0.0f, 0.9f }, { -0.75f, 0.7f, 1.6f }) };
-    kke::VehicleModelParts parts;
-    ASSERT_TRUE(kke::splitVehicleModel(car, parts));
+    khy::VehicleModelParts parts;
+    ASSERT_TRUE(khy::splitVehicleModel(car, parts));
     ASSERT_EQ(parts.wheels.size(), 4u);
     EXPECT_GT(parts.centres[0].x, 0.0f);
     EXPECT_GT(parts.centres[0].z, 0.0f); // front left
@@ -67,20 +67,20 @@ TEST(VehicleModel, ACarsWheelsComeFrontLeftFirstAndASteeringWheelStays) {
 
 TEST(VehicleModel, ACarsDriverSitsOnTheLeftFrontCushion) {
     // Synty's cars: all seats in one part (cushions and backrests) and a "SteeringW" wheel.
-    kke::ModelMesh seats = box("Car_Seats_01", { 0.15f, 0.3f, -0.1f }, { 0.65f, 0.5f, 0.5f }); // left cushion
-    for (const kke::ModelMesh& part : { box("", { 0.15f, 0.3f, -0.3f }, { 0.65f, 1.2f, -0.1f }),   // left backrest
+    khy::ModelMesh seats = box("Car_Seats_01", { 0.15f, 0.3f, -0.1f }, { 0.65f, 0.5f, 0.5f }); // left cushion
+    for (const khy::ModelMesh& part : { box("", { 0.15f, 0.3f, -0.3f }, { 0.65f, 1.2f, -0.1f }),   // left backrest
                                         box("", { -0.65f, 0.3f, -0.1f }, { -0.15f, 0.5f, 0.5f }), // right cushion
                                         box("", { 0.15f, 0.3f, -1.6f }, { 0.65f, 0.55f, -1.0f }) }) // behind: a rear seat
         seats.vertices.insert(seats.vertices.end(), part.vertices.begin(), part.vertices.end());
-    kke::ModelData car;
+    khy::ModelData car;
     car.meshes = { box("Car", { -0.9f, 0.1f, -2.0f }, { 0.9f, 1.4f, 2.0f }), seats,
                    box("Car_SteeringW", { 0.2f, 0.75f, 0.55f }, { 0.6f, 0.95f, 0.65f }),
                    box("Car_Wheel_rr", { -1.0f, 0.0f, -1.6f }, { -0.75f, 0.7f, -0.9f }),
                    box("Car_Wheel_fl", { 0.75f, 0.0f, 0.9f }, { 1.0f, 0.7f, 1.6f }),
                    box("Car_Wheel_rl", { 0.75f, 0.0f, -1.6f }, { 1.0f, 0.7f, -0.9f }),
                    box("Car_Wheel_fr", { -1.0f, 0.0f, 0.9f }, { -0.75f, 0.7f, 1.6f }) };
-    kke::VehicleModelParts parts;
-    ASSERT_TRUE(kke::splitVehicleModel(car, parts));
+    khy::VehicleModelParts parts;
+    ASSERT_TRUE(khy::splitVehicleModel(car, parts));
     EXPECT_NEAR(parts.seat.x, 0.4f, 1e-4f) << "the left seat";
     EXPECT_NEAR(parts.seat.y, 0.5f, 1e-4f) << "the cushion's top, not the backrest's";
     EXPECT_GT(parts.seat.z, -0.1f);
@@ -91,41 +91,41 @@ TEST(VehicleModel, ACarsDriverSitsOnTheLeftFrontCushion) {
 
 TEST(VehicleModel, ABikesHandsGoToTheEndsOfItsHandlebars) {
     // A handlebar part: a clamp and stem low in the middle, grips high and wide.
-    kke::ModelMesh bars = box("Bike_Handlebars", { -0.05f, 0.5f, 0.55f }, { 0.05f, 0.9f, 0.75f });
-    for (const kke::ModelMesh& part : { box("", { 0.28f, 0.9f, 0.55f }, { 0.32f, 0.94f, 0.59f }),
+    khy::ModelMesh bars = box("Bike_Handlebars", { -0.05f, 0.5f, 0.55f }, { 0.05f, 0.9f, 0.75f });
+    for (const khy::ModelMesh& part : { box("", { 0.28f, 0.9f, 0.55f }, { 0.32f, 0.94f, 0.59f }),
                                         box("", { -0.32f, 0.9f, 0.55f }, { -0.28f, 0.94f, 0.59f }) })
         bars.vertices.insert(bars.vertices.end(), part.vertices.begin(), part.vertices.end());
-    kke::ModelData bike;
+    khy::ModelData bike;
     bike.meshes = { box("Bike", { -0.3f, 0.3f, -0.8f }, { 0.3f, 0.8f, 0.9f }), bars,
                     box("Bike_Wheel_Rear", { -0.1f, 0.0f, -1.0f }, { 0.1f, 0.66f, -0.34f }),
                     box("Bike_Wheel_Front", { -0.08f, 0.0f, 0.6f }, { 0.08f, 0.62f, 1.22f }) };
-    kke::VehicleModelParts parts;
-    ASSERT_TRUE(kke::splitVehicleModel(bike, parts));
+    khy::VehicleModelParts parts;
+    ASSERT_TRUE(khy::splitVehicleModel(bike, parts));
     EXPECT_NEAR(parts.handle.y, 0.92f, 1e-4f);
     EXPECT_NEAR(parts.handle.z, 0.57f, 1e-4f);
     EXPECT_NEAR(parts.handleReach, 0.29f, 1e-4f);
 }
 
 TEST(VehicleModel, AModelWithoutWheelsSaysWhy) {
-    kke::ModelData crate;
+    khy::ModelData crate;
     crate.meshes = { box("Crate", { -0.5f, 0.0f, -0.5f }, { 0.5f, 1.0f, 0.5f }) };
-    kke::VehicleModelParts parts;
+    khy::VehicleModelParts parts;
     std::string why;
-    EXPECT_FALSE(kke::splitVehicleModel(crate, parts, &why));
+    EXPECT_FALSE(khy::splitVehicleModel(crate, parts, &why));
     EXPECT_NE(why.find("wheel"), std::string::npos);
 }
 
 TEST(Motorcycle, StandsAtRestDrivesAndStaysUpWhileTurning) {
-    kke::RigidWorld::Settings settings;
+    khy::RigidWorld::Settings settings;
     settings.threads = 0;
-    kke::RigidWorld w(settings);
-    if (!w.supports(kke::RigidWorld::Feature::Vehicles)) GTEST_SKIP() << "no vehicles in this physics engine";
-    kke::RigidWorld::BodyDesc ground;
-    ground.motion = kke::RigidWorld::Motion::Static;
+    khy::RigidWorld w(settings);
+    if (!w.supports(khy::RigidWorld::Feature::Vehicles)) GTEST_SKIP() << "no vehicles in this physics engine";
+    khy::RigidWorld::BodyDesc ground;
+    ground.motion = khy::RigidWorld::Motion::Static;
     ground.halfExtents = glm::vec3(200.0f, 0.5f, 200.0f);
     ground.position = glm::vec3(0.0f, -0.5f, 0.0f);
     w.add(ground);
-    kke::VehicleDesc d;
+    khy::VehicleDesc d;
     d.halfExtents = glm::vec3(0.18f, 0.25f, 0.5f);
     d.boxOffset = glm::vec3(0.0f, 0.6f, 0.0f);
     d.centerOfMassOffset = glm::vec3(0.0f, -0.2f, 0.0f);
@@ -139,7 +139,7 @@ TEST(Motorcycle, StandsAtRestDrivesAndStaysUpWhileTurning) {
     d.maxLeanDegrees = 45.0f;
     d.antiRollStiffness = 0.0f;
     for (int i = 0; i < 2; ++i) {
-        kke::VehicleWheelDesc wheel;
+        khy::VehicleWheelDesc wheel;
         wheel.radius = 0.31f;
         wheel.width = 0.15f;
         wheel.suspensionMin = 0.12f;
@@ -159,7 +159,7 @@ TEST(Motorcycle, StandsAtRestDrivesAndStaysUpWhileTurning) {
     auto upright = [&] { return (w.rotation(body) * glm::vec3(0.0f, 1.0f, 0.0f)).y; };
     for (int i = 0; i < 180; ++i) w.step(1.0f / 60.0f);
     EXPECT_GT(upright(), 0.95f) << "it stands at rest";
-    kke::VehicleInput in;
+    khy::VehicleInput in;
     in.throttle = 0.6f;
     w.setVehicleInput(bike, in);
     for (int i = 0; i < 180; ++i) w.step(1.0f / 60.0f);
@@ -176,23 +176,23 @@ TEST(Motorcycle, StandsAtRestDrivesAndStaysUpWhileTurning) {
 // The Synty motorbike's own numbers (vehicle.spawn on soucouyant 2026-11-28), dropped from 0.4 m: it lands, stands
 // and drives without throwing itself over.
 TEST(Motorcycle, AModelsBikeLandsStandsAndDrives) {
-    kke::RigidWorld::Settings settings;
+    khy::RigidWorld::Settings settings;
     settings.threads = 0;
-    kke::RigidWorld w(settings);
-    if (!w.supports(kke::RigidWorld::Feature::Vehicles)) GTEST_SKIP() << "no vehicles in this physics engine";
-    kke::RigidWorld::BodyDesc ground;
-    ground.motion = kke::RigidWorld::Motion::Static;
+    khy::RigidWorld w(settings);
+    if (!w.supports(khy::RigidWorld::Feature::Vehicles)) GTEST_SKIP() << "no vehicles in this physics engine";
+    khy::RigidWorld::BodyDesc ground;
+    ground.motion = khy::RigidWorld::Motion::Static;
     ground.halfExtents = glm::vec3(200.0f, 0.5f, 200.0f);
     ground.position = glm::vec3(0.0f, -0.5f, 0.0f);
     w.add(ground);
-    kke::VehicleModelParts parts;
+    khy::VehicleModelParts parts;
     parts.wheels.resize(2);
     parts.centres = { { 0.0f, 0.31f, 0.90f }, { 0.0f, 0.33f, -0.63f } };
     parts.radius = { 0.31f, 0.33f };
     parts.width = { 0.16f, 0.26f };
     parts.boundsMin = { -0.33f, 0.18f, -0.74f };
     parts.boundsMax = { 0.33f, 0.99f, 1.10f };
-    kke::VehicleDesc d = kke::describeVehicle(parts);
+    khy::VehicleDesc d = khy::describeVehicle(parts);
     d.position = glm::vec3(0.0f, 0.4f, 0.0f);
     const auto bike = w.addVehicle(d);
     const auto body = w.vehicleBody(bike);
@@ -205,7 +205,7 @@ TEST(Motorcycle, AModelsBikeLandsStandsAndDrives) {
     EXPECT_GT(upright(), 0.95f) << "it stands after the drop, at " << w.position(body).y;
     EXPECT_NEAR(w.position(body).y, 0.0f, 0.06f) << "the wheels sit where the art has them";
     EXPECT_LT(highest, 0.2f) << "it does not bounce itself into the air";
-    kke::VehicleInput in;
+    khy::VehicleInput in;
     in.throttle = 0.5f;
     w.setVehicleInput(bike, in);
     for (int i = 0; i < 240; ++i) w.step(1.0f / 60.0f);
@@ -220,9 +220,9 @@ TEST(Motorcycle, AModelsBikeLandsStandsAndDrives) {
 
 TEST(RiderPose, TheBackLeansToGripsOutOfReach) {
     // A stick person facing +Z: hips at the origin, a 0.5 m back, 0.3 m upper and lower arms, a head.
-    kke::ModelData person;
+    khy::ModelData person;
     auto bone = [&person](const char* name, int parent, const glm::vec3& at) {
-        kke::ModelBone b;
+        khy::ModelBone b;
         b.name = name;
         b.parent = parent;
         b.localRest = glm::translate(glm::mat4(1.0f), at);
@@ -237,8 +237,8 @@ TEST(RiderPose, TheBackLeansToGripsOutOfReach) {
     const int upper = bone("upperarm_l", s3, { 0.2f, 0.05f, 0.0f });
     const int lower = bone("lowerarm_l", upper, { 0.0f, -0.3f, 0.001f });
     const int hand = bone("hand_l", lower, { 0.0f, -0.3f, 0.0f });
-    kke::RiderRig rig(person);
-    kke::VehicleRiderPoints points;
+    khy::RiderRig rig(person);
+    khy::VehicleRiderPoints points;
     points.seat = glm::mat4(1.0f);
     points.hasHand[0] = true;
     const glm::mat4 place = rig.place(points);
@@ -254,7 +254,7 @@ TEST(RiderPose, TheBackLeansToGripsOutOfReach) {
 }
 
 TEST(RiderPose, TheVehiclesOwnShapesWinAndPolesAreOptional) {
-    kke::VehicleModelParts parts;
+    khy::VehicleModelParts parts;
     parts.wheels.resize(2);
     parts.centres = { { 0.0f, 0.31f, 0.9f }, { 0.0f, 0.33f, -0.63f } };
     parts.boundsMin = { -0.33f, 0.18f, -0.74f };
@@ -263,14 +263,14 @@ TEST(RiderPose, TheVehiclesOwnShapesWinAndPolesAreOptional) {
     parts.hasHandle = true;
     parts.handle = { 0.0f, 0.95f, 0.45f };
     parts.handleReach = 0.28f;
-    const auto guesses = kke::vehicleRiderShapes(parts);
-    kke::interact::Entry own;
-    kke::interact::Shape hand;
+    const auto guesses = khy::vehicleRiderShapes(parts);
+    khy::interact::Entry own;
+    khy::interact::Shape hand;
     hand.name = "hand_l";
     hand.position = { 0.4f, 1.0f, 0.5f };
     own.shapes.push_back(hand);
     const glm::mat4 vehicle = glm::translate(glm::mat4(1.0f), glm::vec3(10.0f, 0.0f, 0.0f));
-    const kke::VehicleRiderPoints p = kke::riderPoints(vehicle, &own, guesses);
+    const khy::VehicleRiderPoints p = khy::riderPoints(vehicle, &own, guesses);
     EXPECT_NEAR(p.hand[0].x, 10.4f, 1e-4f) << "its own hand_l";
     EXPECT_NEAR(p.hand[1].x, 9.72f, 1e-4f) << "the guessed right hand on the handlebar";
     EXPECT_TRUE(p.hasFoot[0] && p.hasFoot[1]);
@@ -282,9 +282,9 @@ TEST(RiderPose, TheVehiclesOwnShapesWinAndPolesAreOptional) {
 // the sitting pose, whatever bone it is: the neck (the reach leaves it), the hand at the end of a reached arm, and the
 // forearm the reach itself solves.
 TEST(RiderPose, BoneRotationsTurnAnyBone) {
-    kke::ModelData person;
+    khy::ModelData person;
     auto bone = [&person](const char* name, int parent, const glm::vec3& at) {
-        kke::ModelBone b;
+        khy::ModelBone b;
         b.name = name;
         b.parent = parent;
         b.localRest = glm::translate(glm::mat4(1.0f), at);
@@ -301,26 +301,26 @@ TEST(RiderPose, BoneRotationsTurnAnyBone) {
     const int lower = bone("lowerarm_l", upper, { 0.0f, -0.3f, 0.001f });
     const int hand = bone("hand_l", lower, { 0.0f, -0.3f, 0.0f });
     const int finger = bone("index_01_l", hand, { 0.0f, -0.1f, 0.0f });
-    kke::RiderRig rig(person);
+    khy::RiderRig rig(person);
 
-    kke::interact::Entry own;
-    kke::interact::Shape grip;
+    khy::interact::Entry own;
+    khy::interact::Shape grip;
     grip.name = "hand_l";
     grip.position = { 0.2f, 0.3f, 0.35f };
     own.shapes.push_back(grip);
     const glm::mat4 vehicle(1.0f);
     const glm::vec3 seat(0.0f, -0.14f, 0.0f);
-    const auto plain = rig.bones(kke::riderPoints(vehicle, &own, {}, seat));
+    const auto plain = rig.bones(khy::riderPoints(vehicle, &own, {}, seat));
     auto at = [](const std::vector<glm::mat4>& pose, int b) { return glm::vec3(pose[size_t(b)][3]); };
     auto turned = [&own, &rig, &vehicle, &seat](const char* bone, const glm::vec3& degrees) {
-        kke::interact::Entry e = own;
-        kke::interact::Shape t;
-        t.name = std::string(kke::interact::kBoneRotationPrefix) + bone;
-        t.kind = kke::interact::ShapeKind::Use;
+        khy::interact::Entry e = own;
+        khy::interact::Shape t;
+        t.name = std::string(khy::interact::kBoneRotationPrefix) + bone;
+        t.kind = khy::interact::ShapeKind::Use;
         t.bone = bone;
         t.rotationDegrees = degrees;
         e.shapes.push_back(t);
-        const kke::VehicleRiderPoints p = kke::riderPoints(vehicle, &e, {}, seat);
+        const khy::VehicleRiderPoints p = khy::riderPoints(vehicle, &e, {}, seat);
         EXPECT_EQ(p.boneTurns.size(), 1u);
         return rig.bones(p);
     };

@@ -1,11 +1,11 @@
-// The ground under placed pieces (kke/Ground.h, task 162b).
-#include "kke/Ground.h"
+// The ground under placed pieces (khy/Ground.h, task 162b).
+#include "khy/Ground.h"
 
 #include <gtest/gtest.h>
 
 #include <cmath>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 // One step of a 32-bit float depth buffer (0 near, 1 far) at distance d, in metres.

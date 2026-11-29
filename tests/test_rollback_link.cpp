@@ -1,6 +1,6 @@
-// Rollback over a connection (kke/net/RollbackLink.h, ENG-F55): players and
+// Rollback over a connection (khy/net/RollbackLink.h, ENG-F55): players and
 // spectators on the loopback network with lag, jitter and loss.
-#include "kke/net/RollbackLink.h"
+#include "khy/net/RollbackLink.h"
 
 #include <gtest/gtest.h>
 
@@ -10,8 +10,8 @@
 #include <memory>
 #include <random>
 
-using namespace kke;
-using namespace kke::net;
+using namespace khy;
+using namespace khy::net;
 
 namespace {
 

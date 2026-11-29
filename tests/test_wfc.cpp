@@ -1,8 +1,8 @@
-// Wave Function Collapse (kke/Wfc.h, kke/WfcModels.h, task 162).
-#include "kke/BackgroundJobs.h"
-#include "kke/Index.h"
-#include "kke/Wfc.h"
-#include "kke/WfcModels.h"
+// Wave Function Collapse (khy/Wfc.h, khy/WfcModels.h, task 162).
+#include "khy/BackgroundJobs.h"
+#include "khy/Index.h"
+#include "khy/Wfc.h"
+#include "khy/WfcModels.h"
 
 #include <gtest/gtest.h>
 
@@ -11,7 +11,7 @@
 #include <set>
 #include <string>
 
-using namespace kke::wfc;
+using namespace khy::wfc;
 
 namespace {
 
@@ -36,7 +36,7 @@ void expectValid(const Topology& g, const Rules& r, const std::vector<int>& tile
 // Edge-coloured (Wang) tiles, three colours, a random subset: hard for plain
 // WFC (it often paints itself into a corner), fine with backtracking.
 Rules wangRules(uint64_t subsetSeed, int& count) {
-    kke::Rng rng(subsetSeed);
+    khy::Rng rng(subsetSeed);
     std::vector<int> keep;
     for (int t = 0; t < 81; ++t)
         if (rng.chance(0.18f)) keep.push_back(t);
@@ -354,7 +354,7 @@ TEST(Wfc, OverlapModelOnlyMakesPatchesFromTheSample) {
         for (int x = 0; x + 3 <= W; ++x) {
             std::vector<uint32_t> v;
             for (int dy = 0; dy < 3; ++dy)
-                for (int dx = 0; dx < 3; ++dx) v.push_back(out[kke::toIndex(x + dx + (y + dy) * W)]);
+                for (int dx = 0; dx < 3; ++dx) v.push_back(out[khy::toIndex(x + dx + (y + dy) * W)]);
             EXPECT_TRUE(known.count(v)) << "patch at " << x << "," << y;
         }
 }
@@ -365,7 +365,7 @@ TEST(Wfc, SolveRunsOnAWorkerThread) {
     p.topology = Topology::square(20, 20);
     p.rules = wangRules(33, n);
     p.options.seed = 77;
-    kke::BackgroundJobs jobs(1);
+    khy::BackgroundJobs jobs(1);
     auto ticket = jobs.submit([p] { return solve(p); });
     ticket->wait();
     const Outcome out = ticket->take();

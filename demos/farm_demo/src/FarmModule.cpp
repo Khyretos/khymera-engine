@@ -1,17 +1,17 @@
 #include "FarmModule.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/RuntimeFolder.h"
 
-#include "kke/Application.h"
-#include "kke/Log.h"
-#include "kke/ModelAsset.h"
-#include "kke/Profiler.h"
-#include "kke/ai/Clips.h"
-#include "kke/DemoControls.h"
-#include "kke/modules/DemoControlsModule.h"
-#include "kke/modules/InputModule.h"
+#include "khy/Application.h"
+#include "khy/Log.h"
+#include "khy/ModelAsset.h"
+#include "khy/Profiler.h"
+#include "khy/ai/Clips.h"
+#include "khy/DemoControls.h"
+#include "khy/modules/DemoControlsModule.h"
+#include "khy/modules/InputModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
-#include "kke/modules/DemoPanelModule.h"
+#include "khy/modules/DemoPanelModule.h"
 
 #include <algorithm>
 #include <cmath>
@@ -23,7 +23,7 @@
 namespace farm {
 
 namespace fs = std::filesystem;
-using kke::ai::AgentId;
+using khy::ai::AgentId;
 
 namespace {
 
@@ -47,20 +47,20 @@ void addBox(std::vector<glm::vec3>& v, std::vector<uint32_t>& idx, const glm::ma
 
 // A clip from an animation-only file for the same skeleton, matched by
 // bone name (bones the file doesn't move stay at rest).
-bool appendClip(kke::ModelData& target, const std::string& file, const std::string& name) {
-    kke::ModelLoadOptions o;
+bool appendClip(khy::ModelData& target, const std::string& file, const std::string& name) {
+    khy::ModelLoadOptions o;
     o.allowNoMeshes = true;
-    kke::ModelData src;
+    khy::ModelData src;
     try {
-        src = kke::loadModel(file, o);
+        src = khy::loadModel(file, o);
     } catch (const std::exception&) {
         return false;
     }
     if (src.animations.empty()) return false;
-    const kke::ModelAnimation& a = src.animations.front();
+    const khy::ModelAnimation& a = src.animations.front();
     std::vector<int> from(target.bones.size(), -1);
     for (size_t i = 0; i < target.bones.size(); ++i) from[i] = src.findBone(target.bones[i].name);
-    kke::ModelAnimation out;
+    khy::ModelAnimation out;
     out.name = name;
     out.duration = a.duration;
     out.sampleRate = a.sampleRate;
@@ -77,48 +77,48 @@ bool appendClip(kke::ModelData& target, const std::string& file, const std::stri
 
 } // namespace
 
-std::vector<kke::ModuleDependency> FarmModule::dependencies() const {
-    return { { std::type_index(typeid(kke::ModelModule)), true, "draws the farm and the animals" },
-             { std::type_index(typeid(kke::InputModule)), true, "moving the dog, rebindable" } };
+std::vector<khy::ModuleDependency> FarmModule::dependencies() const {
+    return { { std::type_index(typeid(khy::ModelModule)), true, "draws the farm and the animals" },
+             { std::type_index(typeid(khy::InputModule)), true, "moving the dog, rebindable" } };
 }
 
-void FarmModule::init(kke::Application& app) {
+void FarmModule::init(khy::Application& app) {
     m_app = &app;
-    m_models = app.getModule<kke::ModelModule>();
-    m_input = app.getModule<kke::InputModule>();
-    m_autopilot = envOn("KKE_FARM_AUTOPILOT");
-    m_showDebug = envOn("KKE_FARM_DEBUG");
-    m_lineup = envOn("KKE_FARM_LINEUP");
-    m_showNav = envOn("KKE_FARM_NAV");
+    m_models = app.getModule<khy::ModelModule>();
+    m_input = app.getModule<khy::InputModule>();
+    m_autopilot = envOn("KHY_FARM_AUTOPILOT");
+    m_showDebug = envOn("KHY_FARM_DEBUG");
+    m_lineup = envOn("KHY_FARM_LINEUP");
+    m_showNav = envOn("KHY_FARM_NAV");
 
-    // The controls every demo shares (kke/DemoControls.h): WASD or the left
+    // The controls every demo shares (khy/DemoControls.h): WASD or the left
     // stick run, the mouse or the right stick look, Shift or a left-stick
     // click sprints, R2 / a left click (or A / Space) barks, E / Y shows
     // the lesson to the nearest animal, X / F lets them all learn, the
     // d-pad or the number keys pick the lesson.
-    kke::InputMap& in = m_input->map(0);
-    kke::demo_controls::define(in);
-    using IM = kke::InputModule;
+    khy::InputMap& in = m_input->map(0);
+    khy::demo_controls::define(in);
+    using IM = khy::InputModule;
     in.defineAction({ "farm.debug", "Show what the animals think", "Farm", "game" });
     in.defineAction({ "farm.nav", "Show where they can walk", "Farm", "game" });
-    in.addBinding(IM::bind("farm.debug", IM::key(kke::Key::F1)));
+    in.addBinding(IM::bind("farm.debug", IM::key(khy::Key::F1)));
     // On a controller the settings panel has both switches; F1 and F2 stay as keyboard shortcuts.
-    in.addBinding(IM::bind("farm.nav", IM::key(kke::Key::F2)));
-    if (auto* c = app.getModule<kke::DemoControlsModule>()) {
+    in.addBinding(IM::bind("farm.nav", IM::key(khy::Key::F2)));
+    if (auto* c = app.getModule<khy::DemoControlsModule>()) {
         m_controls = c;
         c->items("Lesson", std::vector<std::string>(kLessons.begin(), kLessons.end()), [this] { return static_cast<int>(m_lesson); },
                  [this](int i) { m_lesson = static_cast<decltype(m_lesson)>(i); });
         c->prompt("fire", "bark");
         c->prompt("interact", "show the lesson to the nearest animal");
-        c->prompt(kke::demo_controls::kUse, "let them learn");
+        c->prompt(khy::demo_controls::kUse, "let them learn");
         c->relabel("fire", "Bark");
         c->relabel("jump", "Bark");
         c->relabel("interact", "Show the lesson to the nearest animal");
-        c->relabel(kke::demo_controls::kUse, "Let them learn");
+        c->relabel(khy::demo_controls::kUse, "Let them learn");
     }
     m_input->commitDefaults();
 
-    m_rig.mode = kke::CameraRig::Mode::ThirdPerson;
+    m_rig.mode = khy::CameraRig::Mode::ThirdPerson;
     m_rig.settings.pivotHeight = 0.9f;
     m_rig.settings.armLength = 5.5f;
     m_rig.settings.shoulderOffset = 0.0f;
@@ -134,12 +134,12 @@ void FarmModule::init(kke::Application& app) {
 }
 
 bool FarmModule::loadLevel() {
-    auto log = kke::log::get(name());
-    const char* base = kke::runtimeBasePath();
+    auto log = khy::log::get(name());
+    const char* base = khy::runtimeBasePath();
     const std::string exeDir = base ? base : "";
     const std::string scenePath = (fs::path(exeDir) / "scenes" / "farm.scene.json").string();
     try {
-        m_scene = kke::SceneFile::load(scenePath);
+        m_scene = khy::SceneFile::load(scenePath);
     } catch (const std::exception& e) {
         m_status = std::string("Couldn't read the farm: ") + e.what();
         log->error("{}", m_status);
@@ -147,7 +147,7 @@ bool FarmModule::loadLevel() {
     }
     std::string moodError;
     if (!m_scene.mood.empty() && !m_app->setMood(m_scene.mood, &moodError)) log->warn("{}", moodError);
-    kke::Lighting& light = m_app->lighting();
+    khy::Lighting& light = m_app->lighting();
     if (m_scene.hasSun) {
         light.lights[0].enabled = true;
         light.lights[0].isDirectional = true;
@@ -158,12 +158,12 @@ bool FarmModule::loadLevel() {
     if (m_scene.hasAmbient) light.ambientColor = m_scene.ambient;
 
     // The grass under everything.
-    m_ground = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+    m_ground = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
     {
         const glm::vec2 h = m_scene.groundSize * 0.5f;
         const glm::vec3 c = m_scene.groundColor;
         const glm::vec3 n(0, 1, 0);
-        std::vector<kke::Vertex> v{ { { -h.x, 0, -h.y }, c, n, glm::vec2(0) },
+        std::vector<khy::Vertex> v{ { { -h.x, 0, -h.y }, c, n, glm::vec2(0) },
                                     { { -h.x, 0, h.y }, c, n, glm::vec2(0) },
                                     { { h.x, 0, h.y }, c, n, glm::vec2(0) },
                                     { { h.x, 0, -h.y }, c, n, glm::vec2(0) } };
@@ -171,20 +171,20 @@ bool FarmModule::loadLevel() {
     }
 
     std::vector<std::string> searched;
-    m_packDir = kke::findAssetFolder("assets/synty", { "KKE_ASSETS_DIR", "KKE_SYNTY_DIR" }, exeDir, &searched);
+    m_packDir = khy::findAssetFolder("assets/synty", { "KHY_ASSETS_DIR", "KHY_SYNTY_DIR" }, exeDir, &searched);
     if (!m_packDir.empty()) {
         // Only the three packs the farm uses: walking a whole shared cache
         // can take a minute, and the window can't close until init is done.
-        kke::CatalogScanOptions only;
+        khy::CatalogScanOptions only;
         only.onlyPacks = { "POLYGON_Farm", "POLYGON_Dogs", "Farm Animals Animated  by Quaternius" };
-        m_catalog = kke::AssetCatalog::scan(m_packDir, only);
+        m_catalog = khy::AssetCatalog::scan(m_packDir, only);
     }
     if (m_packDir.empty() || !m_catalog.find("SM_Bld_Barn_01")) {
-        m_status = "POLYGON Farm isn't installed: put the extracted pack in assets/synty/ or set KKE_ASSETS_DIR (see README.md). "
+        m_status = "POLYGON Farm isn't installed: put the extracted pack in assets/synty/ or set KHY_ASSETS_DIR (see README.md). "
                    "The animals still run on the bare field.";
         log->info("{}", m_status); // optional pack; the HUD says so too
     } else {
-        m_loaded = kke::loadScene(m_scene, m_catalog, *m_models, nullptr);
+        m_loaded = khy::loadScene(m_scene, m_catalog, *m_models, nullptr);
         for (const std::string& m : m_loaded.missing) log->warn("farm: asset '{}' not found", m);
     }
     m_pos = m_scene.spawn;
@@ -203,78 +203,78 @@ void FarmModule::buildNavMesh() {
     idx.insert(idx.end(), { 0, 1, 2, 0, 2, 3 });
     size_t next = 0;
     std::map<std::string, bool> found;
-    for (const kke::SceneObject& o : m_scene.objects) {
+    for (const khy::SceneObject& o : m_scene.objects) {
         const std::string key = o.pack + "/" + o.asset;
         if (!found.count(key)) found[key] = m_catalog.find(o.asset, m_scene.packs) != nullptr;
         if (!found[key] || m_loaded.instances.empty()) continue;
         for (int cell = 0; cell < o.gridCount.x * o.gridCount.y; ++cell) {
             if (next >= m_loaded.instances.size()) break;
-            const kke::ModelModule::InstanceId inst = m_loaded.instances[next++];
-            if (o.collision == kke::SceneObject::Collision::None) continue;
-            const kke::ModelData* d = m_models->model(m_models->instanceModel(inst));
+            const khy::ModelModule::InstanceId inst = m_loaded.instances[next++];
+            if (o.collision == khy::SceneObject::Collision::None) continue;
+            const khy::ModelData* d = m_models->model(m_models->instanceModel(inst));
             if (!d) continue;
             const glm::mat4 t = m_models->transform(inst);
-            if (o.collision == kke::SceneObject::Collision::Box) {
+            if (o.collision == khy::SceneObject::Collision::Box) {
                 // Trees: the trunk is what's in the way, not the canopy.
                 const glm::vec3 c = (d->boundsMin + d->boundsMax) * 0.5f;
                 const glm::vec3 half = (d->boundsMax - d->boundsMin) * glm::vec3(0.18f, 0.5f, 0.18f);
                 addBox(v, idx, t, { c.x - half.x, d->boundsMin.y, c.z - half.z }, { c.x + half.x, d->boundsMax.y, c.z + half.z });
                 continue;
             }
-            for (const kke::ModelMesh& m : d->meshes) {
+            for (const khy::ModelMesh& m : d->meshes) {
                 if (m.skinned) continue;
                 const uint32_t b = uint32_t(v.size());
-                for (const kke::ModelVertex& mv : m.vertices) v.push_back(glm::vec3(t * glm::vec4(mv.position, 1.0f)));
+                for (const khy::ModelVertex& mv : m.vertices) v.push_back(glm::vec3(t * glm::vec4(mv.position, 1.0f)));
                 for (uint32_t i : m.indices) idx.push_back(b + i);
             }
         }
     }
-    kke::ai::NavMeshSettings s;
+    khy::ai::NavMeshSettings s;
     s.cellSize = 0.25f;
     s.agentRadius = 0.35f;
     s.agentHeight = 1.0f;
     s.agentMaxClimb = 0.3f;
     std::string error;
-    const kke::Stopwatch sw;
+    const khy::Stopwatch sw;
     if (m_nav.build(v, idx, s, &error)) {
         m_navStatus = std::to_string(m_nav.polygonCount()) + " polygons from " + std::to_string(idx.size() / 3) + " triangles in " +
                       std::to_string(static_cast<int>(sw.ms())) + " ms";
-        kke::log::get(name())->info("navmesh: {}", m_navStatus);
+        khy::log::get(name())->info("navmesh: {}", m_navStatus);
     } else {
         m_navStatus = "navmesh failed: " + error;
-        kke::log::get(name())->warn("{}", m_navStatus);
+        khy::log::get(name())->warn("{}", m_navStatus);
     }
 }
 
-kke::ModelModule::ModelId FarmModule::loadDog(const std::string& breed) {
-    const kke::CatalogAsset* asset = m_catalog.find("Unity_SK_Animals_Dog_01");
+khy::ModelModule::ModelId FarmModule::loadDog(const std::string& breed) {
+    const khy::CatalogAsset* asset = m_catalog.find("Unity_SK_Animals_Dog_01");
     if (!asset) {
-        kke::log::get(name())->warn("dog: 'Unity_SK_Animals_Dog_01' is not in the POLYGON_Dogs pack (pack missing from the assets folder?)");
+        khy::log::get(name())->warn("dog: 'Unity_SK_Animals_Dog_01' is not in the POLYGON_Dogs pack (pack missing from the assets folder?)");
         return 0;
     }
-    kke::ModelLoadOptions opts = kke::packLoadOptions(m_catalog, *asset);
+    khy::ModelLoadOptions opts = khy::packLoadOptions(m_catalog, *asset);
     opts.loadAnimations = true;
     // The pack's MaterialList would give every part a material named after its image: the breeds are told apart by
     // material name below, so the parts keep the file's own (each still gets its texture by name: textureForMaterial).
     opts.textureForMesh = nullptr;
     opts.splitFoliage = false;
-    kke::ModelData d;
+    khy::ModelData d;
     try {
-        d = kke::loadModel(asset->path, opts);
+        d = khy::loadModel(asset->path, opts);
     } catch (const std::exception& e) {
-        kke::log::get(name())->warn("dog: {}", e.what());
+        khy::log::get(name())->warn("dog: {}", e.what());
         return 0;
     }
     // The file holds every breed on one skeleton: keep this one's parts.
-    std::vector<kke::ModelMesh> keep;
-    for (kke::ModelMesh& m : d.meshes) {
+    std::vector<khy::ModelMesh> keep;
+    for (khy::ModelMesh& m : d.meshes) {
         const std::string& mat = m.material < d.materials.size() ? d.materials[m.material].name : std::string();
         if (mat.rfind(breed + "_", 0) == 0) keep.push_back(std::move(m));
     }
     if (keep.empty()) {
         std::string names;
         for (size_t i = 0; i < d.materials.size() && i < 6; ++i) names += (i ? ", " : "") + d.materials[i].name;
-        kke::log::get(name())->warn("dog: no mesh with a '{}_' material in {} ({} parts, {} materials: {} ...)", breed, asset->path, d.meshes.size(),
+        khy::log::get(name())->warn("dog: no mesh with a '{}_' material in {} ({} parts, {} materials: {} ...)", breed, asset->path, d.meshes.size(),
                                     d.materials.size(), names);
         return 0;
     }
@@ -294,7 +294,7 @@ kke::ModelModule::ModelId FarmModule::loadDog(const std::string& breed) {
         { "rest", "Sleep/_POLYGON_Dog_Sleep_Idle.fbx" },
     };
     for (const auto& [anim, file] : clips)
-        if (!appendClip(d, (anims / file).string(), anim)) kke::log::get(name())->warn("dog clip '{}' missing ({})", anim, file);
+        if (!appendClip(d, (anims / file).string(), anim)) khy::log::get(name())->warn("dog clip '{}' missing ({})", anim, file);
     return m_models->add(std::move(d), "farm-dog:" + breed);
 }
 
@@ -312,9 +312,9 @@ bool FarmModule::makeLook(const std::string& species, Look& look) {
     }
     for (const Spec& s : specs) {
         if (species != s.species) continue;
-        const kke::CatalogAsset* asset = m_catalog.find(s.asset);
+        const khy::CatalogAsset* asset = m_catalog.find(s.asset);
         if (!asset) return false;
-        kke::ModelLoadOptions opts = kke::packLoadOptions(m_catalog, *asset);
+        khy::ModelLoadOptions opts = khy::packLoadOptions(m_catalog, *asset);
         opts.loadAnimations = true;
         look.model = m_models->load(asset->path, opts);
         if (!look.model) return false;
@@ -346,7 +346,7 @@ void FarmModule::setupAi() {
     m_ai.setNavMesh(m_nav.valid() ? &m_nav : nullptr);
     // Farm tweaks on the built-in species: animals stay in their fields.
     auto tweak = [&](const char* id, float homeRadius) {
-        kke::ai::Species s = *m_ai.species(id);
+        khy::ai::Species s = *m_ai.species(id);
         s.homeRadius = homeRadius;
         s.actions.clear();
         m_ai.defineSpecies(s);
@@ -359,7 +359,7 @@ void FarmModule::setupAi() {
 
     m_ai.addActor(kPlayer, "dog", m_pos);
     // Water in the troughs, grain at the hay pile.
-    for (const kke::SceneObject& o : m_scene.objects) {
+    for (const khy::SceneObject& o : m_scene.objects) {
         if (o.asset == "SM_Prop_Trough_01") m_ai.addPlace("water", o.position, 2.2f);
         if (o.asset == "SM_Prop_Hay_Pile_01") m_ai.addPlace("grain", o.position, 2.0f);
     }
@@ -381,18 +381,18 @@ void FarmModule::setupAi() {
 
     // The player's dog.
     if (makeLook("dog", m_dogLook)) m_dog = m_models->spawn(m_dogLook.model);
-    kke::log::get(name())->info("farm: {} animals", m_animals.size());
+    khy::log::get(name())->info("farm: {} animals", m_animals.size());
 }
 
-void FarmModule::showAnim(kke::ModelModule::InstanceId instance, const Look& look, const std::string& anim, std::string& playing) {
-    const kke::ModelData* d = instance ? m_models->model(look.model) : nullptr;
+void FarmModule::showAnim(khy::ModelModule::InstanceId instance, const Look& look, const std::string& anim, std::string& playing) {
+    const khy::ModelData* d = instance ? m_models->model(look.model) : nullptr;
     if (!d || anim == playing) return;
     playing = anim;
-    const kke::ai::ClipChoice c = kke::ai::clipForAnim(*d, anim);
+    const khy::ai::ClipChoice c = khy::ai::clipForAnim(*d, anim);
     m_models->playAnimation(instance, c.clip, anim != "attack" && anim != "bark", c.speed);
 }
 
-// The shared controls (kke::DemoControlsModule) leave out a click on a
+// The shared controls (khy::DemoControlsModule) leave out a click on a
 // menu; without them, the map as it is.
 bool FarmModule::pressed(const char* action) const {
     if (m_controls) return m_controls->pressed(action);
@@ -400,7 +400,7 @@ bool FarmModule::pressed(const char* action) const {
 }
 
 void FarmModule::updatePlayer(float dt) {
-    kke::InputMap& in = m_input->map(0);
+    khy::InputMap& in = m_input->map(0);
     glm::vec2 move = in.axis2("move");
     bool fast = in.held("sprint");
     // The click that grabs the mouse is not a bark.
@@ -455,7 +455,7 @@ void FarmModule::updatePlayer(float dt) {
 }
 
 void FarmModule::updateCamera(float dt) {
-    kke::InputMap& in = m_input->map(0);
+    khy::InputMap& in = m_input->map(0);
     glm::vec2 look(0.0f);
     if (m_captured) look += in.axis2("look") * m_mouseSensitivity;
     const glm::vec2 rate = in.axis2("look.rate");
@@ -470,7 +470,7 @@ void FarmModule::updateCamera(float dt) {
     m_app->lighting().cutouts[0] = m_rig.cutout(); // The camera never moves on its own (Kees 2026-11-25): what is between it and you is cut away round you.
 }
 
-void FarmModule::update(const kke::UpdateContext& ctx) {
+void FarmModule::update(const khy::UpdateContext& ctx) {
     const float dt = std::min(ctx.dt, 0.1f);
     m_time += dt;
     if (m_lineup) {
@@ -486,27 +486,27 @@ void FarmModule::update(const kke::UpdateContext& ctx) {
             m_ai.setTransform(a.id, at, glm::vec3(0.0f), 90.0f);
         }
     }
-    kke::InputMap& in = m_input->map(0);
+    khy::InputMap& in = m_input->map(0);
     if (in.pressed("farm.debug")) m_showDebug = !m_showDebug;
     if (in.pressed("farm.nav")) m_showNav = !m_showNav;
     if (pressed("interact")) teachNearest();
-    if (pressed(kke::demo_controls::kUse)) learnAll();
+    if (pressed(khy::demo_controls::kUse)) learnAll();
 
     updatePlayer(dt);
     if (!m_lineup) m_ai.update(dt);
-    for (const kke::ai::AiEvent& e : m_ai.takeEvents()) {
-        const kke::ai::Species* s = m_ai.speciesOf(e.who);
+    for (const khy::ai::AiEvent& e : m_ai.takeEvents()) {
+        const khy::ai::Species* s = m_ai.speciesOf(e.who);
         const std::string who = s ? s->label : "?";
-        if (e.kind == kke::ai::AiEvent::Kind::Scared && e.other == kPlayer) m_log.push_back(who + " runs from you");
-        else if (e.kind == kke::ai::AiEvent::Kind::Calmed) m_log.push_back(who + " calms down");
-        else if (e.kind == kke::ai::AiEvent::Kind::ActionChanged && e.action == "investigate" && e.other == kPlayer)
+        if (e.kind == khy::ai::AiEvent::Kind::Scared && e.other == kPlayer) m_log.push_back(who + " runs from you");
+        else if (e.kind == khy::ai::AiEvent::Kind::Calmed) m_log.push_back(who + " calms down");
+        else if (e.kind == khy::ai::AiEvent::Kind::ActionChanged && e.action == "investigate" && e.other == kPlayer)
             m_log.push_back(who + " comes to see you");
-        else if (e.kind == kke::ai::AiEvent::Kind::Attack) m_log.push_back(who + " attacks!");
+        else if (e.kind == khy::ai::AiEvent::Kind::Attack) m_log.push_back(who + " attacks!");
     }
     if (m_log.size() > 6) m_log.erase(m_log.begin(), m_log.end() - 6);
 
     for (Animal& a : m_animals) {
-        const kke::ai::Agent* ag = m_ai.agent(a.id);
+        const khy::ai::Agent* ag = m_ai.agent(a.id);
         if (!ag || !a.instance) continue;
         const Look& look = m_looks[a.species];
         const glm::mat4 t = glm::scale(glm::rotate(glm::translate(glm::mat4(1.0f), ag->position), glm::radians(ag->yaw + look.yawOffset),
@@ -518,14 +518,14 @@ void FarmModule::update(const kke::UpdateContext& ctx) {
     updateCamera(dt);
 }
 
-void FarmModule::render(const kke::RenderContext& ctx) {
+void FarmModule::render(const khy::RenderContext& ctx) {
     if (m_ground) m_ground->draw(ctx, glm::mat4(1.0f), 0.0f, 0.95f);
     if (m_showNav && m_nav.valid()) {
         if (!m_navMesh) {
-            m_navMesh = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+            m_navMesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
             std::vector<glm::vec3> tris;
             m_nav.debugTriangles(tris, 0.06f);
-            std::vector<kke::Vertex> v;
+            std::vector<khy::Vertex> v;
             std::vector<uint32_t> idx;
             for (size_t i = 0; i < tris.size(); ++i) {
                 v.push_back({ tris[i], glm::vec3(0.2f, 0.55f, 0.95f), glm::vec3(0, 1, 0), glm::vec2(0) });
@@ -537,14 +537,14 @@ void FarmModule::render(const kke::RenderContext& ctx) {
     }
 }
 
-void FarmModule::renderShadow(const kke::ShadowRenderContext&) {}
+void FarmModule::renderShadow(const khy::ShadowRenderContext&) {}
 
 // Shows the nearest animal the lesson: "in a moment like this, do that".
 void FarmModule::teachNearest() {
-    const kke::ai::Agent* best = nullptr;
+    const khy::ai::Agent* best = nullptr;
     float bestDist = 10.0f;
     for (const Animal& a : m_animals) {
-        const kke::ai::Agent* ag = m_ai.agent(a.id);
+        const khy::ai::Agent* ag = m_ai.agent(a.id);
         if (!ag) continue;
         const float d = glm::length(glm::vec2(ag->position.x - m_pos.x, ag->position.z - m_pos.z));
         if (d < bestDist) {
@@ -557,13 +557,13 @@ void FarmModule::teachNearest() {
         m_log.push_back("Nobody near enough to show (" + lesson + ")");
         return;
     }
-    const kke::ai::Species* s = m_ai.speciesOf(best->id);
+    const khy::ai::Species* s = m_ai.speciesOf(best->id);
     const std::string who = s ? s->label : "?";
     if (!s || !m_ai.teach(best->id, lesson)) {
         m_log.push_back(who + " can't " + lesson);
         return;
     }
-    const kke::ai::LearnedPolicy* p = m_ai.policy(s->id);
+    const khy::ai::LearnedPolicy* p = m_ai.policy(s->id);
     m_log.push_back("Showed the " + who + ": " + lesson + " (" + std::to_string(p ? p->exampleCount() : 0) + " shown)");
 }
 
@@ -571,27 +571,27 @@ void FarmModule::teachNearest() {
 void FarmModule::learnAll() {
     bool any = false;
     for (const std::string& id : m_ai.speciesIds()) {
-        const kke::ai::LearnedPolicy* p = m_ai.policy(id);
+        const khy::ai::LearnedPolicy* p = m_ai.policy(id);
         if (!p || p->exampleCount() == 0) continue;
         any = true;
-        const kke::ai::LearnedPolicy::Result r = m_ai.learn(id);
-        const kke::ai::Species* s = m_ai.species(id);
+        const khy::ai::LearnedPolicy::Result r = m_ai.learn(id);
+        const khy::ai::Species* s = m_ai.species(id);
         m_log.push_back((s ? s->label : id) + " learned from " + std::to_string(p->exampleCount()) + " (" +
                         std::to_string(int(std::lround(r.accuracy * 100.0f))) + "% right)");
     }
     if (!any) m_log.push_back("Show them something first (E)");
 }
 
-// The farm's panel (RmlUi, kke::DemoPanelModule) is the HUD: controls as
+// The farm's panel (RmlUi, khy::DemoPanelModule) is the HUD: controls as
 // button prompts for the device in use, what just happened, and the two
 // switches. View on a controller or F3 opens it; F1 and F2 still toggle.
 void FarmModule::buildPanel() {
-    auto* panel = m_app->getModule<kke::DemoPanelModule>();
+    auto* panel = m_app->getModule<khy::DemoPanelModule>();
     if (!panel) return;
     auto& s = panel->section("Farm");
     s.text("You're the dog. {move} move  {sprint} run  {fire} bark  {look.rate} look");
     s.hint("Click to look around; Esc pauses (settings, controls, quit).", "");
-    s.showIf([this] { return m_input->promptStyle() == kke::PromptStyle::Keyboard; });
+    s.showIf([this] { return m_input->promptStyle() == khy::PromptStyle::Keyboard; });
     s.text([this] { return std::string("Lesson: ") + kLessons[m_lesson] + ".  {item.next} next lesson"; });
     s.text("{interact} show the nearest animal  {use} let them learn");
     s.text([this] { return m_status; }).showIf([this] { return !m_status.empty(); });
@@ -606,16 +606,16 @@ void FarmModule::buildPanel() {
         s.text([this, i] { return m_ai.describe(m_animals[i].id); }).showIf([this] { return m_showDebug; });
 }
 
-void FarmModule::onInput(const kke::InputEvent& e) {
-    if (e.type == kke::EventType::MouseDown && !m_captured && !m_app->uiCapturesMouse() && e.button == kke::MouseButton::Left) {
+void FarmModule::onInput(const khy::InputEvent& e) {
+    if (e.type == khy::EventType::MouseDown && !m_captured && !m_app->uiCapturesMouse() && e.button == khy::MouseButton::Left) {
         m_captured = true;
         m_grabClick = true; // this click grabbed the mouse: it is not a bark
         m_app->window().setMouseCaptured(true);
-    } else if (e.type == kke::EventType::MouseUp && e.button == kke::MouseButton::Left) {
+    } else if (e.type == khy::EventType::MouseUp && e.button == khy::MouseButton::Left) {
         m_grabClick = false;
-    } else if (e.type == kke::EventType::KeyDown && e.key == kke::Key::Escape && m_captured) {
+    } else if (e.type == khy::EventType::KeyDown && e.key == khy::Key::Escape && m_captured) {
         // Esc lets go of the mouse; the game shell opens its pause menu (Quit
-        // is there; kke::GameShellModule).
+        // is there; khy::GameShellModule).
         m_captured = false;
         m_app->window().setMouseCaptured(false);
     }

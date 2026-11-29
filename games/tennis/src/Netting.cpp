@@ -1,5 +1,5 @@
 #include "Netting.h"
-#include "kke/Index.h"
+#include "khy/Index.h"
 
 #include <algorithm>
 #include <cmath>
@@ -101,7 +101,7 @@ NetGrid netGrid(const NetPocket& pocket, const NetLook& look) {
     NetGrid g;
     g.columns = std::max(2, static_cast<int>(std::round(2.0f * kPostX / look.mesh)) + 1);
     g.rows = std::max(2, static_cast<int>(std::round((kNetHeightPost - kNetBottom) / look.mesh)) + 1);
-    g.points.reserve(kke::toIndex(g.columns * g.rows));
+    g.points.reserve(khy::toIndex(g.columns * g.rows));
     for (int c = 0; c < g.columns; ++c) {
         const float x = -kPostX + 2.0f * kPostX * static_cast<float>(c) / static_cast<float>(g.columns - 1);
         const float top = netHeight(x) - 0.03f; // under the tape

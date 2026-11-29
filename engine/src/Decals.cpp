@@ -1,11 +1,11 @@
-#include "kke/Decals.h"
+#include "khy/Decals.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 glm::mat4 decalWorldToLocal(const Decal& d) {
     const float nl = glm::length(d.normal);
@@ -226,4 +226,4 @@ void DecalSet::build(float now, std::vector<GpuDecal>& out, std::vector<glm::vec
     }
 }
 
-} // namespace kke
+} // namespace khy

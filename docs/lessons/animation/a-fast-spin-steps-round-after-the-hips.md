@@ -18,11 +18,11 @@ related: [animation/a-jump-winds-up-first]
 
 ## How to check it
 
-`kke_tests --gtest_filter=AnimationWeight.AFastSpinStepsRoundWithoutCrossingTheLegs` (a full turn in 0.4 s: the left
+`khy_tests --gtest_filter=AnimationWeight.AFastSpinStepsRoundWithoutCrossingTheLegs` (a full turn in 0.4 s: the left
 foot stays at least 14 cm to the hips' left, one foot steps at a time, the body catches up) and
 `AnimationWeight.FastTurnsWhileWalkingStepRoundWithoutCrossingTheLegs` (Locomotion's own turn rates, a key every 0.15 s then
 the stick spun: 43 cm crossed before, never now; 9 key orders, the stance never wider than 0.30 m). The PC tape itself:
-`KKE_INPUT_PLAYBACK=g119-walk.tape KKE_FIXED_DT=60 KKE_VERIFY_MOTION=1` on Kreative Destruction; the report lists any "crossed legs" frame. On the PC: flick the stick
+`KHY_INPUT_PLAYBACK=g119-walk.tape KHY_FIXED_DT=60 KHY_VERIFY_MOTION=1` on Kreative Destruction; the report lists any "crossed legs" frame. On the PC: flick the stick
 round in the Destruction demo and look at the feet.
 
 ## Lesson

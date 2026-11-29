@@ -10,7 +10,7 @@ tags: [synty, textures, materials, atlas, polygon shops, walls, import]
 what: "POLYGON Shops' upper walls drew dark with orange and yellow bands. The material list gives them a tiling brick image, but a wall with a window or door is one part of several slots (its frame on the atlas), and the plain wall lists its brick twice; the catalog left every part of more than one slot to the shared atlas, whose UVs are not the brick's."
 why: Wrong textures read as broken geometry ("the faces seem to be wrong"); it also hid the facade styles' tints.
 how: "Two rules. (1) Engine, AssetCatalog::meshTexture: a part whose slots all name the same image gets that image (only slots that differ are ambiguous). (2) Demo, kitModel: for the A_Wall<N> surfaces, the image the piece's own material list names that is not the pack's atlas (wallImageFor), if a readable copy (.png/.tga/.jpg) is installed; else a plain colour that tints. Never the atlas. The log counts both."
-purpose: Any Synty (or other) pack piece whose material names a texture by convention instead of by file; map the name to the file, else a plain colour, and check with kke_model_info that 'texture' isn't empty before trusting the atlas.
+purpose: Any Synty (or other) pack piece whose material names a texture by convention instead of by file; map the name to the file, else a plain colour, and check with khy_model_info that 'texture' isn't empty before trusting the atlas.
 kees: in the town demo i can see the new buildings but the faces seem to be wrong or at least the texture you can see dark and a orange and yellow line
 source: Kees 2026-11-14 23:36; soucouyant's face check (showcase/3d-gameplay/task156b/faces/)
 settings:

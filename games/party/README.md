@@ -28,39 +28,39 @@ screen and online pattern.
 ## Run it
 
 The executable is `party` ([CMakeLists.txt](CMakeLists.txt)). It is built
-when `KKE_ENABLE_JOLT` and `KKE_ENABLE_NET` are on (both are by default):
+when `KHY_ENABLE_JOLT` and `KHY_ENABLE_NET` are on (both are by default):
 the beans and levels are Jolt bodies, and main.cpp always adds
-`kke::NetModule` and `kke::VoiceModule`.
+`khy::NetModule` and `khy::VoiceModule`.
 
 ```sh
 cmake --workflow --preset default
 cd build/bin && ./games/party
-KKE_SKIP_INTRO=1 ./games/party                      # skip the engine's logo intro
-KKE_PARTY_GAME=glass_bridge ./games/party           # one game, over and over, no menu
+KHY_SKIP_INTRO=1 ./games/party                      # skip the engine's logo intro
+KHY_PARTY_GAME=glass_bridge ./games/party           # one game, over and over, no menu
 ```
 
 Run it from `build/bin`: the HUD (`ui/party_hud.rml`), its theme and the
 fonts are copied to the runtime folder (`bin/runtime/`) by the build. It uses no asset
 packs: every bean, hat and level is built in code.
 
-Switches for testing (read with `kke::dev::env`, so a shipping build
+Switches for testing (read with `khy::dev::env`, so a shipping build
 ignores them):
 
 | Switch | What it does |
 |---|---|
-| `KKE_PARTY_GAME=<id>` | One game: play only this minigame (ids below), again and again, skipping the menu |
-| `KKE_PARTY_VOTE=1` | Pick each game by vote (the menu's Next game: Vote) |
-| `KKE_PARTY_LOBBY=0` | Skip the start menu: player 1 and the CPU beans start at once |
-| `KKE_PARTY_WAIT=N` | With `KKE_NET=host` and no menu (demos, films): wait for N other players before the show starts (default 1, gives up after 20 s). The show must start after the net module has hosted, or the beans have no player ids and the other machines see an empty track |
-| `KKE_PARTY_CPUS=<n>` | How many CPU beans (0 to 5) |
-| `KKE_PARTY_ROUNDS=<n>` | Rounds in the show |
-| `KKE_PARTY_SEED=<n>` | The show's seed (the playlist and every level) |
-| `KKE_PARTY_AUTOPILOT=1` | Player 1 is a CPU too: the whole show plays itself |
-| `KKE_PARTY_START=<s>` | Start from the menu after this many seconds, as if player 1 chose Start (with `KKE_LOBBY_JOIN=<n>` and virtual pads: split screen without hands) |
-| `KKE_PARTY_QUIT=<s>` | Quit after this many seconds, logging where it got to |
-| `KKE_OBSTACLE_FROM=<n>` | Obstacle Dash: start everyone at checkpoint n (to test one part of the course) |
-| `KKE_NET=host`, `KKE_NET=join:ADDRESS` | Host or join without the menu |
-| `KKE_VOICE=off` | No microphone (headless runs) |
+| `KHY_PARTY_GAME=<id>` | One game: play only this minigame (ids below), again and again, skipping the menu |
+| `KHY_PARTY_VOTE=1` | Pick each game by vote (the menu's Next game: Vote) |
+| `KHY_PARTY_LOBBY=0` | Skip the start menu: player 1 and the CPU beans start at once |
+| `KHY_PARTY_WAIT=N` | With `KHY_NET=host` and no menu (demos, films): wait for N other players before the show starts (default 1, gives up after 20 s). The show must start after the net module has hosted, or the beans have no player ids and the other machines see an empty track |
+| `KHY_PARTY_CPUS=<n>` | How many CPU beans (0 to 5) |
+| `KHY_PARTY_ROUNDS=<n>` | Rounds in the show |
+| `KHY_PARTY_SEED=<n>` | The show's seed (the playlist and every level) |
+| `KHY_PARTY_AUTOPILOT=1` | Player 1 is a CPU too: the whole show plays itself |
+| `KHY_PARTY_START=<s>` | Start from the menu after this many seconds, as if player 1 chose Start (with `KHY_LOBBY_JOIN=<n>` and virtual pads: split screen without hands) |
+| `KHY_PARTY_QUIT=<s>` | Quit after this many seconds, logging where it got to |
+| `KHY_OBSTACLE_FROM=<n>` | Obstacle Dash: start everyone at checkpoint n (to test one part of the course) |
+| `KHY_NET=host`, `KHY_NET=join:ADDRESS` | Host or join without the menu |
+| `KHY_VOICE=off` | No microphone (headless runs) |
 
 ## Controls
 
@@ -125,7 +125,7 @@ After the last round come the standings on the **podium**: the top three
 on the steps waving, everyone else in front. Jump (A, Space), or 30 s
 without one, goes back to the menu (or starts a new party when the menu
 is off). On a phone held upright the round card and the tables take the
-screen's width (`body.kke-portrait` in the HUD).
+screen's width (`body.khy-portrait` in the HUD).
 
 A round ranks beans in three groups: those who **finished** (by who was
 first over the line), then those **still standing** (by the minigame's
@@ -177,7 +177,7 @@ hard in Sumo), squash when they land, lean into turns and waddle.
 
 Every game uses a third-person camera over your shoulder (right stick to
 turn); Settings > Camera sets how far back it sits. Two to four people on
-one screen get the screen split (`kke::splitScreen`); with three, the
+one screen get the screen split (`khy::splitScreen`); with three, the
 fourth quarter shows the whole arena. When you are out you watch someone
 still playing; jump or dive to switch who.
 
@@ -193,7 +193,7 @@ out, and the host puts those in order. Voice chat is proximity chat
 within 30 m are heard from where they stand, a ring over a talking bean's
 head (or an arrow at the screen's edge) shows where a voice comes from,
 and a list of nearby talkers has a mute for each slot in the pause menu
-(`kke::VoiceHudModule`). It is always up to each player: Voice chat Off in the start menu or the
+(`khy::VoiceHudModule`). It is always up to each player: Voice chat Off in the start menu or the
 pause menu stops it both ways, and the pause menu mutes anyone (or
 everyone) just for you. The host runs the vote too: each player's pick
 goes to the host, which sends the vote as it stands to everyone.
@@ -205,7 +205,7 @@ A party holds 12 beans online.
 
 [main.cpp](main.cpp) adds the modules in order: settings, input (the
 controls file), rigid bodies (Jolt), RmlUi, audio, the start menu
-(`kke::LobbyModule`), networking, voice, the game (`PartyModule`) and the
+(`khy::LobbyModule`), networking, voice, the game (`PartyModule`) and the
 stats overlay.
 
 `PartyModule::update` ([PartyModule.cpp](PartyModule.cpp)) each frame:
@@ -309,7 +309,7 @@ every machine, `botRng()` is for CPU brains and effects).
 
 ### The start menu ([Lobby.cpp](Lobby.cpp))
 
-`kke::LobbyModule` ([docs/LOBBY.md](../../docs/LOBBY.md)) with look fields
+`khy::LobbyModule` ([docs/LOBBY.md](../../docs/LOBBY.md)) with look fields
 (name, colour, pattern, face, hat, body), a CPU count and the options
 above; `updateModeRows()` shows Game or Rounds and Next game for the Mode
 picked. `wantedRoster()` turns the menu into beans: the people, then CPU
@@ -322,8 +322,8 @@ An RmlUi data model `party`: a panel per local player (name, points, the
 minigame's status line), the clock and the round, the round card, the
 results and podium table, the vote's three cards (with a dot of each
 voter's colour) and the prompt line with button glyphs
-(`kke::ButtonPrompts`). Who is talking, and from where, is
-`kke::VoiceHudModule`'s.
+(`khy::ButtonPrompts`). Who is talking, and from where, is
+`khy::VoiceHudModule`'s.
 
 ### Networking ([Net.cpp](Net.cpp), [NetParty.h](NetParty.h))
 
@@ -376,18 +376,18 @@ carries the round number; old ones are dropped.
 ## Engine features it uses
 
 Jolt characters, kinematic and dynamic bodies, convex hulls and
-`setMotion` (`kke/RigidWorld.h`); split screen (`kke/Viewports.h`); the
-start menu (`kke::LobbyModule`); networking and voice (`kke::NetModule`,
-`kke::VoiceModule`); RmlUi with button glyphs; the camera rig; moods;
-impact sounds and earcons (`kke/ImpactSynth.h`); translucent glass
+`setMotion` (`khy/RigidWorld.h`); split screen (`khy/Viewports.h`); the
+start menu (`khy::LobbyModule`); networking and voice (`khy::NetModule`,
+`khy::VoiceModule`); RmlUi with button glyphs; the camera rig; moods;
+impact sounds and earcons (`khy/ImpactSynth.h`); translucent glass
 (`DynamicMeshRenderer::drawTranslucent`).
 
 ### People ([People.h](People.h), [People.cpp](People.cpp))
 
 The Body row's other choice: a POLYGON City Characters person
-(`kke::ModelModule`), animated with the Universal Animation Library's
-clips retargeted onto their skeleton (`kke::matchBones`,
-`kke::retargetAnimations`): idle, walk, jog and sprint blended by speed,
+(`khy::ModelModule`), animated with the Universal Animation Library's
+clips retargeted onto their skeleton (`khy::matchBones`,
+`khy::retargetAnimations`): idle, walk, jog and sprint blended by speed,
 jump, fall, land, a roll for the dive, a hit for a tumble and a dance on
 the podium. Each is loaded the first time someone picks it. The physics
 is the same capsule, so nobody is bigger or faster for their look. A
@@ -395,12 +395,12 @@ machine without the pack draws a person picked elsewhere as a bean.
 
 ### The pause menu ([Pause.cpp](Pause.cpp))
 
-The pause menu is the shared one (`kke::GameShellModule`, Esc, Start or
+The pause menu is the shared one (`khy::GameShellModule`, Esc, Start or
 Select); its Main menu goes back to the start menu. Its Demo settings row
-opens `kke::DemoPanelModule` ("Party and voice", F3 too): Back to the
+opens `khy::DemoPanelModule` ("Party and voice", F3 too): Back to the
 start menu, Voice chat on or off, a player to mute or unmute
 (the other screens' players; CPU beans have no microphone), Mute
-everyone and who is talking. Below it, `kke::VoiceHudModule` adds
+everyone and who is talking. Below it, `khy::VoiceHudModule` adds
 "Voices nearby": a mute for each numbered slot of the nearby talkers list,
 hold-to-talk or voice activated, and the voice markers on or off. It
 hides while the start menu is up.
@@ -410,7 +410,7 @@ hides while the start menu is up.
 None needed. Beans, hats and levels are built from boxes, spheres,
 cylinders and lathes in [Bean.cpp](Bean.cpp) and the minigames; the skies
 and ambient sounds are the moods' ([docs/MOODS.md](../../docs/MOODS.md)).
-With the Synty packs (`assets/synty` or `KKE_ASSETS_DIR`) and the
+With the Synty packs (`assets/synty` or `KHY_ASSETS_DIR`) and the
 animation library (`assets/animations/UAL1_Standard.fbx`) the people are
 there too ([docs/SCENES.md](../../docs/SCENES.md) lists them).
 
@@ -419,7 +419,7 @@ there too ([docs/SCENES.md](../../docs/SCENES.md) lists them).
 1. **Add a minigame** before anything else: copy the closest one in
    [minigames/](minigames/), change the `id`, add its make function to
    [Minigames.cpp](Minigames.cpp) and a row to the table above. Try it
-   with `KKE_PARTY_GAME=<id> KKE_PARTY_AUTOPILOT=1`.
+   with `KHY_PARTY_GAME=<id> KHY_PARTY_AUTOPILOT=1`.
 2. **Write the bot early.** A minigame nobody can test alone doesn't get
    tuned; CPU beans also fill a party of two.
 3. **Decide what every machine must agree on.** If it can come from the
@@ -464,4 +464,4 @@ Pitfalls the code shows:
 `tools/party_two_clients.sh [build dir] [seconds]` runs a host and a guest (Obstacle Dash, autopilot) and checks the guest's log for
 `party: net: round N game: B beans, R remote drawn` (a line a second while a round is on); it fails when the guest never draws another
 bean. On the software rasteriser a frame takes about a second, so it proves the roster and the draw, not the moving parts: for those
-film two windows on a PC. Do not pin the window (`KKE_WINDOW`): the two never connected then.
+film two windows on a PC. Do not pin the window (`KHY_WINDOW`): the two never connected then.

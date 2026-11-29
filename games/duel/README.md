@@ -7,11 +7,11 @@ after 90 seconds, when the healthier fighter takes it. You jab, throw a
 slow uppercut, knee through a guard, block (a block raised just in time is
 a parry) and dodge, and every one of those costs stamina.
 
-The demo teaches the melee core (`kke::Combatant` and `kke::CombatWorld`,
+The demo teaches the melee core (`khy::Combatant` and `khy::CombatWorld`,
 [docs/COMBAT.md](../../docs/COMBAT.md)), a bot whose tactics are data on
 the engine AI core ([docs/AI.md](../../docs/AI.md)) while its reflexes stay
 in C++, Jolt ragdoll knockdowns that blend back into a get-up clip,
-a boxer's stance and guard made with kke::CharacterIk on top of plain clips, and local two-player input with device
+a boxer's stance and guard made with khy::CharacterIk on top of plain clips, and local two-player input with device
 assignment. Start here for a fighting game, a boxing or wrestling game,
 any one-on-one melee, or any game where an animation has to last exactly
 as long as a rule says.
@@ -22,25 +22,25 @@ as long as a rule says.
 
 The executable is `duel` (`add_executable(duel ...)` in
 [CMakeLists.txt](CMakeLists.txt)). The root `CMakeLists.txt` only adds the
-demo when `KKE_ENABLE_JOLT` is on, which is the default.
+demo when `KHY_ENABLE_JOLT` is on, which is the default.
 
 ```bash
 cmake --build build --target duel
 cd build/bin
 ./games/duel
-KKE_SKIP_INTRO=1 ./games/duel          # skip the logo intro
-KKE_DUEL_BOTS=1 KKE_DUEL_QUIT=60 ./games/duel   # watch two bots for a minute, with a log
+KHY_SKIP_INTRO=1 ./games/duel          # skip the logo intro
+KHY_DUEL_BOTS=1 KHY_DUEL_QUIT=60 ./games/duel   # watch two bots for a minute, with a log
 ```
 
 | Variable | Effect |
 |---|---|
-| `KKE_DUEL_LEVEL=easy\|normal\|hard` | the bot's reaction time, block and parry rates, aggression (default `normal`) |
-| `KKE_DUEL_BOTS=1` | both corners are bots (a demo that plays itself, rematches on its own) |
-| `KKE_DUEL_QUIT=<s>` | quit after that many seconds, logging a tally at 5 s and every 10 s after |
-| `KKE_DUEL_FIXED_TIMING=1` | the rules' fixed attack windows instead of the ones found in the clips (to compare) |
-| `KKE_DUEL_SEED=<n>` | the bots' dice (default 1) |
-| `KKE_ANIMATIONS_DIR` | where to look for `UAL1_Standard.fbx` and `UAL2.fbx` |
-| `KKE_ASSETS_DIR` | also searched for `Universal Animation Library 2/Unity/UAL2.fbx` |
+| `KHY_DUEL_LEVEL=easy\|normal\|hard` | the bot's reaction time, block and parry rates, aggression (default `normal`) |
+| `KHY_DUEL_BOTS=1` | both corners are bots (a demo that plays itself, rematches on its own) |
+| `KHY_DUEL_QUIT=<s>` | quit after that many seconds, logging a tally at 5 s and every 10 s after |
+| `KHY_DUEL_FIXED_TIMING=1` | the rules' fixed attack windows instead of the ones found in the clips (to compare) |
+| `KHY_DUEL_SEED=<n>` | the bots' dice (default 1) |
+| `KHY_ANIMATIONS_DIR` | where to look for `UAL1_Standard.fbx` and `UAL2.fbx` |
+| `KHY_ASSETS_DIR` | also searched for `Universal Animation Library 2/Unity/UAL2.fbx` |
 
 Rebindings are saved to `duel_input.json` (the name passed to
 `InputModule` in [main.cpp](src/main.cpp)).
@@ -62,7 +62,7 @@ and are rebindable actions in the "Fight" and "Match" groups.
 | Second player takes the red corner, or hands it back (`duel.two`) | F2 | none | the pause menu (Select) |
 | Pause menu: settings, controls, quit | Esc | none | Start (during a round) or Select |
 | Developer panels (`panels`) | F1 | none | no controller binding yet |
-| Hitbox view (`duel.hitboxes`, off at the start; `KKE_DUEL_HITBOXES=1` starts it on); while it shows, F4 pauses and F5 steps one frame | F3 | none | none |
+| Hitbox view (`duel.hitboxes`, off at the start; `KHY_DUEL_HITBOXES=1` starts it on); while it shows, F4 pauses and F5 steps one frame | F3 | none | none |
 
 Notes from the code:
 
@@ -86,7 +86,7 @@ Notes from the code:
   tie goes to blue (`h0 >= h1`). The first to two round wins takes the
   match. Between rounds the next one starts after 3.5 s, or after 1 s if
   player 1 presses `duel.again`. After the match, `duel.again` starts a new
-  one; with `KKE_DUEL_BOTS=1` it restarts by itself after 4 s.
+  one; with `KHY_DUEL_BOTS=1` it restarts by itself after 4 s.
 - **Stamina.** Every attack and every dodge spends stamina up front; with
   too little, it does not start. Stamina comes back after a short pause,
   slower while blocking.
@@ -151,7 +151,7 @@ builds the HUD, starts in one-player mode and starts the match.
 if (m_phase == Phase::Fight) thinkAi(dt);
 updateFighter(m_fighters[0], m_fighters[1], dt);
 updateFighter(m_fighters[1], m_fighters[0], dt);
-for (const kke::HitEvent& e : m_combat.step(dt)) onHit(e);
+for (const khy::HitEvent& e : m_combat.step(dt)) onHit(e);
 for (int i = 0; i < 2; ++i) animateBody(m_fighters[i], m_fighters[1 - i], dt);
 updateCamera(dt);
 updateHud();
@@ -165,7 +165,7 @@ state, then the camera and HUD read the result.
 ### A fighter
 
 `DuelModule::Fighter` (in [DuelModule.h](src/DuelModule.h)) holds everything
-about one corner: its `kke::CombatantId` in the `CombatWorld`, its Jolt
+about one corner: its `khy::CombatantId` in the `CombatWorld`, its Jolt
 character (`RigidWorld::CharacterId`, radius 0.3 m, height 1.8 m), its
 facing, a knockback velocity still being applied (`push`), its round wins,
 its model instance and `Animator`, its ragdoll, and the `Intent` for this
@@ -250,7 +250,7 @@ picked up.
 
 ### The combat rules and hits
 
-`m_combat` is a `kke::CombatWorld`. Each fighter is added in its own team
+`m_combat` is a `khy::CombatWorld`. Each fighter is added in its own team
 with `CombatStats::fighter()` (100 health, 100 stamina, 45 poise, parry
 window 0.15 s, knockdown 2.2 s). `CombatWorld::step(dt)` advances every
 `Combatant`'s state machine (Idle, Windup, Active, Recovery, Stunned,
@@ -267,7 +267,7 @@ other capsules, and returns `HitEvent`s. `onHit` reacts to each outcome:
 | Killed | `knockDown` with push × 2 plus 1.5 m/s up; the attacker wins the round |
 
 The game never computes damage itself. It only moves bodies and plays
-animations; the rules are all in `kke::Combatant`.
+animations; the rules are all in `khy::Combatant`.
 
 ### Knockdowns and getting up
 
@@ -275,7 +275,7 @@ animations; the rules are all in `kke::Combatant`.
 
 1. It takes the model's current bone world matrices (`boneWorld` times
    the instance transform).
-2. `kke::buildHumanoidRagdoll(m_rigData, world, 75.0f, &missing)` builds a
+2. `khy::buildHumanoidRagdoll(m_rigData, world, 75.0f, &missing)` builds a
    75 kg ragdoll description that matches the pose (it names the bone it
    could not find, if any).
 3. `bindSkeletonToRagdoll` records how each bone sits on its body.
@@ -291,13 +291,13 @@ frame with `poseFromRagdoll` and `setBoneWorldOverride`.
 inside the ropes, teleports the Jolt character there, takes the lying pose
 as `getUpFrom`, destroys the ragdoll and plays the get-up clip. For the
 next 0.45 s `animateBody` blends from the lying pose into the animated
-pose with `kke::blendPoses`, so the fighter does not snap from the floor
+pose with `khy::blendPoses`, so the fighter does not snap from the floor
 into a standing clip. 1.3 s on the ground plus the 0.9 s get-up clip
 (`kGetUpTime`) equals the combat core's 2.2 s `knockdownTime`, so the body
 is up when the rules say it can act. A knockout (health zero) never calls
 `getUp`: the fighter stays down.
 
-The ragdoll comes from `kke::bestRagdollPhysics(app.findCapability<kke::IRagdollPhysics>())`.
+The ragdoll comes from `khy::bestRagdollPhysics(app.findCapability<khy::IRagdollPhysics>())`.
 Without one (or without the mannequin) there is no ragdoll: the combat
 rules still knock the fighter down, they just stay standing on screen.
 
@@ -305,14 +305,14 @@ rules still knock the fighter down, they just stay standing on screen.
 
 [Body.cpp](animation/Body.cpp) owns the look.
 
-**Loading** (`loadCharacter`). `kke::findAssetFolder("assets/animations",
-{"KKE_ANIMATIONS_DIR"}, ...)` finds `UAL1_Standard.fbx`. The mannequin is
+**Loading** (`loadCharacter`). `khy::findAssetFolder("assets/animations",
+{"KHY_ANIMATIONS_DIR"}, ...)` finds `UAL1_Standard.fbx`. The mannequin is
 orange; the code copies its `ModelData`, makes every material light grey
 (joints dark) and adds the copy as `duel/fighter`, so
 `ModelModule::setTint` can colour the corners blue and red (the tint
 multiplies). If `UAL2.fbx` is found (next to UAL 1, or at
-`$KKE_ASSETS_DIR/Universal Animation Library 2/Unity/UAL2.fbx`), its
-clips are added with `kke::appendClipsByBoneName` (loaded with
+`$KHY_ASSETS_DIR/Universal Animation Library 2/Unity/UAL2.fbx`), its
+clips are added with `khy::appendClipsByBoneName` (loaded with
 `allowNoMeshes`, since that file has only a skeleton and clips). The full
 UAL 1 (`UAL1.fbx`, the "Universal Animation Library" pack) adds its
 `Kick`, `Dodge_Left/Right`, `Hit_Stomach` and `Celebration` the same way;
@@ -368,7 +368,7 @@ the pelvis drops 8 cm, `spine_01` turns 14 degrees so the left (lead)
 shoulder is forward, `spine_02`, `spine_03` and `neck_01` lean in and tuck
 the chin. Each turn is about a model-space axis, written onto the bone's
 local rotation as `r * (inverse(boneWorld) * delta * boneWorld)`. Then a
-`kke::CharacterIk` per fighter does the rest: the hands go to the face
+`khy::CharacterIk` per fighter does the rest: the hands go to the face
 (the lead one further out, both higher and closer when blocking) as human
 arms that stay out of the body, the feet stay on the canvas (so the lower
 hips bend the knees), and the body leans into its footwork. The weight
@@ -384,7 +384,7 @@ When `UAL1_Standard.fbx` is missing, `m_charModel` stays 0 and
 
 `buildArena` builds the whole gym from boxes. Each visible box goes into
 one vertex list (`appendBox`, 24 flat-shaded vertices per box) uploaded
-once into a `kke::DynamicMeshRenderer`; each solid one is also a static
+once into a `khy::DynamicMeshRenderer`; each solid one is also a static
 Jolt box (`RigidWorld::add` with `Motion::Static`). The canvas top is at
 y = 0; the ring is 8.4 m across inside the ropes (`kRing` 4.2 is half of
 it). The ropes are drawn as thin boxes but collide as four 1.6 m tall
@@ -397,7 +397,7 @@ share a plane (the apron top sits under the canvas) to avoid z-fighting.
 The bot is two layers ([SparringBot.h](src/SparringBot.h),
 [SparringBot.cpp](src/SparringBot.cpp)).
 
-**Tactics on the AI core.** `m_ai` is a `kke::ai::AiWorld`. At init it
+**Tactics on the AI core.** `m_ai` is a `khy::ai::AiWorld`. At init it
 loads the `boxer` species from [data/boxer.yml](data/boxer.yml).
 `syncAi` (at every round start) adds a bot as an agent and a player as an
 actor (perceived, never steered), each in its own team, and gives a bot
@@ -478,23 +478,23 @@ into the button glyph for the device that player last used.
 
 ### Headless runs
 
-With `KKE_DUEL_QUIT` set, `update` logs, at 5 s and every 10 s after,
+With `KHY_DUEL_QUIT` set, `update` logs, at 5 s and every 10 s after,
 each fighter's health, stamina, wins, and tally (landed, blocked, parried,
 guard breaks, knockdowns) plus the bot's current tactic, then pushes an
-`SDL_EVENT_QUIT` when the time is up. With `KKE_DUEL_BOTS=1` this is a
+`SDL_EVENT_QUIT` when the time is up. With `KHY_DUEL_BOTS=1` this is a
 self-playing balance test. CI starts `duel` for 8 seconds as part of the
 headless smoke run.
 
 ## Design decisions
 
 - **The rules live in the engine, not the game.** Timing, stamina,
-  blocking, parries and poise are `kke::Combatant`; the duel only feeds it
+  blocking, parries and poise are `khy::Combatant`; the duel only feeds it
   intents and reacts to `HitEvent`s. COMBAT.md describes the core as
   "game-agnostic melee" that "knows nothing about input, animation or AI",
   which is why the Goblin Horde reuses it with the same presets.
 - **One `Intent` struct for players and bots.** A bot and a player fill
   the same fields, so `updateFighter` has one code path, and two bots
-  (`KKE_DUEL_BOTS`) or two players need no special cases.
+  (`KHY_DUEL_BOTS`) or two players need no special cases.
 - **Tactics as data, reflexes as code.** The bot's choice of plan is the
   AI core's utility scoring over `data/boxer.yml`; blocks, parries and
   dodges stay in `SparringBot.cpp`. The header says why: they "are about
@@ -513,7 +513,7 @@ headless smoke run.
   ragdoll left (`poseFromRagdoll`) and blends into the clip over 0.45 s
   instead of snapping.
 - **The stance is procedural, not a clip.** UAL has no boxing stance
-  clip, so bone turns and `kke::CharacterIk` make one on top of any idle
+  clip, so bone turns and `khy::CharacterIk` make one on top of any idle
   or walk clip.
 - **A grey copy of the mannequin, tinted.** Tint multiplies the base
   colour, so a grey base takes blue and red cleanly where the orange
@@ -555,18 +555,18 @@ with `slash()` and `swipe()`).
 
 | Feature | Header / module | Doc |
 |---|---|---|
-| Melee rules: attacks, stamina, blocks, parries, poise | `kke/Combat.h` (`Combatant`, `CombatWorld`, `AttackDesc`, `CombatStats`) | [COMBAT.md](../../docs/COMBAT.md) |
-| Utility AI, steering, Attack events | `kke/ai/AiWorld.h` | [AI.md](../../docs/AI.md) |
+| Melee rules: attacks, stamina, blocks, parries, poise | `khy/Combat.h` (`Combatant`, `CombatWorld`, `AttackDesc`, `CombatStats`) | [COMBAT.md](../../docs/COMBAT.md) |
+| Utility AI, steering, Attack events | `khy/ai/AiWorld.h` | [AI.md](../../docs/AI.md) |
 | Species from YAML | `AiWorld::loadSpecies` | [AI.md](../../docs/AI.md), [DATA_FILES.md](../../docs/DATA_FILES.md) |
-| Character controller, static boxes | `kke/RigidWorld.h`, `RigidBodyModule` | [MOVEMENT.md](../../docs/MOVEMENT.md) |
-| Ragdolls built from a pose, skinned back | `kke/Ragdoll.h`, `IRagdollPhysics` | [RAGDOLLS.md](../../docs/RAGDOLLS.md) |
-| Clip states, blending, two-bone IK, pose blending | `kke/Animator.h`, `kke/AnimRig.h` | [PROCEDURAL_ANIMATION.md](../../docs/PROCEDURAL_ANIMATION.md) |
+| Character controller, static boxes | `khy/RigidWorld.h`, `RigidBodyModule` | [MOVEMENT.md](../../docs/MOVEMENT.md) |
+| Ragdolls built from a pose, skinned back | `khy/Ragdoll.h`, `IRagdollPhysics` | [RAGDOLLS.md](../../docs/RAGDOLLS.md) |
+| Clip states, blending, two-bone IK, pose blending | `khy/Animator.h`, `khy/AnimRig.h` | [PROCEDURAL_ANIMATION.md](../../docs/PROCEDURAL_ANIMATION.md) |
 | Skinned models, tints, bone overrides | `ModelModule` | [SCENES.md](../../docs/SCENES.md) |
-| Rebindable actions, two players, device assignment, button prompts | `InputModule`, `kke/InputMap.h`, `kke/ButtonPrompts.h` | [INPUT.md](../../docs/INPUT.md) |
+| Rebindable actions, two players, device assignment, button prompts | `InputModule`, `khy/InputMap.h`, `khy/ButtonPrompts.h` | [INPUT.md](../../docs/INPUT.md) |
 | HUD with data bindings | `UiModule` (RmlUi) | [INPUT.md](../../docs/INPUT.md) (prompts) |
 | Mood: sky, light, ambience | `Application::setMood` | [MOODS.md](../../docs/MOODS.md) |
-| Finding assets on this machine | `kke/AssetCatalog.h` (`findAssetFolder`) | [SCENES.md](../../docs/SCENES.md) |
-| Box meshes drawn from code | `kke/SphereImpostors.h` (`DynamicMeshRenderer`) | |
+| Finding assets on this machine | `khy/AssetCatalog.h` (`findAssetFolder`) | [SCENES.md](../../docs/SCENES.md) |
+| Box meshes drawn from code | `khy/SphereImpostors.h` (`DynamicMeshRenderer`) | |
 
 ## Assets
 
@@ -579,7 +579,7 @@ No Synty packs.
   `Hit_Head`, `Hit_Chest`, `Jump_Start`, `Crouch_Idle_Loop`, `Dance_Loop`,
   as fallbacks where UAL 2 is missing.
 - **Melee clips (optional):** Universal Animation Library 2, `UAL2.fbx`,
-  from `assets/animations/` or `$KKE_ASSETS_DIR/Universal Animation Library 2/Unity/`.
+  from `assets/animations/` or `$KHY_ASSETS_DIR/Universal Animation Library 2/Unity/`.
   Clips used: `Melee_Hook`, `Melee_Uppercut`, `Melee_Knee`,
   `Hit_Knockback`, `LayToIdle`, `Walk_Fwd_Loop`, `Walk_Bwd_Loop`,
   `Walk_L_Loop`, `Walk_R_Loop`. Missing: an info line in the log and UAL
@@ -597,11 +597,11 @@ No Synty packs.
 
 1. **Copy the folder.** `cp -r games/duel games/my_fight`, rename the
    target and namespace (`duel` to `my_fight`), and add
-   `add_subdirectory(games/my_fight)` inside an `if(KKE_ENABLE_JOLT)` block
+   `add_subdirectory(games/my_fight)` inside an `if(KHY_ENABLE_JOLT)` block
    in the root `CMakeLists.txt`. `tools/new_game` makes Lua-only games from
    `games/template`; a C++ melee game starts from this folder instead.
 2. **Change the moves first.** Build your attacks from the presets:
-   `kke::AttackDesc a = kke::AttackDesc::heavy(); a.name = "sweep"; a.height = 0.3f;`.
+   `khy::AttackDesc a = khy::AttackDesc::heavy(); a.name = "sweep"; a.height = 0.3f;`.
    Give each one a clip state with `timed(...)` so the clip matches its
    length, and map it in `animateBody`'s Windup case by `currentAttack().name`.
 3. **Change the fighters' bodies.** Pass your own `CombatStats` to
@@ -653,4 +653,4 @@ Pitfalls the code shows:
 
 ## Proof runs
 
-- `KKE_DUEL_KO=1 ./kke game duel (the blue corner knocks Red out a second into round 1: K.O. banner)`
+- `KHY_DUEL_KO=1 ./khy game duel (the blue corner knocks Red out a second into round 1: K.O. banner)`

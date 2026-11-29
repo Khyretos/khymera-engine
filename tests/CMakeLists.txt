@@ -2,7 +2,7 @@
 # coverage" for why Vulkan/GPU-touching code is deliberately NOT covered
 # here, and stays verified by actually building and running the engine
 # headlessly instead.
-add_executable(kke_tests
+add_executable(khy_tests
     test_rml_text_safety.cpp
     test_installer.cpp # the installer (task 158-40j, engine/src/Installer.h)
     test_code_syntax.cpp
@@ -437,132 +437,132 @@ add_executable(kke_tests
     test_femfx_scene.cpp
     test_soft_body_lab.cpp
 )
-target_link_libraries(kke_tests PRIVATE kke_engine kke_render_vulkan GTest::gtest_main imgui) # imgui: the backend's own test (test_editor_ui.cpp)
+target_link_libraries(khy_tests PRIVATE khy_engine khy_render_vulkan GTest::gtest_main imgui) # imgui: the backend's own test (test_editor_ui.cpp)
 # C++ hot reload (test_hot_module.cpp): two builds of one hot module, "before" and "after an edit".
-if(KKE_HOT_RELOAD)
-    kke_hot_host_program(kke_tests)
-    kke_add_hot_module(kke_test_hot_a hot/hot_counter.cpp)
-    kke_add_hot_module(kke_test_hot_b hot/hot_counter.cpp)
-    target_compile_definitions(kke_test_hot_a PRIVATE KKE_HOT_STEP=1)
-    target_compile_definitions(kke_test_hot_b PRIVATE KKE_HOT_STEP=10)
-    # A visible one for the pictures (docs/HOT_RELOAD.md): KKE_HOT_MODULES=../hot/libkke_hot_banner.so ./starter_game
-    kke_add_hot_module(kke_hot_banner hot/hot_banner.cpp)
-    kke_add_hot_module(kke_hot_banner_2 hot/hot_banner.cpp)
-    target_compile_definitions(kke_hot_banner PRIVATE KKE_HOT_BUILD=1)
-    target_compile_definitions(kke_hot_banner_2 PRIVATE KKE_HOT_BUILD=2)
-    add_dependencies(kke_tests kke_test_hot_a kke_test_hot_b kke_hot_banner kke_hot_banner_2)
-    target_compile_definitions(kke_tests PRIVATE KKE_HOT_TESTS=1 KKE_HOT_TEST_A="$<TARGET_FILE:kke_test_hot_a>" KKE_HOT_TEST_B="$<TARGET_FILE:kke_test_hot_b>")
+if(KHY_HOT_RELOAD)
+    khy_hot_host_program(khy_tests)
+    khy_add_hot_module(khy_test_hot_a hot/hot_counter.cpp)
+    khy_add_hot_module(khy_test_hot_b hot/hot_counter.cpp)
+    target_compile_definitions(khy_test_hot_a PRIVATE KHY_HOT_STEP=1)
+    target_compile_definitions(khy_test_hot_b PRIVATE KHY_HOT_STEP=10)
+    # A visible one for the pictures (docs/HOT_RELOAD.md): KHY_HOT_MODULES=../hot/libkhy_hot_banner.so ./starter_game
+    khy_add_hot_module(khy_hot_banner hot/hot_banner.cpp)
+    khy_add_hot_module(khy_hot_banner_2 hot/hot_banner.cpp)
+    target_compile_definitions(khy_hot_banner PRIVATE KHY_HOT_BUILD=1)
+    target_compile_definitions(khy_hot_banner_2 PRIVATE KHY_HOT_BUILD=2)
+    add_dependencies(khy_tests khy_test_hot_a khy_test_hot_b khy_hot_banner khy_hot_banner_2)
+    target_compile_definitions(khy_tests PRIVATE KHY_HOT_TESTS=1 KHY_HOT_TEST_A="$<TARGET_FILE:khy_test_hot_a>" KHY_HOT_TEST_B="$<TARGET_FILE:khy_test_hot_b>")
 endif()
-target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/engine/src/backends/femfx) # FemfxHandles.h, for the soft-body tests
-if(KKE_ENABLE_JOLT)
-    target_sources(kke_tests PRIVATE test_rigid_world.cpp test_low_gap.cpp test_charged_strike.cpp test_rigid_breakables.cpp test_structures.cpp test_material_library.cpp test_material_impact.cpp test_material_cost.cpp test_prop_materials.cpp test_fracture_modes.cpp test_impact_fracture.cpp test_melt_pieces.cpp test_projectiles.cpp test_ray_debris.cpp test_shot_trails.cpp test_bullet_damage.cpp test_gun_aim.cpp test_rigid_joints.cpp test_cloth.cpp test_body_proxies.cpp test_garment.cpp test_cloth_settle.cpp test_cloth_look.cpp test_cloth_bench.cpp test_hair.cpp test_locomotion.cpp test_jolt_ragdoll.cpp test_move_check.cpp test_scene_prepare.cpp test_crane_pad.cpp test_shape_prebuild.cpp test_vehicle_model.cpp test_breakable_materials.cpp test_sheet_bullets.cpp test_collision_shapes.cpp test_fasteners.cpp test_house_cost.cpp)
+target_include_directories(khy_tests PRIVATE ${CMAKE_SOURCE_DIR}/engine/src/backends/femfx) # FemfxHandles.h, for the soft-body tests
+if(KHY_ENABLE_JOLT)
+    target_sources(khy_tests PRIVATE test_rigid_world.cpp test_low_gap.cpp test_charged_strike.cpp test_rigid_breakables.cpp test_structures.cpp test_material_library.cpp test_material_impact.cpp test_material_cost.cpp test_prop_materials.cpp test_fracture_modes.cpp test_impact_fracture.cpp test_melt_pieces.cpp test_projectiles.cpp test_ray_debris.cpp test_shot_trails.cpp test_bullet_damage.cpp test_gun_aim.cpp test_rigid_joints.cpp test_cloth.cpp test_body_proxies.cpp test_garment.cpp test_cloth_settle.cpp test_cloth_look.cpp test_cloth_bench.cpp test_hair.cpp test_locomotion.cpp test_jolt_ragdoll.cpp test_move_check.cpp test_scene_prepare.cpp test_crane_pad.cpp test_shape_prebuild.cpp test_vehicle_model.cpp test_breakable_materials.cpp test_sheet_bullets.cpp test_collision_shapes.cpp test_fasteners.cpp test_house_cost.cpp)
 endif()
 if(ENGINE_ENABLE_LUA)
-    target_sources(kke_tests PRIVATE test_script_vm.cpp test_cookbook.cpp test_override_guide.cpp test_lua_check.cpp)
-    if(KKE_ENABLE_NET)
-        target_sources(kke_tests PRIVATE test_server_scripts.cpp)
+    target_sources(khy_tests PRIVATE test_script_vm.cpp test_cookbook.cpp test_override_guide.cpp test_lua_check.cpp)
+    if(KHY_ENABLE_NET)
+        target_sources(khy_tests PRIVATE test_server_scripts.cpp)
     endif()
 endif()
-kke_set_program_kind(kke_tests tests) # bin/tests/
-target_compile_definitions(kke_tests PRIVATE KKE_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
-if(KKE_ENABLE_OPUS_FILES)
-    target_compile_definitions(kke_tests PRIVATE KKE_TEST_OPUS_FILES=1) # .opus decoding is built in (test_audio.cpp)
+khy_set_program_kind(khy_tests tests) # bin/tests/
+target_compile_definitions(khy_tests PRIVATE KHY_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+if(KHY_ENABLE_OPUS_FILES)
+    target_compile_definitions(khy_tests PRIVATE KHY_TEST_OPUS_FILES=1) # .opus decoding is built in (test_audio.cpp)
 endif()
-if(KKE_ENABLE_VIDEO)
-    target_compile_definitions(kke_tests PRIVATE KKE_TEST_VIDEO=1) # AV1 WebM video is built in (test_video.cpp)
+if(KHY_ENABLE_VIDEO)
+    target_compile_definitions(khy_tests PRIVATE KHY_TEST_VIDEO=1) # AV1 WebM video is built in (test_video.cpp)
 endif()
-if(KKE_ENABLE_VIDEO_RECORDING)
-    target_compile_definitions(kke_tests PRIVATE KKE_TEST_VIDEO_RECORDING=1) # recording too
+if(KHY_ENABLE_VIDEO_RECORDING)
+    target_compile_definitions(khy_tests PRIVATE KHY_TEST_VIDEO_RECORDING=1) # recording too
 endif()
-target_compile_definitions(kke_tests PRIVATE KKE_SHADER_DIR="${KKE_RUNTIME_DIR}/shaders") # test_gl_device.cpp
+target_compile_definitions(khy_tests PRIVATE KHY_SHADER_DIR="${KHY_RUNTIME_DIR}/shaders") # test_gl_device.cpp
 # test_cpu_check.cpp (task 107c): whether this configuration's engine needs
 # AVX2, worked out from the CMake options and not from the test file's own
 # macros, so the test can't agree with a check that asks for nothing. FEMFX
 # (-mavx2 -mfma on x86) or Jolt's USE_AVX2 make the engine need it; the
 # low-end-pc preset turns both off.
-set(KKE_TEST_NEEDS_AVX2 0)
+set(KHY_TEST_NEEDS_AVX2 0)
 if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$" AND NOT EMSCRIPTEN)
-    if((KKE_ENABLE_FEMFX AND KKE_FEMFX_X86) OR (KKE_ENABLE_JOLT AND USE_AVX2) OR CMAKE_CXX_FLAGS MATCHES "-march=(x86-64-v[34]|native|haswell|znver)")
-        set(KKE_TEST_NEEDS_AVX2 1)
+    if((KHY_ENABLE_FEMFX AND KHY_FEMFX_X86) OR (KHY_ENABLE_JOLT AND USE_AVX2) OR CMAKE_CXX_FLAGS MATCHES "-march=(x86-64-v[34]|native|haswell|znver)")
+        set(KHY_TEST_NEEDS_AVX2 1)
     endif()
 endif()
-target_compile_definitions(kke_tests PRIVATE KKE_TEST_NEEDS_AVX2=${KKE_TEST_NEEDS_AVX2})
+target_compile_definitions(khy_tests PRIVATE KHY_TEST_NEEDS_AVX2=${KHY_TEST_NEEDS_AVX2})
 # Same seed, same run: physics and Lua (docs/DETERMINISM.md).
-if(KKE_ENABLE_JOLT AND ENGINE_ENABLE_LUA)
-    target_sources(kke_tests PRIVATE test_determinism.cpp test_script_terrain_world.cpp)
+if(KHY_ENABLE_JOLT AND ENGINE_ENABLE_LUA)
+    target_sources(khy_tests PRIVATE test_determinism.cpp test_script_terrain_world.cpp)
 endif()
 # The party game's show, glass and wire format (test_party.cpp).
-if(KKE_ENABLE_JOLT AND KKE_ENABLE_NET)
-    target_sources(kke_tests PRIVATE test_party.cpp
+if(KHY_ENABLE_JOLT AND KHY_ENABLE_NET)
+    target_sources(khy_tests PRIVATE test_party.cpp
         ${CMAKE_SOURCE_DIR}/games/party/Show.cpp
         ${CMAKE_SOURCE_DIR}/games/party/Shatter.cpp
         ${CMAKE_SOURCE_DIR}/games/party/NetParty.cpp)
-    target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/party)
+    target_include_directories(khy_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/party)
 endif()
 
 # ToneMapper.ValuesMatchTheShader reads engine/shaders/tonemap.glsl (and
 # ToneMapCpu.PostPassEncodesForUnormTargets tonemap_post.frag). They are built
-# into the test binary because the Release workflow runs kke_tests from a
+# into the test binary because the Release workflow runs khy_tests from a
 # packaged build (no source tree, and the package ships only SPIR-V).
-file(READ ${CMAKE_SOURCE_DIR}/engine/shaders/tonemap.glsl KKE_TONEMAP_GLSL)
+file(READ ${CMAKE_SOURCE_DIR}/engine/shaders/tonemap.glsl KHY_TONEMAP_GLSL)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/engine/shaders/tonemap.glsl)
 configure_file(tonemap_glsl.h.in ${CMAKE_CURRENT_BINARY_DIR}/generated/tonemap_glsl.h @ONLY)
-file(READ ${CMAKE_SOURCE_DIR}/engine/shaders/tonemap_post.frag KKE_TONEMAP_POST_FRAG)
+file(READ ${CMAKE_SOURCE_DIR}/engine/shaders/tonemap_post.frag KHY_TONEMAP_POST_FRAG)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/engine/shaders/tonemap_post.frag)
 configure_file(tonemap_post_frag.h.in ${CMAKE_CURRENT_BINARY_DIR}/generated/tonemap_post_frag.h @ONLY)
-target_include_directories(kke_tests PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
+target_include_directories(khy_tests PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
 
 # The cookbook's Lua recipes (docs/cookbook/recipes/), built in the same
 # way for test_cookbook.cpp: each must compile, and the play ones run.
-file(GLOB_RECURSE KKE_COOKBOOK_FILES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/docs/cookbook/recipes/*.lua)
-list(SORT KKE_COOKBOOK_FILES)
-set(KKE_COOKBOOK_RECIPES "")
-foreach(f ${KKE_COOKBOOK_FILES})
+file(GLOB_RECURSE KHY_COOKBOOK_FILES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/docs/cookbook/recipes/*.lua)
+list(SORT KHY_COOKBOOK_FILES)
+set(KHY_COOKBOOK_RECIPES "")
+foreach(f ${KHY_COOKBOOK_FILES})
     file(RELATIVE_PATH rel ${CMAKE_SOURCE_DIR}/docs/cookbook/recipes ${f})
     file(READ ${f} lua)
-    string(APPEND KKE_COOKBOOK_RECIPES "    { \"${rel}\", R\"KKE_RECIPE(${lua})KKE_RECIPE\" },\n")
+    string(APPEND KHY_COOKBOOK_RECIPES "    { \"${rel}\", R\"KHY_RECIPE(${lua})KHY_RECIPE\" },\n")
 endforeach()
 configure_file(cookbook_recipes.h.in ${CMAKE_CURRENT_BINARY_DIR}/generated/cookbook_recipes.h @ONLY)
-target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/cookbook/src ${CMAKE_SOURCE_DIR}/games/cookbook/animation)
+target_include_directories(khy_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/cookbook/src ${CMAKE_SOURCE_DIR}/games/cookbook/animation)
 # Climb Race's mountain files and race setup (test_climb_mountains.cpp).
-target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/climb_race)
+target_include_directories(khy_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/climb_race)
 # The Flying demo's flight model and island (test_flight.cpp).
-target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/demos/flying_demo/src)
-target_compile_definitions(kke_tests PRIVATE KKE_CLIMB_MOUNTAINS_DIR="${CMAKE_SOURCE_DIR}/games/climb_race/mountains")
+target_include_directories(khy_tests PRIVATE ${CMAKE_SOURCE_DIR}/demos/flying_demo/src)
+target_compile_definitions(khy_tests PRIVATE KHY_CLIMB_MOUNTAINS_DIR="${CMAKE_SOURCE_DIR}/games/climb_race/mountains")
 # Tennis's rules, flight maths and CPU footwork (test_tennis.cpp).
-target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/tennis/src ${CMAKE_SOURCE_DIR}/games/tennis/animation)
+target_include_directories(khy_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/tennis/src ${CMAKE_SOURCE_DIR}/games/tennis/animation)
 # The crowd demo's town and its life (test_life_sim.cpp).
-target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src)
-target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/demos/destruction_demo)
+target_include_directories(khy_tests PRIVATE ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src)
+target_include_directories(khy_tests PRIVATE ${CMAKE_SOURCE_DIR}/demos/destruction_demo)
 # The starter player's procedural actions (task 122): built from games/template.
-target_sources(kke_tests PRIVATE test_player_gestures.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerGestures.cpp)
+target_sources(khy_tests PRIVATE test_player_gestures.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerGestures.cpp)
 # The starter player's crawl on hands and knees (task 122d).
-target_sources(kke_tests PRIVATE test_player_crawl.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerCrawl.cpp)
-target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/template/src ${CMAKE_SOURCE_DIR}/games/template/animation)
+target_sources(khy_tests PRIVATE test_player_crawl.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerCrawl.cpp)
+target_include_directories(khy_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/template/src ${CMAKE_SOURCE_DIR}/games/template/animation)
 # The Unity import demo's pack library (test_unity_store.cpp).
-target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/demos/unity_import_demo/src)
+target_include_directories(khy_tests PRIVATE ${CMAKE_SOURCE_DIR}/demos/unity_import_demo/src)
 
 # The shipped moods (assets/moods/), built in the same way for test_sky.cpp.
-file(GLOB KKE_MOOD_FILES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/assets/moods/*.yaml)
-list(SORT KKE_MOOD_FILES)
-set(KKE_MOOD_ENTRIES "")
-foreach(f ${KKE_MOOD_FILES})
+file(GLOB KHY_MOOD_FILES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/assets/moods/*.yaml)
+list(SORT KHY_MOOD_FILES)
+set(KHY_MOOD_ENTRIES "")
+foreach(f ${KHY_MOOD_FILES})
     get_filename_component(n ${f} NAME)
     file(READ ${f} text)
-    string(APPEND KKE_MOOD_ENTRIES "    { \"${n}\", R\"KKE_MOOD(${text})KKE_MOOD\" },\n")
+    string(APPEND KHY_MOOD_ENTRIES "    { \"${n}\", R\"KHY_MOOD(${text})KHY_MOOD\" },\n")
 endforeach()
-set(KKE_SKY_NAMES "")
-foreach(entry ${KKE_SKIES})
+set(KHY_SKY_NAMES "")
+foreach(entry ${KHY_SKIES})
     string(REPLACE "|" ";" parts "${entry}")
     list(GET parts 0 name)
-    string(APPEND KKE_SKY_NAMES "\"${name}\", ")
+    string(APPEND KHY_SKY_NAMES "\"${name}\", ")
 endforeach()
 configure_file(moods_data.h.in ${CMAKE_CURRENT_BINARY_DIR}/generated/moods_data.h @ONLY)
 
 include(GoogleTest)
 # PRE_TEST: tests are listed when ctest runs, not at build time, so a
 # cross build (Windows .exe on Linux) doesn't have to run them to link.
-gtest_discover_tests(kke_tests DISCOVERY_MODE PRE_TEST)
+gtest_discover_tests(khy_tests DISCOVERY_MODE PRE_TEST)
 
 # Engine-internal headers (the UI library backend lives in engine/src/ui): tests of those internals include them as "ui/...".
-target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/engine/src)
+target_include_directories(khy_tests PRIVATE ${CMAKE_SOURCE_DIR}/engine/src)

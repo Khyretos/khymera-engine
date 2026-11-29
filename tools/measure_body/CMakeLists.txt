@@ -1,2 +1,2 @@
-add_executable(kke_measure_body main.cpp)
-target_link_libraries(kke_measure_body PRIVATE kke_engine)
+add_executable(khy_measure_body main.cpp)
+target_link_libraries(khy_measure_body PRIVATE khy_engine)

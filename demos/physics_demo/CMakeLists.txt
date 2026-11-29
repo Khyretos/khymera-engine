@@ -1,15 +1,15 @@
 # The player is the starter game's (games/template/src/PlayerModule.cpp and
 # PlayerBody.cpp), built from there so it keeps every improvement the
 # starter game gets (task 135).
-kke_add_game(physics_demo src/main.cpp src/PhysicsDemoModule.cpp src/BodiesLab.cpp
+khy_add_game(physics_demo src/main.cpp src/PhysicsDemoModule.cpp src/BodiesLab.cpp
     ${CMAKE_SOURCE_DIR}/games/template/src/PlayerModule.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerBody.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerGestures.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerFingers.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerCrawl.cpp)
 target_include_directories(physics_demo PRIVATE ${CMAKE_SOURCE_DIR}/games/template/src ${CMAKE_SOURCE_DIR}/games/template/animation)
-target_link_libraries(physics_demo PRIVATE kke_engine)
+target_link_libraries(physics_demo PRIVATE khy_engine)
 
 # engine_copy_runtime_file is shared across every game's CMakeLists.txt
 # — see its definition in the root CMakeLists.txt for why (a real
 # Ninja "multiple rules generate the same output" conflict, found by
-# hitting it, when this game and kke_demo_game each had their own
+# hitting it, when this game and khy_demo_game each had their own
 # separately-named copy of this same pattern).
 foreach(font NotoSans-Regular.ttf NotoSans-Bold.ttf NotoSans-Italic.ttf NotoColorEmoji.ttf)
     engine_copy_runtime_file(physics_demo ${CMAKE_SOURCE_DIR}/assets/fonts/${font} assets/fonts/${font})

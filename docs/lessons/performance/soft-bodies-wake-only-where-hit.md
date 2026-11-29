@@ -20,13 +20,13 @@ settings:
     does: "m along the bone, 0.1 default: 4608 flesh tets a person. Cells are kept within 2.5x their width (FEMFX aspect check)."
   - name: LabOptions::allAwake (panel Nothing sleeps)
     does: "Every part sways and never sleeps: the cost without wake-where-hit."
-proof: ["kke_physics_lab bodies 4 1,2,4,8 perf.csv", "physics_demo KKE_OPTION_LAB_BENCH=1 (bodies-perf.csv)", tests/test_soft_body_lab.cpp]
+proof: ["khy_physics_lab bodies 4 1,2,4,8 perf.csv", "physics_demo KHY_OPTION_LAB_BENCH=1 (bodies-perf.csv)", tests/test_soft_body_lab.cpp]
 related: [physics/a-held-blade-follows-its-hand]
 ---
 
 ## Details
 
-Phases of `kke_physics_lab bodies` (60 Hz steps, ms per step, cloud Xeon 2.1 GHz):
+Phases of `khy_physics_lab bodies` (60 Hz steps, ms per step, cloud Xeon 2.1 GHz):
 
 | people | tets | idle (asleep) 4 thr / 1 thr | every hit at once 4 / 1 (avg) | nothing sleeps 4 / 1 |
 |---|---|---|---|---|

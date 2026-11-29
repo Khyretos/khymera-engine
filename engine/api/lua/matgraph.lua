@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Material graphs (kke/MaterialGraph.h, docs/MATERIAL_GRAPH.md): patterns (noise, cells, bricks,
+--- Material graphs (khy/MaterialGraph.h, docs/MATERIAL_GRAPH.md): patterns (noise, cells, bricks,
 --- checker), colour and maths nodes wired into one Material output, the same graphs the editor's
 --- Node Graph tab makes (New material graph). Baking evaluates the graph for every texel and writes
 --- the maps the engine's shading reads (colour, normal from height, roughness, metallic, glow) with

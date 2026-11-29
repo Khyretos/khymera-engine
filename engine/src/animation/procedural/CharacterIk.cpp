@@ -3,11 +3,11 @@
 // Learned from, written anew (nothing copied):
 // - Holden 2021, "Spring-It-On: The Game Developer's Spring-Roll-Call" (https://theorangeduck.com/page/spring-roll-call):
 //   the critically damped spring in its half-life form.
-#include "kke/CharacterIk.h"
+#include "khy/CharacterIk.h"
 
 #include "Balance.h"
-#include "kke/AnimEdits.h"
-#include "kke/AnimRig.h"
+#include "khy/AnimEdits.h"
+#include "khy/AnimRig.h"
 
 #include <glm/gtc/quaternion.hpp>
 
@@ -16,7 +16,7 @@
 #include <cstdlib>
 #include <string>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -396,8 +396,8 @@ void CharacterIk::apply(const ModelData& rig, Pose& pose, const glm::mat4& toWor
         st.toeFront *= scaleY;
         st.heelBack *= scaleY;
         st.ballLength *= scaleY;
-        // Test switch (2026-11-25, to film the stair cadence): KKE_STAIR_CADENCE=<steps a second> or "clip" (the clip's own).
-        static const char* const cadenceEnv = std::getenv("KKE_STAIR_CADENCE");
+        // Test switch (2026-11-25, to film the stair cadence): KHY_STAIR_CADENCE=<steps a second> or "clip" (the clip's own).
+        static const char* const cadenceEnv = std::getenv("KHY_STAIR_CADENCE");
         if (cadenceEnv) {
             if (std::string(cadenceEnv) == "clip") st.cadenceFromClip = true;
             else if (const float c = static_cast<float>(std::atof(cadenceEnv)); c > 0.0f) st.cadence = c;
@@ -1537,4 +1537,4 @@ void CharacterIk::placeHands(const ModelData& rig, Pose& pose, const glm::mat4& 
     }
 }
 
-} // namespace kke
+} // namespace khy

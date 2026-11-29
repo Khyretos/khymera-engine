@@ -1,35 +1,35 @@
 // The launcher (Kees, 2026-11-24: "on start show a project launcher", and 20:58: "a sleek, nice launcher where things
 // are clear... you set the folder where your projects will live, and then it should read every game, with a small icon
-// of the game"): what the editor shows when it is started on its own (./kke editor, the menu entry, the desktop icon)
+// of the game"): what the editor shows when it is started on its own (./khy editor, the menu entry, the desktop icon)
 // instead of a game. One screen: on the left the project folders (add your own, any number), in the middle every game
 // in them as a card with its icon, name, kind and when it was opened last, on the right the picked one with Open and its
 // properties (name, description, icon). New project asks only for a name. No accounts, no graphics choices: the
 // platform and the renderer are found by themselves. Double-click a card and it opens in its own editor window; this
-// one closes. Started with a folder (KKE_OPEN: ./kke editor <folder>, right-click a folder > Open with Khymera Engine)
+// one closes. Started with a folder (KHY_OPEN: ./khy editor <folder>, right-click a folder > Open with Khymera Engine)
 // it opens that one straight away. Each project runs in its own program, so two projects can be open side by side.
 //
 // Learned from, written anew (nothing copied): the layout of the start pages of Visual Studio Code (Microsoft, "Welcome
 // page", https://code.visualstudio.com/docs/getstarted/userinterface) and Godot's Project Manager (Godot Engine
 // contributors, https://docs.godotengine.org/en/stable/tutorials/editor/project_manager.html): recent first, a scan
 // folder of projects, open a folder, make a new one with a name, an icon per project.
-#include "kke/Isolation.h"
-#include "kke/modules/EditorModule.h"
+#include "khy/Isolation.h"
+#include "khy/modules/EditorModule.h"
 
 #include "../ProjectList.h"
 #include "EditorWindows.h"
 #include "LiveLinkModule.h"
-#include "kke/Application.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorShell.h"
-#include "kke/Branding.h"
-#include "kke/EditorUi.h"
-#include "kke/GitRepo.h"
-#include "kke/Gui.h"
-#include "kke/Log.h"
-#include "kke/Platform.h"
-#include "kke/RuntimeFolder.h"
-#include "kke/UiProbe.h"
-#include "kke/Window.h"
+#include "khy/Application.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorShell.h"
+#include "khy/Branding.h"
+#include "khy/EditorUi.h"
+#include "khy/GitRepo.h"
+#include "khy/Gui.h"
+#include "khy/Log.h"
+#include "khy/Platform.h"
+#include "khy/RuntimeFolder.h"
+#include "khy/UiProbe.h"
+#include "khy/Window.h"
 
 #include <algorithm>
 #include <cctype>
@@ -45,7 +45,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -334,7 +334,7 @@ bool card(StartState& s, const projects::Project& p, float width, float headingS
     // The card draws its words itself, so the mouse tests get its name here (its tooltip is below).
     uiprobe::noteName(p.title.c_str());
     const bool hovered = gui::isItemHovered();
-    *doubleClicked = hovered && gui::isMouseDoubleClicked(kke::MouseButton::Left);
+    *doubleClicked = hovered && gui::isMouseDoubleClicked(khy::MouseButton::Left);
     if (hovered) gui::setMouseCursor(gui::Cursor::Hand);
     const Kind k = kindOf(p);
     const bool runs = !p.program.empty();
@@ -500,7 +500,7 @@ bool details(Application* app, StartState& s, const projects::Project& p) {
                                     : "Build this game's program (a few minutes the first time), then open it in the editor.");
     ui::popIconTint();
     gui::endDisabled();
-    if ((go || (!building && gui::isKeyPressed(kke::Key::Return, false) && !gui::wantTextInput())) && openOrBuild(s, p)) opened = true;
+    if ((go || (!building && gui::isKeyPressed(khy::Key::Return, false) && !gui::wantTextInput())) && openOrBuild(s, p)) opened = true;
     gui::sameLine();
     const bool buildable = !p.library && !p.target.empty() && p.scripts.empty();
     if (buildable) {
@@ -606,15 +606,15 @@ bool EditorModule::startScreenActive() {
         s.takeLiveBack = [this] {
             if (auto* live = m_app ? m_app->getModule<LiveLinkModule>() : nullptr) live->takePortBack();
         };
-        const char* project = std::getenv("KKE_PROJECT_DIR");
+        const char* project = std::getenv("KHY_PROJECT_DIR");
         const bool ownProject = project && *project;
         // Every editor that opens a project remembers it for the Recent list, however it was opened.
         if (ownProject) projects::addRecent(recentFile(), project);
-        const char* page = std::getenv("KKE_EDITOR_PAGE");
-        // A folder to open: KKE_OPEN (./kke editor <folder>), or the program's first argument (Open with Khymera
+        const char* page = std::getenv("KHY_EDITOR_PAGE");
+        // A folder to open: KHY_OPEN (./khy editor <folder>), or the program's first argument (Open with Khymera
         // Engine on a folder, a folder dropped on the program).
         std::string open;
-        if (const char* asked = std::getenv("KKE_OPEN"); asked && *asked) open = asked;
+        if (const char* asked = std::getenv("KHY_OPEN"); asked && *asked) open = asked;
         else if (!ownProject) open = projects::folderArgument();
         const bool assistantAlone = page && std::string(page) == "assistant"; // the popped-out chat (EditorAssistantUi.cpp)
         s.active = !assistantAlone && !ownProject && ((page && std::string(page) == "projects") || !open.empty() || projects::startedAsEditor());
@@ -807,15 +807,15 @@ bool EditorModule::startScreen() {
         gui::beginDisabled(!problem.empty());
         ui::pushIconTint(ui::colour(ui::Colour::Orange));
         const bool make = ui::button(tb::Check, "Make and open", "Makes the game's folder and opens it in the editor.") ||
-                          (problem.empty() && gui::isKeyPressed(kke::Key::Return, false));
+                          (problem.empty() && gui::isKeyPressed(khy::Key::Return, false));
         ui::popIconTint();
         gui::endDisabled();
         gui::sameLine();
-        if (ui::button(tb::X, "Cancel", "Close this without making anything. (Escape)") || gui::isKeyPressed(kke::Key::Escape, false)) gui::closeCurrentPopup();
+        if (ui::button(tb::X, "Cancel", "Close this without making anything. (Escape)") || gui::isKeyPressed(khy::Key::Escape, false)) gui::closeCurrentPopup();
         if (make && problem.empty()) {
             std::string error;
             std::error_code ec;
-            kke::isolation::allowWritesIn(fs::path(where) / slug); // a new project, made where the person chose
+            khy::isolation::allowWritesIn(fs::path(where) / slug); // a new project, made where the person chose
             fs::create_directories(where, ec); // R7 allowed: the folder the person picked for new projects
             if (projects::makeIn(s.repo, where, slug, s.newName, s.newKit, &error)) {
                 gui::closeCurrentPopup();
@@ -951,4 +951,4 @@ bool EditorModule::startScreen() {
     return true;
 }
 
-} // namespace kke
+} // namespace khy

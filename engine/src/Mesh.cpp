@@ -1,6 +1,6 @@
-#include "kke/Mesh.h"
+#include "khy/Mesh.h"
 
-namespace kke {
+namespace khy {
 
 rhi::VertexBinding Vertex::bindingDescription() { return { 0, sizeof(Vertex), false }; }
 
@@ -93,4 +93,4 @@ Mesh Mesh::createCube(rhi::Device& device) {
     return Mesh(device, vertices, indices);
 }
 
-} // namespace kke
+} // namespace khy

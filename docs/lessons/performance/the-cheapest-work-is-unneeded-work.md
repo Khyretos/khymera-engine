@@ -23,14 +23,14 @@ source: thread lesson file perf/pf2d/lesson.md
 
 **Why the voice can't change.** The same frames go through the same filters in the same order, and only one thread runs `cleanAndCode` at a time. The only new step is at the start of a pass after a quiet spell: the second of old sound in the rings is dropped, because it would only reach the other player as stale noise.
 
-**A/B in one build.** `KKE_VOICE_GATE=0 KKE_VOICE_THREAD=0` is the old way. Comparing inside one binary avoids the -mfma rounding trap from PF2b (see perf/pf2b/lesson.md).
+**A/B in one build.** `KHY_VOICE_GATE=0 KHY_VOICE_THREAD=0` is the old way. Comparing inside one binary avoids the -mfma rounding trap from PF2b (see perf/pf2b/lesson.md).
 
 **Try it (tested in the cloud):**
 ```bash
-benchmarks/voice_loopback.sh build/bin kke_demo 30        # PASS: host sent 1656 frames, client played 1253
-KKE_VOICE_GATE=0 KKE_VOICE_THREAD=0 benchmarks/voice_loopback.sh build/bin kke_demo 30   # the old way: PASS too
+benchmarks/voice_loopback.sh build/bin khy_demo 30        # PASS: host sent 1656 frames, client played 1253
+KHY_VOICE_GATE=0 KHY_VOICE_THREAD=0 benchmarks/voice_loopback.sh build/bin khy_demo 30   # the old way: PASS too
 ```
-Then compare `cleaned N` at the end of a tennis log: offline it says `cleaned 0`. With `KKE_VOICE_GATE=0` it says about 50 a second.
+Then compare `cleaned N` at the end of a tennis log: offline it says `cleaned 0`. With `KHY_VOICE_GATE=0` it says about 50 a second.
 
 **Sources.**
 - J.-M. Valin, "A Hybrid DSP/Deep Learning Approach to Real-Time Full-Band Speech Enhancement", MMSP 2018 (RNNoise; BSD; https://github.com/xiph/rnnoise). Used as before; nothing in it changed.

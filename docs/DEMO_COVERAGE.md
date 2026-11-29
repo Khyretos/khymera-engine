@@ -23,7 +23,7 @@ cell still needs its video and Kees's look.
 
 ## What the audit found (base 8b25333f, 2026-11-12)
 
-- **No demo is close.** The best is kke_demo (`showcase`) with 24 of 40
+- **No demo is close.** The best is khy_demo (`showcase`) with 24 of 40
   systems; `sandbox` has 17, `destruction_demo` 16. Just over half the demos
   (18) have 10 or fewer. The small tech demos (`imgui_demo` 1, `character_creator`
   4, `particles_demo` 5, `rmlui_demo` 5) show one thing in an empty room.
@@ -33,7 +33,7 @@ cell still needs its video and Kees's look.
 - **Music: 0 of 34.** The music director and `playMusic` are tested but
   no demo plays a track.
 - **Fog and ground mist: 0 of 34. Controller rumble: 0 of 34.** (Task 96
-  brings weather, 3D clouds and mist to kke_demo; it is not in this base.)
+  brings weather, 3D clouds and mist to khy_demo; it is not in this base.)
 - **Sound: 28 of 34.** Six demos are silent: `character_creator`,
   `cloth_demo`, `crowd_demo`, `imgui_demo`, `jiggle_demo`, `water_demo`.
 - **Animated characters: 18 of 34**, and 4 more show a stand-in (boxes or
@@ -77,7 +77,7 @@ python3 tools/ci/check_demo_coverage.py --why tennis cloth   # the evidence for 
 
 What counts as "using" a system is the `SYSTEMS` table at the top of the
 script. Stand-ins, n/a reasons, the demos that run inside another demo
-(`first_lua_game` in kke_demo, `two_d_demo` in the starter game) and the
+(`first_lua_game` in khy_demo, `two_d_demo` in the starter game) and the
 folders that are not demos (`cookbook`, `command_kit`) are in
 `tools/ci/demo_coverage_notes.json`. Do not edit the tables by hand.
 
@@ -139,7 +139,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 
 | System | Demos that have it | What counts |
 |---|---|---|
-| Animated characters (`anim`) | 28 of 45 | characters that play real animation clips (kke::Animator, AnimPlayer, playAnimation, the BigCrowd module's baked clips) |
+| Animated characters (`anim`) | 28 of 45 | characters that play real animation clips (khy::Animator, AnimPlayer, playAnimation, the BigCrowd module's baked clips) |
 | Volumetric clouds (`clouds`) | 8 of 45 | the 3D clouds of the living sky (sky.cloudVolume above 0) |
 | Destruction (`destruction`) | 13 of 45 | things that break into pieces, dent, melt or get cut (Breakables, RigidBreakables, RigidFracture, FracturePattern, MeltVolume, FEMFX fracture, the Lua breakable table) |
 | Sound (`sound`) | 36 of 45 | the Audio module: physics impacts, the mood's background sound, 3D sound |
@@ -147,7 +147,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | Weather (`weather`) | 10 of 45 | rain, snow, storms, wet ground (ScriptWeather, the Lua weather table) |
 | Sky and mood (`sky`) | 42 of 45 | a mood: sky picture, sun, haze, colour look (Application::setMood, mood.set) |
 | Day and night (`clock`) | 6 of 45 | a clock that moves the sun and the stars (ScriptClock, the Lua clock table) |
-| Cloth (`cloth`) | 1 of 45 | cloth on soft bodies: capes, flags, clothes (kke::Cloth, Garment) |
+| Cloth (`cloth`) | 1 of 45 | cloth on soft bodies: capes, flags, clothes (khy::Cloth, Garment) |
 | Hair (`hair`) | 2 of 45 | strand hair (HairRenderer, HairStrands, HumanHair) |
 | Water (`water`) | 8 of 45 | an ocean, a lake, a fluid or floating things (Ocean, FluidSurface, MpmWater, ParticleFluid, Buoyancy, the Lua water table) |
 | Particle effects (`particles`) | 18 of 45 | fire, smoke, sparks, dust, explosions (ParticleEffects, ParticleLibrary, the Lua fx table) |
@@ -157,15 +157,15 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | Crowds (`crowd`) | 2 of 45 | hundreds of people at once (the BigCrowd module, LifeSim) |
 | Movement set (`movement`) | 16 of 45 | walk, run, vault, mantle and climb with matched clips (Locomotion, Mantle, Climber) |
 | IK and procedural animation (`ik`) | 22 of 45 | feet and hands that reach for the world, creatures that walk without clips (CharacterIk, ProceduralAnim) |
-| Ragdolls (`ragdoll`) | 7 of 45 | bodies that fall as physics (kke::Ragdoll) |
+| Ragdolls (`ragdoll`) | 7 of 45 | bodies that fall as physics (khy::Ragdoll) |
 | People and faces (`people`) | 4 of 45 | made people: the character creator, outfits, faces and morphs (CharacterCreator, PeopleLibrary, Outfit, FaceRig) |
-| Terrain (`terrain`) | 7 of 45 | hills, valleys and ground you can shape (kke::Terrain, the Lua terrain table) |
+| Terrain (`terrain`) | 7 of 45 | hills, valleys and ground you can shape (khy::Terrain, the Lua terrain table) |
 | Fog and ground mist (`fog`) | 7 of 45 | volumetric fog and the ground mist (setVolumetricFog, enableGroundMist, the Lua mist table) |
 | Wind on plants (`wind`) | 10 of 45 | trees, grass and cloth that sway in the wind (ModelModule::setSway, setWind, sway in a Lua scatter) |
 | Lamps (`lights`) | 12 of 45 | lamps placed by the game besides the sun (Lighting::lights past the first, manyLights, the Lua light table) |
 | Bounce light (`gi`) | 4 of 45 | light probes, screen GI or reflections set up by the game (setLightProbes, setScreenGi, setReflections, the Lua probes table) |
 | Decals and dents (`decals`) | 9 of 45 | marks left on the world: skid marks, scorch, bullet holes, dents (Decals, Dents) |
-| Vehicles (`vehicles`) | 3 of 45 | cars with tyres, engines and gears (kke::Vehicle) |
+| Vehicles (`vehicles`) | 3 of 45 | cars with tyres, engines and gears (khy::Vehicle) |
 | Combat (`combat`) | 5 of 45 | melee hits, hitboxes and projectiles (Combat, Hitboxes, Projectiles) |
 | Items in hand (`items`) | 19 of 45 | things a character holds or carries (Equipment, Inventory) |
 | Rooms, steps and engines (`acoustics`) | 19 of 45 | sound made by the place and the motion: room reverb, footsteps, synthesized hits and engines (RoomAcoustics, ReverbZones, Footsteps, ImpactSynth, EngineSound) |

@@ -1,10 +1,10 @@
-#include "kke/ScriptVM.h"
-#include "kke/GameNodes.h"
-#include "kke/Isolation.h"
-#include "kke/Text.h"
-#include "kke/DevTools.h"
-#include "kke/LuaAux.h"
-#include "kke/Random.h"
+#include "khy/ScriptVM.h"
+#include "khy/GameNodes.h"
+#include "khy/Isolation.h"
+#include "khy/Text.h"
+#include "khy/DevTools.h"
+#include "khy/LuaAux.h"
+#include "khy/Random.h"
 
 // Not <lua.hpp>: that wraps the headers in extern "C", and our Lua is
 // compiled as C++ (see CMakeLists.txt), so its symbols are C++ ones.
@@ -20,7 +20,7 @@
 #include <sstream>
 #include <tuple>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -274,7 +274,7 @@ void countHook(lua_State* L, lua_Debug*) {
         lua_yield(L, 0);
         return;
     }
-    kke::luaError(L, "script ran too long (an endless loop?) and was stopped after %llu instructions",
+    khy::luaError(L, "script ran too long (an endless loop?) and was stopped after %llu instructions",
                   static_cast<unsigned long long>(vm->limits().instructionsPerCall));
 }
 
@@ -358,7 +358,7 @@ ScriptVM::ScriptVM(const Limits& limits) : m_limits(limits) {
     if (!m_L) return;
     // Incremental is Lua's own default; the generational mode is for scripts that make many short-lived tables.
     bool generational = m_limits.generationalGc;
-    if (const char* gc = dev::env("KKE_LUA_GC"); gc && *gc) generational = std::strcmp(gc, "generational") == 0;
+    if (const char* gc = dev::env("KHY_LUA_GC"); gc && *gc) generational = std::strcmp(gc, "generational") == 0;
     if (generational) lua_gc(m_L, LUA_GCGEN);
 
     // The safe standard libraries only.
@@ -391,19 +391,19 @@ ScriptVM::ScriptVM(const Limits& limits) : m_limits(limits) {
     // never becomes a global.
     luaL_requiref(m_L, "debug", luaopen_debug, 0);
     lua_getfield(m_L, -1, "traceback");
-    lua_setfield(m_L, LUA_REGISTRYINDEX, "kke.traceback");
+    lua_setfield(m_L, LUA_REGISTRYINDEX, "khy.traceback");
     lua_pop(m_L, 1);
 
     lua_sethook(m_L, countHook, LUA_MASKCOUNT, 1000);
 
-    if (luaL_loadbufferx(m_L, kBootstrap, std::strlen(kBootstrap), "=kke_bootstrap", "t") != LUA_OK) {
+    if (luaL_loadbufferx(m_L, kBootstrap, std::strlen(kBootstrap), "=khy_bootstrap", "t") != LUA_OK) {
         reportError("engine", lua_tostring(m_L, -1));
         lua_pop(m_L, 1);
         return;
     }
     lua_pushcfunction(m_L, luaReport);
     lua_pushcfunction(m_L, luaBudgetReset);
-    lua_getfield(m_L, LUA_REGISTRYINDEX, "kke.traceback");
+    lua_getfield(m_L, LUA_REGISTRYINDEX, "khy.traceback");
     lua_pushcfunction(m_L, luaSetCurrent);
     lua_pushcfunction(m_L, luaGetCurrent);
     lua_pushboolean(m_L, m_limits.isolateScripts);
@@ -414,16 +414,16 @@ ScriptVM::ScriptVM(const Limits& limits) : m_limits(limits) {
     }
     // Stack: runHook, tick, unload, V, count, envFor, listing, runOf
     m_runOfRef = luaL_ref(m_L, LUA_REGISTRYINDEX);
-    lua_setfield(m_L, LUA_REGISTRYINDEX, "kke.listing");
+    lua_setfield(m_L, LUA_REGISTRYINDEX, "khy.listing");
     m_envRef = luaL_ref(m_L, LUA_REGISTRYINDEX);
-    lua_setfield(m_L, LUA_REGISTRYINDEX, "kke.hookCount");
-    lua_setfield(m_L, LUA_REGISTRYINDEX, "kke.Vec");
+    lua_setfield(m_L, LUA_REGISTRYINDEX, "khy.hookCount");
+    lua_setfield(m_L, LUA_REGISTRYINDEX, "khy.Vec");
     m_unloadRef = luaL_ref(m_L, LUA_REGISTRYINDEX);
     m_timersRef = luaL_ref(m_L, LUA_REGISTRYINDEX);
     m_runHookRef = luaL_ref(m_L, LUA_REGISTRYINDEX);
     // The helpers behind the game nodes (`node.*`), in the VM's own globals: scripts see them read-only.
     const char* prelude = gameNodePrelude();
-    if (luaL_loadbufferx(m_L, prelude, std::strlen(prelude), "=kke_nodes", "t") != LUA_OK || lua_pcall(m_L, 0, 0, 0) != LUA_OK) {
+    if (luaL_loadbufferx(m_L, prelude, std::strlen(prelude), "=khy_nodes", "t") != LUA_OK || lua_pcall(m_L, 0, 0, 0) != LUA_OK) {
         reportError("engine", lua_tostring(m_L, -1));
         lua_pop(m_L, 1);
     }
@@ -742,7 +742,7 @@ ScriptVM::Listing ScriptVM::listing() {
     resetBudget(); // a few instructions of its own: never the last script's leftover budget
     lua_State* L = m_L;
     const int top = lua_gettop(L);
-    lua_getfield(L, LUA_REGISTRYINDEX, "kke.listing");
+    lua_getfield(L, LUA_REGISTRYINDEX, "khy.listing");
     if (!lua_isfunction(L, -1) || lua_pcall(L, 0, 5, 0) != LUA_OK) {
         lua_settop(L, top);
         return out;
@@ -762,7 +762,7 @@ ScriptVM::Listing ScriptVM::listing() {
                     h.event = event;
                     lua_getfield(L, -1, "name");
                     if (lua_type(L, -1) == LUA_TSTRING) h.name = lua_tostring(L, -1);
-                    else if (lua_type(L, -1) == LUA_TNUMBER) h.name = kke::floatText(lua_tonumber(L, -1));
+                    else if (lua_type(L, -1) == LUA_TNUMBER) h.name = khy::floatText(lua_tonumber(L, -1));
                     else h.name = std::string("(") + luaL_typename(L, -1) + ")";
                     lua_pop(L, 1);
                     lua_getfield(L, -1, "source");
@@ -831,7 +831,7 @@ ScriptVM::Listing ScriptVM::listing() {
 
 size_t ScriptVM::hookCount(const std::string& event) const {
     if (!m_L) return 0;
-    lua_getfield(m_L, LUA_REGISTRYINDEX, "kke.hookCount");
+    lua_getfield(m_L, LUA_REGISTRYINDEX, "khy.hookCount");
     lua_pushstring(m_L, event.c_str());
     size_t n = 0;
     if (lua_pcall(m_L, 1, 1, 0) == LUA_OK) n = size_t(lua_tointeger(m_L, -1));
@@ -1095,7 +1095,7 @@ void ScriptVM::pushVec3(lua_State* L, const glm::vec3& v) {
     lua_setfield(L, -2, "y");
     lua_pushnumber(L, static_cast<lua_Number>(v.z));
     lua_setfield(L, -2, "z");
-    lua_getfield(L, LUA_REGISTRYINDEX, "kke.Vec");
+    lua_getfield(L, LUA_REGISTRYINDEX, "khy.Vec");
     lua_setmetatable(L, -2);
 }
 
@@ -1212,4 +1212,4 @@ std::string ScriptVM::fieldString(lua_State* L, int table, const char* key, cons
     return v;
 }
 
-} // namespace kke
+} // namespace khy

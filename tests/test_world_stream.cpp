@@ -1,5 +1,5 @@
-// World and level streaming (kke/WorldStream.h, ENG-F64 / ENG-F78).
-#include "kke/WorldStream.h"
+// World and level streaming (khy/WorldStream.h, ENG-F64 / ENG-F78).
+#include "khy/WorldStream.h"
 
 #include <gtest/gtest.h>
 
@@ -7,7 +7,7 @@
 #include <cmath>
 #include <set>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 

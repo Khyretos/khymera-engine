@@ -186,7 +186,7 @@
    "POLYGON_Town",
    "POLYGON_Nature"
   ],
-  "program": "kke_demo",
+  "program": "khy_demo",
   "web": ""
  },
  {
@@ -220,8 +220,8 @@
   "folder": "first_lua_game",
   "kind": "game",
   "title": "Break the Targets",
-  "summary": "A complete little game written only in Lua that runs inside kke_demo: eight targets, 45 seconds, a score, a HUD and a results screen.",
-  "intro": "A complete little game, written only in Lua, that runs inside kke_demo: eight breakable targets on posts, started and stopped at a stand in the world, 45 seconds, a score, a HUD and a results screen with a \"Play again\" button. No C++ and no rebuild.",
+  "summary": "A complete little game written only in Lua that runs inside khy_demo: eight targets, 45 seconds, a score, a HUD and a results screen.",
+  "intro": "A complete little game, written only in Lua, that runs inside khy_demo: eight breakable targets on posts, started and stopped at a stand in the world, 45 seconds, a score, a HUD and a results screen with a \"Play again\" button. No C++ and no rebuild.",
   "try": [
    "Go to the firing range (the map, M) and walk up to the green stand behind the bench's south end; press E when the prompt shows. Eight targets appear in two rows down the range, 8 to 14 m out, each on a post. The stand turns red: E there stops the round.",
    "Shoot them. Each broken target scores its points plus 5 for every whole second left, and adds 2 seconds to the clock.",
@@ -332,7 +332,7 @@
   "summary": "A one-on-one fist fight in a ring, best of three. Jab, uppercut, knee, block (parry it just in time) and dodge; watch your stamina. Against a sparring bot or a friend on the same screen.",
   "intro": "A one-on-one fist fight in a boxing ring under gym lights. You are the blue corner; the red corner is a sparring bot, or a second player on the same machine. It is best of three rounds. A round ends on a knockout, or after 90 seconds, when the healthier fighter takes it. You jab, throw a slow uppercut, knee through a guard, block (a block raised just in time is a parry) and dodge, and every one of those costs stamina.",
   "try": [
-   "**Rounds.** Each round opens with a 2 second intro (\"Round N\", then \"Fight!\" after 1.2 s). A knockout (health to zero) ends the round at once. At 90 s (`kRoundTime`) the fighter with more health takes it; a tie goes to blue (`h0 >= h1`). The first to two round wins takes the match. Between rounds the next one starts after 3.5 s, or after 1 s if player 1 presses `duel.again`. After the match, `duel.again` starts a new one; with `KKE_DUEL_BOTS=1` it restarts by itself after 4 s.",
+   "**Rounds.** Each round opens with a 2 second intro (\"Round N\", then \"Fight!\" after 1.2 s). A knockout (health to zero) ends the round at once. At 90 s (`kRoundTime`) the fighter with more health takes it; a tie goes to blue (`h0 >= h1`). The first to two round wins takes the match. Between rounds the next one starts after 3.5 s, or after 1 s if player 1 presses `duel.again`. After the match, `duel.again` starts a new one; with `KHY_DUEL_BOTS=1` it restarts by itself after 4 s.",
    "**Stamina.** Every attack and every dodge spends stamina up front; with too little, it does not start. Stamina comes back after a short pause, slower while blocking.",
    "**Blocking.** A block facing the punch takes a little chip damage and costs stamina. At zero stamina the guard breaks and the blocker is stunned for long. The knee has no chip damage but costs a blocker 45 stamina, so it is the guard breaker.",
    "**Parry.** A block raised within 0.15 s of the hit (`parryWindow`) parries it: no damage, and the attacker is stunned for 0.8 s.",
@@ -408,7 +408,7 @@
      "no controller binding yet"
     ],
     [
-     "Hitbox view (`duel.hitboxes`, off at the start; `KKE_DUEL_HITBOXES=1` starts it on); while it shows, F4 pauses and F5 steps one frame",
+     "Hitbox view (`duel.hitboxes`, off at the start; `KHY_DUEL_HITBOXES=1` starts it on); while it shows, F4 pauses and F5 steps one frame",
      "F3",
      "none",
      "none"
@@ -543,7 +543,7 @@
   "kind": "game",
   "title": "Khymera Sandbox",
   "summary": "A toy box over your own asset packs: browse every model it finds, place and stack pieces on a grid, move/rotate/duplicate/delete, save and load layouts, ragdoll characters, turn props into breakable physics objects and throw balls at them. Needs packs in assets/synty/ or a folder you pick (never committed).",
-  "intro": "The sandbox is a toy box over your own asset packs. It opens in **Play mode**: a row of big pictures along the bottom of the screen. Drag a person, a box or a sheep into the world, pick up the bat and bonk the person: they ragdoll with a wooden sound. Press **Look**, then the bat, and you see the node graph that makes the bat work. Change it and the bat changes while the game keeps running. Press **Build** (or F2) and the same world becomes a level editor: an asset browser with thumbnails, a move/rotate/scale gizmo, undo/redo, lights, breakable props, and save and load as a `kke.scene` that other games can load.",
+  "intro": "The sandbox is a toy box over your own asset packs. It opens in **Play mode**: a row of big pictures along the bottom of the screen. Drag a person, a box or a sheep into the world, pick up the bat and bonk the person: they ragdoll with a wooden sound. Press **Look**, then the bat, and you see the node graph that makes the bat work. Change it and the bat changes while the game keeps running. Press **Build** (or F2) and the same world becomes a level editor: an asset browser with thumbnails, a move/rotate/scale gizmo, undo/redo, lights, breakable props, and save and load as a `khy.scene` that other games can load.",
   "try": [
    "People turn to face the camera as you drag them out, and every person looks different (the Person block picks a random character from the ones on disk).",
    "Animals live their own lives on the AI core in Play mode: they wander, graze and may run from a bat swing, which is a noise they hear. In Build mode they stand still where they were put.",
@@ -1773,7 +1773,7 @@
   "kind": "demo",
   "title": "Khymera Crowds",
   "summary": "Thousands of POLYGON City people living in a small town (pavements, crossings with lights, benches, a busker, a hot dog stand, chats), and a plane of up to two million people the GPU moves itself, with or without collision. Both on an island with mountains, the open sea, weather and 3D clouds. A fly-over camera, a street-level walk, a drone over the crowd and a free camera; every cost on a slider; frame times against the 16.7 ms a 60 fps frame has.",
-  "intro": "Thousands of POLYGON City people living in a small town, and a plane of up to two million that the GPU moves itself, with or without collision. Built on `kke::BigCrowdModule` (docs/BIG_CROWDS.md).",
+  "intro": "Thousands of POLYGON City people living in a small town, and a plane of up to two million that the GPU moves itself, with or without collision. Built on `khy::BigCrowdModule` (docs/BIG_CROWDS.md).",
   "try": [],
   "controls": {
    "head": [
@@ -2405,7 +2405,7 @@
   "kind": "demo",
   "title": "Khymera Retarget Proof",
   "summary": "One clip each from UAL2, Mixamo and Mesh2Motion played on the Vitruvian body and the Synty mannequin, side by side, through retargetBySlots (the bones mapped by name, then by shape). Whatever packs are missing are left out and said so.",
-  "intro": "One clip each from UAL2, Mixamo and Mesh2Motion, played on the Vitruvian body and the Synty mannequin side by side, through `kke::retargetBySlots` (both rigs mapped to the humanoid slots by name, then by shape). Made so a screen recording shows the auto-mapper working on real clips.",
+  "intro": "One clip each from UAL2, Mixamo and Mesh2Motion, played on the Vitruvian body and the Synty mannequin side by side, through `khy::retargetBySlots` (both rigs mapped to the humanoid slots by name, then by shape). Made so a screen recording shows the auto-mapper working on real clips.",
   "try": [],
   "controls": null,
   "packs": [],
@@ -2561,7 +2561,7 @@
   "folder": "unity_import_demo",
   "kind": "demo",
   "title": "Khymera Unity Import Demo",
-  "summary": "Unity Asset Store packs as the engine reads them, in one world with four places: a pack's clip on its own skeleton beside our mannequin playing it retargeted, every model of a pack textured from the pack's own materials, the animal packs roaming a meadow, and the packs' particle systems rebuilt as our effects with how each one translated. Needs the packs unpacked in assets/unity-store/ (or KKE_UNITY_STORE_DIR).",
+  "summary": "Unity Asset Store packs as the engine reads them, in one world with four places: a pack's clip on its own skeleton beside our mannequin playing it retargeted, every model of a pack textured from the pack's own materials, the animal packs roaming a meadow, and the packs' particle systems rebuilt as our effects with how each one translated. Needs the packs unpacked in assets/unity-store/ (or KHY_UNITY_STORE_DIR).",
   "intro": "Unity Asset Store packs as the engine reads them, in one world with four places. Nothing here runs Unity code: models and clips come straight from the FBX files (ufbx), and what the packs' Unity import settings and materials say is read by our own tools into small JSON files beside them. What only Unity can run (C# scripts, its shaders, scenes, prefab logic) does not come over; where an idea is worth having, it is rebuilt in the engine instead (RayFire's ideas went to the destruction work, for one).",
   "try": [],
   "controls": {
@@ -2973,7 +2973,7 @@
   "kind": "demo",
   "title": "Procedural Animation",
   "summary": "A spider, a beetle, a dog and a person with no animation clips: every step is planned on the ground under them. Call them over, watch them look at you, and give them a shove.",
-  "intro": "Four creatures with no animation clips at all: a spider (8 legs), a beetle (6), a dog and a person. Each is a skeleton generated in code and moved every frame by the procedural animation blocks (docs/PROCEDURAL_ANIMATION.md): `kke::ProceduralGait` places the feet on the hills and the steps, `kke::LookAt` turns the heads toward the camera, FABRIK wags the dog's tail, and `kke::ActiveRagdoll` (Jolt joint motors) makes the dog and the person stagger when hit, fall when hit hard, and get up again. Creatures are drawn from their bones as capsules and ellipsoids, so no art packs are needed.",
+  "intro": "Four creatures with no animation clips at all: a spider (8 legs), a beetle (6), a dog and a person. Each is a skeleton generated in code and moved every frame by the procedural animation blocks (docs/PROCEDURAL_ANIMATION.md): `khy::ProceduralGait` places the feet on the hills and the steps, `khy::LookAt` turns the heads toward the camera, FABRIK wags the dog's tail, and `khy::ActiveRagdoll` (Jolt joint motors) makes the dog and the person stagger when hit, fall when hit hard, and get up again. Creatures are drawn from their bones as capsules and ellipsoids, so no art packs are needed.",
   "try": [],
   "controls": {
    "head": [

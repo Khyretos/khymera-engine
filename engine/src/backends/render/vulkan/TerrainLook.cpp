@@ -2,13 +2,13 @@
 #include "../../../TerrainLook.h"
 #include "VirtualTexture.h"
 
-#include "kke/Application.h"
-#include "kke/GlFrame.h"
-#include "kke/Log.h"
-#include "kke/Module.h"
-#include "kke/Pipeline.h"
-#include "kke/SphereImpostors.h"
-#include "kke/Texture.h"
+#include "khy/Application.h"
+#include "khy/GlFrame.h"
+#include "khy/Log.h"
+#include "khy/Module.h"
+#include "khy/Pipeline.h"
+#include "khy/SphereImpostors.h"
+#include "khy/Texture.h"
 
 #include <glm/glm.hpp>
 
@@ -20,7 +20,7 @@
 #include <cstring>
 #include <memory>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -235,9 +235,9 @@ bool TerrainLook::drawsVirtual() const { return m_vt && m_vt->ready() && m_vtSet
 
 void TerrainLook::syncVirtual(const Terrain& t, bool layersChanged, const Terrain::Rect& controlTouched, bool controlAll) {
     const VirtualTextureQuality& q = m_app.virtualTextureQuality();
-    // KKE_VIRTUAL_TEXTURE=1 turns it on whatever the game says (to compare a game both ways).
+    // KHY_VIRTUAL_TEXTURE=1 turns it on whatever the game says (to compare a game both ways).
     static const bool forced = [] {
-        const char* env = std::getenv("KKE_VIRTUAL_TEXTURE");
+        const char* env = std::getenv("KHY_VIRTUAL_TEXTURE");
         return env && std::strcmp(env, "1") == 0;
     }();
     const bool want = (virtualTexture || forced) && q.enabled && m_vtPipeline && ready();
@@ -354,7 +354,7 @@ void TerrainLook::rebuildVirtualSets() {
     m_bakeSet = bakeGroup;
 }
 
-// Inside the atlas's pass (kke::VirtualTexture::frame): one instance per page.
+// Inside the atlas's pass (khy::VirtualTexture::frame): one instance per page.
 void TerrainLook::bakePages(rhi::CommandList& list, std::span<const vt::BakeJob> jobs) {
     if (!m_bakeSet || !m_bakePipeline || jobs.empty()) return;
     const uint32_t f = m_app.renderer().currentFrameIndex() % uint32_t(Renderer::kMaxFramesInFlight);
@@ -415,4 +415,4 @@ void TerrainLook::draw(const RenderContext& ctx, DynamicMeshRenderer& mesh, cons
     mesh.drawWith(ctx, *m_pipeline, m_set, &pc, sizeof(pc), rhi::kFragment);
 }
 
-} // namespace kke
+} // namespace khy

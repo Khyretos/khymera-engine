@@ -1,8 +1,8 @@
-#include "kke/BackgroundJobs.h"
+#include "khy/BackgroundJobs.h"
 
 #include <algorithm>
 
-namespace kke {
+namespace khy {
 
 void BackgroundJobs::Ticket::wait() {
     std::unique_lock<std::mutex> lock(m_mutex);
@@ -74,4 +74,4 @@ void BackgroundJobs::loop() {
     }
 }
 
-} // namespace kke
+} // namespace khy

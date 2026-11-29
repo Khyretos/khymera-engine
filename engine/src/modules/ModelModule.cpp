@@ -1,33 +1,33 @@
-#include "kke/modules/ModelModule.h"
+#include "khy/modules/ModelModule.h"
 #include "ModelModuleParts.h"
-#include "kke/FootFloor.h"
-#include "kke/TextureStreaming.h"
-#include "kke/Parse.h"
-#include "kke/AnimCompress.h"
-#include "kke/AnimEdits.h"
-#include "kke/AnimPlayer.h"
-#include "kke/Platform.h"
+#include "khy/FootFloor.h"
+#include "khy/TextureStreaming.h"
+#include "khy/Parse.h"
+#include "khy/AnimCompress.h"
+#include "khy/AnimEdits.h"
+#include "khy/AnimPlayer.h"
+#include "khy/Platform.h"
 
-#include "kke/DevTools.h"
-#include "kke/EditorWatch.h"
-#include "kke/Impostor.h"
-#include "kke/LiveWatch.h"
-#include "kke/LodChain.h"
-#include "kke/ModelCache.h"
-#include "kke/EngineSettings.h"
-#include "kke/Morph.h"
-#include "kke/modules/SettingsModule.h"
-#include "kke/DrawOrder.h"
+#include "khy/DevTools.h"
+#include "khy/EditorWatch.h"
+#include "khy/Impostor.h"
+#include "khy/LiveWatch.h"
+#include "khy/LodChain.h"
+#include "khy/ModelCache.h"
+#include "khy/EngineSettings.h"
+#include "khy/Morph.h"
+#include "khy/modules/SettingsModule.h"
+#include "khy/DrawOrder.h"
 
 #include "ShaderFile.h"
-#include "kke/Application.h"
-#include "kke/GpuSkin.h"
-#include "kke/InteriorColor.h"
-#include "kke/MeshLod.h"
-#include "kke/Occlusion.h"
-#include "kke/Log.h"
-#include "kke/Picking.h"
-#include "kke/Profiler.h"
+#include "khy/Application.h"
+#include "khy/GpuSkin.h"
+#include "khy/InteriorColor.h"
+#include "khy/MeshLod.h"
+#include "khy/Occlusion.h"
+#include "khy/Log.h"
+#include "khy/Picking.h"
+#include "khy/Profiler.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -53,7 +53,7 @@
 #include <iterator>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace {
 // The vertex colour slot carries the *overlay position*: where the vertex
@@ -148,10 +148,10 @@ ModelModule::~ModelModule() = default;
 
 void ModelModule::init(Application& app) {
     m_app = &app;
-    // Automatic levels of detail: the model-wide switch sizes (kke/LodChain.h) and the developer's off switch.
-    if (const char* lod = dev::env("KKE_LOD"); lod && std::string(lod) == "0") m_autoLod = false;
-    // KKE_LOD_FACETED=0: flat-shaded parts keep their full mesh again (task 194's levels), for comparisons (task 194b).
-    if (const char* faceted = dev::env("KKE_LOD_FACETED"); faceted && std::string(faceted) == "0") m_lodSettings.faceted = false;
+    // Automatic levels of detail: the model-wide switch sizes (khy/LodChain.h) and the developer's off switch.
+    if (const char* lod = dev::env("KHY_LOD"); lod && std::string(lod) == "0") m_autoLod = false;
+    // KHY_LOD_FACETED=0: flat-shaded parts keep their full mesh again (task 194's levels), for comparisons (task 194b).
+    if (const char* faceted = dev::env("KHY_LOD_FACETED"); faceted && std::string(faceted) == "0") m_lodSettings.faceted = false;
     if (auto* settings = app.getModule<SettingsModule>()) onSettingsChanged(settings->settings()); // it may have applied before this module existed
     {
         float last = 1.0f;
@@ -186,12 +186,12 @@ void ModelModule::init(Application& app) {
         const int extra = std::min(app.resourceBudget().workerThreads, hw) - 1;
         if (extra > 0) m_skinWorkers = std::make_unique<SkinWorkers>(std::min(extra, 15));
     }
-    if (const char* minTexels = std::getenv("KKE_SHADOW_MIN_TEXELS")) // PF6, A/B runs: 0 = every caster in every cascade
+    if (const char* minTexels = std::getenv("KHY_SHADOW_MIN_TEXELS")) // PF6, A/B runs: 0 = every caster in every cascade
         m_shadowMinTexels = std::max(0.0f, static_cast<float>(std::atof(minTexels)));
     {
         // ENG-G08: skinning on the GPU (engine/shaders/skin.comp) unless
-        // KKE_CPU_SKINNING=1 (the CPU path, for comparisons).
-        const char* cpuSkinning = std::getenv("KKE_CPU_SKINNING");
+        // KHY_CPU_SKINNING=1 (the CPU path, for comparisons).
+        const char* cpuSkinning = std::getenv("KHY_CPU_SKINNING");
         // On only once the pipeline exists: other modules still load models
         // through a module whose init() threw, and must get the CPU path.
         const bool gpuSkinning = !gl && !(cpuSkinning && std::string(cpuSkinning) == "1");
@@ -229,7 +229,7 @@ void ModelModule::init(Application& app) {
     shadowConfig.pushConstantRange = { rhi::kVertex, 0, sizeof(ShadowPushConstants) };
     m_shadowPipeline = std::make_unique<Pipeline>(app.gpu(), app.shadowPass(), "shaders/shadow.vert.spv", "shaders/shadow.frag.spv", shadowConfig);
 
-    // Instanced variants (docs/OPTIMIZATION.md #25): kke::Vertex at binding 0,
+    // Instanced variants (docs/OPTIMIZATION.md #25): khy::Vertex at binding 0,
     // InstanceGpu (model matrix, tint, fade range) per instance at binding 1; GPU culling writes the same records.
     {
         auto binding0 = Vertex::bindingDescription();
@@ -251,8 +251,8 @@ void ModelModule::init(Application& app) {
                                                          modelFrag, inst);
         // Task 148c: the depth prepass and the shaded pass after it (depth already laid: no writes). Optional, as
         // the cut-out casters below: a game whose shader list predates them draws without a prepass.
-        if (const char* v = dev::env("KKE_DEPTH_PREPASS"); v && *v) m_depthPrepass = std::string(v) != "0";
-        if (const char* v = dev::env("KKE_POINT_SHADOW_CULL"); v && *v) m_pointCull = std::string(v) != "0";
+        if (const char* v = dev::env("KHY_DEPTH_PREPASS"); v && *v) m_depthPrepass = std::string(v) != "0";
+        if (const char* v = dev::env("KHY_POINT_SHADOW_CULL"); v && *v) m_pointCull = std::string(v) != "0";
         // Not on the GL tier: depth_prepass.frag narrows the sample mask, which GL 3.3 has no way to do, so there the
         // copies are shaded without a prepass.
         if (!gl) try {
@@ -307,15 +307,15 @@ void ModelModule::init(Application& app) {
         }
     }
     // GPU culling (docs/OPTIMIZATION.md #58): needs indirect draws that start
-    // at any instance. KKE_GPU_CULLING=0 off, =1 on, unset: from
+    // at any instance. KHY_GPU_CULLING=0 off, =1 on, unset: from
     // kGpuCullingFrom rigid copies.
-    if (const char* v = dev::env("KKE_GPU_CULLING"); v && *v) m_gpuCullMode = std::string(v) == "0" ? 0 : 1;
-    // PF7: KKE_GPU_OCCLUSION=1: the first view's GPU-culled copies hidden behind what it saw last frame are skipped.
-    if (const char* v = dev::env("KKE_GPU_OCCLUSION"); v && *v) m_gpuOcclusion = std::string(v) != "0";
-    // KKE_GPU_DRAW_SKIP=0: record every GPU-culled draw, even of groups a pass cannot see (to compare).
-    if (const char* v = dev::env("KKE_GPU_DRAW_SKIP"); v && *v) m_gpuDrawSkip = std::string(v) != "0";
-    // KKE_GPU_ARENA=0: each GPU-culled mesh bound for its own draw, one indirect command per call (to compare).
-    if (const char* v = dev::env("KKE_GPU_ARENA"); v && *v) m_arenaOn = std::string(v) != "0";
+    if (const char* v = dev::env("KHY_GPU_CULLING"); v && *v) m_gpuCullMode = std::string(v) == "0" ? 0 : 1;
+    // PF7: KHY_GPU_OCCLUSION=1: the first view's GPU-culled copies hidden behind what it saw last frame are skipped.
+    if (const char* v = dev::env("KHY_GPU_OCCLUSION"); v && *v) m_gpuOcclusion = std::string(v) != "0";
+    // KHY_GPU_DRAW_SKIP=0: record every GPU-culled draw, even of groups a pass cannot see (to compare).
+    if (const char* v = dev::env("KHY_GPU_DRAW_SKIP"); v && *v) m_gpuDrawSkip = std::string(v) != "0";
+    // KHY_GPU_ARENA=0: each GPU-culled mesh bound for its own draw, one indirect command per call (to compare).
+    if (const char* v = dev::env("KHY_GPU_ARENA"); v && *v) m_arenaOn = std::string(v) != "0";
     if (gl) m_arenaOn = false; // the shared buffers are Vulkan buffers, and the GL tier has no Vulkan device to ask
     m_multiDraw = m_arenaOn && app.gpu().multiDrawIndirect();
     if (!gl && m_gpuCullMode != 0) startGpuCuller(app);
@@ -1423,10 +1423,10 @@ void ModelModule::update(const UpdateContext& ctx) {
         for (auto& [id, inst] : m_instances)
             if (inst.player) inst.player->refreshClipLengths();
     }
-    // GPU culling's copies fade on the GPU by the same step (kke::advanceLodFade's dt / seconds, made here once).
+    // GPU culling's copies fade on the GPU by the same step (khy::advanceLodFade's dt / seconds, made here once).
     m_gpuFadeStep = m_lodFade > 0.0f ? std::max(ctx.dt, 0.0f) / m_lodFade : 1.0f;
     advanceClips(ctx);
-    // Task 194b: a busy scene draws full detail less far (graphics.lodBusyCopies, kke::busySceneLodBias).
+    // Task 194b: a busy scene draws full detail less far (graphics.lodBusyCopies, khy::busySceneLodBias).
     m_lodBiasNow = busySceneLodBias(m_lodBias, m_instances.size(), m_lodBusyCopies);
     // Levels of detail are made the first time an instance of a model is small enough to want one, here, between
     // frames (the upload waits for the GPU): a hitch of a few milliseconds once per big model.
@@ -1575,7 +1575,7 @@ std::shared_ptr<AnimationSet> ModelModule::animationSet(ModelId model) {
     if (!lm.animSet) {
         lm.animSet = std::make_shared<AnimationSet>(lm.data);
         lm.animSet->compress(AnimCompressionOptions{}); // within 0.5 mm and 0.05 degrees, about 9x smaller (docs/ANIMATION_COMPRESSION.md)
-        if (watch::animEdits()) applyAnimEdits(*lm.animSet, lm.data, *watch::animEdits()); // the project's clip edits (kke/AnimEdits.h)
+        if (watch::animEdits()) applyAnimEdits(*lm.animSet, lm.data, *watch::animEdits()); // the project's clip edits (khy/AnimEdits.h)
     }
     return lm.animSet;
 }
@@ -1680,7 +1680,7 @@ void ModelModule::advanceClips(const UpdateContext& ctx) {
                          inst.clipLoop, inst.clipStarted, m_passedEvents);
             for (const AnimEvent* e : m_passedEvents) m_clipEvents.push_back({id, inst.clip, e->name});
         }
-        // The events placed on the clip in the editor (kke/AnimEdits.h ClipEventMark), by the clip's name.
+        // The events placed on the clip in the editor (khy/AnimEdits.h ClipEventMark), by the clip's name.
         if (const std::shared_ptr<const AnimEdits>& edits = watch::animEdits(); edits)
             if (const ClipEdit* e = edits->clip(anim.name); e && !e->events.empty()) {
                 const float rate = anim.sampleRate > 0.0f ? anim.sampleRate : 30.0f;
@@ -2023,12 +2023,12 @@ void ModelModule::computeEveryFrame(const ComputeContext& ctx) {
     rhi::CommandList& list = *ctx.list;
     placeAttached(); // after every update (clips, modifiers, ragdolls), before the levels, culling and skinning
     if (const Application::FrameViews& fv = m_app->frameViews(); m_showMeshes && fv.count > 0) {
-        KKE_PROFILE_SCOPE("Models: levels of detail");
+        KHY_PROFILE_SCOPE("Models: levels of detail");
         updateLods(fv.eye[0], fv.proj[0], true);
     }
     if constexpr (dev::kEnabled) lodDumpCheck(); // before recordGpuCulling: a requested copy is recorded there
     {
-        KKE_PROFILE_SCOPE("Models: GPU culling");
+        KHY_PROFILE_SCOPE("Models: GPU culling");
         recordGpuCulling(list);
     }
     if (!m_gpuSkinning || !m_showMeshes) return;
@@ -2106,19 +2106,19 @@ void ModelModule::drawStatic(rhi::CommandList& list, const GpuMesh& gm, int lod,
 }
 
 void ModelModule::onSettingsChanged(const EngineSettings& settings) {
-    // KKE_LOD=0 (a developer's off switch, init) wins over the setting being on.
-    const char* env = dev::env("KKE_LOD");
+    // KHY_LOD=0 (a developer's off switch, init) wins over the setting being on.
+    const char* env = dev::env("KHY_LOD");
     m_autoLod = settings.graphics.autoLod && !(env && std::string(env) == "0");
     m_lodBias = settings.graphics.lodBias;
     m_lodBusyCopies = settings.graphics.lodBusyCopies;
-    // KKE_LOD_BUSY=<copies> (0: off) wins over graphics.lodBusyCopies, for comparisons (task 194b).
-    if (const char* busy = dev::env("KKE_LOD_BUSY")) m_lodBusyCopies = std::max(0, kke::toInt(busy));
+    // KHY_LOD_BUSY=<copies> (0: off) wins over graphics.lodBusyCopies, for comparisons (task 194b).
+    if (const char* busy = dev::env("KHY_LOD_BUSY")) m_lodBusyCopies = std::max(0, khy::toInt(busy));
     m_lodBiasNow = busySceneLodBias(m_lodBias, m_instances.size(), m_lodBusyCopies);
     m_gpuLayoutDirty = true; // levels on or off
-    // KKE_LOD_FADE=<seconds> (0: switch at once) wins over graphics.lodFade, for comparisons.
-    const char* fade = dev::env("KKE_LOD_FADE");
-    m_lodFade = fade ? std::clamp(static_cast<float>(kke::toDouble(fade)), 0.0f, 1.0f) : settings.graphics.lodFade;
-    const char* impostors = dev::env("KKE_IMPOSTORS");
+    // KHY_LOD_FADE=<seconds> (0: switch at once) wins over graphics.lodFade, for comparisons.
+    const char* fade = dev::env("KHY_LOD_FADE");
+    m_lodFade = fade ? std::clamp(static_cast<float>(khy::toDouble(fade)), 0.0f, 1.0f) : settings.graphics.lodFade;
+    const char* impostors = dev::env("KHY_IMPOSTORS");
     m_impostors = settings.graphics.impostors && !(impostors && std::string(impostors) == "0");
 }
 
@@ -2250,7 +2250,7 @@ ModelModule::ModelLods ModelModule::modelLods(ModelId model) const {
             out.levels[i] += slot >= 0 ? gm.lods[static_cast<size_t>(slot)].count / 3 : full;
         }
     }
-    // A level starts where radius * bias / (distance * tan) falls below its switch size (kke::selectLod).
+    // A level starts where radius * bias / (distance * tan) falls below its switch size (khy::selectLod).
     const float radius = 0.5f * glm::length(lm.data.boundsMax - lm.data.boundsMin);
     const float tanHalf = m_lodTanHalf > 0.0f ? m_lodTanHalf : std::tan(glm::radians(30.0f));
     for (float below : switches) out.fromMetres.push_back(radius * std::max(m_lodBiasNow, 1e-3f) / (tanHalf * std::max(below, 1e-6f)));
@@ -2295,7 +2295,7 @@ void ModelModule::findImpostorFor(LoadedModel& lm) {
         for (size_t i = 0; i < used.size(); ++i)
             if (used[i] && !lm.data.materials[i].albedoTexture.empty()) ++textured;
         if (files.texturedMaterials < textured) {
-            log::get(name())->warn("'{}': its impostor card was baked with {} of its {} pictures: not used (bake it again: kke bake, "
+            log::get(name())->warn("'{}': its impostor card was baked with {} of its {} pictures: not used (bake it again: khy bake, "
                                    "which finds a pack's textures as the game does)",
                                    lm.data.sourcePath, files.texturedMaterials, textured);
             return;
@@ -2378,10 +2378,10 @@ void ModelModule::updateLods(const glm::vec3& eye, const glm::mat4& proj, bool f
         m_lodTanHalf = tanHalf;
         m_lodEyeKnown = true;
     }
-    // The exact form of selectLod (kke/LodChain.h), the one gpu_cull.comp uses: same levels either way.
+    // The exact form of selectLod (khy/LodChain.h), the one gpu_cull.comp uses: same levels either way.
     const LodLimits limits = lodLimits(m_lodSwitch, tanHalf, m_lodBiasNow);
     std::unordered_map<uint32_t, LodLimits> impostorLimits; // per model with impostors: its own switch sizes
-    // Group by group (kke/DrawGroups.h): a model without levels is skipped
+    // Group by group (khy/DrawGroups.h): a model without levels is skipped
     // whole, its instances never touched (their level is always 0).
     for (const auto& group : m_drawGroups.groups()) {
         const LoadedModel& lm = *m_models.at(static_cast<uint32_t>(group.key.model));
@@ -2447,7 +2447,7 @@ void ModelModule::updateLods(const glm::vec3& eye, const glm::mat4& proj, bool f
 
 std::vector<std::string> ModelModule::morphNames(InstanceId id) const {
     const auto it = m_instances.find(id);
-    return it == m_instances.end() ? std::vector<std::string>{} : kke::morphNames(m_models.at(it->second.model)->data);
+    return it == m_instances.end() ? std::vector<std::string>{} : khy::morphNames(m_models.at(it->second.model)->data);
 }
 
 void ModelModule::setMorphWeights(InstanceId id, const std::map<std::string, float>& byName) {
@@ -2480,7 +2480,7 @@ FaceRig& ModelModule::face(InstanceId id) {
     if (!inst.face) {
         addRigged(id, inst); // its face eases every frame
         inst.face = std::make_unique<FaceRig>();
-        inst.face->bind(kke::morphNames(m_models.at(inst.model)->data));
+        inst.face->bind(khy::morphNames(m_models.at(inst.model)->data));
         reassignPose(id, inst);
     }
     return *inst.face;
@@ -2922,7 +2922,7 @@ void ModelModule::renderShadowPass(const ShadowRenderContext& ctx) {
         }
     }
     // Group by group, the stored bounds first: what the light can't see is
-    // never touched (kke/DrawGroups.h).
+    // never touched (khy/DrawGroups.h).
     if (!m_showMeshes) return;
     auto drawSingle = [&](Instance& inst) {
         if (!inst.visible) return;
@@ -3193,7 +3193,7 @@ void ModelModule::renderView(const RenderContext& ctx) {
         std::vector<glm::vec3> singlePos;
         for (const auto& group : m_drawGroups.groups())
         for (size_t gi = 0; gi < group.members.size(); ++gi) {
-            // The stored bounds first: what the view can't see is never touched (kke/DrawGroups.h).
+            // The stored bounds first: what the view can't see is never touched (khy/DrawGroups.h).
             if (!(group.flags[gi] & kDrawShown)) continue;
             if (gpu && (group.flags[gi] & kDrawGpu)) continue; // drawn from the GPU's list above
             if (!drawCandidate(frustum, group.lo[gi], group.hi[gi], group.flags[gi])) { ++m_culled; continue; }
@@ -3213,7 +3213,7 @@ void ModelModule::renderView(const RenderContext& ctx) {
             singlePos.push_back(glm::vec3(inst.transform[3]));
         }
         // outline > 0: the outline pass (model_outline.vert reads its width from material.z).
-        // lod: the level to draw; keep: the cross-fade's pixels (kke::lodFadeKeep).
+        // lod: the level to draw; keep: the cross-fade's pixels (khy::lodFadeKeep).
         auto drawParts = [&](Instance& inst, Pipeline& pipe, float outline, int lod, glm::vec2 keep) {
             skinInstance(inst, ctx.frameIndex);
             uploadDeformed(inst, ctx.frameIndex);
@@ -3364,7 +3364,7 @@ const rhi::Buffer* ModelModule::simplifiedIndices(ModelId id, uint32_t meshIndex
         for (size_t i = 0; i < lm.data.meshes.size(); ++i) {
             const ModelMesh& m = lm.data.meshes[i];
             if (!m.skinned || m.indices.size() < 3) continue;
-            const std::vector<uint32_t> idx = simplifyIndices(m, kKkeTriangleShare);
+            const std::vector<uint32_t> idx = simplifyIndices(m, kKhyTriangleShare);
             parts[i].count = static_cast<uint32_t>(idx.size());
             parts[i].cpu = idx; // software rays build their tree from it
             parts[i].buffer = m_app->gpu().createBuffer({ idx.size() * sizeof(uint32_t), rhi::kStorageBuffer | rhi::kRayInput, rhi::Memory::Device }, idx.data());
@@ -3377,4 +3377,4 @@ const rhi::Buffer* ModelModule::simplifiedIndices(ModelId id, uint32_t meshIndex
 
 
 
-} // namespace kke
+} // namespace khy

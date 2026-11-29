@@ -5,7 +5,7 @@
 
 VMA deprecated VMA_MEMORY_USAGE_GPU_ONLY, CPU_ONLY, CPU_TO_GPU, GPU_TO_CPU and CPU_COPY in favour of
 VMA_MEMORY_USAGE_AUTO (and AUTO_PREFER_DEVICE / AUTO_PREFER_HOST) plus a host-access flag. Buffers
-go through kke::BufferMemory (Device, Staging, Upload, Readback); images and other direct
+go through khy::BufferMemory (Device, Staging, Upload, Readback); images and other direct
 allocations use VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE. This fails if an old value is written in
 C or C++ source under engine/, demos/, games/, tools/ or tests/.
 """
@@ -17,7 +17,7 @@ import sys
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OLD = re.compile(r"VMA_MEMORY_USAGE_(GPU_ONLY|CPU_ONLY|CPU_TO_GPU|GPU_TO_CPU|CPU_COPY)\b")
 EXT = {".cpp", ".h", ".hpp", ".cc", ".mm"}
-TOPS = ["engine", "demos", "games", "tools", "tests", "kke"]
+TOPS = ["engine", "demos", "games", "tools", "tests", "khy"]
 SKIP = ("/third_party/", "/build", "/_deps/")
 
 

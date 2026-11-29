@@ -9,14 +9,14 @@
 // the queues and the wins it sends (Board).
 
 #include "TennisModule.h"
-#include "kke/Parse.h"
+#include "khy/Parse.h"
 
-#include "kke/DevTools.h"
-#include "kke/Log.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/LobbyModule.h"
-#include "kke/modules/NetModule.h"
-#include "kke/modules/RigidBodyModule.h"
+#include "khy/DevTools.h"
+#include "khy/Log.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/LobbyModule.h"
+#include "khy/modules/NetModule.h"
+#include "khy/modules/RigidBodyModule.h"
 
 #include <algorithm>
 #include <cctype>
@@ -33,11 +33,11 @@ constexpr float kCpusEvery = 0.1f;    // s between the host's CPU player moves
 constexpr float kBoardEvery = 0.5f;   // s between the sport center's boards
 } // namespace
 
-bool TennisModule::netClient() const { return m_net && m_net->role() == kke::NetModule::Role::Client; }
-bool TennisModule::netHost() const { return m_net && m_net->role() == kke::NetModule::Role::Host; }
+bool TennisModule::netClient() const { return m_net && m_net->role() == khy::NetModule::Role::Client; }
+bool TennisModule::netHost() const { return m_net && m_net->role() == khy::NetModule::Role::Host; }
 
 bool TennisModule::waitsOnline() const {
-    const char* how = kke::dev::env("KKE_NET");
+    const char* how = khy::dev::env("KHY_NET");
     return m_netWait > 0 || (how && std::strncmp(how, "join", 4) == 0);
 }
 
@@ -45,26 +45,26 @@ void TennisModule::setupNet() {
     if (!m_net) return;
     m_net->standIns = false;   // players never block each other (nor the ball)
     m_net->checkMoves = false; // the court is flat and open: the speed limits are enough
-    m_net->addEventListener([this](const kke::net::GameEventMsg& e) { onNetEvent(e); });
+    m_net->addEventListener([this](const khy::net::GameEventMsg& e) { onNetEvent(e); });
     m_net->onPlayer = [this](uint8_t id, bool joined) {
         if (!netHost()) return;
         if (joined && !m_lobby) m_newcomers.push_back(id);
         if (!m_lobby) return;
         std::string who = "Player " + std::to_string(id);
-        for (const kke::net::RemotePlayer& p : m_net->remotePlayers())
+        for (const khy::net::RemotePlayer& p : m_net->remotePlayers())
             if (p.id == id) who = p.name;
         if (joined) m_newcomers.push_back(id); // the sport center and its matches, next update
         if (joined) m_lobby->lobby().toast(who + (m_inMenu || m_inCenter ? " joined online" : " joined online: plays from the next match"), 5.0f);
     };
-    if (const char* wait = kke::dev::env("KKE_TENNIS_WAIT")) m_netWait = std::max(0, kke::toInt(wait));
+    if (const char* wait = khy::dev::env("KHY_TENNIS_WAIT")) m_netWait = std::max(0, khy::toInt(wait));
     if (!m_lobby) {
         syncNetPlayers();
         return;
     }
     // Player 1's rows, before Start: Online (Off / Join / Host), then the
     // games found on the LAN and on this PC, and Join.
-    kke::Lobby& l = m_lobby->lobby();
-    kke::Lobby::Option mode{ "net.mode", "Online", { "Off", "Join", "Host" }, kModeOff, true, {}, {} };
+    khy::Lobby& l = m_lobby->lobby();
+    khy::Lobby::Option mode{ "net.mode", "Online", { "Off", "Join", "Host" }, kModeOff, true, {}, {} };
     mode.onChange = [this](int value) {
         std::string error;
         m_wasOnline = false; // leaving on purpose: no "left the game" toast
@@ -75,7 +75,7 @@ void TennisModule::setupNet() {
             syncNetPlayers(); // our names before host() announces them
             if (!m_net->host(0, &error)) {
                 m_lobby->lobby().toast("Can't host: " + error, 5.0f);
-                if (kke::Lobby::Option* o = m_lobby->lobby().option("net.mode")) o->value = kModeOff;
+                if (khy::Lobby::Option* o = m_lobby->lobby().option("net.mode")) o->value = kModeOff;
             }
         } else {
             m_net->leave();
@@ -86,13 +86,13 @@ void TennisModule::setupNet() {
     };
     l.addOption(std::move(mode));
     l.addOption({ "net.game", "Game", { "Searching..." }, 0, false, {}, {} });
-    kke::Lobby::Option join{ "net.join", "Join", {}, 0, false, {}, {} };
+    khy::Lobby::Option join{ "net.join", "Join", {}, 0, false, {}, {} };
     join.onPress = [this]() {
-        const kke::Lobby::Option* game = m_lobby->lobby().option("net.game");
-        std::vector<kke::NetModule::LanGame> games = m_net->lanGames();
-        std::erase_if(games, [](const kke::NetModule::LanGame& g) { return !g.ours; });
+        const khy::Lobby::Option* game = m_lobby->lobby().option("net.game");
+        std::vector<khy::NetModule::LanGame> games = m_net->lanGames();
+        std::erase_if(games, [](const khy::NetModule::LanGame& g) { return !g.ours; });
         if (!game || game->value < 0 || game->value >= static_cast<int>(games.size())) return;
-        const kke::NetModule::LanGame& g = games[static_cast<size_t>(game->value)];
+        const khy::NetModule::LanGame& g = games[static_cast<size_t>(game->value)];
         syncNetPlayers();
         std::string error;
         if (!m_net->join(g.address, g.port, &error)) m_lobby->lobby().toast("Can't join: " + error, 5.0f);
@@ -106,11 +106,11 @@ void TennisModule::setupNet() {
         m_lobby->save();
         syncNetPlayers();
         std::string error;
-        if (!m_net->joinTyped(typed, kke::NetModule::kDefaultPort, &error)) m_lobby->lobby().toast("Can't join: " + error, 5.0f);
+        if (!m_net->joinTyped(typed, khy::NetModule::kDefaultPort, &error)) m_lobby->lobby().toast("Can't join: " + error, 5.0f);
         m_lastNetStatus.clear();
     });
-    if (kke::Lobby::Option* typed = l.option("net.address")) typed->visible = false;
-    syncNetPlayers(); // KKE_NET hosts or joins in the first frame, with these names and colours
+    if (khy::Lobby::Option* typed = l.option("net.address")) typed->visible = false;
+    syncNetPlayers(); // KHY_NET hosts or joins in the first frame, with these names and colours
 }
 
 // This screen's people as network players: the menu's seats (the first is
@@ -119,7 +119,7 @@ void TennisModule::setupNet() {
 std::vector<TennisModule::Entry> TennisModule::netEntries() const {
     std::vector<Entry> out = seatEntries();
     std::erase_if(out, [](const Entry& e) { return e.cpu; });
-    if (out.size() > static_cast<size_t>(kke::NetModule::kMaxLocalPlayers)) out.resize(static_cast<size_t>(kke::NetModule::kMaxLocalPlayers));
+    if (out.size() > static_cast<size_t>(khy::NetModule::kMaxLocalPlayers)) out.resize(static_cast<size_t>(khy::NetModule::kMaxLocalPlayers));
     if (m_net)
         for (size_t slot = 0; slot < out.size(); ++slot) {
             out[slot].netId = m_net->localPlayerId(static_cast<int>(slot));
@@ -147,7 +147,7 @@ void TennisModule::syncNetPlayers() {
         }
         ++slots;
     }
-    for (int s = std::max(1, slots); s < kke::NetModule::kMaxLocalPlayers; ++s) m_net->removeLocalPlayer(s);
+    for (int s = std::max(1, slots); s < khy::NetModule::kMaxLocalPlayers; ++s) m_net->removeLocalPlayer(s);
 }
 
 TennisModule::Match* TennisModule::matchByNet(uint32_t id) {
@@ -195,7 +195,7 @@ void TennisModule::sendSetup(Match& m) {
     if (m.netId == 0) m.netId = ++m_netMatch;
     const net::Setup s = setupOf(m);
     m_net->sendEvent(net::kEventSetup, net::encode(s));
-    kke::log::get(name())->info("online match {} on court {}: {} players, sent to everyone", s.match, m.court + 1, s.seats.size());
+    khy::log::get(name())->info("online match {} on court {}: {} players, sent to everyone", s.match, m.court + 1, s.seats.size());
 }
 
 // A client: the host's match. Our own people are this screen's seats (by
@@ -261,7 +261,7 @@ void TennisModule::applySetup(const net::Setup& s) {
         m->history.push_back(team ? 1 : 0);
     }
     walkersOn(*m);
-    kke::log::get(name())->info("online match {} on court {}: {} players, {} of them here", s.match, court + 1, s.seats.size(), mine);
+    khy::log::get(name())->info("online match {} on court {}: {} players, {} of them here", s.match, court + 1, s.seats.size(), mine);
 }
 
 // A client, when the host is in the sport center: our people walk in; the
@@ -279,7 +279,7 @@ void TennisModule::closeMatchByNet(uint32_t id, const std::string& why) {
     if (id == 0 || !m_inCenter) {
         if (m_matches.empty() && !m_inCenter) return;
         if (m_lobby && !why.empty()) m_lobby->lobby().toast(why, 5.0f);
-        kke::log::get(name())->info("online: the host ended it: {}", why.empty() ? "played out" : why);
+        khy::log::get(name())->info("online: the host ended it: {}", why.empty() ? "played out" : why);
         backToMenu();
         return;
     }
@@ -289,9 +289,9 @@ void TennisModule::closeMatchByNet(uint32_t id, const std::string& why) {
     closeMatch(matchIndex(*m));
 }
 
-void TennisModule::onNetEvent(const kke::net::GameEventMsg& e) {
+void TennisModule::onNetEvent(const khy::net::GameEventMsg& e) {
     const bool fromHost = e.fromPlayer == 0;
-    auto log = [this]() { return kke::log::get(name()); };
+    auto log = [this]() { return khy::log::get(name()); };
     switch (e.kind) {
     case net::kEventSetup: {
         if (!netClient() || !fromHost) return; // only the host sets up a match
@@ -457,7 +457,7 @@ std::string TennisModule::netStatus() const {
         if (!m_net->connected()) return "Joining: " + m_net->statusText();
         return "Online, " + m_net->statusText() + ": the host starts the match.";
     }
-    const kke::Lobby::Option* mode = m_lobby ? m_lobby->lobby().option("net.mode") : nullptr;
+    const khy::Lobby::Option* mode = m_lobby ? m_lobby->lobby().option("net.mode") : nullptr;
     if (mode && mode->value == kModeJoin) return m_net->statusText() == "offline" ? "Looking for games on this network and this PC..." : m_net->statusText();
     return "Two to four players, or you against the CPU. Another controller? Press {a} on it to join.";
 }
@@ -466,19 +466,19 @@ std::string TennisModule::netStatus() const {
 // where their machines say) or, while they play, their players instead.
 void TennisModule::syncRemoteWalkers() {
     if (!m_inCenter || !m_net) return;
-    const std::vector<kke::net::RemotePlayer>& remote = m_net->remotePlayers();
-    kke::RigidWorld& world = m_rigid->world();
+    const std::vector<khy::net::RemotePlayer>& remote = m_net->remotePlayers();
+    khy::RigidWorld& world = m_rigid->world();
     for (Walker& w : m_walkers) {
         if (!w.remote || w.gone) continue;
-        if (std::none_of(remote.begin(), remote.end(), [&w](const kke::net::RemotePlayer& r) { return r.id == w.netId; })) {
+        if (std::none_of(remote.begin(), remote.end(), [&w](const khy::net::RemotePlayer& r) { return r.id == w.netId; })) {
             w.gone = true;
-            if (m_net->role() == kke::NetModule::Role::Host) gateLeave(static_cast<int>(&w - m_walkers.data()));
+            if (m_net->role() == khy::NetModule::Role::Host) gateLeave(static_cast<int>(&w - m_walkers.data()));
             if (w.body) world.removeCharacter(w.body);
             w.body = 0;
             if (w.look) w.look->setVisible(false);
         }
     }
-    for (const kke::net::RemotePlayer& r : remote) {
+    for (const khy::net::RemotePlayer& r : remote) {
         const auto known = std::find_if(m_walkers.begin(), m_walkers.end(), [&r](const Walker& w) { return w.remote && !w.gone && w.netId == r.id; });
         if (known != m_walkers.end()) {
             // They picked another colour or clothes: everyone sees it.
@@ -492,20 +492,20 @@ void TennisModule::syncRemoteWalkers() {
             }
             continue;
         }
-        const glm::vec3 at = r.hasState ? net::fromState(r.state).feet : m_center.arrival(r.id * kke::NetModule::kMaxLocalPlayers);
+        const glm::vec3 at = r.hasState ? net::fromState(r.state).feet : m_center.arrival(r.id * khy::NetModule::kMaxLocalPlayers);
         const glm::vec3 tint = net::tintFromText(r.character, glm::vec3(0.8f));
-        const kke::Outfit outfit = outfitOfCharacter(r.character, tint);
+        const khy::Outfit outfit = outfitOfCharacter(r.character, tint);
         spawnWalker(r.name, tint, false, -1, at, &outfit, personOfCharacter(r.character));
         Walker& w = m_walkers.back();
         w.remote = true;
         w.netId = r.id;
         world.setCharacterKinematic(w.body, true);
-        kke::log::get(name())->info("sport center: {} is here from another screen", r.name);
+        khy::log::get(name())->info("sport center: {} is here from another screen", r.name);
         if (w.look) w.look->setVisible(true);
     }
     for (Walker& w : m_walkers) {
         if (!w.remote || w.gone || w.playing >= 0 || !w.body) continue;
-        const auto it = std::find_if(remote.begin(), remote.end(), [&w](const kke::net::RemotePlayer& r) { return r.id == w.netId; });
+        const auto it = std::find_if(remote.begin(), remote.end(), [&w](const khy::net::RemotePlayer& r) { return r.id == w.netId; });
         if (it == remote.end() || !it->hasState) continue;
         const net::Pose pose = net::fromState(it->state);
         world.moveCharacter(w.body, pose.feet);
@@ -541,10 +541,10 @@ void TennisModule::updateNet(float dt) {
     m_wasOnline = isOnline;
 
     if (m_lobby) {
-        kke::Lobby& l = m_lobby->lobby();
-        kke::Lobby::Option* mode = l.option("net.mode");
-        kke::Lobby::Option* game = l.option("net.game");
-        kke::Lobby::Option* join = l.option("net.join");
+        khy::Lobby& l = m_lobby->lobby();
+        khy::Lobby::Option* mode = l.option("net.mode");
+        khy::Lobby::Option* game = l.option("net.game");
+        khy::Lobby::Option* join = l.option("net.join");
         bool rows = false;
         if (mode && game && join) {
             const int want = netHost() ? kModeHost : netClient() ? kModeJoin : mode->value == kModeHost ? kModeOff : mode->value;
@@ -560,7 +560,7 @@ void TennisModule::updateNet(float dt) {
                     m_net->searchLan();
                     m_netSearchAt = m_netTime + kSearchEvery;
                 }
-                for (const kke::NetModule::LanGame& g : m_net->lanGames())
+                for (const khy::NetModule::LanGame& g : m_net->lanGames())
                     if (g.ours) found.push_back(g.hostName + " (" + g.players + ")");
                 if (found.empty()) found.push_back(m_net->searchingLan() ? "Searching..." : "None found yet");
             }
@@ -575,7 +575,7 @@ void TennisModule::updateNet(float dt) {
                 join->visible = any;
                 rows = true;
             }
-            if (kke::Lobby::Option* typed = l.option("net.address"); typed && typed->visible != looking) {
+            if (khy::Lobby::Option* typed = l.option("net.address"); typed && typed->visible != looking) {
                 typed->visible = looking;
                 rows = true;
             }
@@ -599,15 +599,15 @@ void TennisModule::updateNet(float dt) {
     if (netHost() && m_netWait > 0 && static_cast<int>(m_net->remotePlayers().size()) >= m_netWait) {
         // Tests and demos: start once enough others are in.
         m_netWait = 0;
-        kke::log::get(name())->info("online: {} players in, starting", m_net->remotePlayers().size());
+        khy::log::get(name())->info("online: {} players in, starting", m_net->remotePlayers().size());
         startFromMenu();
     }
     syncRemoteWalkers();
 
     // Everyone else's players, where their machines say they are (a
     // client's view of the host's CPU players comes in Cpus).
-    kke::RigidWorld& w = m_rigid->world();
-    const std::vector<kke::net::RemotePlayer>& remote = m_net->remotePlayers();
+    khy::RigidWorld& w = m_rigid->world();
+    const std::vector<khy::net::RemotePlayer>& remote = m_net->remotePlayers();
     for (size_t mi = m_matches.size(); mi-- > 0;) {
         Match& m = *m_matches[mi];
         bool ended = false;
@@ -617,11 +617,11 @@ void TennisModule::updateNet(float dt) {
             if (p.netCpu) {
                 if (!p.hasPose) continue;
             } else {
-                const auto it = std::find_if(remote.begin(), remote.end(), [&p](const kke::net::RemotePlayer& r) { return r.id == p.netId; });
+                const auto it = std::find_if(remote.begin(), remote.end(), [&p](const khy::net::RemotePlayer& r) { return r.id == p.netId; });
                 if (it == remote.end()) {
                     if (!netHost()) continue; // the host says when a match is off
                     const std::string why = p.name + " left the match";
-                    kke::log::get(name())->info("online: {}", why);
+                    khy::log::get(name())->info("online: {}", why);
                     if (m_lobby) m_lobby->lobby().toast(why, 5.0f);
                     if (m_inCenter) {
                         // The others win it (a forfeit); the court turns over.
@@ -718,11 +718,11 @@ void TennisModule::updateNet(float dt) {
 void TennisModule::sendNet() {
     if (!m_net || !m_net->connected()) return;
     auto slotOf = [this](int netId) {
-        for (int s = 0; s < kke::NetModule::kMaxLocalPlayers; ++s)
+        for (int s = 0; s < khy::NetModule::kMaxLocalPlayers; ++s)
             if (m_net->localPlayerId(s) == netId && (s == 0 || netId != 0)) return s;
         return -1;
     };
-    // People who were walking before this screen went online (KKE_NET
+    // People who were walking before this screen went online (KHY_NET
     // with no menu enters the sport center before hosting starts) get
     // their network ids now.
     for (Walker& wk : m_walkers) {
@@ -730,7 +730,7 @@ void TennisModule::sendNet() {
         const int id = m_net->localPlayerId(wk.localSlot);
         if (wk.localSlot == 0 || id != 0) wk.netId = id;
     }
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     for (const auto& mp : m_matches) {
         const Match& m = *mp;
         const CourtPlace& place = m_center.courts[static_cast<size_t>(m.court)];

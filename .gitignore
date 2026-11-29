@@ -18,11 +18,11 @@ assets/sprites/*
 !assets/sprites/README.md
 # The key cooked Synty art is encrypted with (docs/COOKED_ART.md), and art
 # cooked with it: both only ever go into a private package.
-.kke-art.key
-.kke-art.build
+.khy-art.key
+.khy-art.build
 cooked-art/
-# Their thumbnails are renders of the same packs (kke::ThumbnailModule keeps
-# them in the user's cache folder; this catches KKE_THUMBNAIL_CACHE=./thumbnails).
+# Their thumbnails are renders of the same packs (khy::ThumbnailModule keeps
+# them in the user's cache folder; this catches KHY_THUMBNAIL_CACHE=./thumbnails).
 thumbnails/
 
 # docker-compose cross builds (build-setup/docker/build.sh)
@@ -38,7 +38,7 @@ assets/animations/*.glb
 site/
 __pycache__/
 
-# kke_server data from build-setup/docker/server/docker-compose.yml
+# khy_server data from build-setup/docker/server/docker-compose.yml
 build-setup/docker/server/data/
 build-setup/docker/server/directory/
 build-setup/docker/server/valkey/
@@ -47,7 +47,7 @@ build-setup/docker/server/postgres/
 # ImGui window layout, written wherever a demo runs
 imgui.ini
 
-# Baked data (kke_bakedata, docs/BAKING_DATA.md): made from the text files, never committed
+# Baked data (khy_bakedata, docs/BAKING_DATA.md): made from the text files, never committed
 *.kkb
 
 # Coverage counters an instrumented binary writes where it runs (docs/COVERAGE.md).
@@ -80,10 +80,10 @@ demos/*/assets/**
 !demos/*/assets/IGNORE.txt
 !games/*/assets/MANIFEST.md
 !demos/*/assets/MANIFEST.md
-# ./kke refs NAME --link: links to the shared art a project loads (docs/AGENT_TOOLS.md)
+# ./khy refs NAME --link: links to the shared art a project loads (docs/AGENT_TOOLS.md)
 /games/*/references/
 /demos/*/references/
-# ./kke bake NAME: impostor cards drawn from the project's art (task 125); made again on each machine, never committed.
+# ./khy bake NAME: impostor cards drawn from the project's art (task 125); made again on each machine, never committed.
 /games/*/impostors/
 /demos/*/impostors/
 runs/

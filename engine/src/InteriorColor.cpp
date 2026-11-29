@@ -1,6 +1,6 @@
-// Credit: see kke/InteriorColor.h.
-#include "kke/InteriorColor.h"
-#include "kke/CookedFile.h"
+// Credit: see khy/InteriorColor.h.
+#include "khy/InteriorColor.h"
+#include "khy/CookedFile.h"
 
 #include <stb_image.h>
 
@@ -9,7 +9,7 @@
 #include <map>
 #include <mutex>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -193,7 +193,7 @@ InteriorFill interiorFillFromTexture(const std::string& path, const std::vector<
         auto it = cache.find(path);
         if (it == cache.end()) {
             int w = 0, h = 0, channels = 0;
-            std::vector<uint8_t> bytes; // through kke::cooked: cooked art too (docs/COOKED_ART.md)
+            std::vector<uint8_t> bytes; // through khy::cooked: cooked art too (docs/COOKED_ART.md)
             stbi_uc* pixels = path.empty() || !cooked::readAssetFile(path, bytes)
                                   ? nullptr
                                   : stbi_load_from_memory(bytes.data(), static_cast<int>(bytes.size()), &w, &h, &channels, 4);
@@ -210,4 +210,4 @@ InteriorFill interiorFillFromTexture(const std::string& path, const std::vector<
     return analyse(*img, uvs, weights);
 }
 
-} // namespace kke
+} // namespace khy

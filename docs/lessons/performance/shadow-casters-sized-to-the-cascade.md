@@ -10,7 +10,7 @@ tags: [shadows, cascades, hair, culling, sun shadows, frame time]
 what: Sun shadows cost 7.29 ms in biomes and 5.13 ms in cloth_hair; every caster went into all four cascades every frame.
 why: The far cascades cover the most ground at the fewest texels a metre, so most of what they draw is a speck or the same as last frame.
 how: "Casters under one texel of radius skip a cascade (hair under 8 texels across), and graphics.shadowCacheFrames keeps the far cascade for up to N frames."
-purpose: Size shadow work to what the cascade can show; KKE_SHADOW_MIN_TEXELS=0 and KKE_SHADOW_CACHE=1 give the old picture for A/B.
+purpose: Size shadow work to what the cascade can show; KHY_SHADOW_MIN_TEXELS=0 and KHY_SHADOW_CACHE=1 give the old picture for A/B.
 source: job sheets TEST-PF8-shadow-cache, TEST-PF6-shadow-casters
 ---
 

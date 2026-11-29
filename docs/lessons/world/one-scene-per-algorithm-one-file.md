@@ -65,7 +65,7 @@ rebuild.
 - Saving a scene file while the game runs reloads it; the frame notices the
   new table and builds the current demo again (and a running test tour
   restarts, so don't edit scripts during a recorded run; run tours from a
-  copy with `KKE_SCRIPTS_DIR`).
+  copy with `KHY_SCRIPTS_DIR`).
 
 ## Proof
 

@@ -4,7 +4,7 @@
 -- walls there; without FEMFX that lane stood empty. These are the same
 -- things as Jolt breakables (breakable.box on rigid pieces, docs/BREAKABLES.md
 -- "Without FEMFX"): bullets wear and break them the way they break the
--- destruction demo's walls (kke/BulletDamage.h), grenades and barrels
+-- destruction demo's walls (khy/BulletDamage.h), grenades and barrels
 -- crack them.
 --
 -- A button at the bench puts them back: walk up to it and press interact

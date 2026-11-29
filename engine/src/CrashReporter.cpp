@@ -1,7 +1,7 @@
-#include "kke/CrashReporter.h"
-#include "kke/UserData.h"
+#include "khy/CrashReporter.h"
+#include "khy/UserData.h"
 
-#include "kke/Log.h"
+#include "khy/Log.h"
 
 
 #include <algorithm>
@@ -19,17 +19,17 @@
 #include <thread>
 
 #if defined(__unix__) || defined(__APPLE__)
-#define KKE_CRASH_POSIX 1
+#define KHY_CRASH_POSIX 1
 #include <fcntl.h>
 #include <signal.h>
 #include <sys/stat.h>
 #include <unistd.h>
 #if defined(__GLIBC__) || defined(__APPLE__)
-#define KKE_CRASH_BACKTRACE 1
+#define KHY_CRASH_BACKTRACE 1
 #include <execinfo.h>
 #endif
 #elif defined(_WIN32)
-#define KKE_CRASH_WIN 1
+#define KHY_CRASH_WIN 1
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
@@ -44,11 +44,11 @@
 #include <io.h>
 #endif
 
-#if defined(KKE_CRASH_POSIX) || defined(KKE_CRASH_WIN)
-#define KKE_CRASH_SUPPORTED 1
+#if defined(KHY_CRASH_POSIX) || defined(KHY_CRASH_WIN)
+#define KHY_CRASH_SUPPORTED 1
 #endif
 
-namespace kke::crash {
+namespace khy::crash {
 
 namespace {
 
@@ -59,7 +59,7 @@ std::atomic<bool> g_optIn{ false };
 std::atomic<bool> g_sending{ false };
 Uploader g_uploader;
 
-#ifdef KKE_CRASH_SUPPORTED
+#ifdef KHY_CRASH_SUPPORTED
 
 // What the handler reads: plain arrays filled at install(), never allocated while crashing.
 constexpr size_t kPathMax = 480;
@@ -94,7 +94,7 @@ void appendNumber(char* dst, size_t cap, unsigned long long v, unsigned base = 1
 
 #endif
 
-#ifdef KKE_CRASH_POSIX
+#ifdef KHY_CRASH_POSIX
 
 alignas(16) char g_altStack[64 * 1024];
 
@@ -140,7 +140,7 @@ void writeReport(const char* reason, unsigned long long address, bool hasAddress
     appendText(path, sizeof(path), ".txt");
     int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
     if (fd < 0) fd = 2; // no folder: stderr, so it is not lost
-    put(fd, "kke crash report\n");
+    put(fd, "khy crash report\n");
     put(fd, "app: ");
     put(fd, g_app);
     put(fd, "\nengine: ");
@@ -164,7 +164,7 @@ void writeReport(const char* reason, unsigned long long address, bool hasAddress
         put(fd, "\n");
     }
     put(fd, "\n-- backtrace (most recent call first; use addr2line -e <binary> to read the addresses) --\n");
-#ifdef KKE_CRASH_BACKTRACE
+#ifdef KHY_CRASH_BACKTRACE
     void* frames[64];
     const int count = backtrace(frames, 64);
     backtrace_symbols_fd(frames, count, fd);
@@ -200,9 +200,9 @@ void onSignal(int sig, siginfo_t* info, void*) {
     std::abort();
 }
 
-#endif // KKE_CRASH_POSIX
+#endif // KHY_CRASH_POSIX
 
-#ifdef KKE_CRASH_WIN
+#ifdef KHY_CRASH_WIN
 
 // Windows (docs/CRASH_REPORTS.md "Windows"): an unhandled-exception filter, plus SIGABRT, std::terminate
 // and the C runtime's pure-call and invalid-parameter handlers. The crashing thread does as little as it
@@ -224,8 +224,8 @@ std::terminate_handler g_oldTerminate = nullptr;
 void (*g_oldAbort)(int) = SIG_DFL;
 _purecall_handler g_oldPurecall = nullptr;
 _invalid_parameter_handler g_oldInvalidParameter = nullptr;
-// A code of our own for crashes that are not exceptions (abort, terminate): "kke" in the customer range.
-constexpr DWORD kKkeCrashCode = 0xE06B6B65;
+// A code of our own for crashes that are not exceptions (abort, terminate): "khy" in the customer range.
+constexpr DWORD kKhyCrashCode = 0xE06B6B65;
 
 struct Request {
     char reason[200];
@@ -395,7 +395,7 @@ void writeFiles() {
     HANDLE h = CreateFileW(textPath, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
     const bool own = h != INVALID_HANDLE_VALUE;
     if (!own) h = GetStdHandle(STD_ERROR_HANDLE);
-    put(h, "kke crash report\napp: ");
+    put(h, "khy crash report\napp: ");
     put(h, g_app);
     put(h, "\nengine: ");
     put(h, g_version);
@@ -464,7 +464,7 @@ void reportHere(const char* reason) {
     if (g_reported.load()) return;
     RtlCaptureContext(&g_request.context);
     std::memset(&g_request.record, 0, sizeof(g_request.record));
-    g_request.record.ExceptionCode = kKkeCrashCode;
+    g_request.record.ExceptionCode = kKhyCrashCode;
 #if defined(_M_X64) || defined(__x86_64__)
     g_request.record.ExceptionAddress = reinterpret_cast<void*>(g_request.context.Rip);
 #endif
@@ -534,7 +534,7 @@ void onInvalidParameter(const wchar_t*, const wchar_t*, const wchar_t*, unsigned
     std::abort();
 }
 
-#endif // KKE_CRASH_WIN
+#endif // KHY_CRASH_WIN
 
 std::string readWhole(const std::string& path) {
     std::ifstream in(path, std::ios::binary);
@@ -551,7 +551,7 @@ std::string defaultFolder() {
 }
 
 bool install(const Options& options) {
-#ifdef KKE_CRASH_SUPPORTED
+#ifdef KHY_CRASH_SUPPORTED
     std::lock_guard lock(g_mutex);
     if (g_installed) return false;
     std::error_code ec;
@@ -564,8 +564,8 @@ bool install(const Options& options) {
     std::snprintf(g_version, sizeof(g_version), "%s", options.version.c_str());
 #endif
 
-#ifdef KKE_CRASH_POSIX
-#ifdef KKE_CRASH_BACKTRACE
+#ifdef KHY_CRASH_POSIX
+#ifdef KHY_CRASH_BACKTRACE
     // The first backtrace() call loads libgcc, which allocates: do it now, not in the handler.
     void* warm[4];
     backtrace(warm, 4);
@@ -583,7 +583,7 @@ bool install(const Options& options) {
     g_oldTerminate = std::set_terminate(onTerminate);
     g_installed = true;
     return true;
-#elif defined(KKE_CRASH_WIN)
+#elif defined(KHY_CRASH_WIN)
     // The folder as Windows wants it (UTF-16), for CreateFileW.
     const std::wstring wide = std::filesystem::path(reinterpret_cast<const char8_t*>(g_folder)).wstring();
     if (wide.size() >= kPathMax) return false;
@@ -617,10 +617,10 @@ bool install(const Options& options) {
 bool installed() { return g_installed; }
 
 void uninstall() {
-#ifdef KKE_CRASH_SUPPORTED
+#ifdef KHY_CRASH_SUPPORTED
     std::lock_guard lock(g_mutex);
     if (!g_installed) return;
-#ifdef KKE_CRASH_POSIX
+#ifdef KHY_CRASH_POSIX
     for (int sig : kSignals) sigaction(sig, &g_old[sig], nullptr);
     std::set_terminate(g_oldTerminate);
 #else
@@ -645,7 +645,7 @@ void uninstall() {
 }
 
 void setContext(const std::string& key, const std::string& value) {
-#ifdef KKE_CRASH_SUPPORTED
+#ifdef KHY_CRASH_SUPPORTED
     std::lock_guard lock(g_mutex);
     const int n = std::min(g_contextCount.load(), kContextMax);
     for (int i = 0; i < n; ++i)
@@ -731,4 +731,4 @@ bool sendPendingInBackground(const std::string& folder) {
 
 bool sending() { return g_sending; }
 
-} // namespace kke::crash
+} // namespace khy::crash

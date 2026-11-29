@@ -1,9 +1,9 @@
-// kke::FpsCounter: the big frame-rate number (kke/FpsCounter.h).
-#include "kke/FpsCounter.h"
+// khy::FpsCounter: the big frame-rate number (khy/FpsCounter.h).
+#include "khy/FpsCounter.h"
 
 #include <gtest/gtest.h>
 
-using kke::FpsCounter;
+using khy::FpsCounter;
 
 TEST(FpsCounter, ShowsNothingBeforeHalfASecond) {
     FpsCounter c;
@@ -55,7 +55,7 @@ TEST(FpsCounter, IgnoresNonsenseFrames) {
     EXPECT_NEAR(c.fps(), 60.0f, 0.5f);
 }
 
-// A recording (KKE_SHOTS): the time a frame spent saving its picture is not the game's.
+// A recording (KHY_SHOTS): the time a frame spent saving its picture is not the game's.
 TEST(FpsCounter, LeavesFrameSavingOutOfTheNumber) {
     FpsCounter c;
     // A game at 160 frames a second; every second frame also saves a picture for 30 ms.

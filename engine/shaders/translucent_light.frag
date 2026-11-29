@@ -61,7 +61,7 @@ void main() {
     // environment map, as the opaque shader's ambient is).
     vec3 reflection = F * (lighting.ambient.rgb * 1.6 + vec3(0.06));
     // A pane mirrors the sky itself (the prefiltered map the opaque shader
-    // reflects, kke::EnvMap), both of its faces: a window reads as glass.
+    // reflects, khy::EnvMap), both of its faces: a window reads as glass.
     if (thin) reflection = 2.0 * F * skyReflection(reflect(-V, N), roughness);
     vec3 color = body + spec + reflection;
     // Decals on it (a bullet's crack in a pane, frost, a sticker): what

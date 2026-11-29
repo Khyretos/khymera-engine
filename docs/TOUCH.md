@@ -15,7 +15,7 @@ They appear once a finger touches the screen (from the start on phones)
 and hide again when the keyboard, the mouse or a controller is used,
 while a menu or the start menu has the screen, and while the game turns
 its own controls off. While they show, every RmlUi document's body has
-the class `kke-touch`: a HUD moves what it keeps in the bottom corners
+the class `khy-touch`: a HUD moves what it keeps in the bottom corners
 and the top-right corner out of their way (the tennis HUD does,
 `games/tennis/ui/tennis_hud.rml`).
 
@@ -42,7 +42,7 @@ inside the screen's safe area (notches, rounded corners).
 
 ## How a game's layout is chosen
 
-`kke::TouchControls::autoLayout` (`kke/TouchControls.h`) reads the
+`khy::TouchControls::autoLayout` (`khy/TouchControls.h`) reads the
 game's actions:
 
 - a **left stick** when any action is bound to a controller's left stick;
@@ -68,21 +68,21 @@ turns `rate * speed * dt` turns by the distance dragged.
 Steer the guess in the game's `init()`, before `commitDefaults()`:
 
 ```cpp
-kke::TouchLayoutOptions touch;
+khy::TouchLayoutOptions touch;
 touch.buttons = { "throttle", "brake", "handbrake", "reset.car" }; // these, in this order
-touch.look = kke::TouchLayoutOptions::Look::Stick; // a right stick instead of the look drag
+touch.look = khy::TouchLayoutOptions::Look::Stick; // a right stick instead of the look drag
 m_input->setTouchLayout(touch);
 m_input->commitDefaults();
 ```
 
-A demo on `kke::DemoControlsModule` doesn't call this itself: viewer
+A demo on `khy::DemoControlsModule` doesn't call this itself: viewer
 demos get the buttons of the prompts they show, or a demo gives its list
 with `DemoControlsModule::touchButtons()` (docs/INPUT.md "Touch buttons").
 
 Use `Look::Stick` when a tap on the world matters (pointing at a spot to
 give an order: `platoon`, `pet_companion`), because the look drag takes
 every free touch. `Look::None` drops looking. For a layout of your own,
-`m_input->touch().setDefaults({...})` with `kke::TouchControl`s.
+`m_input->touch().setDefaults({...})` with `khy::TouchControl`s.
 
 Actions a Lua script defines later (`input.define`) are picked up: the
 guess is made again whenever player 1's actions change, and a player's
@@ -94,7 +94,7 @@ saved layout goes back over it.
 (`Application::addEventClaim`):
 
 1. A finger on a menu button or a tappable prompt
-   (`<button>`, `data-kke-action`, ...) is the menu's.
+   (`<button>`, `data-khy-action`, ...) is the menu's.
 2. A finger on a control is the control's.
 3. Any other finger is the look drag's, when there is one.
 4. Otherwise it goes to the game as usual: SDL's touch-to-mouse turns it
@@ -117,10 +117,10 @@ does.
 ## Trying it on a PC
 
 ```bash
-KKE_PROMPT_STYLE=touch KKE_WINDOW=540x1200 KKE_TARGET=android ./build/bin/games/climb_race
+KHY_PROMPT_STYLE=touch KHY_WINDOW=540x1200 KHY_TARGET=android ./build/bin/games/climb_race
 ```
 
-`KKE_PROMPT_STYLE=touch` shows the controls at once; the mouse cannot
+`KHY_PROMPT_STYLE=touch` shows the controls at once; the mouse cannot
 press them (it is a mouse, not a finger), but **Touch controls** in the
 pause menu's Controls page edits them with the mouse. A touch screen on
 Linux or Windows sends real fingers. The log names the guessed layout:
@@ -128,11 +128,11 @@ Linux or Windows sends real fingers. The log names the guessed layout:
 
 ## Reading a phone's multitouch limit
 
-`KKE_TOUCH_COUNT=1` (or `KKE_TOUCH_TRACE=1`) shows a small readout at the top right of the game: **Fingers down** now and **Most
+`KHY_TOUCH_COUNT=1` (or `KHY_TOUCH_TRACE=1`) shows a small readout at the top right of the game: **Fingers down** now and **Most
 at once** since the start. It counts every finger, whoever takes it, and shows even while a menu hides the controls. Put fingers
 down one by one and read the second number: when a new finger no longer raises it, that is the phone's own limit (many phones stop at
-5 or 10 points). On an Android debug build, pass it as `--esa env KKE_TOUCH_COUNT=1` on `am start`. Run on a PC with
-`KKE_VIRTUAL_TOUCH_SCRIPT` (frames looked at: six scripted fingers down and two up read `Fingers down: 4  Most at once: 6`).
+5 or 10 points). On an Android debug build, pass it as `--esa env KHY_TOUCH_COUNT=1` on `am start`. Run on a PC with
+`KHY_VIRTUAL_TOUCH_SCRIPT` (frames looked at: six scripted fingers down and two up read `Fingers down: 4  Most at once: 6`).
 
 The logic is tested in `tests/test_touch_controls.cpp` (sticks, buttons, ten fingers at once,
 quick taps, toggles, the look drag, editing, saving) and the start

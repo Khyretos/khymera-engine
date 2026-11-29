@@ -10,7 +10,7 @@
 -- Every piece is measured as it loads (models.bounds), so the grid fits the pack's own sizes.
 -- Without the pack, plain blocks stand in and one line in the log says what is missing.
 --
--- Options for tests and videos (developer builds, KKE_OPTION_<NAME>):
+-- Options for tests and videos (developer builds, KHY_OPTION_<NAME>):
 --   TOUR=1           walks the tour by itself: takes the torch, lights the lamps, crosses the hall
 --   SHADOWS=rays|maps|off   the torch's shadows to start with (the scene buttons change them)
 --   WALL_TURN=180    turns every wall piece round (if the pack's walls face the other way)
@@ -24,24 +24,24 @@
 --                    gem, walltorch, walltorch_side, props
 --   LAYOUT=wfc       the layout made by Wave Function Collapse instead of the drawn map (task 162);
 --                    SEED=<n> for another one
---   LAYOUT=gen       the rule book's dungeon (task 210, `./kke gen dungeon`): TIER=easy|medium|hard|epic,
+--   LAYOUT=gen       the rule book's dungeon (task 210, `./khy gen dungeon`): TIER=easy|medium|hard|epic,
 --                    PLAYERS=<n>, SEED=<n>; scripts/rule_book.lua plays its doors, bars, keys, seal,
 --                    hidden walls, guard and noise
 --   SPAR=1|auto      a sparring partner in the hall, swords drawn (scripts/sparring.lua, task 175):
 --                    starts in the hall with every light lit and leaves the torch on the wall
 --   CLOSE=1          AT=hall, then every close shot for 3 s, one after another; the log says the
---                    frames of each ("dungeon: close shot ..."), for KKE_SHOTS stills
+--                    frames of each ("dungeon: close shot ..."), for KHY_SHOTS stills
 --   COOP=2           a second player from the start (task 179; else a second controller pressing A
 --                    joins during the game), SPLIT=stacked one view above the other (Coop.h)
 --   NETLOG=1         online (task 181): each friend's body against where the network has them, once a
 --                    second; the world's checksum every 5 s either way ("dungeon: online world ...")
 --
--- Online (task 181, Online.h): Play > Host online on the title menu, or KKE_NET=host; a friend joins
--- from their title menu ("Join <name>") or with KKE_NET=join:ADDRESS. The host's world is the truth:
+-- Online (task 181, Online.h): Play > Host online on the title menu, or KHY_NET=host; a friend joins
+-- from their title menu ("Join <name>") or with KHY_NET=join:ADDRESS. The host's world is the truth:
 -- a joiner builds the host's layout and seed, sees the host's lamps, door, gems and torch, and asks
 -- the host before lighting, opening, picking up or striking; the host's answer goes to everyone.
 
-local rawOpt = kke.option or function() return nil end
+local rawOpt = khy.option or function() return nil end
 -- Task 181: joined online, the host's world options win (WORLD_KEYS), so this screen builds the
 -- host's dungeon: the same layout, seed and fight. Every other option stays this screen's own.
 local WORLD_KEYS = { layout = true, seed = true, spar = true, foe = true, foe_build = true, tier = true, players = true, style = true, rusty = true }
@@ -222,7 +222,7 @@ if opt("layout") == "wfc" then
     if r.ok then
       r.seedUsed = wseed
       MAP = dungeonMap(r)
-      kke.log(string.format("dungeon: layout by Wave Function Collapse, seed %d, %d x %d cells, %.2f ms, %d backtracks",
+      khy.log(string.format("dungeon: layout by Wave Function Collapse, seed %d, %d x %d cells, %.2f ms, %d backtracks",
         wseed, #MAP[1], #MAP, r.ms, r.backtracks))
       break
     end
@@ -230,7 +230,7 @@ if opt("layout") == "wfc" then
   end
 end
 -- LAYOUT=gen (task 210): the dungeon the rule book made (gen.run("dungeon", ...), the same as
--- `./kke gen dungeon --seed 42 --tier easy`), its letters turned into this map's: walls and floor,
+-- `./khy gen dungeon --seed 42 --tier easy`), its letters turned into this map's: walls and floor,
 -- S the entrance (the torch on the wall beside it), t wall torches, C chests, B the boss's brazier.
 -- Everything the rule book adds (doors, bars, keys, the seal, hidden walls, the guard) is floor here;
 -- scripts/rule_book.lua builds and plays those on the same cells.
@@ -260,10 +260,10 @@ if opt("layout") == "gen" then
     end
     MAP = {}
     for y, row in ipairs(rows) do MAP[y] = table.concat(row) end
-    kke.log(string.format("dungeon: the rule book's dungeon, %s, seed %d, %d rooms, %d x %d cells, made in %.2f ms",
+    khy.log(string.format("dungeon: the rule book's dungeon, %s, seed %d, %d rooms, %d x %d cells, made in %.2f ms",
       opt("tier") or "easy", r.seed, #r.nodes, r.width, r.height, r.ms))
   else
-    kke.log("dungeon: the rule book's dungeon failed: " .. tostring(r.error))
+    khy.log("dungeon: the rule book's dungeon failed: " .. tostring(r.error))
   end
 end
 local ROWS, COLS = #MAP, #MAP[1]
@@ -465,7 +465,7 @@ local LAMP_REACH = 10
 local function lamp(pos, color, intensity, range, shadows, on, quiet)
   local h, why = light.point { pos = pos, color = color, intensity = intensity, range = range, shadows = shadows, inverseSquare = true }
   if not h then
-    if not quiet then kke.log("dungeon: light: " .. tostring(why)) end
+    if not quiet then khy.log("dungeon: light: " .. tostring(why)) end
     return nil
   end
   if not on then light.set(h, { on = false }) end
@@ -638,20 +638,20 @@ each("C", function(s) shard(Vec(s.pos.x, (P.chest and size(P.chest).y or 0.6) + 
 each("B", function(s) shard(Vec(s.pos.x - C * 0.3, 0.02, s.pos.z + C * 0.25)) end)
 
 if #missing > 0 then
-  kke.log(string.format("dungeon: %d %s pieces missing (%s), plain blocks stand in: %s", #missing, PACK,
+  khy.log(string.format("dungeon: %d %s pieces missing (%s), plain blocks stand in: %s", #missing, PACK,
     plain and "pack not installed?" or "some", table.concat(missing, ", ")))
 end
 if P.tile then
-  kke.log(string.format("dungeon: floor: tiles sunk %.3f m, their walking face at 0 (the box's top %.3f m above it)",
+  khy.log(string.format("dungeon: floor: tiles sunk %.3f m, their walking face at 0 (the box's top %.3f m above it)",
     tileSink, size(P.tile).y - tileSink))
 end
 if ownTorch then
   local lo, hi = models.bounds(ownTorch)
   local head = models.centreAt(ownTorch, 0.9, 1.0)
-  kke.log(string.format("dungeon: torch: %.2f m tall, head %.3f, %.3f m off the box's middle",
+  khy.log(string.format("dungeon: torch: %.2f m tall, head %.3f, %.3f m off the box's middle",
     hi.y - lo.y, head.x - (lo.x + hi.x) * 0.5, head.z - (lo.z + hi.z) * 0.5))
 end
-kke.log(string.format("dungeon: built %d x %d cells of %.2f m, walls %.2f m high%s", COLS, ROWS, C, H, plain and " (plain blocks)" or ""))
+khy.log(string.format("dungeon: built %d x %d cells of %.2f m, walls %.2f m high%s", COLS, ROWS, C, H, plain and " (plain blocks)" or ""))
 
 -- ------------------------------------------------------------------ sound, air and bounce light
 local hallMin, hallMax = Vec(math.huge, 0, math.huge), Vec(-math.huge, H, -math.huge)
@@ -664,15 +664,15 @@ audio.reverbZone { pos = Vec(0, H / 2, 0), size = Vec(W, H, D), preset = "cave",
 audio.reverbZone { pos = (hallMin + hallMax) * 0.5, size = hallMax - hallMin, preset = "cathedral", fade = 3, priority = 1 }
 local ambience = audio.event("ambience.cave_drips", { loop = true, volume = 0.6, category = "ambience", fade = 2 })
 local music = audio.event("music.dungeon", { loop = true, volume = 0.35, category = "music", fade = 4 })
-if not ambience then kke.log("dungeon: no cave sound in the sound library (tools/sounds/map_sounds.py)") end
-if not music then kke.log("dungeon: no dungeon music in the sound library (tools/sounds/map_sounds.py)") end
+if not ambience then khy.log("dungeon: no cave sound in the sound library (tools/sounds/map_sounds.py)") end
+if not music then khy.log("dungeon: no dungeon music in the sound library (tools/sounds/map_sounds.py)") end
 
 -- Light probes over the whole dungeon, relit every frame from what they saw once (instant
 -- bounce): the torch's light bounces off the walls as you walk.
 probes.visibility(true)
 local ok, why = probes.bake { min = Vec(-W / 2 + 0.3, 0.3, -D / 2 + 0.3), max = Vec(W / 2 - 0.3, H - 0.3, D / 2 - 0.3),
                               spacing = math.max(1.5, C / 2), rays = 128, bounces = 2, live = true, instant = true }
-if not ok then kke.log("dungeon: bounce light: " .. tostring(why)) end
+if not ok then khy.log("dungeon: bounce light: " .. tostring(why)) end
 
 -- MIST=0 leaves it off whatever the setting says (to weigh its GPU cost, task 133h).
 local mistOff = opt("mist") == "0"
@@ -694,7 +694,7 @@ local hasRays = info.rayQuery and not info.software -- the torch's rays need ray
 local mode = opt("shadows") or (hasRays and "rays" or "maps")
 if not LABEL[mode] then mode = "rays" end
 local function applyShadows()
-  if mode == "rays" and rays.shadows() == "off" then rays.shadows("kke") end
+  if mode == "rays" and rays.shadows() == "off" then rays.shadows("khy") end
   if torch.light then light.set(torch.light, { shadows = mode ~= "off", rays = mode == "rays" }) end
   if brazier.light then light.set(brazier.light, { shadows = mode ~= "off" }) end
 end
@@ -711,7 +711,7 @@ local function takeTorch()
   if torch.held or not ownTorch then return end
   local held, reason = player.hold(ownTorch, { grip = 0.3 })
   if not held then
-    kke.log("dungeon: the torch: " .. tostring(reason) .. "; it follows you instead")
+    khy.log("dungeon: the torch: " .. tostring(reason) .. "; it follows you instead")
   end
   if torch.wallInst then models.remove(torch.wallInst) torch.wallInst = nil end
   torch.held, torch.out = true, true
@@ -742,7 +742,7 @@ local function lightUp(t)
   store.add("dungeon.lit", 1)
 end
 
-local started = kke.time()
+local started = khy.time()
 local best = store.load("dungeon.best", 0)
 local function litCount()
   local n, all = 0, 0
@@ -774,7 +774,7 @@ local function reset()
       if t.light then light.set(t.light, { on = false }) end
     end
   end
-  started = kke.time()
+  started = khy.time()
   player.teleport(spots.S[1].pos + Vec(0, 0.1, 0))
 end
 
@@ -933,7 +933,7 @@ local SHOTS = {
     toLight = toLight:length() > 0.01 and toLight:normalized() or Vec(0, 0, 1)
     if not propsSaid then
       propsSaid = true
-      kke.log(string.format("dungeon: props shot: the %s at %.1f m from the torch's flame", at(best.c, best.r), bestD))
+      khy.log(string.format("dungeon: props shot: the %s at %.1f m from the torch's flame", at(best.c, best.r), bestD))
     end
     -- Out of the pile (crates stand up to a metre round their spot; at 1.5 m the camera was inside
     -- one), a little above, looking down at where they meet the floor.
@@ -945,7 +945,7 @@ local CLOSE_ORDER = { "feet", "props", "gem", "walltorch", "walltorch_side", "ha
 local CLOSE_SECONDS = 3
 local camShot = opt("cam")
 if camShot and not SHOTS[camShot] then
-  kke.log("dungeon: CAM=" .. camShot .. " is not a close shot (feet, hand, side, gem, walltorch, walltorch_side, props)")
+  khy.log("dungeon: CAM=" .. camShot .. " is not a close shot (feet, hand, side, gem, walltorch, walltorch_side, props)")
   camShot = nil
 end
 local closeRun = opt("close") == "1" and { frame = 0, i = 0 } or nil
@@ -960,10 +960,10 @@ local function closeShot(pos, facing)
       closeRun.i = i
       if CLOSE_ORDER[i] then
         local from = f0 + (i - 1) * CLOSE_SECONDS * 60 + 1
-        kke.log(string.format("dungeon: close shot %s: script frames %d-%d, still at %d", CLOSE_ORDER[i], from,
+        khy.log(string.format("dungeon: close shot %s: script frames %d-%d, still at %d", CLOSE_ORDER[i], from,
           from + CLOSE_SECONDS * 60 - 1, from + CLOSE_SECONDS * 60 - 30))
       elseif i > #CLOSE_ORDER then
-        kke.log("dungeon: close shots done")
+        khy.log("dungeon: close shots done")
       end
     end
     name = CLOSE_ORDER[i]
@@ -1075,7 +1075,7 @@ local function apply(what, key, by, data)
         if x.light then light.set(x.light, { on = false }) end
       end
     end
-    started = kke.time()
+    started = khy.time()
   else
     return false
   end
@@ -1162,7 +1162,7 @@ hook.Add("NetMessage", "dungeon.online", function(name, data, from)
     send("dg.world", worldNow())
   elseif name == "dg.world" and isClient() then
     if online.adopt(data.opts or {}, spar or (data.opts and data.opts.spar or "") ~= "") then
-      kke.log("dungeon: online: the host's dungeon differs from this one: building theirs")
+      khy.log("dungeon: online: the host's dungeon differs from this one: building theirs")
       return -- the scripts load again; they say hello again then
     end
     local first = not NW.joined
@@ -1188,7 +1188,7 @@ hook.Add("NetMessage", "dungeon.online", function(name, data, from)
     for k, by in pairs(data.gems or {}) do apply("gem", k, by) end
     if (data.torch or -1) >= 0 then apply("torch", nil, data.torch) end
     NW.v = math.max(NW.v, tonumber(data.v) or 0)
-    if first then kke.log(string.format("dungeon: online: joined the host's world v%d (checksum %08x)", NW.v, (worldSum()))) end
+    if first then khy.log(string.format("dungeon: online: joined the host's world v%d (checksum %08x)", NW.v, (worldSum()))) end
   elseif name == "dg.ask" and isHost() then
     local by = tonumber(data.by) or from
     if data.what == "strike" then
@@ -1236,9 +1236,9 @@ local function friendLamp(spot)
     light.remove(far.light)
     far.light = nil
     h = lamp(spot, TORCH_COLOUR, TORCH_BRIGHT, 12, mode ~= "off", true, true)
-    if h then kke.log(string.format("dungeon: online: a friend's torch borrows the light of the unlit wall torch %.0f m away (every light with shadows is in use)", farD)) return h, true end
+    if h then khy.log(string.format("dungeon: online: a friend's torch borrows the light of the unlit wall torch %.0f m away (every light with shadows is in use)", farD)) return h, true end
   end
-  kke.log("dungeon: online: every light with shadows is in use: a friend's torch lights without shadows")
+  khy.log("dungeon: online: every light with shadows is in use: a friend's torch lights without shadows")
   return lamp(spot, TORCH_COLOUR, TORCH_BRIGHT, 12, false, true), false
 end
 -- A friend's flame goes out: its light is given back (not just switched off: it holds one of the 14).
@@ -1288,7 +1288,7 @@ local function onlineFrame(_, now)
     player.hold(ownTorch, { grip = 0.3 }) -- the wall's model stays until the host takes it (dg.ev "torch")
     torch.held, torch.out = true, true
     for i, t in ipairs(things) do if t.kind == "torch" then table.remove(things, i) break end end
-    kke.log("dungeon: online: a torch of your own (the wall's is the host's)")
+    khy.log("dungeon: online: a torch of your own (the wall's is the host's)")
     if not NW.torchBy then
       NW.wallFlame = { light = lamp(wallAt + Vec(0, 0.12, 0), TORCH_COLOUR, TORCH_BRIGHT, 12, false, true), fx = fx.start("torch", wallAt) }
     end
@@ -1312,7 +1312,7 @@ local function onlineFrame(_, now)
           f = { light = h, shadowed = shadowed, fx = fx.start("torch", spot),
                 sound = audio.event("fire.torch", { pos = spot, loop = true, volume = 0.5, near = 1, range = 12 }) }
           remoteFlames[p.id] = f
-          kke.log(string.format("dungeon: online: %s carries a torch (flame %s, light %s)", p.name, f.fx and "on" or "MISSING", f.light and "on" or "MISSING"))
+          khy.log(string.format("dungeon: online: %s carries a torch (flame %s, light %s)", p.name, f.fx and "on" or "MISSING", f.light and "on" or "MISSING"))
         end
         if f.light then
           light.set(f.light, { on = true, intensity = TORCH_BRIGHT * settings.get("dungeon.torch") * flicker(now, 2.1 + p.id), range = settings.get("dungeon.reach"), shadows = f.shadowed and mode ~= "off", rays = false })
@@ -1323,7 +1323,7 @@ local function onlineFrame(_, now)
         if opt("netlog") == "1" and now >= (f.logAt or 0) then
           f.logAt = now + 1
           local o = f.spot - p.pos
-          kke.log(string.format("dungeon: online: %s's torch flame %.2f m up, %.2f m in front of their feet (%s)", p.name,
+          khy.log(string.format("dungeon: online: %s's torch flame %.2f m up, %.2f m in front of their feet (%s)", p.name,
             o.y, o:dot(p.facing), onHand and "on their torch, placed by the hand" or "no hand: at the shoulder"))
         end
       elseif f then
@@ -1344,7 +1344,7 @@ local function onlineFrame(_, now)
     local h, text = worldSum()
     if h ~= NW.lastSum or opt("netlog") == "1" then
       NW.lastSum = h
-      kke.log(string.format("dungeon: online world v%d checksum %08x (%s, %s): %s", NW.v, h, r, (r == "host" or NW.joined) and "in sync" or "joining", text))
+      khy.log(string.format("dungeon: online world v%d checksum %08x (%s, %s): %s", NW.v, h, r, (r == "host" or NW.joined) and "in sync" or "joining", text))
     end
   end
 end
@@ -1361,9 +1361,9 @@ local function doorsAndGems(dt, pos, slot)
   end
   for _, g in ipairs(shards) do
     if not g.by and not g.asked and (Vec(pos.x, 0, pos.z) - Vec(g.pos.x, 0, g.pos.z)):length() < 1.0 then
-      if not want("gem", g.key, slot) then g.asked = kke.time() end
+      if not want("gem", g.key, slot) then g.asked = khy.time() end
     end
-    if g.asked and kke.time() - g.asked > 2 then g.asked = nil end -- the host didn't give it: ask again when back on it
+    if g.asked and khy.time() - g.asked > 2 then g.asked = nil end -- the host didn't give it: ask again when back on it
   end
 end
 -- The door nearest you, within reach and still shut.
@@ -1452,7 +1452,7 @@ hook.Add("Settings", "dungeon.settings", function(key)
 end)
 
 hook.Add("Think", "dungeon.frame", function(dt)
-  local now = kke.time()
+  local now = khy.time()
   local pos = player.position()
   local facing = player.facing()
 
@@ -1481,7 +1481,7 @@ hook.Add("Think", "dungeon.frame", function(dt)
       tour.still = tour.still + dt
       if (Vec(pos.x, 0, pos.z) - Vec(tour.from.x, 0, tour.from.z)):length() > 0.3 then tour.still, tour.from = 0, pos end
       local stuck = tour.still > 1.5
-      if stuck then kke.log(string.format("dungeon: tour stuck at %.1f, %.1f (%.1f s), on to the next step", pos.x, pos.z, now)) end
+      if stuck then khy.log(string.format("dungeon: tour stuck at %.1f, %.1f (%.1f s), on to the next step", pos.x, pos.z, now)) end
       if to:length() < (last and 0.7 or 1.2) and not last then
         tour.leg = tour.leg + 1
       elseif (last and to:length() < 0.7) or stuck then
@@ -1502,13 +1502,13 @@ hook.Add("Think", "dungeon.frame", function(dt)
     else
       act = s.act
       tour.i, tour.t = tour.i + 1, 0
-      kke.log(string.format("dungeon: tour %s at %.1f s", act, now))
+      khy.log(string.format("dungeon: tour %s at %.1f s", act, now))
     end
   elseif tour then
     player.steer(nil)
     if not tour.finished then
       tour.finished = true
-      kke.log(string.format("dungeon: tour done at %.1f s", now))
+      khy.log(string.format("dungeon: tour done at %.1f s", now))
     end
   end
 
@@ -1570,11 +1570,11 @@ hook.Add("Think", "dungeon.frame", function(dt)
       if top and raise >= 1 then
         torch.said = true
         local off, h = top - pos, heldFlame(top, head) - pos
-        kke.log(string.format("dungeon: torch in hand: its top %.2f m up, %.2f m in front, %.2f m to the right; "
+        khy.log(string.format("dungeon: torch in hand: its top %.2f m up, %.2f m in front, %.2f m to the right; "
           .. "the flame %.2f m up, %.2f m in front", off.y, off:dot(facing), off:dot(across(facing)), h.y, h:dot(facing)))
       elseif torch.since > 3 then
         torch.said = true
-        kke.log("dungeon: the torch is not up in his hand 3 s after taking it (the flame burns at his shoulder)")
+        khy.log("dungeon: the torch is not up in his hand 3 s after taking it (the flame burns at his shoulder)")
       end
     end
   end
@@ -1617,9 +1617,9 @@ hook.Add("Think", "dungeon.frame", function(dt)
   if not reported and now - started >= 4 then
     reported = true
     local i = rays.info()
-    kke.log(string.format("dungeon: at 4 s: mist %s, shadow rays %s, torch shadows %s, ray pass %.2f ms%s",
+    khy.log(string.format("dungeon: at 4 s: mist %s, shadow rays %s, torch shadows %s, ray pass %.2f ms%s",
       (settings.get("dungeon.mist") and not mistOff) and "on" or "off", tostring(rays.shadows()), mode, i.ms or 0,
-      (i.ms or 0) > 0 and "" or " (KKE_SHADOW_RAY_TIMING=1 times it)"))
+      (i.ms or 0) > 0 and "" or " (KHY_SHADOW_RAY_TIMING=1 times it)"))
   end
 
   closeShot(pos, facing)
@@ -1643,7 +1643,7 @@ end
 
 hook.Add("Think", "dungeon.partner", function()
   if not coop or coop.players() < 2 then return end
-  local now = kke.time()
+  local now = khy.time()
   local pos, facing = coop.position(), coop.facing()
   if not partner.light then
     if ownTorch then coop.hold(ownTorch, { grip = 0.3 }) end
@@ -1651,7 +1651,7 @@ hook.Add("Think", "dungeon.partner", function()
     partner.light = friendLamp(partner.pos) -- task 181b: a light even when the lamps hold every one with shadows
     partner.fx = fx.start("torch", partner.pos)
     partner.sound = audio.event("fire.torch", { pos = partner.pos, loop = true, volume = 0.5, near = 1, range = 12 })
-    kke.log("dungeon: player 2 is in, with a torch of their own")
+    khy.log("dungeon: player 2 is in, with a torch of their own")
   end
   if not coop.held() then partner.pos = pos + Vec(0, 1.7, 0) + facing * 0.3 end -- no animated body to hold it
   if partner.light then
@@ -1680,7 +1680,7 @@ hook.Add("Think", "dungeon.partner", function()
     end
   end
   if coop.pressed("fire") and not spar then
-    kke.log("dungeon: player 2 strikes")
+    khy.log("dungeon: player 2 strikes")
     want("strike", nil, 1, { pos = v3(pos), facing = v3(facing) })
   end
   doorsAndGems(0, pos, 1)

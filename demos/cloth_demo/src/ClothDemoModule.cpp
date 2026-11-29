@@ -1,21 +1,21 @@
 #include "ClothDemoModule.h"
-#include "kke/Parse.h"
+#include "khy/Parse.h"
 
-#include "kke/Application.h"
-#include "kke/Text.h"
-#include "kke/BenchRecorder.h"
-#include "kke/ClothEdits.h"
-#include "kke/ClothGpu.h"
-#include "kke/EditorWatch.h"
-#include "kke/HairEdits.h"
-#include "kke/LiveWatch.h"
-#include "kke/Log.h"
-#include "kke/RuntimeFolder.h"
-#include "kke/DemoControls.h"
-#include "kke/modules/DemoControlsModule.h"
-#include "kke/modules/DemoPanelModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/OrbitCameraModule.h"
+#include "khy/Application.h"
+#include "khy/Text.h"
+#include "khy/BenchRecorder.h"
+#include "khy/ClothEdits.h"
+#include "khy/ClothGpu.h"
+#include "khy/EditorWatch.h"
+#include "khy/HairEdits.h"
+#include "khy/LiveWatch.h"
+#include "khy/Log.h"
+#include "khy/RuntimeFolder.h"
+#include "khy/DemoControls.h"
+#include "khy/modules/DemoControlsModule.h"
+#include "khy/modules/DemoPanelModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/OrbitCameraModule.h"
 
 #include <filesystem>
 #include <glm/gtc/constants.hpp>
@@ -29,7 +29,7 @@
 #include <cstdlib>
 #include <cstring>
 
-namespace kke_cloth {
+namespace khy_cloth {
 
 namespace {
 
@@ -43,7 +43,7 @@ constexpr float kTourSeconds = 14.0f;
 // The hair catalog's pages: which heads (hairstyleOnHead names).
 struct HairPage {
     const char* name;
-    const char* id; // KKE_HAIR_SHOW
+    const char* id; // KHY_HAIR_SHOW
     std::vector<std::string> styles;
 };
 const HairPage kHairPages[] = {
@@ -62,7 +62,7 @@ float rand01(uint32_t& s) {
     return float(s >> 8) * (1.0f / 16777216.0f);
 }
 
-void addBox(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, const glm::mat4& m, const glm::vec3& half, const glm::vec3& color) {
+void addBox(std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx, const glm::mat4& m, const glm::vec3& half, const glm::vec3& color) {
     static const glm::vec3 n[6] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
     for (const glm::vec3& f : n) {
         const glm::vec3 u = std::fabs(f.y) > 0.5f ? glm::vec3(1, 0, 0) : glm::vec3(0, 1, 0);
@@ -79,7 +79,7 @@ void addBox(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, const glm::
 }
 
 // A capsule from a to b (or a sphere when a == b), as a stretched UV sphere.
-void addCapsule(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, const glm::vec3& a, const glm::vec3& b, float r, const glm::vec3& color,
+void addCapsule(std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx, const glm::vec3& a, const glm::vec3& b, float r, const glm::vec3& color,
                 int seg = 14) {
     glm::vec3 axis = b - a;
     const float len = glm::length(axis);
@@ -112,74 +112,74 @@ glm::quat fromTo(const glm::vec3& a, const glm::vec3& b) {
     return glm::normalize(glm::quat(1.0f + d, c.x, c.y, c.z));
 }
 
-kke::ClothProtection protectionFromName(const char* s) {
-    if (kke::equalsNoCase(s, "off")) return kke::ClothProtection::Off;
-    if (kke::equalsNoCase(s, "basic")) return kke::ClothProtection::Basic;
-    return kke::ClothProtection::Full;
+khy::ClothProtection protectionFromName(const char* s) {
+    if (khy::equalsNoCase(s, "off")) return khy::ClothProtection::Off;
+    if (khy::equalsNoCase(s, "basic")) return khy::ClothProtection::Basic;
+    return khy::ClothProtection::Full;
 }
 
-const char* protectionName(kke::ClothProtection p) {
-    return p == kke::ClothProtection::Full ? "Full" : p == kke::ClothProtection::Basic ? "Basic" : "Off";
+const char* protectionName(khy::ClothProtection p) {
+    return p == khy::ClothProtection::Full ? "Full" : p == khy::ClothProtection::Basic ? "Basic" : "Off";
 }
 
 } // namespace
 
 // Where the editor saves the demo's Cloth and Hair panel edits: its project folder (cloth_demo runs no scripts).
 static std::filesystem::path editsFolder() {
-    const std::filesystem::path project = kke::currentProjectFolder();
+    const std::filesystem::path project = khy::currentProjectFolder();
     return project.empty() ? std::filesystem::path(".") : project;
 }
 
-void ClothDemoModule::init(kke::Application& app) {
+void ClothDemoModule::init(khy::Application& app) {
     m_app = &app;
-    m_pool = std::make_unique<kke::TaskPool>(app.resourceBudget().workerThreads);
-    m_camera = app.getModule<kke::OrbitCameraModule>();
+    m_pool = std::make_unique<khy::TaskPool>(app.resourceBudget().workerThreads);
+    m_camera = app.getModule<khy::OrbitCameraModule>();
     // The editor's Cloth panel edits (editor_cloth.json next to the demo; it runs no scripts): laid over each cloth by name.
-    if (std::string why; !kke::watch::loadClothEdits(kke::ClothEdits::fileIn(editsFolder()).string(), &why))
-        kke::log::get(name())->warn("cloth edits not used: {}", why);
+    if (std::string why; !khy::watch::loadClothEdits(khy::ClothEdits::fileIn(editsFolder()).string(), &why))
+        khy::log::get(name())->warn("cloth edits not used: {}", why);
     // The editor's Hair panel edits (editor_hair.json, the same): laid over each hair by name.
-    if (std::string why; !kke::watch::loadHairEdits(kke::HairEdits::fileIn(editsFolder()).string(), &why))
-        kke::log::get(name())->warn("hair edits not used: {}", why);
-    m_gpu = kke::ClothGpu::create(app.gpu());
-    m_spheres = std::make_unique<kke::SphereImpostorRenderer>(app);
-    m_floor = std::make_unique<kke::DynamicMeshRenderer>(app);
-    kke::editor::watch::name(m_floor.get(), "Floor");
-    kke::editor::watch::name(m_spheres.get(), "Colliders and pins");
+    if (std::string why; !khy::watch::loadHairEdits(khy::HairEdits::fileIn(editsFolder()).string(), &why))
+        khy::log::get(name())->warn("hair edits not used: {}", why);
+    m_gpu = khy::ClothGpu::create(app.gpu());
+    m_spheres = std::make_unique<khy::SphereImpostorRenderer>(app);
+    m_floor = std::make_unique<khy::DynamicMeshRenderer>(app);
+    khy::editor::watch::name(m_floor.get(), "Floor");
+    khy::editor::watch::name(m_spheres.get(), "Colliders and pins");
     {
-        std::vector<kke::Vertex> v;
+        std::vector<khy::Vertex> v;
         std::vector<uint32_t> idx;
         addBox(v, idx, glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, -0.05f, 0.0f)), glm::vec3(30.0f, 0.05f, 30.0f), glm::vec3(0.36f, 0.37f, 0.4f));
         m_floor->upload(v, idx);
     }
-    if (const char* e = std::getenv("KKE_CLOTH_PROTECTION")) m_protection = protectionFromName(e);
-    if (const char* e = std::getenv("KKE_CLOTH_WIND")) m_windSpeed = float(kke::toDouble(e));
-    if (const char* e = std::getenv("KKE_CLOTH_SMOOTH")) m_clothSmooth = std::clamp(kke::toInt(e), 1, 4);
-    if (const char* e = std::getenv("KKE_CLOTH_SHELL")) m_clothShell = *e != '0';
-    if (const char* e = std::getenv("KKE_CLOTH_REST_SUBSTEPS")) m_clothRestSubsteps = std::clamp(kke::toInt(e), 0, 3); // (the engine reads it too, and keeps it: the slider shows it)
-    if (const char* e = std::getenv("KKE_CLOTH_COUNT")) m_stressCount = std::clamp(kke::toInt(e), 1, 400);
-    if (const char* e = std::getenv("KKE_CLOTH_RES")) m_stressRes = std::clamp(kke::toInt(e), 4, 128);
-    if (const char* e = std::getenv("KKE_CLOTH_CHECKSUM")) m_checksumEvery = std::max(0, kke::toInt(e));
-    if (const char* e = std::getenv("KKE_HAIR_GUIDES")) m_hairGuides = std::clamp(kke::toInt(e), 8, 4000);
+    if (const char* e = std::getenv("KHY_CLOTH_PROTECTION")) m_protection = protectionFromName(e);
+    if (const char* e = std::getenv("KHY_CLOTH_WIND")) m_windSpeed = float(khy::toDouble(e));
+    if (const char* e = std::getenv("KHY_CLOTH_SMOOTH")) m_clothSmooth = std::clamp(khy::toInt(e), 1, 4);
+    if (const char* e = std::getenv("KHY_CLOTH_SHELL")) m_clothShell = *e != '0';
+    if (const char* e = std::getenv("KHY_CLOTH_REST_SUBSTEPS")) m_clothRestSubsteps = std::clamp(khy::toInt(e), 0, 3); // (the engine reads it too, and keeps it: the slider shows it)
+    if (const char* e = std::getenv("KHY_CLOTH_COUNT")) m_stressCount = std::clamp(khy::toInt(e), 1, 400);
+    if (const char* e = std::getenv("KHY_CLOTH_RES")) m_stressRes = std::clamp(khy::toInt(e), 4, 128);
+    if (const char* e = std::getenv("KHY_CLOTH_CHECKSUM")) m_checksumEvery = std::max(0, khy::toInt(e));
+    if (const char* e = std::getenv("KHY_HAIR_GUIDES")) m_hairGuides = std::clamp(khy::toInt(e), 8, 4000);
     // Phones draw half the hairs (each wider, so it looks as full): the
     // hair page is GPU-bound there (9 fps on an Adreno 730 with all drawn).
     const std::string& target = app.hardwareTarget().name;
     if (target == "android" || target == "ios") m_hairDetail = 0.5f;
-    if (const char* e = std::getenv("KKE_HAIR_MOTION")) m_hairMotion = std::clamp(float(kke::toDouble(e)), 0.0f, 1.0f);
-    if (const char* e = std::getenv("KKE_HAIR_DETAIL")) m_hairDetail = std::clamp(float(kke::toDouble(e)), 0.05f, 1.0f);
-    if (const char* e = std::getenv("KKE_HAIR_PER_GUIDE")) m_hairsPerGuide = std::clamp(kke::toInt(e), 0, 256);
-    if (const char* e = std::getenv("KKE_HAIR_HEAD_MOTION")) m_headMotion = std::clamp(float(kke::toDouble(e)), 0.0f, 2.0f);
-    if (const char* e = std::getenv("KKE_HAIR_VOLUME")) m_hairVolume = std::clamp(float(kke::toDouble(e)), 0.0f, 1.0f);
-    if (const char* e = std::getenv("KKE_HAIR_COHESION")) m_hairCohesion = std::clamp(float(kke::toDouble(e)), 0.0f, 1.0f);
-    if (const char* e = std::getenv("KKE_HAIR_SHOW")) {
+    if (const char* e = std::getenv("KHY_HAIR_MOTION")) m_hairMotion = std::clamp(float(khy::toDouble(e)), 0.0f, 1.0f);
+    if (const char* e = std::getenv("KHY_HAIR_DETAIL")) m_hairDetail = std::clamp(float(khy::toDouble(e)), 0.05f, 1.0f);
+    if (const char* e = std::getenv("KHY_HAIR_PER_GUIDE")) m_hairsPerGuide = std::clamp(khy::toInt(e), 0, 256);
+    if (const char* e = std::getenv("KHY_HAIR_HEAD_MOTION")) m_headMotion = std::clamp(float(khy::toDouble(e)), 0.0f, 2.0f);
+    if (const char* e = std::getenv("KHY_HAIR_VOLUME")) m_hairVolume = std::clamp(float(khy::toDouble(e)), 0.0f, 1.0f);
+    if (const char* e = std::getenv("KHY_HAIR_COHESION")) m_hairCohesion = std::clamp(float(khy::toDouble(e)), 0.0f, 1.0f);
+    if (const char* e = std::getenv("KHY_HAIR_SHOW")) {
         for (int i = 0; i < kHairPageCount; ++i)
-            if (kke::equalsNoCase(e, kHairPages[i].id)) m_hairShow = i;
+            if (khy::equalsNoCase(e, kHairPages[i].id)) m_hairShow = i;
     }
     m_tour = app.benchmark() != nullptr;
-    if (const char* e = std::getenv("KKE_CLOTH_TOUR")) m_tour = *e == '1';
+    if (const char* e = std::getenv("KHY_CLOTH_TOUR")) m_tour = *e == '1';
     Scene start = Scene::Fabrics;
-    if (const char* e = std::getenv("KKE_CLOTH_SCENE")) {
+    if (const char* e = std::getenv("KHY_CLOTH_SCENE")) {
         for (int i = 0; i < kSceneCount; ++i)
-            if (kke::equalsNoCase(e, kSceneNames[i])) start = Scene(i);
+            if (khy::equalsNoCase(e, kSceneNames[i])) start = Scene(i);
     }
     setScene(start);
     defineInput();
@@ -194,7 +194,7 @@ void ClothDemoModule::clear() {
         std::vector<Solid> solids;
         std::unique_ptr<Runner> runner;
         std::vector<std::unique_ptr<Head>> heads;
-        std::unique_ptr<kke::DynamicMeshRenderer> mannequin;
+        std::unique_ptr<khy::DynamicMeshRenderer> mannequin;
     };
     if (m_world) m_sewing.end(*m_world);
     m_mannequin.clear();
@@ -210,47 +210,47 @@ void ClothDemoModule::clear() {
     m_balls.clear();
     m_app->retire(std::shared_ptr<void>(std::move(last)));
     // A new world per scene: nothing of the last one lingers in Jolt.
-    m_world = std::make_unique<kke::RigidWorld>();
-    kke::watch::add("Cloth demo", *m_world); // the editor's Cloth panel lists its cloth (the world takes itself off when it goes)
+    m_world = std::make_unique<khy::RigidWorld>();
+    khy::watch::add("Cloth demo", *m_world); // the editor's Cloth panel lists its cloth (the world takes itself off when it goes)
     m_world->setClothGpu(m_gpu); // Full protection's pair search on the GPU, when it has a queue for it
     m_world->setClothSubstepFocus(m_clothFocus);
     m_world->setClothSubsteps(m_clothSubsteps);
     m_world->setClothRestSubsteps(m_clothRestSubsteps);
-    kke::RigidWorld::BodyDesc g;
-    g.motion = kke::RigidWorld::Motion::Static;
+    khy::RigidWorld::BodyDesc g;
+    g.motion = khy::RigidWorld::Motion::Static;
     g.halfExtents = glm::vec3(30.0f, 0.5f, 30.0f);
     g.position = glm::vec3(0.0f, -0.5f, 0.0f);
     m_world->add(g);
 }
 
-ClothDemoModule::Piece& ClothDemoModule::addCloth(const kke::ClothDesc& desc, const std::string& label) {
+ClothDemoModule::Piece& ClothDemoModule::addCloth(const khy::ClothDesc& desc, const std::string& label) {
     auto p = std::make_unique<Piece>();
     p->fabric = desc.fabric;
     p->mesh = desc.mesh;
     p->label = label;
-    kke::ClothDesc d = desc;
+    khy::ClothDesc d = desc;
     if (d.name.empty()) d.name = label; // the editor's Cloth panel lists it by this, and saves its edits by it
     d.protection = m_protection;
     p->id = m_world->addCloth(d);
-    p->mesh3d = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
-    kke::editor::watch::name(p->mesh3d.get(), "Cloth: " + label); // what the editor's scene tree calls it
+    p->mesh3d = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
+    khy::editor::watch::name(p->mesh3d.get(), "Cloth: " + label); // what the editor's scene tree calls it
     m_cloth.push_back(std::move(p));
     return *m_cloth.back();
 }
 
 void ClothDemoModule::addSolidBox(const glm::vec3& centre, const glm::vec3& half, const glm::vec3& color, float roughness, bool collide) {
     Solid s;
-    s.mesh = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
-    kke::editor::watch::name(s.mesh.get(), collide ? "Box (cloth hits it)" : "Box");
+    s.mesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
+    khy::editor::watch::name(s.mesh.get(), collide ? "Box (cloth hits it)" : "Box");
     s.roughness = roughness;
-    std::vector<kke::Vertex> v;
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     addBox(v, idx, glm::translate(glm::mat4(1.0f), centre), half, color);
     s.mesh->upload(v, idx);
     m_solids.push_back(std::move(s));
     if (!collide) return;
-    kke::RigidWorld::BodyDesc b;
-    b.motion = kke::RigidWorld::Motion::Static;
+    khy::RigidWorld::BodyDesc b;
+    b.motion = khy::RigidWorld::Motion::Static;
     b.halfExtents = half;
     b.position = centre;
     m_world->add(b);
@@ -258,32 +258,32 @@ void ClothDemoModule::addSolidBox(const glm::vec3& centre, const glm::vec3& half
 
 void ClothDemoModule::addSolidSphere(const glm::vec3& centre, float radius, const glm::vec3& color, float roughness) {
     Solid s;
-    s.mesh = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
-    kke::editor::watch::name(s.mesh.get(), "Ball");
+    s.mesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
+    khy::editor::watch::name(s.mesh.get(), "Ball");
     s.roughness = roughness;
-    std::vector<kke::Vertex> v;
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     addCapsule(v, idx, centre, centre, radius, color, 28);
     s.mesh->upload(v, idx);
     m_solids.push_back(std::move(s));
-    kke::RigidWorld::BodyDesc b;
-    b.shape = kke::RigidWorld::Shape::Sphere;
-    b.motion = kke::RigidWorld::Motion::Static;
+    khy::RigidWorld::BodyDesc b;
+    b.shape = khy::RigidWorld::Shape::Sphere;
+    b.motion = khy::RigidWorld::Motion::Static;
     b.radius = radius;
     b.position = centre;
     m_world->add(b);
 }
 
 void ClothDemoModule::dropBall(const glm::vec3& at, const glm::vec3& velocity, float radius, const glm::vec3& color) {
-    kke::RigidWorld::BodyDesc b;
-    b.shape = kke::RigidWorld::Shape::Sphere;
+    khy::RigidWorld::BodyDesc b;
+    b.shape = khy::RigidWorld::Shape::Sphere;
     b.radius = radius;
     b.position = at;
     b.velocity = velocity;
     b.density = radius < 0.05f ? 385.0f : 250.0f; // a tennis ball weighs 58 g
     b.restitution = radius < 0.05f ? 0.7f : 0.4f;
     const auto id = m_world->add(b);
-    if (id != kke::RigidWorld::kNoBody) m_balls.push_back({ id, radius, color, 0.0f });
+    if (id != khy::RigidWorld::kNoBody) m_balls.push_back({ id, radius, color, 0.0f });
 }
 
 // ---------------------------------------------------------------------
@@ -295,9 +295,9 @@ void ClothDemoModule::setScene(Scene s) {
     m_tourTime = 0.0f;
     m_ballTimer = 0.0f;
     clear();
-    // Each windy scene's own breeze (KKE_CLOTH_WIND overrides): the cape
+    // Each windy scene's own breeze (KHY_CLOTH_WIND overrides): the cape
     // gets its air from the running, so only a light wind on top.
-    if (!std::getenv("KKE_CLOTH_WIND")) m_windSpeed = s == Scene::Cape ? 1.0f : s == Scene::Hair ? 3.0f : 4.0f;
+    if (!std::getenv("KHY_CLOTH_WIND")) m_windSpeed = s == Scene::Cape ? 1.0f : s == Scene::Hair ? 3.0f : 4.0f;
     switch (s) {
     case Scene::Fabrics: buildFabrics(); break;
     case Scene::Bed: buildBed(); break;
@@ -307,10 +307,10 @@ void ClothDemoModule::setScene(Scene s) {
     case Scene::Hair: buildHair(); break;
     case Scene::Tailor: buildTailor(); break;
     }
-    // KKE_CLOTH_VIEW=x,y,z,distance,pitch,yaw: a fixed view (screenshots, look checks).
-    if (const char* e = std::getenv("KKE_CLOTH_VIEW"); e && m_camera) {
+    // KHY_CLOTH_VIEW=x,y,z,distance,pitch,yaw: a fixed view (screenshots, look checks).
+    if (const char* e = std::getenv("KHY_CLOTH_VIEW"); e && m_camera) {
         float v[6] = { 0, 1, 0, 3, -0.3f, 0 };
-        if (kke::parseFloats(e, v, 6) == 6)
+        if (khy::parseFloats(e, v, 6) == 6)
             m_camera->setView(glm::vec3(v[0], v[1], v[2]), v[3], v[4], v[5]);
     }
     const std::string what = std::string("cloth scene ") + kSceneNames[int(s)] + ", protection " + protectionName(m_protection);
@@ -321,33 +321,33 @@ void ClothDemoModule::setScene(Scene s) {
             hairs += h->drawn->hairs();
         }
         // Built, and at most drawn: Hair detail draws that share (far heads fewer still).
-        kke::log::get(name())->info("hair scene: {} heads, {} guide strands, {} hairs built, at most {} drawn (Hair detail {:.2f})", m_heads.size(), guides,
+        khy::log::get(name())->info("hair scene: {} heads, {} guide strands, {} hairs built, at most {} drawn (Hair detail {:.2f})", m_heads.size(), guides,
                                     hairs, size_t(std::ceil(double(hairs) * double(std::clamp(m_hairDetail, 0.05f, 1.0f)))), m_hairDetail);
     } else {
-        kke::log::get(name())->info("{}: {} cloths", what, m_cloth.size());
+        khy::log::get(name())->info("{}: {} cloths", what, m_cloth.size());
     }
-    if (kke::BenchRecorder* b = m_app->benchmark()) b->addEvent(what);
+    if (khy::BenchRecorder* b = m_app->benchmark()) b->addEvent(what);
 }
 
 void ClothDemoModule::buildFabrics() {
     const char* names[] = { "silk", "cotton", "denim", "wool", "leather", "satin" };
     for (int i = 0; i < 6; ++i) {
         const float x = (float(i) - 2.5f) * 1.75f;
-        const kke::Fabric f = kke::clothFabric(names[i]);
+        const khy::Fabric f = khy::clothFabric(names[i]);
         // Dropped on a little table: how it falls, then the folds at its corners.
         addSolidBox(glm::vec3(x, 0.5f, 0.4f), glm::vec3(0.04f, 0.5f, 0.04f), glm::vec3(0.25f), 0.5f);
         addSolidBox(glm::vec3(x, 1.0f, 0.4f), glm::vec3(0.3f, 0.025f, 0.3f), glm::vec3(0.55f, 0.55f, 0.58f), 0.4f);
-        kke::ClothDesc drape;
-        drape.mesh = kke::clothGrid(glm::vec3(x, 1.5f, 0.4f), 1.2f, 1.2f, 28, 28, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
+        khy::ClothDesc drape;
+        drape.mesh = khy::clothGrid(glm::vec3(x, 1.5f, 0.4f), 1.2f, 1.2f, 28, 28, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
         drape.fabric = f;
         drape.wind = 0.1f; // sheltered: the drapes show how each fabric falls, the banners how it flies
         drape.name = f.name + " drape";
         addCloth(drape, f.name);
         // A banner of it in the wind.
-        kke::ClothDesc banner;
-        banner.mesh = kke::clothGrid(glm::vec3(x, 2.25f, -1.8f), 0.9f, 1.5f, 18, 30, glm::vec3(1, 0, 0), glm::vec3(0, -1, 0));
+        khy::ClothDesc banner;
+        banner.mesh = khy::clothGrid(glm::vec3(x, 2.25f, -1.8f), 0.9f, 1.5f, 18, 30, glm::vec3(1, 0, 0), glm::vec3(0, -1, 0));
         banner.fabric = f;
-        for (int c = 0; c < banner.mesh.columns; ++c) banner.pinned.push_back(kke::clothGridIndex(banner.mesh, c, 0));
+        for (int c = 0; c < banner.mesh.columns; ++c) banner.pinned.push_back(khy::clothGridIndex(banner.mesh, c, 0));
         banner.name = f.name + " banner";
         addCloth(banner, "");
     }
@@ -365,17 +365,17 @@ void ClothDemoModule::buildBed() {
     // (clothPillow, ClothDesc::fill), so they give a little when the
     // blanket lands and come back.
     for (float z : { -0.36f, 0.36f }) {
-        kke::ClothDesc pillow;
-        pillow.mesh = kke::clothPillow(glm::vec3(-0.74f, 0.6f, z), glm::vec3(0.17f, 0.02f, 0.29f), 0.035f);
-        pillow.fabric = kke::clothFabric("cotton");
+        khy::ClothDesc pillow;
+        pillow.mesh = khy::clothPillow(glm::vec3(-0.74f, 0.6f, z), glm::vec3(0.17f, 0.02f, 0.29f), 0.035f);
+        pillow.fabric = khy::clothFabric("cotton");
         pillow.fabric.color = glm::vec3(0.95f, 0.95f, 0.97f);
         pillow.fabric.density = 1.6f; // case and filling: about a kilogram
         pillow.fill = m_pillowFill;
         addCloth(pillow, "pillow");
     }
-    kke::ClothDesc blanket;
-    blanket.mesh = kke::clothGrid(glm::vec3(0.15f, 1.1f, 0.0f), 2.1f, 2.1f, 46, 46, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
-    blanket.fabric = kke::clothFabric("wool");
+    khy::ClothDesc blanket;
+    blanket.mesh = khy::clothGrid(glm::vec3(0.15f, 1.1f, 0.0f), 2.1f, 2.1f, 46, 46, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
+    blanket.fabric = khy::clothFabric("wool");
     addCloth(blanket, "wool blanket");
     m_gusts = false;
     if (m_camera) m_camera->setView(glm::vec3(0.0f, 0.5f, 0.0f), 4.4f, -0.55f, 0.65f);
@@ -384,27 +384,27 @@ void ClothDemoModule::buildBed() {
 void ClothDemoModule::buildNets() {
     // A hammock between two posts, catching balls.
     for (float x : { -1.55f, 1.55f }) addSolidBox(glm::vec3(x, 0.7f, 0.0f), glm::vec3(0.06f, 0.7f, 0.6f), glm::vec3(0.35f, 0.25f, 0.15f), 0.6f);
-    kke::ClothDesc hammock;
-    hammock.mesh = kke::clothNet(glm::vec3(0.0f, 1.2f, 0.0f), 3.0f, 1.1f, 31, 12, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
-    hammock.fabric = kke::clothFabric("net");
+    khy::ClothDesc hammock;
+    hammock.mesh = khy::clothNet(glm::vec3(0.0f, 1.2f, 0.0f), 3.0f, 1.1f, 31, 12, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
+    hammock.fabric = khy::clothFabric("net");
     hammock.fabric.color = glm::vec3(0.85f, 0.7f, 0.45f);
     hammock.contactMass = 8.0f;
     for (int r = 0; r < hammock.mesh.rows; ++r) {
-        hammock.pinned.push_back(kke::clothGridIndex(hammock.mesh, 0, r));
-        hammock.pinned.push_back(kke::clothGridIndex(hammock.mesh, hammock.mesh.columns - 1, r));
+        hammock.pinned.push_back(khy::clothGridIndex(hammock.mesh, 0, r));
+        hammock.pinned.push_back(khy::clothGridIndex(hammock.mesh, hammock.mesh.columns - 1, r));
     }
     addCloth(hammock, "hammock");
     // A tennis net (5 cm mesh, held at the top cable and the posts), with shots at it.
     const float netZ = -3.0f;
-    kke::ClothDesc net;
-    net.mesh = kke::clothNet(glm::vec3(0.0f, 0.52f, netZ), 4.0f, 0.95f, 81, 20, glm::vec3(1, 0, 0), glm::vec3(0, -1, 0));
-    net.fabric = kke::clothFabric("net");
+    khy::ClothDesc net;
+    net.mesh = khy::clothNet(glm::vec3(0.0f, 0.52f, netZ), 4.0f, 0.95f, 81, 20, glm::vec3(1, 0, 0), glm::vec3(0, -1, 0));
+    net.fabric = khy::clothFabric("net");
     net.fabric.color = glm::vec3(0.12f, 0.12f, 0.12f);
     net.contactMass = 5.0f;
-    for (int c = 0; c < net.mesh.columns; ++c) net.pinned.push_back(kke::clothGridIndex(net.mesh, c, 0));
+    for (int c = 0; c < net.mesh.columns; ++c) net.pinned.push_back(khy::clothGridIndex(net.mesh, c, 0));
     for (int r = 1; r < net.mesh.rows; ++r) {
-        net.pinned.push_back(kke::clothGridIndex(net.mesh, 0, r));
-        net.pinned.push_back(kke::clothGridIndex(net.mesh, net.mesh.columns - 1, r));
+        net.pinned.push_back(khy::clothGridIndex(net.mesh, 0, r));
+        net.pinned.push_back(khy::clothGridIndex(net.mesh, net.mesh.columns - 1, r));
     }
     addCloth(net, "tennis net");
     addSolidBox(glm::vec3(0.0f, 1.0f, netZ), glm::vec3(2.05f, 0.012f, 0.012f), glm::vec3(0.95f), 0.5f, false); // the white tape
@@ -416,16 +416,16 @@ void ClothDemoModule::buildNets() {
 void ClothDemoModule::buildCape() {
     m_runner = std::make_unique<Runner>();
     Runner& r = *m_runner;
-    r.body = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
-    kke::editor::watch::name(r.body.get(), "Runner");
+    r.body = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
+    khy::editor::watch::name(r.body.get(), "Runner");
     // Cloth-only capsules: only cloth feels them (like a character's).
     // Torso, legs, arms and the head and neck (without it the curtain
     // slid through the head and down between the cape and the back, and
     // was carried off).
     for (int i = 0; i < 6; ++i) {
-        kke::RigidWorld::BodyDesc b;
-        b.shape = kke::RigidWorld::Shape::Capsule;
-        b.motion = kke::RigidWorld::Motion::Kinematic;
+        khy::RigidWorld::BodyDesc b;
+        b.shape = khy::RigidWorld::Shape::Capsule;
+        b.motion = khy::RigidWorld::Motion::Kinematic;
         b.clothOnly = true;
         // A centimetre fatter than drawn, so a cape resting on a leg lies on
         // the leg instead of flickering into it.
@@ -439,9 +439,9 @@ void ClothDemoModule::buildCape() {
     const glm::mat4 torso = r.torso;
     const glm::vec3 right = glm::vec3(torso * glm::vec4(-1, 0, 0, 0)); // faces away from the back
     const glm::vec3 topCentre = glm::vec3(torso * glm::vec4(0.0f, 0.4f, -0.2f, 1.0f));
-    kke::ClothDesc cape;
-    cape.mesh = kke::clothGrid(topCentre + glm::vec3(0.0f, -0.55f, 0.0f), 0.62f, 1.1f, 16, 26, right, glm::vec3(0, -1, 0));
-    cape.fabric = kke::clothFabric("satin");
+    khy::ClothDesc cape;
+    cape.mesh = khy::clothGrid(topCentre + glm::vec3(0.0f, -0.55f, 0.0f), 0.62f, 1.1f, 16, 26, right, glm::vec3(0, -1, 0));
+    cape.fabric = khy::clothFabric("satin");
     cape.fabric.color = glm::vec3(0.6f, 0.05f, 0.08f);
     cape.fabric.bend = 150.0f; // satin's own 200 would crumple; at 60 Kees found it very stiff
     cape.fabric.density = 0.3f; // a lined cape: hangs and billows, not a flag
@@ -461,7 +461,7 @@ void ClothDemoModule::buildCape() {
         const float down = cape.mesh.positions[0].y - cape.mesh.positions[i].y;
         sv.maxDistance = 0.03f + 0.8f * down;
     }
-    for (int c = 0; c < cape.mesh.columns; ++c) cape.pinned.push_back(kke::clothGridIndex(cape.mesh, c, 0));
+    for (int c = 0; c < cape.mesh.columns; ++c) cape.pinned.push_back(khy::clothGridIndex(cape.mesh, c, 0));
     cape.backStop = 0.01f;
     cape.name = "cape";
     addCloth(cape, "");
@@ -475,10 +475,10 @@ void ClothDemoModule::buildCape() {
     // them, and they fall back behind the cape instead of being carried off
     // wrapped around the runner.
     for (float side : { -1.0f, 1.0f }) {
-        kke::ClothDesc curtain;
-        curtain.mesh = kke::clothGrid(door + glm::vec3(0.0f, 1.2f, 0.0f) + across * (side * 0.355f), 0.7f, 2.2f, 12, 36, across, glm::vec3(0, -1, 0));
-        curtain.fabric = kke::clothFabric("linen");
-        for (int c = 0; c < curtain.mesh.columns; ++c) curtain.pinned.push_back(kke::clothGridIndex(curtain.mesh, c, 0));
+        khy::ClothDesc curtain;
+        curtain.mesh = khy::clothGrid(door + glm::vec3(0.0f, 1.2f, 0.0f) + across * (side * 0.355f), 0.7f, 2.2f, 12, 36, across, glm::vec3(0, -1, 0));
+        curtain.fabric = khy::clothFabric("linen");
+        for (int c = 0; c < curtain.mesh.columns; ++c) curtain.pinned.push_back(khy::clothGridIndex(curtain.mesh, c, 0));
         addCloth(curtain, side < 0.0f ? "curtain left" : "curtain right");
     }
     addSolidBox(door + glm::vec3(0.0f, 2.32f, 0.0f), glm::vec3(0.03f, 0.03f, 0.85f), glm::vec3(0.35f, 0.25f, 0.15f), 0.6f, false);
@@ -493,9 +493,9 @@ void ClothDemoModule::buildStress() {
         const int column = i % side, row = i / side;
         const glm::vec3 at((static_cast<float>(column) - static_cast<float>(side - 1) * 0.5f) * 2.3f, 0.0f, (static_cast<float>(row) - static_cast<float>(side - 1) * 0.5f) * 2.3f);
         addSolidSphere(at + glm::vec3(0.0f, 0.4f, 0.0f), 0.4f, glm::vec3(0.5f), 0.5f);
-        kke::ClothDesc d;
-        d.mesh = kke::clothGrid(at + glm::vec3(0.0f, 1.3f, 0.0f), 1.6f, 1.6f, m_stressRes, m_stressRes, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
-        d.fabric = kke::clothFabric(kke::clothFabricNames()[size_t(i) % 6]);
+        khy::ClothDesc d;
+        d.mesh = khy::clothGrid(at + glm::vec3(0.0f, 1.3f, 0.0f), 1.6f, 1.6f, m_stressRes, m_stressRes, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
+        d.fabric = khy::clothFabric(khy::clothFabricNames()[size_t(i) % 6]);
         d.name = d.fabric.name + " sheet";
         addCloth(d, "");
     }
@@ -507,32 +507,32 @@ void ClothDemoModule::buildStress() {
 // hair type or style, turning and nodding in the wind. The head is a
 // sphere only cloth and hair collide with; the shoulders are solid.
 void ClothDemoModule::applyHairLodEnv() {
-    // Hair LOD (RigidWorld::setHairLod, docs/HAIR.md "Far heads"): KKE_HAIR_LOD=1 turns it on. The distance is
+    // Hair LOD (RigidWorld::setHairLod, docs/HAIR.md "Far heads"): KHY_HAIR_LOD=1 turns it on. The distance is
     // measured from the viewer: by default a point just left of the row, so the heads go from near (left) to far
-    // (right) in one picture, for a side-by-side look; KKE_HAIR_LOD_VIEWER=camera uses the real camera instead.
-    // KKE_HAIR_LOD_NEAR / _FAR / _FAR_MOTION / _SOLID set the HairLod fields (metres; the row is a few metres long).
-    if (const char* e = std::getenv("KKE_HAIR_LOD"); e && kke::toInt(e) != 0) {
-        kke::HairLod lod;
+    // (right) in one picture, for a side-by-side look; KHY_HAIR_LOD_VIEWER=camera uses the real camera instead.
+    // KHY_HAIR_LOD_NEAR / _FAR / _FAR_MOTION / _SOLID set the HairLod fields (metres; the row is a few metres long).
+    if (const char* e = std::getenv("KHY_HAIR_LOD"); e && khy::toInt(e) != 0) {
+        khy::HairLod lod;
         lod.enabled = true;
         lod.nearDistance = 1.0f;
         lod.farDistance = 4.0f;
-        if (const char* v = std::getenv("KKE_HAIR_LOD_NEAR")) lod.nearDistance = float(kke::toDouble(v));
-        if (const char* v = std::getenv("KKE_HAIR_LOD_FAR")) lod.farDistance = float(kke::toDouble(v));
-        if (const char* v = std::getenv("KKE_HAIR_LOD_FAR_MOTION")) lod.farMotion = float(kke::toDouble(v));
-        if (const char* v = std::getenv("KKE_HAIR_LOD_SOLID")) lod.solidDistance = float(kke::toDouble(v));
+        if (const char* v = std::getenv("KHY_HAIR_LOD_NEAR")) lod.nearDistance = float(khy::toDouble(v));
+        if (const char* v = std::getenv("KHY_HAIR_LOD_FAR")) lod.farDistance = float(khy::toDouble(v));
+        if (const char* v = std::getenv("KHY_HAIR_LOD_FAR_MOTION")) lod.farMotion = float(khy::toDouble(v));
+        if (const char* v = std::getenv("KHY_HAIR_LOD_SOLID")) lod.solidDistance = float(khy::toDouble(v));
         m_world->setHairLod(lod);
         m_hairLodOn = true;
-        const char* viewer = std::getenv("KKE_HAIR_LOD_VIEWER");
+        const char* viewer = std::getenv("KHY_HAIR_LOD_VIEWER");
         m_hairLodCamera = viewer && std::string(viewer) == "camera";
-        kke::log::get(name())->info("hair LOD on: near {} m, far {} m, far motion {}, solid past {} m, viewer {}", lod.nearDistance, lod.farDistance,
+        khy::log::get(name())->info("hair LOD on: near {} m, far {} m, far motion {}, solid past {} m, viewer {}", lod.nearDistance, lod.farDistance,
                                     lod.farMotion, lod.solidDistance, m_hairLodCamera ? "the camera" : "left of the row");
     }
 }
 
 void ClothDemoModule::buildHair() {
-    // KKE_HAIR_STYLES=4c,afro picks the heads (hairStyleNames(), hairstyleNames()).
+    // KHY_HAIR_STYLES=4c,afro picks the heads (hairStyleNames(), hairstyleNames()).
     std::vector<std::string> styles = kHairPages[std::clamp(m_hairShow, 0, kHairPageCount - 1)].styles;
-    if (const char* e = std::getenv("KKE_HAIR_STYLES")) {
+    if (const char* e = std::getenv("KHY_HAIR_STYLES")) {
         styles.clear();
         std::string list = e;
         for (size_t at = 0; at <= list.size();) {
@@ -567,15 +567,15 @@ void ClothDemoModule::buildHair() {
         h->bind = glm::mat4(1.0f);
         h->now = h->bind;
         // The hair first: the scalp is painted where it grows.
-        kke::HairDesc d;
-        const auto& named = kke::hairstyleNames();
-        const bool coiled = kke::hairStyle(styles[size_t(i)]).coil > 0.0f || std::find(named.begin(), named.end(), h->label) != named.end();
+        khy::HairDesc d;
+        const auto& named = khy::hairstyleNames();
+        const bool coiled = khy::hairStyle(styles[size_t(i)]).coil > 0.0f || std::find(named.begin(), named.end(), h->label) != named.end();
         const int colour = coiled ? (i % 2 == 0 ? 0 : (i % 4 == 1 ? 3 : 1)) : i % 6;
         d.style.rootColor = colors[colour][0];
         d.style.tipColor = colors[colour][1];
         d.bindPose = h->bind;
-        if (!kke::hairstyleOnHead(d, styles[size_t(i)], centre, radius, m_hairGuides)) {
-            kke::log::get(name())->warn("hair: no style '{}' (hairStyleNames(), hairstyleNames())", styles[size_t(i)]);
+        if (!khy::hairstyleOnHead(d, styles[size_t(i)], centre, radius, m_hairGuides)) {
+            khy::log::get(name())->warn("hair: no style '{}' (hairStyleNames(), hairstyleNames())", styles[size_t(i)]);
             continue;
         }
         if (m_hairsPerGuide > 0) {
@@ -585,24 +585,24 @@ void ClothDemoModule::buildHair() {
         // Shoulders and neck (solid), the head (moves).
         addSolidBox(glm::vec3(x, 1.33f, 0.0f), glm::vec3(0.21f, 0.07f, 0.11f), shirt, 0.8f);
         addSolidBox(glm::vec3(x, 0.63f, 0.0f), glm::vec3(0.05f, 0.63f, 0.05f), glm::vec3(0.25f), 0.6f);
-        kke::RigidWorld::BodyDesc hb;
-        hb.shape = kke::RigidWorld::Shape::Sphere;
-        hb.motion = kke::RigidWorld::Motion::Kinematic;
+        khy::RigidWorld::BodyDesc hb;
+        hb.shape = khy::RigidWorld::Shape::Sphere;
+        hb.motion = khy::RigidWorld::Motion::Kinematic;
         hb.clothOnly = true;
         hb.radius = radius;
         hb.position = centre;
         h->collider = m_world->add(hb);
-        kke::RigidWorld::BodyDesc nb;
-        nb.shape = kke::RigidWorld::Shape::Capsule;
-        nb.motion = kke::RigidWorld::Motion::Static;
+        khy::RigidWorld::BodyDesc nb;
+        nb.shape = khy::RigidWorld::Shape::Capsule;
+        nb.motion = khy::RigidWorld::Motion::Static;
         nb.clothOnly = true;
         nb.radius = 0.045f;
         nb.halfHeight = 0.06f;
         nb.position = glm::vec3(x, 1.45f, 0.0f);
         m_world->add(nb);
-        h->mesh = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+        h->mesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
         {
-            std::vector<kke::Vertex> v;
+            std::vector<khy::Vertex> v;
             std::vector<uint32_t> idx;
             addCapsule(v, idx, centre, centre, radius, skin, d.style.plait > 0 ? 112 : 40); // finer where parts and rows are painted
             // The scalp painted the hair's root colour where hair grows, so
@@ -614,15 +614,15 @@ void ClothDemoModule::buildHair() {
             // cornrow all along its row.
             std::vector<std::pair<glm::vec3, glm::vec3>> under; // the braids' pieces lying on the scalp
             if (d.style.plait > 0) {
-                const std::vector<glm::vec3> rest = kke::hairRestPose(d);
-                const size_t per = size_t(kke::hairStrandVertices(d.style));
+                const std::vector<glm::vec3> rest = khy::hairRestPose(d);
+                const size_t per = size_t(khy::hairStrandVertices(d.style));
                 for (size_t k = 0; k + 1 < rest.size(); ++k) {
                     if ((k + 1) % per == 0) continue; // the next guide
                     const float lying = radius + 2.0f * d.style.thickness;
                     if (glm::distance(rest[k], centre) < lying && glm::distance(rest[k + 1], centre) < lying) under.emplace_back(rest[k], rest[k + 1]);
                 }
             }
-            for (kke::Vertex& vx : v) {
+            for (khy::Vertex& vx : v) {
                 float nearest = 1e9f;
                 float cover = 0.0f;
                 if (d.style.plait > 0) {
@@ -654,7 +654,7 @@ void ClothDemoModule::buildHair() {
         d.name = "head: " + h->label; // the editor's Hair panel lists it by this, and saves its edits by it
         h->hair = m_world->addHair(d);
         m_world->setHairVolume(h->hair, m_hairVolume, m_hairCohesion);
-        h->drawn = std::make_unique<kke::HairRenderer>(*m_app);
+        h->drawn = std::make_unique<khy::HairRenderer>(*m_app);
         h->drawn->build(d);
         m_heads.push_back(std::move(h));
     }
@@ -704,7 +704,7 @@ void ClothDemoModule::applyProtection() {
     setScene(m_scene); // tethers and back-stops are built with the cloth: rebuild
 }
 
-// The tailor: a T-shirt from its pattern (kke/Garment.h) on a mannequin
+// The tailor: a T-shirt from its pattern (khy/Garment.h) on a mannequin
 // the size garmentTemplate() cuts for by default (an adult about 1.75 m).
 // The flat front and back start either side of it and are sewn shut, the
 // shoulders first, weightless; then the seams are welded and it's worn:
@@ -722,18 +722,18 @@ constexpr float kArmsDownAngle = 1.15f; // rad below straight out (about 66 degr
 } // namespace
 
 void ClothDemoModule::buildTailor() {
-    m_mannequinMesh = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
-    kke::editor::watch::name(m_mannequinMesh.get(), "Mannequin");
+    m_mannequinMesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
+    khy::editor::watch::name(m_mannequinMesh.get(), "Mannequin");
     m_armAngle = 0.0f;
-    const auto fabrics = kke::clothFabricNames();
+    const auto fabrics = khy::clothFabricNames();
     if (m_fabricIndex < 0) // the first time: cotton, a T-shirt's fabric
         m_fabricIndex = int(std::find(fabrics.begin(), fabrics.end(), std::string("cotton")) - fabrics.begin());
     // Torso, left arm, right arm, head: kinematic, cloth-only (like a
-    // character's body proxies, kke/BodyProxies.h).
+    // character's body proxies, khy/BodyProxies.h).
     for (int i = 0; i < 4; ++i) {
-        kke::RigidWorld::BodyDesc b;
-        b.shape = i == 3 ? kke::RigidWorld::Shape::Sphere : kke::RigidWorld::Shape::Capsule;
-        b.motion = kke::RigidWorld::Motion::Kinematic;
+        khy::RigidWorld::BodyDesc b;
+        b.shape = i == 3 ? khy::RigidWorld::Shape::Sphere : khy::RigidWorld::Shape::Capsule;
+        b.motion = khy::RigidWorld::Motion::Kinematic;
         b.clothOnly = true;
         b.radius = i == 0 ? kTorsoRadius : i < 3 ? kArmRadius : 0.1f;
         b.halfHeight = i == 0 ? 0.5f * (kTorsoTop - kTorsoBottom) : 0.5f * kArmLength;
@@ -745,12 +745,12 @@ void ClothDemoModule::buildTailor() {
     addSolidBox(glm::vec3(0.0f, 0.02f, 0.0f), glm::vec3(0.22f, 0.02f, 0.22f), glm::vec3(0.25f, 0.2f, 0.16f), 0.5f);
 
     const std::string fabric = fabrics[size_t(std::clamp(m_fabricIndex, 0, int(fabrics.size()) - 1))];
-    kke::GarmentPattern pattern = kke::garmentTemplate("tshirt", {}, m_style);
+    khy::GarmentPattern pattern = khy::garmentTemplate("tshirt", {}, m_style);
     pattern.fabric = fabric;
-    m_garment = kke::buildGarment(pattern, 0.025f);
-    kke::SewOptions o;
+    m_garment = khy::buildGarment(pattern, 0.025f);
+    khy::SewOptions o;
     o.seconds = m_sewSeconds;
-    o.fabric = kke::clothFabric(fabric);
+    o.fabric = khy::clothFabric(fabric);
     m_sewing.begin(*m_world, m_garment, o);
     // Draw the sewing cloth (GarmentSewing added it; Basic protection).
     auto p = std::make_unique<Piece>();
@@ -758,8 +758,8 @@ void ClothDemoModule::buildTailor() {
     p->fabric = o.fabric;
     p->mesh = m_garment.mesh;
     p->label = "shirt (sewing)";
-    p->mesh3d = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
-    kke::editor::watch::name(p->mesh3d.get(), "Cloth: " + p->label);
+    p->mesh3d = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
+    khy::editor::watch::name(p->mesh3d.get(), "Cloth: " + p->label);
     m_cloth.push_back(std::move(p));
     m_tailorNote = "Sewing: " + std::to_string(m_garment.stitches.size()) + " stitches, shoulders first";
     m_gusts = false;
@@ -771,20 +771,20 @@ void ClothDemoModule::finishSewing() {
     m_world->clothPositions(m_sewing.cloth(), pos);
     float gap = 0.0f;
     for (const auto& [a, b] : m_garment.stitches) gap = std::max(gap, glm::length(pos[a] - pos[b]));
-    const kke::Fabric fabric = m_cloth.front()->fabric;
+    const khy::Fabric fabric = m_cloth.front()->fabric;
     m_sewing.end(*m_world);
     // The sewing piece's mesh may still be drawing in frames in flight.
     m_app->retire(std::shared_ptr<void>(std::move(m_cloth.front())));
     m_cloth.erase(m_cloth.begin());
-    kke::ClothDesc d;
-    d.mesh = kke::weldGarment(m_garment, pos);
+    khy::ClothDesc d;
+    d.mesh = khy::weldGarment(m_garment, pos);
     d.fabric = fabric;
     addCloth(d, "shirt");
     char buf[160];
     std::snprintf(buf, sizeof(buf), "Sewn: stitches %.1f mm apart at the end, welded into %zu vertices. Worn now.", 1000.0 * double(gap),
                   d.mesh.positions.size());
     m_tailorNote = buf;
-    kke::log::get(name())->info("tailor: {}", m_tailorNote);
+    khy::log::get(name())->info("tailor: {}", m_tailorNote);
 }
 
 void ClothDemoModule::stepTailor(float dt) {
@@ -803,7 +803,7 @@ void ClothDemoModule::stepTailor(float dt) {
         parts[1 + k] = { pivot, pivot + dir * kArmLength, kArmRadius };
     }
     const glm::vec3 head(0.0f, 1.62f, 0.0f);
-    std::vector<kke::Vertex> v;
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     const glm::vec3 wood(0.78f, 0.7f, 0.58f);
     for (int i = 0; i < 3; ++i) {
@@ -849,7 +849,7 @@ void ClothDemoModule::stepRunner(float dt) {
         const glm::vec3 sh = shoulder + side * (0.24f * s);
         limbs[3 + k] = { sh, sh + armDir * 0.62f };
     }
-    std::vector<kke::Vertex> v;
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     const glm::vec3 skin(0.8f, 0.72f, 0.62f), shirt(0.2f, 0.32f, 0.5f);
     for (int i = 0; i < 5; ++i) {
@@ -872,7 +872,7 @@ void ClothDemoModule::stepRunner(float dt) {
 // ---------------------------------------------------------------------
 // Frame
 
-void ClothDemoModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
+void ClothDemoModule::fixedUpdate(const khy::FixedUpdateContext& ctx) {
     const float dt = ctx.fixedDt;
     m_time += dt;
     m_sceneTime += dt;
@@ -893,15 +893,15 @@ void ClothDemoModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
         // More layers after the blanket: a silk sheet, then a denim throw.
         const float t0 = m_sceneTime - dt;
         if (t0 < 2.5f && m_sceneTime >= 2.5f) {
-            kke::ClothDesc sheet;
-            sheet.mesh = kke::clothGrid(glm::vec3(0.25f, 1.3f, 0.05f), 1.5f, 1.5f, 32, 32, glm::normalize(glm::vec3(1, 0, 0.3f)), glm::normalize(glm::vec3(-0.3f, 0, 1)));
-            sheet.fabric = kke::clothFabric("silk");
+            khy::ClothDesc sheet;
+            sheet.mesh = khy::clothGrid(glm::vec3(0.25f, 1.3f, 0.05f), 1.5f, 1.5f, 32, 32, glm::normalize(glm::vec3(1, 0, 0.3f)), glm::normalize(glm::vec3(-0.3f, 0, 1)));
+            sheet.fabric = khy::clothFabric("silk");
             addCloth(sheet, "silk sheet");
         }
         if (t0 < 5.0f && m_sceneTime >= 5.0f) {
-            kke::ClothDesc throwCloth;
-            throwCloth.mesh = kke::clothGrid(glm::vec3(0.3f, 1.4f, -0.1f), 1.0f, 1.0f, 22, 22, glm::normalize(glm::vec3(1, 0, -0.5f)), glm::normalize(glm::vec3(0.5f, 0, 1)));
-            throwCloth.fabric = kke::clothFabric("denim");
+            khy::ClothDesc throwCloth;
+            throwCloth.mesh = khy::clothGrid(glm::vec3(0.3f, 1.4f, -0.1f), 1.0f, 1.0f, 22, 22, glm::normalize(glm::vec3(1, 0, -0.5f)), glm::normalize(glm::vec3(0.5f, 0, 1)));
+            throwCloth.fabric = khy::clothFabric("denim");
             addCloth(throwCloth, "denim throw");
         }
     }
@@ -933,7 +933,7 @@ void ClothDemoModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
     stepHeads(dt);
     m_world->step(dt);
     // Where the step went, by stage (PF3): the benchmark report's parts.
-    if (kke::BenchRecorder* bench = m_app ? m_app->benchmark() : nullptr) m_world->reportClothParts(*bench);
+    if (khy::BenchRecorder* bench = m_app ? m_app->benchmark() : nullptr) m_world->reportClothParts(*bench);
     if (m_runner && std::getenv("DBGCAPE")) {
         std::string line;
         for (auto& pc : m_cloth) {
@@ -972,7 +972,7 @@ void ClothDemoModule::logChecksum() {
         if (m_world->clothPositions(p->id, points)) add(points);
     for (const auto& h : m_heads)
         if (m_world->hairPositions(h->hair, points)) add(points);
-    kke::log::get(name())->info("checksum at step {}: {:016x}", m_checksumSteps, hash);
+    khy::log::get(name())->info("checksum at step {}: {:016x}", m_checksumSteps, hash);
 }
 
 // The Cost panel's lines to the console every 5 s (the hair scene logs its own).
@@ -983,13 +983,13 @@ void ClothDemoModule::logCost(float dt) {
     size_t asleep = 0;
     for (const auto& p : m_cloth)
         if (m_world->clothStats(p->id).sleeping) ++asleep;
-    kke::log::get(name())->info("cost: physics step {:.2f} ms (protection {:.2f} ms), meshes {:.2f} ms at smoothness {}, frame {:.2f} ms of 16.7; {} cloths, {} asleep",
+    khy::log::get(name())->info("cost: physics step {:.2f} ms (protection {:.2f} ms), meshes {:.2f} ms at smoothness {}, frame {:.2f} ms of 16.7; {} cloths, {} asleep",
                                 m_stepMs, m_protectMs, m_meshMs, m_clothSmooth, m_frameMs, m_cloth.size(), asleep);
 }
 
-// A cloth's drawn vertices: as simulated, or smoothed (kke::clothSmooth)
+// A cloth's drawn vertices: as simulated, or smoothed (khy::clothSmooth)
 // m_clothSmooth x finer; shell: then drawn with its thickness
-// (kke::clothShell). Only touches p, so cloths run this in parallel; the
+// (khy::clothShell). Only touches p, so cloths run this in parallel; the
 // upload comes after, on this thread.
 void ClothDemoModule::drawSmooth(Piece& p, const std::vector<glm::vec3>& pos, const std::vector<glm::vec3>& nrm, const std::vector<glm::vec2>& uvs,
                                  const std::vector<uint32_t>& idx, bool shell) const {
@@ -997,7 +997,7 @@ void ClothDemoModule::drawSmooth(Piece& p, const std::vector<glm::vec3>& pos, co
     p.upload = true;
     if (m_clothSmooth <= 1 && !shell) {
         p.verts.resize(pos.size());
-        for (size_t i = 0; i < pos.size(); ++i) p.verts[i] = kke::Vertex{ pos[i], p.fabric.color, nrm[i], hasUv ? uvs[i] : glm::vec2(0.0f) };
+        for (size_t i = 0; i < pos.size(); ++i) p.verts[i] = khy::Vertex{ pos[i], p.fabric.color, nrm[i], hasUv ? uvs[i] : glm::vec2(0.0f) };
         p.smoothed.indices = idx;
         return;
     }
@@ -1007,19 +1007,19 @@ void ClothDemoModule::drawSmooth(Piece& p, const std::vector<glm::vec3>& pos, co
         p.smoothed.uvs = hasUv ? uvs : std::vector<glm::vec2>{};
         p.smoothed.indices = idx;
     } else {
-        kke::clothSmooth(pos, nrm, uvs, idx, m_clothSmooth, p.smoothed);
+        khy::clothSmooth(pos, nrm, uvs, idx, m_clothSmooth, p.smoothed);
     }
     if (shell) {
         // (The border only changes with the smoothness: kept.)
         if (p.borderOf != p.smoothed.indices.size()) {
-            kke::clothBorder(p.smoothed.positions, p.smoothed.indices, p.border);
+            khy::clothBorder(p.smoothed.positions, p.smoothed.indices, p.border);
             p.borderOf = p.smoothed.indices.size();
         }
-        kke::clothShell(p.smoothed, kke::kClothShellShare * p.fabric.thickness, p.border);
+        khy::clothShell(p.smoothed, khy::kClothShellShare * p.fabric.thickness, p.border);
     }
     p.verts.resize(p.smoothed.positions.size());
     for (size_t i = 0; i < p.verts.size(); ++i)
-        p.verts[i] = kke::Vertex{ p.smoothed.positions[i], p.fabric.color, p.smoothed.normals[i], p.smoothed.uvs.empty() ? glm::vec2(0.0f) : p.smoothed.uvs[i] };
+        p.verts[i] = khy::Vertex{ p.smoothed.positions[i], p.fabric.color, p.smoothed.normals[i], p.smoothed.uvs.empty() ? glm::vec2(0.0f) : p.smoothed.uvs[i] };
 }
 
 // A sheet or garment (not a net): its drawn vertices, ready to upload.
@@ -1027,7 +1027,7 @@ void ClothDemoModule::buildSurface(Piece& p) const {
     if (!p.mesh.drawIndices.empty() && p.mesh.drawFrom.size() == p.mesh.drawUvs.size()) {
         // A sewn garment: normals over the whole of it (no hard edge at a
         // seam), each panel drawn with its own uvs.
-        kke::clothNormals(p.pos, p.mesh.indices, p.nrm);
+        khy::clothNormals(p.pos, p.mesh.indices, p.nrm);
         p.drawPos.resize(p.mesh.drawFrom.size());
         p.drawNrm.resize(p.mesh.drawFrom.size());
         for (size_t i = 0; i < p.mesh.drawFrom.size(); ++i) {
@@ -1037,7 +1037,7 @@ void ClothDemoModule::buildSurface(Piece& p) const {
         drawSmooth(p, p.drawPos, p.drawNrm, p.mesh.drawUvs, p.mesh.drawIndices, false); // (worn over a body: drawn as it is)
         return;
     }
-    kke::clothNormals(p.pos, p.mesh.indices, p.nrm);
+    khy::clothNormals(p.pos, p.mesh.indices, p.nrm);
     drawSmooth(p, p.pos, p.nrm, p.mesh.uvs, p.mesh.indices, m_clothShell);
 }
 
@@ -1045,7 +1045,7 @@ void ClothDemoModule::updateMeshes(const glm::vec3& cameraPos) {
     const auto t0 = Clock::now();
     // The look as the world has it now: the editor's Cloth panel (or editor_cloth.json) may have changed the fabric.
     for (auto& p : m_cloth)
-        if (const kke::ClothDesc* d = m_world->clothDesc(p->id)) p->fabric = d->fabric;
+        if (const khy::ClothDesc* d = m_world->clothDesc(p->id)) p->fabric = d->fabric;
     // Sheets and garments: built in parallel (smoothing is most of the
     // cost), then uploaded here.
     m_surfaces.clear();
@@ -1100,9 +1100,9 @@ void ClothDemoModule::updateMeshes(const glm::vec3& cameraPos) {
     m_meshMs = m_meshMs * 0.95 + msSince(t0) * 0.05;
 }
 
-void ClothDemoModule::update(const kke::UpdateContext& ctx) {
+void ClothDemoModule::update(const khy::UpdateContext& ctx) {
     if (ctx.dt > 0.0f) m_frameMs = m_frameMs * 0.95 + double(ctx.dt) * 1000.0 * 0.05;
-    const kke::Camera& cam = m_app->camera();
+    const khy::Camera& cam = m_app->camera();
     int w = 0, h = 0;
     m_app->window().getFramebufferSize(w, h);
     m_pixelAngle = 2.0f * std::tan(glm::radians(cam.fovDegrees) * 0.5f) / float(std::max(h, 1));
@@ -1121,14 +1121,14 @@ void ClothDemoModule::update(const kke::UpdateContext& ctx) {
         if (m_scene == Scene::Hair) {
             size_t drawn = 0;
             for (auto& hd : m_heads) drawn += hd->drawn->drawnHairs();
-            kke::log::get(name())->info("cost: physics step {:.2f} ms (hair and all), guides to the GPU {:.2f} ms, {} hairs drawn", m_stepMs, m_hairUploadMs, drawn);
+            khy::log::get(name())->info("cost: physics step {:.2f} ms (hair and all), guides to the GPU {:.2f} ms, {} hairs drawn", m_stepMs, m_hairUploadMs, drawn);
         } else {
-            kke::log::get(name())->info("cost: physics step {:.2f} ms (protection {:.2f} ms), meshes {:.2f} ms", m_stepMs, m_protectMs, m_meshMs);
+            khy::log::get(name())->info("cost: physics step {:.2f} ms (protection {:.2f} ms), meshes {:.2f} ms", m_stepMs, m_protectMs, m_meshMs);
         }
     }
 }
 
-void ClothDemoModule::onCompute(const kke::ComputeContext& ctx) {
+void ClothDemoModule::onCompute(const khy::ComputeContext& ctx) {
     for (auto& h : m_heads) h->drawn->compute(ctx); // the hairs' points, before the passes draw them
 }
 
@@ -1141,7 +1141,7 @@ void ClothDemoModule::applyHairSettings() {
     }
 }
 
-void ClothDemoModule::render(const kke::RenderContext& ctx) {
+void ClothDemoModule::render(const khy::RenderContext& ctx) {
     m_floor->draw(ctx, glm::mat4(1.0f), 0.0f, 0.95f);
     for (Solid& s : m_solids) s.mesh->draw(ctx, glm::mat4(1.0f), 0.0f, s.roughness);
     for (auto& p : m_cloth) p->mesh3d->drawCloth(ctx, p->fabric);
@@ -1156,7 +1156,7 @@ void ClothDemoModule::render(const kke::RenderContext& ctx) {
     if (!m_sphereScratch.empty()) m_spheres->draw(ctx, m_sphereScratch);
 }
 
-void ClothDemoModule::renderShadow(const kke::ShadowRenderContext& ctx) {
+void ClothDemoModule::renderShadow(const khy::ShadowRenderContext& ctx) {
     for (Solid& s : m_solids) s.mesh->drawShadow(ctx);
     for (auto& p : m_cloth) p->mesh3d->drawShadow(ctx);
     if (m_runner) m_runner->body->drawShadow(ctx);
@@ -1169,33 +1169,33 @@ void ClothDemoModule::renderShadow(const kke::ShadowRenderContext& ctx) {
 }
 
 void ClothDemoModule::defineInput() {
-    // The controls every demo shares (kke/DemoControls.h): LB/RB or Tab
+    // The controls every demo shares (khy/DemoControls.h): LB/RB or Tab
     // walk the scenes, R2 / a left click drops the cloth again, X / F
     // changes the clipping protection, Y / E the gusts.
-    auto* c = m_app->getModule<kke::DemoControlsModule>();
+    auto* c = m_app->getModule<khy::DemoControlsModule>();
     if (!c) return;
     std::vector<std::string> names(kSceneNames, kSceneNames + kSceneCount);
     c->scenes(names, [this] { return int(m_scene); }, [this](int i) { setScene(Scene(i)); });
     auto cloth = [this] { return m_scene != Scene::Hair; };
     c->onPress("fire", "drop it again", [this] { redrop(); });
-    c->onPress(kke::demo_controls::kReset, "start the scene again", [this] { redrop(); });
-    c->onPress(kke::demo_controls::kUse, "clipping protection: Full, Basic, Off", [this] {
-        m_protection = m_protection == kke::ClothProtection::Full ? kke::ClothProtection::Basic
-                       : m_protection == kke::ClothProtection::Basic ? kke::ClothProtection::Off : kke::ClothProtection::Full;
+    c->onPress(khy::demo_controls::kReset, "start the scene again", [this] { redrop(); });
+    c->onPress(khy::demo_controls::kUse, "clipping protection: Full, Basic, Off", [this] {
+        m_protection = m_protection == khy::ClothProtection::Full ? khy::ClothProtection::Basic
+                       : m_protection == khy::ClothProtection::Basic ? khy::ClothProtection::Off : khy::ClothProtection::Full;
         applyProtection();
     }, cloth);
     c->onPress("interact", "gusts on / off", [this] { m_gusts = !m_gusts; });
     c->relabel("fire", "Drop the cloth again");
-    c->relabel(kke::demo_controls::kUse, "Clipping protection: Full, Basic, Off");
+    c->relabel(khy::demo_controls::kUse, "Clipping protection: Full, Basic, Off");
     c->relabel("interact", "Gusts on / off");
 }
 
-// The settings (RmlUi, kke::DemoPanelModule): View on a controller or F3
+// The settings (RmlUi, khy::DemoPanelModule): View on a controller or F3
 // opens them, the mouse just clicks. Rows for other scenes hide.
 void ClothDemoModule::buildPanel() {
-    auto* panel = m_app->getModule<kke::DemoPanelModule>();
+    auto* panel = m_app->getModule<khy::DemoPanelModule>();
     if (!panel) return;
-    using Panel = kke::DemoPanelModule;
+    using Panel = khy::DemoPanelModule;
     auto is = [this](Scene a) { return [this, a] { return m_scene == a; }; };
     auto cloth = [this] { return m_scene != Scene::Hair; };
 
@@ -1227,18 +1227,18 @@ void ClothDemoModule::buildPanel() {
                    return m_scene == Scene::Hair ? nullptr : &m_protectionIndex;
                }),
                { "Off", "Basic", "Full" }, [this] {
-                   m_protection = kke::ClothProtection(m_protectionIndex);
+                   m_protection = khy::ClothProtection(m_protectionIndex);
                    applyProtection();
                });
     top.note("Full: cloth can't pass through cloth, not even itself. Basic: through the world, not other cloth. Off: raw Jolt. {use} change")
         .showIf(cloth);
-    top.toggle("Sub-steps only where it matters", Panel::Ref<bool>([this] { return m_scene == Scene::Hair || m_protection != kke::ClothProtection::Full ? nullptr : &m_clothFocus; }),
+    top.toggle("Sub-steps only where it matters", Panel::Ref<bool>([this] { return m_scene == Scene::Hair || m_protection != khy::ClothProtection::Full ? nullptr : &m_clothFocus; }),
                [this] { m_world->setClothSubstepFocus(m_clothFocus); });
     top.note("On: between sub-steps the pass looks only near where cloth touched lately (about a third less work in a heap or on a cape). Off: everywhere.")
-        .showIf([this] { return m_scene != Scene::Hair && m_protection == kke::ClothProtection::Full; });
-    top.slider("Sub-steps while undoing crossings", Panel::Ref<int>([this] { return m_scene == Scene::Hair || m_protection != kke::ClothProtection::Full ? nullptr : &m_clothSubsteps; }), 1, 6,
+        .showIf([this] { return m_scene != Scene::Hair && m_protection == khy::ClothProtection::Full; });
+    top.slider("Sub-steps while undoing crossings", Panel::Ref<int>([this] { return m_scene == Scene::Hair || m_protection != khy::ClothProtection::Full ? nullptr : &m_clothSubsteps; }), 1, 6,
                [this] { m_world->setClothSubsteps(m_clothSubsteps); });
-    top.slider("Sub-steps while layers only rest (0 = all)", Panel::Ref<int>([this] { return m_scene == Scene::Hair || m_protection != kke::ClothProtection::Full ? nullptr : &m_clothRestSubsteps; }), 0, 3,
+    top.slider("Sub-steps while layers only rest (0 = all)", Panel::Ref<int>([this] { return m_scene == Scene::Hair || m_protection != khy::ClothProtection::Full ? nullptr : &m_clothRestSubsteps; }), 0, 3,
                [this] { m_world->setClothRestSubsteps(m_clothRestSubsteps); });
     top.slider("Drawn smoothness (1 = as simulated)", Panel::Ref<int>([this] { return m_scene == Scene::Hair ? nullptr : &m_clothSmooth; }), 1, 4);
     top.note("Each cloth triangle drawn as smoothness x smoothness small ones, curved through its corners: round folds over a table's edge, no simulation cost.")
@@ -1263,7 +1263,7 @@ void ClothDemoModule::buildPanel() {
     hair.note("Guides are simulated; the hairs drawn around them are built on the GPU.");
     // Hair LOD, seen: far heads keep every strand but get fewer solver iterations (stiffer, less sway), or none when solid.
     hair.toggle("Far heads simulate less (hair LOD)", &m_hairLodOn, [this] {
-        kke::HairLod lod = m_world->hairLod();
+        khy::HairLod lod = m_world->hairLod();
         lod.enabled = m_hairLodOn;
         if (m_hairLodOn && lod.farDistance > 10.0f) lod.nearDistance = 1.0f, lod.farDistance = 4.0f; // the row is a few metres long
         m_world->setHairLod(lod);
@@ -1272,7 +1272,7 @@ void ClothDemoModule::buildPanel() {
         uint32_t its = 0, guides = 0;
         std::string each;
         for (const auto& h : m_heads) {
-            const kke::HairStats st = m_world->hairStats(h->hair);
+            const khy::HairStats st = m_world->hairStats(h->hair);
             its += st.iterations;
             guides += st.guides;
             each += (each.empty() ? "" : " ") + (st.iterations ? std::to_string(st.iterations) : std::string("solid"));
@@ -1308,7 +1308,7 @@ void ClothDemoModule::buildPanel() {
 
     auto& tailor = panel->section("Tailor");
     tailor.sectionIf(is(Scene::Tailor));
-    tailor.choice("Fabric", &m_fabricIndex, kke::clothFabricNames(), [this] { setScene(Scene::Tailor); });
+    tailor.choice("Fabric", &m_fabricIndex, khy::clothFabricNames(), [this] { setScene(Scene::Tailor); });
     tailor.slider("Room round the body", &m_style.ease, 0.0f, 0.12f, "%.2f m", {}, 0.01f);
     tailor.slider("Sleeve (past the shoulder)", &m_style.sleeve, 0.05f, 0.45f, "%.2f m", {}, 0.01f);
     tailor.slider("Length (past the hips)", &m_style.length, -0.15f, 0.25f, "%.2f m", {}, 0.01f);
@@ -1337,7 +1337,7 @@ void ClothDemoModule::buildPanel() {
         if (m_scene == Scene::Hair) {
             size_t guides = 0, verts = 0, hairs = 0, drawn = 0;
             for (auto& h : m_heads) {
-                const kke::HairStats st = m_world->hairStats(h->hair);
+                const khy::HairStats st = m_world->hairStats(h->hair);
                 guides += st.guides;
                 verts += st.vertices;
                 hairs += h->drawn->hairs();
@@ -1349,7 +1349,7 @@ void ClothDemoModule::buildPanel() {
         }
         uint32_t verts = 0, tris = 0, asleep = 0;
         for (auto& p : m_cloth) {
-            const kke::ClothStats st = m_world->clothStats(p->id);
+            const khy::ClothStats st = m_world->clothStats(p->id);
             verts += st.vertices;
             tris += st.triangles;
             asleep += st.sleeping ? 1u : 0u;
@@ -1370,7 +1370,7 @@ void ClothDemoModule::buildPanel() {
         if (m_scene == Scene::Hair) return std::string();
         uint32_t contacts = 0, undone = 0;
         for (auto& p : m_cloth) {
-            const kke::ClothStats st = m_world->clothStats(p->id);
+            const khy::ClothStats st = m_world->clothStats(p->id);
             contacts += st.selfContacts;
             undone += st.crossingsUndone;
         }
@@ -1379,7 +1379,7 @@ void ClothDemoModule::buildPanel() {
     cost.text([this] {
         if (m_scene == Scene::Hair) return std::string();
         if (!m_gpu) return std::string("Pair search on the CPU (this GPU has no compute queue of its own)");
-        const kke::ClothGpu::Stats st = m_gpu->stats();
+        const khy::ClothGpu::Stats st = m_gpu->stats();
         char buf[200];
         if (st.cpuMs <= 0.0)
             std::snprintf(buf, sizeof(buf), "Pair search on the GPU: %.2f ms a search (%llu searched, %llu left to the CPU)", st.gpuMs,
@@ -1391,4 +1391,4 @@ void ClothDemoModule::buildPanel() {
     });
 }
 
-} // namespace kke_cloth
+} // namespace khy_cloth

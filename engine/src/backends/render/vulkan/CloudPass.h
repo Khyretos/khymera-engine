@@ -6,16 +6,16 @@
 
 #include <array>
 
-namespace kke {
+namespace khy {
 
 class VulkanDevice;
 
 // Volumetric clouds at half resolution (the living sky; engine/shaders/clouds.comp): a compute
 // dispatch before the scene marches the clouds for every other pixel each way and blends
 // them with the last frames (two images, written in turn), and the sky (sky.frag, through
-// kke::LightingBuffer binding 24) reads the result with linear filtering. A quarter of the
+// khy::LightingBuffer binding 24) reads the result with linear filtering. A quarter of the
 // rays the sky would march itself; the full-resolution march in sky.frag stays for split
-// screen and for KKE_CLOUDS_FULL_RES=1.
+// screen and for KHY_CLOUDS_FULL_RES=1.
 class CloudPass {
 public:
     CloudPass(VulkanDevice& device, VkDescriptorSetLayout lightingLayout);
@@ -56,4 +56,4 @@ private:
     bool m_undefined = true; // and are still in the UNDEFINED layout
 };
 
-} // namespace kke
+} // namespace khy

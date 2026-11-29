@@ -9,7 +9,7 @@ tasks: [224]
 tags: [toon, cel, posterise, kuwahara, texture style]
 what: Steps laid on a grainy area whose brightness sits near a step's edge turn its grain into flecks.
 why: The step edge amplifies small brightness changes (a soft step of width w multiplies noise by about 1/w).
-how: kke::stylizeImage smooths first (Kuwahara, radius = soften x size / 64), then steps; keep soften high enough for the picture's size.
+how: khy::stylizeImage smooths first (Kuwahara, radius = soften x size / 64), then steps; keep soften high enough for the picture's size.
 source: tests/test_texture_style.cpp
 ---
 

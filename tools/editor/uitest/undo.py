@@ -5,7 +5,7 @@ exactly what it was before) and redone with Ctrl+Y (exactly what it was after).
 Part 2, long random runs: seeded (the seed is printed and logged, so a failure replays), 500 to 2000 actions, then undo as
 far as the history goes, comparing the state at every step on the way back, then redo all of it.
 Part 3, memory: the editor's resident memory while the history grows, and how deep it really goes (the undo stack keeps
-the last 256 steps: engine/include/kke/EditorEdits.h `UndoStack(size_t limit = 256)`).
+the last 256 steps: engine/include/khy/EditorEdits.h `UndoStack(size_t limit = 256)`).
 
 "State" is the fingerprint below: the scene tree rows (names and kinds) from the live link, what is picked, and every value
 the Inspector shows. It cannot see a value the editor does not draw; a scene dump request in the live link would make it

@@ -1,16 +1,16 @@
-#include "kke/Inventory.h"
+#include "khy/Inventory.h"
 
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>
 
-// kke::Inventory: a Tarkov-style grid of items that take several cells,
+// khy::Inventory: a Tarkov-style grid of items that take several cells,
 // turn to fit, stack, weigh something, and go into equipment slots.
 
 namespace {
 
-using kke::EquipSlot;
-using kke::Inventory;
-using kke::ItemCatalog;
+using khy::EquipSlot;
+using khy::Inventory;
+using khy::ItemCatalog;
 
 ItemCatalog catalog() {
     ItemCatalog c;
@@ -42,11 +42,11 @@ TEST(Inventory, ItemsTakeTheirCellsAndNeverOverlap) {
     EXPECT_EQ(inv.add(c, "rifle"), 0);
     EXPECT_EQ(inv.add(c, "box"), 0);
     // The rifle along the top row, the box in the two columns after it.
-    const kke::InventoryItem* rifle = inv.at(0, 0);
+    const khy::InventoryItem* rifle = inv.at(0, 0);
     ASSERT_NE(rifle, nullptr);
     EXPECT_EQ(rifle->id, "rifle");
     EXPECT_EQ(inv.at(3, 0), rifle);
-    const kke::InventoryItem* box = inv.at(4, 0);
+    const khy::InventoryItem* box = inv.at(4, 0);
     ASSERT_NE(box, nullptr);
     EXPECT_EQ(box->id, "box");
     EXPECT_EQ(inv.at(5, 1), box);
@@ -139,11 +139,11 @@ TEST(Inventory, SortsBiggestFirstAndSavesAndLoads) {
 }
 
 TEST(Inventory, HeavyLoadsSlowYouDown) {
-    EXPECT_FLOAT_EQ(kke::loadSpeedFactor(5.0f, 30.0f), 1.0f);
-    EXPECT_FLOAT_EQ(kke::loadSpeedFactor(15.0f, 30.0f), 1.0f);
-    EXPECT_NEAR(kke::loadSpeedFactor(30.0f, 30.0f), 0.6f, 1e-5f);
-    EXPECT_LT(kke::loadSpeedFactor(22.5f, 30.0f), 1.0f);
-    EXPECT_FLOAT_EQ(kke::loadSpeedFactor(40.0f, 30.0f), 0.35f);
+    EXPECT_FLOAT_EQ(khy::loadSpeedFactor(5.0f, 30.0f), 1.0f);
+    EXPECT_FLOAT_EQ(khy::loadSpeedFactor(15.0f, 30.0f), 1.0f);
+    EXPECT_NEAR(khy::loadSpeedFactor(30.0f, 30.0f), 0.6f, 1e-5f);
+    EXPECT_LT(khy::loadSpeedFactor(22.5f, 30.0f), 1.0f);
+    EXPECT_FLOAT_EQ(khy::loadSpeedFactor(40.0f, 30.0f), 0.35f);
 }
 
 } // namespace
@@ -156,7 +156,7 @@ TEST(Inventory, HoldSaysHowAHandHoldsAnItem) {
         { "id": "rifle", "equip": ["RightHand"], "hold": { "point": [0.02, 0.07, 0], "forward": "+X", "palm": "+Z", "radius": 0.02, "length": 0.05 } },
         { "id": "axe", "equip": ["RightHand"] }
     ] })"), &error)) << error;
-    const kke::ItemDef* rifle = c.find("rifle");
+    const khy::ItemDef* rifle = c.find("rifle");
     ASSERT_NE(rifle, nullptr);
     EXPECT_TRUE(rifle->hold.set);
     EXPECT_FLOAT_EQ(rifle->hold.point.y, 0.07f);
@@ -165,8 +165,8 @@ TEST(Inventory, HoldSaysHowAHandHoldsAnItem) {
     EXPECT_NEAR(f[2].z, 1.0f, 1e-5f); // the palm faces +Z
     EXPECT_NEAR(f[3].y, 0.07f, 1e-5f);
     EXPECT_FALSE(c.find("axe")->hold.set); // not said: the old default (origin, +Y, +Z)
-    EXPECT_EQ(kke::holdAxisName(glm::vec3(-1, 0, 0)), "-X");
-    EXPECT_EQ(kke::holdAxisName(glm::vec3(0.5f, 0.5f, 0)), "");
+    EXPECT_EQ(khy::holdAxisName(glm::vec3(-1, 0, 0)), "-X");
+    EXPECT_EQ(khy::holdAxisName(glm::vec3(0.5f, 0.5f, 0)), "");
 }
 
 TEST(Inventory, HoldRefusesWhatItCannotRead) {
@@ -177,7 +177,7 @@ TEST(Inventory, HoldRefusesWhatItCannotRead) {
     EXPECT_FALSE(c.load(nlohmann::json::parse(R"({ "items": [ { "id": "b", "hold": { "point": [1, 2] } } ] })"), &error));
     EXPECT_NE(error.find("point"), std::string::npos);
     // The palm may be given along the handle: it is made square to forward, never a flat frame.
-    kke::ItemHold h;
+    khy::ItemHold h;
     h.forward = glm::vec3(0, 1, 0);
     h.palm = glm::vec3(0, 1, 0);
     const glm::mat4 f = h.frame();
@@ -191,9 +191,9 @@ TEST(Inventory, HoldKindAndBoxesAreRead) {
         "hold": { "forward": "+X", "palm": "-Z", "kind": "trigger", "boxes": [ { "centre": [0, 0.02, 0], "half": [0.05, 0.02, 0.01] } ] } } ] })"),
                        &error))
         << error;
-    const kke::ItemDef* d = c.find("gun");
+    const khy::ItemDef* d = c.find("gun");
     ASSERT_NE(d, nullptr);
-    EXPECT_EQ(d->hold.kind, kke::ItemGrip::Kind::Trigger);
+    EXPECT_EQ(d->hold.kind, khy::ItemGrip::Kind::Trigger);
     ASSERT_EQ(d->hold.boxes.size(), 1u);
     EXPECT_FLOAT_EQ(d->hold.boxes[0].half.x, 0.05f);
     ItemCatalog bad;

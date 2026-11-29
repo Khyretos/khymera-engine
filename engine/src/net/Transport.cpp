@@ -1,11 +1,11 @@
-// Credit: see kke/net/Transport.h.
-#include "kke/net/Transport.h"
+// Credit: see khy/net/Transport.h.
+#include "khy/net/Transport.h"
 
 #include <algorithm>
 #include <chrono>
 #include <iterator>
 
-namespace kke::net {
+namespace khy::net {
 
 // ---------------------------------------------------------------- network
 
@@ -260,4 +260,4 @@ void ConditionedTransport::close() {
     m_inner->close();
 }
 
-} // namespace kke::net
+} // namespace khy::net

@@ -1,11 +1,11 @@
-#include "kke/DepScene.h"
+#include "khy/DepScene.h"
 
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <map>
 
-namespace kke::dep {
+namespace khy::dep {
 
 namespace {
 
@@ -254,4 +254,4 @@ std::string replay(const Graph& g, const PlayOrder& order) {
     return {};
 }
 
-} // namespace kke::dep
+} // namespace khy::dep

@@ -1,7 +1,7 @@
-// timeline.* in Lua (kke/ScriptTimeline.h, ENG-F27).
-#include "kke/LuaAux.h"
-#include "kke/ScriptTimeline.h"
-#include "kke/ScriptVM.h"
+// timeline.* in Lua (khy/ScriptTimeline.h, ENG-F27).
+#include "khy/LuaAux.h"
+#include "khy/ScriptTimeline.h"
+#include "khy/ScriptVM.h"
 
 #include <gtest/gtest.h>
 #include <lua.h>
@@ -9,7 +9,7 @@
 #include <filesystem>
 #include <fstream>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 
@@ -245,20 +245,20 @@ TEST(ScriptTimeline, ExplainsAMistakeWithItsPath) {
 }
 
 TEST(ScriptTimeline, LoadsAFileInsideTheGamesFolderOnly) {
-    const std::string dir = ::testing::TempDir() + "kke_timeline_load";
+    const std::string dir = ::testing::TempDir() + "khy_timeline_load";
     std::filesystem::remove_all(dir);
     std::filesystem::create_directories(dir + "/cutscenes");
     std::ofstream(dir + "/cutscenes/intro.json") << R"({ "duration": 3, "events": [ { "t": 1, "name": "hello" } ] })";
     std::ofstream(dir + "/cutscenes/bad.json") << R"({ "events": [ { "name": "no time" } ] })";
     std::ofstream(dir + "/cutscenes/broken.json") << "{ nope";
-    std::ofstream(dir + "/../kke_outside_tl.json") << R"({ "duration": 1 })";
+    std::ofstream(dir + "/../khy_outside_tl.json") << R"({ "duration": 1 })";
     Fixture f(dir);
     ASSERT_TRUE(f.run(R"(
         intro = timeline.load("cutscenes/intro.json")
         dur = timeline.duration(intro)
         bad, whyBad = timeline.load("cutscenes/bad.json")
         broken, whyBroken = timeline.load("cutscenes/broken.json")
-        outside, whyOutside = timeline.load("../kke_outside_tl.json")
+        outside, whyOutside = timeline.load("../khy_outside_tl.json")
         abs, whyAbs = timeline.load("/etc/passwd")
         missing, whyMissing = timeline.load("nope.json")
     )")) << lastError(f.vm);
@@ -270,7 +270,7 @@ TEST(ScriptTimeline, LoadsAFileInsideTheGamesFolderOnly) {
     EXPECT_NE(globalString(f.vm, "whyAbs").find("inside the game's folder"), std::string::npos);
     EXPECT_NE(globalString(f.vm, "whyMissing").find("can't open"), std::string::npos);
     std::filesystem::remove_all(dir);
-    std::filesystem::remove(::testing::TempDir() + "kke_outside_tl.json");
+    std::filesystem::remove(::testing::TempDir() + "khy_outside_tl.json");
 }
 
 TEST(ScriptTimeline, TimelinesFollowTheirScriptsAndCanBeDestroyed) {

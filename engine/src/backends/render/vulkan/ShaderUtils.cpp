@@ -6,7 +6,7 @@
 #include <stdexcept>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 VkShaderModule loadShaderModule(VulkanDevice& device, const std::string& path) {
     std::ifstream file(path, std::ios::ate | std::ios::binary);
@@ -30,4 +30,4 @@ VkShaderModule loadShaderModule(VulkanDevice& device, const std::string& path) {
     return module;
 }
 
-} // namespace kke
+} // namespace khy

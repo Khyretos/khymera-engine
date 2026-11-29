@@ -3,17 +3,17 @@
 // and roof that keep each court's ball in, and the cameras.
 
 #include "TennisModule.h"
-#include "kke/Steps.h"
+#include "khy/Steps.h"
 
-#include "kke/Log.h"
-#include "kke/Profiler.h"
-#include "kke/TaskPool.h"
-#include "kke/PhysicsBridge.h"
-#include "kke/SphereImpostors.h"
-#include "kke/Viewports.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/PhysicsModule.h"
-#include "kke/modules/RigidBodyModule.h"
+#include "khy/Log.h"
+#include "khy/Profiler.h"
+#include "khy/TaskPool.h"
+#include "khy/PhysicsBridge.h"
+#include "khy/SphereImpostors.h"
+#include "khy/Viewports.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/PhysicsModule.h"
+#include "khy/modules/RigidBodyModule.h"
 
 #include <algorithm>
 #include <cmath>
@@ -25,7 +25,7 @@ namespace tennis {
 
 namespace {
 
-using Verts = std::vector<kke::Vertex>;
+using Verts = std::vector<khy::Vertex>;
 using Indices = std::vector<uint32_t>;
 
 // An axis-aligned box in court space, turned with the court.
@@ -93,7 +93,7 @@ void appendBand(const CourtPlace& place, const std::vector<glm::vec3>& lo, const
 // top, the centre strap, all dented where the ball pushes it. Still, a
 // cord is one straight piece post to post (or ground to tape); dented, it
 // bends at every knot.
-static void buildNetMesh(const CourtPlace& p, const NetPocket& pocket, std::vector<kke::Vertex>& cv, std::vector<uint32_t>& ci, std::vector<kke::Vertex>& fv,
+static void buildNetMesh(const CourtPlace& p, const NetPocket& pocket, std::vector<khy::Vertex>& cv, std::vector<uint32_t>& ci, std::vector<khy::Vertex>& fv,
                   std::vector<uint32_t>& fi) {
     const NetLook& look = netLook();
     const NetGrid g = netGrid(pocket, look);
@@ -157,11 +157,11 @@ static void buildNetMesh(const CourtPlace& p, const NetPocket& pocket, std::vect
 }
 
 void TennisModule::buildWorld() {
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     m_seeThrough.clear();
     auto solid = [&](const CourtPlace& place, const glm::vec3& c, const glm::vec3& h, bool seeThrough = false) {
-        kke::RigidWorld::BodyDesc d;
-        d.motion = kke::RigidWorld::Motion::Static;
+        khy::RigidWorld::BodyDesc d;
+        d.motion = khy::RigidWorld::Motion::Static;
         d.position = place.toWorld(c);
         d.rotation = glm::angleAxis(glm::radians(place.yawDegrees), glm::vec3(0, 1, 0));
         d.halfExtents = h;
@@ -186,7 +186,7 @@ void TennisModule::buildWorld() {
     const glm::vec3 surround(0.24f, 0.47f, 0.33f), court(0.2f, 0.36f, 0.62f), line(0.95f, 0.95f, 0.95f);
     const glm::vec3 bench(0.55f, 0.36f, 0.2f), post(0.2f, 0.22f, 0.24f), netPost(0.09f, 0.2f, 0.13f);
     const glm::vec3 wire(0.32f, 0.34f, 0.35f);
-    std::vector<kke::BridgeBox> femfxBoxes;
+    std::vector<khy::BridgeBox> femfxBoxes;
     for (int c = 0; c < SportCenter::kCourts; ++c) {
         const CourtPlace& p = m_center.courts[static_cast<size_t>(c)];
         // Surface: the green surround to the fence, the blue court, the lines.
@@ -231,7 +231,7 @@ void TennisModule::buildWorld() {
                 const glm::vec3 q = a + (b - a) * (static_cast<float>(i) / static_cast<float>(wires));
                 appendCord(p, { q.x, 0.06f, q.z }, { q.x, fh, q.z }, 0.004f, wire, wv, wi);
             }
-            for (const float y : kke::stepsBelow<float>(0.31f, fh - 0.1f, 0.25f)) appendCord(p, { a.x, y, a.z }, { b.x, y, b.z }, 0.004f, wire, wv, wi);
+            for (const float y : khy::stepsBelow<float>(0.31f, fh - 0.1f, 0.25f)) appendCord(p, { a.x, y, a.z }, { b.x, y, b.z }, 0.004f, wire, wv, wi);
             appendPanel(p, a, b, 0.06f, fh, glm::vec3(0.4f, 0.42f, 0.43f), 0.12f, 0.02f, tv, ti);
             // Cameras see through it (seeThrough): they stay behind the
             // player instead of jumping in front of the fence.
@@ -285,20 +285,20 @@ void TennisModule::buildWorld() {
         appendBox(world, { x, 0.5f, hallC.z }, { 0.25f, 0.5f, hallH.z }, wall, sv, si);
         solid(world, { x, 1.0f, hallC.z }, { 0.25f, 1.0f, hallH.z });
     }
-    m_courtMesh = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+    m_courtMesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
     m_courtMesh->upload(cv, ci);
-    m_standMesh = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+    m_standMesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
     m_standMesh->upload(sv, si);
-    m_fenceMesh = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+    m_fenceMesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
     m_fenceMesh->upload(tv, ti);
-    m_wireMesh = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+    m_wireMesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
     m_wireMesh->upload(wv, wi);
     // Every court's net, still (updateNets dents the ones a ball hits).
     m_nets.clear();
     for (int c = 0; c < SportCenter::kCourts; ++c) {
         CourtNet n;
-        n.cords = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
-        n.fill = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+        n.cords = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
+        n.fill = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
         Verts nv, fv;
         Indices ni, fi;
         buildNetMesh(m_center.courts[static_cast<size_t>(c)], NetPocket{}, nv, ni, fv, fi);
@@ -308,13 +308,13 @@ void TennisModule::buildWorld() {
     }
     std::sort(m_seeThrough.begin(), m_seeThrough.end());
     m_physics->setExternalBoxes(femfxBoxes);
-    kke::log::get(name())->info("sport center: {} courts, {} FEMFX walls and nets for the balls, {} Jolt bodies", SportCenter::kCourts,
+    khy::log::get(name())->info("sport center: {} courts, {} FEMFX walls and nets for the balls, {} Jolt bodies", SportCenter::kCourts,
                                 femfxBoxes.size(), m_statics.size());
 }
 
 void TennisModule::rebuildNets() {
     for (size_t c = 0; c < m_nets.size(); ++c) {
-        std::vector<kke::Vertex> nv, fv;
+        std::vector<khy::Vertex> nv, fv;
         std::vector<uint32_t> ni, fi;
         NetPocket still;
         for (auto& m : m_matches)
@@ -337,7 +337,7 @@ void TennisModule::updateNets(float dt) {
         n.shownDepth = pocket.depth;
         n.shownX = pocket.x;
         n.shownY = pocket.y;
-        std::vector<kke::Vertex> nv, fv;
+        std::vector<khy::Vertex> nv, fv;
         std::vector<uint32_t> ni, fi;
         buildNetMesh(m_center.courts[static_cast<size_t>(court)], pocket, nv, ni, fv, fi);
         n.cords->upload(nv, ni);
@@ -345,11 +345,11 @@ void TennisModule::updateNets(float dt) {
     };
     for (auto& m : m_matches)
         if (m->ball) show(*m->ball, m->court);
-    // KKE_TENNIS_BALLTEST shoots on the first court (its net-hit shot is the net video).
+    // KHY_TENNIS_BALLTEST shoots on the first court (its net-hit shot is the net video).
     if (m_testBall) show(*m_testBall, 0);
 }
 
-void TennisModule::renderCourts(const kke::RenderContext& ctx) {
+void TennisModule::renderCourts(const khy::RenderContext& ctx) {
     if (m_courtMesh) m_courtMesh->draw(ctx, glm::mat4(1.0f), 0.0f, 0.9f);
     if (m_standMesh) m_standMesh->draw(ctx, glm::mat4(1.0f), 0.1f, 0.7f);
     if (m_wireMesh) m_wireMesh->draw(ctx, glm::mat4(1.0f), 0.6f, 0.45f);
@@ -357,7 +357,7 @@ void TennisModule::renderCourts(const kke::RenderContext& ctx) {
     if (m_markMesh && !m_markIdx.empty()) m_markMesh->draw(ctx, glm::mat4(1.0f), 0.0f, 0.8f);
 }
 
-void TennisModule::renderTranslucent(const kke::RenderContext& ctx) {
+void TennisModule::renderTranslucent(const khy::RenderContext& ctx) {
     if (m_shadowMesh && !m_shadowIdx.empty()) m_shadowMesh->drawTranslucent(ctx, glm::mat4(1.0f), 0.95f);
     if (m_fenceMesh) m_fenceMesh->drawTranslucent(ctx, glm::mat4(1.0f), 0.6f);
     for (const CourtNet& n : m_nets) n.fill->drawTranslucent(ctx, glm::mat4(1.0f), 0.8f);
@@ -396,7 +396,7 @@ void TennisModule::updateBodies() {
             sp.contact = p.swingContact;
             sp.tossing = p.tossAge >= 0.0f;
             if (!m_poseTest.empty() && m->players[static_cast<size_t>(std::max(0, m_closeUp))] == idx) {
-                // KKE_TENNIS_POSE=<stroke>[,b],<t>: this player held in one moment of a stroke (screenshots).
+                // KHY_TENNIS_POSE=<stroke>[,b],<t>: this player held in one moment of a stroke (screenshots).
                 const size_t c1 = m_poseTest.find(','), c2 = m_poseTest.rfind(',');
                 const std::string name = m_poseTest.substr(0, c1);
                 for (int k = 0; k < static_cast<int>(Stroke::Count); ++k)
@@ -446,20 +446,20 @@ void TennisModule::aimSwing(const Match& m, const Player& p, const glm::vec3& fe
 // Every body queued this frame (players, then the crowd): posed over the
 // threads, since each one's pose is its own (Body::pose), then handed to
 // the models in the same order on this thread (Body::apply). The same
-// result on any number of threads: KKE_TENNIS_THREADS=1 poses them one by
+// result on any number of threads: KHY_TENNIS_THREADS=1 poses them one by
 // one, in order.
 void TennisModule::poseBodies(float dt) {
     {
-        KKE_PROFILE_SCOPE("Tennis.bodies");
+        KHY_PROFILE_SCOPE("Tennis.bodies");
         Timing::Part t(m_timing, Timing::Pose);
-        kke::TaskPool::forRanges(m_bodyPool.get(), m_bodyJobs.size(), 4, [this, dt](size_t begin, size_t end) {
+        khy::TaskPool::forRanges(m_bodyPool.get(), m_bodyJobs.size(), 4, [this, dt](size_t begin, size_t end) {
             for (size_t i = begin; i < end; ++i) {
                 const BodyJob& j = m_bodyJobs[i];
                 j.body->pose(j.feet, j.yaw, j.velocity, j.swing, j.mood, dt);
             }
         });
     }
-    KKE_PROFILE_SCOPE("Tennis.bodies.apply");
+    KHY_PROFILE_SCOPE("Tennis.bodies.apply");
     Timing::Part t(m_timing, Timing::Apply);
     for (const BodyJob& j : m_bodyJobs) j.body->apply(dt);
     m_bodyJobs.clear();
@@ -475,7 +475,7 @@ void TennisModule::poseBodies(float dt) {
                       strokeName(p.stroke), static_cast<double>(r.gap * 100.0f), static_cast<double>(r.faceDegrees));
         m_lastContact = line;
         if (m_swingLog)
-            kke::log::get(name())->info("contact: {} {}{}: ball {:.1f} cm off the face's middle, face {:.0f} deg off the shot, ball {:.1f} cm in front, arms in body {:.1f}/{:.1f} cm (met at x {:.2f} y {:.2f} z {:.2f} m)",
+            khy::log::get(name())->info("contact: {} {}{}: ball {:.1f} cm off the face's middle, face {:.0f} deg off the shot, ball {:.1f} cm in front, arms in body {:.1f}/{:.1f} cm (met at x {:.2f} y {:.2f} z {:.2f} m)",
                                         p.name, p.backhand ? "backhand " : "", strokeName(p.stroke), r.gap * 100.0f, r.faceDegrees, r.ballInFront * 100.0f,
                                         r.penetration[0] * 100.0f, r.penetration[1] * 100.0f, p.swingContact.x, p.swingContact.y, p.swingContact.z);
     }
@@ -483,7 +483,7 @@ void TennisModule::poseBodies(float dt) {
     if (m_stringTest)
         for (size_t i = 0; i < m_players.size(); ++i)
             if (m_players[i].look && m_players[i].look->stringDepth() > 0.0f)
-                kke::log::get(name())->info("strings: player {} pocket {:.1f} mm", i, m_players[i].look->stringDepth() * 1000.0f);
+                khy::log::get(name())->info("strings: player {} pocket {:.1f} mm", i, m_players[i].look->stringDepth() * 1000.0f);
 }
 
 namespace {
@@ -492,23 +492,23 @@ constexpr float kCamPitch = -11.0f;  // looking a little down, over the net
 } // namespace
 
 void TennisModule::updateCameras(float dt) {
-    std::vector<kke::Application::View>& views = m_app->views();
+    std::vector<khy::Application::View>& views = m_app->views();
     views.clear();
-    kke::Camera& main = m_app->camera();
+    khy::Camera& main = m_app->camera();
     // A replay fills the screen, whoever plays: the ball camera.
     for (auto& m : m_matches)
         if (replayCamera(*m, dt / m_app->timeScale(), main)) return;
     const float k = 1.0f - std::exp(-3.5f * dt);
     // Everyone at this screen: in a match (behind their baseline), or
     // walking the sport center (behind them), in the order of their controllers.
-    struct Seen { int input; Player* p; Match* m; kke::Camera* walkerCam; };
+    struct Seen { int input; Player* p; Match* m; khy::Camera* walkerCam; };
     std::vector<Seen> seen;
     if (!m_inMenu) {
         for (auto& m : m_matches)
             for (int idx : m->players)
-                // (KKE_TENNIS_AUTOPLAY: the CPU plays for the person here, who keeps their camera.)
+                // (KHY_TENNIS_AUTOPLAY: the CPU plays for the person here, who keeps their camera.)
                 if ((!player(idx).cpu || (m_autoplay && player(idx).input >= 0)) && !player(idx).remote) seen.push_back({ player(idx).input, &player(idx), m.get(), nullptr });
-        std::vector<kke::Camera*> walkerCams;
+        std::vector<khy::Camera*> walkerCams;
         updateWalkerCameras(dt, walkerCams);
         size_t wc = 0;
         for (const Walker& w : m_walkers)
@@ -533,7 +533,7 @@ void TennisModule::updateCameras(float dt) {
         }
         const CourtPlace& place = m_center.courts[static_cast<size_t>(m ? m->court : 0)];
         if (m && m_closeUp >= 0 && m_closeUp < static_cast<int>(m->players.size())) {
-            // KKE_TENNIS_CLOSEUP: side on to one player, close, for looking at the strokes.
+            // KHY_TENNIS_CLOSEUP: side on to one player, close, for looking at the strokes.
             const Player& p = player(m->players[static_cast<size_t>(m_closeUp)]);
             const float s = static_cast<float>(m->score.sideOf(p.team));
             const float d = m_closeUpDistance / 3.8f;
@@ -542,7 +542,7 @@ void TennisModule::updateCameras(float dt) {
             return;
         }
         if (m_testBall && m_closeUp >= 0) {
-            // KKE_TENNIS_BALLTEST + KKE_TENNIS_CLOSEUP: low and side on to the
+            // KHY_TENNIS_BALLTEST + KHY_TENNIS_CLOSEUP: low and side on to the
             // net's middle, to watch the mesh catch the ball (task 199).
             main.position = place.toWorld({ 3.2f, 1.1f, 2.6f });
             main.target = place.toWorld({ 0.0f, 0.55f, 0.0f });
@@ -559,18 +559,18 @@ void TennisModule::updateCameras(float dt) {
         m_broadcastInit = true;
         return;
     }
-    const std::vector<kke::ViewRect> rects = kke::splitScreen(static_cast<int>(seen.size()), true);
+    const std::vector<khy::ViewRect> rects = khy::splitScreen(static_cast<int>(seen.size()), true);
     int playing = 0;
     for (const Seen& s : seen) playing += s.p ? 1 : 0;
     for (size_t i = 0; i < seen.size(); ++i) {
-        kke::Camera* src = seen[i].walkerCam;
+        khy::Camera* src = seen[i].walkerCam;
         if (seen[i].p) {
             Player& p = *seen[i].p;
             const Match& m = *seen[i].m;
             const CourtPlace& place = m_center.courts[static_cast<size_t>(m.court)];
             const int side = m.score.sideOf(p.team);
             const float s = static_cast<float>(side);
-            // Close behind the player, a little above (kke::CameraRig, like
+            // Close behind the player, a little above (khy::CameraRig, like
             // Climb Race): the ball comes toward you, so you see it come and
             // can get the racket back in time. The right stick looks round;
             // let go and it settles back to looking over the net (and swings
@@ -598,10 +598,10 @@ void TennisModule::updateCameras(float dt) {
             p.rig.settings.pitchMin = -45.0f;
             p.rig.settings.pitchMax = 20.0f;
             p.rig.settings.fovDegrees = main.fovDegrees;
-            kke::RigidWorld& world = m_rigid->world();
+            khy::RigidWorld& world = m_rigid->world();
             p.rig.update(dt, world.characterDrawPosition(p.body, m_app->fixedAlpha()),
                          [this, &world](const glm::vec3& from, const glm::vec3& dir, float maxDist) {
-                             const auto hit = world.raycast(from, dir, maxDist, [this](kke::RigidWorld::BodyId b, kke::RigidWorld::Motion) { return !seeThrough(b); });
+                             const auto hit = world.raycast(from, dir, maxDist, [this](khy::RigidWorld::BodyId b, khy::RigidWorld::Motion) { return !seeThrough(b); });
                              return hit.hit ? hit.distance : maxDist;
                          },
                          p.camera);
@@ -610,7 +610,7 @@ void TennisModule::updateCameras(float dt) {
             p.cameraInit = true;
             src = &p.camera;
         }
-        kke::Camera& cam = i == 0 ? main : *src;
+        khy::Camera& cam = i == 0 ? main : *src;
         if (&cam != &main) {
             cam.fovDegrees = main.fovDegrees;
             cam.nearPlane = main.nearPlane;

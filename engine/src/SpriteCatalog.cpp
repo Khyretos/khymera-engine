@@ -1,7 +1,7 @@
-#include "kke/SpriteCatalog.h"
-#include "kke/AssetCatalog.h"
-#include "kke/KnownPacks.h"
-#include "kke/Log.h"
+#include "khy/SpriteCatalog.h"
+#include "khy/AssetCatalog.h"
+#include "khy/KnownPacks.h"
+#include "khy/Log.h"
 
 #include <algorithm>
 #include <cctype>
@@ -13,7 +13,7 @@
 #include <string>
 #include <system_error>
 
-namespace kke {
+namespace khy {
 
 namespace fs = std::filesystem;
 
@@ -85,7 +85,7 @@ const Sprite* SpriteCatalog::find(const std::string& name, const std::string& pa
     return nullptr;
 }
 
-std::string findSpriteFolder(const std::string& executableDir) { return findAssetFolder("assets/sprites", { "KKE_SPRITES_DIR" }, executableDir); }
+std::string findSpriteFolder(const std::string& executableDir) { return findAssetFolder("assets/sprites", { "KHY_SPRITES_DIR" }, executableDir); }
 
 bool isSpriteReference(const std::string& reference) { return reference.rfind(kPrefix, 0) == 0; }
 
@@ -111,4 +111,4 @@ std::string resolveSprite(const std::string& reference, const std::string& execu
     return s ? s->path : std::string();
 }
 
-} // namespace kke
+} // namespace khy

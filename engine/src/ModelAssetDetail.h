@@ -3,13 +3,13 @@
 // Shared by the two model loaders (ModelAsset.cpp for FBX/OBJ through
 // ufbx, GltfAsset.cpp for glTF 2.0 through cgltf). Not a public header.
 
-#include "kke/ModelAsset.h"
+#include "khy/ModelAsset.h"
 
 #include <filesystem>
 #include <string>
 #include <vector>
 
-namespace kke::detail {
+namespace khy::detail {
 
 // The folders searched for a model's textures: its own folder, then a
 // "Textures" folder (any case, and its sub-folders) next to it or up to 4
@@ -44,4 +44,4 @@ void finishModel(ModelData& model, const ModelLoadOptions& options);
 // glTF 2.0 (.gltf with its .bin and images, or one .glb). GltfAsset.cpp.
 ModelData loadGltfModel(const std::string& path, const ModelLoadOptions& options);
 
-} // namespace kke::detail
+} // namespace khy::detail

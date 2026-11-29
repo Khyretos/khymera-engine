@@ -44,7 +44,7 @@ From the thread lesson file lessons/variable-rate-shading-attachment.md.
 Adaptive VRS is on by default (`Renderer`'s game request: adaptive, strength 0.5). On the night street it took
 2.7-3.4 ms off the GPU; Kees compared stills and said "vrs can stay on as a default, I barely see the
 difference, and users/programmers can choose any other option anyways". A game sets another mode with
-`render.shadingRate{mode = "off"}`; a player with Settings > graphics.shadingRate; a run with `KKE_VRS_MODE`.
+`render.shadingRate{mode = "off"}`; a player with Settings > graphics.shadingRate; a run with `KHY_VRS_MODE`.
 
 ## Blended and see-through draws stay full rate (G148, 2026-11-28)
 

@@ -1,21 +1,21 @@
 // The editor's Things panel (tasks 99-101, docs/EDITOR.md "The Things panel", docs/PARTS.md): every thing and its parts
-// (kke/Parts.h). The inspector is generic: each field is drawn from its kind's description (type, range, unit, tooltip),
+// (khy/Parts.h). The inspector is generic: each field is drawn from its kind's description (type, range, unit, tooltip),
 // so a new kind of part, even one a script registers, has an inspector with no editor code. Also: find things by their
 // parts, add and remove parts while the game runs, save to things.json, and see how big the thing is on the network.
-#include "kke/modules/EditorModule.h"
-#include "kke/Text.h"
+#include "khy/modules/EditorModule.h"
+#include "khy/Text.h"
 
 #include "EditorWindows.h"
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/Log.h"
-#include "kke/PartSync.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/Log.h"
+#include "khy/PartSync.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <glm/glm.hpp>
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <cfloat>
@@ -25,7 +25,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 using namespace editor_windows;
@@ -44,7 +44,7 @@ struct ThingsViewState {
     char openName[48] = "";
     float openValue = 0.0f;
     Value editStart;         // a field's value when a drag began (one undo step per drag)
-    std::vector<std::string> steps; // KKE_EDITOR_THINGS_STEP: demo, next, save
+    std::vector<std::string> steps; // KHY_EDITOR_THINGS_STEP: demo, next, save
     size_t stepNext = 0;
     int stepWait = 0;
     bool stepsRead = false;
@@ -159,18 +159,18 @@ bool drawField(const FieldDesc& f, Value& v, const std::string& id) {
         break;
     }
     }
-    ui::tip(f.tip.empty() ? f.name.c_str() : (f.tip + (ranged ? " (" + kke::floatText(f.min).substr(0, kke::floatText(f.min).find('.') + 3) + " to " + kke::floatText(f.max).substr(0, kke::floatText(f.max).find('.') + 3) + ")" : "")).c_str());
+    ui::tip(f.tip.empty() ? f.name.c_str() : (f.tip + (ranged ? " (" + khy::floatText(f.min).substr(0, khy::floatText(f.min).find('.') + 3) + " to " + khy::floatText(f.max).substr(0, khy::floatText(f.max).find('.') + 3) + ")" : "")).c_str());
     return changed;
 }
 
 } // namespace
 
-// KKE_EDITOR_THINGS_STEP=demo,next,save: one every 60 frames once the game's scripts are up. `demo` makes a door (transform,
+// KHY_EDITOR_THINGS_STEP=demo,next,save: one every 60 frames once the game's scripts are up. `demo` makes a door (transform,
 // zone, state), a lamp (transform, light) and a barrel (transform, model, body) and picks the door.
 void EditorModule::thingsStep(ThingsViewState& v, ScriptModule& scripts) {
     if (!v.stepsRead) {
         v.stepsRead = true;
-        if (const char* e = dev::env("KKE_EDITOR_THINGS_STEP")) {
+        if (const char* e = dev::env("KHY_EDITOR_THINGS_STEP")) {
             const std::string all = e;
             for (size_t a = 0, b; a < all.size(); a = b + 1) {
                 b = all.find(',', a);
@@ -204,7 +204,7 @@ void EditorModule::thingsStep(ThingsViewState& v, ScriptModule& scripts) {
     } else if (s == "save") {
         saveThings();
     } else {
-        log::get(name())->warn("KKE_EDITOR_THINGS_STEP: unknown step '{}' (demo, next, save)", s);
+        log::get(name())->warn("KHY_EDITOR_THINGS_STEP: unknown step '{}' (demo, next, save)", s);
     }
 }
 
@@ -385,4 +385,4 @@ void EditorModule::thingsPanel() {
     gui::end();
 }
 
-} // namespace kke
+} // namespace khy

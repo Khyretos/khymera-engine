@@ -1,6 +1,6 @@
 #version 450
-// Unlit debug geometry (kke::DebugDrawModule). Declares all four
-// kke::Vertex attributes even though only position/color are used: the
+// Unlit debug geometry (khy::DebugDrawModule). Declares all four
+// khy::Vertex attributes even though only position/color are used: the
 // pipeline's vertex input always describes all four, and a mismatch
 // silently broke drawing on lavapipe once (docs/BUGS.md BUG-010).
 layout(location = 0) in vec3 inPosition;

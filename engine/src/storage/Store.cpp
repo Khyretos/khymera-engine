@@ -1,17 +1,17 @@
-#include "kke/storage/Store.h"
+#include "khy/storage/Store.h"
 
-#include "kke/storage/MemoryStore.h"
-#include "kke/storage/SqliteStore.h"
-#if KKE_ENABLE_VALKEY
-#include "kke/storage/ValkeyStore.h"
+#include "khy/storage/MemoryStore.h"
+#include "khy/storage/SqliteStore.h"
+#if KHY_ENABLE_VALKEY
+#include "khy/storage/ValkeyStore.h"
 #endif
-#if KKE_ENABLE_POSTGRES
-#include "kke/storage/PostgresStore.h"
+#if KHY_ENABLE_POSTGRES
+#include "khy/storage/PostgresStore.h"
 #endif
 
 #include <algorithm>
 
-namespace kke::storage {
+namespace khy::storage {
 
 std::string Store::lastError() const {
     std::lock_guard<std::mutex> lock(m_errorMutex);
@@ -60,23 +60,23 @@ std::unique_ptr<Store> openStore(const std::string& url, std::string* error) {
     auto startsWith = [&](const char* p) { return url.rfind(p, 0) == 0; };
     if (url == "memory:" || url == "memory") return std::make_unique<MemoryStore>();
     if (startsWith("valkey://") || startsWith("redis://")) {
-#if KKE_ENABLE_VALKEY
+#if KHY_ENABLE_VALKEY
         auto s = std::make_unique<ValkeyStore>();
         std::string e;
         if (!s->open(url, &e)) return fail(e);
         return s;
 #else
-        return fail("this build has no Valkey support (configure with -DKKE_ENABLE_VALKEY=ON)");
+        return fail("this build has no Valkey support (configure with -DKHY_ENABLE_VALKEY=ON)");
 #endif
     }
     if (startsWith("postgres://") || startsWith("postgresql://")) {
-#if KKE_ENABLE_POSTGRES
+#if KHY_ENABLE_POSTGRES
         auto s = std::make_unique<PostgresStore>();
         std::string e;
         if (!s->open(url, &e)) return fail(e);
         return s;
 #else
-        return fail("this build has no PostgreSQL support (configure with -DKKE_ENABLE_POSTGRES=ON)");
+        return fail("this build has no PostgreSQL support (configure with -DKHY_ENABLE_POSTGRES=ON)");
 #endif
     }
     std::string path = startsWith("sqlite:") ? url.substr(7) : url;
@@ -89,4 +89,4 @@ std::unique_ptr<Store> openStore(const std::string& url, std::string* error) {
     return s;
 }
 
-} // namespace kke::storage
+} // namespace khy::storage

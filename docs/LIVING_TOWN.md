@@ -1,10 +1,10 @@
 # A living town
 
-`kke::LifeSim` (`engine/include/kke/LifeSim.h`) turns a crowd that walks
+`khy::LifeSim` (`engine/include/khy/LifeSim.h`) turns a crowd that walks
 round at random into a town where people live: everyone has a home, most
 have a job with hours, and every day each one has a plan made from who they
 are. LifeSim keeps the clock and says where each person goes; the crowd's
-walkers (`kke::CrowdTown`, [BIG_CROWDS.md](BIG_CROWDS.md)) do the walking.
+walkers (`khy::CrowdTown`, [BIG_CROWDS.md](BIG_CROWDS.md)) do the walking.
 
 The demo is `demos/crowd_demo` (its README, "Life"): the POLYGON City town
 with 3,000 people. The plan for the later phases (needs, shops with stock
@@ -18,18 +18,18 @@ the island) is in the research report
   per real second (the demo's default 30: a day in 48 minutes). In the demo
   the sky follows it: the engine's day/night clock (`clock.*`,
   [MOODS.md](MOODS.md)) is set to the town's hour every frame.
-- **Places** (`kke::LifePlace`): homes (households), shops, bakeries,
+- **Places** (`khy::LifePlace`): homes (households), shops, bakeries,
   cafes, corner shops, offices, the city hall, parks, the plaza, bus stops.
   Each has its door (a node of the walk map), opening hours, and, outdoors,
   the spots people there take (benches, tables, the audience) and a post for
   its outdoor worker (the hot dog stand, the busker's pitch).
-- **Jobs** (`kke::LifeJobSlot`): so many people working there, from when to
+- **Jobs** (`khy::LifeJobSlot`): so many people working there, from when to
   when, on which days. Openings go to the nearest-living of a few people
   still looking; office hours slide with the person (early birds come in
   early). Who is left is retired, at home, or works out of town (off to the
   bus stop in the morning); who doesn't fit in the town's homes lives out of
   town and comes in by bus.
-- **People** (`kke::LifeResident`): a name, a home, a job and shift, and
+- **People** (`khy::LifeResident`): a name, a home, a job and shift, and
   three traits: early bird or night owl, how sociable, how outgoing.
 - **A day's plan** (from 04:00 to 04:00, everyone asleep at the start):
   sleep, get up, work (lunch out for office and hall workers, more likely the
@@ -52,11 +52,11 @@ the island) is in the research report
 ## Using it
 
 ```cpp
-#include "kke/BigCrowd.h"
-#include "kke/LifeSim.h"
+#include "khy/BigCrowd.h"
+#include "khy/LifeSim.h"
 
-kke::CrowdTown town;           // the walkers: map, spots, populate (BIG_CROWDS.md)
-kke::LifeSim life;
+khy::CrowdTown town;           // the walkers: map, spots, populate (BIG_CROWDS.md)
+khy::LifeSim life;
 life.setPlaces(places, jobs);  // your town's places and the jobs they offer
 life.settings().timeScale = 30.0f;
 life.populate(town, seed, /*day*/ 0, /*hour*/ 7.5f);
@@ -117,7 +117,7 @@ All of it is Synty furniture (POLYGON Town, City, Office and Coffee Shop),
 placed by measured bounds inside rooms of the modular buildings below.
 The panel's **Walls off (see inside)** hides the walls, ceilings, roofs and
 upper storeys and leaves the ground floors, so every shop and cottage shows
-from above with its people. `KKE_CROWD_WALLS=0` starts with the walls off.
+from above with its people. `KHY_CROWD_WALLS=0` starts with the walls off.
 
 ## Buildings
 
@@ -177,7 +177,7 @@ anew.
   plain, all wide, or a blank bay between pairs), so the windows line up
   floor over floor (Wonka et al.'s split grammar). Four of the six styles
   are drawn in POLYGON Office's plaster and trim walls (checked on soucouyant:
-  their outside is their +z face, as the Shops walls'); `KKE_TOWN_OFFICE_WALLS=0`
+  their outside is their +z face, as the Shops walls'); `KHY_TOWN_OFFICE_WALLS=0`
   draws every building in the Shops brick.
 - **Suburb:** the south row of blocks and the two blocks at its ends hold
   four detached houses each, one in each quarter, facing one of its two
@@ -192,10 +192,10 @@ anew.
   benches, one bus stop. The hall moved up beside the plaza, and the three
   office towers stand along the north edge.
 
-One seed (`KKE_TOWN_SEED`, default 11) gives the same town every time.
-`KKE_TOWN_VARIED=0` builds the old ring for before-and-after videos on the
-same build; `KKE_TOWN_SUBURB=0` puts shops back on the south edge.
-`KKE_CROWD_VIEW=suburb` walks the camera along the suburb's streets.
+One seed (`KHY_TOWN_SEED`, default 11) gives the same town every time.
+`KHY_TOWN_VARIED=0` builds the old ring for before-and-after videos on the
+same build; `KHY_TOWN_SUBURB=0` puts shops back on the south edge.
+`KHY_CROWD_VIEW=suburb` walks the camera along the suburb's streets.
 tests/test_town_grammar.cpp checks it: the same seed gives the same town,
 lots never share a cell (300 seeds), the buildings differ, houses stand apart
 with a gate in front of every door (200 seeds), and no tree, planter, fence
@@ -238,8 +238,8 @@ piece: POLYGON Town's `SM_Bld_House_InteriorWall_01..03` and
   against a wall facing in, clear of every doorway and of each other; tall
   pieces only against blank walls, never in front of a window.
 
-`KKE_TOWN_PLANS=0` gives task 156b's one room a storey, with the same
-buildings. `KKE_CROWD_VIEW=plans` looks down on each house and stair core
+`KHY_TOWN_PLANS=0` gives task 156b's one room a storey, with the same
+buildings. `KHY_CROWD_VIEW=plans` looks down on each house and stair core
 in turn, five seconds each, with the walls off. tests/test_floor_plan.cpp
 checks 600 houses and over 1000 flats.
 
@@ -258,7 +258,7 @@ the defaults written out in demos/crowd_demo/rules/town_rules.json.
 | Houses | how often wide, how often two storeys (narrow and wide), the stair behind the door or in the back corner |
 | Interiors | each room kind's furniture list (model, size, tall, room in front, how far it may shrink), the small room's list, a rug; the gaps to walls and pieces, a doorway's clear zone, the shrink step; the pack the rooms' and gardens' things come from first (`pack`: POLYGON_Town, task 156g) and per-model fits (`models`: turn and scale for a model bigger than the real thing or facing sideways) |
 
-`KKE_TOWN_RULES=<file>` loads another set (a missing key keeps the default,
+`KHY_TOWN_RULES=<file>` loads another set (a missing key keeps the default,
 a misspelt one is an error and the defaults stay).
 
 What every result must then pass is demos/crowd_demo/src/TownValidate.h's,
@@ -275,7 +275,7 @@ runs them over 24 whole towns and 200 seeds of houses, and breaks good
 results on purpose to prove each check fires.
 
 The floor plans' inside walls, stairs and furniture are left out past 70 m
-from the camera (`KKE_TOWN_INTERIOR_FAR=<m>`, 0: never), where they are a few
+from the camera (`KHY_TOWN_INTERIOR_FAR=<m>`, 0: never), where they are a few
 pixels behind a window.
 
 ## Rooms and gardens that look lived in (task 156d)
@@ -283,7 +283,7 @@ pixels behind a window.
 After the furniture, each room is dressed by its kind's rules (TownRules.h):
 
 - **Small things by Wave Function Collapse** (demos/crowd_demo/src/RoomClutter.h,
-  on the engine's `kke/Wfc.h`): a 0.5 m grid over the floor that is still
+  on the engine's `khy/Wfc.h`): a 0.5 m grid over the floor that is still
   free (not furniture, the room in front of it, a doorway's way through or
   the stair). Each cell knows whether it is along a wall or in a corner.
   A plant goes in a corner, a laundry basket or a bin along a wall, a stool
@@ -302,7 +302,7 @@ After the furniture, each room is dressed by its kind's rules (TownRules.h):
 
 Everything placed still passes the furniture checks (TownValidate.h) or is
 left out. The log says how much: "town dressing: N small things in rooms
-(WFC), N on furniture, N pictures, N garden things". `KKE_TOWN_DRESS=0`
+(WFC), N on furniture, N pictures, N garden things". `KHY_TOWN_DRESS=0`
 gives the furniture only.
 
 ## Walls without seams (task 156f)
@@ -314,7 +314,7 @@ pillars, floors and ceilings again from where they are in the piece (a box
 mapping by each face's direction) at the image's own scale, rounded so a
 whole number of repeats fits 2.5 m along and 3 m up: pieces placed edge to
 edge on the grid continue each other's pattern. Window frames, doors and
-trims (on the atlas) keep their UVs. `KKE_TOWN_SEAMLESS=0` shows the old
+trims (on the atlas) keep their UVs. `KHY_TOWN_SEAMLESS=0` shows the old
 mapping for a before and after.
 
 ## Hallways, stairs and lifts; districts (task 156i)
@@ -358,15 +358,15 @@ Shops), with the **suburb** of Town houses on the south edge. Each district
 has its own rules in town_rules.json (`shopping_district`,
 `office_district`; `city.districts`: false for one district).
 
-`KKE_CROWD_VIEW=inside` walks in at an office's door, across its lobby, into
-the lift and up to the top floor. `KKE_CROWD_FREE_EYE` and
-`KKE_CROWD_FREE_LOOK` put the free camera anywhere for close-ups.
+`KHY_CROWD_VIEW=inside` walks in at an office's door, across its lobby, into
+the lift and up to the top floor. `KHY_CROWD_FREE_EYE` and
+`KHY_CROWD_FREE_LOOK` put the free camera anywhere for close-ups.
 tests/test_town_circulation.cpp checks 24 towns: 0 problems, a stair in
 each of the 2634 buildings of 2+ storeys, 534 lifts.
 
 ## Lights at night
 
-The town lights itself with the engine's many lights (kke/ClusteredLights.h,
+The town lights itself with the engine's many lights (khy/ClusteredLights.h,
 `Lighting::manyLights`): a warm lamp under the arm of each of the 200 street
 lamps (and a glowing bulb you can see), a ceiling light in every shop and a
 light in each flat. Street lamps come on when the sun is low (about ten
@@ -381,8 +381,8 @@ was a white box; now about 2, warm), **Lamps fade with distance** whether
 the street lamps fade like real light (on; task 133f: off, each lit an even
 round pool 9 m across and stopped, and the dark gaps between pools showed
 as diagonal bands on the shop fronts), and a line says how many are on.
-`KKE_TOWN_LIGHTS=night|on|off`, `KKE_TOWN_LIGHT_BRIGHT=<x>`,
-`KKE_TOWN_LAMP_GLOW=<x>` and `KKE_TOWN_LAMP_FADE=0` set them from the start, `KKE_TOWN_FLATS=0` leaves the flats unfurnished (to
+`KHY_TOWN_LIGHTS=night|on|off`, `KHY_TOWN_LIGHT_BRIGHT=<x>`,
+`KHY_TOWN_LAMP_GLOW=<x>` and `KHY_TOWN_LAMP_FADE=0` set them from the start, `KHY_TOWN_FLATS=0` leaves the flats unfurnished (to
 measure what their furniture costs).
 
 Most lights cast no shadows (the engine has four point-shadow slots), so a
@@ -398,7 +398,7 @@ shapes of the same height and reach (the log's `lights:` line counts those).
 The night is lit by everything at once, the way the day is by the sun and
 its sky:
 
-- **The moon** is the key light at night (`lights[0]`, kke::DayNight): blue,
+- **The moon** is the key light at night (`lights[0]`, khy::DayNight): blue,
   from high up opposite the sun, with its shadows. Its strength follows the
   phase (a full moon the brightest, a half about a third, a new moon only a
   little starlight) and `clock.moonLight` (0 to 3).
@@ -422,7 +422,7 @@ its sky:
   (`ShadowMap::kMaxPointShadows`); when more want one, the nearest win.
 - **Room lights stay in their rooms** (task 133i): a shop's, a flat's or a
   cottage's light without shadows is kept to its room's box
-  (`kke::Light::clipCentre/clipHalf/clipYaw`, one test in the many-light
+  (`khy::Light::clipCentre/clipHalf/clipYaw`, one test in the many-light
   loop). Before, a shop's 7 m light shone through the walls: an open shop lit
   the closed one next door at about 60% of its own light, and the flats over
   it. A shop's box reaches 4.5 m out over the pavement in front of its window,
@@ -436,10 +436,10 @@ its sky:
   street lamp or a shop. Now the people the view draws at their nearest level
   (within about 30 m) are drawn into each shadowed light's six faces
   (`BigCrowdModule::Settings::pointShadows`, the Look panel's "People in lamp
-  and shop shadows", `KKE_CROWD_POINT_SHADOWS=0` to measure it).
+  and shop shadows", `KHY_CROWD_POINT_SHADOWS=0` to measure it).
 - **Nobody stands inside another** (task 133i): indoors nobody's avoidance
   moves people, so their places keep them apart. The two behind a counter
-  stand side by side 0.85 m apart (`kke::CrowdSpot::row`); in the old 0.25 m
+  stand side by side 0.85 m apart (`khy::CrowdSpot::row`); in the old 0.25 m
   spread they stood 0.32 m apart, shoulders inside each other. Tests:
   `LivingTown.NobodyIndoorsStandsInsideAnother`, `LifeSim.NoTwoPeopleIndoorsOverlap`,
   `LivingTown.RoomLightsStayInTheirRooms`.
@@ -447,29 +447,29 @@ its sky:
 The panel's Life section: **Lamp shadows** (off, 1 to 4 nearest), **Shop
 shadows** (off, 1 to 4 nearest), **Room lights stay in their rooms**, **Moon**
 (full, half, crescent, new), **Moonlight** and **Moonlit sky** (0 to 3);
-the Weather row picks clear or cloudy. From the start: `KKE_MOON=full|half|
-crescent|new`, `KKE_MOON_LIGHT=<x>`, `KKE_MOON_SKY=<x>`, `KKE_LAMP_SHADOWS=0..4`,
-`KKE_SHOP_SHADOWS=0..4`, `KKE_TOWN_ROOM_CLIP=0` (the old leaking room lights) and `KKE_CROWD_WEATHER=clear|partly_cloudy|overcast|...`.
+the Weather row picks clear or cloudy. From the start: `KHY_MOON=full|half|
+crescent|new`, `KHY_MOON_LIGHT=<x>`, `KHY_MOON_SKY=<x>`, `KHY_LAMP_SHADOWS=0..4`,
+`KHY_SHOP_SHADOWS=0..4`, `KHY_TOWN_ROOM_CLIP=0` (the old leaking room lights) and `KHY_CROWD_WEATHER=clear|partly_cloudy|overcast|...`.
 
 What it costs: the moon and its sky cost nothing extra (the key light and the
 sky were there already); the many lights are clustered (each pixel only walks
 the lamps whose cell it is in); each shadowed lamp is six shadow passes over
 what is within its 12 m reach, a shop's over its room and the pavement in
-front (about 7 m). `KKE_LAMP_SHADOWS=0` and `KKE_SHOP_SHADOWS=0` measure them.
+front (about 7 m). `KHY_LAMP_SHADOWS=0` and `KHY_SHOP_SHADOWS=0` measure them.
 The room boxes make the cells list a room's light only out to its room's far
 corner, so they cost less than nothing on the cells' side.
 Task 148c: each shadowed lamp or shop now gathers the copies within its
 reach once a frame and its six faces test only those (before, every face
 tested all ~53,000 copies of the town: 10 ms of the frame's CPU, which
 made the night street miss 60 fps with the GPU at 13.9 ms).
-`KKE_POINT_SHADOW_CULL=0` measures the old way; the Look panel's
-"Depth prepass (town)" (`KKE_DEPTH_PREPASS=1`) is off until it measures
+`KHY_POINT_SHADOW_CULL=0` measures the old way; the Look panel's
+"Depth prepass (town)" (`KHY_DEPTH_PREPASS=1`) is off until it measures
 faster on a real GPU.
 
 Task 148d: the bench's p95 under vsync was not slow frames. The GPU took
 14.2 ms every frame; the CPU's intervals swung 13.8 / 19.5 ms in pairs (two
 refreshes) while the screen got a new picture every refresh. The bench CSV
-now adds `missed_refreshes` and `shown_p95_ms` (kke/FramePacing.h): judge a
+now adds `missed_refreshes` and `shown_p95_ms` (khy/FramePacing.h): judge a
 vsync run by those (0 and 16.67 at 60 Hz = smooth).
 
 Lying down: the crowd bodies' library (UAL1) has no sleep loop, so a
@@ -487,7 +487,7 @@ cost nothing on the GPU. Real-GPU numbers come from soucouyant.
 ## Not yet (the next phases)
 
 - Needs (hunger, energy, fun, social) choosing what to do through
-  `kke::ai::Utility` curves, and smart places that advertise what they give.
+  `khy::ai::Utility` curves, and smart places that advertise what they give.
 - Commerce: money, wages, stock and prices, deliveries.
 - Relationships: friends who meet up, families, couples; events (a market,
   a festival); weather (shelter in the rain).

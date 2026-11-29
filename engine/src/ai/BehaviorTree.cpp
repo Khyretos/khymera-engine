@@ -1,5 +1,5 @@
-// Credit: see kke/ai/BehaviorTree.h.
-#include "kke/ai/BehaviorTree.h"
+// Credit: see khy/ai/BehaviorTree.h.
+#include "khy/ai/BehaviorTree.h"
 
 #include <nlohmann/json.hpp>
 
@@ -9,7 +9,7 @@
 #include <numeric>
 #include <utility>
 
-namespace kke::ai {
+namespace khy::ai {
 
 const char* btStatusName(BtStatus s) {
     switch (s) {
@@ -1055,4 +1055,4 @@ std::unique_ptr<BtNode> BtFactory::buildNode(const json& spec, const std::string
     return sub ? named(std::move(sub)) : nullptr;
 }
 
-} // namespace kke::ai
+} // namespace khy::ai

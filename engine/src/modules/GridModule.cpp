@@ -1,7 +1,7 @@
-#include "kke/modules/GridModule.h"
-#include "kke/Application.h"
+#include "khy/modules/GridModule.h"
+#include "khy/Application.h"
 
-namespace kke {
+namespace khy {
 
 struct GridPushConstants {
     glm::mat4 viewProj;
@@ -29,4 +29,4 @@ void GridModule::render(const RenderContext& ctx) {
     ctx.list->draw(6, 1, 0, 0);
 }
 
-} // namespace kke
+} // namespace khy

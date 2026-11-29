@@ -11,8 +11,8 @@ services:
       dockerfile: docs/website/Dockerfile
       args:
         SITE_URL: https://engine.kreative-kompas.com/
-    image: kke-website
-    container_name: kke-website
+    image: khy-website
+    container_name: khy-website
     ports:
       - "8080:8080"
     restart: unless-stopped
@@ -28,9 +28,9 @@ services:
     mem_limit: 256m
     # If the reverse proxy runs in Docker too (Nginx Proxy Manager, Traefik,
     # Caddy in a container), it cannot reach "localhost:8080": that is its own
-    # container. Put both on one network and point it at http://kke-website:8080
+    # container. Put both on one network and point it at http://khy-website:8080
     # (the container listens on 8080, not 80). Uncomment and set the network
-    # name (`docker network ls`), or run `docker network connect NET kke-website`.
+    # name (`docker network ls`), or run `docker network connect NET khy-website`.
     # networks:
     #   - proxy
 

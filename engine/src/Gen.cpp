@@ -1,11 +1,11 @@
-// World generators as bricks of one shape (kke/Gen.h, docs/WORLD_GENERATORS.md, task 170).
-#include "kke/Gen.h"
-#include "kke/DungeonRules.h"
+// World generators as bricks of one shape (khy/Gen.h, docs/WORLD_GENERATORS.md, task 170).
+#include "khy/Gen.h"
+#include "khy/DungeonRules.h"
 
-#include "kke/Hash.h"
-#include "kke/Parse.h"
-#include "kke/RuleBook.h"
-#include "kke/SceneFile.h"
+#include "khy/Hash.h"
+#include "khy/Parse.h"
+#include "khy/RuleBook.h"
+#include "khy/SceneFile.h"
 
 #include <algorithm>
 #include <chrono>
@@ -14,7 +14,7 @@
 #include <cstdlib>
 #include <stdexcept>
 
-namespace kke::gen {
+namespace khy::gen {
 
 // ---------------------------------------------------------------- parameters
 
@@ -325,7 +325,7 @@ void vec(std::string& o, glm::vec3 v) { o += "[" + number(v.x) + ", " + number(v
 std::string toJson(const Layout& l, bool withTimings) {
     std::string o;
     o.reserve(4096 + l.placements.size() * 96 + l.rows.size() * static_cast<size_t>(l.width + 8));
-    o += "{\n  \"format\": \"kke.layout\", \"version\": 1,\n  \"generator\": ";
+    o += "{\n  \"format\": \"khy.layout\", \"version\": 1,\n  \"generator\": ";
     jsonString(o, l.generator);
     o += ", \"generatorVersion\": " + number(l.version) + ", \"seed\": " + std::to_string(l.seed) + ",\n  \"params\": {";
     for (size_t i = 0; i < l.params.size(); ++i) {
@@ -472,7 +472,7 @@ SceneFile toScene(const Layout& l) {
     std::map<std::string, int> kinds;
     for (const Marker& m : l.markers) ++kinds[m.kind];
     for (const auto& [k, n] : kinds) counts += (counts.empty() ? "" : ", ") + std::to_string(n) + " " + k;
-    s.description = "Made by ./kke gen " + l.generator + " (seed " + std::to_string(l.seed) + ", layout " + fingerprintHex(l) + ")" + (counts.empty() ? "" : "; markers: " + counts);
+    s.description = "Made by ./khy gen " + l.generator + " (seed " + std::to_string(l.seed) + ", layout " + fingerprintHex(l) + ")" + (counts.empty() ? "" : "; markers: " + counts);
     s.packs = l.packs;
     s.worldSeed = static_cast<uint32_t>(l.seed & 0xffffffffu);
     if (l.hasSpawn) {
@@ -480,7 +480,7 @@ SceneFile toScene(const Layout& l) {
         s.spawnYaw = l.spawnYaw;
     }
     if (l.width > 0 && l.height > 0) {
-        // A ground under the grid, a little below the placed pieces (kke/Ground.h).
+        // A ground under the grid, a little below the placed pieces (khy/Ground.h).
         s.groundSize = { static_cast<float>(l.width) * l.cell + 2.0f * l.cell, static_cast<float>(l.height) * l.cell + 2.0f * l.cell };
         s.groundColor = { 0.22f, 0.21f, 0.2f };
     }
@@ -595,7 +595,7 @@ Result run(const Generator& generator, const std::map<std::string, std::string>&
 }
 
 std::string toCommand(const Generator& g, const Params& params) {
-    std::string s = "./kke gen " + g.name;
+    std::string s = "./khy gen " + g.name;
     for (const auto& [name, value] : params.written()) {
         const Param* p = g.param(name);
         if (name != "seed" && p && value == p->defaultText()) continue;
@@ -727,7 +727,7 @@ void runRules(Context& ctx) {
         for (const Node& n : l.nodes) {
             for (const std::string& t : n.tags) {
                 if (t.rfind("key:", 0) != 0) continue;
-                const int level = std::clamp(kke::toInt(t.c_str() + 4), 1, 9);
+                const int level = std::clamp(khy::toInt(t.c_str() + 4), 1, 9);
                 glm::ivec2 best(-1);
                 int bestD = 1 << 30;
                 const glm::ivec2 mid = n.cell + n.size / 2;
@@ -864,4 +864,4 @@ Registry& registry() {
     return r;
 }
 
-} // namespace kke::gen
+} // namespace khy::gen

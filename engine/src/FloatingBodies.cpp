@@ -1,12 +1,12 @@
 // Learned from, written anew (nothing copied): Ericson 2005, "Real-Time Collision Detection" (Morgan Kaufmann), 5.1.9, closest points of two segments.
-#include "kke/FloatingBodies.h"
+#include "khy/FloatingBodies.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 glm::mat4 FloatingBody::transform() const {
     return glm::translate(glm::mat4(1.0f), position) * glm::mat4_cast(orientation);
@@ -209,4 +209,4 @@ void FloatingBodies::closestPoints(const glm::vec3& p1, const glm::vec3& q1, con
     c2 = p2 + d2 * t;
 }
 
-} // namespace kke
+} // namespace khy

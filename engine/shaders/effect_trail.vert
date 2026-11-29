@@ -1,7 +1,7 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 // A piece of a CPU particle's trail, or of a ribbon joining a stream's
-// particles (ENG-F11, kke::ParticleEffects::buildTrails): one instance per
+// particles (ENG-F11, khy::ParticleEffects::buildTrails): one instance per
 // piece, six corners.
 #include "lighting_ubo.glsl"
 #include "effect_trail.glsl"

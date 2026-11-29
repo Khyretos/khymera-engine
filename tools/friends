@@ -21,7 +21,7 @@ VERSION="${VERSION:-friends-$(date +%Y-%m-%d)}"
 OUT="${OUT:-$repo/dist/release}"
 JOBS="${JOBS:-6}"
 bin="$repo/build-docker/linux/bin"
-projects="${KKE_PROJECTS:-$HOME/Kreative Kompas Projects}"
+projects="${KHY_PROJECTS:-$HOME/Kreative Kompas Projects}"
 
 die() { echo "friends: $*" >&2; exit 1; }
 
@@ -34,15 +34,15 @@ compose() { docker compose -f "$repo/build-setup/docker-compose.yml" run --rm "$
 
 build() {
     local p rc
-    [ -f .kke-art.key ] || { head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > .kke-art.key; echo >> .kke-art.key; }
-    [ -f .kke-art.build ] || { head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n' > .kke-art.build; echo >> .kke-art.build; }
+    [ -f .khy-art.key ] || { head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > .khy-art.key; echo >> .khy-art.key; }
+    [ -f .khy-art.build ] || { head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n' > .khy-art.build; echo >> .khy-art.build; }
     for p in "${@:-linux windows android}"; do
         for p in $p; do
             echo "=== $(date +%T) build $p"
             rc=0
             nice -n 15 docker compose -f "$repo/build-setup/docker-compose.yml" run --rm "${mounts[@]}" \
-                -e JOBS="$JOBS" -e KKE_BUILD_TYPE=Release -e KKE_VERSION_NAME="$VERSION" -e RUN_TESTS=0 \
-                -e "KKE_CMAKE_ARGS=-DCMAKE_JOB_POOLS=link=2 -DCMAKE_JOB_POOL_LINK=link" "$p" || rc=$?
+                -e JOBS="$JOBS" -e KHY_BUILD_TYPE=Release -e KHY_VERSION_NAME="$VERSION" -e RUN_TESTS=0 \
+                -e "KHY_CMAKE_ARGS=-DCMAKE_JOB_POOLS=link=2 -DCMAKE_JOB_POOL_LINK=link" "$p" || rc=$?
             compose --entrypoint chown "$p" -R "$(id -u):$(id -g)" /src/dist /src/build-docker > /dev/null || true
             [ "$rc" = 0 ] || die "the $p build failed (exit $rc)"
         done
@@ -122,8 +122,8 @@ verify_linux() { # NAME
     # Software Vulkan for this PC's 64-bit programs: nothing opens on your screen.
     icd="$(ls /usr/share/vulkan/icd.d/lvp_icd.x86_64.json /usr/share/vulkan/icd.d/lvp_icd.json 2> /dev/null | head -1 || true)"
     (cd "$d/unzipped/$name" && env -i PATH="$PATH" HOME="$d/home" XDG_DATA_HOME="$d/home/data" XDG_CACHE_HOME="$d/home/cache" XDG_CONFIG_HOME="$d/home/config" \
-        SDL_VIDEO_DRIVER=x11 SDL_AUDIODRIVER=dummy KKE_MAIN_MENU=0 KKE_SKIP_INTRO=1 KKE_FIXED_DT=60 KKE_QUIT_AT_FRAME=120 KKE_WINDOW=640x360 \
-        KKE_FULL_SPEED_IN_BACKGROUND=1 ${icd:+VK_DRIVER_FILES="$icd" VK_ICD_FILENAMES="$icd"} \
+        SDL_VIDEO_DRIVER=x11 SDL_AUDIODRIVER=dummy KHY_MAIN_MENU=0 KHY_SKIP_INTRO=1 KHY_FIXED_DT=60 KHY_QUIT_AT_FRAME=120 KHY_WINDOW=640x360 \
+        KHY_FULL_SPEED_IN_BACKGROUND=1 ${icd:+VK_DRIVER_FILES="$icd" VK_ICD_FILENAMES="$icd"} \
         timeout 900 xvfb-run -a -s "-screen 0 640x360x24" ./play.sh) > "$log" 2>&1 || rc=$?
     errors="$(grep -c '\]\[error\]' "$log" || true)"
     echo "$name linux: unpacked into an empty folder, 120 frames, exit $rc, $errors error lines"

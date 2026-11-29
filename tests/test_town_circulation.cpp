@@ -21,7 +21,7 @@
 
 namespace {
 
-using namespace kke_crowd;
+using namespace khy_crowd;
 
 std::string notes(const TownCheck& c) {
     std::string out;
@@ -66,7 +66,7 @@ TEST(TownCirculation, EveryLotHasACoreToItsTop) {
     const TownRules& rules = defaultTownRules();
     int lots = 0, lifted = 0;
     for (uint64_t seed = 1; seed <= 300; ++seed) {
-        kke::Rng rng(seed), cores(seed * 7u + 1u);
+        khy::Rng rng(seed), cores(seed * 7u + 1u);
         std::vector<ShopLot> block = shopsBlockLots(rng, static_cast<float>(seed % 5) * 0.25f, true, 2, rules.shops);
         addStairCores(block, cores, rules.flats);
         KitPlan plan;
@@ -81,7 +81,7 @@ TEST(TownCirculation, EveryLotHasACoreToItsTop) {
             ++lots;
             lifted += k.elevatorCell.x >= 0 ? 1 : 0;
             EXPECT_GE(k.stairCell.x, 0) << "seed " << seed << " lot " << u << (block[u].corner ? " (corner)" : "");
-            kke::Rng planRng(seed * 131u + u);
+            khy::Rng planRng(seed * 131u + u);
             const std::vector<StoreyPlan> plans = planUnit(plan, u, &block[u], planRng);
             for (const TownProblem& p : validatePlan(plan, u, plans)) ADD_FAILURE() << "seed " << seed << ": " << describe(p);
             for (const TownProblem& p : validateCirculation(plan, u, plans)) ADD_FAILURE() << "seed " << seed << ": " << describe(p);
@@ -97,7 +97,7 @@ TEST(TownCirculation, OfficesHaveALiftAndOfficesOffACorridor) {
     const TownRules& rules = defaultTownRules();
     int offices = 0, withLift = 0, officeRooms = 0;
     for (uint64_t seed = 1; seed <= 120; ++seed) {
-        kke::Rng rng(seed), cores(seed * 7u + 1u);
+        khy::Rng rng(seed), cores(seed * 7u + 1u);
         std::vector<ShopLot> block = shopsBlockLots(rng, 1.0f, true, 2, rules.offices);
         for (ShopLot& l : block) {
             l.unit.use = KitUse::Office;
@@ -122,7 +122,7 @@ TEST(TownCirculation, OfficesHaveALiftAndOfficesOffACorridor) {
                 EXPECT_GE(k.elevatorCell.x, 0) << "seed " << seed << " lot " << u;
             }
             withLift += k.elevatorCell.x >= 0 ? 1 : 0;
-            kke::Rng planRng(seed * 977u + u);
+            khy::Rng planRng(seed * 977u + u);
             const std::vector<StoreyPlan> plans = planUnit(plan, u, &block[u], planRng);
             for (const TownProblem& p : validateCirculation(plan, u, plans)) ADD_FAILURE() << "seed " << seed << ": " << describe(p);
             for (size_t s = 1; s < plans.size(); ++s)
@@ -133,7 +133,7 @@ TEST(TownCirculation, OfficesHaveALiftAndOfficesOffACorridor) {
         for (const KitPiece& p : built.pieces) cars += p.role == KitRole::ElevatorCar ? 1 : 0;
         for (size_t u = 0; u < block.size(); ++u) {
             if (plan.units[u].elevatorCell.x < 0) continue;
-            kke::Rng planRng(seed * 977u + u);
+            khy::Rng planRng(seed * 977u + u);
             for (const StoreyPlan& sp : planUnit(plan, u, &block[u], planRng))
                 for (const PlanWall& w : sp.walls) doors += w.lift ? 1 : 0;
         }
@@ -161,7 +161,7 @@ TEST(TownCirculation, CorridorsLeaveNoRoomWithoutAWayIn) {
                 for (int i = 0; i < size.x; ++i) brief.cells.push_back({ i, j });
             brief.entryCell = { 0, size.y - 1 };
             brief.front = { 0, 1 };
-            kke::Rng rng(seed * 17u + static_cast<uint64_t>(size.x * 5 + size.y));
+            khy::Rng rng(seed * 17u + static_cast<uint64_t>(size.x * 5 + size.y));
             const StoreyPlan sp = planStorey(brief, roomProgram(Program::Flat, size.x * size.y), rng);
             ++plans;
             for (const PlanRoom& r : sp.rooms) carved += r.kind == RoomKind::Corridor ? 1 : 0;
@@ -178,7 +178,7 @@ TEST(TownCirculation, CorridorsLeaveNoRoomWithoutAWayIn) {
 TEST(TownCirculation, ChecksRejectAnUnreachableBuilding) {
     TownRules rules = defaultTownRules();
     rules.flats.coreMinFrontage = 99; // no cores at all
-    kke::Rng rng(5), cores(6);
+    khy::Rng rng(5), cores(6);
     std::vector<ShopLot> block = shopsBlockLots(rng, 1.0f, true, 2, rules.shops);
     addStairCores(block, cores, rules.flats);
     KitPlan plan;
@@ -188,7 +188,7 @@ TEST(TownCirculation, ChecksRejectAnUnreachableBuilding) {
     size_t tall = 0;
     while (tall < block.size() && plan.units[tall].storeys < 2) ++tall;
     ASSERT_LT(tall, block.size());
-    kke::Rng planRng(1);
+    khy::Rng planRng(1);
     std::vector<StoreyPlan> plans = planUnit(plan, tall, &block[tall], planRng);
     const std::vector<TownProblem> bad = validateCirculation(plan, tall, plans);
     EXPECT_TRUE(has(bad, "no way up"));
@@ -240,7 +240,7 @@ TEST(TownDistricts, EachDistrictHasItsOwnPacksAndBuildings) {
     EXPECT_GT(shops, 0);
     EXPECT_GT(liftDoors, 0);
     int officePlaces = 0;
-    for (const TownPlace& p : t.places) officePlaces += p.kind == kke::LifePlaceKind::Office && p.desks > 0 ? 1 : 0;
+    for (const TownPlace& p : t.places) officePlaces += p.kind == khy::LifePlaceKind::Office && p.desks > 0 ? 1 : 0;
     EXPECT_GT(officePlaces, 4) << "the office district's buildings are offices";
     // Off: one district, as 156h.
     o.rules.city.districts = false;

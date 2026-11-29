@@ -3,7 +3,7 @@
 //
 //   Race         first over the summit wins.
 //   Rockfall     rocks tumble down every face at its climber; a hit costs
-//                a chunk of stamina (kke::Climber::knock). The higher the
+//                a chunk of stamina (khy::Climber::knock). The higher the
 //                leader, the more come.
 //   Elimination  every 30 s the lowest climber still in is out: they let
 //                go and watch. The last one in, or the first to the top, wins.
@@ -15,14 +15,14 @@
 
 #include "ClimbRaceModule.h"
 
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/Log.h"
-#include "kke/ImpactSynth.h"
-#include "kke/SphereImpostors.h"
-#include "kke/modules/LobbyModule.h"
-#include "kke/modules/NetModule.h"
-#include "kke/modules/RigidBodyModule.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/Log.h"
+#include "khy/ImpactSynth.h"
+#include "khy/SphereImpostors.h"
+#include "khy/modules/LobbyModule.h"
+#include "khy/modules/NetModule.h"
+#include "khy/modules/RigidBodyModule.h"
 
 #include <algorithm>
 #include <cmath>
@@ -56,7 +56,7 @@ float unit(uint32_t& state) {
 
 void ClimbRaceModule::setupModes() {
     // The rock every Rockfall rock is drawn with: a box in rock colours.
-    std::vector<kke::Vertex> v;
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     const glm::vec3 normals[6] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
     for (int f = 0; f < 6; ++f) {
@@ -70,26 +70,26 @@ void ClimbRaceModule::setupModes() {
         if (glm::dot(glm::cross(u, w), n) >= 0.0f) idx.insert(idx.end(), { base, base + 1, base + 2, base, base + 2, base + 3 });
         else idx.insert(idx.end(), { base, base + 2, base + 1, base, base + 3, base + 2 });
     }
-    m_rockMesh = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+    m_rockMesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
     m_rockMesh->upload(v, idx);
 
     if (!m_lobby) return;
-    kke::Lobby::Option mode{ "mode", "Mode", {}, 0, true, {}, {} };
+    khy::Lobby::Option mode{ "mode", "Mode", {}, 0, true, {}, {} };
     for (const char* n : kModeNames) mode.choices.push_back(n);
     m_lobby->lobby().addOption(std::move(mode));
 }
 
 ClimbRaceModule::Mode ClimbRaceModule::chosenMode() const {
-    if (const char* want = kke::dev::env("KKE_CLIMB_MODE")) {
+    if (const char* want = khy::dev::env("KHY_CLIMB_MODE")) {
         for (int i = 0; i < kModes; ++i)
             if (sameWord(want, kModeNames[i])) return static_cast<Mode>(i);
     }
-    const kke::Lobby::Option* o = m_lobby ? m_lobby->lobby().option("mode") : nullptr;
+    const khy::Lobby::Option* o = m_lobby ? m_lobby->lobby().option("mode") : nullptr;
     return o ? static_cast<Mode>(std::clamp(o->value, 0, kModes - 1)) : Mode::Race;
 }
 
 void ClimbRaceModule::clearRocks() {
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     for (const Rock& r : m_rocks) w.remove(r.body);
     m_rocks.clear();
 }
@@ -110,7 +110,7 @@ void ClimbRaceModule::startMode() {
     m_raceTime = 0.0f;
     for (Racer& r : m_racers) r.run.clear();
     loadGhost();
-    kke::log::get(name())->info("mode: {}", kModeNames[static_cast<int>(m_mode)]);
+    khy::log::get(name())->info("mode: {}", kModeNames[static_cast<int>(m_mode)]);
 }
 
 std::filesystem::path ClimbRaceModule::ghostFile(const Mountain& m) const {
@@ -123,7 +123,7 @@ void ClimbRaceModule::loadGhost() {
     if (wanted && m_mountain.id != "random") {
         std::string error;
         m_ghost = Ghost::load(ghostFile(m_mountain), &error);
-        if (!error.empty()) kke::log::get(name())->warn("time trial: {}", error);
+        if (!error.empty()) khy::log::get(name())->warn("time trial: {}", error);
     }
     for (Racer& r : m_racers) {
         if (!r.ghost) continue;
@@ -170,7 +170,7 @@ void ClimbRaceModule::updateGhosts(float dt) {
             r.finished = true;
             r.time = m_ghost->time();
             if (m_winner.empty()) m_winner = r.name;
-            kke::log::get(name())->info("{} topped out in {:.2f} s", r.name, r.time);
+            khy::log::get(name())->info("{} topped out in {:.2f} s", r.name, r.time);
         }
     }
 }
@@ -187,8 +187,8 @@ void ClimbRaceModule::spawnRock(int lane, const glm::vec3& above) {
     const float x = wall.x + (unit(m_rockRng) - 0.5f) * 1.6f;
     const float y = std::min(l.wall->summitY() + 1.0f, wall.y + 6.5f + unit(m_rockRng) * 2.0f);
     const glm::vec3 at = l.wall->surfacePoint(x, y, 0.45f) + l.offset;
-    kke::RigidWorld::BodyDesc b;
-    b.motion = kke::RigidWorld::Motion::Dynamic;
+    khy::RigidWorld::BodyDesc b;
+    b.motion = khy::RigidWorld::Motion::Dynamic;
     b.halfExtents = kRockHalf;
     b.position = at;
     b.density = 2600.0f;
@@ -205,8 +205,8 @@ void ClimbRaceModule::eliminate(Racer& r) {
     r.out = true;
     m_flash = r.name + " is out!";
     m_flashTime = 2.5f;
-    tone(static_cast<int>(kke::Earcon::Back), 0.7f);
-    kke::log::get(name())->info("elimination: {} is out at {:.1f} m", r.name, m_rigid->world().characterPosition(r.id).y);
+    tone(static_cast<int>(khy::Earcon::Back), 0.7f);
+    khy::log::get(name())->info("elimination: {} is out at {:.1f} m", r.name, m_rigid->world().characterPosition(r.id).y);
     if (netHost() && r.netId >= 0)
         m_net->sendEvent(netrace::kEventOut, netrace::encode(netrace::Finish{ static_cast<uint8_t>(r.netId), m_netRound, r.time }));
 }
@@ -217,14 +217,14 @@ void ClimbRaceModule::updateMode(float dt) {
         r.hitCooldown = std::max(0.0f, r.hitCooldown - dt);
         r.hitFlash = std::max(0.0f, r.hitFlash - dt);
     }
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     // Rocks age and go; they only count while falling fast.
     for (size_t i = 0; i < m_rocks.size();) {
         m_rocks[i].age += dt;
         // A bounce off the rock face: stone on stone, louder the harder.
         const glm::vec3 v = w.velocity(m_rocks[i].body);
         const float jolt = glm::length(v - m_rocks[i].lastVelocity);
-        if (jolt > 2.5f) sound(w.position(m_rocks[i].body), kke::AudioMaterialTable::Stone, jolt / 12.0f);
+        if (jolt > 2.5f) sound(w.position(m_rocks[i].body), khy::AudioMaterialTable::Stone, jolt / 12.0f);
         m_rocks[i].lastVelocity = v;
         if (m_rocks[i].age > kRockLife || w.position(m_rocks[i].body).y < -5.0f) {
             w.remove(m_rocks[i].body);
@@ -253,11 +253,11 @@ void ClimbRaceModule::updateMode(float dt) {
             for (const Rock& rock : m_rocks) {
                 if (glm::length(w.position(rock.body) - (hips + glm::vec3(0.0f, 0.35f, 0.0f))) > 0.75f || w.velocity(rock.body).y > -2.0f) continue;
                 r.climber->knock(kRockHit);
-                sound(hips, kke::AudioMaterialTable::Stone, 1.0f);
+                sound(hips, khy::AudioMaterialTable::Stone, 1.0f);
                 r.hitCooldown = 1.2f;
                 r.hitFlash = 1.5f;
                 netHit(r); // every screen shows it
-                kke::log::get(name())->info("{} was hit by a rock at {:.1f} m", r.name, hips.y);
+                khy::log::get(name())->info("{} was hit by a rock at {:.1f} m", r.name, hips.y);
                 break;
             }
         }
@@ -291,7 +291,7 @@ void ClimbRaceModule::updateMode(float dt) {
             m_winner = last->name;
             m_flash = last->name + " is the last one climbing!";
             m_flashTime = 3.0f;
-            kke::log::get(name())->info("elimination: {} wins, the last one climbing", last->name);
+            khy::log::get(name())->info("elimination: {} wins, the last one climbing", last->name);
             m_phase = Phase::Finished;
         }
     }

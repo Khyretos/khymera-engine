@@ -45,4 +45,4 @@ hook.Add("Think", "lamp.menu", function()
 end)
 
 -- The engine's settings read the same way, by the key settings.json uses.
-kke.log("quality " .. settings.get("graphics.quality") .. ", upscaler " .. settings.get("graphics.upscaler"))
+khy.log("quality " .. settings.get("graphics.quality") .. ", upscaler " .. settings.get("graphics.upscaler"))

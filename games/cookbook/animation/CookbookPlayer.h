@@ -1,19 +1,19 @@
 #pragma once
 
-#include "kke/CameraRig.h"
-#include "kke/Locomotion.h"
-#include "kke/Module.h"
-#include "kke/RigidWorld.h"
+#include "khy/CameraRig.h"
+#include "khy/Locomotion.h"
+#include "khy/Module.h"
+#include "khy/RigidWorld.h"
 
 #include <cstdint>
 #include <memory>
 #include <string>
 
-namespace kke {
+namespace khy {
 class DynamicMeshRenderer;
 class InputModule;
 class RigidBodyModule;
-} // namespace kke
+} // namespace khy
 
 namespace starter {
 class PlayerBody;
@@ -36,7 +36,7 @@ namespace cookbook {
 //
 // Lua gets `view.mode(name)`, `view.shake(amount)`, `view.path(keys, loop)`
 // and the starter's `player.position()` / `player.teleport(pos)`.
-class CookbookPlayer : public kke::Module {
+class CookbookPlayer : public khy::Module {
 public:
     enum class View : uint8_t { First, Third, Orbit, TopDown, Iso, Side, Fixed, Cinematic, Count };
     static const char* viewName(View v);
@@ -46,12 +46,12 @@ public:
     ~CookbookPlayer() override;
     const char* name() const override { return "CookbookPlayer"; }
     bool drawsOnGlTier() const override { return true; } // its drawing goes through the RHI the GL tier runs
-    std::vector<kke::ModuleDependency> dependencies() const override;
-    void init(kke::Application& app) override;
-    void update(const kke::UpdateContext& ctx) override;
-    void render(const kke::RenderContext& ctx) override;
-    void renderShadow(const kke::ShadowRenderContext& ctx) override;
-    void onInput(const kke::InputEvent& event) override;
+    std::vector<khy::ModuleDependency> dependencies() const override;
+    void init(khy::Application& app) override;
+    void update(const khy::UpdateContext& ctx) override;
+    void render(const khy::RenderContext& ctx) override;
+    void renderShadow(const khy::ShadowRenderContext& ctx) override;
+    void onInput(const khy::InputEvent& event) override;
 
     void setView(View v);
     View view() const { return m_view; }
@@ -67,14 +67,14 @@ private:
     // Which way "forward" on the stick means for this camera (flat, unit).
     glm::vec3 moveForward() const;
 
-    kke::Application* m_app = nullptr;
-    kke::RigidBodyModule* m_rigid = nullptr;
-    kke::InputModule* m_input = nullptr;
-    kke::RigidWorld::CharacterId m_player = 0;
-    std::unique_ptr<kke::Locomotion> m_loco;
-    kke::CameraRig m_rig;
+    khy::Application* m_app = nullptr;
+    khy::RigidBodyModule* m_rigid = nullptr;
+    khy::InputModule* m_input = nullptr;
+    khy::RigidWorld::CharacterId m_player = 0;
+    std::unique_ptr<khy::Locomotion> m_loco;
+    khy::CameraRig m_rig;
     std::unique_ptr<starter::PlayerBody> m_mannequin;
-    std::unique_ptr<kke::DynamicMeshRenderer> m_body; // the block, without the mannequin
+    std::unique_ptr<khy::DynamicMeshRenderer> m_body; // the block, without the mannequin
     View m_view = View::Third;
     float m_trauma = 0.0f;
     float m_time = 0.0f;

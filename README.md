@@ -27,7 +27,7 @@ Make your first game from a character that walks, jumps, vaults and climbs, in a
 **Things really break.** [Jolt](https://github.com/jrouwe/JoltPhysics) handles rigid bodies, vehicles and
 ragdolls; our fork of [AMD FEMFX](https://github.com/GPUOpen-Effects/FEMFX) (MIT) makes things bend, dent and
 crack where they are hit: wood splinters, stone crumbles, glass shatters, metal stays bent. Every change to AMD's
-code is listed in [KKE_FORK.md](third_party/FEMFX/KKE_FORK.md).
+code is listed in [KHY_FORK.md](third_party/FEMFX/KHY_FORK.md).
 
 <p align="center">
   <img src="docs/website/static/media/clips/destruction-sledge.webp" alt="A stone wall cracked open where a sledgehammer hit it" width="49%">
@@ -96,14 +96,14 @@ git clone https://github.com/Khyretos/kk-engine.git
 cd kk-engine
 cmake --workflow --preset default      # configure and build (CMake 3.25+)
 cd build/bin
-./kke editor                           # the editor
-./kke                                  # everything else, and how to start it
+./khy editor                           # the editor
+./khy                                  # everything else, and how to start it
 ```
 
 Every library is fetched from source by CMake. Free CC0 assets only: `cmake --workflow --preset cc0`. Other presets
 (`everything`, `low-end-pc`, `steam-deck`, `web`, `android-arm64`, ...) are in `CMakePresets.json`; where everything
-is: [docs/WHERE_IS_WHAT.md](docs/WHERE_IS_WHAT.md). The code names stay short: the `kke` C++ namespace, `kke_`
-programs and the `./kke` launcher (also `./khymera`).
+is: [docs/WHERE_IS_WHAT.md](docs/WHERE_IS_WHAT.md). The code names stay short: the `khy` C++ namespace, `khy_`
+programs and the `./khy` launcher (also `./khymera`).
 
 ## Make a game
 
@@ -112,15 +112,15 @@ programs and the `./kke` launcher (also `./khymera`).
 the tests. In C++, a game is a list of modules:
 
 ```cpp
-#include "kke/Application.h"
-#include "kke/modules/GridModule.h"
-#include "kke/modules/OrbitCameraModule.h"
+#include "khy/Application.h"
+#include "khy/modules/GridModule.h"
+#include "khy/modules/OrbitCameraModule.h"
 
 int main() {
-    kke::Application app("My Game", 1280, 720);
-    app.addModule<kke::GridModule>();
-    app.addModule<kke::OrbitCameraModule>();
-    app.addModule<MyGameplayModule>();   // your own kke::Module
+    khy::Application app("My Game", 1280, 720);
+    app.addModule<khy::GridModule>();
+    app.addModule<khy::OrbitCameraModule>();
+    app.addModule<MyGameplayModule>();   // your own khy::Module
     app.run();
 }
 ```
@@ -134,73 +134,73 @@ stand-in shapes. Packs are never part of this repository ([assets/README.md](ass
 from Quaternius's Universal Animation Library (CC0, <https://quaternius.itch.io/universal-animation-library>).
 
 <details>
-<summary><b>Games</b> (<code>./kke game NAME</code>)</summary>
+<summary><b>Games</b> (<code>./khy game NAME</code>)</summary>
 
 | Start | What it is |
 |---|---|
-| `./kke game kke_demo` | The walkable showcase: every spot shows one part of the engine (`first_lua_game`, break the targets in Lua, runs inside it) |
-| `./kke game kreative_destruction` | Break houses, carry the pieces to the skip, get paid (in progress) |
-| `./kke game chaos_buddies` | A goofy base-destruction party game (in progress) |
-| `./kke game climb_race` | Race up generated mountains, picking every hold |
-| `./kke game racing` | Ovals, drifting and drag racing with damage |
-| `./kke game tennis` | Singles and doubles with a soft rubber ball |
-| `./kke game party` | Eight minigames and a podium |
-| `./kke game duel` | A one-on-one fist fight |
-| `./kke game rollback_fight` | Online fighting with rollback netcode |
-| `./kke game goblin_horde` | Hold a fort against waves of goblins |
-| `./kke game pet_companion` | You and a pug in a garden |
-| `./kke game platoon` | Command a squad of six |
-| `./kke game sandbox` | Build levels from your asset packs |
-| `./kke game character_creator` | Make a person with about 300 sliders |
-| `./kke game biomes` | A flight through three landscapes |
-| `./kke game cookbook` | The C++ half of the cookbook |
-| `./kke editor scribble_dungeon` | A project for lesson 5, built in the editor |
+| `./khy game khy_demo` | The walkable showcase: every spot shows one part of the engine (`first_lua_game`, break the targets in Lua, runs inside it) |
+| `./khy game kreative_destruction` | Break houses, carry the pieces to the skip, get paid (in progress) |
+| `./khy game chaos_buddies` | A goofy base-destruction party game (in progress) |
+| `./khy game climb_race` | Race up generated mountains, picking every hold |
+| `./khy game racing` | Ovals, drifting and drag racing with damage |
+| `./khy game tennis` | Singles and doubles with a soft rubber ball |
+| `./khy game party` | Eight minigames and a podium |
+| `./khy game duel` | A one-on-one fist fight |
+| `./khy game rollback_fight` | Online fighting with rollback netcode |
+| `./khy game goblin_horde` | Hold a fort against waves of goblins |
+| `./khy game pet_companion` | You and a pug in a garden |
+| `./khy game platoon` | Command a squad of six |
+| `./khy game sandbox` | Build levels from your asset packs |
+| `./khy game character_creator` | Make a person with about 300 sliders |
+| `./khy game biomes` | A flight through three landscapes |
+| `./khy game cookbook` | The C++ half of the cookbook |
+| `./khy editor scribble_dungeon` | A project for lesson 5, built in the editor |
 | `tools/new_game NAME` | Not a game: copies [games/template](games/template/README.md) as the start of yours |
 | `games/command_kit` | Not a game: the order-giving library of `pet_companion` and `platoon` |
 
 </details>
 
 <details>
-<summary><b>Engine demos</b> (<code>./kke demo NAME</code>)</summary>
+<summary><b>Engine demos</b> (<code>./khy demo NAME</code>)</summary>
 
 | Start | What it shows |
 |---|---|
-| `./kke demo anim` | Animation tools side by side |
-| `./kke demo audio` | Ten listening stations, one per sound feature |
-| `./kke demo cloth` | Cloth and hair |
-| `./kke demo crowd` | Thousands of people in a town |
-| `./kke demo destruction` | Breaking things the way they break |
-| `./kke demo dungeon` | A dungeon by torchlight |
-| `./kke demo farm` | A dog on a farm of thinking animals |
-| `./kke demo flying` | Stunt planes over a generated island |
-| `./kke demo imgui` | The developer UI toolkit |
-| `./kke demo jiggle` | Jelly and soft-tissue bones |
-| `./kke demo melt` | Lava on ice, wax, chocolate and aluminium |
-| `./kke demo particles` | Every particle effect |
-| `./kke demo physics` | Soft and breakable objects (FEMFX) |
-| `./kke demo procedural` | Creatures with no animation clips |
-| `./kke demo ragdoll` | A powered ragdoll in seven scenes |
-| `./kke demo retarget_proof` | Animation retargeting on real clips |
-| `./kke demo rmlui` | Game menus, inventory and HUD |
-| `./kke demo sea` | Ships on an open sea |
+| `./khy demo anim` | Animation tools side by side |
+| `./khy demo audio` | Ten listening stations, one per sound feature |
+| `./khy demo cloth` | Cloth and hair |
+| `./khy demo crowd` | Thousands of people in a town |
+| `./khy demo destruction` | Breaking things the way they break |
+| `./khy demo dungeon` | A dungeon by torchlight |
+| `./khy demo farm` | A dog on a farm of thinking animals |
+| `./khy demo flying` | Stunt planes over a generated island |
+| `./khy demo imgui` | The developer UI toolkit |
+| `./khy demo jiggle` | Jelly and soft-tissue bones |
+| `./khy demo melt` | Lava on ice, wax, chocolate and aluminium |
+| `./khy demo particles` | Every particle effect |
+| `./khy demo physics` | Soft and breakable objects (FEMFX) |
+| `./khy demo procedural` | Creatures with no animation clips |
+| `./khy demo ragdoll` | A powered ragdoll in seven scenes |
+| `./khy demo retarget_proof` | Animation retargeting on real clips |
+| `./khy demo rmlui` | Game menus, inventory and HUD |
+| `./khy demo sea` | Ships on an open sea |
 | [two_d_demo](demos/two_d_demo/README.md) | The 2D toolkit, in Lua only: its page says how to run it |
-| `./kke demo unity_import` | Unity Asset Store packs as the engine reads them |
-| `./kke demo voxel` | Voxel worlds you dig and build in |
-| `./kke demo walk` | A body that reacts to the world |
-| `./kke demo water` | Water breaking out of a tank |
-| `./kke demo wfc` | Wave Function Collapse worlds |
-| `./kke demo worlds` | Every way the engine builds worlds |
+| `./khy demo unity_import` | Unity Asset Store packs as the engine reads them |
+| `./khy demo voxel` | Voxel worlds you dig and build in |
+| `./khy demo walk` | A body that reacts to the world |
+| `./khy demo water` | Water breaking out of a tank |
+| `./khy demo wfc` | Wave Function Collapse worlds |
+| `./khy demo worlds` | Every way the engine builds worlds |
 
 </details>
 
 Each folder in [games/](games/README.md) and [demos/](demos/README.md) explains its controls. Tools:
-`./kke list` ([tools/README.md](tools/README.md)). Download packages with your art for friends:
+`./khy list` ([tools/README.md](tools/README.md)). Download packages with your art for friends:
 [docs/FRIENDS_PACKAGES.md](docs/FRIENDS_PACKAGES.md).
 
 ## Tests and contributing
 
 ```bash
-cmake --build build --target kke_tests && ./build/bin/tests/kke_tests
+cmake --build build --target khy_tests && ./build/bin/tests/khy_tests
 ```
 
 CI builds with warnings as errors and runs the tests and a software-rendered smoke test. Issues and pull requests are

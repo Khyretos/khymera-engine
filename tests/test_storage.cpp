@@ -1,11 +1,11 @@
-// kke::storage (docs/STORAGE.md): every backend passes the same tests.
-// Valkey and PostgreSQL run when KKE_TEST_VALKEY / KKE_TEST_POSTGRES name
+// khy::storage (docs/STORAGE.md): every backend passes the same tests.
+// Valkey and PostgreSQL run when KHY_TEST_VALKEY / KHY_TEST_POSTGRES name
 // a server (e.g. valkey://127.0.0.1:6379); otherwise they're skipped.
 
-#include "kke/storage/Store.h"
-#include "kke/storage/SqliteStore.h"
-#if KKE_ENABLE_POSTGRES
-#include "kke/storage/PostgresStore.h"
+#include "khy/storage/Store.h"
+#include "khy/storage/SqliteStore.h"
+#if KHY_ENABLE_POSTGRES
+#include "khy/storage/PostgresStore.h"
 #endif
 
 #include <gtest/gtest.h>
@@ -16,12 +16,12 @@
 #include <thread>
 #include "TestOptional.h"
 
-using namespace kke::storage;
+using namespace khy::storage;
 
 namespace {
 
 std::string tempDb(const std::string& name) {
-    const auto dir = std::filesystem::temp_directory_path() / "kke_storage_test";
+    const auto dir = std::filesystem::temp_directory_path() / "khy_storage_test";
     std::filesystem::create_directories(dir);
     const auto p = dir / name;
     for (const char* ext : { "", "-wal", "-shm" }) std::filesystem::remove(p.string() + ext);
@@ -34,8 +34,8 @@ protected:
         std::string url = GetParam();
         if (url == "sqlite") url = "sqlite:" + tempDb("conformance.db");
         if (url == "valkey" || url == "postgres") {
-            const char* env = std::getenv(url == "valkey" ? "KKE_TEST_VALKEY" : "KKE_TEST_POSTGRES");
-            if (!env || !*env) GTEST_SKIP() << "set KKE_TEST_" << (url == "valkey" ? "VALKEY" : "POSTGRES") << " to a server to test it";
+            const char* env = std::getenv(url == "valkey" ? "KHY_TEST_VALKEY" : "KHY_TEST_POSTGRES");
+            if (!env || !*env) GTEST_SKIP() << "set KHY_TEST_" << (url == "valkey" ? "VALKEY" : "POSTGRES") << " to a server to test it";
             url = env;
         }
         std::string error;
@@ -54,15 +54,15 @@ TEST_P(StoreTest, PutGetEraseAndBinaryValues) {
     EXPECT_FALSE(store->get("players", "kees"));
     EXPECT_EQ(store->lastError(), "");
     ASSERT_TRUE(store->put("players", "kees", R"({"level":3})"));
-    EXPECT_EQ(kke::test::must(store->get("players", "kees")), R"({"level":3})");
+    EXPECT_EQ(khy::test::must(store->get("players", "kees")), R"({"level":3})");
     ASSERT_TRUE(store->put("players", "kees", "changed"));
-    EXPECT_EQ(kke::test::must(store->get("players", "kees")), "changed");
+    EXPECT_EQ(khy::test::must(store->get("players", "kees")), "changed");
     const std::string bytes("\0\x01\xff\0end", 6);
     ASSERT_TRUE(store->put("players", std::string("bin\0key", 7), bytes));
-    EXPECT_EQ(kke::test::must(store->get("players", std::string("bin\0key", 7))), bytes);
+    EXPECT_EQ(khy::test::must(store->get("players", std::string("bin\0key", 7))), bytes);
     ASSERT_TRUE(store->put("players", "empty", ""));
     ASSERT_TRUE(store->get("players", "empty"));
-    EXPECT_EQ(kke::test::must(store->get("players", "empty")), "");
+    EXPECT_EQ(khy::test::must(store->get("players", "empty")), "");
     ASSERT_TRUE(store->erase("players", "kees"));
     EXPECT_FALSE(store->get("players", "kees"));
     EXPECT_TRUE(store->erase("players", "never-there"));
@@ -90,10 +90,10 @@ TEST_P(StoreTest, ListsByPrefixInKeyOrder) {
 }
 
 TEST_P(StoreTest, CountersAddUpAndRefuseNonNumbers) {
-    EXPECT_EQ(kke::test::must(store->increment("counters", "kills", 1)), 1);
-    EXPECT_EQ(kke::test::must(store->increment("counters", "kills", 41)), 42);
-    EXPECT_EQ(kke::test::must(store->increment("counters", "kills", -2)), 40);
-    EXPECT_EQ(kke::test::must(store->get("counters", "kills")), "40");
+    EXPECT_EQ(khy::test::must(store->increment("counters", "kills", 1)), 1);
+    EXPECT_EQ(khy::test::must(store->increment("counters", "kills", 41)), 42);
+    EXPECT_EQ(khy::test::must(store->increment("counters", "kills", -2)), 40);
+    EXPECT_EQ(khy::test::must(store->get("counters", "kills")), "40");
     ASSERT_TRUE(store->put("counters", "name", "kees"));
     EXPECT_FALSE(store->increment("counters", "name", 1));
     EXPECT_NE(store->lastError(), "");
@@ -107,11 +107,11 @@ TEST_P(StoreTest, TransactionsAreAllOrNothing) {
         store->put("t", "sword", "1");
         return false;
     }));
-    EXPECT_EQ(kke::test::must(store->get("t", "gold")), "100");
+    EXPECT_EQ(khy::test::must(store->get("t", "gold")), "100");
     EXPECT_FALSE(store->get("t", "sword"));
     EXPECT_TRUE(store->transaction([&] { return store->put("t", "gold", "0") && store->put("t", "sword", "1"); }));
-    EXPECT_EQ(kke::test::must(store->get("t", "gold")), "0");
-    EXPECT_EQ(kke::test::must(store->get("t", "sword")), "1");
+    EXPECT_EQ(khy::test::must(store->get("t", "gold")), "0");
+    EXPECT_EQ(khy::test::must(store->get("t", "sword")), "1");
 }
 
 TEST_P(StoreTest, ManyThreadsCountingLoseNothing) {
@@ -122,7 +122,7 @@ TEST_P(StoreTest, ManyThreadsCountingLoseNothing) {
             for (int i = 0; i < 50; ++i) EXPECT_TRUE(store->increment("counters", "shared", 1).has_value());
         });
     for (auto& t : threads) t.join();
-    EXPECT_EQ(kke::test::must(store->get("counters", "shared")), "200");
+    EXPECT_EQ(khy::test::must(store->get("counters", "shared")), "200");
 }
 
 INSTANTIATE_TEST_SUITE_P(Backends, StoreTest, ::testing::Values("memory:", "sqlite", "valkey", "postgres"),
@@ -146,8 +146,8 @@ TEST(SqliteStore, KeepsDataAcrossReopensAndNestedTransactions) {
     }
     SqliteStore again;
     ASSERT_TRUE(again.open(path));
-    EXPECT_EQ(kke::test::must(again.get("world", "seed")), "1234");
-    EXPECT_EQ(kke::test::must(again.get("world", "outer")), "yes");
+    EXPECT_EQ(khy::test::must(again.get("world", "seed")), "1234");
+    EXPECT_EQ(khy::test::must(again.get("world", "outer")), "yes");
     EXPECT_FALSE(again.get("world", "inner"));
 }
 
@@ -189,18 +189,18 @@ TEST(OpenStore, ExplainsWhatItCantOpen) {
     auto s = openStore(tempDb("plain.db"), &error); // a plain path is SQLite
     ASSERT_TRUE(s) << error;
     EXPECT_STREQ(s->backendName(), "sqlite");
-#if !KKE_ENABLE_VALKEY
+#if !KHY_ENABLE_VALKEY
     EXPECT_FALSE(openStore("valkey://127.0.0.1:6379", &error));
-    EXPECT_NE(error.find("KKE_ENABLE_VALKEY"), std::string::npos);
+    EXPECT_NE(error.find("KHY_ENABLE_VALKEY"), std::string::npos);
 #endif
 }
 
-#if KKE_ENABLE_POSTGRES
+#if KHY_ENABLE_POSTGRES
 // A second open of the same database (a second server, a restart) finds
 // the table and says nothing; notices reach onNotice, not stderr.
 TEST(Storage, PostgresReopenIsQuiet) {
-    const char* env = std::getenv("KKE_TEST_POSTGRES");
-    if (!env || !*env) GTEST_SKIP() << "set KKE_TEST_POSTGRES to a server to test it";
+    const char* env = std::getenv("KHY_TEST_POSTGRES");
+    if (!env || !*env) GTEST_SKIP() << "set KHY_TEST_POSTGRES to a server to test it";
     std::vector<std::string> notices;
     for (int i = 0; i < 2; ++i) {
         PostgresStore store;

@@ -28,7 +28,7 @@ settings:
     default: palm 9 x 8 cm, fingers 8.5 cm
     range: fixed (an adult hand)
     does: the preview's scale, so a handle too thick or thin for a hand shows at once
-  - name: KKE_OPTION_INTERACT
+  - name: KHY_OPTION_INTERACT
     default: unset
     range: "1"
     does: dungeon demo only, a torch in front of the camera with its grip picked and framed (pictures)
@@ -44,7 +44,7 @@ for interaction authoring with hand shapes and a ghost hand.
 
 ## The fix
 
-`engine/include/kke/Interactions.h` + `engine/src/Interactions.cpp`: the file
+`engine/include/khy/Interactions.h` + `engine/src/Interactions.cpp`: the file
 format (a bad shape refuses the whole file with the reason; a typo while the
 game runs keeps the last good entries) and `interact::Table` (re-read by file
 time; entries the editor put are kept until the file itself changes).
@@ -61,7 +61,7 @@ Also `editor.run(command)` and `editor.shape(name)` for pictures and tests.
 `Interactions.*` tests: the file round-trips, bad files are refused with the
 reason, a plane seat and a use zone on a turned and scaled copy know what is
 inside, the table keeps unsaved entries and survives a broken file. By hand:
-`KKE_OPTION_INTERACT=1 KKE_EDITOR=1 ./kke demo dungeon_demo`: the Interactions
+`KHY_OPTION_INTERACT=1 KHY_EDITOR=1 ./khy demo dungeon_demo`: the Interactions
 section shows interactable and pickup lit and the grip picked; the scene shows
 the ghost hand round the handle; the log says `grip grab ... hand power,
 pickup true`.

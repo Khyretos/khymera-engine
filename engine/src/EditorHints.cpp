@@ -1,10 +1,10 @@
-// Guided hints for the editor (kke/EditorHints.h).
-#include "kke/EditorHints.h"
+// Guided hints for the editor (khy/EditorHints.h).
+#include "khy/EditorHints.h"
 
 #include <algorithm>
 #include <cctype>
 
-namespace kke::editor {
+namespace khy::editor {
 
 std::vector<Hint> modelHints(const ModelFacts& f) {
     std::vector<Hint> out;
@@ -27,4 +27,4 @@ bool looksLikeWeapon(const std::string& name) {
     return false;
 }
 
-} // namespace kke::editor
+} // namespace khy::editor

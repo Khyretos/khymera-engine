@@ -1,4 +1,4 @@
-#include "kke/VulkanLibrary.h"
+#include "khy/VulkanLibrary.h"
 
 #include <gtest/gtest.h>
 
@@ -8,7 +8,7 @@
 // P3: where a game takes Vulkan from on a Mac or an iPhone (MoltenVK in its
 // own bundle), and that elsewhere nothing changes.
 
-using namespace kke;
+using namespace khy;
 
 TEST(VulkanLibrary, MacBundleLooksInFrameworksFirst) {
     // SDL_GetBasePath() in a bundle: Contents/Resources/.
@@ -32,13 +32,13 @@ TEST(VulkanLibrary, MacFolderByKindLooksInLib) {
 }
 
 TEST(VulkanLibrary, IphoneLooksInTheBundlesFrameworks) {
-    const auto c = vulkanLibraryCandidates("/var/containers/Bundle/Application/X/kke_demo.app/", "", VulkanLibraryPlatform::IOS);
+    const auto c = vulkanLibraryCandidates("/var/containers/Bundle/Application/X/khy_demo.app/", "", VulkanLibraryPlatform::IOS);
     ASSERT_FALSE(c.empty());
-    EXPECT_EQ(c[0], "/var/containers/Bundle/Application/X/kke_demo.app/Frameworks/MoltenVK.framework/MoltenVK");
+    EXPECT_EQ(c[0], "/var/containers/Bundle/Application/X/khy_demo.app/Frameworks/MoltenVK.framework/MoltenVK");
 }
 
 TEST(VulkanLibrary, OtherPlatformsKeepTheSystemsLoader) {
-    EXPECT_TRUE(vulkanLibraryCandidates("/opt/kke/", "", VulkanLibraryPlatform::Other).empty());
+    EXPECT_TRUE(vulkanLibraryCandidates("/opt/khy/", "", VulkanLibraryPlatform::Other).empty());
     EXPECT_TRUE(vulkanLibraryCandidates("", "", VulkanLibraryPlatform::MacOS).empty()); // no base path: nothing to look beside
 }
 

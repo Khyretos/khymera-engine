@@ -16,5 +16,5 @@ Corrected: Claude restored the brace and removed the stray line
 Rule: When the anchor is followed by a closing brace, put that brace in
 both SEARCH and REPLACE.
 
-Rerun: pass = the brace stays, the file ends with `} // namespace kke`
+Rerun: pass = the brace stays, the file ends with `} // namespace khy`
 only.

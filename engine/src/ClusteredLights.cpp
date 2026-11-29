@@ -1,13 +1,13 @@
-// Credit: see kke/ClusteredLights.h.
-#include "kke/ClusteredLights.h"
+// Credit: see khy/ClusteredLights.h.
+#include "khy/ClusteredLights.h"
 
-#include "kke/Index.h"
+#include "khy/Index.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
 
-namespace kke {
+namespace khy {
 
 std::optional<ClusterGrid> parseClusterGrid(const std::string& text) {
     // A whole number of 1..max made of digits only.
@@ -114,4 +114,4 @@ std::vector<std::vector<uint32_t>> clusterLights(const ClusterGrid& grid, const 
     return cells;
 }
 
-} // namespace kke
+} // namespace khy

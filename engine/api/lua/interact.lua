@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Interactions (kke/Interactions.h, docs/EDITOR.md "Interactions"): per asset in the game's
+--- Interactions (khy/Interactions.h, docs/EDITOR.md "Interactions"): per asset in the game's
 --- interactions.json, made in the editor's Interactions section. Tags say what a thing is to the game
 --- (pickup, sittable, garbage...); shapes say where a body meets it: grab points with a hand shape, sit
 --- areas, use zones, in the model's own space. Every copy of an asset shares them; a prefab copy uses

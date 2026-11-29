@@ -1,7 +1,7 @@
 // Credit: original (two-bone IK is the law of cosines on two limb lengths; no source needed).
-// FootPlacer (kke/AnimRig.h): the feet on the ground under them, the hips as low as a standing foot needs, footstep
+// FootPlacer (khy/AnimRig.h): the feet on the ground under them, the hips as low as a standing foot needs, footstep
 // planning onto one tread. Part of the procedural body layers: see README.md in this folder.
-#include "kke/AnimRig.h"
+#include "khy/AnimRig.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -10,7 +10,7 @@
 #include <cmath>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -101,7 +101,7 @@ float FootPlacer::planShift(int foot, const glm::vec3& landing, const glm::vec3&
     for (int k = -kHalf; k <= kHalf; ++k) {
         const glm::vec3 q = landing + forward * (float(k) * kStep);
         glm::vec3 hit, n;
-        const size_t j = kke::toIndex(k + kHalf);
+        const size_t j = khy::toIndex(k + kHalf);
         // Within a step's reach of the standing foot's floor (the body's own height moves through
         // the swing: what is out of reach now from the body's origin is not from the other foot).
         ok[j] = ground(glm::vec3(q.x, top, q.z), hit, n) && n.y > 0.7f && hit.y < base + m_s.maxRaise + 0.05f && hit.y > base - m_s.maxDrop - 0.05f;
@@ -115,11 +115,11 @@ float FootPlacer::planShift(int foot, const glm::vec3& landing, const glm::vec3&
     const int reach = std::min(kHalf - std::max(back, front), static_cast<int>(m_s.planFoothold / kStep));
     float best = 1e9f, bestShift = 0.0f;
     for (int c = -reach; c <= reach; ++c) {
-        const size_t jc = kke::toIndex(c + kHalf);
+        const size_t jc = khy::toIndex(c + kHalf);
         if (!ok[jc]) continue;
         bool clear = true;
         for (int k = c - back; k <= c + front && clear; ++k) {
-            const size_t j = kke::toIndex(k + kHalf);
+            const size_t j = khy::toIndex(k + kHalf);
             clear = ok[j] && std::abs(h[j] - h[jc]) < kSame;
         }
         if (!clear) continue;
@@ -532,4 +532,4 @@ void FootPlacer::apply(const ModelData& model, Pose& pose, const SurfaceQuery& g
 }
 
 
-} // namespace kke
+} // namespace khy

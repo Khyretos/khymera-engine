@@ -1,6 +1,6 @@
 -- walk_compare.lua: task 238's side-by-side scenes. A walk, a run, a walk over a 5 cm kerb and a crouch walk, each from the same
 -- start, the verifier on while it runs (player.verifyMotion; the report is logged when it ends). The smooth walk is the default since P2.
--- KKE_OPTION_WALK_SCENE=n plays only scene n (1 walk, 2 run, 3 kerb, 4 crouch walk).
+-- KHY_OPTION_WALK_SCENE=n plays only scene n (1 walk, 2 run, 3 kerb, 4 crouch walk).
 
 local STONE = Vec(0.55, 0.55, 0.52)
 physics.box { pos = Vec(10, 0.025, 10.5), size = Vec(6, 0.05, 1.5), static = true, color = STONE } -- the kerb scene's step (x = 10: only that scene walks over it)
@@ -21,7 +21,7 @@ local function begin(i)
   camera.hold(Vec(s.start.x + 5.5, 1.3, s.start.z - 3.0), Vec(s.start.x, 0.9, s.start.z - 3.0), { fov = 50, blend = 0 })
   player.verifyMotion(true)
 end
-local only = tonumber(kke.option and kke.option("walk_scene") or nil)
+local only = tonumber(khy.option and khy.option("walk_scene") or nil)
 hook.Add("Init", "walk_compare.start", function() begin(only or 1) end)
 hook.Add("Think", "walk_compare.steps", function(dt)
   if scene == 0 then return end

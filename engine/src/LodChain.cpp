@@ -1,15 +1,15 @@
 // Learned from (textbook): Bayer 1973, "An optimum method for two-level rendition of continuous-tone pictures"
 // (IEEE International Conference on Communications 1973): the ordered-dither matrix. Idea only, no code taken.
-#include "kke/LodChain.h"
+#include "khy/LodChain.h"
 
-#include "kke/MeshLod.h"
+#include "khy/MeshLod.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
-// kke::modelcache::lodChain keeps what this makes on disk: a change to it (or
+// khy::modelcache::lodChain keeps what this makes on disk: a change to it (or
 // to simplifyIndicesKeepSeams / simplifyIndicesFaceted) needs kLodVersion in ModelCache.cpp bumped.
 std::vector<LodLevel> buildLodChain(const ModelMesh& mesh, const LodSettings& settings) {
     std::vector<LodLevel> chain;
@@ -157,4 +157,4 @@ std::vector<size_t> countLodLevels(const LodLimits& limits, const std::vector<gl
     return out;
 }
 
-} // namespace kke
+} // namespace khy

@@ -2,8 +2,8 @@
 
 #include "Buffer.h"
 
-#include "kke/RayMaterial.h"
-#include "kke/rhi/CommandList.h"
+#include "khy/RayMaterial.h"
+#include "khy/rhi/CommandList.h"
 
 #include <glm/glm.hpp>
 #include <volk.h>
@@ -14,7 +14,7 @@
 #include <utility>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 class VulkanDevice;
 
@@ -25,10 +25,10 @@ class SoftwareRayScene;
 // geometry as bottom-level acceleration structures, built once, and each
 // frame's instances of them in a top-level structure. The engine has no
 // scene graph, so whoever draws adds what rays should see: full meshes
-// (classic ray tracing) or simple stand-ins for them (KKE ray tracing).
+// (classic ray tracing) or simple stand-ins for them (KHY ray tracing).
 //
 // Software (ENG-F86, VulkanDevice::softwareRays): the same calls build
-// BVHs on the CPU instead (kke/SoftwareBvh.h), and skinned geometry is
+// BVHs on the CPU instead (khy/SoftwareBvh.h), and skinned geometry is
 // refitted by a compute shader; engine/shaders/sw_rays.glsl traces them. Only sun
 // shadows are traced that way (each frame's instances are sorted into a
 // grid seen from the sun, setSunGrid), and hits carry no material.
@@ -162,13 +162,13 @@ private:
 // moved), traces rays through it on the GPU (a compute shader with ray
 // queries) and compares the hits with the expected ones: the check that ray
 // tracing works on this device and driver. Runs when the
-// game starts with KKE_RAY_SELFTEST=1. False (and why, in `report`) on a
+// game starts with KHY_RAY_SELFTEST=1. False (and why, in `report`) on a
 // mismatch or without ray query.
 bool rayQuerySelfTest(VulkanDevice& device, std::string* report);
 // The same scene in a software RayScene (ENG-F86), points checked for the
 // sun's shadow with engine/shaders/sw_rays.glsl against every triangle on the
-// CPU. Runs with KKE_RAY_SELFTEST=1 wherever buffer device addresses are
+// CPU. Runs with KHY_RAY_SELFTEST=1 wherever buffer device addresses are
 // (with or without ray query).
 bool softwareRaySelfTest(VulkanDevice& device, std::string* report);
 
-} // namespace kke
+} // namespace khy

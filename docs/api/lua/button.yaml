@@ -2,7 +2,7 @@ table: button
 module: ScriptModule
 tip: Buttons in the world - walk up to one and press E (Y on a controller) to start or stop something.
 doc: |
-  Buttons placed in the world (kke/WorldButtons.h), for starting and stopping things in the game
+  Buttons placed in the world (khy/WorldButtons.h), for starting and stopping things in the game
   instead of with a key. While the player is within a button's reach the prompt "E label" shows low
   in the middle of the screen; a press of its action runs its press function. Reach is measured from
   the player's feet when the game says where they are (C++ ScriptModule::setPlayerFeet), else from

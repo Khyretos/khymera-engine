@@ -1,9 +1,9 @@
-#include "kke/ToolWheel.h"
+#include "khy/ToolWheel.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 void ToolWheel::open(int items, int current) {
     m_menu.setItems(std::max(items, 1));
@@ -45,4 +45,4 @@ float ToolWheel::ringRadius(int count, float slotWidth, float least) {
     return std::max(least, (slotWidth + 12.0f) / (2.0f * half));
 }
 
-} // namespace kke
+} // namespace khy

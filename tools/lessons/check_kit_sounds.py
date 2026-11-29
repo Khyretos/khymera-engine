@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Runs every starter kit that has sounds, as New project makes it, and checks that each sound loads and is played.
 
-    python3 tools/lessons/check_kit_sounds.py --bin BUILD_BIN [--tests KKE_TESTS] [--only 2d_side,3d_base]
+    python3 tools/lessons/check_kit_sounds.py --bin BUILD_BIN [--tests KHY_TESTS] [--only 2d_side,3d_base]
 
 BUILD_BIN is your own build folder or a throwaway copy of a shared build, never the shared one. A project is made in a temp folder
 from kit.json alone (include, from/files, copy, game.json), so a sound the list leaves out is missing, as it would be for a user; the
@@ -23,13 +23,13 @@ import tempfile
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 ap = argparse.ArgumentParser()
 ap.add_argument("--bin", default=str(ROOT / "build-lessons" / "bin"))
-ap.add_argument("--tests", default=str(ROOT / "build-lessons" / "bin" / "tests" / "kke_tests"))
+ap.add_argument("--tests", default=str(ROOT / "build-lessons" / "bin" / "tests" / "khy_tests"))
 ap.add_argument("--only", default=None)
 a = ap.parse_args()
 a.bin, a.tests = os.path.abspath(a.bin), os.path.abspath(a.tests)   # check_game changes folder
 if "/kk-engine-builds/" in os.path.realpath(a.bin) + "/" and "/kk-engine-builds/tmp/" not in os.path.realpath(a.bin) + "/":
     sys.exit("refusing to run from the shared builds folder: the game writes into it. Copy the build to a throwaway folder first.")
-tmp = pathlib.Path(tempfile.mkdtemp(prefix="kke-kitsounds."))
+tmp = pathlib.Path(tempfile.mkdtemp(prefix="khy-kitsounds."))
 A, D, W, S, E, J, SPACE, ONE, TWO, THREE = (4, 97), (7, 100), (26, 119), (22, 115), (8, 101), (13, 106), (44, 32), (30, 49), (31, 50), (32, 51)
 # frames: walk, weapons and attack first; then the check script moves the hero (frame 200 on) and E is pressed at the door
 COMMON = [(20, D, 50), (80, TWO, 2), (95, J, 2), (120, ONE, 2), (135, J, 2), (150, SPACE, 3), (170, A, 20)]
@@ -113,8 +113,8 @@ for kit, (tape, view) in KITS.items():
         (fx / "assets" / "kenney").mkdir(parents=True)
         shutil.copy(sheet, fx / "assets" / "kenney" / sheet.name)
         subprocess.run([a.tests, "--gtest_filter=TwoDFixtures.*"], capture_output=True, text=True,
-                       env=dict(os.environ, KKE_WRITE_FIXTURE_DIR=str(fx), KKE_FIXTURE_VIEW=view, KKE_FIXTURE_IMAGE=f"assets/kenney/{sheet.name}",
-                                KKE_FIXTURE_FLOOR="2" if sheet.name == "tiles.png" else "1", KKE_FIXTURE_WALL="1" if sheet.name == "tiles.png" else "7"))
+                       env=dict(os.environ, KHY_WRITE_FIXTURE_DIR=str(fx), KHY_FIXTURE_VIEW=view, KHY_FIXTURE_IMAGE=f"assets/kenney/{sheet.name}",
+                                KHY_FIXTURE_FLOOR="2" if sheet.name == "tiles.png" else "1", KHY_FIXTURE_WALL="1" if sheet.name == "tiles.png" else "7"))
         shutil.copy(fx / "twod_project.json", p / "twod_project.json")
     for script in (p / "scripts").glob("*.lua"):
         body = script.read_text()
@@ -123,14 +123,14 @@ for kit, (tape, view) in KITS.items():
     (p / "scripts" / "zz_watch.lua").write_text(WATCH % ", ".join(json.dumps(s) for s in sounds))
     if kit != "3d_base":
         (p / "scripts" / "zz_move.lua").write_text(MOVE)
-    lines = ["kke-input-tape 1"]
+    lines = ["khy-input-tape 1"]
     for frame, (sc, code), length in tape:
         lines += [f"{frame} keydown {sc} {code} 0 0", f"{frame + length} keyup {sc} {code} 0 0"]
     (p / "keys.tape").write_text("\n".join(lines) + "\n")
     cmd = [sys.executable, str(ROOT / "tools" / "check_game"), "starter_game", "--bin", a.bin, "--scripts", str(p / "scripts"), "--frames", "420",
            "--replay", str(p / "keys.tape"), "--headless", "--seconds", "900"]
     for _ in range(3):  # another test may have taken the virtual display this one picked a moment before
-        r = subprocess.run(cmd, env=dict(os.environ, KKE_PROJECT_DIR=str(p)), capture_output=True, text=True, timeout=1200)
+        r = subprocess.run(cmd, env=dict(os.environ, KHY_PROJECT_DIR=str(p)), capture_output=True, text=True, timeout=1200)
         log = r.stdout + r.stderr
         if "SDL_Init failed" not in log:
             break

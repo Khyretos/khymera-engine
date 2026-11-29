@@ -1,20 +1,20 @@
 // Shared lighting for lit mesh shaders. #include after declaring the
 // fragment inputs; provides the set 0 lighting UBO, set 1 shadow map,
 // srgbToLinear() and shadeSurface().
-// Mirrors kke::LightingBuffer's GPULight/LightingUBOData C++ structs
+// Mirrors khy::LightingBuffer's GPULight/LightingUBOData C++ structs
 // byte-for-byte -- see engine/src/LightingBuffer.cpp for the CPU side
 // this is fed from, and Application.h for Light/Lighting, the
 // game-facing API that ultimately fills this in.
-#define KKE_MIST_SHADOWED // groundMistAlong lights the mist with the sun's shadow (kkeMistSun below)
+#define KHY_MIST_SHADOWED // groundMistAlong lights the mist with the sun's shadow (khyMistSun below)
 #include "lighting_ubo.glsl"
 
-// A depth-compare sampler (kke::ShadowMap): texture() returns how lit.
+// A depth-compare sampler (khy::ShadowMap): texture() returns how lit.
 layout(set = 1, binding = 0) uniform sampler2DShadow shadowMap;
-// The point map (kke::ShadowMap, a second one): six faces per shadow-casting point light.
+// The point map (khy::ShadowMap, a second one): six faces per shadow-casting point light.
 layout(set = 1, binding = 1) uniform sampler2DShadow pointShadowMap;
 
-// Set 2: the material's own albedo texture -- see kke::Texture and
-// kke::Application's own default 1x1 white texture (bound here for
+// Set 2: the material's own albedo texture -- see khy::Texture and
+// khy::Application's own default 1x1 white texture (bound here for
 // any object that doesn't have a real one of its own, so this
 // binding is always valid regardless of whether that specific
 // object's material actually has a texture). Sampled and multiplied
@@ -41,7 +41,7 @@ int shadowCascade(vec2 farClip) {
 
 // The sun's shadow for the ground mist (lighting_ubo.glsl groundMistAlong): one hardware-filtered
 // tap; the mist is metres across, so the PCF's soft edge would not show.
-float kkeMistSun(vec3 p) {
+float khyMistSun(vec3 p) {
     vec4 ls = lighting.lightViewProj * vec4(p, 1.0);
     vec3 proj = ls.xyz / ls.w;
     int c = shadowCascade(proj.xy);
@@ -87,7 +87,7 @@ float computeShadow(vec4 posLightSpace) {
     return litSum / 9.0;
 }
 
-// Point-light shadow: the cube face that sees the point (kke::ShadowMap::pointFace),
+// Point-light shadow: the cube face that sees the point (khy::ShadowMap::pointFace),
 // pushed out along the normal by about 1.5 texels, then 3x3 PCF inside that
 // face's tile. Returns 1.0 fully lit, 0.0 in shadow.
 float computePointShadow(int light, int slot, vec3 worldPos, vec3 N) {
@@ -101,7 +101,7 @@ float computePointShadow(int light, int slot, vec3 worldPos, vec3 N) {
     } else {
         face = (d.z > 0.0 ? 4 : 5);
     }
-    int f = slot * 6 + face; // slot: kke::Lighting::pointShadowSlots
+    int f = slot * 6 + face; // slot: khy::Lighting::pointShadowSlots
     vec4 tile = lighting.pointShadowTiles[f];
     vec2 mapTexels = vec2(textureSize(pointShadowMap, 0));
     float texel = 2.0 * max(max(a.x, a.y), a.z) / (mapTexels.x * tile.z);
@@ -146,15 +146,15 @@ vec4 shadowPosNormalOffset(vec3 worldPos, vec3 N, vec3 L) {
 // Concentrated (small denominator growth) for low roughness -> a
 // tight, bright highlight; spread out for high roughness -> a broad,
 // dim one. Standard formulation, e.g. https://learnopengl.com/PBR/Theory
-// Toon light (kke::Lighting::Toon): a light's share on a surface (its angle times its shadow, 0..1) in flat bands
+// Toon light (khy::Lighting::Toon): a light's share on a surface (its angle times its shadow, 0..1) in flat bands
 // with soft edges, for the kinds of draw it is on for. A shader says its kind before including this file
-// (KKE_TOON_KIND 1 terrain, 2 boxes and breakables; everything else 4).
-#ifndef KKE_TOON_KIND
-#define KKE_TOON_KIND 4
+// (KHY_TOON_KIND 1 terrain, 2 boxes and breakables; everything else 4).
+#ifndef KHY_TOON_KIND
+#define KHY_TOON_KIND 4
 #endif
 float toonLight(float lit) {
     float bands = lighting.toon.x;
-    if (bands < 1.5 || (int(lighting.toon.z + 0.5) & KKE_TOON_KIND) == 0) return lit;
+    if (bands < 1.5 || (int(lighting.toon.z + 0.5) & KHY_TOON_KIND) == 0) return lit;
     // bands steps from none (the sky's light alone) to full, each edge `softness` wide.
     float f = clamp(lit, 0.0, 1.0) * (bands - 1.0);
     float base = floor(f);
@@ -214,7 +214,7 @@ vec3 srgbToLinear(vec3 c) {
 // Spatial and per-frame: no temporal accumulation, no dithering, no blur
 // of the image (docs/RENDERING_PRINCIPLES.md). Returns the extra alpha^2.
 // Derivatives: call it before any discard.
-#ifndef KKE_COMPUTE // derivatives: fragment shaders only (compute includes this for the shadow lookups)
+#ifndef KHY_COMPUTE // derivatives: fragment shaders only (compute includes this for the shadow lookups)
 float specularAAKernel(vec3 normalWorld) {
     vec3 n = normalize(normalWorld);
     vec3 du = dFdx(n);
@@ -224,7 +224,7 @@ float specularAAKernel(vec3 normalWorld) {
 }
 #endif
 
-#ifndef KKE_COMPUTE
+#ifndef KHY_COMPUTE
 vec3 shadeSurfaceAA(vec3 albedo, vec2 metallicRoughness, vec3 normalWorld, vec3 posWorld, vec4 posLightSpace, float specAAKernel);
 // Glow (ModelMaterial::emissive): what the surface gives off itself, linear. A shader with glowing
 // materials (model.frag) sets it before shading; shadeSurfaceAA adds it to the lit colour before
@@ -242,20 +242,20 @@ float reflectionMark(float roughness) { return 2.0 + clamp(1.0 - roughness, 0.0,
 // shadow on light 0, ambient from the sky, fog; returns scene light. Shared by every
 // lit mesh shader (cube.frag, model.frag) so they can't drift apart.
 // Shaders that discard call shadeSurfaceAA with a kernel taken first.
-#ifndef KKE_COMPUTE
+#ifndef KHY_COMPUTE
 vec3 shadeSurface(vec3 albedo, vec2 metallicRoughness, vec3 normalWorld, vec3 posWorld, vec4 posLightSpace) {
     return shadeSurfaceAA(albedo, metallicRoughness, normalWorld, posWorld, posLightSpace, specularAAKernel(normalWorld));
 }
 #endif
 
-#ifndef KKE_COMPUTE
-// Decals (ENG-F12, kke/Decals.h): the ones this pixel's cell lists, mixed into
+#ifndef KHY_COMPUTE
+// Decals (ENG-F12, khy/Decals.h): the ones this pixel's cell lists, mixed into
 // its colour and roughness before it is lit, oldest first so the newest is on
-// top. kke::decalWeight decides how much shows (inside the box, facing it);
+// top. khy::decalWeight decides how much shows (inside the box, facing it);
 // the texture is read with this pixel's own gradients, so it filters right
 // even though the loop is not uniform across the quad.
 void applyDecals(inout vec3 albedo, inout float roughness, vec3 pos, vec3 N) {
-#ifdef KKE_GL_TIER
+#ifdef KHY_GL_TIER
     return; // no decals on the GL tier (lighting_ubo.glsl)
 #else
     uint count = uint(lighting.decalParams.x + 0.5);
@@ -270,7 +270,7 @@ void applyDecals(inout vec3 albedo, inout float roughness, vec3 pos, vec3 N) {
         DecalData d = decals[decalIndices[first + k]];
         vec3 local = (d.worldToDecal * vec4(pos, 1.0)).xyz;
         if (any(greaterThan(abs(local), vec3(1.0)))) continue;
-        // kke::decalWeight
+        // khy::decalWeight
         float facing = smoothstep(0.2, 0.5, dot(N, d.normal.xyz));
         float w = facing * (1.0 - clamp((abs(local.z) - 0.6) / 0.4, 0.0, 1.0));
         if (w <= 0.0) continue;
@@ -283,8 +283,8 @@ void applyDecals(inout vec3 albedo, inout float roughness, vec3 pos, vec3 N) {
 #endif
 }
 
-// Weather on surfaces (ENG-F81, kke::WeatherLook; the maths is kke::snowAmount
-// and kke::puddleAmount): wet ground soaks darker and turns glossy, with
+// Weather on surfaces (ENG-F81, khy::WeatherLook; the maths is khy::snowAmount
+// and khy::puddleAmount): wet ground soaks darker and turns glossy, with
 // puddles on flat ground in the low spots; snow lies on faces that point up,
 // in patches first. World-space noise, so it stays put as the camera moves.
 // Rain under a roof is not kept off yet (no occlusion map): a covered floor
@@ -306,7 +306,7 @@ void applyWeather(inout vec3 albedo, inout vec2 metallicRoughness, vec3 pos, vec
         albedo *= mix(1.0, 0.55, soak * porous);
         metallicRoughness.y = mix(metallicRoughness.y, min(metallicRoughness.y, 0.25), soak);
         float n = valueNoise(pos.xz * 0.45) * 0.7 + valueNoise(pos.xz * 2.1) * 0.3;
-        // kke::puddleAmount
+        // khy::puddleAmount
         float flatness = smoothstep(0.92, 0.98, up);
         float edge = (wetness - 0.45) * 1.1;
         float puddle = flatness * (1.0 - smoothstep(edge - 0.05, edge + 0.05, n));
@@ -315,7 +315,7 @@ void applyWeather(inout vec3 albedo, inout vec2 metallicRoughness, vec3 pos, vec
     }
     if (snowCover > 0.0) {
         float n = valueNoise(pos.xz * 1.3) * 0.6 + valueNoise(pos.xz * 6.0) * 0.4;
-        // kke::snowAmount
+        // khy::snowAmount
         float c = snowCover * smoothstep(0.35, 0.8, up);
         float edge = 1.0 - c * 1.35;
         float snow = c > 0.0 ? smoothstep(edge - 0.06, edge + 0.06, n) : 0.0;
@@ -364,7 +364,7 @@ vec3 shadeSurfaceAA(vec3 albedo, vec2 metallicRoughness, vec3 normalWorld, vec3 
     for (int i = 0; i < MAX_LIGHTS; ++i) {
         float intensity = lighting.lights[i].colorIntensity.a;
         if (intensity <= 0.0) continue; // disabled -- see the CPU-side "enabled" convention
-        float falloff = lightFalloff(i, fragPosWorld); // a point light's range (kke::Light::range)
+        float falloff = lightFalloff(i, fragPosWorld); // a point light's range (khy::Light::range)
         if (falloff <= 0.0) continue;                   // out of its reach: costs nothing more
 
         vec3 radiance = lighting.lights[i].colorIntensity.rgb * intensity * falloff;
@@ -426,13 +426,13 @@ vec3 shadeSurfaceAA(vec3 albedo, vec2 metallicRoughness, vec3 normalWorld, vec3 
         Lo += (kD * albedo / PI + specular) * radiance * toonLight(NdotL * thisLightShadow);
     }
 
-    // Many lights (ENG-F08): only the ones this pixel's cell lists (kke::clusterIndex).
-#ifndef KKE_GL_TIER
+    // Many lights (ENG-F08): only the ones this pixel's cell lists (khy::clusterIndex).
+#ifndef KHY_GL_TIER
     uint manyCount = uint(lighting.clusterParams.x + 0.5);
     if (manyCount > 0u) {
         float viewDepth = (lighting.viewProj * vec4(fragPosWorld, 1.0)).w;
         uint first = 0u, count = 0u;
-        bool all = lighting.clusterParams.w > 0.5; // KKE_CLUSTERS=0: every light, for comparison
+        bool all = lighting.clusterParams.w > 0.5; // KHY_CLUSTERS=0: every light, for comparison
         if (all) {
             count = manyCount;
         } else {
@@ -452,7 +452,7 @@ vec3 shadeSurfaceAA(vec3 albedo, vec2 metallicRoughness, vec3 normalWorld, vec3 
             if (d2 >= m.positionRange.w * m.positionRange.w) continue;
             float NdotL = dot(N, toLight);
             if (NdotL <= 0.0) continue;
-            // Task 133i: a room's light stays in its room (kke::Light::insideClip): without shadows it
+            // Task 133i: a room's light stays in its room (khy::Light::insideClip): without shadows it
             // would light the shop next door and the flats above through the walls.
             if (m.clipHalfYaw.x > 0.0) {
                 vec3 d = fragPosWorld - m.clipCentreRange.xyz;
@@ -462,8 +462,8 @@ vec3 shadeSurfaceAA(vec3 albedo, vec2 metallicRoughness, vec3 normalWorld, vec3 
             }
             float r2 = m.clipCentreRange.w * m.clipCentreRange.w;
             float t2 = d2 / r2;
-            float w = 1.0 - t2 * t2; // kke::Light::falloffAt: (1 - (d / range)^4)^2
-            // Negative intensity: the lamp also thins out with the square of the distance (kke::lampFalloff,
+            float w = 1.0 - t2 * t2; // khy::Light::falloffAt: (1 - (d / range)^4)^2
+            // Negative intensity: the lamp also thins out with the square of the distance (khy::lampFalloff,
             // Light::inverseSquare; task 133f). Without it a lamp lights its whole reach almost evenly and
             // stops at the edge, so pools of lamps 15 m apart leave dark diamonds between them.
             float intensity = m.colorIntensity.a;
@@ -484,11 +484,11 @@ vec3 shadeSurfaceAA(vec3 albedo, vec2 metallicRoughness, vec3 normalWorld, vec3 
     }
 #endif
 
-    // Ambient: light from the sky (kke::Sky::lightsScene). Diffuse from its
-    // spherical harmonics (kke::SkySH), so a surface facing up takes the sky's
+    // Ambient: light from the sky (khy::Sky::lightsScene). Diffuse from its
+    // spherical harmonics (khy::SkySH), so a surface facing up takes the sky's
     // blue and one facing down the ground's bounce; with no sky it is the flat
     // Lighting::ambientColor exactly. Specular from the prefiltered sky
-    // (kke::EnvMap) along the reflection, weighted by the environment BRDF:
+    // (khy::EnvMap) along the reflection, weighted by the environment BRDF:
     // metals and glancing angles mirror the sky, and what is reflected is
     // not also scattered (the split sum, Karis 2013).
     // With screen-space GI (ENG-F01) the sky is shaded by what hides it and
@@ -502,11 +502,11 @@ vec3 shadeSurfaceAA(vec3 albedo, vec2 metallicRoughness, vec3 normalWorld, vec3 
     if (roughness < lighting.refl.w) {
         vec4 scene = screenReflectionAt(fragPosWorld);
         reflected = mix(reflected, scene.rgb, scene.a * (1.0 - roughness / lighting.refl.w));
-        if (lighting.gi.w > 1.5) return scene.rgb * scene.a; // KKE_GI_VIEW=2: smooth surfaces show what they reflect, alone
+        if (lighting.gi.w > 1.5) return scene.rgb * scene.a; // KHY_GI_VIEW=2: smooth surfaces show what they reflect, alone
     }
     vec3 ambient = (ambientAt(fragPosWorld, N, clouds) * gi.a + gi.rgb) * albedo * (vec3(1.0) - envSpecular) * (1.0 - metallic)
                  + reflected * envSpecular;
-    if (lighting.gi.w > 0.5) return vec3(gi.a); // KKE_GI_VIEW=1: the visibility alone (grey: no light to bounce)
+    if (lighting.gi.w > 0.5) return vec3(gi.a); // KHY_GI_VIEW=1: the visibility alone (grey: no light to bounce)
 
     vec3 color = ambient + Lo + surfaceEmissive;
     return applyFog(color, fragPosWorld);

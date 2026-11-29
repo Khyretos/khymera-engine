@@ -1,10 +1,10 @@
-// Credit: see kke/Random.h.
-#include "kke/InputDevices.h"
-#include "kke/InputKeys.h"
-#include "kke/Application.h"
+// Credit: see khy/Random.h.
+#include "khy/InputDevices.h"
+#include "khy/InputKeys.h"
+#include "khy/Application.h"
 
-#include "kke/Bytes.h"
-#include "kke/Log.h"
+#include "khy/Bytes.h"
+#include "khy/Log.h"
 #include "PadReader.h"
 #include "SdlMouseIds.h"
 #include "TestHarness.h"
@@ -24,7 +24,7 @@
 #include <thread>
 #include <tuple>
 
-namespace kke {
+namespace khy {
 
 static_assert(kPadButtons == SDL_GAMEPAD_BUTTON_COUNT && kPadAxes == SDL_GAMEPAD_AXIS_COUNT, "InputDevices.h kPadButtons/kPadAxes: SDL changed its gamepad layout");
 
@@ -145,7 +145,7 @@ std::string InputDevices::Device::label() const {
 
 uint32_t InputDevices::hashKey(const std::string& key) {
     uint32_t h = 2166136261u; // FNV-1a: tiny, stable across platforms and runs
-    for (unsigned char c : kke::bytes(key)) { h ^= c; h *= 16777619u; }
+    for (unsigned char c : khy::bytes(key)) { h ^= c; h *= 16777619u; }
     return h ? h : 1u;
 }
 
@@ -276,7 +276,7 @@ void releaseEarlyHandles(EarlyStart& e) {
 void InputDevices::startEarly(const Options& options) {
     EarlyStart& e = early();
     if (e.thread.joinable() || e.done) return; // running, or its result not used yet
-    if (const char* v = std::getenv("KKE_INPUT_EARLY"); v && std::string(v) == "0") return;
+    if (const char* v = std::getenv("KHY_INPUT_EARLY"); v && std::string(v) == "0") return;
     e.ready = false;
     e.options = options;
     e.thread = std::thread([&e] {
@@ -615,7 +615,7 @@ void InputDevices::handleEvent(const SDL_Event& e) {
     }
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
     case SDL_EVENT_MOUSE_BUTTON_UP: {
-        if (e.button.which == kke::kTouchMouseId || e.button.which == kke::kPenMouseId) break;
+        if (e.button.which == khy::kTouchMouseId || e.button.which == khy::kPenMouseId) break;
         Device& d = mouseFor(e.button.which);
         if (e.button.button < d.mouseButtons.size()) {
             d.mouseButtons[e.button.button] = e.button.down ? 1 : 0;
@@ -630,7 +630,7 @@ void InputDevices::handleEvent(const SDL_Event& e) {
         break;
     }
     case SDL_EVENT_MOUSE_MOTION: {
-        if (e.motion.which == kke::kTouchMouseId || e.motion.which == kke::kPenMouseId) break;
+        if (e.motion.which == khy::kTouchMouseId || e.motion.which == khy::kPenMouseId) break;
         Device& d = mouseFor(e.motion.which);
         d.motion += glm::vec2(e.motion.xrel, e.motion.yrel);
         if (listening && m_captureOptions.allowMouseMotion && m_captureDown.empty()) {
@@ -809,7 +809,7 @@ void InputDevices::pollDirect(Device& d, bool& active) {
 }
 
 // The controls from the pad thread's last read: no SDL lock, so a slow
-// controller can't make the frame wait (kke/PadReader.h).
+// controller can't make the frame wait (khy/PadReader.h).
 void InputDevices::pollThreaded(Device& d, bool& active) {
     PadReader::State s;
     if (!PadReader::get().read(static_cast<SDL_JoystickID>(d.sdlId), s)) return; // not read yet: last frame's values stay
@@ -1179,4 +1179,4 @@ void InputDevices::loadDevices(const nlohmann::json& j) {
         if (auto a = m_aliases.find(d.stableKey); a != m_aliases.end()) d.alias = a->second;
 }
 
-} // namespace kke
+} // namespace khy

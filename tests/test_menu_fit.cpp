@@ -6,7 +6,7 @@
 // wraps inside its row, which grows taller. MenuWidth.grow = false keeps the
 // width fixed. Run against the real menu document in a real RmlUi layout.
 
-#include "kke/modules/GameShellModule.h"
+#include "khy/modules/GameShellModule.h"
 
 #include <RmlUi/Core.h>
 #include <gtest/gtest.h>
@@ -14,7 +14,7 @@
 #include <filesystem>
 #include <string>
 
-using kke::GameShellModule;
+using khy::GameShellModule;
 
 namespace {
 
@@ -80,7 +80,7 @@ protected:
         Rml::SetSystemInterface(&s_system);
         ASSERT_TRUE(Rml::Initialise());
         for (const char* face : { "NotoSans-Regular.ttf", "NotoSans-Bold.ttf" }) {
-            const std::filesystem::path font = std::filesystem::path(KKE_SOURCE_DIR "/assets/fonts") / face;
+            const std::filesystem::path font = std::filesystem::path(KHY_SOURCE_DIR "/assets/fonts") / face;
             ASSERT_TRUE(Rml::LoadFontFace(std::filesystem::exists(font) ? font.string() : std::string("assets/fonts/") + face));
         }
     }
@@ -106,7 +106,7 @@ protected:
         m_context->Update();
     }
     float fit(GameShellModule::MenuWidth w = {}) {
-        const float rowDp = GameShellModule::fitMenuWidth(kke::ui::Document::fromNative(m_doc), w);
+        const float rowDp = GameShellModule::fitMenuWidth(khy::ui::Document::fromNative(m_doc), w);
         m_context->Update();
         return rowDp;
     }

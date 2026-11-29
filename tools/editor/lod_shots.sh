@@ -13,7 +13,7 @@ mkdir -p "$OUT"
 OUT=$(cd "$OUT" && pwd)
 x=""
 [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && x="xvfb-run -a -s '-screen 0 1920x1080x24'"
-export KKE_MAIN_MENU=0 KKE_SKIP_INTRO=1 KKE_EDITOR=1 KKE_FIXED_DT=60 KKE_WINDOW=1920x1080 KKE_EDITOR_TALL=1
+export KHY_MAIN_MENU=0 KHY_SKIP_INTRO=1 KHY_EDITOR=1 KHY_FIXED_DT=60 KHY_WINDOW=1920x1080 KHY_EDITOR_TALL=1
 GAME=$ROOT/games/template
 BODY=${LOD_BODY:-bodies/vitruvian_voluptuous.glb}
 PROP=${LOD_PROP:-blockout/pillar_3m.obj}
@@ -29,10 +29,10 @@ cleanup() {
 }
 trap cleanup EXIT
 shot() { # name select steps frame
-    (cd "$(dirname "$BIN")" && KKE_EDITOR_SELECT="$2" KKE_EDITOR_RUN="$3" KKE_SHOTS="$4:$OUT/$1.png" KKE_QUIT_AT_FRAME=$(($4 + 3)) \
+    (cd "$(dirname "$BIN")" && KHY_EDITOR_SELECT="$2" KHY_EDITOR_RUN="$3" KHY_SHOTS="$4:$OUT/$1.png" KHY_QUIT_AT_FRAME=$(($4 + 3)) \
         eval timeout -k 5 600 $x "$BIN" > "$OUT/$1.log" 2>&1) || true
     echo "lod_shots: $OUT/$1.png"
 }
 shot 1-lod-levels lodshot_body "40:console=models.spawn(models.load(\"lodshot_body\")\c{pos=Vec(2\c0\c3)}),60:view.lod,200:lod.build,210:scene.frame" 260
 shot 2-lod-card lodshot_prop "40:console=models.spawn(models.load(\"lodshot_prop\")\c{pos=Vec(2\c0\c3)}),60:view.lod,200:lod.build,205:lod.bakeCard,210:scene.frame" 260
-grep -h "lod.bakeCard\|KKE_EDITOR_RUN\|KKE_EDITOR_SELECT" "$OUT"/*.log | sed 's/.*\]: //' | sort -u
+grep -h "lod.bakeCard\|KHY_EDITOR_RUN\|KHY_EDITOR_SELECT" "$OUT"/*.log | sed 's/.*\]: //' | sort -u

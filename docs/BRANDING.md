@@ -1,7 +1,7 @@
 # Branding: Khymera Engine
 
 The engine is **Khymera Engine**, a product of **Kreative Kompas**. Its motto is
-**Fuse your ideas**. Until 2026-11 it was called Kreative Kompas Engine (KKE,
+**Fuse your ideas**. Until 2026-11 it was called Kreative Kompas Engine (KHY,
 repository `kk-engine`). The code names did not change (the list at the end).
 
 ## Whose it is
@@ -16,7 +16,7 @@ projects made with the engine is asked, never required:
 
 | Place | What to edit |
 |---|---|
-| Programs (window titles, launcher, About, installer, error boxes, loading screen) | [`engine/include/kke/Branding.h`](../engine/include/kke/Branding.h); `kke/EngineName.h` takes them from there |
+| Programs (window titles, launcher, About, installer, error boxes, loading screen) | [`engine/include/khy/Branding.h`](../engine/include/khy/Branding.h); `khy/EngineName.h` takes them from there |
 | The manual (offline and online) | [`tools/docs_site/book.py`](../tools/docs_site/book.py) (home page, footer, link previews), `book/book.css` |
 | The website | `docs/website/hugo.toml` (`title`, `tagline`, `maker`), `layouts/`, `assets/css/` |
 | The intro and the loading screen | [`engine/src/LogoIntro.cpp`](../engine/src/LogoIntro.cpp), `engine/shaders/logo_backdrop.frag` |
@@ -37,7 +37,7 @@ Everything is in `assets/branding/`:
 | `banner.png` | The README banner |
 | `kreative-kompas/` | The company's own logo files (its README names the source files): `logo-horizontal.svg` from `Kreative_Kompas_Mesa de trabajo 1 copia 2.svg`, `logo-horizontal-white-text.svg` from `Kreative_Kompas (texto blanco)_Mesa de trabajo 1 copia 2.svg`, `logo.svg` from `Kreative_Kompas_Mesa de trabajo 1.svg` |
 | `generated/kk-signature-*.png` | "A product of" with that logo: the loading screen, About, the manual, the badges and the banner (the website uses the SVGs) |
-| `kreative-kompas-logo.svg` | The company's logo (`kke/LogoMesh.h` builds a 3D mesh from it) |
+| `kreative-kompas-logo.svg` | The company's logo (`khy/LogoMesh.h` builds a 3D mesh from it) |
 
 ### Swapping the app icon
 
@@ -47,7 +47,7 @@ python3 tools/branding/make_icons.py --use C   # one of the variants A to D
 
 or replace `assets/branding/app-icon.png` with any square picture of 512 px or
 more and run `python3 tools/branding/make_icons.py`. Rebuild: the window and
-taskbar icon, the Linux desktop entry (`./kke install-icon`), the Windows
+taskbar icon, the Linux desktop entry (`./khy install-icon`), the Windows
 `.exe` icon, the macOS `.icns`, the iOS icons and the Android launcher icons
 (every density and the adaptive icon, on the picture's corner colour) all
 follow. `make_icons.py --check` fails when `generated/` is older than its
@@ -101,7 +101,7 @@ Settings).
 ## Intro and loading screen
 
 Every game opens with the Khymera intro (4.5 s, skippable;
-`setIntroEnabled(false)` or `KKE_SKIP_INTRO=1` turn it off): the brand kit's
+`setIntroEnabled(false)` or `KHY_SKIP_INTRO=1` turn it off): the brand kit's
 loading screen, with the stripes sliding in, the logo, the motto and who makes
 it. The last frame stays up as the loading screen with an orange progress bar,
 in games and in the editor.
@@ -124,17 +124,17 @@ python3 tools/shorts/make_short.py tools/shorts/short-01.json short.mp4 --root C
 
 | Kept | Why |
 |---|---|
-| The `kke` C++ namespace and `kke/` headers, `kke_*` programs and targets, the `./kke` launcher (also `./khymera`), `KKE_*` options and environment variables | Code names: renaming them is its own step (every game and script uses them) |
-| `.kke/` project folders, the `kke.project` and other `kke.*` file formats, `.kkb` and `.ktx2` files | Saved projects must keep opening |
+| The `khy` C++ namespace and `khy/` headers, `khy_*` programs and targets, the `./khy` launcher (also `./khymera`), `KHY_*` options and environment variables | Code names: renaming them is its own step (every game and script uses them) |
+| `.khy/` project folders, the `khy.project` and other `khy.*` file formats, `.kkb` and `.ktx2` files | Saved projects must keep opening |
 | `com.kreativekompas.*` application ids | The ids of installed apps and desktop entries; the maker's name |
 | Saves and settings under `KreativeKompas/`, the `Kreative Kompas Projects` folder, the installed folder (`kreative-kompas`, `Programs\Kreative Kompas`) and its registry key | Existing games, recent lists and installs must keep working |
-| `~/.cache/kk-engine`, `~/.config/kk-engine`, the benchmark's `Kreative Kompas/KKE Benchmark` and `Download/KKE Benchmark` result folders | Existing caches, signing keys and results |
+| `~/.cache/kk-engine`, `~/.config/kk-engine`, the benchmark's `Kreative Kompas/KHY Benchmark` and `Download/KHY Benchmark` result folders | Existing caches, signing keys and results |
 | The repository `kk-engine`, its GitHub and Pages addresses, `engine.kreative-kompas.com` | Hosting: renaming the repository is a separate decision |
-| Download file names (`kk-engine-<version>-*`, `kke-*.apk`) | Release and packaging scripts read them; rename with the code names |
+| Download file names (`kk-engine-<version>-*`, `khy-*.apk`) | Release and packaging scripts read them; rename with the code names |
 | The release title in `.github/workflows/` | CI configuration, left to the maintainer |
 | The editor themes **Kreative Kompas** and **Kreative Kompas Light** (`kk`, `kk-light`) | The company's colour themes, saved by name in the editor's settings. A Khymera theme could be added |
-| `kreative-kompas-logo.svg`, `kke/LogoMesh.h`, `logo.vert`/`logo.frag` | The company's logo, still available to games; the intro no longer draws it |
-| "KKE virtual gamepad" and the other virtual device names | Input settings can match a device by its name |
-| `docs/HISTORY.md`, dated devlog posts, `docs/qwen-log/`, `docs/qwen-situations/`, games' task and decision logs, `third_party/FEMFX` (`KKE_FORK.md`, `kke:` patch marks) | Records of what happened under the old name |
+| `kreative-kompas-logo.svg`, `khy/LogoMesh.h`, `logo.vert`/`logo.frag` | The company's logo, still available to games; the intro no longer draws it |
+| "KHY virtual gamepad" and the other virtual device names | Input settings can match a device by its name |
+| `docs/HISTORY.md`, dated devlog posts, `docs/qwen-log/`, `docs/qwen-situations/`, games' task and decision logs, `third_party/FEMFX` (`KHY_FORK.md`, `khy:` patch marks) | Records of what happened under the old name |
 | *Kreative Destruction* | A game's own name |
 | `Kreative Kompas` in the licence, certificates and "a product of" lines | The company |

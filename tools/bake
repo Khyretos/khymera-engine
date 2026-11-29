@@ -5,10 +5,10 @@
 #   tools/bake --assets ~/Synty                 # PRIVATE, with your Synty art cooked in (docs/COOKED_ART.md)
 #   tools/bake --only linux,appimage            # just some of them
 #
-#   --assets DIR    your extracted Synty packs (default: $KKE_ASSETS_DIR). With
+#   --assets DIR    your extracted Synty packs (default: $KHY_ASSETS_DIR). With
 #                   art the files are named *-with-art* and are for friends only.
-#   --no-art        a public bake even when KKE_ASSETS_DIR is set
-#   --sprites DIR   your 2D sprite packs (default: $KKE_SPRITES_DIR, else assets/sprites if it has any)
+#   --no-art        a public bake even when KHY_ASSETS_DIR is set
+#   --sprites DIR   your 2D sprite packs (default: $KHY_SPRITES_DIR, else assets/sprites if it has any)
 #   --all-art       cook every model and texture in the packs, not just what the
 #                   demos open during a short recording run (much bigger, no screen needed)
 #   --version NAME  name in the file names (default: bake-<date>, friends-<date> with art)
@@ -21,9 +21,9 @@
 #   appimage  the Linux download as one file (build-setup/docker/appimage.Dockerfile)
 #   windows   MinGW-w64 cross build
 #   android   NDK r29, the demos APK and the benchmark APK
-# With art, the sound library (assets/sounds, or $KKE_SOUNDS_DIR) is cooked in too,
+# With art, the sound library (assets/sounds, or $KHY_SOUNDS_DIR) is cooked in too,
 # with its SOUND_CREDITS.txt. With art, a short benchmark run on this PC (needs a screen) records which art
-# files the demos open; kke_cook encrypts exactly those with this bake's key.
+# files the demos open; khy_cook encrypts exactly those with this bake's key.
 # Everything lands in dist/; the last lines list the files.
 set -euo pipefail
 
@@ -31,7 +31,7 @@ die() { echo "bake: error: $*" >&2; exit 1; }
 step() { echo; echo "=== bake: $* ==="; }
 
 repo="$(cd "$(dirname "$0")/.." && pwd)"
-assets="${KKE_ASSETS_DIR:-}" sprites="${KKE_SPRITES_DIR:-}" version="" only="linux,appimage,windows,android" jobs="" all_art=0 no_art=0
+assets="${KHY_ASSETS_DIR:-}" sprites="${KHY_SPRITES_DIR:-}" version="" only="linux,appimage,windows,android" jobs="" all_art=0 no_art=0
 while [ $# -gt 0 ]; do
     case "$1" in
     --assets) assets="$2"; shift 2 ;;
@@ -94,11 +94,11 @@ fi
 [[ "$jobs" =~ ^[1-9][0-9]*$ ]] || die "--jobs must be a number, got '$jobs'"
 cd "$repo"
 # The containers are described in build-setup/docker-compose.yml.
-# KKE_COMPOSE_EXTRA: more compose files (":"-separated), e.g. one that also mounts the disk build-docker/ and dist/ point to.
-export COMPOSE_FILE="$repo/build-setup/docker-compose.yml${KKE_COMPOSE_EXTRA:+:$KKE_COMPOSE_EXTRA}"
-# Extra configure arguments for every container (mirrors, -DKKE_FETCH_SKIES=OFF; build-setup/docker/build.sh).
+# KHY_COMPOSE_EXTRA: more compose files (":"-separated), e.g. one that also mounts the disk build-docker/ and dist/ point to.
+export COMPOSE_FILE="$repo/build-setup/docker-compose.yml${KHY_COMPOSE_EXTRA:+:$KHY_COMPOSE_EXTRA}"
+# Extra configure arguments for every container (mirrors, -DKHY_FETCH_SKIES=OFF; build-setup/docker/build.sh).
 env_args=(-e JOBS="$jobs")
-[ -z "${KKE_CMAKE_ARGS:-}" ] || env_args+=(-e KKE_CMAKE_ARGS="$KKE_CMAKE_ARGS")
+[ -z "${KHY_CMAKE_ARGS:-}" ] || env_args+=(-e KHY_CMAKE_ARGS="$KHY_CMAKE_ARGS")
 # in_docker [-e VAR=VALUE...] SERVICE [ARGS...]: one container run. Containers
 # write as root, so afterwards the same container gives what it made back
 # to you: rebuilding or deleting dist/ never needs sudo.
@@ -117,28 +117,28 @@ mkdir -p dist build-docker
 # --- 1. Keys. A new build id every bake, so this bake's programs read only
 # this bake's art, and a public bake can never read a private one's
 # (docs/COOKED_ART.md). The checkout's secret is made once. -------------
-if [ ! -f .kke-art.key ]; then
-    head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > .kke-art.key
-    echo >> .kke-art.key
-    echo "made .kke-art.key (the secret every bake's key comes from; keep it out of git)"
+if [ ! -f .khy-art.key ]; then
+    head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > .khy-art.key
+    echo >> .khy-art.key
+    echo "made .khy-art.key (the secret every bake's key comes from; keep it out of git)"
 fi
-head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n' > .kke-art.build
-echo >> .kke-art.build
+head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n' > .khy-art.build
+echo >> .khy-art.build
 
 # --- 2. Linux. -------------------------------------------------------------
-# Also needed with art for any target: the recording run and kke_cook are
+# Also needed with art for any target: the recording run and khy_cook are
 # Linux programs.
 cooked=""
 if [ $((want_linux + want_appimage)) -gt 0 ] || [ "$with_art" = 1 ]; then
     step "Linux build (Ubuntu 24.04 container; the first time also builds the container)"
-    in_docker -e KKE_BUILD_TYPE=Release -e KKE_VERSION_NAME="$name" -e RUN_TESTS=0 linux
+    in_docker -e KHY_BUILD_TYPE=Release -e KHY_VERSION_NAME="$name" -e RUN_TESTS=0 linux
     bin="$repo/dist/linux"
 fi
 
 # --- 3. Art: which packs are there, which files do the demos open, cook them.
 if [ "$with_art" = 1 ]; then
-    step "Your packs, and what each game needs (kke_assets)"
-    "$bin/tools/kke_assets" "$assets" ${sprites:+"$sprites"} || true
+    step "Your packs, and what each game needs (khy_assets)"
+    "$bin/tools/khy_assets" "$assets" ${sprites:+"$sprites"} || true
     cooked="$repo/build-docker/bake/cooked-art"
     anims="$repo/build-docker/bake/animations"
     rm -rf "$cooked" "$anims"
@@ -154,37 +154,37 @@ if [ "$with_art" = 1 ]; then
     fi
     [ -f "$anims/UAL1_Standard.fbx" ] || echo "note: assets/animations/UAL1_Standard.fbx is missing (git pull?): characters will be blocks"
     if [ "$all_art" = 1 ]; then
-        "$bin/tools/kke_cook" --root "$assets" --out "$cooked/synty" --all
-        if [ -n "$sprites" ]; then "$bin/tools/kke_cook" --root "$sprites" --out "$cooked/sprites" --all; fi
+        "$bin/tools/khy_cook" --root "$assets" --out "$cooked/synty" --all
+        if [ -n "$sprites" ]; then "$bin/tools/khy_cook" --root "$sprites" --out "$cooked/sprites" --all; fi
     else
         step "Recording which art the demos use: every demo opens for a few seconds (don't touch anything)"
         trace="$repo/build-docker/bake/art-trace.txt"
         rm -rf "$trace" "$repo/build-docker/bake/art-trace-run"
-        KKE_ASSETS_DIR="$assets" KKE_SPRITES_DIR="$sprites" KKE_ANIMATIONS_DIR="$anims" KKE_ASSET_TRACE="$trace" \
-            "$bin/benchmark/kke_benchmark" --seconds 3 --no-wait --no-open --out "$repo/build-docker/bake/art-trace-run" ||
+        KHY_ASSETS_DIR="$assets" KHY_SPRITES_DIR="$sprites" KHY_ANIMATIONS_DIR="$anims" KHY_ASSET_TRACE="$trace" \
+            "$bin/benchmark/khy_benchmark" --seconds 3 --no-wait --no-open --out "$repo/build-docker/bake/art-trace-run" ||
             echo "(a demo had trouble in the recording run; see build-docker/bake/art-trace-run)"
         [ -s "$trace" ] || die "the recording run opened no art: are the packs in '$assets'?"
-        "$bin/tools/kke_cook" --root "$assets" --out "$cooked/synty" --trace "$trace"
+        "$bin/tools/khy_cook" --root "$assets" --out "$cooked/synty" --trace "$trace"
         # Sprites the menus showed during the run, if any.
         if [ -n "$sprites" ] && grep -qF "$sprites/" "$trace"; then
-            "$bin/tools/kke_cook" --root "$sprites" --out "$cooked/sprites" --trace "$trace"
+            "$bin/tools/khy_cook" --root "$sprites" --out "$cooked/sprites" --trace "$trace"
         fi
     fi
     # The animations ride along cooked like the rest, so package.sh's art
     # check stays simple.
     if ls "$anims"/*.fbx > /dev/null 2>&1; then
-        "$bin/tools/kke_cook" --root "$anims" --out "$cooked/animations" --all
+        "$bin/tools/khy_cook" --root "$anims" --out "$cooked/animations" --all
     fi
     # The sound library (task 145, docs/AUDIO.md "Licences and credits"):
     # the files its events name, cooked like the art (their licences allow
     # them inside a game, never as loose files), and SOUND_CREDITS.txt,
     # which package.sh puts at the top of every download.
-    sounds="${KKE_SOUNDS_DIR:-$repo/assets/sounds}"
+    sounds="${KHY_SOUNDS_DIR:-$repo/assets/sounds}"
     if [ "$sounds" != off ] && [ -f "$sounds/sound_events.yaml" ]; then
         step "Your sound library (cooked, with its credits)"
-        "$bin/tools/kke_cook" --sounds "$sounds" --out "$cooked/sounds" || die "cooking the sound library failed"
+        "$bin/tools/khy_cook" --sounds "$sounds" --out "$cooked/sounds" || die "cooking the sound library failed"
     fi
-    "$bin/tools/kke_cook" --check "$cooked" > /dev/null || die "something in $cooked isn't cooked"
+    "$bin/tools/khy_cook" --check "$cooked" > /dev/null || die "something in $cooked isn't cooked"
 fi
 
 made=()
@@ -208,9 +208,9 @@ fi
 # --- 5. Windows. -------------------------------------------------------------
 if [ "$want_windows" = 1 ]; then
     step "Windows build (MinGW-w64 container; the first time also builds the container)"
-    # The container reads .kke-art.key and .kke-art.build from the
+    # The container reads .khy-art.key and .khy-art.build from the
     # repository, so the .exe files read this bake's art.
-    in_docker -e KKE_BUILD_TYPE=Release -e KKE_VERSION_NAME="$name" -e RUN_TESTS=0 windows
+    in_docker -e KHY_BUILD_TYPE=Release -e KHY_VERSION_NAME="$name" -e RUN_TESTS=0 windows
     step "Windows download"
     tools/packaging/package.sh --bin dist/windows --platform windows --version "$name" --out dist \
         --deps build-docker/windows/_deps --strip "$(command -v x86_64-w64-mingw32-strip || command -v strip)" ${cooked:+--cooked "$cooked"}
@@ -222,9 +222,9 @@ if [ "$want_android" = 1 ]; then
     step "Android build (NDK container; the first time downloads the Android tools, a few GB)"
     suffix=""
     [ -z "$cooked" ] || suffix="-with-art"
-    in_docker ${cooked:+-e KKE_COOKED="/src/${cooked#"$repo"/}"} -e KKE_VERSION_NAME="$name" android
+    in_docker ${cooked:+-e KHY_COOKED="/src/${cooked#"$repo"/}"} -e KHY_VERSION_NAME="$name" android
     for apk in demos benchmark; do
-        cp "dist/android/kke-$apk$suffix.apk" "dist/kk-engine-$apk-$name-android-arm64.apk"
+        cp "dist/android/khy-$apk$suffix.apk" "dist/kk-engine-$apk-$name-android-arm64.apk"
         made+=("dist/kk-engine-$apk-$name-android-arm64.apk")
     done
 fi

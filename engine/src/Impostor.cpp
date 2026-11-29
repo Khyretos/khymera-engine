@@ -1,8 +1,8 @@
-#include "kke/Impostor.h"
+#include "khy/Impostor.h"
 #include "AssetImage.h"
-#include "kke/Isolation.h"
+#include "khy/Isolation.h"
 
-#include "kke/Index.h"
+#include "khy/Index.h"
 
 #include <nlohmann/json.hpp>
 #include <stb_image.h>
@@ -15,7 +15,7 @@
 #include <memory>
 #include <system_error>
 
-namespace kke {
+namespace khy {
 
 glm::vec3 impostorFrameDirection(int i, int j, int frames) {
     const float n = static_cast<float>(std::max(2, frames) - 1);
@@ -218,11 +218,11 @@ ImpostorAtlas bakeImpostor(const ModelData& model, const ImpostorBakeOptions& op
 bool saveImpostor(const ImpostorAtlas& a, const std::filesystem::path& base, std::string* error) {
     const int n = a.size();
     const std::string colour = base.string() + ".impostor.png", normals = base.string() + ".impostor_normal.png";
-    if (n <= 0 || !kke::isolation::checkWrite(colour) || !kke::isolation::checkWrite(normals) || !stbi_write_png(colour.c_str(), n, n, 4, a.albedo.data(), n * 4) || !stbi_write_png(normals.c_str(), n, n, 4, a.normal.data(), n * 4)) {
+    if (n <= 0 || !khy::isolation::checkWrite(colour) || !khy::isolation::checkWrite(normals) || !stbi_write_png(colour.c_str(), n, n, 4, a.albedo.data(), n * 4) || !stbi_write_png(normals.c_str(), n, n, 4, a.normal.data(), n * 4)) {
         if (error) *error = "can't write " + colour;
         return false;
     }
-    const nlohmann::json j = { { "kind", "kke.impostor" },
+    const nlohmann::json j = { { "kind", "khy.impostor" },
                                { "version", 1 },
                                { "frames", a.frames },
                                { "frameSize", a.frameSize },
@@ -232,7 +232,7 @@ bool saveImpostor(const ImpostorAtlas& a, const std::filesystem::path& base, std
                                { "plainMaterials", a.plainMaterials },
                                { "albedo", std::filesystem::path(colour).filename().string() },
                                { "normal", std::filesystem::path(normals).filename().string() } };
-    kke::isolation::ofstream out(base.string() + ".impostor.json");
+    khy::isolation::ofstream out(base.string() + ".impostor.json");
     out << j.dump(2) << "\n";
     if (!out) {
         if (error) *error = "can't write " + base.string() + ".impostor.json";
@@ -252,7 +252,7 @@ std::optional<ImpostorFiles> findImpostor(const std::filesystem::path& modelFile
         try {
             isolation::ifstream in(meta);
             const nlohmann::json j = nlohmann::json::parse(in);
-            if (j.value("kind", "") != "kke.impostor" || j.value("version", 0) != 1) continue;
+            if (j.value("kind", "") != "khy.impostor" || j.value("version", 0) != 1) continue;
             ImpostorFiles f;
             f.frames = j.at("frames").get<int>();
             f.frameSize = j.at("frameSize").get<int>();
@@ -273,4 +273,4 @@ std::optional<ImpostorFiles> findImpostor(const std::filesystem::path& modelFile
     return std::nullopt;
 }
 
-} // namespace kke
+} // namespace khy

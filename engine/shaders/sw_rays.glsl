@@ -1,5 +1,5 @@
-// Software ray tracing (ENG-F86): sun shadow rays through a kke::RayScene
-// built without ray query (kke/SoftwareBvh.h), for GPUs that have none.
+// Software ray tracing (ENG-F86): sun shadow rays through a khy::RayScene
+// built without ray query (khy/SoftwareBvh.h), for GPUs that have none.
 // #define SW_SET and the bindings SW_NODES, SW_TRIS, SW_DYN_NODES,
 // SW_DYN_PRIMS, SW_INSTANCES and SW_GRID first; the buffers are what
 // RayScene::softwareBuffers gives. swOccluded(p, towardsSun, tMax) is the

@@ -1,12 +1,12 @@
-// Credit: see kke/StressSolver.h.
-#include "kke/StressSolver.h"
+// Credit: see khy/StressSolver.h.
+#include "khy/StressSolver.h"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -510,4 +510,4 @@ std::vector<uint8_t> StressSolver::supported() const {
     return on;
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,10 +1,10 @@
-#include "kke/TwoD.h"
+#include "khy/TwoD.h"
 
 #include <algorithm>
 #include <cmath>
 #include <limits>
 
-namespace kke {
+namespace khy {
 
 namespace {
 constexpr float kSkin = 1e-4f; // how far apart touching boxes are kept
@@ -785,4 +785,4 @@ float ShadowMap2D::visibility(const Light2D& light, const glm::vec2& at) const {
     return v0 + (v1 - v0) * frac;
 }
 
-} // namespace kke
+} // namespace khy

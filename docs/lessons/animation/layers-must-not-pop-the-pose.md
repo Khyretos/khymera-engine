@@ -14,7 +14,7 @@ purpose: "Any layer that writes bones on top of a clip (IK, fits, procedural gai
 kees: "a muscle or a person cannot move within a certain speed ... a bounding box cannot go through another bounding box unless specific requirements or rules are applied"
 source: soucouyant's 122d run (PC batch 20, 2026-11-15 08:13) through the coordinator; Kees's body rules of 2026-11-14 17:31 UTC
 settings:
-  - name: KKE_HANG_FIT
+  - name: KHY_HANG_FIT
     default: 1
     range: 0 or 1
     does: 0 turns the hang fit, its feedback and the knee swing off, to compare
@@ -96,12 +96,12 @@ the PC has (7.2 cm and 23.3 cm exactly), so each cause was measured, not guessed
 - `games/template/src/PlayerModule.cpp`: crawl at 0.42 m/s, no faster while still
   getting up.
 - `engine/src/Inertialization.cpp`: carried velocities capped.
-- `engine/src/backends/sdl/TestHarness.cpp`, `Application.cpp`: `KKE_SHOTS=@file`, so
+- `engine/src/backends/sdl/TestHarness.cpp`, `Application.cpp`: `KHY_SHOTS=@file`, so
   `record_122d.sh` passes its 3800 shot paths in a file.
 
 ## How to check it
 
-Cloud (lavapipe, the PC's 24 Mixamo files in `KKE_MIXAMO_DIR`):
+Cloud (lavapipe, the PC's 24 Mixamo files in `KHY_MIXAMO_DIR`):
 
 - starter game ledge tour: hang fit 7.2 -> 0.0 cm in the wall, a shoulder
   23.3 -> 0.6 cm past reach while the hands hold; hands on the edge 13 frames

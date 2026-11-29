@@ -24,7 +24,7 @@ The mixer starts a voice at a cursor offset. The director passes one offset to a
 
 ## How to check it
 
-`kke_tests --gtest_filter='ScheduledVoices.*:MusicDirector.*:ScriptMusic.*'`.
+`khy_tests --gtest_filter='ScheduledVoices.*:MusicDirector.*:ScriptMusic.*'`.
 
 ## Lesson
 

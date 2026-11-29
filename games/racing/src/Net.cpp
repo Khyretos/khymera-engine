@@ -8,15 +8,15 @@
 // event a few times a second. Dents go to everyone as they happen.
 
 #include "RacingModule.h"
-#include "kke/Parse.h"
+#include "khy/Parse.h"
 
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/Log.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/LobbyModule.h"
-#include "kke/modules/NetModule.h"
-#include "kke/modules/RigidBodyModule.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/Log.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/LobbyModule.h"
+#include "khy/modules/NetModule.h"
+#include "khy/modules/RigidBodyModule.h"
 
 
 #include <algorithm>
@@ -32,19 +32,19 @@ constexpr float kSearchEvery = 3.0f;                      // s between LAN searc
 constexpr float kCpuEvery = 1.0f / 15.0f;                 // s between the host's CPU car messages
 } // namespace
 
-bool RacingModule::netClient() const { return m_net && m_net->role() == kke::NetModule::Role::Client; }
-bool RacingModule::netHost() const { return m_net && m_net->role() == kke::NetModule::Role::Host; }
+bool RacingModule::netClient() const { return m_net && m_net->role() == khy::NetModule::Role::Client; }
+bool RacingModule::netHost() const { return m_net && m_net->role() == khy::NetModule::Role::Host; }
 bool RacingModule::netConnected() const { return m_net && m_net->connected(); }
 
 void RacingModule::setupNet() {
     if (!m_net) return;
     m_net->standIns = false; // the cars are their own solid copies (updateRemoteCar)
     m_net->checkMoves = false; // a car is faster than any walking limit
-    m_net->addEventListener([this](const kke::net::GameEventMsg& e) { onNetEvent(e); });
+    m_net->addEventListener([this](const khy::net::GameEventMsg& e) { onNetEvent(e); });
     m_net->onPlayer = [this](uint8_t id, bool joined) {
         if (!netHost()) return;
         std::string who = "Player " + std::to_string(id);
-        for (const kke::net::RemotePlayer& p : m_net->remotePlayers())
+        for (const khy::net::RemotePlayer& p : m_net->remotePlayers())
             if (p.id == id) who = p.name;
         if (joined && m_phase != Phase::Lobby) {
             m_rosterChanged = true; // in from the next race
@@ -53,14 +53,14 @@ void RacingModule::setupNet() {
             m_lobby->lobby().toast(who + " joined online", 4.0f);
         }
     };
-    if (const char* who = kke::dev::env("KKE_NET_NAME")) m_netName = who;
-    if (const char* wait = kke::dev::env("KKE_RACE_WAIT")) m_netWait = std::max(0, kke::toInt(wait));
+    if (const char* who = khy::dev::env("KHY_NET_NAME")) m_netName = who;
+    if (const char* wait = khy::dev::env("KHY_RACE_WAIT")) m_netWait = std::max(0, khy::toInt(wait));
     if (!m_lobby) {
         syncNetPlayers();
         return;
     }
-    kke::Lobby& l = m_lobby->lobby();
-    kke::Lobby::Option mode{ "net.mode", "Online", { "Off", "Join", "Host" }, kModeOff, true, {}, {} };
+    khy::Lobby& l = m_lobby->lobby();
+    khy::Lobby::Option mode{ "net.mode", "Online", { "Off", "Join", "Host" }, kModeOff, true, {}, {} };
     mode.onChange = [this](int value) {
         std::string error;
         m_wasOnline = false; // leaving on purpose: no "left the game" toast
@@ -71,7 +71,7 @@ void RacingModule::setupNet() {
             syncNetPlayers();
             if (!m_net->host(0, &error)) {
                 m_lobby->lobby().toast("Can't host: " + error, 5.0f);
-                if (kke::Lobby::Option* o = m_lobby->lobby().option("net.mode")) o->value = kModeOff;
+                if (khy::Lobby::Option* o = m_lobby->lobby().option("net.mode")) o->value = kModeOff;
             }
         } else {
             m_net->leave();
@@ -82,13 +82,13 @@ void RacingModule::setupNet() {
     };
     l.addOption(std::move(mode));
     l.addOption({ "net.game", "Game", { "Searching..." }, 0, false, {}, {} });
-    kke::Lobby::Option join{ "net.join", "Join", {}, 0, false, {}, {} };
+    khy::Lobby::Option join{ "net.join", "Join", {}, 0, false, {}, {} };
     join.onPress = [this]() {
-        const kke::Lobby::Option* game = m_lobby->lobby().option("net.game");
-        std::vector<kke::NetModule::LanGame> games = m_net->lanGames();
-        std::erase_if(games, [](const kke::NetModule::LanGame& g) { return !g.ours; });
+        const khy::Lobby::Option* game = m_lobby->lobby().option("net.game");
+        std::vector<khy::NetModule::LanGame> games = m_net->lanGames();
+        std::erase_if(games, [](const khy::NetModule::LanGame& g) { return !g.ours; });
         if (!game || game->value < 0 || game->value >= static_cast<int>(games.size())) return;
-        const kke::NetModule::LanGame& g = games[static_cast<size_t>(game->value)];
+        const khy::NetModule::LanGame& g = games[static_cast<size_t>(game->value)];
         syncNetPlayers();
         std::string error;
         if (!m_net->join(g.address, g.port, &error)) m_lobby->lobby().toast("Can't join: " + error, 5.0f);
@@ -102,11 +102,11 @@ void RacingModule::setupNet() {
         m_lobby->save();
         syncNetPlayers();
         std::string error;
-        if (!m_net->joinTyped(typed, kke::NetModule::kDefaultPort, &error)) m_lobby->lobby().toast("Can't join: " + error, 5.0f);
+        if (!m_net->joinTyped(typed, khy::NetModule::kDefaultPort, &error)) m_lobby->lobby().toast("Can't join: " + error, 5.0f);
         m_lastNetStatus.clear();
     });
-    if (kke::Lobby::Option* typed = l.option("net.address")) typed->visible = false;
-    syncNetPlayers(); // KKE_NET hosts or joins in the first frame, with these names
+    if (khy::Lobby::Option* typed = l.option("net.address")) typed->visible = false;
+    syncNetPlayers(); // KHY_NET hosts or joins in the first frame, with these names
 }
 
 // This screen's drivers as the game's players: the first lobby seat is
@@ -118,10 +118,10 @@ void RacingModule::syncNetPlayers() {
     int slots = 0;
     for (const Entry& e : ours) {
         if (e.cpu || e.seat < 0) continue;
-        if (slots >= kke::NetModule::kMaxLocalPlayers) break;
+        if (slots >= khy::NetModule::kMaxLocalPlayers) break;
         // The lobby look (every menu shows it), then the car exactly
         // ("look:1.2.0.5|2/0/5"); picking another in the menu tells everyone.
-        const std::string look = m_lobby ? kke::Lobby::lookText(m_lobby->lobby().seat(e.seat).look) : std::string("look:");
+        const std::string look = m_lobby ? khy::Lobby::lookText(m_lobby->lobby().seat(e.seat).look) : std::string("look:");
         const std::string car = look + "|" + std::to_string(e.type) + "/" + std::to_string(e.kit) + "/" + std::to_string(e.paint);
         if (slots == 0) {
             m_net->playerName = e.name;
@@ -131,7 +131,7 @@ void RacingModule::syncNetPlayers() {
         }
         ++slots;
     }
-    for (int s = std::max(1, slots); s < kke::NetModule::kMaxLocalPlayers; ++s) m_net->removeLocalPlayer(s);
+    for (int s = std::max(1, slots); s < khy::NetModule::kMaxLocalPlayers; ++s) m_net->removeLocalPlayer(s);
 }
 
 std::vector<RacingModule::Entry> RacingModule::onlineRoster() const {
@@ -145,22 +145,22 @@ std::vector<RacingModule::Entry> RacingModule::onlineRoster() const {
             cpus.push_back(std::move(e));
             continue;
         }
-        e.netId = slot < kke::NetModule::kMaxLocalPlayers ? m_net->localPlayerId(slot) : -1;
+        e.netId = slot < khy::NetModule::kMaxLocalPlayers ? m_net->localPlayerId(slot) : -1;
         ++slot;
         out.push_back(std::move(e));
     }
-    for (const kke::net::RemotePlayer& p : m_net->remotePlayers()) {
+    for (const khy::net::RemotePlayer& p : m_net->remotePlayers()) {
         Entry e;
         e.name = p.name;
         e.netId = p.id;
         e.remote = true;
         // Their car, as they picked it ("look:...|type/kit/paint").
         int type = 0, kit = 0, paint = 0;
-        const std::string car = kke::Lobby::characterExtra(p.character).empty() ? p.character : kke::Lobby::characterExtra(p.character);
+        const std::string car = khy::Lobby::characterExtra(p.character).empty() ? p.character : khy::Lobby::characterExtra(p.character);
         std::string_view carFields = car;
-        const std::optional<int> carType = kke::takeNumber<int>(carFields);
-        const std::optional<int> carKit = kke::takeChar(carFields, '/') ? kke::takeNumber<int>(carFields) : std::nullopt;
-        const std::optional<int> carPaint = kke::takeChar(carFields, '/') ? kke::takeNumber<int>(carFields) : std::nullopt;
+        const std::optional<int> carType = khy::takeNumber<int>(carFields);
+        const std::optional<int> carKit = khy::takeChar(carFields, '/') ? khy::takeNumber<int>(carFields) : std::nullopt;
+        const std::optional<int> carPaint = khy::takeChar(carFields, '/') ? khy::takeNumber<int>(carFields) : std::nullopt;
         if (carType && carKit && carPaint) {
             type = *carType;
             kit = *carKit;
@@ -203,7 +203,7 @@ void RacingModule::sendSetup() {
         if (c.remote) m_netPending.push_back(c.netId);
     m_netHold = !m_netPending.empty();
     m_netHeld = 0.0f;
-    kke::log::get(name())->info("online race {}: {} cars on {}", s.round, s.seats.size(), m_track->desc().name);
+    khy::log::get(name())->info("online race {}: {} cars on {}", s.round, s.seats.size(), m_track->desc().name);
 }
 
 // A client: the host's race. Our cars are this screen's seats (by their
@@ -213,7 +213,7 @@ void RacingModule::applySetup(const netrace::Setup& s) {
     for (size_t i = 0; i < m_tracks.size(); ++i)
         if (m_tracks[i].id == s.track) track = static_cast<int>(i);
     if (track < 0) {
-        kke::log::get(name())->warn("online: the host's track '{}' isn't in this game's tracks folder", s.track);
+        khy::log::get(name())->warn("online: the host's track '{}' isn't in this game's tracks folder", s.track);
         if (m_lobby) m_lobby->lobby().toast("The host's track (" + s.track + ") isn't here: update the game", 6.0f);
         return;
     }
@@ -232,7 +232,7 @@ void RacingModule::applySetup(const netrace::Setup& s) {
         e.netId = seat.player == netrace::kCpu ? -1 : seat.player;
         e.remote = seat.player == netrace::kCpu || !m_net->isLocalPlayer(seat.player);
         if (!e.remote) {
-            for (int slot = 0; slot < kke::NetModule::kMaxLocalPlayers && slot < static_cast<int>(joined.size()); ++slot)
+            for (int slot = 0; slot < khy::NetModule::kMaxLocalPlayers && slot < static_cast<int>(joined.size()); ++slot)
                 if (m_net->localPlayerId(slot) == seat.player) e.seat = joined[static_cast<size_t>(slot)];
             if (e.seat < 0) e.remote = true; // not a seat of ours any more
         }
@@ -259,14 +259,14 @@ void RacingModule::applySetup(const netrace::Setup& s) {
         if (!m_cars[i].remote) ready.slots.push_back(static_cast<uint8_t>(i));
     m_net->sendEvent(netrace::kEventReady, netrace::encode(ready));
     m_netHold = true;
-    kke::log::get(name())->info("online race {}: {} cars on {} ({} of them here)", s.round, m_cars.size(), s.track, humans());
+    khy::log::get(name())->info("online race {}: {} cars on {} ({} of them here)", s.round, m_cars.size(), s.track, humans());
 }
 
-void RacingModule::onNetEvent(const kke::net::GameEventMsg& e) {
+void RacingModule::onNetEvent(const khy::net::GameEventMsg& e) {
     if (e.kind == netrace::kEventSetup) {
         if (!netClient() || e.fromPlayer != 0) return; // only the host sets up a race
         if (auto s = netrace::decodeSetup(e.payload)) applySetup(*s);
-        else kke::log::get(name())->warn("online: a damaged race setup");
+        else khy::log::get(name())->warn("online: a damaged race setup");
         return;
     }
     if (e.kind == netrace::kEventReady) {
@@ -307,7 +307,7 @@ void RacingModule::onNetEvent(const kke::net::GameEventMsg& e) {
         c.finishTime = f->time;
         if (m_leaderDone < 0.0f) m_leaderDone = 0.0f;
         if (m_winner.empty() && !scoredAtEnd(event())) m_winner = c.name;
-        kke::log::get(name())->info("{} finished in {} (online)", c.name, clockText(c.finishTime));
+        khy::log::get(name())->info("{} finished in {} (online)", c.name, clockText(c.finishTime));
     } else if (const auto h = netrace::decodeHit(e.payload); h && h->round == m_netRound && h->slot < m_cars.size()) {
         Car& c = m_cars[h->slot];
         if (!c.remote) return;
@@ -354,7 +354,7 @@ netrace::CarPose RacingModule::poseOf(const Car& c) const {
     p.detached = static_cast<uint8_t>(c.detached & 0xFu);
     // Which tyres smoke: the same test as the effect (Damage.cpp), roughly.
     for (size_t w = 0; w < c.state.wheels.size() && w < 4; ++w) {
-        const kke::VehicleWheelState& ws = c.state.wheels[w];
+        const khy::VehicleWheelState& ws = c.state.wheels[w];
         if (ws.contact && (std::fabs(ws.lateralSlip) > 12.0f || std::fabs(ws.angularVelocity * c.art->wheelRadius - p.speed) > 4.0f))
             p.smoke = static_cast<uint8_t>(p.smoke | (1u << w));
     }
@@ -372,7 +372,7 @@ std::string RacingModule::netStatus() const {
         if (!m_net->connected()) return "Joining: " + m_net->statusText();
         return "Online, " + m_net->statusText() + ": the host starts the race.";
     }
-    const kke::Lobby::Option* mode = m_lobby ? m_lobby->lobby().option("net.mode") : nullptr;
+    const khy::Lobby::Option* mode = m_lobby ? m_lobby->lobby().option("net.mode") : nullptr;
     if (mode && mode->value == kModeJoin) return m_net->statusText() == "offline" ? "Looking for games on this network and this PC..." : m_net->statusText();
     const TrackDesc& t = m_tracks[static_cast<size_t>(chosenTrack())];
     std::string text = t.name + ": " + t.about + " Another controller? Press {a} on it to join.";
@@ -390,7 +390,7 @@ void RacingModule::updateNet(float dt) {
         }
         return;
     }
-    const bool online = m_net->role() != kke::NetModule::Role::Offline;
+    const bool online = m_net->role() != khy::NetModule::Role::Offline;
     // Lost the game (the host left, or we were turned away): back to the menu.
     if (m_wasOnline && !online) {
         m_netHold = false;
@@ -402,10 +402,10 @@ void RacingModule::updateNet(float dt) {
     m_wasOnline = online;
 
     if (m_lobby) {
-        kke::Lobby& l = m_lobby->lobby();
-        kke::Lobby::Option* mode = l.option("net.mode");
-        kke::Lobby::Option* game = l.option("net.game");
-        kke::Lobby::Option* join = l.option("net.join");
+        khy::Lobby& l = m_lobby->lobby();
+        khy::Lobby::Option* mode = l.option("net.mode");
+        khy::Lobby::Option* game = l.option("net.game");
+        khy::Lobby::Option* join = l.option("net.join");
         bool rows = false;
         if (mode && game && join) {
             const int want = netHost() ? kModeHost : netClient() ? kModeJoin : mode->value == kModeHost ? kModeOff : mode->value;
@@ -420,7 +420,7 @@ void RacingModule::updateNet(float dt) {
                     m_net->searchLan();
                     m_netSearchAt = m_netTime + kSearchEvery;
                 }
-                for (const kke::NetModule::LanGame& g : m_net->lanGames())
+                for (const khy::NetModule::LanGame& g : m_net->lanGames())
                     if (g.ours) found.push_back(g.hostName + " (" + g.players + ")");
                 if (found.empty()) found.push_back(m_net->searchingLan() ? "Searching..." : "None found yet");
             }
@@ -435,7 +435,7 @@ void RacingModule::updateNet(float dt) {
                 join->visible = any;
                 rows = true;
             }
-            if (kke::Lobby::Option* typed = l.option("net.address"); typed && typed->visible != looking) {
+            if (khy::Lobby::Option* typed = l.option("net.address"); typed && typed->visible != looking) {
                 typed->visible = looking;
                 rows = true;
             }
@@ -464,7 +464,7 @@ void RacingModule::updateNet(float dt) {
         if (m_netHold) {
             m_netHeld += dt;
             if (m_netPending.empty() || m_netHeld > 8.0f) {
-                if (!m_netPending.empty()) kke::log::get(name())->info("online: {} machines not ready after 8 s, starting anyway", m_netPending.size());
+                if (!m_netPending.empty()) khy::log::get(name())->info("online: {} machines not ready after 8 s, starting anyway", m_netPending.size());
                 m_netHold = false;
                 m_netPending.clear();
                 m_net->sendEvent(netrace::kEventGo, netrace::encode(netrace::Ready{ m_netRound, {} }));
@@ -472,18 +472,18 @@ void RacingModule::updateNet(float dt) {
         }
         if (m_netWait > 0 && static_cast<int>(m_net->remotePlayers().size()) >= m_netWait) {
             m_netWait = 0;
-            kke::log::get(name())->info("online: {} players in, starting", m_net->remotePlayers().size());
+            khy::log::get(name())->info("online: {} players in, starting", m_net->remotePlayers().size());
             startFromLobby();
         }
     }
 
     // Everyone else's cars, where their machines say they are.
-    const std::vector<kke::net::RemotePlayer>& remote = m_net->remotePlayers();
+    const std::vector<khy::net::RemotePlayer>& remote = m_net->remotePlayers();
     for (Car& c : m_cars) {
         if (!c.remote || c.netId < 0) continue;
-        const auto it = std::find_if(remote.begin(), remote.end(), [&c](const kke::net::RemotePlayer& p) { return p.id == c.netId; });
+        const auto it = std::find_if(remote.begin(), remote.end(), [&c](const khy::net::RemotePlayer& p) { return p.id == c.netId; });
         if (it == remote.end()) {
-            if (!c.totalled) kke::log::get(name())->info("{} left the online race", c.name);
+            if (!c.totalled) khy::log::get(name())->info("{} left the online race", c.name);
             c.totalled = true; // gone: parked where it was
             continue;
         }
@@ -523,7 +523,7 @@ void RacingModule::sendNet() {
     if (!netConnected() || m_phase == Phase::Lobby) return;
     for (const Car& c : m_cars) {
         if (c.remote || c.netId < 0) continue;
-        for (int s = 0; s < kke::NetModule::kMaxLocalPlayers; ++s)
+        for (int s = 0; s < khy::NetModule::kMaxLocalPlayers; ++s)
             if (m_net->localPlayerId(s) == c.netId) {
                 m_net->setLocalPlayer(s, netrace::toState(poseOf(c)));
                 break;

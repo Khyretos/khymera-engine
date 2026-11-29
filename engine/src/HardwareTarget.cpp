@@ -1,7 +1,7 @@
-// Credit: see kke/Smaa.h.
-#include "kke/HardwareTarget.h"
+// Credit: see khy/Smaa.h.
+#include "khy/HardwareTarget.h"
 
-#include "kke/DataFile.h"
+#include "khy/DataFile.h"
 
 #include <nlohmann/json.hpp>
 
@@ -11,16 +11,16 @@
 #include <mutex>
 #include <stdexcept>
 
-#ifndef KKE_DEFAULT_TARGET
-#define KKE_DEFAULT_TARGET ""
+#ifndef KHY_DEFAULT_TARGET
+#define KHY_DEFAULT_TARGET ""
 #endif
 
-namespace kke {
+namespace khy {
 
 namespace {
 
 // The built-in tiers. Numbers are starting points chosen from the
-// device's screen and GPU class, not measurements; kke_bench's hardware
+// device's screen and GPU class, not measurements; khy_bench's hardware
 // profiles (tools/benchmarks/docker/compose.yml) are where they get checked.
 std::vector<HardwareTarget> builtinTargets() {
     return {
@@ -143,10 +143,10 @@ EngineSettings settingsForTarget(const HardwareTarget& target) {
 TargetChoice chooseHardwareTarget(const platform::DeviceHints& h, const std::string& requested, const std::string& buildDefault) {
     auto pick = [](const char* name, std::string reason) { return TargetChoice{ findHardwareTarget(name), std::move(reason) }; };
     if (!requested.empty()) {
-        if (const HardwareTarget* t = findHardwareTarget(requested)) return { t, "KKE_TARGET=" + requested, true };
+        if (const HardwareTarget* t = findHardwareTarget(requested)) return { t, "KHY_TARGET=" + requested, true };
     }
     if (!buildDefault.empty()) {
-        if (const HardwareTarget* t = findHardwareTarget(buildDefault)) return { t, "built with KKE_DEFAULT_TARGET=" + buildDefault, true };
+        if (const HardwareTarget* t = findHardwareTarget(buildDefault)) return { t, "built with KHY_DEFAULT_TARGET=" + buildDefault, true };
     }
     if (h.os == "Android") return pick("android", "Android");
     if (h.os == "iOS" || h.os == "iPadOS") return pick("ios", h.os);
@@ -167,10 +167,10 @@ TargetChoice refineForSoftwareGpu(const TargetChoice& choice, bool softwareRaste
 }
 
 TargetChoice detectHardwareTarget() {
-    const char* env = std::getenv("KKE_TARGET");
-    TargetChoice c = chooseHardwareTarget(platform::deviceHints(), env ? env : "", KKE_DEFAULT_TARGET);
-    if (env && *env && !findHardwareTarget(env)) c.reason += " (KKE_TARGET=" + std::string(env) + " is not a known target)";
+    const char* env = std::getenv("KHY_TARGET");
+    TargetChoice c = chooseHardwareTarget(platform::deviceHints(), env ? env : "", KHY_DEFAULT_TARGET);
+    if (env && *env && !findHardwareTarget(env)) c.reason += " (KHY_TARGET=" + std::string(env) + " is not a known target)";
     return c;
 }
 
-} // namespace kke
+} // namespace khy

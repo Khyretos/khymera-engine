@@ -1,8 +1,8 @@
-// Animation compression (kke/AnimCompress.h, ENG-F63).
-#include "kke/AnimCompress.h"
-#include "kke/Steps.h"
+// Animation compression (khy/AnimCompress.h, ENG-F63).
+#include "khy/AnimCompress.h"
+#include "khy/Steps.h"
 
-#include "kke/ModelAsset.h"
+#include "khy/ModelAsset.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <gtest/gtest.h>
@@ -14,7 +14,7 @@
 #include <cmath>
 #include <random>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 
@@ -337,7 +337,7 @@ TEST(AnimationSetPacked, PlaysTheSameAfterCompress) {
     ASSERT_EQ(set.clipCount(), 1u);
     std::vector<Pose> before;
     Pose p;
-    for (const float t : kke::stepsBelow<float>(0.0f, 2.0f, 0.037f)) {
+    for (const float t : khy::stepsBelow<float>(0.0f, 2.0f, 0.037f)) {
         set.sample(0, t, true, p);
         before.push_back(p);
     }
@@ -346,7 +346,7 @@ TEST(AnimationSetPacked, PlaysTheSameAfterCompress) {
     EXPECT_TRUE(set.isPacked(0));
     EXPECT_GT(stats.ratio(), 4.0f);
     size_t i = 0;
-    for (const float t : kke::stepsBelow<float>(0.0f, 2.0f, 0.037f)) {
+    for (const float t : khy::stepsBelow<float>(0.0f, 2.0f, 0.037f)) {
         set.sample(0, t, true, p);
         expectClose(p, before[i++], 0.001f, 0.1f, 0.001f);
     }
@@ -386,7 +386,7 @@ TEST(AnimationSetPacked, RemoveLiftUnpacksOnlyTheClipsItEdits) {
 // synthetic curves.
 TEST(AnimCompress, RealClipsShrinkAndStayWithinTolerance) {
     namespace fs = std::filesystem;
-    const fs::path file = fs::path(KKE_SOURCE_DIR) / "assets/animations/UAL1_Standard.fbx";
+    const fs::path file = fs::path(KHY_SOURCE_DIR) / "assets/animations/UAL1_Standard.fbx";
     if (!fs::exists(file)) GTEST_SKIP() << file << " missing";
     const ModelData model = loadModel(file.string());
     ASSERT_GT(model.animations.size(), 10u);

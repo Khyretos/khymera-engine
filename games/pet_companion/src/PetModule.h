@@ -8,73 +8,73 @@
 #include "Humanoid.h"
 #include "Scenery.h"
 
-#include "kke/CameraRig.h"
-#include "kke/Locomotion.h"
-#include "kke/Module.h"
-#include "kke/OrderBridge.h"
-#include "kke/OrderScript.h"
-#include "kke/Orders.h"
-#include "kke/RigidWorld.h"
-#include "kke/ai/AiWorld.h"
-#include "kke/ai/NavMesh.h"
-#include "kke/modules/ModelModule.h"
+#include "khy/CameraRig.h"
+#include "khy/Locomotion.h"
+#include "khy/Module.h"
+#include "khy/OrderBridge.h"
+#include "khy/OrderScript.h"
+#include "khy/Orders.h"
+#include "khy/RigidWorld.h"
+#include "khy/ai/AiWorld.h"
+#include "khy/ai/NavMesh.h"
+#include "khy/modules/ModelModule.h"
 
 #include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 class DynamicMeshRenderer;
 class InputModule;
 class RigidBodyModule;
-} // namespace kke
+} // namespace khy
 
 namespace pet_companion {
 
 // Pet Companion (README.md): you and your dog in a garden. Pick the pet
 // (any POLYGON Dogs breed, or the pug), look after it (food, water, a
-// pat, cleaning up after it: hunger, thirst, health and moods, kke
+// pat, cleaning up after it: hunger, thirst, health and moods, khy
 // Tamagotchi style), play with its toys, tell it to come, sit, stay,
 // fetch, drop it or go somewhere, and run the agility course next to the
 // garden together; with a mouse and keyboard, a controller (the radial
 // wheel on LB) or a finger (the big buttons, tap the world, hold for the
 // wheel).
 //
-// The orders are the engine's (kke/Orders.h, docs/COMMANDS.md): the same
+// The orders are the engine's (khy/Orders.h, docs/COMMANDS.md): the same
 // order board, the same order.* Lua and nodes. The dog's brain is the AI
-// core (kke/ai/AiWorld.h, docs/AI.md), the built-in "dog" species, on a
+// core (khy/ai/AiWorld.h, docs/AI.md), the built-in "dog" species, on a
 // navmesh of the garden and the field (it goes round the fence through
-// the gate): the orders reach it through kke::AiOrderBridge, and with no
+// the gate): the orders reach it through khy::AiOrderBridge, and with no
 // order it lives its own life (sniffs about, eats, drinks, naps, does its
 // business). Its body is DogBody: the pack's clips (walk, run, sit,
 // sleep, eat, ...) with its feet kept on the ground.
 //
 // What makes a companion good, on top: it reads what you are doing
-// (kke::IntentReader turned into soft AI orders), it never stands in your
+// (khy::IntentReader turned into soft AI orders), it never stands in your
 // way (the core's Follow keeps it off your path), and it shows how it
-// feels. Your hands do what you do (kke::CharacterIk on the mannequin):
+// feels. Your hands do what you do (khy::CharacterIk on the mannequin):
 // a toy sits in your palm with your fingers round it, you crouch and
 // reach for it on the grass, and a pat is your palm on its head.
 //
-// Headless: KKE_PET_DEMO=1 plays through everything by itself and logs
-// what the dog did; KKE_PET_QUIT=<s> quits after that long;
-// KKE_PET_BREED=<id> / KKE_PET_COAT=<0..2> pick the pet.
-class PetModule : public kke::Module, public kke::IOrderHost {
+// Headless: KHY_PET_DEMO=1 plays through everything by itself and logs
+// what the dog did; KHY_PET_QUIT=<s> quits after that long;
+// KHY_PET_BREED=<id> / KHY_PET_COAT=<0..2> pick the pet.
+class PetModule : public khy::Module, public khy::IOrderHost {
 public:
     PetModule();
     ~PetModule() override;
     const char* name() const override { return "Pet"; }
     bool drawsOnGlTier() const override { return true; } // its drawing goes through the RHI the GL tier runs
-    std::vector<kke::ModuleDependency> dependencies() const override;
-    void init(kke::Application& app) override;
-    void update(const kke::UpdateContext& ctx) override;
-    void render(const kke::RenderContext& ctx) override;
-    void renderShadow(const kke::ShadowRenderContext& ctx) override;
-    void onInput(const kke::InputEvent& event) override;
+    std::vector<khy::ModuleDependency> dependencies() const override;
+    void init(khy::Application& app) override;
+    void update(const khy::UpdateContext& ctx) override;
+    void render(const khy::RenderContext& ctx) override;
+    void renderShadow(const khy::ShadowRenderContext& ctx) override;
+    void onInput(const khy::InputEvent& event) override;
     void shutdown() override;
 
-    // kke::IOrderHost: Lua orders come from the player and go to the dog.
+    // khy::IOrderHost: Lua orders come from the player and go to the dog.
     uint32_t player() const override { return kPlayer; }
     std::vector<uint32_t> selected() const override { return { kDog }; }
 
@@ -88,8 +88,8 @@ private:
         uint32_t id = 0;
         Kind kind = Kind::Ball;
         std::string label;
-        kke::RigidWorld::BodyId body = kke::RigidWorld::kNoBody; // none while carried
-        kke::ModelModule::InstanceId model = 0;
+        khy::RigidWorld::BodyId body = khy::RigidWorld::kNoBody; // none while carried
+        khy::ModelModule::InstanceId model = 0;
         float modelScale = 1.0f;
         glm::vec3 modelCentre{0.0f}; // the model's bounds centre (model space)
         float radius = 0.05f;        // a ball's, or how big it is in a palm
@@ -105,12 +105,12 @@ private:
         glm::vec3 pos{0.0f};
         float level = 1.0f;     // 0 empty .. 1 full
         uint32_t place = 0;     // the AI's food / water place while there is something in it
-        kke::ModelModule::InstanceId bowl = 0, content = 0;
+        khy::ModelModule::InstanceId bowl = 0, content = 0;
     };
     struct Poop {
         glm::vec3 pos{0.0f};
         float age = 0.0f;
-        kke::ModelModule::InstanceId model = 0;
+        khy::ModelModule::InstanceId model = 0;
     };
     // What your hands are busy with.
     enum class Busy : uint8_t { None, PickUp, Throw, Pet, Fill, Scoop };
@@ -130,10 +130,10 @@ private:
     void writeSave() const;
 
     // Orders from the player.
-    void give(kke::OrderKind kind, uint32_t target = 0, const glm::vec3* point = nullptr);
+    void give(khy::OrderKind kind, uint32_t target = 0, const glm::vec3* point = nullptr);
     void giveContext(const glm::vec2& pointer, bool force);
     void giveWheel(int item, const glm::vec2& pointer);
-    kke::PointerTarget pick(const glm::vec2& pointer, int* obstacle = nullptr) const;
+    khy::PointerTarget pick(const glm::vec2& pointer, int* obstacle = nullptr) const;
     void pressButton(int button);
     void throwToy();
     void interact();
@@ -161,20 +161,20 @@ private:
     void runDemo(float dt);
     void playerSay(const std::string& text);
 
-    kke::Application* m_app = nullptr;
-    kke::RigidBodyModule* m_rigid = nullptr;
-    kke::InputModule* m_input = nullptr;
-    kke::ModelModule* m_models = nullptr;
+    khy::Application* m_app = nullptr;
+    khy::RigidBodyModule* m_rigid = nullptr;
+    khy::InputModule* m_input = nullptr;
+    khy::ModelModule* m_models = nullptr;
     std::unique_ptr<command_kit::Scenery> m_scenery;
     std::unique_ptr<command_kit::HumanoidKit> m_kit;
     std::unique_ptr<command_kit::CommandHud> m_hud;
     command_kit::CommandInput m_cmd;
 
     // The player.
-    kke::RigidWorld::CharacterId m_playerChar = 0;
-    std::unique_ptr<kke::Locomotion> m_loco;
+    khy::RigidWorld::CharacterId m_playerChar = 0;
+    std::unique_ptr<khy::Locomotion> m_loco;
     std::unique_ptr<command_kit::Humanoid> m_body;
-    kke::CameraRig m_rig;
+    khy::CameraRig m_rig;
     bool m_captured = false, m_jumpQueued = false;
     Busy m_busy = Busy::None;
     float m_busyTime = 0.0f;
@@ -183,7 +183,7 @@ private:
     glm::vec3 m_busyAt{0.0f}; // where the hand goes
 
     // The dog.
-    kke::RigidWorld::CharacterId m_dogChar = 0;
+    khy::RigidWorld::CharacterId m_dogChar = 0;
     std::unique_ptr<DogBody> m_dog;
     int m_breed = 0, m_coat = 0;
     std::vector<std::string> m_breedNames; // the picker's list (breeds on this machine)
@@ -205,7 +205,7 @@ private:
     float m_lastHunger = 0.0f, m_lastThirst = 0.0f;
     float m_saveTimer = 0.0f;
     // The soft order the dog is following from what you're doing (not a command).
-    struct Reflex { kke::Intent::Kind kind = kke::Intent::Kind::Idle; uint32_t thing = 0; bool on = false; } m_reflex;
+    struct Reflex { khy::Intent::Kind kind = khy::Intent::Kind::Idle; uint32_t thing = 0; bool on = false; } m_reflex;
 
     // Agility: going to an obstacle, then over it.
     AgilityCourse m_course;
@@ -213,13 +213,13 @@ private:
     ObstaclePose m_overPose;
 
     std::vector<Toy> m_toys;
-    kke::ai::AiWorld m_ai{ 7 };
-    kke::ai::NavMesh m_nav;
-    kke::OrderBoard m_board;
-    std::unique_ptr<kke::AiOrderBridge> m_bridge;
-    kke::IntentReader m_intent;
-    std::unique_ptr<kke::OrderScript> m_script;
-    std::unique_ptr<kke::DynamicMeshRenderer> m_toyBlock, m_poopBlock;
+    khy::ai::AiWorld m_ai{ 7 };
+    khy::ai::NavMesh m_nav;
+    khy::OrderBoard m_board;
+    std::unique_ptr<khy::AiOrderBridge> m_bridge;
+    khy::IntentReader m_intent;
+    std::unique_ptr<khy::OrderScript> m_script;
+    std::unique_ptr<khy::DynamicMeshRenderer> m_toyBlock, m_poopBlock;
 
     float m_clock = 0.0f, m_quitAfter = -1.0f;
     bool m_demo = false, m_demoLoop = false;

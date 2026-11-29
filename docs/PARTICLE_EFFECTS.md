@@ -1,6 +1,6 @@
 # Particle effects: smoke, sparks, fire and more
 
-`kke::ParticleEffects` (`kke/ParticleEffects.h`) is for the smoke and
+`khy::ParticleEffects` (`khy/ParticleEffects.h`) is for the smoke and
 sparks of action: tyre smoke from a burnout or a slide, a cloud from a
 wrecked engine, dust, sparks off metal scraping a wall. A few thousand
 particles at most, simulated on the CPU (position, velocity, drag, rise,
@@ -21,7 +21,7 @@ growth, fade) and drawn as camera-facing quads:
 - **Rings** are expanding bands of light, facing the camera or lying
   flat on the ground: a shockwave, a splash's ripple, a portal's pulse.
 
-`kke::ParticleLibrary` (`kke/ParticleLibrary.h`) plays ready-made effects
+`khy::ParticleLibrary` (`khy/ParticleLibrary.h`) plays ready-made effects
 by name ("explosion", "campfire", "confetti", below), each written as a
 few lines of YAML or JSON you can copy and change. `demos/particles_demo`
 shows every one of them.
@@ -40,10 +40,10 @@ pool and the library, inside that frame; `fx.prepare("torch", ...)` makes them w
 game loads instead. From C++:
 
 ```cpp
-#include "kke/ParticleEffects.h"
+#include "khy/ParticleEffects.h"
 
 // init():
-m_fx = std::make_unique<kke::ParticleEffects>(*m_app, 8000); // at most 8000 alive
+m_fx = std::make_unique<khy::ParticleEffects>(*m_app, 8000); // at most 8000 alive
 
 // update(dt), wherever something smokes or scrapes:
 m_fx->smoke(wheelPosition, carVelocity * 0.3f, { 0.85f, 0.85f, 0.85f });      // tyre smoke
@@ -86,14 +86,14 @@ as a fraction of its radius), `floor` (y of the ground: sparks bounce
 off it, flakes rest on it), `shape` (a flake's outline: Square, Disc or
 Shard), `flat` (a ring lies on the ground).
 
-## Ready-made effects: kke::ParticleLibrary
+## Ready-made effects: khy::ParticleLibrary
 
 ```cpp
-#include "kke/ParticleLibrary.h"
+#include "khy/ParticleLibrary.h"
 
 // init():
-m_fx = std::make_unique<kke::ParticleEffects>(*m_app);
-m_library = std::make_unique<kke::ParticleLibrary>(*m_fx);   // the built-in effects
+m_fx = std::make_unique<khy::ParticleEffects>(*m_app);
+m_library = std::make_unique<khy::ParticleLibrary>(*m_fx);   // the built-in effects
 m_library->load("assets/effects/my_effects.yaml");             // yours (adds or replaces)
 
 // A burst, once, where something happened:
@@ -225,11 +225,11 @@ it is from its birth and the time, in closed form: drag toward the wind,
 rise or gravity, growth, spin, tumbling, flutter and swirl. Nothing is
 simulated or uploaded per frame, so a downpour of 28,000 drops runs about
 six times faster than the same layer on the CPU (OPTIMIZATION.md #42).
-The CPU copy of the same formulas, `kke::particleMotion`
-(`kke/ParticleMotion.h`), is tested against the stepped simulation. A GPU
+The CPU copy of the same formulas, `khy::particleMotion`
+(`khy/ParticleMotion.h`), is tested against the stepped simulation. A GPU
 spark that reaches its floor is gone (rain hitting the ground) and a flake
 rests there. `ParticleEffects::setGpuParticles(false)` or
-`KKE_PARTICLES_CPU=1` moves them on the CPU instead, as ordinary particles.
+`KHY_PARTICLES_CPU=1` moves them on the CPU instead, as ordinary particles.
 
 **Stepped on the GPU (ENG-F11).** A `gpu` particle that attracts, has
 `turbulence` or collides has no closed form, so a compute pass
@@ -241,8 +241,8 @@ lands on (flakes) or slides along (smoke) whatever was on screen, one
 frame late, at no cost per collider. Off screen or far behind what is on
 screen, it flies on. Turbulence is four travelling waves of curl (no
 noise texture), divergence free, so it swirls without bunching up or
-thinning out. The CPU copy, `kke::particleStep` (`kke/ParticleStep.h`),
-is tested against `kke::ParticleSim`. A game with none of these pays
+thinning out. The CPU copy, `khy::particleStep` (`khy/ParticleStep.h`),
+is tested against `khy::ParticleSim`. A game with none of these pays
 nothing: the pass only runs while there are stepped particles. Measured
 on the RX 9070 XT (particles demo, 4x MSAA): about 100,000 glows born at
 50,000 a second cost 0.516 ms in closed form and 0.595 ms stepped with
@@ -256,8 +256,8 @@ works out each one's distance from the camera and bitonic-sorts the
 larger steps one dispatch each (45 dispatches for 262,144); the draw then
 takes the slots in that order. Without it thick GPU smoke shows rings and
 blotches where the order of the slots shows through. The eye is the first
-view's of the last frame. `setGpuSort(false)` or `KKE_PARTICLE_SORT=0`
-turns it off; `KKE_PARTICLE_SORT_CHECK=1` reads each order back and logs
+view's of the last frame. `setGpuSort(false)` or `KHY_PARTICLE_SORT=0`
+turns it off; `KHY_PARTICLE_SORT_CHECK=1` reads each order back and logs
 how many were wrong (a test switch: it waits on nothing, but copies).
 Glows, sparks and rings add light, so their order doesn't matter and
 they are never sorted.
@@ -293,7 +293,7 @@ layer of low, round tongues at its base, the steady body of the flame. Over the 
 haze bends what is behind (engine/shaders/effect_haze.frag: the scene before the see-through surfaces,
 a few pixels off along the same rising noise, never pulling in something nearer than the flame).
 
-How every flame looks is `kke::ParticleEffects::FlameLook` (C++ `setFlameLook`, Lua `fx.flames{...}`):
+How every flame looks is `khy::ParticleEffects::FlameLook` (C++ `setFlameLook`, Lua `fx.flames{...}`):
 
 | Field | Default | What |
 |---|---|---|
@@ -305,16 +305,16 @@ How every flame looks is `kke::ParticleEffects::FlameLook` (C++ `setFlameLook`, 
 | `hazeSize` | 1.6 | x the flame, how far the haze reaches round and above it |
 
 The player's "Heat haze" setting (`graphics.heatHaze`, 0..1) scales the haze. The haze and the soft
-base need the scene copy refraction uses (kke::BehindPass, one full-screen compute copy, each pixel's
+base need the scene copy refraction uses (khy::BehindPass, one full-screen compute copy, each pixel's
 distance in its alpha): while flames are on screen (and 10 s after) it is made even with reflections off
 (`Application::wantSceneBehind`), one view only (no haze and a harder base in split screen), never on
 the GL tier. The particles demo's "Flames" panel has every number and
-"Round glows instead (shape only)" (or `KKE_PARTICLES_FLAMES=round`): the same layers drawn round, to
+"Round glows instead (shape only)" (or `KHY_PARTICLES_FLAMES=round`): the same layers drawn round, to
 compare the shape (the old effects were also brighter).
 
 ## Cost
 
-The simulation (`kke::ParticleSim`, the CPU half, tested without a GPU)
+The simulation (`khy::ParticleSim`, the CPU half, tested without a GPU)
 and the quads are rebuilt on the CPU every frame, so keep
 the count in the thousands; `gpu` layers cost the CPU nothing after
 their birth, so they can run in the tens of thousands. On the GPU the cost that matters is
@@ -323,7 +323,7 @@ drawn at full resolution with no extra passes. Glows, flakes and rings
 cost the same as smoke and sparks; each kind's pipeline is made only the
 first time that kind is drawn. The racing demo allows 8000 alive; a
 16-car oval race stays well under that (it logs the count with
-`KKE_RACE_QUIT`). The particles demo with every effect at once runs
+`KHY_RACE_QUIT`). The particles demo with every effect at once runs
 about 1000 to 2500. Flames are fewer than the old glows (a torch has about 12 alive, a campfire
 about 18) but larger, and the shader reads two octaves of noise per pixel; with the haze, each flame
 adds one more card and the frame one full-screen copy (about 0.1 ms at 1440p on a desktop GPU).

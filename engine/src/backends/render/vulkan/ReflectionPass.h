@@ -1,6 +1,6 @@
 #pragma once
 
-#include "kke/Reflections.h"
+#include "khy/Reflections.h"
 #include "VulkanRenderer.h"
 
 #include "Buffer.h"
@@ -11,7 +11,7 @@
 #include <memory>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 class RayScene;
 struct RayMaterial;
@@ -23,7 +23,7 @@ class VulkanDevice;
 // a hit, and how many rays may be cast this frame.
 struct ReflectionRays {
     RayScene* scene = nullptr;
-    const std::vector<RayMaterial>* materials = nullptr; // per instance (kke::RayMaterial)
+    const std::vector<RayMaterial>* materials = nullptr; // per instance (khy::RayMaterial)
     glm::mat4 viewToWorld{1.0f};
     glm::vec3 sunDirection{0.0f, 1.0f, 0.0f}; // towards the sun
     glm::vec3 sunColor{0.0f};                  // colour x intensity
@@ -38,8 +38,8 @@ struct ReflectionRays {
 // (engine/shaders/reflect.comp) marches each smooth surface's reflected ray through
 // the frame's depth and writes the light where it meets something, plus the
 // pixel's view depth. The next frame's lit shaders read them
-// (kke::LightingBuffer, bindings 4 and 5) over the prefiltered sky,
-// reprojected with this frame's camera, as kke::ScreenGiPass does for GI.
+// (khy::LightingBuffer, bindings 4 and 5) over the prefiltered sky,
+// reprojected with this frame's camera, as khy::ScreenGiPass does for GI.
 class ReflectionPass {
 public:
     explicit ReflectionPass(VulkanDevice& device);
@@ -52,7 +52,7 @@ public:
     void prepare(VkExtent2D sceneExtent);
     // Records the pass into cmd, after Renderer::endScenePass() (the scene's
     // images are readable then). `frame` is the frame-in-flight slot. With
-    // `rays` (KKE ray tracing, a ray-query device) rays the march leaves
+    // `rays` (KHY ray tracing, a ray-query device) rays the march leaves
     // unsettled go on through rays->scene, built here first.
     void record(VkCommandBuffer cmd, uint32_t frame, const VulkanRenderer::SceneImages& scene, const glm::mat4& view, const glm::mat4& proj,
                 const ReflectionSettings& settings, const ReflectionRays* rays = nullptr);
@@ -104,4 +104,4 @@ private:
     RaySlot m_raySlots[Renderer::kMaxFramesInFlight];
 };
 
-} // namespace kke
+} // namespace khy

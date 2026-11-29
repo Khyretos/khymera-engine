@@ -13,14 +13,14 @@ mkdir -p "$OUT"
 OUT=$(cd "$OUT" && pwd)
 x=""
 [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && x="xvfb-run -a -s '-screen 0 1920x1080x24'"
-export KKE_MAIN_MENU=0 KKE_SKIP_INTRO=1 KKE_EDITOR=1 KKE_FIXED_DT=60 KKE_WINDOW=1920x1080
+export KHY_MAIN_MENU=0 KHY_SKIP_INTRO=1 KHY_EDITOR=1 KHY_FIXED_DT=60 KHY_WINDOW=1920x1080
 shot() { # name steps frame [env]
-    (cd "$(dirname "$BIN")" && for kv in ${4:-}; do export "${kv?}"; done && KKE_EDITOR_RUN="$2" KKE_SHOTS="$3:$OUT/$1.png" KKE_QUIT_AT_FRAME=$(($3 + 3)) \
+    (cd "$(dirname "$BIN")" && for kv in ${4:-}; do export "${kv?}"; done && KHY_EDITOR_RUN="$2" KHY_SHOTS="$3:$OUT/$1.png" KHY_QUIT_AT_FRAME=$(($3 + 3)) \
         eval timeout -k 5 600 $x "$BIN" > "$OUT/$1.log" 2>&1) || true
     echo "clip_shots: $OUT/$1.png"
 }
-CLIP="KKE_EDITOR_CLIP=${CLIP_PLAYER:-Player:Idle_Loop} KKE_EDITOR_CLIP_FRAME=12 KKE_EDITOR_CLIP_BONE=${CLIP_BONE:-upperarm_r} KKE_EDITOR_CLIP_TAB=fixes"
+CLIP="KHY_EDITOR_CLIP=${CLIP_PLAYER:-Player:Idle_Loop} KHY_EDITOR_CLIP_FRAME=12 KHY_EDITOR_CLIP_BONE=${CLIP_BONE:-upperarm_r} KHY_EDITOR_CLIP_TAB=fixes"
 shot 1-bone-rings "40:workspace.animation" 200 "$CLIP"
 shot 2-bone-turned "40:workspace.animation,180:clip.turn=z:40" 220 "$CLIP"
-shot 3-model-props "" 200 "KKE_EDITOR_SELECT=@player"
+shot 3-model-props "" 200 "KHY_EDITOR_SELECT=@player"
 grep -h "clip.turn\|clip viewer" "$OUT"/*.log | sed 's/.*\]: //' | sort -u

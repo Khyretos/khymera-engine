@@ -53,7 +53,7 @@ def main():
     title, desc = meta.get("title", name), meta.get("description", "")
     kind = "demo" if proj.startswith("demos/") else "game"
     write(os.path.join(d, "src", "README.md"),
-          "# %s: src/\n\nThe C++ of %s. It uses only the engine's API (`kke/...`); no SDL, RmlUi, ImGui or Vulkan header is included here\n(`python3 tools/ci/check_layer.py` checks that). Quoted includes resolve across `src/` and `animation/`.\n\n%s\n" % (title, title, listing(os.path.join(d, "src"))))
+          "# %s: src/\n\nThe C++ of %s. It uses only the engine's API (`khy/...`); no SDL, RmlUi, ImGui or Vulkan header is included here\n(`python3 tools/ci/check_layer.py` checks that). Quoted includes resolve across `src/` and `animation/`.\n\n%s\n" % (title, title, listing(os.path.join(d, "src"))))
     if os.path.isdir(os.path.join(d, "animation")):
         write(os.path.join(d, "animation", "README.md"),
               "# %s: animation/\n\nThe code that moves bodies: procedural animation, gaits, IK and the controllers that drive them. Read this folder to see\nhow the procedural animation ties into the game: `src/` decides *what* the character does, these files decide *how it moves*.\n\n%s\n" % (title, listing(os.path.join(d, "animation"))))
@@ -67,7 +67,7 @@ def main():
           "# %s: tasks\n\n- [x] On the engine API only (no SDL, RmlUi or ImGui includes), task 223\n- [x] Project layout: `src/`, `animation/`, `assets/`, `docs/`, README per folder\n- [ ] Look check on a real GPU (screenshots listed in the task 223c report)\n- [ ] Open items: see the project's `README.md` and the main TASKS.md\n" % title)
     ui = os.path.join(d, "ui")
     if os.path.isdir(ui):
-        write(os.path.join(ui, "README.md"), "# %s: ui/\n\nThe screens as RML + RCSS, shown through `kke::ui::Page` (kke/ui/Page.h): the .rml reads values the game sets and calls handlers the game registers.\n" % title)
+        write(os.path.join(ui, "README.md"), "# %s: ui/\n\nThe screens as RML + RCSS, shown through `khy::ui::Page` (khy/ui/Page.h): the .rml reads values the game sets and calls handlers the game registers.\n" % title)
 
 
 main()

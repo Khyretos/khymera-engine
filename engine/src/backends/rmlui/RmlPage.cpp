@@ -1,10 +1,10 @@
-// kke::ui::Page on RmlUi: the only place a page meets the library (docs/BACKENDS.md "UI").
-#include "kke/ui/Page.h"
+// khy::ui::Page on RmlUi: the only place a page meets the library (docs/BACKENDS.md "UI").
+#include "khy/ui/Page.h"
 
-#include "kke/Application.h"
-#include "kke/Log.h"
-#include "kke/RuntimeFolder.h"
-#include "kke/modules/UiModule.h"
+#include "khy/Application.h"
+#include "khy/Log.h"
+#include "khy/RuntimeFolder.h"
+#include "khy/modules/UiModule.h"
 #include "RmlBackend.h"
 
 #include <RmlUi/Core.h>
@@ -16,7 +16,7 @@
 #include <set>
 #include <vector>
 
-namespace kke::ui {
+namespace khy::ui {
 
 namespace {
 
@@ -359,4 +359,4 @@ bool Page::over(const std::string& id, float x, float y) const {
     return x >= b.x && y >= b.y && x < b.x + b.width && y < b.y + b.height;
 }
 
-} // namespace kke::ui
+} // namespace khy::ui

@@ -28,14 +28,14 @@ events (hook.Run in a script) looked the same as the engine's.
 ## The fix
 
 `engine/src/ScriptVM.cpp` (bootstrap `hook.Run` keeps `firedBy`),
-`kke/ScriptVM.h` (`Listing::firedBy`), `engine/src/modules/EditorEventsUi.cpp`
+`khy/ScriptVM.h` (`Listing::firedBy`), `engine/src/modules/EditorEventsUi.cpp`
 (the view), View > Events Graph, and a button on an event in the inspector.
 
 ## How to check it
 
 `ScriptVM.ListingSaysWhoRanEachEvent`: a script's Think hook runs "Door"; the
 listing says the engine ran Think 3 times and relay.lua ran Door 3 times. By
-hand: `./kke demo dungeon_demo` with the editor, palette "Events Graph":
+hand: `./khy demo dungeon_demo` with the editor, palette "Events Graph":
 engine (C++) wires into Think and the other engine events, the dungeon's
 scripts listen on the right.
 

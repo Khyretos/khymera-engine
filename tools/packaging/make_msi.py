@@ -11,7 +11,7 @@ features" so it uninstalls like any program. Double-click the .msi; `msiexec /i 
 
 The tool is wixl (msitools, LGPL-2.1-or-later), which writes .msi files on Linux from a WiX-style description. It is a
 build tool: nothing of it goes into the installer. It runs in the container of build-setup/docker/msi.Dockerfile
-(docker build -t kke-build-msi -f build-setup/docker/msi.Dockerfile build-setup/docker), or directly when wixl is
+(docker build -t khy-build-msi -f build-setup/docker/msi.Dockerfile build-setup/docker), or directly when wixl is
 installed. Chosen over NSIS because the result is a real Windows Installer package (.msi) with the standard uninstall
 entry; NSIS (tools/packaging/windows_setup.nsi) stays for the engine's own setup .exe.
 """
@@ -116,7 +116,7 @@ def main(argv=None):
     else:
         if not shutil.which("docker"):
             sys.exit("make_msi: no wixl and no docker: install msitools, or docker (build-setup/docker/msi.Dockerfile)")
-        cmd = ["docker", "run", "--rm", "-v", f"{folder}:/in:ro", "-v", f"{out.parent}:/out", "-w", "/out", "kke-build-msi",
+        cmd = ["docker", "run", "--rm", "-v", f"{folder}:/in:ro", "-v", f"{out.parent}:/out", "-w", "/out", "khy-build-msi",
                "wixl", "-D", "SourceDir=/in", "-o", f"/out/{out.name}", f"/out/{wxs.relative_to(out.parent).as_posix()}"]
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode != 0 or not out.is_file():

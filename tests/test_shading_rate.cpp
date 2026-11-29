@@ -1,14 +1,14 @@
-#include "kke/EngineSettings.h"
-#include "kke/ShadingRate.h"
-#include "kke/rhi/GraphicsPipeline.h"
+#include "khy/EngineSettings.h"
+#include "khy/ShadingRate.h"
+#include "khy/rhi/GraphicsPipeline.h"
 
 #include <gtest/gtest.h>
 
 #include <cmath>
 #include <vector>
 
-using namespace kke;
-using namespace kke::shadingrate;
+using namespace khy;
+using namespace khy::shadingrate;
 
 TEST(ShadingRate, EncodesTheWayVulkanDoes) {
     // Vulkan: width = 2^((texel >> 2) & 3), height = 2^(texel & 3).
@@ -162,15 +162,15 @@ TEST(ShadingRate, SettingsRoundTripAndSanitize) {
 
 TEST(ShadingRate, SeeThroughAndBlendedDrawsStayFullRate) {
     // G148: coarse tiles on glass, smoke, fades and the see-through stencil showed as 8x8 blocks on AMD.
-    kke::rhi::GraphicsPipelineDesc opaque;
-    EXPECT_FALSE(kke::rhi::needsFullRate(opaque)) << "opaque draws follow the rate image";
-    kke::rhi::GraphicsPipelineDesc d = opaque;
+    khy::rhi::GraphicsPipelineDesc opaque;
+    EXPECT_FALSE(khy::rhi::needsFullRate(opaque)) << "opaque draws follow the rate image";
+    khy::rhi::GraphicsPipelineDesc d = opaque;
     d.blendEnable = true;
-    EXPECT_TRUE(kke::rhi::needsFullRate(d));
+    EXPECT_TRUE(khy::rhi::needsFullRate(d));
     d = opaque;
     d.stencilTestEnable = true;
-    EXPECT_TRUE(kke::rhi::needsFullRate(d));
+    EXPECT_TRUE(khy::rhi::needsFullRate(d));
     d = opaque;
     d.fullRateShading = true;
-    EXPECT_TRUE(kke::rhi::needsFullRate(d));
+    EXPECT_TRUE(khy::rhi::needsFullRate(d));
 }

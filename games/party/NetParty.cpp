@@ -1,6 +1,6 @@
 #include "NetParty.h"
 
-#include "kke/net/BitStream.h"
+#include "khy/net/BitStream.h"
 
 #include <algorithm>
 #include <cmath>
@@ -9,7 +9,7 @@ namespace party::netparty {
 
 namespace {
 
-namespace net = kke::net;
+namespace net = khy::net;
 
 constexpr size_t kMaxSeats = 12;    // the party's players online (main.cpp: NetConfig::maxPlayers)
 constexpr size_t kMaxSeatName = 16; // a Round fits one event (kMaxEventBytes) with every seat

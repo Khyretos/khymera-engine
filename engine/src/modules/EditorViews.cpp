@@ -1,26 +1,26 @@
-// Credit: see kke/Wfc.h.
+// Credit: see khy/Wfc.h.
 // The editor's views (docs/manual/editor.md "Views: one place per job"): the left icon bar picks one, and the
 // view decides what the side bar lists, what the strip over the middle holds, what the middle shows and which
 // windows sit in the bottom panel. A window belongs to views through kWindows below: a tool that fills the
 // middle (the Graph and Procedural views) is drawn docked into the middle by toolPage(), a bottom window only
 // while its view is up. Game modules' own panels (a demo's Scripts window, the stats) show in the scene views.
-#include "kke/modules/EditorModule.h"
+#include "khy/modules/EditorModule.h"
 
 #include "EditorWindows.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorIconsNerd.h"
-#include "kke/DevTools.h"
-#include "kke/EditorUi.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorIconsNerd.h"
+#include "khy/DevTools.h"
+#include "khy/EditorUi.h"
+#include "khy/modules/ScriptModule.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <cstdio>
 #include <string>
 #include <string_view>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 namespace nf = ui::icons::nf;
@@ -34,7 +34,7 @@ constexpr uint8_t kSceneViews = bit(V::Scene) | bit(V::Animation) | bit(V::Asset
 bool sceneLike(V v) { return v == V::Scene || v == V::Animation || v == V::Assets; }
 
 // The dock node in the middle that a Graph or Procedural tool is drawn in: no tab bar, so no box in a box.
-gui::Id middleDock() { return gui::hash("kke.editor.middle"); }
+gui::Id middleDock() { return gui::hash("khy.editor.middle"); }
 } // namespace
 
 struct EditorModule::ViewWindow {
@@ -119,11 +119,11 @@ std::span<const EditorModule::ViewWindow> EditorModule::viewWindows() {
 }
 
 // The workspace comes back as it was left (Kees 2026-11-23: panels appear only when opened, the layout kept):
-// each view window's open flag in prefs.json. A picture or test run (KKE_SHOTS, KKE_EDITOR_* hooks open panels)
+// each view window's open flag in prefs.json. A picture or test run (KHY_SHOTS, KHY_EDITOR_* hooks open panels)
 // neither reads nor writes it, so the person's own workspace is never changed by one.
 namespace {
 bool scriptedRun() {
-    return dev::env("KKE_SHOTS") || dev::env("KKE_EDITOR_RUN") || dev::env("KKE_QUIT_AT_FRAME");
+    return dev::env("KHY_SHOTS") || dev::env("KHY_EDITOR_RUN") || dev::env("KHY_QUIT_AT_FRAME");
 }
 } // namespace
 
@@ -285,4 +285,4 @@ void EditorModule::toolPage(const glm::vec4& area) {
     (this->*tool->draw)();
 }
 
-} // namespace kke
+} // namespace khy

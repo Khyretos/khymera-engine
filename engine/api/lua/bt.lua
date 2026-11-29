@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Behaviour trees (kke/ai/BehaviorTree.h, docs/AI.md "Behaviour trees"): scripted behaviour
+--- Behaviour trees (khy/ai/BehaviorTree.h, docs/AI.md "Behaviour trees"): scripted behaviour
 --- with steps and fallbacks ("try melee, else ranged, else flee"). A tree is a nested table
 --- whose first item is the node type: composites (sequence, selector, reactive_sequence,
 --- reactive_selector, parallel, random_selector, random_sequence), decorators (inverter,

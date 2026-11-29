@@ -1,7 +1,7 @@
 -- carry_hands.lua: the hands on a carried plank, close up (Kees 2026-11-29: "the hands are floating ... the fingers
--- don't wrap ... the thumb goes straight through the plank"). Run as nail_pull.lua with KKE_CARRY_LOG=1 and
+-- don't wrap ... the thumb goes straight through the plank"). Run as nail_pull.lua with KHY_CARRY_LOG=1 and
 -- --frames 300: a wall plank is freed whole and picked up; the camera holds close on the hands from the side and from
--- the front (KKE_OPTION_SIDECAM=1). TEST lines: what was picked up and how deep the hands' skin went into it.
+-- the front (KHY_OPTION_SIDECAM=1). TEST lines: what was picked up and how deep the hands' skin went into it.
 local f, body = 0, nil
 local hut = shared.hut
 local function plank()
@@ -23,8 +23,8 @@ hook.Add("Think", "zz_carry", function()
   local me = player.position()
   local fwd = player.facing and player.facing() or Vec(0, 0, -1)
   local right = Vec(-fwd.z, 0, fwd.x)
-  if f == 140 and kke.option("sidecam") then camera.hold(me + right * 1.3 + fwd * 0.6 + Vec(0, 1.2, 0), me + fwd * 0.45 + Vec(0, 1.0, 0), { blend = 0 }) end
-  if f == 200 and kke.option("sidecam") then camera.hold(me + fwd * 1.5 + Vec(0, 1.3, 0), me + fwd * 0.3 + Vec(0, 1.0, 0), { blend = 0 }) end
-  if f == 260 and kke.option("sidecam") then camera.hold(me + right * -1.3 + fwd * 0.6 + Vec(0, 1.2, 0), me + fwd * 0.45 + Vec(0, 1.0, 0), { blend = 0 }) end
+  if f == 140 and khy.option("sidecam") then camera.hold(me + right * 1.3 + fwd * 0.6 + Vec(0, 1.2, 0), me + fwd * 0.45 + Vec(0, 1.0, 0), { blend = 0 }) end
+  if f == 200 and khy.option("sidecam") then camera.hold(me + fwd * 1.5 + Vec(0, 1.3, 0), me + fwd * 0.3 + Vec(0, 1.0, 0), { blend = 0 }) end
+  if f == 260 and khy.option("sidecam") then camera.hold(me + right * -1.3 + fwd * 0.6 + Vec(0, 1.2, 0), me + fwd * 0.45 + Vec(0, 1.0, 0), { blend = 0 }) end
   if f == 290 then print("TEST carrying: " .. tostring(carry.held and carry.held())) end
 end)

@@ -1,14 +1,14 @@
-#include "kke/net/RollbackOnline.h"
+#include "khy/net/RollbackOnline.h"
 
-#include "kke/PackSeal.h"
-#include "kke/net/EnetTransport.h"
-#include "kke/net/SecureTransport.h"
+#include "khy/PackSeal.h"
+#include "khy/net/EnetTransport.h"
+#include "khy/net/SecureTransport.h"
 
 #include <algorithm>
 #include <cstdlib>
 #include <string>
 
-namespace kke::net {
+namespace khy::net {
 
 RollbackOnline::RollbackOnline(RollbackGame game, const RollbackOnlineConfig& config) : m_game(std::move(game)), m_config(config) {}
 
@@ -366,4 +366,4 @@ std::string RollbackOnline::joinCode() const { return m_relayHost && m_relayHost
 
 uint16_t RollbackOnline::port() const { return m_tape ? m_tape->port() : 0; }
 
-} // namespace kke::net
+} // namespace khy::net

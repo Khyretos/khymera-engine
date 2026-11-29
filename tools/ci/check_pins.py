@@ -4,12 +4,12 @@
     python3 tools/ci/check_pins.py             # a table; exit 0
     python3 tools/ci/check_pins.py --strict    # exit 1 when one is behind (the scheduled CI job)
 
-Renovate reads GIT_TAG lines and the first line of third_party/*/KKE_VENDORED.md (docs/RENOVATE.md).
+Renovate reads GIT_TAG lines and the first line of third_party/*/KHY_VENDORED.md (docs/RENOVATE.md).
 It cannot read SQLite (the version is part of the file name and the URL) or a copy pinned to a
 commit with no release. This reads our pin from where we wrote it, asks the library's own git
 repository (`git ls-remote`, public, no token) what is newest, and prints both. A library whose
 newest commit or tag differs from our pin is BEHIND. No bot, no pull request: it only tells,
-and Kees decides (the recipe to update is in each KKE_VENDORED.md).
+and Kees decides (the recipe to update is in each KHY_VENDORED.md).
 
 Needs network; a library that cannot be asked says "could not ask" and does not fail --strict.
 """
@@ -25,12 +25,12 @@ GH = "https://github.com/"
 # name, where our pin is (file, regex with one group), upstream repository, "head" (newest commit of the
 # default branch) or "tag" (newest version tag, tag regex with one group)
 PINS = [
-    ("bc7enc", "third_party/bc7enc/KKE_VENDORED.md", r"commit\s+([0-9a-f]{40})", GH + "richgel999/bc7enc", "head", None),
-    ("HFSM2", "third_party/hfsm2/KKE_VENDORED.md", r"commit\s+([0-9a-f]{40})", GH + "andrew-gresyk/HFSM2", "head", None),
-    ("tinybvh", "third_party/tinybvh/KKE_VENDORED.md", r"commit\s+([0-9a-f]{40})", GH + "jbikker/tinybvh", "head", None),
-    ("FidelityFX FSR 2", "third_party/fidelityfx-fsr2/KKE_VENDORED.md", r"commit\s+([0-9a-f]{40})", GH + "GPUOpen-Effects/FidelityFX-FSR2", "head", None),
-    ("ImGuizmo", "third_party/imguizmo/KKE_VENDORED.md", r"commit\s+([0-9a-f]{40})", GH + "CedricGuillemet/ImGuizmo", "head", None),
-    ("luacheck", "third_party/luacheck/KKE_VENDORED.md", r"commit\s+([0-9a-f]{40})", GH + "lunarmodules/luacheck", "head", None),
+    ("bc7enc", "third_party/bc7enc/KHY_VENDORED.md", r"commit\s+([0-9a-f]{40})", GH + "richgel999/bc7enc", "head", None),
+    ("HFSM2", "third_party/hfsm2/KHY_VENDORED.md", r"commit\s+([0-9a-f]{40})", GH + "andrew-gresyk/HFSM2", "head", None),
+    ("tinybvh", "third_party/tinybvh/KHY_VENDORED.md", r"commit\s+([0-9a-f]{40})", GH + "jbikker/tinybvh", "head", None),
+    ("FidelityFX FSR 2", "third_party/fidelityfx-fsr2/KHY_VENDORED.md", r"commit\s+([0-9a-f]{40})", GH + "GPUOpen-Effects/FidelityFX-FSR2", "head", None),
+    ("ImGuizmo", "third_party/imguizmo/KHY_VENDORED.md", r"commit\s+([0-9a-f]{40})", GH + "CedricGuillemet/ImGuizmo", "head", None),
+    ("luacheck", "third_party/luacheck/KHY_VENDORED.md", r"commit\s+([0-9a-f]{40})", GH + "lunarmodules/luacheck", "head", None),
     ("Tracy client", "docs/DEPENDENCIES.md", r"Tracy client[^\n]*?\|\s*v(\d+\.\d+\.\d+)\s*\|", GH + "wolfpld/tracy", "tag", r"^v(\d+\.\d+\.\d+)$"),
     ("SQLite", "CMakeLists.txt", r"sqlite-amalgamation-(\d{7})\.zip", GH + "sqlite/sqlite", "tag", r"^version-(\d+\.\d+\.\d+)$"),
 ]

@@ -1,6 +1,6 @@
-#include "kke/AudioMixer.h"
-#if KKE_ENABLE_STEAM_AUDIO
-#include "kke/SteamAudioSpatializer.h"
+#include "khy/AudioMixer.h"
+#if KHY_ENABLE_STEAM_AUDIO
+#include "khy/SteamAudioSpatializer.h"
 #endif
 
 #include <gtest/gtest.h>
@@ -9,7 +9,7 @@
 #include <memory>
 #include <vector>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 SoundHandle tone(float seconds, float hz = 700.0f, int rate = 48000) {
@@ -103,7 +103,7 @@ TEST(Spatializer, StoppingAndStealingReleaseTheBackendsVoices) {
     EXPECT_EQ(fake->released[1], b);
 }
 
-#if KKE_ENABLE_STEAM_AUDIO
+#if KHY_ENABLE_STEAM_AUDIO
 TEST(SteamAudio, PlacesASoundOnTheRightAndAbove) {
     std::string err;
     SteamAudioSpatializer::Settings s;

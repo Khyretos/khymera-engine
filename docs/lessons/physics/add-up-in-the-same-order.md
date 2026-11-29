@@ -19,7 +19,7 @@ source: thread lesson file perf/pf2/lesson.md
 
 Our water turns every share into a whole number first (fixed point: multiply by 2^19 and round). Whole numbers add up the same in any order. That is what made today's speed-up safe: we changed *where* the adds happen (first in shared memory, then once to the grid) and *in which order* (sorted by block), and the grid still gets exactly the same numbers.
 
-**Tested.** On the cloud's software GPU, the dam break was run twice, with the old pass (`KKE_MPM_GPU_SORT=0`) and the new one. A fingerprint (hash) of all 25,872 particle positions was the same at step 300 (`305e67de`) and step 600 (`68e5bd39`) in both runs, and the same again for the ice scene.
+**Tested.** On the cloud's software GPU, the dam break was run twice, with the old pass (`KHY_MPM_GPU_SORT=0`) and the new one. A fingerprint (hash) of all 25,872 particle positions was the same at step 300 (`305e67de`) and step 600 (`68e5bd39`) in both runs, and the same again for the ice scene.
 
 **Try it yourself.** In Python: `0.1 + 0.2 + 0.3 == 0.3 + 0.2 + 0.1` is `False`, but `1 + 2 + 3 == 3 + 2 + 1` is `True`. Scale by 10, add as integers, divide at the end, and the order stops mattering.
 

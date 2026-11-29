@@ -1,10 +1,10 @@
-// Marker themes and the dungeon dressed from its graph (kke/DungeonTheme.h, task 173).
-#include "kke/DungeonTheme.h"
+// Marker themes and the dungeon dressed from its graph (khy/DungeonTheme.h, task 173).
+#include "khy/DungeonTheme.h"
 
-#include "kke/Isolation.h"
-#include "kke/Kit.h"
-#include "kke/RuntimeFolder.h"
-#include "kke/Wfc.h"
+#include "khy/Isolation.h"
+#include "khy/Kit.h"
+#include "khy/RuntimeFolder.h"
+#include "khy/Wfc.h"
 
 #include <nlohmann/json.hpp>
 #include <stb_image_write.h>
@@ -20,7 +20,7 @@
 #include <set>
 #include <sstream>
 
-namespace kke::gen::theme {
+namespace khy::gen::theme {
 
 namespace {
 
@@ -56,7 +56,7 @@ std::vector<std::filesystem::path>& folderOverride() {
 std::vector<std::filesystem::path> themeFolders() {
     if (!folderOverride().empty()) return folderOverride();
     std::vector<std::filesystem::path> f;
-    if (const char* d = std::getenv("KKE_THEMES_DIR"); d && *d) f.emplace_back(d);
+    if (const char* d = std::getenv("KHY_THEMES_DIR"); d && *d) f.emplace_back(d);
     if (const char* base = runtimeBasePath()) f.push_back(std::filesystem::path(base) / "assets" / "themes");
     f.push_back(std::filesystem::path("assets") / "themes");
     return f;
@@ -633,4 +633,4 @@ bool writeStill(const Still& still, const std::string& path) {
     return stbi_write_png(path.c_str(), still.width, still.height, 4, still.rgba.data(), still.width * 4) != 0;
 }
 
-} // namespace kke::gen::theme
+} // namespace khy::gen::theme

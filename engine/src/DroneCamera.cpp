@@ -1,12 +1,12 @@
-// Credit: see kke/DroneCamera.h.
-#include "kke/DroneCamera.h"
+// Credit: see khy/DroneCamera.h.
+#include "khy/DroneCamera.h"
 
 #include <glm/gtc/constants.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 float DroneCamera::follow(float dt, float tau) {
     if (!(dt > 0.0f)) return 0.0f;
@@ -118,4 +118,4 @@ void DroneCamera::applyTo(Camera& c) const {
     c.fovDegrees = fovDegrees;
 }
 
-} // namespace kke
+} // namespace khy

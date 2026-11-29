@@ -4,7 +4,7 @@
 
 *Khymera Dungeon by Torchlight* (`demos/dungeon_demo/`). Near-total darkness, one torch that is the real light, ray-traced shadows, prefabs, interactions and co-op.
 
-Run it: `cd build/bin && ./kke demo dungeon`. The page that describes the demo: [dungeon_demo](../../demos/dungeon_demo.md).
+Run it: `cd build/bin && ./khy demo dungeon`. The page that describes the demo: [dungeon_demo](../../demos/dungeon_demo.md).
 
 ## Do this
 
@@ -20,7 +20,7 @@ Run it: `cd build/bin && ./kke demo dungeon`. The page that describes the demo: 
 - Lua scripts: `scripts/dungeon.lua`, `scripts/generated_show.lua`, `scripts/interact_show.lua`, `scripts/prefab_show.lua`, `scripts/room_air.lua`, `scripts/rule_book.lua`, `scripts/sparring.lua`, `scripts/surface_show.lua`.
 - 38 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `light`, `interact`, `prefab`, `rulebook`, `ai`, `combat`.
-- C++ headers worth reading: `kke/Equipment.h`, `kke/ModelShape.h` ([all headers](../reference/cpp-api.md)).
+- C++ headers worth reading: `khy/Equipment.h`, `khy/ModelShape.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [DUNGEON_RULES.md](../../DUNGEON_RULES.md), [EDITOR.md](../../EDITOR.md), [INPUT.md](../../INPUT.md), [COMBAT.md](../../COMBAT.md), [AI.md](../../AI.md).
 
 All the recipes: [make this kind of game](index.md). The project layout and how a demo is put together: [projects](../projects.md), [anatomy of a demo](../demo-anatomy.md).

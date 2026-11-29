@@ -1,10 +1,10 @@
-// Credit: see kke/HiZ.h.
-#include "kke/HiZ.h"
+// Credit: see khy/HiZ.h.
+#include "khy/HiZ.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 HiZPyramid HiZPyramid::build(const std::vector<float>& depth, uint32_t width, uint32_t height) {
     HiZPyramid p;
@@ -64,4 +64,4 @@ bool HiZPyramid::occluded(const glm::mat4& viewProj, const glm::vec3& lo, const 
     return nearest > far;
 }
 
-} // namespace kke
+} // namespace khy

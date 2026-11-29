@@ -1,26 +1,26 @@
 #include "PlayerModule.h"
-#include "kke/CameraCutout.h"
+#include "khy/CameraCutout.h"
 
 #include "PlayerBody.h"
 
-#include "kke/LiveWatch.h"
-#include "kke/AnimRig.h"
-#include "kke/Application.h"
-#include "kke/Footsteps.h"
-#include "kke/GameManifest.h"
-#include "kke/modules/AudioModule.h"
-#include "kke/Log.h"
-#include "kke/LowGap.h"
-#include "kke/ModelShape.h"
-#include "kke/SphereImpostors.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/InteractionModule.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/modules/RigidBodyModule.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/LiveWatch.h"
+#include "khy/AnimRig.h"
+#include "khy/Application.h"
+#include "khy/Footsteps.h"
+#include "khy/GameManifest.h"
+#include "khy/modules/AudioModule.h"
+#include "khy/Log.h"
+#include "khy/LowGap.h"
+#include "khy/ModelShape.h"
+#include "khy/SphereImpostors.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/InteractionModule.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/modules/RigidBodyModule.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
-#include "kke/LuaAux.h"
+#include "khy/LuaAux.h"
 
 #include <algorithm>
 #include <cmath>
@@ -39,13 +39,13 @@ constexpr float kStairWalkDown = 1.1f, kStairRunDown = 1.3f, kStairSprintDown = 
 // hand holds it and how thick the handle is, when the script did not say (player.hold without grip).
 // Task 202b: `frame` gets the grab point itself (model space, +Y toward the working end), so a
 // sword lying or standing on its point in its file is held where the editor put the hand.
-bool gripFromInteractions(kke::Application* app, kke::ModelModule::ModelId model, float& grip, float& radius,
+bool gripFromInteractions(khy::Application* app, khy::ModelModule::ModelId model, float& grip, float& radius,
                           std::optional<glm::mat4>* frame = nullptr) {
-    auto* scripts = app ? app->getModule<kke::ScriptModule>() : nullptr;
-    auto* models = app ? app->getModule<kke::ModelModule>() : nullptr;
-    const kke::ModelData* d = models ? models->model(model) : nullptr;
-    const kke::interact::Entry* e = scripts && d ? scripts->interactionsOfModel(model) : nullptr;
-    const kke::interact::Shape* g = e ? e->firstOf(kke::interact::ShapeKind::Grab) : nullptr;
+    auto* scripts = app ? app->getModule<khy::ScriptModule>() : nullptr;
+    auto* models = app ? app->getModule<khy::ModelModule>() : nullptr;
+    const khy::ModelData* d = models ? models->model(model) : nullptr;
+    const khy::interact::Entry* e = scripts && d ? scripts->interactionsOfModel(model) : nullptr;
+    const khy::interact::Shape* g = e ? e->firstOf(khy::interact::ShapeKind::Grab) : nullptr;
     const float height = d ? d->boundsMax.y - d->boundsMin.y : 0.0f;
     if (!g || height <= 1e-4f) return false;
     grip = std::clamp((g->position.y - d->boundsMin.y) / height, 0.0f, 1.0f);
@@ -55,7 +55,7 @@ bool gripFromInteractions(kke::Application* app, kke::ModelModule::ModelId model
 }
 
 // One box as 24 vertices (flat-shaded faces), for the player's body.
-void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& color, std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx) {
+void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& color, std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx) {
     const glm::vec3 normals[6] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
     for (const glm::vec3& n : normals) {
         const glm::vec3 u = std::abs(n.y) > 0.5f ? glm::vec3(1, 0, 0) : glm::vec3(0, 1, 0);
@@ -73,55 +73,55 @@ void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& 
 
 // A character drawn instead of the mannequin, copying its pose (skin()).
 struct PlayerModule::Steps {
-    kke::CharacterFootsteps feet; // a step of the ground's own sound each time a foot comes down (task 122)
+    khy::CharacterFootsteps feet; // a step of the ground's own sound each time a foot comes down (task 122)
     bool bound = false;
 };
 
 struct PlayerModule::Skin {
-    kke::ModelModule::ModelId model = 0;
-    kke::ModelModule::InstanceId instance = 0;
-    kke::PoseRetarget retarget;
-    kke::RetargetPins pins; // task 122b: its hands and feet where the mannequin's are
-    const kke::ModelData* rig = nullptr;
+    khy::ModelModule::ModelId model = 0;
+    khy::ModelModule::InstanceId instance = 0;
+    khy::PoseRetarget retarget;
+    khy::RetargetPins pins; // task 122b: its hands and feet where the mannequin's are
+    const khy::ModelData* rig = nullptr;
 };
 
 PlayerModule::PlayerModule() = default;
 PlayerModule::~PlayerModule() = default;
 
-std::vector<kke::ModuleDependency> PlayerModule::dependencies() const {
-    return { { std::type_index(typeid(kke::RigidBodyModule)), true, "the character controller and collision" },
-             { std::type_index(typeid(kke::InputModule)), true, "move, look and jump actions" },
-             { std::type_index(typeid(kke::ModelModule)), false, "the animated mannequin (else a block)" },
+std::vector<khy::ModuleDependency> PlayerModule::dependencies() const {
+    return { { std::type_index(typeid(khy::RigidBodyModule)), true, "the character controller and collision" },
+             { std::type_index(typeid(khy::InputModule)), true, "move, look and jump actions" },
+             { std::type_index(typeid(khy::ModelModule)), false, "the animated mannequin (else a block)" },
              // Optional: when scripts exist, they get the `player` table.
-             { std::type_index(typeid(kke::ScriptModule)), false, "the player.* Lua bindings" } };
+             { std::type_index(typeid(khy::ScriptModule)), false, "the player.* Lua bindings" } };
 }
 
-void PlayerModule::init(kke::Application& app) {
+void PlayerModule::init(khy::Application& app) {
     m_app = &app;
-    m_rigid = app.getModule<kke::RigidBodyModule>();
-    m_input = app.getModule<kke::InputModule>();
+    m_rigid = app.getModule<khy::RigidBodyModule>();
+    m_input = app.getModule<khy::InputModule>();
 
     // The standard character controls: WASD, mouse, Space, Shift, C, V
     // and the same on a controller. Players can rebind them.
     // A game that already set them up (a demo with the shared demo
-    // controls, kke/DemoControls.h) keeps its own: defining them twice
+    // controls, khy/DemoControls.h) keeps its own: defining them twice
     // would bind every key twice.
     // Task 179: a second player copies player 1's actions when the InputModule player is made
     // (InputModule::setPlayers); only player 1 sets them up.
     if (inputPlayer == 0) {
-        kke::InputMap& in = m_input->map(0);
-        if (in.bindingsFor("move").empty()) kke::InputModule::defineCharacterActions(in);
+        khy::InputMap& in = m_input->map(0);
+        if (in.bindingsFor("move").empty()) khy::InputModule::defineCharacterActions(in);
         if (!in.action("panels")) {
             in.defineAction({ "panels", "Developer panels", "Game", "game" });
-            in.addBinding(kke::InputModule::bind("panels", kke::InputModule::key(kke::Key::F1)));
+            in.addBinding(khy::InputModule::bind("panels", khy::InputModule::key(khy::Key::F1)));
         }
         m_input->commitDefaults();
     }
     if (deferStart) return; // start() later: a player who joins during the game
     // A project run by this program that has no player (Kees 2026-11-24: a Blank or 2D starter kit starts empty; its
     // game.json "modules" leaves "Player" out): no character, no camera rig, nothing 3D of ours running.
-    if (!kke::currentProjectManifest({}).wants("Player")) {
-        kke::log::get("Player")->info("the project's game.json lists no Player module: no character");
+    if (!khy::currentProjectManifest({}).wants("Player")) {
+        khy::log::get("Player")->info("the project's game.json lists no Player module: no character");
         return;
     }
     start(spawn);
@@ -139,44 +139,44 @@ void PlayerModule::start(const glm::vec3& at, float yaw) {
         return;
     }
     if (m_loco || !m_app) return;
-    kke::Application& app = *m_app;
+    khy::Application& app = *m_app;
     m_ownCamera = app.camera();
-    kke::RigidWorld::CharacterDesc cd;
+    khy::RigidWorld::CharacterDesc cd;
     cd.position = at;
     cd.solidToCharacters = solidToCharacters;
     m_player = m_rigid->world().addCharacter(cd);
-    m_loco = std::make_unique<kke::Locomotion>(m_rigid->world(), m_player);
+    m_loco = std::make_unique<khy::Locomotion>(m_rigid->world(), m_player);
     // The shared interaction system (task 208): what is in reach is measured
     // from these feet, and what you face counts. Player 1's only: a second player or a
     // friend's body drawn here (task 181b) would take the reach over from you.
-    if (auto* inter = inputPlayer == 0 ? app.getModule<kke::InteractionModule>() : nullptr)
-        inter->setPlayerSource([this](kke::Interactables::Player& p) {
+    if (auto* inter = inputPlayer == 0 ? app.getModule<khy::InteractionModule>() : nullptr)
+        inter->setPlayerSource([this](khy::Interactables::Player& p) {
             p.feet = m_rigid->world().characterPosition(m_player);
             p.facing = m_loco->facing();
             return true;
         });
-    m_rig.mode = kke::CameraRig::Mode::ThirdPerson;
+    m_rig.mode = khy::CameraRig::Mode::ThirdPerson;
     m_rig.pitch = -12.0f;
     m_rig.yaw = yaw;
 
     // The body: the animated mannequin. Without it, a torso and a darker
     // "visor" on the front, so you can see which way the character faces.
     m_mannequin = std::make_unique<PlayerBody>();
-    auto* models = app.getModule<kke::ModelModule>();
+    auto* models = app.getModule<khy::ModelModule>();
     if (!models || !m_mannequin->load(*models)) {
         m_mannequin.reset();
-        std::vector<kke::Vertex> v;
+        std::vector<khy::Vertex> v;
         std::vector<uint32_t> idx;
         appendBox({ 0.0f, 0.9f, 0.0f }, { 0.28f, 0.9f, 0.2f }, { 0.2f, 0.45f, 0.9f }, v, idx);
         appendBox({ 0.0f, 1.55f, -0.2f }, { 0.2f, 0.08f, 0.03f }, { 0.1f, 0.1f, 0.15f }, v, idx);
-        m_body = std::make_unique<kke::DynamicMeshRenderer>(app);
+        m_body = std::make_unique<khy::DynamicMeshRenderer>(app);
         m_body->upload(v, idx);
     }
-    // Climbs onto ledges ALS-style (kke/Mantle.h): the body follows the
+    // Climbs onto ledges ALS-style (khy/Mantle.h): the body follows the
     // mantle clip it plays. The mannequin baked its clips' curves; without
     // it the hand-made ones are used.
-    kke::Locomotion::Settings& ls = m_loco->settings();
-    ls.traversal = kke::Locomotion::TraversalStyle::Als;
+    khy::Locomotion::Settings& ls = m_loco->settings();
+    ls.traversal = khy::Locomotion::TraversalStyle::Als;
     ls.windup = true; // task 241: a tap skips, a hold squats (standing) or braces (running) before the jump
     // Kees 2026-11-29 (web demo: "goes down a little bit and up as if it's floating, and it's not very responsive"):
     // on the move a jump leaves the ground the frame it is pressed (at a sprint as the long jump), and it falls
@@ -187,7 +187,7 @@ void PlayerModule::start(const glm::vec3& at, float yaw) {
     if (m_mannequin) {
         ls.mantles = m_mannequin->mantles();
         ls.vaultWarp = m_mannequin->vaultWarp(); // the vault follows SafetyVault, warped onto each fence
-        m_warpEditsSeen = kke::watch::animEditsGeneration();
+        m_warpEditsSeen = khy::watch::animEditsGeneration();
     }
 }
 
@@ -198,7 +198,7 @@ void PlayerModule::park() {
     endStrike();
     // Far under the level, where nothing meets it; update() leaves it there.
     m_loco->teleport(glm::vec3(0.0f, -500.0f, 0.0f));
-    if (auto* models = m_app->getModule<kke::ModelModule>(); models && m_mannequin && m_mannequin->instance())
+    if (auto* models = m_app->getModule<khy::ModelModule>(); models && m_mannequin && m_mannequin->instance())
         models->setVisible(m_mannequin->instance(), false);
 }
 
@@ -213,11 +213,11 @@ void PlayerModule::endStrike() {
     if (m_mannequin) m_mannequin->endStrike(0.1f);
 }
 
-kke::ModelModule::InstanceId PlayerModule::bodyInstance() const { return m_mannequin ? m_mannequin->instance() : 0; }
+khy::ModelModule::InstanceId PlayerModule::bodyInstance() const { return m_mannequin ? m_mannequin->instance() : 0; }
 
-kke::ModelModule::InstanceId PlayerModule::heldInstance() const { return m_mannequin ? m_mannequin->heldInstance() : 0; }
+khy::ModelModule::InstanceId PlayerModule::heldInstance() const { return m_mannequin ? m_mannequin->heldInstance() : 0; }
 
-const kke::Camera& PlayerModule::camera() const { return inputPlayer == 0 ? m_app->camera() : m_ownCamera; }
+const khy::Camera& PlayerModule::camera() const { return inputPlayer == 0 ? m_app->camera() : m_ownCamera; }
 
 void PlayerModule::teleport(const glm::vec3& at) {
     if (m_loco) m_loco->teleport(at);
@@ -226,11 +226,11 @@ void PlayerModule::teleport(const glm::vec3& at) {
 // Your own Lua bindings: a table name, a function name and a C++ lambda.
 // Arguments come off the Lua stack; push the results and return how many.
 void PlayerModule::registerLua() {
-    auto* scripts = m_app->getModule<kke::ScriptModule>();
+    auto* scripts = m_app->getModule<khy::ScriptModule>();
     if (!scripts) return;
-    kke::ScriptVM& vm = scripts->vm();
+    khy::ScriptVM& vm = scripts->vm();
     vm.registerFunction("player", "position", [this](lua_State* L) {
-        kke::ScriptVM::pushVec3(L, m_rigid->world().characterPosition(m_player));
+        khy::ScriptVM::pushVec3(L, m_rigid->world().characterPosition(m_player));
         return 1;
     });
     // player.teleport(pos [, facing]): `facing` (a Vec, flat) also turns the body that way and puts
@@ -256,8 +256,8 @@ void PlayerModule::registerLua() {
             return 1;
         }
         const int vehicle = static_cast<int>(luaL_checkinteger(L, 1));
-        auto* scripts = m_app->getModule<kke::ScriptModule>();
-        auto* models = m_app->getModule<kke::ModelModule>();
+        auto* scripts = m_app->getModule<khy::ScriptModule>();
+        auto* models = m_app->getModule<khy::ModelModule>();
         std::string why = "this game can't seat the player";
         if (!scripts || !models || !m_rigid || !m_player || !m_ride.start(*scripts, *models, vehicle, bodyInstance(), &why)) {
             lua_pushboolean(L, 0);
@@ -275,9 +275,9 @@ void PlayerModule::registerLua() {
         return 1;
     });
     vm.registerFunction("player", "teleport", [this](lua_State* L) {
-        m_loco->teleport(kke::ScriptVM::toVec3(L, 1, spawn));
+        m_loco->teleport(khy::ScriptVM::toVec3(L, 1, spawn));
         if (m_mannequin) m_mannequin->noteTeleport(); // the body forgets its motion, even for a teleport of 0 m
-        const glm::vec3 face = kke::ScriptVM::toVec3(L, 2, glm::vec3(NAN));
+        const glm::vec3 face = khy::ScriptVM::toVec3(L, 2, glm::vec3(NAN));
         if (std::isfinite(face.x) && std::isfinite(face.z) && face.x * face.x + face.z * face.z > 1e-6f) {
             m_loco->setFacing(face);
             m_rig.yaw = glm::degrees(std::atan2(face.x, -face.z));
@@ -294,7 +294,7 @@ void PlayerModule::registerLua() {
             lua_pushboolean(L, hold(0));
             return 1;
         }
-        const auto model = static_cast<kke::ModelModule::ModelId>(luaL_checkinteger(L, 1));
+        const auto model = static_cast<khy::ModelModule::ModelId>(luaL_checkinteger(L, 1));
         float grip = 0.25f, radius = 0.02f;
         bool low = false;
         bool gripGiven = false;
@@ -303,22 +303,22 @@ void PlayerModule::registerLua() {
             lua_getfield(L, 2, "grip");
             gripGiven = !lua_isnil(L, -1);
             lua_pop(L, 1);
-            grabFirst = kke::ScriptVM::fieldBool(L, 2, "grab", false);
+            grabFirst = khy::ScriptVM::fieldBool(L, 2, "grab", false);
         }
         std::optional<glm::mat4> grabFrame;
         // grab = true (task 202b): the editor's grab point even with a grip, which is then only the fallback.
         const bool fromGrab = (!gripGiven || grabFirst) && gripFromInteractions(m_app, model, grip, radius, &grabFrame);
         if (lua_istable(L, 2)) {
             if (!fromGrab) {
-                grip = kke::ScriptVM::fieldNumber(L, 2, "grip", grip);
-                radius = kke::ScriptVM::fieldNumber(L, 2, "radius", radius);
+                grip = khy::ScriptVM::fieldNumber(L, 2, "grip", grip);
+                radius = khy::ScriptVM::fieldNumber(L, 2, "radius", radius);
             }
-            low = kke::ScriptVM::fieldBool(L, 2, "low", false);
-            const float tilt = kke::ScriptVM::fieldNumber(L, 2, "restTilt", 0.0f);
+            low = khy::ScriptVM::fieldBool(L, 2, "low", false);
+            const float tilt = khy::ScriptVM::fieldNumber(L, 2, "restTilt", 0.0f);
             if (!std::isfinite(tilt)) return luaL_error(L, "player.hold: restTilt must be a number");
             if (m_mannequin) m_mannequin->setRestTilt(tilt);
-            if (m_mannequin) m_mannequin->setHeldWeight(kke::ScriptVM::fieldNumber(L, 2, "kg", 1.5f)); // bug 218-34: the body leans against it
-            const std::string hand = kke::ScriptVM::fieldString(L, 2, "hand", "right");
+            if (m_mannequin) m_mannequin->setHeldWeight(khy::ScriptVM::fieldNumber(L, 2, "kg", 1.5f)); // bug 218-34: the body leans against it
+            const std::string hand = khy::ScriptVM::fieldString(L, 2, "hand", "right");
             if (hand != "left" && hand != "right") return luaL_error(L, "player.hold: hand must be \"left\" or \"right\"");
             if (m_mannequin) m_mannequin->holdHand(hand == "left" ? 0 : 1);
         } else if (m_mannequin) {
@@ -356,7 +356,7 @@ void PlayerModule::registerLua() {
         if (m_mannequin) m_mannequin->setHeldAdjust(m);
         return 0;
     });
-    // player.verifyMotion(on): the motion verifier on or off (kke/MotionVerifier.h; KKE_VERIFY_MOTION=1
+    // player.verifyMotion(on): the motion verifier on or off (khy/MotionVerifier.h; KHY_VERIFY_MOTION=1
     // turns it on at the start). Every frame of the body is checked: joints past a person's range,
     // an arm or the held thing in the body, balance, both feet up without a jump, twitches.
     // player.motionReport([json]) -> what it found so far: text ("PASS: ..." / "FAIL: ..." and a line
@@ -385,8 +385,8 @@ void PlayerModule::registerLua() {
             lua_pushnil(L);
             return 1;
         }
-        kke::ScriptVM::pushVec3(L, *top);
-        kke::ScriptVM::pushVec3(L, *head);
+        khy::ScriptVM::pushVec3(L, *top);
+        khy::ScriptVM::pushVec3(L, *head);
         lua_pushnumber(L, static_cast<lua_Number>(m_mannequin ? m_mannequin->heldRaise() : 0.0f));
         return 3;
     });
@@ -394,7 +394,7 @@ void PlayerModule::registerLua() {
     // has put it in the hand (task 133k: a flame moved from the script's update lagged a frame
     // behind the torch). player.onHeld(nil) stops it.
     vm.registerFunction("player", "onHeld", [this](lua_State* L) {
-        auto* scripts = m_app->getModule<kke::ScriptModule>();
+        auto* scripts = m_app->getModule<khy::ScriptModule>();
         if (!scripts) return 0;
         if (m_onHeldRef) scripts->vm().unref(m_onHeldRef);
         m_onHeldRef = 0;
@@ -411,7 +411,7 @@ void PlayerModule::registerLua() {
             steer(std::nullopt);
             return 0;
         }
-        const glm::vec3 dir = kke::ScriptVM::toVec3(L, 1, glm::vec3(0.0f));
+        const glm::vec3 dir = khy::ScriptVM::toVec3(L, 1, glm::vec3(0.0f));
         if (!std::isfinite(dir.x) || !std::isfinite(dir.y) || !std::isfinite(dir.z)) return luaL_error(L, "player.steer: dir must be a Vec");
         bool slow = false, fast = false;
         if (lua_istable(L, 2)) {
@@ -430,7 +430,7 @@ void PlayerModule::registerLua() {
         // player.jump{hold = seconds} (task 241): the button held that long, for a standing squat jump or a running
         // long jump (the films; a tap otherwise).
         m_jumpQueued = true;
-        m_jumpHoldLeft = lua_istable(L, 1) ? std::max(0.0f, kke::ScriptVM::fieldNumber(L, 1, "hold", 0.0f)) : 0.0f;
+        m_jumpHoldLeft = lua_istable(L, 1) ? std::max(0.0f, khy::ScriptVM::fieldNumber(L, 1, "hold", 0.0f)) : 0.0f;
         return 0;
     });
     // player.crouch(on): crouch (true) or stand where there is room (false), as the crouch button toggles it.
@@ -439,7 +439,7 @@ void PlayerModule::registerLua() {
         return 0;
     });
     vm.registerFunction("player", "facing", [this](lua_State* L) {
-        kke::ScriptVM::pushVec3(L, m_loco->facing());
+        khy::ScriptVM::pushVec3(L, m_loco->facing());
         return 1;
     });
     registerGesturesLua();
@@ -462,35 +462,35 @@ glm::vec3 PlayerModule::facing() const { return m_loco ? m_loco->facing() : glm:
 
 namespace {
 // The grip hold() gives a model: at `grip` of its length (0 bottom .. 1 top), where the handle is at
-// that height, from the model's own vertices (kke/ModelShape.h): a torch's box middle can be off its
+// that height, from the model's own vertices (khy/ModelShape.h): a torch's box middle can be off its
 // stick (task 133h, a flame beside the torch), and a piece lying on its side in its file is held by
 // its long side, head up (task 133j: TorchStick_01 showed nothing in the hand).
-glm::mat4 gripOf(const kke::ModelData& d, float grip) { return kke::modelHeldShape(d, grip).grip; }
+glm::mat4 gripOf(const khy::ModelData& d, float grip) { return khy::modelHeldShape(d, grip).grip; }
 } // namespace
 
-kke::ModelModule::ModelId PlayerModule::carriedModel(kke::ModelModule::ModelId model) {
-    // Task 133k: a wall piece is carried without its wall plate and bracket (kke::modelHeldTrim):
+khy::ModelModule::ModelId PlayerModule::carriedModel(khy::ModelModule::ModelId model) {
+    // Task 133k: a wall piece is carried without its wall plate and bracket (khy::modelHeldTrim):
     // held whole, the bracket stuck out of the fist as a block in the hand camera's face, and its
     // vertices pulled the grip off the stick.
-    auto* models = m_app->getModule<kke::ModelModule>();
-    const kke::ModelData* d = models && model ? models->model(model) : nullptr;
+    auto* models = m_app->getModule<khy::ModelModule>();
+    const khy::ModelData* d = models && model ? models->model(model) : nullptr;
     if (!d) return model;
     if (const auto it = m_carried.find(model); it != m_carried.end()) return it->second;
-    kke::HeldTrim trim = kke::modelHeldTrim(*d);
-    kke::ModelModule::ModelId use = model;
+    khy::HeldTrim trim = khy::modelHeldTrim(*d);
+    khy::ModelModule::ModelId use = model;
     if (trim.trimmed) {
         const glm::vec3 c = trim.droppedCentre;
-        kke::log::get("Player")->info("player.hold: model {} is carried without {} of its {} pieces ({} triangles, around {:.2f}, {:.2f}, "
+        khy::log::get("Player")->info("player.hold: model {} is carried without {} of its {} pieces ({} triangles, around {:.2f}, {:.2f}, "
                                       "{:.2f}): a wall plate or bracket, not the thing held",
                                       model, trim.islandsDropped, trim.islands, trim.trianglesDropped, c.x, c.y, c.z);
         const std::string key = d->sourcePath + "#held";
-        if (const kke::ModelModule::ModelId part = models->add(std::move(trim.model), key)) use = part;
+        if (const khy::ModelModule::ModelId part = models->add(std::move(trim.model), key)) use = part;
     }
     m_carried.emplace(model, use);
     return use;
 }
 
-bool PlayerModule::hold(kke::ModelModule::ModelId model, float grip, float radius, const std::optional<glm::vec3>& from, bool low,
+bool PlayerModule::hold(khy::ModelModule::ModelId model, float grip, float radius, const std::optional<glm::vec3>& from, bool low,
                         const std::optional<glm::mat4>& fromFrame) {
     if (!m_mannequin) return false;
     if (!model) {
@@ -499,30 +499,30 @@ bool PlayerModule::hold(kke::ModelModule::ModelId model, float grip, float radiu
         m_mannequin->hold(0, glm::mat4(1.0f), radius);
         return true;
     }
-    auto* models = m_app->getModule<kke::ModelModule>();
-    const kke::ModelData* d = models ? models->model(model) : nullptr;
+    auto* models = m_app->getModule<khy::ModelModule>();
+    const khy::ModelData* d = models ? models->model(model) : nullptr;
     if (!d) return false;
     m_heldModel = model;
-    if (const kke::ModelModule::ModelId part = carriedModel(model); part != model) {
-        if (const kke::ModelData* pd = models->model(part)) {
+    if (const khy::ModelModule::ModelId part = carriedModel(model); part != model) {
+        if (const khy::ModelData* pd = models->model(part)) {
             model = part;
             d = pd;
         }
     }
     // The hand closes round the handle, and the head (a torch's fire) is the middle of its top
-    // tenth, both from the model's own vertices (task 133h, kke/ModelShape.h).
-    const kke::HeldShape shape = kke::modelHeldShape(*d, grip);
+    // tenth, both from the model's own vertices (task 133h, khy/ModelShape.h).
+    const khy::HeldShape shape = khy::modelHeldShape(*d, grip);
     m_heldTop = shape.top;
     m_heldHead = shape.head;
     if (shape.turned && model != m_loggedTurn) {
         m_loggedTurn = model;
-        kke::log::get("Player")->info("player.hold: model {} lies on its side in its file (long side {:.2f} m along {:.0f}, {:.0f}, {:.0f}); "
+        khy::log::get("Player")->info("player.hold: model {} lies on its side in its file (long side {:.2f} m along {:.0f}, {:.0f}, {:.0f}); "
                                       "held by its long side, the wide end up",
                                       model, shape.length, shape.up.x, shape.up.y, shape.up.z);
     }
     // The editor's grab point when the script gave no grip (task 202b), else the handle found from the
     // shape, the palm on a blade's flat side so the edge leads.
-    const glm::mat4 gripFrame = m_grabFrame ? *m_grabFrame : kke::bladeFacedGrip(*d, shape.grip);
+    const glm::mat4 gripFrame = m_grabFrame ? *m_grabFrame : khy::bladeFacedGrip(*d, shape.grip);
     m_grabFrame.reset();
     m_mannequin->hold(model, gripFrame, radius, 0.45f, from, low, fromFrame);
     return true;
@@ -554,30 +554,30 @@ void PlayerModule::playStarted() {
 
 // Clicking the view grabs the mouse (so it can turn the camera); Esc lets
 // it go.
-void PlayerModule::onInput(const kke::InputEvent& e) {
+void PlayerModule::onInput(const khy::InputEvent& e) {
     if (inputPlayer != 0) return; // the mouse is player 1's to grab and let go
-    if (e.type == kke::EventType::MouseDown && !m_app->window().mouseCaptured() && !m_app->toolsCaptureMouse() && !m_app->uiCapturesMouse() && e.button == kke::MouseButton::Left)
+    if (e.type == khy::EventType::MouseDown && !m_app->window().mouseCaptured() && !m_app->toolsCaptureMouse() && !m_app->uiCapturesMouse() && e.button == khy::MouseButton::Left)
         setCaptured(true);
-    if (e.type == kke::EventType::KeyDown && !e.repeat && e.key == kke::Key::Escape) setCaptured(false);
+    if (e.type == khy::EventType::KeyDown && !e.repeat && e.key == khy::Key::Escape) setCaptured(false);
 }
 
-void PlayerModule::update(const kke::UpdateContext& ctx) {
+void PlayerModule::update(const khy::UpdateContext& ctx) {
     if (!m_loco || m_parked) return; // not started yet (deferStart), or parked (task 181)
     const float dt = ctx.dt;
     // The editor moved a warp window or contact (task 46b): the next vault and mantle play it.
-    if (m_mannequin && kke::watch::animEditsGeneration() != m_warpEditsSeen) {
-        m_warpEditsSeen = kke::watch::animEditsGeneration();
+    if (m_mannequin && khy::watch::animEditsGeneration() != m_warpEditsSeen) {
+        m_warpEditsSeen = khy::watch::animEditsGeneration();
         m_loco->settings().mantles = m_mannequin->mantles();
         m_loco->settings().vaultWarp = m_mannequin->vaultWarp();
     }
     // Task 179: a second player reads its own InputModule player; none yet (the map comes with
     // LobbyModule::applyInput): it stands still.
-    static kke::InputMap idle;
-    kke::InputMap& in = inputPlayer < m_input->players() ? m_input->map(inputPlayer) : idle;
-    kke::RigidWorld& world = m_rigid->world();
+    static khy::InputMap idle;
+    khy::InputMap& in = inputPlayer < m_input->players() ? m_input->map(inputPlayer) : idle;
+    khy::RigidWorld& world = m_rigid->world();
 
     // Look: the mouse while it's captured, a stick or gyro any time. The
-    // same camera as the kke_demo showcase (ShowcaseModule::readActions):
+    // same camera as the khy_demo showcase (ShowcaseModule::readActions):
     // sensitivity, stick speed, and the wheel or pad zooming the arm.
     // Task 179: player 2 (co-op) holds the mouse only when the window has it captured.
     m_sinceLook += dt;
@@ -592,10 +592,10 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     if (glm::length(rate) > 0.15f) m_sinceLook = 0.0f;
     if (in.axis("camera.zoom") != 0.0f && m_captured)
         m_rig.settings.armLength = std::clamp(m_rig.settings.armLength - in.axis("camera.zoom") * 0.4f, 1.5f, 10.0f);
-    // The d-pad's "camera.closer" (kke/DemoControls.h; the showcase names its own "zoom.pad").
+    // The d-pad's "camera.closer" (khy/DemoControls.h; the showcase names its own "zoom.pad").
     if (const float z = in.action("camera.closer") ? in.axis("camera.closer") : 0.0f; z != 0.0f) m_rig.settings.armLength = std::clamp(m_rig.settings.armLength - z * 4.0f * dt, 1.5f, 10.0f);
     if (in.pressed("camera.toggle"))
-        m_rig.mode = m_rig.mode == kke::CameraRig::Mode::ThirdPerson ? kke::CameraRig::Mode::FirstPerson : kke::CameraRig::Mode::ThirdPerson;
+        m_rig.mode = m_rig.mode == khy::CameraRig::Mode::ThirdPerson ? khy::CameraRig::Mode::FirstPerson : khy::CameraRig::Mode::ThirdPerson;
     if (in.pressed("jump")) m_jumpQueued = true;
     // F1: the engine's developer panels (scripts and their console, stats).
     if (inputPlayer == 0 && in.pressed("panels")) m_app->setPanelsVisible(!m_app->panelsVisible());
@@ -604,7 +604,7 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     // (a jump, a vault over a fence, a climb onto a ledge) is Locomotion's
     // call, from what it sees in front of the character.
     const glm::vec2 move = in.axis2("move");
-    kke::Locomotion::Input li;
+    khy::Locomotion::Input li;
     li.move = m_rig.forward() * move.y + m_rig.right() * move.x;
     li.move.y = 0.0f;
     if (glm::length(li.move) > 1e-3f) li.move = glm::normalize(li.move) * std::min(1.0f, glm::length(move));
@@ -624,7 +624,7 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     }
     // Task 181: a friend's player on another PC goes where the network says, not where a stick points.
     if (drive) {
-        li = kke::Locomotion::Input{};
+        li = khy::Locomotion::Input{};
         drive(li, dt);
     }
     // Task 122: still while picking something up, careful steps on a wall top and between close walls.
@@ -639,8 +639,8 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     // Task 122i: up and down stairs at a stair's pace (a person slows down on them: one tread a
     // step at a walk, two at a run), so the stair gait's steps keep a person's cadence. The stick
     // still sets how much of it.
-    if (m_mannequin && m_mannequin->onStairs() && m_loco->state() == kke::Locomotion::State::Ground) {
-        const kke::Locomotion::Settings& ls = m_loco->settings();
+    if (m_mannequin && m_mannequin->onStairs() && m_loco->state() == khy::Locomotion::State::Ground) {
+        const khy::Locomotion::Settings& ls = m_loco->settings();
         const float base = li.fast ? ls.sprintSpeed : li.slow ? ls.walkSpeed : ls.runSpeed;
         const bool down = m_mannequin->stairsDown();
         const float pace = li.fast ? (down ? kStairSprintDown : kStairSprint) : li.slow ? (down ? kStairWalkDown : kStairWalk) : (down ? kStairRunDown : kStairRun);
@@ -657,7 +657,7 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     m_jumpQueued = false;
     // Crouch (C, pad B) lets go of a ledge; on the ground it crouches (a toggle). Task 122d: under
     // something low the body crouches or crawls by itself (updatePosture).
-    if (m_loco->state() == kke::Locomotion::State::Hang) li.crouch = in.pressed("crouch");
+    if (m_loco->state() == khy::Locomotion::State::Hang) li.crouch = in.pressed("crouch");
     else {
         // One press crouches, the next stands (Kees 2026-11-24). The engine's crouch binding is a
         // Toggle trigger, whose "pressed" fires only on every other press (when it turns on), so
@@ -668,11 +668,11 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
         }
         updatePosture(li, dt);
     }
-    if (m_rig.mode == kke::CameraRig::Mode::FirstPerson) m_loco->setFacing(m_rig.forward());
+    if (m_rig.mode == khy::CameraRig::Mode::FirstPerson) m_loco->setFacing(m_rig.forward());
     // On a vehicle (player.ride) the walk rests and the capsule goes with the seat.
     if (m_ride.riding()) {
-        auto* scripts = m_app->getModule<kke::ScriptModule>();
-        auto* models = m_app->getModule<kke::ModelModule>();
+        auto* scripts = m_app->getModule<khy::ScriptModule>();
+        auto* models = m_app->getModule<khy::ModelModule>();
         glm::vec3 seatFeet{0.0f};
         m_ride.drive(*scripts, in);
         if (!m_ride.update(*scripts, *models, seatFeet)) stopRiding(); // the vehicle is gone
@@ -694,7 +694,7 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
         return hit.hit ? hit.distance : maxDist;
     }, inputPlayer == 0 ? m_app->camera() : m_ownCamera);
     // The camera never moves on its own (Kees 2026-11-25 23:21): what is between it and you is cut away round you.
-    kke::showThroughWalls(m_app->lighting(), inputPlayer, m_rig);
+    khy::showThroughWalls(m_app->lighting(), inputPlayer, m_rig);
     // Drawn in first person too: you see your own body when you look down (the head folds away, firstPersonEyes).
     if (m_mannequin) m_mannequin->update(*m_loco, world, m_player, drawFeet, !m_ride.riding(), dt); // seated: the copy shows
     updateSkin();
@@ -706,12 +706,12 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     // Task 133k: what the script carries with the held item goes where the body put it this frame.
     if (m_onHeldRef && m_heldModel) {
         const std::optional<glm::vec3> top = heldTop(), head = heldHead();
-        auto* scripts = m_app->getModule<kke::ScriptModule>();
+        auto* scripts = m_app->getModule<khy::ScriptModule>();
         if (top && head && scripts) {
             const float raise = m_mannequin->heldRaise();
             scripts->vm().callRef(m_onHeldRef, m_onHeldSource, [&](lua_State* L) {
-                kke::ScriptVM::pushVec3(L, *top);
-                kke::ScriptVM::pushVec3(L, *head);
+                khy::ScriptVM::pushVec3(L, *top);
+                khy::ScriptVM::pushVec3(L, *head);
                 lua_pushnumber(L, static_cast<lua_Number>(raise));
                 return 3;
             });
@@ -721,8 +721,8 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
 
 void PlayerModule::stopRiding() {
     if (!m_ride.riding()) return;
-    auto* scripts = m_app->getModule<kke::ScriptModule>();
-    auto* models = m_app->getModule<kke::ModelModule>();
+    auto* scripts = m_app->getModule<khy::ScriptModule>();
+    auto* models = m_app->getModule<khy::ModelModule>();
     const glm::vec3 beside = m_ride.stop(*scripts, *models);
     m_rigid->world().setCharacterKinematic(m_player, false);
     m_loco->teleport(beside);
@@ -734,32 +734,32 @@ void PlayerModule::stopRiding() {
 // ducks before its head gets there) picks standing, a crouch (the crouch walk, a shorter capsule)
 // or a crawl on hands and knees (PlayerCrawl.h, a capsule about as tall as the crawling body). It
 // stands up again only where the taller capsule fits (RigidWorld::setCharacterHeight says).
-void PlayerModule::updatePosture(kke::Locomotion::Input& li, float dt) {
-    kke::RigidWorld& world = m_rigid->world();
+void PlayerModule::updatePosture(khy::Locomotion::Input& li, float dt) {
+    khy::RigidWorld& world = m_rigid->world();
     // Task G120 (Kees 2026-11-26): the room over the way in, from his four forward rays (head, torso,
-    // hips, knees) and up rays (kke/LowGap.h), picks standing, a duck (back and neck bent, the capsule
+    // hips, knees) and up rays (khy/LowGap.h), picks standing, a duck (back and neck bent, the capsule
     // cut to the room), a crouch (ducking further for a lower roof) or a crawl on hands and knees.
-    kke::LowGapSettings gap;
+    khy::LowGapSettings gap;
     const glm::vec3 feet = world.characterPosition(m_player);
     glm::vec3 ahead = glm::length(li.move) > 0.1f ? glm::normalize(glm::vec3(li.move.x, 0.0f, li.move.z)) : m_loco->facing();
     ahead.y = 0.0f;
     // Task 196b (the 196 PC run: the player ended on hands and knees in the spar): a ceiling is the
     // level's (static or kinematic), never a moving body over you, such as a sparring partner's
     // ragdoll leaning in, a thrown crate or a swinging lamp.
-    const auto level = [](kke::RigidWorld::BodyId, kke::RigidWorld::Motion m) { return m != kke::RigidWorld::Motion::Dynamic; };
-    const kke::LowGapProbe probe = kke::probeLowGap(world, feet, ahead, gap, level);
+    const auto level = [](khy::RigidWorld::BodyId, khy::RigidWorld::Motion m) { return m != khy::RigidWorld::Motion::Dynamic; };
+    const khy::LowGapProbe probe = khy::probeLowGap(world, feet, ahead, gap, level);
     const float ceiling = probe.room;
     m_ceiling = ceiling;
-    const bool onGround = m_loco->state() == kke::Locomotion::State::Ground;
-    const kke::LowGapPosture p = onGround ? kke::choosePosture(ceiling, gap, m_crouchToggle) : kke::LowGapPosture::Stand;
-    const int want = p == kke::LowGapPosture::Crawl ? 2 : p == kke::LowGapPosture::Crouch ? 1 : 0;
+    const bool onGround = m_loco->state() == khy::Locomotion::State::Ground;
+    const khy::LowGapPosture p = onGround ? khy::choosePosture(ceiling, gap, m_crouchToggle) : khy::LowGapPosture::Stand;
+    const int want = p == khy::LowGapPosture::Crawl ? 2 : p == khy::LowGapPosture::Crouch ? 1 : 0;
     // Lower at once; up only where the taller capsule fits.
-    const float height = kke::postureCapsule(p, ceiling, gap);
+    const float height = khy::postureCapsule(p, ceiling, gap);
     if (want != m_posture || std::abs(height - world.characterHeight(m_player)) > 0.01f) {
         const bool fits = world.setCharacterHeight(m_player, height);
-        static const bool postureLog = std::getenv("KKE_POSTURE_LOG") != nullptr;
+        static const bool postureLog = std::getenv("KHY_POSTURE_LOG") != nullptr;
         if (postureLog && want != m_posture)
-            kke::log::get("Player")->info("posture {} -> {} (ceiling {:.2f} m, capsule {:.2f} m, rays head {} torso {} hips {} knees {}, crouch toggle {}): {}", m_posture, want,
+            khy::log::get("Player")->info("posture {} -> {} (ceiling {:.2f} m, capsule {:.2f} m, rays head {} torso {} hips {} knees {}, crouch toggle {}): {}", m_posture, want,
                                           ceiling, height, probe.hit[0], probe.hit[1], probe.hit[2], probe.hit[3], m_crouchToggle, fits ? "done" : "no room");
         if (fits) m_posture = want;
     }
@@ -786,14 +786,14 @@ void PlayerModule::updatePosture(kke::Locomotion::Input& li, float dt) {
     }
 }
 
-void PlayerModule::render(const kke::RenderContext& ctx) {
-    if (!m_loco || !m_body || m_parked || m_rig.mode == kke::CameraRig::Mode::FirstPerson) return;
+void PlayerModule::render(const khy::RenderContext& ctx) {
+    if (!m_loco || !m_body || m_parked || m_rig.mode == khy::CameraRig::Mode::FirstPerson) return;
     const glm::vec3 feet = m_rigid->world().characterDrawPosition(m_player, m_app->fixedAlpha());
     const glm::mat4 t = glm::rotate(glm::translate(glm::mat4(1.0f), feet), glm::radians(-m_loco->facingYaw()), glm::vec3(0, 1, 0));
     m_body->draw(ctx, t, 0.0f, 0.6f);
 }
 
-void PlayerModule::renderShadow(const kke::ShadowRenderContext& ctx) {
+void PlayerModule::renderShadow(const khy::ShadowRenderContext& ctx) {
     if (!m_loco || !m_body || m_parked) return;
     const glm::vec3 feet = m_rigid->world().characterDrawPosition(m_player, m_app->fixedAlpha());
     m_body->drawShadow(ctx, glm::rotate(glm::translate(glm::mat4(1.0f), feet), glm::radians(-m_loco->facingYaw()), glm::vec3(0, 1, 0)));
@@ -801,27 +801,27 @@ void PlayerModule::renderShadow(const kke::ShadowRenderContext& ctx) {
 
 // Full-body first person (Kees 2026-11-24): the camera at the eyes of the body you see, the
 // head folded into the neck so it doesn't fill the view, the eye height steadied against the
-// step bob (kke/FirstPersonBody.h). The drawn copy is the skin when there is one, else the mannequin.
+// step bob (khy/FirstPersonBody.h). The drawn copy is the skin when there is one, else the mannequin.
 void PlayerModule::firstPersonEyes(const glm::vec3& drawFeet, float dt) {
     m_rig.eyePoint.reset();
-    auto* models = m_app ? m_app->getModule<kke::ModelModule>() : nullptr;
+    auto* models = m_app ? m_app->getModule<khy::ModelModule>() : nullptr;
     if (!models || !m_mannequin || !m_mannequin->loaded()) return;
     const bool skinned = m_skin && m_skin->instance && m_skin->rig;
-    const kke::ModelModule::InstanceId drawn = skinned ? m_skin->instance : m_mannequin->instance();
+    const khy::ModelModule::InstanceId drawn = skinned ? m_skin->instance : m_mannequin->instance();
     if (!drawn) return;
     if (drawn != m_fpOn) {
         if (m_fpOn) models->setPoseModifier(m_fpOn, nullptr);
         m_fpOn = drawn;
-        const kke::ModelData& drawnRig = skinned ? *m_skin->rig : m_mannequin->rig();
+        const khy::ModelData& drawnRig = skinned ? *m_skin->rig : m_mannequin->rig();
         const bool found = m_fp.attach(drawnRig);
-        kke::log::get("Player")->info("first person: eyes at bone '{}' of the {}", found ? drawnRig.bones[size_t(m_fp.headBone())].name : std::string("(no head bone)"),
+        khy::log::get("Player")->info("first person: eyes at bone '{}' of the {}", found ? drawnRig.bones[size_t(m_fp.headBone())].name : std::string("(no head bone)"),
                                       skinned ? "skin" : "mannequin");
         if (found)
             models->setPoseModifier(drawn, [this](std::vector<glm::mat4>& bones, float) {
-                m_fp.modify(bones, m_rig.mode == kke::CameraRig::Mode::FirstPerson);
+                m_fp.modify(bones, m_rig.mode == khy::CameraRig::Mode::FirstPerson);
             });
     }
-    if (m_rig.mode != kke::CameraRig::Mode::FirstPerson || !m_fp.attached()) {
+    if (m_rig.mode != khy::CameraRig::Mode::FirstPerson || !m_fp.attached()) {
         m_fp.reset();
         return;
     }
@@ -830,8 +830,8 @@ void PlayerModule::firstPersonEyes(const glm::vec3& drawFeet, float dt) {
 
 // ---------------------------------------------------------------- task 122: skin and gestures
 
-bool PlayerModule::skin(kke::ModelModule::ModelId model) {
-    auto* models = m_app ? m_app->getModule<kke::ModelModule>() : nullptr;
+bool PlayerModule::skin(khy::ModelModule::ModelId model) {
+    auto* models = m_app ? m_app->getModule<khy::ModelModule>() : nullptr;
     if (!models || !m_mannequin || !m_mannequin->loaded()) return false;
     if (m_skin && m_skin->instance) {
         if (m_fpOn == m_skin->instance) m_fpOn = 0; // firstPersonEyes moves to the new drawn copy
@@ -839,23 +839,23 @@ bool PlayerModule::skin(kke::ModelModule::ModelId model) {
     }
     m_skin.reset();
     if (!model) return true;
-    const kke::ModelData* d = models->model(model);
+    const khy::ModelData* d = models->model(model);
     if (!d || d->bones.empty()) return false;
     auto s = std::make_unique<Skin>();
     s->model = model;
-    s->retarget = kke::PoseRetarget(m_mannequin->rig(), *d, kke::matchBones(m_mannequin->rig(), *d), true);
+    s->retarget = khy::PoseRetarget(m_mannequin->rig(), *d, khy::matchBones(m_mannequin->rig(), *d), true);
     // A person needs at least the hips, the spine, the arms and the legs to follow.
     if (!s->retarget.valid() || s->retarget.match().matched < 15) {
-        kke::log::get("Player")->warn("player.skin: only {} bones match the mannequin's; keeping the mannequin",
+        khy::log::get("Player")->warn("player.skin: only {} bones match the mannequin's; keeping the mannequin",
                                       s->retarget.valid() ? s->retarget.match().matched : 0);
         return false;
     }
     s->rig = d;
-    s->pins = kke::RetargetPins(m_mannequin->rig(), *d, s->retarget.placement());
-    // KKE_SKIN_PINS=0: the plain retarget (to compare).
-    if (const char* e = std::getenv("KKE_SKIN_PINS"); e && e[0] == '0') s->pins = kke::RetargetPins{};
+    s->pins = khy::RetargetPins(m_mannequin->rig(), *d, s->retarget.placement());
+    // KHY_SKIN_PINS=0: the plain retarget (to compare).
+    if (const char* e = std::getenv("KHY_SKIN_PINS"); e && e[0] == '0') s->pins = khy::RetargetPins{};
     s->instance = models->spawn(model, models->transform(m_mannequin->instance()));
-    kke::log::get("Player")->info("player.skin: {} of the mannequin's bones drive the character", s->retarget.match().matched);
+    khy::log::get("Player")->info("player.skin: {} of the mannequin's bones drive the character", s->retarget.match().matched);
     m_skin = std::move(s);
     updateSkin();
     return true;
@@ -864,8 +864,8 @@ bool PlayerModule::skin(kke::ModelModule::ModelId model) {
 // Footsteps from the mannequin's feet: the ground's material picks the sound (footstep.dirt on sand).
 void PlayerModule::playSteps(float dt) {
     if (!m_mannequin || !m_mannequin->loaded()) return;
-    auto* audio = m_app->getModule<kke::AudioModule>();
-    auto* models = m_app->getModule<kke::ModelModule>();
+    auto* audio = m_app->getModule<khy::AudioModule>();
+    auto* models = m_app->getModule<khy::ModelModule>();
     if (!audio || !models) return;
     if (!m_steps) {
         m_steps = std::make_unique<Steps>();
@@ -873,22 +873,22 @@ void PlayerModule::playSteps(float dt) {
     }
     if (!m_steps->bound) return;
     const std::vector<glm::mat4>* locals = models->boneLocals(m_mannequin->instance());
-    const kke::ModelData& rig = m_mannequin->rig();
+    const khy::ModelData& rig = m_mannequin->rig();
     if (!locals || locals->size() != rig.bones.size()) return;
     m_stepBones.resize(locals->size());
     for (size_t b = 0; b < locals->size(); ++b) { // parents come first in the bone list
         const int parent = rig.bones[b].parent;
         m_stepBones[b] = parent >= 0 ? m_stepBones[static_cast<size_t>(parent)] * (*locals)[b] : (*locals)[b];
     }
-    const bool grounded = m_loco->state() == kke::Locomotion::State::Ground;
+    const bool grounded = m_loco->state() == khy::Locomotion::State::Ground;
     m_steps->feet.update(m_stepBones, models->transform(m_mannequin->instance()), m_rigid->world(), audio, m_loco->groundSpeed(), grounded, dt);
 }
 
 // After the mannequin is posed: the skin takes its pose and its place, the mannequin hides.
 void PlayerModule::updateSkin() {
     if (!m_skin || !m_skin->instance || !m_mannequin) return;
-    auto* models = m_app->getModule<kke::ModelModule>();
-    const kke::ModelModule::InstanceId body = m_mannequin->instance();
+    auto* models = m_app->getModule<khy::ModelModule>();
+    const khy::ModelModule::InstanceId body = m_mannequin->instance();
     std::vector<glm::mat4>* from = models->boneLocals(body);
     std::vector<glm::mat4>* to = models->boneLocals(m_skin->instance);
     if (!from || !to) return;
@@ -905,9 +905,9 @@ void PlayerModule::updateSkin() {
 
 // player.reach, player.pickUp, player.look, player.gestures, player.gesture, player.skin.
 void PlayerModule::registerGesturesLua() {
-    auto* scripts = m_app->getModule<kke::ScriptModule>();
+    auto* scripts = m_app->getModule<khy::ScriptModule>();
     if (!scripts) return;
-    kke::ScriptVM& vm = scripts->vm();
+    khy::ScriptVM& vm = scripts->vm();
     auto noBody = [](lua_State* L) {
         lua_pushboolean(L, 0);
         lua_pushstring(L, "the player has no animated body (assets/animations missing)");
@@ -922,11 +922,11 @@ void PlayerModule::registerGesturesLua() {
             lua_pushnil(L);
             return 1;
         }
-        kke::ScriptVM::pushVec3(L, *at);
+        khy::ScriptVM::pushVec3(L, *at);
         return 1;
     });
     // player.seeThrough([on [, share [, layers [, outside]]]]) -> on, share, layers, outside: the camera's see-through
-    // (kke::CameraRig::Settings::seeThrough, off unless the game turns it on): what is on `layers` (physics.layer("Walls"),
+    // (khy::CameraRig::Settings::seeThrough, off unless the game turns it on): what is on `layers` (physics.layer("Walls"),
     // a mask) between the camera and you is hidden in a circle round you, `share` of the screen (0..1, 0.8 to start
     // with); outside it the rest of the wall in the way is `outside` see-through (0..1, 0.5). Nothing else is, and
     // characters and what they hold never are.
@@ -942,16 +942,16 @@ void PlayerModule::registerGesturesLua() {
         return 4;
     });
     // player.view([name [, pitch]]) -> "first" | "third": the camera as the V key leaves it.
-    // "first" is the full-body first person (kke/FirstPersonBody.h): look down and you see
+    // "first" is the full-body first person (khy/FirstPersonBody.h): look down and you see
     // your body. `pitch` (degrees, minus = down) turns the view up or down too.
     vm.registerFunction("player", "view", [this](lua_State* L) {
         if (lua_isstring(L, 1)) {
             const std::string v = lua_tostring(L, 1);
             if (v != "first" && v != "third") return luaL_error(L, "player.view: \"first\" or \"third\", not '%s'", v.c_str());
-            m_rig.mode = v == "first" ? kke::CameraRig::Mode::FirstPerson : kke::CameraRig::Mode::ThirdPerson;
+            m_rig.mode = v == "first" ? khy::CameraRig::Mode::FirstPerson : khy::CameraRig::Mode::ThirdPerson;
         }
         if (lua_isnumber(L, 2)) m_rig.pitch = std::clamp(float(lua_tonumber(L, 2)), m_rig.settings.pitchMin, m_rig.settings.pitchMax);
-        lua_pushstring(L, m_rig.mode == kke::CameraRig::Mode::FirstPerson ? "first" : "third");
+        lua_pushstring(L, m_rig.mode == khy::CameraRig::Mode::FirstPerson ? "first" : "third");
         return 1;
     });
     // player.looking() -> seconds since the player last turned the camera (mouse or stick; huge before the first turn).
@@ -962,7 +962,7 @@ void PlayerModule::registerGesturesLua() {
     // player.reach(pos [, {hand = "left"|"right", hold = 0.6}]) -> true: a hand goes out to pos and back.
     vm.registerFunction("player", "reach", [this, noBody](lua_State* L) {
         if (!m_mannequin || !m_mannequin->loaded()) return noBody(L);
-        const glm::vec3 at = kke::ScriptVM::toVec3(L, 1, glm::vec3(NAN));
+        const glm::vec3 at = khy::ScriptVM::toVec3(L, 1, glm::vec3(NAN));
         if (!std::isfinite(at.x) || !std::isfinite(at.y) || !std::isfinite(at.z)) return luaL_error(L, "player.reach: pos must be a Vec");
         int hand = -1;
         float holdFor = 0.6f;
@@ -970,7 +970,7 @@ void PlayerModule::registerGesturesLua() {
             lua_getfield(L, 2, "hand");
             if (const char* h = lua_tostring(L, -1)) hand = std::string(h) == "left" ? 0 : (std::string(h) == "right" ? 1 : -1);
             lua_pop(L, 1);
-            holdFor = kke::ScriptVM::fieldNumber(L, 2, "hold", holdFor);
+            holdFor = khy::ScriptVM::fieldNumber(L, 2, "hold", holdFor);
         }
         lua_pushboolean(L, m_mannequin->gestures().reach(at, hand, std::isfinite(holdFor) ? holdFor : 0.6f));
         return 1;
@@ -979,32 +979,32 @@ void PlayerModule::registerGesturesLua() {
     // hand takes it (the instance goes from the world; with model he carries it, player.hold), stands up.
     vm.registerFunction("player", "pickUp", [this, noBody](lua_State* L) {
         if (!m_mannequin || !m_mannequin->loaded()) return noBody(L);
-        const glm::vec3 at = kke::ScriptVM::toVec3(L, 1, glm::vec3(NAN));
+        const glm::vec3 at = khy::ScriptVM::toVec3(L, 1, glm::vec3(NAN));
         if (!std::isfinite(at.x) || !std::isfinite(at.y) || !std::isfinite(at.z)) return luaL_error(L, "player.pickUp: pos must be a Vec");
-        kke::ModelModule::InstanceId instance = 0;
-        kke::ModelModule::ModelId model = 0;
+        khy::ModelModule::InstanceId instance = 0;
+        khy::ModelModule::ModelId model = 0;
         float grip = 0.25f, radius = 0.02f;
         bool low = false;
         std::optional<glm::mat4> grabFrame;
         if (lua_istable(L, 2)) {
-            low = kke::ScriptVM::fieldBool(L, 2, "low", false);
-            m_mannequin->setHeldWeight(kke::ScriptVM::fieldNumber(L, 2, "kg", 1.5f)); // bug 218-34
-            instance = static_cast<kke::ModelModule::InstanceId>(kke::ScriptVM::fieldNumber(L, 2, "instance", 0.0f));
-            model = static_cast<kke::ModelModule::ModelId>(kke::ScriptVM::fieldNumber(L, 2, "model", 0.0f));
+            low = khy::ScriptVM::fieldBool(L, 2, "low", false);
+            m_mannequin->setHeldWeight(khy::ScriptVM::fieldNumber(L, 2, "kg", 1.5f)); // bug 218-34
+            instance = static_cast<khy::ModelModule::InstanceId>(khy::ScriptVM::fieldNumber(L, 2, "instance", 0.0f));
+            model = static_cast<khy::ModelModule::ModelId>(khy::ScriptVM::fieldNumber(L, 2, "model", 0.0f));
             lua_getfield(L, 2, "grip");
             const bool gripGiven = !lua_isnil(L, -1);
             lua_pop(L, 1);
             if (!gripGiven && model) gripFromInteractions(m_app, model, grip, radius, &grabFrame); // the editor's grab point (task 158-6)
-            grip = kke::ScriptVM::fieldNumber(L, 2, "grip", grip);
-            radius = kke::ScriptVM::fieldNumber(L, 2, "radius", radius);
+            grip = khy::ScriptVM::fieldNumber(L, 2, "grip", grip);
+            radius = khy::ScriptVM::fieldNumber(L, 2, "radius", radius);
         }
         // Task 122b: with the instance and its model known, the hand goes to
         // the grip (the handle: `grip` of its height), turned to hold it, and
         // stays out of the rest of it (its bounds below the handle).
-        auto* models = m_app->getModule<kke::ModelModule>();
+        auto* models = m_app->getModule<khy::ModelModule>();
         // The grip on the carried part (a wall torch without its bracket, task 133k): the same
         // handle the hand holds once it has it.
-        const kke::ModelData* d = models && model ? models->model(carriedModel(model)) : nullptr;
+        const khy::ModelData* d = models && model ? models->model(carriedModel(model)) : nullptr;
         std::optional<Gestures::Grab> grab;
         if (d && instance) {
             const glm::mat4 itemWorld = models->transform(instance);
@@ -1031,7 +1031,7 @@ void PlayerModule::registerGesturesLua() {
             }
         }
         auto onGrab = [this, instance, model, grip, radius, low, grabFrame](const glm::vec3& hand) {
-            auto* mm = m_app->getModule<kke::ModelModule>();
+            auto* mm = m_app->getModule<khy::ModelModule>();
             std::optional<glm::mat4> frame;
             if (mm && instance) {
                 frame = mm->transform(instance); // where it stood: it turns from there in the hand
@@ -1075,9 +1075,9 @@ void PlayerModule::registerGesturesLua() {
                     lua_pop(L, 1);
                 }
             lua_pop(L, 1);
-            rate = kke::ScriptVM::fieldNumber(L, 2, "rate", rate);
-            mirror = kke::ScriptVM::fieldBool(L, 2, "mirror", false);
-            hitAt = kke::ScriptVM::fieldNumber(L, 2, "hitAt", 0.0f);
+            rate = khy::ScriptVM::fieldNumber(L, 2, "rate", rate);
+            mirror = khy::ScriptVM::fieldBool(L, 2, "mirror", false);
+            hitAt = khy::ScriptVM::fieldNumber(L, 2, "hitAt", 0.0f);
         }
         if (!std::isfinite(rate) || rate <= 0.0f) return luaL_error(L, "player.strike: rate must be above 0");
         if (!std::isfinite(hitAt) || hitAt < 0.0f) return luaL_error(L, "player.strike: hitAt must be 0 or more seconds");
@@ -1100,7 +1100,7 @@ void PlayerModule::registerGesturesLua() {
     vm.registerFunction("player", "look", [this](lua_State* L) {
         if (!m_mannequin) return 0;
         if (lua_isnoneornil(L, 1)) m_mannequin->gestures().look(std::nullopt);
-        else m_mannequin->gestures().look(kke::ScriptVM::toVec3(L, 1, glm::vec3(0.0f)));
+        else m_mannequin->gestures().look(khy::ScriptVM::toVec3(L, 1, glm::vec3(0.0f)));
         return 0;
     });
     // player.gestures{reach = true, squeeze = true, balance = true, slope = true, wallTouch = true, look = true,
@@ -1114,7 +1114,7 @@ void PlayerModule::registerGesturesLua() {
             lua_pop(L, 1);
         };
         auto number = [L](const char* name, float& v, float lo, float hi) {
-            const float n = kke::ScriptVM::fieldNumber(L, 1, name, v);
+            const float n = khy::ScriptVM::fieldNumber(L, 1, name, v);
             if (std::isfinite(n)) v = std::clamp(n, lo, hi);
         };
         flag("reach", g.reach);
@@ -1166,7 +1166,7 @@ void PlayerModule::registerGesturesLua() {
     });
     // player.skin(model): that character (models.load("SK_Character_...")) instead of the mannequin; nil goes back.
     vm.registerFunction("player", "skin", [this](lua_State* L) {
-        const auto model = lua_isnoneornil(L, 1) ? kke::ModelModule::ModelId(0) : static_cast<kke::ModelModule::ModelId>(luaL_checkinteger(L, 1));
+        const auto model = lua_isnoneornil(L, 1) ? khy::ModelModule::ModelId(0) : static_cast<khy::ModelModule::ModelId>(luaL_checkinteger(L, 1));
         lua_pushboolean(L, skin(model));
         return 1;
     });

@@ -1,14 +1,14 @@
-#include "kke/Pipeline.h"
-#include "kke/rhi/CommandList.h"
-#include "kke/rhi/Device.h"
-#include "kke/Mesh.h"
+#include "khy/Pipeline.h"
+#include "khy/rhi/CommandList.h"
+#include "khy/rhi/Device.h"
+#include "khy/Mesh.h"
 #include "ShaderFile.h"
 
 #include <array>
 #include <stdexcept>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 Pipeline::Pipeline(rhi::Device& device, rhi::RenderPassRef pass, const std::string& vertPath, const std::string& fragPath, const PipelineConfig& config) {
     auto vert = device.createShaderModule(loadSpirv(vertPath));
@@ -70,4 +70,4 @@ Pipeline::~Pipeline() = default;
 
 void Pipeline::bind(rhi::CommandList& list) const { list.bindPipeline(*this); }
 
-} // namespace kke
+} // namespace khy

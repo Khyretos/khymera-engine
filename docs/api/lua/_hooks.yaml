@@ -396,7 +396,7 @@
 - name: MusicBeat
   side: client
   tip: The music reached a beat; e has segment, beat (0-based in the bar) and bar.
-  doc: Every beat of the playing segment (music.*, kke/MusicDirector.h). Pulse lights or the HUD to it.
+  doc: Every beat of the playing segment (music.*, khy/MusicDirector.h). Pulse lights or the HUD to it.
   fields:
     - {name: segment, type: string, doc: "The segment playing"}
     - {name: beat, type: integer, doc: "0-based beat in the bar"}
@@ -430,7 +430,7 @@
 - name: CellLoaded
   side: client
   tip: A streamed world cell finished loading; e.name names it.
-  doc: A cell of the streamed world (world.*, kke/WorldStreamer.h) is in. Spawn its people and scripts here.
+  doc: A cell of the streamed world (world.*, khy/WorldStreamer.h) is in. Spawn its people and scripts here.
   fields:
     - {name: name, type: string, doc: "The cell"}
 - name: CellUnloaded

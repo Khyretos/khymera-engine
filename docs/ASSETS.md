@@ -6,7 +6,7 @@ and how it finds your packs whatever you called their folders.
 Short version: put 3D packs (models, characters, animations) in
 `assets/synty/`, put 2D packs (menu and HUD sprites, icons) in
 `assets/sprites/`, keep the folder names you downloaded them with, and
-run `kke_assets` to see what the engine found and what each game still
+run `khy_assets` to see what the engine found and what each game still
 needs.
 
 ## The folders
@@ -16,13 +16,13 @@ download:
 
 | Folder | What goes in it | In git? | Who reads it |
 |---|---|---|---|
-| `assets/synty/` | Your 3D art packs: models (`.fbx .obj .gltf .glb`), their textures, Synty Sidekick parts (`.sk`), animation packs. Any vendor, not only Synty | **No**, ignored: packs are licensed to you | Every demo with art (`kke::AssetCatalog`) |
-| `assets/unity-store/` | Unity Asset Store packs you bought, unpacked without Unity (`<pack>/Assets/...`, each file's `.meta` beside it). See "Unity Asset Store packs" below | **No**, ignored: packs are licensed to you | Point `KKE_ASSETS_DIR` or a game at a pack folder; `kke_model_info` |
-| `assets/sprites/` | Your 2D packs: menu and HUD sprites, icons, cursors (`.png .tga .jpg .bmp`) | **No**, ignored, except its README | Menus and HUDs (`<img src="sprite:NAME"/>`, `kke::SpriteCatalog`) |
+| `assets/synty/` | Your 3D art packs: models (`.fbx .obj .gltf .glb`), their textures, Synty Sidekick parts (`.sk`), animation packs. Any vendor, not only Synty | **No**, ignored: packs are licensed to you | Every demo with art (`khy::AssetCatalog`) |
+| `assets/unity-store/` | Unity Asset Store packs you bought, unpacked without Unity (`<pack>/Assets/...`, each file's `.meta` beside it). See "Unity Asset Store packs" below | **No**, ignored: packs are licensed to you | Point `KHY_ASSETS_DIR` or a game at a pack folder; `khy_model_info` |
+| `assets/sprites/` | Your 2D packs: menu and HUD sprites, icons, cursors (`.png .tga .jpg .bmp`) | **No**, ignored, except its README | Menus and HUDs (`<img src="sprite:NAME"/>`, `khy::SpriteCatalog`) |
 | `assets/animations/` | `UAL1_Standard.fbx`, the mannequin and its clips (Quaternius, CC0). `UAL2.fbx` may sit next to it | Only `UAL1_Standard.fbx` and `starter/` (five CC0 clips of volume 2, used when `UAL2.fbx` is not there) | Every demo with people in it |
 | `assets/prompts/xelu/` | Controller and keyboard button glyphs (Xelu, CC0) | Yes | Button prompts (docs/INPUT.md) |
 | `assets/fonts/` | Noto Sans and Noto Color Emoji (OFL) | Yes | All text |
-| `assets/sounds/` | Your sound packs: the files `tools/sounds/map_sounds.py` picked from them, and `sound_events.yaml`, which event plays which file. See docs/AUDIO.md "Sound library" | **No**, ignored: packs are licensed to you | Every impact, step, menu sound, shot and ambience (`kke::SoundLibrary`) |
+| `assets/sounds/` | Your sound packs: the files `tools/sounds/map_sounds.py` picked from them, and `sound_events.yaml`, which event plays which file. See docs/AUDIO.md "Sound library" | **No**, ignored: packs are licensed to you | Every impact, step, menu sound, shot and ambience (`khy::SoundLibrary`) |
 | `assets/ambience/` | Looping background sounds (`.flac`, `.wav`, `.mp3`), named after what they are (`wind_soft.flac`) | Yes (CC0 only) | Moods (docs/MOODS.md) |
 | `assets/moods/` | Mood files: sky, sun, fog, look (`<name>.yaml`) | Yes | Every demo (docs/MOODS.md) |
 | `assets/branding/` | The Khymera Engine and Kreative Kompas logos, the app icon and banner | Yes | Window icon, intro, README |
@@ -30,14 +30,14 @@ download:
 | `bin/runtime/assets/skies/` | HDR sky pictures (Poly Haven, CC0), downloaded when you configure the build, straight into the build folder | No | Moods |
 
 Music and sound-effect packs have no folder yet: the engine doesn't load
-audio packs on its own. `kke_assets` says so when it finds one.
+audio packs on its own. `khy_assets` says so when it finds one.
 
 ### Free assets only
 
 `cmake --workflow --preset cc0` builds with the free CC0 assets only: none of the licensed folders above
 (`assets/synty`, `assets/unity-store`, `assets/sprites`, `assets/sounds`, `assets/animations/mixamo`,
-`assets/animations/synty`) is looked for, and `KKE_ASSETS_DIR` and the other settings are ignored. Setting
-`KKE_ASSETS_CC0=1` in the environment does the same for any build (for a test or a check). Details:
+`assets/animations/synty`) is looked for, and `KHY_ASSETS_DIR` and the other settings are ignored. Setting
+`KHY_ASSETS_CC0=1` in the environment does the same for any build (for a test or a check). Details:
 [BUILDING.md, "Two ways to build"](BUILDING.md#two-ways-to-build-free-cc0-assets-only-or-your-own).
 
 ### Somewhere else on your disk
@@ -46,19 +46,19 @@ You don't have to copy packs into the repository. Point the engine at the
 folder that holds them:
 
 ```bash
-KKE_ASSETS_DIR=~/Synty ./games/racing            # 3D packs (KKE_SYNTY_DIR also works)
-KKE_SPRITES_DIR=~/SyntyUI ./demos/rmlui_demo     # 2D packs
-KKE_ANIMATIONS_DIR=~/anims ./games/duel          # UAL1_Standard.fbx and UAL2.fbx
+KHY_ASSETS_DIR=~/Synty ./games/racing            # 3D packs (KHY_SYNTY_DIR also works)
+KHY_SPRITES_DIR=~/SyntyUI ./demos/rmlui_demo     # 2D packs
+KHY_ANIMATIONS_DIR=~/anims ./games/duel          # UAL1_Standard.fbx and UAL2.fbx
 ```
 
 If the build folders are on another disk than the repository, the program cannot find `assets/` by walking up from itself. Give it the
 folder that holds `assets/` (the repository, or `assets/` itself) once, for every asset kind:
 
 ```bash
-KKE_ASSET_ROOT=/data/kk-engine ./kke editor     # finds /data/kk-engine/assets/synty, .../samples, .../scenes ...
+KHY_ASSET_ROOT=/data/kk-engine ./khy editor     # finds /data/kk-engine/assets/synty, .../samples, .../scenes ...
 ```
 
-A root that is not a folder is said so in the log (`KKE_ASSET_ROOT is '...', which is not a folder`) and shows in the list of places a
+A root that is not a folder is said so in the log (`KHY_ASSET_ROOT is '...', which is not a folder`) and shows in the list of places a
 demo reports it looked. The per-kind variables above still come first.
 
 Without these the games look for `assets/synty` (and `assets/sprites`,
@@ -71,12 +71,12 @@ unpacked into `kk-engine/play/`. When nothing is found
 they say where they looked.
 
 Files only some of those folders have are looked for one by one, in every
-folder on the way up (`kke::findAssetFile`): the nearest
+folder on the way up (`khy::findAssetFile`): the nearest
 `assets/animations` is often the game's own `runtime/` copy with only
 `UAL1_Standard.fbx` in it, and `UAL2.fbx`, `UAL2_RM.fbx` and `mixamo/` are
 then still found in `kk-engine/assets/animations` above it, from
 `kk-engine/play/` and from `kk-engine/build-release/bin/` alike, with no
-environment variable. A folder set with `KKE_ANIMATIONS_DIR` is tried
+environment variable. A folder set with `KHY_ANIMATIONS_DIR` is tried
 first; what it lacks is still found further up.
 
 ## Folder names don't matter
@@ -92,7 +92,7 @@ assets/synty/Street Racer stuff/                   your own name: found by its f
 assets/synty/Synty/POLYGON_Street_Racer_v3/        packs inside a folder of their own
 ```
 
-How it works (`kke/KnownPacks.h`):
+How it works (`khy/KnownPacks.h`):
 
 1. **By name.** The engine drops the download's suffix (`_SourceFiles`,
    `_Source_Files`, `_Source_Sprites`, `[Source]`, `[Pro]`, `_Unity_2022…`,
@@ -201,9 +201,9 @@ own formats is turned into ours by
 
 which writes, next to each source:
 
-- `<model>.fbx.kke-clips.json`: the model's **clip list** (below), from
+- `<model>.fbx.khy-clips.json`: the model's **clip list** (below), from
   the clip settings in the FBX's `.meta`.
-- `<name>.controller.kke-graph.json`: an Animator Controller as plain
+- `<name>.controller.khy-graph.json`: an Animator Controller as plain
   data: parameters, layers (mask, additive), states with their clip or
   blend tree, transitions (conditions, fade, exit time), any-state and
   sub-machines. A starting point for a game's state machine
@@ -215,24 +215,24 @@ A script loads a model from an unpacked pack by name, like a Synty asset
 is the first file named `PT_Longsword` (or `PT_Longsword_01`..., or with a variant letter:
 `PT_Longsword_01_a`, task 202; the first variant wins, `PT_Sword_01_b` asks for one) in any
 folder of the pack whose folder name holds "Low Poly Medieval Weapons",
-with the textures its `kke-materials.json` gives and the import scale its
+with the textures its `khy-materials.json` gives and the import scale its
 `.meta` asks for. The engine looks in `assets/unity-store` up from the
-runtime folder, or `KKE_UNITY_STORE_DIR`.
+runtime folder, or `KHY_UNITY_STORE_DIR`.
 
 Two more tools turn the rest into our formats, one file per pack:
 
     python3 tools/unity_store/unity_materials.py assets/unity-store
     python3 tools/unity_store/unity_particles.py assets/unity-store   # needs PyYAML
 
-- `<pack>/kke-materials.json`: the albedo texture each of the pack's
+- `<pack>/khy-materials.json`: the albedo texture each of the pack's
   materials (`.mat`) shows, by material name, and per model the FBX
   material names Unity remaps to them. A store FBX often remembers a
   texture path from the artist's machine, or none; Unity shows what the
   `.mat` says. `ModelLoadOptions::textureOverride` (asked for every
   material by name; a non-empty path wins over the file's) is how a game
   uses it: demos/unity_import_demo does.
-- `<pack>/kke-effects.json` and `kke-effects-report.json`: every particle
-  system in the pack's text prefabs rebuilt as `kke::ParticleLibrary`
+- `<pack>/khy-effects.json` and `khy-effects-report.json`: every particle
+  system in the pack's text prefabs rebuilt as `khy::ParticleLibrary`
   effects (docs/PARTICLE_EFFECTS.md), and for each one what every Unity
   system became and what was left out. Our particles draw kinds (smoke,
   spark, glow, flake, ring), not textures, so the look is close, not the
@@ -247,14 +247,14 @@ mannequin, every model, the animal packs roaming, and the effects.
 An FBX with bones and clips but no mesh (a clip pack such as
 `HumanM@Walk01_Forward.fbx`, or the CMU mocap library's ASCII FBX 6.1
 files) loads with `ModelLoadOptions::allowNoMeshes = true`; without it
-`loadModel` refuses a file with nothing to draw. `kke_model_info` always
+`loadModel` refuses a file with nothing to draw. `khy_model_info` always
 allows it, so it shows the bones and clips of any file.
 
 ### Clip lists
 
 Many store packs keep one long take per file and let Unity cut it into
 clips by frame range (an animal's idle, walk, run and death in one
-timeline), or rename "Take 001" to "Walk". `<file>.kke-clips.json` beside
+timeline), or rename "Take 001" to "Walk". `<file>.khy-clips.json` beside
 the model does the same in the engine:
 
 ```json
@@ -288,8 +288,8 @@ model's own folders (its project or `assets/` folder, else the folder above
 its own, and the load's search folders): never to the artist's PC or another
 copy of the game. glTF files and OBJ files are not cached (glTF already loads about
 as fast; an OBJ's `.mtl` is another file). Cooked art
-([COOKED_ART.md](COOKED_ART.md)) is never cached. `KKE_MODEL_CACHE=0`
-turns it off, `KKE_MODEL_CACHE=<dir>` moves it, and deleting the folder
+([COOKED_ART.md](COOKED_ART.md)) is never cached. `KHY_MODEL_CACHE=0`
+turns it off, `KHY_MODEL_CACHE=<dir>` moves it, and deleting the folder
 is always safe. The same folder keeps each mesh's levels of detail
 (`.kkl`, index lists only), so the simplify that ModelModule runs the
 first time a model is small on screen happens once per machine, not
@@ -300,17 +300,17 @@ once per start.
 Compiled GPU pipelines are kept in `<user cache>/kk-engine/pipelines`, one
 file per GPU and driver version (docs/OPTIMIZATION.md #57), so later starts
 and effects first seen mid-game skip compiling. A file from another GPU or
-driver, or a damaged one, is ignored and rewritten. `KKE_PIPELINE_CACHE=0`
-turns it off, `KKE_PIPELINE_CACHE=<dir>` moves it, and deleting the folder
+driver, or a damaged one, is ignored and rewritten. `KHY_PIPELINE_CACHE=0`
+turns it off, `KHY_PIPELINE_CACHE=<dir>` moves it, and deleting the folder
 is always safe.
 
 ## Compressed textures
 
-`kke_texcook` writes a BC7-compressed copy of each texture next to it,
+`khy_texcook` writes a BC7-compressed copy of each texture next to it,
 in a KTX2 file of the same name (`Wall.png` -> `Wall.ktx2`):
 
-    ./build/bin/tools/kke_texcook games/my_game/models     # every image under the folder
-    ./build/bin/tools/kke_texcook --linear Rock_Normal.png # data, not colour (see below)
+    ./build/bin/tools/khy_texcook games/my_game/models     # every image under the folder
+    ./build/bin/tools/khy_texcook --linear Rock_Normal.png # data, not colour (see below)
 
 The engine then loads `Wall.ktx2` wherever it would have loaded
 `Wall.png`: a quarter of the GPU memory and bandwidth (8 bits a texel
@@ -325,35 +325,35 @@ skipped; `--force` cooks them again.
   `--linear` the name decides (`normal`, `nrm`, `rough`, `metal`,
   `_orm` mean data). A wrong guess only costs the copy: the engine
   checks, warns and loads the original image instead.
-- **GPUs without BC7** (most phones; `KKE_TEXTURE_BC=0` forces it) still
+- **GPUs without BC7** (most phones; `KHY_TEXTURE_BC=0` forces it) still
   load the `.ktx2`: it is decoded to RGBA8 once at load.
-- `KKE_TEXTURE_KTX2=0` ignores every `.ktx2` twin (to compare).
+- `KHY_TEXTURE_KTX2=0` ignores every `.ktx2` twin (to compare).
 - **The texture cache** does the same without a cook step: every image
   the engine decodes (pack art, its own assets, images inside `.glb`
   files) is cooked to BC7 on a background core and kept in
   `~/.cache/kk-engine/textures` (Windows: `%LOCALAPPDATA%`), named by a
   hash of the image's bytes. From the next start it loads like a twin:
   on soucouyant the demos' images took 3,362 ms to decode and mip, 16 ms
-  cooked. A twin next to the file still wins. `KKE_TEXTURE_CACHE=0` turns
-  it off, `KKE_TEXTURE_CACHE=<dir>` moves it. Cooked art
+  cooked. A twin next to the file still wins. `KHY_TEXTURE_CACHE=0` turns
+  it off, `KHY_TEXTURE_CACHE=<dir>` moves it. Cooked art
   ([COOKED_ART.md](COOKED_ART.md)) is never cached: it would put the art
   on disk in a form anyone can lift. Deleting the folder is always safe.
-- `kke_cook` encrypts `.ktx2` files like any other art
+- `khy_cook` encrypts `.ktx2` files like any other art
   ([COOKED_ART.md](COOKED_ART.md)).
-- **ASTC for phones** (ENG-F60): `kke_texcook --astc` writes
+- **ASTC for phones** (ENG-F60): `khy_texcook --astc` writes
   `Wall.astc.ktx2` (ASTC 4x4, 8 bits a texel, near BC7's quality;
   `--astc=6x6` is 3.56 bits a texel, half the size and softer), with Arm's
   astc-encoder. A GPU that samples ASTC (most phones; no desktop GPU does)
   loads the `.astc.ktx2` first, everything else the BC7 `.ktx2`. Ship both
   for a game that runs on both; a GPU without ASTC that only finds the
-  ASTC copy decodes it to RGBA8 at load. `KKE_TEXTURE_ASTC=0` ignores ASTC.
+  ASTC copy decodes it to RGBA8 at load. `KHY_TEXTURE_ASTC=0` ignores ASTC.
 - BC7, ASTC (4x4, 6x6) and plain RGBA8 KTX2 files load (no Basis
   supercompression yet).
 
 ## Texture streaming
 
 Models' textures stream (ENG-F61, after Wicked Engine's, MIT): a texture
-with a KTX2 copy (a `kke_texcook` twin, or the texture cache's copy from
+with a KTX2 copy (a `khy_texcook` twin, or the texture cache's copy from
 an earlier start) loads only its small mips at first, the ones that fit
 64 KB. While drawing, the model shader notes which resolution each
 material needed on screen (one pixel in sixteen writes a bit into a
@@ -374,15 +374,15 @@ Player settings (Settings > TEXTURES, `settings.json` `graphics.*`):
 | Texture detail (`textureDetail`, 0.25..1) | Scales what the screen asks for: 0.5 keeps textures at half the resolution, a quarter of the memory |
 | Texture memory (`textureMemoryMb`, 0 = auto) | A cap on what streamed textures hold; past it, nothing loads finer and unwanted mips go fast |
 
-- `KKE_TEXTURE_STREAMING=0` turns it off (to compare);
-  `KKE_TEXTURE_STREAMING_LOG=60` logs every 60 frames how much is on the
+- `KHY_TEXTURE_STREAMING=0` turns it off (to compare);
+  `KHY_TEXTURE_STREAMING_LOG=60` logs every 60 frames how much is on the
   GPU against what every texture whole would take.
 - What streams: the albedo, normal, roughness and metallic maps of
   models' own materials. Texture variants (`textureOverride`), impostor
   cards, terrain, sprites and UI images load whole.
 - An image with no KTX2 copy yet loads whole the first time (and the
   texture cache cooks one); from the next start it streams. Cook with
-  `kke_texcook` to stream from the first start.
+  `khy_texcook` to stream from the first start.
 - GPUs whose fragment shaders can't write buffers (rare) load everything
   whole.
 
@@ -396,7 +396,7 @@ name:
 <img src="sprite:INTERFACE_Apocalypse_HUD/SPR_Background_Bar_Horiz"/>   <!-- when two packs share a name -->
 ```
 
-The name is looked up in the sprite folder (`kke::resolveSprite`), so a
+The name is looked up in the sprite folder (`khy::resolveSprite`), so a
 document doesn't need to know where the pack sits. An unknown name logs a
 warning and draws nothing. In a baked download the sprites are cooked
 like the rest of the art and load the same way.
@@ -419,20 +419,20 @@ the game says which pack it missed. With the packs:
 | pet_companion | POLYGON_Dogs, POLYGON_Town, Farm Animals Animated by Quaternius (the pug) |
 | platoon | POLYGON_Prototype |
 | jiggle_demo | POLYGON_Prototype, POLYGON_City_Characters, POLYGON_Fantasy_Characters |
-| kke_demo | POLYGON_Town, POLYGON_Nature, Universal Animation Library 2 |
+| khy_demo | POLYGON_Town, POLYGON_Nature, Universal Animation Library 2 |
 | sandbox | POLYGON_Town |
 
-`kke_assets needs` prints this list from the engine itself, so it is
+`khy_assets needs` prints this list from the engine itself, so it is
 never out of date. Games not listed use only what ships in the
 repository (the mannequin, the fonts, the button glyphs).
 
-## kke_assets: what did the engine find?
+## khy_assets: what did the engine find?
 
 ```bash
-./tools/kke_assets                      # your asset and sprite folders (as the games find them)
-./tools/kke_assets ~/Synty ~/SyntyUI    # these folders
-./tools/kke_assets needs                # what every game needs
-./tools/kke_assets needs racing         # what one game needs
+./tools/khy_assets                      # your asset and sprite folders (as the games find them)
+./tools/khy_assets ~/Synty ~/SyntyUI    # these folders
+./tools/khy_assets needs                # what every game needs
+./tools/khy_assets needs racing         # what one game needs
 ```
 
 It lists every folder with the pack it is (and whether it was recognised
@@ -462,7 +462,7 @@ here is missing in the download.
 `tools/fetch_assets.sh` downloads packs from Kees's share into the right
 folder (3D packs to `assets/synty`, `INTERFACE_*` sprite packs to
 `assets/sprites`), one zip at a time. The share's link is private and
-never in the repository: set `KKE_SHARE_HASH` first.
+never in the repository: set `KHY_SHARE_HASH` first.
 
 ```bash
 tools/fetch_assets.sh --list
@@ -474,7 +474,7 @@ tools/fetch_assets.sh POLYGON_Town INTERFACE_Apocalypse
 When a game starts using a new pack, add a row to the table in
 `engine/src/KnownPacks.cpp`: its name, kind, folder, one or two marker
 files only it ships (ideally files the game loads), the games that use
-it and a few words on what for. `kke_assets` and the bake's check come
+it and a few words on what for. `khy_assets` and the bake's check come
 from that row; add the pack to this page's table too. Then ask for the pack by that name
 (`AssetCatalog::find(name, { "POLYGON_X" })`, `onlyPacks`,
 `findPackFile`), never by building a path from a folder name.

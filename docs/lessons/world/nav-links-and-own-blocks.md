@@ -24,7 +24,7 @@ source: thread lesson file lessons/nav-links-and-own-blocks.md
 - A link's start may sit a little off the mesh, where walking can't reach. Count "near" as reached, then walk the last bit by time too (`Crossing::approach`). Without that the farmer started climbing a metre away from the ladder.
 - Clear a reused output struct at the start of a query. `findPath` never cleared `linkStarts`, so they piled up across calls.
 
-Tested: `kke_tests --gtest_filter='*NavLinks*'` passes 11 of 11 (built and dynamic meshes): a dog jumps the gap and back, a farmer climbs at the ladder's foot and down again, a cat's drop is one way, a creature knocked off mid-jump stays put.
+Tested: `khy_tests --gtest_filter='*NavLinks*'` passes 11 of 11 (built and dynamic meshes): a dog jumps the gap and back, a farmer climbs at the ladder's foot and down again, a cat's drop is one way, a creature knocked off mid-jump stays put.
 
 ### 2. "Make a block" in a node graph
 - Keep the nodes of a user's own block in the same list as the rest, with an `inside` field (block id). Ids stay unique, wires stay in one list, error lines map to nodes as before. Only the editor's view filters by `inside`.
@@ -36,7 +36,7 @@ Tested: `kke_tests --gtest_filter='*NavLinks*'` passes 11 of 11 (built and dynam
 - Compile each block to a Lua function `blockN(p, me)`. Inputs are fields of `p`, End returns a table, `me` is passed so per-thing graphs still work. Declare all `local blockA, blockB` first, so blocks can use each other, and report a block that uses itself.
 - A value wired into a block is worked out when the block starts. Our first test failed on exactly that: the score read before the block's own "add points". That is the expected behaviour (Unreal's functions do the same); document it.
 
-Tested: `kke_tests --gtest_filter='NodeBlocks*:NodeGraph*'` passes, including a made block that gives the same points and words as before, and one that hands back `10` from `5`.
+Tested: `khy_tests --gtest_filter='NodeBlocks*:NodeGraph*'` passes, including a made block that gives the same points and words as before, and one that hands back `10` from `5`.
 
 ### 3. gtest gotcha
 Don't name a helper struct `Run` in a test file: inside `TEST()` it resolves to `testing::Test::Run()` and fails with "is private within this context". Both new test files hit it.
@@ -47,6 +47,6 @@ Don't name a helper struct `Run` in a test file: inside `TEST()` it resolves to 
 - Push the new transform to the collider every frame it moves, or the player walks through the open door.
 - Reset the door when you leave Play mode, so editing always sees it shut.
 
-Tested: `kke_tests --gtest_filter='PlayBlocks*:NodeBlocks*'` passes, including a door that stays put, swings about its hinge edge, and opens and shuts on taps from its recipe.
+Tested: `khy_tests --gtest_filter='PlayBlocks*:NodeBlocks*'` passes, including a door that stays put, swings about its hinge edge, and opens and shuts on taps from its recipe.
 
 From the thread lesson file lessons/nav-links-and-own-blocks.md.

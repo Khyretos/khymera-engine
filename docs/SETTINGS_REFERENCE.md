@@ -3,7 +3,7 @@
 Every player setting of the engine: what it does, its key, its range or choices, its default, what it needs
 from the computer, and how a game reads or changes it. **Generated from the settings catalog**
 (`engine/src/SettingsCatalog.cpp`, by `engine/src/SettingsReference.cpp`): do not edit by hand. After changing
-the catalog, run `KKE_UPDATE_DOCS=1 kke_tests --gtest_filter=SettingsCatalog.TheReferencePageIsCurrent`.
+the catalog, run `KHY_UPDATE_DOCS=1 khy_tests --gtest_filter=SettingsCatalog.TheReferencePageIsCurrent`.
 
 The Settings menu, Lua's `settings.*` and this page all come from that one list. The menu itself, the game's own
 settings and the load screen are in [GAME_SHELL.md](GAME_SHELL.md).
@@ -23,11 +23,11 @@ settings.open("Graphics")                       -- the menu, on that tab
 C++ (a module, through the catalog, so ranges and checks hold):
 
 ```cpp
-#include "kke/SettingsCatalog.h"
-#include "kke/modules/SettingsModule.h"
-auto* settings = app.getModule<kke::SettingsModule>();
+#include "khy/SettingsCatalog.h"
+#include "khy/modules/SettingsModule.h"
+auto* settings = app.getModule<khy::SettingsModule>();
 std::string why;
-if (kke::setSettingValue(*kke::findSetting("graphics.bloom"), settings->settings(), "false", &why)) {
+if (khy::setSettingValue(*khy::findSetting("graphics.bloom"), settings->settings(), "false", &why)) {
     settings->apply(); // live
     settings->save();  // kept in settings.json (what the menu's Apply does)
 }
@@ -38,7 +38,7 @@ A game's own setting (its own row on any tab, saved with the player's others) is
 
 ## Adding a setting to the engine
 
-1. A field in `EngineSettings` (`engine/include/kke/EngineSettings.h`), with its default, `sanitize` and the two JSON
+1. A field in `EngineSettings` (`engine/include/khy/EngineSettings.h`), with its default, `sanitize` and the two JSON
    lines (read and write).
 2. What applies it: `SettingsModule::apply` (`engine/src/modules/SettingsModule.cpp`), live where it can be;
    otherwise mark the entry `restart`.
@@ -463,9 +463,9 @@ Shadows traced for real: far away only (Khymera) or everywhere (classic). Softwa
 | Value | Shown as | Needs |
 |---|---|---|
 | `off` | Off | - |
-| `kke` | Far away (Khymera) | ray tracing hardware (VK_KHR_ray_query) |
+| `khy` | Far away (Khymera) | ray tracing hardware (VK_KHR_ray_query) |
 | `classic` | Everywhere | ray tracing hardware (VK_KHR_ray_query) |
-| `kke_software` | Far away, software | buffer device addresses (the compute ray tracer) |
+| `khy_software` | Far away, software | buffer device addresses (the compute ray tracer) |
 | `classic_software` | Everywhere, software | buffer device addresses (the compute ray tracer) |
 
 ### LIGHT
@@ -498,7 +498,7 @@ Reflections on smooth surfaces: from the screen, with rays past its edge (Khymer
 |---|---|---|
 | `off` | Off | - |
 | `screen` | From the screen | - |
-| `kke` | Screen and rays (Khymera) | ray tracing hardware (VK_KHR_ray_query) |
+| `khy` | Screen and rays (Khymera) | ray tracing hardware (VK_KHR_ray_query) |
 | `classic` | All rays | ray tracing hardware (VK_KHR_ray_query) |
 
 #### Keep light out of walls

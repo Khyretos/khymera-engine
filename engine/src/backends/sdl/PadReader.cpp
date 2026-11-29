@@ -1,7 +1,7 @@
 #include "PadReader.h"
-#include "kke/Parse.h"
+#include "khy/Parse.h"
 
-#include "kke/Log.h"
+#include "khy/Log.h"
 
 #include <algorithm>
 #include <chrono>
@@ -11,7 +11,7 @@
 #include <utility>
 #include <SDL3/SDL.h>
 
-namespace kke {
+namespace khy {
 
 PadReader& PadReader::get() {
     static PadReader r;
@@ -24,14 +24,14 @@ PadReader::~PadReader() {
 }
 
 bool PadReader::wanted() {
-    if (const char* v = SDL_getenv("KKE_PAD_THREAD"); v && *v) return std::strcmp(v, "0") != 0;
+    if (const char* v = SDL_getenv("KHY_PAD_THREAD"); v && *v) return std::strcmp(v, "0") != 0;
 #if defined(SDL_PLATFORM_LINUX) && !defined(SDL_PLATFORM_ANDROID)
     return true;
 #else
     // Not measured there yet (Windows: SDL's HIDAPI device-change messages
     // go to the thread that made its hidden window; macOS/iOS deliver pads on
     // the main run loop; the web and Android on the browser's/Java's
-    // thread): SDL's own update stays where it was. KKE_PAD_THREAD=1 to try.
+    // thread): SDL's own update stays where it was. KHY_PAD_THREAD=1 to try.
     return false;
 #endif
 }
@@ -44,7 +44,7 @@ void PadReader::start() {
     m_stop = false;
     m_running.store(true, std::memory_order_release);
     m_thread = std::thread([this] { loop(); });
-    log::get("Input")->info("pads read on their own thread (KKE_PAD_THREAD=0 reads them on the main thread)");
+    log::get("Input")->info("pads read on their own thread (KHY_PAD_THREAD=0 reads them on the main thread)");
 }
 
 void PadReader::stop() {
@@ -197,7 +197,7 @@ void PadReader::readAll() {
 
 void PadReader::loop() {
     double hz = 500.0;
-    if (const char* v = SDL_getenv("KKE_PAD_HZ"); v && *v) hz = std::clamp(kke::toDouble(v), 30.0, 4000.0);
+    if (const char* v = SDL_getenv("KHY_PAD_HZ"); v && *v) hz = std::clamp(khy::toDouble(v), 30.0, 4000.0);
     const auto period = std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<double>(1.0 / hz));
     auto next = std::chrono::steady_clock::now();
     std::vector<Command> commands;
@@ -249,4 +249,4 @@ void PadReader::loop() {
     }
 }
 
-} // namespace kke
+} // namespace khy

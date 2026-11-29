@@ -1,7 +1,7 @@
 # Build mode with only a gamepad: Start back to Play, Start opens the pause
 # menu and closes it again, then the pointer ring moves left and the right
 # stick turns the view.
-# KKE_MAIN_MENU=0 KKE_SANDBOX_MODE=build KKE_SANDBOX_REPLAY=tests/sandbox_replays/gamepad_build.replay ./sandbox
+# KHY_MAIN_MENU=0 KHY_SANDBOX_MODE=build KHY_SANDBOX_REPLAY=tests/sandbox_replays/gamepad_build.replay ./sandbox
 1.0 pad attach
 2.0 pad button start 1
 2.2 pad button start 0

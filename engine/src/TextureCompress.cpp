@@ -1,8 +1,8 @@
-// Credit: see kke/TextureCompress.h.
-#include "kke/TextureCompress.h"
-#include "kke/Platform.h"
+// Credit: see khy/TextureCompress.h.
+#include "khy/TextureCompress.h"
+#include "khy/Platform.h"
 
-#include "kke/TextureMips.h"
+#include "khy/TextureMips.h"
 
 #include <bc7decomp.h>
 #include <bc7enc.h>
@@ -14,7 +14,7 @@
 #include <mutex>
 #include <thread>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -172,4 +172,4 @@ ktx2::Image cookAstc(const uint8_t* rgba, uint32_t width, uint32_t height, bool 
     return image;
 }
 
-} // namespace kke
+} // namespace khy

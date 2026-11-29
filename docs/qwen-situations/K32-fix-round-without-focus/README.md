@@ -1,7 +1,7 @@
 # Lesson K32: Fix rounds on a big file see the whole file and run away
 
 Situation: ENG-G07 job `g07-alg#fix1`/`#fix2` (2026-10-13). The draft
-used `focus` (25-line excerpts of engine/include/kke/Application.h), but
+used `focus` (25-line excerpts of engine/include/khy/Application.h), but
 pipeline.py's fix rounds drop `focus`, so the repair prompt held the whole
 header (8,799 prompt tokens).
 

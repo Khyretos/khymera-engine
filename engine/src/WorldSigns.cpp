@@ -1,10 +1,10 @@
-// Credit: see kke/WorldSigns.h.
-// Signs in the world (kke/WorldSigns.h, task 220).
-#include "kke/WorldSigns.h"
+// Credit: see khy/WorldSigns.h.
+// Signs in the world (khy/WorldSigns.h, task 220).
+#include "khy/WorldSigns.h"
 
-#include "kke/Application.h"
-#include "kke/Picking.h"
-#include "kke/modules/UiModule.h"
+#include "khy/Application.h"
+#include "khy/Picking.h"
+#include "khy/modules/UiModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -12,7 +12,7 @@
 #include <cmath>
 #include <cstdio>
 
-namespace kke {
+namespace khy {
 
 uint32_t WorldSigns::add(Sign sign) {
     sign.reach = std::clamp(sign.reach, 1.0f, 500.0f);
@@ -173,4 +173,4 @@ void WorldSigns::show(UiModule& ui, const Camera& camera) {
     }
 }
 
-} // namespace kke
+} // namespace khy

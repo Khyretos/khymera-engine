@@ -1,9 +1,9 @@
-#include "kke/Printf.h"
+#include "khy/Printf.h"
 
 #include <cstdarg>
 #include <cstdio>
 
-namespace kke {
+namespace khy {
 
 std::string formatf(const char* format, ...) {
     va_list args;
@@ -22,4 +22,4 @@ std::string formatf(const char* format, ...) {
     return out;
 }
 
-} // namespace kke
+} // namespace khy

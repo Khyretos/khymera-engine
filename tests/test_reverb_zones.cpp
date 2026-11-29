@@ -1,10 +1,10 @@
-// Authored reverb zones (ENG-F42, kke/ReverbZones.h).
+// Authored reverb zones (ENG-F42, khy/ReverbZones.h).
 
-#include "kke/ReverbZones.h"
+#include "khy/ReverbZones.h"
 
 #include <gtest/gtest.h>
 
-using namespace kke;
+using namespace khy;
 
 TEST(ReverbZones, InsideReplacesAcrossTheFadeBlends) {
     ReverbZones zones;

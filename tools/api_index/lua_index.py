@@ -1,6 +1,6 @@
 """Builds the Lua API index from the bindings and their docs.
 
-    python3 tools/api_index/lua_index.py            # writes engine/api/kke_lua_api.json and engine/api/lua/*.lua
+    python3 tools/api_index/lua_index.py            # writes engine/api/khy_lua_api.json and engine/api/lua/*.lua
     python3 tools/api_index/lua_index.py --check    # fails when they are out of date or a binding has no docs
     python3 tools/api_index/lua_index.py --report   # what is documented, drafted and missing, per table
 
@@ -15,7 +15,7 @@ Sources:
   tools/docs_site/run_recipes.py, so these examples are tested.
 
 Outputs (docs/API_INDEX.md has the format):
-- engine/api/kke_lua_api.json: tables, functions, hooks, types, examples, with
+- engine/api/khy_lua_api.json: tables, functions, hooks, types, examples, with
   stable ids (lua:physics.box, lua-hook:Think, lua-type:Vec, lua-table:physics).
 - engine/api/lua/*.lua: the same as LuaCATS annotations (---@meta), so
   lua-language-server (MIT) gives autocomplete, hover and type checks.
@@ -34,7 +34,7 @@ import lua_scan
 
 ROOT = common.ROOT
 DOCS_DIR = os.path.join(ROOT, "docs", "api", "lua")
-OUT_JSON = os.path.join(ROOT, "engine", "api", "kke_lua_api.json")
+OUT_JSON = os.path.join(ROOT, "engine", "api", "khy_lua_api.json")
 OUT_LUA = os.path.join(ROOT, "engine", "api", "lua")
 EXAMPLE_DIRS = ["docs/cookbook/recipes", "games", "demos"]
 
@@ -201,7 +201,7 @@ def build():
 
     tables = []
     counts = {"functions": 0, "documented": 0, "draft": 0, "missing": 0}
-    for t in sorted({t for t, _ in public}, key=lambda t: (t not in ("Vec", "hook", "timer", "kke"), t)):
+    for t in sorted({t for t, _ in public}, key=lambda t: (t not in ("Vec", "hook", "timer", "khy"), t)):
         d = docs.get(t, {})
         by_name = {f["name"]: f for f in d.get("functions", [])}
         fns = []

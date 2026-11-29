@@ -36,7 +36,7 @@ struct Flight {
 };
 
 // How the ball comes off the court (measured from the FEMFX ball: Ball.cpp
-// logs it with KKE_TENNIS_BALLTEST=1).
+// logs it with KHY_TENNIS_BALLTEST=1).
 // How much of a spin's pull is left after the court took its bite.
 constexpr float kPullAfterBounce = 0.4f;
 

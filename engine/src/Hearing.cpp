@@ -1,8 +1,8 @@
 // Learned from (textbook): Dijkstra 1959, "A note on two problems in connexion with graphs" (Numerische Mathematik 1):
 // the way through open portals that loses least. Idea only, no code taken.
-// Hearing for enemies (task 210): kke/Hearing.h.
+// Hearing for enemies (task 210): khy/Hearing.h.
 
-#include "kke/Hearing.h"
+#include "khy/Hearing.h"
 
 #include <algorithm>
 #include <cmath>
@@ -11,7 +11,7 @@
 #include <queue>
 #include <utility>
 
-namespace kke::hearing {
+namespace khy::hearing {
 
 const char* toString(PortalState s) {
     switch (s) {
@@ -297,4 +297,4 @@ const char* toString(Alert::State s) {
     return "calm";
 }
 
-} // namespace kke::hearing
+} // namespace khy::hearing

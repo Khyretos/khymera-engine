@@ -11,7 +11,7 @@ what: "PC run 2026-11-15 21:20 (156j): 'furniture size: SM_Prop_Plant_02 is 0.72
 why: "156j fitted the furniture rules to their models' size, but the plant is clutter (ClutterRule): it fills one 0.5 m cell of the room's WFC grid, so its rule cannot grow; its model has to shrink."
 how: "InteriorRules::models (TownRules.cpp and rules/town_rules.json): SM_Prop_Plant_02 at scale 0.62, 0.45 x 0.44 m and 0.89 m high, as the heater, laundry bin and pet bowl before it."
 purpose: "Any clutter model from a pack: fit the model to the cell (a ModelFit scale), not the cell to the model."
-source: "156j PC run log (task156k-ev-log.txt), kke_model_info"
+source: "156j PC run log (task156k-ev-log.txt), khy_model_info"
 settings: []
 proof: [showcase/3d-gameplay/task156k/]
 related: [world/furniture-plans-take-the-models-own-size]

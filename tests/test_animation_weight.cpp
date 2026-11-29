@@ -1,10 +1,10 @@
-#include "kke/AnimPlayer.h"
-#include "kke/AnimRig.h"
-#include "kke/CharacterIk.h"
-#include "kke/MotionLimits.h"
-#include "kke/Inertialization.h"
-#include "kke/Locomotion.h"
-#include "kke/PosePops.h"
+#include "khy/AnimPlayer.h"
+#include "khy/AnimRig.h"
+#include "khy/CharacterIk.h"
+#include "khy/MotionLimits.h"
+#include "khy/Inertialization.h"
+#include "khy/Locomotion.h"
+#include "khy/PosePops.h"
 
 #include <gtest/gtest.h>
 #include <glm/gtc/matrix_transform.hpp>
@@ -27,13 +27,13 @@
 
 namespace {
 
-using kke::Pose;
+using khy::Pose;
 
-const kke::ModelData& ual() {
-    static const kke::ModelData m = [] {
+const khy::ModelData& ual() {
+    static const khy::ModelData m = [] {
         namespace fs = std::filesystem;
-        const fs::path p = fs::path(KKE_SOURCE_DIR) / "assets/animations/UAL1_Standard.fbx";
-        return fs::exists(p) ? kke::loadModel(p.string()) : kke::ModelData{};
+        const fs::path p = fs::path(KHY_SOURCE_DIR) / "assets/animations/UAL1_Standard.fbx";
+        return fs::exists(p) ? khy::loadModel(p.string()) : khy::ModelData{};
     }();
     return m;
 }
@@ -43,7 +43,7 @@ const kke::ModelData& ual() {
 
 int bone(const char* name) {
     for (size_t b = 0; b < ual().bones.size(); ++b)
-        if (kke::canonicalBoneName(ual().bones[b].name) == name) return static_cast<int>(b);
+        if (khy::canonicalBoneName(ual().bones[b].name) == name) return static_cast<int>(b);
     return -1;
 }
 
@@ -81,7 +81,7 @@ float yawOf(const glm::quat& q) { // about +Y, of the model's forward (+Z here)
 // ------------------------------------------------------------- inertialization
 
 TEST(Inertialization, WithoutASwitchThePoseIsUntouched) {
-    kke::PoseInertializer in;
+    khy::PoseInertializer in;
     for (int i = 0; i < 30; ++i) {
         Pose p = spinning(0.0f, 2.0f, float(i) / 60.0f);
         const Pose want = p;
@@ -93,7 +93,7 @@ TEST(Inertialization, WithoutASwitchThePoseIsUntouched) {
 }
 
 TEST(Inertialization, ASwitchKeepsTheMotionGoingThenSettlesOnTheNewPose) {
-    kke::PoseInertializer in;
+    khy::PoseInertializer in;
     in.halfLife = 0.1f;
     const float dt = 1.0f / 60.0f;
     Pose last;
@@ -125,16 +125,16 @@ TEST(Inertialization, ASwitchKeepsTheMotionGoingThenSettlesOnTheNewPose) {
 
 TEST(Inertialization, AnimPlayerSwitchesWithoutAPopAndEndsOnTheNewClip) {
     NEED_UAL();
-    kke::AnimationSet set(ual());
+    khy::AnimationSet set(ual());
     const float dt = 1.0f / 60.0f;
     auto run = [&](bool inertialize, float& firstJump, float& afterOneSecond) {
-        kke::AnimPlayer p(set);
-        kke::AnimPlay now;
+        khy::AnimPlayer p(set);
+        khy::AnimPlay now;
         now.fade = 0.0f;
         p.play("Jog_Fwd_Loop", now);
         for (int i = 0; i < 20; ++i) p.update(dt);
         const Pose before = p.pose();
-        kke::AnimPlay sw;
+        khy::AnimPlay sw;
         sw.fade = 0.0f;
         sw.inertialize = inertialize;
         p.play("Idle_Loop", sw);
@@ -142,7 +142,7 @@ TEST(Inertialization, AnimPlayerSwitchesWithoutAPopAndEndsOnTheNewClip) {
         firstJump = largestTurn(before, p.pose());
         for (int i = 0; i < 60; ++i) p.update(dt);
         // Against the idle clip on its own at the same time.
-        kke::AnimPlayer plain(set);
+        khy::AnimPlayer plain(set);
         plain.play("Idle_Loop", now);
         for (int i = 0; i < 61; ++i) plain.update(dt);
         afterOneSecond = largestTurn(plain.pose(), p.pose());
@@ -159,8 +159,8 @@ TEST(Inertialization, AnimPlayerSwitchesWithoutAPopAndEndsOnTheNewClip) {
 
 TEST(Inertialization, TransitionsFromJsonAndTheDefaultSwitch) {
     NEED_UAL();
-    kke::AnimationSet set(ual());
-    kke::AnimPlayer p(set);
+    khy::AnimationSet set(ual());
+    khy::AnimPlayer p(set);
     std::string err;
     ASSERT_TRUE(p.loadTransitions(R"({"transitions": [{"name": "stop", "clip": "Idle_Loop", "inertialize": true}]})", &err)) << err;
     ASSERT_NE(p.transition("stop"), nullptr);
@@ -174,7 +174,7 @@ TEST(Inertialization, TransitionsFromJsonAndTheDefaultSwitch) {
 // ------------------------------------------------------------- pose pops
 
 TEST(PosePops, AFlipIsAPopATurningBodyIsNot) {
-    kke::PosePopDetector d;
+    khy::PosePopDetector d;
     const float dt = 1.0f / 60.0f;
     Pose p(2);
     for (int i = 0; i < 60; ++i) {
@@ -200,8 +200,8 @@ TEST(PosePops, AFlipIsAPopATurningBodyIsNot) {
 
 TEST(AnimationWeight, TheHeadLeadsATurnAndTheHipsFollow) {
     NEED_UAL();
-    kke::CharacterIk ik(ual(), &ual());
-    kke::AnimationSet set(ual());
+    khy::CharacterIk ik(ual(), &ual());
+    khy::AnimationSet set(ual());
     const int head = bone("head"), pelvis = bone("pelvis");
     ASSERT_GE(head, 0);
     ASSERT_GE(pelvis, 0);
@@ -217,8 +217,8 @@ TEST(AnimationWeight, TheHeadLeadsATurnAndTheHipsFollow) {
         ik.apply(ual(), p, glm::rotate(glm::mat4(1.0f), glm::radians(hips), glm::vec3(0, 1, 0)), floor0, glm::vec3(0.0f), dt);
     }
     EXPECT_LT(hips, yaw - 5.0f); // the hips trail
-    const std::vector<glm::mat4> m = kke::poseToModel(ual(), p);
-    const std::vector<glm::mat4> rest = kke::poseToModel(ual(), set.restPose());
+    const std::vector<glm::mat4> m = khy::poseToModel(ual(), p);
+    const std::vector<glm::mat4> rest = khy::poseToModel(ual(), set.restPose());
     auto bodyYaw = [&](int b) {
         glm::mat3 r(m[static_cast<size_t>(b)]), r0(rest[static_cast<size_t>(b)]);
         return yawOf(glm::quat_cast(r) * glm::inverse(glm::quat_cast(r0))) + hips;
@@ -239,8 +239,8 @@ TEST(AnimationWeight, TheHeadLeadsATurnAndTheHipsFollow) {
 
 TEST(AnimationWeight, ThePelvisDipsOnLandingAndComesBack) {
     NEED_UAL();
-    kke::CharacterIk ik(ual(), &ual());
-    kke::AnimationSet set(ual());
+    khy::CharacterIk ik(ual(), &ual());
+    khy::AnimationSet set(ual());
     const float dt = 1.0f / 60.0f;
     ik.land(6.0f); // from about 1.8 m
     float deepest = 0.0f;
@@ -264,7 +264,7 @@ TEST(AnimationWeight, ThePelvisDipsOnLandingAndComesBack) {
 namespace {
 
 struct WalkResult {
-    kke::CharacterIk::SlideStats slide;
+    khy::CharacterIk::SlideStats slide;
     uint64_t pops = 0, added = 0;
     double popsPerMinute = 0.0;
     int steps = 0;      // small steps taken standing (turning on the spot)
@@ -276,14 +276,14 @@ struct WalkResult {
 // quarter turn on the spot, a run with a reversal, stop. Locomotion's
 // speeds and rates (walk 1.6, run 3.6 m/s; 16 / 20 m/s^2; 600 deg/s).
 WalkResult walk(bool weight) {
-    kke::AnimationSet set(ual());
-    kke::AnimPlayer player(set);
+    khy::AnimationSet set(ual());
+    khy::AnimPlayer player(set);
     player.inertialization.byDefault = weight;
     // With the weight on, the mixer plays at the rate its clips' own
     // strides cover the ground, as the starter player does (task 122b,
     // PlayerBody::strideRate); off, at speed 1 (the look before).
     const float walkAt = 1.6f, jogAt = 3.6f, sprintAt = 6.2f;
-    const float strideWalk = kke::clipStrideSpeed(ual(), set, set.find("Walk_Loop")), strideJog = kke::clipStrideSpeed(ual(), set, set.find("Jog_Fwd_Loop"));
+    const float strideWalk = khy::clipStrideSpeed(ual(), set, set.find("Walk_Loop")), strideJog = khy::clipStrideSpeed(ual(), set, set.find("Jog_Fwd_Loop"));
     auto rateFor = [&](float v) {
         if (!weight || strideWalk <= 0.3f || strideJog <= 0.3f || v <= 0.0f) return 1.0f;
         if (v <= walkAt) {
@@ -293,17 +293,17 @@ WalkResult walk(bool weight) {
         const float t = std::clamp((v - walkAt) / (jogAt - walkAt), 0.0f, 1.0f);
         return std::clamp(v / (strideWalk + (strideJog - strideWalk) * t), 1.0f, 2.0f);
     };
-    kke::AnimState* move =
+    khy::AnimState* move =
         player.linearMixer("move", { { "Idle_Loop", 0.0f }, { "Walk_Loop", walkAt }, { "Jog_Fwd_Loop", jogAt }, { "Sprint_Loop", sprintAt } });
-    kke::AnimPlay now;
+    khy::AnimPlay now;
     now.fade = 0.0f;
     player.play(*move, now);
-    kke::CharacterIk ik(ual(), &ual());
+    khy::CharacterIk ik(ual(), &ual());
     ik.settings().footLock.on = ik.settings().turn.on = ik.settings().settle.on = weight;
     ik.settings().measure = true;
-    kke::PosePopDetector pops;
-    kke::TwitchMeter twitch(ual());
-    const glm::vec3 fwd = kke::modelForward(ual());
+    khy::PosePopDetector pops;
+    khy::TwitchMeter twitch(ual());
+    const glm::vec3 fwd = khy::modelForward(ual());
     const float modelYaw = glm::degrees(std::atan2(fwd.x, fwd.z)); // the model faces +Z at yaw 0 after this
     const float dt = 1.0f / 60.0f;
     glm::vec3 pos(0.0f);
@@ -344,22 +344,22 @@ WalkResult walk(bool weight) {
         {
             const uint64_t was = twitch.framesOver();
             twitch.feed(ual(), clip, p, dt, toWorld);
-            if (std::getenv("KKE_DBG_TWITCH") && twitch.framesOver() != was)
+            if (std::getenv("KHY_DBG_TWITCH") && twitch.framesOver() != was)
                 std::printf("[ weight ] %s twitch at %.2f s (speed %.1f)\n", weight ? "on" : "off", double(t), double(speed));
         }
         for (int s = 0; s < 2; ++s) {
-            const bool st = ik.footStepping(static_cast<kke::CharacterIk::Side>(s));
+            const bool st = ik.footStepping(static_cast<khy::CharacterIk::Side>(s));
             if (st && !wasStepping[s]) ++r.steps;
             wasStepping[s] = st;
         }
     }
     r.slide = ik.footSlide();
-    for (const kke::PosePopDetector::Pop& p : pops.pops())
+    for (const khy::PosePopDetector::Pop& p : pops.pops())
         std::printf("[ weight ] %s pop: frame %llu (%.2f s), %s turned %.0f degrees%s\n", weight ? "on" : "off", static_cast<unsigned long long>(p.frame),
                     double(p.frame) / 60.0, ual().bones[static_cast<size_t>(p.bone)].name.c_str(), double(p.degrees),
                     p.inClip ? " (the clip does it too)" : " (made after the clip)");
-    if (std::getenv("KKE_DBG_TWITCH"))
-        for (const kke::TwitchMeter::Joint& j : twitch.report())
+    if (std::getenv("KHY_DBG_TWITCH"))
+        for (const khy::TwitchMeter::Joint& j : twitch.report())
             std::printf("[ weight ] %s twitch %s: %.2f m/s, %.1f m/s^2 (frame %llu), over %llu/%llu\n", weight ? "on" : "off", j.name.c_str(), double(j.worstSpeed),
                         double(j.worstAccel), static_cast<unsigned long long>(j.worstFrame), static_cast<unsigned long long>(j.overSpeed),
                         static_cast<unsigned long long>(j.overAccel));
@@ -421,7 +421,7 @@ TEST(AnimationWeight, PlantedFeetStayPutOnAWalkStopTurnAndRun) {
 // way it faces at a walk, the facing jumping a quarter turn every 0.15 s and then a stick spin.
 namespace {
 // G119 rounds 2 and 3 (Kees 2026-11-28; the PC tape: Kreative Destruction, W A S D tapped every 0.15 s, at a walk with
-// Alt and at its run): the body moves as kke::Locomotion moves it, the clips blend as KD's PlayerBody blends them (idle,
+// Alt and at its run): the body moves as khy::Locomotion moves it, the clips blend as KD's PlayerBody blends them (idle,
 // walk, jog, sprint at their stride speeds), and the legs are measured where the PC pictures showed them wrong: the
 // feet AND the knees crossing over, and a knee bending off to the side of the hips (the noodle).
 struct TurnLegs {
@@ -430,20 +430,20 @@ struct TurnLegs {
 };
 TurnLegs fastTurnLegs(float wantSpeed, bool keys, int pattern = 0) {
     TurnLegs r;
-    kke::AnimationSet set(ual());
-    kke::AnimPlayer player(set);
-    const float walkAt = kke::clipStrideSpeed(ual(), set, set.find("Walk_Loop"));
-    const float jogAt = kke::clipStrideSpeed(ual(), set, set.find("Jog_Fwd_Loop"));
-    const float sprintAt = kke::clipStrideSpeed(ual(), set, set.find("Sprint_Loop"));
-    kke::AnimState* move = player.linearMixer("move", { { "Idle_Loop", 0.0f }, { "Walk_Loop", walkAt }, { "Jog_Fwd_Loop", jogAt }, { "Sprint_Loop", sprintAt } });
-    kke::AnimPlay now;
+    khy::AnimationSet set(ual());
+    khy::AnimPlayer player(set);
+    const float walkAt = khy::clipStrideSpeed(ual(), set, set.find("Walk_Loop"));
+    const float jogAt = khy::clipStrideSpeed(ual(), set, set.find("Jog_Fwd_Loop"));
+    const float sprintAt = khy::clipStrideSpeed(ual(), set, set.find("Sprint_Loop"));
+    khy::AnimState* move = player.linearMixer("move", { { "Idle_Loop", 0.0f }, { "Walk_Loop", walkAt }, { "Jog_Fwd_Loop", jogAt }, { "Sprint_Loop", sprintAt } });
+    khy::AnimPlay now;
     now.fade = 0.0f;
     player.play(*move, now);
-    kke::CharacterIk ik(ual(), &ual());
-    const glm::vec3 fwd = kke::modelForward(ual());
+    khy::CharacterIk ik(ual(), &ual());
+    const glm::vec3 fwd = khy::modelForward(ual());
     const float modelYaw = glm::degrees(std::atan2(fwd.x, fwd.z));
     const int footL = bone("foot_l"), footR = bone("foot_r"), thighL = bone("thigh_l"), thighR = bone("thigh_r"), calfL = bone("calf_l"), calfR = bone("calf_r");
-    const kke::Locomotion::Settings loco;
+    const khy::Locomotion::Settings loco;
     auto wrapDeg = [](float a) { return a - 360.0f * std::floor((a + 180.0f) / 360.0f); };
     const float dt = 1.0f / 60.0f;
     float wish = 0.0f, moveDir = 0.0f, facing = 0.0f, speed = wantSpeed;
@@ -482,13 +482,13 @@ TurnLegs fastTurnLegs(float wantSpeed, bool keys, int pattern = 0) {
         player.update(dt);
         Pose p = player.pose();
         ik.apply(ual(), p, toWorld, floor0, vel, dt);
-        const std::vector<glm::mat4> w = kke::poseToModel(ual(), p);
+        const std::vector<glm::mat4> w = khy::poseToModel(ual(), p);
         auto wp = [&](int b) { return glm::vec3(toWorld * glm::vec4(glm::vec3(w[static_cast<size_t>(b)][3]), 1.0f)); };
         auto level = [](glm::vec3 v) { v.y = 0.0f; return v; };
         const glm::vec3 hipsLeft = glm::normalize(level(wp(thighL) - wp(thighR)));
         const glm::vec3 hipsFwd(-hipsLeft.z, 0.0f, hipsLeft.x);
         const float feet = glm::dot(level(wp(footL) - wp(footR)), hipsLeft), knees = glm::dot(level(wp(calfL) - wp(calfR)), hipsLeft);
-        const bool s0 = ik.footStepping(kke::CharacterIk::Left), s1 = ik.footStepping(kke::CharacterIk::Right);
+        const bool s0 = ik.footStepping(khy::CharacterIk::Left), s1 = ik.footStepping(khy::CharacterIk::Right);
         if (t < 1.0f) continue;
         r.footCross = std::min(r.footCross, feet);
         if (speed >= 0.8f) r.footWide = std::max(r.footWide, feet); // going somewhere (a stop's stance is its own)
@@ -505,7 +505,7 @@ TurnLegs fastTurnLegs(float wantSpeed, bool keys, int pattern = 0) {
             off[i] = glm::degrees(std::acos(std::clamp(glm::dot(glm::normalize(bend), hipsFwd), -1.0f, 1.0f)));
             r.kneeOff = std::max(r.kneeOff, off[i]);
         }
-        if (std::getenv("KKE_DBG_SPIN"))
+        if (std::getenv("KHY_DBG_SPIN"))
             std::printf("[ legs ] %.2f s facing %.0f hips %.0f speed %.1f steps %d%d feet %.2f knees %.2f knee off %.0f %.0f\n", double(t), double(facing), double(hips),
                         double(speed), s0, s1, double(feet), double(knees), double(off[0]), double(off[1]));
     }
@@ -538,14 +538,14 @@ TEST(AnimationWeight, FastTurnsWhileWalkingStepRoundWithoutCrossingTheLegs) {
 
 TEST(AnimationWeight, AFastSpinStepsRoundWithoutCrossingTheLegs) {
     NEED_UAL();
-    kke::AnimationSet set(ual());
-    kke::AnimPlayer player(set);
-    kke::AnimState* idle = player.linearMixer("move", { { "Idle_Loop", 0.0f }, { "Walk_Loop", 1.6f } });
-    kke::AnimPlay now;
+    khy::AnimationSet set(ual());
+    khy::AnimPlayer player(set);
+    khy::AnimState* idle = player.linearMixer("move", { { "Idle_Loop", 0.0f }, { "Walk_Loop", 1.6f } });
+    khy::AnimPlay now;
     now.fade = 0.0f;
     player.play(*idle, now);
-    kke::CharacterIk ik(ual(), &ual());
-    const glm::vec3 fwd = kke::modelForward(ual());
+    khy::CharacterIk ik(ual(), &ual());
+    const glm::vec3 fwd = khy::modelForward(ual());
     const float modelYaw = glm::degrees(std::atan2(fwd.x, fwd.z));
     const int footL = bone("foot_l"), footR = bone("foot_r"), thighL = bone("thigh_l"), thighR = bone("thigh_r");
     ASSERT_GE(footL, 0);
@@ -563,7 +563,7 @@ TEST(AnimationWeight, AFastSpinStepsRoundWithoutCrossingTheLegs) {
         player.update(dt);
         Pose p = player.pose();
         ik.apply(ual(), p, toWorld, floor0, glm::vec3(0.0f), dt);
-        const std::vector<glm::mat4> w = kke::poseToModel(ual(), p);
+        const std::vector<glm::mat4> w = khy::poseToModel(ual(), p);
         auto at = [&](int b) { return glm::vec3(toWorld * glm::vec4(glm::vec3(w[static_cast<size_t>(b)][3]), 1.0f)); };
         // The hips' own left (from the right thigh to the left one) and the feet's line, level.
         glm::vec3 hipsLeft = at(thighL) - at(thighR), feet = at(footL) - at(footR);
@@ -573,14 +573,14 @@ TEST(AnimationWeight, AFastSpinStepsRoundWithoutCrossingTheLegs) {
         worstCross = std::min(worstCross, across);
         if (glm::length(feet) > 0.05f)
             worstTwist = std::max(worstTwist, glm::degrees(std::acos(std::clamp(across / glm::length(feet), -1.0f, 1.0f))));
-        const bool s0 = ik.footStepping(kke::CharacterIk::Left), s1 = ik.footStepping(kke::CharacterIk::Right);
+        const bool s0 = ik.footStepping(khy::CharacterIk::Left), s1 = ik.footStepping(khy::CharacterIk::Right);
         if (s0 && s1) ++bothStepping;
         for (int s = 0; s < 2; ++s) {
             const bool st = s == 0 ? s0 : s1;
             if (st && !was[s]) ++steps;
             was[s] = st;
         }
-        if (std::getenv("KKE_DBG_SPIN"))
+        if (std::getenv("KHY_DBG_SPIN"))
             std::printf("[ spin ] %.2f s facing %.0f hips %.0f steps %d%d across %.2f\n", double(t), double(facing), double(hips), s0, s1, double(across));
         float g = hips - facing;
         while (g > 180.0f) g -= 360.0f;

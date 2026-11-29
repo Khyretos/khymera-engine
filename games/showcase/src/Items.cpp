@@ -1,27 +1,27 @@
-// Items in kke_demo (Kees, 2026-09-28: "an inventory something akin to a
+// Items in khy_demo (Kees, 2026-09-28: "an inventory something akin to a
 // grid like escape from tarkof or resident evil where you see a
 // description of each item weight and etc.; equipment to pickup and
 // equip"). Things lie about the world (the supply table by the start for
 // now); pickup (X, F) puts the one in front of you in your bag, a
-// kke::Inventory grid of 10 x 6 cells (InventoryScreen.cpp shows it).
-// What you equip there is drawn on the character with kke::Equipment: an
+// khy::Inventory grid of 10 x 6 cells (InventoryScreen.cpp shows it).
+// What you equip there is drawn on the character with khy::Equipment: an
 // axe or a rifle in the right hand or across the back, a pistol or a
 // canteen on a hip, a lantern in the left hand, a helmet on the head;
 // fingers close round what a hand holds. A heavy bag slows you down
-// (kke::loadSpeedFactor).
+// (khy::loadSpeedFactor).
 //
 // The kinds of item are data (data/items.json: name, description, size in
 // cells, weight, stack, slots); what each looks like is made here from
 // boxes, cylinders and spheres, with its grip at the origin.
 
 #include "ShowcaseModule.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/RuntimeFolder.h"
 #include "Geometry.h"
 
-#include "kke/Application.h"
-#include "kke/DataFile.h"
-#include "kke/Log.h"
-#include "kke/modules/RigidBodyModule.h"
+#include "khy/Application.h"
+#include "khy/DataFile.h"
+#include "khy/Log.h"
+#include "khy/modules/RigidBodyModule.h"
 
 #include <iterator>
 #include <string_view>
@@ -33,7 +33,7 @@
 #include <utility>
 #include <vector>
 
-namespace kke_showcase {
+namespace khy_showcase {
 
 using namespace layout;
 
@@ -52,14 +52,14 @@ const glm::vec3 kSteel(0.62f, 0.64f, 0.68f), kGunMetal(0.18f, 0.19f, 0.21f), kWo
 } // namespace
 
 void ShowcaseModule::loadItems() {
-    const char* base = kke::runtimeBasePath();
+    const char* base = khy::runtimeBasePath();
     const std::string path = std::string(base ? base : "") + "data/items.json";
     nlohmann::json data;
     std::string error;
-    if (!kke::datafile::loadFile(path, data, &error) || !m_items.load(data, &error))
-        kke::log::get(name())->warn("items: {} ({})", error, path);
-    m_itemBatch = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
-    m_equipBatch = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+    if (!khy::datafile::loadFile(path, data, &error) || !m_items.load(data, &error))
+        khy::log::get(name())->warn("items: {} ({})", error, path);
+    m_itemBatch = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
+    m_equipBatch = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
     buildLooks();
     placeItems();
 }
@@ -71,12 +71,12 @@ void ShowcaseModule::loadItems() {
 // up and Z out of the back, a hip's Y up and Z out to the side, the
 // head's Y forward and Z up.
 void ShowcaseModule::buildLooks() {
-    for (const kke::ItemDef& def : m_items.all()) {
+    for (const khy::ItemDef& def : m_items.all()) {
         ItemLook& l = m_looks[def.id];
         l = ItemLook{};
-        std::vector<kke::Vertex>& v = l.v;
+        std::vector<khy::Vertex>& v = l.v;
         std::vector<uint32_t>& i = l.idx;
-        kke::ItemGrip grip;
+        khy::ItemGrip grip;
         grip.name = "main";
         bool gun = false; // long along X (a barrel) rather than along Y (a handle)
         const std::string& id = def.id;
@@ -164,12 +164,12 @@ void ShowcaseModule::buildLooks() {
         }
         l.lo = glm::vec3(1e9f);
         l.hi = glm::vec3(-1e9f);
-        for (const kke::Vertex& p : v) {
+        for (const khy::Vertex& p : v) {
             l.lo = glm::min(l.lo, p.position);
             l.hi = glm::max(l.hi, p.position);
         }
         // Equipping: what Equipment needs (the slots, the grip, the worn frames).
-        kke::Equippable& e = l.equip;
+        khy::Equippable& e = l.equip;
         e.name = def.name;
         e.slots = def.equipSlots;
         // items.json "hold" says how a hand holds it (the Items panel of the editor writes it); else the origin, +Y forward.
@@ -186,21 +186,21 @@ void ShowcaseModule::buildLooks() {
         // the thickness out of the back.
         const glm::mat4 toY = gun ? turn(90.0f, glm::vec3(0, 0, 1)) : glm::mat4(1.0f); // the long axis up
         const float depth = gun ? (l.hi.z - l.lo.z) * 0.5f : (l.hi.x - l.lo.x) * 0.5f;
-        e.worn[static_cast<size_t>(kke::EquipSlot::Back)] =
+        e.worn[static_cast<size_t>(khy::EquipSlot::Back)] =
             glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, 0.03f + std::min(depth, 0.06f))) * turn(-35.0f, glm::vec3(0, 0, 1)) * toY *
             glm::translate(glm::mat4(1.0f), -centre);
         // On a hip: guns muzzle down, the rest upright, out from the side.
         const glm::mat4 hip = gun ? turn(-90.0f, glm::vec3(0, 0, 1)) : glm::mat4(1.0f);
         const float out = gun ? (l.hi.z - l.lo.z) * 0.5f : (l.hi.x - l.lo.x) * 0.5f;
-        for (kke::EquipSlot s : { kke::EquipSlot::HipLeft, kke::EquipSlot::HipRight })
+        for (khy::EquipSlot s : { khy::EquipSlot::HipLeft, khy::EquipSlot::HipRight })
             e.worn[static_cast<size_t>(s)] = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, -0.08f, out + 0.02f)) * hip * glm::translate(glm::mat4(1.0f), -centre);
         // On the head: item Y (up) along the socket's Z (up), item -Z (the front) along its Y (forward).
-        e.worn[static_cast<size_t>(kke::EquipSlot::Head)] = turn(90.0f, glm::vec3(1, 0, 0));
+        e.worn[static_cast<size_t>(khy::EquipSlot::Head)] = turn(90.0f, glm::vec3(1, 0, 0));
     }
 }
 
 void ShowcaseModule::clearWorldItems() {
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     for (const WorldItem& it : m_worldItems) w.remove(it.body);
     m_worldItems.clear();
 }
@@ -208,14 +208,14 @@ void ShowcaseModule::clearWorldItems() {
 void ShowcaseModule::dropItem(const std::string& id, int count, const glm::vec3& p) {
     const ItemLook* look = nullptr;
     if (auto f = m_looks.find(id); f != m_looks.end()) look = &f->second;
-    const kke::ItemDef* def = m_items.find(id);
+    const khy::ItemDef* def = m_items.find(id);
     if (!look || !def || count <= 0) return;
     if (m_worldItems.size() >= kMaxWorldItems) { // the oldest goes
         m_rigid->world().remove(m_worldItems.front().body);
         m_worldItems.erase(m_worldItems.begin());
     }
     // A box round its mesh (Jolt boxes want some thickness).
-    kke::RigidWorld::BodyDesc d;
+    khy::RigidWorld::BodyDesc d;
     d.halfExtents = glm::max((look->hi - look->lo) * 0.5f, glm::vec3(0.025f));
     d.rotation = glm::angleAxis(glm::radians(static_cast<float>(m_worldItems.size() % 5) * 37.0f), glm::vec3(0, 1, 0));
     // Long things lie down.
@@ -226,8 +226,8 @@ void ShowcaseModule::dropItem(const std::string& id, int count, const glm::vec3&
     d.friction = 0.8f;
     d.debris = true; // underfoot it's walked through, not stood on (pickup finds it by position)
     d.material = 2; // wood: what a knock sounds like
-    const kke::RigidWorld::BodyId body = m_rigid->world().add(d);
-    if (body == kke::RigidWorld::kNoBody) return;
+    const khy::RigidWorld::BodyId body = m_rigid->world().add(d);
+    if (body == khy::RigidWorld::kNoBody) return;
     m_worldItems.push_back({ id, count, body });
 }
 
@@ -259,7 +259,7 @@ void ShowcaseModule::placeItems() {
 
 int ShowcaseModule::itemInReach() const {
     if (m_worldItems.empty() || !m_loco) return -1;
-    const kke::RigidWorld& w = m_rigid->world();
+    const khy::RigidWorld& w = m_rigid->world();
     const glm::vec3 chest = w.characterPosition(m_player) + glm::vec3(0, 0.9f, 0);
     glm::vec3 f = m_loco->facing();
     f.y = 0.0f;
@@ -287,12 +287,12 @@ int ShowcaseModule::itemInReach() const {
 void ShowcaseModule::takeItem(int index) {
     if (index < 0 || static_cast<size_t>(index) >= m_worldItems.size()) return;
     WorldItem& it = m_worldItems[static_cast<size_t>(index)];
-    const kke::ItemDef* def = m_items.find(it.id);
+    const khy::ItemDef* def = m_items.find(it.id);
     if (!def) return;
     const int left = m_inv.add(m_items, it.id, it.count);
     const int taken = it.count - left;
     const std::string what = taken > 1 ? std::to_string(taken) + " x " + def->name : def->name;
-    kke::log::get(name())->info("items: picked up {} {} ({:.1f} kg in the bag)", taken, def->id, m_inv.weight(m_items));
+    khy::log::get(name())->info("items: picked up {} {} ({:.1f} kg in the bag)", taken, def->id, m_inv.weight(m_items));
     if (taken == 0) {
         toast("No room in your bag for the " + def->name);
         return;
@@ -306,10 +306,10 @@ void ShowcaseModule::takeItem(int index) {
         toast("Picked up " + what);
     }
     // A gun, a tool or a grenade with the right hand empty goes straight into it.
-    if (taken > 0 && !m_inv.equipped(kke::EquipSlot::RightHand) && (def->category == "Weapon" || def->category == "Tool") &&
-        (def->equipSlots & kke::slotBit(kke::EquipSlot::RightHand)))
-        for (const kke::InventoryItem& in : m_inv.items())
-            if (in.id == def->id && in.slot < 0 && m_inv.equip(m_items, in.uid, kke::EquipSlot::RightHand)) {
+    if (taken > 0 && !m_inv.equipped(khy::EquipSlot::RightHand) && (def->category == "Weapon" || def->category == "Tool") &&
+        (def->equipSlots & khy::slotBit(khy::EquipSlot::RightHand)))
+        for (const khy::InventoryItem& in : m_inv.items())
+            if (in.id == def->id && in.slot < 0 && m_inv.equip(m_items, in.uid, khy::EquipSlot::RightHand)) {
                 toast(def->name + " in your right hand");
                 break;
             }
@@ -319,47 +319,47 @@ void ShowcaseModule::takeItem(int index) {
 
 void ShowcaseModule::syncEquipment() {
     if (!m_equipmentBuilt) return;
-    for (size_t s = 0; s < kke::kEquipSlots; ++s) {
-        const kke::EquipSlot slot = static_cast<kke::EquipSlot>(s);
-        const kke::InventoryItem* in = m_inv.equipped(slot);
+    for (size_t s = 0; s < khy::kEquipSlots; ++s) {
+        const khy::EquipSlot slot = static_cast<khy::EquipSlot>(s);
+        const khy::InventoryItem* in = m_inv.equipped(slot);
         const auto look = in ? m_looks.find(in->id) : m_looks.end();
         if (look == m_looks.end() || !m_equipment.equip(slot, look->second.equip, 0)) m_equipment.unequip(slot);
     }
 }
 
-float ShowcaseModule::loadFactor() const { return kke::loadSpeedFactor(m_inv.weight(m_items), m_inv.maxWeight()); }
+float ShowcaseModule::loadFactor() const { return khy::loadSpeedFactor(m_inv.weight(m_items), m_inv.maxWeight()); }
 
 // After the IK: what's equipped, where the posed sockets put it, as one
 // mesh in world space; the hands close round what they hold.
-void ShowcaseModule::drawEquipped(kke::Pose& pose, const glm::mat4& toWorld) {
-    static std::vector<kke::Vertex> v;
+void ShowcaseModule::drawEquipped(khy::Pose& pose, const glm::mat4& toWorld) {
+    static std::vector<khy::Vertex> v;
     static std::vector<uint32_t> idx;
     v.clear();
     idx.clear();
     if (!m_equipmentBuilt && m_charModel) {
-        if (const kke::ModelData* d = m_models->model(m_charModel)) {
-            m_equipment = kke::Equipment(*d);
+        if (const khy::ModelData* d = m_models->model(m_charModel)) {
+            m_equipment = khy::Equipment(*d);
             m_equipmentBuilt = true;
             syncEquipment();
         }
     }
-    const bool carrying = m_held.body != kke::RigidWorld::kNoBody; // both hands on a crate: hand items stowed
-    const bool shown = m_rig.mode != kke::CameraRig::Mode::FirstPerson;
+    const bool carrying = m_held.body != khy::RigidWorld::kNoBody; // both hands on a crate: hand items stowed
+    const bool shown = m_rig.mode != khy::CameraRig::Mode::FirstPerson;
     m_muzzleValid = false;
     if (m_equipmentBuilt && m_equipment.valid() && shown) {
-        const std::vector<glm::mat4> bones = kke::poseToModel(m_rigData, pose);
-        for (size_t s = 0; s < kke::kEquipSlots; ++s) {
-            const kke::EquipSlot slot = static_cast<kke::EquipSlot>(s);
-            const kke::Equippable* item = m_equipment.item(slot);
+        const std::vector<glm::mat4> bones = khy::poseToModel(m_rigData, pose);
+        for (size_t s = 0; s < khy::kEquipSlots; ++s) {
+            const khy::EquipSlot slot = static_cast<khy::EquipSlot>(s);
+            const khy::Equippable* item = m_equipment.item(slot);
             if (!item) continue;
-            const bool hand = slot == kke::EquipSlot::LeftHand || slot == kke::EquipSlot::RightHand;
+            const bool hand = slot == khy::EquipSlot::LeftHand || slot == khy::EquipSlot::RightHand;
             if (hand && carrying) continue;
-            const kke::InventoryItem* in = m_inv.equipped(slot);
+            const khy::InventoryItem* in = m_inv.equipped(slot);
             const auto look = in ? m_looks.find(in->id) : m_looks.end();
             if (look == m_looks.end()) continue;
             glm::mat4 m = toWorld * m_equipment.itemTransform(slot, bones);
-            if (slot == kke::EquipSlot::RightHand && m_aimWanted) m = aimedGun(m); // pointed along the crosshair
-            if (slot == kke::EquipSlot::RightHand) {
+            if (slot == khy::EquipSlot::RightHand && m_aimWanted) m = aimedGun(m); // pointed along the crosshair
+            if (slot == khy::EquipSlot::RightHand) {
                 const GunDef* gun = gunInHand();
                 m_muzzle = glm::vec3(m * glm::vec4(gun ? gun->muzzle : glm::vec3(0.0f), 1.0f)); // a grenade leaves from the hand
                 m_muzzleValid = true;
@@ -367,14 +367,14 @@ void ShowcaseModule::drawEquipped(kke::Pose& pose, const glm::mat4& toWorld) {
             }
             const glm::mat3 nm = glm::mat3(m);
             const uint32_t base = static_cast<uint32_t>(v.size());
-            for (const kke::Vertex& p : look->second.v) {
-                kke::Vertex q = p;
+            for (const khy::Vertex& p : look->second.v) {
+                khy::Vertex q = p;
                 q.position = glm::vec3(m * glm::vec4(p.position, 1.0f));
                 q.normal = glm::normalize(nm * p.normal);
                 v.push_back(q);
             }
             for (uint32_t k : look->second.idx) idx.push_back(base + k);
-            if (hand) m_equipment.closeHand(m_rigData, pose, slot == kke::EquipSlot::LeftHand ? 0 : 1);
+            if (hand) m_equipment.closeHand(m_rigData, pose, slot == khy::EquipSlot::LeftHand ? 0 : 1);
         }
     }
     m_equipBatchIndices = idx.size();
@@ -382,9 +382,9 @@ void ShowcaseModule::drawEquipped(kke::Pose& pose, const glm::mat4& toWorld) {
 }
 
 void ShowcaseModule::batchItems() {
-    static std::vector<kke::Vertex> v;
+    static std::vector<khy::Vertex> v;
     static std::vector<uint32_t> idx;
-    const kke::RigidWorld& w = m_rigid->world();
+    const khy::RigidWorld& w = m_rigid->world();
     // Nothing on the table or the ground moved since the last frame (the
     // usual case): the mesh is still right.
     m_itemInputs.begin();
@@ -405,8 +405,8 @@ void ShowcaseModule::batchItems() {
         const glm::mat4 m = w.transform(it.body) * glm::translate(glm::mat4(1.0f), -(look->second.lo + look->second.hi) * 0.5f);
         const glm::mat3 nm = glm::mat3(m);
         const uint32_t base = static_cast<uint32_t>(v.size());
-        for (const kke::Vertex& p : look->second.v) {
-            kke::Vertex q = p;
+        for (const khy::Vertex& p : look->second.v) {
+            khy::Vertex q = p;
             q.position = glm::vec3(m * glm::vec4(p.position, 1.0f));
             q.normal = glm::normalize(nm * p.normal);
             v.push_back(q);
@@ -417,16 +417,16 @@ void ShowcaseModule::batchItems() {
     if (!idx.empty()) m_itemBatch->upload(v, idx);
 }
 
-// KKE_DEMO_ITEMS=1: at the supply table, pick up everything in reach,
+// KHY_DEMO_ITEMS=1: at the supply table, pick up everything in reach,
 // open the bag, equip the axe, the rifle, the helmet and the canteen,
 // close it and turn the camera to see them worn (screenshots, checks).
-// KKE_DEMO_ITEMS=2 leaves the bag open (to drive it with keys).
+// KHY_DEMO_ITEMS=2 leaves the bag open (to drive it with keys).
 void ShowcaseModule::updateItemsDemo(float dt, glm::vec3& move) {
     const float before = m_demoItems;
     m_demoItems += dt;
     const float t = m_demoItems;
     auto at = [&](float mark) { return before < mark && t >= mark; };
-    auto log = kke::log::get(name());
+    auto log = khy::log::get(name());
     if (at(0.3f)) {
         m_loco->teleport(kSupply + glm::vec3(-1.4f, 0.05f, 1.0f));
         m_loco->setFacing(glm::vec3(0, 0, -1));
@@ -445,15 +445,15 @@ void ShowcaseModule::updateItemsDemo(float dt, glm::vec3& move) {
     }
     if (at(5.2f)) {
         std::string list;
-        for (const kke::InventoryItem& it : m_inv.items()) list += fmt::format("{}{} x{} at {},{}{}", list.empty() ? "" : ", ", it.id, it.count, it.x, it.y, it.rotated ? " turned" : "");
+        for (const khy::InventoryItem& it : m_inv.items()) list += fmt::format("{}{} x{} at {},{}{}", list.empty() ? "" : ", ", it.id, it.count, it.x, it.y, it.rotated ? " turned" : "");
         log->info("items demo: bag {:.1f} kg: {}", m_inv.weight(m_items), list);
         if (!m_demoHold) openInventory(true);
     }
     if (m_demoHold) {
-        // One held item at a time, a close picture of each (KKE_DEMO_ITEMS=hold, KKE_DEMO_HOLD_DIR for the PNG files).
-        static const std::pair<const char*, kke::EquipSlot> kHeld[] = {
-            { "axe", kke::EquipSlot::RightHand }, { "rifle", kke::EquipSlot::RightHand }, { "pistol", kke::EquipSlot::RightHand },
-            { "grenade", kke::EquipSlot::RightHand }, { "lantern", kke::EquipSlot::LeftHand }
+        // One held item at a time, a close picture of each (KHY_DEMO_ITEMS=hold, KHY_DEMO_HOLD_DIR for the PNG files).
+        static const std::pair<const char*, khy::EquipSlot> kHeld[] = {
+            { "axe", khy::EquipSlot::RightHand }, { "rifle", khy::EquipSlot::RightHand }, { "pistol", khy::EquipSlot::RightHand },
+            { "grenade", khy::EquipSlot::RightHand }, { "lantern", khy::EquipSlot::LeftHand }
         };
         if (at(5.5f)) m_inv.add(m_items, "grenade", 1);
         constexpr float kStart = 6.0f, kEach = 4.0f;
@@ -462,21 +462,21 @@ void ShowcaseModule::updateItemsDemo(float dt, glm::vec3& move) {
             if (at(t0)) {
                 for (const auto& h : kHeld) m_inv.unequip(m_items, h.second);
                 uint32_t uid = 0;
-                for (const kke::InventoryItem& it : m_inv.items())
+                for (const khy::InventoryItem& it : m_inv.items())
                     if (it.id == kHeld[k].first) uid = it.uid;
                 const bool ok = uid && m_inv.equip(m_items, uid, kHeld[k].second);
-                log->info("items demo: hold {} in {}: {}", kHeld[k].first, kke::equipSlotName(kHeld[k].second), ok ? "yes" : "no");
+                log->info("items demo: hold {} in {}: {}", kHeld[k].first, khy::equipSlotName(kHeld[k].second), ok ? "yes" : "no");
                 syncEquipment();
                 openInventory(false);
-                { const char* hz = std::getenv("KKE_DEMO_HOLD_ZOOM"); m_rig.settings.armLength = hz && *hz ? std::strtof(hz, nullptr) : 1.7f; }
-                m_showPanels = false; for (kke::Module* p : m_panels) p->setUiVisible(false);
-                const char* hp = std::getenv("KKE_DEMO_HOLD_PITCH");
+                { const char* hz = std::getenv("KHY_DEMO_HOLD_ZOOM"); m_rig.settings.armLength = hz && *hz ? std::strtof(hz, nullptr) : 1.7f; }
+                m_showPanels = false; for (khy::Module* p : m_panels) p->setUiVisible(false);
+                const char* hp = std::getenv("KHY_DEMO_HOLD_PITCH");
                 m_rig.pitch = hp && *hp ? std::strtof(hp, nullptr) : 12.0f;
                 m_rig.yaw = m_demoHoldYaw;
                 m_shoulder = 0.0f;
             }
             if (at(t0 + 2.5f)) {
-                const char* dir = std::getenv("KKE_DEMO_HOLD_DIR");
+                const char* dir = std::getenv("KHY_DEMO_HOLD_DIR");
                 if (dir && *dir) {
                     const std::string path = std::string(dir) + "/hold_" + kHeld[k].first + ".png";
                     m_app->saveScreenshot(path, [path, log](bool ok, const std::string& why) {
@@ -490,17 +490,17 @@ void ShowcaseModule::updateItemsDemo(float dt, glm::vec3& move) {
         return;
     }
     if (at(6.0f)) {
-        for (const auto& [id, slot] : { std::pair<const char*, kke::EquipSlot>{ "axe", kke::EquipSlot::RightHand }, { "rifle", kke::EquipSlot::Back },
-                                        { "helmet", kke::EquipSlot::Head }, { "canteen", kke::EquipSlot::HipLeft }, { "lantern", kke::EquipSlot::LeftHand } }) {
+        for (const auto& [id, slot] : { std::pair<const char*, khy::EquipSlot>{ "axe", khy::EquipSlot::RightHand }, { "rifle", khy::EquipSlot::Back },
+                                        { "helmet", khy::EquipSlot::Head }, { "canteen", khy::EquipSlot::HipLeft }, { "lantern", khy::EquipSlot::LeftHand } }) {
             uint32_t uid = 0;
-            for (const kke::InventoryItem& it : m_inv.items())
+            for (const khy::InventoryItem& it : m_inv.items())
                 if (it.id == id) uid = it.uid;
             const bool ok = uid && m_inv.equip(m_items, uid, slot);
-            log->info("items demo: equip {} to {}: {}", id, kke::equipSlotName(slot), ok ? "yes" : "no");
+            log->info("items demo: equip {} to {}: {}", id, khy::equipSlotName(slot), ok ? "yes" : "no");
         }
         syncEquipment();
         // The cursor on the first thing left in the grid: its details show.
-        for (const kke::InventoryItem& it : m_inv.items())
+        for (const khy::InventoryItem& it : m_inv.items())
             if (it.slot < 0) {
                 m_invX = it.x;
                 m_invY = it.y;
@@ -515,14 +515,14 @@ void ShowcaseModule::updateItemsDemo(float dt, glm::vec3& move) {
     if (at(11.0f)) {
         // Where the right-hand item is against the hand bone.
         const std::vector<glm::mat4> world = m_models->boneWorld(m_charInstance);
-        const kke::HandRig& hand = m_equipment.hand(1);
+        const khy::HandRig& hand = m_equipment.hand(1);
         if (hand.valid() && static_cast<size_t>(hand.hand) < world.size()) {
             const glm::vec3 h = glm::vec3(m_models->transform(m_charInstance) * world[static_cast<size_t>(hand.hand)][3]);
             const glm::vec3 me = m_rigid->world().characterPosition(m_player);
             log->info("items demo: right hand at {:.2f} {:.2f} {:.2f} ({:.2f} m up), {} things worn, {} indices drawn", h.x, h.y, h.z, h.y - me.y,
                       [&] {
                           int n = 0;
-                          for (size_t s = 0; s < kke::kEquipSlots; ++s) n += m_equipment.item(static_cast<kke::EquipSlot>(s)) != nullptr;
+                          for (size_t s = 0; s < khy::kEquipSlots; ++s) n += m_equipment.item(static_cast<khy::EquipSlot>(s)) != nullptr;
                           return n;
                       }(),
                       m_equipBatchIndices);
@@ -537,4 +537,4 @@ void ShowcaseModule::toast(std::string text) {
     if (m_hudPage) m_hudPage->set("toast", std::move(text));
 }
 
-} // namespace kke_showcase
+} // namespace khy_showcase

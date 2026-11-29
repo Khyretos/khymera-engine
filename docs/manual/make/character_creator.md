@@ -4,11 +4,11 @@
 
 *Khymera Character Creator* (`games/character_creator/`). An engine module (about 300 sliders) that any game adds and listens to with `onDone`.
 
-Run it: `cd build/bin && ./kke game character_creator`. The page that describes the game: [character_creator](../../demos/character_creator.md).
+Run it: `cd build/bin && ./khy game character_creator`. The page that describes the game: [character_creator](../../demos/character_creator.md).
 
 ## Do this
 
-1. Add `kke::CharacterCreatorModule` to your game.
+1. Add `khy::CharacterCreatorModule` to your game.
 2. Listen for its `onDone` and take the finished person (a recipe you can save).
 3. Spawn the same person in your game from that recipe.
 
@@ -16,7 +16,7 @@ Run it: `cd build/bin && ./kke game character_creator`. The page that describes 
 
 - Engine modules (from its `game.json`): `Input`, `Models`, `UI`, `OrbitCamera`, `CharacterCreator`, `Stats`.
 - 10 files in the folder; no C++ beyond `main.cpp`, which only lists the modules.
-- C++ headers worth reading: `kke/Hair.h`, `kke/Garment.h` ([all headers](../reference/cpp-api.md)).
+- C++ headers worth reading: `khy/Hair.h`, `khy/Garment.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [HUMANS.md](../../HUMANS.md), [HAIR.md](../../HAIR.md), [ANIME.md](../../ANIME.md), [OUTFITS.md](../../OUTFITS.md).
 
 All the recipes: [make this kind of game](index.md). The project layout and how a demo is put together: [projects](../projects.md), [anatomy of a demo](../demo-anatomy.md).

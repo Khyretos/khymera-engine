@@ -2,7 +2,7 @@ table: light
 module: ScriptModule
 tip: Lamps a script places - point lights, with or without shadows.
 doc: |
-  Point lights (kke/ScriptLights.h). The first 16 lights (key lights, the sun among them) can cast
+  Point lights (khy/ScriptLights.h). The first 16 lights (key lights, the sun among them) can cast
   shadows; lights without shadows go into a much larger pool (up to 1024). A script's lights are taken
   away when it reloads. Lights placed by a script can be moved in the editor; the saved edit wins.
 page: docs/cookbook/recipes/lamps.lua

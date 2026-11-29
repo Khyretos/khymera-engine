@@ -12,7 +12,7 @@ why: A friend you can't see by their torch in a dark dungeon is half the point o
 how: The friend's light is made by friendLamp (dungeon.lua). The dungeon's lamps can hold all 14 shadowed script lights, so when none is free it borrows the light of the unlit wall torch farthest away; that lamp makes its light again when it is lit. With none to borrow, a light without shadows. The flame, light and crackle go onto the friend's torch from online.onHeld, right after their body put the torch in the hand, as player.onHeld does for your own. Gone flames give their light back with light.remove; they used to be switched off and keep the slot.
 purpose: Any game where moving lights (players' torches, lanterns) share the 16 key lights with a level full of lamps, and any flame on something a body carries.
 settings:
-  - name: KKE_OPTION_NETLOG
+  - name: KHY_OPTION_NETLOG
     default: 0
     range: 0 or 1
     does: logs once a second where each friend's flame sits (up, in front of their feet, placed by the hand or not); the first line says whether its flame and light were made
@@ -45,7 +45,7 @@ head), so the torch in the friend's hand burned beside itself.
 
 ## How to check it
 
-Cloud, host with `KKE_OPTION_LAYOUT=wfc KKE_OPTION_SEED=5`, a joiner on the
+Cloud, host with `KHY_OPTION_LAYOUT=wfc KHY_OPTION_SEED=5`, a joiner on the
 tour: before, `light MISSING` and the host's corridor stayed dark beside the
 friend; after, `a friend's torch borrows the light of the unlit wall torch 66 m
 away` and `light on`, and the corridor lights up round the friend on the host's

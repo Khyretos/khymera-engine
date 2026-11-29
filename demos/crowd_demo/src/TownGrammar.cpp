@@ -6,7 +6,7 @@
 #include <array>
 #include <cmath>
 
-namespace kke_crowd {
+namespace khy_crowd {
 
 float blockDensity(glm::vec2 block, glm::vec2 centre, float radius) {
     const float d = glm::length(block - centre) / std::max(radius, 0.001f);
@@ -16,7 +16,7 @@ float blockDensity(glm::vec2 block, glm::vec2 centre, float radius) {
 namespace {
 
 // The old town's ring (task 133): three 2 x 2 shops a side, each side owning the corner at its end.
-std::vector<ShopLot> ring(kke::Rng& rng, int floors) {
+std::vector<ShopLot> ring(khy::Rng& rng, int floors) {
     static constexpr std::array<glm::ivec2, 12> kCells{ { { 4, 2 }, { 6, 2 }, { 8, 2 }, { 8, 4 }, { 8, 6 }, { 8, 8 }, { 6, 8 }, { 4, 8 }, { 2, 8 }, { 2, 6 }, { 2, 4 }, { 2, 2 } } };
     static constexpr std::array<uint8_t, 4> kSide{ { kSideMinusZ, kSidePlusX, kSidePlusZ, kSideMinusX } };
     std::vector<ShopLot> out;
@@ -37,7 +37,7 @@ std::vector<ShopLot> ring(kke::Rng& rng, int floors) {
 }
 
 // Widths (cells) that split a side's `length` between its two corners: one lot, or two narrow ones.
-std::vector<int> splitFrontage(kke::Rng& rng, int length) {
+std::vector<int> splitFrontage(khy::Rng& rng, int length) {
     if (length <= 0) return {};
     if (length == 4 && rng.chance(0.5f)) return { 2, 2 };
     if (length == 5) return rng.chance(0.5f) ? std::vector<int>{ 2, 3 } : std::vector<int>{ 3, 2 };
@@ -55,7 +55,7 @@ int streetEdges(const ShopLot& lot) {
 
 } // namespace
 
-std::vector<ShopLot> shopsBlockLots(kke::Rng& rng, float density, bool varied, int floors, const ShopRules& rules) {
+std::vector<ShopLot> shopsBlockLots(khy::Rng& rng, float density, bool varied, int floors, const ShopRules& rules) {
     if (!varied) return ring(rng, floors);
     constexpr int lo = kBuildFirst, hi = kBuildFirst + kBuildCells; // the buildable cells [lo, hi)
     // The four corners (SW, SE, NE, NW): each 2 or 3 cells along x and along z, on its own.
@@ -130,7 +130,7 @@ glm::ivec2 lotStreetDir(uint8_t sides) {
     return { -1, 0 };
 }
 
-void addStairCores(std::vector<ShopLot>& lots, kke::Rng& rng, const ApartmentRules& rules) {
+void addStairCores(std::vector<ShopLot>& lots, khy::Rng& rng, const ApartmentRules& rules) {
     for (ShopLot& l : lots) {
         KitUnit& u = l.unit;
         const bool alongX = (l.streetSides & (kSideMinusZ | kSidePlusZ)) != 0; // the frontage runs along x
@@ -193,7 +193,7 @@ void addStairCores(std::vector<ShopLot>& lots, kke::Rng& rng, const ApartmentRul
     }
 }
 
-std::vector<HouseLot> suburbBlockLots(kke::Rng& rng, const HouseRules& rules) {
+std::vector<HouseLot> suburbBlockLots(khy::Rng& rng, const HouseRules& rules) {
     constexpr int lo = kBuildFirst, hi = kBuildFirst + kBuildCells, mid = (lo + hi) / 2;
     // The quarters (SW, SE, NE, NW) and the two streets each may face.
     struct Quarter {
@@ -282,7 +282,7 @@ KitPlan housePlan(const HouseLot& lot, glm::vec3 blockOrigin, const HouseRules& 
     return plan;
 }
 
-std::vector<StoreyPlan> planUnit(const KitPlan& plan, size_t u, const ShopLot* lot, kke::Rng& rng) {
+std::vector<StoreyPlan> planUnit(const KitPlan& plan, size_t u, const ShopLot* lot, khy::Rng& rng) {
     const KitUnit& k = plan.units[u];
     std::vector<StoreyPlan> out(static_cast<size_t>(std::max(0, k.storeys)));
     const bool stair = k.stairCell.x >= 0;
@@ -404,4 +404,4 @@ std::vector<StoreyPlan> planUnit(const KitPlan& plan, size_t u, const ShopLot* l
     return out;
 }
 
-} // namespace kke_crowd
+} // namespace khy_crowd

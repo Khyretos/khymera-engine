@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Melee combat (kke/Combat.h, kke/Moveset.h, docs/COMBAT.md, task 175). A fighter has a weapon (a
+--- Melee combat (khy/Combat.h, khy/Moveset.h, docs/COMBAT.md, task 175). A fighter has a weapon (a
 --- combo table in assets/combat/<name>.combo.json or the game's combat/ folder), a build (light,
 --- medium, heavy: speed against power) and a hand. Each frame the script places every fighter from
 --- its body, presses light or heavy from a side, raises the guard to a side, and calls combat.step:

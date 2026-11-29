@@ -1,10 +1,10 @@
-// ENG-F01 instant bounce (kke/ProbeTransfer.h): probes relit in full from what their rays saw
+// ENG-F01 instant bounce (khy/ProbeTransfer.h): probes relit in full from what their rays saw
 // once. Checked against LightProbeGrid::bake on the same small box scenes test_light_probes.cpp
 // uses: an update per bounce gives what a bake with that many bounces gives, lights changing
 // show in the next update, and shadows are only traced again for lights that moved.
 
-#include "kke/LightProbes.h"
-#include "kke/ProbeTransfer.h"
+#include "khy/LightProbes.h"
+#include "khy/ProbeTransfer.h"
 
 #include <gtest/gtest.h>
 
@@ -15,11 +15,11 @@
 #include <utility>
 #include <vector>
 
-using kke::LightProbeGrid;
-using kke::ProbeBakeSettings;
-using kke::ProbeHit;
-using kke::ProbeScene;
-using kke::ProbeTransfer;
+using khy::LightProbeGrid;
+using khy::ProbeBakeSettings;
+using khy::ProbeHit;
+using khy::ProbeScene;
+using khy::ProbeTransfer;
 
 namespace {
 
@@ -193,7 +193,7 @@ TEST(ProbeTransfer, ASmallLampMoveWeighsAgainWithoutRays) {
     ProbeScene lamp = r.make(glm::vec3(0.02f));
     lamp.lamps.push_back({ glm::vec3(0, 2.5f, -3), glm::vec3(6.0f, 5.0f, 4.0f), 8.0f, true });
     LightProbeGrid grid = LightProbeGrid::bake(lamp, roomSettings(1));
-    kke::ProbeTransferSettings ts;
+    khy::ProbeTransferSettings ts;
     ts.lampMoveTolerance = 0.25f;
     ProbeTransfer t = ProbeTransfer::build(grid, lamp, roomSettings(1), ts);
     t.update(grid, lamp);
@@ -209,7 +209,7 @@ TEST(ProbeTransfer, ASmallLampMoveWeighsAgainWithoutRays) {
     EXPECT_GT(grid.irradiance(at, down).g, before);
 
     // The same place weighed and traced give about the same light (only the shadows may lag).
-    kke::ProbeTransferSettings exact;
+    khy::ProbeTransferSettings exact;
     exact.lampMoveTolerance = 0.0f;
     LightProbeGrid traced = LightProbeGrid::bake(r.make(glm::vec3(0.02f)), roomSettings(1));
     LightProbeGrid weighed = traced;
@@ -232,7 +232,7 @@ TEST(ProbeTransfer, ASmallLampMoveWeighsAgainWithoutRays) {
 // are tested again a slice an update (sunRayBudget), and then it is quiet again.
 TEST(ProbeTransfer, TheSunsShadowsAreTestedAgainInSlicesOnlyAfterItTurned) {
     const Scene r = room();
-    kke::ProbeTransferSettings ts;
+    khy::ProbeTransferSettings ts;
     ts.sunTurnDegrees = 1.0f;
     ts.sunRayBudget = 64;
     glm::vec3 toSun(0.0f, 0.5f, 1.0f);

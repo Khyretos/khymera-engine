@@ -25,15 +25,15 @@ Made by `tools/project/gather_assets.py`.
 - `animations/UAL2.fbx` (68737.8 KB)
 - `animations/UAL2_RM.fbx` (68806.8 KB)
 - `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Materials & Textures/UI/Aim.png` (4.6 KB)
-- `unity-store/RayFire for Unity - Obsolete/kke-baked/concrete.png` (0.1 KB)
+- `unity-store/RayFire for Unity - Obsolete/khy-baked/concrete.png` (0.1 KB)
 - `sounds/Classic Arcade SFX Complete/Classic Arcade SFX Complete/Explosions/Explosion.wav` (65.1 KB)
-- `unity-store/RayFire for Unity - Obsolete/kke-baked/glass.png` (0.1 KB)
+- `unity-store/RayFire for Unity - Obsolete/khy-baked/glass.png` (0.1 KB)
 - `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Materials & Textures/UI/gun.png` (10.7 KB)
-- `unity-store/Seamless - Procedural Texture Designer/kke-baked/Soil.png` (0.1 KB)
+- `unity-store/Seamless - Procedural Texture Designer/khy-baked/Soil.png` (0.1 KB)
 - `unity-store/FREE Low Poly Human - RPG Character/Assets/Blink/Art/Animations/Animations_Starter_Pack/Movement/Sprint.fbx` (1739.7 KB)
 - `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Human Anims/Locomotion/Walk.anim` (992.6 KB)
 
 ## Named but not found (0)
 
-Made at run time, downloaded by `kke_assets`, or in a pack this machine doesn't have.
+Made at run time, downloaded by `khy_assets`, or in a pack this machine doesn't have.
 

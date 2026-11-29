@@ -3,15 +3,15 @@
 // the results after it, and the podium's standings.
 
 #include "PartyModule.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/RuntimeFolder.h"
 
-#include "kke/Log.h"
-#include "kke/Viewports.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/NetModule.h"
-#include "kke/modules/UiModule.h"
-#include "kke/ui/Page.h"
-#include "kke/modules/VoiceModule.h"
+#include "khy/Log.h"
+#include "khy/Viewports.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/NetModule.h"
+#include "khy/modules/UiModule.h"
+#include "khy/ui/Page.h"
+#include "khy/modules/VoiceModule.h"
 
 
 #include <algorithm>
@@ -38,7 +38,7 @@ std::string ordinal(int place) {
 } // namespace
 
 void PartyModule::buildHud() {
-    namespace ui = kke::ui;
+    namespace ui = khy::ui;
     m_hudPage = std::make_unique<ui::Page>(*m_app, "party");
     for (const char* name : { "choices", "players", "rows" }) m_hudPage->declare(name, ui::Value::list());
     for (const char* name : { "voteClock", "banner", "sub", "hint", "clock", "status", "round", "title", "goal", "controls", "talk" })
@@ -50,7 +50,7 @@ void PartyModule::buildHud() {
 
 void PartyModule::updateHud(float) {
     if (!m_hudPage || !m_hudPage->loaded()) return;
-    namespace ui = kke::ui;
+    namespace ui = khy::ui;
     auto set = [this](std::string& field, const std::string& value, const char* var) {
         if (field == value) return;
         field = value;
@@ -108,7 +108,7 @@ void PartyModule::updateHud(float) {
         if (b.seat >= 0 && !b.remote) players.push_back(&b);
     std::sort(players.begin(), players.end(), [](const Bean* a, const Bean* b) { return a->player < b->player; });
     const bool split = m_game && m_phase != Phase::Podium && players.size() > 1;
-    const std::vector<kke::ViewRect> rects = kke::splitScreen(std::max(1, static_cast<int>(players.size())), true);
+    const std::vector<khy::ViewRect> rects = khy::splitScreen(std::max(1, static_cast<int>(players.size())), true);
     std::vector<PlayerHud> next;
     for (size_t i = 0; i < players.size(); ++i) {
         const Bean& b = *players[i];
@@ -131,8 +131,8 @@ void PartyModule::updateHud(float) {
         h.talking = m_voice && m_net && b.netId >= 0 && m_voice->talking() && b.player == 0;
         // Split screen: the panel in the corner of their view; one view (or
         // a shared one): side by side along the top.
-        const kke::ViewRect v = split ? rects[std::min(i, rects.size() - 1)]
-                                      : kke::ViewRect{ static_cast<float>(i) / static_cast<float>(players.size()), 0.0f, 1.0f / static_cast<float>(players.size()), 1.0f };
+        const khy::ViewRect v = split ? rects[std::min(i, rects.size() - 1)]
+                                      : khy::ViewRect{ static_cast<float>(i) / static_cast<float>(players.size()), 0.0f, 1.0f / static_cast<float>(players.size()), 1.0f };
         std::snprintf(buf, sizeof(buf), "%.2f%%", static_cast<double>(v.x * 100.0f));
         h.x = buf;
         // A panel that would sit under the clock (top middle) goes below it.
@@ -292,7 +292,7 @@ void PartyModule::updateHud(float) {
     }
     set(m_hud.hint, show ? hint : std::string(), "hint");
 
-    // Voice: who's talking, where from, and their mutes are kke::VoiceHudModule's
+    // Voice: who's talking, where from, and their mutes are khy::VoiceHudModule's
     // (markers over heads, the nearby list); this line stays empty.
     set(m_hud.talk, std::string(), "talk");
 }

@@ -1,0 +1,73 @@
+#pragma once
+
+#include "khy/ModelAsset.h"
+
+#include <glm/glm.hpp>
+
+#include <cstdint>
+#include <filesystem>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace khy {
+
+// Impostors (ENG-F62, docs/LOD.md "Impostors"): the last level of detail of a
+// far rigid model is one card showing a picture of it, taken beforehand from
+// the direction the camera sees it from. `khy_impostor` takes the pictures
+// offline (a CPU rasteriser here, so it runs anywhere, the same on every
+// machine): frames x frames views over the upper half of a sphere around the
+// model, laid out hemi-octahedrally (Ryan Brucks' scheme), each a square of
+// colour + coverage and one of model-space normals. ModelModule draws the
+// frame nearest the view, lit like the model, and cross-fades into it.
+//
+// A frame (i, j) of n looks along -impostorFrameDirection(i, j, n) at the
+// model; on the card, x runs along impostorFrameBasis' right and y along up.
+// engine/shaders/impostor_card.vert uses the same three functions.
+struct ImpostorBakeOptions {
+    int frames = 8;        // views per side (8 x 8 = 64)
+    int frameSize = 128;   // pixels per side of one view
+    int supersample = 2;   // samples per pixel per side (coverage and colour are averaged)
+    int dilate = 4;        // pixels the colour is spread past the silhouette (no dark rims when filtered)
+};
+
+// A set of pictures of a model from many sides.
+struct ImpostorAtlas {
+    int frames = 0, frameSize = 0;
+    glm::vec3 centre{ 0.0f }; // model space: the middle of the bounds
+    float radius = 0.0f;      // model space: half the bounds' diagonal (each frame covers [-radius, radius])
+    std::vector<uint8_t> albedo; // RGBA8, sRGB colour, alpha = coverage
+    std::vector<uint8_t> normal; // RGBA8, model-space normal * 0.5 + 0.5, alpha = 255 where covered
+    // G109 (Kees 2026-11-26: the town's far trees "look good in shape but are untextured"): how many of the parts'
+    // materials were baked with their picture, and how many with their plain colour only (no picture named, or not found).
+    int texturedMaterials = 0, plainMaterials = 0;
+    // How many pictures there are.
+    int size() const { return frames * frameSize; }
+};
+
+// The direction from the model towards the camera for frame (i, j), unit, y >= 0.
+glm::vec3 impostorFrameDirection(int i, int j, int frames);
+// The frame nearest a direction from the model towards the camera (model space; below the horizon counts as on it).
+glm::ivec2 impostorFrameFor(const glm::vec3& towardsCamera, int frames);
+// The card's axes for a view direction (unit): right and up, both at right angles to it and to each other.
+void impostorFrameBasis(const glm::vec3& towardsCamera, glm::vec3& right, glm::vec3& up);
+
+// The pictures of a model's rigid parts (skinned parts are left out: they move). Textures are read with stb_image
+// from the materials' albedo paths; a material without one is its base colour.
+ImpostorAtlas bakeImpostor(const ModelData& model, const ImpostorBakeOptions& options = {});
+
+// <base>.impostor.png (colour), <base>.impostor_normal.png (normals) and <base>.impostor.json (frames, centre, radius).
+[[nodiscard]] bool saveImpostor(const ImpostorAtlas& atlas, const std::filesystem::path& base, std::string* error = nullptr);
+
+// The files of an impostor.
+struct ImpostorFiles {
+    std::filesystem::path albedo, normal;
+    int frames = 0, frameSize = 0;
+    glm::vec3 centre{ 0.0f };
+    float radius = 0.0f;
+    int texturedMaterials = -1; // ImpostorAtlas's, from the file (-1: a card baked before G109 does not say)
+};
+// The baked impostor of a model file: `<dir>/<stem>.impostor.json` for each dir in order, then beside the model.
+[[nodiscard]] std::optional<ImpostorFiles> findImpostor(const std::filesystem::path& modelFile, const std::vector<std::filesystem::path>& dirs);
+
+} // namespace khy

@@ -9,7 +9,7 @@ tasks: [195]
 tags: [procedural, dungeon, wfc, rule-book, solvability, keys, locks, bombs, softlock, regenerate, reachability]
 what: "In wfc_demo seed 162 the player stood in the middle of the dungeon, walled in. No generator promised a start, an end and a way between them, and nothing stopped a used-up item (a bomb on the wrong wall) from stranding a player."
 why: "Kees, like BPMN (everything that starts needs an end): a good dungeon can always be finished, or at least left by the entrance; staged keys and puzzle MacGuffins (a bombable wall that looks different) must always have a fallback, unless the game is built to need an outside item (Zelda) or lets you dig (Deep Rock Galactic, Valheim)."
-how: "kke/RuleBook.h: the grid becomes a small graph (one place per open area between gates; doors, cracked walls and outside gates are the ways; keys, bombs and bomb flowers the things). analyse() walks every state (where you stand, what you opened, what you picked up, bombs carried), then marks backwards which states can still reach the end and the exit. Rules read that: start-and-end, end-reachable, never-stuck, can-leave, keys-before-locks, gates-look-different. Books pick rules: static (default), zelda, diggable, none; addRule/addBook plug in more (task 204's buildings). plan() adds the progression: gates only on narrow cells the end can't be reached without (so no loop walks round a lock), keys in the stage before their door as far off the main way as possible, a cracked wall with its fallback (bomb flower, spare bombs or a crawl hole). gen::rulesStage() runs it in the dungeon and wfc generators and Context::reject() makes the layout again with the next try's seed (up to --attempts). The wfc demo also puts the player at the entrance as soon as the map is known."
+how: "khy/RuleBook.h: the grid becomes a small graph (one place per open area between gates; doors, cracked walls and outside gates are the ways; keys, bombs and bomb flowers the things). analyse() walks every state (where you stand, what you opened, what you picked up, bombs carried), then marks backwards which states can still reach the end and the exit. Rules read that: start-and-end, end-reachable, never-stuck, can-leave, keys-before-locks, gates-look-different. Books pick rules: static (default), zelda, diggable, none; addRule/addBook plug in more (task 204's buildings). plan() adds the progression: gates only on narrow cells the end can't be reached without (so no loop walks round a lock), keys in the stage before their door as far off the main way as possible, a cracked wall with its fallback (bomb flower, spare bombs or a crawl hole). gen::rulesStage() runs it in the dungeon and wfc generators and Context::reject() makes the layout again with the next try's seed (up to --attempts). The wfc demo also puts the player at the entrance as soon as the map is known."
 purpose: "Any generated place a player must get through: a dungeon, a building (204), a level from the editor. Check the real cells, not what the generator meant, and regenerate instead of shipping a softlock."
 kees: "a good dungeon will always be able to be finalized ... you should always be able to start a dungeon and end by either going to the exit or going back to the entrance"
 source: Kees 2026-11-15 13:43 UTC (dungeon top view thread), the seed 162 top-view screenshot
@@ -48,9 +48,9 @@ keys, locks or puzzles whose order could be checked.
 
 ## The fix
 
-`engine/include/kke/RuleBook.h` + `engine/src/RuleBook.cpp` (the engine), `gen::addRuleParams` and
-`gen::rulesStage` (kke/Gen.h, on for `dungeon` and `wfc`), Lua `rulebook.plan/check/books`
-(ScriptGen.cpp), `./kke gen` prints the report and the traced way ('*'). wfc_demo runs the book on its
+`engine/include/khy/RuleBook.h` + `engine/src/RuleBook.cpp` (the engine), `gen::addRuleParams` and
+`gen::rulesStage` (khy/Gen.h, on for `dungeon` and `wfc`), Lua `rulebook.plan/check/books`
+(ScriptGen.cpp), `./khy gen` prints the report and the traced way ('*'). wfc_demo runs the book on its
 own map before it builds (a broken seed is skipped), draws barred doors in the key's colour, cracked
 rock with crack decals, keys, bombs and a bomb flower, lays footprints along the traced way, and you
 play it: walk over keys and bombs, doors open with their key, fire throws a bomb.
@@ -61,10 +61,10 @@ have only 1-3 narrow places on the way: they get fewer keys (the note says how m
 
 ## How to check it
 
-`./kke_tests --gtest_filter='RuleBook.*'` (12 tests): staged keys, a wasted bomb with and without a
+`./khy_tests --gtest_filter='RuleBook.*'` (12 tests): staged keys, a wasted bomb with and without a
 fallback, Zelda leave-rule, digging, plug-in rules, a sealed start, keys before their doors on the
 traced walk, every fallback, 200 + 80 generator seeds, regenerate on a broken layout. By hand:
-`./kke gen dungeon --seed 42` prints `rule book 'static': ok` and the map with the way in `*`.
+`./khy gen dungeon --seed 42` prints `rule book 'static': ok` and the map with the way in `*`.
 
 ## Lesson
 

@@ -1,7 +1,7 @@
-#include "kke/ScriptLights.h"
+#include "khy/ScriptLights.h"
 #include <algorithm>
 
-namespace kke {
+namespace khy {
 
 int ScriptLights::add(Lighting& lighting, const std::string& owner, const Desc& desc) {
     // Slot 0 is the sun and 1 the mood's fill light: the mood and the clock set (and switch off) those every frame.
@@ -75,4 +75,4 @@ size_t ScriptLights::count(const std::string& owner) const {
     return static_cast<size_t>(std::count_if(m_entries.begin(), m_entries.end(), [owner](const Entry& e){ return e.owner == owner; }));
 }
 
-} // namespace kke
+} // namespace khy

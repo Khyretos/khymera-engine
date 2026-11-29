@@ -18,7 +18,7 @@
   if (themeBtn) themeBtn.addEventListener('click', () => {
     const dark = doc.dataset.theme ? doc.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
     doc.dataset.theme = dark ? 'light' : 'dark';
-    store.set('kke-manual-theme', doc.dataset.theme);
+    store.set('khy-manual-theme', doc.dataset.theme);
     store.set('theme', doc.dataset.theme); // the website's own pages on the same address
   });
 
@@ -34,7 +34,7 @@
     };
     find(NAV, []);
     const onPath = new Set(path.map(n => n.u));
-    const remembered = new Set((store.get('kke-manual-open') || '').split('|').filter(Boolean));
+    const remembered = new Set((store.get('khy-manual-open') || '').split('|').filter(Boolean));
     const item = (n, depth) => {
       const kids = n.c && n.c.length;
       const open = onPath.has(n.u) || remembered.has(n.u) || depth === 0;
@@ -63,7 +63,7 @@
         li.insertAdjacentHTML('beforeend', '<ul>' + n.c.map(c => item(c, depth)).join('') + '</ul>');
       }
       if (open) remembered.add(li.dataset.u); else remembered.delete(li.dataset.u);
-      store.set('kke-manual-open', [...remembered].slice(-40).join('|'));
+      store.set('khy-manual-open', [...remembered].slice(-40).join('|'));
     });
     const me = tree.querySelector('a.here');
     if (me) me.scrollIntoView({ block: 'center' });

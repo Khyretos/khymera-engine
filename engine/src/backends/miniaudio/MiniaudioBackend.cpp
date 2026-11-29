@@ -1,7 +1,7 @@
-// The audio backend on miniaudio (public domain / MIT-0): kke/AudioBackend.h. The only file that includes it.
-#include "kke/AudioBackend.h"
+// The audio backend on miniaudio (public domain / MIT-0): khy/AudioBackend.h. The only file that includes it.
+#include "khy/AudioBackend.h"
 
-#include "kke/Log.h"
+#include "khy/Log.h"
 
 #include <miniaudio.h>
 
@@ -16,7 +16,7 @@
 #include <cstdio>
 #endif
 
-namespace kke {
+namespace khy {
 
 #ifndef __EMSCRIPTEN__ // the browser plays and records through WebAudioBackend.cpp; decoding is the same everywhere
 namespace {
@@ -189,7 +189,7 @@ private:
 // stb_vorbis (StbVorbis.c): all of an Ogg Vorbis file as 16-bit samples, interleaved; malloc'd. Frames, or -1.
 extern "C" int stb_vorbis_decode_memory(const unsigned char* mem, int len, int* channels, int* sampleRate, short** output);
 
-#if KKE_HAVE_OPUSFILE
+#if KHY_HAVE_OPUSFILE
 #include <opusfile.h>
 #endif
 
@@ -213,7 +213,7 @@ bool toMixerRate(std::vector<float>& own, int rate, int sampleRate, std::vector<
     return true;
 }
 
-#if KKE_HAVE_OPUSFILE
+#if KHY_HAVE_OPUSFILE
 // An Ogg Opus file (.opus, or .ogg holding Opus) through opusfile: 48 kHz, mixed down to one channel.
 bool decodeOpus(const uint8_t* bytes, size_t size, int sampleRate, std::vector<float>& mono, std::string* why) {
     int err = 0;
@@ -252,7 +252,7 @@ bool decodeVorbis(const uint8_t* bytes, size_t size, int sampleRate, std::vector
     const int frames = size > static_cast<size_t>(INT_MAX) ? -1 : stb_vorbis_decode_memory(bytes, static_cast<int>(size), &channels, &rate, &samples);
     if (frames <= 0 || channels <= 0 || rate <= 0 || !samples) {
         std::free(samples);
-#if KKE_HAVE_OPUSFILE
+#if KHY_HAVE_OPUSFILE
         return decodeOpus(bytes, size, sampleRate, mono, why);
 #else
         if (why) *why = "it is an Ogg file, but not Vorbis (this build plays no Opus)";
@@ -295,4 +295,4 @@ AudioBackend miniaudioBackend() {
     return b;
 }
 
-} // namespace kke
+} // namespace khy

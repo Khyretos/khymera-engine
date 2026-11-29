@@ -27,7 +27,7 @@ set of blocks, and each level is just a different way of holding them:
   play a sound, add a point.
 
 Each block is written once in C++ (pure logic where possible, unit-tested,
-like `kke/PlayBlocks.h`) and exposed to Lua. Lua is the contract:
+like `khy/PlayBlocks.h`) and exposed to Lua. Lua is the contract:
 
 - **Advanced** calls the blocks directly: `play.spawn("person", pos)`,
   `hook.Add("Hit", ...)`, `play.ragdoll(id, push)`.
@@ -89,11 +89,11 @@ along the bottom and one line of hint text.
 - **Get up** stands everyone up again; **Clear** empties the world
   (Ctrl+Z brings it back).
 - **Build** opens the full editor (asset browser, gizmo, breakables,
-  lights, save/load). F2 switches back and forth. `KKE_SANDBOX_MODE=build`
+  lights, save/load). F2 switches back and forth. `KHY_SANDBOX_MODE=build`
   starts in the editor.
 
 Only blocks whose assets are on disk appear. The asset names each block
-looks for are in `kke::defaultPlayBlocks()` and the block files:
+looks for are in `khy::defaultPlayBlocks()` and the block files:
 POLYGON City Characters or Fantasy Characters for people, POLYGON
 Prototype for the bat, the props, the launcher (a tube), Bounce (the
 boost pad), the Goal (the target) and the Maker (the question-mark
@@ -101,10 +101,10 @@ crate), and Quaternius' Farm Animals (CC0) for the animals.
 
 ### Blocks from files
 
-A new block is a file, not C++ (`kke::playBlocksFromText`,
-`kke/PlayBlocks.h`). The sandbox reads every JSON or YAML file in
+A new block is a file, not C++ (`khy::playBlocksFromText`,
+`khy/PlayBlocks.h`). The sandbox reads every JSON or YAML file in
 `play_blocks/` next to it (from `games/sandbox/blocks/`), then a game's
-own `blocks/` folder, and `KKE_SANDBOX_BLOCKS=<folder>`; a block with the
+own `blocks/` folder, and `KHY_SANDBOX_BLOCKS=<folder>`; a block with the
 same id as one already there replaces it. A block file says what the
 picture is called, which models can stand for it, and its recipe, the
 graph Look shows:
@@ -131,15 +131,15 @@ the log, naming the file and what is wrong. The launcher, Bounce, Goal
 and Maker are such files (`games/sandbox/blocks/`), tested in
 `tests/test_play_block_files.cpp`.
 
-How the bat works (`kke::BatSwing`, tested in `tests/test_play_blocks.cpp`):
+How the bat works (`khy::BatSwing`, tested in `tests/test_play_blocks.cpp`):
 a right-handed horizontal swing around a shoulder pivot, 0.26 s from the
 left to the right. The pivot is placed so the bat's sweet spot passes
 through the person you clicked. Each frame the bat's segment (hands to
 tip) is swept through the angles it covered, so a fast swing on a slow
 frame still hits. What it hits gets the swing's speed at that point
 (capped at 9 m/s), a little away from you and up, and ragdolls through
-`kke::IRagdollPhysics`, so any physics module that ragdolls works without
-changes; the sandbox picks the best one (`kke::bestRagdollPhysics`: Jolt,
+`khy::IRagdollPhysics`, so any physics module that ragdolls works without
+changes; the sandbox picks the best one (`khy::bestRagdollPhysics`: Jolt,
 with joint limits and colliding limbs, over FEMFX).
 
 Ragdolls work in the default build (Jolt, `RigidBodyModule`). The sandbox
@@ -166,21 +166,21 @@ mode is built to work with all three.
 
 - One finger is the mouse (SDL's touch-to-mouse), so everything above
   that works with a mouse works with a finger. Two fingers belong to the
-  camera (`kke::TouchGestures` in `OrbitCameraModule`); a second finger
+  camera (`khy::TouchGestures` in `OrbitCameraModule`); a second finger
   landing drops whatever the first was dragging back where it came from.
 - The gamepad drives the same pointer: the stick moves the real mouse
   position and A sends real mouse presses, so the palette, dragging and
   the bat can't tell it apart. The ring is drawn because phones and TVs
   show no mouse pointer. Cursor speed has a dead zone and a curve
-  (`kke::padPointerStep`); LB/RB jump along the palette
-  (`kke::stepPaletteCell`).
+  (`khy::padPointerStep`); LB/RB jump along the palette
+  (`khy::stepPaletteCell`).
 - The bat aims itself: a tap or press on the ground within 1.2 m of a
   standing person swings at them, because fingers and thumbsticks are
   less exact than a mouse.
 - The view can't go below the ground or level with it in Play mode
   (`OrbitCameraModule::setPitchLimits`).
 - Checked headless with replays of the real SDL events
-  (`KKE_SANDBOX_REPLAY`, `tests/sandbox_replays/`): a virtual gamepad
+  (`KHY_SANDBOX_REPLAY`, `tests/sandbox_replays/`): a virtual gamepad
   places a person, takes the bat and knocks them over; two fake fingers
   zoom and turn the view. Pushed finger events skip SDL's touch-to-mouse
   step, so one-finger dragging is only checked through the mouse path it
@@ -264,10 +264,10 @@ JavaScript, so its look and way of working are ported, not its code
 | Show everything | Fit | Fit | Y |
 | Close | Done, Esc | Done | B |
 
-How it works (`kke/NodeGraph.h`, `kke/PlayScript.h`):
+How it works (`khy/NodeGraph.h`, `khy/PlayScript.h`):
 
 - **The node library is the Lua API.** Every documented binding
-  (`ScriptVM::registerFunction` with a `kke::ApiFunction`: label, doc,
+  (`ScriptVM::registerFunction` with a `khy::ApiFunction`: label, doc,
   typed parameters) becomes a block, and every documented event
   (`describeEvent`) a *when* block. Adding a `play.*` binding adds a block.
 - **A graph runs as Lua.** `compileGraph` turns it into the script it stands
@@ -290,16 +290,16 @@ How it works (`kke/NodeGraph.h`, `kke/PlayScript.h`):
   file" field picks a file for a thing, or empties it to go back to its
   graph. That is the step from Intermediate to Advanced, on the very same
   thing.
-- **Saved with the level:** graphs are part of `kke.scene` (per placed
+- **Saved with the level:** graphs are part of `khy.scene` (per placed
   thing, the level's, and recipes that differ from the default; see
-  `kke/SceneFile.h`).
+  `khy/SceneFile.h`).
 - **Variables and watching in Lua:** a graph's variables are a table in its
   Lua (`getVar(me, "hits")` / `setVar(0, "score", ...)`, 0 for shared
   ones); watching compiles every wired value as `graph.saw(node, "pin",
   value)`, which hands the value on unchanged, on the same line, so errors
-  still map to the right block (`kke::CompileOptions::watch`).
-- `KKE_SANDBOX_LOOK=bat` (or `level`) starts with that graph open, after
-  `KKE_SANDBOX_LAYOUT` has loaded (developer builds; screenshots).
+  still map to the right block (`khy::CompileOptions::watch`).
+- `KHY_SANDBOX_LOOK=bat` (or `level`) starts with that graph open, after
+  `KHY_SANDBOX_LAYOUT` has loaded (developer builds; screenshots).
 
 ## What makes Simple mode simple
 

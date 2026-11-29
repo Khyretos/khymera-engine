@@ -19,7 +19,7 @@ settings:
   - name: ctx.surround
     default: "4000 m square, top 0, viewDistance 300"
     range: Lua (worlds.lua)
-    does: The flat ground round the tile, a gap under its level edge (kke/Ground.h) so they never fight in depth.
+    does: The flat ground round the tile, a gap under its level edge (khy/Ground.h) so they never fight in depth.
   - name: island sea
     default: "water.sea level 0.9, wind 5"
     range: Lua (scene_01_land.lua)
@@ -50,7 +50,7 @@ make it a gentle fall into the grass.)
 
 ## How to check it
 
-`KKE_OPTION_SCENE=land ./kke demo worlds`, then 1-4 for the four small demos:
+`KHY_OPTION_SCENE=land ./khy demo worlds`, then 1-4 for the four small demos:
 from the overview no tile edge shows; the hills ease down into flat grass.
 
 ## Lesson

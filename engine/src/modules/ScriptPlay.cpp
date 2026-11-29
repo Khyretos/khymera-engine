@@ -4,23 +4,23 @@
 // that, so every play node used to fail with "attempt to index a nil value (global 'play')". This is the world every game has:
 // a score, a line of text on the screen (play.say) and sounds. Things (people, props) do not exist in it, so play.spawn gives
 // back nothing (0) and the functions that need a thing say false, the way they do for a thing that is gone.
-#include "kke/modules/ScriptModule.h"
+#include "khy/modules/ScriptModule.h"
 
-#include "kke/Log.h"
-#include "kke/PlayScript.h"
-#include "kke/ScriptVM.h"
+#include "khy/Log.h"
+#include "khy/PlayScript.h"
+#include "khy/ScriptVM.h"
 
-#if KKE_ENABLE_LUA
-#include "kke/LuaAux.h"
+#if KHY_ENABLE_LUA
+#include "khy/LuaAux.h"
 #include <lua.h>
 #endif
 
 #include <string>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
-#if KKE_ENABLE_LUA
+#if KHY_ENABLE_LUA
 namespace {
 
 class BasicPlayWorld final : public IPlayWorld {
@@ -100,4 +100,4 @@ void ScriptModule::bindBasicPlay() {
 void ScriptModule::bindBasicPlay() {}
 #endif
 
-} // namespace kke
+} // namespace khy

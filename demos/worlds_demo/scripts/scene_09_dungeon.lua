@@ -1,11 +1,11 @@
--- scene_09_dungeon.lua: the dungeon generators (kke/Gen.h, gen.* in Lua, docs/WORLD_GENERATORS.md).
+-- scene_09_dungeon.lua: the dungeon generators (khy/Gen.h, gen.* in Lua, docs/WORLD_GENERATORS.md).
 --
 -- A playable dungeon is a graph first (which room joins which, where the loops are, which is the
 -- boss's), then rooms, then corridors, then pieces: WFC alone makes pretty noise, not a level
 -- (Dormans 2010; Bucklew, Caves of Qud, GDC 2019). The "dungeon" generator runs those stages in
 -- order: rooms dropped without touching, joined by a minimum spanning tree plus a few extra links
 -- (loops), L-shaped corridors, then the POLYGON_Dungeon pieces, then markers (spawn, torches,
--- chests, the boss). The same generator runs from a terminal: ./kke gen dungeon --seed 42 (the
+-- chests, the boss). The same generator runs from a terminal: ./khy gen dungeon --seed 42 (the
 -- panel shows the command for what you see). "wfc" is task 162's Wave Function Collapse dungeon,
 -- through the same gen.* calls.
 
@@ -63,7 +63,7 @@ local function pieces(ctx, layout)
   end
   for _, c in ipairs(layout.colliders or {}) do
     -- Gates (doors, cracked walls) stay open here: this scene shows the generator; the keys,
-    -- doors and bombs are played in ./kke demo wfc (task 195).
+    -- doors and bombs are played in ./khy demo wfc (task 195).
     if not c.gate then ctx.box { pos = c.pos, size = c.size, static = true, visible = not ctx.load("POLYGON_Dungeon", "SM_Env_Wall_01"), color = Vec(0.3, 0.28, 0.26), material = ctx.M.Stone or 0 } end
   end
   -- The floor under it all, a little under the tiles.

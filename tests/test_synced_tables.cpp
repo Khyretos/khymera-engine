@@ -1,9 +1,9 @@
-// Synced tables (kke/net/SyncedTables.h): a server's keyed rows, watched
+// Synced tables (khy/net/SyncedTables.h): a server's keyed rows, watched
 // whole or through a filter, reach every watcher as their first rows and
 // then only the changes; a new server shows only the differences; an
 // undone change is never sent; damaged bytes are dropped.
 
-#include "kke/net/SyncedTables.h"
+#include "khy/net/SyncedTables.h"
 
 #include <gtest/gtest.h>
 
@@ -11,7 +11,7 @@
 #include <random>
 #include "TestOptional.h"
 
-using namespace kke::net;
+using namespace khy::net;
 using Kind = TableClient::Change::Kind;
 
 namespace {
@@ -208,7 +208,7 @@ TEST(SyncedTables, DamagedBytesAreDropped) {
     EXPECT_FALSE(tables_wire::decodeRows({ 1, 0, 0, 0, 9, 0, 0, 0, 0 }).has_value()); // no such op
     EXPECT_FALSE(tables_wire::decodeSubscribe(tables_wire::subscribe(1, std::string(40, 't'), {}), TableLimits{}).has_value());
     const auto ok = tables_wire::decodeSubscribe(tables_wire::subscribe(5, "t", { { "court", "3" } }), TableLimits{});
-    KKE_ASSERT_HAS_VALUE(ok);
+    KHY_ASSERT_HAS_VALUE(ok);
     EXPECT_EQ(ok->sub, 5u);
     EXPECT_EQ(ok->filter.size(), 1u);
 }

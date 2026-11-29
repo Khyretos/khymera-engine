@@ -4,7 +4,7 @@
 
 *Destruction Demo* (`demos/destruction_demo/`). Every wall carries its own weight, so knock the bottom out and what stood on it comes down.
 
-Run it: `cd build/bin && ./kke demo destruction`. The page that describes the demo: [destruction_demo](../../demos/destruction_demo.md).
+Run it: `cd build/bin && ./khy demo destruction`. The page that describes the demo: [destruction_demo](../../demos/destruction_demo.md).
 
 ## Do this
 
@@ -20,7 +20,7 @@ Run it: `cd build/bin && ./kke demo destruction`. The page that describes the de
 - Lua scripts: `scripts/game.lua`.
 - 20 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `breakable`, `physics`, `models`.
-- C++ headers worth reading: `kke/HandheldFit.h`, `kke/Breakables.h`, `kke/BreakGraph.h` ([all headers](../reference/cpp-api.md)).
+- C++ headers worth reading: `khy/HandheldFit.h`, `khy/Breakables.h`, `khy/BreakGraph.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [BREAKABLES.md](../../BREAKABLES.md), [lessons/destruction/chisel-rests-on-top.md](../../lessons/destruction/chisel-rests-on-top.md).
 
 All the recipes: [make this kind of game](index.md). The project layout and how a demo is put together: [projects](../projects.md), [anatomy of a demo](../demo-anatomy.md).

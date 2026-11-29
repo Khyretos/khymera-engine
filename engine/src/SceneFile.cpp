@@ -1,11 +1,11 @@
-#include "kke/SceneFile.h"
-#include "kke/Isolation.h"
+#include "khy/SceneFile.h"
+#include "khy/Isolation.h"
 
-#include "kke/Concat.h"
-#include "kke/DataFile.h"
-#include "kke/Hash.h"
-#include "kke/Log.h"
-#include "kke/Uuid.h"
+#include "khy/Concat.h"
+#include "khy/DataFile.h"
+#include "khy/Hash.h"
+#include "khy/Log.h"
+#include "khy/Uuid.h"
 
 #include <nlohmann/json.hpp>
 
@@ -21,7 +21,7 @@
 #include <system_error>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -68,9 +68,9 @@ SceneFile SceneFile::parse(const std::string& text, const std::string& sourceNam
 namespace {
 
 SceneFile parseScene(const nlohmann::json& j, const std::string& sourceName) {
-    if (!j.is_object()) throw std::runtime_error(sourceName + ": should be an object with \"format\": \"kke.scene\"");
-    if (j.value("format", std::string()) != "kke.scene")
-        throw std::runtime_error(sourceName + ": \"format\" must be \"kke.scene\"");
+    if (!j.is_object()) throw std::runtime_error(sourceName + ": should be an object with \"format\": \"khy.scene\"");
+    if (j.value("format", std::string()) != "khy.scene")
+        throw std::runtime_error(sourceName + ": \"format\" must be \"khy.scene\"");
     if (datafile::number<int>(j, "version", 0) != 1)
         throw std::runtime_error(sourceName + ": unsupported \"version\" (this engine reads 1)");
     SceneFile s;
@@ -169,7 +169,7 @@ std::string SceneFile::toJson() const {
     // Key order as a person would write it (ordered_json keeps insertion
     // order), and defaults left out, so saved scenes stay readable diffs.
     nlohmann::ordered_json j;
-    j["format"] = "kke.scene";
+    j["format"] = "khy.scene";
     j["version"] = 1;
     if (!name.empty()) j["name"] = name;
     if (!description.empty()) j["description"] = description;
@@ -249,20 +249,20 @@ std::string SceneFile::toJson() const {
 }
 
 void SceneFile::save(const std::string& path) const {
-    // A.scene.yml someone wrote by hand stays YAML (kke/DataFile.h).
+    // A.scene.yml someone wrote by hand stays YAML (khy/DataFile.h).
     const std::filesystem::path target = datafile::saveTarget(path);
     const std::string text = datafile::forFile(toJson(), target);
     std::filesystem::path tmp = target;
     tmp += ".tmp";
     {
-        kke::isolation::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+        khy::isolation::ofstream out(tmp, std::ios::binary | std::ios::trunc);
         if (!out) throw std::runtime_error(path + ": can't write (is the folder there and writable?)");
         out << text;
         out.flush();
         if (!out) throw std::runtime_error(path + ": write failed (disk full?)");
     }
     std::error_code ec;
-    kke::isolation::rename(tmp, target, ec);
+    khy::isolation::rename(tmp, target, ec);
     if (ec) {
         std::filesystem::remove(tmp, ec);
         throw std::runtime_error(path + ": can't replace the file: " + ec.message());
@@ -291,7 +291,7 @@ SceneFile SceneFile::load(const std::string& path, LoadInfo* info) {
             li.file = std::filesystem::path(kkb).generic_string();
             return baked;
         } else {
-            li.note = kkb + " is older than its text file (bake again: kke_bakedata)";
+            li.note = kkb + " is older than its text file (bake again: khy_bakedata)";
             log::get("scene")->debug("{}", li.note);
         }
     }
@@ -342,4 +342,4 @@ size_t SceneFile::instanceCount() const {
     return n;
 }
 
-} // namespace kke
+} // namespace khy

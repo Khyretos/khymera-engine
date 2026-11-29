@@ -1,6 +1,6 @@
 -- crowbar_pry.lua: the crowbar's pry test and clip (Kees 2026-11-29: "it's wedged between joined pieces and pries a
 -- complete piece off with force ... socketed grips"). Run as nail_pull.lua (a scratch copy of the game with this file in
--- scripts/), KKE_OPTION_GIVE=crowbar KKE_OPTION_SAVE=off, --frames 360 (KKE_OPTION_SIDECAM=1: a side camera). TEST
+-- scripts/), KHY_OPTION_GIVE=crowbar KHY_OPTION_SAVE=off, --frames 360 (KHY_OPTION_SIDECAM=1: a side camera). TEST
 -- lines: a sweet-spot pry takes the plank off whole (its nails still in it), then a full-force pry off the sweet spot on
 -- another plank leaves it half loose; where the bar's tip ends up against the joint, and that it was held still.
 local f, holding, a, b = 0, false, nil, nil
@@ -27,7 +27,7 @@ hook.Add("Think", "zz_clip", function()
   if f == 30 then
     a = pick()
     player.teleport(Vec(a.pos.x + 0.4, 0, a.pos.z + 1.3), Vec(-0.3, 0, -1))
-    if kke.option("sidecam") then camera.hold(a.pos + Vec(1.9, 0.0, 1.0), a.pos + Vec(0, -0.3, 0.4), { blend = 0 }) end
+    if khy.option("sidecam") then camera.hold(a.pos + Vec(1.9, 0.0, 1.0), a.pos + Vec(0, -0.3, 0.4), { blend = 0 }) end
   end
   if f == 60 then holding = true; print("TEST start: " .. tostring(P.start(crowbar, hitOn(a)))) end
   local p = P.now()

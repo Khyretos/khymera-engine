@@ -1,5 +1,5 @@
-#include "kke/ParticleLibrary.h"
-#include "kke/ParticleSim.h"
+#include "khy/ParticleLibrary.h"
+#include "khy/ParticleSim.h"
 
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>
@@ -10,7 +10,7 @@
 // ENG-G18: the particle simulation without a GPU, and the library's v2
 // layers (curves, vortex, attract, colliders, sub-effects) played into it.
 
-using kke::ParticleSim;
+using khy::ParticleSim;
 
 namespace {
 ParticleSim::Particle still(ParticleSim::Kind kind = ParticleSim::Kind::Glow) {
@@ -169,7 +169,7 @@ TEST(ParticleSim, DeathsAreReportedOnlyForOnDeath) {
 
 TEST(ParticleLibraryV2, LayersCarryCurvesForcesAndSubEffects) {
     ParticleSim sim;
-    kke::ParticleLibrary lib(sim);
+    khy::ParticleLibrary lib(sim);
     std::string error;
     ASSERT_TRUE(lib.add(nlohmann::json::parse(R"({
         "pop": { "layers": [ { "kind": "glow", "count": 5, "life": [0.5, 0.5] } ] },
@@ -194,7 +194,7 @@ TEST(ParticleLibraryV2, LayersCarryCurvesForcesAndSubEffects) {
 
 TEST(ParticleLibraryV2, SubEffectChainsAreCapped) {
     ParticleSim sim(20000);
-    kke::ParticleLibrary lib(sim);
+    khy::ParticleLibrary lib(sim);
     std::string error;
     // Every particle makes ten more when it dies: without a cap it doubles forever.
     ASSERT_TRUE(lib.add(nlohmann::json::parse(R"({
@@ -202,18 +202,18 @@ TEST(ParticleLibraryV2, SubEffectChainsAreCapped) {
     })"), &error)) << error;
     lib.play("bloom", {});
     for (int i = 0; i < 5; ++i) lib.update(0.2f);
-    EXPECT_LE(sim.count(), static_cast<size_t>(kke::ParticleLibrary::kMaxDeathsPerUpdate) * 10u);
+    EXPECT_LE(sim.count(), static_cast<size_t>(khy::ParticleLibrary::kMaxDeathsPerUpdate) * 10u);
 }
 
 TEST(ParticleLibraryV2, MistakesInV2FieldsAreNamed) {
     std::string error;
-    EXPECT_FALSE(kke::ParticleLibrary::validate(nlohmann::json::parse(R"({"a": {"layers": [{"count": 1, "sizeOverLife": []}]}})"), &error));
+    EXPECT_FALSE(khy::ParticleLibrary::validate(nlohmann::json::parse(R"({"a": {"layers": [{"count": 1, "sizeOverLife": []}]}})"), &error));
     EXPECT_NE(error.find("sizeOverLife"), std::string::npos);
-    EXPECT_FALSE(kke::ParticleLibrary::validate(nlohmann::json::parse(R"({"a": {"layers": [{"count": 1, "colorOverLife": [[1, 0]]}]}})"), &error));
+    EXPECT_FALSE(khy::ParticleLibrary::validate(nlohmann::json::parse(R"({"a": {"layers": [{"count": 1, "colorOverLife": [[1, 0]]}]}})"), &error));
     EXPECT_NE(error.find("colorOverLife"), std::string::npos);
-    EXPECT_FALSE(kke::ParticleLibrary::validate(nlohmann::json::parse(R"({"a": {"layers": [{"count": 1, "onDeath": 3}]}})"), &error));
+    EXPECT_FALSE(khy::ParticleLibrary::validate(nlohmann::json::parse(R"({"a": {"layers": [{"count": 1, "onDeath": 3}]}})"), &error));
     EXPECT_NE(error.find("onDeath"), std::string::npos);
-    EXPECT_TRUE(kke::ParticleLibrary::validate(nlohmann::json::parse(R"({"a": {"layers": [{"count": 1, "vortex": 2, "collide": true}]}})"), &error))
+    EXPECT_TRUE(khy::ParticleLibrary::validate(nlohmann::json::parse(R"({"a": {"layers": [{"count": 1, "vortex": 2, "collide": true}]}})"), &error))
         << error;
 }
 

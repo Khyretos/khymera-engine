@@ -6,7 +6,7 @@
 # read from its folder, so only the human part lives here.
 #
 # Fields: id (folder name), kind (demo|game), want (what you can make), pitch (one plain sentence),
-# steps (what to do, in order), lua (Lua tables from docs/api/lua), headers (kke/... headers),
+# steps (what to do, in order), lua (Lua tables from docs/api/lua), headers (khy/... headers),
 # docs (docs/ pages), mistakes (optional: what trips people up).
 
 - id: template
@@ -15,7 +15,7 @@
   pitch: "A walking, jumping, climbing character, a camera and a small level, all in a few files you can change."
   steps:
     - "Copy it: `tools/new_game my_game` makes `games/my_game/`."
-    - "Start it with `tools/check_game my_game` (a few seconds, prints OK or FAILED) or `./kke game my_game` in `build/bin`."
+    - "Start it with `tools/check_game my_game` (a few seconds, prints OK or FAILED) or `./khy game my_game` in `build/bin`."
     - "Open `scripts/game.lua`. The level (floor, stairs, crates) is built there with `models.*`, `physics.*` and `play.*`. Save the file: the running game reloads it."
     - "Change one thing at a time: move a crate, add a light with `light.point`, change the mood with `mood.set`."
     - "When Lua is not enough, add a C++ module next to `PlayerModule.cpp` and list it in `main.cpp` (docs/skills/cpp-module/SKILL.md)."
@@ -57,7 +57,7 @@
   steps:
     - "Read `scripts/targets.lua` top to bottom; it is written in the order a round happens."
     - "Spawn what the player shoots with `models.spawn` and `breakable.*`, and listen for the engine event that says one broke."
-    - "Put the start/stop button in the world with kke::WorldButtons (the `button` table), not in a menu."
+    - "Put the start/stop button in the world with khy::WorldButtons (the `button` table), not in a menu."
     - "Draw the HUD from `targets_hud.rml` (RML is HTML-like markup, RCSS is its CSS) and update it from the script with `ui.*`."
     - "Keep the best score with the `store` table so it survives a restart."
   lua: [models, breakable, button, ui, store, timer, hook]
@@ -70,7 +70,7 @@
   pitch: "The starter game plus eight camera types and two mannequins that look, reach and plant their feet."
   steps:
     - "Run it and press the camera key to cycle shooter, action, top-down, isometric, platformer, fixed-camera horror and cutscene cameras."
-    - "Pick the camera type your game needs, then copy the matching block from `cameras.lua` or the C++ (`kke::CameraRig`)."
+    - "Pick the camera type your game needs, then copy the matching block from `cameras.lua` or the C++ (`khy::CameraRig`)."
     - "For a character that looks at things, reaches and keeps its feet on steps, read the two mannequins: blend space, look-at, two-bone IK, foot placement."
     - "The docs quote regions of these files, so the cookbook text and the code cannot drift apart."
   lua: [camera, anim]
@@ -165,7 +165,7 @@
   want: "soft, bendy and breakable objects (jelly, wood that splinters, crash damage)"
   pitch: "FEMFX gives deformation, plasticity and fracture that rigid bodies cannot."
   steps:
-    - "Pick a material for the object (stiffness, when it dents, when it breaks) from `kke/Material.h`."
+    - "Pick a material for the object (stiffness, when it dents, when it breaks) from `khy/Material.h`."
     - "Make the object a tetrahedral mesh (`TetMeshAsset.h`, `VoxelTets.h`) so it can deform."
     - "Drop it, hit it, watch it; use the panel to change the numbers live."
     - "Wake soft bodies only where they are hit (docs/lessons/performance/soft-bodies-wake-only-where-hit.md) or frame rate drops."
@@ -178,9 +178,9 @@
   want: "capes, flags, curtains, beds, hammocks, nets and hair"
   pitch: "Cloth and hair are simulated from a rest shape; you choose the fabric."
   steps:
-    - "Make a garment from a mesh (`kke/Garment.h`) and give it a fabric (silk, cotton, denim ... stiffness and stretch)."
+    - "Make a garment from a mesh (`khy/Garment.h`) and give it a fabric (silk, cotton, denim ... stiffness and stretch)."
     - "Pin it where it hangs (a pole for a banner, the shoulders for a cape)."
-    - "For hair choose a type from 1A to 4C or a style (afro, braids, locs) in `kke/Hair.h`."
+    - "For hair choose a type from 1A to 4C or a style (afro, braids, locs) in `khy/Hair.h`."
     - "Check the cost scene before you ship: cloth is the expensive part of a character."
   headers: [Cloth.h, Garment.h, Hair.h, HairRenderer.h, ClothGpu.h]
   docs: [CLOTH.md, HAIR.md, BENCHMARKS.md]
@@ -190,7 +190,7 @@
   want: "secondary motion (jelly, soft bodies on characters, hair and belly that lag and settle)"
   pitch: "Things attached to a moving body lag, overshoot and settle; a spring does that for you."
   steps:
-    - "Mark the bones that should jiggle (`kke/JigglePhysics.h`) and set stiffness and damping."
+    - "Mark the bones that should jiggle (`khy/JigglePhysics.h`) and set stiffness and damping."
     - "Play any clip on the body; the jiggle follows its motion."
     - "Tune on the panel, then save the numbers into the character's data."
   headers: [JigglePhysics.h, AnimRig.h]
@@ -202,7 +202,7 @@
   pitch: "A particle liquid with temperature plus a solid that heats up and melts into more liquid."
   steps:
     - "Choose the solid's material; it decides how it melts (ice makes water, wax softens, aluminium glows first)."
-    - "Pour the liquid (`kke::ParticleFluid`), let it heat the solid (`kke::MeltVolume`)."
+    - "Pour the liquid (`khy::ParticleFluid`), let it heat the solid (`khy::MeltVolume`)."
     - "Draw it as one smooth glowing surface with `FluidSurfaceRenderer`; one switch shows the raw particles."
   headers: [ParticleFluid.h, MeltVolume.h, FluidSurface.h, FluidGpu.h]
   docs: [OPTIMIZATION.md, RENDERING_PRINCIPLES.md]
@@ -226,7 +226,7 @@
   pitch: "Ships with sails, wind, guns that dent and sink hulls, on an ocean with real buoyancy."
   steps:
     - "Pick ships from the Synty pirate pack; each gets speed, turning and guns in `Ships.cpp`."
-    - "Floating comes from the ocean (`kke/Ocean.h`, `OceanRenderer.h`) and buoyancy."
+    - "Floating comes from the ocean (`khy/Ocean.h`, `OceanRenderer.h`) and buoyancy."
     - "Battle logic (aim arcs, splashes, dents, sinking) is in `Battle.cpp`; free-sail and target-practice are modes of the same world."
     - "Add online play with the Lobby and Network modules."
   headers: [Ocean.h, OceanRenderer.h, Buoyancy.h]
@@ -238,7 +238,7 @@
   pitch: "A library of named effects you play by name from data."
   steps:
     - "Find the effect you want on the demo's list and note its name."
-    - "Play it from Lua with the `fx` table, or from C++ with `kke::ParticleLibrary`."
+    - "Play it from Lua with the `fx` table, or from C++ with `khy::ParticleLibrary`."
     - "Make your own by copying an effect's YAML and changing the numbers; every effect is tunable."
   lua: [fx]
   headers: [ParticleEffects.h]
@@ -249,7 +249,7 @@
   want: "a game where sound carries information (stealth, horror, a game for blind players)"
   pitch: "Sounds are made from materials and rooms are found by casting rays, so nothing is a recorded loop."
   steps:
-    - "Give things a sound material so a knock on wood sounds like wood (`audio` and `kke/ImpactSynth.h`)."
+    - "Give things a sound material so a knock on wood sounds like wood (`audio` and `khy/ImpactSynth.h`)."
     - "Let the room decide the echo (`RoomAcoustics.h`): a stone room rings, a padded room is dead."
     - "Let walls block or diffract sound (`AudioDiffraction.h`) so you hear a guard through a door."
     - "Turn on the sound visualizer for deaf and hard-of-hearing players; it is a module."
@@ -263,7 +263,7 @@
   pitch: "Thousands of walking people, and up to two million that the GPU moves itself."
   steps:
     - "Generate the town (`TownGrammar`, `TownBlueprint`) or load one; validate it (`TownValidate`)."
-    - "Fill it with people on `kke::BigCrowdModule`; near ones are real characters, far ones are impostors."
+    - "Fill it with people on `khy::BigCrowdModule`; near ones are real characters, far ones are impostors."
     - "Give them lives (`TownLife`, `Wildlife`) so they go to work and home."
     - "Use the loading bar module for the generation time; the town streams in."
   lua: [crowd]
@@ -274,8 +274,8 @@
   want: "animals that live their own lives (a farm, a safari, a pet game)"
   pitch: "Each animal is a small mind on the AI core: graze, flee, be curious, keep distance."
   steps:
-    - "Give each species a few behaviours (graze, bolt as a flock, come and look, spook, keep distance) with the `ai` table or `kke/ai/AiWorld.h`."
-    - "Put them on a navmesh (`kke/ai/NavMesh.h`) so they walk around fences."
+    - "Give each species a few behaviours (graze, bolt as a flock, come and look, spook, keep distance) with the `ai` table or `khy/ai/AiWorld.h`."
+    - "Put them on a navmesh (`khy/ai/NavMesh.h`) so they walk around fences."
     - "Play the right clip for each state (`ai/Clips.h`)."
     - "You, the player, are just another animal the others react to."
   lua: [ai, nav, fsm, bt]
@@ -300,7 +300,7 @@
   want: "a real-time strategy or squad game (select units, give orders)"
   pitch: "Select soldiers and say go here, hold, take cover or attack; the AI does the rest."
   steps:
-    - "Select with `kke::Picking`; orders are data (`Orders.h`): move in formation, hold, cover, attack, focus fire, follow, regroup, queue with Shift."
+    - "Select with `khy::Picking`; orders are data (`Orders.h`): move in formation, hold, cover, attack, focus fire, follow, regroup, queue with Shift."
     - "Without orders units fight what they see: the AI core (`ai/AiWorld.h`) decides."
     - "Write the order list in Lua (`platoon.lua`) through the `order` table."
   lua: [order, ai]
@@ -312,7 +312,7 @@
   want: "the shared parts of a \"tell others what to do\" game"
   pitch: "A small library (not a game) with the people, scenery and command input that Platoon and Pet Companion share."
   steps:
-    - "Link `kke_command_kit` from your game's CMake."
+    - "Link `khy_command_kit` from your game's CMake."
     - "Use `HumanoidKit` for people on screen, `Scenery` for the ground and Synty pieces, `CommandInput` for mouse/pad/touch selecting."
     - "Read Platoon and Pet Companion as two games made from the same kit."
   headers: [Orders.h, ButtonPrompts.h]
@@ -323,7 +323,7 @@
   want: "a melee or boxing game (one against one)"
   pitch: "Jabs, uppercuts, guards, parries and knockdowns, with a sparring bot whose tactics are data."
   steps:
-    - "Make fighters with `kke::Combatant` and put them in a `kke::CombatWorld` (`Combat.h`): hits cost stamina, block just in time is a parry."
+    - "Make fighters with `khy::Combatant` and put them in a `khy::CombatWorld` (`Combat.h`): hits cost stamina, block just in time is a parry."
     - "Make the bot's tactics data on the AI core; keep reflexes in C++."
     - "Knockdowns use a ragdoll that blends back to a get-up clip (`Ragdoll.h`)."
     - "Stance and guard come from `CharacterIk` on top of plain clips."
@@ -352,7 +352,7 @@
   steps:
     - "Describe each enemy kind and each weapon in YAML (`DataFile.h`), not code."
     - "Enemies run on the AI core; the wave director spawns them at gateways."
-    - "Player melee and ranged use `kke::Combat`; bows and crossbows have charge and aim."
+    - "Player melee and ranged use `khy::Combat`; bows and crossbows have charge and aim."
     - "Local split screen and online come from the Lobby and Network modules."
   lua: [ai, combat]
   docs: [AI.md, COMBAT.md, LOBBY.md, NETWORKING.md]
@@ -414,7 +414,7 @@
     - "Start from the lobby: controllers join, the host decides the round."
     - "A climber has hands and feet that grab holds (`ClimbWall.h`, `Climber.h`); stamina limits the arms."
     - "Each player gets a clock, a result, a medal and a saved best; a ghost replays your best run."
-    - "Screens are `kke::ui::Page` objects (see `Hud.cpp`): declare values, handle events, load an RML file."
+    - "Screens are `khy::ui::Page` objects (see `Hud.cpp`): declare values, handle events, load an RML file."
     - "Online uses `NetModule` and the anti-cheat rules (docs/ANTI_CHEAT.md)."
   headers: [ClimbWall.h, Climber.h, Viewports.h, CameraRig.h, ui/Page.h, net/BitStream.h]
   docs: [LOBBY.md, NETWORKING.md, SERVER_HOSTING.md, ANTI_CHEAT.md, EQUIPMENT.md, MOVEMENT.md]
@@ -461,7 +461,7 @@
   want: "a character creator (sliders for a body, face, skin and hair)"
   pitch: "An engine module (about 300 sliders) that any game adds and listens to with `onDone`."
   steps:
-    - "Add `kke::CharacterCreatorModule` to your game."
+    - "Add `khy::CharacterCreatorModule` to your game."
     - "Listen for its `onDone` and take the finished person (a recipe you can save)."
     - "Spawn the same person in your game from that recipe."
   headers: [Hair.h, Garment.h]
@@ -509,8 +509,8 @@
   want: "a character with smooth locomotion, retargeted clips and tuned poses"
   pitch: "Blend spaces, retargeting between rigs, inertialization and clip tools side by side."
   steps:
-    - "Blend idle, walk and jog from velocity with a `kke::BlendSpace2D`."
-    - "Copy a pose between two rigs with `kke::PoseRetarget`, even with different rest poses."
+    - "Blend idle, walk and jog from velocity with a `khy::BlendSpace2D`."
+    - "Copy a pose between two rigs with `khy::PoseRetarget`, even with different rest poses."
     - "Layer clips with masks (arms wave while legs walk) with the `anim` table."
     - "Switch clips without a pop with inertialization (`anim.inertialize`)."
   lua: [anim]
@@ -522,8 +522,8 @@
   want: "playing a clip made for one skeleton on a body with differently named bones"
   pitch: "Clips from UAL2, Mixamo and Mesh2Motion on two bodies side by side, with the bones mapped by name and then by shape."
   steps:
-    - "Map both rigs to the humanoid slots with `kke::autoMapHumanoid` (names first, then the skeleton's shape)."
-    - "Retarget every clip with `kke::retargetBySlots`, whatever the bones are called."
+    - "Map both rigs to the humanoid slots with `khy::autoMapHumanoid` (names first, then the skeleton's shape)."
+    - "Retarget every clip with `khy::retargetBySlots`, whatever the bones are called."
     - "Change the slot names in a rig profile (`assets/rigs/humanoid.json`) instead of in code."
   lua: []
   headers: [BoneAutoMap.h, AnimRig.h]
@@ -534,7 +534,7 @@
   want: "using Unity Asset Store packs in your game"
   pitch: "Models and clips are read straight from the FBX files; Unity's import settings become small JSON files."
   steps:
-    - "Keep the packs on your own disk (they are never in git); point `KKE_ASSETS_DIR` at them."
+    - "Keep the packs on your own disk (they are never in git); point `KHY_ASSETS_DIR` at them."
     - "Run the import tool for a pack; it writes JSON beside each model."
     - "Retarget any clip pack onto your character (`matchBones`, `retargetAnimations`)."
     - "What only Unity can run (C# scripts, its shaders) does not come over."
@@ -546,7 +546,7 @@
   pitch: "Every screen is an .rml file (layout) and .rcss file (style); C++ only owns the data."
   steps:
     - "Copy `ui/theme.rcss` and the screen closest to yours."
-    - "In C++, make a `kke::ui::Page`, declare the values the page shows, attach handlers to events, load the file (docs/manual/new-apis.md)."
+    - "In C++, make a `khy::ui::Page`, declare the values the page shows, attach handlers to events, load the file (docs/manual/new-apis.md)."
     - "Bind a value in the page as `{{score}}`, repeat with `data-for`, click with `data-event-click`."
     - "Settings screens really change the engine through `SettingsModule`."
   headers: [ui/Page.h, EngineSettings.h, InputMap.h, modules/UiModule.h, modules/SettingsModule.h]

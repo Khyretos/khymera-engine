@@ -34,7 +34,7 @@ why: Bright lamps hide the night.
 how: Halve the intensity.
 purpose: Night scenes in any game.
 settings:
-  - name: KKE_TEST_LAMP
+  - name: KHY_TEST_LAMP
     default: "1"
     range: 0 or 1
     does: turns the test lamp on
@@ -137,7 +137,7 @@ class Format(unittest.TestCase):
         e = entry()
         self.assertEqual(e["what"], "The lamp: too bright")
         self.assertEqual(e["tags"], ["lamp", "a: quoted tag"])
-        self.assertEqual(e["settings"][0]["name"], "KKE_TEST_LAMP")
+        self.assertEqual(e["settings"][0]["name"], "KHY_TEST_LAMP")
         self.assertEqual(L.problems_of([e]), [])
         fields, _ = L.parse_front(L.format_front(e) + "\nbody\n")
         for k in ("what", "tags", "settings", "tasks", "proof"):

@@ -1,5 +1,5 @@
-#include "kke/GroundMist.h"
-#include "kke/Steps.h"
+#include "khy/GroundMist.h"
+#include "khy/Steps.h"
 
 #include <gtest/gtest.h>
 
@@ -9,21 +9,21 @@
 #include <cstdio>
 #include <vector>
 
-// Ground mist (kke/GroundMist.h): a flat map of mist that parts round
+// Ground mist (khy/GroundMist.h): a flat map of mist that parts round
 // pushes, flows back, follows the camera and repeats exactly; round 2
 // (task 96b): gusts throw it aside, a run leaves more wake than a walk,
 // the wind carries it, and seen from above it shows no rings.
 
 namespace {
 
-kke::GroundMistSettings blanket() {
-    kke::GroundMistSettings s;
+khy::GroundMistSettings blanket() {
+    khy::GroundMistSettings s;
     s.coverage = 1.0f; // mist everywhere, so "less here" always means a push did it
     return s;
 }
 
 // A walker crossing the map along +x at 4 m/s for `seconds`.
-void walk(kke::GroundMist& mist, float fromX, float seconds) {
+void walk(khy::GroundMist& mist, float fromX, float seconds) {
     const int frames = static_cast<int>(seconds * 60.0f);
     for (int f = 0; f < frames; ++f) {
         const float x = fromX + 4.0f * static_cast<float>(f) / 60.0f;
@@ -35,19 +35,19 @@ void walk(kke::GroundMist& mist, float fromX, float seconds) {
 } // namespace
 
 TEST(GroundMist, RestsAsItsPattern) {
-    kke::GroundMist mist(blanket());
+    khy::GroundMist mist(blanket());
     mist.follow(glm::vec3(0.0f));
     for (int i = 0; i < 120; ++i) mist.update(1.0f / 60.0f);
     EXPECT_EQ(mist.steps(), 120u);
     // Nothing pushed: no change anywhere, the mist is exactly its resting pattern (which drifts).
-    for (const kke::GroundMist::Cell& c : mist.cells()) EXPECT_EQ(c.change, 0.0f);
+    for (const khy::GroundMist::Cell& c : mist.cells()) EXPECT_EQ(c.change, 0.0f);
     EXPECT_FLOAT_EQ(mist.mistAt(3.0f, -7.0f), mist.restAt(3.0f, -7.0f));
     EXPECT_FLOAT_EQ(mist.disturbance(), 0.0f);
     EXPECT_GT(mist.mistAt(3.0f, -7.0f), 0.4f);
 }
 
 TEST(GroundMist, PartsRoundAWalkerAndClosesAgain) {
-    kke::GroundMist mist(blanket());
+    khy::GroundMist mist(blanket());
     mist.follow(glm::vec3(0.0f));
     const float before = mist.mistAt(4.0f, 0.0f);
     walk(mist, -8.0f, 3.0f); // ends at x = 4
@@ -65,7 +65,7 @@ TEST(GroundMist, PartsRoundAWalkerAndClosesAgain) {
 }
 
 TEST(GroundMist, ThingsAboveTheMistDoNotPushIt) {
-    kke::GroundMist mist(blanket());
+    khy::GroundMist mist(blanket());
     mist.follow(glm::vec3(0.0f));
     const float before = mist.mistAt(0.0f, 0.0f);
     for (int f = 0; f < 60; ++f) {
@@ -78,7 +78,7 @@ TEST(GroundMist, ThingsAboveTheMistDoNotPushIt) {
 // pushesLanded(): how many of a frame's pushes touched mist. A game whose pushes are in the wrong
 // place (above the mist, as a third-person camera is) reads 0 and can say so.
 TEST(GroundMist, CountsThePushesThatReachIt) {
-    kke::GroundMist mist(blanket());
+    khy::GroundMist mist(blanket());
     mist.follow(glm::vec3(0.0f));
     mist.update(1.0f / 60.0f);
     EXPECT_EQ(mist.pushesLanded(), 0u); // nothing pushed
@@ -94,7 +94,7 @@ TEST(GroundMist, CountsThePushesThatReachIt) {
 // On a hillside the mist lies on the slope: a walker on the hill parts it, though they are far
 // above the mist's flat base height.
 TEST(GroundMist, PartsOnAHillside) {
-    kke::GroundMist mist(blanket());
+    khy::GroundMist mist(blanket());
     mist.setGround([](float x, float) { return 0.3f * x; }); // a slope: 3 m up at x = 10
     mist.follow(glm::vec3(0.0f));
     const float before = mist.mistAt(10.0f, 0.0f);
@@ -110,7 +110,7 @@ TEST(GroundMist, PartsOnAHillside) {
 }
 
 TEST(GroundMist, StaysInTheWorldWhileItFollows) {
-    kke::GroundMist mist(blanket());
+    khy::GroundMist mist(blanket());
     mist.follow(glm::vec3(0.0f));
     // A hole at the origin, made by something standing still.
     for (int f = 0; f < 90; ++f) {
@@ -130,21 +130,21 @@ TEST(GroundMist, StaysInTheWorldWhileItFollows) {
 }
 
 TEST(GroundMist, GroundComesFromTheGame) {
-    kke::GroundMist mist;
+    khy::GroundMist mist;
     mist.setGround([](float x, float) { return x * 0.1f; }); // a slope
     mist.follow(glm::vec3(0.0f));
     const float cell = mist.cellSize();
-    const kke::GroundMist::Cell& first = mist.cells().front();
+    const khy::GroundMist::Cell& first = mist.cells().front();
     EXPECT_NEAR(first.ground, (mist.origin().x + cell * 0.5f) * 0.1f, 1e-4f);
     // Cells that come into the map as it moves get their ground too.
     mist.follow(glm::vec3(20.0f, 0.0f, 0.0f));
-    const kke::GroundMist::Cell& last = mist.cells()[mist.settings().size - 1];
+    const khy::GroundMist::Cell& last = mist.cells()[mist.settings().size - 1];
     EXPECT_NEAR(last.ground, (mist.origin().x + cell * (static_cast<float>(mist.settings().size) - 0.5f)) * 0.1f, 1e-4f);
 }
 
 TEST(GroundMist, SamePushesSameMist) {
     // Fixed steps and integer noise: two runs fed the same pushes agree to the bit, whatever the frame times.
-    kke::GroundMist a, b;
+    khy::GroundMist a, b;
     a.follow(glm::vec3(0.0f));
     b.follow(glm::vec3(0.0f));
     walk(a, -6.0f, 2.0f);
@@ -161,7 +161,7 @@ TEST(GroundMist, SamePushesSameMist) {
 }
 
 TEST(GroundMist, AHitchDoesNotStallTheGame) {
-    kke::GroundMist mist;
+    khy::GroundMist mist;
     mist.follow(glm::vec3(0.0f));
     mist.update(5.0f); // a five second hitch
     EXPECT_LE(mist.steps(), 4u);
@@ -172,7 +172,7 @@ TEST(GroundMist, AHitchDoesNotStallTheGame) {
 TEST(GroundMist, CostsFarLessThanAFrame) {
     // Not a benchmark (those are in docs/RENDERING_PRINCIPLES.md "Ground mist"): a guard against a
     // change that makes the step cost a real share of the 16.7 ms frame. Generous for slow CI machines.
-    kke::GroundMist mist(blanket());
+    khy::GroundMist mist(blanket());
     mist.follow(glm::vec3(0.0f));
     const auto start = std::chrono::steady_clock::now();
     walk(mist, -10.0f, 5.0f);
@@ -184,19 +184,19 @@ TEST(GroundMist, CostsFarLessThanAFrame) {
 
 namespace {
 
-kke::GroundMistSettings still() {
-    kke::GroundMistSettings s = blanket();
+khy::GroundMistSettings still() {
+    khy::GroundMistSettings s = blanket();
     s.drift = 0.0f;      // no creep and no rolling: only what the test does moves the mist
     s.turbulence = 0.0f;
     return s;
 }
 
-void run(kke::GroundMist& mist, float seconds) {
+void run(khy::GroundMist& mist, float seconds) {
     for (int f = 0; f < static_cast<int>(seconds * 60.0f); ++f) mist.update(1.0f / 60.0f);
 }
 
 // A mover crossing along +x at `speed` for `seconds`, starting at x0 on the line z.
-void cross(kke::GroundMist& mist, float x0, float z, float speed, float seconds) {
+void cross(khy::GroundMist& mist, float x0, float z, float speed, float seconds) {
     for (int f = 0; f < static_cast<int>(seconds * 60.0f); ++f) {
         mist.push(glm::vec3(x0 + speed * static_cast<float>(f) / 60.0f, 0.9f, z), 0.45f, glm::vec3(speed, 0.0f, 0.0f));
         mist.update(1.0f / 60.0f);
@@ -208,7 +208,7 @@ void cross(kke::GroundMist& mist, float x0, float z, float speed, float seconds)
 // An axe swing along +z: the mist ahead of it is thrown away from the swing and piles into a bank
 // further on; behind the swing nothing happens; left alone it all rolls back.
 TEST(GroundMist, AGustThrowsTheMistAsideAndItRollsBack) {
-    kke::GroundMist mist(still());
+    khy::GroundMist mist(still());
     mist.follow(glm::vec3(0.0f));
     const float rest = mist.restAt(0.0f, 2.0f);
     mist.gust(glm::vec3(0.0f, 0.8f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f), 9.0f, 4.5f, 0.55f);
@@ -218,13 +218,13 @@ TEST(GroundMist, AGustThrowsTheMistAsideAndItRollsBack) {
     // Ahead, close in: cleared. Further ahead: more than at rest (a bank). Behind: still at rest.
     EXPECT_LT(mist.mistAt(0.0f, 1.5f), rest * 0.65f);
     float bank = 0.0f;
-    for (const float z : kke::steps<float>(3.0f, 7.0f, 0.25f)) bank = std::max(bank, mist.mistAt(0.0f, z) - mist.restAt(0.0f, z));
+    for (const float z : khy::steps<float>(3.0f, 7.0f, 0.25f)) bank = std::max(bank, mist.mistAt(0.0f, z) - mist.restAt(0.0f, z));
     EXPECT_GT(bank, 0.15f) << "no bank of thrown mist ahead of the swing";
     EXPECT_NEAR(mist.mistAt(0.0f, -3.0f), mist.restAt(0.0f, -3.0f), 0.08f);
     // The air moves the way of the swing.
     EXPECT_GT(mist.stirAt(0.0f, 2.0f).y, 0.5f);
     // A gust from above the mist (a bird's wingbeat 6 m up) moves nothing.
-    kke::GroundMist calm(still());
+    khy::GroundMist calm(still());
     calm.follow(glm::vec3(0.0f));
     calm.gust(glm::vec3(0.0f, 6.0f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f), 9.0f, 4.5f);
     run(calm, 0.5f);
@@ -238,7 +238,7 @@ TEST(GroundMist, AGustThrowsTheMistAsideAndItRollsBack) {
 
 // A blast throws the mist out all ways: cleared in the middle, a ring bank round it.
 TEST(GroundMist, ABlastClearsAllWaysOut) {
-    kke::GroundMist mist(still());
+    khy::GroundMist mist(still());
     mist.follow(glm::vec3(0.0f));
     mist.gust(glm::vec3(0.0f, 0.3f, 0.0f), glm::vec3(0.0f), 12.0f, 6.0f);
     run(mist, 0.4f);
@@ -252,7 +252,7 @@ TEST(GroundMist, ABlastClearsAllWaysOut) {
 // Same time in the mist: a run (5 m/s) moves far more mist than a slow walk (1.4 m/s), and leaves a
 // longer wake behind it.
 TEST(GroundMist, ARunLeavesMoreWakeThanASlowWalk) {
-    kke::GroundMist walker(still()), runner(still());
+    khy::GroundMist walker(still()), runner(still());
     walker.follow(glm::vec3(0.0f));
     runner.follow(glm::vec3(0.0f));
     cross(walker, -12.0f, 0.0f, 1.4f, 3.0f);
@@ -265,9 +265,9 @@ TEST(GroundMist, ARunLeavesMoreWakeThanASlowWalk) {
     EXPECT_GT(runWake, walkWake + 0.1f);
     EXPECT_GT(glm::length(runner.stirAt(runnerAt - 3.0f, 0.0f)), glm::length(walker.stirAt(walkerAt - 3.0f, 0.0f)));
     // Wake 0: movers only make room for their own body.
-    kke::GroundMistSettings calm = still();
+    khy::GroundMistSettings calm = still();
     calm.wake = 0.0f;
-    kke::GroundMist quiet(calm);
+    khy::GroundMist quiet(calm);
     quiet.follow(glm::vec3(0.0f));
     cross(quiet, -12.0f, 0.0f, 5.0f, 3.0f);
     EXPECT_LT(quiet.disturbance(), runner.disturbance() * 0.6f);
@@ -275,9 +275,9 @@ TEST(GroundMist, ARunLeavesMoreWakeThanASlowWalk) {
 
 // The wind carries the whole layer: the resting pattern and anything stirred in it move downwind.
 TEST(GroundMist, TheWindCarriesIt) {
-    kke::GroundMistSettings s = still();
+    khy::GroundMistSettings s = still();
     s.coverage = 0.6f; // patches, so a shift shows
-    kke::GroundMist mist(s);
+    khy::GroundMist mist(s);
     mist.setWind(glm::vec2(4.0f, 0.0f));
     mist.follow(glm::vec3(0.0f));
     const glm::vec2 v = mist.driftVelocity();
@@ -291,7 +291,7 @@ TEST(GroundMist, TheWindCarriesIt) {
     for (int i = 0; i < 9; ++i) EXPECT_NEAR(mist.restAt(static_cast<float>(i) * 2.0f - 8.0f + moved, 5.0f), before[i], 0.02f);
 
     // A hole made in a blanket goes with the wind: a second later its deepest point is downwind.
-    kke::GroundMist holed(still());
+    khy::GroundMist holed(still());
     holed.setWind(glm::vec2(4.0f, 0.0f));
     holed.follow(glm::vec3(0.0f));
     for (int f = 0; f < 30; ++f) {
@@ -300,7 +300,7 @@ TEST(GroundMist, TheWindCarriesIt) {
     }
     auto deepest = [&] {
         float depth = 0.0f, where = -100.0f;
-        for (const float x : kke::steps<float>(-4.0f, 8.0f, 0.1f))
+        for (const float x : khy::steps<float>(-4.0f, 8.0f, 0.1f))
             if (const float d = holed.mistAt(x, 0.0f) - holed.restAt(x, 0.0f); d < depth) {
                 depth = d;
                 where = x;
@@ -315,9 +315,9 @@ TEST(GroundMist, TheWindCarriesIt) {
     EXPECT_NEAR(later.x - start.x, v.x, 0.6f) << "the hole should have drifted with the wind";
 
     // With rolling on, the layer changes shape as it drifts (it is never a picture sliding by).
-    kke::GroundMistSettings r = blanket();
+    khy::GroundMistSettings r = blanket();
     r.coverage = 0.6f;
-    kke::GroundMist rolling(r);
+    khy::GroundMist rolling(r);
     rolling.follow(glm::vec3(0.0f));
     const float a = rolling.restAt(3.0f, 3.0f);
     run(rolling, 4.0f);
@@ -330,10 +330,10 @@ TEST(GroundMist, TheWindCarriesIt) {
 // against an exact integral (2000 steps) over a top-down view of a flat layer; a copy of the old
 // grid lookup shows the measure catches the rings.
 TEST(GroundMist, FromAboveTheGroundShowsNoRings) {
-    kke::GroundMistSettings s = still();
+    khy::GroundMistSettings s = still();
     s.coverage = 1.0f;
     s.patchSize = 400.0f; // one even blanket: anything that varies over the picture is the drawing's
-    kke::GroundMist mist(s);
+    khy::GroundMist mist(s);
     mist.follow(glm::vec3(0.0f));
     const glm::vec3 eye(0.0f, 7.7f, 4.2f); // where task 96's from-above shot had it: 7.5 m back, 56 degrees down
     // The old way: 96 exponential slices from 0.5 to 96 m, each holding the layer's exact average over
@@ -373,8 +373,8 @@ TEST(GroundMist, FromAboveTheGroundShowsNoRings) {
         return static_cast<float>(std::exp(-before));
     };
     float worstNow = 0.0f, worstGrid = 0.0f;
-    for (const float gz : kke::steps<float>(-30.0f, 30.0f, 0.37f))
-        for (const float gx : kke::steps<float>(-30.0f, 30.0f, 0.37f)) {
+    for (const float gz : khy::steps<float>(-30.0f, 30.0f, 0.37f))
+        for (const float gx : khy::steps<float>(-30.0f, 30.0f, 0.37f)) {
             const glm::vec3 ground(gx, 0.0f, gz);
             const glm::vec3 d = ground - eye;
             const float dist = glm::length(d);
@@ -391,13 +391,13 @@ TEST(GroundMist, FromAboveTheGroundShowsNoRings) {
 }
 
 // Task 96c: the GPU works the drawn mist out once a frame on a finer grid (ground_mist_bake.comp,
-// kke::GroundMist::drawnCell) and each pixel's steps read it. That grid must keep the pattern's
+// khy::GroundMist::drawnCell) and each pixel's steps read it. That grid must keep the pattern's
 // detail: against the mist itself (mistAt: the pattern worked out exactly, plus the change), the
 // drawn mist is off by little anywhere, while it rolls in the wind and after a run and a swing
 // (measured 2026-11-14: at most 0.062 where a trail's edge meets the pattern's clamp, 0.0006 on
 // average; one drawn cell per map cell would be 0.26 off).
 TEST(GroundMist, TheDrawnGridKeepsThePatternsDetail) {
-    kke::GroundMist mist; // the engine's own numbers: coverage 0.75, 9 m patches, rolling on
+    khy::GroundMist mist; // the engine's own numbers: coverage 0.75, 9 m patches, rolling on
     mist.follow(glm::vec3(0.0f));
     mist.setWind(glm::vec2(3.0f, 1.0f));
     walk(mist, -10.0f, 2.0f);
@@ -406,16 +406,16 @@ TEST(GroundMist, TheDrawnGridKeepsThePatternsDetail) {
     ASSERT_GT(mist.disturbance(), 1.0f);
     float worst = 0.0f, sum = 0.0f, worstCoarse = 0.0f;
     int count = 0;
-    kke::GroundMistSettings coarse = mist.settings();
+    khy::GroundMistSettings coarse = mist.settings();
     coarse.drawDetail = 1; // one drawn cell per map cell: the measure must see the difference
-    kke::GroundMist coarseMist(coarse);
+    khy::GroundMist coarseMist(coarse);
     coarseMist.follow(glm::vec3(0.0f));
     coarseMist.setWind(glm::vec2(3.0f, 1.0f));
     walk(coarseMist, -10.0f, 2.0f);
     coarseMist.gust(glm::vec3(0.0f, 0.9f, 0.0f), glm::vec3(1.0f, 0.0f, 0.3f), 9.0f, 5.0f, 0.5f);
     run(coarseMist, 0.5f);
-    for (const float z : kke::steps<float>(-20.0f, 20.0f, 0.173f))
-        for (const float x : kke::steps<float>(-20.0f, 20.0f, 0.173f)) {
+    for (const float z : khy::steps<float>(-20.0f, 20.0f, 0.173f))
+        for (const float x : khy::steps<float>(-20.0f, 20.0f, 0.173f)) {
             const float d = std::abs(mist.drawnAt(x, z).x - mist.mistAt(x, z));
             worst = std::max(worst, d);
             sum += d;
@@ -434,14 +434,14 @@ TEST(GroundMist, TheDrawnGridKeepsThePatternsDetail) {
 // also tried fewer steps for rays that cover little ground; from above that was 10 times further
 // off than 8 even steps, because the mist lies in the bottom of the slab, so it was dropped.)
 TEST(GroundMist, FewerStepsCostDetail) {
-    kke::GroundMist mist;
+    khy::GroundMist mist;
     mist.follow(glm::vec3(0.0f));
     mist.setWind(glm::vec2(2.0f, 0.0f));
     walk(mist, -10.0f, 2.0f);
     auto worstFor = [&](const glm::vec3& eye, int steps) {
         float worst = 0.0f;
-        for (const float gz : kke::steps<float>(-24.0f, 24.0f, 0.61f))
-            for (const float gx : kke::steps<float>(-24.0f, 24.0f, 0.61f)) {
+        for (const float gz : khy::steps<float>(-24.0f, 24.0f, 0.61f))
+            for (const float gx : khy::steps<float>(-24.0f, 24.0f, 0.61f)) {
                 const glm::vec3 d = glm::vec3(gx, 0.0f, gz) - eye;
                 const float dist = glm::length(d);
                 const glm::vec3 rd = d / dist;
@@ -463,10 +463,10 @@ TEST(GroundMist, FewerStepsCostDetail) {
 
 // The drawing numbers are tunable and kept in range (the Lua mist.set fields steps and detail).
 TEST(GroundMist, TheDrawingNumbersAreTunable) {
-    kke::GroundMistSettings s;
+    khy::GroundMistSettings s;
     s.drawSteps = 4;
     s.drawDetail = 1;
-    kke::GroundMist mist(s);
+    khy::GroundMist mist(s);
     EXPECT_EQ(mist.drawnSize(), 128u);
     s.drawSteps = 99;
     s.drawDetail = 9;
@@ -493,9 +493,9 @@ struct SwingResponse {
 };
 
 SwingResponse swing(float heaviness) {
-    kke::GroundMistSettings s = still();
+    khy::GroundMistSettings s = still();
     s.heaviness = heaviness;
-    kke::GroundMist mist(s);
+    khy::GroundMist mist(s);
     mist.follow(glm::vec3(0.0f));
     mist.gust(glm::vec3(0.0f, 0.8f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f), 9.0f, 4.5f, 0.55f);
     SwingResponse r;
@@ -511,7 +511,7 @@ SwingResponse swing(float heaviness) {
         back = std::max(back, -mist.totalStir().y);
         r.moved = std::max(r.moved, mist.disturbance());
         float b = 0.0f;
-        for (const float z : kke::steps<float>(2.5f, 8.0f, 0.25f)) b = std::max(b, mist.mistAt(0.0f, z) - mist.restAt(0.0f, z));
+        for (const float z : khy::steps<float>(2.5f, 8.0f, 0.25f)) b = std::max(b, mist.mistAt(0.0f, z) - mist.restAt(0.0f, z));
         bank.push_back(b);
     }
     size_t top = 0;
@@ -555,9 +555,9 @@ TEST(GroundMist, HeavyMistGetsGoingSlowerAndHoldsItsBank) {
 
 // Heaviness 0 is round 2's mist, exactly: the same swing and walk give the same cells.
 TEST(GroundMist, HeavinessZeroIsTheQuickMist) {
-    kke::GroundMistSettings s = still();
+    khy::GroundMistSettings s = still();
     s.heaviness = 0.0f;
-    kke::GroundMist a(s), b(s);
+    khy::GroundMist a(s), b(s);
     a.follow(glm::vec3(0.0f));
     b.follow(glm::vec3(0.0f));
     a.gust(glm::vec3(0.0f, 0.8f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f), 9.0f, 4.5f, 0.55f);
@@ -573,11 +573,11 @@ TEST(GroundMist, HeavinessZeroIsTheQuickMist) {
 
 // A change of wind is felt over a moment by heavy mist, at once by heaviness 0.
 TEST(GroundMist, HeavyMistFeelsAWindChangeOverAMoment) {
-    kke::GroundMistSettings s = still();
-    kke::GroundMist heavy(s);
+    khy::GroundMistSettings s = still();
+    khy::GroundMist heavy(s);
     s.heaviness = 0.0f;
-    kke::GroundMist quick(s);
-    for (kke::GroundMist* m : { &heavy, &quick }) {
+    khy::GroundMist quick(s);
+    for (khy::GroundMist* m : { &heavy, &quick }) {
         m->follow(glm::vec3(0.0f));
         m->update(1.0f / 60.0f);
         m->setWind(glm::vec2(6.0f, 0.0f));

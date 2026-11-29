@@ -3,8 +3,8 @@
     <title>Character creator</title>
     <link type="text/rcss" href="creator.rcss"/>
 </head>
-<!-- kke::CharacterCreatorModule (docs/HUMANS.md). Edit with the game
-     running (KKE_CREATOR_UI=<this folder>) and press F5 to reload the stylesheet. -->
+<!-- khy::CharacterCreatorModule (docs/HUMANS.md). Edit with the game
+     running (KHY_CREATOR_UI=<this folder>) and press F5 to reload the stylesheet. -->
 <body data-model="creator">
     <div id="views" class="bar">
         <button data-class-on="view == 'body'" data-event-click="view('body')">Body</button>

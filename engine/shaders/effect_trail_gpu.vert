@@ -1,6 +1,6 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-// A GPU particle's trail (ENG-F11, kke::ParticleEffects): where it was over
+// A GPU particle's trail (ENG-F11, khy::ParticleEffects): where it was over
 // the last `trail` seconds, from the same closed-form motion that places it
 // now (engine/shaders/effect_gpu_motion.glsl) at earlier times, so it needs no
 // history. A stepped particle only knows where it is now: its trail is a
@@ -16,10 +16,10 @@
 
 layout(push_constant) uniform Frame {
     vec4 timeWind; // x = the sim's time (s), yzw = wind (m/s)
-    vec4 kind;     // x = kke::ParticleSim::Kind of this ring
+    vec4 kind;     // x = khy::ParticleSim::Kind of this ring
 } frame;
 
-const int kSegments = 8; // kke::ParticleEffects::kTrailSegments
+const int kSegments = 8; // khy::ParticleEffects::kTrailSegments
 const vec2 kCorners[6] = vec2[6](vec2(-1, 0), vec2(1, 0), vec2(1, 1), vec2(-1, 0), vec2(1, 1), vec2(-1, 1));
 
 struct TrailPoint {

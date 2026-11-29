@@ -1,7 +1,7 @@
-// The game test harness (ENG-F69, kke/TestHarness.h): tapes, shot plans,
+// The game test harness (ENG-F69, khy/TestHarness.h): tapes, shot plans,
 // fixed frame time and picture comparison.
 
-#include "kke/InputDevices.h"
+#include "khy/InputDevices.h"
 #include "backends/sdl/TestHarness.h"
 
 #include <gtest/gtest.h>
@@ -21,7 +21,7 @@
 #include "TestOptional.h"
 #include <SDL3/SDL.h>
 
-using namespace kke::harness;
+using namespace khy::harness;
 
 namespace {
 
@@ -59,7 +59,7 @@ TEST(TestHarness, APlayedKeyHasNothingButItsFields) {
     scribble();
     InputTape tape;
     std::string error;
-    ASSERT_TRUE(tape.parse("kke-input-tape 1\n5 keydown 17 110 0 0\n11 keyup 17 110 0 0\n", &error)) << error;
+    ASSERT_TRUE(tape.parse("khy-input-tape 1\n5 keydown 17 110 0 0\n11 keyup 17 110 0 0\n", &error)) << error;
     ASSERT_EQ(tape.events().size(), 2u);
     for (const TapeEvent& t : tape.events()) {
         SDL_Event want;
@@ -145,7 +145,7 @@ TEST(TestHarness, EveryInputKindSurvivesATape) {
 TEST(TestHarness, PlaybackHandsOutEachFrameOnce) {
     InputTape tape;
     std::string error;
-    ASSERT_TRUE(tape.parse("kke-input-tape 1\n# a comment\n10 keyup 26 119 0 0\n2 keydown 26 119 0 0\n2 text w\n", &error)) << error;
+    ASSERT_TRUE(tape.parse("khy-input-tape 1\n# a comment\n10 keyup 26 119 0 0\n2 keydown 26 119 0 0\n2 text w\n", &error)) << error;
     EXPECT_TRUE(tape.due(0).empty());
     auto two = tape.due(2);
     ASSERT_EQ(two.size(), 2u) << "hand-written tapes are sorted, same-frame order kept";
@@ -162,15 +162,15 @@ TEST(TestHarness, BadTapesSayWhy) {
     std::string error;
     EXPECT_FALSE(tape.parse("3 keydown 1 2 3 0\n", &error));
     EXPECT_NE(error.find("not an input tape"), std::string::npos);
-    EXPECT_FALSE(tape.parse("kke-input-tape 1\n3 jump 1\n", &error));
+    EXPECT_FALSE(tape.parse("khy-input-tape 1\n3 jump 1\n", &error));
     EXPECT_NE(error.find("line 2"), std::string::npos);
     EXPECT_NE(error.find("jump"), std::string::npos);
-    EXPECT_FALSE(tape.parse("kke-input-tape 1\n3 keydown 1\n", &error));
+    EXPECT_FALSE(tape.parse("khy-input-tape 1\n3 keydown 1\n", &error));
     EXPECT_NE(error.find("missing fields"), std::string::npos);
 }
 
 TEST(TestHarness, TapeFilesRoundTrip) {
-    const std::filesystem::path path = std::filesystem::temp_directory_path() / "kke_test_harness.tape";
+    const std::filesystem::path path = std::filesystem::temp_directory_path() / "khy_test_harness.tape";
     InputTape tape;
     tape.record(1, keyEvent(true, SDL_SCANCODE_SPACE, SDLK_SPACE));
     ASSERT_TRUE(tape.save(path.string()));
@@ -185,7 +185,7 @@ TEST(TestHarness, TapeFilesRoundTrip) {
 TEST(TestHarness, ShotPlans) {
     std::string error;
     auto plan = parseShotPlan("300:b.png,120:shots/a.png,", &error);
-    KKE_ASSERT_HAS_VALUE(plan) << error;
+    KHY_ASSERT_HAS_VALUE(plan) << error;
     ASSERT_EQ(plan->size(), 2u);
     EXPECT_EQ((*plan)[0].frame, 120u);
     EXPECT_EQ((*plan)[0].path, "shots/a.png");
@@ -193,13 +193,13 @@ TEST(TestHarness, ShotPlans) {
     EXPECT_FALSE(parseShotPlan("a.png", &error));
     EXPECT_FALSE(parseShotPlan("12x:a.png", &error));
     EXPECT_FALSE(parseShotPlan("12:", &error));
-    EXPECT_TRUE(kke::test::must(parseShotPlan("")).empty());
+    EXPECT_TRUE(khy::test::must(parseShotPlan("")).empty());
 }
 
 // Task 122e: a long tour's 3800 shot paths are more than one environment variable may hold
-// (128 KiB on Linux, "Argument list too long"): KKE_SHOTS=@<file> reads the list from a file.
+// (128 KiB on Linux, "Argument list too long"): KHY_SHOTS=@<file> reads the list from a file.
 TEST(TestHarness, ShotPlansFromAFile) {
-    const std::filesystem::path path = std::filesystem::temp_directory_path() / "kke_shot_list_test.txt";
+    const std::filesystem::path path = std::filesystem::temp_directory_path() / "khy_shot_list_test.txt";
     std::string list;
     for (int f = 3; f < 11400; f += 3) list += std::to_string(f) + ":/media/development/Software/kk-engine/showcase/route/png/" + std::to_string(f) + ".png,";
     ASSERT_GT(list.size(), 131072u); // past MAX_ARG_STRLEN: it could not go in the variable
@@ -209,19 +209,19 @@ TEST(TestHarness, ShotPlansFromAFile) {
     }
     std::string error;
     const std::optional<std::string> spec = shotSpecFrom("@" + path.string(), &error);
-    KKE_ASSERT_HAS_VALUE(spec) << error;
+    KHY_ASSERT_HAS_VALUE(spec) << error;
     auto plan = parseShotPlan(*spec, &error);
-    KKE_ASSERT_HAS_VALUE(plan) << error;
+    KHY_ASSERT_HAS_VALUE(plan) << error;
     EXPECT_EQ(plan->size(), 3799u);
     EXPECT_EQ(plan->front().frame, 3u);
     EXPECT_EQ(plan->back().frame, 11397u);
     // Not a file: the value itself is the list.
-    EXPECT_EQ(kke::test::must(shotSpecFrom("12:a.png")), "12:a.png");
+    EXPECT_EQ(khy::test::must(shotSpecFrom("12:a.png")), "12:a.png");
     std::filesystem::remove(path);
     EXPECT_FALSE(shotSpecFrom("@" + path.string(), &error));
 }
 
-// The PNG writer of a recording (KKE_SHOTS): pictures are packed on its own threads.
+// The PNG writer of a recording (KHY_SHOTS): pictures are packed on its own threads.
 namespace {
 ShotWriter::Shot testShot(const std::filesystem::path& dir, int i, uint32_t size = 16) {
     ShotWriter::Shot s;
@@ -235,7 +235,7 @@ ShotWriter::Shot testShot(const std::filesystem::path& dir, int i, uint32_t size
 
 TEST(TestHarness, ShotWriterPacksEveryPictureBeforeFinishReturns) {
     for (int threads : { 0, 1, 3 }) {
-        const std::filesystem::path dir = std::filesystem::temp_directory_path() / ("kke_shot_writer_" + std::to_string(threads));
+        const std::filesystem::path dir = std::filesystem::temp_directory_path() / ("khy_shot_writer_" + std::to_string(threads));
         std::filesystem::remove_all(dir);
         ShotWriter w(threads);
         EXPECT_EQ(w.threads(), threads);
@@ -257,7 +257,7 @@ TEST(TestHarness, ShotWriterPacksEveryPictureBeforeFinishReturns) {
 // Task 133e: a .ppm shot with the deep copy is a 16-bit PPM (ffmpeg makes a 10-bit video of it), and
 // without it an 8-bit one.
 TEST(TestHarness, ShotWriterWritesPpmSixteenBitsWhenDeep) {
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "kke_shot_writer_ppm";
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_shot_writer_ppm";
     std::filesystem::remove_all(dir);
     EXPECT_TRUE(ShotWriter::deepPath("a/b/f00001.ppm"));
     EXPECT_FALSE(ShotWriter::deepPath("a/b/f00001.png"));
@@ -289,7 +289,7 @@ TEST(TestHarness, ShotWriterWritesPpmSixteenBitsWhenDeep) {
 
 TEST(TestHarness, ShotWriterHandsOverWithoutPackingOnTheCaller) {
     // One large picture takes the writer tens of milliseconds; handing it over must not.
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "kke_shot_writer_hand";
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_shot_writer_hand";
     std::filesystem::remove_all(dir);
     ShotWriter w(1);
     ShotWriter::Shot big = testShot(dir, 0, 1024);
@@ -307,10 +307,10 @@ TEST(TestHarness, ShotWriterHandsOverWithoutPackingOnTheCaller) {
 
 TEST(TestHarness, ShotWriterCountsAFileItCannotWrite) {
     ShotWriter w(1);
-    ShotWriter::Shot s = testShot("/proc/kke-no-such-dir", 0);
+    ShotWriter::Shot s = testShot("/proc/khy-no-such-dir", 0);
     w.write(std::move(s));
     ShotWriter::Shot empty;
-    empty.path = (std::filesystem::temp_directory_path() / "kke_shot_writer_empty.png").string();
+    empty.path = (std::filesystem::temp_directory_path() / "khy_shot_writer_empty.png").string();
     w.write(std::move(empty)); // no pixels
     w.finish();
     EXPECT_EQ(w.saved(), 0u);
@@ -327,8 +327,8 @@ TEST(TestHarness, ShotWriterThreadsFollowTheCores) {
 }
 
 TEST(TestHarness, FixedFrameTime) {
-    EXPECT_FLOAT_EQ(kke::test::must(parseFixedDt("60")), 1.0f / 60.0f);
-    EXPECT_FLOAT_EQ(kke::test::must(parseFixedDt("0.02")), 0.02f);
+    EXPECT_FLOAT_EQ(khy::test::must(parseFixedDt("60")), 1.0f / 60.0f);
+    EXPECT_FLOAT_EQ(khy::test::must(parseFixedDt("0.02")), 0.02f);
     EXPECT_FALSE(parseFixedDt("0"));
     EXPECT_FALSE(parseFixedDt("-5"));
     EXPECT_FALSE(parseFixedDt("fast"));
@@ -369,7 +369,7 @@ TEST(TestHarness, ComparingPictures) {
 }
 
 TEST(Replay, RoundTripsSeedTimeStepsAndInput) {
-    kke::Replay r;
+    khy::Replay r;
     r.seed = 0xfedcba9876543210ull;
     r.game = "Starter Game";
     r.dts = { 0.016f, 0.016f, 0.016f, 0.033f, 0.0125f };
@@ -381,7 +381,7 @@ TEST(Replay, RoundTripsSeedTimeStepsAndInput) {
     r.tape.record(2, e);
     const std::string text = r.serialize();
     EXPECT_NE(text.find("dt 3 0.0160000008"), std::string::npos) << "equal steps run-length: " << text;
-    kke::Replay back;
+    khy::Replay back;
     std::string error;
     ASSERT_TRUE(back.parse(text, &error)) << error;
     EXPECT_EQ(back.seed, r.seed);
@@ -390,44 +390,44 @@ TEST(Replay, RoundTripsSeedTimeStepsAndInput) {
     ASSERT_EQ(back.tape.events().size(), 1u);
     EXPECT_EQ(back.tape.events()[0].frame, 2u);
     EXPECT_NEAR(back.seconds(), 0.0935, 1e-6);
-    EXPECT_FALSE(back.parse("kke-input-tape 1\n", &error));
-    EXPECT_FALSE(back.parse("kke-replay 1\nseed 1\ndt x\ntape\nkke-input-tape 1\n", &error));
+    EXPECT_FALSE(back.parse("khy-input-tape 1\n", &error));
+    EXPECT_FALSE(back.parse("khy-replay 1\nseed 1\ndt x\ntape\nkhy-input-tape 1\n", &error));
 }
 
 TEST(Replay, RoundTripsCutTicksAndStateChecks) {
-    kke::Replay r;
+    khy::Replay r;
     r.seed = 7;
     r.dts = { 0.016f, 0.016f };
     r.cutTicks = { 3, 90 };
     r.checks = { { 60, "RigidBodies", 0x0123456789abcdefull }, { 60, "Lua creatures", 0xfedcba9876543210ull }, { 120, "RigidBodies", 1 } };
     const std::string text = r.serialize();
-    kke::Replay back;
+    khy::Replay back;
     std::string error;
     ASSERT_TRUE(back.parse(text, &error)) << error << "\n" << text;
     EXPECT_EQ(back.cutTicks, r.cutTicks);
     EXPECT_EQ(back.checks, r.checks) << "hashes in full, names with spaces";
 
     // A replay from before these lines existed still loads.
-    ASSERT_TRUE(back.parse("kke-replay 1\nseed 5\ndt 2 0.016\ntape\nkke-input-tape 1\n", &error)) << error;
+    ASSERT_TRUE(back.parse("khy-replay 1\nseed 5\ndt 2 0.016\ntape\nkhy-input-tape 1\n", &error)) << error;
     EXPECT_TRUE(back.cutTicks.empty());
     EXPECT_TRUE(back.checks.empty());
 
     // Out of order, unreadable or nameless: refused, not half read.
     for (const char* bad : { "cut 9\ncut 3\n", "cut x\n", "check 120 ff A\ncheck 60 ff A\n", "check 60 zz A\n", "check 60 ff\n" }) {
-        const std::string text2 = std::string("kke-replay 1\nseed 5\n") + bad + "tape\nkke-input-tape 1\n";
+        const std::string text2 = std::string("khy-replay 1\nseed 5\n") + bad + "tape\nkhy-input-tape 1\n";
         EXPECT_FALSE(back.parse(text2, &error)) << bad;
     }
 }
 
 namespace {
-kke::Replay recordedRun() {
-    kke::Replay r;
+khy::Replay recordedRun() {
+    khy::Replay r;
     r.dts.assign(300, 1.0f / 60.0f);
     r.checks = { { 60, "RigidBodies", 11 }, { 60, "Horde", 12 }, { 120, "RigidBodies", 21 }, { 120, "Horde", 22 } };
     r.claims = { { 100, "lap", "61.402" }, { 290, "score", "1234" } };
     return r;
 }
-void replayAll(kke::ReplayCheck& c, uint64_t horde120 = 22, const std::string& score = "1234") {
+void replayAll(khy::ReplayCheck& c, uint64_t horde120 = 22, const std::string& score = "1234") {
     c.state(60, "RigidBodies", 11);
     c.state(60, "Horde", 12);
     c.claim(100, "lap", "61.402");
@@ -439,33 +439,33 @@ void replayAll(kke::ReplayCheck& c, uint64_t horde120 = 22, const std::string& s
 } // namespace
 
 TEST(ReplayCheck, AFaithfulReplayIsVerified) {
-    const kke::Replay r = recordedRun();
-    kke::ReplayCheck c(r);
+    const khy::Replay r = recordedRun();
+    khy::ReplayCheck c(r);
     replayAll(c);
     const auto v = c.verdict(300);
     EXPECT_TRUE(v.verified) << ::testing::PrintToString(v.problems);
     EXPECT_EQ(v.checksCompared, 4u);
     ASSERT_EQ(v.claims.size(), 2u);
     EXPECT_TRUE(v.claims[0].confirmed && v.claims[1].confirmed);
-    EXPECT_NE(v.toJson("run.kkereplay").find("\"verified\": true"), std::string::npos);
+    EXPECT_NE(v.toJson("run.khyreplay").find("\"verified\": true"), std::string::npos);
 }
 
 TEST(ReplayCheck, ADifferentStateIsCaughtAtItsTickAndModule) {
-    const kke::Replay r = recordedRun();
-    kke::ReplayCheck c(r);
+    const khy::Replay r = recordedRun();
+    khy::ReplayCheck c(r);
     replayAll(c, 99);
     ASSERT_TRUE(c.divergence());
-    EXPECT_EQ(kke::test::must(c.divergence()).tick, 120u);
-    EXPECT_EQ(kke::test::must(c.divergence()).module, "Horde");
+    EXPECT_EQ(khy::test::must(c.divergence()).tick, 120u);
+    EXPECT_EQ(khy::test::must(c.divergence()).module, "Horde");
     EXPECT_FALSE(c.verdict(300).verified);
 }
 
 TEST(ReplayCheck, AClaimTheReplayDoesNotEarnIsRejected) {
-    const kke::Replay r = recordedRun();
+    const khy::Replay r = recordedRun();
     {
-        kke::Replay doctored = r; // a doctored score: the run gives 1234, the file says 9999
+        khy::Replay doctored = r; // a doctored score: the run gives 1234, the file says 9999
         doctored.claims[1].value = "9999";
-        kke::ReplayCheck d(doctored);
+        khy::ReplayCheck d(doctored);
         replayAll(d);
         const auto v = d.verdict(300);
         EXPECT_FALSE(v.verified);
@@ -474,21 +474,21 @@ TEST(ReplayCheck, AClaimTheReplayDoesNotEarnIsRejected) {
         EXPECT_NE(v.problems[0].find("9999"), std::string::npos) << v.problems[0];
     }
     {
-        kke::Replay extra = r; // a claim added to the file that the game never makes
+        khy::Replay extra = r; // a claim added to the file that the game never makes
         extra.claims.push_back({ 299, "bonus", "1" });
-        kke::ReplayCheck c(extra);
+        khy::ReplayCheck c(extra);
         replayAll(c);
         EXPECT_FALSE(c.verdict(300).verified);
     }
 }
 
 TEST(ReplayCheck, ACutShortOrUncheckedReplayIsNotVerified) {
-    const kke::Replay r = recordedRun();
-    kke::ReplayCheck early(r); // the game stopped half way
+    const khy::Replay r = recordedRun();
+    khy::ReplayCheck early(r); // the game stopped half way
     early.state(60, "RigidBodies", 11);
     early.state(60, "Horde", 12);
     EXPECT_FALSE(early.verdict(150).verified);
-    kke::ReplayCheck blind(r); // played to the end, but a module never reported (stateHash 0 now)
+    khy::ReplayCheck blind(r); // played to the end, but a module never reported (stateHash 0 now)
     blind.state(60, "RigidBodies", 11);
     blind.state(120, "RigidBodies", 21);
     blind.claim(100, "lap", "61.402");
@@ -501,9 +501,9 @@ TEST(ReplayCheck, ACutShortOrUncheckedReplayIsNotVerified) {
 
 // soucouyant, 2026-10-31: racing left on its title menu "verified" with 0 of 0 checks.
 TEST(ReplayCheck, AReplayWithNothingToCheckIsNotVerified) {
-    kke::Replay menuOnly;
+    khy::Replay menuOnly;
     menuOnly.dts.assign(300, 1.0f / 60.0f);
-    kke::ReplayCheck check(menuOnly);
+    khy::ReplayCheck check(menuOnly);
     check.ended();
     const auto v = check.verdict(300);
     EXPECT_FALSE(v.verified);
@@ -512,47 +512,47 @@ TEST(ReplayCheck, AReplayWithNothingToCheckIsNotVerified) {
 }
 
 TEST(Replay, ClaimsRoundTripAndBadOnesAreRefused) {
-    kke::Replay r = recordedRun();
+    khy::Replay r = recordedRun();
     r.claims.push_back({ 299, "name", "Kees de Vries" });
-    kke::Replay back;
+    khy::Replay back;
     std::string error;
     ASSERT_TRUE(back.parse(r.serialize(), &error)) << error;
     EXPECT_EQ(back.claims, r.claims);
-    EXPECT_TRUE(kke::Replay::validClaimKey("best.lap_2"));
-    for (const char* key : { "", "Score", "a b", "x/y", "123456789012345678901234567890123" }) EXPECT_FALSE(kke::Replay::validClaimKey(key)) << key;
-    EXPECT_FALSE(back.parse("kke-replay 1\nclaim 5 Bad 1\ntape\nkke-input-tape 1\n", &error));
-    EXPECT_FALSE(back.parse("kke-replay 1\nclaim 9 a 1\nclaim 3 b 2\ntape\nkke-input-tape 1\n", &error));
+    EXPECT_TRUE(khy::Replay::validClaimKey("best.lap_2"));
+    for (const char* key : { "", "Score", "a b", "x/y", "123456789012345678901234567890123" }) EXPECT_FALSE(khy::Replay::validClaimKey(key)) << key;
+    EXPECT_FALSE(back.parse("khy-replay 1\nclaim 5 Bad 1\ntape\nkhy-input-tape 1\n", &error));
+    EXPECT_FALSE(back.parse("khy-replay 1\nclaim 9 a 1\nclaim 3 b 2\ntape\nkhy-input-tape 1\n", &error));
 }
 
 // ENG-F54: pads and sticks in tapes.
 TEST(TestHarness, PadChangesSurviveATape) {
-    using kke::harness::PadTapeChange;
+    using khy::harness::PadTapeChange;
     const PadTapeChange in{ 0xBEEF1234u, PadTapeChange::JoyAxis, 3, -0.123456789f, false };
-    const std::string line = kke::harness::encodeEvent(42, kke::harness::padTapeEvent(in));
+    const std::string line = khy::harness::encodeEvent(42, khy::harness::padTapeEvent(in));
     EXPECT_EQ(line.rfind("42 pad ", 0), 0u) << line;
-    const auto back = kke::harness::decodeEvent(line);
-    KKE_ASSERT_HAS_VALUE(back);
+    const auto back = khy::harness::decodeEvent(line);
+    KHY_ASSERT_HAS_VALUE(back);
     EXPECT_EQ(back->frame, 42u);
     PadTapeChange out;
-    ASSERT_TRUE(kke::harness::padTapeChange(back->event, out));
+    ASSERT_TRUE(khy::harness::padTapeChange(back->event, out));
     EXPECT_EQ(out.ref, in.ref);
     EXPECT_EQ(out.what, in.what);
     EXPECT_EQ(out.index, in.index);
     EXPECT_EQ(out.value, in.value); // exactly: a replay must read what the game read
     EXPECT_FALSE(out.gamepad);
-    EXPECT_FALSE(kke::harness::decodeEvent("1 pad 5 9 0 1 0").has_value()); // no such control kind
+    EXPECT_FALSE(khy::harness::decodeEvent("1 pad 5 9 0 1 0").has_value()); // no such control kind
 }
 
 TEST(TestHarness, ATapePlaysPadsOnAStandInDevice) {
-    using kke::harness::PadTapeChange;
-    kke::InputDevices devices;
+    using khy::harness::PadTapeChange;
+    khy::InputDevices devices;
     devices.setTapePlayback(true);
-    devices.handleEvent(kke::harness::padTapeEvent({ 77u, PadTapeChange::PadButton, 0, 1.0f, true }));
-    devices.handleEvent(kke::harness::padTapeEvent({ 77u, PadTapeChange::PadAxis, 1, -0.5f, true }));
-    devices.handleEvent(kke::harness::padTapeEvent({ 88u, PadTapeChange::JoyHat, 0, 1.0f, false })); // up on a HOTAS hat
-    kke::InputSource south{ kke::SourceKind::GamepadButton, 0, 0, 0 };
-    kke::InputSource leftY{ kke::SourceKind::GamepadAxis, 0, 1, 0 };
-    kke::InputSource hatUp{ kke::SourceKind::JoyHat, 88u, 0, 0 };
+    devices.handleEvent(khy::harness::padTapeEvent({ 77u, PadTapeChange::PadButton, 0, 1.0f, true }));
+    devices.handleEvent(khy::harness::padTapeEvent({ 77u, PadTapeChange::PadAxis, 1, -0.5f, true }));
+    devices.handleEvent(khy::harness::padTapeEvent({ 88u, PadTapeChange::JoyHat, 0, 1.0f, false })); // up on a HOTAS hat
+    khy::InputSource south{ khy::SourceKind::GamepadButton, 0, 0, 0 };
+    khy::InputSource leftY{ khy::SourceKind::GamepadAxis, 0, 1, 0 };
+    khy::InputSource hatUp{ khy::SourceKind::JoyHat, 88u, 0, 0 };
     EXPECT_EQ(devices.value(south, nullptr), 1.0f);
     EXPECT_EQ(devices.value(leftY, nullptr), -0.5f);
     EXPECT_EQ(devices.value(hatUp, nullptr), 1.0f);
@@ -569,10 +569,10 @@ TEST(TestHarness, AFocusLossIsTaped) {
     SDL_Event e;
     SDL_zero(e);
     e.type = SDL_EVENT_WINDOW_FOCUS_LOST;
-    const std::string line = kke::harness::encodeEvent(7, e);
+    const std::string line = khy::harness::encodeEvent(7, e);
     EXPECT_EQ(line, "7 focuslost");
-    const auto back = kke::harness::decodeEvent(line);
-    KKE_ASSERT_HAS_VALUE(back);
+    const auto back = khy::harness::decodeEvent(line);
+    KHY_ASSERT_HAS_VALUE(back);
     EXPECT_EQ(back->event.type, static_cast<uint32_t>(SDL_EVENT_WINDOW_FOCUS_LOST));
 }
 
@@ -596,11 +596,11 @@ TEST(TestHarness, WhileATapePlaysOnlyItsEventsGetThrough) {
     };
     SDL_Event live = key(SDL_SCANCODE_S); // someone's hand on the keyboard
     SDL_PushEvent(&live);                 // already queued when the tape starts
-    kke::harness::setLiveInputBlocked(true);
+    khy::harness::setLiveInputBlocked(true);
     SDL_PushEvent(&live);
-    kke::harness::pushTapeEvent(key(SDL_SCANCODE_W), 0);
+    khy::harness::pushTapeEvent(key(SDL_SCANCODE_W), 0);
     EXPECT_EQ(drain(), std::vector<SDL_Scancode>{ SDL_SCANCODE_W });
-    kke::harness::setLiveInputBlocked(false); // the tape ended: the player takes over
+    khy::harness::setLiveInputBlocked(false); // the tape ended: the player takes over
     SDL_PushEvent(&live);
     EXPECT_EQ(drain(), std::vector<SDL_Scancode>{ SDL_SCANCODE_S });
     SDL_QuitSubSystem(SDL_INIT_EVENTS);

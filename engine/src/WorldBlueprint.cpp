@@ -1,6 +1,6 @@
 // Credit: original (no outside source): a view of this engine's own generated layout (graph, grid plan, 3D boxes); no outside technique.
-// The World Blueprint view's data (task 174): kke/WorldBlueprint.h.
-#include "kke/WorldBlueprint.h"
+// The World Blueprint view's data (task 174): khy/WorldBlueprint.h.
+#include "khy/WorldBlueprint.h"
 
 #include <algorithm>
 #include <cmath>
@@ -8,7 +8,7 @@
 #include <mutex>
 #include <set>
 
-namespace kke::worldview {
+namespace khy::worldview {
 
 namespace {
 std::mutex g_sourceLock;
@@ -221,4 +221,4 @@ glm::ivec2 cellAt(const gen::Layout& l, glm::vec2 xz) {
     return { x, y };
 }
 
-} // namespace kke::worldview
+} // namespace khy::worldview

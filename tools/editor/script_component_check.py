@@ -6,7 +6,7 @@ Makes a throw-away game folder with two cube prefabs, "with" (its Script compone
 Every script in scripts/ runs, so both register their functions; only the copy of "with" may run them. Runs a game
 program headless and checks the log.
 
-  python3 tools/editor/script_component_check.py BIN_DIR [PROGRAM]     (BIN_DIR is the build's bin folder; PROGRAM defaults to games/kke_demo)
+  python3 tools/editor/script_component_check.py BIN_DIR [PROGRAM]     (BIN_DIR is the build's bin folder; PROGRAM defaults to games/khy_demo)
 Needs a display (Xvfb) and a Vulkan driver (lavapipe is fine): set DISPLAY and VK_ICD_FILENAMES as for the other checks.
 """
 import os, subprocess, sys, tempfile
@@ -36,8 +36,8 @@ def main():
         print(__doc__)
         return 2
     bin_dir = os.path.abspath(sys.argv[1])
-    program = os.path.join(bin_dir, sys.argv[2] if len(sys.argv) > 2 else "games/kke_demo")
-    with tempfile.TemporaryDirectory(prefix="kke_g99_") as game:
+    program = os.path.join(bin_dir, sys.argv[2] if len(sys.argv) > 2 else "games/khy_demo")
+    with tempfile.TemporaryDirectory(prefix="khy_g99_") as game:
         for sub in ("scripts", "prefabs", os.path.join("assets", "shapes")):
             os.makedirs(os.path.join(game, sub))
         open(os.path.join(game, "assets", "shapes", "cube.obj"), "w").write(CUBE)
@@ -46,7 +46,7 @@ def main():
         for name in ("with", "without"):
             open(os.path.join(game, "scripts", name + ".lua"), "w").write(BEHAVIOUR % (name, name, name))
         open(os.path.join(game, "scripts", "g99.lua"), "w").write(SPAWN)
-        env = dict(os.environ, KKE_SCRIPTS_DIR=os.path.join(game, "scripts"), KKE_WINDOW="800x600", KKE_FIXED_DT="60", KKE_QUIT_AT_FRAME="60")
+        env = dict(os.environ, KHY_SCRIPTS_DIR=os.path.join(game, "scripts"), KHY_WINDOW="800x600", KHY_FIXED_DT="60", KHY_QUIT_AT_FRAME="60")
         run = subprocess.run([program], env=env, cwd=os.path.join(bin_dir, "runtime"), capture_output=True, text=True, timeout=240)
         log = run.stdout + run.stderr
     lines = [line.rstrip() for line in log.splitlines()]

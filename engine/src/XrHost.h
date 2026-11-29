@@ -6,7 +6,7 @@
 #include <functional>
 #include <string>
 
-namespace kke {
+namespace khy {
 
 class Application;
 class XrSession;
@@ -21,4 +21,4 @@ bool attach(Application& app, XrSession& session, std::function<bool()> drawing,
 void detach(Application& app);
 
 } // namespace xrhost
-} // namespace kke
+} // namespace khy

@@ -1,7 +1,7 @@
 #include "NetRace.h"
-#include "kke/Parse.h"
+#include "khy/Parse.h"
 
-#include "kke/net/BitStream.h"
+#include "khy/net/BitStream.h"
 
 #include <algorithm>
 #include <cmath>
@@ -12,9 +12,9 @@ namespace climb_race::netrace {
 
 namespace {
 
-namespace net = kke::net;
+namespace net = khy::net;
 
-// NetPlayerState::state: kke::Locomotion::State on foot (0..6), or these.
+// NetPlayerState::state: khy::Locomotion::State on foot (0..6), or these.
 constexpr uint8_t kStateClimbing = 8, kStateMantle = 9;
 constexpr uint8_t kFlagFinished = 1u << 0;
 // NetPlayerState::extra (32 bytes): hands and feet relative to the feet,
@@ -24,7 +24,7 @@ constexpr uint8_t kFlagFinished = 1u << 0;
 constexpr float kLimbRange = 4.0f, kLimbStep = 1.0f / 1024.0f;
 constexpr float kHipsRange = 2.0f, kHipsStep = 1.0f / 512.0f;
 constexpr size_t kMaxSeats = 16;
-constexpr size_t kMaxSeatName = kke::net::kMaxNameLength;
+constexpr size_t kMaxSeatName = khy::net::kMaxNameLength;
 constexpr size_t kMaxMountainText = 40;
 
 // A unit vector as a point on the octahedron, unfolded onto a square.
@@ -82,7 +82,7 @@ template <typename Stream> void serialize(Stream& s, Mountain& m) {
     s.string(m.id, kMaxMountainText);
     s.string(m.name, kMaxMountainText);
     s.string(m.mood, kMaxMountainText);
-    kke::ClimbWallDesc& d = m.desc;
+    khy::ClimbWallDesc& d = m.desc;
     s.integer(d.seed, 0, 0x7fffffff);
     s.integer(d.ledges, 0, 15);
     for (float* f : { &d.height, &d.maxOverhang, &d.maxSlab, &d.density, &d.jugBias, &d.crimpBias, &d.looseChance, &d.routeStep, &m.medals[0],
@@ -215,7 +215,7 @@ std::string tintText(const glm::vec3& tint) {
 
 glm::vec3 tintFromText(const std::string& text, const glm::vec3& fallback) {
     int r = 0, g = 0, b = 0;
-    if (!kke::parseHexColor(text, r, g, b)) return fallback;
+    if (!khy::parseHexColor(text, r, g, b)) return fallback;
     return glm::vec3(static_cast<float>(r), static_cast<float>(g), static_cast<float>(b)) / 255.0f;
 }
 

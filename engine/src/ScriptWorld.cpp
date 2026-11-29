@@ -1,9 +1,9 @@
-#include "kke/ScriptWorld.h"
-#include "kke/Concat.h"
-#include "kke/LuaAux.h"
-#include "kke/Log.h"
+#include "khy/ScriptWorld.h"
+#include "khy/Concat.h"
+#include "khy/LuaAux.h"
+#include "khy/Log.h"
 
-#include "kke/ScriptVM.h"
+#include "khy/ScriptVM.h"
 
 #include <lua.h>
 
@@ -13,7 +13,7 @@
 #include <cmath>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 using nlohmann::json;
 
@@ -493,4 +493,4 @@ void ScriptWorld::bind(ScriptVM& vm) {
     });
 }
 
-} // namespace kke
+} // namespace khy

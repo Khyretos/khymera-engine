@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- The music director (kke/MusicDirector.h, docs/AUDIO.md "Music that follows the game"). A
+--- The music director (khy/MusicDirector.h, docs/AUDIO.md "Music that follows the game"). A
 --- score is segments (explore, combat...) made of layers (stems) that play in sync; each layer
 --- fades in or out as a parameter (intensity by default) moves. Changes between segments land on
 --- the next beat, bar or the segment's end, as the transition rules say. Stingers are one-shots

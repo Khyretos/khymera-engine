@@ -9,12 +9,12 @@ tasks: [122d, 122e]
 tags: [crawl, crouch, low-ceiling, cave, clipping, gait, procedural, walk-demo]
 what: "Kees's walking simulator needed a low cave the character crawls through, but the starter player could not even crouch on the ground, and no crawl clip ships with the engine (UAL1 has a crouch walk only)."
 why: "A body that walks upright into a low roof goes through it, and Kees hates clipping. Caves, vents, under tables and fences: games need a believable way through spaces lower than a crouch."
-how: "The ceiling over the feet and 0.45 and 0.85 m ahead (where it goes, so it ducks before its head gets there) picks standing (1.85 m of room), crouching (1.3 m: the crouch walk, a 1.2 m capsule) or crawling (a 0.75 m capsule, 0.42 m/s since task 122e: at 0.6 a swinging hand passed a person's limits); it stands up only where the taller capsule fits (RigidWorld::setCharacterHeight refuses otherwise). The crawl is made over one still frame of the crouch walk taken as it begins (task 122e: from the live clip each limb rolled with the clip's swing, 155 pops), after CharacterIk: the trunk tips level (hips over the knees, shoulders over the hands), the four limbs walk in the lateral sequence (left hand, right knee, right hand, left knee, a quarter cycle apart, 70 % of the cycle down, so three are always on the floor), the gait runs on the distance covered (a limb on the floor never slides), the feet lie in line with the shins, the head comes up. Then the body's own capsules (kke::BodyShape) are tested with rays against the roof and the walls; the hips go down (to 0.30 m at most) and the body moves aside until they clear, at once going down and eased coming back up."
+how: "The ceiling over the feet and 0.45 and 0.85 m ahead (where it goes, so it ducks before its head gets there) picks standing (1.85 m of room), crouching (1.3 m: the crouch walk, a 1.2 m capsule) or crawling (a 0.75 m capsule, 0.42 m/s since task 122e: at 0.6 a swinging hand passed a person's limits); it stands up only where the taller capsule fits (RigidWorld::setCharacterHeight refuses otherwise). The crawl is made over one still frame of the crouch walk taken as it begins (task 122e: from the live clip each limb rolled with the clip's swing, 155 pops), after CharacterIk: the trunk tips level (hips over the knees, shoulders over the hands), the four limbs walk in the lateral sequence (left hand, right knee, right hand, left knee, a quarter cycle apart, 70 % of the cycle down, so three are always on the floor), the gait runs on the distance covered (a limb on the floor never slides), the feet lie in line with the shins, the head comes up. Then the body's own capsules (khy::BodyShape) are tested with rays against the roof and the walls; the hips go down (to 0.30 m at most) and the body moves aside until they clear, at once going down and eased coming back up."
 purpose: "Any character that must get through a space lower than a crouch: crawl spaces, vents, low caves, under fences. Fit the posed body to the space with its capsules, not the bones, and drive the gait from distance so planted limbs stay put."
 kees: "we still need an extension of where they crawl into a space and walk ... through a small cave crawling"
 source: Kees 2026-11-14 21:50 UTC, on walk_demo after task 122b
 settings:
-  - name: KKE_CRAWL
+  - name: KHY_CRAWL
     default: 1
     range: 0 or 1
     does: 0 turns the crawl off (under a low roof the body only crouches), to compare
@@ -64,7 +64,7 @@ on the floor moves less than 4 mm a frame, nothing goes into the floor, and in
 a 0.85 m and a 0.72 m cave (the lower one with the hips lower) and close to a
 wall the body's capsules stay out of the roof and the walls.
 `tools/anim_weight/record_122d.sh` records the route and the crawl before
-(`KKE_CRAWL=0`) and after.
+(`KHY_CRAWL=0`) and after.
 
 ## Lesson
 

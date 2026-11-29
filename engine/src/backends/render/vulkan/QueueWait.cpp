@@ -4,7 +4,7 @@
 #include <mutex>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace queuewait {
 namespace {
@@ -56,4 +56,4 @@ VkResult waitDeviceIdle(VkDevice device, std::source_location where) {
     return r;
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,11 +1,11 @@
-#include "kke/EngineSound.h"
+#include "khy/EngineSound.h"
 
 #include <gtest/gtest.h>
 
 #include <cmath>
 #include <vector>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 

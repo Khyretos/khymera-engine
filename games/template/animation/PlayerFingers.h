@@ -6,15 +6,15 @@
 
 #include "PlayerBody.h"
 
-#include "kke/EdgeFingers.h"
+#include "khy/EdgeFingers.h"
 
 #include <glm/glm.hpp>
 
 namespace starter {
 
 struct PlayerBody::Fingers {
-    kke::EdgeFingers placer;
-    bool on = true;            // KKE_EDGE_FINGERS=0 turns it off (the clip's fingers, as before task 121c)
+    khy::EdgeFingers placer;
+    bool on = true;            // KHY_EDGE_FINGERS=0 turns it off (the clip's fingers, as before task 121c)
     float hold[2] = { 0.0f, 0.0f };          // this frame: how much each hand holds the edge (gripEdge)
     glm::vec3 corner[2]{}, out[2]{};         // the held edge (world): a point on it, out of its face
     bool haveEdge[2] = { false, false };
@@ -26,7 +26,7 @@ struct PlayerBody::Fingers {
     float handoffT[2] = { 1.0f, 1.0f };     // 0..1 through the handoff (1: none)
     glm::vec3 handoffGap[2]{};              // model space: drawn minus the clip's wrist as it started
     bool haveGap[2] = { false, false };
-    kke::HandRig hands[2];                 // the mannequin's hands (kke::makeHandRig, as Equipment measures them)
+    khy::HandRig hands[2];                 // the mannequin's hands (khy::makeHandRig, as Equipment measures them)
     bool haveHands = false;
     FingerStats stats;
     double gapSumMm = 0.0;

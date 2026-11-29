@@ -165,12 +165,12 @@ endif()
 log_line("")
 log_line("--- Step 3/3: tests ---")
 
-# kke_tests.exe on Windows, kke_tests everywhere else — the one place
+# khy_tests.exe on Windows, khy_tests everywhere else — the one place
 # this script needs to know about a real platform difference at all.
 if(WIN32)
-    set(TEST_BINARY "${REPO_ROOT}/build/bin/tests/kke_tests.exe")
+    set(TEST_BINARY "${REPO_ROOT}/build/bin/tests/khy_tests.exe")
 else()
-    set(TEST_BINARY "${REPO_ROOT}/build/bin/tests/kke_tests")
+    set(TEST_BINARY "${REPO_ROOT}/build/bin/tests/khy_tests")
 endif()
 
 if(NOT EXISTS "${TEST_BINARY}")

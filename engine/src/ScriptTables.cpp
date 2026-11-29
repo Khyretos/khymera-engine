@@ -1,19 +1,19 @@
-#include "kke/ScriptTables.h"
-#include "kke/LuaAux.h"
+#include "khy/ScriptTables.h"
+#include "khy/LuaAux.h"
 
-#include "kke/ScriptVM.h"
+#include "khy/ScriptVM.h"
 
 #include <lua.h>
 
 #include <cmath>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
-constexpr const char* kTableMeta = "kke.NetTable";
-constexpr const char* kViewMeta = "kke.NetView";
+constexpr const char* kTableMeta = "khy.NetTable";
+constexpr const char* kViewMeta = "khy.NetView";
 
 void pushDecoded(lua_State* L, const std::string& bytes) {
     std::string err;
@@ -66,7 +66,7 @@ bool ScriptTables::keyFromLua(lua_State* L, int index, std::string& out, const c
     const int t = lua_type(L, index);
     const bool whole = t == LUA_TNUMBER && (lua_isinteger(L, index) || std::floor(lua_tonumber(L, index)) == lua_tonumber(L, index));
     if ((t != LUA_TSTRING && !whole) || !scalar(L, index, out)) {
-        kke::luaError(L, "%s: a key is a whole number or a string", what);
+        khy::luaError(L, "%s: a key is a whole number or a string", what);
         return false;
     }
     return true;
@@ -90,9 +90,9 @@ std::string ScriptTables::tableArg(lua_State* L, const char* what) const {
     lua_getfield(L, 1, "name");
     std::string name = lua_isstring(L, -1) ? lua_tostring(L, -1) : "";
     lua_pop(L, 1);
-    if (name.empty()) kke::luaError(L, "%s: call it as tbl:%s(...) on what net.table gave", what, what);
+    if (name.empty()) khy::luaError(L, "%s: call it as tbl:%s(...) on what net.table gave", what, what);
     if (!m_link.serves || !m_link.serves())
-        kke::luaError(L, "%s: only the host or server changes synced tables (players watch them with net.watch)", what);
+        khy::luaError(L, "%s: only the host or server changes synced tables (players watch them with net.watch)", what);
     return name;
 }
 
@@ -101,13 +101,13 @@ uint32_t ScriptTables::viewArg(lua_State* L, const char* what) const {
     lua_getfield(L, 1, "id");
     const lua_Integer id = lua_isinteger(L, -1) ? lua_tointeger(L, -1) : 0;
     lua_pop(L, 1);
-    if (id <= 0 || !m_views.count(uint32_t(id))) kke::luaError(L, "%s: this watch was stopped (or isn't one)", what);
+    if (id <= 0 || !m_views.count(uint32_t(id))) khy::luaError(L, "%s: this watch was stopped (or isn't one)", what);
     return uint32_t(id);
 }
 
 void ScriptTables::bind() {
     // Methods of what net.table gives.
-    m_vm.registerFunction("__kke_nettable", "set", [this](lua_State* L) {
+    m_vm.registerFunction("__khy_nettable", "set", [this](lua_State* L) {
         const std::string name = tableArg(L, "set");
         std::string key, err;
         keyFromLua(L, 2, key, "set");
@@ -116,7 +116,7 @@ void ScriptTables::bind() {
         if (!m_server.set(name, key, std::move(row), &err)) return luaL_error(L, "%s:set: %s", name.c_str(), err.c_str());
         return 0;
     });
-    m_vm.registerFunction("__kke_nettable", "get", [this](lua_State* L) {
+    m_vm.registerFunction("__khy_nettable", "get", [this](lua_State* L) {
         const std::string name = tableArg(L, "get");
         std::string key;
         keyFromLua(L, 2, key, "get");
@@ -125,14 +125,14 @@ void ScriptTables::bind() {
         else lua_pushnil(L);
         return 1;
     });
-    m_vm.registerFunction("__kke_nettable", "remove", [this](lua_State* L) {
+    m_vm.registerFunction("__khy_nettable", "remove", [this](lua_State* L) {
         const std::string name = tableArg(L, "remove");
         std::string key;
         keyFromLua(L, 2, key, "remove");
         lua_pushboolean(L, m_server.remove(name, key));
         return 1;
     });
-    m_vm.registerFunction("__kke_nettable", "rows", [this](lua_State* L) {
+    m_vm.registerFunction("__khy_nettable", "rows", [this](lua_State* L) {
         const std::string name = tableArg(L, "rows");
         const auto* rows = m_server.rows(name);
         lua_createtable(L, 0, rows ? int(rows->size()) : 0);
@@ -144,17 +144,17 @@ void ScriptTables::bind() {
             }
         return 1;
     });
-    m_vm.registerFunction("__kke_nettable", "count", [this](lua_State* L) {
+    m_vm.registerFunction("__khy_nettable", "count", [this](lua_State* L) {
         const auto* rows = m_server.rows(tableArg(L, "count"));
         lua_pushinteger(L, rows ? lua_Integer(rows->size()) : 0);
         return 1;
     });
-    m_vm.registerFunction("__kke_nettable", "clear", [this](lua_State* L) {
+    m_vm.registerFunction("__khy_nettable", "clear", [this](lua_State* L) {
         m_server.clear(tableArg(L, "clear"));
         return 0;
     });
     // Methods of what net.watch gives.
-    m_vm.registerFunction("__kke_netview", "rows", [this](lua_State* L) {
+    m_vm.registerFunction("__khy_netview", "rows", [this](lua_State* L) {
         const auto* rows = m_client.rows(viewArg(L, "rows"));
         lua_createtable(L, 0, rows ? int(rows->size()) : 0);
         if (rows)
@@ -165,7 +165,7 @@ void ScriptTables::bind() {
             }
         return 1;
     });
-    m_vm.registerFunction("__kke_netview", "get", [this](lua_State* L) {
+    m_vm.registerFunction("__khy_netview", "get", [this](lua_State* L) {
         const uint32_t id = viewArg(L, "get");
         std::string key;
         keyFromLua(L, 2, key, "get");
@@ -175,16 +175,16 @@ void ScriptTables::bind() {
         else lua_pushnil(L);
         return 1;
     });
-    m_vm.registerFunction("__kke_netview", "ready", [this](lua_State* L) {
+    m_vm.registerFunction("__khy_netview", "ready", [this](lua_State* L) {
         lua_pushboolean(L, m_client.ready(viewArg(L, "ready")));
         return 1;
     });
-    m_vm.registerFunction("__kke_netview", "count", [this](lua_State* L) {
+    m_vm.registerFunction("__khy_netview", "count", [this](lua_State* L) {
         const auto* rows = m_client.rows(viewArg(L, "count"));
         lua_pushinteger(L, rows ? lua_Integer(rows->size()) : 0);
         return 1;
     });
-    m_vm.registerFunction("__kke_netview", "stop", [this](lua_State* L) {
+    m_vm.registerFunction("__khy_netview", "stop", [this](lua_State* L) {
         const uint32_t id = viewArg(L, "stop");
         m_client.stop(id);
         m_vm.unref(m_views[id].ref);
@@ -192,8 +192,8 @@ void ScriptTables::bind() {
         return 0;
     });
     lua_State* L0 = m_vm.state();
-    makeMeta(L0, "__kke_nettable", kTableMeta);
-    makeMeta(L0, "__kke_netview", kViewMeta);
+    makeMeta(L0, "__khy_nettable", kTableMeta);
+    makeMeta(L0, "__khy_netview", kViewMeta);
 
     // net.table(name) -> the table, on the machine that keeps them.
     m_vm.registerFunction("net", "table", [this](lua_State* L) {
@@ -320,4 +320,4 @@ void ScriptTables::release(const std::string& source) {
     }
 }
 
-} // namespace kke
+} // namespace khy

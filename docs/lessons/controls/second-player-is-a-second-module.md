@@ -9,14 +9,14 @@ tasks: [179]
 tags: [co-op, split screen, multiplayer, lobby, input]
 what: The dungeon demo had one player (the starter game's PlayerModule); a friend on a second controller could not play.
 why: Kees wants to play the demos with friends on one screen, and every multiplayer demo should feel the same.
-how: A second PlayerModule (a subclass, so Application keeps both) on InputModule player 2, started when LobbyModule says someone joined; LobbyModule::applyInput gives each player only their own devices; each player writes its own camera into Application::views() (kke::splitScreen).
+how: A second PlayerModule (a subclass, so Application keeps both) on InputModule player 2, started when LobbyModule says someone joined; LobbyModule::applyInput gives each player only their own devices; each player writes its own camera into Application::views() (khy::splitScreen).
 purpose: Add local co-op to any game built on the starter player without writing a second character.
 settings:
-  - name: KKE_OPTION_COOP
+  - name: KHY_OPTION_COOP
     default: 1
     range: 1 or 2
     does: 2 brings player 2 in at the start (else a second controller pressing A joins during the game)
-  - name: KKE_OPTION_SPLIT
+  - name: KHY_OPTION_SPLIT
     default: side
     range: side or stacked
     does: the two views side by side or one above the other
@@ -38,7 +38,7 @@ and flying demos each have their own multiplayer characters; the dungeon had non
 (demos/dungeon_demo/src/Coop.cpp): it closes the lobby menu (the title menu starts the
 game), pins player 1 to the device they touch first, and on `Lobby::onJoin` calls
 `LobbyModule::applyInput` so each player hears only their own controller or the
-keyboard. Then two `Application::views()` from `kke::splitScreen(2)`.
+keyboard. Then two `Application::views()` from `khy::splitScreen(2)`.
 
 With a closed lobby, an unpinned player 1 owns the keyboard *and* the first
 controller, so the friend's pad, if it was the first one, could never join. Pinning
@@ -46,7 +46,7 @@ player 1 on their first key or button fixes it.
 
 ## How to check it
 
-`KKE_OPTION_COOP=2 KKE_VIRTUAL_INPUT=pad KKE_LOBBY_JOIN=1 ./kke demo dungeon`: two
+`KHY_OPTION_COOP=2 KHY_VIRTUAL_INPUT=pad KHY_LOBBY_JOIN=1 ./khy demo dungeon`: two
 views, the log says `coop: player 2 joined (input player 1)`. Walk with WASD: only
 the left player moves.
 

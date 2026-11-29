@@ -1,6 +1,6 @@
-#include "kke/EnvMap.h"
-#include "kke/Platform.h"
-#include "kke/Sky.h"
+#include "khy/EnvMap.h"
+#include "khy/Platform.h"
+#include "khy/Sky.h"
 
 #include <glm/gtc/packing.hpp>
 #include <algorithm>
@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace {
 constexpr float kPi = 3.14159265358979f;
@@ -147,4 +147,4 @@ EnvMap EnvMap::prefilter(const std::function<glm::vec3(const glm::vec3&)>& radia
     return m;
 }
 
-} // namespace kke
+} // namespace khy

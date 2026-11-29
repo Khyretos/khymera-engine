@@ -1,7 +1,7 @@
 table: window
 module: ScriptModule
 tip: The game's window - which monitor it is on, and fullscreen.
-doc: The game window (kke::Window). The player's own choices live in the Settings menu; a game rarely needs these.
+doc: The game window (khy::Window). The player's own choices live in the Settings menu; a game rarely needs these.
 functions:
 - name: display
   tip: Which monitor the game is on (1 = first); give n to move it there.

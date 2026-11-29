@@ -1,6 +1,6 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-// Big crowds (kke::BigCrowdModule): per-person motion vectors for FSR (as
+// Big crowds (khy::BigCrowdModule): per-person motion vectors for FSR (as
 // motion_objects.vert): each vertex where it is now and where it was last
 // frame, pose and all (last frame's agents). Fragment: motion_objects.frag.
 #define CROWD_GRAPHICS 1

@@ -1,12 +1,12 @@
-// Credit: see kke/RoomChoice.h.
-#include "kke/RoomChoice.h"
+// Credit: see khy/RoomChoice.h.
+#include "khy/RoomChoice.h"
 
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <cstdint>
 
-namespace kke::dep {
+namespace khy::dep {
 
 namespace {
 
@@ -169,4 +169,4 @@ nlohmann::json RoomResolver::toJson() const {
     return out;
 }
 
-} // namespace kke::dep
+} // namespace khy::dep

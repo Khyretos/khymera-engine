@@ -4,8 +4,8 @@
 //
 // - every particle effect playing now (where it is, whether it still
 //   emits, when its last particle is gone), whoever started it: a script's
-//   fx.start, a demo's C++, a gun's muzzle flash (kke/EditorWatch.h finds
-//   every kke::ParticleLibrary);
+//   fx.start, a demo's C++, a gun's muzzle flash (khy/EditorWatch.h finds
+//   every khy::ParticleLibrary);
 // - every particle pool, with how many particles are in the air and where;
 // - every sound playing, where it plays from and how far it is through;
 // - every Lua script, with the hooks it listens to and its timers (file and
@@ -15,46 +15,46 @@
 // (rates, speeds, sizes, colours) change live everywhere that effect plays;
 // Copy as YAML gives the effect with the changes, for the game's effects file.
 
-#include "kke/TuneScript.h"
-#include "kke/Isolation.h"
-#include "kke/modules/EditorModule.h"
-#include "kke/Platform.h"
+#include "khy/TuneScript.h"
+#include "khy/Isolation.h"
+#include "khy/modules/EditorModule.h"
+#include "khy/Platform.h"
 
 #include "EditorAnimSources.h"
 #include "EditorMaterialRows.h"
 #include "EditorWindows.h"
 
-#include "kke/AnimPlayer.h"
-#include "kke/Animator.h"
-#include "kke/Application.h"
-#include "kke/AudioMixer.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorProps.h"
-#include "kke/EditorUi.h"
-#include "kke/EditorView.h"
-#include "kke/DataFile.h"
-#include "kke/EditorWatch.h"
-#include "kke/FluidSurface.h"
-#include "kke/LiveWatch.h"
-#include "kke/Log.h"
-#include "kke/MeltVolume.h"
-#include "kke/ParticleEffects.h"
-#include "kke/ParticleLibrary.h"
-#include "kke/ParticleSim.h"
-#include "kke/RigidBreakables.h"
-#include "kke/RigidFracture.h"
-#include "kke/ScriptBreakables.h"
-#include "kke/ScriptVM.h"
-#include "kke/SphereImpostors.h"
-#include "kke/modules/AudioModule.h"
-#include "kke/modules/DemoPanelModule.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/modules/PhysicsModule.h"
-#include "kke/MaterialLibrary.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/AnimPlayer.h"
+#include "khy/Animator.h"
+#include "khy/Application.h"
+#include "khy/AudioMixer.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorProps.h"
+#include "khy/EditorUi.h"
+#include "khy/EditorView.h"
+#include "khy/DataFile.h"
+#include "khy/EditorWatch.h"
+#include "khy/FluidSurface.h"
+#include "khy/LiveWatch.h"
+#include "khy/Log.h"
+#include "khy/MeltVolume.h"
+#include "khy/ParticleEffects.h"
+#include "khy/ParticleLibrary.h"
+#include "khy/ParticleSim.h"
+#include "khy/RigidBreakables.h"
+#include "khy/RigidFracture.h"
+#include "khy/ScriptBreakables.h"
+#include "khy/ScriptVM.h"
+#include "khy/SphereImpostors.h"
+#include "khy/modules/AudioModule.h"
+#include "khy/modules/DemoPanelModule.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/modules/PhysicsModule.h"
+#include "khy/MaterialLibrary.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -70,7 +70,7 @@
 #include <utility>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 using editor::Prop;
@@ -87,10 +87,10 @@ struct WatchViewState {
     std::vector<std::string> events; // every event that ran or has a listener, by name
     std::map<std::string, std::string> eventDocs; // what an event means (ScriptVM::apiEvents)
     std::vector<editor::watch::Mesh> meshes;        // drawn in the last second
-#if KKE_ENABLE_FEMFX
+#if KHY_ENABLE_FEMFX
     std::vector<PhysicsModule::ObjectView> softs;   // FEMFX objects
 #endif
-    // Jolt breakables (kke::ScriptBreakables) and melting blocks, also under "Soft and breakable".
+    // Jolt breakables (khy::ScriptBreakables) and melting blocks, also under "Soft and breakable".
     struct BreakableView {
         uint32_t id = 0;     // the row's id (breakableRowId)
         uint32_t object = 0; // RigidBreakables::ObjectId
@@ -320,7 +320,7 @@ std::string effectYaml(const std::string& name, const ParticleLibrary::Effect& e
     return o.str();
 }
 
-// A liquid's look (kke::FluidSurfaceRenderer::Settings), live. The demo's own
+// A liquid's look (khy::FluidSurfaceRenderer::Settings), live. The demo's own
 // panel may show some of the same: both change the same numbers.
 void liquidProps(std::vector<Prop>& out, uint32_t slot, bool clear) {
     constexpr const char* kLiquidLive = "Live: changes the liquid now. Not saved: the game's code sets it again on the next run.";
@@ -507,7 +507,7 @@ void EditorModule::watchRefresh() {
         const uint64_t seen = seenTick(m);
         if (seen != 0 && now - seen <= kMeshRecent) w.meshes.push_back(m);
     }
-#if KKE_ENABLE_FEMFX
+#if KHY_ENABLE_FEMFX
     w.softs.clear();
     if (auto* physics = m_app ? m_app->getModule<PhysicsModule>() : nullptr) w.softs = physics->objectsView();
 #endif
@@ -609,7 +609,7 @@ void EditorModule::watchItems(std::vector<Item>& out) const {
     for (size_t i = 0; i < w.scripts.size(); ++i) out.push_back({ Kind::Script, uint32_t(i), fileName(w.scripts[i].path) });
     for (size_t i = 0; i < w.events.size(); ++i) out.push_back({ Kind::Event, uint32_t(i), w.events[i] });
     for (const editor::watch::Mesh& m : w.meshes) out.push_back({ Kind::Mesh, m.slot, meshLabel(m) });
-#if KKE_ENABLE_FEMFX
+#if KHY_ENABLE_FEMFX
     for (const PhysicsModule::ObjectView& o : w.softs)
         out.push_back({ Kind::Soft, o.handle,
                         "Soft body " + std::to_string(o.handle) + (o.pieces > 1 ? " (" + std::to_string(o.pieces) + " pieces)" : std::string()) });
@@ -742,7 +742,7 @@ bool EditorModule::watchBounds(const Item& item, glm::vec3& lo, glm::vec3& hi) c
                 hi = m.hi;
                 return true;
             }
-#if KKE_ENABLE_FEMFX
+#if KHY_ENABLE_FEMFX
         for (const PhysicsModule::ObjectView& o : w.softs)
             if (o.handle == item.id && o.faces > 0) {
                 lo = o.lo;
@@ -865,7 +865,7 @@ void EditorModule::watchProps(const Item& item, std::vector<Prop>& out) const {
                            [sim] { const ParticleSim* s = sim(); return PropValue(s ? int(s->capacity()) : 0); }, "Set by the code that made the pool."));
         out.push_back(info("Particles", "GPU-born", "Whether the GPU moves the light, small falling kinds (rain, snow, sparks): cheap in the hundreds of thousands.",
                            PropKind::Bool, [sim] { const ParticleSim* s = sim(); return PropValue(s && s->gpuBorn()); },
-                           "KKE_PARTICLES_CPU=1 keeps them on the CPU."));
+                           "KHY_PARTICLES_CPU=1 keeps them on the CPU."));
         int byKind[ParticleSim::kKindCount] = {};
         for (const ParticleSim::Particle& q : pool->sim->particles()) ++byKind[int(q.kind)];
         for (int k = 0; k < ParticleSim::kKindCount; ++k)
@@ -1026,7 +1026,7 @@ void EditorModule::watchProps(const Item& item, std::vector<Prop>& out) const {
         if (isMeltRow(item.id)) {
             for (const WatchViewState::MeltView& m : w.melts) {
                 if (m.id != item.id) continue;
-                out.push_back(text("Melting", "Made by", m.owner, "The module that owns it (kke::MeltVolume)."));
+                out.push_back(text("Melting", "Made by", m.owner, "The module that owns it (khy::MeltVolume)."));
                 std::snprintf(buf, sizeof buf, "%.0f %%", double(m.solid * 100.0f));
                 out.push_back(text("Melting", "Still solid", buf, "How much of what it started with is still solid; the rest has melted."));
                 out.push_back(text("Melting", "Falling", std::to_string(m.falling) + " cells", "Solid cells falling or sagging after the last step."));
@@ -1037,7 +1037,7 @@ void EditorModule::watchProps(const Item& item, std::vector<Prop>& out) const {
             }
             break;
         }
-#if KKE_ENABLE_FEMFX
+#if KHY_ENABLE_FEMFX
         const PhysicsModule::ObjectView* o = nullptr;
         for (const PhysicsModule::ObjectView& x : w.softs)
             if (x.handle == item.id) o = &x;
@@ -1067,7 +1067,7 @@ void EditorModule::watchProps(const Item& item, std::vector<Prop>& out) const {
         const char* section = m->spheres ? "Balls" : m->liquid ? "Liquid" : "Mesh";
         out.push_back(text(section, "Made by", m->owner.empty() ? std::string("the game") : m->owner,
                            "The module whose code made it, or first drew it. It builds the shape itself every so often (no model file)."));
-        if (!m->name.empty()) out.push_back(text(section, "Name", m->name, "The name its module gave it (kke::editor::watch::name)."));
+        if (!m->name.empty()) out.push_back(text(section, "Name", m->name, "The name its module gave it (khy::editor::watch::name)."));
         glm::vec3 lo, hi;
         meshBox(*m, lo, hi);
         const uint64_t seen = seenTick(*m);
@@ -1222,8 +1222,8 @@ bool EditorModule::saveEffectEdits(const std::filesystem::path& file, std::strin
         ++saved;
     }
     std::error_code ec;
-    if (file.has_parent_path()) kke::isolation::makeFolders(file.parent_path(), ec);
-    kke::isolation::ofstream out(file);
+    if (file.has_parent_path()) khy::isolation::makeFolders(file.parent_path(), ec);
+    khy::isolation::ofstream out(file);
     out << all.dump(2) << "\n";
     if (!out) {
         if (message) *message = "Not saved: could not write " + file.string();
@@ -1241,8 +1241,8 @@ bool EditorModule::saveEffectEdits(const std::filesystem::path& file, std::strin
 // machines that drive it, and the scripts that placed and move it, each with
 // a button to the panel that edits it.
 namespace {
-const kke::watch::AnimatorEntry* animatorFor(uint32_t instance) {
-    for (const kke::watch::AnimatorEntry& a : kke::watch::animators())
+const khy::watch::AnimatorEntry* animatorFor(uint32_t instance) {
+    for (const khy::watch::AnimatorEntry& a : khy::watch::animators())
         if (a.instance == instance && a.animator) return &a;
     return nullptr;
 }
@@ -1297,8 +1297,8 @@ void EditorModule::characterExtras(const Item& item) {
             if (ui::button(tb::ActivityHeartbeat, "Open in Animation", "The Animation panel: its layers, states, fades and events live, with play, freeze and step.")) {
                 showAnimation(source->label);
             }
-        } else if (const kke::watch::AnimatorEntry* a = animatorFor(id)) {
-            // A game's own kke::Animator (the showcase character): read only.
+        } else if (const khy::watch::AnimatorEntry* a = animatorFor(id)) {
+            // A game's own khy::Animator (the showcase character): read only.
             const Animator& an = *a->animator;
             const int st = an.current();
             std::string what = "(nothing)";
@@ -1317,7 +1317,7 @@ void EditorModule::characterExtras(const Item& item) {
             std::string states;
             for (int s = 0; s < an.stateCount(); ++s) states += (s ? ", " : "") + an.stateName(s);
             row("States", states, "Every state this animator can play; the game's code picks one with play().");
-            row("Driven by", a->name, "A kke::Animator the game's C++ code runs (watch::add): change it in that code.");
+            row("Driven by", a->name, "A khy::Animator the game's C++ code runs (watch::add): change it in that code.");
         } else {
             gui::textDisabled("No animation player: it holds the pose its file has.");
         }
@@ -1406,7 +1406,7 @@ void EditorModule::watchInspectorExtras(const Item& item) {
         characterExtras(item);
         return;
     }
-#if KKE_ENABLE_FEMFX
+#if KHY_ENABLE_FEMFX
     if (item.kind == Kind::Soft && !isBreakableRow(item.id) && !isMeltRow(item.id)) {
         auto* physics = m_app->getModule<PhysicsModule>();
         if (!physics) return;
@@ -1495,7 +1495,7 @@ std::string EditorModule::dumpScene() const {
                                                "Effects", "Particle pools", "Sounds", "Scripts", "Events", "Meshes", "Soft and breakable", "Modules" };
     int counts[std::size(kGroups)] = {};
     for (const Item& it : items) ++counts[size_t(it.kind)];
-    o << "# Editor scene dump (KKE_EDITOR_DUMP, task 158)\n";
+    o << "# Editor scene dump (KHY_EDITOR_DUMP, task 158)\n";
     o << "editor open: " << (m_open ? "yes" : "no") << "\n";
     o << "counts:";
     for (size_t k = 0; k < std::size(kGroups); ++k) o << (k ? ", " : " ") << kGroups[k] << " " << counts[k];
@@ -1613,4 +1613,4 @@ void EditorModule::demoSettingsPanel() {
     gui::end();
 }
 
-} // namespace kke
+} // namespace khy

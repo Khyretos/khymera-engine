@@ -10,9 +10,9 @@
 
 #include <vector>
 
-#if KKE_ENABLE_FEMFX
+#if KHY_ENABLE_FEMFX
 
-namespace kke {
+namespace khy {
 
 namespace {
 glm::vec3 toG(const AMD::FmVector3& v) { return glm::vec3(v.x, v.y, v.z); }
@@ -144,6 +144,6 @@ void PhysicsModule::resetObject(ObjectHandle handle, const glm::vec3& center, co
     });
 }
 
-} // namespace kke
+} // namespace khy
 
-#endif // KKE_ENABLE_FEMFX
+#endif // KHY_ENABLE_FEMFX

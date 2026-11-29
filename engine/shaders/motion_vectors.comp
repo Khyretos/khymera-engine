@@ -1,5 +1,5 @@
 #version 460
-// Camera motion vectors for FSR 2 (ENG-F14, kke::Fsr2Pass): where each
+// Camera motion vectors for FSR 2 (ENG-F14, khy::Fsr2Pass): where each
 // pixel's surface was last frame, from its depth and the two cameras, as a
 // uv offset (previous - current, without this frame's jitter). Only the
 // camera moves here: objects that move by themselves aren't in it yet.

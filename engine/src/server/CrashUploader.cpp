@@ -1,19 +1,19 @@
-#include "kke/server/CrashUploader.h"
+#include "khy/server/CrashUploader.h"
 
-#include "kke/Log.h"
-#if KKE_NET_UDP
-#include "kke/net/EnetTransport.h"
+#include "khy/Log.h"
+#if KHY_NET_UDP
+#include "khy/net/EnetTransport.h"
 #endif
-#include "kke/net/NetSession.h"
-#include "kke/net/SecureTransport.h"
-#include "kke/server/Leaderboard.h"
-#include "kke/server/ServerConfig.h"
+#include "khy/net/NetSession.h"
+#include "khy/net/SecureTransport.h"
+#include "khy/server/Leaderboard.h"
+#include "khy/server/ServerConfig.h"
 
 #include <atomic>
 #include <chrono>
 #include <thread>
 
-namespace kke::server {
+namespace khy::server {
 
 void CrashSender::hook() {
     m_client.onEvent = [this](const net::GameEventMsg& e) {
@@ -73,10 +73,10 @@ bool CrashSender::update(double now) {
 }
 
 crash::Uploader crashServerUploader(const std::string& address, const std::string& gameId, const std::string& password, double timeoutSeconds) {
-#if !KKE_NET_UDP
+#if !KHY_NET_UDP
     (void)gameId, (void)password, (void)timeoutSeconds; // only a networked build sends
     return [address](const std::string&, const std::string&) {
-        log::get("Crash")->warn("crash server {}: this build has no UDP networking (KKE_ENABLE_NET off, or a browser)", address);
+        log::get("Crash")->warn("crash server {}: this build has no UDP networking (KHY_ENABLE_NET off, or a browser)", address);
         return false;
     };
 #else
@@ -125,4 +125,4 @@ crash::Uploader crashServerUploader(const std::string& address, const std::strin
 #endif
 }
 
-} // namespace kke::server
+} // namespace khy::server

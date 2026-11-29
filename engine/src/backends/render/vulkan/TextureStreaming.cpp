@@ -1,13 +1,13 @@
-// Credit: see kke/TextureStreaming.h.
-#include "kke/TextureStreaming.h"
-#include "kke/Parse.h"
+// Credit: see khy/TextureStreaming.h.
+#include "khy/TextureStreaming.h"
+#include "khy/Parse.h"
 
-#include "kke/Application.h"
+#include "khy/Application.h"
 #include "Buffer.h"
-#include "kke/CookedFile.h"
-#include "kke/Log.h"
+#include "khy/CookedFile.h"
+#include "khy/Log.h"
 #include "VulkanRenderer.h"
-#include "kke/Texture.h"
+#include "khy/Texture.h"
 #include "VulkanCommandList.h"
 #include "VulkanDevice.h"
 
@@ -20,7 +20,7 @@
 #include <exception>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace texstream {
 
@@ -74,11 +74,11 @@ Decision decide(uint32_t width, uint32_t height, uint32_t levels, uint32_t top, 
 TextureStreamer::TextureStreamer(Application& app) : m_app(app) {
     VulkanDevice& device = app.device();
     m_supported = device.fragmentStores();
-    const char* env = std::getenv("KKE_TEXTURE_STREAMING");
+    const char* env = std::getenv("KHY_TEXTURE_STREAMING");
     if (env && std::strcmp(env, "0") == 0) m_supported = false;
     if (!m_supported) {
         log::get("Textures")->info("texture streaming off ({}): every texture loads whole",
-                                   env ? "KKE_TEXTURE_STREAMING=0" : "this GPU's fragment shaders can't write buffers");
+                                   env ? "KHY_TEXTURE_STREAMING=0" : "this GPU's fragment shaders can't write buffers");
         return;
     }
     m_feedback = std::make_unique<Buffer>(device, kMaxSlots * sizeof(uint32_t),
@@ -87,7 +87,7 @@ TextureStreamer::TextureStreamer(Application& app) : m_app(app) {
     for (int i = 0; i < Renderer::kMaxFramesInFlight; ++i)
         m_readback.push_back(std::make_unique<Buffer>(device, kMaxSlots * sizeof(uint32_t), VK_BUFFER_USAGE_TRANSFER_DST_BIT, BufferMemory::Readback));
     m_readbackFull.assign(m_readback.size(), false);
-    if (const char* every = std::getenv("KKE_TEXTURE_STREAMING_LOG")) m_logEvery = static_cast<uint32_t>(std::max(0, kke::toInt(every)));
+    if (const char* every = std::getenv("KHY_TEXTURE_STREAMING_LOG")) m_logEvery = static_cast<uint32_t>(std::max(0, khy::toInt(every)));
     m_thread = std::thread([this] { worker(); });
 }
 
@@ -343,4 +343,4 @@ TextureStreamer::Stats TextureStreamer::stats() const {
     return s;
 }
 
-} // namespace kke
+} // namespace khy

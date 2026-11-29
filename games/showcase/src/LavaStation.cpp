@@ -1,14 +1,14 @@
 #include "LavaStation.h"
 
-#include "kke/Application.h"
-#include "kke/BenchRecorder.h"
-#include "kke/DevTools.h"
-#include "kke/Profiler.h"
+#include "khy/Application.h"
+#include "khy/BenchRecorder.h"
+#include "khy/DevTools.h"
+#include "khy/Profiler.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke_showcase {
+namespace khy_showcase {
 
 namespace {
 
@@ -24,7 +24,7 @@ struct Preset {
     const char* name;
     float meltingPoint, startTemperature, heatCapacity, meltRate, conduction;
     glm::vec3 solidColor, liquidColor;
-    kke::FluidMaterial liquid;
+    khy::FluidMaterial liquid;
     bool incandescent;
 };
 
@@ -32,11 +32,11 @@ struct Preset {
 // like wax from a few metres away.
 const Preset kPresets[] = {
     { "ice", 0.0f, -15.0f, 1.0f, 0.002f, 1.5f, { 0.78f, 0.9f, 1.0f }, { 0.25f, 0.5f, 0.85f },
-      [] { kke::FluidMaterial m; m.viscosityHot = 0.01f; m.viscosityCold = 0.02f; m.hotTemperature = 100.0f; return m; }(), false },
+      [] { khy::FluidMaterial m; m.viscosityHot = 0.01f; m.viscosityCold = 0.02f; m.hotTemperature = 100.0f; return m; }(), false },
     { "wax", 60.0f, 20.0f, 1.0f, 0.004f, 1.0f, { 0.95f, 0.9f, 0.75f }, { 0.98f, 0.93f, 0.7f },
-      [] { kke::FluidMaterial m; m.viscosityHot = 0.05f; m.viscosityCold = 0.15f; m.hotTemperature = 120.0f; m.solidifyTemperature = 45.0f; return m; }(), false },
+      [] { khy::FluidMaterial m; m.viscosityHot = 0.05f; m.viscosityCold = 0.15f; m.hotTemperature = 120.0f; m.solidifyTemperature = 45.0f; return m; }(), false },
     { "aluminium", 660.0f, 20.0f, 1.5f, 0.002f, 4.0f, { 0.78f, 0.8f, 0.84f }, { 0.85f, 0.86f, 0.9f },
-      [] { kke::FluidMaterial m; m.viscosityHot = 0.02f; m.viscosityCold = 0.12f; m.hotTemperature = 900.0f; m.solidifyTemperature = 600.0f; return m; }(), true },
+      [] { khy::FluidMaterial m; m.viscosityHot = 0.02f; m.viscosityCold = 0.12f; m.hotTemperature = 900.0f; m.solidifyTemperature = 600.0f; return m; }(), true },
 };
 constexpr int kPresetCount = static_cast<int>(sizeof(kPresets) / sizeof(kPresets[0]));
 
@@ -46,7 +46,7 @@ float rand01(uint32_t& s) {
 }
 
 // Signed distance to an oriented box, with the outward normal.
-float boxDistance(const kke::RigidWorld::BodyBox& b, const glm::vec3& p, glm::vec3& normal) {
+float boxDistance(const khy::RigidWorld::BodyBox& b, const glm::vec3& p, glm::vec3& normal) {
     const glm::vec3 local = glm::inverse(b.rotation) * (p - b.center);
     const glm::vec3 q = glm::abs(local) - b.halfExtents;
     const float outside = glm::length(glm::max(q, glm::vec3(0.0f)));
@@ -64,22 +64,22 @@ float boxDistance(const kke::RigidWorld::BodyBox& b, const glm::vec3& p, glm::ve
 
 } // namespace
 
-LavaStation::LavaStation(kke::Application& app, const glm::vec3& center) : m_app(app), m_center(center) {
-    m_spheres = std::make_unique<kke::SphereImpostorRenderer>(app);
-    m_surface = std::make_unique<kke::FluidSurfaceRenderer>(app);
+LavaStation::LavaStation(khy::Application& app, const glm::vec3& center) : m_app(app), m_center(center) {
+    m_spheres = std::make_unique<khy::SphereImpostorRenderer>(app);
+    m_surface = std::make_unique<khy::FluidSurfaceRenderer>(app);
     m_surface->settings().blurWorldRadius = kRadius * 2.5f;
     m_surface->settings().depthFalloff = kRadius * 2.0f;
-    m_blockMesh = std::make_unique<kke::DynamicMeshRenderer>(app);
+    m_blockMesh = std::make_unique<khy::DynamicMeshRenderer>(app);
     reset();
     fillFrame();
     show();
     // Its own thread when the PC has cores to spare (the governor's
-    // share, docs/RESOURCES.md); KKE_LAVA_THREAD=0 or 1 says so by hand.
+    // share, docs/RESOURCES.md); KHY_LAVA_THREAD=0 or 1 says so by hand.
     bool own = app.resourceBudget().workerThreads >= 2;
 #ifdef __EMSCRIPTEN__
     own = false; // the web build has one thread
 #endif
-    if (const char* e = kke::dev::env("KKE_LAVA_THREAD"); e && *e) own = *e != '0';
+    if (const char* e = khy::dev::env("KHY_LAVA_THREAD"); e && *e) own = *e != '0';
     if (own) m_thread = std::thread([this] { threadLoop(); });
 }
 
@@ -144,7 +144,7 @@ void LavaStation::fillFrame() {
     for (size_t i = 0; i < pos.size(); ++i) {
         // Near melting: metal glows, everything else looks wet.
         const glm::vec3 color = p.incandescent ? p.solidColor : glm::mix(p.solidColor, p.liquidColor, glow[i] * 0.6f);
-        f.vertices[i] = kke::Vertex{ pos[i], color, nrm[i], glm::vec2(p.incandescent ? glow[i] * 0.8f : 0.0f, 0.0f) };
+        f.vertices[i] = khy::Vertex{ pos[i], color, nrm[i], glm::vec2(p.incandescent ? glow[i] * 0.8f : 0.0f, 0.0f) };
     }
     f.indices = m_block->meshIndices();
 }
@@ -162,7 +162,7 @@ void LavaStation::show() {
 
 void LavaStation::reset() {
     const Preset& p = kPresets[m_preset];
-    kke::ParticleFluid::Params fp;
+    khy::ParticleFluid::Params fp;
     fp.radius = kRadius;
     fp.boundsMin = m_center + glm::vec3(-kHalf, -1.0f, -kHalf);
     fp.boundsMax = m_center + glm::vec3(kHalf, 6.0f, kHalf);
@@ -172,12 +172,12 @@ void LavaStation::reset() {
     fp.heatDiffusion = 3.0f;
     fp.friction = 0.02f;
     fp.substeps = 2; // the 1.5 m drop reaches ~6 m/s: 120 Hz keeps it from tunnelling
-    m_fluid = std::make_unique<kke::ParticleFluid>(fp, kMaxParticles);
+    m_fluid = std::make_unique<khy::ParticleFluid>(fp, kMaxParticles);
     // No task pool: 700 particles are too few to share out. Handing each
     // pass's 350-particle halves to other threads cost more than it saved
     // (0.74-0.83 ms a step on four cloud cores against 0.60 on one, PF4),
     // and gives the same liquid bit for bit.
-    kke::FluidMaterial lava;
+    khy::FluidMaterial lava;
     lava.viscosityHot = 0.03f;
     lava.viscosityCold = 0.15f;
     lava.hotTemperature = kLavaTemperature;
@@ -187,8 +187,8 @@ void LavaStation::reset() {
 
     // A 0.5 m block in the basin's middle, 2.5 cm voxels.
     const float cell = 0.025f;
-    m_block = std::make_unique<kke::MeltVolume>(glm::ivec3(24, 24, 24), m_center + glm::vec3(-0.3f, 0.0f, -0.3f), cell);
-    kke::MeltMaterial& mm = m_block->material();
+    m_block = std::make_unique<khy::MeltVolume>(glm::ivec3(24, 24, 24), m_center + glm::vec3(-0.3f, 0.0f, -0.3f), cell);
+    khy::MeltMaterial& mm = m_block->material();
     mm.meltingPoint = p.meltingPoint;
     mm.heatCapacity = p.heatCapacity;
     mm.meltRate = p.meltRate;
@@ -197,13 +197,13 @@ void LavaStation::reset() {
     mm.liquidTemperature = p.meltingPoint + 2.0f;
     mm.liquidHeatCapacity = 3.0f;
     m_block->fillBox(m_center + glm::vec3(-0.25f, 0.0f, -0.25f), m_center + glm::vec3(0.25f, 0.5f, 0.25f), p.startTemperature);
-    kke::MeltVolume* block = m_block.get();
+    khy::MeltVolume* block = m_block.get();
     m_fluid->addCollider([block](const glm::vec3& pos, glm::vec3& n) { return block->signedDistance(pos, n); });
     // Crates and characters in the basin: the nearest one's surface.
     m_fluid->addCollider([this](const glm::vec3& pos, glm::vec3& n) {
         float best = 1e9f;
         glm::vec3 bn(0.0f, 1.0f, 0.0f);
-        for (const kke::RigidWorld::BodyBox& b : m_bodies) {
+        for (const khy::RigidWorld::BodyBox& b : m_bodies) {
             glm::vec3 cn;
             const float d = boxDistance(b, pos, cn);
             if (d < best) { best = d; bn = cn; }
@@ -222,24 +222,24 @@ void LavaStation::reset() {
     m_doneFor = 0.0f;
 }
 
-void LavaStation::fixedUpdate(float dt, const kke::RigidWorld& world, bool near) {
+void LavaStation::fixedUpdate(float dt, const khy::RigidWorld& world, bool near) {
     // The step sent off last time: done long ago unless the frame was
     // shorter than the step (then this waits for the rest of it).
     waitForStep();
     if (m_stepWaiting) {
         m_stepWaiting = false;
         show();
-        if (kke::BenchRecorder* bench = m_app.benchmark()) bench->addPart("Showcase: lava, on its thread", m_shown.stepMs);
+        if (khy::BenchRecorder* bench = m_app.benchmark()) bench->addPart("Showcase: lava, on its thread", m_shown.stepMs);
     }
     if (!near) return; // frozen until someone comes to look
 
     // What's in the basin this step (colliders read these).
     m_bodies.clear();
     world.bodiesInBox(m_center + glm::vec3(-kHalf, 0.0f, -kHalf), m_center + glm::vec3(kHalf, 2.0f, kHalf), m_bodies);
-    m_bodies.erase(std::remove_if(m_bodies.begin(), m_bodies.end(), [](const kke::RigidWorld::BodyBox& b) { return b.mass <= 0.0f; }),
+    m_bodies.erase(std::remove_if(m_bodies.begin(), m_bodies.end(), [](const khy::RigidWorld::BodyBox& b) { return b.mass <= 0.0f; }),
                    m_bodies.end()); // the basin itself and the floor: already the fluid's bounds
     m_characters.clear();
-    for (kke::RigidWorld::CharacterId id : world.characterIds()) {
+    for (khy::RigidWorld::CharacterId id : world.characterIds()) {
         const glm::vec3 feet = world.characterPosition(id);
         const float r = world.characterRadius(id), h = world.characterHeight(id);
         if (std::abs(feet.x - m_center.x) > kHalf + r || std::abs(feet.z - m_center.z) > kHalf + r) continue;
@@ -261,7 +261,7 @@ void LavaStation::fixedUpdate(float dt, const kke::RigidWorld& world, bool near)
 }
 
 void LavaStation::simulate(float dt) {
-    const kke::Stopwatch sw;
+    const khy::Stopwatch sw;
     const bool full = m_fluid->size() >= m_fluid->capacity();
     if (!full && m_doneFor <= 0.0f) {
         // A stream ~8 cm wide from a spout 1.5 m up, off to one side of
@@ -297,14 +297,14 @@ void LavaStation::update() {
 }
 
 // Particle colours from material and temperature (both drawing paths).
-void LavaStation::prepass(const kke::PrepassContext& ctx) {
+void LavaStation::prepass(const khy::PrepassContext& ctx) {
     const Preset& p = kPresets[m_shown.preset];
     const auto& pos = m_shown.positions;
     const auto& temp = m_shown.temperatures;
     const auto& mat = m_shown.materials;
     m_sphereScratch.resize(pos.size());
     for (size_t i = 0; i < pos.size(); ++i) {
-        kke::SphereImpostorRenderer::Sphere& s = m_sphereScratch[i];
+        khy::SphereImpostorRenderer::Sphere& s = m_sphereScratch[i];
         s.center = pos[i];
         s.radius = kRadius * 1.25f;
         if (mat[i] == kLava) {
@@ -327,7 +327,7 @@ void LavaStation::prepass(const kke::PrepassContext& ctx) {
     m_surface->prepass(ctx, m_surfaceScratch);
 }
 
-void LavaStation::render(const kke::RenderContext& ctx) {
+void LavaStation::render(const khy::RenderContext& ctx) {
     const Preset& p = kPresets[m_shown.preset];
     m_blockMesh->draw(ctx, glm::mat4(1.0f), p.incandescent ? 0.8f : 0.0f, p.incandescent ? 0.35f : 0.25f);
     // The smooth surface is screen-space, made for the one main view;
@@ -336,6 +336,6 @@ void LavaStation::render(const kke::RenderContext& ctx) {
     else m_surface->draw(ctx);
 }
 
-void LavaStation::renderShadow(const kke::ShadowRenderContext& ctx) { m_blockMesh->drawShadow(ctx); }
+void LavaStation::renderShadow(const khy::ShadowRenderContext& ctx) { m_blockMesh->drawShadow(ctx); }
 
-} // namespace kke_showcase
+} // namespace khy_showcase

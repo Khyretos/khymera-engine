@@ -6,7 +6,7 @@
 // is one mesh per bean, built once per look; hands and feet are one small
 // ball drawn four times, so they can waddle and wave.
 
-#include "kke/Mesh.h"
+#include "khy/Mesh.h"
 
 #include <glm/glm.hpp>
 
@@ -40,14 +40,14 @@ constexpr float kBeanHeight = 1.3f;
 constexpr float kBeanRadius = 0.42f;
 
 // The body (with its face and hat), feet at the origin, facing -Z.
-void buildBean(const BeanLook& look, std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx);
+void buildBean(const BeanLook& look, std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx);
 // A hand or foot: a unit sphere in the bean's colour (scaled when drawn).
-void buildLimb(const BeanLook& look, std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx);
+void buildLimb(const BeanLook& look, std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx);
 
 // Primitives the minigames build their levels from too (flat-shaded
 // boxes, smooth spheres and cylinders), appended to a mesh.
 struct MeshBuilder {
-    std::vector<kke::Vertex>& v;
+    std::vector<khy::Vertex>& v;
     std::vector<uint32_t>& idx;
     void box(const glm::vec3& center, const glm::vec3& half, const glm::vec3& color, const glm::mat3& rot = glm::mat3(1.0f));
     void ellipsoid(const glm::vec3& center, const glm::vec3& radii, const glm::vec3& color, int slices = 16, int stacks = 10);

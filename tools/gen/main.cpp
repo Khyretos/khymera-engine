@@ -1,28 +1,28 @@
-// kke_gen: one command makes a world (task 170, kke/Gen.h, docs/WORLD_GENERATORS.md).
+// khy_gen: one command makes a world (task 170, khy/Gen.h, docs/WORLD_GENERATORS.md).
 //
-//   ./kke gen                               what there is
-//   ./kke gen list                          every generator, one a line
-//   ./kke gen help dungeon                  its parameters (type, default, range) and stages
-//   ./kke gen dungeon --seed 42             makes it, prints the map and the counts
-//   ./kke gen dungeon --seed 42 --rooms 14 --scene play/levels/dungeon_42.scene.json
-//   ./kke gen city --seed 7 --blocks 6 --out city_7.layout.json
-//   ./kke gen wfc --seed 9 --stage map      stops after a stage
-//   ./kke gen dungeon --seed 42 --check     makes it three times (one on another thread) and
+//   ./khy gen                               what there is
+//   ./khy gen list                          every generator, one a line
+//   ./khy gen help dungeon                  its parameters (type, default, range) and stages
+//   ./khy gen dungeon --seed 42             makes it, prints the map and the counts
+//   ./khy gen dungeon --seed 42 --rooms 14 --scene play/levels/dungeon_42.scene.json
+//   ./khy gen city --seed 7 --blocks 6 --out city_7.layout.json
+//   ./khy gen wfc --seed 9 --stage map      stops after a stage
+//   ./khy gen dungeon --seed 42 --check     makes it three times (one on another thread) and
 //                                           fails unless all three are the same bytes
-//   ./kke gen dungeon --tier hard --dep     the dungeon's dependency graph check in full (task 210)
-//   ./kke gen dungeon --tier hard --dot g.dot   the graph as Graphviz text
-//   ./kke gen dungeon --tier hard --seeds 200   seeds 1-200: one line each, a count at the end
+//   ./khy gen dungeon --tier hard --dep     the dungeon's dependency graph check in full (task 210)
+//   ./khy gen dungeon --tier hard --dot g.dot   the graph as Graphviz text
+//   ./khy gen dungeon --tier hard --seeds 200   seeds 1-200: one line each, a count at the end
 //
 // Exit code 0 when it worked, 1 when the generator failed or a check found a difference,
 // 2 for a mistake on the command line (the message says which and what is allowed).
 #include "CityGen.h"
-#include "kke/Parse.h"
+#include "khy/Parse.h"
 
-#include "kke/DepGraph.h"
-#include "kke/DungeonRules.h"
-#include "kke/DungeonTheme.h"
-#include "kke/Gen.h"
-#include "kke/SceneFile.h"
+#include "khy/DepGraph.h"
+#include "khy/DungeonRules.h"
+#include "khy/DungeonTheme.h"
+#include "khy/Gen.h"
+#include "khy/SceneFile.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -37,23 +37,23 @@
 
 namespace {
 
-using namespace kke;
+using namespace khy;
 
 int usage() {
-    std::printf("kke gen: one command makes a world (docs/WORLD_GENERATORS.md)\n\n"
-                "  ./kke gen list                      every generator\n"
-                "  ./kke gen help NAME                 its parameters and stages\n"
-                "  ./kke gen NAME [--PARAM VALUE]...   make one, print its map and counts\n\n"
+    std::printf("khy gen: one command makes a world (docs/WORLD_GENERATORS.md)\n\n"
+                "  ./khy gen list                      every generator\n"
+                "  ./khy gen help NAME                 its parameters and stages\n"
+                "  ./khy gen NAME [--PARAM VALUE]...   make one, print its map and counts\n\n"
                 "  options:\n"
-                "    --out FILE      write the layout as JSON (kke.layout)\n"
-                "    --scene FILE    write a level the editor and games open (kke.scene)\n"
+                "    --out FILE      write the layout as JSON (khy.layout)\n"
+                "    --scene FILE    write a level the editor and games open (khy.scene)\n"
                 "    --still FILE    write a top-down picture (PNG): rooms tinted by theme, corridor types coloured (task 173)\n"
                 "    --json          print the layout JSON instead of the summary\n"
                 "    --stage NAME    stop after this stage\n"
                 "    --check         make it 3 times (one on another thread): fail unless identical\n"
                 "    --repeat N      make it N times and print the median time\n"
                 "    --no-map        leave the map out of the summary\n"
-                "    --dep           print the dependency graph check in full (kke::dep, task 210)\n"
+                "    --dep           print the dependency graph check in full (khy::dep, task 210)\n"
                 "    --dot FILE      write the dependency graph as Graphviz text\n"
                 "    --seeds N       make seeds SEED..SEED+N-1 (SEED from --seed, else 1): a line each\n"
                 "  a true/false parameter can be given as --NAME (true) or --no-NAME (false)\n\n"
@@ -126,7 +126,7 @@ int runOne(const gen::Generator& g, int argc, char** argv) {
     int repeat = 1, seeds = 0;
     auto value = [&](int& i, const std::string& flag) -> std::string {
         if (i + 1 >= argc) {
-            std::fprintf(stderr, "kke gen: %s needs a value\n", flag.c_str());
+            std::fprintf(stderr, "khy gen: %s needs a value\n", flag.c_str());
             std::exit(2);
         }
         return argv[++i];
@@ -134,7 +134,7 @@ int runOne(const gen::Generator& g, int argc, char** argv) {
     for (int i = 0; i < argc; ++i) {
         std::string a = argv[i];
         if (a.rfind("--", 0) != 0) {
-            std::fprintf(stderr, "kke gen: '%s' is not an option (parameters go as --name value; ./kke gen help %s)\n", a.c_str(), g.name.c_str());
+            std::fprintf(stderr, "khy gen: '%s' is not an option (parameters go as --name value; ./khy gen help %s)\n", a.c_str(), g.name.c_str());
             return 2;
         }
         a = a.substr(2);
@@ -149,13 +149,13 @@ int runOne(const gen::Generator& g, int argc, char** argv) {
         else if (a == "scene") scene = hasValue ? v : value(i, "--scene");
         else if (a == "still") still = hasValue ? v : value(i, "--still");
         else if (a == "stage") stage = hasValue ? v : value(i, "--stage");
-        else if (a == "repeat") repeat = std::max(1, kke::toInt((hasValue ? v : value(i, "--repeat")).c_str()));
+        else if (a == "repeat") repeat = std::max(1, khy::toInt((hasValue ? v : value(i, "--repeat")).c_str()));
         else if (a == "json") json = true;
         else if (a == "check") check = true;
         else if (a == "no-map") map = false;
         else if (a == "dep") depFull = true;
         else if (a == "dot") dot = hasValue ? v : value(i, "--dot");
-        else if (a == "seeds") seeds = std::max(1, kke::toInt((hasValue ? v : value(i, "--seeds")).c_str()));
+        else if (a == "seeds") seeds = std::max(1, khy::toInt((hasValue ? v : value(i, "--seeds")).c_str()));
         else {
             const gen::Param* p = g.param(a);
             if (!p && a.rfind("no-", 0) == 0 && g.param(a.substr(3)) && g.param(a.substr(3))->type == gen::ParamType::Bool) {
@@ -172,21 +172,21 @@ int runOne(const gen::Generator& g, int argc, char** argv) {
     gen::Params params;
     std::string error;
     if (!gen::resolve(g, given, params, error)) {
-        std::fprintf(stderr, "kke gen: %s\n", error.c_str());
+        std::fprintf(stderr, "khy gen: %s\n", error.c_str());
         return 2;
     }
     gen::RunOptions options;
     options.stopAfter = stage;
     if (seeds > 0) {
         // Task 210: every seed of a range through every layer; a line each, then the count.
-        const long first = given.count("seed") ? kke::toInt64(given["seed"].c_str()) : 1;
+        const long first = given.count("seed") ? khy::toInt64(given["seed"].c_str()) : 1;
         int ok = 0, failed = 0;
         for (long s = first; s < first + seeds; ++s) {
             std::map<std::string, std::string> one = given;
             one["seed"] = std::to_string(s);
             gen::Params ps;
             if (!gen::resolve(g, one, ps, error)) {
-                std::fprintf(stderr, "kke gen: %s\n", error.c_str());
+                std::fprintf(stderr, "khy gen: %s\n", error.c_str());
                 return 2;
             }
             const gen::Result rs = gen::run(g, ps, options);
@@ -197,8 +197,8 @@ int runOne(const gen::Generator& g, int argc, char** argv) {
             }
             const gen::Layout& l = rs.layout;
             auto stat = [&](const char* k) { auto it = l.stats.find(k); return it == l.stats.end() ? 0.0 : it->second; };
-            const kke::dep::Report dr = kke::dep::check(kke::gen::rules::depGraph(l));
-            const auto own = kke::gen::rules::checkRules(l, kke::gen::rules::depGraph(l), dr);
+            const khy::dep::Report dr = khy::dep::check(khy::gen::rules::depGraph(l));
+            const auto own = khy::gen::rules::checkRules(l, khy::gen::rules::depGraph(l), dr);
             bool allOwn = true;
             for (const auto& f : own) allOwn = allOwn && f.ok;
             const bool pass = dr.ok && allOwn;
@@ -207,7 +207,7 @@ int runOne(const gen::Generator& g, int argc, char** argv) {
                         s, pass ? "ok  " : "FAIL", static_cast<int>(l.nodes.size()), static_cast<int>(stat("sections-required")), static_cast<int>(stat("sections-bonus")),
                         static_cast<int>(stat("keys")), static_cast<int>(stat("forks")), std::max(1, static_cast<int>(stat("floors"))), static_cast<int>(stat("rewards") + stat("hidden-walls")),
                         static_cast<int>(stat("hidden-walls")), static_cast<int>(stat("doors-swing") + stat("doors-rusty")), static_cast<int>(stat("doors-rusty")), static_cast<int>(stat("enemies")),
-                        kke::gen::rules::depGraph(l).size(), static_cast<int>(dr.acts.size()), static_cast<double>(dr.criticalMinutes), static_cast<int>(stat("attempts")),
+                        khy::gen::rules::depGraph(l).size(), static_cast<int>(dr.acts.size()), static_cast<double>(dr.criticalMinutes), static_cast<int>(stat("attempts")),
                         gen::fingerprintHex(l).c_str());
         }
         std::printf("%d of %d seeds passed every layer (dep check and the rule book), %d failed\n", ok, seeds, failed);
@@ -215,7 +215,7 @@ int runOne(const gen::Generator& g, int argc, char** argv) {
     }
     gen::Result r = gen::run(g, params, options);
     if (!r.ok) {
-        std::fprintf(stderr, "kke gen: %s\n", r.error.c_str());
+        std::fprintf(stderr, "khy gen: %s\n", r.error.c_str());
         return 1;
     }
     if (repeat > 1) {
@@ -231,7 +231,7 @@ int runOne(const gen::Generator& g, int argc, char** argv) {
         std::thread t([&] { other = gen::toJson(gen::run(g, params, options).layout); });
         t.join();
         if (first != again || first != other) {
-            std::fprintf(stderr, "kke gen: %s seed %llu is NOT deterministic: %s\n", g.name.c_str(), static_cast<unsigned long long>(params.seed()),
+            std::fprintf(stderr, "khy gen: %s seed %llu is NOT deterministic: %s\n", g.name.c_str(), static_cast<unsigned long long>(params.seed()),
                          first != again ? "a second run differs" : "a run on another thread differs");
             return 1;
         }
@@ -243,12 +243,12 @@ int runOne(const gen::Generator& g, int argc, char** argv) {
         summary(g, params, r, map);
     }
     if (depFull || !dot.empty()) {
-        const kke::dep::Graph dg = kke::gen::rules::depGraph(r.layout);
-        const kke::dep::Report dr = kke::dep::check(dg);
-        if (depFull) std::printf("\ndependency graph (kke::dep):\n%s", dr.text(dg).c_str());
+        const khy::dep::Graph dg = khy::gen::rules::depGraph(r.layout);
+        const khy::dep::Report dr = khy::dep::check(dg);
+        if (depFull) std::printf("\ndependency graph (khy::dep):\n%s", dr.text(dg).c_str());
         if (!dot.empty()) {
-            if (!writeFile(dot, kke::dep::toDot(dg, &dr))) {
-                std::fprintf(stderr, "kke gen: could not write %s\n", dot.c_str());
+            if (!writeFile(dot, khy::dep::toDot(dg, &dr))) {
+                std::fprintf(stderr, "khy gen: could not write %s\n", dot.c_str());
                 return 1;
             }
             std::printf("wrote %s\n", dot.c_str());
@@ -258,14 +258,14 @@ int runOne(const gen::Generator& g, int argc, char** argv) {
         size_t themes = 1;
         if (given.count("dressing")) themes = static_cast<size_t>(std::count(given["dressing"].begin(), given["dressing"].end(), ',') + 1);
         if (!gen::theme::writeStill(gen::theme::renderStill(r.layout, 10, themes), still)) {
-            std::fprintf(stderr, "kke gen: could not write %s\n", still.c_str());
+            std::fprintf(stderr, "khy gen: could not write %s\n", still.c_str());
             return 1;
         }
         std::printf("wrote %s\n", still.c_str());
     }
     if (!out.empty()) {
         if (!writeFile(out, gen::toJson(r.layout, true))) {
-            std::fprintf(stderr, "kke gen: could not write %s\n", out.c_str());
+            std::fprintf(stderr, "khy gen: could not write %s\n", out.c_str());
             return 1;
         }
         std::printf("wrote %s\n", out.c_str());
@@ -274,14 +274,14 @@ int runOne(const gen::Generator& g, int argc, char** argv) {
         try {
             gen::toScene(r.layout).save(scene);
         } catch (const std::exception& e) {
-            std::fprintf(stderr, "kke gen: %s\n", e.what());
+            std::fprintf(stderr, "khy gen: %s\n", e.what());
             return 1;
         }
-        // The showcase (and the editor over it) lists the scenes in KKE_SCENES_DIR; KKE_SCENE starts in one.
+        // The showcase (and the editor over it) lists the scenes in KHY_SCENES_DIR; KHY_SCENE starts in one.
         const std::filesystem::path path = std::filesystem::absolute(scene);
         std::string stem = path.filename().string();
         if (const size_t dot = stem.find(".scene"); dot != std::string::npos) stem = stem.substr(0, dot);
-        std::printf("wrote %s\n  walk it: KKE_SCENES_DIR=%s KKE_SCENE=%s ./kke editor\n", scene.c_str(), path.parent_path().string().c_str(), stem.c_str());
+        std::printf("wrote %s\n  walk it: KHY_SCENES_DIR=%s KHY_SCENE=%s ./khy editor\n", scene.c_str(), path.parent_path().string().c_str(), stem.c_str());
     }
     return 0;
 }
@@ -289,7 +289,7 @@ int runOne(const gen::Generator& g, int argc, char** argv) {
 } // namespace
 
 int main(int argc, char** argv) {
-    kke_crowd::registerCityGenerator(gen::registry());
+    khy_crowd::registerCityGenerator(gen::registry());
     if (argc < 2) return usage();
     const std::string cmd = argv[1];
     if (cmd == "-h" || cmd == "--help") return usage();
@@ -301,7 +301,7 @@ int main(int argc, char** argv) {
         if (argc < 3) return usage();
         const gen::Generator* g = gen::registry().find(argv[2]);
         if (!g) {
-            std::fprintf(stderr, "kke gen: no generator '%s' (./kke gen list)\n", argv[2]);
+            std::fprintf(stderr, "khy gen: no generator '%s' (./khy gen list)\n", argv[2]);
             return 2;
         }
         std::fputs(gen::describe(*g).c_str(), stdout);
@@ -310,7 +310,7 @@ int main(int argc, char** argv) {
     const gen::Generator* g = gen::registry().find(cmd);
     if (!g) {
         const std::string near = gen::registry().closest(cmd);
-        std::fprintf(stderr, "kke gen: no generator '%s'%s (./kke gen list)\n", cmd.c_str(), near.empty() ? "" : (" - did you mean '" + near + "'?").c_str());
+        std::fprintf(stderr, "khy gen: no generator '%s'%s (./khy gen list)\n", cmd.c_str(), near.empty() ? "" : (" - did you mean '" + near + "'?").c_str());
         return 2;
     }
     return runOne(*g, argc - 2, argv + 2);

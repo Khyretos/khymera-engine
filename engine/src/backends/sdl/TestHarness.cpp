@@ -1,7 +1,7 @@
 #include "TestHarness.h"
 
-#include "kke/Log.h"
-#include "kke/Window.h"
+#include "khy/Log.h"
+#include "khy/Window.h"
 
 #include <nlohmann/json.hpp>
 #include <stb_image_write.h> // the implementation is in engine/third_party_impl/stb_image_write.cpp
@@ -22,11 +22,11 @@
 #include <sstream>
 #include <SDL3/SDL.h>
 
-namespace kke::harness {
+namespace khy::harness {
 
 namespace {
 
-constexpr const char* kHeader = "kke-input-tape 1";
+constexpr const char* kHeader = "khy-input-tape 1";
 
 // Text in a tape line: spaces, backslashes and newlines escaped so the
 // line splits on spaces.
@@ -571,14 +571,14 @@ std::vector<uint8_t> diffImage(const std::vector<uint8_t>& a, const std::vector<
     return out;
 }
 
-} // namespace kke::harness
+} // namespace khy::harness
 
-namespace kke {
+namespace khy {
 
 std::string Replay::serialize() const {
     std::ostringstream o;
     o.precision(9);
-    o << "kke-replay 1\nseed " << seed << "\ngame ";
+    o << "khy-replay 1\nseed " << seed << "\ngame ";
     for (char c : game) o << (c == '\n' ? ' ' : c);
     o << "\n";
     for (size_t i = 0; i < dts.size();) {
@@ -609,8 +609,8 @@ bool Replay::validClaimKey(const std::string& key) {
 bool Replay::parse(const std::string& text, std::string* error) {
     std::istringstream in(text);
     std::string line;
-    if (!std::getline(in, line) || line != "kke-replay 1") {
-        if (error) *error = "not a replay (first line must be 'kke-replay 1')";
+    if (!std::getline(in, line) || line != "khy-replay 1") {
+        if (error) *error = "not a replay (first line must be 'khy-replay 1')";
         return false;
     }
     Replay r;
@@ -793,4 +793,4 @@ std::string ReplayCheck::Verdict::toJson(const std::string& replayPath) const {
     return j.dump(2) + "\n";
 }
 
-} // namespace kke
+} // namespace khy

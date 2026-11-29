@@ -14,7 +14,7 @@ struct FontClusterGlyphData
 {
 	FontGlyphIndex glyph_index;
 	FontGlyphData glyph_data;
-	// KKE: where the fallback face's shaping put this glyph, from the cluster's start (pixels, y up), and the
+	// KHY: where the fallback face's shaping put this glyph, from the cluster's start (pixels, y up), and the
 	// cluster's whole advance: marks (Devanagari matras, Thai tone marks) sit where the font says.
 	int x = 0, y = 0;
 	int cluster_advance = 0;
@@ -24,7 +24,7 @@ struct FontGlyphReference
 {
 	const Rml::FontGlyph* bitmap;
 	Rml::Character character;
-	const FontClusterGlyphData* cluster = nullptr; // KKE: set for a glyph of a fallback cluster
+	const FontClusterGlyphData* cluster = nullptr; // KHY: set for a glyph of a fallback cluster
 };
 
 using FontGlyphMap = Rml::UnorderedMap<FontGlyphIndex, FontGlyphData>;

@@ -97,7 +97,7 @@ def main() -> int:
     if not exe.exists():
         print(f"no {exe}", file=sys.stderr)
         return 2
-    root = pathlib.Path(args.keep or tempfile.mkdtemp(prefix="kke-undo-"))
+    root = pathlib.Path(args.keep or tempfile.mkdtemp(prefix="khy-undo-"))
     proj = root / "undo-check"
     (proj / "models").mkdir(parents=True, exist_ok=True)
     (proj / "scripts").mkdir(exist_ok=True)
@@ -106,8 +106,8 @@ def main() -> int:
     (proj / "game.json").write_text(json.dumps({"title": "Undo check", "packs": [], "host": "starter_game", "mood": "studio"}))
     home = root / "home"
     home.mkdir(exist_ok=True)
-    env = dict(os.environ, HOME=str(home), KKE_MAIN_MENU="0", KKE_SKIP_INTRO="1", KKE_EDITOR="1", KKE_WINDOW="1000x700",
-               KKE_PROJECT_DIR=str(proj), KKE_SCRIPTS_DIR=str(proj / "scripts"), KKE_LIVE=str(args.port))
+    env = dict(os.environ, HOME=str(home), KHY_MAIN_MENU="0", KHY_SKIP_INTRO="1", KHY_EDITOR="1", KHY_WINDOW="1000x700",
+               KHY_PROJECT_DIR=str(proj), KHY_SCRIPTS_DIR=str(proj / "scripts"), KHY_LIVE=str(args.port))
     log = open(root / "editor.log", "w")
     p = subprocess.Popen([str(exe.resolve())], cwd=str(exe.parent), env=env, stdout=log, stderr=subprocess.STDOUT)
     ed = Editor(args.port)

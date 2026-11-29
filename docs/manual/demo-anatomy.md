@@ -16,22 +16,22 @@ demos/voxel_demo/
 ## 1. `main.cpp`: pick modules
 
 ```cpp
-kke::Application app("Khymera Engine - Voxels", 1280, 720);
+khy::Application app("Khymera Engine - Voxels", 1280, 720);
 app.setMood("clear_day");
-app.addModule<kke::SettingsModule>("settings.json");      // graphics, audio, accessibility
-app.addModule<kke::InputModule>("voxel_demo_input.json");  // rebindable controls
-app.addModule<kke::DemoControlsModule>();                  // the controls every demo shares, and the bar that shows them
-app.addModule<kke::RigidBodyModule>();                     // physics (Jolt behind the engine)
-app.addModule<kke::ModelModule>();                         // models.* in Lua
-app.addModule<kke::UiModule>();                            // HUD and menus
-app.addModule<kke::GameShellModule>("Voxels", "...");      // pause menu, settings, quit
-app.addModule<kke::AudioModule>();
-app.addModule<kke::ScriptModule>(scriptsFolder);           // Lua: the demo is in here
+app.addModule<khy::SettingsModule>("settings.json");      // graphics, audio, accessibility
+app.addModule<khy::InputModule>("voxel_demo_input.json");  // rebindable controls
+app.addModule<khy::DemoControlsModule>();                  // the controls every demo shares, and the bar that shows them
+app.addModule<khy::RigidBodyModule>();                     // physics (Jolt behind the engine)
+app.addModule<khy::ModelModule>();                         // models.* in Lua
+app.addModule<khy::UiModule>();                            // HUD and menus
+app.addModule<khy::GameShellModule>("Voxels", "...");      // pause menu, settings, quit
+app.addModule<khy::AudioModule>();
+app.addModule<khy::ScriptModule>(scriptsFolder);           // Lua: the demo is in here
 app.addModule<starter::PlayerModule>();                    // the starter game's character
 app.run();
 ```
 
-A **module** is a lego piece with a lifecycle (`kke/Module.h`): `init`, `update(dt)` every frame, `fixedUpdate` at a
+A **module** is a lego piece with a lifecycle (`khy/Module.h`): `init`, `update(dt)` every frame, `fixedUpdate` at a
 fixed rate (physics, netcode), `render`, `ui` for developer panels, and `onInput(const InputEvent&)` for the keyboard,
 mouse, pad and touch. Modules do not know each other; they find each other through the `Application`. A module that
 crashes is isolated: the rest keep running.
@@ -54,13 +54,13 @@ The list of hooks is in [`docs/api/lua/_hooks.yaml`](../api/lua/_hooks.yaml); th
   reaches every demo.
 - **Controls**: `DemoControlsModule` gives every demo the same keys (the demo bar at the bottom shows them) and the
   third-person controller and camera. `docs/DEMO_PANEL.md` is the F3 panel.
-- **HUD**: an `.rml` file shown through a `kke::ui::Page` ([the new API page](new-apis.md)).
+- **HUD**: an `.rml` file shown through a `khy::ui::Page` ([the new API page](new-apis.md)).
 - **Sound**: real recorded sounds, or sounds made from materials (`audio.*`, `AudioModule`).
 - **Art**: Synty pieces found by name; plain shapes stand in when a pack is missing, with a log line that says so.
 
 ## 4. `CMakeLists.txt`: build
 
-`kke_add_game(NAME main.cpp ...)` builds the program into `bin/demos/`. The rest copies `game.json`, the scripts, the
+`khy_add_game(NAME main.cpp ...)` builds the program into `bin/demos/`. The rest copies `game.json`, the scripts, the
 fonts and the shaders it needs next to the program, and sets two paths so scripts run **straight from the source folder
 while you develop** (save, and the running demo reloads) and from the installed copy when shipped.
 

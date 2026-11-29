@@ -1,28 +1,28 @@
-#include "kke/Application.h"
-#include "kke/RuntimeFolder.h"
-#include "kke/modules/AudioModule.h"
-#include "kke/modules/DebugControlModule.h"
-#include "kke/modules/GameShellModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/InteractionModule.h"
-#include "kke/modules/ModelModule.h"
-#if KKE_ENABLE_NET
-#include "kke/modules/NetModule.h"
-#if KKE_ENABLE_NET && KKE_ENABLE_VOICE
-#include "kke/modules/VoiceModule.h"
+#include "khy/Application.h"
+#include "khy/RuntimeFolder.h"
+#include "khy/modules/AudioModule.h"
+#include "khy/modules/DebugControlModule.h"
+#include "khy/modules/GameShellModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/InteractionModule.h"
+#include "khy/modules/ModelModule.h"
+#if KHY_ENABLE_NET
+#include "khy/modules/NetModule.h"
+#if KHY_ENABLE_NET && KHY_ENABLE_VOICE
+#include "khy/modules/VoiceModule.h"
 #endif
 #endif
-#include "kke/modules/RigidBodyModule.h"
-#if KKE_ENABLE_LUA
-#include "kke/modules/ScriptModule.h"
+#include "khy/modules/RigidBodyModule.h"
+#if KHY_ENABLE_LUA
+#include "khy/modules/ScriptModule.h"
 #endif
-#include "kke/modules/SettingsModule.h"
-#include "kke/modules/SoundVisualizerModule.h"
-#include "kke/modules/StatsModule.h"
-#include "kke/modules/UiModule.h"
-#if KKE_ENABLE_FEMFX
-#include "kke/modules/PhysicsBridgeModule.h"
-#include "kke/modules/PhysicsModule.h"
+#include "khy/modules/SettingsModule.h"
+#include "khy/modules/SoundVisualizerModule.h"
+#include "khy/modules/StatsModule.h"
+#include "khy/modules/UiModule.h"
+#if KHY_ENABLE_FEMFX
+#include "khy/modules/PhysicsBridgeModule.h"
+#include "khy/modules/PhysicsModule.h"
 #endif
 
 #include "ShowcaseModule.h"
@@ -32,68 +32,68 @@
 #include <cstring>
 #include <iostream>
 
-// kke_demo: the walkable showcase (see ShowcaseModule.h, docs/ACTION_PLAN.md P1).
-// bin/editor/kke_editor is the same program under the editor's name (a link,
+// khy_demo: the walkable showcase (see ShowcaseModule.h, docs/ACTION_PLAN.md P1).
+// bin/editor/khy_editor is the same program under the editor's name (a link,
 // a copy on Windows): started by that name it opens with the editor, as
-// KKE_EDITOR=1 does (docs/EDITOR.md). A KKE_EDITOR already set wins.
+// KHY_EDITOR=1 does (docs/EDITOR.md). A KHY_EDITOR already set wins.
 int main(int argc, char** argv) {
-    if (argc > 0 && argv[0] && std::strstr(argv[0], "kke_editor")) kke::setEnvironment("KKE_EDITOR", "1", false);
+    if (argc > 0 && argv[0] && std::strstr(argv[0], "khy_editor")) khy::setEnvironment("KHY_EDITOR", "1", false);
     try {
-        kke::Application app("Khymera Engine - Showcase", 1280, 720);
+        khy::Application app("Khymera Engine - Showcase", 1280, 720);
         // A bright day with fair-weather clouds over the course (assets/moods/clear_day.yaml).
         app.setMood("clear_day");
         app.camera().farPlane = 1500.0f; // the open world is 1.4 km across
 
         // First, so the resource governor's budget (threads, frame caps)
         // is set before physics starts its workers.
-        app.addModule<kke::SettingsModule>("settings.json");
-        app.addModule<kke::InputModule>("input.json");
-        std::vector<kke::Module*> panels;
-        panels.push_back(&app.addModule<kke::RigidBodyModule>());
-#if KKE_ENABLE_NET
-        // Host / join / LAN list (F1), or KKE_NET=host | join:ADDRESS.
+        app.addModule<khy::SettingsModule>("settings.json");
+        app.addModule<khy::InputModule>("input.json");
+        std::vector<khy::Module*> panels;
+        panels.push_back(&app.addModule<khy::RigidBodyModule>());
+#if KHY_ENABLE_NET
+        // Host / join / LAN list (F1), or KHY_NET=host | join:ADDRESS.
         // Before the showcase, so a join is under way when the crates spawn.
         {
-            kke::net::NetConfig net;
-            net.gameId = "kke_demo";
-            panels.push_back(&app.addModule<kke::NetModule>(net));
+            khy::net::NetConfig net;
+            net.gameId = "khy_demo";
+            panels.push_back(&app.addModule<khy::NetModule>(net));
         }
 #endif
-        app.addModule<kke::ModelModule>();
+        app.addModule<khy::ModelModule>();
         // RmlUi: documents made by Lua scripts (ui.*), e.g. break-the-targets' HUD.
-        app.addModule<kke::UiModule>();
+        app.addModule<khy::UiModule>();
         // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).
-        auto& shell = app.addModule<kke::GameShellModule>("Khymera Demo", "Everything the engine does, in one place");
+        auto& shell = app.addModule<khy::GameShellModule>("Khymera Demo", "Everything the engine does, in one place");
         // Stress test plays the game, not the title.
-        const char* st = std::getenv("KKE_STRESS_TEST");
+        const char* st = std::getenv("KHY_STRESS_TEST");
         if (st && *st && *st != '0') {
             shell.setStartOnTitle(false);
         }
-        panels.push_back(&app.addModule<kke::AudioModule>());
-#if KKE_ENABLE_NET && KKE_ENABLE_VOICE
-        // Voice chat: hold B to talk to players near you (KKE_VOICE=off: no microphone).
-        panels.push_back(&app.addModule<kke::VoiceModule>());
+        panels.push_back(&app.addModule<khy::AudioModule>());
+#if KHY_ENABLE_NET && KHY_ENABLE_VOICE
+        // Voice chat: hold B to talk to players near you (KHY_VOICE=off: no microphone).
+        panels.push_back(&app.addModule<khy::VoiceModule>());
 #endif
         // Overlay stays on when panels are hidden; on by default here so the
         // demo shows it (a saved accessibility.json wins).
-        app.addModule<kke::SoundVisualizerModule>().settings.enabled = true;
-#if KKE_ENABLE_FEMFX
-        auto& physics = app.addModule<kke::PhysicsModule>(/*renderScale=*/1.0f, /*initialObjectCount=*/0);
+        app.addModule<khy::SoundVisualizerModule>().settings.enabled = true;
+#if KHY_ENABLE_FEMFX
+        auto& physics = app.addModule<khy::PhysicsModule>(/*renderScale=*/1.0f, /*initialObjectCount=*/0);
         physics.setDrawGround(false);
         panels.push_back(&physics);
         // FEMFX pieces and Jolt bodies meet (shards knock the crates about).
-        panels.push_back(&app.addModule<kke::PhysicsBridgeModule>());
+        panels.push_back(&app.addModule<khy::PhysicsBridgeModule>());
 #endif
         // Walk up to an item, a car, the plane, a flower or the range's stand:
         // a white outline and "F Pick up the rifle" low in the middle (task 208).
-        app.addModule<kke::InteractionModule>();
-        auto& showcase = app.addModule<kke_showcase::ShowcaseModule>();
-#if KKE_ENABLE_LUA
-        panels.push_back(&app.addModule<kke::ScriptModule>("scripts")); // scripts/*.lua, hot-reloaded
+        app.addModule<khy::InteractionModule>();
+        auto& showcase = app.addModule<khy_showcase::ShowcaseModule>();
+#if KHY_ENABLE_LUA
+        panels.push_back(&app.addModule<khy::ScriptModule>("scripts")); // scripts/*.lua, hot-reloaded
 #endif
-        panels.push_back(&app.addModule<kke::DebugControlModule>());
-        panels.push_back(&app.addModule<kke::StatsModule>());
-        for (kke::Module* p : panels) p->setUiVisible(false);
+        panels.push_back(&app.addModule<khy::DebugControlModule>());
+        panels.push_back(&app.addModule<khy::StatsModule>());
+        for (khy::Module* p : panels) p->setUiVisible(false);
         showcase.setEnginePanels(panels);
         app.run();
     } catch (const std::exception& e) {

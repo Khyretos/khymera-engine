@@ -1,4 +1,4 @@
--- scene_03_marching.lua: marching cubes and the other meshers (kke/Isosurface.h, docs/VOXELS.md).
+-- scene_03_marching.lua: marching cubes and the other meshers (khy/Isosurface.h, docs/VOXELS.md).
 --
 -- A voxel field only says where the ground is; a mesher turns it into triangles. Marching cubes
 -- (Lorensen & Cline 1987; tables after Bourke 1994, built at start-up, not copied) looks at the 8

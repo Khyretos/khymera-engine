@@ -1,20 +1,20 @@
 #pragma once
 
-#include "kke/ContactShadows.h"
+#include "khy/ContactShadows.h"
 #include "VulkanRenderer.h"
 
 #include <glm/glm.hpp>
 #include <volk.h>
 
-namespace kke {
+namespace khy {
 
 class VulkanDevice;
 
-// Contact shadows (ENG-F16, kke/ContactShadows.h): after the frame, one
+// Contact shadows (ENG-F16, khy/ContactShadows.h): after the frame, one
 // compute dispatch (engine/shaders/contact_shadows.comp) marches a short way
 // towards the sun through the frame's depth from each pixel and writes how
 // lit it is and its view depth. The next frame's lit shaders read it
-// (kke::LightingBuffer binding 16), reprojected, and multiply the sun's
+// (khy::LightingBuffer binding 16), reprojected, and multiply the sun's
 // shadow with it. Any Vulkan device.
 class ContactShadowPass {
 public:
@@ -57,4 +57,4 @@ private:
     glm::mat4 m_viewProj{1.0f};
 };
 
-} // namespace kke
+} // namespace khy

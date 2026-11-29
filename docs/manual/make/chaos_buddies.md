@@ -4,7 +4,7 @@
 
 *Chaos Buddies* (`games/chaos_buddies/`). Carry parachuted crates to your pad, order a sledgehammer or C4 at the computer, and knock down the other team's base before they knock down yours; in development, the MVP steps are in its TASKS.md.
 
-Run it: `cd build/bin && ./kke game chaos_buddies`. The page that describes the game: [chaos_buddies](../../demos/chaos_buddies.md).
+Run it: `cd build/bin && ./khy game chaos_buddies`. The page that describes the game: [chaos_buddies](../../demos/chaos_buddies.md).
 
 ## Do this
 
@@ -20,7 +20,7 @@ Run it: `cd build/bin && ./kke game chaos_buddies`. The page that describes the 
 - Screens (RML/RCSS): `data/lobby.rcss`, `data/menu.rcss`.
 - 103 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `breakable`, `models`, `physics`, `timer`, `hook`.
-- C++ headers worth reading: `kke/RigidBreakables.h` ([all headers](../reference/cpp-api.md)).
+- C++ headers worth reading: `khy/RigidBreakables.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [BREAKABLES.md](../../BREAKABLES.md), [skills/make-a-game/SKILL.md](../../skills/make-a-game/SKILL.md).
 
 All the recipes: [make this kind of game](index.md). The project layout and how a demo is put together: [projects](../projects.md), [anatomy of a demo](../demo-anatomy.md).

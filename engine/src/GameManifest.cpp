@@ -1,5 +1,5 @@
-#include "kke/GameManifest.h"
-#include "kke/DataFile.h"
+#include "khy/GameManifest.h"
+#include "khy/DataFile.h"
 
 #include <nlohmann/json.hpp>
 #include <algorithm>
@@ -7,7 +7,7 @@
 #include <filesystem>
 #include <stdexcept>
 
-namespace kke {
+namespace khy {
 
 namespace {
 // strict: id and title must be there (the exporter, the game list). Not strict: a project the editor runs with a hand-made
@@ -120,7 +120,7 @@ bool GameManifest::wants(const std::string& name) const {
 
 GameManifest currentProjectManifest(const std::string& fallbackFolder) {
     std::string folder = fallbackFolder;
-    if (const char* project = std::getenv("KKE_PROJECT_DIR"); project && *project) folder = project;
+    if (const char* project = std::getenv("KHY_PROJECT_DIR"); project && *project) folder = project;
     try {
         return folder.empty() ? GameManifest{} : readManifest(folder, false);
     } catch (const std::exception&) {
@@ -128,4 +128,4 @@ GameManifest currentProjectManifest(const std::string& fallbackFolder) {
     }
 }
 
-} // namespace kke
+} // namespace khy

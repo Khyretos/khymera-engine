@@ -5,32 +5,32 @@
 // bat up and does the stuff.
 //
 // Everything here is built from engine pieces a game would use the same
-// way: Jolt bodies (kke::RigidWorld) for the props, ragdolls
-// (kke::IRagdollPhysics) for people and animals, FEMFX (PhysicsModule) for
-// what dents and breaks, kke::ParticleLibrary for flames, smoke and chips,
+// way: Jolt bodies (khy::RigidWorld) for the props, ragdolls
+// (khy::IRagdollPhysics) for people and animals, FEMFX (PhysicsModule) for
+// what dents and breaks, khy::ParticleLibrary for flames, smoke and chips,
 // ModelModule::setTint / setDeformedVertices for charring and melting,
-// and kke::Locomotion + kke::CameraRig + kke::CharacterIk for the walker
+// and khy::Locomotion + khy::CameraRig + khy::CharacterIk for the walker
 // (Walker.h).
 
 #include "SandboxModule.h"
 
-#include "kke/Application.h"
-#include "kke/Breakables.h"
-#include "kke/EditorUi.h"
-#include "kke/ui/Overlay.h"
-#include "kke/Log.h"
-#include "kke/ParticleEffects.h"
-#include "kke/ParticleLibrary.h"
-#include "kke/modules/AudioModule.h"
-#include "kke/modules/GameShellModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/OrbitCameraModule.h"
-#if KKE_ENABLE_JOLT
-#include "kke/RigidBreakables.h"
-#include "kke/modules/RigidBodyModule.h"
+#include "khy/Application.h"
+#include "khy/Breakables.h"
+#include "khy/EditorUi.h"
+#include "khy/ui/Overlay.h"
+#include "khy/Log.h"
+#include "khy/ParticleEffects.h"
+#include "khy/ParticleLibrary.h"
+#include "khy/modules/AudioModule.h"
+#include "khy/modules/GameShellModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/OrbitCameraModule.h"
+#if KHY_ENABLE_JOLT
+#include "khy/RigidBreakables.h"
+#include "khy/modules/RigidBodyModule.h"
 #endif
-#if KKE_ENABLE_FEMFX
-#include "kke/modules/PhysicsModule.h"
+#if KHY_ENABLE_FEMFX
+#include "khy/modules/PhysicsModule.h"
 #endif
 
 #include <glm/gtc/matrix_transform.hpp>
@@ -41,7 +41,7 @@
 #include <cmath>
 #include <initializer_list>
 
-namespace kke_sandbox {
+namespace khy_sandbox {
 
 namespace {
 
@@ -58,7 +58,7 @@ constexpr float kAnimalDownSeconds = 5.0f;
 constexpr float kMouseDegreesPerPixel = 0.12f;
 constexpr float kStickDegreesPerSecond = 200.0f;
 
-using Side = kke::CharacterIk::Side;
+using Side = khy::CharacterIk::Side;
 
 std::string lower(std::string s) {
     for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
@@ -77,23 +77,23 @@ bool structural(const std::string& name) {
 }
 
 bool flammable(const std::string& name) {
-    kke::BreakKind kind;
-    if (kke::guessBreakKind(name, kind) && kind == kke::BreakKind::Wood) return true;
+    khy::BreakKind kind;
+    if (khy::guessBreakKind(name, kind) && kind == khy::BreakKind::Wood) return true;
     return nameHas(name, { "wood", "crate", "barrel", "hay", "tree", "bush", "plant", "grass", "chair", "table", "bench", "book",
                            "paper", "box", "cardboard", "log", "plank", "cloth", "rope", "sack", "bed", "sofa", "couch" });
 }
 
-// What it sounds like when hit (kke::AudioMaterialTable ids).
+// What it sounds like when hit (khy::AudioMaterialTable ids).
 uint32_t soundFor(const std::string& name) {
-    using M = kke::AudioMaterialTable;
-    kke::BreakKind kind;
-    if (kke::guessBreakKind(name, kind)) {
+    using M = khy::AudioMaterialTable;
+    khy::BreakKind kind;
+    if (khy::guessBreakKind(name, kind)) {
         switch (kind) {
-        case kke::BreakKind::Wood: return M::Wood;
-        case kke::BreakKind::Stone: return M::Stone;
-        case kke::BreakKind::Glass: return M::Glass;
-        case kke::BreakKind::Ceramic: return M::Stone;
-        case kke::BreakKind::Metal: return M::Metal;
+        case khy::BreakKind::Wood: return M::Wood;
+        case khy::BreakKind::Stone: return M::Stone;
+        case khy::BreakKind::Glass: return M::Glass;
+        case khy::BreakKind::Ceramic: return M::Stone;
+        case khy::BreakKind::Metal: return M::Metal;
         }
     }
     if (nameHas(name, { "ball", "tyre", "tire", "rubber" })) return M::Rubber;
@@ -105,7 +105,7 @@ uint32_t soundFor(const std::string& name) {
 
 // The particle effect for chips flying off what was hit.
 const char* chipsFor(uint32_t sound) {
-    using M = kke::AudioMaterialTable;
+    using M = khy::AudioMaterialTable;
     switch (sound) {
     case M::Wood: return "wood_chips";
     case M::Stone: return "stone_chips";
@@ -119,7 +119,7 @@ const char* chipsFor(uint32_t sound) {
 // world by `toWorld`, which may scale). t is in world metres along the
 // (normalized) world ray; the normal faces the ray. A ray starting inside
 // doesn't hit it (the walker's own capsule, a camera inside a crate).
-bool rayBox(const kke::Ray& ray, const glm::mat4& toWorld, const glm::vec3& mn, const glm::vec3& mx, float& t, glm::vec3& normal) {
+bool rayBox(const khy::Ray& ray, const glm::mat4& toWorld, const glm::vec3& mn, const glm::vec3& mx, float& t, glm::vec3& normal) {
     const glm::mat4 inv = glm::inverse(toWorld);
     const glm::vec3 o(inv * glm::vec4(ray.origin, 1.0f));
     const glm::vec3 d(inv * glm::vec4(ray.direction, 0.0f));
@@ -169,33 +169,33 @@ uint32_t g_fireDice = 0x5eed1234u;
 // ---------------------------------------------------------------- set-up
 
 void SandboxModule::initToys() {
-    m_shell = m_app->getModule<kke::GameShellModule>();
-    m_input = m_app->getModule<kke::InputModule>();
-    m_fx = std::make_unique<kke::ParticleEffects>(*m_app, 6000);
-    m_effects = std::make_unique<kke::ParticleLibrary>(*m_fx);
+    m_shell = m_app->getModule<khy::GameShellModule>();
+    m_input = m_app->getModule<khy::InputModule>();
+    m_fx = std::make_unique<khy::ParticleEffects>(*m_app, 6000);
+    m_effects = std::make_unique<khy::ParticleLibrary>(*m_fx);
 
     if (m_input) {
         // Walk mode's controls: the usual character ones (WASD, mouse,
         // Space, Shift, C, V, E and a controller's sticks and buttons),
         // plus the sandbox's own. Rebindable in the menu's Controls.
-        kke::InputMap& in = m_input->map(0);
-        kke::InputModule::defineCharacterActions(in);
+        khy::InputMap& in = m_input->map(0);
+        khy::InputModule::defineCharacterActions(in);
         in.defineAction({ "sandbox.getup", "Everyone up", "Sandbox", "game" });
         in.defineAction({ "sandbox.cursor", "Show the mouse (click the palette)", "Sandbox", "game" });
         in.defineAction({ "sandbox.prev", "Palette: previous", "Sandbox", "game" });
         in.defineAction({ "sandbox.next", "Palette: next", "Sandbox", "game" });
         in.defineAction({ "sandbox.use", "Palette: use the picture", "Sandbox", "game" });
-        using IM = kke::InputModule;
-        in.addBinding(IM::bind("sandbox.getup", IM::key(kke::Key::R)));
-        in.addBinding(IM::bind("sandbox.getup", IM::pad(kke::PadButton::DpadUp)));
-        in.addBinding(IM::bind("sandbox.cursor", IM::key(kke::Key::Tab)));
-        in.addBinding(IM::bind("sandbox.prev", IM::pad(kke::PadButton::LeftShoulder)));
-        in.addBinding(IM::bind("sandbox.next", IM::pad(kke::PadButton::RightShoulder)));
-        in.addBinding(IM::bind("sandbox.use", IM::pad(kke::PadButton::West)));
+        using IM = khy::InputModule;
+        in.addBinding(IM::bind("sandbox.getup", IM::key(khy::Key::R)));
+        in.addBinding(IM::bind("sandbox.getup", IM::pad(khy::PadButton::DpadUp)));
+        in.addBinding(IM::bind("sandbox.cursor", IM::key(khy::Key::Tab)));
+        in.addBinding(IM::bind("sandbox.prev", IM::pad(khy::PadButton::LeftShoulder)));
+        in.addBinding(IM::bind("sandbox.next", IM::pad(khy::PadButton::RightShoulder)));
+        in.addBinding(IM::bind("sandbox.use", IM::pad(khy::PadButton::West)));
         m_input->commitDefaults();
         // On a touch screen: a stick, the look drag and the buttons a
         // walker needs, only while walking (flying, a finger is the mouse).
-        kke::TouchLayoutOptions touch;
+        khy::TouchLayoutOptions touch;
         touch.buttons = { "fire", "jump", "interact", "crouch", "camera.toggle", "sandbox.getup" };
         m_input->setTouchLayout(touch);
         m_input->addTouchHider([this] { return m_mode != Mode::Play || m_view != View::Walk; });
@@ -204,7 +204,7 @@ void SandboxModule::initToys() {
     // Who you are in Walk mode: the mannequin, or one of the people.
     m_walkPeople.clear();
     for (size_t i = 0; i < m_blocks.size(); ++i)
-        if (m_blocks[i].kind == kke::PlayBlockKind::Character)
+        if (m_blocks[i].kind == khy::PlayBlockKind::Character)
             for (const std::string& a : m_blockAssets[i])
                 if (m_walkPeople.size() < 8) m_walkPeople.push_back(a);
 
@@ -295,7 +295,7 @@ void SandboxModule::resetToys() {
     m_pickups.clear();
 }
 
-kke::Ray SandboxModule::aimRay() const { return mouseRay(); }
+khy::Ray SandboxModule::aimRay() const { return mouseRay(); }
 
 // ---------------------------------------------------------------- where things are
 
@@ -308,13 +308,13 @@ bool SandboxModule::partBoxes(const Object& o, std::vector<std::pair<glm::mat4, 
         for (size_t i = 0; i < bodies.size() && i < o.ragdollDesc.bodies.size(); ++i) out.push_back({ bodies[i], o.ragdollDesc.bodies[i].halfExtents });
         return !out.empty();
     }
-    const kke::ModelData* d = m_models->model(o.model);
+    const khy::ModelData* d = m_models->model(o.model);
     if (!d || d->bones.empty()) return false;
     const glm::mat4 instance = m_models->transform(o.instance);
     std::vector<glm::mat4> world = m_models->boneWorld(o.instance);
     for (glm::mat4& w : world) w = instance * w;
-    const kke::RagdollDesc desc = o.animal ? kke::buildQuadrupedRagdoll(*d, world) : kke::buildHumanoidRagdoll(*d, world);
-    for (const kke::RagdollBody& b : desc.bodies) out.push_back({ b.transform, b.halfExtents });
+    const khy::RagdollDesc desc = o.animal ? khy::buildQuadrupedRagdoll(*d, world) : khy::buildHumanoidRagdoll(*d, world);
+    for (const khy::RagdollBody& b : desc.bodies) out.push_back({ b.transform, b.halfExtents });
     return !out.empty();
 }
 
@@ -326,16 +326,16 @@ void SandboxModule::bodyBounds(const Object& o, glm::vec3& mn, glm::vec3& mx) co
             mx = glm::vec3(-1e30f);
             for (const auto& [t, half] : parts) {
                 glm::vec3 a, b;
-                kke::transformAabb(-half, half, t, a, b);
+                khy::transformAabb(-half, half, t, a, b);
                 mn = glm::min(mn, a);
                 mx = glm::max(mx, b);
             }
             return;
         }
     }
-    const kke::ModelData* d = m_models->model(o.model);
-    if (d && (o.body != kke::RigidWorld::kNoBody || !o.meltFrom.empty())) {
-        kke::transformAabb(d->boundsMin, d->boundsMax, m_models->transform(o.instance), mn, mx);
+    const khy::ModelData* d = m_models->model(o.model);
+    if (d && (o.body != khy::RigidWorld::kNoBody || !o.meltFrom.empty())) {
+        khy::transformAabb(d->boundsMin, d->boundsMax, m_models->transform(o.instance), mn, mx);
         if (!o.meltFrom.empty()) mx.y = std::max(mn.y + 0.05f, mx.y - (mx.y - mn.y) * o.melted * 0.85f);
         return;
     }
@@ -345,10 +345,10 @@ void SandboxModule::bodyBounds(const Object& o, glm::vec3& mn, glm::vec3& mx) co
 // The first thing along a ray: people and animals by their body parts
 // (not the air between a T-pose's arms), props by their own box where
 // they are now, the pieces of a broken prop by FEMFX, else the ground.
-SandboxModule::Aim SandboxModule::aimAt(const kke::Ray& ray, float maxDistance) const {
+SandboxModule::Aim SandboxModule::aimAt(const khy::Ray& ray, float maxDistance) const {
     Aim best;
     best.distance = maxDistance;
-    const float tGround = kke::rayPlaneY(ray, 0.0f);
+    const float tGround = khy::rayPlaneY(ray, 0.0f);
     if (tGround >= 0.0f && tGround < best.distance) {
         best.hit = true;
         best.distance = tGround;
@@ -360,7 +360,7 @@ SandboxModule::Aim SandboxModule::aimAt(const kke::Ray& ray, float maxDistance) 
         if (o.id == m_movingId) continue;
         glm::vec3 mn, mx;
         bodyBounds(o, mn, mx);
-        const float coarse = kke::rayAabb(ray, mn - glm::vec3(0.05f), mx + glm::vec3(0.05f));
+        const float coarse = khy::rayAabb(ray, mn - glm::vec3(0.05f), mx + glm::vec3(0.05f));
         if (coarse < 0.0f || coarse > best.distance) continue;
         float t = 0.0f;
         glm::vec3 n;
@@ -370,24 +370,24 @@ SandboxModule::Aim SandboxModule::aimAt(const kke::Ray& ray, float maxDistance) 
                 if (rayBox(ray, m, -half, half, t, n) && t < best.distance) best = { true, ray.at(t), n, o.id, t };
             continue;
         }
-        const kke::ModelData* d = m_models->model(o.model);
+        const khy::ModelData* d = m_models->model(o.model);
         if (!d) continue;
-#if KKE_ENABLE_FEMFX
+#if KHY_ENABLE_FEMFX
         // Broken, a breakable is where its pieces are: FEMFX's own ray
         // test below. Whole, it is still where it was placed.
         if (o.proxy) {
-            auto* physics = m_app->getModule<kke::PhysicsModule>();
+            auto* physics = m_app->getModule<khy::PhysicsModule>();
             if (!physics || physics->pieceCount(o.proxy) > 1) continue;
         }
 #endif
-        const glm::mat4 m = o.body != kke::RigidWorld::kNoBody || !o.meltFrom.empty() ? m_models->transform(o.instance) : objectTransform(o);
+        const glm::mat4 m = o.body != khy::RigidWorld::kNoBody || !o.meltFrom.empty() ? m_models->transform(o.instance) : objectTransform(o);
         glm::vec3 lo = d->boundsMin, hi = d->boundsMax;
         if (!o.meltFrom.empty()) hi.y = std::max(lo.y + 0.02f, hi.y - (hi.y - lo.y) * o.melted * 0.85f);
         if (rayBox(ray, m, lo, hi, t, n) && t < best.distance) best = { true, ray.at(t), n, o.id, t };
     }
-#if KKE_ENABLE_FEMFX
-    if (auto* physics = m_app->getModule<kke::PhysicsModule>()) {
-        const kke::IPhysicsWorld::Hit h = physics->physicsRaycast(ray.origin, ray.direction, best.distance);
+#if KHY_ENABLE_FEMFX
+    if (auto* physics = m_app->getModule<khy::PhysicsModule>()) {
+        const khy::IPhysicsWorld::Hit h = physics->physicsRaycast(ray.origin, ray.direction, best.distance);
         if (h.hit && h.distance < best.distance)
             for (const Object& o : m_objects)
                 if (o.proxy && o.proxy == h.body) {
@@ -403,10 +403,10 @@ SandboxModule::Aim SandboxModule::aimAt(const kke::Ray& ray, float maxDistance) 
 
 void SandboxModule::strike(uint32_t thing, const glm::vec3& point, const glm::vec3& push, uint32_t sound) {
     const float strength = glm::length(push);
-    if (auto* audio = m_app->getModule<kke::AudioModule>()) audio->playImpact(point, sound, std::clamp(strength / 10.0f, 0.2f, 1.0f), thing);
+    if (auto* audio = m_app->getModule<khy::AudioModule>()) audio->playImpact(point, sound, std::clamp(strength / 10.0f, 0.2f, 1.0f), thing);
     m_lastHitPoint[thing] = point;
     Object* o = find(thing);
-    kke::ParticleLibrary::Spot spot;
+    khy::ParticleLibrary::Spot spot;
     spot.position = point;
     spot.normal = strength > 1e-4f ? -push / strength : glm::vec3(0.0f, 1.0f, 0.0f);
     spot.scale = std::clamp(strength / 12.0f, 0.4f, 1.2f);
@@ -419,11 +419,11 @@ void SandboxModule::strike(uint32_t thing, const glm::vec3& point, const glm::ve
         return;
     }
     if (m_effects) m_effects->play(chipsFor(sound), spot);
-#if KKE_ENABLE_FEMFX
+#if KHY_ENABLE_FEMFX
     if (o->proxy) {
         // A dent or a crack right there: the tets near the spot get the
         // blow, the rest only a little of it.
-        if (auto* physics = m_app->getModule<kke::PhysicsModule>()) {
+        if (auto* physics = m_app->getModule<khy::PhysicsModule>()) {
             const float radius = 0.45f;
             physics->changeVertexVelocities(o->proxy, [&](const glm::vec3& p, const glm::vec3& v) {
                 const float w = std::clamp(1.0f - glm::length(p - point) / radius, 0.0f, 1.0f);
@@ -433,22 +433,22 @@ void SandboxModule::strike(uint32_t thing, const glm::vec3& point, const glm::ve
         return;
     }
 #endif
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     if (o->proxy && m_breakables->rigid() && !m_hasFemfx) {
         // Rigid pieces (no FEMFX): the blow cracks the bonds near the spot,
-        // and the piece it lands on flies off with it (kke::RigidBreakables::strike).
-        kke::RigidBreakables& pieces = *m_breakables->rigid();
+        // and the piece it lands on flies off with it (khy::RigidBreakables::strike).
+        khy::RigidBreakables& pieces = *m_breakables->rigid();
         float mass = 0.0f;
-        if (kke::RigidWorld* w = rigidWorld())
+        if (khy::RigidWorld* w = rigidWorld())
             for (size_t c = 0; pieces.fracture(o->proxy) && c < pieces.fracture(o->proxy)->chunks.size(); ++c) {
-                const kke::RigidWorld::BodyId b = pieces.bodyOf(o->proxy, uint32_t(c));
-                if (b != kke::RigidWorld::kNoBody) mass = std::max(mass, w->mass(b));
+                const khy::RigidWorld::BodyId b = pieces.bodyOf(o->proxy, uint32_t(c));
+                if (b != khy::RigidWorld::kNoBody) mass = std::max(mass, w->mass(b));
             }
         pieces.strike(o->proxy, point, push * std::min(mass, 400.0f) * 0.5f);
         return;
     }
-    if (o->body != kke::RigidWorld::kNoBody) {
-        if (kke::RigidWorld* w = rigidWorld()) w->addImpulse(o->body, push * o->bodyMass * 0.5f, point);
+    if (o->body != khy::RigidWorld::kNoBody) {
+        if (khy::RigidWorld* w = rigidWorld()) w->addImpulse(o->body, push * o->bodyMass * 0.5f, point);
         return;
     }
 #endif
@@ -488,7 +488,7 @@ void SandboxModule::knockOver(Object& o, const glm::vec3& push, const glm::vec3*
         std::vector<glm::mat4> bodies;
         if (!m_ragdolls->ragdollBodyTransforms(o.ragdoll, bodies) || bodies.size() != o.ragdollDesc.bodies.size()) {
             bodies.clear();
-            for (const kke::RagdollBody& b : o.ragdollDesc.bodies) bodies.push_back(b.transform);
+            for (const khy::RagdollBody& b : o.ragdollDesc.bodies) bodies.push_back(b.transform);
         }
         size_t nearest = 0;
         float best = 1e30f;
@@ -507,7 +507,7 @@ void SandboxModule::knockOver(Object& o, const glm::vec3& push, const glm::vec3*
 
 bool SandboxModule::makeAnimalRagdoll(Object& o) {
     if (!m_ragdolls || o.ragdoll) return false;
-    const kke::ModelData* d = m_models->model(o.model);
+    const khy::ModelData* d = m_models->model(o.model);
     if (!d) return false;
     const glm::mat4 instance = m_models->transform(o.instance);
     std::vector<glm::mat4> world = m_models->boneWorld(o.instance);
@@ -518,15 +518,15 @@ bool SandboxModule::makeAnimalRagdoll(Object& o) {
     const glm::vec3 size = mx - mn;
     const float mass = std::clamp(110.0f * size.x * size.y * size.z, 15.0f, 600.0f);
     std::string missing;
-    o.ragdollDesc = kke::buildQuadrupedRagdoll(*d, world, mass, &missing);
+    o.ragdollDesc = khy::buildQuadrupedRagdoll(*d, world, mass, &missing);
     if (o.ragdollDesc.bodies.empty()) {
         m_status = o.asset + " can't tumble: no '" + missing + "' bone";
-        kke::log::get(name())->warn("{}", m_status);
+        khy::log::get(name())->warn("{}", m_status);
         return false;
     }
-    o.binding = kke::bindSkeletonToRagdoll(*d, world, o.ragdollDesc);
+    o.binding = khy::bindSkeletonToRagdoll(*d, world, o.ragdollDesc);
     o.ragdoll = m_ragdolls->createRagdoll(o.ragdollDesc, glm::vec3(0.0f));
-    if (o.ragdoll) kke::log::get(name())->info("'{}' tumbles ({} bodies, {:.0f} kg)", o.asset, o.ragdollDesc.bodies.size(), mass);
+    if (o.ragdoll) khy::log::get(name())->info("'{}' tumbles ({} bodies, {:.0f} kg)", o.asset, o.ragdollDesc.bodies.size(), mass);
     return o.ragdoll != 0;
 }
 
@@ -554,8 +554,8 @@ void SandboxModule::standAnimalUp(Object& o) {
 
 void SandboxModule::makeDynamic(Object& o) {
     o.bodyTried = true;
-    kke::RigidWorld* w = rigidWorld();
-    const kke::ModelData* d = m_models->model(o.model);
+    khy::RigidWorld* w = rigidWorld();
+    const khy::ModelData* d = m_models->model(o.model);
     if (!w || !d || o.character || o.animal || o.proxy || o.ragdoll || structural(o.asset)) return;
     glm::vec3 mn, mx;
     worldBounds(o, mn, mx);
@@ -566,49 +566,49 @@ void SandboxModule::makeDynamic(Object& o) {
     const glm::mat4 placed = objectTransform(o);
     const glm::vec3 center = (mn + mx) * 0.5f;
     size_t total = 0;
-    for (const kke::ModelMesh& m : d->meshes) total += m.vertices.size();
+    for (const khy::ModelMesh& m : d->meshes) total += m.vertices.size();
     const size_t stride = std::max<size_t>(1, total / 300);
-    kke::RigidWorld::BodyDesc b;
-    b.shape = kke::RigidWorld::Shape::ConvexHull;
+    khy::RigidWorld::BodyDesc b;
+    b.shape = khy::RigidWorld::Shape::ConvexHull;
     size_t k = 0;
-    for (const kke::ModelMesh& m : d->meshes)
-        for (const kke::ModelVertex& v : m.vertices)
+    for (const khy::ModelMesh& m : d->meshes)
+        for (const khy::ModelVertex& v : m.vertices)
             if (k++ % stride == 0) b.points.push_back(glm::vec3(placed * glm::vec4(v.position, 1.0f)) - center);
     if (b.points.size() < 4) return;
-    b.motion = kke::RigidWorld::Motion::Dynamic;
+    b.motion = khy::RigidWorld::Motion::Dynamic;
     b.position = center;
     b.material = soundFor(o.asset);
     // Light enough to send flying, heavy enough to knock people over.
     const float volume = size.x * size.y * size.z;
     b.mass = std::clamp(volume * 250.0f, 2.0f, 400.0f);
     b.friction = 0.7f;
-    b.restitution = b.material == kke::AudioMaterialTable::Rubber ? 0.6f : 0.15f;
+    b.restitution = b.material == khy::AudioMaterialTable::Rubber ? 0.6f : 0.15f;
     o.body = w->add(b);
-    if (o.body == kke::RigidWorld::kNoBody) return;
+    if (o.body == khy::RigidWorld::kNoBody) return;
     o.bodyCenter = center;
     o.bodyMass = b.mass;
     dropCollider(o); // it is its own collider now
 }
 
 void SandboxModule::dropDynamic(Object& o) {
-    if (o.body == kke::RigidWorld::kNoBody) return;
-    if (kke::RigidWorld* w = rigidWorld()) w->remove(o.body);
-    o.body = kke::RigidWorld::kNoBody;
+    if (o.body == khy::RigidWorld::kNoBody) return;
+    if (khy::RigidWorld* w = rigidWorld()) w->remove(o.body);
+    o.body = khy::RigidWorld::kNoBody;
     if (o.meltFrom.empty()) applyTransform(o); // back where it was placed, solid again
 }
 
 void SandboxModule::updateDynamicProps() {
-    kke::RigidWorld* w = rigidWorld();
+    khy::RigidWorld* w = rigidWorld();
     if (!w) return;
     const bool on = m_mode == Mode::Play && m_dynamicProps;
     int budget = kDynamicPerFrame;
     for (Object& o : m_objects) {
         if (!on) {
-            if (o.body != kke::RigidWorld::kNoBody) dropDynamic(o);
+            if (o.body != khy::RigidWorld::kNoBody) dropDynamic(o);
             o.bodyTried = false;
             continue;
         }
-        if (o.body == kke::RigidWorld::kNoBody) {
+        if (o.body == khy::RigidWorld::kNoBody) {
             // After Play mode has tried making it breakable: a prop that
             // breaks doesn't also roll.
             const bool decided = o.autoTried || !m_autoBreakables || !m_canBreak;
@@ -641,7 +641,7 @@ void SandboxModule::updateTouches() {
     std::vector<Box> boxes;
     boxes.reserve(m_objects.size() + 1);
     for (const Object& o : m_objects) {
-        Box b{ o.id, {}, {}, o.body != kke::RigidWorld::kNoBody || o.ragdoll || o.character || o.animal || o.id == m_movingId };
+        Box b{ o.id, {}, {}, o.body != khy::RigidWorld::kNoBody || o.ragdoll || o.character || o.animal || o.id == m_movingId };
         bodyBounds(o, b.mn, b.mx);
         boxes.push_back(b);
     }
@@ -692,15 +692,15 @@ SandboxModule::ToolModel* SandboxModule::toolModel(Tool tool) {
     for (const char* name : kWanted[static_cast<size_t>(i)]) {
         if (!m_catalog.find(name)) continue;
         t.model = loadAsset(name);
-        const kke::ModelData* d = t.model ? m_models->model(t.model) : nullptr;
+        const khy::ModelData* d = t.model ? m_models->model(t.model) : nullptr;
         if (!d) {
             t.model = 0;
             continue;
         }
         std::vector<glm::vec3> points;
-        for (const kke::ModelMesh& mesh : d->meshes)
-            for (const kke::ModelVertex& v : mesh.vertices) points.push_back(v.position);
-        t.axis = kke::findLongAxis(points);
+        for (const khy::ModelMesh& mesh : d->meshes)
+            for (const khy::ModelVertex& v : mesh.vertices) points.push_back(v.position);
+        t.axis = khy::findLongAxis(points);
         t.instance = m_models->spawn(t.model);
         m_models->setVisible(t.instance, false);
         m_models->setOverlayEnabled(t.instance, false);
@@ -713,13 +713,13 @@ SandboxModule::ToolModel* SandboxModule::toolModel(Tool tool) {
 void SandboxModule::loadBat() {
     if (m_batModel || m_blocks.empty()) return;
     for (size_t i = 0; i < m_blocks.size(); ++i) {
-        if (m_blocks[i].kind != kke::PlayBlockKind::Tool || m_blockAssets[i].empty()) continue;
+        if (m_blocks[i].kind != khy::PlayBlockKind::Tool || m_blockAssets[i].empty()) continue;
         m_batModel = loadAsset(m_blockAssets[i].front());
-        if (const kke::ModelData* d = m_batModel ? m_models->model(m_batModel) : nullptr) {
+        if (const khy::ModelData* d = m_batModel ? m_models->model(m_batModel) : nullptr) {
             std::vector<glm::vec3> points;
-            for (const kke::ModelMesh& mesh : d->meshes)
-                for (const kke::ModelVertex& v : mesh.vertices) points.push_back(v.position);
-            m_batAxis = kke::findLongAxis(points);
+            for (const khy::ModelMesh& mesh : d->meshes)
+                for (const khy::ModelVertex& v : mesh.vertices) points.push_back(v.position);
+            m_batAxis = khy::findLongAxis(points);
             m_bat = m_models->spawn(m_batModel);
             m_models->setVisible(m_bat, false);
         }
@@ -762,7 +762,7 @@ bool SandboxModule::heldToolPose(Tool tool, glm::mat4& model, glm::vec3& tip, gl
 void SandboxModule::fireGun() {
     if (m_gunCooldown > 0.0f) return;
     m_gunCooldown = kGunCooldown;
-    const kke::Ray ray = aimRay();
+    const khy::Ray ray = aimRay();
     glm::vec3 muzzle = ray.origin + ray.direction * 0.6f, dir = ray.direction;
     glm::mat4 unused;
     if (m_view == View::Walk && heldToolPose(Tool::Gun, unused, muzzle, dir)) {
@@ -772,18 +772,18 @@ void SandboxModule::fireGun() {
     }
     const Aim aim = aimAt({ muzzle, dir }, kGunRange);
     if (m_effects) {
-        kke::ParticleLibrary::Spot s;
+        khy::ParticleLibrary::Spot s;
         s.position = muzzle;
         s.normal = dir;
         s.scale = 0.6f;
         m_effects->play("muzzle_flash", s);
     }
-    if (auto* audio = m_app->getModule<kke::AudioModule>()) audio->playImpact(muzzle, kke::AudioMaterialTable::Metal, 1.0f, 7);
+    if (auto* audio = m_app->getModule<khy::AudioModule>()) audio->playImpact(muzzle, khy::AudioMaterialTable::Metal, 1.0f, 7);
     animalNoise(muzzle, 30.0f); // a bang: every animal around hears it
     if (!aim.hit) return;
     m_debug->line(muzzle, aim.point, glm::vec3(1.0f, 0.9f, 0.5f), 0.015f);
     const Object* o = find(aim.thing);
-    strike(aim.thing, aim.point, dir * kGunPush, o ? soundFor(o->asset) : static_cast<uint32_t>(kke::AudioMaterialTable::Dirt));
+    strike(aim.thing, aim.point, dir * kGunPush, o ? soundFor(o->asset) : static_cast<uint32_t>(khy::AudioMaterialTable::Dirt));
 }
 
 // ---------------------------------------------------------------- fire
@@ -792,7 +792,7 @@ void SandboxModule::ignite(Object& o) {
     if (o.burning > 0.0f || !m_effects) return;
     glm::vec3 mn, mx;
     bodyBounds(o, mn, mx);
-    kke::ParticleLibrary::Spot s;
+    khy::ParticleLibrary::Spot s;
     s.position = glm::vec3((mn.x + mx.x) * 0.5f, mx.y, (mn.z + mx.z) * 0.5f);
     s.floor = 0.0f;
     if (o.character || o.animal) {
@@ -830,10 +830,10 @@ void SandboxModule::useFire(float dt, bool held) {
     glm::mat4 unused;
     const bool walking = m_view == View::Walk && heldToolPose(Tool::Fire, unused, nozzle, dir);
     // A torch's reach in your hands; anywhere you point from the sky.
-    const kke::Ray ray = aimRay();
+    const khy::Ray ray = aimRay();
     const float reach = walking ? glm::length(nozzle - ray.origin) + 4.0f : 400.0f;
     const Aim aim = aimAt(ray, reach);
-    kke::ParticleLibrary::Spot s;
+    khy::ParticleLibrary::Spot s;
     s.position = aim.hit ? aim.point : (walking ? nozzle + dir * 1.5f : ray.at(8.0f));
     s.normal = aim.normal;
     s.scale = 0.45f;
@@ -874,7 +874,7 @@ void SandboxModule::updateFire(float dt) {
         o.burning -= dt;
         glm::vec3 mn, mx;
         bodyBounds(o, mn, mx);
-        kke::ParticleLibrary::Spot s;
+        khy::ParticleLibrary::Spot s;
         const bool body = o.character || o.animal;
         s.position = glm::vec3((mn.x + mx.x) * 0.5f, body ? (mn.y + mx.y) * 0.5f : mx.y, (mn.z + mx.z) * 0.5f);
         s.scale = body ? 0.6f : std::clamp(std::max(mx.x - mn.x, mx.z - mn.z) * 1.2f, 0.4f, 2.0f) * std::min(1.0f, o.burning / 3.0f + 0.3f);
@@ -923,11 +923,11 @@ void SandboxModule::prepareMelt(Object& o) {
     if (o.proxy) restoreProp(o);
     o.autoTried = true; // and it stays a prop that melts, not one that breaks
     o.bodyTried = true;
-    if (o.body != kke::RigidWorld::kNoBody) {
-        if (kke::RigidWorld* w = rigidWorld()) w->remove(o.body);
-        o.body = kke::RigidWorld::kNoBody;
+    if (o.body != khy::RigidWorld::kNoBody) {
+        if (khy::RigidWorld* w = rigidWorld()) w->remove(o.body);
+        o.body = khy::RigidWorld::kNoBody;
     }
-    const kke::ModelData* d = m_models->model(o.model);
+    const khy::ModelData* d = m_models->model(o.model);
     if (!d) return;
     const glm::mat4 m = m_models->transform(o.instance);
     const glm::mat3 nm = glm::transpose(glm::inverse(glm::mat3(m)));
@@ -935,7 +935,7 @@ void SandboxModule::prepareMelt(Object& o) {
     o.meltFrom.assign(d->meshes.size(), {});
     o.meltNormals.assign(d->meshes.size(), {});
     for (size_t i = 0; i < d->meshes.size(); ++i) {
-        for (const kke::ModelVertex& v : d->meshes[i].vertices) {
+        for (const khy::ModelVertex& v : d->meshes[i].vertices) {
             const glm::vec3 p(m * glm::vec4(v.position, 1.0f));
             o.meltFrom[i].push_back(p);
             o.meltNormals[i].push_back(glm::normalize(nm * v.normal));
@@ -983,11 +983,11 @@ void SandboxModule::useMelt(float dt, bool held) {
     glm::vec3 nozzle(0.0f), dir(0.0f);
     glm::mat4 unused;
     const bool walking = m_view == View::Walk && heldToolPose(Tool::Melt, unused, nozzle, dir);
-    const kke::Ray ray = aimRay();
+    const khy::Ray ray = aimRay();
     const float reach = walking ? glm::length(nozzle - ray.origin) + 6.0f : 400.0f;
     const Aim aim = aimAt(ray, reach);
     m_toolTime += dt;
-    kke::ParticleLibrary::Spot s;
+    khy::ParticleLibrary::Spot s;
     s.position = aim.hit ? aim.point : ray.at(8.0f);
     s.normal = aim.normal;
     s.scale = 0.5f;
@@ -1074,11 +1074,11 @@ void SandboxModule::updateToys(float dt) {
     }
 }
 
-void SandboxModule::renderToys(const kke::RenderContext& ctx) {
+void SandboxModule::renderToys(const khy::RenderContext& ctx) {
     if (m_fx) m_fx->draw(ctx);
 }
 
-void SandboxModule::renderTranslucent(const kke::RenderContext& ctx) { renderToys(ctx); }
+void SandboxModule::renderTranslucent(const khy::RenderContext& ctx) { renderToys(ctx); }
 
 // ---------------------------------------------------------------- Walk mode
 
@@ -1095,15 +1095,15 @@ bool SandboxModule::escWouldCancel() const {
 
 void SandboxModule::setView(View view) {
     if (view == View::Walk) {
-        kke::RigidWorld* w = rigidWorld();
+        khy::RigidWorld* w = rigidWorld();
         if (!w) {
-            m_status = "Walking needs Jolt physics (KKE_ENABLE_JOLT)";
+            m_status = "Walking needs Jolt physics (KHY_ENABLE_JOLT)";
             return;
         }
         if (m_tool == Tool::Place) cancelPlacing();
         if (!m_walker.active()) {
             // Where the camera was looking, facing the way it looked.
-            const kke::Camera& cam = m_app->camera();
+            const khy::Camera& cam = m_app->camera();
             const glm::vec3 f = flat(cam.target - cam.position);
             const glm::vec3 feet(cam.target.x, 0.05f, cam.target.z);
             m_walker.begin(*m_app, *w, feet, glm::degrees(std::atan2(-f.x, -f.z)));
@@ -1117,7 +1117,7 @@ void SandboxModule::setView(View view) {
     if (m_walker.active()) {
         const glm::vec3 feet = m_walker.feet();
         m_walker.end();
-        if (auto* camera = m_app->getModule<kke::OrbitCameraModule>()) camera->setTarget(feet + glm::vec3(0.0f, 0.8f, 0.0f));
+        if (auto* camera = m_app->getModule<khy::OrbitCameraModule>()) camera->setTarget(feet + glm::vec3(0.0f, 0.8f, 0.0f));
     }
     if (m_toolFx && m_effects) m_effects->stop(m_toolFx);
     m_toolFx = 0;
@@ -1128,7 +1128,7 @@ void SandboxModule::setView(View view) {
 }
 
 // Paused: the menu needs the mouse. It's taken back when the game goes on.
-void SandboxModule::frameStart(const kke::UpdateContext& ctx) {
+void SandboxModule::frameStart(const khy::UpdateContext& ctx) {
     updateReplay(ctx.dt); // here, not in update(): a replay also drives the pause menu
     const bool menu = m_shell && m_shell->menuOpen();
     if (menu && m_captured) {
@@ -1225,10 +1225,10 @@ void SandboxModule::useTool(bool pressed, bool held, float dt) {
             target = feet + toward * dist + glm::vec3(0.0f, std::clamp(target.y - feet.y, 0.3f, 1.8f), 0.0f);
         }
         target.y = std::clamp(target.y, feet.y + 0.15f, feet.y + 2.0f);
-        kke::SwingSettings st;
+        khy::SwingSettings st;
         st.reach = std::clamp(dist / 0.8f, 0.9f, 1.9f);
         st.innerReach = 0.35f;
-        m_swing = kke::BatSwing(st);
+        m_swing = khy::BatSwing(st);
         m_swingThing = aim.hit && glm::length(aim.point - target) < 0.05f ? aim.thing : 0;
         m_swingPoint = target;
         const glm::vec3 pivot(feet.x, target.y, feet.z);
@@ -1287,7 +1287,7 @@ void SandboxModule::drawHeldTool() {
 
 void SandboxModule::updateWalker(float dt) {
     if (m_view != View::Walk || !m_walker.active() || !m_input) return;
-    kke::InputMap& in = m_input->map(0);
+    khy::InputMap& in = m_input->map(0);
     const bool typing = typingInUi();
     Walker::Controls c;
     if (!typing) {
@@ -1332,13 +1332,13 @@ void SandboxModule::updateWalker(float dt) {
 
 void SandboxModule::toysUi() {
     if (m_mode != Mode::Play || m_view != View::Walk || (m_shell && m_shell->menuOpen())) return;
-    namespace ov = kke::ui::overlay;
+    namespace ov = khy::ui::overlay;
     const glm::vec2 size = ov::displaySize();
     const glm::vec2 c(size.x * 0.5f, size.y * 0.5f);
     const float s = ov::scale();
     if (m_captured) {
-        ov::circle(c, 5.0f * s, 4.0f * s, kke::ui::rgba(20, 20, 30, 200));
-        ov::circle(c, 5.0f * s, 2.0f * s, kke::ui::rgba(255, 255, 255, 230));
+        ov::circle(c, 5.0f * s, 4.0f * s, khy::ui::rgba(20, 20, 30, 200));
+        ov::circle(c, 5.0f * s, 2.0f * s, khy::ui::rgba(255, 255, 255, 230));
     }
     // Next to a tool lying on the ground: what E does (the nearest, as pickUpNearby).
     const glm::vec3 feet = m_walker.feet();
@@ -1357,9 +1357,9 @@ void SandboxModule::toysUi() {
         const std::string text = std::string("E / Y: pick up ") + what;
         const glm::vec2 ts = ov::textSize(text);
         const glm::vec2 at(c.x - ts.x * 0.5f, c.y + 40.0f * s);
-        ov::rectFilled(at - glm::vec2(8.0f * s, 4.0f * s), at + ts + glm::vec2(8.0f * s, 4.0f * s), kke::ui::rgba(20, 20, 30, 190), 6.0f * s);
-        ov::text(at, text, kke::ui::rgba(255, 235, 150, 255));
+        ov::rectFilled(at - glm::vec2(8.0f * s, 4.0f * s), at + ts + glm::vec2(8.0f * s, 4.0f * s), khy::ui::rgba(20, 20, 30, 190), 6.0f * s);
+        ov::text(at, text, khy::ui::rgba(255, 235, 150, 255));
     }
 }
 
-} // namespace kke_sandbox
+} // namespace khy_sandbox

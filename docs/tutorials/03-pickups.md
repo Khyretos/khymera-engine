@@ -82,13 +82,13 @@ The engine has no `player` table: the starter game adds it, in
 
 ```cpp
 vm.registerFunction("player", "position", [this](lua_State* L) {
-    kke::ScriptVM::pushVec3(L, m_rigid->world().characterPosition(m_player));
+    khy::ScriptVM::pushVec3(L, m_rigid->world().characterPosition(m_player));
     return 1;
 });
 ```
 
 A binding is a table name, a function name and a C++ function. It reads
-its arguments from the Lua stack (`kke::ScriptVM::toVec3(L, 1)` is the
+its arguments from the Lua stack (`khy::ScriptVM::toVec3(L, 1)` is the
 first one, as a vector) and pushes what it returns, then says how many.
 `player.teleport` and `player.facing` next to it are two more examples.
 

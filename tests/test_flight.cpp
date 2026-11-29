@@ -3,7 +3,7 @@
 // the CPU pilots get round every island's rings. Combat.h: planes and
 // bullets hit what they should, and the Dogfight town stands on the land.
 #include "Combat.h"
-#include "kke/Steps.h"
+#include "khy/Steps.h"
 #include "Course.h"
 #include "Flight.h"
 #include "FlyNet.h"
@@ -274,7 +274,7 @@ TEST(FlyNet, PlanesAndSetupRoundTrip) {
     s.seats.push_back({ 1, 0, false, 1, 2, "Kees", glm::vec3(0.2f, 0.6f, 1.0f) });
     s.seats.push_back({ 5, 1, true, 3, 0, "Ace", glm::vec3(1.0f, 0.3f, 0.2f) });
     const std::optional<net::Setup> t = net::decodeSetup(net::encode(s));
-    KKE_ASSERT_HAS_VALUE(t);
+    KHY_ASSERT_HAS_VALUE(t);
     EXPECT_EQ(t->seed, 42u);
     EXPECT_EQ(t->mode, 1);
     EXPECT_EQ(t->laps, 3);
@@ -302,7 +302,7 @@ TEST(FlyNet, DamageDentsAndDownsRoundTrip) {
     d.point = glm::vec3(-3.5f, 0.7f, -0.8f);
     d.direction = glm::normalize(glm::vec3(1.0f, -0.2f, 0.1f));
     const std::optional<net::Damage> e = net::decodeDamage(net::encode(d));
-    KKE_ASSERT_HAS_VALUE(e);
+    KHY_ASSERT_HAS_VALUE(e);
     EXPECT_EQ(e->target, 4);
     EXPECT_EQ(e->from, 7);
     EXPECT_EQ(e->round, 200);
@@ -318,7 +318,7 @@ TEST(FlyNet, DamageDentsAndDownsRoundTrip) {
     dent.direction = glm::vec3(0.0f, 0.0f, -1.0f);
     dent.depth = 0.12f;
     const std::optional<net::Dent> f = net::decodeDent(net::encode(dent));
-    KKE_ASSERT_HAS_VALUE(f);
+    KHY_ASSERT_HAS_VALUE(f);
     EXPECT_EQ(f->plane, 2);
     EXPECT_NEAR(f->depth, 0.12f, 0.005f);
 
@@ -327,7 +327,7 @@ TEST(FlyNet, DamageDentsAndDownsRoundTrip) {
     down.by = 9;
     down.cause = 1;
     const std::optional<net::Down> g = net::decodeDown(net::encode(down));
-    KKE_ASSERT_HAS_VALUE(g);
+    KHY_ASSERT_HAS_VALUE(g);
     EXPECT_EQ(g->by, 9);
     EXPECT_EQ(g->cause, 1);
     EXPECT_FALSE(net::decodeDown({ 1 }).has_value());
@@ -441,7 +441,7 @@ TEST(Course, CanyonRaceRunsDownTheGorge) {
     const Island canyon(mapSeed(Map::Canyon, 7));
     ASSERT_EQ(canyon.map(), Map::Canyon);
     EXPECT_NEAR(canyon.runway().height(), Island::kPlateau, 0.01f);
-    for (const float a : kke::stepsBelow<float>(0.0f, 6.28f, 0.5f)) {
+    for (const float a : khy::stepsBelow<float>(0.0f, 6.28f, 0.5f)) {
         const glm::vec3 mid = canyon.gorgePoint(a);
         EXPECT_NEAR(canyon.gorgeDistance(mid.x, mid.z), 0.0f, 2.0f);
         EXPECT_NEAR(canyon.terrain(mid.x, mid.z), Island::kFloor, 3.0f) << "the floor at the middle";
@@ -462,7 +462,7 @@ TEST(Course, CanyonRaceRunsDownTheGorge) {
     for (const Ring& r : rings) {
         glm::vec3 n;
         float depth = 0.0f;
-        for (const float k : kke::steps<float>(-60.0f, 60.0f, 5.0f)) EXPECT_FALSE(town.touches(r.center + r.normal * k, 4.0f, n, depth)) << "the way through a ring is clear";
+        for (const float k : khy::steps<float>(-60.0f, 60.0f, 5.0f)) EXPECT_FALSE(town.touches(r.center + r.normal * k, 4.0f, n, depth)) << "the way through a ring is clear";
     }
 }
 

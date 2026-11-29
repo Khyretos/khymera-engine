@@ -1,7 +1,7 @@
-// C++ hot reload (kke/HotModule.h, task 74b): a module in a library is swapped for its rebuilt version and keeps its
+// C++ hot reload (khy/HotModule.h, task 74b): a module in a library is swapped for its rebuilt version and keeps its
 // state; a broken build is refused and the old one keeps running. The two builds of tests/hot/hot_counter.cpp stand
 // for "before" and "after an edit" (step 1, then step 10).
-#include "kke/HotModule.h"
+#include "khy/HotModule.h"
 
 #include <gtest/gtest.h>
 
@@ -11,14 +11,14 @@
 #include <string>
 #include <thread>
 
-#if KKE_HOT_TESTS
+#if KHY_HOT_TESTS
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 
 std::filesystem::path scratch() {
-    const auto dir = std::filesystem::temp_directory_path() / "kke_hot_test";
+    const auto dir = std::filesystem::temp_directory_path() / "khy_hot_test";
     std::filesystem::create_directories(dir);
     return dir;
 }
@@ -52,7 +52,7 @@ uint64_t step(Module& m, int frames) {
 
 TEST(HotModule, ARebuildTakesOverAndKeepsTheCount) {
     const auto lib = scratch() / (std::string("libcounter") + kExt);
-    build(KKE_HOT_TEST_A, lib);
+    build(KHY_HOT_TEST_A, lib);
     HotLibrary hot(lib);
     std::string error;
     ASSERT_TRUE(hot.load(&error)) << error;
@@ -60,7 +60,7 @@ TEST(HotModule, ARebuildTakesOverAndKeepsTheCount) {
     EXPECT_EQ(step(*hot.module(), 5), 5u * 1000u + 1u) << "the first build counts by 1";
     EXPECT_FALSE(hot.changed()) << "nothing rebuilt yet";
 
-    build(KKE_HOT_TEST_B, lib); // "edit the step to 10 and rebuild"
+    build(KHY_HOT_TEST_B, lib); // "edit the step to 10 and rebuild"
     bool seen = false;
     for (int i = 0; i < 40 && !seen; ++i) { // the host looks every 0.25 s and waits 0.3 s for the file to settle
         std::this_thread::sleep_for(std::chrono::milliseconds(50));
@@ -78,7 +78,7 @@ TEST(HotModule, ARebuildTakesOverAndKeepsTheCount) {
 
 TEST(HotModule, ABrokenBuildIsRefusedAndTheOldOneKeepsRunning) {
     const auto lib = scratch() / (std::string("libcounter2") + kExt);
-    build(KKE_HOT_TEST_A, lib);
+    build(KHY_HOT_TEST_A, lib);
     HotLibrary hot(lib);
     std::string error;
     ASSERT_TRUE(hot.load(&error)) << error;
@@ -97,9 +97,9 @@ TEST(HotModule, ABrokenBuildIsRefusedAndTheOldOneKeepsRunning) {
 }
 
 TEST(HotModule, TheListComesFromTheEnvironment) {
-    setEnv("KKE_HOT_MODULES", "hot/liba.so;hot/libb.so");
+    setEnv("KHY_HOT_MODULES", "hot/liba.so;hot/libb.so");
     const auto libs = hotModulesFromEnvironment();
-    setEnv("KKE_HOT_MODULES", nullptr);
+    setEnv("KHY_HOT_MODULES", nullptr);
     ASSERT_EQ(libs.size(), 2u);
     EXPECT_EQ(libs[1], "hot/libb.so");
     EXPECT_TRUE(hotModulesFromEnvironment().empty());

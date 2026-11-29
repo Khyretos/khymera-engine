@@ -1,6 +1,6 @@
-#include "kke/ModelAsset.h"
+#include "khy/ModelAsset.h"
 
-#include "kke/AssetCatalog.h"
+#include "khy/AssetCatalog.h"
 
 #include <gtest/gtest.h>
 #include <glm/gtc/matrix_transform.hpp>
@@ -43,8 +43,8 @@ fs::path tempDir(const char* name) {
 } // namespace
 
 TEST(ModelAsset, LoadsObjTriangulatedAndSplitByMaterial) {
-    fs::path dir = tempDir("kke_model_cube");
-    kke::ModelData m = kke::loadModel(writeCubeObj(dir, true).string());
+    fs::path dir = tempDir("khy_model_cube");
+    khy::ModelData m = khy::loadModel(writeCubeObj(dir, true).string());
     EXPECT_EQ(m.triangleCount(), 12u);
     EXPECT_EQ(m.materials.size(), 2u);
     ASSERT_EQ(m.meshes.size(), 2u);
@@ -63,9 +63,9 @@ TEST(ModelAsset, LoadsObjTriangulatedAndSplitByMaterial) {
 }
 
 TEST(ModelAsset, ResolvesArtistTexturePathByFileName) {
-    fs::path dir = tempDir("kke_model_tex");
-    kke::ModelData m = kke::loadModel(writeCubeObj(dir, true).string());
-    const kke::ModelMaterial* red = nullptr;
+    fs::path dir = tempDir("khy_model_tex");
+    khy::ModelData m = khy::loadModel(writeCubeObj(dir, true).string());
+    const khy::ModelMaterial* red = nullptr;
     for (const auto& mat : m.materials) if (mat.name == "Red") red = &mat;
     ASSERT_NE(red, nullptr);
     EXPECT_EQ(fs::path(red->albedoTexture).filename().string(), "Atlas_01.png");
@@ -78,7 +78,7 @@ TEST(ModelAsset, ResolvesArtistTexturePathByFileName) {
 
 TEST(ModelAsset, AuthoringFormatResolvesToShippedImage) {
     // The .mtl says .psd (what the artist painted in); the pack ships .png.
-    fs::path dir = tempDir("kke_model_psd");
+    fs::path dir = tempDir("khy_model_psd");
     fs::path obj = writeCubeObj(dir, true);
     {
         std::ifstream in(dir / "cube.mtl");
@@ -86,7 +86,7 @@ TEST(ModelAsset, AuthoringFormatResolvesToShippedImage) {
         mtl.replace(mtl.find("Atlas_01.png"), 12, "Atlas_01.psd");
         std::ofstream(dir / "cube.mtl") << mtl;
     }
-    kke::ModelData m = kke::loadModel(obj.string());
+    khy::ModelData m = khy::loadModel(obj.string());
     bool resolved = false;
     for (const auto& mat : m.materials) resolved |= fs::path(mat.albedoTexture).filename() == "Atlas_01.png";
     EXPECT_TRUE(resolved);
@@ -94,12 +94,12 @@ TEST(ModelAsset, AuthoringFormatResolvesToShippedImage) {
 }
 
 TEST(ModelAsset, UnresolvableTextureUsesFallback) {
-    fs::path dir = tempDir("kke_model_fallback");
+    fs::path dir = tempDir("khy_model_fallback");
     fs::path obj = writeCubeObj(dir, true);
     fs::remove(dir / "Textures" / "Atlas_01.png");
-    kke::ModelLoadOptions opts;
+    khy::ModelLoadOptions opts;
     opts.fallbackTexture = "fallback.png";
-    kke::ModelData m = kke::loadModel(obj.string(), opts);
+    khy::ModelData m = khy::loadModel(obj.string(), opts);
     bool sawFallback = false;
     for (const auto& mat : m.materials) sawFallback |= (mat.albedoTexture == "fallback.png");
     EXPECT_TRUE(sawFallback);
@@ -107,13 +107,13 @@ TEST(ModelAsset, UnresolvableTextureUsesFallback) {
 }
 
 TEST(ModelAsset, TextureFoundInExtraSearchPath) {
-    fs::path dir = tempDir("kke_model_search");
+    fs::path dir = tempDir("khy_model_search");
     fs::path obj = writeCubeObj(dir, true);
-    fs::path elsewhere = tempDir("kke_model_search_tex");
+    fs::path elsewhere = tempDir("khy_model_search_tex");
     fs::rename(dir / "Textures" / "Atlas_01.png", elsewhere / "atlas_01.PNG"); // also checks case-insensitivity
-    kke::ModelLoadOptions opts;
+    khy::ModelLoadOptions opts;
     opts.textureSearchPaths = { elsewhere.string() };
-    kke::ModelData m = kke::loadModel(obj.string(), opts);
+    khy::ModelData m = khy::loadModel(obj.string(), opts);
     bool found = false;
     for (const auto& mat : m.materials) found |= fs::path(mat.albedoTexture).parent_path() == elsewhere;
     EXPECT_TRUE(found);
@@ -124,12 +124,12 @@ TEST(ModelAsset, TextureFoundInExtraSearchPath) {
 // A Synty pack: models two folders down (Models/Characters/), images in Textures/ at the pack's root,
 // and the FBX naming the artist's drive (bake thread 2026-11-25: "texture not found" in crowd_demo).
 TEST(ModelAsset, APacksTexturesFolderIsFoundFromDeepInIt) {
-    fs::path pack = tempDir("kke_model_pack") / "assets" / "POLYGON_Test";
+    fs::path pack = tempDir("khy_model_pack") / "assets" / "POLYGON_Test";
     fs::path dir = pack / "Models" / "Characters";
     fs::path obj = writeCubeObj(dir, true);
     fs::create_directories(pack / "Textures" / "Alts");
     fs::rename(dir / "Textures" / "Atlas_01.png", pack / "Textures" / "Alts" / "Atlas_01.png");
-    kke::ModelData m = kke::loadModel(obj.string());
+    khy::ModelData m = khy::loadModel(obj.string());
     bool found = false;
     for (const auto& mat : m.materials) found |= fs::path(mat.albedoTexture).parent_path() == pack / "Textures" / "Alts";
     EXPECT_TRUE(found) << "the pack's Textures folder (and its sub-folders), 2 folders up";
@@ -137,7 +137,7 @@ TEST(ModelAsset, APacksTexturesFolderIsFoundFromDeepInIt) {
     fs::path outside = pack.parent_path().parent_path();
     fs::create_directories(outside / "Textures");
     fs::rename(pack / "Textures" / "Alts" / "Atlas_01.png", outside / "Textures" / "Atlas_01.png");
-    m = kke::loadModel(obj.string());
+    m = khy::loadModel(obj.string());
     for (const auto& mat : m.materials) EXPECT_TRUE(mat.albedoTexture.empty()) << mat.albedoTexture;
     fs::remove_all(outside);
 }
@@ -147,18 +147,18 @@ TEST(ModelAsset, APacksTexturesFolderIsFoundFromDeepInIt) {
 // its words (all in the wanted name, the same last word); a different last word or too few shared
 // words is not taken.
 TEST(ModelAsset, ARenamedTextureIsFoundByItsWords) {
-    fs::path dir = tempDir("kke_model_renamed");
+    fs::path dir = tempDir("khy_model_renamed");
     fs::path obj = writeCubeObj(dir, false);
     std::ofstream(dir / "cube.mtl") << "newmtl Red\nKd 1 0 0\nmap_Kd D:/Work/Lowpoly Medieval Weapons/Sources/Textures/PT_Medieval_Weapons_Texture_01_mask.png\n"
                                     << "newmtl Blue\nKd 0 0 1\nmap_Kd D:/Work/Other/Atlas_Wood.png\n";
-    fs::path tex = tempDir("kke_model_renamed_tex");
+    fs::path tex = tempDir("khy_model_renamed_tex");
     std::ofstream(tex / "PT_Weapons_Texture_01_base.png") << "x";
     std::ofstream(tex / "PT_Weapons_Texture_01_mask.png") << "x";
     std::ofstream(tex / "PT_Coat_of_Arms_09.png") << "x";
     std::ofstream(tex / "Atlas_Stone.png") << "x"; // two words and another last word: not the wood
-    kke::ModelLoadOptions opts;
+    khy::ModelLoadOptions opts;
     opts.textureSearchPaths = { tex.string() };
-    const kke::ModelData m = kke::loadModel(obj.string(), opts);
+    const khy::ModelData m = khy::loadModel(obj.string(), opts);
     std::string red = "?", blue = "?";
     for (const auto& mat : m.materials) {
         if (mat.name == "Red") red = fs::path(mat.albedoTexture).filename().string();
@@ -174,16 +174,16 @@ TEST(ModelAsset, ARenamedTextureIsFoundByItsWords) {
 // closest name needs two telling words in common ("texture" and numbers are in every name), and a missing
 // file's pack atlas (atlasForMissing) wins over the pack default.
 TEST(ModelAsset, AMissingTextureGetsItsAtlasNotAnyImageWithTextureInItsName) {
-    fs::path dir = tempDir("kke_model_shops");
+    fs::path dir = tempDir("khy_model_shops");
     fs::path obj = writeCubeObj(dir, false);
     std::ofstream(dir / "cube.mtl") << "newmtl Walls\nKd 1 1 1\nmap_Kd U:/Dropbox/SyntyStudios/PolygonShops_Walls_Texture_01.psd\n";
-    fs::path tex = tempDir("kke_model_shops_tex");
+    fs::path tex = tempDir("khy_model_shops_tex");
     std::ofstream(tex / "Generic_Water_Texture_01.png") << "x";
-    kke::ModelLoadOptions opts;
+    khy::ModelLoadOptions opts;
     opts.textureSearchPaths = { tex.string() };
     opts.fallbackTexture = (tex / "Generic_Water_Texture_01.png").string(); // a pack default as bad as it gets
     auto wall = [&] {
-        const kke::ModelData m = kke::loadModel(obj.string(), opts);
+        const khy::ModelData m = khy::loadModel(obj.string(), opts);
         for (const auto& mat : m.materials)
             if (mat.name == "Walls") return fs::path(mat.albedoTexture).filename().string();
         return std::string("?");
@@ -204,14 +204,14 @@ TEST(ModelAsset, AMissingTextureGetsItsAtlasNotAnyImageWithTextureInItsName) {
 // like the albedo (by file name from the artist's path), and its Pr/Pm
 // numbers are read; a texture sets its factor to 1 (the map holds it).
 TEST(ModelAsset, PbrMapsAndFactorsResolve) {
-    fs::path dir = tempDir("kke_model_pbr");
+    fs::path dir = tempDir("khy_model_pbr");
     fs::path obj = writeCubeObj(dir, true);
     for (const char* f : { "Crate_Normal.png", "Crate_Rough.png", "Crate_Metal.png" }) std::ofstream(dir / "Textures" / f) << "x";
     std::ofstream(dir / "cube.mtl") << "newmtl Red\nKd 1 0 0\nPr 0.3\nPm 0.6\nnorm U:/Artist/Crate_Normal.png\n"
                                     << "map_Pr U:/Artist/Crate_Rough.png\n"
                                     << "newmtl Blue\nKd 0 0 1\nPr 0.25\nPm 1\n";
-    kke::ModelData m = kke::loadModel(obj.string());
-    const kke::ModelMaterial *red = nullptr, *blue = nullptr;
+    khy::ModelData m = khy::loadModel(obj.string());
+    const khy::ModelMaterial *red = nullptr, *blue = nullptr;
     for (const auto& mat : m.materials) (mat.name == "Red" ? red : blue) = &mat;
     ASSERT_NE(red, nullptr);
     ASSERT_NE(blue, nullptr);
@@ -228,10 +228,10 @@ TEST(ModelAsset, PbrMapsAndFactorsResolve) {
 
 // A plain (non-PBR) material keeps the engine's defaults and has no maps.
 TEST(ModelAsset, PlainMaterialKeepsDefaults) {
-    fs::path dir = tempDir("kke_model_plain");
-    kke::ModelData m = kke::loadModel(writeCubeObj(dir, true).string());
+    fs::path dir = tempDir("khy_model_plain");
+    khy::ModelData m = khy::loadModel(writeCubeObj(dir, true).string());
     for (const auto& mat : m.materials) {
-        EXPECT_FLOAT_EQ(mat.roughness, kke::ModelMaterial{}.roughness) << mat.name;
+        EXPECT_FLOAT_EQ(mat.roughness, khy::ModelMaterial{}.roughness) << mat.name;
         EXPECT_FLOAT_EQ(mat.metallic, 0.0f) << mat.name;
         EXPECT_TRUE(mat.normalTexture.empty() && mat.roughnessTexture.empty() && mat.metallicTexture.empty()) << mat.name;
     }
@@ -240,7 +240,7 @@ TEST(ModelAsset, PlainMaterialKeepsDefaults) {
 
 TEST(ModelAsset, MissingFileThrowsWithPath) {
     try {
-        kke::loadModel("/definitely/not/here.fbx");
+        khy::loadModel("/definitely/not/here.fbx");
         FAIL() << "expected an exception";
     } catch (const std::runtime_error& e) {
         EXPECT_NE(std::string(e.what()).find("/definitely/not/here.fbx"), std::string::npos);
@@ -249,24 +249,24 @@ TEST(ModelAsset, MissingFileThrowsWithPath) {
 
 // A two-bone chain along +Y: root at the origin, child 1m up. One vertex
 // fully on the child, one split 50/50.
-kke::ModelData twoBoneModel() {
-    kke::ModelData m;
-    kke::ModelBone root;
+khy::ModelData twoBoneModel() {
+    khy::ModelData m;
+    khy::ModelBone root;
     root.name = "root";
-    kke::ModelBone child;
+    khy::ModelBone child;
     child.name = "child";
     child.parent = 0;
     child.localRest = glm::translate(glm::mat4(1.0f), glm::vec3(0, 1, 0));
     child.inverseBind = glm::inverse(child.localRest);
     m.bones = { root, child };
-    kke::ModelMesh mesh;
+    khy::ModelMesh mesh;
     mesh.skinned = true;
-    kke::ModelVertex tip;
+    khy::ModelVertex tip;
     tip.position = glm::vec3(0, 2, 0);
     tip.normal = glm::vec3(1, 0, 0);
     tip.joints = glm::uvec4(1, 0, 0, 0);
     tip.weights = glm::vec4(1, 0, 0, 0);
-    kke::ModelVertex mid = tip;
+    khy::ModelVertex mid = tip;
     mid.position = glm::vec3(0, 1, 0);
     mid.joints = glm::uvec4(0, 1, 0, 0);
     mid.weights = glm::vec4(0.5f, 0.5f, 0, 0);
@@ -277,14 +277,14 @@ kke::ModelData twoBoneModel() {
 }
 
 TEST(ModelAsset, RestPoseSkinningIsIdentity) {
-    kke::ModelData m = twoBoneModel();
+    khy::ModelData m = twoBoneModel();
     std::vector<glm::mat4> locals = { m.bones[0].localRest, m.bones[1].localRest };
-    auto skin = kke::computeSkinMatrices(m, locals);
+    auto skin = khy::computeSkinMatrices(m, locals);
     glm::vec3 p, n;
-    kke::skinVertex(m.meshes[0].vertices[0], skin, p, n);
+    khy::skinVertex(m.meshes[0].vertices[0], skin, p, n);
     EXPECT_NEAR(glm::distance(p, glm::vec3(0, 2, 0)), 0.0f, 1e-5f);
     EXPECT_NEAR(glm::distance(n, glm::vec3(1, 0, 0)), 0.0f, 1e-5f);
-    auto rest = kke::computeRestPose(m);
+    auto rest = khy::computeRestPose(m);
     EXPECT_NEAR(rest[1][3][1], 1.0f, 1e-6f);
     EXPECT_TRUE(m.isSkinned());
     EXPECT_EQ(m.findBone("child"), 1);
@@ -292,27 +292,27 @@ TEST(ModelAsset, RestPoseSkinningIsIdentity) {
 }
 
 TEST(ModelAsset, RotatingChildBoneMovesOnlyWeightedVertices) {
-    kke::ModelData m = twoBoneModel();
+    khy::ModelData m = twoBoneModel();
     // Bend the child 90 degrees about Z: the tip (1m above the joint)
     // swings to (-1, 1, 0); the 50/50 vertex sits at the joint and stays.
     glm::mat4 bent = m.bones[1].localRest * glm::rotate(glm::mat4(1.0f), glm::radians(90.0f), glm::vec3(0, 0, 1));
-    auto skin = kke::computeSkinMatrices(m, { m.bones[0].localRest, bent });
+    auto skin = khy::computeSkinMatrices(m, { m.bones[0].localRest, bent });
     glm::vec3 p, n;
-    kke::skinVertex(m.meshes[0].vertices[0], skin, p, n);
+    khy::skinVertex(m.meshes[0].vertices[0], skin, p, n);
     EXPECT_NEAR(glm::distance(p, glm::vec3(-1, 1, 0)), 0.0f, 1e-5f);
     EXPECT_NEAR(glm::distance(n, glm::vec3(0, 1, 0)), 0.0f, 1e-5f);
-    kke::skinVertex(m.meshes[0].vertices[1], skin, p, n);
+    khy::skinVertex(m.meshes[0].vertices[1], skin, p, n);
     EXPECT_NEAR(glm::distance(p, glm::vec3(0, 1, 0)), 0.0f, 1e-5f);
 }
 
 // Only runs where the Synty Prototype pack has been dropped into
 // assets/synty/ (it is never committed — paid, licensed content).
 TEST(ModelAsset, SyntyCharacterIfInstalled) {
-    auto catalog = kke::AssetCatalog::scan((std::filesystem::path(KKE_SOURCE_DIR) / "assets/synty").string());
-    const kke::CatalogAsset* dummy = catalog.find("SK_Character_Dummy_Male_01");
+    auto catalog = khy::AssetCatalog::scan((std::filesystem::path(KHY_SOURCE_DIR) / "assets/synty").string());
+    const khy::CatalogAsset* dummy = catalog.find("SK_Character_Dummy_Male_01");
     if (!dummy) GTEST_SKIP() << "Synty Prototype pack not installed in assets/synty";
     std::filesystem::path file = dummy->path;
-    kke::ModelData m = kke::loadModel(file.string());
+    khy::ModelData m = khy::loadModel(file.string());
     EXPECT_TRUE(m.isSkinned());
     EXPECT_GE(m.bones.size(), 48u);
     EXPECT_GE(m.findBone("Pelvis"), 0);
@@ -331,12 +331,12 @@ TEST(ModelAsset, SyntyCharacterIfInstalled) {
 // Without clips ufbx skips the animation curves (OPTIMIZATION.md #47): the
 // mesh, the skeleton and the rest pose must come out exactly the same.
 TEST(ModelAsset, NoAnimationsLoadsTheSameMeshAndSkeleton) {
-    const std::filesystem::path file = std::filesystem::path(KKE_SOURCE_DIR) / "assets/animations/UAL1_Standard.fbx";
+    const std::filesystem::path file = std::filesystem::path(KHY_SOURCE_DIR) / "assets/animations/UAL1_Standard.fbx";
     if (!std::filesystem::exists(file)) GTEST_SKIP() << "assets/animations/UAL1_Standard.fbx missing";
-    const kke::ModelData full = kke::loadModel(file.string());
-    kke::ModelLoadOptions noAnims;
+    const khy::ModelData full = khy::loadModel(file.string());
+    khy::ModelLoadOptions noAnims;
     noAnims.loadAnimations = false;
-    const kke::ModelData lean = kke::loadModel(file.string(), noAnims);
+    const khy::ModelData lean = khy::loadModel(file.string(), noAnims);
     ASSERT_FALSE(full.animations.empty());
     EXPECT_TRUE(lean.animations.empty());
     ASSERT_EQ(full.meshes.size(), lean.meshes.size());

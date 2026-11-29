@@ -1,5 +1,5 @@
 // Credit: original (reading what a prop is made of from the words the art packs name it with).
-#include "kke/PropMaterials.h"
+#include "khy/PropMaterials.h"
 
 #include "NameWords.h"
 
@@ -7,7 +7,7 @@
 
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 std::string guessPropMaterial(const std::string& assetName) {
     using name_words::any;
@@ -128,4 +128,4 @@ void PropMaterials::setTuning(const std::string& asset, const MaterialTuning& tu
     else m_tuning[asset] = tuning;
 }
 
-} // namespace kke
+} // namespace khy

@@ -9,7 +9,7 @@ tasks: [202b]
 tags: [combat, weapons, grip, handle, grab-points, interactions, polytope, rest-pose, clipping]
 what: "In the dungeon spar and the duel, the Polytope swords were held upside down: the hand closed on the blade near the point, the hilt stuck out past the little finger. At rest the partner's blade lay across its own body."
 why: "A sword held by the blade reads as wrong at a glance, and a blade through the body is clipping, which Kees hates. Every store pack stands its models differently, so the grip can't assume the handle is at the bottom."
-how: "Find the handle's end from the shape (kke::modelHandleEnd): a cross guard (one slice much wider than the rest with narrow slices on both sides) is near the hilt; a head at one end (hammer, axe, torch basket) puts the hilt at the other. modelHeldShape turns the model so that end is down, then grips `grip` of the way up. The palm faces the blade's flat (kke::bladeFacedGrip) so the edge leads. The editor's grab point (interactions.json, asset key unity:<pack>/<file>) wins when there is one: combat.wield uses it by default, player.hold with grab = true. Standing idle, the blade eases into a low guard at the hand's side (kke::restHeld)."
+how: "Find the handle's end from the shape (khy::modelHandleEnd): a cross guard (one slice much wider than the rest with narrow slices on both sides) is near the hilt; a head at one end (hammer, axe, torch basket) puts the hilt at the other. modelHeldShape turns the model so that end is down, then grips `grip` of the way up. The palm faces the blade's flat (khy::bladeFacedGrip) so the edge leads. The editor's grab point (interactions.json, asset key unity:<pack>/<file>) wins when there is one: combat.wield uses it by default, player.hold with grab = true. Standing idle, the blade eases into a low guard at the hand's side (khy::restHeld)."
 purpose: "Any game that puts a store-pack weapon or tool in a hand: hold it by the right end without hand-tuning every model, and let the editor override it per asset."
 kees: "the swords you're using are being held upside down and not by the handle (2026-11-15 16:04 UTC)"
 source: "Kees's screenshot kees-feedback/2026-11-15-sword-upside-down.png and the 202 PC video showcase/3d-gameplay/task202/spar-polytope.mp4; fixed in task 202b (ModelShape.cpp, ScriptCombat.cpp, PlayerModule.cpp, sparring.lua)"
@@ -49,19 +49,19 @@ The 202 PC video also showed the partner's blade resting across its own body.
 
 ## The fix
 
-- `kke::modelHandleEnd` (ModelShape.cpp) reads the outline along the long axis in 32 slices,
+- `khy::modelHandleEnd` (ModelShape.cpp) reads the outline along the long axis in 32 slices,
   sampling the triangles' edges (a low-poly grip has vertices only at its two ends). A cross
   guard is a short, much wider part with narrow slices on both sides: the hilt is at its nearer
   end. A wide part at an end is a head: the hilt is at the other end. Neither: unchanged.
 - `modelHeldShape` uses it for standing and lying models alike, turning a sword that stands on
   its point upside up before it measures the grip.
-- `kke::bladeFacedGrip` turns the grip about the handle so the palm faces the blade's flat.
+- `khy::bladeFacedGrip` turns the grip about the handle so the palm faces the blade's flat.
 - Grab points from the editor (task 158-6) now carry their whole place and turn:
   `combat.wield` uses the item's first grab point unless told `grab = false`, and returns how it
   found the handle ("grab point", "shape", "placed"); `player.hold(model, {grab = true})` prefers
   it to a given grip. Unity-store models get the asset key `unity:<pack>/<file>` so their grab
   points can be placed in the editor.
-- `kke::restHeld`: standing idle and not blocking, the blade eases to forward, 35 degrees down and
+- `khy::restHeld`: standing idle and not blocking, the blade eases to forward, 35 degrees down and
   a little out to the hand's side, then the body and floor guards run as before.
 
 ## How to check it

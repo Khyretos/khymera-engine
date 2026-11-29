@@ -1,6 +1,6 @@
-#include "kke/OrderBridge.h"
+#include "khy/OrderBridge.h"
 
-namespace kke {
+namespace khy {
 
 AiOrderBridge::AiOrderBridge(OrderBoard& board, ai::AiWorld& world) : m_board(board), m_world(world) {
     OrderBoard::Listener l;
@@ -143,4 +143,4 @@ void AiOrderBridge::handle(const std::vector<ai::AiEvent>& events) {
     }
 }
 
-} // namespace kke
+} // namespace khy

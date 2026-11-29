@@ -1,4 +1,4 @@
-#include "kke/StylizedHuman.h"
+#include "khy/StylizedHuman.h"
 
 #include <gtest/gtest.h>
 
@@ -9,28 +9,28 @@
 
 namespace {
 
-kke::ModelData fakePerson() {
-    kke::ModelData m;
+khy::ModelData fakePerson() {
+    khy::ModelData m;
     for (const char* name : { "root", "spine05", "neck01", "head", "jaw" }) {
-        kke::ModelBone b;
+        khy::ModelBone b;
         b.name = name;
         b.parent = m.bones.empty() ? -1 : static_cast<int>(m.bones.size()) - 1;
         m.bones.push_back(b);
     }
-    kke::ModelMaterial skin;
+    khy::ModelMaterial skin;
     skin.name = "Human_body";
     skin.baseColor = glm::vec3(0.6f, 0.4f, 0.3f);
     skin.albedoTexture = "skin.png";
     m.materials.push_back(skin);
-    kke::ModelMaterial eye;
+    khy::ModelMaterial eye;
     eye.name = "Human_helper-l-eye";
     m.materials.push_back(eye);
-    kke::ModelMesh body;
+    khy::ModelMesh body;
     body.name = "body";
     body.skinned = true;
     body.material = 0;
     auto vertex = [](uint32_t bone, float x) {
-        kke::ModelVertex v;
+        khy::ModelVertex v;
         v.position = glm::vec3(x, 0.0f, 0.0f);
         v.joints = glm::uvec4(bone, 0, 0, 0);
         v.weights = glm::vec4(1.0f, 0.0f, 0.0f, 0.0f);
@@ -40,7 +40,7 @@ kke::ModelData fakePerson() {
     for (uint32_t i = 0; i < 3; ++i) body.vertices.push_back(vertex(3, static_cast<float>(i))); // head
     body.indices = { 0, 1, 2, 3, 4, 5, 0, 1, 3 }; // body, face, and one across the neck (stays body)
     m.meshes.push_back(body);
-    kke::ModelMesh eyeMesh;
+    khy::ModelMesh eyeMesh;
     eyeMesh.name = "helper-l-eye";
     eyeMesh.material = 1;
     eyeMesh.vertices = body.vertices;
@@ -52,32 +52,32 @@ kke::ModelData fakePerson() {
 } // namespace
 
 TEST(StylizedHuman, FaceBonesAreTheHeadAndFaceNotTheNeck) {
-    EXPECT_TRUE(kke::isFaceBone("head"));
-    EXPECT_TRUE(kke::isFaceBone("jaw"));
-    EXPECT_TRUE(kke::isFaceBone("oris03"));
-    EXPECT_TRUE(kke::isFaceBone("eye.L"));
-    EXPECT_FALSE(kke::isFaceBone("neck01"));
-    EXPECT_FALSE(kke::isFaceBone("spine05"));
+    EXPECT_TRUE(khy::isFaceBone("head"));
+    EXPECT_TRUE(khy::isFaceBone("jaw"));
+    EXPECT_TRUE(khy::isFaceBone("oris03"));
+    EXPECT_TRUE(khy::isFaceBone("eye.L"));
+    EXPECT_FALSE(khy::isFaceBone("neck01"));
+    EXPECT_FALSE(khy::isFaceBone("spine05"));
 }
 
 TEST(StylizedHuman, ShadeIsDarkerAndWarmer) {
     const glm::vec3 lit(0.9f, 0.7f, 0.6f);
     for (float w : { 0.0f, 0.5f, 1.0f }) {
-        const glm::vec3 s = kke::toonShadeColour(lit, w);
+        const glm::vec3 s = khy::toonShadeColour(lit, w);
         EXPECT_LT(s.r, lit.r);
         EXPECT_LT(s.g, lit.g);
         EXPECT_LT(s.b, lit.b);
     }
-    const glm::vec3 plain = kke::toonShadeColour(lit, 0.0f), warm = kke::toonShadeColour(lit, 1.0f);
+    const glm::vec3 plain = khy::toonShadeColour(lit, 0.0f), warm = khy::toonShadeColour(lit, 1.0f);
     EXPECT_GT(warm.r / warm.g, plain.r / plain.g); // shade leans red
 }
 
 TEST(StylizedHuman, SplitsTheFaceFromTheBody) {
-    const kke::VrmAvatar a = kke::toonAvatar(fakePerson());
+    const khy::VrmAvatar a = khy::toonAvatar(fakePerson());
     ASSERT_EQ(a.model.meshes.size(), 3u); // body, eye, face
-    const kke::ModelMesh* body = nullptr;
-    const kke::ModelMesh* face = nullptr;
-    for (const kke::ModelMesh& m : a.model.meshes) {
+    const khy::ModelMesh* body = nullptr;
+    const khy::ModelMesh* face = nullptr;
+    for (const khy::ModelMesh& m : a.model.meshes) {
         if (m.name == "body") body = &m;
         if (m.name == "face") face = &m;
     }
@@ -89,9 +89,9 @@ TEST(StylizedHuman, SplitsTheFaceFromTheBody) {
 }
 
 TEST(StylizedHuman, EveryMeshHasAToonMaterialNamedForItsPart) {
-    const kke::VrmAvatar a = kke::toonAvatar(fakePerson());
+    const khy::VrmAvatar a = khy::toonAvatar(fakePerson());
     ASSERT_EQ(a.toon.size(), a.model.materials.size());
-    for (const kke::ModelMesh& m : a.model.meshes) {
+    for (const khy::ModelMesh& m : a.model.meshes) {
         ASSERT_LT(m.material, a.model.materials.size());
         const std::string& n = a.model.materials[m.material].name;
         if (m.name == "face") {
@@ -102,18 +102,18 @@ TEST(StylizedHuman, EveryMeshHasAToonMaterialNamedForItsPart) {
             EXPECT_NE(n.find("EYE"), std::string::npos);
         }
     }
-    for (const kke::VrmToon& t : a.toon) {
+    for (const khy::VrmToon& t : a.toon) {
         EXPECT_GE(t.shadeToony, 0.9f);
         EXPECT_LE(t.shadeColor.r, t.color.r);
     }
 }
 
 TEST(StylizedHuman, FlatSkinDropsTheScannedMaps) {
-    kke::ToonStyle flat, scanned;
+    khy::ToonStyle flat, scanned;
     scanned.flatSkin = false;
-    const kke::VrmAvatar a = kke::toonAvatar(fakePerson(), flat), b = kke::toonAvatar(fakePerson(), scanned);
-    const auto bodyToon = [](const kke::VrmAvatar& av) -> const kke::VrmToon& {
-        for (const kke::ModelMesh& m : av.model.meshes)
+    const khy::VrmAvatar a = khy::toonAvatar(fakePerson(), flat), b = khy::toonAvatar(fakePerson(), scanned);
+    const auto bodyToon = [](const khy::VrmAvatar& av) -> const khy::VrmToon& {
+        for (const khy::ModelMesh& m : av.model.meshes)
             if (m.name == "body") return av.toon[m.material];
         return av.toon[0];
     };
@@ -122,9 +122,9 @@ TEST(StylizedHuman, FlatSkinDropsTheScannedMaps) {
 }
 
 TEST(StylizedHuman, AModelWithoutBonesIsToonShadedWhole) {
-    kke::ModelData m = fakePerson();
+    khy::ModelData m = fakePerson();
     m.bones.clear();
-    const kke::VrmAvatar a = kke::toonAvatar(m);
+    const khy::VrmAvatar a = khy::toonAvatar(m);
     EXPECT_EQ(a.model.meshes.size(), 2u); // nothing split
     EXPECT_EQ(a.toon.size(), 2u);
 }

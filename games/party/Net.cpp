@@ -9,14 +9,14 @@
 
 #include "PartyModule.h"
 
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/ImpactSynth.h"
-#include "kke/Log.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/LobbyModule.h"
-#include "kke/modules/NetModule.h"
-#include "kke/modules/RigidBodyModule.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/ImpactSynth.h"
+#include "khy/Log.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/LobbyModule.h"
+#include "khy/modules/NetModule.h"
+#include "khy/modules/RigidBodyModule.h"
 
 #include <algorithm>
 #include <cctype>
@@ -29,8 +29,8 @@ constexpr int kModeOff = 0, kModeJoin = 1, kModeHost = 2; // Join first: going t
 constexpr float kSearchEvery = 3.0f;                      // s between LAN searches while Join is picked
 } // namespace
 
-bool PartyModule::netClient() const { return m_net && m_net->role() == kke::NetModule::Role::Client; }
-bool PartyModule::netHost() const { return m_net && m_net->role() == kke::NetModule::Role::Host; }
+bool PartyModule::netClient() const { return m_net && m_net->role() == khy::NetModule::Role::Client; }
+bool PartyModule::netHost() const { return m_net && m_net->role() == khy::NetModule::Role::Host; }
 
 Bean* PartyModule::beanOfNet(int netId) {
     for (Bean& b : m_beans)
@@ -42,11 +42,11 @@ void PartyModule::setupNet() {
     if (!m_net) return;
     m_net->standIns = false;  // beans bump each other in the game's own code (Beans.cpp)
     m_net->checkMoves = false; // launch pads, knocks and sweepers move beans faster than a run
-    m_net->addEventListener([this](const kke::net::GameEventMsg& e) { onNetEvent(e); });
+    m_net->addEventListener([this](const khy::net::GameEventMsg& e) { onNetEvent(e); });
     m_net->addPlayerListener([this](uint8_t id, bool joined) {
         if (!netHost()) return;
         std::string who = "Player " + std::to_string(id);
-        for (const kke::net::RemotePlayer& p : m_net->remotePlayers())
+        for (const khy::net::RemotePlayer& p : m_net->remotePlayers())
             if (p.id == id) who = p.name;
         if (joined && m_game && m_phase != Phase::Lobby) {
             // Someone joins a show that is running: they watch it (they are in from the next party); the round and the phase were
@@ -58,13 +58,13 @@ void PartyModule::setupNet() {
         if (joined && m_phase != Phase::Lobby) m_lobby->lobby().toast(who + " joined online: in from the next party", 5.0f);
         else if (joined) m_lobby->lobby().toast(who + " joined online", 4.0f);
     });
-    if (const char* who = kke::dev::env("KKE_NET_NAME")) m_netName = who;
+    if (const char* who = khy::dev::env("KHY_NET_NAME")) m_netName = who;
     if (!m_lobby) {
         syncNetPlayers();
         return;
     }
-    kke::Lobby& l = m_lobby->lobby();
-    kke::Lobby::Option mode{ "net.mode", "Online", { "Off", "Join", "Host" }, kModeOff, true, {}, {} };
+    khy::Lobby& l = m_lobby->lobby();
+    khy::Lobby::Option mode{ "net.mode", "Online", { "Off", "Join", "Host" }, kModeOff, true, {}, {} };
     mode.onChange = [this](int value) {
         std::string error;
         m_wasOnline = false; // leaving on purpose: no "left the game" toast
@@ -73,7 +73,7 @@ void PartyModule::setupNet() {
             syncNetPlayers(); // our names before host() announces them
             if (!m_net->host(0, &error)) {
                 m_lobby->lobby().toast("Can't host: " + error, 5.0f);
-                if (kke::Lobby::Option* o = m_lobby->lobby().option("net.mode")) o->value = kModeOff;
+                if (khy::Lobby::Option* o = m_lobby->lobby().option("net.mode")) o->value = kModeOff;
             }
         } else if (value == kModeJoin) {
             m_net->searchLan();
@@ -83,13 +83,13 @@ void PartyModule::setupNet() {
     };
     l.addOption(std::move(mode));
     l.addOption({ "net.game", "Game", { "Searching..." }, 0, false, {}, {} });
-    kke::Lobby::Option join{ "net.join", "Join", {}, 0, false, {}, {} };
+    khy::Lobby::Option join{ "net.join", "Join", {}, 0, false, {}, {} };
     join.onPress = [this]() {
-        const kke::Lobby::Option* game = m_lobby->lobby().option("net.game");
-        std::vector<kke::NetModule::LanGame> games = m_net->lanGames();
-        std::erase_if(games, [](const kke::NetModule::LanGame& g) { return !g.ours; });
+        const khy::Lobby::Option* game = m_lobby->lobby().option("net.game");
+        std::vector<khy::NetModule::LanGame> games = m_net->lanGames();
+        std::erase_if(games, [](const khy::NetModule::LanGame& g) { return !g.ours; });
         if (!game || game->value < 0 || game->value >= static_cast<int>(games.size())) return;
-        const kke::NetModule::LanGame& g = games[static_cast<size_t>(game->value)];
+        const khy::NetModule::LanGame& g = games[static_cast<size_t>(game->value)];
         syncNetPlayers();
         std::string error;
         if (!m_net->join(g.address, g.port, &error)) m_lobby->lobby().toast("Can't join: " + error, 5.0f);
@@ -103,11 +103,11 @@ void PartyModule::setupNet() {
         m_lobby->save();
         syncNetPlayers();
         std::string error;
-        if (!m_net->joinTyped(typed, kke::NetModule::kDefaultPort, &error)) m_lobby->lobby().toast("Can't join: " + error, 5.0f);
+        if (!m_net->joinTyped(typed, khy::NetModule::kDefaultPort, &error)) m_lobby->lobby().toast("Can't join: " + error, 5.0f);
         m_lastNetStatus.clear();
     });
-    if (kke::Lobby::Option* typed = l.option("net.address")) typed->visible = false;
-    syncNetPlayers(); // KKE_NET hosts or joins in the first frame, with these names
+    if (khy::Lobby::Option* typed = l.option("net.address")) typed->visible = false;
+    syncNetPlayers(); // KHY_NET hosts or joins in the first frame, with these names
 }
 
 // This screen's players as the game's players: the first lobby seat is
@@ -119,7 +119,7 @@ void PartyModule::syncNetPlayers() {
     int slots = 0;
     for (const Entry& e : ours) {
         if (e.seat < 0 && netClient()) continue; // a client's CPU beans stay home
-        if (slots >= kke::NetModule::kMaxLocalPlayers) break;
+        if (slots >= khy::NetModule::kMaxLocalPlayers) break;
         // The look (every lobby shows it; a new pick tells everyone) and
         // whether it's a CPU bean (no microphone, Pause.cpp).
         const std::string character = characterOf(e);
@@ -131,7 +131,7 @@ void PartyModule::syncNetPlayers() {
         }
         ++slots;
     }
-    for (int s = std::max(1, slots); s < kke::NetModule::kMaxLocalPlayers; ++s) m_net->removeLocalPlayer(s);
+    for (int s = std::max(1, slots); s < khy::NetModule::kMaxLocalPlayers; ++s) m_net->removeLocalPlayer(s);
 }
 
 std::vector<PartyModule::Entry> PartyModule::onlineRoster() const {
@@ -140,12 +140,12 @@ std::vector<PartyModule::Entry> PartyModule::onlineRoster() const {
     // fewer: CPU beans with no room online sit this party out.
     for (size_t slot = 0; slot < ours.size(); ++slot) {
         Entry e = ours[slot];
-        e.netId = slot < static_cast<size_t>(kke::NetModule::kMaxLocalPlayers) ? m_net->localPlayerId(static_cast<int>(slot)) : 0;
+        e.netId = slot < static_cast<size_t>(khy::NetModule::kMaxLocalPlayers) ? m_net->localPlayerId(static_cast<int>(slot)) : 0;
         if (slot > 0 && e.netId == 0) e.netId = -1;
         if (e.netId < 0 && e.seat < 0) continue;
         out.push_back(std::move(e));
     }
-    for (const kke::net::RemotePlayer& p : m_net->remotePlayers()) {
+    for (const khy::net::RemotePlayer& p : m_net->remotePlayers()) {
         Entry e;
         e.name = p.name;
         e.netId = p.id;
@@ -170,7 +170,7 @@ std::string PartyModule::characterOf(const Entry& e) const {
         if (m_bodyChoices[i] == e.look.body) bodyRow = static_cast<int>(i);
     std::vector<int> look = { nameIndex, e.look.colour, e.look.pattern, e.look.face, e.look.hat };
     if (m_bodyChoices.size() > 1) look.push_back(bodyRow);
-    return kke::Lobby::lookText(look) + "|" + (e.seat < 0 ? "cpu" : "bean") + ",b" + std::to_string(e.look.body);
+    return khy::Lobby::lookText(look) + "|" + (e.seat < 0 ? "cpu" : "bean") + ",b" + std::to_string(e.look.body);
 }
 
 BeanLook PartyModule::lookOfCharacter(const std::string& character, const BeanLook& fallback) const {
@@ -178,7 +178,7 @@ BeanLook PartyModule::lookOfCharacter(const std::string& character, const BeanLo
     const std::vector<int> look = m_lobby->lobby().lookFromText(character);
     if (look.size() < 5) return fallback;
     BeanLook b{ look[1], look[2], look[3], look[4] };
-    const std::string extra = kke::Lobby::characterExtra(character);
+    const std::string extra = khy::Lobby::characterExtra(character);
     if (const size_t at = extra.find(",b"); at != std::string::npos) {
         int body = 0;
         for (size_t i = at + 2; i < extra.size() && i < at + 5 && extra[i] >= '0' && extra[i] <= '9'; ++i) body = body * 10 + (extra[i] - '0');
@@ -230,7 +230,7 @@ void PartyModule::applyRound(const netparty::Round& r) {
         e.netId = seat.player;
         e.remote = !m_net->isLocalPlayer(seat.player);
         if (!e.remote) {
-            for (int slot = 0; slot < kke::NetModule::kMaxLocalPlayers && slot < static_cast<int>(joined.size()); ++slot)
+            for (int slot = 0; slot < khy::NetModule::kMaxLocalPlayers && slot < static_cast<int>(joined.size()); ++slot)
                 if (m_net->localPlayerId(slot) == seat.player) e.seat = joined[static_cast<size_t>(slot)];
             if (e.seat < 0) e.remote = true; // not a seat of ours any more
             for (const Entry& o : own)
@@ -275,7 +275,7 @@ void PartyModule::applyPhase(Phase phase) {
     case Phase::Podium: showPodium(); return;
     case Phase::Vote: return; // opened by the host's Vote (applyVote)
     case Phase::RoundOver:
-        tone(static_cast<int>(kke::Earcon::ToggleOn), 0.8f);
+        tone(static_cast<int>(khy::Earcon::ToggleOn), 0.8f);
         break;
     default: break;
     }
@@ -310,7 +310,7 @@ void PartyModule::event(int kind, int a, int b) {
     m_net->sendEvent(netparty::kEventGame, netparty::encode(netparty::Game{ m_netRound, static_cast<uint8_t>(kind), a, b }));
 }
 
-void PartyModule::onNetEvent(const kke::net::GameEventMsg& e) {
+void PartyModule::onNetEvent(const khy::net::GameEventMsg& e) {
     m_netApplying = true;
     if (e.kind == netparty::kEventRound && netClient()) {
         if (const auto r = netparty::decodeRound(e.payload)) applyRound(*r);
@@ -333,7 +333,7 @@ void PartyModule::onNetEvent(const kke::net::GameEventMsg& e) {
                         b->out = b->result.out = true;
                         b->result.outOrder = m_outOrder++;
                     }
-                    kke::log::get(name())->info("online: {} {}", b->name, finish ? "finished" : "is out");
+                    khy::log::get(name())->info("online: {} {}", b->name, finish ? "finished" : "is out");
                     if (!finish) flash(b->name + " is out!", 1.4f);
                     m_netApplying = false;
                     netparty::Result out = *r;
@@ -382,7 +382,7 @@ std::string PartyModule::netStatus() const {
         if (!m_net->connected()) return "Joining: " + m_net->statusText();
         return "Online, " + m_net->statusText() + ": the host starts the party.";
     }
-    const kke::Lobby::Option* mode = m_lobby ? m_lobby->lobby().option("net.mode") : nullptr;
+    const khy::Lobby::Option* mode = m_lobby ? m_lobby->lobby().option("net.mode") : nullptr;
     if (mode && mode->value == kModeJoin) return m_net->statusText() == "offline" ? "Looking for parties on this network and this PC..." : m_net->statusText();
     return "Dress your bean. Another controller? Press {a} on it to join.";
 }
@@ -390,7 +390,7 @@ std::string PartyModule::netStatus() const {
 void PartyModule::updateNet(float dt) {
     if (!m_net) return;
     m_netTime += dt;
-    const bool isOnline = m_net->role() != kke::NetModule::Role::Offline;
+    const bool isOnline = m_net->role() != khy::NetModule::Role::Offline;
     if (m_wasOnline && !isOnline) {
         // Lost the game (the host left, or we were turned away): the menu.
         if (m_lobby) m_lobby->lobby().toast("Left the online party: " + m_net->statusText(), 6.0f);
@@ -401,10 +401,10 @@ void PartyModule::updateNet(float dt) {
     m_wasOnline = isOnline;
 
     if (m_lobby) {
-        kke::Lobby& l = m_lobby->lobby();
-        kke::Lobby::Option* mode = l.option("net.mode");
-        kke::Lobby::Option* game = l.option("net.game");
-        kke::Lobby::Option* join = l.option("net.join");
+        khy::Lobby& l = m_lobby->lobby();
+        khy::Lobby::Option* mode = l.option("net.mode");
+        khy::Lobby::Option* game = l.option("net.game");
+        khy::Lobby::Option* join = l.option("net.join");
         bool rows = false;
         if (mode && game && join) {
             const int want = netHost() ? kModeHost : netClient() ? kModeJoin : mode->value == kModeHost ? kModeOff : mode->value;
@@ -419,7 +419,7 @@ void PartyModule::updateNet(float dt) {
                     m_net->searchLan();
                     m_netSearchAt = m_netTime + kSearchEvery;
                 }
-                for (const kke::NetModule::LanGame& g : m_net->lanGames())
+                for (const khy::NetModule::LanGame& g : m_net->lanGames())
                     if (g.ours) found.push_back(g.hostName + " (" + g.players + ")");
                 if (found.empty()) found.push_back(m_net->searchingLan() ? "Searching..." : "None found yet");
             }
@@ -434,7 +434,7 @@ void PartyModule::updateNet(float dt) {
                 join->visible = any;
                 rows = true;
             }
-            if (kke::Lobby::Option* typed = l.option("net.address"); typed && typed->visible != looking) {
+            if (khy::Lobby::Option* typed = l.option("net.address"); typed && typed->visible != looking) {
                 typed->visible = looking;
                 rows = true;
             }
@@ -458,7 +458,7 @@ void PartyModule::updateNet(float dt) {
         m_reportAt = m_netTime + 1.0f;
         int remoteDrawn = 0;
         for (const Bean& b : m_beans) remoteDrawn += b.remote && !b.hidden ? 1 : 0;
-        kke::log::get(name())->info("party: net: round {} {}: {} beans, {} remote drawn", m_netRound, m_game ? m_game->id() : "-", m_beans.size(), remoteDrawn);
+        khy::log::get(name())->info("party: net: round {} {}: {} beans, {} remote drawn", m_netRound, m_game ? m_game->id() : "-", m_beans.size(), remoteDrawn);
     }
     if (m_deferStart) {
         m_deferTime += dt;
@@ -480,13 +480,13 @@ void PartyModule::updateNet(float dt) {
     syncNetPlayers();
 
     // Everyone else's beans, where their machines say they are.
-    const std::vector<kke::net::RemotePlayer>& remote = m_net->remotePlayers();
+    const std::vector<khy::net::RemotePlayer>& remote = m_net->remotePlayers();
     for (Bean& b : m_beans) {
         if (!b.remote) continue;
-        const auto it = std::find_if(remote.begin(), remote.end(), [&b](const kke::net::RemotePlayer& p) { return p.id == b.netId; });
+        const auto it = std::find_if(remote.begin(), remote.end(), [&b](const khy::net::RemotePlayer& p) { return p.id == b.netId; });
         if (it == remote.end()) {
             // Gone (left the game): out of this round, not drawn.
-            if (!b.hidden) kke::log::get(name())->info("{} left the online party", b.name);
+            if (!b.hidden) khy::log::get(name())->info("{} left the online party", b.name);
             b.hidden = true;
             if (b.active && netHost() && m_phase == Phase::Play) {
                 b.active = false;
@@ -528,11 +528,11 @@ void PartyModule::sendNet() {
     for (const Bean& b : m_beans) {
         if (b.remote || b.netId < 0) continue;
         int slot = -1;
-        for (int s = 0; s < kke::NetModule::kMaxLocalPlayers; ++s)
+        for (int s = 0; s < khy::NetModule::kMaxLocalPlayers; ++s)
             if (m_net->localPlayerId(s) == b.netId && (s == 0 || b.netId != 0)) slot = s;
         if (slot < 0) continue;
         netparty::Pose p;
-        const kke::RigidWorld& w = m_rigid->world();
+        const khy::RigidWorld& w = m_rigid->world();
         p.feet = w.characterPosition(b.id);
         p.velocity = w.characterVelocity(b.id);
         p.yaw = b.yaw;

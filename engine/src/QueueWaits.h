@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 // Every whole-queue and whole-device wait the engine does goes through
 // waitQueueIdle() or waitDeviceIdle(), so a frame that stalled on the whole
@@ -39,4 +39,4 @@ std::string placeName(const char* file, uint32_t line);
 
 } // namespace queuewait
 
-} // namespace kke
+} // namespace khy

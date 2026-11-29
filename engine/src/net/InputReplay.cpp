@@ -1,9 +1,9 @@
-#include "kke/net/InputReplay.h"
+#include "khy/net/InputReplay.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke::net {
+namespace khy::net {
 
 namespace {
 bool finite(const InputFrame& in) { return std::isfinite(in.move.x) && std::isfinite(in.move.y) && std::isfinite(in.yaw); }
@@ -144,4 +144,4 @@ std::vector<InputFrame> Prediction::unacknowledged(size_t max) const {
     return out;
 }
 
-} // namespace kke::net
+} // namespace khy::net

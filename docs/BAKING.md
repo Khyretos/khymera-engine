@@ -10,9 +10,9 @@ tools/bake --assets ~/Synty    # private, with your Synty art cooked in, for fri
 
 | File in `dist/` | For | What people do with it |
 |---|---|---|
-| `kk-engine-<name>-linux-x86_64.tar.gz` | Linux PCs, Steam Deck | Unpack, run `./games/kke_demo` (or `./benchmark/kke_benchmark`) |
+| `kk-engine-<name>-linux-x86_64.tar.gz` | Linux PCs, Steam Deck | Unpack, run `./games/khy_demo` (or `./benchmark/khy_benchmark`) |
 | `kk-engine-<name>-x86_64.AppImage` | Linux PCs, Steam Deck | One file: mark it executable and double-click it |
-| `kk-engine-<name>-windows-x86_64.zip` | Windows 10/11 | Extract, double-click `games\kke_demo.exe` |
+| `kk-engine-<name>-windows-x86_64.zip` | Windows 10/11 | Extract, double-click `games\khy_demo.exe` |
 | `kk-engine-demos-<name>-android-arm64.apk` | Android phones | Install, pick a demo from the list |
 | `kk-engine-benchmark-<name>-android-arm64.apk` | Android phones | Install, open **Khymera Benchmark**, press Start |
 
@@ -48,25 +48,25 @@ a few GB for Android); later bakes reuse them.
 |---|---|
 | `--only linux,appimage,windows,android` | Just those (any of them, comma-separated). Default: all four |
 | `--version NAME` | The name in the file names (letters, digits, `.`, `_`, `-`). Default `bake-<date>`, or `friends-<date>` with art |
-| `--assets DIR` | Your extracted Synty packs: a private bake with the art cooked in ([COOKED_ART.md](COOKED_ART.md)). `KKE_ASSETS_DIR` works too |
-| `--no-art` | A public bake even when `KKE_ASSETS_DIR` is set |
+| `--assets DIR` | Your extracted Synty packs: a private bake with the art cooked in ([COOKED_ART.md](COOKED_ART.md)). `KHY_ASSETS_DIR` works too |
+| `--no-art` | A public bake even when `KHY_ASSETS_DIR` is set |
 | `--sprites DIR` | Your 2D sprite packs, for a private bake |
 | `--all-art` | Cook every model and texture in the packs instead of recording which ones the demos open (much bigger; needs no screen) |
 | `--jobs N` | Parallel compile jobs. Default: one per 2.5 GB of memory, at most one per core (12 on a 32 GB PC) |
 
 ## What it does, in order
 
-1. **Keys.** A new build id (`.kke-art.build`) for this bake, so this
+1. **Keys.** A new build id (`.khy-art.build`) for this bake, so this
    bake's programs read only this bake's cooked art, and a public bake can
-   never read a private one's. `.kke-art.key` is made once.
+   never read a private one's. `.khy-art.key` is made once.
 2. **Linux** in an Ubuntu 24.04 container (`build-setup/docker/linux.Dockerfile`),
    Release, with the C++ runtime linked in. That is the same base as the
    public release, so the programs run on any Linux with glibc 2.39 or
    newer (Ubuntu 24.04+, Debian 13+, Fedora 40+), not only on the
    distribution you bake on.
-3. **Art** (only with `--assets`): `kke_assets` lists which packs each game
+3. **Art** (only with `--assets`): `khy_assets` lists which packs each game
    finds, a short benchmark run on your screen records which art files the
-   demos open, `kke_cook` encrypts exactly those. Don't touch the mouse or
+   demos open, `khy_cook` encrypts exactly those. Don't touch the mouse or
    keyboard during the recording (about 8 minutes).
 4. **Linux download**: `tools/packaging/package.sh` (licences, symbol
    stripping, the check that refuses raw paid art, the check that every
@@ -92,7 +92,7 @@ files it made are given back to your user, so deleting `dist/` or
 
 ```bash
 chmod +x kk-engine-<name>-x86_64.AppImage
-./kk-engine-<name>-x86_64.AppImage              # the main demo (kke_demo)
+./kk-engine-<name>-x86_64.AppImage              # the main demo (khy_demo)
 ./kk-engine-<name>-x86_64.AppImage racing       # any demo by its name
 ./kk-engine-<name>-x86_64.AppImage benchmark    # the benchmark
 ./kk-engine-<name>-x86_64.AppImage --list       # the names
@@ -101,7 +101,7 @@ chmod +x kk-engine-<name>-x86_64.AppImage
 A copy renamed to a demo's name (`racing.AppImage`) starts that demo when
 double-clicked. Settings, controls and saves are kept in
 `~/.local/share/kk-engine/` (the AppImage itself is read-only), and the
-benchmark's results land in `~/.local/share/Kreative Kompas/KKE Benchmark/results/`.
+benchmark's results land in `~/.local/share/Kreative Kompas/KHY Benchmark/results/`.
 
 The program at the front of the file is the AppImage project's new static
 runtime (type2-runtime), built from source at its newest commit: it needs
@@ -117,7 +117,7 @@ anyway. [DEPENDENCIES.md](DEPENDENCIES.md#things-to-watch) has its licences.
 | `Docker isn't running or your user may not use it` | *Once: Docker* above, then log out and in |
 | `permission denied` deleting `dist/...` or `build-docker/...` | Left over from a bake before this command existed: `sudo rm -rf dist build-docker` once |
 | `there is no screen here (no DISPLAY)` | A private bake records the art on your screen: run it from a terminal on your desktop, or add `--all-art` |
-| `the recording run opened no art` | `--assets` must be the folder that holds the pack folders; `dist/linux/tools/kke_assets ~/Synty` shows what is found |
+| `the recording run opened no art` | `--assets` must be the folder that holds the pack folders; `dist/linux/tools/khy_assets ~/Synty` shows what is found |
 | `refusing to package paid/third-party art` | Raw art got into a build folder: the message names the file |
 | A build step fails | The error above the `=== bake:` line it stopped at says which platform; fix that and run the same command again (finished builds are reused) |
 

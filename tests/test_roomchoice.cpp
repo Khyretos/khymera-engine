@@ -1,11 +1,11 @@
-// Rooms that choose on first entry (kke/RoomChoice.h, task 216): only finishable choices, from how the
+// Rooms that choose on first entry (khy/RoomChoice.h, task 216): only finishable choices, from how the
 // player plays, the same answer every time, the same seed the same dungeon.
-#include "kke/RoomChoice.h"
+#include "khy/RoomChoice.h"
 
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>
 
-using namespace kke::dep;
+using namespace khy::dep;
 
 namespace {
 

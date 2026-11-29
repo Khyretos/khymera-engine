@@ -1,4 +1,4 @@
-#include "kke/StylizedHuman.h"
+#include "khy/StylizedHuman.h"
 
 #include <algorithm>
 #include <array>
@@ -7,7 +7,7 @@
 #include <string>
 #include <string_view>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -148,4 +148,4 @@ VrmAvatar toonAvatar(const ModelData& person, const ToonStyle& style) {
     return avatar;
 }
 
-} // namespace kke
+} // namespace khy

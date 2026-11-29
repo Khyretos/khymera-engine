@@ -1,7 +1,7 @@
 # engine.kreative-kompas.com: the showcase (Hugo, docs/website/) and the manual
 # (docs/ as a book, tools/docs_site/book.py, at /docs/) in one small nginx image. Build from the
 # repository root (docs/website/docker-compose.yml does):
-#   docker build -f docs/website/Dockerfile -t kke-website .
+#   docker build -f docs/website/Dockerfile -t khy-website .
 
 # --- The showcase site (Hugo extended, pinned) ---
 FROM debian:trixie-slim AS site

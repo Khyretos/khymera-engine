@@ -5,10 +5,10 @@
 # built from there so it keeps every improvement the starter game gets.
 set(GAME_NAME wfc_demo)
 
-kke_add_game(${GAME_NAME} main.cpp
+khy_add_game(${GAME_NAME} main.cpp
     ${CMAKE_SOURCE_DIR}/games/template/src/PlayerModule.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerBody.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerGestures.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerFingers.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerCrawl.cpp)
 target_include_directories(${GAME_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/games/template/src ${CMAKE_SOURCE_DIR}/games/template/animation)
-target_link_libraries(${GAME_NAME} PRIVATE kke_engine)
+target_link_libraries(${GAME_NAME} PRIVATE khy_engine)
 # Scripts run straight from this folder while you develop (save a file and
 # the running game reloads it); the copy next to the executable is used
 # when this folder isn't there (a game you've shipped).
@@ -33,7 +33,7 @@ foreach(font NotoSans-Regular.ttf NotoSans-Bold.ttf NotoSans-Italic.ttf NotoColo
 endforeach()
 foreach(shader cube.vert cube.frag glow.frag terrain.vert terrain.frag shadow.vert shadow.frag model.vert model_instanced.vert impostor_card.vert impostor_card.frag shadow_instanced.vert shadow_cutout.vert shadow_cutout_instanced.vert shadow_cutout.frag model.frag
                rml_ui.vert rml_ui.frag rml_gradient.frag sky.vert
-               # the flames, embers and splinters (kke::ParticleEffects)
+               # the flames, embers and splinters (khy::ParticleEffects)
                effect.vert effect_smoke.frag effect_spark.frag effect_glow.frag effect_flake.frag effect_ring.frag)
     engine_add_shader(${GAME_NAME} ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
 endforeach()

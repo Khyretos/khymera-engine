@@ -1,5 +1,5 @@
 # Windows (native) tests on Kees's PC (runner label 'windows', host has Node.js, Python, git, lavapipe Vulkan).
-# A free worker cross-builds the package (MinGW-w64, in the kke-vm image); the PC (Windows 10) then runs the
+# A free worker cross-builds the package (MinGW-w64, in the khy-vm image); the PC (Windows 10) then runs the
 # unit tests and every demo on it natively, in minutes instead of the VM's hours.
 # The VM job (vm-tests.yml) stays as the fallback for when the PC is off.
 # The text reports (summary, test results, benchmark JSON; no screenshots)
@@ -82,17 +82,17 @@ env:
   GIT_CONFIG_VALUE_24: https://github.com/zeux/volk.git
   GIT_CONFIG_KEY_25: url.https://git.kreative-kompas.com/khyretos/mirror-wayland.git.insteadOf
   GIT_CONFIG_VALUE_25: https://gitlab.freedesktop.org/wayland/wayland.git
-  KKE_JOBS: "8"
+  KHY_JOBS: "8"
   VERSION: windows-native
 
 jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      KKE_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
+      KHY_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
     timeout-minutes: 120
     container:
-      image: git.kreative-kompas.com/khyretos/kke-vm:1
+      image: git.kreative-kompas.com/khyretos/khy-vm:1
     steps:
       - uses: actions/checkout@v4
 
@@ -100,13 +100,13 @@ jobs:
         run: |
           set -o pipefail
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
-            -DKKE_ENABLE_FEMFX=ON -DKKE_WARNINGS_AS_ERRORS=ON -DKKE_ENABLE_VALIDATION=OFF "-DKKE_VERSION_NAME=$VERSION" \
+            -DKHY_ENABLE_FEMFX=ON -DKHY_WARNINGS_AS_ERRORS=ON -DKHY_ENABLE_VALIDATION=OFF "-DKHY_VERSION_NAME=$VERSION" \
             -DCMAKE_TOOLCHAIN_FILE=build-setup/cmake/toolchains/mingw-w64-x86_64.cmake 2>&1 | tee configure.log
 
       - name: Build
         run: |
           set -o pipefail
-          cmake --build build -j "$KKE_JOBS" 2>&1 | tee build.log
+          cmake --build build -j "$KHY_JOBS" 2>&1 | tee build.log
 
       - name: No warnings anywhere
         run: tools/ci/check_warnings.sh configure.log build.log
@@ -117,7 +117,7 @@ jobs:
       - name: Source tree for the tests
         run: |
           git archive --format=tar HEAD > dist/src.tar
-          # kke_tests.exe with the DLLs it needs, the whole folder.
+          # khy_tests.exe with the DLLs it needs, the whole folder.
           cp -r build/bin/tests dist/tests
 
       - uses: https://code.forgejo.org/forgejo/upload-artifact@v4
@@ -149,12 +149,12 @@ jobs:
         env:
           QUICK: ${{ (inputs.quick || github.event_name == 'pull_request') && '-Quick' || '' }}
         run: |
-          powershell -NoProfile -ExecutionPolicy Bypass -File tools\vm\windows\native_test.ps1 -Package "dist\kk-engine-%VERSION%-windows-x86_64.zip" -Tests "dist\tests" -SourceTar "dist\src.tar" -SourceDir "/workspace/khyretos/kk-engine" -Work "%RUNNER_TEMP%\kke-run" -Results "results" %QUICK%
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools\vm\windows\native_test.ps1 -Package "dist\kk-engine-%VERSION%-windows-x86_64.zip" -Tests "dist\tests" -SourceTar "dist\src.tar" -SourceDir "/workspace/khyretos/kk-engine" -Work "%RUNNER_TEMP%\khy-run" -Results "results" %QUICK%
 
       - name: Summary
         if: always()
         run: |
-          python tools\vm\kke_vm.py summarize --results results --out results --platform Windows --fact "Runner=Kees's PC (native, lavapipe)"
+          python tools\vm\khy_vm.py summarize --results results --out results --platform Windows --fact "Runner=Kees's PC (native, lavapipe)"
 
       - uses: https://code.forgejo.org/forgejo/upload-artifact@v4
         if: always()
@@ -168,7 +168,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     container:
-      image: git.kreative-kompas.com/khyretos/kke-ci:2
+      image: git.kreative-kompas.com/khyretos/khy-ci:2
     steps:
       - uses: https://code.forgejo.org/forgejo/download-artifact@v4
         with:

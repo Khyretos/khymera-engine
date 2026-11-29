@@ -5,13 +5,13 @@
 -- grows a mass, the mass splits into storeys, each storey's walls into modules (wall, window, door,
 -- shop glass), and the inside into rooms that grow from the walls (Lopes 2010) joined by a tree of
 -- doors (Merrell 2010), then furniture and WFC clutter. The crowd demo's town is this generator;
--- here it runs through gen.start("city", ...) on a worker, the same as ./kke gen city.
+-- here it runs through gen.start("city", ...) on a worker, the same as ./khy gen city.
 --
 -- The generator gives the street pieces and furniture as placements (Synty models, placed here) and
 -- the buildings' modules as kit markers (kit.wall, kit.window ...). city.kit(layout.command) dresses
 -- those in the real Synty pieces in C++ (demos/worlds_demo/WorldsCity.cpp, with the crowd demo's
 -- TownDresser: POLYGON Shops and Office walls, seamless bricks, glass taken out, pitched roofs to
--- size), the same as ./kke demo crowd. The modules also become invisible boxes the player walks
+-- size), the same as ./khy demo crowd. The modules also become invisible boxes the player walks
 -- against (runs of the same role joined). Without city.kit (another game running this file), each
 -- module is drawn as a box in its role's colour instead: the grammar's decisions, plainly.
 
@@ -103,7 +103,7 @@ local function modules(ctx, layout, keepIt, cut, kit)
   if city and city.kit then
     local why
     dressed, why = city.kit(layout.command or "", kit)
-    if dressed == 0 and why then kke.log("worlds: city.kit: " .. why) end
+    if dressed == 0 and why then khy.log("worlds: city.kit: " .. why) end
   end
   local boxes = {}
   for _, m in ipairs(layout.markers or {}) do

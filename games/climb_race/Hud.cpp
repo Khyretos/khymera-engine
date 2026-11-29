@@ -1,16 +1,16 @@
-// The race HUD (kke::ui::Page on ui/climb_hud.rml): each player's clock, stamina bar
+// The race HUD (khy::ui::Page on ui/climb_hud.rml): each player's clock, stamina bar
 // and what each hand is doing, the countdown and the result in the middle,
 // and a line of controls at the bottom.
 
 #include "ClimbRaceModule.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/RuntimeFolder.h"
 
-#include "kke/Log.h"
-#include "kke/Viewports.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/RigidBodyModule.h"
-#include "kke/modules/UiModule.h"
-#include "kke/ui/Page.h"
+#include "khy/Log.h"
+#include "khy/Viewports.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/RigidBodyModule.h"
+#include "khy/modules/UiModule.h"
+#include "khy/ui/Page.h"
 
 
 #include <cmath>
@@ -28,7 +28,7 @@ std::string clock(float seconds) {
     return buf;
 }
 
-std::string handText(const kke::Climber& c, int h) {
+std::string handText(const khy::Climber& c, int h) {
     if (!c.climbing()) return "";
     if (c.flying()) return c.handHold(h) >= 0 ? "caught!" : "grab!";
     if (c.charging()) {
@@ -38,7 +38,7 @@ std::string handText(const kke::Climber& c, int h) {
     }
     if (c.handMoving(h)) return "reaching";
     const int hold = c.handHold(h);
-    return hold < 0 ? "free" : kke::holdKindName(c.wall().holds()[static_cast<size_t>(hold)].kind);
+    return hold < 0 ? "free" : khy::holdKindName(c.wall().holds()[static_cast<size_t>(hold)].kind);
 }
 
 std::string hexColour(const glm::vec3& c) {
@@ -53,7 +53,7 @@ std::string hexColour(const glm::vec3& c) {
 std::string ClimbRaceModule::clockText(float seconds) { return clock(seconds); }
 
 void ClimbRaceModule::buildHud() {
-    namespace ui = kke::ui;
+    namespace ui = khy::ui;
     m_hudPage = std::make_unique<ui::Page>(*m_app, "climb");
     m_hudPage->declare("players", ui::Value::list());
     m_hudPage->declare("rivals", ui::Value::list());
@@ -67,8 +67,8 @@ void ClimbRaceModule::buildHud() {
 
 void ClimbRaceModule::updateHud(float) {
     if (!m_hudPage || !m_hudPage->loaded()) return;
-    namespace ui = kke::ui;
-    const kke::RigidWorld& w = m_rigid->world();
+    namespace ui = khy::ui;
+    const khy::RigidWorld& w = m_rigid->world();
     auto set = [this](std::string& field, const std::string& value, const char* var) {
         if (field == value) return;
         field = value;
@@ -114,11 +114,11 @@ void ClimbRaceModule::updateHud(float) {
     for (const Racer& r : m_racers)
         if (r.seat >= 0) players.push_back(&r);
     std::sort(players.begin(), players.end(), [](const Racer* a, const Racer* b) { return a->player < b->player; });
-    const std::vector<kke::ViewRect> rects = kke::splitScreen(std::max(1, static_cast<int>(players.size())), true);
+    const std::vector<khy::ViewRect> rects = khy::splitScreen(std::max(1, static_cast<int>(players.size())), true);
     std::vector<PlayerHud> next;
     for (size_t i = 0; i < players.size(); ++i) {
         const Racer& r = *players[i];
-        const kke::Climber& c = *r.climber;
+        const khy::Climber& c = *r.climber;
         PlayerHud h;
         h.name = r.name;
         h.time = clock(r.time);
@@ -136,13 +136,13 @@ void ClimbRaceModule::updateHud(float) {
         h.status = r.out           ? std::string("out: watching")
                  : r.hitFlash > 0.0f ? std::string("hit by a rock!")
                  : r.finished ? (r.medal >= 0 ? std::string("topped out: ") + medalName(r.medal) : std::string("topped out"))
-                 : c.state() == kke::Climber::State::Mantle ? std::string("mantling")
+                 : c.state() == khy::Climber::State::Mantle ? std::string("mantling")
                  : resting ? "shaking out"
                  : c.climbing() ? (c.drainRate() > 8.0f ? "pumped" : "climbing")
-                 : r.loco->state() == kke::Locomotion::State::Air ? "falling"
+                 : r.loco->state() == khy::Locomotion::State::Air ? "falling"
                  : y > 1.0f ? "resting on a ledge"
                  : "on the ground";
-        const kke::ViewRect& v = rects[std::min(i, rects.size() - 1)];
+        const khy::ViewRect& v = rects[std::min(i, rects.size() - 1)];
         std::snprintf(buf, sizeof(buf), "%.2f%%", static_cast<double>(v.x * 100.0f));
         h.x = buf;
         std::snprintf(buf, sizeof(buf), "%.2f%%", static_cast<double>(v.y * 100.0f));
@@ -265,7 +265,7 @@ void ClimbRaceModule::updateHud(float) {
     auto prompt = [this, p1](const std::string& text) { return m_input->promptText(text, p1); };
     set(m_hud.banner, racing ? banner : std::string(), "banner");
     set(m_hud.sub, racing ? prompt(sub) : std::string(), "sub");
-    const kke::Climber& c = *you->climber;
+    const khy::Climber& c = *you->climber;
     // What to press next: on an edge, pull up; a hand came off, grab again;
     // tired, rest; otherwise the moves.
     std::string hint;
@@ -278,7 +278,7 @@ void ClimbRaceModule::updateHud(float) {
         hint = prompt("You're out: watch who's last on the rock  ·  {race.again} race again now");
     } else if (c.climbing()) {
         const auto onEdge = [&c](int h) {
-            return c.handHold(h) >= 0 && c.wall().holds()[static_cast<size_t>(c.handHold(h))].kind == kke::ClimbHold::Kind::Edge;
+            return c.handHold(h) >= 0 && c.wall().holds()[static_cast<size_t>(c.handHold(h))].kind == khy::ClimbHold::Kind::Edge;
         };
         const bool freeHand = (c.handHold(0) < 0 && !c.handMoving(0)) || (c.handHold(1) < 0 && !c.handMoving(1));
         hint = onEdge(0) && onEdge(1)       ? prompt("{jump} pull yourself up onto the edge")

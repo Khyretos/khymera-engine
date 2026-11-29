@@ -10,11 +10,11 @@ BIN=$BUILD/bin/games/party
 [ -x "$BIN" ] || BIN=$BUILD/bin/party
 LOG=${TMPDIR:-/tmp}/party2c.$$
 mkdir -p "$LOG"
-common="${PARTY_ENV:-} KKE_FIXED_DT=0.0166667 KKE_PARTY_AUTOPILOT=1 KKE_PARTY_GAME=obstacle KKE_PARTY_LOBBY=0"
-env $common KKE_NET=host KKE_NET_NAME=Host timeout $SECONDS_TO_RUN xvfb-run -a "$BIN" > "$LOG/host.log" 2>&1 &
+common="${PARTY_ENV:-} KHY_FIXED_DT=0.0166667 KHY_PARTY_AUTOPILOT=1 KHY_PARTY_GAME=obstacle KHY_PARTY_LOBBY=0"
+env $common KHY_NET=host KHY_NET_NAME=Host timeout $SECONDS_TO_RUN xvfb-run -a "$BIN" > "$LOG/host.log" 2>&1 &
 HOST=$!
 sleep 4
-env $common ${GUEST_SHOTS:+KKE_SHOTS=$GUEST_SHOTS} KKE_NET=join:127.0.0.1 KKE_NET_NAME=Guest timeout $((SECONDS_TO_RUN - 4)) xvfb-run -a "$BIN" > "$LOG/guest.log" 2>&1 &
+env $common ${GUEST_SHOTS:+KHY_SHOTS=$GUEST_SHOTS} KHY_NET=join:127.0.0.1 KHY_NET_NAME=Guest timeout $((SECONDS_TO_RUN - 4)) xvfb-run -a "$BIN" > "$LOG/guest.log" 2>&1 &
 GUEST=$!
 wait $HOST $GUEST
 for who in host guest; do

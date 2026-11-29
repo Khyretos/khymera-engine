@@ -19,7 +19,7 @@ After pulling new commits, run the same command again to publish them.
 The container's log only shows `127.0.0.1 ... "Wget"` lines: that is its own
 healthcheck, and it means the proxy's requests never arrive. Check, in order:
 
-1. `docker compose ps` shows `kke-website` as `healthy` with `0.0.0.0:8080->8080/tcp`.
+1. `docker compose ps` shows `khy-website` as `healthy` with `0.0.0.0:8080->8080/tcp`.
 2. On the host, `curl -I http://localhost:8080/` returns `200`. If not, the
    port is not published (another container or service may hold 8080; change
    the left side of `"8080:8080"` in `docker-compose.yml`).
@@ -28,11 +28,11 @@ healthcheck, and it means the proxy's requests never arrive. Check, in order:
 4. If the proxy itself runs in Docker (Nginx Proxy Manager, Traefik, Caddy),
    `localhost` inside it is the proxy's own container. Join both to one
    network (`networks:` block in `docker-compose.yml`, or
-   `docker network connect <proxy-network> kke-website`) and use
-   `http://kke-website:8080` as the upstream. Alternatively use the host's
+   `docker network connect <proxy-network> khy-website`) and use
+   `http://khy-website:8080` as the upstream. Alternatively use the host's
    Docker IP (`http://172.17.0.1:8080`, or `host.docker.internal` on Docker
    Desktop).
-5. `docker logs kke-website` should then show the proxy's requests with
+5. `docker logs khy-website` should then show the proxy's requests with
    the real client IP instead of only the Wget lines.
 
 The manual in this image is built with `book.py --public`: the folders, machine

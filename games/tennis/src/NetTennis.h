@@ -16,7 +16,7 @@
 //   (the hitter's machine sends Hit) and a toss are all it needs; the
 //   host's Ball, a few times a second, puts right any drift.
 
-#include "kke/net/Protocol.h"
+#include "khy/net/Protocol.h"
 
 #include "Body.h"
 #include "Rules.h"
@@ -61,8 +61,8 @@ struct Pose {
     bool cheer = true;
     bool celebrating = false;
 };
-kke::net::NetPlayerState toState(const Pose& p);
-Pose fromState(const kke::net::NetPlayerState& s);
+khy::net::NetPlayerState toState(const Pose& p);
+Pose fromState(const khy::net::NetPlayerState& s);
 
 struct Seat {
     uint8_t player = 0;           // network player id (0 for a CPU player)
@@ -192,7 +192,7 @@ std::vector<uint8_t> encode(const Board& b);
 std::optional<Board> decodeBoard(const std::vector<uint8_t>& bytes);
 
 // A player's colour ("#5aa6ff"). The "character" every player joins with
-// is their lobby look (kke::Lobby::lookText, which every lobby shows) and
+// is their lobby look (khy::Lobby::lookText, which every lobby shows) and
 // this: "look:2.4|#5aa6ff"; tintFromText reads either.
 std::string tintText(const glm::vec3& tint);
 glm::vec3 tintFromText(const std::string& character, const glm::vec3& fallback);

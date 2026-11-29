@@ -1,8 +1,8 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-// Screen-space fluid, clear water (kke::FluidSurfaceRenderer::drawWater, in
+// Screen-space fluid, clear water (khy::FluidSurfaceRenderer::drawWater, in
 // renderTranslucent): the surface rebuilt from the blurred depth as
-// fluid_composite.frag does, then what is behind it (kke::BehindPass)
+// fluid_composite.frag does, then what is behind it (khy::BehindPass)
 // bent by its normal and dimmed per colour by the water it passes
 // (Beer-Lambert), the water's own deep colour where it is thick, the sky
 // reflected (Fresnel), the sun's glint, and foam. Without the behind image

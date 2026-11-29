@@ -3,8 +3,8 @@
 -- starter game's own scripts). The same moves as weight_tour.lua's scene 5
 -- (drop past the edge, catch, hang, shimmy both ways), with the camera
 -- close to the hands, above and in front of the wall, so the fingers on
--- the lip fill the frame. KKE_OPTION_FINGERS_CAM=side looks along the edge
--- from the end instead; KKE_OPTION_FINGERS_CAM=wall shows the whole
+-- the lip fill the frame. KHY_OPTION_FINGERS_CAM=side looks along the edge
+-- from the end instead; KHY_OPTION_FINGERS_CAM=wall shows the whole
 -- hanging body against the wall from the side (task 122c's hang stills).
 
 local t = 0
@@ -19,7 +19,7 @@ local cams = {
   -- the wall, just in front of its face, far enough that hands to feet fit.
   wall = { cam = Vec(16.6, 2.05, -7.55), look = Vec(12.1, 2.05, -7.75) },
 }
-local which = (kke.option and kke.option("fingers_cam")) or "front"
+local which = (khy.option and khy.option("fingers_cam")) or "front"
 local view = cams[which] or cams.front
 
 hook.Add("Init", "ledge_fingers.start", function()

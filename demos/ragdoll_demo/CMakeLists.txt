@@ -1,12 +1,12 @@
 # The ragdoll demo (README.md, task 219): one body, five scenes (a stairs fall, an explosion into a
 # wall, a run into a wall, hits that flinch, stagger or knock down, a slide down a slope) and an
 # eight-body stress scene. The scenes are Lua (scripts/ragdoll.lua) on the engine's powered ragdoll
-# (kke/PoweredRagdoll.h, Lua ragdoll.*) and Jolt; there is no player: the camera is the demo's or
+# (khy/PoweredRagdoll.h, Lua ragdoll.*) and Jolt; there is no player: the camera is the demo's or
 # the drone camera (F4).
 set(GAME_NAME ragdoll_demo)
 
-kke_add_game(${GAME_NAME} main.cpp)
-target_link_libraries(${GAME_NAME} PRIVATE kke_engine)
+khy_add_game(${GAME_NAME} main.cpp)
+target_link_libraries(${GAME_NAME} PRIVATE khy_engine)
 # Scripts run straight from this folder while you develop (save a file and
 # the running game reloads it); the copy next to the executable is used
 # when this folder isn't there (a game you've shipped).
@@ -31,7 +31,7 @@ foreach(font NotoSans-Regular.ttf NotoSans-Bold.ttf NotoSans-Italic.ttf NotoColo
 endforeach()
 foreach(shader cube.vert cube.frag glow.frag terrain.vert terrain.frag shadow.vert shadow.frag model.vert model_instanced.vert impostor_card.vert impostor_card.frag shadow_instanced.vert shadow_cutout.vert shadow_cutout_instanced.vert shadow_cutout.frag model.frag
                rml_ui.vert rml_ui.frag rml_gradient.frag sky.vert
-               # the blast, dust and sparks (kke::ParticleEffects)
+               # the blast, dust and sparks (khy::ParticleEffects)
                effect.vert effect_smoke.frag effect_spark.frag effect_glow.frag effect_flake.frag effect_ring.frag)
     engine_add_shader(${GAME_NAME} ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
 endforeach()

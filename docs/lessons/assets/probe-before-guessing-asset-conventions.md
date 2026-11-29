@@ -33,6 +33,6 @@ area (atlas swatch). Blue is the clean switch.
    (object newer than source). Touch the edited files before the final build, or a test fails for no reason.
 5. Never `pkill -f` with a pattern that also appears in your own shell's command line.
 
-**Test.** `kke_tests --gtest_filter='MaterialList.*:ModelAsset.SplitsFoliage*'` passes.
+**Test.** `khy_tests --gtest_filter='MaterialList.*:ModelAsset.SplitsFoliage*'` passes.
 
 From the thread lesson file lessons/probe-before-guessing-asset-conventions.md.

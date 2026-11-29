@@ -3,7 +3,7 @@
 
     python3 tools/benchmarks/frame_spikes.py capture.json [--top 12] [--worst 8]
 
-A capture (KKE_PROFILE=capture.json:600@600) holds every zone of every frame.
+A capture (KHY_PROFILE=capture.json:600@600) holds every zone of every frame.
 This sums each zone per frame on the main thread and prints:
 
 - the zones that cost most on average, with their worst frame and their
@@ -14,7 +14,7 @@ This sums each zone per frame on the main thread and prints:
 - the slowest frames by main-thread time and the zones that filled them.
 
 Task 148 found the living town's slow frames this way: one zone jumped
-every 16th frame. Run the capture with KKE_FIXED_DT=60 when the machine is
+every 16th frame. Run the capture with KHY_FIXED_DT=60 when the machine is
 slower than the game (a cloud container): the game then steps as at 60 fps
 and timers land on the same frames as on the real machine.
 """

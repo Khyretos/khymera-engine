@@ -7,8 +7,8 @@
 #
 # --cores   the CPUs the run may use (taskset list, default 0-1: two threads)
 # --ram     the memory cap (systemd-run --user MemoryMax, default 4G); without systemd the cap is skipped and says so
-# The program reads its own limits (taskset, cpu.max, memory.max), so it picks "desktop-low" by itself. KKE_TARGET is
-# unset here on purpose; set KKE_TARGET=desktop to run the same demos with the normal settings on the same cores.
+# The program reads its own limits (taskset, cpu.max, memory.max), so it picks "desktop-low" by itself. KHY_TARGET is
+# unset here on purpose; set KHY_TARGET=desktop to run the same demos with the normal settings on the same cores.
 set -euo pipefail
 CORES=0-1
 RAM=4G
@@ -28,7 +28,7 @@ OUT=$2
 shift 2
 HERE=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$OUT"
-unset KKE_TARGET
+unset KHY_TARGET
 cmd=("$HERE/profile.sh" "$BIN" "$OUT" "$@")
 if command -v systemd-run >/dev/null 2>&1 && systemd-run --user --scope -q -p MemoryMax="$RAM" true 2>/dev/null; then
     echo "constrained run: cores $CORES, RAM cap $RAM (systemd scope)"

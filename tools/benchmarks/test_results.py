@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Tests for results.py (task 151): it reads a game's own report (kke-benchmark-game/1, written by
-KKE_BENCHMARK=<s> ./games/<game>) as well as kke_benchmark's suite files (kke-benchmark/1).
+"""Tests for results.py (task 151): it reads a game's own report (khy-benchmark-game/1, written by
+KHY_BENCHMARK=<s> ./games/<game>) as well as khy_benchmark's suite files (khy-benchmark/1).
 
     python3 -W error tools/benchmarks/test_results.py
 """
@@ -14,7 +14,7 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RESULTS = os.path.join(HERE, "results.py")
-GAME = os.path.join(HERE, "testdata", "kke-benchmark-game-sample.json")
+GAME = os.path.join(HERE, "testdata", "khy-benchmark-game-sample.json")
 
 
 def run(*args):
@@ -46,11 +46,11 @@ class GameReport(unittest.TestCase):
     def test_the_suite_format_still_reads(self):
         with open(GAME, encoding="utf-8") as f:
             report = json.load(f)
-        suite = {"format": "kke-benchmark/1", "system": report["system"],
+        suite = {"format": "khy-benchmark/1", "system": report["system"],
                  "demos": [{"id": "crowd", "status": "ok", "report": report,
                             "log": {"errors": 0, "warnings": 0, "messages": []}}]}
         with tempfile.TemporaryDirectory() as tmp:
-            path = os.path.join(tmp, "kke-benchmark-x.json")
+            path = os.path.join(tmp, "khy-benchmark-x.json")
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(suite, f)
             r = run("--hitches", path)
@@ -61,10 +61,10 @@ class GameReport(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "x.json")
             with open(path, "w", encoding="utf-8") as f:
-                json.dump({"format": "kke.scene"}, f)
+                json.dump({"format": "khy.scene"}, f)
             r = run(path)
         self.assertNotEqual(r.returncode, 0)
-        self.assertIn("not a kke_benchmark results file", r.stderr)
+        self.assertIn("not a khy_benchmark results file", r.stderr)
 
 
 if __name__ == "__main__":

@@ -109,13 +109,13 @@ hook.Add("Think", "cb.vehicles", function(dt)
     local ok, why = player.ride(v.id)
     if not ok then print("vehicles.lua: can't get on: " .. tostring(why))
     else
-      riding, v.since = v, kke.time() -- this E got on; the next one gets off
+      riding, v.since = v, khy.time() -- this E got on; the next one gets off
       if v.button then button.remove(v.button); v.button = nil end
       print(string.format("vehicles.lua: p1 rides the %s", v.key))
     end
   end
   -- E on the bike gets off
-  if riding and kke.time() - (riding.since or 0) > 0.3 and input.pressed("interact") then
+  if riding and khy.time() - (riding.since or 0) > 0.3 and input.pressed("interact") then
     player.ride()
     print(string.format("vehicles.lua: p1 got off the %s", riding.key))
     local v = riding

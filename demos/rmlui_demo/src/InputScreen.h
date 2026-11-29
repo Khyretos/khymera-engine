@@ -1,23 +1,23 @@
 #pragma once
 
-#include "kke/InputMap.h"
-#include "kke/Module.h"
+#include "khy/InputMap.h"
+#include "khy/Module.h"
 
-#include "kke/ui/Page.h"
+#include "khy/ui/Page.h"
 
 #include <memory>
 
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 class InputModule;
 }
 
-namespace kke_demo {
+namespace khy_demo {
 
 // A document in the demo's ui folder: `ui/<file>` in the runtime folder, or from the folder
-// KKE_UI_ROOT names (point it at the source ui/ and F5 shows your edits without a rebuild).
+// KHY_UI_ROOT names (point it at the source ui/ and F5 shows your edits without a rebuild).
 std::string uiPath(const std::string& file);
 
 // The "Input" screen: a live tester for every connected peripheral
@@ -29,17 +29,17 @@ std::string uiPath(const std::string& file);
 // actions, so there is something to bind and watch.
 // The data model must exist before input.rml loads: ShowcaseModule
 // depends on this module for that reason.
-class InputScreen : public kke::Module {
+class InputScreen : public khy::Module {
 public:
     const char* name() const override { return "InputScreen"; }
     bool drawsOnGlTier() const override { return true; } // its drawing goes through the RHI the GL tier runs
-    std::vector<kke::ModuleDependency> dependencies() const override;
-    void init(kke::Application& app) override;
-    void update(const kke::UpdateContext& ctx) override;
-    void frameStart(const kke::UpdateContext& ctx) override;
+    std::vector<khy::ModuleDependency> dependencies() const override;
+    void init(khy::Application& app) override;
+    void update(const khy::UpdateContext& ctx) override;
+    void frameStart(const khy::UpdateContext& ctx) override;
     bool capturing() const { return m_capturing; }
     // The screen (ui/input.rml); null when it could not load. ShowcaseModule shows and hides it.
-    kke::ui::Page* page() const { return m_page.get(); }
+    khy::ui::Page* page() const { return m_page.get(); }
 
     struct DeviceView { std::string ref, label, type, info, twin; bool active = false, selected = false, connected = true, rumble = false; };
     struct Cell { std::string name; bool on = false; };
@@ -56,9 +56,9 @@ private:
     void finishCapture();
     void sync(); // pushes everything to the page
 
-    kke::Application* m_app = nullptr;
-    kke::InputModule* m_input = nullptr;
-    std::unique_ptr<kke::ui::Page> m_page;
+    khy::Application* m_app = nullptr;
+    khy::InputModule* m_input = nullptr;
+    std::unique_ptr<khy::ui::Page> m_page;
 
     std::vector<DeviceView> m_devices;
     std::string m_selected;          // device ref (decimal) shown in the live view
@@ -72,4 +72,4 @@ private:
     std::string m_captureAction, m_captureHint, m_lastInput, m_status;
 };
 
-} // namespace kke_demo
+} // namespace khy_demo

@@ -1,14 +1,14 @@
 #include "CarryModule.h"
 #include "PlayerModule.h"
 
-#include "kke/Application.h"
-#include "kke/Log.h"
-#include "kke/LuaAux.h"
-#include "kke/RigidBreakables.h"
-#include "kke/RigidFracture.h"
-#include "kke/ScriptBreakables.h"
-#include "kke/modules/RigidBodyModule.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/Log.h"
+#include "khy/LuaAux.h"
+#include "khy/RigidBreakables.h"
+#include "khy/RigidFracture.h"
+#include "khy/ScriptBreakables.h"
+#include "khy/modules/RigidBodyModule.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/constants.hpp>
@@ -22,7 +22,7 @@
 
 namespace starter {
 
-using kke::RigidWorld;
+using khy::RigidWorld;
 using BodyId = RigidWorld::BodyId;
 
 namespace {
@@ -64,10 +64,10 @@ glm::vec3 nearestOnTriangle(const glm::vec3& p, const glm::vec3& a, const glm::v
 void CarryModule::pieceFaces(BodyId body, std::vector<glm::vec3>& tris) {
     tris.clear();
     m_chunkStart.clear();
-    kke::RigidBreakables* rb = breakables();
+    khy::RigidBreakables* rb = breakables();
     if (!rb) return;
     const uint32_t object = rb->ownerOf(body);
-    const kke::RigidFracture* f = object ? rb->fracture(object) : nullptr;
+    const khy::RigidFracture* f = object ? rb->fracture(object) : nullptr;
     if (!f) return;
     for (uint32_t c = 0; c < f->chunks.size(); ++c) {
         if (rb->bodyOf(object, c) != body) continue;
@@ -78,31 +78,31 @@ void CarryModule::pieceFaces(BodyId body, std::vector<glm::vec3>& tris) {
     }
 }
 
-std::vector<kke::ModuleDependency> CarryModule::dependencies() const {
-    return { { std::type_index(typeid(kke::RigidBodyModule)), true, "the pieces are physics bodies" },
-             { std::type_index(typeid(kke::ScriptModule)), true, "the carry.* Lua table and the breakables" },
+std::vector<khy::ModuleDependency> CarryModule::dependencies() const {
+    return { { std::type_index(typeid(khy::RigidBodyModule)), true, "the pieces are physics bodies" },
+             { std::type_index(typeid(khy::ScriptModule)), true, "the carry.* Lua table and the breakables" },
              { std::type_index(typeid(PlayerModule)), true, "where the chest is" } };
 }
 
-void CarryModule::init(kke::Application& app) {
+void CarryModule::init(khy::Application& app) {
     m_app = &app;
-    m_world = &app.getModule<kke::RigidBodyModule>()->world();
-    m_scripts = app.getModule<kke::ScriptModule>();
+    m_world = &app.getModule<khy::RigidBodyModule>()->world();
+    m_scripts = app.getModule<khy::ScriptModule>();
     registerLua();
 }
 
-kke::RigidBreakables* CarryModule::breakables() {
-    kke::ScriptBreakables* sb = m_scripts ? m_scripts->rigidBreakables() : nullptr;
+khy::RigidBreakables* CarryModule::breakables() {
+    khy::ScriptBreakables* sb = m_scripts ? m_scripts->rigidBreakables() : nullptr;
     return sb ? &sb->rigid() : nullptr;
 }
 
 // A loose piece: a moving (or lying still) body of a breakable, none of it held by the world.
 bool CarryModule::describe(BodyId body, Piece& out) {
-    kke::RigidBreakables* rb = breakables();
+    khy::RigidBreakables* rb = breakables();
     if (!rb || body == RigidWorld::kNoBody) return false;
     const uint32_t object = rb->ownerOf(body);
     if (!object) return false;
-    const kke::RigidFracture* f = rb->fracture(object);
+    const khy::RigidFracture* f = rb->fracture(object);
     if (!f) return false;
     float mass = 0.0f, volume = 0.0f;
     std::map<uint8_t, float> byMaterial; // volume per material
@@ -112,7 +112,7 @@ bool CarryModule::describe(BodyId body, Piece& out) {
     for (uint32_t c = 0; c < f->chunks.size(); ++c) {
         if (rb->bodyOf(object, c) != body) continue;
         if (rb->chunkHeld(object, c) || rb->anchored(object, c)) return false; // still part of the building
-        const kke::RigidFracture::Chunk& ch = f->chunks[c];
+        const khy::RigidFracture::Chunk& ch = f->chunks[c];
         const float density = ch.material < f->materials.size() ? f->materials[ch.material].density : 1000.0f;
         mass += ch.volume * density;
         volume += ch.volume;
@@ -157,13 +157,13 @@ void CarryModule::push(lua_State* L, const Piece& p) {
     lua_setfield(L, -2, "volume");
     lua_pushstring(L, p.material.c_str());
     lua_setfield(L, -2, "material");
-    kke::ScriptVM::pushVec3(L, p.size);
+    khy::ScriptVM::pushVec3(L, p.size);
     lua_setfield(L, -2, "size");
-    kke::ScriptVM::pushVec3(L, p.pos);
+    khy::ScriptVM::pushVec3(L, p.pos);
     lua_setfield(L, -2, "pos");
 }
 
-void CarryModule::update(const kke::UpdateContext& ctx) {
+void CarryModule::update(const khy::UpdateContext& ctx) {
     PlayerModule* player = m_app->getModule<PlayerModule>();
     Piece p;
     if (m_held != RigidWorld::kNoBody && (!describe(m_held, p) || !player)) m_held = RigidWorld::kNoBody; // split by a hit, or taken
@@ -265,7 +265,7 @@ void CarryModule::update(const kke::UpdateContext& ctx) {
     // still out of the arms further than letGoAt: dropped.
     const bool caught = m_placedSet && m_pin >= 1.0f && glm::length(midNow - (m_placedMid + m_placedVel * ctx.dt)) > caughtAt;
     if (!bending && (glm::length(to) > letGoAt || caught)) {
-        if (caught) kke::log::get("Carry")->info("carry: the piece was pushed {:.2f} m off the hands: dropped", glm::length(midNow - m_placedMid));
+        if (caught) khy::log::get("Carry")->info("carry: the piece was pushed {:.2f} m off the hands: dropped", glm::length(midNow - m_placedMid));
         m_held = RigidWorld::kNoBody;
         player->carryBox(std::nullopt);
         m_armsOn = false;
@@ -343,10 +343,10 @@ void CarryModule::update(const kke::UpdateContext& ctx) {
             // convex hull of its faces' planes, in the piece's box frame (the hands' next box is this box moved).
             const glm::mat4 boxNow = glm::translate(glm::mat4(1.0f), mid) * glm::mat4_cast(rot);
             const glm::mat4 toBox = glm::inverse(boxNow);
-            std::vector<kke::GripSurface::Hull> hulls;
+            std::vector<khy::GripSurface::Hull> hulls;
             for (size_t k = 0; k < m_chunkStart.size(); ++k) {
                 const size_t from = m_chunkStart[k], to = k + 1 < m_chunkStart.size() ? m_chunkStart[k + 1] : m_tris.size();
-                kke::GripSurface::Hull hull;
+                khy::GripSurface::Hull hull;
                 for (size_t t = from; t + 2 < to + 0 && t + 2 < m_tris.size(); t += 3) {
                     glm::vec3 nrm = glm::cross(m_tris[t + 1] - m_tris[t], m_tris[t + 2] - m_tris[t]);
                     if (glm::dot(nrm, nrm) < 1e-12f) continue;
@@ -391,11 +391,11 @@ void CarryModule::update(const kke::UpdateContext& ctx) {
     boxWant[3] = glm::vec4(midAt, 1.0f);
     player->carryBox(boxWant, h, p.mass);
     m_armsOn = true;
-    if (const char* e = std::getenv("KKE_CARRY_LOG"); e && e[0] == '1') {
+    if (const char* e = std::getenv("KHY_CARRY_LOG"); e && e[0] == '1') {
         m_logClock += ctx.dt;
         if (m_logClock >= 0.25f) {
             m_logClock = 0.0f;
-            kke::log::get("Carry")->info("carry piece: mid ({:.2f}, {:.2f}, {:.2f}) wants ({:.2f}, {:.2f}, {:.2f}), turn left {:.0f} deg, long {} thin {}, half ({:.2f}, {:.2f}, {:.2f}), palm gap {:.1f} mm (worst {:.1f}), drawn faces gap {:.1f} mm (worst {:.1f}, over 1 cm {} of {} frames)",
+            khy::log::get("Carry")->info("carry piece: mid ({:.2f}, {:.2f}, {:.2f}) wants ({:.2f}, {:.2f}, {:.2f}), turn left {:.0f} deg, long {} thin {}, half ({:.2f}, {:.2f}, {:.2f}), palm gap {:.1f} mm (worst {:.1f}), drawn faces gap {:.1f} mm (worst {:.1f}, over 1 cm {} of {} frames)",
                                          midNow.x, midNow.y, midNow.z, midAt.x, midAt.y, midAt.z, glm::degrees(angle), longest, thinnest, h.x, h.y, h.z,
                                          m_lastGap, m_worstGap, m_lastDrawnGap, m_worstDrawnGap, m_gapOver, m_gapFrames);
         }
@@ -427,11 +427,11 @@ void CarryModule::update(const kke::UpdateContext& ctx) {
 
 void CarryModule::registerLua() {
     if (!m_scripts) return;
-    kke::ScriptVM& vm = m_scripts->vm();
+    khy::ScriptVM& vm = m_scripts->vm();
     // carry.aim(from, dir [, max = 3]) -> piece or nil
     vm.registerFunction("carry", "aim", [this](lua_State* L) {
-        const glm::vec3 from = kke::ScriptVM::toVec3(L, 1);
-        glm::vec3 dir = kke::ScriptVM::toVec3(L, 2, glm::vec3(0.0f, 0.0f, -1.0f));
+        const glm::vec3 from = khy::ScriptVM::toVec3(L, 1);
+        glm::vec3 dir = khy::ScriptVM::toVec3(L, 2, glm::vec3(0.0f, 0.0f, -1.0f));
         const float maxDist = static_cast<float>(luaL_optnumber(L, 3, 3.0));
         if (glm::length(dir) < 1e-6f) return 0;
         dir = glm::normalize(dir);
@@ -497,9 +497,9 @@ void CarryModule::registerLua() {
     });
     // carry.inside(min, max) -> {piece, ...}: loose pieces whose centre of mass is in the box.
     vm.registerFunction("carry", "inside", [this](lua_State* L) {
-        const glm::vec3 lo = kke::ScriptVM::toVec3(L, 1), hi = kke::ScriptVM::toVec3(L, 2);
+        const glm::vec3 lo = khy::ScriptVM::toVec3(L, 1), hi = khy::ScriptVM::toVec3(L, 2);
         lua_newtable(L);
-        kke::RigidBreakables* rb = breakables();
+        khy::RigidBreakables* rb = breakables();
         if (!rb) return 1;
         std::vector<RigidWorld::BodyBox> boxes;
         m_world->bodiesInBox(lo, hi, boxes, true);
@@ -518,10 +518,10 @@ void CarryModule::registerLua() {
     vm.registerFunction("carry", "take", [this](lua_State* L) {
         const auto body = static_cast<BodyId>(luaL_checkinteger(L, 1));
         Piece p;
-        kke::RigidBreakables* rb = breakables();
+        khy::RigidBreakables* rb = breakables();
         if (!rb || !describe(body, p)) return 0;
         std::vector<uint32_t> chunks;
-        const kke::RigidFracture* f = rb->fracture(p.object);
+        const khy::RigidFracture* f = rb->fracture(p.object);
         for (uint32_t c = 0; f && c < f->chunks.size(); ++c)
             if (rb->bodyOf(p.object, c) == body) chunks.push_back(c);
         if (body == m_held) m_held = RigidWorld::kNoBody;
@@ -534,10 +534,10 @@ void CarryModule::registerLua() {
     // body (standing parts too: what a hammer hit, D-41), or nil when the body isn't a breakable's.
     vm.registerFunction("carry", "materialAt", [this](lua_State* L) {
         const auto body = static_cast<BodyId>(luaL_checkinteger(L, 1));
-        const glm::vec3 point = kke::ScriptVM::toVec3(L, 2);
-        kke::RigidBreakables* rb = breakables();
+        const glm::vec3 point = khy::ScriptVM::toVec3(L, 2);
+        khy::RigidBreakables* rb = breakables();
         const uint32_t object = rb ? rb->ownerOf(body) : 0;
-        const kke::RigidFracture* f = object ? rb->fracture(object) : nullptr;
+        const khy::RigidFracture* f = object ? rb->fracture(object) : nullptr;
         if (!f) return 0;
         float best = std::numeric_limits<float>::max();
         int material = -1;

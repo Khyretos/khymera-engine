@@ -3,11 +3,11 @@
 // maker, which are only files (games/sandbox/blocks/), run as the Lua their
 // recipes compile to over a fake world.
 
-#include "kke/NodeGraph.h"
-#include "kke/PlayBlocks.h"
-#include "kke/PlayScript.h"
-#if KKE_ENABLE_LUA
-#include "kke/ScriptVM.h"
+#include "khy/NodeGraph.h"
+#include "khy/PlayBlocks.h"
+#include "khy/PlayScript.h"
+#if KHY_ENABLE_LUA
+#include "khy/ScriptVM.h"
 
 #include "FakePlayWorld.h"
 #endif
@@ -22,7 +22,7 @@
 #include <string>
 #include <vector>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 
@@ -33,7 +33,7 @@ std::string readFile(const std::filesystem::path& file) {
     return s.str();
 }
 
-const std::filesystem::path kBlockDir = std::filesystem::path(KKE_SOURCE_DIR) / "games/sandbox/blocks";
+const std::filesystem::path kBlockDir = std::filesystem::path(KHY_SOURCE_DIR) / "games/sandbox/blocks";
 
 // The sandbox's block files, by id.
 std::map<std::string, PlayBlock> sandboxBlocks() {
@@ -146,7 +146,7 @@ TEST(PlayBlockFiles, TheSandboxsBlocksAreFiles) {
     }
 }
 
-#if KKE_ENABLE_LUA
+#if KHY_ENABLE_LUA
 
 namespace {
 

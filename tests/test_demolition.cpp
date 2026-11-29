@@ -4,11 +4,11 @@
 // a pile on its footprint, not standing a storey lower.
 #include "Demolition.h"
 
-#include "kke/BulletDamage.h"
-#include "kke/RigidBreakables.h"
-#include "kke/RigidFracture.h"
-#include "kke/RigidWorld.h"
-#include "kke/ScriptBreakables.h"
+#include "khy/BulletDamage.h"
+#include "khy/RigidBreakables.h"
+#include "khy/RigidFracture.h"
+#include "khy/RigidWorld.h"
+#include "khy/ScriptBreakables.h"
 
 #include <gtest/gtest.h>
 
@@ -22,29 +22,29 @@
 namespace {
 
 struct Implosion {
-    kke::RigidWorld world;
-    kke::ScriptBreakables breakables;
-    kke_destruct::FrameBuilding building;
-    std::vector<kke_destruct::Charge> charges;
+    khy::RigidWorld world;
+    khy::ScriptBreakables breakables;
+    khy_destruct::FrameBuilding building;
+    std::vector<khy_destruct::Charge> charges;
     uint32_t id = 0;
     float time = 0.0f;
-    static kke::RigidWorld::Settings settings(int threads) {
-        kke::RigidWorld::Settings s;
+    static khy::RigidWorld::Settings settings(int threads) {
+        khy::RigidWorld::Settings s;
         s.threads = threads;
         return s;
     }
     explicit Implosion(int chargedFloors, int threads = 0, float outerDelay = 0.15f) : world(settings(threads)), breakables(world) {
-        kke::RigidWorld::BodyDesc g;
-        g.shape = kke::RigidWorld::Shape::Box;
-        g.motion = kke::RigidWorld::Motion::Static;
+        khy::RigidWorld::BodyDesc g;
+        g.shape = khy::RigidWorld::Shape::Box;
+        g.motion = khy::RigidWorld::Motion::Static;
         g.halfExtents = glm::vec3(60.0f, 0.5f, 60.0f);
         g.position = glm::vec3(0.0f, -0.5f, 0.0f);
         world.add(g);
-        building = kke_destruct::frameBuilding(4, 3, 3.0f, 1, 1.0f, false); // the demo's Implosion scene
-        kke::RigidFracture f = kke::makeStructure(building.parts, building.materials, building.structureOptions);
+        building = khy_destruct::frameBuilding(4, 3, 3.0f, 1, 1.0f, false); // the demo's Implosion scene
+        khy::RigidFracture f = khy::makeStructure(building.parts, building.materials, building.structureOptions);
         std::vector<glm::vec3> colours(f.chunks.size(), glm::vec3(0.5f));
         id = breakables.makeStructure(std::move(f), glm::vec3(0.0f), building.options, std::move(colours), "test");
-        charges = kke_destruct::implosionCharges(building, glm::vec3(0.0f), chargedFloors, outerDelay);
+        charges = khy_destruct::implosionCharges(building, glm::vec3(0.0f), chargedFloors, outerDelay);
     }
     void step() {
         world.step(1.0f / 60.0f);
@@ -59,23 +59,23 @@ TEST(Demolition, TheImplosionBringsTheBuildingDownOntoItsFootprint) {
     Implosion s(2);
     ASSERT_NE(s.id, 0u);
     while (s.time < 1.3f) s.step(); // it settles and carries its weight (armAfterSeconds 1 s)
-    const float before = kke_destruct::highestPiece(s.breakables.rigid(), s.id);
+    const float before = khy_destruct::highestPiece(s.breakables.rigid(), s.id);
     EXPECT_GT(before, 12.0f); // four storeys of 3.25 m
     float since = 0.0f;
-    const bool trace = std::getenv("KKE_DEMOLITION_TRACE") != nullptr;
+    const bool trace = std::getenv("KHY_DEMOLITION_TRACE") != nullptr;
     for (int i = 0; i < 60 * 8; ++i) {
-        kke_destruct::fireDue(s.charges, since, s.breakables, { s.id }, 1.0f);
+        khy_destruct::fireDue(s.charges, since, s.breakables, { s.id }, 1.0f);
         s.step();
         since += 1.0f / 60.0f;
         if (trace && i % 15 == 0) {
-            const kke::RigidBreakables& rb = s.breakables.rigid();
-            std::printf("t %.2f s: top %.2f m, %zu bodies\n", double(since), double(kke_destruct::highestPiece(rb, s.id)), rb.bodyCount(s.id));
-            const kke::RigidFracture* f = rb.fracture(s.id);
-            std::map<kke::RigidWorld::BodyId, std::pair<int, float>> per; // pieces, lowest y
-            std::map<kke::RigidWorld::BodyId, bool> fixed;
+            const khy::RigidBreakables& rb = s.breakables.rigid();
+            std::printf("t %.2f s: top %.2f m, %zu bodies\n", double(since), double(khy_destruct::highestPiece(rb, s.id)), rb.bodyCount(s.id));
+            const khy::RigidFracture* f = rb.fracture(s.id);
+            std::map<khy::RigidWorld::BodyId, std::pair<int, float>> per; // pieces, lowest y
+            std::map<khy::RigidWorld::BodyId, bool> fixed;
             for (uint32_t c = 0; c < f->chunks.size(); ++c) {
                 if (!rb.chunkPresent(s.id, c)) continue;
-                const kke::RigidWorld::BodyId b = rb.bodyOf(s.id, c);
+                const khy::RigidWorld::BodyId b = rb.bodyOf(s.id, c);
                 const float y = glm::vec3(rb.chunkTransform(s.id, c) * glm::vec4(f->chunks[c].centre, 1.0f)).y;
                 auto& e = per.try_emplace(b, 0, 1e9f).first->second;
                 ++e.first;
@@ -88,7 +88,7 @@ TEST(Demolition, TheImplosionBringsTheBuildingDownOntoItsFootprint) {
                                 double(s.world.velocity(b).y));
         }
     }
-    const float after = kke_destruct::highestPiece(s.breakables.rigid(), s.id);
+    const float after = khy_destruct::highestPiece(s.breakables.rigid(), s.id);
     // The soucouyant stills of 2026-11-08: about one storey down, still standing (~10 m).
     EXPECT_LT(after, 2.0f * s.building.storey) << "a pile at most two storeys high, from " << before << " m";
 }
@@ -96,8 +96,8 @@ TEST(Demolition, TheImplosionBringsTheBuildingDownOntoItsFootprint) {
 namespace {
 
 // The widest side of piece `c` of `object` (object space).
-float pieceWidth(const kke::RigidBreakables& rb, uint32_t object, uint32_t c) {
-    const kke::RigidFracture* f = rb.fracture(object);
+float pieceWidth(const khy::RigidBreakables& rb, uint32_t object, uint32_t c) {
+    const khy::RigidFracture* f = rb.fracture(object);
     glm::vec3 lo(1e30f), hi(-1e30f);
     for (const glm::vec3& p : f->chunks[c].hull) {
         lo = glm::min(lo, p);
@@ -110,39 +110,39 @@ float pieceWidth(const kke::RigidBreakables& rb, uint32_t object, uint32_t c) {
 // Kees 2026-11-21 (218-14): the demo's slab scene, one concrete block with chain explosions all over it. Thousands of
 // pieces and shards; run under address checking this is the stress that looks for the heap error (218-1).
 TEST(Demolition, ASlabUnderChainedExplosionsStaysWithinItsCaps) {
-    kke::RigidWorld::Settings settings;
+    khy::RigidWorld::Settings settings;
     settings.threads = 0;
-    kke::RigidWorld world(settings);
-    kke::ScriptBreakables breakables(world);
-    kke::PieceWear wear(breakables);
-    kke::RigidWorld::BodyDesc g;
-    g.shape = kke::RigidWorld::Shape::Box;
-    g.motion = kke::RigidWorld::Motion::Static;
+    khy::RigidWorld world(settings);
+    khy::ScriptBreakables breakables(world);
+    khy::PieceWear wear(breakables);
+    khy::RigidWorld::BodyDesc g;
+    g.shape = khy::RigidWorld::Shape::Box;
+    g.motion = khy::RigidWorld::Motion::Static;
     g.halfExtents = glm::vec3(60.0f, 0.5f, 60.0f);
     g.position = glm::vec3(0.0f, -0.5f, 0.0f);
     world.add(g);
-    std::vector<kke::RigidFracture::Material> mats(2);
-    kke::structureMaterial("concrete", mats[0]);
-    kke::structureMaterial("stone", mats[1]);
+    std::vector<khy::RigidFracture::Material> mats(2);
+    khy::structureMaterial("concrete", mats[0]);
+    khy::structureMaterial("stone", mats[1]);
     mats[1].name = "soil";
     mats[1].density = 1600.0f;
     const float side = 20.0f, thick = 1.2f, soil = 0.1f;
-    std::vector<kke::StructurePart> parts;
-    kke::StructurePart slab;
+    std::vector<khy::StructurePart> parts;
+    khy::StructurePart slab;
     slab.centre = glm::vec3(0.0f, soil + thick * 0.5f, 0.0f);
     slab.size = glm::vec3(side, thick, side);
     slab.chunk = 0.6f;
     slab.seed = 71;
     parts.push_back(slab);
-    kke::StructurePart base;
+    khy::StructurePart base;
     base.centre = glm::vec3(0.0f, soil * 0.5f, 0.0f);
     base.size = glm::vec3(side, soil, side);
     base.material = 1;
     base.anchor = true;
     parts.push_back(base);
-    kke::StructureOptions so;
+    khy::StructureOptions so;
     so.maxPiecesPerPart = 2600;
-    kke::RigidBreakables::Options o;
+    khy::RigidBreakables::Options o;
     o.fracture.enabled = true;
     o.fracture.blasts = true;
     o.fracture.smallest = 0.04f;
@@ -152,12 +152,12 @@ TEST(Demolition, ASlabUnderChainedExplosionsStaysWithinItsCaps) {
     o.armAfterSeconds = 0.5f;
     o.anchorBottom = -1.0f;
     o.mixedGrip = 1.0f;
-    kke::RigidFracture fr = kke::makeStructure(parts, mats, so);
+    khy::RigidFracture fr = khy::makeStructure(parts, mats, so);
     ASSERT_GT(fr.chunks.size(), 500u);
     std::vector<glm::vec3> colours(fr.chunks.size(), glm::vec3(0.5f));
     const uint32_t id0 = breakables.makeStructure(std::move(fr), glm::vec3(0.0f, 0.0f, 0.0f), o, std::move(colours), "slab");
     ASSERT_NE(id0, 0u);
-    kke::RigidBreakables& rb = breakables.rigid();
+    khy::RigidBreakables& rb = breakables.rigid();
     uint32_t rng = 11;
     auto next = [&rng](float lo, float hi) {
         rng = rng * 1664525u + 1013904223u;
@@ -168,7 +168,7 @@ TEST(Demolition, ASlabUnderChainedExplosionsStaysWithinItsCaps) {
     auto step = [&] {
         world.step(1.0f / 60.0f);
         breakables.update(1.0f / 60.0f, world.takeContacts());
-        const std::vector<kke::Vertex>*a, *b, *c, *e;
+        const std::vector<khy::Vertex>*a, *b, *c, *e;
         breakables.meshLists(a, b, c, e);
         for (uint32_t id : breakables.ids()) mostBodies = std::max(mostBodies, rb.bodyCount(id));
         mostObjects = std::max(mostObjects, breakables.ids().size());
@@ -180,7 +180,7 @@ TEST(Demolition, ASlabUnderChainedExplosionsStaysWithinItsCaps) {
         rb.blast(at, 700.0f, 1.8f, 5.0f);
         std::vector<std::pair<uint32_t, uint32_t>> close;
         for (uint32_t id : std::vector<uint32_t>(objects)) {
-            const kke::RigidFracture* f = rb.fracture(id);
+            const khy::RigidFracture* f = rb.fracture(id);
             for (uint32_t c = 0; f && c < f->chunks.size(); ++c)
                 if (rb.chunkPresent(id, c) && glm::length(glm::vec3(rb.chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f)) - at) < 0.7f) close.emplace_back(id, c);
         }
@@ -189,7 +189,7 @@ TEST(Demolition, ASlabUnderChainedExplosionsStaysWithinItsCaps) {
             if (const uint32_t made = wear.crumble(id, c, 3.0f, glm::vec3(0.0f, 6.0f, 0.0f))) objects.push_back(made);
         for (int k = 0; k < 48; ++k) {
             const uint32_t id = objects[static_cast<size_t>(next(0.0f, float(objects.size()) - 0.01f))];
-            const kke::RigidFracture* f = rb.fracture(id);
+            const khy::RigidFracture* f = rb.fracture(id);
             if (!f || f->chunks.empty()) continue;
             const uint32_t c = uint32_t(next(0.0f, float(f->chunks.size()) - 0.01f));
             if (!rb.chunkPresent(id, c)) continue;
@@ -215,21 +215,21 @@ TEST(Demolition, ASlabUnderChainedExplosionsStaysWithinItsCaps) {
 // don't see: the chisel has to (raycastWithDebris), or it goes through
 // them and they never break.
 TEST(Demolition, TheJackhammerBreaksEveryStoneItSitsOn) {
-    kke::RigidWorld::Settings ws;
+    khy::RigidWorld::Settings ws;
     ws.threads = 0;
-    kke::RigidWorld world(ws);
-    kke::RigidWorld::BodyDesc g;
-    g.shape = kke::RigidWorld::Shape::Box;
-    g.motion = kke::RigidWorld::Motion::Static;
+    khy::RigidWorld world(ws);
+    khy::RigidWorld::BodyDesc g;
+    g.shape = khy::RigidWorld::Shape::Box;
+    g.motion = khy::RigidWorld::Motion::Static;
     g.halfExtents = glm::vec3(30.0f, 0.5f, 30.0f);
     g.position = glm::vec3(0.0f, -0.5f, 0.0f);
     world.add(g);
-    kke::ScriptBreakables breakables(world);
-    kke_destruct::Street st = kke_destruct::street();
+    khy::ScriptBreakables breakables(world);
+    khy_destruct::Street st = khy_destruct::street();
     std::vector<glm::vec3> colours(st.fracture.chunks.size(), glm::vec3(0.5f));
     const uint32_t id = breakables.makeStructure(std::move(st.fracture), glm::vec3(0.0f), st.options, std::move(colours), "test");
     ASSERT_NE(id, 0u);
-    kke_destruct::Wear wear(breakables);
+    khy_destruct::Wear wear(breakables);
     breakables.crumbleSpeed = 7.0f; // as the demo
     auto step = [&] {
         world.step(1.0f / 60.0f);
@@ -240,9 +240,9 @@ TEST(Demolition, TheJackhammerBreaksEveryStoneItSitsOn) {
     const glm::vec2 lo(-0.4f, -0.4f), hi(0.4f, 0.4f);
     auto stonesLeft = [&](bool print) {
         int left = 0;
-        const kke::RigidBreakables& rb = breakables.rigid();
+        const khy::RigidBreakables& rb = breakables.rigid();
         for (uint32_t obj : breakables.ids()) {
-            const kke::RigidFracture* f = rb.fracture(obj);
+            const khy::RigidFracture* f = rb.fracture(obj);
             for (uint32_t c = 0; f && c < f->chunks.size(); ++c) {
                 if (!rb.chunkPresent(obj, c)) continue;
                 const std::string m = wear.materialOf(obj, c);
@@ -274,7 +274,7 @@ TEST(Demolition, TheJackhammerBreaksEveryStoneItSitsOn) {
             for (int j = 0; j < 5; ++j) {
                 const glm::vec3 above(lo.x + 0.08f + float(i) * 0.16f, 0.9f, lo.y + 0.08f + float(j) * 0.16f);
                 for (int b = 0; b < 30; ++b) {
-                    kke_destruct::hammerBlow(world, breakables, wear, above, glm::vec3(0.0f, -1.0f, 0.0f), 1.2f, 1.0f);
+                    khy_destruct::hammerBlow(world, breakables, wear, above, glm::vec3(0.0f, -1.0f, 0.0f), 1.2f, 1.0f);
                     step();
                 }
             }
@@ -283,9 +283,9 @@ TEST(Demolition, TheJackhammerBreaksEveryStoneItSitsOn) {
     // onto what is left: every one the chisel sits on has to break.
     for (int round = 0; round < 6; ++round) {
         std::vector<glm::vec3> targets;
-        const kke::RigidBreakables& rb = breakables.rigid();
+        const khy::RigidBreakables& rb = breakables.rigid();
         for (uint32_t obj : breakables.ids()) {
-            const kke::RigidFracture* f = rb.fracture(obj);
+            const khy::RigidFracture* f = rb.fracture(obj);
             for (uint32_t c = 0; f && c < f->chunks.size(); ++c) {
                 if (!rb.chunkPresent(obj, c)) continue;
                 const std::string m = wear.materialOf(obj, c);
@@ -297,7 +297,7 @@ TEST(Demolition, TheJackhammerBreaksEveryStoneItSitsOn) {
         if (targets.empty()) break;
         for (const glm::vec3& t : targets)
             for (int b = 0; b < 30; ++b) {
-                kke_destruct::hammerBlow(world, breakables, wear, glm::vec3(t.x, 0.9f, t.z), glm::vec3(0.0f, -1.0f, 0.0f), 1.2f, 1.0f);
+                khy_destruct::hammerBlow(world, breakables, wear, glm::vec3(t.x, 0.9f, t.z), glm::vec3(0.0f, -1.0f, 0.0f), 1.2f, 1.0f);
                 step();
             }
         for (int i = 0; i < 30; ++i) step();
@@ -319,17 +319,17 @@ TEST(Demolition, TheRubbleGoesQuietAfterTheImplosion) {
     s.breakables.crumbleSpeed = 7.0f; // as the demo
     while (s.time < 1.3f) s.step();
     float since = 0.0f;
-    const bool trace = std::getenv("KKE_DEMOLITION_TRACE") != nullptr;
+    const bool trace = std::getenv("KHY_DEMOLITION_TRACE") != nullptr;
     size_t loud = 0;
     std::vector<float> sleptAt; // s after the charges, each time the rubble was put to sleep
     for (int i = 0; i < 60 * 30; ++i) {
         const size_t settled = s.breakables.rigid().settles();
-        kke_destruct::fireDue(s.charges, since, s.breakables, { s.id }, 1.0f);
+        khy_destruct::fireDue(s.charges, since, s.breakables, { s.id }, 1.0f);
         s.world.step(1.0f / 60.0f);
-        const std::vector<kke::RigidWorld::Contact> contacts = s.world.takeContacts();
+        const std::vector<khy::RigidWorld::Contact> contacts = s.world.takeContacts();
         if (i >= 60 * 29)
-            for (const kke::RigidWorld::Contact& c : contacts)
-                if (c.speed > 0.8f) ++loud; // what kke::AudioModule would play (impactThreshold)
+            for (const khy::RigidWorld::Contact& c : contacts)
+                if (c.speed > 0.8f) ++loud; // what khy::AudioModule would play (impactThreshold)
         s.breakables.update(1.0f / 60.0f, contacts);
         s.time += 1.0f / 60.0f;
         since += 1.0f / 60.0f;
@@ -411,15 +411,15 @@ TEST(Demolition, TheRubbleGoesQuietWhicheverWayItFalls) {
         size_t loud = 0, loudest = 0;
         constexpr int kSeconds = 16;
         for (int i = 0; i < 60 * kSeconds; ++i) {
-            kke_destruct::fireDue(s.charges, since, s.breakables, { s.id }, 1.0f);
+            khy_destruct::fireDue(s.charges, since, s.breakables, { s.id }, 1.0f);
             s.world.step(1.0f / 60.0f);
-            const std::vector<kke::RigidWorld::Contact> contacts = s.world.takeContacts();
-            for (const kke::RigidWorld::Contact& c : contacts)
-                if (c.speed > 0.8f) ++loud; // what kke::AudioModule would play (impactThreshold)
+            const std::vector<khy::RigidWorld::Contact> contacts = s.world.takeContacts();
+            for (const khy::RigidWorld::Contact& c : contacts)
+                if (c.speed > 0.8f) ++loud; // what khy::AudioModule would play (impactThreshold)
             s.breakables.update(1.0f / 60.0f, contacts);
             s.time += 1.0f / 60.0f;
             since += 1.0f / 60.0f;
-            if (std::getenv("KKE_DEMOLITION_TRACE") && (i + 1) % 30 == 0)
+            if (std::getenv("KHY_DEMOLITION_TRACE") && (i + 1) % 30 == 0)
                 std::printf("  %.1f s: %zu awake, speed %.3f m/s%s, %zu loud\n", double(since), s.world.lastStepParts().awakeBodies,
                             double(s.breakables.rigid().rubbleSpeed()), s.breakables.rigid().calming() ? " (calming)" : "", loud);
             if ((i + 1) % 60 == 0) { // each second: still noisy or awake? then it is quiet from the next one at the earliest
@@ -463,36 +463,36 @@ TEST(Demolition, TheStreetStaysHeldWhereverTheChiselDigs) {
     // (The worker threads no longer change the outcome: RigidWorld::takeContacts sorts.)
     const std::vector<Way> ways = { { 0, false, false, 1.0f }, { 3, false, false, 1.15f }, { 0, true, false, 1.0f }, { 0, false, true, 1.3f }, { 3, true, true, 0.8f } };
     for (const Way& way : ways) {
-        kke::RigidWorld::Settings ws;
+        khy::RigidWorld::Settings ws;
         ws.threads = way.threads;
-        kke::RigidWorld world(ws);
-        kke::RigidWorld::BodyDesc g;
-        g.shape = kke::RigidWorld::Shape::Box;
-        g.motion = kke::RigidWorld::Motion::Static;
+        khy::RigidWorld world(ws);
+        khy::RigidWorld::BodyDesc g;
+        g.shape = khy::RigidWorld::Shape::Box;
+        g.motion = khy::RigidWorld::Motion::Static;
         g.halfExtents = glm::vec3(30.0f, 0.5f, 30.0f);
         g.position = glm::vec3(0.0f, -0.5f, 0.0f);
         world.add(g);
-        kke::ScriptBreakables breakables(world);
-        kke_destruct::Street st = kke_destruct::street();
+        khy::ScriptBreakables breakables(world);
+        khy_destruct::Street st = khy_destruct::street();
         std::vector<glm::vec3> colours(st.fracture.chunks.size(), glm::vec3(0.5f));
         const uint32_t id = breakables.makeStructure(std::move(st.fracture), glm::vec3(0.0f), st.options, std::move(colours), "test");
         ASSERT_NE(id, 0u);
-        kke_destruct::Wear wear(breakables);
+        khy_destruct::Wear wear(breakables);
         breakables.crumbleSpeed = 7.0f; // as the demo
-        breakables.rigid().maxDebris = kke_destruct::kStreetDebris;
-        breakables.rigid().restAfter = kke_destruct::kStreetRestAfter;
+        breakables.rigid().maxDebris = khy_destruct::kStreetDebris;
+        breakables.rigid().restAfter = khy_destruct::kStreetRestAfter;
         breakables.rigid().removeBelow = -10.0f; // as the demo
         auto step = [&] {
             world.step(1.0f / 60.0f);
             breakables.update(1.0f / 60.0f, world.takeContacts());
         };
         for (int i = 0; i < 40; ++i) step(); // armed
-        const kke::RigidBreakables& rb = breakables.rigid();
+        const khy::RigidBreakables& rb = breakables.rigid();
         size_t awakeSum = 0, awakeMost = 0, steps = 0;
         // The pieces of the biggest body that is not held, and how many are held.
         auto biggestLoose = [&] {
-            std::map<kke::RigidWorld::BodyId, size_t> count;
-            const kke::RigidFracture* f = rb.fracture(id);
+            std::map<khy::RigidWorld::BodyId, size_t> count;
+            const khy::RigidFracture* f = rb.fracture(id);
             for (uint32_t c = 0; f && c < f->chunks.size(); ++c)
                 if (rb.chunkPresent(id, c) && !rb.anchored(id, c)) ++count[rb.bodyOf(id, c)];
             size_t most = 0;
@@ -501,7 +501,7 @@ TEST(Demolition, TheStreetStaysHeldWhereverTheChiselDigs) {
         };
         auto held = [&] {
             size_t n = 0;
-            const kke::RigidFracture* f = rb.fracture(id);
+            const khy::RigidFracture* f = rb.fracture(id);
             for (uint32_t c = 0; f && c < f->chunks.size(); ++c)
                 if (rb.chunkPresent(id, c) && rb.anchored(id, c)) ++n;
             return n;
@@ -516,7 +516,7 @@ TEST(Demolition, TheStreetStaysHeldWhereverTheChiselDigs) {
             if (way.backwards) j = 4 - j;
             const glm::vec3 above(-1.5f + float(i) * 0.5f, 0.9f, -1.0f + float(j) * 0.5f);
             for (int b = 0; b < 15; ++b) {
-                kke_destruct::hammerBlow(world, breakables, wear, above, glm::vec3(0.0f, -1.0f, 0.0f), 1.2f, way.power);
+                khy_destruct::hammerBlow(world, breakables, wear, above, glm::vec3(0.0f, -1.0f, 0.0f), 1.2f, way.power);
                 for (int k = 0; k < 4; ++k) {
                     step();
                     const size_t awakeNow = world.lastStepParts().awakeBodies;
@@ -526,16 +526,16 @@ TEST(Demolition, TheStreetStaysHeldWhereverTheChiselDigs) {
                 }
             }
             worstLoose = std::max(worstLoose, biggestLoose());
-            if (std::getenv("KKE_STREET_TRACE") && a % 5 == 4) {
+            if (std::getenv("KHY_STREET_TRACE") && a % 5 == 4) {
                 // Why the loose bits stay awake: their speeds, and how high they lie.
                 int bins[6] = {};
                 size_t act = 0, debrisN = 0;
                 float lowest = 1e9f, highest = -1e9f, spinSum = 0.0f;
                 for (uint32_t obj : breakables.ids()) {
-                    const kke::RigidFracture* f = rb.fracture(obj);
+                    const khy::RigidFracture* f = rb.fracture(obj);
                     for (uint32_t c = 0; f && c < f->chunks.size(); ++c) {
-                        const kke::RigidWorld::BodyId b = rb.bodyOf(obj, c);
-                        if (b == kke::RigidWorld::kNoBody || rb.anchored(obj, c)) continue;
+                        const khy::RigidWorld::BodyId b = rb.bodyOf(obj, c);
+                        if (b == khy::RigidWorld::kNoBody || rb.anchored(obj, c)) continue;
                         ++debrisN;
                         if (!world.isActive(b)) continue;
                         ++act;
@@ -575,19 +575,19 @@ TEST(Demolition, TheStreetStaysHeldWhereverTheChiselDigs) {
 TEST(Demolition, AnExactBuildingStandsAndItsWeightSolverGoesIdle) {
     for (const bool exact : { false, true })
         for (const int threads : { 0, 3 }) {
-            kke::RigidWorld::Settings settings;
+            khy::RigidWorld::Settings settings;
             settings.threads = threads;
-            kke::RigidWorld world(settings);
-            kke::RigidWorld::BodyDesc g;
-            g.shape = kke::RigidWorld::Shape::Box;
-            g.motion = kke::RigidWorld::Motion::Static;
+            khy::RigidWorld world(settings);
+            khy::RigidWorld::BodyDesc g;
+            g.shape = khy::RigidWorld::Shape::Box;
+            g.motion = khy::RigidWorld::Motion::Static;
             g.halfExtents = glm::vec3(60.0f, 0.5f, 60.0f);
             g.position = glm::vec3(0.0f, -0.5f, 0.0f);
             world.add(g);
-            kke::ScriptBreakables breakables(world);
-            kke_destruct::FrameBuilding b = kke_destruct::frameBuilding(3, 2, 3.5f, 0, 0.9f, true); // the crane scene's
+            khy::ScriptBreakables breakables(world);
+            khy_destruct::FrameBuilding b = khy_destruct::frameBuilding(3, 2, 3.5f, 0, 0.9f, true); // the crane scene's
             b.structureOptions.exact = exact;
-            kke::RigidFracture f = kke::makeStructure(b.parts, b.materials, b.structureOptions);
+            khy::RigidFracture f = khy::makeStructure(b.parts, b.materials, b.structureOptions);
             std::vector<glm::vec3> colours(f.chunks.size(), glm::vec3(0.5f));
             const uint32_t id = breakables.makeStructure(std::move(f), glm::vec3(0.0f), b.options, std::move(colours), "test");
             ASSERT_NE(id, 0u);
@@ -610,13 +610,13 @@ TEST(Demolition, AnExactBuildingStandsAndItsWeightSolverGoesIdle) {
 // The ring round the foot finds their top; with nothing in the way all
 // rays agree, and a lump beside the middle lifts the foot onto it.
 TEST(Demolition, TheChiselStandsOnTopOfTheFloorNotInACrack) {
-    kke::RigidWorld::Settings ws;
+    khy::RigidWorld::Settings ws;
     ws.threads = 0;
-    kke::RigidWorld world(ws);
+    khy::RigidWorld world(ws);
     auto slab = [&](glm::vec3 centre, glm::vec3 half) {
-        kke::RigidWorld::BodyDesc d;
-        d.shape = kke::RigidWorld::Shape::Box;
-        d.motion = kke::RigidWorld::Motion::Static;
+        khy::RigidWorld::BodyDesc d;
+        d.shape = khy::RigidWorld::Shape::Box;
+        d.motion = khy::RigidWorld::Motion::Static;
         d.halfExtents = half;
         d.position = centre;
         return world.add(d);
@@ -627,21 +627,21 @@ TEST(Demolition, TheChiselStandsOnTopOfTheFloorNotInACrack) {
     const auto lump = slab({ 3.04f, 0.05f, 0.0f }, { 0.02f, 0.05f, 0.02f }); // a 10 cm lump on the floor, 4 cm off the middle
     world.step(1.0f / 60.0f);
     const float foot = 0.05f;
-    const kke_destruct::ChiselRest crack = kke_destruct::chiselRest(world, { 0.0f, 0.3f, 0.0f }, foot, 0.8f, 1.8f);
+    const khy_destruct::ChiselRest crack = khy_destruct::chiselRest(world, { 0.0f, 0.3f, 0.0f }, foot, 0.8f, 1.8f);
     ASSERT_TRUE(crack.hit);
     EXPECT_NEAR(crack.middleY, 0.0f, 0.01f) << "the middle ray alone falls down the crack (the old rule)";
     EXPECT_NEAR(crack.y, 0.3f, 0.01f) << "the foot rests on top of the slabs";
-    const kke_destruct::ChiselRest flat = kke_destruct::chiselRest(world, { 2.0f, 0.0f, 2.0f }, foot, 0.8f, 1.8f);
+    const khy_destruct::ChiselRest flat = khy_destruct::chiselRest(world, { 2.0f, 0.0f, 2.0f }, foot, 0.8f, 1.8f);
     ASSERT_TRUE(flat.hit);
     EXPECT_NEAR(flat.y, 0.0f, 0.01f);
     EXPECT_NEAR(flat.middleY, flat.y, 1e-4f);
-    const kke_destruct::ChiselRest beside = kke_destruct::chiselRest(world, { 3.0f, 0.0f, 0.0f }, foot, 0.8f, 1.8f);
+    const khy_destruct::ChiselRest beside = khy_destruct::chiselRest(world, { 3.0f, 0.0f, 0.0f }, foot, 0.8f, 1.8f);
     EXPECT_NEAR(beside.y, 0.1f, 0.01f) << "a lump under the edge of the foot holds it up";
     // Leaving the lump out (the accept filter) finds the floor again; a foot of no size is the middle ray.
-    EXPECT_NEAR(kke_destruct::chiselRest(world, { 3.0f, 0.0f, 0.0f }, foot, 0.8f, 1.8f,
-                                         [lump](kke::RigidWorld::BodyId b, kke::RigidWorld::Motion) { return b != lump; }).y, 0.0f, 0.01f);
-    EXPECT_NEAR(kke_destruct::chiselRest(world, { 0.0f, 0.3f, 0.0f }, 0.0f, 0.8f, 1.8f).y, 0.0f, 0.01f);
-    EXPECT_FALSE(kke_destruct::chiselRest(world, { 0.0f, -5.0f, 0.0f }, foot, 0.1f, 0.5f).hit);
+    EXPECT_NEAR(khy_destruct::chiselRest(world, { 3.0f, 0.0f, 0.0f }, foot, 0.8f, 1.8f,
+                                         [lump](khy::RigidWorld::BodyId b, khy::RigidWorld::Motion) { return b != lump; }).y, 0.0f, 0.01f);
+    EXPECT_NEAR(khy_destruct::chiselRest(world, { 0.0f, 0.3f, 0.0f }, 0.0f, 0.8f, 1.8f).y, 0.0f, 0.01f);
+    EXPECT_FALSE(khy_destruct::chiselRest(world, { 0.0f, -5.0f, 0.0f }, foot, 0.1f, 0.5f).hit);
 }
 
 // Task 218-1 / 218-12 (Kees 2026-11-16: "I threw a lot of impact grenades at the
@@ -651,27 +651,27 @@ TEST(Demolition, TheChiselStandsOnTopOfTheFloorNotInACrack) {
 // meshes rebuilt every step. It must run to the end, and no breakable ever holds
 // more bodies than RigidBreakables::maxBodiesPerObject.
 TEST(Demolition, AHouseUnderManyGrenadesStaysUnderItsPieceCap) {
-    kke::RigidWorld::Settings settings;
+    khy::RigidWorld::Settings settings;
     settings.threads = 0;
-    kke::RigidWorld world(settings);
-    kke::ScriptBreakables breakables(world);
-    kke::PieceWear wear(breakables);
-    kke::RigidWorld::BodyDesc g;
-    g.shape = kke::RigidWorld::Shape::Box;
-    g.motion = kke::RigidWorld::Motion::Static;
+    khy::RigidWorld world(settings);
+    khy::ScriptBreakables breakables(world);
+    khy::PieceWear wear(breakables);
+    khy::RigidWorld::BodyDesc g;
+    g.shape = khy::RigidWorld::Shape::Box;
+    g.motion = khy::RigidWorld::Motion::Static;
     g.halfExtents = glm::vec3(60.0f, 0.5f, 60.0f);
     g.position = glm::vec3(0.0f, -0.5f, 0.0f);
     world.add(g);
     // The house of DestructionDemoModule::addHouse: steel posts, brick walls, steel ring beam, concrete roof.
     const float w = 6.0f, d = 4.5f, h = 2.8f, t = 0.3f, beam = 0.2f, roof = 0.2f;
-    std::vector<kke::RigidFracture::Material> mats(3);
-    kke::structureMaterial("brick", mats[0]);
-    kke::structureMaterial("steel", mats[1]);
-    kke::structureMaterial("concrete", mats[2]);
-    std::vector<kke::StructurePart> parts;
+    std::vector<khy::RigidFracture::Material> mats(3);
+    khy::structureMaterial("brick", mats[0]);
+    khy::structureMaterial("steel", mats[1]);
+    khy::structureMaterial("concrete", mats[2]);
+    std::vector<khy::StructurePart> parts;
     uint32_t seed = 31;
     auto part = [&](glm::vec3 c, glm::vec3 size, uint8_t mat, float chunk) {
-        kke::StructurePart p;
+        khy::StructurePart p;
         p.centre = c;
         p.size = size;
         p.material = mat;
@@ -687,10 +687,10 @@ TEST(Demolition, AHouseUnderManyGrenadesStaysUnderItsPieceCap) {
     for (float sz : { -1.0f, 1.0f }) part(glm::vec3(0.0f, h + beam * 0.5f, sz * (dz - t * 0.5f)), glm::vec3(w, beam, t), 1, 0.0f);
     for (float sx : { -1.0f, 1.0f }) part(glm::vec3(sx * (wx - t * 0.5f), h + beam * 0.5f, 0.0f), glm::vec3(t, beam, d - 2.0f * t), 1, 0.0f);
     part(glm::vec3(0.0f, h + beam + roof * 0.5f, 0.0f), glm::vec3(w, roof, d), 2, 1.2f);
-    kke::StructureOptions so;
+    khy::StructureOptions so;
     so.cell = 0.06f;
     so.maxPiecesPerPart = 400;
-    kke::RigidBreakables::Options o;
+    khy::RigidBreakables::Options o;
     o.fracture.enabled = true;
     o.fracture.blasts = true;
     o.fracture.smallest = 0.04f;
@@ -701,11 +701,11 @@ TEST(Demolition, AHouseUnderManyGrenadesStaysUnderItsPieceCap) {
     o.anchorBottom = 0.05f;
     o.maxStressBreaks = 12;
     o.stressIterations = 48;
-    kke::RigidFracture fr = kke::makeStructure(parts, mats, so);
+    khy::RigidFracture fr = khy::makeStructure(parts, mats, so);
     std::vector<glm::vec3> colours(fr.chunks.size(), glm::vec3(0.5f));
     const uint32_t house = breakables.makeStructure(std::move(fr), glm::vec3(0.0f, 0.0f, -2.5f), o, std::move(colours), "house");
     ASSERT_NE(house, 0u);
-    kke::RigidBreakables& rb = breakables.rigid();
+    khy::RigidBreakables& rb = breakables.rigid();
     ASSERT_EQ(rb.maxBodiesPerObject, 500u);
     uint32_t rng = 7;
     auto next = [&rng](float lo, float hi) {
@@ -717,7 +717,7 @@ TEST(Demolition, AHouseUnderManyGrenadesStaysUnderItsPieceCap) {
     auto step = [&] {
         world.step(1.0f / 60.0f);
         breakables.update(1.0f / 60.0f, world.takeContacts());
-        const std::vector<kke::Vertex>*a, *b, *c, *e;
+        const std::vector<khy::Vertex>*a, *b, *c, *e;
         breakables.meshLists(a, b, c, e);
         for (uint32_t id : breakables.ids()) mostBodies = std::max(mostBodies, rb.bodyCount(id));
     };
@@ -727,7 +727,7 @@ TEST(Demolition, AHouseUnderManyGrenadesStaysUnderItsPieceCap) {
         rb.blast(at, 700.0f, 1.8f, 5.0f);
         std::vector<std::pair<uint32_t, uint32_t>> close;
         for (uint32_t id : std::vector<uint32_t>(objects)) {
-            const kke::RigidFracture* f = rb.fracture(id);
+            const khy::RigidFracture* f = rb.fracture(id);
             for (uint32_t c = 0; f && c < f->chunks.size(); ++c)
                 if (rb.chunkPresent(id, c) && glm::length(glm::vec3(rb.chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f)) - at) < 0.7f) close.emplace_back(id, c);
         }
@@ -736,7 +736,7 @@ TEST(Demolition, AHouseUnderManyGrenadesStaysUnderItsPieceCap) {
             if (const uint32_t made = wear.crumble(id, c, 3.0f, glm::vec3(0.0f, 6.0f, 0.0f))) objects.push_back(made);
         for (int k = 0; k < 48; ++k) { // the fragments
             const uint32_t id = objects[static_cast<size_t>(next(0.0f, float(objects.size()) - 0.01f))];
-            const kke::RigidFracture* f = rb.fracture(id);
+            const khy::RigidFracture* f = rb.fracture(id);
             if (!f || f->chunks.empty()) continue;
             const uint32_t c = uint32_t(next(0.0f, float(f->chunks.size()) - 0.01f));
             if (!rb.chunkPresent(id, c)) continue;

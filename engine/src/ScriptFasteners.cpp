@@ -1,16 +1,16 @@
-// fastener.* (kke/ScriptFasteners.h).
-#include "kke/ScriptFasteners.h"
+// fastener.* (khy/ScriptFasteners.h).
+#include "khy/ScriptFasteners.h"
 
-#include "kke/Fasteners.h"
-#include "kke/ScriptVM.h"
+#include "khy/Fasteners.h"
+#include "khy/ScriptVM.h"
 
-#include "kke/LuaAux.h"
+#include "khy/LuaAux.h"
 #include <lua.h>
 
 #include <algorithm>
 #include <string>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -103,4 +103,4 @@ void bindFasteners(ScriptVM& vm, Fasteners& fasteners) {
     };
 }
 
-} // namespace kke
+} // namespace khy

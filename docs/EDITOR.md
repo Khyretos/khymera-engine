@@ -8,19 +8,19 @@ This page covers what works today.
 ## Opening it
 
 Press **F2** in any developer build, or start the game with
-`KKE_EDITOR=1`. Shipping builds leave the editor out, along with the
+`KHY_EDITOR=1`. Shipping builds leave the editor out, along with the
 other developer panels.
 
-From a build, the shortest way is `./kke editor` in `build/bin`: it starts
-`editor/kke_editor`, which is the showcase (`games/kke_demo`) under a
-second name; a program started as `kke_editor` opens the editor at start
+From a build, the shortest way is `./khy editor` in `build/bin`: it starts
+`editor/khy_editor`, which is the showcase (`games/khy_demo`) under a
+second name; a program started as `khy_editor` opens the editor at start
 (games/showcase/src/main.cpp). On Windows, double-click
-`editor\kke_editor.exe`.
+`editor\khy_editor.exe`.
 
 ### The start screen: the launcher
 
-The editor on its own (the menu entry, the desktop icon, `bin/editor/kke_editor`,
-`./kke editor` with no name) is a small program that runs no game: it opens on the **launcher**, as Godot's Project
+The editor on its own (the menu entry, the desktop icon, `bin/editor/khy_editor`,
+`./khy editor` with no name) is a small program that runs no game: it opens on the **launcher**, as Godot's Project
 Manager and VS Code's Welcome page do. No account, no graphics choices: the
 platform and the renderer are found by themselves.
 
@@ -60,15 +60,15 @@ platform and the renderer are found by themselves.
   **File > Export as Starter Kit** saves the open game as a kit of your own:
   give it a name and a sentence about what it starts with, then **Export kit**.
   It copies the game's files (all but `game.json`, `README.md`, hidden folders
-  such as `.kke/` and build outputs such as `logs/`) into your kits folder
-  (`~/.local/share/KreativeKompas/kits/<name>/` on Linux; `KKE_USER_KITS`
+  such as `.khy/` and build outputs such as `logs/`) into your kits folder
+  (`~/.local/share/KreativeKompas/kits/<name>/` on Linux; `KHY_USER_KITS`
   picks another), with the game's modules, packs, tags and mood. New project
   then shows it after the engine's kits, and Import Starter Kit offers it too.
   Exporting again under the same name replaces the old kit.
   A game can also give its own defaults for the player's settings in `game.json`
   `"settings"` (the shape of `settings.json`, e.g. `{"graphics": {"msaa": 2}}`).
   They replace the hardware target's defaults for that game; what the player
-  saved and `KKE_MSAA` still win. The crowd demo uses it (MSAA 2 and "Keep the
+  saved and `KHY_MSAA` still win. The crowd demo uses it (MSAA 2 and "Keep the
   frame rate").
 - **Open folder...** (top right): any game's folder on this computer (the
   folder with its `game.json`).
@@ -84,27 +84,27 @@ Inside a project, **File > Open Another Project...** opens the launcher in a new
 window and keeps this one open.
 
 A folder opens straight away, without the start screen, when it is named:
-`./kke editor <folder or name>`, or right-click a folder in the file manager
+`./khy editor <folder or name>`, or right-click a folder in the file manager
 > **Open with Khymera Engine** (the installer adds it, [INSTALL.md](INSTALL.md)).
 Each project runs in its own window, so two editors can be open at once.
 
 ### The Projects page
 
-`./kke editor` opens on the **Projects** page (task 227): every demo and
+`./khy editor` opens on the **Projects** page (task 227): every demo and
 game, with a search box. Pick one to see what it is, what it is made of
 (scripts, code, models, animations, textures, sounds) and its notes, which
 open in the Code tab. **Double-click** it, or **Open in editor**, to start
 that project with the editor around it; its Files view then shows its
-folder. `./kke editor climb_race` opens one straight away. The page is a
+folder. `./khy editor climb_race` opens one straight away. The page is a
 tab in every project too (File: Projects, **Ctrl+Shift+O**).
-`KKE_EDITOR_PAGE=projects` starts any program on it. A project opened this
+`KHY_EDITOR_PAGE=projects` starts any program on it. A project opened this
 way also has the live link on, so an AI agent can work in it beside you
 ([AGENT_TOOLS.md](AGENT_TOOLS.md)).
 
 **New game** (next to the search box) makes a new game from the starter
 template: type a name (lower-case letters, digits and _, like `my_racer`)
 and press **Make**. It copies `games/template` to `games/<name>`, names the
-window after it and adds it to the build, the same as `./kke new my_racer`.
+window after it and adds it to the build, the same as `./khy new my_racer`.
 The new game is picked in the list; press **Open** (it is built first). Step `project.new=<name>` does the same for pictures.
 
 Long lists (the Output log, a folder of thousands of files in the Files
@@ -127,19 +127,19 @@ as a player sees it; choose **Play** there (or press **Enter**).
 ### The icon
 
 Every engine window carries the Khymera icon: the window icon comes from
-`assets/branding/` (`kke::Window`, [BRANDING.md](BRANDING.md) to swap it),
+`assets/branding/` (`khy::Window`, [BRANDING.md](BRANDING.md) to swap it),
 and every program shares one
-desktop identifier, `com.kreativekompas.kke` (`kAppIdentifier` in
-engine/include/kke/Window.h; SDL gives it to Wayland as the app id and to
+desktop identifier, `com.kreativekompas.khy` (`kAppIdentifier` in
+engine/include/khy/Window.h; SDL gives it to Wayland as the app id and to
 X11 as the window class). Windows and macOS show the window's own icon in
 the taskbar and dock. Linux desktops (KDE, GNOME, Hyprland's bars) look the
 icon up by that identifier in a desktop entry, so run once:
 
 ```bash
-cd build/bin && ./kke install-icon   # no sudo; ./kke remove-icon takes it out
+cd build/bin && ./khy install-icon   # no sudo; ./khy remove-icon takes it out
 ```
 
-It writes `~/.local/share/applications/com.kreativekompas.kke.desktop`
+It writes `~/.local/share/applications/com.kreativekompas.khy.desktop`
 (which starts the editor from that build) and the 512 px icon, so the
 editor, the games and the demos all show the compass in the taskbar, and
 the editor is in the desktop's app menu.
@@ -173,7 +173,7 @@ says what it is and its shortcut.
   view also follows what you open: double-clicking a script opens Code, a
   graph command opens Graph, an Animation command opens Animation,
   double-clicking a model in the scene opens Assets on it.
-  `KKE_EDITOR_RUN=workspace.code` (also `.scene`, `.graph`, `.procedural`,
+  `KHY_EDITOR_RUN=workspace.code` (also `.scene`, `.graph`, `.procedural`,
   `.animation`, `.assets`, `.ui`) opens one for pictures.
 - **Side bar**: the small icons along its top pick what it lists, when
   the view has several:
@@ -265,12 +265,12 @@ Other ids include `view.files`, `view.systems`, `view.welcome`, `view.code`, `vi
 `problems.pauseOnError`, `output.clear`, `scene.snap`, `scene.grid` and
 `scene.freeCamera`.
 
-`KKE_EDITOR_RUN=view.settings,view.files` runs commands once, a few
+`KHY_EDITOR_RUN=view.settings,view.files` runs commands once, a few
 frames after the editor opens. An unknown id logs a warning. An entry with
-a frame number first waits for it: `KKE_EDITOR_RUN=ui.toggle,120:lod.flyAway`
+a frame number first waits for it: `KHY_EDITOR_RUN=ui.toggle,120:lod.flyAway`
 starts the fly-away at the editor's 120th frame (after a show script has
 framed its scene).
-`KKE_EDITOR_SELECT=Sun` picks the first tree row whose name contains the
+`KHY_EDITOR_SELECT=Sun` picks the first tree row whose name contains the
 text, else the first whose name has all its words in any order (`door
 shop`); `a|b|c` tries each choice in turn, so one picture job works with
 the cloud's placeholder art and the real packs. `@character` picks a
@@ -278,29 +278,29 @@ model with bones that no character controller carries (an NPC, a
 mannequin standing about) and `@player` the one a controller carries:
 model rows end in their instance id (`#145`), which changes with the
 packs installed, so pictures of a character use these. Finding nothing in 240
-frames logs a warning with some names that do exist. `KKE_EDITOR_TOOL=rotate` starts with that tool, `KKE_EDITOR_FREECAM=1`
-with the free camera, and `KKE_EDITOR_FRAME=1` frames the selection with
-it. `KKE_EDITOR_VIEW=top` (or `top:<frame>`, 30 by default) opens on the top view
-once the game has placed its level: pictures of a generated level's plan. `KKE_EDITOR_GRAPH` opens the Node Graph tab with a graph file, an
-example's block id (`bat`, `door`) or `new`. `KKE_EDITOR_ANIM` and
-`KKE_EDITOR_MACHINE` show a player or state machine by name,
-`KKE_EDITOR_CLIP=Player:Walk_Loop` the clip viewer with a character and
-clip (`KKE_EDITOR_CLIP_FRAME`, `KKE_EDITOR_CLIP_BONE`,
-`KKE_EDITOR_CLIP_TAB=bones|notes|fixes|check|warp` with it),
-`KKE_EDITOR_LOOK=golden_hour:fog` the Lighting panel with that mood and
+frames logs a warning with some names that do exist. `KHY_EDITOR_TOOL=rotate` starts with that tool, `KHY_EDITOR_FREECAM=1`
+with the free camera, and `KHY_EDITOR_FRAME=1` frames the selection with
+it. `KHY_EDITOR_VIEW=top` (or `top:<frame>`, 30 by default) opens on the top view
+once the game has placed its level: pictures of a generated level's plan. `KHY_EDITOR_GRAPH` opens the Node Graph tab with a graph file, an
+example's block id (`bat`, `door`) or `new`. `KHY_EDITOR_ANIM` and
+`KHY_EDITOR_MACHINE` show a player or state machine by name,
+`KHY_EDITOR_CLIP=Player:Walk_Loop` the clip viewer with a character and
+clip (`KHY_EDITOR_CLIP_FRAME`, `KHY_EDITOR_CLIP_BONE`,
+`KHY_EDITOR_CLIP_TAB=bones|notes|fixes|check|warp` with it),
+`KHY_EDITOR_LOOK=golden_hour:fog` the Lighting panel with that mood and
 tab (`sky`, `fog`, `colour`, `life`; or a view, `weather`, `lights`,
-`bounce`; `1` for the panel alone; its mood wins over `KKE_MOOD`, which
+`bounce`; `1` for the panel alone; its mood wins over `KHY_MOOD`, which
 only stands in for the game's own moods),
-`KKE_EDITOR_WEATHER=storm` (or `rain:20`, over 20 seconds; `1` for the
+`KHY_EDITOR_WEATHER=storm` (or `rain:20`, over 20 seconds; `1` for the
 view alone) its Weather view with that weather, started from the editor,
-and `KKE_EDITOR_TALL=1` makes the bottom panel taller. Screenshots and tests use these.
+and `KHY_EDITOR_TALL=1` makes the bottom panel taller. Screenshots and tests use these.
 
 ### The Effects panel (task 158-37)
 
 Bottom panel in the scene views, palette "Effects": a particle effect edited as data. Pick an effect (the built-in ones, the game's
 own, ones you made), or **New** / **Copy** under the name beside it. Layers are on the left (add a stream of a kind, duplicate,
 up, down, remove); the picked layer's settings are on the right in groups (What, Emit, Motion, Look, Over life, Forces, Trails,
-Advanced), built from `kke/EffectFields.h`: numbers, ranges, colours (a colour picker), colour lists, curves (keys you add and
+Advanced), built from `khy/EffectFields.h`: numbers, ranges, colours (a colour picker), colour lists, curves (keys you add and
 remove), the effect a particle spawns when it dies, and word choices. Every edit goes through the engine's own loader
 (`ParticleLibrary::setEffect`): a wrong value is refused with the loader's reason and nothing changes; a good one changes the
 effect everywhere it plays at once. **Play** shows it once, **Keep going** runs its streams while you tune, Undo/Redo go back,
@@ -309,9 +309,9 @@ effect everywhere it plays at once. **Play** shows it once, **Keep going** runs 
 Curves (size and opacity over life) are drawn: the keys are spread evenly from birth (left) to death (right); drag a key up or down
 (one drag is one Undo step), click the line to add a key, right-click a key to remove it (1 to 16 keys). The colour over life shows
 as a strip above its colour swatches.
-Picture script: `KKE_EDITOR_EFFECTS=explosion KKE_EDITOR_EFFECTS_STEP='set:spread=120,add:glow,set:life=[0.5,1.2],play,save'`
-(with `KKE_EDITOR_TALL=1` for a roomier panel; separate steps with `;` when a value has commas, `KKE_EDITOR_EFFECTS_OPEN='Over life'`
-opens only that group; `KKE_WINDOW=1920x1080` for a bigger picture).
+Picture script: `KHY_EDITOR_EFFECTS=explosion KHY_EDITOR_EFFECTS_STEP='set:spread=120,add:glow,set:life=[0.5,1.2],play,save'`
+(with `KHY_EDITOR_TALL=1` for a roomier panel; separate steps with `;` when a value has commas, `KHY_EDITOR_EFFECTS_OPEN='Over life'`
+opens only that group; `KHY_WINDOW=1920x1080` for a bigger picture).
 Not done: removing an effect from the running game (the effect goes at the next run), moving a curve key sideways (keys are evenly
 spaced by design), a live particle count.
 
@@ -322,7 +322,7 @@ See [SOUND_GRAPH.md](SOUND_GRAPH.md).
 ### Problems and Output
 
 The log keeps the last 4000 messages and the last 500 problems
-(`kke/Log.h`: `entriesSince`, `problems`, `problemCounts`). It counts a
+(`khy/Log.h`: `entriesSince`, `problems`, `problemCounts`). It counts a
 problem as any warning or error.
 
 - **Problems** lists each problem once, with a count. The same level,
@@ -334,7 +334,7 @@ problem as any warning or error.
   - The **Source** column says who found the problem: `log` (a module
     logged it), `lua-check` (the Lua checker), `json`, `yaml`, `markup`,
     `rcss` (the Code tab's own checks), or the language server's name
-    (`clang`, `Lua`). They all use the same `kke::Diagnostic` shape, with
+    (`clang`, `Lua`). They all use the same `khy::Diagnostic` shape, with
     codes such as L113 or J001. A Code row opens its file on that line.
   - **Check all scripts** (the checklist button, or the palette's
     "Check All Scripts") runs the Lua checker on every `.lua` in the
@@ -383,13 +383,13 @@ and are kept in `prefs.json`.
 - **Icons**: Monochrome (every icon white, the default) or Colourful
   (icons tinted by kind and status). It sits beside the colour themes:
   any theme with either icon set. `iconTheme` in `prefs.json` (`mono` or
-  `colour`), `KKE_EDITOR_ICONS=colour|mono` for one run. A picture run
-  (`KKE_SHOTS` set) is always Monochrome with the theme's own white, so
+  `colour`), `KHY_EDITOR_ICONS=colour|mono` for one run. A picture run
+  (`KHY_SHOTS` set) is always Monochrome with the theme's own white, so
   every proof picture looks the same.
 - **Your own icon colours**: `iconColours` in `prefs.json`. `mono` is
   Monochrome's one colour; a theme colour's name recolours, in
   Colourful, every icon drawn in it (`Orange` is the brand's icon
-  colour; the names are `ui::Colour` in `kke/EditorUi.h`: Orange, Cyan,
+  colour; the names are `ui::Colour` in `khy/EditorUi.h`: Orange, Cyan,
   Magenta, Lime, Teal, Periwinkle, Good, Bad, Warn, Info...). Values are
   `#RRGGBB` or `#RRGGBBAA`; a wrong entry is skipped and named in the log.
 
@@ -399,11 +399,11 @@ and are kept in `prefs.json`.
   ```
 - **Density**: Normal (room to breathe) or Compact (smaller paddings,
   spacing, indent and gaps between the panels). `density` in
-  `prefs.json`, `KKE_EDITOR_DENSITY=normal|compact` for one run.
+  `prefs.json`, `KHY_EDITOR_DENSITY=normal|compact` for one run.
 - **Text size**: 80% to 200%, every text, button and gap together.
   Ctrl+= bigger, Ctrl+- smaller, Ctrl+0 back to 100% (also View > Zoom
   In / Zoom Out / Reset Zoom in the command palette). `textZoom` in
-  `prefs.json`, `KKE_EDITOR_ZOOM=1.5` for one run.
+  `prefs.json`, `KHY_EDITOR_ZOOM=1.5` for one run.
 
 The side bar, the middle, the inspector and the bottom panel are islands:
 a gap of the darkest background lies between them (VS Code's modern UI).
@@ -454,7 +454,7 @@ Settings saved before Khymera became the default say `kk` because it was
 the default then; such a file opens in Khymera once. A theme picked since
 is kept as picked.
 
-`KKE_EDITOR_THEME=<id>` picks a theme for one run without changing the
+`KHY_EDITOR_THEME=<id>` picks a theme for one run without changing the
 setting (for pictures of each).
 
 A theme is one row of `kLooks` in `engine/src/EditorUi.cpp`: the colour
@@ -506,13 +506,13 @@ preview beside it ("Show preview" at the end of the tabs).
   for tabs in the indent, RML/XML/HTML for tags that don't close, RCSS
   for braces, C++ for brackets, strings and comments that don't close
   (and a game file that includes SDL, Jolt, ImGui and the like instead of
-  the `kke/` API), SQL (`.sql`) by SQLite's own parser. Nothing has to be
+  the `khy/` API), SQL (`.sql`) by SQLite's own parser. Nothing has to be
   installed for any of these. Each problem is underlined (red error, amber warning, a
   faint line for a hint), marked with a dot in the gutter and listed in
   Problems at the bottom (click a row to go there). The status bar counts
   the open file's errors and warnings.
 - **Hover** a word for its docs: an engine Lua function shows its
-  signature and tip from `engine/api/kke_lua_api.json`; an engine C++
+  signature and tip from `engine/api/khy_lua_api.json`; an engine C++
   name shows its declaration, comment and `#include` from the public
   headers. Hovering a problem shows its message and tip.
 - **Completion.** While you type a name, a list under the cursor offers
@@ -544,7 +544,7 @@ preview beside it ("Show preview" at the end of the tabs).
   you can click it as usual. Agents use the same through the live link:
   `goto`, `highlight`, `pulse`, `suggest` (docs/AGENT_TOOLS.md "AI tools").
 - **Language servers.** If `clangd` or `lua-language-server` is on PATH
-  (or named by `KKE_CLANGD` / `KKE_LUA_LS`), it starts the first time a
+  (or named by `KHY_CLANGD` / `KHY_LUA_LS`), it starts the first time a
   file of its language opens. Its errors join the underlines and
   Problems, its completion comes first in the list, and clangd answers
   hovers on the game's own code. clangd finds `compile_commands.json` in
@@ -552,9 +552,9 @@ preview beside it ("Show preview" at the end of the tabs).
   the engine's API as its library (`engine/api/lua/*.lua`, made by
   `tools/api_index/lua_index.py`), so `physics`, `hook`, `Vec` and the
   rest are known, with their docs, instead of "undefined global".
-  `KKE_LSP=0` turns them off. The status bar says which ones run.
+  `KHY_LSP=0` turns them off. The status bar says which ones run.
 - **Waiting for a language server (pictures).** The step `code.waitServer`
-  holds the timed `KKE_EDITOR_RUN` steps after it until the open file's
+  holds the timed `KHY_EDITOR_RUN` steps after it until the open file's
   server has loaded (lua-language-server's "Workspace loading" is over and
   its first problems are in; clangd's background index is not waited for),
   at most two minutes; `shot=<file>` then takes a picture and `app.quit`
@@ -575,7 +575,7 @@ preview beside it ("Show preview" at the end of the tabs).
   Enter; it runs in the game now and what it prints shows above it. The
   step `console=<lua>` does the same (`\c` for a comma).
 
-For tests and pictures, `KKE_EDITOR_RUN` takes Code steps with an
+For tests and pictures, `KHY_EDITOR_RUN` takes Code steps with an
 argument (`,` separates steps, `frame:` delays one as usual):
 `code.open=<file>`, `code.goto=<line>:<col>`, `code.type=<text>` (`\n`
 newline, `\t` tab, `\c` comma), `code.hover=<line>:<col>`
@@ -583,9 +583,9 @@ newline, `\t` tab, `\c` comma), `code.hover=<line>:<col>`
 lightbulb on the cursor's line, else the first in the file) and `code.save`.
 
 ```sh
-KKE_EDITOR=1 KKE_EDITOR_CODE=games/climb_race/scripts/level.lua \
-KKE_EDITOR_RUN="code.goto=3:1,code.type=physics.bo,60:view.problems" \
-KKE_SHOTS=120:code-complete.png ./kke game climb_race
+KHY_EDITOR=1 KHY_EDITOR_CODE=games/climb_race/scripts/level.lua \
+KHY_EDITOR_RUN="code.goto=3:1,code.type=physics.bo,60:view.problems" \
+KHY_SHOTS=120:code-complete.png ./khy game climb_race
 ```
 
 Known limits:
@@ -640,7 +640,7 @@ tools wait. Panels floating over the view keep their own clicks.
 | Local or world axes | **T**, or the globe button. Scale is always local. |
 | Snap | The magnet button; the arrow next to it sets the steps (0.5 m, 15 degrees, 0.1 by default). Holding **Ctrl** while dragging does the opposite of the button. |
 | Grid | The grid button: lines on the ground (y = 0) every metre, every 10 m from 50 m up, every 100 m from 500 m. The x axis is red, z blue. |
-| Work light | The light-bulb button (palette: Toggle Work Light): a lamp at the camera that goes where it goes, to see the pieces of a dark level (a dungeon by torchlight) while editing. Only while the editor is open; the game's lights stay as they are. `KKE_EDITOR_WORKLIGHT=1` starts with it on. |
+| Work light | The light-bulb button (palette: Toggle Work Light): a lamp at the camera that goes where it goes, to see the pieces of a dark level (a dungeon by torchlight) while editing. Only while the editor is open; the game's lights stay as they are. `KHY_EDITOR_WORKLIGHT=1` starts with it on. |
 | Fly | Hold the **right mouse button** over the view: the mouse looks, **W A S D** move, **Q** down, **E** up, **Shift** four times faster, the wheel changes the speed (shown bottom left). This turns on the free camera. |
 | Free camera | The camera button: the view draws from the editor's own camera. The game's camera stays where the game put it (the Camera row in the tree edits the game's). The wheel moves in and out towards what the middle of the view looks at (a surface, else the ground), each step a share of the real distance, so zooming back in from far away is as quick as going out. The far plane grows with the distance (up to 40 km). The middle button drags the view. |
 | Frame | **F**, or the target button: the free camera flies to the selection so it fills the view. F works wherever the mouse is, unless a text box has the keyboard; with nothing picked the status bar says so. |
@@ -679,7 +679,7 @@ level from above and the sides.
 | Icons | Every kind shows the same icon in the Scene tree, the Inspector and search; a model made with + Add shows what it is (a camera, a light, a cube...). Right-click a model > **Icon**, or right-click (or click) the icon at the top of the Inspector, for an icon and colour of its own: the same picker as a group's. A picked colour shows also with monochrome icons. Kept by Save (`"icons"` in `editor_placed.json`). The ID and its copy button sit at the far right of the Inspector's top line. |
 | Hide, lock | The **eye** on a model's row hides it, the **padlock** keeps it from being clicked in the view or moved. Both one undo step, kept by Save. |
 | Duplicate | **Ctrl+D** (Edit > Duplicate, or right-click in the tree): a copy one width to the side, in the same group. The copy is picked; Ctrl+Z removes it and picks the original again. |
-| Copy, cut, paste | **Ctrl+C**, **Ctrl+X**, **Ctrl+V** (Edit menu, or right-click in the tree or the scene view). Copy puts the picked model on the system clipboard as text (`"kke_models": 1`: its asset, place, turn, size, tint, group and name), so it pastes into another scene, another project or a running editor. Paste makes new copies with new IDs; in the same game it lands one width to the side and keeps its group. Cut is copy then delete. Each is one undo step, and undo picks what was picked before. |
+| Copy, cut, paste | **Ctrl+C**, **Ctrl+X**, **Ctrl+V** (Edit menu, or right-click in the tree or the scene view). Copy puts the picked model on the system clipboard as text (`"khy_models": 1`: its asset, place, turn, size, tint, group and name), so it pastes into another scene, another project or a running editor. Paste makes new copies with new IDs; in the same game it lands one width to the side and keeps its group. Cut is copy then delete. Each is one undo step, and undo picks what was picked before. |
 | Delete | **Del**: a model the editor placed goes; a model a script makes can't be deleted here, so it is hidden and the status bar says which script makes it (Save keeps it hidden; take it out of that script to remove it for good); a C++ model is hidden for now. Ctrl+Z brings it back and picks it. |
 | Land on the surface | **End** (Edit > Drop to Surface): the picked model drops onto what is under it. The toolbar's down-arrow button **Land on surfaces** (on by default) decides whether placed models land on what is under the mouse or on the ground plane. |
 | Plans | The toolbar's layout button **Blueprint layout** (Ctrl+Shift+4): the scene view takes the top left quarter, beside three flat plans: **Top** (x and z), **Front** (x and y) and **Side** (z and y). Each shows the grid, the axes, every model's box, the lights, the camera and the pick (orange, with guide lines to the edges and its name). Front and Side are slices: only what lies within 12 m of the pick (or the camera's target) along the view, so a town does not pile into one smear; **Shift+wheel** makes the slice deeper or thinner. Wheel zooms, right or middle drag pans, click picks the smallest box under the mouse, dragging the picked one moves it in that plan's two axes (snapped, one undo step), F frames the pick. |
@@ -691,7 +691,7 @@ same with `editor.add(asset, pos[, yaw])`, `editor.duplicate(inst)`,
 `editor.delete(inst)` and `editor.drop(inst)`.
 
 Save always writes into the **open project's folder**: its `scripts/editor_placed.json`,
-its `prefabs/`, its `.kke/` (ids and history). A compiled game such as the Showcase runs its
+its `prefabs/`, its `.khy/` (ids and history). A compiled game such as the Showcase runs its
 scripts from the build's `runtime/scripts` copy, but what the editor saves for it goes to
 `games/showcase/`, and the next run reads it from there (`ScriptModule::projectFolder()`,
 `editsDir()`). Project Health's **Fix ids** is one undo step: Ctrl+Z puts every id file
@@ -718,7 +718,7 @@ Every added thing is a **prefab of its own** in the project, so you can see and 
 - `prefabs/cube.prefab.json` (then `cube2`, `cube3` ...): its `id` (also in its `.meta`), `role`, `model`,
   `shape` (kind and size, and `madeBy`: the C++ that makes the mesh), `collider`, `layers` and the other
   components, in plain JSON.
-- `assets/shapes/cube.obj`: the mesh, written by the engine (`engine/src/ShapeMesh.cpp`, `kke::shapes::make`) from
+- `assets/shapes/cube.obj`: the mesh, written by the engine (`engine/src/ShapeMesh.cpp`, `khy::shapes::make`) from
   that size. Change **Size** in the Inspector and it is made again.
 
 In the Inspector, **Open source** opens the prefab's file in the Code view, and **Shape code (C++)** opens the
@@ -762,7 +762,7 @@ it is greyed (Frame in View on the camera you look through, a sun or a mood: the
 
 **Deleting a file** (G100): right-click it in the Project panel (the Files list beside the Code view too) and pick
 **Delete...**, or pick it and press **Del**. It asks first, then moves the file to the game's bin,
-`.kke/trash/<time>/<its path>`, so nothing is lost: **Ctrl+Z** puts it back (Ctrl+Y deletes it again). The list shows
+`.khy/trash/<time>/<its path>`, so nothing is lost: **Ctrl+Z** puts it back (Ctrl+Y deletes it again). The list shows
 the change at once, as it shows a file the editor made (+ Add component > Script) or another program made.
 
 ## Components (+ Add component)
@@ -790,7 +790,7 @@ model makes it a prefab first.
 - **Layers** (the game's own page): the names, and **Which layers touch**, a tick box per pair of layers. Unticked pairs
   pass through each other (Debris and Player, say) and are kept in `game.json` as `"layerPairsOff"`. A collider or script
   body that names no **Collides with** of its own follows this table (`physics.setLayer(body, layers)` too). Layers are not
-  only for physics: every copy in the scene carries its prefab's layers (`ModelModule::layers`, kke/Layers.h), so another
+  only for physics: every copy in the scene carries its prefab's layers (`ModelModule::layers`, khy/Layers.h), so another
   system tests one bit: the camera's see-through cuts only the layers in `Lighting::CameraCutout::layers` (all by
   default; put walls on a "Walls" layer and set it to that layer so floors and props stay drawn). Which layers it cuts is
   the game's own choice (G140): its script passes them (Chaos Buddies: `player.seeThrough(on, 0.8, WALLS)` in
@@ -913,7 +913,7 @@ apart from the level; the inspector edits the file for every copy.
 
 The dungeon demo's `prefabs/wall_torch.prefab.json` is the example: a
 torch with its glow, flame, crackle, the `fire` origin and the `grip`
-socket. `KKE_OPTION_PREFAB=1` (scripts/prefab_show.lua) puts a copy in front of
+socket. `KHY_OPTION_PREFAB=1` (scripts/prefab_show.lua) puts a copy in front of
 the camera and picks its glow light, for a quick look or a picture.
 
 ## Interactions (task 158-6)
@@ -957,7 +957,7 @@ is taken in hand (Kreative Destruction's sledgehammer: grab points `top` and
 `bottom`, the `top` one's room counts for both hands).
 
 The dungeon demo's `interactions.json` gives the torches a power grip and
-the chest a use zone; `KKE_OPTION_INTERACT=1` (scripts/interact_show.lua)
+the chest a use zone; `KHY_OPTION_INTERACT=1` (scripts/interact_show.lua)
 puts a torch in front of the camera with its grip picked, for a look or a
 picture. Not in yet: the reach and grab animation using the hand shape
 for the finger pose (the IK takes the grip height and radius today), and
@@ -976,7 +976,7 @@ arrows: +X red, +Y green, +Z blue (the minus sides fainter). The
 - **Forward**: which of +X, -X, +Y, -Y, +Z, -Z it points along (a
   sword's blade tip, a gun's muzzle); **Up**: its top. The arrows say
   FORWARD and UP. Click the chosen one again to clear it (code then
-  guesses, as `kke::fitGun` does). Kept as `"forward"` and `"up"` in
+  guesses, as `khy::fitGun` does). Kept as `"forward"` and `"up"` in
   the entry (`interact::Entry::forward`, `up`);
 - **Where a hand holds it**: its grips. Pick one and the gizmo moves and
   turns it, with the ghost hand showing the hold; **Flip** turns the
@@ -996,8 +996,8 @@ packs (`tools/editor/asset_proof/scripts/weapons.lua`).
 
 The Assets view's side bar says what it holds at its top (the game's prefabs, surfaces and models, from its own assets
 folder and its packs; E3 of Kees's b68 review) and shows the models either way, by **Show as: List | Pictures**, the one
-in use lit: **Pictures** (each model rendered once and kept in the cache folder, `kke/Thumbnails.h`) or **List** (names). The pictures come when the editor opens at start
-(`KKE_EDITOR=1`, `./kke editor`, `./kke open`), which adds the
+in use lit: **Pictures** (each model rendered once and kept in the cache folder, `khy/Thumbnails.h`) or **List** (names). The pictures come when the editor opens at start
+(`KHY_EDITOR=1`, `./khy editor`, `./khy open`), which adds the
 thumbnail module; a game run alone pays nothing for them. Click to pick,
 double-click to place, drag one into the scene.
 
@@ -1024,7 +1024,7 @@ dialog imports nothing and opens no window.
 | Picture made into a .png | webp gif psd pnm ppm pgm pic | `assets/textures/`, the original and `<name>.png` | draws the .png |
 | Picture not read yet | tif tiff exr avif heic jxl svg | `assets/textures/` | kept |
 | Sound | wav ogg opus mp3 flac (also aiff mod xm it) | `assets/sounds/` | plays wav, ogg (Vorbis or Opus), opus, mp3, flac |
-| Video, AV1 WebM | webm with AV1 inside | `assets/videos/` | plays it (the video player: double-click it; kke/Video.h) |
+| Video, AV1 WebM | webm with AV1 inside | `assets/videos/` | plays it (the video player: double-click it; khy/Video.h) |
 | Video, any other | mp4 mov mkv avi ogv m4v wmv mpg, VP9 webm | `assets/videos/` | kept as it is: nothing is re-encoded on its own (Kees 2026-11-26). Select it: the Inspector shows its details and **Encode to AV1** (below). |
 
 **Videos in the Inspector.** Selecting a video shows what it is: codec, size, frames a second, length, bit rate, pixel
@@ -1034,7 +1034,7 @@ ones without AV1 hardware too. For any other video it says why not (H.264, H.265
 engine has no decoder for them) and offers **Encode to AV1**, which only runs when pressed: FFmpeg makes an AV1 WebM
 copy with Opus sound beside the original (`<name>.webm`, or `<name>-av1.webm` when that name is taken), on a thread of its
 own, with a progress bar in the Inspector and the percent in the status bar. The original stays as it is. FFmpeg (an
-LGPL build, run as a separate program, never in a game) is found as `KKE_FFMPEG`, in the editor's `tools/ffmpeg/`
+LGPL build, run as a separate program, never in a game) is found as `KHY_FFMPEG`, in the editor's `tools/ffmpeg/`
 folder, or on PATH; without it the button is greyed and says so.
 | Text and code | md txt rst | `docs/` | opens in the code editor |
 | | lua | `scripts/` | runs it, as every script |
@@ -1049,9 +1049,9 @@ folder, or on PATH; without it the button is greyed and says so.
 | Anything else | exe, ... | `assets/other/` | kept: "unsupported (generic file)" |
 
 A model the engine reads shows in the asset browser at once, picked. The game's
-folder is the project's (`KKE_PROJECT_DIR`, set by the Projects page and
-`./kke open`), else its scripts' folder. The rules are
-`kke::assetimport` (kke/AssetImport.h, tests/test_asset_import.cpp).
+folder is the project's (`KHY_PROJECT_DIR`, set by the Projects page and
+`./khy open`), else its scripts' folder. The rules are
+`khy::assetimport` (khy/AssetImport.h, tests/test_asset_import.cpp).
 
 Steps for pictures and tests: `import=<path>` imports at once (replacing),
 `import.ask=<path>` puts a file in the Import window.
@@ -1097,10 +1097,10 @@ phone and tap it. The window shows each step as
 check, packing) and ends with **Ready: <archive>**; **Show it** opens the
 folder. It keeps running with the window closed. What goes in, and why
 paid art is refused: docs/RELEASES.md "One game". Step for pictures:
-`export.go`, and `KKE_EDITOR_EXPORT_SHOT=file.png` takes the picture of
+`export.go`, and `KHY_EDITOR_EXPORT_SHOT=file.png` takes the picture of
 the window once the export has finished, then quits
 (`tools/editor/export_shots.sh`; `FOR=windows` or `FOR=android` in front
-of it presets **For** through `KKE_EDITOR_EXPORT_FOR`). The game picked first is the one the
+of it presets **For** through `KHY_EDITOR_EXPORT_FOR`). The game picked first is the one the
 editor runs.
 
 ## Search everything (158-40i)
@@ -1136,8 +1136,8 @@ settings, files and symbols;
 <https://www.jetbrains.com/help/idea/searching-everywhere.html>) and VS
 Code's settings search, which takes you to the setting
 (<https://code.visualstudio.com/docs/getstarted/settings>). For pictures and
-tests: `KKE_EDITOR_SEARCH=<words>` types into the box when it opens,
-`KKE_EDITOR_SEARCH_PICK=<frames>` presses Enter that many frames later.
+tests: `KHY_EDITOR_SEARCH=<words>` types into the box when it opens,
+`KHY_EDITOR_SEARCH_PICK=<frames>` presses Enter that many frames later.
 
 ## Help: the manual in the editor
 
@@ -1151,7 +1151,7 @@ whole manual in your web browser from the program's own folder:
 chapters (Getting started, Your first game, How-to guides, ... Reference),
 with a side bar, a search box, how-tos with marked screenshots and the Lua
 and C++ reference. It needs no internet and no server: the build makes it
-(`kke_manual`, `tools/docs_site/book.py`, standard library Python) and the
+(`khy_manual`, `tools/docs_site/book.py`, standard library Python) and the
 play folder carries it. A program without it (a
 build without Python) opens `docs/manual/index.md` in the Code view's
 Markdown preview instead, and failing that the docs site. **Help > Docs on
@@ -1174,7 +1174,7 @@ keeps it.
 
 No hint shows for a model whose file is in neither a pack nor the game's
 folder: nothing could be kept for it. Which hints apply is
-`kke::editor::modelHints` (kke/EditorHints.h), so a new hint is one `if`
+`khy::editor::modelHints` (khy/EditorHints.h), so a new hint is one `if`
 there and one case in `EditorModule::runHint`. Step for pictures and
 tests: `hint=collider` (or `grip`, `forward`) runs a hint's button on the
 picked model.
@@ -1209,12 +1209,12 @@ every material, every value, a preview ball, and nothing written until Save.
 - **Save** (or **Ctrl+S** while the panel has the keys) writes a model's changes to `model_materials.json` and the
   library's to `materials.json`, both in the game's folder; the engine reads both when the game starts. The model
   file itself is never changed: the change is laid over it by material name when it loads, as Godot's external
-  materials and Unity's material remap keep the source file (`kke/ModelMaterialOverrides.h`). **Undo** and **Redo**
+  materials and Unity's material remap keep the source file (`khy/ModelMaterialOverrides.h`). **Undo** and **Redo**
   (Ctrl+Z, Ctrl+Y) are the editor's, one step per drag.
 
 **The Shaders tab** lists every shader: the engine's own (`engine/shaders`, when this install has the source) and
 the game's `shaders/` folder. Pick one to see its stage, GLSL version, includes, and every parameter read from its
-source (`kke/ShaderInfo.h`): push constants and uniform blocks with their fields, storage buffers, samplers and images
+source (`khy/ShaderInfo.h`): push constants and uniform blocks with their fields, storage buffers, samplers and images
 by set and binding, inputs and outputs by location, specialisation constants, each with its comment. The source shows
 below, read only. **Open in Code** opens it in the Code view (an engine shader read only); shaders are compiled with
 the build (Vulkan), so a change shows after a rebuild, never live.
@@ -1246,9 +1246,9 @@ texture set per image, so many copies with the same texture still draw
 together. Not in yet: a different texture per material of one model, and
 picture thumbnails of the textures (the list shows file names).
 
-The dungeon demo's `KKE_OPTION_SURFACE=1` (scripts/surface_show.lua) puts a
+The dungeon demo's `KHY_OPTION_SURFACE=1` (scripts/surface_show.lua) puts a
 wall piece in front of the camera with Show faces on;
-`KKE_OPTION_SURFACE_TEXTURE=<file>` also paints it.
+`KHY_OPTION_SURFACE_TEXTURE=<file>` also paints it.
 
 ## Generated by (task 158-8)
 
@@ -1264,7 +1264,7 @@ inspector has a **Generated by** section.
 | Piece, World | Which placement of the layout it is, how many pieces of the same world stand in the scene now, and the layout's fingerprint. |
 | Show its room / cell | Looks down on its room (or its cell and the cells around it) from above at an angle, so the outlines read (palette: Show Its Room). |
 | Whole world | Looks down on the whole level it belongs to (palette: Show Its Whole World). |
-| Copy command | Copies the `./kke gen ...` command that makes the same world: run it in the play folder for the map, or change one parameter and compare. |
+| Copy command | Copies the `./khy gen ...` command that makes the same world: run it in the play folder for the map, or change one parameter and compare. |
 
 Scripts put a layout down with `gen.place(layout [, {origin, group,
 fallback}])`: each kit piece becomes one of the script's models (moved and
@@ -1275,7 +1275,7 @@ fingerprints did not change. A game's C++ generator can tell its own pieces'
 story with `ScriptModule::markGenerated`. The dungeon and WFC generators tell
 theirs; the crowd demo's city is next (it was being edited in task 156j).
 
-The dungeon demo's `KKE_OPTION_GENERATED=1` (scripts/generated_show.lua)
+The dungeon demo's `KHY_OPTION_GENERATED=1` (scripts/generated_show.lua)
 makes a WFC level beside the camera, picks one of its walls and shows the
 whole level from above with the work light on.
 
@@ -1283,7 +1283,7 @@ whole level from above with the work light on.
 
 A generated world is one document that both the 2D plans and the 3D view
 edit. The dungeon and WFC generators write a **blueprint** next to their kit
-pieces (`gen::Layout::blueprint`, `kke/Blueprint.h`): each wall is an edge
+pieces (`gen::Layout::blueprint`, `khy/Blueprint.h`): each wall is an edge
 (a side of a grid cell: key `e:<storey>:<x>,<y>:<side>`, x and y from 0,
 side `n`, `s`, `w` or `e`), each torch, chest or key an item
 (`i:torch@3,4`), and the rooms are its nodes' cells. Every placement that
@@ -1305,7 +1305,7 @@ runs the placing script again) keeps a removed wall removed and a door a
 door. Pieces taken out still count in a script's model keys, so moves made
 in the editor to the pieces after them stay with the right piece.
 
-The dungeon demo shows it: `KKE_OPTION_GENERATED=1 KKE_OPTION_BLUEPRINT=1`
+The dungeon demo shows it: `KHY_OPTION_GENERATED=1 KHY_OPTION_BLUEPRINT=1`
 (see its README). The crowd demo's city (`FloorPlan`) does not write a
 blueprint yet; the World Blueprint view (task 174) reads this same document.
 
@@ -1317,13 +1317,13 @@ the editor: the crowd town's houses and flats. Each building's plan is drawn fro
 line is a wall, orange a doorway, teal an opening, red dashed a wall taken out by hand. Move the mouse over a wall
 and it lights green; **click** takes it out (click again to bring it back), **Shift+click** makes it a doorway.
 Every change is saved for that building at once (`city-<seed>-b<unit>.json` in the crowd demo's folder of your user data, or the folder
-`KKE_TOWN_EDITS` names; never in the source tree, BUG 218-32; edits that ship with the demo in `data/blueprints` are read, and the
+`KHY_TOWN_EDITS` names; never in the source tree, BUG 218-32; edits that ship with the demo in `data/blueprints` are read, and the
 ones in your folder win) and is one undo step. **Rebuild town** makes the town again with the edits laid over the
 plans. Wheel zooms, middle or right drag pans, **Fit** frames every building, the **Storey** slider picks the floor.
 
-A module offers its buildings by also being a `kke::BlueprintHost` (`kke/BlueprintHost.h`): the buildings with their
+A module offers its buildings by also being a `khy::BlueprintHost` (`khy/BlueprintHost.h`): the buildings with their
 plan document, origin and yaw, where edits are kept, and how the world is made again. The engine knows no demo; the
-editor finds the host among the application's modules. Test steps: `KKE_EDITOR_CITYPLANS_STEPS=fit,removefirst,rebuild`
+editor finds the host among the application's modules. Test steps: `KHY_EDITOR_CITYPLANS_STEPS=fit,removefirst,rebuild`
 (also `storey:N`, `remove:<id>:<key>`, `door:<id>:<key>`, `restore:<id>:<key>`), one every 10 frames.
 
 ## World Blueprint (task 174)
@@ -1349,7 +1349,7 @@ stands in the scene loses the wall too, and the graph marks the room.
 
 The bar: the generator (dungeon or WFC) and its seed (**New seed** takes
 the next), the **Stage** slider (runs the generator only up to that stage,
-as `./kke gen ... --stopAfter`; **Play stages** steps through them),
+as `./khy gen ... --stopAfter`; **Play stages** steps through them),
 **Rebuild** (runs it again; a world standing in the scene is made again
 too), **Playtest** (puts the world in the scene unless it is there, moves
 the player to its spawn with `player.teleport`, runs `hook.Run("Playtest",
@@ -1359,16 +1359,16 @@ worker thread, so the editor keeps its frame rate while a world is made.
 
 It opens on the world the scene's picked piece belongs to, else the last
 dungeon or WFC run a script made. The graph pane takes its rooms from the
-generator; `kke::worldview::setGraphSource` lets the dependency graphs of
-task 211 (`kke::dep`) supply their own. Palette commands for scripts and
+generator; `khy::worldview::setGraphSource` lets the dependency graphs of
+task 211 (`khy::dep`) supply their own. Palette commands for scripts and
 proof runs: World Blueprint: Play the Stages, Pick the Wall, Take Out the
 Picked Wall, Playtest.
 ## Dependencies (task 214)
 
 View > **Dependencies** (palette: "Dependencies") shows a game's dependency graph
-(`kke/DepGraph.h`, [DEPENDENCY_GRAPHS.md](DEPENDENCY_GRAPHS.md)): what the player must do,
+(`khy/DepGraph.h`, [DEPENDENCY_GRAPHS.md](DEPENDENCY_GRAPHS.md)): what the player must do,
 get and reach before the end. Nobody drags boxes: the graph is the truth, the drawing is made
-from it every time it changes (`kke/DepLayout.h`).
+from it every time it changes (`khy/DepLayout.h`).
 
 - **Graph:** layers left to right (what comes first is on the left), crossings swept out
   (barycentre sweeps, the best order kept; the status line says how many before and after),
@@ -1389,7 +1389,7 @@ mouse on a problem to light its nodes. Ctrl+Z takes any change back.
 
 Editing: click a node to pick it and change it on the right; drag from one node to another to
 link them (the kind under **New links**); **Add** makes a node linked after the picked one;
-Delete removes it. **Save** writes kke::dep's JSON (`./kke dep check` reads it) into the open
+Delete removes it. **Save** writes khy::dep's JSON (`./khy dep check` reads it) into the open
 project only: the path box is a path in the project (`dependencies/<name>.json`). A sample from
 the program's own `samples/` folder stays as it is; Save keeps your copy in the project's
 `dependencies/` folder. A path outside the project is refused, and the line under the graph says why. **Generated
@@ -1402,7 +1402,7 @@ loop is refused with the reason ("No loops! ... Nobody could ever do either"), i
 Palette: `view.dependencies`, `dependencies.openBroken`, `dependencies.openGood`,
 `dependencies.openDungeon`, `dependencies.fixFirst`, `dependencies.graph` / `matrix` / `time`,
 `dependencies.lanes`, `dependencies.kids`, `dependencies.tryLoop`, `dependencies.undo`.
-`KKE_DEP_FILE=path` opens a file the first time the window opens.
+`KHY_DEP_FILE=path` opens a file the first time the window opens.
 
 ## The events graph
 
@@ -1432,7 +1432,7 @@ the scene right now:
 | Switches | **Levels of detail** on/off, **Impostors** on/off, **Bias** (above 1 keeps detail further away, below 1 drops it sooner; default 2), **Busy above** (more copies than this shrink the bias in use; shown as "in use"), **Cross-fade** seconds, **Defaults**. Live only: the game's settings (`graphics.autoLod`, `lodBias`, `lodFade`, `impostors`) set them again when they change. |
 | Now | Copies drawn simpler and triangles saved, counted every frame from the levels the view drew (copies the GPU culls included: their level is worked out as the shader picks it), copies cross-fading, copies drawn as cards last frame. |
 | Copies at each level | A bar per level (full, L1, L2, L3, card) with how many shown copies sit there, counted every frame as the view drew them (GPU-culled copies too). |
-| Picked model | Its level now and whether its file has an impostor card; a table of its triangles at each level (a part with nothing simpler stays full) and the distance each level, then the card, starts at for a copy at the model's own size, with this view and the bias in use. **Build its levels** makes them when no copy has been small enough yet (palette **Levels of Detail: Build the Picked Model's Levels**, step `lod.build`). **Bake its card** (no bones) bakes an impostor into the game's `impostors/` folder, as `kke_impostor` does, and uses it at once (about a second; palette, step `lod.bakeCard`; a card baked again shows after a restart). |
+| Picked model | Its level now and whether its file has an impostor card; a table of its triangles at each level (a part with nothing simpler stays full) and the distance each level, then the card, starts at for a copy at the model's own size, with this view and the bias in use. **Build its levels** makes them when no copy has been small enough yet (palette **Levels of Detail: Build the Picked Model's Levels**, step `lod.build`). **Bake its card** (no bones) bakes an impostor into the game's `impostors/` folder, as `khy_impostor` does, and uses it at once (about a second; palette, step `lod.bakeCard`; a card baked again shows after a restart). |
 | History | The share of copies below full over the last 20 seconds, newest on the right: it climbs as the camera flies away. |
 | Fly away | The scene camera flies back (and a little up) from where it is for five seconds, faster and faster: the bars and the history show detail dropping. Palette **Levels of Detail: Fly Away**. |
 | Show levels in the scene | Writes each copy's level over it in the scene view, larger than the panel's text on a dark plate: L1 green, L2 lime, L3 amber, card violet; full detail unmarked. Nearest first, and a label that would cover another is left out, so a level seen from above stays readable (at most 1500). |
@@ -1443,10 +1443,10 @@ The panel only calls `ModelModule`'s public LOD functions (`modelLods`,
 `buildLods`, `findImpostorAgain` for the picked model); it changes nothing
 in how levels are built or chosen.
 
-**Baked ahead.** `./kke bake <project>` builds every model's levels into
+**Baked ahead.** `./khy bake <project>` builds every model's levels into
 the model cache and the missing impostor cards into `<project>/impostors/`
 (not committed: they are drawn from the art), so the game never simplifies
-a mesh in the middle of a frame (`kke_impostor --lods --missing`, LOD.md).
+a mesh in the middle of a frame (`khy_impostor --lods --missing`, LOD.md).
 Pictures: `tools/editor/lod_shots.sh`.
 
 
@@ -1456,20 +1456,20 @@ View > **Path Traced** (Scene view, bottom tab) holds the path-traced reference 
 tick **Path-traced reference view** and the scene view shows the same scene path-traced, built up while the camera holds
 still, with **Path traced n / 1024 samples** in its corner; untick it to compare with the real-time picture. The panel
 shows the samples so far (or why this device can't trace), **Restart**, and **Bounces**, **Samples**, **Sun** and
-**Sky** with **Defaults**. `pathTrace.toggle` flips it from the palette; `KKE_PATH_TRACE=1` starts any game with it on.
+**Sky** with **Defaults**. `pathTrace.toggle` flips it from the palette; `KHY_PATH_TRACE=1` starts any game with it on.
 Pictures: `tools/editor/path_trace_shots.sh`.
 ## Tooltips everywhere (task 158-11)
 
 Every control in the editor says what it does when the mouse rests on it.
 `tools/editor/tip_audit.sh [BIN_DIR] [OUT_DIR] [PROGRAM...]` checks it: it
-opens each program with the editor (`KKE_EDITOR_TIP_AUDIT=file`), the editor
+opens each program with the editor (`KHY_EDITOR_TIP_AUDIT=file`), the editor
 shows every view in turn (scene tree, files, search, systems, problems,
 output, console, animation, state machine, clips, lighting, voxels, WFC,
 assets, welcome, settings, code, node graph, UI, the palette) while ImGui's
 item hooks list each control drawn, and writes the ones that had no tooltip.
 After the views it brings every other docked panel to the front in turn (a
 module's Performance window, a demo's settings), since a panel behind a tab
-draws nothing. It runs once with nothing picked and once per pick (`KKE_TIP_PICKS`, default
+draws nothing. It runs once with nothing picked and once per pick (`KHY_TIP_PICKS`, default
 a model, a light and a sound) so the inspector's sections are seen too, and
 fails on any gap. CI runs it on the dungeon demo and the editor.
 
@@ -1483,7 +1483,7 @@ demo's settings panel shown in the editor takes each row's tooltip from
 `Section::tip(text)` after the row, else from the note right under it, else
 says what kind of control it is. Docked panels' tabs, the entries of an open
 combo or menu, and table headers are not counted. The hooks cost one branch per item while
-the audit is off (`IMGUI_ENABLE_TEST_ENGINE`, kke/TooltipAudit.h).
+the audit is off (`IMGUI_ENABLE_TEST_ENGINE`, khy/TooltipAudit.h).
 
 ## The UI tab (task 158-12)
 
@@ -1502,7 +1502,7 @@ and where it sits (like CSS), and the game's Lua (`ui.text`, `ui.set`,
 | Text | For an element that holds only text: what it says. |
 | Add | Panel, Label, Button, Bar, Image, List: a new element inside the picked one (beside it when it can't hold others), with an id (`new-button-1`) so Save and scripts can reach it. |
 | Source | The page's file with the element's line lit (found by its id), or the script that opened it. |
-| Save (Ctrl+S) | Writes the changes into the `.rml` files as small edits (`kke/RmlPatch.h`): a style property in the element's `style=""`, its text, a new child before its parent's closing tag. The rest of the file stays as written. Changes to an element without an id, or to a page made in code or by `ui.open`, show at once but are not saved (the tab says so). |
+| Save (Ctrl+S) | Writes the changes into the `.rml` files as small edits (`khy/RmlPatch.h`): a style property in the element's `style=""`, its text, a new child before its parent's closing tag. The rest of the file stays as written. Changes to an element without an id, or to a page made in code or by `ui.open`, show at once but are not saved (the tab says so). |
 | Reload styles / scripts | Read every style sheet again (F5 in the game), or run the scripts again so their pages are opened again from the files. |
 | Show game UI | The eye button (also in the Scene toolbar, and View > Show or Hide Game UI): draw the pages or hide them to see the game alone. |
 
@@ -1512,9 +1512,9 @@ title, settings and pause menus every game shares) and
 them from its own `runtime/ui/` copy (the build copies `engine/ui/*.rml` there whenever they change, so a program reads only its own
 folders, R7), so Save and Reload work on them; a change saved in the editor lands in that copy: copy it back to `engine/ui/` to keep it, or the next
 change to the source file overwrites it; a shipped game
-carries a copy built into the program (`kke::uipages`, generated at
-build time). `KKE_EDITOR_UI_PICK=<id>` picks an element at start
-(pictures and tests); `KKE_EDITOR_UI_SCREEN=<n>` starts on the n-th screen of the list (4: phone upright).
+carries a copy built into the program (`khy::uipages`, generated at
+build time). `KHY_EDITOR_UI_PICK=<id>` picks an element at start
+(pictures and tests); `KHY_EDITOR_UI_SCREEN=<n>` starts on the n-th screen of the list (4: phone upright).
 
 
 ### Layers, box model, kind of screen, values (task 75)
@@ -1530,7 +1530,7 @@ build time). `KKE_EDITOR_UI_PICK=<id>` picks an element at start
 - **Kind of screen** (toolbar, next to the screen size): *As the game
   runs*, *Desktop*, *Phone* or *Console / TV*. The pages are laid out
   for that kind of screen at once (`Application::setUiProfile`): every
-  body gets `kke-desktop`, `kke-phone` or `kke-console`, and the safe
+  body gets `khy-desktop`, `khy-phone` or `khy-console`, and the safe
   margin of that screen (phone 2.5%, TV 5%). *As the game runs* puts the
   game's own back. Lua reads it with `ui.profile()`.
 - **Show a value** (right column, for an element that holds text): the
@@ -1540,14 +1540,14 @@ build time). `KKE_EDITOR_UI_PICK=<id>` picks an element at start
   into the .rml. A list or a group of fields is shown with `data-for`
   (greyed, with a tip).
 
-Steps for pictures: `KKE_EDITOR_UI_PICK=<page>#<id>` (the id on one
+Steps for pictures: `KHY_EDITOR_UI_PICK=<page>#<id>` (the id on one
 page: `climb_hud#hint`; `<page>#@padded` picks the first shown element
 with padding or a margin, so the box model's bands show), `ui.profile=phone` (desktop, console, game).
 `tools/editor/ui_shots.sh` takes them on climb_race.
 
 ## The node graph view (phase 3)
 
-The **Node Graph** tab in the middle shows a node graph (kke/NodeGraph.h):
+The **Node Graph** tab in the middle shows a node graph (khy/NodeGraph.h):
 the same graphs play-to-make builds, as blocks and wires. An event node
 starts a chain, steps run along the white flow wires, and values go
 along the coloured ones into the pins that need them. The game runs the
@@ -1595,7 +1595,7 @@ direction blue, yes/no red, a block id cyan, a sound teal. A filled pin
 is wired, a hollow one is not.
 
 **The checker.** Every change compiles the graph and runs the graph
-checker and the Lua checker over it (kke/LuaCheck.h
+checker and the Lua checker over it (khy/LuaCheck.h
 `checkCompiledGraph`). Each finding sits on the node it is about:
 
 - the node's border turns red (error) or amber (warning), with an icon
@@ -1624,7 +1624,7 @@ recipe runs for every one placed; a thing's graph for that thing), and
 how many nodes, wires, blocks and variables it has.
 
 The layout, hit testing, the canvas and reading graphs from files are in
-`kke/EditorGraph.h`, tested in `tests/test_editor_graph.cpp`;
+`khy/EditorGraph.h`, tested in `tests/test_editor_graph.cpp`;
 `EditorGraphUi.cpp` draws them.
 
 Known limits of the graph view:
@@ -1665,8 +1665,8 @@ window); the button puts it back.
 The picker lists every animation player there is now:
 
 - the ones a game names (the starter game's body is **Player**): a game
-  that owns an `AnimPlayer` adds it with `kke::watch::add` or a
-  `kke::watch::Scope` member (`kke/LiveWatch.h`);
+  that owns an `AnimPlayer` adds it with `khy::watch::add` or a
+  `khy::watch::Scope` member (`khy/LiveWatch.h`);
 - every model a script animates (`anim.play`, `anim.mixer`), by its file
   and instance. Picking such a model in the scene tree shows its player.
 
@@ -1721,7 +1721,7 @@ watch a blend). Both are live only, never saved.
 
 The picker lists every state machine scripts made (`fsm.create`, by its
 definition's name, id and script) and the ones a game names
-(`kke::watch::add`). The machine is drawn as boxes:
+(`khy::watch::add`). The machine is drawn as boxes:
 
 - a compound state holds its children (its title band on top, **H** or
   **H\*** for its history); a parallel state holds its regions side by
@@ -1755,7 +1755,7 @@ shows its values.
 #### Saved machines: edit and save (158-36)
 
 Below the running machines the picker lists the game's saved ones, `animation/*.fsm.json` in the game folder (the format
-`kke::fsm::Definition::fromJson` reads, see `docs/SCRIPTING.md`), and **New machine**. A saved machine does not run here; it is
+`khy::fsm::Definition::fromJson` reads, see `docs/SCRIPTING.md`), and **New machine**. A saved machine does not run here; it is
 drawn the same way and edited:
 
 - **Add a state** puts it inside the picked state (or at the top level with none picked); **Add a transition** goes from the
@@ -1775,19 +1775,19 @@ drawn the same way and edited:
 - **Save** writes the file (name first, states and transitions last, readable); **Revert** reads it again. Opening another
   machine while this one has unsaved changes is refused.
 
-The core (`kke/MachineDoc.h`) has no ImGui and is tested in `tests/test_machine_doc.cpp`. For pictures:
-`KKE_EDITOR_MACHINE_DOC=/tmp/guard.fsm.json KKE_EDITOR_MACHINE_STEP=new,add,kid,transition,rename,anim,pick,save`
+The core (`khy/MachineDoc.h`) has no ImGui and is tested in `tests/test_machine_doc.cpp`. For pictures:
+`KHY_EDITOR_MACHINE_DOC=/tmp/guard.fsm.json KHY_EDITOR_MACHINE_STEP=new,add,kid,transition,rename,anim,pick,save`
 (`open` instead of `new` loads the file as it is; `show:rival` picks the running machine named like that)
 does those edits one every 10 frames; 158-36b adds the steps `guard` (health < 30 for 0.5 s on the second arrow), `tag`,
 `drag` (draws an arrow from Rest being dragged onto Defend), `drop` (makes it) and `arrow` (picks the second arrow).
 
-`KKE_EDITOR_ANIM=Player` and `KKE_EDITOR_MACHINE=guard` open the panel
+`KHY_EDITOR_ANIM=Player` and `KHY_EDITOR_MACHINE=guard` open the panel
 with the first player or machine whose name has that in it, as soon as
-it exists; `KKE_EDITOR_TALL=1` starts with the taller panel.
+it exists; `KHY_EDITOR_TALL=1` starts with the taller panel.
 
 The rows, the mixer axis and plane, the event log, the box layout, the
-arrows and the transition labels are in `kke/EditorAnim.h` and
-`kke/EditorMachine.h`, tested in `tests/test_editor_anim.cpp` and
+arrows and the transition labels are in `khy/EditorAnim.h` and
+`khy/EditorMachine.h`, tested in `tests/test_editor_anim.cpp` and
 `tests/test_editor_machine.cpp`; `EditorAnimUi.cpp` and
 `EditorMachineUi.cpp` draw them.
 
@@ -1810,10 +1810,10 @@ opens it, and the number on the icon is how many files changed. **New project** 
 - **Git off**: nothing is lost anyway. Every save keeps the file's old version, and a **restore point** keeps the whole
   project (the History panel puts any of them back). The panel shows what changed since the last restore point, saves a
   new one with a name, and **Turn on Git** makes the project a Git repository with one first commit (a `.gitignore`
-  keeps the engine's `.kke/` folder out; its history stays). When the editor closes with changes since the last restore
+  keeps the engine's `.khy/` folder out; its history stays). When the editor closes with changes since the last restore
   point, it keeps one called "When the editor closed".
 - **Unsaved code** (Git on or off): edits in the Code view that were not saved when the editor closed are kept in
-  `.kke/unsaved/`, never written into the files. On the next open the panel lists them under "Not saved when the
+  `.khy/unsaved/`, never written into the files. On the next open the panel lists them under "Not saved when the
   editor closed" (and the icon counts them): **Open** puts the edits back in the Code view, still unsaved, so you can
   look and Save; **Discard** lets them go.
 
@@ -1850,7 +1850,7 @@ like Unreal's Persona or Unity's Animation window preview:
 - **Library**: every `.fbx`, `.glb` and `.gltf` in the project and the engine's `assets/` folders, animation files
   first, with a search box. Open a file to see its bones and clips.
 - **Play any clip on the copy.** Click a clip: when the file has the same skeleton (bones matched by name) it plays
-  as made; otherwise it is retargeted onto the copy (kke/AnimRig.h `matchBones` and `retargetAnimations`, the
+  as made; otherwise it is retargeted onto the copy (khy/AnimRig.h `matchBones` and `retargetAnimations`, the
   retarget proof demo's code). The panel says how many bones matched and lists the ones left at rest, so a
   half-working retarget shows. **Match rest pose** turns the arms and legs from the source's rest pose (a T-pose) to
   the copy's (an A-pose) first.
@@ -1890,7 +1890,7 @@ like Unreal's Persona or Unity's Animation window preview:
   `AnimEvent` hook (`e.name`, `e.clip`), the same as `models.event` and `anim.event`. A trim moves the lane with it; an
   event trimmed away stays in the file but doesn't fire.
 - **Pose on a thing**: pick a vehicle, chair or box in the scene and press **Use the picked thing**: the copy sits on
-  it with the same solve as `player.ride` (kke/RiderPose.h), hips on the `seat`, hands and feet on `hand_l`/`hand_r`
+  it with the same solve as `player.ride` (khy/RiderPose.h), hips on the `seat`, hands and feet on `hand_l`/`hand_r`
   and `foot_l`/`foot_r`, elbows and knees bent toward the optional `elbow_*`/`knee_*` points. Each point says whether
   it is set on this thing, a first guess from the vehicle's parts, or worked out; click one to put it on the thing and
   move it with the gizmo (the copy follows), then **Save interactions** (or Ctrl+S) writes `interactions.json`, which
@@ -1910,7 +1910,7 @@ like Unreal's Persona or Unity's Animation window preview:
   game's UI** in the section hides it (as the scene toolbar's eye does) and **Show the game's UI** brings it back.
   Like Unreal's Control Rig and Blender's pose mode: bones as lines, joints you grab, the reach solves the rest.
 
-The clipping check (kke/BodyClipping.h) builds a capsule per bone from the character's skin: the segment to the
+The clipping check (khy/BodyClipping.h) builds a capsule per bone from the character's skin: the segment to the
 child bone, and the distance most of that bone's vertices lie from it. Neighbours in the skeleton never count, and
 two parts that already touch at rest (an arm hanging against the side) count only for overlapping more than that.
 It is the capsule body Unreal's Physics Asset editor and Unity's Ragdoll Wizard build, and the closest points between
@@ -1930,7 +1930,7 @@ playing on the character while the editor watched. Hover a clip for where
 the game names it (file and line), its length, and its notes and fixes. The
 game's files are the scripts folder and, when it is a game's own folder
 (it has a `game.json` or `CMakeLists.txt`), the folder above it with the
-game's C++; `KKE_EDITOR_SOURCE=dir1:dir2` adds more. **Look again** after
+game's C++; `KHY_EDITOR_SOURCE=dir1:dir2` adds more. **Look again** after
 changing a script.
 
 **Playing it.** Pick a clip: the character takes its pose (*On the
@@ -1985,7 +1985,7 @@ tests: `clip.turn=z:40` turns the picked bone as a drag of its blue ring
 does (`tools/editor/clip_shots.sh`, on the starter game's Player).
 
 **Motion warping (task 46b).** A clip the game warps (the starter game's
-SafetyVault and its mantles, through `kke/MotionWarp.h`) gets lanes on the
+SafetyVault and its mantles, through `khy/MotionWarp.h`) gets lanes on the
 timeline: **warp** with its windows (the frames where the path is bent to
 the obstacle), and one lane per limb for its contacts ("hand_l holds").
 The scene view draws the warped path, the window ends with their names and
@@ -2014,12 +2014,12 @@ findings. Click a finding to go to its frame and bone.
 `editor_animation.json` in the scripts folder (the disk in the panel, or
 Ctrl+S with the rest) and every change is one undo step. The game reads
 the file when it starts (`ScriptModule`), and lays the edits over the
-clips as it samples them (`kke/AnimEdits.h`, `AnimationSet::setClipLayer`):
+clips as it samples them (`khy/AnimEdits.h`, `AnimationSet::setClipLayer`):
 the clip files never change, a trim changes the clip's length and root
 travel, and held limits apply to every clip. Clips are kept by name and
 bones by name, so the edits follow the clips wherever the game loads
 them: players a game names with its set and rig
-(`kke::watch::add(name, player, instance, &set, &rig)`, as the starter
+(`khy::watch::add(name, player, instance, &set, &rig)`, as the starter
 game's `PlayerBody` does) and every model's clips in `ModelModule`.
 
 ```json
@@ -2032,8 +2032,8 @@ game's `PlayerBody` does) and every model's clips in `ModelModule`.
 ```
 
 The usage scan, model-space bones, mirroring and joint picking are in
-`kke/EditorClip.h` (`tests/test_editor_clip.cpp`); the edits, layers and
-checker in `kke/AnimEdits.h` (`tests/test_anim_edits.cpp`);
+`khy/EditorClip.h` (`tests/test_editor_clip.cpp`); the edits, layers and
+checker in `khy/AnimEdits.h` (`tests/test_anim_edits.cpp`);
 `EditorClipUi.cpp` draws.
 
 Known limits:
@@ -2047,8 +2047,8 @@ Known limits:
 
 ### The Matching tab (46d)
 
-While a motion matcher runs (`anim.match`, or `kke::watch::add` with a
-`kke::mm::Matcher`, [MOTION_MATCHING.md](MOTION_MATCHING.md)), the side has
+While a motion matcher runs (`anim.match`, or `khy::watch::add` with a
+`khy::mm::Matcher`, [MOTION_MATCHING.md](MOTION_MATCHING.md)), the side has
 a **Matching** tab. It is read only and shows the matcher that poses the
 picked character (else the first):
 
@@ -2062,7 +2062,7 @@ picked character (else the first):
   facing at each), the picked clip's own path (green) and its feet (blue);
 - the closest frames of the last search, with their cost.
 
-`KKE_EDITOR_CLIP_TAB=matching` opens it; `tools/editor/match_shots.sh` makes
+`KHY_EDITOR_CLIP_TAB=matching` opens it; `tools/editor/match_shots.sh` makes
 its pictures from the cookbook's `motion_matching.lua`.
 
 ## The Lighting panel (phase 3)
@@ -2108,13 +2108,13 @@ scene's look in one place, live, the way a lighting artist works:
   line for the game's script.
 
 Every swatch goes through the game's own tone curve, exposure, look and
-LUT (`kke::toneMapCpu`), so it shows what the screen shows. **Before**
+LUT (`khy::toneMapCpu`), so it shows what the screen shows. **Before**
 shows the mood as its file has it, to compare. The disk (or Ctrl+S) saves
 the mood's changes to the game's own copy (see "Edits and saving"); the
 other button keeps it under a new name. Every change is one undo step (a
 drag is one).
 
-The dome, fog, screen colour and day sums are in `kke/EditorLook.h`
+The dome, fog, screen colour and day sums are in `khy/EditorLook.h`
 (`tests/test_editor_look.cpp`, which also checks the mood file it
 saves); `EditorLookUi.cpp` draws.
 
@@ -2130,7 +2130,7 @@ Known limits:
 ### The Weather view
 
 The panel's **Weather** view is the weather over the mood
-(`kke/ScriptWeather.h`, `weather.*` in Lua), live:
+(`khy/ScriptWeather.h`, `weather.*` in Lua), live:
 
 - **The types** (left): every weather type the game knows (the engine's
   ten and any it defined), each with a glyph and small bars for what it
@@ -2160,9 +2160,9 @@ click a type) to try them; **Stop** gives the light back. The weather is
 the game's, so nothing here is saved: **Copy as Lua** gives the
 `weather.define{...}`, `weather.wind(...)` and `weather.set(...)` (or
 `weather.random(...)`) lines for its script. The graphs' history is
-`kke::editor::WeatherHistory` (tested); `EditorWeatherUi.cpp` draws.
+`khy::editor::WeatherHistory` (tested); `EditorWeatherUi.cpp` draws.
 
-The map follows the sky dome: north is -z, and `kke::Weather` counts bearings the
+The map follows the sky dome: north is -z, and `khy::Weather` counts bearings the
 same way (0 = north, 90 = east, as the sun's azimuth; task 55), so a wind of 0
 degrees blows towards the map's north.
 
@@ -2191,10 +2191,10 @@ the many lights (clustered, no shadows) and four point shadows.
 
 The **Bounce light** view is the light that comes back off things:
 
-- **On screen**: screen-space GI (`kke/ScreenGi.h`) on or off for now
+- **On screen**: screen-space GI (`khy/ScreenGi.h`) on or off for now
   (the player's setting decides at start), its directions, steps, reach
   and thickness, and the old horizon-only way to compare.
-- **Probes**: the light probe grid (`kke/LightProbes.h`): whether lit
+- **Probes**: the light probe grid (`khy/LightProbes.h`): whether lit
   surfaces use it, probe visibility (no leaks through walls), how much
   glowing materials light it. **Bake** in a box (**Fit the level** puts
   it round the static bodies) with a spacing, rays, bounces and albedo;
@@ -2204,7 +2204,7 @@ The **Bounce light** view is the light that comes back off things:
   **Copy as Lua** gives the `probes.bake{...}` line. While the view shows,
   the probes are drawn in the scene view, each coloured by the light it
   holds towards the camera, with their box.
-- **Portals**: the light portals (`kke/LightPortals.h`) and how much of
+- **Portals**: the light portals (`khy/LightPortals.h`) and how much of
   the open sky is left inside their rooms (the leak). Pick one to set its
   tint and strength in the inspector and move it (with its room) with the
   handles. They are drawn in the scene view: the opening, which way the
@@ -2237,7 +2237,7 @@ when it starts, except the probes saved with **Save**.
 
 ## Effects, sounds, scripts and events (task 158)
 
-Every demo and game opens in the editor (F2, or `KKE_EDITOR=1`), and the
+Every demo and game opens in the editor (F2, or `KHY_EDITOR=1`), and the
 scene tree shows how it is made, not only its models and lights:
 
 | Group | What a row is | In the scene view |
@@ -2287,17 +2287,17 @@ What you can do with them:
   else is hit: their boxes are big). A liquid (water, lava, molten metal)
   also has its look, live: smoothing, smoothing passes, clear water, how
   much colour a metre of water takes out, deep colour, bending. A demo can
-  name its meshes: `kke::editor::watch::name(mesh.get(), "Flag")` (the
+  name its meshes: `khy::editor::watch::name(mesh.get(), "Flag")` (the
   cloth, water and melt demos do).
 - **Soft and breakable**: every soft body of the physics module (FEMFX:
   jelly, rubber, breakable walls and their pieces), with what it is made of
   (density, stiffness, the strain it breaks and dents at), its pieces and
   whether it moves. Click it in the scene view; **Kick up** and **Put to
   sleep** try it out live. Also every **breakable** on the Jolt physics
-  (`kke::ScriptBreakables`: breakable.* without FEMFX, the destruction
+  (`khy::ScriptBreakables`: breakable.* without FEMFX, the destruction
   demo's walls, frames and streets: who made it, pieces, parts broken off,
   material, asleep) and every **melting block** a module adds with
-  `kke::editor::watch::addMelt(volume, "block")` (how much is still
+  `khy::editor::watch::addMelt(volume, "block")` (how much is still
   solid, cells falling, the grid). Sets of breakables list themselves.
 - The sparkle button on the scene toolbar (Scene: Toggle Effect and Sound
   Markers) hides or shows the markers. Markers (lamps too) fade out from
@@ -2315,9 +2315,9 @@ ImGui (the Scripts window) are docked once a run with Problems, even where
 an earlier run's layout left them floating; drag one out to keep it there
 for the run. The frame rate readout moves into the scene view.
 
-How it finds them: every `kke::ParticleLibrary`, `kke::ParticleEffects`,
-`kke::DynamicMeshRenderer`, `kke::SphereImpostorRenderer` and
-`kke::FluidSurfaceRenderer` lists itself while it lives (`kke/EditorWatch.h`), named after the module
+How it finds them: every `khy::ParticleLibrary`, `khy::ParticleEffects`,
+`khy::DynamicMeshRenderer`, `khy::SphereImpostorRenderer` and
+`khy::FluidSurfaceRenderer` lists itself while it lives (`khy/EditorWatch.h`), named after the module
 whose code made it (Application runs each module call inside an
 `editor::watch::OwnerScope`), so a demo's C++ needs no editor code. Sounds
 come from the mixer's voices (`AudioMixer::activeSounds`: each carries its
@@ -2327,13 +2327,13 @@ Developer builds only; a shipping build has none of it.
 
 ### The audit: every demo in the editor
 
-`KKE_EDITOR_DUMP=file[:frame]` writes what the scene tree lists at that
+`KHY_EDITOR_DUMP=file[:frame]` writes what the scene tree lists at that
 frame (120 by default) as text: whether the editor is open, the count per
 group, every row, and the first values of each effect, sound, script,
 event and light. `tools/editor/audit_demos.sh [BIN_DIR] [OUT_DIR]` runs
 every demo and game that way with the editor open and writes, per program,
 the dump, a picture of the editor and the log, and a table of them all in
-`report.md` (`KKE_AUDIT_FRAMES`, `KKE_WINDOW`).
+`report.md` (`KHY_AUDIT_FRAMES`, `KHY_WINDOW`).
 
 ## The inspector (phase 2)
 
@@ -2371,14 +2371,14 @@ the way Godot does (Transform, Light, Shadows, Fog...). Each row has:
 | Event | what it means, how often it ran, who listens (script and line) |
 
 The values come from one list of properties per kind
-(`EditorModule::props`, kke/EditorProps.h), with what it means, its unit
+(`EditorModule::props`, khy/EditorProps.h), with what it means, its unit
 and range: the same list feeds the inspector, the text dump (`inspect`)
 and the tests.
 
 
 ## The Terrain panel (task 63)
 
-Where: View menu, Terrain (command `view.terrain`), or the command palette. It lists nothing until the game's scripts have made land with `terrain.create` (docs/TERRAIN.md); the biomes game (`./kke game biomes`) is the one to try.
+Where: View menu, Terrain (command `view.terrain`), or the command palette. It lists nothing until the game's scripts have made land with `terrain.create` (docs/TERRAIN.md); the biomes game (`./khy game biomes`) is the one to try.
 
 What it does: a brush for the land. Pick a mode, then hold the left mouse button over the land in the scene view. A ring shows the reach (outer) and the half-strength core (inner); its colour tells the mode.
 
@@ -2396,13 +2396,13 @@ Undo: one stroke (press to release) is one undo step, `Ctrl+Z` / `Ctrl+Y` or the
 
 Saving: Save terrain (or the editor's normal Save) writes `terrain_editor.kkterrain` in the game's folder. The next run `terrain.create` puts it on top of the land it makes when the size, sample count and place are the same; otherwise it is ignored. Delete the file to go back to what the script makes.
 
-In code: `kke::applyBrush(terrain, brush, at, seconds)` and `kke::rayTerrain(terrain, origin, direction, maxDistance, hit)` (kke/TerrainBrush.h) are the editor's own calls; a game may use them too. After changing a terrain a script owns, call `ScriptTerrain::edited(rect)` so chunks, scattered things and collision follow.
+In code: `khy::applyBrush(terrain, brush, at, seconds)` and `khy::rayTerrain(terrain, origin, direction, maxDistance, hit)` (khy/TerrainBrush.h) are the editor's own calls; a game may use them too. After changing a terrain a script owns, call `ScriptTerrain::edited(rect)` so chunks, scattered things and collision follow.
 
-Test hook (for pictures): `KKE_EDITOR_TERRAIN=mode:x:z:radius[:strength[:layer]],...` makes those strokes by itself once the land exists, opens the panel and leaves the ring on the last one. The words `undo`, `redo` and `save` may stand among the strokes (`raise:0:0:20:1,undo` shows the stroke taken back), and `closeup` (or `closeup:top`) puts the free camera close on the land the strokes touched, so the change fills the picture. Example: `KKE_EDITOR=1 KKE_EDITOR_VIEW=top:60 KKE_EDITOR_TERRAIN="raise:0:0:20:1,paint:30:10:15:1:2,cuthole:-30:-20:6,flatten:-20:30:12:1" ./kke game biomes`.
+Test hook (for pictures): `KHY_EDITOR_TERRAIN=mode:x:z:radius[:strength[:layer]],...` makes those strokes by itself once the land exists, opens the panel and leaves the ring on the last one. The words `undo`, `redo` and `save` may stand among the strokes (`raise:0:0:20:1,undo` shows the stroke taken back), and `closeup` (or `closeup:top`) puts the free camera close on the land the strokes touched, so the change fills the picture. Example: `KHY_EDITOR=1 KHY_EDITOR_VIEW=top:60 KHY_EDITOR_TERRAIN="raise:0:0:20:1,paint:30:10:15:1:2,cuthole:-30:-20:6,flatten:-20:30:12:1" ./khy game biomes`.
 
 ## The Timeline panel (task 64)
 
-Where: View menu, Timeline (command `view.timeline`). It lists the timelines the game's scripts made with `timeline.create` or `timeline.load` (docs/TIMELINE.md); the biomes game loads a flyover from `scripts/timelines/flyover.json`, so `./kke game biomes` has one to open.
+Where: View menu, Timeline (command `view.timeline`). It lists the timelines the game's scripts made with `timeline.create` or `timeline.load` (docs/TIMELINE.md); the biomes game loads a flyover from `scripts/timelines/flyover.json`, so `./khy game biomes` has one to open.
 
 The track view: a ruler across the top, then one row for each track (its keys are diamonds), a row of events, a row of markers, and a row for each span and clip. The orange line is the playhead.
 
@@ -2419,17 +2419,17 @@ The track view: a ruler across the top, then one row for each track (its keys ar
 | Key camera / Record | Key the game camera (tracks `camera.position` and `camera.target`) at the playhead; Record does it every quarter second while the timeline plays, so you fly the camera in play and edit the keys afterwards. |
 | Length, wrap | The timeline's length and once / loop / pingpong. |
 | Save timeline | Writes the JSON back to the file `timeline.load` read, or `timelines/timeline<id>.json` in the game's scripts folder for one made in Lua. The editor's normal Save does it too. |
-| Render to video | Writes `renders/timeline<id>/shots.txt` in the game's folder (one picture a frame, fixed 30 fps) and shows the command line: `KKE_EDITOR=1 KKE_EDITOR_TIMELINE=<id>:0:play KKE_FIXED_DT=30 KKE_SHOTS=@<plan> ...` and the ffmpeg line that makes the mp4. |
+| Render to video | Writes `renders/timeline<id>/shots.txt` in the game's folder (one picture a frame, fixed 30 fps) and shows the command line: `KHY_EDITOR=1 KHY_EDITOR_TIMELINE=<id>:0:play KHY_FIXED_DT=30 KHY_SHOTS=@<plan> ...` and the ffmpeg line that makes the mp4. |
 
-Every change is one undo step (a drag is one step, Record is one step). Undo puts the timeline back as it was (`Timeline::copyDataFrom`) and the game sees the values again. The edit calls are on `kke::Timeline`: `removeKey`, `removeTrack`, `moveKey`, `moveEvent`, `moveMarker`, `eventAt`, `markerAt`, `spanAt`, `clipAt`; the editor's list and transport are on `ScriptTimeline` (`ids`, `seek`, `play`, `pause`, `stop`, `save`).
+Every change is one undo step (a drag is one step, Record is one step). Undo puts the timeline back as it was (`Timeline::copyDataFrom`) and the game sees the values again. The edit calls are on `khy::Timeline`: `removeKey`, `removeTrack`, `moveKey`, `moveEvent`, `moveMarker`, `eventAt`, `markerAt`, `spanAt`, `clipAt`; the editor's list and transport are on `ScriptTimeline` (`ids`, `seek`, `play`, `pause`, `stop`, `save`).
 
-Test steps (nobody has to click): `KKE_EDITOR_TIMELINE_STEPS=step,step,...` runs one step every 15 frames through the same calls the mouse uses: `select:T:I`, `dragkey:T:I:seconds`, `addkey:T:seconds`, `deletekey:T:I`, `event:seconds:name`, `marker:seconds:name`, `keycamera`, `record:frames`, `undo`, `redo`, `scrub:seconds`, `save`, `render` (T = track number, I = key number, both from 0). Example: `KKE_EDITOR_TIMELINE_STEPS="select:0:1,dragkey:0:1:5,event:3:boom,undo"`.
+Test steps (nobody has to click): `KHY_EDITOR_TIMELINE_STEPS=step,step,...` runs one step every 15 frames through the same calls the mouse uses: `select:T:I`, `dragkey:T:I:seconds`, `addkey:T:seconds`, `deletekey:T:I`, `event:seconds:name`, `marker:seconds:name`, `keycamera`, `record:frames`, `undo`, `redo`, `scrub:seconds`, `save`, `render` (T = track number, I = key number, both from 0). Example: `KHY_EDITOR_TIMELINE_STEPS="select:0:1,dragkey:0:1:5,event:3:boom,undo"`.
 
-Test hook (for pictures): `KKE_EDITOR_TIMELINE=<id>[:<seconds>[:play][:select]]` opens the panel on that timeline, scrubbed to that time (or playing; `:select` picks the second key of the first track). Example: `KKE_EDITOR=1 KKE_EDITOR_TIMELINE=1:6 ./kke game biomes`.
+Test hook (for pictures): `KHY_EDITOR_TIMELINE=<id>[:<seconds>[:play][:select]]` opens the panel on that timeline, scrubbed to that time (or playing; `:select` picks the second key of the first track). Example: `KHY_EDITOR=1 KHY_EDITOR_TIMELINE=1:6 ./khy game biomes`.
 
 ## The Behaviour panel (task 65)
 
-Where: View menu, Behaviour (command `view.behaviour`). It lists the behaviour trees the game's scripts made with `bt.create` (docs/AI.md "Behaviour trees"); the biomes game runs a small ranger tree (rest when tired, otherwise patrol), so `./kke game biomes` has one to open.
+Where: View menu, Behaviour (command `view.behaviour`). It lists the behaviour trees the game's scripts made with `bt.create` (docs/AI.md "Behaviour trees"); the biomes game runs a small ranger tree (rest when tired, otherwise patrol), so `./khy game biomes` has one to open.
 
 What it shows: the tree as boxes from left to right, a line to each child. A box is a node: its type and detail (`sequence 1/2`), and under it its name (the `label` in the script) or, with no name, what it last answered. The colour says what it last answered: green success, red failure, amber running (the line into a running node is thicker), grey not run yet. A white border is the selected node. Click a node to select it; drag to pan, wheel to zoom, Fit shows it all.
 
@@ -2447,7 +2447,7 @@ The structure itself (which nodes, in which order) is written in the script: a l
 
 Engine calls: `ScriptBehavior::ids`, `sourceOf`, `setFrozen`, `frozen`, `step`; `ScriptModule::behaviors()`.
 
-Test steps (nobody has to click): `KKE_EDITOR_BEHAVIOUR=<id>` opens the panel on that tree; `KKE_EDITOR_BEHAVIOUR_STEPS=step,step,...` runs one step every 15 frames: `select:1.2` (child numbers from the root, `select:root` for the root), `rename:1:name`, `set:key:value` (a number, true, false or text), `erase:key`, `freeze`, `thaw`, `step`, `copy`, `fit`, `undo`, `redo`. Example: `KKE_EDITOR=1 KKE_EDITOR_BEHAVIOUR=1 KKE_EDITOR_BEHAVIOUR_STEPS="select:1,rename:1:rest-first,set:stamina:3,freeze,undo" ./kke game biomes`.
+Test steps (nobody has to click): `KHY_EDITOR_BEHAVIOUR=<id>` opens the panel on that tree; `KHY_EDITOR_BEHAVIOUR_STEPS=step,step,...` runs one step every 15 frames: `select:1.2` (child numbers from the root, `select:root` for the root), `rename:1:name`, `set:key:value` (a number, true, false or text), `erase:key`, `freeze`, `thaw`, `step`, `copy`, `fit`, `undo`, `redo`. Example: `KHY_EDITOR=1 KHY_EDITOR_BEHAVIOUR=1 KHY_EDITOR_BEHAVIOUR_STEPS="select:1,rename:1:rest-first,set:stamina:3,freeze,undo" ./khy game biomes`.
 
 ## The World panel (task 72)
 
@@ -2460,13 +2460,13 @@ Scene view, bottom tab "World". It shows the streamed world a game's scripts mad
 - **Your own focus**: right-click the map to put a focus there and watch the cells load and unload around it; *Remove my focus* takes it away.
 - **Undo**: every pick-and-act is one undo step. **Save** writes `world_editor.json` in the game's scripts folder (layers, which are off, pins, forces, regions); the panel puts it back when it opens.
 
-Test steps (nobody has to click): `KKE_EDITOR_WORLD_STEPS=step,step,...` runs one step every 10 frames through the same calls the mouse uses: `focus:x:z`, `unfocus`, `pick:x0:z0:x1:z1` (metres: every cell the box touches), `none`, `force`, `release`, `pin`, `unpin`, `layer:name`, `layeroff:name`, `layeron:name`, `region:name`, `regionload:name`, `regionrelease:name`, `save`, `load`, `undo`, `redo`, `controls:on|off`, `fit`. Example: `KKE_WINDOW=1700x1300 KKE_EDITOR=1 KKE_EDITOR_WORLD_STEPS="focus:0:0,pick:128:-64:256:0,force,pick:0:0:64:64,layer:props,layeroff:props,fit" ./kke game biomes` (biomes now has a small empty streamed world to open; a *save* step writes world_editor.json into its scripts folder, so delete that after).
+Test steps (nobody has to click): `KHY_EDITOR_WORLD_STEPS=step,step,...` runs one step every 10 frames through the same calls the mouse uses: `focus:x:z`, `unfocus`, `pick:x0:z0:x1:z1` (metres: every cell the box touches), `none`, `force`, `release`, `pin`, `unpin`, `layer:name`, `layeroff:name`, `layeron:name`, `region:name`, `regionload:name`, `regionrelease:name`, `save`, `load`, `undo`, `redo`, `controls:on|off`, `fit`. Example: `KHY_WINDOW=1700x1300 KHY_EDITOR=1 KHY_EDITOR_WORLD_STEPS="focus:0:0,pick:128:-64:256:0,force,pick:0:0:64:64,layer:props,layeroff:props,fit" ./khy game biomes` (biomes now has a small empty streamed world to open; a *save* step writes world_editor.json into its scripts folder, so delete that after).
 
 - **HLOD**: a script says what a cell holds with `world.contents(cell, {{asset = "SM_Wall", pos = Vec(x, y, z), yaw = 90, scale = 1}, ...})` (the list only; the cell's own load function still spawns things). Pick cells, name the stand-in, set *keep* (the share of triangles that stays) and press *Bake HLOD*: every model the picked cells hold, placed where it stands, is merged into one mesh (parts with the same material become one part), simplified with meshoptimizer and written as `hlod/<name>.obj` (+ .mtl) in the game's scripts folder. The stand-in shows in the scene (checkbox to hide, *Frame* to look at it) and the panel says how many triangles it went from and to. Skinned models are left out. Save keeps the bake list in `world_editor.json`.
 
 Stream budget: the *Stream budget* section (title shows loaded, loading and held-back cells) sets the load radius, the unload radius, a **budget** (the most cells loaded or loading at once, `StreamConfig::maxLoaded`; the nearest load first, the rest wait and get an orange frame on the map; forced and persistent cells ignore it, and `ready()` does not wait for held cells), loads at once and starts per update, live. It also shows the models in the loaded cells and how long loads take (last and slowest). Save keeps the settings in `world_editor.json` ("stream"). Steps: `budget:N`, `loadradius:m`, `streamopen`.
 
-The *atlas* checkbox next to *colours* bakes the textures into one atlas picture (`hlod/<name>_atlas.png`, next to the OBJ) instead of colours; it wins over *colours*. Hook steps for it: `hlod:name[:keep[:atlas]]` bakes the picked cells, `hlodshow:name`, `hlodhide:name`, `hlodframe:name` (free camera on it; also on a stand-in the game's `world.hlod` shows, framed on its cells), `hlodsolo:name` (the editor's focus goes, the cells unload, only the stand-in shows, camera on it). A bake is saved to `world_editor.json` at once (with its bounds), and every step reads that file first, so `hlodshow` works in a fresh run. A `world.hlod` model `scripts/...` is found in the scripts folder even when `KKE_SCRIPTS_DIR` points elsewhere.
+The *atlas* checkbox next to *colours* bakes the textures into one atlas picture (`hlod/<name>_atlas.png`, next to the OBJ) instead of colours; it wins over *colours*. Hook steps for it: `hlod:name[:keep[:atlas]]` bakes the picked cells, `hlodshow:name`, `hlodhide:name`, `hlodframe:name` (free camera on it; also on a stand-in the game's `world.hlod` shows, framed on its cells), `hlodsolo:name` (the editor's focus goes, the cells unload, only the stand-in shows, camera on it). A bake is saved to `world_editor.json` at once (with its bounds), and every step reads that file first, so `hlodshow` works in a fresh run. A `world.hlod` model `scripts/...` is found in the scripts folder even when `KHY_SCRIPTS_DIR` points elsewhere.
 
 The *colours* box bakes every texture to its average colour (a stand-in then needs no texture; parts that end up the same colour join). *Copy Lua* copies the `world.hlod { ... }` line that draws the stand-in in the game (docs/SCENES.md "HLOD"): it is shown while the cells are not all loaded and a focus is within `distance` metres of them, and hidden when they are all in. The game logs each show and hide.
 
@@ -2484,7 +2484,7 @@ Scene view, bottom tab "2D". It edits the tilemaps a game's scripts made with `t
 - **Undo**: every stroke, fill, rectangle and solid change is one undo step.
 - **Save** writes `tilemap_edits.json` in the game's scripts folder: every layer's tiles and solid flags, keyed by the script's file name and the layer's order in that script. The next run puts them back on the layer (when the layer's size still fits), so the Lua can stay as it is. Delete the file to go back to what the script makes.
 
-Test steps (nobody has to click): `KKE_EDITOR_2D_STEPS=step,step,...` runs one step every 10 frames through the same calls the mouse uses: `layer:N` (the Nth layer), `tile:n`, `tool:paint|erase|fill|rect|pick`, `paint:x:y`, `erase:x:y`, `fill:x:y`, `rect:x1:y1:x2:y2` (cells, y up from the lower left), `solid:on|off` (for the picked tile), `shapebox:x1:y1:x2:y2`, `shapecircle:x:y:r`, `shapepoly:x_y:x_y:x_y`, `shapedel:N`, `ruleadd:p.p.p.p.p.p.p.p.p:out` (nine pattern numbers, -1 any, 0 empty, -2 not empty, the row above first), `ruleclear`, `rulesopen`, `rulesapply`, `rulessave`, `rulesload`, `lightmove:N:x:y`, `spritemove:N:x:y` (the Nth, from 0), `objsel:name`, `objmove:name:x:y` (cells), `objdel:name`, `objadd:name:x:y`, `marks:on|off`, `picture:on|off`, `controls:on|off` (off leaves the map alone in the window), `undo`, `redo`, `save`, `fit`. Example: `KKE_WINDOW=1700x1300 KKE_EDITOR=1 KKE_SCRIPTS_DIR=demos/two_d_demo/scripts KKE_EDITOR_2D_STEPS="layer:0,tile:4,rect:3:6:9:6,tile:2,rect:12:3:14:5,fit,controls:off" ./kke game starter_game` (a *save* step writes the file into that folder, so leave it out of runs on committed demos or delete the file after).
+Test steps (nobody has to click): `KHY_EDITOR_2D_STEPS=step,step,...` runs one step every 10 frames through the same calls the mouse uses: `layer:N` (the Nth layer), `tile:n`, `tool:paint|erase|fill|rect|pick`, `paint:x:y`, `erase:x:y`, `fill:x:y`, `rect:x1:y1:x2:y2` (cells, y up from the lower left), `solid:on|off` (for the picked tile), `shapebox:x1:y1:x2:y2`, `shapecircle:x:y:r`, `shapepoly:x_y:x_y:x_y`, `shapedel:N`, `ruleadd:p.p.p.p.p.p.p.p.p:out` (nine pattern numbers, -1 any, 0 empty, -2 not empty, the row above first), `ruleclear`, `rulesopen`, `rulesapply`, `rulessave`, `rulesload`, `lightmove:N:x:y`, `spritemove:N:x:y` (the Nth, from 0), `objsel:name`, `objmove:name:x:y` (cells), `objdel:name`, `objadd:name:x:y`, `marks:on|off`, `picture:on|off`, `controls:on|off` (off leaves the map alone in the window), `undo`, `redo`, `save`, `fit`. Example: `KHY_WINDOW=1700x1300 KHY_EDITOR=1 KHY_SCRIPTS_DIR=demos/two_d_demo/scripts KHY_EDITOR_2D_STEPS="layer:0,tile:4,rect:3:6:9:6,tile:2,rect:12:3:14:5,fit,controls:off" ./khy game starter_game` (a *save* step writes the file into that folder, so leave it out of runs on committed demos or delete the file after).
 
 - **Picture**: on by default. Each tile and each palette square shows its cell of the atlas picture itself once the game has drawn the layer (`ScriptTwoD::tilePicture`, drawn with `gui::texture` and `DrawList::addImage`); tiles that don't stop bodies are faded. Before that, or when the picture can't be read, it shows the cell's average colour, and a cell with no picture a colour per tile number. Off shows the number colours. Step `picture:on|off`.
 
@@ -2492,9 +2492,9 @@ Test steps (nobody has to click): `KKE_EDITOR_2D_STEPS=step,step,...` runs one s
 
 - **Lights and sprites**: the *move* tool also drags a light or a sprite that follows no body (undo step). *Save* writes it to `tilemap_edits.json` ("marks": the Nth light or sprite a script made); the script's next run puts it there. A script that moves it every frame wins over the editor.
 
-- **Auto-tile rules**: the *Auto-tile rules* section lists rules (`kke/AutoTile.h`, as in LDtk): nine squares for the 3x3 around a cell (click: any `*`, empty `.`, not empty `#`, the picked tile) and the tile to show. *Apply to layer* runs the rules over the picked layer and writes the result into its tiles (one undo step; apply paints, so keep a copy of the plain tiles if you want to repaint). *Save rules* / *Load rules* use `autotile_rules.json` in the game's scripts folder.
+- **Auto-tile rules**: the *Auto-tile rules* section lists rules (`khy/AutoTile.h`, as in LDtk): nine squares for the 3x3 around a cell (click: any `*`, empty `.`, not empty `#`, the picked tile) and the tile to show. *Apply to layer* runs the rules over the picked layer and writes the result into its tiles (one undo step; apply paints, so keep a copy of the plain tiles if you want to repaint). *Save rules* / *Load rules* use `autotile_rules.json` in the game's scripts folder.
 
-- **Physics shapes**: tool *shape* draws a static body of the 2D physics world: *box* (drag a corner to the opposite one), *circle* (drag out from the centre) or *polygon* (left button adds a point, right button closes it, 3 to 8 points); sizes snap to a quarter cell. They are green; the *move* tool drags one by its centre and the right button deletes it. Each is one undo step. *Save* writes them to `tilemap_edits.json` ("shapes"); every run of the game makes them again with the script's tilemaps (`kke::ScriptTwoD::shapes/addShape`), and bodies and rigid bodies collide with them.
+- **Physics shapes**: tool *shape* draws a static body of the 2D physics world: *box* (drag a corner to the opposite one), *circle* (drag out from the centre) or *polygon* (left button adds a point, right button closes it, 3 to 8 points); sizes snap to a quarter cell. They are green; the *move* tool drags one by its centre and the right button deletes it. Each is one undo step. *Save* writes them to `tilemap_edits.json` ("shapes"); every run of the game makes them again with the script's tilemaps (`khy::ScriptTwoD::shapes/addShape`), and bodies and rigid bodies collide with them.
 
 Not yet: joints and sensors drawn in the panel, and shapes that follow a moving body.
 
@@ -2512,13 +2512,13 @@ Where: View menu, City Streets (command `view.city`). A top-down map of a city m
 
 Grow makes the roads from every centre; Clear roads keeps the ones you drew. The overlay box colours the map: population (orange), direction (blue ticks) or score (each block red to green: red has little within a walk, green has home, shop, work and park). Lots shows the plots. Spacing, min population, seed, lot size, walk and road width are on the sliders; the lot, walk and width ones remake the blocks at once. Save and Load use `city/<name>.json` in the game's scripts folder (the name box). Wheel zooms, middle drag pans, Fit shows it all. Every stroke, drag and button is one undo step.
 
-Test steps (nobody has to click): `KKE_EDITOR_CITY_STEPS=step,step,...` runs one step every 10 frames through the same calls the mouse uses: `new:size`, `centre:x:z`, `pop:x:z:radius:amount`, `dir:x:z:radius:degrees`, `grow`, `seed:n`, `move:node:x:z`, `road:x1:z1:x2:z2`, `cut:x:z`, `style:x:z:Name`, `overlay:none|population|direction|score`, `lots:on|off`, `controls:on|off` (off leaves the map alone in the window), `tool:Name`, `save:name`, `load:name`, `undo`, `redo`, `fit`. Example: `KKE_EDITOR=1 KKE_EDITOR_CITY_STEPS="new:512,pop:0:0:150:1,pop:0:0:150:1,dir:0:0:120:20,centre:0:0,grow,style:0:0:Park,overlay:score,controls:off" ./kke game biomes`.
+Test steps (nobody has to click): `KHY_EDITOR_CITY_STEPS=step,step,...` runs one step every 10 frames through the same calls the mouse uses: `new:size`, `centre:x:z`, `pop:x:z:radius:amount`, `dir:x:z:radius:degrees`, `grow`, `seed:n`, `move:node:x:z`, `road:x1:z1:x2:z2`, `cut:x:z`, `style:x:z:Name`, `overlay:none|population|direction|score`, `lots:on|off`, `controls:on|off` (off leaves the map alone in the window), `tool:Name`, `save:name`, `load:name`, `undo`, `redo`, `fit`. Example: `KHY_EDITOR=1 KHY_EDITOR_CITY_STEPS="new:512,pop:0:0:150:1,pop:0:0:150:1,dir:0:0:120:20,centre:0:0,grow,style:0:0:Park,overlay:score,controls:off" ./khy game biomes`.
 
 ## The Cloth panel (task 47)
 
 A bottom tab of the **Scene** view (the cloth icon): every cloth the game's physics worlds hold, live.
 A game's own world is listed by itself; a module with its own world adds it with
-`kke::watch::add("name", world)` (`./kke demo cloth_demo` does).
+`khy::watch::add("name", world)` (`./khy demo cloth_demo` does).
 
 - **The list:** name and world, fabric preset, vertices, **State** (moving or asleep), **Pushed** (contacts the protection
   pass moved apart last step), **Undone** (crossings it put back) and **Clipping** (vertices inside a solid; 0 is the goal).
@@ -2528,13 +2528,13 @@ A game's own world is listed by itself; a module with its own world adds it with
   back-stop) and how it looks (colour, roughness, sheen, weave, fuzz, specular). A slider retunes the cloth live without
   jumping it back to its rest pose, and one drag is one undo step.
 - **Saving:** Ctrl+S (or Save) writes `editor_cloth.json` next to the game's scripts (a game with no scripts: its project folder). The game
-  lays it over every cloth with that `ClothDesc::name`, editor open or not (`kke/ClothEdits.h`). A cloth with no name still
+  lays it over every cloth with that `ClothDesc::name`, editor open or not (`khy/ClothEdits.h`). A cloth with no name still
   tunes live but cannot be saved: the panel says so.
-- **Opening it from a script or a test:** `KKE_EDITOR_CLOTH=<part of a name>` (or `1`) opens it and picks that cloth once it exists.
-  `KKE_EDITOR_CLOTH_STEP=soft,stiff,reset,revert,undo,save,marks` then runs one step every 90 frames after the cloth is picked
+- **Opening it from a script or a test:** `KHY_EDITOR_CLOTH=<part of a name>` (or `1`) opens it and picks that cloth once it exists.
+  `KHY_EDITOR_CLOTH_STEP=soft,stiff,reset,revert,undo,save,marks` then runs one step every 90 frames after the cloth is picked
   (softer or stiffer fabric, reset, revert, undo, save, all marks on): the PC job's screenshots.
 
-Try it: `KKE_EDITOR=1 KKE_EDITOR_CLOTH=blanket KKE_EDITOR_CLOTH_STEP=marks,soft,reset ./kke demo cloth_demo` (the Bed scene).
+Try it: `KHY_EDITOR=1 KHY_EDITOR_CLOTH=blanket KHY_EDITOR_CLOTH_STEP=marks,soft,reset ./khy demo cloth_demo` (the Bed scene).
 
 ## The Zones panel (task 98)
 
@@ -2543,7 +2543,7 @@ the script that made it (or "the editor"), how many things are inside and how ma
 scene view as lines (green with something inside, blue empty, the picked one thick and named). Pick a zone to change its
 shape, position, size, radius, height and turn while the game runs; **Box, Sphere, Capsule** add one where the camera looks;
 **Save** (Ctrl+S too) writes `zones.json` next to the scripts (zones made here, and places for a script's zones by name).
-`KKE_EDITOR_ZONES=door` and `KKE_EDITOR_ZONES_STEP=add,sphere,capsule,next,move,grow,save` are the picture hooks.
+`KHY_EDITOR_ZONES=door` and `KHY_EDITOR_ZONES_STEP=add,sphere,capsule,next,move,grow,save` are the picture hooks.
 
 ## The Things panel (tasks 99-101)
 
@@ -2553,8 +2553,8 @@ a vector, with the tooltip the description gives. There is no editor code per ki
 `thing.register` has an inspector too. **Add a part** puts one on the thing (a door that also burns), the bin takes one off,
 the query box shows only things that have all the named parts, and the footer shows how many bytes the thing costs on the
 network. A zone part makes a real trigger area, a light part a light, a model part a model, all at the thing's transform.
-Every edit is an undo step. **Save** (Ctrl+S too) writes `things.json`. `KKE_EDITOR_THINGS=1` and
-`KKE_EDITOR_THINGS_STEP=demo,next,save` are the picture hooks.
+Every edit is an undo step. **Save** (Ctrl+S too) writes `things.json`. `KHY_EDITOR_THINGS=1` and
+`KHY_EDITOR_THINGS_STEP=demo,next,save` are the picture hooks.
 
 ## The Level panel (task 78)
 
@@ -2570,8 +2570,8 @@ An entity with a `model` value draws that model's outline in every view; drag a 
 view to place one, or press **Use <name>** in the side panel to give the picked entity the model picked in Assets. Entities
 drag like shapes, and a value such as a fence line's `to` ("x y z") gets its own square to drag (docs/LEVEL.md).
 **Import .map** brings in a TrenchBroom map (brushes become the boxes that hold them). **Save** (Ctrl+S too) writes
-`levels/<name>.level.json`; `blockout.read` loads it in a script. `KKE_EDITOR_LEVEL=1` and
-`KKE_EDITOR_LEVEL_STEP=room,leak,post,door,window,open,problems,fix,save,bake,edges,big,entity:<n>,import:<file>` (entity:<n>: pick entity n; post: a round
+`levels/<name>.level.json`; `blockout.read` loads it in a script. `KHY_EDITOR_LEVEL=1` and
+`KHY_EDITOR_LEVEL_STEP=room,leak,post,door,window,open,problems,fix,save,bake,edges,big,entity:<n>,import:<file>` (entity:<n>: pick entity n; post: a round
 post; door, window: cuts in the wall the 3D view faces; open: roof off; bake: Bake mesh; edges: Solid off; big: the panel
 floats over most of the window) are the picture hooks.
 
@@ -2584,13 +2584,13 @@ thing and output, the thing and input from the lists (a wire to a thing that is 
 **Test fire** fires the output now; the *Sent* column counts what each wire has sent. **Draw** puts a line with an arrow in
 the scene view from each wire's thing to the one it drives (bright for a second after it sent). **Lua** shows the script
 the wires mean. **Save** (Ctrl+S too) writes the wires into the scene file (`editor_placed.json`) with the placed models; they load again with the game. Wires a prefab carries show for each copy (the copy and its parts are things).
-`KKE_EDITOR_WIRES=1` and `KKE_EDITOR_WIRES_STEP=zones,wire,fire,lua,save` are the picture hooks (`zones` makes zones called
+`KHY_EDITOR_WIRES=1` and `KHY_EDITOR_WIRES_STEP=zones,wire,fire,lua,save` are the picture hooks (`zones` makes zones called
 button and door; `wire` joins them).
 
 ## The Docs panel (task 62)
 
 A bottom tab in every view (Scene, Code, Graph, Procedural): the engine's Lua API and the cookbook, inside the editor.
-Everything comes from the index built into the engine (`engine/api/kke_lua_api.json` and `kke_examples.json`, made by
+Everything comes from the index built into the engine (`engine/api/khy_lua_api.json` and `khy_examples.json`, made by
 `tools/api_index/`), so it works in any install with no files to find.
 
 - **F1** (also *Help > Docs on This* in the palette): in the **Code** view, the name at the typing cursor (`play.spawn`,
@@ -2604,16 +2604,16 @@ Everything comes from the index built into the engine (`engine/api/kke_lua_api.j
   line) and **Recipes that use it** (the cookbook script and line: click to open it).
 - **Recipes:** the cookbook's tested scripts by chapter. Pick one for what it teaches, open the script or its chapter page
   (the Markdown preview with the pictures), and click any function it uses to read its docs.
-- Files open from the repository the editor runs in (`KKE_REPO` names another); an install without the sources shows the
+- Files open from the repository the editor runs in (`KHY_REPO` names another); an install without the sources shows the
   file greyed out, "not in this install".
-- **Pictures and tests:** `KKE_EDITOR_DOCS=timer.Create` opens the panel on a function;
-  `KKE_EDITOR_DOCS_STEP=recipes,functions,search:<words>,recipe,source,back` does one step every 60 frames.
+- **Pictures and tests:** `KHY_EDITOR_DOCS=timer.Create` opens the panel on a function;
+  `KHY_EDITOR_DOCS_STEP=recipes,functions,search:<words>,recipe,source,back` does one step every 60 frames.
 
 ## The Crowd panel (task 49)
 
 A bottom tab of the **Scene** view (next to Cloth and Hair): every AI world and navmesh crowd a game lets the editor see, live.
-A game adds one with `kke::watch::add("name", world)` (a `kke::watch::Scope` takes it off again); the script runtime adds its
-own (`Scripts: ai`, `Scripts: crowd`) and the crowd demo adds its wild edge (`Wild edge`): `KKE_EDITOR_CROWD=wild ./kke demo crowd_demo`.
+A game adds one with `khy::watch::add("name", world)` (a `khy::watch::Scope` takes it off again); the script runtime adds its
+own (`Scripts: ai`, `Scripts: crowd`) and the crowd demo adds its wild edge (`Wild edge`): `KHY_EDITOR_CROWD=wild ./khy demo crowd_demo`.
 
 - **The sources:** name, kind (AI world or navmesh crowd), agents and how many are moving; under it the species count.
 - **The agents** of the picked source: what each is doing, its speed and where it is, and (AI world) the need it feels most.
@@ -2622,15 +2622,15 @@ own (`Scripts: ai`, `Scripts: crowd`) and the crowd demo adds its wild edge (`Wi
   (the same graph the Lighting panel uses for weather: `editor::ChannelHistory`, sampled while the game's clock runs).
 - **In the scene view:** **Agents** draws every agent coloured by what it does, **Paths** the picked agent's path, goal and
   heading, **Places** the dens, water and food spots the animals use as rings with their kind (these are the spawn areas).
-- **Step hooks:** `KKE_EDITOR_CROWD=<name>` opens the tab on the first source with that name; `KKE_EDITOR_CROWD_STEP=next,paths,places,agents,hide,show`
+- **Step hooks:** `KHY_EDITOR_CROWD=<name>` opens the tab on the first source with that name; `KHY_EDITOR_CROWD_STEP=next,paths,places,agents,hide,show`
   does one every 90 frames (next agent, toggles) so the PC job can take pictures of each.
 
 ## The Hair panel (task 48)
 
 A bottom tab of the **Scene** view (next to Cloth): every hair the game's physics worlds hold, live. A hair is one
-`kke::HairDesc` (a head's guide strands, however many); `HairDesc::name` is what the list shows and what saved edits find it by.
-A game's own world is listed by itself; a module with its own world adds it with `kke::watch::add("name", world)`
-(the cloth demo's Hair scene does: `KKE_CLOTH_SCENE=Hair ./kke demo cloth_demo`).
+`khy::HairDesc` (a head's guide strands, however many); `HairDesc::name` is what the list shows and what saved edits find it by.
+A game's own world is listed by itself; a module with its own world adds it with `khy::watch::add("name", world)`
+(the cloth demo's Hair scene does: `KHY_CLOTH_SCENE=Hair ./khy demo cloth_demo`).
 
 - **The list:** name, style (the hair type), guides, points simulated, and State (moving or asleep).
 - **The picked hair:** Settle (back to its rest pose, tune kept: watch it fall and settle with the new numbers), Revert (every
@@ -2642,13 +2642,13 @@ A game's own world is listed by itself; a module with its own world adds it with
 - **Not here:** how the hair looks (colour, shine, curl, length) and its number of strands: the game draws from its description, and
   changing the strands means making the hair again.
 - **Saving:** Ctrl+S (or Save) writes `editor_hair.json` next to the game's scripts (a game with no scripts: its project folder). The game lays
-  it over every hair with that `HairDesc::name`, editor open or not (`kke/HairEdits.h`). A hair with no name tunes live but can't
+  it over every hair with that `HairDesc::name`, editor open or not (`khy/HairEdits.h`). A hair with no name tunes live but can't
   be saved: the panel says so.
-- **Opening it from a script or a test:** `KKE_EDITOR_HAIR=<part of a name>` (or `1`) opens it and picks that hair once it exists.
-  `KKE_EDITOR_HAIR_STEP=soft,stiff,wind,calm,reset,revert,undo,save,marks` then runs one step every 90 frames after the hair is
+- **Opening it from a script or a test:** `KHY_EDITOR_HAIR=<part of a name>` (or `1`) opens it and picks that hair once it exists.
+  `KHY_EDITOR_HAIR_STEP=soft,stiff,wind,calm,reset,revert,undo,save,marks` then runs one step every 90 frames after the hair is
   picked (limper or stiffer strands, wind on and off, settle, revert, undo, save, strands drawn): the PC job's screenshots.
 
-Try it: `KKE_CLOTH_SCENE=Hair KKE_EDITOR=1 KKE_EDITOR_HAIR=4c KKE_EDITOR_HAIR_STEP=soft,wind,calm ./kke demo cloth_demo`.
+Try it: `KHY_CLOTH_SCENE=Hair KHY_EDITOR=1 KHY_EDITOR_HAIR=4c KHY_EDITOR_HAIR_STEP=soft,wind,calm ./khy demo cloth_demo`.
 
 ## On a controller (task 79)
 
@@ -2681,9 +2681,9 @@ The steps are the grid and turn steps of Preferences > Snap
 walls with a doorway, pillars, a ramp to a platform) with `editor.*` calls
 only, from the blockout kit in `assets/blockout/` (a block, a floor tile, a
 wall, a pillar and a ramp, plain .obj; Import them into a game first). Run
-it from the console, `./kke live lua`, or the step `lua=<file>`.
+it from the console, `./khy live lua`, or the step `lua=<file>`.
 
-For pictures and tests, `KKE_EDITOR_PAD="40:RX=0.6,70:Right=1,72:Right=0,76:Y=1,78:Y=0"`
+For pictures and tests, `KHY_EDITOR_PAD="40:RX=0.6,70:Right=1,72:Right=0,76:Y=1,78:Y=0"`
 plugs in a virtual pad that presses those controls at those frames
 (buttons A B X Y LB RB Back Start L3 R3 Up Down Left Right, 1 down and 0
 up; sticks and triggers LX LY RX RY LT RT). `tools/editor/pad_shots.sh`
@@ -2763,7 +2763,7 @@ To get the default layout back, use View > Layout > Reset, or the
 `layout.reset` command.
 
 The panels follow the window's size (task 150, `editor::fitPanels` in
-`kke/EditorShell.h`). The side bar, the inspector and the bottom panel
+`khy/EditorShell.h`). The side bar, the inspector and the bottom panel
 keep a share of the window, not a number of pixels, so a layout made on
 a 4K screen still fits a half-width window:
 
@@ -2790,7 +2790,7 @@ name go in your settings folder under `KreativeKompas/editor-layouts/`,
 so every game can use them.
 
 
-## Look, icons and tooltips (kke/EditorUi.h)
+## Look, icons and tooltips (khy/EditorUi.h)
 
 The developer UI uses the kk theme, with the colours for meaning listed
 under "Colours" above:
@@ -2805,7 +2805,7 @@ Text is Inter by default (Settings > Text face), with Noto Sans filling
 in the scripts Inter lacks. Code and values are Fira Code. The editor's icons
 are [Tabler Icons](https://tabler.io/icons) (MIT, no credit asked), about
 5,200 of them in outline and 1,050 filled; every icon is named in
-`kke/EditorIcons.h` and `kke/EditorIconsNerd.h`:
+`khy/EditorIcons.h` and `khy/EditorIconsNerd.h`:
 
 | Namespace | Set | Look up names at |
 |---|---|---|
@@ -2829,13 +2829,13 @@ Every editor control takes an icon and a tooltip. In debug builds, a
 control with no tooltip asserts.
 
 ```cpp
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/Gui.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/Gui.h"
 
-namespace gui = kke::gui;
-namespace ui = kke::ui;
-using namespace kke::ui::icons;
+namespace gui = khy::gui;
+namespace ui = khy::ui;
+using namespace khy::ui::icons;
 
 if (ui::button(tb::DeviceFloppy, "Save", "Write the scene to its file.")) save();
 ui::toggle(tb::Eye, "##shown", &shown, "Show or hide it.");
@@ -2844,7 +2844,7 @@ gui::checkbox("Paused", &paused);
 ui::tip("Stop the simulation; the game keeps drawing."); // after any plain gui control
 ```
 
-Panels call `kke::gui` (`kke/Gui.h`), never ImGui itself: the library is a
+Panels call `khy::gui` (`khy/Gui.h`), never ImGui itself: the library is a
 backend in `engine/src/backends/imgui/` (docs/BACKENDS.md, "Write a tool UI
 backend"), and `tools/ci/check_layer.py` fails on an ImGui include anywhere
 else. The names are ImGui's with a small first letter and no `Get`
@@ -2852,7 +2852,7 @@ else. The names are ImGui's with a small first letter and no `Get`
 own documentation still explains every call.
 
 A picture in a panel (an atlas, a preview) is an engine texture turned into
-a `gui::TextureId` with `gui::texture(texture)` (a `kke::Texture` or the
+a `gui::TextureId` with `gui::texture(texture)` (a `khy::Texture` or the
 `rhi::Texture` a module made; the same id every time, 0 while the tool UI
 isn't running). Draw it as a widget with `gui::image(id, size, uvMin, uvMax,
 tint)` or anywhere with `DrawList::addImage`; the UVs pick a part of it, such
@@ -2862,7 +2862,7 @@ it). It works on Vulkan and on the GL tier. For a picture that is only a
 file on disk, `gui::imageFile(path)` loads it once and gives its id.
 
 ```cpp
-const gui::TextureId atlas = gui::texture(*m_atlas); // kke::Texture
+const gui::TextureId atlas = gui::texture(*m_atlas); // khy::Texture
 gui::image(atlas, glm::vec2(32.0f), glm::vec2(uv.x, uv.y), glm::vec2(uv.z, uv.w)); // one cell
 ```
 
@@ -2881,7 +2881,7 @@ replacement, never a quiet redirect, and `GuiFlagChecks.inc` checks every
 flag number against ImGui's.
 
 The fonts are copied next to every game at build time. After updating a
-font, run `tools/editor/gen_icons.py assets/fonts engine/include/kke` and
+font, run `tools/editor/gen_icons.py assets/fonts engine/include/khy` and
 compare the old and new `EditorIcons.h`: a name that is gone is a compile
 error where it is used, but check that sizes still match too (`kTabler` in
 `src/backends/imgui/EditorUi.cpp` sets the icons' size next to text). Tabler's
@@ -2892,7 +2892,7 @@ the text fonts, Apache 2.0 for Material Icons.
 
 ## Sounds, videos, tables and live data files (task 222 coverage)
 - **A file's facts in the Inspector** (E4, E5, E8 of Kees's b68 review; like Unity's and Godot's import inspectors): pick a
-  file in Project and the Inspector shows a table under its preview, read from the file's header (`kke/MediaInfo.h`; a model
+  file in Project and the Inspector shows a table under its preview, read from the file's header (`khy/MediaInfo.h`; a model
   is read on a worker, "Reading the model..." meanwhile):
   - a **sound**: codec, sample rate, channels, bits, bit rate, length, file type, and its **player** right there (Play or
     Pause, Stop, Loop, a time bar to click or drag, Speed with a 1x button). No window of its own: the sound plays while you
@@ -2908,7 +2908,7 @@ the text fonts, Apache 2.0 for Material Icons.
 - **Files list, double-click**: a sound (.wav, .ogg, .opus, .mp3, .flac) plays at once and the Assets view is filtered to it; a video opens the **Video** window (its picture, Play/Pause, Stop, Loop, a time bar to drag, its
   sound; an AV1 .webm plays, any other video says why not and points at Encode to AV1 in the Inspector; right-click > Play and the
   Inspector's Play open it too); a model or image opens the Assets view; a .csv or .tsv opens the **Table** window (cells editable, Row and Column
-  add, Save writes the file back with the same separator; kke/Csv.h); everything else opens as text in the Code tab.
+  add, Save writes the file back with the same separator; khy/Csv.h); everything else opens as text in the Code tab.
 - **Live reload of data files** (developer builds): `editor_placed.json` (the scene: placed models, lights, wires) and `things.json` are
   polled twice a second. A changed scene file re-runs the scripts so they put their models down with the new edits; a changed
   `things.json` replaces the things the file and the editor made (things scripts made stay). A file that does not parse is

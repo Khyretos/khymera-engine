@@ -19,7 +19,7 @@ source: thread lesson file mist-demo/lesson.md
 
 The ground mist worked. Its eight tests passed. The first clip still showed mist that ignored the player.
 
-The recipe pushed the mist "where the player is". In kke_demo there was no `player` for Lua, so the recipe fell back to the camera. A third-person camera floats behind and above the character, higher than the top of the mist. A push above the mist does nothing, by design (a bird should not stir it). Nothing failed and nothing was logged. It only looked dead.
+The recipe pushed the mist "where the player is". In khy_demo there was no `player` for Lua, so the recipe fell back to the camera. A third-person camera floats behind and above the character, higher than the top of the mist. A push above the mist does nothing, by design (a bird should not stir it). Nothing failed and nothing was logged. It only looked dead.
 
 ### The rule
 

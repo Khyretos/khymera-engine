@@ -180,7 +180,7 @@ So a script-made body says which line made it and opens it (G40), its grip and b
 If you want to read the engine's own code (C++), this is the road a `physics.box` line takes:
 
 1. `engine/src/modules/ScriptModule.cpp`: the function that reads your table (the lines `d.halfExtents = ... "size"`, `d.density = ...`, `d.friction = ...`, and `static` becoming `Motion::Static`).
-2. `engine/include/kke/RigidWorld.h`: `struct BodyDesc`, the engine's own description of any body: its shape (`Box`, `Sphere`, `Capsule`, `ConvexHull`, `Mesh`, `HeightField`, `Compound`), `halfExtents`, `radius`, `motion`,
+2. `engine/include/khy/RigidWorld.h`: `struct BodyDesc`, the engine's own description of any body: its shape (`Box`, `Sphere`, `Capsule`, `ConvexHull`, `Mesh`, `HeightField`, `Compound`), `halfExtents`, `radius`, `motion`,
    `density` or `mass`, `friction`, `restitution` (the bounce), `material`, `position`, `rotation`.
 3. `engine/src/backends/jolt/JoltWorld.cpp`: the one file that turns a `BodyDesc` into the physics library's shape and body (the engine never lets a game talk to the library directly: `docs/BACKENDS.md`).
 4. How it is *drawn*: scripts' boxes and spheres are drawn as a box or sphere in their `color` by the script module; there is no model file for a cube.
@@ -204,8 +204,8 @@ From a script: `physics.box { layers = "Ghost", collidesWith = { "Ghost" } }`, w
 
 A cube made by `physics.box` lives in code. The engine's files that describe objects are:
 
-- **Scenes** (`assets/scenes/*.scene.json`, `engine/include/kke/SceneFile.h`): each object names a **pack model** (`asset`), a `position`, `yaw`, `scale`, and `collision`: `mesh`, `box` or `none`; optionally `breakable`. There is no mass, no static/dynamic choice, no friction and no layer: a scene object is a piece of level.
-- **Prefabs** (`prefabs/*.prefab.json`, `engine/include/kke/Prefab.h`): a model with named **parts** (a light, an effect, a sound, another model, a socket, an origin point). No physics.
+- **Scenes** (`assets/scenes/*.scene.json`, `engine/include/khy/SceneFile.h`): each object names a **pack model** (`asset`), a `position`, `yaw`, `scale`, and `collision`: `mesh`, `box` or `none`; optionally `breakable`. There is no mass, no static/dynamic choice, no friction and no layer: a scene object is a piece of level.
+- **Prefabs** (`prefabs/*.prefab.json`, `engine/include/khy/Prefab.h`): a model with named **parts** (a light, an effect, a sound, another model, a socket, an origin point). No physics.
 - **Levels** (`levels/*.level.json`, the Level panel, `docs/LEVEL.md`): **brushes** with a `shape` (`box`, `wedge`, `cylinder` or `stairs`), `pos`, `size`, `yaw`, `material`: the closest thing to a cube in a file.
 
 Before **+ Add** there was no file you could open and edit that said "this is a dynamic box, 1 kilogram, bouncy, on this layer". A cube made with **+ Add** is that file (below).

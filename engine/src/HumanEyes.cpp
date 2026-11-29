@@ -1,5 +1,5 @@
-#include "kke/HumanEyes.h"
-#include "kke/Random.h"
+#include "khy/HumanEyes.h"
+#include "khy/Random.h"
 
 #include <algorithm>
 #include <cmath>
@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -253,4 +253,4 @@ bool addIrises(ModelData& model, const glm::vec3& colour, bool update) {
     return true;
 }
 
-} // namespace kke
+} // namespace khy

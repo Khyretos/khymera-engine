@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Can the engine's own AI assistant (the local model in kke_assistant.py) really help make a game? Ask it, then check what it did.
+"""Can the engine's own AI assistant (the local model in khy_assistant.py) really help make a game? Ask it, then check what it did.
 
     python3 tools/agent/assistant_trial.py [--ask ID ...] [--model NAME] [--out runs/assistant-trial]
 
 Each ask starts from a fresh copy of the starter game (games/template), sends one request through the assistant exactly as the editor's
-Assistant panel does (kke_assistant.py --say, answering yes to its questions), then judges the result from OUTSIDE:
+Assistant panel does (khy_assistant.py --say, answering yes to its questions), then judges the result from OUTSIDE:
 
   PASS     every check passed: the Lua is clean and the change does what was asked
   PARTIAL  the Lua is clean and something changed, but a check of the asked behaviour failed (or it only explained when it should have changed)
@@ -24,8 +24,8 @@ import sys
 import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-ASSISTANT = ROOT / "tools" / "agent" / "kke_assistant.py"
-AGENT = ROOT / "tools" / "agent" / "kke_agent.py"
+ASSISTANT = ROOT / "tools" / "agent" / "khy_assistant.py"
+AGENT = ROOT / "tools" / "agent" / "khy_agent.py"
 TEMPLATE = ROOT / "games" / "template"
 GRAPH = ROOT / "tools" / "lessons" / "node_lesson" / "walk.graph.json"
 
@@ -86,8 +86,8 @@ def lua_clean(project):
 def used_unknown_api(project):
     """Calls the engine's API reference does not know, or that exist only in another game's C++ (the assistant's own check, reused)."""
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-    import kke_assistant
-    return [p["call"] for p in kke_assistant.api_problems(added_text(project), project)]
+    import khy_assistant
+    return [p["call"] for p in khy_assistant.api_problems(added_text(project), project)]
 
 
 # Each ask: id, what is said, files to put in first, and checks (project, reply_text, tool_names) -> (ok, note).
@@ -172,7 +172,7 @@ def fresh(work):
     # A Lua-only project (what a new project made from "Blank" is): it runs in the demo host program with its own scripts/.
     manifest = work / "game.json"
     info = json.loads(manifest.read_text(encoding="utf-8"))
-    info["host"] = "kke_demo"
+    info["host"] = "khy_demo"
     manifest.write_text(json.dumps(info, indent=2), encoding="utf-8")
     (work / "scripts").mkdir(exist_ok=True)
 

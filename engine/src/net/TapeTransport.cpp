@@ -1,13 +1,13 @@
-#include "kke/net/TapeTransport.h"
-#include "kke/Parse.h"
+#include "khy/net/TapeTransport.h"
+#include "khy/Parse.h"
 
-#include "kke/Log.h"
+#include "khy/Log.h"
 
 #include <cstdio>
 #include <sstream>
 #include <utility>
 
-namespace kke::net {
+namespace khy::net {
 
 namespace {
 
@@ -211,4 +211,4 @@ void TapeTransport::close() {
     if (m_inner) m_inner->close();
 }
 
-} // namespace kke::net
+} // namespace khy::net

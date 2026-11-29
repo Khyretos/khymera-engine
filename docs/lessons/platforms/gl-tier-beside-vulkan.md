@@ -28,15 +28,15 @@ source: thread lesson file lessons/gl-tier-beside-vulkan.md
 - UI drawn over encoded colour also blends in encoded space. Vulkan does the same on a 10-bit (UNORM) swapchain, and blends in linear light on an 8-bit sRGB swapchain. On GL, translucent panels are a little darker. That is acceptable: GLES and WebGL don't promise an sRGB-capable window.
 
 ### 3. One shader source, a `.gl` variant
-- Compile each lit shader twice: once as is, and once with `-DKKE_GL_TIER` into `x.gl.frag.spv`. SPIRV-Cross turns the variant into GLSL / GLSL ES when the pipeline is made.
-- Under `KKE_GL_TIER`, leave out storage buffers and compute-made images, because GLES 3.0 has neither. Use `tierShader(glTier, path)` to pick the variant. A vertex shader that includes the lighting block needs a variant too.
+- Compile each lit shader twice: once as is, and once with `-DKHY_GL_TIER` into `x.gl.frag.spv`. SPIRV-Cross turns the variant into GLSL / GLSL ES when the pipeline is made.
+- Under `KHY_GL_TIER`, leave out storage buffers and compute-made images, because GLES 3.0 has neither. Use `tierShader(glTier, path)` to pick the variant. A vertex shader that includes the lighting block needs a variant too.
 - When a shader reads a float array from a storage buffer (2D shadow distances, 64 x 512 floats), store it on GL as an RGBA16F image instead: 4 floats per texel, one row per light. Read it with `texelFetch(img, ivec2(bin / 4, row), 0)[bin % 4]`. Upload it with `glTexSubImage2D` (`GlDevice::updateTexture`).
 
 ### 4. Move modules over one at a time, and say which ones aren't
 - Add `Module::drawsOnGlTier()` as an opt-in. Modules that don't opt in are kept but never started, and the log names them. The game starts on GL from day one, and each part adds modules.
 - Look for `app.device()`, `app.renderer()` and `vulkanGpu()` in each module, and route them through `app.gpu()` (rhi::Device) or `app.retire()`.
 - An unconverted path tends to show up only under particular conditions. For example, LOD index buffers are made only when a model is small on screen. Once the player module brought a third-person camera, that path crashed with a null `VulkanGpuDevice`. Test with a real game camera, not only a close-up test scene.
-- On GL, the "GPU-only" paths become the CPU paths the engine already had: CPU skinning, CPU particles (`KKE_PARTICLES_CPU`), and cloth pairs on the CPU. Turn them on automatically in the tier rather than adding new ones.
+- On GL, the "GPU-only" paths become the CPU paths the engine already had: CPU skinning, CPU particles (`KHY_PARTICLES_CPU`), and cloth pairs on the CPU. Turn them on automatically in the tier rather than adding new ones.
 
 ### 5. Use the libraries' own GL renderers for the UI
 - RmlUi and Dear ImGui ship GL3 renderers (MIT). Vendor RmlUi's in `external/` and change three things:

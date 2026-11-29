@@ -14,7 +14,7 @@
 
 #include "Common.h"
 
-#include "kke/ImpactSynth.h"
+#include "khy/ImpactSynth.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -51,7 +51,7 @@ public:
     float cameraPitch() const override { return -24.0f; }
     float bumpStrength() const override { return 0.0f; }
 
-    void overview(kke::Camera& cam) const override {
+    void overview(khy::Camera& cam) const override {
         cam.position = { 0.0f, 5.5f, 13.0f };
         cam.target = { 0.0f, 0.3f, 0.0f };
     }
@@ -77,7 +77,7 @@ public:
                 m.cylinder({ static_cast<float>(s) * (kPitHalf + 10.5f - static_cast<float>(k) * 0.01f), 0.0f, -2.5f + 2.5f * static_cast<float>(k) }, 0.06f, 0.06f, 2.5f,
                            glm::vec3(0.9f), 6);
         // The rope, with a flag in the middle.
-        std::vector<kke::Vertex> v;
+        std::vector<khy::Vertex> v;
         std::vector<uint32_t> idx;
         MeshBuilder rope{ v, idx };
         rope.cylinder({ 0.0f, -9.0f, 0.0f }, 0.06f, 0.06f, 18.0f, glm::vec3(0.85f, 0.72f, 0.5f), 8);
@@ -174,7 +174,7 @@ public:
         m_winner = x;
         m_decidedAt = a.time();
         a.flash(x ? "Right team wins!" : "Left team wins!", 2.0f);
-        a.tone(static_cast<int>(kke::Earcon::ToggleOn));
+        a.tone(static_cast<int>(khy::Earcon::ToggleOn));
         for (Bean& b : a.beans()) {
             if (b.remote) continue;
             if (b.index % 2 == x) b.result.score += 1000.0f; // winners above every loser

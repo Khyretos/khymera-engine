@@ -1,12 +1,12 @@
-// A kke.scene baked for loading (docs/BAKING_DATA.md): the same data as
-// assets/scenes/*.scene.json, checked once by kke_bakedata, read without parsing.
+// A khy.scene baked for loading (docs/BAKING_DATA.md): the same data as
+// assets/scenes/*.scene.json, checked once by khy_bakedata, read without parsing.
 // Regenerate engine/generated/baked/scene_generated.h after a change:
 //   tools/bakedata/regen_schemas.sh
 // Add fields at the end of a table only (old .kkb files stay readable);
 // a change that can't be read that way raises kSceneBakeVersion
 // (SceneFile.cpp), which makes every older .kkb stale.
 
-namespace kke.baked;
+namespace khy.baked;
 
 file_identifier "KSCN";
 file_extension "kkb";

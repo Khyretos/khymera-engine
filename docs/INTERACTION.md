@@ -1,7 +1,7 @@
 # Interaction: using things in the world
 
-One system for every 3D game and demo (task 208, `kke::InteractionModule`,
-`kke/Interactables.h`). Walk up to something you can use and:
+One system for every 3D game and demo (task 208, `khy::InteractionModule`,
+`khy/Interactables.h`). Walk up to something you can use and:
 
 1. it gets a **white outline** (the screen outline of its box, a soft halo,
    breathing a little);
@@ -21,7 +21,7 @@ the bag or a vehicle is open.
 
 ## Which thing has the focus
 
-kke_demo's pickup rule, for everything: the thing must be within `reach`
+khy_demo's pickup rule, for everything: the thing must be within `reach`
 (1.8 m) of the feet **sideways to its box** (a long car counts from its
 side), its box at most `above` (1.6 m) above or `below` (1.4 m) below the
 feet, and in front of you rather than behind (anything closer than 0.45 m
@@ -34,23 +34,23 @@ is `Interactables::Tuning`.
 ## In C++
 
 ```cpp
-auto& inter = app.addModule<kke::InteractionModule>();
-inter.setPlayerSource([&](kke::Interactables::Player& p) { p.feet = feet(); p.facing = facing(); return true; });
+auto& inter = app.addModule<khy::InteractionModule>();
+inter.setPlayerSource([&](khy::Interactables::Player& p) { p.feet = feet(); p.facing = facing(); return true; });
 inter.addBlocker([&] { return bagOpen; });
 
-kke::Interactable chair;
+khy::Interactable chair;
 chair.name = "chair";
 chair.world = transform;                 // the box's space
 chair.center = { 0, 0.45f, 0 };
 chair.half = { 0.3f, 0.45f, 0.3f };
-chair.actions = kke::actionsForTags({ "sittable", "pickup" }); // Sit, Pick up
-chair.onAction = [](const kke::Interactable&, const kke::InteractAction& a) { /* a.id == "sit" ... */ };
+chair.actions = khy::actionsForTags({ "sittable", "pickup" }); // Sit, Pick up
+chair.onAction = [](const khy::Interactable&, const khy::InteractAction& a) { /* a.id == "sit" ... */ };
 int id = inter.things().add(chair);
 ```
 
 Things that move or that the game finds itself each frame are **offered**:
 `inter.things().offer("item", thing)` every frame it is there (same key =
-same thing; it goes a frame after the last offer). kke_demo offers its
+same thing; it goes a frame after the last offer). khy_demo offers its
 items, cars, the plane and flowers this way (`ShowcaseModule::offerInteractions`),
 with `inReach = true` because its own reach tests already chose them. Each
 action names the input that does it (`input = "pickup"` is F / X there;
@@ -88,7 +88,7 @@ It is UI drawing: no extra 3D pass, nothing to cost frames.
 
 ## The debug view
 
-`KKE_INTERACT_DEBUG=1` (or `interact.look{debug = true}`) outlines every
+`KHY_INTERACT_DEBUG=1` (or `interact.look{debug = true}`) outlines every
 interactable within 12 m in grey with its name and whether it is in reach;
 the focused one stays white. The log says each focus change
 (`interact: focus 'lantern' (1 action)`) and each press.
@@ -104,6 +104,6 @@ mouse itself takes it back, and that click is not a shot
 
 ## Not yet
 
-- Shipping builds (`KKE_SHIPPING`) hide ImGui, which draws the outline:
+- Shipping builds (`KHY_SHIPPING`) hide ImGui, which draws the outline:
   there it needs a 3D outline pass of the mesh.
 - The outline follows the thing's box, not the mesh's silhouette.

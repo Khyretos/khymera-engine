@@ -1,19 +1,19 @@
-#include "kke/modules/MaterialGridModule.h"
-#include "kke/Text.h"
+#include "khy/modules/MaterialGridModule.h"
+#include "khy/Text.h"
 
-#if KKE_ENABLE_FEMFX
+#if KHY_ENABLE_FEMFX
 
-#include "kke/Application.h"
-#include "kke/Log.h"
-#include "kke/modules/UiModule.h"
-#include "kke/modules/PhysicsModule.h"
+#include "khy/Application.h"
+#include "khy/Log.h"
+#include "khy/modules/UiModule.h"
+#include "khy/modules/PhysicsModule.h"
 
 
 #include <stdexcept>
 #include <vector>
 #include <string>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -29,7 +29,7 @@ struct MaterialPreset {
 // intent (wood bends, glass is brittle and snaps near its yield point,
 // rubber barely breaks at all).
 const MaterialPreset kPresets[] = {
-    // textureId values match kke::PhysicsModule's own material texture
+    // textureId values match khy::PhysicsModule's own material texture
     // library generation order exactly (0=Wood, 1=Stone, 2=Iron,
     // 3=Rubber, 4=Glass) -- see that class's own init() comment.
     //
@@ -92,8 +92,8 @@ const char* kMaterialGridRml = R"(
         /* Narrower than this module's first version (740px -> 440px,
            cards 110px -> 78px) — the original width assumed this panel
            had the full bottom row to itself, which was true in
-           physics_demo but not once kke_demo (see docs/HISTORY.md "Complete
-           kke_demo showcase") needed to fit this beside
+           physics_demo but not once khy_demo (see docs/HISTORY.md "Complete
+           khy_demo showcase") needed to fit this beside
            LightingControlsModule's own panel on the same screen. */
         .gridpanel { position: absolute; left: 40dp; top: 500dp; width: 460dp; max-width: 92%; background-color: #1a1d2e; padding: 14dp; pointer-events: auto; }
         .gridpanel h1 { display: block; font-size: 15dp; color: #a0c8ff; margin-bottom: 10dp; font-family: Noto Sans; }
@@ -186,10 +186,10 @@ void MaterialGridModule::init(Application& app) {
     m_app = &app;
     UiModule* ui = app.getModule<UiModule>();
     if (!ui || !ui->running()) {
-        throw std::runtime_error("MaterialGridModule requires kke::UiModule to be added and initialised first");
+        throw std::runtime_error("MaterialGridModule requires khy::UiModule to be added and initialised first");
     }
     if (!app.getModule<PhysicsModule>()) {
-        throw std::runtime_error("MaterialGridModule requires kke::PhysicsModule to be added and initialised first");
+        throw std::runtime_error("MaterialGridModule requires khy::PhysicsModule to be added and initialised first");
     }
 
     m_document = ui->loadText(kMaterialGridRml, "material_grid");
@@ -218,11 +218,11 @@ void MaterialGridModule::init(Application& app) {
     // size, so this now genuinely scales with whatever the window
     // actually is.
     if (ui::Element panel = m_document.find("material-grid-panel")) {
-        panel.setProperty("left", kke::floatText(m_left / 1600.0f * 100.0f) + "%");
+        panel.setProperty("left", khy::floatText(m_left / 1600.0f * 100.0f) + "%");
         panel.setProperty("top", std::to_string(m_top / 900.0f * 100.0f) + "%");
-        kke::log::get(name())->info("MaterialGrid panel repositioned to left={} top={}", m_left, m_top);
+        khy::log::get(name())->info("MaterialGrid panel repositioned to left={} top={}", m_left, m_top);
     } else {
-        kke::log::get(name())->warn("MaterialGrid: could not find element 'material-grid-panel' to reposition");
+        khy::log::get(name())->warn("MaterialGrid: could not find element 'material-grid-panel' to reposition");
     }
 
     // Wood is the grid's own default-selected card -- set explicitly
@@ -246,6 +246,6 @@ const char* MaterialGridModule::presetLabel(int index) { return index >= 0 && in
 
 Material MaterialGridModule::presetMaterial(int index) { return index >= 0 && index < kNumPresets ? kPresets[index].material : Material{}; }
 
-} // namespace kke
+} // namespace khy
 
-#endif // KKE_ENABLE_FEMFX
+#endif // KHY_ENABLE_FEMFX

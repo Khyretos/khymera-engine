@@ -1,9 +1,9 @@
-#include "kke/Index.h"
-#include "kke/Steps.h"
-#include "kke/RigidWorld.h"
-#include "kke/ScriptTerrain.h"
-#include "kke/ScriptVM.h"
-#include "kke/Terrain.h"
+#include "khy/Index.h"
+#include "khy/Steps.h"
+#include "khy/RigidWorld.h"
+#include "khy/ScriptTerrain.h"
+#include "khy/ScriptVM.h"
+#include "khy/Terrain.h"
 
 #include <gtest/gtest.h>
 #include <stb_image_write.h>
@@ -17,12 +17,12 @@
 #include <string>
 #include <vector>
 
-using kke::Terrain;
-using kke::TerrainChunks;
+using khy::Terrain;
+using khy::TerrainChunks;
 
 namespace {
 
-glm::vec3 faceNormal(const std::vector<kke::Vertex>& v, const std::vector<uint32_t>& idx, size_t t) {
+glm::vec3 faceNormal(const std::vector<khy::Vertex>& v, const std::vector<uint32_t>& idx, size_t t) {
     const glm::vec3 a = v[idx[t * 3]].position, b = v[idx[t * 3 + 1]].position, c = v[idx[t * 3 + 2]].position;
     return glm::cross(b - a, c - a);
 }
@@ -71,11 +71,11 @@ TEST(Terrain, AnIslandHasALevelPlainMountainsAndFallsToTheSeaBed) {
     b.generate(n);
     EXPECT_EQ(a.heights(), b.heights());
     // The plain: flat at 30 m round the middle (to 0.2 of 1000 m, less the wobble).
-    for (const float x : kke::steps<float>(-100.0f, 100.0f, 25.0f))
-        for (const float z : kke::steps<float>(-100.0f, 100.0f, 25.0f)) EXPECT_NEAR(a.heightAt(x, z), 30.0f, 0.01f) << x << " " << z;
+    for (const float x : khy::steps<float>(-100.0f, 100.0f, 25.0f))
+        for (const float z : khy::steps<float>(-100.0f, 100.0f, 25.0f)) EXPECT_NEAR(a.heightAt(x, z), 30.0f, 0.01f) << x << " " << z;
     // Mountains between the plain and the coast, well over the plain.
     float highest = 0.0f;
-    for (const float r : kke::steps<float>(300.0f, 600.0f, 20.0f))
+    for (const float r : khy::steps<float>(300.0f, 600.0f, 20.0f))
         for (int k = 0; k < 32; ++k) {
             const float ang = float(k) * 0.19635f;
             highest = std::max(highest, a.heightAt(r * std::cos(ang), r * std::sin(ang)));
@@ -166,13 +166,13 @@ TEST(Terrain, MeshFacesUpMatchesHeightsAndSkirtsFaceOut) {
     Terrain::Noise n;
     n.height = 4.0f;
     t.generate(n);
-    std::vector<kke::Vertex> v;
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     t.buildMesh(0, 0, 16, 16, 1, 0.0f, v, idx);
     ASSERT_EQ(v.size(), 17u * 17u);
     ASSERT_EQ(idx.size(), 16u * 16u * 6u);
     for (size_t i = 0; i < idx.size() / 3; ++i) EXPECT_GT(faceNormal(v, idx, i).y, 0.0f) << "triangle " << i;
-    for (const kke::Vertex& p : v) {
+    for (const khy::Vertex& p : v) {
         EXPECT_NEAR(p.position.y, t.heightAt(p.position.x, p.position.z), 1e-4f);
         EXPECT_GT(p.normal.y, 0.0f);
         EXPECT_EQ(p.uv, glm::vec2(0.0f));
@@ -206,7 +206,7 @@ TEST(Terrain, DrawnHeightIsTheCoarseMeshesOwnSurface) {
     n.feature = 10.0f; // rough: the coarse mesh is well off the true ground
     t.generate(n);
     for (int step : { 1, 2, 4, 8 }) {
-        std::vector<kke::Vertex> v;
+        std::vector<khy::Vertex> v;
         std::vector<uint32_t> idx;
         t.buildMesh(16, 32, 32, 32, step, 0.0f, v, idx);
         ASSERT_EQ(t.meshStep(16, 32, 32, 32, step), step);
@@ -231,11 +231,11 @@ TEST(Terrain, DrawnHeightIsTheCoarseMeshesOwnSurface) {
 }
 
 TEST(Terrain, LoadsAGreyscaleImage) {
-    const std::filesystem::path file = std::filesystem::temp_directory_path() / "kke_terrain_test.png";
+    const std::filesystem::path file = std::filesystem::temp_directory_path() / "khy_terrain_test.png";
     // A left-to-right ramp, black to white.
     std::vector<uint8_t> px(size_t{64} * 64);
     for (int y = 0; y < 64; ++y)
-        for (int x = 0; x < 64; ++x) px[kke::toIndex(y * 64 + x)] = uint8_t(x * 255 / 63);
+        for (int x = 0; x < 64; ++x) px[khy::toIndex(y * 64 + x)] = uint8_t(x * 255 / 63);
     ASSERT_TRUE(stbi_write_png(file.string().c_str(), 64, 64, 1, px.data(), 64));
     Terrain t(100.0f, 33);
     std::string err;
@@ -245,7 +245,7 @@ TEST(Terrain, LoadsAGreyscaleImage) {
     EXPECT_NEAR(t.sample(16, 10), 10.0f, 0.2f);
     std::filesystem::remove(file);
     EXPECT_FALSE(t.loadImage(file, 20.0f, &err));
-    EXPECT_NE(err.find("kke_terrain_test.png"), std::string::npos);
+    EXPECT_NE(err.find("khy_terrain_test.png"), std::string::npos);
 }
 
 TEST(Terrain, ChunksGetCoarserWithDistanceAndRebuildWhereTouched) {
@@ -276,12 +276,12 @@ TEST(Terrain, ChunksGetCoarserWithDistanceAndRebuildWhereTouched) {
 }
 
 namespace {
-std::string lastError(const kke::ScriptVM& vm) { return vm.errors().empty() ? std::string() : vm.errors().back().message; }
+std::string lastError(const khy::ScriptVM& vm) { return vm.errors().empty() ? std::string() : vm.errors().back().message; }
 } // namespace
 
 TEST(ScriptTerrain, LuaMakesSculptsAndPaintsIt) {
-    kke::ScriptVM vm;
-    kke::ScriptTerrain st(nullptr, nullptr); // no drawing, no collision
+    khy::ScriptVM vm;
+    khy::ScriptTerrain st(nullptr, nullptr); // no drawing, no collision
     st.bind(vm);
     ASSERT_TRUE(vm.runString(R"(
         assert(not terrain.exists())
@@ -397,8 +397,8 @@ TEST(Terrain, ScatterFollowsTheRulesAndIsTheSameEveryTime) {
 
 // ENG-F75: a sculpted, painted terrain kept with the level.
 TEST(Terrain, SaveAndLoadKeepTheSculptingAndPaint) {
-    kke::Terrain t(64.0f, 33, glm::vec3(10.0f, 2.0f, -5.0f));
-    kke::Terrain::Noise n;
+    khy::Terrain t(64.0f, 33, glm::vec3(10.0f, 2.0f, -5.0f));
+    khy::Terrain::Noise n;
     n.seed = 7;
     t.generate(n);
     t.raise(glm::vec3(12.0f, 0.0f, -3.0f), 6.0f, 2.5f);
@@ -407,10 +407,10 @@ TEST(Terrain, SaveAndLoadKeepTheSculptingAndPaint) {
     t.layers[3].color = glm::vec3(0.2f, 0.2f, 0.21f);
     t.autoRock = false;
     t.rockSlope = 51.0f;
-    const std::filesystem::path file = std::filesystem::temp_directory_path() / "kke_test_terrain.kkterrain";
+    const std::filesystem::path file = std::filesystem::temp_directory_path() / "khy_test_terrain.kkterrain";
     ASSERT_TRUE(t.save(file));
     std::string error;
-    const std::unique_ptr<kke::Terrain> back = kke::Terrain::load(file, &error);
+    const std::unique_ptr<khy::Terrain> back = khy::Terrain::load(file, &error);
     ASSERT_NE(back, nullptr) << error;
     EXPECT_EQ(back->samples(), t.samples());
     EXPECT_FLOAT_EQ(back->size(), t.size());
@@ -428,24 +428,24 @@ TEST(Terrain, SaveAndLoadKeepTheSculptingAndPaint) {
         std::ofstream f(file, std::ios::binary | std::ios::trunc);
         f << "KKTERRN1 short";
     }
-    EXPECT_EQ(kke::Terrain::load(file, &error), nullptr);
+    EXPECT_EQ(khy::Terrain::load(file, &error), nullptr);
     EXPECT_NE(error.find("cut short"), std::string::npos) << error;
     std::filesystem::remove(file);
-    EXPECT_EQ(kke::Terrain::load(file, &error), nullptr);
+    EXPECT_EQ(khy::Terrain::load(file, &error), nullptr);
 }
 
 // ENG-F77: erosion and rivers.
 TEST(Terrain, ErosionCutsValleysTheSameWayEveryTime) {
-    kke::Terrain a(256.0f, 129), b(256.0f, 129);
-    kke::Terrain::Noise n;
+    khy::Terrain a(256.0f, 129), b(256.0f, 129);
+    khy::Terrain::Noise n;
     n.seed = 3;
     n.height = 40.0f;
     a.generate(n);
     b.generate(n);
     const std::vector<float> before = a.heights();
-    kke::Terrain::Erosion e;
+    khy::Terrain::Erosion e;
     e.droplets = 20000;
-    const kke::Terrain::Rect r = a.erode(e);
+    const khy::Terrain::Rect r = a.erode(e);
     b.erode(e);
     EXPECT_FALSE(r.empty());
     EXPECT_EQ(a.heights(), b.heights()); // deterministic
@@ -464,15 +464,15 @@ TEST(Terrain, ErosionCutsValleysTheSameWayEveryTime) {
 // The outermost samples are not worn: drops never stand on them to fill
 // them again, and 120 000 drops dug a 160 m pit at the edge of a ridged map.
 TEST(Terrain, ErosionDigsNoPitsAtTheEdge) {
-    kke::Terrain t(160.0f, 257);
-    kke::Terrain::Noise n;
+    khy::Terrain t(160.0f, 257);
+    khy::Terrain::Noise n;
     n.seed = 7;
     n.height = 30.0f;
     n.ridged = true;
     n.feature = 80.0f;
     t.generate(n);
     const float lowest = *std::min_element(t.heights().begin(), t.heights().end());
-    kke::Terrain::Erosion e;
+    khy::Terrain::Erosion e;
     e.droplets = 120000;
     e.seed = 2;
     t.erode(e);
@@ -483,8 +483,8 @@ TEST(Terrain, ErosionOnSteepRidgesLeavesNoSpikes) {
     // Ridged mountains 70 m high over 240 m (the biomes demo's alpine valley):
     // drops that ran out of life with a full load used to pile it into the four
     // samples round them, and 40 000 of them left thousands of 1 m spikes.
-    kke::Terrain t(240.0f, 257);
-    kke::Terrain::Noise n;
+    khy::Terrain t(240.0f, 257);
+    khy::Terrain::Noise n;
     n.seed = 23;
     n.height = 70.0f;
     n.ridged = true;
@@ -501,7 +501,7 @@ TEST(Terrain, ErosionOnSteepRidgesLeavesNoSpikes) {
         return count;
     };
     const int before = spikes();
-    kke::Terrain::Erosion e;
+    khy::Terrain::Erosion e;
     e.seed = 23;
     e.droplets = 40000;
     t.erode(e);
@@ -512,10 +512,10 @@ TEST(Terrain, ErosionOnSteepRidgesLeavesNoSpikes) {
 
 TEST(Terrain, ARiverRunsDownhillToTheEdgeInAChannel) {
     // A slope falling towards +x, with a little noise.
-    kke::Terrain t(200.0f, 101);
+    khy::Terrain t(200.0f, 101);
     for (int z = 0; z < t.samples(); ++z)
         for (int x = 0; x < t.samples(); ++x) t.setSample(x, z, 30.0f - 0.25f * float(x) + 0.3f * std::sin(float(z) * 0.7f));
-    kke::Terrain::River r;
+    khy::Terrain::River r;
     r.source = glm::vec3(-80.0f, 0.0f, 0.0f);
     r.width = 6.0f;
     r.depth = 1.5f;
@@ -533,14 +533,14 @@ TEST(Terrain, ARiverRunsDownhillToTheEdgeInAChannel) {
 }
 
 TEST(Terrain, ARiverStopsInAHollow) {
-    kke::Terrain t(100.0f, 51);
+    khy::Terrain t(100.0f, 51);
     // A bowl: everything runs to the middle and can't leave.
     for (int z = 0; z < t.samples(); ++z)
         for (int x = 0; x < t.samples(); ++x) {
             const float dx = float(x - 25), dz = float(z - 25);
             t.setSample(x, z, 0.2f * (dx * dx + dz * dz));
         }
-    kke::Terrain::River r;
+    khy::Terrain::River r;
     r.source = glm::vec3(-40.0f, 0.0f, 0.0f);
     const std::vector<glm::vec3> path = t.carveRiver(r);
     ASSERT_FALSE(path.empty());
@@ -552,12 +552,12 @@ TEST(Terrain, ARiverStopsInAHollow) {
 TEST(Terrain, AnOpenEndedBiomeBlendsOverTheLandNotOverItsNumbers) {
     // A ramp 0..100 m. {75, 1e9}, as TERRAIN.md writes a snow line, blended
     // over 15 % of a billion metres before: the snow covered the valley floor.
-    kke::Terrain t(200.0f, 101);
+    khy::Terrain t(200.0f, 101);
     for (int z = 0; z < t.samples(); ++z)
         for (int x = 0; x < t.samples(); ++x) t.setSample(x, z, float(x));
-    kke::Terrain::Biomes b;
+    khy::Terrain::Biomes b;
     b.blend = 0.15f;
-    kke::Terrain::Biome snow;
+    khy::Terrain::Biome snow;
     snow.layer = 3;
     snow.minHeight = 75.0f;
     snow.maxHeight = 1e9f;
@@ -571,23 +571,23 @@ TEST(Terrain, AnOpenEndedBiomeBlendsOverTheLandNotOverItsNumbers) {
 }
 
 TEST(Terrain, BiomesPaintByHeightSlopeAndMoisture) {
-    kke::Terrain t(200.0f, 101);
+    khy::Terrain t(200.0f, 101);
     // West half low and flat, east half a steep high ramp.
     for (int z = 0; z < t.samples(); ++z)
         for (int x = 0; x < t.samples(); ++x) t.setSample(x, z, x < 50 ? 1.0f : 1.0f + 4.0f * float(x - 50));
-    kke::Terrain::Biomes b;
+    khy::Terrain::Biomes b;
     b.blend = 0.0f;
-    kke::Terrain::Biome snow;
+    khy::Terrain::Biome snow;
     snow.layer = 3;
     snow.minHeight = 150.0f;
-    kke::Terrain::Biome rock;
+    khy::Terrain::Biome rock;
     rock.layer = 1;
     rock.minSlope = 45.0f;
-    kke::Terrain::Biome meadow;
+    khy::Terrain::Biome meadow;
     meadow.layer = 2;
     meadow.maxHeight = 10.0f;
     b.rules = { snow, rock, meadow };
-    const kke::Terrain::Rect r = t.paintBiomes(b);
+    const khy::Terrain::Rect r = t.paintBiomes(b);
     EXPECT_FALSE(r.empty());
     EXPECT_EQ(t.weights(20, 50)[2], 255); // low and flat: meadow
     EXPECT_EQ(t.weights(70, 50)[1], 255); // steep: rock
@@ -606,12 +606,12 @@ TEST(Terrain, BiomesPaintByHeightSlopeAndMoisture) {
 // An open range ("snow from 150 m up") blends over a part of the land's
 // own height span, not over the open end: with blend 0.2 every sample was snow.
 TEST(Terrain, AnOpenRangeBlendsOnlyNearItsEdge) {
-    kke::Terrain t(200.0f, 101);
+    khy::Terrain t(200.0f, 101);
     for (int z = 0; z < t.samples(); ++z)
         for (int x = 0; x < t.samples(); ++x) t.setSample(x, z, 2.0f * float(x)); // 0 .. 200 m, west to east
-    kke::Terrain::Biomes b;
+    khy::Terrain::Biomes b;
     b.blend = 0.2f;
-    kke::Terrain::Biome snow;
+    khy::Terrain::Biome snow;
     snow.layer = 3;
     snow.minHeight = 150.0f; // maxHeight stays open
     b.rules = { snow };
@@ -624,9 +624,9 @@ TEST(Terrain, AnOpenRangeBlendsOnlyNearItsEdge) {
 
 // ENG-F76: holes and textured layers.
 TEST(Terrain, HolesTakeAwayTheTrianglesRoundThemAndSurviveASave) {
-    kke::Terrain t(32.0f, 33); // 1 m spacing, corner at (-16, 0, -16)
+    khy::Terrain t(32.0f, 33); // 1 m spacing, corner at (-16, 0, -16)
     EXPECT_EQ(t.holeCount(), 0u);
-    std::vector<kke::Vertex> v;
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     t.buildMesh(0, 0, 32, 32, 1, 0.0f, v, idx);
     const size_t full = idx.size();
@@ -650,7 +650,7 @@ TEST(Terrain, HolesTakeAwayTheTrianglesRoundThemAndSurviveASave) {
     t.buildMesh(0, 0, 16, 16, 4, 0.0f, v, idx);
     EXPECT_EQ(idx.size(), size_t(16 * 16 * 6 - 18));
     // A brush cuts a round hole and fills it back.
-    const kke::Terrain::Rect r = t.hole(glm::vec3(4.0f, 0.0f, 4.0f), 2.5f);
+    const khy::Terrain::Rect r = t.hole(glm::vec3(4.0f, 0.0f, 4.0f), 2.5f);
     EXPECT_FALSE(r.empty());
     EXPECT_GT(t.holeCount(), 15u);
     EXPECT_TRUE(t.isHole(4.0f, 4.0f));
@@ -658,16 +658,16 @@ TEST(Terrain, HolesTakeAwayTheTrianglesRoundThemAndSurviveASave) {
     const size_t withBrush = t.holeCount();
     // The collision gets no-collision samples where the holes are.
     const std::vector<float> h = t.collisionHeights();
-    EXPECT_EQ(size_t(std::count(h.begin(), h.end(), kke::RigidWorld::kHeightHole)), withBrush);
+    EXPECT_EQ(size_t(std::count(h.begin(), h.end(), khy::RigidWorld::kHeightHole)), withBrush);
     // Saved and loaded, with the layers' looks.
     t.layers[2].texture = "textures/ground/mud.png";
     t.layers[2].scale = 2.5f;
     t.layers[2].tint = glm::vec3(0.9f, 0.8f, 0.7f);
     t.layers[2].roughness = 0.4f;
-    const std::filesystem::path file = std::filesystem::temp_directory_path() / "kke_test_terrain_holes.kkterrain";
+    const std::filesystem::path file = std::filesystem::temp_directory_path() / "khy_test_terrain_holes.kkterrain";
     ASSERT_TRUE(t.save(file));
     std::string error;
-    const std::unique_ptr<kke::Terrain> back = kke::Terrain::load(file, &error);
+    const std::unique_ptr<khy::Terrain> back = khy::Terrain::load(file, &error);
     ASSERT_NE(back, nullptr) << error;
     EXPECT_EQ(back->holeCount(), withBrush);
     EXPECT_TRUE(back->holeSample(10, 10));
@@ -686,7 +686,7 @@ TEST(Terrain, FilesFromBeforeHolesStillLoad) {
     const int32_t n = 9;
     const float size = 8.0f, rockSlope = 40.0f;
     const glm::vec3 corner(-4.0f, 1.0f, -4.0f);
-    const std::filesystem::path file = std::filesystem::temp_directory_path() / "kke_test_terrain_v1.kkterrain";
+    const std::filesystem::path file = std::filesystem::temp_directory_path() / "khy_test_terrain_v1.kkterrain";
     {
         std::ofstream f(file, std::ios::binary);
         auto put = [&](const void* p, size_t bytes) { f.write(static_cast<const char*>(p), std::streamsize(bytes)); };
@@ -710,7 +710,7 @@ TEST(Terrain, FilesFromBeforeHolesStillLoad) {
         put(weights.data(), weights.size());
     }
     std::string error;
-    const std::unique_ptr<kke::Terrain> t = kke::Terrain::load(file, &error);
+    const std::unique_ptr<khy::Terrain> t = khy::Terrain::load(file, &error);
     std::filesystem::remove(file);
     ASSERT_NE(t, nullptr) << error;
     EXPECT_EQ(t->samples(), 9);
@@ -721,7 +721,7 @@ TEST(Terrain, FilesFromBeforeHolesStillLoad) {
 }
 
 TEST(Terrain, TheControlMapHoldsWhatIsShownWithSlopeRock) {
-    kke::Terrain t(64.0f, 65);
+    khy::Terrain t(64.0f, 65);
     t.paint(glm::vec3(-20.0f, 0.0f, -20.0f), 6.0f, 2); // dirt
     t.raise(glm::vec3(20.0f, 0.0f, 20.0f), 5.0f, 30.0f); // a steep spike: rock
     const std::vector<uint8_t> m = t.controlMap();
@@ -747,10 +747,10 @@ TEST(Terrain, GroundPatternsRepeatSeamlesslyAndKeepTheirColour) {
     const glm::vec3 green(0.2f, 0.32f, 0.1f);
     for (const char* kind : {"grass", "rock", "dirt", "sand", "snow", "moss"}) {
         const int n = 128;
-        const std::vector<uint8_t> a = kke::terrainGroundPattern(kind, green, n, 3);
+        const std::vector<uint8_t> a = khy::terrainGroundPattern(kind, green, n, 3);
         ASSERT_EQ(a.size(), size_t(n * n * 4)) << kind;
-        EXPECT_EQ(a, kke::terrainGroundPattern(kind, green, n, 3)) << kind; // the same every time
-        EXPECT_NE(a, kke::terrainGroundPattern(kind, green, n, 4)) << kind; // another seed differs
+        EXPECT_EQ(a, khy::terrainGroundPattern(kind, green, n, 3)) << kind; // the same every time
+        EXPECT_NE(a, khy::terrainGroundPattern(kind, green, n, 4)) << kind; // another seed differs
         // Seamless: the jump across the wrap is no bigger than between neighbours inside.
         auto px = [&](int x, int y, int c) { return float(a[(size_t(y) * size_t(n) + size_t(x)) * 4 + size_t(c)]); };
         float inside = 0.0f, insideY = 0.0f, wrap = 0.0f, wrapY = 0.0f;
@@ -775,8 +775,8 @@ TEST(Terrain, GroundPatternsRepeatSeamlesslyAndKeepTheirColour) {
 }
 
 TEST(ScriptTerrain, LuaCutsHolesAndTexturesLayers) {
-    kke::ScriptVM vm;
-    kke::ScriptTerrain st(nullptr, nullptr);
+    khy::ScriptVM vm;
+    khy::ScriptTerrain st(nullptr, nullptr);
     st.bind(vm);
     ASSERT_TRUE(vm.runString(R"(
         assert(terrain.create{ size = 64, resolution = 65, flat = true,
@@ -791,7 +791,7 @@ TEST(ScriptTerrain, LuaCutsHolesAndTexturesLayers) {
         terrain.layer("mud", { texture = false })
         terrain.look{ heightBlend = 0.8, triplanar = false, detiling = 0.2 }
     )", "world.lua")) << lastError(vm);
-    const kke::Terrain& t = *st.terrain();
+    const khy::Terrain& t = *st.terrain();
     EXPECT_EQ(t.layers[2].name, "mud");
     EXPECT_TRUE(t.layers[2].texture.empty());
     EXPECT_FLOAT_EQ(t.layers[2].scale, 3.0f);
@@ -809,19 +809,19 @@ TEST(ScriptTerrain, LuaCutsHolesAndTexturesLayers) {
 // bank wet up to `bank` metres above it, nothing past that; things are not scattered
 // on wet ground unless the rule allows it (reeds); the mesh carries it in uv.y.
 TEST(Terrain, WaterMarksTheGroundWetAndKeepsScatterOffIt) {
-    kke::Terrain t(64.0f, 65);
+    khy::Terrain t(64.0f, 65);
     t.fill(0.0f);
     // A channel 2 m deep along x = 0, banks rising 1 m per metre on each side (one sample a metre).
-    for (const float x : kke::steps<float>(-32.0f, 32.0f, 1.0f)) {
+    for (const float x : khy::steps<float>(-32.0f, 32.0f, 1.0f)) {
         const float h = std::min(std::abs(x), 4.0f) - 2.0f; // -2 in the middle, 2 from 4 m out
-        for (const float z : kke::steps<float>(-32.0f, 32.0f, 1.0f)) t.flatten(glm::vec3(x, 0.0f, z), 0.5f, h, 1.0f);
+        for (const float z : khy::steps<float>(-32.0f, 32.0f, 1.0f)) t.flatten(glm::vec3(x, 0.0f, z), 0.5f, h, 1.0f);
     }
     ASSERT_NEAR(t.heightAt(0.0f, 0.0f), -2.0f, 1e-3f);
     ASSERT_NEAR(t.heightAt(3.0f, 0.0f), 1.0f, 1e-3f);
     EXPECT_FALSE(t.anyWet());
     EXPECT_EQ(t.wetAt(0.0f, 0.0f), 0.0f);
     // Water at 0 along the channel (within 6 m of x = 0).
-    const kke::Terrain::Rect r = t.markWater(glm::vec2(-32.0f), glm::vec2(32.0f), 1.0f, [](const glm::vec2& xz, float& out) {
+    const khy::Terrain::Rect r = t.markWater(glm::vec2(-32.0f), glm::vec2(32.0f), 1.0f, [](const glm::vec2& xz, float& out) {
         if (std::abs(xz.x) > 6.0f) return false;
         out = 0.0f;
         return true;
@@ -841,26 +841,26 @@ TEST(Terrain, WaterMarksTheGroundWetAndKeepsScatterOffIt) {
     });
     EXPECT_NEAR(t.wetAt(0.0f, 0.0f), 1.0f, 1e-3f);
 
-    kke::Terrain::ScatterRule rule;
+    khy::Terrain::ScatterRule rule;
     rule.density = 400.0f; // dense: every metre or so
     rule.maxSlope = 90.0f;
     rule.seed = 7;
-    const std::vector<kke::Terrain::Placement> dry = t.scatter(rule);
+    const std::vector<khy::Terrain::Placement> dry = t.scatter(rule);
     ASSERT_FALSE(dry.empty());
-    for (const kke::Terrain::Placement& p : dry) EXPECT_LE(t.wetAt(p.position.x, p.position.z), rule.maxWet);
+    for (const khy::Terrain::Placement& p : dry) EXPECT_LE(t.wetAt(p.position.x, p.position.z), rule.maxWet);
     bool inChannel = false;
-    for (const kke::Terrain::Placement& p : dry) inChannel = inChannel || std::abs(p.position.x) < 1.5f;
+    for (const khy::Terrain::Placement& p : dry) inChannel = inChannel || std::abs(p.position.x) < 1.5f;
     EXPECT_FALSE(inChannel);
     rule.maxWet = 1.0f; // reeds: anywhere
     bool reedInChannel = false;
-    for (const kke::Terrain::Placement& p : t.scatter(rule)) reedInChannel = reedInChannel || std::abs(p.position.x) < 1.5f;
+    for (const khy::Terrain::Placement& p : t.scatter(rule)) reedInChannel = reedInChannel || std::abs(p.position.x) < 1.5f;
     EXPECT_TRUE(reedInChannel);
 
-    std::vector<kke::Vertex> v;
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     t.buildMesh(0, 0, 64, 64, 1, 0.0f, v, idx);
     float wettest = 0.0f, driest = 1.0f;
-    for (const kke::Vertex& x : v) {
+    for (const khy::Vertex& x : v) {
         wettest = std::max(wettest, x.uv.y);
         driest = std::min(driest, x.uv.y);
     }

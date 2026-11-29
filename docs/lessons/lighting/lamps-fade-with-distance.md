@@ -16,7 +16,7 @@ settings:
   - name: light.point{inverseSquare = true}
     range: Lua
     does: inverse-square fade for a script light
-  - name: KKE_TOWN_LAMP_FADE
+  - name: KHY_TOWN_LAMP_FADE
     default: 1
     range: 0 or 1
     does: 0 = the old even pools

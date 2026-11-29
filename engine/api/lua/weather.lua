@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Weather (kke/Weather.h, docs/MOODS.md "Weather"). One system any game can run: weather types
+--- Weather (khy/Weather.h, docs/MOODS.md "Weather"). One system any game can run: weather types
 --- (clear, partly_cloudy, overcast, drizzle, rain, storm, fog, snow, blizzard, heat, or your own)
 --- blend into each other over seconds, and drive the clouds, rain and snow particles, wet and
 --- snowy surfaces, wind on foliage and cloth, the light, and lightning. Every effect has a game

@@ -40,6 +40,6 @@ Tiled's background and tints, and LDtk's level colour, are sRGB. If you hand the
 ### 5. A "stuck" hero on lavapipe
 On the software GPU, 250 frames is only about 3 game seconds. Log the position from Lua every quarter second (`print` goes to the engine log) before you chase a physics bug. Here there was no bug.
 
-Tested: `kke_tests --gtest_filter='TwoD*:ScriptTwoD*:*Tiled*:*Ldtk*:Aseprite*:Rigid*'` passes 68 of 68. The cave demo renders in starter_game under Xvfb and lavapipe.
+Tested: `khy_tests --gtest_filter='TwoD*:ScriptTwoD*:*Tiled*:*Ldtk*:Aseprite*:Rigid*'` passes 68 of 68. The cave demo renders in starter_game under Xvfb and lavapipe.
 
 From the thread lesson file lessons/2d-lights-shadows-and-editor-formats.md.

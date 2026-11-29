@@ -1,10 +1,10 @@
-#include "kke/ui/FormPanel.h"
-#include "kke/Text.h"
-#include "kke/modules/UiModule.h"
+#include "khy/ui/FormPanel.h"
+#include "khy/Text.h"
+#include "khy/modules/UiModule.h"
 
-#include "kke/Log.h"
-#include "kke/RmlTextSafety.h"
-#include "kke/modules/DemoPanelModule.h"
+#include "khy/Log.h"
+#include "khy/RmlTextSafety.h"
+#include "khy/modules/DemoPanelModule.h"
 
 
 #include <algorithm>
@@ -14,7 +14,7 @@
 #include <utility>
 #include <vector>
 
-namespace kke::ui {
+namespace khy::ui {
 
 namespace {
 
@@ -90,7 +90,7 @@ input.field:focus { border-color: #7a9bff; }
 <body><div id="panel"><div id="rows"></div></div></body>
 </rml>)RML";
 
-std::string esc(const std::string& s) { return kke::escapeRmlText(s); }
+std::string esc(const std::string& s) { return khy::escapeRmlText(s); }
 
 std::string hex(const glm::vec3& c) {
     char buf[8];
@@ -105,12 +105,12 @@ FormPanel::FormPanel(std::string name, std::string style) : m_name(std::move(nam
 
 FormPanel::~FormPanel() { detach(); }
 
-void FormPanel::attach(kke::UiModule& ui) {
+void FormPanel::attach(khy::UiModule& ui) {
     m_ui = &ui;
     if (m_doc) return;
     m_doc = ui.loadText(kDocument, "build-" + m_name);
     if (!m_doc) {
-        kke::log::get("Sandbox")->warn("the {} panel's document didn't load", m_name);
+        khy::log::get("Sandbox")->warn("the {} panel's document didn't load", m_name);
         return;
     }
     m_doc.find("panel").setAttribute("style", m_style);
@@ -308,7 +308,7 @@ bool FormPanel::slider(const std::string& label, float& value, float min, float 
     }
     Row& r = m_rows[i];
     r.label = label;
-    r.value = kke::DemoPanelModule::formatValue(format, value);
+    r.value = khy::DemoPanelModule::formatValue(format, value);
     r.fill[0] = std::clamp((value - min) * perUnit, 0.0f, 1.0f);
     return changed;
 }
@@ -335,7 +335,7 @@ bool FormPanel::number(const std::string& label, float& value, float step, const
     }
     Row& r = m_rows[i];
     r.label = label;
-    r.value = kke::DemoPanelModule::formatValue(format, value);
+    r.value = khy::DemoPanelModule::formatValue(format, value);
     return changed;
 }
 
@@ -485,7 +485,7 @@ void FormPanel::refresh() {
         }
         for (int c = 0; c < 3; ++c) {
             if (!r.fillEl[c] || std::abs(r.shownFill[c] - r.fill[c]) < 1e-4f) continue;
-            r.fillEl[c].setProperty("width", kke::floatText(r.fill[c] * 100.0f) + "%");
+            r.fillEl[c].setProperty("width", khy::floatText(r.fill[c] * 100.0f) + "%");
             r.shownFill[c] = r.fill[c];
         }
         if (!r.stateEl) continue;
@@ -568,4 +568,4 @@ void FormPanel::blur() {
     m_ui->focused().blur();
 }
 
-} // namespace kke::ui
+} // namespace khy::ui

@@ -1,4 +1,4 @@
-#include "kke/BenchmarkReport.h"
+#include "khy/BenchmarkReport.h"
 
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>
@@ -7,8 +7,8 @@
 #include <fstream>
 
 namespace {
-kke::BenchmarkReport sample() {
-    kke::BenchmarkReport r;
+khy::BenchmarkReport sample() {
+    khy::BenchmarkReport r;
     r.name = "physics";
     r.system = { { "os", "Linux" }, { "cpu", "Test CPU 9000" } };
     r.config = { { "ticks", "1200" }, { "threads", "4" } };
@@ -51,7 +51,7 @@ TEST(BenchmarkReport, TextIsReadable) {
 }
 
 TEST(BenchmarkReport, WritesBothFilesWithSafeNames) {
-    auto dir = std::filesystem::temp_directory_path() / "kke_bench_test";
+    auto dir = std::filesystem::temp_directory_path() / "khy_bench_test";
     std::filesystem::remove_all(dir);
     std::string base = sample().writeFiles(dir.string(), "20260101_120000", "my host/../x");
     ASSERT_FALSE(base.empty());
@@ -62,17 +62,17 @@ TEST(BenchmarkReport, WritesBothFilesWithSafeNames) {
 }
 
 TEST(BenchmarkReport, Percentile) {
-    EXPECT_DOUBLE_EQ(kke::percentile({}, 50), 0.0);
-    EXPECT_DOUBLE_EQ(kke::percentile({ 5, 1, 3, 2, 4 }, 50), 3.0);
-    EXPECT_DOUBLE_EQ(kke::percentile({ 5, 1, 3, 2, 4 }, 100), 5.0);
-    EXPECT_DOUBLE_EQ(kke::percentile({ 5, 1, 3, 2, 4 }, 0), 1.0);
+    EXPECT_DOUBLE_EQ(khy::percentile({}, 50), 0.0);
+    EXPECT_DOUBLE_EQ(khy::percentile({ 5, 1, 3, 2, 4 }, 50), 3.0);
+    EXPECT_DOUBLE_EQ(khy::percentile({ 5, 1, 3, 2, 4 }, 100), 5.0);
+    EXPECT_DOUBLE_EQ(khy::percentile({ 5, 1, 3, 2, 4 }, 0), 1.0);
     std::vector<double> v(100);
     for (int i = 0; i < 100; ++i) v[static_cast<size_t>(i)] = i + 1;
-    EXPECT_DOUBLE_EQ(kke::percentile(v, 95), 95.0);
+    EXPECT_DOUBLE_EQ(khy::percentile(v, 95), 95.0);
 }
 
 TEST(BenchmarkReport, TimestampShape) {
-    std::string s = kke::timestampForFileName();
+    std::string s = khy::timestampForFileName();
     ASSERT_EQ(s.size(), 15u);
     EXPECT_EQ(s[8], '_');
 }

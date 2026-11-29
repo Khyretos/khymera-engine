@@ -1,14 +1,14 @@
-// Credit: see kke/VehicleRider.h.
-#include "kke/VehicleRider.h"
+// Credit: see khy/VehicleRider.h.
+#include "khy/VehicleRider.h"
 
-#include "kke/InputMap.h"
-#include "kke/ModelAsset.h"
-#include "kke/RiderPose.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/InputMap.h"
+#include "khy/ModelAsset.h"
+#include "khy/RiderPose.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <algorithm>
 
-namespace kke {
+namespace khy {
 
 // What the seated copy is posed with each frame, shared with its pose modifier.
 struct VehicleRider::Seated {
@@ -83,4 +83,4 @@ glm::vec3 VehicleRider::stop(ScriptModule& scripts, ModelModule& models) {
     return m_lastSeat + m_right * 1.2f - glm::vec3(0.0f, 0.5f, 0.0f);
 }
 
-} // namespace kke
+} // namespace khy

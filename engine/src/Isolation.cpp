@@ -1,9 +1,9 @@
-#include "kke/Isolation.h"
+#include "khy/Isolation.h"
 
-#include "kke/Log.h"
-#include "kke/Platform.h"
-#include "kke/RuntimeFolder.h"
-#include "kke/UserData.h"
+#include "khy/Log.h"
+#include "khy/Platform.h"
+#include "khy/RuntimeFolder.h"
+#include "khy/UserData.h"
 
 #include <algorithm>
 #include <fstream>
@@ -13,7 +13,7 @@
 
 namespace fs = std::filesystem;
 
-namespace kke::isolation {
+namespace khy::isolation {
 
 namespace {
 
@@ -45,7 +45,7 @@ void init(State& s) {
     s.allowed.clear();
     s.report.clear();
     if (isolatedProject()) s.mode = Mode::Strict;
-    else if (const std::string audit = platform::environment("KKE_ISOLATE_AUDIT"); !audit.empty()) {
+    else if (const std::string audit = platform::environment("KHY_ISOLATE_AUDIT"); !audit.empty()) {
         s.mode = Mode::Audit;
         s.report = audit == "1" ? std::string() : audit;
     } else s.mode = Mode::Off;
@@ -63,8 +63,8 @@ void init(State& s) {
     for (const fs::path& own : engineFolders()) s.allowed.push_back(normal(own));
     // What the engine rebuilds in the user's cache (models, pipelines) is not a project file.
     if (const std::string cache = platform::userCacheDir(); !cache.empty()) s.allowed.push_back(normal(fs::path(cache) / "kk-engine"));
-    // A proof folder run with KKE_SCRIPTS_DIR is its own project too.
-    if (const std::string scripts = platform::environment("KKE_SCRIPTS_DIR"); !scripts.empty()) s.allowed.push_back(normal(fs::path(scripts).parent_path()));
+    // A proof folder run with KHY_SCRIPTS_DIR is its own project too.
+    if (const std::string scripts = platform::environment("KHY_SCRIPTS_DIR"); !scripts.empty()) s.allowed.push_back(normal(fs::path(scripts).parent_path()));
 }
 
 } // namespace
@@ -104,7 +104,7 @@ std::vector<fs::path> engineFolders() {
     // The engine's own cache (compiled pipelines): the engine writes it, not the game, so it is not a project leak.
     std::vector<fs::path> out;
     if (const std::string cache = platform::userCacheDir(); !cache.empty()) out.push_back(fs::path(cache) / "kk-engine");
-    if (const std::string pipelines = platform::environment("KKE_PIPELINE_CACHE"); !pipelines.empty() && pipelines != "0") out.push_back(pipelines);
+    if (const std::string pipelines = platform::environment("KHY_PIPELINE_CACHE"); !pipelines.empty() && pipelines != "0") out.push_back(pipelines);
     return out;
 }
 
@@ -282,4 +282,4 @@ std::vector<std::string> offenders() {
     return s.list;
 }
 
-} // namespace kke::isolation
+} // namespace khy::isolation

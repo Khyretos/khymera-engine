@@ -23,7 +23,7 @@
 #include "../../api/internal/ffx_interface.h"
 #include "../../api/internal/ffx_util.h"
 #include "../../api/internal/ffx_assert.h"
-// kke: no ffx_blob_decompress.h (it needs miniz): the blobs tools/fsr3/gen_permutations.py writes are never compressed.
+// khy: no ffx_blob_decompress.h (it needs miniz): the blobs tools/fsr3/gen_permutations.py writes are never compressed.
 #include "ffx_vk.h"
 
 #include <vector>
@@ -271,17 +271,17 @@ FFX_API size_t ffxGetScratchMemorySizeVK(VkPhysicalDevice physicalDevice, size_t
         vkEnumerateDeviceExtensionProperties(physicalDevice, nullptr, &numExtensions, nullptr);
 
     uint32_t extensionPropArraySize = sizeof(VkExtensionProperties) * numExtensions;
-    // kke: the scratch arrays hold structs with 8- and 16-byte members; aligned to 4 bytes
+    // khy: the scratch arrays hold structs with 8- and 16-byte members; aligned to 4 bytes
     // (upstream), GCC -O2's aligned vector stores crashed in CreateBackendContextVK.
-#define KKE_SCRATCH_ALIGN alignof(std::max_align_t)
-    uint32_t gpuJobDescArraySize = FFX_ALIGN_UP(maxContexts * FFX_MAX_GPU_JOBS * sizeof(FfxGpuJobDescription), KKE_SCRATCH_ALIGN);
-    uint32_t resourceViewArraySize = FFX_ALIGN_UP(((maxContexts * FFX_MAX_QUEUED_FRAMES * FFX_MAX_RESOURCE_COUNT * 2) + FFX_MAX_BINDLESS_DESCRIPTOR_COUNT) * sizeof(BackendContext_VK::VkResourceView), KKE_SCRATCH_ALIGN);
-    uint32_t stagingRingBufferArraySize = FFX_ALIGN_UP(maxContexts * FFX_CONSTANT_BUFFER_RING_BUFFER_SIZE, KKE_SCRATCH_ALIGN);
-    uint32_t pipelineArraySize = FFX_ALIGN_UP(maxContexts * FFX_MAX_PASS_COUNT * sizeof(BackendContext_VK::PipelineLayout), KKE_SCRATCH_ALIGN);
-    uint32_t resourceArraySize = FFX_ALIGN_UP(maxContexts * FFX_MAX_RESOURCE_COUNT * sizeof(BackendContext_VK::Resource), KKE_SCRATCH_ALIGN);
-    uint32_t contextArraySize = FFX_ALIGN_UP(maxContexts * sizeof(BackendContext_VK::EffectContext), KKE_SCRATCH_ALIGN);
+#define KHY_SCRATCH_ALIGN alignof(std::max_align_t)
+    uint32_t gpuJobDescArraySize = FFX_ALIGN_UP(maxContexts * FFX_MAX_GPU_JOBS * sizeof(FfxGpuJobDescription), KHY_SCRATCH_ALIGN);
+    uint32_t resourceViewArraySize = FFX_ALIGN_UP(((maxContexts * FFX_MAX_QUEUED_FRAMES * FFX_MAX_RESOURCE_COUNT * 2) + FFX_MAX_BINDLESS_DESCRIPTOR_COUNT) * sizeof(BackendContext_VK::VkResourceView), KHY_SCRATCH_ALIGN);
+    uint32_t stagingRingBufferArraySize = FFX_ALIGN_UP(maxContexts * FFX_CONSTANT_BUFFER_RING_BUFFER_SIZE, KHY_SCRATCH_ALIGN);
+    uint32_t pipelineArraySize = FFX_ALIGN_UP(maxContexts * FFX_MAX_PASS_COUNT * sizeof(BackendContext_VK::PipelineLayout), KHY_SCRATCH_ALIGN);
+    uint32_t resourceArraySize = FFX_ALIGN_UP(maxContexts * FFX_MAX_RESOURCE_COUNT * sizeof(BackendContext_VK::Resource), KHY_SCRATCH_ALIGN);
+    uint32_t contextArraySize = FFX_ALIGN_UP(maxContexts * sizeof(BackendContext_VK::EffectContext), KHY_SCRATCH_ALIGN);
     
-    return FFX_ALIGN_UP(sizeof(BackendContext_VK) + KKE_SCRATCH_ALIGN + extensionPropArraySize + gpuJobDescArraySize + resourceViewArraySize + stagingRingBufferArraySize +
+    return FFX_ALIGN_UP(sizeof(BackendContext_VK) + KHY_SCRATCH_ALIGN + extensionPropArraySize + gpuJobDescArraySize + resourceViewArraySize + stagingRingBufferArraySize +
                             pipelineArraySize + resourceArraySize + contextArraySize,
                         sizeof(uint64_t));
 }
@@ -411,7 +411,7 @@ uint32_t findMemoryTypeIndex(VkPhysicalDevice physicalDevice, VkMemoryRequiremen
         }
     }
 
-    // kke: devices where every device-local type is also host-visible (integrated GPUs,
+    // khy: devices where every device-local type is also host-visible (integrated GPUs,
     // software Vulkan, some resizable-BAR setups) have no invisible heap: take any device-local type.
     if (bestCandidate == UINT32_MAX && requestedProperties == VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) {
         for (uint32_t i = 0; i < memProperties.memoryTypeCount; i++) {
@@ -1218,7 +1218,7 @@ void addBarrier(BackendContext_VK* backendContext, FfxResourceInternal* resource
 
         VkImageSubresourceRange range;
         range.aspectMask     = getImageAspect((FfxApiResourceUsage) ffxResource.resourceDescription.usage);
-        // kke: a layout change covers every aspect of a depth+stencil image (views stay depth only).
+        // khy: a layout change covers every aspect of a depth+stencil image (views stay depth only).
         if (range.aspectMask == VK_IMAGE_ASPECT_DEPTH_BIT && FFX_CONTAINS_FLAG(ffxResource.resourceDescription.usage, FFX_API_RESOURCE_USAGE_STENCILTARGET))
             range.aspectMask |= VK_IMAGE_ASPECT_STENCIL_BIT;
         range.baseMipLevel   = 0;
@@ -1628,14 +1628,14 @@ FfxErrorCode CreateBackendContextVK(FfxInterface* backendInterface, FfxEffect ef
         new (&backendContext->uniformBufferMutex) std::mutex();
 
         // Map all of our pointers
-        uint32_t gpuJobDescArraySize   = FFX_ALIGN_UP(backendContext->maxEffectContexts * FFX_MAX_GPU_JOBS * sizeof(FfxGpuJobDescription), KKE_SCRATCH_ALIGN);
-        uint32_t resourceViewArraySize = FFX_ALIGN_UP(((backendContext->maxEffectContexts * FFX_MAX_QUEUED_FRAMES * FFX_MAX_RESOURCE_COUNT * 2) + FFX_MAX_BINDLESS_DESCRIPTOR_COUNT) * sizeof(BackendContext_VK::VkResourceView), KKE_SCRATCH_ALIGN);
-        uint32_t stagingRingBufferArraySize = FFX_ALIGN_UP(backendContext->maxEffectContexts * FFX_CONSTANT_BUFFER_RING_BUFFER_SIZE, KKE_SCRATCH_ALIGN);
-        uint32_t pipelineArraySize = FFX_ALIGN_UP(backendContext->maxEffectContexts * FFX_MAX_PASS_COUNT * sizeof(BackendContext_VK::PipelineLayout), KKE_SCRATCH_ALIGN);
-        uint32_t resourceArraySize = FFX_ALIGN_UP(backendContext->maxEffectContexts * FFX_MAX_RESOURCE_COUNT * sizeof(BackendContext_VK::Resource), KKE_SCRATCH_ALIGN);
-        uint32_t contextArraySize = FFX_ALIGN_UP(backendContext->maxEffectContexts * sizeof(BackendContext_VK::EffectContext), KKE_SCRATCH_ALIGN);
+        uint32_t gpuJobDescArraySize   = FFX_ALIGN_UP(backendContext->maxEffectContexts * FFX_MAX_GPU_JOBS * sizeof(FfxGpuJobDescription), KHY_SCRATCH_ALIGN);
+        uint32_t resourceViewArraySize = FFX_ALIGN_UP(((backendContext->maxEffectContexts * FFX_MAX_QUEUED_FRAMES * FFX_MAX_RESOURCE_COUNT * 2) + FFX_MAX_BINDLESS_DESCRIPTOR_COUNT) * sizeof(BackendContext_VK::VkResourceView), KHY_SCRATCH_ALIGN);
+        uint32_t stagingRingBufferArraySize = FFX_ALIGN_UP(backendContext->maxEffectContexts * FFX_CONSTANT_BUFFER_RING_BUFFER_SIZE, KHY_SCRATCH_ALIGN);
+        uint32_t pipelineArraySize = FFX_ALIGN_UP(backendContext->maxEffectContexts * FFX_MAX_PASS_COUNT * sizeof(BackendContext_VK::PipelineLayout), KHY_SCRATCH_ALIGN);
+        uint32_t resourceArraySize = FFX_ALIGN_UP(backendContext->maxEffectContexts * FFX_MAX_RESOURCE_COUNT * sizeof(BackendContext_VK::Resource), KHY_SCRATCH_ALIGN);
+        uint32_t contextArraySize = FFX_ALIGN_UP(backendContext->maxEffectContexts * sizeof(BackendContext_VK::EffectContext), KHY_SCRATCH_ALIGN);
         uint8_t* pMem = (uint8_t*)((BackendContext_VK*)(backendContext + 1));
-        pMem += (KKE_SCRATCH_ALIGN - reinterpret_cast<uintptr_t>(pMem) % KKE_SCRATCH_ALIGN) % KKE_SCRATCH_ALIGN; // kke: see KKE_SCRATCH_ALIGN
+        pMem += (KHY_SCRATCH_ALIGN - reinterpret_cast<uintptr_t>(pMem) % KHY_SCRATCH_ALIGN) % KHY_SCRATCH_ALIGN; // khy: see KHY_SCRATCH_ALIGN
 
         // Map gpu job array
         backendContext->pGpuJobs = (FfxGpuJobDescription*)pMem;
@@ -1706,7 +1706,7 @@ FfxErrorCode CreateBackendContextVK(FfxInterface* backendInterface, FfxEffect ef
         backendContext->vkFunctionTable.vkDestroyShaderModule = (PFN_vkDestroyShaderModule)vkDeviceContext->vkDeviceProcAddr(backendContext->device, "vkDestroyShaderModule");
         backendContext->vkFunctionTable.vkGetBufferMemoryRequirements = (PFN_vkGetBufferMemoryRequirements)vkDeviceContext->vkDeviceProcAddr(backendContext->device, "vkGetBufferMemoryRequirements");
         backendContext->vkFunctionTable.vkGetBufferMemoryRequirements2KHR = (PFN_vkGetBufferMemoryRequirements2KHR)vkDeviceContext->vkDeviceProcAddr(backendContext->device, "vkGetBufferMemoryRequirements2KHR");
-        // kke: the KHR name only exists when the app enabled VK_KHR_get_memory_requirements2;
+        // khy: the KHR name only exists when the app enabled VK_KHR_get_memory_requirements2;
         // the function is core since Vulkan 1.1, so fall back to the core name.
         if (!backendContext->vkFunctionTable.vkGetBufferMemoryRequirements2KHR)
             backendContext->vkFunctionTable.vkGetBufferMemoryRequirements2KHR = (PFN_vkGetBufferMemoryRequirements2KHR)vkDeviceContext->vkDeviceProcAddr(backendContext->device, "vkGetBufferMemoryRequirements2");
@@ -3822,7 +3822,7 @@ FfxErrorCode CreatePipelineVK(
     std::vector<uint8_t> shaderCodeScratch;
     const void*          shaderCodeData = nullptr;
     uint32_t             shaderCodeSize = 0;
-    shaderCodeData = pShaderBlob->data; // kke: uncompressed, see the include above
+    shaderCodeData = pShaderBlob->data; // khy: uncompressed, see the include above
     shaderCodeSize = pShaderBlob->size;
 
     VkShaderModule shaderModule = VK_NULL_HANDLE;

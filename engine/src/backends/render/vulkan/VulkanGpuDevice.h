@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Buffer.h"
-#include "kke/rhi/Device.h"
+#include "khy/rhi/Device.h"
 #include "VulkanCommandList.h"
 
 #include <volk.h>
@@ -12,17 +12,17 @@
 #include <utility>
 #include <vector>
 
-namespace kke {
+namespace khy {
 class Texture;
 class VulkanDevice;
 }
 
-namespace kke::rhi {
+namespace khy::rhi {
 
-// A Device buffer on Vulkan: a kke::Buffer (VMA) underneath.
+// A Device buffer on Vulkan: a khy::Buffer (VMA) underneath.
 class VulkanBuffer final : public Buffer {
 public:
-    VulkanBuffer(kke::Buffer buffer, uint64_t size) : m_buffer(std::move(buffer)), m_size(size) {}
+    VulkanBuffer(khy::Buffer buffer, uint64_t size) : m_buffer(std::move(buffer)), m_size(size) {}
     BufferRef ref() const override { return VulkanCommandList::buffer(m_buffer.handle()); }
     uint64_t size() const override { return m_size; }
     void upload(const void* data, uint64_t bytes, uint64_t offset = 0) override { m_buffer.uploadAt(offset, data, bytes); }
@@ -33,12 +33,12 @@ public:
     void setAddress(uint64_t address) { m_address = address; }
 
     // For the Vulkan-only code still beside it (descriptor writes, compute, ray tracing).
-    kke::Buffer& vk() { return m_buffer; }
+    khy::Buffer& vk() { return m_buffer; }
     static VkBuffer handle(const Buffer& buffer) { return VulkanCommandList::fromHandle<VkBuffer>(buffer.ref().handle); }
     static VkDeviceAddress deviceAddress(Buffer& buffer) { return static_cast<VulkanBuffer&>(buffer).m_buffer.deviceAddress(); }
 
 private:
-    kke::Buffer m_buffer;
+    khy::Buffer m_buffer;
     uint64_t m_size;
     uint64_t m_address = 0;
 };
@@ -108,10 +108,10 @@ private:
 // A Device texture on Vulkan: an image with its view and sampler.
 class VulkanTexture final : public Texture {
 public:
-    VulkanTexture(kke::VulkanDevice& device, const TextureDesc& desc, const void* pixels);
+    VulkanTexture(khy::VulkanDevice& device, const TextureDesc& desc, const void* pixels);
     // The upload recorded into `record` (a frame's commands, outside a render pass) instead of waited
     // for: no stall. `staging` gets the pixels' buffer, to keep (Renderer::retire) until that frame is done.
-    VulkanTexture(kke::VulkanDevice& device, const TextureDesc& desc, const void* pixels, VkCommandBuffer record, std::unique_ptr<kke::Buffer>& staging);
+    VulkanTexture(khy::VulkanDevice& device, const TextureDesc& desc, const void* pixels, VkCommandBuffer record, std::unique_ptr<khy::Buffer>& staging);
     ~VulkanTexture() override;
     VulkanTexture(const VulkanTexture&) = delete;
     VulkanTexture& operator=(const VulkanTexture&) = delete;
@@ -127,14 +127,14 @@ public:
     static size_t byteSize(const TextureDesc& desc);
 
 private:
-    void create(const TextureDesc& desc, const void* pixels, VkCommandBuffer record, std::unique_ptr<kke::Buffer>* stagingOut);
+    void create(const TextureDesc& desc, const void* pixels, VkCommandBuffer record, std::unique_ptr<khy::Buffer>* stagingOut);
 
-    kke::VulkanDevice& m_device;
+    khy::VulkanDevice& m_device;
     VkImage m_image = VK_NULL_HANDLE;
     VmaAllocation m_allocation = VK_NULL_HANDLE;
     VkImageView m_view = VK_NULL_HANDLE;
     VkSampler m_sampler = VK_NULL_HANDLE;
-    uint64_t m_uploadTicket = 0; // its upload on kke::UploadQueue (task 217b): the destructor waits for that one only
+    uint64_t m_uploadTicket = 0; // its upload on khy::UploadQueue (task 217b): the destructor waits for that one only
 };
 
 // A compute pipeline on Vulkan: a VkPipeline with its VkPipelineLayout.
@@ -179,7 +179,7 @@ private:
 // The Device on Vulkan.
 class VulkanGpuDevice final : public Device {
 public:
-    explicit VulkanGpuDevice(kke::VulkanDevice& device) : m_device(device) {}
+    explicit VulkanGpuDevice(khy::VulkanDevice& device) : m_device(device) {}
     ~VulkanGpuDevice() override;
     VulkanGpuDevice(const VulkanGpuDevice&) = delete;
     VulkanGpuDevice& operator=(const VulkanGpuDevice&) = delete;
@@ -212,16 +212,16 @@ public:
     void savePipelineCache() override;
     PipelineStats pipelineStats() const override;
     // A texture as a binding sees it.
-    static TextureRef texture(const kke::Texture& texture);
+    static TextureRef texture(const khy::Texture& texture);
     static VkDescriptorSet set(BindGroup group) { return VulkanCommandList::fromHandle<VkDescriptorSet>(group.handle); }
     // With Vulkan usage bits the RHI does not name (ray-traced geometry, compute writes).
     std::unique_ptr<Buffer> createBuffer(const BufferDesc& desc, const void* initial, VkBufferUsageFlags extra);
     static VkBufferUsageFlags usageFlags(uint32_t usage);
 
 private:
-    kke::VulkanDevice& m_device;
+    khy::VulkanDevice& m_device;
     std::vector<VkDescriptorPool> m_pools; // bind groups come from the last; a full one gets a successor
     std::unordered_map<uint64_t, VkDescriptorPool> m_poolOf; // each live group's pool, to give it back
 };
 
-} // namespace kke::rhi
+} // namespace khy::rhi

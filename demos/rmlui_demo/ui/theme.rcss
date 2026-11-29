@@ -1,5 +1,5 @@
 /*
- * KKE UI Showcase — shared theme.
+ * KHY UI Showcase — shared theme.
  *
  * Rules of thumb for this engine's RmlUi setup (see docs/BUGS.md):
  *   - Sizes in dp, never px. UiModule scales dp with window height and

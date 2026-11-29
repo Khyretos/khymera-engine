@@ -1,7 +1,7 @@
 # Goblin Horde (games/goblin_horde/README.md): hold a ruined fort against
-# waves of goblins; crowd AI on the engine AI core, melee on kke::Combat.
-kke_add_game(goblin_horde src/main.cpp src/HordeModule.cpp src/Roster.cpp src/Art.cpp animation/Puppets.cpp src/Heroes.cpp src/Foes.cpp src/Shots.cpp src/Hud.cpp src/Net.cpp)
-target_link_libraries(goblin_horde PRIVATE kke_engine)
+# waves of goblins; crowd AI on the engine AI core, melee on khy::Combat.
+khy_add_game(goblin_horde src/main.cpp src/HordeModule.cpp src/Roster.cpp src/Art.cpp animation/Puppets.cpp src/Heroes.cpp src/Foes.cpp src/Shots.cpp src/Hud.cpp src/Net.cpp)
+target_link_libraries(goblin_horde PRIVATE khy_engine)
 engine_copy_runtime_file(goblin_horde ${CMAKE_CURRENT_SOURCE_DIR}/game.json marketplace/goblin_horde/game.json)
 engine_copy_runtime_file(goblin_horde ${CMAKE_CURRENT_SOURCE_DIR}/ui/horde_hud.rml ui/horde_hud.rml)
 foreach(data goblin.yml waves.yml foes.yml heroes.yml)
@@ -18,7 +18,7 @@ endforeach()
 # The goblins (Synty POLYGON Goblin War Camp and Dungeon), the bosses
 # (POLYGON Fantasy Rivals), the players (POLYGON Fantasy Characters, or the
 # UAL mannequin) and their animations (Quaternius UAL 1 and 2) are found at
-# runtime under assets/ or KKE_ASSETS_DIR; never committed (docs/SCENES.md).
+# runtime under assets/ or KHY_ASSETS_DIR; never committed (docs/SCENES.md).
 
 # project layout (docs/PROJECTS.md): code in src/ and animation/, quoted includes resolve there
 target_include_directories(goblin_horde PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/animation)

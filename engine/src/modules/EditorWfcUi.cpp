@@ -1,4 +1,4 @@
-// Credit: see kke/Wfc.h.
+// Credit: see khy/Wfc.h.
 // The editor's Wave Function Collapse view (task 162, docs/WFC.md "In the
 // editor"): every problem the game's scripts solved with wfc.solve or
 // wfc.start, run again here one choice at a time so you watch the grid
@@ -9,18 +9,18 @@
 // wfc.solve{...} table for the script. Nothing here changes the running
 // game: it is a copy to try things on. The stepping keeps to a budget of
 // a millisecond or two a frame, so the editor never hitches either.
-#include "kke/modules/EditorModule.h"
+#include "khy/modules/EditorModule.h"
 
 #include "EditorWindows.h"
-#include "kke/Application.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/ScriptWfc.h"
-#include "kke/Wfc.h"
-#include "kke/WfcRecipe.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/ScriptWfc.h"
+#include "khy/Wfc.h"
+#include "khy/WfcRecipe.h"
+#include "khy/modules/ScriptModule.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <cmath>
@@ -29,7 +29,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 
@@ -446,4 +446,4 @@ void EditorModule::wfcPanel() {
     gui::end();
 }
 
-} // namespace kke
+} // namespace khy

@@ -68,7 +68,7 @@ env:
   GIT_CONFIG_VALUE_24: https://github.com/zeux/volk.git
   GIT_CONFIG_KEY_25: url.https://git.kreative-kompas.com/khyretos/mirror-wayland.git.insteadOf
   GIT_CONFIG_VALUE_25: https://gitlab.freedesktop.org/wayland/wayland.git
-  KKE_JOBS: "4"   # 2 cores, 4 threads, 8 GB RAM
+  KHY_JOBS: "4"   # 2 cores, 4 threads, 8 GB RAM
   VERSION: macos-test
 
 jobs:
@@ -91,15 +91,15 @@ jobs:
           set -o pipefail
           cmake -S . -B build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
-            -DKKE_ENABLE_FEMFX=ON \
-            -DKKE_WARNINGS_AS_ERRORS=ON \
-            -DKKE_ENABLE_VALIDATION=OFF \
-            "-DKKE_VERSION_NAME=$VERSION" 2>&1 | tee configure.log
+            -DKHY_ENABLE_FEMFX=ON \
+            -DKHY_WARNINGS_AS_ERRORS=ON \
+            -DKHY_ENABLE_VALIDATION=OFF \
+            "-DKHY_VERSION_NAME=$VERSION" 2>&1 | tee configure.log
 
       - name: Build
         run: |
           set -o pipefail
-          cmake --build build -j "$KKE_JOBS" 2>&1 | tee build.log
+          cmake --build build -j "$KHY_JOBS" 2>&1 | tee build.log
 
       - name: No warnings anywhere
         run: tools/ci/check_warnings.sh configure.log build.log
@@ -110,7 +110,7 @@ jobs:
           export DYLD_FALLBACK_LIBRARY_PATH="${VULKAN_SDK:+$VULKAN_SDK/lib:}/usr/local/lib:/usr/lib"
           mkdir -p results
           set -o pipefail
-          ./build/bin/tests/kke_tests --gtest_brief=1 --gtest_output=json:results/kke_tests.json 2>&1 | tee results/kke_tests.log
+          ./build/bin/tests/khy_tests --gtest_brief=1 --gtest_output=json:results/khy_tests.json 2>&1 | tee results/khy_tests.log
 
       - name: Package
         run: tools/packaging/package.sh --bin build/bin --platform macos --version "$VERSION" --out dist --deps build/_deps

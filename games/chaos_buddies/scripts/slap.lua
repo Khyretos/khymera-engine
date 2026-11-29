@@ -2,7 +2,7 @@
 -- slap.lua: the slap (docs/SPEC.md section 3 row 10, design/05 "Slaps and ragdolls"),
 -- for every player (scripts/_people.lua).
 -- Tap F (pad X) for a shove, hold for a harder slap and let go: the engine's
--- charged strike (kke/ChargedStrike.h, charge.update; items.json slap.charge).
+-- charged strike (khy/ChargedStrike.h, charge.update; items.json slap.charge).
 -- While held the hand goes back and the chest turns with it (player.windup);
 -- the push, the reach and the damage grow with the charge (Kees 2026-11-28). Whatever is in front of you within reach_m is pushed: a loose
 -- crate flies, a crate someone carries drops, a rival body is thrown
@@ -36,7 +36,7 @@ shared.cb = shared.cb or {}
 input.define("cb_slap", "Slap (hold to charge)", "F", "x")
 
 local state = {} -- person id -> {charging, ready}
-local CH = S.charge or {}                      -- the charge block (kke/LuaCharge.h reads it)
+local CH = S.charge or {}                      -- the charge block (khy/LuaCharge.h reads it)
 local SWEET = CH.sweet or { 0.78, 1.0 }        -- share of the charge
 local TWIST = CH.twist_deg or 0                -- the chest's turn at a full wind-up
 -- the clips: a wind-up holds a hook (it starts well back); a tap is a quick jab
@@ -113,11 +113,11 @@ local function slap(person, cs)
   if not hitSomeone and not slide then -- (a slide carries on: no stumble)
     -- a miss: off balance, slowed and a stumble to the side the swing went
     local st = state[person.id]
-    st.missUntil = kke.time() + (S.miss_slow_s or 0.5)
+    st.missUntil = khy.time() + (S.miss_slow_s or 0.5)
     st.stumble = Vec(dir.z, 0, -dir.x) * (k > 0.5 and 1 or -1)
     person.speed(0.5)
   end
-  state[person.id].ready = kke.time() + S.recover_s
+  state[person.id].ready = khy.time() + S.recover_s
 end
 
 -- For filmed proofs (zz_proof.lua): a slap as if the button was held `held_s`.
@@ -153,11 +153,11 @@ hook.Add("Think", "cb.slap", function(dt)
     local st = state[person.id] or { charging = false, ready = 0 }
     state[person.id] = st
     if st.missUntil then
-      if kke.time() >= st.missUntil then
+      if khy.time() >= st.missUntil then
         st.missUntil = nil
         person.speed(1)
         if person.id == "p1" and player.steer then player.steer(nil) end
-      elseif person.id == "p1" and player.steer and kke.time() < st.missUntil - 0.25 then
+      elseif person.id == "p1" and player.steer and khy.time() < st.missUntil - 0.25 then
         player.steer(st.stumble, { slow = true }) -- the stumble (player 1; player 2 is only slowed)
       end
     end
@@ -165,7 +165,7 @@ hook.Add("Think", "cb.slap", function(dt)
       if st.charging then charge.cancel(key(person.id)); st.charging, st.wound = false, false end
       return
     end
-    if person.pressed("cb_slap") and kke.time() >= st.ready and not shared.cb.carriedBy(person.id) then
+    if person.pressed("cb_slap") and khy.time() >= st.ready and not shared.cb.carriedBy(person.id) then
       st.charging = true
     end
     if not st.charging then return end
@@ -186,13 +186,13 @@ end)
 -- body (knockout.lua, shared.cb.stagger). Spawn protection keeps you safe.
 -- A slap beats a gun: who is slapped can't fire for a moment (items.lua asks).
 local gunBlocked = {}
-shared.cb.gunBlocked = function(pid) return (gunBlocked[pid] or 0) > kke.time() end
+shared.cb.gunBlocked = function(pid) return (gunBlocked[pid] or 0) > khy.time() end
 -- amount: health taken (design/05: a slap 2 to 8, double in the air; a
 -- blast its item's "person"). why: said in the log and to the HUD, which
 -- flashes the red edge (hud.lua, on hook CbHurt).
 local function hurt(person, from, push, amount, why)
   if shared.cb.protectedFor and shared.cb.protectedFor(person.id) > 0 then return end
-  gunBlocked[person.id] = kke.time() + (S.gun_block_s or 0.6)
+  gunBlocked[person.id] = khy.time() + (S.gun_block_s or 0.6)
   local me = person.pos()
   local dir = Vec(me.x - from.x, 0, me.z - from.z)
   dir = dir:length() > 0.01 and dir:normalized() or Vec(0, 0, 1)
@@ -226,11 +226,11 @@ end)
 -- shot's line, between where it started and where it hit, takes the item's
 -- "person" damage (design/05: pistol 12) and a small push; never the shooter,
 -- never through spawn protection (hurt()). Friendly fire (data/match.json
--- friendly_fire, on by default, D49; KKE_OPTION_FRIENDLY_FIRE=0 turns it
+-- friendly_fire, on by default, D49; KHY_OPTION_FRIENDLY_FIRE=0 turns it
 -- off for a run): with it off, the shooter's own team is spared too.
 local matchData = cb.data("match") or {}
 local friendlyFire = matchData.friendly_fire ~= false
-if kke.option and kke.option("friendly_fire") then friendlyFire = kke.option("friendly_fire") ~= "0" end
+if khy.option and khy.option("friendly_fire") then friendlyFire = khy.option("friendly_fire") ~= "0" end
 print("slap: friendly fire for shots " .. (friendlyFire and "on" or "off") .. " (data/match.json friendly_fire)")
 hook.Add("CbShot", "cb.slap.people", function(at, dir, damage, who, from)
   if not from or not damage or damage <= 0 then return end

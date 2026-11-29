@@ -1,9 +1,9 @@
-// Credit: see kke/MpmWater.h.
-// kke::MpmWater on the GPU (kke::MpmWaterGpu, engine/src/MpmWaterGpu.cpp):
+// Credit: see khy/MpmWater.h.
+// khy::MpmWater on the GPU (khy::MpmWaterGpu, engine/src/MpmWaterGpu.cpp):
 // what the four passes share. The CPU's copy is engine/src/MpmWater.cpp;
 // keep the two the same.
-#ifndef KKE_MPM_COMMON_GLSL
-#define KKE_MPM_COMMON_GLSL
+#ifndef KHY_MPM_COMMON_GLSL
+#define KHY_MPM_COMMON_GLSL
 
 // Per particle, 5 vec4: position + volume J, velocity, then the velocity
 // gradient C by columns.

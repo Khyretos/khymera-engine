@@ -1,6 +1,6 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-// Glows (kke::ParticleEffects): soft round light added onto the image, a
+// Glows (khy::ParticleEffects): soft round light added onto the image, a
 // hot core fading smoothly to nothing at the rim. Flames, embers, magic,
 // a muzzle flash; overlapping glows add up and bloom. A glow with
 // Particle::flame (task 203) is a tongue of flame instead (effect_flame.glsl).
@@ -18,7 +18,7 @@ layout(location = 0) out vec4 outColor;
 void main() {
     float fade = clamp(fragParams.y, 0.0, 1.0);
     if (fragExtra.x < -2.5) {
-#ifndef KKE_GL_TIER
+#ifndef KHY_GL_TIER
         // Soft where the card meets the scene (a fire's base in its logs, a torch's head): the behind
         // image holds each pixel's distance (there while flames have haze, lighting.behind.w).
         if (lighting.behind.w > 0.5) {

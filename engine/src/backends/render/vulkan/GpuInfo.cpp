@@ -6,7 +6,7 @@
 #include <cstdio>
 #include <string>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -49,4 +49,4 @@ void appendGpuInfo(std::vector<BenchmarkReport::KeyValue>& info, void* gpu) {
     info.emplace_back("gpu_memory_mb", std::to_string(local / (VkDeviceSize{1024} * 1024)));
 }
 
-} // namespace kke
+} // namespace khy

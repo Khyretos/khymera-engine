@@ -14,23 +14,23 @@ purpose: "Any procedural town or building set: choose shapes on the asset kit's 
 kees: every building is the same ... buildings a lot of times have just a lot different shapes and sizes, and there's also no suburban area
 source: Kees 2026-11-14 18:25 and 20:42 (build the city entirely procedurally); research note research/procedural-buildings-156a.md
 settings:
-  - name: KKE_TOWN_VARIED
+  - name: KHY_TOWN_VARIED
     default: 1
     range: 0 or 1
     does: 0 builds task 133's ring of twelve alike shops (for before/after videos on the same build)
-  - name: KKE_TOWN_SUBURB
+  - name: KHY_TOWN_SUBURB
     default: 1
     range: 0 or 1
     does: 0 puts shops on the south edge again instead of the suburb's houses
-  - name: KKE_TOWN_SEED
+  - name: KHY_TOWN_SEED
     default: 11
     range: any whole number
     does: another town; the same number always gives the same town
-  - name: KKE_TOWN_OFFICE_WALLS
+  - name: KHY_TOWN_OFFICE_WALLS
     default: 1
     range: 0 or 1
     does: 1 (default since the soucouyant check, 2026-11-14) draws four of the six styles in POLYGON Office's plaster and trim walls; 0 the Shops brick everywhere
-  - name: KKE_TOWN_OFFICE_FLIP
+  - name: KHY_TOWN_OFFICE_FLIP
     default: 0
     range: 0 or 1
     does: "1 turns the Office walls round (on the real pack that is inside-out: their outside is +z, like the Shops walls)"

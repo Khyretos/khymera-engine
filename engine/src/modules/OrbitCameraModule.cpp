@@ -1,19 +1,19 @@
-#include "kke/modules/OrbitCameraModule.h"
-#include "kke/InputEvent.h"
-#include "kke/InputKeys.h"
-#include "kke/Application.h"
-#include "kke/EngineSettings.h"
-#include "kke/modules/InputModule.h"
+#include "khy/modules/OrbitCameraModule.h"
+#include "khy/InputEvent.h"
+#include "khy/InputKeys.h"
+#include "khy/Application.h"
+#include "khy/EngineSettings.h"
+#include "khy/modules/InputModule.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 #include <glm/gtc/constants.hpp>
 #include <algorithm>
 #include <cmath>
 #include "../ui/ToolPlacement.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 
@@ -47,20 +47,20 @@ void OrbitCameraModule::definePadActions() {
         if (!m.action("camera.zoom")) m.defineAction({ "camera.zoom", "Camera closer / further", "Camera", "game", ActionType::Axis1D, true });
         if (!m.action("camera.pan")) m.defineAction({ "camera.pan", "Move the camera", "Camera", "game", ActionType::Axis2D, true });
         if (m.bindingsFor("camera.pan").empty()) {
-            Binding b = InputModule::bind("camera.pan", InputModule::padAxis(kke::PadAxis::LeftX), Trigger::Continuous);
-            b.sourceY = InputModule::padAxis(kke::PadAxis::LeftY);
+            Binding b = InputModule::bind("camera.pan", InputModule::padAxis(khy::PadAxis::LeftX), Trigger::Continuous);
+            b.sourceY = InputModule::padAxis(khy::PadAxis::LeftY);
             b.deadzone = 0.2f;
             m.addBinding(b);
         }
         if (m.bindingsFor("camera.orbit").empty()) {
-            Binding b = InputModule::bind("camera.orbit", InputModule::padAxis(kke::PadAxis::RightX), Trigger::Continuous);
-            b.sourceY = InputModule::padAxis(kke::PadAxis::RightY);
+            Binding b = InputModule::bind("camera.orbit", InputModule::padAxis(khy::PadAxis::RightX), Trigger::Continuous);
+            b.sourceY = InputModule::padAxis(khy::PadAxis::RightY);
             b.deadzone = 0.2f;
             m.addBinding(b);
         }
         if (m.bindingsFor("camera.zoom").empty()) {
-            Binding in = InputModule::bind("camera.zoom", InputModule::pad(kke::PadButton::DpadUp), Trigger::Continuous);
-            Binding out = InputModule::bind("camera.zoom", InputModule::pad(kke::PadButton::DpadDown), Trigger::Continuous);
+            Binding in = InputModule::bind("camera.zoom", InputModule::pad(khy::PadButton::DpadUp), Trigger::Continuous);
+            Binding out = InputModule::bind("camera.zoom", InputModule::pad(khy::PadButton::DpadDown), Trigger::Continuous);
             out.scale = -1.0f;
             m.addBinding(in);
             m.addBinding(out);
@@ -158,17 +158,17 @@ void OrbitCameraModule::update(const UpdateContext& ctx) {
     // WantTextInput, not WantCaptureKeyboard: ImGui claims the keyboard
     // whenever one of its windows merely has focus (BUG-041).
     if (editor && !m_walk && !gui::wantTextInput()) { // with walk controls "move" does this (below)
-        auto keys = [&](kke::Key sc) { return m_app->window().keyHeld(sc) || m_keys.held(static_cast<int>(sc)); };
+        auto keys = [&](khy::Key sc) { return m_app->window().keyHeld(sc) || m_keys.held(static_cast<int>(sc)); };
         glm::vec3 flatForward = glm::normalize(glm::vec3(forward.x, 0.0f, forward.z));
         glm::vec3 flatRight = glm::normalize(glm::vec3(right.x, 0.0f, right.z));
         glm::vec3 move(0.0f);
-        if (keys(kke::Key::W)) move += flatForward;
-        if (keys(kke::Key::S)) move -= flatForward;
-        if (keys(kke::Key::D)) move += flatRight;
-        if (keys(kke::Key::A)) move -= flatRight;
-        if (keys(kke::Key::E)) move.y += 1.0f;
-        if (keys(kke::Key::Q)) move.y -= 1.0f;
-        float speed = std::max(2.0f, m_distance) * (keys(kke::Key::LeftShift) ? 3.0f : 1.0f);
+        if (keys(khy::Key::W)) move += flatForward;
+        if (keys(khy::Key::S)) move -= flatForward;
+        if (keys(khy::Key::D)) move += flatRight;
+        if (keys(khy::Key::A)) move -= flatRight;
+        if (keys(khy::Key::E)) move.y += 1.0f;
+        if (keys(khy::Key::Q)) move.y -= 1.0f;
+        float speed = std::max(2.0f, m_distance) * (keys(khy::Key::LeftShift) ? 3.0f : 1.0f);
         camera.target += move * speed * ctx.dt;
     }
 
@@ -261,4 +261,4 @@ void OrbitCameraModule::onSettingsChanged(const EngineSettings& settings) {
     m_invertY = settings.controls.invertY;
 }
 
-} // namespace kke
+} // namespace khy

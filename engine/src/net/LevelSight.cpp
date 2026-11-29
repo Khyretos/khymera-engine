@@ -1,6 +1,6 @@
-#include "kke/net/LevelSight.h"
+#include "khy/net/LevelSight.h"
 
-namespace kke::net {
+namespace khy::net {
 
 Visibility::RayClear levelSight(const RigidWorld& world) {
     return [&world](const glm::vec3& from, const glm::vec3& to) {
@@ -13,4 +13,4 @@ Visibility::RayClear levelSight(const RigidWorld& world) {
     };
 }
 
-} // namespace kke::net
+} // namespace khy::net

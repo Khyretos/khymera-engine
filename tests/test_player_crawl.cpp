@@ -8,11 +8,11 @@
 #include "TimingBudget.h"
 #include "PlayerCrawl.h"
 
-#include "kke/AnimRig.h"
-#include "kke/Animator.h"
-#include "kke/BodyShape.h"
-#include "kke/ModelAsset.h"
-#include "kke/PosePops.h"
+#include "khy/AnimRig.h"
+#include "khy/Animator.h"
+#include "khy/BodyShape.h"
+#include "khy/ModelAsset.h"
+#include "khy/PosePops.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <gtest/gtest.h>
@@ -31,10 +31,10 @@ namespace {
 using starter::Crawl;
 
 struct Body {
-    kke::ModelData rig;
-    std::unique_ptr<kke::AnimationSet> set;
-    std::unique_ptr<kke::Animator> anim;
-    kke::BodyShape shape;
+    khy::ModelData rig;
+    std::unique_ptr<khy::AnimationSet> set;
+    std::unique_ptr<khy::Animator> anim;
+    khy::BodyShape shape;
     float yaw = 0.0f;
     bool ok = false;
 };
@@ -42,17 +42,17 @@ struct Body {
 Body& mannequin() {
     static Body b = [] {
         Body m;
-        const std::filesystem::path f = std::filesystem::path(KKE_SOURCE_DIR) / "assets/animations/UAL1_Standard.fbx";
+        const std::filesystem::path f = std::filesystem::path(KHY_SOURCE_DIR) / "assets/animations/UAL1_Standard.fbx";
         if (!std::filesystem::exists(f)) return m;
-        m.rig = kke::loadModel(f.string());
-        m.set = std::make_unique<kke::AnimationSet>(m.rig);
-        m.anim = std::make_unique<kke::Animator>(*m.set);
+        m.rig = khy::loadModel(f.string());
+        m.set = std::make_unique<khy::AnimationSet>(m.rig);
+        m.anim = std::make_unique<khy::Animator>(*m.set);
         int clip = m.set->find("Crouch_Fwd_Loop");
         if (clip < 0) clip = m.set->find("Walk_Loop");
         if (clip >= 0) m.anim->play(m.anim->addClipState("crouch", clip), 0.0f);
-        m.shape = kke::BodyShape::fit(m.rig);
+        m.shape = khy::BodyShape::fit(m.rig);
         // Facing -Z (the way PlayerBody turns it).
-        const glm::vec3 fwd = kke::modelForward(m.rig);
+        const glm::vec3 fwd = khy::modelForward(m.rig);
         m.yaw = 180.0f - glm::degrees(std::atan2(fwd.x, fwd.z));
         m.ok = !m.rig.bones.empty();
         return m;
@@ -60,9 +60,9 @@ Body& mannequin() {
     return b;
 }
 
-int boneOf(const kke::ModelData& rig, const char* canonical) {
+int boneOf(const khy::ModelData& rig, const char* canonical) {
     for (size_t i = 0; i < rig.bones.size(); ++i)
-        if (kke::canonicalBoneName(rig.bones[i].name) == canonical) return static_cast<int>(i);
+        if (khy::canonicalBoneName(rig.bones[i].name) == canonical) return static_cast<int>(i);
     return -1;
 }
 
@@ -115,12 +115,12 @@ CrawlRun crawl(float height, float width, float speed, float seconds, float xOff
     const int frames = static_cast<int>(seconds * 60.0f);
     for (int i = 0; i < frames; ++i) {
         b.anim->update(dt);
-        kke::Pose pose = b.anim->pose();
+        khy::Pose pose = b.anim->pose();
         const glm::vec3 at(xOffset, 0.0f, -speed * dt * static_cast<float>(i));
         const glm::mat4 toWorld = glm::rotate(glm::translate(glm::mat4(1.0f), at), glm::radians(b.yaw), glm::vec3(0, 1, 0));
         c.apply(b.rig, pose, toWorld, glm::vec3(0, 0, -1), speed, 1.0f, b.shape, ray, dt);
         if (c.state().weight < 0.98f) continue; // fading in
-        const std::vector<glm::mat4> w = kke::poseToModel(b.rig, pose);
+        const std::vector<glm::mat4> w = khy::poseToModel(b.rig, pose);
         out.worstClear = std::min(out.worstClear, c.clearance(b.rig, pose, toWorld, b.shape, ray));
         for (size_t k = 0; k < w.size(); ++k) {
             const float y = glm::vec3(toWorld * w[k][3]).y;
@@ -144,7 +144,7 @@ CrawlRun crawl(float height, float width, float speed, float seconds, float xOff
             last[l] = p;
         }
         out.minDown = std::min(out.minDown, c.state().down);
-        if (std::getenv("KKE_CRAWL_DUMP") && i % 10 == 0) {
+        if (std::getenv("KHY_CRAWL_DUMP") && i % 10 == 0) {
             std::printf("f%d down %d phase %.2f drop %.3f:", i, c.state().down, c.state().phase, c.state().lowered);
             for (const char* n : { "pelvis", "spine_03", "neck_01", "head", "upperarm_l", "hand_l", "hand_r", "thigh_l", "calf_l", "foot_l", "ball_l", "calf_r", "foot_r" }) {
                 const int bi = boneOf(b.rig, n);
@@ -220,7 +220,7 @@ TEST(PlayerCrawl, NoPosePopsDownCrawlingAndUp) {
     if (!b.ok) GTEST_SKIP() << "UAL1_Standard.fbx not there";
     Crawl c(b.rig);
     const Crawl::RayQuery ray = cave(0.85f, 1.1f);
-    kke::PosePopDetector pops;
+    khy::PosePopDetector pops;
     const int limbs[4] = { boneOf(b.rig, "hand_l"), boneOf(b.rig, "hand_r"), boneOf(b.rig, "calf_l"), boneOf(b.rig, "calf_r") };
     glm::vec3 last[4]{}, lastVel[4]{};
     float fastest = 0.0f, sharpest = 0.0f;
@@ -230,12 +230,12 @@ TEST(PlayerCrawl, NoPosePopsDownCrawlingAndUp) {
     for (int i = 0; i < 60 * 9; ++i) {
         const float want = i < 60 * 6 ? 1.0f : 0.0f; // down, crawl, then up
         b.anim->update(dt);
-        kke::Pose pose = b.anim->pose();
+        khy::Pose pose = b.anim->pose();
         z -= speed * dt;
         const glm::mat4 toWorld = glm::rotate(glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, z)), glm::radians(b.yaw), glm::vec3(0, 1, 0));
         c.apply(b.rig, pose, toWorld, glm::vec3(0, 0, -1), speed, want, b.shape, ray, dt);
         pops.feed(pose, dt);
-        const std::vector<glm::mat4> w = kke::poseToModel(b.rig, pose);
+        const std::vector<glm::mat4> w = khy::poseToModel(b.rig, pose);
         for (int l = 0; l < 4; ++l) {
             const glm::vec3 p(toWorld * w[static_cast<size_t>(limbs[l])][3]);
             const glm::vec3 vel = (p - last[l]) / dt;
@@ -268,14 +268,14 @@ TEST(PlayerCrawl, StandingUpIntoAnotherClipDoesNotPop) {
     if (!b.ok) GTEST_SKIP() << "UAL1_Standard.fbx not there";
     Crawl c(b.rig);
     const Crawl::RayQuery ray = cave(0.85f, 1.1f);
-    kke::PosePopDetector pops;
-    const kke::Pose upright = kke::AnimationSet(b.rig).restPose();
+    khy::PosePopDetector pops;
+    const khy::Pose upright = khy::AnimationSet(b.rig).restPose();
     const float dt = 1.0f / 60.0f, speed = 0.42f;
     float z = 0.0f;
     for (int i = 0; i < 60 * 8; ++i) {
         const bool crawling = i < 60 * 5;
         b.anim->update(dt);
-        kke::Pose pose = crawling ? b.anim->pose() : upright;
+        khy::Pose pose = crawling ? b.anim->pose() : upright;
         z -= speed * dt;
         const glm::mat4 toWorld = glm::rotate(glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, z)), glm::radians(b.yaw), glm::vec3(0, 1, 0));
         c.apply(b.rig, pose, toWorld, glm::vec3(0, 0, -1), speed, crawling ? 1.0f : 0.0f, b.shape, ray, dt);
@@ -297,7 +297,7 @@ TEST(PlayerCrawl, TheFloorIsNotARoof) {
     if (!b.ok) GTEST_SKIP() << "UAL1_Standard.fbx not there";
     Crawl c(b.rig);
     const Crawl::RayQuery ray = cave(0.85f, 1.1f, true);
-    kke::Pose pose;
+    khy::Pose pose;
     glm::mat4 toWorld(1.0f);
     for (int i = 0; i < 120; ++i) {
         b.anim->update(1.0f / 60.0f);
@@ -320,18 +320,18 @@ TEST(PlayerCrawl, CostsLittle) {
     const Crawl::RayQuery ray = cave(0.85f, 1.1f);
     const glm::mat4 toWorld = glm::rotate(glm::mat4(1.0f), glm::radians(b.yaw), glm::vec3(0, 1, 0));
     b.anim->update(1.0f / 60.0f);
-    const kke::Pose clip = b.anim->pose();
+    const khy::Pose clip = b.anim->pose();
     for (int i = 0; i < 60; ++i) { // faded in
-        kke::Pose p = clip;
+        khy::Pose p = clip;
         c.apply(b.rig, p, toWorld, glm::vec3(0, 0, -1), 0.6f, 1.0f, b.shape, ray, 1.0f / 60.0f);
     }
     const int frames = 300;
     const auto t0 = std::chrono::steady_clock::now();
     for (int i = 0; i < frames; ++i) {
-        kke::Pose p = clip;
+        khy::Pose p = clip;
         c.apply(b.rig, p, toWorld, glm::vec3(0, 0, -1), 0.6f, 1.0f, b.shape, ray, 1.0f / 60.0f);
     }
     const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count() / frames;
     std::printf("crawl: %.3f ms a frame (the pose, the fit's rays and capsules)\n", ms);
-    EXPECT_LT(ms, kke_test::timingLimitMs(2.0)) << "a debug or a slow machine may be slower; Release is far under this";
+    EXPECT_LT(ms, khy_test::timingLimitMs(2.0)) << "a debug or a slow machine may be slower; Release is far under this";
 }

@@ -23,7 +23,7 @@ throw's fastest moment, and make Reset clear everything a player made.
 
 ## Proof (cloud, lavapipe)
 
-KKE_OPTION_TOUR=1 KKE_OPTION_START=bell KKE_OPTION_RESETAT=6: the throw at
+KHY_OPTION_TOUR=1 KHY_OPTION_START=bell KHY_OPTION_RESETAT=6: the throw at
 2.9 s with the wind-up, the vases broken by frame 300 with rubble and the
 stone on the ground; at 6 s the log says "walk: reset (stones, vases,
 lantern, brazier)" and the scene is as it started.

@@ -1,14 +1,14 @@
-// bt.* in Lua (kke/ScriptBehavior.h, ENG-F71): trees whose leaves are Lua functions.
-#include "kke/LuaAux.h"
-#include "kke/ScriptBehavior.h"
-#include "kke/ScriptVM.h"
+// bt.* in Lua (khy/ScriptBehavior.h, ENG-F71): trees whose leaves are Lua functions.
+#include "khy/LuaAux.h"
+#include "khy/ScriptBehavior.h"
+#include "khy/ScriptVM.h"
 
 #include <gtest/gtest.h>
 #include <lua.h>
 
 #include <string>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 

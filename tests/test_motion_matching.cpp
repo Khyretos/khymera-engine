@@ -1,9 +1,9 @@
 // Motion matching (task 46d): the database's features, the search, the predicted path and the matcher picking clips.
-#include "kke/AnimPlayer.h"
-#include "kke/AnimRig.h"
-#include "kke/FootFloor.h"
-#include "kke/ModelAsset.h"
-#include "kke/MotionMatching.h"
+#include "khy/AnimPlayer.h"
+#include "khy/AnimRig.h"
+#include "khy/FootFloor.h"
+#include "khy/ModelAsset.h"
+#include "khy/MotionMatching.h"
 
 #include <gtest/gtest.h>
 
@@ -16,7 +16,7 @@
 
 namespace {
 
-using namespace kke;
+using namespace khy;
 
 // A stick figure: root, pelvis 1 m up, two legs (thigh, foot) facing +Z. Clips: stand still, walk at 1.4 m/s, run at
 // 4 m/s and step sideways to the right at 1 m/s; the legs swing faster and wider the faster it goes. The root carries
@@ -315,7 +315,7 @@ TEST(MotionMatching, OnTheMannequinNoFootGoesUnderTheFloor) {
     EXPECT_GT(most, 0.01f); // the jog-to-sprint blend did put a foot under the floor: the lift is what kept it out
 }
 
-// Task 46d-e: every animated character keeps its feet above the floor (kke/FootFloor.h), not only a matched one.
+// Task 46d-e: every animated character keeps its feet above the floor (khy/FootFloor.h), not only a matched one.
 TEST(FootFloor, OnTheMannequinClipsAreLeftAloneAndASunkPoseIsLifted) {
     const std::string file = "assets/animations/UAL1_Standard.fbx";
     if (!std::filesystem::exists(file)) GTEST_SKIP() << file << " is not here (assets are out of git)";

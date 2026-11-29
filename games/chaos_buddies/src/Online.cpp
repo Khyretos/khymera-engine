@@ -4,16 +4,16 @@
 #include "Versus.h"
 #include "TeamColor.h"
 
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/Log.h"
-#include "kke/LuaAux.h"
-#include "kke/ScriptBreakables.h"
-#include "kke/modules/GameShellModule.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/modules/NetModule.h"
-#include "kke/modules/RigidBodyModule.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/Log.h"
+#include "khy/LuaAux.h"
+#include "khy/ScriptBreakables.h"
+#include "khy/modules/GameShellModule.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/modules/NetModule.h"
+#include "khy/modules/RigidBodyModule.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <algorithm>
 #include <cmath>
@@ -39,36 +39,36 @@ float yawOf(const glm::vec3& f) {
 
 } // namespace
 
-std::vector<kke::ModuleDependency> OnlineModule::dependencies() const {
-    return { { std::type_index(typeid(kke::NetModule)), true, "hosting and joining, the players' states" },
+std::vector<khy::ModuleDependency> OnlineModule::dependencies() const {
+    return { { std::type_index(typeid(khy::NetModule)), true, "hosting and joining, the players' states" },
              { std::type_index(typeid(starter::PlayerModule)), true, "you" },
              { std::type_index(typeid(BlueModule)), false, "player 2 on your screen goes online too" },
              { std::type_index(typeid(RemoteBodySlot<0>)), true, "a friend's body" },
              { std::type_index(typeid(RemoteBodySlot<1>)), true, "a friend's body" },
              { std::type_index(typeid(RemoteBodySlot<2>)), true, "a friend's body" },
-             { std::type_index(typeid(kke::GameShellModule)), false, "Host online on the title menu" },
-             { std::type_index(typeid(kke::RigidBodyModule)), false, "a free spot to spawn on, clear of the others" },
-             { std::type_index(typeid(kke::ScriptModule)), false, "the cbnet.* Lua bindings" } };
+             { std::type_index(typeid(khy::GameShellModule)), false, "Host online on the title menu" },
+             { std::type_index(typeid(khy::RigidBodyModule)), false, "a free spot to spawn on, clear of the others" },
+             { std::type_index(typeid(khy::ScriptModule)), false, "the cbnet.* Lua bindings" } };
 }
 
-void OnlineModule::init(kke::Application& app) {
+void OnlineModule::init(khy::Application& app) {
     m_app = &app;
-    m_net = app.getModule<kke::NetModule>();
-    m_scripts = app.getModule<kke::ScriptModule>();
+    m_net = app.getModule<khy::NetModule>();
+    m_scripts = app.getModule<khy::ScriptModule>();
     m_player = app.getModule<starter::PlayerModule>();
     m_p2 = app.getModule<BlueModule>();
     m_bodies = { app.getModule<RemoteBodySlot<0>>(), app.getModule<RemoteBodySlot<1>>(), app.getModule<RemoteBodySlot<2>>() };
     for (int i = 0; i < kBodies; ++i)
-        if (RemoteBody* b = m_bodies[static_cast<size_t>(i)]) b->drive = [this, i](kke::Locomotion::Input& in, float) { drive(i, in); };
+        if (RemoteBody* b = m_bodies[static_cast<size_t>(i)]) b->drive = [this, i](khy::Locomotion::Input& in, float) { drive(i, in); };
     // Every friend is a CB body here (RemoteBody): the engine's capsule stand-ins would be a second one.
     m_net->standIns = false;
     m_net->playerCharacter = kCharacter;
-    m_logErrors = kke::dev::flag("KKE_OPTION_NETLOG");
+    m_logErrors = khy::dev::flag("KHY_OPTION_NETLOG");
     // The host put you back (a move it refused): you are where it says.
     m_net->onCorrection = [this](const glm::vec3& at) {
         m_player->teleport(at);
         m_local[0].last = at;
-        kke::log::get(name())->info("online: the host put you back at {:.1f}, {:.1f}, {:.1f}", at.x, at.y, at.z);
+        khy::log::get(name())->info("online: the host put you back at {:.1f}, {:.1f}, {:.1f}", at.x, at.y, at.z);
     };
     m_net->onLocalCorrection = [this](int slot, const glm::vec3& at) {
         if (slot == 1 && m_p2 && m_p2->started()) {
@@ -77,29 +77,29 @@ void OnlineModule::init(kke::Application& app) {
         }
     };
     m_net->onPlayer = [this](uint8_t id, bool joined) {
-        kke::log::get(name())->info("online: player {} {}", id, joined ? "joined" : "left");
+        khy::log::get(name())->info("online: player {} {}", id, joined ? "joined" : "left");
     };
     setupMenus();
     registerLua();
 }
 
 void OnlineModule::setupMenus() {
-    auto* shell = m_app->getModule<kke::GameShellModule>();
+    auto* shell = m_app->getModule<khy::GameShellModule>();
     if (!shell) return;
     shell->addMode({ "solo", "Quick game", "Against the rival: pick your colours in the lobby, a second controller pressing A joins" });
     shell->addMode({ "host", "Host online", "Friends on the same network join from their title menu and play blue" });
     auto host = [this] {
         std::string error;
-        if (!m_net->host(0, &error)) kke::log::get(name())->warn("online: can't host: {}", error);
-        else kke::log::get(name())->info("online: hosting; friends join from their title menu or with KKE_NET=join:<this PC>");
+        if (!m_net->host(0, &error)) khy::log::get(name())->warn("online: can't host: {}", error);
+        else khy::log::get(name())->info("online: hosting; friends join from their title menu or with KHY_NET=join:<this PC>");
     };
     shell->onPlay = [this, host](const std::string& mode) {
-        if (mode == "host" && m_net->role() == kke::NetModule::Role::Offline) host();
+        if (mode == "host" && m_net->role() == khy::NetModule::Role::Offline) host();
         if (auto* versus = m_app->getModule<VersusModule>()) versus->openLobby(); // G153: the lobby before the match
     };
-    shell->addPauseItem("Host online", host, [this] { return m_net->role() == kke::NetModule::Role::Offline; });
+    shell->addPauseItem("Host online", host, [this] { return m_net->role() == khy::NetModule::Role::Offline; });
     shell->addPauseItem("Leave the online game", [this] { m_net->leave(); },
-                        [this] { return m_net->role() != kke::NetModule::Role::Offline; });
+                        [this] { return m_net->role() != khy::NetModule::Role::Offline; });
 }
 
 void OnlineModule::goneOffline() {
@@ -112,11 +112,11 @@ void OnlineModule::goneOffline() {
     m_scriptPlaced = false;
     m_placeWait = 0.0f;
     for (Local& l : m_local) l.checkClear = true;
-    kke::log::get(name())->info("online: offline again");
+    khy::log::get(name())->info("online: offline again");
 }
 
-void OnlineModule::update(const kke::UpdateContext& ctx) {
-    const bool online = m_net->connected() || m_net->role() == kke::NetModule::Role::Host;
+void OnlineModule::update(const khy::UpdateContext& ctx) {
+    const bool online = m_net->connected() || m_net->role() == khy::NetModule::Role::Host;
     if (!online && m_wasOnline) goneOffline();
     m_wasOnline = online;
     tintTeams(online);
@@ -131,9 +131,9 @@ void OnlineModule::update(const kke::UpdateContext& ctx) {
 // A joiner's own body turns blue (Versus tinted it red at the start) and back to red offline; each friend's body gets its
 // team's colour once it is made here (soucouyant 2026-11-28: the joiner was red on its own screen).
 void OnlineModule::tintTeams(bool online) {
-    auto* models = m_app->getModule<kke::ModelModule>();
+    auto* models = m_app->getModule<khy::ModelModule>();
     if (!models) return;
-    const bool blue = online && m_net->role() == kke::NetModule::Role::Client;
+    const bool blue = online && m_net->role() == khy::NetModule::Role::Client;
     if (const auto me = m_player->bodyInstance(); me && (me != m_tintedSelf || blue != m_selfBlue)) {
         chaos::paintTeam(*models, me, blue);
         m_tintedSelf = me;
@@ -150,7 +150,7 @@ void OnlineModule::tintTeams(bool online) {
 
 void OnlineModule::sendLocal(float dt) {
     auto stateOf = [dt](const starter::PlayerModule& p, Local& l) {
-        kke::net::NetPlayerState st;
+        khy::net::NetPlayerState st;
         st.position = p.position();
         bool jumped = false;
         if (l.hasLast && dt > 1e-4f) st.velocity = (st.position - l.last) / dt;
@@ -161,15 +161,15 @@ void OnlineModule::sendLocal(float dt) {
         l.hasLast = true;
         st.yaw = yawOf(p.facing());
         st.speed = std::clamp(glm::length(glm::vec2(st.velocity.x, st.velocity.z)), 0.0f, 20.0f);
-        if (const kke::Locomotion* loco = p.locomotion()) st.state = static_cast<uint8_t>(loco->state());
+        if (const khy::Locomotion* loco = p.locomotion()) st.state = static_cast<uint8_t>(loco->state());
         st.flags = static_cast<uint8_t>(std::clamp(p.posture(), 0, 2)); // bits 0-1: the posture
         // The host's movement checks let a jump through only when it says so (kPlayerTeleported).
-        if (jumped) st.flags |= kke::net::kPlayerTeleported;
+        if (jumped) st.flags |= khy::net::kPlayerTeleported;
         st.extra = { l.held, l.flags };
         return st;
     };
     // A joiner not placed yet sends nothing: the host would make its body where it stands now.
-    if (m_net->role() == kke::NetModule::Role::Client && !m_placed) return;
+    if (m_net->role() == khy::NetModule::Role::Client && !m_placed) return;
     m_net->setLocalPlayer(0, stateOf(*m_player, m_local[0]));
     if (m_p2 && m_p2->started()) {
         if (!m_local[1].added) {
@@ -189,10 +189,10 @@ OnlineModule::Remote* OnlineModule::remoteOf(uint8_t id) {
 }
 
 void OnlineModule::receiveRemotes() {
-    const std::vector<kke::net::RemotePlayer>& players = m_net->remotePlayers();
+    const std::vector<khy::net::RemotePlayer>& players = m_net->remotePlayers();
     for (auto it = m_remotes.begin(); it != m_remotes.end();) {
         const uint8_t id = it->first;
-        const bool still = std::any_of(players.begin(), players.end(), [id](const kke::net::RemotePlayer& p) { return p.id == id && p.hasState; });
+        const bool still = std::any_of(players.begin(), players.end(), [id](const khy::net::RemotePlayer& p) { return p.id == id && p.hasState; });
         if (still) {
             ++it;
             continue;
@@ -201,10 +201,10 @@ void OnlineModule::receiveRemotes() {
             m_bodies[static_cast<size_t>(it->second.body)]->park();
             m_bodyOwner[static_cast<size_t>(it->second.body)] = 0;
         }
-        kke::log::get(name())->info("online: {} left", it->second.name);
+        khy::log::get(name())->info("online: {} left", it->second.name);
         it = m_remotes.erase(it);
     }
-    for (const kke::net::RemotePlayer& p : players) {
+    for (const khy::net::RemotePlayer& p : players) {
         if (!p.hasState) continue;
         Remote& r = m_remotes[p.id];
         r.id = p.id;
@@ -219,31 +219,31 @@ void OnlineModule::receiveRemotes() {
             m_bodyOwner[static_cast<size_t>(i)] = p.id + 1;
             r.body = i;
             m_bodies[static_cast<size_t>(i)]->start(p.state.position + glm::vec3(0.0f, 0.05f, 0.0f), p.state.yaw);
-            kke::log::get(name())->info("online: {} is in the arena with you (body {})", p.name, i + 1);
+            khy::log::get(name())->info("online: {} is in the arena with you (body {})", p.name, i + 1);
             break;
         }
-        if (r.body < 0 && r.fresh) kke::log::get(name())->warn("online: no body left for {} (at most {} others)", p.name, kBodies);
+        if (r.body < 0 && r.fresh) khy::log::get(name())->warn("online: no body left for {} (at most {} others)", p.name, kBodies);
         r.fresh = false;
     }
 }
 
 // A friend's body goes where the network says, at their speed; too far off, there at once.
-void OnlineModule::drive(int body, kke::Locomotion::Input& in) {
+void OnlineModule::drive(int body, khy::Locomotion::Input& in) {
     const int owner = m_bodyOwner[static_cast<size_t>(body)];
     Remote* r = owner ? remoteOf(static_cast<uint8_t>(owner - 1)) : nullptr;
     RemoteBody* b = m_bodies[static_cast<size_t>(body)];
     if (!r || !b || !b->locomotion()) return;
-    kke::Locomotion& loco = *b->locomotion();
-    const kke::net::NetPlayerState& st = r->state;
+    khy::Locomotion& loco = *b->locomotion();
+    const khy::net::NetPlayerState& st = r->state;
     const glm::vec3 err = st.position - b->position();
-    if ((glm::length(err) > kSnap || (st.flags & kke::net::kPlayerTeleported)) && clearOfOthers(st.position, b)) {
+    if ((glm::length(err) > kSnap || (st.flags & khy::net::kPlayerTeleported)) && clearOfOthers(st.position, b)) {
         loco.teleport(st.position + glm::vec3(0.0f, 0.05f, 0.0f));
         return;
     }
     // Their velocity, plus closing what's left of the gap in about a quarter second.
     const glm::vec3 want = glm::vec3(st.velocity.x, 0.0f, st.velocity.z) + glm::vec3(err.x, 0.0f, err.z) * 4.0f;
     const float speed = glm::length(want);
-    const kke::Locomotion::Settings& s = loco.settings();
+    const khy::Locomotion::Settings& s = loco.settings();
     if (speed < 0.12f) {
         const glm::vec3 f = facingOf(st.yaw);
         if (glm::dot(f, b->facing()) < 0.97f) loco.setFacing(f);
@@ -259,8 +259,8 @@ void OnlineModule::drive(int body, kke::Locomotion::Input& in) {
             in.move = dir * std::min(1.0f, speed / s.sprintSpeed);
         }
     }
-    const auto there = static_cast<kke::Locomotion::State>(std::min<uint8_t>(st.state, 6));
-    if (there != kke::Locomotion::State::Ground && loco.state() == kke::Locomotion::State::Ground && (st.velocity.y > 1.0f || err.y > 0.35f))
+    const auto there = static_cast<khy::Locomotion::State>(std::min<uint8_t>(st.state, 6));
+    if (there != khy::Locomotion::State::Ground && loco.state() == khy::Locomotion::State::Ground && (st.velocity.y > 1.0f || err.y > 0.35f))
         in.goUp = true;
     b->setCrouch((st.flags & 3u) == 1u);
 }
@@ -275,7 +275,7 @@ std::vector<glm::vec3> OnlineModule::othersThan(const void* self) const {
         else if (b && b->started() && !b->parked()) out.push_back(b->position());
     }
     // Where the network has every other player (a body not made yet, or a few frames behind).
-    for (const kke::net::RemotePlayer& p : m_net->remotePlayers()) {
+    for (const khy::net::RemotePlayer& p : m_net->remotePlayers()) {
         if (!p.hasState) continue;
         if (selfBody) {
             auto it = m_remotes.find(p.id);
@@ -295,9 +295,9 @@ bool OnlineModule::clearOfOthers(const glm::vec3& at, const void* self) const {
 }
 
 std::optional<glm::vec3> OnlineModule::freeSpotNear(const glm::vec3& at, const glm::vec3& facing, const void* self) const {
-    auto* rigid = m_app->getModule<kke::RigidBodyModule>();
+    auto* rigid = m_app->getModule<khy::RigidBodyModule>();
     if (!rigid) return std::nullopt;
-    const kke::RigidWorld& world = rigid->world();
+    const khy::RigidWorld& world = rigid->world();
     glm::vec3 f(facing.x, 0.0f, facing.z);
     f = glm::length(f) > 1e-3f ? glm::normalize(f) : glm::vec3(0.0f, 0.0f, -1.0f);
     const glm::vec3 r(-f.z, 0.0f, f.x);
@@ -307,7 +307,7 @@ std::optional<glm::vec3> OnlineModule::freeSpotNear(const glm::vec3& at, const g
             if (world.raycast(at + glm::vec3(0.0f, 0.9f, 0.0f), d, dist + 0.4f).hit) continue;
             if (world.raycast(at + glm::vec3(0.0f, 0.3f, 0.0f), d, dist + 0.4f).hit) continue;
             const glm::vec3 above = at + d * dist + glm::vec3(0.0f, 1.0f, 0.0f);
-            const kke::RigidWorld::RayHit floor = world.raycast(above, glm::vec3(0.0f, -1.0f, 0.0f), 2.0f);
+            const khy::RigidWorld::RayHit floor = world.raycast(above, glm::vec3(0.0f, -1.0f, 0.0f), 2.0f);
             if (!floor.hit || floor.normal.y < 0.7f) continue;
             const glm::vec3 spot(above.x, floor.point.y + 0.05f, above.z);
             if (clearOfOthers(spot, self)) return spot;
@@ -324,20 +324,20 @@ void OnlineModule::settle(starter::PlayerModule& p, Local& l, int slot) {
     if (const auto spot = freeSpotNear(at, p.facing(), &p)) {
         p.teleport(*spot);
         l.last = *spot;
-        kke::log::get(name())->info("online: player {} stepped aside to {:.1f}, {:.1f} (someone stood there)", slot + 1, spot->x, spot->z);
+        khy::log::get(name())->info("online: player {} stepped aside to {:.1f}, {:.1f} (someone stood there)", slot + 1, spot->x, spot->z);
     } else {
-        kke::log::get(name())->warn("online: player {} stands where someone is and finds no free spot near: the bodies push apart", slot + 1);
+        khy::log::get(name())->warn("online: player {} stands where someone is and finds no free spot near: the bodies push apart", slot + 1);
     }
 }
 
 void OnlineModule::keepClear(float dt) {
-    if (m_net->role() == kke::NetModule::Role::Client && !m_placed) {
+    if (m_net->role() == khy::NetModule::Role::Client && !m_placed) {
         if (m_net->localPlayerId(0) == 0) return;
         m_placeWait += dt;
         // The script says when it stands at its spawn (cbnet.stepAside); one that never says so,
         // after 10 s.
         if (!m_scriptPlaced && m_placeWait < 10.0f) return;
-        if (!m_scriptPlaced) kke::log::get(name())->info("online: the script didn't say where you stand (cbnet.stepAside) in 10 s: the host sees you where you are");
+        if (!m_scriptPlaced) khy::log::get(name())->info("online: the script didn't say where you stand (cbnet.stepAside) in 10 s: the host sees you where you are");
         m_placed = true;
         for (Local& l : m_local) l.checkClear = true;
     }
@@ -352,22 +352,22 @@ void OnlineModule::logErrors(float dt) {
     for (const auto& [id, r] : m_remotes) {
         if (r.body < 0) continue;
         const glm::vec3 d = r.state.position - m_bodies[static_cast<size_t>(r.body)]->position();
-        kke::log::get(name())->info("online: {}'s body {:.2f} m from where the network has them ({:.1f} m/s)", r.name, glm::length(d), r.state.speed);
+        khy::log::get(name())->info("online: {}'s body {:.2f} m from where the network has them ({:.1f} m/s)", r.name, glm::length(d), r.state.speed);
     }
 }
 
 void OnlineModule::registerLua() {
     if (!m_scripts) return;
-    kke::ScriptVM& vm = m_scripts->vm();
+    khy::ScriptVM& vm = m_scripts->vm();
     vm.registerFunction("cbnet", "state", [this](lua_State* L) {
-        const kke::NetModule::Role role = m_net->role();
-        lua_pushstring(L, role == kke::NetModule::Role::Host ? "host" : role == kke::NetModule::Role::Client ? "client" : "offline");
-        lua_pushboolean(L, m_net->connected() || role == kke::NetModule::Role::Host);
+        const khy::NetModule::Role role = m_net->role();
+        lua_pushstring(L, role == khy::NetModule::Role::Host ? "host" : role == khy::NetModule::Role::Client ? "client" : "offline");
+        lua_pushboolean(L, m_net->connected() || role == khy::NetModule::Role::Host);
         return 2;
     });
     vm.registerFunction("cbnet", "playerId", [this](lua_State* L) {
         const int slot = static_cast<int>(luaL_optinteger(L, 1, 0));
-        lua_pushinteger(L, (slot >= 0 && slot < kke::NetModule::kMaxLocalPlayers) ? m_net->localPlayerId(slot) : 0);
+        lua_pushinteger(L, (slot >= 0 && slot < khy::NetModule::kMaxLocalPlayers) ? m_net->localPlayerId(slot) : 0);
         return 1;
     });
     vm.registerFunction("cbnet", "setHeld", [this](lua_State* L) {
@@ -387,9 +387,9 @@ void OnlineModule::registerLua() {
             lua_pushstring(L, r.name.c_str());
             lua_setfield(L, -2, "name");
             const RemoteBody* b = r.body >= 0 ? m_bodies[static_cast<size_t>(r.body)] : nullptr;
-            kke::ScriptVM::pushVec3(L, b ? b->position() : r.state.position);
+            khy::ScriptVM::pushVec3(L, b ? b->position() : r.state.position);
             lua_setfield(L, -2, "pos");
-            kke::ScriptVM::pushVec3(L, b ? b->facing() : facingOf(r.state.yaw));
+            khy::ScriptVM::pushVec3(L, b ? b->facing() : facingOf(r.state.yaw));
             lua_setfield(L, -2, "facing");
             lua_pushnumber(L, r.state.speed);
             lua_setfield(L, -2, "speed");
@@ -399,11 +399,11 @@ void OnlineModule::registerLua() {
             lua_setfield(L, -2, "flags");
             if (b) {
                 if (const auto top = b->heldTop()) {
-                    kke::ScriptVM::pushVec3(L, *top);
+                    khy::ScriptVM::pushVec3(L, *top);
                     lua_setfield(L, -2, "top");
                 }
                 if (const auto head = b->heldHead()) {
-                    kke::ScriptVM::pushVec3(L, *head);
+                    khy::ScriptVM::pushVec3(L, *head);
                     lua_setfield(L, -2, "head");
                 }
                 if (const auto inst = b->bodyInstance()) {
@@ -427,15 +427,15 @@ void OnlineModule::registerLua() {
             lua_pushboolean(L, 0);
             return 1;
         }
-        const auto model = lua_isnoneornil(L, 2) ? kke::ModelModule::ModelId(0) : static_cast<kke::ModelModule::ModelId>(luaL_checkinteger(L, 2));
+        const auto model = lua_isnoneornil(L, 2) ? khy::ModelModule::ModelId(0) : static_cast<khy::ModelModule::ModelId>(luaL_checkinteger(L, 2));
         if (model == r->holding) {
             lua_pushboolean(L, 1);
             return 1;
         }
         float grip = 0.25f, radius = 0.02f;
         if (lua_istable(L, 3)) {
-            grip = kke::ScriptVM::fieldNumber(L, 3, "grip", grip);
-            radius = kke::ScriptVM::fieldNumber(L, 3, "radius", radius);
+            grip = khy::ScriptVM::fieldNumber(L, 3, "grip", grip);
+            radius = khy::ScriptVM::fieldNumber(L, 3, "radius", radius);
         }
         const bool ok = b->hold(model, grip, radius);
         if (ok) r->holding = model;
@@ -458,9 +458,9 @@ void OnlineModule::registerLua() {
         float rate = 1.0f, hitAt = 0.0f;
         bool mirror = false;
         if (lua_istable(L, 3)) {
-            rate = kke::ScriptVM::fieldNumber(L, 3, "rate", rate);
-            mirror = kke::ScriptVM::fieldBool(L, 3, "mirror", false);
-            hitAt = kke::ScriptVM::fieldNumber(L, 3, "hitAt", 0.0f);
+            rate = khy::ScriptVM::fieldNumber(L, 3, "rate", rate);
+            mirror = khy::ScriptVM::fieldBool(L, 3, "mirror", false);
+            hitAt = khy::ScriptVM::fieldNumber(L, 3, "hitAt", 0.0f);
         }
         if (!std::isfinite(rate) || rate <= 0.0f || !std::isfinite(hitAt) || hitAt < 0.0f) return luaL_error(L, "cbnet.strike: a rate above 0 and hitAt of 0 or more");
         lua_pushboolean(L, b && b->strike(names, rate, mirror, hitAt) ? 1 : 0);
@@ -479,7 +479,7 @@ void OnlineModule::registerLua() {
     });
     vm.registerFunction("cbnet", "replicate", [this](lua_State* L) {
         luaL_checktype(L, 1, LUA_TTABLE);
-        kke::ScriptBreakables* rigid = m_scripts->rigidBreakables();
+        khy::ScriptBreakables* rigid = m_scripts->rigidBreakables();
         m_net->clearBreakables();
         int n = 0;
         for (lua_Integer i = 1, len = static_cast<lua_Integer>(lua_rawlen(L, 1)); i <= len; ++i) {
@@ -489,7 +489,7 @@ void OnlineModule::registerLua() {
             if (rigid) {
                 m_net->replicateBreakable(id, rigid->rigid());
                 // the same number on every PC, else its pieces can't follow the host's
-                kke::log::get(name())->info("online: breakable {} shared, cut {:08x}", id, rigid->rigid().breakableSeed(id));
+                khy::log::get(name())->info("online: breakable {} shared, cut {:08x}", id, rigid->rigid().breakableSeed(id));
             } else {
                 m_net->replicateBreakable(id);
             }

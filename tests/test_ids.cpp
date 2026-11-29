@@ -1,14 +1,14 @@
 // UUIDs for assets and things (task 234, docs/UUIDS.md): the id type, the .meta sidecars, the project's own id,
 // editor_placed.json's ids, and the ids in levels and scenes.
-#include "kke/AssetIds.h"
-#include "kke/EditorEdits.h"
-#include "kke/Level.h"
-#include "kke/ProjectHistory.h"
-#include "kke/ProjectRegistry.h"
-#include "kke/RuntimeFolder.h"
-#include "kke/SceneFile.h"
-#include "kke/Uuid.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/AssetIds.h"
+#include "khy/EditorEdits.h"
+#include "khy/Level.h"
+#include "khy/ProjectHistory.h"
+#include "khy/ProjectRegistry.h"
+#include "khy/RuntimeFolder.h"
+#include "khy/SceneFile.h"
+#include "khy/Uuid.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <nlohmann/json.hpp>
 
@@ -23,7 +23,7 @@
 #include <set>
 
 namespace fs = std::filesystem;
-using namespace kke;
+using namespace khy;
 
 namespace {
 
@@ -34,7 +34,7 @@ void put(const fs::path& p, const std::string& text = "x") {
 
 struct TempProject {
     fs::path dir;
-    explicit TempProject(const char* name) : dir(fs::temp_directory_path() / (std::string("kke_ids_") + name)) {
+    explicit TempProject(const char* name) : dir(fs::temp_directory_path() / (std::string("khy_ids_") + name)) {
         fs::remove_all(dir);
         fs::create_directories(dir);
     }
@@ -82,7 +82,7 @@ TEST(Uuid, DerivedIdsRepeatAndDiffer) {
 TEST(ProjectRegistry, NothingIsWrittenIntoTheProgramsOwnFiles) {
     const fs::path root = programsRoot();
     if (root.empty() || !fs::is_directory(root)) GTEST_SKIP() << "no build tree or download folder to try with";
-    const fs::path shared = root / "kke_test_shared_folder"; // a game folder inside the build tree or download
+    const fs::path shared = root / "khy_test_shared_folder"; // a game folder inside the build tree or download
     std::error_code ec;
     fs::create_directories(shared / "scripts", ec);
     ASSERT_FALSE(ec);
@@ -94,7 +94,7 @@ TEST(ProjectRegistry, NothingIsWrittenIntoTheProgramsOwnFiles) {
     EXPECT_FALSE(why.empty());
     EXPECT_FALSE(project::snapshots::keep(shared, "scripts/a.lua", "before save"));
     EXPECT_FALSE(project::logEvent(shared, "placed.saved", {}));
-    EXPECT_FALSE(fs::exists(shared / ".kke")) << "no registry, history or snapshot in the program's files";
+    EXPECT_FALSE(fs::exists(shared / ".khy")) << "no registry, history or snapshot in the program's files";
     TempProject elsewhere("registry_outside");
     EXPECT_FALSE(project::insideProgramFiles(elsewhere.dir));
     EXPECT_TRUE(project::ensureInfo(elsewhere.dir).has_value()) << "a project of its own still gets its registry";
@@ -216,7 +216,7 @@ TEST(AssetIds, DamagedAndOrphanSidecars) {
     TempProject p("damaged");
     put(p.dir / "assets/crate.glb");
     put(p.dir / "assets/crate.glb.meta", "{ not json");
-    put(p.dir / "assets/gone.png.meta", R"({"format":"kke.meta","version":1,"uuid":"3f2b8c1e-5d4a-4e7b-9c3d-1a2b3c4d5e6f"})");
+    put(p.dir / "assets/gone.png.meta", R"({"format":"khy.meta","version":1,"uuid":"3f2b8c1e-5d4a-4e7b-9c3d-1a2b3c4d5e6f"})");
     AssetRegistry reg;
     const AssetScanReport r = reg.scan(p.dir);
     EXPECT_EQ(r.repaired, 1);
@@ -243,20 +243,33 @@ TEST(AssetIds, IdOfMakesOneForANewFileOnly) {
     EXPECT_FALSE(reg.idOf("assets/c.png", false)) << "no create";
 }
 
+TEST(ProjectRegistry, AProjectFromBeforeTheRenameKeepsItsId) {
+    TempProject p("registry_old_name");
+    const auto info = project::ensureInfo(p.dir);
+    ASSERT_TRUE(info.has_value());
+    std::error_code ec;
+    fs::rename(p.dir / ".khy", p.dir / ".kke", ec); // as a project made before 2026-11-29 has it
+    ASSERT_FALSE(ec);
+    const auto again = project::ensureInfo(p.dir);
+    ASSERT_TRUE(again.has_value());
+    EXPECT_EQ(again->id, info->id) << "the old folder is moved, not replaced";
+    EXPECT_FALSE(fs::exists(p.dir / ".kke"));
+}
+
 TEST(ProjectRegistry, TheProjectKeepsItsOwnId) {
     TempProject p("project");
     EXPECT_TRUE(project::idOf(p.dir, false).isNil());
-    EXPECT_FALSE(fs::exists(project::kkeDir(p.dir)));
+    EXPECT_FALSE(fs::exists(project::khyDir(p.dir)));
     const auto info = project::ensureInfo(p.dir);
     ASSERT_TRUE(info);
     EXPECT_FALSE(info->id.isNil());
     EXPECT_EQ(info->engine, "Khymera Engine");
-    EXPECT_TRUE(fs::exists(p.dir / ".kke/project.json"));
-    EXPECT_TRUE(fs::exists(p.dir / ".kke/.gitignore"));
+    EXPECT_TRUE(fs::exists(p.dir / ".khy/project.json"));
+    EXPECT_TRUE(fs::exists(p.dir / ".khy/.gitignore"));
     EXPECT_EQ(project::idOf(p.dir, false), info->id);
     EXPECT_EQ(project::ensureInfo(p.dir)->id, info->id) << "never replaced";
     EXPECT_EQ(project::readInfo(p.dir)->created, info->created);
-    put(p.dir / ".kke/project.json", "garbage");
+    put(p.dir / ".khy/project.json", "garbage");
     EXPECT_FALSE(project::readInfo(p.dir));
 }
 
@@ -269,7 +282,7 @@ TEST(ScriptIds, AssetsAndThingsFromAModule) {
     const Uuid project = scripts.projectId();
     EXPECT_FALSE(project.isNil());
     EXPECT_EQ(project, scripts.projectId());
-    EXPECT_TRUE(fs::exists(p.dir / ".kke/project.json"));
+    EXPECT_TRUE(fs::exists(p.dir / ".khy/project.json"));
     AssetRegistry& assets = scripts.assetIds();
     ASSERT_NE(assets.findPath("assets/crate.glb"), nullptr);
     EXPECT_NE(assets.findPath("scripts/game.lua"), nullptr) << "scripts are assets too";
@@ -451,7 +464,7 @@ TEST(ProjectHistory, AMovedThingIsListedAndPutBackAsItWasWhileTheRestStays) {
 }
 
 // ---- the analyzer's isolation rules (R7): a project reads only its own folder.
-#include "kke/ProjectHealth.h"
+#include "khy/ProjectHealth.h"
 
 namespace {
 int count(const project::HealthReport& r, const std::string& code) {
@@ -515,23 +528,23 @@ TEST(ProjectHealthIsolation, ALinkOutOfTheProjectAndAManifestPointingOutAreFound
 }
 
 namespace {
-// KKE_PROJECT_DIR for one test (setenv/unsetenv are POSIX; Windows has _putenv_s, "" removes it).
+// KHY_PROJECT_DIR for one test (setenv/unsetenv are POSIX; Windows has _putenv_s, "" removes it).
 struct ProjectDirEnv {
     explicit ProjectDirEnv(const std::string& value) { set(value); }
     ~ProjectDirEnv() { set(""); }
     static void set(const std::string& value) {
 #ifdef _WIN32
-        _putenv_s("KKE_PROJECT_DIR", value.c_str());
+        _putenv_s("KHY_PROJECT_DIR", value.c_str());
 #else
-        if (value.empty()) unsetenv("KKE_PROJECT_DIR");
-        else setenv("KKE_PROJECT_DIR", value.c_str(), 1);
+        if (value.empty()) unsetenv("KHY_PROJECT_DIR");
+        else setenv("KHY_PROJECT_DIR", value.c_str(), 1);
 #endif
     }
 };
 } // namespace
 
 // R7 (coordinator 2026-11-25): the Showcase, opened from the launcher, runs its scripts from the build's
-// runtime/scripts copy. Ctrl+S said "Saved to scripts/editor_placed.json" but the file and .kke/ landed in runtime/.
+// runtime/scripts copy. Ctrl+S said "Saved to scripts/editor_placed.json" but the file and .khy/ landed in runtime/.
 // What the editor saves and the project registry belong in the open project's folder.
 TEST(ScriptIds, ACompiledGameSavesIntoItsProjectNotTheRuntimeCopy) {
     TempProject runtime("runtime_copy");
@@ -548,8 +561,8 @@ TEST(ScriptIds, ACompiledGameSavesIntoItsProjectNotTheRuntimeCopy) {
     ASSERT_TRUE(scripts.savePlacedOverrides(&where, &why)) << why;
     EXPECT_EQ(fs::path(where), EditorOverrides::fileIn(project.dir / "scripts"));
     EXPECT_FALSE(scripts.projectId().isNil());
-    EXPECT_TRUE(fs::exists(project.dir / ".kke/project.json"));
-    EXPECT_FALSE(fs::exists(runtime.dir / ".kke")) << "nothing written next to the runtime copy";
+    EXPECT_TRUE(fs::exists(project.dir / ".khy/project.json"));
+    EXPECT_FALSE(fs::exists(runtime.dir / ".khy")) << "nothing written next to the runtime copy";
     EXPECT_FALSE(fs::exists(runtime.dir / "scripts/editor_placed.json"));
 }
 

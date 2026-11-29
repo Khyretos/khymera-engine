@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- A shot flown through everything in its way at once (kke::Projectiles with the shared materials): a sheet stops
+--- A shot flown through everything in its way at once (khy::Projectiles with the shared materials): a sheet stops
 --- what is slower than its limit speed and slows the rest by the Recht-Ipson rule, so a pistol round goes through a
 --- 2 mm steel container wall slower each time and a BB stops. Tune it per material with materials.define
 --- (bullet_limit, bullet_resistance, ricochet).

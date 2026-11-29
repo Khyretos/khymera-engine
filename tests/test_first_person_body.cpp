@@ -1,6 +1,6 @@
-#include "kke/CameraRig.h"
-#include "kke/FirstPersonBody.h"
-#include "kke/ModelAsset.h"
+#include "khy/CameraRig.h"
+#include "khy/FirstPersonBody.h"
+#include "khy/ModelAsset.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <gtest/gtest.h>
@@ -12,10 +12,10 @@
 namespace {
 
 // hips -> spine -> neck -> Head -> jaw, plus a hand under the spine.
-kke::ModelData body(const char* headName = "mixamorig:Head") {
-    kke::ModelData m;
+khy::ModelData body(const char* headName = "mixamorig:Head") {
+    khy::ModelData m;
     auto bone = [&](const char* name, int parent) {
-        kke::ModelBone b;
+        khy::ModelBone b;
         b.name = name;
         b.parent = parent;
         m.bones.push_back(b);
@@ -45,20 +45,20 @@ std::vector<glm::mat4> pose(float headY = 1.6f) {
 } // namespace
 
 TEST(FirstPersonBody, FindsTheHeadAndWhatIsUnderIt) {
-    kke::FirstPersonBody fp;
+    khy::FirstPersonBody fp;
     ASSERT_TRUE(fp.attach(body()));
     EXPECT_EQ(fp.headBone(), 3);
     EXPECT_EQ(fp.foldedBones().size(), 3u); // head, jaw, head top; not the hand
-    kke::FirstPersonBody plain;
+    khy::FirstPersonBody plain;
     EXPECT_TRUE(plain.attach(body("head")));
-    kke::FirstPersonBody none;
+    khy::FirstPersonBody none;
     EXPECT_FALSE(none.attach(body("skull")));
-    kke::FirstPersonBody overhead;
+    khy::FirstPersonBody overhead;
     EXPECT_FALSE(overhead.attach(body("overhead"))); // "head" only as a whole word
 }
 
 TEST(FirstPersonBody, FoldsTheHeadIntoTheNeckOnlyWhenAsked) {
-    kke::FirstPersonBody fp;
+    khy::FirstPersonBody fp;
     fp.settings.headScale = 0.0f;
     fp.settings.foldNeck = false;
     ASSERT_TRUE(fp.attach(body()));
@@ -74,7 +74,7 @@ TEST(FirstPersonBody, FoldsTheHeadIntoTheNeckOnlyWhenAsked) {
 }
 
 TEST(FirstPersonBody, EyesAtTheHeadAheadOfIt) {
-    kke::FirstPersonBody fp;
+    khy::FirstPersonBody fp;
     ASSERT_TRUE(fp.attach(body()));
     auto bones = pose();
     fp.modify(bones, true);
@@ -93,7 +93,7 @@ TEST(FirstPersonBody, EyesAtTheHeadAheadOfIt) {
 }
 
 TEST(FirstPersonBody, GimbalSmoothsTheStepBob) {
-    kke::FirstPersonBody fp;
+    khy::FirstPersonBody fp;
     ASSERT_TRUE(fp.attach(body()));
     const glm::vec3 feet(0.0f);
     const glm::mat4 model(1.0f);
@@ -116,17 +116,17 @@ TEST(FirstPersonBody, GimbalSmoothsTheStepBob) {
 }
 
 TEST(FirstPersonBody, RigUsesTheEyesAndGivesTheNearPlaneBack) {
-    kke::CameraRig rig;
-    rig.mode = kke::CameraRig::Mode::FirstPerson;
+    khy::CameraRig rig;
+    rig.mode = khy::CameraRig::Mode::FirstPerson;
     rig.pitch = 0.0f;
-    kke::Camera cam;
+    khy::Camera cam;
     cam.nearPlane = 0.1f;
     auto none = [](const glm::vec3&, const glm::vec3&, float d) { return d; };
     rig.eyePoint = glm::vec3(1, 1.7f, 2);
     rig.update(0.016f, glm::vec3(1, 0, 2), none, cam);
     EXPECT_NEAR(glm::length(cam.position - glm::vec3(1, 1.7f, 2)), 0.0f, 1e-6f);
     EXPECT_NEAR(cam.nearPlane, rig.firstPersonNear, 1e-6f);
-    rig.mode = kke::CameraRig::Mode::ThirdPerson;
+    rig.mode = khy::CameraRig::Mode::ThirdPerson;
     rig.update(0.016f, glm::vec3(1, 0, 2), none, cam);
     EXPECT_NEAR(cam.nearPlane, 0.1f, 1e-6f);
 }
@@ -134,7 +134,7 @@ TEST(FirstPersonBody, RigUsesTheEyesAndGivesTheNearPlaneBack) {
 // First person at -60 degrees saw no legs: the neck and the collar of a shirt hang on the neck bone, and the eyes
 // (ahead of the head) could not move back without ending up inside the collar. foldNeck folds them away too.
 TEST(FirstPersonBody, FoldNeckTakesTheNeckAndTheHeadIntoTheChestAndNothingElse) {
-    kke::FirstPersonBody fp;
+    khy::FirstPersonBody fp;
     fp.settings.headScale = 0.0f;
     fp.settings.foldNeck = true;
     ASSERT_TRUE(fp.attach(body()));
@@ -150,7 +150,7 @@ TEST(FirstPersonBody, FoldNeckTakesTheNeckAndTheHeadIntoTheChestAndNothingElse) 
     const glm::vec3 eye = fp.eye(glm::mat4(1.0f), glm::vec3(0.0f), 0.0f, 0.0f, 0.016f);
     EXPECT_NEAR(eye.y, 1.6f + fp.settings.up, 0.01f);
     // Off (the default): the neck bone itself is left alone.
-    kke::FirstPersonBody old;
+    khy::FirstPersonBody old;
     old.settings.headScale = 0.0f;
     ASSERT_TRUE(old.attach(body()));
     auto bones2 = pose();
@@ -185,12 +185,12 @@ bool rayTri(const glm::vec3& o, const glm::vec3& d, const glm::vec3& a, const gl
 }
 
 struct Mannequin {
-    kke::ModelData model;
+    khy::ModelData model;
 
     bool load() {
-        const std::string path = std::string(KKE_SOURCE_DIR) + "/assets/animations/UAL1_Standard.fbx";
+        const std::string path = std::string(KHY_SOURCE_DIR) + "/assets/animations/UAL1_Standard.fbx";
         if (!std::filesystem::exists(path)) return false;
-        model = kke::loadModel(path);
+        model = khy::loadModel(path);
         return !model.bones.empty() && !model.meshes.empty();
     }
 
@@ -208,7 +208,7 @@ struct Mannequin {
         return world;
     }
 
-    LookDown look(kke::FirstPersonBody& fp, std::vector<glm::mat4> bones, float pitch, float fovY = 60.0f, float aspect = 16.0f / 9.0f,
+    LookDown look(khy::FirstPersonBody& fp, std::vector<glm::mat4> bones, float pitch, float fovY = 60.0f, float aspect = 16.0f / 9.0f,
                   float nearPlane = 0.03f) const {
         fp.reset();
         fp.modify(bones, true);
@@ -221,7 +221,7 @@ struct Mannequin {
             std::vector<glm::vec3> pos(mesh.vertices.size());
             for (size_t v = 0; v < mesh.vertices.size(); ++v) {
                 glm::vec3 n;
-                kke::skinVertex(mesh.vertices[v], skin, pos[v], n);
+                khy::skinVertex(mesh.vertices[v], skin, pos[v], n);
                 const auto& mv = mesh.vertices[v];
                 int top = 0;
                 for (int k = 1; k < 4; ++k)
@@ -275,7 +275,7 @@ struct Mannequin {
 TEST(FirstPersonBody, LookingDownShowsTheLegsAndFeetIfInstalled) {
     Mannequin man;
     if (!man.load()) GTEST_SKIP() << "assets/animations/UAL1_Standard.fbx not installed";
-    kke::FirstPersonBody fp;
+    khy::FirstPersonBody fp;
     ASSERT_TRUE(fp.attach(man.model));
     const auto idle = man.pose("Idle_Loop", 0);
     const LookDown at60 = man.look(fp, idle, -60.0f), at70 = man.look(fp, idle, -70.0f), at80 = man.look(fp, idle, -80.0f);
@@ -286,7 +286,7 @@ TEST(FirstPersonBody, LookingDownShowsTheLegsAndFeetIfInstalled) {
     EXPECT_GE(at70.legsSeen, 0.15f);
     EXPECT_GE(at80.feetSeen, 0.38f);
     EXPECT_GE(at80.legsSeen, 0.27f);
-    kke::FirstPersonBody old;
+    khy::FirstPersonBody old;
     old.settings.forward = 0.10f;
     old.settings.lookDownForward = 0.06f;
     old.settings.foldNeck = false;

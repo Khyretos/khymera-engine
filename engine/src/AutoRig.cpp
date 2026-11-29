@@ -1,6 +1,6 @@
-#include "kke/AutoRig.h"
+#include "khy/AutoRig.h"
 
-#include "kke/AnimRig.h"
+#include "khy/AnimRig.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -13,7 +13,7 @@
 #include <utility>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -447,4 +447,4 @@ AutoRigReport autoRigHumanoid(ModelData& body, const ModelData& reference, const
     return report;
 }
 
-} // namespace kke
+} // namespace khy

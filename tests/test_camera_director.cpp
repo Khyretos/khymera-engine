@@ -1,12 +1,12 @@
-#include "kke/CameraDirector.h"
-#include "kke/Steps.h"
+#include "khy/CameraDirector.h"
+#include "khy/Steps.h"
 
 #include <gtest/gtest.h>
 
 #include <cmath>
 
-using kke::Camera;
-using kke::CameraDirector;
+using khy::Camera;
+using khy::CameraDirector;
 
 namespace {
 Camera gameplay() {
@@ -44,7 +44,7 @@ TEST(CameraDirector, ThePathGoesThroughEveryShotAndIsSmooth) {
                                                 { glm::vec3(4, 0, 4), {}, 0, 2 }, { glm::vec3(0, 0, 4), {}, 0, 3 } };
     for (const auto& s : shots) EXPECT_LT(distance(CameraDirector::sample(shots, s.time).position, s.position), 1e-4f);
     // No jumps: 1 ms apart is never more than a few centimetres apart.
-    for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, 3.0f, 0.001f))
+    for ([[maybe_unused]] const float t : khy::stepsBelow<float>(0.0f, 3.0f, 0.001f))
         EXPECT_LT(distance(CameraDirector::sample(shots, t).position, CameraDirector::sample(shots, t + 0.001f).position), 0.03f) << t;
     // Clamped outside the path.
     EXPECT_LT(distance(CameraDirector::sample(shots, -5.0f).position, shots.front().position), 1e-4f);

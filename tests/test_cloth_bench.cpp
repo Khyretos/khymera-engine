@@ -2,14 +2,14 @@
 // laid out as ClothSettle.TheBedsLayersStayOnTopOfEachOther lays it out,
 // stepped for 10 s on Jolt's threads. ClothBench.DISABLED_Bed measures, it
 // doesn't check. Run:
-//   kke_tests --gtest_also_run_disabled_tests --gtest_filter='ClothBench.*'
-// and compare two builds, or one build with a switch (KKE_CLOTH_NARROW_LOOK=0).
+//   khy_tests --gtest_also_run_disabled_tests --gtest_filter='ClothBench.*'
+// and compare two builds, or one build with a switch (KHY_CLOTH_NARROW_LOOK=0).
 // The hash at the end is of every vertex position: the same for two runs
 // that simulated the same cloth.
 
-#include "kke/Cloth.h"
-#include "kke/Parse.h"
-#include "kke/RigidWorld.h"
+#include "khy/Cloth.h"
+#include "khy/Parse.h"
+#include "khy/RigidWorld.h"
 
 #include <gtest/gtest.h>
 
@@ -55,12 +55,12 @@ struct BedRun {
 BedRun runBed(int threads, int updates) {
     BedRun r;
     r.updates = updates;
-    kke::RigidWorld::Settings st;
+    khy::RigidWorld::Settings st;
     st.threads = threads;
-    kke::RigidWorld w(st);
+    khy::RigidWorld w(st);
     auto box = [&](const glm::vec3& c, const glm::vec3& h) {
-        kke::RigidWorld::BodyDesc b;
-        b.motion = kke::RigidWorld::Motion::Static;
+        khy::RigidWorld::BodyDesc b;
+        b.motion = khy::RigidWorld::Motion::Static;
         b.halfExtents = h;
         b.position = c;
         w.add(b);
@@ -68,36 +68,36 @@ BedRun runBed(int threads, int updates) {
     box(glm::vec3(0.0f, 0.18f, 0.0f), glm::vec3(1.05f, 0.18f, 0.8f));
     box(glm::vec3(0.0f, 0.46f, 0.0f), glm::vec3(1.0f, 0.1f, 0.76f));
     box(glm::vec3(-1.1f, 0.6f, 0.0f), glm::vec3(0.05f, 0.6f, 0.82f));
-    std::vector<kke::RigidWorld::ClothId> ids;
+    std::vector<khy::RigidWorld::ClothId> ids;
     for (float z : { -0.36f, 0.36f }) {
-        kke::ClothDesc pillow;
-        pillow.mesh = kke::clothPillow(glm::vec3(-0.74f, 0.6f, z), glm::vec3(0.17f, 0.02f, 0.29f), 0.035f);
-        pillow.fabric = kke::clothFabric("cotton");
+        khy::ClothDesc pillow;
+        pillow.mesh = khy::clothPillow(glm::vec3(-0.74f, 0.6f, z), glm::vec3(0.17f, 0.02f, 0.29f), 0.035f);
+        pillow.fabric = khy::clothFabric("cotton");
         pillow.fabric.density = 1.6f;
         pillow.fill = 300.0f;
         ids.push_back(w.addCloth(pillow));
     }
-    kke::ClothDesc blanket;
-    blanket.mesh = kke::clothGrid(glm::vec3(0.15f, 1.1f, 0.0f), 2.1f, 2.1f, 46, 46, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
-    blanket.fabric = kke::clothFabric("wool");
+    khy::ClothDesc blanket;
+    blanket.mesh = khy::clothGrid(glm::vec3(0.15f, 1.1f, 0.0f), 2.1f, 2.1f, 46, 46, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
+    blanket.fabric = khy::clothFabric("wool");
     ids.push_back(w.addCloth(blanket));
     for (int i = 0; i < updates; ++i) {
         if (i == 150) {
-            kke::ClothDesc sheet;
-            sheet.mesh = kke::clothGrid(glm::vec3(0.25f, 1.3f, 0.05f), 1.5f, 1.5f, 32, 32, glm::normalize(glm::vec3(1, 0, 0.3f)), glm::normalize(glm::vec3(-0.3f, 0, 1)));
-            sheet.fabric = kke::clothFabric("silk");
+            khy::ClothDesc sheet;
+            sheet.mesh = khy::clothGrid(glm::vec3(0.25f, 1.3f, 0.05f), 1.5f, 1.5f, 32, 32, glm::normalize(glm::vec3(1, 0, 0.3f)), glm::normalize(glm::vec3(-0.3f, 0, 1)));
+            sheet.fabric = khy::clothFabric("silk");
             ids.push_back(w.addCloth(sheet));
         }
         if (i == 300) {
-            kke::ClothDesc throwCloth;
-            throwCloth.mesh = kke::clothGrid(glm::vec3(0.3f, 1.4f, -0.1f), 1.0f, 1.0f, 22, 22, glm::normalize(glm::vec3(1, 0, -0.5f)), glm::normalize(glm::vec3(0.5f, 0, 1)));
-            throwCloth.fabric = kke::clothFabric("denim");
+            khy::ClothDesc throwCloth;
+            throwCloth.mesh = khy::clothGrid(glm::vec3(0.3f, 1.4f, -0.1f), 1.0f, 1.0f, 22, 22, glm::normalize(glm::vec3(1, 0, -0.5f)), glm::normalize(glm::vec3(0.5f, 0, 1)));
+            throwCloth.fabric = khy::clothFabric("denim");
             ids.push_back(w.addCloth(throwCloth));
         }
         const auto t0 = std::chrono::steady_clock::now();
         w.step(1.0f / 60.0f);
         r.wall += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
-        const kke::ClothStepParts parts = w.lastClothParts();
+        const khy::ClothStepParts parts = w.lastClothParts();
         if (w.lastClothPasses() == 0) continue;
         r.pass.push_back(w.lastClothMs());
         r.narrow += parts.narrow;
@@ -116,8 +116,8 @@ BedRun runBed(int threads, int updates) {
 } // namespace
 
 TEST(ClothBench, DISABLED_Bed) {
-    const int threads = std::getenv("KKE_BENCH_THREADS") ? kke::toInt(std::getenv("KKE_BENCH_THREADS")) : -1;
-    BedRun r = runBed(threads, std::getenv("KKE_BENCH_SECS") ? kke::toInt(std::getenv("KKE_BENCH_SECS")) * 60 : 600);
+    const int threads = std::getenv("KHY_BENCH_THREADS") ? khy::toInt(std::getenv("KHY_BENCH_THREADS")) : -1;
+    BedRun r = runBed(threads, std::getenv("KHY_BENCH_SECS") ? khy::toInt(std::getenv("KHY_BENCH_SECS")) * 60 : 600);
     std::vector<double>& pass = r.pass;
     const double narrow = r.narrow, search = r.search, broad = r.broad, wall = r.wall;
     const int total = r.updates;
@@ -134,12 +134,12 @@ TEST(ClothBench, DISABLED_Bed) {
 // Task 134b: the narrow passes after the first look on the threads first
 // and test only what said yes, or what an earlier pair of the same pass
 // moved. The same cloth, bit for bit, as every pair tested
-// (KKE_CLOTH_NARROW_LOOK=0, read when the world gets its first cloth): the
+// (KHY_CLOTH_NARROW_LOOK=0, read when the world gets its first cloth): the
 // bed, through the sheet's and the throw's landings, on 4 threads.
 TEST(Cloth, NarrowLookGivesTheSameBed) {
-    setVar("KKE_CLOTH_NARROW_LOOK", "0");
+    setVar("KHY_CLOTH_NARROW_LOOK", "0");
     const BedRun all = runBed(4, 420);
-    setVar("KKE_CLOTH_NARROW_LOOK", "");
+    setVar("KHY_CLOTH_NARROW_LOOK", "");
     const BedRun looked = runBed(4, 420);
     EXPECT_GT(all.pass.size(), 200u) << "the bed hardly woke: the test no longer tests it";
     EXPECT_EQ(looked.hash, all.hash) << "the bed ended differently with the look than with every pair tested";
@@ -150,10 +150,10 @@ TEST(Cloth, NarrowLookGivesTheSameBed) {
 // so the order the threads take them in can't matter. The same bed, bit
 // for bit, with no worker threads as with four.
 TEST(Cloth, TiledPassGivesTheSameBedOnAnyThreads) {
-    setVar("KKE_CLOTH_TILES", "1"); // (off by default: ClothSystem::tiledPass)
+    setVar("KHY_CLOTH_TILES", "1"); // (off by default: ClothSystem::tiledPass)
     const BedRun one = runBed(0, 420);
     const BedRun four = runBed(4, 420);
-    setVar("KKE_CLOTH_TILES", "");
+    setVar("KHY_CLOTH_TILES", "");
     EXPECT_GT(one.pass.size(), 200u) << "the bed hardly woke: the test no longer tests it";
     EXPECT_EQ(four.hash, one.hash) << "the bed ended differently on four threads than on none";
 }

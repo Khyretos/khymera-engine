@@ -1,6 +1,6 @@
 # Command Kit: src/
 
-The C++ of Command Kit. It uses only the engine's API (`kke/...`); no SDL, RmlUi, ImGui or Vulkan header is included here
+The C++ of Command Kit. It uses only the engine's API (`khy/...`); no SDL, RmlUi, ImGui or Vulkan header is included here
 (`python3 tools/ci/check_layer.py` checks that). Quoted includes resolve across `src/` and `animation/`.
 
 - `CommandHud.cpp`: the HUD page (ui/command_hud.rml): status lines, buttons, wheel, reticle, drag box, toast

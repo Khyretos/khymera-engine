@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Models (kke/ModelModule.h): models.load gives a model asset, models.spawn places an instance of
+--- Models (khy/ModelModule.h): models.load gives a model asset, models.spawn places an instance of
 --- it in the world, as many as you like. A script can move, tint, animate and remove only the
 --- instances it spawned; they go when it reloads. Up to 2,000 instances per script
 --- (ScriptModule::maxModelsPerScript). Fields that take a Vec also take one number for all three
@@ -47,7 +47,7 @@ function models.bonePosition(inst, bone) end
 function models.bounds(model) end
 
 --- The middle of the vertices whose height lies between `from` and `to`, given as fractions of
---- the model's box (0 bottom, 1 top), in the model's own space (kke/ModelShape.h). Use it to
+--- the model's box (0 bottom, 1 top), in the model's own space (khy/ModelShape.h). Use it to
 --- place something by the part that matters rather than by the box: a flame on a torch's head is
 --- models.centreAt(torch, 0.9, 1.0), which a bracket can pull well away from the box's middle.
 ---@param model ModelId From models.load
@@ -121,9 +121,9 @@ function models.glow(inst, material, color, texture) end
 function models.group(inst, name) end
 
 --- The model drawn once in a 3/4 view on a transparent background, 128 px square, as a PNG in the
---- picture cache (kke::ThumbnailModule; never in the project: a pack's pictures stay on the player's
+--- picture cache (khy::ThumbnailModule; never in the project: a pack's pictures stay on the player's
 --- machine). Show it with <img src="..."> in a ui document. The first frames it is nil, "working": ask
---- again a little later (each call after it is there is cheap). The game needs kke::ThumbnailModule.
+--- again a little later (each call after it is there is cheap). The game needs khy::ThumbnailModule.
 ---@param name string A model as models.load takes it: "Pack/Name" or a file in the game's folder
 ---@return string|nil file The PNG's path
 ---@return string|nil why "working" while it is drawn, else why there is none
@@ -134,7 +134,7 @@ function models.icon(name) end
 ---@return table instances A list of instance ids
 function models.inGroup(group) end
 
---- Each island of triangles that share corners (kke::modelIslands): a building model's planks, posts, door and
+--- Each island of triangles that share corners (khy::modelIslands): a building model's planks, posts, door and
 --- roof come out one by one, to rebuild it as a breakable.structure{model = ...} (KD building.lua). Each box is
 --- fitted along the piece's own spread (longest first), so a sloping roof sheet is a thin box, not the fat one
 --- round it. In the model's own space.
@@ -155,10 +155,10 @@ function models.limit(n) end
 --- asset from an installed pack ("SM_Prop_Crate_01"), one pack's asset when several have the name
 --- ("POLYGON_NatureBiomes_AridDesert/SM_Env_Rock_01"), or a path inside the game's folder
 --- ("models/door.fbx"). "unity:<pack>/<name>" is a model from an unpacked Unity Asset Store pack
---- (assets/unity-store or KKE_UNITY_STORE_DIR, docs/ASSETS.md): the pack's folder name (or part of
+--- (assets/unity-store or KHY_UNITY_STORE_DIR, docs/ASSETS.md): the pack's folder name (or part of
 --- it), then the model's file name in any folder of it, a number after it allowed
 --- ("unity:Low Poly Medieval Weapons/PT_Longsword" finds PT_Longsword_01.fbx), with the textures its
---- kke-materials.json gives and Unity's import scale. Loading the same model twice gives the same id.
+--- khy-materials.json gives and Unity's import scale. Loading the same model twice gives the same id.
 ---@param name string Asset name or relative path
 ---@param options? table {twoSided = true}: every static mesh is drawn from both sides too, as its own copy (an open shell such as a parachute's canopy, which from below otherwise shows only the part whose outside faces you)
 ---@return ModelId model For spawn, clips, bounds... (nil when not found: the reason, the second value, also goes to Problems)
@@ -301,7 +301,7 @@ function models.valid(inst) end
 ---@param on boolean true shows it
 function models.visible(inst, on) end
 
---- The area-weighted middle height of the model's upward faces (kke/ModelShape.h), so one bump
+--- The area-weighted middle height of the model's upward faces (khy/ModelShape.h), so one bump
 --- does not lift it. A floor tile sunk by this much has its walking face at 0, where feet and
 --- props stand, instead of a whole tile thickness above them.
 ---@param model ModelId From models.load

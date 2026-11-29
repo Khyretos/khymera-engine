@@ -117,16 +117,16 @@ class Book(unittest.TestCase):
 
     def test_markdown_renderer(self):
         r = md.Renderer(md.Context())
-        out = r.render("# T\n\n> [!TIP]\n> Do it.\n\n1. one\n2. two\n\n- a\n\n  ```lua\n  local x = 1\n  ```\n\n| a | b |\n|:--|--:|\n| 1 | 2 |\n\nKKE_EDITOR_RUN and __bold__ and *it*\n")
+        out = r.render("# T\n\n> [!TIP]\n> Do it.\n\n1. one\n2. two\n\n- a\n\n  ```lua\n  local x = 1\n  ```\n\n| a | b |\n|:--|--:|\n| 1 | 2 |\n\nKHY_EDITOR_RUN and __bold__ and *it*\n")
         self.assertIn('class="callout tip"', out)
         self.assertIn("<ol><li>one</li>", out)
         self.assertRegex(out, r'<li><p>a</p>\n<div class="code"[^>]*>.*<span class="t-k">local</span>')
-        self.assertIn("KKE_EDITOR_RUN", md.plain("`KKE_EDITOR_RUN` and **this**"))
+        self.assertIn("KHY_EDITOR_RUN", md.plain("`KHY_EDITOR_RUN` and **this**"))
         self.assertIn("<strong>bold</strong>", out)
         self.assertIn('style="text-align:right"', out)
         self.assertEqual(md.guess_language("hook.Add(\"Think\", \"x\", function(dt) end)"), "lua")
-        self.assertEqual(md.guess_language("#include \"kke/Gui.h\"\nint main() { return 0; }"), "cpp")
-        self.assertEqual(md.guess_language("./kke editor"), "sh")
+        self.assertEqual(md.guess_language("#include \"khy/Gui.h\"\nint main() { return 0; }"), "cpp")
+        self.assertEqual(md.guess_language("./khy editor"), "sh")
 
 
 if __name__ == "__main__":

@@ -5,19 +5,19 @@ mesh part by itself and draws the one that suits how big each instance is on scr
 by default.
 
 ```
-KKE_LOD=0 ./games/my_game          # off, to compare (a developer's switch)
+KHY_LOD=0 ./games/my_game          # off, to compare (a developer's switch)
 ```
 `settings.json`: `graphics.autoLod` (true), `graphics.lodBias` (2.0, Settings > Detail distance, `models.lodBias([bias])` in Lua; above 1 keeps detail to greater distances, below 1 drops it sooner; 0.25 to 4;
 presets Low 1.0, Medium 1.5, High 2.0, Ultra 3.0),
 `graphics.lodBusyCopies` (10000, Settings > Busy scenes, task 194b: in a scene with more model copies than this the detail distance shrinks by
 sqrt(limit / copies), never below 1.0 or the set value if that is lower; 0 = off),
-`graphics.lodFade` (0: switch at once, the default; up to 1 second of dithered cross-fade) and `graphics.impostors` (true). `KKE_LOD_FADE=0` and `KKE_IMPOSTORS=0`
-turn the last two off for comparisons; `KKE_LOD_BUSY=<copies>` (0 = off) overrides the busy-scene limit and `KKE_LOD_FACETED=0` gives flat-shaded
+`graphics.lodFade` (0: switch at once, the default; up to 1 second of dithered cross-fade) and `graphics.impostors` (true). `KHY_LOD_FADE=0` and `KHY_IMPOSTORS=0`
+turn the last two off for comparisons; `KHY_LOD_BUSY=<copies>` (0 = off) overrides the busy-scene limit and `KHY_LOD_FACETED=0` gives flat-shaded
 parts no levels (task 194's state).
 
 ## How it works
 
-- **Levels are index lists over the same vertices.** `kke::simplifyIndicesKeepSeams` (meshoptimizer, MIT) only chooses which vertices a
+- **Levels are index lists over the same vertices.** `khy::simplifyIndicesKeepSeams` (meshoptimizer, MIT) only chooses which vertices a
   coarser mesh still uses; it never moves or adds one. A level therefore needs no vertex data of its own, costs one index buffer, and works for
   skinned parts as well as static ones: every vertex that remains keeps its bone weights, so the level skins and blend-shapes exactly like the
   full mesh (docs/FACIAL_ANIMATION.md).
@@ -28,13 +28,13 @@ parts no levels (task 194's state).
   Lesson: docs/lessons/performance/lod-never-collapses-across-hard-edges.md.
 - **Faceted levels for flat-shaded and auto-smoothed art** (task 194b). Keeping every seam left Synty pieces at their full mesh in every level,
   and the crowd town (51k copies) fell from 134 to 33-39 fps. When the seam-keeping level falls well short of its target (more than 1.5x the
-  triangles asked for), `kke::simplifyIndicesFaceted` tries again and is used when it is at least 20% cheaper: corners at one position with one palette colour (UV within 1/256) are one vertex, so collapses stay inside an area of one colour and
+  triangles asked for), `khy::simplifyIndicesFaceted` tries again and is used when it is at least 20% cheaper: corners at one position with one palette colour (UV within 1/256) are one vertex, so collapses stay inside an area of one colour and
   never cross a colour border, and every corner of a remaining triangle is then, of the original corners at that point, the one whose normal is
   closest to the triangle's own. A merged flat face is lit as a flat face, never with a neighbour's light or colour. A level with more than 3%, 10% or 20% of
   its area lit more than 20, 30 or 40 degrees off its faces (levels 1, 2, 3), on top of the art's own smoothing, is not used (round 2: the
   first round counted auto-smoothing itself as error, so most Synty props, which are auto-smoothed, never got a level). Close up nothing changes: level 1 starts only below
   18% of the view's height (x the detail distance). Lesson: docs/lessons/performance/flat-shaded-lods-pick-the-closest-normal.md.
-- **How many levels, how coarse** (`kke::LodSettings`, `kke/LodChain.h`): up to three below the full mesh, keeping about 50%, 25% and 12% of the
+- **How many levels, how coarse** (`khy::LodSettings`, `khy/LodChain.h`): up to three below the full mesh, keeping about 50%, 25% and 12% of the
   triangles, each allowed to deviate from the original by 0.5%, 1.2% and 3% of the part's size. A part under 400 triangles gets none. A level that is not
   at least 25% cheaper than the one before is dropped, and a part that cannot simplify further draws in full at that level.
 - **When a level is used follows from its error.** A level is swapped in exactly when its difference can no longer be seen: error x height in pixels <= 1 pixel
@@ -67,7 +67,7 @@ models.lodFade([seconds]) -- the cross-fade between levels (0 by default: switch
 doesn't show, and the picture never carries a dither pattern (lesson `feel/no-dither-by-default`). The fade below is an option.
 
 With `graphics.lodFade` above 0, an instance that changes level is drawn at both for that many seconds: the new level in a growing share of its
-pixels, the old one in the rest, chosen by a 4x4 ordered-dither pattern on the screen (`kke::lodFadeKeep`, `kke::lodDitherThreshold`,
+pixels, the old one in the rest, chosen by a 4x4 ordered-dither pattern on the screen (`khy::lodFadeKeep`, `khy::lodDitherThreshold`,
 `model.frag`). No blending: no sorting, and both levels write depth as usual. At every moment each pixel is drawn by exactly one of the two
 (`LodChain.ACrossFadeDrawsEveryPixelExactlyOnce`), so nothing shows through and nothing is drawn twice. With TAA on the pattern averages
 out to a smooth dissolve; without it it is a fine screen for a quarter of a second.
@@ -80,17 +80,17 @@ out to a smooth dissolve; without it it is a fine screen for a quarter of a seco
 ## Impostors
 
 The last stage of a far rigid model can be one card showing a picture of it (Unreal's and Unity's impostors). The pictures are taken
-offline by `kke_impostor` (a CPU rasteriser in `kke/Impostor.h`: it runs anywhere, without a GPU, and makes the same files on every
+offline by `khy_impostor` (a CPU rasteriser in `khy/Impostor.h`: it runs anywhere, without a GPU, and makes the same files on every
 machine): 8 x 8 views over the upper half of a sphere around the model, laid out hemi-octahedrally, 128 pixels each, as colour + coverage
 and model-space normals.
 
 ```
-kke_impostor --out games/my_game/impostors path/to/SM_Env_Tree_01.fbx   # or a folder: every model under it
-./kke bake my_game     # task 125: every model in assets/ and models/: levels into the model cache, missing cards into impostors/
+khy_impostor --out games/my_game/impostors path/to/SM_Env_Tree_01.fbx   # or a folder: every model under it
+./khy bake my_game     # task 125: every model in assets/ and models/: levels into the model cache, missing cards into impostors/
 ```
 
 - `--missing` bakes only models with no card yet; `--lods` also builds every part's levels of detail into the model cache
-  (`kke/ModelCache.h`, the default `LodSettings`), so the first time a copy is small enough costs nothing. `./kke bake` uses both
+  (`khy/ModelCache.h`, the default `LodSettings`), so the first time a copy is small enough costs nothing. `./khy bake` uses both
   (`--all` bakes every card again). The editor's LOD panel shows a picked model's levels and bakes its card (EDITOR.md).
 
 - A model in an asset pack is baked with the textures the game finds for it (G109: Synty's meshes name no picture; the game takes
@@ -98,8 +98,8 @@ kke_impostor --out games/my_game/impostors path/to/SM_Env_Tree_01.fbx   # or a f
   under a folder named `synty` uses that one. A card says how many of its materials were baked with their picture; a game that
   draws the model with more pictures than its card had leaves the card out (the log says to bake it again) and keeps the mesh
   levels, so a far tree is never drawn in plain colours. A project's own copy of a few pack files with no `Textures` folder is
-  looked up by its pack path in every `--catalog` folder (repeatable; `./kke bake` passes `assets/synty`) and in
-  `$KKE_ASSETS_DIR`, and baked from that copy. A pack model whose pictures are still not found gets no card at all (the log
+  looked up by its pack path in every `--catalog` folder (repeatable; `./khy bake` passes `assets/synty`) and in
+  `$KHY_ASSETS_DIR`, and baked from that copy. A pack model whose pictures are still not found gets no card at all (the log
   says which; `--allow-plain` writes it anyway): a bake never makes a game look worse. Files with no mesh (animation clips) are
   skipped, not failed.
 - A game's `impostors/` folder is searched by the model's file name (`SM_Env_Tree_01.impostor.json` next to `.impostor.png` and

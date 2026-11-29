@@ -1,11 +1,11 @@
-#include "kke/LuaAux.h"
+#include "khy/LuaAux.h"
 
 #include <cstdarg>
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 
-namespace kke {
+namespace khy {
 
 void luaError(lua_State* L, const char* format, ...) {
     va_list args;
@@ -32,4 +32,4 @@ void luaError(lua_State* L, const char* format, ...) {
     std::abort(); // not reached: lua_error doesn't return
 }
 
-} // namespace kke
+} // namespace khy

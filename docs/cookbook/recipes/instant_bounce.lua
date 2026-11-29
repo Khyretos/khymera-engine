@@ -1,7 +1,7 @@
 -- Instant bounce: a room lit only by light bouncing in through its door and off its walls, with a
 -- lamp that switches on and off and walks along the room, and the sun going round fast.
 -- MODE = "instant" (the default): the probes relight in full every frame from what their rays
--- saw once (kke/ProbeTransfer.h), so the walls follow the lamp at once. MODE = "live": the
+-- saw once (khy/ProbeTransfer.h), so the walls follow the lamp at once. MODE = "live": the
 -- probes relight a slice a frame and catch up in a second or two. Set MODE as the first line
 -- to compare the two. Every two seconds it logs what the probes cost
 -- ("instant bounce: ..."). (docs/RENDERING_PRINCIPLES.md "Instant bounce")
@@ -22,13 +22,13 @@ box(Vec(-2, 0.5, -2), Vec(1, 1, 1), Vec(0.3, 0.5, 0.8))         -- a blue crate
 camera.hold(Vec(4.5, 2.2, 3.5), Vec(-3, 1.2, -3), {fov = 75})
 clock.start{hour = 10, dayLength = 120} -- a day in two minutes: the sun goes round
 local lamp, why = light.point{pos = Vec(-4, 2.5, -3), color = Vec(1, 0.75, 0.45), intensity = 6, range = 9}
-if not lamp then kke.log("instant bounce: lamp: " .. tostring(why)) end
+if not lamp then khy.log("instant bounce: lamp: " .. tostring(why)) end
 local ok, err = probes.bake{min = Vec(-5.5, 0.4, -4.5), max = Vec(5.5, 3.6, 4.5), spacing = 1, rays = 256, bounces = 2,
                             live = true, instant = MODE == "instant"}
-kke.log("instant bounce: " .. MODE .. ", baked " .. tostring(ok or err))
+khy.log("instant bounce: " .. MODE .. ", baked " .. tostring(ok or err))
 local on, last, nextLog = true, 0, 2
 hook.Add("Think", "instant_bounce.demo", function()
-  local t = kke.time()
+  local t = khy.time()
   if lamp then
     light.move(lamp, Vec(-4 + 8 * (0.5 + 0.5 * math.sin(t * 0.4)), 2.5, -3))
     if t - last >= SWITCH then
@@ -40,7 +40,7 @@ hook.Add("Think", "instant_bounce.demo", function()
     nextLog = t + 2
     local p = probes.info()
     if p then
-      kke.log(string.format("instant bounce: %s, %s, %.2f ms, %d patches, build %.0f%%, sweeps %d", MODE, p.instant and "instant" or "slices",
+      khy.log(string.format("instant bounce: %s, %s, %.2f ms, %d patches, build %.0f%%, sweeps %d", MODE, p.instant and "instant" or "slices",
         p.instantMs, p.patches, p.build * 100, p.sweeps))
     end
   end

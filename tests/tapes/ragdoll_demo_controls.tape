@@ -1,4 +1,4 @@
-kke-input-tape 1
+khy-input-tape 1
 # The ragdoll demo's controls by key and by mouse (task 219): 3 picks scene 3, R plays it again, T slows time,
 # a click on tab 5 picks scene 5, Tab goes on to scene 6, a click on "T Slow motion" ends the slow motion.
 # (Window 1024 x 576 as tools/check_game opens it.)

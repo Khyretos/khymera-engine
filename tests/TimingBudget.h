@@ -2,7 +2,7 @@
 // times slower (the cloud runs Debug). It still catches a slowdown of several times, not the build type.
 #pragma once
 
-namespace kke_test {
+namespace khy_test {
 
 // `releaseMs` in an optimised build; twelve times as much in Debug.
 constexpr double timingLimitMs(double releaseMs) {
@@ -13,4 +13,4 @@ constexpr double timingLimitMs(double releaseMs) {
 #endif
 }
 
-} // namespace kke_test
+} // namespace khy_test

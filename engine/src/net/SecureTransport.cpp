@@ -1,8 +1,8 @@
-#include "kke/net/SecureTransport.h"
+#include "khy/net/SecureTransport.h"
 
-#include "kke/Index.h"
-#include "kke/PackSeal.h"
-#include "kke/server/ServerFiles.h"
+#include "khy/Index.h"
+#include "khy/PackSeal.h"
+#include "khy/server/ServerFiles.h"
 
 #include <monocypher.h>
 
@@ -11,7 +11,7 @@
 #include <filesystem>
 #include <system_error>
 
-namespace kke::net {
+namespace khy::net {
 
 namespace {
 
@@ -21,7 +21,7 @@ constexpr uint8_t kVersion = 1;
 constexpr uint8_t kClientHello = 1, kServerHello = 2, kData = 3;
 constexpr size_t kClientHelloSize = 4 + 1 + 1 + 32;
 constexpr size_t kServerHelloSize = 4 + 1 + 1 + 32 + 32 + 16;
-constexpr char kLabel[] = "kke-secure-1";
+constexpr char kLabel[] = "khy-secure-1";
 
 using Key = std::array<uint8_t, 32>;
 
@@ -383,4 +383,4 @@ void SecureTransport::close() {
     m_inner.close();
 }
 
-} // namespace kke::net
+} // namespace khy::net

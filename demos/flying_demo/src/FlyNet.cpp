@@ -1,6 +1,6 @@
 #include "FlyNet.h"
 
-#include "kke/net/BitStream.h"
+#include "khy/net/BitStream.h"
 
 #include <algorithm>
 #include <cmath>
@@ -11,7 +11,7 @@ namespace flying::net {
 
 namespace {
 
-namespace kn = kke::net;
+namespace kn = khy::net;
 
 constexpr uint8_t kFlagSmoke = 1u << 0, kFlagCrashed = 1u << 1, kFlagGround = 1u << 2, kFlagFinished = 1u << 3, kFlagFiring = 1u << 4, kFlagSafe = 1u << 5;
 constexpr size_t kMaxSeats = 32;
@@ -119,7 +119,7 @@ template <typename Stream> void serialize(Stream& s, Setup& m) {
 
 } // namespace
 
-kke::net::NetPlayerState toState(const Plane& p) {
+khy::net::NetPlayerState toState(const Plane& p) {
     kn::NetPlayerState s;
     s.position = p.position;
     s.velocity = glm::clamp(p.velocity, glm::vec3(-kn::kMaxVelocity), glm::vec3(kn::kMaxVelocity));
@@ -148,7 +148,7 @@ kke::net::NetPlayerState toState(const Plane& p) {
     return s;
 }
 
-Plane fromState(const kke::net::NetPlayerState& s) {
+Plane fromState(const khy::net::NetPlayerState& s) {
     Plane p;
     p.position = s.position;
     p.velocity = s.velocity;

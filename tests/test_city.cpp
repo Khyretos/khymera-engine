@@ -1,4 +1,4 @@
-#include "kke/City.h"
+#include "khy/City.h"
 
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>
@@ -6,7 +6,7 @@
 #include <cmath>
 #include <filesystem>
 
-using namespace kke::city;
+using namespace khy::city;
 
 namespace {
 City town() {
@@ -119,7 +119,7 @@ TEST(City, SavesAndLoads) {
     City c = town();
     c.grow();
     c.setStyle(0, Style::Shops);
-    const auto file = std::filesystem::temp_directory_path() / "kke_city_test.json";
+    const auto file = std::filesystem::temp_directory_path() / "khy_city_test.json";
     std::string error;
     ASSERT_TRUE(c.save(file, &error)) << error;
     City back;

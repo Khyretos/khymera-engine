@@ -2,11 +2,11 @@
 
 #include <glm/glm.hpp>
 
-// Where kke_demo's stations are (one place, so the level, the stress
+// Where khy_demo's stations are (one place, so the level, the stress
 // test and the HUD agree). The floor is 60 x 60 m around the origin: the
 // yard, in the middle of an open world 1.4 km across (World.cpp) whose
 // zones are below.
-namespace kke_showcase::layout {
+namespace khy_showcase::layout {
 
 inline constexpr glm::vec3 kYard(14.0f, 0.0f, -6.0f);        // breaking yard (FEMFX glass, plank, stone wall)
 inline constexpr glm::vec3 kCratePile(4.0f, 0.0f, -3.0f);    // Jolt crate pyramid
@@ -58,4 +58,4 @@ inline constexpr Zone kZones[] = {
 };
 inline constexpr int kZoneCount = static_cast<int>(sizeof(kZones) / sizeof(kZones[0]));
 
-} // namespace kke_showcase::layout
+} // namespace khy_showcase::layout

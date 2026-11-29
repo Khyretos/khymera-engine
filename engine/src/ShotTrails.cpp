@@ -1,9 +1,9 @@
-#include "kke/ShotTrails.h"
+#include "khy/ShotTrails.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 void ShotTrails::flown(const Projectiles& shots) {
     for (const Projectiles::Shot& s : shots.shots())
@@ -51,4 +51,4 @@ void ShotTrails::build(const glm::vec3& eye, std::vector<Vertex>& v, std::vector
     }
 }
 
-} // namespace kke
+} // namespace khy

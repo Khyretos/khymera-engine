@@ -1,25 +1,25 @@
-// kke_impostor: bakes impostors, the far card of a model's levels of detail
+// khy_impostor: bakes impostors, the far card of a model's levels of detail
 // (ENG-F62, docs/LOD.md "Impostors"). Offline and on the CPU: the same files
 // on every machine, no GPU needed (CI, a build server).
 //
-//   kke_impostor MODEL...                 bake each model file (or every model under a folder)
-//   kke_impostor --out DIR MODEL...       write the files there (default: beside each model)
-//   kke_impostor --frames N --size PX     views per side (8) and pixels per view (128)
-//   kke_impostor --textures DIR ...       also look for the models' textures here
-//   kke_impostor --catalog DIR ...        the asset packs' folder (e.g. assets/synty): a model in one of its packs gets
+//   khy_impostor MODEL...                 bake each model file (or every model under a folder)
+//   khy_impostor --out DIR MODEL...       write the files there (default: beside each model)
+//   khy_impostor --frames N --size PX     views per side (8) and pixels per view (128)
+//   khy_impostor --textures DIR ...       also look for the models' textures here
+//   khy_impostor --catalog DIR ...        the asset packs' folder (e.g. assets/synty): a model in one of its packs gets
 //                                         its textures as the game finds them (the pack's atlas, Synty's leaf and trunk
 //                                         pictures). Without it, a model under a folder named synty uses that folder (G109).
 //                                         Repeatable. A pack model whose own folder holds no pictures (a project's copy
 //                                         of a few FBX files) is looked up by its pack and file name in every --catalog
-//                                         folder and in $KKE_ASSETS_DIR (and its synty folder), and baked from that copy
-//   kke_impostor --list-textures MODEL... print the picture files each model is drawn with, found as the game finds them
+//                                         folder and in $KHY_ASSETS_DIR (and its synty folder), and baked from that copy
+//   khy_impostor --list-textures MODEL... print the picture files each model is drawn with, found as the game finds them
 //                                         ("texture <path>" lines; nothing is baked): tools/project/gather_assets.py copies
 //                                         exactly these into a project (b68: the town's forest trees came without theirs)
-//   kke_impostor --allow-plain ...        write a pack model's card even when its pictures were not found (white);
+//   khy_impostor --allow-plain ...        write a pack model's card even when its pictures were not found (white);
 //                                         without it such a card is not written, so a bake never makes a game look worse
-//   kke_impostor --missing ...            only models with no card yet (in --out, or beside the model)
-//   kke_impostor --lods ...               also build every part's levels of detail into the model cache
-//                                         (kke/ModelCache.h), so the game never simplifies one mid-frame;
+//   khy_impostor --missing ...            only models with no card yet (in --out, or beside the model)
+//   khy_impostor --lods ...               also build every part's levels of detail into the model cache
+//                                         (khy/ModelCache.h), so the game never simplifies one mid-frame;
 //                                         models with bones get their levels too (task 125)
 //
 // For each model it writes <stem>.impostor.png (colour and coverage),
@@ -28,12 +28,12 @@
 // model's file name and uses the card for the last, smallest stage.
 // Models with bones, and animation files with no mesh, are skipped. Exit code 0 = nothing failed.
 
-#include "kke/AssetCatalog.h"
-#include "kke/Impostor.h"
-#include "kke/SceneLoader.h"
-#include "kke/Parse.h"
-#include "kke/ModelAsset.h"
-#include "kke/ModelCache.h"
+#include "khy/AssetCatalog.h"
+#include "khy/Impostor.h"
+#include "khy/SceneLoader.h"
+#include "khy/Parse.h"
+#include "khy/ModelAsset.h"
+#include "khy/ModelCache.h"
 
 #include <algorithm>
 #include <cctype>
@@ -58,7 +58,7 @@ bool isModel(const fs::path& p) {
 }
 
 int usage() {
-    std::fprintf(stderr, "usage: kke_impostor [--out DIR] [--frames N] [--size PX] [--textures DIR] [--catalog DIR] [--missing] [--lods] MODEL_OR_FOLDER...\n");
+    std::fprintf(stderr, "usage: khy_impostor [--out DIR] [--frames N] [--size PX] [--textures DIR] [--catalog DIR] [--missing] [--lods] MODEL_OR_FOLDER...\n");
     return 2;
 }
 
@@ -70,15 +70,15 @@ std::string canonicalKey(const fs::path& p) {
 
 // G109: the packs' catalogs, each scanned once, and the asset a model file is in them.
 struct Catalogs {
-    std::map<std::string, std::shared_ptr<const kke::AssetCatalog>> byRoot;
-    std::shared_ptr<const kke::AssetCatalog> get(const fs::path& root) {
+    std::map<std::string, std::shared_ptr<const khy::AssetCatalog>> byRoot;
+    std::shared_ptr<const khy::AssetCatalog> get(const fs::path& root) {
         const std::string key = canonicalKey(root);
         auto it = byRoot.find(key);
-        if (it == byRoot.end()) it = byRoot.emplace(key, std::make_shared<const kke::AssetCatalog>(kke::AssetCatalog::scan(key))).first;
+        if (it == byRoot.end()) it = byRoot.emplace(key, std::make_shared<const khy::AssetCatalog>(khy::AssetCatalog::scan(key))).first;
         return it->second;
     }
     // The catalog asset for `model` in `root`, or (no root) in the nearest folder above it named synty.
-    const kke::CatalogAsset* findIn(const fs::path& model, const fs::path& root, std::shared_ptr<const kke::AssetCatalog>& catalog) {
+    const khy::CatalogAsset* findIn(const fs::path& model, const fs::path& root, std::shared_ptr<const khy::AssetCatalog>& catalog) {
         fs::path where = root;
         if (where.empty())
             for (fs::path p = fs::absolute(model).parent_path(); !p.empty() && p != p.root_path(); p = p.parent_path())
@@ -89,15 +89,15 @@ struct Catalogs {
         if (where.empty()) return nullptr;
         catalog = get(where);
         const std::string want = canonicalKey(model);
-        for (const kke::CatalogAsset& a : catalog->assets)
+        for (const khy::CatalogAsset& a : catalog->assets)
             if (canonicalKey(a.path) == want) return &a;
         return nullptr;
     }
     // The same model in another asset folder: the longest tail of its path (pack folder ... file name) that is a file
     // under one of `roots` (b68: the crowd demo's forest trees load from demos/crowd_demo/assets/synty, a copy of the FBX
     // files only, whose pictures are in assets/synty). `source` becomes that copy.
-    const kke::CatalogAsset* findElsewhere(const fs::path& model, const std::vector<fs::path>& roots, fs::path& source,
-                                           std::shared_ptr<const kke::AssetCatalog>& catalog) {
+    const khy::CatalogAsset* findElsewhere(const fs::path& model, const std::vector<fs::path>& roots, fs::path& source,
+                                           std::shared_ptr<const khy::AssetCatalog>& catalog) {
         std::vector<fs::path> parts;
         for (const fs::path& part : fs::absolute(model).lexically_normal()) parts.push_back(part);
         const std::string self = canonicalKey(model);
@@ -108,7 +108,7 @@ struct Catalogs {
                 std::error_code ec;
                 const fs::path there = root / tail;
                 if (!fs::is_regular_file(there, ec) || canonicalKey(there) == self) continue;
-                if (const kke::CatalogAsset* a = findIn(there, root, catalog)) {
+                if (const khy::CatalogAsset* a = findIn(there, root, catalog)) {
                     source = there;
                     return a;
                 }
@@ -121,7 +121,7 @@ struct Catalogs {
 } // namespace
 
 int main(int argc, char** argv) {
-    kke::ImpostorBakeOptions options;
+    khy::ImpostorBakeOptions options;
     fs::path out;
     std::vector<std::string> textureDirs;
     std::vector<fs::path> models;
@@ -132,8 +132,8 @@ int main(int argc, char** argv) {
         const std::string a = argv[i];
         auto value = [&]() -> std::string { return i + 1 < argc ? argv[++i] : std::string(); };
         if (a == "--out") out = value();
-        else if (a == "--frames") options.frames = kke::toInt(value().c_str());
-        else if (a == "--size") options.frameSize = kke::toInt(value().c_str());
+        else if (a == "--frames") options.frames = khy::toInt(value().c_str());
+        else if (a == "--size") options.frameSize = khy::toInt(value().c_str());
         else if (a == "--textures") textureDirs.push_back(value());
         else if (a == "--catalog") catalogRoots.push_back(value());
         else if (a == "--allow-plain") allowPlain = true;
@@ -159,7 +159,7 @@ int main(int argc, char** argv) {
     }
     // Where else a pack model's pictures may be: the --catalog folders, then the asset folder the game uses.
     std::vector<fs::path> elsewhere = catalogRoots;
-    if (const char* env = std::getenv("KKE_ASSETS_DIR"); env && *env) {
+    if (const char* env = std::getenv("KHY_ASSETS_DIR"); env && *env) {
         elsewhere.push_back(fs::path(env) / "synty");
         elsewhere.push_back(env);
     }
@@ -180,12 +180,12 @@ int main(int argc, char** argv) {
         // from the same pack file in another asset folder.
         const bool packModel = m.lexically_normal().string().find("synty") != std::string::npos;
         fs::path source = m;
-        kke::ModelData data;
+        khy::ModelData data;
         bool loaded = false, noMeshes = false;
         for (int attempt = 0; attempt < 2 && !loaded; ++attempt) {
-            kke::ModelLoadOptions load;
-            std::shared_ptr<const kke::AssetCatalog> catalog;
-            const kke::CatalogAsset* asset = nullptr;
+            khy::ModelLoadOptions load;
+            std::shared_ptr<const khy::AssetCatalog> catalog;
+            const khy::CatalogAsset* asset = nullptr;
             if (attempt == 0) {
                 for (const fs::path& root : catalogRoots)
                     if ((asset = catalogs.findIn(m, root, catalog))) break;
@@ -194,19 +194,19 @@ int main(int argc, char** argv) {
                 asset = catalogs.findElsewhere(m, elsewhere, source, catalog);
                 if (!asset) break;
             }
-            if (asset) load = kke::packLoadOptions(catalog, *asset);
+            if (asset) load = khy::packLoadOptions(catalog, *asset);
             load.loadAnimations = false;
             load.allowNoMeshes = true;
             load.textureSearchPaths.insert(load.textureSearchPaths.end(), textureDirs.begin(), textureDirs.end());
             load.textureSearchPaths.push_back(source.parent_path().string());
             try {
-                kke::ModelData d = kke::loadModel(source.string(), load);
+                khy::ModelData d = khy::loadModel(source.string(), load);
                 if (d.meshes.empty()) {
                     noMeshes = true;
                     break;
                 }
                 std::vector<char> used(d.materials.size(), 0);
-                for (const kke::ModelMesh& mesh : d.meshes)
+                for (const khy::ModelMesh& mesh : d.meshes)
                     if (mesh.material < used.size()) used[mesh.material] = 1;
                 int missingPictures = 0;
                 for (size_t i = 0; i < used.size(); ++i)
@@ -234,7 +234,7 @@ int main(int argc, char** argv) {
         if (listTextures) {
             // Every picture the materials resolved to (the foliage split gives leaves and trunk their own), once each.
             std::set<std::string> seen;
-            for (const kke::ModelMaterial& mat : data.materials)
+            for (const khy::ModelMaterial& mat : data.materials)
                 for (const std::string* t : { &mat.albedoTexture, &mat.normalTexture, &mat.roughnessTexture, &mat.metallicTexture, &mat.emissiveTexture })
                     if (!t->empty() && seen.insert(*t).second) std::printf("texture %s\n", t->c_str());
             continue;
@@ -243,8 +243,8 @@ int main(int argc, char** argv) {
         if (lods) {
             // The settings ModelModule uses by default: the cache is keyed by them, so the game finds these.
             size_t full = 0, coarsest = 0;
-            for (const kke::ModelMesh& mesh : data.meshes) {
-                const std::vector<kke::LodLevel> chain = kke::modelcache::lodChain(mesh, kke::LodSettings{});
+            for (const khy::ModelMesh& mesh : data.meshes) {
+                const std::vector<khy::LodLevel> chain = khy::modelcache::lodChain(mesh, khy::LodSettings{});
                 full += mesh.indices.size() / 3;
                 coarsest += (chain.empty() ? mesh.indices.size() : chain.back().indices.size()) / 3;
             }
@@ -262,7 +262,7 @@ int main(int argc, char** argv) {
             ++skipped;
             continue;
         }
-        const kke::ImpostorAtlas atlas = kke::bakeImpostor(data, options);
+        const khy::ImpostorAtlas atlas = khy::bakeImpostor(data, options);
         if (atlas.plainMaterials > 0 && packModel && !allowPlain) {
             // A pack draws everything with pictures: a card without them is white (b68: 172 white cards in the town).
             std::printf("%s: %d of its %d materials found no picture: no card written (the game keeps its meshes; "
@@ -272,7 +272,7 @@ int main(int argc, char** argv) {
             continue;
         }
         std::string error;
-        if (!kke::saveImpostor(atlas, base, &error)) {
+        if (!khy::saveImpostor(atlas, base, &error)) {
             std::fprintf(stderr, "%s: %s\n", m.string().c_str(), error.c_str());
             ++failed;
             continue;

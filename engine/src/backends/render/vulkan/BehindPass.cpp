@@ -8,7 +8,7 @@
 
 #include <array>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -181,4 +181,4 @@ void BehindPass::record(VkCommandBuffer cmd, uint32_t frame, const VulkanRendere
     vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, 0, nullptr, 0, nullptr, 1, &b);
 }
 
-} // namespace kke
+} // namespace khy

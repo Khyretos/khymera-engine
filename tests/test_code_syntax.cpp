@@ -1,8 +1,8 @@
-#include "kke/CodeSyntax.h"
+#include "khy/CodeSyntax.h"
 
 #include <gtest/gtest.h>
 
-using namespace kke::code;
+using namespace khy::code;
 
 namespace {
 std::vector<Span> run(Lang l, const char* line, State& st) {
@@ -51,7 +51,7 @@ TEST(CodeSyntax, LuaBlockCommentSpansLines) {
 
 TEST(CodeSyntax, CppPreprocessorAndBlockComment) {
     State st;
-    const auto s = run(Lang::Cpp, "#include \"kke/Module.h\" // x", st);
+    const auto s = run(Lang::Cpp, "#include \"khy/Module.h\" // x", st);
     EXPECT_TRUE(has(s, Tok::Keyword, 0, 8));
     EXPECT_TRUE(has(s, Tok::String, 9, 23));
     EXPECT_TRUE(has(s, Tok::Comment, 24, 28));
@@ -116,10 +116,10 @@ TEST(CodeSyntax, CompletesKeywordsFileWordsAndApi) {
 }
 
 TEST(CodeSyntax, TiledFilesGetTheirLanguage) {
-    EXPECT_EQ(kke::code::langForPath("map.tmj"), kke::code::Lang::Json);
-    EXPECT_EQ(kke::code::langForPath("tiles.tsj"), kke::code::Lang::Json);
-    EXPECT_EQ(kke::code::langForPath("map.tmx"), kke::code::Lang::Markup);
-    EXPECT_EQ(kke::code::langForPath("tiles.tsx"), kke::code::Lang::Markup);
+    EXPECT_EQ(khy::code::langForPath("map.tmj"), khy::code::Lang::Json);
+    EXPECT_EQ(khy::code::langForPath("tiles.tsj"), khy::code::Lang::Json);
+    EXPECT_EQ(khy::code::langForPath("map.tmx"), khy::code::Lang::Markup);
+    EXPECT_EQ(khy::code::langForPath("tiles.tsx"), khy::code::Lang::Markup);
 }
 
 TEST(CodeSyntax, PythonAndCmakeGetColour) {

@@ -10,7 +10,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -248,4 +248,4 @@ LightProbeTextures::~LightProbeTextures() {
     }
 }
 
-} // namespace kke
+} // namespace khy

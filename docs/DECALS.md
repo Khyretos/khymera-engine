@@ -55,7 +55,7 @@ decal and don't follow moving things.
 Khymera's decals are applied inside the shading instead (`applyDecals` in
 `engine/shaders/pbr_common.glsl`, before each lit surface is lit). Each frame the
 decals' bounding spheres are listed per cell of the view, the same cells
-the many lights use (kke::ClusterLightPass, ENG-F08). Each pixel then
+the many lights use (khy::ClusterLightPass, ENG-F08). Each pixel then
 walks only its cell's list: inside a decal's box and facing it, it mixes
 the decal into its colour and roughness. So a decal:
 

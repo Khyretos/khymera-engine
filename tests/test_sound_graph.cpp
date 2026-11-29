@@ -1,12 +1,12 @@
 // SoundGraph (task 158-38): a sound built from nodes, rendered offline.
-#include "kke/SoundGraph.h"
+#include "khy/SoundGraph.h"
 
 #include <gtest/gtest.h>
 
 #include <cmath>
 
 using nlohmann::json;
-using namespace kke::sound;
+using namespace khy::sound;
 
 namespace {
 json graph(json nodes, float duration = 0.5f) { return { { "duration", duration }, { "nodes", std::move(nodes) } }; }
@@ -33,7 +33,7 @@ size_t crossings(const std::vector<float>& s) {
 TEST(SoundGraph, ASineHasTheFrequencyItWasGiven) {
     const json g = graph(json::array({ { { "id", "o" }, { "type", "osc" }, { "freq", 440 } }, out("o") }), 1.0f);
     std::string error;
-    const kke::SoundBuffer b = render(g, 48000, 0, &error);
+    const khy::SoundBuffer b = render(g, 48000, 0, &error);
     ASSERT_EQ(error, "");
     EXPECT_EQ(b.samples.size(), 48000u);
     EXPECT_NEAR(double(crossings(b.samples)), 880.0, 4.0); // two crossings a cycle
@@ -53,7 +53,7 @@ TEST(SoundGraph, AnEnvelopeShapesTheGain) {
                                        { { "id", "e" }, { "type", "env" }, { "attack", 0.1 }, { "decay", 0.0 }, { "sustain", 1.0 }, { "hold", 0.2 }, { "release", 0.1 } },
                                        { { "id", "a" }, { "type", "gain" }, { "in", "o" }, { "gain", { { "from", "e" } } } }, out("a") }),
                          0.6f);
-    const kke::SoundBuffer b = render(g);
+    const khy::SoundBuffer b = render(g);
     ASSERT_FALSE(b.samples.empty());
     EXPECT_LT(rms(b.samples, 0, 2400), 0.3f);                 // rising
     EXPECT_GT(rms(b.samples, 7200, 12000), 0.6f);              // holding
@@ -64,7 +64,7 @@ TEST(SoundGraph, ALowpassRemovesWhatIsAboveItsCutoff) {
     auto level = [](const char* mode, float cutoff) {
         const json g = graph(json::array({ { { "id", "o" }, { "type", "osc" }, { "freq", 8000 } },
                                            { { "id", "f" }, { "type", "filter" }, { "in", "o" }, { "mode", mode }, { "cutoff", cutoff } }, out("f") }));
-        const kke::SoundBuffer b = render(g);
+        const khy::SoundBuffer b = render(g);
         return rms(b.samples, 4800);
     };
     EXPECT_LT(level("lowpass", 500), 0.02f);
@@ -78,7 +78,7 @@ TEST(SoundGraph, ALinkCanSweepAPitch) {
                                        { { "id", "p" }, { "type", "scale" }, { "in", "e" }, { "mul", 1800 }, { "add", 200 } },
                                        { { "id", "o" }, { "type", "osc" }, { "freq", { { "from", "p" } } } }, out("o") }),
                          0.5f);
-    const kke::SoundBuffer b = render(g);
+    const khy::SoundBuffer b = render(g);
     const std::vector<float> head(b.samples.begin(), b.samples.begin() + 4800), tail(b.samples.end() - 4800, b.samples.end());
     EXPECT_GT(crossings(head), crossings(tail) * 3); // it starts high (2000 Hz) and ends low (200 Hz)
 }
@@ -90,7 +90,7 @@ TEST(SoundGraph, AMixerAddsAndADelayEchoes) {
     const json echo = graph(json::array({ { { "id", "e" }, { "type", "env" }, { "attack", 0.0 }, { "decay", 0.0 }, { "sustain", 1.0 }, { "hold", 0.05 }, { "release", 0.0 } },
                                           { { "id", "d" }, { "type", "delay" }, { "in", "e" }, { "time", 0.2 }, { "feedback", 0.0 }, { "mix", 1.0 } }, out("d") }),
                             0.6f);
-    const kke::SoundBuffer b = render(echo);
+    const khy::SoundBuffer b = render(echo);
     EXPECT_LT(rms(b.samples, 3000, 9000), 0.0001f);   // silence between the sound and its echo
     EXPECT_GT(rms(b.samples, 9700, 11000), 0.5f);     // the echo at 0.2 s
 }

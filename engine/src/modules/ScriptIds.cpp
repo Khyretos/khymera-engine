@@ -7,17 +7,17 @@
 // Both results are small tables (id, kind, ...) with an `as` method that casts them to what a script can use:
 // `e:as("model")` is the thing for models.move, `e:as("script")` the script that placed it, `a:as("script")` a
 // script asset, `a:as("model")` a model asset for models.spawn. A cast to something it is not gives nil and why.
-#include "kke/modules/ScriptModule.h"
+#include "khy/modules/ScriptModule.h"
 #include "../ProjectList.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/RuntimeFolder.h"
 
-#include "kke/Application.h"
-#include "kke/Log.h"
-#include "kke/ProjectRegistry.h"
-#include "kke/ScriptVM.h"
-#include "kke/modules/ModelModule.h"
+#include "khy/Application.h"
+#include "khy/Log.h"
+#include "khy/ProjectRegistry.h"
+#include "khy/ScriptVM.h"
+#include "khy/modules/ModelModule.h"
 
-#include "kke/LuaAux.h"
+#include "khy/LuaAux.h"
 
 #include <lua.h>
 
@@ -25,18 +25,18 @@
 #include <string>
 #include <system_error>
 
-namespace kke {
+namespace khy {
 
 // ------------------------------------------------------------------------------------------ ids in C++
 
 Uuid ScriptModule::projectId() {
     if (!m_projectId) {
         // Made on first use in a folder that can be written (a developer's); a shipped game reads the one it shipped with.
-        const std::filesystem::path dir = projectFolder(); // the open project's .kke/, not the runtime copy's
-        // A game that came with the engine keeps no .kke/ of its own in the engine's files: its ids are derived instead
+        const std::filesystem::path dir = projectFolder(); // the open project's .khy/, not the runtime copy's
+        // A game that came with the engine keeps no .khy/ of its own in the engine's files: its ids are derived instead
         // (the editor's "Make my own copy" makes a project that has one).
         Uuid id = project::idOf(dir, !projects::shippedProject(dir, programsRoot()));
-        m_projectId = id; // nil when there is no .kke and none can be made: ids are then derived from the keys alone
+        m_projectId = id; // nil when there is no .khy and none can be made: ids are then derived from the keys alone
     }
     return *m_projectId;
 }
@@ -129,8 +129,8 @@ ScriptModule::EntityRef ScriptModule::findEntity(const std::string& id) {
 
 namespace {
 
-constexpr const char* kEntityMeta = "kke.entity";
-constexpr const char* kAssetMeta = "kke.asset";
+constexpr const char* kEntityMeta = "khy.entity";
+constexpr const char* kAssetMeta = "khy.asset";
 
 // e:as(what)
 int castEntity(lua_State* L) {
@@ -310,4 +310,4 @@ void ScriptModule::bindIds() {
     });
 }
 
-} // namespace kke
+} // namespace khy

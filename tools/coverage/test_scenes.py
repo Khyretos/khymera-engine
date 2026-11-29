@@ -31,10 +31,10 @@ class Scenes(unittest.TestCase):
 
     def test_a_line_reads_as_program_settings_and_seconds(self):
         with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as f:
-            f.write("# a comment\n\nsandbox KKE_TAA=1 seconds=7  # trailing\nkke_demo\n")
+            f.write("# a comment\n\nsandbox KHY_TAA=1 seconds=7  # trailing\nkhy_demo\n")
         got = report.read_scenes(f.name)
         os.unlink(f.name)
-        self.assertEqual(got, [("sandbox", {"KKE_TAA": "1"}, 7), ("kke_demo", {}, None)])
+        self.assertEqual(got, [("sandbox", {"KHY_TAA": "1"}, 7), ("khy_demo", {}, None)])
 
     def test_the_settings_named_exist_in_the_engine(self):
         src = ""

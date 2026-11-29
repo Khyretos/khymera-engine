@@ -1,11 +1,11 @@
 #pragma once
 
-#include "kke/FluidSurface.h"
-#include "kke/MeltVolume.h"
-#include "kke/Module.h"
-#include "kke/ParticleFluid.h"
-#include "kke/RigidWorld.h"
-#include "kke/SphereImpostors.h"
+#include "khy/FluidSurface.h"
+#include "khy/MeltVolume.h"
+#include "khy/Module.h"
+#include "khy/ParticleFluid.h"
+#include "khy/RigidWorld.h"
+#include "khy/SphereImpostors.h"
 
 #include <condition_variable>
 #include <memory>
@@ -13,13 +13,13 @@
 #include <thread>
 #include <vector>
 
-namespace kke { class Application; }
+namespace khy { class Application; }
 
-namespace kke_showcase {
+namespace khy_showcase {
 
-// kke_demo's lava station (docs/ACTION_PLAN.md 1.4, issue #12): a spout pours
-// lava (kke::ParticleFluid) into a stone basin onto a block that melts
-// (kke::MeltVolume), as in melt_demo. The block cycles through ice, wax
+// khy_demo's lava station (docs/ACTION_PLAN.md 1.4, issue #12): a spout pours
+// lava (khy::ParticleFluid) into a stone basin onto a block that melts
+// (khy::MeltVolume), as in melt_demo. The block cycles through ice, wax
 // and aluminium; the next one drops in when the block is gone or the
 // liquid budget is full. Crates thrown in and the character wading
 // through push the lava aside (Jolt bodies as fluid colliders). It only
@@ -33,7 +33,7 @@ namespace kke_showcase {
 // the game's frame no longer waits for the lava (it was 3.5 of the 7.3
 // ms a frame next to the station). One step later (1/60 s) is not
 // visible, and nothing else in the game reads the lava. With one worker
-// thread only (a one- or two-core PC, the web) or KKE_LAVA_THREAD=0 it
+// thread only (a one- or two-core PC, the web) or KHY_LAVA_THREAD=0 it
 // steps inside fixedUpdate() as before, with the same result a step
 // sooner.
 class LavaStation {
@@ -41,15 +41,15 @@ public:
     static constexpr float kHalf = 1.4f;  // basin inside, half width (m)
     static constexpr float kWall = 0.45f; // basin wall height: low enough to see the block over
 
-    LavaStation(kke::Application& app, const glm::vec3& center);
+    LavaStation(khy::Application& app, const glm::vec3& center);
     ~LavaStation();
 
     // `near` = someone is close enough to watch.
-    void fixedUpdate(float dt, const kke::RigidWorld& world, bool near);
+    void fixedUpdate(float dt, const khy::RigidWorld& world, bool near);
     void update();
-    void prepass(const kke::PrepassContext& ctx);
-    void render(const kke::RenderContext& ctx);
-    void renderShadow(const kke::ShadowRenderContext& ctx);
+    void prepass(const khy::PrepassContext& ctx);
+    void render(const khy::RenderContext& ctx);
+    void renderShadow(const khy::ShadowRenderContext& ctx);
     void next(); // the next block, fresh lava
 
     const glm::vec3& center() const { return m_center; }
@@ -69,7 +69,7 @@ private:
         std::vector<glm::vec3> positions;  // the liquid's particles
         std::vector<float> temperatures;
         std::vector<uint8_t> materials;
-        std::vector<kke::Vertex> vertices; // the block's mesh, when meshChanged
+        std::vector<khy::Vertex> vertices; // the block's mesh, when meshChanged
         std::vector<uint32_t> indices;
         bool meshChanged = false;
         int preset = 0;
@@ -82,16 +82,16 @@ private:
     void show();             // m_next becomes m_shown
     void waitForStep();      // until the lava's thread has finished its step
     void threadLoop();
-    kke::Application& m_app;
+    khy::Application& m_app;
     glm::vec3 m_center;
-    std::unique_ptr<kke::ParticleFluid> m_fluid;
-    std::unique_ptr<kke::MeltVolume> m_block;
-    std::unique_ptr<kke::SphereImpostorRenderer> m_spheres;
-    std::unique_ptr<kke::FluidSurfaceRenderer> m_surface;
-    std::unique_ptr<kke::DynamicMeshRenderer> m_blockMesh;
-    std::vector<kke::SphereImpostorRenderer::Sphere> m_sphereScratch;
-    std::vector<kke::FluidSurfaceRenderer::Particle> m_surfaceScratch;
-    std::vector<kke::RigidWorld::BodyBox> m_bodies; // colliders this step
+    std::unique_ptr<khy::ParticleFluid> m_fluid;
+    std::unique_ptr<khy::MeltVolume> m_block;
+    std::unique_ptr<khy::SphereImpostorRenderer> m_spheres;
+    std::unique_ptr<khy::FluidSurfaceRenderer> m_surface;
+    std::unique_ptr<khy::DynamicMeshRenderer> m_blockMesh;
+    std::vector<khy::SphereImpostorRenderer::Sphere> m_sphereScratch;
+    std::vector<khy::FluidSurfaceRenderer::Particle> m_surfaceScratch;
+    std::vector<khy::RigidWorld::BodyBox> m_bodies; // colliders this step
     struct Capsule { glm::vec3 a, b; float r; };
     std::vector<Capsule> m_characters;
     int m_preset = 0;
@@ -111,4 +111,4 @@ private:
     bool m_stepWaiting = false; // a finished step not yet taken over (m_next)
 };
 
-} // namespace kke_showcase
+} // namespace khy_showcase

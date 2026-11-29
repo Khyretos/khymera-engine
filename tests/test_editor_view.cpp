@@ -1,8 +1,8 @@
-// The editor's scene view math (kke/EditorView.h) and its inspector
-// properties (kke/EditorProps.h): plain logic, no window.
-#include "kke/EditorProps.h"
-#include "kke/EditorView.h"
-#include "kke/Mood.h"
+// The editor's scene view math (khy/EditorView.h) and its inspector
+// properties (khy/EditorProps.h): plain logic, no window.
+#include "khy/EditorProps.h"
+#include "khy/EditorView.h"
+#include "khy/Mood.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <gtest/gtest.h>
@@ -12,8 +12,8 @@
 #include <utility>
 #include <vector>
 
-using namespace kke;
-using namespace kke::editor;
+using namespace khy;
+using namespace khy::editor;
 
 namespace {
 

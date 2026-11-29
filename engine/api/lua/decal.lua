@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Decals projected onto whatever is under them (ENG-F12, kke/Decals.h). Built-in textures, or the game's own assets/decals/<name>.png.
+--- Decals projected onto whatever is under them (ENG-F12, khy/Decals.h). Built-in textures, or the game's own assets/decals/<name>.png.
 decal = {}
 
 --- Takes every decal away at once (all of them, whoever placed them).

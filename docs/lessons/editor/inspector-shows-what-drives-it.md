@@ -46,7 +46,7 @@ the picked thing, with a button to each, instead of making the user know where t
 ## Later (158-4)
 
 The PC run showed two gaps of the same kind: the showcase character still
-showed no animation (its `kke::Animator` was not listed anywhere the editor
+showed no animation (its `khy::Animator` was not listed anywhere the editor
 looks), and "Soft and breakable" was empty in the destruction and melt demos
 (their walls are Jolt `ScriptBreakables` and the block a `MeltVolume`, not
 FEMFX objects). The fix in both: the thing lists itself (or its owner lists it)

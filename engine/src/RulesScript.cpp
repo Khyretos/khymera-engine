@@ -1,10 +1,10 @@
-#include "kke/RulesScript.h"
-#include "kke/LuaAux.h"
+#include "khy/RulesScript.h"
+#include "khy/LuaAux.h"
 
-#include "kke/DataFile.h"
+#include "khy/DataFile.h"
 
-#if KKE_ENABLE_LUA
-#include "kke/ScriptVM.h"
+#if KHY_ENABLE_LUA
+#include "khy/ScriptVM.h"
 
 #include <lua.h>
 #endif
@@ -13,7 +13,7 @@
 #include <sstream>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -80,7 +80,7 @@ int loadGameRulesFile(ScriptRules& rules, const std::string& folder, std::string
     return int(trial.rules().size());
 }
 
-#if KKE_ENABLE_LUA
+#if KHY_ENABLE_LUA
 
 namespace {
 
@@ -251,4 +251,4 @@ void bindGameRules(ScriptVM& vm, ScriptRules& rules) {
 
 #endif
 
-} // namespace kke
+} // namespace khy

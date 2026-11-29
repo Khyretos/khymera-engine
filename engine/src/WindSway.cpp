@@ -1,9 +1,9 @@
-#include "kke/WindSway.h"
+#include "khy/WindSway.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 glm::vec3 windSwayOffset(const glm::vec3& localPos, const glm::mat4& model, float sway, const glm::vec4& wind) {
     if (sway <= 0.0f || wind.z <= 0.0f) return glm::vec3(0.0f);
@@ -18,4 +18,4 @@ glm::vec3 windSwayOffset(const glm::vec3& localPos, const glm::mat4& model, floa
     return glm::vec3(wind.x, 0.0f, wind.y) * std::min(bend, 0.3f * h + 0.05f);
 }
 
-} // namespace kke
+} // namespace khy

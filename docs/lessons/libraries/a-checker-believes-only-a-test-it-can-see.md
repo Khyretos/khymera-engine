@@ -28,7 +28,7 @@ Try it (tested in the cloud with clang-tidy 18):
     clang-tidy-18 -checks='-*,bugprone-unchecked-optional-access' after.cpp -- -std=c++20    # none
 
 `ok(...)` stands for gtest's `ASSERT_TRUE(name)`: the test happens inside gtest, out of the checker's sight. That was
-58 of the 64 findings in task 6. `KKE_ASSERT_HAS_VALUE(name)` (tests/TestOptional.h) is the same assertion written as
+58 of the 64 findings in task 6. `KHY_ASSERT_HAS_VALUE(name)` (tests/TestOptional.h) is the same assertion written as
 a plain `if`, so the checker sees it and the test still stops with a message when the box is empty.
 
 The other 6 were in `saveMoodChanges` (Mood.cpp). There the test was a plain `if (!original) return fail(err);` at the

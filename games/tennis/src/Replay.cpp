@@ -11,10 +11,10 @@
 
 #include "TennisModule.h"
 
-#include "kke/Log.h"
-#include "kke/modules/AudioModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/RigidBodyModule.h"
+#include "khy/Log.h"
+#include "khy/modules/AudioModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/RigidBodyModule.h"
 
 #include <algorithm>
 #include <cmath>
@@ -110,7 +110,7 @@ void TennisModule::startReplay(Match& m) {
     r.sub = m.sub;
     m.sub = "Replay";
     m_app->setTimeScale(kSlow);
-    kke::log::get(name())->info("replay: court {}, {:.2f} s of play in slow motion", m.court + 1, static_cast<float>(r.to - r.from) / 60.0f);
+    khy::log::get(name())->info("replay: court {}, {:.2f} s of play in slow motion", m.court + 1, static_cast<float>(r.to - r.from) / 60.0f);
 }
 
 void TennisModule::stepReplay(Match& m, float dt) {
@@ -120,7 +120,7 @@ void TennisModule::stepReplay(Match& m, float dt) {
     const CourtPlace& place = m_center.courts[static_cast<size_t>(m.court)];
     for (const Ball::Event& e : b.takeEvents())
         if (e.kind != Ball::Event::Kind::Out)
-            playSound(e.kind == Ball::Event::Kind::Net ? "tennis.net" : "tennis.bounce", place.toWorld(e.at), kke::AudioMaterialTable::Rubber,
+            playSound(e.kind == Ball::Event::Kind::Net ? "tennis.net" : "tennis.bounce", place.toWorld(e.at), khy::AudioMaterialTable::Rubber,
                       std::clamp(glm::length(b.velocity()) / 25.0f, 0.15f, 1.0f));
     // Each step is a quarter of a recorded one: the frames advance every
     // fourth step, the ball flies on in between.
@@ -133,7 +133,7 @@ void TennisModule::stepReplay(Match& m, float dt) {
             // The same hit again: the ball, the strings (FEMFX both), the sound.
             if (Player& p = player(h.hitter); p.look) p.look->hitStrings(place.toWorld(h.hit.at), place.dirToWorld(b.velocity()));
             b.strikeAt(h.hit.at, h.hit.velocity, h.hit.spin, h.hit.pull, h.hit.squash);
-            playSound("tennis.racket", place.toWorld(h.hit.at), kke::AudioMaterialTable::Plastic, std::clamp(glm::length(h.hit.velocity) / 40.0f, 0.3f, 1.0f));
+            playSound("tennis.racket", place.toWorld(h.hit.at), khy::AudioMaterialTable::Plastic, std::clamp(glm::length(h.hit.velocity) / 40.0f, 0.3f, 1.0f));
         }
         if (r.at >= r.to) endReplay(m);
     }
@@ -149,7 +149,7 @@ void TennisModule::endReplay(Match& m) {
     m_app->setTimeScale(1.0f);
 }
 
-bool TennisModule::replayCamera(Match& m, float realDt, kke::Camera& cam) {
+bool TennisModule::replayCamera(Match& m, float realDt, khy::Camera& cam) {
     if (!m.replay || !m.replay->playing) return false;
     Replay& r = *m.replay;
     const CourtPlace& place = m_center.courts[static_cast<size_t>(m.court)];

@@ -1,6 +1,6 @@
-#include "kke/ParticleFluid.h"
+#include "khy/ParticleFluid.h"
 
-#include "kke/TaskPool.h"
+#include "khy/TaskPool.h"
 
 #include <algorithm>
 #include <chrono>
@@ -8,7 +8,7 @@
 #include <cmath>
 #include <cstdint>
 
-namespace kke {
+namespace khy {
 
 namespace {
 constexpr float kPi = 3.14159265358979f;
@@ -447,4 +447,4 @@ void ParticleFluid::step(float dt) {
     }
 }
 
-} // namespace kke
+} // namespace khy

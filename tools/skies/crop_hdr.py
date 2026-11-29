@@ -5,7 +5,7 @@
 
 Keeps the rows from straight up down to DEGREES below the horizon (10 by
 default) and drops the rest: under a game's ground nobody sees them, and a
-"pure sky" is half the size without them. kke::SkyImage reads the result
+"pure sky" is half the size without them. khy::SkyImage reads the result
 (an image less than half as tall as it is wide covers the top of the
 sphere; its last row carries on to the bottom). Scanlines are copied
 byte for byte, so the kept pixels are exactly the original's.

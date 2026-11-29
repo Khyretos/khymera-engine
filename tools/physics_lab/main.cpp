@@ -1,4 +1,4 @@
-// kke_physics_lab -- headless FEMFX experiments, no window, no GPU.
+// khy_physics_lab -- headless FEMFX experiments, no window, no GPU.
 //
 // Why: physics questions ("does this fracture pattern blow up?", "how
 // many falling rocks fit in a 16 ms frame on one core?") should be
@@ -8,33 +8,33 @@
 // -> connectivity -> masses -> finish -> flags), same materials.
 //
 // USAGE
-//   kke_physics_lab fracture [pattern] [seeds] [threads]
-//       Drops baked bricks/panes (kke::bakeFracture) at 20 m/s, one per
+//   khy_physics_lab fracture [pattern] [seeds] [threads]
+//       Drops baked bricks/panes (khy::bakeFracture) at 20 m/s, one per
 //       seed, and reports pieces, runaways (BUG-043) and step times.
 //       pattern: voronoi | splinters | shards | radial | all (default all)
-//   kke_physics_lab volcano [seconds] [threads] [rocksPerSecond] [maxRocks]
+//   khy_physics_lab volcano [seconds] [threads] [rocksPerSecond] [maxRocks]
 //       Worst-case "run from the erupting volcano" load: breakable rocks
 //       raining onto the ground at a fixed rate, debris kept under a
 //       budget (oldest pieces removed), timed per step. See docs/SCALING.md.
-//   kke_physics_lab bodies [threads] [counts] [csv]
-//       The soft-body lab (task 182, kke/SoftBodyLabScene.h): 1, 2, 4, 8
+//   khy_physics_lab bodies [threads] [counts] [csv]
+//       The soft-body lab (task 182, khy/SoftBodyLabScene.h): 1, 2, 4, 8
 //       people (counts "1,2,4,8") with FEM muscle cages, shields and swords;
 //       each count settles, idles, takes every hit at once (sword on the
 //       shield, arrow through the thigh), then sways with nothing asleep.
 //       Step times per phase to stdout and to csv (default perf.csv).
-//   kke_physics_lab bodyspawn [threads] [parts-per-frame] [counts]
+//   khy_physics_lab bodyspawn [threads] [parts-per-frame] [counts]
 //       Task 182c: the slowest frame while N people are set up, all in one
 //       frame against a few parts a frame (default 6, what the demo does).
-//   kke_physics_lab bodycase [shield|arm|arrow|all] [threads]
+//   khy_physics_lab bodycase [shield|arm|arrow|all] [threads]
 //       One person, one case: what it did (chips, bend, arrow speeds).
 #include "AMD_FEMFX.h"
-#include "kke/Parse.h"
-#include "kke/BreakGraph.h"
+#include "khy/Parse.h"
+#include "khy/BreakGraph.h"
 #include "FemfxHandles.h"
-#include "kke/SoftBodyLabScene.h"
-#include "kke/ParticleFluid.h"
-#include "kke/VoronoiFracture.h"
-#include "kke/VoxelTets.h"
+#include "khy/SoftBodyLabScene.h"
+#include "khy/ParticleFluid.h"
+#include "khy/VoronoiFracture.h"
+#include "khy/VoxelTets.h"
 
 #include <algorithm>
 #include <atomic>
@@ -179,9 +179,9 @@ FmScene* makeScene(int threads, uint maxObjects, uint maxPieces) {
     FmSetSceneTaskSystemCallbacks(scene, cb);
     FmSceneControlParams control = FmGetSceneControlParams(*scene);
     control.collisionPlanes.minY = 0.0f; // the ground, as in PhysicsModule
-    if (const char* e = std::getenv("LAB_MASSDAMP")) control.kRayleighMassDamping = static_cast<float>(kke::toDouble(e));
-    if (const char* e = std::getenv("LAB_STIFFDAMP")) control.kRayleighStiffnessDamping = static_cast<float>(kke::toDouble(e));
-    if (const char* e = std::getenv("LAB_CG")) control.defaultMaxCgIterations = static_cast<uint>(kke::toInt(e));
+    if (const char* e = std::getenv("LAB_MASSDAMP")) control.kRayleighMassDamping = static_cast<float>(khy::toDouble(e));
+    if (const char* e = std::getenv("LAB_STIFFDAMP")) control.kRayleighStiffnessDamping = static_cast<float>(khy::toDouble(e));
+    if (const char* e = std::getenv("LAB_CG")) control.defaultMaxCgIterations = static_cast<uint>(khy::toInt(e));
     FmSetSceneControlParams(scene, control);
     if (std::getenv("LAB_NOSELF")) FmSetGroupsCanCollide(scene, 1, 1, false);
     return scene;
@@ -208,7 +208,7 @@ const Mat kGlass{ 2500.0f, 7.0e7f, 0.22f, 2000.0f };
 const Mat kWood{ 600.0f, 1.0e7f, 0.3f, 1500.0f };
 
 // Mirrors PhysicsModule::spawnTetMeshInternal + tetStrength handling.
-Object* spawn(FmScene* scene, const kke::TetMeshData& m, const glm::vec3& pos, const Mat& mat, const std::vector<uint16_t>& flags,
+Object* spawn(FmScene* scene, const khy::TetMeshData& m, const glm::vec3& pos, const Mat& mat, const std::vector<uint16_t>& flags,
               const std::vector<float>& strength, const glm::vec3& vel) {
     auto* o = new Object();
     const uint nv = static_cast<uint>(m.vertices.size()), nt = static_cast<uint>(m.tets.size());
@@ -284,8 +284,8 @@ float extent(const Object& o) {
     return e;
 }
 
-kke::TetMeshData gridBox(glm::ivec3 c, glm::vec3 size) {
-    kke::TetMeshData box;
+khy::TetMeshData gridBox(glm::ivec3 c, glm::vec3 size) {
+    khy::TetMeshData box;
     auto vi = [&](int x, int y, int z) { return static_cast<uint32_t>((z * (c.y + 1) + y) * (c.x + 1) + x); };
     for (int z = 0; z <= c.z; ++z)
         for (int y = 0; y <= c.y; ++y)
@@ -305,20 +305,20 @@ kke::TetMeshData gridBox(glm::ivec3 c, glm::vec3 size) {
     return box;
 }
 
-kke::FracturePattern parsePattern(const std::string& s) {
-    if (s == "splinters") return kke::FracturePattern::Splinters;
-    if (s == "shards") return kke::FracturePattern::Shards;
-    if (s == "radial") return kke::FracturePattern::Radial;
-    return kke::FracturePattern::Voronoi;
+khy::FracturePattern parsePattern(const std::string& s) {
+    if (s == "splinters") return khy::FracturePattern::Splinters;
+    if (s == "shards") return khy::FracturePattern::Shards;
+    if (s == "radial") return khy::FracturePattern::Radial;
+    return khy::FracturePattern::Voronoi;
 }
 
 // ---------------------------------------------------------------- breakables
 // The same scheme as PhysicsModule's Breakable (see PhysicsModule.h):
-// plain FEMFX bodies, KKE decides where it breaks (kke::BreakGraph) and
+// plain FEMFX bodies, KHY decides where it breaks (khy::BreakGraph) and
 // swaps a body for one body per group that still holds together.
 struct LabBreakable {
-    kke::TetMeshData mesh;
-    kke::BreakGraph graph;
+    khy::TetMeshData mesh;
+    khy::BreakGraph graph;
     Mat mat;
     glm::vec3 origin{0.0f};
     std::vector<Object*> parts;
@@ -328,7 +328,7 @@ struct LabBreakable {
 };
 
 Object* spawnPart(FmScene* scene, LabBreakable& b, const std::vector<uint32_t>& tets, const Object* from, const glm::vec3& vel) {
-    kke::TetMeshData sub;
+    khy::TetMeshData sub;
     std::vector<uint32_t> localOfVert(b.mesh.vertices.size(), UINT32_MAX), bakedVert;
     for (uint32_t t : tets) {
         std::array<uint32_t, 4> ids{};
@@ -346,7 +346,7 @@ Object* spawnPart(FmScene* scene, LabBreakable& b, const std::vector<uint32_t>& 
     o->bakedVert = bakedVert;
     for (size_t t = 0; t < tets.size(); ++t) { b.partOf[tets[t]] = o; b.localOf[tets[t]] = static_cast<uint32_t>(t); }
     if (from) {
-        o->grace = std::getenv("LAB_GRACE") ? kke::toInt(std::getenv("LAB_GRACE")) : 0;
+        o->grace = std::getenv("LAB_GRACE") ? khy::toInt(std::getenv("LAB_GRACE")) : 0;
         std::vector<uint32_t> oldLocal(b.mesh.vertices.size(), UINT32_MAX);
         for (uint32_t v = 0; v < from->bakedVert.size(); ++v) oldLocal[from->bakedVert[v]] = v;
         for (uint32_t v = 0; v < bakedVert.size(); ++v) {
@@ -362,7 +362,7 @@ Object* spawnPart(FmScene* scene, LabBreakable& b, const std::vector<uint32_t>& 
 
 void updateBreakable(FmScene* scene, LabBreakable& b) {
     std::vector<Object*> overloaded;
-    const int window = std::getenv("LAB_WINDOW") ? kke::toInt(std::getenv("LAB_WINDOW")) : 0;
+    const int window = std::getenv("LAB_WINDOW") ? khy::toInt(std::getenv("LAB_WINDOW")) : 0;
     for (Object* p : b.parts) {
         if (p->grace > 0) { --p->grace; continue; }
         if (FmIsTetMeshSleeping(*p->mesh) && p->pending < 0) continue;
@@ -393,11 +393,11 @@ float extent(const LabBreakable& b) {
 // ---------------------------------------------------------------- fracture
 
 int runFracture(const std::string& which, int seeds, int threads) {
-    std::vector<kke::FracturePattern> patterns;
-    if (which == "all") patterns = { kke::FracturePattern::Voronoi, kke::FracturePattern::Splinters, kke::FracturePattern::Shards, kke::FracturePattern::Radial };
+    std::vector<khy::FracturePattern> patterns;
+    if (which == "all") patterns = { khy::FracturePattern::Voronoi, khy::FracturePattern::Splinters, khy::FracturePattern::Shards, khy::FracturePattern::Radial };
     else patterns = { parsePattern(which) };
     int failures = 0;
-    for (kke::FracturePattern pattern : patterns) {
+    for (khy::FracturePattern pattern : patterns) {
         int exploded = 0;
         double stepTotal = 0.0, stepMax = 0.0;
         size_t piecesTotal = 0, bakedTotal = 0;
@@ -405,24 +405,24 @@ int runFracture(const std::string& which, int seeds, int threads) {
             ThreadPool pool(threads);
             const PoolScope poolScope(&pool);
             FmScene* scene = makeScene(threads, 4, 1024);
-            const bool pane = pattern == kke::FracturePattern::Radial;
-            kke::TetMeshData box = pane ? gridBox({ 12, 1, 12 }, { 2.0f, 0.15f, 2.0f }) : gridBox({ 8, 4, 4 }, { 1.0f, 0.5f, 0.5f });
-            kke::FractureSeedOptions o;
+            const bool pane = pattern == khy::FracturePattern::Radial;
+            khy::TetMeshData box = pane ? gridBox({ 12, 1, 12 }, { 2.0f, 0.15f, 2.0f }) : gridBox({ 8, 4, 4 }, { 1.0f, 0.5f, 0.5f });
+            khy::FractureSeedOptions o;
             o.pattern = pattern;
             o.chunkSize = pane ? 0.5f : 0.25f;
-            o.seed = kke::fractureSeed(1, static_cast<uint32_t>(s));
-            o.cellsPerCluster = pattern == kke::FracturePattern::Voronoi ? 3 : 0;
+            o.seed = khy::fractureSeed(1, static_cast<uint32_t>(s));
+            o.cellsPerCluster = pattern == khy::FracturePattern::Voronoi ? 3 : 0;
             o.hasImpactPoint = pane;
             if (std::getenv("LAB_NOCLUSTER")) o.cellsPerCluster = 0;
-            kke::BakedFracture b = kke::bakeFracture(box, o);
+            khy::BakedFracture b = khy::bakeFracture(box, o);
             if (std::getenv("LAB_NOFLAGS")) b.flags.assign(b.flags.size(), 0);
             if (std::getenv("LAB_ORIG")) b.cut.mesh = box;
             if (std::getenv("LAB_NOSTRENGTH")) b.cut.tetStrength.clear();
             bakedTotal += b.pieces;
-            const Mat& mat = pane ? kGlass : (pattern == kke::FracturePattern::Splinters ? kWood : kStone);
+            const Mat& mat = pane ? kGlass : (pattern == khy::FracturePattern::Splinters ? kWood : kStone);
             Mat m2 = mat;
-            if (std::getenv("LAB_TOUGH")) { const double tough = kke::toDouble(std::getenv("LAB_TOUGH")); m2.fracture = static_cast<float>(static_cast<double>(m2.fracture) * tough); }
-            float vy = static_cast<float>(std::getenv("LAB_VY") ? kke::toDouble(std::getenv("LAB_VY")) : -20.0);
+            if (std::getenv("LAB_TOUGH")) { const double tough = khy::toDouble(std::getenv("LAB_TOUGH")); m2.fracture = static_cast<float>(static_cast<double>(m2.fracture) * tough); }
+            float vy = static_cast<float>(std::getenv("LAB_VY") ? khy::toDouble(std::getenv("LAB_VY")) : -20.0);
             const bool femfxFracture = std::getenv("LAB_FEMFX") != nullptr; // the old way, for comparison
             Object* obj = nullptr;
             LabBreakable lb;
@@ -430,7 +430,7 @@ int runFracture(const std::string& which, int seeds, int threads) {
                 obj = spawn(scene, b.cut.mesh, { 0.0f, 3.0f, 0.0f }, m2, b.flags, b.cut.tetStrength, { 0.0f, vy, 0.0f });
             } else {
                 lb.mesh = b.cut.mesh;
-                lb.graph = kke::BreakGraph(b.cut.mesh, b.cut.chunkOfTet, b.cut.tetStrength);
+                lb.graph = khy::BreakGraph(b.cut.mesh, b.cut.chunkOfTet, b.cut.tetStrength);
                 lb.graph.arm(m2.fracture);
                 lb.mat = m2;
                 lb.origin = { 0.0f, 3.0f, 0.0f };
@@ -443,7 +443,7 @@ int runFracture(const std::string& which, int seeds, int threads) {
             float worst = 0.0f;
             for (int step = 0; step < 240; ++step) {
                 double t0 = nowMs();
-                int sub = std::getenv("LAB_SUB") ? kke::toInt(std::getenv("LAB_SUB")) : 1;
+                int sub = std::getenv("LAB_SUB") ? khy::toInt(std::getenv("LAB_SUB")) : 1;
                 for (int k = 0; k < sub; ++k) FmUpdateScene(scene, 1.0f / (60.0f * static_cast<float>(sub)));
                 if (!femfxFracture) updateBreakable(scene, lb);
                 double dt = nowMs() - t0;
@@ -457,13 +457,13 @@ int runFracture(const std::string& which, int seeds, int threads) {
             piecesTotal += pieces;
             if (worst > 100.0f) {
                 ++exploded;
-                std::printf("  %s seed %d: EXPLODED (extent %.3g m), %u pieces of %zu baked\n", kke::fracturePatternName(pattern), s, static_cast<double>(worst), pieces, b.pieces);
+                std::printf("  %s seed %d: EXPLODED (extent %.3g m), %u pieces of %zu baked\n", khy::fracturePatternName(pattern), s, static_cast<double>(worst), pieces, b.pieces);
             }
             if (obj) destroy(scene, obj);
             for (Object* p : lb.parts) destroy(scene, p);
             FmDestroyScene(scene);
         }
-        std::printf("%-16s %d drops: %d exploded, avg %.1f pieces (of %.1f baked), step avg %.2f ms max %.2f ms\n", kke::fracturePatternName(pattern), seeds,
+        std::printf("%-16s %d drops: %d exploded, avg %.1f pieces (of %.1f baked), step avg %.2f ms max %.2f ms\n", khy::fracturePatternName(pattern), seeds,
                     exploded, double(piecesTotal) / seeds, double(bakedTotal) / seeds, stepTotal / (seeds * 240.0), stepMax);
         failures += exploded;
     }
@@ -478,11 +478,11 @@ int runRest(int seeds) {
             ThreadPool pool(1);
             const PoolScope poolScope(&pool);
             FmScene* scene = makeScene(1, 4, 256);
-            kke::TetMeshData box = gridBox({ 8, 4, 4 }, { 1.0f, 0.5f, 0.5f });
-            kke::FractureSeedOptions o;
+            khy::TetMeshData box = gridBox({ 8, 4, 4 }, { 1.0f, 0.5f, 0.5f });
+            khy::FractureSeedOptions o;
             o.chunkSize = 0.25f;
-            o.seed = kke::fractureSeed(1, static_cast<uint32_t>(s));
-            kke::BakedFracture b = kke::bakeFracture(box, o);
+            o.seed = khy::fractureSeed(1, static_cast<uint32_t>(s));
+            khy::BakedFracture b = khy::bakeFracture(box, o);
             Mat m = kStone;
             m.fracture = 1e12f;
             Object* obj = spawn(scene, snapped ? b.cut.mesh : box, { 0.0f, 0.26f, 0.0f }, m, b.flags, {}, { 0.0f, 0.0f, 0.0f });
@@ -504,8 +504,8 @@ int runRest(int seeds) {
 }
 
 
-kke::TetMeshData sphere(int cells, float radius) {
-    kke::TetMeshData m = gridBox({ cells, cells, cells }, glm::vec3(2.0f));
+khy::TetMeshData sphere(int cells, float radius) {
+    khy::TetMeshData m = gridBox({ cells, cells, cells }, glm::vec3(2.0f));
     for (glm::vec3& v : m.vertices) {
         glm::vec3 q = v * v;
         v = glm::vec3(v.x * std::sqrt(std::max(0.0f, 1.0f - q.y / 2 - q.z / 2 + q.y * q.z / 3)),
@@ -522,23 +522,23 @@ kke::TetMeshData sphere(int cells, float radius) {
 int runShoot(const std::string& which, float speed) {
     std::vector<float> bases = { 1e4f, 3e4f, 1e5f, 3e5f, 1e6f, 3e6f };
     if (const char* e = std::getenv("LAB_BASES")) { bases.clear(); for (const char* c = e; *c;) { bases.push_back(std::strtof(c, const_cast<char**>(&c))); if (*c == ',') ++c; } }
-    kke::FracturePattern pattern = parsePattern(which);
-    std::printf("%s crate, ball at %.0f m/s:\n", kke::fracturePatternName(pattern), static_cast<double>(speed));
+    khy::FracturePattern pattern = parsePattern(which);
+    std::printf("%s crate, ball at %.0f m/s:\n", khy::fracturePatternName(pattern), static_cast<double>(speed));
     for (float base : bases) {
         ThreadPool pool(1);
         const PoolScope poolScope(&pool);
         FmScene* scene = makeScene(1, 256, 1024);
-        const bool pane = pattern == kke::FracturePattern::Radial;
-        kke::TetMeshData box = pane ? gridBox({ 10, 1, 10 }, { 1.4f, 0.06f, 1.4f }) : gridBox({ 5, 5, 5 }, { 0.8f, 0.8f, 0.8f });
-        kke::FractureSeedOptions o;
+        const bool pane = pattern == khy::FracturePattern::Radial;
+        khy::TetMeshData box = pane ? gridBox({ 10, 1, 10 }, { 1.4f, 0.06f, 1.4f }) : gridBox({ 5, 5, 5 }, { 0.8f, 0.8f, 0.8f });
+        khy::FractureSeedOptions o;
         o.pattern = pattern;
         o.chunkSize = pane ? 0.45f : 0.3f;
         o.seed = 7;
         o.hasImpactPoint = true;
-        kke::BakedFracture b = kke::bakeFracture(box, o);
+        khy::BakedFracture b = khy::bakeFracture(box, o);
         LabBreakable lb;
         lb.mesh = b.cut.mesh;
-        lb.graph = kke::BreakGraph(b.cut.mesh, b.cut.chunkOfTet, b.cut.tetStrength);
+        lb.graph = khy::BreakGraph(b.cut.mesh, b.cut.chunkOfTet, b.cut.tetStrength);
         lb.graph.arm(1e20f); // unbreakable while it settles
         lb.mat = kStone;
         lb.origin = { 0.0f, pane ? 0.031f : 0.401f, 0.0f };
@@ -548,7 +548,7 @@ int runShoot(const std::string& which, float speed) {
         for (uint32_t t = 0; t < all.size(); ++t) all[t] = t;
         spawnPart(scene, lb, all, nullptr, glm::vec3(0.0f));
         std::vector<float> rest(all.size(), 0.0f);
-        const int settleSteps = std::getenv("LAB_SETTLE") ? kke::toInt(std::getenv("LAB_SETTLE")) : 90;
+        const int settleSteps = std::getenv("LAB_SETTLE") ? khy::toInt(std::getenv("LAB_SETTLE")) : 90;
         for (int step = 0; step < settleSteps; ++step) {
             FmUpdateScene(scene, 1.0f / 60.0f);
             Object* p = lb.parts[0];
@@ -586,10 +586,10 @@ int runVolcano(float seconds, int threads, float rate, int maxBodies, int lavaCo
     FmScene* scene = makeScene(threads, 1024, 8192);
     const Mat rock{ 2600.0f, 3.0e7f, 0.25f, 1.2e5f };
     std::deque<LabBreakable> boulders;
-    kke::ParticleFluid::Params fp;
+    khy::ParticleFluid::Params fp;
     fp.radius = 0.08f;
     fp.substeps = 1;
-    kke::ParticleFluid lava(fp, static_cast<size_t>(std::max(1, lavaCount)));
+    khy::ParticleFluid lava(fp, static_cast<size_t>(std::max(1, lavaCount)));
     uint32_t rng = 12345;
     auto rnd = [&] { rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5; return static_cast<float>(rng >> 8) * (1.0f / 16777216.0f); };
     float spawnAccum = 0.0f;
@@ -607,15 +607,15 @@ int runVolcano(float seconds, int threads, float rate, int maxBodies, int lavaCo
             boulders.emplace_back();
             LabBreakable& b = boulders.back();
             float r = 0.25f + 0.45f * rnd();
-            kke::TetMeshData m = sphere(3, r);
-            kke::FractureSeedOptions o;
-            o.pattern = kke::FracturePattern::Voronoi;
+            khy::TetMeshData m = sphere(3, r);
+            khy::FractureSeedOptions o;
+            o.pattern = khy::FracturePattern::Voronoi;
             o.chunkSize = r * 0.8f;
-            o.seed = kke::fractureSeed(1, static_cast<uint32_t>(thrown));
+            o.seed = khy::fractureSeed(1, static_cast<uint32_t>(thrown));
             o.maxPieces = 14;
-            kke::BakedFracture baked = kke::bakeFracture(m, o);
+            khy::BakedFracture baked = khy::bakeFracture(m, o);
             b.mesh = baked.cut.mesh;
-            b.graph = kke::BreakGraph(baked.cut.mesh, baked.cut.chunkOfTet, baked.cut.tetStrength);
+            b.graph = khy::BreakGraph(baked.cut.mesh, baked.cut.chunkOfTet, baked.cut.tetStrength);
             b.graph.arm(rock.fracture);
             b.mat = rock;
             b.origin = glm::vec3(-6.0f + 12.0f * rnd(), 18.0f + 4.0f * rnd(), -30.0f);
@@ -691,7 +691,7 @@ struct PhaseResult {
     uint32_t awakeTetsPeak = 0;
 };
 
-PhaseResult runPhase(kke::softlab::Lab& lab, FmScene* scene, const char* name, int steps) {
+PhaseResult runPhase(khy::softlab::Lab& lab, FmScene* scene, const char* name, int steps) {
     const float dt = 1.0f / 60.0f;
     std::vector<double> ms;
     PhaseResult r;
@@ -705,7 +705,7 @@ PhaseResult runPhase(kke::softlab::Lab& lab, FmScene* scene, const char* name, i
         const double t2 = nowMs();
         ms.push_back(t2 - t1 + (t1 - t0));
         labTotal += t1 - t0;
-        const kke::softlab::Lab::Stats st = lab.stats();
+        const khy::softlab::Lab::Stats st = lab.stats();
         awakeSum += st.awakeTets;
         r.awakeTetsPeak = std::max(r.awakeTetsPeak, st.awakeTets);
     }
@@ -726,7 +726,7 @@ FmScene* makeLabScene(int threads, int bodies) {
     return makeScene(threads, objects, objects + static_cast<uint>(bodies) * 600u);
 }
 
-void printStats(const kke::softlab::Lab::Stats& s) {
+void printStats(const khy::softlab::Lab::Stats& s) {
     if (s.spawnFailures) std::printf("  %u parts failed to spawn\n", s.spawnFailures);
     std::printf("  tets %u (flesh %u), awake %u, parts awake %u/%u, shield chips %u, sword bend now %.3f m max %.3f m\n", s.tets, s.fleshTets,
                 s.awakeTets, s.partsAwake, s.parts, s.shieldChips, static_cast<double>(s.swordBend), static_cast<double>(s.swordBendMax));
@@ -737,20 +737,20 @@ void printStats(const kke::softlab::Lab::Stats& s) {
 int runBodyCase(const std::string& which, int threads) {
     ThreadPool pool(std::max(1, threads));
     const PoolScope poolScope(&pool);
-    kke::softlab::Case c = kke::softlab::Case::All;
-    if (!kke::softlab::parseCase(which, c)) { std::printf("unknown case %s (shield, arm, arrow, all)\n", which.c_str()); return 2; }
+    khy::softlab::Case c = khy::softlab::Case::All;
+    if (!khy::softlab::parseCase(which, c)) { std::printf("unknown case %s (shield, arm, arrow, all)\n", which.c_str()); return 2; }
     FmScene* scene = makeLabScene(threads, 1);
     {
-        kke::softlab::BareHost host(kke::soft(scene));
-        kke::softlab::LabOptions o;
-        if (const char* e = std::getenv("LAB_BENT")) o.swordStaysBent = kke::toInt(e) != 0;
-        if (const char* e = std::getenv("LAB_WOOD")) o.wood.fractureStressThreshold = static_cast<float>(kke::toDouble(e));
-        if (const char* e = std::getenv("LAB_STEEL")) o.steel.stiffness = static_cast<float>(kke::toDouble(e));
-        if (const char* e = std::getenv("LAB_FLESH")) o.flesh.stiffness = static_cast<float>(kke::toDouble(e));
-        if (const char* e = std::getenv("LAB_CELL")) o.cage.cellSize = static_cast<float>(kke::toDouble(e));
-        if (const char* e = std::getenv("LAB_PRESS")) o.swordPress = static_cast<float>(kke::toDouble(e));
+        khy::softlab::BareHost host(khy::soft(scene));
+        khy::softlab::LabOptions o;
+        if (const char* e = std::getenv("LAB_BENT")) o.swordStaysBent = khy::toInt(e) != 0;
+        if (const char* e = std::getenv("LAB_WOOD")) o.wood.fractureStressThreshold = static_cast<float>(khy::toDouble(e));
+        if (const char* e = std::getenv("LAB_STEEL")) o.steel.stiffness = static_cast<float>(khy::toDouble(e));
+        if (const char* e = std::getenv("LAB_FLESH")) o.flesh.stiffness = static_cast<float>(khy::toDouble(e));
+        if (const char* e = std::getenv("LAB_CELL")) o.cage.cellSize = static_cast<float>(khy::toDouble(e));
+        if (const char* e = std::getenv("LAB_PRESS")) o.swordPress = static_cast<float>(khy::toDouble(e));
         if (std::getenv("LAB_NOSLEEP")) o.sleep.seconds = 1e9f;
-        kke::softlab::Lab lab(host, o);
+        khy::softlab::Lab lab(host, o);
         lab.build();
         PhaseResult settle = runPhase(lab, scene, "settle", 90);
         std::printf("settle: %.2f ms avg\n", settle.avg);
@@ -781,16 +781,16 @@ int runBodySpawn(int threads, int partsPerFrame, const std::string& counts) {
     for (size_t i = 0; i < counts.size();) {
         size_t j = counts.find(',', i);
         if (j == std::string::npos) j = counts.size();
-        const int n = kke::toInt(counts.substr(i, j - i).c_str());
+        const int n = khy::toInt(counts.substr(i, j - i).c_str());
         i = j + 1;
         if (n <= 0) continue;
         for (int spread = 0; spread < 2; ++spread) {
             FmScene* scene = makeLabScene(threads, n);
             {
-                kke::softlab::BareHost host(kke::soft(scene));
-                kke::softlab::LabOptions o;
+                khy::softlab::BareHost host(khy::soft(scene));
+                khy::softlab::LabOptions o;
                 o.bodies = n;
-                kke::softlab::Lab lab(host, o);
+                khy::softlab::Lab lab(host, o);
                 double worst = 0.0;
                 int frames = 0, after = 0;
                 lab.beginBuild();
@@ -822,7 +822,7 @@ int runBodies(int threads, const std::string& counts, const std::string& csvPath
     for (size_t i = 0; i < counts.size();) {
         size_t j = counts.find(',', i);
         if (j == std::string::npos) j = counts.size();
-        const int n = kke::toInt(counts.substr(i, j - i).c_str());
+        const int n = khy::toInt(counts.substr(i, j - i).c_str());
         if (n > 0) ns.push_back(n);
         i = j + 1;
     }
@@ -832,20 +832,20 @@ int runBodies(int threads, const std::string& counts, const std::string& csvPath
     for (int n : ns) {
         FmScene* scene = makeLabScene(threads, n);
         {
-            kke::softlab::BareHost host(kke::soft(scene));
-            kke::softlab::LabOptions o;
+            khy::softlab::BareHost host(khy::soft(scene));
+            khy::softlab::LabOptions o;
             o.bodies = n;
-            kke::softlab::Lab lab(host, o);
+            khy::softlab::Lab lab(host, o);
             lab.build();
             std::vector<PhaseResult> results;
             results.push_back(runPhase(lab, scene, "settle", 90));
             results.push_back(runPhase(lab, scene, "idle", 60));
-            lab.start(kke::softlab::Case::All);
+            lab.start(khy::softlab::Case::All);
             results.push_back(runPhase(lab, scene, "hit", 180));
-            const kke::softlab::Lab::Stats hitStats = lab.stats();
+            const khy::softlab::Lab::Stats hitStats = lab.stats();
             lab.options().allAwake = true;
             results.push_back(runPhase(lab, scene, "awake", 120));
-            const kke::softlab::Lab::Stats s = lab.stats();
+            const khy::softlab::Lab::Stats s = lab.stats();
             for (const PhaseResult& r : results) {
                 std::printf("%-6d %-7s %8.2f %8.2f %8.2f %8.3f %7u %11.0f %11u\n", n, r.phase.c_str(), r.avg, r.p95, r.max, r.labMs, s.tets,
                             r.awakeTetsAvg, r.awakeTetsPeak);
@@ -868,19 +868,19 @@ int main(int argc, char** argv) {
     std::string mode = argc > 1 ? argv[1] : "fracture";
     if (mode == "fracture") {
         std::string pattern = argc > 2 ? argv[2] : "all";
-        int seeds = argc > 3 ? kke::toInt(argv[3]) : 20;
-        int threads = argc > 4 ? kke::toInt(argv[4]) : 1;
+        int seeds = argc > 3 ? khy::toInt(argv[3]) : 20;
+        int threads = argc > 4 ? khy::toInt(argv[4]) : 1;
         return runFracture(pattern, seeds, threads);
     }
     if (mode == "volcano")
-        return runVolcano(static_cast<float>(argc > 2 ? kke::toDouble(argv[2]) : 30.0), argc > 3 ? kke::toInt(argv[3]) : 1, static_cast<float>(argc > 4 ? kke::toDouble(argv[4]) : 2.0),
-                          argc > 5 ? kke::toInt(argv[5]) : 150, argc > 6 ? kke::toInt(argv[6]) : 0);
-    if (mode == "shoot") return runShoot(argc > 2 ? argv[2] : "voronoi", static_cast<float>(argc > 3 ? kke::toDouble(argv[3]) : 18.0));
+        return runVolcano(static_cast<float>(argc > 2 ? khy::toDouble(argv[2]) : 30.0), argc > 3 ? khy::toInt(argv[3]) : 1, static_cast<float>(argc > 4 ? khy::toDouble(argv[4]) : 2.0),
+                          argc > 5 ? khy::toInt(argv[5]) : 150, argc > 6 ? khy::toInt(argv[6]) : 0);
+    if (mode == "shoot") return runShoot(argc > 2 ? argv[2] : "voronoi", static_cast<float>(argc > 3 ? khy::toDouble(argv[3]) : 18.0));
     if (mode == "freefall") {
         ThreadPool pool(1);
         const PoolScope poolScope(&pool);
         FmScene* scene = makeScene(1, 4, 256);
-        kke::TetMeshData box = gridBox({ 8, 4, 4 }, { 1.0f, 0.5f, 0.5f });
+        khy::TetMeshData box = gridBox({ 8, 4, 4 }, { 1.0f, 0.5f, 0.5f });
         Mat m = kStone;
         m.fracture = 1e20f;
         Object* o = spawn(scene, box, { 0.0f, 8.0f, 0.0f }, m, {}, {}, { 0.0f, -20.0f, 0.0f });
@@ -892,10 +892,10 @@ int main(int argc, char** argv) {
         }
         return 0;
     }
-    if (mode == "rest") return runRest(argc > 2 ? kke::toInt(argv[2]) : 3);
-    if (mode == "bodyspawn") return runBodySpawn(argc > 2 ? kke::toInt(argv[2]) : 1, argc > 3 ? kke::toInt(argv[3]) : 6, argc > 4 ? argv[4] : "1,2,4,8");
-    if (mode == "bodies") return runBodies(argc > 2 ? kke::toInt(argv[2]) : 1, argc > 3 ? argv[3] : "1,2,4,8", argc > 4 ? argv[4] : "perf.csv");
-    if (mode == "bodycase") return runBodyCase(argc > 2 ? argv[2] : "all", argc > 3 ? kke::toInt(argv[3]) : 1);
-    std::printf("usage: kke_physics_lab fracture [voronoi|splinters|shards|radial|all] [seeds] [threads]\n");
+    if (mode == "rest") return runRest(argc > 2 ? khy::toInt(argv[2]) : 3);
+    if (mode == "bodyspawn") return runBodySpawn(argc > 2 ? khy::toInt(argv[2]) : 1, argc > 3 ? khy::toInt(argv[3]) : 6, argc > 4 ? argv[4] : "1,2,4,8");
+    if (mode == "bodies") return runBodies(argc > 2 ? khy::toInt(argv[2]) : 1, argc > 3 ? argv[3] : "1,2,4,8", argc > 4 ? argv[4] : "perf.csv");
+    if (mode == "bodycase") return runBodyCase(argc > 2 ? argv[2] : "all", argc > 3 ? khy::toInt(argv[3]) : 1);
+    std::printf("usage: khy_physics_lab fracture [voronoi|splinters|shards|radial|all] [seeds] [threads]\n");
     return 2;
 }

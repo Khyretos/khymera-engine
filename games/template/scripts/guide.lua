@@ -13,7 +13,7 @@ local intro = [[
       <span class="code">scripts/game.lua</span>. Change it and save: the game updates while you play.</div>
     <div class="row">Make your own copy: <span class="code">tools/new_game my_game</span></div>]]
 local more = "  ·  Step by step: docs/tutorials"
-if kke.exported() then intro, more = "", "" end
+if khy.exported() then intro, more = "", "" end
 
 local card = ui.open(([[
 <rml>
@@ -41,7 +41,7 @@ local card = ui.open(([[
 </body>
 </rml>
 ]]):format(intro, more))
-ui.text(card, "title", kke.gameName()) -- your game's name, from game.json
+ui.text(card, "title", khy.gameName()) -- your game's name, from game.json
 
 -- The card steps aside while the game's menu (title, pause, settings) is open,
 -- so it never covers the menu. The "Menu" hook also comes while the game is

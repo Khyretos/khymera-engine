@@ -1,10 +1,10 @@
-#include "kke/TuneScript.h"
-#include "kke/LuaAux.h"
+#include "khy/TuneScript.h"
+#include "khy/LuaAux.h"
 
-#include "kke/DataFile.h"
+#include "khy/DataFile.h"
 
-#if KKE_ENABLE_LUA
-#include "kke/ScriptVM.h"
+#if KHY_ENABLE_LUA
+#include "khy/ScriptVM.h"
 
 #include <lua.h>
 #endif
@@ -15,7 +15,7 @@
 #include <cmath>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -158,7 +158,7 @@ std::vector<ApiFunction> tuneApiFunctions() {
     };
 }
 
-#if KKE_ENABLE_LUA
+#if KHY_ENABLE_LUA
 
 namespace {
 
@@ -224,4 +224,4 @@ void bindTune(ScriptVM& vm, ScriptTune& tune) {
 
 #endif
 
-} // namespace kke
+} // namespace khy

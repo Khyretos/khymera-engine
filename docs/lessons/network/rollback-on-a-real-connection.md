@@ -38,7 +38,7 @@ tests/test_matchmaking.cpp, games/rollback_fight.
 - Keep every confirmed frame's inputs: that list is a replay of the online match.
 
 ### Checks that caught real bugs here
-- Two processes plus a spectator, bots on both seats, KKE_RBF_QUIT=900: all three
+- Two processes plus a spectator, bots on both seats, KHY_RBF_QUIT=900: all three
   printed the same checksum (45a49bc03cbe0398) with 40 ms lag and 5% loss, after
   about 100 rollbacks per player.
 - "Is frame N final?" is not "frame() >= N": it needs confirmedFrame() past N and

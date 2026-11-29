@@ -1,6 +1,6 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-// Particle effects the CPU moves (kke::ParticleEffects): one quad each, six
+// Particle effects the CPU moves (khy::ParticleEffects): one quad each, six
 // vertices of one instance (the corner comes from gl_VertexIndex), facing
 // the camera; the shapes are in effect_quad.glsl.
 layout(location = 0) in vec3 inCenter;

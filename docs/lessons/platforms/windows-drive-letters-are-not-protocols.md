@@ -24,7 +24,7 @@ A patch of the fetched RmlUi source (idempotent, like the other patches in build
 
 ## How to check it
 
-`kke_tests --gtest_filter='RmlUrl.*'`; on Windows, the log has no "Malformed protocol" lines.
+`khy_tests --gtest_filter='RmlUrl.*'`; on Windows, the log has no "Malformed protocol" lines.
 
 ## Lesson
 

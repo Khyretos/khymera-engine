@@ -5,8 +5,8 @@ Made by `tools/project/gather_assets.py`.
 ## Copied here (50)
 
 - `synty/POLYGON_Street_Racer/Textures/Vehicles/PolygonStreetRacer_Texture_Carbon.png` (853.5 KB)
-- `unity-store/FREE Low Poly Human - RPG Character/kke-baked/Body.png` (0.1 KB)
-- `unity-store/RayFire for Unity - Obsolete/kke-baked/glass.png` (0.1 KB)
+- `unity-store/FREE Low Poly Human - RPG Character/khy-baked/Body.png` (0.1 KB)
+- `unity-store/RayFire for Unity - Obsolete/khy-baked/glass.png` (0.1 KB)
 - `unity-store/Seamless - Procedural Texture Designer/Assets/Seamless/Demo/RubberTree/Normal.png` (673.6 KB)
 - `synty/POLYGON_Street_Racer/Textures/Vehicles/PolygonStreetRacer_Veh_Tex_01_Race_Purple.png` (1119.9 KB)
 - `synty/POLYGON_Construction/FBX/SM_Bld_Crane_01.fbx` (100.8 KB)
@@ -42,9 +42,9 @@ Made by `tools/project/gather_assets.py`.
 - `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Meshes/Wheel.FBX` (38.7 KB)
 - `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Meshes/Axis.FBX` (28.4 KB)
 - `branding/banner.png` (1738.9 KB)
-- `unity-store/FREE Low Poly Human - RPG Character/kke-baked/Body.png` (0.1 KB)
-- `unity-store/RayFire for Unity - Obsolete/kke-baked/concrete.png` (0.1 KB)
-- `unity-store/RayFire for Unity - Obsolete/kke-baked/glass.png` (0.1 KB)
+- `unity-store/FREE Low Poly Human - RPG Character/khy-baked/Body.png` (0.1 KB)
+- `unity-store/RayFire for Unity - Obsolete/khy-baked/concrete.png` (0.1 KB)
+- `unity-store/RayFire for Unity - Obsolete/khy-baked/glass.png` (0.1 KB)
 - `synty/POLYGON_Nature/Textures/Ground_Textures/Grass.png` (310.2 KB)
 - `synty/POLYGON_Nature/Textures/Ground_Textures/Mud.png` (475.2 KB)
 - `unity-store/Seamless - Procedural Texture Designer/Assets/Seamless/Demo/RubberTree/Normal.png` (673.6 KB)
@@ -57,5 +57,5 @@ Made by `tools/project/gather_assets.py`.
 
 ## Named but not found (0)
 
-Made at run time, downloaded by `kke_assets`, or in a pack this machine doesn't have.
+Made at run time, downloaded by `khy_assets`, or in a pack this machine doesn't have.
 

@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Prefabs (kke/Prefab.h, docs/EDITOR.md "Prefabs"): one file per prefab in the game's prefabs/
+--- Prefabs (khy/Prefab.h, docs/EDITOR.md "Prefabs"): one file per prefab in the game's prefabs/
 --- folder (<name>.prefab.json). A copy is the model plus its parts: lights, effects and sounds start
 --- with it and move with it; sockets and origins are named places for scripts (a hand on a grip,
 --- where the fire starts). Edit the parts in the editor; every copy follows the file. A script's

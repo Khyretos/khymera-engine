@@ -1,10 +1,10 @@
-// Credit: see kke/TextureMips.h.
-#include "kke/TextureMips.h"
+// Credit: see khy/TextureMips.h.
+#include "khy/TextureMips.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -131,4 +131,4 @@ uint32_t buildMipChainRgba8(const uint8_t* rgba, uint32_t width, uint32_t height
     return mipLevels;
 }
 
-} // namespace kke
+} // namespace khy

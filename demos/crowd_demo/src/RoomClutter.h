@@ -1,7 +1,7 @@
 #pragma once
 
 // Task 156d: the small things that make a room lived in (and a garden used), placed by Wave Function
-// Collapse (kke/Wfc.h, task 162) on a grid over the free floor. Kees 2026-11-15: "a functional city
+// Collapse (khy/Wfc.h, task 162) on a grid over the free floor. Kees 2026-11-15: "a functional city
 // with proper interior and decoration ... feel natural".
 //
 // The grid's cells are the floor not taken by furniture, the room in front of it, the doorways' ways
@@ -21,7 +21,7 @@
 #include <string>
 #include <vector>
 
-namespace kke_crowd {
+namespace khy_crowd {
 
 struct ScatterGrid {
     int width = 0, height = 0;
@@ -56,4 +56,4 @@ ScatterGrid roomScatterGrid(const StoreyPlan& plan, int room, const std::vector<
 std::vector<PlanFurniture> clutterRoom(const StoreyPlan& plan, int room, const std::vector<PlanFurniture>& placed, const InteriorRules& rules, uint64_t seed,
                                        std::string* failure = nullptr);
 
-} // namespace kke_crowd
+} // namespace khy_crowd

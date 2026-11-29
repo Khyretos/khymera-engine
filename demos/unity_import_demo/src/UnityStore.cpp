@@ -1,5 +1,5 @@
 #include "UnityStore.h"
-#include <kke/AnimRig.h>
+#include <khy/AnimRig.h>
 
 #include <algorithm>
 #include <array>
@@ -19,7 +19,7 @@
 namespace fs = std::filesystem;
 using nlohmann::json;
 
-namespace kke_unity {
+namespace khy_unity {
 
 namespace {
 
@@ -127,7 +127,7 @@ std::vector<StorePack> scanStore(const fs::path& root) {
         }
         std::sort(pack.textureDirs.begin(), pack.textureDirs.end());
         pack.textureDirs.erase(std::unique(pack.textureDirs.begin(), pack.textureDirs.end()), pack.textureDirs.end());
-        const json mats = readJson(e.path() / "kke-materials.json");
+        const json mats = readJson(e.path() / "khy-materials.json");
         if (mats.is_object()) {
             if (mats.contains("byName") && mats["byName"].is_object())
                 for (const auto& [k, v] : mats["byName"].items())
@@ -156,8 +156,8 @@ std::vector<StorePack> scanStore(const fs::path& root) {
                         for (const auto& [k, v] : parts.items())
                             if (v.is_string()) pack.textureByPart[model][k] = v.get<std::string>();
         }
-        if (fs::is_regular_file(e.path() / "kke-effects.json", ec)) pack.effects = e.path() / "kke-effects.json";
-        if (fs::is_regular_file(e.path() / "kke-effects-report.json", ec)) pack.report = e.path() / "kke-effects-report.json";
+        if (fs::is_regular_file(e.path() / "khy-effects.json", ec)) pack.effects = e.path() / "khy-effects.json";
+        if (fs::is_regular_file(e.path() / "khy-effects-report.json", ec)) pack.report = e.path() / "khy-effects-report.json";
         if (!pack.models.empty() || !pack.effects.empty()) packs.push_back(std::move(pack));
     }
     std::sort(packs.begin(), packs.end(), [](const StorePack& a, const StorePack& b) { return lower(a.name) < lower(b.name); });
@@ -297,9 +297,9 @@ std::string alphaModeFor(const StorePack& pack, const std::string& texture) {
     return {};
 }
 
-size_t markOpaqueMaterials(const StorePack& pack, kke::ModelData& model) {
+size_t markOpaqueMaterials(const StorePack& pack, khy::ModelData& model) {
     size_t marked = 0;
-    for (kke::ModelMaterial& mat : model.materials) {
+    for (khy::ModelMaterial& mat : model.materials) {
         // A cut-out card the importer made (leaves) stays cut out.
         if (mat.alphaTest || mat.opaque || alphaModeFor(pack, mat.albedoTexture) != "opaque") continue;
         mat.opaque = true;
@@ -348,7 +348,7 @@ std::vector<AnimalSpec> findAnimals(const std::vector<StorePack>& packs) {
                 std::vector<fs::path> animated;
                 for (const fs::path& f : files)
                     if (contains(lower(f.stem().string()), "animation")) animated.push_back(f);
-                if (animated.empty() && files.size() == 1 && fs::is_regular_file(files[0].string() + ".kke-clips.json", ec)) animated = files;
+                if (animated.empty() && files.size() == 1 && fs::is_regular_file(files[0].string() + ".khy-clips.json", ec)) animated = files;
                 if (animated.empty()) continue;
                 // The main file is the shortest name ("SKM_Wolf_Animations" before "..._Howl").
                 std::stable_sort(animated.begin(), animated.end(),
@@ -454,7 +454,7 @@ ClipRoles pickClipRoles(const std::vector<std::string>& clipNames) {
     return roles;
 }
 
-bool clipsFitMesh(const kke::ModelData& mesh, const kke::ModelData& clips, std::string* why, std::string* note) {
+bool clipsFitMesh(const khy::ModelData& mesh, const khy::ModelData& clips, std::string* why, std::string* note) {
     auto fail = [&](const std::string& reason) {
         if (why) *why = reason;
         if (note) note->clear();
@@ -470,16 +470,16 @@ bool clipsFitMesh(const kke::ModelData& mesh, const kke::ModelData& clips, std::
     // round-2 run showed 7 to 24 degree differences (the elephant's ear,
     // a horse's hip) on prefabs that look right, because the bones the
     // clips don't key keep the prefab's own pose (appendClipsLikeUnity).
-    auto carriers = [](const kke::ModelData& m) {
+    auto carriers = [](const khy::ModelData& m) {
         std::vector<bool> c(m.bones.size(), false);
-        for (const kke::ModelMesh& part : m.meshes)
-            for (const kke::ModelVertex& v : part.vertices)
+        for (const khy::ModelMesh& part : m.meshes)
+            for (const khy::ModelVertex& v : part.vertices)
                 for (int k = 0; k < 4; ++k)
                     if (v.weights[k] > 0.0f && v.joints[k] < c.size()) c[v.joints[k]] = true;
         return c;
     };
     const std::vector<bool> carries = carriers(mesh), clipCarries = carriers(clips);
-    auto restWorld = [](const kke::ModelData& m) {
+    auto restWorld = [](const khy::ModelData& m) {
         std::vector<glm::mat4> w(m.bones.size());
         for (size_t b = 0; b < m.bones.size(); ++b) {
             const int p = m.bones[b].parent;
@@ -568,7 +568,7 @@ Trs toTrs(const glm::mat4& m) {
 glm::mat4 fromTrs(const Trs& v) { return glm::scale(glm::translate(glm::mat4(1.0f), v.t) * glm::mat4_cast(v.r), v.s); }
 } // namespace
 
-size_t appendClipsLikeUnity(kke::ModelData& rig, const kke::ModelData& clips, bool turnsOnly) {
+size_t appendClipsLikeUnity(khy::ModelData& rig, const khy::ModelData& clips, bool turnsOnly) {
     std::map<std::string, size_t> clipBone;
     for (size_t b = 0; b < clips.bones.size(); ++b) clipBone.emplace(clips.bones[b].name, b);
     const size_t n = rig.bones.size();
@@ -598,7 +598,7 @@ size_t appendClipsLikeUnity(kke::ModelData& rig, const kke::ModelData& clips, bo
         }
     }
     const float eps = 1e-4f * std::max(1.0f, glm::length(rig.boundsMax - rig.boundsMin));
-    for (const kke::ModelAnimation& a : clips.animations) {
+    for (const khy::ModelAnimation& a : clips.animations) {
         // Which channels this clip keys, bone by bone: a channel that never
         // leaves the clip file's own still value is one Unity has no curve
         // for, and Unity leaves the prefab's value there.
@@ -617,7 +617,7 @@ size_t appendClipsLikeUnity(kke::ModelData& rig, const kke::ModelData& clips, bo
                 keyed[b][2] = keyed[b][2] || glm::length(v.s - still.s) > 1e-4f;
             }
         }
-        kke::ModelAnimation out;
+        khy::ModelAnimation out;
         out.name = a.name;
         out.duration = a.duration;
         out.sampleRate = a.sampleRate;
@@ -662,7 +662,7 @@ size_t appendClipsLikeUnity(kke::ModelData& rig, const kke::ModelData& clips, bo
     return clips.animations.size();
 }
 
-std::vector<glm::vec3> playedVertices(const kke::ModelData& m, size_t clip, size_t frame) {
+std::vector<glm::vec3> playedVertices(const khy::ModelData& m, size_t clip, size_t frame) {
     std::vector<glm::vec3> out;
     if (clip >= m.animations.size() || frame >= m.animations[clip].frames.size()) return out;
     const std::vector<glm::mat4>& locals = m.animations[clip].frames[frame];
@@ -676,8 +676,8 @@ std::vector<glm::vec3> playedVertices(const kke::ModelData& m, size_t clip, size
             skin[b] = world[b] * m.bones[b].inverseBind;
         }
     }
-    for (const kke::ModelMesh& mesh : m.meshes)
-        for (const kke::ModelVertex& v : mesh.vertices) {
+    for (const khy::ModelMesh& mesh : m.meshes)
+        for (const khy::ModelVertex& v : mesh.vertices) {
             if (!mesh.skinned) {
                 out.push_back(v.position);
                 continue;
@@ -690,13 +690,13 @@ std::vector<glm::vec3> playedVertices(const kke::ModelData& m, size_t clip, size
     return out;
 }
 
-float playedStretch(const kke::ModelData& m, size_t clip, size_t frame, std::string* where) {
+float playedStretch(const khy::ModelData& m, size_t clip, size_t frame, std::string* where) {
     const std::vector<glm::vec3> played = playedVertices(m, clip, frame);
     if (played.empty()) return 1.0f;
     const float size = glm::length(m.boundsMax - m.boundsMin);
     float worst = 1.0f;
     size_t at = 0;
-    for (const kke::ModelMesh& mesh : m.meshes) {
+    for (const khy::ModelMesh& mesh : m.meshes) {
         for (size_t i = 0; i + 2 < mesh.indices.size(); i += 3)
             for (size_t e = 0; e < 3; ++e) {
                 const uint32_t a = mesh.indices[i + e], b = mesh.indices[i + (e + 1) % 3];
@@ -720,7 +720,7 @@ float playedStretch(const kke::ModelData& m, size_t clip, size_t frame, std::str
     return worst;
 }
 
-std::vector<std::pair<size_t, size_t>> sampleFrames(const kke::ModelData& m, size_t perClip) {
+std::vector<std::pair<size_t, size_t>> sampleFrames(const khy::ModelData& m, size_t perClip) {
     std::vector<std::pair<size_t, size_t>> out;
     for (size_t c = 0; c < m.animations.size(); ++c) {
         const size_t frames = m.animations[c].frames.size();
@@ -734,11 +734,11 @@ std::vector<std::pair<size_t, size_t>> sampleFrames(const kke::ModelData& m, siz
 namespace {
 // Each bone's middle in a model's mesh at bind: the mean of the vertices
 // it carries most (geometry space). NaN-free: bones with none are absent.
-std::map<std::string, glm::vec3> boneMiddles(const kke::ModelData& m) {
+std::map<std::string, glm::vec3> boneMiddles(const khy::ModelData& m) {
     std::map<std::string, std::pair<glm::vec3, int>> sum;
-    for (const kke::ModelMesh& mesh : m.meshes) {
+    for (const khy::ModelMesh& mesh : m.meshes) {
         if (!mesh.skinned) continue;
-        for (const kke::ModelVertex& v : mesh.vertices) {
+        for (const khy::ModelVertex& v : mesh.vertices) {
             int best = 0;
             for (int k = 1; k < 4; ++k)
                 if (v.weights[k] > v.weights[best]) best = k;
@@ -754,7 +754,7 @@ std::map<std::string, glm::vec3> boneMiddles(const kke::ModelData& m) {
 }
 } // namespace
 
-float bindGeometryApart(const kke::ModelData& a, const kke::ModelData& b, size_t* shared) {
+float bindGeometryApart(const khy::ModelData& a, const khy::ModelData& b, size_t* shared) {
     const std::map<std::string, glm::vec3> ma = boneMiddles(a), mb = boneMiddles(b);
     std::vector<float> apart;
     for (const auto& [name, p] : ma)
@@ -766,15 +766,15 @@ float bindGeometryApart(const kke::ModelData& a, const kke::ModelData& b, size_t
     return apart[apart.size() / 2] / size;
 }
 
-float playedApart(const kke::ModelData& a, const kke::ModelData& b, size_t clip, size_t frame) {
+float playedApart(const khy::ModelData& a, const khy::ModelData& b, size_t clip, size_t frame) {
     // Like boneMiddles, played: per bone the mean played place of what it carries.
-    auto middles = [&](const kke::ModelData& m) {
+    auto middles = [&](const khy::ModelData& m) {
         const std::vector<glm::vec3> played = playedVertices(m, clip, frame);
         std::map<std::string, std::pair<glm::vec3, int>> sum;
         size_t at = 0;
-        for (const kke::ModelMesh& mesh : m.meshes) {
+        for (const khy::ModelMesh& mesh : m.meshes) {
             for (size_t i = 0; i < mesh.vertices.size() && at + i < played.size(); ++i) {
-                const kke::ModelVertex& v = mesh.vertices[i];
+                const khy::ModelVertex& v = mesh.vertices[i];
                 if (!mesh.skinned) continue;
                 int best = 0;
                 for (int k = 1; k < 4; ++k)
@@ -799,12 +799,12 @@ float playedApart(const kke::ModelData& a, const kke::ModelData& b, size_t clip,
     return apart[apart.size() / 2] / std::max(1e-4f, glm::length(a.boundsMax - a.boundsMin));
 }
 
-void adoptClipBinds(kke::ModelData& rig, const kke::ModelData& clips) {
+void adoptClipBinds(khy::ModelData& rig, const khy::ModelData& clips) {
     std::map<std::string, size_t> clipBone;
     for (size_t b = 0; b < clips.bones.size(); ++b) clipBone.emplace(clips.bones[b].name, b);
     std::vector<bool> clipCarries(clips.bones.size(), false);
-    for (const kke::ModelMesh& m : clips.meshes)
-        for (const kke::ModelVertex& v : m.vertices)
+    for (const khy::ModelMesh& m : clips.meshes)
+        for (const khy::ModelVertex& v : m.vertices)
             for (int k = 0; k < 4; ++k)
                 if (v.weights[k] > 0.0f && v.joints[k] < clipCarries.size()) clipCarries[v.joints[k]] = true;
     // Per bone, the change from the prefab's bind to the clip file's
@@ -840,16 +840,16 @@ const char* clipWayName(ClipWay way) {
     return "?";
 }
 
-void prepareClipWay(ClipWay way, kke::ModelData& rig, const kke::ModelData& clips) {
+void prepareClipWay(ClipWay way, khy::ModelData& rig, const khy::ModelData& clips) {
     if (way == ClipWay::ClipBinds) adoptClipBinds(rig, clips);
 }
 
-size_t appendClipsTheWay(ClipWay way, kke::ModelData& rig, const kke::ModelData& clips) {
+size_t appendClipsTheWay(ClipWay way, khy::ModelData& rig, const khy::ModelData& clips) {
     switch (way) {
     case ClipWay::LikeUnity: return appendClipsLikeUnity(rig, clips);
     case ClipWay::Turns: return appendClipsLikeUnity(rig, clips, true);
     case ClipWay::ClipBinds:
-    case ClipWay::ByBoneName: return kke::appendClipsByBoneName(rig, clips);
+    case ClipWay::ByBoneName: return khy::appendClipsByBoneName(rig, clips);
     }
     return 0;
 }
@@ -880,7 +880,7 @@ std::string ClipBinding::summary() const {
     return out;
 }
 
-ClipBinding chooseClipBinding(const kke::ModelData& rig, const kke::ModelData& clips) {
+ClipBinding chooseClipBinding(const khy::ModelData& rig, const khy::ModelData& clips) {
     ClipBinding out;
     const auto frames = sampleFrames(clips, 8);
     // What the pack itself does: the clip file's own mesh with its clips
@@ -895,7 +895,7 @@ ClipBinding chooseClipBinding(const kke::ModelData& rig, const kke::ModelData& c
     };
     std::vector<Tried> tried;
     auto attempt = [&](ClipWay way) {
-        kke::ModelData m;
+        khy::ModelData m;
         m.bones = rig.bones;
         m.meshes = rig.meshes;
         m.boundsMin = rig.boundsMin;
@@ -1001,9 +1001,9 @@ std::vector<std::string> translationLines(const json& reportEntry) {
     return lines;
 }
 
-} // namespace kke_unity
+} // namespace khy_unity
 
-namespace kke_unity {
+namespace khy_unity {
 
 std::string partTextureFor(const StorePack& pack, const std::string& modelRelative, const std::string& part) {
     const auto m = pack.textureByPart.find(modelRelative);
@@ -1029,22 +1029,22 @@ float unityImportScale(const fs::path& model) {
     return 1.0f;
 }
 
-void scaleModel(kke::ModelData& model, float factor) {
+void scaleModel(khy::ModelData& model, float factor) {
     if (factor <= 0.0f || std::abs(factor - 1.0f) < 1e-6f) return;
     const glm::mat4 up = glm::scale(glm::mat4(1.0f), glm::vec3(factor)), down = glm::scale(glm::mat4(1.0f), glm::vec3(1.0f / factor));
     // A bone's place grows, its turn stays: S * M * S^-1 scales only the
     // translation of a rigid transform.
     auto grow = [&](glm::mat4& m) { m = up * m * down; };
-    for (kke::ModelMesh& mesh : model.meshes) {
-        for (kke::ModelVertex& v : mesh.vertices) v.position *= factor;
-        for (kke::ModelMorphTarget& t : mesh.morphs)
+    for (khy::ModelMesh& mesh : model.meshes) {
+        for (khy::ModelVertex& v : mesh.vertices) v.position *= factor;
+        for (khy::ModelMorphTarget& t : mesh.morphs)
             for (glm::vec3& d : t.positions) d *= factor;
     }
-    for (kke::ModelBone& b : model.bones) {
+    for (khy::ModelBone& b : model.bones) {
         grow(b.localRest);
         grow(b.inverseBind);
     }
-    for (kke::ModelAnimation& a : model.animations)
+    for (khy::ModelAnimation& a : model.animations)
         for (auto& frame : a.frames)
             for (glm::mat4& m : frame) grow(m);
     model.boundsMin *= factor;
@@ -1103,23 +1103,23 @@ bool magic(const std::string& name) { return lower(name).find("magic") != std::s
 
 } // namespace
 
-std::vector<PartGroup> alternativeParts(const kke::ModelData& model) {
+std::vector<PartGroup> alternativeParts(const khy::ModelData& model) {
     // One entry per part name (a part of several materials is several meshes).
     std::vector<std::string> names;
     std::map<std::string, Box> box;
     std::map<std::string, bool> skinned;
     std::vector<glm::mat4> rest(model.bones.size());
     for (size_t b = 0; b < model.bones.size(); ++b) rest[b] = model.bones[b].localRest;
-    const std::vector<glm::mat4> skin = model.bones.empty() ? std::vector<glm::mat4>{} : kke::computeSkinMatrices(model, rest);
-    for (const kke::ModelMesh& mesh : model.meshes) {
+    const std::vector<glm::mat4> skin = model.bones.empty() ? std::vector<glm::mat4>{} : khy::computeSkinMatrices(model, rest);
+    for (const khy::ModelMesh& mesh : model.meshes) {
         if (!box.count(mesh.name)) names.push_back(mesh.name);
         Box& bx = box[mesh.name];
         skinned[mesh.name] = skinned[mesh.name] || mesh.skinned;
-        for (const kke::ModelVertex& v : mesh.vertices) {
+        for (const khy::ModelVertex& v : mesh.vertices) {
             glm::vec3 p = v.position;
             if (mesh.skinned && !skin.empty()) {
                 glm::vec3 n;
-                kke::skinVertex(v, skin, p, n);
+                khy::skinVertex(v, skin, p, n);
             }
             bx.lo = glm::min(bx.lo, p);
             bx.hi = glm::max(bx.hi, p);
@@ -1186,7 +1186,7 @@ std::vector<PartGroup> alternativeParts(const kke::ModelData& model) {
     return groups;
 }
 
-std::vector<std::string> showParts(kke::ModelData& model, const std::vector<PartGroup>& groups, const std::vector<int>& choice) {
+std::vector<std::string> showParts(khy::ModelData& model, const std::vector<PartGroup>& groups, const std::vector<int>& choice) {
     std::set<std::string> gone;
     for (size_t g = 0; g < groups.size(); ++g) {
         const int pick = g < choice.size() ? choice[g] : 0;
@@ -1196,12 +1196,12 @@ std::vector<std::string> showParts(kke::ModelData& model, const std::vector<Part
         }
     }
     if (gone.empty()) return {};
-    model.meshes.erase(std::remove_if(model.meshes.begin(), model.meshes.end(), [&](const kke::ModelMesh& m) { return gone.count(m.name) > 0; }),
+    model.meshes.erase(std::remove_if(model.meshes.begin(), model.meshes.end(), [&](const khy::ModelMesh& m) { return gone.count(m.name) > 0; }),
                        model.meshes.end());
     return std::vector<std::string>(gone.begin(), gone.end());
 }
 
-std::vector<std::string> dropAlternativeParts(kke::ModelData& model) {
+std::vector<std::string> dropAlternativeParts(khy::ModelData& model) {
     const std::vector<PartGroup> groups = alternativeParts(model);
     std::vector<std::string> dropped;
     std::set<std::string> gone;
@@ -1211,20 +1211,20 @@ std::vector<std::string> dropAlternativeParts(kke::ModelData& model) {
             gone.insert(g.parts[i]);
         }
     if (gone.empty()) return {};
-    model.meshes.erase(std::remove_if(model.meshes.begin(), model.meshes.end(), [&](const kke::ModelMesh& m) { return gone.count(m.name) > 0; }),
+    model.meshes.erase(std::remove_if(model.meshes.begin(), model.meshes.end(), [&](const khy::ModelMesh& m) { return gone.count(m.name) > 0; }),
                        model.meshes.end());
     return dropped;
 }
 
-size_t turnFacesOut(kke::ModelData& model) {
+size_t turnFacesOut(khy::ModelData& model) {
     size_t turned = 0;
-    for (kke::ModelMesh& mesh : model.meshes) {
+    for (khy::ModelMesh& mesh : model.meshes) {
         const size_t tris = mesh.indices.size() / 3;
         std::vector<size_t> wrong;
         for (size_t t = 0; t < tris; ++t) {
-            const kke::ModelVertex& a = mesh.vertices[mesh.indices[t * 3]];
-            const kke::ModelVertex& b = mesh.vertices[mesh.indices[t * 3 + 1]];
-            const kke::ModelVertex& c = mesh.vertices[mesh.indices[t * 3 + 2]];
+            const khy::ModelVertex& a = mesh.vertices[mesh.indices[t * 3]];
+            const khy::ModelVertex& b = mesh.vertices[mesh.indices[t * 3 + 1]];
+            const khy::ModelVertex& c = mesh.vertices[mesh.indices[t * 3 + 2]];
             const glm::vec3 face = glm::cross(b.position - a.position, c.position - a.position);
             if (glm::length(face) < 1e-12f) continue;
             // The file's own normals say which way is out: all three corners
@@ -1240,9 +1240,9 @@ size_t turnFacesOut(kke::ModelData& model) {
     return turned;
 }
 
-} // namespace kke_unity
+} // namespace khy_unity
 
-namespace kke_unity {
+namespace khy_unity {
 
 bool skippedPack(const std::string& name) {
     // Kees 2026-11-08: nothing in these to look at in the demo.
@@ -1310,4 +1310,4 @@ std::map<std::string, std::string> readClipIndex(const fs::path& file) {
     return out;
 }
 
-} // namespace kke_unity
+} // namespace khy_unity

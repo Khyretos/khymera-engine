@@ -1,13 +1,13 @@
-#include "kke/EditorGraph.h"
-#include "kke/GameNodes.h"
+#include "khy/EditorGraph.h"
+#include "khy/GameNodes.h"
 
-#include "kke/EditorShell.h"
-#include "kke/OrderScript.h"
-#include "kke/PlayBlocks.h"
-#include "kke/PlayScript.h"
-#include "kke/RulesScript.h"
-#include "kke/SceneFile.h"
-#include "kke/ai/AiScript.h"
+#include "khy/EditorShell.h"
+#include "khy/OrderScript.h"
+#include "khy/PlayBlocks.h"
+#include "khy/PlayScript.h"
+#include "khy/RulesScript.h"
+#include "khy/SceneFile.h"
+#include "khy/ai/AiScript.h"
 
 #include <algorithm>
 #include <cctype>
@@ -17,7 +17,7 @@
 #include <sstream>
 #include <stdexcept>
 
-namespace kke::editor {
+namespace khy::editor {
 
 namespace {
 
@@ -70,7 +70,7 @@ std::vector<GraphSource> graphsInFile(const std::filesystem::path& path, std::st
     };
     try {
         if (endsWith(name, ".matgraph.json")) {
-            // A material graph (task 220b, kke/MaterialGraph.h): the same format, its own node library.
+            // A material graph (task 220b, khy/MaterialGraph.h): the same format, its own node library.
             std::string text;
             if (!readText(path, text))
                 return fail("Can't read " + file + ".");
@@ -440,4 +440,4 @@ std::vector<const NodeDef*> searchNodes(const NodeLibrary& library, const std::v
     return out;
 }
 
-} // namespace kke::editor
+} // namespace khy::editor

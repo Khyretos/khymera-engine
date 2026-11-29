@@ -12,7 +12,7 @@ why: "60+ fps (Kees); the frame of a hit is the one people watch."
 how: "RigidWorld::BodyDesc::partRefs + partKeys: the caller hands each part by pointer with a key that names its hull for good. RigidBreakables keys a piece by its object's serial and its piece number (pieces never change shape), and JoltWorld keeps only the hull shape per key, not the points. Test: a 1 296-part compound of about 1.58 M points built again: 10 ms by points, 0.2 ms by key."
 purpose: "Any game with large breakable structures; any compound built again and again from parts that never change."
 kees: "60+ fps"
-source: "Cloud CB soak (PROOF=soak, KKE_LUA_SLOW_MS) with per-phase timers in crackHit and makeBody (coordinator 2026-11-26 09:06). Test Structure.ACompoundByKeyIsTheSameShapeAndBuildsNoHullTwice."
+source: "Cloud CB soak (PROOF=soak, KHY_LUA_SLOW_MS) with per-phase timers in crackHit and makeBody (coordinator 2026-11-26 09:06). Test Structure.ACompoundByKeyIsTheSameShapeAndBuildsNoHullTwice."
 related: [performance/the-cheapest-work-is-unneeded-work, performance/only-look-at-what-a-hit-reaches]
 ---
 

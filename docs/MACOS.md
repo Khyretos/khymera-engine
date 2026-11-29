@@ -24,23 +24,23 @@ cmake --build build
 
 The macOS CI job (`.forgejo/workflows/macos.yml`, an Intel MacBook Air)
 does the same and runs the unit tests on MoltenVK. FEMFX is x86 only:
-Apple Silicon builds use Jolt for physics (`-DKKE_ENABLE_FEMFX=OFF`, the
+Apple Silicon builds use Jolt for physics (`-DKHY_ENABLE_FEMFX=OFF`, the
 default).
 
-From the build folder a game runs with the SDK's Vulkan (`build/bin/games/kke_demo`;
+From the build folder a game runs with the SDK's Vulkan (`build/bin/games/khy_demo`;
 `DYLD_FALLBACK_LIBRARY_PATH=$VULKAN_SDK/lib` when it isn't found).
 
 ## A game as an .app
 
 ```sh
-tools/packaging/macos_app.sh --bin build/bin --game kke_demo --out dist --name "KK Demo"
+tools/packaging/macos_app.sh --bin build/bin --game khy_demo --out dist --name "KK Demo"
 ```
 
 makes `dist/KK Demo.app`:
 
 | In the bundle | What |
 |---|---|
-| `Contents/MacOS/kke_demo` | the game |
+| `Contents/MacOS/khy_demo` | the game |
 | `Contents/Frameworks/libMoltenVK.dylib` | Vulkan, from the SDK or Homebrew (`--moltenvk` picks another) |
 | `Contents/Frameworks/*.dylib` | the build's own libraries (RmlUi, spdlog), found through the `@executable_path/../Frameworks` rpath |
 | `Contents/Resources/` | shaders, assets, scripts: everything `bin/` holds but programs. `SDL_GetBasePath()` points the game here |
@@ -62,7 +62,7 @@ makes a game's icon from PNGs on any OS (no `iconutil` needed).
 
 ## How a game finds Vulkan
 
-Before the window opens (`kke::Window`, `kke/VulkanLibrary.h`), the game
+Before the window opens (`khy::Window`, `khy/VulkanLibrary.h`), the game
 looks for Vulkan in its own bundle, best first:
 
 1. `Contents/Frameworks/libvulkan.1.dylib` (the Vulkan loader, if a build ships it)
@@ -72,7 +72,7 @@ looks for Vulkan in its own bundle, best first:
 
 and on iOS `Frameworks/MoltenVK.framework`. When none is there, the
 system's Vulkan answers as before (the SDK's loader on a developer's Mac,
-the driver's loader on Linux and Windows). `KKE_VULKAN_LIBRARY=<file>`
+the driver's loader on Linux and Windows). `KHY_VULKAN_LIBRARY=<file>`
 takes that file instead, on any OS (a developer switch; the log says
 `Vulkan from <file>`).
 
@@ -101,22 +101,22 @@ your own iPhone with a free Apple ID (apps signed that way run for 7 days).
 
 ```sh
 cmake -S . -B build-ios -G Xcode -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 \
-    -DKKE_ENABLE_TESTS=OFF -DKKE_ENABLE_BENCHMARKS=OFF -DKKE_ENABLE_VALIDATION=OFF \
-    -DKKE_IOS_MOLTENVK=$VULKAN_SDK/../iOS/lib/MoltenVK.xcframework/ios-arm64_x86_64-simulator/MoltenVK.framework
-cmake --build build-ios --config Release --target kke_demo -- -sdk iphonesimulator
+    -DKHY_ENABLE_TESTS=OFF -DKHY_ENABLE_BENCHMARKS=OFF -DKHY_ENABLE_VALIDATION=OFF \
+    -DKHY_IOS_MOLTENVK=$VULKAN_SDK/../iOS/lib/MoltenVK.xcframework/ios-arm64_x86_64-simulator/MoltenVK.framework
+cmake --build build-ios --config Release --target khy_demo -- -sdk iphonesimulator
 ```
 
-(`KKE_IOS_MOLTENVK` is a dynamic `MoltenVK.framework`: the simulator slice
+(`KHY_IOS_MOLTENVK` is a dynamic `MoltenVK.framework`: the simulator slice
 for the simulator, `ios-arm64` for a phone. The SDK's folder layout differs
 between versions: look for `MoltenVK.xcframework`.)
 
-What `kke_add_game` does on iOS (`build-setup/cmake/ios.cmake`):
+What `khy_add_game` does on iOS (`build-setup/cmake/ios.cmake`):
 
 - The game is an `.app` with `tools/packaging/ios/Info.plist.in` (iPhone
   and iPad, full screen, both orientations, iOS 15+, microphone text).
 - UIKit has to start an iOS app, so SDL owns `main()`. The game's own
   `int main()` (or `int main(int argc, char** argv)`) is renamed
-  `kke_game_main` in its file only, and a generated entry file
+  `khy_game_main` in its file only, and a generated entry file
   (`tools/packaging/ios/ios_main.cpp.in`) hands it to SDL. No game code
   changes. A game must have exactly one file with `int main(` at the start
   of a line.
@@ -130,7 +130,7 @@ larger UI; [PLATFORMS.md](PLATFORMS.md)) is picked on iPhones and iPads.
 ## Not done yet
 
 - **Tried on one Mac so far** (2026-11-01: a 2018 Intel MacBook Air, UHD 617,
-  macOS 14, Vulkan SDK 1.4.363): the build, the unit tests, `kke_demo` from
+  macOS 14, Vulkan SDK 1.4.363): the build, the unit tests, `khy_demo` from
   the build folder and as `KK Demo.app` with only its own MoltenVK (no SDK
   settings). MoltenVK leaves out `pointPolygons, samplerMipLodBias,
   tessellationIsolines, tessellationPointMode`; software rays are on and

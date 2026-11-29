@@ -12,7 +12,7 @@ why: "Kees 2026-11-15: a wait is fine, a wait that looks like a hang is not (he 
 how: "Application::showLoadScreen(what) / hideLoadScreen(): the start's load screen (finished logo and bar) at any time, from update or a key, moved by the same reportLoading calls (terrain erosion already reports its drops); the logo's buffers are retired after the frames in flight. The crowd demo wraps the island rebuild in it whenever it happens after the start. The start: Application logs once 'window shows its first picture N ms after the program started (SDL and the window opened .., GPU device and renderer .., engine set-up .., the game's modules made .., logo made .., first picture ..)', so each machine shows which step to make faster."
 purpose: "Any main-thread work over ~100 ms after the start that can't be split up or moved to a worker: show the load screen and report progress. Any start: read the first-picture line before guessing what is slow."
 settings:
-  - name: KKE_LOAD_SCREEN
+  - name: KHY_LOAD_SCREEN
     default: 1
     range: 0 or 1
     does: 0 turns the load screen off, at the start and in the middle of a game

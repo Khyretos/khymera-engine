@@ -1,7 +1,7 @@
-#include "kke/ClothGpu.h"
+#include "khy/ClothGpu.h"
 
-#include "kke/Log.h"
-#include "kke/rhi/Device.h"
+#include "khy/Log.h"
+#include "khy/rhi/Device.h"
 #include "ShaderFile.h"
 
 #include <algorithm>
@@ -11,7 +11,7 @@
 #include <mutex>
 #include <string>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -86,7 +86,7 @@ struct ClothGpu::Impl {
 };
 
 std::shared_ptr<ClothGpu> ClothGpu::create(rhi::Device& device) {
-    const char* e = std::getenv("KKE_CLOTH_GPU");
+    const char* e = std::getenv("KHY_CLOTH_GPU");
     const std::string mode = e ? e : "";
     if (mode == "0" || mode == "off") return nullptr;
     auto impl = std::make_unique<Impl>(device);
@@ -97,7 +97,7 @@ std::shared_ptr<ClothGpu> ClothGpu::create(rhi::Device& device) {
         own = false;
     }
     if (!impl->job) {
-        log::get("ClothGpu")->info("no compute queue of its own on this GPU: cloth pairs are searched on the CPU (KKE_CLOTH_GPU=shared to try the graphics queue)");
+        log::get("ClothGpu")->info("no compute queue of its own on this GPU: cloth pairs are searched on the CPU (KHY_CLOTH_GPU=shared to try the graphics queue)");
         return nullptr;
     }
     if (!impl->init()) return nullptr;
@@ -166,4 +166,4 @@ bool ClothGpu::search(std::vector<uint32_t>& words, uint32_t vertices, uint32_t 
     return true;
 }
 
-} // namespace kke
+} // namespace khy

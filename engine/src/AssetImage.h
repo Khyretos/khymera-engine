@@ -1,13 +1,13 @@
 #pragma once
 
 // A picture that is part of a game's art, decoded with stb_image: plain as the
-// pack ships it, or cooked into an exported game (kke/CookedFile.h, only this
+// pack ships it, or cooked into an exported game (khy/CookedFile.h, only this
 // build can read it). Reading it here also keeps the project's isolation and
-// records the file for the export (KKE_ASSET_TRACE). Never stbi_load() an art
+// records the file for the export (KHY_ASSET_TRACE). Never stbi_load() an art
 // file directly: in an export it is cooked and stays white, and a picture only
 // opened that way is left out of the export.
 
-#include "kke/CookedFile.h"
+#include "khy/CookedFile.h"
 
 #include <stb_image.h>
 
@@ -15,7 +15,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 // As stbi_load(): the pixels (free them with stbi_image_free), nullptr when the file can't be read.
 inline stbi_uc* loadAssetImage(const std::string& path, int* width, int* height, int* channels, int wanted) {
@@ -45,4 +45,4 @@ inline bool assetImageInfo(const std::string& path, int* width, int* height, int
     return stbi_info_from_memory(bytes.data(), static_cast<int>(bytes.size()), width, height, channels) != 0;
 }
 
-} // namespace kke
+} // namespace khy

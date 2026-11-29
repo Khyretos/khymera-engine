@@ -2,12 +2,12 @@
 
 #include <cmath>
 
-#include "kke/BodyClipping.h"
-#include "kke/Hitboxes.h"
+#include "khy/BodyClipping.h"
+#include "khy/Hitboxes.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 

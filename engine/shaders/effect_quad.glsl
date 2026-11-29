@@ -1,6 +1,6 @@
-#ifndef KKE_EFFECT_QUAD_GLSL
-#define KKE_EFFECT_QUAD_GLSL
-// One particle's quad corner (kke::ParticleEffects), shared by effect.vert
+#ifndef KHY_EFFECT_QUAD_GLSL
+#define KHY_EFFECT_QUAD_GLSL
+// One particle's quad corner (khy::ParticleEffects), shared by effect.vert
 // (particles the CPU moves) and effect_gpu.vert (ones the GPU moves, ENG-G18
 // part 4): a smoke puff or a glow is a round sprite turned by its own spin;
 // a spark is a streak drawn from where it is back along its velocity

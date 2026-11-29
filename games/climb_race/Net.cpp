@@ -8,16 +8,16 @@
 // they go to everyone as the host's local players too.
 
 #include "ClimbRaceModule.h"
-#include "kke/Parse.h"
+#include "khy/Parse.h"
 
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/ImpactSynth.h"
-#include "kke/Log.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/LobbyModule.h"
-#include "kke/modules/NetModule.h"
-#include "kke/modules/RigidBodyModule.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/ImpactSynth.h"
+#include "khy/Log.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/LobbyModule.h"
+#include "khy/modules/NetModule.h"
+#include "khy/modules/RigidBodyModule.h"
 
 #include <algorithm>
 #include <cctype>
@@ -30,8 +30,8 @@ constexpr int kModeOff = 0, kModeJoin = 1, kModeHost = 2; // Join first: going t
 constexpr float kSearchEvery = 3.0f; // s between LAN searches while Join is picked
 } // namespace
 
-bool ClimbRaceModule::netClient() const { return m_net && m_net->role() == kke::NetModule::Role::Client; }
-bool ClimbRaceModule::netHost() const { return m_net && m_net->role() == kke::NetModule::Role::Host; }
+bool ClimbRaceModule::netClient() const { return m_net && m_net->role() == khy::NetModule::Role::Client; }
+bool ClimbRaceModule::netHost() const { return m_net && m_net->role() == khy::NetModule::Role::Host; }
 
 void ClimbRaceModule::setupNet() {
     if (!m_net) return;
@@ -39,11 +39,11 @@ void ClimbRaceModule::setupNet() {
     // The host's wall check reads a climber pulling over an edge as going
     // through the rock; the speed limits still hold every move.
     m_net->checkMoves = false;
-    m_net->addEventListener([this](const kke::net::GameEventMsg& e) { onNetEvent(e); });
+    m_net->addEventListener([this](const khy::net::GameEventMsg& e) { onNetEvent(e); });
     m_net->onPlayer = [this](uint8_t id, bool joined) {
         if (!netHost()) return;
         std::string who = "Player " + std::to_string(id);
-        for (const kke::net::RemotePlayer& p : m_net->remotePlayers())
+        for (const khy::net::RemotePlayer& p : m_net->remotePlayers())
             if (p.id == id) who = p.name;
         if (joined && m_phase != Phase::Lobby) {
             m_rosterChanged = true; // in from the next race
@@ -52,16 +52,16 @@ void ClimbRaceModule::setupNet() {
             m_lobby->lobby().toast(who + " joined online", 4.0f);
         }
     };
-    if (const char* who = kke::dev::env("KKE_NET_NAME")) m_netName = who;
-    if (const char* wait = kke::dev::env("KKE_CLIMB_WAIT")) m_netWait = std::max(0, kke::toInt(wait));
+    if (const char* who = khy::dev::env("KHY_NET_NAME")) m_netName = who;
+    if (const char* wait = khy::dev::env("KHY_CLIMB_WAIT")) m_netWait = std::max(0, khy::toInt(wait));
     if (!m_lobby) {
         syncNetPlayers();
         return;
     }
     // Player 1's rows, before Start: Online (Off / Host / Join), then the
     // games found on the LAN and on this PC, and Join.
-    kke::Lobby& l = m_lobby->lobby();
-    kke::Lobby::Option mode{ "net.mode", "Online", { "Off", "Join", "Host" }, kModeOff, true, {}, {} };
+    khy::Lobby& l = m_lobby->lobby();
+    khy::Lobby::Option mode{ "net.mode", "Online", { "Off", "Join", "Host" }, kModeOff, true, {}, {} };
     mode.onChange = [this](int value) {
         std::string error;
         m_wasOnline = false; // leaving on purpose: no "left the game" toast
@@ -72,7 +72,7 @@ void ClimbRaceModule::setupNet() {
             syncNetPlayers(); // our names before the host() announces them
             if (!m_net->host(0, &error)) {
                 m_lobby->lobby().toast("Can't host: " + error, 5.0f);
-                if (kke::Lobby::Option* o = m_lobby->lobby().option("net.mode")) o->value = kModeOff;
+                if (khy::Lobby::Option* o = m_lobby->lobby().option("net.mode")) o->value = kModeOff;
             }
         } else {
             m_net->leave();
@@ -83,13 +83,13 @@ void ClimbRaceModule::setupNet() {
     };
     l.addOption(std::move(mode));
     l.addOption({ "net.game", "Game", { "Searching..." }, 0, false, {}, {} });
-    kke::Lobby::Option join{ "net.join", "Join", {}, 0, false, {}, {} };
+    khy::Lobby::Option join{ "net.join", "Join", {}, 0, false, {}, {} };
     join.onPress = [this]() {
-        const kke::Lobby::Option* game = m_lobby->lobby().option("net.game");
-        std::vector<kke::NetModule::LanGame> games = m_net->lanGames();
-        std::erase_if(games, [](const kke::NetModule::LanGame& g) { return !g.ours; });
+        const khy::Lobby::Option* game = m_lobby->lobby().option("net.game");
+        std::vector<khy::NetModule::LanGame> games = m_net->lanGames();
+        std::erase_if(games, [](const khy::NetModule::LanGame& g) { return !g.ours; });
         if (!game || game->value < 0 || game->value >= static_cast<int>(games.size())) return;
-        const kke::NetModule::LanGame& g = games[static_cast<size_t>(game->value)];
+        const khy::NetModule::LanGame& g = games[static_cast<size_t>(game->value)];
         syncNetPlayers();
         std::string error;
         if (!m_net->join(g.address, g.port, &error)) m_lobby->lobby().toast("Can't join: " + error, 5.0f);
@@ -103,11 +103,11 @@ void ClimbRaceModule::setupNet() {
         m_lobby->save();
         syncNetPlayers();
         std::string error;
-        if (!m_net->joinTyped(typed, kke::NetModule::kDefaultPort, &error)) m_lobby->lobby().toast("Can't join: " + error, 5.0f);
+        if (!m_net->joinTyped(typed, khy::NetModule::kDefaultPort, &error)) m_lobby->lobby().toast("Can't join: " + error, 5.0f);
         m_lastNetStatus.clear();
     });
-    if (kke::Lobby::Option* typed = l.option("net.address")) typed->visible = false;
-    syncNetPlayers(); // KKE_NET hosts or joins in the first frame, with these names and colours
+    if (khy::Lobby::Option* typed = l.option("net.address")) typed->visible = false;
+    syncNetPlayers(); // KHY_NET hosts or joins in the first frame, with these names and colours
 }
 
 // This screen's players as the game's players: the first lobby seat is
@@ -119,10 +119,10 @@ void ClimbRaceModule::syncNetPlayers() {
     int slots = 0;
     for (const Entry& e : ours) {
         if (e.seat < 0 && netClient()) continue; // a client's CPU climbers stay home
-        if (slots >= kke::NetModule::kMaxLocalPlayers) break;
+        if (slots >= khy::NetModule::kMaxLocalPlayers) break;
         // The look as the lobby has it (everyone's menu shows it) and the
         // exact colour; changing either in the menu tells everyone.
-        const std::string character = netrace::characterText(kke::Lobby::lookText(e.look), e.seat < 0, e.tint);
+        const std::string character = netrace::characterText(khy::Lobby::lookText(e.look), e.seat < 0, e.tint);
         if (slots == 0) {
             m_net->playerName = e.name;
             m_net->playerCharacter = character;
@@ -131,13 +131,13 @@ void ClimbRaceModule::syncNetPlayers() {
         }
         ++slots;
     }
-    for (int s = std::max(1, slots); s < kke::NetModule::kMaxLocalPlayers; ++s) m_net->removeLocalPlayer(s);
+    for (int s = std::max(1, slots); s < khy::NetModule::kMaxLocalPlayers; ++s) m_net->removeLocalPlayer(s);
 }
 
 std::vector<std::string> ClimbRaceModule::onlineNames() const {
     std::vector<std::string> out;
     if (!netHost()) return out;
-    for (const kke::net::RemotePlayer& p : m_net->remotePlayers()) out.push_back(p.name.substr(0, p.name.find(" (")));
+    for (const khy::net::RemotePlayer& p : m_net->remotePlayers()) out.push_back(p.name.substr(0, p.name.find(" (")));
     return out;
 }
 
@@ -149,20 +149,20 @@ std::vector<ClimbRaceModule::Entry> ClimbRaceModule::onlineRoster() const {
     std::vector<Entry> kept;
     for (size_t slot = 0; slot < out.size(); ++slot) {
         Entry& e = out[slot];
-        e.netId = slot < static_cast<size_t>(kke::NetModule::kMaxLocalPlayers) ? m_net->localPlayerId(static_cast<int>(slot)) : 0;
+        e.netId = slot < static_cast<size_t>(khy::NetModule::kMaxLocalPlayers) ? m_net->localPlayerId(static_cast<int>(slot)) : 0;
         if (slot > 0 && e.netId == 0) e.netId = -1;
         if (e.netId < 0 && e.seat < 0) continue;
         kept.push_back(std::move(e));
     }
     if (kept.size() < out.size())
-        kke::log::get(name())->info("online: {} CPU climbers sit this race out (room for {} climbers from one screen)", out.size() - kept.size(),
-                                    kke::NetModule::kMaxLocalPlayers);
+        khy::log::get(name())->info("online: {} CPU climbers sit this race out (room for {} climbers from one screen)", out.size() - kept.size(),
+                                    khy::NetModule::kMaxLocalPlayers);
     out = std::move(kept);
-    for (const kke::net::RemotePlayer& p : m_net->remotePlayers()) out.push_back(remoteEntry(p));
+    for (const khy::net::RemotePlayer& p : m_net->remotePlayers()) out.push_back(remoteEntry(p));
     return out;
 }
 
-ClimbRaceModule::Entry ClimbRaceModule::remoteEntry(const kke::net::RemotePlayer& p) const {
+ClimbRaceModule::Entry ClimbRaceModule::remoteEntry(const khy::net::RemotePlayer& p) const {
     Entry e;
     e.name = p.name;
     e.tint = netrace::tintOfCharacter(p.character, glm::vec3(0.8f));
@@ -190,7 +190,7 @@ void ClimbRaceModule::sendSetup() {
         if (r.remote) m_netPending.push_back(r.netId);
     m_netHold = !m_netPending.empty();
     m_netHeld = 0.0f;
-    kke::log::get(name())->info("online race {}: {} climbers on {} (seed {})", s.round, s.seats.size(), s.mountain.name, s.mountain.desc.seed);
+    khy::log::get(name())->info("online race {}: {} climbers on {} (seed {})", s.round, s.seats.size(), s.mountain.name, s.mountain.desc.seed);
 }
 
 // A client: the host's race. Our own racers are this screen's seats (by
@@ -206,7 +206,7 @@ void ClimbRaceModule::applySetup(const netrace::Setup& s) {
         e.name = seat.name;
         e.tint = seat.tint;
         e.outfit = outfitOf({}, seat.tint);
-        for (const kke::net::RemotePlayer& p : m_net->remotePlayers())
+        for (const khy::net::RemotePlayer& p : m_net->remotePlayers())
             if (p.id == seat.player) {
                 e.outfit = outfitOfCharacter(p.character, seat.tint); // the clothes (and body) they picked
                 e.person = personOfCharacter(p.character);
@@ -214,7 +214,7 @@ void ClimbRaceModule::applySetup(const netrace::Setup& s) {
         e.netId = seat.player;
         e.remote = !m_net->isLocalPlayer(seat.player);
         if (!e.remote) {
-            for (int slot = 0; slot < kke::NetModule::kMaxLocalPlayers && slot < static_cast<int>(joined.size()); ++slot)
+            for (int slot = 0; slot < khy::NetModule::kMaxLocalPlayers && slot < static_cast<int>(joined.size()); ++slot)
                 if (m_net->localPlayerId(slot) == seat.player) e.seat = joined[static_cast<size_t>(slot)];
             if (e.seat < 0) e.remote = true; // not a seat of ours any more
             // Our own players look as they picked here.
@@ -230,7 +230,7 @@ void ClimbRaceModule::applySetup(const netrace::Setup& s) {
         roster.push_back(std::move(e));
     }
     if (!mine) {
-        kke::log::get(name())->info("online race {}: not in it (joined after it was set up), watching", s.round);
+        khy::log::get(name())->info("online race {}: not in it (joined after it was set up), watching", s.round);
     }
     if (m_lobby && m_lobby->isOpen()) {
         m_lobby->save();
@@ -256,15 +256,15 @@ void ClimbRaceModule::applySetup(const netrace::Setup& s) {
         if (!r.remote && r.netId >= 0) ready.players.push_back(static_cast<uint8_t>(r.netId));
     m_net->sendEvent(netrace::kEventReady, netrace::encode(ready));
     m_netHold = true;
-    kke::log::get(name())->info("online race {}: {} climbers on {} (seed {}, {} of them here)", s.round, roster.size(), s.mountain.name,
+    khy::log::get(name())->info("online race {}: {} climbers on {} (seed {}, {} of them here)", s.round, roster.size(), s.mountain.name,
                                 s.mountain.desc.seed, humans());
 }
 
-void ClimbRaceModule::onNetEvent(const kke::net::GameEventMsg& e) {
+void ClimbRaceModule::onNetEvent(const khy::net::GameEventMsg& e) {
     if (e.kind == netrace::kEventSetup) {
         if (!netClient() || e.fromPlayer != 0) return; // only the host sets up a race
         if (auto s = netrace::decodeSetup(e.payload)) applySetup(*s);
-        else kke::log::get(name())->warn("online: a damaged race setup");
+        else khy::log::get(name())->warn("online: a damaged race setup");
         return;
     }
     if (e.kind == netrace::kEventReady) {
@@ -277,7 +277,7 @@ void ClimbRaceModule::onNetEvent(const kke::net::GameEventMsg& e) {
         const auto r = netrace::decodeReady(e.payload);
         if (netClient() && e.fromPlayer == 0 && r && r->round == m_netRound && m_netHold) {
             m_netHold = false;
-            kke::log::get(name())->info("online race {}: everyone at the line, go", m_netRound);
+            khy::log::get(name())->info("online race {}: everyone at the line, go", m_netRound);
         }
         return;
     }
@@ -298,7 +298,7 @@ void ClimbRaceModule::onNetEvent(const kke::net::GameEventMsg& e) {
         for (Racer& r : m_racers) {
             if (!r.remote || r.netId != f->player) continue;
             r.hitFlash = 1.5f;
-            sound(m_rigid->world().characterPosition(r.id) + glm::vec3(0.0f, 0.95f, 0.0f), kke::AudioMaterialTable::Stone, 1.0f);
+            sound(m_rigid->world().characterPosition(r.id) + glm::vec3(0.0f, 0.95f, 0.0f), khy::AudioMaterialTable::Stone, 1.0f);
         }
         return;
     }
@@ -312,7 +312,7 @@ void ClimbRaceModule::onNetEvent(const kke::net::GameEventMsg& e) {
             r.finished = true;
             r.time = f->time;
             if (m_winner.empty()) m_winner = r.name;
-            kke::log::get(name())->info("{} topped out in {:.2f} s (online)", r.name, r.time);
+            khy::log::get(name())->info("{} topped out in {:.2f} s (online)", r.name, r.time);
         }
     } else if (const auto l = netrace::decodeLoose(e.payload); l && l->lane < m_lanes.size()) {
         m_netApplying = true;
@@ -348,7 +348,7 @@ std::string ClimbRaceModule::netStatus() const {
         if (!m_net->connected()) return "Joining: " + m_net->statusText();
         return "Online, " + m_net->statusText() + ": the host starts the race.";
     }
-    const kke::Lobby::Option* mode = m_lobby ? m_lobby->lobby().option("net.mode") : nullptr;
+    const khy::Lobby::Option* mode = m_lobby ? m_lobby->lobby().option("net.mode") : nullptr;
     if (mode && mode->value == kModeJoin) return m_net->statusText() == "offline" ? "Looking for games on this network and this PC..." : m_net->statusText();
     // Offline: the mountain picked, then how to join.
     const std::string record = recordText(m_mountain);
@@ -359,7 +359,7 @@ std::string ClimbRaceModule::netStatus() const {
 void ClimbRaceModule::updateNet(float dt) {
     if (!m_net) return;
     m_netTime += dt;
-    const bool online = m_net->role() != kke::NetModule::Role::Offline;
+    const bool online = m_net->role() != khy::NetModule::Role::Offline;
     // Lost the game (the host left, or we were turned away): back to the menu.
     if (m_wasOnline && !online) {
         m_netHold = false;
@@ -375,10 +375,10 @@ void ClimbRaceModule::updateNet(float dt) {
     m_wasOnline = online;
 
     if (m_lobby) {
-        kke::Lobby& l = m_lobby->lobby();
-        kke::Lobby::Option* mode = l.option("net.mode");
-        kke::Lobby::Option* game = l.option("net.game");
-        kke::Lobby::Option* join = l.option("net.join");
+        khy::Lobby& l = m_lobby->lobby();
+        khy::Lobby::Option* mode = l.option("net.mode");
+        khy::Lobby::Option* game = l.option("net.game");
+        khy::Lobby::Option* join = l.option("net.join");
         bool rows = false;
         if (mode && game && join) {
             const int want = netHost() ? kModeHost : netClient() ? kModeJoin : mode->value == kModeHost ? kModeOff : mode->value;
@@ -394,7 +394,7 @@ void ClimbRaceModule::updateNet(float dt) {
                     m_net->searchLan();
                     m_netSearchAt = m_netTime + kSearchEvery;
                 }
-                for (const kke::NetModule::LanGame& g : m_net->lanGames())
+                for (const khy::NetModule::LanGame& g : m_net->lanGames())
                     if (g.ours) found.push_back(g.hostName + " (" + g.players + ")");
                 if (found.empty()) found.push_back(m_net->searchingLan() ? "Searching..." : "None found yet");
             }
@@ -409,7 +409,7 @@ void ClimbRaceModule::updateNet(float dt) {
                 join->visible = any;
                 rows = true;
             }
-            if (kke::Lobby::Option* typed = l.option("net.address"); typed && typed->visible != looking) {
+            if (khy::Lobby::Option* typed = l.option("net.address"); typed && typed->visible != looking) {
                 typed->visible = looking;
                 rows = true;
             }
@@ -440,31 +440,31 @@ void ClimbRaceModule::updateNet(float dt) {
         if (m_netHold) {
             m_netHeld += dt;
             if (m_netPending.empty() || m_netHeld > 8.0f) {
-                if (!m_netPending.empty()) kke::log::get(name())->info("online: {} climbers not ready after 8 s, starting anyway", m_netPending.size());
+                if (!m_netPending.empty()) khy::log::get(name())->info("online: {} climbers not ready after 8 s, starting anyway", m_netPending.size());
                 m_netHold = false;
                 m_netPending.clear();
                 m_net->sendEvent(netrace::kEventGo, netrace::encode(netrace::Ready{ m_netRound, {} }));
-                kke::log::get(name())->info("online race {}: everyone at the line, go", m_netRound);
+                khy::log::get(name())->info("online race {}: everyone at the line, go", m_netRound);
             }
         }
         // Tests and demos: start once enough others are in.
         if (m_netWait > 0 && static_cast<int>(m_net->remotePlayers().size()) >= m_netWait) {
             m_netWait = 0;
-            kke::log::get(name())->info("online: {} players in, starting", m_net->remotePlayers().size());
+            khy::log::get(name())->info("online: {} players in, starting", m_net->remotePlayers().size());
             startFromLobby();
         }
     }
 
     // Everyone else's climbers, where their machines say they are.
-    kke::RigidWorld& w = m_rigid->world();
-    const std::vector<kke::net::RemotePlayer>& remote = m_net->remotePlayers();
+    khy::RigidWorld& w = m_rigid->world();
+    const std::vector<khy::net::RemotePlayer>& remote = m_net->remotePlayers();
     for (size_t i = m_racers.size(); i-- > 0;) {
         Racer& r = m_racers[i];
         if (!r.remote || r.ghost) continue;
-        const auto it = std::find_if(remote.begin(), remote.end(), [&r](const kke::net::RemotePlayer& p) { return p.id == r.netId; });
+        const auto it = std::find_if(remote.begin(), remote.end(), [&r](const khy::net::RemotePlayer& p) { return p.id == r.netId; });
         if (it == remote.end()) {
             // Gone (left the game): their face stays empty.
-            kke::log::get(name())->info("{} left the online race", r.name);
+            khy::log::get(name())->info("{} left the online race", r.name);
             removeRacer(r);
             m_racers.erase(m_racers.begin() + static_cast<std::ptrdiff_t>(i));
             continue;
@@ -476,7 +476,7 @@ void ClimbRaceModule::updateNet(float dt) {
         dress(r);
         if (!it->hasState || m_phase == Phase::Lobby) continue; // in the menu the line-up places them
         const netrace::Pose p = netrace::fromState(it->state);
-        using LS = kke::Locomotion::State;
+        using LS = khy::Locomotion::State;
         const bool air = !p.climbing && p.loco == static_cast<uint8_t>(LS::Air);
         const bool wasGround = !r.net.climbing && r.net.loco == static_cast<uint8_t>(LS::Ground);
         const bool ground = !p.climbing && p.loco == static_cast<uint8_t>(LS::Ground);
@@ -496,7 +496,7 @@ void ClimbRaceModule::sendNet() {
     for (const Racer& r : m_racers) {
         if (r.remote || r.netId < 0) continue;
         slot = -1;
-        for (int s = 0; s < kke::NetModule::kMaxLocalPlayers; ++s)
+        for (int s = 0; s < khy::NetModule::kMaxLocalPlayers; ++s)
             if (m_net->localPlayerId(s) == r.netId && (s == 0 || r.netId != 0)) slot = s;
         if (slot < 0) continue;
         m_net->setLocalPlayer(slot, netrace::toState(poseOf(r)));

@@ -1,18 +1,18 @@
-// kke_assets: what is in your asset folders, which pack each folder is,
-// and what every game needs (kke/KnownPacks.h, docs/ASSETS.md).
+// khy_assets: what is in your asset folders, which pack each folder is,
+// and what every game needs (khy/KnownPacks.h, docs/ASSETS.md).
 //
-//   kke_assets                    the asset folder (KKE_ASSETS_DIR or assets/synty), any pack the games use
-//                                 in the other folders beside it, and the sprite folder (KKE_SPRITES_DIR
+//   khy_assets                    the asset folder (KHY_ASSETS_DIR or assets/synty), any pack the games use
+//                                 in the other folders beside it, and the sprite folder (KHY_SPRITES_DIR
 //                                 or assets/sprites)
-//   kke_assets FOLDER [FOLDER2]   these folders instead
-//   kke_assets needs [GAME]       the packs each game uses, nothing read from disk
+//   khy_assets FOLDER [FOLDER2]   these folders instead
+//   khy_assets needs [GAME]       the packs each game uses, nothing read from disk
 //
 // Folder names don't matter: a pack is recognised by its name in any
 // spelling, or by files only it has. Exit code 0; 2 for bad arguments.
 
-#include "kke/AssetCatalog.h"
-#include "kke/KnownPacks.h"
-#include "kke/SpriteCatalog.h"
+#include "khy/AssetCatalog.h"
+#include "khy/KnownPacks.h"
+#include "khy/SpriteCatalog.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -29,7 +29,7 @@ namespace fs = std::filesystem;
 namespace {
 
 int usage() {
-    std::fprintf(stderr, "usage:\n  kke_assets [FOLDER...]\n  kke_assets needs [GAME]\n");
+    std::fprintf(stderr, "usage:\n  khy_assets [FOLDER...]\n  khy_assets needs [GAME]\n");
     return 2;
 }
 
@@ -42,13 +42,13 @@ std::string join(const std::vector<std::string>& items, const char* sep) {
 // Every game named in the table, sorted.
 std::vector<std::string> games() {
     std::set<std::string> all;
-    for (const kke::KnownPack& p : kke::knownPacks()) all.insert(p.usedBy.begin(), p.usedBy.end());
+    for (const khy::KnownPack& p : khy::knownPacks()) all.insert(p.usedBy.begin(), p.usedBy.end());
     return { all.begin(), all.end() };
 }
 
-std::vector<const kke::KnownPack*> packsFor(const std::string& game) {
-    std::vector<const kke::KnownPack*> out;
-    for (const kke::KnownPack& p : kke::knownPacks())
+std::vector<const khy::KnownPack*> packsFor(const std::string& game) {
+    std::vector<const khy::KnownPack*> out;
+    for (const khy::KnownPack& p : khy::knownPacks())
         if (std::find(p.usedBy.begin(), p.usedBy.end(), game) != p.usedBy.end()) out.push_back(&p);
     return out;
 }
@@ -59,7 +59,7 @@ int needs(const std::string& only) {
         if (!only.empty() && game != only) continue;
         any = true;
         std::printf("%s\n", game.c_str());
-        for (const kke::KnownPack* p : packsFor(game)) std::printf("  %-38s %-12s %s\n", p->name.c_str(), p->folder.c_str(), p->usedFor.c_str());
+        for (const khy::KnownPack* p : packsFor(game)) std::printf("  %-38s %-12s %s\n", p->name.c_str(), p->folder.c_str(), p->usedFor.c_str());
     }
     if (!any) {
         std::printf("no game called '%s' uses an art pack; the games that do: %s\n", only.c_str(), join(games(), ", ").c_str());
@@ -72,8 +72,8 @@ int needs(const std::string& only) {
 struct Found {
     std::string folder; // relative to the scanned root
     std::string pack;
-    kke::PackIdentity::How how = kke::PackIdentity::How::Unknown;
-    kke::PackContents contents;
+    khy::PackIdentity::How how = khy::PackIdentity::How::Unknown;
+    khy::PackContents contents;
 };
 
 // The pack folders under `root`, as the engine sees them: each folder,
@@ -87,16 +87,16 @@ std::vector<Found> look(const fs::path& root) {
     std::vector<Found> out;
     for (const fs::path& dir : top) {
         std::vector<fs::path> dirs{ dir };
-        if (!kke::knownPack(dir.filename().string())) {
+        if (!khy::knownPack(dir.filename().string())) {
             std::vector<fs::path> nested;
             for (fs::directory_iterator it(dir, ec); !ec && it != fs::directory_iterator(); it.increment(ec))
-                if (it->is_directory(ec) && kke::knownPack(it->path().filename().string())) nested.push_back(it->path());
+                if (it->is_directory(ec) && khy::knownPack(it->path().filename().string())) nested.push_back(it->path());
             std::sort(nested.begin(), nested.end());
             if (!nested.empty()) dirs = nested;
         }
         for (const fs::path& d : dirs) {
-            const kke::PackIdentity id = kke::identifyPackFolder(d.string());
-            out.push_back({ d.lexically_relative(root).string(), id.name, id.how, kke::analyzePackFolder(d.string()) });
+            const khy::PackIdentity id = khy::identifyPackFolder(d.string());
+            out.push_back({ d.lexically_relative(root).string(), id.name, id.how, khy::analyzePackFolder(d.string()) });
         }
     }
     return out;
@@ -107,7 +107,7 @@ std::vector<Found> look(const fs::path& root) {
 void report(const fs::path& root, const char* role, std::map<std::string, std::string>& have, bool onlyKnown = false) {
     std::vector<Found> found = look(root);
     if (onlyKnown) {
-        found.erase(std::remove_if(found.begin(), found.end(), [](const Found& f) { return f.how == kke::PackIdentity::How::Unknown || !kke::knownPack(f.pack); }),
+        found.erase(std::remove_if(found.begin(), found.end(), [](const Found& f) { return f.how == khy::PackIdentity::How::Unknown || !khy::knownPack(f.pack); }),
                     found.end());
         if (found.empty()) return;
     }
@@ -117,10 +117,10 @@ void report(const fs::path& root, const char* role, std::map<std::string, std::s
     // named on the command line (then each pack just says where it goes).
     const std::string here = std::strcmp(role, "Sprite folder") == 0 ? "assets/sprites" : std::strcmp(role, "Asset folder") == 0 ? "assets/synty" : "";
     for (const Found& f : found) {
-        const kke::KnownPack* known = f.how == kke::PackIdentity::How::Unknown ? nullptr : kke::knownPack(f.pack);
+        const khy::KnownPack* known = f.how == khy::PackIdentity::How::Unknown ? nullptr : khy::knownPack(f.pack);
         std::string what;
         if (known) {
-            what = known->name + (f.how == kke::PackIdentity::How::Contents ? " (by its files)" : "");
+            what = known->name + (f.how == khy::PackIdentity::How::Contents ? " (by its files)" : "");
             what += known->usedBy.empty() ? "; no game uses it yet" : "; used by " + join(known->usedBy, ", ");
         } else {
             what = "not a pack the games use (" + f.contents.kind() + ", " + std::to_string(f.contents.files) + " files)";
@@ -146,7 +146,7 @@ int main(int argc, char** argv) {
         for (int i = 1; i < argc; ++i) {
             std::error_code ec;
             if (!fs::is_directory(argv[i], ec)) {
-                std::fprintf(stderr, "kke_assets: '%s' is not a folder\n", argv[i]);
+                std::fprintf(stderr, "khy_assets: '%s' is not a folder\n", argv[i]);
                 return 2;
             }
             report(argv[i], "Folder", have);
@@ -154,8 +154,8 @@ int main(int argc, char** argv) {
     } else {
         const std::string exeDir = fs::absolute(fs::path(argv[0])).parent_path().string();
         std::vector<std::string> searched;
-        const std::string models = kke::findAssetFolder("assets/synty", { "KKE_ASSETS_DIR", "KKE_SYNTY_DIR" }, exeDir, &searched);
-        if (models.empty()) std::printf("Asset folder: none found (set KKE_ASSETS_DIR, or make assets/synty). Looked in:\n  %s\n", join(searched, "\n  ").c_str());
+        const std::string models = khy::findAssetFolder("assets/synty", { "KHY_ASSETS_DIR", "KHY_SYNTY_DIR" }, exeDir, &searched);
+        if (models.empty()) std::printf("Asset folder: none found (set KHY_ASSETS_DIR, or make assets/synty). Looked in:\n  %s\n", join(searched, "\n  ").c_str());
         else report(models, "Asset folder", have);
         // Packs also sit in other folders beside it (assets/<anything>): each one that holds a pack the games use counts.
         if (!models.empty()) {
@@ -169,14 +169,14 @@ int main(int argc, char** argv) {
             std::sort(beside.begin(), beside.end());
             for (const fs::path& d : beside) report(d, "Other asset folder", have, true);
         }
-        const std::string sprites = kke::findSpriteFolder(exeDir);
-        if (sprites.empty()) std::printf("Sprite folder: none (set KKE_SPRITES_DIR, or make assets/sprites)\n");
+        const std::string sprites = khy::findSpriteFolder(exeDir);
+        if (sprites.empty()) std::printf("Sprite folder: none (set KHY_SPRITES_DIR, or make assets/sprites)\n");
         else report(sprites, "Sprite folder", have);
-        // Animation packs also live as loose files in assets/animations (or KKE_ANIMATIONS_DIR): UAL2.fbx there counts.
-        for (const kke::KnownPack& p : kke::knownPacks()) {
+        // Animation packs also live as loose files in assets/animations (or KHY_ANIMATIONS_DIR): UAL2.fbx there counts.
+        for (const khy::KnownPack& p : khy::knownPacks()) {
             if (p.kind != "Animations" || have.count(p.name)) continue;
             for (const std::string& marker : p.markers) {
-                const std::string file = kke::findAnimationFile(marker, exeDir);
+                const std::string file = khy::findAnimationFile(marker, exeDir);
                 if (file.empty()) continue;
                 have[p.name] = file;
                 std::printf("Animation folder: %s (%s)\n", file.c_str(), p.name.c_str());
@@ -188,12 +188,12 @@ int main(int argc, char** argv) {
     std::printf("\nWhat the games need:\n");
     for (const std::string& game : games()) {
         std::vector<std::string> parts;
-        for (const kke::KnownPack* p : packsFor(game)) parts.push_back((have.count(p->name) ? "ok " : "MISSING ") + p->name);
+        for (const khy::KnownPack* p : packsFor(game)) parts.push_back((have.count(p->name) ? "ok " : "MISSING ") + p->name);
         std::printf("  %-14s %s\n", game.c_str(), join(parts, ", ").c_str());
     }
     std::set<std::string> missingPacks;
     for (const std::string& game : games())
-        for (const kke::KnownPack* p : packsFor(game))
+        for (const khy::KnownPack* p : packsFor(game))
             if (!have.count(p->name)) missingPacks.insert(p->name);
     if (missingPacks.empty()) std::printf("\nEverything the games use is here.\n");
     else

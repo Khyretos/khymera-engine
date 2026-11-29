@@ -30,7 +30,7 @@ Every place a demo's name lives, as found for synty_demo:
   README text) and `build-setup/android/build_apk.py` (art filter exception).
 - Benchmarks: `tools/benchmarks/suite.yaml` and `profile_suite.yaml`.
 - Engine data: `engine/src/KnownPacks.cpp` lists which demos use each pack
-  (`kke_assets needs` prints it).
+  (`khy_assets needs` prints it).
 - Docs: README tables, `demos/README.md`, `docs/demos/index.md`, ASSETS, SCENES,
   RAGDOLLS, BREAKABLES, RELEASES, ROADMAP, INPUT, HARDWARE_TESTS (retire the
   HW entry, keep its id), PLAYTEST_CHECKLIST (move the check to another demo),
@@ -43,7 +43,7 @@ RENDERING_PRINCIPLES, lessons and code comments that say where a fix came from.
 ## How to check it
 
 `git grep -n <demo_name>` lists only history; `check_demo_coverage.py`,
-`check_game_modules.py` and the full test suite pass; `./kke demo <name>`
+`check_game_modules.py` and the full test suite pass; `./khy demo <name>`
 says there is no such demo while the other demos still start.
 
 ## Lesson
@@ -53,4 +53,4 @@ before you call it removed, and keep only the lines that are history.
 
 ## Soucouyant result (2026-11-15)
 
-Merged at 2e02353c (3093 pass): ./kke demo synty reports no such demo; demo coverage 38 demos x 40 systems; editor audit /media/development/Software/kk-engine/showcase/editor/task192/report.md has 38 rows and no synty_demo; the 28 old showcase files moved to /media/development/Software/kk-engine-bundles/trash-192/.
+Merged at 2e02353c (3093 pass): ./khy demo synty reports no such demo; demo coverage 38 demos x 40 systems; editor audit /media/development/Software/kk-engine/showcase/editor/task192/report.md has 38 rows and no synty_demo; the 28 old showcase files moved to /media/development/Software/kk-engine-bundles/trash-192/.

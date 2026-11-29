@@ -1,6 +1,6 @@
-// Built-in shapes (kke/ShapeMesh.h, the editor's + Add): each stands on its origin, fills its size, faces outward,
+// Built-in shapes (khy/ShapeMesh.h, the editor's + Add): each stands on its origin, fills its size, faces outward,
 // and its .obj text has every corner and triangle.
-#include "kke/ShapeMesh.h"
+#include "khy/ShapeMesh.h"
 
 #include <gtest/gtest.h>
 
@@ -8,7 +8,7 @@
 #include <sstream>
 #include <string>
 
-using namespace kke;
+using namespace khy;
 
 TEST(ShapeMesh, EveryShapeStandsOnItsOriginAndFillsItsSize) {
     for (int k = 0; k < int(shapes::Kind::Count); ++k) {

@@ -1,12 +1,12 @@
 #pragma once
 
-// Inside the ImGui backend only: turning the engine's types (kke/Gui.h) into ImGui's and back.
+// Inside the ImGui backend only: turning the engine's types (khy/Gui.h) into ImGui's and back.
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <imgui.h>
 
-namespace kke::gui {
+namespace khy::gui {
 
 inline ImVec2 iv(Vec2 v) { return ImVec2(v.x, v.y); }
 inline ImVec4 iv(Vec4 v) { return ImVec4(v.x, v.y, v.z, v.w); }
@@ -15,7 +15,7 @@ inline Vec4 gv(const ImVec4& v) { return Vec4(v.x, v.y, v.z, v.w); }
 
 // gui::Font is never defined: a gui::Font* is the ImFont* itself.
 inline ImFont* imFont(Font* f) { return reinterpret_cast<ImFont*>(f); }
-inline Font* kkeFont(ImFont* f) { return reinterpret_cast<Font*>(f); }
+inline Font* khyFont(ImFont* f) { return reinterpret_cast<Font*>(f); }
 
 inline ImGuiKey imguiKey(Key k) {
     switch (k) {
@@ -140,4 +140,4 @@ inline ImGuiKey imguiKey(Key k) {
     }
 }
 
-} // namespace kke::gui
+} // namespace khy::gui

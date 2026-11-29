@@ -78,7 +78,7 @@ Calling it again from the same script replaces the terrain.
   one beside the game. Everything sculpted and painted comes back; `rock`
   and `rockSlope` given to create still override what was saved.
 
-**Worked examples:** the world algorithms showcase (`./kke demo worlds`, [demos/worlds_demo](../demos/worlds_demo/README.md)): `demos/worlds_demo/scripts/` scene_01_land.lua (noise, erosion, a river, biomes) and scene_05_farland.lua (terrain.stream).
+**Worked examples:** the world algorithms showcase (`./khy demo worlds`, [demos/worlds_demo](../demos/worlds_demo/README.md)): `demos/worlds_demo/scripts/` scene_01_land.lua (noise, erosion, a river, biomes) and scene_05_farland.lua (terrain.stream).
 
 ## Erosion, rivers and biomes (ENG-F77, ENG-F83)
 
@@ -282,8 +282,8 @@ print(s.pages, s.capacity, s.missing, s.mipBias, s.atlasMb)
   wants, the whole terrain steps down a mip (`mipBias`) instead of
   thrashing, and back up once there is room.
 - How pages are kept, each its own option so they can be compared
-  (`terrain.look{...}`, or `KKE_VT_MIPS`, `KKE_VT_COMPRESS`,
-  `KKE_VT_FEEDBACK` from outside for benchmarks):
+  (`terrain.look{...}`, or `KHY_VT_MIPS`, `KHY_VT_COMPRESS`,
+  `KHY_VT_FEEDBACK` from outside for benchmarks):
   - `virtualMips` (default on): every slot also holds a half-size copy, so
     the GPU's own trilinear blends a page with it. One table read and one
     atlas read a pixel instead of two of each, for 25% more memory a page
@@ -300,8 +300,8 @@ print(s.pages, s.capacity, s.missing, s.mipBias, s.atlasMb)
     many frames.
 - Needs a GPU whose fragment shaders can write buffers (as texture
   streaming does) and the Vulkan path; elsewhere, and with
-  `KKE_VIRTUAL_TEXTURE=0`, the live blend draws; `KKE_VIRTUAL_TEXTURE=1` turns
-  it on for a game that didn't ask, to compare the two. `KKE_VIRTUAL_TEXTURE_LOG=N`
+  `KHY_VIRTUAL_TEXTURE=0`, the live blend draws; `KHY_VIRTUAL_TEXTURE=1` turns
+  it on for a game that didn't ask, to compare the two. `KHY_VIRTUAL_TEXTURE_LOG=N`
   logs the cache every N frames.
 - Shadows, ray tracing and anything that reads vertex colours are as
   before. A page holds colour and roughness (the layers have no normal
@@ -309,22 +309,22 @@ print(s.pages, s.capacity, s.missing, s.mipBias, s.atlasMb)
 
 ## From C++
 
-`kke::Terrain` (`kke/Terrain.h`) is the heightmap alone: `generate`,
+`khy::Terrain` (`khy/Terrain.h`) is the heightmap alone: `generate`,
 `loadImage`, `raise`, `smooth`, `flatten`, `paint`, `heightAt`,
 `normalAt`, `scatter` (the placements by rule), `hole`/`isHole`/
 `collisionHeights` (heights with `RigidWorld::kHeightHole` in the holes),
 `controlMap`, and `buildMesh` for a chunk's vertices.
-`kke::terrainGroundPattern` makes a layer's pattern; `kke::VirtualTexture`
-(`kke/VirtualTexture.h`) is the page table, page cache and feedback any
+`khy::terrainGroundPattern` makes a layer's pattern; `khy::VirtualTexture`
+(`khy/VirtualTexture.h`) is the page table, page cache and feedback any
 owner can bake its own pages into (`engine/shaders/terrain_vt.frag`,
 `terrain_vt_bake.vert/.frag` are the terrain's, shipped with the engine);
-`kke::TerrainLook`
+`khy::TerrainLook`
 (`engine/src/TerrainLook.h`) owns the control map, the layer textures and the
 terrain shader (`engine/shaders/terrain.vert`, `terrain.frag`; a game that draws
-terrain lists both with its shaders, or gets the flat colours). `kke::TerrainChunks`
+terrain lists both with its shaders, or gets the flat colours). `khy::TerrainChunks`
 decides which chunk is drawn at which detail. `RigidWorld::Shape::HeightField`
 collides with exactly the triangles `heightAt` uses (each cell split on
-the diagonal from (x, z) to (x+1, z+1), as Jolt does). `kke::ScriptTerrain`
+the diagonal from (x, z) to (x+1, z+1), as Jolt does). `khy::ScriptTerrain`
 puts the three together for Lua, and `ScriptModule::terrain()` hands it to
 a game's C++.
 
@@ -378,14 +378,14 @@ terrain.streamStop()
   light either. Tile (x, z) covers x * tile .. (x + 1) * tile metres.
 - Far from the origin the noise stays smooth (it wraps its 256-cell period
   in double precision first; tested at 256 km out). Use
-  `kke::OriginShifter` (docs/SCENES.md) for the rest of the world.
+  `khy::OriginShifter` (docs/SCENES.md) for the rest of the world.
 - `terrain.height`, `terrain.normal` and `terrain.ground` read the
   streamed tiles; sculpting, painting, erosion and scattering are for
   `terrain.create`'s single terrain (one or the other).
-- Under `KKE_FIXED_DT` tiles land on the same frame every run (the main
+- Under `KHY_FIXED_DT` tiles land on the same frame every run (the main
   thread waits for a worker that is behind), so replays stay exact.
-- C++: `kke::TerrainStream` (`kke/TerrainStream.h`) over a
-  `kke::WorldStreamer`, with a `Sink` for the GPU and physics side;
+- C++: `khy::TerrainStream` (`khy/TerrainStream.h`) over a
+  `khy::WorldStreamer`, with a `Sink` for the GPU and physics side;
   `Terrain::generateTile` makes one tile. Tests:
   `tests/test_terrain_stream.cpp`.
 

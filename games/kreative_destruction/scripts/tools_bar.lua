@@ -4,7 +4,7 @@
 -- buy goes in the next free slot (shared.state.hotbar, saved with the rest in M10). The slot in
 -- your hands is lit; a slot whose tool is on your back (carrying, D-44) shows it dimmed. Q / Z
 -- (d-pad right / left) step through the slots that hold a tool. A selection wheel for the pad
--- (the engine has the wheel, kke::ToolWheel, drawn with pictures by kke::DemoControlsModule)
+-- (the engine has the wheel, khy::ToolWheel, drawn with pictures by khy::DemoControlsModule)
 -- comes later.
 
 local B, S = shared.balance, shared.state
@@ -57,10 +57,10 @@ local pics, picTried = {}, {}
 local function picOf(t)
   if not (t and t.model and models and models.icon) then return nil end
   if pics[t.id] then return pics[t.id] end
-  if (picTried[t.id] or 0) > kke.time() then return nil end
+  if (picTried[t.id] or 0) > khy.time() then return nil end
   local path = shared.assets and shared.assets.path(t.model)
   local file = path and models.icon(path)
-  if file then pics[t.id] = file else picTried[t.id] = kke.time() + 0.3 end
+  if file then pics[t.id] = file else picTried[t.id] = khy.time() + 0.3 end
   return file
 end
 local function attr(text) return (tostring(text):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"):gsub('"', "&quot;")) end

@@ -1,15 +1,15 @@
-// The icon picker (Kees 2026-11-26): every Tabler icon (6261, kke/EditorIconNames.h) found by name in a search bar,
+// The icon picker (Kees 2026-11-26): every Tabler icon (6261, khy/EditorIconNames.h) found by name in a search bar,
 // a colour button to the right of it, a full 6 x 4 grid and paging under it (< page / pages >). The first page holds
 // the usual ones for a group (folder, tree, home...). Used for a group's icon and for any model's own icon and colour,
 // from the Scene tree's right-click > Icon and from the Inspector (its Icon row, or a right-click on its icon).
 
-#include "kke/modules/EditorModule.h"
-#include "kke/EditorIconNames.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/Gui.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/modules/EditorModule.h"
+#include "khy/EditorIconNames.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/Gui.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <algorithm>
 #include <cctype>
@@ -18,7 +18,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace {
 namespace tb = ui::icons::tb;
@@ -182,7 +182,7 @@ void EditorModule::inspectorIcon(ui::Icon icon, uint32_t tint, bool exact, bool 
     else ui::icon(icon, tint);
     const bool can = !key.empty();
     if (can) {
-        if (gui::isItemHovered() && (gui::isMouseReleased(kke::MouseButton::Right) || gui::isMouseClicked(kke::MouseButton::Left)))
+        if (gui::isItemHovered() && (gui::isMouseReleased(khy::MouseButton::Right) || gui::isMouseClicked(khy::MouseButton::Left)))
             gui::openPopup("iconPopup");
         ui::explain("Icon", "Its icon in the Scene tree and here. Right-click (or click) it for another icon or colour.");
         if (gui::beginPopup("iconPopup")) {
@@ -230,4 +230,4 @@ void EditorModule::iconEditor(const char* id, bool group, const std::string& key
     }
 }
 
-} // namespace kke
+} // namespace khy

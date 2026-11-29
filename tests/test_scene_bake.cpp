@@ -1,8 +1,8 @@
 // Baked scenes (.kkb, docs/BAKING_DATA.md): the same scene as the text file,
 // used only while that text is unchanged, and never trusted unverified.
 
-#include "kke/Hash.h"
-#include "kke/SceneFile.h"
+#include "khy/Hash.h"
+#include "khy/SceneFile.h"
 
 #include <gtest/gtest.h>
 
@@ -16,7 +16,7 @@
 #include <vector>
 #include <utility>
 
-using namespace kke;
+using namespace khy;
 namespace fs = std::filesystem;
 
 namespace {
@@ -28,7 +28,7 @@ std::string readAll(const fs::path& p) {
 void writeAll(const fs::path& p, const std::string& s) { std::ofstream(p, std::ios::binary) << s; }
 
 fs::path freshDir(const std::string& name) {
-    const fs::path d = fs::path(::testing::TempDir()) / ("kke_bake_" + name);
+    const fs::path d = fs::path(::testing::TempDir()) / ("khy_bake_" + name);
     fs::remove_all(d);
     fs::create_directories(d);
     return d;
@@ -101,7 +101,7 @@ TEST(SceneBake, EveryFieldSurvives) {
 }
 
 TEST(SceneBake, TheRealScenesSurvive) {
-    const fs::path root = KKE_SOURCE_DIR;
+    const fs::path root = KHY_SOURCE_DIR;
     int checked = 0;
     for (const fs::path& p : {root / "assets/scenes/town_block.scene.json", root / "assets/scenes/farm.scene.json", root / "assets/scenes/forest_trail.scene.json",
                               root / "games/showcase/course_art.scene.json"}) {
@@ -145,7 +145,7 @@ TEST(SceneBake, LoadTakesAFreshBakeAndIgnoresAStaleOne) {
 TEST(SceneBake, YamlSpellingUsesTheSameBake) {
     const fs::path dir = freshDir("yaml");
     const fs::path yml = dir / "level.scene.yml";
-    writeAll(yml, "format: kke.scene\nversion: 1\nname: From YAML\nobjects:\n  - asset: SM_Prop_Box_01\n    position: [1, 0, 2]\n");
+    writeAll(yml, "format: khy.scene\nversion: 1\nname: From YAML\nobjects:\n  - asset: SM_Prop_Box_01\n    position: [1, 0, 2]\n");
     const SceneFile s = SceneFile::load(yml.string());
     writeAll(dir / "level.scene.kkb", s.bake(hash64(readAll(yml))));
     SceneFile::LoadInfo info;

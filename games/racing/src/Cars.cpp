@@ -1,7 +1,7 @@
 #include "Cars.h"
 
-#include "kke/Log.h"
-#include "kke/SceneLoader.h"
+#include "khy/Log.h"
+#include "khy/SceneLoader.h"
 
 #include <glm/gtc/constants.hpp>
 
@@ -55,7 +55,7 @@ const std::vector<Paint>& paints() {
 namespace {
 
 // A box whose faces are split into a grid of cells (so a dent bends it).
-void addGridBox(kke::ModelMesh& m, const glm::vec3& center, const glm::vec3& half, int cells) {
+void addGridBox(khy::ModelMesh& m, const glm::vec3& center, const glm::vec3& half, int cells) {
     for (int axis = 0; axis < 3; ++axis)
         for (int sign = -1; sign <= 1; sign += 2) {
             glm::vec3 n(0.0f);
@@ -67,7 +67,7 @@ void addGridBox(kke::ModelMesh& m, const glm::vec3& center, const glm::vec3& hal
                 for (int i = 0; i <= cells; ++i) {
                     const float a = static_cast<float>(i) / static_cast<float>(cells) * 2.0f - 1.0f;
                     const float b = static_cast<float>(j) / static_cast<float>(cells) * 2.0f - 1.0f;
-                    kke::ModelVertex vert;
+                    khy::ModelVertex vert;
                     vert.position = center + (n + u * a + v * b) * half;
                     vert.normal = n;
                     vert.uv = glm::vec2(static_cast<float>(i), static_cast<float>(j)) / static_cast<float>(cells);
@@ -83,10 +83,10 @@ void addGridBox(kke::ModelMesh& m, const glm::vec3& center, const glm::vec3& hal
         }
 }
 
-void boundsOf(kke::ModelData& d) {
+void boundsOf(khy::ModelData& d) {
     glm::vec3 mn(1e9f), mx(-1e9f);
-    for (const kke::ModelMesh& m : d.meshes)
-        for (const kke::ModelVertex& v : m.vertices) {
+    for (const khy::ModelMesh& m : d.meshes)
+        for (const khy::ModelVertex& v : m.vertices) {
             mn = glm::min(mn, v.position);
             mx = glm::max(mx, v.position);
         }
@@ -95,11 +95,11 @@ void boundsOf(kke::ModelData& d) {
 }
 
 // A wheel: a tyre (a 16-sided cylinder along X) and a hub cap.
-kke::ModelData blockWheel(float radius, float width, bool left) {
-    kke::ModelData d;
+khy::ModelData blockWheel(float radius, float width, bool left) {
+    khy::ModelData d;
     d.materials.push_back({ "tyre", glm::vec3(0.06f, 0.06f, 0.07f), 0.0f, 0.9f, "", "", "", "", "" });
     d.materials.push_back({ "hub", glm::vec3(0.7f, 0.72f, 0.75f), 0.8f, 0.3f, "", "", "", "", "" });
-    kke::ModelMesh tyre, hub;
+    khy::ModelMesh tyre, hub;
     tyre.material = 0;
     hub.material = 1;
     const int sides = 16;
@@ -109,7 +109,7 @@ kke::ModelData blockWheel(float radius, float width, bool left) {
         const glm::vec3 r0(0.0f, std::cos(a0), std::sin(a0)), r1(0.0f, std::cos(a1), std::sin(a1));
         const uint32_t b = static_cast<uint32_t>(tyre.vertices.size());
         auto vert = [](const glm::vec3& p, const glm::vec3& n) {
-            kke::ModelVertex v;
+            khy::ModelVertex v;
             v.position = p;
             v.normal = n;
             return v;
@@ -121,7 +121,7 @@ kke::ModelData blockWheel(float radius, float width, bool left) {
         tyre.indices.insert(tyre.indices.end(), { b, b + 2, b + 1, b, b + 3, b + 2 });
         // Both side walls, the outer one a lighter hub.
         for (int side = -1; side <= 1; side += 2) {
-            kke::ModelMesh& m = static_cast<float>(side) == outer ? hub : tyre;
+            khy::ModelMesh& m = static_cast<float>(side) == outer ? hub : tyre;
             const uint32_t c = static_cast<uint32_t>(m.vertices.size());
             const glm::vec3 n(static_cast<float>(side), 0.0f, 0.0f), x(static_cast<float>(side) * hw, 0.0f, 0.0f);
             m.vertices.push_back(vert(x, n));
@@ -139,9 +139,9 @@ kke::ModelData blockWheel(float radius, float width, bool left) {
 
 } // namespace
 
-CarGarage::CarGarage(kke::ModelModule* models, const kke::AssetCatalog* catalog) : m_models(models), m_catalog(catalog) {
+CarGarage::CarGarage(khy::ModelModule* models, const khy::AssetCatalog* catalog) : m_models(models), m_catalog(catalog) {
     if (!catalog) return;
-    for (const kke::CatalogPack& p : catalog->packs)
+    for (const khy::CatalogPack& p : catalog->packs)
         if (p.name == "POLYGON_Street_Racer") m_packRoot = p.root;
     if (m_packRoot.empty()) return;
     // The paint jobs and the atlas.
@@ -164,12 +164,12 @@ const CarArt& CarGarage::art(int type, int kit, int paint) {
     return m_cache.emplace(key, std::move(a)).first->second;
 }
 
-void CarGarage::keepWheel(CarArt& a, int side, const kke::ModelData& wheel) {
+void CarGarage::keepWheel(CarArt& a, int side, const khy::ModelData& wheel) {
     a.wheelPositions[side].clear();
     a.wheelNormals[side].clear();
-    for (const kke::ModelMesh& m : wheel.meshes) {
+    for (const khy::ModelMesh& m : wheel.meshes) {
         std::vector<glm::vec3> p, n;
-        for (const kke::ModelVertex& v : m.vertices) {
+        for (const khy::ModelVertex& v : m.vertices) {
             p.push_back(v.position);
             n.push_back(v.normal);
         }
@@ -178,15 +178,15 @@ void CarGarage::keepWheel(CarArt& a, int side, const kke::ModelData& wheel) {
     }
 }
 
-void CarGarage::finish(CarArt& a, const kke::ModelData& body) {
+void CarGarage::finish(CarArt& a, const khy::ModelData& body) {
     a.positions.clear();
     a.normals.clear();
     a.indices.clear();
-    for (const kke::ModelMesh& m : body.meshes) {
+    for (const khy::ModelMesh& m : body.meshes) {
         std::vector<glm::vec3> p, n;
         p.reserve(m.vertices.size());
         n.reserve(m.vertices.size());
-        for (const kke::ModelVertex& v : m.vertices) {
+        for (const khy::ModelVertex& v : m.vertices) {
             p.push_back(v.position);
             n.push_back(v.normal);
         }
@@ -202,8 +202,8 @@ void CarGarage::finish(CarArt& a, const kke::ModelData& body) {
         const float cx = (body.boundsMin.x + body.boundsMax.x) * 0.5f, front = body.boundsMax.z;
         const float z = front * 0.45f;
         float top = -1e9f;
-        for (const kke::ModelMesh& m : body.meshes)
-            for (const kke::ModelVertex& v : m.vertices)
+        for (const khy::ModelMesh& m : body.meshes)
+            for (const khy::ModelVertex& v : m.vertices)
                 if (std::fabs(v.position.x - cx) < 0.3f && std::fabs(v.position.z - z) < front * 0.15f) top = std::max(top, v.position.y);
         if (top < -1e8f) top = body.boundsMax.y * 0.7f;
         a.bonnet = glm::vec3(cx, top + 0.15f, z);
@@ -230,20 +230,20 @@ CarArt CarGarage::loadSynty(int type, int kit, int paint) {
     CarArt a;
     const CarType& t = carTypes()[static_cast<size_t>(type)];
     const std::string asset = fmt::format("SK_Veh_Preset_{}_0{}", t.synty, kit + 1);
-    const kke::CatalogAsset* found = m_catalog->find(asset, { "POLYGON_Street_Racer" });
+    const khy::CatalogAsset* found = m_catalog->find(asset, { "POLYGON_Street_Racer" });
     if (!found) {
-        kke::log::get("Racing")->info("{} is not in the Street Racer pack here: a block car instead", asset);
+        khy::log::get("Racing")->info("{} is not in the Street Racer pack here: a block car instead", asset);
         return a;
     }
     const std::string livery = m_textures + "/Vehicles/PolygonStreetRacer_Veh_Tex_" + paints()[static_cast<size_t>(paint)].texture + ".png";
     const std::string carbon = m_textures + "/Vehicles/PolygonStreetRacer_Texture_Carbon.png";
-    kke::ModelLoadOptions opts = kke::packLoadOptions(*m_catalog, *found);
+    khy::ModelLoadOptions opts = khy::packLoadOptions(*m_catalog, *found);
     opts.loadAnimations = false;
-    kke::ModelData src;
+    khy::ModelData src;
     try {
-        src = kke::loadModel(found->path, opts);
+        src = khy::loadModel(found->path, opts);
     } catch (const std::exception& e) {
-        kke::log::get("Racing")->warn("{}: {}", asset, e.what());
+        khy::log::get("Racing")->warn("{}: {}", asset, e.what());
         return a;
     }
     // The pack's own texture names don't lead to the paint (its FBX files
@@ -251,7 +251,7 @@ CarArt CarGarage::loadSynty(int type, int kit, int paint) {
     // paint job is a whole atlas (the body colour up top, badges, plates
     // and lights below), so the body and livery materials both get it,
     // carbon parts the carbon weave, glass stays a colour.
-    for (kke::ModelMaterial& m : src.materials) {
+    for (khy::ModelMaterial& m : src.materials) {
         if (m.name.find("Glass") != std::string::npos) {
             m.baseColor = glm::vec3(0.06f, 0.08f, 0.1f);
             m.roughness = 0.1f;
@@ -263,13 +263,13 @@ CarArt CarGarage::loadSynty(int type, int kit, int paint) {
         m.baseColor = glm::vec3(1.0f);
     }
     // Wheels out (the physics turns them), the rest merged per material.
-    kke::ModelData body, wheels[2];
+    khy::ModelData body, wheels[2];
     body.sourcePath = wheels[0].sourcePath = wheels[1].sourcePath = src.sourcePath;
     body.materials = wheels[0].materials = wheels[1].materials = src.materials;
-    kke::ModelData steering;
+    khy::ModelData steering;
     steering.sourcePath = src.sourcePath;
     steering.materials = src.materials;
-    std::vector<kke::ModelMesh> merged(src.materials.size());
+    std::vector<khy::ModelMesh> merged(src.materials.size());
     for (size_t m = 0; m < merged.size(); ++m) {
         merged[m].material = static_cast<uint32_t>(m);
         merged[m].name = src.materials[m].name;
@@ -289,9 +289,9 @@ CarArt CarGarage::loadSynty(int type, int kit, int paint) {
         return at != std::string::npos && n.find("Steering") == std::string::npos && at + 7 < n.size() &&
                std::all_of(n.begin() + static_cast<long>(at) + 7, n.end(), [](char ch) { return std::isdigit(static_cast<unsigned char>(ch)) != 0; });
     };
-    auto centre = [](const kke::ModelMesh& m) {
+    auto centre = [](const khy::ModelMesh& m) {
         glm::vec3 lo(1e9f), hi(-1e9f);
-        for (const kke::ModelVertex& v : m.vertices) {
+        for (const khy::ModelVertex& v : m.vertices) {
             lo = glm::min(lo, v.position);
             hi = glm::max(hi, v.position);
         }
@@ -299,13 +299,13 @@ CarArt CarGarage::loadSynty(int type, int kit, int paint) {
     };
     glm::vec3 numberedMid(0.0f);
     int numbered = 0;
-    for (const kke::ModelMesh& m : src.meshes)
+    for (const khy::ModelMesh& m : src.meshes)
         if (numberedWheel(m.name) && !m.vertices.empty()) {
             numberedMid += centre(m);
             ++numbered;
         }
     if (numbered == 4) numberedMid /= 4.0f;
-    for (const kke::ModelMesh& m : src.meshes) {
+    for (const khy::ModelMesh& m : src.meshes) {
         int corner = -1;
         for (int c = 0; c < 4; ++c)
             if (m.name.find(corners[c]) != std::string::npos) corner = c;
@@ -315,7 +315,7 @@ CarArt CarGarage::loadSynty(int type, int kit, int paint) {
         }
         if (corner >= 0) {
             have[corner] = true;
-            for (const kke::ModelVertex& v : m.vertices) {
+            for (const khy::ModelVertex& v : m.vertices) {
                 wmin[corner] = glm::min(wmin[corner], v.position);
                 wmax[corner] = glm::max(wmax[corner], v.position);
             }
@@ -327,24 +327,24 @@ CarArt CarGarage::loadSynty(int type, int kit, int paint) {
             steering.meshes.push_back(m);
             continue;
         }
-        kke::ModelMesh& into = merged[std::min<size_t>(m.material, merged.size() - 1)];
+        khy::ModelMesh& into = merged[std::min<size_t>(m.material, merged.size() - 1)];
         const uint32_t base = static_cast<uint32_t>(into.vertices.size());
         into.vertices.insert(into.vertices.end(), m.vertices.begin(), m.vertices.end());
         for (uint32_t i : m.indices) into.indices.push_back(base + i);
     }
     if (!have[0] || !have[1] || !have[2] || !have[3]) {
-        kke::log::get("Racing")->info("{}: wheels not found by name: a block car instead", asset);
+        khy::log::get("Racing")->info("{}: wheels not found by name: a block car instead", asset);
         return a;
     }
-    for (kke::ModelMesh& m : merged)
+    for (khy::ModelMesh& m : merged)
         if (!m.indices.empty()) body.meshes.push_back(std::move(m));
     boundsOf(body);
     for (int c = 0; c < 4; ++c) a.wheelCenter[c] = (wmin[c] + wmax[c]) * 0.5f;
     a.wheelRadius = (wmax[0].y - wmin[0].y) * 0.5f;
     a.wheelWidth = wmax[0].x - wmin[0].x;
     for (int side = 0; side < 2; ++side) {
-        for (kke::ModelMesh& m : wheels[side].meshes)
-            for (kke::ModelVertex& v : m.vertices) v.position -= a.wheelCenter[side];
+        for (khy::ModelMesh& m : wheels[side].meshes)
+            for (khy::ModelVertex& v : m.vertices) v.position -= a.wheelCenter[side];
         boundsOf(wheels[side]);
         keepWheel(a, side, wheels[side]);
     }
@@ -357,16 +357,16 @@ CarArt CarGarage::loadSynty(int type, int kit, int paint) {
         // driver. The driver's eyes are behind and above it.
         glm::vec3 lo(1e9f), hi(-1e9f);
         size_t n = 0;
-        for (const kke::ModelMesh& m : steering.meshes)
-            for (const kke::ModelVertex& v : m.vertices) {
+        for (const khy::ModelMesh& m : steering.meshes)
+            for (const khy::ModelVertex& v : m.vertices) {
                 lo = glm::min(lo, v.position);
                 hi = glm::max(hi, v.position);
                 ++n;
             }
         const glm::vec3 mid = (lo + hi) * 0.5f;
         glm::mat3 spread(0.0f);
-        for (const kke::ModelMesh& m : steering.meshes)
-            for (const kke::ModelVertex& v : m.vertices) spread += glm::outerProduct(v.position - mid, v.position - mid);
+        for (const khy::ModelMesh& m : steering.meshes)
+            for (const khy::ModelVertex& v : m.vertices) spread += glm::outerProduct(v.position - mid, v.position - mid);
         spread = spread / static_cast<float>(std::max<size_t>(n, 1)) + glm::mat3(1e-6f);
         // The smallest eigenvector: power iteration on the inverse.
         const glm::mat3 inv = glm::inverse(spread);
@@ -375,8 +375,8 @@ CarArt CarGarage::loadSynty(int type, int kit, int paint) {
         if (axis.z > 0.0f) axis = -axis;
         a.steerCenter = mid;
         a.steerAxis = axis;
-        for (kke::ModelMesh& m : steering.meshes)
-            for (kke::ModelVertex& v : m.vertices) v.position -= mid;
+        for (khy::ModelMesh& m : steering.meshes)
+            for (khy::ModelVertex& v : m.vertices) v.position -= mid;
         boundsOf(steering);
         a.steering = m_models->add(std::move(steering), key + "/steering");
         // A seated driver: the eyes about 60 cm behind the wheel's middle
@@ -405,12 +405,12 @@ CarArt CarGarage::makeBlock(int type, int paint) {
     a.wheelCenter[1] = { -wx, a.wheelRadius, wz };
     a.wheelCenter[2] = { wx, a.wheelRadius, -wz };
     a.wheelCenter[3] = { -wx, a.wheelRadius, -wz };
-    kke::ModelData body;
+    khy::ModelData body;
     const glm::vec3 color = paints()[static_cast<size_t>(paint)].color;
     body.materials.push_back({ "paint", color, 0.3f, 0.35f, "", "", "", "", "" });
     body.materials.push_back({ "glass", glm::vec3(0.06f, 0.08f, 0.1f), 0.0f, 0.1f, "", "", "", "", "" });
     body.materials.push_back({ "trim", glm::vec3(0.12f, 0.12f, 0.13f), 0.2f, 0.6f, "", "", "", "", "" });
-    kke::ModelMesh paintMesh, glass, trim;
+    khy::ModelMesh paintMesh, glass, trim;
     paintMesh.material = 0;
     glass.material = 1;
     trim.material = 2;
@@ -429,15 +429,15 @@ CarArt CarGarage::makeBlock(int type, int paint) {
     const std::string key = fmt::format("racing/block/{}/{}", t.id, paint);
     a.body = m_models->add(std::move(body), key + "/body");
     for (int side = 0; side < 2; ++side) {
-        kke::ModelData wheel = blockWheel(a.wheelRadius, a.wheelWidth, side == 0);
+        khy::ModelData wheel = blockWheel(a.wheelRadius, a.wheelWidth, side == 0);
         keepWheel(a, side, wheel);
         a.wheel[side] = m_models->add(std::move(wheel), key + (side == 0 ? "/wheel_l" : "/wheel_r"));
     }
     return a;
 }
 
-kke::VehicleDesc vehicleDesc(const CarType& t, const CarArt& art, bool manualGearbox, bool drift) {
-    kke::VehicleDesc d;
+khy::VehicleDesc vehicleDesc(const CarType& t, const CarArt& art, bool manualGearbox, bool drift) {
+    khy::VehicleDesc d;
     d.hull = art.hull;
     d.mass = t.mass;
     // Low and a little forward: the engine's weight.
@@ -459,7 +459,7 @@ kke::VehicleDesc vehicleDesc(const CarType& t, const CarArt& art, bool manualGea
     else if (t.drive == 1) d.drivenAxles = { 0 };
     else d.drivenAxles = { 0, 1 };
     for (int c = 0; c < 4; ++c) {
-        kke::VehicleWheelDesc w;
+        khy::VehicleWheelDesc w;
         const bool front = c < 2;
         // Hung so that, settled on its springs, the wheel is where the art
         // has it: at rest the spring is squeezed ~6 cm from its 30 cm.

@@ -9,7 +9,7 @@ assistant that can run commands but can't see a window (docs/AI_ASSISTANTS.md).
     tools/check_game my_game --shot look.jpg       # and a screenshot
     tools/check_game my_game --keys "space w"      # press keys while it runs
     tools/check_game my_game --pad --headless      # virtual gamepad, Xvfb even on a desktop
-    tools/check_game my_game --json                # one JSON object at the end (./kke run uses it)
+    tools/check_game my_game --json                # one JSON object at the end (./khy run uses it)
 
 Repeatable test runs (docs/TEST_HARNESS.md): a fixed frame count at
 1/60 s a frame, input recorded or played back, screenshots compared:
@@ -48,7 +48,7 @@ import xdisplay  # noqa: E402  (tools/runner/xdisplay.py)
 
 LINE = re.compile(r"^\[[^\]]*\]\[[^\]]*\]\[(?P<who>[^\]]*)\]\[[^\]]*\]\[(?P<level>[a-z]+)\]: (?P<text>.*)$")
 # Said on stderr once the log is closed (the quit watchdog in Application.cpp).
-LATE = re.compile(r"^\[kke\]\[(?P<level>[a-z]+)\]: (?P<text>.*)$")
+LATE = re.compile(r"^\[khy\]\[(?P<level>[a-z]+)\]: (?P<text>.*)$")
 # Warnings that are about the machine, not the game.
 MACHINE = ("validation layers requested but not available",)
 
@@ -99,7 +99,7 @@ def main():
     ap.add_argument("--record", help="write the run's keyboard/mouse input to this tape (docs/TEST_HARNESS.md)")
     ap.add_argument("--replay", help="play this input tape back, frame for frame")
     ap.add_argument("--shots", help="screenshots at frames, e.g. 60:start.png,240:end.png (PNG, taken by the engine)")
-    ap.add_argument("--expect", help="folder of reference pictures: compare the --shots with them (kke_imgdiff)")
+    ap.add_argument("--expect", help="folder of reference pictures: compare the --shots with them (khy_imgdiff)")
     ap.add_argument("--json", action="store_true", help="the report on stderr and, as the last line on stdout, one JSON object (ok, errors, warnings, printed, screenshots)")
     ap.add_argument("--arg", action="append", default=[], help="pass this to the game on its command line (repeat for more), e.g. sandbox --arg games/my_game")
     args = ap.parse_args()
@@ -124,21 +124,21 @@ def main():
     # Full speed and pads heard without the focus: the desktop's owner may be
     # using another window while it runs (the game's background cap is for players).
     driver = os.environ.get("SDL_VIDEODRIVER") or pick_video_driver(bool(xvfb), bool(args.keys or args.shot))
-    env = dict(os.environ, KKE_SKIP_INTRO="1", KKE_FULL_SPEED_IN_BACKGROUND="1", SDL_VIDEODRIVER=driver)
+    env = dict(os.environ, KHY_SKIP_INTRO="1", KHY_FULL_SPEED_IN_BACKGROUND="1", SDL_VIDEODRIVER=driver)
     if xvfb:
         env.update(xdisplay.headless_env())
     if args.pad:
-        env.update(KKE_VIRTUAL_INPUT="pad", KKE_VIRTUAL_INPUT_ANIMATE="1")
-    env.setdefault("KKE_MAIN_MENU", "0")  # straight into the game, past the title (docs/GAME_SHELL.md)
+        env.update(KHY_VIRTUAL_INPUT="pad", KHY_VIRTUAL_INPUT_ANIMATE="1")
+    env.setdefault("KHY_MAIN_MENU", "0")  # straight into the game, past the title (docs/GAME_SHELL.md)
     shot_files = []
     if args.frames:
-        env.update(KKE_FIXED_DT="60", KKE_QUIT_AT_FRAME=str(args.frames))
+        env.update(KHY_FIXED_DT="60", KHY_QUIT_AT_FRAME=str(args.frames))
         if args.seconds == ap.get_default("seconds"):
             args.seconds = max(30.0, args.frames / 10.0)
     if args.record:
-        env["KKE_INPUT_RECORD"] = str(pathlib.Path(args.record).resolve())
+        env["KHY_INPUT_RECORD"] = str(pathlib.Path(args.record).resolve())
     if args.replay:
-        env["KKE_INPUT_PLAYBACK"] = str(pathlib.Path(args.replay).resolve())
+        env["KHY_INPUT_PLAYBACK"] = str(pathlib.Path(args.replay).resolve())
     if args.shots:
         plan = []
         for item in filter(None, args.shots.split(",")):
@@ -146,11 +146,11 @@ def main():
             path = pathlib.Path(name).resolve()
             shot_files.append(path)
             plan.append(f"{frame}:{path}")
-        env["KKE_SHOTS"] = ",".join(plan)
+        env["KHY_SHOTS"] = ",".join(plan)
     if args.expect and not args.shots:
         sys.exit("check_game: --expect compares the --shots: give --shots too")
     if args.scripts:
-        env["KKE_SCRIPTS_DIR"] = str(pathlib.Path(args.scripts).resolve())
+        env["KHY_SCRIPTS_DIR"] = str(pathlib.Path(args.scripts).resolve())
     try:
         with tempfile.TemporaryFile(mode="w+") as log:
             proc = subprocess.Popen([str(binary), *args.arg], cwd=binary.parent, env=env, stdout=log, stderr=subprocess.STDOUT)
@@ -220,11 +220,11 @@ def main():
         if not path.exists():
             errors.append(f"screenshot {path.name} was not taken")
     if args.expect and shot_files and all(p.exists() for p in shot_files):
-        tool = pathlib.Path(args.bin) / "tools" / "kke_imgdiff"
+        tool = pathlib.Path(args.bin) / "tools" / "khy_imgdiff"
         if not tool.exists():
-            tool = pathlib.Path(args.bin) / "kke_imgdiff"  # a flat bin/
+            tool = pathlib.Path(args.bin) / "khy_imgdiff"  # a flat bin/
         if not tool.exists():
-            errors.append(f"{tool} not found: cmake --build build --target kke_imgdiff")
+            errors.append(f"{tool} not found: cmake --build build --target khy_imgdiff")
         for path in shot_files:
             ref = pathlib.Path(args.expect) / path.name
             if not tool.exists():
@@ -233,7 +233,7 @@ def main():
                 say(f"-- no reference {ref}: copy {path} there once it looks right")
                 continue
             out = subprocess.run([str(tool), "--diff", str(path.parent / "diff"), str(ref), str(path)], capture_output=True, text=True)
-            say("-- " + out.stdout.strip().splitlines()[0] if out.stdout.strip() else f"-- kke_imgdiff: {out.stderr.strip()}")
+            say("-- " + out.stdout.strip().splitlines()[0] if out.stdout.strip() else f"-- khy_imgdiff: {out.stderr.strip()}")
             if out.returncode != 0:
                 errors.append(f"{path.name} differs from {ref}")
     if exited is not None and exited != 0:

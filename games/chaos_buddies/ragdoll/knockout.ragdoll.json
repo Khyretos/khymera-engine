@@ -3,7 +3,7 @@
 // standing in about 0.33 s read as a snap, not a get-up): riseDelay 0.25 (it lands and lies a beat),
 // riseSeconds 0.9 (a get-up you can follow). A slap's stagger is back within staggerSeconds 0.8, a
 // flinch within reactSeconds 0.35 (CB slap feel: a small slap costs a moment, not a second and a half).
-// A person's powered ragdoll (task 196, kke/PoweredRagdoll.h, docs/COMBAT.md "Hit reactions"):
+// A person's powered ragdoll (task 196, khy/PoweredRagdoll.h, docs/COMBAT.md "Hit reactions"):
 // the balance's numbers and every joint's muscle tone. The editor's Ragdoll panel (Window > Ragdoll)
 // edits and saves this file; ragdoll.setJoint changes a running game's.
 //
@@ -13,7 +13,7 @@
 // joints the middle of their range; the fingers rest curled (fingerCurl, 0 open .. 1 a fist).
 //
 // Hinge ranges are degrees from straight (min below 0 = past straight, max = fully bent); ball
-// joints' swing (main way), side and twist are half angles. A person's ranges (kke::buildHumanoidRagdoll).
+// joints' swing (main way), side and twist are half angles. A person's ranges (khy::buildHumanoidRagdoll).
 //
 // The hit rules, in m/s of push at the struck part: under flinchShare x absorb only the part moves;
 // under absorb (x balance) the legs step to catch the body (stepTime s a step, at most maxStep m);

@@ -6,7 +6,7 @@
 #       [--arch x86_64|arm64] [--moltenvk /path/to/libMoltenVK.dylib] [--editor-only] [--no-python]
 #
 # Python: every Linux and Windows download carries its own Python (tools/packaging/python_runtime.py: pinned by SHA-256,
-# from the build cache, fetched into it the first time), so export, the AI assistant and ./kke need nothing installed
+# from the build cache, fetched into it the first time), so export, the AI assistant and ./khy need nothing installed
 # on the user's PC (Kees: embedded Python, nothing to install). --no-python leaves it out (a quick local test package);
 # --python is still accepted and changes nothing. macOS packages have none.
 #
@@ -16,17 +16,17 @@
 #
 # --arch: the CPU the build is for (x86_64 unless said; arm64 for Apple
 # Silicon). macOS packages carry MoltenVK, so no Vulkan SDK is needed to
-# play, and kke_demo as a double-clickable .app (tools/packaging/macos_app.sh).
+# play, and khy_demo as a double-clickable .app (tools/packaging/macos_app.sh).
 #
-# --cooked DIR: art cooked with kke_cook (docs/COOKED_ART.md) to add under
+# --cooked DIR: art cooked with khy_cook (docs/COOKED_ART.md) to add under
 # runtime/assets/ (DIR/synty -> runtime/assets/synty, ...). Such a package is private: only
-# the builds of the same bake (the same .kke-art.key and .kke-art.build) can read it.
+# the builds of the same bake (the same .khy-art.key and .khy-art.build) can read it.
 #
 # Output: <out>/kk-engine-<version>-<platform>-<arch>.{tar.gz|zip} plus a
 # .sha256 next to it. The archive holds one folder laid out like the build's
 # bin/ (docs/WHERE_IS_WHAT.md): editor/, games/, demos/, benchmark/, tools/,
 # runtime/ (the shared shaders, fonts, manifests...), lib/ (Linux, macOS),
-# the kke launcher (Linux, macOS), README.txt, LICENSE and
+# the khy launcher (Linux, macOS), README.txt, LICENSE and
 # THIRD_PARTY_LICENSES.txt.
 #
 # Paid art packs (Synty) are never shipped: the script refuses to package
@@ -104,7 +104,7 @@ esac
 case "$arch" in x86_64 | arm64) ;; *) die "arch must be x86_64 or arm64, got '$arch'" ;; esac
 
 [ "$platform" != macos ] || python="" # the macOS app carries no Python
-[ -z "$editor_only" ] || [ "$platform" != macos ] || die "--editor-only is for Linux and Windows (the macOS app opens kke_demo)"
+[ -z "$editor_only" ] || [ "$platform" != macos ] || die "--editor-only is for Linux and Windows (the macOS app opens khy_demo)"
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
 name="kk-engine-$version-$platform-$arch"
 mkdir -p "$out"
@@ -138,7 +138,7 @@ python3 "$repo/tools/packaging/runtime_layout.py" trim "$stage" || die "could no
 
 # --- Editor only: the example games and demos are downloads of their own. --
 # Kept: games/starter_game (every starter kit's program) and the data of the
-# programs that stay (kke_demo's is the editor's).
+# programs that stay (khy_demo's is the editor's).
 if [ -n "$editor_only" ]; then
 	left=()
 	for p in "$stage"/games/*"$exe" "$stage"/demos/*"$exe"; do
@@ -150,18 +150,18 @@ if [ -n "$editor_only" ]; then
 		left+=("$base")
 	done
 	rm -rf "$stage/demos" "$stage/benchmark"
-	# Helper programs: the ones the editor, ./kke and a game maker use stay. The engine developers' own test,
+	# Helper programs: the ones the editor, ./khy and a game maker use stay. The engine developers' own test,
 	# benchmark and hosting tools (the dedicated server among them) are in the full download.
-	for p in "$stage"/tools/kke_*"$exe"; do
+	for p in "$stage"/tools/khy_*"$exe"; do
 		[ -f "$p" ] || continue
 		base="$(basename "$p")"
 		case "${base%"$exe"}" in
-		kke_assets | kke_bakedata | kke_check | kke_dep | kke_gen | kke_imgdiff | kke_impostor | kke_kit | kke_model_info | kke_registry | kke_seal | kke_texcook) ;;
+		khy_assets | khy_bakedata | khy_check | khy_dep | khy_gen | khy_imgdiff | khy_impostor | khy_kit | khy_model_info | khy_registry | khy_seal | khy_texcook) ;;
 		*) rm -f "$p" ;;
 		esac
 	done
 	for base in ${left[@]+"${left[@]}"}; do
-		[ "$base" = kke_demo ] || rm -rf "$stage/runtime/games/$base" "$stage/runtime/marketplace/$base"
+		[ "$base" = khy_demo ] || rm -rf "$stage/runtime/games/$base" "$stage/runtime/marketplace/$base"
 	done
 fi
 
@@ -172,7 +172,7 @@ fi
 # The one FBX that ships is Quaternius' CC0 mannequin (in the repository,
 # docs/DEPENDENCIES.md): characters without art are that, not blocks.
 # Cooked art (--cooked) comes in now, so the check below sees it too: a
-# cooked file starts with KKECOOK2 and is let through, anything else isn't.
+# cooked file starts with KHYCOOK2 and is let through, anything else isn't.
 if [ -n "$cooked" ]; then
 	[ -d "$cooked" ] || die "--cooked folder '$cooked' does not exist"
 	mkdir -p "$stage/runtime/assets"
@@ -183,25 +183,25 @@ if [ -n "$cooked" ]; then
 	if [ -f "$stage/runtime/assets/sounds/SOUND_CREDITS.txt" ]; then
 		mv "$stage/runtime/assets/sounds/SOUND_CREDITS.txt" "$stage/SOUND_CREDITS.txt"
 	elif [ -d "$stage/runtime/assets/sounds" ]; then
-		die "the cooked sound library has no SOUND_CREDITS.txt (kke_cook --sounds writes it)"
+		die "the cooked sound library has no SOUND_CREDITS.txt (khy_cook --sounds writes it)"
 	fi
 fi
 # --- macOS: MoltenVK next to the demos (engine/src/VulkanLibrary.cpp finds
-# it there), and kke_demo as an .app to double-click. ----------------------
+# it there), and khy_demo as an .app to double-click. ----------------------
 if [ "$platform" = macos ]; then
 	app_version="$(echo "$version" | sed -E 's/^v//; s/[^0-9.].*$//')"
 	[ -n "$app_version" ] || app_version="0.0.0"
-	"$repo/tools/packaging/macos_app.sh" --bin "$bin" --game kke_demo --out "$stage" --name "Khymera Engine Demo" \
-		--id com.kreativekompas.kke-demo --version "$app_version" ${moltenvk:+--moltenvk "$moltenvk"}
+	"$repo/tools/packaging/macos_app.sh" --bin "$bin" --game khy_demo --out "$stage" --name "Khymera Engine Demo" \
+		--id com.kreativekompas.khy-demo --version "$app_version" ${moltenvk:+--moltenvk "$moltenvk"}
 	# The programs in games/, demos/ ... take it from lib/ (engine/src/VulkanLibrary.cpp).
 	mkdir -p "$stage/lib"
 	cp "$stage/Khymera Engine Demo.app/Contents/Frameworks/libMoltenVK.dylib" "$stage/lib/libMoltenVK.dylib"
 fi
 
 # --- Every demo must be there and executable. ---------------------------
-# demos holds paths inside the package: games/kke_demo, demos/cloth_demo ...
+# demos holds paths inside the package: games/khy_demo, demos/cloth_demo ...
 demos=()
-for d in games/kke_demo games/sandbox demos/physics_demo demos/melt_demo demos/jiggle_demo demos/sea_demo demos/imgui_demo \
+for d in games/khy_demo games/sandbox demos/physics_demo demos/melt_demo demos/jiggle_demo demos/sea_demo demos/imgui_demo \
 	demos/rmlui_demo demos/audio_demo games/climb_race demos/flying_demo games/racing demos/procedural_demo \
 	demos/cloth_demo demos/farm_demo games/pet_companion games/platoon games/duel games/goblin_horde games/cookbook; do
 	if [ -f "$stage/$d$exe" ]; then demos+=("$d"); fi
@@ -210,16 +210,16 @@ if [ -n "$editor_only" ]; then
 	[ -f "$stage/games/starter_game$exe" ] || die "games/starter_game$exe is missing from $bin"
 	demos=(games/starter_game)
 else
-	[ -f "$stage/games/kke_demo$exe" ] || die "games/kke_demo$exe is missing from $bin"
+	[ -f "$stage/games/khy_demo$exe" ] || die "games/khy_demo$exe is missing from $bin"
 fi
-[ -e "$stage/editor/kke_editor$exe" ] || die "editor/kke_editor$exe is missing from $bin"
+[ -e "$stage/editor/khy_editor$exe" ] || die "editor/khy_editor$exe is missing from $bin"
 # The benchmark has its own folder (benchmark/), next to the demos it runs.
 if [ -z "$editor_only" ]; then
-	[ -f "$stage/benchmark/kke_benchmark$exe" ] || die "benchmark/kke_benchmark$exe is missing from $bin (KKE_ENABLE_BENCHMARKS=OFF?)"
+	[ -f "$stage/benchmark/khy_benchmark$exe" ] || die "benchmark/khy_benchmark$exe is missing from $bin (KHY_ENABLE_BENCHMARKS=OFF?)"
 	[ -f "$stage/benchmark/benchmark_suite.yaml" ] || die "benchmark/benchmark_suite.yaml is missing from $bin"
 fi
 rm -rf "$stage/benchmark/results" # a local run's results never ship
-rm -f "$stage/tools/kke_cook$exe" # the art cooker is a tool for whoever bakes, not for players
+rm -f "$stage/tools/khy_cook$exe" # the art cooker is a tool for whoever bakes, not for players
 
 # --- Strip symbols (optional). -----------------------------------------
 if [ -n "$strip_tool" ]; then
@@ -235,7 +235,7 @@ fi
 # machine (a "not found" here means a user's machine would fail too). ---
 if [ "$platform" = linux ] && command -v ldd >/dev/null; then
 	programs=("${demos[@]}")
-	[ -n "$editor_only" ] || programs+=(benchmark/kke_benchmark)
+	[ -n "$editor_only" ] || programs+=(benchmark/khy_benchmark)
 	for d in "${programs[@]}"; do
 		missing="$(ldd "$stage/$d" | grep 'not found' || true)"
 		[ -z "$missing" ] || die "$d links against libraries that are not installed: $missing"
@@ -273,7 +273,7 @@ python3 "$repo/tools/packaging/install_layout.py" --payload ${editor_only:+--edi
 if [ "$platform" = windows ]; then
 	# Double-click to install (the editor opens on its installer screen). A setup .exe that
 	# does the same is windows_setup.nsi, made below when NSIS is installed.
-	printf '@echo off\r\nrem Installs Khymera Engine (docs/INSTALL.md): the editor opens on its installer screen.\r\nset "KKE_INSTALLER=1"\r\nstart "" "%%~dp0editor\\kke_editor.exe"\r\n' \
+	printf '@echo off\r\nrem Installs Khymera Engine (docs/INSTALL.md): the editor opens on its installer screen.\r\nset "KHY_INSTALLER=1"\r\nstart "" "%%~dp0editor\\khy_editor.exe"\r\n' \
 		>"$stage/Install Khymera Engine.cmd"
 fi
 
@@ -300,12 +300,12 @@ fi
 	echo "https://github.com/Khyretos/kk-engine"
 	echo
 	echo "In this folder:"
-	echo "  editor/     the editor (kke_editor$exe: the showcase with the editor open)"
+	echo "  editor/     the editor (khy_editor$exe: the showcase with the editor open)"
 	if [ -n "$editor_only" ]; then
 		echo "  games/      starter_game$exe, which runs the games you make from the starter kits"
 		echo "              (the example games and demos are separate downloads)"
 	else
-		echo "  games/      the games (kke_demo$exe is the main one, the walkable showcase)"
+		echo "  games/      the games (khy_demo$exe is the main one, the walkable showcase)"
 		echo "  demos/      one demo per engine feature"
 		echo "  benchmark/  plays every demo by itself and writes a report (below)"
 	fi
@@ -320,30 +320,30 @@ fi
 	fi
 	if [ -n "$editor_only" ]; then
 		if [ "$platform" = windows ]; then
-			echo "Double-click editor\\kke_editor.exe to start the editor. Windows SmartScreen may"
+			echo "Double-click editor\\khy_editor.exe to start the editor. Windows SmartScreen may"
 			echo "warn that it is unrecognised (not code-signed yet): 'More info', then 'Run anyway'."
 		else
-			echo "Start the editor: ./kke editor, or double-click editor/kke_editor."
-			echo "./kke install-icon puts the Khymera icon on the taskbar and in the menu."
+			echo "Start the editor: ./khy editor, or double-click editor/khy_editor."
+			echo "./khy install-icon puts the Khymera icon on the taskbar and in the menu."
 			echo "Built on Ubuntu 24.04: needs glibc 2.39 or newer (Ubuntu 24.04+, Debian 13+,"
 			echo "Fedora 40+) and FreeType, X11 or Wayland."
 		fi
 	elif [ "$platform" = windows ]; then
-		echo "Double-click a program to start it (games\\kke_demo.exe is the main one)."
+		echo "Double-click a program to start it (games\\khy_demo.exe is the main one)."
 		echo "Windows SmartScreen may warn that the app is unrecognised: it is"
 		echo "not code-signed yet. Choose 'More info' then 'Run anyway'."
 	elif [ "$platform" = macos ]; then
 		if [ "$arch" = arm64 ]; then echo "Built for Apple Silicon Macs (M1 or newer), macOS 11 or newer."; else echo "Built for Intel Macs (x86_64), macOS 11 or newer."; fi
 		echo "Double-click 'Khymera Engine Demo' to start the main demo, or run any demo"
-		echo "from Terminal in this folder (./kke editor, ./kke game kke_demo, ./kke list)."
+		echo "from Terminal in this folder (./khy editor, ./khy game khy_demo, ./khy list)."
 		echo "Vulkan comes with it (MoltenVK, lib/libMoltenVK.dylib): nothing else to"
 		echo "install. The demos are not signed by a"
 		echo "registered Apple developer: the first time, right-click the app and choose"
 		echo "Open, or run 'xattr -dr com.apple.quarantine .' in this folder once."
 	else
-		echo "Run a program from a terminal in this folder (./kke editor,"
-		echo "./kke game kke_demo, ./kke demo cloth, ./kke list) or double-click it in"
-		echo "your file manager. ./kke install-icon puts the Khymera icon on the"
+		echo "Run a program from a terminal in this folder (./khy editor,"
+		echo "./khy game khy_demo, ./khy demo cloth, ./khy list) or double-click it in"
+		echo "your file manager. ./khy install-icon puts the Khymera icon on the"
 		echo "taskbar and in the menu. Built on Ubuntu 24.04: needs glibc 2.39 or newer"
 		echo "(Ubuntu 24.04+, Debian 13+, Fedora 40+) and FreeType, X11 or Wayland."
 	fi
@@ -361,7 +361,7 @@ fi
 		echo "share it further or upload it anywhere."
 	elif [ -z "$editor_only" ]; then
 		echo "The sandbox demo, built on paid art packs, shows an 'assets not"
-		echo "found' screen: those packs are not redistributable. Point KKE_ASSETS_DIR"
+		echo "found' screen: those packs are not redistributable. Point KHY_ASSETS_DIR"
 		echo "at your own copy of the packs to use them (docs/SCENES.md)."
 	fi
 	echo
@@ -369,16 +369,16 @@ fi
 		echo "BENCHMARK: how well does it run on this computer?"
 		echo "  1. Close other programs (and plug a laptop in)."
 		if [ "$platform" = windows ]; then
-			echo "  2. Open the benchmark folder and double-click kke_benchmark.exe."
+			echo "  2. Open the benchmark folder and double-click khy_benchmark.exe."
 			echo "     A black window shows the progress."
 		else
-			echo "  2. Run ./benchmark/kke_benchmark from a terminal in this folder."
+			echo "  2. Run ./benchmark/khy_benchmark from a terminal in this folder."
 		fi
 		echo "  3. The demos open one after another and play by themselves, about"
-		echo "     10 minutes in all (kke_benchmark --quick: about 4). Don't touch"
+		echo "     10 minutes in all (khy_benchmark --quick: about 4). Don't touch"
 		echo "     the mouse or keyboard meanwhile."
 		echo "  4. At the end benchmark/results opens. Send the files"
-		echo "     kke-benchmark-<date>_<time>.json and kke-benchmark-<date>_<time>-shots.zip"
+		echo "     khy-benchmark-<date>_<time>.json and khy-benchmark-<date>_<time>-shots.zip"
 		echo "     from it back (the .txt next to them is the same result for you to"
 		echo "     read). They hold your CPU, GPU, driver, OS, RAM and computer name,"
 		echo "     and pictures of the demos' own windows, nothing else about you."

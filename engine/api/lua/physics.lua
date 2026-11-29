@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Rigid bodies (Jolt Physics, kke/RigidWorld.h) made by scripts: boxes, spheres, capsules, wedges
+--- Rigid bodies (Jolt Physics, khy/RigidWorld.h) made by scripts: boxes, spheres, capsules, wedges
 --- and convex hulls (any shape with no dents, from its corners) that fall,
 --- collide, bounce and can be held together with joints. Bodies and joints belong to the script
 --- that made them and go when it reloads; a script can only move, push or remove its own, but it
@@ -34,7 +34,7 @@ function physics.count() end
 --- A static box for the ground under kit pieces (road and floor tiles, paving): its top goes a
 --- small gap under `top`, so a piece lying at `top` doesn't fight it in depth (striped,
 --- crawling triangles). The gap grows with `viewDistance`, because depth is coarser far from
---- the camera: 0.02 m up to about 60 m, about 0.06 m at 110 m (kke/Ground.h). The player
+--- the camera: 0.02 m up to about 60 m, about 0.06 m at 110 m (khy/Ground.h). The player
 --- stands on it that much lower; pieces that should be walked on at exactly `top` can have an
 --- invisible physics.box floor of their own. Takes physics.box's other fields (color,
 --- visible, material, friction, group).

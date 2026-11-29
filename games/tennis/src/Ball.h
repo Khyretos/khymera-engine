@@ -8,10 +8,10 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 class PhysicsModule;
 struct BridgeBox;
-} // namespace kke
+} // namespace khy
 
 namespace tennis {
 
@@ -25,7 +25,7 @@ namespace tennis {
 //    the court and wobbles back, which is what you see.
 // Why not let FEMFX fly it: its implicit solver is made for soft, heavy
 // things. On a 57 g ball it loses most of gravity and nearly all of the
-// bounce (KKE_TENNIS_BALLTEST=1 measured it: a 2 m drop hit the court at
+// bounce (KHY_TENNIS_BALLTEST=1 measured it: a 2 m drop hit the court at
 // 1.2 m/s instead of 6.2 and didn't come back up), and a 30 m/s ball
 // passed through a thin wall between two steps. Real tennis needs the
 // numbers right, so the flight is ours and FEMFX does the squash.
@@ -37,7 +37,7 @@ public:
         glm::vec3 at{0.0f}; // court space
     };
 
-    Ball(kke::PhysicsModule& physics, const CourtPlace& place, const std::string& texturePath);
+    Ball(khy::PhysicsModule& physics, const CourtPlace& place, const std::string& texturePath);
     ~Ball();
     Ball(const Ball&) = delete;
     Ball& operator=(const Ball&) = delete;
@@ -93,7 +93,7 @@ public:
 
     // The fence and the roof, as FEMFX boxes (append to the list
     // PhysicsModule::setExternalBoxes gets). `key` numbers them.
-    static void courtBoxes(const CourtPlace& place, uint64_t keyBase, std::vector<kke::BridgeBox>& out);
+    static void courtBoxes(const CourtPlace& place, uint64_t keyBase, std::vector<khy::BridgeBox>& out);
 
     const BounceModel& bounceModel() const { return m_bounce; }
     // Where the FEMFX body is (its centre, court space): the camera and
@@ -103,7 +103,7 @@ public:
 private:
     void steerBody(float dt);
 
-    kke::PhysicsModule& m_physics;
+    khy::PhysicsModule& m_physics;
     CourtPlace m_place;
     uint32_t m_handle = 0;
     glm::vec3 m_pos{0.0f}, m_vel{0.0f};

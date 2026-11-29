@@ -1,6 +1,6 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-// kke::ModelModule::setToon: anime ("cel") shading in the spirit of VRM's
+// khy::ModelModule::setToon: anime ("cel") shading in the spirit of VRM's
 // MToon material (docs/HUMANS.md "Anime style"). Same inputs as model.frag,
 // so the same meshes, skinning and materials draw either way. Light is two
 // tones, not a gradient: lit, or a cooler darker shade, split at a narrow

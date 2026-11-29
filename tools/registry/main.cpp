@@ -1,25 +1,25 @@
-// kke_registry: a project's hidden .kke/ folder on the command line (task 233/234, docs/PROJECT_REGISTRY.md).
+// khy_registry: a project's hidden .khy/ folder on the command line (task 233/234, docs/PROJECT_REGISTRY.md).
 //
-//   kke_registry analyze <project> [--fix] [--no-unused] [--json]   the Project Analyzer
-//   kke_registry ids <project> [kind]                                every asset and its id
-//   kke_registry find <project> <id>                                 which asset has this id
-//   kke_registry history <project> [--last N]                        what happened, newest last
-//   kke_registry versions <project> <file>                           kept versions of one file
-//   kke_registry restore-file <project> <file> <time>                put a file back (time from `versions`)
-//   kke_registry lost <project> <file>                               things (a placed model, a light) the file had and has no more
-//   kke_registry restore-part <project> <file> <pointer>             bring one of them back, e.g. /added/Crate_3
-//   kke_registry point <project> [label]                             keep every text file now
-//   kke_registry points <project>                                    the kept points
-//   kke_registry diff <project> <point>                              what restoring a point would change
-//   kke_registry restore <project> <point>                           put the changed and missing files back
+//   khy_registry analyze <project> [--fix] [--no-unused] [--json]   the Project Analyzer
+//   khy_registry ids <project> [kind]                                every asset and its id
+//   khy_registry find <project> <id>                                 which asset has this id
+//   khy_registry history <project> [--last N]                        what happened, newest last
+//   khy_registry versions <project> <file>                           kept versions of one file
+//   khy_registry restore-file <project> <file> <time>                put a file back (time from `versions`)
+//   khy_registry lost <project> <file>                               things (a placed model, a light) the file had and has no more
+//   khy_registry restore-part <project> <file> <pointer>             bring one of them back, e.g. /added/Crate_3
+//   khy_registry point <project> [label]                             keep every text file now
+//   khy_registry points <project>                                    the kept points
+//   khy_registry diff <project> <point>                              what restoring a point would change
+//   khy_registry restore <project> <point>                           put the changed and missing files back
 //
-// Prints plain text, or one JSON object with --json (for ./kke and the MCP server). Exit code 0 is fine
+// Prints plain text, or one JSON object with --json (for ./khy and the MCP server). Exit code 0 is fine
 // (for analyze: no errors, no warnings), 1 is a finding or a failure, 2 is a bad command line.
 
-#include "kke/AssetIds.h"
-#include "kke/ProjectHealth.h"
-#include "kke/ProjectHistory.h"
-#include "kke/ProjectRegistry.h"
+#include "khy/AssetIds.h"
+#include "khy/ProjectHealth.h"
+#include "khy/ProjectHistory.h"
+#include "khy/ProjectRegistry.h"
 
 #include <nlohmann/json.hpp>
 
@@ -33,18 +33,18 @@
 
 namespace fs = std::filesystem;
 using json = nlohmann::json;
-using namespace kke;
+using namespace khy;
 
 namespace {
 
 int usage() {
-    std::fputs("usage: kke_registry <analyze|ids|find|history|versions|keep|restore-file|lost|restore-part|point|points|diff|restore> <project> [...] [--json]\n", stderr);
+    std::fputs("usage: khy_registry <analyze|ids|find|history|versions|keep|restore-file|lost|restore-part|point|points|diff|restore> <project> [...] [--json]\n", stderr);
     return 2;
 }
 
 int fail(bool asJson, const std::string& why) {
     if (asJson) std::cout << json{ { "ok", false }, { "error", why } }.dump(2) << "\n";
-    else std::fprintf(stderr, "kke_registry: %s\n", why.c_str());
+    else std::fprintf(stderr, "khy_registry: %s\n", why.c_str());
     return 1;
 }
 
@@ -135,7 +135,7 @@ int main(int argc, char** argv) {
             else std::printf("restored %s as of %s (the version it had before is kept too)\n", pos[2].c_str(), v.time.c_str());
             return 0;
         }
-        return fail(asJson, "no kept version of " + pos[2] + " at " + pos[3] + " (kke_registry versions lists them)");
+        return fail(asJson, "no kept version of " + pos[2] + " at " + pos[3] + " (khy_registry versions lists them)");
     }
     if (cmd == "lost") {
         if (pos.size() < 3) return usage();

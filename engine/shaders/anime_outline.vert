@@ -1,6 +1,6 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-// kke::AnimeRenderer's outline: the inverted hull. The mesh is pushed out
+// khy::AnimeRenderer's outline: the inverted hull. The mesh is pushed out
 // along its normals averaged across seams (the colour attribute), so the
 // hull never splits at a hard edge, by the material's width (cm) times its
 // width map, and drawn with front faces culled. Far away it widens a

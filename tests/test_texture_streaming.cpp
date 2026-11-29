@@ -1,12 +1,12 @@
-// Texture streaming's choices (ENG-F61, kke/TextureStreaming.h): what the shader's
+// Texture streaming's choices (ENG-F61, khy/TextureStreaming.h): what the shader's
 // feedback asks for, the tail that always stays, and when levels come and go.
-#include "kke/Ktx2.h"
-#include "kke/TextureStreaming.h"
+#include "khy/Ktx2.h"
+#include "khy/TextureStreaming.h"
 
 #include <gtest/gtest.h>
 
-using namespace kke;
-using namespace kke::texstream;
+using namespace khy;
+using namespace khy::texstream;
 
 TEST(TextureStreaming, FeedbackAsksForTheResolutionUnderAPixel) {
     // One texel of a 1024 texture per pixel: UV moves 1/1024 a pixel.

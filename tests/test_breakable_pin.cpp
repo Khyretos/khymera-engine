@@ -1,9 +1,9 @@
-// kke/BreakablePin.h: a point pinned to a piece of a breakable rides it when the wall breaks (CB TASKS 1.28/1.29:
+// khy/BreakablePin.h: a point pinned to a piece of a breakable rides it when the wall breaks (CB TASKS 1.28/1.29:
 // the C4 stuck on a wall falls with the brick it is on instead of hanging in the air).
-#include "kke/BreakablePin.h"
-#include "kke/RigidWorld.h"
-#include "kke/ScriptBreakables.h"
-#include "kke/ScriptVM.h"
+#include "khy/BreakablePin.h"
+#include "khy/RigidWorld.h"
+#include "khy/ScriptBreakables.h"
+#include "khy/ScriptVM.h"
 
 #include <gtest/gtest.h>
 
@@ -12,16 +12,16 @@
 
 namespace {
 
-kke::RigidWorld::Settings single() {
-    kke::RigidWorld::Settings s;
+khy::RigidWorld::Settings single() {
+    khy::RigidWorld::Settings s;
     s.threads = 0;
     return s;
 }
 
-void ground(kke::RigidWorld& w) {
-    kke::RigidWorld::BodyDesc g;
-    g.shape = kke::RigidWorld::Shape::Box;
-    g.motion = kke::RigidWorld::Motion::Static;
+void ground(khy::RigidWorld& w) {
+    khy::RigidWorld::BodyDesc g;
+    g.shape = khy::RigidWorld::Shape::Box;
+    g.motion = khy::RigidWorld::Motion::Static;
     g.halfExtents = glm::vec3(50.0f, 0.5f, 50.0f);
     g.position = glm::vec3(0.0f, -0.5f, 0.0f);
     w.add(g);
@@ -40,9 +40,9 @@ const char* kWall = R"(
 )";
 
 struct Scene {
-    kke::RigidWorld w{ single() };
-    kke::ScriptBreakables sb{ w };
-    kke::ScriptVM vm;
+    khy::RigidWorld w{ single() };
+    khy::ScriptBreakables sb{ w };
+    khy::ScriptVM vm;
     Scene() {
         ground(w);
         sb.bind(vm);
@@ -64,10 +64,10 @@ TEST(BreakablePin, APinRidesThePieceWhenTheWallBreaks) {
     ASSERT_TRUE(s.vm.runString(kWall, "level.lua")) << s.err();
     s.step(90);
     const glm::vec3 face(0.6f, 1.0f, -0.15f); // on the -z face, low on the panel
-    kke::BreakablePin pin;
-    ASSERT_TRUE(kke::pinBreakableNear(s.sb.rigid(), face, glm::vec3(0, 0, -1), 0.3f, pin));
+    khy::BreakablePin pin;
+    ASSERT_TRUE(khy::pinBreakableNear(s.sb.rigid(), face, glm::vec3(0, 0, -1), 0.3f, pin));
     s.step(30);
-    kke::PinPose p = kke::followPin(s.sb.rigid(), pin);
+    khy::PinPose p = khy::followPin(s.sb.rigid(), pin);
     EXPECT_LT(glm::length(p.point - face), 0.01f) << "the standing wall holds it where it was";
     EXPECT_FALSE(p.loose);
     EXPECT_FALSE(p.gone);
@@ -77,7 +77,7 @@ TEST(BreakablePin, APinRidesThePieceWhenTheWallBreaks) {
     bool everLoose = false;
     for (int i = 0; i < 120; ++i) {
         s.step(1);
-        p = kke::followPin(s.sb.rigid(), pin);
+        p = khy::followPin(s.sb.rigid(), pin);
         everLoose = everLoose || p.loose;
     }
     std::printf("[ pin ] after the blast: %.2f m from where it was pinned, loose %d, gone %d\n", double(glm::length(p.point - face)),

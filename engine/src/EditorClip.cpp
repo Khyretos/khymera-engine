@@ -1,7 +1,7 @@
-#include "kke/EditorClip.h"
+#include "khy/EditorClip.h"
 
-#include "kke/AnimRig.h"
-#include "kke/ModelAsset.h"
+#include "khy/AnimRig.h"
+#include "khy/ModelAsset.h"
 
 #include <algorithm>
 #include <cctype>
@@ -11,7 +11,7 @@
 #include <string_view>
 #include <system_error>
 
-namespace kke::editor {
+namespace khy::editor {
 namespace {
 
 std::string lower(std::string v) {
@@ -242,4 +242,4 @@ int nearestJoint(const std::vector<glm::vec2>& joints, glm::vec2 at, float radiu
     return best;
 }
 
-} // namespace kke::editor
+} // namespace khy::editor

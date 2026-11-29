@@ -1,4 +1,4 @@
-#include "kke/HumanHair.h"
+#include "khy/HumanHair.h"
 
 #include <algorithm>
 #include <array>
@@ -9,7 +9,7 @@
 #include <type_traits>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -239,4 +239,4 @@ float lockWidth(const std::vector<glm::vec3>& roots) {
     return std::clamp(2.6f * sum / static_cast<float>(roots.size()), 0.008f, 0.07f);
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,7 +1,7 @@
-#include "kke/MotionWarp.h"
+#include "khy/MotionWarp.h"
 
-#include "kke/AnimRig.h"
-#include "kke/Animator.h"
+#include "khy/AnimRig.h"
+#include "khy/Animator.h"
 
 #include <gtest/gtest.h>
 #include <glm/gtc/matrix_transform.hpp>
@@ -12,9 +12,9 @@
 #include <string>
 #include <vector>
 
-using kke::MotionWarp;
-using kke::WarpTarget;
-using kke::WarpTrack;
+using khy::MotionWarp;
+using khy::WarpTarget;
+using khy::WarpTrack;
 
 namespace {
 
@@ -34,9 +34,9 @@ std::shared_ptr<WarpTrack> vaultTrack() {
 
 // Yaw 0 faces -Z: forward is -z, right is +x.
 std::vector<WarpTarget> fenceTargets(float front, float back, float floor, float floorY = 0.0f) {
-    return { { "frontLedge", glm::vec3(0, 0, -front), kke::WarpRight | kke::WarpForward },
-             { "backLedge", glm::vec3(0, 0, -back), kke::WarpRight | kke::WarpForward },
-             { "backFloor", glm::vec3(0, floorY, -floor), kke::WarpAll } };
+    return { { "frontLedge", glm::vec3(0, 0, -front), khy::WarpRight | khy::WarpForward },
+             { "backLedge", glm::vec3(0, 0, -back), khy::WarpRight | khy::WarpForward },
+             { "backFloor", glm::vec3(0, floorY, -floor), khy::WarpAll } };
 }
 
 } // namespace
@@ -114,7 +114,7 @@ TEST(MotionWarp, TurnsWithTheYawAndSkipsTheStart) {
     const auto t = vaultTrack();
     MotionWarp w;
     // Facing +X (yaw 90): a target 2 m along +X is 2 m forward.
-    w.start(t, glm::vec3(0.0f), 90.0f, { { "backFloor", glm::vec3(2.0f, 0.0f, 0.0f), kke::WarpAll } }, 1.0f, 0.4f);
+    w.start(t, glm::vec3(0.0f), 90.0f, { { "backFloor", glm::vec3(2.0f, 0.0f, 0.0f), khy::WarpAll } }, 1.0f, 0.4f);
     EXPECT_NEAR(w.startTime(), 0.4f, 1e-6f);
     EXPECT_NEAR(glm::length(w.at(0.4f)), 0.0f, 1e-5f); // the body is where it is, mid-clip
     EXPECT_NEAR(glm::length(w.at(0.8f) - glm::vec3(2.0f, 0.0f, 0.0f)), 0.0f, 1e-4f);
@@ -129,7 +129,7 @@ TEST(MotionWarp, TurnsWithTheYawAndSkipsTheStart) {
 TEST(MotionWarp, FindsVaultWindowsFromThePath) {
     auto t = vaultTrack();
     t->windows.clear();
-    ASSERT_TRUE(kke::findVaultWindows(*t));
+    ASSERT_TRUE(khy::findVaultWindows(*t));
     ASSERT_EQ(t->windows.size(), 3u);
     EXPECT_EQ(t->windows[0].target, "frontLedge");
     EXPECT_EQ(t->windows[2].target, "backFloor");
@@ -140,16 +140,16 @@ TEST(MotionWarp, FindsVaultWindowsFromThePath) {
     // A path that only rises is no vault.
     WarpTrack climb;
     for (int i = 0; i <= 20; ++i) climb.path.emplace_back(0.0f, 0.1f * static_cast<float>(i), 0.0f);
-    EXPECT_FALSE(kke::findVaultWindows(climb));
+    EXPECT_FALSE(khy::findVaultWindows(climb));
     EXPECT_TRUE(climb.windows.empty());
 }
 
 // From a clip: root -> pelvis, the pelvis rises and falls, one hand stays
 // on the fence (1.1 m) while the other swings: the obstacle height is the planted hand's.
 TEST(MotionWarp, BakesATrackAndTheObstacleHeightFromAClip) {
-    kke::ModelData m;
+    khy::ModelData m;
     auto bone = [&](const char* name, int parent, glm::vec3 at) {
-        kke::ModelBone b;
+        khy::ModelBone b;
         b.name = name;
         b.parent = parent;
         b.localRest = glm::translate(glm::mat4(1.0f), at);
@@ -161,7 +161,7 @@ TEST(MotionWarp, BakesATrackAndTheObstacleHeightFromAClip) {
     bone("thigh_r", 1, glm::vec3(-0.1f, 0, 0));
     bone("hand_l", 0, glm::vec3(0.3f, 1.15f, 0));
     bone("hand_r", 0, glm::vec3(-0.3f, 1.0f, 0));
-    kke::ModelAnimation a;
+    khy::ModelAnimation a;
     a.name = "Vault_Clip";
     a.sampleRate = 30.0f;
     a.duration = 0.8f;
@@ -172,15 +172,15 @@ TEST(MotionWarp, BakesATrackAndTheObstacleHeightFromAClip) {
                              m.bones[4].localRest, glm::translate(glm::mat4(1.0f), glm::vec3(-0.3f, 1.0f + 1.2f * lift, 0)) });
     }
     m.animations.push_back(a);
-    kke::AnimationSet set(m);
-    WarpTrack t = kke::bakeWarpTrack(set, m, 0, 1);
+    khy::AnimationSet set(m);
+    WarpTrack t = khy::bakeWarpTrack(set, m, 0, 1);
     EXPECT_EQ(t.clip, "Vault_Clip");
     ASSERT_GT(t.path.size(), 20u);
     EXPECT_NEAR(glm::length(t.path.front()), 0.0f, 1e-6f);
     EXPECT_NEAR(t.peak(), 0.7f, 0.01f);
-    ASSERT_TRUE(kke::findVaultWindows(t, &set, &m, 0, 4, 5));
+    ASSERT_TRUE(khy::findVaultWindows(t, &set, &m, 0, 4, 5));
     EXPECT_NEAR(t.obstacleHeight, 1.1f, 0.01f); // the left hand (1.15) less a palm
-    EXPECT_TRUE(kke::bakeWarpTrack(set, m, 3, 1).path.empty()); // no such clip
+    EXPECT_TRUE(khy::bakeWarpTrack(set, m, 3, 1).path.empty()); // no such clip
 }
 
 namespace {
@@ -189,10 +189,10 @@ namespace {
 // in the clip's frame: face at z = 0.4, forward +z): the hands hold the
 // edge (1.05 m, 0.48 m out) for the first half, the feet leave the floor
 // at 0.2 s, are up by 0.6 s in front of the face, then step onto the top.
-kke::ModelData inPlaceClimb() {
-    kke::ModelData m;
+khy::ModelData inPlaceClimb() {
+    khy::ModelData m;
     auto bone = [&](const char* name, int parent, glm::vec3 at) {
-        kke::ModelBone b;
+        khy::ModelBone b;
         b.name = name;
         b.parent = parent;
         b.localRest = glm::translate(glm::mat4(1.0f), at);
@@ -206,7 +206,7 @@ kke::ModelData inPlaceClimb() {
     bone("hand_r", 0, glm::vec3(-0.2f, 1.05f, 0.48f));
     bone("foot_l", 0, glm::vec3(0.1f, 0.1f, 0.0f)); // ankles 0.1 m up at rest
     bone("foot_r", 0, glm::vec3(-0.1f, 0.1f, 0.0f));
-    kke::ModelAnimation a;
+    khy::ModelAnimation a;
     a.name = "Climb_In_Place";
     a.sampleRate = 30.0f;
     a.duration = 1.0f;
@@ -232,29 +232,29 @@ kke::ModelData inPlaceClimb() {
 // never back down), the hands hold where they took the edge, and the holds
 // go into the track (and its JSON) for the runtime's contact IK.
 TEST(MotionWarp, ContactPathFollowsTheFeetsFloorAndTheHolds) {
-    const kke::ModelData m = inPlaceClimb();
-    kke::AnimationSet set(m);
-    WarpTrack t = kke::bakeWarpTrack(set, m, 0, 1);
+    const khy::ModelData m = inPlaceClimb();
+    khy::AnimationSet set(m);
+    WarpTrack t = khy::bakeWarpTrack(set, m, 0, 1);
     const int limbs[4] = { 4, 5, 6, 7 };
-    ASSERT_TRUE(kke::bakeContactPath(t, set, m, 0, 1, limbs, 0.1f, 1.1f, 1.05f));
+    ASSERT_TRUE(khy::bakeContactPath(t, set, m, 0, 1, limbs, 0.1f, 1.1f, 1.05f));
     ASSERT_GT(t.path.size(), 25u);
     EXPECT_NEAR(t.path.front().y, 0.0f, 1e-4f);
     EXPECT_NEAR(t.path.back().y, 1.0f, 0.02f);
     for (size_t i = 1; i < t.path.size(); ++i) EXPECT_GE(t.path[i].y, t.path[i - 1].y - 1e-5f);
     // Before the feet leave the floor the body has not risen.
     EXPECT_NEAR(t.at(0.15f).y, 0.0f, 0.02f);
-    const kke::WarpContact* hl = t.contactAt(kke::WarpHandL, 0.3f);
-    const kke::WarpContact* hr = t.contactAt(kke::WarpHandR, 0.3f);
+    const khy::WarpContact* hl = t.contactAt(khy::WarpHandL, 0.3f);
+    const khy::WarpContact* hr = t.contactAt(khy::WarpHandR, 0.3f);
     ASSERT_NE(hl, nullptr);
     ASSERT_NE(hr, nullptr);
     EXPECT_NEAR(hl->start, 0.0f, 0.05f);
     EXPECT_NEAR(hl->end, 0.5f, 0.07f);
-    EXPECT_EQ(t.contactAt(kke::WarpHandL, 0.9f), nullptr); // let go
+    EXPECT_EQ(t.contactAt(khy::WarpHandL, 0.9f), nullptr); // let go
     // The hand holds still: with no travel in the clip the body does not
     // slide across while it holds.
     EXPECT_NEAR(t.at(0.4f).z, t.at(0.0f).z, 0.02f);
     EXPECT_NEAR(t.at(0.4f).x, t.at(0.0f).x, 0.02f);
-    EXPECT_NE(t.contactAt(kke::WarpFootL, 0.05f), nullptr); // on the floor at the start
+    EXPECT_NE(t.contactAt(khy::WarpFootL, 0.05f), nullptr); // on the floor at the start
 
     WarpTrack back;
     std::string err;
@@ -271,29 +271,29 @@ TEST(MotionWarp, ContactPathFollowsTheFeetsFloorAndTheHolds) {
 // A hand moving forward at edge height is reaching, not holding; a clip
 // whose limbs never hold anything gives no contact path.
 TEST(MotionWarp, AReachIsNotAHoldAndNoHoldsMeansNoPath) {
-    kke::ModelData m = inPlaceClimb();
+    khy::ModelData m = inPlaceClimb();
     for (size_t f = 0; f < m.animations[0].frames.size(); ++f) {
         const float t = static_cast<float>(f) / 30.0f;
         for (int h = 4; h <= 5; ++h) // the hands sweep forward 2 m/s at edge height
             m.animations[0].frames[f][static_cast<size_t>(h)] = glm::translate(glm::mat4(1.0f), glm::vec3(h == 4 ? 0.2f : -0.2f, 1.05f, 2.0f * t));
     }
-    kke::AnimationSet set(m);
-    WarpTrack t = kke::bakeWarpTrack(set, m, 0, 1);
+    khy::AnimationSet set(m);
+    WarpTrack t = khy::bakeWarpTrack(set, m, 0, 1);
     const int limbs[4] = { 4, 5, 6, 7 };
-    ASSERT_TRUE(kke::bakeContactPath(t, set, m, 0, 1, limbs, 0.1f, 1.1f, 1.05f)); // the feet still hold
-    EXPECT_EQ(t.contactAt(kke::WarpHandL, 0.3f), nullptr);
-    EXPECT_EQ(t.contactAt(kke::WarpHandR, 0.3f), nullptr);
+    ASSERT_TRUE(khy::bakeContactPath(t, set, m, 0, 1, limbs, 0.1f, 1.1f, 1.05f)); // the feet still hold
+    EXPECT_EQ(t.contactAt(khy::WarpHandL, 0.3f), nullptr);
+    EXPECT_EQ(t.contactAt(khy::WarpHandR, 0.3f), nullptr);
     const int none[4] = { 4, 5, -1, -1 };
-    WarpTrack u = kke::bakeWarpTrack(set, m, 0, 1);
+    WarpTrack u = khy::bakeWarpTrack(set, m, 0, 1);
     const size_t before = u.path.size();
-    EXPECT_FALSE(kke::bakeContactPath(u, set, m, 0, 1, none, 0.1f, 1.1f, 1.05f));
+    EXPECT_FALSE(khy::bakeContactPath(u, set, m, 0, 1, none, 0.1f, 1.1f, 1.05f));
     EXPECT_EQ(u.path.size(), before);
 }
 
 // AnimationSet::moveBone hands the callback each sample's clip time.
 TEST(MotionWarp, MoveBoneGivesTheClipTime) {
-    const kke::ModelData m = inPlaceClimb();
-    kke::AnimationSet set(m);
+    const khy::ModelData m = inPlaceClimb();
+    khy::AnimationSet set(m);
     float lo = 1e9f, hi = -1e9f;
     set.moveBone(m, 1, 0, [&](const glm::vec3& at, const glm::vec3&, float time) {
         lo = std::min(lo, time);

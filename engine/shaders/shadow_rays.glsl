@@ -1,6 +1,6 @@
-// Ray-traced sun shadows (ENG-F07, kke::ShadowRayPass; kke/ShadowRays.h):
+// Ray-traced sun shadows (ENG-F07, khy::ShadowRayPass; khy/ShadowRays.h):
 // after the frame, a ray towards the sun from each surface the setting
-// traces, through the frame's kke::RayScene. Writes how lit it is and its
+// traces, through the frame's khy::RayScene. Writes how lit it is and its
 // view depth, for the next frame's lit shaders (lighting_ubo.glsl
 // shadowRayAt). #include after #version, DEPTH_MS, SOFTWARE_RAYS (no ray
 // query: the compute BVH tracer of ENG-F86) and the extensions.
@@ -14,7 +14,7 @@ layout(set = 0, binding = 0) uniform sampler2D sceneDepth;
 float depthAt(ivec2 p) { return texelFetch(sceneDepth, p, 0).r; }
 #endif
 // r = lit by the sun 0..1, g = view depth (m), 0 = nothing traced, b = lit by the ray-shadowed point light 0..1
-// (kke::Light::rayShadows; -1 = no ray to it), a = 1 when the sun's ray was cast.
+// (khy::Light::rayShadows; -1 = no ray to it), a = 1 when the sun's ray was cast.
 layout(set = 0, binding = 1, rgba16f) uniform writeonly image2D shadowOut;
 
 #ifdef SOFTWARE_RAYS
@@ -48,7 +48,7 @@ bool sunBlocked(vec3 p) {
 
 layout(push_constant) uniform Push {
     mat4 invProj; // inverse of the frame's projection (Vulkan's flipped Y)
-    vec4 limits;  // xy = size in pixels, z = KKE's nearest traced distance, w = the farthest (m)
+    vec4 limits;  // xy = size in pixels, z = KHY's nearest traced distance, w = the farthest (m)
     vec4 point;   // the ray-shadowed point light (task 133c): xyz where it is, w its range (0 = none)
     vec4 pointOpts; // x = how far short of it the rays stop (its lamp's body), metres
 } pc;
@@ -81,7 +81,7 @@ void main() {
     if (p.x >= full.x || p.y >= full.y) return;
     vec4 c = viewPos(p);
     float dist = length(c.xyz);
-    // kke::shadowRayTraced: classic traces everything in reach, KKE only past the shadow map.
+    // khy::shadowRayTraced: classic traces everything in reach, KHY only past the shadow map.
     bool classic = rays.ambient.w > 0.5;
     bool sunTraced = c.w != 0.0 && dist <= pc.limits.w && (classic || dist >= pc.limits.z);
     // The ray-shadowed point light: every pixel in its reach, near or far (hardware rays only).

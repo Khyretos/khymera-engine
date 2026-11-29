@@ -1,5 +1,5 @@
-// PF7: the depth pyramid GPU occlusion uses (kke/HiZ.h, the CPU copy of hiz_build.comp and gpu_cull.comp's test).
-#include "kke/HiZ.h"
+// PF7: the depth pyramid GPU occlusion uses (khy/HiZ.h, the CPU copy of hiz_build.comp and gpu_cull.comp's test).
+#include "khy/HiZ.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <gtest/gtest.h>
@@ -15,7 +15,7 @@ TEST(HiZ, EachLevelHoldsTheFarthestOfWhatItCovers) {
     // 7 x 5: odd both ways, so the last row and column fold three in.
     std::vector<float> depth(7 * 5);
     for (size_t i = 0; i < depth.size(); ++i) depth[i] = float(i) / float(depth.size());
-    const kke::HiZPyramid p = kke::HiZPyramid::build(depth, 7, 5);
+    const khy::HiZPyramid p = khy::HiZPyramid::build(depth, 7, 5);
     ASSERT_EQ(p.sizes.back(), glm::uvec2(1, 1));
     EXPECT_EQ(p.sizes[1], glm::uvec2(3, 2));
     EXPECT_FLOAT_EQ(p.at(1, 0, 0), depth[1 * 7 + 1]);
@@ -45,7 +45,7 @@ TEST(HiZ, AHiddenBoxIsBehindEveryPixelItCovers) {
         for (uint32_t y = y0; y < y1; ++y)
             for (uint32_t x = x0; x < x1; ++x) depth[size_t(y) * W + x] = std::min(depth[size_t(y) * W + x], d);
     }
-    const kke::HiZPyramid p = kke::HiZPyramid::build(depth, W, H);
+    const khy::HiZPyramid p = khy::HiZPyramid::build(depth, W, H);
     int hidden = 0, shown = 0;
     for (int b = 0; b < 4000; ++b) {
         const glm::vec3 c(-60.0f + 120.0f * u(rng), -10.0f + 30.0f * u(rng), -2.0f - 200.0f * u(rng));
@@ -78,7 +78,7 @@ TEST(HiZ, AHiddenBoxIsBehindEveryPixelItCovers) {
 
 TEST(HiZ, ABoxReachingTheCameraIsNeverHidden) {
     std::vector<float> depth(64 * 64, 0.0f); // everything right at the near plane
-    const kke::HiZPyramid p = kke::HiZPyramid::build(depth, 64, 64);
+    const khy::HiZPyramid p = khy::HiZPyramid::build(depth, 64, 64);
     const glm::mat4 viewProj = glm::perspective(glm::radians(60.0f), 1.0f, 0.1f, 100.0f);
     EXPECT_FALSE(p.occluded(viewProj, glm::vec3(-1.0f, -1.0f, -5.0f), glm::vec3(1.0f, 1.0f, 1.0f))) << "behind and in front of the camera";
 }

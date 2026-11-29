@@ -31,7 +31,7 @@ Made by `tools/project/gather_assets.py`.
 - `unity-store/RayFire for Unity - Obsolete/Assets/RayFire/Tutorial/Fbx/column.FBX` (72.1 KB)
 - `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Meshes/Crate.fbx` (82.3 KB)
 - `unity-store/Everyday Motion Pack Free/Assets/EverydayMotionPackFree/Model/Prop/Materials/floor.jpg` (6.4 KB)
-- `unity-store/RayFire for Unity - Obsolete/kke-baked/glass.png` (0.1 KB)
+- `unity-store/RayFire for Unity - Obsolete/khy-baked/glass.png` (0.1 KB)
 - `synty/POLYGON_Nature/Textures/Ground_Textures/Grass.png` (310.2 KB)
 - `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Materials & Textures/UI/gun.png` (10.7 KB)
 - `unity-store/FREE Low Poly Human - RPG Character/Assets/Blink/Art/Animations/Animations_Starter_Pack/Movement/Idle.fbx` (2749.8 KB)
@@ -48,5 +48,5 @@ Made by `tools/project/gather_assets.py`.
 
 ## Named but not found (0)
 
-Made at run time, downloaded by `kke_assets`, or in a pack this machine doesn't have.
+Made at run time, downloaded by `khy_assets`, or in a pack this machine doesn't have.
 

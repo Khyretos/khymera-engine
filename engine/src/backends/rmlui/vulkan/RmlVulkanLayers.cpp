@@ -1,8 +1,8 @@
-// RmlUi layers and filters for kke::RmlVulkanRenderInterface (ENG-G09):
+// RmlUi layers and filters for khy::RmlVulkanRenderInterface (ENG-G09):
 // CSS `filter`, `backdrop-filter`, `box-shadow` and `mask-image`. The same
 // scheme as RmlUi's GL3 backend: every layer is a full-frame image, and
 // filters and compositing are full-screen passes (engine/shaders/rml_filter.frag).
-// Layer 0 is the frame's own image (kke::OverlayTarget); RmlUi's calls arrive
+// Layer 0 is the frame's own image (khy::OverlayTarget); RmlUi's calls arrive
 // while its pass is open, and every switch to another image ends that pass
 // and begins the next one, with explicit barriers between them.
 
@@ -11,13 +11,13 @@
 #include "QueueWait.h"
 #include "VulkanDevice.h"
 #include "VulkanCheck.h"
-#include "kke/Log.h"
+#include "khy/Log.h"
 
 #include <algorithm>
 #include <array>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace {
 // Every way a layer image is used, so one barrier covers whatever came before:
@@ -603,4 +603,4 @@ bool RmlVulkanRenderInterface::takeReadableRequest() {
     return std::exchange(m_readableRequest, false);
 }
 
-} // namespace kke
+} // namespace khy

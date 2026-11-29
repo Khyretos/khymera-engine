@@ -6,14 +6,14 @@
 // A server that is not installed is simply not used: the built-in checker and word lists still work.
 // The message framing is plain functions so tests/test_code_check.cpp can test it without a server.
 
-#include "kke/Diagnostic.h"
+#include "khy/Diagnostic.h"
 
 #include <cstdint>
 #include <map>
 #include <string>
 #include <vector>
 
-namespace kke::lsp {
+namespace khy::lsp {
 
 // "Content-Length: N\r\n\r\n<json>", what goes down the pipe.
 std::string frame(const std::string& json);
@@ -35,7 +35,7 @@ std::string configurationResult(const std::string& settingsJson, const std::stri
 // folder (build/, build-release/, build-debug/ ...). "" when there is none.
 std::string compileDatabaseDir(const std::string& dir);
 
-// Where a program is: KKE_<ENV> if set, else the first match on PATH. "" when not found.
+// Where a program is: KHY_<ENV> if set, else the first match on PATH. "" when not found.
 std::string findProgram(const char* name, const char* env);
 
 class Client {
@@ -107,4 +107,4 @@ private:
 #endif
 };
 
-} // namespace kke::lsp
+} // namespace khy::lsp

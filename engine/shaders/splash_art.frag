@@ -1,6 +1,6 @@
 #version 450
 
-// The intro's pictures (kke::LogoIntro): the logo as drawn, or white text
+// The intro's pictures (khy::LogoIntro): the logo as drawn, or white text
 // coverage, times a tint. The tint is sRGB; the picture arrives linear (an
 // sRGB texture) or white. Never recolours the logo (its tint is white).
 

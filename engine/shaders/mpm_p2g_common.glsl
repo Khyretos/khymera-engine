@@ -1,10 +1,10 @@
-// Credit: see kke/MpmWater.h.
-// kke::MpmWater on the GPU: what one particle hands the grid, shared by
+// Credit: see khy/MpmWater.h.
+// khy::MpmWater on the GPU: what one particle hands the grid, shared by
 // mpm_p2g.comp (straight to the grid) and mpm_p2g_tiled.comp (through a
 // tile in shared memory). Both add exactly these integers, so the two
 // give the same grid to the last bit.
-#ifndef KKE_MPM_P2G_COMMON_GLSL
-#define KKE_MPM_P2G_COMMON_GLSL
+#ifndef KHY_MPM_P2G_COMMON_GLSL
+#define KHY_MPM_P2G_COMMON_GLSL
 
 struct P2gParticle {
     ivec3 base;   // first node

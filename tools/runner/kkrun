@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Builds and tests KKE on one PC and writes the results to one folder.
+"""Builds and tests KHY on one PC and writes the results to one folder.
 
 Made for a small local model (or a person) that needs one command per job
 and one line that says whether it worked. Every job ends with a line that
 starts with PASS or FAIL, and exit code 0 means PASS.
 
     tools/runner/kkrun build                 # configure + build (-j6), zero warnings
-    tools/runner/kkrun tests                 # kke_tests
+    tools/runner/kkrun tests                 # khy_tests
     tools/runner/kkrun demo climb_race       # one demo for 8 s with a virtual pad
     tools/runner/kkrun shots racing tennis   # a screenshot of each
     tools/runner/kkrun online                # host + joiner, two windows
@@ -44,7 +44,7 @@ import xdisplay  # noqa: E402  (sits next to this script)
 DEFAULT_SHOTS = ["starter_game", "climb_race", "racing", "party"]
 # Warnings about the PC rather than the game (same list as tools/check_game).
 MACHINE_WARNINGS = ("validation layers requested but not available",)
-ONLINE_GAMES = {"climb_race": ("Climb Race", "KKE_CLIMB_WAIT"), "racing": ("Racing", "KKE_RACE_WAIT")}
+ONLINE_GAMES = {"climb_race": ("Climb Race", "KHY_CLIMB_WAIT"), "racing": ("Racing", "KHY_RACE_WAIT")}
 
 
 def results_dir(args):
@@ -109,7 +109,7 @@ def warning_lines(*logs):
 def job_build(args, out):
     build = pathlib.Path(args.build)
     configure = ["cmake", "-S", ROOT, "-B", build, "-G", "Ninja", f"-DCMAKE_BUILD_TYPE={args.type}",
-                 "-DKKE_WARNINGS_AS_ERRORS=ON"]
+                 "-DKHY_WARNINGS_AS_ERRORS=ON"]
     print(f"== build: {args.type}, {args.jobs} parallel jobs, into {build}")
     code = run_logged(configure, out / "configure.log")
     if code != 0:
@@ -132,7 +132,7 @@ def job_build(args, out):
 
 
 def job_tests(args, out):
-    binary = pathlib.Path(args.build) / "bin" / "tests" / "kke_tests"
+    binary = pathlib.Path(args.build) / "bin" / "tests" / "khy_tests"
     if not binary.exists():
         return record(out, "tests", False, f"{binary} not found; run: tools/runner/kkrun build")
     cmd = [binary, "--gtest_brief=1"]
@@ -207,18 +207,18 @@ def job_online(args, out):
     host_x, join_x = xdisplay.Xvfb(), xdisplay.Xvfb()
     print(f"== online {game}: {xdisplay.headless_note()}, host on {host_x.name}, joiner on {join_x.name}")
     # Xvfb windows and xdotool keys: X11 is the only driver that works here (check_game prefers Wayland only for plain desktop runs).
-    base = dict(os.environ, KKE_SKIP_INTRO="1", KKE_MAIN_MENU="0", KKE_FULL_SPEED_IN_BACKGROUND="1", SDL_VIDEODRIVER="x11", **xdisplay.headless_env())
+    base = dict(os.environ, KHY_SKIP_INTRO="1", KHY_MAIN_MENU="0", KHY_FULL_SPEED_IN_BACKGROUND="1", SDL_VIDEODRIVER="x11", **xdisplay.headless_env())
     procs, logs = [], []
     try:
-        host_env = dict(base, DISPLAY=host_x.name, KKE_NET="host", KKE_NET_NAME="Host", **{wait_var: "1"})
-        join_env = dict(base, DISPLAY=join_x.name, KKE_NET="join:127.0.0.1", KKE_LOBBY_JOIN="1", KKE_NET_NAME="Client")
+        host_env = dict(base, DISPLAY=host_x.name, KHY_NET="host", KHY_NET_NAME="Host", **{wait_var: "1"})
+        join_env = dict(base, DISPLAY=join_x.name, KHY_NET="join:127.0.0.1", KHY_LOBBY_JOIN="1", KHY_NET_NAME="Client")
         logs = [open(out / f"online-{game}-host.log", "w"), open(out / f"online-{game}-client.log", "w")]
         host_log, join_log = logs
         procs.append(subprocess.Popen([binary], cwd=binary.parent, env=host_env, stdout=host_log, stderr=subprocess.STDOUT))
         time.sleep(4)
         procs.append(subprocess.Popen([binary], cwd=binary.parent, env=join_env, stdout=join_log, stderr=subprocess.STDOUT))
         time.sleep(args.settle)
-        # The race starts by itself once the joiner is in (KKE_*_WAIT=1);
+        # The race starts by itself once the joiner is in (KHY_*_WAIT=1);
         # a held key in the host window proves input reaches it.
         xdisplay.press(host_x.name, title, "space")
         time.sleep(max(1.0, args.seconds - args.settle - 1))
@@ -329,7 +329,7 @@ def main():
         p.set_defaults(game="climb_race")
     sub.choices["build"].set_defaults(func=job_build)
     sub.choices["all"].set_defaults(func=job_all)
-    t = sub.add_parser("tests", help="run kke_tests")
+    t = sub.add_parser("tests", help="run khy_tests")
     t.add_argument("--filter", help="gtest filter, e.g. 'Net*'")
     t.set_defaults(func=job_tests)
     d = sub.add_parser("demo", help="run one demo with tools/check_game")

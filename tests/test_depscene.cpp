@@ -1,10 +1,10 @@
-#include "kke/DepScene.h"
+#include "khy/DepScene.h"
 
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>
 
-using namespace kke;
-using namespace kke::dep;
+using namespace khy;
+using namespace khy::dep;
 
 namespace {
 

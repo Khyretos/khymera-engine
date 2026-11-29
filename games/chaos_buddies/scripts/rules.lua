@@ -14,8 +14,8 @@
 -- Hook "MatchOver" (winner, loser) when a base passes win_demolish_pct.
 
 local match = assert(cb.data("match"))
--- KKE_OPTION_WIN_PCT=<n> for a run (tests): a base that is n% down loses
-local WIN = (tonumber(kke.option and kke.option("win_pct")) or match.win_demolish_pct or 90) / 100
+-- KHY_OPTION_WIN_PCT=<n> for a run (tests): a base that is n% down loses
+local WIN = (tonumber(khy.option and khy.option("win_pct")) or match.win_demolish_pct or 90) / 100
 local TIME_LIMIT = (match.time_limit_min or 0) * 60
 
 shared.cb = shared.cb or {}
@@ -147,7 +147,7 @@ local function measure(team)
   return math.min(1, (1 - WALL_SHARE) * gone(m.house) + WALL_SHARE * gone(m.wall))
 end
 
-local started = kke.time()
+local started = khy.time()
 local function standing()
   local left = {}
   for team in pairs(bases) do if not out[team] then left[#left + 1] = team end end
@@ -190,7 +190,7 @@ hook.Add("Tick", "cb.rules", function()
   for team, d in pairs(shared.cb.demolished) do
     if d >= WIN and not out[team] then return finish(team) end
   end
-  if TIME_LIMIT > 0 and kke.time() - started >= TIME_LIMIT then
+  if TIME_LIMIT > 0 and khy.time() - started >= TIME_LIMIT then
     -- time up: the base with more demolished loses (time_up_rule)
     -- time up: the most demolished base still standing goes out, until one is left (a tie plays on)
     local left = standing()
@@ -201,7 +201,7 @@ end)
 
 shared.cb.timeLeft = function()
   if TIME_LIMIT <= 0 then return nil end
-  return math.max(0, TIME_LIMIT - (kke.time() - started))
+  return math.max(0, TIME_LIMIT - (khy.time() - started))
 end
 
 -- Spawn protection (design/02): spawn_protect_s seconds after each spawn
@@ -209,13 +209,13 @@ end
 -- (items.lua and slap.lua call shared.cb.attack(who)). Bodies still push.
 -- who: "p1", "p2" (scripts/_people.lua) or "rival".
 local PROTECT = match.spawn_protect_s or 10
-local protectedUntil = { p1 = kke.time() + PROTECT, p2 = kke.time() + PROTECT, rival = kke.time() + PROTECT }
-shared.cb.protect = function(who) protectedUntil[who] = kke.time() + PROTECT end
+local protectedUntil = { p1 = khy.time() + PROTECT, p2 = khy.time() + PROTECT, rival = khy.time() + PROTECT }
+shared.cb.protect = function(who) protectedUntil[who] = khy.time() + PROTECT end
 shared.cb.attack = function(who) if who then protectedUntil[who] = 0 end end
 shared.cb.protectedFor = function(who)
   local t = protectedUntil[who]
   if not t then return 0 end
-  return math.max(0, t - kke.time())
+  return math.max(0, t - khy.time())
 end
 -- Player 2 joins (split screen): blue spawn, facing their gate, protected.
 hook.Add("CbPlayerJoined", "cb.rules.join", function()

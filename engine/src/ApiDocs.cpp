@@ -1,5 +1,5 @@
-#include "kke/ApiDocs.h"
-#include "kke/Parse.h"
+#include "khy/ApiDocs.h"
+#include "khy/Parse.h"
 
 #include <functional>
 #include <nlohmann/json.hpp>
@@ -11,8 +11,8 @@
 #include <map>
 #include <utility>
 
-#if KKE_ENABLE_LUA
-namespace kke {
+#if KHY_ENABLE_LUA
+namespace khy {
 struct EmbeddedFile {
     const char* name;
     const unsigned char* data;
@@ -20,16 +20,16 @@ struct EmbeddedFile {
 };
 extern const EmbeddedFile kLuaCheckFiles[];
 extern const std::size_t kLuaCheckFilesCount;
-} // namespace kke
+} // namespace khy
 #endif
 
-namespace kke::apidocs {
+namespace khy::apidocs {
 namespace {
 
 using nlohmann::json;
 
 nlohmann::json embeddedJson([[maybe_unused]] std::string_view name) {
-#if KKE_ENABLE_LUA
+#if KHY_ENABLE_LUA
     for (std::size_t i = 0; i < kLuaCheckFilesCount; ++i)
         if (name == kLuaCheckFiles[i].name) {
             const char* p = reinterpret_cast<const char*>(kLuaCheckFiles[i].data);
@@ -69,7 +69,7 @@ std::vector<Where> wheres(const json& j, const char* key) {
             const std::string s = w.get<std::string>();
             const size_t colon = s.rfind(':');
             x.path = colon == std::string::npos ? s : s.substr(0, colon);
-            if (colon != std::string::npos) x.line = kke::toInt(s.c_str() + colon + 1);
+            if (colon != std::string::npos) x.line = khy::toInt(s.c_str() + colon + 1);
         } else if (w.is_object()) {
             x.path = str(w, "path");
             x.line = w.value("line", 0);
@@ -237,4 +237,4 @@ const Recipe* recipeFor(std::string_view path) {
     return nullptr;
 }
 
-} // namespace kke::apidocs
+} // namespace khy::apidocs

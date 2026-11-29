@@ -14,7 +14,7 @@ purpose: "Any modular kit placed on a grid by code (buildings, dungeons, WFC til
 kees: "my only gripe with it is that you can see seems between placed walls, i know waavefunction and other algorithms can make them seem naturally streched or belonging togehter i understand this is possible with texturees"
 source: "Kees 2026-11-15 01:41; box/triplanar mapping (GPU Gems 3 ch. 1)"
 settings:
-  - name: KKE_TOWN_SEAMLESS
+  - name: KHY_TOWN_SEAMLESS
     default: 1
     range: 0 or 1
     does: 0 keeps the files' own UVs (a seam at every joint), for before and after shots

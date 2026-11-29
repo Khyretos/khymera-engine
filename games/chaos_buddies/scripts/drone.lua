@@ -20,7 +20,7 @@ local CRUISE = D.cruise_m or 6.5      -- over the 4.5 m walls
 local LIFT = D.lift_m or 1.1          -- above a crate when it hooks it
 local HIT_R = D.hit_m or 0.9          -- how near a hit must be to count
 local GRAVITY = 9.81
-local DEBUG = kke.option and kke.option("proof") == "drone" -- a line a second while filming
+local DEBUG = khy.option and khy.option("proof") == "drone" -- a line a second while filming
 
 shared.cb = shared.cb or {}
 local bases = shared.cb.bases
@@ -162,8 +162,8 @@ hook.Add("Tick", "cb.drone", function(dt)
         end)
       end
     end
-    if DEBUG and drones[team] and kke.time() >= (d.log or 0) then
-      d.log = kke.time() + 1
+    if DEBUG and drones[team] and khy.time() >= (d.log or 0) then
+      d.log = khy.time() + 1
       local pad = base.pad.centre
       print(string.format("drone debug: %s %s at %.1f %.1f %.1f, pad %.1f %.1f", team, d.state, d.pos.x, d.pos.y, d.pos.z, pad.x, pad.z))
     end

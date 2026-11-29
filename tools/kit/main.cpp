@@ -1,19 +1,19 @@
-// kke_kit: tag a pack's pieces once, so every generator can use them (task 171, docs/KITS.md).
-// `./kke kit ...` runs it.
+// khy_kit: tag a pack's pieces once, so every generator can use them (task 171, docs/KITS.md).
+// `./khy kit ...` runs it.
 //
-//   ./kke kit guess --pack POLYGON_Dungeon --folder assets/synty/POLYGON_Dungeon --measure
-//   ./kke kit guess --pack POLYGON_City_SourceFiles --listing synty-fbx-list.txt --bounds run.log
-//   ./kke kit report POLYGON_Dungeon --needs dungeon [--truth answers.tsv]
-//   ./kke kit pick POLYGON_Dungeon light torch --not handheld
-//   ./kke kit list
+//   ./khy kit guess --pack POLYGON_Dungeon --folder assets/synty/POLYGON_Dungeon --measure
+//   ./khy kit guess --pack POLYGON_City_SourceFiles --listing synty-fbx-list.txt --bounds run.log
+//   ./khy kit report POLYGON_Dungeon --needs dungeon [--truth answers.tsv]
+//   ./khy kit pick POLYGON_Dungeon light torch --not handheld
+//   ./khy kit list
 //
 // guess reads the names (a pack folder's model files, or a listing with one path a line), the
 // bounds (measured with --measure from the files themselves, or read from a listing of
 // "path<TAB>minx miny minz maxx maxy maxz" lines or an engine log's "loaded '...': ... bounds
 // (..)..(..)" lines), and writes assets/kits/<pack>.kit.json, keeping every piece a person fixed
 // ("by": "hand"). Only names and numbers go in the file: never a mesh.
-#include "kke/Kit.h"
-#include "kke/ModelAsset.h"
+#include "khy/Kit.h"
+#include "khy/ModelAsset.h"
 
 #include <glm/glm.hpp>
 
@@ -33,18 +33,18 @@
 #include <vector>
 
 namespace fs = std::filesystem;
-using namespace kke;
+using namespace khy;
 
 namespace {
 
 int usage() {
     std::printf(
-        "kke_kit: tag a pack's pieces once, so every generator can use them (docs/KITS.md)\n"
+        "khy_kit: tag a pack's pieces once, so every generator can use them (docs/KITS.md)\n"
         "  guess --pack NAME (--folder DIR | --listing FILE [--prefix TEXT]) [--bounds FILE]... [--measure] [--out FILE] [--alias NAME]...\n"
         "  report PACK|FILE [--needs dungeon|city|weapons] [--truth FILE]\n"
         "  pick PACK|FILE ROLE [TAG...] [--not TAG]...\n"
         "  list\n"
-        "Kits are read from KKE_KITS_DIR, <runtime>/assets/kits and ./assets/kits.\n");
+        "Kits are read from KHY_KITS_DIR, <runtime>/assets/kits and ./assets/kits.\n");
     return 2;
 }
 
@@ -63,7 +63,7 @@ std::string stemOf(const std::string& path) {
 void readBounds(const std::string& file, std::map<std::string, kit::Bounds>& out) {
     std::ifstream in(file);
     if (!in) {
-        std::fprintf(stderr, "kke_kit: can't read %s\n", file.c_str());
+        std::fprintf(stderr, "khy_kit: can't read %s\n", file.c_str());
         return;
     }
     static const std::regex logLine(R"(loaded '([^']+)'.*bounds \(([-0-9.e]+),([-0-9.e]+),([-0-9.e]+)\)\.\.\(([-0-9.e]+),([-0-9.e]+),([-0-9.e]+)\))");
@@ -103,7 +103,7 @@ const kit::Kit* kitOf(const std::string& packOrFile, kit::Kit& storage) {
     if (packOrFile.size() > 9 && packOrFile.compare(packOrFile.size() - 9, 9, ".kit.json") == 0) {
         std::string why;
         if (!kit::load(packOrFile, storage, &why)) {
-            std::fprintf(stderr, "kke_kit: %s\n", why.c_str());
+            std::fprintf(stderr, "khy_kit: %s\n", why.c_str());
             return nullptr;
         }
         return &storage;
@@ -112,7 +112,7 @@ const kit::Kit* kitOf(const std::string& packOrFile, kit::Kit& storage) {
     if (!k) {
         std::string where;
         for (const auto& f : kit::folders()) where += " " + f.string();
-        std::fprintf(stderr, "kke_kit: no kit for '%s' (looked in%s)%s%s\n", packOrFile.c_str(), where.c_str(),
+        std::fprintf(stderr, "khy_kit: no kit for '%s' (looked in%s)%s%s\n", packOrFile.c_str(), where.c_str(),
                      kit::lastProblem().empty() ? "" : "; a file failed: ", kit::lastProblem().c_str());
     }
     return k;
@@ -134,7 +134,7 @@ int guessCommand(int argc, char** argv) {
         else if (arg == "--out") outFile = next();
         else if (arg == "--alias") aliases.push_back(next());
         else {
-            std::fprintf(stderr, "kke_kit guess: unknown '%s'\n", arg.c_str());
+            std::fprintf(stderr, "khy_kit guess: unknown '%s'\n", arg.c_str());
             return usage();
         }
     }
@@ -160,7 +160,7 @@ int guessCommand(int argc, char** argv) {
     } else {
         std::ifstream in(listing);
         if (!in) {
-            std::fprintf(stderr, "kke_kit: can't read %s\n", listing.c_str());
+            std::fprintf(stderr, "khy_kit: can't read %s\n", listing.c_str());
             return 1;
         }
         std::string line;
@@ -196,7 +196,7 @@ int guessCommand(int argc, char** argv) {
                 if (kit::guess(stem).role == kit::Role::Weapon) shapes[stem] = pointsOf(d);
                 ++ok;
             } catch (const std::exception& e) {
-                std::fprintf(stderr, "kke_kit: %s: %s\n", path.string().c_str(), e.what());
+                std::fprintf(stderr, "khy_kit: %s: %s\n", path.string().c_str(), e.what());
                 ++bad;
             }
         }
@@ -217,7 +217,7 @@ int guessCommand(int argc, char** argv) {
     if (!boundsFiles.empty()) k.source += " + bounds from " + std::to_string(boundsFiles.size()) + " file(s)";
     std::string why;
     if (!kit::save(k, outFile, &why)) {
-        std::fprintf(stderr, "kke_kit: %s\n", why.c_str());
+        std::fprintf(stderr, "khy_kit: %s\n", why.c_str());
         return 1;
     }
     std::printf("%s: %s", outFile.c_str(), kit::report(k).text().c_str());
@@ -273,7 +273,7 @@ int pickCommand(int argc, char** argv) {
     if (!k) return 1;
     kit::Want w;
     if (!kit::roleFromName(argv[3], w.role)) {
-        std::fprintf(stderr, "kke_kit: unknown role '%s'\n", argv[3]);
+        std::fprintf(stderr, "khy_kit: unknown role '%s'\n", argv[3]);
         return 1;
     }
     for (int a = 4; a < argc; ++a) {

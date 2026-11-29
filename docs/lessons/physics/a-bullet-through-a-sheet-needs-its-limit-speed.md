@@ -18,7 +18,7 @@ leaves at `m/(m + plug) x sqrt(v^2 - v_bl^2)` (Recht and Ipson 1963; p = 2 as in
 give 2 to 2.5). The limit grows with how much plate is in the way per bullet width, so a slanted hit loses more and a
 small slow pellet never gets through.
 
-**What happened.** `kke::Projectiles` measured thickness with a ray back from beyond the hit. A shipping container
+**What happened.** `khy::Projectiles` measured thickness with a ray back from beyond the hit. A shipping container
 from an art pack has one face per wall, so the ray found nothing, the wall counted as solid and every round stopped.
 
 **What changed.** `ProjectileMaterial::sheet` is the thickness to use when there is no far side (crossed on the

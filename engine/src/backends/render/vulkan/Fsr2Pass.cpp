@@ -4,7 +4,7 @@
 
 #include "Fsr3Upscaler.h"
 
-#include "kke/Log.h"
+#include "khy/Log.h"
 #include "PipelineCache.h"
 #include "ShaderUtils.h"
 #include "VulkanCheck.h"
@@ -16,14 +16,14 @@
 #include <cstddef>
 #include <vector>
 
-#if KKE_HAS_FSR2
+#if KHY_HAS_FSR2
 #include <ffx_fsr2.h>
 #include <ffx_fsr2_vk.h>
 #endif
 
-namespace kke {
+namespace khy {
 
-#if KKE_HAS_FSR2
+#if KHY_HAS_FSR2
 
 namespace {
 
@@ -438,14 +438,14 @@ bool Fsr2Pass::record(VkCommandBuffer cmd, uint32_t frameSlot, const Frame& f) {
 
     FfxFsr2DispatchDescription d{};
     d.commandList = ffxGetCommandListVK(cmd);
-    d.color = ffxGetTextureResourceVK(&m->context, f.color, f.colorView, f.render.width, f.render.height, VulkanRenderer::kSceneColorFormat, L"kke color",
+    d.color = ffxGetTextureResourceVK(&m->context, f.color, f.colorView, f.render.width, f.render.height, VulkanRenderer::kSceneColorFormat, L"khy color",
                                       FFX_RESOURCE_STATE_COMPUTE_READ);
-    d.depth = ffxGetTextureResourceVK(&m->context, f.depth, f.depthView, f.render.width, f.render.height, f.depthFormat, L"kke depth",
+    d.depth = ffxGetTextureResourceVK(&m->context, f.depth, f.depthView, f.render.width, f.render.height, f.depthFormat, L"khy depth",
                                       FFX_RESOURCE_STATE_COMPUTE_READ);
     d.motionVectors = ffxGetTextureResourceVK(&m->context, mv.image, mv.view, f.render.width, f.render.height, VK_FORMAT_R16G16_SFLOAT,
-                                              L"kke motion", FFX_RESOURCE_STATE_COMPUTE_READ);
+                                              L"khy motion", FFX_RESOURCE_STATE_COMPUTE_READ);
     d.output = ffxGetTextureResourceVK(&m->context, out.image, out.view, f.display.width, f.display.height, VulkanRenderer::kSceneColorFormat,
-                                       L"kke upscaled", FFX_RESOURCE_STATE_UNORDERED_ACCESS);
+                                       L"khy upscaled", FFX_RESOURCE_STATE_UNORDERED_ACCESS);
     d.jitterOffset = { f.jitterPixels.x, f.jitterPixels.y };
     d.motionVectorScale = { static_cast<float>(f.render.width), static_cast<float>(f.render.height) }; // ours are in uv
     d.renderSize = { f.render.width, f.render.height };
@@ -486,4 +486,4 @@ const Fsr3Upscaler* Fsr2Pass::fsr3() const { return nullptr; }
 
 #endif
 
-} // namespace kke
+} // namespace khy

@@ -1,10 +1,10 @@
-// Task 210: the dungeon rule book round 2 (kke/DungeonRules.h), hearing (kke/Hearing.h) and doors
-// (kke/Door.h).
-#include "kke/Door.h"
-#include "kke/DungeonRules.h"
-#include "kke/Gen.h"
-#include "kke/Hearing.h"
-#include "kke/ScriptVM.h"
+// Task 210: the dungeon rule book round 2 (khy/DungeonRules.h), hearing (khy/Hearing.h) and doors
+// (khy/Door.h).
+#include "khy/Door.h"
+#include "khy/DungeonRules.h"
+#include "khy/Gen.h"
+#include "khy/Hearing.h"
+#include "khy/ScriptVM.h"
 
 #include <gtest/gtest.h>
 #include <lua.h>
@@ -16,7 +16,7 @@
 #include <set>
 #include <string>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 
@@ -541,7 +541,7 @@ TEST(DungeonRules, HardAndEpicMissionsForkAndLoop) {
     EXPECT_GE(loops, spaces / 2) << "loops back";
 }
 
-// Task 172c (PC, ./kke gen dungeon --tier hard --mission grammar, seeds 7 and 42): the side rooms were on the map but the
+// Task 172c (PC, ./khy gen dungeon --tier hard --mission grammar, seeds 7 and 42): the side rooms were on the map but the
 // stats said "forks 0": the counter only knew the rule book's sections. A mission's side rooms count as forks now.
 TEST(DungeonRules, AHardGrammarDungeonCountsItsSideRoomsAsForks) {
     for (const int seed : { 7, 42 }) {

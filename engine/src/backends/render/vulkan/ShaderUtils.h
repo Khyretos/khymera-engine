@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 class VulkanDevice;
 
@@ -16,4 +16,4 @@ class VulkanDevice;
 // ParticleModule) since compute pipelines don't go through Pipeline.
 VkShaderModule loadShaderModule(VulkanDevice& device, const std::string& path);
 
-} // namespace kke
+} // namespace khy

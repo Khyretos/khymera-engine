@@ -17,7 +17,7 @@ layout(location = 9) in vec4 inModel1;
 layout(location = 10) in vec4 inModel2;
 layout(location = 11) in vec4 inModel3;
 layout(location = 12) in vec4 inTint;
-layout(location = 13) in vec4 inKeep; // xy: a LOD cross-fade's dither range (kke::lodFadeKeep)
+layout(location = 13) in vec4 inKeep; // xy: a LOD cross-fade's dither range (khy::lodFadeKeep)
 
 layout(location = 2) out vec3 fragPosWorld; // the camera's see-through (depth_prepass.frag)
 layout(location = 5) out vec2 fragUV;
@@ -34,7 +34,7 @@ layout(push_constant) uniform PushConstants {
 
 struct GPULight { vec4 directionOrPosition; vec4 colorIntensity; vec4 params; };
 layout(set = 0, binding = 0) uniform LightingUBO {
-    GPULight lights[16]; // kke::Lighting::kMaxLights
+    GPULight lights[16]; // khy::Lighting::kMaxLights
     vec4 ambient;
     vec4 cameraPos;
     mat4 lightViewProj;

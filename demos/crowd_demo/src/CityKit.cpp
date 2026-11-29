@@ -1,17 +1,17 @@
 // The town's street pieces by kit tag (CityKit.h, task 171).
 #include "CityKit.h"
 
-#include "kke/Kit.h"
+#include "khy/Kit.h"
 
 #include <array>
 #include <mutex>
 
-namespace kke_crowd {
+namespace khy_crowd {
 
 namespace {
 
-using kke::kit::Role;
-using kke::kit::Want;
+using khy::kit::Role;
+using khy::kit::Want;
 
 struct Thing {
     const char* builtIn;
@@ -60,13 +60,13 @@ struct Answers {
 const Answers& answers() {
     static const Answers a = [] {
         Answers out;
-        const kke::kit::Kit* k = kke::kit::find("POLYGON_City");
+        const khy::kit::Kit* k = khy::kit::find("POLYGON_City");
         if (k) out.pack = k->pack;
         for (size_t i = 0; i < things().size(); ++i) {
             const Thing& t = things()[i];
             out.names[i] = t.builtIn;
             if (!k) continue;
-            const auto m = kke::kit::matches(*k, t.want);
+            const auto m = khy::kit::matches(*k, t.want);
             if (static_cast<size_t>(t.nth) < m.size()) {
                 out.names[i] = m[static_cast<size_t>(t.nth)]->name;
                 ++out.picks;
@@ -85,7 +85,7 @@ const char* cityBuiltIn(CityThing thing) { return things()[static_cast<size_t>(t
 
 std::string cityWant(CityThing thing) {
     const Thing& t = things()[static_cast<size_t>(thing)];
-    std::string s = kke::kit::roleName(t.want.role);
+    std::string s = khy::kit::roleName(t.want.role);
     for (const std::string& tag : t.want.all) s += ", " + tag;
     if (t.nth > 0) s += " (match " + std::to_string(t.nth + 1) + ")";
     return s;
@@ -96,4 +96,4 @@ int cityKitPicks(std::string* pack) {
     return answers().picks;
 }
 
-} // namespace kke_crowd
+} // namespace khy_crowd

@@ -5,7 +5,7 @@
 // characters, accessories and weapons a player picks, the waves. Pure
 // parsing, no engine state: games/goblin_horde/README.md "Data".
 
-#include "kke/Combat.h"
+#include "khy/Combat.h"
 
 #include <nlohmann/json_fwd.hpp>
 
@@ -26,13 +26,13 @@ struct ArtRef {
     bool empty() const { return file.empty(); }
 };
 
-// One thing a fighter can do: the swing (kke::AttackDesc), the clip it
+// One thing a fighter can do: the swing (khy::AttackDesc), the clip it
 // plays, and what kind of move it is.
 struct Move {
     enum class Kind : uint8_t { Melee, Dash, Combo, Shot, Lob, Blast, Slam, Buff, Heal };
     std::string id;
     Kind kind = Kind::Melee;
-    kke::AttackDesc hit;
+    khy::AttackDesc hit;
     std::vector<std::string> clips;    // the first one the rig has (Combo: one per hit)
     std::vector<std::string> aimClips; // held while winding up a shot
     std::vector<std::string> roarClips;// a super attack's wind-up
@@ -93,7 +93,7 @@ struct Weapon {
 
 struct Wave {
     int goblins = 8;     // in the wave
-    int atOnce = 8;      // alive at the same time (capped by KKE_HORDE_MAX)
+    int atOnce = 8;      // alive at the same time (capped by KHY_HORDE_MAX)
     float speed = 1.0f;  // run speed multiplier
     float health = 1.0f; // health multiplier
     std::map<std::string, float> mix; // type -> how common (missing: the type's share)
@@ -110,7 +110,7 @@ struct Roster {
     int bossEvery = 5;
     float perPlayer = 0.6f;
 
-    // Each reads its file's JSON (kke::datafile); false + `error` if it
+    // Each reads its file's JSON (khy::datafile); false + `error` if it
     // isn't what's expected. Unknown keys are ignored.
     bool readFoes(const nlohmann::json& j, std::string* error);
     bool readHeroes(const nlohmann::json& j, std::string* error);

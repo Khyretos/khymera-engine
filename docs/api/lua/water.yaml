@@ -2,7 +2,7 @@ table: water
 module: ScriptModule
 tip: Lakes, ponds, pools and rivers with waves, foam and shallows (ENG-F30, ENG-F87).
 doc: |
-  Bodies of water (kke/ScriptWater.h): a square lake at a level, a river along a terrain.river
+  Bodies of water (khy/ScriptWater.h): a square lake at a level, a river along a terrain.river
   path, or the open sea to the horizon. All have waves (wind, direction, choppiness) and an edge (foam, shallows, wet bank).
   At most 16 lakes, rivers and seas.
 page: docs/TERRAIN.md

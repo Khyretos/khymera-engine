@@ -28,11 +28,11 @@ settings:
     default: 2-4 / 4-7
     range: as the shops rules
     does: how tall each district builds
-  - name: KKE_TOWN_DISTRICT_KITS
+  - name: KHY_TOWN_DISTRICT_KITS
     default: 1
     range: 0 or 1
     does: 0 draws every district in POLYGON Shops' kit (for before/after pictures)
-  - name: KKE_CROWD_VIEW=inside
+  - name: KHY_CROWD_VIEW=inside
     default: "not on"
     range: a camera
     does: walks in at an office's door, across its lobby and up in its lift to the top floor

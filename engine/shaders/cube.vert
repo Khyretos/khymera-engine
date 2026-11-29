@@ -31,7 +31,7 @@ layout(push_constant) uniform PushConstants {
     float roughness;
 } pc;
 
-// Mirrors kke::LightingBuffer's GPULight/LightingUBOData C++ structs
+// Mirrors khy::LightingBuffer's GPULight/LightingUBOData C++ structs
 // byte-for-byte -- see engine/src/LightingBuffer.cpp for the CPU side
 // this is fed from, and Application.h for Light/Lighting, the
 // game-facing API that ultimately fills this in.
@@ -42,7 +42,7 @@ struct GPULight {
 };
 
 layout(set = 0, binding = 0) uniform LightingUBO {
-    GPULight lights[16]; // kke::Lighting::kMaxLights
+    GPULight lights[16]; // khy::Lighting::kMaxLights
     vec4 ambient;
     vec4 cameraPos;
     mat4 lightViewProj;

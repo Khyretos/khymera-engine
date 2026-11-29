@@ -4,14 +4,14 @@
 // preview draws (EditorModule::markdownView): headings, paragraphs, lists, code and tables. Links and pictures are not
 // followed; Open in browser shows the page with them. No manual folder: a message says where it belongs and offers the
 // online one.
-#include "kke/modules/EditorModule.h"
+#include "khy/modules/EditorModule.h"
 
-#include "kke/Application.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/Gui.h"
-#include "kke/Platform.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/Application.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/Gui.h"
+#include "khy/Platform.h"
+#include "khy/RuntimeFolder.h"
 
 #include <algorithm>
 #include <cctype>
@@ -23,7 +23,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace fs = std::filesystem;
 namespace tb = ui::icons::tb;
@@ -83,7 +83,7 @@ std::string decodeEntities(const std::string& s) {
         else if (e == "#39" || e == "apos") out += '\'';
         else if (e == "nbsp") out += ' ';
         else if (e.size() > 1 && e[0] == '#') {
-            // A numbered character: "&#39;" or "&#x27;" (the book writes ' as &#x27;: "KKE&#x27;s", 2026-11-25
+            // A numbered character: "&#39;" or "&#x27;" (the book writes ' as &#x27;: "KHY&#x27;s", 2026-11-25
             // picture). Written back as UTF-8.
             const bool hex = e[1] == 'x' || e[1] == 'X';
             const std::string digits = e.substr(hex ? 2 : 1);
@@ -428,4 +428,4 @@ void EditorModule::manualPage() {
     ui::endSplit();
 }
 
-} // namespace kke
+} // namespace khy

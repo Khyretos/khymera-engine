@@ -1,5 +1,5 @@
 // Volumetric clouds, marched along a view ray: shared by sky.frag (full resolution, one
-// view per pixel) and clouds.comp (kke::CloudPass: half resolution, blended over frames).
+// view per pixel) and clouds.comp (khy::CloudPass: half resolution, blended over frames).
 // Include after lighting_ubo.glsl (cloudVolumeDensity, cloudAltitude, kPlanetRadius).
 
 // The clouds' phase: Wicked Engine's dual lobe (MIT; see sky.frag's cloud layer notes).

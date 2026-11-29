@@ -9,8 +9,8 @@ What you get, all in the `dist/` folder of your checkout:
 
 | File | For | What your friend does |
 |---|---|---|
-| `kk-engine-<name>-with-art-windows-x86_64.zip` | Windows PCs | Unzip, open `benchmark`, double-click `kke_benchmark.exe` |
-| `kk-engine-<name>-with-art-linux-x86_64.tar.gz` | Linux PCs, Steam Deck | Unpack, run `benchmark/kke_benchmark` |
+| `kk-engine-<name>-with-art-windows-x86_64.zip` | Windows PCs | Unzip, open `benchmark`, double-click `khy_benchmark.exe` |
+| `kk-engine-<name>-with-art-linux-x86_64.tar.gz` | Linux PCs, Steam Deck | Unpack, run `benchmark/khy_benchmark` |
 | `kk-engine-<name>-with-art-x86_64.AppImage` | Linux PCs, Steam Deck | One file: mark it executable, run it with `benchmark` after its name |
 | `kk-engine-benchmark-<name>-with-art-android-arm64.apk` | Android phones | Install it, open **Khymera Benchmark**, press Start |
 | `kk-engine-demos-<name>-with-art-android-arm64.apk` | Android phones | The demos to play, with the art |
@@ -56,7 +56,7 @@ first. One command lists your packs and, for every game, which of its
 packs are there:
 
 ```bash
-dist/linux/tools/kke_assets ~/Synty     # after a first bake; build-release/bin/tools/kke_assets works too
+dist/linux/tools/khy_assets ~/Synty     # after a first bake; build-release/bin/tools/khy_assets works too
 ```
 
 ```text
@@ -67,7 +67,7 @@ What the games need:
 
 A `MISSING` pack means blocks in that game, in the download too. The
 bake runs the same check and prints it before the recording starts.
-`kke_assets needs` shows the whole list ([ASSETS.md](ASSETS.md) has it
+`khy_assets needs` shows the whole list ([ASSETS.md](ASSETS.md) has it
 as a table).
 
 What matters and what doesn't:
@@ -131,12 +131,12 @@ bake, never mix files from two bakes.
 
 1. Right-click the zip, *Extract All*.
 2. Open the extracted folder, then the `benchmark` folder.
-3. Double-click `kke_benchmark.exe`. Windows may say "Windows protected
+3. Double-click `khy_benchmark.exe`. Windows may say "Windows protected
    your PC" because the program isn't signed: click **More info**, then
    **Run anyway**.
 4. Leave the mouse alone for about 10-15 minutes while the demos play.
 5. A folder opens at the end: send back the two files
-   `kke-benchmark-<date>.json` and `kke-benchmark-<date>-shots.zip`.
+   `khy-benchmark-<date>.json` and `khy-benchmark-<date>-shots.zip`.
 
 The whole folder is needed, not just the `.exe`: the benchmark starts
 the demos next to it, and the art is in `assets/`.
@@ -145,9 +145,9 @@ the demos next to it, and the art is in `assets/`.
 executable (right-click, *Properties*, *Allow executing as program*, or
 `chmod +x` it) and run it with `benchmark` after its name in a terminal:
 `./kk-engine-...-x86_64.AppImage benchmark`. Results land in
-`~/.local/share/Kreative Kompas/KKE Benchmark/results/` (the benchmark
+`~/.local/share/Kreative Kompas/KHY Benchmark/results/` (the benchmark
 prints where). Or send
-the `.tar.gz`: they unpack it, run `./benchmark/kke_benchmark` from the
+the `.tar.gz`: they unpack it, run `./benchmark/khy_benchmark` from the
 unpacked folder and send back the same two files from `benchmark/results/`.
 
 **Android friends:** send `kk-engine-benchmark-...apk`. They open it on
@@ -160,8 +160,8 @@ results to send back ([ANDROID.md](ANDROID.md) has the details).
 | You see | Do |
 |---|---|
 | `permission denied ... docker.sock` | Step 1 of *Once*: the `usermod` line, then log out and in |
-| `the recording run opened no art: are the packs in ...?` | `--assets` points at the wrong folder: it must be the folder that holds the pack folders. `kke_assets ~/Synty` shows what is found there |
-| A game shows blocks although you have its pack | Run `kke_assets ~/Synty`: if the game's line says `MISSING`, the pack's folder holds something else (a zip, an Unreal project) or sits too deep; [ASSETS.md](ASSETS.md) |
+| `the recording run opened no art: are the packs in ...?` | `--assets` points at the wrong folder: it must be the folder that holds the pack folders. `khy_assets ~/Synty` shows what is found there |
+| A game shows blocks although you have its pack | Run `khy_assets ~/Synty`: if the game's line says `MISSING`, the pack's folder holds something else (a zip, an Unreal project) or sits too deep; [ASSETS.md](ASSETS.md) |
 | `refusing to package paid/third-party art` | Raw art got into the build folder; tell Claude which file it names |
 | A demo window stays black or a demo "had trouble" during recording | The bake still finishes; the result file in `build-docker/bake/art-trace-run/` says which demo and why |
 | Deleting `dist/windows` or `build-docker` says "permission denied" | Left from a bake before `tools/bake` (it gives the files back to you now): `sudo rm -rf dist build-docker` once |

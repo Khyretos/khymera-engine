@@ -2,7 +2,7 @@
 // Per-pixel 2D lighting (ENG-F19): ambient plus every 2D light, falling off
 // smoothly to nothing at its radius; with a normal map, bumps facing a light
 // are brighter and those facing away darker (a flat normal lights as a
-// sprite without one). The CPU mirror is kke::Light2D::lightAt.
+// sprite without one). The CPU mirror is khy::Light2D::lightAt.
 layout(location = 0) in vec2 fragUv;
 layout(location = 1) in vec4 fragColor;
 layout(location = 2) in vec2 fragWorld;
@@ -16,10 +16,10 @@ layout(set = 1, binding = 0) uniform Lights {
     vec4 ambient;                // rgb; w: how many lights
     vec4 lights[kMaxLights * 3]; // [3i]: position xy, radius, height; [3i+1]: colour x intensity; [3i+2]: shadow map + 1 (0: none), shadow depth
 } L;
-// Shadows (kke::ShadowMap2D): per shadowed light, the distance to the first
+// Shadows (khy::ShadowMap2D): per shadowed light, the distance to the first
 // occluder in each of kBins directions around it.
 const int kBins = 512;
-#ifdef KKE_GL_TIER
+#ifdef KHY_GL_TIER
 // GLES 3.0 has no storage buffers: the same floats in an RGBA16F image,
 // kBins / 4 texels a row, one row per shadowed light.
 layout(set = 1, binding = 1) uniform sampler2D shadowImage;
@@ -43,7 +43,7 @@ float visibility(int map, vec2 d, float dist, float depth) {
     const float v1 = dist <= shadowAt(map, i1) + depth ? 1.0 : 0.0;
     return mix(v0, v1, f - fl);
 }
-// As the UI's (kke::RmlVulkanRenderInterface): a UNORM target is written sRGB-encoded.
+// As the UI's (khy::RmlVulkanRenderInterface): a UNORM target is written sRGB-encoded.
 layout(constant_id = 0) const bool kTargetEncoded = false;
 
 vec3 linearToSrgb(vec3 c) {

@@ -1,10 +1,10 @@
-// Credit: see kke/ai/Steering.h.
-#include "kke/ai/Steering.h"
+// Credit: see khy/ai/Steering.h.
+#include "khy/ai/Steering.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke::ai {
+namespace khy::ai {
 
 namespace {
 
@@ -169,4 +169,4 @@ void SpatialGrid::insert(uint32_t id, const glm::vec3& position) {
     m_cells[key(cellOf(position.x), cellOf(position.z))].push_back(id);
 }
 
-} // namespace kke::ai
+} // namespace khy::ai

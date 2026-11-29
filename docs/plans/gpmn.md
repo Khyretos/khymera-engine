@@ -1,6 +1,6 @@
 # GPMN: Game Process Model Notation (task 209, design)
 
-Status: design, 2026-11-23. Built so far: 209a (model and file) and 209b (validator) in `kke/Process.h`, `engine/src/Process.cpp`, tests in `tests/test_process.cpp`. The build steps are at the end.
+Status: design, 2026-11-23. Built so far: 209a (model and file) and 209b (validator) in `khy/Process.h`, `engine/src/Process.cpp`, tests in `tests/test_process.cpp`. The build steps are at the end.
 
 Kees's idea (2026-11-15): a node language for making small games, learning from BPMN but tuned for
 games, so that "little kids like my daughter" can make a game that is easy, intuitive and can always
@@ -157,7 +157,7 @@ check, rather than passing unverified.
 2. **Compile.** Needs groups become a `DepGraph` (checked, then used to track progress). Steps that call
    engine functions are compiled to Lua the way `NodeGraph` does (`compileGraph`), so errors map back
    to the node. Events subscribe through the engine's hooks and zones.
-3. **Run.** A small token interpreter (`kke::ProcessRun`) holds the tokens, waits at events, runs
+3. **Run.** A small token interpreter (`khy::ProcessRun`) holds the tokens, waits at events, runs
    steps, and fires `process.*` hooks (`ProcessNode`, `ProcessEnded`) for the live view and for Lua.
    Determinism: it advances only in the game's fixed update, so replays and bot duels run the same.
 4. **Save.** Tokens and facts are part of the save (`SaveSlots`), so "continue" returns to the same
@@ -251,13 +251,13 @@ No review waits between steps. Each step ends with tests, docs and a lesson.
 
 | Step | What | Done when |
 |---|---|---|
-| 209a | **Model and file**: `kke/Process.h`, load and save the JSON, node kinds and settings schemas, layout apart from process | round-trip tests, unknown-kind errors |
+| 209a | **Model and file**: `khy/Process.h`, load and save the JSON, node kinds and settings schemas, layout apart from process | round-trip tests, unknown-kind errors |
 | 209b | **Validator**: has-start, has-end, path-ends, reachable, gateway-balance, sound (bounded state search), finite | table-driven tests of good and broken diagrams |
 | 209c | **Needs, generate, recover checks**: `DepGraph` and `RuleBook` plugged in, recoverable | a needs group with a cycle fails; a Generate step without a book fails |
-| 209d | **Interpreter**: `ProcessRun`, events and steps, deterministic, saves its tokens (**done**: `kke/ProcessRun.h`, `tests/test_process_run.cpp`) | a diagram plays in a headless test, replay-identical |
+| 209d | **Interpreter**: `ProcessRun`, events and steps, deterministic, saves its tokens (**done**: `khy/ProcessRun.h`, `tests/test_process_run.cpp`) | a diagram plays in a headless test, replay-identical |
 | 209e | **Engine mapping**: Area, Collect, Defeat, Destroy, Timer events; Do, Camera, Rule steps; the `process.*` hooks | the POC runs headless |
 | 209f | **Editor, process mode**: shapes, side panel from schemas, live token view, validator messages | an editor audit and screenshots |
-| 209g | **Kids' build menu and presets**, gamepad first (**done**: `kke/KidsMenu.h`, `kidsmenu.*`, recipe `kids_goal_menu.lua`; a visual hand check on a pad is left to the PC) | a preset game made and finished with a pad only |
+| 209g | **Kids' build menu and presets**, gamepad first (**done**: `khy/KidsMenu.h`, `kidsmenu.*`, recipe `kids_goal_menu.lua`; a visual hand check on a pad is left to the PC) | a preset game made and finished with a pad only |
 | 209h | **POC game "Break the city"** and the **launcher list** | the proof in section 10 |
 
 ## 12. Open questions

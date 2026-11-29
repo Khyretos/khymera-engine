@@ -31,14 +31,14 @@ ap.add_argument("--out", default=None)
 ap.add_argument("--views", default="top-down,isometric,side-scroller")
 a = ap.parse_args()
 build = ROOT / a.build
-tmp = pathlib.Path(tempfile.mkdtemp(prefix="kke-lesson5."))
+tmp = pathlib.Path(tempfile.mkdtemp(prefix="khy-lesson5."))
 out = pathlib.Path(a.out) if a.out else tmp / "pictures"
 out.mkdir(parents=True, exist_ok=True)
 KEYS = {"1": (30, 49), "2": (31, 50), "3": (32, 51), "j": (13, 106), "e": (8, 101), "w": (26, 119)}  # USB scancode, key code
 
 
 def tape(events):
-    lines = ["kke-input-tape 1"]
+    lines = ["khy-input-tape 1"]
     for frame, key, length in events:
         sc, code = KEYS[key]
         lines += [f"{frame} keydown {sc} {code} 0 0", f"{frame + length} keyup {sc} {code} 0 0"]
@@ -49,9 +49,9 @@ def fixture(view):
     fx = tmp / f"fixture-{view}"
     (fx / "assets" / "kenney").mkdir(parents=True)
     shutil.copy(ROOT / "kits" / "2d_dungeon" / "assets" / "kenney" / "tilesheet.png", fx / "assets" / "kenney" / "tilesheet.png")
-    r = subprocess.run([str(build / "bin" / "tests" / "kke_tests"), "--gtest_filter=TwoDFixtures.*"],
-                       env=dict(os.environ, KKE_WRITE_FIXTURE_DIR=str(fx), KKE_FIXTURE_VIEW=view, KKE_FIXTURE_IMAGE="assets/kenney/tilesheet.png",
-                                KKE_FIXTURE_FLOOR="1", KKE_FIXTURE_WALL="7"), capture_output=True, text=True)
+    r = subprocess.run([str(build / "bin" / "tests" / "khy_tests"), "--gtest_filter=TwoDFixtures.*"],
+                       env=dict(os.environ, KHY_WRITE_FIXTURE_DIR=str(fx), KHY_FIXTURE_VIEW=view, KHY_FIXTURE_IMAGE="assets/kenney/tilesheet.png",
+                                KHY_FIXTURE_FLOOR="1", KHY_FIXTURE_WALL="7"), capture_output=True, text=True)
     if not (fx / "twod_project.json").exists():
         sys.exit(f"the TwoDFixtures test did not write the {view} dungeon:\n" + r.stdout[-1500:])
     return fx / "twod_project.json"
@@ -75,7 +75,7 @@ def run(view, name, events, frames, shots, edit=None):
            "--frames", str(frames), "--replay", str(project / "keys.tape"), "--shots", ",".join(f"{f}:{pics[label]}" for label, f in shots),
            "--headless", "--seconds", "900"]
     for attempt in range(3):  # another test may have taken the virtual display this one picked a moment before: try again
-        r = subprocess.run(cmd, env=dict(os.environ, KKE_PROJECT_DIR=str(project)), capture_output=True, text=True, timeout=1200)
+        r = subprocess.run(cmd, env=dict(os.environ, KHY_PROJECT_DIR=str(project)), capture_output=True, text=True, timeout=1200)
         text = r.stdout + r.stderr
         if "SDL_Init failed" not in text:
             break

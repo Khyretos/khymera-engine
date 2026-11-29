@@ -1,19 +1,19 @@
 #include "PlatoonModule.h"
-#include "kke/Text.h"
-#include "kke/Steps.h"
-#include "kke/Parse.h"
+#include "khy/Text.h"
+#include "khy/Steps.h"
+#include "khy/Parse.h"
 
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/Log.h"
-#include "kke/Picking.h"
-#include "kke/SphereImpostors.h"
-#include "kke/modules/DemoPanelModule.h"
-#include "kke/modules/GameShellModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/modules/RigidBodyModule.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/Log.h"
+#include "khy/Picking.h"
+#include "khy/SphereImpostors.h"
+#include "khy/modules/DemoPanelModule.h"
+#include "khy/modules/GameShellModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/modules/RigidBodyModule.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -46,11 +46,11 @@ const char* kWheelLabels[] = { "Go there", "Attack", "Focus fire", "Hold", "Take
 // Buttons along the bottom (touch: one tap, one order; mouse and keys too).
 enum Button : uint8_t { BAll, BHold, BCover, BAttack, BFocus, BRegroup, BFormation };
 
-std::unique_ptr<kke::DynamicMeshRenderer> boxMesh(kke::Application& app, const glm::vec3& color) {
-    std::vector<kke::Vertex> v;
+std::unique_ptr<khy::DynamicMeshRenderer> boxMesh(khy::Application& app, const glm::vec3& color) {
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     command_kit::appendBox(glm::vec3(0.0f), glm::vec3(0.5f), color, v, idx);
-    auto m = std::make_unique<kke::DynamicMeshRenderer>(app);
+    auto m = std::make_unique<khy::DynamicMeshRenderer>(app);
     m->upload(v, idx);
     return m;
 }
@@ -77,21 +77,21 @@ glm::mat4 beam(const glm::vec3& a, const glm::vec3& b, float thick) {
 PlatoonModule::PlatoonModule() = default;
 PlatoonModule::~PlatoonModule() = default;
 
-std::vector<kke::ModuleDependency> PlatoonModule::dependencies() const {
-    return { { std::type_index(typeid(kke::RigidBodyModule)), true, "the field's cover and line of sight" },
-             { std::type_index(typeid(kke::InputModule)), true, "selecting and ordering" },
-             { std::type_index(typeid(kke::ModelModule)), true, "the soldiers and the field" },
-             { std::type_index(typeid(kke::ScriptModule)), false, "order.* in Lua (scripts/platoon.lua)" } };
+std::vector<khy::ModuleDependency> PlatoonModule::dependencies() const {
+    return { { std::type_index(typeid(khy::RigidBodyModule)), true, "the field's cover and line of sight" },
+             { std::type_index(typeid(khy::InputModule)), true, "selecting and ordering" },
+             { std::type_index(typeid(khy::ModelModule)), true, "the soldiers and the field" },
+             { std::type_index(typeid(khy::ScriptModule)), false, "order.* in Lua (scripts/platoon.lua)" } };
 }
 
-void PlatoonModule::init(kke::Application& app) {
+void PlatoonModule::init(khy::Application& app) {
     m_app = &app;
-    m_rigid = app.getModule<kke::RigidBodyModule>();
-    m_input = app.getModule<kke::InputModule>();
-    m_models = app.getModule<kke::ModelModule>();
+    m_rigid = app.getModule<khy::RigidBodyModule>();
+    m_input = app.getModule<khy::InputModule>();
+    m_models = app.getModule<khy::ModelModule>();
 
-    kke::InputMap& in = m_input->map(0);
-    kke::InputModule::defineCharacterActions(in); // "move" pans, "look.rate" turns
+    khy::InputMap& in = m_input->map(0);
+    khy::InputModule::defineCharacterActions(in); // "move" pans, "look.rate" turns
     command_kit::CommandInput::defineActions(in);
     // The mouse like the procedural demo's camera: the right button turns
     // the view when dragged (a click is still the order, held still it is
@@ -100,55 +100,55 @@ void PlatoonModule::init(kke::Application& app) {
     m_cmd.longPressSeconds = 0.4f;
     const std::vector<size_t> wheelBindings = in.bindingsFor("cmd.wheel");
     for (auto it = wheelBindings.rbegin(); it != wheelBindings.rend(); ++it)
-        if (in.bindings()[*it].source == kke::InputModule::mouse(kke::MouseButton::Middle)) in.removeBinding(*it);
+        if (in.bindings()[*it].source == khy::InputModule::mouse(khy::MouseButton::Middle)) in.removeBinding(*it);
     // The character defaults the platoon doesn't use would fire on keys it
     // does (Space jump vs rts.all, E interact vs rts.right, Q and the d-pad
     // down audio.ping vs rts.left and rts.regroup, RT fire vs rts.groups:
     // BUG-065). A top-down squad has nobody to walk or ping for.
     for (const char* unused : { "jump", "sprint", "walk", "crouch", "fire", "aim", "interact", "camera.toggle", "audio.ping", "voice.talk" })
         in.clearBindings(unused);
-    using IM = kke::InputModule;
-    auto quick = [&](const char* id, const char* label, kke::Key key, kke::PadButton pad) {
+    using IM = khy::InputModule;
+    auto quick = [&](const char* id, const char* label, khy::Key key, khy::PadButton pad) {
         in.defineAction({ id, label, "Orders", "game" });
-        if (key != kke::Key::Unknown) in.addBinding(IM::bind(id, IM::key(key)));
-        if (pad != kke::PadButton::Invalid) in.addBinding(IM::bind(id, IM::pad(pad)));
+        if (key != khy::Key::Unknown) in.addBinding(IM::bind(id, IM::key(key)));
+        if (pad != khy::PadButton::Invalid) in.addBinding(IM::bind(id, IM::pad(pad)));
     };
-    quick("rts.select", "Select what's under the pointer", kke::Key::Unknown, kke::PadButton::South);
-    quick("rts.all", "Select everyone", kke::Key::Space, kke::PadButton::DpadUp);
-    quick("rts.next", "Next soldier", kke::Key::Period, kke::PadButton::DpadRight);
-    quick("rts.prev", "Previous soldier", kke::Key::Comma, kke::PadButton::DpadLeft);
-    quick("rts.hold", "Hold position", kke::Key::H, kke::PadButton::West);
-    quick("rts.cover", "Take cover", kke::Key::C, kke::PadButton::North);
-    quick("rts.regroup", "Regroup", kke::Key::R, kke::PadButton::DpadDown);
-    quick("rts.formation", "Next formation", kke::Key::G, kke::PadButton::RightStick);
-    quick("rts.left", "Turn the view left", kke::Key::Q, kke::PadButton::Invalid);
-    quick("rts.right", "Turn the view right", kke::Key::E, kke::PadButton::Invalid);
-    quick("rts.center", "Centre the view on the selected", kke::Key::F, kke::PadButton::LeftStick);
-    quick("panels", "Developer panels", kke::Key::F1, kke::PadButton::Invalid);
+    quick("rts.select", "Select what's under the pointer", khy::Key::Unknown, khy::PadButton::South);
+    quick("rts.all", "Select everyone", khy::Key::Space, khy::PadButton::DpadUp);
+    quick("rts.next", "Next soldier", khy::Key::Period, khy::PadButton::DpadRight);
+    quick("rts.prev", "Previous soldier", khy::Key::Comma, khy::PadButton::DpadLeft);
+    quick("rts.hold", "Hold position", khy::Key::H, khy::PadButton::West);
+    quick("rts.cover", "Take cover", khy::Key::C, khy::PadButton::North);
+    quick("rts.regroup", "Regroup", khy::Key::R, khy::PadButton::DpadDown);
+    quick("rts.formation", "Next formation", khy::Key::G, khy::PadButton::RightStick);
+    quick("rts.left", "Turn the view left", khy::Key::Q, khy::PadButton::Invalid);
+    quick("rts.right", "Turn the view right", khy::Key::E, khy::PadButton::Invalid);
+    quick("rts.center", "Centre the view on the selected", khy::Key::F, khy::PadButton::LeftStick);
+    quick("panels", "Developer panels", khy::Key::F1, khy::PadButton::Invalid);
     // Groups: 1-9 recall, with cmd.force held (Ctrl / LT) they store. On a
     // controller hold RT (rts.groups) and the d-pad is groups 1-4 (up,
     // right, down, left) instead of its usual orders.
     for (int g = 1; g <= 9; ++g) {
         const std::string id = "rts.group" + std::to_string(g);
         in.defineAction({ id, "Group " + std::to_string(g) + " (Ctrl: store)", "Orders", "game" });
-        in.addBinding(IM::bind(id, IM::key(static_cast<kke::Key>(static_cast<int>(kke::Key::Num1) + g - 1))));
+        in.addBinding(IM::bind(id, IM::key(static_cast<khy::Key>(static_cast<int>(khy::Key::Num1) + g - 1))));
     }
     in.defineAction({ "rts.groups", "Hold: the d-pad picks groups 1-4", "Orders", "game" });
-    kke::Binding rt = IM::bind("rts.groups", IM::padAxis(kke::PadAxis::RightTrigger, 1), kke::Trigger::Continuous);
+    khy::Binding rt = IM::bind("rts.groups", IM::padAxis(khy::PadAxis::RightTrigger, 1), khy::Trigger::Continuous);
     rt.threshold = 0.4f;
     in.addBinding(rt);
-    const kke::PadButton groupPad[] = { kke::PadButton::DpadUp, kke::PadButton::DpadRight, kke::PadButton::DpadDown,
-                                           kke::PadButton::DpadLeft };
+    const khy::PadButton groupPad[] = { khy::PadButton::DpadUp, khy::PadButton::DpadRight, khy::PadButton::DpadDown,
+                                           khy::PadButton::DpadLeft };
     for (int g = 1; g <= 4; ++g) in.addBinding(IM::bind("rts.group" + std::to_string(g), IM::pad(groupPad[g - 1])));
-    // Start, Select and Esc are the pause menu (kke::GameShellModule); the
+    // Start, Select and Esc are the pause menu (khy::GameShellModule); the
     // settings panel is a row there, or F3.
     // Touch: taps on the world select and order, so the view turns with a right stick, not a drag.
-    kke::TouchLayoutOptions touch;
-    touch.look = kke::TouchLayoutOptions::Look::Stick;
+    khy::TouchLayoutOptions touch;
+    touch.look = khy::TouchLayoutOptions::Look::Stick;
     m_input->setTouchLayout(touch);
     m_input->commitDefaults();
     buildPanel();
-    if (auto* shell = app.getModule<kke::GameShellModule>())
+    if (auto* shell = app.getModule<khy::GameShellModule>())
         shell->settings("Camera").toggle("Move the view at the window's edge", &m_edgePan);
 
     // Only the pack this game uses: a big library isn't read folder by folder at start.
@@ -158,7 +158,7 @@ void PlatoonModule::init(kke::Application& app) {
     m_kit->load(*m_models);
 
     // Soldiers: one species for both sides; the team makes them enemies.
-    kke::ai::Species s;
+    khy::ai::Species s;
     s.id = "soldier";
     s.label = "Soldier";
     // Soldiers hurry: a squad that strolls to its orders feels slow to command.
@@ -189,8 +189,8 @@ void PlatoonModule::init(kke::Application& app) {
     for (uint32_t i = 0; i < 5; ++i) addSoldier(kFirstEnemy + i, "Enemy " + std::to_string(i + 1), posts[i], true);
     for (const Soldier& e : m_soldiers)
         if (e.enemy) {
-            kke::ai::Order hold;
-            hold.kind = kke::ai::Order::Kind::Hold; // their own orders: hold the line
+            khy::ai::Order hold;
+            hold.kind = khy::ai::Order::Kind::Hold; // their own orders: hold the line
             hold.position = e.pos;
             m_ai.order(e.id, hold);
         }
@@ -203,21 +203,21 @@ void PlatoonModule::init(kke::Application& app) {
     m_selection.set(living(false));
 
     m_board.setPositionFn([this](uint32_t id) {
-        const kke::ai::Agent* a = m_ai.agent(id);
+        const khy::ai::Agent* a = m_ai.agent(id);
         return a ? a->position : glm::vec3(NAN);
     });
-    m_board.listen({ [this](uint32_t unit, const kke::UnitOrder& o) {
-                        kke::log::get("Platoon")->info("{}: {}", soldier(unit) ? soldier(unit)->name : "?", kke::orderName(o.kind));
+    m_board.listen({ [this](uint32_t unit, const khy::UnitOrder& o) {
+                        khy::log::get("Platoon")->info("{}: {}", soldier(unit) ? soldier(unit)->name : "?", khy::orderName(o.kind));
                         // A new order leaves cover unless it is the order to hold it.
                         if (Soldier* ordered = soldier(unit);
-                            ordered && ordered->covering && !(o.kind == kke::OrderKind::Stay && o.hasPoint && glm::length(o.point - ordered->coverPos) < 0.1f))
+                            ordered && ordered->covering && !(o.kind == khy::OrderKind::Stay && o.hasPoint && glm::length(o.point - ordered->coverPos) < 0.1f))
                             ordered->covering = false;
                     },
                      {} });
-    m_bridge = std::make_unique<kke::AiOrderBridge>(m_board, m_ai);
+    m_bridge = std::make_unique<khy::AiOrderBridge>(m_board, m_ai);
     m_bridge->runBeyond = 4.0f;
     m_bridge->stayRunBeyond = 1.5f; // to cover: always at a run
-    if (auto* scripts = app.getModule<kke::ScriptModule>()) m_script = std::make_unique<kke::OrderScript>(scripts->vm(), m_board, *this);
+    if (auto* scripts = app.getModule<khy::ScriptModule>()) m_script = std::make_unique<khy::OrderScript>(scripts->vm(), m_board, *this);
 
     m_ring = boxMesh(app, { 1.0f, 0.85f, 0.25f });
     m_enemyRing = boxMesh(app, { 1.0f, 0.2f, 0.15f });
@@ -236,13 +236,13 @@ void PlatoonModule::init(kke::Application& app) {
     m_cmd.wheel().setItems(static_cast<int>(std::size(kWheelLabels)));
     m_cmd.overUi = [this](const glm::vec2& p) { return m_hud->overButtons(p); };
 
-    m_demo = envOn("KKE_PLATOON_DEMO");
-    m_demoLoop = m_demo && envOn("KKE_PLATOON_DEMO_LOOP"); // plays the assault again and again (the profiling window outlasts one)
-    if (const char* q = std::getenv("KKE_PLATOON_QUIT")) m_quitAfter = float(kke::toDouble(q));
+    m_demo = envOn("KHY_PLATOON_DEMO");
+    m_demoLoop = m_demo && envOn("KHY_PLATOON_DEMO_LOOP"); // plays the assault again and again (the profiling window outlasts one)
+    if (const char* q = std::getenv("KHY_PLATOON_QUIT")) m_quitAfter = float(khy::toDouble(q));
     if (m_demo && !m_demoLoop && m_quitAfter < 0.0f) m_quitAfter = 150.0f;
-    if (const char* shot = kke::dev::env("KKE_PLATOON_SHOT"); shot && *shot) m_shot = shot;
+    if (const char* shot = khy::dev::env("KHY_PLATOON_SHOT"); shot && *shot) m_shot = shot;
     m_scenery->logUsed(name());
-    kke::log::get(name())->info("the field is ready: {} soldiers, {} enemies, {} things to take cover behind{}", living(false).size(),
+    khy::log::get(name())->info("the field is ready: {} soldiers, {} enemies, {} things to take cover behind{}", living(false).size(),
                                 living(true).size(), m_coverObjects.size(), m_kit->loaded() ? "" : " (no mannequin: soldiers are blocks)");
 }
 
@@ -284,7 +284,7 @@ void PlatoonModule::buildField() {
     s.block({ 0, 1.5f, -24 }, { 10, 1.5f, 0.25f }, concrete);
     for (float x : { -16.0f, 16.0f }) {
         s.block({ x, 1.5f, 2.5f }, { 0.25f, 1.5f, 27.5f }, concrete);
-        for (const float z : kke::steps<float>(-24.0f, 30.0f, 1.5f)) m_ai.addObstacle({ { x, 0, z }, 0.8f });
+        for (const float z : khy::steps<float>(-24.0f, 30.0f, 1.5f)) m_ai.addObstacle({ { x, 0, z }, 0.8f });
     }
 }
 
@@ -366,7 +366,7 @@ int PlatoonModule::coverObjectNear(const glm::vec3& p, float within) const {
 }
 
 bool PlatoonModule::inCover(const Soldier& s) const {
-    const kke::ai::Agent* a = m_ai.agent(s.id);
+    const khy::ai::Agent* a = m_ai.agent(s.id);
     const float speed = a ? glm::length(flat(a->velocity)) : 0.0f;
     return s.covering && speed < 0.6f && glm::length(flat(s.pos - s.coverPos)) < 0.8f; // settling in counts
 }
@@ -401,14 +401,14 @@ void PlatoonModule::reviveAll() {
         if (wasDead) {
             m_ai.addAgent(s.id, "soldier", s.spawn, s.spawnYaw);
             m_ai.setTeam(s.id, s.enemy ? 2 : 1);
-        } else if (kke::ai::Agent* a = m_ai.agent(s.id)) {
+        } else if (khy::ai::Agent* a = m_ai.agent(s.id)) {
             a->position = s.spawn;
             a->velocity = glm::vec3(0.0f);
             a->yaw = s.spawnYaw;
         }
         if (s.enemy) {
-            kke::ai::Order hold;
-            hold.kind = kke::ai::Order::Kind::Hold;
+            khy::ai::Order hold;
+            hold.kind = khy::ai::Order::Kind::Hold;
             hold.position = s.spawn;
             m_ai.order(s.id, hold);
         }
@@ -438,12 +438,12 @@ std::vector<uint32_t> PlatoonModule::living(bool enemy) const {
 
 // ---------------------------------------------------------------- orders
 
-void PlatoonModule::give(kke::OrderKind kind, uint32_t target, const glm::vec3* point, bool queue) {
+void PlatoonModule::give(khy::OrderKind kind, uint32_t target, const glm::vec3* point, bool queue) {
     if (m_selection.empty()) {
         m_hud->toast("Select soldiers first");
         return;
     }
-    kke::Order o;
+    khy::Order o;
     o.kind = kind;
     o.units = m_selection.ids();
     o.target = target;
@@ -458,15 +458,15 @@ void PlatoonModule::give(kke::OrderKind kind, uint32_t target, const glm::vec3* 
         for (uint32_t u : o.units) centre += m_ai.agent(u) ? m_ai.agent(u)->position : glm::vec3(0.0f);
         centre /= float(o.units.size());
         if (glm::length(flat(*point - centre)) > 1.0f) {
-            o.yawDegrees = kke::yawOf(flat(*point - centre));
+            o.yawDegrees = khy::yawOf(flat(*point - centre));
             o.hasYaw = true;
         }
     }
-    if (kind == kke::OrderKind::Regroup && !point) {
+    if (kind == khy::OrderKind::Regroup && !point) {
         // Around the first selected.
         o.point = m_ai.agent(o.units.front())->position;
         o.hasPoint = true;
-        o.formation = kke::Formation::Circle;
+        o.formation = khy::Formation::Circle;
     }
     std::string why;
     if (!m_board.issue(o, &why)) {
@@ -478,7 +478,7 @@ void PlatoonModule::give(kke::OrderKind kind, uint32_t target, const glm::vec3* 
         m_markerLeft = 1.2f;
     }
     std::string who = m_selection.size() == 1 ? soldier(o.units.front())->name : std::to_string(m_selection.size()) + " soldiers";
-    std::string what = kke::orderLabel(kind);
+    std::string what = khy::orderLabel(kind);
     if (target)
         if (const Soldier* t = soldier(target)) what += ": " + t->name;
     m_hud->toast(who + ", " + what, 1.4f);
@@ -528,8 +528,8 @@ void PlatoonModule::takeCover(const glm::vec3* near) {
         const CoverSpot spot = spots[bs];
         left.erase(left.begin() + long(bu));
         spots.erase(spots.begin() + long(bs));
-        kke::Order o;
-        o.kind = kke::OrderKind::Stay;
+        khy::Order o;
+        o.kind = khy::OrderKind::Stay;
         o.units = { s.id };
         o.point = spot.pos;
         o.hasPoint = true;
@@ -550,7 +550,7 @@ void PlatoonModule::takeCover(const glm::vec3* near) {
 // The controller's select: a tap selects what's under the ring (a click);
 // held, a box grows around the ring and selects everyone in it when let
 // go (the mouse's drag-box). With cmd.queue held it adds, as a drag does.
-void PlatoonModule::padSelect(kke::InputMap& in, command_kit::CommandInput::Frame& f, float dt) {
+void PlatoonModule::padSelect(khy::InputMap& in, command_kit::CommandInput::Frame& f, float dt) {
     if (f.wheelOpen) {
         m_padSelectHeld = -1.0f;
         return;
@@ -581,34 +581,34 @@ void PlatoonModule::padSelect(kke::InputMap& in, command_kit::CommandInput::Fram
     m_padSelectHeld = -1.0f;
 }
 
-// The settings panel (RmlUi, kke::DemoPanelModule, right side, folded):
+// The settings panel (RmlUi, khy::DemoPanelModule, right side, folded):
 // Start or F3 opens it, Esc too (with Quit). The same things the HUD bar
 // does, reachable by controller row by row.
 void PlatoonModule::buildPanel() {
-    auto* panel = m_app->getModule<kke::DemoPanelModule>();
+    auto* panel = m_app->getModule<khy::DemoPanelModule>();
     if (!panel) return;
     auto& s = panel->section("Platoon");
     m_formationIndex = int(m_formation);
-    s.choice("Formation", kke::DemoPanelModule::Ref<int>([this] {
+    s.choice("Formation", khy::DemoPanelModule::Ref<int>([this] {
                  m_formationIndex = int(m_formation);
                  return &m_formationIndex;
              }),
-             std::vector<std::string>{ kke::formationName(kke::Formation::Line), kke::formationName(kke::Formation::Wedge),
-                                       kke::formationName(kke::Formation::Column), kke::formationName(kke::Formation::Circle) },
-             [this] { m_formation = kke::Formation(m_formationIndex); });
+             std::vector<std::string>{ khy::formationName(khy::Formation::Line), khy::formationName(khy::Formation::Wedge),
+                                       khy::formationName(khy::Formation::Column), khy::formationName(khy::Formation::Circle) },
+             [this] { m_formation = khy::Formation(m_formationIndex); });
     s.button("Select everyone", [this] { selectAll(); });
-    s.button("Hold position", [this] { give(kke::OrderKind::Stay); });
+    s.button("Hold position", [this] { give(khy::OrderKind::Stay); });
     s.button("Take cover", [this] { takeCover(); });
-    s.button("Regroup", [this] { give(kke::OrderKind::Regroup); });
+    s.button("Regroup", [this] { give(khy::OrderKind::Regroup); });
     s.hint("Groups: Ctrl+1-9 stores the selection, 1-9 brings it back.",
            "Groups: hold {rts.groups} and press the d-pad (up, right, down, left) for groups 1-4; hold {cmd.force} too to store.");
     s.note("Attack and Focus fire are orders at the ring: {cmd.context} (with {cmd.force} for focus fire) or the order wheel ({cmd.wheel}).");
-    panel->setState(kke::DemoPanelModule::State::Collapsed);
+    panel->setState(khy::DemoPanelModule::State::Collapsed);
 }
 
 void PlatoonModule::cycleFormation() {
-    m_formation = kke::Formation((int(m_formation) + 1) % 4);
-    m_hud->toast(std::string("Formation: ") + kke::formationName(m_formation), 1.2f);
+    m_formation = khy::Formation((int(m_formation) + 1) % 4);
+    m_hud->toast(std::string("Formation: ") + khy::formationName(m_formation), 1.2f);
 }
 
 void PlatoonModule::selectAll() {
@@ -628,17 +628,17 @@ void PlatoonModule::cycleSelection(int step) {
     m_focusGoal = soldier(mine[at])->pos;
 }
 
-std::vector<kke::ScreenUnit> PlatoonModule::screenUnits() const {
-    const kke::Camera& cam = m_app->camera();
+std::vector<khy::ScreenUnit> PlatoonModule::screenUnits() const {
+    const khy::Camera& cam = m_app->camera();
     int w = 1, h = 1;
     m_app->window().size(w, h);
-    const glm::mat4 vp = kke::engineProjection(cam.fovDegrees, float(w) / float(std::max(h, 1)), cam.nearPlane, cam.farPlane) *
+    const glm::mat4 vp = khy::engineProjection(cam.fovDegrees, float(w) / float(std::max(h, 1)), cam.nearPlane, cam.farPlane) *
                          glm::lookAt(cam.position, cam.target, cam.up);
-    std::vector<kke::ScreenUnit> out;
+    std::vector<khy::ScreenUnit> out;
     for (const Soldier& s : m_soldiers) {
         if (s.dead) continue;
         const glm::vec4 c = vp * glm::vec4(s.pos + glm::vec3(0.0f, 0.9f, 0.0f), 1.0f);
-        kke::ScreenUnit u;
+        khy::ScreenUnit u;
         u.id = s.id;
         u.onScreen = c.w > 0.0f;
         if (u.onScreen) u.screen = { (c.x / c.w * 0.5f + 0.5f) * float(w), (c.y / c.w * 0.5f + 0.5f) * float(h) };
@@ -647,36 +647,36 @@ std::vector<kke::ScreenUnit> PlatoonModule::screenUnits() const {
     return out;
 }
 
-kke::PointerTarget PlatoonModule::pick(const glm::vec2& pointer) const {
-    kke::PointerTarget t;
+khy::PointerTarget PlatoonModule::pick(const glm::vec2& pointer) const {
+    khy::PointerTarget t;
     // A soldier within a finger's width of the pointer.
-    if (const uint32_t id = kke::unitNear(screenUnits(), pointer, 34.0f)) {
+    if (const uint32_t id = khy::unitNear(screenUnits(), pointer, 34.0f)) {
         const Soldier* s = soldier(id);
         t.thing = id;
-        t.relation = s->enemy ? kke::Relation::Hostile : kke::Relation::Own;
+        t.relation = s->enemy ? khy::Relation::Hostile : khy::Relation::Own;
         t.point = s->pos;
         return t;
     }
-    const kke::Camera& cam = m_app->camera();
+    const khy::Camera& cam = m_app->camera();
     int w = 1, h = 1;
     m_app->window().size(w, h);
-    const kke::Ray ray = kke::screenToRay(pointer, { float(w), float(h) }, glm::lookAt(cam.position, cam.target, cam.up),
-                                          kke::engineProjection(cam.fovDegrees, float(w) / float(std::max(h, 1)), cam.nearPlane, cam.farPlane));
-    if (float d = kke::rayPlaneY(ray, 0.0f); d > 0.0f) t.point = ray.at(d);
+    const khy::Ray ray = khy::screenToRay(pointer, { float(w), float(h) }, glm::lookAt(cam.position, cam.target, cam.up),
+                                          khy::engineProjection(cam.fovDegrees, float(w) / float(std::max(h, 1)), cam.nearPlane, cam.farPlane));
+    if (float d = khy::rayPlaneY(ray, 0.0f); d > 0.0f) t.point = ray.at(d);
     else t.point = m_focus;
     return t;
 }
 
 void PlatoonModule::click(const command_kit::CommandInput::Frame& f) {
-    const kke::PointerTarget t = pick(f.pointer);
+    const khy::PointerTarget t = pick(f.pointer);
     // A button armed a targeted order: this click is its target.
-    if (m_armed != kke::OrderKind::None) {
-        if (t.relation == kke::Relation::Hostile) give(m_armed, t.thing);
+    if (m_armed != khy::OrderKind::None) {
+        if (t.relation == khy::Relation::Hostile) give(m_armed, t.thing);
         else m_hud->toast("That's not an enemy", 1.0f);
-        m_armed = kke::OrderKind::None;
+        m_armed = khy::OrderKind::None;
         return;
     }
-    if (t.relation == kke::Relation::Own) {
+    if (t.relation == khy::Relation::Own) {
         if (f.queue || f.touch) m_selection.toggle(t.thing); // Shift+click, or tapping soldiers one by one
         else m_selection.select(t.thing);
         // Twice on the same soldier: the view goes to them.
@@ -694,40 +694,40 @@ void PlatoonModule::click(const command_kit::CommandInput::Frame& f) {
 }
 
 void PlatoonModule::giveContext(const glm::vec2& pointer, bool force, bool queue) {
-    const kke::PointerTarget t = pick(pointer);
-    kke::UnitAbilities can;
+    const khy::PointerTarget t = pick(pointer);
+    khy::UnitAbilities can;
     can.attack = true;
     can.fetch = false;
-    kke::PointerModifiers mods;
+    khy::PointerModifiers mods;
     mods.force = force;
     mods.queue = queue;
     // On the ground next to a crate or a barrier: take cover behind it.
-    if (t.relation == kke::Relation::Ground && !force && !m_selection.empty() && coverObjectNear(t.point, 1.6f) >= 0) {
+    if (t.relation == khy::Relation::Ground && !force && !m_selection.empty() && coverObjectNear(t.point, 1.6f) >= 0) {
         takeCover(&t.point);
         return;
     }
-    const kke::Order o = kke::contextOrder(m_selection.ids(), t, can, mods);
-    if (o.kind == kke::OrderKind::None) return;
+    const khy::Order o = khy::contextOrder(m_selection.ids(), t, can, mods);
+    if (o.kind == khy::OrderKind::None) return;
     give(o.kind, o.target, o.hasPoint ? &o.point : nullptr, queue);
 }
 
 void PlatoonModule::giveWheel(int item, const glm::vec2& pointer) {
-    const kke::PointerTarget t = pick(pointer);
+    const khy::PointerTarget t = pick(pointer);
     switch (item) {
-    case WMove: give(kke::OrderKind::Move, 0, &t.point); break;
+    case WMove: give(khy::OrderKind::Move, 0, &t.point); break;
     case WAttack:
     case WFocus:
-        if (t.relation == kke::Relation::Hostile) give(item == WAttack ? kke::OrderKind::Attack : kke::OrderKind::FocusFire, t.thing);
+        if (t.relation == khy::Relation::Hostile) give(item == WAttack ? khy::OrderKind::Attack : khy::OrderKind::FocusFire, t.thing);
         else m_hud->toast("Point at an enemy", 1.0f);
         break;
-    case WHold: give(kke::OrderKind::Stay, 0, &t.point); break;
+    case WHold: give(khy::OrderKind::Stay, 0, &t.point); break;
     case WCover: takeCover(&t.point); break;
-    case WRegroup: give(kke::OrderKind::Regroup, 0, &t.point); break;
+    case WRegroup: give(khy::OrderKind::Regroup, 0, &t.point); break;
     case WFollow:
-        if (t.relation == kke::Relation::Own) {
+        if (t.relation == khy::Relation::Own) {
             // Everyone else selected follows that soldier.
             m_selection.remove(t.thing);
-            give(kke::OrderKind::Follow, t.thing);
+            give(khy::OrderKind::Follow, t.thing);
             m_selection.add(t.thing);
         } else {
             m_hud->toast("Point at one of yours", 1.0f);
@@ -741,14 +741,14 @@ void PlatoonModule::giveWheel(int item, const glm::vec2& pointer) {
 void PlatoonModule::pressButton(int button) {
     switch (button) {
     case BAll: selectAll(); break;
-    case BHold: give(kke::OrderKind::Stay); break;
+    case BHold: give(khy::OrderKind::Stay); break;
     case BCover: takeCover(); break;
     case BAttack:
     case BFocus:
-        m_armed = button == BAttack ? kke::OrderKind::Attack : kke::OrderKind::FocusFire;
+        m_armed = button == BAttack ? khy::OrderKind::Attack : khy::OrderKind::FocusFire;
         m_hud->toast("Now tap an enemy", 1.5f);
         break;
-    case BRegroup: give(kke::OrderKind::Regroup); break;
+    case BRegroup: give(khy::OrderKind::Regroup); break;
     case BFormation: cycleFormation(); break;
     default: break;
     }
@@ -760,13 +760,13 @@ bool PlatoonModule::clearShot(const glm::vec3& from, const glm::vec3& to) const 
     const glm::vec3 d = to - from;
     const float len = glm::length(d);
     if (len < 0.1f) return true;
-    const kke::RigidWorld::RayHit hit = m_rigid->world().raycast(from, d / len, len - 0.3f);
+    const khy::RigidWorld::RayHit hit = m_rigid->world().raycast(from, d / len, len - 0.3f);
     return !hit.hit || hit.point.y < 0.02f; // the ground under a low ray doesn't count
 }
 
-void PlatoonModule::handleEvents(const std::vector<kke::ai::AiEvent>& events) {
-    for (const kke::ai::AiEvent& e : events) {
-        if (e.kind != kke::ai::AiEvent::Kind::Attack) continue;
+void PlatoonModule::handleEvents(const std::vector<khy::ai::AiEvent>& events) {
+    for (const khy::ai::AiEvent& e : events) {
+        if (e.kind != khy::ai::AiEvent::Kind::Attack) continue;
         Soldier* from = soldier(e.who);
         Soldier* at = soldier(e.other);
         if (from && at && !from->dead && !at->dead) shoot(*from, *at);
@@ -810,17 +810,17 @@ void PlatoonModule::kill(Soldier& s) {
     m_selection.remove(s.id);
     m_board.forget(s.id);
     m_board.targetGone(s.id); // attack / focus fire on it: done
-    kke::log::get(name())->info("{} is down", s.name);
+    khy::log::get(name())->info("{} is down", s.name);
     m_hud->toast(s.name + " is down", 1.5f);
 }
 
 // ---------------------------------------------------------------- the frame
 
-void PlatoonModule::onInput(const kke::InputEvent& e) {
+void PlatoonModule::onInput(const khy::InputEvent& e) {
     m_cmd.onInput(e);
-    if (e.type == kke::EventType::WindowFocusGained) m_windowFocused = true;
-    if (e.type == kke::EventType::WindowFocusLost) m_windowFocused = false;
-    if (e.type == kke::EventType::MouseWheel && !m_app->uiCapturesMouse())
+    if (e.type == khy::EventType::WindowFocusGained) m_windowFocused = true;
+    if (e.type == khy::EventType::WindowFocusLost) m_windowFocused = false;
+    if (e.type == khy::EventType::MouseWheel && !m_app->uiCapturesMouse())
         m_distanceGoal = std::clamp(m_distanceGoal * std::pow(0.88f, e.dy), 8.0f, 50.0f);
 }
 
@@ -841,7 +841,7 @@ void PlatoonModule::centerOnSelection() {
 // turn. Controller: the left stick moves, the right stick turns and
 // zooms. Every control moves a goal and the view glides there.
 void PlatoonModule::updateCamera(const command_kit::CommandInput::Frame& f, float dt) {
-    kke::InputMap& in = m_input->map(0);
+    khy::InputMap& in = m_input->map(0);
     float fwdPan = 0.0f, sidePan = 0.0f;
     const glm::vec2 pan = in.axis2("move");
     fwdPan += pan.y;
@@ -859,7 +859,7 @@ void PlatoonModule::updateCamera(const command_kit::CommandInput::Frame& f, floa
     if (m_edgePan && !m_app->uiCapturesMouse() && !m_cmd.padActive() && !f.dragging) {
         int w = 1, h = 1;
         m_app->window().size(w, h);
-        const kke::Window::MouseState& mouse = m_app->window().mouseState();
+        const khy::Window::MouseState& mouse = m_app->window().mouseState();
         const float mx = mouse.x, my = mouse.y;
         const bool buttons = mouse.leftButtonDown || mouse.rightButtonDown || mouse.middleButtonDown;
         const float edge = 6.0f;
@@ -870,7 +870,7 @@ void PlatoonModule::updateCamera(const command_kit::CommandInput::Frame& f, floa
             if (my >= float(h) - edge) fwdPan -= 1.0f;
         }
     }
-    const glm::vec3 fwd = kke::yawForward(m_camYaw);
+    const glm::vec3 fwd = khy::yawForward(m_camYaw);
     const glm::vec3 right(-fwd.z, 0.0f, fwd.x);
     m_focusGoal += (fwd * fwdPan + right * sidePan) * (m_camDistance * 0.9f * dt);
     // Dragging with the middle button: the ground follows the pointer.
@@ -887,38 +887,38 @@ void PlatoonModule::updateCamera(const command_kit::CommandInput::Frame& f, floa
     m_camDistance += (m_distanceGoal - m_camDistance) * k;
     m_focus += (m_focusGoal - m_focus) * (1.0f - std::exp(-9.0f * dt));
 
-    const glm::vec3 view = kke::yawForward(m_camYaw);
+    const glm::vec3 view = khy::yawForward(m_camYaw);
     const float p = glm::radians(m_camPitch);
-    kke::Camera& cam = m_app->camera();
+    khy::Camera& cam = m_app->camera();
     cam.target = m_focus;
     cam.position = m_focus - view * (std::cos(p) * m_camDistance) + glm::vec3(0.0f, std::sin(p) * m_camDistance, 0.0f);
     cam.up = glm::vec3(0.0f, 1.0f, 0.0f);
 }
 
-void PlatoonModule::update(const kke::UpdateContext& ctx) {
+void PlatoonModule::update(const khy::UpdateContext& ctx) {
     const float dt = std::min(ctx.dt, 0.05f);
     m_clock += dt;
     if (m_quitAfter > 0.0f && m_clock > m_quitAfter) {
         m_app->window().requestClose();
     }
-    kke::InputMap& in = m_input->map(0);
+    khy::InputMap& in = m_input->map(0);
     if (in.pressed("panels")) m_app->setPanelsVisible(!m_app->panelsVisible());
 
     command_kit::CommandInput::Frame f = m_cmd.update(in, *m_app, false, dt);
     padSelect(in, f, dt);
     if (f.click) click(f);
     if (f.boxDone) {
-        std::vector<kke::ScreenUnit> mine;
-        for (const kke::ScreenUnit& u : screenUnits())
+        std::vector<khy::ScreenUnit> mine;
+        for (const khy::ScreenUnit& u : screenUnits())
             if (!soldier(u.id)->enemy) mine.push_back(u);
-        const std::vector<uint32_t> inside = kke::unitsInRect(mine, f.boxA, f.boxB);
+        const std::vector<uint32_t> inside = khy::unitsInRect(mine, f.boxA, f.boxB);
         if (f.queue)
             for (uint32_t id : inside) m_selection.add(id);
         else if (!inside.empty())
             m_selection.set(inside);
     }
     if (f.context) {
-        m_armed = kke::OrderKind::None;
+        m_armed = khy::OrderKind::None;
         giveContext(f.pointer, f.force, f.queue);
     }
     if (f.wheelGiven >= 0) giveWheel(f.wheelGiven, f.wheelTarget);
@@ -928,9 +928,9 @@ void PlatoonModule::update(const kke::UpdateContext& ctx) {
         if (in.pressed("rts.all") && !groups) selectAll();
         if (in.pressed("rts.next") && !groups) cycleSelection(1);
         if (in.pressed("rts.prev") && !groups) cycleSelection(-1);
-        if (in.pressed("rts.hold")) give(kke::OrderKind::Stay);
+        if (in.pressed("rts.hold")) give(khy::OrderKind::Stay);
         if (in.pressed("rts.cover")) takeCover();
-        if (in.pressed("rts.regroup") && !groups) give(kke::OrderKind::Regroup);
+        if (in.pressed("rts.regroup") && !groups) give(khy::OrderKind::Regroup);
         if (in.pressed("rts.formation")) cycleFormation();
         const bool store = in.held("cmd.force"); // Ctrl or LT
         for (int g = 1; g <= 9; ++g)
@@ -950,17 +950,17 @@ void PlatoonModule::update(const kke::UpdateContext& ctx) {
     // The AI moves everyone (no bodies to push: the field is flat) and says who shoots.
     for (Soldier& s : m_soldiers) {
         if (s.dead) continue;
-        const kke::UnitOrder* o = m_board.current(s.id);
-        if (o && o->status == kke::UnitOrder::Status::Given) m_board.markRunning(s.id);
+        const khy::UnitOrder* o = m_board.current(s.id);
+        if (o && o->status == khy::UnitOrder::Status::Given) m_board.markRunning(s.id);
     }
     m_ai.update(dt);
-    const std::vector<kke::ai::AiEvent> events = m_ai.takeEvents();
+    const std::vector<khy::ai::AiEvent> events = m_ai.takeEvents();
     m_bridge->handle(events);
     handleEvents(events);
     if (!m_announcedClear && living(true).empty()) {
         m_announcedClear = true;
         m_hud->toast("Area clear!", 3.0f);
-        kke::log::get(name())->info("area clear: {} of 6 soldiers standing", living(false).size());
+        khy::log::get(name())->info("area clear: {} of 6 soldiers standing", living(false).size());
     }
 
     updateCamera(f, dt);
@@ -978,7 +978,7 @@ void PlatoonModule::updateBodies(float dt) {
             if (s.deadFor > 6.0f) s.body->setVisible(false);
             continue;
         }
-        const kke::ai::Agent* a = m_ai.agent(s.id);
+        const khy::ai::Agent* a = m_ai.agent(s.id);
         s.pos = a->position;
         const float speed = glm::length(flat(a->velocity));
         // Face the one it's shooting at; else where it goes, or what it watches.
@@ -1011,8 +1011,8 @@ void PlatoonModule::updateHud(float dt) {
     else if (!m_selection.empty()) sel = "Selected: " + std::to_string(m_selection.size()) + " soldiers";
     std::string orderLine = "Order: none";
     if (!m_selection.empty()) {
-        const kke::UnitOrder* o = m_board.current(m_selection.ids().front());
-        orderLine = std::string("Order: ") + (o ? kke::orderLabel(o->kind) : "free to fight");
+        const khy::UnitOrder* o = m_board.current(m_selection.ids().front());
+        orderLine = std::string("Order: ") + (o ? khy::orderLabel(o->kind) : "free to fight");
         if (o && o->target)
             if (const Soldier* t = soldier(o->target)) orderLine += " (" + t->name + ")";
     }
@@ -1021,7 +1021,7 @@ void PlatoonModule::updateHud(float dt) {
         if (!s.enemy && !s.dead) hp += int(s.hp);
     m_hud->setLines({ { sel, "#ffcf5c" },
                       { orderLine },
-                      { std::string("Formation: ") + kke::formationName(m_formation) },
+                      { std::string("Formation: ") + khy::formationName(m_formation) },
                       { "Squad: " + std::to_string(living(false).size()) + " of 6 standing, " + std::to_string(hp) + " health",
                         living(false).size() >= 4 ? "#6fe39a" : "#ff8a7a" },
                       { "Enemies left: " + std::to_string(living(true).size()), "#aab3cc" } });
@@ -1032,13 +1032,13 @@ void PlatoonModule::updateHud(float dt) {
     m_hud->setButtons({ { "👥", "Everyone", "{rts.all}", false },
                         { "✋", "Hold", "{rts.hold}", false },
                         { "🛡", "Cover", "{rts.cover}", false },
-                        { "🎯", "Attack", pad ? "{cmd.context}" : "{touch:tap}", m_armed == kke::OrderKind::Attack },
-                        { "💥", "Focus fire", pad ? "{cmd.force}+{cmd.context}" : "{touch:tap}", m_armed == kke::OrderKind::FocusFire },
+                        { "🎯", "Attack", pad ? "{cmd.context}" : "{touch:tap}", m_armed == khy::OrderKind::Attack },
+                        { "💥", "Focus fire", pad ? "{cmd.force}+{cmd.context}" : "{touch:tap}", m_armed == khy::OrderKind::FocusFire },
                         { "🔄", "Regroup", "{rts.regroup}", false },
-                        { "🔷", kke::formationName(m_formation), "{rts.formation}", false } });
+                        { "🔷", khy::formationName(m_formation), "{rts.formation}", false } });
     // A touch screen gets its own line: taps and drags on the scene, and
     // the buttons above are tapped themselves.
-    const bool fingers = m_input->promptStyle() == kke::PromptStyle::Touch;
+    const bool fingers = m_input->promptStyle() == khy::PromptStyle::Touch;
     m_hud->setHint(fingers ? "{touch:tap} a soldier: select, drag: select an area · {touch:tap} the ground: order there · "
                              "{touch:hold} order wheel"
                    : m_cmd.padActive()
@@ -1051,7 +1051,7 @@ void PlatoonModule::updateHud(float dt) {
     m_hud->update(f, dt);
 }
 
-void PlatoonModule::render(const kke::RenderContext& ctx) {
+void PlatoonModule::render(const khy::RenderContext& ctx) {
     m_scenery->render(ctx);
     for (Soldier& s : m_soldiers) {
         s.body->render(ctx);
@@ -1061,7 +1061,7 @@ void PlatoonModule::render(const kke::RenderContext& ctx) {
         // The one your selection is told to shoot at.
         bool targeted = false;
         for (uint32_t u : m_selection.ids())
-            if (const kke::UnitOrder* o = m_board.current(u); o && o->target == s.id) targeted = true;
+            if (const khy::UnitOrder* o = m_board.current(u); o && o->target == s.id) targeted = true;
         if (targeted) m_enemyRing->draw(ctx, glm::scale(at * glm::translate(glm::mat4(1.0f), { 0, 0.02f, 0 }), { 1.1f, 0.03f, 1.1f }));
         // Health: a bar over the head.
         const glm::mat4 bar = at * glm::translate(glm::mat4(1.0f), { 0, 2.15f, 0 });
@@ -1074,62 +1074,62 @@ void PlatoonModule::render(const kke::RenderContext& ctx) {
         m_marker->draw(ctx, glm::scale(glm::translate(glm::mat4(1.0f), m_marker3 + glm::vec3(0, 0.03f, 0)), { 0.5f, 0.04f, 0.5f }));
 }
 
-void PlatoonModule::renderShadow(const kke::ShadowRenderContext& ctx) {
+void PlatoonModule::renderShadow(const khy::ShadowRenderContext& ctx) {
     m_scenery->renderShadow(ctx);
     for (Soldier& s : m_soldiers) s.body->renderShadow(ctx);
 }
 
-// ---------------------------------------------------------------- KKE_PLATOON_SHOT
+// ---------------------------------------------------------------- KHY_PLATOON_SHOT
 
-// Picture hooks for the build thread: KKE_PLATOON_SHOT=<name> puts the game in a state to take a screenshot of, by making the engine hear
+// Picture hooks for the build thread: KHY_PLATOON_SHOT=<name> puts the game in a state to take a screenshot of, by making the engine hear
 // the input a player would give (Window::inject*), so the real path runs. Names: field (nothing), wheel (the order wheel open in the
-// middle), dragbox (a box being dragged over the field). Pair it with KKE_QUIT_AT_FRAME and KKE_SHOTS.
+// middle), dragbox (a box being dragged over the field). Pair it with KHY_QUIT_AT_FRAME and KHY_SHOTS.
 void PlatoonModule::updateShotHook() {
-    kke::Window& win = m_app->window();
+    khy::Window& win = m_app->window();
     int w = 1, h = 1;
     win.size(w, h);
     const float cx = float(w) * 0.5f, cy = float(h) * 0.5f;
     auto at = [&](float mark) { return m_shotClock < mark && m_clock >= mark; };
     if (m_shotClock < 0.0f) m_shotClock = 0.0f;
     if (at(0.5f)) {
-        if (auto* shell = m_app->getModule<kke::GameShellModule>(); shell && shell->menuOpen()) shell->closeMenu(); // the title menu
+        if (auto* shell = m_app->getModule<khy::GameShellModule>(); shell && shell->menuOpen()) shell->closeMenu(); // the title menu
     }
     // Straight into the command input (no window or OS in between: a real
     // desktop may not deliver warped or pushed events): the same events a
     // mouse makes. A left press held still opens the wheel (long press).
-    auto mouse = [&](kke::EventType type, float x, float y) {
-        kke::InputEvent e;
+    auto mouse = [&](khy::EventType type, float x, float y) {
+        khy::InputEvent e;
         e.type = type;
-        e.button = kke::MouseButton::Left;
+        e.button = khy::MouseButton::Left;
         e.x = x;
         e.y = y;
         m_cmd.onInput(e);
     };
     if (m_shot == "wheel") {
-        if (at(1.5f)) mouse(kke::EventType::MouseMove, cx, cy);
-        if (at(1.8f)) mouse(kke::EventType::MouseDown, cx, cy); // held: the wheel opens after the long press and stays
+        if (at(1.5f)) mouse(khy::EventType::MouseMove, cx, cy);
+        if (at(1.8f)) mouse(khy::EventType::MouseDown, cx, cy); // held: the wheel opens after the long press and stays
     } else if (m_shot == "dragbox") {
         const float x0 = cx - float(w) * 0.25f, y0 = cy + float(h) * 0.2f;
-        if (at(1.5f)) mouse(kke::EventType::MouseMove, x0, y0);
-        if (at(1.8f)) mouse(kke::EventType::MouseDown, x0, y0);
-        if (at(2.1f)) mouse(kke::EventType::MouseMove, cx + float(w) * 0.1f, cy - float(h) * 0.15f); // dragged, button still held
+        if (at(1.5f)) mouse(khy::EventType::MouseMove, x0, y0);
+        if (at(1.8f)) mouse(khy::EventType::MouseDown, x0, y0);
+        if (at(2.1f)) mouse(khy::EventType::MouseMove, cx + float(w) * 0.1f, cy - float(h) * 0.15f); // dragged, button still held
     } else if (m_shot != "field") {
-        kke::log::get(name())->warn("shot hook: unknown name '{}' (field, wheel, dragbox)", m_shot);
+        khy::log::get(name())->warn("shot hook: unknown name '{}' (field, wheel, dragbox)", m_shot);
         m_shot.clear();
     }
     m_shotClock = m_clock;
 }
 
-// ---------------------------------------------------------------- KKE_PLATOON_DEMO
+// ---------------------------------------------------------------- KHY_PLATOON_DEMO
 
 void PlatoonModule::runDemo(float dt) {
     m_demoTimer += dt;
     auto next = [&](const std::string& what) {
-        kke::log::get(name())->info("demo: {} ({:.1f} s)", what, m_demoTimer);
+        khy::log::get(name())->info("demo: {} ({:.1f} s)", what, m_demoTimer);
         ++m_demoStep;
         m_demoTimer = 0.0f;
     };
-    auto allDone = [&](kke::OrderKind k) {
+    auto allDone = [&](khy::OrderKind k) {
         for (uint32_t u : living(false))
             if (m_board.currentKind(u) == k) return false;
         return true;
@@ -1155,17 +1155,17 @@ void PlatoonModule::runDemo(float dt) {
         if (m_demoTimer > 1.5f) {
             selectAll();
             const glm::vec3 there(0.0f, 0.0f, 13.0f);
-            give(kke::OrderKind::Move, 0, &there);
+            give(khy::OrderKind::Move, 0, &there);
             next("everyone: go there, in a wedge");
         }
         break;
     case 1:
-        if (allDone(kke::OrderKind::Move) || m_demoTimer > 20.0f) {
+        if (allDone(khy::OrderKind::Move) || m_demoTimer > 20.0f) {
             float spread = 1e9f;
             for (uint32_t a : mine)
                 for (uint32_t b : mine)
                     if (a < b) spread = std::min(spread, glm::length(soldier(a)->pos - soldier(b)->pos));
-            next("arrived in formation, closest two " + kke::floatText(spread).substr(0, 4) + " m apart");
+            next("arrived in formation, closest two " + khy::floatText(spread).substr(0, 4) + " m apart");
             selectAll();
             takeCover();
             next("everyone: take cover");
@@ -1180,7 +1180,7 @@ void PlatoonModule::runDemo(float dt) {
             next(std::to_string(inCover) + " of " + std::to_string(living(false).size()) + " behind cover");
             // Individual order: Alpha 1 alone attacks the nearest enemy.
             m_selection.select(1);
-            if (const uint32_t e = nearestEnemy(soldier(1) ? soldier(1)->pos : glm::vec3(0.0f))) give(kke::OrderKind::Attack, e);
+            if (const uint32_t e = nearestEnemy(soldier(1) ? soldier(1)->pos : glm::vec3(0.0f))) give(khy::OrderKind::Attack, e);
         }
         break;
     }
@@ -1190,7 +1190,7 @@ void PlatoonModule::runDemo(float dt) {
             selectAll();
             const uint32_t e = nearestEnemy({ 0, 0, 5 });
             m_stepTarget = e;
-            if (e) give(kke::OrderKind::FocusFire, e);
+            if (e) give(khy::OrderKind::FocusFire, e);
             next("Alpha 1 went alone; now everyone: focus fire on " + (e ? soldier(e)->name : std::string("nobody")));
         }
         break;
@@ -1207,30 +1207,30 @@ void PlatoonModule::runDemo(float dt) {
         }
         bool busy = false;
         for (uint32_t u : living(false))
-            if (m_board.currentKind(u) == kke::OrderKind::Attack || m_board.currentKind(u) == kke::OrderKind::FocusFire) busy = true;
+            if (m_board.currentKind(u) == khy::OrderKind::Attack || m_board.currentKind(u) == khy::OrderKind::FocusFire) busy = true;
         if (!busy) {
             selectAll();
-            if (const uint32_t e = nearestEnemy(centre / float(std::max<size_t>(1, mine.size())))) give(kke::OrderKind::FocusFire, e);
+            if (const uint32_t e = nearestEnemy(centre / float(std::max<size_t>(1, mine.size())))) give(khy::OrderKind::FocusFire, e);
         }
         break;
     }
     case 7:
         selectAll();
-        give(kke::OrderKind::Regroup);
+        give(khy::OrderKind::Regroup);
         next("regroup");
         break;
     case 8:
-        if (allDone(kke::OrderKind::Regroup) || m_demoTimer > 15.0f) {
-            kke::log::get(name())->info("demo: result: {} of 6 soldiers standing, {} of 5 enemies left", living(false).size(), living(true).size());
+        if (allDone(khy::OrderKind::Regroup) || m_demoTimer > 15.0f) {
+            khy::log::get(name())->info("demo: result: {} of 6 soldiers standing, {} of 5 enemies left", living(false).size(), living(true).size());
             next("done");
         }
         break;
     case 9:
         if (m_demoTimer > 2.0f) {
             if (m_demoLoop) {
-                // KKE_PLATOON_DEMO_LOOP: everyone back at the start, and the assault again.
+                // KHY_PLATOON_DEMO_LOOP: everyone back at the start, and the assault again.
                 reviveAll();
-                kke::log::get(name())->info("demo: again");
+                khy::log::get(name())->info("demo: again");
                 m_demoStep = 0;
                 m_demoTimer = 0.0f;
             } else {

@@ -1,16 +1,16 @@
 #pragma once
-// Credit: see kke/Smaa.h.
+// Credit: see khy/Smaa.h.
 
 #include "VulkanDevice.h"
 #include "SwapChain.h"
 #include "Buffer.h"
-#include "kke/Renderer.h"
-#include "kke/DepthOfField.h"
-#include "kke/FrameRetireQueue.h"
-#include "kke/MotionBlur.h"
-#include "kke/Occlusion.h"
-#include "kke/ShadingRate.h"
-#include "kke/ToneMap.h"
+#include "khy/Renderer.h"
+#include "khy/DepthOfField.h"
+#include "khy/FrameRetireQueue.h"
+#include "khy/MotionBlur.h"
+#include "khy/Occlusion.h"
+#include "khy/ShadingRate.h"
+#include "khy/ToneMap.h"
 
 #include <glm/glm.hpp>
 #include <array>
@@ -23,13 +23,13 @@
 #include <optional>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 class Window;
 class Pipeline;
 
 // The image the overlay (UI) draws into this frame, and how to draw into it
-// again after leaving its pass: kke::RmlVulkanRenderInterface's UI layers
+// again after leaving its pass: khy::RmlVulkanRenderInterface's UI layers
 // switch to their own images and back (ENG-G09).
 struct OverlayTarget {
     VkImage image = VK_NULL_HANDLE;
@@ -179,7 +179,7 @@ public:
     bool hasStencil() const { return m_swapChain->hasStencil(); }
     // The scene pass's attachment formats: an offscreen pass with the same
     // ones (and the same subpass dependency) can use every scene pipeline.
-    // The colour holds scene light; kke::toneMapCpu() turns it into display
+    // The colour holds scene light; khy::toneMapCpu() turns it into display
     // colour on the CPU, as the tone-map pass does on the GPU.
     static constexpr VkFormat kSceneColorFormat = VK_FORMAT_R16G16B16A16_SFLOAT;
     // The colour format of the image.
@@ -199,7 +199,7 @@ public:
     // point the viewport and scissor at it.
     void beginView(const VkRect2D& rect, bool clear);
 
-    // VR (kke/modules/XrModule.h): with a size set, the frame is no longer
+    // VR (khy/modules/XrModule.h): with a size set, the frame is no longer
     // drawn at the window's size. The 3D scene and its tone map go into an
     // image of `extent` (both eyes side by side, at the headset's own
     // resolution), the overlay (HUDs, menus, panels) into a transparent
@@ -218,7 +218,7 @@ public:
     };
     // Called by endFrame() after the frame's last pass and before the
     // command buffer ends: a VR headset copies its eyes and its overlay
-    // panel out here (kke/modules/XrModule.h). One at a time; an empty
+    // panel out here (khy/modules/XrModule.h). One at a time; an empty
     // function removes it.
     using FrameTap = std::function<void(VkCommandBuffer cmd, const TapImages& images)>;
     // Sets a function that gets each finished frame.
@@ -391,4 +391,4 @@ private:
     VkDescriptorSet m_postSets[kMaxFramesInFlight] = {};
 };
 
-} // namespace kke
+} // namespace khy

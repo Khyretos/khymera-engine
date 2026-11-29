@@ -4,9 +4,9 @@
     python3 tools/input/migrate_sdl_input.py [--dry] [FILE...]
 
 Only where the constant is handed to the engine's binding builders (InputModule::key / pad / padAxis / mouse,
-usually `IM::key(SDL_SCANCODE_W)`) or to a game's own helper that forwards it: those take kke::Key,
-kke::PadButton, kke::PadAxis and kke::MouseButton now (kke/InputKeys.h). SDL_Event handling is left alone:
-that is kke::InputEvent's job. tools/input/sdl_names.json maps the names (made by gen_keys.py).
+usually `IM::key(SDL_SCANCODE_W)`) or to a game's own helper that forwards it: those take khy::Key,
+khy::PadButton, khy::PadAxis and khy::MouseButton now (khy/InputKeys.h). SDL_Event handling is left alone:
+that is khy::InputEvent's job. tools/input/sdl_names.json maps the names (made by gen_keys.py).
 """
 import json
 import os
@@ -15,7 +15,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 NAMES = json.load(open(os.path.join(ROOT, "tools/input/sdl_names.json"), encoding="utf-8"))
-CALL = re.compile(r"((?:kke::)?(?:IM|InputModule)::(?:key|pad|padAxis|mouse)\(\s*)(SDL_[A-Z0-9_]+)")
+CALL = re.compile(r"((?:khy::)?(?:IM|InputModule)::(?:key|pad|padAxis|mouse)\(\s*)(SDL_[A-Z0-9_]+)")
 
 
 def rewrite(text):

@@ -7,12 +7,12 @@ Coverage tells you which engine lines, functions and branches the tests run. The
 ```sh
 cmake -B build-cov -G Ninja -DCMAKE_BUILD_TYPE=Debug \
       -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
-      -DKKE_ENABLE_COVERAGE=ON -DKKE_COVERAGE_TOOL=llvm
+      -DKHY_ENABLE_COVERAGE=ON -DKHY_COVERAGE_TOOL=llvm
 cmake --build build-cov                        # all targets: the GL tests need the shaders
-tools/coverage/report.py build-cov             # runs kke_tests, prints the totals
+tools/coverage/report.py build-cov             # runs khy_tests, prints the totals
 tools/coverage/report.py build-cov --html cov/ # and a page per file, every line counted
 tools/coverage/report.py build-cov --scenes tools/coverage/scenes.txt   # every game, demo and render mode in the list
-tools/coverage/report.py build-cov --demo kke_demo --seconds 20   # also a game, headless (needs a display)
+tools/coverage/report.py build-cov --demo khy_demo --seconds 20   # also a game, headless (needs a display)
 tools/coverage/report.py build-cov --no-run    # report what earlier runs left
 ```
 
@@ -29,7 +29,7 @@ It writes these files to `build-cov/coverage/`:
 
 `report.py` exits with 1 if a test failed. The numbers still count everything that ran.
 
-The old gcov build is still there for GCC (`-DKKE_COVERAGE_TOOL=gcov`, the default with `KKE_ENABLE_COVERAGE=ON`).
+The old gcov build is still there for GCC (`-DKHY_COVERAGE_TOOL=gcov`, the default with `KHY_ENABLE_COVERAGE=ON`).
 
 The tools are `llvm-profdata` and `llvm-cov`, which come with clang (Apache-2.0 with LLVM exception, FOSS). On Ubuntu, `libclang-rt-18-dev` provides the profile runtime.
 
@@ -37,7 +37,7 @@ The tools are `llvm-profdata` and `llvm-cov`, which come with clang (Apache-2.0 
 
 The engine's code falls into three parts, and unit tests reach them very differently:
 
-- **Logic**: physics, animation, AI, networking, scripting, the node graph, file formats, audio. This is pure C++ that `kke_tests` runs directly. This part should come close to full coverage, and a gap here is a missing test.
+- **Logic**: physics, animation, AI, networking, scripting, the node graph, file formats, audio. This is pure C++ that `khy_tests` runs directly. This part should come close to full coverage, and a gap here is a missing test.
 - **GPU code**: render passes, Vulkan, swap chain, upscalers, texture streaming. It needs a GPU (lavapipe is enough) and a window. Unit tests reach the GL device and a few passes. The rest is covered by running games with `--demo`, and by the image comparisons in `tools/check_game` (docs/TEST_HARNESS.md).
 - **Game modules**: `engine/src/modules/*` and `Application.cpp`. These run only inside a running game: the Lua bindings, the model, UI and audio modules. They are covered by `--demo` runs and by `tools/check_game` scripts.
 
@@ -45,7 +45,7 @@ Report each part on its own, so a GPU pass at 0% doesn't hide a physics file at 
 
 ## Where it stands (2026-11-07, second round)
 
-The run below used clang 18, a Debug build and `kke_tests` with the shaders built, in the cloud with no GPU, and a Valkey-compatible server on this machine (`KKE_TEST_VALKEY`, see "Servers" below). It covered 605 engine source files.
+The run below used clang 18, a Debug build and `khy_tests` with the shaders built, in the cloud with no GPU, and a Valkey-compatible server on this machine (`KHY_TEST_VALKEY`, see "Servers" below). It covered 605 engine source files.
 
 | part | lines | covered | first round |
 |---|---|---|---|
@@ -84,7 +84,7 @@ cmake --build build-cov --target starter_game cookbook
 tools/coverage/report.py build-cov --demo starter_game --recipes      # needs a display (Xvfb)
 ```
 
-`--demo` plays a game for `--seconds` of fixed 60 Hz frames and lets it quit by itself (`KKE_QUIT_AT_FRAME`): a killed process never writes its counts. `--recipes` runs every cookbook recipe in the starter game (`tools/docs_site/run_recipes.py --recipes-only --seconds 45`, slow because the build is -O0).
+`--demo` plays a game for `--seconds` of fixed 60 Hz frames and lets it quit by itself (`KHY_QUIT_AT_FRAME`): a killed process never writes its counts. `--recipes` runs every cookbook recipe in the starter game (`tools/docs_site/run_recipes.py --recipes-only --seconds 45`, slow because the build is -O0).
 
 The run on 2026-11-08 (cloud, lavapipe): the unit tests, one starter game run of 120 frames, and the 36 recipes.
 
@@ -99,11 +99,11 @@ The recipes add little on top of the first game run, because they all play in th
 
 ## Servers
 
-Two store backends need a server to test: Valkey (`KKE_TEST_VALKEY=valkey://host:port`) and PostgreSQL (`KKE_TEST_POSTGRES=postgresql://...`). Without the variable those tests are skipped, not failed. A throwaway local Valkey or Redis server is enough: `redis-server --bind 127.0.0.1 --port <port> --save ""`.
+Two store backends need a server to test: Valkey (`KHY_TEST_VALKEY=valkey://host:port`) and PostgreSQL (`KHY_TEST_POSTGRES=postgresql://...`). Without the variable those tests are skipped, not failed. A throwaway local Valkey or Redis server is enough: `redis-server --bind 127.0.0.1 --port <port> --save ""`.
 
 ## More scenes (2026-11-26)
 
-`tools/coverage/scenes.txt` lists the runs: each game and demo as it starts, `kke_demo` under five targets and tiers, render-pass switches, five destruction tool runs and the dungeon. `tools/coverage/run_scenes.py BUILD --jobs 3` plays them (it also works with the gcov build in CI); `report.py --scenes FILE` does the same for the llvm build.
+`tools/coverage/scenes.txt` lists the runs: each game and demo as it starts, `khy_demo` under five targets and tiers, render-pass switches, five destruction tool runs and the dungeon. `tools/coverage/run_scenes.py BUILD --jobs 3` plays them (it also works with the gcov build in CI); `report.py --scenes FILE` does the same for the llvm build.
 
 Measured on the llvm coverage build, software Vulkan (lavapipe), unit tests without Cloth, Demolition, Wildlife, Voxels and BodyMeasure suites, plus the scenes at 2 seconds each:
 
@@ -118,12 +118,12 @@ Measured on the llvm coverage build, software Vulkan (lavapipe), unit tests with
 
 These are not comparable with the older 74.5% figure: the parts are counted differently now (far more files), and the slow unit suites were skipped here, so logic reads lower than before. Game modules stay low because most of their code is Lua binding paths that need scripted play, not just starting up.
 
-The seven heavy programs (walk_demo, cloth_demo, water_demo, voxel_demo, character_creator, chaos_buddies, crowd_demo with 5 cameras) run in a short mode at the end of the scenes file: a 640x360 window, `KKE_TARGET=software-gpu` and 30 frames. 56 runs in all. A run that still goes past its time limit gets SIGTERM, and a coverage build writes its counters first (`kke::installCoverageFlush`, `engine/src/CoverageFlush.cpp`: a weak reference to clang's `__llvm_profile_write_file`, so it does nothing in any other build). character_creator is such a run: it is cut short and its counters are kept. Before this a killed run wrote nothing.
+The seven heavy programs (walk_demo, cloth_demo, water_demo, voxel_demo, character_creator, chaos_buddies, crowd_demo with 5 cameras) run in a short mode at the end of the scenes file: a 640x360 window, `KHY_TARGET=software-gpu` and 30 frames. 56 runs in all. A run that still goes past its time limit gets SIGTERM, and a coverage build writes its counters first (`khy::installCoverageFlush`, `engine/src/CoverageFlush.cpp`: a weak reference to clang's `__llvm_profile_write_file`, so it does nothing in any other build). character_creator is such a run: it is cut short and its counters are kept. Before this a killed run wrote nothing.
 
 The first run of chaos_buddies in this mode found a bug: `RigidWorld::staticTriangles` (the nav build) asked a compound static body, such as a level wall made of parts, for its triangles directly, which Jolt refuses (an assert in a debug build, undefined otherwise). It now splits the body into its parts first (test `RigidWorld.StaticTrianglesOfACompoundBodyAreItsPartsTriangles`).
 
 ### The editor in coverage
 
-Most of what the game modules left uncovered was the editor's own panels (`Editor*Ui.cpp`: 0% in the first two measurements), because the editor was never open in a coverage run. The editor runs inside any game with `KKE_EDITOR=1`, and `KKE_EDITOR_RUN=<frame>:<command>,...` opens its workspaces and panels (docs/EDITOR.md), so `scenes.txt` now has ten editor runs in the starter game: one for each workspace (code, scene, graph, procedural, animation, assets, ui), the settings and files side bars, the clip viewer on the Player, and a selection. They are 1280x720, 90 frames, about 25 s each on the llvm build. Game modules went from 22.0% to 29.3%. More panels (the Look, Watch, Level, Machine, Builder views, the Inspector) need their own `KKE_EDITOR_*` switches or `KKE_EDITOR_RUN` commands: the next gain is adding a run for each.
+Most of what the game modules left uncovered was the editor's own panels (`Editor*Ui.cpp`: 0% in the first two measurements), because the editor was never open in a coverage run. The editor runs inside any game with `KHY_EDITOR=1`, and `KHY_EDITOR_RUN=<frame>:<command>,...` opens its workspaces and panels (docs/EDITOR.md), so `scenes.txt` now has ten editor runs in the starter game: one for each workspace (code, scene, graph, procedural, animation, assets, ui), the settings and files side bars, the clip viewer on the Player, and a selection. They are 1280x720, 90 frames, about 25 s each on the llvm build. Game modules went from 22.0% to 29.3%. More panels (the Look, Watch, Level, Machine, Builder views, the Inspector) need their own `KHY_EDITOR_*` switches or `KHY_EDITOR_RUN` commands: the next gain is adding a run for each.
 
 One unit test fails on this build that is not a timing test: `DungeonPlaythrough.EveryRoomsChallengeCanBeDoneAndItsBarsOpen` ("easy seed 3: bars:6 never opened"). The four that fail at -O0 on timing (MpmWater.AnIceCubeKeepsItsShape, RigidBreakables.ABallCutsTheWallWhereItHits, ImpactFracture.ShardsAreSmallAtTheHitAndGrowAwayFromIt, PlayerGestures.CostPerFrame) are as before.

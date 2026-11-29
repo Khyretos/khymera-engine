@@ -56,7 +56,7 @@ while the game runs. **Box, Sphere, Capsule** make a zone where the camera looks
 - a script's zone that you moved or resized is saved under `changed` by its **name**, and its script's `zone.add` then
   takes that place and size. Give your zones names.
 
-`KKE_EDITOR_ZONES=door` opens the panel on a zone; `KKE_EDITOR_ZONES_STEP=add,sphere,capsule,next,move,grow,save` does one
+`KHY_EDITOR_ZONES=door` opens the panel on a zone; `KHY_EDITOR_ZONES_STEP=add,sphere,capsule,next,move,grow,save` does one
 step every 90 frames (for pictures).
 
 ## Replaces

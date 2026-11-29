@@ -4,15 +4,15 @@
 // and flats lit from dusk.
 
 #include "CrowdDemoModule.h"
-#include "kke/Parse.h"
+#include "khy/Parse.h"
 #include "KitUv.h"
 #include "TownWalk.h"
 
-#include "kke/Application.h"
-#include "kke/Log.h"
-#include "kke/MaterialList.h"
-#include "kke/SceneLoader.h"
-#include "kke/SphereImpostors.h"
+#include "khy/Application.h"
+#include "khy/Log.h"
+#include "khy/MaterialList.h"
+#include "khy/SceneLoader.h"
+#include "khy/SphereImpostors.h"
 
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -28,21 +28,21 @@
 #include <vector>
 #include <utility>
 
-namespace kke_crowd {
+namespace khy_crowd {
 
 namespace {
 
 // A street lamp's lens: warm, and bright enough to read as the light's source, but under the tone
 // curve's white point at the night's exposure (DayNight: 2.2), so it keeps its colour. At (6, 4.6, 3)
 // it came out as a flat white box next to the camera, blooming (task 133e). The panel's "Lamp glow" and
-// KKE_TOWN_LAMP_GLOW scale it.
+// KHY_TOWN_LAMP_GLOW scale it.
 constexpr glm::vec3 kBulbGlow(1.9f, 1.3f, 0.62f);
 
 bool hourBetween(float h, float on, float off) { return on <= off ? (h >= on && h < off) : (h >= on || h < off); }
 
 } // namespace
 
-void CrowdDemoModule::addBox(kke::ModelMesh& m, glm::vec3 lo, glm::vec3 hi) { TownDresser::addBox(m, lo, hi); }
+void CrowdDemoModule::addBox(khy::ModelMesh& m, glm::vec3 lo, glm::vec3 hi) { TownDresser::addBox(m, lo, hi); }
 
 void CrowdDemoModule::spawnKit(const std::vector<KitPiece>& pieces) { spawnKit(pieces, 0, pieces.size()); }
 
@@ -50,7 +50,7 @@ void CrowdDemoModule::spawnKit(const std::vector<KitPiece>& pieces, size_t begin
     m_dresser.attach(m_models, &m_catalog, name(), m_city);
     TownDresser::Piece d;
     // The glass of every kit spawned since the scene was made (the town, then each cottage) as one mesh.
-    std::vector<kke::Vertex>& glassVertices = m_glassVertices;
+    std::vector<khy::Vertex>& glassVertices = m_glassVertices;
     std::vector<uint32_t>& glassIndices = m_glassIndices;
     const size_t glassBefore = glassIndices.size();
     for (size_t i = begin; i < std::min(end, pieces.size()); ++i) {
@@ -75,7 +75,7 @@ void CrowdDemoModule::spawnKit(const std::vector<KitPiece>& pieces, size_t begin
             door.piece = p;
             door.left = m_models->spawn(left.model, left.transform);
             door.right = m_models->spawn(right.model, right.transform);
-            for (const kke::ModelModule::InstanceId leaf : { door.left, door.right }) {
+            for (const khy::ModelModule::InstanceId leaf : { door.left, door.right }) {
                 m_instances.push_back(leaf);
                 if (p.storey > 0) m_wallsHide.push_back(leaf);
                 m_interior.push_back({ leaf, glm::vec2(p.pos.x, p.pos.z), p.storey > 0, true });
@@ -92,10 +92,10 @@ void CrowdDemoModule::spawnKit(const std::vector<KitPiece>& pieces, size_t begin
     }
     m_glassTriangles = glassIndices.size() / 3;
     if (glassIndices.size() > glassBefore) {
-        if (!m_glass) m_glass = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+        if (!m_glass) m_glass = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
         m_glass->upload(glassVertices, glassIndices);
     }
-    if (glassIndices.size() > glassBefore) kke::log::get(name())->info("town glass: {} triangles, see-through", m_glassTriangles);
+    if (glassIndices.size() > glassBefore) khy::log::get(name())->info("town glass: {} triangles, see-through", m_glassTriangles);
     // Each storey's doors to their shaft's car (same building, same cell).
     for (LiftDoor& door : m_liftDoors)
         for (size_t c = 0; c < m_liftCars.size(); ++c) {
@@ -107,21 +107,21 @@ void CrowdDemoModule::spawnKit(const std::vector<KitPiece>& pieces, size_t begin
         }
 }
 
-void CrowdDemoModule::renderTranslucent(const kke::RenderContext& ctx) {
+void CrowdDemoModule::renderTranslucent(const khy::RenderContext& ctx) {
     if (!m_glass || m_glassTriangles == 0 || m_wallsOff || m_scene != Scene::Town) return;
     // Task 156k: window glass as thin panes (DynamicMeshRenderer::drawGlass), clear from both sides with
     // the sky reflected. The body model (drawTranslucent, 1 m thick) read frosted from outside up close
-    // (PC run 2026-11-15 21:20). KKE_TOWN_GLASS_THIN=0 draws it as before, for an A/B.
+    // (PC run 2026-11-15 21:20). KHY_TOWN_GLASS_THIN=0 draws it as before, for an A/B.
     static const bool thin = [] {
-        const char* v = std::getenv("KKE_TOWN_GLASS_THIN");
-        return !(v && *v) || kke::toInt(v) != 0;
+        const char* v = std::getenv("KHY_TOWN_GLASS_THIN");
+        return !(v && *v) || khy::toInt(v) != 0;
     }();
     if (thin) m_glass->drawGlass(ctx, glm::mat4(1.0f), 0.04f);
     else m_glass->drawTranslucent(ctx, glm::mat4(1.0f), 0.05f, 1.5f);
 }
 
 // Task 156j: the lifts at work (see LiftDoor in CrowdDemoModule.h). The one who rides is the camera:
-// the free camera, the interior walk (KKE_CROWD_VIEW=inside) or a fly-through.
+// the free camera, the interior walk (KHY_CROWD_VIEW=inside) or a fly-through.
 void CrowdDemoModule::updateLifts(float dt) {
     if (m_liftCars.empty()) return;
     m_liftClock += dt;
@@ -172,7 +172,7 @@ void CrowdDemoModule::updateLifts(float dt) {
         const float before = door.open;
         door.open = std::clamp(door.open + (open ? 1.0f : -1.0f) * kOpenSpeed * dt, 0.0f, 1.0f);
         if ((before == 0.0f && door.open > 0.0f) || (before > 0.0f && door.open == 0.0f))
-            kke::log::get(name())->info("lift: unit {} storey {} doors {} at {:.1f} s", door.piece.unit, door.piece.storey, door.open > 0.0f ? "opening" : "shut", m_liftClock);
+            khy::log::get(name())->info("lift: unit {} storey {} doors {} at {:.1f} s", door.piece.unit, door.piece.storey, door.open > 0.0f ? "opening" : "shut", m_liftClock);
         if (door.open > 0.0f && door.car >= 0) shut[static_cast<size_t>(door.car)] = 0;
         if (door.open == before) continue;
         TownDresser::Piece left, right;
@@ -191,7 +191,7 @@ void CrowdDemoModule::updateLifts(float dt) {
         placeCarDoors(car, carOpen[c]);
         if (!car.waiting || !shut[c]) continue;
         const bool starts = car.stoppedAt < m_liftClock - 2.0f * dt;
-        if (starts) kke::log::get(name())->info("lift: unit {} car leaves {:.1f} m at {:.1f} s (rider {})", car.piece.unit, car.y, m_liftClock, car.inside ? "in it" : "outside");
+        if (starts) khy::log::get(name())->info("lift: unit {} car leaves {:.1f} m at {:.1f} s (rider {})", car.piece.unit, car.y, m_liftClock, car.inside ? "in it" : "outside");
         car.y = want[c];
         car.stoppedAt = m_liftClock;
         m_models->setTransform(car.id, glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, car.y, 0.0f)) * car.at);
@@ -207,7 +207,7 @@ void CrowdDemoModule::placeCarDoors(LiftCar& car, float open) {
     if (!car.leftLeaf) {
         car.leftLeaf = m_models->spawn(left.model, left.transform);
         car.rightLeaf = m_models->spawn(right.model, right.transform);
-        for (const kke::ModelModule::InstanceId leaf : { car.leftLeaf, car.rightLeaf }) {
+        for (const khy::ModelModule::InstanceId leaf : { car.leftLeaf, car.rightLeaf }) {
             m_instances.push_back(leaf);
             m_interior.push_back({ leaf, glm::vec2(car.piece.pos.x, car.piece.pos.z), false, true });
         }
@@ -221,37 +221,37 @@ void CrowdDemoModule::placeCarDoors(LiftCar& car, float open) {
 // A street lamp of plain shapes, for towns without POLYGON City's pole (SM_Prop_LightPole_Base_01): the
 // same height and reach, in the pole's own frame (its foot at the origin, the arm along +z), so the
 // light and the bulb (TownLayout's kStreetBulb, 6.15 m up and 2.05 m out) hang under its head.
-kke::ModelModule::ModelId CrowdDemoModule::lampPoleModel() {
+khy::ModelModule::ModelId CrowdDemoModule::lampPoleModel() {
     const std::string key = "crowd_lamp_pole";
     if (auto it = m_modelIds.find(key); it != m_modelIds.end()) return it->second;
-    kke::ModelData d;
+    khy::ModelData d;
     d.materials.resize(1);
     d.materials[0].baseColor = glm::vec3(0.16f, 0.17f, 0.18f); // painted iron
     d.materials[0].roughness = 0.55f;
     d.materials[0].metallic = 0.6f;
     d.meshes.resize(1);
-    kke::ModelMesh& m = d.meshes[0];
+    khy::ModelMesh& m = d.meshes[0];
     addBox(m, { -0.17f, 0.0f, -0.17f }, { 0.17f, 0.55f, 0.17f });  // the foot
     addBox(m, { -0.07f, 0.55f, -0.07f }, { 0.07f, 6.40f, 0.07f }); // the post
     addBox(m, { -0.045f, 6.30f, 0.0f }, { 0.045f, 6.39f, 1.90f }); // the arm
     addBox(m, { -0.20f, 6.28f, 1.78f }, { 0.20f, 6.40f, 2.32f });  // the head; the bulb glows under it
     d.boundsMin = glm::vec3(-0.20f, 0.0f, -0.17f);
     d.boundsMax = glm::vec3(0.20f, 6.40f, 2.32f);
-    const kke::ModelModule::ModelId id = m_models->add(std::move(d), key);
+    const khy::ModelModule::ModelId id = m_models->add(std::move(d), key);
     m_modelIds[key] = id;
     return id;
 }
 
 void CrowdDemoModule::makeLamps(const std::vector<glm::mat4>& pieceAt) {
     dropLamps();
-    kke::Lighting& lighting = m_app->lighting();
+    khy::Lighting& lighting = m_app->lighting();
     // A street lamp's bulb: a small warm glow under the arm's end, shown while it is lit.
-    kke::ModelModule::ModelId bulbModel = 0;
+    khy::ModelModule::ModelId bulbModel = 0;
     {
         const std::string key = "crowd_lamp_bulb";
         if (auto it = m_modelIds.find(key); it != m_modelIds.end()) bulbModel = it->second;
         else {
-            kke::ModelData d;
+            khy::ModelData d;
             d.materials.resize(1);
             d.materials[0].baseColor = glm::vec3(1.0f, 0.9f, 0.7f);
             d.materials[0].emissive = kBulbGlow * m_lampGlow;
@@ -266,8 +266,8 @@ void CrowdDemoModule::makeLamps(const std::vector<glm::mat4>& pieceAt) {
     m_lampFirst = lighting.manyLights.size();
     m_lampPoles = 0;
     for (const TownLamp& tl : m_layout.lamps) {
-        if (lighting.manyLights.size() >= kke::Lighting::kMaxManyLights) {
-            kke::log::get(name())->warn("lights: {} of {} placed (the engine's many-lights limit)", m_lamps.size(), m_layout.lamps.size());
+        if (lighting.manyLights.size() >= khy::Lighting::kMaxManyLights) {
+            khy::log::get(name())->warn("lights: {} of {} placed (the engine's many-lights limit)", m_lamps.size(), m_layout.lamps.size());
             break;
         }
         Lamp l;
@@ -280,7 +280,7 @@ void CrowdDemoModule::makeLamps(const std::vector<glm::mat4>& pieceAt) {
             const float yaw = glm::radians(m_layout.pieces[static_cast<size_t>(tl.piece)].yaw);
             const bool fromPack = static_cast<size_t>(tl.piece) < m_pieceSpawned.size() && m_pieceSpawned[static_cast<size_t>(tl.piece)] != 0;
             if (!fromPack) { // no pole from the pack: one of plain shapes, so the light hangs from something
-                if (const kke::ModelModule::ModelId pole = lampPoleModel()) {
+                if (const khy::ModelModule::ModelId pole = lampPoleModel()) {
                     m_instances.push_back(m_models->spawn(pole, pieceAt[static_cast<size_t>(tl.piece)]));
                     ++m_lampPoles;
                 }
@@ -299,7 +299,7 @@ void CrowdDemoModule::makeLamps(const std::vector<glm::mat4>& pieceAt) {
                 l.front = glm::normalize(roomPoint(room, { 0.0f, 1.0f }, 0.0f) - room.mid);
             }
         }
-        kke::Light light;
+        khy::Light light;
         light.isDirectional = false;
         light.enabled = false;
         light.position = l.pos;
@@ -313,13 +313,13 @@ void CrowdDemoModule::makeLamps(const std::vector<glm::mat4>& pieceAt) {
         m_lamps.push_back(l);
     }
     m_lampsDirty = true;
-    kke::log::get(name())->info("lights: {} street lamps, shops and flats ({} lights in the scene, {} poles of plain shapes)", m_lamps.size(),
+    khy::log::get(name())->info("lights: {} street lamps, shops and flats ({} lights in the scene, {} poles of plain shapes)", m_lamps.size(),
                                 lighting.manyLights.size(), m_lampPoles);
 }
 
 void CrowdDemoModule::addCottageLamps(const KitRoom& room) {
-    kke::Lighting& lighting = m_app->lighting();
-    if (lighting.manyLights.size() >= kke::Lighting::kMaxManyLights || lighting.manyLights.size() != m_lampFirst + m_lamps.size()) return;
+    khy::Lighting& lighting = m_app->lighting();
+    if (lighting.manyLights.size() >= khy::Lighting::kMaxManyLights || lighting.manyLights.size() != m_lampFirst + m_lamps.size()) return;
     Lamp l;
     l.kind = TownLamp::Kind::Flat;
     l.pos = roomPoint(room, { 0.0f, 0.0f }, 2.4f);
@@ -327,7 +327,7 @@ void CrowdDemoModule::addCottageLamps(const KitRoom& room) {
     l.off = 22.5f;
     l.box = roomLightBox(room);
     l.front = glm::normalize(roomPoint(room, { 0.0f, 1.0f }, 0.0f) - room.mid);
-    kke::Light light;
+    khy::Light light;
     light.isDirectional = false;
     light.enabled = false;
     light.position = l.pos;
@@ -342,7 +342,7 @@ void CrowdDemoModule::addCottageLamps(const KitRoom& room) {
 }
 
 void CrowdDemoModule::dropLamps() {
-    kke::Lighting& lighting = m_app->lighting();
+    khy::Lighting& lighting = m_app->lighting();
     for (int slot : m_shadowSlots) lighting.lights[static_cast<size_t>(slot)].enabled = false;
     m_shadowSlots.clear();
     if (!m_lamps.empty() && lighting.manyLights.size() >= m_lampFirst + m_lamps.size())
@@ -361,7 +361,7 @@ void CrowdDemoModule::updateLamps(float dt) {
     if (m_lampClock > 0.0f && !m_lampsDirty) return;
     m_lampClock = 0.25f;
     m_lampsDirty = false;
-    kke::Lighting& lighting = m_app->lighting();
+    khy::Lighting& lighting = m_app->lighting();
     if (lighting.manyLights.size() < m_lampFirst + m_lamps.size()) return; // someone else's lights went: ours are gone
     // Dark: the sun low, or the moon as the key light (it rides high, so its height says nothing).
     const bool dusk = townIsDark(lighting.lights[0], lighting.night.keyIsMoon);
@@ -387,7 +387,7 @@ void CrowdDemoModule::updateLamps(float dt) {
         }
         if (m_lampMode == 1) on = true;
         if (m_lampMode == 2) on = false;
-        kke::Light& light = lighting.manyLights[m_lampFirst + i];
+        khy::Light& light = lighting.manyLights[m_lampFirst + i];
         light.enabled = on;
         m_lamps[i].lit = on;
         const LampLook look = lampLook(l.kind, m_lampFade);
@@ -408,7 +408,7 @@ void CrowdDemoModule::updateLamps(float dt) {
     }
 }
 
-void CrowdDemoModule::clipLamp(kke::Light& light, const Lamp& lamp) const {
+void CrowdDemoModule::clipLamp(khy::Light& light, const Lamp& lamp) const {
     if (m_roomClip && lamp.box.half.x > 0.0f) {
         light.clipCentre = lamp.box.centre;
         light.clipHalf = lamp.box.half;
@@ -427,7 +427,7 @@ void CrowdDemoModule::clipLamp(kke::Light& light, const Lamp& lamp) const {
 // many-lights (clustered, cheap; a room's kept to its room). Each shadowed light costs six shadow passes,
 // only over what is within its reach (Light::shadowRange; a shop's: its room and the pavement).
 void CrowdDemoModule::updateLampShadows() {
-    kke::Lighting& lighting = m_app->lighting();
+    khy::Lighting& lighting = m_app->lighting();
     for (int slot : m_shadowSlots) lighting.lights[static_cast<size_t>(slot)].enabled = false;
     m_shadowSlots.clear();
     if (lighting.manyLights.size() < m_lampFirst + m_lamps.size()) return;
@@ -439,7 +439,7 @@ void CrowdDemoModule::updateLampShadows() {
     if ((m_lampShadows <= 0 && m_shopShadows <= 0) || !lighting.shadowsEnabled) return;
     const glm::vec3 eye = m_shotEyeSet ? m_shotEye : m_app->camera().position;
     constexpr float kNear = 45.0f, kShopNear = 25.0f;
-    constexpr size_t kMax = kke::ShadowMap::kMaxPointShadows;
+    constexpr size_t kMax = khy::ShadowMap::kMaxPointShadows;
     // Keep the `want` nearest of a kind, sorted (an insertion into a list of four).
     struct Nearest {
         std::array<std::pair<float, size_t>, kMax> best{};
@@ -480,13 +480,13 @@ void CrowdDemoModule::updateLampShadows() {
         const bool takeStreet = b >= shops.found || (a < street.found && street.best[a].first <= shops.best[b].first);
         pick[picked++] = takeStreet ? street.best[a++].second : shops.best[b++].second;
     }
-    int slot = kke::Lighting::kMaxLights - 1; // from the top down: scripts take the free ones from 2 up
+    int slot = khy::Lighting::kMaxLights - 1; // from the top down: scripts take the free ones from 2 up
     for (size_t k = 0; k < picked; ++k) {
         while (slot >= 2 && lighting.lights[static_cast<size_t>(slot)].enabled) --slot;
         if (slot < 2) break;
         const size_t i = pick[k];
-        kke::Light& many = lighting.manyLights[m_lampFirst + i];
-        kke::Light& key = lighting.lights[static_cast<size_t>(slot)];
+        khy::Light& many = lighting.manyLights[m_lampFirst + i];
+        khy::Light& key = lighting.lights[static_cast<size_t>(slot)];
         key = many;
         key.enabled = true;
         key.castsShadows = true;
@@ -500,9 +500,9 @@ void CrowdDemoModule::updateLampShadows() {
     }
 }
 
-} // namespace kke_crowd
+} // namespace khy_crowd
 
-namespace kke_crowd {
+namespace khy_crowd {
 
 // Two furnished shops of different kinds nearest the plaza, open ones first (by night the cafes and
 // corner shops: lit, their staff behind the counter): for each, from the pavement a few metres along,
@@ -563,7 +563,7 @@ void CrowdDemoModule::makeTour() {
         // line to them, reached by the doorways (TownWalk.h): from the front, the clerks could be behind
         // a wall of the shop's floor plan (the cloud still at frame 600 faced a plain wall).
         if (p.post >= 0 && static_cast<size_t>(p.post) < m_layout.spots.size()) {
-            const kke::CrowdSpot& post = m_layout.spots[static_cast<size_t>(p.post)];
+            const khy::CrowdSpot& post = m_layout.spots[static_cast<size_t>(p.post)];
             const glm::vec2 at(post.pos.x, post.pos.z);
             const WalkPlan walls = walkPlan(m_layout.kit, r.storey, at, 14.0f);
             bool placed = false;
@@ -578,7 +578,7 @@ void CrowdDemoModule::makeTour() {
                     inside = glm::vec3(c.x, r.mid.y + kEye, c.y);
                     placed = true;
                 }
-            kke::log::get(name())->info("shop tour: place {} unit {} storey {}: before the counter {} (post yaw {:.0f}, {} walls)", i, r.unit, r.storey,
+            khy::log::get(name())->info("shop tour: place {} unit {} storey {}: before the counter {} (post yaw {:.0f}, {} walls)", i, r.unit, r.storey,
                                         placed ? "across from the clerks" : "from the front (no clear spot)", glm::degrees(post.yaw), walls.walls.size());
             // From just inside the door to there, by the doorways.
             const glm::vec3 in = threshold - out * 0.6f;
@@ -601,7 +601,7 @@ void CrowdDemoModule::makeTour() {
     }
 }
 
-bool CrowdDemoModule::tourCamera(kke::Camera& camera) {
+bool CrowdDemoModule::tourCamera(khy::Camera& camera) {
     // The clock moved on and one of the shops closed (or the town's life came up after the tour was
     // made): pick again, once a half hour at most.
     if (m_lifeOn && m_life.places().size() >= m_layout.places.size() && static_cast<int>(clockHour() * 2.0f) != m_tourStamp) {
@@ -629,4 +629,4 @@ bool CrowdDemoModule::tourCamera(kke::Camera& camera) {
     return true;
 }
 
-} // namespace kke_crowd
+} // namespace khy_crowd

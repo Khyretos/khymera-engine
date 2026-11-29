@@ -18,7 +18,7 @@
 
 #include "Bean.h"
 
-#include "kke/net/Protocol.h"
+#include "khy/net/Protocol.h"
 
 #include <glm/glm.hpp>
 
@@ -50,8 +50,8 @@ struct Pose {
     BeanLook look;
     float score = 0.0f;        // the minigame's (taps, seconds held)
 };
-kke::net::NetPlayerState toState(const Pose& p);
-Pose fromState(const kke::net::NetPlayerState& s);
+khy::net::NetPlayerState toState(const Pose& p);
+Pose fromState(const khy::net::NetPlayerState& s);
 
 struct Seat {
     uint8_t player = 0;        // network player id
@@ -121,7 +121,7 @@ std::optional<Ballot> decodeBallot(const std::vector<uint8_t>& bytes);
 //   - one clock: slewClock() pulls this machine's play clock to the host's (the host's pose says what its clock read when it was
 //     sent, + the delay = its clock now);
 //   - the bean drawn where it is now, not 0.1 s ago: extrapolated() adds its velocity (which, standing on a platform, is the platform's).
-constexpr float kPoseDelay = 0.1f; // kke::net::NetSessionConfig::interpolationDelay, which main.cpp leaves at the default
+constexpr float kPoseDelay = 0.1f; // khy::net::NetSessionConfig::interpolationDelay, which main.cpp leaves at the default
 float slewClock(float clock, float target, float dt);
 glm::vec3 extrapolated(const glm::vec3& feet, const glm::vec3& velocity, bool grounded);
 

@@ -1,8 +1,8 @@
-// kke_demo's weather and ground mist (Kees, 2026-11-12: "a demo with a
+// khy_demo's weather and ground mist (Kees, 2026-11-12: "a demo with a
 // character walking around in the mist, maybe together with the weather
 // demo"). The pause menu's Weather row picks the sky over the whole
 // world: the day it starts with, cloud, rain, a storm, fog, or Mist: low
-// mist lying on the land (kke::GroundMist, docs/RENDERING_PRINCIPLES.md
+// mist lying on the land (khy::GroundMist, docs/RENDERING_PRINCIPLES.md
 // "Ground mist") that opens round you as you walk, curls behind you and
 // closes again. The "Mist amount" row under it says how much.
 //
@@ -24,21 +24,21 @@
 // the way demos/crowd_demo does it.
 
 #include "ShowcaseModule.h"
-#include "kke/Steps.h"
-#include "kke/Parse.h"
+#include "khy/Steps.h"
+#include "khy/Parse.h"
 
-#include "kke/Application.h"
-#include "kke/GroundMist.h"
-#include "kke/Log.h"
-#include "kke/Printf.h"
-#include "kke/ScriptVM.h"
-#include "kke/ScriptWeather.h"
-#include "kke/Sky.h"
-#include "kke/Weather.h"
-#include "kke/modules/GameShellModule.h"
-#include "kke/modules/RigidBodyModule.h"
-#if KKE_ENABLE_LUA
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/GroundMist.h"
+#include "khy/Log.h"
+#include "khy/Printf.h"
+#include "khy/ScriptVM.h"
+#include "khy/ScriptWeather.h"
+#include "khy/Sky.h"
+#include "khy/Weather.h"
+#include "khy/modules/GameShellModule.h"
+#include "khy/modules/RigidBodyModule.h"
+#if KHY_ENABLE_LUA
+#include "khy/modules/ScriptModule.h"
 #endif
 
 #include <glm/gtc/constants.hpp>
@@ -50,7 +50,7 @@
 #include <cstdlib>
 #include <string>
 
-namespace kke_showcase {
+namespace khy_showcase {
 
 using namespace layout;
 
@@ -80,9 +80,9 @@ constexpr int kMist = 6;
 // through. Mist reacts (0..2) scales the wakes, gusts and swirls; Mist wind (0..2) how much of the
 // weather's wind it drifts with; Mist density (0..2) how hard it is to see through, on top of the
 // amount; Mist heaviness (0..2) how heavy it moves (0 = the quick, liquid round 2 of task 96b).
-kke::GroundMistSettings ShowcaseModule::mistSettings(float amount, float react, float wind, float density, float heaviness) {
+khy::GroundMistSettings ShowcaseModule::mistSettings(float amount, float react, float wind, float density, float heaviness) {
     const float a = std::clamp(amount, 0.0f, 1.0f);
-    kke::GroundMistSettings s;
+    khy::GroundMistSettings s;
     // At 0.75, where the row starts, these are the cookbook recipe's numbers (mist.lua).
     s.coverage = 0.3f + 0.6f * a;
     s.thickness = 0.8f + 0.8f * a;
@@ -99,24 +99,24 @@ kke::GroundMistSettings ShowcaseModule::mistSettings(float amount, float react, 
 }
 
 void ShowcaseModule::mistGust(const glm::vec3& origin, const glm::vec3& direction, float strength, float radius, float spread) {
-    if (kke::GroundMist* mist = m_mistOn ? m_app->groundMist() : nullptr) mist->gust(origin, direction, strength, radius, spread);
+    if (khy::GroundMist* mist = m_mistOn ? m_app->groundMist() : nullptr) mist->gust(origin, direction, strength, radius, spread);
 }
 
 void ShowcaseModule::initWeather() {
-    // KKE_DEMO_WEATHER=<clear|partly_cloudy|overcast|rain|storm|fog|mist>, KKE_DEMO_MIST_AMOUNT=<0..1>,
-    // KKE_DEMO_MIST=1: the mist walk (screenshots, videos, checks).
-    if (const char* v = std::getenv("KKE_DEMO_WEATHER"); v && *v) {
+    // KHY_DEMO_WEATHER=<clear|partly_cloudy|overcast|rain|storm|fog|mist>, KHY_DEMO_MIST_AMOUNT=<0..1>,
+    // KHY_DEMO_MIST=1: the mist walk (screenshots, videos, checks).
+    if (const char* v = std::getenv("KHY_DEMO_WEATHER"); v && *v) {
         const std::string want = v;
         if (want == "mist") m_weatherChoice = kMist;
         else
             for (size_t i = 1; i < kWeathers.size(); ++i)
                 if (static_cast<int>(i) != kMist && want == kWeathers[i].weather) m_weatherChoice = static_cast<int>(i);
     }
-    if (const char* v = std::getenv("KKE_DEMO_MIST_AMOUNT"); v && *v) m_mistAmount = std::clamp(static_cast<float>(kke::toDouble(v)), 0.0f, 1.0f);
-    // KKE_DEMO_MIST_DENSITY=<0..2>, KKE_DEMO_MIST_HEAVINESS=<0..2> (0 = the 96b mist, for before/after videos).
-    if (const char* v = std::getenv("KKE_DEMO_MIST_DENSITY"); v && *v) m_mistDensity = std::clamp(static_cast<float>(kke::toDouble(v)), 0.0f, 2.0f);
-    if (const char* v = std::getenv("KKE_DEMO_MIST_HEAVINESS"); v && *v) m_mistHeavy = std::clamp(static_cast<float>(kke::toDouble(v)), 0.0f, 2.0f);
-    if (const char* v = std::getenv("KKE_DEMO_MIST"); v && *v && *v != '0') {
+    if (const char* v = std::getenv("KHY_DEMO_MIST_AMOUNT"); v && *v) m_mistAmount = std::clamp(static_cast<float>(khy::toDouble(v)), 0.0f, 1.0f);
+    // KHY_DEMO_MIST_DENSITY=<0..2>, KHY_DEMO_MIST_HEAVINESS=<0..2> (0 = the 96b mist, for before/after videos).
+    if (const char* v = std::getenv("KHY_DEMO_MIST_DENSITY"); v && *v) m_mistDensity = std::clamp(static_cast<float>(khy::toDouble(v)), 0.0f, 2.0f);
+    if (const char* v = std::getenv("KHY_DEMO_MIST_HEAVINESS"); v && *v) m_mistHeavy = std::clamp(static_cast<float>(khy::toDouble(v)), 0.0f, 2.0f);
+    if (const char* v = std::getenv("KHY_DEMO_MIST"); v && *v && *v != '0') {
         m_demoMist = 0.0f;
         m_weatherChoice = kMist;
     }
@@ -142,8 +142,8 @@ void ShowcaseModule::buildWeatherRows() {
 }
 
 bool ShowcaseModule::buttonInReach() const {
-#if KKE_ENABLE_LUA
-    const auto* scripts = m_app->getModule<kke::ScriptModule>();
+#if KHY_ENABLE_LUA
+    const auto* scripts = m_app->getModule<khy::ScriptModule>();
     return scripts && scripts->buttonInReach() != 0;
 #else
     return false;
@@ -152,26 +152,26 @@ bool ShowcaseModule::buttonInReach() const {
 
 // The chosen weather, once the scripts' weather is there to carry it (ScriptModule comes after this one).
 void ShowcaseModule::applyWeather() {
-#if KKE_ENABLE_LUA
-    auto* scripts = m_app->getModule<kke::ScriptModule>();
+#if KHY_ENABLE_LUA
+    auto* scripts = m_app->getModule<khy::ScriptModule>();
     if (!scripts || !scripts->hasVm()) return;
     if (!m_luaPlayer) {
         // player.position() / facing() / teleport(pos) for the demo's scripts and the cookbook's
         // recipes (docs/cookbook/recipes/mist.lua pushes the mist where the player is).
         m_luaPlayer = true;
-        kke::ScriptVM& vm = scripts->vm();
+        khy::ScriptVM& vm = scripts->vm();
         // Buttons in the world (button.*) are in reach of the character's feet.
         scripts->setPlayerFeet([this] { return m_rigid->world().characterPosition(m_player); });
         vm.registerFunction("player", "position", [this](lua_State* L) {
-            kke::ScriptVM::pushVec3(L, m_rigid->world().characterPosition(m_player));
+            khy::ScriptVM::pushVec3(L, m_rigid->world().characterPosition(m_player));
             return 1;
         });
         vm.registerFunction("player", "facing", [this](lua_State* L) {
-            kke::ScriptVM::pushVec3(L, m_loco->facing());
+            khy::ScriptVM::pushVec3(L, m_loco->facing());
             return 1;
         });
         vm.registerFunction("player", "teleport", [this](lua_State* L) {
-            m_loco->teleport(kke::ScriptVM::toVec3(L, 1, m_spawn));
+            m_loco->teleport(khy::ScriptVM::toVec3(L, 1, m_spawn));
             m_ik.reset(); // as travelTo does: nothing held from where it stood
             return 0;
         });
@@ -180,8 +180,8 @@ void ShowcaseModule::applyWeather() {
     m_weatherPending = false;
     const int pick = std::clamp(m_weatherChoice, 0, static_cast<int>(kWeathers.size()) - 1);
     const WeatherChoice& choice = kWeathers[static_cast<size_t>(pick)];
-    kke::ScriptWeather& sw = scripts->weather();
-    kke::Lighting& lighting = m_app->lighting();
+    khy::ScriptWeather& sw = scripts->weather();
+    khy::Lighting& lighting = m_app->lighting();
     const bool newWeather = pick != m_weatherApplied; // else only the Mist amount moved
     m_weatherApplied = pick;
     if (newWeather) m_app->setMood(choice.mood);
@@ -190,16 +190,16 @@ void ShowcaseModule::applyWeather() {
     } else if (*choice.weather) {
         // The moods bring a photo sky with its clouds painted in; the engine's clouds and weather
         // draw over its own sky only. It takes the photo's colours.
-        kke::Sky& sky = lighting.sky;
-        if (sky.kind == kke::Sky::Kind::Image) {
+        khy::Sky& sky = lighting.sky;
+        if (sky.kind == khy::Sky::Kind::Image) {
             std::string error;
-            if (const auto photo = kke::SkyImage::cached(sky.image, &error)) {
-                const kke::SkyImage::Analysis& a = photo->analysis();
+            if (const auto photo = khy::SkyImage::cached(sky.image, &error)) {
+                const khy::SkyImage::Analysis& a = photo->analysis();
                 sky.zenith = a.zenith * sky.intensity;
                 sky.horizon = a.horizon * sky.intensity;
                 sky.ground = a.ground * sky.intensity;
             }
-            sky.kind = kke::Sky::Kind::Gradient;
+            sky.kind = khy::Sky::Kind::Gradient;
         }
         lighting.life.cloudVolume = 1.0f; // 3D clouds; the player's Settings > SKY turns them down
         if (sw.wantsCloudVolume) sw.wantsCloudVolume();
@@ -216,29 +216,29 @@ void ShowcaseModule::applyWeather() {
     }
     // The mist itself.
     if (pick == kMist && m_mistAmount > 0.0f) {
-        kke::GroundMistSettings settings = mistSettings(m_mistAmount, m_mistReact, m_mistWind, m_mistDensity, m_mistHeavy);
+        khy::GroundMistSettings settings = mistSettings(m_mistAmount, m_mistReact, m_mistWind, m_mistDensity, m_mistHeavy);
         settings.drawSteps = static_cast<int>(std::lround(m_mistSteps));
-        kke::GroundMist& mist = m_app->enableGroundMist(settings);
+        khy::GroundMist& mist = m_app->enableGroundMist(settings);
         if (!m_mistOn) mist.setGround([this](float x, float z) { return groundHeight(x, z); });
         m_mistOn = true;
     } else if (m_mistOn) {
         m_app->disableGroundMist();
         m_mistOn = false;
     }
-    kke::log::get(name())->info("weather: {}{}", choice.label, m_mistOn ? kke::formatf(", mist amount %.2f", static_cast<double>(m_mistAmount)) : std::string());
+    khy::log::get(name())->info("weather: {}{}", choice.label, m_mistOn ? khy::formatf(", mist amount %.2f", static_cast<double>(m_mistAmount)) : std::string());
 #endif
 }
 
 // Everything that moves pushes the mist this frame.
 void ShowcaseModule::updateMist(float dt) {
     applyWeather();
-    kke::GroundMist* mist = m_mistOn ? m_app->groundMist() : nullptr;
+    khy::GroundMist* mist = m_mistOn ? m_app->groundMist() : nullptr;
     if (!mist) return;
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     const glm::vec3 me = w.characterPosition(m_player);
     // The mood's height fog is measured from a fixed height; the world's ground is not flat, so it
     // follows the ground where the player is (slowly: no jump at a teleport's far end is seen through fog).
-    kke::Fog& fog = m_app->lighting().fog;
+    khy::Fog& fog = m_app->lighting().fog;
     fog.height += (groundHeight(me.x, me.z) - fog.height) * std::min(1.0f, dt * 0.5f);
     const float reach = mist->settings().extent * 0.5f;
     auto near = [&](const glm::vec3& p) { return std::abs(p.x - me.x) < reach && std::abs(p.z - me.z) < reach; };
@@ -262,8 +262,8 @@ void ShowcaseModule::updateMist(float dt) {
         avatar.mistLast = avatar.at;
     }
     // Things: only while they move (a crate at rest lets the mist lie round it).
-    auto thing = [&](kke::RigidWorld::BodyId body, float radius) {
-        if (body == kke::RigidWorld::kNoBody) return;
+    auto thing = [&](khy::RigidWorld::BodyId body, float radius) {
+        if (body == khy::RigidWorld::kNoBody) return;
         const glm::vec3 v = w.velocity(body);
         if (glm::dot(v, v) < 0.09f) return;
         const glm::vec3 p = w.position(body);
@@ -275,8 +275,8 @@ void ShowcaseModule::updateMist(float dt) {
     thing(m_held.body, 0.3f);
     for (const Car& car : m_cars) {
         // A car: a push at each axle.
-        const kke::RigidWorld::BodyId body = w.vehicleBody(car.id);
-        if (body == kke::RigidWorld::kNoBody) continue;
+        const khy::RigidWorld::BodyId body = w.vehicleBody(car.id);
+        if (body == khy::RigidWorld::kNoBody) continue;
         const glm::vec3 v = w.velocity(body);
         const glm::mat4 t = w.transform(body);
         const glm::vec3 at(t[3]), forward(t[2]);
@@ -288,7 +288,7 @@ void ShowcaseModule::updateMist(float dt) {
         // A tree coming down: its trunk sweeps through the mist from the foot outwards.
         if (t.state != TreeState::Falling || !near(t.base)) continue;
         const float c = std::cos(t.fall), s = std::sin(t.fall);
-        for (const float along : kke::stepsBelow<float>(1.5f, t.height, 1.5f)) {
+        for (const float along : khy::stepsBelow<float>(1.5f, t.height, 1.5f)) {
             const glm::vec3 p = t.base + glm::vec3(0.0f, c * along, 0.0f) + t.fallDir * (s * along);
             const glm::vec3 v = (t.fallDir * c - glm::vec3(0.0f, s, 0.0f)) * (t.fallSpeed * along);
             mist->push(p, 0.6f + 0.1f * along, v);
@@ -296,7 +296,7 @@ void ShowcaseModule::updateMist(float dt) {
     }
 }
 
-// KKE_DEMO_MIST=1: the mist walk for a video (40 s), in the nature park's meadow, in four shots that
+// KHY_DEMO_MIST=1: the mist walk for a video (40 s), in the nature park's meadow, in four shots that
 // each show one way the mist reacts, then a tree felled into it:
 //    1  0-7 s    the axe from the chopping block, then wind alone: standing still, the camera low,
 //                a steady breeze rolls the mist past
@@ -309,10 +309,10 @@ void ShowcaseModule::updateMistDemo(float dt, bool& chop) {
     m_demoMist += dt;
     const float t = m_demoMist;
     auto at = [&](float mark) { return t >= mark && t - dt < mark; };
-    kke::RigidWorld& w = m_rigid->world();
-    auto log = kke::log::get(name());
+    khy::RigidWorld& w = m_rigid->world();
+    auto log = khy::log::get(name());
     const glm::vec3 me = w.characterPosition(m_player);
-    kke::GroundMist* mist = m_mistOn ? m_app->groundMist() : nullptr;
+    khy::GroundMist* mist = m_mistOn ? m_app->groundMist() : nullptr;
     const float moved = mist ? mist->disturbance() : 0.0f;
     auto face = [&](const glm::vec3& dir, float camYaw) {
         m_loco->setFacing(dir);
@@ -337,8 +337,8 @@ void ShowcaseModule::updateMistDemo(float dt, bool& chop) {
         const glm::vec3 park = kZones[5].centre;
         glm::vec2 open(park.x, park.z);
         float best = -1.0f;
-        for (const float dz : kke::steps<float>(-70.0f, 70.0f, 5.0f))
-            for (const float dx : kke::steps<float>(-70.0f, 70.0f, 5.0f)) {
+        for (const float dz : khy::steps<float>(-70.0f, 70.0f, 5.0f))
+            for (const float dx : khy::steps<float>(-70.0f, 70.0f, 5.0f)) {
                 const glm::vec2 p(park.x + dx, park.z + dz);
                 float nearest = 1e9f;
                 for (const Tree& tr : m_trees) nearest = std::min(nearest, glm::length(glm::vec2(tr.base.x, tr.base.z) - p));
@@ -493,9 +493,9 @@ void ShowcaseModule::updateMistDemo(float dt, bool& chop) {
             std::string failed;
             if (m_demoMistWind < 3.0f) failed += " the wind did not carry it;";
             if (m_demoMistRun < m_demoMistWalk * 1.5f || m_demoMistRun < 50.0f) failed += " the run left no more wake than the walk;";
-            if (m_demoMistSwingsMoved < 3) failed += kke::formatf(" only %d of 3 swings moved it;", m_demoMistSwingsMoved);
+            if (m_demoMistSwingsMoved < 3) failed += khy::formatf(" only %d of 3 swings moved it;", m_demoMistSwingsMoved);
             if (m_demoMistSamples == 0 || m_demoMistParted * 10 < m_demoMistSamples * 7)
-                failed += kke::formatf(" it parted round the walker in only %d of %d checks;", m_demoMistParted, m_demoMistSamples);
+                failed += khy::formatf(" it parted round the walker in only %d of %d checks;", m_demoMistParted, m_demoMistSamples);
             if (failed.empty())
                 log->info("mist demo: done. Wind {:.1f} m, walk {:.0f} vs run {:.0f}, {} of 3 swings threw it, parted in {} of {} checks, {} tree(s) felled",
                           m_demoMistWind, m_demoMistWalk, m_demoMistRun, m_demoMistSwingsMoved, m_demoMistParted, m_demoMistSamples, m_felled);
@@ -506,4 +506,4 @@ void ShowcaseModule::updateMistDemo(float dt, bool& chop) {
     }
 }
 
-} // namespace kke_showcase
+} // namespace khy_showcase

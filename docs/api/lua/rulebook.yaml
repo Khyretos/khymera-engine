@@ -2,7 +2,7 @@ table: rulebook
 module: ScriptGen
 tip: Rule books for generated places - a start, an end, a traced way, staged keys, bombs with a fallback.
 doc: |
-  Rule books (kke/RuleBook.h, docs/RULE_BOOKS.md, task 195): a generated dungeon or building is only
+  Rule books (khy/RuleBook.h, docs/RULE_BOOKS.md, task 195): a generated dungeon or building is only
   good when it can be finished. Give a map of glyph rows ('#' rock, anything else open) with a start
   and a finish: rulebook.plan adds staged keys with a locked door at each narrow place on the way, a
   cracked wall a bomb opens with its fallback (a bomb flower, spare bombs or a crawl hole), and
@@ -17,7 +17,7 @@ page: docs/RULE_BOOKS.md
 functions:
 - name: books
   tip: Every rule book, with its title, tip and the rules it checks.
-  doc: The engine's own are static, zelda, diggable and none (kke/RuleBook.h addBook adds more from C++).
+  doc: The engine's own are static, zelda, diggable and none (khy/RuleBook.h addBook adds more from C++).
   params: []
   returns: [{name: books, type: table, doc: "{{name, title, tip, rules = {\"start-and-end\", \"end-reachable\", ...}}, ...}"}]
   example: |

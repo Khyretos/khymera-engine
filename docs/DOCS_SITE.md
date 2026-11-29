@@ -5,7 +5,7 @@ Python script (no pip install, no internet). The same book is in three places:
 
 | Where | Made by | Opens with |
 |---|---|---|
-| `runtime/manual/` in every build and play folder | the CMake target `kke_manual` (`tools/docs_site/offline_manual.py`) | **Help > Manual** (Shift+F1) in the editor, or `runtime/manual/index.html` in any browser |
+| `runtime/manual/` in every build and play folder | the CMake target `khy_manual` (`tools/docs_site/offline_manual.py`) | **Help > Manual** (Shift+F1) in the editor, or `runtime/manual/index.html` in any browser |
 | <https://khyretos.github.io/kk-engine/> and engine.kreative-kompas.com/docs/ | `.forgejo/workflows/docs.yml` (GitHub Pages, via the `gh-pages` branch and Forgejo's push mirror) and `docs/website/Dockerfile` | a browser |
 | `showcase/manual/`, with every video, picture and paper | `tools/docs_site/manual_page.py` | `showcase/manual.html` |
 
@@ -84,8 +84,8 @@ after the page's first paragraph.
 ## Made by the generator
 
 - **Lua API:** `reference/lua-api.html` and one page per table (`reference/lua/<table>.html`) from
-  `engine/api/kke_lua_api.json`, with the recipes that use each function (`kke_examples.json`); events and types pages.
-- **C++ reference:** one page per header under `engine/include/kke/` (`reference/cpp/`), from `manual.py`'s header index.
+  `engine/api/khy_lua_api.json`, with the recipes that use each function (`khy_examples.json`); events and types pages.
+- **C++ reference:** one page per header under `engine/include/khy/` (`reference/cpp/`), from `manual.py`'s header index.
 - **Function index:** every Lua and documented C++ function on one page.
 - **Demo pages:** each demo's and game's own `README.md`; links out of `docs/` point to the file on GitHub.
 - **Search:** `search.js` (address, title, headings and words of every page). The side bar's box, `search.html` and

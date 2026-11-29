@@ -99,7 +99,7 @@ orb and turns its head to look at you.
 
 ![The standing mannequin reaching for the orb, one foot on a step](media/mannequin.jpg)
 
-Poses are per-bone translation, rotation and scale (`kke::Pose`), in each
+Poses are per-bone translation, rotation and scale (`khy::Pose`), in each
 bone's parent's space. The order every frame is: the `Animator` plays and
 blends clips into a pose, the procedural steps change that pose, and
 `poseToLocals` hands it to the renderer.
@@ -141,7 +141,7 @@ every skeleton points its bones differently:
 
 ### 1. Feet on the ground
 
-`kke::FootPlacer` casts a ray down from each foot, lowers the pelvis if
+`khy::FootPlacer` casts a ray down from each foot, lowers the pelvis if
 one foot must go lower than the capsule's floor, bends the legs with
 two-bone IK so each foot lands on what's under it, and tilts it to match
 a slope. It works in the model's own space, so the ray's results are
@@ -155,9 +155,9 @@ turned into it:
 
 The Lua recipe above is plain two-bone IK. A person's arm needs more than
 that, or the elbow bends backwards and the shoulder looks dislocated:
-`kke::solveHumanArm` places the elbow where it hangs naturally, keeps the
+`khy::solveHumanArm` places the elbow where it hangs naturally, keeps the
 shoulder, elbow and wrist to a person's ranges, lifts the collarbone when
-the hand goes overhead, and with a `kke::BodyShape` keeps the arm out of
+the hand goes overhead, and with a `khy::BodyShape` keeps the arm out of
 the body:
 
 ```cpp title="games/cookbook/animation/Mannequin.cpp"
@@ -166,7 +166,7 @@ the body:
 
 `goal.weight` blends: 0 leaves the animated pose, 1 is the full solve.
 Fading it in and out over a few frames is what makes a hand reach for a
-ledge and let go without popping. `kke::CharacterIk` does that fading for
+ledge and let go without popping. `khy::CharacterIk` does that fading for
 you, for both hands and feet (the showcase uses it for vaulting, climbing
 and hanging).
 
@@ -204,12 +204,12 @@ way each frame" it behaves the same at any frame rate.
 
 ## More in the engine
 
-- **Jiggle physics** (hair, tails, soft parts): `kke::JiggleRig`, a Verlet
+- **Jiggle physics** (hair, tails, soft parts): `khy::JiggleRig`, a Verlet
   chain on top of the pose. [Jiggle physics](../JIGGLE.md).
 - **Ragdolls**: [Ragdolls](../RAGDOLLS.md), from limp to getting back up.
 - **Retargeting** one skeleton's clips onto another (the mannequin's clips
-  on a Synty character): `kke::matchBones` and `retargetAnimations` in
-  `kke/AnimRig.h`.
+  on a Synty character): `khy::matchBones` and `retargetAnimations` in
+  `khy/AnimRig.h`.
 - **Locomotion**: [Movement](../MOVEMENT.md), how the character decides
   what to do, and which animation goes with it.
 

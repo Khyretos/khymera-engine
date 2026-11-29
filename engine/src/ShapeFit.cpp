@@ -1,7 +1,7 @@
-// Credit: see kke/ShapeFit.h.
-#include "kke/ShapeFit.h"
+// Credit: see khy/ShapeFit.h.
+#include "khy/ShapeFit.h"
 
-#include "kke/ModelAsset.h"
+#include "khy/ModelAsset.h"
 
 #include <glm/gtc/constants.hpp>
 
@@ -12,7 +12,7 @@
 #include <numeric>
 #include <queue>
 
-namespace kke::shapefit {
+namespace khy::shapefit {
 
 float Frustum::sdf(const glm::vec3& p) const {
     if (!planes.empty()) { // a hull part: how far past its furthest face (exact inside a face's reach, close enough off a corner)
@@ -584,7 +584,7 @@ std::vector<std::vector<glm::vec3>> outline(const Frustum& part, int rings) {
     return out;
 }
 
-Result fitModel(const kke::ModelData& model, const Options& options) {
+Result fitModel(const khy::ModelData& model, const Options& options) {
     std::vector<glm::vec3> pos;
     std::vector<uint32_t> idx;
     for (const ModelMesh& mesh : model.meshes) {
@@ -642,4 +642,4 @@ float volume(const Frustum& part) {
     return float(in) * cell * cell * cell;
 }
 
-} // namespace kke::shapefit
+} // namespace khy::shapefit

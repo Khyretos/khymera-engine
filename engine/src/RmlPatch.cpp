@@ -1,11 +1,11 @@
-#include "kke/RmlPatch.h"
+#include "khy/RmlPatch.h"
 
 #include <algorithm>
 #include <cctype>
 #include <vector>
 #include <utility>
 
-namespace kke::rmlpatch {
+namespace khy::rmlpatch {
 namespace {
 
 bool nameChar(char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '-' || c == '_' || c == ':'; }
@@ -258,4 +258,4 @@ std::string escapeText(const std::string& s) {
     return out;
 }
 
-} // namespace kke::rmlpatch
+} // namespace khy::rmlpatch

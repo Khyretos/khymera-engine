@@ -1,8 +1,8 @@
 #pragma once
-// Credit: see kke/ClusteredLights.h.
+// Credit: see khy/ClusteredLights.h.
 
 #include "Buffer.h"
-#include "kke/ClusteredLights.h"
+#include "khy/ClusteredLights.h"
 #include "VulkanRenderer.h"
 
 #include <glm/glm.hpp>
@@ -11,14 +11,14 @@
 #include <memory>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 class VulkanDevice;
 
-// Many lights (ENG-F08, kke/ClusteredLights.h): the lights past the 16 key
+// Many lights (ENG-F08, khy/ClusteredLights.h): the lights past the 16 key
 // ones go into a storage buffer each frame, and one compute dispatch
 // (engine/shaders/cluster_lights.comp) lists per cell of the view the ones that
-// touch it. The lit shaders read all three buffers (kke::LightingBuffer
+// touch it. The lit shaders read all three buffers (khy::LightingBuffer
 // bindings 9-11). Buffers per frame in flight.
 class ClusterLightPass {
 public:
@@ -65,4 +65,4 @@ private:
     Slot m_slots[Renderer::kMaxFramesInFlight];
 };
 
-} // namespace kke
+} // namespace khy

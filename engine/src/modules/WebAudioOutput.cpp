@@ -15,13 +15,13 @@
 // context is resumed on the first one (miniaudio only listened for clicks
 // and taps: a player on the keyboard never heard anything).
 // clang-format off
-EM_JS(int, kke_web_audio_open, (int sampleRate, uint32_t ring, uint32_t write, uint32_t read, uint32_t underruns, uint32_t frames), {
+EM_JS(int, khy_web_audio_open, (int sampleRate, uint32_t ring, uint32_t write, uint32_t read, uint32_t underruns, uint32_t frames), {
     const Ctx = globalThis.AudioContext || globalThis.webkitAudioContext;
     if (!Ctx || !globalThis.AudioWorkletNode) return 0;
     let ctx;
     try { ctx = new Ctx({ sampleRate: sampleRate, latencyHint: 'interactive' }); }
     catch (e) { ctx = new Ctx({ latencyHint: 'interactive' }); }
-    const code = `class KkeOut extends AudioWorkletProcessor {
+    const code = `class KhyOut extends AudioWorkletProcessor {
       constructor(o) {
         super();
         const p = o.processorOptions;
@@ -42,12 +42,12 @@ EM_JS(int, kke_web_audio_open, (int sampleRate, uint32_t ring, uint32_t write, u
         return true;
       }
     }
-    registerProcessor('kke-out', KkeOut);`;
+    registerProcessor('khy-out', KhyOut);`;
     const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
     const state = { ctx: ctx, node: null, ring: ring, frames: frames, write: write, read: read, underruns: underruns };
-    Module.kkeAudio = state;
+    Module.khyAudio = state;
     ctx.audioWorklet.addModule(url).then(() => {
-        state.node = new AudioWorkletNode(ctx, 'kke-out', {
+        state.node = new AudioWorkletNode(ctx, 'khy-out', {
             numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2],
             processorOptions: { memory: HEAPU8.buffer, ring: ring, write: write, read: read, underruns: underruns, frames: frames }
         });
@@ -62,15 +62,15 @@ EM_JS(int, kke_web_audio_open, (int sampleRate, uint32_t ring, uint32_t write, u
     return 1;
 });
 
-EM_JS(void, kke_web_audio_close, (), {
-    const s = Module.kkeAudio;
+EM_JS(void, khy_web_audio_close, (), {
+    const s = Module.khyAudio;
     if (!s) return;
     try { if (s.node) s.node.disconnect(); s.ctx.close(); } catch (e) {}
-    Module.kkeAudio = null;
+    Module.khyAudio = null;
 });
 // clang-format on
 
-namespace kke {
+namespace khy {
 
 bool WebAudioOutput::start(int sampleRate, Render render, std::string* error) {
     stop();
@@ -79,7 +79,7 @@ bool WebAudioOutput::start(int sampleRate, Render render, std::string* error) {
     m_sampleRate = sampleRate;
     Shared& s = *m_shared;
     auto addr = [](const void* p) { return static_cast<uint32_t>(reinterpret_cast<uintptr_t>(p)); };
-    if (!kke_web_audio_open(sampleRate, addr(s.ring), addr(&s.write), addr(&s.read), addr(&s.underruns), kRingFrames)) {
+    if (!khy_web_audio_open(sampleRate, addr(s.ring), addr(&s.write), addr(&s.read), addr(&s.underruns), kRingFrames)) {
         if (error) *error = "this browser has no AudioWorklet";
         m_shared.reset();
         return false;
@@ -92,7 +92,7 @@ bool WebAudioOutput::start(int sampleRate, Render render, std::string* error) {
 void WebAudioOutput::stop() {
     if (!m_running.exchange(false)) return;
     if (m_thread.joinable()) m_thread.join();
-    kke_web_audio_close();
+    khy_web_audio_close();
     m_shared.reset();
 }
 
@@ -136,6 +136,6 @@ void WebAudioOutput::run() {
     }
 }
 
-} // namespace kke
+} // namespace khy
 
 #endif

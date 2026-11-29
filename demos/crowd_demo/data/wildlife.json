@@ -1,5 +1,5 @@
 {
-  "_doc": "The animals of the crowd demo's edge (docs/WILDLIFE.md). Paths are under assets/unity-store (Kees's Unity Asset Store packs, never in the repo). Each species: its kke::ai species id, how many, in how many groups (herds, packs), where it lives, the model, the clip files (globs, each with its .kke-clips.json), colour variants (textures on the model's UVs), standing height in metres, and per crowd action the clip names tried in order. Edit freely: a species whose files are missing is left out.",
+  "_doc": "The animals of the crowd demo's edge (docs/WILDLIFE.md). Paths are under assets/unity-store (Kees's Unity Asset Store packs, never in the repo). Each species: its khy::ai species id, how many, in how many groups (herds, packs), where it lives, the model, the clip files (globs, each with its .khy-clips.json), colour variants (textures on the model's UVs), standing height in metres, and per crowd action the clip names tried in order. Edit freely: a species whose files are missing is left out.",
   "forest": "Poly Art Animal Forest Set/Assets/Malbers Animations/Animals Packs/01 Forest Pack",
   "polyperfect": "Low Poly Animated Animals/Assets/polyperfect/Low Poly Animated Animals",
   "species": [

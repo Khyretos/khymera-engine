@@ -1,9 +1,9 @@
 #include "SkyRenderer.h"
 
-#include "kke/Application.h"
-#include "kke/EnvMap.h"
-#include "kke/Pipeline.h"
-#include "kke/Texture.h"
+#include "khy/Application.h"
+#include "khy/EnvMap.h"
+#include "khy/Pipeline.h"
+#include "khy/Texture.h"
 
 #include <glm/gtc/packing.hpp>
 
@@ -12,15 +12,15 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace {
 struct SkyPush { glm::mat4 invViewProj; };
 } // namespace
 
 SkyRenderer::SkyRenderer(Application& app) : m_app(app) {
-    // KKE_SKY_UPLOAD_WAIT=1: the clock's reflection maps uploaded the old way, waiting for the GPU (A/B, task 148).
-    if (const char* v = std::getenv("KKE_SKY_UPLOAD_WAIT"); v && std::string(v) == "1") m_asyncUploads = false;
+    // KHY_SKY_UPLOAD_WAIT=1: the clock's reflection maps uploaded the old way, waiting for the GPU (A/B, task 148).
+    if (const char* v = std::getenv("KHY_SKY_UPLOAD_WAIT"); v && std::string(v) == "1") m_asyncUploads = false;
     // Set 1: the sky image (R1i: a bind group the device makes).
     const rhi::BindingLayout binding{ 0, rhi::BindingType::Texture, rhi::kFragment };
     m_layout = app.gpu().createBindGroupLayout({ &binding, 1 });
@@ -128,4 +128,4 @@ void SkyRenderer::draw(rhi::CommandList& list, const glm::mat4& view, const glm:
     list.draw(3, 1, 0, 0);
 }
 
-} // namespace kke
+} // namespace khy

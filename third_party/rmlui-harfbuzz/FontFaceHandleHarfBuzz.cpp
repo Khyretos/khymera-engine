@@ -1,5 +1,5 @@
 #include "FontFaceHandleHarfBuzz.h"
-#include "KkeFreeTypeBridge.h"
+#include "KhyFreeTypeBridge.h"
 #include "FontFaceLayer.h"
 #include "FontProvider.h"
 #include "FreeTypeInterface.h"
@@ -16,19 +16,19 @@ static bool IsControlCharacter(Character c)
 	return (char32_t)c < U' ' || ((char32_t)c >= U'\x7F' && (char32_t)c <= U'\x9F');
 }
 
-// KKE: a string in parts that each have one script (Latin, Devanagari, Thai, Han, ...), so each part is
+// KHY: a string in parts that each have one script (Latin, Devanagari, Thai, Han, ...), so each part is
 // shaped with its own script's rules: "Level 3: नमस्ते" is Latin and then Devanagari, where the sample shaped
 // the whole string with the script of its first letter. Spaces, digits and punctuation (Common) and marks
 // (Inherited) join the run around them. Byte offsets into the string.
-struct KkeScriptRun {
+struct KhyScriptRun {
 	int start;
 	int length;
 	hb_script_t script;
 };
 
-static Rml::Vector<KkeScriptRun> KkeScriptRuns(StringView string)
+static Rml::Vector<KhyScriptRun> KhyScriptRuns(StringView string)
 {
-	Rml::Vector<KkeScriptRun> runs;
+	Rml::Vector<KhyScriptRun> runs;
 	hb_unicode_funcs_t* unicode = hb_unicode_funcs_get_default();
 	const char* begin = string.begin();
 	hb_script_t current = HB_SCRIPT_COMMON;
@@ -45,14 +45,14 @@ static Rml::Vector<KkeScriptRun> KkeScriptRuns(StringView string)
 				current = script; // what came before (spaces, digits) belongs to the first real script
 			else if (script != current)
 			{
-				runs.push_back(KkeScriptRun{run_start, at - run_start, current});
+				runs.push_back(KhyScriptRun{run_start, at - run_start, current});
 				run_start = at;
 				current = script;
 			}
 		}
 		p += bytes;
 	}
-	runs.push_back(KkeScriptRun{run_start, int(string.size()) - run_start, current});
+	runs.push_back(KhyScriptRun{run_start, int(string.size()) - run_start, current});
 	return runs;
 }
 
@@ -150,7 +150,7 @@ int FontFaceHandleHarfBuzz::GetStringWidth(StringView string, const TextShapingC
 	Vector<hb_feature_t> shaping_features = GetTextShapingFeatures(text_shaping_context, metrics.size);
 	const hb_feature_t* shaping_features_pointer = !shaping_features.empty() ? shaping_features.data() : nullptr;
 
-	for (const KkeScriptRun& run : KkeScriptRuns(string))
+	for (const KhyScriptRun& run : KhyScriptRuns(string))
 	{
 	hb_buffer_clear_contents(shaping_buffer);
 	ConfigureTextShapingBuffer(shaping_buffer, string, text_shaping_context, registered_languages, nullptr, run.script);
@@ -188,7 +188,7 @@ int FontFaceHandleHarfBuzz::GetStringWidth(StringView string, const TextShapingC
 
 				if (cluster_glyphs && !cluster_glyphs->empty())
 				{
-					// KKE: the cluster as the fallback face shaped it: its own advance, once.
+					// KHY: the cluster as the fallback face shaped it: its own advance, once.
 					extra_glyph_index_offset = cluster_codepoint_count - 1;
 					width += cluster_glyphs->front().cluster_advance + (int)text_shaping_context.letter_spacing;
 					g += extra_glyph_index_offset;
@@ -364,7 +364,7 @@ int FontFaceHandleHarfBuzz::GenerateString(RenderManager& render_manager, Textur
 		mesh_list[geometry_index].mesh.indices.reserve(string.size() * 6);
 		mesh_list[geometry_index].mesh.vertices.reserve(string.size() * 4);
 
-		for (const KkeScriptRun& run : KkeScriptRuns(string))
+		for (const KhyScriptRun& run : KhyScriptRuns(string))
 		{
 		// Set up and apply text shaping.
 		hb_buffer_clear_contents(shaping_buffer);
@@ -429,7 +429,7 @@ int FontFaceHandleHarfBuzz::GenerateString(RenderManager& render_manager, Textur
 				if (layer == base_layer && glyph_pair.second.bitmap->color_format == ColorFormat::RGBA8)
 					glyph_color = ColourbPremultiplied(layer_colour.alpha, layer_colour.alpha);
 
-				// KKE: HarfBuzz's y offsets point up; the screen's y points down.
+				// KHY: HarfBuzz's y offsets point up; the screen's y points down.
 				Vector2f glyph_offset = {0.0f, 0.0f};
 				if (const FontClusterGlyphData* cluster = glyph_pair.second.cluster)
 					glyph_offset = Vector2f{float(cluster->x), float(-cluster->y)};
@@ -662,7 +662,7 @@ bool FontFaceHandleHarfBuzz::AppendFallbackClusterGlyphs(StringView cluster, con
 				if (!has_supported_glyph && glyph_info[glyph_info_index].codepoint != 0)
 					has_supported_glyph = true;
 			}
-			// KKE: a face that misses part of the stretch would draw boxes for it: try the next one.
+			// KHY: a face that misses part of the stretch would draw boxes for it: try the next one.
 			if (glyph_info[glyph_info_index].codepoint == 0)
 				missing_glyph = true;
 
@@ -689,12 +689,12 @@ bool FontFaceHandleHarfBuzz::AppendFallbackClusterGlyphs(StringView cluster, con
 			}
 		}
 
-		hb_buffer_destroy(shaping_buffer); // KKE: the sample leaked it
+		hb_buffer_destroy(shaping_buffer); // KHY: the sample leaked it
 		return true;
 	}
 
 
-	// KKE: no single face has the whole stretch: remember that (an empty list), so it is not
+	// KHY: no single face has the whole stretch: remember that (an empty list), so it is not
 	// shaped again every frame; its characters then fall back one by one.
 	hb_buffer_destroy(shaping_buffer);
 	fallback_cluster_glyphs.emplace(cluster, Vector<FontClusterGlyphData>());
@@ -803,7 +803,7 @@ void FontFaceHandleHarfBuzz::ConfigureTextShapingBuffer(hb_buffer_t* shaping_buf
 	hb_script_t script = HB_SCRIPT_UNKNOWN;
 	auto registered_language_location = registered_languages.find(text_shaping_context.language);
 	if (script_override != 0 && (hb_script_t)script_override != HB_SCRIPT_COMMON)
-		// KKE: the run's own script (KkeScriptRuns).
+		// KHY: the run's own script (KhyScriptRuns).
 		script = (hb_script_t)script_override;
 	else if (registered_language_location != registered_languages.cend())
 		// Get script from registered language data.
@@ -819,8 +819,8 @@ void FontFaceHandleHarfBuzz::ConfigureTextShapingBuffer(hb_buffer_t* shaping_buf
 		}
 	}
 
-	// KKE: text reaches the font engine in display order, already shaped where the script needs joining
-	// (kke::bidi::display: Arabic presentation forms, right-to-left runs reversed). So a right-to-left
+	// KHY: text reaches the font engine in display order, already shaped where the script needs joining
+	// (khy::bidi::display: Arabic presentation forms, right-to-left runs reversed). So a right-to-left
 	// script is laid out left to right as it stands, with no shaping of its own (it would join and reverse
 	// it a second time), and every other script left to right with its own rules. `dir: rtl` is kept for a
 	// document that wants HarfBuzz to do it all.
@@ -852,7 +852,7 @@ void FontFaceHandleHarfBuzz::ConfigureTextShapingBuffer(hb_buffer_t* shaping_buf
 	hb_buffer_set_flags(shaping_buffer, (hb_buffer_flags_t)buffer_flags);
 }
 
-// KKE: not just one grapheme cluster but the whole stretch of glyphs this face has no glyph
+// KHY: not just one grapheme cluster but the whole stretch of glyphs this face has no glyph
 // for (within one script run), so the fallback face shapes it as one piece: a Devanagari
 // conjunct (क + ् + ष) spans clusters, and shaped cluster by cluster it falls apart.
 // cluster_codepoint_count returns the number of glyphs in the stretch.
@@ -861,7 +861,7 @@ StringView FontFaceHandleHarfBuzz::GetCurrentClusterString(const hb_glyph_info_t
 {
 	const unsigned int first = glyph_info[glyph_index].cluster;
 	// Only scripts the fallback face must shape itself join a stretch. Common characters (emoji,
-	// punctuation, spaces) keep to their own cluster, and so does right-to-left text: kke::bidi has
+	// punctuation, spaces) keep to their own cluster, and so does right-to-left text: khy::bidi has
 	// shaped it already, and shaping it again would make ligatures of letters that are only
 	// neighbours in display order.
 	hb_unicode_funcs_t* unicode = hb_unicode_funcs_get_default();

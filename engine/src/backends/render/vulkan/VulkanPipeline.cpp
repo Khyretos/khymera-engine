@@ -6,7 +6,7 @@
 
 #include <stdexcept>
 
-namespace kke::rhi {
+namespace khy::rhi {
 
 VulkanShaderModule::VulkanShaderModule(VkDevice device, std::span<const uint32_t> spirv) : m_device(device) {
     VkShaderModuleCreateInfo createInfo{};
@@ -27,9 +27,9 @@ std::unique_ptr<ShaderModule> VulkanGpuDevice::createShaderModule(std::span<cons
     return std::make_unique<VulkanShaderModule>(m_device.device(), spirv);
 }
 
-} // namespace kke::rhi
+} // namespace khy::rhi
 
-namespace kke::vk {
+namespace khy::vk {
 
 std::unique_ptr<Pipeline> makePipeline(VulkanDevice& device, VkRenderPass pass, const std::string& vertPath, const std::string& fragPath,
                                        const PipelineConfig& config, std::span<const VkDescriptorSetLayout> sets) {
@@ -52,4 +52,4 @@ void bind(VkCommandBuffer cmd, const Pipeline& pipeline) {
     vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, static_cast<const rhi::VulkanGraphicsPipeline&>(pipeline.gpu()).pipeline());
 }
 
-} // namespace kke::vk
+} // namespace khy::vk

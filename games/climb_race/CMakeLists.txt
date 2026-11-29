@@ -1,7 +1,7 @@
 # Climb Race (games/climb_race/README.md): a generated mountain, climbed hold
-# by hold (kke::ClimbWall, kke::Climber), against a rival.
-kke_add_game(climb_race main.cpp ClimbRaceModule.cpp Body.cpp Hud.cpp Lobby.cpp Net.cpp NetRace.cpp Mountains.cpp Progress.cpp Modes.cpp Ghost.cpp)
-target_link_libraries(climb_race PRIVATE kke_engine)
+# by hold (khy::ClimbWall, khy::Climber), against a rival.
+khy_add_game(climb_race main.cpp ClimbRaceModule.cpp Body.cpp Hud.cpp Lobby.cpp Net.cpp NetRace.cpp Mountains.cpp Progress.cpp Modes.cpp Ghost.cpp)
+target_link_libraries(climb_race PRIVATE khy_engine)
 engine_copy_runtime_file(climb_race ${CMAKE_CURRENT_SOURCE_DIR}/game.json marketplace/climb_race/game.json)
 engine_copy_runtime_file(climb_race ${CMAKE_CURRENT_SOURCE_DIR}/ui/climb_hud.rml ui/climb_hud.rml)
 # The tour's mountains (Mountains.h): one data file each, read at startup.
@@ -20,4 +20,4 @@ foreach(shader cube.vert cube.frag glow.frag shadow.vert shadow.frag model.vert 
     engine_add_shader(climb_race ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
 endforeach()
 # The climbers' bodies and clips (Quaternius' Universal Animation Library,
-# CC0) are found at runtime in assets/animations/ (or KKE_ANIMATIONS_DIR).
+# CC0) are found at runtime in assets/animations/ (or KHY_ANIMATIONS_DIR).

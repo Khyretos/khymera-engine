@@ -1,14 +1,14 @@
-#include "kke/server/ServerScripts.h"
-#include "kke/Concat.h"
-#include "kke/LuaAux.h"
+#include "khy/server/ServerScripts.h"
+#include "khy/Concat.h"
+#include "khy/LuaAux.h"
 
-#include "kke/net/ScriptSpawns.h"
-#include "kke/server/Leaderboard.h"
+#include "khy/net/ScriptSpawns.h"
+#include "khy/server/Leaderboard.h"
 
-#if KKE_ENABLE_JOLT
-#include "kke/RigidWorld.h"
-#include "kke/ScriptBreakables.h"
-#include "kke/ScriptBodySpawn.h"
+#if KHY_ENABLE_JOLT
+#include "khy/RigidWorld.h"
+#include "khy/ScriptBreakables.h"
+#include "khy/ScriptBodySpawn.h"
 #endif
 
 #include <glm/gtc/quaternion.hpp>
@@ -25,7 +25,7 @@
 #include <filesystem>
 #include <system_error>
 
-namespace kke::server {
+namespace khy::server {
 
 namespace {
 
@@ -70,7 +70,7 @@ uint16_t ServerScripts::nextNetId() {
         const uint16_t id = m_nextNet;
         m_nextNet = m_nextNet == 0xFFFF ? 0x8000 : static_cast<uint16_t>(m_nextNet + 1);
         if (std::any_of(m_bodies.begin(), m_bodies.end(), [id](const Body& b) { return b.netId == id; })) continue;
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
         if (m_breakables && m_breakables->idOfNet(id)) continue;
 #endif
         return id;
@@ -142,7 +142,7 @@ void ServerScripts::update(double now, float dt) {
         m_vm->callHook("Init");
         rebuildRestLeft();
     }
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     if (RigidWorld* w = m_services.world) {
         // Always taken, so contacts don't pile up while no script listens.
         const std::vector<RigidWorld::Contact> contacts = w->takeContacts();
@@ -192,7 +192,7 @@ void ServerScripts::update(double now, float dt) {
     m_calls->update(now);
     m_vm->callHook("Think", dt);
     m_tables->update(); // what this tick changed goes out
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     if (RigidWorld* w = m_services.world) {
         std::vector<net::NetBodyState> states;
         for (const Body& b : m_bodies) {
@@ -220,10 +220,10 @@ void ServerScripts::shutdown() {
     m_files.clear();
     m_calls.reset(); // their callbacks live in the vm
     m_tables.reset();
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     m_breakables.reset();
 #endif
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     if (RigidWorld* w = m_services.world)
         for (const auto& [id, body] : m_capsules) w->remove(body);
 #endif
@@ -241,7 +241,7 @@ void ServerScripts::playerLeft(uint8_t id) {
     const std::string name = m_names.count(id) ? m_names[id] : std::string();
     m_names.erase(id);
     m_tables->playerLeft(id);
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     if (auto it = m_capsules.find(id); it != m_capsules.end()) {
         if (m_services.world) m_services.world->remove(it->second);
         m_capsules.erase(it);
@@ -275,7 +275,7 @@ void ServerScripts::netMessage(const net::GameEventMsg& e) {
 }
 
 void ServerScripts::syncCapsules(float dt) {
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     RigidWorld* w = m_services.world;
     if (!w) return;
     const std::vector<net::RemotePlayer> players = m_net.players(m_time);
@@ -324,7 +324,7 @@ bool ServerScripts::runAtomically(const std::function<bool()>& run) {
         for (const auto& f : held) f();
     } else {
         // Its spawns were never announced: they just go.
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
         for (uint32_t id : m_boxesInCall)
             if (m_breakables) {
                 m_breakables->setNetId(id, 0);
@@ -332,7 +332,7 @@ bool ServerScripts::runAtomically(const std::function<bool()>& run) {
             }
 #endif
         for (uint32_t id : m_spawnedInCall) {
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
             if (m_services.world) m_services.world->remove(id);
 #endif
             std::erase_if(m_bodies, [id](const Body& b) { return b.id == id; });
@@ -356,12 +356,12 @@ void ServerScripts::release(const std::string& source) {
     for (const Body& b : m_bodies) {
         if (b.source != source) continue;
         if (b.netId) m_net.despawn(b.netId);
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
         if (m_services.world) m_services.world->remove(b.id);
 #endif
     }
     std::erase_if(m_bodies, [&](const Body& b) { return b.source == source; });
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     for (const Walker& c : m_walkers)
         if (c.source == source && m_services.world) m_services.world->removeCharacter(c.id);
     std::erase_if(m_walkers, [&](const Walker& c) { return c.source == source; });
@@ -427,7 +427,7 @@ std::string ServerScripts::command(const std::string& cmd, const std::string& ar
 
 void ServerScripts::bind() {
     ScriptVM& vm = *m_vm;
-    vm.registerFunction("kke", "log", [this](lua_State* L) {
+    vm.registerFunction("khy", "log", [this](lua_State* L) {
         std::string out;
         for (int i = 1; i <= lua_gettop(L); ++i) {
             if (i > 1) out += ' ';
@@ -439,8 +439,8 @@ void ServerScripts::bind() {
         if (log) log("script " + std::filesystem::path(m_vm->currentSource()).filename().string() + ": " + out);
         return 0;
     });
-    vm.registerFunction("kke", "time", [this](lua_State* L) { lua_pushnumber(L, m_time); return 1; });
-    vm.registerFunction("kke", "dt", [this](lua_State* L) { lua_pushnumber(L, static_cast<lua_Number>(m_dt)); return 1; });
+    vm.registerFunction("khy", "time", [this](lua_State* L) { lua_pushnumber(L, m_time); return 1; });
+    vm.registerFunction("khy", "dt", [this](lua_State* L) { lua_pushnumber(L, static_cast<lua_Number>(m_dt)); return 1; });
 
     // net.* as in a game (docs/SCRIPTING.md), from the server's side.
     vm.registerFunction("net", "role", [](lua_State* L) { lua_pushstring(L, "server"); return 1; });
@@ -490,12 +490,12 @@ void ServerScripts::bind() {
     // Groups (docs/NETWORKING.md "Groups"): rooms in one server, like courts.
     auto playerArg = [this](lua_State* L, const char* what) {
         const lua_Integer id = luaL_checkinteger(L, 1);
-        if (id < 1 || id > 255 || !m_names.count(uint8_t(id))) kke::luaError(L, "%s: no player %d here", what, int(id));
+        if (id < 1 || id > 255 || !m_names.count(uint8_t(id))) khy::luaError(L, "%s: no player %d here", what, int(id));
         return uint8_t(id);
     };
     auto groupArg = [](lua_State* L, int index, const char* what) {
         const lua_Integer g = luaL_checkinteger(L, index);
-        if (g < 0 || g > 65535) kke::luaError(L, "%s: a group is 0 to 65535", what);
+        if (g < 0 || g > 65535) khy::luaError(L, "%s: a group is 0 to 65535", what);
         return uint16_t(g);
     };
     vm.registerFunction("net", "setGroup", [this, playerArg, groupArg](lua_State* L) {
@@ -622,11 +622,11 @@ void ServerScripts::bind() {
 }
 
 void ServerScripts::bindPhysics() {
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     RigidWorld* w = m_services.world;
     if (!w) return;
     ScriptVM& vm = *m_vm;
-    // physics.box, sphere, capsule, wedge and hull: the same options as in a game (kke/ScriptBodySpawn.h).
+    // physics.box, sphere, capsule, wedge and hull: the same options as in a game (khy/ScriptBodySpawn.h).
     auto spawn = [this](lua_State* L, script_body::Kind kind) {
         const std::string src = m_vm->currentSource();
         const size_t mine = static_cast<size_t>(std::count_if(m_bodies.begin(), m_bodies.end(), [&](const Body& b) { return b.source == src; }));
@@ -643,7 +643,7 @@ void ServerScripts::bindPhysics() {
         const auto id = uint32_t(luaL_checkinteger(L, idx));
         for (const Body& b : m_bodies)
             if (b.id == id) return id;
-        kke::luaError(L, "physics: %d is not a body spawned by a script", int(id));
+        khy::luaError(L, "physics: %d is not a body spawned by a script", int(id));
         return 0;
     };
     vm.registerFunction("physics", "box", [spawn](lua_State* L) { return spawn(L, script_body::Kind::Box); });
@@ -768,7 +768,7 @@ void ServerScripts::bindPhysics() {
         const std::string src = m_vm->currentSource();
         for (const Walker& c : m_walkers)
             if (c.id == id && c.source == src) return id;
-        kke::luaError(L, "character: %d is not a character this script spawned", int(id));
+        khy::luaError(L, "character: %d is not a character this script spawned", int(id));
         return 0;
     };
     vm.registerFunction("character", "spawn", [this, w](lua_State* L) {
@@ -860,7 +860,7 @@ std::string ServerScripts::nextKey(const std::string& source) {
 
 std::string ServerScripts::saveWorld() const {
     nlohmann::json objects = nlohmann::json::array();
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     const RigidWorld* w = m_services.world;
     if (w) {
         for (const Body& b : m_bodies) {
@@ -919,7 +919,7 @@ bool ServerScripts::restoreWorld(const std::string& text, std::string* error) {
 
 // A spawn whose key was saved: where it lay, how it moved, what broke.
 void ServerScripts::applySaved(uint32_t id, bool box, const std::string& key) {
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     auto it = m_restore.find(key);
     if (it == m_restore.end()) return;
     const nlohmann::json o = nlohmann::json::parse(it->second, nullptr, false);
@@ -962,7 +962,7 @@ void ServerScripts::applySaved(uint32_t id, bool box, const std::string& key) {
 }
 
 void ServerScripts::rebuildRestLeft() {
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     const std::map<std::string, std::string> left = std::move(m_restore);
     m_restore.clear();
     for (const auto& [key, text] : left) {
@@ -970,7 +970,7 @@ void ServerScripts::rebuildRestLeft() {
         if (o.is_discarded()) continue;
         const std::string source = o.value("source", std::string());
         if (std::find(m_files.begin(), m_files.end(), source) == m_files.end()) {
-            if (warn) warn(kke::concat("world save: ", key, " belonged to ", source, ", which isn't loaded; not rebuilt"));
+            if (warn) warn(khy::concat("world save: ", key, " belonged to ", source, ", which isn't loaded; not rebuilt"));
             continue;
         }
         const auto desc = unhex(o.value("desc", std::string()));
@@ -1007,7 +1007,7 @@ void ServerScripts::rebuildRestLeft() {
 #endif
 }
 
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
 uint32_t ServerScripts::spawnBody(const script_net::BodySpawn& d, uint16_t group, const std::string& source, const std::string& key) {
     RigidWorld* w = m_services.world;
     if (!w) return 0;
@@ -1034,10 +1034,10 @@ uint32_t ServerScripts::spawnBody(const script_net::BodySpawn&, uint16_t, const 
 #endif
 
 // breakable.*: the same pre-cut boxes as a game without FEMFX
-// (kke::ScriptBreakables), spawned on every player's machine
+// (khy::ScriptBreakables), spawned on every player's machine
 // (script_net::kSpawnRigidBox); the server breaks them and sends the bonds.
 void ServerScripts::bindBreakables() {
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     if (!m_services.world) return;
     m_breakables = std::make_unique<ScriptBreakables>(*m_services.world);
     m_breakables->maxPerScript = maxBodiesPerScript;
@@ -1065,7 +1065,7 @@ void ServerScripts::bindBreakables() {
 }
 
 void ServerScripts::sendBreaks() {
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     RigidBreakables& rigid = m_breakables->rigid();
     for (const auto& [id, netId] : m_breakables->netIds()) {
         const size_t count = rigid.brokenBorderCount(id);
@@ -1080,4 +1080,4 @@ void ServerScripts::sendBreaks() {
 #endif
 }
 
-} // namespace kke::server
+} // namespace khy::server

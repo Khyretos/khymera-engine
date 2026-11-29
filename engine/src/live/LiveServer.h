@@ -20,7 +20,7 @@
 #include <string>
 #include <vector>
 
-namespace kke::live {
+namespace khy::live {
 
 inline constexpr uint16_t kDefaultPort = 7357;
 inline constexpr int kPortsTried = 10; // 7357..7366: one per program open at once
@@ -60,4 +60,4 @@ private:
     std::unique_ptr<Impl> m;
 };
 
-} // namespace kke::live
+} // namespace khy::live

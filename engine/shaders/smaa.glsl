@@ -1,7 +1,7 @@
-// Credit: see kke/Smaa.h.
-// Morphological anti-aliasing (ENG-F05, kke::SmaaPass): edges, weights,
+// Credit: see khy/Smaa.h.
+// Morphological anti-aliasing (ENG-F05, khy::SmaaPass): edges, weights,
 // blend, one frame and no history. The CPU copy and the tests' reference
-// is engine/src/Smaa.cpp (kke/Smaa.h explains the method).
+// is engine/src/Smaa.cpp (khy/Smaa.h explains the method).
 // #include after #version; each step's .comp defines its STEP_*.
 layout(local_size_x = 8, local_size_y = 8) in;
 
@@ -41,7 +41,7 @@ vec2 edgeAt(ivec2 p) {
 
 float endHeight(bool farSide, bool nearSide) { return farSide == nearSide ? 0.0 : (farSide ? 0.5 : -0.5); }
 
-// kke::smaaLineArea: (the area on the far side, the area on this side).
+// khy::smaaLineArea: (the area on the far side, the area on this side).
 vec2 lineArea(int before, int after, float leftEnd, float rightEnd) {
     float length = float(before + after + 1);
     vec2 area = vec2(0.0);

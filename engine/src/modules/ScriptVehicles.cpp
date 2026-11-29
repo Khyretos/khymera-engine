@@ -1,19 +1,19 @@
-// vehicle.*: drivable bikes and cars from Lua, made from a model whose wheels are separate parts (kke/VehicleModel.h)
-// on Jolt's vehicle physics (kke/Vehicle.h, docs/VEHICLES.md). A rider sits on one with player.ride in the game's
-// player module (kke/VehicleRider.h).
+// vehicle.*: drivable bikes and cars from Lua, made from a model whose wheels are separate parts (khy/VehicleModel.h)
+// on Jolt's vehicle physics (khy/Vehicle.h, docs/VEHICLES.md). A rider sits on one with player.ride in the game's
+// player module (khy/VehicleRider.h).
 //
 // Learned from (idea only, nothing copied): Godot's VehicleBody3D, where a script sets throttle, brake and steering and
 // seats the character itself (https://docs.godotengine.org/en/stable/classes/class_vehiclebody3d.html).
-#include "kke/modules/ScriptModule.h"
+#include "khy/modules/ScriptModule.h"
 
-#include "kke/Log.h"
-#include "kke/LuaAux.h"
-#include "kke/RiderPose.h"
-#include "kke/ScriptVM.h"
-#include "kke/VehicleModel.h"
-#include "kke/modules/ModelModule.h"
-#if KKE_ENABLE_JOLT
-#include "kke/modules/RigidBodyModule.h"
+#include "khy/Log.h"
+#include "khy/LuaAux.h"
+#include "khy/RiderPose.h"
+#include "khy/ScriptVM.h"
+#include "khy/VehicleModel.h"
+#include "khy/modules/ModelModule.h"
+#if KHY_ENABLE_JOLT
+#include "khy/modules/RigidBodyModule.h"
 #endif
 
 #include <glm/gtc/matrix_transform.hpp>
@@ -23,14 +23,14 @@
 #include <cmath>
 #include <string>
 
-namespace kke {
+namespace khy {
 
 const ScriptModule::ScriptVehicle* ScriptModule::scriptVehicle(int id) const {
     const auto it = std::find_if(m_scriptVehicles.begin(), m_scriptVehicles.end(), [id](const ScriptVehicle& v) { return v.id == id; });
     return it == m_scriptVehicles.end() ? nullptr : &*it;
 }
 
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
 
 namespace {
 
@@ -124,7 +124,7 @@ void ScriptModule::bindVehicles() {
     auto vehicle = [this](lua_State* L, const char* what) -> const ScriptVehicle& {
         const int id = static_cast<int>(luaL_checkinteger(L, 1));
         const ScriptVehicle* v = scriptVehicle(id);
-        if (!v) kke::luaError(L, "%s: there is no vehicle %d", what, id);
+        if (!v) khy::luaError(L, "%s: there is no vehicle %d", what, id);
         return *v;
     };
     // vehicle.spawn(model, pos [, {yaw, mass, torque, rpm, lean, steer, grip, seat}]) -> id, or nil + why
@@ -285,4 +285,4 @@ void ScriptModule::bindVehicles() {}
 
 #endif
 
-} // namespace kke
+} // namespace khy

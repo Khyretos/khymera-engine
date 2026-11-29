@@ -1,11 +1,11 @@
-#include "kke/MaterialTuning.h"
+#include "khy/MaterialTuning.h"
 
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 // A scale as data may hold: finite, 0.01..100 (a typo can't make a wall of paper or of adamantium).
@@ -108,4 +108,4 @@ bool MaterialTuning::fromJson(const nlohmann::json& in, MaterialTuning& out, std
     return true;
 }
 
-} // namespace kke
+} // namespace khy

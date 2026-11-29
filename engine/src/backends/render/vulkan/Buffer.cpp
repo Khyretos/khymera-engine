@@ -6,7 +6,7 @@
 #include <cstring>
 #include <memory>
 
-namespace kke {
+namespace khy {
 
 Buffer::Buffer(VulkanDevice& device, VkDeviceSize size, VkBufferUsageFlags usage, BufferMemory memory)
     : m_device(device), m_size(size) {
@@ -145,4 +145,4 @@ Buffer Buffer::createDeviceLocal(VulkanDevice& device, const void* data, VkDevic
     return deviceLocal;
 }
 
-} // namespace kke
+} // namespace khy

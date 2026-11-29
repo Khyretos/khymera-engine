@@ -1,14 +1,14 @@
-// The race HUD (kke::ui::Page, ui/racing_hud.rml): each player's place, lap and
+// The race HUD (khy::ui::Page, ui/racing_hud.rml): each player's place, lap and
 // times in the top left of their view, speed, gear, revs and damage in
 // the bottom right; the running order down the right; the lights, the
 // winner and the results in the middle; the controls along the bottom.
 
 #include "RacingModule.h"
 
-#include "kke/Log.h"
-#include "kke/Viewports.h"
-#include "kke/modules/InputModule.h"
-#include "kke/ui/Page.h"
+#include "khy/Log.h"
+#include "khy/Viewports.h"
+#include "khy/modules/InputModule.h"
+#include "khy/ui/Page.h"
 
 
 #include <algorithm>
@@ -41,27 +41,27 @@ std::string ordinal(int n) {
 std::string points(float p) { return fmt::format("{:.0f}", p); }
 
 // What the page reads: one object per player, standing and result (the names are the .rml's).
-kke::ui::Value playerValue(const PlayerHud& h) {
-    kke::ui::Value v = kke::ui::Value::object();
+khy::ui::Value playerValue(const PlayerHud& h) {
+    khy::ui::Value v = khy::ui::Value::object();
     v["name"] = h.name; v["place"] = h.place; v["lap"] = h.lap; v["speed"] = h.speed; v["gear"] = h.gear; v["rpm"] = h.rpm;
     v["rpm_color"] = h.rpmColor; v["health"] = h.health; v["health_color"] = h.healthColor; v["status"] = h.status;
     v["x"] = h.x; v["y"] = h.y; v["r"] = h.r; v["b"] = h.b; v["accent"] = h.accent; v["drift"] = h.drift; v["combo"] = h.combo;
     v["note"] = h.note; v["best"] = h.best; v["low"] = h.low; v["drifting"] = h.drifting; v["drag"] = h.drag; v["redline"] = h.redline;
     return v;
 }
-kke::ui::Value standingValue(const StandingHud& s) {
-    kke::ui::Value v = kke::ui::Value::object();
+khy::ui::Value standingValue(const StandingHud& s) {
+    khy::ui::Value v = khy::ui::Value::object();
     v["place"] = s.place; v["name"] = s.name; v["gap"] = s.gap; v["accent"] = s.accent; v["you"] = s.you; v["out"] = s.out;
     return v;
 }
-kke::ui::Value resultValue(const ResultHud& r) {
-    kke::ui::Value v = kke::ui::Value::object();
+khy::ui::Value resultValue(const ResultHud& r) {
+    khy::ui::Value v = khy::ui::Value::object();
     v["place"] = r.place; v["name"] = r.name; v["result"] = r.result; v["note"] = r.note; v["accent"] = r.accent;
     return v;
 }
 template <typename T, typename F>
-kke::ui::Value listValue(const std::vector<T>& items, F toValue) {
-    kke::ui::Value list = kke::ui::Value::list();
+khy::ui::Value listValue(const std::vector<T>& items, F toValue) {
+    khy::ui::Value list = khy::ui::Value::list();
     for (const T& item : items) list.push(toValue(item));
     return list;
 }
@@ -69,8 +69,8 @@ kke::ui::Value listValue(const std::vector<T>& items, F toValue) {
 } // namespace
 
 void RacingModule::buildHud() {
-    m_page = std::make_unique<kke::ui::Page>(*m_app, "race");
-    for (const char* var : { "players", "standings", "results" }) m_page->declare(var, kke::ui::Value::list());
+    m_page = std::make_unique<khy::ui::Page>(*m_app, "race");
+    for (const char* var : { "players", "standings", "results" }) m_page->declare(var, khy::ui::Value::list());
     for (const char* var : { "banner", "sub", "hint", "notice", "lights", "setup", "setup_sub" }) m_page->declare(var, std::string());
     m_page->declare("setup_meter", std::string("0%"));
     for (const char* var : { "racing", "howto", "drag", "setup_bar" }) m_page->declare(var, false);
@@ -104,7 +104,7 @@ void RacingModule::updateHud(float) {
     const Event ev = event();
     flag(m_hud.racing, racing, "racing");
     flag(m_hud.drag, ev == Event::Drag, "drag");
-    set(m_hud.notice, m_garage->hasPack() ? std::string() : "POLYGON Street Racer pack not found: block cars and a bare track (assets/synty or KKE_ASSETS_DIR)",
+    set(m_hud.notice, m_garage->hasPack() ? std::string() : "POLYGON Street Racer pack not found: block cars and a bare track (assets/synty or KHY_ASSETS_DIR)",
         "notice");
 
     // Setting up a wheel or a stick (Controllers.cpp).
@@ -118,7 +118,7 @@ void RacingModule::updateHud(float) {
     for (const Car& c : m_cars)
         if (c.seat >= 0 && !c.remote) players.push_back(&c);
     std::sort(players.begin(), players.end(), [](const Car* a, const Car* b) { return a->player < b->player; });
-    const std::vector<kke::ViewRect> rects = kke::splitScreen(std::max(1, static_cast<int>(players.size())), players.size() > 2);
+    const std::vector<khy::ViewRect> rects = khy::splitScreen(std::max(1, static_cast<int>(players.size())), players.size() > 2);
     const int cars = static_cast<int>(m_cars.size());
     const int running = static_cast<int>(std::count_if(m_cars.begin(), m_cars.end(), [](const Car& c) { return !c.totalled; }));
     std::vector<PlayerHud> next;
@@ -163,7 +163,7 @@ void RacingModule::updateHud(float) {
             h.combo = c.driftChain > 0.0f ? fmt::format("+{:.0f}  x{:.0f}", c.driftChain, c.driftCombo) : "";
         }
         h.note = c.noteTime > 0.0f ? c.note : "";
-        const kke::ViewRect& v = rects[std::min(i, rects.size() - 1)];
+        const khy::ViewRect& v = rects[std::min(i, rects.size() - 1)];
         h.x = percent(v.x);
         h.y = percent(v.y);
         h.r = percent(1.0f - v.x - v.w);
@@ -292,9 +292,9 @@ void RacingModule::updateHud(float) {
     if (!racing) {
     } else if (m_phase == Phase::Finished) {
         hint = prompt(std::string("{race.again} race again  ·  {race.new} next track") + (canSendTime() ? "  ·  {race.send} send your time" : ""));
-        if (m_runSender.state() != kke::server::RunSender::State::Idle) {
+        if (m_runSender.state() != khy::server::RunSender::State::Idle) {
             std::string sent = m_runSender.statusText();
-            if (m_runSender.state() == kke::server::RunSender::State::Verified) sent = "Verified: " + clockText(static_cast<float>(m_runSender.result().score) / 1000.0f) +
+            if (m_runSender.state() == khy::server::RunSender::State::Verified) sent = "Verified: " + clockText(static_cast<float>(m_runSender.result().score) / 1000.0f) +
                                                                                       (m_runSender.result().rank ? ", " + ordinal(static_cast<int>(m_runSender.result().rank)) + " on the board" : "");
             hint = sent + "  ·  " + hint;
         }
@@ -306,7 +306,7 @@ void RacingModule::updateHud(float) {
         hint = prompt("{steer} steer  ·  {throttle} gas  ·  {handbrake} handbrake to start a slide  ·  {camera} camera  ·  {help} how to play");
     } else {
         // The mouse looks round with its right button; a pad or a stick's hat on its own.
-        const bool keys = m_input->promptStyle(p1) == kke::PromptStyle::Keyboard;
+        const bool keys = m_input->promptStyle(p1) == khy::PromptStyle::Keyboard;
         hint = prompt(std::string("{steer} steer  ·  {throttle} gas  ·  {brake} brake  ·  {camera} camera  ·  ") + (keys ? "{look.free}" : "{look}") +
                       " look round  ·  {reset.car} back on track  ·  {help} how to play");
     }

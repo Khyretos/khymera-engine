@@ -1,6 +1,6 @@
 #include "FloorPlan.h"
-#include "kke/Index.h"
-#include "kke/Steps.h"
+#include "khy/Index.h"
+#include "khy/Steps.h"
 
 #include "TownKit.h"
 #include "TownRules.h"
@@ -9,7 +9,7 @@
 #include <array>
 #include <cmath>
 
-namespace kke_crowd {
+namespace khy_crowd {
 
 namespace {
 
@@ -31,7 +31,7 @@ struct Grid {
             hi = glm::max(hi, c);
         }
         size = hi - lo + 1;
-        owner.assign(kke::toIndex(size.x * size.y), -2);
+        owner.assign(khy::toIndex(size.x * size.y), -2);
         for (const glm::ivec2 c : cells) at(c) = -1;
     }
     bool in(glm::ivec2 c) const {
@@ -40,12 +40,12 @@ struct Grid {
     }
     int& at(glm::ivec2 c) {
         const glm::ivec2 d = c - lo;
-        return owner[kke::toIndex(d.y * size.x + d.x)];
+        return owner[khy::toIndex(d.y * size.x + d.x)];
     }
     int get(glm::ivec2 c) const {
         if (!in(c)) return -2;
         const glm::ivec2 d = c - lo;
-        return owner[kke::toIndex(d.y * size.x + d.x)];
+        return owner[khy::toIndex(d.y * size.x + d.x)];
     }
 };
 
@@ -127,7 +127,7 @@ void carveCorridors(StoreyPlan& plan, Grid& g, const StoreyBrief& brief, int fix
             // Breadth first from every circulation cell; `from` leads each reached cell back.
             std::vector<glm::ivec2> frontier, from(g.owner.size(), glm::ivec2(-9999));
             std::vector<uint8_t> seen(g.owner.size(), 0);
-            auto idx = [&](glm::ivec2 c) { return kke::toIndex((c.y - g.lo.y) * g.size.x + (c.x - g.lo.x)); };
+            auto idx = [&](glm::ivec2 c) { return khy::toIndex((c.y - g.lo.y) * g.size.x + (c.x - g.lo.x)); };
             for (const glm::ivec2 c : brief.cells)
                 if (const int o = g.get(c); o >= 0 && grownWay(o)) {
                     frontier.push_back(c);
@@ -373,7 +373,7 @@ std::vector<RoomWant> roomProgram(Program program, int cells) {
     return p;
 }
 
-static StoreyPlan planStoreyOnce(const StoreyBrief& brief, const std::vector<RoomWant>& program, kke::Rng& rng, bool lastResort) {
+static StoreyPlan planStoreyOnce(const StoreyBrief& brief, const std::vector<RoomWant>& program, khy::Rng& rng, bool lastResort) {
     StoreyPlan plan;
     plan.blankBeyond = brief.blankBeyond;
     plan.outerDoors = brief.outerDoors;
@@ -654,7 +654,7 @@ std::vector<int> roomsWithoutWayIn(const StoreyPlan& plan) {
     return out;
 }
 
-StoreyPlan planStorey(const StoreyBrief& brief, const std::vector<RoomWant>& program, kke::Rng& rng) {
+StoreyPlan planStorey(const StoreyBrief& brief, const std::vector<RoomWant>& program, khy::Rng& rng) {
     // Task 156i: Lopes et al. 2010 grow a plan several times and keep the best; here the first whose
     // rooms all reach the circulation (roomsWithoutWayIn), else the one with fewest left without.
     constexpr int kTries = 32;
@@ -775,7 +775,7 @@ std::vector<PlanFurniture> furnishPlan(const StoreyPlan& plan, int roomIndex, ui
             const glm::vec2 mid = (glm::vec2(c) + glm::vec2(0.5f)) * M + glm::vec2(n) * (0.5f * M);
             edges.push_back({ mid, -glm::vec2(n), inside || party });
         }
-    kke::Rng rng(static_cast<uint64_t>(look) * 2654435761ull + static_cast<uint64_t>(roomIndex) * 97u + 1u);
+    khy::Rng rng(static_cast<uint64_t>(look) * 2654435761ull + static_cast<uint64_t>(roomIndex) * 97u + 1u);
     // The room kind's rule (TownRules.h): its pieces, the small room's when it has one cell.
     const RoomRule* rule = rules.ruleFor(room.kind);
     if (!rule) return out;
@@ -789,13 +789,13 @@ std::vector<PlanFurniture> furnishPlan(const StoreyPlan& plan, int roomIndex, ui
         PlanFurniture best;
         Box bestBox{}, bestClear{};
         FurnitureRule it = base;
-        for (const float scale : kke::steps<float>(1.0f, base.minScale - 1e-3f, -std::max(rules.shrinkStep, 0.01f))) {
+        for (const float scale : khy::steps<float>(1.0f, base.minScale - 1e-3f, -std::max(rules.shrinkStep, 0.01f))) {
         if (bestScore > -1e8f) break;
         it.size = base.size * scale;
         for (const Edge& e : edges) {
             if (it.tall && !e.blank) continue;
             const glm::vec2 along(e.inward.y, -e.inward.x);
-            for (const float t : kke::steps<float>(-0.75f, 0.751f, 0.25f)) {
+            for (const float t : khy::steps<float>(-0.75f, 0.751f, 0.25f)) {
                 const glm::vec2 at = e.mid + along * t + e.inward * (wall + 0.5f * it.size.y);
                 if (!footprintInRoom(room, at, e.inward, it.size, kKitWallHalf)) continue;
                 const Box b = footprint(at, e.inward, it.size);
@@ -889,4 +889,4 @@ std::vector<PlanFurniture> furnishPlan(const StoreyPlan& plan, int roomIndex, ui
     return out;
 }
 
-} // namespace kke_crowd
+} // namespace khy_crowd

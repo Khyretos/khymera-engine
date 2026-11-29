@@ -1,19 +1,19 @@
 #pragma once
 
-#include "kke/Module.h"
-#include "kke/SoftBodyLabScene.h"
+#include "khy/Module.h"
+#include "khy/SoftBodyLabScene.h"
 
 #include <memory>
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 class PhysicsModule;
 }
 
-namespace kke_physics_demo {
+namespace khy_physics_demo {
 
-// The physics demo's "Bodies lab" scene (task 182, kke/SoftBodyLabScene.h):
+// The physics demo's "Bodies lab" scene (task 182, khy/SoftBodyLabScene.h):
 // people with FEM muscle cages, a wooden shield each that chips where it is
 // hit, a steel sword swung by a scripted hand that bends and springs back,
 // and an arrow that slows inside the thigh it goes through. Only the parts
@@ -25,40 +25,40 @@ namespace kke_physics_demo {
 //   E / Y          1, 2, 4 or 8 people
 //
 // Options for videos and the measurement (developer builds):
-//   KKE_OPTION_LAB=bodies          start in the lab
-//   KKE_OPTION_BODIES=<n>          people (default 1)
-//   KKE_OPTION_CASE=shield|arm|arrow|all   run this case 1.5 s after everyone is there
-//   KKE_OPTION_SLOWMO=<0.05..1>    slow motion while a case runs (default 1;
+//   KHY_OPTION_LAB=bodies          start in the lab
+//   KHY_OPTION_BODIES=<n>          people (default 1)
+//   KHY_OPTION_CASE=shield|arm|arrow|all   run this case 1.5 s after everyone is there
+//   KHY_OPTION_SLOWMO=<0.05..1>    slow motion while a case runs (default 1;
 //                                   the arrow case alone slows to 0.1 itself)
-//   KKE_OPTION_LAB_BENCH=1         measure 1, 2, 4, 8 people (settle, idle,
+//   KHY_OPTION_LAB_BENCH=1         measure 1, 2, 4, 8 people (settle, idle,
 //                                   every hit, everything awake), write
-//                                   KKE_OPTION_LAB_CSV (default bodies-perf.csv)
+//                                   KHY_OPTION_LAB_CSV (default bodies-perf.csv)
 //                                   and quit
-//   KKE_OPTION_AWAKE=1             nothing sleeps (the parts sway)
-//   KKE_OPTION_LAB_CAMERA=0        walk among them instead of the lab camera
+//   KHY_OPTION_AWAKE=1             nothing sleeps (the parts sway)
+//   KHY_OPTION_LAB_CAMERA=0        walk among them instead of the lab camera
 //
 // The lab camera (task 182c): one framing per case (softlab::cameraShot), the
 // people filling the frame; the player is parked out of the way meanwhile
 // (panel: "Lab camera" off brings him back). People are spawned a few parts a
 // frame, so 8 of them no longer stop one frame for 81 ms.
-class BodiesLabModule : public kke::Module {
+class BodiesLabModule : public khy::Module {
 public:
     BodiesLabModule();
     ~BodiesLabModule() override;
     const char* name() const override { return "BodiesLab"; }
     bool drawsOnGlTier() const override { return true; } // draws through PhysicsModule and DebugDraw
-    std::vector<kke::ModuleDependency> dependencies() const override;
-    void init(kke::Application& app) override;
-    void fixedUpdate(const kke::FixedUpdateContext& ctx) override;
-    void update(const kke::UpdateContext& ctx) override;
+    std::vector<khy::ModuleDependency> dependencies() const override;
+    void init(khy::Application& app) override;
+    void fixedUpdate(const khy::FixedUpdateContext& ctx) override;
+    void update(const khy::UpdateContext& ctx) override;
     void shutdown() override;
 
     bool active() const { return m_active; }
     // Clears the floor and builds the lab with bodies() people.
     void setUp();
     void tearDown();
-    void run(kke::softlab::Case c);
-    void runChosen() { run(static_cast<kke::softlab::Case>(m_case)); }
+    void run(khy::softlab::Case c);
+    void runChosen() { run(static_cast<khy::softlab::Case>(m_case)); }
     int chosenCase() const { return m_case; }
     void chooseCase(int c) { m_case = c; }
     int bodies() const { return m_bodies; }
@@ -78,20 +78,20 @@ private:
     void setLabCamera(bool on);
     std::string statusLine() const;
 
-    kke::Application* m_app = nullptr;
-    kke::PhysicsModule* m_physics = nullptr;
-    std::unique_ptr<kke::softlab::Host> m_host;
-    std::unique_ptr<kke::softlab::Lab> m_lab;
-    kke::softlab::LabOptions m_options;
+    khy::Application* m_app = nullptr;
+    khy::PhysicsModule* m_physics = nullptr;
+    std::unique_ptr<khy::softlab::Host> m_host;
+    std::unique_ptr<khy::softlab::Lab> m_lab;
+    khy::softlab::LabOptions m_options;
     bool m_active = false;
-    bool m_wantSetUp = false;   // KKE_OPTION_LAB / _BENCH: set up on the first frame
+    bool m_wantSetUp = false;   // KHY_OPTION_LAB / _BENCH: set up on the first frame
     int m_bodies = 1;
-    int m_case = static_cast<int>(kke::softlab::Case::All);
+    int m_case = static_cast<int>(khy::softlab::Case::All);
     float m_slowmo = 1.0f;
     bool m_arrowSlowmo = true;
-    float m_autoCaseIn = -1.0f; // KKE_OPTION_CASE: seconds left
+    float m_autoCaseIn = -1.0f; // KHY_OPTION_CASE: seconds left
     int m_runWhenBuilt = -1;    // a case asked for while people are still being spawned
-    int m_buildParts = 2;       // parts spawned a frame while setting up (kke_physics_lab bodyspawn)
+    int m_buildParts = 2;       // parts spawned a frame while setting up (khy_physics_lab bodyspawn)
     double m_buildMsMax = 0.0;  // the slowest set-up frame of the last set-up
     // The lab camera (task 182c)
     bool m_labCamera = true;
@@ -104,7 +104,7 @@ private:
     Perf m_shown, m_acc;
     int m_accFrames = 0;
     float m_accTime = 0.0f;
-    // KKE_OPTION_LAB_BENCH
+    // KHY_OPTION_LAB_BENCH
     struct BenchRow {
         int bodies;
         std::string phase;
@@ -125,4 +125,4 @@ private:
     std::string m_benchCsv = "bodies-perf.csv";
 };
 
-} // namespace kke_physics_demo
+} // namespace khy_physics_demo

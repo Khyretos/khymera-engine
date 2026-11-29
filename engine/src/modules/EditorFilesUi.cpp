@@ -12,26 +12,26 @@
 // Learned from, written anew (nothing copied): Godot's FileSystem dock (docs.godotengine.org, "Using the FileSystem dock")
 // and Unity's Project window (docs.unity3d.com/Manual/ProjectView.html): thumbnails with a size slider, a preview on
 // hover, the Inspector on a picked file, drag into the scene.
-#include "kke/modules/EditorModule.h"
-#include "kke/Video.h"
-#include "kke/Isolation.h"
-#include "kke/AssetIds.h"
-#include "kke/EditorShell.h"
+#include "khy/modules/EditorModule.h"
+#include "khy/Video.h"
+#include "khy/Isolation.h"
+#include "khy/AssetIds.h"
+#include "khy/EditorShell.h"
 
 #include "../ProjectList.h"
 #include "EditorWindows.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/Gui.h"
-#include "kke/ModelAsset.h"
-#include "kke/Platform.h"
-#include "kke/Window.h"
-#include "kke/Application.h"
-#include "kke/UiProbe.h"
-#include "kke/modules/ScriptModule.h"
-#include "kke/modules/ThumbnailModule.h"
-#include "kke/DevTools.h"
-#include "kke/EditorGraph.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/Gui.h"
+#include "khy/ModelAsset.h"
+#include "khy/Platform.h"
+#include "khy/Window.h"
+#include "khy/Application.h"
+#include "khy/UiProbe.h"
+#include "khy/modules/ScriptModule.h"
+#include "khy/modules/ThumbnailModule.h"
+#include "khy/DevTools.h"
+#include "khy/EditorGraph.h"
 
 #include <algorithm>
 #include <cctype>
@@ -44,7 +44,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 namespace fs = std::filesystem;
@@ -54,7 +54,7 @@ bool editorImageSize(const std::string& path, int& width, int& height);
 
 namespace {
 
-constexpr const char* kAssetPayload = "KKE_ASSET"; // the Assets view's drop into the scene (EditorBuilderUi.cpp)
+constexpr const char* kAssetPayload = "KHY_ASSET"; // the Assets view's drop into the scene (EditorBuilderUi.cpp)
 
 std::string lowerExt(const std::string& path) {
     std::string e = fs::path(path).extension().string();
@@ -248,14 +248,14 @@ void EditorModule::fileMenuItems(const std::string& path) {
         m_filePopup = "renameFile";
     }
     gui::separator();
-    if (ui::menuItem(tb::Trash, "Delete...", "Del", false, "Delete the file: it asks first, then moves it to the game's bin (.kke/trash), "
+    if (ui::menuItem(tb::Trash, "Delete...", "Del", false, "Delete the file: it asks first, then moves it to the game's bin (.khy/trash), "
                                                            "and Ctrl+Z puts it back.")) {
         m_fileDelete = path;
         m_filePopup = "deleteFile";
     }
 }
 
-// G100: a beginner can take a file out of the game from the editor. Not destroyed: moved to <project>/.kke/trash/<time>/,
+// G100: a beginner can take a file out of the game from the editor. Not destroyed: moved to <project>/.khy/trash/<time>/,
 // one undo step (Ctrl+Z moves it back), and the Files list shows the change at once.
 void EditorModule::deleteFileToTrash(const std::string& path) {
     const fs::path project = fileProjectRoot();
@@ -274,7 +274,7 @@ void EditorModule::deleteFileToTrash(const std::string& path) {
     ++m_projectFilesSerial;
     if (m_fileSelected == path) m_fileSelected.clear();
     if (m_inspectFile == path) m_inspectFile.clear();
-    m_status = "Deleted " + rel + ": it is in the game's bin (.kke/trash). Ctrl+Z puts it back.";
+    m_status = "Deleted " + rel + ": it is in the game's bin (.khy/trash). Ctrl+Z puts it back.";
     m_statusUntil = float(gui::time()) + 8.0f;
     log::get(name())->info("deleted {} (moved to {})", path, trashed.string());
     m_undo.push({ "Delete " + rel,
@@ -291,8 +291,8 @@ void EditorModule::deleteFileToTrash(const std::string& path) {
                   },
                   [this, trashed, path, rel] {
                       std::error_code e;
-                      kke::isolation::makeFolders(trashed.parent_path(), e);
-                      if (kke::isolation::rename(path, trashed, e)) {
+                      khy::isolation::makeFolders(trashed.parent_path(), e);
+                      if (khy::isolation::rename(path, trashed, e)) {
                           ++m_projectFilesSerial;
                           m_status = "Deleted " + rel + " again (in the game's bin).";
                       } else {
@@ -308,9 +308,9 @@ void EditorModule::renameFile(const std::string& path, const std::string& newNam
     const fs::path from = path, to = from.parent_path() / newName;
     std::error_code ec;
     const auto moveBoth = [](const fs::path& a, const fs::path& b, std::error_code& e) {
-        if (!kke::isolation::rename(a, b, e)) return false;
+        if (!khy::isolation::rename(a, b, e)) return false;
         std::error_code m;
-        if (fs::exists(assetids::sidecarOf(a), m)) kke::isolation::rename(assetids::sidecarOf(a), assetids::sidecarOf(b), m);
+        if (fs::exists(assetids::sidecarOf(a), m)) khy::isolation::rename(assetids::sidecarOf(a), assetids::sidecarOf(b), m);
         return true;
     };
     if (newName.empty() || newName.find_first_of("/\\") != std::string::npos || newName == "." || newName == "..") {
@@ -573,7 +573,7 @@ void EditorModule::fileTiles(const std::string& root, const std::vector<std::pai
         const bool picked = m_fileSelected == path;
         if (gui::selectable("##tile", picked, gui::SelectableFlags::AllowDoubleClick, glm::vec2(tileW, tileH))) {
             m_fileSelected = path;
-            if (gui::isMouseDoubleClicked(kke::MouseButton::Left)) { // the second click of a double-click: go in, or open it
+            if (gui::isMouseDoubleClicked(khy::MouseButton::Left)) { // the second click of a double-click: go in, or open it
                 if (folder) enter = path;
                 else openByKind(path);
             } else if (!folder) {
@@ -609,7 +609,7 @@ void EditorModule::fileTiles(const std::string& root, const std::vector<std::pai
 }
 
 std::string EditorModule::fileProjectRoot() const {
-    if (const char* project = dev::env("KKE_PROJECT_DIR"); project && *project) return project;
+    if (const char* project = dev::env("KHY_PROJECT_DIR"); project && *project) return project;
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     return scripts ? scripts->projectFolder() : std::string();
 }
@@ -628,4 +628,4 @@ ui::Icon EditorModule::fileKindIcon(const std::string& path) const {
     return tb::File;
 }
 
-} // namespace kke
+} // namespace khy

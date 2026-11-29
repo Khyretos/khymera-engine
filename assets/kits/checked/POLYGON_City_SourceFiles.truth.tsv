@@ -1,5 +1,5 @@
 # A person's answers for a sample of POLYGON_City (every 6th file by name), to measure the kit guess
-# (./kke kit report POLYGON_City --truth assets/kits/checked/POLYGON_City_SourceFiles.truth.tsv).
+# (./khy kit report POLYGON_City --truth assets/kits/checked/POLYGON_City_SourceFiles.truth.tsv).
 # Written by the task 171 cloud thread from the names alone (no pictures): Kees, correct any line.
 SK_Character_BusinessMan_Shirt	character
 SK_Character_Male_Hoodie	character

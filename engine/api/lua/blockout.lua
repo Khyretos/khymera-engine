@@ -3,13 +3,13 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Blockout levels (kke/Level.h, docs/LEVEL.md): boxes, wedges, cylinders and stairs on a grid, plus entities such as the
+--- Blockout levels (khy/Level.h, docs/LEVEL.md): boxes, wedges, cylinders and stairs on a grid, plus entities such as the
 --- player start, saved by the editor's Level panel as <game>/levels/<name>.level.json. A script reads one and builds it with
 --- physics.box (docs/cookbook/recipes/level_play.lua); cut brushes carve holes (blockout.boxes leaves them open, blockout.bake
 --- writes the carved mesh); a TrenchBroom .map becomes a level with blockout.importMap.
 blockout = {}
 
---- The same bake as the Level panel's Bake mesh (kke::bakeLevel). Faces hidden inside walls are gone, one part per material, texture coordinates one per metre. Writes <game>/levels/<name>.obj (and .mtl) next to the level; load it with models.load.
+--- The same bake as the Level panel's Bake mesh (khy::bakeLevel). Faces hidden inside walls are gone, one part per material, texture coordinates one per metre. Writes <game>/levels/<name>.obj (and .mtl) next to the level; load it with models.load.
 ---@param name string The level's name or path
 ---@return string file The .obj written
 ---@return integer triangles How many triangles it has
@@ -39,7 +39,7 @@ function blockout.importMap(map, name, scale) end
 ---@return table problems A list of {kind, text, brush}
 function blockout.problems(name) end
 
---- A level called arena is <game>/levels/arena.level.json; a name with a slash or an extension is a path from the game's folder. brushes is a list of {name, shape, pos, size, yaw, material, cut} (cut is true for a brush that carves its shape out of the ones before it); entities a list of {class, pos, yaw, props}. Level instances are expanded (kke::expandLevelInstances, as Hammer's func_instance): an entity of class func_instance with prop file places that level at its spot, turned by its yaw, and its $ props replace text in the copy's names ("$team" = "red": "$team wall" becomes "red wall"). blockout.boxes, problems and bake see the same expanded level.
+--- A level called arena is <game>/levels/arena.level.json; a name with a slash or an extension is a path from the game's folder. brushes is a list of {name, shape, pos, size, yaw, material, cut} (cut is true for a brush that carves its shape out of the ones before it); entities a list of {class, pos, yaw, props}. Level instances are expanded (khy::expandLevelInstances, as Hammer's func_instance): an entity of class func_instance with prop file places that level at its spot, turned by its yaw, and its $ props replace text in the copy's names ("$team" = "red": "$team wall" becomes "red wall"). blockout.boxes, problems and bake see the same expanded level.
 ---@param name string The level's name or path
 ---@return table level grid, brushes and entities
 function blockout.read(name) end

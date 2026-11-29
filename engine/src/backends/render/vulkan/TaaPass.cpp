@@ -8,7 +8,7 @@
 
 #include <array>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -191,4 +191,4 @@ void TaaPass::record(VkCommandBuffer cmd, uint32_t frame, VkImageView current, V
                          nullptr, 0, nullptr, 1, &done);
 }
 
-} // namespace kke
+} // namespace khy

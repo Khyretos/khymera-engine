@@ -1,6 +1,6 @@
 # Melee combat
 
-`kke/Combat.h` is game-agnostic melee: timing, stamina, blocking, parries,
+`khy/Combat.h` is game-agnostic melee: timing, stamina, blocking, parries,
 poise and knockdowns. It knows nothing about input, animation or AI; a game
 tells each fighter what to do and reads back what happened.
 
@@ -63,8 +63,8 @@ make the hit land when the animation does, find where the clip strikes
 and move the active window there:
 
 ```cpp
-kke::StrikeTiming t = kke::strikeTiming(anims, clip, rig, { handL, handR }, kke::modelForward(rig));
-if (t.found) attack = kke::timeAttack(attack, t.from, t.to, attack.windup + attack.active + attack.recovery);
+khy::StrikeTiming t = khy::strikeTiming(anims, clip, rig, { handL, handR }, khy::modelForward(rig));
+if (t.found) attack = khy::timeAttack(attack, t.from, t.to, attack.windup + attack.active + attack.recovery);
 ```
 
 `strikeTiming` samples the clip and finds where the striking bone is
@@ -83,7 +83,7 @@ the attack's start:
 
 ## Movesets: weapons, combos, directions, builds (task 175)
 
-`kke/Moveset.h` sits on top of the rules above and turns presses into
+`khy/Moveset.h` sits on top of the rules above and turns presses into
 moves. Kees's direction: **weight means intention, not slowness**. Every
 move has a wind-up (clear anticipation, you can still take it back), an
 active part (committed) and a recovery that is short when you chain the
@@ -118,7 +118,7 @@ next move. Movement stays free outside the active part.
   sword is an overhead or a sweep, never a thrust.
 - **Handedness**: `Hand::Left` mirrors every side and every clip.
 - **Sword form** (`"form": "sword"`, on `sword_shield`): the clips keep the
-  legs and the body, and the sword arm follows `kke/SwordForm.h` instead
+  legs and the body, and the sword arm follows `khy/SwordForm.h` instead
   (Kees 2026-11-26: the clips' guard held the blade inward and every cut
   wound back behind the body first). The guard holds the blade out in
   front, tip at the other's throat; a cut goes chamber, strike (the arm
@@ -135,7 +135,7 @@ next move. Movement stays free outside the active part.
   (`HitEvent::returned`, kg m/s toward the attacker). A move without a
   `momentum` gets weapon mass x tip speed (a 1.5 rad arc of arm + blade
   over the active part). Task 177 feeds it into the arm.
-- **Builds** (`kke::Build`): mass, strength and agility. Speed
+- **Builds** (`khy::Build`): mass, strength and agility. Speed
   (agility x (75 / mass)^0.3) shortens wind-ups and recoveries (the active
   part only by its square root, so a quick hit still reads); power
   (strength x (mass / 75)^0.3) scales damage, poise damage, knockback and
@@ -147,12 +147,12 @@ next move. Movement stays free outside the active part.
   speed the step it lets go (task 187 flies it).
 
 ```cpp
-kke::Weapon sword;
-kke::loadWeaponFile("assets/combat/sword_shield.combo.json", sword);
-kke::ComboRunner combo(sword, kke::Build::light(), kke::Hand::Right);
-combo.press(kke::MoveInput::Light, kke::SwingFrom::Left);
+khy::Weapon sword;
+khy::loadWeaponFile("assets/combat/sword_shield.combo.json", sword);
+khy::ComboRunner combo(sword, khy::Build::light(), khy::Hand::Right);
+combo.press(khy::MoveInput::Light, khy::SwingFrom::Left);
 combo.update(world.get(hero), dt);   // before world.step(dt)
-if (const kke::MoveStart* m = combo.started()) play(m->clip, m->mirror, m->rate);
+if (const khy::MoveStart* m = combo.started()) play(m->clip, m->mirror, m->rate);
 ```
 
 Lua: `combat.*` ([docs/api/lua/combat.yaml](api/lua/combat.yaml)) wraps the
@@ -162,17 +162,17 @@ same: `combat.add{weapon, build, hand}`, `combat.press(id, "light", "left")`,
 hand; its blade can be what hits). The starter game's player plays a
 swing with `player.strike(clips, {rate, mirror})` on its arms' layer while
 the legs keep walking. The dungeon demo's sparring hall
-(`KKE_OPTION_SPAR=1`, `=auto` for a fight that plays by itself) uses all of it.
+(`KHY_OPTION_SPAR=1`, `=auto` for a fight that plays by itself) uses all of it.
 
 Holding the weapon (task 175b):
 
 - **In the palm, not on the bone.** `combat.wield` without an offset puts
   the handle (`grip` of the way up the model's long side, 0.12 by default)
-  in the palm the way `kke::Equipment` measures it on the body's skin, the
-  blade out past the thumb (`kke::weaponGrip`). Hung from the wrist bone by
+  in the palm the way `khy::Equipment` measures it on the body's skin, the
+  blade out past the thumb (`khy::weaponGrip`). Hung from the wrist bone by
   its origin, the 175 partner's sword stood straight down through the floor
   whenever the arm hung.
-- **Never through the floor.** Every frame `kke::liftHeldOffFloor` turns the
+- **Never through the floor.** Every frame `khy::liftHeldOffFloor` turns the
   item about its handle just far enough that neither the tip nor the
   pommel is under the fighter's feet (2 cm clearance), keeping its heading:
   a sword at rest or in a fallen fighter's hand lies on the floor, not in
@@ -186,7 +186,7 @@ Holding the weapon (task 175b):
   Poly Medieval Weapons first (`unity:Low Poly Medieval Weapons/PT_Sword`,
   `PT_Longsword` as the greatsword, `PT_WarHammer`, `PT_Dagger`, `PT_Bow`),
   then the Synty stand-ins. `models.load("unity:<pack>/<name>")` finds a
-  model in an unpacked Unity pack (`kke/UnityModelFind.h`); the pack stays
+  model in an unpacked Unity pack (`khy/UnityModelFind.h`); the pack stays
   on your PC (`tools/unity_store/unpack_unitypackage.py`, docs/ASSETS.md).
 - **After a knockdown** the sparring partner plays its fall (`Hit_Knockback`
   or `Death01`) while it is down and a get-up (UAL 2's `LayToIdle` or
@@ -196,7 +196,7 @@ Holding the weapon (task 175b):
 - **The blade touches what it hits.** Each fighter's hurt boxes ride its
   bones (`combat.body`, the duel's fitted capsules) and the blade in the hand
   is the swept capsule. The swing clip is timed so its strike (the weapon hand
-  furthest forward while it moves, `anim.strikeAt` / `kke::boneStrikeAt`,
+  furthest forward while it moves, `anim.strikeAt` / `khy::boneStrikeAt`,
   measured on the hips the arms' layer rides) lands in the middle of the
   active window: `player.strike(..., {hitAt = windup + active / 2})`. The
   fighters stand at the blade's reach (0.35 m + 0.7 x its length). Before,
@@ -212,7 +212,7 @@ Bodies that react came with task 196 (below, "Hit reactions"). Not yet: blades t
 they cut and limbs that come off (177), stick-direction targeting (184),
 enemy AI (185), vital points (186), arrows in flight (187).
 
-## Charged strikes: hold to wind back, let go to hit (kke/ChargedStrike.h)
+## Charged strikes: hold to wind back, let go to hit (khy/ChargedStrike.h)
 
 Hold the button and the arm or tool winds back further the longer it is held;
 let go and it strikes with a force that grows with the charge, with a bonus for
@@ -256,7 +256,7 @@ Tests: tests/test_charged_strike.cpp.
 
 ## Targeting: free-flow and lock-on (task 184)
 
-`kke/CombatTargeting.h` is the rule for which enemy a fighter means to hit and how it gets there (the freeflow idea of the Arkham games and the lock-on of the Souls games; our own rule, nothing taken from them). Lua: `combat.pickTarget`, `target`, `lock`, `flick`, `approach` and `swap`.
+`khy/CombatTargeting.h` is the rule for which enemy a fighter means to hit and how it gets there (the freeflow idea of the Arkham games and the lock-on of the Souls games; our own rule, nothing taken from them). Lua: `combat.pickTarget`, `target`, `lock`, `flick`, `approach` and `swap`.
 
 - **Soft lock**: `combat.pickTarget(id, aim)` with the stick as `aim`. The enemy most in that direction, near, and about to strike (winding up or striking counts) wins; the enemy already chosen has a small bonus so the choice does not flicker; an enemy outside the cone round the stick (70 degrees each way) is not chosen, so the stick never turns the fighter on someone behind. No stick: the chosen one stays, else the nearest in front.
 - **Hard lock**: `combat.lock(id)` toggles; on takes the enemy in front. It stays on that enemy until it dies or is further than 14 m, then lets go. `combat.flick(id, aim)` moves it to the next enemy the stick flicks toward, seen from the locked one, so it walks along a line of enemies.
@@ -284,7 +284,7 @@ the body and plays the animation (the same split as `combat.approach`).
   the scream); below `fleeMorale` it runs, cowers `cowerTime` seconds out of sight, and comes back once it has recovered.
 - **Same seed, same choices.** Pass `seed` to replay a fight.
 
-Credit: the attack-token idea of crowd combat games (idea only); the state machine is our own. Code: `kke/EnemyBrain.h`.
+Credit: the attack-token idea of crowd combat games (idea only); the state machine is our own. Code: `khy/EnemyBrain.h`.
 
 ## Where it lands
 
@@ -303,7 +303,7 @@ weapons default to their face. While a swing is active the held weapon
 rolls about its length (at most `aimDegrees`, 900 degrees a second) so
 the surface leads into the target, and a thrust tilts its point at the
 nearest hurt box. Which way the edges lie comes from the weapon's own
-mesh (`kke::strikeWideAxis`: the striking part's cross-section; under
+mesh (`khy::strikeWideAxis`: the striking part's cross-section; under
 1.6 to 1 it is round and nothing is aimed). A hit led by the wrong side
 scales the damage and poise (`Combatant::setStrikeScale`, the event's
 `strikeScale`). The blade is also held out of other fighters' hurt
@@ -313,11 +313,11 @@ a weapon `player.hold` places takes the turn with
 `player.holdAdjust(combat.heldAdjust(id))`. A fighter that is down
 (knocked down, dead, getting up) holds its weapon loosely: it eases
 down to lie on the floor beside the body, pointing away from it, never
-stood on its point (`kke::layHeldOnFloor`, `combat.info(id).weaponLaid`).
+stood on its point (`khy::layHeldOnFloor`, `combat.info(id).weaponLaid`).
 
 ## Hit reactions (task 196)
 
-`kke/PoweredRagdoll.h` (Lua `ragdoll.*`, docs/api/lua/ragdoll.yaml): a
+`khy/PoweredRagdoll.h` (Lua `ragdoll.*`, docs/api/lua/ragdoll.yaml): a
 powered ragdoll with a balance controller. A hit's push (m/s at the
 struck part) against what the body takes now (`absorb` x balance +
 `braceAbsorb` x brace) decides:
@@ -363,18 +363,18 @@ bend or limit shows on the floor).
 
 - Animation: pick the clip from `Combatant::state()` and `currentAttack()`;
   time the clip to `windup + active + recovery`.
-- Knockdowns: `kke/Ragdoll.h` (`IRagdollPhysics`), blended back with
-  `blendPoses` on the stand-up; `kke/ProceduralAnim.h` for flinches.
+- Knockdowns: `khy/Ragdoll.h` (`IRagdollPhysics`), blended back with
+  `blendPoses` on the stand-up; `khy/ProceduralAnim.h` for flinches.
 - AI: the engine AI core ([AI.md](AI.md)) decides tactics and when to
   throw (its Attack events); the game maps that to `attack()`.
 
 ## Crowds of modular characters
 
-- **`kke/Sidekick.h`** loads Synty SIDEKICK characters: `readSidekickCharacter`
+- **`khy/Sidekick.h`** loads Synty SIDEKICK characters: `readSidekickCharacter`
   reads a `.sk` part list (YAML), `loadSidekickCharacter` merges the part
   meshes onto one skeleton (`mergeSkinnedModels`, bones unified by name),
   applies the character's colour map and joins meshes by material.
-- **`kke/MeshLod.h`** (meshoptimizer): `weldModel` and
+- **`khy/MeshLod.h`** (meshoptimizer): `weldModel` and
   `simplifyModel(model, ratio, options)`. A Sidekick goblin goes from 18k
   to 2.7k triangles at ratio 0.15 with `acrossSeams` and `prune`, which is
   what makes a horde affordable with CPU skinning.

@@ -1,7 +1,7 @@
-// Crowds (ENG-F73, kke/ai/Crowd.h): DetourCrowd agents on a NavMesh.
+// Crowds (ENG-F73, khy/ai/Crowd.h): DetourCrowd agents on a NavMesh.
 
-#include "kke/ai/Crowd.h"
-#include "kke/ai/NavMesh.h"
+#include "khy/ai/Crowd.h"
+#include "khy/ai/NavMesh.h"
 #include "GridAt.h"
 
 #include <gtest/gtest.h>
@@ -13,7 +13,7 @@
 #include <cstdio>
 #include <vector>
 
-using namespace kke::ai;
+using namespace khy::ai;
 
 namespace {
 
@@ -52,7 +52,7 @@ TEST(Crowd, AgentsCrossThroughTheGapWithoutPilingUp) {
     ASSERT_TRUE(crowd.valid());
     std::vector<Crowd::AgentId> ids;
     for (int i = 0; i < 200; ++i) {
-        const glm::vec2 cell = kke::test::gridAt(i, 10);
+        const glm::vec2 cell = khy::test::gridAt(i, 10);
         const glm::vec3 at(-25.0f + cell.x * 1.5f, 0.0f, -14.0f + cell.y * 1.5f);
         const Crowd::AgentId id = crowd.add(at);
         ASSERT_NE(id, 0u) << i;
@@ -60,7 +60,7 @@ TEST(Crowd, AgentsCrossThroughTheGapWithoutPilingUp) {
     }
     EXPECT_EQ(crowd.count(), 200u);
     for (size_t i = 0; i < ids.size(); ++i) {
-        const glm::vec2 cell = kke::test::gridAt(i, size_t{ 10 });
+        const glm::vec2 cell = khy::test::gridAt(i, size_t{ 10 });
         EXPECT_TRUE(crowd.moveTo(ids[i], glm::vec3(14.0f + cell.x * 1.2f, 0.0f, -12.0f + cell.y * 1.2f)));
     }
 

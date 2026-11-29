@@ -21,7 +21,7 @@ source: thread lesson file lessons/web-download-saves-sound.md
 - Hand the bytes to Emscripten with hooks, not by changing its loader:
   - `Module.getPreloadedPackage(name)` returns the unpacked `.data`.
   - `Module.instantiateWasm(imports, ready)` instantiates the unpacked `.wasm`. Pass `ready(instance, module)` the module too, because pthread workers get it from there.
-- Big files the game can start without (CJK 19 MB, emoji 11 MB) go in a second blob. Fetch it after `onRuntimeInitialized`, write it with `FS.writeFile`, then bump a counter (`Module.kkeLateFiles`). The engine reads the counter with `EM_JS` on the main thread and retries what was missing.
+- Big files the game can start without (CJK 19 MB, emoji 11 MB) go in a second blob. Fetch it after `onRuntimeInitialized`, write it with `FS.writeFile`, then bump a counter (`Module.khyLateFiles`). The engine reads the counter with `EM_JS` on the main thread and retries what was missing.
 - After loading fonts late in RmlUi, call `Rml::ReleaseFontResources()`. It drops the glyph caches and re-shapes text already on screen. `ReloadStyleSheet` fails for documents built from memory.
 - Result: 23 MB before start (was 90 MB). The game runs in 2.5 s locally, and the fonts arrive 1.2 s later.
 

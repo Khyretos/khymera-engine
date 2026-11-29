@@ -1,10 +1,10 @@
-#include "kke/FpsCounter.h"
+#include "khy/FpsCounter.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 
-namespace kke {
+namespace khy {
 
 void FpsCounter::frame(float seconds, float savingSeconds) {
     if (!(seconds > 0.0f) || !std::isfinite(seconds)) return;
@@ -71,4 +71,4 @@ FpsCounter::Mode FpsCounter::modeFrom(int value) {
     return static_cast<Mode>(std::clamp(value, 0, 2));
 }
 
-} // namespace kke
+} // namespace khy

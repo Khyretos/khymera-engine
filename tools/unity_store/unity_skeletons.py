@@ -5,7 +5,7 @@ play wrong: per pack, the first model and the first clip files with their
 bones (names, parents, rest places), plus the pack's text files (readmes,
 clip lists). Names and numbers only: nothing of the packs leaves the PC.
 
-usage: unity_skeletons.py ROOT KKE_MODEL_INFO > report.txt
+usage: unity_skeletons.py ROOT KHY_MODEL_INFO > report.txt
 """
 import glob
 import os
@@ -60,7 +60,7 @@ def main():
             pack = os.path.join(root, name)
             print('\n' + '=' * 70 + f'\n{name}\n' + '=' * 70)
             files = sorted(glob.glob(os.path.join(pack, '**', '*.[fF][bB][xX]'), recursive=True))
-            texts = sorted(f for f in glob.glob(os.path.join(pack, '**', '*'), recursive=True) if f.lower().endswith(TEXT) and 'kke-' not in f)
+            texts = sorted(f for f in glob.glob(os.path.join(pack, '**', '*'), recursive=True) if f.lower().endswith(TEXT) and 'khy-' not in f)
             print(f'{len(files)} FBX files; text files: ' + ', '.join(os.path.relpath(t, pack) for t in texts[:30]))
             models = [f for f in files if not re.search(r'anim|@|motion|mocap', os.path.relpath(f, pack), re.I)]
             clips = [f for f in files if f not in models]

@@ -4,10 +4,10 @@
 
 #include "DuelModule.h"
 
-#include "kke/Application.h"
-#include "kke/Log.h"
-#include "kke/modules/InputModule.h"
-#include "kke/ui/Page.h"
+#include "khy/Application.h"
+#include "khy/Log.h"
+#include "khy/modules/InputModule.h"
+#include "khy/ui/Page.h"
 
 #include <algorithm>
 #include <cmath>
@@ -15,7 +15,7 @@
 
 namespace duel {
 
-namespace ui = kke::ui;
+namespace ui = khy::ui;
 
 namespace {
 
@@ -51,14 +51,14 @@ void DuelModule::updateHud() {
     };
     for (int i = 0; i < 2; ++i) {
         const Fighter& f = m_fighters[i];
-        const kke::Combatant& c = m_combat.get(f.id);
+        const khy::Combatant& c = m_combat.get(f.id);
         Corner next;
         next.name = f.name;
         next.health = percent(c.healthFraction());
         next.stamina = percent(c.staminaFraction());
         next.wins = f.wins > 0 ? (f.wins == 1 ? "1 round" : "2 rounds") : "";
         next.low = c.healthFraction() < 0.25f;
-        using S = kke::Combatant::State;
+        using S = khy::Combatant::State;
         next.note = c.state() == S::Knockdown ? "down!"
                   : c.state() == S::Stunned ? (c.stateLength() > 0.9f ? "guard broken" : "stunned")
                   : c.blocking() ? "blocking"
@@ -88,7 +88,7 @@ void DuelModule::updateHud() {
     }
     set(m_hud.banner, banner, "banner");
     // Button prompts: pictures of the buttons on the device each player uses.
-    const kke::InputModule* in = m_app->getModule<kke::InputModule>();
+    const khy::InputModule* in = m_app->getModule<khy::InputModule>();
     auto prompt = [in](const std::string& text, int player = 0) { return in ? in->promptText(text, player) : text; };
     set(m_hud.sub, prompt(sub), "sub");
     set(m_hud.round, "Round " + std::to_string(m_round), "round");

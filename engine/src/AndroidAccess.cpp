@@ -1,13 +1,13 @@
-// kke::ui::AccessKitBridge on Android (docs/ACCESSIBILITY.md "Android"):
+// khy::ui::AccessKitBridge on Android (docs/ACCESSIBILITY.md "Android"):
 // the game UI's tree for TalkBack. AccessKit's Android adapter wants a
 // View of its own; ours is SDL's surface, so the Java side
-// (build-setup/android/java/.../KkeAccessibility.java) shows the tree as virtual views
+// (build-setup/android/java/.../KhyAccessibility.java) shows the tree as virtual views
 // of it. This keeps the tree as text for it to read, queues what TalkBack
 // asks for (done on the game's thread, takeActions), and the lines it
 // should say (announcements, captions).
-#include "kke/AccessKitBridge.h"
+#include "khy/AccessKitBridge.h"
 
-#if defined(__ANDROID__) && !defined(KKE_HAS_ACCESSKIT)
+#if defined(__ANDROID__) && !defined(KHY_HAS_ACCESSKIT)
 
 #include <jni.h>
 
@@ -21,14 +21,14 @@
 #include <utility>
 #include <vector>
 
-namespace kke::ui {
+namespace khy::ui {
 
 namespace {
 
 // One per process: the Java side reaches it through static natives.
 struct Shared {
     std::mutex mutex;
-    std::string tree;    // "version\n" + one line per node (KkeAccessibility.refresh)
+    std::string tree;    // "version\n" + one line per node (KhyAccessibility.refresh)
     uint64_t version = 0;
     std::vector<AccessKitBridge::Action> actions;
     std::deque<std::string> said;
@@ -56,7 +56,7 @@ std::string number(double v) {
     return buf;
 }
 
-// The tree as KkeAccessibility reads it, one node per line:
+// The tree as KhyAccessibility reads it, one node per line:
 // id, role, flags (1 focusable, 2 disabled, 4 has a number, 8 focused),
 // checked (-1 none), x, y, width, height, number, minimum, maximum,
 // children (comma separated), name, value.
@@ -133,7 +133,7 @@ std::vector<AccessKitBridge::Action> AccessKitBridge::takeActions() {
     return std::exchange(shared().actions, {});
 }
 
-} // namespace kke::ui
+} // namespace khy::ui
 
 namespace {
 
@@ -155,19 +155,19 @@ jstring utf8(JNIEnv* env, const std::string& s) {
 
 extern "C" {
 
-JNIEXPORT jstring JNICALL Java_com_kreativekompas_kke_KkeAccessibility_nativeTree(JNIEnv* env, jclass) {
+JNIEXPORT jstring JNICALL Java_com_kreativekompas_khy_KhyAccessibility_nativeTree(JNIEnv* env, jclass) {
     std::string tree;
     {
-        std::lock_guard lock(kke::ui::shared().mutex);
-        if (!kke::ui::shared().started || kke::ui::shared().tree.empty()) return nullptr;
-        tree = kke::ui::shared().tree;
+        std::lock_guard lock(khy::ui::shared().mutex);
+        if (!khy::ui::shared().started || khy::ui::shared().tree.empty()) return nullptr;
+        tree = khy::ui::shared().tree;
     }
     return utf8(env, tree);
 }
 
-JNIEXPORT void JNICALL Java_com_kreativekompas_kke_KkeAccessibility_nativeAction(JNIEnv* env, jclass, jlong id, jint kind, jdouble value,
+JNIEXPORT void JNICALL Java_com_kreativekompas_khy_KhyAccessibility_nativeAction(JNIEnv* env, jclass, jlong id, jint kind, jdouble value,
                                                                                  jstring text) {
-    using Action = kke::ui::AccessKitBridge::Action;
+    using Action = khy::ui::AccessKitBridge::Action;
     if (kind < Action::Focus || kind > Action::SetValue) return;
     Action a;
     a.kind = static_cast<Action::Kind>(kind);
@@ -182,21 +182,21 @@ JNIEXPORT void JNICALL Java_com_kreativekompas_kke_KkeAccessibility_nativeAction
             a.hasNumber = true;
         }
     }
-    std::lock_guard lock(kke::ui::shared().mutex);
-    if (kke::ui::shared().actions.size() < 64) kke::ui::shared().actions.push_back(std::move(a));
+    std::lock_guard lock(khy::ui::shared().mutex);
+    if (khy::ui::shared().actions.size() < 64) khy::ui::shared().actions.push_back(std::move(a));
 }
 
-JNIEXPORT void JNICALL Java_com_kreativekompas_kke_KkeAccessibility_nativeSetActive(JNIEnv*, jclass, jboolean active) {
-    kke::ui::shared().active = active != JNI_FALSE;
+JNIEXPORT void JNICALL Java_com_kreativekompas_khy_KhyAccessibility_nativeSetActive(JNIEnv*, jclass, jboolean active) {
+    khy::ui::shared().active = active != JNI_FALSE;
 }
 
-JNIEXPORT jstring JNICALL Java_com_kreativekompas_kke_KkeAccessibility_nativeTakeAnnouncement(JNIEnv* env, jclass) {
+JNIEXPORT jstring JNICALL Java_com_kreativekompas_khy_KhyAccessibility_nativeTakeAnnouncement(JNIEnv* env, jclass) {
     std::string line;
     {
-        std::lock_guard lock(kke::ui::shared().mutex);
-        if (kke::ui::shared().said.empty()) return nullptr;
-        line = std::move(kke::ui::shared().said.front());
-        kke::ui::shared().said.pop_front();
+        std::lock_guard lock(khy::ui::shared().mutex);
+        if (khy::ui::shared().said.empty()) return nullptr;
+        line = std::move(khy::ui::shared().said.front());
+        khy::ui::shared().said.pop_front();
     }
     return utf8(env, line);
 }

@@ -1,7 +1,7 @@
-#include "kke/Sidekick.h"
-#include "kke/CookedFile.h"
+#include "khy/Sidekick.h"
+#include "khy/CookedFile.h"
 
-#include "kke/DataFile.h"
+#include "khy/DataFile.h"
 
 #include <algorithm>
 #include <cmath>
@@ -16,7 +16,7 @@
 
 namespace fs = std::filesystem;
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -46,7 +46,7 @@ SidekickCharacter readSidekickCharacter(const std::string& skFile, const std::ve
     // A .sk file is YAML with an extension the loader doesn't know.
     std::string text;
     {
-        std::vector<uint8_t> bytes; // through kke::cooked: cooked art too (docs/COOKED_ART.md)
+        std::vector<uint8_t> bytes; // through khy::cooked: cooked art too (docs/COOKED_ART.md)
         std::string readError;
         if (!cooked::readAssetFile(skFile, bytes, &readError)) throw std::runtime_error("readSidekickCharacter: " + readError);
         text.assign(bytes.begin(), bytes.end());
@@ -221,4 +221,4 @@ ModelData loadSidekickCharacter(const SidekickCharacter& character, const Sideki
     return model;
 }
 
-} // namespace kke
+} // namespace khy

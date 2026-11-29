@@ -1,10 +1,10 @@
-// See kke/ConvexPieces.h.
-#include "kke/ConvexPieces.h"
+// See khy/ConvexPieces.h.
+#include "khy/ConvexPieces.h"
 
 #include <algorithm>
 #include <unordered_set>
 
-namespace kke {
+namespace khy {
 
 std::vector<std::vector<glm::vec3>> convexPieces(const std::vector<glm::vec3>& points, const std::vector<uint32_t>& indices, int maxPieces) {
     struct Piece {
@@ -84,4 +84,4 @@ std::vector<std::vector<glm::vec3>> convexPieces(const std::vector<glm::vec3>& p
     return out;
 }
 
-} // namespace kke
+} // namespace khy

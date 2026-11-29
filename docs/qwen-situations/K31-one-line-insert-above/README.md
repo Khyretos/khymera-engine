@@ -1,7 +1,7 @@
 # Lesson K31: A one-line insert "followed by" still lands above the anchor
 
 Situation: ENG-G07 job `g07-alg` (2026-10-13): add `#include <algorithm>`
-after `#include <glm/glm.hpp>` in engine/include/kke/Application.h. The
+after `#include <glm/glm.hpp>` in engine/include/khy/Application.h. The
 prompt said "your REPLACE block is those same lines, unchanged and first,
 followed by the one new line".
 

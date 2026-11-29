@@ -202,7 +202,7 @@ private:
 namespace RmlGL3 {
 
 // Loads OpenGL functions. Optionally, the out message describes the loaded GL version or an error message on failure.
-// KKE: the GL functions through `get_proc` (SDL_GL_GetProcAddress); `es`: a GLES 3 context.
+// KHY: the GL functions through `get_proc` (SDL_GL_GetProcAddress); `es`: a GLES 3 context.
 bool Initialize(Rml::String* out_message, void* (*get_proc)(const char* name), bool es);
 
 // Unloads OpenGL functions.

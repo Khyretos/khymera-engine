@@ -1,7 +1,7 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-// Big crowds (kke::BigCrowdModule): a far person's card. Its pixels hold the
-// body's surface UV and normal (kke::bakeCrowdBody), so the colour comes from
+// Big crowds (khy::BigCrowdModule): a far person's card. Its pixels hold the
+// body's surface UV and normal (khy::bakeCrowdBody), so the colour comes from
 // the person's own variant layer and the light from the same PBR as the mesh.
 layout(location = 0) in vec3 fragColor;
 layout(location = 1) in vec3 fragPosWorld;

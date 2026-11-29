@@ -4,16 +4,16 @@
 
 #include <memory>
 
-namespace kke {
+namespace khy {
 
 class VulkanDevice;
 
-// FSR 3.1's upscaler (ENG-F14, kke/Upscale.h; AMD FidelityFX SDK 1.1, MIT,
+// FSR 3.1's upscaler (ENG-F14, khy/Upscale.h; AMD FidelityFX SDK 1.1, MIT,
 // third_party/fidelityfx-fsr3): the same inputs as FSR 2 (Fsr2Pass makes the
 // motion vectors and lays the images out, then hands them here), a newer
 // algorithm (less ghosting on thin and moving things). In its own file
 // because the SDK's Vulkan backend and FSR 2's share names (see
-// third_party/fidelityfx-fsr3/kke_names.h). Only built with KKE_HAS_FSR3
+// third_party/fidelityfx-fsr3/khy_names.h). Only built with KHY_HAS_FSR3
 // (exists() says).
 class Fsr3Upscaler {
 public:
@@ -52,4 +52,4 @@ private:
     std::unique_ptr<Impl> m;
 };
 
-} // namespace kke
+} // namespace khy

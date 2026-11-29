@@ -1,6 +1,6 @@
 #include "CloseUp.h"
 
-#include <kke/AnimRig.h>
+#include <khy/AnimRig.h>
 
 #include <algorithm>
 #include <cctype>
@@ -8,7 +8,7 @@
 #include <limits>
 #include <string>
 
-namespace kke_unity {
+namespace khy_unity {
 
 namespace {
 
@@ -18,14 +18,14 @@ std::string lowerCase(const std::string& s) {
     return out;
 }
 
-int depthOf(const kke::ModelData& m, size_t bone) {
+int depthOf(const khy::ModelData& m, size_t bone) {
     int depth = 0;
     for (int p = m.bones[bone].parent; p >= 0 && depth <= static_cast<int>(m.bones.size()); p = m.bones[static_cast<size_t>(p)].parent) ++depth;
     return depth;
 }
 
 // The rest pose's model-space bone transforms.
-std::vector<glm::mat4> restWorld(const kke::ModelData& m) {
+std::vector<glm::mat4> restWorld(const khy::ModelData& m) {
     std::vector<glm::mat4> world(m.bones.size());
     for (size_t b = 0; b < m.bones.size(); ++b) {
         const int p = m.bones[b].parent;
@@ -47,9 +47,9 @@ float exitDistance(const glm::vec3& lo, const glm::vec3& hi, const glm::vec3& fr
 
 } // namespace
 
-int findHeadBone(const kke::ModelData& model) {
+int findHeadBone(const khy::ModelData& model) {
     for (size_t b = 0; b < model.bones.size(); ++b)
-        if (kke::canonicalBoneName(model.bones[b].name) == "head") return static_cast<int>(b);
+        if (khy::canonicalBoneName(model.bones[b].name) == "head") return static_cast<int>(b);
     int best = -1, bestDepth = std::numeric_limits<int>::max();
     for (size_t b = 0; b < model.bones.size(); ++b) {
         const std::string n = lowerCase(model.bones[b].name);
@@ -66,7 +66,7 @@ int findHeadBone(const kke::ModelData& model) {
     return best;
 }
 
-HeadFrame findHead(const kke::ModelData& model, const std::vector<glm::mat4>& world, const glm::vec3& forward) {
+HeadFrame findHead(const khy::ModelData& model, const std::vector<glm::mat4>& world, const glm::vec3& forward) {
     HeadFrame h;
     const std::vector<glm::mat4> pose = world.size() == model.bones.size() ? world : restWorld(model);
     std::vector<glm::mat4> skin(pose.size());
@@ -86,8 +86,8 @@ HeadFrame findHead(const kke::ModelData& model, const std::vector<glm::mat4>& wo
     glm::vec3 lo(std::numeric_limits<float>::max()), hi(-std::numeric_limits<float>::max());
     glm::vec3 headLo = lo, headHi = hi, skullLo = lo, skullHi = hi, headSum(0.0f), skullSum(0.0f);
     int headCount = 0, skullCount = 0;
-    for (const kke::ModelMesh& mesh : model.meshes)
-        for (const kke::ModelVertex& v : mesh.vertices) {
+    for (const khy::ModelMesh& mesh : model.meshes)
+        for (const khy::ModelVertex& v : mesh.vertices) {
             glm::vec3 p = v.position;
             int strongest = -1;
             if (mesh.skinned && !skin.empty()) {
@@ -206,4 +206,4 @@ PanelRoom roomBesidePanel(const HeadFrame& head, float distance, float share, fl
     return room;
 }
 
-} // namespace kke_unity
+} // namespace khy_unity

@@ -8,18 +8,18 @@
 // then puts the player's settings back.
 
 #include "ShowcaseModule.h"
-#include "kke/Text.h"
-#include "kke/Application.h"
-#include "kke/BenchmarkReport.h"
-#include "kke/Log.h"
-#include "kke/modules/PhysicsModule.h"
-#include "kke/modules/RigidBodyModule.h"
+#include "khy/Text.h"
+#include "khy/Application.h"
+#include "khy/BenchmarkReport.h"
+#include "khy/Log.h"
+#include "khy/modules/PhysicsModule.h"
+#include "khy/modules/RigidBodyModule.h"
 
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
 
-namespace kke_showcase {
+namespace khy_showcase {
 
 namespace {
 // Phase boundaries in seconds. The first 2 s aren't recorded (the
@@ -52,7 +52,7 @@ void ShowcaseModule::startStressTest() {
     // Uncapped: this measures the machine, not the player's cap.
     m_stressSavedBudget = m_app->resourceBudget();
     m_stressSavedVsync = m_app->glTier() || m_app->renderer().vsync(); // a browser paces its frames to the screen
-    kke::ResourceBudget b = m_stressSavedBudget;
+    khy::ResourceBudget b = m_stressSavedBudget;
     b.frameRateLimit = 0.0f;
     b.backgroundFrameRate = 0.0f;
     m_app->setResourceBudget(b);
@@ -63,9 +63,9 @@ void ShowcaseModule::startStressTest() {
     if (m_autopilotStart == glm::vec3(0.0f)) m_autopilotStart = glm::vec3(20.0f, 0.05f, 28.0f);
     m_loco->teleport(m_autopilotStart);
     if (std::abs(m_autopilotStart.x) < 100.0f) m_rig.yaw = 0.0f;
-    m_rig.mode = kke::CameraRig::Mode::ThirdPerson;
+    m_rig.mode = khy::CameraRig::Mode::ThirdPerson;
     m_status = "Stress test: warming up";
-    kke::log::get(name())->info("stress test: started ({} s)", kPhaseEnd[2]);
+    khy::log::get(name())->info("stress test: started ({} s)", kPhaseEnd[2]);
 }
 
 void ShowcaseModule::updateStressTest(float dt) {
@@ -101,13 +101,13 @@ void ShowcaseModule::updateStressTest(float dt) {
     }
     if (m_stressPhase < 0) return; // still warming up
 
-    kke::RigidWorld& w = m_rigid->world();
-    kke::FrameStats::Frame f;
+    khy::RigidWorld& w = m_rigid->world();
+    khy::FrameStats::Frame f;
     f.frameMs = frameMs;
     f.gpuMs = m_app->glTier() ? -1.0 : static_cast<double>(m_app->renderer().lastGpuFrameTimeMs()); // no GPU timing on the GL tier
     f.physicsMs = w.lastStepMs();
     f.bodies = static_cast<int>(w.bodyCount());
-#if KKE_ENABLE_FEMFX
+#if KHY_ENABLE_FEMFX
     if (m_femfx) {
         f.physicsMs += m_femfx->lastStepMsAvg();
         f.bodies += static_cast<int>(m_femfx->objectCount());
@@ -125,7 +125,7 @@ void ShowcaseModule::updateStressTest(float dt) {
         while (m_stressSpawn >= 1.0f && m_stressRained < kRainCrates) {
             m_stressSpawn -= 1.0f;
             ++m_stressRained;
-            kke::RigidWorld::BodyDesc d;
+            khy::RigidWorld::BodyDesc d;
             d.halfExtents = glm::vec3(0.2f + 0.25f * rnd());
             d.density = 250.0f;
             d.position = kRainCenter + glm::vec3((rnd() - 0.5f) * 5.0f, 6.0f + rnd() * 4.0f, (rnd() - 0.5f) * 5.0f);
@@ -158,7 +158,7 @@ void ShowcaseModule::stressShoot(const glm::vec3& from, const glm::vec3& target)
     const float t = glm::length(glm::vec2(d.x, d.z)) / speed;
     const glm::vec3 v(d.x / t, d.y / t + 0.5f * g * t, d.z / t);
     if (!m_femfx) {
-        kke::RigidWorld::BodyDesc b;
+        khy::RigidWorld::BodyDesc b;
         b.halfExtents = glm::vec3(0.15f);
         b.density = 7800.0f;
         b.position = from;
@@ -167,24 +167,24 @@ void ShowcaseModule::stressShoot(const glm::vec3& from, const glm::vec3& target)
         m_crates.push_back({ m_rigid->world().add(b), b.halfExtents, 3 });
         return;
     }
-#if KKE_ENABLE_FEMFX
-    kke::Material iron;
+#if KHY_ENABLE_FEMFX
+    khy::Material iron;
     iron.density = 7800.0f; iron.stiffness = 2.0e7f; iron.poissonsRatio = 0.3f;
     iron.fractureStressThreshold = 1.0e12f; iron.metallic = 0.9f; iron.roughness = 0.35f; iron.textureId = 2;
-    m_femfx->spawnFracturableTetMesh(kke::PhysicsModule::buildSphere(3, 0.15f), from, iron, v);
+    m_femfx->spawnFracturableTetMesh(khy::PhysicsModule::buildSphere(3, 0.15f), from, iron, v);
 #endif
 }
 
 void ShowcaseModule::finishStressTest() {
     m_stressActive = false;
     m_autopilot = false;
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     for (size_t i = m_stressFirstCrate; i < m_crates.size(); ++i) w.remove(m_crates[i].body);
     m_crates.resize(m_stressFirstCrate);
     m_app->setResourceBudget(m_stressSavedBudget);
     if (!m_app->glTier()) m_app->renderer().setVSync(m_stressSavedVsync);
 
-    kke::BenchmarkReport r;
+    khy::BenchmarkReport r;
     r.name = "stress";
     r.system = m_app->systemInfo();
     const glm::uvec2 e = m_app->frameSize();
@@ -195,13 +195,13 @@ void ShowcaseModule::finishStressTest() {
         { "phases_s", "warmup 2 (not recorded), walk 10, crates 12, impacts 12" },
         { "resolution", std::to_string(e.x) + "x" + std::to_string(e.y) },
         { "render_resolution", std::to_string(re.x) + "x" + std::to_string(re.y) },
-        { "render_scale", kke::floatText(m_stressSavedBudget.renderScale) },
+        { "render_scale", khy::floatText(m_stressSavedBudget.renderScale) },
         { "vsync_and_frame_cap", "off during the test (measures the machine, not the cap)" },
         { "worker_threads", std::to_string(m_stressSavedBudget.workerThreads) },
-        { "usable_cores", std::to_string(kke::usableCpuCount()) },
+        { "usable_cores", std::to_string(khy::usableCpuCount()) },
         { "use_everything", m_stressSavedBudget.useEverything ? "yes" : "no" },
         { "character", m_character.empty() ? "UAL mannequin" : m_character },
-#if KKE_ENABLE_FEMFX
+#if KHY_ENABLE_FEMFX
         { "femfx", m_femfx ? "on" : "off" },
 #else
         { "femfx", "not built" },
@@ -210,27 +210,27 @@ void ShowcaseModule::finishStressTest() {
     // What was running (the audit asked for it: a report must say which
     // modules its numbers include) and any VRAM cap (docs/BENCHMARKS.md).
     std::string modules;
-    for (const kke::Module* m : m_app->findCapability<kke::Module>()) {
+    for (const khy::Module* m : m_app->findCapability<khy::Module>()) {
         if (!modules.empty()) modules += ", ";
         modules += m->name();
     }
     r.config.emplace_back("modules", modules);
-    const char* vram = std::getenv("KKE_VRAM_BUDGET_MB");
+    const char* vram = std::getenv("KHY_VRAM_BUDGET_MB");
     r.config.emplace_back("vram_budget_mb", vram && *vram ? vram : "none (whole GPU)");
     m_stressStats.fill(r);
-    r.results.emplace_back("peak_rss_mb", kke::peakResidentMemoryMb());
-    const char* dirEnv = std::getenv("KKE_BENCH_DIR");
+    r.results.emplace_back("peak_rss_mb", khy::peakResidentMemoryMb());
+    const char* dirEnv = std::getenv("KHY_BENCH_DIR");
     const std::string dir = dirEnv && *dirEnv ? dirEnv : "benchmark";
-    m_stressReport = r.writeFiles(dir, kke::timestampForFileName(), kke::hostNameForFileName());
-    const kke::FrameStats::Summary all = m_stressStats.overall();
-    kke::log::get(name())->info("STRESS RESULT: {} - {:.1f} fps avg, {:.1f} fps 1% low, worst frame {:.1f} ms", kke::FrameStats::verdict(all),
+    m_stressReport = r.writeFiles(dir, khy::timestampForFileName(), khy::hostNameForFileName());
+    const khy::FrameStats::Summary all = m_stressStats.overall();
+    khy::log::get(name())->info("STRESS RESULT: {} - {:.1f} fps avg, {:.1f} fps 1% low, worst frame {:.1f} ms", khy::FrameStats::verdict(all),
                                 all.fpsAvg, all.low1Fps, all.frameMaxMs);
     if (m_stressReport.empty()) {
-        kke::log::get(name())->error("stress test: could not write the report to '{}'", dir);
+        khy::log::get(name())->error("stress test: could not write the report to '{}'", dir);
         m_status = "Stress test done, but the report couldn't be written to " + dir;
     } else {
-        kke::log::get(name())->info("STRESS REPORT: {}.txt and .json", m_stressReport);
-        m_status = std::string("Stress test: ") + kke::FrameStats::verdict(all) + ". Report: " + m_stressReport + ".txt";
+        khy::log::get(name())->info("STRESS REPORT: {}.txt and .json", m_stressReport);
+        m_status = std::string("Stress test: ") + khy::FrameStats::verdict(all) + ". Report: " + m_stressReport + ".txt";
     }
     m_loco->teleport(m_spawn);
     m_rig.yaw = 0.0f;
@@ -239,4 +239,4 @@ void ShowcaseModule::finishStressTest() {
     }
 }
 
-} // namespace kke_showcase
+} // namespace khy_showcase

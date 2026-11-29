@@ -1,10 +1,10 @@
 -- interact_show.lua: the torch's interactions up close (task 158-6, docs/EDITOR.md "Interactions").
 --
--- KKE_OPTION_INTERACT=1 puts a plain torch (models/torch.obj) in front of the camera from the editor,
+-- KHY_OPTION_INTERACT=1 puts a plain torch (models/torch.obj) in front of the camera from the editor,
 -- picks it and its "grip" grab point, so the inspector shows the Interactions section (its tags and
 -- shapes from interactions.json) and the scene the ghost hand round the handle. The log says what
 -- interact.* reads for it. Without the switch this script does nothing.
-local opt = kke.option or function() return nil end
+local opt = khy.option or function() return nil end
 if opt("interact") ~= "1" then return end
 
 local n = 0

@@ -1,6 +1,6 @@
-#include "kke/EditorView.h"
+#include "khy/EditorView.h"
 
-#include "kke/Mood.h"
+#include "khy/Mood.h"
 
 #include <glm/gtc/constants.hpp>
 
@@ -8,7 +8,7 @@
 #include <cmath>
 #include <limits>
 
-namespace kke::editor {
+namespace khy::editor {
 
 namespace {
 
@@ -208,4 +208,4 @@ float gridStep(float heightAbove) {
     return step;
 }
 
-} // namespace kke::editor
+} // namespace khy::editor

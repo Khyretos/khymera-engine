@@ -1,6 +1,6 @@
 #pragma once
 
-#include "kke/Occlusion.h"
+#include "khy/Occlusion.h"
 #include "VulkanRenderer.h"
 
 #include <glm/glm.hpp>
@@ -8,17 +8,17 @@
 
 #include <memory>
 
-namespace kke {
+namespace khy {
 
 class Buffer;
 class VulkanDevice;
 
-// Occlusion culling's depth map (ENG-F13, kke/Occlusion.h): after the 3D
+// Occlusion culling's depth map (ENG-F13, khy/Occlusion.h): after the 3D
 // pass one compute dispatch (engine/shaders/depth_map.glsl) writes the frame's
 // farthest depth per 8x8 block into memory the CPU can read, one buffer per
 // frame in flight. read() gives the map that buffer holds once its frame's
 // fence has been waited for: the one drawn two frames ago. Owned by
-// kke::Renderer.
+// khy::Renderer.
 class DepthMapPass {
 public:
     explicit DepthMapPass(VulkanDevice& device);
@@ -56,4 +56,4 @@ private:
     DepthMap m_map;
 };
 
-} // namespace kke
+} // namespace khy

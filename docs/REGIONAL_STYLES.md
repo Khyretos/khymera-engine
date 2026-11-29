@@ -1,7 +1,7 @@
 # Regional style packs (task 206)
 
 A regional style pack is a rule set you switch on for the town generator. The town is made the same way as before; the pack
-changes how the suburb is laid out and what is drawn beside the roads. `KKE_TOWN_REGION=dutch ./kke demo crowd` (or
+changes how the suburb is laid out and what is drawn beside the roads. `KHY_TOWN_REGION=dutch ./khy demo crowd` (or
 `TownOptions::region = "dutch"`) turns the Dutch pack on; `none` (the default) leaves the town exactly as it was. The code is
 `demos/crowd_demo/src/TownRegional.h` and `.cpp`; the checks use the same rule book engine as the dungeons
 ([Rule books](RULE_BOOKS.md), book `regional-dutch`). More countries later, each a pack in the same list.
@@ -58,11 +58,11 @@ The numbers are a reading of the sources, not measured on a real street: [theory
 
 ## Looking at it
 
-`KKE_CROWD_VIEW=suburb` walks along the road between the suburb and the town, looking ahead, so the shops and flats of the town fill the
-picture and the Dutch rows hardly show (PC check 2026-11-25). The view that frames a block is `KKE_CROWD_VIEW=block`: one suburb block whole,
+`KHY_CROWD_VIEW=suburb` walks along the road between the suburb and the town, looking ahead, so the shops and flats of the town fill the
+picture and the Dutch rows hardly show (PC check 2026-11-25). The view that frames a block is `KHY_CROWD_VIEW=block`: one suburb block whole,
 from the south and above. Compare the two packs with the same seed and frame:
 
 ```bash
-KKE_CROWD_VIEW=block KKE_CROWD_PANEL=0 ./kke demo crowd                          # the default pack
-KKE_CROWD_VIEW=block KKE_CROWD_PANEL=0 KKE_TOWN_REGION=dutch ./kke demo crowd    # rows, yards, bike strips
+KHY_CROWD_VIEW=block KHY_CROWD_PANEL=0 ./khy demo crowd                          # the default pack
+KHY_CROWD_VIEW=block KHY_CROWD_PANEL=0 KHY_TOWN_REGION=dutch ./khy demo crowd    # rows, yards, bike strips
 ```

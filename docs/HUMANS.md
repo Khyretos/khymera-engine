@@ -1,6 +1,6 @@
 # Humans: MakeHuman bodies from sliders
 
-`kke::Human` (`kke/Human.h`) makes a realistic person from slider values:
+`khy::Human` (`khy/Human.h`) makes a realistic person from slider values:
 gender, age, muscle, weight, height, ancestry, and about 300 face and body
 sliders (nose hump, eye fold, jaw, waist, hand size...). It is the base of
 character creator screens: set the sliders, `bake()` once, and the result
@@ -44,17 +44,17 @@ format is described at the top of `cook_human.py`, and
 ## Using it
 
 ```cpp
-#include "kke/Human.h"
+#include "khy/Human.h"
 
-static const kke::HumanPack pack = kke::HumanPack::load("assets/humans/makehuman.kkhpack");
+static const khy::HumanPack pack = khy::HumanPack::load("assets/humans/makehuman.kkhpack");
 
-kke::Human h(pack);
+khy::Human h(pack);
 h.set("macrodetails/Gender", 0.2f);            // 0 female, 1 male
 h.set("macrodetails/Age", 0.5f);               // 0 = 1 year, 0.1875 = 11, 0.5 = 25, 1 = 90
 h.set("macrodetails-universal/Muscle", 0.7f);
 h.set("nose/nose-hump-decr|incr", 0.4f);       // two-sided: -1..1
 
-kke::Human::Bake bake = h.bake();               // bake.model is a ModelData
+khy::Human::Bake bake = h.bake();               // bake.model is a ModelData
 ModelModule::ModelId id = models.add(bake.model, "player/1"); // one model per look
 
 // While a slider is dragged: move the same bake, then re-upload it.
@@ -98,7 +98,7 @@ always add up to 1, and setting one scales the other two.
 
 ## The creator screen
 
-`kke::CharacterCreatorModule` (`kke/modules/CharacterCreatorModule.h`) is
+`khy::CharacterCreatorModule` (`khy/modules/CharacterCreatorModule.h`) is
 the screen, ready for any game: tabs of sliders (body type, shape, torso,
 arms and legs, head and neck, eyes, nose, mouth and jaw, ears, skin,
 hair),
@@ -108,15 +108,15 @@ next to a `UiModule` and a `ModelModule`, calls `open()`, and hears
 `onDone`:
 
 ```cpp
-auto& creator = app.addModule<kke::CharacterCreatorModule>("player1"); // saves player1.kkhuman
-creator.onDone([&](const kke::HumanLook& look) {
+auto& creator = app.addModule<khy::CharacterCreatorModule>("player1"); // saves player1.kkhuman
+creator.onDone([&](const khy::HumanLook& look) {
     ModelModule::ModelId id = models.add(creator.bakeSkinned(), "player/me");
     // Send creator.shareCode() to the others with your game's messages;
     // they call fromShareCode, applyLook and bake.
 });
 ```
 
-In CMake, `kke_use_character_creator(my_game)` copies the screen
+In CMake, `khy_use_character_creator(my_game)` copies the screen
 (`assets/ui/character_creator/`) and the human pack next to the game.
 `games/character_creator` is the demo, and its README has the controls.
 
@@ -126,7 +126,7 @@ GPU too.
 
 ## Hair
 
-`kke/HumanHair.h` grows the engine's strand hair ([HAIR.md](HAIR.md)) on
+`khy/HumanHair.h` grows the engine's strand hair ([HAIR.md](HAIR.md)) on
 a MakeHuman head, whatever shape the sliders gave it:
 
 - `findScalp(pack, shaped)` finds where hair grows: the skin the head
@@ -153,7 +153,7 @@ slider change regrows the hair on the new head once the slider rests.
 ## Eyes
 
 MakeHuman's helper eyes are plain white balls (the iris is a texture the
-pack doesn't carry). `kke/HumanEyes.h` `addIrises(model, colour)` adds a
+pack doesn't carry). `khy/HumanEyes.h` `addIrises(model, colour)` adds a
 pupil, the iris and its darker rim on each eyeball's front, as thin domes
 just over the ball with 32 sides, so they stay round on the coarse
 eyeball, skinned like the eye. The creator tints them the eye colour
@@ -163,7 +163,7 @@ chosen on the Skin & eyes tab; `bakeSkinned()` includes them.
 
 MakeHuman's eyebrow and eyelash meshes live in its asset library, not in
 the base the pack is cooked from, so `addBrows(model, skin, colour)` (also
-in `kke/HumanEyes.h`) grows them from the face: about 260 short hairs per
+in `khy/HumanEyes.h`) grows them from the face: about 260 short hairs per
 brow lying flat on the skin over the brow ridge (thick and upright at the
 inner end, thin and swept out at the outer), and 60 curled lashes along
 each upper lid's edge, where the skin meets the eyeball's top half. Each
@@ -215,7 +215,7 @@ lips are what the `oris*` mouth ring bones move, the lids
 (that is the mesh's job) before it becomes the normal map.
 
 That bake is the skin of the MakeHuman body (`makehuman.kkhpack`, which
-the creator falls back to, and `KKE_HUMAN_BODY=makehuman` forces). The
+the creator falls back to, and `KHY_HUMAN_BODY=makehuman` forces). The
 creator's default body is now Vitruvian's own mesh, below. The baked maps
 are the project's own (MIT).
 
@@ -226,7 +226,7 @@ sliders are set: a nose, lips and eyelids made of a few dozen vertices.
 CharMorph's Vitruvian (CC0) has the real thing, so the creator's realistic
 body is now its skin mesh (26,000 vertices, with a real nose, lips, eyelids,
 ears, fingers and toes) with its own 4K skin maps. `assets/humans/vitruvian.kkhpack`
-is a pack in the same format as MakeHuman's (`kke::HumanPack`), so the sliders,
+is a pack in the same format as MakeHuman's (`khy::HumanPack`), so the sliders,
 the rig, the clothes, the hair, the eyes and the share codes work on it unchanged.
 
 `tools/makehuman/vitruvian_pack.py` makes it (numpy, scipy, OpenEXR, Pillow;
@@ -274,7 +274,7 @@ skin, 5,800 helpers), under the pack's 65,535.
 
 What does not carry over: MakeHuman's own face targets move MakeHuman's
 vertices, so an extreme face slider on the finer body is the same shape
-change, smoother. `KKE_HUMAN_BODY=makehuman` brings the old body back.
+change, smoother. `KHY_HUMAN_BODY=makehuman` brings the old body back.
 
 `tools/makehuman/bake_skin.py` still makes the anime style's
 `skin_albedo_anime.png`, and the procedural set when Vitruvian isn't at
@@ -282,7 +282,7 @@ hand.
 
 ## Clothes
 
-`kke/HumanClothes.h` cuts clothes from two shapes MakeHuman's base mesh
+`khy/HumanClothes.h` cuts clothes from two shapes MakeHuman's base mesh
 carries and every morph target moves along with the skin: a body suit a
 few millimetres over the skin (`helper-tights`) and an ankle-length skirt
 (`helper-skirt`). So a garment is already the size of whatever body the
@@ -365,13 +365,13 @@ richer outfits.
 ## Anime style
 
 The creator's Anime button shows a different body, not this one restyled:
-VRoid's CC0 anime avatars, drawn by kke::AnimeRenderer in the gacha style.
+VRoid's CC0 anime avatars, drawn by khy::AnimeRenderer in the gacha style.
 See [ANIME.md](ANIME.md). The two styles share the skeleton's bone names,
 so animations carry over; the sliders and share code are this body's.
 
 ## Multiplayer
 
-A character travels as its look (`kke/HumanLook.h`), never as a mesh:
+A character travels as its look (`khy/HumanLook.h`), never as a mesh:
 slider values, colours, the hairstyle and the clothes (each a name and a
 colour). `shareCode(look, pack)` packs it into a
 URL-safe string, `kh1.` and base64 of the colours, one bit per slider

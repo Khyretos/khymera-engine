@@ -5,11 +5,11 @@
 #
 # Reports land in benchmark/<profile>/ (git-ignored). Docker can limit
 # cores (cpuset) and RAM, and pass a real GPU through; it can't limit
-# VRAM, so the "vram" profiles use the engine's KKE_VRAM_BUDGET_MB cap.
+# VRAM, so the "vram" profiles use the engine's KHY_VRAM_BUDGET_MB cap.
 # Profiles without a GPU force Mesa's lavapipe (software Vulkan).
 x-bench: &bench
   build: { context: ., dockerfile: Dockerfile }
-  image: kke-bench
+  image: khy-bench
   entrypoint: [ "/src/tools/benchmarks/docker/run.sh" ]
   volumes: [ "../../..:/src" ]
   command: [ "run" ]
@@ -24,82 +24,82 @@ services:
     <<: *bench
     command: [ "build" ]
 
-  # The floor KKE promises to run on: 1 core, 2 GB, no GPU.
+  # The floor KHY promises to run on: 1 core, 2 GB, no GPU.
   floor-1c-2g:
     <<: *bench
     cpuset: "0"
     mem_limit: 2g
     memswap_limit: 2g
-    environment: { <<: *software-gpu, KKE_PROFILE: floor-1c-2g }
+    environment: { <<: *software-gpu, KHY_PROFILE: floor-1c-2g }
 
   laptop-1c-2g-vram512:
     <<: *bench
     cpuset: "0"
     mem_limit: 2g
     memswap_limit: 2g
-    environment: { <<: *software-gpu, KKE_PROFILE: laptop-1c-2g-vram512, KKE_VRAM_BUDGET_MB: "512" }
+    environment: { <<: *software-gpu, KHY_PROFILE: laptop-1c-2g-vram512, KHY_VRAM_BUDGET_MB: "512" }
 
   dual-2c-2g-vram1g:
     <<: *bench
     cpuset: "0-1"
     mem_limit: 2g
     memswap_limit: 2g
-    environment: { <<: *software-gpu, KKE_PROFILE: dual-2c-2g-vram1g, KKE_VRAM_BUDGET_MB: "1024" }
+    environment: { <<: *software-gpu, KHY_PROFILE: dual-2c-2g-vram1g, KHY_VRAM_BUDGET_MB: "1024" }
 
   mid-4c-8g:
     <<: *bench
     cpuset: "0-3"
     mem_limit: 8g
     memswap_limit: 8g
-    environment: { <<: *software-gpu, KKE_PROFILE: mid-4c-8g }
+    environment: { <<: *software-gpu, KHY_PROFILE: mid-4c-8g }
 
   high-8c-16g:
     <<: *bench
     cpuset: "0-7"
     mem_limit: 16g
     memswap_limit: 16g
-    environment: { <<: *software-gpu, KKE_PROFILE: high-8c-16g }
+    environment: { <<: *software-gpu, KHY_PROFILE: high-8c-16g }
 
   # Steam Deck-sized: 4 cores / 8 threads, 16 GB shared with a 1 GB
   # default GPU carve-out, on the steam-deck hardware target
   # (docs/PLATFORMS.md). Core count and memory match; the speed of a
   # lavapipe container does not, so treat its fps as a floor, and run
-  # kke_bench on a real Deck for the numbers that matter.
+  # khy_bench on a real Deck for the numbers that matter.
   steam-deck:
     <<: *bench
     cpuset: "0-7"
     mem_limit: 16g
     memswap_limit: 16g
-    environment: { <<: *software-gpu, KKE_PROFILE: steam-deck, KKE_TARGET: steam-deck, KKE_VRAM_BUDGET_MB: "1024" }
+    environment: { <<: *software-gpu, KHY_PROFILE: steam-deck, KHY_TARGET: steam-deck, KHY_VRAM_BUDGET_MB: "1024" }
 
   # Real GPUs passed through (whole machine otherwise).
   intel-arc:
     <<: *bench
     devices: [ "/dev/dri:/dev/dri" ]
-    environment: { KKE_PROFILE: intel-arc }
+    environment: { KHY_PROFILE: intel-arc }
 
   amd:
     <<: *bench
     devices: [ "/dev/dri:/dev/dri", "/dev/kfd:/dev/kfd" ]
-    environment: { KKE_PROFILE: amd }
+    environment: { KHY_PROFILE: amd }
 
   # Needs nvidia-container-toolkit on the host.
   nvidia:
     <<: *bench
-    environment: { KKE_PROFILE: nvidia, NVIDIA_DRIVER_CAPABILITIES: all }
+    environment: { KHY_PROFILE: nvidia, NVIDIA_DRIVER_CAPABILITIES: all }
     deploy:
       resources:
         reservations:
           devices: [ { driver: nvidia, count: all, capabilities: [ gpu, graphics, utility ] } ]
 
-  # Your own limits: KKE_CPUSET=0-2 KKE_MEM=3g KKE_VRAM_BUDGET_MB=768 docker compose ... run --rm custom
+  # Your own limits: KHY_CPUSET=0-2 KHY_MEM=3g KHY_VRAM_BUDGET_MB=768 docker compose ... run --rm custom
   custom:
     <<: *bench
-    cpuset: "${KKE_CPUSET:-0}"
-    mem_limit: "${KKE_MEM:-2g}"
-    memswap_limit: "${KKE_MEM:-2g}"
-    devices: [ "${KKE_GPU_DEVICE:-/dev/null}:${KKE_GPU_DEVICE:-/dev/null}" ]
+    cpuset: "${KHY_CPUSET:-0}"
+    mem_limit: "${KHY_MEM:-2g}"
+    memswap_limit: "${KHY_MEM:-2g}"
+    devices: [ "${KHY_GPU_DEVICE:-/dev/null}:${KHY_GPU_DEVICE:-/dev/null}" ]
     environment:
-      KKE_PROFILE: custom
-      KKE_VRAM_BUDGET_MB: "${KKE_VRAM_BUDGET_MB:-}"
-      VK_DRIVER_FILES: "${KKE_VK_DRIVER_FILES:-}"
+      KHY_PROFILE: custom
+      KHY_VRAM_BUDGET_MB: "${KHY_VRAM_BUDGET_MB:-}"
+      VK_DRIVER_FILES: "${KHY_VK_DRIVER_FILES:-}"

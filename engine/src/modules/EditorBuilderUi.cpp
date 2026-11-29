@@ -11,28 +11,28 @@
 // again at the start of every run (ScriptModule::addEditorModel), so a game
 // needs no code for it. Games without a scripts module have nowhere to keep
 // it: the browser says so.
-#include "kke/UiProbe.h"
-#include "kke/modules/EditorModule.h"
-#include "kke/Index.h"
-#include "kke/Steps.h"
+#include "khy/UiProbe.h"
+#include "khy/modules/EditorModule.h"
+#include "khy/Index.h"
+#include "khy/Steps.h"
 
-#include "kke/Application.h"
-#include "kke/AssetCatalog.h"
-#include "kke/EditorEdits.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/EditorView.h"
-#include "kke/GameManifest.h"
-#include "kke/Log.h"
-#include "kke/Picking.h"
-#include "kke/SceneLoader.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/modules/RigidBodyModule.h"
-#include "kke/modules/ScriptModule.h"
-#include "kke/modules/ThumbnailModule.h"
+#include "khy/Application.h"
+#include "khy/AssetCatalog.h"
+#include "khy/EditorEdits.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/EditorView.h"
+#include "khy/GameManifest.h"
+#include "khy/Log.h"
+#include "khy/Picking.h"
+#include "khy/SceneLoader.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/modules/RigidBodyModule.h"
+#include "khy/modules/ScriptModule.h"
+#include "khy/modules/ThumbnailModule.h"
 
-#include "kke/Gui.h"
-#include "kke/Platform.h"
+#include "khy/Gui.h"
+#include "khy/Platform.h"
 #include <glm/gtc/matrix_transform.hpp>
 #include <nlohmann/json.hpp>
 
@@ -48,14 +48,14 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 using Kind = EditorModule::Item::Kind;
 
 namespace {
 
-constexpr const char* kAssetPayload = "KKE_ASSET";
+constexpr const char* kAssetPayload = "KHY_ASSET";
 constexpr unsigned kTranslate = gui::gizmo::Translate;
 
 std::string lowerCase(std::string s) {
@@ -374,7 +374,7 @@ bool EditorModule::duplicateSelection() {
 // ---------------------------------------------------------------- copy, cut, paste
 
 namespace {
-constexpr const char* kClipboardTag = "kke_models"; // the clipboard text is ours when it is JSON with this key
+constexpr const char* kClipboardTag = "khy_models"; // the clipboard text is ours when it is JSON with this key
 }
 
 bool EditorModule::copySelection() {
@@ -714,7 +714,7 @@ void EditorModule::assetsView() {
         // Say which of the two it is, and what to do (mouse tests b34: "no asset packs are installed" on a game that has
         // packs, which under project isolation (R7, docs/ISOLATION.md) come only from the project's own assets/synty).
         std::string folder = scripts->projectFolder();
-        if (const char* dir = std::getenv("KKE_PROJECT_DIR"); dir && *dir) folder = dir;
+        if (const char* dir = std::getenv("KHY_PROJECT_DIR"); dir && *dir) folder = dir;
         const GameManifest manifest = currentProjectManifest(folder);
         std::error_code ec;
         const bool ownPacks = !folder.empty() && std::filesystem::is_directory(std::filesystem::path(folder) / "assets" / "synty", ec);
@@ -735,8 +735,8 @@ void EditorModule::assetsView() {
     }
     // A row's click, double-click, drag and tip: the same in the list and in the pictures.
     auto rowActions = [&](const CatalogAsset& a, const std::string& q) {
-        if (gui::isItemClicked(kke::MouseButton::Left)) m_assetPicked = q;
-        if (gui::isItemHovered() && gui::isMouseDoubleClicked(kke::MouseButton::Left)) placeAtCentre(q);
+        if (gui::isItemClicked(khy::MouseButton::Left)) m_assetPicked = q;
+        if (gui::isItemHovered() && gui::isMouseDoubleClicked(khy::MouseButton::Left)) placeAtCentre(q);
         if (gui::beginDragDropSource()) {
             gui::setDragDropPayload(kAssetPayload, q.data(), q.size());
             gui::text("Place %s", a.name.c_str());
@@ -789,7 +789,7 @@ void EditorModule::assetsView() {
         while (clip.step())
             for (int r = clip.displayStart; r < clip.displayEnd; ++r)
                 for (int c = 0; c < across; ++c) {
-                    const size_t i = kke::toIndex(r * across + c);
+                    const size_t i = khy::toIndex(r * across + c);
                     if (i >= items.size()) break;
                     const CatalogAsset& a = cat.assets[size_t(items[i])];
                     const std::string q = qualified(a);
@@ -899,7 +899,7 @@ void EditorModule::builderOverlay(gui::DrawList dl, const glm::mat4& viewProj, c
         std::snprintf(text, sizeof text, "%.2f, %.2f, %.2f", double(at.x), double(at.y), double(at.z));
         dl.addText(glm::vec2(s.x + gui::fontSize(), s.y - gui::fontSize() * 0.5f), ui::colour(ui::Colour::Mist), text);
     }
-    if (gui::isMouseReleased(kke::MouseButton::Left)) {
+    if (gui::isMouseReleased(khy::MouseButton::Left)) {
         const std::string asset(static_cast<const char*>(payload.data), size_t(payload.size));
         placeAsset(asset, at);
     }
@@ -1025,14 +1025,14 @@ void EditorModule::blueprintPanes() {
             const glm::vec2 a = toPlane(lo), b = toPlane(hi);
             const glm::vec2 mn = glm::min(a, b), mx = glm::max(a, b);
             const uint32_t minor = ui::srgb(0.35f, 0.55f, 0.85f, 0.18f), major = ui::srgb(0.45f, 0.65f, 0.95f, 0.38f);
-            for (const float u : kke::steps<float>(std::floor(mn.x / step) * step, mx.x, step)) {
+            for (const float u : khy::steps<float>(std::floor(mn.x / step) * step, mx.x, step)) {
                 glm::vec3 p(0.0f);
                 p[ax.right] = u;
                 const float x = toScreen(p).x;
                 const bool strong = std::fmod(std::abs(std::round(u / step)), 5.0f) == 0.0f;
                 dl.addLine(glm::vec2(x, lo.y), glm::vec2(x, hi.y), strong ? major : minor);
             }
-            for (const float v : kke::steps<float>(std::floor(mn.y / step) * step, mx.y, step)) {
+            for (const float v : khy::steps<float>(std::floor(mn.y / step) * step, mx.y, step)) {
                 glm::vec3 p(0.0f);
                 p[ax.down] = v;
                 const float y = toScreen(p).y;
@@ -1137,15 +1137,15 @@ void EditorModule::blueprintPanes() {
                 const glm::vec2 after = toPlane(gui::mousePos());
                 pv.centre += before - after;
             }
-            if (hovered && (gui::isMouseClicked(kke::MouseButton::Right) || gui::isMouseClicked(kke::MouseButton::Middle))) m_planPan = k;
+            if (hovered && (gui::isMouseClicked(khy::MouseButton::Right) || gui::isMouseClicked(khy::MouseButton::Middle))) m_planPan = k;
             if (m_planPan == k) {
-                if (gui::isMouseDown(kke::MouseButton::Right) || gui::isMouseDown(kke::MouseButton::Middle))
+                if (gui::isMouseDown(khy::MouseButton::Right) || gui::isMouseDown(khy::MouseButton::Middle))
                     pv.centre -= glm::vec2(gui::mouseDelta().x / (pv.scale * ax.rightSign), gui::mouseDelta().y / (pv.scale * ax.downSign));
                 else m_planPan = -1;
             }
-            if (k == 0 && hovered && gui::keyAlt() && gui::isMouseClicked(kke::MouseButton::Left)) {
+            if (k == 0 && hovered && gui::keyAlt() && gui::isMouseClicked(khy::MouseButton::Left)) {
                 blueprintPlanClick(toPlane(gui::mousePos()), gui::keyShift()); // one building model: the 3D view follows
-            } else if (hovered && gui::isMouseClicked(kke::MouseButton::Left)) {
+            } else if (hovered && gui::isMouseClicked(khy::MouseButton::Left)) {
                 const glm::vec2 at = toPlane(gui::mousePos());
                 auto inside = [&](const glm::vec3& blo, const glm::vec3& bhi) {
                     return at.x >= blo[ax.right] && at.x <= bhi[ax.right] && at.y >= blo[ax.down] && at.y <= bhi[ax.down];
@@ -1205,7 +1205,7 @@ void EditorModule::blueprintPanes() {
                     m[3][ax.down] = snapTo(m[3][ax.down], m_prefs.snapMove);
                 }
                 m_planDragSet(m);
-                if (!gui::isMouseDown(kke::MouseButton::Left)) {
+                if (!gui::isMouseDown(khy::MouseButton::Left)) {
                     const glm::mat4 before = m_planDragBefore, after = m;
                     if (before != after) {
                         auto set = m_planDragSet;
@@ -1215,7 +1215,7 @@ void EditorModule::blueprintPanes() {
                     m_planDragSet = nullptr;
                 }
             }
-            if (hovered && !gui::isMouseDown(kke::MouseButton::Left)) {
+            if (hovered && !gui::isMouseDown(khy::MouseButton::Left)) {
                 const glm::vec2 at = toPlane(gui::mousePos());
                 char tip[520];
                 std::snprintf(tip, sizeof tip, "%s plan: %.2f, %.2f m. Wheel zooms, right or middle drag pans, click picks, drag the picked one to move it (snaps "
@@ -1231,7 +1231,7 @@ void EditorModule::blueprintPanes() {
                     gui::endTooltip();
                 }
                 claimFrameKey();
-                if (gui::isKeyPressed(kke::Key::F, false) && hasSel) {
+                if (gui::isKeyPressed(khy::Key::F, false) && hasSel) {
                     const glm::vec3 c = (selLo + selHi) * 0.5f, size = selHi - selLo;
                     pv.centre = glm::vec2(c[ax.right], c[ax.down]);
                     pv.scale = std::clamp(std::min(r.z, r.w) * 0.6f / std::max({ size[ax.right], size[ax.down], 0.5f }), 0.02f, 2000.0f);
@@ -1243,4 +1243,4 @@ void EditorModule::blueprintPanes() {
     gui::popStyleVar(3);
 }
 
-} // namespace kke
+} // namespace khy

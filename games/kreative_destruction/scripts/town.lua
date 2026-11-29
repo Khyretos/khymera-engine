@@ -111,7 +111,7 @@ shared.buildTown, shared.enterTown = build, enter -- tests
 hook.Add("PlayMode", "town", function(mode)
   if mode == "town" then enter() end
 end)
--- KKE_OPTION_TOWN=1 starts in the town (to try it without the menu or the first job).
+-- KHY_OPTION_TOWN=1 starts in the town (to try it without the menu or the first job).
 hook.Add("Init", "town.option", function()
-  if kke.option("town") == "1" then timer.Simple(0.1, enter) end
+  if khy.option("town") == "1" then timer.Simple(0.1, enter) end
 end)

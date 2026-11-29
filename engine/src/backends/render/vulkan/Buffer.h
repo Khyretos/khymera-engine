@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <source_location>
 
-namespace kke {
+namespace khy {
 
 class VulkanDevice;
 
@@ -58,7 +58,7 @@ public:
     VkDeviceAddress deviceAddress() const;
 
     // Creates a device-local buffer and fills it via a staging buffer + copy
-    // command, without waiting (task 217b, kke/UploadQueue.h): the copy runs
+    // command, without waiting (task 217b, khy/UploadQueue.h): the copy runs
     // on the GPU before anything submitted after it. `where` is kept for
     // callers that name it; no queue wait is counted any more.
     static Buffer createDeviceLocal(VulkanDevice& device, const void* data, VkDeviceSize size, VkBufferUsageFlags usage,
@@ -75,4 +75,4 @@ private:
     void waitForUpload();
 };
 
-} // namespace kke
+} // namespace khy

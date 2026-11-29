@@ -1,41 +1,41 @@
-#include "kke/Isolation.h"
-#include "kke/Blueprint.h"
-#include "kke/Parse.h"
+#include "khy/Isolation.h"
+#include "khy/Blueprint.h"
+#include "khy/Parse.h"
 #include "CrowdDemoModule.h"
 #include "TownStream.h"
 #include "TownWalk.h"
-#include "kke/FramePacing.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/FramePacing.h"
+#include "khy/RuntimeFolder.h"
 
-#include "kke/Application.h"
-#include "kke/Random.h"
-#include "kke/Log.h"
-#include "kke/ModelAsset.h"
-#include "kke/Platform.h"
-#include "kke/Printf.h"
-#include "kke/Profiler.h"
-#include "kke/SaveSlots.h"
-#include "kke/SceneLoader.h"
-#include "kke/SphereImpostors.h"
-#include "kke/ScriptClock.h"
-#include "kke/TaskPool.h"
-#include "kke/modules/DemoControlsModule.h"
-#include "kke/modules/DemoPanelModule.h"
-#include "kke/modules/DroneCameraModule.h"
-#include "kke/modules/LoadingBarModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/OrbitCameraModule.h"
-#include "kke/modules/ScriptModule.h"
-#include "kke/ScriptTerrain.h"
-#include "kke/ScriptVM.h"
-#include "kke/Terrain.h"
-#include "kke/storage/SqliteStore.h"
+#include "khy/Application.h"
+#include "khy/Random.h"
+#include "khy/Log.h"
+#include "khy/ModelAsset.h"
+#include "khy/Platform.h"
+#include "khy/Printf.h"
+#include "khy/Profiler.h"
+#include "khy/SaveSlots.h"
+#include "khy/SceneLoader.h"
+#include "khy/SphereImpostors.h"
+#include "khy/ScriptClock.h"
+#include "khy/TaskPool.h"
+#include "khy/modules/DemoControlsModule.h"
+#include "khy/modules/DemoPanelModule.h"
+#include "khy/modules/DroneCameraModule.h"
+#include "khy/modules/LoadingBarModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/OrbitCameraModule.h"
+#include "khy/modules/ScriptModule.h"
+#include "khy/ScriptTerrain.h"
+#include "khy/ScriptVM.h"
+#include "khy/Terrain.h"
+#include "khy/storage/SqliteStore.h"
 
 #include <cctype>
 #include <sstream>
 #include <memory>
 #include <fstream>
-#include "kke/UserData.h"
+#include "khy/UserData.h"
 #include <lua.h>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/constants.hpp>
@@ -60,7 +60,7 @@
 #include <utility>
 #include <vector>
 
-namespace kke_crowd {
+namespace khy_crowd {
 
 namespace fs = std::filesystem;
 
@@ -70,7 +70,7 @@ constexpr std::array<uint32_t, 8> kPlaneCounts{ 1000, 10000, 50000, 100000, 2500
 // The panel's weathers (weather.set names) and lights (assets/moods/).
 constexpr std::array<const char*, 6> kWeathers{ "clear", "partly_cloudy", "overcast", "rain", "storm", "fog" };
 constexpr std::array<const char*, 4> kLights{ "clear_day", "morning", "golden_hour", "sunset" };
-// The moon's phase (kke::DayNight::moonPhase) for the panel's Moon row and KKE_MOON.
+// The moon's phase (khy::DayNight::moonPhase) for the panel's Moon row and KHY_MOON.
 constexpr std::array<const char*, 4> kMoons{ "full", "half", "crescent", "new" };
 constexpr std::array<float, 4> kMoonPhases{ 0.5f, 0.25f, 0.1f, 0.0f };
 constexpr float kIslandPlain = -0.4f; // the island's plain under what is built (scripts/island.lua PLAIN)
@@ -99,17 +99,17 @@ std::string thousands(uint64_t n) {
 // Task 217: the town is planned on a worker thread (with the model files it needs parsed there too),
 // then built on the main thread a few milliseconds a frame, so the window, the title menu and the island
 // keep running at full speed while it goes up (Kees 2026-11-15: a start that looks frozen gets cancelled).
-// At the start the load screen covers the planning (its bar moves); KKE_TOWN_STREAM=0 builds it all at once.
+// At the start the load screen covers the planning (its bar moves); KHY_TOWN_STREAM=0 builds it all at once.
 struct CrowdDemoModule::TownBuild {
     enum class Phase : uint8_t { Plan, Setup, Pieces, Kit, Rest, Done };
     struct Plan {
         TownLayout layout;
-        std::map<std::string, kke::ModelData> models; // asset path -> parsed on the worker
+        std::map<std::string, khy::ModelData> models; // asset path -> parsed on the worker
         double planMs = 0.0, parseMs = 0.0;
     };
     Phase phase = Phase::Plan;
     std::future<Plan> plan;
-    std::map<std::string, kke::ModelData> models;
+    std::map<std::string, khy::ModelData> models;
     std::chrono::steady_clock::time_point started = std::chrono::steady_clock::now();
     size_t piece = 0, kit = 0;
     std::vector<glm::mat4> pieceAt;
@@ -146,62 +146,62 @@ struct CrowdDemoModule::TownBuild {
 CrowdDemoModule::CrowdDemoModule() = default;
 CrowdDemoModule::~CrowdDemoModule() = default;
 
-std::vector<kke::ModuleDependency> CrowdDemoModule::dependencies() const {
-    return { { std::type_index(typeid(kke::ModelModule)), true, "draws the town" },
-             { std::type_index(typeid(kke::BigCrowdModule)), true, "draws the people" },
-             { std::type_index(typeid(kke::ScriptModule)), false, "the island and the sky (scripts/island.lua)" } };
+std::vector<khy::ModuleDependency> CrowdDemoModule::dependencies() const {
+    return { { std::type_index(typeid(khy::ModelModule)), true, "draws the town" },
+             { std::type_index(typeid(khy::BigCrowdModule)), true, "draws the people" },
+             { std::type_index(typeid(khy::ScriptModule)), false, "the island and the sky (scripts/island.lua)" } };
 }
 
 // ---------------------------------------------------------------- assets and bodies
 
 void CrowdDemoModule::findAssets() {
-    const char* base = kke::runtimeBasePath();
-    m_packDir = kke::findAssetFolder("assets/synty", { "KKE_ASSETS_DIR", "KKE_SYNTY_DIR" }, base ? base : "");
-    if (!m_packDir.empty()) m_catalog = kke::AssetCatalog::scan(m_packDir);
-    const std::string animDir = kke::findAssetFolder("assets/animations", { "KKE_ANIMATIONS_DIR" }, base ? base : "");
+    const char* base = khy::runtimeBasePath();
+    m_packDir = khy::findAssetFolder("assets/synty", { "KHY_ASSETS_DIR", "KHY_SYNTY_DIR" }, base ? base : "");
+    if (!m_packDir.empty()) m_catalog = khy::AssetCatalog::scan(m_packDir);
+    const std::string animDir = khy::findAssetFolder("assets/animations", { "KHY_ANIMATIONS_DIR" }, base ? base : "");
     if (!animDir.empty()) m_ualFile = (fs::path(animDir) / "UAL1_Standard.fbx").string();
     m_city = !m_packDir.empty() && m_catalog.find("SM_Env_Road_01") && m_catalog.find("SK_Character_Male_Hoodie");
     // The wild edge's animals: the Unity Asset Store packs you unpacked (never in the repo). A game you send can't carry
     // those, so it (and a PC without them) draws Quaternius' CC0 farm animals from the packs folder instead
-    // (data/wildlife_shipped.json). KKE_WILD_SOURCE=shipped picks them here too: the export records what a sent copy opens.
-    m_unityDir = kke::findAssetFolder("assets/unity-store", { "KKE_UNITY_DIR" }, base ? base : "");
+    // (data/wildlife_shipped.json). KHY_WILD_SOURCE=shipped picks them here too: the export records what a sent copy opens.
+    m_unityDir = khy::findAssetFolder("assets/unity-store", { "KHY_UNITY_DIR" }, base ? base : "");
     {
-        const char* source = std::getenv("KKE_WILD_SOURCE");
-        const bool shipped = kke::isExportedGame() || m_unityDir.empty() || (source && std::string_view(source) == "shipped");
+        const char* source = std::getenv("KHY_WILD_SOURCE");
+        const bool shipped = khy::isExportedGame() || m_unityDir.empty() || (source && std::string_view(source) == "shipped");
         std::error_code ec;
-        const std::string data = (!kke::isExportedGame() && fs::is_directory(CROWD_DATA_SOURCE, ec)) ? CROWD_DATA_SOURCE : CROWD_DATA_INSTALLED;
+        const std::string data = (!khy::isExportedGame() && fs::is_directory(CROWD_DATA_SOURCE, ec)) ? CROWD_DATA_SOURCE : CROWD_DATA_INSTALLED;
         std::string error;
         if (!loadWildManifest(data + (shipped ? "/wildlife_shipped.json" : "/wildlife.json"), m_wildManifest, &error))
-            kke::log::get(name())->warn("wildlife: {}", error);
+            khy::log::get(name())->warn("wildlife: {}", error);
         m_wildDir = m_wildManifest.assets == "synty" ? m_packDir : m_unityDir;
     }
-    kke::log::get(name())->info("POLYGON City {} (asset folder '{}'), animation library '{}'", m_city ? "found" : "NOT found", m_packDir, m_ualFile);
+    khy::log::get(name())->info("POLYGON City {} (asset folder '{}'), animation library '{}'", m_city ? "found" : "NOT found", m_packDir, m_ualFile);
 }
 
 // Every POLYGON City person, baked once: three levels of detail, every clip the
 // crowd plays, a card for the far ones. Without the pack: the animation
 // library's own mannequin.
 void CrowdDemoModule::bakeBodies() {
-    auto log = kke::log::get(name());
+    auto log = khy::log::get(name());
     if (m_ualFile.empty() || !fs::exists(m_ualFile)) {
         log->error("no animation library (assets/animations/UAL1_Standard.fbx): no people");
         return;
     }
-    const kke::ModelData ual = kke::loadModel(m_ualFile);
-    std::vector<kke::ModelData> sources;
+    const khy::ModelData ual = khy::loadModel(m_ualFile);
+    std::vector<khy::ModelData> sources;
     std::vector<std::vector<std::string>> variants;
     if (m_city) {
-        for (const kke::CatalogAsset& a : m_catalog.assets) {
+        for (const khy::CatalogAsset& a : m_catalog.assets) {
             if (!a.skinned || a.name.rfind("SK_Character_", 0) != 0 || a.pack != "POLYGON_City_Characters") continue;
-            kke::ModelLoadOptions o = kke::packLoadOptions(m_catalog, a);
+            khy::ModelLoadOptions o = khy::packLoadOptions(m_catalog, a);
             o.loadAnimations = false;
             try {
-                sources.push_back(kke::loadModel(a.path, o));
+                sources.push_back(khy::loadModel(a.path, o));
             } catch (const std::exception& e) {
                 log->warn("{}: {}", a.name, e.what());
                 continue;
             }
-            const kke::CatalogPack* pack = m_catalog.pack(a.pack);
+            const khy::CatalogPack* pack = m_catalog.pack(a.pack);
             variants.push_back(pack ? pack->textureVariants : std::vector<std::string>{});
         }
     }
@@ -211,27 +211,27 @@ void CrowdDemoModule::bakeBodies() {
         variants.emplace_back();
     }
     // Baked in parallel: each body is its own work.
-    std::vector<kke::CrowdBodyBake> bakes(sources.size());
+    std::vector<khy::CrowdBodyBake> bakes(sources.size());
     std::vector<std::string> errors(sources.size());
     {
-        kke::TaskPool pool(std::max(1, static_cast<int>(kke::platform::usableCpuCount()) - 2));
+        khy::TaskPool pool(std::max(1, static_cast<int>(khy::platform::usableCpuCount()) - 2));
         pool.run(sources.size(), [&](size_t i) {
             try {
-                bakes[i] = kke::bakeCrowdBody(sources[i], ual);
+                bakes[i] = khy::bakeCrowdBody(sources[i], ual);
             } catch (const std::exception& e) {
                 errors[i] = e.what();
             }
         });
     }
     m_variants.clear();
-    std::vector<kke::CrowdTown::BodyClips> clips;
+    std::vector<khy::CrowdTown::BodyClips> clips;
     for (size_t i = 0; i < bakes.size(); ++i) {
         if (!errors[i].empty()) {
             log->warn("{}: not baked ({})", sources[i].sourcePath, errors[i]);
             continue;
         }
         bakes[i].name = fs::path(sources[i].sourcePath).stem().string();
-        clips.push_back(kke::CrowdTown::clipsOf(bakes[i]));
+        clips.push_back(khy::CrowdTown::clipsOf(bakes[i]));
         const int id = m_crowd->addBody(std::move(bakes[i]), variants[i]);
         if (id < 0) continue;
         m_variants.push_back(m_crowd->variantCounts()[static_cast<size_t>(id)]);
@@ -244,7 +244,7 @@ void CrowdDemoModule::bakeBodies() {
 // the clips from its clip files retargeted onto it, scaled to its height,
 // its colour variants. A species whose files aren't here lives on unseen.
 void CrowdDemoModule::bakeAnimals() {
-    auto log = kke::log::get(name());
+    auto log = khy::log::get(name());
     const size_t n = m_wildManifest.species.size();
     m_wildKinds.assign(n, {});
     std::error_code found;
@@ -256,13 +256,13 @@ void CrowdDemoModule::bakeAnimals() {
                   "the animals are simulated, not drawn");
         return;
     }
-    std::vector<kke::CrowdBodyBake> bakes(n);
+    std::vector<khy::CrowdBodyBake> bakes(n);
     std::vector<std::string> errors(n);
     std::vector<std::vector<std::string>> variants(n);
     std::vector<std::vector<std::string>> clipErrors(n);
     std::vector<size_t> clipFiles(n, 0);
     {
-        kke::TaskPool pool(std::max(1, static_cast<int>(kke::platform::usableCpuCount()) - 2));
+        khy::TaskPool pool(std::max(1, static_cast<int>(khy::platform::usableCpuCount()) - 2));
         pool.run(n, [&](size_t i) {
             const WildSpeciesDef& d = m_wildManifest.species[i];
             const std::string model = (fs::path(m_wildDir) / d.model).string();
@@ -272,10 +272,10 @@ void CrowdDemoModule::bakeAnimals() {
                 return;
             }
             try {
-                const kke::ModelData body = kke::loadModel(model);
+                const khy::ModelData body = khy::loadModel(model);
                 // One file an action (MalberS): each take named for its file when it has no clip list.
                 // A clip file that won't load costs only its own clips, never the animal.
-                std::vector<kke::ModelData> files;
+                std::vector<khy::ModelData> files;
                 for (const std::string& pattern : d.clips)
                     for (const std::string& f : wildGlob(m_wildDir, pattern)) {
                         try {
@@ -285,15 +285,15 @@ void CrowdDemoModule::bakeAnimals() {
                         }
                     }
                 clipFiles[i] = files.size();
-                std::vector<const kke::ModelData*> sources;
+                std::vector<const khy::ModelData*> sources;
                 sources.reserve(files.size());
-                for (const kke::ModelData& f : files) sources.push_back(&f);
-                const kke::ModelData full = sources.empty() ? body : kke::withClipsFrom(body, sources);
-                kke::CrowdBakeOptions o;
+                for (const khy::ModelData& f : files) sources.push_back(&f);
+                const khy::ModelData full = sources.empty() ? body : khy::withClipsFrom(body, sources);
+                khy::CrowdBakeOptions o;
                 o.clipNames = d.actions;
                 o.speeds = d.speeds;
                 o.height = d.height;
-                bakes[i] = kke::bakeCrowdBody(full, full, o);
+                bakes[i] = khy::bakeCrowdBody(full, full, o);
                 bakes[i].name = d.id;
                 for (const std::string& t : d.textures) {
                     const std::string tex = (fs::path(m_wildDir) / t).string();
@@ -315,8 +315,8 @@ void CrowdDemoModule::bakeAnimals() {
         }
         k.clips = bakes[i].clips;
         std::string have;
-        for (size_t a = 0; a < kke::kCrowdActions; ++a)
-            if (k.clips[a].frames > 0) have += std::string(have.empty() ? "" : ", ") + kke::crowdActionName(static_cast<kke::CrowdAction>(a));
+        for (size_t a = 0; a < khy::kCrowdActions; ++a)
+            if (k.clips[a].frames > 0) have += std::string(have.empty() ? "" : ", ") + khy::crowdActionName(static_cast<khy::CrowdAction>(a));
         const float height = bakes[i].height;
         const int id = m_crowd->addBody(std::move(bakes[i]), variants[i]);
         if (id < 0) {
@@ -333,27 +333,27 @@ void CrowdDemoModule::bakeAnimals() {
 
 // Synty's wall pieces are one-sided sheets facing out: from inside a room the wall is not drawn (culled) and you
 // see straight out (Kees 2026-11-21, task 218-13). Each wall mesh gets its triangles again facing the other way
-// (kke::makeTwoSided leaves a mesh that already has its backs alone).
+// (khy::makeTwoSided leaves a mesh that already has its backs alone).
 // The wall pieces by name (any case: "Wall", "InteriorWall", "partition") and any thin sheet whatever it is called: a
 // partition or a wall panel that does not say "wall" was left one-sided before (218-13 again, the first fix matched
 // the word "Wall" only). The result is logged once per piece, so a run's log shows which pieces got their backs.
-static void wallsBothSides(kke::ModelData& d, const std::string& assetName) {
+static void wallsBothSides(khy::ModelData& d, const std::string& assetName) {
     std::string lower;
     for (char c : assetName) lower += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
     size_t before = 0, added = 0;
-    for (const kke::ModelMesh& m : d.meshes) before += m.indices.size() / 3;
+    for (const khy::ModelMesh& m : d.meshes) before += m.indices.size() / 3;
     if (lower.find("wall") != std::string::npos || lower.find("partition") != std::string::npos || lower.find("divider") != std::string::npos)
-        for (kke::ModelMesh& m : d.meshes)
-            if (!m.skinned && m.morphs.empty()) added += kke::makeTwoSided(m);
-    added += kke::makeThinSheetsTwoSided(d);
-    if (added) kke::log::get("CrowdDemo")->info("walls both sides: {} {} -> {} triangles", assetName, before, before + added);
+        for (khy::ModelMesh& m : d.meshes)
+            if (!m.skinned && m.morphs.empty()) added += khy::makeTwoSided(m);
+    added += khy::makeThinSheetsTwoSided(d);
+    if (added) khy::log::get("CrowdDemo")->info("walls both sides: {} {} -> {} triangles", assetName, before, before + added);
 }
 
-kke::ModelModule::ModelId CrowdDemoModule::modelFor(const std::string& model, bool optional) {
+khy::ModelModule::ModelId CrowdDemoModule::modelFor(const std::string& model, bool optional) {
     auto it = m_modelIds.find(model);
     if (it != m_modelIds.end()) return it->second;
-    kke::ModelModule::ModelId id = 0;
-    const kke::CatalogAsset* a = nullptr;
+    khy::ModelModule::ModelId id = 0;
+    const khy::CatalogAsset* a = nullptr;
     if (model.find('/') != std::string::npos) a = m_catalog.findQualified(model); // "POLYGON_Coffee_Shop/SM_Prop_Table_01"
     for (const char* pack : kCityPacks)
         if (!a) a = m_catalog.find(model, { pack });
@@ -371,19 +371,19 @@ kke::ModelModule::ModelId CrowdDemoModule::modelFor(const std::string& model, bo
     if (a) {
         try {
             if (!m_models->find(a->path)) {
-                kke::ModelData d = kke::loadModel(a->path, kke::packLoadOptions(m_catalog, *a));
+                khy::ModelData d = khy::loadModel(a->path, khy::packLoadOptions(m_catalog, *a));
                 wallsBothSides(d, a->name);
                 id = m_models->add(std::move(d), a->path);
             } else {
                 id = m_models->find(a->path);
             }
         } catch (const std::exception& e) {
-            kke::log::get(name())->warn("{}: {}", model, e.what());
+            khy::log::get(name())->warn("{}: {}", model, e.what());
         }
     } else if (optional) {
-        kke::log::get(name())->info("{} is not in the asset folder (its stand-in is used)", model);
+        khy::log::get(name())->info("{} is not in the asset folder (its stand-in is used)", model);
     } else {
-        kke::log::get(name())->warn("{} is not in the asset folder", model);
+        khy::log::get(name())->warn("{} is not in the asset folder", model);
     }
     m_modelIds[model] = id;
     return id;
@@ -391,7 +391,7 @@ kke::ModelModule::ModelId CrowdDemoModule::modelFor(const std::string& model, bo
 
 // A flat checkerboard of `squares` x `squares` (two colours), `side` metres, its top at y.
 void CrowdDemoModule::makeGround(float side, float y, float squares, glm::vec3 a, glm::vec3 b) {
-    kke::ModelData d;
+    khy::ModelData d;
     d.materials.resize(2);
     d.materials[0].baseColor = a;
     d.materials[1].baseColor = b;
@@ -403,11 +403,11 @@ void CrowdDemoModule::makeGround(float side, float y, float squares, glm::vec3 a
     const float s = side / static_cast<float>(n), h = side * 0.5f;
     for (int j = 0; j < n; ++j)
         for (int i = 0; i < n; ++i) {
-            kke::ModelMesh& m = d.meshes[static_cast<size_t>((i + j) & 1)];
+            khy::ModelMesh& m = d.meshes[static_cast<size_t>((i + j) & 1)];
             const uint32_t v = static_cast<uint32_t>(m.vertices.size());
             const float x0 = -h + static_cast<float>(i) * s, z0 = -h + static_cast<float>(j) * s;
             for (const glm::vec2& c : { glm::vec2(x0, z0), glm::vec2(x0 + s, z0), glm::vec2(x0 + s, z0 + s), glm::vec2(x0, z0 + s) }) {
-                kke::ModelVertex mv;
+                khy::ModelVertex mv;
                 mv.position = glm::vec3(c.x, y, c.y);
                 mv.normal = glm::vec3(0, 1, 0);
                 mv.uv = glm::vec2(c.x, c.y) / s;
@@ -421,7 +421,7 @@ void CrowdDemoModule::makeGround(float side, float y, float squares, glm::vec3 a
     d.boundsMin = glm::vec3(-h, y, -h);
     d.boundsMax = glm::vec3(h, y, h);
     const std::string key = "crowd_ground_" + std::to_string(static_cast<int>(side)) + "_" + std::to_string(n);
-    const kke::ModelModule::ModelId id = m_models->add(std::move(d), key, true);
+    const khy::ModelModule::ModelId id = m_models->add(std::move(d), key, true);
     m_instances.push_back(m_models->spawn(id));
 }
 
@@ -431,13 +431,13 @@ void CrowdDemoModule::makeSignals() {
     if (m_layout.signals.empty()) return;
     auto lens = [&](const char* key, glm::vec3 colour) {
         if (auto it = m_modelIds.find(key); it != m_modelIds.end()) return it->second;
-        kke::ModelData d;
+        khy::ModelData d;
         d.materials.resize(1);
         d.materials[0].baseColor = colour * 0.3f;
         // Bright enough to glow, not so bright that the tone map bleaches red to peach.
         d.materials[0].emissive = colour * 2.0f;
         d.meshes.resize(1);
-        kke::ModelMesh& m = d.meshes[0];
+        khy::ModelMesh& m = d.meshes[0];
         // A panel 0.28 x 0.28, 1.6 cm thick, on the light box's face.
         const glm::vec3 h(0.14f, 0.14f, 0.008f);
         const glm::vec3 n[6] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
@@ -447,7 +447,7 @@ void CrowdDemoModule::makeSignals() {
             const glm::vec3 v = glm::cross(f, u);
             const uint32_t base = static_cast<uint32_t>(m.vertices.size());
             for (const glm::vec2 c : { glm::vec2(-1, -1), glm::vec2(1, -1), glm::vec2(1, 1), glm::vec2(-1, 1) }) {
-                kke::ModelVertex mv;
+                khy::ModelVertex mv;
                 mv.position = (f + u * c.x + v * c.y) * h;
                 mv.normal = f;
                 m.vertices.push_back(mv);
@@ -456,12 +456,12 @@ void CrowdDemoModule::makeSignals() {
         }
         d.boundsMin = -h;
         d.boundsMax = h;
-        const kke::ModelModule::ModelId id = m_models->add(std::move(d), key);
+        const khy::ModelModule::ModelId id = m_models->add(std::move(d), key);
         m_modelIds[key] = id;
         return id;
     };
-    const kke::ModelModule::ModelId red = lens("crowd_signal_red", glm::vec3(1.0f, 0.02f, 0.0f));
-    const kke::ModelModule::ModelId green = lens("crowd_signal_green", glm::vec3(0.05f, 1.0f, 0.25f));
+    const khy::ModelModule::ModelId red = lens("crowd_signal_red", glm::vec3(1.0f, 0.02f, 0.0f));
+    const khy::ModelModule::ModelId green = lens("crowd_signal_green", glm::vec3(0.05f, 1.0f, 0.25f));
     for (const TownSignal& sg : m_layout.signals) {
         const glm::mat4 t = glm::rotate(glm::translate(glm::mat4(1.0f), sg.pos), glm::radians(sg.yaw), glm::vec3(0, 1, 0));
         Signal s{ m_models->spawn(red, t), m_models->spawn(green, t), sg.group };
@@ -489,7 +489,7 @@ void CrowdDemoModule::updateSignals() {
 
 void CrowdDemoModule::clearScene() {
     m_build.reset(); // a town still going up stops here
-    for (kke::ModelModule::InstanceId i : m_instances)
+    for (khy::ModelModule::InstanceId i : m_instances)
         if (i) m_models->remove(i);
     m_instances.clear();
     m_signals.clear();
@@ -513,16 +513,16 @@ void CrowdDemoModule::clearScene() {
 }
 
 // BUG 218-32: the editor wrote city-<seed>-b<unit>.json into the demo's source folder when it was there, so a run
-// changed the checkout. It now writes to the user's folder (or KKE_TOWN_EDITS); the demo's own data/blueprints is only read.
+// changed the checkout. It now writes to the user's folder (or KHY_TOWN_EDITS); the demo's own data/blueprints is only read.
 std::string CrowdDemoModule::townEditsFolder() const {
-    if (const char* v = std::getenv("KKE_TOWN_EDITS"); v && *v) return v;
-    const std::string user = kke::userDataFolder("crowd_demo");
+    if (const char* v = std::getenv("KHY_TOWN_EDITS"); v && *v) return v;
+    const std::string user = khy::userDataFolder("crowd_demo");
     return user.empty() ? std::string("crowd_demo_blueprints") : user + "blueprints";
 }
 
 std::string CrowdDemoModule::townShippedFolder() const {
     std::error_code ec;
-    return ((!kke::isExportedGame() && fs::is_directory(CROWD_DATA_SOURCE, ec)) ? std::string(CROWD_DATA_SOURCE) : std::string(CROWD_DATA_INSTALLED)) + "/blueprints";
+    return ((!khy::isExportedGame() && fs::is_directory(CROWD_DATA_SOURCE, ec)) ? std::string(CROWD_DATA_SOURCE) : std::string(CROWD_DATA_INSTALLED)) + "/blueprints";
 }
 
 std::string CrowdDemoModule::townEditsReadFile(int unit) const {
@@ -541,27 +541,27 @@ std::string CrowdDemoModule::townEditsFile(int unit) const {
 
 // A building's kept edits, read from its file the first time the editor asks (UI thread only: the build's own reads
 // do not touch this).
-const kke::blueprint::Edits& CrowdDemoModule::townEditsOf(int unit) const {
+const khy::blueprint::Edits& CrowdDemoModule::townEditsOf(int unit) const {
     auto it = m_townEdits.find(unit);
     if (it != m_townEdits.end()) return it->second;
-    kke::blueprint::Edits edits;
+    khy::blueprint::Edits edits;
     std::error_code ec;
     const fs::path file = townEditsReadFile(unit);
     if (fs::is_regular_file(file, ec)) {
-        kke::isolation::ifstream in(file, std::ios::binary);
+        khy::isolation::ifstream in(file, std::ios::binary);
         std::stringstream text;
         text << in.rdbuf();
         std::string why;
-        if (!kke::blueprint::editsFromJson(text.str(), edits, &why)) edits = {};
+        if (!khy::blueprint::editsFromJson(text.str(), edits, &why)) edits = {};
     }
     return m_townEdits.emplace(unit, std::move(edits)).first->second;
 }
 
-std::vector<kke::BlueprintBuilding> CrowdDemoModule::blueprintBuildings() const {
-    std::vector<kke::BlueprintBuilding> out;
+std::vector<khy::BlueprintBuilding> CrowdDemoModule::blueprintBuildings() const {
+    std::vector<khy::BlueprintBuilding> out;
     out.reserve(m_layout.buildings.size());
     for (const TownBuilding& b : m_layout.buildings) {
-        kke::BlueprintBuilding n;
+        khy::BlueprintBuilding n;
         n.id = b.unit;
         n.name = "Building " + std::to_string(b.unit);
         n.origin = b.origin;
@@ -574,7 +574,7 @@ std::vector<kke::BlueprintBuilding> CrowdDemoModule::blueprintBuildings() const 
     return out;
 }
 
-bool CrowdDemoModule::setBlueprintEdits(int id, const kke::blueprint::Edits& edits, std::string* why) {
+bool CrowdDemoModule::setBlueprintEdits(int id, const khy::blueprint::Edits& edits, std::string* why) {
     const fs::path file = townEditsFile(id);
     std::error_code ec;
     if (edits.empty()) {
@@ -592,7 +592,7 @@ bool CrowdDemoModule::setBlueprintEdits(int id, const kke::blueprint::Edits& edi
         if (why) *why = "cannot write " + file.string();
         return false;
     }
-    out << kke::blueprint::editsToJson(edits);
+    out << khy::blueprint::editsToJson(edits);
     if (!out.good()) {
         if (why) *why = "writing " + file.string() + " failed";
         return false;
@@ -613,22 +613,22 @@ bool CrowdDemoModule::rebuildBlueprintWorld(std::string* why) {
 void CrowdDemoModule::buildTown() {
     m_build.reset(); // a town still building: dropped (its worker finishes first)
     TownOptions o;
-    if (const char* v = std::getenv("KKE_TOWN_FLATS"); v && *v) o.furnishFlats = kke::toInt(v) != 0;
-    // Task 156b (TownGrammar.h): KKE_TOWN_VARIED=0 the old ring of alike shops, KKE_TOWN_SUBURB=0 no
-    // suburb, KKE_TOWN_SEED=<n> another town (the same n, the same town).
-    if (const char* v = std::getenv("KKE_TOWN_VARIED"); v && *v) o.varied = kke::toInt(v) != 0;
-    if (const char* v = std::getenv("KKE_TOWN_SUBURB"); v && *v) o.suburb = kke::toInt(v) != 0;
-    // Task 206 (TownRegional.h): KKE_TOWN_REGION=dutch the suburb as rows of joined houses with yards, and bike paths beside the roads.
-    if (const char* v = std::getenv("KKE_TOWN_REGION"); v && *v) o.region = v;
-    // Task 156c (FloorPlan.h): KKE_TOWN_PLANS=0 one furnished room a storey instead of the floor plans.
-    if (const char* v = std::getenv("KKE_TOWN_PLANS"); v && *v) o.plans = kke::toInt(v) != 0;
-    if (const char* v = std::getenv("KKE_TOWN_INTERIOR_FAR"); v && *v) m_interiorFar = static_cast<float>(kke::toDouble(v));
-    if (const char* v = std::getenv("KKE_TOWN_SEAMLESS"); v && *v) m_dresser.seamless = kke::toInt(v) != 0;
-    if (const char* v = std::getenv("KKE_TOWN_DRESS"); v && *v) o.dress = kke::toInt(v) != 0;
-    if (const char* v = std::getenv("KKE_TOWN_SEED"); v && *v) o.seed = std::strtoull(v, nullptr, 10);
+    if (const char* v = std::getenv("KHY_TOWN_FLATS"); v && *v) o.furnishFlats = khy::toInt(v) != 0;
+    // Task 156b (TownGrammar.h): KHY_TOWN_VARIED=0 the old ring of alike shops, KHY_TOWN_SUBURB=0 no
+    // suburb, KHY_TOWN_SEED=<n> another town (the same n, the same town).
+    if (const char* v = std::getenv("KHY_TOWN_VARIED"); v && *v) o.varied = khy::toInt(v) != 0;
+    if (const char* v = std::getenv("KHY_TOWN_SUBURB"); v && *v) o.suburb = khy::toInt(v) != 0;
+    // Task 206 (TownRegional.h): KHY_TOWN_REGION=dutch the suburb as rows of joined houses with yards, and bike paths beside the roads.
+    if (const char* v = std::getenv("KHY_TOWN_REGION"); v && *v) o.region = v;
+    // Task 156c (FloorPlan.h): KHY_TOWN_PLANS=0 one furnished room a storey instead of the floor plans.
+    if (const char* v = std::getenv("KHY_TOWN_PLANS"); v && *v) o.plans = khy::toInt(v) != 0;
+    if (const char* v = std::getenv("KHY_TOWN_INTERIOR_FAR"); v && *v) m_interiorFar = static_cast<float>(khy::toDouble(v));
+    if (const char* v = std::getenv("KHY_TOWN_SEAMLESS"); v && *v) m_dresser.seamless = khy::toInt(v) != 0;
+    if (const char* v = std::getenv("KHY_TOWN_DRESS"); v && *v) o.dress = khy::toInt(v) != 0;
+    if (const char* v = std::getenv("KHY_TOWN_SEED"); v && *v) o.seed = std::strtoull(v, nullptr, 10);
     // Task 158-9b (TownBlueprint.h): hand edits to a building's inside walls, laid over its plans every time the town is
     // made: data/blueprints/city-<seed>-b<unit>.json, one file for each building (its cells start at 0, 0, so a key names
-    // a wall of that building only). KKE_TOWN_EDITS=<folder> reads them from another folder. A missing file is no edits;
+    // a wall of that building only). KHY_TOWN_EDITS=<folder> reads them from another folder. A missing file is no edits;
     // a bad one is said once. The first version's one city-<seed>.json cannot say which building a key meant: it is ignored.
     {
         std::error_code ec;
@@ -637,40 +637,40 @@ void CrowdDemoModule::buildTown() {
         m_layoutSeed = seed;
         m_townEdits.clear(); // the editor's copies are read from the files again (the build reads them on its own thread)
         if (const fs::path old = fs::path(folder) / ("city-" + std::to_string(seed) + ".json"); fs::is_regular_file(old, ec))
-            kke::log::get(name())->warn("town: {} is the first version's edits file (its keys name no building) and is ignored; the editor writes city-{}-b<unit>.json", old.string(), seed);
-        o.editsFor = [this](int unit) -> std::shared_ptr<const kke::blueprint::Edits> {
+            khy::log::get(name())->warn("town: {} is the first version's edits file (its keys name no building) and is ignored; the editor writes city-{}-b<unit>.json", old.string(), seed);
+        o.editsFor = [this](int unit) -> std::shared_ptr<const khy::blueprint::Edits> {
             const fs::path file = townEditsReadFile(unit);
             std::error_code code;
             if (!fs::is_regular_file(file, code)) return nullptr;
-            kke::isolation::ifstream in(file, std::ios::binary);
+            khy::isolation::ifstream in(file, std::ios::binary);
             std::stringstream text;
             text << in.rdbuf();
-            auto edits = std::make_shared<kke::blueprint::Edits>();
+            auto edits = std::make_shared<khy::blueprint::Edits>();
             std::string why;
-            if (!kke::blueprint::editsFromJson(text.str(), *edits, &why)) {
-                kke::log::get(name())->warn("town: {} is not a blueprint edits file: {}", file.string(), why);
+            if (!khy::blueprint::editsFromJson(text.str(), *edits, &why)) {
+                khy::log::get(name())->warn("town: {} is not a blueprint edits file: {}", file.string(), why);
                 return nullptr;
             }
-            kke::log::get(name())->info("town: {} hand edits of building {} from {}", edits->removed.size() + edits->edges.size(), unit, file.string());
+            khy::log::get(name())->info("town: {} hand edits of building {} from {}", edits->removed.size() + edits->edges.size(), unit, file.string());
             return edits;
         };
     }
     // POLYGON Office's plaster and trim walls for four of the six styles (CrowdDemoTown.cpp; on by default,
-    // checked on soucouyant): KKE_TOWN_OFFICE_WALLS=0 the Shops brick everywhere; KKE_TOWN_OFFICE_FLIP=1 turns them round.
-    if (const char* v = std::getenv("KKE_TOWN_OFFICE_WALLS"); v && *v) m_dresser.officeWalls = kke::toInt(v) != 0;
-    if (const char* v = std::getenv("KKE_TOWN_OFFICE_FLIP"); v && *v) m_dresser.officeFlip = kke::toInt(v) != 0;
-    if (const char* v = std::getenv("KKE_TOWN_DISTRICT_KITS"); v && *v) m_dresser.districtKits = kke::toInt(v) != 0;
-    if (const char* v = std::getenv("KKE_TOWN_GLASS"); v && *v) m_glassOn = kke::toInt(v) != 0;
-    // Task 156e (TownRules.h): KKE_TOWN_RULES=<file> each kind of generation's rules from a file
+    // checked on soucouyant): KHY_TOWN_OFFICE_WALLS=0 the Shops brick everywhere; KHY_TOWN_OFFICE_FLIP=1 turns them round.
+    if (const char* v = std::getenv("KHY_TOWN_OFFICE_WALLS"); v && *v) m_dresser.officeWalls = khy::toInt(v) != 0;
+    if (const char* v = std::getenv("KHY_TOWN_OFFICE_FLIP"); v && *v) m_dresser.officeFlip = khy::toInt(v) != 0;
+    if (const char* v = std::getenv("KHY_TOWN_DISTRICT_KITS"); v && *v) m_dresser.districtKits = khy::toInt(v) != 0;
+    if (const char* v = std::getenv("KHY_TOWN_GLASS"); v && *v) m_glassOn = khy::toInt(v) != 0;
+    // Task 156e (TownRules.h): KHY_TOWN_RULES=<file> each kind of generation's rules from a file
     // (demos/crowd_demo/rules/town_rules.json holds the defaults); a bad file keeps the defaults.
-    if (const char* v = std::getenv("KKE_TOWN_RULES"); v && *v) {
+    if (const char* v = std::getenv("KHY_TOWN_RULES"); v && *v) {
         std::string error;
-        kke_crowd::TownRules rules;
-        if (kke_crowd::loadTownRules(v, rules, &error)) {
+        khy_crowd::TownRules rules;
+        if (khy_crowd::loadTownRules(v, rules, &error)) {
             o.rules = rules;
-            kke::log::get(name())->info("town rules from {}", v);
+            khy::log::get(name())->info("town rules from {}", v);
         } else {
-            kke::log::get(name())->error("town rules {}: {} (the defaults instead)", v, error);
+            khy::log::get(name())->error("town rules {}: {} (the defaults instead)", v, error);
         }
     }
     // Task 156j: the floor plans make room for the furniture's real size (TownRules.h fitMeasured): each
@@ -679,48 +679,48 @@ void CrowdDemoModule::buildTown() {
         std::vector<std::string> notes;
         const int changed = o.rules.interiors.fitMeasured(
             [this, &o](const std::string& model, glm::vec3& size) {
-                kke::ModelModule::ModelId id = 0;
+                khy::ModelModule::ModelId id = 0;
                 if (model.find('/') == std::string::npos && !o.rules.interiors.pack.empty()) {
                     const std::string qualified = o.rules.interiors.pack + "/" + model;
                     if (m_modelIds.count(qualified) || m_catalog.findQualified(qualified)) id = modelFor(qualified);
                 }
                 if (!id) id = modelFor(model, true);
-                const kke::ModelData* d = id ? m_models->model(id) : nullptr;
+                const khy::ModelData* d = id ? m_models->model(id) : nullptr;
                 if (!d) return false;
                 size = d->boundsMax - d->boundsMin;
                 return true;
             },
             0.12f, &notes);
-        for (const std::string& n : notes) kke::log::get(name())->info("furniture fitted to its model: {}", n);
-        kke::log::get(name())->info("furniture fitted to its models: {} rules took their model's own size", changed);
+        for (const std::string& n : notes) khy::log::get(name())->info("furniture fitted to its model: {}", n);
+        khy::log::get(name())->info("furniture fitted to its models: {} rules took their model's own size", changed);
     }
-    // KKE_TOWN_STREAM=0: all at once. Off by default for benchmarks and recorded runs (their frames count from a whole town).
-    const bool recorded = std::getenv("KKE_SHOTS") || std::getenv("KKE_FIXED_DT") || !m_bench.empty();
-    if (const char* v = std::getenv("KKE_TOWN_STREAM"); v && *v) m_streamTown = kke::toInt(v) != 0;
+    // KHY_TOWN_STREAM=0: all at once. Off by default for benchmarks and recorded runs (their frames count from a whole town).
+    const bool recorded = std::getenv("KHY_SHOTS") || std::getenv("KHY_FIXED_DT") || !m_bench.empty();
+    if (const char* v = std::getenv("KHY_TOWN_STREAM"); v && *v) m_streamTown = khy::toInt(v) != 0;
     else m_streamTown = !recorded;
-    if (const char* v = std::getenv("KKE_TOWN_BUDGET_MS"); v && *v) {
-        m_townBudgetMs = std::clamp(kke::toDouble(v), 0.5, 100.0);
+    if (const char* v = std::getenv("KHY_TOWN_BUDGET_MS"); v && *v) {
+        m_townBudgetMs = std::clamp(khy::toDouble(v), 0.5, 100.0);
         m_townBudgetFixed = true;
     }
     m_build = std::make_unique<TownBuild>();
     // The worker: the plan, then every model file its pieces name, parsed (not the GPU part). It only reads the
     // catalog, which nothing changes while the demo runs.
-    const kke::AssetCatalog* catalog = &m_catalog;
+    const khy::AssetCatalog* catalog = &m_catalog;
     const bool city = m_city;
     std::set<std::string> have;
     for (const auto& [key, id] : m_modelIds) have.insert(key);
     m_build->plan = std::async(std::launch::async, [o, catalog, city, have] {
         TownBuild::Plan out;
         const auto t0 = std::chrono::steady_clock::now();
-        out.layout = kke_crowd::buildTown(o);
+        out.layout = khy_crowd::buildTown(o);
         const auto t1 = std::chrono::steady_clock::now();
         out.planMs = std::chrono::duration<double, std::milli>(t1 - t0).count();
         if (!city) return out;
-        std::vector<const kke::CatalogAsset*> assets;
+        std::vector<const khy::CatalogAsset*> assets;
         std::set<std::string> seen;
         auto want = [&](const std::string& model) {
             if (model.empty() || have.count(model)) return;
-            const kke::CatalogAsset* a = nullptr;
+            const khy::CatalogAsset* a = nullptr;
             if (model.find('/') != std::string::npos) a = catalog->findQualified(model);
             for (const char* pack : kCityPacks)
                 if (!a) a = catalog->find(model, { pack });
@@ -732,12 +732,12 @@ void CrowdDemoModule::buildTown() {
             want(p.model);
             want(p.fallback);
         }
-        std::vector<kke::ModelData> parsed(assets.size());
+        std::vector<khy::ModelData> parsed(assets.size());
         std::vector<char> ok(assets.size(), 0);
-        kke::TaskPool pool(static_cast<int>(std::clamp(kke::platform::usableCpuCount() / 2u, 1u, 6u)));
+        khy::TaskPool pool(static_cast<int>(std::clamp(khy::platform::usableCpuCount() / 2u, 1u, 6u)));
         pool.run(assets.size(), [&](size_t i) {
             try {
-                parsed[i] = kke::loadModel(assets[i]->path, kke::packLoadOptions(*catalog, *assets[i]));
+                parsed[i] = khy::loadModel(assets[i]->path, khy::packLoadOptions(*catalog, *assets[i]));
                 wallsBothSides(parsed[i], assets[i]->name);
                 ok[i] = 1;
             } catch (const std::exception&) {
@@ -776,16 +776,16 @@ bool CrowdDemoModule::townStep(double budgetMs) {
         TownBuild::Plan plan = b.plan.get();
         m_layout = std::move(plan.layout);
         b.models = std::move(plan.models);
-        kke::log::get(name())->info("town planned on a worker in {:.0f} ms; {} model files parsed there in {:.0f} ms", plan.planMs, b.models.size(), plan.parseMs);
+        khy::log::get(name())->info("town planned on a worker in {:.0f} ms; {} model files parsed there in {:.0f} ms", plan.planMs, b.models.size(), plan.parseMs);
         {
-            const kke_crowd::TownCheck& c = m_layout.check;
-            kke::log::get(name())->info("town checks: {} buildings, {} shell problems, {} plan problems, {} plans drawn again, {} pieces of furniture left out", c.buildings,
+            const khy_crowd::TownCheck& c = m_layout.check;
+            khy::log::get(name())->info("town checks: {} buildings, {} shell problems, {} plan problems, {} plans drawn again, {} pieces of furniture left out", c.buildings,
                                         c.shellProblems, c.planProblems, c.plansRetried, c.furnitureDropped);
-            kke::log::get(name())->info("town circulation: {} problems; {} buildings of 2+ storeys, {} stairs, {} lifts, {} halls and landings, {} corridors",
+            khy::log::get(name())->info("town circulation: {} problems; {} buildings of 2+ storeys, {} stairs, {} lifts, {} halls and landings, {} corridors",
                                         c.circulationProblems, c.multiStorey, c.stairs, c.lifts, c.halls, c.corridors);
-            kke::log::get(name())->info("town dressing: {} small things in rooms (WFC), {} on furniture, {} pictures, {} garden things; {} rooms the solver gave up on",
+            khy::log::get(name())->info("town dressing: {} small things in rooms (WFC), {} on furniture, {} pictures, {} garden things; {} rooms the solver gave up on",
                                         c.clutterPlaced, c.topsPlaced, c.artHung, c.gardenItems, c.clutterFailed);
-            for (const std::string& n : c.notes) kke::log::get(name())->warn("town check: {}", n);
+            for (const std::string& n : c.notes) khy::log::get(name())->warn("town check: {}", n);
         }
         b.phase = TownBuild::Phase::Setup;
     }
@@ -822,7 +822,7 @@ bool CrowdDemoModule::townStep(double budgetMs) {
     while (b.phase == TownBuild::Phase::Pieces) {
         if (b.piece >= m_layout.pieces.size()) {
             if (!b.sizeChecked.empty())
-                kke::log::get(name())->info("furniture sizes: {} models checked against their rules, {} off by more than 12 cm", b.sizeChecked.size(), b.sizeOff);
+                khy::log::get(name())->info("furniture sizes: {} models checked against their rules, {} off by more than 12 cm", b.sizeChecked.size(), b.sizeOff);
             b.phase = TownBuild::Phase::Kit;
             break;
         }
@@ -833,10 +833,10 @@ bool CrowdDemoModule::townStep(double budgetMs) {
         if (b.kit >= m_layout.kit.size()) {
             if (m_city) {
                 // The shops and flats, wall by wall (TownKit.h).
-                kke::log::get(name())->info("buildings: {} kit pieces, {} rooms ({} kinds from the packs, {} of them POLYGON Office walls; {} plain stand-ins)", m_kitPieces,
+                khy::log::get(name())->info("buildings: {} kit pieces, {} rooms ({} kinds from the packs, {} of them POLYGON Office walls; {} plain stand-ins)", m_kitPieces,
                                             m_layout.rooms.size(), m_dresser.stats.fromPack, m_dresser.stats.office, m_dresser.stats.boxes);
-                kke::log::get(name())->info("buildings: Shops wall bricks (A_Wall materials): {} with their own image, {} in a plain brick colour (no image found)", m_dresser.stats.wallImages, m_dresser.stats.plainWalls);
-                kke::log::get(name())->info("buildings: {} tiling surfaces mapped to run on over the joints (seamless {})", m_dresser.stats.seamlessSurfaces, m_dresser.seamless ? "on" : "off");
+                khy::log::get(name())->info("buildings: Shops wall bricks (A_Wall materials): {} with their own image, {} in a plain brick colour (no image found)", m_dresser.stats.wallImages, m_dresser.stats.plainWalls);
+                khy::log::get(name())->info("buildings: {} tiling surfaces mapped to run on over the joints (seamless {})", m_dresser.stats.seamlessSurfaces, m_dresser.seamless ? "on" : "off");
                 makeSignals();
                 applyWalls();
             } else {
@@ -861,12 +861,12 @@ bool CrowdDemoModule::townStep(double budgetMs) {
             addEdgeLife(life);
             m_life.setPlaces(std::move(life.places), std::move(life.jobs));
         }
-        kke::log::get(name())->info("town: {:.0f} x {:.0f} m, {} pieces, {} pavement points, {} links, {} places to stop", m_layout.extent, m_layout.extent,
+        khy::log::get(name())->info("town: {:.0f} x {:.0f} m, {} pieces, {} pavement points, {} links, {} places to stop", m_layout.extent, m_layout.extent,
                                     m_layout.pieces.size(), m_layout.map.nodes.size(), m_layout.map.links.size(), m_layout.spots.size());
         populateTown();
         if (!m_island) placeEdge(); // on the flat ground (with the island: once it stands, applyIsland)
         const float secs = std::chrono::duration<float>(std::chrono::steady_clock::now() - b.started).count();
-        kke::log::get(name())->info("town built in {:.1f} s ({})", secs, m_streamTown ? "a little each frame" : "all at once");
+        khy::log::get(name())->info("town built in {:.1f} s ({})", secs, m_streamTown ? "a little each frame" : "all at once");
         m_build.reset();
         return false;
     }
@@ -885,7 +885,7 @@ void CrowdDemoModule::spawnTownPiece(size_t k) {
     if (p.stackOn >= 0 && !m_pieceSpawned[static_cast<size_t>(p.stackOn)]) return;
     // A room's or garden's things from their own pack when it has them (task 156g: by bare name the
     // rugs and the stool came from POLYGON Dungeon, the drawers from Heist).
-    kke::ModelModule::ModelId id = 0;
+    khy::ModelModule::ModelId id = 0;
     if (!p.preferPack.empty() && p.model.find('/') == std::string::npos) {
         const std::string qualified = p.preferPack + "/" + p.model;
         if (m_modelIds.count(qualified) || m_catalog.findQualified(qualified)) id = modelFor(qualified);
@@ -898,7 +898,7 @@ void CrowdDemoModule::spawnTownPiece(size_t k) {
         p.fitHeight = 0.0f;
     }
     if (!id) return;
-    const kke::ModelData* d = m_models->model(id);
+    const khy::ModelData* d = m_models->model(id);
     if (!d) return;
     m_pieceSpawned[k] = 1;
     // Placed by its bounds (Synty pivots vary): footprint centred on pos, bottom at pos.y.
@@ -915,7 +915,7 @@ void CrowdDemoModule::spawnTownPiece(size_t k) {
         const float turned = std::max(std::fabs(own.x - plan.y), std::fabs(own.y - plan.x));
         if (straight > 0.12f) {
             ++sizeOff;
-            kke::log::get(name())->warn("furniture size: {} ({}) is {:.2f} x {:.2f} m (width x depth, {:.2f} high), its rule says {:.2f} x {:.2f}{}", p.model,
+            khy::log::get(name())->warn("furniture size: {} ({}) is {:.2f} x {:.2f} m (width x depth, {:.2f} high), its rule says {:.2f} x {:.2f}{}", p.model,
                                         d->sourcePath, own.x, own.y, size.y * p.fitScale, plan.x, plan.y,
                                         turned + 0.05f < straight ? " (it fits turned: its front is not +z)" : "");
         }
@@ -955,9 +955,9 @@ void CrowdDemoModule::populateTown() {
     if (m_variants.empty()) return;
     // Without the town's life nobody is sent to the busker's pitch or behind the hot dog stand:
     // anyone may take them, and the audience and the queue gather as they used to.
-    std::vector<kke::CrowdSpot> spots = m_layout.spots;
+    std::vector<khy::CrowdSpot> spots = m_layout.spots;
     if (!m_lifeOn)
-        for (kke::CrowdSpot& sp : spots) {
+        for (khy::CrowdSpot& sp : spots) {
             sp.staffOnly = false;
             sp.needs = -1;
         }
@@ -973,7 +973,7 @@ void CrowdDemoModule::populateTown() {
 
 void CrowdDemoModule::buildPlane() {
     const uint32_t count = kPlaneCounts[static_cast<size_t>(std::clamp(m_planeChoice, 0, static_cast<int>(kPlaneCounts.size()) - 1))];
-    kke::BigCrowdModule::Plane p;
+    khy::BigCrowdModule::Plane p;
     p.count = count;
     p.collide = m_collide;
     p.scenario = m_scenario;
@@ -1001,13 +1001,13 @@ void CrowdDemoModule::buildPlane() {
 
 // ---------------------------------------------------------------- the world round the plane
 
-kke::ModelModule::ModelId CrowdDemoModule::modelForAsset(const kke::CatalogAsset& asset) {
+khy::ModelModule::ModelId CrowdDemoModule::modelForAsset(const khy::CatalogAsset& asset) {
     if (auto it = m_modelIds.find(asset.path); it != m_modelIds.end()) return it->second;
-    kke::ModelModule::ModelId id = 0;
+    khy::ModelModule::ModelId id = 0;
     try {
-        id = m_models->load(asset.path, kke::packLoadOptions(m_catalog, asset));
+        id = m_models->load(asset.path, khy::packLoadOptions(m_catalog, asset));
     } catch (const std::exception& e) {
-        kke::log::get(name())->warn("{} ({}): {}", asset.name, asset.pack, e.what());
+        khy::log::get(name())->warn("{} ({}): {}", asset.name, asset.pack, e.what());
     }
     m_modelIds[asset.path] = id;
     return id;
@@ -1018,19 +1018,19 @@ kke::ModelModule::ModelId CrowdDemoModule::modelForAsset(const kke::CatalogAsset
 void CrowdDemoModule::chooseWorldModels() {
     if (m_worldChosen) return;
     m_worldChosen = true;
-    auto log = kke::log::get(name());
+    auto log = khy::log::get(name());
     // determinism: ok (how long choosing took, for the log)
     const auto start = std::chrono::steady_clock::now();
     auto choose = [&](WorldRole role, const std::vector<std::string>& packs, size_t want, size_t tries, uint64_t seed) {
         std::vector<WorldModel> got;
         size_t tried = 0;
-        for (const kke::CatalogAsset* a : worldCandidates(m_catalog, role, packs, seed)) {
+        for (const khy::CatalogAsset* a : worldCandidates(m_catalog, role, packs, seed)) {
             if (got.size() >= want || tried >= tries) break;
             ++tried;
             // Known: loaded before (by the town, the island's script or an earlier try), so never unloaded here.
             const bool known = m_modelIds.count(a->path) > 0 || m_models->find(a->path) != 0;
-            const kke::ModelModule::ModelId id = modelForAsset(*a);
-            const kke::ModelData* d = id ? m_models->model(id) : nullptr;
+            const khy::ModelModule::ModelId id = modelForAsset(*a);
+            const khy::ModelData* d = id ? m_models->model(id) : nullptr;
             if (!d) continue;
             glm::vec3 size = d->boundsMax - d->boundsMin;
             const float unit = worldUnitScale(role, size);
@@ -1083,17 +1083,17 @@ void CrowdDemoModule::chooseWorldModels() {
 
 void CrowdDemoModule::makeStrips(const std::vector<WorldStrip>& strips) {
     if (strips.empty()) return;
-    kke::ModelData d;
+    khy::ModelData d;
     glm::vec3 lo(1e9f), hi(-1e9f);
     for (const WorldStrip& st : strips) {
-        kke::ModelMaterial m;
+        khy::ModelMaterial m;
         m.baseColor = st.colour;
         m.roughness = 0.95f;
         d.materials.push_back(m);
-        kke::ModelMesh mesh;
+        khy::ModelMesh mesh;
         mesh.material = static_cast<uint32_t>(d.materials.size() - 1);
         for (const glm::vec2 c : { glm::vec2(st.min.x, st.min.y), glm::vec2(st.max.x, st.min.y), glm::vec2(st.max.x, st.max.y), glm::vec2(st.min.x, st.max.y) }) {
-            kke::ModelVertex v;
+            khy::ModelVertex v;
             v.position = glm::vec3(c.x, st.y, c.y);
             v.normal = glm::vec3(0, 1, 0);
             v.uv = c / 10.0f;
@@ -1107,11 +1107,11 @@ void CrowdDemoModule::makeStrips(const std::vector<WorldStrip>& strips) {
     d.boundsMin = lo;
     d.boundsMax = hi;
     const std::string key = "crowd_world_ground_" + std::to_string(static_cast<int>(hi.x));
-    const kke::ModelModule::ModelId id = m_models->add(std::move(d), key, true);
+    const khy::ModelModule::ModelId id = m_models->add(std::move(d), key, true);
     m_instances.push_back(m_models->spawn(id));
 }
 
-void CrowdDemoModule::buildWorld(float halfSide, kke::BigCrowdModule::Plane& plane) {
+void CrowdDemoModule::buildWorld(float halfSide, khy::BigCrowdModule::Plane& plane) {
     chooseWorldModels();
     m_worldModels.halfSide = halfSide;
     m_worldModels.seed = 21;
@@ -1121,8 +1121,8 @@ void CrowdDemoModule::buildWorld(float halfSide, kke::BigCrowdModule::Plane& pla
         if (!st.field || !m_island) strips.push_back(st); // on the island its own grass is the fields
     makeStrips(strips);
     for (const WorldPiece& piece : m_worldLayout.pieces) {
-        const kke::ModelModule::ModelId id = static_cast<kke::ModelModule::ModelId>(piece.model);
-        const kke::ModelData* d = m_models->model(id);
+        const khy::ModelModule::ModelId id = static_cast<khy::ModelModule::ModelId>(piece.model);
+        const khy::ModelData* d = m_models->model(id);
         if (!d) continue;
         const auto u = m_unitScale.find(id);
         const float scale = (u != m_unitScale.end() ? u->second : 1.0f) * piece.scale;
@@ -1136,7 +1136,7 @@ void CrowdDemoModule::buildWorld(float halfSide, kke::BigCrowdModule::Plane& pla
         m_instances.push_back(m_models->spawn(id, t));
     }
     plane.obstacles = m_worldLayout.obstacles;
-    kke::log::get(name())->info("world round {:.0f} m of crowd: {} pieces, {} things standing in the crowd, {:.0f} m to its edge",
+    khy::log::get(name())->info("world round {:.0f} m of crowd: {} pieces, {} things standing in the crowd, {:.0f} m to its edge",
                                 halfSide * 2.0f, m_worldLayout.pieces.size(), m_worldLayout.obstacles.size(), m_worldLayout.extent);
 }
 
@@ -1152,7 +1152,7 @@ void CrowdDemoModule::buildDronePath() {
     const float E = std::max(15.0f, m_crowd->planeSide() * 0.5f);
     const float high = std::clamp(E * 0.25f + 60.0f, 70.0f, 220.0f);
     const float ring = m_world ? E + 8.0f : E * 0.9f;
-    kke::Rng rng(77);
+    khy::Rng rng(77);
     // The places to visit, round the middle by angle.
     std::vector<glm::vec3> spots; // x, z, radius
     spots.reserve(m_worldLayout.obstacles.size());
@@ -1214,7 +1214,7 @@ void CrowdDemoModule::buildDronePath() {
     m_droneLen.push_back(total);
 }
 
-bool CrowdDemoModule::droneCamera(kke::Camera& camera, float dt) {
+bool CrowdDemoModule::droneCamera(khy::Camera& camera, float dt) {
     if (m_dronePath.size() < 4) return false;
     const float total = m_droneLen.back();
     auto at = [&](float s) {
@@ -1342,7 +1342,7 @@ void CrowdDemoModule::applyIsland() {
     // determinism: ok (log only)
     const float secs = std::chrono::duration<float>(std::chrono::steady_clock::now() - start).count();
     if (m_island)
-        kke::log::get(name())->info("island: {:.1f} km across, a plain {:.0f} m round the middle ({:.1f} s to make)", m_islandSize / 1000.0f,
+        khy::log::get(name())->info("island: {:.1f} km across, a plain {:.0f} m round the middle ({:.1f} s to make)", m_islandSize / 1000.0f,
                                     m_islandFlat, secs);
 }
 
@@ -1354,16 +1354,16 @@ void CrowdDemoModule::applySky() {
     // The lights' moods bring a photo sky (Poly Haven HDRI) with its own clouds painted in: the engine's
     // clouds and weather draw over its own sky only, so with the photo the sky never changes. The engine sky
     // takes the photo's colours (the same analysis the photo sky gives fog and reflections), and its sun.
-    kke::Sky& sky = m_app->lighting().sky;
-    if (m_skyChoice == 0 && sky.kind == kke::Sky::Kind::Image) {
+    khy::Sky& sky = m_app->lighting().sky;
+    if (m_skyChoice == 0 && sky.kind == khy::Sky::Kind::Image) {
         std::string error;
-        if (const auto photo = kke::SkyImage::cached(sky.image, &error)) {
-            const kke::SkyImage::Analysis& a = photo->analysis();
+        if (const auto photo = khy::SkyImage::cached(sky.image, &error)) {
+            const khy::SkyImage::Analysis& a = photo->analysis();
             sky.zenith = a.zenith * sky.intensity;
             sky.horizon = a.horizon * sky.intensity;
             sky.ground = a.ground * sky.intensity;
         }
-        sky.kind = kke::Sky::Kind::Gradient;
+        sky.kind = khy::Sky::Kind::Gradient;
     }
     m_scripts->vm().callHook("CrowdSky", std::string(kWeathers[static_cast<size_t>(std::clamp(m_weatherChoice, 0, static_cast<int>(kWeathers.size()) - 1))]),
                              m_cloudChoice != 0 ? 1.0 : 0.0);
@@ -1371,16 +1371,16 @@ void CrowdDemoModule::applySky() {
 
 // ---------------------------------------------------------------- set up and every frame
 
-void CrowdDemoModule::init(kke::Application& app) {
+void CrowdDemoModule::init(khy::Application& app) {
     m_app = &app;
-    m_models = app.getModule<kke::ModelModule>();
-    m_crowd = app.getModule<kke::BigCrowdModule>();
-    m_orbit = app.getModule<kke::OrbitCameraModule>();
-    m_scripts = app.getModule<kke::ScriptModule>();
-    m_bar = app.getModule<kke::LoadingBarModule>();
+    m_models = app.getModule<khy::ModelModule>();
+    m_crowd = app.getModule<khy::BigCrowdModule>();
+    m_orbit = app.getModule<khy::OrbitCameraModule>();
+    m_scripts = app.getModule<khy::ScriptModule>();
+    m_bar = app.getModule<khy::LoadingBarModule>();
     // The Free view is the engine's drone camera (task 217): it climbs, glides and turns smoothly. Leaving it
     // (F4, Share, B) goes back to the flight over the town.
-    m_drone = app.getModule<kke::DroneCameraModule>();
+    m_drone = app.getModule<khy::DroneCameraModule>();
     if (m_drone) {
         m_drone->setGround([this](float x, float z, float& y) {
             y = groundAt(x, z);
@@ -1392,19 +1392,19 @@ void CrowdDemoModule::init(kke::Application& app) {
             else if (!flying && m_view == View::Free) setView(View::FlyOver);
         };
     }
-    m_pool = std::make_unique<kke::TaskPool>(std::max(1, static_cast<int>(kke::platform::usableCpuCount()) - 2));
+    m_pool = std::make_unique<khy::TaskPool>(std::max(1, static_cast<int>(khy::platform::usableCpuCount()) - 2));
     findAssets();
     bakeBodies();
-    if (const char* v = std::getenv("KKE_WILD"); v && *v) m_wildOn = kke::toInt(v) != 0;
-    if (const char* v = std::getenv("KKE_CROWD_WALLS"); v && *v) m_wallsOff = kke::toInt(v) == 0;
-    // KKE_TOWN_LIGHTS=night|on|off: the town's lights (the panel's Lights row); KKE_TOWN_LIGHT_BRIGHT=<x>.
-    if (const char* v = std::getenv("KKE_TOWN_LIGHTS"); v && *v) m_lampMode = std::string(v) == "on" ? 1 : std::string(v) == "off" ? 2 : 0;
-    if (const char* v = std::getenv("KKE_TOWN_LIGHT_BRIGHT"); v && *v) m_lampBright = std::clamp(static_cast<float>(kke::toDouble(v)), 0.0f, 10.0f);
-    // KKE_TOWN_LAMP_GLOW=<x>: the street lamps' lenses (0 = unlit glass).
-    if (const char* v = std::getenv("KKE_TOWN_LAMP_GLOW"); v && *v) m_lampGlow = std::clamp(static_cast<float>(kke::toDouble(v)), 0.0f, 10.0f);
-    // KKE_TOWN_LAMP_FADE=0: street lamps light their whole reach evenly, the pools before task 133f (to compare).
-    if (const char* v = std::getenv("KKE_TOWN_LAMP_FADE"); v && *v) m_lampFade = kke::toInt(v) != 0;
-    if (const char* v = std::getenv("KKE_WILD_DENSITY"); v && *v) m_wildDensity = std::clamp(kke::toInt(v), 0, 400);
+    if (const char* v = std::getenv("KHY_WILD"); v && *v) m_wildOn = khy::toInt(v) != 0;
+    if (const char* v = std::getenv("KHY_CROWD_WALLS"); v && *v) m_wallsOff = khy::toInt(v) == 0;
+    // KHY_TOWN_LIGHTS=night|on|off: the town's lights (the panel's Lights row); KHY_TOWN_LIGHT_BRIGHT=<x>.
+    if (const char* v = std::getenv("KHY_TOWN_LIGHTS"); v && *v) m_lampMode = std::string(v) == "on" ? 1 : std::string(v) == "off" ? 2 : 0;
+    if (const char* v = std::getenv("KHY_TOWN_LIGHT_BRIGHT"); v && *v) m_lampBright = std::clamp(static_cast<float>(khy::toDouble(v)), 0.0f, 10.0f);
+    // KHY_TOWN_LAMP_GLOW=<x>: the street lamps' lenses (0 = unlit glass).
+    if (const char* v = std::getenv("KHY_TOWN_LAMP_GLOW"); v && *v) m_lampGlow = std::clamp(static_cast<float>(khy::toDouble(v)), 0.0f, 10.0f);
+    // KHY_TOWN_LAMP_FADE=0: street lamps light their whole reach evenly, the pools before task 133f (to compare).
+    if (const char* v = std::getenv("KHY_TOWN_LAMP_FADE"); v && *v) m_lampFade = khy::toInt(v) != 0;
+    if (const char* v = std::getenv("KHY_WILD_DENSITY"); v && *v) m_wildDensity = std::clamp(khy::toInt(v), 0, 400);
     // Off the town's square (the trails to the cottages and the farm) the walkers keep to the island's ground.
     m_town.setGround([this](float x, float z, float& y) {
         const float half = m_layout.extent * 0.5f + 1.0f;
@@ -1416,81 +1416,81 @@ void CrowdDemoModule::init(kke::Application& app) {
     else m_wildKinds.assign(m_wildManifest.species.size(), {});
     m_wild.setKinds(m_wildKinds, m_wildManifest);
     m_watch.watch("Wild edge", m_wild.ai());
-    if (const char* v = std::getenv("KKE_CROWD_PEOPLE"); v && *v) m_townPeople = std::max(0, kke::toInt(v));
-    if (const char* v = std::getenv("KKE_CROWD_PLANE"); v && *v) {
-        const uint32_t want = static_cast<uint32_t>(std::max(0, kke::toInt(v)));
+    if (const char* v = std::getenv("KHY_CROWD_PEOPLE"); v && *v) m_townPeople = std::max(0, khy::toInt(v));
+    if (const char* v = std::getenv("KHY_CROWD_PLANE"); v && *v) {
+        const uint32_t want = static_cast<uint32_t>(std::max(0, khy::toInt(v)));
         for (size_t i = 0; i < kPlaneCounts.size(); ++i)
             if (kPlaneCounts[i] <= want) m_planeChoice = static_cast<int>(i);
     }
-    if (const char* v = std::getenv("KKE_CROWD_COLLIDE"); v && *v) m_collide = kke::toInt(v) != 0;
-    if (const char* v = std::getenv("KKE_CROWD_CROSS"); v && *v) m_scenario = kke::toInt(v) != 0 ? 1 : 0;
-    if (const char* v = std::getenv("KKE_CROWD_VIEW"); v && *v) {
+    if (const char* v = std::getenv("KHY_CROWD_COLLIDE"); v && *v) m_collide = khy::toInt(v) != 0;
+    if (const char* v = std::getenv("KHY_CROWD_CROSS"); v && *v) m_scenario = khy::toInt(v) != 0 ? 1 : 0;
+    if (const char* v = std::getenv("KHY_CROWD_VIEW"); v && *v) {
         // "fly" is the flight over the town (it was the free camera, which stays where it starts: task 133d).
         const std::string s = v;
         m_view = s == "street" ? View::Street : s == "plaza" ? View::Plaza : s == "free" ? View::Free : s == "drone" ? View::Drone : s == "follow" ? View::Follow : s == "fly" || s == "flyover" ? View::FlyOver : s == "shops" ? View::Shops : s == "suburb" ? View::Suburb : s == "plans" ? View::Plans : s == "inside" ? View::Inside : s == "block" ? View::Block : View::FlyOver;
-    } else if (const char* sc = std::getenv("KKE_CROWD_SCENE"); sc && std::string(sc) == "plane") {
+    } else if (const char* sc = std::getenv("KHY_CROWD_SCENE"); sc && std::string(sc) == "plane") {
         m_view = View::Drone;
     }
-    if (const char* v = std::getenv("KKE_CROWD_WORLD"); v && *v) m_world = kke::toInt(v) != 0;
-    if (const char* v = std::getenv("KKE_CROWD_ISLAND"); v && *v) m_island = kke::toInt(v) != 0;
-    if (const char* v = std::getenv("KKE_CROWD_SWITCH"); v && *v) m_switchAt = kke::toInt(v);
-    if (const char* v = std::getenv("KKE_CROWD_WEATHER"); v && *v)
+    if (const char* v = std::getenv("KHY_CROWD_WORLD"); v && *v) m_world = khy::toInt(v) != 0;
+    if (const char* v = std::getenv("KHY_CROWD_ISLAND"); v && *v) m_island = khy::toInt(v) != 0;
+    if (const char* v = std::getenv("KHY_CROWD_SWITCH"); v && *v) m_switchAt = khy::toInt(v);
+    if (const char* v = std::getenv("KHY_CROWD_WEATHER"); v && *v)
         for (size_t i = 0; i < kWeathers.size(); ++i)
             if (std::string(v) == kWeathers[i]) m_weatherChoice = static_cast<int>(i);
-    if (const char* v = std::getenv("KKE_CROWD_LIGHT"); v && *v)
+    if (const char* v = std::getenv("KHY_CROWD_LIGHT"); v && *v)
         for (size_t i = 0; i < kLights.size(); ++i)
             if (std::string(v) == kLights[i]) m_lightChoice = static_cast<int>(i);
-    if (const char* v = std::getenv("KKE_CROWD_CLOUDS"); v && *v) m_cloudChoice = kke::toInt(v) != 0 ? 1 : 0;
+    if (const char* v = std::getenv("KHY_CROWD_CLOUDS"); v && *v) m_cloudChoice = khy::toInt(v) != 0 ? 1 : 0;
     // The living town (docs/LIVING_TOWN.md).
-    if (const char* v = std::getenv("KKE_LIFE"); v && *v) m_lifeOn = kke::toInt(v) != 0;
-    if (const char* v = std::getenv("KKE_LIFE_HOUR"); v && *v) m_startHour = std::clamp(static_cast<float>(kke::toDouble(v)), 0.0f, 23.99f);
-    if (const char* v = std::getenv("KKE_LIFE_SPEED"); v && *v) {
-        const float want = static_cast<float>(kke::toDouble(v));
+    if (const char* v = std::getenv("KHY_LIFE"); v && *v) m_lifeOn = khy::toInt(v) != 0;
+    if (const char* v = std::getenv("KHY_LIFE_HOUR"); v && *v) m_startHour = std::clamp(static_cast<float>(khy::toDouble(v)), 0.0f, 23.99f);
+    if (const char* v = std::getenv("KHY_LIFE_SPEED"); v && *v) {
+        const float want = static_cast<float>(khy::toDouble(v));
         for (size_t i = 0; i < kLifeSpeeds.size(); ++i)
             if (kLifeSpeeds[i] <= want) m_speedChoice = static_cast<int>(i);
     }
-    if (const char* v = std::getenv("KKE_LIFE_SKY"); v && *v) m_skyClock = kke::toInt(v) != 0;
-    if (const char* v = std::getenv("KKE_MOON"); v && *v)
+    if (const char* v = std::getenv("KHY_LIFE_SKY"); v && *v) m_skyClock = khy::toInt(v) != 0;
+    if (const char* v = std::getenv("KHY_MOON"); v && *v)
         for (size_t i = 0; i < kMoons.size(); ++i)
             if (std::string(v) == kMoons[i]) m_moonChoice = static_cast<int>(i);
-    if (const char* v = std::getenv("KKE_MOON_LIGHT"); v && *v) m_moonLight = std::clamp(static_cast<float>(kke::toDouble(v)), 0.0f, 3.0f);
-    if (const char* v = std::getenv("KKE_MOON_SKY"); v && *v) m_moonSky = std::clamp(static_cast<float>(kke::toDouble(v)), 0.0f, 3.0f);
-    if (const char* v = std::getenv("KKE_LAMP_SHADOWS"); v && *v) m_lampShadows = std::clamp(kke::toInt(v), 0, 4);
-    if (const char* v = std::getenv("KKE_SHOP_SHADOWS"); v && *v) m_shopShadows = std::clamp(kke::toInt(v), 0, 4);
-    if (const char* v = std::getenv("KKE_CROWD_POINT_SHADOWS"); v && *v && m_crowd) m_crowd->settings().pointShadows = kke::toInt(v) != 0;
-    if (const char* v = std::getenv("KKE_TOWN_ROOM_CLIP"); v && *v) m_roomClip = kke::toInt(v) != 0;
-    if (const char* v = std::getenv("KKE_LIFE_STATS"); v && *v) {
+    if (const char* v = std::getenv("KHY_MOON_LIGHT"); v && *v) m_moonLight = std::clamp(static_cast<float>(khy::toDouble(v)), 0.0f, 3.0f);
+    if (const char* v = std::getenv("KHY_MOON_SKY"); v && *v) m_moonSky = std::clamp(static_cast<float>(khy::toDouble(v)), 0.0f, 3.0f);
+    if (const char* v = std::getenv("KHY_LAMP_SHADOWS"); v && *v) m_lampShadows = std::clamp(khy::toInt(v), 0, 4);
+    if (const char* v = std::getenv("KHY_SHOP_SHADOWS"); v && *v) m_shopShadows = std::clamp(khy::toInt(v), 0, 4);
+    if (const char* v = std::getenv("KHY_CROWD_POINT_SHADOWS"); v && *v && m_crowd) m_crowd->settings().pointShadows = khy::toInt(v) != 0;
+    if (const char* v = std::getenv("KHY_TOWN_ROOM_CLIP"); v && *v) m_roomClip = khy::toInt(v) != 0;
+    if (const char* v = std::getenv("KHY_LIFE_STATS"); v && *v) {
         m_lifeStatsFile = v;
         if (std::FILE* f = std::fopen(m_lifeStatsFile.c_str(), "w")) {
             std::fputs("day,hour,asleep,at_home,at_work,lunch,shopping,out,on_the_way,indoors,outdoors\n", f);
             std::fclose(f);
         }
     }
-    if (const char* v = std::getenv("KKE_CROWD_SKY"); v && *v) m_skyChoice = std::string(v) == "photo" ? 1 : 0;
-    // A run of every size: KKE_CROWD_BENCH=<file.csv> (docs/BIG_CROWDS.md, "Benchmark").
-    if (const char* v = std::getenv("KKE_CROWD_BENCH"); v && *v) {
+    if (const char* v = std::getenv("KHY_CROWD_SKY"); v && *v) m_skyChoice = std::string(v) == "photo" ? 1 : 0;
+    // A run of every size: KHY_CROWD_BENCH=<file.csv> (docs/BIG_CROWDS.md, "Benchmark").
+    if (const char* v = std::getenv("KHY_CROWD_BENCH"); v && *v) {
         m_benchFile = v;
         for (uint32_t n : { 1000u, 3000u, 6000u, 10000u, 20000u }) m_bench.push_back({ Scene::Town, n, true, 0 });
         for (uint32_t n : { 10000u, 100000u, 250000u, 500000u, 1000000u }) m_bench.push_back({ Scene::Plane, n, true, 0 });
         m_bench.push_back({ Scene::Plane, 1000000u, false, 0 });
         m_bench.push_back({ Scene::Plane, 250000u, true, 1 });
         m_bench.push_back({ Scene::Plane, 2000000u, false, 0 });
-        // KKE_CROWD_BENCH_SECONDS=<s>: each row measured that long (6 by default; 20 steadies the p95 and p99).
-        if (const char* t = std::getenv("KKE_CROWD_BENCH_SECONDS"); t && *t) m_benchSeconds = std::clamp(static_cast<float>(kke::toDouble(t)), 1.0f, 600.0f);
-        // KKE_CROWD_BENCH_TOWN=1: only the town at its 3,000 people (a night or light setting measured alone).
-        if (const char* t = std::getenv("KKE_CROWD_BENCH_TOWN"); t && kke::toInt(t) != 0) m_bench = { { Scene::Town, 3000u, true, 0 } };
+        // KHY_CROWD_BENCH_SECONDS=<s>: each row measured that long (6 by default; 20 steadies the p95 and p99).
+        if (const char* t = std::getenv("KHY_CROWD_BENCH_SECONDS"); t && *t) m_benchSeconds = std::clamp(static_cast<float>(khy::toDouble(t)), 1.0f, 600.0f);
+        // KHY_CROWD_BENCH_TOWN=1: only the town at its 3,000 people (a night or light setting measured alone).
+        if (const char* t = std::getenv("KHY_CROWD_BENCH_TOWN"); t && khy::toInt(t) != 0) m_bench = { { Scene::Town, 3000u, true, 0 } };
         if (std::FILE* f = std::fopen(m_benchFile.c_str(), "w")) {
             std::fputs("scene,people,collision,scenario,frames,avg_ms,p95_ms,max_ms,budget_share,gpu_ms,full,mid,low,cards,triangles_m,draw_calls,town_tick_ms,p99_ms,lights_on,lamp_shadows,missed_refreshes,shown_p95_ms,model_copies,model_full_tris_m,model_coarsest_tris_m,models_with_levels,models_kept_full,models_small,lod_bias_now\n", f);
             std::fclose(f);
         }
     }
-    const char* scene = std::getenv("KKE_CROWD_SCENE");
+    const char* scene = std::getenv("KHY_CROWD_SCENE");
     m_scene = scene && std::string(scene) == "plane" ? Scene::Plane : Scene::Town;
     if (!m_bench.empty()) {
         m_scene = m_bench.front().scene;
         if (m_scene == Scene::Town) m_townPeople = static_cast<int>(m_bench.front().people);
     }
-    app.setCameraDirector([this](kke::Camera& camera, float dt) {
+    app.setCameraDirector([this](khy::Camera& camera, float dt) {
         const bool directed = directCamera(camera, dt);
         m_shotEye = camera.position; // where this frame is seen from (updateLampShadows, next frame)
         m_shotLook = camera.target;
@@ -1499,25 +1499,25 @@ void CrowdDemoModule::init(kke::Application& app) {
         return directed;
     });
     setScene(m_scene);
-    if (m_view == View::Free && m_orbit) m_orbit->setControls(kke::OrbitCameraModule::Controls::Editor); // KKE_CROWD_VIEW=free
+    if (m_view == View::Free && m_orbit) m_orbit->setControls(khy::OrbitCameraModule::Controls::Editor); // KHY_CROWD_VIEW=free
     if (m_view == View::Free && m_orbit) placeFreeCamera();
     buildPanel();
-    // The controls every demo shares (kke/DemoControls.h): LB/RB or Tab
+    // The controls every demo shares (khy/DemoControls.h): LB/RB or Tab
     // switch town and plane, the d-pad or the number keys pick the camera.
-    if (auto* c = app.getModule<kke::DemoControlsModule>()) {
+    if (auto* c = app.getModule<khy::DemoControlsModule>()) {
         c->scenes({ "Town", "Plane (stress)" }, [this] { return static_cast<int>(m_scene); }, [this](int i) { setScene(static_cast<Scene>(i)); });
         c->items("Camera", { "Fly over", "Street level", "Plaza / in the crowd", freeViewName(), "Drone (plane)", "Follow someone (town)", "Into the shops (town)", "The suburb (town)", "Floor plans (town)", "Inside: door, lobby, lift (town)", "A suburb block from above (town)" },
                  [this] { return static_cast<int>(m_view); }, [this](int i) { setView(static_cast<View>(i)); });
         c->note("Walk or turn ({move} or the right stick), or press {camera.drone}, and the drone camera takes over.", [this] { return m_drone && !m_drone->flying(); }); // no drone camera in an exported game: no hint
-        // Videos and screenshots: KKE_CROWD_PANEL=0 hides the controls bar too (KKE_CONTROLS_BAR still wins).
-        if (const char* v = std::getenv("KKE_CROWD_PANEL"); v && kke::toInt(v) == 0 && !std::getenv("KKE_CONTROLS_BAR"))
-            c->setBar(kke::DemoControlsModule::Bar::Hidden);
+        // Videos and screenshots: KHY_CROWD_PANEL=0 hides the controls bar too (KHY_CONTROLS_BAR still wins).
+        if (const char* v = std::getenv("KHY_CROWD_PANEL"); v && khy::toInt(v) == 0 && !std::getenv("KHY_CONTROLS_BAR"))
+            c->setBar(khy::DemoControlsModule::Bar::Hidden);
     }
 }
 
 // The scripts are read in ScriptModule::afterInit: the island is made here, still under the load screen
 // (its erosion moves the bar), instead of in the first frame behind the menu (3 s still, task 217).
-void CrowdDemoModule::afterInit(kke::Application& app) {
+void CrowdDemoModule::afterInit(khy::Application& app) {
     app.reportLoading(0.9f, "Raising the island");
     applySky();
     applyIsland();
@@ -1547,7 +1547,7 @@ void CrowdDemoModule::cullInterior() {
         m_models->setVisible(p.id, show);
     }
     if (hidden != m_interiorHidden && (m_interiorHidden == 0 || hidden == 0 || std::abs(hidden - m_interiorHidden) > 200))
-        kke::log::get(name())->info("interiors: {} of {} pieces past {} m left out", hidden, m_interior.size(), m_interiorFar);
+        khy::log::get(name())->info("interiors: {} of {} pieces past {} m left out", hidden, m_interior.size(), m_interiorFar);
     m_interiorHidden = hidden;
 }
 
@@ -1577,8 +1577,8 @@ void CrowdDemoModule::stepTown(float dt) {
 }
 
 void CrowdDemoModule::measure(float /*dt*/) {
-    const float frame = static_cast<float>(kke::Profiler::get().lastFrameMs());
-    const float gpu = static_cast<float>(kke::Profiler::get().gpuFrameMs());
+    const float frame = static_cast<float>(khy::Profiler::get().lastFrameMs());
+    const float gpu = static_cast<float>(khy::Profiler::get().gpuFrameMs());
     constexpr size_t kKeep = 240;
     if (m_frameMs.size() < kKeep) {
         m_frameMs.push_back(frame);
@@ -1590,14 +1590,14 @@ void CrowdDemoModule::measure(float /*dt*/) {
     }
 }
 
-void CrowdDemoModule::frameStart(const kke::UpdateContext& /*ctx*/) {
+void CrowdDemoModule::frameStart(const khy::UpdateContext& /*ctx*/) {
     // The town going up: a few milliseconds of it a frame, behind the title menu or under the player (task 217).
     if (!m_build) {
         if (m_bar && m_bar->shown()) m_bar->hide();
         return;
     }
     // The share: what a 60 fps frame has left after the rest of the last one (TownStream.h);
-    // KKE_TOWN_BUDGET_MS fixes it instead.
+    // KHY_TOWN_BUDGET_MS fixes it instead.
     TownBuild& b = *m_build;
     const auto now = std::chrono::steady_clock::now();
     const double frameMs = b.frames > 0 ? std::chrono::duration<double, std::milli>(now - b.lastFrame).count() : 0.0;
@@ -1615,7 +1615,7 @@ void CrowdDemoModule::frameStart(const kke::UpdateContext& /*ctx*/) {
         m_build->worstShareMs = std::max(m_build->worstShareMs, took);
         ++m_build->frames;
     } else {
-        kke::log::get(name())->info("town streamed over {} frames: shares {:.1f} ms in all ({:.1f} ms a frame, longest {:.1f} ms), longest frame {:.1f} ms",
+        khy::log::get(name())->info("town streamed over {} frames: shares {:.1f} ms in all ({:.1f} ms a frame, longest {:.1f} ms), longest frame {:.1f} ms",
                                     framesSoFar + 1, sharesBefore + took, (sharesBefore + took) / (framesSoFar + 1), std::max(worstShareBefore, took), worstFrame);
     }
     if (m_bar) {
@@ -1624,14 +1624,14 @@ void CrowdDemoModule::frameStart(const kke::UpdateContext& /*ctx*/) {
     }
 }
 
-void CrowdDemoModule::update(const kke::UpdateContext& ctx) {
+void CrowdDemoModule::update(const khy::UpdateContext& ctx) {
     if (!m_fpsApplied) {
         // On in this demo (after the settings have been read: the player can turn it off there).
         m_fpsApplied = true;
         m_app->setFpsCounter(m_fpsMode);
     }
-    // KKE_CROWD_VIEW=free: the drone camera from the first frame (task 217).
-    if (m_frameNo == 0 && m_view == View::Free && m_drone && !m_drone->flying() && !std::getenv("KKE_CROWD_FREE_EYE")) {
+    // KHY_CROWD_VIEW=free: the drone camera from the first frame (task 217).
+    if (m_frameNo == 0 && m_view == View::Free && m_drone && !m_drone->flying() && !std::getenv("KHY_CROWD_FREE_EYE")) {
         m_view = View::FlyOver;
         setView(View::Free);
     }
@@ -1639,8 +1639,8 @@ void CrowdDemoModule::update(const kke::UpdateContext& ctx) {
     // A player who walks or turns takes the camera: the flights and the
     // fixed views hand over to the free camera from where they are.
     if (m_view != View::Free && m_orbit)
-        if (auto* in = m_app->getModule<kke::InputModule>()) {
-            const kke::InputMap& m = in->map(0);
+        if (auto* in = m_app->getModule<khy::InputModule>()) {
+            const khy::InputMap& m = in->map(0);
             if (glm::length(m.axis2("move")) > 0.3f || glm::length(m.axis2("look.rate")) > 0.3f) setView(View::Free);
         }
     applySky();
@@ -1659,7 +1659,7 @@ void CrowdDemoModule::update(const kke::UpdateContext& ctx) {
 
 // ---------------------------------------------------------------- the camera
 
-// Task 156i: KKE_CROWD_FREE_EYE=<x,y,z> and KKE_CROWD_FREE_LOOK=<x,y,z> (metres, the town's frame) put
+// Task 156i: KHY_CROWD_FREE_EYE=<x,y,z> and KHY_CROWD_FREE_LOOK=<x,y,z> (metres, the town's frame) put
 // the free camera there, looking at that point, for close-ups (a wall's joints, a lift's door). The
 // eye may also be "lift" or "stair": 2.2 m in front of the first lift door or stair in the town, at eye
 // height, looking at it.
@@ -1667,13 +1667,13 @@ void CrowdDemoModule::placeFreeCamera() {
     auto vec3 = [](const char* text, glm::vec3& out) {
         if (!text || !*text) return false;
         float xyz[3] = {};
-        if (kke::parseFloats(text, xyz, 3) != 3) return false;
+        if (khy::parseFloats(text, xyz, 3) != 3) return false;
         out = { xyz[0], xyz[1], xyz[2] };
         return true;
     };
     glm::vec3 eye(0.0f), look(0.0f);
-    const char* eyeText = std::getenv("KKE_CROWD_FREE_EYE");
-    bool haveEye = vec3(eyeText, eye), haveLook = vec3(std::getenv("KKE_CROWD_FREE_LOOK"), look);
+    const char* eyeText = std::getenv("KHY_CROWD_FREE_EYE");
+    bool haveEye = vec3(eyeText, eye), haveLook = vec3(std::getenv("KHY_CROWD_FREE_LOOK"), look);
     if (eyeText && (std::string(eyeText) == "lift" || std::string(eyeText) == "stair")) {
         const KitRole want = std::string(eyeText) == "lift" ? KitRole::ElevatorDoor : KitRole::Stair;
         for (const KitPiece& p : m_layout.kit) {
@@ -1704,7 +1704,7 @@ void CrowdDemoModule::placeFreeCamera() {
             break;
         }
     }
-    // Task 156k: KKE_CROWD_FREE_EYE=glass, up close to an office lobby's glass from the street (the PC's
+    // Task 156k: KHY_CROWD_FREE_EYE=glass, up close to an office lobby's glass from the street (the PC's
     // milky glass): 1.3 m out from its door, looking in across the glass at a slant.
     if (eyeText && std::string(eyeText) == "glass") {
         for (const KitPiece& p : m_layout.kit) {
@@ -1715,11 +1715,11 @@ void CrowdDemoModule::placeFreeCamera() {
             eye = mid + out * 1.3f + along * 1.2f + glm::vec3(0.0f, 1.6f, 0.0f);
             look = mid - out * 2.5f - along * 0.8f + glm::vec3(0.0f, 1.3f, 0.0f);
             haveEye = haveLook = true;
-            kke::log::get(name())->info("free camera: up close to the glass of unit {}'s lobby", p.unit);
+            khy::log::get(name())->info("free camera: up close to the glass of unit {}'s lobby", p.unit);
             break;
         }
     }
-    // Task 156k: KKE_CROWD_FREE_EYE=flat, a furnished Town flat (TEST-156k.md's flat-furniture.png): in a
+    // Task 156k: KHY_CROWD_FREE_EYE=flat, a furnished Town flat (TEST-156k.md's flat-furniture.png): in a
     // flat's living room (else its bedroom), standing a couple of metres in front of the couch (the bed)
     // with nothing between, so the room's furniture fills the frame.
     if (eyeText && std::string(eyeText) == "flat") {
@@ -1746,12 +1746,12 @@ void CrowdDemoModule::placeFreeCamera() {
                         eye = e3;
                         look = p.pos + glm::vec3(0.0f, 0.55f, 0.0f);
                         haveEye = haveLook = found = true;
-                        kke::log::get(name())->info("free camera: a furnished flat, {} in unit {} storey {}", p.model, room.unit, room.storey);
+                        khy::log::get(name())->info("free camera: a furnished flat, {} in unit {} storey {}", p.model, room.unit, room.storey);
                     }
             }
             if (found) break;
         }
-        if (!found) kke::log::get(name())->warn("free camera: no furnished flat with room to stand in found");
+        if (!found) khy::log::get(name())->warn("free camera: no furnished flat with room to stand in found");
     }
     if (!haveEye) return;
     if (!haveLook) look = eye + glm::vec3(0.0f, 0.0f, 1.0f);
@@ -1759,14 +1759,14 @@ void CrowdDemoModule::placeFreeCamera() {
     const float dist = std::max(0.5f, glm::length(d));
     const glm::vec3 f = d / dist;
     m_orbit->setView(look, dist, std::asin(std::clamp(f.y, -1.0f, 1.0f)), std::atan2(f.x, f.z));
-    kke::log::get(name())->info("free camera at ({:.1f}, {:.1f}, {:.1f}) looking at ({:.1f}, {:.1f}, {:.1f})", eye.x, eye.y, eye.z, look.x, look.y, look.z);
+    khy::log::get(name())->info("free camera at ({:.1f}, {:.1f}, {:.1f}) looking at ({:.1f}, {:.1f}, {:.1f})", eye.x, eye.y, eye.z, look.x, look.y, look.z);
 }
 
-// Task 156i: KKE_CROWD_VIEW=inside, the interior walk (TEST-156i.md): from the street in at the first
+// Task 156i: KHY_CROWD_VIEW=inside, the interior walk (TEST-156i.md): from the street in at the first
 // office building's glass door that has a lift, across its lobby to the lift, up the shaft to the top
 // storey and out onto its landing, then a slow look round; again from the start. At eye height, a walk
-// at 1.3 m/s and the lift at 1.5 m/s. No office with a lift (KKE_TOWN_RULES without them): the street.
-bool CrowdDemoModule::insideCamera(kke::Camera& camera) {
+// at 1.3 m/s and the lift at 1.5 m/s. No office with a lift (KHY_TOWN_RULES without them): the street.
+bool CrowdDemoModule::insideCamera(khy::Camera& camera) {
     if (!m_insideTried) {
         m_insideTried = true;
         auto mid = [](const KitPiece& p) {
@@ -1816,14 +1816,14 @@ bool CrowdDemoModule::insideCamera(kke::Camera& camera) {
             m_insideGuard[0] = walkPlan(m_layout.kit, 0, inDoor, 30.0f, true, false);
             m_insideGuard[1] = walkPlan(m_layout.kit, top->storey, glm::vec2(lt.x, lt.z), 30.0f, true, false);
             m_insideGuardStorey = top->storey;
-            kke::log::get(name())->info("inside walk: lobby route {} legs ({} walls, {} doorways near), {}", route.size(), lobby.walls.size(), lobby.doors.size(),
+            khy::log::get(name())->info("inside walk: lobby route {} legs ({} walls, {} doorways near), {}", route.size(), lobby.walls.size(), lobby.doors.size(),
                                         route.size() > 1 ? "round the walls" : "straight");
             m_insidePath.insert(m_insidePath.end(), {
                              { landing + eyeUp, l0 + eyeUp, 1.3f, 1.0f },
                              { l0 - lo * 1.2f + eyeUp, l0 + lo * 3.0f + eyeUp, 1.0f, 3.4f }, // in the car, turned to its door
                              { lt - lo * 1.2f + eyeUp, lt + lo * 3.0f + eyeUp, 1.5f, 1.6f }, // up the shaft, in the car
                              { lt + lo * 1.6f + eyeUp, lt + lo * 6.0f + eyeUp, 1.0f, 0.0f } });
-            kke::log::get(name())->info("inside walk: unit {} lift up {} storeys ({:.0f} m); its door at ({:.1f}, {:.1f}, {:.1f}), landing side ({:.2f}, {:.2f})", lift.unit,
+            khy::log::get(name())->info("inside walk: unit {} lift up {} storeys ({:.0f} m); its door at ({:.1f}, {:.1f}, {:.1f}), landing side ({:.2f}, {:.2f})", lift.unit,
                                         top->storey, storey * static_cast<float>(top->storey), l0.x, l0.y, l0.z, lo.x, lo.z);
             break;
         }
@@ -1881,7 +1881,7 @@ const char* CrowdDemoModule::freeViewName() const {
 void CrowdDemoModule::setView(View view) {
     if (view == View::Free && m_orbit) {
         // The free camera starts where the flight was.
-        const kke::Camera& c = m_app->camera();
+        const khy::Camera& c = m_app->camera();
         const glm::vec3 d = c.target - c.position;
         const float dist = std::max(1.0f, glm::length(d));
         const glm::vec3 f = d / dist;
@@ -1890,14 +1890,14 @@ void CrowdDemoModule::setView(View view) {
     // Free flies like the editor's camera with the shared demo controls: WASD or the left stick to move,
     // Space / A up and C / B down, Shift faster, right-drag or the right stick to look, middle-drag to
     // slide, the wheel to zoom.
-    if (m_orbit) m_orbit->setControls(view == View::Free ? kke::OrbitCameraModule::Controls::Editor : kke::OrbitCameraModule::Controls::Viewer);
-    // Task 217: Free is the drone camera, from where the last shot was (a close-up from KKE_CROWD_FREE_EYE keeps the orbit).
-    if (m_drone && !std::getenv("KKE_CROWD_FREE_EYE")) {
+    if (m_orbit) m_orbit->setControls(view == View::Free ? khy::OrbitCameraModule::Controls::Editor : khy::OrbitCameraModule::Controls::Viewer);
+    // Task 217: Free is the drone camera, from where the last shot was (a close-up from KHY_CROWD_FREE_EYE keeps the orbit).
+    if (m_drone && !std::getenv("KHY_CROWD_FREE_EYE")) {
         m_droneGuard = true;
         if (view == View::Free && !m_drone->flying()) {
             m_drone->setFlying(true);
             if (m_shotEyeSet && m_drone->flying()) {
-                kke::Camera c = m_app->camera();
+                khy::Camera c = m_app->camera();
                 c.position = m_shotEye;
                 c.target = m_shotLook;
                 c.fovDegrees = m_shotFov;
@@ -1952,7 +1952,7 @@ bool CrowdDemoModule::planSpotsReady() {
 // The flights: over the town (round it, dipping between the rooftops and
 // the sky), down a street at eye height, or high over the plane. Free: the
 // orbit camera's (mouse, or a controller's sticks).
-bool CrowdDemoModule::directCamera(kke::Camera& camera, float dt) {
+bool CrowdDemoModule::directCamera(khy::Camera& camera, float dt) {
     m_viewTime += dt;
     if (m_view == View::Free) return false;
     if (m_view == View::Drone && m_scene == Scene::Plane) return droneCamera(camera, dt);
@@ -1968,14 +1968,14 @@ bool CrowdDemoModule::directCamera(kke::Camera& camera, float dt) {
             camera.target = m_layout.plaza + glm::vec3(0.0f, 0.5f, 0.0f);
         } else if (m_view == View::Block && m_layout.suburbBlockSide > 0.0f) {
             // One suburb block framed whole from the south, high enough to see the rows, the yards and the bike paths on its sides
-            // (KKE_CROWD_VIEW=block; the same picture with KKE_TOWN_REGION=dutch and without it, to compare the two).
+            // (KHY_CROWD_VIEW=block; the same picture with KHY_TOWN_REGION=dutch and without it, to compare the two).
             const glm::vec3 c = m_layout.suburbBlock;
             const float side = m_layout.suburbBlockSide;
             camera.position = c + glm::vec3(0.0f, side * 0.95f, -side * 0.85f);
             camera.target = c + glm::vec3(0.0f, 0.0f, side * 0.05f);
         } else if (m_view == View::Plans && planSpotsReady()) {
             // From above, five seconds a building: a house, then the flats over a shop, in turn.
-            if (!m_wallsOff && m_viewTime < 0.5f) { // KKE_CROWD_VIEW=plans starts here, not through setView
+            if (!m_wallsOff && m_viewTime < 0.5f) { // KHY_CROWD_VIEW=plans starts here, not through setView
                 m_wallsBeforePlans = false;
                 m_wallsOff = true;
                 applyWalls();
@@ -1985,7 +1985,7 @@ bool CrowdDemoModule::directCamera(kke::Camera& camera, float dt) {
             camera.target = p;
             return true;
         } else if ((m_view == View::Street && m_layout.streetPath.size() >= 2) || (m_view == View::Suburb && m_layout.suburbPath.size() >= 2)) {
-            // Along the path at walking pace, looking ahead (KKE_CROWD_VIEW=suburb: the suburb's streets, task 156b).
+            // Along the path at walking pace, looking ahead (KHY_CROWD_VIEW=suburb: the suburb's streets, task 156b).
             const std::vector<glm::vec3>& p = m_view == View::Suburb ? m_layout.suburbPath : m_layout.streetPath;
             float total = 0.0f;
             for (size_t i = 0; i + 1 < p.size(); ++i) total += glm::length(p[i + 1] - p[i]);
@@ -2033,17 +2033,17 @@ std::string CrowdDemoModule::frameLine() const {
     std::vector<float> gpu;
     for (float g : m_gpuMs)
         if (g >= 0.0f) gpu.push_back(g);
-    std::string s = kke::formatf("%.1f ms a frame (%.0f%% of 16.7), slowest 5%% %.1f ms", static_cast<double>(avg), 100.0 * static_cast<double>(avg) / static_cast<double>(kBudgetMs), static_cast<double>(p95));
-    if (!gpu.empty()) s += kke::formatf(", GPU %.1f ms", static_cast<double>(mean(gpu)));
-    if (m_scene == Scene::Town) s += kke::formatf(", town tick %.2f ms", static_cast<double>(m_tickMs));
-    if (m_scene == Scene::Town && m_edgePlaced) s += kke::formatf(", wildlife %.2f ms", static_cast<double>(m_wildMs));
+    std::string s = khy::formatf("%.1f ms a frame (%.0f%% of 16.7), slowest 5%% %.1f ms", static_cast<double>(avg), 100.0 * static_cast<double>(avg) / static_cast<double>(kBudgetMs), static_cast<double>(p95));
+    if (!gpu.empty()) s += khy::formatf(", GPU %.1f ms", static_cast<double>(mean(gpu)));
+    if (m_scene == Scene::Town) s += khy::formatf(", town tick %.2f ms", static_cast<double>(m_tickMs));
+    if (m_scene == Scene::Town && m_edgePlaced) s += khy::formatf(", wildlife %.2f ms", static_cast<double>(m_wildMs));
     return s;
 }
 
 std::string CrowdDemoModule::peopleLine() const {
-    const kke::BigCrowdModule::Stats& st = m_crowd->stats();
+    const khy::BigCrowdModule::Stats& st = m_crowd->stats();
     return thousands(st.people) + " people; in view: " + thousands(st.drawn[0]) + " full, " + thousands(st.drawn[1]) + " mid, " +
-           thousands(st.drawn[2]) + " low, " + thousands(st.drawn[3]) + " cards; " + kke::formatf("%.2f M triangles, %u draw calls", static_cast<double>(st.triangles) / 1e6, st.drawCalls);
+           thousands(st.drawn[2]) + " low, " + thousands(st.drawn[3]) + " cards; " + khy::formatf("%.2f M triangles, %u draw calls", static_cast<double>(st.triangles) / 1e6, st.drawCalls);
 }
 
 void CrowdDemoModule::benchStep(float dt) {
@@ -2059,49 +2059,49 @@ void CrowdDemoModule::benchStep(float dt) {
     }
     m_benchClock += std::min(dt, 0.1f);
     if (m_benchClock > kWarm) {
-        m_benchFrames.push_back(static_cast<float>(kke::Profiler::get().lastFrameMs()));
-        const float g = static_cast<float>(kke::Profiler::get().gpuFrameMs());
+        m_benchFrames.push_back(static_cast<float>(khy::Profiler::get().lastFrameMs()));
+        const float g = static_cast<float>(khy::Profiler::get().gpuFrameMs());
         if (g >= 0.0f) m_benchGpu.push_back(g);
     }
     if (m_benchClock < kWarm + measureFor) return;
     const BenchRun& r = m_bench[m_benchAt];
-    const kke::BigCrowdModule::Stats& st = m_crowd->stats();
+    const khy::BigCrowdModule::Stats& st = m_crowd->stats();
     const float avg = mean(m_benchFrames), p95 = percentile(m_benchFrames, 0.95f);
     const float mx = m_benchFrames.empty() ? 0.0f : *std::max_element(m_benchFrames.begin(), m_benchFrames.end());
     char row[768];
     // p99: the 1% low (1000 / p99_ms frames a second); lights on and shadowed lamps say what the night drew.
     const float p99 = percentile(m_benchFrames, 0.99f);
     // Task 148d: under vsync the CPU's intervals swing early/late while the screen still gets a picture every
-    // refresh (kke/FramePacing.h); missed_refreshes and shown_p95_ms say what the player saw. With vsync off
+    // refresh (khy/FramePacing.h); missed_refreshes and shown_p95_ms say what the player saw. With vsync off
     // the refresh rate is not a limit and both follow the intervals.
     float refreshHz = 0.0f;
     if (m_app && (m_app->glTier() || m_app->renderer().vsync())) { // a browser paces its frames to the screen
         const int display = m_app->window().displayIndex();
-        const std::vector<kke::Window::DisplayInfo> displays = m_app->window().displays();
+        const std::vector<khy::Window::DisplayInfo> displays = m_app->window().displays();
         if (display >= 0 && static_cast<size_t>(display) < displays.size()) refreshHz = displays[static_cast<size_t>(display)].refreshRate;
     }
-    const kke::FramePacing pacing = kke::framePacing(m_benchFrames, refreshHz);
-    const kke::ModelModule::LodReport lod = m_models ? m_models->lodReport() : kke::ModelModule::LodReport{};
+    const khy::FramePacing pacing = khy::framePacing(m_benchFrames, refreshHz);
+    const khy::ModelModule::LodReport lod = m_models ? m_models->lodReport() : khy::ModelModule::LodReport{};
     std::snprintf(row, sizeof(row), "%s,%u,%d,%d,%zu,%.2f,%.2f,%.2f,%.2f,%.2f,%u,%u,%u,%u,%.2f,%u,%.2f,%.2f,%d,%zu,%d,%.2f,%zu,%.3f,%.3f,%zu,%zu,%zu,%.2f\n", r.scene == Scene::Town ? "town" : "plane", r.people,
                   r.collide ? 1 : 0, r.scenario, m_benchFrames.size(), static_cast<double>(avg), static_cast<double>(p95), static_cast<double>(mx), static_cast<double>(avg / kBudgetMs), static_cast<double>(mean(m_benchGpu)), st.drawn[0], st.drawn[1], st.drawn[2],
                   st.drawn[3], static_cast<double>(st.triangles) / 1e6, st.drawCalls, r.scene == Scene::Town ? static_cast<double>(m_tickMs) : static_cast<double>(0.0f), static_cast<double>(p99), m_lampsLit, m_shadowSlots.size(), pacing.missed,
                   static_cast<double>(pacing.shownP95Ms), lod.copies, static_cast<double>(lod.fullTriangles) / 1e6,
                   static_cast<double>(lod.coarsestTriangles) / 1e6, lod.modelsWithLevels, lod.modelsKeptFull, lod.modelsSmall, static_cast<double>(lod.biasNow));
     // Task 194b round 2: the town's own models (the people's columns above are BigCrowdModule's).
-    kke::log::get(name())->info("bench models: {} copies ({} with levels), {:.2f} M triangles at full detail, {:.2f} M at their coarsest level; {} models with levels, {} kept whole, {} too small for levels; detail distance now {:.2f}",
+    khy::log::get(name())->info("bench models: {} copies ({} with levels), {:.2f} M triangles at full detail, {:.2f} M at their coarsest level; {} models with levels, {} kept whole, {} too small for levels; detail distance now {:.2f}",
                                 lod.copies, lod.copiesWithLevels, static_cast<double>(lod.fullTriangles) / 1e6, static_cast<double>(lod.coarsestTriangles) / 1e6, lod.modelsWithLevels,
                                 lod.modelsKeptFull, lod.modelsSmall, static_cast<double>(lod.biasNow));
     if (std::FILE* f = std::fopen(m_benchFile.c_str(), "a")) {
         std::fputs(row, f);
         std::fclose(f);
     }
-    kke::log::get(name())->info("bench {}", std::string(row, std::strlen(row) - 1));
+    khy::log::get(name())->info("bench {}", std::string(row, std::strlen(row) - 1));
     m_benchFrames.clear();
     m_benchGpu.clear();
     m_benchClock = 0.0f;
     if (++m_benchAt >= m_bench.size()) {
         m_benchDone = true;
-        kke::log::get(name())->info("bench done: {}", m_benchFile);
+        khy::log::get(name())->info("bench done: {}", m_benchFile);
         m_app->window().requestClose();
         return;
     }
@@ -2128,19 +2128,19 @@ void CrowdDemoModule::startLife() {
     m_follow = -1;
     m_followEyeSet = false;
     m_lastStatsHour = -1;
-    std::array<int, static_cast<size_t>(kke::LifeJob::Count)> jobs{};
+    std::array<int, static_cast<size_t>(khy::LifeJob::Count)> jobs{};
     int outOfTown = 0;
-    for (const kke::LifeResident& r : m_life.residents()) {
+    for (const khy::LifeResident& r : m_life.residents()) {
         ++jobs[static_cast<size_t>(r.job)];
-        outOfTown += r.home >= 0 && m_life.places()[static_cast<size_t>(r.home)].kind == kke::LifePlaceKind::BusStop;
+        outOfTown += r.home >= 0 && m_life.places()[static_cast<size_t>(r.home)].kind == khy::LifePlaceKind::BusStop;
     }
-    kke::log::get(name())->info("life: {} people, {} places, {} office workers, {} in shops and cafes, {} clerks, {} retired, {} work out of town, "
+    khy::log::get(name())->info("life: {} people, {} places, {} office workers, {} in shops and cafes, {} clerks, {} retired, {} work out of town, "
                                 "{} live out of town; {}",
-                                m_life.size(), m_life.places().size(), jobs[static_cast<size_t>(kke::LifeJob::OfficeWorker)],
-                                jobs[static_cast<size_t>(kke::LifeJob::ShopAssistant)] + jobs[static_cast<size_t>(kke::LifeJob::Baker)] +
-                                    jobs[static_cast<size_t>(kke::LifeJob::CafeStaff)] + jobs[static_cast<size_t>(kke::LifeJob::Shopkeeper)],
-                                jobs[static_cast<size_t>(kke::LifeJob::Clerk)], jobs[static_cast<size_t>(kke::LifeJob::Retired)],
-                                jobs[static_cast<size_t>(kke::LifeJob::OutOfTown)], outOfTown, m_life.clockText());
+                                m_life.size(), m_life.places().size(), jobs[static_cast<size_t>(khy::LifeJob::OfficeWorker)],
+                                jobs[static_cast<size_t>(khy::LifeJob::ShopAssistant)] + jobs[static_cast<size_t>(khy::LifeJob::Baker)] +
+                                    jobs[static_cast<size_t>(khy::LifeJob::CafeStaff)] + jobs[static_cast<size_t>(khy::LifeJob::Shopkeeper)],
+                                jobs[static_cast<size_t>(khy::LifeJob::Clerk)], jobs[static_cast<size_t>(khy::LifeJob::Retired)],
+                                jobs[static_cast<size_t>(khy::LifeJob::OutOfTown)], outOfTown, m_life.clockText());
 }
 
 void CrowdDemoModule::applyClock() {
@@ -2152,7 +2152,7 @@ void CrowdDemoModule::applyClock() {
         if (!want) m_skyPending = true; // back to the Light row's choice
     }
     if (m_clockOn) {
-        if (kke::ScriptClock* clock = m_scripts->clock()) clock->clock().hour = m_life.hour();
+        if (khy::ScriptClock* clock = m_scripts->clock()) clock->clock().hour = m_life.hour();
     }
     applyNight();
 }
@@ -2160,9 +2160,9 @@ void CrowdDemoModule::applyClock() {
 // The panel's moon rows into the day/night clock (read every frame by its lookAt).
 void CrowdDemoModule::applyNight() {
     if (!m_scripts) return;
-    kke::ScriptClock* clock = m_scripts->clock();
+    khy::ScriptClock* clock = m_scripts->clock();
     if (!clock) return;
-    kke::DayNight& d = clock->clock();
+    khy::DayNight& d = clock->clock();
     d.moonPhase = kMoonPhases[static_cast<size_t>(std::clamp(m_moonChoice, 0, static_cast<int>(kMoonPhases.size()) - 1))];
     d.moonLight = m_moonLight;
     d.moonSky = m_moonSky;
@@ -2180,7 +2180,7 @@ void CrowdDemoModule::followNext() {
     for (size_t k = 0; k < n; ++k) {
         const size_t i = (start + k) % n;
         if (m_town.hidden(i)) continue;
-        if (m_life.residents()[i].where == kke::LifeResident::Where::Walking) {
+        if (m_life.residents()[i].where == khy::LifeResident::Where::Walking) {
             m_follow = static_cast<int>(i);
             m_followEyeSet = false;
             return;
@@ -2191,7 +2191,7 @@ void CrowdDemoModule::followNext() {
     m_followEyeSet = false;
 }
 
-bool CrowdDemoModule::followCamera(kke::Camera& camera, float dt) {
+bool CrowdDemoModule::followCamera(khy::Camera& camera, float dt) {
     if (m_followAnimal >= 0) {
         // An animal: low behind it, closer for a small one.
         const std::vector<Wildlife::Animal>& all = m_wild.animals();
@@ -2202,7 +2202,7 @@ bool CrowdDemoModule::followCamera(kke::Camera& camera, float dt) {
             followNextAnimal(); // gone (eaten and cleared away): the next one
             return true;
         }
-        const kke::ai::Agent* ag = m_wild.ai().agent(a->id);
+        const khy::ai::Agent* ag = m_wild.ai().agent(a->id);
         const float h = m_wildManifest.species[static_cast<size_t>(a->kind)].height;
         const glm::vec3 focus = a->drawn;
         const float yaw = ag ? glm::radians(ag->yaw) : 0.0f;
@@ -2225,7 +2225,7 @@ bool CrowdDemoModule::followCamera(kke::Camera& camera, float dt) {
     glm::vec3 eye;
     if (m_town.hidden(i)) {
         // Indoors: the camera waits outside the door.
-        const kke::LifeResident& r = m_life.residents()[i];
+        const khy::LifeResident& r = m_life.residents()[i];
         const int place = r.at >= 0 ? r.at : r.heading;
         if (place >= 0) focus = m_town.map().nodes[m_life.places()[static_cast<size_t>(place)].node].pos;
         glm::vec3 away = m_followEyeSet ? m_followEye - focus : glm::vec3(0.0f, 0.0f, 1.0f);
@@ -2262,11 +2262,11 @@ void CrowdDemoModule::lifeStats() {
     const long hour = static_cast<long>(std::floor(m_life.minutes() / 60.0));
     if (hour == m_lastStatsHour) return;
     m_lastStatsHour = hour;
-    const kke::LifeCensus c = m_life.census();
-    auto d = [&](kke::LifeActivity a) { return c.doing[static_cast<size_t>(a)]; };
+    const khy::LifeCensus c = m_life.census();
+    auto d = [&](khy::LifeActivity a) { return c.doing[static_cast<size_t>(a)]; };
     if (std::FILE* f = std::fopen(m_lifeStatsFile.c_str(), "a")) {
-        std::fprintf(f, "%ld,%ld,%u,%u,%u,%u,%u,%u,%u,%u,%u\n", hour / 24, hour % 24, d(kke::LifeActivity::Sleep), d(kke::LifeActivity::AtHome),
-                     d(kke::LifeActivity::Work), d(kke::LifeActivity::Lunch), d(kke::LifeActivity::Shopping), d(kke::LifeActivity::Leisure), c.walking,
+        std::fprintf(f, "%ld,%ld,%u,%u,%u,%u,%u,%u,%u,%u,%u\n", hour / 24, hour % 24, d(khy::LifeActivity::Sleep), d(khy::LifeActivity::AtHome),
+                     d(khy::LifeActivity::Work), d(khy::LifeActivity::Lunch), d(khy::LifeActivity::Shopping), d(khy::LifeActivity::Leisure), c.walking,
                      c.inside, c.outside);
         std::fclose(f);
     }
@@ -2275,7 +2275,7 @@ void CrowdDemoModule::lifeStats() {
 namespace {
 // The demo's saves: a SQLite file in the player's folder (docs/SAVING.md).
 std::string townSaveFile() {
-    const std::string folder = kke::userDataFolder("crowd_demo");
+    const std::string folder = khy::userDataFolder("crowd_demo");
     return folder.empty() ? "crowd_demo_town.sqlite" : folder + "town.sqlite";
 }
 } // namespace
@@ -2283,31 +2283,31 @@ std::string townSaveFile() {
 void CrowdDemoModule::saveTown() {
     if (!m_lifeOn || m_life.size() == 0) return;
     std::string error;
-    kke::storage::SqliteStore store;
+    khy::storage::SqliteStore store;
     if (!store.open(townSaveFile(), &error)) {
         m_lifeMessage = "Not saved: " + error;
         return;
     }
-    kke::SaveSlots slots(store, "crowd_demo");
+    khy::SaveSlots slots(store, "crowd_demo");
     m_lifeMessage = slots.write("town", m_life.save(), m_life.clockText(), 0.0, &error) ? "Saved at " + m_life.clockText() : "Not saved: " + error;
-    kke::log::get(name())->info("life: {}", m_lifeMessage);
+    khy::log::get(name())->info("life: {}", m_lifeMessage);
 }
 
 void CrowdDemoModule::loadTown() {
     if (!m_lifeOn || m_life.size() == 0) return;
     std::string error;
-    kke::storage::SqliteStore store;
+    khy::storage::SqliteStore store;
     if (!store.open(townSaveFile(), &error)) {
         m_lifeMessage = "Nothing loaded: " + error;
         return;
     }
-    kke::SaveSlots slots(store, "crowd_demo");
-    const std::optional<kke::SaveFile> file = slots.read("town", &error);
+    khy::SaveSlots slots(store, "crowd_demo");
+    const std::optional<khy::SaveFile> file = slots.read("town", &error);
     if (!file) m_lifeMessage = "Nothing saved yet";
     else if (!m_life.load(file->data, m_town, &error)) m_lifeMessage = "Not loaded: " + error;
     else m_lifeMessage = "Loaded: " + m_life.clockText();
     m_followEyeSet = false;
-    kke::log::get(name())->info("life: {}", m_lifeMessage);
+    khy::log::get(name())->info("life: {}", m_lifeMessage);
 }
 
 // ---------------------------------------------------------------- the wild edge
@@ -2325,7 +2325,7 @@ void CrowdDemoModule::addTrails() {
     m_trailPoints.clear();
     m_paddockSpot = -1;
     if (m_edge.meadows.empty() || m_layout.map.nodes.empty()) return;
-    kke::CrowdWalkMap& map = m_layout.map;
+    khy::CrowdWalkMap& map = m_layout.map;
     const size_t townNodes = map.nodes.size();
     // From the pavement nearest the town's edge towards `to`, a node every 6 m.
     auto trail = [&](glm::vec2 to) {
@@ -2370,9 +2370,9 @@ void CrowdDemoModule::addTrails() {
     const uint32_t g = map.addNode(glm::vec3(gate.x, 0.0f, gate.y), 1.6f);
     m_trailPoints.push_back(gate);
     map.link(m_farmYard, g);
-    kke::CrowdSpot work;
+    khy::CrowdSpot work;
     work.pos = glm::vec3(m_edge.paddock.x, 0.0f, m_edge.paddock.y);
-    work.action = kke::CrowdAction::Idle;
+    work.action = khy::CrowdAction::Idle;
     work.spread = 9.0f;
     work.capacity = 4;
     work.staffOnly = true;
@@ -2384,9 +2384,9 @@ void CrowdDemoModule::addTrails() {
 void CrowdDemoModule::addEdgeLife(TownLife& life) {
     if (m_cottageDoors.empty()) return;
     for (size_t i = 0; i < m_cottageDoors.size(); ++i) {
-        kke::LifePlace home;
+        khy::LifePlace home;
         home.name = std::string("Cottage ") + static_cast<char>('A' + static_cast<int>(i));
-        home.kind = kke::LifePlaceKind::Home;
+        home.kind = khy::LifePlaceKind::Home;
         home.node = m_cottageDoors[i];
         home.homes = 1;
         home.first = true;
@@ -2398,9 +2398,9 @@ void CrowdDemoModule::addEdgeLife(TownLife& life) {
         }
         life.places.push_back(home);
     }
-    kke::LifePlace farm;
+    khy::LifePlace farm;
     farm.name = "the farm";
-    farm.kind = kke::LifePlaceKind::Farm;
+    farm.kind = khy::LifePlaceKind::Farm;
     farm.node = m_farmYard;
     farm.opens = 5 * 60 + 30;
     farm.closes = 20 * 60;
@@ -2409,23 +2409,23 @@ void CrowdDemoModule::addEdgeLife(TownLife& life) {
     const uint32_t at = static_cast<uint32_t>(life.places.size());
     life.places.push_back(farm);
     // Early and every day: animals don't keep weekends.
-    life.jobs.push_back({ at, kke::LifeJob::Farmer, 6 * 60, 14 * 60, 0x7F, 2 });
-    life.jobs.push_back({ at, kke::LifeJob::Farmer, 11 * 60, 19 * 60, 0x7F, 2 });
+    life.jobs.push_back({ at, khy::LifeJob::Farmer, 6 * 60, 14 * 60, 0x7F, 2 });
+    life.jobs.push_back({ at, khy::LifeJob::Farmer, 11 * 60, 19 * 60, 0x7F, 2 });
 }
 
 void CrowdDemoModule::applyWalls() {
     // Walls off: the buildings' walls, ceilings, roofs and upper storeys (and the flats' furniture)
     // hidden, the ground floors left, so the shops and cottages show from above with their people.
-    for (kke::ModelModule::InstanceId id : m_wallsHide) m_models->setVisible(id, !m_wallsOff);
+    for (khy::ModelModule::InstanceId id : m_wallsHide) m_models->setVisible(id, !m_wallsOff);
     // The interiors' distance cull (cullInterior) takes it from here on its next pass.
     for (InteriorPiece& p : m_interior)
         if (p.wallsHide) p.shown = !m_wallsOff;
-    if (m_wallsOff) kke::log::get(name())->info("walls off: {} pieces hidden", m_wallsHide.size());
+    if (m_wallsOff) khy::log::get(name())->info("walls off: {} pieces hidden", m_wallsHide.size());
 }
 
 float CrowdDemoModule::groundAt(float x, float z) const {
     if (!m_island || !m_scripts) return 0.0f;
-    kke::ScriptTerrain* st = m_scripts->terrain();
+    khy::ScriptTerrain* st = m_scripts->terrain();
     return st && st->terrain() ? st->terrain()->heightAt(x, z) : 0.0f;
 }
 
@@ -2433,13 +2433,13 @@ float CrowdDemoModule::clockHour() const { return m_lifeOn && m_life.size() > 0 
 
 void CrowdDemoModule::placeEdge() {
     if (!m_wildOn || m_edge.meadows.empty() || m_scene != Scene::Town) return;
-    auto log = kke::log::get(name());
+    auto log = khy::log::get(name());
     // The farm (POLYGON Farm) and the cottages (the kit's).
     int built = 0, furnished = 0;
     // A piece by its bounds (as the town's): footprint's middle at pos, bottom at pos.y, turned yaw degrees, stretched by `size`.
-    auto place = [this](const std::string& model, glm::vec3 pos, float yaw, glm::vec3 size = glm::vec3(1.0f)) -> kke::ModelModule::InstanceId {
-        const kke::ModelModule::ModelId id = modelFor(model, true);
-        const kke::ModelData* d = id ? m_models->model(id) : nullptr;
+    auto place = [this](const std::string& model, glm::vec3 pos, float yaw, glm::vec3 size = glm::vec3(1.0f)) -> khy::ModelModule::InstanceId {
+        const khy::ModelModule::ModelId id = modelFor(model, true);
+        const khy::ModelData* d = id ? m_models->model(id) : nullptr;
         if (!d) return 0;
         const glm::vec3 centre = (d->boundsMin + d->boundsMax) * 0.5f;
         glm::mat4 t = glm::translate(glm::mat4(1.0f), pos);
@@ -2495,10 +2495,10 @@ void CrowdDemoModule::placeEdge() {
         {
             // The plinth: a stone block under the floor, a little wider than the walls.
             const std::string key = "crowd_cottage_plinth";
-            kke::ModelModule::ModelId id = 0;
+            khy::ModelModule::ModelId id = 0;
             if (auto it = m_modelIds.find(key); it != m_modelIds.end()) id = it->second;
             else {
-                kke::ModelData d;
+                khy::ModelData d;
                 d.materials.resize(1);
                 d.materials[0].baseColor = glm::vec3(0.47f, 0.45f, 0.42f);
                 d.materials[0].roughness = 0.95f;
@@ -2530,7 +2530,7 @@ void CrowdDemoModule::placeEdge() {
     applyWalls();
     m_wild.settings().density = static_cast<float>(m_wildDensity) / 100.0f;
     m_wild.setGround([this](float x, float z) { return groundAt(x, z); });
-    kke::ScriptTerrain* st = m_island && m_scripts ? m_scripts->terrain() : nullptr;
+    khy::ScriptTerrain* st = m_island && m_scripts ? m_scripts->terrain() : nullptr;
     if (st && st->terrain())
         m_wild.setGrazing({ [st](float x, float z, float r, float bite) { return st->graze(x, z, r, bite); },
                             [st](float x, float z, float r) { return st->grassAt(x, z, r); } });
@@ -2540,7 +2540,7 @@ void CrowdDemoModule::placeEdge() {
     m_edgePlaced = true;
     log->info("wild edge: {} buildings ({} furnished inside), {} animals, a lake {:.0f} m across, {} meadows", built, furnished, m_wild.size(),
               m_edge.lakeRadius * 2.0f, m_edge.meadows.size());
-    if (const char* v = std::getenv("KKE_WILD_FOLLOW"); v && kke::toInt(v) != 0) {
+    if (const char* v = std::getenv("KHY_WILD_FOLLOW"); v && khy::toInt(v) != 0) {
         followNextAnimal();
         setView(View::Follow);
     }
@@ -2590,7 +2590,7 @@ void CrowdDemoModule::followNextAnimal() {
         const Wildlife::Animal& a = all[(start + k) % all.size()];
         if (a.dead || a.hidden) continue;
         if (m_wild.kinds()[static_cast<size_t>(a.kind)].body < 0) continue;
-        const kke::ai::Agent* ag = m_wild.ai().agent(a.id);
+        const khy::ai::Agent* ag = m_wild.ai().agent(a.id);
         if (ag && ag->anim != "sleep") {
             m_followAnimal = static_cast<int>(a.id);
             m_followEyeSet = false;
@@ -2646,14 +2646,14 @@ glm::vec3 CrowdDemoModule::clearEye(const glm::vec3& focus, const glm::vec3& eye
 // ---------------------------------------------------------------- the panel
 
 void CrowdDemoModule::buildPanel() {
-    auto* panel = m_app->getModule<kke::DemoPanelModule>();
+    auto* panel = m_app->getModule<khy::DemoPanelModule>();
     if (!panel) return;
     // Videos and screenshots without it.
-    if (const char* v = std::getenv("KKE_CROWD_PANEL"); v && kke::toInt(v) == 0) panel->setVisible(false);
+    if (const char* v = std::getenv("KHY_CROWD_PANEL"); v && khy::toInt(v) == 0) panel->setVisible(false);
     auto town = [this] { return m_scene == Scene::Town; };
     auto plane = [this] { return m_scene == Scene::Plane; };
-    kke::BigCrowdModule::Settings& cs = m_crowd->settings();
-    kke::CrowdTownSettings& ts = m_town.settings();
+    khy::BigCrowdModule::Settings& cs = m_crowd->settings();
+    khy::CrowdTownSettings& ts = m_town.settings();
 
     auto& top = panel->section("Crowds");
     m_sceneChoice = static_cast<int>(m_scene);
@@ -2688,10 +2688,10 @@ void CrowdDemoModule::buildPanel() {
     }
     life.text([this] {
         if (!m_lifeOn || m_life.size() == 0) return std::string();
-        const kke::LifeCensus c = m_life.census();
-        auto d = [&](kke::LifeActivity a) { return thousands(c.doing[static_cast<size_t>(a)]); };
-        return "Asleep " + d(kke::LifeActivity::Sleep) + ", at home " + d(kke::LifeActivity::AtHome) + ", at work " + d(kke::LifeActivity::Work) +
-               ", lunch " + d(kke::LifeActivity::Lunch) + ", shopping " + d(kke::LifeActivity::Shopping) + ", out " + d(kke::LifeActivity::Leisure) +
+        const khy::LifeCensus c = m_life.census();
+        auto d = [&](khy::LifeActivity a) { return thousands(c.doing[static_cast<size_t>(a)]); };
+        return "Asleep " + d(khy::LifeActivity::Sleep) + ", at home " + d(khy::LifeActivity::AtHome) + ", at work " + d(khy::LifeActivity::Work) +
+               ", lunch " + d(khy::LifeActivity::Lunch) + ", shopping " + d(khy::LifeActivity::Shopping) + ", out " + d(khy::LifeActivity::Leisure) +
                ", on the way " + thousands(c.walking);
     });
     life.showIf([this] { return m_lifeOn; });
@@ -2761,8 +2761,8 @@ void CrowdDemoModule::buildPanel() {
     wild.showIf([this] { return m_wildOn; });
     wild.text([this] {
         if (!m_edgePlaced) return std::string(m_wildOn ? "The edge is made with the island" : "Off: the town alone");
-        std::string s = kke::formatf("%.0f animals, ", static_cast<double>(m_wild.size())) + (m_lifeOn && m_life.size() > 0 ? m_life.clockText() : kke::formatf("%02.0f:%02.0f", double(std::floor(m_wildHour)), double(std::floor(std::fmod(m_wildHour, 1.0f) * 60.0f))));
-        return s + kke::formatf(", %.2f ms a frame; grass eaten %.0f tufts, %.0f meadows open", static_cast<double>(m_wildMs), static_cast<double>(m_wild.grassEaten()), static_cast<double>(m_wild.meadowsOpen()));
+        std::string s = khy::formatf("%.0f animals, ", static_cast<double>(m_wild.size())) + (m_lifeOn && m_life.size() > 0 ? m_life.clockText() : khy::formatf("%02.0f:%02.0f", double(std::floor(m_wildHour)), double(std::floor(std::fmod(m_wildHour, 1.0f) * 60.0f))));
+        return s + khy::formatf(", %.2f ms a frame; grass eaten %.0f tufts, %.0f meadows open", static_cast<double>(m_wildMs), static_cast<double>(m_wild.grassEaten()), static_cast<double>(m_wild.meadowsOpen()));
     });
     wild.button("Follow an animal (next)", [this] {
         followNextAnimal();
@@ -2838,4 +2838,4 @@ void CrowdDemoModule::buildPanel() {
     look.note("Defaults are the best look that holds 60 fps; lower Detail distance or Shadows to win back frames.");
 }
 
-} // namespace kke_crowd
+} // namespace khy_crowd

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KkeFreeTypeBridge.h"
+#include "KhyFreeTypeBridge.h"
 #include <RmlUi/Core.h>
 
 using Rml::byte;

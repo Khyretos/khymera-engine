@@ -15,11 +15,11 @@
 #include <string>
 #include <vector>
 
-// kke::rayQuerySelfTest (ENG-F02): rays through a small kke::RayScene on the
+// khy::rayQuerySelfTest (ENG-F02): rays through a small khy::RayScene on the
 // GPU (engine/shaders/ray_selftest.comp), checked against the same rays on the CPU.
-// KKE_RAY_SELFTEST=1 runs it at start; CI runs it on lavapipe.
+// KHY_RAY_SELFTEST=1 runs it at start; CI runs it on lavapipe.
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -433,4 +433,4 @@ bool softwareRaySelfTest(VulkanDevice& device, std::string* report) {
     }
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,10 +1,10 @@
-#include "kke/net/Visibility.h"
+#include "khy/net/Visibility.h"
 
 #include <algorithm>
 #include <cmath>
 #include <set>
 
-namespace kke::net {
+namespace khy::net {
 
 namespace {
 
@@ -98,4 +98,4 @@ void Visibility::forget(uint8_t id) {
     }
 }
 
-} // namespace kke::net
+} // namespace khy::net

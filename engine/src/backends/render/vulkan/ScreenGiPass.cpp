@@ -9,7 +9,7 @@
 #include <array>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -222,4 +222,4 @@ void ScreenGiPass::record(VkCommandBuffer cmd, uint32_t frame, const VulkanRende
     m_ready = true;
 }
 
-} // namespace kke
+} // namespace khy

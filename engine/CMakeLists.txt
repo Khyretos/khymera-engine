@@ -626,130 +626,130 @@ set(ENGINE_SOURCES
 )
 
 set(ENGINE_HEADERS
-    include/kke/Window.h
+    include/khy/Window.h
     src/backends/render/vulkan/VulkanDevice.h
     src/backends/render/vulkan/SwapChain.h
-    include/kke/Pipeline.h
-    include/kke/GlFrame.h
+    include/khy/Pipeline.h
+    include/khy/GlFrame.h
     src/backends/render/vulkan/Buffer.h
-    include/kke/Mesh.h
-    include/kke/Renderer.h
-    include/kke/VirtualTextureSettings.h
+    include/khy/Mesh.h
+    include/khy/Renderer.h
+    include/khy/VirtualTextureSettings.h
     src/backends/render/vulkan/VulkanCheck.h
     src/DebugUi.h
     src/backends/imgui/ImGuiRenderer.h
     src/backends/imgui/vulkan/DebugUiVulkan.h
     src/backends/render/vulkan/ShaderUtils.h
-    include/kke/Module.h
-    include/kke/LogoMesh.h
+    include/khy/Module.h
+    include/khy/LogoMesh.h
     src/LogoIntro.h
-    include/kke/EngineError.h
-    include/kke/Capabilities.h
-    include/kke/Application.h
+    include/khy/EngineError.h
+    include/khy/Capabilities.h
+    include/khy/Application.h
     src/backends/rmlui/vulkan/RmlVulkanRenderInterface.h
-    include/kke/GameManifest.h
-    include/kke/EngineSettings.h
-    include/kke/ModelAsset.h
-    include/kke/Ragdoll.h
-    include/kke/BenchmarkReport.h
-    include/kke/BenchRecorder.h
-    include/kke/CookedFile.h
-    include/kke/AssetCatalog.h
-    include/kke/KnownPacks.h
-    include/kke/SpriteCatalog.h
-    include/kke/Picking.h
-    include/kke/PlayBlocks.h
-    include/kke/Orders.h
-    include/kke/OrderScript.h
-    include/kke/OrderBridge.h
-    include/kke/TouchGestures.h
-    include/kke/TouchControls.h
-    include/kke/VoxelTets.h
-    include/kke/TerrainBrush.h
-    include/kke/City.h
-    include/kke/Breakables.h
-    include/kke/InteriorColor.h
-    include/kke/FracturePattern.h
-    include/kke/ParticleFluid.h
-    include/kke/TaskPool.h
-    include/kke/FluidGpu.h
-    include/kke/MpmWater.h
-    include/kke/MpmWaterGpu.h
-    include/kke/WaterBodyLink.h
-    include/kke/MeltVolume.h
-    include/kke/StressSolver.h
-    include/kke/Dents.h
-    include/kke/Projectiles.h
-    include/kke/MeltPieces.h
-    include/kke/SphereImpostors.h
-    include/kke/Ocean.h
-    include/kke/FloatingBodies.h
-    include/kke/OceanRenderer.h
-    include/kke/FluidSurface.h
-    include/kke/Footsteps.h
-    include/kke/RoomAcoustics.h
-    include/kke/Thumbnails.h
-    include/kke/Platform.h
-    include/kke/HardwareTarget.h
-    include/kke/modules/ThumbnailModule.h
-    include/kke/TetMeshAsset.h
-    include/kke/LightingBlock.h
-    include/kke/ShadowMap.h
-    include/kke/Texture.h
-    include/kke/TextureCache.h
-    include/kke/ModelCache.h
+    include/khy/GameManifest.h
+    include/khy/EngineSettings.h
+    include/khy/ModelAsset.h
+    include/khy/Ragdoll.h
+    include/khy/BenchmarkReport.h
+    include/khy/BenchRecorder.h
+    include/khy/CookedFile.h
+    include/khy/AssetCatalog.h
+    include/khy/KnownPacks.h
+    include/khy/SpriteCatalog.h
+    include/khy/Picking.h
+    include/khy/PlayBlocks.h
+    include/khy/Orders.h
+    include/khy/OrderScript.h
+    include/khy/OrderBridge.h
+    include/khy/TouchGestures.h
+    include/khy/TouchControls.h
+    include/khy/VoxelTets.h
+    include/khy/TerrainBrush.h
+    include/khy/City.h
+    include/khy/Breakables.h
+    include/khy/InteriorColor.h
+    include/khy/FracturePattern.h
+    include/khy/ParticleFluid.h
+    include/khy/TaskPool.h
+    include/khy/FluidGpu.h
+    include/khy/MpmWater.h
+    include/khy/MpmWaterGpu.h
+    include/khy/WaterBodyLink.h
+    include/khy/MeltVolume.h
+    include/khy/StressSolver.h
+    include/khy/Dents.h
+    include/khy/Projectiles.h
+    include/khy/MeltPieces.h
+    include/khy/SphereImpostors.h
+    include/khy/Ocean.h
+    include/khy/FloatingBodies.h
+    include/khy/OceanRenderer.h
+    include/khy/FluidSurface.h
+    include/khy/Footsteps.h
+    include/khy/RoomAcoustics.h
+    include/khy/Thumbnails.h
+    include/khy/Platform.h
+    include/khy/HardwareTarget.h
+    include/khy/modules/ThumbnailModule.h
+    include/khy/TetMeshAsset.h
+    include/khy/LightingBlock.h
+    include/khy/ShadowMap.h
+    include/khy/Texture.h
+    include/khy/TextureCache.h
+    include/khy/ModelCache.h
     src/backends/render/vulkan/PipelineCache.h
-    include/kke/GpuCulling.h
-    include/kke/DrawGroups.h
-    include/kke/MarketplaceIndex.h
-    include/kke/ContentPacks.h
-    include/kke/DataFile.h
-    include/kke/RmlTextSafety.h
-    include/kke/Log.h
-    include/kke/Printf.h
-    include/kke/HardwareCheck.h
-    include/kke/modules/GridModule.h
-    include/kke/modules/StatsModule.h
-    include/kke/modules/ParticleModule.h
-    include/kke/modules/OrbitCameraModule.h
-    include/kke/modules/UiModule.h
-    include/kke/modules/SettingsModule.h
-    include/kke/modules/ModelModule.h
-    include/kke/modules/DebugDrawModule.h
-    include/kke/modules/MarketplaceUiModule.h
-    include/kke/modules/LightingControlsModule.h
-    include/kke/modules/DemoPanelModule.h
-    include/kke/modules/DemoControlsModule.h
-    include/kke/modules/VirtualInputModule.h
-    include/kke/modules/AssetWarningModule.h
-    include/kke/AssetWarnings.h
-    include/kke/modules/InGameCodeModule.h
-    include/kke/modules/GameShellModule.h
-    include/kke/modules/MaterialGridModule.h
-    include/kke/modules/DebugControlModule.h
-    include/kke/modules/PhysicsModule.h
-    include/kke/Material.h
+    include/khy/GpuCulling.h
+    include/khy/DrawGroups.h
+    include/khy/MarketplaceIndex.h
+    include/khy/ContentPacks.h
+    include/khy/DataFile.h
+    include/khy/RmlTextSafety.h
+    include/khy/Log.h
+    include/khy/Printf.h
+    include/khy/HardwareCheck.h
+    include/khy/modules/GridModule.h
+    include/khy/modules/StatsModule.h
+    include/khy/modules/ParticleModule.h
+    include/khy/modules/OrbitCameraModule.h
+    include/khy/modules/UiModule.h
+    include/khy/modules/SettingsModule.h
+    include/khy/modules/ModelModule.h
+    include/khy/modules/DebugDrawModule.h
+    include/khy/modules/MarketplaceUiModule.h
+    include/khy/modules/LightingControlsModule.h
+    include/khy/modules/DemoPanelModule.h
+    include/khy/modules/DemoControlsModule.h
+    include/khy/modules/VirtualInputModule.h
+    include/khy/modules/AssetWarningModule.h
+    include/khy/AssetWarnings.h
+    include/khy/modules/InGameCodeModule.h
+    include/khy/modules/GameShellModule.h
+    include/khy/modules/MaterialGridModule.h
+    include/khy/modules/DebugControlModule.h
+    include/khy/modules/PhysicsModule.h
+    include/khy/Material.h
 )
 
-# The OS services SDL3 doesn't cover (kke/Platform.h, docs/PLATFORMS.md)
+# The OS services SDL3 doesn't cover (khy/Platform.h, docs/PLATFORMS.md)
 # come from one backend folder. The public one covers desktop and mobile;
 # a licensed console developer points this at their private backend.
-set(KKE_PLATFORM_BACKEND_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/desktop" CACHE PATH
-    "Folder with the kke::platform backend (a backend.cmake plus its sources). See docs/PLATFORMS.md.")
-if(NOT EXISTS "${KKE_PLATFORM_BACKEND_DIR}/backend.cmake")
-    message(FATAL_ERROR "KKE_PLATFORM_BACKEND_DIR='${KKE_PLATFORM_BACKEND_DIR}' has no backend.cmake (see docs/PLATFORMS.md)")
+set(KHY_PLATFORM_BACKEND_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/desktop" CACHE PATH
+    "Folder with the khy::platform backend (a backend.cmake plus its sources). See docs/PLATFORMS.md.")
+if(NOT EXISTS "${KHY_PLATFORM_BACKEND_DIR}/backend.cmake")
+    message(FATAL_ERROR "KHY_PLATFORM_BACKEND_DIR='${KHY_PLATFORM_BACKEND_DIR}' has no backend.cmake (see docs/PLATFORMS.md)")
 endif()
-include("${KKE_PLATFORM_BACKEND_DIR}/backend.cmake")
-if(NOT KKE_PLATFORM_BACKEND_SOURCES)
-    message(FATAL_ERROR "${KKE_PLATFORM_BACKEND_DIR}/backend.cmake did not set KKE_PLATFORM_BACKEND_SOURCES")
+include("${KHY_PLATFORM_BACKEND_DIR}/backend.cmake")
+if(NOT KHY_PLATFORM_BACKEND_SOURCES)
+    message(FATAL_ERROR "${KHY_PLATFORM_BACKEND_DIR}/backend.cmake did not set KHY_PLATFORM_BACKEND_SOURCES")
 endif()
 
-add_library(kke_engine STATIC ${ENGINE_SOURCES} ${ENGINE_HEADERS} ${KKE_PLATFORM_BACKEND_SOURCES})
-if(KKE_UNITY_BUILD)
+add_library(khy_engine STATIC ${ENGINE_SOURCES} ${ENGINE_HEADERS} ${KHY_PLATFORM_BACKEND_SOURCES})
+if(KHY_UNITY_BUILD)
     # Task 110: combined units of 16 files for clean builds and CI. A file that cannot share a unit (helpers or types in its anonymous
     # namespace named like another file's, a header library's implementation, a type with internal linkage in a class) is built on its
     # own: the list below. Trim it by renaming a file's private helpers; docs/BUILDING.md "Unity build" says how.
-    set(KKE_UNITY_SKIP
+    set(KHY_UNITY_SKIP
         src/AnimEdits.cpp
         src/AnimPlayer.cpp
         src/AnimRig.cpp
@@ -882,8 +882,8 @@ if(KKE_UNITY_BUILD)
         third_party_impl/stb_image.cpp
         third_party_impl/stb_image_write.cpp
     )
-    set_source_files_properties(${KKE_UNITY_SKIP} PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
-    set_target_properties(kke_engine PROPERTIES UNITY_BUILD ON UNITY_BUILD_BATCH_SIZE 16)
+    set_source_files_properties(${KHY_UNITY_SKIP} PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
+    set_target_properties(khy_engine PROPERTIES UNITY_BUILD ON UNITY_BUILD_BATCH_SIZE 16)
 endif()
 
 # The Khymera Engine icon (every window and taskbar) and the loading screen's
@@ -891,7 +891,7 @@ endif()
 # (docs/BRANDING.md) and embedded into the engine at configure time (re-run
 # automatically when they change), so every game gets them without shipping
 # or locating a file.
-function(kke_embed_png FILE SYMBOL)
+function(khy_embed_png FILE SYMBOL)
     set(_png ${CMAKE_SOURCE_DIR}/assets/branding/generated/${FILE})
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${_png})
     file(READ ${_png} _hex HEX)
@@ -900,46 +900,46 @@ function(kke_embed_png FILE SYMBOL)
     file(WRITE ${_cpp}.new
         "// Generated from assets/branding/generated/${FILE} by engine/CMakeLists.txt.\n"
         "#include <cstddef>\n"
-        "namespace kke { extern const unsigned char k${SYMBOL}Png[] = { ${_bytes} };\n"
+        "namespace khy { extern const unsigned char k${SYMBOL}Png[] = { ${_bytes} };\n"
         "extern const std::size_t k${SYMBOL}PngSize = sizeof(k${SYMBOL}Png); }\n")
     configure_file(${_cpp}.new ${_cpp} COPYONLY)
-    target_sources(kke_engine PRIVATE ${_cpp})
+    target_sources(khy_engine PRIVATE ${_cpp})
 endfunction()
-kke_embed_png(app-128.png EngineIcon)
-kke_embed_png(splash-logo.png SplashLogo)
+khy_embed_png(app-128.png EngineIcon)
+khy_embed_png(splash-logo.png SplashLogo)
 # Kreative Kompas's own signature (its logo and name), under the loading screen's motto.
-kke_embed_png(kk-signature-dark.png KompasSignature)
+khy_embed_png(kk-signature-dark.png KompasSignature)
 # The engine's own UI pages (task 158-12): the menus every game gets
 # (GameShellModule) and the demo panel (DemoPanelModule) are .rml files in
 # engine/ui/, so the editor's UI tab and any text editor can show and change
 # them. They are built into the engine here too (bytes, re-run when a file
 # changes), so a game that ships without the source folder still has them;
-# developer builds read the file itself (kke/UiPages.h).
-set(KKE_UI_PAGES game_shell demo_panel)
-set(_kke_ui_arrays "")
-set(_kke_ui_lookup "")
-foreach(_page ${KKE_UI_PAGES})
+# developer builds read the file itself (khy/UiPages.h).
+set(KHY_UI_PAGES game_shell demo_panel)
+set(_khy_ui_arrays "")
+set(_khy_ui_lookup "")
+foreach(_page ${KHY_UI_PAGES})
     set(_file ${CMAKE_CURRENT_SOURCE_DIR}/ui/${_page}.rml)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${_file})
     file(READ ${_file} _hex HEX)
     string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," _bytes "${_hex}")
-    string(APPEND _kke_ui_arrays "const unsigned char k_${_page}[] = { ${_bytes} 0x00 };\n")
-    string(APPEND _kke_ui_lookup "    if (name == \"${_page}\") return reinterpret_cast<const char*>(k_${_page});\n")
+    string(APPEND _khy_ui_arrays "const unsigned char k_${_page}[] = { ${_bytes} 0x00 };\n")
+    string(APPEND _khy_ui_lookup "    if (name == \"${_page}\") return reinterpret_cast<const char*>(k_${_page});\n")
 endforeach()
 file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/generated/UiPagesEmbedded.cpp.new
     "// Generated from engine/ui/*.rml by engine/CMakeLists.txt.\n"
     "#include <string_view>\n"
-    "namespace kke::uipages {\nnamespace {\n${_kke_ui_arrays}} // namespace\n"
-    "const char* embedded(std::string_view name) {\n${_kke_ui_lookup}    return nullptr;\n}\n} // namespace kke::uipages\n")
+    "namespace khy::uipages {\nnamespace {\n${_khy_ui_arrays}} // namespace\n"
+    "const char* embedded(std::string_view name) {\n${_khy_ui_lookup}    return nullptr;\n}\n} // namespace khy::uipages\n")
 configure_file(${CMAKE_CURRENT_BINARY_DIR}/generated/UiPagesEmbedded.cpp.new ${CMAKE_CURRENT_BINARY_DIR}/generated/UiPagesEmbedded.cpp COPYONLY)
-target_sources(kke_engine PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated/UiPagesEmbedded.cpp)
-target_compile_definitions(kke_engine PRIVATE KKE_UI_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/ui")
+target_sources(khy_engine PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated/UiPagesEmbedded.cpp)
+target_compile_definitions(khy_engine PRIVATE KHY_UI_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/ui")
 # Developer builds read the page from the build's own runtime/ui/ (R7: a program reads only its own folder and
 # runtime/, never the source checkout). The copy is made again whenever the source file changes.
-foreach(_page ${KKE_UI_PAGES})
-    engine_copy_runtime_file(kke_engine ${CMAKE_CURRENT_SOURCE_DIR}/ui/${_page}.rml ui/${_page}.rml)
+foreach(_page ${KHY_UI_PAGES})
+    engine_copy_runtime_file(khy_engine ${CMAKE_CURRENT_SOURCE_DIR}/ui/${_page}.rml ui/${_page}.rml)
 endforeach()
-# On Windows the .exe files carry the icon too: kke_add_game adds
+# On Windows the .exe files carry the icon too: khy_add_game adds
 # assets/branding/generated/app.rc to each game (not an INTERFACE source here,
 # which would also land in a game that brings its own .rc: two icon sets,
 # a link error with MSVC).
@@ -947,340 +947,340 @@ if(WIN32)
     enable_language(RC)
 endif()
 
-# The startup intro (kke::LogoIntro) and the sky (kke::SkyRenderer) can run
+# The startup intro (khy::LogoIntro) and the sky (khy::SkyRenderer) can run
 # in every game, so their shaders and the title font ship with the engine
-# rather than with each game. So do the cloth pair search (kke::ClothGpu),
-# the liquid's neighbour search (kke::FluidGpu), water (kke::MpmWaterGpu),
-# GPU skinning (kke::ModelModule), the UI layers' filters
-# (kke::RmlVulkanRenderInterface), the tone-map pass (kke::Renderer) and
-# particle effects (kke::ParticleEffects: Lua's fx.* works in every game).
+# rather than with each game. So do the cloth pair search (khy::ClothGpu),
+# the liquid's neighbour search (khy::FluidGpu), water (khy::MpmWaterGpu),
+# GPU skinning (khy::ModelModule), the UI layers' filters
+# (khy::RmlVulkanRenderInterface), the tone-map pass (khy::Renderer) and
+# particle effects (khy::ParticleEffects: Lua's fx.* works in every game).
 foreach(shader see_through_fade.frag logo.vert logo.frag logo_backdrop.vert logo_backdrop.frag splash_art.vert splash_art.frag sky.vert sky.frag cloth_pairs.comp fluid_neighbours.comp mpm_p2g.comp mpm_p2g_tiled.comp mpm_sort_count.comp mpm_sort_scan.comp mpm_sort_scatter.comp mpm_grid.comp mpm_bodies.comp mpm_g2p.comp skin.comp gpu_cull.comp hiz_build.comp
                rml_fullscreen.vert rml_filter.frag rml_layer.frag tonemap_post.frag xr_mirror.frag screen_gi.comp screen_gi_ms.comp reflect.comp reflect_ms.comp ray_reflect.comp ray_reflect_ms.comp path_trace.comp ray_selftest.comp behind.comp behind_ms.comp translucent_refract.frag translucent_refract_rays.frag volumetric_scatter.comp volumetric_integrate.comp ground_mist_bake.comp clouds.comp smaa_edges.comp smaa_weights.comp smaa_blend.comp taa.comp taa_ms.comp shadow_rays.comp shadow_rays_ms.comp shadow_rays_sw.comp shadow_rays_sw_ms.comp sw_refit.comp sw_gather.comp sw_selftest.comp contact_shadows.comp contact_shadows_ms.comp motion_vectors.comp motion_objects.vert motion_objects.frag cluster_lights.comp bloom_down.comp bloom_up.comp dof_focus.comp dof_focus_ms.comp dof_half.comp dof_half_ms.comp dof_gather.comp dof_composite.comp dof_composite_ms.comp motion_blur.comp motion_blur_ms.comp effect_step.comp effect_step_ms.comp depth_map.comp depth_map_ms.comp shading_rate.comp
                motion_instanced.vert model_feedback.frag effect.vert effect_gpu.vert effect_trail.vert effect_trail_gpu.vert effect_trail.frag effect_sort.comp effect_smoke.frag effect_spark.frag effect_glow.frag effect_haze.frag effect_flake.frag effect_ring.frag effect_spray.frag sprite2d.vert sprite2d.frag
                terrain_vt.frag terrain_vt_bake.vert terrain_vt_bake.frag vt_pack_bc3.comp)
-    engine_add_shader(kke_engine ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
+    engine_add_shader(khy_engine ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
 endforeach()
 # The GL tier's variants (docs/plans/rhi.md R2): the lit shaders without storage buffers or compute-made images.
 foreach(shader sky.frag cube.frag model.frag model_toon.frag terrain.frag ocean.frag glow.frag cloth.frag translucent_absorb.frag translucent_light.frag see_through_fade.frag sprite2d.frag
                effect.vert effect_trail.vert effect_smoke.frag effect_spark.frag effect_glow.frag effect_flake.frag effect_ring.frag effect_spray.frag effect_trail.frag impostor.frag)
-    engine_add_gl_shader(kke_engine ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
+    engine_add_gl_shader(khy_engine ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
 endforeach()
-engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/fonts/NotoSans-Bold.ttf assets/fonts/NotoSans-Bold.ttf)
+engine_copy_runtime_file(khy_engine ${CMAKE_SOURCE_DIR}/assets/fonts/NotoSans-Bold.ttf assets/fonts/NotoSans-Bold.ttf)
 # The brand's faces for the intro and loading screen (docs/BRANDING.md), with their licence.
 foreach(font SairaCondensed-BlackItalic.ttf Saira-Regular.ttf Saira-OFL.txt)
-    engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/fonts/${font} assets/fonts/${font})
+    engine_copy_runtime_file(khy_engine ${CMAKE_SOURCE_DIR}/assets/fonts/${font} assets/fonts/${font})
 endforeach()
-# The icon as a file, for the desktop entry `kke install-icon` and the installer
+# The icon as a file, for the desktop entry `khy install-icon` and the installer
 # write (the window's own copy is built in, Window.cpp), and the mark the
 # editor draws at each size (tools/branding/make_icons.py).
-engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/branding/generated/app-512.png assets/branding/app-512.png)
+engine_copy_runtime_file(khy_engine ${CMAKE_SOURCE_DIR}/assets/branding/generated/app-512.png assets/branding/app-512.png)
 foreach(theme dark light)
-    engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/branding/generated/logo-${theme}.png assets/branding/logo-${theme}.png)
-    engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/branding/generated/kk-signature-${theme}.png assets/branding/kk-signature-${theme}.png)
+    engine_copy_runtime_file(khy_engine ${CMAKE_SOURCE_DIR}/assets/branding/generated/logo-${theme}.png assets/branding/logo-${theme}.png)
+    engine_copy_runtime_file(khy_engine ${CMAKE_SOURCE_DIR}/assets/branding/generated/kk-signature-${theme}.png assets/branding/kk-signature-${theme}.png)
 endforeach()
 foreach(size 16 20 24 28 32 40 48 56 64 72 80 96 128 160 192 256 512)
     foreach(theme dark light)
-        engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/branding/generated/mark-${theme}-${size}.png assets/branding/mark-${theme}-${size}.png)
+        engine_copy_runtime_file(khy_engine ${CMAKE_SOURCE_DIR}/assets/branding/generated/mark-${theme}-${size}.png assets/branding/mark-${theme}-${size}.png)
     endforeach()
 endforeach()
-# The developer UI's and live editor's fonts (kke/EditorUi.h): text (Inter, Noto Sans), code (Fira Code) and the four icon sets.
+# The developer UI's and live editor's fonts (khy/EditorUi.h): text (Inter, Noto Sans), code (Fira Code) and the four icon sets.
 foreach(font Inter-Regular.ttf Inter-SemiBold.ttf NotoSans-Regular.ttf FiraCode-Regular.ttf tabler-icons.ttf tabler-icons-filled.ttf MaterialIcons-Regular.ttf SymbolsNerdFontMono-Regular.ttf)
-    engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/fonts/${font} assets/fonts/${font})
+    engine_copy_runtime_file(khy_engine ${CMAKE_SOURCE_DIR}/assets/fonts/${font} assets/fonts/${font})
 endforeach()
 # Languages (docs/LOCALIZATION.md): the engine's own string tables, and the fonts the Arabic and
-# Hebrew ones need (loaded as fallback faces by kke::UiModule). Every game gets them.
+# Hebrew ones need (loaded as fallback faces by khy::UiModule). Every game gets them.
 foreach(font NotoSansArabic-Regular.ttf NotoSansHebrew-Regular.ttf)
-    engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/fonts/${font} assets/fonts/${font})
+    engine_copy_runtime_file(khy_engine ${CMAKE_SOURCE_DIR}/assets/fonts/${font} assets/fonts/${font})
 endforeach()
 # Thai and the Indic scripts (small Noto fonts, shipped), and the Noto Sans CJK collection when it was
-# fetched (build-setup/cmake/world_fonts.cmake): the UI's fallback faces for every language (kke/WorldFonts.h, ENG-F84).
+# fetched (build-setup/cmake/world_fonts.cmake): the UI's fallback faces for every language (khy/WorldFonts.h, ENG-F84).
 foreach(script Thai Devanagari Bengali Gurmukhi Gujarati Oriya Tamil Telugu Kannada Malayalam Sinhala)
-    engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/fonts/NotoSans${script}-Regular.ttf assets/fonts/NotoSans${script}-Regular.ttf)
+    engine_copy_runtime_file(khy_engine ${CMAKE_SOURCE_DIR}/assets/fonts/NotoSans${script}-Regular.ttf assets/fonts/NotoSans${script}-Regular.ttf)
 endforeach()
-if(KKE_CJK_FONT_FILE)
-    engine_copy_runtime_file(kke_engine ${KKE_CJK_FONT_FILE} assets/fonts/NotoSansCJK-Regular.ttc)
+if(KHY_CJK_FONT_FILE)
+    engine_copy_runtime_file(khy_engine ${KHY_CJK_FONT_FILE} assets/fonts/NotoSansCJK-Regular.ttc)
 endif()
-file(GLOB KKE_LOCALE_FILES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/assets/locales/*.json)
-foreach(locale ${KKE_LOCALE_FILES})
+file(GLOB KHY_LOCALE_FILES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/assets/locales/*.json)
+foreach(locale ${KHY_LOCALE_FILES})
     get_filename_component(locale_name ${locale} NAME)
-    engine_copy_runtime_file(kke_engine ${locale} assets/locales/${locale_name})
+    engine_copy_runtime_file(khy_engine ${locale} assets/locales/${locale_name})
 endforeach()
 # Quaternius' CC0 mannequin and its animations (docs/DEPENDENCIES.md): a
 # character without art is this, never a block, in every build and download.
-engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/animations/UAL1_Standard.fbx assets/animations/UAL1_Standard.fbx)
+engine_copy_runtime_file(khy_engine ${CMAKE_SOURCE_DIR}/assets/animations/UAL1_Standard.fbx assets/animations/UAL1_Standard.fbx)
 # The one clip of volume 2's free edition the starter character climbs 1 m ledges with (CC0; assets/animations/starter/).
 foreach(clips UAL2_Starter_RM.fbx UAL2_Starter-LICENSE.txt)
-    engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/animations/starter/${clips} assets/animations/${clips})
+    engine_copy_runtime_file(khy_engine ${CMAKE_SOURCE_DIR}/assets/animations/starter/${clips} assets/animations/${clips})
 endforeach()
-kke_add_moods(kke_engine) # assets/moods and the CC0 skies (build-setup/cmake/skies.cmake)
+khy_add_moods(khy_engine) # assets/moods and the CC0 skies (build-setup/cmake/skies.cmake)
 
-# Button prompt glyphs (kke/ButtonPrompts.h, Xelu's CC0 pack): the sets the
+# Button prompt glyphs (khy/ButtonPrompts.h, Xelu's CC0 pack): the sets the
 # engine shows go next to every executable, as assets/prompts/xelu/<set>/.
 # The rest of the pack (older consoles, VR) stays in the repo for games
 # that want it.
-set(KKE_PROMPT_SETS keyboard_dark keyboard_light xbox_series ps5 switch steam_deck others/steam others/gestures)
-set(_kke_prompt_files ${CMAKE_SOURCE_DIR}/assets/prompts/xelu/LICENSE.txt)
-set(_kke_prompt_copy)
-foreach(set IN LISTS KKE_PROMPT_SETS)
+set(KHY_PROMPT_SETS keyboard_dark keyboard_light xbox_series ps5 switch steam_deck others/steam others/gestures)
+set(_khy_prompt_files ${CMAKE_SOURCE_DIR}/assets/prompts/xelu/LICENSE.txt)
+set(_khy_prompt_copy)
+foreach(set IN LISTS KHY_PROMPT_SETS)
     file(GLOB _pngs CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/assets/prompts/xelu/${set}/*.png)
-    list(APPEND _kke_prompt_files ${_pngs})
-    list(APPEND _kke_prompt_copy COMMAND ${CMAKE_COMMAND} -E copy_directory
-        ${CMAKE_SOURCE_DIR}/assets/prompts/xelu/${set} ${KKE_RUNTIME_DIR}/assets/prompts/xelu/${set})
+    list(APPEND _khy_prompt_files ${_pngs})
+    list(APPEND _khy_prompt_copy COMMAND ${CMAKE_COMMAND} -E copy_directory
+        ${CMAKE_SOURCE_DIR}/assets/prompts/xelu/${set} ${KHY_RUNTIME_DIR}/assets/prompts/xelu/${set})
 endforeach()
-set(_kke_prompt_stamp ${CMAKE_CURRENT_BINARY_DIR}/prompt_glyphs.stamp)
+set(_khy_prompt_stamp ${CMAKE_CURRENT_BINARY_DIR}/prompt_glyphs.stamp)
 add_custom_command(
-    OUTPUT ${_kke_prompt_stamp}
-    ${_kke_prompt_copy}
+    OUTPUT ${_khy_prompt_stamp}
+    ${_khy_prompt_copy}
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_SOURCE_DIR}/assets/prompts/xelu/LICENSE.txt
-        ${KKE_RUNTIME_DIR}/assets/prompts/xelu/LICENSE.txt
-    COMMAND ${CMAKE_COMMAND} -E touch ${_kke_prompt_stamp}
-    DEPENDS ${_kke_prompt_files}
+        ${KHY_RUNTIME_DIR}/assets/prompts/xelu/LICENSE.txt
+    COMMAND ${CMAKE_COMMAND} -E touch ${_khy_prompt_stamp}
+    DEPENDS ${_khy_prompt_files}
     COMMENT "Copying button prompt glyphs"
 )
-add_custom_target(kke_prompt_glyphs DEPENDS ${_kke_prompt_stamp})
-add_dependencies(kke_engine kke_prompt_glyphs)
+add_custom_target(khy_prompt_glyphs DEPENDS ${_khy_prompt_stamp})
+add_dependencies(khy_engine khy_prompt_glyphs)
 
-target_include_directories(kke_engine PUBLIC
+target_include_directories(khy_engine PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
 # The Vulkan backend (docs/BACKENDS.md "Render"): the only folder that includes Vulkan, volk or VMA. Games and
-# demos never see it; the backend's own tests and tools link kke_render_vulkan to reach its headers.
-add_library(kke_render_vulkan INTERFACE)
-target_include_directories(kke_render_vulkan INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/src/backends/render/vulkan ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_link_libraries(kke_render_vulkan INTERFACE volk GPUOpen::VulkanMemoryAllocator)
-target_compile_definitions(kke_render_vulkan INTERFACE VK_NO_PROTOTYPES) # volk owns all Vulkan function pointers
-target_link_libraries(kke_engine PRIVATE kke_render_vulkan)
-target_include_directories(kke_engine PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_link_libraries(kke_engine PRIVATE yaml-cpp::yaml-cpp) # kke/DataFile.h only
-target_link_libraries(kke_engine PRIVATE meshoptimizer) # kke/MeshLod.h only
-target_link_libraries(kke_engine PRIVATE kke_rmlui_harfbuzz) # the UI's font engine: shaped text in every script (ENG-F84)
-target_link_libraries(kke_engine PRIVATE ${CMAKE_DL_LIBS}) # kke/HotModule.h: dlopen for hot modules
-target_link_libraries(kke_engine PRIVATE kke_spirv_cross) # the GL backend's shaders (kke/rhi/GlDevice.h)
-target_link_libraries(kke_engine PRIVATE kke_rmlui_gl3) # the game UI on the GL tier (UiModule)
-target_link_libraries(kke_engine PRIVATE box2d) # kke/RigidWorld2D.h only (2D rigid bodies)
-# cgltf (MIT, one vendored header, third_party/cgltf/KKE_VENDORED.md): glTF 2.0
+# demos never see it; the backend's own tests and tools link khy_render_vulkan to reach its headers.
+add_library(khy_render_vulkan INTERFACE)
+target_include_directories(khy_render_vulkan INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/src/backends/render/vulkan ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(khy_render_vulkan INTERFACE volk GPUOpen::VulkanMemoryAllocator)
+target_compile_definitions(khy_render_vulkan INTERFACE VK_NO_PROTOTYPES) # volk owns all Vulkan function pointers
+target_link_libraries(khy_engine PRIVATE khy_render_vulkan)
+target_include_directories(khy_engine PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(khy_engine PRIVATE yaml-cpp::yaml-cpp) # khy/DataFile.h only
+target_link_libraries(khy_engine PRIVATE meshoptimizer) # khy/MeshLod.h only
+target_link_libraries(khy_engine PRIVATE khy_rmlui_harfbuzz) # the UI's font engine: shaped text in every script (ENG-F84)
+target_link_libraries(khy_engine PRIVATE ${CMAKE_DL_LIBS}) # khy/HotModule.h: dlopen for hot modules
+target_link_libraries(khy_engine PRIVATE khy_spirv_cross) # the GL backend's shaders (khy/rhi/GlDevice.h)
+target_link_libraries(khy_engine PRIVATE khy_rmlui_gl3) # the game UI on the GL tier (UiModule)
+target_link_libraries(khy_engine PRIVATE box2d) # khy/RigidWorld2D.h only (2D rigid bodies)
+# cgltf (MIT, one vendored header, third_party/cgltf/KHY_VENDORED.md): glTF 2.0
 # import in src/GltfAsset.cpp, VRM avatars in src/Vrm.cpp. SYSTEM: its warnings are not ours.
-target_include_directories(kke_engine SYSTEM PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/cgltf)
-# tinybvh (MIT, vendored headers, third_party/tinybvh/KKE_VENDORED.md): BVH builds
+target_include_directories(khy_engine SYSTEM PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/cgltf)
+# tinybvh (MIT, vendored headers, third_party/tinybvh/KHY_VENDORED.md): BVH builds
 # for software ray tracing in src/SoftwareBvh.cpp. SYSTEM: its warnings are not ours.
-target_include_directories(kke_engine SYSTEM PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/tinybvh)
-# HFSM2 (MIT, one vendored header, third_party/hfsm2/KKE_VENDORED.md): the compile-time
+target_include_directories(khy_engine SYSTEM PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/tinybvh)
+# HFSM2 (MIT, one vendored header, third_party/hfsm2/KHY_VENDORED.md): the compile-time
 # state machine for game C++ whose machine never changes shape (docs/STATE_MACHINES.md).
 # PUBLIC so games and modules can #include <hfsm2/machine.hpp>. SYSTEM: its warnings are not ours.
-target_include_directories(kke_engine SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/hfsm2/include)
+target_include_directories(khy_engine SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/hfsm2/include)
 
-# The tool UI's library stays inside the engine (kke/Gui.h is its API): games and modules cannot include it.
-target_link_libraries(kke_engine PRIVATE imgui kke_imguizmo)
-# Import (kke/AssetImport.h): unzipping (miniz) and reading .webp pictures (libwebp). Only src/AssetImport.cpp uses them.
-target_link_libraries(kke_engine PRIVATE miniz webp webpdemux)
-if(KKE_ENABLE_OPUS_FILES)
-    target_link_libraries(kke_engine PRIVATE kke_opusfile) # .opus sound files (MiniaudioBackend.cpp)
-    target_compile_definitions(kke_engine PRIVATE KKE_HAVE_OPUSFILE=1)
+# The tool UI's library stays inside the engine (khy/Gui.h is its API): games and modules cannot include it.
+target_link_libraries(khy_engine PRIVATE imgui khy_imguizmo)
+# Import (khy/AssetImport.h): unzipping (miniz) and reading .webp pictures (libwebp). Only src/AssetImport.cpp uses them.
+target_link_libraries(khy_engine PRIVATE miniz webp webpdemux)
+if(KHY_ENABLE_OPUS_FILES)
+    target_link_libraries(khy_engine PRIVATE khy_opusfile) # .opus sound files (MiniaudioBackend.cpp)
+    target_compile_definitions(khy_engine PRIVATE KHY_HAVE_OPUSFILE=1)
 endif()
-if(KKE_ENABLE_VIDEO)
-    # AV1 WebM video (kke/Video.h): dav1d and libwebm. Only src/Video.cpp uses them.
-    target_link_libraries(kke_engine PRIVATE kke_dav1d kke_libwebm)
-    target_compile_definitions(kke_engine PRIVATE KKE_HAVE_VIDEO=1)
+if(KHY_ENABLE_VIDEO)
+    # AV1 WebM video (khy/Video.h): dav1d and libwebm. Only src/Video.cpp uses them.
+    target_link_libraries(khy_engine PRIVATE khy_dav1d khy_libwebm)
+    target_compile_definitions(khy_engine PRIVATE KHY_HAVE_VIDEO=1)
 endif()
-if(KKE_ENABLE_VIDEO_RECORDING)
-    # Recording AV1 WebM (kke/Video.h Recorder): SVT-AV1, and Opus for the sound. Only src/VideoRecord.cpp uses them.
-    target_link_libraries(kke_engine PRIVATE kke_svtav1 opus)
-    target_compile_definitions(kke_engine PRIVATE KKE_HAVE_VIDEO_RECORDING=1)
+if(KHY_ENABLE_VIDEO_RECORDING)
+    # Recording AV1 WebM (khy/Video.h Recorder): SVT-AV1, and Opus for the sound. Only src/VideoRecord.cpp uses them.
+    target_link_libraries(khy_engine PRIVATE khy_svtav1 opus)
+    target_compile_definitions(khy_engine PRIVATE KHY_HAVE_VIDEO_RECORDING=1)
 endif()
-target_link_libraries(kke_engine PUBLIC
+target_link_libraries(khy_engine PUBLIC
     SDL3::SDL3
     glm::glm
     stb
     RmlUi::Core
     nlohmann_json::nlohmann_json
-    kke_sqlite
-    kke_recast
-    kke_genann
+    khy_sqlite
+    khy_recast
+    khy_genann
     ufbx
     spdlog::spdlog
-    kke_miniaudio
-    kke_monocypher
-    kke_flatbuffers
-    kke_bc7enc
-    kke_astcenc
+    khy_miniaudio
+    khy_monocypher
+    khy_flatbuffers
+    khy_bc7enc
+    khy_astcenc
 )
 
-if(TARGET kke_fsr2)
-    target_link_libraries(kke_engine PRIVATE kke_fsr2) # FSR 2 (ENG-F14); Fsr2Pass falls back to FSR 1 without it
+if(TARGET khy_fsr2)
+    target_link_libraries(khy_engine PRIVATE khy_fsr2) # FSR 2 (ENG-F14); Fsr2Pass falls back to FSR 1 without it
 endif()
-if(TARGET kke_fsr3)
-    target_link_libraries(kke_engine PRIVATE kke_fsr3) # FSR 3.1 (ENG-F14); FSR 2 without it
+if(TARGET khy_fsr3)
+    target_link_libraries(khy_engine PRIVATE khy_fsr3) # FSR 3.1 (ENG-F14); FSR 2 without it
 endif()
 
-target_compile_definitions(kke_engine PUBLIC
+target_compile_definitions(khy_engine PUBLIC
     GLFW_INCLUDE_NONE
 )
 
-# Shipping builds compile the developer tools out (kke/DevTools.h).
-if(KKE_SHIPPING)
-    target_compile_definitions(kke_engine PUBLIC KKE_DEV_TOOLS=0)
+# Shipping builds compile the developer tools out (khy/DevTools.h).
+if(KHY_SHIPPING)
+    target_compile_definitions(khy_engine PUBLIC KHY_DEV_TOOLS=0)
 else()
-    target_compile_definitions(kke_engine PUBLIC KKE_DEV_TOOLS=1)
+    target_compile_definitions(khy_engine PUBLIC KHY_DEV_TOOLS=1)
 endif()
 
-if(KKE_ENABLE_VALIDATION)
-    target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_VALIDATION=1)
+if(KHY_ENABLE_VALIDATION)
+    target_compile_definitions(khy_engine PUBLIC KHY_ENABLE_VALIDATION=1)
 else()
-    target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_VALIDATION=0)
+    target_compile_definitions(khy_engine PUBLIC KHY_ENABLE_VALIDATION=0)
 endif()
 
-# Physics backends by name, and RigidWorld forwarding to the one it was made with (kke/PhysicsBackend.h)
-target_sources(kke_engine PRIVATE src/backends/PhysicsBackends.cpp)
-set_source_files_properties(src/backends/PhysicsBackends.cpp PROPERTIES COMPILE_DEFINITIONS "KKE_PHYSICS_DEFAULT=\"${KKE_PHYSICS_BACKEND}\"")
-set_source_files_properties(src/backends/AudioBackends.cpp PROPERTIES COMPILE_DEFINITIONS "KKE_AUDIO_DEFAULT=\"${KKE_AUDIO_BACKEND}\"")
-if(KKE_ENABLE_JOLT)
-    target_sources(kke_engine PRIVATE src/backends/jolt/JoltWorld.cpp src/backends/jolt/JoltLayerFilter.cpp src/BodyProxies.cpp src/RigidBreakables.cpp src/RigidBreakablesFracture.cpp src/MeltPieces.cpp src/Projectiles.cpp src/StuckRounds.cpp src/ShotTrails.cpp src/ScriptBreakables.cpp src/ScriptBullets.cpp src/Fasteners.cpp src/ScriptFasteners.cpp src/BulletDamage.cpp src/backends/jolt/JoltCloth.cpp src/Cloth.cpp src/Garment.cpp src/Hair.cpp src/Locomotion.cpp src/SceneLoader.cpp src/modules/RigidBodyModule.cpp src/modules/PhysicsBridgeModule.cpp src/WaterBodyLink.cpp
+# Physics backends by name, and RigidWorld forwarding to the one it was made with (khy/PhysicsBackend.h)
+target_sources(khy_engine PRIVATE src/backends/PhysicsBackends.cpp)
+set_source_files_properties(src/backends/PhysicsBackends.cpp PROPERTIES COMPILE_DEFINITIONS "KHY_PHYSICS_DEFAULT=\"${KHY_PHYSICS_BACKEND}\"")
+set_source_files_properties(src/backends/AudioBackends.cpp PROPERTIES COMPILE_DEFINITIONS "KHY_AUDIO_DEFAULT=\"${KHY_AUDIO_BACKEND}\"")
+if(KHY_ENABLE_JOLT)
+    target_sources(khy_engine PRIVATE src/backends/jolt/JoltWorld.cpp src/backends/jolt/JoltLayerFilter.cpp src/BodyProxies.cpp src/RigidBreakables.cpp src/RigidBreakablesFracture.cpp src/MeltPieces.cpp src/Projectiles.cpp src/StuckRounds.cpp src/ShotTrails.cpp src/ScriptBreakables.cpp src/ScriptBullets.cpp src/Fasteners.cpp src/ScriptFasteners.cpp src/BulletDamage.cpp src/backends/jolt/JoltCloth.cpp src/Cloth.cpp src/Garment.cpp src/Hair.cpp src/Locomotion.cpp src/SceneLoader.cpp src/modules/RigidBodyModule.cpp src/modules/PhysicsBridgeModule.cpp src/WaterBodyLink.cpp
         src/net/WorldMoveCheck.cpp src/net/LevelSight.cpp src/net/LocomotionReplay.cpp)
-    target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_JOLT=1)
-    target_link_libraries(kke_engine PUBLIC Jolt)
+    target_compile_definitions(khy_engine PUBLIC KHY_ENABLE_JOLT=1)
+    target_link_libraries(khy_engine PUBLIC Jolt)
 else()
-    target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_JOLT=0)
+    target_compile_definitions(khy_engine PUBLIC KHY_ENABLE_JOLT=0)
 endif()
 
-if(KKE_ENABLE_NET AND EMSCRIPTEN)
+if(KHY_ENABLE_NET AND EMSCRIPTEN)
     # A browser has no UDP: online play there is the WebSocket transport
     # only, joining hosts and servers that listen for browsers (docs/WEB.md
     # "Online play"). No ENet, LAN search or servers; server lists and join
     # codes come over WebSocket, and voice chat takes the browser's microphone.
-    target_sources(kke_engine PRIVATE src/net/WebSocketTransport.cpp src/server/DirectoryWeb.cpp)
-    target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_NET=1 KKE_NET_UDP=0)
-    target_link_options(kke_engine PUBLIC -lwebsocket.js) # emscripten/websocket.h
-    if(KKE_ENABLE_JOLT)
-        target_sources(kke_engine PRIVATE src/modules/NetModule.cpp)
+    target_sources(khy_engine PRIVATE src/net/WebSocketTransport.cpp src/server/DirectoryWeb.cpp)
+    target_compile_definitions(khy_engine PUBLIC KHY_ENABLE_NET=1 KHY_NET_UDP=0)
+    target_link_options(khy_engine PUBLIC -lwebsocket.js) # emscripten/websocket.h
+    if(KHY_ENABLE_JOLT)
+        target_sources(khy_engine PRIVATE src/modules/NetModule.cpp)
     endif()
-    if(KKE_ENABLE_VOICE)
-        target_sources(kke_engine PRIVATE src/voice/VoiceCodec.cpp src/voice/VoiceCleaner.cpp src/modules/WebMicInput.cpp)
-        target_link_libraries(kke_engine PUBLIC opus PRIVATE kke_rnnoise kke_speexdsp)
-        target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_VOICE=1)
-        if(KKE_ENABLE_JOLT)
-            target_sources(kke_engine PRIVATE src/modules/VoiceModule.cpp src/modules/VoiceHudModule.cpp)
+    if(KHY_ENABLE_VOICE)
+        target_sources(khy_engine PRIVATE src/voice/VoiceCodec.cpp src/voice/VoiceCleaner.cpp src/modules/WebMicInput.cpp)
+        target_link_libraries(khy_engine PUBLIC opus PRIVATE khy_rnnoise khy_speexdsp)
+        target_compile_definitions(khy_engine PUBLIC KHY_ENABLE_VOICE=1)
+        if(KHY_ENABLE_JOLT)
+            target_sources(khy_engine PRIVATE src/modules/VoiceModule.cpp src/modules/VoiceHudModule.cpp)
         endif()
     else()
-        target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_VOICE=0)
+        target_compile_definitions(khy_engine PUBLIC KHY_ENABLE_VOICE=0)
     endif()
-elseif(KKE_ENABLE_NET)
-    target_sources(kke_engine PRIVATE src/net/WebSocketTransport.cpp src/backends/enet/EnetTransport.cpp src/net/LocalNetworks.cpp src/backends/enet/DirectoryNet.cpp src/server/DirectoryWeb.cpp
+elseif(KHY_ENABLE_NET)
+    target_sources(khy_engine PRIVATE src/net/WebSocketTransport.cpp src/backends/enet/EnetTransport.cpp src/net/LocalNetworks.cpp src/backends/enet/DirectoryNet.cpp src/server/DirectoryWeb.cpp
         src/server/DedicatedServer.cpp src/server/RelayService.cpp src/server/Matchmaker.cpp src/net/RollbackOnline.cpp src/server/RunSender.cpp)
-    target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_NET=1 KKE_NET_UDP=1)
-    target_link_libraries(kke_engine PUBLIC kke_enet)
+    target_compile_definitions(khy_engine PUBLIC KHY_ENABLE_NET=1 KHY_NET_UDP=1)
+    target_link_libraries(khy_engine PUBLIC khy_enet)
     if(WIN32)
-        target_link_libraries(kke_engine PRIVATE iphlpapi) # GetAdaptersAddresses: the networks a search asks
+        target_link_libraries(khy_engine PRIVATE iphlpapi) # GetAdaptersAddresses: the networks a search asks
     endif()
-    if(KKE_ENABLE_JOLT)
-        target_sources(kke_engine PRIVATE src/modules/NetModule.cpp)
+    if(KHY_ENABLE_JOLT)
+        target_sources(khy_engine PRIVATE src/modules/NetModule.cpp)
     endif()
-    if(KKE_ENABLE_VOICE)
-        target_sources(kke_engine PRIVATE src/voice/VoiceCodec.cpp src/voice/VoiceCleaner.cpp)
-        target_link_libraries(kke_engine PUBLIC opus PRIVATE kke_rnnoise kke_speexdsp)
-        target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_VOICE=1)
-        if(KKE_ENABLE_JOLT)
-            target_sources(kke_engine PRIVATE src/modules/VoiceModule.cpp src/modules/VoiceHudModule.cpp)
+    if(KHY_ENABLE_VOICE)
+        target_sources(khy_engine PRIVATE src/voice/VoiceCodec.cpp src/voice/VoiceCleaner.cpp)
+        target_link_libraries(khy_engine PUBLIC opus PRIVATE khy_rnnoise khy_speexdsp)
+        target_compile_definitions(khy_engine PUBLIC KHY_ENABLE_VOICE=1)
+        if(KHY_ENABLE_JOLT)
+            target_sources(khy_engine PRIVATE src/modules/VoiceModule.cpp src/modules/VoiceHudModule.cpp)
         endif()
     else()
-        target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_VOICE=0)
+        target_compile_definitions(khy_engine PUBLIC KHY_ENABLE_VOICE=0)
     endif()
 else()
-    target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_NET=0 KKE_NET_UDP=0)
-    target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_VOICE=0)
+    target_compile_definitions(khy_engine PUBLIC KHY_ENABLE_NET=0 KHY_NET_UDP=0)
+    target_compile_definitions(khy_engine PUBLIC KHY_ENABLE_VOICE=0)
 endif()
 
-if(KKE_ENABLE_VALKEY)
-    target_sources(kke_engine PRIVATE src/storage/ValkeyStore.cpp)
-    target_link_libraries(kke_engine PUBLIC kke_hiredis)
-    target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_VALKEY=1)
+if(KHY_ENABLE_VALKEY)
+    target_sources(khy_engine PRIVATE src/storage/ValkeyStore.cpp)
+    target_link_libraries(khy_engine PUBLIC khy_hiredis)
+    target_compile_definitions(khy_engine PUBLIC KHY_ENABLE_VALKEY=1)
 else()
-    target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_VALKEY=0)
+    target_compile_definitions(khy_engine PUBLIC KHY_ENABLE_VALKEY=0)
 endif()
-if(KKE_ENABLE_POSTGRES)
-    target_sources(kke_engine PRIVATE src/storage/PostgresStore.cpp)
-    target_link_libraries(kke_engine PUBLIC PostgreSQL::PostgreSQL)
-    target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_POSTGRES=1)
+if(KHY_ENABLE_POSTGRES)
+    target_sources(khy_engine PRIVATE src/storage/PostgresStore.cpp)
+    target_link_libraries(khy_engine PUBLIC PostgreSQL::PostgreSQL)
+    target_compile_definitions(khy_engine PUBLIC KHY_ENABLE_POSTGRES=1)
 else()
-    target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_POSTGRES=0)
+    target_compile_definitions(khy_engine PUBLIC KHY_ENABLE_POSTGRES=0)
 endif()
-# OpenXR headsets (ENG-F20, kke/Xr.h): without it XrSession says "no OpenXR in this build".
-if(KKE_ENABLE_XR)
-    target_link_libraries(kke_engine PRIVATE kke_openxr_loader)
-    target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_XR=1)
+# OpenXR headsets (ENG-F20, khy/Xr.h): without it XrSession says "no OpenXR in this build".
+if(KHY_ENABLE_XR)
+    target_link_libraries(khy_engine PRIVATE khy_openxr_loader)
+    target_compile_definitions(khy_engine PUBLIC KHY_ENABLE_XR=1)
 else()
-    target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_XR=0)
+    target_compile_definitions(khy_engine PUBLIC KHY_ENABLE_XR=0)
 endif()
 
-if(KKE_ENABLE_STEAM_AUDIO)
-    target_sources(kke_engine PRIVATE src/SteamAudioSpatializer.cpp)
-    target_link_libraries(kke_engine PUBLIC kke_steamaudio)
-    target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_STEAM_AUDIO=1)
+if(KHY_ENABLE_STEAM_AUDIO)
+    target_sources(khy_engine PRIVATE src/SteamAudioSpatializer.cpp)
+    target_link_libraries(khy_engine PUBLIC khy_steamaudio)
+    target_compile_definitions(khy_engine PUBLIC KHY_ENABLE_STEAM_AUDIO=1)
 else()
-    target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_STEAM_AUDIO=0)
+    target_compile_definitions(khy_engine PUBLIC KHY_ENABLE_STEAM_AUDIO=0)
 endif()
 
 if(ENGINE_ENABLE_LUA)
-    target_sources(kke_engine PRIVATE src/ScriptVM.cpp src/LuaAux.cpp src/ScriptBehavior.cpp src/ScriptStateMachine.cpp src/ScriptTimeline.cpp src/ScriptZones.cpp src/ScriptWires.cpp src/ScriptLevel.cpp src/ScriptParts.cpp src/ScriptMusic.cpp src/ScriptWorld.cpp src/ScriptWeather.cpp src/ScriptWfc.cpp src/ScriptGen.cpp src/ScriptDep.cpp src/ScriptHearing.cpp src/ScriptCombat.cpp src/ScriptRagdoll.cpp src/ScriptVoxels.cpp src/ScriptWater.cpp src/ScriptCalls.cpp src/ScriptTables.cpp src/ScriptStore.cpp src/ScriptBodySpawn.cpp src/modules/ScriptModule.cpp src/modules/ScriptAnim.cpp src/modules/ScriptBindings.cpp src/modules/ScriptPrefabs.cpp src/modules/ScriptEditorScenes.cpp src/modules/ScriptPrefabBodies.cpp src/modules/ScriptInteractions.cpp src/modules/ScriptSlots.cpp src/modules/ScriptVehicles.cpp src/modules/VehicleRider.cpp src/modules/ScriptSurfaces.cpp src/modules/ScriptIds.cpp src/modules/ScriptGraphs.cpp src/modules/ScriptPlay.cpp src/modules/ScriptGenPlace.cpp src/modules/ScriptCamera.cpp src/modules/ScriptNesting.cpp src/modules/ScriptProfile.cpp src/modules/ScriptLocale.cpp src/modules/ScriptSettings.cpp src/modules/ScriptReplication.cpp)
-    if(KKE_ENABLE_NET AND NOT EMSCRIPTEN)
-        target_sources(kke_engine PRIVATE src/server/ServerScripts.cpp)
+    target_sources(khy_engine PRIVATE src/ScriptVM.cpp src/LuaAux.cpp src/ScriptBehavior.cpp src/ScriptStateMachine.cpp src/ScriptTimeline.cpp src/ScriptZones.cpp src/ScriptWires.cpp src/ScriptLevel.cpp src/ScriptParts.cpp src/ScriptMusic.cpp src/ScriptWorld.cpp src/ScriptWeather.cpp src/ScriptWfc.cpp src/ScriptGen.cpp src/ScriptDep.cpp src/ScriptHearing.cpp src/ScriptCombat.cpp src/ScriptRagdoll.cpp src/ScriptVoxels.cpp src/ScriptWater.cpp src/ScriptCalls.cpp src/ScriptTables.cpp src/ScriptStore.cpp src/ScriptBodySpawn.cpp src/modules/ScriptModule.cpp src/modules/ScriptAnim.cpp src/modules/ScriptBindings.cpp src/modules/ScriptPrefabs.cpp src/modules/ScriptEditorScenes.cpp src/modules/ScriptPrefabBodies.cpp src/modules/ScriptInteractions.cpp src/modules/ScriptSlots.cpp src/modules/ScriptVehicles.cpp src/modules/VehicleRider.cpp src/modules/ScriptSurfaces.cpp src/modules/ScriptIds.cpp src/modules/ScriptGraphs.cpp src/modules/ScriptPlay.cpp src/modules/ScriptGenPlace.cpp src/modules/ScriptCamera.cpp src/modules/ScriptNesting.cpp src/modules/ScriptProfile.cpp src/modules/ScriptLocale.cpp src/modules/ScriptSettings.cpp src/modules/ScriptReplication.cpp)
+    if(KHY_ENABLE_NET AND NOT EMSCRIPTEN)
+        target_sources(khy_engine PRIVATE src/server/ServerScripts.cpp)
     endif()
-    target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_LUA=1)
-    target_link_libraries(kke_engine PUBLIC lua_lib)
-    # The Lua script checker (kke/LuaCheck.h, docs/LUA_CHECK.md): luacheck
+    target_compile_definitions(khy_engine PUBLIC KHY_ENABLE_LUA=1)
+    target_link_libraries(khy_engine PUBLIC lua_lib)
+    # The Lua script checker (khy/LuaCheck.h, docs/LUA_CHECK.md): luacheck
     # (MIT, third_party/luacheck), the engine's own rules and the API index are
     # built into the engine, so the editor and tools/lua_check need no files.
-    file(GLOB_RECURSE _kke_luacheck_files CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/third_party/luacheck/luacheck/*.lua)
-    set(_kke_luacheck_embed "kke_check=${CMAKE_CURRENT_SOURCE_DIR}/src/lua_check/kke_check.lua"
-                            "api.json=${CMAKE_SOURCE_DIR}/engine/api/kke_lua_api.json"
-                            "examples.json=${CMAKE_SOURCE_DIR}/engine/api/kke_examples.json")
-    foreach(_f ${_kke_luacheck_files})
+    file(GLOB_RECURSE _khy_luacheck_files CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/third_party/luacheck/luacheck/*.lua)
+    set(_khy_luacheck_embed "khy_check=${CMAKE_CURRENT_SOURCE_DIR}/src/lua_check/khy_check.lua"
+                            "api.json=${CMAKE_SOURCE_DIR}/engine/api/khy_lua_api.json"
+                            "examples.json=${CMAKE_SOURCE_DIR}/engine/api/khy_examples.json")
+    foreach(_f ${_khy_luacheck_files})
         file(RELATIVE_PATH _rel ${CMAKE_SOURCE_DIR}/third_party/luacheck ${_f})
         string(REGEX REPLACE "\\.lua$" "" _mod "${_rel}")
         string(REGEX REPLACE "/init$" "" _mod "${_mod}")
         string(REPLACE "/" "." _mod "${_mod}")
-        list(APPEND _kke_luacheck_embed "${_mod}=${_f}")
+        list(APPEND _khy_luacheck_embed "${_mod}=${_f}")
     endforeach()
-    string(REPLACE ";" "|" _kke_luacheck_embed "${_kke_luacheck_embed}") # a ; would split the command line
-    set(_kke_luacheck_cpp ${CMAKE_CURRENT_BINARY_DIR}/generated/LuaCheckFiles.cpp)
-    add_custom_command(OUTPUT ${_kke_luacheck_cpp}
-        COMMAND ${CMAKE_COMMAND} -DOUT=${_kke_luacheck_cpp} -DNAMESPACE=kke -DTABLE=kLuaCheckFiles
-                "-DFILES=${_kke_luacheck_embed}" -P ${CMAKE_SOURCE_DIR}/build-setup/cmake/embed_files.cmake
-        DEPENDS ${_kke_luacheck_files} ${CMAKE_CURRENT_SOURCE_DIR}/src/lua_check/kke_check.lua
-                ${CMAKE_SOURCE_DIR}/engine/api/kke_lua_api.json ${CMAKE_SOURCE_DIR}/engine/api/kke_examples.json ${CMAKE_SOURCE_DIR}/build-setup/cmake/embed_files.cmake
+    string(REPLACE ";" "|" _khy_luacheck_embed "${_khy_luacheck_embed}") # a ; would split the command line
+    set(_khy_luacheck_cpp ${CMAKE_CURRENT_BINARY_DIR}/generated/LuaCheckFiles.cpp)
+    add_custom_command(OUTPUT ${_khy_luacheck_cpp}
+        COMMAND ${CMAKE_COMMAND} -DOUT=${_khy_luacheck_cpp} -DNAMESPACE=khy -DTABLE=kLuaCheckFiles
+                "-DFILES=${_khy_luacheck_embed}" -P ${CMAKE_SOURCE_DIR}/build-setup/cmake/embed_files.cmake
+        DEPENDS ${_khy_luacheck_files} ${CMAKE_CURRENT_SOURCE_DIR}/src/lua_check/khy_check.lua
+                ${CMAKE_SOURCE_DIR}/engine/api/khy_lua_api.json ${CMAKE_SOURCE_DIR}/engine/api/khy_examples.json ${CMAKE_SOURCE_DIR}/build-setup/cmake/embed_files.cmake
         COMMENT "Embedding the Lua checker" VERBATIM)
-    target_sources(kke_engine PRIVATE src/LuaCheck.cpp ${_kke_luacheck_cpp})
+    target_sources(khy_engine PRIVATE src/LuaCheck.cpp ${_khy_luacheck_cpp})
 else()
-    target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_LUA=0)
+    target_compile_definitions(khy_engine PUBLIC KHY_ENABLE_LUA=0)
 endif()
 
-if(KKE_ENABLE_TRACY)
-    target_link_libraries(kke_engine PUBLIC kke_tracy) # build-setup/cmake/tracy.cmake
-    target_compile_definitions(kke_engine PUBLIC KKE_HAS_TRACY=1)
+if(KHY_ENABLE_TRACY)
+    target_link_libraries(khy_engine PUBLIC khy_tracy) # build-setup/cmake/tracy.cmake
+    target_compile_definitions(khy_engine PUBLIC KHY_HAS_TRACY=1)
 else()
-    target_compile_definitions(kke_engine PUBLIC KKE_HAS_TRACY=0)
+    target_compile_definitions(khy_engine PUBLIC KHY_HAS_TRACY=0)
 endif()
 
-if(KKE_ENABLE_GPU_PROFILER)
+if(KHY_ENABLE_GPU_PROFILER)
     # The option compiles against VulkanProfiler's extension header, which
     # only a separate VulkanProfiler install provides (docs/BUILDING.md
     # section 4). Say so at configure time instead of failing every
     # Vulkan source file with "VkProfilerEXT.h: No such file".
-    find_path(KKE_VK_PROFILER_INCLUDE_DIR VkProfilerEXT.h
+    find_path(KHY_VK_PROFILER_INCLUDE_DIR VkProfilerEXT.h
         PATH_SUFFIXES include include/vulkan VkLayer_profiler_layer)
-    if(NOT KKE_VK_PROFILER_INCLUDE_DIR)
-        message(FATAL_ERROR "KKE_ENABLE_GPU_PROFILER is ON (the 'everything' presets) but VkProfilerEXT.h was not found. "
-            "Install VulkanProfiler (docs/BUILDING.md, section 4), set KKE_VK_PROFILER_INCLUDE_DIR to its include folder, "
-            "or configure with -DKKE_ENABLE_GPU_PROFILER=OFF.")
+    if(NOT KHY_VK_PROFILER_INCLUDE_DIR)
+        message(FATAL_ERROR "KHY_ENABLE_GPU_PROFILER is ON (the 'everything' presets) but VkProfilerEXT.h was not found. "
+            "Install VulkanProfiler (docs/BUILDING.md, section 4), set KHY_VK_PROFILER_INCLUDE_DIR to its include folder, "
+            "or configure with -DKHY_ENABLE_GPU_PROFILER=OFF.")
     endif()
-    target_include_directories(kke_engine PUBLIC ${KKE_VK_PROFILER_INCLUDE_DIR})
-    target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_GPU_PROFILER=1)
+    target_include_directories(khy_engine PUBLIC ${KHY_VK_PROFILER_INCLUDE_DIR})
+    target_compile_definitions(khy_engine PUBLIC KHY_ENABLE_GPU_PROFILER=1)
 else()
-    target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_GPU_PROFILER=0)
+    target_compile_definitions(khy_engine PUBLIC KHY_ENABLE_GPU_PROFILER=0)
 endif()
 
-if(KKE_ENABLE_FEMFX)
-    target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_FEMFX=1)
-    target_link_libraries(kke_engine PUBLIC femfx)
+if(KHY_ENABLE_FEMFX)
+    target_compile_definitions(khy_engine PUBLIC KHY_ENABLE_FEMFX=1)
+    target_link_libraries(khy_engine PUBLIC femfx)
     # MUST match third_party/FEMFX/CMakeLists.txt's own compile options
     # exactly. FEMFX's headers are full of `inline` functions using
     # AVX2/FMA SIMD intrinsics directly (FmInitVector3, FmInitMatrix3,
@@ -1292,58 +1292,58 @@ if(KKE_ENABLE_FEMFX)
     # actual segfault (that a stack-lifetime fix did NOT resolve,
     # ruling that theory out first) before landing on this as the
     # actual cause, not assumed.
-    target_compile_options(kke_engine PUBLIC ${KKE_FEMFX_SIMD_FLAGS})
+    target_compile_options(khy_engine PUBLIC ${KHY_FEMFX_SIMD_FLAGS})
 else()
-    target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_FEMFX=0)
+    target_compile_definitions(khy_engine PUBLIC KHY_ENABLE_FEMFX=0)
 endif()
 
-if(TARGET kke_accesskit)
-    target_link_libraries(kke_engine PRIVATE kke_accesskit)
+if(TARGET khy_accesskit)
+    target_link_libraries(khy_engine PRIVATE khy_accesskit)
 endif()
 if(WIN32)
-    target_link_libraries(kke_engine PRIVATE ole32) # SAPI speech (Accessibility::systemSpeech)
+    target_link_libraries(khy_engine PRIVATE ole32) # SAPI speech (Accessibility::systemSpeech)
 endif()
 
 if(WIN32)
-    target_compile_definitions(kke_engine PUBLIC KKE_PLATFORM_WINDOWS=1)
+    target_compile_definitions(khy_engine PUBLIC KHY_PLATFORM_WINDOWS=1)
 elseif(ANDROID)
-    target_compile_definitions(kke_engine PUBLIC KKE_PLATFORM_ANDROID=1)
+    target_compile_definitions(khy_engine PUBLIC KHY_PLATFORM_ANDROID=1)
 elseif(IOS)
-    target_compile_definitions(kke_engine PUBLIC KKE_PLATFORM_IOS=1)
+    target_compile_definitions(khy_engine PUBLIC KHY_PLATFORM_IOS=1)
 elseif(APPLE)
-    target_compile_definitions(kke_engine PUBLIC KKE_PLATFORM_MACOS=1)
+    target_compile_definitions(khy_engine PUBLIC KHY_PLATFORM_MACOS=1)
 else()
-    target_compile_definitions(kke_engine PUBLIC KKE_PLATFORM_LINUX=1)
+    target_compile_definitions(khy_engine PUBLIC KHY_PLATFORM_LINUX=1)
 endif()
 
-# Recorded in benchmark reports (kke/BenchmarkReport.h) so results from
+# Recorded in benchmark reports (khy/BenchmarkReport.h) so results from
 # Debug and Release builds are never confused with each other.
-target_compile_definitions(kke_engine PRIVATE KKE_BUILD_TYPE="${CMAKE_BUILD_TYPE}")
+target_compile_definitions(khy_engine PRIVATE KHY_BUILD_TYPE="${CMAKE_BUILD_TYPE}")
 # ...and which code: the release name (the Release workflow passes the
 # tag) and the commit this build tree was configured at.
-set(KKE_VERSION_NAME "dev" CACHE STRING "Version name written into benchmark reports (the Release workflow sets the tag)")
+set(KHY_VERSION_NAME "dev" CACHE STRING "Version name written into benchmark reports (the Release workflow sets the tag)")
 execute_process(COMMAND git rev-parse --short=10 HEAD WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-                OUTPUT_VARIABLE _kke_commit OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET RESULT_VARIABLE _kke_commit_rc)
-if(NOT _kke_commit_rc EQUAL 0 OR _kke_commit STREQUAL "")
-    set(_kke_commit "unknown")
+                OUTPUT_VARIABLE _khy_commit OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET RESULT_VARIABLE _khy_commit_rc)
+if(NOT _khy_commit_rc EQUAL 0 OR _khy_commit STREQUAL "")
+    set(_khy_commit "unknown")
 endif()
-target_compile_definitions(kke_engine PRIVATE KKE_VERSION_NAME="${KKE_VERSION_NAME}" KKE_GIT_COMMIT="${_kke_commit}")
+target_compile_definitions(khy_engine PRIVATE KHY_VERSION_NAME="${KHY_VERSION_NAME}" KHY_GIT_COMMIT="${_khy_commit}")
 
-# The key cooked art is encrypted with (kke/CookedFile.h, docs/COOKED_ART.md).
+# The key cooked art is encrypted with (khy/CookedFile.h, docs/COOKED_ART.md).
 # Two git-ignored files, so the public repository never holds either and
 # every build from one checkout (Linux, the Windows cross build in Docker)
 # agrees on them:
-#   .kke-art.key    the checkout's master secret (64 hex digits), made once
-#   .kke-art.build  this bake's id (32 hex digits); bake_with_art.sh writes
+#   .khy-art.key    the checkout's master secret (64 hex digits), made once
+#   .khy-art.build  this bake's id (32 hex digits); bake_with_art.sh writes
 #                   a new one for every bake, so each download has its own key
 # Missing: made here. bake_with_art.sh makes both from the OS's secure
 # random source first; CMake's RANDOM is weaker.
 # The build's key is SHA3-256 over both, worked out here, so the master
 # secret never reaches a binary; the binary holds the key XOR a mask (also
 # derived here) and joins them only while decrypting (CookedFile.cpp).
-set(KKE_ART_KEY_FILE "${CMAKE_SOURCE_DIR}/.kke-art.key" CACHE FILEPATH "Master key file for cooked art (64 hex digits); made on first configure when missing")
-set(KKE_ART_BUILD_FILE "${CMAKE_SOURCE_DIR}/.kke-art.build" CACHE FILEPATH "Cooked-art build id file (32 hex digits); made on first configure when missing, new per bake")
-function(kke_read_hex_file file digits out)
+set(KHY_ART_KEY_FILE "${CMAKE_SOURCE_DIR}/.khy-art.key" CACHE FILEPATH "Master key file for cooked art (64 hex digits); made on first configure when missing")
+set(KHY_ART_BUILD_FILE "${CMAKE_SOURCE_DIR}/.khy-art.build" CACHE FILEPATH "Cooked-art build id file (32 hex digits); made on first configure when missing, new per bake")
+function(khy_read_hex_file file digits out)
     if(NOT EXISTS "${file}")
         string(RANDOM LENGTH ${digits} ALPHABET "0123456789abcdef" _hex)
         file(WRITE "${file}" "${_hex}\n")
@@ -1359,42 +1359,42 @@ function(kke_read_hex_file file digits out)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${file}")
     set(${out} "${_hex}" PARENT_SCOPE)
 endfunction()
-kke_read_hex_file("${KKE_ART_KEY_FILE}" 64 _kke_art_master)
-kke_read_hex_file("${KKE_ART_BUILD_FILE}" 32 _kke_art_build)
-string(SHA3_256 _kke_art_key "kke-art-key/2\n${_kke_art_master}\n${_kke_art_build}")
-string(SHA3_256 _kke_art_mask "kke-art-mask/2\n${_kke_art_master}\n${_kke_art_build}")
-string(SHA3_256 _kke_art_tag "kke-art-tag/2\n${_kke_art_build}")
-set(_kke_art_masked "")
-set(_kke_art_mask_bytes "")
+khy_read_hex_file("${KHY_ART_KEY_FILE}" 64 _khy_art_master)
+khy_read_hex_file("${KHY_ART_BUILD_FILE}" 32 _khy_art_build)
+string(SHA3_256 _khy_art_key "khy-art-key/2\n${_khy_art_master}\n${_khy_art_build}")
+string(SHA3_256 _khy_art_mask "khy-art-mask/2\n${_khy_art_master}\n${_khy_art_build}")
+string(SHA3_256 _khy_art_tag "khy-art-tag/2\n${_khy_art_build}")
+set(_khy_art_masked "")
+set(_khy_art_mask_bytes "")
 foreach(_i RANGE 0 31)
     math(EXPR _at "${_i} * 2")
-    string(SUBSTRING "${_kke_art_key}" ${_at} 2 _k)
-    string(SUBSTRING "${_kke_art_mask}" ${_at} 2 _m)
+    string(SUBSTRING "${_khy_art_key}" ${_at} 2 _k)
+    string(SUBSTRING "${_khy_art_mask}" ${_at} 2 _m)
     math(EXPR _x "0x${_k} ^ 0x${_m}" OUTPUT_FORMAT HEXADECIMAL)
-    string(APPEND _kke_art_masked "${_x},")
-    string(APPEND _kke_art_mask_bytes "0x${_m},")
+    string(APPEND _khy_art_masked "${_x},")
+    string(APPEND _khy_art_mask_bytes "0x${_m},")
 endforeach()
-string(SUBSTRING "${_kke_art_tag}" 0 16 _kke_art_tag)
-string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," _kke_art_tag_bytes "${_kke_art_tag}")
-file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/kke_art_key.h"
-     CONTENT "// Generated from KKE_ART_KEY_FILE and KKE_ART_BUILD_FILE (engine/CMakeLists.txt); never commit.\n#pragma once\nstatic const unsigned char kArtKeyMasked[32] = { @_kke_art_masked@ };\nstatic const unsigned char kArtKeyMask[32] = { @_kke_art_mask_bytes@ };\nstatic const unsigned char kArtBuildTag[8] = { @_kke_art_tag_bytes@ };\n" @ONLY)
+string(SUBSTRING "${_khy_art_tag}" 0 16 _khy_art_tag)
+string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," _khy_art_tag_bytes "${_khy_art_tag}")
+file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/khy_art_key.h"
+     CONTENT "// Generated from KHY_ART_KEY_FILE and KHY_ART_BUILD_FILE (engine/CMakeLists.txt); never commit.\n#pragma once\nstatic const unsigned char kArtKeyMasked[32] = { @_khy_art_masked@ };\nstatic const unsigned char kArtKeyMask[32] = { @_khy_art_mask_bytes@ };\nstatic const unsigned char kArtBuildTag[8] = { @_khy_art_tag_bytes@ };\n" @ONLY)
 # Which bake these programs read cooked art of (not secret: every cooked file starts with it). export_game.py checks
 # that the cooker it seals an export with is of the same bake.
-file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/bin/art-build.tag" CONTENT "@_kke_art_tag@\n" @ONLY)
+file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/bin/art-build.tag" CONTENT "@_khy_art_tag@\n" @ONLY)
 set_source_files_properties(src/CookedFile.cpp PROPERTIES INCLUDE_DIRECTORIES "${CMAKE_CURRENT_BINARY_DIR}/generated")
 
-# The hardware target a build starts on when KKE_TARGET isn't set
-# (kke/HardwareTarget.h). Empty = detect the device. The hardware presets
+# The hardware target a build starts on when KHY_TARGET isn't set
+# (khy/HardwareTarget.h). Empty = detect the device. The hardware presets
 # in CMakePresets.json set it (steam-deck, handheld-pc, desktop-low).
-set(KKE_DEFAULT_TARGET "" CACHE STRING "Hardware target this build defaults to (steam-deck, handheld-pc, desktop-low, android, ios, desktop); empty = detect. docs/PLATFORMS.md")
-target_compile_definitions(kke_engine PRIVATE KKE_DEFAULT_TARGET="${KKE_DEFAULT_TARGET}")
-if(KKE_PLATFORM_BACKEND_LIBRARIES)
-    target_link_libraries(kke_engine PUBLIC ${KKE_PLATFORM_BACKEND_LIBRARIES})
+set(KHY_DEFAULT_TARGET "" CACHE STRING "Hardware target this build defaults to (steam-deck, handheld-pc, desktop-low, android, ios, desktop); empty = detect. docs/PLATFORMS.md")
+target_compile_definitions(khy_engine PRIVATE KHY_DEFAULT_TARGET="${KHY_DEFAULT_TARGET}")
+if(KHY_PLATFORM_BACKEND_LIBRARIES)
+    target_link_libraries(khy_engine PUBLIC ${KHY_PLATFORM_BACKEND_LIBRARIES})
 endif()
 
 # selectLodExact must round exactly as engine/shaders/gpu_cull.comp does (GPU
 # culling pictures match the CPU path's): no fused multiply-adds there,
-# which -mfma (KKE_FEMFX_SIMD_FLAGS) would otherwise allow. kke/LodChain.h.
+# which -mfma (KHY_FEMFX_SIMD_FLAGS) would otherwise allow. khy/LodChain.h.
 if(MSVC)
     set_source_files_properties(src/LodChain.cpp PROPERTIES COMPILE_OPTIONS "/fp:precise")
 else()
@@ -1410,12 +1410,12 @@ if(NOT MSVC)
         PROPERTIES COMPILE_OPTIONS "$<$<NOT:$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>,$<CONFIG:MinSizeRel>>>:-O2>")
 endif()
 
-# KKE_CLOTH_STRICT_FP=ON: the cloth pass without fused multiply-adds, so
+# KHY_CLOTH_STRICT_FP=ON: the cloth pass without fused multiply-adds, so
 # two builds of it that do the same arithmetic give the same cloth bit for
-# bit (cloth_demo's KKE_CLOTH_CHECKSUM, docs/CLOTH.md "Where the time
+# bit (cloth_demo's KHY_CLOTH_CHECKSUM, docs/CLOTH.md "Where the time
 # goes"). Only for checking a speed-up; off, the compiler fuses as it likes.
-option(KKE_CLOTH_STRICT_FP "Compile the cloth pass with -ffp-contract=off, to compare two builds bit for bit (docs/CLOTH.md)" OFF)
-if(KKE_CLOTH_STRICT_FP AND NOT MSVC)
+option(KHY_CLOTH_STRICT_FP "Compile the cloth pass with -ffp-contract=off, to compare two builds bit for bit (docs/CLOTH.md)" OFF)
+if(KHY_CLOTH_STRICT_FP AND NOT MSVC)
     set_property(SOURCE src/backends/jolt/JoltCloth.cpp APPEND PROPERTY COMPILE_OPTIONS "-ffp-contract=off")
 endif()
 # Jolt is built without RTTI: a class derived from one of its classes must be too (JoltLayerFilter.h).
@@ -1426,44 +1426,44 @@ else()
 endif()
 
 # ---------------------------------------------------------------------------
-# The start-up CPU check (task 107, kke/CpuCheck.h, docs/PLATFORMS.md "CPUs
+# The start-up CPU check (task 107, khy/CpuCheck.h, docs/PLATFORMS.md "CPUs
 # without AVX2"). Our normal builds need AVX2: Jolt's USE_* options are PUBLIC,
-# so -mavx2 -mfma reach every file that uses kke_engine. On an older CPU the
+# so -mavx2 -mfma reach every file that uses khy_engine. On an older CPU the
 # program would stop at its first AVX2 instruction with "illegal instruction".
-# Two tiny object libraries, linked into every program that links kke_engine:
-#  - kke_cpu_built: one constant saying what the engine was compiled for. It
-#    gets kke_engine's usage flags (so Jolt's, FEMFX's and a preset's -march),
+# Two tiny object libraries, linked into every program that links khy_engine:
+#  - khy_cpu_built: one constant saying what the engine was compiled for. It
+#    gets khy_engine's usage flags (so Jolt's, FEMFX's and a preset's -march),
 #    and holds data only.
-#  - kke_cpu_check: the check itself, built for baseline x86-64 (SSE2) whatever
+#  - khy_cpu_check: the check itself, built for baseline x86-64 (SSE2) whatever
 #    the preset says, and without LTO, so the code stays as built. It runs
 #    first (Linux: .preinit_array, before even the shared libraries' start-up
 #    code; elsewhere a priority-101 constructor) and prints a plain message.
 # Objects, not part of the static library: a member nothing calls would be
 # left out of the link.
 # ---------------------------------------------------------------------------
-add_library(kke_cpu_built OBJECT src/cpu/CpuBuiltFeatures.cpp)
-target_include_directories(kke_cpu_built PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
-target_compile_options(kke_cpu_built PRIVATE $<TARGET_PROPERTY:kke_engine,INTERFACE_COMPILE_OPTIONS>)
+add_library(khy_cpu_built OBJECT src/cpu/CpuBuiltFeatures.cpp)
+target_include_directories(khy_cpu_built PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_compile_options(khy_cpu_built PRIVATE $<TARGET_PROPERTY:khy_engine,INTERFACE_COMPILE_OPTIONS>)
 if(TARGET Jolt)
-    target_compile_options(kke_cpu_built PRIVATE $<TARGET_PROPERTY:Jolt,INTERFACE_COMPILE_OPTIONS>)
+    target_compile_options(khy_cpu_built PRIVATE $<TARGET_PROPERTY:Jolt,INTERFACE_COMPILE_OPTIONS>)
 endif()
-add_library(kke_cpu_check OBJECT src/cpu/CpuCheck.cpp)
-target_include_directories(kke_cpu_check PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
-set_target_properties(kke_cpu_check PROPERTIES INTERPROCEDURAL_OPTIMIZATION OFF)
+add_library(khy_cpu_check OBJECT src/cpu/CpuCheck.cpp)
+target_include_directories(khy_cpu_check PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+set_target_properties(khy_cpu_check PROPERTIES INTERPROCEDURAL_OPTIMIZATION OFF)
 if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$" AND NOT EMSCRIPTEN AND NOT MSVC)
     # After the preset's -march, so this one wins.
-    target_compile_options(kke_cpu_check PRIVATE -march=x86-64 -mtune=generic -fno-lto)
+    target_compile_options(khy_cpu_check PRIVATE -march=x86-64 -mtune=generic -fno-lto)
 endif()
 # Executables only: the Linux check sits in .preinit_array, which a shared
 # library may not have (and a library is always loaded by some program that
 # has the check already).
-target_link_libraries(kke_engine INTERFACE
-    "$<$<STREQUAL:$<TARGET_PROPERTY:TYPE>,EXECUTABLE>:$<TARGET_OBJECTS:kke_cpu_check>;$<TARGET_OBJECTS:kke_cpu_built>>")
+target_link_libraries(khy_engine INTERFACE
+    "$<$<STREQUAL:$<TARGET_PROPERTY:TYPE>,EXECUTABLE>:$<TARGET_OBJECTS:khy_cpu_check>;$<TARGET_OBJECTS:khy_cpu_built>>")
 
 # Task 110: generated sources (tables of embedded files with a struct of the same name, icons) stay out of the unity units.
-if(KKE_UNITY_BUILD)
-    get_target_property(_kke_unity_sources kke_engine SOURCES)
-    foreach(_src IN LISTS _kke_unity_sources)
+if(KHY_UNITY_BUILD)
+    get_target_property(_khy_unity_sources khy_engine SOURCES)
+    foreach(_src IN LISTS _khy_unity_sources)
         if(_src MATCHES "/generated/")
             set_source_files_properties(${_src} PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
         endif()

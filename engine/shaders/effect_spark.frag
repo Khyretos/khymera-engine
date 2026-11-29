@@ -1,6 +1,6 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-// Sparks (kke::ParticleEffects): hot streaks added onto the image,
+// Sparks (khy::ParticleEffects): hot streaks added onto the image,
 // brightest along their middle and at the head.
 layout(location = 0) in vec3 fragColor;
 layout(location = 1) in vec4 fragParams;

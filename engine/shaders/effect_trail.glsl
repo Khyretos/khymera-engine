@@ -1,6 +1,6 @@
-#ifndef KKE_EFFECT_TRAIL_GLSL
-#define KKE_EFFECT_TRAIL_GLSL
-// A trail's strip (ENG-F11, kke::ParticleEffects): one corner of a piece of a
+#ifndef KHY_EFFECT_TRAIL_GLSL
+#define KHY_EFFECT_TRAIL_GLSL
+// A trail's strip (ENG-F11, khy::ParticleEffects): one corner of a piece of a
 // camera-facing ribbon between two points, each with its own direction (so
 // neighbouring pieces meet without a gap), width, colour and opacity.
 // Shared by effect_trail.vert (CPU particles: the pieces are built on the CPU)

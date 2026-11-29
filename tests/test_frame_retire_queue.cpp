@@ -1,12 +1,12 @@
 // FrameRetireQueue: GPU resources of removed objects are kept until the
 // frames that may still draw them have completed (the fix for the
 // "vkDestroyBuffer ... currently in use by VkCommandBuffer" validation
-// error when a breakable split in kke_demo's stress test).
+// error when a breakable split in khy_demo's stress test).
 
-#include "kke/FrameRetireQueue.h"
+#include "khy/FrameRetireQueue.h"
 #include <gtest/gtest.h>
 
-using kke::FrameRetireQueue;
+using khy::FrameRetireQueue;
 
 namespace {
 struct Tracked {

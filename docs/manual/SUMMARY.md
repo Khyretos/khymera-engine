@@ -77,7 +77,7 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
 - [Project isolation: a game reads only its own folder](../ISOLATION.md)
 - [Game nodes: build a game with nodes](../NODES.md)
 - [UUIDs: a name that never changes (assets and placed things)](../UUIDS.md)
-- [The project registry: the hidden .kke folder, the analyzer, history](../PROJECT_REGISTRY.md)
+- [The project registry: the hidden .khy folder, the analyzer, history](../PROJECT_REGISTRY.md)
 - [Use the manual and the API reference](howto/use-the-manual.md)
 
 ## The editor {icon=layout-dashboard}
@@ -228,15 +228,15 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
 
 - [Agents, CLI and MCP](agents.md)
 - [Driving the engine: commands, MCP, live link](../AGENT_TOOLS.md)
-- [The built-in file checker (kke check FILE)](../CODE_CHECK.md)
+- [The built-in file checker (khy check FILE)](../CODE_CHECK.md)
 - [The AI assistant in the editor](../ASSISTANT.md)
 - [Connect a hosted AI to the assistant (easy)](../setup/assistant-frontier.md)
 - [Advanced: a model and speech on your own computer](../setup/assistant-local.md)
 - [Advanced: the engine MCP server](../setup/assistant-mcp.md)
-- [The kke_ tools](../TOOLS.md)
+- [The khy_ tools](../TOOLS.md)
 - [Skills for AI assistants](../skills/make-a-game/SKILL.md)
   - [Make a game](../skills/make-a-game/SKILL.md)
-  - [Explain Khymera](../skills/explain-kke/SKILL.md)
+  - [Explain Khymera](../skills/explain-khy/SKILL.md)
   - [Check and debug](../skills/check-and-debug/SKILL.md)
 - [Lessons for models (MCP plan)](../lessons/MCP_PLAN.md)
 - [The local Coder: lessons learned](../lessons-learned.md)
@@ -273,7 +273,7 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
 - [Crash reports](../CRASH_REPORTS.md)
 - [Playtest checklist](../PLAYTEST_CHECKLIST.md)
 - [Demo coverage](../DEMO_COVERAGE.md)
-- [The kke_demo showcase](../SHOWCASE.md)
+- [The khy_demo showcase](../SHOWCASE.md)
 
 ## Reference {icon=book}
 > Every Lua function, event and type, every C++ header, and an index of every name.

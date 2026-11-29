@@ -17,9 +17,9 @@
 -- go when the wall part is gone.
 -- Numbers: the RIVAL table below (speeds, reach, how long things take).
 
--- KKE_OPTION_RIVAL=0: no rival (proof runs, a quiet base to test in).
-if kke.option and kke.option("rival") == "0" then
-  print("rival.lua: off (KKE_OPTION_RIVAL=0)")
+-- KHY_OPTION_RIVAL=0: no rival (proof runs, a quiet base to test in).
+if khy.option and khy.option("rival") == "0" then
+  print("rival.lua: off (KHY_OPTION_RIVAL=0)")
   return
 end
 
@@ -31,7 +31,7 @@ if not bases then
   return
 end
 
-local DEBUG = kke.option and kke.option("rival_debug") == "1" -- KKE_OPTION_RIVAL_DEBUG=1: where it walks, 4 times a second
+local DEBUG = khy.option and khy.option("rival_debug") == "1" -- KHY_OPTION_RIVAL_DEBUG=1: where it walks, 4 times a second
 local RIVAL = {
   speed = 3.4,          -- m/s, a jog
   carry = 0.75,         -- speed share while carrying (data/crates.json carry_speed[2])
@@ -64,7 +64,7 @@ local DOOR_PULL = 0.2   -- metres the leaves' obstacles stop short of a person d
 -- cell 0.15 (was the engine's 0.25): the mesh is cut back from every obstacle by the radius in whole cells, 4 x 0.15 =
 -- 0.6 m here; at 0.25 it was 3 x 0.25 = 0.75 m a side and no lane was left through the 1.56 m person door (2026-11-28:
 -- every path out of its base ended at its own door; 0.2 still shut it). Builds in about 175 ms on the cloud's CPU.
-local NAV_CELL = tonumber(kke.option("nav_cell") or "") or 0.15 -- KKE_OPTION_NAV_CELL: a test switch (Scripts time vs cell size)
+local NAV_CELL = tonumber(khy.option("nav_cell") or "") or 0.15 -- KHY_OPTION_NAV_CELL: a test switch (Scripts time vs cell size)
 local navOk, navInfo = nav.build { radius = NAV_RADIUS, height = 1.8, dynamic = true, cell = NAV_CELL }
 if not navOk then
   print("rival.lua: no navmesh (" .. tostring(navInfo) .. "), the rival stays home")
@@ -138,7 +138,7 @@ hook.Add("Think", "cb.rival.blockers", function()
     blockers[#blockers + 1] = table.remove(waiting, 1)
     if #waiting == 0 then
       print(string.format("rival: %d walls in the navmesh", #blockers))
-      wallsInAt = kke.time()
+      wallsInAt = khy.time()
     end
   end
 end)
@@ -161,10 +161,10 @@ timer.Create("cb.rival.doors", 0.3, 0, function()
 end)
 
 -- A slice each tick, a full pass about every 2 s (all at once was a 3-4 ms
--- frame every 2 s: cloud KKE_LUA_SLOW_MS, 2026-11-26).
-local navCursor, navFrom = 0, kke.time() + 2 -- the first look 2 s in, as the timer had it
+-- frame every 2 s: cloud KHY_LUA_SLOW_MS, 2026-11-26).
+local navCursor, navFrom = 0, khy.time() + 2 -- the first look 2 s in, as the timer had it
 hook.Add("Think", "cb.rival.nav", function()
-  if kke.time() < navFrom then return end
+  if khy.time() < navFrom then return end
   for _ = 1, (shared.cb.scanShare and shared.cb.scanShare(#blockers) or math.ceil(#blockers / 120)) do
     if #blockers == 0 then return end
     navCursor = navCursor - 1
@@ -217,7 +217,7 @@ play("Idle_Loop")
 local path, corner, goal, pathAt, ended = nil, 2, nil, 0, false
 local function goTo(p)
   goal = p
-  pathAt = kke.time()
+  pathAt = khy.time()
   local why
   path, why = nav.path(pos, p)
   corner = 2
@@ -241,7 +241,7 @@ local target = nil     -- crate id, or a point
 local waitUntil, nextHit = 0, 0
 local knock = Vec(0, 0, 0)
 local ragdolled = false -- ragdoll.add done on its body
-local downAt = nil      -- kke.time() it went down as a ragdoll, nil while up
+local downAt = nil      -- khy.time() it went down as a ragdoll, nil while up
 local nextSlap = 0
 local hint = nil       -- a sign over its head saying what it is doing
 
@@ -250,7 +250,7 @@ local parkedUntil = 0
 shared.cb.rivalPark = function(p, face, seconds)
   pos = nav.nearest(p) or p
   if face then yaw = math.deg(math.atan(face.x, face.z)) end
-  parkedUntil = kke.time() + (seconds or 10)
+  parkedUntil = khy.time() + (seconds or 10)
 end
 
 local function walk(dt)
@@ -260,11 +260,11 @@ local function walk(dt)
     knock = knock * math.max(0, 1 - 4 * dt)
   end
   if state == "stunned" then return play("Idle_Loop") end
-  if kke.time() < parkedUntil then return play("Idle_Loop") end -- a proof put it somewhere (rivalPark)
+  if khy.time() < parkedUntil then return play("Idle_Loop") end -- a proof put it somewhere (rivalPark)
   -- a new path to a goal now and then (it moves, doors open); standing at the end of one, only when the goal
   -- is somewhere else (the fresh path from there was one corner long and the end flickered off every second)
   local off = goal and Vec(goal.x - pos.x, 0, goal.z - pos.z):length() or 0
-  if goal and (not ended or off > 0.5) and kke.time() - pathAt > RIVAL.repath then goTo(goal) end
+  if goal and (not ended or off > 0.5) and khy.time() - pathAt > RIVAL.repath then goTo(goal) end
   local c = path and path[corner]
   if not c then return play("Idle_Loop") end
   local to = Vec(c.x - pos.x, 0, c.z - pos.z)
@@ -334,12 +334,12 @@ end
 -- steal_every seconds, the top crate of your pad (PC match 2026-11-23: it
 -- stripped the red pad within seconds).
 local nextSteal = 0
-local skipUntil = {} -- crate -> kke.time(): it couldn't get within reach of it, left alone till then
+local skipUntil = {} -- crate -> khy.time(): it couldn't get within reach of it, left alone till then
 local function pickCrate()
   local best, bestD, steal, stealD = nil, math.huge, nil, math.huge
   for c in pairs(shared.cb.crates or {}) do
     if (c.state == "rest" or c.state == "stack") and not c.build and shared.cb.isTop(c) and not onPad(ME, c.pos)
-      and kke.time() >= (skipUntil[c] or 0) then
+      and khy.time() >= (skipUntil[c] or 0) then
       local d = (c.pos - pos):length()
       if onPad(FOE, c.pos) then
         if d < stealD then steal, stealD = c, d end
@@ -349,7 +349,7 @@ local function pickCrate()
     end
   end
   if best then return best end
-  if steal and kke.time() >= nextSteal and reachable(steal.pos) then return steal end
+  if steal and khy.time() >= nextSteal and reachable(steal.pos) then return steal end
   return nil
 end
 
@@ -392,7 +392,7 @@ local function happen(event, text)
   sync()
   if state ~= was then
     say(text or HINT[state] or state)
-    print(string.format("rival: %.1f s %s on %s (%s)", kke.time(), state, event, tostring(text or HINT[state]))) -- a log of its plan (TASKS 1.11)
+    print(string.format("rival: %.1f s %s on %s (%s)", khy.time(), state, event, tostring(text or HINT[state]))) -- a log of its plan (TASKS 1.11)
   end
 end
 
@@ -438,7 +438,7 @@ local function columnToBlow()
 end
 
 local function decide()
-  local now = kke.time()
+  local now = khy.time()
   if shared.cb.over then return stop() end
   sync()
   if state == "stunned" then
@@ -461,7 +461,7 @@ local function decide()
     if not target then return stop() end
     local p = target.pos
     if near(p) then
-      if onPad(FOE, p) then nextSteal = kke.time() + RIVAL.steal_every end
+      if onPad(FOE, p) then nextSteal = khy.time() + RIVAL.steal_every end
       grab(target)
       target = nil
       happen("grabbed")
@@ -480,7 +480,7 @@ local function decide()
           end
         end
       end
-      skipUntil[target] = kke.time() + RIVAL.skip_crate
+      skipUntil[target] = khy.time() + RIVAL.skip_crate
       target = nil
       stop()
     end
@@ -579,7 +579,7 @@ local function hit(push, from, big)
   dropCrate(dir * push * 0.6 + Vec(0, 2, 0))
   knock = dir * push
   if big then
-    until_ = kke.time() + RIVAL.stun
+    until_ = khy.time() + RIVAL.stun
     happen("hit")
     stop()
     target = nil
@@ -597,7 +597,7 @@ local function hit(push, from, big)
         local K = (cb.data("match") or {}).knockout or {}
         ragdoll.hit(inst, pos + Vec(0, K.hit_height or 1.55, 0), dir * math.max(push * (K.launch_share or 0.75), 4) + Vec(0, K.slap_lift or 2.2, 0),
           { fall = true, from = from })
-        downAt = kke.time()
+        downAt = khy.time()
         if shared.cb.hitStop then shared.cb.hitStop((K.hitstop_frames or {})[2] or 6) end
         print("rival: knocked down")
         return
@@ -617,8 +617,8 @@ local function hit(push, from, big)
       local r = ragdoll.hit(inst, pos + Vec(0, 1.35, 0), dir * k + Vec(0, 0.2, 0), { from = from })
       if r and r.reaction ~= "braced" then
         knock = Vec(0, 0, 0)
-        downAt = kke.time()
-        until_ = kke.time() + 0.3
+        downAt = khy.time()
+        until_ = khy.time() + 0.3
         stop()
         happen("hit", "Hey!")
         print(string.format("rival: %s (%.1f m/s)", r.reaction, k))
@@ -687,13 +687,13 @@ end)
 -- ---------------------------------------------------------------- it slaps you
 local retired = false
 hook.Add("Think", "cb.rival.slap", function()
-  if retired or shared.cb.over or state == "stunned" or kke.time() < nextSlap then return end
+  if retired or shared.cb.over or state == "stunned" or khy.time() < nextSlap then return end
   shared.cb.each(function(person)
-    if kke.time() < nextSlap or not shared.cb.carriedBy(person.id) then return end
+    if khy.time() < nextSlap or not shared.cb.carriedBy(person.id) then return end
     local me = person.pos()
     if (me - pos):length() > RIVAL.slap_reach then return end
     if shared.cb.protectedFor and shared.cb.protectedFor(person.id) > 0 then return end
-    nextSlap = kke.time() + RIVAL.slap_every
+    nextSlap = khy.time() + RIVAL.slap_every
     local dir = Vec(me.x - pos.x, 0, me.z - pos.z):normalized()
     hook.Run("CbSlap", pos + Vec(0, 1.1, 0), dir, 6, 4, RIVAL.slap_reach, "rival")
     if shared.cb.attack then shared.cb.attack("rival") end
@@ -725,7 +725,7 @@ hook.Add("Think", "cb.rival.walk", function(dt)
   if retired then return end
   if not started then
     -- the walls settle a moment after the last one goes in; then a fresh path
-    if not wallsInAt or kke.time() - wallsInAt < 0.3 then return play("Idle_Loop") end
+    if not wallsInAt or khy.time() - wallsInAt < 0.3 then return play("Idle_Loop") end
     started = true
     if goal then goTo(goal) end
     if DEBUG then
@@ -754,16 +754,16 @@ hook.Add("Think", "cb.rival.walk", function(dt)
       end
     end
   end
-  if DEBUG and kke.time() >= nextDebug then
-    nextDebug = kke.time() + 0.25
+  if DEBUG and khy.time() >= nextDebug then
+    nextDebug = khy.time() + 0.25
     local c = path and path[corner]
-    print(string.format("rival debug: %.2f at %.2f %.2f %s, corner %d/%d -> %s", kke.time(), pos.x, pos.z, state,
+    print(string.format("rival debug: %.2f at %.2f %.2f %s, corner %d/%d -> %s", khy.time(), pos.x, pos.z, state,
       corner, path and #path or 0, c and string.format("%.2f %.2f", c.x, c.z) or "-"))
   end
   -- its own door: looked at 5 times a second (every frame was most of this hook's cost)
-  local door = kke.time() >= nextDoor and shared.cb.door
+  local door = khy.time() >= nextDoor and shared.cb.door
   if door then
-    nextDoor = kke.time() + 0.2
+    nextDoor = khy.time() + 0.2
     local d = (door.pos(ME) - pos)
     local dist = Vec(d.x, 0, d.z):length()
     if dist < 2.2 and not door.isOpen(ME) then
@@ -779,10 +779,10 @@ hook.Add("Think", "cb.rival.walk", function(dt)
     local info = inst and ragdoll.info(inst)
     if info and info.physical then
       pos = Vec(info.feet.x, pos.y, info.feet.z)
-      until_ = kke.time() + 0.3
-      if kke.time() - downAt > 8 then ragdoll.remove(inst); ragdolled = false; downAt = nil end -- never stuck down
-    elseif kke.time() - downAt > 0.2 then
-      print(string.format("rival: got up after %.1f s", kke.time() - downAt))
+      until_ = khy.time() + 0.3
+      if khy.time() - downAt > 8 then ragdoll.remove(inst); ragdolled = false; downAt = nil end -- never stuck down
+    elseif khy.time() - downAt > 0.2 then
+      print(string.format("rival: got up after %.1f s", khy.time() - downAt))
       downAt = nil
       pos = nav.nearest(pos) or pos
       playing = nil

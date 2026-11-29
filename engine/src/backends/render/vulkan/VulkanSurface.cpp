@@ -1,5 +1,5 @@
 #include "VulkanSurface.h"
-#include "kke/Window.h"
+#include "khy/Window.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_vulkan.h>
@@ -7,7 +7,7 @@
 #include <stdexcept>
 #include <string>
 
-namespace kke::vk {
+namespace khy::vk {
 
 PFN_vkGetInstanceProcAddr getInstanceProcAddr() {
     return reinterpret_cast<PFN_vkGetInstanceProcAddr>(SDL_Vulkan_GetVkGetInstanceProcAddr());
@@ -30,4 +30,4 @@ VkSurfaceKHR createSurface(const Window& window, VkInstance instance) {
     return surface;
 }
 
-} // namespace kke::vk
+} // namespace khy::vk

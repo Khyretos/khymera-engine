@@ -1,9 +1,9 @@
-#include "kke/net/LocomotionReplay.h"
+#include "khy/net/LocomotionReplay.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke::net {
+namespace khy::net {
 
 LocomotionReplay::LocomotionReplay(RigidWorld& world, RigidWorld::CharacterId id, Locomotion& locomotion, size_t slots)
     : m_world(world), m_id(id), m_loco(locomotion), m_slots(std::max<size_t>(slots, 1)) {
@@ -81,4 +81,4 @@ void LocomotionReplay::correct(const NetPlayerState& server) {
     m_world.setCharacterVelocity(m_id, server.velocity);
 }
 
-} // namespace kke::net
+} // namespace khy::net

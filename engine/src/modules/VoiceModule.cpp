@@ -1,18 +1,18 @@
-#include "kke/modules/VoiceModule.h"
-#include "kke/Parse.h"
+#include "khy/modules/VoiceModule.h"
+#include "khy/Parse.h"
 
-#include "kke/Application.h"
-#include "kke/Log.h"
-#include "kke/modules/AudioModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/NetModule.h"
-#include "kke/Profiler.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
+#include "khy/Application.h"
+#include "khy/Log.h"
+#include "khy/modules/AudioModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/NetModule.h"
+#include "khy/Profiler.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 #ifdef __EMSCRIPTEN__
-#include "kke/modules/WebMicInput.h"
+#include "khy/modules/WebMicInput.h"
 #else
 #endif
 
@@ -27,7 +27,7 @@
 #include <typeindex>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 
@@ -37,7 +37,7 @@ struct VoiceModule::Capture {
 };
 #else
 struct VoiceModule::Capture {
-    std::unique_ptr<AudioInput> input; // the microphone, through the audio backend (kke/AudioBackend.h)
+    std::unique_ptr<AudioInput> input; // the microphone, through the audio backend (khy/AudioBackend.h)
 };
 #endif
 
@@ -123,28 +123,28 @@ void VoiceModule::init(Application& app) {
     if (!m_encoder->ok()) log->error("Opus encoder: {}; voice chat can't send", m_encoder->error());
     m_encoder->setBitrate(settings.bitrate);
 
-    if (const char* t = std::getenv("KKE_VOICE_TONE"); t && *t) {
-        m_toneHz = std::clamp(static_cast<float>(kke::toDouble(t)), 0.0f, 8000.0f);
+    if (const char* t = std::getenv("KHY_VOICE_TONE"); t && *t) {
+        m_toneHz = std::clamp(static_cast<float>(khy::toDouble(t)), 0.0f, 8000.0f);
         if (m_toneHz > 0.0f) {
             settings.mode = TalkMode::Open;
             settings.openMicrophone = false; // the tone stands in for it
-            log->info("Sending a {} Hz tone instead of the microphone (KKE_VOICE_TONE)", m_toneHz);
+            log->info("Sending a {} Hz tone instead of the microphone (KHY_VOICE_TONE)", m_toneHz);
         }
     }
     auto envOff = [](const char* name) {
         const char* v = std::getenv(name);
         return v && (std::strcmp(v, "off") == 0 || std::strcmp(v, "0") == 0);
     };
-    if (envOff("KKE_VOICE_NOISE")) settings.noiseSuppression = false;
-    if (envOff("KKE_VOICE_ECHO")) settings.echoCancellation = false;
+    if (envOff("KHY_VOICE_NOISE")) settings.noiseSuppression = false;
+    if (envOff("KHY_VOICE_ECHO")) settings.echoCancellation = false;
 #ifdef __EMSCRIPTEN__
     settings.workerThread = false; // no threads in a plain web build (the gate still spares the work when nobody hears)
 #endif
-    if (envOff("KKE_VOICE_THREAD")) settings.workerThread = false;
-    if (envOff("KKE_VOICE_GATE")) settings.onlyWhenHeard = false;
-    const char* env = std::getenv("KKE_VOICE");
+    if (envOff("KHY_VOICE_THREAD")) settings.workerThread = false;
+    if (envOff("KHY_VOICE_GATE")) settings.onlyWhenHeard = false;
+    const char* env = std::getenv("KHY_VOICE");
     const bool off = env && (std::strcmp(env, "off") == 0 || std::strcmp(env, "0") == 0);
-    if (const char* a = std::getenv("KKE_AUDIO"); a && (std::strcmp(a, "off") == 0 || std::strcmp(a, "0") == 0)) settings.openMicrophone = false;
+    if (const char* a = std::getenv("KHY_AUDIO"); a && (std::strcmp(a, "off") == 0 || std::strcmp(a, "0") == 0)) settings.openMicrophone = false;
     if (settings.openMicrophone && !off && !startCapture()) log->warn("No microphone; voice chat listens only");
     if (m_captureRunning) {
         m_cleaner = std::make_unique<voice::VoiceCleaner>();
@@ -160,7 +160,7 @@ void VoiceModule::init(Application& app) {
     if (auto* net = app.getModule<NetModule>()) net->addVoiceListener([this](const net::VoiceMsg& m) { onVoice(m); });
     log->info("Voice chat ready: Opus {} kbit/s, microphone: {}{}{}", settings.bitrate / 1000, m_captureName,
               m_cleaner && settings.noiseSuppression ? ", noise suppression" : "", m_cleaner && settings.echoCancellation ? ", echo cancellation" : "");
-    log->info("Voice: the microphone is cleaned and coded {}, {}", settings.onlyWhenHeard ? "only while someone can hear it" : "always (KKE_VOICE_GATE=0)",
+    log->info("Voice: the microphone is cleaned and coded {}, {}", settings.onlyWhenHeard ? "only while someone can hear it" : "always (KHY_VOICE_GATE=0)",
               settings.workerThread ? "on its own thread" : "in update()");
 }
 
@@ -255,7 +255,7 @@ void VoiceModule::dropCaptured() {
 }
 
 void VoiceModule::cleanAndCode(const Plan& plan, Pass& out) {
-    KKE_PROFILE_SCOPE("Voice.cleanAndCode");
+    KHY_PROFILE_SCOPE("Voice.cleanAndCode");
     float frame[voice::kFrameSamples], played[voice::kFrameSamples];
     // The speakers' output is read in step with the microphone; if it got
     // ahead (the game hitched), the oldest goes, so the echo canceller's
@@ -516,7 +516,7 @@ void VoiceModule::update(const UpdateContext& ctx) {
         m_netRole = role;
         clearSpeakers();
     }
-    if (m_toneHz > 0.0f) { // KKE_VOICE_TONE: a test tone, 1 s on, 1 s off, as if spoken
+    if (m_toneHz > 0.0f) { // KHY_VOICE_TONE: a test tone, 1 s on, 1 s off, as if spoken
         // A slow frame must not send one huge burst (a real microphone never does):
         // what is more than kToneMaxBurst behind is dropped, like a full capture buffer.
         constexpr double kToneMaxBurst = 0.1; // seconds
@@ -610,4 +610,4 @@ void VoiceModule::renderUi() {
     gui::end();
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,7 +1,7 @@
-// music.* in Lua (kke/ScriptMusic.h, ENG-F39).
-#include "kke/LuaAux.h"
-#include "kke/ScriptMusic.h"
-#include "kke/ScriptVM.h"
+// music.* in Lua (khy/ScriptMusic.h, ENG-F39).
+#include "khy/LuaAux.h"
+#include "khy/ScriptMusic.h"
+#include "khy/ScriptVM.h"
 
 #include <gtest/gtest.h>
 #include <lua.h>
@@ -9,7 +9,7 @@
 #include <filesystem>
 #include <fstream>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 
@@ -236,18 +236,18 @@ TEST(ScriptMusic, MistakesComeBackWithAReason) {
 }
 
 TEST(ScriptMusic, LoadsAScoreFileInsideTheGamesFolderOnly) {
-    const std::string dir = ::testing::TempDir() + "kke_music_load";
+    const std::string dir = ::testing::TempDir() + "khy_music_load";
     std::filesystem::remove_all(dir);
     std::filesystem::create_directories(dir + "/music");
     std::ofstream(dir + "/music/score.json") << R"({ "segments": [ { "name": "calm", "bars": 2, "layers": [ { "sound": "calm.wav" } ] } ] })";
     std::ofstream(dir + "/music/bad.json") << R"({ "segments": [ { "name": "x", "layers": [] } ] })";
-    std::ofstream(dir + "/../kke_outside_music.json") << "{}";
+    std::ofstream(dir + "/../khy_outside_music.json") << "{}";
     Fixture f(dir);
     ASSERT_TRUE(f.run(R"(
         ok = music.load("music/score.json")
         played = music.play("calm")
         bad, whyBad = music.load("music/bad.json")
-        outside, whyOutside = music.load("../kke_outside_music.json")
+        outside, whyOutside = music.load("../khy_outside_music.json")
         missing, whyMissing = music.load("music/nope.json")
     )")) << lastError(f.vm);
     EXPECT_TRUE(globalBool(f.vm, "ok"));
@@ -257,7 +257,7 @@ TEST(ScriptMusic, LoadsAScoreFileInsideTheGamesFolderOnly) {
     EXPECT_NE(globalString(f.vm, "whyOutside").find("inside the game's folder"), std::string::npos);
     EXPECT_NE(globalString(f.vm, "whyMissing").find("can't open"), std::string::npos);
     std::filesystem::remove_all(dir);
-    std::filesystem::remove(::testing::TempDir() + "kke_outside_music.json");
+    std::filesystem::remove(::testing::TempDir() + "khy_outside_music.json");
 }
 
 TEST(ScriptMusic, TheMusicBelongsToTheScriptThatStartedIt) {

@@ -1,10 +1,10 @@
 // Credit: see shaders/translucent.glsl.
-#include "kke/Refraction.h"
+#include "khy/Refraction.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 RefractionSample refractedSample(const glm::mat4& viewProj, const glm::vec3& cameraPos, const glm::vec3& worldPos, const glm::vec3& normal,
                                  float ior, const std::function<float(const glm::vec2&)>& behindDistance, float maxDepth) {
@@ -54,4 +54,4 @@ glm::vec3 thinPaneTransmittance(const glm::vec3& tint, float density, float Ndot
     return absorbed(tint, density, 1.0f / cosInside) * (1.0f - F) * (1.0f - F);
 }
 
-} // namespace kke
+} // namespace khy

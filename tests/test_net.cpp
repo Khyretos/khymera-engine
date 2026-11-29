@@ -1,12 +1,12 @@
-#include "kke/net/BitStream.h"
-#include "kke/Steps.h"
-#include "kke/net/NetSession.h"
-#include "kke/net/Protocol.h"
-#include "kke/net/ScriptSpawns.h"
-#include "kke/net/Transport.h"
-#if KKE_ENABLE_NET
-#include "kke/net/EnetTransport.h"
-#include "kke/net/LocalNetworks.h"
+#include "khy/net/BitStream.h"
+#include "khy/Steps.h"
+#include "khy/net/NetSession.h"
+#include "khy/net/Protocol.h"
+#include "khy/net/ScriptSpawns.h"
+#include "khy/net/Transport.h"
+#if KHY_ENABLE_NET
+#include "khy/net/EnetTransport.h"
+#include "khy/net/LocalNetworks.h"
 #endif
 
 #include <gtest/gtest.h>
@@ -22,8 +22,8 @@
 #include <algorithm>
 #include "TestOptional.h"
 
-using namespace kke::net;
-namespace script_net = kke::script_net;
+using namespace khy::net;
+namespace script_net = khy::script_net;
 
 // ---------------------------------------------------------------- bit stream
 
@@ -170,7 +170,7 @@ TEST(NetProtocol, SnapshotRoundTripWithinQuantization) {
     EXPECT_LT(bytes.size(), kMaxUnreliableBytes) << "40 bodies + a player fit one packet";
     EXPECT_EQ(peekType(bytes.data(), bytes.size()), MessageType::Snapshot);
     auto r = decode<SnapshotMsg>(MessageType::Snapshot, bytes.data(), bytes.size());
-    KKE_ASSERT_HAS_VALUE(r);
+    KHY_ASSERT_HAS_VALUE(r);
     EXPECT_EQ(r->serverTimeMs, 123456u);
     ASSERT_EQ(r->players.size(), 1u);
     const NetPlayerState& q = r->players[0].state;
@@ -199,18 +199,18 @@ TEST(NetProtocol, SnapshotSaysWhoIsThereButNotInIt) {
     s.present = { 3, 7, 200, kMaxPlayers };
     const std::vector<uint8_t> bytes = encode(MessageType::Snapshot, s);
     auto r = decode<SnapshotMsg>(MessageType::Snapshot, bytes.data(), bytes.size());
-    KKE_ASSERT_HAS_VALUE(r);
+    KHY_ASSERT_HAS_VALUE(r);
     EXPECT_EQ(r->present, s.present);
     SnapshotMsg none;
     const std::vector<uint8_t> small = encode(MessageType::Snapshot, none);
     auto n = decode<SnapshotMsg>(MessageType::Snapshot, small.data(), small.size());
-    KKE_ASSERT_HAS_VALUE(n);
+    KHY_ASSERT_HAS_VALUE(n);
     EXPECT_TRUE(n->present.empty());
     EXPECT_LT(small.size(), bytes.size()) << "nobody left out costs one bit";
 }
 
 TEST(NetProtocol, WrongTypeTruncatedAndTrailingJunkAreRejected) {
-    HelloMsg h{ kProtocolVersion, "kke", "Kees", "SK_Character_Dummy" };
+    HelloMsg h{ kProtocolVersion, "khy", "Kees", "SK_Character_Dummy" };
     std::vector<uint8_t> bytes = encode(MessageType::Hello, h);
     EXPECT_TRUE(decode<HelloMsg>(MessageType::Hello, bytes.data(), bytes.size()).has_value());
     EXPECT_FALSE(decode<WelcomeMsg>(MessageType::Welcome, bytes.data(), bytes.size()).has_value());
@@ -230,7 +230,7 @@ TEST(NetProtocol, FuzzedPacketsNeverCrashTheDecoders) {
     std::mt19937 rng(1234);
     std::vector<std::vector<uint8_t>> seeds;
     {
-        HelloMsg h{ kProtocolVersion, "kke", "Name", "Char" };
+        HelloMsg h{ kProtocolVersion, "khy", "Name", "Char" };
         seeds.push_back(encode(MessageType::Hello, h));
         SnapshotMsg s;
         s.players.push_back({ 1, NetPlayerState{} });
@@ -316,7 +316,7 @@ TEST(NetProtocol, SpawnDespawnAndBreakRoundTrip) {
     SpawnMsg sp{ 0x8123, 0x4C02, { 1, 2, 3, 4, 5 } };
     auto bytes = encode(MessageType::Spawn, sp);
     auto sp2 = decode<SpawnMsg>(MessageType::Spawn, bytes.data(), bytes.size());
-    KKE_ASSERT_HAS_VALUE(sp2);
+    KHY_ASSERT_HAS_VALUE(sp2);
     EXPECT_EQ(sp2->id, 0x8123);
     EXPECT_EQ(sp2->kind, 0x4C02);
     EXPECT_EQ(sp2->desc, sp.desc);
@@ -324,14 +324,14 @@ TEST(NetProtocol, SpawnDespawnAndBreakRoundTrip) {
     DespawnMsg de{ 0x8123 };
     bytes = encode(MessageType::Despawn, de);
     auto de2 = decode<DespawnMsg>(MessageType::Despawn, bytes.data(), bytes.size());
-    KKE_ASSERT_HAS_VALUE(de2);
+    KHY_ASSERT_HAS_VALUE(de2);
     EXPECT_EQ(de2->id, 0x8123);
 
     BreakMsg br{ 7, 0xCAFEBABE, {} };
     for (uint16_t i = 0; i < kMaxBordersPerBreak; ++i) br.borders.push_back({ i, static_cast<uint16_t>(i + 1) });
     bytes = encode(MessageType::Break, br);
     auto br2 = decode<BreakMsg>(MessageType::Break, bytes.data(), bytes.size());
-    KKE_ASSERT_HAS_VALUE(br2);
+    KHY_ASSERT_HAS_VALUE(br2);
     EXPECT_EQ(br2->id, 7);
     EXPECT_EQ(br2->seed, 0xCAFEBABEu);
     EXPECT_EQ(br2->borders, br.borders);
@@ -350,7 +350,7 @@ TEST(NetScriptSpawns, DescriptionsRoundTripAndDamagedOnesAreRefused) {
     body.material = 3;
     body.color = glm::vec3(0.2f, 0.4f, 0.9f);
     auto b = script_net::decodeBody(script_net::encode(body));
-    KKE_ASSERT_HAS_VALUE(b);
+    KHY_ASSERT_HAS_VALUE(b);
     EXPECT_EQ(b->shape, script_net::BodySpawn::Shape::Sphere);
     EXPECT_FALSE(b->isStatic);
     EXPECT_EQ(b->position, body.position);
@@ -362,12 +362,12 @@ TEST(NetScriptSpawns, DescriptionsRoundTripAndDamagedOnesAreRefused) {
     body.look = script_net::BodySpawn::Glass;
     body.cloudy = 0.25f;
     b = script_net::decodeBody(script_net::encode(body));
-    KKE_ASSERT_HAS_VALUE(b);
+    KHY_ASSERT_HAS_VALUE(b);
     EXPECT_EQ(b->look, script_net::BodySpawn::Glass);
     EXPECT_EQ(b->cloudy, 0.25f);
     body.rotation = glm::angleAxis(glm::radians(30.0f), glm::vec3(0, 1, 0)); // a turned wall (blockout.boxes)
     b = script_net::decodeBody(script_net::encode(body));
-    KKE_ASSERT_HAS_VALUE(b);
+    KHY_ASSERT_HAS_VALUE(b);
     EXPECT_NEAR(glm::dot(b->rotation, body.rotation), 1.0f, 1e-6f);
     body.rotation = glm::quat(0.0f, 0.0f, 0.0f, 0.0f); // no turn at all: damaged
     EXPECT_FALSE(script_net::decodeBody(script_net::encode(body)));
@@ -376,7 +376,7 @@ TEST(NetScriptSpawns, DescriptionsRoundTripAndDamagedOnesAreRefused) {
     body.shape = script_net::BodySpawn::Shape::Hull;
     body.points = { { 0, 0, 0 }, { 1, 0, 0 }, { 0, 0, 1 }, { 0, 1, 0 } };
     b = script_net::decodeBody(script_net::encode(body));
-    KKE_ASSERT_HAS_VALUE(b);
+    KHY_ASSERT_HAS_VALUE(b);
     EXPECT_EQ(b->points, body.points);
     body.points.pop_back();
     EXPECT_FALSE(script_net::decodeBody(script_net::encode(body)));
@@ -385,7 +385,7 @@ TEST(NetScriptSpawns, DescriptionsRoundTripAndDamagedOnesAreRefused) {
     EXPECT_FALSE(script_net::decodeBody(script_net::encode(body))) << "corners on a capsule";
     body.points.clear();
     b = script_net::decodeBody(script_net::encode(body));
-    KKE_ASSERT_HAS_VALUE(b);
+    KHY_ASSERT_HAS_VALUE(b);
     EXPECT_EQ(b->halfHeight, 0.7f);
     // Collision layers travel as bit masks (b40): every bit of both, and the defaults.
     EXPECT_EQ(b->layers, 1u);
@@ -393,7 +393,7 @@ TEST(NetScriptSpawns, DescriptionsRoundTripAndDamagedOnesAreRefused) {
     body.layers = 0x80000002u;
     body.collidesWith = 0x00000006u;
     b = script_net::decodeBody(script_net::encode(body));
-    KKE_ASSERT_HAS_VALUE(b);
+    KHY_ASSERT_HAS_VALUE(b);
     EXPECT_EQ(b->layers, 0x80000002u);
     EXPECT_EQ(b->collidesWith, 0x00000006u);
     body.shape = script_net::BodySpawn::Shape::Sphere;
@@ -411,7 +411,7 @@ TEST(NetScriptSpawns, DescriptionsRoundTripAndDamagedOnesAreRefused) {
     box.chunk = 0.3f;
     box.seed = 123456789u;
     auto x = script_net::decodeBreakableBox(script_net::encode(box));
-    KKE_ASSERT_HAS_VALUE(x);
+    KHY_ASSERT_HAS_VALUE(x);
     EXPECT_EQ(x->cells, box.cells);
     EXPECT_EQ(x->size, box.size);
     EXPECT_EQ(x->material.density, 2500.0f);
@@ -423,7 +423,7 @@ TEST(NetScriptSpawns, DescriptionsRoundTripAndDamagedOnesAreRefused) {
     ball.radius = 0.15f;
     ball.velocity = glm::vec3(0, 0, -22);
     auto y = script_net::decodeBall(script_net::encode(ball));
-    KKE_ASSERT_HAS_VALUE(y);
+    KHY_ASSERT_HAS_VALUE(y);
     EXPECT_EQ(y->velocity, ball.velocity);
 
     // Not finite, out of range, truncated, or someone else's kind: refused.
@@ -547,7 +547,7 @@ struct Match {
         for (auto& c : clients) c->update(now);
     }
     void run(double seconds) {
-        for ([[maybe_unused]] const double t : kke::stepsBelow<double>(0, seconds, 1.0 / 60.0)) step();
+        for ([[maybe_unused]] const double t : khy::stepsBelow<double>(0, seconds, 1.0 / 60.0)) step();
     }
 };
 
@@ -573,7 +573,7 @@ TEST(NetSession, ClientsJoinSeeEachOtherAndTheHost) {
     EXPECT_EQ(m.server.clientCount(), 2u);
     EXPECT_EQ(joins.size(), 2u);
     // Everyone moves; everyone sees the others.
-    for ([[maybe_unused]] const double t : kke::stepsBelow<double>(0, 2.0, 1.0 / 60.0)) {
+    for ([[maybe_unused]] const double t : khy::stepsBelow<double>(0, 2.0, 1.0 / 60.0)) {
         m.server.setLocalState(walking(m.now, 0.0f));
         m.clients[0]->setLocalState(walking(m.now, 5.0f));
         m.clients[1]->setLocalState(walking(m.now, 10.0f));
@@ -602,7 +602,7 @@ TEST(NetSession, SmoothUnderLossLatencyAndJitter) {
     float worstJump = 0.0f, worstError = 0.0f;
     glm::vec3 last(0.0f);
     bool haveLast = false;
-    for ([[maybe_unused]] const double t : kke::stepsBelow<double>(0, 4.0, 1.0 / 60.0)) {
+    for ([[maybe_unused]] const double t : khy::stepsBelow<double>(0, 4.0, 1.0 / 60.0)) {
         m.server.setLocalState(walking(m.now, 0.0f));
         m.step();
         const auto seen = m.clients[0]->players(m.now);
@@ -872,7 +872,7 @@ TEST(NetSession, SeveralPlayersOnOneConnection) {
     EXPECT_EQ(ids.size(), 5u) << "every player has an id of its own";
     EXPECT_EQ(m.server.clientCount(), 4u); // two clients, two guests (the host's own aren't clients)
 
-    for ([[maybe_unused]] const double t : kke::stepsBelow<double>(0, 1.5, 1.0 / 60.0)) {
+    for ([[maybe_unused]] const double t : khy::stepsBelow<double>(0, 1.5, 1.0 / 60.0)) {
         m.server.setLocalState(walking(m.now, 0.0f));
         m.server.setLocalGuestState(1, walking(m.now, 2.0f));
         m.clients[0]->setLocalState(walking(m.now, 5.0f));
@@ -1041,7 +1041,7 @@ TEST(NetSession, AGuestsImpossibleMoveIsCorrectedByItsSlot) {
     std::vector<uint8_t> slots;
     m.clients[0]->onCorrection = [&](const glm::vec3&) { ++mainCorrections; };
     m.clients[0]->onGuestCorrection = [&](uint8_t slot, const glm::vec3&) { slots.push_back(slot); };
-    for (const double t : kke::stepsBelow<double>(0, 1.0, 1.0 / 60.0)) {
+    for (const double t : khy::stepsBelow<double>(0, 1.0, 1.0 / 60.0)) {
         m.clients[0]->setLocalState(walking(m.now, 0.0f));
         NetPlayerState s = walking(m.now, 3.0f);
         if (t > 0.5) s.position.x += 50.0f; // 50 m in a frame
@@ -1053,14 +1053,14 @@ TEST(NetSession, AGuestsImpossibleMoveIsCorrectedByItsSlot) {
     EXPECT_EQ(slots.front(), 1);
 }
 
-#if KKE_ENABLE_NET
+#if KHY_ENABLE_NET
 namespace {
 // Every test's sockets bind to loopback only: nothing a test opens is
 // reachable from the network, so the Windows build PC never asks to let
-// kke_tests through its firewall.
+// khy_tests through its firewall.
 class LoopbackOnly : public ::testing::Environment {
 public:
-    void SetUp() override { kke::net::setBindAddress("127.0.0.1"); }
+    void SetUp() override { khy::net::setBindAddress("127.0.0.1"); }
 };
 const ::testing::Environment* const g_loopbackOnly = ::testing::AddGlobalTestEnvironment(new LoopbackOnly);
 } // namespace
@@ -1072,7 +1072,7 @@ TEST(NetEnet, SocketsBindToTheSetAddress) {
     EXPECT_EQ(host.boundAddress(), "127.0.0.1");
     ASSERT_TRUE(client.open(&err)) << err;
     EXPECT_EQ(client.boundAddress(), "127.0.0.1");
-    EXPECT_NE(kke::net::bindHost(), 0u);
+    EXPECT_NE(khy::net::bindHost(), 0u);
 }
 
 // The real thing on this machine's UDP: two hosts on different ports (two
@@ -1274,7 +1274,7 @@ TEST(NetSession, ClientsCantSpawnOrBreak) {
     const PeerId toServer = rogue.connect("localhost", 5000);
     std::vector<NetEvent> ev;
     for (int i = 0; i < 5; ++i) { m.step(); rogue.poll(ev); }
-    HelloMsg h{ kProtocolVersion, "kke", "Rogue", "" };
+    HelloMsg h{ kProtocolVersion, "khy", "Rogue", "" };
     rogue.send(toServer, Channel::Reliable, encode(MessageType::Hello, h));
     for (int i = 0; i < 5; ++i) { m.step(); rogue.poll(ev); }
     ASSERT_EQ(m.server.clientCount(), 2u);

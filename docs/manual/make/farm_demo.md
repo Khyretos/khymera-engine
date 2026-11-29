@@ -4,12 +4,12 @@
 
 *Khymera Farm* (`demos/farm_demo/`). Each animal is a small mind on the AI core: graze, flee, be curious, keep distance.
 
-Run it: `cd build/bin && ./kke demo farm`. The page that describes the demo: [farm_demo](../../demos/farm_demo.md).
+Run it: `cd build/bin && ./khy demo farm`. The page that describes the demo: [farm_demo](../../demos/farm_demo.md).
 
 ## Do this
 
-1. Give each species a few behaviours (graze, bolt as a flock, come and look, spook, keep distance) with the `ai` table or `kke/ai/AiWorld.h`.
-2. Put them on a navmesh (`kke/ai/NavMesh.h`) so they walk around fences.
+1. Give each species a few behaviours (graze, bolt as a flock, come and look, spook, keep distance) with the `ai` table or `khy/ai/AiWorld.h`.
+2. Put them on a navmesh (`khy/ai/NavMesh.h`) so they walk around fences.
 3. Play the right clip for each state (`ai/Clips.h`).
 4. You, the player, are just another animal the others react to.
 
@@ -18,7 +18,7 @@ Run it: `cd build/bin && ./kke demo farm`. The page that describes the demo: [fa
 - Engine modules (from its `game.json`): `Models`, `Input`, `Farm`, `Audio`, `DemoPanel`, `GameShell`, `Stats`, `UI`, `DemoControls`.
 - 12 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `ai`, `nav`, `fsm`, `bt`.
-- C++ headers worth reading: `kke/ai/AiWorld.h`, `kke/ai/Clips.h`, `kke/ai/NavMesh.h`, `kke/ai/Learning.h` ([all headers](../reference/cpp-api.md)).
+- C++ headers worth reading: `khy/ai/AiWorld.h`, `khy/ai/Clips.h`, `khy/ai/NavMesh.h`, `khy/ai/Learning.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [AI.md](../../AI.md), [SCENES.md](../../SCENES.md).
 
 All the recipes: [make this kind of game](index.md). The project layout and how a demo is put together: [projects](../projects.md), [anatomy of a demo](../demo-anatomy.md).

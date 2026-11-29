@@ -12,7 +12,7 @@
 #   "twitch by joint"            frames past the speed and acceleration limits, per joint (the climb's arms)
 #   "pose pop"                   one-frame turns of a bone made after the clip (the arm pops)
 #   "hanging N frames, a hand or forearm over 1 cm inside the ledge in M of them"
-# KKE_WINDOW (default 1280x720) sets the size.
+# KHY_WINDOW (default 1280x720) sets the size.
 set -euo pipefail
 bin=$(cd "$1" && pwd)
 out=$(mkdir -p "$2" && cd "$2" && pwd)
@@ -21,8 +21,8 @@ here=$(cd "$(dirname "$0")" && pwd)
 src=$(cd "$here/../.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-export KKE_ANIMATIONS_DIR=${KKE_ANIMATIONS_DIR:-$src/assets/animations}
-on="KKE_STAND_TALL=1 KKE_FEET_FLUSH=1 KKE_HANG_FIT=1 KKE_CARRY_CLEAR=1 KKE_STRIDE_WARP=1"
+export KHY_ANIMATIONS_DIR=${KHY_ANIMATIONS_DIR:-$src/assets/animations}
+on="KHY_STAND_TALL=1 KHY_FEET_FLUSH=1 KHY_HANG_FIT=1 KHY_CARRY_CLEAR=1 KHY_STRIDE_WARP=1"
 for place in ${PLACES:-hang shimmy climb}; do
     mkdir -p "$work/$place/scripts" "$work/$place/png"
     cp "$src"/games/template/scripts/*.lua "$work/$place/scripts/"
@@ -34,8 +34,8 @@ for place in ${PLACES:-hang shimmy climb}; do
     esac
     shots=""
     for ((f = 2; f < frames; f += 2)); do shots+="${f}:$work/$place/png/$(printf %05d $f).png,"; done
-    ( env $on KKE_ANIM_STATS=1 KKE_POSE_POPS=1 KKE_MAIN_MENU=0 KKE_SKIP_INTRO=1 KKE_OPTION_FINGERS_CAM=$cam KKE_WINDOW=${KKE_WINDOW:-1280x720} \
-        KKE_SCRIPTS_DIR="$work/$place/scripts" KKE_QUIT_AT_FRAME=$frames KKE_FIXED_DT=60 KKE_SHOTS="${shots%,}" \
+    ( env $on KHY_ANIM_STATS=1 KHY_POSE_POPS=1 KHY_MAIN_MENU=0 KHY_SKIP_INTRO=1 KHY_OPTION_FINGERS_CAM=$cam KHY_WINDOW=${KHY_WINDOW:-1280x720} \
+        KHY_SCRIPTS_DIR="$work/$place/scripts" KHY_QUIT_AT_FRAME=$frames KHY_FIXED_DT=60 KHY_SHOTS="${shots%,}" \
         bash -c "cd '$bin/games' && ./starter_game" ) > "$out/$label-$place.log" 2>&1 || true
     ffmpeg -y -loglevel error -framerate 30 -pattern_type glob -i "$work/$place/png/*.png" -c:v libx264 -pix_fmt yuv420p -crf 18 "$out/$label-$place.mp4"
     echo "== $label $place"

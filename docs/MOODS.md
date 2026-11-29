@@ -15,13 +15,13 @@ mood.set("night")             -- Lua, any time: the world changes at once
 Try any mood on any game without editing it:
 
 ```sh
-KKE_MOOD=night ./games/climb_race
+KHY_MOOD=night ./games/climb_race
 ```
 
-`KKE_MOOD` stands in for every mood the game asks for, at start and later
+`KHY_MOOD` stands in for every mood the game asks for, at start and later
 (`app.setMood`, `mood.set`). The editor is not the game: a mood you pick
-in its Lighting panel, or one `KKE_EDITOR_LOOK` names, always switches.
-So `KKE_MOOD=night KKE_EDITOR_LOOK=dusk` opens on night and then shows
+in its Lighting panel, or one `KHY_EDITOR_LOOK` names, always switches.
+So `KHY_MOOD=night KHY_EDITOR_LOOK=dusk` opens on night and then shows
 dusk ([EDITOR.md](EDITOR.md)).
 
 A Lua game run from the launcher names its mood in `game.json` (`"mood": "studio"`).
@@ -56,7 +56,7 @@ that runs it.
 
 The sky pictures are CC0 "pure skies" from [Poly Haven](https://polyhaven.com)
 (2K HDR). The build downloads them once and checks each against its
-SHA-256 (`build-setup/cmake/skies.cmake`); with `-DKKE_FETCH_SKIES=OFF`, or offline,
+SHA-256 (`build-setup/cmake/skies.cmake`); with `-DKHY_FETCH_SKIES=OFF`, or offline,
 the moods fall back to a gradient sky and say so once in the log. The
 sounds are CC0 loops from [OpenGameArt](https://opengameart.org) in
 `assets/ambience/`. Credits: [DEPENDENCIES.md](DEPENDENCIES.md).
@@ -67,7 +67,7 @@ Which demo uses which mood: [SCENES.md](SCENES.md#moods).
 
 A mood is a small YAML (or JSON) file. Put it in a `moods/` folder next to
 your game (or in `assets/moods/`) and use its file name:
-`app.setMood("my_mood")`, `mood.set("my_mood")`, `KKE_MOOD=my_mood`.
+`app.setMood("my_mood")`, `mood.set("my_mood")`, `KHY_MOOD=my_mood`.
 
 ```yaml
 title: Haunted evening
@@ -210,7 +210,7 @@ hook.Add("Hour", "bell", function(e) if e.hour == 12 then print("noon") end end)
   real game speed that's every few seconds around dusk. Even at an hour
   a second, the clock cost about 10% of a frame in our software-rendered
   check.
-- In C++: `kke::DayNight` (`kke/DayNight.h`) gives the look at any hour
+- In C++: `khy::DayNight` (`khy/DayNight.h`) gives the look at any hour
   (`lookAt`), moves the clock (`advance`, which returns the hours, dawns
   and dusks it passed) and puts the look into a `Lighting` (`apply`).
   `ScriptModule::clock()` is the one Lua uses.
@@ -221,7 +221,7 @@ Not yet: stars and the moon drawn in the sky, clouds that move, weather
 ## Weather
 
 Rain that builds up, snow that settles, a storm that flashes and thunders a few
-seconds later: `kke::Weather` (`kke/Weather.h`, ENG-F81) is the weather of Unreal's Ultra
+seconds later: `khy::Weather` (`khy/Weather.h`, ENG-F81) is the weather of Unreal's Ultra
 Dynamic Weather and Unity's weather packs as a small system any game can run, with Lua as
 `weather.*`. It stays quiet until a script uses it, so a game with no weather is not touched.
 
@@ -292,7 +292,7 @@ any strength in between.
   ground is soaked (wetness above about 0.45) puddles form on flat ground in the low spots, dark and
   mirror-smooth. Snow: lies on faces that point up (none on walls), in patches first where the cover
   is thin, all over at full cover. Characters (models with a skeleton) get wet but never snowy. The
-  patches come from world-space noise, so they stay put as the camera moves. `kke::snowAmount` and `kke::puddleAmount` (kke/Sky.h) give the same numbers on the CPU.
+  patches come from world-space noise, so they stay put as the camera moves. `khy::snowAmount` and `khy::puddleAmount` (khy/Sky.h) give the same numbers on the CPU.
 - **Clouds** over the gradient sky: a layer 1500 m up covering as much of the sky as the weather's
   cloud cover (a few at `partly_cloudy`, all of it at `overcast`), drifting downwind three times as fast
   as the wind at the ground. Thin edges are silver against the sun, thick ones darker; they take a
@@ -341,7 +341,7 @@ Over a gradient sky (the clock's day and night, or a mood with `sky: gradient`) 
   +1.38 ms at 1 (of the 16.7 ms a frame has at 60 fps) when every pixel marches. They march at half
   resolution instead (a quarter of the rays, each pixel a different step offset) and blend with the
   last frames, moved to where the camera looks now; the sky reads them back smoothly at full size.
-  `KKE_CLOUDS_FULL_RES=1` marches every pixel again, to compare; split screen always does. Its noise (about half a second of CPU) is
+  `KHY_CLOUDS_FULL_RES=1` marches every pixel again, to compare; split screen always does. Its noise (about half a second of CPU) is
   made on a worker thread as soon as the script asks for 3D clouds, so it is ready by the first frame;
   if it is not yet, the flat layer stands in for those frames.
 
@@ -365,28 +365,28 @@ How much cloud there is stays the weather's (`weather.clouds`, `weatherClouds`).
 
 `app.setMood(name)` loads and applies a mood; `app.mood()` is the last one
 set. Tools use `app.pickMood(name)`, which goes through even with
-`KKE_MOOD` set. Everything it sets is plain data on `app.lighting()` you can change
+`KHY_MOOD` set. Everything it sets is plain data on `app.lighting()` you can change
 yourself, every frame if you like (a day-night cycle is a sun direction
 and a few colours changing over time):
 
 ```cpp
-kke::Lighting& light = app.lighting();
-light.sky.kind = kke::Sky::Kind::Gradient;   // None, Gradient or Image
+khy::Lighting& light = app.lighting();
+light.sky.kind = khy::Sky::Kind::Gradient;   // None, Gradient or Image
 light.sky.zenith = {0.05f, 0.2f, 0.7f};
 light.fog.enabled = true;
 light.fog.density = 0.01f;
-kke::ColorGrade::preset("golden", light.grade);
+khy::ColorGrade::preset("golden", light.grade);
 light.exposure = 1.1f;
 ```
 
-`kke::loadMood(name)` returns the `kke::Mood` without applying it, to
-change a value first; `kke::listMoods()` lists the names it can find.
-The types are in `engine/include/kke/Sky.h` and `Mood.h`.
+`khy::loadMood(name)` returns the `khy::Mood` without applying it, to
+change a value first; `khy::listMoods()` lists the names it can find.
+The types are in `engine/include/khy/Sky.h` and `Mood.h`.
 
 ## How it's drawn
 
 - The sky is one full-screen triangle at the far plane, drawn first in
-  every view (`kke::SkyRenderer`, `engine/shaders/sky.frag`), then fogged and
+  every view (`khy::SkyRenderer`, `engine/shaders/sky.frag`), then fogged and
   tone mapped like every lit surface so the horizon meets the land's haze
   in the same colour. An image sky is uploaded once as half floats and
   sampled at full resolution with no mip levels (no seam where it wraps).
@@ -398,7 +398,7 @@ The types are in `engine/include/kke/Sky.h` and `Mood.h`.
 - All of it lives in the lighting buffer every lit shader already reads
   (`engine/shaders/lighting_ubo.glsl`): no extra passes, no temporal
   accumulation, nothing dithered ([RENDERING_PRINCIPLES.md](RENDERING_PRINCIPLES.md)).
-- Shiny surfaces reflect the sky (`kke::EnvMap`): the same fill light,
+- Shiny surfaces reflect the sky (`khy::EnvMap`): the same fill light,
   sun left out, prefiltered once per sky into six levels from mirror to
   fully rough (GGX, Karis 2013) and sampled along the reflection,
   weighted by Karis's analytic environment BRDF. Metals take the sky's

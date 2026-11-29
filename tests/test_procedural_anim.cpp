@@ -1,7 +1,7 @@
-// Procedural animation (kke/ProceduralAnim.h): gait tables and changes,
+// Procedural animation (khy/ProceduralAnim.h): gait tables and changes,
 // footsteps, body sway, look-at, FABRIK, layering and the active ragdoll's
 // states. The Jolt motor side is in test_jolt_ragdoll.cpp.
-#include "kke/ProceduralAnim.h"
+#include "khy/ProceduralAnim.h"
 
 #include <gtest/gtest.h>
 #include <glm/gtc/matrix_transform.hpp>
@@ -11,8 +11,8 @@
 
 namespace {
 
-kke::ModelBone bone(const char* name, int parent, const glm::vec3& offset) {
-    kke::ModelBone b;
+khy::ModelBone bone(const char* name, int parent, const glm::vec3& offset) {
+    khy::ModelBone b;
     b.name = name;
     b.parent = parent;
     b.localRest = glm::translate(glm::mat4(1.0f), offset);
@@ -20,8 +20,8 @@ kke::ModelBone bone(const char* name, int parent, const glm::vec3& offset) {
 }
 
 // A quadruped with Quaternius bone names, facing +Z, feet on y = 0.
-kke::ModelData animal() {
-    kke::ModelData m;
+khy::ModelData animal() {
+    khy::ModelData m;
     auto add = [&](const char* name, int parent, glm::vec3 offset) {
         m.bones.push_back(bone(name, parent, offset));
         return static_cast<int>(m.bones.size()) - 1;
@@ -47,8 +47,8 @@ kke::ModelData animal() {
     return m;
 }
 
-kke::Pose rest(const kke::ModelData& m) { return kke::AnimationSet(m).restPose(); }
-glm::vec3 posOf(const kke::ModelData& m, const kke::Pose& p, int b) { return glm::vec3(kke::poseToModel(m, p)[static_cast<size_t>(b)][3]); }
+khy::Pose rest(const khy::ModelData& m) { return khy::AnimationSet(m).restPose(); }
+glm::vec3 posOf(const khy::ModelData& m, const khy::Pose& p, int b) { return glm::vec3(khy::poseToModel(m, p)[static_cast<size_t>(b)][3]); }
 
 auto flatGround(float y = 0.0f) {
     return [y](const glm::vec3& from, glm::vec3& hit, glm::vec3& normal) {
@@ -67,22 +67,22 @@ glm::mat4 bodyAt(const glm::vec3& p, float yawDegrees = 0.0f) {
 // ------------------------------------------------------------- gait tables
 
 TEST(ProceduralAnim, TrotMovesDiagonalPairsTogether) {
-    const kke::GaitPattern trot = kke::gaitPattern(kke::Gait::Trot, 4);
+    const khy::GaitPattern trot = khy::gaitPattern(khy::Gait::Trot, 4);
     ASSERT_EQ(trot.phase.size(), 4u);
     EXPECT_FLOAT_EQ(trot.phase[0], trot.phase[3]); // FL with BR
     EXPECT_FLOAT_EQ(trot.phase[1], trot.phase[2]); // FR with BL
     EXPECT_NEAR(std::abs(trot.phase[0] - trot.phase[1]), 0.5f, 1e-6f);
-    const kke::GaitPattern pace = kke::gaitPattern(kke::Gait::Pace, 4);
+    const khy::GaitPattern pace = khy::gaitPattern(khy::Gait::Pace, 4);
     EXPECT_FLOAT_EQ(pace.phase[0], pace.phase[2]); // FL with BL
     // A walk always has three feet down: duty 0.75, four distinct beats.
-    const kke::GaitPattern walk = kke::gaitPattern(kke::Gait::Walk, 4);
+    const khy::GaitPattern walk = khy::gaitPattern(khy::Gait::Walk, 4);
     EXPECT_FLOAT_EQ(walk.duty, 0.75f);
     for (size_t i = 0; i < 4; ++i)
         for (size_t j = i + 1; j < 4; ++j) EXPECT_NE(walk.phase[i], walk.phase[j]);
 }
 
 TEST(ProceduralAnim, SixLegsRunOnAlternatingTripods) {
-    const kke::GaitPattern t = kke::gaitPattern(kke::Gait::Tripod, 6);
+    const khy::GaitPattern t = khy::gaitPattern(khy::Gait::Tripod, 6);
     // L1, R2, L3 together; R1, L2, R3 together.
     EXPECT_FLOAT_EQ(t.phase[0], t.phase[3]);
     EXPECT_FLOAT_EQ(t.phase[0], t.phase[4]);
@@ -90,27 +90,27 @@ TEST(ProceduralAnim, SixLegsRunOnAlternatingTripods) {
     EXPECT_FLOAT_EQ(t.phase[1], t.phase[5]);
     EXPECT_NE(t.phase[0], t.phase[1]);
     // A wave lifts one leg at a time.
-    const kke::GaitPattern w = kke::gaitPattern(kke::Gait::Wave, 8);
-    EXPECT_EQ(w.gait, kke::Gait::Wave);
+    const khy::GaitPattern w = khy::gaitPattern(khy::Gait::Wave, 8);
+    EXPECT_EQ(w.gait, khy::Gait::Wave);
     EXPECT_NEAR(w.duty, 7.0f / 8.0f, 1e-6f);
 }
 
 TEST(ProceduralAnim, GaitChangesWithFroudeNumber) {
     // A 0.5 m dog and a 1.5 m horse both switch at the same Froude number,
     // so the horse is still walking at a speed the dog trots.
-    EXPECT_EQ(kke::gaitForSpeed(1.0f, 0.5f, 4), kke::Gait::Walk);
-    EXPECT_EQ(kke::gaitForSpeed(2.0f, 0.5f, 4), kke::Gait::Trot);
-    EXPECT_EQ(kke::gaitForSpeed(2.0f, 1.5f, 4), kke::Gait::Walk);
-    EXPECT_EQ(kke::gaitForSpeed(6.0f, 0.5f, 4), kke::Gait::Gallop);
-    EXPECT_EQ(kke::gaitForSpeed(3.0f, 0.9f, 2), kke::Gait::Trot); // a person runs
-    EXPECT_EQ(kke::gaitFromName("GALLOP"), kke::Gait::Gallop);
-    EXPECT_EQ(kke::gaitFromName("nonsense"), kke::Gait::Auto);
+    EXPECT_EQ(khy::gaitForSpeed(1.0f, 0.5f, 4), khy::Gait::Walk);
+    EXPECT_EQ(khy::gaitForSpeed(2.0f, 0.5f, 4), khy::Gait::Trot);
+    EXPECT_EQ(khy::gaitForSpeed(2.0f, 1.5f, 4), khy::Gait::Walk);
+    EXPECT_EQ(khy::gaitForSpeed(6.0f, 0.5f, 4), khy::Gait::Gallop);
+    EXPECT_EQ(khy::gaitForSpeed(3.0f, 0.9f, 2), khy::Gait::Trot); // a person runs
+    EXPECT_EQ(khy::gaitFromName("GALLOP"), khy::Gait::Gallop);
+    EXPECT_EQ(khy::gaitFromName("nonsense"), khy::Gait::Auto);
 }
 
 // ------------------------------------------------------------- walking
 
 TEST(ProceduralAnim, PlantedFeetStayPutWhileTheBodyMoves) {
-    kke::ProceduralGait gait(kke::makeLegs(4, 0.8f, 0.3f, 0.5f));
+    khy::ProceduralGait gait(khy::makeLegs(4, 0.8f, 0.3f, 0.5f));
     auto ground = flatGround();
     glm::vec3 p(0.0f);
     gait.reset(bodyAt(p), ground);
@@ -135,11 +135,11 @@ TEST(ProceduralAnim, PlantedFeetStayPutWhileTheBodyMoves) {
     EXPECT_GT(landings, 8); // it actually walked
     // And kept up: every foot is near its hip, not left behind.
     for (int i = 0; i < 4; ++i) EXPECT_LT(glm::length(gait.foot(i).position - gait.foot(i).hip), 0.6f);
-    EXPECT_EQ(gait.gait(), kke::Gait::Walk);
+    EXPECT_EQ(gait.gait(), khy::Gait::Walk);
 }
 
 TEST(ProceduralAnim, StepsLandOnRaisedGroundAndTheBodyPitches) {
-    kke::ProceduralGait gait(kke::makeLegs(4, 0.8f, 0.3f, 0.5f));
+    khy::ProceduralGait gait(khy::makeLegs(4, 0.8f, 0.3f, 0.5f));
     // A ramp: 20 cm up per metre forward.
     auto ramp = [](const glm::vec3& from, glm::vec3& hit, glm::vec3& normal) {
         hit = glm::vec3(from.x, std::max(0.0f, from.z) * 0.2f, from.z);
@@ -167,7 +167,7 @@ TEST(ProceduralAnim, StepsLandOnRaisedGroundAndTheBodyPitches) {
 }
 
 TEST(ProceduralAnim, StandingStillSettlesAndStops) {
-    kke::ProceduralGait gait(kke::makeLegs(6, 0.3f, 0.12f, 0.08f));
+    khy::ProceduralGait gait(khy::makeLegs(6, 0.3f, 0.12f, 0.08f));
     auto ground = flatGround();
     glm::vec3 p(0.0f);
     gait.reset(bodyAt(p), ground);
@@ -188,7 +188,7 @@ TEST(ProceduralAnim, StandingStillSettlesAndStops) {
 }
 
 TEST(ProceduralAnim, AutoGaitGallopsWhenFast) {
-    kke::ProceduralGait gait(kke::makeLegs(4, 0.8f, 0.3f, 0.5f));
+    khy::ProceduralGait gait(khy::makeLegs(4, 0.8f, 0.3f, 0.5f));
     auto ground = flatGround();
     glm::vec3 p(0.0f);
     gait.reset(bodyAt(p), ground);
@@ -197,13 +197,13 @@ TEST(ProceduralAnim, AutoGaitGallopsWhenFast) {
         p += v / 60.0f;
         gait.update(bodyAt(p), v, 0.0f, ground, 1.0f / 60.0f);
     }
-    EXPECT_EQ(gait.gait(), kke::Gait::Gallop);
+    EXPECT_EQ(gait.gait(), khy::Gait::Gallop);
     EXPECT_LT(gait.cycleSeconds(), 0.5f);
     for (int i = 0; i < 4; ++i) EXPECT_LT(glm::length(gait.foot(i).position - gait.foot(i).hip), 0.9f);
 }
 
 TEST(ProceduralAnim, LeansIntoTurns) {
-    kke::ProceduralGait gait(kke::makeLegs(4, 0.8f, 0.3f, 0.5f));
+    khy::ProceduralGait gait(khy::makeLegs(4, 0.8f, 0.3f, 0.5f));
     auto ground = flatGround();
     gait.reset(bodyAt(glm::vec3(0.0f)), ground);
     // Circling left at 3 m/s, 90 deg/s: the body's up tilts left (+X).
@@ -221,7 +221,7 @@ TEST(ProceduralAnim, LeansIntoTurns) {
 
 TEST(ProceduralAnim, KneeKeepsSegmentLengths) {
     const glm::vec3 hip(0, 1, 0), foot(0.1f, 0.2f, 0.3f);
-    const glm::vec3 knee = kke::kneePosition(hip, foot, 0.5f, 0.45f, glm::vec3(0, 0, 1));
+    const glm::vec3 knee = khy::kneePosition(hip, foot, 0.5f, 0.45f, glm::vec3(0, 0, 1));
     EXPECT_NEAR(glm::length(knee - hip), 0.5f, 1e-4f);
     EXPECT_NEAR(glm::length(foot - knee), 0.45f, 1e-4f);
     EXPECT_GT(knee.z, 0.15f); // bent the way it was asked
@@ -230,10 +230,10 @@ TEST(ProceduralAnim, KneeKeepsSegmentLengths) {
 // ------------------------------------------------------------- skeletons
 
 TEST(ProceduralAnim, ApplyGaitPutsRigFeetOnThePlan) {
-    const kke::ModelData m = animal();
-    const auto chains = kke::quadrupedLegChains(m);
+    const khy::ModelData m = animal();
+    const auto chains = khy::quadrupedLegChains(m);
     for (const auto& c : chains) ASSERT_TRUE(c.valid());
-    kke::ProceduralGait gait(kke::legsFromSkeleton(m, chains));
+    khy::ProceduralGait gait(khy::legsFromSkeleton(m, chains));
     ASSERT_EQ(gait.legCount(), 4);
     auto ground = flatGround();
     glm::vec3 p(0.0f);
@@ -242,8 +242,8 @@ TEST(ProceduralAnim, ApplyGaitPutsRigFeetOnThePlan) {
         p += glm::vec3(0, 0, 1.0f) / 60.0f;
         gait.update(bodyAt(p), glm::vec3(0, 0, 1.0f), 0.0f, ground, 1.0f / 60.0f);
     }
-    kke::Pose pose = rest(m);
-    kke::applyGait(m, pose, chains, 0, gait, bodyAt(p));
+    khy::Pose pose = rest(m);
+    khy::applyGait(m, pose, chains, 0, gait, bodyAt(p));
     for (int i = 0; i < 4; ++i) {
         const glm::vec3 want = gait.foot(i).position - p; // model space = world minus the body
         EXPECT_LT(glm::length(posOf(m, pose, chains[static_cast<size_t>(i)].end) - want), 0.01f) << "leg " << i;
@@ -251,8 +251,8 @@ TEST(ProceduralAnim, ApplyGaitPutsRigFeetOnThePlan) {
 }
 
 TEST(ProceduralAnim, LegPlacerTiltsTheBodyOnASlope) {
-    const kke::ModelData m = animal();
-    kke::LegPlacer legs(kke::quadrupedLegChains(m), 0);
+    const khy::ModelData m = animal();
+    khy::LegPlacer legs(khy::quadrupedLegChains(m), 0);
     ASSERT_TRUE(legs.valid());
     // Front feet on ground 10 cm higher than the hind feet.
     auto step = [](const glm::vec3& from, glm::vec3& hit, glm::vec3& normal) {
@@ -260,34 +260,34 @@ TEST(ProceduralAnim, LegPlacerTiltsTheBodyOnASlope) {
         normal = glm::vec3(0, 1, 0);
         return true;
     };
-    kke::Pose pose;
+    khy::Pose pose;
     for (int f = 0; f < 60; ++f) {
         pose = rest(m);
         legs.apply(m, pose, step, 1.0f / 60.0f);
     }
     EXPECT_GT(legs.pitchDegrees(), 3.0f);
     // Each foot keeps its animated height above the ground under it.
-    const auto chains = kke::quadrupedLegChains(m);
-    const kke::Pose still = rest(m);
+    const auto chains = khy::quadrupedLegChains(m);
+    const khy::Pose still = rest(m);
     EXPECT_NEAR(posOf(m, pose, chains[0].end).y, posOf(m, still, chains[0].end).y + 0.05f, 0.01f);
     EXPECT_NEAR(posOf(m, pose, chains[3].end).y, posOf(m, still, chains[3].end).y - 0.05f, 0.01f);
 }
 
 TEST(ProceduralAnim, LookAtTurnsTheHeadWithinLimits) {
-    const kke::ModelData m = animal();
-    kke::LookAt look = kke::LookAt::quadruped(m);
+    const khy::ModelData m = animal();
+    khy::LookAt look = khy::LookAt::quadruped(m);
     ASSERT_TRUE(look.valid());
     const int head = 4;
     // Something up and to the left (+X for a +Z-facing animal).
     const glm::vec3 target(3.0f, 1.5f, 1.5f);
-    kke::Pose pose;
+    khy::Pose pose;
     for (int f = 0; f < 120; ++f) {
         pose = rest(m);
         look.apply(m, pose, &target, 1.0f / 60.0f);
     }
     EXPECT_GT(look.yawDegrees(), 40.0f);
     EXPECT_LE(look.yawDegrees(), look.settings().maxYaw + 1e-3f);
-    const glm::vec3 fwd = glm::mat3(kke::poseToModel(m, pose)[head]) * glm::vec3(0, 0, 1);
+    const glm::vec3 fwd = glm::mat3(khy::poseToModel(m, pose)[head]) * glm::vec3(0, 0, 1);
     EXPECT_GT(fwd.x, 0.5f);
     // Directly behind: it gives up and comes back to forward.
     const glm::vec3 behind(0.0f, 0.8f, -5.0f);
@@ -299,42 +299,42 @@ TEST(ProceduralAnim, LookAtTurnsTheHeadWithinLimits) {
 }
 
 TEST(ProceduralAnim, FabrikReachesAndKeepsLengths) {
-    kke::ModelData m;
+    khy::ModelData m;
     m.bones.push_back(bone("Tail1", -1, { 0, 0, 0 }));
     for (int i = 2; i <= 5; ++i) {
         const std::string name = "Tail" + std::to_string(i);
         m.bones.push_back(bone(name.c_str(), i - 2, { 0, 0, -0.2f }));
     }
-    const kke::IkChain tail = kke::findIkChain(m, "Tail1", "Tail5");
+    const khy::IkChain tail = khy::findIkChain(m, "Tail1", "Tail5");
     ASSERT_EQ(tail.bones.size(), 5u);
-    kke::Pose pose = rest(m);
+    khy::Pose pose = rest(m);
     const glm::vec3 target(0.3f, 0.3f, -0.4f), pole(0.0f, 1.0f, 0.0f);
-    kke::solveFabrik(m, pose, tail, target, &pole);
+    khy::solveFabrik(m, pose, tail, target, &pole);
     EXPECT_LT(glm::length(posOf(m, pose, tail.bones.back()) - target), 0.01f);
     for (size_t i = 0; i + 1 < tail.bones.size(); ++i)
         EXPECT_NEAR(glm::length(posOf(m, pose, tail.bones[i + 1]) - posOf(m, pose, tail.bones[i])), 0.2f, 1e-3f);
     // Out of reach: straight toward it.
-    kke::solveFabrik(m, pose, tail, glm::vec3(0, 5, 0));
+    khy::solveFabrik(m, pose, tail, glm::vec3(0, 5, 0));
     EXPECT_NEAR(posOf(m, pose, tail.bones.back()).y, 0.8f, 1e-3f);
 }
 
 TEST(ProceduralAnim, MaskedAndAdditiveLayers) {
-    const kke::ModelData m = animal();
-    const kke::BoneMask neck = kke::boneMask(m, { "Neck" });
+    const khy::ModelData m = animal();
+    const khy::BoneMask neck = khy::boneMask(m, { "Neck" });
     EXPECT_EQ(neck[3], 1.0f); // Neck
     EXPECT_EQ(neck[4], 1.0f); // Head, below it
     EXPECT_EQ(neck[0], 0.0f); // Hips
-    kke::Pose base = rest(m), layer = rest(m);
+    khy::Pose base = rest(m), layer = rest(m);
     for (auto& b : layer) b.r = glm::angleAxis(0.5f, glm::vec3(1, 0, 0));
-    kke::Pose out;
-    kke::blendPosesMasked(base, layer, neck, 1.0f, out);
+    khy::Pose out;
+    khy::blendPosesMasked(base, layer, neck, 1.0f, out);
     EXPECT_NEAR(glm::angle(out[4].r), 0.5f, 1e-4f);
     EXPECT_NEAR(glm::angle(out[0].r), 0.0f, 1e-4f);
     // Additive: the change from the reference lands on top of the base.
-    kke::Pose ref = rest(m), add = rest(m);
+    khy::Pose ref = rest(m), add = rest(m);
     add[0].t += glm::vec3(0, 0.1f, 0);
     add[0].r = glm::angleAxis(0.2f, glm::vec3(0, 1, 0));
-    kke::addPose(layer, add, ref, {}, 0.5f, out);
+    khy::addPose(layer, add, ref, {}, 0.5f, out);
     EXPECT_NEAR(out[0].t.y, ref[0].t.y + 0.05f, 1e-5f);
     EXPECT_NEAR(glm::angle(glm::inverse(layer[0].r) * out[0].r), 0.1f, 1e-4f);
 }
@@ -344,9 +344,9 @@ TEST(ProceduralAnim, MaskedAndAdditiveLayers) {
 namespace {
 
 // Two bodies and a knee: enough for the state machine.
-kke::RagdollDesc tinyRagdoll() {
-    kke::RagdollDesc d;
-    kke::RagdollBody pelvis, torso, leg;
+khy::RagdollDesc tinyRagdoll() {
+    khy::RagdollDesc d;
+    khy::RagdollBody pelvis, torso, leg;
     pelvis.name = "pelvis";
     pelvis.transform = glm::translate(glm::mat4(1.0f), glm::vec3(0, 1.0f, 0));
     torso.name = "torso";
@@ -354,7 +354,7 @@ kke::RagdollDesc tinyRagdoll() {
     leg.name = "thigh_l";
     leg.transform = glm::translate(glm::mat4(1.0f), glm::vec3(0, 0.5f, 0));
     d.bodies = { pelvis, torso, leg };
-    kke::RagdollJoint spine, hip;
+    khy::RagdollJoint spine, hip;
     spine.name = "spine";
     spine.bodyA = 0;
     spine.bodyB = 1;
@@ -365,7 +365,7 @@ kke::RagdollDesc tinyRagdoll() {
     return d;
 }
 
-std::vector<glm::mat4> transforms(const kke::RagdollDesc& d) {
+std::vector<glm::mat4> transforms(const khy::RagdollDesc& d) {
     std::vector<glm::mat4> t;
     t.reserve(d.bodies.size());
     for (const auto& b : d.bodies) t.push_back(b.transform);
@@ -375,76 +375,76 @@ std::vector<glm::mat4> transforms(const kke::RagdollDesc& d) {
 } // namespace
 
 TEST(ProceduralAnim, ActiveRagdollStaggersAndRecovers) {
-    const kke::RagdollDesc d = tinyRagdoll();
-    kke::ActiveRagdoll a(d);
+    const khy::RagdollDesc d = tinyRagdoll();
+    khy::ActiveRagdoll a(d);
     ASSERT_TRUE(a.valid());
     EXPECT_FALSE(a.physical());
     EXPECT_TRUE(a.drive().targets.empty());
     a.hit(1, glm::vec3(2.0f, 0, 0)); // a light shove on the torso
-    EXPECT_EQ(a.state(), kke::ActiveRagdoll::State::Active);
+    EXPECT_EQ(a.state(), khy::ActiveRagdoll::State::Active);
     EXPECT_LT(a.jointStrength(0), 1.0f); // the spine weakened most
     EXPECT_LT(a.jointStrength(0), a.jointStrength(1));
-    const kke::RagdollDrive drive = a.drive();
+    const khy::RagdollDrive drive = a.drive();
     EXPECT_EQ(drive.targets.size(), 3u);
     EXPECT_EQ(drive.assistBodies, std::vector<int>{ 0 });
     EXPECT_GT(drive.assist, 0.0f);
     // Still standing where the animation wants it: recovers, then hands back.
     const auto bodies = transforms(d);
     for (int f = 0; f < 240 && a.physical(); ++f) a.update(1.0f / 60.0f, bodies);
-    EXPECT_EQ(a.state(), kke::ActiveRagdoll::State::Animated);
+    EXPECT_EQ(a.state(), khy::ActiveRagdoll::State::Animated);
 }
 
 TEST(ProceduralAnim, ActiveRagdollFallsWhenTippedAndGetsUp) {
-    const kke::RagdollDesc d = tinyRagdoll();
-    kke::ActiveRagdoll a(d);
+    const khy::RagdollDesc d = tinyRagdoll();
+    khy::ActiveRagdoll a(d);
     a.hit(1, glm::vec3(1.0f, 0, 0));
     // The torso ends up beside the pelvis instead of above it: fallen.
     auto bodies = transforms(d);
     bodies[1] = glm::translate(glm::mat4(1.0f), glm::vec3(0.4f, 1.0f, 0));
     a.update(1.0f / 60.0f, bodies);
-    EXPECT_EQ(a.state(), kke::ActiveRagdoll::State::Fallen);
+    EXPECT_EQ(a.state(), khy::ActiveRagdoll::State::Fallen);
     EXPECT_EQ(a.jointStrength(0), 0.0f);
     EXPECT_EQ(a.drive().assist, 0.0f);
     for (int f = 0; f < 200; ++f) a.update(1.0f / 60.0f, bodies);
-    EXPECT_NE(a.state(), kke::ActiveRagdoll::State::Fallen);
+    EXPECT_NE(a.state(), khy::ActiveRagdoll::State::Fallen);
     for (int f = 0; f < 60; ++f) a.update(1.0f / 60.0f, bodies);
-    EXPECT_EQ(a.state(), kke::ActiveRagdoll::State::Animated);
+    EXPECT_EQ(a.state(), khy::ActiveRagdoll::State::Animated);
     EXPECT_FLOAT_EQ(a.getUpBlend(), 1.0f);
 }
 
 TEST(ProceduralAnim, BigHitKnocksDown) {
-    const kke::RagdollDesc d = tinyRagdoll();
-    kke::ActiveRagdoll a(d);
+    const khy::RagdollDesc d = tinyRagdoll();
+    khy::ActiveRagdoll a(d);
     a.hit(1, glm::vec3(0, 0, 9.0f)); // balance gone
     a.update(1.0f / 60.0f, transforms(d));
-    EXPECT_EQ(a.state(), kke::ActiveRagdoll::State::Fallen);
+    EXPECT_EQ(a.state(), khy::ActiveRagdoll::State::Fallen);
 }
 
 TEST(ProceduralAnim, TargetsFromPoseInvertTheSkin) {
-    kke::ModelData m;
+    khy::ModelData m;
     m.bones.push_back(bone("Pelvis", -1, { 0, 1, 0 }));
-    kke::RagdollDesc d;
-    kke::RagdollBody b;
+    khy::RagdollDesc d;
+    khy::RagdollBody b;
     b.name = "pelvis";
     b.transform = glm::translate(glm::mat4(1.0f), glm::vec3(0, 1.1f, 0));
     b.bones = { "Pelvis" };
     d.bodies = { b };
     const std::vector<glm::mat4> boneWorld = { glm::translate(glm::mat4(1.0f), glm::vec3(0, 1, 0)) };
-    const kke::RagdollSkinBinding binding = kke::bindSkeletonToRagdoll(m, boneWorld, d);
+    const khy::RagdollSkinBinding binding = khy::bindSkeletonToRagdoll(m, boneWorld, d);
     const glm::mat4 moved = glm::translate(glm::mat4(1.0f), glm::vec3(2, 1, 0)) * glm::mat4_cast(glm::angleAxis(0.5f, glm::vec3(0, 1, 0)));
-    const auto targets = kke::ragdollTargetsFromPose(binding, { moved }, 1);
+    const auto targets = khy::ragdollTargetsFromPose(binding, { moved }, 1);
     // Skinning from the target gives the bone back.
-    const auto skinned = kke::poseFromRagdoll(m, binding, targets, glm::mat4(1.0f));
+    const auto skinned = khy::poseFromRagdoll(m, binding, targets, glm::mat4(1.0f));
     for (int c = 0; c < 4; ++c)
         for (int r = 0; r < 4; ++r) EXPECT_NEAR(skinned[0][c][r], moved[c][r], 1e-4f);
 }
 
 TEST(ProceduralAnim, PoseFromModelUndoesPoseToModel) {
-    kke::ModelData model;
+    khy::ModelData model;
     model.bones.resize(3);
     model.bones[1].parent = 0;
     model.bones[2].parent = 1;
-    kke::Pose pose(3);
+    khy::Pose pose(3);
     pose[0].t = glm::vec3(1, 2, 3);
     pose[0].r = glm::angleAxis(0.4f, glm::normalize(glm::vec3(1, 1, 0)));
     pose[1].t = glm::vec3(0, 0.5f, 0);
@@ -452,7 +452,7 @@ TEST(ProceduralAnim, PoseFromModelUndoesPoseToModel) {
     pose[1].s = glm::vec3(1.5f);
     pose[2].t = glm::vec3(0.2f, 0.4f, 0);
     pose[2].r = glm::angleAxis(2.5f, glm::normalize(glm::vec3(0, 1, 1)));
-    const kke::Pose back = kke::poseFromModel(model, kke::poseToModel(model, pose));
+    const khy::Pose back = khy::poseFromModel(model, khy::poseToModel(model, pose));
     ASSERT_EQ(back.size(), 3u);
     for (size_t b = 0; b < 3; ++b) {
         EXPECT_LT(glm::length(back[b].t - pose[b].t), 1e-4f) << b;
@@ -485,27 +485,27 @@ std::vector<float> bends(const std::vector<glm::vec3>& p, const glm::vec3& rootD
 TEST(ProceduralAnim, CcdReachesAndKeepsLengths) {
     std::vector<glm::vec3> p = straightChain(12, 0.25f); // 11 segments, 2.75 m
     const glm::vec3 target(1.2f, 0.8f, -1.6f);
-    kke::ccdPoints(p, target);
+    khy::ccdPoints(p, target);
     EXPECT_LT(glm::length(p.back() - target), 2e-3f);
     for (size_t i = 0; i + 1 < p.size(); ++i) EXPECT_NEAR(glm::length(p[i + 1] - p[i]), 0.25f, 1e-4f);
     EXPECT_EQ(p.front(), glm::vec3(0.0f));
     // Out of reach: straight toward it.
     p = straightChain(12, 0.25f);
-    kke::ccdPoints(p, glm::vec3(0.0f, 10.0f, 0.0f));
+    khy::ccdPoints(p, glm::vec3(0.0f, 10.0f, 0.0f));
     EXPECT_NEAR(p.back().y, 2.75f, 1e-3f);
 }
 
 TEST(ProceduralAnim, CcdKeepsEveryJointWithinItsLimit) {
     std::vector<glm::vec3> p = straightChain(8, 0.3f);
-    kke::CcdSettings s;
+    khy::CcdSettings s;
     s.maxBendDegrees.assign(7, 25.0f);
     const glm::vec3 target(1.1f, 0.0f, -1.5f); // a gentle curve can get there
-    kke::ccdPoints(p, target, s);
+    khy::ccdPoints(p, target, s);
     for (float b : bends(p, glm::vec3(0, 0, -1))) EXPECT_LE(b, 25.0f + 0.05f);
     EXPECT_LT(glm::length(p.back() - target), 0.02f);
     // A target behind it can't be reached within 25 degrees a joint: it stays within them anyway.
     p = straightChain(8, 0.3f);
-    kke::ccdPoints(p, glm::vec3(0.0f, 0.0f, 1.0f), s);
+    khy::ccdPoints(p, glm::vec3(0.0f, 0.0f, 1.0f), s);
     for (float b : bends(p, glm::vec3(0, 0, -1))) EXPECT_LE(b, 25.0f + 0.05f);
 }
 
@@ -515,10 +515,10 @@ TEST(ProceduralAnim, CcdDampingSpreadsTheBend) {
     const glm::vec3 target(1.5f, 0.0f, -1.8f);
     auto spread = [&](float maxStep) {
         std::vector<glm::vec3> p = straightChain(10, 0.3f);
-        kke::CcdSettings s;
+        khy::CcdSettings s;
         s.maxStepDegrees = maxStep;
         s.iterations = 60;
-        kke::ccdPoints(p, target, s);
+        khy::ccdPoints(p, target, s);
         EXPECT_LT(glm::length(p.back() - target), 0.01f) << maxStep;
         const std::vector<float> b = bends(p, glm::vec3(0, 0, -1));
         return *std::max_element(b.begin(), b.end());
@@ -527,16 +527,16 @@ TEST(ProceduralAnim, CcdDampingSpreadsTheBend) {
 }
 
 TEST(ProceduralAnim, CcdOnABoneChain) {
-    kke::ModelData m;
+    khy::ModelData m;
     m.bones.push_back(bone("Tail1", -1, { 0, 0, 0 }));
     for (int i = 2; i <= 9; ++i) {
         const std::string name = "Tail" + std::to_string(i);
         m.bones.push_back(bone(name.c_str(), i - 2, { 0, 0, -0.2f }));
     }
-    const kke::IkChain tail = kke::findIkChain(m, "Tail1", "Tail9");
-    kke::Pose pose = rest(m);
+    const khy::IkChain tail = khy::findIkChain(m, "Tail1", "Tail9");
+    khy::Pose pose = rest(m);
     const glm::vec3 target(0.5f, 0.4f, -1.0f);
-    kke::solveCcd(m, pose, tail, target);
+    khy::solveCcd(m, pose, tail, target);
     EXPECT_LT(glm::length(posOf(m, pose, tail.bones.back()) - target), 0.01f);
     for (size_t i = 0; i + 1 < tail.bones.size(); ++i)
         EXPECT_NEAR(glm::length(posOf(m, pose, tail.bones[i + 1]) - posOf(m, pose, tail.bones[i])), 0.2f, 1e-3f);

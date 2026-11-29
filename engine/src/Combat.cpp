@@ -1,10 +1,10 @@
-#include "kke/Combat.h"
+#include "khy/Combat.h"
 
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
 
-namespace kke {
+namespace khy {
 
 AttackDesc AttackDesc::light() {
     AttackDesc a;
@@ -634,4 +634,4 @@ const std::vector<HitEvent>& CombatWorld::step(float dt) {
     return m_events;
 }
 
-} // namespace kke
+} // namespace khy

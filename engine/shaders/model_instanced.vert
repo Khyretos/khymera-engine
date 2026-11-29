@@ -1,9 +1,9 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-// kke::ModelModule's INSTANCED vertex shader (model_instanced.vert): model.vert
+// khy::ModelModule's INSTANCED vertex shader (model_instanced.vert): model.vert
 // with the model matrix and tint per instance (binding 1) instead of in
 // push constants, so N copies of a mesh part are one draw call. Original:
-// kke::ModelModule's vertex shader: cube.vert plus per-instance tint and
+// khy::ModelModule's vertex shader: cube.vert plus per-instance tint and
 // world-grid overlay parameters passed through push constants (112 bytes,
 // under the 128-byte guaranteed minimum).
 layout(location = 0) in vec3 inPosition;
@@ -16,7 +16,7 @@ layout(location = 9) in vec4 inModel1;
 layout(location = 10) in vec4 inModel2;
 layout(location = 11) in vec4 inModel3;
 layout(location = 12) in vec4 inTint;
-layout(location = 13) in vec4 inKeep; // xy: a LOD cross-fade's dither range (kke::lodFadeKeep)
+layout(location = 13) in vec4 inKeep; // xy: a LOD cross-fade's dither range (khy::lodFadeKeep)
 
 layout(location = 0) out vec3 fragColor;
 layout(location = 1) out vec3 fragNormalWorld;
@@ -40,7 +40,7 @@ layout(push_constant) uniform PushConstants {
 
 struct GPULight { vec4 directionOrPosition; vec4 colorIntensity; vec4 params; };
 layout(set = 0, binding = 0) uniform LightingUBO {
-    GPULight lights[16]; // kke::Lighting::kMaxLights
+    GPULight lights[16]; // khy::Lighting::kMaxLights
     vec4 ambient;
     vec4 cameraPos;
     mat4 lightViewProj;

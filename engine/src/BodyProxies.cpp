@@ -1,4 +1,4 @@
-#include "kke/BodyProxies.h"
+#include "khy/BodyProxies.h"
 
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -147,4 +147,4 @@ void BodyProxyColliders::remove(RigidWorld& world) {
     m_bodies.clear();
 }
 
-} // namespace kke
+} // namespace khy

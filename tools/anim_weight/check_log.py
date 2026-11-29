@@ -6,7 +6,7 @@
         [--max-pelvis-low CM] [--min-knee DEG] [--max-sole-gap MM] [--max-hang-inside CM]
         [--max-carry-mm MM] [--max-crawl-slide CM] [--max-crawl-speed MS]
 
-Reads the last "anim weight at the end" lines (KKE_ANIM_STATS=1) and fails
+Reads the last "anim weight at the end" lines (KHY_ANIM_STATS=1) and fails
 (exit 1) when a hand or forearm was inside the ledge in more than
 --max-inside hang frames (default 5), when the pose pops made after the clip
 (IK, layers) are more than --max-added (default 20), or when the mean foot
@@ -56,7 +56,7 @@ def main() -> int:
     pops = re.findall(r"anim weight at the end \(.*?foot slide ([0-9.]+) cm mean, ([0-9.]+) cm worst; (\d+) pose pops \((\d+) made after the clip", text)
     hang = re.findall(r"anim weight at the end: hanging (\d+) frames, .*? in (\d+) of them, worst ([0-9.]+) cm \(([^)]*)\)", text)
     if not pops:
-        print(f"{a.log}: no 'anim weight at the end' line (was KKE_ANIM_STATS=1 set, did the run finish?)")
+        print(f"{a.log}: no 'anim weight at the end' line (was KHY_ANIM_STATS=1 set, did the run finish?)")
         return 1
     slide, worst, total, added = pops[-1]
     print(f"foot slide {slide} cm mean, {worst} cm worst; pose pops {total}, {added} made after the clip")

@@ -1,16 +1,16 @@
-#include "kke/DemoControls.h"
-#include "kke/InputDevices.h"
-#include "kke/InputKeys.h"
-#include "kke/TouchControls.h"
+#include "khy/DemoControls.h"
+#include "khy/InputDevices.h"
+#include "khy/InputKeys.h"
+#include "khy/TouchControls.h"
 
-#include "kke/modules/InputModule.h"
+#include "khy/modules/InputModule.h"
 
 
 #include <algorithm>
 #include <cstdio>
 #include <string_view>
 
-namespace kke::demo_controls {
+namespace khy::demo_controls {
 
 namespace {
 
@@ -94,41 +94,41 @@ void define(InputMap& m) {
         if (m.bindingsFor(action).empty()) add();
     };
     bindOnce(kUse, [&] {
-        m.addBinding(IM::bind(kUse, IM::key(kke::Key::F)));
-        m.addBinding(IM::bind(kUse, IM::pad(kke::PadButton::West)));
+        m.addBinding(IM::bind(kUse, IM::key(khy::Key::F)));
+        m.addBinding(IM::bind(kUse, IM::pad(khy::PadButton::West)));
     });
     // Keys without Shift: Shift is held to sprint, and Shift+Q would then
     // turn every Q into "previous". Z and X sit side by side like the d-pad.
     bindOnce(kItemNext, [&] {
-        m.addBinding(IM::bind(kItemNext, IM::key(kke::Key::Q)));
-        m.addBinding(IM::bind(kItemNext, IM::key(kke::Key::X)));
-        m.addBinding(IM::bind(kItemNext, IM::pad(kke::PadButton::DpadRight)));
+        m.addBinding(IM::bind(kItemNext, IM::key(khy::Key::Q)));
+        m.addBinding(IM::bind(kItemNext, IM::key(khy::Key::X)));
+        m.addBinding(IM::bind(kItemNext, IM::pad(khy::PadButton::DpadRight)));
     });
     bindOnce(kItemPrev, [&] {
-        m.addBinding(IM::bind(kItemPrev, IM::key(kke::Key::Z)));
-        m.addBinding(IM::bind(kItemPrev, IM::pad(kke::PadButton::DpadLeft)));
+        m.addBinding(IM::bind(kItemPrev, IM::key(khy::Key::Z)));
+        m.addBinding(IM::bind(kItemPrev, IM::pad(khy::PadButton::DpadLeft)));
     });
     for (int i = 0; i < 9; ++i) {
         const std::string id = itemAction(i);
-        if (m.bindingsFor(id).empty()) m.addBinding(IM::bind(id, IM::key(static_cast<kke::Key>(kke::asInt(kke::Key::Num1) + i))));
+        if (m.bindingsFor(id).empty()) m.addBinding(IM::bind(id, IM::key(static_cast<khy::Key>(khy::asInt(khy::Key::Num1) + i))));
     }
     bindOnce(kSceneNext, [&] {
-        m.addBinding(IM::bind(kSceneNext, IM::key(kke::Key::Tab)));
-        m.addBinding(IM::bind(kSceneNext, IM::pad(kke::PadButton::RightShoulder)));
+        m.addBinding(IM::bind(kSceneNext, IM::key(khy::Key::Tab)));
+        m.addBinding(IM::bind(kSceneNext, IM::pad(khy::PadButton::RightShoulder)));
     });
     bindOnce(kScenePrev, [&] {
         // Page Up: the key left of 1 (`) is the panel's hide key now (task 218-9), and Shift+Tab: see Z above.
-        m.addBinding(IM::bind(kScenePrev, IM::key(kke::Key::PageUp)));
+        m.addBinding(IM::bind(kScenePrev, IM::key(khy::Key::PageUp)));
         // A tap: LB held is the tool wheel.
-        Binding lb = IM::bind(kScenePrev, IM::pad(kke::PadButton::LeftShoulder), Trigger::Tap);
+        Binding lb = IM::bind(kScenePrev, IM::pad(khy::PadButton::LeftShoulder), Trigger::Tap);
         lb.tapTime = 0.3f;
         m.addBinding(lb);
     });
     bindOnce(kWheel, [&] {
-        Binding lb = IM::bind(kWheel, IM::pad(kke::PadButton::LeftShoulder), Trigger::Hold);
+        Binding lb = IM::bind(kWheel, IM::pad(khy::PadButton::LeftShoulder), Trigger::Hold);
         lb.holdTime = 0.3f;
         m.addBinding(lb);
-        m.addBinding(IM::bind(kWheel, IM::key(kke::Key::G), Trigger::Continuous));
+        m.addBinding(IM::bind(kWheel, IM::key(khy::Key::G), Trigger::Continuous));
     });
     bindOnce(kWheelMouse, [&] {
         Binding mx = IM::bind(kWheelMouse, { SourceKind::MouseMotion, 0, 0, 0 }, Trigger::Continuous);
@@ -138,14 +138,14 @@ void define(InputMap& m) {
         m.addBinding(my);
     });
     bindOnce(kWheelStick, [&] {
-        Binding rs = IM::bind(kWheelStick, IM::padAxis(kke::PadAxis::RightX), Trigger::Continuous);
-        rs.sourceY = IM::padAxis(kke::PadAxis::RightY); // SDL's y is down, as on the screen
+        Binding rs = IM::bind(kWheelStick, IM::padAxis(khy::PadAxis::RightX), Trigger::Continuous);
+        rs.sourceY = IM::padAxis(khy::PadAxis::RightY); // SDL's y is down, as on the screen
         m.addBinding(rs);
     });
     bindOnce(kReset, [&] {
-        m.addBinding(IM::bind(kReset, IM::key(kke::Key::R)));
+        m.addBinding(IM::bind(kReset, IM::key(khy::Key::R)));
         // Held a second: a quick press of Y is "interact", never a reset by accident.
-        Binding y = IM::bind(kReset, IM::pad(kke::PadButton::North), Trigger::Hold);
+        Binding y = IM::bind(kReset, IM::pad(khy::PadButton::North), Trigger::Hold);
         y.holdTime = 1.0f;
         m.addBinding(y);
         // Then "interact" on Y fires on a quick release (a tap), not as Y
@@ -153,7 +153,7 @@ void define(InputMap& m) {
         std::vector<Binding> in;
         for (size_t i : m.bindingsFor("interact")) in.push_back(m.bindings()[i]);
         auto onY = [](const Binding& b) {
-            return b.source.kind == SourceKind::GamepadButton && b.source.code == kke::asInt(kke::PadButton::North) && b.trigger == Trigger::Press && b.modifiers.empty();
+            return b.source.kind == SourceKind::GamepadButton && b.source.code == khy::asInt(khy::PadButton::North) && b.trigger == Trigger::Press && b.modifiers.empty();
         };
         if (std::any_of(in.begin(), in.end(), onY)) {
             m.clearBindings("interact");
@@ -167,20 +167,20 @@ void define(InputMap& m) {
         }
     });
     bindOnce(kCloser, [&] {
-        Binding in = IM::bind(kCloser, IM::pad(kke::PadButton::DpadUp), Trigger::Continuous);
-        Binding out = IM::bind(kCloser, IM::pad(kke::PadButton::DpadDown), Trigger::Continuous);
+        Binding in = IM::bind(kCloser, IM::pad(khy::PadButton::DpadUp), Trigger::Continuous);
+        Binding out = IM::bind(kCloser, IM::pad(khy::PadButton::DpadDown), Trigger::Continuous);
         out.scale = -1.0f;
         m.addBinding(in);
         m.addBinding(out);
     });
-    bindOnce(kBar, [&] { m.addBinding(IM::bind(kBar, IM::key(kke::Key::H))); });
+    bindOnce(kBar, [&] { m.addBinding(IM::bind(kBar, IM::key(khy::Key::H))); });
 }
 
 std::string describe(const InputSource& s) {
     char buf[96];
     switch (s.kind) {
     case SourceKind::Key: {
-        const std::string n = keyName(static_cast<kke::Key>(s.code));
+        const std::string n = keyName(static_cast<khy::Key>(s.code));
         std::snprintf(buf, sizeof(buf), "key %s", !n.empty() ? n.c_str() : std::to_string(s.code).c_str());
         return buf;
     }
@@ -192,12 +192,12 @@ std::string describe(const InputSource& s) {
     case SourceKind::MouseWheel: return s.code == 0 ? "mouse wheel" : "mouse wheel sideways";
     case SourceKind::MouseMotion: return s.code == 0 ? "mouse x" : "mouse y";
     case SourceKind::GamepadButton: {
-        const std::string n = padButtonName(static_cast<kke::PadButton>(s.code));
+        const std::string n = padButtonName(static_cast<khy::PadButton>(s.code));
         std::snprintf(buf, sizeof(buf), "pad %s", !n.empty() ? n.c_str() : std::to_string(s.code).c_str());
         return buf;
     }
     case SourceKind::GamepadAxis: {
-        const std::string n = padAxisName(static_cast<kke::PadAxis>(s.code));
+        const std::string n = padAxisName(static_cast<khy::PadAxis>(s.code));
         std::snprintf(buf, sizeof(buf), "pad %s%s", !n.empty() ? n.c_str() : std::to_string(s.code).c_str(), s.half > 0 ? "+" : s.half < 0 ? "-" : "");
         return buf;
     }
@@ -347,4 +347,4 @@ int Cycle::fromInput(const InputMap& m, int current, int count, bool scenes) {
     return current;
 }
 
-} // namespace kke::demo_controls
+} // namespace khy::demo_controls

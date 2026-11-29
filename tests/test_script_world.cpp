@@ -1,12 +1,12 @@
-// world.* in Lua (kke/ScriptWorld.h, ENG-F64 / ENG-F78).
-#include "kke/LuaAux.h"
-#include "kke/ScriptVM.h"
-#include "kke/ScriptWorld.h"
+// world.* in Lua (khy/ScriptWorld.h, ENG-F64 / ENG-F78).
+#include "khy/LuaAux.h"
+#include "khy/ScriptVM.h"
+#include "khy/ScriptWorld.h"
 
 #include <gtest/gtest.h>
 #include <lua.h>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 

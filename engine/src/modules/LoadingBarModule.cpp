@@ -1,16 +1,16 @@
-#include "kke/modules/LoadingBarModule.h"
-#include "kke/Text.h"
+#include "khy/modules/LoadingBarModule.h"
+#include "khy/Text.h"
 
-#include "kke/Application.h"
-#include "kke/Log.h"
-#include "kke/modules/UiModule.h"
+#include "khy/Application.h"
+#include "khy/Log.h"
+#include "khy/modules/UiModule.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <typeindex>
 
-namespace kke {
+namespace khy {
 
 namespace {
 const char* kRml = R"(
@@ -76,7 +76,7 @@ void LoadingBarModule::frameStart(const UpdateContext& ctx) {
         if (m_alpha <= 0.0f) m_doc.hide();
         else {
             if (!m_doc.visible()) m_doc.show();
-            m_box.setProperty("opacity", kke::floatText(m_alpha));
+            m_box.setProperty("opacity", khy::floatText(m_alpha));
         }
     }
     if (m_alpha > 0.0f) m_doc.toFront(); // over the menus
@@ -100,4 +100,4 @@ void LoadingBarModule::shutdown() {
     m_box = m_label = m_fill = {};
 }
 
-} // namespace kke
+} // namespace khy

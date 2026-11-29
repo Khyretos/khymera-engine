@@ -9,11 +9,11 @@
 // The atlas-mapped parts (window frames, doors, trims) keep their UVs. Learned from triplanar / box
 // mapping as used for modular kits (e.g. GPU Gems 3 ch. 1's terrain texturing), written anew.
 
-#include "kke/ModelAsset.h"
+#include "khy/ModelAsset.h"
 
 #include <functional>
 
-namespace kke_crowd {
+namespace khy_crowd {
 
 struct ContinuousUvResult {
     int surfaces = 0;          // materials remapped
@@ -23,6 +23,6 @@ struct ContinuousUvResult {
 // `tiles`: whether a material is a tiling surface (not the atlas). `run`: the piece's length along its
 // x once placed (the kit fit scales x to kKitModule; the UVs follow the placed size); `height` its
 // storey. The image's scale is measured from the file's own UVs on those surfaces.
-ContinuousUvResult continuousUvs(kke::ModelData& model, const std::function<bool(const kke::ModelMaterial&)>& tiles, float run, float height);
+ContinuousUvResult continuousUvs(khy::ModelData& model, const std::function<bool(const khy::ModelMaterial&)>& tiles, float run, float height);
 
-} // namespace kke_crowd
+} // namespace khy_crowd

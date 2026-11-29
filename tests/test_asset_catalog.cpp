@@ -1,5 +1,5 @@
-#include "kke/AssetCatalog.h"
-#include "kke/KnownPacks.h"
+#include "khy/AssetCatalog.h"
+#include "khy/KnownPacks.h"
 
 #include <gtest/gtest.h>
 
@@ -38,7 +38,7 @@ void touch(const fs::path& p) {
 // (see HARDWARE_TESTS / session notes): packs side by side, no
 // _SourceFiles, Town keeps meshes in "FBX", both ship OBJ duplicates.
 fs::path makeUserLayout() {
-    fs::path root = fs::temp_directory_path() / "kke_catalog_user";
+    fs::path root = fs::temp_directory_path() / "khy_catalog_user";
     fs::remove_all(root);
     touch(root / "POLYGON_Prototype/Characters/SK_Character_Dummy_Male_01.fbx");
     touch(root / "POLYGON_Prototype/Characters/SM_Chr_Attach_Male_Hair_01.fbx");
@@ -65,7 +65,7 @@ fs::path makeUserLayout() {
 
 TEST(AssetCatalog, FindsSideBySidePacks) {
     fs::path root = makeUserLayout();
-    auto c = kke::AssetCatalog::scan(root.string());
+    auto c = khy::AssetCatalog::scan(root.string());
     ASSERT_EQ(c.packs.size(), 2u);
     EXPECT_EQ(c.packs[0].name, "POLYGON_Prototype");
     EXPECT_EQ(c.packs[1].name, "POLYGON_Town");
@@ -76,37 +76,37 @@ TEST(AssetCatalog, FindsSideBySidePacks) {
 
 TEST(AssetCatalog, OnlyPacksSkipsTheRest) {
     fs::path root = makeUserLayout();
-    kke::CatalogScanOptions o;
+    khy::CatalogScanOptions o;
     o.onlyPacks = { "POLYGON_Town", "NotThere" };
-    auto c = kke::AssetCatalog::scan(root.string(), o);
+    auto c = khy::AssetCatalog::scan(root.string(), o);
     ASSERT_EQ(c.packs.size(), 1u);
     EXPECT_EQ(c.packs[0].name, "POLYGON_Town");
     EXPECT_NE(c.find("SM_Bld_House_01"), nullptr);
     EXPECT_EQ(c.find("SM_Prop_Crate_01"), nullptr);
     // A root that is itself one pack isn't filtered away.
     o.onlyPacks = { "Something_Else" };
-    EXPECT_EQ(kke::AssetCatalog::scan((root / "POLYGON_Town").string(), o).packs.size(), 1u);
+    EXPECT_EQ(khy::AssetCatalog::scan((root / "POLYGON_Town").string(), o).packs.size(), 1u);
     fs::remove_all(root);
 }
 
 TEST(AssetCatalog, PackNamesWithoutTheDownloadSuffix) {
-    EXPECT_EQ(kke::packBaseName("POLYGON_Street_Racer_SourceFiles_v3"), "POLYGON_Street_Racer");
-    EXPECT_EQ(kke::packBaseName("POLYGON_Nature_Source_Files_v2"), "POLYGON_Nature");
-    EXPECT_EQ(kke::packBaseName("PolygonTown_Source_Files"), "PolygonTown");
-    EXPECT_EQ(kke::packBaseName("POLYGON_WaterGuns_Unreal_SourceFiles_v2"), "POLYGON_WaterGuns");
-    EXPECT_EQ(kke::packBaseName("SIDEKICK_Starter_Unreal_v1_0_0"), "SIDEKICK_Starter");
-    EXPECT_EQ(kke::packBaseName("POLYGON_Town (1)"), "POLYGON_Town");
-    EXPECT_EQ(kke::packBaseName("POLYGON_Town"), "POLYGON_Town");
-    EXPECT_EQ(kke::packBaseName("Farm Animals Animated  by Quaternius"), "Farm Animals Animated  by Quaternius");
+    EXPECT_EQ(khy::packBaseName("POLYGON_Street_Racer_SourceFiles_v3"), "POLYGON_Street_Racer");
+    EXPECT_EQ(khy::packBaseName("POLYGON_Nature_Source_Files_v2"), "POLYGON_Nature");
+    EXPECT_EQ(khy::packBaseName("PolygonTown_Source_Files"), "PolygonTown");
+    EXPECT_EQ(khy::packBaseName("POLYGON_WaterGuns_Unreal_SourceFiles_v2"), "POLYGON_WaterGuns");
+    EXPECT_EQ(khy::packBaseName("SIDEKICK_Starter_Unreal_v1_0_0"), "SIDEKICK_Starter");
+    EXPECT_EQ(khy::packBaseName("POLYGON_Town (1)"), "POLYGON_Town");
+    EXPECT_EQ(khy::packBaseName("POLYGON_Town"), "POLYGON_Town");
+    EXPECT_EQ(khy::packBaseName("Farm Animals Animated  by Quaternius"), "Farm Animals Animated  by Quaternius");
     // Packs extracted as they were downloaded: found by their short names.
-    fs::path root = fs::temp_directory_path() / "kke_catalog_download_names";
+    fs::path root = fs::temp_directory_path() / "khy_catalog_download_names";
     fs::remove_all(root);
     touch(root / "POLYGON_Street_Racer_SourceFiles_v3/FBX/SM_Prop_Sign_Start_01.fbx");
     touch(root / "POLYGON_Nature_Source_Files_v2/FBX/SM_Tree_Pine_01.fbx");
     touch(root / "POLYGON_Town_SourceFiles_v5/FBX/SM_Bld_House_01.fbx");
-    kke::CatalogScanOptions o;
+    khy::CatalogScanOptions o;
     o.onlyPacks = { "POLYGON_Street_Racer", "POLYGON_Nature" };
-    auto c = kke::AssetCatalog::scan(root.string(), o);
+    auto c = khy::AssetCatalog::scan(root.string(), o);
     ASSERT_EQ(c.packs.size(), 2u);
     EXPECT_EQ(c.packs[0].name, "POLYGON_Nature");
     EXPECT_EQ(c.packs[1].name, "POLYGON_Street_Racer");
@@ -118,7 +118,7 @@ TEST(AssetCatalog, PackNamesWithoutTheDownloadSuffix) {
 
 TEST(AssetCatalog, PrefersFbxOverObjDuplicates) {
     fs::path root = makeUserLayout();
-    auto c = kke::AssetCatalog::scan(root.string());
+    auto c = khy::AssetCatalog::scan(root.string());
     auto crates = c.filter("POLYGON_Prototype", "", "crate");
     ASSERT_EQ(crates.size(), 1u);
     EXPECT_EQ(fs::path(crates[0]->path).extension(), ".fbx");
@@ -130,7 +130,7 @@ TEST(AssetCatalog, PrefersFbxOverObjDuplicates) {
 
 TEST(AssetCatalog, CategoriesFromSyntyPrefixes) {
     fs::path root = makeUserLayout();
-    auto c = kke::AssetCatalog::scan(root.string());
+    auto c = khy::AssetCatalog::scan(root.string());
     auto cats = c.categories();
     std::vector<std::string> expected = { "Characters", "Character parts", "Buildings", "Props", "Environment", "Vehicles", "Scenes" };
     EXPECT_EQ(cats, expected);
@@ -138,19 +138,19 @@ TEST(AssetCatalog, CategoriesFromSyntyPrefixes) {
     ASSERT_EQ(chars.size(), 2u);
     EXPECT_TRUE(chars[0]->skinned);
     EXPECT_EQ(c.filter("POLYGON_Town", "Vehicles", "").size(), 1u);
-    EXPECT_EQ(kke::categoryForAssetName("SM_Wep_Sword_01"), "Weapons");
-    EXPECT_EQ(kke::categoryForAssetName("SM_Env_Rock_03"), "Environment");
-    EXPECT_EQ(kke::categoryForAssetName("Banana"), "Other");
+    EXPECT_EQ(khy::categoryForAssetName("SM_Wep_Sword_01"), "Weapons");
+    EXPECT_EQ(khy::categoryForAssetName("SM_Env_Rock_03"), "Environment");
+    EXPECT_EQ(khy::categoryForAssetName("Banana"), "Other");
     fs::remove_all(root);
 }
 
 TEST(AssetCatalog, PicksMainTextureNotEmissionOrNormal) {
     fs::path root = makeUserLayout();
-    auto c = kke::AssetCatalog::scan(root.string());
+    auto c = khy::AssetCatalog::scan(root.string());
     EXPECT_EQ(fs::path(c.pack("POLYGON_Prototype")->defaultTexture).filename(), "PolygonPrototype_Texture_01.png");
     EXPECT_EQ(fs::path(c.pack("POLYGON_Town")->defaultTexture).filename(), "PolygonTown_Texture_01_A.png");
     // Variants and overlays: helpers (emission) excluded, grids separate.
-    const kke::CatalogPack* proto = c.pack("POLYGON_Prototype");
+    const khy::CatalogPack* proto = c.pack("POLYGON_Prototype");
     ASSERT_EQ(proto->textureVariants.size(), 2u);
     EXPECT_EQ(fs::path(proto->textureVariants[1]).filename(), "PolygonPrototype_Texture_02.png");
     ASSERT_EQ(proto->overlayTextures.size(), 1u);
@@ -161,14 +161,14 @@ TEST(AssetCatalog, PicksMainTextureNotEmissionOrNormal) {
 }
 
 TEST(AssetCatalog, SinglePackAsRootAndSourceFilesLayout) {
-    fs::path root = fs::temp_directory_path() / "kke_catalog_single";
+    fs::path root = fs::temp_directory_path() / "khy_catalog_single";
     fs::remove_all(root);
     touch(root / "_SourceFiles/Characters/SK_Guy_01.fbx");
     touch(root / "_SourceFiles/StaticMeshes/SM_Prop_Box_01.fbx");
     touch(root / "_SourceFiles/Textures/Pack_Texture_01.png");
-    auto c = kke::AssetCatalog::scan(root.string());
+    auto c = khy::AssetCatalog::scan(root.string());
     ASSERT_EQ(c.packs.size(), 1u);
-    EXPECT_EQ(c.packs[0].name, "kke_catalog_single");
+    EXPECT_EQ(c.packs[0].name, "khy_catalog_single");
     EXPECT_EQ(c.assets.size(), 2u);
     EXPECT_FALSE(c.packs[0].defaultTexture.empty());
     fs::remove_all(root);
@@ -179,7 +179,7 @@ TEST(AssetCatalog, SinglePackAsRootAndSourceFilesLayout) {
 // ground/leaf detail textures, Pumpkin "POLYGON_Pumpkin_Tex". Maya's
 // .mayaSwatches thumbnails are never the atlas.
 TEST(AssetCatalog, FindsAtlasesWithoutTheUsualName) {
-    fs::path root = fs::temp_directory_path() / "kke_catalog_names";
+    fs::path root = fs::temp_directory_path() / "khy_catalog_names";
     fs::remove_all(root);
     touch(root / "Bare/SM_Prop_Bow_01.fbx");
     touch(root / "Bare/Texture_01.png");
@@ -189,7 +189,7 @@ TEST(AssetCatalog, FindsAtlasesWithoutTheUsualName) {
     touch(root / "Nature/Textures/PolygonNature_01.png");
     touch(root / "Pumpkin/SM_Prop_Pumpkin_01.fbx");
     touch(root / "Pumpkin/POLYGON_Pumpkin_Tex.png");
-    auto c = kke::AssetCatalog::scan(root.string());
+    auto c = khy::AssetCatalog::scan(root.string());
     ASSERT_EQ(c.packs.size(), 3u);
     for (const auto& p : c.packs) {
         std::string t = fs::path(p.defaultTexture).filename().string();
@@ -208,15 +208,15 @@ TEST(AssetCatalog, FindsAtlasesWithoutTheUsualName) {
 }
 
 TEST(AssetCatalog, SameNameInTwoPacksPrefersTheSceneOnes) {
-    fs::path root = fs::temp_directory_path() / "kke_catalog_dupes";
+    fs::path root = fs::temp_directory_path() / "khy_catalog_dupes";
     fs::remove_all(root);
     touch(root / "POLYGON_City/FBX/SM_Bld_Shop_01.fbx");
     touch(root / "PolygonTown_Source_Files/FBX/SM_Bld_Shop_01.fbx");
-    kke::AssetCatalog c = kke::AssetCatalog::scan(root.string());
-    const kke::CatalogAsset* town = c.find("SM_Bld_Shop_01", { "PolygonTown_Source_Files" });
+    khy::AssetCatalog c = khy::AssetCatalog::scan(root.string());
+    const khy::CatalogAsset* town = c.find("SM_Bld_Shop_01", { "PolygonTown_Source_Files" });
     ASSERT_NE(town, nullptr);
     EXPECT_NE(town->path.find("PolygonTown"), std::string::npos);
-    const kke::CatalogAsset* city = c.find("SM_Bld_Shop_01", { "POLYGON_City" });
+    const khy::CatalogAsset* city = c.find("SM_Bld_Shop_01", { "POLYGON_City" });
     ASSERT_NE(city, nullptr);
     EXPECT_NE(city->path.find("POLYGON_City"), std::string::npos);
     EXPECT_NE(c.find("SM_Bld_Shop_01", { "Nope" }), nullptr); // any pack after that
@@ -224,7 +224,7 @@ TEST(AssetCatalog, SameNameInTwoPacksPrefersTheSceneOnes) {
 }
 
 TEST(AssetCatalog, TexturesNamedAfterTheAssetOrMaterial) {
-    fs::path root = fs::temp_directory_path() / "kke_catalog_named";
+    fs::path root = fs::temp_directory_path() / "khy_catalog_named";
     fs::remove_all(root);
     touch(root / "Town/FBX/SM_Env_Road_01.fbx");
     touch(root / "Town/FBX/SM_Bld_House_01.fbx");
@@ -238,7 +238,7 @@ TEST(AssetCatalog, TexturesNamedAfterTheAssetOrMaterial) {
     touch(root / "Nature/Textures/Leaves/Leaves_Pine_Texture.png");
     touch(root / "Nature/Textures/Leaves/Leaves_Pine_MaskTexture.png");
     touch(root / "Nature/Textures/Trunks/Birch_Trunk_Texture.png");
-    kke::AssetCatalog c = kke::AssetCatalog::scan(root.string());
+    khy::AssetCatalog c = khy::AssetCatalog::scan(root.string());
     auto name = [](const std::string& p) { return fs::path(p).filename().string(); };
     EXPECT_EQ(name(c.namedTexture(*c.find("SM_Env_Road_01"))), "PolygonTown_Road_01.png");
     EXPECT_EQ(c.namedTexture(*c.find("SM_Bld_House_01")), "");
@@ -253,7 +253,7 @@ TEST(AssetCatalog, TexturesNamedAfterTheAssetOrMaterial) {
 // which Synty never ships; the name lookup matched "texture" in Generic_Water_Texture.png and the walls were
 // drawn with water. Now: the missing file's own prefix finds the pack atlas, and "texture" matches nothing.
 TEST(AssetCatalog, AMissingSyntyTextureGetsItsPacksAtlasNotWater) {
-    fs::path root = fs::temp_directory_path() / "kke_catalog_shops";
+    fs::path root = fs::temp_directory_path() / "khy_catalog_shops";
     fs::remove_all(root);
     touch(root / "POLYGON_Shops/Generic/FBX/SM_Bld_Base_Wall_01.fbx");
     touch(root / "POLYGON_Shops/Generic/Textures/Generic_Water_Texture.png");
@@ -262,12 +262,12 @@ TEST(AssetCatalog, AMissingSyntyTextureGetsItsPacksAtlasNotWater) {
     touch(root / "POLYGON_Shops/Shops/Textures/PolygonShops_Texture_01_B.png");
     touch(root / "POLYGON_Shops/Shops/Textures/PolygonShops_Texture_01_A.png");
     touch(root / "POLYGON_Shops/Shops/Textures/PolygonShops_Texture_02_A.png");
-    kke::AssetCatalog c = kke::AssetCatalog::scan(root.string());
+    khy::AssetCatalog c = khy::AssetCatalog::scan(root.string());
     auto name = [](const std::string& p) { return fs::path(p).filename().string(); };
     EXPECT_EQ(name(c.atlasFor("U:/Dropbox/SyntyStudios/PolygonShops/Textures/PolygonShops_Walls_Texture_01.psd")), "PolygonShops_Texture_01_A.png");
     EXPECT_EQ(c.atlasFor("Foo_Walls_Texture_01.psd"), "") << "a short prefix says nothing";
     EXPECT_EQ(c.atlasFor("PolygonDungeon_Texture_01.psd"), "") << "a pack that isn't here";
-    const kke::CatalogAsset* wall = c.find("SM_Bld_Base_Wall_01");
+    const khy::CatalogAsset* wall = c.find("SM_Bld_Base_Wall_01");
     ASSERT_NE(wall, nullptr);
     const std::string named = c.namedTexture(*wall, "PolygonShops_Walls_Texture");
     EXPECT_EQ(named.find("Water"), std::string::npos) << named << ": 'texture' is in every name, it matches nothing";
@@ -276,13 +276,13 @@ TEST(AssetCatalog, AMissingSyntyTextureGetsItsPacksAtlasNotWater) {
 }
 
 TEST(AssetCatalog, MissingOrEmptyFolderIsEmptyNotAnError) {
-    EXPECT_TRUE(kke::AssetCatalog::scan("/no/such/folder").packs.empty());
-    fs::path root = fs::temp_directory_path() / "kke_catalog_empty";
+    EXPECT_TRUE(khy::AssetCatalog::scan("/no/such/folder").packs.empty());
+    fs::path root = fs::temp_directory_path() / "khy_catalog_empty";
     fs::remove_all(root);
     fs::create_directories(root / "Stuff");
-    EXPECT_TRUE(kke::AssetCatalog::scan(root.string()).assets.empty());
-    EXPECT_TRUE(kke::AssetCatalog::scan(root.string()).errors.empty());
-    EXPECT_TRUE(kke::AssetCatalog::scan("/no/such/folder").errors.empty());
+    EXPECT_TRUE(khy::AssetCatalog::scan(root.string()).assets.empty());
+    EXPECT_TRUE(khy::AssetCatalog::scan(root.string()).errors.empty());
+    EXPECT_TRUE(khy::AssetCatalog::scan("/no/such/folder").errors.empty());
     fs::remove_all(root);
 }
 
@@ -290,8 +290,8 @@ TEST(AssetCatalog, MissingOrEmptyFolderIsEmptyNotAnError) {
 // scan is exactly what it would have been without the hiccup.
 TEST(AssetCatalog, TransientReadErrorsAreRetried) {
     fs::path root = makeUserLayout();
-    const kke::AssetCatalog clean = kke::AssetCatalog::scan(root.string());
-    kke::CatalogScanOptions o;
+    const khy::AssetCatalog clean = khy::AssetCatalog::scan(root.string());
+    khy::CatalogScanOptions o;
     o.firstRetryDelayMs = 1;
     int injected = 0;
     o.injectListingError = [&](const std::string& dir, int attempt) {
@@ -301,7 +301,7 @@ TEST(AssetCatalog, TransientReadErrorsAreRetried) {
         }
         return std::error_code{};
     };
-    const kke::AssetCatalog c = kke::AssetCatalog::scan(root.string(), o);
+    const khy::AssetCatalog c = khy::AssetCatalog::scan(root.string(), o);
     EXPECT_GE(injected, 2); // both packs' Textures folders
     EXPECT_TRUE(c.errors.empty());
     ASSERT_EQ(c.packs.size(), clean.packs.size());
@@ -317,7 +317,7 @@ TEST(AssetCatalog, TransientReadErrorsAreRetried) {
 // the pack is still scanned, instead of the scan silently stopping there.
 TEST(AssetCatalog, PersistentReadErrorIsReportedAndScanContinues) {
     fs::path root = makeUserLayout();
-    kke::CatalogScanOptions o;
+    khy::CatalogScanOptions o;
     o.attempts = 3;
     o.firstRetryDelayMs = 1;
     int tries = 0;
@@ -328,7 +328,7 @@ TEST(AssetCatalog, PersistentReadErrorIsReportedAndScanContinues) {
         }
         return std::error_code{};
     };
-    const kke::AssetCatalog c = kke::AssetCatalog::scan(root.string(), o);
+    const khy::AssetCatalog c = khy::AssetCatalog::scan(root.string(), o);
     EXPECT_EQ(tries, 3);
     ASSERT_EQ(c.errors.size(), 1u);
     EXPECT_EQ(fs::path(c.errors[0].path), root / "POLYGON_Town" / "Textures");
@@ -344,7 +344,7 @@ TEST(AssetCatalog, PersistentReadErrorIsReportedAndScanContinues) {
 // Errors that won't go away (permission denied, not found) aren't retried.
 TEST(AssetCatalog, PermanentErrorsAreNotRetried) {
     fs::path root = makeUserLayout();
-    kke::CatalogScanOptions o;
+    khy::CatalogScanOptions o;
     o.firstRetryDelayMs = 1;
     int tries = 0;
     o.injectListingError = [&](const std::string& dir, int) {
@@ -352,7 +352,7 @@ TEST(AssetCatalog, PermanentErrorsAreNotRetried) {
         ++tries;
         return std::make_error_code(std::errc::permission_denied);
     };
-    const kke::AssetCatalog c = kke::AssetCatalog::scan(root.string(), o);
+    const khy::AssetCatalog c = khy::AssetCatalog::scan(root.string(), o);
     EXPECT_EQ(c.errors.size(), 2u); // Prototype/OBJ and Town/OBJ, once each
     EXPECT_EQ(tries, 2);
     EXPECT_EQ(c.find("SM_Prop_OnlyObj_01"), nullptr); // lived only in the unreadable folder
@@ -364,7 +364,7 @@ TEST(AssetCatalog, PermanentErrorsAreNotRetried) {
 TEST(AssetCatalog, BrokenLinkIsReported) {
     fs::path root = makeUserLayout();
     fs::create_symlink(root / "gone.fbx", root / "POLYGON_Town/FBX/SM_Prop_Missing_01.fbx");
-    const kke::AssetCatalog c = kke::AssetCatalog::scan(root.string());
+    const khy::AssetCatalog c = khy::AssetCatalog::scan(root.string());
     ASSERT_EQ(c.errors.size(), 1u);
     EXPECT_NE(c.errors[0].path.find("SM_Prop_Missing_01"), std::string::npos);
     EXPECT_NE(c.find("SM_Bld_House_01"), nullptr);
@@ -373,9 +373,9 @@ TEST(AssetCatalog, BrokenLinkIsReported) {
 #endif
 
 TEST(AssetCatalog, RealSyntyPackIfInstalled) {
-    fs::path root = fs::path(KKE_SOURCE_DIR) / "assets/synty";
+    fs::path root = fs::path(KHY_SOURCE_DIR) / "assets/synty";
     if (!fs::exists(root)) GTEST_SKIP() << "no packs in assets/synty";
-    auto c = kke::AssetCatalog::scan(root.string());
+    auto c = khy::AssetCatalog::scan(root.string());
     ASSERT_FALSE(c.packs.empty());
     EXPECT_GT(c.assets.size(), 400u);
     EXPECT_FALSE(c.filter("", "Characters", "").empty());
@@ -393,27 +393,27 @@ TEST(AssetCatalog, RealSyntyPackIfInstalled) {
 }
 
 TEST(AssetCatalog, FindAssetFolderSearchesEnvThenParents) {
-    fs::path base = fs::temp_directory_path() / "kke_find_root";
+    fs::path base = fs::temp_directory_path() / "khy_find_root";
     // A name no real folder has: the search also walks up from the working
     // directory (bin/runtime/ in a build), five folders, which on a dev PC
     // reaches the folder the repository sits in, and a real assets/packs
     // there was found first (2026-11-13).
-    const std::string kName = "assets/kke_find_root_packs";
+    const std::string kName = "assets/khy_find_root_packs";
     fs::remove_all(base);
     fs::create_directories(base / kName);
     fs::create_directories(base / "build/bin");
     std::vector<std::string> searched;
     // from the executable folder two levels down
-    std::string found = kke::findAssetFolder(kName, {}, (base / "build/bin").string(), &searched);
+    std::string found = khy::findAssetFolder(kName, {}, (base / "build/bin").string(), &searched);
     EXPECT_EQ(fs::path(found), fs::weakly_canonical(base / kName));
     EXPECT_FALSE(searched.empty());
     // env var wins
     fs::create_directories(base / "elsewhere");
-    setEnv("KKE_TEST_ASSETS", (base / "elsewhere").string());
-    EXPECT_EQ(fs::path(kke::findAssetFolder(kName, { "KKE_TEST_ASSETS" }, (base / "build/bin").string())),
+    setEnv("KHY_TEST_ASSETS", (base / "elsewhere").string());
+    EXPECT_EQ(fs::path(khy::findAssetFolder(kName, { "KHY_TEST_ASSETS" }, (base / "build/bin").string())),
               fs::weakly_canonical(base / "elsewhere"));
-    setEnv("KKE_TEST_ASSETS", "");
-    EXPECT_EQ(kke::findAssetFolder("definitely/not/here", {}, (base / "build/bin").string()), "");
+    setEnv("KHY_TEST_ASSETS", "");
+    EXPECT_EQ(khy::findAssetFolder("definitely/not/here", {}, (base / "build/bin").string()), "");
     fs::remove_all(base);
 }
 
@@ -424,8 +424,8 @@ TEST(AssetCatalog, FindAssetFolderSearchesEnvThenParents) {
 // repository checkout is kk-engine/ itself, play/ and build-release/ inside it.
 TEST(AssetCatalog, FindAssetFileSearchesEveryFolderUpTheTree) {
     // Its own name per run: two test runs at once don't remove each other's.
-    const fs::path base = fs::temp_directory_path() / ("kke_find_file_" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
-    const std::string kName = "assets/kke_find_file_anims"; // no real folder has it (see above)
+    const fs::path base = fs::temp_directory_path() / ("khy_find_file_" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
+    const std::string kName = "assets/khy_find_file_anims"; // no real folder has it (see above)
     fs::remove_all(base);
     const fs::path shared = base / "kk-engine" / kName;
     touch(shared / "UAL1_Standard.fbx");
@@ -441,17 +441,17 @@ TEST(AssetCatalog, FindAssetFileSearchesEveryFolderUpTheTree) {
 
     for (const fs::path& exe : { play, build }) {
         SCOPED_TRACE(exe.string());
-        EXPECT_TRUE(same(kke::findAssetFolder(kName, {}, exe.string()), exe / kName)) << "the nearest folder, as before";
-        EXPECT_TRUE(same(kke::findAssetFile(kName, "UAL1_Standard.fbx", {}, exe.string()), exe / kName / "UAL1_Standard.fbx"))
+        EXPECT_TRUE(same(khy::findAssetFolder(kName, {}, exe.string()), exe / kName)) << "the nearest folder, as before";
+        EXPECT_TRUE(same(khy::findAssetFile(kName, "UAL1_Standard.fbx", {}, exe.string()), exe / kName / "UAL1_Standard.fbx"))
             << "a file the nearest folder has comes from there";
-        EXPECT_TRUE(same(kke::findAssetFile(kName, "UAL2.fbx", {}, exe.string()), shared / "UAL2.fbx"));
-        EXPECT_TRUE(same(kke::findAssetFile(kName, "UAL2_RM.fbx", {}, exe.string()), shared / "UAL2_RM.fbx"));
-        EXPECT_TRUE(same(kke::findAssetFile(kName, "mixamo", {}, exe.string()), shared / "mixamo")) << "a folder is found too";
-        EXPECT_TRUE(same(kke::findAssetFile(kName, "Deep.fbx", {}, exe.string()),
+        EXPECT_TRUE(same(khy::findAssetFile(kName, "UAL2.fbx", {}, exe.string()), shared / "UAL2.fbx"));
+        EXPECT_TRUE(same(khy::findAssetFile(kName, "UAL2_RM.fbx", {}, exe.string()), shared / "UAL2_RM.fbx"));
+        EXPECT_TRUE(same(khy::findAssetFile(kName, "mixamo", {}, exe.string()), shared / "mixamo")) << "a folder is found too";
+        EXPECT_TRUE(same(khy::findAssetFile(kName, "Deep.fbx", {}, exe.string()),
                          shared / "Universal Animation Library 2[Source]/Unity/Deep.fbx"))
             << "inside a pack folder, up to three deep";
-        EXPECT_EQ(kke::findAssetFile(kName, "nothing.fbx", {}, exe.string()), "");
-        const std::vector<std::string> all = kke::findAssetFolders(kName, {}, exe.string());
+        EXPECT_EQ(khy::findAssetFile(kName, "nothing.fbx", {}, exe.string()), "");
+        const std::vector<std::string> all = khy::findAssetFolders(kName, {}, exe.string());
         ASSERT_EQ(all.size(), 2u);
         EXPECT_TRUE(same(all[0], exe / kName));
         EXPECT_TRUE(same(all[1], shared));
@@ -461,14 +461,14 @@ TEST(AssetCatalog, FindAssetFileSearchesEveryFolderUpTheTree) {
     // further up instead of being given up on.
     const fs::path env = base / "elsewhere";
     touch(env / "UAL2.fbx");
-    setEnv("KKE_TEST_FIND_FILE", env.string());
-    EXPECT_TRUE(same(kke::findAssetFile(kName, "UAL2.fbx", { "KKE_TEST_FIND_FILE" }, play.string()), env / "UAL2.fbx"));
-    EXPECT_TRUE(same(kke::findAssetFile(kName, "mixamo", { "KKE_TEST_FIND_FILE" }, play.string()), shared / "mixamo"));
+    setEnv("KHY_TEST_FIND_FILE", env.string());
+    EXPECT_TRUE(same(khy::findAssetFile(kName, "UAL2.fbx", { "KHY_TEST_FIND_FILE" }, play.string()), env / "UAL2.fbx"));
+    EXPECT_TRUE(same(khy::findAssetFile(kName, "mixamo", { "KHY_TEST_FIND_FILE" }, play.string()), shared / "mixamo"));
     // findAssetFolder still stops at the first folder: one place looked at.
     std::vector<std::string> searched;
-    EXPECT_TRUE(same(kke::findAssetFolder(kName, { "KKE_TEST_FIND_FILE" }, play.string(), &searched), env));
+    EXPECT_TRUE(same(khy::findAssetFolder(kName, { "KHY_TEST_FIND_FILE" }, play.string(), &searched), env));
     EXPECT_EQ(searched.size(), 1u);
-    setEnv("KKE_TEST_FIND_FILE", "");
+    setEnv("KHY_TEST_FIND_FILE", "");
 
     // Started from inside play/runtime (working directory = executable
     // folder): each folder is listed once, not once per walk.
@@ -476,7 +476,7 @@ TEST(AssetCatalog, FindAssetFileSearchesEveryFolderUpTheTree) {
     const fs::path before = fs::current_path(ec);
     fs::current_path(play, ec);
     ASSERT_FALSE(ec) << ec.message();
-    const std::vector<std::string> once = kke::findAssetFolders(kName, {}, play.string());
+    const std::vector<std::string> once = khy::findAssetFolders(kName, {}, play.string());
     fs::current_path(before, ec);
     EXPECT_EQ(once.size(), 2u);
     fs::remove_all(base);
@@ -485,33 +485,33 @@ TEST(AssetCatalog, FindAssetFileSearchesEveryFolderUpTheTree) {
 // findPackFile, the games' fallback for UAL2.fbx: a play/runtime/assets/synty
 // with other packs must not hide the pack in kk-engine/assets/synty (task 138).
 TEST(AssetCatalog, FindPackFileLooksInEveryAssetFolderUpTheTree) {
-    const fs::path base = fs::temp_directory_path() / ("kke_find_pack_" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
+    const fs::path base = fs::temp_directory_path() / ("khy_find_pack_" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
     fs::remove_all(base);
     const fs::path play = base / "kk-engine/play/runtime";
     touch(play / "assets/synty/Some_Other_Pack/x.fbx");
-    touch(base / "kk-engine/assets/synty/KKE_Test_Find_Pack/Unity/Deep.fbx");
+    touch(base / "kk-engine/assets/synty/KHY_Test_Find_Pack/Unity/Deep.fbx");
     // The machine's own asset folder would answer first: out of the way.
-    const char* had = std::getenv("KKE_ASSETS_DIR");
+    const char* had = std::getenv("KHY_ASSETS_DIR");
     const std::string kept = had ? had : "";
-    const char* hadSynty = std::getenv("KKE_SYNTY_DIR");
+    const char* hadSynty = std::getenv("KHY_SYNTY_DIR");
     const std::string keptSynty = hadSynty ? hadSynty : "";
-    setEnv("KKE_ASSETS_DIR", "");
-    setEnv("KKE_SYNTY_DIR", "");
-    EXPECT_EQ(fs::path(kke::findPackFile("KKE Test Find Pack", "Deep.fbx", play.string())),
-              fs::weakly_canonical(base / "kk-engine/assets/synty/KKE_Test_Find_Pack/Unity/Deep.fbx"));
-    EXPECT_EQ(kke::findPackFile("KKE Test Find Pack", "nothing.fbx", play.string()), "");
-    setEnv("KKE_ASSETS_DIR", kept);
-    setEnv("KKE_SYNTY_DIR", keptSynty);
+    setEnv("KHY_ASSETS_DIR", "");
+    setEnv("KHY_SYNTY_DIR", "");
+    EXPECT_EQ(fs::path(khy::findPackFile("KHY Test Find Pack", "Deep.fbx", play.string())),
+              fs::weakly_canonical(base / "kk-engine/assets/synty/KHY_Test_Find_Pack/Unity/Deep.fbx"));
+    EXPECT_EQ(khy::findPackFile("KHY Test Find Pack", "nothing.fbx", play.string()), "");
+    setEnv("KHY_ASSETS_DIR", kept);
+    setEnv("KHY_SYNTY_DIR", keptSynty);
     fs::remove_all(base);
 }
 
 // A game's own models/ folder (ScriptModule::catalog): one pack named
 // "game", searched before the installed packs, no atlas guessed.
 TEST(AssetCatalog, AddsAGamesOwnModelsFirst) {
-    kke::AssetCatalog catalog = kke::AssetCatalog::scan(makeUserLayout().string());
+    khy::AssetCatalog catalog = khy::AssetCatalog::scan(makeUserLayout().string());
     const size_t packsBefore = catalog.packs.size();
     ASSERT_NE(catalog.find("SM_Prop_Crate_01"), nullptr);
-    const fs::path own = fs::temp_directory_path() / "kke_catalog_own";
+    const fs::path own = fs::temp_directory_path() / "khy_catalog_own";
     fs::remove_all(own);
     touch(own / "Fox.glb");
     touch(own / "props/SM_Prop_Crate_01.gltf"); // the game's own crate wins over the pack's
@@ -519,12 +519,12 @@ TEST(AssetCatalog, AddsAGamesOwnModelsFirst) {
     touch(own / "readme.txt");
     EXPECT_EQ(catalog.addOwnModels(own.string()), 2u);
     ASSERT_EQ(catalog.packs.size(), packsBefore + 1);
-    const kke::CatalogPack& pack = catalog.packs.front();
+    const khy::CatalogPack& pack = catalog.packs.front();
     EXPECT_EQ(pack.name, "game");
     EXPECT_TRUE(pack.own);
     EXPECT_TRUE(pack.defaultTexture.empty());
     ASSERT_EQ(pack.textureDirs.size(), 1u);
-    const kke::CatalogAsset* crate = catalog.find("SM_Prop_Crate_01");
+    const khy::CatalogAsset* crate = catalog.find("SM_Prop_Crate_01");
     ASSERT_NE(crate, nullptr);
     EXPECT_EQ(crate->pack, "game");
     EXPECT_EQ(fs::path(crate->path).extension(), ".gltf");
@@ -544,7 +544,7 @@ TEST(AssetCatalog, TextureVariantNamesMatchTheOldRegex) {
         "a_texture_01x", "texture_01_texture_02_a", "_texture_9", "texture_01_ab!", "x_texture_007_zz9", "texturetexture_01",
         "polygon_town_texture_01_a_normal", "texture_texture_3", "", "_", "texture_0_", "t_texture_00_0",
     };
-    for (const std::string& n : names) EXPECT_EQ(kke::isTextureVariantName(n), std::regex_search(n, old)) << n;
+    for (const std::string& n : names) EXPECT_EQ(khy::isTextureVariantName(n), std::regex_search(n, old)) << n;
     // And a few thousand made-up names from the pieces.
     const char* parts[] = { "texture_", "_", "0", "12", "a", "b2", "x", "texture" };
     uint32_t seed = 7;
@@ -556,7 +556,7 @@ TEST(AssetCatalog, TextureVariantNamesMatchTheOldRegex) {
             n += parts[(seed >> 16) % 8];
         }
         seed = seed * 1664525u + 1013904223u;
-        EXPECT_EQ(kke::isTextureVariantName(n), std::regex_search(n, old)) << n;
+        EXPECT_EQ(khy::isTextureVariantName(n), std::regex_search(n, old)) << n;
     }
 }
 
@@ -564,14 +564,14 @@ TEST(AssetCatalog, OnlyPrototypeGridsAreWorldOverlays) {
     // POLYGON_Particle_FX ships a butterfly flipbook named "..._Wings_Grid"
     // and sorts before POLYGON_Prototype: the sandbox took it as the world
     // overlay and tiled butterflies over everything.
-    fs::path root = fs::temp_directory_path() / "kke_catalog_grids";
+    fs::path root = fs::temp_directory_path() / "khy_catalog_grids";
     fs::remove_all(root);
     touch(root / "POLYGON_Particle_FX/FX/SM_Wing_01.fbx");
     touch(root / "POLYGON_Particle_FX/Textures/PolygonParticles_Wings_Grid.png");
     touch(root / "POLYGON_Prototype/StaticMeshes/SM_Prop_Crate_01.fbx");
     touch(root / "POLYGON_Prototype/Textures/PolygonPrototype_Texture_Grid_01.png");
     touch(root / "POLYGON_Prototype/Textures/PolygonPrototype_Texture_Grid_Glass_01.png");
-    auto c = kke::AssetCatalog::scan(root.string());
+    auto c = khy::AssetCatalog::scan(root.string());
     ASSERT_NE(c.pack("POLYGON_Particle_FX"), nullptr);
     EXPECT_TRUE(c.pack("POLYGON_Particle_FX")->overlayTextures.empty());
     ASSERT_NE(c.pack("POLYGON_Prototype"), nullptr);
@@ -580,17 +580,17 @@ TEST(AssetCatalog, OnlyPrototypeGridsAreWorldOverlays) {
 }
 
 TEST(AssetCatalog, PackSlashNamePicksOnePacksAssetWhenSeveralShareIt) {
-    fs::path root = fs::temp_directory_path() / "kke_catalog_qualified";
+    fs::path root = fs::temp_directory_path() / "khy_catalog_qualified";
     fs::remove_all(root);
     touch(root / "POLYGON_NatureBiomes_AlpineMountain/FBX/SM_Env_Rock_01.fbx");
     touch(root / "POLYGON_NatureBiomes_AridDesert_SourceFiles_v1/FBX/SM_Env_Rock_01.fbx");
     touch(root / "POLYGON_NatureBiomes_AridDesert_SourceFiles_v1/FBX/SM_Env_Cactus_01.fbx");
-    auto c = kke::AssetCatalog::scan(root.string());
+    auto c = khy::AssetCatalog::scan(root.string());
     ASSERT_EQ(c.packs.size(), 2u);
-    const kke::CatalogAsset* desert = c.findQualified("POLYGON_NatureBiomes_AridDesert/SM_Env_Rock_01");
+    const khy::CatalogAsset* desert = c.findQualified("POLYGON_NatureBiomes_AridDesert/SM_Env_Rock_01");
     ASSERT_NE(desert, nullptr);
     EXPECT_NE(desert->path.find("AridDesert"), std::string::npos);
-    const kke::CatalogAsset* alpine = c.findQualified("POLYGON_NatureBiomes_AlpineMountain/SM_Env_Rock_01");
+    const khy::CatalogAsset* alpine = c.findQualified("POLYGON_NatureBiomes_AlpineMountain/SM_Env_Rock_01");
     ASSERT_NE(alpine, nullptr);
     EXPECT_NE(alpine->path.find("AlpineMountain"), std::string::npos);
     EXPECT_NE(c.findQualified("PolygonNatureBiomesAridDesert/SM_Env_Cactus_01"), nullptr) << "pack names match as everywhere else";
@@ -605,109 +605,109 @@ TEST(AssetCatalog, PackSlashNamePicksOnePacksAssetWhenSeveralShareIt) {
     fs::remove_all(root);
 }
 
-// 218-28: a build folder on another disk finds the assets through KKE_ASSET_ROOT.
+// 218-28: a build folder on another disk finds the assets through KHY_ASSET_ROOT.
 TEST(AssetCatalog, AssetRootFindsAssetsFromABuildOnAnotherDisk) {
-    const fs::path base = fs::temp_directory_path() / "kke_test_asset_root";
+    const fs::path base = fs::temp_directory_path() / "khy_test_asset_root";
     fs::remove_all(base);
-    fs::create_directories(base / "repo/assets/kke_test_root_pack");
+    fs::create_directories(base / "repo/assets/khy_test_root_pack");
     fs::create_directories(base / "elsewhere/build/bin");
     const std::string exe = (base / "elsewhere/build/bin").string();
-    setEnv("KKE_ASSET_ROOT", "");
-    EXPECT_EQ(kke::findAssetFolder("assets/kke_test_root_pack", {}, exe), "") << "nothing to walk up to without the root";
-    setEnv("KKE_ASSET_ROOT", (base / "repo").string());
-    EXPECT_EQ(fs::path(kke::findAssetFolder("assets/kke_test_root_pack", {}, exe)), fs::weakly_canonical(base / "repo/assets/kke_test_root_pack"));
-    setEnv("KKE_ASSET_ROOT", (base / "repo/assets").string()); // assets/ itself works too
-    EXPECT_EQ(fs::path(kke::findAssetFolder("assets/kke_test_root_pack", {}, exe)), fs::weakly_canonical(base / "repo/assets/kke_test_root_pack"));
-    setEnv("KKE_ASSET_ROOT", (base / "not-there").string());
+    setEnv("KHY_ASSET_ROOT", "");
+    EXPECT_EQ(khy::findAssetFolder("assets/khy_test_root_pack", {}, exe), "") << "nothing to walk up to without the root";
+    setEnv("KHY_ASSET_ROOT", (base / "repo").string());
+    EXPECT_EQ(fs::path(khy::findAssetFolder("assets/khy_test_root_pack", {}, exe)), fs::weakly_canonical(base / "repo/assets/khy_test_root_pack"));
+    setEnv("KHY_ASSET_ROOT", (base / "repo/assets").string()); // assets/ itself works too
+    EXPECT_EQ(fs::path(khy::findAssetFolder("assets/khy_test_root_pack", {}, exe)), fs::weakly_canonical(base / "repo/assets/khy_test_root_pack"));
+    setEnv("KHY_ASSET_ROOT", (base / "not-there").string());
     std::vector<std::string> searched;
-    EXPECT_EQ(kke::findAssetFolder("assets/kke_test_root_pack", {}, exe, &searched), "");
+    EXPECT_EQ(khy::findAssetFolder("assets/khy_test_root_pack", {}, exe, &searched), "");
     bool said = false;
-    for (const std::string& s : searched) said = said || s.find("KKE_ASSET_ROOT: not a folder") != std::string::npos;
+    for (const std::string& s : searched) said = said || s.find("KHY_ASSET_ROOT: not a folder") != std::string::npos;
     EXPECT_TRUE(said) << "the places searched say the root is not a folder";
-    setEnv("KKE_ASSET_ROOT", "");
+    setEnv("KHY_ASSET_ROOT", "");
     fs::remove_all(base);
 }
 
 // The b34 undo test: Showcase's C++ loads its plants from the shared pack copy, the project has its own (R7). Ctrl+D and
 // Ctrl+C found no asset for them and did nothing. The same pack file in another copy now names the project's asset.
 TEST(AssetCatalog, TheSamePackFileInAnotherCopyIsFound) {
-    kke::CatalogAsset a;
+    khy::CatalogAsset a;
     a.name = "SM_Plant_Bush_02";
     a.pack = "POLYGON_Nature";
     a.path = "/games/showcase/assets/synty/POLYGON_Nature/FBX/SM_Plant_Bush_02.fbx";
-    EXPECT_TRUE(kke::samePackFile("/repo/assets/synty/POLYGON_Nature/FBX/SM_Plant_Bush_02.fbx", a));
-    EXPECT_TRUE(kke::samePackFile("assets/synty/POLYGON_Nature/FBX/SM_Plant_Bush_02.fbx", a));
+    EXPECT_TRUE(khy::samePackFile("/repo/assets/synty/POLYGON_Nature/FBX/SM_Plant_Bush_02.fbx", a));
+    EXPECT_TRUE(khy::samePackFile("assets/synty/POLYGON_Nature/FBX/SM_Plant_Bush_02.fbx", a));
     // A pack folder as it was extracted ("..._SourceFiles_v2") is the same pack.
-    EXPECT_TRUE(kke::samePackFile("/x/POLYGON_Nature_Source_Files_v2/FBX/SM_Plant_Bush_02.fbx", a));
+    EXPECT_TRUE(khy::samePackFile("/x/POLYGON_Nature_Source_Files_v2/FBX/SM_Plant_Bush_02.fbx", a));
     // The same name in another pack, or another folder of the pack, is another file.
-    EXPECT_FALSE(kke::samePackFile("/repo/assets/synty/POLYGON_Town/FBX/SM_Plant_Bush_02.fbx", a));
-    EXPECT_FALSE(kke::samePackFile("/repo/assets/synty/POLYGON_Nature/OBJ/SM_Plant_Bush_02.fbx", a));
-    EXPECT_FALSE(kke::samePackFile("/repo/SM_Plant_Bush_02.fbx", a));
-    EXPECT_FALSE(kke::samePackFile("", a));
+    EXPECT_FALSE(khy::samePackFile("/repo/assets/synty/POLYGON_Town/FBX/SM_Plant_Bush_02.fbx", a));
+    EXPECT_FALSE(khy::samePackFile("/repo/assets/synty/POLYGON_Nature/OBJ/SM_Plant_Bush_02.fbx", a));
+    EXPECT_FALSE(khy::samePackFile("/repo/SM_Plant_Bush_02.fbx", a));
+    EXPECT_FALSE(khy::samePackFile("", a));
 }
 
 // A CC0-only build never looks for licensed packs (task 58).
 TEST(AssetCc0, LicensedFoldersAreNamedByTheirParts) {
-    EXPECT_TRUE(kke::isPaidAssetPath("assets/synty"));
-    EXPECT_TRUE(kke::isPaidAssetPath("/home/me/Synty/POLYGON_Town"));
-    EXPECT_TRUE(kke::isPaidAssetPath("assets/unity-store"));
-    EXPECT_TRUE(kke::isPaidAssetPath("assets/sprites"));
-    EXPECT_TRUE(kke::isPaidAssetPath("assets/sounds"));
-    EXPECT_TRUE(kke::isPaidAssetPath("assets/animations/mixamo"));
-    EXPECT_TRUE(kke::isPaidAssetPath("assets\\animations\\synty"));
-    EXPECT_FALSE(kke::isPaidAssetPath("assets/animations"));
-    EXPECT_FALSE(kke::isPaidAssetPath("assets/prompts/xelu"));
-    EXPECT_FALSE(kke::isPaidAssetPath("assets/ambience"));
-    EXPECT_FALSE(kke::isPaidAssetPath("assets/fonts"));
-    EXPECT_FALSE(kke::isPaidAssetPath("sprites")); // only assets/sprites is the pack folder
+    EXPECT_TRUE(khy::isPaidAssetPath("assets/synty"));
+    EXPECT_TRUE(khy::isPaidAssetPath("/home/me/Synty/POLYGON_Town"));
+    EXPECT_TRUE(khy::isPaidAssetPath("assets/unity-store"));
+    EXPECT_TRUE(khy::isPaidAssetPath("assets/sprites"));
+    EXPECT_TRUE(khy::isPaidAssetPath("assets/sounds"));
+    EXPECT_TRUE(khy::isPaidAssetPath("assets/animations/mixamo"));
+    EXPECT_TRUE(khy::isPaidAssetPath("assets\\animations\\synty"));
+    EXPECT_FALSE(khy::isPaidAssetPath("assets/animations"));
+    EXPECT_FALSE(khy::isPaidAssetPath("assets/prompts/xelu"));
+    EXPECT_FALSE(khy::isPaidAssetPath("assets/ambience"));
+    EXPECT_FALSE(khy::isPaidAssetPath("assets/fonts"));
+    EXPECT_FALSE(khy::isPaidAssetPath("sprites")); // only assets/sprites is the pack folder
 }
 
 TEST(AssetCc0, ASettingPointingAtAPackIsIgnoredAndAFreeFileIsStillFound) {
-    const fs::path root = fs::temp_directory_path() / "kke_cc0_root";
+    const fs::path root = fs::temp_directory_path() / "khy_cc0_root";
     fs::remove_all(root);
     touch(root / "assets/animations/mixamo/run.fbx");
     touch(root / "assets/animations/UAL1_Standard.fbx");
     touch(root / "mine/POLYGON_Town/FBX/a.fbx");
-    const char* hadCc0 = std::getenv("KKE_ASSETS_CC0");
+    const char* hadCc0 = std::getenv("KHY_ASSETS_CC0");
     const std::string oldCc0 = hadCc0 ? hadCc0 : "";
-    const char* hadRoot = std::getenv("KKE_ASSET_ROOT");
+    const char* hadRoot = std::getenv("KHY_ASSET_ROOT");
     const std::string oldRoot = hadRoot ? hadRoot : "";
-    setEnv("KKE_ASSET_ROOT", root.string());
-    setEnv("KKE_SYNTY_DIR", (root / "mine").string());
-#ifndef KKE_CC0_ONLY
+    setEnv("KHY_ASSET_ROOT", root.string());
+    setEnv("KHY_SYNTY_DIR", (root / "mine").string());
+#ifndef KHY_CC0_ONLY
     // Everything on this machine is found, as before.
-    setEnv("KKE_ASSETS_CC0", "");
-    EXPECT_FALSE(kke::cc0OnlyAssets());
-    EXPECT_FALSE(kke::findAssetFile("assets/animations", "run.fbx", { "KKE_ANIMATIONS_DIR" }).empty());
-    EXPECT_FALSE(kke::findAssetFolder("assets/synty", { "KKE_SYNTY_DIR" }).empty());
+    setEnv("KHY_ASSETS_CC0", "");
+    EXPECT_FALSE(khy::cc0OnlyAssets());
+    EXPECT_FALSE(khy::findAssetFile("assets/animations", "run.fbx", { "KHY_ANIMATIONS_DIR" }).empty());
+    EXPECT_FALSE(khy::findAssetFolder("assets/synty", { "KHY_SYNTY_DIR" }).empty());
 #endif
-    setEnv("KKE_ASSETS_CC0", "1");
-    EXPECT_TRUE(kke::cc0OnlyAssets());
-    EXPECT_TRUE(kke::findAssetFile("assets/animations", "run.fbx", { "KKE_ANIMATIONS_DIR" }).empty()) << "Mixamo is not used";
-    EXPECT_TRUE(kke::findAssetFile("assets/animations", "mixamo", { "KKE_ANIMATIONS_DIR" }).empty());
-    EXPECT_FALSE(kke::findAssetFile("assets/animations", "UAL1_Standard.fbx", { "KKE_ANIMATIONS_DIR" }).empty()) << "the CC0 mannequin is";
+    setEnv("KHY_ASSETS_CC0", "1");
+    EXPECT_TRUE(khy::cc0OnlyAssets());
+    EXPECT_TRUE(khy::findAssetFile("assets/animations", "run.fbx", { "KHY_ANIMATIONS_DIR" }).empty()) << "Mixamo is not used";
+    EXPECT_TRUE(khy::findAssetFile("assets/animations", "mixamo", { "KHY_ANIMATIONS_DIR" }).empty());
+    EXPECT_FALSE(khy::findAssetFile("assets/animations", "UAL1_Standard.fbx", { "KHY_ANIMATIONS_DIR" }).empty()) << "the CC0 mannequin is";
     std::vector<std::string> searched;
-    EXPECT_EQ(kke::findAssetFolder("assets/synty", { "KKE_SYNTY_DIR" }, {}, &searched), "") << "a setting cannot point at a pack";
+    EXPECT_EQ(khy::findAssetFolder("assets/synty", { "KHY_SYNTY_DIR" }, {}, &searched), "") << "a setting cannot point at a pack";
     ASSERT_FALSE(searched.empty());
     EXPECT_NE(searched.back().find("CC0-only"), std::string::npos);
-    EXPECT_EQ(kke::findAssetFolder("assets/sprites", { "KKE_SPRITES_DIR" }), "");
-    setEnv("KKE_SYNTY_DIR", "");
-    setEnv("KKE_ASSETS_CC0", oldCc0);
-    setEnv("KKE_ASSET_ROOT", oldRoot);
+    EXPECT_EQ(khy::findAssetFolder("assets/sprites", { "KHY_SPRITES_DIR" }), "");
+    setEnv("KHY_SYNTY_DIR", "");
+    setEnv("KHY_ASSETS_CC0", oldCc0);
+    setEnv("KHY_ASSET_ROOT", oldRoot);
     fs::remove_all(root);
 }
 
 TEST(AssetCc0, TheAssetRootIsTheEnvironmentsOrTheOneBakedIn) {
-    const char* hadRoot = std::getenv("KKE_ASSET_ROOT");
+    const char* hadRoot = std::getenv("KHY_ASSET_ROOT");
     const std::string oldRoot = hadRoot ? hadRoot : "";
-    setEnv("KKE_ASSET_ROOT", "/somewhere/else");
-    ASSERT_NE(kke::assetRootSetting(), nullptr);
-    EXPECT_STREQ(kke::assetRootSetting(), "/somewhere/else");
-    setEnv("KKE_ASSET_ROOT", "");
-#ifndef KKE_DEFAULT_ASSET_ROOT
-    EXPECT_EQ(kke::assetRootSetting(), nullptr);
+    setEnv("KHY_ASSET_ROOT", "/somewhere/else");
+    ASSERT_NE(khy::assetRootSetting(), nullptr);
+    EXPECT_STREQ(khy::assetRootSetting(), "/somewhere/else");
+    setEnv("KHY_ASSET_ROOT", "");
+#ifndef KHY_DEFAULT_ASSET_ROOT
+    EXPECT_EQ(khy::assetRootSetting(), nullptr);
 #else
-    EXPECT_STREQ(kke::assetRootSetting(), KKE_DEFAULT_ASSET_ROOT);
+    EXPECT_STREQ(khy::assetRootSetting(), KHY_DEFAULT_ASSET_ROOT);
 #endif
-    setEnv("KKE_ASSET_ROOT", oldRoot);
+    setEnv("KHY_ASSET_ROOT", oldRoot);
 }

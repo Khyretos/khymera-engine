@@ -14,7 +14,7 @@ purpose: Every grab, carry or tool hold in a game uses grip points; check each n
 kees: The hand is inside of the lantern ... a bounding box cannot go through another bounding box unless specific requirements or rules are applied.
 source: Kees 2026-11-14 17:31; 132e and 121c are the same rule for the jackhammer and the ledge fingers
 settings:
-  - name: KKE_SKIN_PINS
+  - name: KHY_SKIN_PINS
     default: 1
     range: 0 or 1
     does: pins the Synty skin's hands and feet to the mannequin's ends

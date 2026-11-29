@@ -1,9 +1,9 @@
-#include "kke/Viewports.h"
+#include "khy/Viewports.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 std::vector<ViewRect> splitScreen(int count, bool sideBySide) {
     switch (std::clamp(count, 1, 4)) {
@@ -40,4 +40,4 @@ float viewAspect(const ViewRect& r, PixelSize extent) {
     return p.height ? static_cast<float>(p.width) / static_cast<float>(p.height) : 1.0f;
 }
 
-} // namespace kke
+} // namespace khy

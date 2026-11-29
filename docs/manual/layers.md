@@ -3,9 +3,9 @@
 The engine has three layers. A game only ever touches the top one.
 
 ```
-  your game / demo        main.cpp, modules, Lua, RML        includes only  kke/...
+  your game / demo        main.cpp, modules, Lua, RML        includes only  khy/...
   ------------------------------------------------------------------------------
-  the engine API          engine/include/kke/                Key, InputEvent, Window, ui::Page,
+  the engine API          engine/include/khy/                Key, InputEvent, Window, ui::Page,
                                                               RigidWorld, AudioBackend, ITransport ...
   ------------------------------------------------------------------------------
   backends                engine/src/...                     SDL, Jolt, miniaudio, ENet, RmlUi,
@@ -25,15 +25,15 @@ The table, the interface headers and "how to write a backend" are in [BACKENDS.m
 
 | Subsystem | A game uses | Backend today |
 |---|---|---|
-| Input | `kke/InputKeys.h`, `kke/InputEvent.h`, `Module::onInput` | SDL |
-| Window | `kke::Window` (size, fullscreen, mouse capture, injected input) | SDL |
-| Audio | `kke/AudioBackend.h`, `AudioModule`, the `audio` Lua table | miniaudio |
-| Network | `kke/net/Transport.h` (`ITransport`), `NetModule` | ENet (also WebSocket, loopback, secure) |
-| Physics | `kke/RigidWorld.h`, `RigidBodyModule` | Jolt; Box2D for 2D |
-| UI (players) | `kke/ui/Page.h`, `UiModule`, `.rml`/`.rcss` files | RmlUi |
-| UI (developers) | `kke/Gui.h` (`gui::begin`, `gui::button`, `gui::image` ...), `kke/ui/Overlay.h` | ImGui (the editor and panels only) |
-| Soft bodies | `kke/Breakables.h` and the `breakable` Lua table | FEMFX |
-| Render | `Renderer::size()`, `kke/rhi/*` | Vulkan; GL ES planned ([plans/rhi.md](../plans/rhi.md)) |
+| Input | `khy/InputKeys.h`, `khy/InputEvent.h`, `Module::onInput` | SDL |
+| Window | `khy::Window` (size, fullscreen, mouse capture, injected input) | SDL |
+| Audio | `khy/AudioBackend.h`, `AudioModule`, the `audio` Lua table | miniaudio |
+| Network | `khy/net/Transport.h` (`ITransport`), `NetModule` | ENet (also WebSocket, loopback, secure) |
+| Physics | `khy/RigidWorld.h`, `RigidBodyModule` | Jolt; Box2D for 2D |
+| UI (players) | `khy/ui/Page.h`, `UiModule`, `.rml`/`.rcss` files | RmlUi |
+| UI (developers) | `khy/Gui.h` (`gui::begin`, `gui::button`, `gui::image` ...), `khy/ui/Overlay.h` | ImGui (the editor and panels only) |
+| Soft bodies | `khy/Breakables.h` and the `breakable` Lua table | FEMFX |
+| Render | `Renderer::size()`, `khy/rhi/*` | Vulkan; GL ES planned ([plans/rhi.md](../plans/rhi.md)) |
 | Scripting | the Lua tables ([API](../reference/lua-api.md)) | Lua 5.5 |
 
 ## Where the backends live
@@ -43,9 +43,9 @@ Every library sits in one folder under `engine/src/backends/`, and only the file
 | Folder | Library | Implements |
 |---|---|---|
 | `sdl/` | SDL3 | the window, input events, pads, touch, clipboard, file drop |
-| `render/vulkan/` | Vulkan (volk, VMA) | the renderer behind `kke/rhi/*`; the only place that knows Vulkan |
-| `imgui/` (and `imgui/vulkan/`) | Dear ImGui | `kke/Gui.h` (`GuiImGui.cpp`) and drawing it |
-| `rmlui/` | RmlUi | `UiModule`, `kke/ui/Page.h` |
+| `render/vulkan/` | Vulkan (volk, VMA) | the renderer behind `khy/rhi/*`; the only place that knows Vulkan |
+| `imgui/` (and `imgui/vulkan/`) | Dear ImGui | `khy/Gui.h` (`GuiImGui.cpp`) and drawing it |
+| `rmlui/` | RmlUi | `UiModule`, `khy/ui/Page.h` |
 | `jolt/` | Jolt Physics | `RigidWorld` (`PhysicsBackends.cpp` picks the backend by name) |
 | `miniaudio/`, `webaudio/` | miniaudio, the browser's Web Audio | `AudioBackend` (`AudioBackends.cpp` picks one) |
 | `enet/` | ENet | `ITransport` |
@@ -73,10 +73,10 @@ Rules the engine follows when it makes one (Kees, 2026-11-21):
 2. Make `engine/src/backends/<subsystem>/<Library>Backend.cpp`. It is the only file that includes the library.
 3. Implement every method and the `make...` factory functions.
 4. Replace the shipped file in `engine/CMakeLists.txt` and link your library there.
-5. Run `kke_tests`: a new backend needs the same results.
+5. Run `khy_tests`: a new backend needs the same results.
 
 The step-by-step procedure for adding or migrating any backend (written so a small model can follow it) is [BACKEND-MODULE-GUIDE.md](../BACKEND-MODULE-GUIDE.md). The per-subsystem "write a backend" steps are in [BACKENDS.md](../BACKENDS.md): audio (the model), transport (network,
-`kke/net/Transport.h`, picked by name with `NetModule::setTransport`), physics (`RigidWorld`, `supports(Feature)`), the game
+`khy/net/Transport.h`, picked by name with `NetModule::setTransport`), physics (`RigidWorld`, `supports(Feature)`), the game
 UI (`ui::Page`) and input. Each lists the files to write, where to register them and the test to pass.
 
 ## What is not behind the layer yet
@@ -85,5 +85,5 @@ UI (`ui::Page`) and input. Each lists the files to write, where to register them
 layer was finished (task 221, 2026-11-23) RmlUi, ImGui, Jolt, miniaudio, ENet and FEMFX are included only in their
 backend folders, and no file outside `render/vulkan/` touches Vulkan (the report's last line says "0 files outside it
 touch Vulkan"). Two engine files still include a library directly, both private to the engine (no public header shows
-it): `engine/src/platform/desktop/PlatformDesktop.cpp` (SDL, for the operating-system services in `kke/Platform.h`)
+it): `engine/src/platform/desktop/PlatformDesktop.cpp` (SDL, for the operating-system services in `khy/Platform.h`)
 and `engine/src/RigidWorld2D.cpp` (Box2D, the 2D physics). Also left: making volk and VMA private to the render backend.

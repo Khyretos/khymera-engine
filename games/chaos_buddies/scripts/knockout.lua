@@ -17,7 +17,7 @@ local match = cb.data("match") or {}
 local K = match.knockout or { stone_mps = 6, max_s = 2, protect_s = 1.5 }
 shared.cb = shared.cb or {}
 
-local DEBUG = kke.option and kke.option("proof") == "knockout"
+local DEBUG = khy.option and khy.option("proof") == "knockout"
 local downs = {}   -- who -> {at, body, why}
 local bodies = {}  -- who -> model instance that has a ragdoll
 local guard = {}   -- who -> time until they can't be knocked down again
@@ -42,10 +42,10 @@ shared.cb.isDown = function(who) return downs[who] ~= nil end
 -- before the body moves (as fighting games do). Counted in frames, so it is the same at any speed.
 local stopFrames, stopWas = 0, 1
 shared.cb.hitStop = function(frames)
-  if not kke.timeScale or (frames or 0) <= stopFrames then return end
-  if stopFrames == 0 then stopWas = kke.timeScale() end
+  if not khy.timeScale or (frames or 0) <= stopFrames then return end
+  if stopFrames == 0 then stopWas = khy.timeScale() end
   stopFrames = frames
-  kke.timeScale(0.05)
+  khy.timeScale(0.05)
 end
 
 -- A slap that does not knock you out (CB 2026-11-26, "the fun of CB is slaps and ragdolls"): the body takes it
@@ -55,7 +55,7 @@ local staggers = {} -- who -> {at, body}
 shared.cb.stagger = function(who, from, push, why)
   local person = shared.cb.people and shared.cb.people[who]
   if not person or not person.playing() or downs[who] or staggers[who] then return false end
-  if (guard[who] or 0) > kke.time() then return false end
+  if (guard[who] or 0) > khy.time() then return false end
   if shared.cb.protectedFor and shared.cb.protectedFor(who) > 0 then return false end
   local body = ragdollFor(person)
   if not body then return false end
@@ -68,12 +68,12 @@ shared.cb.stagger = function(who, from, push, why)
   print(string.format("knockout: %s takes %s: %s (%.1f m/s at the %s)", who, tostring(why), reaction, k, r and r.part or "?"))
   if reaction == "fall" then
     person.down(true)
-    downs[who] = { at = kke.time(), body = body, why = why }
+    downs[who] = { at = khy.time(), body = body, why = why }
     if person.loseGrip then person.loseGrip() end
     hook.Run("CbKnockedOut", who, why)
   elseif reaction == "stagger" or reaction == "flinch" then
     person.down(true)
-    staggers[who] = { at = kke.time(), body = body }
+    staggers[who] = { at = khy.time(), body = body }
   end
   shared.cb.hitStop((K.hitstop_frames or {})[1] or 3)
   return true
@@ -84,7 +84,7 @@ shared.cb.isStaggered = function(who) return staggers[who] ~= nil end
 shared.cb.knockOut = function(who, from, push, why, lift)
   local person = shared.cb.people and shared.cb.people[who]
   if not person or not person.playing() or downs[who] then return false end
-  if (guard[who] or 0) > kke.time() then return false end
+  if (guard[who] or 0) > khy.time() then return false end
   if shared.cb.protectedFor and shared.cb.protectedFor(who) > 0 then return false end
   local body = ragdollFor(person)
   if not body then return false end
@@ -98,7 +98,7 @@ shared.cb.knockOut = function(who, from, push, why, lift)
   -- limbs a beat behind the struck part (the push is that part's velocity change), instead of sliding flat.
   ragdoll.hit(body, me + Vec(0, K.hit_height or 1.55, 0), dir * math.max((push or 6) * (K.launch_share or 0.75), 4) + Vec(0, lift or K.slap_lift or 2.2, 0),
     { fall = true, from = from })
-  downs[who] = { at = kke.time(), body = body, why = why }
+  downs[who] = { at = khy.time(), body = body, why = why }
   shared.cb.hitStop((K.hitstop_frames or {})[2] or 6)
   -- The camera stays yours (Kees 2026-11-25 23:21: it never moves on its own): it follows the body, which
   -- Think keeps the feet on, and what is in the way is cut away round you. The old side camera held still
@@ -112,31 +112,31 @@ end
 local function getUp(who, d)
   local person = shared.cb.people[who]
   downs[who] = nil
-  guard[who] = kke.time() + K.protect_s
+  guard[who] = khy.time() + K.protect_s
   if person then person.down(false) end
   if d and d.forced then ragdoll.remove(d.body); bodies[who] = nil end
-  print(string.format("knockout: %s got up after %.1f s", who, kke.time() - (d and d.at or kke.time())))
+  print(string.format("knockout: %s got up after %.1f s", who, khy.time() - (d and d.at or khy.time())))
   hook.Run("CbGotUp", who)
 end
 
 hook.Add("Think", "cb.knockout", function()
   if stopFrames > 0 then
     stopFrames = stopFrames - 1
-    if stopFrames == 0 then kke.timeScale(stopWas) end
+    if stopFrames == 0 then khy.timeScale(stopWas) end
   end
   for who, s in pairs(staggers) do
     local person = shared.cb.people[who]
     local info = ragdoll.info(s.body)
-    if info and info.physical and kke.time() - s.at < K.max_s then
+    if info and info.physical and khy.time() - s.at < K.max_s then
       -- the steps carry you: the feet (and the camera) stay under the body (the capsule is placed, not
       -- simulated, while down: PlayerModule::setDown, so it doesn't shove its own ragdoll's legs)
       s.last = info.feet
       if person then person.teleport(info.feet) end
-    elseif kke.time() - s.at > 0.1 then
+    elseif khy.time() - s.at > 0.1 then
       staggers[who] = nil
       if person and s.last then person.teleport(s.last) end -- where the body stands now
       if person and not downs[who] then person.down(false) end
-      print(string.format("knockout: %s stands again after %.2f s", who, kke.time() - s.at))
+      print(string.format("knockout: %s stands again after %.2f s", who, khy.time() - s.at))
     end
   end
   for who, d in pairs(downs) do
@@ -145,13 +145,13 @@ hook.Add("Think", "cb.knockout", function()
     if info and info.physical then
       -- the feet (and the camera) stay with the body: they get up where it lies
       if person then person.teleport(info.feet) end
-      if DEBUG and kke.time() >= (d.log or 0) then
-        d.log = kke.time() + 0.5
+      if DEBUG and khy.time() >= (d.log or 0) then
+        d.log = khy.time() + 0.5
         local p = person and person.pos() or Vec(0, 0, 0)
         print(string.format("knockout debug: %s %s feet %.2f %.2f %.2f player %.2f %.2f %.2f", who, info.state, info.feet.x, info.feet.y, info.feet.z, p.x, p.y, p.z))
       end
-      if kke.time() - d.at > K.max_s + 4 then d.forced = true; getUp(who, d) end
-    elseif kke.time() - d.at > 0.2 then
+      if khy.time() - d.at > K.max_s + 4 then d.forced = true; getUp(who, d) end
+    elseif khy.time() - d.at > 0.2 then
       getUp(who, d)
     end
   end

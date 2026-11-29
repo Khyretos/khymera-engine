@@ -1,17 +1,17 @@
-// Credit: see kke/VoronoiFracture.h.
-#include "kke/Breakables.h"
-#include "kke/Platform.h"
+// Credit: see khy/VoronoiFracture.h.
+#include "khy/Breakables.h"
+#include "khy/Platform.h"
 
-#include "kke/Application.h"
-#include "kke/InteriorColor.h"
-#include "kke/Log.h"
-#include "kke/ModelAsset.h"
-#include "kke/VoronoiFracture.h"
-#include "kke/VoxelTets.h"
-#include "kke/modules/PhysicsModule.h"
-#include "kke/RigidBreakables.h"
-#if KKE_ENABLE_JOLT
-#include "kke/modules/RigidBodyModule.h"
+#include "khy/Application.h"
+#include "khy/InteriorColor.h"
+#include "khy/Log.h"
+#include "khy/ModelAsset.h"
+#include "khy/VoronoiFracture.h"
+#include "khy/VoxelTets.h"
+#include "khy/modules/PhysicsModule.h"
+#include "khy/RigidBreakables.h"
+#if KHY_ENABLE_JOLT
+#include "khy/modules/RigidBodyModule.h"
 #endif
 
 
@@ -21,7 +21,7 @@
 
 #include "NameWords.h"
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -107,7 +107,7 @@ bool guessBreakKind(const std::string& name, BreakKind& out) {
     return false;
 }
 
-#if KKE_ENABLE_FEMFX
+#if KHY_ENABLE_FEMFX
 
 // How far (in barycentric weight) a drawn corner may sit outside the tet
 // it's glued to: 0 = inside, 1 = a whole tet away. Whole triangles glued
@@ -411,9 +411,9 @@ void Breakables::update() {
 
 #else
 
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
 
-// Without FEMFX: the same pieces, rigid, on Jolt (ENG-F34, kke::RigidBreakables).
+// Without FEMFX: the same pieces, rigid, on Jolt (ENG-F34, khy::RigidBreakables).
 
 namespace {
 // How much a square metre of bond takes (N s) before it gives, per kind.
@@ -563,7 +563,7 @@ uint32_t Breakables::make(ModelModule::InstanceId instance, const glm::mat4& t, 
         }
     }
     // The broken insides: every piece's crack faces, on the textured part,
-    // sampling the texture where its dominant colour is (kke/InteriorColor.h).
+    // sampling the texture where its dominant colour is (khy/InteriorColor.h).
     glm::vec2 insideUv(0.0f);
     if (!texture.empty()) {
         std::vector<glm::vec2> centres;
@@ -704,8 +704,8 @@ void Breakables::update() {
     m_lost.clear();
 }
 
-#endif // KKE_ENABLE_JOLT
+#endif // KHY_ENABLE_JOLT
 
 #endif
 
-} // namespace kke
+} // namespace khy

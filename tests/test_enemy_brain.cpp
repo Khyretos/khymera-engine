@@ -1,9 +1,9 @@
-#include "kke/EnemyBrain.h"
+#include "khy/EnemyBrain.h"
 
 #include <gtest/gtest.h>
 
-using namespace kke;
-using namespace kke::enemy;
+using namespace khy;
+using namespace khy::enemy;
 
 namespace {
 

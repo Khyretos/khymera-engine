@@ -14,7 +14,7 @@ purpose: Every tool in a game shows how to use it on screen and uses a real mode
 kees: destruction is not very intuitive ... I do not know how to set it off ... we have so many gun models ... I would like physical bullets
 source: Kees 2026-11-13 12:35
 settings:
-  - name: KKE_DESTRUCT_HITSCAN
+  - name: KHY_DESTRUCT_HITSCAN
     range: 0 or 1
     does: instant hits instead of bullets in flight
 proof: [showcase/physics/task132/]

@@ -1,4 +1,4 @@
-#include "kke/Profiler.h"
+#include "khy/Profiler.h"
 
 #include <gtest/gtest.h>
 
@@ -21,7 +21,7 @@
 
 namespace {
 
-using kke::Profiler;
+using khy::Profiler;
 
 void spin(double ms) {
     const auto until = std::chrono::steady_clock::now() + std::chrono::duration<double, std::milli>(ms);
@@ -129,10 +129,10 @@ TEST(Profiler, TheTraceIsValidChromeTraceJsonWithASummary) {
         if (ph == "M" && e["name"] == "thread_name") sawThread = true;
     }
     EXPECT_TRUE(sawName && sawCounter && sawFrame && sawProcess && sawThread);
-    ASSERT_TRUE(trace["kkeSummary"].is_array());
-    ASSERT_EQ(trace["kkeSummary"].size(), 1u);
-    EXPECT_EQ(trace["kkeSummary"][0]["calls"], 1);
-    EXPECT_EQ(trace["kkeCapture"]["frames"], 1);
+    ASSERT_TRUE(trace["khySummary"].is_array());
+    ASSERT_EQ(trace["khySummary"].size(), 1u);
+    EXPECT_EQ(trace["khySummary"][0]["calls"], 1);
+    EXPECT_EQ(trace["khyCapture"]["frames"], 1);
 }
 
 TEST(Profiler, EveryThreadGetsItsOwnNamedTrack) {
@@ -169,7 +169,7 @@ TEST(Profiler, EveryThreadGetsItsOwnNamedTrack) {
 TEST(Profiler, ACaptureStopsAfterItsFramesAndWritesItsFile) {
     namespace fs = std::filesystem;
     Profiler p;
-    const fs::path path = fs::temp_directory_path() / "kke_profiler_test.json";
+    const fs::path path = fs::temp_directory_path() / "khy_profiler_test.json";
     fs::remove(path);
     Profiler::CaptureOptions o;
     o.path = path.string();
@@ -182,7 +182,7 @@ TEST(Profiler, ACaptureStopsAfterItsFramesAndWritesItsFile) {
     EXPECT_FALSE(p.capturing());
     EXPECT_EQ(p.lastCapturePath(), path.string());
     ASSERT_TRUE(fs::exists(path));
-    EXPECT_EQ(parse(p.traceJson())["kkeCapture"]["frames"], 3);
+    EXPECT_EQ(parse(p.traceJson())["khyCapture"]["frames"], 3);
     std::ifstream in(path);
     std::stringstream text;
     text << in.rdbuf();
@@ -227,7 +227,7 @@ TEST(Profiler, EventsPastTheLimitAreDroppedAndCounted) {
     EXPECT_EQ(state.dropped, 150u);
     ASSERT_TRUE(p.stopCapture());
     EXPECT_EQ(p.summary()[0].calls, 100u);
-    EXPECT_EQ(parse(p.traceJson())["kkeCapture"]["dropped"], 150);
+    EXPECT_EQ(parse(p.traceJson())["khyCapture"]["dropped"], 150);
 }
 
 TEST(Profiler, ASecondCaptureStartsClean) {
@@ -318,7 +318,7 @@ TEST(Profiler, TheMacroInternsOnceAndRecords) {
     Profiler& g = Profiler::get();
     ASSERT_TRUE(g.startCapture({}));
     for (int i = 0; i < 3; ++i) {
-        KKE_PROFILE_SCOPE("test.macro");
+        KHY_PROFILE_SCOPE("test.macro");
         spin(0.05);
     }
     ASSERT_TRUE(g.stopCapture());
@@ -330,8 +330,8 @@ TEST(Profiler, TheMacroInternsOnceAndRecords) {
 
 TEST(Profiler, AStopwatchTimesLapsWithoutACapture) {
     ASSERT_FALSE(Profiler::get().capturing());
-    kke::Stopwatch whole;
-    kke::Stopwatch laps;
+    khy::Stopwatch whole;
+    khy::Stopwatch laps;
     spin(2.0);
     const double first = laps.lapMs();
     spin(1.0);
@@ -393,7 +393,7 @@ TEST(Profiler, GpuZonesGetTheirOwnTrackInTheTrace) {
 // ---- allocations (F67)
 
 TEST(Profiler, AllocationsAreCountedOnlyWhileTracking) {
-    namespace alloc = kke::alloc;
+    namespace alloc = khy::alloc;
     const bool was = alloc::tracking();
     alloc::setTracking(false);
     const alloc::Counts off0 = alloc::thisThread();
@@ -426,7 +426,7 @@ TEST(Profiler, AllocationsAreCountedOnlyWhileTracking) {
 }
 
 TEST(Profiler, AlignedAndArrayAllocationsAreCountedAndFreed) {
-    namespace alloc = kke::alloc;
+    namespace alloc = khy::alloc;
     const bool was = alloc::tracking();
     alloc::setTracking(true);
     const uint64_t before = alloc::thisThread().count;
@@ -465,25 +465,25 @@ TEST(Profiler, FrameAndModuleAllocationsRollOverTheWindow) {
 TEST(Profiler, ACaptureRecordsAllocationsPerFrame) {
     // Only the process-wide profiler switches counting on; drive it the way the engine does.
     Profiler& p = Profiler::get();
-    const bool was = kke::alloc::tracking();
+    const bool was = khy::alloc::tracking();
     ASSERT_TRUE(p.startCapture({}));
-    EXPECT_TRUE(kke::alloc::tracking());
+    EXPECT_TRUE(khy::alloc::tracking());
     p.endFrame(16.0); // a clean start
     for (int i = 0; i < 50; ++i) delete kept(new int(i));
     p.endFrame(16.0);
     EXPECT_GE(p.frameAllocations().maxCount, 50u);
     ASSERT_TRUE(p.stopCapture());
-    EXPECT_EQ(kke::alloc::tracking(), was);
+    EXPECT_EQ(khy::alloc::tracking(), was);
     bool counter = false;
     const nlohmann::json trace = parse(p.traceJson()); // kept: a loop over a temporary's member dangles
     for (const auto& e : trace["traceEvents"])
         if (e.value("ph", "") == "C" && e.value("name", "") == "allocations / frame") counter = true;
     EXPECT_TRUE(counter);
     // The file and the log's summary carry the same numbers: a frame's allocations, and the modules' (task 111).
-    ASSERT_TRUE(trace.contains("kkeAllocations"));
-    EXPECT_GE(trace["kkeAllocations"]["frameMax"].get<uint64_t>(), 50u);
-    EXPECT_GT(trace["kkeAllocations"]["frameAvg"].get<double>(), 0.0);
-    EXPECT_TRUE(trace["kkeAllocations"]["modules"].is_array());
+    ASSERT_TRUE(trace.contains("khyAllocations"));
+    EXPECT_GE(trace["khyAllocations"]["frameMax"].get<uint64_t>(), 50u);
+    EXPECT_GT(trace["khyAllocations"]["frameAvg"].get<double>(), 0.0);
+    EXPECT_TRUE(trace["khyAllocations"]["modules"].is_array());
     EXPECT_NE(p.lastCaptureSummary().find("allocations a frame"), std::string::npos);
 }
 
@@ -492,12 +492,12 @@ TEST(Profiler, ACaptureWithoutCountingHasNoAllocationSection) {
     ASSERT_TRUE(p.startCapture({}));
     p.endFrame(16.0);
     ASSERT_TRUE(p.stopCapture());
-    EXPECT_FALSE(parse(p.traceJson()).contains("kkeAllocations"));
+    EXPECT_FALSE(parse(p.traceJson()).contains("khyAllocations"));
 }
 
 TEST(Profiler, CountingCostsLittle) {
     // Not a benchmark: a guard that tracking does not make new/delete many times slower.
-    namespace alloc = kke::alloc;
+    namespace alloc = khy::alloc;
     const bool was = alloc::tracking();
     auto run = [] {
         const auto t0 = std::chrono::steady_clock::now();
@@ -516,32 +516,32 @@ TEST(Profiler, CountingCostsLittle) {
     EXPECT_LT(on, off * 4.0 + 5.0);
 }
 
-// KKE_PROFILE's text: a file, a frame count after a colon, a start frame after
+// KHY_PROFILE's text: a file, a frame count after a colon, a start frame after
 // an @ (a ranking skips the loading and first-use hitches that way).
-TEST(Profiler, ReadsKkeProfileWithFramesAndAStartFrame) {
-    kke::Profiler::CaptureOptions o;
+TEST(Profiler, ReadsKhyProfileWithFramesAndAStartFrame) {
+    khy::Profiler::CaptureOptions o;
     int start = -1;
-    ASSERT_TRUE(kke::Profiler::parseEnvCapture("trace.json", o, start));
+    ASSERT_TRUE(khy::Profiler::parseEnvCapture("trace.json", o, start));
     EXPECT_EQ(o.path, "trace.json");
     EXPECT_EQ(o.frames, 600);
     EXPECT_EQ(start, 0);
-    ASSERT_TRUE(kke::Profiler::parseEnvCapture("out/trace.json:300", o, start));
+    ASSERT_TRUE(khy::Profiler::parseEnvCapture("out/trace.json:300", o, start));
     EXPECT_EQ(o.path, "out/trace.json");
     EXPECT_EQ(o.frames, 300);
     EXPECT_EQ(start, 0);
-    ASSERT_TRUE(kke::Profiler::parseEnvCapture("trace.json:300@600", o, start));
+    ASSERT_TRUE(khy::Profiler::parseEnvCapture("trace.json:300@600", o, start));
     EXPECT_EQ(o.path, "trace.json");
     EXPECT_EQ(o.frames, 300);
     EXPECT_EQ(start, 600);
-    ASSERT_TRUE(kke::Profiler::parseEnvCapture("trace.json@90", o, start));
+    ASSERT_TRUE(khy::Profiler::parseEnvCapture("trace.json@90", o, start));
     EXPECT_EQ(o.frames, 600);
     EXPECT_EQ(start, 90);
     // A drive letter is not a frame count; an @ in a folder name is not a start frame.
-    ASSERT_TRUE(kke::Profiler::parseEnvCapture("C:\\runs\\trace.json:120", o, start));
+    ASSERT_TRUE(khy::Profiler::parseEnvCapture("C:\\runs\\trace.json:120", o, start));
     EXPECT_EQ(o.path, "C:\\runs\\trace.json");
     EXPECT_EQ(o.frames, 120);
-    ASSERT_TRUE(kke::Profiler::parseEnvCapture("me@home/trace.json", o, start));
+    ASSERT_TRUE(khy::Profiler::parseEnvCapture("me@home/trace.json", o, start));
     EXPECT_EQ(o.path, "me@home/trace.json");
     EXPECT_EQ(start, 0);
-    EXPECT_FALSE(kke::Profiler::parseEnvCapture(":300@600", o, start));
+    EXPECT_FALSE(khy::Profiler::parseEnvCapture(":300@600", o, start));
 }

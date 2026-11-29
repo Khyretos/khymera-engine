@@ -2,15 +2,15 @@
 // generators read them. Every piece with its role, tags, footprint in grid cells, pivot, sockets
 // and (for a weapon) its grip; the guess's hit rate, how many are measured, which ones a person
 // fixed, and what a dungeon, a city or a fight would still lack. Read-only: a kit is fixed in its
-// file (assets/kits/<pack>.kit.json, "by": "hand"), and `./kke kit guess` keeps those fixes.
-#include "kke/modules/EditorModule.h"
+// file (assets/kits/<pack>.kit.json, "by": "hand"), and `./khy kit guess` keeps those fixes.
+#include "khy/modules/EditorModule.h"
 
 #include "EditorWindows.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/Kit.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/Kit.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <cctype>
@@ -18,7 +18,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 
@@ -65,7 +65,7 @@ void pieceDetails(const kit::Kit& k, const kit::Piece& p) {
         ui::field("Footprint", line, "Its size on the pack's grid. Whole cells: within 15% of a whole number of cells, so it lines up with its neighbours.");
         ui::field("Pivot", p.pivot.empty() ? "-" : p.pivot.c_str(), "Where its origin is: centre, start (a wall's left end), corner, or offset.");
     } else {
-        ui::field("Size", "not measured", "No bounds yet: ./kke kit guess --measure on the PC reads them from the pack.");
+        ui::field("Size", "not measured", "No bounds yet: ./khy kit guess --measure on the PC reads them from the pack.");
     }
     if (!p.sockets.empty()) {
         std::string s;
@@ -111,7 +111,7 @@ void EditorModule::kitPanel() {
     const std::vector<const kit::Kit*> kits = kit::all();
     if (kits.empty()) {
         ui::emptyState(tb::Tag, "No kit files found",
-                       "Kits are assets/kits/*.kit.json next to the program, or in KKE_KITS_DIR. `./kke kit guess --pack NAME "
+                       "Kits are assets/kits/*.kit.json next to the program, or in KHY_KITS_DIR. `./khy kit guess --pack NAME "
                        "--folder assets/synty/NAME --measure` makes one (docs/KITS.md).");
         if (!kit::lastProblem().empty()) ui::message(ui::Colour::Bad, ("A file failed: " + kit::lastProblem()).c_str());
         gui::end();
@@ -226,4 +226,4 @@ void EditorModule::kitPanel() {
     gui::end();
 }
 
-} // namespace kke
+} // namespace khy

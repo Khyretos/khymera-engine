@@ -1,19 +1,19 @@
-#include "kke/ScriptTerrain.h"
-#include "kke/Index.h"
-#include "kke/LuaAux.h"
+#include "khy/ScriptTerrain.h"
+#include "khy/Index.h"
+#include "khy/LuaAux.h"
 
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/Log.h"
-#include "kke/ModelAsset.h"
-#include "kke/Module.h"
-#include "kke/Picking.h"
-#include "kke/ScriptVM.h"
-#include "kke/SphereImpostors.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/Log.h"
+#include "khy/ModelAsset.h"
+#include "khy/Module.h"
+#include "khy/Picking.h"
+#include "khy/ScriptVM.h"
+#include "khy/SphereImpostors.h"
 #include "TerrainLook.h"
-#include "kke/modules/ModelModule.h"
-#if KKE_ENABLE_JOLT
-#include "kke/RigidWorld.h"
+#include "khy/modules/ModelModule.h"
+#if KHY_ENABLE_JOLT
+#include "khy/RigidWorld.h"
 #endif
 
 #include <lua.h>
@@ -29,7 +29,7 @@
 #include <string>
 #include <system_error>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -49,13 +49,13 @@ bool safeRelative(const std::string& path) {
 int layerArg(lua_State* L, int idx, const Terrain& t, const char* what) {
     if (lua_type(L, idx) == LUA_TNUMBER) {
         const lua_Integer i = lua_tointeger(L, idx);
-        if (i < 1 || i > Terrain::kLayers) kke::luaError(L, "%s: layer %d: there are layers 1 to %d", what, int(i), Terrain::kLayers);
+        if (i < 1 || i > Terrain::kLayers) khy::luaError(L, "%s: layer %d: there are layers 1 to %d", what, int(i), Terrain::kLayers);
         return int(i) - 1;
     }
     const std::string name = luaL_checkstring(L, idx);
     for (int i = 0; i < Terrain::kLayers; ++i)
         if (t.layers[size_t(i)].name == name) return i;
-    kke::luaError(L, "%s: no layer called '%s'", what, name.c_str());
+    khy::luaError(L, "%s: no layer called '%s'", what, name.c_str());
     return 0;
 }
 
@@ -67,14 +67,14 @@ void readLayer(lua_State* L, int idx, TerrainLayer& l, const char* what) {
     lua_getfield(L, idx, "texture");
     if (lua_isstring(L, -1)) {
         const std::string tex = lua_tostring(L, -1);
-        if (!tex.empty() && !safeRelative(tex)) kke::luaError(L, "%s: texture '%s' must be a relative path inside the game's folder", what, tex.c_str());
+        if (!tex.empty() && !safeRelative(tex)) khy::luaError(L, "%s: texture '%s' must be a relative path inside the game's folder", what, tex.c_str());
         l.texture = tex;
     } else if (lua_isboolean(L, -1) && !lua_toboolean(L, -1)) {
         l.texture.clear(); // texture = false: back to the pattern
     }
     lua_pop(L, 1);
     const float scale = ScriptVM::fieldNumber(L, idx, "scale", l.scale);
-    if (!(scale > 0.0f) || scale > 1000.0f) kke::luaError(L, "%s: scale is metres per repeat (above 0), got %f", what, double(scale));
+    if (!(scale > 0.0f) || scale > 1000.0f) khy::luaError(L, "%s: scale is metres per repeat (above 0), got %f", what, double(scale));
     l.scale = scale;
     l.tint = glm::max(ScriptVM::fieldVec3(L, idx, "tint", l.tint), glm::vec3(0.0f));
     l.roughness = std::clamp(ScriptVM::fieldNumber(L, idx, "roughness", l.roughness), 0.0f, 1.0f);
@@ -92,7 +92,7 @@ public:
         tile.indexCounts.assign(chunks.size(), 0);
         tile.bounds.assign(chunks.size(), { glm::vec3(0.0f), glm::vec3(0.0f) });
         for (size_t i = 0; i < chunks.size(); ++i) m_owner.streamMesh(tile, i, chunks[i]);
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
         if (m_owner.m_world) {
             RigidWorld::BodyDesc d;
             d.shape = RigidWorld::Shape::HeightField;
@@ -116,7 +116,7 @@ public:
     void tileOut(const std::string& name) override {
         const auto it = m_owner.m_tiles.find(name);
         if (it == m_owner.m_tiles.end()) return;
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
         if (m_owner.m_world && it->second.body != kNoBody) m_owner.m_world->remove(it->second.body);
 #endif
         if (m_owner.m_app) // frames in flight may still draw its meshes
@@ -168,7 +168,7 @@ size_t ScriptTerrain::scatteredCount() const {
 void ScriptTerrain::removeGroup(ScatterGroup& g) {
     if (m_models)
         for (uint32_t i : g.instances) m_models->remove(i);
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     if (m_world)
         for (uint32_t b : g.bodies) m_world->remove(b);
 #endif
@@ -283,7 +283,7 @@ float ScriptTerrain::grassAt(float x, float z, float radius) {
 }
 
 void ScriptTerrain::addBody(ScatterGroup& g, const Terrain::Placement& p) {
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     if (!m_world || g.solidRadius <= 0.0f) return;
     RigidWorld::BodyDesc d;
     d.shape = RigidWorld::Shape::Capsule;
@@ -312,7 +312,7 @@ void ScriptTerrain::reground(const Terrain::Rect& r) {
             p.position.y = m_terrain->heightAt(p.position.x, p.position.z);
             if (g.align) p.up = m_terrain->normalAt(p.position.x, p.position.z);
             if (m_models && i < g.instances.size()) m_models->setTransform(g.instances[i], shown(g, i));
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
             if (m_world && i < g.bodies.size())
                 m_world->setTransform(g.bodies[i], p.position + glm::vec3(0.0f, g.solidHalfHeight * p.scale, 0.0f), glm::quat(1.0f, 0.0f, 0.0f, 0.0f));
 #endif
@@ -322,7 +322,7 @@ void ScriptTerrain::reground(const Terrain::Rect& r) {
 void ScriptTerrain::clear() {
     for (ScatterGroup& g : m_groups) removeGroup(g);
     m_groups.clear();
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     if (m_world && m_body != kNoBody) m_world->remove(m_body);
 #endif
     m_body = kNoBody;
@@ -357,7 +357,7 @@ size_t ScriptTerrain::waterAdded(const glm::vec2& lo, const glm::vec2& hi, float
             const glm::vec3 at = g.placed[i].position;
             if (m_terrain->wetAt(at.x, at.z) > g.maxWet) {
                 if (m_models && i < g.instances.size()) m_models->remove(g.instances[i]);
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
                 if (m_world && i < g.bodies.size()) m_world->remove(g.bodies[i]);
 #endif
                 ++gone;
@@ -413,7 +413,7 @@ void ScriptTerrain::touched(const Terrain::Rect& r) {
 void ScriptTerrain::rebuildCollision() {
     m_collisionDirty = false;
     m_dirtyFor = 0.0f;
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     if (!m_world || !m_terrain) return;
     if (m_body != kNoBody) m_world->remove(m_body);
     RigidWorld::BodyDesc d;
@@ -715,12 +715,12 @@ int ScriptTerrain::scatterLua(lua_State* L, Terrain& t, uint32_t model, const Mo
 void ScriptTerrain::bind(ScriptVM& vm) {
     // The terrain, or a clear error (made by another script is fine to read).
     auto need = [this](lua_State* L, const char* what) -> Terrain& {
-    if (!m_terrain) kke::luaError(L, "%s: there is no terrain (make one with terrain.create)", what);
+    if (!m_terrain) khy::luaError(L, "%s: there is no terrain (make one with terrain.create)", what);
     return *m_terrain;
     };
     auto mine = [this, &vm, need](lua_State* L, const char* what) -> Terrain& {
     Terrain& t = need(L, what);
-    if (m_owner != vm.currentSource()) kke::luaError(L, "%s: the terrain belongs to %s", what, m_owner.c_str());
+    if (m_owner != vm.currentSource()) khy::luaError(L, "%s: the terrain belongs to %s", what, m_owner.c_str());
     return t;
     };
     auto xz = [](lua_State* L, int idx) -> glm::vec2 {
@@ -911,7 +911,7 @@ void ScriptTerrain::bind(ScriptVM& vm) {
         lua_pop(L, 1);
     }
     // Fixed frame times (replays, bot duels): tiles land on the same frame every run.
-    if (const char* f = dev::env("KKE_FIXED_DT"); f && *f) c.deterministic = true;
+    if (const char* f = dev::env("KHY_FIXED_DT"); f && *f) c.deterministic = true;
     stopStream();
     m_stream = std::make_unique<TerrainStream>(c, m_sink.get());
     m_streamOwner = src;
@@ -1019,7 +1019,7 @@ void ScriptTerrain::bind(ScriptVM& vm) {
     });
     auto radiusArg = [](lua_State* L, int idx, const char* what) {
     const float r = float(luaL_checknumber(L, idx));
-    if (!(r > 0.0f) || r > 10000.0f) kke::luaError(L, "%s: the radius must be above 0 (metres)", what);
+    if (!(r > 0.0f) || r > 10000.0f) khy::luaError(L, "%s: the radius must be above 0 (metres)", what);
     return r;
     };
     // terrain.erode{droplets, seed, ...} (ENG-F77): rain wearing the land
@@ -1247,7 +1247,7 @@ void ScriptTerrain::bind(ScriptVM& vm) {
         const glm::vec3 color = ScriptVM::fieldVec3(L, 1, "color", glm::vec3(0.30f, 0.50f, 0.16f));
         const int blades = int(std::clamp(ScriptVM::fieldNumber(L, 1, "blades", 7.0f), 1.0f, 32.0f));
         char key[96];
-        std::snprintf(key, sizeof key, "kke:grass:%.3f:%.3f:%.3f:%.3f:%d", static_cast<double>(height), static_cast<double>(color.r), static_cast<double>(color.g), static_cast<double>(color.b), blades);
+        std::snprintf(key, sizeof key, "khy:grass:%.3f:%.3f:%.3f:%.3f:%d", static_cast<double>(height), static_cast<double>(color.r), static_cast<double>(color.g), static_cast<double>(color.b), blades);
         const uint32_t model = m_models->add(makeGrassTuft(height, color, blades), key);
         const ModelData* data = m_models->model(model);
         if (!data) return luaL_error(L, "terrain.grass: the tuft model couldn't be made");
@@ -1315,4 +1315,4 @@ void ScriptTerrain::bind(ScriptVM& vm) {
     });
 }
 
-} // namespace kke
+} // namespace khy

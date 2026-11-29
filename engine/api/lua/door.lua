@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Doors (kke/Door.h, docs/DUNGEON_RULES.md "Doors you open on purpose", task 210). Pure logic: the game
+--- Doors (khy/Door.h, docs/DUNGEON_RULES.md "Doors you open on purpose", task 210). Pure logic: the game
 --- turns its model to the door's angle (about the hinge, yaw - angle) and drops its collider when
 --- passable. Hold interact near the handle and the stick pushes the door (towards it) or pulls it; it
 --- only swings its own way (away from its push side). A locked door (lock = "key") budges and after a

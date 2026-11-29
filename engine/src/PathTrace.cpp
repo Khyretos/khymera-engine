@@ -1,15 +1,15 @@
-// Credit: see kke/PathTrace.h.
+// Credit: see khy/PathTrace.h.
 
 // The path-traced reference view's switch and settings (task 68b): plain state the editor writes and the render backend
-// reads (kke/PathTrace.h). The trace itself is engine/src/backends/render/vulkan/PathTracePass.cpp.
-#include "kke/PathTrace.h"
+// reads (khy/PathTrace.h). The trace itself is engine/src/backends/render/vulkan/PathTracePass.cpp.
+#include "khy/PathTrace.h"
 
-#include "kke/DevTools.h"
+#include "khy/DevTools.h"
 
 #include <algorithm>
 #include <mutex>
 
-namespace kke::pathtrace {
+namespace khy::pathtrace {
 
 namespace {
 
@@ -27,11 +27,11 @@ State& state() {
     return s;
 }
 
-// KKE_PATH_TRACE=1 turns it on from the start (pictures, the PC's look checks); read once.
+// KHY_PATH_TRACE=1 turns it on from the start (pictures, the PC's look checks); read once.
 void readEnv(State& s) {
     if (s.envRead) return;
     s.envRead = true;
-    if (dev::flag("KKE_PATH_TRACE")) s.on = true;
+    if (dev::flag("KHY_PATH_TRACE")) s.on = true;
 }
 
 } // namespace
@@ -94,4 +94,4 @@ void report(const Stats& stats) {
     s.stats = stats;
 }
 
-} // namespace kke::pathtrace
+} // namespace khy::pathtrace

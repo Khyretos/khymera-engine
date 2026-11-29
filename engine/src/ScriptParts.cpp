@@ -1,8 +1,8 @@
-#include "kke/ScriptParts.h"
+#include "khy/ScriptParts.h"
 
-#include "kke/LuaAux.h"
-#include "kke/ScriptVM.h"
-#include "kke/ScriptZones.h"
+#include "khy/LuaAux.h"
+#include "khy/ScriptVM.h"
+#include "khy/ScriptZones.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -12,7 +12,7 @@
 #include <cmath>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 using parts::Change;
 using parts::FieldDesc;
@@ -84,7 +84,7 @@ std::map<std::string, Value> readFields(lua_State* L, int idx, const char* what)
     while (lua_next(L, idx)) {
         if (lua_type(L, -2) == LUA_TSTRING) {
             Value v;
-            if (!readValue(L, -1, v)) kke::luaError(L, "%s: field \"%s\" is not a number, word, true/false or Vec", what, lua_tostring(L, -2));
+            if (!readValue(L, -1, v)) khy::luaError(L, "%s: field \"%s\" is not a number, word, true/false or Vec", what, lua_tostring(L, -2));
             out[lua_tostring(L, -2)] = v;
         }
         lua_pop(L, 1);
@@ -266,7 +266,7 @@ void ScriptParts::bind(ScriptVM& vm) {
             while (lua_next(L, -2)) {
                 if (lua_type(L, -2) == LUA_TSTRING) {
                     const std::string kind = lua_tostring(L, -2);
-                    if (!m_store.kind(kind)) kke::luaError(L, "thing.create: no kind of part called \"%s\" (thing.kinds() lists them)", kind.c_str());
+                    if (!m_store.kind(kind)) khy::luaError(L, "thing.create: no kind of part called \"%s\" (thing.kinds() lists them)", kind.c_str());
                     wanted.push_back({ kind, lua_istable(L, -1) ? readFields(L, -1, "thing.create") : std::map<std::string, Value>{} });
                 }
                 lua_pop(L, 1);
@@ -281,7 +281,7 @@ void ScriptParts::bind(ScriptVM& vm) {
             if (!m_store.addPart(id, kind, values)) {
                 const std::string why = m_store.lastProblem;
                 m_store.destroy(id);
-                kke::luaError(L, "thing.create: %s", why.c_str());
+                khy::luaError(L, "thing.create: %s", why.c_str());
             }
         lua_pushinteger(L, lua_Integer(id));
         return 1;
@@ -338,16 +338,16 @@ void ScriptParts::bind(ScriptVM& vm) {
     vm.registerFunction("thing", "set", [this](lua_State* L) {
         const ThingId id = ThingId(luaL_checkinteger(L, 1));
         const std::string kind = luaL_checkstring(L, 2);
-        if (!m_store.hasPart(id, kind)) kke::luaError(L, "thing.set: thing %d has no \"%s\" part (thing.add makes one)", int(id), kind.c_str());
+        if (!m_store.hasPart(id, kind)) khy::luaError(L, "thing.set: thing %d has no \"%s\" part (thing.add makes one)", int(id), kind.c_str());
         std::map<std::string, Value> values;
         if (lua_type(L, 3) == LUA_TTABLE) values = readFields(L, 3, "thing.set");
         else {
             Value v;
-            if (!readValue(L, 4, v)) kke::luaError(L, "thing.set: the value is not a number, word, true/false or Vec");
+            if (!readValue(L, 4, v)) khy::luaError(L, "thing.set: the value is not a number, word, true/false or Vec");
             values[luaL_checkstring(L, 3)] = v;
         }
         for (const auto& [field, v] : values)
-            if (!m_store.setField(id, kind, field, v)) kke::luaError(L, "thing.set: %s", m_store.lastProblem.c_str());
+            if (!m_store.setField(id, kind, field, v)) khy::luaError(L, "thing.set: %s", m_store.lastProblem.c_str());
         return 0;
     });
     vm.registerFunction("thing", "find", [this](lua_State* L) {
@@ -445,7 +445,7 @@ void ScriptParts::bind(ScriptVM& vm) {
                 f.name = ScriptVM::fieldString(L, -1, "name", "");
                 bool ok = false;
                 f.type = typeFromName(ScriptVM::fieldString(L, -1, "type", "float"), ok);
-                if (!ok) kke::luaError(L, "thing.register: field \"%s\": type must be bool, int, float, string, vec3, colour or enum", f.name.c_str());
+                if (!ok) khy::luaError(L, "thing.register: field \"%s\": type must be bool, int, float, string, vec3, colour or enum", f.name.c_str());
                 f.min = double(ScriptVM::fieldNumber(L, -1, "min", 0.0f));
                 f.max = double(ScriptVM::fieldNumber(L, -1, "max", 0.0f));
                 f.tip = ScriptVM::fieldString(L, -1, "tip", "");
@@ -466,7 +466,7 @@ void ScriptParts::bind(ScriptVM& vm) {
                 lua_getfield(L, -1, "default");
                 if (!lua_isnil(L, -1)) {
                     Value v;
-                    if (!readValue(L, -1, v)) kke::luaError(L, "thing.register: field \"%s\": the default is not a number, word, true/false or Vec", f.name.c_str());
+                    if (!readValue(L, -1, v)) khy::luaError(L, "thing.register: field \"%s\": the default is not a number, word, true/false or Vec", f.name.c_str());
                     f.def = v;
                 }
                 lua_pop(L, 1);
@@ -474,9 +474,9 @@ void ScriptParts::bind(ScriptVM& vm) {
                 lua_pop(L, 1);
             }
         lua_pop(L, 1);
-        if (!m_store.registerKind(std::move(k))) kke::luaError(L, "thing.register: %s", m_store.lastProblem.c_str());
+        if (!m_store.registerKind(std::move(k))) khy::luaError(L, "thing.register: %s", m_store.lastProblem.c_str());
         return 0;
     });
 }
 
-} // namespace kke
+} // namespace khy

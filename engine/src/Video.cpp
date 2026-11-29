@@ -1,26 +1,26 @@
-// AV1 WebM video (kke/Video.h): libwebm's mkvparser finds the frames, dav1d decodes them, and the YUV pictures are
+// AV1 WebM video (khy/Video.h): libwebm's mkvparser finds the frames, dav1d decodes them, and the YUV pictures are
 // made RGBA here. The sound track is Opus, decoded with libopus.
 
-#include "kke/Video.h"
+#include "khy/Video.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <fstream>
 
-#if KKE_HAVE_VIDEO
+#if KHY_HAVE_VIDEO
 #include <dav1d/dav1d.h>
 #include <mkvparser/mkvparser.h>
 #endif
-#if KKE_HAVE_VIDEO && KKE_HAVE_OPUSFILE
+#if KHY_HAVE_VIDEO && KHY_HAVE_OPUSFILE
 #include <opus.h>
 #endif
 
-namespace kke::video {
+namespace khy::video {
 
 Player::~Player() = default;
 
-#if KKE_HAVE_VIDEO
+#if KHY_HAVE_VIDEO
 
 bool available() { return true; }
 
@@ -203,7 +203,7 @@ public:
         }
         if (m_info.seconds <= 0.0 && m_info.fps > 0.0)
             m_info.seconds = static_cast<double>(m_video.back().ns) * 1e-9 + 1.0 / m_info.fps;
-#if KKE_HAVE_OPUSFILE
+#if KHY_HAVE_OPUSFILE
         m_info.hasSound = soundTrack >= 0 && !m_sound.empty() && m_opusHead.size() >= 19 &&
                           m_opusHead[18] == 0 && (m_info.soundChannels == 1 || m_info.soundChannels == 2);
 #endif
@@ -271,7 +271,7 @@ public:
 
     std::vector<float> sound() override {
         std::vector<float> pcm;
-#if KKE_HAVE_OPUSFILE
+#if KHY_HAVE_OPUSFILE
         if (!m_info.hasSound) return pcm;
         const int ch = m_info.soundChannels;
         int err = 0;
@@ -351,15 +351,15 @@ std::unique_ptr<Player> Player::open(const std::filesystem::path& file, std::str
 bool available() { return false; }
 
 std::unique_ptr<Player> Player::openMemory(std::vector<uint8_t>, std::string* error) {
-    if (error) *error = "this build plays no video (KKE_ENABLE_VIDEO is off)";
+    if (error) *error = "this build plays no video (KHY_ENABLE_VIDEO is off)";
     return nullptr;
 }
 
 std::unique_ptr<Player> Player::open(const std::filesystem::path& file, std::string* error) {
-    if (error) *error = "this build plays no video (KKE_ENABLE_VIDEO is off): can't open " + file.string();
+    if (error) *error = "this build plays no video (KHY_ENABLE_VIDEO is off): can't open " + file.string();
     return nullptr;
 }
 
 #endif
 
-} // namespace kke::video
+} // namespace khy::video

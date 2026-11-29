@@ -1,12 +1,12 @@
-// combat.*: melee combat for Lua (kke/ScriptCombat.h, docs/COMBAT.md, task 175).
-#include "kke/ScriptCombat.h"
+// combat.*: melee combat for Lua (khy/ScriptCombat.h, docs/COMBAT.md, task 175).
+#include "khy/ScriptCombat.h"
 
-#include "kke/Equipment.h"
-#include "kke/LuaAux.h"
-#include "kke/ModelAsset.h"
-#include "kke/ModelShape.h"
-#include "kke/ScriptVM.h"
-#include "kke/modules/ModelModule.h"
+#include "khy/Equipment.h"
+#include "khy/LuaAux.h"
+#include "khy/ModelAsset.h"
+#include "khy/ModelShape.h"
+#include "khy/ScriptVM.h"
+#include "khy/modules/ModelModule.h"
 
 #include <lua.h>
 
@@ -19,7 +19,7 @@
 #include <cstring>
 #include <system_error>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -777,7 +777,7 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
     });
 
     // combat.body(id, instance) : the fighter's hurt boxes ride that body's bones (task 175b): the
-    // per-part capsules the duel uses (kke::hitboxesFromBodyShape: head, torso, arms, hands, legs),
+    // per-part capsules the duel uses (khy::hitboxesFromBodyShape: head, torso, arms, hands, legs),
     // fitted to its skin once per model, placed every combat.step. A blade then hits what it touches
     // and the event says where (zone). combat.body(id, nil) goes back to the upright capsule.
     vm.registerFunction("combat", "body", [this](lua_State* L) {
@@ -811,7 +811,7 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
     // -> "grab point" | "shape" | "placed": the item follows the hand bone, and while a swing is active its blade
     // is what hits. Without offset/turn the palm holds its handle and the blade points out past the thumb (task
     // 175b): at the item's first grab point in interactions.json (task 202b, the editor's Interactions; grab =
-    // false skips it), else `grip` of the way up its long side from the handle's end (kke::modelHandleEnd: the
+    // false skips it), else `grip` of the way up its long side from the handle's end (khy::modelHandleEnd: the
     // cross guard's side, not the point's), `handle` m thick, the palm on the blade's flat. Neither end ever goes
     // under the fighter's feet.
     // combat.wield(id, nil) lets go.
@@ -953,7 +953,7 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
         return 1;
     });
 
-    // Free-flow targeting (task 184, kke/CombatTargeting.h, docs/COMBAT.md "Targeting").
+    // Free-flow targeting (task 184, khy/CombatTargeting.h, docs/COMBAT.md "Targeting").
     // Numbers given to any of these stay for the fighter: reach, cone, stepSpeed, turnRate, stopDistance, lockRange.
     auto readConfig = [](lua_State* L, int index, targeting::Config& c) {
         if (!lua_istable(L, index)) return;
@@ -1046,7 +1046,7 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
         lua_setfield(L, -2, "arrived");
         return 1;
     });
-    // combat.brain(id [, personality]) : gives the fighter an enemy mind (kke::enemy::Brain), or with nil takes it away. Every field of the
+    // combat.brain(id [, personality]) : gives the fighter an enemy mind (khy::enemy::Brain), or with nil takes it away. Every field of the
     // personality is optional (sightRange, sightCone, hearRange, alertTime, attackRange, circleRadius, patrolSpeed, walkSpeed, runSpeed,
     // aggression, reaction, accuracy, parryChance, dodgeChance, woundedHealth, woundedTime, courage, fleeMorale, woundMorale,
     // allyDeathMorale, moraleRecovery, cowerTime); `seed` fixes its random choices; `patrol` is a list of Vecs it walks round.
@@ -1331,4 +1331,4 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
     });
 }
 
-} // namespace kke
+} // namespace khy

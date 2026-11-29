@@ -3,8 +3,8 @@
 # start.
 set(GAME_NAME kreative_destruction)
 
-kke_add_game(${GAME_NAME} src/main.cpp src/PlayerModule.cpp src/CarryModule.cpp animation/PlayerBody.cpp animation/PlayerGestures.cpp animation/PlayerFingers.cpp animation/PlayerCrawl.cpp)
-target_link_libraries(${GAME_NAME} PRIVATE kke_engine)
+khy_add_game(${GAME_NAME} src/main.cpp src/PlayerModule.cpp src/CarryModule.cpp animation/PlayerBody.cpp animation/PlayerGestures.cpp animation/PlayerFingers.cpp animation/PlayerCrawl.cpp)
+target_link_libraries(${GAME_NAME} PRIVATE khy_engine)
 # Scripts run straight from this folder while you develop (save a file and
 # the running game reloads it); the copy next to the executable is used
 # when this folder isn't there (a game you've shipped).

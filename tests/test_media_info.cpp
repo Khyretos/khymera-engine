@@ -1,11 +1,11 @@
-// A sound's and a picture's facts read from their headers (kke/MediaInfo.h), on small made-up files.
-#include "kke/MediaInfo.h"
+// A sound's and a picture's facts read from their headers (khy/MediaInfo.h), on small made-up files.
+#include "khy/MediaInfo.h"
 
 #include <gtest/gtest.h>
 
 #include <cstring>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 using Bytes = std::vector<uint8_t>;

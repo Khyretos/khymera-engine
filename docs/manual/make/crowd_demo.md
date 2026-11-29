@@ -4,12 +4,12 @@
 
 *Khymera Crowds* (`demos/crowd_demo/`). Thousands of walking people, and up to two million that the GPU moves itself.
 
-Run it: `cd build/bin && ./kke demo crowd`. The page that describes the demo: [crowd_demo](../../demos/crowd_demo.md).
+Run it: `cd build/bin && ./khy demo crowd`. The page that describes the demo: [crowd_demo](../../demos/crowd_demo.md).
 
 ## Do this
 
 1. Generate the town (`TownGrammar`, `TownBlueprint`) or load one; validate it (`TownValidate`).
-2. Fill it with people on `kke::BigCrowdModule`; near ones are real characters, far ones are impostors.
+2. Fill it with people on `khy::BigCrowdModule`; near ones are real characters, far ones are impostors.
 3. Give them lives (`TownLife`, `Wildlife`) so they go to work and home.
 4. Use the loading bar module for the generation time; the town streams in.
 

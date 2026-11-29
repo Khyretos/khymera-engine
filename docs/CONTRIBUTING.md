@@ -25,9 +25,9 @@ sudo apt-get install -y build-essential cmake ninja-build git pkg-config \
     libfreetype-dev libudev-dev libdbus-1-dev libxkbcommon-dev \
     libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev \
     libxinerama-dev libwayland-dev
-cmake -B build -G Ninja -DKKE_WARNINGS_AS_ERRORS=ON
+cmake -B build -G Ninja -DKHY_WARNINGS_AS_ERRORS=ON
 cmake --build build -j
-./build/bin/tests/kke_tests
+./build/bin/tests/khy_tests
 ```
 
 No GPU? Mesa's lavapipe (`mesa-vulkan-drivers`) runs every demo in
@@ -41,9 +41,9 @@ much as to AI agents. Read it once before your first change.
 1. **Build and run it before you say it works.** Pure logic (no GPU,
    no window) gets a GoogleTest in `tests/`. GPU and window code is
    verified by running the demo, headless if you like:
-   `xvfb-run -a ./build/bin/games/kke_demo`. Say in the PR what you ran.
+   `xvfb-run -a ./build/bin/games/khy_demo`. Say in the PR what you ran.
 2. **Zero warnings.** Engine, games, tools, tests and benchmarks build
-   with `-Wall -Wextra -Werror` in CI (`KKE_WARNINGS_AS_ERRORS=ON`). A
+   with `-Wall -Wextra -Werror` in CI (`KHY_WARNINGS_AS_ERRORS=ON`). A
    warning is fixed at its cause, never silenced with a pragma, a cast
    that hides a real problem, or a flag. The same goes for the runtime
    log: a new warning or error line in a demo's output is a bug.
@@ -84,9 +84,9 @@ much as to AI agents. Read it once before your first change.
 ## 3. Benchmarks
 
 ```bash
-./build/bin/tools/kke_bench             # headless CPU suite, ~1 minute
-./build/bin/tools/kke_bench --quick     # a quarter of the repeats
-KKE_STRESS_TEST=1 ./build/bin/games/kke_demo   # the 36 s end-user stress test
+./build/bin/tools/khy_bench             # headless CPU suite, ~1 minute
+./build/bin/tools/khy_bench --quick     # a quarter of the repeats
+KHY_STRESS_TEST=1 ./build/bin/games/khy_demo   # the 36 s end-user stress test
 ```
 
 Both write a `.txt` and a `.json` report to `benchmark/`. Use a
@@ -112,7 +112,7 @@ numbers are in [docs/BENCHMARKS.md](BENCHMARKS.md).
 
 ## 5. Reporting bugs well
 
-Run the stress test (`KKE_STRESS_TEST=1 ./games/kke_demo`, or *Performance →
+Run the stress test (`KHY_STRESS_TEST=1 ./games/khy_demo`, or *Performance →
 Run stress test* in the showcase) and attach the `runtime/benchmark/stress_*.txt`
 file it writes. It lists your OS, CPU, GPU, driver and settings, which
 answers the first five questions anyone would ask.

@@ -1,18 +1,18 @@
 #include "SwapChain.h"
 #include "QueueWait.h"
 #include "VulkanDevice.h"
-#include "kke/Window.h"
+#include "khy/Window.h"
 #include "VulkanCheck.h"
 #include "ColorFormats.h"
-#include "kke/DevTools.h"
-#include "kke/Log.h"
+#include "khy/DevTools.h"
+#include "khy/Log.h"
 
 #include <algorithm>
 #include <array>
 #include <limits>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 SwapChain::SwapChain(VulkanDevice& device, Window& window)
     : m_device(device), m_window(window) {
@@ -131,9 +131,9 @@ void SwapChain::create() {
     vkGetPhysicalDeviceSurfacePresentModesKHR(physical, surface, &presentModeCount, presentModes.data());
 
     // 10-bit where the surface offers it (no steps in dark gradients),
-    // else 8-bit sRGB (kke/ColorFormats.h). On a UNORM format the tone-map
+    // else 8-bit sRGB (khy/ColorFormats.h). On a UNORM format the tone-map
     // pass and the UI write sRGB-encoded colour themselves.
-    const VkSurfaceFormatKHR chosenFormat = chooseSurfaceFormat(formats, !dev::flag("KKE_SWAPCHAIN_8BIT"));
+    const VkSurfaceFormatKHR chosenFormat = chooseSurfaceFormat(formats, !dev::flag("KHY_SWAPCHAIN_8BIT"));
 
     VkPresentModeKHR chosenPresentMode = VK_PRESENT_MODE_FIFO_KHR; // always available, vsync
     if (!m_vsync) {
@@ -367,7 +367,7 @@ void SwapChain::createRenderPass() {
 
     // The overlay pass: same attachments (so every pipeline made for
     // renderPass() works in it), but the colour is kept, not cleared: the
-    // UI layers (kke::RmlVulkanRenderInterface) resume drawing into the
+    // UI layers (khy::RmlVulkanRenderInterface) resume drawing into the
     // frame with it after a pass of their own. Depth is cleared again; the
     // overlay (UI) doesn't depth-test against the scene.
     colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
@@ -398,4 +398,4 @@ void SwapChain::createFramebuffers() {
     }
 }
 
-} // namespace kke
+} // namespace khy

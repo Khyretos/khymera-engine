@@ -11,7 +11,7 @@ layout(location = 0) out vec4 outColor;
 
 layout(set = 0, binding = 0) uniform sampler2D uTexture;
 
-// kke::RmlVulkanRenderInterface sets it when the swapchain is UNORM (10-bit,
+// khy::RmlVulkanRenderInterface sets it when the swapchain is UNORM (10-bit,
 // ENG-G17): colour stays sRGB-encoded and blends that way, as in a browser.
 layout(constant_id = 0) const bool kTargetEncoded = false;
 

@@ -1,10 +1,10 @@
-#include "kke/HitboxView.h"
+#include "khy/HitboxView.h"
 
-#include "kke/modules/DebugDrawModule.h"
+#include "khy/modules/DebugDrawModule.h"
 
 #include <algorithm>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -82,4 +82,4 @@ void HitboxView::draw(DebugDrawModule& draw, const CombatWorld& combat) {
     }
 }
 
-} // namespace kke
+} // namespace khy

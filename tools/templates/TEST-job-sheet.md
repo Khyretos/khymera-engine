@@ -1,7 +1,7 @@
 # Task NNN: what it is (small job sheet for soucouyant)
 
 Bundle: `taskNNN-name-on-<base>.bundle` (branch, tip, how many commits, sha256).
-One job at a time. Nothing gets pushed. Env vars used, checked against the code: KKE_...
+One job at a time. Nothing gets pushed. Env vars used, checked against the code: KHY_...
 
 ## What this is (say this to Kees plainly)
 

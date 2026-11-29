@@ -1,9 +1,9 @@
-#include "kke/PeopleLibrary.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/PeopleLibrary.h"
+#include "khy/RuntimeFolder.h"
 
-#include "kke/AssetCatalog.h"
-#include "kke/Log.h"
-#include "kke/SceneLoader.h"
+#include "khy/AssetCatalog.h"
+#include "khy/Log.h"
+#include "khy/SceneLoader.h"
 
 
 #include <exception>
@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -52,10 +52,10 @@ void PeopleLibrary::scan(const std::string& logName) {
     m_bodies.resize(static_cast<size_t>(kCount));
     m_tried.assign(static_cast<size_t>(kCount), false);
     m_found = 0;
-    const char* base = kke::runtimeBasePath();
-    const std::string dir = findAssetFolder("assets/synty", { "KKE_ASSETS_DIR", "KKE_SYNTY_DIR" }, base ? base : "");
+    const char* base = khy::runtimeBasePath();
+    const std::string dir = findAssetFolder("assets/synty", { "KHY_ASSETS_DIR", "KHY_SYNTY_DIR" }, base ? base : "");
     if (dir.empty()) {
-        log::get(m_log)->info("people: no Synty packs (assets/synty or KKE_ASSETS_DIR), so everyone is the mannequin");
+        log::get(m_log)->info("people: no Synty packs (assets/synty or KHY_ASSETS_DIR), so everyone is the mannequin");
         return;
     }
     CatalogScanOptions only;
@@ -108,4 +108,4 @@ void PeopleLibrary::follow(ModelModule& models, ModelModule::InstanceId instance
     models.setTransform(instance, rigTransform * body.retarget.placement());
 }
 
-} // namespace kke
+} // namespace khy

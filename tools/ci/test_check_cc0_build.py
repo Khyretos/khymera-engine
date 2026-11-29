@@ -34,17 +34,17 @@ class Check(unittest.TestCase):
 
     def test_a_cc0_build_passes_and_an_own_build_fails(self):
         d = tempfile.mkdtemp()
-        touch(d, "CMakeCache.txt", "KKE_ASSETS:STRING=cc0\n")
-        touch(d, "build.ninja", "DEFINES = -DKKE_CC0_ONLY=1\n")
+        touch(d, "CMakeCache.txt", "KHY_ASSETS:STRING=cc0\n")
+        touch(d, "build.ninja", "DEFINES = -DKHY_CC0_ONLY=1\n")
         touch(d, "bin/runtime/assets/ambience/wind.flac")
         self.assertEqual(c.build_problems(d), [])
         e = tempfile.mkdtemp()
-        touch(e, "CMakeCache.txt", "KKE_ASSETS:STRING=own\n")
+        touch(e, "CMakeCache.txt", "KHY_ASSETS:STRING=own\n")
         self.assertTrue(any("not cc0" in p for p in c.build_problems(e)))
 
     def test_a_pack_file_in_the_build_or_a_download_is_found(self):
         d = tempfile.mkdtemp()
-        touch(d, "CMakeCache.txt", "KKE_ASSETS:STRING=cc0\n")
+        touch(d, "CMakeCache.txt", "KHY_ASSETS:STRING=cc0\n")
         touch(d, "bin/runtime/assets/synty/POLYGON_Town/a.fbx")
         self.assertEqual(len(c.build_problems(d)), 1)
         x = tempfile.mkdtemp()

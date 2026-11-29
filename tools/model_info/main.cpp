@@ -1,4 +1,4 @@
-// kke_model_info <file> — what the engine sees in a model file: mesh
+// khy_model_info <file> — what the engine sees in a model file: mesh
 // parts, triangles, materials/textures, bones, animation clips (name,
 // length). For checking a pack before building with it. --bones lists
 // every bone with its parent and rest position; --parts lists
@@ -7,8 +7,8 @@
 // index past the skeleton: the shards that fly off a broken import);
 // --scene shows what the FBX itself says (units, axes, nodes, mirrored
 // nodes, blend shapes) before the engine converts it.
-#include "kke/ModelAsset.h"
-#include "kke/ModelShape.h"
+#include "khy/ModelAsset.h"
+#include "khy/ModelShape.h"
 
 #include <glm/glm.hpp>
 #include <ufbx.h>
@@ -22,15 +22,15 @@
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::printf("usage: kke_model_info <model.fbx|.obj> [--bones] [--parts] [--skin] [--scene] [--islands]\n");
+        std::printf("usage: khy_model_info <model.fbx|.obj> [--bones] [--parts] [--skin] [--scene] [--islands]\n");
         return 2;
     }
     try {
         // Animation-only files (a clip pack, mocap) have bones and clips but
         // no mesh: show them instead of failing.
-        kke::ModelLoadOptions options;
+        khy::ModelLoadOptions options;
         options.allowNoMeshes = true;
-        kke::ModelData m = kke::loadModel(argv[1], options);
+        khy::ModelData m = khy::loadModel(argv[1], options);
         std::printf("%s\n  %zu mesh part(s), %zu triangles, %zu material(s), %zu bone(s), %zu animation(s)\n", argv[1], m.meshes.size(),
                     m.triangleCount(), m.materials.size(), m.bones.size(), m.animations.size());
         std::printf("  bounds (%.2f %.2f %.2f) .. (%.2f %.2f %.2f)\n", static_cast<double>(m.boundsMin.x), static_cast<double>(m.boundsMin.y), static_cast<double>(m.boundsMin.z), static_cast<double>(m.boundsMax.x), static_cast<double>(m.boundsMax.y),
@@ -44,11 +44,11 @@ int main(int argc, char** argv) {
             else if (std::strcmp(argv[a], "--islands") == 0) islands = true;
             else bones = true;
         }
-        if (islands) { // the model's pieces (kke::modelIslands): a building's planks, trims and sheets
-            const std::vector<kke::ModelIsland> isl = kke::modelIslands(m);
+        if (islands) { // the model's pieces (khy::modelIslands): a building's planks, trims and sheets
+            const std::vector<khy::ModelIsland> isl = khy::modelIslands(m);
             std::printf("  %zu islands\n", isl.size());
             for (size_t i = 0; i < isl.size(); ++i) {
-                const kke::ModelIsland& o = isl[i];
+                const khy::ModelIsland& o = isl[i];
                 std::printf("  island %zu: %zu tris, centre (%.3f %.3f %.3f), size %.3f x %.3f x %.3f, long axis (%.2f %.2f %.2f), thin axis (%.2f %.2f %.2f), uv (%.3f %.3f)\n",
                             i, o.triangles.size(), double(o.centre.x), double(o.centre.y), double(o.centre.z), double(o.half.x * 2), double(o.half.y * 2),
                             double(o.half.z * 2), double(o.axes[0].x), double(o.axes[0].y), double(o.axes[0].z), double(o.axes[2].x), double(o.axes[2].y),
@@ -114,14 +114,14 @@ int main(int argc, char** argv) {
             }
         }
         if (skin)
-            for (const kke::ModelMesh& mesh : m.meshes) {
+            for (const khy::ModelMesh& mesh : m.meshes) {
                 if (!mesh.skinned) {
                     std::printf("  skin '%s': not skinned\n", mesh.name.c_str());
                     continue;
                 }
                 size_t unheld = 0, past = 0, badSum = 0;
                 unsigned maxJoint = 0;
-                for (const kke::ModelVertex& v : mesh.vertices) {
+                for (const khy::ModelVertex& v : mesh.vertices) {
                     const float sum = v.weights.x + v.weights.y + v.weights.z + v.weights.w;
                     if (sum < 1e-4f) ++unheld;
                     else if (std::abs(sum - 1.0f) > 0.01f) ++badSum;
@@ -135,24 +135,24 @@ int main(int argc, char** argv) {
                             mesh.name.c_str(), mesh.vertices.size(), unheld, badSum, past, maxJoint);
             }
         if (bones) {
-            const std::vector<glm::mat4> rest = kke::computeRestPose(m); // where each bone is in the rest pose (model space)
+            const std::vector<glm::mat4> rest = khy::computeRestPose(m); // where each bone is in the rest pose (model space)
             for (size_t b = 0; b < m.bones.size(); ++b)
                 std::printf("  bone %zu '%s' parent %d at (%.3f %.3f %.3f)\n", b, m.bones[b].name.c_str(), m.bones[b].parent, static_cast<double>(rest[b][3].x), static_cast<double>(rest[b][3].y),
                             static_cast<double>(rest[b][3].z));
         }
         if (parts)
-            for (const kke::ModelMesh& mesh : m.meshes) {
+            for (const khy::ModelMesh& mesh : m.meshes) {
                 glm::vec3 mn(1e9f), mx(-1e9f);
-                for (const kke::ModelVertex& v : mesh.vertices) {
+                for (const khy::ModelVertex& v : mesh.vertices) {
                     mn = glm::min(mn, v.position);
                     mx = glm::max(mx, v.position);
                 }
                 std::printf("  part '%s' %zu tris, material %u, (%.2f %.2f %.2f) .. (%.2f %.2f %.2f)\n", mesh.name.c_str(), mesh.indices.size() / 3,
                             mesh.material, static_cast<double>(mn.x), static_cast<double>(mn.y), static_cast<double>(mn.z), static_cast<double>(mx.x), static_cast<double>(mx.y), static_cast<double>(mx.z));
             }
-        if (std::FILE* list = std::fopen(kke::clipListPath(argv[1]).c_str(), "rb")) {
+        if (std::FILE* list = std::fopen(khy::clipListPath(argv[1]).c_str(), "rb")) {
             std::fclose(list);
-            std::printf("  clips cut by %s\n", kke::clipListPath(argv[1]).c_str());
+            std::printf("  clips cut by %s\n", khy::clipListPath(argv[1]).c_str());
         }
         for (const auto& a : m.animations) std::printf("  clip '%s' %.2f s\n", a.name.c_str(), static_cast<double>(a.duration));
     } catch (const std::exception& e) {

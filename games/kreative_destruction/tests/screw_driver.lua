@@ -1,6 +1,6 @@
 -- screw_driver.lua: the screws and the impact driver test (other fastenings). Copy the game's scripts/ with this file
 -- into a scratch folder (levels/, models/, interactions.json, assets/), run tools/check_game kreative_destruction
--- --headless --frames 280 --scripts <folder>/scripts with KKE_OPTION_SAVE=off. TEST lines: the driver backs a screw
+-- --headless --frames 280 --scripts <folder>/scripts with KHY_OPTION_SAVE=off. TEST lines: the driver backs a screw
 -- out, does nothing on a nail, and the claw gets half a screw in its sweet spot (0.15 off it).
 local f = 0
 local holding = false

@@ -3006,7 +3006,7 @@ namespace AMD
             }
         }
 
-        // KKE change (PF2c): an island of nothing but still kinematic rigid
+        // KHY change (PF2c): an island of nothing but still kinematic rigid
         // bodies (a wall, a roof: PhysicsModule's external boxes) sleeps too.
         // Upstream asked for 3 fixed points, so a lone box never slept and
         // was stepped, re-boxed and given an island every step (120 of them

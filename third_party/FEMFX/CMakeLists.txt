@@ -67,11 +67,11 @@ target_compile_definitions(femfx PUBLIC WIN32 NOMINMAX $<$<NOT:$<CXX_COMPILER_ID
 # inline without this target feature" step — verified by hitting that
 # exact error and fixing it this way, not assumed. -ffast-math and
 # -fno-exceptions match the original premake build's own flags.
-# KKE addition: off x86 (arm64 phones) the intrinsics come from SIMDe
-# (inc/Vectormath/kke_simd.h, external/simde/KKE_VENDORED.md), and
-# KKE_FEMFX_SIMD_FLAGS (top-level CMakeLists.txt) is -fno-strict-aliasing
+# KHY addition: off x86 (arm64 phones) the intrinsics come from SIMDe
+# (inc/Vectormath/khy_simd.h, external/simde/KHY_VENDORED.md), and
+# KHY_FEMFX_SIMD_FLAGS (top-level CMakeLists.txt) is -fno-strict-aliasing
 # instead of -mavx2 -mfma. PUBLIC include: FEMFX's public headers pull it in.
-if(NOT KKE_FEMFX_X86)
+if(NOT KHY_FEMFX_X86)
     target_include_directories(femfx SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/../simde)
 endif()
 # In a browser SIMDe would type both __m128 and __m128i as WebAssembly's one
@@ -88,7 +88,7 @@ if(MSVC)
     target_compile_options(femfx PRIVATE /arch:AVX2 /fp:fast)
 else()
 target_compile_options(femfx PRIVATE
-    ${KKE_FEMFX_SIMD_FLAGS} -ffast-math -fno-exceptions
+    ${KHY_FEMFX_SIMD_FLAGS} -ffast-math -fno-exceptions
     # Two remaining warnings genuinely worth suppressing rather than
     # patching, unlike the __P/FM_FORCE_INLINE fixes above (which were
     # real, if minor, bugs) — both are either intentional in AMD's own
@@ -118,7 +118,7 @@ if(EMSCRIPTEN)
     # In a browser, fast math must still honour NaN and infinity: SIMDe's
     # plain-C fallbacks build masks and limits from them, and without these
     # every stress came out near 250000 (a resting crate read as about to
-    # break). With them, kke_physics_lab in Node matches the x86 build:
+    # break). With them, khy_physics_lab in Node matches the x86 build:
     # resting stress within 0.2-1.3%, the same break strengths (docs/WEB.md).
     target_compile_options(femfx PRIVATE -fhonor-nans -fhonor-infinities)
 endif()

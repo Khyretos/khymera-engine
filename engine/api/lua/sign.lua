@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- A sign (kke/WorldSigns.h, docs/MATERIALS.md "Signs") hangs a title and a line of text at a point in the
+--- A sign (khy/WorldSigns.h, docs/MATERIALS.md "Signs") hangs a title and a line of text at a point in the
 --- scene. It faces the camera, fades out past 70% of its reach and shows on the players' UI in every build,
 --- under the menus; the 24 nearest show at once. A script can place 64; they go when the script reloads.
 sign = {}

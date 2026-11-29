@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Moves the usual game event code from SDL_Event to kke::InputEvent (task 225).
+"""Moves the usual game event code from SDL_Event to khy::InputEvent (task 225).
 
     python3 tools/input/migrate_sdl_events.py [--dry] [FILE...]
 
@@ -13,25 +13,25 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PAIRS = [
-    (r"\bSDL_EVENT_MOUSE_BUTTON_DOWN\b", "kke::EventType::MouseDown"),
-    (r"\bSDL_EVENT_MOUSE_BUTTON_UP\b", "kke::EventType::MouseUp"),
-    (r"\bSDL_EVENT_MOUSE_WHEEL\b", "kke::EventType::MouseWheel"),
-    (r"\bSDL_EVENT_KEY_DOWN\b", "kke::EventType::KeyDown"),
-    (r"\bSDL_EVENT_KEY_UP\b", "kke::EventType::KeyUp"),
-    (r"\bSDL_EVENT_GAMEPAD_BUTTON_DOWN\b", "kke::EventType::PadButtonDown"),
-    (r"\bSDL_EVENT_GAMEPAD_BUTTON_UP\b", "kke::EventType::PadButtonUp"),
-    (r"\b(\w+)\.button\.button == SDL_BUTTON_LEFT\b", r"\1.button == kke::MouseButton::Left"),
-    (r"\b(\w+)\.button\.button == SDL_BUTTON_RIGHT\b", r"\1.button == kke::MouseButton::Right"),
-    (r"\b(\w+)\.button\.button == SDL_BUTTON_MIDDLE\b", r"\1.button == kke::MouseButton::Middle"),
+    (r"\bSDL_EVENT_MOUSE_BUTTON_DOWN\b", "khy::EventType::MouseDown"),
+    (r"\bSDL_EVENT_MOUSE_BUTTON_UP\b", "khy::EventType::MouseUp"),
+    (r"\bSDL_EVENT_MOUSE_WHEEL\b", "khy::EventType::MouseWheel"),
+    (r"\bSDL_EVENT_KEY_DOWN\b", "khy::EventType::KeyDown"),
+    (r"\bSDL_EVENT_KEY_UP\b", "khy::EventType::KeyUp"),
+    (r"\bSDL_EVENT_GAMEPAD_BUTTON_DOWN\b", "khy::EventType::PadButtonDown"),
+    (r"\bSDL_EVENT_GAMEPAD_BUTTON_UP\b", "khy::EventType::PadButtonUp"),
+    (r"\b(\w+)\.button\.button == SDL_BUTTON_LEFT\b", r"\1.button == khy::MouseButton::Left"),
+    (r"\b(\w+)\.button\.button == SDL_BUTTON_RIGHT\b", r"\1.button == khy::MouseButton::Right"),
+    (r"\b(\w+)\.button\.button == SDL_BUTTON_MIDDLE\b", r"\1.button == khy::MouseButton::Middle"),
     (r"\b(\w+)\.key\.repeat\b", r"\1.repeat"),
-    (r"\b(\w+)\.key\.key == SDLK_ESCAPE\b", r"\1.key == kke::Key::Escape"),
-    (r"\b(\w+)\.key\.scancode == SDL_SCANCODE_ESCAPE\b", r"\1.key == kke::Key::Escape"),
+    (r"\b(\w+)\.key\.key == SDLK_ESCAPE\b", r"\1.key == khy::Key::Escape"),
+    (r"\b(\w+)\.key\.scancode == SDL_SCANCODE_ESCAPE\b", r"\1.key == khy::Key::Escape"),
     (r"\b(\w+)\.wheel\.y\b", r"\1.dy"),
     (r"\b(\w+)\.motion\.xrel\b", r"\1.dx"),
     (r"\b(\w+)\.motion\.yrel\b", r"\1.dy"),
     (r"\bImGui::GetIO\(\)\.WantCaptureMouse\b", "m_app->toolsCaptureMouse()"),
-    (r"\bonEvent\(const SDL_Event& (\w+)\)", r"onInput(const kke::InputEvent& \1)"),
-    (r"\bvoid (\w+)::onEvent\(const SDL_Event&", r"void \1::onInput(const kke::InputEvent&"),
+    (r"\bonEvent\(const SDL_Event& (\w+)\)", r"onInput(const khy::InputEvent& \1)"),
+    (r"\bvoid (\w+)::onEvent\(const SDL_Event&", r"void \1::onInput(const khy::InputEvent&"),
 ]
 
 
@@ -89,7 +89,7 @@ def main(argv):
         header = os.path.splitext(path)[0] + ".h"
         if os.path.exists(header):
             h = open(header, encoding="utf-8", errors="surrogateescape").read()
-            h2 = re.sub(r"void onEvent\(const SDL_Event& (\w+)\) override;", r"void onInput(const kke::InputEvent& \1) override;", h)
+            h2 = re.sub(r"void onEvent\(const SDL_Event& (\w+)\) override;", r"void onInput(const khy::InputEvent& \1) override;", h)
             if h2 != h:
                 open(header, "w", encoding="utf-8", errors="surrogateescape").write(h2)
     print("migrate_sdl_events: %d files changed%s" % (changed, " (dry run)" if dry else ""))

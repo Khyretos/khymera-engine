@@ -1,12 +1,12 @@
 // Credit: see shaders/tonemap.glsl.
-#include "kke/ToneMap.h"
+#include "khy/ToneMap.h"
 
-#include "kke/Sky.h"
+#include "khy/Sky.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -100,4 +100,4 @@ glm::vec3 sceneClearColor(const glm::vec3& srgb, const PostParams& p) {
     return inverseToneMapCpu(glm::vec3(lin(srgb.r), lin(srgb.g), lin(srgb.b)), p);
 }
 
-} // namespace kke
+} // namespace khy

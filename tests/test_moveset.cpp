@@ -1,8 +1,8 @@
-// Movesets (task 175): weapons, combo tables, builds, directions, feints, parries (kke/Moveset.h).
-#include "kke/Moveset.h"
-#include "kke/Steps.h"
-#include "kke/ScriptCombat.h"
-#include "kke/ScriptVM.h"
+// Movesets (task 175): weapons, combo tables, builds, directions, feints, parries (khy/Moveset.h).
+#include "khy/Moveset.h"
+#include "khy/Steps.h"
+#include "khy/ScriptCombat.h"
+#include "khy/ScriptVM.h"
 
 #include <gtest/gtest.h>
 #include <lua.h>
@@ -11,26 +11,26 @@
 
 namespace {
 
-using kke::Build;
-using kke::Combatant;
-using kke::CombatantId;
-using kke::CombatStats;
-using kke::CombatWorld;
-using kke::ComboRunner;
-using kke::GuardSide;
-using kke::HitOutcome;
-using kke::MoveInput;
-using kke::SwingFrom;
-using kke::Weapon;
+using khy::Build;
+using khy::Combatant;
+using khy::CombatantId;
+using khy::CombatStats;
+using khy::CombatWorld;
+using khy::ComboRunner;
+using khy::GuardSide;
+using khy::HitOutcome;
+using khy::MoveInput;
+using khy::SwingFrom;
+using khy::Weapon;
 
 constexpr float kDt = 1.0f / 60.0f;
 
-std::filesystem::path combatDir() { return std::filesystem::path(KKE_SOURCE_DIR) / "assets" / "combat"; }
+std::filesystem::path combatDir() { return std::filesystem::path(KHY_SOURCE_DIR) / "assets" / "combat"; }
 
 Weapon weapon(const std::string& name) {
     Weapon w;
     std::string why;
-    EXPECT_TRUE(kke::loadWeaponFile(combatDir() / (name + ".combo.json"), w, &why)) << why;
+    EXPECT_TRUE(khy::loadWeaponFile(combatDir() / (name + ".combo.json"), w, &why)) << why;
     return w;
 }
 
@@ -44,9 +44,9 @@ struct Bout {
         world.get(a).place({ 0, 0, 0 }, { 0, 0, -1 });
         world.get(b).place({ 0, 0, -1 }, { 0, 0, 1 });
     }
-    std::vector<kke::HitEvent> run(ComboRunner* r, float seconds, std::vector<std::string>* started = nullptr) {
-        std::vector<kke::HitEvent> all;
-        for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, seconds, kDt)) {
+    std::vector<khy::HitEvent> run(ComboRunner* r, float seconds, std::vector<std::string>* started = nullptr) {
+        std::vector<khy::HitEvent> all;
+        for ([[maybe_unused]] const float t : khy::stepsBelow<float>(0.0f, seconds, kDt)) {
             if (r) {
                 r->update(world.get(a), kDt);
                 if (started && r->started()) started->push_back(r->started()->move->id);
@@ -60,7 +60,7 @@ struct Bout {
 
 TEST(Moveset, EveryShippedWeaponLoadsAndItsTableHolds) {
     std::vector<std::string> errors;
-    const std::vector<Weapon> all = kke::loadWeapons(combatDir(), &errors);
+    const std::vector<Weapon> all = khy::loadWeapons(combatDir(), &errors);
     for (const std::string& e : errors) ADD_FAILURE() << e;
     ASSERT_EQ(all.size(), 5u); // sword_shield, greatsword, hammer, dual_blades, bow
     for (const Weapon& w : all) {
@@ -77,11 +77,11 @@ TEST(Moveset, EveryShippedWeaponLoadsAndItsTableHolds) {
 TEST(Moveset, BadTablesSayWhatIsWrong) {
     Weapon w;
     std::string why;
-    EXPECT_FALSE(kke::loadWeapon(R"({"name":"x","moves":[{"id":"L1","input":"light","opener":true,"next":["L9"]}]})", w, &why));
+    EXPECT_FALSE(khy::loadWeapon(R"({"name":"x","moves":[{"id":"L1","input":"light","opener":true,"next":["L9"]}]})", w, &why));
     EXPECT_NE(why.find("L9"), std::string::npos) << why;
-    EXPECT_FALSE(kke::loadWeapon(R"({"name":"x","moves":[{"id":"L1","input":"punch"}]})", w, &why));
+    EXPECT_FALSE(khy::loadWeapon(R"({"name":"x","moves":[{"id":"L1","input":"punch"}]})", w, &why));
     EXPECT_NE(why.find("light or heavy"), std::string::npos) << why;
-    EXPECT_FALSE(kke::loadWeapon(R"({"name":"x","moves":[{"id":"L1","input":"light","opener":true}]})", w, &why));
+    EXPECT_FALSE(khy::loadWeapon(R"({"name":"x","moves":[{"id":"L1","input":"light","opener":true}]})", w, &why));
     EXPECT_NE(why.find("heavy"), std::string::npos) << why; // no heavy opener
 }
 
@@ -137,7 +137,7 @@ TEST(Moveset, ChainingIsQuickerThanWaiting) {
         r.press(MoveInput::Light);
         float t = 0.0f;
         int starts = 0;
-        for (const float step : kke::stepsBelow<float>(0.0f, 3.0f, kDt)) {
+        for (const float step : khy::stepsBelow<float>(0.0f, 3.0f, kDt)) {
             if (starts >= 2) break;
             t = step;
             Combatant& c = bout.world.get(bout.a);
@@ -194,7 +194,7 @@ TEST(Moveset, DirectionsAndHandedness) {
     EXPECT_FALSE(o.started()->mirror);
 
     Bout lefty;
-    ComboRunner l(sword, Build::medium(), kke::Hand::Left);
+    ComboRunner l(sword, Build::medium(), khy::Hand::Left);
     l.press(MoveInput::Light); // no side asked: his own side, the mirrored one
     lefty.run(&l, kDt);
     ASSERT_TRUE(l.started());
@@ -233,7 +233,7 @@ TEST(Moveset, AParryThrowsTheSwingBack) {
     r.press(MoveInput::Heavy);
     Combatant& b = bout.world.get(bout.b);
     b.stats().parryReturn = 1.5f;
-    std::vector<kke::HitEvent> hits;
+    std::vector<khy::HitEvent> hits;
     for (int i = 0; i < 90 && hits.empty(); ++i) {
         // Raise the block just before the blow lands.
         if (bout.world.get(bout.a).state() == Combatant::State::Windup && bout.world.get(bout.a).windupLeft() < 0.08f) b.setBlocking(true);
@@ -249,10 +249,10 @@ TEST(Moveset, AParryThrowsTheSwingBack) {
 
 TEST(Moveset, ALightBuildIsFasterAndHitsSofter) {
     const Weapon sword = weapon("sword_shield");
-    const kke::ComboMove& l1 = *sword.find("L1");
-    const kke::AttackDesc light = kke::moveAttack(l1, Build::light(), SwingFrom::Right);
-    const kke::AttackDesc medium = kke::moveAttack(l1, Build::medium(), SwingFrom::Right);
-    const kke::AttackDesc heavy = kke::moveAttack(l1, Build::heavy(), SwingFrom::Right);
+    const khy::ComboMove& l1 = *sword.find("L1");
+    const khy::AttackDesc light = khy::moveAttack(l1, Build::light(), SwingFrom::Right);
+    const khy::AttackDesc medium = khy::moveAttack(l1, Build::medium(), SwingFrom::Right);
+    const khy::AttackDesc heavy = khy::moveAttack(l1, Build::heavy(), SwingFrom::Right);
     EXPECT_LT(light.windup, medium.windup);
     EXPECT_LT(medium.windup, heavy.windup);
     EXPECT_LT(light.damage, medium.damage);
@@ -279,7 +279,7 @@ TEST(Moveset, ABowLetsItsArrowGoAtTheEndOfTheDraw) {
     ComboRunner r(bow);
     r.press(MoveInput::Heavy);
     float shotAt = -1.0f, speed = 0.0f;
-    for (const float t : kke::stepsBelow<float>(0.0f, 2.0f, kDt)) {
+    for (const float t : khy::stepsBelow<float>(0.0f, 2.0f, kDt)) {
         if (shotAt >= 0.0f) break;
         r.update(bout.world.get(bout.a), kDt);
         bout.world.step(kDt);
@@ -299,7 +299,7 @@ TEST(Moveset, TiredFightersCantChainForever) {
     int starts = 0;
     for (int i = 0; i < 12; ++i) {
         r.press(MoveInput::Heavy);
-        for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, 0.3f, kDt)) {
+        for ([[maybe_unused]] const float t : khy::stepsBelow<float>(0.0f, 0.3f, kDt)) {
             r.update(bout.world.get(bout.a), kDt);
             if (r.started()) ++starts;
             bout.world.step(kDt);
@@ -310,8 +310,8 @@ TEST(Moveset, TiredFightersCantChainForever) {
 
 // combat.* from Lua: a light x3 chain lands, a wrong guard lets it through, mistakes say why.
 struct LuaFight {
-    kke::ScriptVM vm;
-    kke::ScriptCombat combat;
+    khy::ScriptVM vm;
+    khy::ScriptCombat combat;
     LuaFight() {
         combat.setFolders({ combatDir() });
         combat.bind(vm, nullptr);

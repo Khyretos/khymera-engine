@@ -1,6 +1,6 @@
-#include "kke/SoftwareBvh.h"
+#include "khy/SoftwareBvh.h"
 
-// tinybvh (MIT, third_party/tinybvh/KKE_VENDORED.md): scalar, single-threaded,
+// tinybvh (MIT, third_party/tinybvh/KHY_VENDORED.md): scalar, single-threaded,
 // float only, so the same build runs on every CPU we ship to. This is the
 // one file that compiles its implementation.
 #define TINYBVH_IMPLEMENTATION
@@ -16,7 +16,7 @@
 #include <cstring>
 #include <stdexcept>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -387,4 +387,4 @@ void sunGridCandidates(const SunGrid& g, const glm::vec3& p, std::vector<uint32_
     out.insert(out.end(), g.entries.begin() + g.everywhereFirst, g.entries.begin() + g.everywhereFirst + g.everywhereCount);
 }
 
-} // namespace kke
+} // namespace khy

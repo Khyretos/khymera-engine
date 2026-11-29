@@ -1,2 +1,2 @@
-add_executable(kke_audio_preview main.cpp)
-target_link_libraries(kke_audio_preview PRIVATE kke_engine)
+add_executable(khy_audio_preview main.cpp)
+target_link_libraries(khy_audio_preview PRIVATE khy_engine)

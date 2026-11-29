@@ -19,7 +19,7 @@ body:
       label: Steps to reproduce
       description: Which demo or game, and what you did. A save, scene file or Lua script helps a lot.
       placeholder: |
-        1. ./games/kke_demo
+        1. ./games/khy_demo
         2. Walk to the breaking yard, shoot the glass
         3. ...
     validations:
@@ -29,7 +29,7 @@ body:
     attributes:
       label: Stress-test report
       description: |
-        Run `KKE_STRESS_TEST=1 ./games/kke_demo` (or Performance → Run stress test in the showcase) and drag the `benchmark/stress_*.txt` file here.
+        Run `KHY_STRESS_TEST=1 ./games/khy_demo` (or Performance → Run stress test in the showcase) and drag the `benchmark/stress_*.txt` file here.
         If the engine can't get that far, say so and attach the log instead.
     validations:
       required: true

@@ -1,13 +1,13 @@
-#include "kke/Weather.h"
+#include "khy/Weather.h"
 
-#include "kke/Concat.h"
+#include "khy/Concat.h"
 
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 using nlohmann::json;
 
@@ -419,4 +419,4 @@ std::vector<WeatherEvent> Weather::takeEvents() {
     return out;
 }
 
-} // namespace kke
+} // namespace khy

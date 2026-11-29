@@ -1,8 +1,8 @@
-// ENG-F19: 2D rigid bodies (kke::RigidWorld2D on Box2D) with the tilemaps and
-// the kinematic characters of kke::World2D.
+// ENG-F19: 2D rigid bodies (khy::RigidWorld2D on Box2D) with the tilemaps and
+// the kinematic characters of khy::World2D.
 
-#include "kke/RigidWorld2D.h"
-#include "kke/TwoD.h"
+#include "khy/RigidWorld2D.h"
+#include "khy/TwoD.h"
 #include "GridAt.h"
 
 #include <gtest/gtest.h>
@@ -11,10 +11,10 @@
 #include <cmath>
 #include <vector>
 
-using kke::Body2D;
-using kke::RigidWorld2D;
-using kke::Tilemap;
-using kke::World2D;
+using khy::Body2D;
+using khy::RigidWorld2D;
+using khy::Tilemap;
+using khy::World2D;
 
 namespace {
 
@@ -274,7 +274,7 @@ TEST(RigidWorld2D, TheSameInputsGiveTheSameWorldBitForBit) {
         World2D chars;
         RigidWorld2D rigid;
         for (int i = 0; i < 12; ++i) {
-            const glm::vec2 cell = kke::test::gridAt(i, 4);
+            const glm::vec2 cell = khy::test::gridAt(i, 4);
             rigid.add(at(3.0f + 0.37f * cell.x, 3.0f + 0.9f * cell.y), box(0.5f, 0.5f));
         }
         Body2D hero;
@@ -663,20 +663,20 @@ TEST(RigidWorld2D, TheWideAndTheNarrowSolverAgree) {
 }
 
 TEST(RigidWorld2D, APinnedWorldHashesTheSameOnEveryMachine) {
-    // One number for every CPU, compiler and system kke builds for: what lets a 2D replay made
+    // One number for every CPU, compiler and system khy builds for: what lets a 2D replay made
     // on one machine verify on another (docs/DETERMINISM.md). It changes when Box2D is updated
     // or when RigidWorld2D sets a body up differently; then it is replaced, on purpose, in the
     // commit that says why. A different number on ONE machine is a real finding: report it.
     EXPECT_EQ(pinnedWorld(false, 400), 0x50eb8f49d5acc27bull) << std::hex << pinnedWorld(false, 400); // Box2D v3.2.0
 }
 
-// The Lua side: twod.rigid and friends (kke::ScriptTwoD), without drawing.
-#include "kke/ScriptTwoD.h"
-#include "kke/ScriptVM.h"
+// The Lua side: twod.rigid and friends (khy::ScriptTwoD), without drawing.
+#include "khy/ScriptTwoD.h"
+#include "khy/ScriptVM.h"
 
 TEST(ScriptTwoDRigid, LuaCratesJointsRaysAndASpriteThatTurnsWithItsBody) {
-    kke::ScriptVM vm;
-    kke::ScriptTwoD td(nullptr);
+    khy::ScriptVM vm;
+    khy::ScriptTwoD td(nullptr);
     td.bind(vm);
     ASSERT_TRUE(vm.runString(R"(
         map = twod.tilemap { legend = "#", rows = { "#........#", "#........#", "#........#", "##########" } }
@@ -715,10 +715,10 @@ TEST(ScriptTwoDRigid, LuaCratesJointsRaysAndASpriteThatTurnsWithItsBody) {
     td.fixedUpdate(1.0f / 60.0f);
     EXPECT_GT(td.rigid().velocity(td.rigid().ids()[0]).y, 5.0f);
     // The sprite on the ball turns with it; the crate is drawn as four flat triangles.
-    std::vector<kke::ScriptTwoD::Quad> quads;
+    std::vector<khy::ScriptTwoD::Quad> quads;
     td.update(1.0f / 60.0f);
     td.buildQuads(1.0f, quads);
-    const kke::ScriptTwoD::Quad& pic = quads.back();
+    const khy::ScriptTwoD::Quad& pic = quads.back();
     const glm::vec2 edge = pic.corners[1] - pic.corners[0];
     EXPECT_GT(std::abs(edge.y), 0.01f); // not level: turned
     int flat = 0;
@@ -735,8 +735,8 @@ TEST(ScriptTwoDRigid, LuaCratesJointsRaysAndASpriteThatTurnsWithItsBody) {
 // Every twod function a game calls, through Lua: forces, joints of each kind,
 // sensors, triggers, tile animation, sprite changes, gravity, and the errors.
 TEST(ScriptTwoDRigid, LuaReachesEveryRigidAndSpriteCall) {
-    kke::ScriptVM vm;
-    kke::ScriptTwoD td(nullptr);
+    khy::ScriptVM vm;
+    khy::ScriptTwoD td(nullptr);
     td.bind(vm);
     auto err = [&] { return vm.errors().empty() ? std::string() : vm.errors().back().message; };
     ASSERT_TRUE(vm.runString(R"(

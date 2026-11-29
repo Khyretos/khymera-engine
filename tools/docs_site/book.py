@@ -3,7 +3,7 @@
 
     python3 tools/docs_site/book.py OUT_DIR [--site-url URL] [--showcase DIR] [--media DIR]... [--copy-media]
 
-It reads the repository (docs/, docs/manual/SUMMARY.md, engine/api/*.json, engine/include/kke, games/*/README.md,
+It reads the repository (docs/, docs/manual/SUMMARY.md, engine/api/*.json, engine/include/khy, games/*/README.md,
 demos/*/README.md) and writes a static site to OUT_DIR that opens from the folder with no server and no internet:
 
   * index.html: the front page; contents.html: the whole table of contents; search.html: full search;
@@ -156,8 +156,8 @@ class Book:
         self.parts = []
         self.assets = {}         # source Path -> site Path
         self.linked_media = {}   # site address -> outside Path (linked, not copied)
-        self.api = json.loads((ROOT / "engine/api/kke_lua_api.json").read_text(encoding="utf-8"))
-        ex = ROOT / "engine/api/kke_examples.json"
+        self.api = json.loads((ROOT / "engine/api/khy_lua_api.json").read_text(encoding="utf-8"))
+        ex = ROOT / "engine/api/khy_examples.json"
         self.examples = json.loads(ex.read_text(encoding="utf-8")) if ex.exists() else {"examples": []}
         self.lua_tables = {t["name"]: t for t in self.api["tables"]}
         self.lua_names = {}      # "audio.play" -> (table, anchor)
@@ -811,7 +811,7 @@ class Book:
             rows.append((ty["name"], f"lua-types.html#{slugify(ty['name'])}", "Type", ty.get("tip", "")))
         for hdr in getattr(self, "cpp", []):
             for d in hdr["decls"]:
-                if d["kind"] in ("function", "type", "method") and d.get("scope", "").startswith("kke") and d["documented"]:
+                if d["kind"] in ("function", "type", "method") and d.get("scope", "").startswith("khy") and d["documented"]:
                     rows.append(((d.get("scope", "") + "::" + d["name"]).lstrip(":"), f"cpp/{self.cpp_slug(hdr['header'])}.html#L{d['line']}", "C++",
                                  md.plain(d.get("doc", ""))[:120]))
         rows.sort(key=lambda r: (r[0].split(".")[-1].split("::")[-1].lower(), r[0].lower()))
@@ -851,16 +851,16 @@ class Book:
         idx.kind = "gen"
         areas = {}
         for h in self.cpp:
-            areas.setdefault(h["header"].split("/")[0] if "/" in h["header"] else "kke", []).append(h)
+            areas.setdefault(h["header"].split("/")[0] if "/" in h["header"] else "khy", []).append(h)
         total = sum(len(h["decls"]) for h in self.cpp)
         out = ['<p class="kicker">Reference</p><h1 id="c-reference">C++ reference</h1>',
-               f'<p class="lead">The engine\'s public headers (<code>engine/include/kke</code>): {len(self.cpp)} headers, {total} declarations. '
+               f'<p class="lead">The engine\'s public headers (<code>engine/include/khy</code>): {len(self.cpp)} headers, {total} declarations. '
                'A game includes only these; the libraries behind them can change without breaking it.</p>',
                self.callout("note", "Lua first", '<p>Most games need no C++. Reach for it for a new kind of system or heavy maths on '
                             'thousands of things per frame; the <a href="../../skills/cpp-module/SKILL.html">C++ skill</a> says how.</p>'),
                '<div class="filter"><input type="search" placeholder="Filter the headers (Physics, Audio, ui/...)" data-filter=".header-list li"></div>']
         heads = []
-        for area in sorted(areas, key=lambda a: (a != "kke", a)):
+        for area in sorted(areas, key=lambda a: (a != "khy", a)):
             a = "area-" + slugify(area)
             heads.append((2, a, area))
             out.append(f'<h2 id="{a}">{ESC(area)}<a class="anchor" href="#{a}">#</a></h2><ul class="header-list">')
@@ -870,20 +870,20 @@ class Book:
                 pg.kind, pg.parent = "gen", idx
                 idx.children.append(pg)
                 self.cpp_page(pg, h)
-                out.append(f'<li><a href="{ESC(slug)}.html"><code>kke/{ESC(h["header"])}</code></a> '
+                out.append(f'<li><a href="{ESC(slug)}.html"><code>khy/{ESC(h["header"])}</code></a> '
                            f'<span class="tip">{ESC(md.plain(manual_first(h["purpose"])))}</span> <small>{len(h["decls"])}</small></li>')
             out.append("</ul>")
         idx.body, idx.heads = "\n".join(out), heads
         idx.words = " ".join(h["header"] + " " + h["purpose"] for h in self.cpp)[:20000]
         idx.lead = "The engine's public C++ headers."
-        idx.md = "# C++ reference\n\n" + "\n".join(f"- [kke/{h['header']}](./{self.cpp_slug(h['header'])}.md): {manual_first(h['purpose'])}" for h in self.cpp) + "\n"
+        idx.md = "# C++ reference\n\n" + "\n".join(f"- [khy/{h['header']}](./{self.cpp_slug(h['header'])}.md): {manual_first(h['purpose'])}" for h in self.cpp) + "\n"
 
     def cpp_page(self, pg, h):
         ctx = self.context(pg)
-        out = [f'<p class="kicker">C++ header</p><h1 id="top"><code>#include "kke/{ESC(h["header"])}"</code></h1>']
+        out = [f'<p class="kicker">C++ header</p><h1 id="top"><code>#include "khy/{ESC(h["header"])}"</code></h1>']
         if h["purpose"]:
             out.append(self.prose(h["purpose"], pg))
-        out.append(f'<p class="api-source">Source: <a class="ext" href="{BLOB}engine/include/kke/{ESC(h["header"])}">engine/include/kke/{ESC(h["header"])}</a></p>')
+        out.append(f'<p class="api-source">Source: <a class="ext" href="{BLOB}engine/include/khy/{ESC(h["header"])}">engine/include/khy/{ESC(h["header"])}</a></p>')
         kinds = {}
         for d in h["decls"]:
             kinds.setdefault(d["kind"], []).append(d)
@@ -898,11 +898,11 @@ class Book:
                 code, _ = md.highlight(d["signature"], "cpp")
                 doc = md.inline(d["doc"], ctx) if d["doc"] else '<span class="undocumented">Not documented yet.</span>'
                 out.append(f'<div class="decl" id="L{d["line"]}"><pre><code class="language-cpp">{code}</code></pre>'
-                           f'<p>{doc} <a class="line" href="{BLOB}engine/include/kke/{ESC(h["header"])}#L{d["line"]}">line {d["line"]}</a></p></div>')
+                           f'<p>{doc} <a class="line" href="{BLOB}engine/include/khy/{ESC(h["header"])}#L{d["line"]}">line {d["line"]}</a></p></div>')
         pg.body, pg.heads = "\n".join(out), heads
         pg.words = (h["header"] + " " + h["purpose"] + " " + " ".join(d["name"] for d in h["decls"]))[:6000]
         pg.lead = manual_first(h["purpose"])
-        pg.md = f"# kke/{h['header']}\n\n{h['purpose']}\n\n" + "\n".join(f"- `{d['signature']}`: {d['doc']}" for d in h["decls"]) + "\n"
+        pg.md = f"# khy/{h['header']}\n\n{h['purpose']}\n\n" + "\n".join(f"- `{d['signature']}`: {d['doc']}" for d in h["decls"]) + "\n"
 
     # -- generated pages: videos and proof
     def make_proof(self):
@@ -1374,7 +1374,7 @@ def build(out_dir, **kw):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("out")
-    ap.add_argument("--site-url", default=os.environ.get("KKE_DOCS_SITE_URL"))
+    ap.add_argument("--site-url", default=os.environ.get("KHY_DOCS_SITE_URL"))
     ap.add_argument("--showcase", help="the showcase folder: its videos and pictures join the manual")
     ap.add_argument("--media", action="append", default=[], help="another media folder (Recent work: the folder with recent-work.json)")
     ap.add_argument("--copy-media", action="store_true", help="copy showcase and media files in instead of linking to them")

@@ -2,11 +2,11 @@
 // Events learned from (ideas only, no code copied): Unity's Animation Events
 // (https://docs.unity3d.com/Manual/script-AnimationWindowEvent.html) and Godot's method tracks on an Animation
 // (https://docs.godotengine.org/en/stable/tutorials/animation/animation_track_types.html).
-#include "kke/Isolation.h"
-#include "kke/AnimEdits.h"
+#include "khy/Isolation.h"
+#include "khy/AnimEdits.h"
 
-#include "kke/AnimRig.h"
-#include "kke/ModelAsset.h"
+#include "khy/AnimRig.h"
+#include "khy/ModelAsset.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -23,7 +23,7 @@
 #include <system_error>
 #include <utility>
 
-namespace kke {
+namespace khy {
 namespace {
 
 float smooth(float x) {
@@ -310,7 +310,7 @@ bool AnimEdits::save(const std::filesystem::path& file, std::string* error) cons
     // Written next to it first, then moved over it: a crash halfway leaves the old one.
     const std::filesystem::path tmp = file.string() + ".tmp";
     {
-        kke::isolation::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+        khy::isolation::ofstream out(tmp, std::ios::binary | std::ios::trunc);
         if (!out) {
             if (error) *error = tmp.string() + ": can't be written";
             return false;
@@ -322,7 +322,7 @@ bool AnimEdits::save(const std::filesystem::path& file, std::string* error) cons
         }
     }
     std::error_code ec;
-    kke::isolation::rename(tmp, file, ec);
+    khy::isolation::rename(tmp, file, ec);
     if (ec) {
         if (error) *error = file.string() + ": " + ec.message();
         std::filesystem::remove(tmp, ec);
@@ -418,7 +418,7 @@ void ClipLayer::Mirror::apply(Pose& pose) const {
     }
     for (size_t b = 0; b < n; ++b) {
         const size_t q = size_t(partner[b]) < n ? size_t(partner[b]) : b;
-        mirrored[b] = reflect * (world[q] * restInv[q]) * reflect * rest[b]; // as kke::mirrorAnimation
+        mirrored[b] = reflect * (world[q] * restInv[q]) * reflect * rest[b]; // as khy::mirrorAnimation
     }
     for (size_t b = 0; b < n; ++b) {
         const glm::mat4 local = parent[b] >= 0 ? glm::inverse(mirrored[size_t(parent[b])]) * mirrored[b] : mirrored[b];
@@ -631,4 +631,4 @@ glm::vec3 turnAfter(const glm::vec3& turnDegrees, const glm::quat& delta) {
     return d;
 }
 
-} // namespace kke
+} // namespace khy

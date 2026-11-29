@@ -5,7 +5,7 @@ Makes a throw-away game folder (a cube prefab with a dynamic body and a script),
 and checks the log: physics.impulse and physics.setVelocity work on prefab.body(copy), and physics.remove says to
 remove the copy instead of taking the body away from it.
 
-  python3 tools/editor/prefab_body_check.py BIN_DIR [PROGRAM]     (BIN_DIR is the build's bin folder; PROGRAM defaults to games/kke_demo)
+  python3 tools/editor/prefab_body_check.py BIN_DIR [PROGRAM]     (BIN_DIR is the build's bin folder; PROGRAM defaults to games/khy_demo)
 Needs a display (Xvfb) and a Vulkan driver (lavapipe is fine): set DISPLAY and VK_ICD_FILENAMES as for the other checks.
 """
 import os, subprocess, sys, tempfile
@@ -54,14 +54,14 @@ def main():
         print(__doc__)
         return 2
     bin_dir = os.path.abspath(sys.argv[1])
-    program = os.path.join(bin_dir, sys.argv[2] if len(sys.argv) > 2 else "games/kke_demo")
-    with tempfile.TemporaryDirectory(prefix="kke_g57_") as game:
+    program = os.path.join(bin_dir, sys.argv[2] if len(sys.argv) > 2 else "games/khy_demo")
+    with tempfile.TemporaryDirectory(prefix="khy_g57_") as game:
         for sub in ("scripts", "prefabs", os.path.join("assets", "shapes")):
             os.makedirs(os.path.join(game, sub))
         open(os.path.join(game, "scripts", "g57.lua"), "w").write(LUA)
         open(os.path.join(game, "prefabs", "g57_cube.prefab.json"), "w").write(PREFAB)
         open(os.path.join(game, "assets", "shapes", "cube.obj"), "w").write(CUBE)
-        env = dict(os.environ, KKE_SCRIPTS_DIR=os.path.join(game, "scripts"), KKE_WINDOW="800x600", KKE_FIXED_DT="60", KKE_QUIT_AT_FRAME="90")
+        env = dict(os.environ, KHY_SCRIPTS_DIR=os.path.join(game, "scripts"), KHY_WINDOW="800x600", KHY_FIXED_DT="60", KHY_QUIT_AT_FRAME="90")
         run = subprocess.run([program], env=env, cwd=os.path.join(bin_dir, "runtime"), capture_output=True, text=True, timeout=240)
         line = next((l for l in (run.stdout + run.stderr).splitlines() if "G57 RESULT" in l), "")
     print(line or "no G57 RESULT line (the script did not run)")

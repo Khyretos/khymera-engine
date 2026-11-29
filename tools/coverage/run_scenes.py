@@ -31,7 +31,7 @@ def main():
     a = ap.parse_args()
     bindir = os.path.join(os.path.abspath(a.build), "bin")
     runs = report.read_scenes(a.scenes)
-    raw = os.path.abspath(a.raw) if a.raw else tempfile.mkdtemp(prefix="kke_scenes_")  # llvm counters of an llvm build go here
+    raw = os.path.abspath(a.raw) if a.raw else tempfile.mkdtemp(prefix="khy_scenes_")  # llvm counters of an llvm build go here
     os.makedirs(raw, exist_ok=True)
     def play(item):
         n, (demo, env, secs) = item
@@ -41,13 +41,13 @@ def main():
             return label, None
         e = dict(os.environ)
         e["LLVM_PROFILE_FILE"] = os.path.join(raw, f"{demo}-{n}-%p-%m.profraw")
-        e.update({"KKE_MAIN_MENU": "0", "KKE_SKIP_INTRO": "1", "KKE_FIXED_DT": "60", "KKE_QUIT_AT_FRAME": str((secs or a.seconds) * 60)})
+        e.update({"KHY_MAIN_MENU": "0", "KHY_SKIP_INTRO": "1", "KHY_FIXED_DT": "60", "KHY_QUIT_AT_FRAME": str((secs or a.seconds) * 60)})
         e.update(env)
         proc = subprocess.Popen([exe], cwd=bindir, env=e, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
             code = proc.wait(timeout=(secs or a.seconds) * 20 + 120)
         except subprocess.TimeoutExpired:
-            # SIGTERM: a coverage build writes its counters first (kke::installCoverageFlush), so the run still counts.
+            # SIGTERM: a coverage build writes its counters first (khy::installCoverageFlush), so the run still counts.
             proc.terminate()
             try:
                 proc.wait(timeout=60)

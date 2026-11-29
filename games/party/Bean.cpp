@@ -14,14 +14,14 @@ constexpr float kPi = 3.14159265f;
 // A triangle facing the way its vertices' normals point (whatever order
 // they came in): every primitive here is built from these, so none of
 // them shows its inside.
-void tri(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, uint32_t a, uint32_t b, uint32_t c) {
+void tri(std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx, uint32_t a, uint32_t b, uint32_t c) {
     const glm::vec3 n = glm::cross(v[b].position - v[a].position, v[c].position - v[a].position);
     const glm::vec3 want = v[a].normal + v[b].normal + v[c].normal;
     if (glm::dot(n, want) >= 0.0f) idx.insert(idx.end(), { a, b, c });
     else idx.insert(idx.end(), { a, c, b });
 }
 
-uint32_t vert(std::vector<kke::Vertex>& v, const glm::vec3& p, const glm::vec3& c, const glm::vec3& n) {
+uint32_t vert(std::vector<khy::Vertex>& v, const glm::vec3& p, const glm::vec3& c, const glm::vec3& n) {
     v.push_back({ p, c, glm::normalize(n), glm::vec2(0.0f) });
     return static_cast<uint32_t>(v.size() - 1);
 }
@@ -195,7 +195,7 @@ void MeshBuilder::transform(size_t from, const glm::mat4& m) {
     }
 }
 
-void buildBean(const BeanLook& look, std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx) {
+void buildBean(const BeanLook& look, std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx) {
     MeshBuilder mb{ v, idx };
     // The body: a lathe of the outline, coloured by the pattern.
     constexpr int kSlices = 28, kRings = 22;
@@ -324,7 +324,7 @@ void buildBean(const BeanLook& look, std::vector<kke::Vertex>& v, std::vector<ui
     }
 }
 
-void buildLimb(const BeanLook& look, std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx) {
+void buildLimb(const BeanLook& look, std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx) {
     MeshBuilder{ v, idx }.ellipsoid(glm::vec3(0.0f), glm::vec3(1.0f), darker(beanColour(look.colour), 0.12f), 12, 8);
 }
 

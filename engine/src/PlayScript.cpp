@@ -1,8 +1,8 @@
-#include "kke/PlayScript.h"
-#include "kke/LuaAux.h"
+#include "khy/PlayScript.h"
+#include "khy/LuaAux.h"
 
-#if KKE_ENABLE_LUA
-#include "kke/ScriptVM.h"
+#if KHY_ENABLE_LUA
+#include "khy/ScriptVM.h"
 
 #include <lua.h>
 #endif
@@ -10,7 +10,7 @@
 #include <cmath>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 const std::vector<std::string>& playSoundNames() {
     static const std::vector<std::string> names{ "bonk", "wood", "stone", "metal", "glass", "rubber", "dirt", "plastic" };
@@ -109,7 +109,7 @@ std::vector<ApiEvent> playApiEvents() {
     };
 }
 
-#if KKE_ENABLE_LUA
+#if KHY_ENABLE_LUA
 
 namespace {
 
@@ -390,4 +390,4 @@ void firePlayTouched(ScriptVM& vm, const PlayTouch& touch) {
 
 #endif
 
-} // namespace kke
+} // namespace khy

@@ -1,5 +1,5 @@
-#include "kke/Wires.h"
-#include "kke/Isolation.h"
+#include "khy/Wires.h"
+#include "khy/Isolation.h"
 
 #include <nlohmann/json.hpp>
 
@@ -9,7 +9,7 @@
 #include <sstream>
 #include <system_error>
 
-namespace kke {
+namespace khy {
 
 using nlohmann::json;
 
@@ -80,7 +80,7 @@ bool WireSet::load(const std::string& file, std::string* error) {
 bool WireSet::save(const std::string& file, std::string* error) const {
     const std::string tmp = file + ".tmp";
     {
-        kke::isolation::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+        khy::isolation::ofstream out(tmp, std::ios::binary | std::ios::trunc);
         if (!out) {
             if (error) *error = "can't write " + tmp;
             return false;
@@ -92,7 +92,7 @@ bool WireSet::save(const std::string& file, std::string* error) const {
         }
     }
     std::error_code ec;
-    kke::isolation::rename(tmp, file, ec);
+    khy::isolation::rename(tmp, file, ec);
     if (ec) {
         if (error) *error = "can't replace " + file + ": " + ec.message();
         return false;
@@ -112,7 +112,7 @@ std::string quoted(const std::string& s) {
 } // namespace
 
 std::string WireSet::toLua() const {
-    std::string out = "-- wires.json, as Lua (kke/Wires.h): each wire listens to an output and sends an input.\n";
+    std::string out = "-- wires.json, as Lua (khy/Wires.h): each wire listens to an output and sends an input.\n";
     for (const Wire& w : wires) {
         const std::string send = "wire.send(" + quoted(w.to) + ", " + quoted(w.input) + ", arg)";
         std::string body = send;
@@ -255,4 +255,4 @@ void WireBus::update(float dt) {
     }
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,4 +1,4 @@
-// The engine's own world generators (kke/Gen.h, docs/WORLD_GENERATORS.md, task 170):
+// The engine's own world generators (khy/Gen.h, docs/WORLD_GENERATORS.md, task 170):
 //
 // "dungeon": rooms and corridors with a graph. Rooms are dropped on the grid without touching
 //   (rejection sampling), joined by a minimum spanning tree over their middles (Prim) plus a few
@@ -15,19 +15,19 @@
 // Both write the same glyph grid ('#' rock, '.' room floor, ',' corridor, '+' doorway) and share
 // dress(): POLYGON_Dungeon pieces on it (floor tiles, walls on every side that faces rock,
 // torches, chests), one collider per run of wall cells, markers for a game or a theme to use.
-// The pieces come from the pack's kit tags (kke/Kit.h, task 171): a floor is "the plainest
+// The pieces come from the pack's kit tags (khy/Kit.h, task 171): a floor is "the plainest
 // floor", a locked door "a door with bars", a torch "a torch that is not hand-held". The grid's
 // cell is the kit's module (the plainest wall's width: 5 m in POLYGON_Dungeon), and a measured
 // piece that is not one cell wide is scaled to it, so walls neither overlap nor leave gaps.
 
-#include "kke/MissionSpace.h"
-#include "kke/DungeonRules.h"
-#include "kke/DungeonTheme.h"
-#include "kke/Gen.h"
-#include "kke/Kit.h"
-#include "kke/Wfc.h"
-#include "kke/WfcModels.h"
-#include "kke/WfcRecipe.h"
+#include "khy/MissionSpace.h"
+#include "khy/DungeonRules.h"
+#include "khy/DungeonTheme.h"
+#include "khy/Gen.h"
+#include "khy/Kit.h"
+#include "khy/Wfc.h"
+#include "khy/WfcModels.h"
+#include "khy/WfcRecipe.h"
 
 #include <algorithm>
 #include <map>
@@ -38,7 +38,7 @@
 #include <string>
 #include <vector>
 
-namespace kke::gen {
+namespace khy::gen {
 
 namespace {
 
@@ -213,7 +213,7 @@ void dress(Context& ctx, const Theme& theme) {
             l.placements.push_back(piece);
         }
     l.stats["gates"] = gates;
-    // The one building model (task 158-9, kke/Blueprint.h): the walls and items below, as a document the
+    // The one building model (task 158-9, khy/Blueprint.h): the walls and items below, as a document the
     // editor edits; its rooms are the generator's nodes.
     l.blueprint = {};
     l.blueprint.generator = l.generator;
@@ -228,7 +228,7 @@ void dress(Context& ctx, const Theme& theme) {
         l.blueprint.doorPiece = "SM_Env_Door_Bars_01";
     }
     for (const Node& n : l.nodes) {
-        kke::blueprint::Room r;
+        khy::blueprint::Room r;
         r.kind = n.kind;
         for (int y = n.cell.y; y < n.cell.y + n.size.y; ++y)
             for (int x = n.cell.x; x < n.cell.x + n.size.x; ++x)
@@ -268,9 +268,9 @@ void dress(Context& ctx, const Theme& theme) {
                 w.cell = { x, y };
                 w.node = f.node;
                 w.source = f.source;
-                kke::blueprint::Edge edge;
+                khy::blueprint::Edge edge;
                 edge.cell = { x, y };
-                edge.side = s.dx > 0 ? kke::blueprint::Side::East : s.dx < 0 ? kke::blueprint::Side::West : s.dy > 0 ? kke::blueprint::Side::South : kke::blueprint::Side::North;
+                edge.side = s.dx > 0 ? khy::blueprint::Side::East : s.dx < 0 ? khy::blueprint::Side::West : s.dy > 0 ? khy::blueprint::Side::South : khy::blueprint::Side::North;
                 w.blueprint = edge.key();
                 l.blueprint.edges.push_back(edge);
                 l.placements.push_back(w);
@@ -301,7 +301,7 @@ void dress(Context& ctx, const Theme& theme) {
             p.cell = { std::clamp(static_cast<int>(std::floor(m.pos.x / l.cell + static_cast<float>(l.width) * 0.5f)), 0, l.width - 1),
                        std::clamp(static_cast<int>(std::floor(m.pos.z / l.cell + static_cast<float>(l.height) * 0.5f)), 0, l.height - 1) };
             p.source = l.sourceAt(p.cell.x, p.cell.y);
-            kke::blueprint::Item item;
+            khy::blueprint::Item item;
             item.kind = m.kind;
             item.id = m.kind + "@" + std::to_string(p.cell.x) + "," + std::to_string(p.cell.y);
             for (int n = 2; l.blueprint.item(item.key()); ++n) item.id = m.kind + "@" + std::to_string(p.cell.x) + "," + std::to_string(p.cell.y) + "#" + std::to_string(n);
@@ -313,7 +313,7 @@ void dress(Context& ctx, const Theme& theme) {
             l.placements.push_back(p);
         }
         l.packs = { kDungeonPack };
-        if (theme.use.kit.empty()) ctx.note("no kit file for the pack: the built-in piece names of task 170 (./kke kit report POLYGON_Dungeon)");
+        if (theme.use.kit.empty()) ctx.note("no kit file for the pack: the built-in piece names of task 170 (./khy kit report POLYGON_Dungeon)");
         else {
             ctx.note("pieces from the kit tags of " + theme.use.kit + ": " + std::to_string(theme.use.fromTags) + " of " +
                      std::to_string(theme.use.fromTags + theme.use.builtIn) + " wants picked by role and tag");
@@ -370,7 +370,7 @@ Rooms& roomsOf(Context& ctx) {
 
 int manhattan(glm::ivec2 a, glm::ivec2 b) { return std::abs(a.x - b.x) + std::abs(a.y - b.y); }
 
-// Task 213c: the rooms and doors from the mission grammar (kke/MissionSpace.h) instead of dropped rooms and a tree.
+// Task 213c: the rooms and doors from the mission grammar (khy/MissionSpace.h) instead of dropped rooms and a tree.
 // Each cell of the mission's space is a patch of the grid as wide as the biggest room plus its rock; a room sits at a
 // random spot inside its patch, so doors between neighbouring patches line up with a short corridor.
 bool placeFromMission(Context& ctx) {
@@ -991,4 +991,4 @@ Generator wfcDungeonGenerator() {
     return g;
 }
 
-} // namespace kke::gen
+} // namespace khy::gen

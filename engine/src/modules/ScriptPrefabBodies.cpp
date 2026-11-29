@@ -1,4 +1,4 @@
-// Prefab components at run time (kke/Prefab.h "Components", docs/EDITOR.md "Components"): a copy whose prefab has a
+// Prefab components at run time (khy/Prefab.h "Components", docs/EDITOR.md "Components"): a copy whose prefab has a
 // rigid body stands in the physics with its collider; a trigger area notices who is in it; a breakable one counts its
 // hits; a Script component's prefab.behaviour runs for every copy.
 //
@@ -6,25 +6,25 @@
 // kept there, so things still land on it), and a dynamic one starts moving only when the editor steps aside (Play,
 // F5). When the editor comes back (F2) it goes back to where it was put, so a test can be run again and again. Copies
 // a script made are the game's own: they move whenever the game runs.
-#include "kke/Isolation.h"
-#include "kke/modules/ScriptModule.h"
-#include "kke/Layers.h"
+#include "khy/Isolation.h"
+#include "khy/modules/ScriptModule.h"
+#include "khy/Layers.h"
 
-#include "kke/AnimPlayer.h"
-#include "kke/JumpArms.h"
-#include "kke/Application.h"
-#include "kke/GameManifest.h"
-#include "kke/Log.h"
-#include "kke/Mood.h"
-#include "kke/LuaAux.h"
-#include "kke/ScriptVM.h"
-#include "kke/ScriptBodySpawn.h"
-#include "kke/ShapeMesh.h"
-#include "kke/net/ScriptSpawns.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/modules/RigidBodyModule.h"
-#include "kke/modules/UiModule.h"
+#include "khy/AnimPlayer.h"
+#include "khy/JumpArms.h"
+#include "khy/Application.h"
+#include "khy/GameManifest.h"
+#include "khy/Log.h"
+#include "khy/Mood.h"
+#include "khy/LuaAux.h"
+#include "khy/ScriptVM.h"
+#include "khy/ScriptBodySpawn.h"
+#include "khy/ShapeMesh.h"
+#include "khy/net/ScriptSpawns.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/modules/RigidBodyModule.h"
+#include "khy/modules/UiModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -37,7 +37,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -104,11 +104,11 @@ const std::vector<std::string>& ScriptModule::seeThroughLayers() {
 
 uint32_t ScriptModule::seeThroughMask() {
     const std::vector<std::string>& names = seeThroughLayers();
-    return kke::layers::maskOf(names, collisionLayerNames()); // none named: 0, nothing is cut
+    return khy::layers::maskOf(names, collisionLayerNames()); // none named: 0, nothing is cut
 }
 
 uint32_t ScriptModule::defaultCollidesWith(uint32_t layers) {
-    return kke::layers::touchesByDefault(layers, collisionLayerNames(), layerPairsOff());
+    return khy::layers::touchesByDefault(layers, collisionLayerNames(), layerPairsOff());
 }
 
 uint32_t ScriptModule::collisionMask(const std::vector<std::string>& names, uint32_t fallback) {
@@ -153,11 +153,11 @@ uint32_t ScriptModule::layerMaskAt(lua_State* L, int index, const char* fn) {
             lua_pop(L, 1);
             if (done) break;
         }
-    else kke::luaError(L, "%s: give a layer's name, a list of names or a mask (physics.layer)", fn);
+    else khy::luaError(L, "%s: give a layer's name, a list of names or a mask (physics.layer)", fn);
     const std::vector<std::string>& all = collisionLayerNames();
     for (const std::string& n : names)
         if (std::find(all.begin(), all.end(), n) == all.end())
-            kke::luaError(L, "%s: no collision layer \"%s\" (game.json \"collisionLayers\"; physics.layers() lists them)", fn, n.c_str());
+            khy::luaError(L, "%s: no collision layer \"%s\" (game.json \"collisionLayers\"; physics.layers() lists them)", fn, n.c_str());
     return collisionMask(names, 0u);
 }
 
@@ -218,7 +218,7 @@ void ScriptModule::makePrefabBody(LivePrefab& live, const prefab::Prefab& p) {
         d.halfHeight = std::max(0.0f, c.halfHeight * pose.scale.y);
         break;
     case prefab::ColliderShape::Fitted:
-        if (!c.parts.empty()) { // the fitted parts, one hull each, glued into one body (kke/ShapeFit.h)
+        if (!c.parts.empty()) { // the fitted parts, one hull each, glued into one body (khy/ShapeFit.h)
             d.shape = RigidWorld::Shape::Compound;
             for (const shapefit::Frustum& part : c.parts) {
                 std::vector<glm::vec3> hull = shapefit::hullPoints(part);
@@ -682,7 +682,7 @@ void ScriptModule::animatePlayer(LivePrefab& live, const prefab::Prefab& p, floa
         how.fade = 0.0f;
         ap->play("player", how);
         // G108: the mannequin's jump clips hold both arms straight out at the shoulders (a T-pose in the air): they are
-        // turned down while it is off the ground (kke/JumpArms.h).
+        // turned down while it is off the ground (khy/JumpArms.h).
         live.animArms = std::make_shared<float>(0.0f);
         const ModelData* rig = models->model(models->instanceModel(live.instance));
         if (rig)
@@ -787,17 +787,17 @@ bool ScriptModule::writeShapeModel(const prefab::Prefab& p, std::string* why) {
         if (why) *why = "\"" + p.shape.kind + "\" is not a built-in shape (cube, sphere, capsule, plane, cylinder, triangle, marker)";
         return false;
     }
-    const std::string folder = projectFolder(); // the open project (KKE_PROJECT_DIR), where the editor saves
+    const std::string folder = projectFolder(); // the open project (KHY_PROJECT_DIR), where the editor saves
     if (folder.empty() || p.model.empty() || !insideProject(p.model)) {
         if (why) *why = folder.empty() ? "no project is open" : "the prefab's model is not a path inside the project";
         return false;
     }
     const std::filesystem::path file = std::filesystem::path(folder) / p.model;
     std::error_code ec;
-    kke::isolation::makeFolders(file.parent_path(), ec);
+    khy::isolation::makeFolders(file.parent_path(), ec);
     char header[512];
     std::snprintf(header, sizeof header,
-                  "%s, %.3g x %.3g x %.3g m: made by the engine (%s, kke::shapes::make) for prefabs/%s.prefab.json.\n"
+                  "%s, %.3g x %.3g x %.3g m: made by the engine (%s, khy::shapes::make) for prefabs/%s.prefab.json.\n"
                   "Change its size in the editor's Inspector (Shape) and this file is made again.\n"
                   "To shape it by hand instead, set the prefab's \"shape\" aside first, or your change is written over.",
                   p.shape.kind.c_str(), double(p.shape.size.x), double(p.shape.size.y), double(p.shape.size.z), shapes::sourceFile(), p.name.c_str());
@@ -807,13 +807,13 @@ bool ScriptModule::writeShapeModel(const prefab::Prefab& p, std::string* why) {
     const std::filesystem::path mtl = std::filesystem::path(file).replace_extension(".mtl");
     bool fromPrefab = false;
     if (!p.shape.hasColour && std::filesystem::exists(mtl, ec)) {
-        kke::isolation::ifstream in(mtl, std::ios::binary);
+        khy::isolation::ifstream in(mtl, std::ios::binary);
         std::string first;
         std::getline(in, first);
         fromPrefab = first.find("from the prefab's") != std::string::npos;
     }
     if (p.shape.hasColour || fromPrefab || !std::filesystem::exists(mtl, ec)) {
-        kke::isolation::ofstream out(mtl, std::ios::binary | std::ios::trunc);
+        khy::isolation::ofstream out(mtl, std::ios::binary | std::ios::trunc);
         out << shapes::mtlText(p.shape.hasColour ? p.shape.colour : shapes::defaultColour(kind),
                                "The colour of " + file.filename().string() + (p.shape.hasColour ? " (from the prefab's \"shape\" \"colour\": change it there or in the "
                                                                                                     "editor's Inspector)."
@@ -822,14 +822,14 @@ bool ScriptModule::writeShapeModel(const prefab::Prefab& p, std::string* why) {
     const std::string text = shapes::toObj(shapes::make(kind, p.shape.size, p.shape.segments), header, mtl.filename().string());
     const std::filesystem::path temp = file.string() + ".new";
     {
-        kke::isolation::ofstream out(temp, std::ios::binary | std::ios::trunc);
+        khy::isolation::ofstream out(temp, std::ios::binary | std::ios::trunc);
         out << text;
         if (!out) {
             if (why) *why = "could not write " + file.string();
             return false;
         }
     }
-    kke::isolation::rename(temp, file, ec);
+    khy::isolation::rename(temp, file, ec);
     if (ec) {
         if (why) *why = "could not write " + file.string() + ": " + ec.message();
         return false;
@@ -1009,7 +1009,7 @@ void ScriptModule::bindPrefabComponents() {
         const auto inst = ModelModule::InstanceId(luaL_checkinteger(L, 1));
         for (LivePrefab& live : m_livePrefabs)
             if (live.instance == inst) return &live;
-        kke::luaError(L, "%s: %d is not a prefab copy (prefab.spawn and the editor's + Add make them)", fn, int(inst));
+        khy::luaError(L, "%s: %d is not a prefab copy (prefab.spawn and the editor's + Add make them)", fn, int(inst));
         return nullptr;
     };
     // prefab.body(copy) -> the copy's physics body (physics.velocity, physics.impulse take it), or nil when it has none.
@@ -1065,7 +1065,7 @@ void ScriptModule::bindPrefabComponents() {
         return 1;
     });
     // shapes.fit(model [, {parts=, coverage=, grid=}]) -> {parts, coverage, spill, volume}: a few simple parts that stand in for a loaded model
-    // (kke/ShapeFit.h). Each part: kind ("box", "sphere", "capsule" or "hull"), pos, rot (degrees), half, radius, roundness, taper, points (its corners).
+    // (khy/ShapeFit.h). Each part: kind ("box", "sphere", "capsule" or "hull"), pos, rot (degrees), half, radius, roundness, taper, points (its corners).
     vm.registerFunction("shapes", "fit", [this](lua_State* L) {
         auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
         const auto id = ModelModule::ModelId(luaL_checkinteger(L, 1));
@@ -1161,11 +1161,11 @@ void ScriptModule::bindPrefabComponents() {
     // touch, Game settings > Layers). A script's body or a prefab copy's (prefab.body).
     vm.registerFunction("physics", "setLayer", [this](lua_State* L) {
         auto* rbm = m_app ? m_app->getModule<RigidBodyModule>() : nullptr;
-        if (!rbm) kke::luaError(L, "physics.setLayer: no physics in this game");
+        if (!rbm) khy::luaError(L, "physics.setLayer: no physics in this game");
         const auto id = uint32_t(luaL_checkinteger(L, 1));
         const uint32_t on = layerMaskAt(L, 2, "physics.setLayer");
         const uint32_t with = lua_isnoneornil(L, 3) ? defaultCollidesWith(on) : layerMaskAt(L, 3, "physics.setLayer");
-        if (on == 0) kke::luaError(L, "physics.setLayer: a body is on at least one layer");
+        if (on == 0) khy::luaError(L, "physics.setLayer: a body is on at least one layer");
         bool known = std::any_of(m_bodies.begin(), m_bodies.end(), [id](const Body& b) { return b.id == id; });
         for (LivePrefab& live : m_livePrefabs)
             if (live.body == id) {
@@ -1174,7 +1174,7 @@ void ScriptModule::bindPrefabComponents() {
                 live.collidesWith = with;
                 known = true;
             }
-        if (!known) kke::luaError(L, "physics.setLayer: %d is not a body of a script or of a prefab copy", int(id));
+        if (!known) khy::luaError(L, "physics.setLayer: %d is not a body of a script or of a prefab copy", int(id));
         RigidWorld::Surface now = rbm->world().surface(id); // RigidWorld::setSurface (G41): a ragdoll's bone keeps its own group
         now.layers = on;
         now.collidesWith = with;
@@ -1185,7 +1185,7 @@ void ScriptModule::bindPrefabComponents() {
     vm.registerFunction("physics", "layersOf", [this](lua_State* L) {
         auto* rbm = m_app ? m_app->getModule<RigidBodyModule>() : nullptr;
         const auto id = uint32_t(luaL_checkinteger(L, 1));
-        if (!rbm || !rbm->world().exists(id)) kke::luaError(L, "physics.layersOf: no such body");
+        if (!rbm || !rbm->world().exists(id)) khy::luaError(L, "physics.layersOf: no such body");
         const RigidWorld::Surface now = rbm->world().surface(id);
         lua_pushinteger(L, lua_Integer(now.layers));
         lua_pushinteger(L, lua_Integer(now.collidesWith));
@@ -1203,4 +1203,4 @@ void ScriptModule::bindPrefabComponents() {
     });
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,8 +1,8 @@
-// Credit: see kke/MotionMatching.h.
-#include "kke/MotionMatching.h"
+// Credit: see khy/MotionMatching.h.
+#include "khy/MotionMatching.h"
 
-#include "kke/AnimRig.h"
-#include "kke/ModelAsset.h"
+#include "khy/AnimRig.h"
+#include "khy/ModelAsset.h"
 
 #include <glm/gtc/quaternion.hpp>
 
@@ -10,7 +10,7 @@
 #include <cmath>
 #include <limits>
 
-namespace kke::mm {
+namespace khy::mm {
 
 namespace {
 
@@ -426,4 +426,4 @@ void Matcher::update(float dt, Pose& out) {
     m_inertia.apply(out, dt);
 }
 
-} // namespace kke::mm
+} // namespace khy::mm

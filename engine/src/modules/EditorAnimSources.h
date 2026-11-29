@@ -1,12 +1,12 @@
 #pragma once
 // The animation players the editor's Animation panel and clip viewer can
 // show (EditorAnimUi.cpp, EditorClipUi.cpp): the ones games named
-// (kke/LiveWatch.h), then the models scripts animate, by instance.
+// (khy/LiveWatch.h), then the models scripts animate, by instance.
 #include <cstdint>
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 class AnimPlayer;
 class AnimationSet;
 class Application;
@@ -24,4 +24,4 @@ struct AnimSource {
 // Worked out once per UI frame; the list is good until the next frame.
 const std::vector<AnimSource>& animSources(Application* app);
 
-} // namespace kke
+} // namespace khy

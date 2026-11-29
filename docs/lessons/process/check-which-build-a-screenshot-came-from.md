@@ -17,6 +17,6 @@ source: thread lesson file lessons/task136.md
 
 Check which build a screenshot came from before fixing it. Kees's phone picture came from an old one-game APK
 (the package name is in the Xiaomi file name; the Settings layout was pre-8-November). Its bottom-bar bug was
-already fixed, which a desktop run in a phone-shaped window with KKE_PROMPT_STYLE=touch showed in minutes.
+already fixed, which a desktop run in a phone-shaped window with KHY_PROMPT_STYLE=touch showed in minutes.
 
 From the thread lesson file lessons/task136.md.

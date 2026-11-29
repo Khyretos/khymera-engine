@@ -1,18 +1,18 @@
 #pragma once
-// Credit: see kke/Smaa.h.
+// Credit: see khy/Smaa.h.
 
 #include "VulkanRenderer.h"
-#include "kke/Smaa.h"
+#include "khy/Smaa.h"
 
 #include <volk.h>
 
-namespace kke {
+namespace khy {
 
 class VulkanDevice;
 
-// Morphological anti-aliasing (ENG-F05, kke/Smaa.h): three compute steps
+// Morphological anti-aliasing (ENG-F05, khy/Smaa.h): three compute steps
 // over the finished scene image, before the tone map reads it
-// (shaders/smaa_edges, _weights, _blend.comp). Owned by kke::Renderer.
+// (shaders/smaa_edges, _weights, _blend.comp). Owned by khy::Renderer.
 class SmaaPass {
 public:
     explicit SmaaPass(VulkanDevice& device);
@@ -49,4 +49,4 @@ private:
     bool m_fresh = true; // the images are UNDEFINED: no reads to wait for
 };
 
-} // namespace kke
+} // namespace khy

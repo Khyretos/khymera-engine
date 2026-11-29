@@ -1,7 +1,7 @@
 -- ik_arm.lua: two-bone inverse kinematics, worked out in Lua so you can
 -- see the maths. Give it a shoulder, two bone lengths and a target, and
 -- the law of cosines says where the elbow goes; a "pole" says which way
--- it bends. The engine's kke::solveTwoBone does the same for skeletons.
+-- it bends. The engine's khy::solveTwoBone does the same for skeletons.
 -- (docs/cookbook/animation.md)
 
 local SHOULDER = Vec(0, 2.2, 0)

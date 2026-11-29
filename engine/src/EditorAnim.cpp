@@ -1,11 +1,11 @@
-#include "kke/EditorAnim.h"
+#include "khy/EditorAnim.h"
 
 #include <algorithm>
 #include <cctype>
 #include <cmath>
 #include <utility>
 
-namespace kke::editor {
+namespace khy::editor {
 namespace {
 
 std::string lower(std::string s) {
@@ -186,4 +186,4 @@ void AnimEventLog::feed(const std::vector<AnimPlayer::Fired>& fired, double dt) 
     }
 }
 
-} // namespace kke::editor
+} // namespace khy::editor

@@ -3,24 +3,24 @@
 // built and changed with the mouse (drag a wire out of a pin, Space for the
 // node search), with the graph checker's findings drawn on the nodes they
 // are about and the Lua it becomes beside it. The layout, hit testing and
-// file reading are in kke/EditorGraph.h (tested); this file draws.
-#include "kke/Isolation.h"
-#include "kke/modules/EditorModule.h"
-#include "kke/Parse.h"
+// file reading are in khy/EditorGraph.h (tested); this file draws.
+#include "khy/Isolation.h"
+#include "khy/modules/EditorModule.h"
+#include "khy/Parse.h"
 
-#include "kke/Application.h"
-#include "kke/Diagnostic.h"
-#include "kke/EditorGraph.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/Log.h"
-#include "kke/LuaCheck.h"
-#include "kke/MaterialGraph.h"
-#include "kke/NodeGraph.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/Diagnostic.h"
+#include "khy/EditorGraph.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/Log.h"
+#include "khy/LuaCheck.h"
+#include "khy/MaterialGraph.h"
+#include "khy/NodeGraph.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <glm/glm.hpp>
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <cstring>
@@ -39,7 +39,7 @@
 #include <vector>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 namespace tbf = ui::icons::tbf;
@@ -57,7 +57,7 @@ struct GraphViewState {
     NodeLibrary library;
     bool libraryMade = false;
 
-    // A material graph (task 220b, kke/MaterialGraph.h): its own nodes, checked by matgraph::check, baked to texture maps
+    // A material graph (task 220b, khy/MaterialGraph.h): its own nodes, checked by matgraph::check, baked to texture maps
     // instead of becoming Lua. The side panel shows the look (a tile and a lit ball) instead of the Lua.
     bool material = false;
     bool libraryIsMaterial = false;
@@ -74,7 +74,7 @@ struct GraphViewState {
     std::vector<NodeLayout> layouts; // this frame's, for the nodes at `level`
 
     enum class Drag { None, Nodes, Pan, Wire, Box } drag = Drag::None;
-    kke::MouseButton dragButton = kke::MouseButton::Left;
+    khy::MouseButton dragButton = khy::MouseButton::Left;
     glm::vec2 pressAt{ 0.0f }; // screen
     bool moved = false;
     std::map<int, glm::vec2> startPos;
@@ -314,10 +314,10 @@ std::string pinType(const NodeGraph& g, const NodeLibrary& lib, int node, const 
 
 bool writeFile(const std::filesystem::path& to, const std::string& text, std::string& error) {
     std::error_code ec;
-    kke::isolation::makeFolders(to.parent_path(), ec);
+    khy::isolation::makeFolders(to.parent_path(), ec);
     const std::filesystem::path tmp = to.string() + ".tmp";
     {
-        kke::isolation::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+        khy::isolation::ofstream out(tmp, std::ios::binary | std::ios::trunc);
         if (!out) {
             error = "can't write " + tmp.string();
             return false;
@@ -328,7 +328,7 @@ bool writeFile(const std::filesystem::path& to, const std::string& text, std::st
             return false;
         }
     }
-    kke::isolation::rename(tmp, to, ec);
+    khy::isolation::rename(tmp, to, ec);
     if (ec) {
         error = "can't replace " + to.string() + ": " + ec.message();
         return false;
@@ -358,7 +358,7 @@ std::string EditorModule::graphSelectedName() const {
     return {};
 }
 
-// KKE_EDITOR_DOCS_STEP graphpick:<text>: the first node whose type holds the text, picked as a click would.
+// KHY_EDITOR_DOCS_STEP graphpick:<text>: the first node whose type holds the text, picked as a click would.
 bool EditorModule::graphPick(const std::string& text) {
     GraphViewState& g = graphView();
     if (!g.has) return false;
@@ -637,7 +637,7 @@ bool EditorModule::saveGraph(std::string* message) {
         if (!to.empty()) {
             std::string why;
             std::error_code mk;
-            kke::isolation::makeFolders(to.parent_path(), mk);
+            khy::isolation::makeFolders(to.parent_path(), mk);
             if (writeFile(to, g.material ? matgraph::toJson(g.shown.graph) : g.shown.graph.toJson(), why)) {
                 ok = true;
                 const bool copy = !g.shown.ownFile;
@@ -1023,10 +1023,10 @@ void EditorModule::graphCanvas() {
 
     // ---- the mouse
     if (hovered && gui::mouseWheel() != 0.0f && g.drag == GraphViewState::Drag::None) cv.zoomAround(gui::mouseWheel(), mouse, origin);
-    if (hovered && gui::isMouseClicked(kke::MouseButton::Left)) {
+    if (hovered && gui::isMouseClicked(khy::MouseButton::Left)) {
         g.pressAt = mouse;
         g.moved = false;
-        g.dragButton = kke::MouseButton::Left;
+        g.dragButton = khy::MouseButton::Left;
         const GraphViewState::ValueBox* box = valueBoxAt(mouse);
         if (box) {
             g.editWanted = true;
@@ -1059,11 +1059,11 @@ void EditorModule::graphCanvas() {
             } else if (!g.selected.count(hit.node)) {
                 g.selected = { hit.node };
             }
-            if (gui::isMouseDoubleClicked(kke::MouseButton::Left)) {
+            if (gui::isMouseDoubleClicked(khy::MouseButton::Left)) {
                 const GraphNode* n = graph.find(hit.node);
                 if (n && n->type.rfind("my:", 0) == 0 && n->type != "my:start" && n->type != "my:end") {
                     // Open the block: its insides fill the canvas.
-                    g.level = kke::toInt(n->type.c_str() + 3);
+                    g.level = khy::toInt(n->type.c_str() + 3);
                     g.selected.clear();
                     g.fitPending = true;
                 }
@@ -1084,7 +1084,7 @@ void EditorModule::graphCanvas() {
             if (!ctrl && !shift) g.selected.clear();
         }
     }
-    for (kke::MouseButton b : { kke::MouseButton::Right, kke::MouseButton::Middle }) {
+    for (khy::MouseButton b : { khy::MouseButton::Right, khy::MouseButton::Middle }) {
         if (hovered && gui::isMouseClicked(b) && g.drag == GraphViewState::Drag::None) {
             g.pressAt = mouse;
             g.moved = false;
@@ -1099,7 +1099,7 @@ void EditorModule::graphCanvas() {
             cv.pan += gv(gui::mouseDelta()) / z;
             if (!gui::isMouseDown(g.dragButton)) {
                 g.drag = GraphViewState::Drag::None;
-                if (!g.moved && g.dragButton == kke::MouseButton::Right) {
+                if (!g.moved && g.dragButton == khy::MouseButton::Right) {
                     // A right click, not a drag: the node's menu, the wire's, or the node search.
                     const GraphHit at = editor::hitTest(g.layouts, graph, cv.toCanvas(g.pressAt, origin), pinR);
                     g.menuNode = 0;
@@ -1123,7 +1123,7 @@ void EditorModule::graphCanvas() {
                 for (const auto& [id, start] : g.startPos)
                     if (GraphNode* n = graph.find(id)) n->pos = glm::round(start + d);
             }
-            if (!gui::isMouseDown(kke::MouseButton::Left)) {
+            if (!gui::isMouseDown(khy::MouseButton::Left)) {
                 g.drag = GraphViewState::Drag::None;
                 if (g.moved) {
                     g.changed();
@@ -1134,7 +1134,7 @@ void EditorModule::graphCanvas() {
             }
             break;
         case GraphViewState::Drag::Wire:
-            if (gui::isKeyPressed(kke::Key::Escape)) {
+            if (gui::isKeyPressed(khy::Key::Escape)) {
                 g.drag = GraphViewState::Drag::None;
                 try {
                     graph = NodeGraph::fromJson(g.before, graph.name);
@@ -1144,7 +1144,7 @@ void EditorModule::graphCanvas() {
                 }
                 break;
             }
-            if (!gui::isMouseDown(kke::MouseButton::Left)) {
+            if (!gui::isMouseDown(khy::MouseButton::Left)) {
                 g.drag = GraphViewState::Drag::None;
                 const GraphHit at = editor::hitTest(g.layouts, graph, mouseCanvas, pinR);
                 if (at.what == GraphHit::What::Pin && at.input != g.wireFromInput && at.node != g.wireNode) {
@@ -1168,7 +1168,7 @@ void EditorModule::graphCanvas() {
             }
             break;
         case GraphViewState::Drag::Box:
-            if (!gui::isMouseDown(kke::MouseButton::Left)) {
+            if (!gui::isMouseDown(khy::MouseButton::Left)) {
                 g.drag = GraphViewState::Drag::None;
                 if (g.moved) {
                     const glm::vec2 a = cv.toCanvas(g.pressAt, origin), b = mouseCanvas;
@@ -1185,22 +1185,22 @@ void EditorModule::graphCanvas() {
     // ---- keys (the mouse is over the canvas or it has focus, nothing is being typed)
     if (focused || hovered) claimFrameKey();
     if ((focused || hovered) && !gui::wantTextInput() && !gui::isPopupOpen("", gui::PopupFlags::AnyPopupId)) {
-        if ((gui::isKeyPressed(kke::Key::Delete) || (gui::isKeyPressed(kke::Key::Backspace) && !g.selected.empty())) && !g.selected.empty()) {
+        if ((gui::isKeyPressed(khy::Key::Delete) || (gui::isKeyPressed(khy::Key::Backspace) && !g.selected.empty())) && !g.selected.empty()) {
             const std::string before = graph.toJson();
             for (int id : g.selected) graph.remove(id);
             const size_t n = g.selected.size();
             g.selected.clear();
             g.changed();
             pushGraphStep(m_undo, m_graphView, n == 1 ? "Delete node" : "Delete nodes", before);
-        } else if (gui::isKeyPressed(kke::Key::Backspace) && g.level != 0) {
+        } else if (gui::isKeyPressed(khy::Key::Backspace) && g.level != 0) {
             g.level = 0;
             g.fitPending = true;
         }
-        if (ctrl && gui::isKeyPressed(kke::Key::A))
+        if (ctrl && gui::isKeyPressed(khy::Key::A))
             for (const NodeLayout& l : g.layouts) g.selected.insert(l.node);
-        if (!ctrl && gui::isKeyPressed(kke::Key::F)) g.fitPending = true;
-        if (!ctrl && (gui::isKeyPressed(kke::Key::Space) || gui::isKeyPressed(kke::Key::Tab))) openAdd(hovered ? mouseCanvas : glm::vec2(1e30f), false);
-        if (ctrl && gui::isKeyPressed(kke::Key::D) && !g.selected.empty()) {
+        if (!ctrl && gui::isKeyPressed(khy::Key::F)) g.fitPending = true;
+        if (!ctrl && (gui::isKeyPressed(khy::Key::Space) || gui::isKeyPressed(khy::Key::Tab))) openAdd(hovered ? mouseCanvas : glm::vec2(1e30f), false);
+        if (ctrl && gui::isKeyPressed(khy::Key::D) && !g.selected.empty()) {
             const std::string before = graph.toJson();
             std::map<int, int> copies;
             std::set<int> made;
@@ -1435,7 +1435,7 @@ void EditorModule::graphCanvas() {
         gui::pushTextWrapPos(fs * 26.0f);
         const size_t c1 = hoverKey.find(':');
         const std::string what = hoverKey.substr(0, c1);
-        const int nodeId = kke::toInt(hoverKey.c_str() + c1 + 1);
+        const int nodeId = khy::toInt(hoverKey.c_str() + c1 + 1);
         const GraphNode* n = graph.find(nodeId);
         const NodeDef* def = n ? graph.nodeDef(g.library, *n) : nullptr;
         if (what == "node" && n) {
@@ -1501,8 +1501,8 @@ void EditorModule::graphCanvas() {
         if (ui::menuItem(tb::Copy, "Duplicate", "Ctrl+D", false, "A copy of the picked nodes next to them, with the wires between them (events are left out: one per chain).")) {
             // Same as Ctrl+D, next frame (the canvas has focus again then).
             gui::injectMods(gui::Mod::Ctrl, true);
-            gui::injectKey(kke::Key::D, true);
-            gui::injectKey(kke::Key::D, false);
+            gui::injectKey(khy::Key::D, true);
+            gui::injectKey(khy::Key::D, false);
             gui::injectMods(gui::Mod::Ctrl, false);
         }
         if (ui::menuItem(tb::PlugConnectedX, "Remove Its Wires", nullptr, false, "Unplug every wire into and out of this node.")) {
@@ -1569,10 +1569,10 @@ void EditorModule::graphCanvas() {
             found.push_back(d);
             if (found.size() >= 60) break;
         }
-        if (gui::isKeyPressed(kke::Key::Down)) g.addRow = std::min(g.addRow + 1, int(found.size()) - 1);
-        if (gui::isKeyPressed(kke::Key::Up)) g.addRow = std::max(g.addRow - 1, 0);
+        if (gui::isKeyPressed(khy::Key::Down)) g.addRow = std::min(g.addRow + 1, int(found.size()) - 1);
+        if (gui::isKeyPressed(khy::Key::Up)) g.addRow = std::max(g.addRow - 1, 0);
         const NodeDef* chosen = nullptr;
-        if (gui::isKeyPressed(kke::Key::Return) && !found.empty()) chosen = found[size_t(std::clamp(g.addRow, 0, int(found.size()) - 1))];
+        if (gui::isKeyPressed(khy::Key::Return) && !found.empty()) chosen = found[size_t(std::clamp(g.addRow, 0, int(found.size()) - 1))];
         gui::beginChild("##found", glm::vec2(0.0f, std::min(fs * 1.6f * float(std::max<size_t>(found.size(), 1)), fs * 18.0f)));
         for (size_t i = 0; i < found.size(); ++i) {
             const NodeDef* d = found[i];
@@ -1581,7 +1581,7 @@ void EditorModule::graphCanvas() {
             probe.type = d->type;
             const glm::vec2 rowStart = gui::cursorScreenPos();
             if (gui::selectable("##row", int(i) == g.addRow, 0, glm::vec2(0.0f, fs * 1.3f))) chosen = d;
-            if (int(i) == g.addRow && gui::isKeyPressed(kke::Key::Down, false)) gui::setScrollHereY();
+            if (int(i) == g.addRow && gui::isKeyPressed(khy::Key::Down, false)) gui::setScrollHereY();
             if (gui::isItemHovered()) {
                 g.addRow = int(i);
                 if (!d->doc.empty()) ui::itemTip("%s", d->doc.c_str());
@@ -1619,7 +1619,7 @@ void EditorModule::graphCanvas() {
             pushGraphStep(m_undo, m_graphView, "Add " + title, g.addBefore);
             gui::closeCurrentPopup();
         }
-        if (gui::isKeyPressed(kke::Key::Escape)) {
+        if (gui::isKeyPressed(khy::Key::Escape)) {
             if (g.addLinks) pushGraphStep(m_undo, m_graphView, "Remove link", g.addBefore);
             gui::closeCurrentPopup();
         }
@@ -1665,7 +1665,7 @@ void EditorModule::graphCanvas() {
             pushGraphStep(m_undo, m_graphView, "Set " + (pd ? pd->label : g.editPin), before);
             gui::closeCurrentPopup();
         }
-        if (gui::isKeyPressed(kke::Key::Escape)) gui::closeCurrentPopup();
+        if (gui::isKeyPressed(khy::Key::Escape)) gui::closeCurrentPopup();
         gui::endPopup();
     }
 }
@@ -1983,7 +1983,7 @@ void EditorModule::graphBlockPinsUi(GraphViewState& g) {
     if (!g.inspectorError.empty()) ui::message(ui::Colour::Bad, g.inspectorError.c_str());
 }
 
-// Steps for KKE_EDITOR_RUN (pictures and tests), after "graph.new": "graph.addvar=score:number:0" adds a variable (name:type:start),
+// Steps for KHY_EDITOR_RUN (pictures and tests), after "graph.new": "graph.addvar=score:number:0" adds a variable (name:type:start),
 // "graph.name=My game" names the graph (the file Save makes), "graph.newblock=Bonk" makes an own block and opens it, "graph.addpin=in" or "graph.addpin=out" gives the opened block a value in or out.
 bool EditorModule::graphStep(const std::string& id) {
     GraphViewState& g = graphView();
@@ -2224,4 +2224,4 @@ bool EditorModule::graphInspector() {
     return true;
 }
 
-} // namespace kke
+} // namespace khy

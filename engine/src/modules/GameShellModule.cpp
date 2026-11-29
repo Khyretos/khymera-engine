@@ -1,30 +1,30 @@
-#include "kke/Accessibility.h"
-#include "kke/Parse.h"
-#include "kke/InputEvent.h"
-#include "kke/InputKeys.h"
-#include "kke/Localization.h"
-#include "kke/Timers.h"
-#include "kke/Concat.h"
-#include "kke/UiPages.h"
-#include "kke/modules/GameShellModule.h"
+#include "khy/Accessibility.h"
+#include "khy/Parse.h"
+#include "khy/InputEvent.h"
+#include "khy/InputKeys.h"
+#include "khy/Localization.h"
+#include "khy/Timers.h"
+#include "khy/Concat.h"
+#include "khy/UiPages.h"
+#include "khy/modules/GameShellModule.h"
 
-#include "kke/GameManifest.h"
+#include "khy/GameManifest.h"
 
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/GlFrame.h"
-#include "kke/Log.h"
-#include "kke/SettingsCatalog.h"
-#include "kke/ResourceGovernor.h"
-#include "kke/RuntimeFolder.h"
-#include "kke/RmlTextSafety.h"
-#include "kke/modules/DemoPanelModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/LobbyModule.h"
-#include "kke/modules/NetModule.h"
-#include "kke/modules/ScriptModule.h"
-#include "kke/modules/SettingsModule.h"
-#include "kke/modules/UiModule.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/GlFrame.h"
+#include "khy/Log.h"
+#include "khy/SettingsCatalog.h"
+#include "khy/ResourceGovernor.h"
+#include "khy/RuntimeFolder.h"
+#include "khy/RmlTextSafety.h"
+#include "khy/modules/DemoPanelModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/LobbyModule.h"
+#include "khy/modules/NetModule.h"
+#include "khy/modules/ScriptModule.h"
+#include "khy/modules/SettingsModule.h"
+#include "khy/modules/UiModule.h"
 
 
 #include <algorithm>
@@ -35,12 +35,12 @@
 #include <cstring>
 #include <typeindex>
 
-// NetModule is built only with KKE_ENABLE_NET and Jolt (engine/CMakeLists.txt).
+// NetModule is built only with KHY_ENABLE_NET and Jolt (engine/CMakeLists.txt).
 // Without it (the web export, docs/WEB.md, has no UDP) the shell is offline
 // and lists no friends' games.
-#define KKE_SHELL_HAS_NET (KKE_ENABLE_NET && KKE_ENABLE_JOLT)
+#define KHY_SHELL_HAS_NET (KHY_ENABLE_NET && KHY_ENABLE_JOLT)
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -51,17 +51,17 @@ constexpr float kTitleSettle = 0.75f;
 // this long, so the same press doesn't also press the row again.
 constexpr float kCaptureCooldown = 0.3f;
 
-// kke_demo's pause menu (games/showcase/ui/showcase_pause.rml), which Kees
+// khy_demo's pause menu (games/showcase/ui/showcase_pause.rml), which Kees
 // picked as the look for every game's menus: a column of rows on the left
 // over the dimmed game. The document draws itself (no theme file) so it is
 // the same in every game.
-// The document itself: engine/ui/game_shell.rml (kke/UiPages.h, task 158-12).
+// The document itself: engine/ui/game_shell.rml (khy/UiPages.h, task 158-12).
 
-// The player's word for an English UI word (kke::Localization); the word itself when there is none.
+// The player's word for an English UI word (khy::Localization); the word itself when there is none.
 std::string tr(const std::string& word) { return Localization::get().tr(word); }
 
 bool envIs(const char* value) {
-    const char* v = dev::env("KKE_MAIN_MENU");
+    const char* v = dev::env("KHY_MAIN_MENU");
     return v && std::strcmp(v, value) == 0;
 }
 
@@ -569,7 +569,7 @@ std::string GameShellModule::tabsRml() const {
 
 void GameShellModule::addSettingsTab(SettingsTab tab, EngineSettings& s) {
     // What this machine can't run is greyed out with why (G149): the GL tier has none of the vulkanOnly rows (docs/plans/rhi.md
-    // R4; KKE_RENDERER=vulkan or the Renderer row brings them back), and rows or choices needing ray tracing, variable-rate
+    // R4; KHY_RENDERER=vulkan or the Renderer row brings them back), and rows or choices needing ray tracing, variable-rate
     // shading or more processor threads than there are.
     const MachineCaps caps = m_app ? m_app->machineCaps() : MachineCaps{};
     std::string group;
@@ -793,7 +793,7 @@ bool GameShellModule::saveSettings() {
 bool GameShellModule::isOnline() const {
     if (online) return online();
     if (!m_app) return false;
-#if KKE_SHELL_HAS_NET
+#if KHY_SHELL_HAS_NET
     NetModule* net = m_app->getModule<NetModule>();
     return net && (net->connected() || net->role() == NetModule::Role::Host);
 #else
@@ -808,8 +808,8 @@ void GameShellModule::definePauseAction() {
         InputMap& m = m_input->map(p);
         if (!m.action("shell.pause")) m.defineAction({ "shell.pause", "Pause menu", "Menus", "shell" });
         if (m.bindingsFor("shell.pause").empty()) {
-            m.addBinding(InputModule::bind("shell.pause", InputModule::key(kke::Key::Escape)));
-            m.addBinding(InputModule::bind("shell.pause", InputModule::pad(kke::PadButton::Start)));
+            m.addBinding(InputModule::bind("shell.pause", InputModule::key(khy::Key::Escape)));
+            m.addBinding(InputModule::bind("shell.pause", InputModule::pad(khy::PadButton::Start)));
         }
     }
 }
@@ -818,7 +818,7 @@ void GameShellModule::init(Application& app) {
     m_app = &app;
     // A Lua project run by another game's program (the launcher's Blank, 3D base ...): its own name and line on the title,
     // not the program's ("Starter Game", "Your game starts here").
-    if (const char* project = std::getenv("KKE_PROJECT_DIR"); project && *project) {
+    if (const char* project = std::getenv("KHY_PROJECT_DIR"); project && *project) {
         const GameManifest m = currentProjectManifest(project);
         if (!m.title.empty()) {
             m_title = m.title;
@@ -858,28 +858,28 @@ void GameShellModule::init(Application& app) {
     if (envIs("pause")) {
         m_openAt = 1.5f;
         m_openPage = Page::Pause;
-    } else if (envIs("controls") && dev::env("KKE_MENU_SEARCH")) {
-        // KKE_MAIN_MENU=controls KKE_MENU_SEARCH=jump: the bindings table searched (screenshots).
-        m_search = dev::env("KKE_MENU_SEARCH");
+    } else if (envIs("controls") && dev::env("KHY_MENU_SEARCH")) {
+        // KHY_MAIN_MENU=controls KHY_MENU_SEARCH=jump: the bindings table searched (screenshots).
+        m_search = dev::env("KHY_MENU_SEARCH");
         m_openAt = 1.5f;
         m_openPage = Page::Controls;
     } else if (envIs("touch")) {
-        // KKE_MAIN_MENU=touch: the touch layout editor (screenshots).
+        // KHY_MAIN_MENU=touch: the touch layout editor (screenshots).
         m_openAt = 1.5f;
         m_openPage = Page::Controls;
         m_openTouchEdit = true;
     } else if (envIs("settings") || envIs("controls") || envIs("mods")) {
         m_openAt = 1.5f;
         m_openPage = envIs("settings") ? Page::Settings : envIs("mods") ? Page::Mods : Page::Controls;
-    } else if (const char* v = dev::env("KKE_MAIN_MENU"); v && std::strncmp(v, "settings:", 9) == 0) {
-        // KKE_MAIN_MENU=settings:graphics: that tab (screenshots of each tab).
+    } else if (const char* v = dev::env("KHY_MAIN_MENU"); v && std::strncmp(v, "settings:", 9) == 0) {
+        // KHY_MAIN_MENU=settings:graphics: that tab (screenshots of each tab).
         SettingsTab tab = SettingsTab::Display;
         std::string tabName = v + 9;
         if (const size_t colon = tabName.find(':'); colon != std::string::npos) { // settings:controls:3, the 4th row
-            m_openFocus = kke::toInt(tabName.c_str() + colon + 1);
+            m_openFocus = khy::toInt(tabName.c_str() + colon + 1);
             tabName.resize(colon);
         }
-        if (!settingsTabFromName(tabName, tab)) log::get(name())->warn("KKE_MAIN_MENU={}: no such tab (display, graphics, effects, sound, controls, accessibility, game)", v);
+        if (!settingsTabFromName(tabName, tab)) log::get(name())->warn("KHY_MAIN_MENU={}: no such tab (display, graphics, effects, sound, controls, accessibility, game)", v);
         m_settingsTab = tab;
         m_openAt = 1.5f;
         m_openPage = Page::Settings;
@@ -1166,7 +1166,7 @@ void GameShellModule::buildPage() {
     case Page::Title:
         if (m_modes.empty()) button("Play", [play] { play(""); });
         else button("Play", [push] { push(Page::Modes); });
-#if KKE_SHELL_HAS_NET
+#if KHY_SHELL_HAS_NET
         for (const HostedGame& g : m_friends) {
             button(g.label, [this, g] {
                 closeMenu(); // to the game (a lobby game: its lobby, where the host's picks show)
@@ -1291,7 +1291,7 @@ void GameShellModule::buildPage() {
         break;
     }
     case Page::Settings: {
-        // Tabs of rows drawn from the settings catalog (kke/SettingsCatalog.h), then the game's own
+        // Tabs of rows drawn from the settings catalog (khy/SettingsCatalog.h), then the game's own
         // (settings(), addGameSetting(), Lua's settings.add): every row has a hint under the menu.
         title = "Settings";
         subtitle.clear();
@@ -1405,7 +1405,7 @@ void GameShellModule::buildPage() {
     for (size_t i = 0; i < m_rows.size(); ++i) {
         const Row& r = m_rows[i];
         const std::string id = std::to_string(i);
-        const std::string attrs = kke::concat("id=\"r", id, "\" data-row=\"", id, "\"");
+        const std::string attrs = khy::concat("id=\"r", id, "\" data-row=\"", id, "\"");
         if (!r.locked.empty() && r.kind >= Row::Kind::SliderF) {
             rml += "<div class=\"item locked\" " + attrs + ">" + escapeRmlText(r.label) + "<span class=\"value\">" + escapeRmlText(r.locked) +
                    "</span></div>";
@@ -1424,13 +1424,13 @@ void GameShellModule::buildPage() {
             break;
         case Row::Kind::Text:
         case Row::Kind::Note:
-            kke::append(rml, "<div class=\"text\" ", attrs, "><span id=\"v", id, "\"></span></div>");
+            khy::append(rml, "<div class=\"text\" ", attrs, "><span id=\"v", id, "\"></span></div>");
             break;
         case Row::Kind::Button:
             rml += "<div class=\"item\" " + attrs + ">" + escapeRmlText(r.label) + "</div>";
             break;
         case Row::Kind::Toggle:
-            kke::append(rml, "<div class=\"item\" ", attrs, ">", escapeRmlText(r.label), "<span class=\"value\"><span class=\"box\" id=\"v", id, "\"></span></span></div>");
+            khy::append(rml, "<div class=\"item\" ", attrs, ">", escapeRmlText(r.label), "<span class=\"value\"><span class=\"box\" id=\"v", id, "\"></span></span></div>");
             break;
         case Row::Kind::Choice:
             rml += "<div class=\"item\" " + attrs + ">" + escapeRmlText(r.label) + "<span class=\"value\">" + DemoPanelModule::stepperRml(id) +
@@ -1438,7 +1438,7 @@ void GameShellModule::buildPage() {
             break;
         case Row::Kind::SliderF:
         case Row::Kind::SliderI:
-            kke::append(rml, "<div class=\"item\" ", attrs, ">", escapeRmlText(r.label), "<span class=\"value\" id=\"v", id, "\"></span><div class=\"bar\" id=\"b", id, "\"><div class=\"fill\" id=\"f", id, "\"></div></div></div>");
+            khy::append(rml, "<div class=\"item\" ", attrs, ">", escapeRmlText(r.label), "<span class=\"value\" id=\"v", id, "\"></span><div class=\"bar\" id=\"b", id, "\"><div class=\"fill\" id=\"f", id, "\"></div></div></div>");
             break;
         case Row::Kind::Binding:
             if (m_wide) {
@@ -1494,7 +1494,7 @@ void GameShellModule::buildPage() {
     m_hintShown.clear();
     m_aboutShown = "-";
     m_detailShown = "-";
-    // KKE_MAIN_MENU=settings:tab:n (screenshots): the n-th row that does something.
+    // KHY_MAIN_MENU=settings:tab:n (screenshots): the n-th row that does something.
     if (m_openFocus >= 0) {
         int n = m_openFocus;
         for (size_t i = 0; i < m_rows.size(); ++i)
@@ -1892,28 +1892,28 @@ void GameShellModule::finishCapture(const InputSource* source) {
     for (int p = 0; m_input && p < m_input->players(); ++p) m_input->map(p).resetStates();
 }
 
-void GameShellModule::captureEvent(const kke::InputEvent& e) {
+void GameShellModule::captureEvent(const khy::InputEvent& e) {
     const bool keys = deviceClass() == DeviceClass::KeyboardMouse;
-    if (e.type == kke::EventType::KeyDown && !e.repeat) {
-        if (e.key == kke::Key::Escape) {
+    if (e.type == khy::EventType::KeyDown && !e.repeat) {
+        if (e.key == khy::Key::Escape) {
             finishCapture(nullptr);
         } else if (keys) {
             const InputSource s = InputModule::key(e.key);
             finishCapture(&s);
         }
-    } else if (e.type == kke::EventType::MouseDown && keys) {
+    } else if (e.type == khy::EventType::MouseDown && keys) {
         const InputSource s = InputModule::mouse(e.button);
         finishCapture(&s);
-    } else if (e.type == kke::EventType::PadButtonDown && !keys) {
-        if (e.padButton == kke::PadButton::Start) {
+    } else if (e.type == khy::EventType::PadButtonDown && !keys) {
+        if (e.padButton == khy::PadButton::Start) {
             finishCapture(nullptr);
         } else {
-            const InputSource s = InputModule::pad(static_cast<kke::PadButton>(e.padButton));
+            const InputSource s = InputModule::pad(static_cast<khy::PadButton>(e.padButton));
             finishCapture(&s);
         }
-    } else if (e.type == kke::EventType::PadAxisMove && !keys &&
-               (e.padAxis == kke::PadAxis::LeftTrigger || e.padAxis == kke::PadAxis::RightTrigger) && e.value > 0.61f) { // 20000 of SDL's 32767
-        const InputSource s = InputModule::padAxis(static_cast<kke::PadAxis>(e.padAxis), 1);
+    } else if (e.type == khy::EventType::PadAxisMove && !keys &&
+               (e.padAxis == khy::PadAxis::LeftTrigger || e.padAxis == khy::PadAxis::RightTrigger) && e.value > 0.61f) { // 20000 of SDL's 32767
+        const InputSource s = InputModule::padAxis(static_cast<khy::PadAxis>(e.padAxis), 1);
         finishCapture(&s);
     }
 }
@@ -2023,29 +2023,29 @@ void GameShellModule::onClick(ui::Element target, float mouseX, bool down) {
     else press();
 }
 
-void GameShellModule::onInput(const kke::InputEvent& e) {
+void GameShellModule::onInput(const khy::InputEvent& e) {
     if (!m_app || (hidden && hidden())) return; // the editor's keys and clicks are never the menu's
-    if (blockKeys && blockKeys() && e.type != kke::EventType::MouseMove && e.type != kke::EventType::MouseUp) return;
+    if (blockKeys && blockKeys() && e.type != khy::EventType::MouseMove && e.type != khy::EventType::MouseUp) return;
     if (!m_capture.empty()) {
         captureEvent(e);
         return;
     }
     if (m_touchEditing) {
         // The touch layout's own bar has the screen; Esc or B is Done.
-        if ((e.type == kke::EventType::KeyDown && e.key == kke::Key::Escape) ||
-            (e.type == kke::EventType::PadButtonDown && e.padButton == kke::PadButton::East))
+        if ((e.type == khy::EventType::KeyDown && e.key == khy::Key::Escape) ||
+            (e.type == khy::EventType::PadButtonDown && e.padButton == khy::PadButton::East))
             m_input->editTouch(false);
         return;
     }
-    if (e.type == kke::EventType::MouseMove) {
+    if (e.type == khy::EventType::MouseMove) {
         m_mouseMoved = true;
         // RmlUi may have moved its hover before this module heard the motion: the row under it now.
         if (const UiModule* ui = m_doc ? m_app->getModule<UiModule>() : nullptr) onHover(ui->hovered());
     }
-    if (e.type == kke::EventType::MouseMove && m_dragRow >= 0) {
+    if (e.type == khy::EventType::MouseMove && m_dragRow >= 0) {
         const UiModule* ui = m_app->getModule<UiModule>();
         if (ui) setSliderFromMouse(static_cast<size_t>(m_dragRow), ui->toContext(glm::vec2(e.x, e.y)).x);
-    } else if (e.type == kke::EventType::MouseUp) {
+    } else if (e.type == khy::EventType::MouseUp) {
         m_dragRow = -1;
     }
 
@@ -2056,72 +2056,72 @@ void GameShellModule::onInput(const kke::InputEvent& e) {
         if (blockPause && blockPause()) return;
         const bool inLobby = m_lobby && m_lobby->isOpen();
         bool open = false;
-        if (e.type == kke::EventType::PadButtonDown)
-            open = (e.padButton == kke::PadButton::Back && !(selectIsTheGames && selectIsTheGames())) ||
-                   (e.padButton == kke::PadButton::Start && !inLobby && !(startIsTheGames && startIsTheGames()));
-        else if (e.type == kke::EventType::KeyDown && !e.repeat)
-            open = e.key == kke::Key::Escape && !inLobby && !m_app->toolsWantEscape(); // Esc closes the editor's popup or field first
+        if (e.type == khy::EventType::PadButtonDown)
+            open = (e.padButton == khy::PadButton::Back && !(selectIsTheGames && selectIsTheGames())) ||
+                   (e.padButton == khy::PadButton::Start && !inLobby && !(startIsTheGames && startIsTheGames()));
+        else if (e.type == khy::EventType::KeyDown && !e.repeat)
+            open = e.key == khy::Key::Escape && !inLobby && !m_app->toolsWantEscape(); // Esc closes the editor's popup or field first
         if (open) openPause();
         return;
     }
 
     // In a menu: Start / Select on the pause page go back to the game.
-    if (e.type == kke::EventType::PadButtonDown && m_stack.empty() && m_page == Page::Pause &&
-        (e.padButton == kke::PadButton::Start || e.padButton == kke::PadButton::Back)) {
+    if (e.type == khy::EventType::PadButtonDown && m_stack.empty() && m_page == Page::Pause &&
+        (e.padButton == khy::PadButton::Start || e.padButton == khy::PadButton::Back)) {
         closeMenu();
         return;
     }
-    if (e.type != kke::EventType::KeyDown) return;
+    if (e.type != khy::EventType::KeyDown) return;
     if (m_confirmLeft >= 0.0f) {
         if (e.repeat) return;
-        if (e.key == kke::Key::Return || e.key == kke::Key::KeypadEnter || e.key == kke::Key::Space) confirmDisplay(true);
-        else if (e.key == kke::Key::Escape || e.key == kke::Key::Backspace) confirmDisplay(false);
+        if (e.key == khy::Key::Return || e.key == khy::Key::KeypadEnter || e.key == khy::Key::Space) confirmDisplay(true);
+        else if (e.key == khy::Key::Escape || e.key == khy::Key::Backspace) confirmDisplay(false);
         return;
     }
     // The bindings table: letters and digits search, Backspace takes one back, Esc clears the search
     // first, Delete empties the picked key box.
     if (bindingsView()) {
-        const kke::Key k = e.key;
-        const bool plain = (e.mods & ~static_cast<uint16_t>(kke::Mod::Shift)) == 0; // no Ctrl, Alt or Super
-        const bool letter = k >= kke::Key::A && k <= kke::Key::Z, digit = k >= kke::Key::Num1 && k <= kke::Key::Num0;
+        const khy::Key k = e.key;
+        const bool plain = (e.mods & ~static_cast<uint16_t>(khy::Mod::Shift)) == 0; // no Ctrl, Alt or Super
+        const bool letter = k >= khy::Key::A && k <= khy::Key::Z, digit = k >= khy::Key::Num1 && k <= khy::Key::Num0;
         if (plain && (letter || digit)) {
             if (m_search.size() < 32) {
-                if (letter) m_search += static_cast<char>('a' + (static_cast<int>(k) - static_cast<int>(kke::Key::A)));
-                else m_search += k == kke::Key::Num0 ? '0' : static_cast<char>('1' + (static_cast<int>(k) - static_cast<int>(kke::Key::Num1)));
+                if (letter) m_search += static_cast<char>('a' + (static_cast<int>(k) - static_cast<int>(khy::Key::A)));
+                else m_search += k == khy::Key::Num0 ? '0' : static_cast<char>('1' + (static_cast<int>(k) - static_cast<int>(khy::Key::Num1)));
             }
             return;
         }
-        if ((k == kke::Key::Backspace || k == kke::Key::Escape) && !m_search.empty()) {
-            if (k == kke::Key::Backspace) m_search.pop_back();
+        if ((k == khy::Key::Backspace || k == khy::Key::Escape) && !m_search.empty()) {
+            if (k == khy::Key::Backspace) m_search.pop_back();
             else m_search.clear();
             return;
         }
-        if (k == kke::Key::Delete && !e.repeat && m_focus < m_rows.size() && m_rows[m_focus].kind == Row::Kind::Binding && m_bindCol < 2 && m_input) {
+        if (k == khy::Key::Delete && !e.repeat && m_focus < m_rows.size() && m_rows[m_focus].kind == Row::Kind::Binding && m_bindCol < 2 && m_input) {
             for (int p = 0; p < m_input->players(); ++p) m_bindingsChanged |= clearSlot(m_input->map(p), m_rows[m_focus].action, deviceClass(), m_bindCol);
             return;
         }
     }
     // The keyboard reaches the menu directly (ui.* are pad-only by default).
     switch (e.key) {
-    case kke::Key::Q:
-    case kke::Key::PageUp:
+    case khy::Key::Q:
+    case khy::Key::PageUp:
         if (!e.repeat) switchTab(-1);
         break;
-    case kke::Key::E:
-    case kke::Key::PageDown:
+    case khy::Key::E:
+    case khy::Key::PageDown:
         if (!e.repeat) switchTab(1);
         break;
-    case kke::Key::Up: move(-1); break;
-    case kke::Key::Down: move(1); break;
-    case kke::Key::Left: change(-1); break;
-    case kke::Key::Right: change(1); break;
-    case kke::Key::Return:
-    case kke::Key::KeypadEnter:
-    case kke::Key::Space:
+    case khy::Key::Up: move(-1); break;
+    case khy::Key::Down: move(1); break;
+    case khy::Key::Left: change(-1); break;
+    case khy::Key::Right: change(1); break;
+    case khy::Key::Return:
+    case khy::Key::KeypadEnter:
+    case khy::Key::Space:
         if (!e.repeat) press();
         break;
-    case kke::Key::Escape:
-    case kke::Key::Backspace:
+    case khy::Key::Escape:
+    case khy::Key::Backspace:
         if (!e.repeat) back();
         break;
     default: break;
@@ -2192,7 +2192,7 @@ void GameShellModule::frameEnd() {
 // search), so joining one is a single press from the main menu.
 void GameShellModule::findFriends(float dt) {
     std::vector<HostedGame> found;
-#if KKE_SHELL_HAS_NET
+#if KHY_SHELL_HAS_NET
     NetModule* net = m_app ? m_app->getModule<NetModule>() : nullptr;
     if (net && m_page == Page::Title && net->role() == NetModule::Role::Offline) {
         if (tickDown(m_searchIn, dt)) {
@@ -2285,4 +2285,4 @@ void GameShellModule::setTheme(std::string theme) {
     if (m_doc && !m_theme.empty()) m_doc.setClass(m_theme, true);
 }
 
-} // namespace kke
+} // namespace khy

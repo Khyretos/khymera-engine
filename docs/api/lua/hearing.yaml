@@ -2,7 +2,7 @@ table: hearing
 module: ScriptModule
 tip: Noise that travels only through open ways - who hears a sound, how loud, and how alert they get.
 doc: |
-  Hearing (kke/Hearing.h, docs/DUNGEON_RULES.md "Noise and stealth", task 210). A level is cut into
+  Hearing (khy/Hearing.h, docs/DUNGEON_RULES.md "Noise and stealth", task 210). A level is cut into
   zones joined by portals (doorways): open, closed (a door: 35 dB off), window (6 dB off) or sealed
   (nothing through). A sound has a level in dB at 1 m; it reaches a listener along the quietest way
   through the portals, losing 20 log10(distance) and a little to the air on the way. A listener hears

@@ -4,7 +4,7 @@
 
 *Pet Companion* (`games/pet_companion/`). A companion needs needs (hunger), orders (come, sit) and a body that moves like an animal.
 
-Run it: `cd build/bin && ./kke game pet_companion`. The page that describes the game: [pet_companion](../../demos/pet_companion.md).
+Run it: `cd build/bin && ./khy game pet_companion`. The page that describes the game: [pet_companion](../../demos/pet_companion.md).
 
 ## Do this
 
@@ -19,7 +19,7 @@ Run it: `cd build/bin && ./kke game pet_companion`. The page that describes the 
 - Lua scripts: `scripts/pet.lua`.
 - 20 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `order`, `ai`, `models`.
-- C++ headers worth reading: `kke/Orders.h`, `kke/OrderBridge.h`, `kke/Locomotion.h`, `kke/ProceduralAnim.h`, `kke/Picking.h` ([all headers](../reference/cpp-api.md)).
+- C++ headers worth reading: `khy/Orders.h`, `khy/OrderBridge.h`, `khy/Locomotion.h`, `khy/ProceduralAnim.h`, `khy/Picking.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [AI.md](../../AI.md), [COMMANDS.md](../../COMMANDS.md), [PROCEDURAL_ANIMATION.md](../../PROCEDURAL_ANIMATION.md).
 
 All the recipes: [make this kind of game](index.md). The project layout and how a demo is put together: [projects](../projects.md), [anatomy of a demo](../demo-anatomy.md).

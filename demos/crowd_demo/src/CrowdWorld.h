@@ -11,8 +11,8 @@
 // Pure data and no GPU: the module loads each candidate, keeps the ones whose
 // size fits their role (worldSizeFits), and hands their sizes to layoutWorld.
 
-#include "kke/AssetCatalog.h"
-#include "kke/ModelAsset.h"
+#include "khy/AssetCatalog.h"
+#include "khy/ModelAsset.h"
 
 #include <glm/glm.hpp>
 
@@ -21,7 +21,7 @@
 #include <string>
 #include <vector>
 
-namespace kke_crowd {
+namespace khy_crowd {
 
 enum class WorldRole { Building, Vehicle, Lamp, Bench, Bin, Nature, Landmark };
 
@@ -36,7 +36,7 @@ const std::array<WorldDistrict, 4>& worldDistricts();
 // The catalog's models for a role, from `packs` (empty: any pack), in an order shuffled by
 // `seed`: whole buildings only (no walls, floors, doors or other kit parts), cars and vans
 // but not their wheels, and so on. The module loads them in this order until it has enough.
-std::vector<const kke::CatalogAsset*> worldCandidates(const kke::AssetCatalog& catalog, WorldRole role,
+std::vector<const khy::CatalogAsset*> worldCandidates(const khy::AssetCatalog& catalog, WorldRole role,
                                                       const std::vector<std::string>& packs, uint64_t seed);
 
 // The scale that makes a model metres: 100 for a source file in centimetres (a whole
@@ -49,7 +49,7 @@ bool worldSizeFits(WorldRole role, glm::vec3 size);
 // How much shape each side of a model has: the triangles facing out of its +z (front), -z, +x and -x
 // side, near that side. A kit building's front has hundreds; the plain sides and back of a piece made to
 // stand in a row (POLYGON City's shops and flats) a handful, and a facade with nothing behind it none.
-std::array<int, 4> worldSideDetail(const kke::ModelData& model);
+std::array<int, 4> worldSideDetail(const khy::ModelData& model);
 // How many of those sides are detailed (at least 24 triangles and a fifth of the busiest side's), and
 // in `plainest` the least detailed one (0..3 as above).
 int worldDetailedSides(const std::array<int, 4>& sides, int* plainest = nullptr);
@@ -96,4 +96,4 @@ struct WorldLayout {
 
 WorldLayout layoutWorld(const WorldInput& input);
 
-} // namespace kke_crowd
+} // namespace khy_crowd

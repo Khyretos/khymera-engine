@@ -1,5 +1,5 @@
-// Credit: see kke/Smaa.h.
-// Depth of field (ENG-F10 part 3, kke::DofPass; the CPU copy and the tests'
+// Credit: see khy/Smaa.h.
+// Depth of field (ENG-F10 part 3, khy::DofPass; the CPU copy and the tests'
 // reference is engine/src/DepthOfField.cpp). Four steps, one #define each:
 // DOF_FOCUS finds the focus at the middle of the screen and follows it,
 // DOF_HALF makes a half-size image with each pixel's signed circle,
@@ -38,7 +38,7 @@ float distanceAt(ivec2 p, vec2 size) {
     return min(length(v.xyz / v.w), 10000.0);
 }
 
-// The signed circle radius (full-size pixels) of a point at `d` metres: kke::dofCircle.
+// The signed circle radius (full-size pixels) of a point at `d` metres: khy::dofCircle.
 float circleAt(float d, float focusM) {
     float f = pc.lens.x, dm = max(d, 1e-3) * 1000.0, s = max(focusM * 1000.0, f * 1.001);
     float diameter = f * f / pc.lens.y * (dm - s) / (dm * (s - f));
@@ -47,7 +47,7 @@ float circleAt(float d, float focusM) {
 
 #ifdef DOF_FOCUS
 // One group: 64 depths in a square a tenth of the screen high at the middle, averaged in log distance
-// (the middle counting most), then followed smoothly: kke::dofFollow.
+// (the middle counting most), then followed smoothly: khy::dofFollow.
 layout(local_size_x = 8, local_size_y = 8) in;
 shared float sumLog[64], sumWeight[64];
 void main() {

@@ -3,7 +3,7 @@
 
   python3 tools/lessons/check_node_lessons.py [--build build-lessons] [--out DIR] [--keep]
 
-1. kke_tests writes the lesson graphs (NodeLesson tests, KKE_WRITE_LESSON_DIR): walk (lesson n1) and dungeon (lesson n2);
+1. khy_tests writes the lesson graphs (NodeLesson tests, KHY_WRITE_LESSON_DIR): walk (lesson n1) and dungeon (lesson n2);
 2. for each, a Blank project is made in a temp folder (kits/blank) with the graph in its graphs/ folder;
 3. tools/check_game runs it headless with an input tape (keys held for a number of game frames, so load does not change what happens) and takes pictures;
 4. it fails when a run reports an error, when a picture is missing or when the two walk pictures are the same (the model did not move).
@@ -30,7 +30,7 @@ build = ROOT / a.build
 game_bin = a.bin or str(build / "bin")
 if "/kk-engine-builds/" in os.path.realpath(game_bin) + "/" and "/kk-engine-builds/tmp/" not in os.path.realpath(game_bin) + "/":
     sys.exit("refusing to run from the shared builds folder: the game writes into it. Copy the build to a throwaway folder first.")
-tmp = pathlib.Path(tempfile.mkdtemp(prefix="kke-nodelesson."))
+tmp = pathlib.Path(tempfile.mkdtemp(prefix="khy-nodelesson."))
 out = pathlib.Path(a.out) if a.out else tmp / "pictures"
 out.mkdir(parents=True, exist_ok=True)
 def dungeon_with_art(project, view):
@@ -45,9 +45,9 @@ def dungeon_with_art(project, view):
     fx = tmp / f"fixture-{view}"
     (fx / "assets" / "textures").mkdir(parents=True)
     shutil.copy(art / "tilesheet.png", fx / "assets" / "textures" / "tilesheet.png")
-    r = subprocess.run([str(build / "bin" / "tests" / "kke_tests"), "--gtest_filter=TwoDFixtures.*"],
-                       env=dict(os.environ, KKE_WRITE_FIXTURE_DIR=str(fx), KKE_FIXTURE_VIEW=view, KKE_FIXTURE_IMAGE="assets/textures/tilesheet.png",
-                                KKE_FIXTURE_FLOOR="1", KKE_FIXTURE_WALL="7"), capture_output=True, text=True)
+    r = subprocess.run([str(build / "bin" / "tests" / "khy_tests"), "--gtest_filter=TwoDFixtures.*"],
+                       env=dict(os.environ, KHY_WRITE_FIXTURE_DIR=str(fx), KHY_FIXTURE_VIEW=view, KHY_FIXTURE_IMAGE="assets/textures/tilesheet.png",
+                                KHY_FIXTURE_FLOOR="1", KHY_FIXTURE_WALL="7"), capture_output=True, text=True)
     if not (fx / "twod_project.json").exists():
         sys.exit(f"the TwoDFixtures test did not write the {view} dungeon:\n" + r.stdout[-1500:])
     shutil.copy(fx / "twod_project.json", project / "twod_project.json")
@@ -57,8 +57,8 @@ def dungeon_with_art(project, view):
 try:
     written = tmp / "written"
     written.mkdir()
-    env = dict(os.environ, KKE_WRITE_LESSON_DIR=str(written))
-    r = subprocess.run([str(build / "bin" / "tests" / "kke_tests"), "--gtest_filter=NodeLesson.*"], env=env, capture_output=True, text=True)
+    env = dict(os.environ, KHY_WRITE_LESSON_DIR=str(written))
+    r = subprocess.run([str(build / "bin" / "tests" / "khy_tests"), "--gtest_filter=NodeLesson.*"], env=env, capture_output=True, text=True)
     if r.returncode != 0 or not (written / "walk.graph.json").exists() or not (written / "dungeon.graph.json").exists() or not (written / "side.graph.json").exists() or not (written / "iso.graph.json").exists():
         sys.exit("the NodeLesson test failed:\n" + r.stdout[-2000:])
     # Key presses are tapes (docs/TEST_HARNESS.md "Tapes"): each event plays in the game frame written here, and the game runs 1/60 s a
@@ -158,12 +158,12 @@ try:
         shutil.copy(written / f"{name}.graph.json", project / "graphs" / f"{name}.graph.json")
         pics = {label: out / f"{name}-{label}.png" for label, _ in shots}
         tape = project / "keys.tape"
-        tape.write_text("kke-input-tape 1\n" + "\n".join(keys) + "\n")
+        tape.write_text("khy-input-tape 1\n" + "\n".join(keys) + "\n")
         cmd = [sys.executable, str(ROOT / "tools" / "check_game"), "starter_game", "--bin", game_bin, "--scripts", str(project / "scripts"),
                "--frames", str(frames), "--replay", str(tape), "--shots", ",".join(f"{f}:{pics[label]}" for label, f in shots),
                "--headless", "--seconds", "1200"]
         for attempt in range(3):  # another test may have taken the virtual display this one picked a moment before: try again
-            r = subprocess.run(cmd, env=dict(os.environ, KKE_PROJECT_DIR=str(project)), capture_output=True, text=True, timeout=1500)
+            r = subprocess.run(cmd, env=dict(os.environ, KHY_PROJECT_DIR=str(project)), capture_output=True, text=True, timeout=1500)
             text = r.stdout + r.stderr
             if "SDL_Init failed" not in text:
                 break

@@ -1,11 +1,11 @@
-#include "kke/UiCheck.h"
+#include "khy/UiCheck.h"
 
 #include <algorithm>
 #include <cctype>
 #include <map>
 #include <regex>
 
-namespace kke::uicheck {
+namespace khy::uicheck {
 
 std::string Finding::message() const { return file + ":" + std::to_string(line) + ": " + text; }
 
@@ -126,7 +126,7 @@ std::vector<std::string> namesIn(const std::string& e) {
 }
 
 bool isBinding(const std::string& name) {
-    return startsWith(name, "data-") && name != "data-model" && !startsWith(name, "data-kke-");
+    return startsWith(name, "data-") && name != "data-model" && !startsWith(name, "data-khy-");
 }
 
 } // namespace
@@ -232,4 +232,4 @@ std::vector<Finding> ids(const std::string& scriptFile, const std::string& scrip
     return out;
 }
 
-} // namespace kke::uicheck
+} // namespace khy::uicheck

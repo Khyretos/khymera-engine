@@ -1,15 +1,15 @@
 #pragma once
 
-#include "kke/ColorLut.h"
+#include "khy/ColorLut.h"
 
 #include <volk.h>
 #include <vk_mem_alloc.h>
 
-namespace kke {
+namespace khy {
 
 class VulkanDevice;
 
-// A kke::ColorLut on the GPU (ENG-F10): a size^3 3D image (RGBA16F) the
+// A khy::ColorLut on the GPU (ENG-F10): a size^3 3D image (RGBA16F) the
 // tone map reads with texelFetch for its tetrahedral lookup. Made once per
 // LUT (the call waits for the upload).
 class ColorLutTexture {
@@ -32,4 +32,4 @@ private:
     int m_size = 0;
 };
 
-} // namespace kke
+} // namespace khy

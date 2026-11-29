@@ -13,7 +13,7 @@
 #include <cstdlib>
 #include <cstring>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -94,9 +94,9 @@ ShadingRatePass::ShadingRatePass(VulkanDevice& device) : m_device(device), m_tex
     cp.stage.stage = VK_SHADER_STAGE_COMPUTE_BIT;
     cp.stage.module = comp;
     cp.stage.pName = "main";
-    // KKE_VRS_ANALYSIS=serial: the first way of filling the image (an invocation walking a whole tile), kept to compare
+    // KHY_VRS_ANALYSIS=serial: the first way of filling the image (an invocation walking a whole tile), kept to compare
     // GPU time on hardware (docs/HARDWARE_TESTS.md HW-022). Same rates.
-    const char* analysis = std::getenv("KKE_VRS_ANALYSIS");
+    const char* analysis = std::getenv("KHY_VRS_ANALYSIS");
     m_serial = analysis && std::strcmp(analysis, "serial") == 0;
     const uint32_t serial = m_serial ? 1u : 0u;
     const VkSpecializationMapEntry entry{ 0, 0, sizeof(uint32_t) };
@@ -344,4 +344,4 @@ const ShadingRatePass::Stats& ShadingRatePass::stats(uint32_t frame) {
     return m_stats;
 }
 
-} // namespace kke
+} // namespace khy

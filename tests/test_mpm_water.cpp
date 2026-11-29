@@ -1,6 +1,6 @@
-#include "kke/Index.h"
-#include "kke/MpmWater.h"
-#include "kke/TaskPool.h"
+#include "khy/Index.h"
+#include "khy/MpmWater.h"
+#include "khy/TaskPool.h"
 #include "SameBits.h"
 
 #include <glm/gtc/matrix_transform.hpp>
@@ -18,27 +18,27 @@
 namespace {
 
 // A small tank: 0.6 x 0.8 x 0.3 m, 5 cm cells.
-kke::MpmWater::Params tank() {
-    kke::MpmWater::Params p;
+khy::MpmWater::Params tank() {
+    khy::MpmWater::Params p;
     p.boundsMin = glm::vec3(0.0f);
     p.boundsMax = glm::vec3(0.6f, 0.8f, 0.3f);
     p.cellSize = 0.05f;
     return p;
 }
 
-void run(kke::MpmWater& w, float seconds, float dt = 1.0f / 60.0f) {
+void run(khy::MpmWater& w, float seconds, float dt = 1.0f / 60.0f) {
     for (int i = 0; i < int(std::lround(seconds / dt)); ++i) w.step(dt);
 }
 
 // Height of the water's surface: the mean of the top particle in each
 // column of the tank's floor plan.
-float surfaceHeight(const kke::MpmWater& w, float cell) {
+float surfaceHeight(const khy::MpmWater& w, float cell) {
     const glm::vec3 lo = w.params().boundsMin, hi = w.params().boundsMax;
     const int nx = int((hi.x - lo.x) / cell), nz = int((hi.z - lo.z) / cell);
     std::vector<float> top(size_t(nx * nz), -1.0f);
     for (const glm::vec3& x : w.positions()) {
         const int i = std::clamp(int((x.x - lo.x) / cell), 0, nx - 1), k = std::clamp(int((x.z - lo.z) / cell), 0, nz - 1);
-        top[kke::toIndex(k * nx + i)] = std::max(top[kke::toIndex(k * nx + i)], x.y);
+        top[khy::toIndex(k * nx + i)] = std::max(top[khy::toIndex(k * nx + i)], x.y);
     }
     float sum = 0.0f;
     int count = 0;
@@ -50,14 +50,14 @@ float surfaceHeight(const kke::MpmWater& w, float cell) {
     return count ? sum / float(count) : 0.0f;
 }
 
-bool sameState(const kke::MpmWater& a, const kke::MpmWater& b) {
-    using kke::test::sameBits;
+bool sameState(const khy::MpmWater& a, const khy::MpmWater& b) {
+    using khy::test::sameBits;
     return sameBits(a.positions(), b.positions()) && sameBits(a.velocities(), b.velocities()) && sameBits(a.volumes(), b.volumes());
 }
 
 // A body the test moves itself (no rigid-body engine): gravity plus what
 // the water did, standing on the tank's floor.
-void moveBody(kke::MpmWater::Body& b, const glm::vec3& gravity, float dt) {
+void moveBody(khy::MpmWater::Body& b, const glm::vec3& gravity, float dt) {
     b.velocity += b.deltaVelocity + gravity * dt;
     b.position += b.velocity * dt;
     if (b.position.y < b.halfExtents.y) {
@@ -71,7 +71,7 @@ void moveBody(kke::MpmWater::Body& b, const glm::vec3& gravity, float dt) {
 } // namespace
 
 TEST(MpmWater, ADamBreakSettlesKeepingItsWaterAndVolume) {
-    kke::MpmWater w(tank());
+    khy::MpmWater w(tank());
     const size_t n = w.fill(glm::vec3(0.0f), glm::vec3(0.3f, 0.4f, 0.3f));
     EXPECT_EQ(n, size_t(12 * 16 * 12));
     run(w, 7.0f);
@@ -105,9 +105,9 @@ TEST(MpmWater, ADamBreakSettlesKeepingItsWaterAndVolume) {
 
 TEST(MpmWater, SameResultOnAnyNumberOfThreads) {
     auto make = [] {
-        auto w = std::make_unique<kke::MpmWater>(tank());
+        auto w = std::make_unique<khy::MpmWater>(tank());
         w->fill(glm::vec3(0.0f), glm::vec3(0.3f, 0.5f, 0.3f));
-        kke::MpmWater::Body box;
+        khy::MpmWater::Body box;
         box.position = glm::vec3(0.45f, 0.3f, 0.15f);
         box.halfExtents = glm::vec3(0.06f);
         box.mass = 1.0f;
@@ -115,7 +115,7 @@ TEST(MpmWater, SameResultOnAnyNumberOfThreads) {
         return w;
     };
     auto one = make(), four = make();
-    kke::TaskPool pool1(1), pool4(4);
+    khy::TaskPool pool1(1), pool4(4);
     one->setTaskPool(&pool1);
     four->setTaskPool(&pool4);
     for (int i = 0; i < 40; ++i) {
@@ -125,14 +125,14 @@ TEST(MpmWater, SameResultOnAnyNumberOfThreads) {
         moveBody(four->bodies()[0], four->params().gravity, 1.0f / 60.0f);
     }
     EXPECT_TRUE(sameState(*one, *four));
-    EXPECT_TRUE(kke::test::sameBits(one->bodies()[0].position, four->bodies()[0].position));
+    EXPECT_TRUE(khy::test::sameBits(one->bodies()[0].position, four->bodies()[0].position));
 }
 
 TEST(MpmWater, ALightBoxFloatsAndAHeavyOneSinks) {
     for (float density : { 400.0f, 3000.0f }) {
-        kke::MpmWater w(tank());
+        khy::MpmWater w(tank());
         w.fill(glm::vec3(0.0f), glm::vec3(0.6f, 0.3f, 0.3f));
-        kke::MpmWater::Body box;
+        khy::MpmWater::Body box;
         box.halfExtents = glm::vec3(0.08f);
         box.position = glm::vec3(0.3f, 0.45f, 0.15f); // dropped from above the water
         box.mass = density * 0.16f * 0.16f * 0.16f;
@@ -142,7 +142,7 @@ TEST(MpmWater, ALightBoxFloatsAndAHeavyOneSinks) {
             w.step(dt);
             moveBody(w.bodies()[0], w.params().gravity, dt);
         }
-        const kke::MpmWater::Body& b = w.bodies()[0];
+        const khy::MpmWater::Body& b = w.bodies()[0];
         const float level = surfaceHeight(w, 0.05f);
         if (density < 1000.0f) {
             // Floating: 40% of it under the surface (a little more or less
@@ -158,11 +158,11 @@ TEST(MpmWater, ALightBoxFloatsAndAHeavyOneSinks) {
 }
 
 TEST(MpmWater, AStreamPushesABodyAlong) {
-    kke::MpmWater::Params p = tank();
+    khy::MpmWater::Params p = tank();
     p.gravity = glm::vec3(0.0f);
-    kke::MpmWater w(p);
+    khy::MpmWater w(p);
     w.fill(glm::vec3(0.0f, 0.3f, 0.05f), glm::vec3(0.2f, 0.5f, 0.25f), glm::vec3(2.0f, 0.0f, 0.0f));
-    kke::MpmWater::Body box;
+    khy::MpmWater::Body box;
     box.position = glm::vec3(0.4f, 0.4f, 0.15f);
     box.halfExtents = glm::vec3(0.05f);
     box.mass = 0.5f;
@@ -174,7 +174,7 @@ TEST(MpmWater, AStreamPushesABodyAlong) {
     }
     EXPECT_GT(pushed, 0.3f);
     // A body the water can't move (mass 0) gets nothing, and stops it.
-    kke::MpmWater wall(p);
+    khy::MpmWater wall(p);
     wall.fill(glm::vec3(0.0f, 0.3f, 0.05f), glm::vec3(0.2f, 0.5f, 0.25f), glm::vec3(2.0f, 0.0f, 0.0f));
     box.mass = 0.0f;
     box.halfExtents = glm::vec3(0.05f, 0.5f, 0.3f);
@@ -185,7 +185,7 @@ TEST(MpmWater, AStreamPushesABodyAlong) {
 }
 
 TEST(MpmWater, RemoveIfAndClear) {
-    kke::MpmWater w(tank());
+    khy::MpmWater w(tank());
     w.fill(glm::vec3(0.0f), glm::vec3(0.2f, 0.2f, 0.2f));
     const size_t n = w.size();
     w.removeIf([&](size_t i) { return w.positions()[i].x < 0.1f; });
@@ -199,11 +199,11 @@ TEST(MpmWater, RemoveIfAndClear) {
 }
 
 TEST(MpmWater, ATankTooBigForTheGridBudgetIsRefused) {
-    kke::MpmWater::Params p;
+    khy::MpmWater::Params p;
     p.boundsMin = glm::vec3(-50.0f);
     p.boundsMax = glm::vec3(50.0f);
     p.cellSize = 0.05f;
-    EXPECT_THROW(kke::MpmWater w(p), std::invalid_argument);
+    EXPECT_THROW(khy::MpmWater w(p), std::invalid_argument);
 }
 
 
@@ -214,12 +214,12 @@ TEST(MpmWater, ATankTooBigForTheGridBudgetIsRefused) {
 // little against the shallow-water theory's 2 sqrt(g a)). Goo would lag
 // far behind; a too-springy fluid would run ahead.
 TEST(MpmWater, ADamBreakFrontRunsAsFastAsRealWater) {
-    kke::MpmWater::Params p;
+    khy::MpmWater::Params p;
     const float a = 0.3f;
     p.boundsMin = glm::vec3(0.0f);
     p.boundsMax = glm::vec3(1.6f, 0.6f, 0.1f);
     p.cellSize = 0.025f;
-    kke::MpmWater w(p);
+    khy::MpmWater w(p);
     w.fill(glm::vec3(0.0f), glm::vec3(a, a, 0.1f));
     const float dt = 1.0f / 120.0f, scale = std::sqrt(2.0f * 9.81f / a);
     auto front = [&] {
@@ -255,13 +255,13 @@ namespace {
 // The slosh's size (left end's mean height minus the right end's, doubled)
 // at its start and its largest over 4.0 .. 4.8 s (two swings on).
 std::pair<float, float> sloshOf(float cell) {
-    kke::MpmWater::Params p;
+    khy::MpmWater::Params p;
     p.boundsMin = glm::vec3(0.0f);
     p.boundsMax = glm::vec3(1.2f, 0.6f, 0.1f);
     p.cellSize = cell;
     p.soundSpeed = 24.0f;
     p.tension = 0.0f;
-    kke::MpmWater w(p);
+    khy::MpmWater w(p);
     w.fill(glm::vec3(0.0f), glm::vec3(0.6f, 0.16f, 0.1f)); // 16 cm on the left, 8 on the right: 12 on average
     w.fill(glm::vec3(0.6f, 0.0f, 0.0f), glm::vec3(1.2f, 0.08f, 0.1f));
     auto slosh = [&] {
@@ -298,14 +298,14 @@ TEST(MpmWaterWaves, AWaveInAShallowPoolKeepsRunning) {
 
 namespace {
 
-kke::MpmWater::Params coldTank() {
-    kke::MpmWater::Params p = tank();
+khy::MpmWater::Params coldTank() {
+    khy::MpmWater::Params p = tank();
     p.thermal = true;
     p.ambientTemperature = -10.0f;
     return p;
 }
 
-glm::vec3 extentOf(const kke::MpmWater& w, bool solidOnly) {
+glm::vec3 extentOf(const khy::MpmWater& w, bool solidOnly) {
     glm::vec3 lo(1e9f), hi(-1e9f);
     for (size_t i = 0; i < w.size(); ++i) {
         if (solidOnly && !w.solids()[i]) continue;
@@ -315,7 +315,7 @@ glm::vec3 extentOf(const kke::MpmWater& w, bool solidOnly) {
     return hi - lo;
 }
 
-float enthalpy(const kke::MpmWater& w) { // temperature plus latent heat taken in, summed
+float enthalpy(const khy::MpmWater& w) { // temperature plus latent heat taken in, summed
     double sum = 0.0;
     for (size_t i = 0; i < w.size(); ++i) sum += static_cast<double>(w.temperatures()[i] + w.params().latentHeat * w.meltFractions()[i]);
     return float(sum / double(w.size()));
@@ -325,8 +325,8 @@ float enthalpy(const kke::MpmWater& w) { // temperature plus latent heat taken i
 
 // Without Params::thermal nothing is solid, whatever a spawn says.
 TEST(MpmWater, SolidsNeedThermal) {
-    kke::MpmWater w(tank());
-    w.fill(glm::vec3(0.1f), glm::vec3(0.3f), glm::vec3(0.0f), kke::MpmWater::Spawn{ -10.0f, true });
+    khy::MpmWater w(tank());
+    w.fill(glm::vec3(0.1f), glm::vec3(0.3f), glm::vec3(0.0f), khy::MpmWater::Spawn{ -10.0f, true });
     EXPECT_GT(w.size(), 0u);
     EXPECT_EQ(w.solidCount(), 0u);
 }
@@ -334,8 +334,8 @@ TEST(MpmWater, SolidsNeedThermal) {
 // An ice slab in freezing air falls, lands (it may tip over: it stands on
 // its narrow side) and stays the same slab.
 TEST(MpmWater, AnIceCubeKeepsItsShape) {
-    kke::MpmWater w(coldTank());
-    const size_t n = w.fill(glm::vec3(0.2f, 0.3f, 0.1f), glm::vec3(0.4f, 0.5f, 0.2f), glm::vec3(0.0f), kke::MpmWater::Spawn{ -10.0f, true });
+    khy::MpmWater w(coldTank());
+    const size_t n = w.fill(glm::vec3(0.2f, 0.3f, 0.1f), glm::vec3(0.4f, 0.5f, 0.2f), glm::vec3(0.0f), khy::MpmWater::Spawn{ -10.0f, true });
     ASSERT_EQ(w.solidCount(), n);
     const std::vector<glm::vec3> start = w.positions();
     run(w, 2.0f);
@@ -357,10 +357,10 @@ TEST(MpmWater, AnIceCubeKeepsItsShape) {
 
 // The same amount of water as liquid spreads over the floor instead.
 TEST(MpmWater, TheSameWaterLiquidSpreads) {
-    kke::MpmWater::Params p = coldTank();
+    khy::MpmWater::Params p = coldTank();
     p.ambientTemperature = 20.0f;
-    kke::MpmWater w(p);
-    w.fill(glm::vec3(0.2f, 0.3f, 0.1f), glm::vec3(0.4f, 0.5f, 0.2f), glm::vec3(0.0f), kke::MpmWater::Spawn{ 20.0f, false });
+    khy::MpmWater w(p);
+    w.fill(glm::vec3(0.2f, 0.3f, 0.1f), glm::vec3(0.4f, 0.5f, 0.2f), glm::vec3(0.0f), khy::MpmWater::Spawn{ 20.0f, false });
     run(w, 2.0f);
     EXPECT_EQ(w.solidCount(), 0u);
     EXPECT_GT(extentOf(w, false).x, 0.5f);
@@ -369,10 +369,10 @@ TEST(MpmWater, TheSameWaterLiquidSpreads) {
 // Ice dropped in warm water melts, the water cools, and the heat adds up:
 // what the water lost went into the ice (warming it, then melting it).
 TEST(MpmWater, IceMeltsInWarmWaterAndCoolsIt) {
-    kke::MpmWater::Params p = coldTank();
-    kke::MpmWater w(p);
-    const size_t water = w.fill(glm::vec3(0.0f), glm::vec3(0.6f, 0.15f, 0.3f), glm::vec3(0.0f), kke::MpmWater::Spawn{ 40.0f, false });
-    const size_t ice = w.fill(glm::vec3(0.2f, 0.3f, 0.1f), glm::vec3(0.35f, 0.45f, 0.2f), glm::vec3(0.0f), kke::MpmWater::Spawn{ -5.0f, true });
+    khy::MpmWater::Params p = coldTank();
+    khy::MpmWater w(p);
+    const size_t water = w.fill(glm::vec3(0.0f), glm::vec3(0.6f, 0.15f, 0.3f), glm::vec3(0.0f), khy::MpmWater::Spawn{ 40.0f, false });
+    const size_t ice = w.fill(glm::vec3(0.2f, 0.3f, 0.1f), glm::vec3(0.35f, 0.45f, 0.2f), glm::vec3(0.0f), khy::MpmWater::Spawn{ -5.0f, true });
     ASSERT_GE(ice, 80u);
     const float h0 = enthalpy(w);
     auto meanOf = [&](const std::vector<float>& v, size_t from, size_t to) {
@@ -392,11 +392,11 @@ TEST(MpmWater, IceMeltsInWarmWaterAndCoolsIt) {
 // A freezer zone sets a pool solid in the shape it had; tipped over
 // (gravity sideways) the slab stays a slab, where water would pour.
 TEST(MpmWater, WaterFreezesInTheShapeItHas) {
-    kke::MpmWater::Params p = coldTank();
+    khy::MpmWater::Params p = coldTank();
     p.ambientTemperature = 5.0f;
-    kke::MpmWater w(p);
-    const size_t n = w.fill(glm::vec3(0.0f), glm::vec3(0.6f, 0.1f, 0.3f), glm::vec3(0.0f), kke::MpmWater::Spawn{ 5.0f, false });
-    w.heatZones().push_back(kke::MpmHeatZone{ glm::vec3(-1.0f), glm::vec3(2.0f), -30.0f, 3.0f });
+    khy::MpmWater w(p);
+    const size_t n = w.fill(glm::vec3(0.0f), glm::vec3(0.6f, 0.1f, 0.3f), glm::vec3(0.0f), khy::MpmWater::Spawn{ 5.0f, false });
+    w.heatZones().push_back(khy::MpmHeatZone{ glm::vec3(-1.0f), glm::vec3(2.0f), -30.0f, 3.0f });
     run(w, 3.0f);
     EXPECT_EQ(w.solidCount(), n);
     for (float t : w.temperatures()) EXPECT_LT(t, 0.0f);
@@ -412,18 +412,18 @@ TEST(MpmWater, WaterFreezesInTheShapeItHas) {
 // fillMesh fills a closed mesh's inside and nothing else: a cube gets a
 // cube's worth, and a ring has nothing in its hole.
 TEST(MpmWater, FillMeshFillsTheInsideOnly) {
-    kke::MpmWater::Params p = coldTank();
-    kke::MpmWater w(p);
+    khy::MpmWater::Params p = coldTank();
+    khy::MpmWater w(p);
     const std::vector<glm::vec3> v = { { -1, -1, -1 }, { 1, -1, -1 }, { 1, 1, -1 }, { -1, 1, -1 }, { -1, -1, 1 }, { 1, -1, 1 }, { 1, 1, 1 }, { -1, 1, 1 } };
     const std::vector<uint32_t> cube = { 0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 2, 3, 7, 2, 7, 6, 0, 4, 7, 0, 7, 3, 1, 2, 6, 1, 6, 5 };
     const glm::mat4 place = glm::scale(glm::translate(glm::mat4(1.0f), glm::vec3(0.3f, 0.3f, 0.15f)), glm::vec3(0.1f));
-    const size_t n = w.fillMesh(v, cube, place, kke::MpmWater::Spawn{ -5.0f, true });
+    const size_t n = w.fillMesh(v, cube, place, khy::MpmWater::Spawn{ -5.0f, true });
     const float expected = std::pow(0.2f / 0.025f, 3.0f); // half-cell spacing over a 0.2 m cube
     EXPECT_NEAR(float(n), expected, 0.2f * expected);
     EXPECT_EQ(w.solidCount(), n);
 
     // A square ring: four boxes round a hole, as one mesh.
-    kke::MpmWater r(p);
+    khy::MpmWater r(p);
     std::vector<glm::vec3> rv;
     std::vector<uint32_t> ri;
     const glm::vec3 centres[4] = { { -0.1f, 0, 0 }, { 0.1f, 0, 0 }, { 0, 0, -0.1f }, { 0, 0, 0.1f } };
@@ -444,15 +444,15 @@ TEST(MpmWater, FillMeshFillsTheInsideOnly) {
 // Melting and freezing give the same result on any thread count too.
 TEST(MpmWater, MeltingIsTheSameOnAnyNumberOfThreads) {
     auto make = [] {
-        kke::MpmWater::Params p = coldTank();
-        auto w = std::make_unique<kke::MpmWater>(p);
-        w->fill(glm::vec3(0.0f), glm::vec3(0.6f, 0.1f, 0.3f), glm::vec3(0.0f), kke::MpmWater::Spawn{ 60.0f, false });
-        w->fill(glm::vec3(0.2f, 0.2f, 0.1f), glm::vec3(0.35f, 0.35f, 0.2f), glm::vec3(0.0f), kke::MpmWater::Spawn{ -20.0f, true });
-        w->heatZones().push_back(kke::MpmHeatZone{ glm::vec3(0.0f), glm::vec3(0.1f, 0.8f, 0.3f), -40.0f, 5.0f });
+        khy::MpmWater::Params p = coldTank();
+        auto w = std::make_unique<khy::MpmWater>(p);
+        w->fill(glm::vec3(0.0f), glm::vec3(0.6f, 0.1f, 0.3f), glm::vec3(0.0f), khy::MpmWater::Spawn{ 60.0f, false });
+        w->fill(glm::vec3(0.2f, 0.2f, 0.1f), glm::vec3(0.35f, 0.35f, 0.2f), glm::vec3(0.0f), khy::MpmWater::Spawn{ -20.0f, true });
+        w->heatZones().push_back(khy::MpmHeatZone{ glm::vec3(0.0f), glm::vec3(0.1f, 0.8f, 0.3f), -40.0f, 5.0f });
         return w;
     };
     auto one = make(), four = make();
-    kke::TaskPool pool1(1), pool4(4);
+    khy::TaskPool pool1(1), pool4(4);
     one->setTaskPool(&pool1);
     four->setTaskPool(&pool4);
     for (int i = 0; i < 60; ++i) {
@@ -460,7 +460,7 @@ TEST(MpmWater, MeltingIsTheSameOnAnyNumberOfThreads) {
         four->step(1.0f / 60.0f);
     }
     EXPECT_TRUE(sameState(*one, *four));
-    EXPECT_TRUE(kke::test::sameBits(one->temperatures(), four->temperatures()));
+    EXPECT_TRUE(khy::test::sameBits(one->temperatures(), four->temperatures()));
     EXPECT_EQ(one->solids(), four->solids());
 }
 
@@ -472,16 +472,16 @@ TEST(MpmWater, MeltingIsTheSameOnAnyNumberOfThreads) {
 TEST(MpmWater, ABrokenParticleNeverLeavesTheGridOrSpreads) {
     const float nan = std::numeric_limits<float>::quiet_NaN(), inf = std::numeric_limits<float>::infinity();
     for (bool thermal : { false, true }) {
-        kke::MpmWater::Params p = tank();
+        khy::MpmWater::Params p = tank();
         p.thermal = thermal;
-        kke::MpmWater w(p);
+        khy::MpmWater w(p);
         w.fill(glm::vec3(0.0f), glm::vec3(0.6f, 0.3f, 0.3f));
         const size_t sane = w.size();
         w.add(glm::vec3(nan, 0.1f, 0.1f));
         w.add(glm::vec3(nan));
         w.add(glm::vec3(0.3f, 0.1f, 0.15f), glm::vec3(nan, 0.0f, 0.0f));
         w.add(glm::vec3(0.2f, 0.2f, 0.1f), glm::vec3(0.0f, -inf, 0.0f));
-        kke::MpmWater::Body box;
+        khy::MpmWater::Body box;
         box.halfExtents = glm::vec3(0.06f);
         box.position = glm::vec3(0.3f, 0.35f, 0.15f);
         box.mass = 400.0f * 0.12f * 0.12f * 0.12f;
@@ -503,7 +503,7 @@ TEST(MpmWater, ABrokenParticleNeverLeavesTheGridOrSpreads) {
                 EXPECT_TRUE(std::isfinite(w.temperatures()[i])) << "particle " << i;
             }
         }
-        const kke::MpmWater::Body& b = w.bodies()[0];
+        const khy::MpmWater::Body& b = w.bodies()[0];
         EXPECT_TRUE(std::isfinite(b.position.y) && std::isfinite(b.velocity.y) && std::isfinite(b.deltaVelocity.y));
         EXPECT_GT(b.position.y, 0.0f);
     }
@@ -512,7 +512,7 @@ TEST(MpmWater, ABrokenParticleNeverLeavesTheGridOrSpreads) {
 namespace {
 // Every particle's position, velocity, volume (and temperature) is a
 // number, and the position is inside the tank.
-::testing::AssertionResult allSane(const kke::MpmWater& w) {
+::testing::AssertionResult allSane(const khy::MpmWater& w) {
     const glm::vec3 lo = w.params().boundsMin, hi = w.params().boundsMax;
     for (size_t i = 0; i < w.size(); ++i) {
         const glm::vec3 x = w.positions()[i], v = w.velocities()[i];
@@ -534,20 +534,20 @@ TEST(MpmWater, ABrokenParticleInABlockOfSaneOnesIsStillCaught) {
     const float nan = std::numeric_limits<float>::quiet_NaN(), inf = std::numeric_limits<float>::infinity();
     for (bool thermal : { false, true }) {
         auto make = [&] {
-            kke::MpmWater::Params p = tank();
+            khy::MpmWater::Params p = tank();
             p.thermal = thermal;
-            auto w = std::make_unique<kke::MpmWater>(p);
+            auto w = std::make_unique<khy::MpmWater>(p);
             w->add(glm::vec3(nan, 0.1f, 0.1f));
             w->fill(glm::vec3(0.0f), glm::vec3(0.3f, 0.3f, 0.3f));
             w->add(glm::vec3(0.2f, 0.2f, 0.1f), glm::vec3(0.0f, inf, 0.0f));
-            if (thermal) w->add(glm::vec3(0.25f, 0.1f, 0.1f), glm::vec3(0.0f), kke::MpmWater::Spawn{ nan, false });
+            if (thermal) w->add(glm::vec3(0.25f, 0.1f, 0.1f), glm::vec3(0.0f), khy::MpmWater::Spawn{ nan, false });
             w->fill(glm::vec3(0.3f, 0.0f, 0.0f), glm::vec3(0.6f, 0.3f, 0.3f));
             w->add(glm::vec3(0.3f, 0.1f, 0.15f), glm::vec3(nan, 0.0f, 0.0f));
             return w;
         };
         auto one = make(), four = make();
         ASSERT_GT(one->size(), 4u * 512u) << "enough particles for several tasks of several blocks";
-        kke::TaskPool pool1(1), pool4(4);
+        khy::TaskPool pool1(1), pool4(4);
         one->setTaskPool(&pool1);
         four->setTaskPool(&pool4);
         for (int i = 0; i < 20; ++i) {
@@ -568,11 +568,11 @@ TEST(MpmWater, ABrokenParticleInABlockOfSaneOnesIsStillCaught) {
 TEST(MpmWater, ANaNBodyNeverTurnsTheWaterNaN) {
     const float nan = std::numeric_limits<float>::quiet_NaN();
     for (bool thermal : { false, true }) {
-        kke::MpmWater::Params p = tank();
+        khy::MpmWater::Params p = tank();
         p.thermal = thermal;
-        kke::MpmWater w(p);
+        khy::MpmWater w(p);
         w.fill(glm::vec3(0.0f), glm::vec3(0.6f, 0.3f, 0.3f));
-        kke::MpmWater::Body box;
+        khy::MpmWater::Body box;
         box.halfExtents = glm::vec3(0.06f);
         box.position = glm::vec3(0.3f, 0.2f, 0.15f);
         box.mass = 10.0f;
@@ -593,9 +593,9 @@ TEST(MpmWater, ANaNBodyNeverTurnsTheWaterNaN) {
 // nothing turns NaN or leaves the tank at any step's end.
 TEST(MpmWater, AnAbsurdSpeedIsCaughtOnTheGrid) {
     for (bool thermal : { false, true }) {
-        kke::MpmWater::Params p = tank();
+        khy::MpmWater::Params p = tank();
         p.thermal = thermal;
-        kke::MpmWater w(p);
+        khy::MpmWater w(p);
         w.fill(glm::vec3(0.0f), glm::vec3(0.6f, 0.3f, 0.3f));
         for (int i = 0; i < 8; ++i) {
             const float s = (i & 1) ? 3e38f : -3e38f;

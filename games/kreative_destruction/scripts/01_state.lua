@@ -28,9 +28,9 @@ end
 shared.freshState = fresh
 if not shared.state then
   local s = fresh({})
-  -- M10: what was saved (save.lua) on top; KKE_OPTION_SAVE=off starts fresh and saves nothing (tests).
+  -- M10: what was saved (save.lua) on top; KHY_OPTION_SAVE=off starts fresh and saves nothing (tests).
   local S = B.save or {}
-  if kke.option("save") ~= "off" and saves and saves.exists and saves.exists(S.slot or "progress") then
+  if khy.option("save") ~= "off" and saves and saves.exists and saves.exists(S.slot or "progress") then
     local data, info = saves.read(S.slot or "progress")
     if type(data) == "table" then
       for _, k in ipairs(S.keys or {}) do if data[k] ~= nil then s[k] = data[k] end end

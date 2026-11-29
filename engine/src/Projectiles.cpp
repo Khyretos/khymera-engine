@@ -1,13 +1,13 @@
-#include "kke/Projectiles.h"
+#include "khy/Projectiles.h"
 
-#include "kke/MaterialLibrary.h"
+#include "khy/MaterialLibrary.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 
-namespace kke {
+namespace khy {
 
 Projectiles::Projectiles(RigidWorld& world) : m_world(world) {}
 
@@ -210,4 +210,4 @@ ProjectileMaterial Projectiles::fromMaterial(const MaterialInfo& material) {
     return p;
 }
 
-} // namespace kke
+} // namespace khy

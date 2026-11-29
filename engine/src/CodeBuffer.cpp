@@ -1,9 +1,9 @@
-#include "kke/CodeBuffer.h"
+#include "khy/CodeBuffer.h"
 
 #include <algorithm>
 #include <cctype>
 
-namespace kke {
+namespace khy {
 
 namespace {
 bool isCont(unsigned char c) { return (c & 0xC0) == 0x80; }
@@ -275,4 +275,4 @@ void CodeBuffer::redo() {
     touched(true);
 }
 
-} // namespace kke
+} // namespace khy

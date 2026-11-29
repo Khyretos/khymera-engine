@@ -1,13 +1,13 @@
 // Depth of field (ENG-F10 part 3): the thin-lens circle, the auto focus's
 // follow and the gather's samples, as engine/shaders/dof.glsl uses them.
 
-#include "kke/DepthOfField.h"
+#include "khy/DepthOfField.h"
 
 #include <gtest/gtest.h>
 
 #include <cmath>
 
-using namespace kke;
+using namespace khy;
 
 TEST(DepthOfField, FocalLengthFromTheFieldOfView) {
     // A 24 mm high sensor: about 27 degrees is a 50 mm lens, 90 degrees a 12 mm one.

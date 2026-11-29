@@ -1,8 +1,8 @@
-// The start-up CPU check (task 107, kke/CpuCheck.h): a CPU without what the
+// The start-up CPU check (task 107, khy/CpuCheck.h): a CPU without what the
 // build was compiled for gets a plain message, not "illegal instruction".
 // The real thing, on an emulated old CPU, is in the hand-off sheet
 // (qemu-x86_64 -cpu Westmere); these hold the parts that need no emulator.
-#include "kke/CpuCheck.h"
+#include "khy/CpuCheck.h"
 #include <gtest/gtest.h>
 #include <cstdio>
 #include <cstdlib>
@@ -16,7 +16,7 @@
 #include <unistd.h>
 #endif
 
-using namespace kke::cpu;
+using namespace khy::cpu;
 
 // This file is compiled with the same flags as every engine user, so its own
 // macros say what the check must ask for.
@@ -45,12 +45,12 @@ TEST(CpuCheck, TheBuildAsksForWhatItWasCompiledWith) {
 
 // Task 107c: on soucouyant the engine needed AVX2 but nothing showed it.
 // This holds the build-features constant to what the CMake options say
-// (tests/CMakeLists.txt, KKE_TEST_NEEDS_AVX2): AVX2 on the normal build, none
+// (tests/CMakeLists.txt, KHY_TEST_NEEDS_AVX2): AVX2 on the normal build, none
 // on low-end-pc.
 TEST(CpuCheck, TheBuildAsksForAvx2ExactlyWhenTheOptionsNeedIt) {
 #if defined(__x86_64__) || defined(_M_X64)
-    EXPECT_EQ((builtFeatures() & AVX2) != 0, KKE_TEST_NEEDS_AVX2 != 0) << featureNames(builtFeatures());
-#if KKE_TEST_NEEDS_AVX2
+    EXPECT_EQ((builtFeatures() & AVX2) != 0, KHY_TEST_NEEDS_AVX2 != 0) << featureNames(builtFeatures());
+#if KHY_TEST_NEEDS_AVX2
     EXPECT_TRUE(builtFeatures() & FMA) << featureNames(builtFeatures());
 #else
     EXPECT_EQ(builtFeatures() & (AVX | AVX2 | FMA | F16C), 0u) << featureNames(builtFeatures());
@@ -83,15 +83,15 @@ TEST(CpuCheck, TheMessageSaysWhatIsMissingAndHowToRebuild) {
 
 #if defined(__x86_64__) && GTEST_HAS_DEATH_TEST
 // What a player on an old CPU sees: the message on stderr and exit code 86,
-// before anything else runs. KKE_PRETEND_OLD_CPU=1 makes this CPU look old.
+// before anything else runs. KHY_PRETEND_OLD_CPU=1 makes this CPU look old.
 TEST(CpuCheck, AnOldCpuGetsTheMessageAndExitCode86) {
     GTEST_FLAG_SET(death_test_style, "threadsafe");
     EXPECT_EXIT(
         {
 #ifdef _WIN32
-            _putenv_s("KKE_PRETEND_OLD_CPU", "1"); // setenv is POSIX
+            _putenv_s("KHY_PRETEND_OLD_CPU", "1"); // setenv is POSIX
 #else
-            setenv("KKE_PRETEND_OLD_CPU", "1", 1);
+            setenv("KHY_PRETEND_OLD_CPU", "1", 1);
 #endif
             const uint32_t missing = missingFeatures(builtFeatures(), cpuFeatures());
             if (missing == 0) std::_Exit(0); // a build for baseline x86-64 needs nothing
@@ -112,7 +112,7 @@ std::string slurp(const std::filesystem::path& p) {
 } // namespace
 
 // Task 107c: the real start-up path, not refuseToStart() called by hand.
-// This test program starts itself again with KKE_PRETEND_OLD_CPU=1, so the
+// This test program starts itself again with KHY_PRETEND_OLD_CPU=1, so the
 // check in .preinit_array runs as it does for a player. Before the fix it
 // read the switch with getenv(), which sees nothing that early, and the
 // program started normally (exit 0). Also: with a desktop (DISPLAY) and no
@@ -121,7 +121,7 @@ std::string slurp(const std::filesystem::path& p) {
 TEST(CpuCheck, TheStartUpPathReadsTheEnvironmentAndShowsTheWindow) {
     if (builtFeatures() == 0) GTEST_SKIP() << "a baseline x86-64 build needs nothing";
     namespace fs = std::filesystem;
-    const fs::path dir = fs::temp_directory_path() / ("kke_cpu_check_" + std::to_string(getpid()));
+    const fs::path dir = fs::temp_directory_path() / ("khy_cpu_check_" + std::to_string(getpid()));
     fs::create_directories(dir);
     const fs::path got = dir / "zenity-args.txt";
     {
@@ -131,7 +131,7 @@ TEST(CpuCheck, TheStartUpPathReadsTheEnvironmentAndShowsTheWindow) {
     fs::permissions(dir / "zenity", fs::perms::owner_all);
     const fs::path out = dir / "stderr.txt";
     const std::string self = fs::read_symlink("/proc/self/exe").string();
-    const std::string cmd = "env -u WAYLAND_DISPLAY DISPLAY=:kke-test PATH='" + dir.string() + ":/usr/bin:/bin' KKE_PRETEND_OLD_CPU=1 '" + self +
+    const std::string cmd = "env -u WAYLAND_DISPLAY DISPLAY=:khy-test PATH='" + dir.string() + ":/usr/bin:/bin' KHY_PRETEND_OLD_CPU=1 '" + self +
                             "' --gtest_list_tests < /dev/null > '" + out.string() + "' 2>&1";
     const int status = std::system(cmd.c_str());
     ASSERT_TRUE(WIFEXITED(status)) << cmd;
@@ -143,8 +143,8 @@ TEST(CpuCheck, TheStartUpPathReadsTheEnvironmentAndShowsTheWindow) {
     EXPECT_NE(args.find("--error"), std::string::npos) << "no window: " << args;
     EXPECT_NE(args.find("needs a CPU with AVX2"), std::string::npos) << args;
 
-    // KKE_PRETEND_OLD_CPU=0 starts normally.
-    const std::string ok = "KKE_PRETEND_OLD_CPU=0 '" + self + "' --gtest_list_tests > /dev/null 2>&1";
+    // KHY_PRETEND_OLD_CPU=0 starts normally.
+    const std::string ok = "KHY_PRETEND_OLD_CPU=0 '" + self + "' --gtest_list_tests > /dev/null 2>&1";
     const int st2 = std::system(ok.c_str());
     EXPECT_TRUE(WIFEXITED(st2) && WEXITSTATUS(st2) == 0);
     std::error_code ec;
@@ -154,12 +154,12 @@ TEST(CpuCheck, TheStartUpPathReadsTheEnvironmentAndShowsTheWindow) {
 
 #if defined(__linux__) && !defined(__ANDROID__) && defined(__x86_64__)
 namespace {
-// Task 107d: starts this test program with KKE_PRETEND_OLD_CPU=1 and stand-in
+// Task 107d: starts this test program with KHY_PRETEND_OLD_CPU=1 and stand-in
 // zenity and kdialog tools that write down that they ran and exit with the
 // given codes. Returns which ones ran ("zenity", "kdialog", one per line).
 std::string dialogsShownWhenZenityExits(int zenityExit, int* programExit) {
     namespace fs = std::filesystem;
-    const fs::path dir = fs::temp_directory_path() / ("kke_cpu_check_107d_" + std::to_string(getpid()) + "_" + std::to_string(zenityExit));
+    const fs::path dir = fs::temp_directory_path() / ("khy_cpu_check_107d_" + std::to_string(getpid()) + "_" + std::to_string(zenityExit));
     fs::create_directories(dir);
     const fs::path ran = dir / "ran.txt";
     for (const char* tool : {"zenity", "kdialog"}) {
@@ -169,7 +169,7 @@ std::string dialogsShownWhenZenityExits(int zenityExit, int* programExit) {
     fs::permissions(dir / "zenity", fs::perms::owner_all);
     fs::permissions(dir / "kdialog", fs::perms::owner_all);
     const std::string self = fs::read_symlink("/proc/self/exe").string();
-    const std::string cmd = "env -u WAYLAND_DISPLAY DISPLAY=:kke-test PATH='" + dir.string() + ":/usr/bin:/bin' KKE_PRETEND_OLD_CPU=1 '" + self +
+    const std::string cmd = "env -u WAYLAND_DISPLAY DISPLAY=:khy-test PATH='" + dir.string() + ":/usr/bin:/bin' KHY_PRETEND_OLD_CPU=1 '" + self +
                             "' --gtest_list_tests < /dev/null > /dev/null 2>&1";
     const int status = std::system(cmd.c_str());
     *programExit = WIFEXITED(status) ? WEXITSTATUS(status) : -1;

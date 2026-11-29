@@ -1,11 +1,11 @@
-// Doors you open on purpose (task 210): kke/Door.h.
+// Doors you open on purpose (task 210): khy/Door.h.
 
-#include "kke/Door.h"
+#include "khy/Door.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke::door {
+namespace khy::door {
 
 const char* toString(Lock l) {
     switch (l) {
@@ -130,4 +130,4 @@ Feedback step(Door& d, const Input& in, float dt, const Settings& s) {
     return f;
 }
 
-} // namespace kke::door
+} // namespace khy::door

@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- The day-night clock (kke/DayNight.h, docs/MOODS.md). Once started, the hour runs on (a whole
+--- The day-night clock (khy/DayNight.h, docs/MOODS.md). Once started, the hour runs on (a whole
 --- day takes dayLength real seconds, 20 minutes by default), the sun and moon move, and the
 --- lighting goes from dawn through golden hour and dusk to a moonlit night. The hooks Dawn, Dusk
 --- and Hour (e.hour) fire as it passes them. Choosing a mood (mood.set, a scene) stops the clock,

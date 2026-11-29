@@ -21,14 +21,14 @@ jobs:
           vulkan-components: Vulkan-Headers, Vulkan-Loader, Glslang
           vulkan-use-cache: true
       - name: Configure
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DKKE_ENABLE_FEMFX=ON
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DKHY_ENABLE_FEMFX=ON
       - name: Build
         run: cmake --build build
       - name: Unit tests
-        run: build/bin/tests/kke_tests.exe --gtest_brief=1
+        run: build/bin/tests/khy_tests.exe --gtest_brief=1
       - uses: actions/upload-artifact@v4
         with:
-          name: kke-windows-msvc
+          name: khy-windows-msvc
           path: build/bin
 
   macos:
@@ -38,12 +38,12 @@ jobs:
       - name: Tools
         run: brew install ninja glslang molten-vk freetype
       - name: Configure
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DKKE_ENABLE_FEMFX=OFF
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DKHY_ENABLE_FEMFX=OFF
       - name: Build
         run: cmake --build build
       - name: Unit tests
-        run: build/bin/tests/kke_tests --gtest_brief=1
+        run: build/bin/tests/khy_tests --gtest_brief=1
       - uses: actions/upload-artifact@v4
         with:
-          name: kke-macos
+          name: khy-macos
           path: build/bin

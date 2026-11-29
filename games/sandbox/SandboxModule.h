@@ -1,27 +1,27 @@
 #pragma once
 
-#include "kke/AssetCatalog.h"
-#include "kke/Breakables.h"
-#include "kke/Capabilities.h"
-#include "kke/Module.h"
-#include "kke/Picking.h"
-#include "kke/PlayBlocks.h"
-#include "kke/ProceduralAnim.h"
-#include "kke/Ragdoll.h"
-#include "kke/RigidWorld.h"
-#include "kke/SceneFile.h"
-#include "kke/TouchGestures.h"
-#include "kke/VoxelTets.h"
-#include "kke/modules/DebugDrawModule.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/modules/ThumbnailModule.h"
+#include "khy/AssetCatalog.h"
+#include "khy/Breakables.h"
+#include "khy/Capabilities.h"
+#include "khy/Module.h"
+#include "khy/Picking.h"
+#include "khy/PlayBlocks.h"
+#include "khy/ProceduralAnim.h"
+#include "khy/Ragdoll.h"
+#include "khy/RigidWorld.h"
+#include "khy/SceneFile.h"
+#include "khy/TouchGestures.h"
+#include "khy/VoxelTets.h"
+#include "khy/modules/DebugDrawModule.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/modules/ThumbnailModule.h"
 
-#include "kke/ui/FormPanel.h"
-#include "kke/ui/PlayPalette.h"
+#include "khy/ui/FormPanel.h"
+#include "khy/ui/PlayPalette.h"
 #include "Walker.h"
 
-#include "kke/InputEvent.h"
-#include "kke/VirtualPad.h"
+#include "khy/InputEvent.h"
+#include "khy/VirtualPad.h"
 #include <glm/glm.hpp>
 #include <cstdint>
 #include <memory>
@@ -29,31 +29,31 @@
 #include <unordered_map>
 #include <vector>
 
-namespace kke {
+namespace khy {
 class GameShellModule;
 class InputModule;
 class ParticleEffects;
 class ParticleLibrary;
 }
 
-namespace kke_sandbox {
+namespace khy_sandbox {
 
-using kke::ui::FormPanel;
-using kke::ui::PlayPalette;
+using khy::ui::FormPanel;
+using khy::ui::PlayPalette;
 
 // A mini level editor / toy box over whatever asset packs are on disk:
 // browse them, place pieces on a snapping grid, select / move / rotate /
 // duplicate / delete them (one or many: Shift+click adds to the
 // selection), move / rotate / scale them with the gizmo, undo / redo every
-// edit, save and load the level as a kke.scene (SceneFile.h: the format
-// kke_demo and every game loads), and play with them — ragdoll
+// edit, save and load the level as a khy.scene (SceneFile.h: the format
+// khy_demo and every game loads), and play with them — ragdoll
 // characters, turn props into breakable physics objects, throw balls at
 // everything.
 //
 // It opens in Play mode (docs/PLAY_TO_MAKE.md "Simple"): no panels, just a
 // row of big pictures to drag people and things out of, a bat to bonk
 // them with (they ragdoll) and a "Build" button that opens the full editor
-// described above. F2 switches between the two; KKE_SANDBOX_MODE=build
+// described above. F2 switches between the two; KHY_SANDBOX_MODE=build
 // starts in the editor.
 //
 // Play mode works the same with a finger (one finger is the mouse; two
@@ -65,41 +65,41 @@ using kke::ui::PlayPalette;
 // a palette block (its recipe: the bat is a graph) or, on the ground, the
 // level's own graph: docs/PLAY_TO_MAKE.md "Intermediate", PlayScripting.cpp.
 //
-// KKE_SANDBOX_REPLAY=file plays timed touches and gamepad input into it
+// KHY_SANDBOX_REPLAY=file plays timed touches and gamepad input into it
 // (tests/sandbox_replays/; format in loadReplay()).
 //
 // Deliberately written against engine building blocks only (AssetCatalog,
 // ModelModule, DebugDrawModule, Picking, IRagdollPhysics, PhysicsModule),
 // so it doubles as the reference for how a game uses them. The physics
 // parts are optional: without FEMFX it is still a working level editor.
-class SandboxModule : public kke::Module {
+class SandboxModule : public khy::Module {
 public:
     SandboxModule();
     ~SandboxModule() override;
     const char* name() const override { return "Sandbox"; }
     bool drawsOnGlTier() const override { return true; } // its drawing goes through the RHI the GL tier runs
-    std::vector<kke::ModuleDependency> dependencies() const override;
-    void init(kke::Application& app) override;
-    void update(const kke::UpdateContext& ctx) override;
+    std::vector<khy::ModuleDependency> dependencies() const override;
+    void init(khy::Application& app) override;
+    void update(const khy::UpdateContext& ctx) override;
     void renderUi() override;
-    void renderTranslucent(const kke::RenderContext& ctx) override; // flames, smoke, sparks
-    void frameStart(const kke::UpdateContext& ctx) override;        // Walk mode's mouse while paused
-    void onInput(const kke::InputEvent& event) override;
+    void renderTranslucent(const khy::RenderContext& ctx) override; // flames, smoke, sparks
+    void frameStart(const khy::UpdateContext& ctx) override;        // Walk mode's mouse while paused
+    void onInput(const khy::InputEvent& event) override;
     void shutdown() override;
 
     // Scan a folder of packs (also used by the "Use this folder" field).
     void openAssetFolder(const std::string& folder);
-    // Saves the level as a kke.scene; loads a kke.scene or an older
-    // "kke-sandbox-layout" file. False (and the reason in the status line)
+    // Saves the level as a khy.scene; loads a khy.scene or an older
+    // "khy-sandbox-layout" file. False (and the reason in the status line)
     // on failure; nothing in the level changes when a load fails.
     bool saveLayout(const std::string& path);
     bool loadLayout(const std::string& path);
     // The level as a scene / replaced by one (what save and load use).
-    kke::SceneFile toScene() const;
-    void fromScene(const kke::SceneFile& scene);
+    khy::SceneFile toScene() const;
+    void fromScene(const khy::SceneFile& scene);
     // Engine debug panels (Physics, Camera, Stats...) hidden behind one
     // toggle (F1) so the sandbox's own UI stays readable.
-    void setEnginePanels(std::vector<kke::Module*> panels);
+    void setEnginePanels(std::vector<khy::Module*> panels);
     // Edit a game's level: `sandbox games/my_game [level]`. Call
     // before init(). The game's own models/ join the Assets panel (as the
     // pack "game", like in the game itself) and the level is
@@ -123,46 +123,46 @@ private:
 
     struct Object {
         uint32_t id = 0;
-        std::string uuid;         // its UUID (kke/Uuid.h): kept in the scene file, made when the object is
+        std::string uuid;         // its UUID (khy/Uuid.h): kept in the scene file, made when the object is
         std::string asset;        // catalog name, e.g. "SM_Prop_Crate_01"
         std::string pack;         // the pack it came from (names repeat across packs)
         glm::vec3 position{0.0f}; // bottom-center of its bounds
         float yawDegrees = 0.0f;
         float scale = 1.0f;       // uniform, around the bottom-center
-        kke::SceneObject::Collision collision = kke::SceneObject::Collision::Mesh; // in the games that load the level
-        kke::ModelModule::ModelId model = 0;
-        kke::ModelModule::InstanceId instance = 0;
+        khy::SceneObject::Collision collision = khy::SceneObject::Collision::Mesh; // in the games that load the level
+        khy::ModelModule::ModelId model = 0;
+        khy::ModelModule::InstanceId instance = 0;
         bool character = false;
         bool animal = false;      // an Animal block: moved by the AI, not a collider or a ragdoll
         std::string texture;      // texture variant path, "" = the model's own
-        uint32_t fractureSeed = 0; // this object's own seed, mixed with the world's (kke::fractureSeed); 0 = its id
-        int breakMaterial = -1;    // kke::BreakKind it was made breakable with (saved in layouts)
+        uint32_t fractureSeed = 0; // this object's own seed, mixed with the world's (khy::fractureSeed); 0 = its id
+        int breakMaterial = -1;    // khy::BreakKind it was made breakable with (saved in layouts)
         // Ragdoll (characters)
-        kke::IRagdollPhysics::RagdollHandle ragdoll = 0;
-        kke::RagdollDesc ragdollDesc;
-        kke::RagdollSkinBinding binding;
+        khy::IRagdollPhysics::RagdollHandle ragdoll = 0;
+        khy::RagdollDesc ragdollDesc;
+        khy::RagdollSkinBinding binding;
         // A shove they are trying to stand through (play.stagger): the
         // ragdoll above runs on joint motors toward the pose they had.
-        kke::ActiveRagdoll active;
+        khy::ActiveRagdoll active;
         glm::vec3 staggerFrom{0.0f};          // pelvis (world) when shoved
         std::vector<glm::mat4> standPose;     // their bones (model space) when shoved: what they get up into
         // Looking at something (play.lookAt), a layer on the playing clip.
-        kke::LookAt look;
+        khy::LookAt look;
         bool looking = false;
         uint32_t lookThing = 0;               // 0 = lookPoint, or you if that isn't finite
         glm::vec3 lookPoint{0.0f};
         // Jolt collision (a static box of its bounds) so ragdolls land on it.
-        kke::RigidWorld::BodyId collider = kke::RigidWorld::kNoBody;
+        khy::RigidWorld::BodyId collider = khy::RigidWorld::kNoBody;
         // Breakable (props): a FEMFX tet volume voxelized from the prop's
         // own mesh; the prop's vertices are glued to it (embedding) and
         // drawn deformed every frame the physics is awake.
-        uint32_t proxy = 0;                   // its kke::Breakables physics handle
-        bool autoBreak = false;               // made breakable by Play mode (kke::guessBreakKind), not saved
+        uint32_t proxy = 0;                   // its khy::Breakables physics handle
+        bool autoBreak = false;               // made breakable by Play mode (khy::guessBreakKind), not saved
         bool autoTried = false;               // Play mode looked at it already
         // Play mode, props that don't break (a cone, a ball): a Jolt body
         // (the mesh's convex hull) that rolls and tumbles, drawn where Jolt
         // has it. Back in Build it is put where it was placed.
-        kke::RigidWorld::BodyId body = kke::RigidWorld::kNoBody;
+        khy::RigidWorld::BodyId body = khy::RigidWorld::kNoBody;
         glm::vec3 bodyCenter{0.0f};           // the body's origin = the placed prop's centre
         float bodyMass = 0.0f;                // kg
         bool bodyTried = false;
@@ -170,7 +170,7 @@ private:
         // Play mode. A door swings on its hinge (play.open / play.close),
         // and is shut again in Build mode.
         bool fixed = false;
-        kke::DoorSwing door;
+        khy::DoorSwing door;
         float downFor = 0.0f;                 // seconds an animal has lain ragdolled (it gets up again)
         // Fire and heat (Toys.cpp): seconds left burning, how charred it
         // is, how melted (0..1), and the drawn vertices melting starts from.
@@ -182,7 +182,7 @@ private:
         glm::vec3 meltCenter{0.0f};
         float meltFloor = 0.0f;
         // Node graphs (PlayScripting.cpp)
-        kke::NodeGraph graph;                 // what this one thing does
+        khy::NodeGraph graph;                 // what this one thing does
         std::string script;                   // its own Lua file (in scriptFolder()), run instead of the graph
         std::string owner;                    // the graph that brought it out ("" = placed by hand, saved)
     };
@@ -193,10 +193,10 @@ private:
         std::string asset, pack, texture;
         glm::vec3 position;
         float yawDegrees, scale;
-        kke::SceneObject::Collision collision;
+        khy::SceneObject::Collision collision;
         uint32_t fractureSeed;
         int breakMaterial;                    // -1: not breakable right now
-        kke::NodeGraph graph;
+        khy::NodeGraph graph;
         std::string script;
         std::string uuid;
     };
@@ -204,14 +204,14 @@ private:
 
     // An asset by name, from `pack` if given, else the loaded scene's
     // packs first, else any pack.
-    const kke::CatalogAsset* resolve(const std::string& name, const std::string& pack = {}) const;
-    kke::ModelModule::ModelId loadAsset(const std::string& name, const std::string& pack = {});
-    glm::mat4 objectTransform(const kke::ModelData& model, const glm::vec3& position, float yawDegrees, float scale = 1.0f) const;
+    const khy::CatalogAsset* resolve(const std::string& name, const std::string& pack = {}) const;
+    khy::ModelModule::ModelId loadAsset(const std::string& name, const std::string& pack = {});
+    glm::mat4 objectTransform(const khy::ModelData& model, const glm::vec3& position, float yawDegrees, float scale = 1.0f) const;
     glm::mat4 objectTransform(const Object& o) const;
     void applyTransform(Object& o);
     // Jolt, when present: the floor, and a static box per placed piece
     // (people excluded: they're what gets knocked over).
-    kke::RigidWorld* rigidWorld() const;
+    khy::RigidWorld* rigidWorld() const;
     void syncCollider(Object& o);
     void dropCollider(Object& o);
     Object* spawnObject(const std::string& asset, const glm::vec3& position, float yawDegrees, uint32_t id = 0, const std::string& pack = {});
@@ -246,7 +246,7 @@ private:
 
     void lightsUi();
 
-    kke::Ray mouseRay() const;
+    khy::Ray mouseRay() const;
     // Ground-or-stack point under the mouse (ignores `ignoreId`).
     bool placementPoint(glm::vec3& out, uint32_t ignoreId) const;
     uint32_t pickObject() const;
@@ -262,7 +262,7 @@ private:
     void updateStaggers(float dt);
     void lookAt(Object& o, uint32_t thing, const glm::vec3& point);
     void lookAway(Object& o);
-    bool isDown(const Object& o) const { return o.ragdoll && (!o.active.valid() || o.active.state() == kke::ActiveRagdoll::State::Fallen); }
+    bool isDown(const Object& o) const { return o.ragdoll && (!o.active.valid() || o.active.state() == khy::ActiveRagdoll::State::Fallen); }
     void makeBreakable(Object& o);
     void updateAutoBreakables();
     void restoreProp(Object& o);
@@ -280,17 +280,17 @@ private:
     // The gun, the torch (Fire) and the heat gun (Melt): a model each,
     // found in the packs on first use (none: drawn as lines).
     struct ToolModel {
-        kke::ModelModule::ModelId model = 0;
-        kke::ModelModule::InstanceId instance = 0; // the one in your hands
-        kke::LongAxis axis;
+        khy::ModelModule::ModelId model = 0;
+        khy::ModelModule::InstanceId instance = 0; // the one in your hands
+        khy::LongAxis axis;
         bool tried = false;
     };
-    kke::Ray aimRay() const;                   // the mouse, or the crosshair while walking
-    Aim aimAt(const kke::Ray& ray, float maxDistance = 200.0f) const;
+    khy::Ray aimRay() const;                   // the mouse, or the crosshair while walking
+    Aim aimAt(const khy::Ray& ray, float maxDistance = 200.0f) const;
     // What happens where something is hit at `point` with velocity `push`
     // (m/s): people and animals tumble from that body part, props are
     // pushed there (Jolt) or take the blow there (FEMFX: dents, cracks).
-    void strike(uint32_t thing, const glm::vec3& point, const glm::vec3& push, uint32_t sound); // sound: a kke::AudioMaterialTable id
+    void strike(uint32_t thing, const glm::vec3& point, const glm::vec3& push, uint32_t sound); // sound: a khy::AudioMaterialTable id
     void knockOver(Object& o, const glm::vec3& push, const glm::vec3* point);
     bool makeAnimalRagdoll(Object& o);
     void standAnimalUp(Object& o);
@@ -308,7 +308,7 @@ private:
     void initToys();
     void shutdownToys();
     void updateToys(float dt);
-    void renderToys(const kke::RenderContext& ctx);
+    void renderToys(const khy::RenderContext& ctx);
     void toysUi();                         // Walk mode's crosshair and what E picks up
     // Walk mode: the person, their tools lying around, picking them up.
     void setView(View view);
@@ -331,7 +331,7 @@ private:
     bool heldToolPose(Tool tool, glm::mat4& model, glm::vec3& tip, glm::vec3& direction);
 
     void applyLook();                   // overlay + variants from the Look settings
-    const kke::CatalogPack* packOf(const std::string& asset, const std::string& pack = {}) const;
+    const khy::CatalogPack* packOf(const std::string& asset, const std::string& pack = {}) const;
     void lookUi();
     void assetBrowserUi();
     void assetGridUi();
@@ -365,7 +365,7 @@ private:
     Snapshot m_playFrom;
     View m_viewBeforePlay{};
     // Its thumbnail PNG once on disk; mark: what to show until then.
-    std::string paletteImage(const kke::CatalogAsset* asset, std::string* mark = nullptr);
+    std::string paletteImage(const khy::CatalogAsset* asset, std::string* mark = nullptr);
     void padCursorUi();
     void modeSwitchUi();
     bool mouseOverUi() const;      // over a panel, the palette or an ImGui window, even mid-drag
@@ -387,12 +387,12 @@ private:
     void openRecipe(const std::string& block);
     bool graphEditorOpen() const;
     void closeGraphEditor();
-    void openLookFromEnv(); // KKE_SANDBOX_LOOK, after the level has loaded                   // keeps what was made
-    bool graphEditorKey(kke::Key key);      // Esc, Delete: true if the editor took it
-    bool graphEditorPadButton(kke::PadButton button, bool down);
+    void openLookFromEnv(); // KHY_SANDBOX_LOOK, after the level has loaded                   // keeps what was made
+    bool graphEditorKey(khy::Key key);      // Esc, Delete: true if the editor took it
+    bool graphEditorPadButton(khy::PadButton button, bool down);
     bool graphEditorPadSticks(float dt, const glm::vec2& rightStick, float zoom); // true: the editor took them
-    void graphsToScene(kke::SceneFile& scene) const;
-    void graphsFromScene(const kke::SceneFile& scene);
+    void graphsToScene(khy::SceneFile& scene) const;
+    void graphsFromScene(const khy::SceneFile& scene);
     bool graphEditorContains(const glm::vec2& point) const;
     bool lookAvailable() const;                // Lua is built in and the editor has an RmlUi context
     std::string blockOf(const std::string& asset) const;
@@ -413,13 +413,13 @@ private:
     // Blocks from files (docs/PLAY_TO_MAKE.md "Blocks from files"): every
     // JSON/YAML file in `folder`, added to (or replacing) the palette's.
     void loadBlockFiles(const std::string& folder);
-    // Animals (PlayBlockKind::Animal) live on the AI core (kke::ai) once
+    // Animals (PlayBlockKind::Animal) live on the AI core (khy::ai) once
     // their recipe adds them: in Play they move themselves, in Build they
     // stay where they are put. People are what they see.
     void updateAnimals(float dt);
     void animalNoise(const glm::vec3& at, float loudness); // the bat's whoosh: animals hear it
-    const kke::PlayBlock* blockFor(const std::string& asset) const;
-    kke::NodeGraph builtInRecipe(const std::string& block) const; // its block file's, else the engine's
+    const khy::PlayBlock* blockFor(const std::string& asset) const;
+    khy::NodeGraph builtInRecipe(const std::string& block) const; // its block file's, else the engine's
     // Swings the bat so its sweet spot passes through `target` (the foot of
     // whoever is there, or a spot on the ground).
     // `exact`: swing at that height through that spot (a click on a
@@ -428,28 +428,28 @@ private:
 
     // Touch and gamepads (Play mode).
     void updatePad(float dt);
-    void padButton(kke::PadButton button, bool down);
-    void buildPadButton(kke::PadButton button, bool down);
+    void padButton(khy::PadButton button, bool down);
+    void buildPadButton(khy::PadButton button, bool down);
     void pointerButton(bool down);        // a left mouse press/release at the cursor
     void warpPointer(const glm::vec2& p); // moves the real mouse (SDL fakes it where it can't)
     void dropFingerDrag();                // a second finger landed: let go of what the first was dragging
     bool loadReplay(const std::string& path);
     void updateReplay(float dt);
 
-    kke::Application* m_app = nullptr;
-    kke::ModelModule* m_models = nullptr;
-    kke::ThumbnailModule* m_thumbs = nullptr; // optional: the Assets panel shows a list without it
-    kke::DebugDrawModule* m_debug = nullptr;
-    kke::IRagdollPhysics* m_ragdolls = nullptr;
+    khy::Application* m_app = nullptr;
+    khy::ModelModule* m_models = nullptr;
+    khy::ThumbnailModule* m_thumbs = nullptr; // optional: the Assets panel shows a list without it
+    khy::DebugDrawModule* m_debug = nullptr;
+    khy::IRagdollPhysics* m_ragdolls = nullptr;
     bool m_hasFemfx = false;
-    bool m_canBreak = false; // FEMFX, or rigid pieces on Jolt without it (kke/Breakables.h)
-    std::unique_ptr<kke::Breakables> m_breakables;
+    bool m_canBreak = false; // FEMFX, or rigid pieces on Jolt without it (khy/Breakables.h)
+    std::unique_ptr<khy::Breakables> m_breakables;
     bool m_autoBreakables = true;      // Play mode makes props breakable by what they're called (panel toggle)
 
     // Assets
     std::string m_assetFolder;
     std::vector<std::string> m_searched;
-    kke::AssetCatalog m_catalog;
+    khy::AssetCatalog m_catalog;
     std::string m_filterPack, m_filterCategory;
     std::string m_search;
     std::string m_folderInput;
@@ -458,7 +458,7 @@ private:
     float m_fps = 60.0f;  // smoothed, for the Sandbox panel
     int m_assetPage = 0;
     bool m_keyShift = false; // the on-screen keyboard's next letter is a capital // the Assets panel shows one page of pictures
-    std::vector<const kke::CatalogAsset*> m_filtered;
+    std::vector<const khy::CatalogAsset*> m_filtered;
     bool m_filterDirty = true;
     std::string m_status;
     std::vector<std::string> m_moodNames; // for the Mood picker, listed once
@@ -487,7 +487,7 @@ private:
     // Level settings saved with the scene
     glm::vec3 m_spawn{0.0f, 0.0f, 6.0f};
     float m_spawnYaw = 180.0f;
-    std::vector<kke::SceneLight> m_pointLights; // drawn as markers, lit in slots 2-3
+    std::vector<khy::SceneLight> m_pointLights; // drawn as markers, lit in slots 2-3
     int m_selectedLight = -1;
     std::string m_levelName = "Sandbox level";
     std::string m_levelDescription = "Built in the sandbox";
@@ -500,8 +500,8 @@ private:
     float m_placeScale = 1.0f;
     bool m_duplicating = false;        // placing fresh copies (Esc takes them away again)
     uint32_t m_movingId = 0;           // re-placing an existing object
-    kke::ModelModule::InstanceId m_ghost = 0;
-    kke::ModelModule::ModelId m_ghostModel = 0;
+    khy::ModelModule::InstanceId m_ghost = 0;
+    khy::ModelModule::ModelId m_ghostModel = 0;
     glm::vec3 m_ghostPos{0.0f};
     bool m_ghostValid = false;
     float m_snap = 0.5f;
@@ -514,33 +514,33 @@ private:
     float m_overlayStrength = 1.0f;
 
     // Physics toys
-    int m_breakMaterial = 0;           // kke::BreakKind index (kke/Breakables.h)
+    int m_breakMaterial = 0;           // khy::BreakKind index (khy/Breakables.h)
     int m_patternOverride = 0;         // 0 = the material's own pattern, else FracturePattern + 1
     float m_chunkScale = 1.0f;         // multiplies the material's chunk size
     int m_detailCells = 160;           // voxel budget per prop (6 tets per cell)
     float m_toughness = 1.0f;          // multiplies the material's fracture threshold
-    uint32_t m_worldSeed = 1;          // the world's fracture seed (see kke::fractureSeed)
+    uint32_t m_worldSeed = 1;          // the world's fracture seed (see khy::fractureSeed)
     std::string m_lastBreakStats;
     float m_ballSpeed = 18.0f;
     std::vector<uint32_t> m_balls;     // oldest first; capped (see throwBall)
     std::string m_layoutPath = "sandbox.scene.json";
-    std::vector<kke::Module*> m_enginePanels;
+    std::vector<khy::Module*> m_enginePanels;
     bool m_showEnginePanels = false;
 
     // Play mode
     Mode m_mode = Mode::Play;
-    std::vector<kke::PlayBlock> m_blocks;
+    std::vector<khy::PlayBlock> m_blocks;
     std::vector<std::vector<std::string>> m_blockAssets; // per block: its assets that are on disk
     uint32_t m_lookPick = 0;         // turns through the character looks
     bool m_dropOnRelease = false;    // placing by dragging: letting go of the mouse drops it
-    kke::BatSwing m_swing;
-    kke::ModelModule::ModelId m_batModel = 0;
-    kke::ModelModule::InstanceId m_bat = 0;
-    kke::LongAxis m_batAxis;
+    khy::BatSwing m_swing;
+    khy::ModelModule::ModelId m_batModel = 0;
+    khy::ModelModule::InstanceId m_bat = 0;
+    khy::LongAxis m_batAxis;
     std::vector<uint32_t> m_swingHits; // characters this swing already knocked over
 
     // Touch and gamepads
-    kke::TouchGestures m_touches;        // only to know when a second finger lands
+    khy::TouchGestures m_touches;        // only to know when a second finger lands
     glm::vec2 m_padCursor{-1.0f};        // where the gamepad's cursor is (window points); x < 0: not placed yet
     double m_padLastUsed = -1e9;         // seconds; the cursor is drawn while a pad is in use
     bool m_padPressing = false;
@@ -563,13 +563,13 @@ private:
     std::vector<ReplayStep> m_replay;
     size_t m_replayNext = 0;
     float m_replayTime = 0.0f;
-    kke::VirtualPad m_replayPad; // the replay's gamepad
+    khy::VirtualPad m_replayPad; // the replay's gamepad
 
     // Toys (Toys.cpp)
-    kke::GameShellModule* m_shell = nullptr;
-    kke::InputModule* m_input = nullptr;
-    std::unique_ptr<kke::ParticleEffects> m_fx;
-    std::unique_ptr<kke::ParticleLibrary> m_effects;
+    khy::GameShellModule* m_shell = nullptr;
+    khy::InputModule* m_input = nullptr;
+    std::unique_ptr<khy::ParticleEffects> m_fx;
+    std::unique_ptr<khy::ParticleLibrary> m_effects;
     float m_gunCooldown = 0.0f;
     float m_toolTime = 0.0f;               // seconds the Fire / Melt tool has been held on
     uint32_t m_toolFx = 0;                 // the flame or heat shimmer at the tool's tip
@@ -582,7 +582,7 @@ private:
     int m_walkCell = 0;                    // Walk mode on a pad: the palette cell LB/RB point at
     static constexpr uint32_t kWalkerThing = 0xffffff00u; // you, to the animals' AI
     static constexpr size_t kMaxTouchThings = 600;        // more and Touched stays quiet (pairs grow as n*n)
-    struct Pickup { Tool tool; glm::vec3 position; kke::ModelModule::InstanceId instance = 0; };
+    struct Pickup { Tool tool; glm::vec3 position; khy::ModelModule::InstanceId instance = 0; };
     std::vector<Pickup> m_pickups;         // Walk mode: tools lying in the world
     std::vector<std::string> m_cellIds;    // the palette's cells, left to right (Walk mode's LB/RB)
     std::string m_walkCharacter;           // "" = the mannequin
@@ -601,4 +601,4 @@ private:
     uint32_t m_tapThing = 0;
 };
 
-} // namespace kke_sandbox
+} // namespace khy_sandbox

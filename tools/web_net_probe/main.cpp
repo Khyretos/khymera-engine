@@ -1,5 +1,5 @@
 // web_net_probe: the engine's online code in a browser, joining a game on
-// a PC or a kke_server through WebSocket (cross-play, docs/WEB.md "Online
+// a PC or a khy_server through WebSocket (cross-play, docs/WEB.md "Online
 // play"). Built only by the web preset; tools/web_net_probe/run_probe.py
 // serves it and opens it in headless Chromium.
 //
@@ -17,18 +17,18 @@
 // "listed=N via=<server name>".
 //
 // Voice chat (&voice=send or &voice=listen): the sender opens the browser's
-// microphone (kke::WebMicInput; run_probe.py gives Chromium a fake one, a
+// microphone (khy::WebMicInput; run_probe.py gives Chromium a fake one, a
 // beep), encodes it with Opus and sends it; the listener decodes what the
 // server passes on. Their lines end with "mic=<samples> sent=<frames>" and
 // "heard=<frames> level=<rms>".
 
-#include "kke/net/NetSession.h"
-#include "kke/net/SecureTransport.h"
-#include "kke/net/WebSocketTransport.h"
-#include "kke/server/DirectoryWeb.h"
-#if KKE_ENABLE_VOICE
-#include "kke/modules/WebMicInput.h"
-#include "kke/voice/VoiceCodec.h"
+#include "khy/net/NetSession.h"
+#include "khy/net/SecureTransport.h"
+#include "khy/net/WebSocketTransport.h"
+#include "khy/server/DirectoryWeb.h"
+#if KHY_ENABLE_VOICE
+#include "khy/modules/WebMicInput.h"
+#include "khy/voice/VoiceCodec.h"
 #endif
 
 #include <emscripten/emscripten.h>
@@ -42,16 +42,16 @@
 namespace {
 
 struct Probe {
-    kke::net::WebSocketTransport ws;
-    std::unique_ptr<kke::net::SecureTransport> secure;
-    std::unique_ptr<kke::net::NetClient> client;
-    std::unique_ptr<kke::server::DirectoryWebBrowser> directory; // while asking for the list
+    khy::net::WebSocketTransport ws;
+    std::unique_ptr<khy::net::SecureTransport> secure;
+    std::unique_ptr<khy::net::NetClient> client;
+    std::unique_ptr<khy::server::DirectoryWebBrowser> directory; // while asking for the list
     std::string listedNote;
     std::string voiceMode; // "", "send", "listen"
-#if KKE_ENABLE_VOICE
-    kke::WebMicInput mic;
-    kke::voice::VoiceEncoder encoder;
-    kke::voice::VoiceDecoder decoder;
+#if KHY_ENABLE_VOICE
+    khy::WebMicInput mic;
+    khy::voice::VoiceEncoder encoder;
+    khy::voice::VoiceDecoder decoder;
     std::vector<float> pending;
     size_t micSamples = 0, sent = 0, heard = 0;
     double sumSquares = 0.0;
@@ -97,7 +97,7 @@ bool join(const std::string& url, uint16_t port) {
 void frame() {
     Probe& p = *g_probe;
     if (p.finished) {
-        std::vector<kke::net::NetEvent> ignored;
+        std::vector<khy::net::NetEvent> ignored;
         p.secure->poll(ignored); // the goodbye goes out
         return;
     }
@@ -129,11 +129,11 @@ void frame() {
         return;
     }
     if (!p.joining) return;
-    kke::net::NetPlayerState me;
+    khy::net::NetPlayerState me;
     me.position = glm::vec3(std::cos(age) * 2.0f, 0.0f, std::sin(age) * 2.0f);
     p.client->setLocalState(me);
     p.client->update(t);
-    using S = kke::net::NetClient::Status;
+    using S = khy::net::NetClient::Status;
     if (p.client->status() == S::Rejected || p.client->status() == S::Disconnected) {
         finish("PROBE FAIL " + p.client->statusText());
         return;
@@ -142,17 +142,17 @@ void frame() {
         p.connectedAt = t;
         std::printf("joined as player %u\n", p.client->playerId());
     }
-#if KKE_ENABLE_VOICE
+#if KHY_ENABLE_VOICE
     if (p.voiceMode == "send" && p.connectedAt > 0.0) {
         p.mic.drain([&](const float* x, size_t n) {
             p.micSamples += n;
             p.pending.insert(p.pending.end(), x, x + n);
         });
-        while (p.pending.size() >= kke::voice::kFrameSamples) {
+        while (p.pending.size() >= khy::voice::kFrameSamples) {
             const auto frame = p.encoder.encode(p.pending.data());
-            p.pending.erase(p.pending.begin(), p.pending.begin() + kke::voice::kFrameSamples);
+            p.pending.erase(p.pending.begin(), p.pending.begin() + khy::voice::kFrameSamples);
             if (!frame.empty()) {
-                p.client->sendVoice(kke::net::VoiceChannel::All, p.seq++, frame);
+                p.client->sendVoice(khy::net::VoiceChannel::All, p.seq++, frame);
                 ++p.sent;
             }
         }
@@ -165,7 +165,7 @@ void frame() {
         char line[200];
         std::snprintf(line, sizeof line, "PROBE OK players=%zu id=%u", withState, p.client->playerId());
         std::string voice;
-#if KKE_ENABLE_VOICE
+#if KHY_ENABLE_VOICE
         char v[120] = {};
         if (p.voiceMode == "send") std::snprintf(v, sizeof v, " mic=%zu sent=%zu (%s)", p.micSamples, p.sent, p.mic.state().c_str());
         if (p.voiceMode == "listen")
@@ -183,36 +183,36 @@ void frame() {
 int main() {
     static Probe probe;
     g_probe = &probe;
-    probe.secure = std::make_unique<kke::net::SecureTransport>(probe.ws);
-    kke::net::NetConfig config;
-    config.gameId = query("game", "kke");
-    probe.client = std::make_unique<kke::net::NetClient>(*probe.secure, config);
+    probe.secure = std::make_unique<khy::net::SecureTransport>(probe.ws);
+    khy::net::NetConfig config;
+    config.gameId = query("game", "khy");
+    probe.client = std::make_unique<khy::net::NetClient>(*probe.secure, config);
     probe.startedAt = seconds();
     probe.voiceMode = query("voice", "");
-#if KKE_ENABLE_VOICE
+#if KHY_ENABLE_VOICE
     if (probe.voiceMode == "send") {
         std::string error;
-        if (!probe.mic.start(kke::voice::kSampleRate, &error)) {
+        if (!probe.mic.start(khy::voice::kSampleRate, &error)) {
             std::printf("PROBE FAIL microphone: %s\n", error.c_str());
             return 1;
         }
     } else if (probe.voiceMode == "listen") {
-        probe.client->onVoice = [](const kke::net::VoiceMsg& m) {
-            float out[kke::voice::kFrameSamples];
+        probe.client->onVoice = [](const khy::net::VoiceMsg& m) {
+            float out[khy::voice::kFrameSamples];
             if (!g_probe->decoder.decode(m.data, out)) return;
             ++g_probe->heard;
             for (float x : out) g_probe->sumSquares += double(x) * x;
-            g_probe->decodedSamples += kke::voice::kFrameSamples;
+            g_probe->decodedSamples += khy::voice::kFrameSamples;
         };
     }
 #else
     if (!probe.voiceMode.empty()) {
-        std::printf("PROBE FAIL this web build has no voice chat (KKE_ENABLE_VOICE)\n");
+        std::printf("PROBE FAIL this web build has no voice chat (KHY_ENABLE_VOICE)\n");
         return 1;
     }
 #endif
     if (const std::string dir = query("directory", ""); !dir.empty()) {
-        probe.directory = std::make_unique<kke::server::DirectoryWebBrowser>();
+        probe.directory = std::make_unique<khy::server::DirectoryWebBrowser>();
         std::string error;
         if (!probe.directory->query(dir, 27950, config.gameId, &error)) {
             std::printf("PROBE FAIL directory: %s\n", error.c_str());

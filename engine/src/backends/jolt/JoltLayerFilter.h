@@ -7,6 +7,6 @@
 #include <Jolt/Jolt.h>
 #include <Jolt/Physics/Collision/GroupFilter.h>
 
-namespace kke {
+namespace khy {
 JPH::Ref<JPH::GroupFilter> makeJoltLayerFilter();
 }

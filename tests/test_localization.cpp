@@ -1,4 +1,4 @@
-#include "kke/Localization.h"
+#include "khy/Localization.h"
 
 #include <gtest/gtest.h>
 
@@ -9,7 +9,7 @@
 // Translated text (docs/LOCALIZATION.md): tables, the fallback chain,
 // plural rules, numbers, and what a translator gets wrong.
 
-using kke::Localization;
+using khy::Localization;
 
 namespace {
 
@@ -361,7 +361,7 @@ TEST(Localization, ReportsWhatATranslatorMissedOrBroke) {
 
 TEST(Localization, LoadsAFolderAndReportsTheBadFiles) {
     namespace fs = std::filesystem;
-    const fs::path dir = fs::temp_directory_path() / "kke_locale_test";
+    const fs::path dir = fs::temp_directory_path() / "khy_locale_test";
     fs::remove_all(dir);
     fs::create_directories(dir);
     std::ofstream(dir / "en.json") << kEnglish;
@@ -392,7 +392,7 @@ TEST(Localization, ClearForgetsEverything) {
 TEST(Localization, EveryLanguageHasTheHudWordsAndTheSpeedTakesAValue) {
     Localization l;
     std::string error;
-    ASSERT_GT(l.loadFolder(std::string(KKE_SOURCE_DIR) + "/assets/locales", &error), 5) << error;
+    ASSERT_GT(l.loadFolder(std::string(KHY_SOURCE_DIR) + "/assets/locales", &error), 5) << error;
     const char* keys[] = { "hud.crouching", "hud.sprinting", "hud.running", "hud.walking", "hud.standing", "hud.air", "hud.vaulting", "hud.climbing", "hud.shimmying",
                            "hud.hanging", "hud.leaping", "hud.wallrun", "hud.crashed", "hud.taxiing", "hud.flying", "hud.driving", "hud.menu", "hud.speed" };
     for (const Localization::Language& lang : l.languages()) {

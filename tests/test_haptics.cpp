@@ -1,10 +1,10 @@
-// Haptics (ENG-F48, kke/Haptics.h): the mixer that feeds each player's pad.
+// Haptics (ENG-F48, khy/Haptics.h): the mixer that feeds each player's pad.
 
-#include "kke/Haptics.h"
+#include "khy/Haptics.h"
 
 #include <gtest/gtest.h>
 
-using namespace kke;
+using namespace khy;
 
 TEST(Haptics, APulseFadesAndEnds) {
     HapticMixer m;

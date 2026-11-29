@@ -1,6 +1,6 @@
 #version 450
 
-// The Kreative Kompas logo as a lit 3D mesh (kke/LogoMesh.h). Vertex colour is the brand colour
+// The Kreative Kompas logo as a lit 3D mesh (khy/LogoMesh.h). Vertex colour is the brand colour
 // (sRGB); normals are rotated by the piece's model rotation for lighting in
 // a fixed, camera-facing frame.
 

@@ -1,8 +1,8 @@
 # The destruction demo (README.md), made from the starter template.
 set(GAME_NAME destruction_demo)
 
-kke_add_game(${GAME_NAME} main.cpp PlayerModule.cpp PlayerBody.cpp DestructionDemoModule.cpp Demolition.cpp Arsenal.cpp Tools.cpp Sledge.cpp)
-target_link_libraries(${GAME_NAME} PRIVATE kke_engine)
+khy_add_game(${GAME_NAME} main.cpp PlayerModule.cpp PlayerBody.cpp DestructionDemoModule.cpp Demolition.cpp Arsenal.cpp Tools.cpp Sledge.cpp)
+target_link_libraries(${GAME_NAME} PRIVATE khy_engine)
 # Scripts run straight from this folder while you develop (save a file and
 # the running game reloads it); the copy next to the executable is used
 # when this folder isn't there (a game you've shipped).
@@ -30,7 +30,7 @@ foreach(font NotoSans-Regular.ttf NotoSans-Bold.ttf NotoSans-Italic.ttf NotoColo
 endforeach()
 foreach(shader cube.vert cube.frag glow.frag terrain.vert terrain.frag shadow.vert shadow.frag model.vert model_instanced.vert impostor_card.vert impostor_card.frag shadow_instanced.vert shadow_cutout.vert shadow_cutout_instanced.vert shadow_cutout.frag model.frag
                rml_ui.vert rml_ui.frag rml_gradient.frag sky.vert
-               # dust and sparks (kke::ParticleEffects), glass (drawTranslucent)
+               # dust and sparks (khy::ParticleEffects), glass (drawTranslucent)
                impostor.vert impostor.frag
                effect.vert effect_smoke.frag effect_spark.frag effect_glow.frag effect_flake.frag effect_ring.frag
                translucent_absorb.frag translucent_light.frag translucent_refract.frag)

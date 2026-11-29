@@ -1,32 +1,32 @@
 // The editor's Dependencies window (task 214, docs/EDITOR.md "Dependencies"): a game's
-// dependency graph (kke/DepGraph.h: what the player must do, get and reach before the end) laid
-// out by itself (kke/DepLayout.h: layers left to right, crossings swept out, swimlanes per room,
+// dependency graph (khy/DepGraph.h: what the player must do, get and reach before the end) laid
+// out by itself (khy/DepLayout.h: layers left to right, crossings swept out, swimlanes per room,
 // player or act), with a matrix view and a time view beside it. Every change is checked at once:
 // the bar turns green when the game can be finished and red when it can't, each node is ringed
 // red or amber for the problems it is in, and each problem says in plain words what goes wrong
 // (a soft lock: "use the only Small key on the Bone gate first and the Iron door can't be
 // opened") with buttons that fix it. Kids mode: big nodes, few words, and a new need that would
 // make a loop is refused with the reason. The graph is the truth; positions are only a view.
-#include "kke/modules/EditorModule.h"
-#include "kke/Steps.h"
+#include "khy/modules/EditorModule.h"
+#include "khy/Steps.h"
 
 #include "EditorWindows.h"
-#include "kke/AssetCatalog.h"
-#include "kke/DepGraph.h"
-#include "kke/DepLayout.h"
-#include "kke/DevTools.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/Gen.h"
-#include "kke/DepScene.h"
-#include "kke/Interactables.h"
-#include "kke/Isolation.h"
-#include "kke/modules/InteractionModule.h"
-#include "kke/modules/ScriptModule.h"
-#include "kke/Log.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/AssetCatalog.h"
+#include "khy/DepGraph.h"
+#include "khy/DepLayout.h"
+#include "khy/DevTools.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/Gen.h"
+#include "khy/DepScene.h"
+#include "khy/Interactables.h"
+#include "khy/Isolation.h"
+#include "khy/modules/InteractionModule.h"
+#include "khy/modules/ScriptModule.h"
+#include "khy/Log.h"
+#include "khy/RuntimeFolder.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -41,7 +41,7 @@
 #include <vector>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 namespace tbf = ui::icons::tbf;
@@ -99,7 +99,7 @@ DepView& state() {
 
 std::string samplesDir() {
     const char* base = runtimeBasePath();
-    return findAssetFolder("samples", { "KKE_DEP_SAMPLES" }, base ? base : "");
+    return findAssetFolder("samples", { "KHY_DEP_SAMPLES" }, base ? base : "");
 }
 
 std::vector<std::string> sampleFiles() {
@@ -202,7 +202,7 @@ dep::SceneFacts sceneFacts(Application* app, WireBus** busOut) {
 }
 
 // Reads the graph out of what the scene has: the wire things (zones, buttons, a script's doors), the interactables
-// and the wires between them (kke/DepScene.h). While the window shows it, it is read again whenever the scene changes
+// and the wires between them (khy/DepScene.h). While the window shows it, it is read again whenever the scene changes
 // (a wire added, a thing made) with what has happened so far kept.
 bool openScene(DepView& v, Application* app, bool refresh = false) {
     WireBus* bus = nullptr;
@@ -249,7 +249,7 @@ bool openDungeon(DepView& v) {
     }
     take(v, dep::fromLayout(r.layout), "dungeon seed " + std::to_string(v.dungeonSeed));
     std::snprintf(v.path, sizeof v.path, "dependencies/dungeon-%d.json", v.dungeonSeed);
-    v.note = "Made from ./kke gen dungeon --seed " + std::to_string(v.dungeonSeed) + " --rules zelda";
+    v.note = "Made from ./khy gen dungeon --seed " + std::to_string(v.dungeonSeed) + " --rules zelda";
     return true;
 }
 
@@ -283,8 +283,8 @@ bool depSaveFile(DepView& v) {
         return false;
     }
     std::error_code ec;
-    if (p.has_parent_path()) kke::isolation::makeFolders(p.parent_path(), ec);
-    kke::isolation::ofstream out(p);
+    if (p.has_parent_path()) khy::isolation::makeFolders(p.parent_path(), ec);
+    khy::isolation::ofstream out(p);
     out << dep::toJson(v.graph).dump(2) << "\n";
     v.note = out ? "Saved " + p.string() : "Could not write " + p.string();
     if (out) v.changed = false;
@@ -442,7 +442,7 @@ void depGraphView(DepView& v, glm::vec2 size) {
         v.zoom = z;
         v.moved = true;
     }
-    if (gui::isItemActive() && gui::isMouseDragging(kke::MouseButton::Right)) {
+    if (gui::isItemActive() && gui::isMouseDragging(khy::MouseButton::Right)) {
         v.moved = true;
         v.pan.x += gui::mouseDelta().x;
         v.pan.y += gui::mouseDelta().y;
@@ -583,13 +583,13 @@ void depGraphView(DepView& v, glm::vec2 size) {
     }
 
     // Picking and linking.
-    if (hovered && gui::isMouseClicked(kke::MouseButton::Left)) {
+    if (hovered && gui::isMouseClicked(khy::MouseButton::Left)) {
         v.dragFrom = hoverNode;
         v.selected = hoverNode;
     }
     if (v.dragFrom >= 0 && static_cast<size_t>(v.dragFrom) < v.graph.size()) {
-        if (gui::isMouseDown(kke::MouseButton::Left)) {
-            if (gui::isMouseDragging(kke::MouseButton::Left)) {
+        if (gui::isMouseDown(khy::MouseButton::Left)) {
+            if (gui::isMouseDragging(khy::MouseButton::Left)) {
                 const size_t f = static_cast<size_t>(v.dragFrom);
                 const glm::vec2 c = at(glm::vec2(static_cast<float>(d.layer[f]), d.row[f]));
                 dl.addLine(glm::vec2(c.x + hw, c.y), mouse, edgeColour(v.newKind), 2.5f * big);
@@ -681,7 +681,7 @@ void timeView(DepView& v, glm::vec2 size) {
     const glm::vec2 g0(o.x + label, o.y + fs * 1.8f);
     // Minute ticks.
     const float step = v.time.total > 30.0f ? 5.0f : v.time.total > 8.0f ? 1.0f : 0.5f;
-    for (const float t : kke::steps<float>(0.0f, v.time.total + 1e-3f, step)) {
+    for (const float t : khy::steps<float>(0.0f, v.time.total + 1e-3f, step)) {
         const float x = g0.x + t * perMin;
         dl.addLine(glm::vec2(x, g0.y), glm::vec2(x, g0.y + rowH * static_cast<float>(rows.size())), ui::colour(ui::Colour::Muted, 0.25f));
         char tick[16];
@@ -702,7 +702,7 @@ void timeView(DepView& v, glm::vec2 size) {
         const uint32_t col = b.critical ? ui::colour(ui::Colour::Neon) : ui::colour(ui::Colour::Slate);
         dl.addRectFilled(a, e, b.guessed ? (col & 0x00ffffffu) | 0x70000000u : col, 2.0f);
         if (b.guessed)
-            for (const float x : kke::stepsBelow<float>(a.x, e.x, 6.0f)) dl.addLine(glm::vec2(x, e.y), glm::vec2(std::min(x + 4.0f, e.x), a.y), ui::colour(ui::Colour::Night, 0.6f));
+            for (const float x : khy::stepsBelow<float>(a.x, e.x, 6.0f)) dl.addLine(glm::vec2(x, e.y), glm::vec2(std::min(x + 4.0f, e.x), a.y), ui::colour(ui::Colour::Night, 0.6f));
         if (v.selected == node) dl.addRect(glm::vec2(a.x - 2, a.y - 2), glm::vec2(e.x + 2, e.y + 2), ui::colour(ui::Colour::Cyan), 2.0f, 2.0f);
         if (gui::isItemClicked() && mouse.y >= y && mouse.y < y + rowH) v.selected = node;
     }
@@ -875,7 +875,7 @@ bool EditorModule::showDependencies() {
     DepView& v = state();
     knowProject(v, m_app);
     if (!v.loaded) {
-        if (const char* file = dev::env("KKE_DEP_FILE"); file && *file) openFile(v, file);
+        if (const char* file = dev::env("KHY_DEP_FILE"); file && *file) openFile(v, file);
         else openSample(v, "dungeon-broken.json");
     }
     return true;
@@ -949,8 +949,8 @@ void EditorModule::dependenciesPanel() {
     if (v.wantScene && openScene(v, m_app)) v.wantScene = false;
     if (!v.loaded && !v.wantScene) openSample(v, "dungeon-broken.json");
     if (v.dirty) recheck(v);
-    // KKE_EDITOR_WIRES_STEP (zones, wire, win) also runs from here, so a picture can make a puzzle with this window open instead of the Wires panel.
-    if (!m_showWires && dev::env("KKE_EDITOR_WIRES_STEP"))
+    // KHY_EDITOR_WIRES_STEP (zones, wire, win) also runs from here, so a picture can make a puzzle with this window open instead of the Wires panel.
+    if (!m_showWires && dev::env("KHY_EDITOR_WIRES_STEP"))
         if (auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr) wiresStep(wiresView(), *scripts);
     if (v.fromScene && ++v.sceneWait >= 20) {
         v.sceneWait = 0;
@@ -1015,7 +1015,7 @@ void EditorModule::dependenciesPanel() {
             gui::endDisabled();
         }
         ui::sameLineIfFits(fs * 2.0f);
-        if (ui::iconButton(tb::DeviceFloppy, "##depSave", "Save the graph as JSON to the path box (kke::dep's format: ./kke dep check reads it).")) depSaveFile(v);
+        if (ui::iconButton(tb::DeviceFloppy, "##depSave", "Save the graph as JSON to the path box (khy::dep's format: ./khy dep check reads it).")) depSaveFile(v);
         ui::sameLineIfFits(fs * 2.0f);
         gui::beginDisabled(v.undo.empty());
         if (ui::iconButton(tb::ArrowBackUp, "##depUndo", "Undo the last change (Ctrl+Z).")) restore(v, v.undo, v.redo);
@@ -1076,7 +1076,7 @@ void EditorModule::dependenciesPanel() {
         gui::textUnformatted(line);
         gui::setCursorScreenPos(glm::vec2(p.x, p.y + h + fs * 0.3f));
         gui::dummy(glm::vec2(w, 1.0f));
-        ui::itemTip("The live check (kke::dep): it runs on every change. Green: some order of play reaches the goal and nothing gets stuck.");
+        ui::itemTip("The live check (khy::dep): it runs on every change. Green: some order of play reaches the goal and nothing gets stuck.");
     }
 
     // ---- the body: the view on the left, the problems and the picked node on the right
@@ -1116,13 +1116,13 @@ void EditorModule::dependenciesPanel() {
     // Keys while the window has focus.
     if (gui::isWindowFocused(gui::FocusedFlags::RootAndChildWindows) && !gui::wantTextInput()) {
         const bool ctrl = gui::keyCtrl();
-        if (ctrl && gui::isKeyPressed(kke::Key::Z)) restore(v, v.undo, v.redo);
-        if (ctrl && gui::isKeyPressed(kke::Key::Y)) restore(v, v.redo, v.undo);
-        if (ctrl && gui::isKeyPressed(kke::Key::S)) depSaveFile(v);
-        if (gui::isKeyPressed(kke::Key::Delete) && v.selected >= 0) removeNode(v, v.selected);
+        if (ctrl && gui::isKeyPressed(khy::Key::Z)) restore(v, v.undo, v.redo);
+        if (ctrl && gui::isKeyPressed(khy::Key::Y)) restore(v, v.redo, v.undo);
+        if (ctrl && gui::isKeyPressed(khy::Key::S)) depSaveFile(v);
+        if (gui::isKeyPressed(khy::Key::Delete) && v.selected >= 0) removeNode(v, v.selected);
     }
     if (bigFont) gui::popFont();
     gui::end();
 }
 
-} // namespace kke
+} // namespace khy

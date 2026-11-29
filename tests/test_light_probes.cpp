@@ -1,10 +1,10 @@
-// ENG-F15: light probes baked by tracing rays (kke/LightProbes.h), on small
+// ENG-F15: light probes baked by tracing rays (khy/LightProbes.h), on small
 // analytic scenes: open sky, a floor, a roof, a sunlit red wall, a probe
 // inside a solid.
 
-#include "kke/LightProbes.h"
-#include "kke/ModelAsset.h"
-#include "kke/ProbeMeshScene.h"
+#include "khy/LightProbes.h"
+#include "khy/ModelAsset.h"
+#include "khy/ProbeMeshScene.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <gtest/gtest.h>
@@ -20,10 +20,10 @@
 #include <utility>
 #include <vector>
 
-using kke::LightProbeGrid;
-using kke::ProbeBakeSettings;
-using kke::ProbeHit;
-using kke::ProbeScene;
+using khy::LightProbeGrid;
+using khy::ProbeBakeSettings;
+using khy::ProbeHit;
+using khy::ProbeScene;
 
 namespace {
 
@@ -266,7 +266,7 @@ TEST(LightProbes, SaveAndLoadGiveTheSameProbes) {
     s.rays = 64;
     const std::vector<Box> floor = { { glm::vec3(-50, -1, -50), glm::vec3(50, 0, 50), glm::vec3(0.5f) } };
     const LightProbeGrid g = LightProbeGrid::bake(sceneOf(floor, glm::vec3(0.7f, 0.8f, 1.0f)), s);
-    const std::string path = (std::filesystem::temp_directory_path() / "kke_test_probes.kkprobes").string();
+    const std::string path = (std::filesystem::temp_directory_path() / "khy_test_probes.kkprobes").string();
     ASSERT_TRUE(g.save(path));
     LightProbeGrid back;
     ASSERT_TRUE(back.load(path));
@@ -303,19 +303,19 @@ TEST(LightProbes, ALampLightsTheFloorThatBouncesIntoTheProbes) {
 
 // The bake through a level's meshes: a red floor under a sunlit sky bleeds red into the probe above it.
 TEST(LightProbes, AMeshSceneBouncesItsOwnColour) {
-    kke::ModelData model;
-    kke::ModelMesh mesh;
+    khy::ModelData model;
+    khy::ModelMesh mesh;
     for (const glm::vec3 p : { glm::vec3(-20, 0, -20), glm::vec3(20, 0, -20), glm::vec3(20, 0, 20), glm::vec3(-20, 0, 20) }) {
-        kke::ModelVertex v;
+        khy::ModelVertex v;
         v.position = p;
         mesh.vertices.push_back(v);
     }
     mesh.indices = { 0, 2, 1, 0, 3, 2 };
-    kke::ModelMaterial red;
+    khy::ModelMaterial red;
     red.baseColor = glm::vec3(0.8f, 0.1f, 0.1f);
     model.materials.push_back(red);
     model.meshes.push_back(mesh);
-    auto meshes = std::make_shared<kke::ProbeMeshScene>();
+    auto meshes = std::make_shared<khy::ProbeMeshScene>();
     meshes->add(model, glm::mat4(1.0f));
     meshes->build();
     EXPECT_EQ(meshes->triangles(), 2u);
@@ -350,7 +350,7 @@ TEST(LightProbes, TheSunShareIsSavedAndOldFilesLoadWithout) {
     s.rays = 64;
     const std::vector<Box> floor = { { glm::vec3(-50, -1, -50), glm::vec3(50, 0, 50), glm::vec3(0.5f) } };
     const LightProbeGrid g = LightProbeGrid::bake(sceneOf(floor, glm::vec3(0.1f), glm::vec3(3.0f), glm::vec3(0, 1, 0)), s);
-    const std::string path = (std::filesystem::temp_directory_path() / "kke_test_probe_shares.kkprobes").string();
+    const std::string path = (std::filesystem::temp_directory_path() / "khy_test_probe_shares.kkprobes").string();
     ASSERT_TRUE(g.save(path));
     LightProbeGrid back;
     ASSERT_TRUE(back.load(path));
@@ -372,19 +372,19 @@ TEST(LightProbes, TheSunShareIsSavedAndOldFilesLoadWithout) {
 // Instanced: a model placed many times keeps its triangles once, and a ray finds
 // each copy where it stands, turned and scaled, with the normal in the world.
 TEST(LightProbes, MeshSceneCopiesShareTheirModel) {
-    kke::ModelData model;
-    kke::ModelMesh mesh;
+    khy::ModelData model;
+    khy::ModelMesh mesh;
     for (const glm::vec3& p : { glm::vec3(-1, 0, -1), glm::vec3(1, 0, -1), glm::vec3(1, 0, 1), glm::vec3(-1, 0, 1) }) {
-        kke::ModelVertex v;
+        khy::ModelVertex v;
         v.position = p;
         mesh.vertices.push_back(v);
     }
     mesh.indices = { 0, 2, 1, 0, 3, 2 }; // a 2 m square, flat on y = 0
-    kke::ModelMaterial green;
+    khy::ModelMaterial green;
     green.baseColor = glm::vec3(0.1f, 0.7f, 0.1f);
     model.materials.push_back(green);
     model.meshes.push_back(mesh);
-    kke::ProbeMeshScene scene;
+    khy::ProbeMeshScene scene;
     for (int i = 0; i < 1000; ++i) // a row of tiles along x, every 10 m, 5 m up
         scene.add(model, glm::translate(glm::mat4(1.0f), glm::vec3(10.0f * float(i), 5.0f, 0.0f)));
     // One more: stood on its edge (a wall facing +x) at z = 50, three times the size.
@@ -409,7 +409,7 @@ TEST(LightProbes, MeshSceneCopiesShareTheirModel) {
     EXPECT_FALSE(scene.trace(glm::vec3(-10.0f, 4.0f, 50.0f), glm::vec3(1, 0, 0), 100.0f).hit); // above its 3 m half-height
 
     // Gathered again with the models reused: nothing rebuilt, the same answers.
-    kke::ProbeMeshScene again;
+    khy::ProbeMeshScene again;
     again.reuse(scene);
     again.add(model, glm::translate(glm::mat4(1.0f), glm::vec3(0, 2, 0)));
     again.build();
@@ -464,7 +464,7 @@ TEST(LightProbes, VisibilityKeepsTheYardsLightOutOfTheRoom) {
 TEST(LightProbes, TheDistancesAreSavedAndOldFilesLoadWithout) {
     const ProbeScene scene = sceneOf(roomBesideYard(), glm::vec3(0.0f), glm::vec3(5.0f), glm::vec3(1.0f, 1.0f, 0.0f));
     const LightProbeGrid g = LightProbeGrid::bake(scene, roomGrid());
-    const std::string path = (std::filesystem::temp_directory_path() / "kke_test_probe_depth.kkprobes").string();
+    const std::string path = (std::filesystem::temp_directory_path() / "khy_test_probe_depth.kkprobes").string();
     ASSERT_TRUE(g.save(path));
     LightProbeGrid back;
     ASSERT_TRUE(back.load(path));
@@ -487,20 +487,20 @@ TEST(LightProbes, TheDistancesAreSavedAndOldFilesLoadWithout) {
 // Glowing materials (ENG-F01): a glowing floor, in a dark world, lights the probe above it
 // (off its front), not the one under it, and the glow scale turns it down to nothing.
 TEST(LightProbes, AGlowingMeshLightsTheProbesInFrontOfIt) {
-    kke::ModelData model;
-    kke::ModelMesh mesh;
+    khy::ModelData model;
+    khy::ModelMesh mesh;
     for (const glm::vec3 p : { glm::vec3(-20, 0, -20), glm::vec3(20, 0, -20), glm::vec3(20, 0, 20), glm::vec3(-20, 0, 20) }) {
-        kke::ModelVertex v;
+        khy::ModelVertex v;
         v.position = p;
         mesh.vertices.push_back(v);
     }
     mesh.indices = { 0, 2, 1, 0, 3, 2 }; // facing up
-    kke::ModelMaterial lava;
+    khy::ModelMaterial lava;
     lava.baseColor = glm::vec3(0.2f);
     lava.emissive = glm::vec3(3.0f, 0.6f, 0.1f);
     model.materials.push_back(lava);
     model.meshes.push_back(mesh);
-    auto meshes = std::make_shared<kke::ProbeMeshScene>();
+    auto meshes = std::make_shared<khy::ProbeMeshScene>();
     meshes->add(model, glm::mat4(1.0f));
     meshes->build();
     ProbeScene s;
@@ -519,22 +519,22 @@ TEST(LightProbes, AGlowingMeshLightsTheProbesInFrontOfIt) {
 
 // A material changed to glow builds the model again: the scene caches models by their materials.
 TEST(LightProbes, AMeshSceneSeesAMaterialStartGlowing) {
-    kke::ModelData model;
-    kke::ModelMesh mesh;
+    khy::ModelData model;
+    khy::ModelMesh mesh;
     for (const glm::vec3 p : { glm::vec3(-1, 0, -1), glm::vec3(1, 0, -1), glm::vec3(1, 0, 1), glm::vec3(-1, 0, 1) }) {
-        kke::ModelVertex v;
+        khy::ModelVertex v;
         v.position = p;
         mesh.vertices.push_back(v);
     }
     mesh.indices = { 0, 2, 1, 0, 3, 2 };
     model.materials.emplace_back();
     model.meshes.push_back(mesh);
-    kke::ProbeMeshScene a;
+    khy::ProbeMeshScene a;
     a.add(model, glm::mat4(1.0f));
     a.build();
     EXPECT_EQ(a.trace(glm::vec3(0, 1, 0), glm::vec3(0, -1, 0), 5.0f).emissive, glm::vec3(0.0f));
     model.materials[0].emissive = glm::vec3(2.0f);
-    kke::ProbeMeshScene b;
+    khy::ProbeMeshScene b;
     b.reuse(a);
     b.add(model, glm::mat4(1.0f));
     b.build();

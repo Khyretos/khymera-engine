@@ -13,7 +13,7 @@
 --
 -- Without the packs, plain blocks stand in and the log says what is missing.
 --
--- Options for tests and videos (developer builds, KKE_OPTION_<NAME>):
+-- Options for tests and videos (developer builds, KHY_OPTION_<NAME>):
 --   SCENE=dungeon|town   which one to build first (default dungeon)
 --   SEED=<n>             the first seed (default 162)
 --   WATCH=0              no filling: everything at once
@@ -23,11 +23,11 @@
 --   AUTO=<seconds>       by itself: a new seed that long after each one stands, the other scene
 --                        every second time (the benchmark suite's run)
 --   HITCHES=1            log every frame over 33 ms with the engine parts that took longest
---                        (run it without KKE_FIXED_DT: a test run bakes the bounce light in one go)
+--                        (run it without KHY_FIXED_DT: a test run bakes the bounce light in one go)
 --   MAP=1                log each dungeon's map as characters
 --   BENCH=<n>            at the start, solve n seeds of both scenes and log how long they take
 
-local opt = kke.option or function() return nil end
+local opt = khy.option or function() return nil end
 -- The walking character. The engine sets the global after this file loads, so look it up on each use
 -- (a plain `local player = player` would keep the nil it had at load time).
 local player = setmetatable({}, {
@@ -508,7 +508,7 @@ local function buildDungeon(rows, blockOf)
   dungeonBox = { min = Vec(-Cn * C / 2 + 0.3, 0.3, -R * C / 2 + 0.3), max = Vec(Cn * C / 2 - 0.3, WALL_H - 0.3, R * C / 2 - 0.3) }
   local span = math.max(Cn, R) * C
   overview = { pos = Vec(0, span * 0.72, span * 0.3), look = Vec(0, 0, span * 0.12), span = span }
-  if plain then kke.log("wfc: POLYGON_Dungeon not found: plain blocks stand in") end
+  if plain then khy.log("wfc: POLYGON_Dungeon not found: plain blocks stand in") end
 end
 
 -- ------------------------------------------------------------------ the town block
@@ -534,7 +534,7 @@ local function buildTown(r)
   local B = 12.0 -- a block's size: one road tile (measured below)
   if T.road then local s = size(T.road) B = math.max(6.0, math.min(24.0, math.max(s.x, s.z))) end
   local plain = T.road == nil
-  -- The grass goes a little under the tiles (physics.ground, kke/Ground.h): at the same height the
+  -- The grass goes a little under the tiles (physics.ground, khy/Ground.h): at the same height the
   -- road and pavement tiles flicker against it, the more the farther away. The overview sees it
   -- from up to about 1.8 blocks' width away. You walk on an invisible floor at the tiles' height.
   local span = math.max(W, H) * B
@@ -615,7 +615,7 @@ local function buildTown(r)
     end
   end
   overview = { span = span, pos = Vec(span * 0.15, span * 0.9, span * 0.55), look = Vec(0, 0, 0) }
-  if plain then kke.log("wfc: POLYGON_City not found: plain blocks stand in") end
+  if plain then khy.log("wfc: POLYGON_City not found: plain blocks stand in") end
 end
 
 -- ------------------------------------------------------------------ making one
@@ -653,7 +653,7 @@ local function setLook(which)
   end
   -- A low mist on the dungeon's floors that parts round you (MIST=0: none); none in town.
   if which ~= "town" and opt("mist") ~= "0" then mist.set({ thickness = 0.3, density = 0.35, coverage = 0.5, drift = 0.05, base = 0 }) else mist.off() end
-  if not music and not playing then kke.log("wfc: no " .. which .. " music in the sound library") end
+  if not music and not playing then khy.log("wfc: no " .. which .. " music in the sound library") end
 end
 
 -- The camera draws 100 m by default; from above, the far corner of a big dungeon is further
@@ -677,14 +677,14 @@ local function build(r)
     if not rows then rows, blockOf = dungeonMap(r) end -- no pause() inside: a zone never stays open over a yield
     plan = r.plan
     profile.pop()
-    if opt("map") == "1" then for _, row in ipairs(rows) do kke.log("wfc: " .. row) end end
+    if opt("map") == "1" then for _, row in ipairs(rows) do khy.log("wfc: " .. row) end end
     buildDungeon(rows, blockOf)
   end
   zone("sort", table.sort, queue, function(a, b) if a.at ~= b.at then return a.at < b.at end return a.n < b.n end)
-  kke.log(string.format("wfc: %s seed %d: %dx%d blocks in %.2f ms on a worker (%d choices, %d backtracks, %d tries), %d pieces to place",
+  khy.log(string.format("wfc: %s seed %d: %dx%d blocks in %.2f ms on a worker (%d choices, %d backtracks, %d tries), %d pieces to place",
     scene, seed, r.width, r.height, r.ms, r.decisions, r.backtracks, r.tries, #queue))
   zone("overview", holdOverview)
-  state, fillStart, shown = "filling", kke.time(), 0
+  state, fillStart, shown = "filling", khy.time(), 0
   if not WATCH then
     for _, q in ipairs(queue) do q.fn() end
     shown = #queue
@@ -698,12 +698,12 @@ local function generate()
   zone("look", setLook, scene)
   local w, h = sizeFor(scene)
   local spec = scene == "town" and townSpec(w, h, seed) or dungeonSpec(w, h, seed)
-  state, startedAt = "generating", kke.time()
+  state, startedAt = "generating", khy.time()
   job = wfc.start(spec, function(r)
     job = nil
     r.seedUsed = seed
     if not r.ok then
-      kke.log(string.format("wfc: %s seed %d failed (%s) - trying the next seed", scene, seed, tostring(r.failure)))
+      khy.log(string.format("wfc: %s seed %d failed (%s) - trying the next seed", scene, seed, tostring(r.failure)))
       seed = seed + 1
       generate()
       return
@@ -713,14 +713,14 @@ local function generate()
       r.rows, r.blockOf = dungeonMap(r)
       r.plan = applyRules(r.rows, r.width, r.height, seed)
       if not r.plan.ok then
-        kke.log(string.format("wfc: dungeon seed %d breaks the rule book (%s) - trying the next seed", seed, tostring(r.plan.why)))
+        khy.log(string.format("wfc: dungeon seed %d breaks the rule book (%s) - trying the next seed", seed, tostring(r.plan.why)))
         seed = seed + 1
         generate()
         return
       end
-      kke.log(string.format("wfc: dungeon seed %d keeps the '%s' rule book: %d keys, %d gates, %d things, a %d-cell traced way (%d states checked)",
+      khy.log(string.format("wfc: dungeon seed %d keeps the '%s' rule book: %d keys, %d gates, %d things, a %d-cell traced way (%d states checked)",
         seed, RULES, #(r.plan.keys or {}), #(r.plan.gates or {}), #(r.plan.items or {}), #(r.plan.route or {}), r.plan.states or 0))
-      for _, n in ipairs(r.plan.notes or {}) do kke.log("wfc: rule book: " .. n) end
+      for _, n in ipairs(r.plan.notes or {}) do khy.log("wfc: rule book: " .. n) end
     end
     -- Laid out a few rows a frame (pause), then the filling starts.
     builder = coroutine.create(function()
@@ -755,7 +755,7 @@ local function openGate(g, why)
     fx.play("dust", g.pos + Vec(0, 1, 0))
   end
   audio.event(g.kind == "cracked" and "impact.stone" or "ui.activate", { pos = g.pos, volume = 0.8 })
-  kke.log("wfc: " .. g.kind .. (g.level and (" " .. g.level) or "") .. " opened (" .. why .. ")")
+  khy.log("wfc: " .. g.kind .. (g.level and (" " .. g.level) or "") .. " opened (" .. why .. ")")
 end
 -- Walking: pick up what you reach, open a door whose key you carry, throw bombs (fire) at a
 -- cracked wall. A bomb flower gives bombs again each time you come back with fewer than three.
@@ -768,7 +768,7 @@ local function playRules(now)
       carried.keys[t.level] = true
       takeAway(t)
       audio.event("item.pickup", { volume = 0.8 })
-      kke.log("wfc: key " .. t.level .. " picked up")
+      khy.log("wfc: key " .. t.level .. " picked up")
     elseif t.kind == "bombs" and not t.taken and flat(pos, t.pos) < 1.6 then
       t.taken = true
       carried.bombs = math.min(BOMB_CARRY, carried.bombs + 2)
@@ -813,7 +813,7 @@ local function autoplay(now, dt)
     if not auto.done then
       auto.done = true
       player.steer(nil)
-      kke.log(string.format("wfc: play reached the end of the traced way in %.1f s (keys picked: %d, bombs left %d)", now - auto.started,
+      khy.log(string.format("wfc: play reached the end of the traced way in %.1f s (keys picked: %d, bombs left %d)", now - auto.started,
         (function() local n = 0 for _ in pairs(carried.keys) do n = n + 1 end return n end)(), carried.bombs))
     end
     return
@@ -825,7 +825,7 @@ local function autoplay(now, dt)
     if gate.kind == "cracked" and #fuses == 0 then throwBomb(pos, gate.pos - pos, now) end
     player.steer(Vec(gate.pos.x - pos.x, 0, gate.pos.z - pos.z):normalized() * 0.1)
     auto.wait = auto.wait + dt
-    if auto.wait > 10 then kke.log("wfc: play waited 10 s at a closed " .. gate.kind) auto.wait = 0 auto.k = auto.k + 1 end
+    if auto.wait > 10 then khy.log("wfc: play waited 10 s at a closed " .. gate.kind) auto.wait = 0 auto.k = auto.k + 1 end
     return
   end
   auto.wait = 0
@@ -834,7 +834,7 @@ local function autoplay(now, dt)
   auto.still = auto.still + dt
   if flat(pos, auto.from) > 0.3 then auto.still, auto.from = 0, pos end
   if to:length() < 1.0 or auto.still > 2.0 then
-    if auto.still > 2.0 then kke.log(string.format("wfc: play stuck at cell %d,%d, on to the next", cell[1], cell[2])) end
+    if auto.still > 2.0 then khy.log(string.format("wfc: play stuck at cell %d,%d, on to the next", cell[1], cell[2])) end
     auto.k, auto.still = auto.k + 1, 0
   else
     player.steer(to:normalized())
@@ -870,14 +870,14 @@ end
 
 -- Bounce light: probes over the dungeon, relit every frame from what they saw once, so the
 -- torches' light bounces off the walls. Baked once the ceilings are in (they hold the light in).
--- The bake is spread over frames (about 4 ms each); a test run with KKE_FIXED_DT bakes it in one
+-- The bake is spread over frames (about 4 ms each); a test run with KHY_FIXED_DT bakes it in one
 -- go, which shows as one very long frame.
 local function bakeBounce()
   if baked then return end
   baked = true
   if scene ~= "town" and dungeonBox then
     local ok, why = probes.bake({ min = dungeonBox.min, max = dungeonBox.max, spacing = 2, rays = 128, bounces = 2, live = true, instant = true })
-    if not ok then kke.log("wfc: bounce light: " .. tostring(why)) end
+    if not ok then khy.log("wfc: bounce light: " .. tostring(why)) end
   else
     probes.clear()
   end
@@ -906,7 +906,7 @@ local function bench(n)
     local sum = 0
     for _, t in ipairs(times) do sum = sum + t end
     if #times > 0 then
-      kke.log(string.format("wfc bench: %s %dx%d, %d seeds: median %.2f ms, mean %.2f, 95%% %.2f, max %.2f; %.1f backtracks a seed; %d failed after their tries",
+      khy.log(string.format("wfc bench: %s %dx%d, %d seeds: median %.2f ms, mean %.2f, 95%% %.2f, max %.2f; %.1f backtracks a seed; %d failed after their tries",
         which, w, h, n, times[(#times + 1) // 2], sum / #times, times[math.max(1, math.ceil(#times * 0.95))], times[#times], backs / #times, failed))
     end
   end
@@ -924,7 +924,7 @@ hook.Add("Think", "wfc.frame", function(dt)
     local ok, err = coroutine.resume(builder)
     profile.pop()
     if not ok then
-      kke.log("wfc: laying out failed: " .. tostring(err))
+      khy.log("wfc: laying out failed: " .. tostring(err))
       builder, inBuild = nil, false
     elseif coroutine.status(builder) == "dead" then
       builder = nil
@@ -932,7 +932,7 @@ hook.Add("Think", "wfc.frame", function(dt)
   end
   if state == "filling" then
     local total = #queue
-    local t = (kke.time() - fillStart) / math.max(0.1, FILL)
+    local t = (khy.time() - fillStart) / math.max(0.1, FILL)
     local want = math.min(total, math.floor(t * total + 0.5))
     local before = shown
     -- At most PER_FRAME pieces a frame: the filling follows the clock, but a slow frame must not
@@ -943,7 +943,7 @@ hook.Add("Think", "wfc.frame", function(dt)
       while shown < want do
         shown = shown + 1
         local ok, err = pcall(queue[shown].fn)
-        if not ok then kke.log("wfc: a piece failed: " .. tostring(err)) end
+        if not ok then khy.log("wfc: a piece failed: " .. tostring(err)) end
       end
       profile.pop()
     end
@@ -953,12 +953,12 @@ hook.Add("Think", "wfc.frame", function(dt)
       input.rumble(0.08, 0.04, 0.05)
     end
     if shown >= total then
-      doneAt = kke.time()
+      doneAt = khy.time()
       if not WALK then zone("bake", bakeBounce) end -- staying above: bake now, without the ceilings
       if WALK then zone("walk", walk) else state = "overview" end
     end
   end
-  if AUTO > 0 and (state == "overview" or state == "walking") and kke.time() - doneAt > AUTO then
+  if AUTO > 0 and (state == "overview" or state == "walking") and khy.time() - doneAt > AUTO then
     autoCount = autoCount + 1
     if autoCount % 2 == 0 then scene = scene == "town" and "dungeon" or "town" end
     seed = seed + 1
@@ -983,8 +983,8 @@ hook.Add("Think", "wfc.frame", function(dt)
     elseif state == "overview" then walk() end
   end
   if state == "walking" and scene ~= "town" then
-    if PLAY then autoplay(kke.time(), dt) end
-    playRules(kke.time())
+    if PLAY then autoplay(khy.time(), dt) end
+    playRules(khy.time())
   end
   prompts()
   if HITCHES then
@@ -999,12 +999,12 @@ hook.Add("Think", "wfc.frame", function(dt)
       end
       local passes = {}
       for _, g in ipairs(profile.gpu(3)) do passes[#passes + 1] = string.format("%s %.1f", g.name, g.last) end
-      kke.log(string.format("wfc hitch: %.1f ms (average %.1f) while %s: %s | gpu frame %s: %s", last, avg, state,
+      khy.log(string.format("wfc hitch: %.1f ms (average %.1f) while %s: %s | gpu frame %s: %s", last, avg, state,
         #parts > 0 and table.concat(parts, ", ") or "no part over 0.5 ms", gpu and string.format("%.1f", gpu) or "?", table.concat(passes, ", ")))
     end
   end
 end)
 
 if #missing > 0 then
-  kke.log(string.format("wfc: %d pieces not found (packs not installed?), plain blocks stand in: %s", #missing, table.concat(missing, ", ")))
+  khy.log(string.format("wfc: %d pieces not found (packs not installed?), plain blocks stand in: %s", #missing, table.concat(missing, ", ")))
 end

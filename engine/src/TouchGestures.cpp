@@ -1,10 +1,10 @@
-#include "kke/TouchGestures.h"
+#include "khy/TouchGestures.h"
 
 #include <algorithm>
 #include <cmath>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 TouchGestures::Finger* TouchGestures::find(uint64_t id) {
     for (Finger& f : m_fingers)
@@ -171,4 +171,4 @@ void GestureRecognizer::clear() {
 
 std::vector<TouchGesture> GestureRecognizer::take() { return std::exchange(m_out, {}); }
 
-} // namespace kke
+} // namespace khy

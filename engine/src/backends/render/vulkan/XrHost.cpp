@@ -1,7 +1,7 @@
 #include "../../../XrHost.h"
 
-#include "kke/Application.h"
-#include "kke/Viewports.h"
+#include "khy/Application.h"
+#include "khy/Viewports.h"
 #include "VulkanDevice.h"
 #include "VulkanRenderer.h"
 #include "VulkanViews.h"
@@ -9,7 +9,7 @@
 
 #include <utility>
 
-namespace kke::xrhost {
+namespace khy::xrhost {
 
 namespace {
 // Left eye on the left half of the image, right eye on the right (XrModule's eye views use the same halves).
@@ -59,4 +59,4 @@ void detach(Application& app) {
     app.vulkanRenderer().setHeadsetOutput({}); // back to the window's size
 }
 
-} // namespace kke::xrhost
+} // namespace khy::xrhost

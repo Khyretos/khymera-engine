@@ -42,8 +42,8 @@ while [ $# -gt 0 ]; do
 		;;
 	esac
 done
-[ -n "${KKE_ASSETS_DIR:-}" ] || printf '%s\n' "${args[@]}" | grep -qx -- --assets || {
-	echo "bake_with_art.sh: error: --assets <your Synty packs folder> (or set KKE_ASSETS_DIR)" >&2
+[ -n "${KHY_ASSETS_DIR:-}" ] || printf '%s\n' "${args[@]}" | grep -qx -- --assets || {
+	echo "bake_with_art.sh: error: --assets <your Synty packs folder> (or set KHY_ASSETS_DIR)" >&2
 	exit 1
 }
 exec "$(dirname "$0")/../bake" --only "$only" "${args[@]}"

@@ -14,15 +14,15 @@ clicked through in the editor yet.
 `assets/models/crate.glb` has `assets/models/crate.glb.meta`:
 
 ```json
-{ "format": "kke.meta", "version": 1, "uuid": "3f2b8c1e-5d4a-4e7b-9c3d-1a2b3c4d5e6f" }
+{ "format": "khy.meta", "version": 1, "uuid": "3f2b8c1e-5d4a-4e7b-9c3d-1a2b3c4d5e6f" }
 ```
 
-- The editor, `./kke analyze --fix` and the first run of a game in your project make the
+- The editor, `./khy analyze --fix` and the first run of a game in your project make the
   `.meta` files. Commit them with the assets.
 - Move or rename an asset in the editor (or with `AssetRegistry::move`) and its `.meta` moves
   with it. If you move a file by hand, move its `.meta` too.
 - Copied a file with the file manager? The `.meta` was copied as well, so two files share an id.
-  The next scan notices (`./kke analyze` says H010), keeps the id on the older file and gives the
+  The next scan notices (`./khy analyze` says H010), keeps the id on the older file and gives the
   copy a new one.
 - A `.meta` whose asset is gone (H012) is just clutter: delete it.
 - Which files get ids: models, pictures, sounds, fonts, Lua scripts, UI pages (`.rml`, `.rcss`),
@@ -40,7 +40,7 @@ clicked through in the editor yet.
 | Scene object (`*.scene.json`, `.kkb`) | random, made by `SceneFile::ensureIds` (the sandbox does it for each object it places) | the object's `"id"` |
 | A thing the engine made itself (C++) | random, for this run only (`stable` is false) | nowhere |
 
-The project's own id is in `.kke/project.json` (docs/PROJECT_REGISTRY.md).
+The project's own id is in `.khy/project.json` (docs/PROJECT_REGISTRY.md).
 
 ## In Lua
 
@@ -66,13 +66,13 @@ Copy button. `Project > Analyze Project` (File menu) checks the ids with everyth
 
 ## From a terminal
 
-`./kke ids <project> [kind]` lists every asset with its id, `./kke ids <project> --find <uuid>`
+`./khy ids <project> [kind]` lists every asset with its id, `./khy ids <project> --find <uuid>`
 says which asset has one. The same two commands are MCP tools.
 
 ## Code
 
-`kke/Uuid.h` (`Uuid::make`, `derive`, `parse`), `kke/AssetIds.h` (`AssetRegistry`),
-`kke/ProjectRegistry.h`, `ScriptModule::entityId` / `findEntity`, `Level::ensureIds`,
+`khy/Uuid.h` (`Uuid::make`, `derive`, `parse`), `khy/AssetIds.h` (`AssetRegistry`),
+`khy/ProjectRegistry.h`, `ScriptModule::entityId` / `findEntity`, `Level::ensureIds`,
 `SceneFile::ensureIds`. Random ids come from the operating system, never from the game's seeded
 generator, so a replay cannot give two things the same id.
 

@@ -1,5 +1,5 @@
 // Spray, wakes, cannon smoke, fire and splinters (README.md "Effects").
-// All kke::ParticleEffects (camera-facing puffs lit by the sun and the sky,
+// All khy::ParticleEffects (camera-facing puffs lit by the sun and the sky,
 // sparks as hot streaks): foam is white smoke lying on the water, spray is
 // white smoke thrown up that falls back, a broadside is a wall of white
 // gun smoke drifting downwind. Splinters are little floating bodies.
@@ -9,7 +9,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace kke_sea {
+namespace khy_sea {
 
 namespace {
 constexpr size_t kMaxSplinters = 160;
@@ -27,7 +27,7 @@ void SeaDemoModule::splash(const glm::vec3& at, float strength) {
     const int n = std::min(40, static_cast<int>(strength * 5.0f));
     for (int i = 0; i < n; ++i) {
         const float a = random01() * 6.2831853f, r = 0.4f + random01() * 0.6f;
-        kke::ParticleEffects::Particle p;
+        khy::ParticleEffects::Particle p;
         p.position = at + glm::vec3(std::cos(a), 0.0f, std::sin(a)) * 0.3f;
         p.velocity = glm::vec3(std::cos(a) * r, 1.0f, std::sin(a) * r) * (1.5f + random01() * strength * 0.7f);
         p.color = kFoam;
@@ -47,7 +47,7 @@ void SeaDemoModule::bigSplash(const glm::vec3& at) {
     if (!m_fx) return;
     for (int i = 0; i < 46; ++i) {
         const float a = random01() * 6.2831853f, r = random01() * 0.35f;
-        kke::ParticleEffects::Particle p;
+        khy::ParticleEffects::Particle p;
         p.position = at + glm::vec3(std::cos(a) * r, 0.0f, std::sin(a) * r);
         p.velocity = glm::vec3(std::cos(a) * r * 4.0f, 7.0f + random01() * 9.0f, std::sin(a) * r * 4.0f);
         p.color = kFoam;
@@ -62,7 +62,7 @@ void SeaDemoModule::bigSplash(const glm::vec3& at) {
     }
     for (int i = 0; i < 14; ++i) {
         const float a = static_cast<float>(i) / 14.0f * 6.2831853f;
-        kke::ParticleEffects::Particle p;
+        khy::ParticleEffects::Particle p;
         p.position = at + glm::vec3(std::cos(a), 0.1f, std::sin(a)) * 0.8f;
         p.velocity = glm::vec3(std::cos(a), 0.0f, std::sin(a)) * 2.5f;
         p.color = kFoam;
@@ -83,8 +83,8 @@ void SeaDemoModule::muzzle(const glm::vec3& at, const glm::vec3& dir, const glm:
     if (!m_fx) return;
     m_fx->sparks(at, dir, 16, 18.0f, shipVel);
     for (int i = 0; i < 3; ++i) {
-        kke::ParticleEffects::Particle f;
-        f.kind = kke::ParticleEffects::Kind::Spark;
+        khy::ParticleEffects::Particle f;
+        f.kind = khy::ParticleEffects::Kind::Spark;
         f.position = at + dir * 0.6f;
         f.velocity = dir * (25.0f + random01() * 10.0f) + shipVel;
         f.color = glm::vec3(9.0f, 4.5f, 1.4f);
@@ -94,7 +94,7 @@ void SeaDemoModule::muzzle(const glm::vec3& at, const glm::vec3& dir, const glm:
         m_fx->emit(f);
     }
     for (int i = 0; i < 9; ++i) {
-        kke::ParticleEffects::Particle s;
+        khy::ParticleEffects::Particle s;
         s.position = at + dir * (0.5f + random01() * 1.5f);
         s.velocity = dir * (6.0f + random01() * 9.0f) + shipVel * 0.6f + glm::vec3(random01() - 0.5f, random01() * 0.6f, random01() - 0.5f) * 1.5f;
         s.color = glm::vec3(0.86f + random01() * 0.08f);
@@ -131,7 +131,7 @@ void SeaDemoModule::splinters(const glm::vec3& at, const glm::vec3& dir, int cou
         f.life = 18.0f + random01() * 10.0f;
         f.body = m_bodies.add(half, 450.0f, at - dir * 0.3f,
                               glm::angleAxis(random01() * 6.28f, glm::normalize(glm::vec3(random01() - 0.5f, random01(), random01() - 0.5f))));
-        kke::FloatingBody& b = m_bodies.bodies()[f.body];
+        khy::FloatingBody& b = m_bodies.bodies()[f.body];
         b.pushesSmallBits = false;
         const glm::vec3 r(random01() - 0.5f, random01() * 0.8f + 0.3f, random01() - 0.5f);
         // Most fly back out the way the ball came in, some through.
@@ -165,7 +165,7 @@ void SeaDemoModule::wake(const Ship& s, float dt) {
         const float sgn = random01() < 0.5f ? -1.0f : 1.0f;
         glm::vec3 p = centre + fwd * (L * (1.0f - 2.0f * t)) + side * (sgn * B * (1.0f - 0.3f * t));
         p.y = m_waves.height({ p.x, p.z }, m_time) + 0.05f;
-        kke::ParticleEffects::Particle f;
+        khy::ParticleEffects::Particle f;
         f.position = p;
         f.velocity = side * (sgn * (0.8f + speed * 0.15f)) - fwd * (speed * 0.15f);
         f.color = kFoam;
@@ -185,7 +185,7 @@ void SeaDemoModule::wake(const Ship& s, float dt) {
     if (dig > 0.0f && speed > 2.0f && random01() < dt * speed * 4.0f) {
         for (int i = 0; i < 6; ++i) {
             const float sgn = random01() < 0.5f ? -1.0f : 1.0f;
-            kke::ParticleEffects::Particle p;
+            khy::ParticleEffects::Particle p;
             p.position = glm::vec3(bow.x, water, bow.z) + side * (sgn * B * 0.4f);
             p.velocity = side * (sgn * (1.5f + random01() * speed * 0.4f)) + fwd * speed * 0.6f + glm::vec3(0.0f, 2.0f + random01() * speed * 0.5f, 0.0f);
             p.color = kFoam;
@@ -211,8 +211,8 @@ void SeaDemoModule::burn(Ship& s, float dt) {
     for (const glm::vec3& at : s.fires) {
         const glm::vec3 p = glm::vec3(m * glm::vec4(at, 1.0f));
         if (p.y < m_waves.height({ p.x, p.z }, m_time)) continue; // under water: out
-        kke::ParticleEffects::Particle f;
-        f.kind = kke::ParticleEffects::Kind::Spark;
+        khy::ParticleEffects::Particle f;
+        f.kind = khy::ParticleEffects::Kind::Spark;
         f.position = p + glm::vec3(random01() - 0.5f, 0.0f, random01() - 0.5f) * 0.8f;
         f.velocity = glm::vec3((random01() - 0.5f) * 0.6f, 2.0f + random01() * 2.0f, (random01() - 0.5f) * 0.6f);
         f.color = glm::vec3(6.0f, 2.4f, 0.5f);
@@ -220,7 +220,7 @@ void SeaDemoModule::burn(Ship& s, float dt) {
         f.stretch = 0.12f;
         f.radius = 0.35f;
         m_fx->emit(f);
-        kke::ParticleEffects::Particle sm;
+        khy::ParticleEffects::Particle sm;
         sm.position = p + glm::vec3(0.0f, 0.8f, 0.0f);
         sm.velocity = glm::vec3(0.0f, 1.2f, 0.0f);
         sm.color = glm::vec3(0.1f + random01() * 0.06f);
@@ -244,10 +244,10 @@ void SeaDemoModule::stepDebris(float dt) {
             continue;
         }
         f.life -= dt;
-        kke::FloatingBody& b = m_bodies.bodies()[f.body];
+        khy::FloatingBody& b = m_bodies.bodies()[f.body];
         if (f.life < 3.0f) b.mass *= 1.0f + dt * 1.5f; // waterlogged: down it goes
         if (f.life <= 0.0f || !b.alive) {
-            for (kke::ModelModule::InstanceId id : f.instances) m_models->remove(id);
+            for (khy::ModelModule::InstanceId id : f.instances) m_models->remove(id);
             m_bodies.remove(f.body);
             m_floaters.erase(m_floaters.begin() + static_cast<std::ptrdiff_t>(i));
             continue;
@@ -256,4 +256,4 @@ void SeaDemoModule::stepDebris(float dt) {
     }
 }
 
-} // namespace kke_sea
+} // namespace khy_sea

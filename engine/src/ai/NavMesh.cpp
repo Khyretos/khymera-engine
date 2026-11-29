@@ -1,5 +1,5 @@
-// Credit: see kke/ai/NavMesh.h.
-#include "kke/ai/NavMesh.h"
+// Credit: see khy/ai/NavMesh.h.
+#include "khy/ai/NavMesh.h"
 
 #include <DetourCommon.h>
 #include <DetourNavMesh.h>
@@ -14,7 +14,7 @@
 #include <cstring>
 #include <unordered_set>
 
-namespace kke::ai {
+namespace khy::ai {
 
 namespace {
 
@@ -759,4 +759,4 @@ size_t NavMesh::linkCount() const {
 
 dtNavMesh* NavMesh::detour() const { return m ? m->mesh : nullptr; }
 
-} // namespace kke::ai
+} // namespace khy::ai

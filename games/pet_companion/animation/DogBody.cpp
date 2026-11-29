@@ -2,12 +2,12 @@
 
 #include "Scenery.h"
 
-#include "kke/Application.h"
-#include "kke/AssetCatalog.h"
-#include "kke/Log.h"
-#include "kke/SceneLoader.h"
-#include "kke/Ragdoll.h"
-#include "kke/SphereImpostors.h"
+#include "khy/Application.h"
+#include "khy/AssetCatalog.h"
+#include "khy/Log.h"
+#include "khy/SceneLoader.h"
+#include "khy/Ragdoll.h"
+#include "khy/SphereImpostors.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -27,7 +27,7 @@ constexpr float kPugHeight = 0.55f;
 glm::vec3 pos(const glm::mat4& m) { return glm::vec3(m[3]); }
 
 // Model-space transform of bone `b` in one frame of a clip (locals chained up the parents).
-glm::mat4 boneInFrame(const kke::ModelData& d, const std::vector<glm::mat4>& frame, int b) {
+glm::mat4 boneInFrame(const khy::ModelData& d, const std::vector<glm::mat4>& frame, int b) {
     glm::mat4 m(1.0f);
     for (int i = b; i >= 0; i = d.bones[size_t(i)].parent) m = (size_t(i) < frame.size() ? frame[size_t(i)] : d.bones[size_t(i)].localRest) * m;
     return m;
@@ -37,19 +37,19 @@ glm::mat4 boneInFrame(const kke::ModelData& d, const std::vector<glm::mat4>& fra
 // (bones the file doesn't move keep their rest pose). `speed` gets the
 // clip's own pace: how far its hips travel per second before the clip is
 // made to play in place (the game moves the dog).
-bool appendClip(kke::ModelData& target, const fs::path& file, const std::string& name, float* speed = nullptr) {
-    kke::ModelLoadOptions o;
+bool appendClip(khy::ModelData& target, const fs::path& file, const std::string& name, float* speed = nullptr) {
+    khy::ModelLoadOptions o;
     o.allowNoMeshes = true;
     o.clipsInPlace = false;
-    kke::ModelData src;
+    khy::ModelData src;
     try {
-        src = kke::loadModel(file.string(), o);
+        src = khy::loadModel(file.string(), o);
     } catch (const std::exception&) {
         return false;
     }
     if (src.animations.empty()) return false;
     if (speed) {
-        const kke::ModelAnimation& a = src.animations.front();
+        const khy::ModelAnimation& a = src.animations.front();
         const int hips = src.findBone("spine_C0_hip_joint");
         if (hips >= 0 && a.frames.size() > 1 && a.duration > 0.0f) {
             glm::vec3 d = pos(boneInFrame(src, a.frames.back(), hips)) - pos(boneInFrame(src, a.frames.front(), hips));
@@ -57,11 +57,11 @@ bool appendClip(kke::ModelData& target, const fs::path& file, const std::string&
             *speed = glm::length(d) / a.duration;
         }
     }
-    kke::makeClipsInPlace(src);
-    const kke::ModelAnimation& a = src.animations.front();
+    khy::makeClipsInPlace(src);
+    const khy::ModelAnimation& a = src.animations.front();
     std::vector<int> from(target.bones.size(), -1);
     for (size_t i = 0; i < target.bones.size(); ++i) from[i] = src.findBone(target.bones[i].name);
-    kke::ModelAnimation out;
+    khy::ModelAnimation out;
     out.name = name;
     out.duration = a.duration;
     out.sampleRate = a.sampleRate;
@@ -166,15 +166,15 @@ const char* dogActName(DogAct act) {
     return names[size_t(act)];
 }
 
-DogBody::DogBody(kke::Application& app, kke::ModelModule& models, command_kit::Scenery& scenery)
+DogBody::DogBody(khy::Application& app, khy::ModelModule& models, command_kit::Scenery& scenery)
     : m_models(models), m_scenery(scenery) {
     m_looks.resize(breeds().size());
     // No art: a brown block with a nose (facing +Z).
-    std::vector<kke::Vertex> v;
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     command_kit::appendBox({ 0, 0.3f, 0 }, { 0.15f, 0.15f, 0.3f }, { 0.75f, 0.55f, 0.35f }, v, idx);
     command_kit::appendBox({ 0, 0.45f, 0.33f }, { 0.1f, 0.1f, 0.1f }, { 0.35f, 0.25f, 0.15f }, v, idx);
-    m_block = std::make_unique<kke::DynamicMeshRenderer>(app);
+    m_block = std::make_unique<khy::DynamicMeshRenderer>(app);
     m_block->upload(v, idx);
 }
 
@@ -184,7 +184,7 @@ DogBody::~DogBody() {
 
 bool DogBody::available(int breed) const {
     if (breed < 0 || size_t(breed) >= breeds().size()) return false;
-    const kke::AssetCatalog& c = m_scenery.catalog();
+    const khy::AssetCatalog& c = m_scenery.catalog();
     if (breeds()[size_t(breed)].material.empty()) return c.find("Pug", { "Farm Animals Animated  by Quaternius" }) != nullptr;
     return c.find(kDogFile, { "POLYGON_Dogs" }) != nullptr;
 }
@@ -218,27 +218,27 @@ bool DogBody::load(int breed, int coat) {
 
 bool DogBody::loadSynty(const Breed& b) {
     Look& look = m_looks[size_t(&b - breeds().data())];
-    const kke::AssetCatalog& c = m_scenery.catalog();
-    const kke::CatalogAsset* asset = c.find(kDogFile, { "POLYGON_Dogs" });
+    const khy::AssetCatalog& c = m_scenery.catalog();
+    const khy::CatalogAsset* asset = c.find(kDogFile, { "POLYGON_Dogs" });
     if (!asset) return false;
     if (!look.model) {
-        kke::ModelLoadOptions opts = kke::packLoadOptions(c, *asset);
+        khy::ModelLoadOptions opts = khy::packLoadOptions(c, *asset);
         opts.loadAnimations = true;
-        kke::ModelData d;
+        khy::ModelData d;
         try {
-            d = kke::loadModel(asset->path, opts);
+            d = khy::loadModel(asset->path, opts);
         } catch (const std::exception& e) {
-            kke::log::get("Pet")->warn("dog: {}", e.what());
+            khy::log::get("Pet")->warn("dog: {}", e.what());
             return false;
         }
         // The file holds every breed on one skeleton: keep this one's parts (and its collar).
-        std::vector<kke::ModelMesh> keep;
-        for (kke::ModelMesh& m : d.meshes) {
+        std::vector<khy::ModelMesh> keep;
+        for (khy::ModelMesh& m : d.meshes) {
             const std::string& mat = m.material < d.materials.size() ? d.materials[m.material].name : std::string();
             if (mat.rfind(b.material + "_", 0) == 0) keep.push_back(std::move(m));
         }
         if (keep.empty()) {
-            kke::log::get("Pet")->warn("dog: no meshes for '{}' in {}", b.material, asset->path);
+            khy::log::get("Pet")->warn("dog: no meshes for '{}' in {}", b.material, asset->path);
             return false;
         }
         d.meshes = std::move(keep);
@@ -247,15 +247,15 @@ bool DogBody::loadSynty(const Breed& b) {
         for (const ClipFile& clip : kClips) {
             float* speed = std::string(clip.name) == "walk" ? &look.walk : std::string(clip.name) == "run" ? &look.run : nullptr;
             if (!appendClip(d, anims / clip.file, clip.name, speed))
-                kke::log::get("Pet")->warn("dog clip '{}' missing ({})", clip.name, clip.file);
+                khy::log::get("Pet")->warn("dog clip '{}' missing ({})", clip.name, clip.file);
         }
         // A pace that isn't a dog's (a clip made in place) falls back to one.
         if (look.walk < 0.4f || look.walk > 4.0f) look.walk = 1.3f;
         if (look.run < 2.0f || look.run > 15.0f) look.run = 5.5f;
         look.model = m_models.add(std::move(d), "pet-dog:" + b.id);
-        kke::log::get("Pet")->info("{}: POLYGON Dogs, walks at {:.2f} m/s and runs at {:.2f} m/s in its clips", b.label, look.walk, look.run);
+        khy::log::get("Pet")->info("{}: POLYGON Dogs, walks at {:.2f} m/s and runs at {:.2f} m/s in its clips", b.label, look.walk, look.run);
     }
-    const kke::ModelData* d = m_models.model(look.model);
+    const khy::ModelData* d = m_models.model(look.model);
     if (!d) return false;
     m_synty = true;
     m_scale = b.scale;
@@ -277,7 +277,7 @@ bool DogBody::loadSynty(const Breed& b) {
 bool DogBody::loadPug() {
     Look& look = m_looks.back();
     if (!look.model) look.model = m_scenery.model("Pug", { "Farm Animals Animated  by Quaternius" }, true);
-    const kke::ModelData* d = look.model ? m_models.model(look.model) : nullptr;
+    const khy::ModelData* d = look.model ? m_models.model(look.model) : nullptr;
     if (!d || d->bones.empty()) return false;
     m_synty = false;
     m_instance = m_models.spawn(look.model);
@@ -289,25 +289,25 @@ bool DogBody::loadPug() {
     return true;
 }
 
-void DogBody::setUpRig(const kke::ModelData& d) {
-    m_rig = kke::ModelData{};
+void DogBody::setUpRig(const khy::ModelData& d) {
+    m_rig = khy::ModelData{};
     m_rig.bones = d.bones;
     m_rig.animations = d.animations;
-    m_set = std::make_unique<kke::AnimationSet>(m_rig);
-    m_anim = std::make_unique<kke::Animator>(*m_set);
+    m_set = std::make_unique<khy::AnimationSet>(m_rig);
+    m_anim = std::make_unique<khy::Animator>(*m_set);
     m_state.assign(size_t(DogAct::Fall) + 1, -1);
-    m_legs = kke::LegPlacer();
-    m_gait = kke::ProceduralGait();
+    m_legs = khy::LegPlacer();
+    m_gait = khy::ProceduralGait();
     m_legChains.clear();
     m_upLegs.clear();
     m_lowLegs.clear();
-    const std::vector<glm::mat4> rest = kke::computeRestPose(m_rig);
+    const std::vector<glm::mat4> rest = khy::computeRestPose(m_rig);
 
     // How big it is: the skinned mesh's bounds (model space at rest), and
     // which way it faces: from its hind legs to its front legs.
     glm::vec3 mn(1e9f), mx(-1e9f);
-    for (const kke::ModelMesh& m : d.meshes)
-        for (const kke::ModelVertex& v : m.vertices) {
+    for (const khy::ModelMesh& m : d.meshes)
+        for (const khy::ModelVertex& v : m.vertices) {
             mn = glm::min(mn, v.position);
             mx = glm::max(mx, v.position);
         }
@@ -315,7 +315,7 @@ void DogBody::setUpRig(const kke::ModelData& d) {
         mn = d.boundsMin;
         mx = d.boundsMax;
     }
-    kke::QuadrupedBones qb;
+    khy::QuadrupedBones qb;
     if (m_synty) {
         qb.hips = "spine_C0_hip_joint";
         qb.neck = "neck_C0_1_joint";
@@ -352,7 +352,7 @@ void DogBody::setUpRig(const kke::ModelData& d) {
             const int c = clip(name);
             return c >= 0 ? m_anim->addClipState(name, c, loop) : -1;
         };
-        kke::BlendSpace1D move;
+        khy::BlendSpace1D move;
         move.points.push_back({ clip("idle"), 0.0f });
         if (clip("walk") >= 0) move.points.push_back({ clip("walk"), m_walk });
         if (clip("run") >= 0) move.points.push_back({ clip("run"), m_run });
@@ -372,37 +372,37 @@ void DogBody::setUpRig(const kke::ModelData& d) {
         m_sitBeg = state("sit_beg", true);
         m_sitYawn = state("sit_yawn", false);
         // Feet keep their clip height over the ground under them (a ramp, a seesaw).
-        std::vector<kke::TwoBoneChain> legs = kke::quadrupedLegChains(m_rig, qb);
+        std::vector<khy::TwoBoneChain> legs = khy::quadrupedLegChains(m_rig, qb);
         if (legs.size() == 4 && m_hips >= 0) {
-            kke::LegPlacer::Settings ls;
+            khy::LegPlacer::Settings ls;
             ls.maxDrop = 0.25f;
             ls.maxRaise = 0.25f;
-            m_legs = kke::LegPlacer(std::move(legs), m_hips, ls);
+            m_legs = khy::LegPlacer(std::move(legs), m_hips, ls);
         }
-        std::vector<kke::LookAt::Link> chain;
+        std::vector<khy::LookAt::Link> chain;
         for (const char* n : { "neck_C0_0_joint", "neck_C0_1_joint", "neck_C0_2_joint", "neck_C0_head_joint" }) {
             const int bone = m_rig.findBone(n);
             if (bone >= 0) chain.push_back({ bone, 1.0f });
         }
-        m_look = chain.empty() ? kke::LookAt() : kke::LookAt(chain, fwd);
+        m_look = chain.empty() ? khy::LookAt() : khy::LookAt(chain, fwd);
     } else {
         // The pug: Idle and Jump; procedural legs, sit and head.
         m_move = m_anim->addClipState("idle", m_set->find("Idle"), true);
         m_state.assign(m_state.size(), m_move);
         m_state[size_t(DogAct::Joy)] = m_state[size_t(DogAct::Leap)] = m_anim->addClipState("jump", m_set->find("Jump"), false, 1.2f);
-        m_legChains = kke::quadrupedLegChains(m_rig);
-        std::vector<kke::LegDesc> legs = kke::legsFromSkeleton(m_rig, m_legChains, glm::scale(glm::mat4(1.0f), glm::vec3(m_scale)));
+        m_legChains = khy::quadrupedLegChains(m_rig);
+        std::vector<khy::LegDesc> legs = khy::legsFromSkeleton(m_rig, m_legChains, glm::scale(glm::mat4(1.0f), glm::vec3(m_scale)));
         if (legs.size() == 4 && m_hips >= 0) {
-            kke::GaitSettings gs;
+            khy::GaitSettings gs;
             gs.stepHeight = 0.45f; // a short-legged dog lifts its paws high for its size
             gs.cycleFast = 0.25f;
-            m_gait = kke::ProceduralGait(std::move(legs), gs);
+            m_gait = khy::ProceduralGait(std::move(legs), gs);
         } else {
-            kke::log::get("Pet")->warn("the pug has {} of 4 leg chains: its legs stay still", legs.size());
+            khy::log::get("Pet")->warn("the pug has {} of 4 leg chains: its legs stay still", legs.size());
         }
         for (const char* n : { "FrontUpLeg.L", "FrontUpLeg.R", "BackUpLeg.L", "BackUpLeg.R" }) m_upLegs.push_back(m_rig.findBone(n));
         for (const char* n : { "FrontLowLeg.L", "FrontLowLeg.R", "BackLowLeg.L", "BackLowLeg.R" }) m_lowLegs.push_back(m_rig.findBone(n));
-        m_look = kke::LookAt::quadruped(m_rig);
+        m_look = khy::LookAt::quadruped(m_rig);
         m_yawOffset = 0.0f; // the pug faces +Z
     }
     m_anim->play(m_move, 0.0f);
@@ -433,7 +433,7 @@ void DogBody::update(const Frame& f, const Ground& ground, float dt) {
     }
     m_world = modelMatrix(f);
     m_models.setTransform(m_instance, m_world);
-    kke::Pose pose;
+    khy::Pose pose;
     if (m_synty) animateSynty(f, ground, dt, pose);
     else animatePug(f, dt, pose);
     if (m_look.valid()) {
@@ -443,11 +443,11 @@ void DogBody::update(const Frame& f, const Ground& ground, float dt) {
                           f.act == DogAct::Sniff || f.act == DogAct::Shake;
         m_look.apply(m_rig, pose, f.hasLook ? &target : nullptr, dt, busy ? 0.0f : 1.0f);
     }
-    m_bones = kke::poseToModel(m_rig, pose);
-    if (std::vector<glm::mat4>* locals = m_models.boneLocals(m_instance)) kke::poseToLocals(pose, *locals);
+    m_bones = khy::poseToModel(m_rig, pose);
+    if (std::vector<glm::mat4>* locals = m_models.boneLocals(m_instance)) khy::poseToLocals(pose, *locals);
 }
 
-void DogBody::animateSynty(const Frame& f, const Ground& ground, float dt, kke::Pose& pose) {
+void DogBody::animateSynty(const Frame& f, const Ground& ground, float dt, khy::Pose& pose) {
     // Sitting and lying down go through the pack's transitions both ways.
     // Wagging, barking or yawning while it sits stays sitting (the pack's
     // sitting versions); begging is always done sitting.
@@ -522,7 +522,7 @@ void DogBody::animateSynty(const Frame& f, const Ground& ground, float dt, kke::
     // Feet on the ground under them (in the air over a jump, they stay as the clip has them).
     if (m_legs.valid() && ground && f.act != DogAct::Leap && f.act != DogAct::Fall) {
         const glm::mat4 toWorld = m_world, toModel = glm::inverse(m_world);
-        const kke::LegPlacer::SurfaceQuery q = [&](const glm::vec3& from, glm::vec3& hit, glm::vec3& normal) {
+        const khy::LegPlacer::SurfaceQuery q = [&](const glm::vec3& from, glm::vec3& hit, glm::vec3& normal) {
             glm::vec3 h, n;
             if (!ground(glm::vec3(toWorld * glm::vec4(from, 1.0f)), h, n)) return false;
             hit = glm::vec3(toModel * glm::vec4(h, 1.0f));
@@ -533,7 +533,7 @@ void DogBody::animateSynty(const Frame& f, const Ground& ground, float dt, kke::
     }
 }
 
-void DogBody::animatePug(const Frame& f, float dt, kke::Pose& pose) {
+void DogBody::animatePug(const Frame& f, float dt, khy::Pose& pose) {
     const bool joy = f.act == DogAct::Joy || f.act == DogAct::Leap;
     const int jump = m_state[size_t(DogAct::Joy)];
     if (joy && m_anim->current() != jump) m_anim->play(jump, 0.1f, true);
@@ -549,7 +549,7 @@ void DogBody::animatePug(const Frame& f, float dt, kke::Pose& pose) {
     m_world = glm::scale(xf, glm::vec3(m_scale));
     m_models.setTransform(m_instance, m_world);
     if (m_gait.valid()) {
-        const kke::ProceduralGait::SurfaceQuery flat = [](const glm::vec3& from, glm::vec3& hit, glm::vec3& normal) {
+        const khy::ProceduralGait::SurfaceQuery flat = [](const glm::vec3& from, glm::vec3& hit, glm::vec3& normal) {
             hit = glm::vec3(from.x, 0.0f, from.z);
             normal = glm::vec3(0.0f, 1.0f, 0.0f);
             return true;
@@ -559,7 +559,7 @@ void DogBody::animatePug(const Frame& f, float dt, kke::Pose& pose) {
             m_gaitReady = true;
         }
         m_gait.update(body, f.velocity, f.turnRate, flat, dt);
-        kke::applyGait(m_rig, pose, m_legChains, m_hips, m_gait, m_world, (1.0f - m_sit) * (joy ? 0.0f : 1.0f));
+        khy::applyGait(m_rig, pose, m_legChains, m_hips, m_gait, m_world, (1.0f - m_sit) * (joy ? 0.0f : 1.0f));
     }
     // Sitting folds the back legs under and straightens the front ones.
     for (size_t i = 0; i < m_upLegs.size() && m_sit > 0.01f; ++i) {
@@ -616,11 +616,11 @@ glm::vec3 DogBody::headTop() const {
     return glm::vec3(m_blockXf * glm::vec4(0.0f, 0.56f, 0.3f, 1.0f));
 }
 
-void DogBody::render(const kke::RenderContext& ctx) {
+void DogBody::render(const khy::RenderContext& ctx) {
     if (!m_instance) m_block->draw(ctx, m_blockXf, 0.0f, 0.7f);
 }
 
-void DogBody::renderShadow(const kke::ShadowRenderContext& ctx) {
+void DogBody::renderShadow(const khy::ShadowRenderContext& ctx) {
     if (!m_instance) m_block->drawShadow(ctx, m_blockXf);
 }
 

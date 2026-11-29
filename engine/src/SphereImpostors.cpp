@@ -1,9 +1,9 @@
-#include "kke/SphereImpostors.h"
+#include "khy/SphereImpostors.h"
 
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/EditorWatch.h"
-#include "kke/GlFrame.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/EditorWatch.h"
+#include "khy/GlFrame.h"
 
 #include <algorithm>
 #include <cstring>
@@ -12,7 +12,7 @@
 #include <string>
 #include <tuple>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -137,7 +137,7 @@ void DynamicMeshRenderer::upload(const std::vector<Vertex>& vertices, const std:
     m_vertices = vertices;
     m_indices = indices;
     ++m_version;
-    // Bounds and average colour, for KKE ray tracing's stand-in box.
+    // Bounds and average colour, for KHY ray tracing's stand-in box.
     m_lo = glm::vec3(1e30f);
     m_hi = glm::vec3(-1e30f);
     glm::vec3 sum(0.0f);
@@ -389,4 +389,4 @@ void DynamicMeshRenderer::drawShadow(const ShadowRenderContext& ctx, const glm::
     ctx.list->drawIndexed(static_cast<uint32_t>(m_indices.size()), 1, 0, 0, 0);
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,5 +1,5 @@
-#include "kke/Index.h"
-#include "kke/ScreenGi.h"
+#include "khy/Index.h"
+#include "khy/ScreenGi.h"
 
 #include <gtest/gtest.h>
 
@@ -52,7 +52,7 @@ Hit cast(const Scene& s, const glm::vec3& dir) {
 }
 
 struct Frame {
-    kke::ScreenGiView view;
+    khy::ScreenGiView view;
     std::vector<Hit> pixels;
 };
 
@@ -61,24 +61,24 @@ Frame render(const Scene& s, int w = 320, int h = 180) {
     f.view.width = w;
     f.view.height = h;
     f.view.tanHalfFovY = 0.414f;
-    f.pixels.resize(kke::toIndex(w * h));
+    f.pixels.resize(khy::toIndex(w * h));
     for (int y = 0; y < h; ++y)
         for (int x = 0; x < w; ++x)
-            f.pixels[kke::toIndex(y * w + x)] = cast(s, glm::normalize(kke::screenGiViewPos(f.view, float(x), float(y), 1.0f)));
+            f.pixels[khy::toIndex(y * w + x)] = cast(s, glm::normalize(khy::screenGiViewPos(f.view, float(x), float(y), 1.0f)));
     return f;
 }
 
 // The method's view of a frame (the frame must outlive the returned view).
-kke::ScreenGiView viewOf(const Frame& f) {
-    kke::ScreenGiView v = f.view;
+khy::ScreenGiView viewOf(const Frame& f) {
+    khy::ScreenGiView v = f.view;
     const Frame* fp = &f;
-    v.depth = [fp](int x, int y) { return fp->pixels[kke::toIndex(y * fp->view.width + x)].depth; };
-    v.light = [fp](int x, int y) { return fp->pixels[kke::toIndex(y * fp->view.width + x)].light; };
+    v.depth = [fp](int x, int y) { return fp->pixels[khy::toIndex(y * fp->view.width + x)].depth; };
+    v.light = [fp](int x, int y) { return fp->pixels[khy::toIndex(y * fp->view.width + x)].light; };
     return v;
 }
 
 // The pixel showing view-space point p.
-void pixelOf(const kke::ScreenGiView& v, const glm::vec3& p, int& x, int& y) {
+void pixelOf(const khy::ScreenGiView& v, const glm::vec3& p, int& x, int& y) {
     const float aspect = static_cast<float>(v.width) / static_cast<float>(v.height);
     const float ndcX = p.x / (-p.z * aspect * v.tanHalfFovY), ndcY = p.y / (-p.z * v.tanHalfFovY);
     x = static_cast<int>(std::floor((ndcX + 1.0f) * 0.5f * static_cast<float>(v.width)));
@@ -88,37 +88,37 @@ void pixelOf(const kke::ScreenGiView& v, const glm::vec3& p, int& x, int& y) {
 } // namespace
 
 TEST(ScreenGi, SectorsCoverTheirShareOfTheHemisphere) {
-    EXPECT_EQ(kke::screenGiSectors(0.0f, 1.0f), 0xffffffffu);
-    EXPECT_EQ(kke::screenGiSectors(0.0f, 0.5f), 0x0000ffffu);
-    EXPECT_EQ(kke::screenGiSectors(0.5f, 1.0f), 0xffff0000u);
-    EXPECT_EQ(kke::screenGiSectors(0.4f, 0.4f), 0u); // nothing covered
-    EXPECT_EQ(kke::screenGiSectors(1.0f, 1.0f), 0u);
+    EXPECT_EQ(khy::screenGiSectors(0.0f, 1.0f), 0xffffffffu);
+    EXPECT_EQ(khy::screenGiSectors(0.0f, 0.5f), 0x0000ffffu);
+    EXPECT_EQ(khy::screenGiSectors(0.5f, 1.0f), 0xffff0000u);
+    EXPECT_EQ(khy::screenGiSectors(0.4f, 0.4f), 0u); // nothing covered
+    EXPECT_EQ(khy::screenGiSectors(1.0f, 1.0f), 0u);
     // Cosine-weighted: the normal is the middle, the surface's tangent the ends.
-    EXPECT_NEAR(kke::screenGiSector(0.3f, 0.3f), 0.5f, 1e-6f);
-    EXPECT_NEAR(kke::screenGiSector(0.3f + 1.5707963f, 0.3f), 1.0f, 1e-6f);
-    EXPECT_NEAR(kke::screenGiSector(-3.0f, 0.0f), 0.0f, 1e-6f);
+    EXPECT_NEAR(khy::screenGiSector(0.3f, 0.3f), 0.5f, 1e-6f);
+    EXPECT_NEAR(khy::screenGiSector(0.3f + 1.5707963f, 0.3f), 1.0f, 1e-6f);
+    EXPECT_NEAR(khy::screenGiSector(-3.0f, 0.0f), 0.0f, 1e-6f);
     // 30 degrees from the normal holds a quarter of the slice's weight (sin 30 = 0.5).
-    EXPECT_NEAR(kke::screenGiSector(0.5235988f, 0.0f), 0.75f, 1e-5f);
+    EXPECT_NEAR(khy::screenGiSector(0.5235988f, 0.0f), 0.75f, 1e-5f);
 }
 
 TEST(ScreenGi, AnOpenWallSeesEverything) {
     const Frame f = render(Scene{});
-    const kke::ScreenGiView v = viewOf(f);
+    const khy::ScreenGiView v = viewOf(f);
     int x, y;
     pixelOf(v, glm::vec3(-0.6f, 0.2f, -5.0f), x, y);
-    const kke::ScreenGiResult r = kke::screenGi(v, x, y, glm::vec3(0, 0, 1));
+    const khy::ScreenGiResult r = khy::screenGi(v, x, y, glm::vec3(0, 0, 1));
     EXPECT_NEAR(r.visibility, 1.0f, 1e-4f);
     EXPECT_NEAR(glm::length(r.bounce), 0.0f, 1e-6f);
 }
 
 TEST(ScreenGi, ARedWallTintsAndShadesTheWallBesideIt) {
     const Frame f = render(Scene{ true, false });
-    const kke::ScreenGiView v = viewOf(f);
+    const khy::ScreenGiView v = viewOf(f);
     int x, y;
     pixelOf(v, glm::vec3(0.85f, 0.0f, -5.0f), x, y);
-    const kke::ScreenGiResult near = kke::screenGi(v, x, y, glm::vec3(0, 0, 1));
+    const khy::ScreenGiResult near = khy::screenGi(v, x, y, glm::vec3(0, 0, 1));
     pixelOf(v, glm::vec3(0.3f, 0.0f, -5.0f), x, y);
-    const kke::ScreenGiResult far = kke::screenGi(v, x, y, glm::vec3(0, 0, 1));
+    const khy::ScreenGiResult far = khy::screenGi(v, x, y, glm::vec3(0, 0, 1));
     std::printf("red wall: 15 cm away visibility %.3f bounce (%.3f %.3f %.3f); 70 cm away %.3f (%.3f %.3f %.3f)\n",
                 static_cast<double>(near.visibility), static_cast<double>(near.bounce.r), static_cast<double>(near.bounce.g),
                 static_cast<double>(near.bounce.b), static_cast<double>(far.visibility), static_cast<double>(far.bounce.r),
@@ -134,13 +134,13 @@ TEST(ScreenGi, ARedWallTintsAndShadesTheWallBesideIt) {
 // of a wall shades only the sectors it covers, not everything behind it.
 TEST(ScreenGi, AThinPoleDoesNotDarkenTheWallBehindIt) {
     const Frame f = render(Scene{ false, true });
-    const kke::ScreenGiView v = viewOf(f);
+    const khy::ScreenGiView v = viewOf(f);
     int x, y;
     pixelOf(v, glm::vec3(-0.35f, 0.0f, -5.0f), x, y);
-    kke::ScreenGiSettings bitmask, horizon;
+    khy::ScreenGiSettings bitmask, horizon;
     horizon.horizonOnly = true;
-    const kke::ScreenGiResult a = kke::screenGi(v, x, y, glm::vec3(0, 0, 1), bitmask);
-    const kke::ScreenGiResult b = kke::screenGi(v, x, y, glm::vec3(0, 0, 1), horizon);
+    const khy::ScreenGiResult a = khy::screenGi(v, x, y, glm::vec3(0, 0, 1), bitmask);
+    const khy::ScreenGiResult b = khy::screenGi(v, x, y, glm::vec3(0, 0, 1), horizon);
     std::printf("thin pole: visibility with the bitmask %.3f, horizon-based %.3f\n", static_cast<double>(a.visibility),
                 static_cast<double>(b.visibility));
     EXPECT_GT(a.visibility, 0.85f);
@@ -150,10 +150,10 @@ TEST(ScreenGi, AThinPoleDoesNotDarkenTheWallBehindIt) {
 
 TEST(ScreenGi, SkyPixelsAndNoSlicesLeaveItAlone) {
     const Frame f = render(Scene{});
-    kke::ScreenGiView v = viewOf(f);
+    khy::ScreenGiView v = viewOf(f);
     v.depth = [](int, int) { return 0.0f; };
-    EXPECT_FLOAT_EQ(kke::screenGi(v, 10, 10, glm::vec3(0, 0, 1)).visibility, 1.0f);
-    kke::ScreenGiSettings none;
+    EXPECT_FLOAT_EQ(khy::screenGi(v, 10, 10, glm::vec3(0, 0, 1)).visibility, 1.0f);
+    khy::ScreenGiSettings none;
     none.slices = 0;
-    EXPECT_FLOAT_EQ(kke::screenGi(viewOf(f), 10, 10, glm::vec3(0, 0, 1), none).visibility, 1.0f);
+    EXPECT_FLOAT_EQ(khy::screenGi(viewOf(f), 10, 10, glm::vec3(0, 0, 1), none).visibility, 1.0f);
 }

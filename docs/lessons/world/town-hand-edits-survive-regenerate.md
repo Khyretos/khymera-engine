@@ -9,10 +9,10 @@ tasks: [158]
 tags: [city, blueprint, editor, regenerate]
 what: Hand edits to a house's inside walls (a wall out, a doorway in) are laid over its floor plan every time the town of that seed is built
 why: a generated world is only a starting point when the edits you make by hand survive the next generate
-how: the floor plans become blueprint wall places (kke/Blueprint.h); an edits file is applied to them after the plan passes its checks
+how: the floor plans become blueprint wall places (khy/Blueprint.h); an edits file is applied to them after the plan passes its checks
 purpose: a town you tuned by hand stays tuned when you change anything else and regenerate
 settings:
-  - name: KKE_TOWN_EDITS
+  - name: KHY_TOWN_EDITS
     default: data/blueprints/city-<seed>.json
     range: a file path
     does: the edits file laid over this town's inside walls

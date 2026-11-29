@@ -1,9 +1,9 @@
-#include "kke/ParticleStep.h"
+#include "khy/ParticleStep.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -105,4 +105,4 @@ void particleBounce(StepParticle& p, ParticleSim::Kind kind, const glm::vec3& su
     p.velocity = along * (bounces ? 0.6f : 1.0f) - normal * into * (bounces ? 0.35f : 0.0f);
 }
 
-} // namespace kke
+} // namespace khy

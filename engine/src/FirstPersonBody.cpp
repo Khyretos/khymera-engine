@@ -1,12 +1,12 @@
-#include "kke/FirstPersonBody.h"
+#include "khy/FirstPersonBody.h"
 
-#include "kke/ModelAsset.h"
+#include "khy/ModelAsset.h"
 
 #include <algorithm>
 #include <cctype>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -122,4 +122,4 @@ glm::vec3 FirstPersonBody::eye(const glm::mat4& model, const glm::vec3& feet, fl
     return e;
 }
 
-} // namespace kke
+} // namespace khy

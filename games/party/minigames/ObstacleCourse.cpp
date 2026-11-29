@@ -8,10 +8,10 @@
 // machine), so nothing but the doors needs sending online.
 
 #include "../Minigame.h"
-#include "kke/Parse.h"
+#include "khy/Parse.h"
 
-#include "kke/DevTools.h"
-#include "kke/ImpactSynth.h"
+#include "khy/DevTools.h"
+#include "khy/ImpactSynth.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -91,7 +91,7 @@ public:
             s.half = kHalfWidth - 0.2f;
             s.speed = (i % 2 ? -1.0f : 1.0f) * rng.range(1.6f, 2.3f);
             s.phase = rng.range(0.0f, 2.0f * kPi);
-            std::vector<kke::Vertex> v;
+            std::vector<khy::Vertex> v;
             std::vector<uint32_t> idx;
             MeshBuilder mb{ v, idx };
             mb.cylinder({ 0.0f, 0.0f, 0.0f }, 0.35f, 0.35f, 0.9f, kObstacle, 16);
@@ -108,12 +108,12 @@ public:
             s.range = 3.0f;
             s.speed = rng.range(0.9f, 1.4f);
             s.phase = rng.range(0.0f, 2.0f * kPi);
-            kke::RigidWorld::BodyDesc d;
-            d.motion = kke::RigidWorld::Motion::Kinematic;
+            khy::RigidWorld::BodyDesc d;
+            d.motion = khy::RigidWorld::Motion::Kinematic;
             d.halfExtents = { 1.8f, 0.3f, 1.9f };
             d.position = { 0.0f, -0.3f, s.z };
             d.friction = 1.0f;
-            std::vector<kke::Vertex> v;
+            std::vector<khy::Vertex> v;
             std::vector<uint32_t> idx;
             MeshBuilder{ v, idx }.box(glm::vec3(0.0f), d.halfExtents, glm::vec3(0.55f, 0.9f, 0.55f));
             s.part = a.addPart(d, std::move(v), std::move(idx));
@@ -127,7 +127,7 @@ public:
             h.phase = rng.range(0.0f, 2.0f * kPi);
             a.levelMesh().box({ 0.0f, 7.2f, h.z }, { kHalfWidth + 0.6f, 0.2f, 0.2f }, kObstacle);
             for (int s = -1; s <= 1; s += 2) a.levelMesh().box({ (kHalfWidth + 0.6f) * static_cast<float>(s), 3.6f, h.z }, { 0.2f, 3.6f, 0.2f }, kObstacle);
-            std::vector<kke::Vertex> v;
+            std::vector<khy::Vertex> v;
             std::vector<uint32_t> idx;
             MeshBuilder mb{ v, idx };
             mb.box({ 0.0f, -2.9f, 0.0f }, { 0.08f, 2.9f, 0.08f }, glm::vec3(0.8f));
@@ -137,9 +137,9 @@ public:
         }
         // The disc: a turning round platform, and a bridge on and off it.
         {
-            kke::RigidWorld::BodyDesc d;
-            d.shape = kke::RigidWorld::Shape::ConvexHull;
-            d.motion = kke::RigidWorld::Motion::Kinematic;
+            khy::RigidWorld::BodyDesc d;
+            d.shape = khy::RigidWorld::Shape::ConvexHull;
+            d.motion = khy::RigidWorld::Motion::Kinematic;
             d.position = { 0.0f, 0.0f, kDiscZ };
             d.friction = 1.0f;
             for (int k = 0; k < 24; ++k) {
@@ -147,7 +147,7 @@ public:
                 d.points.push_back({ std::cos(th) * kDiscR, 0.0f, std::sin(th) * kDiscR });
                 d.points.push_back({ std::cos(th) * kDiscR, -0.6f, std::sin(th) * kDiscR });
             }
-            std::vector<kke::Vertex> v;
+            std::vector<khy::Vertex> v;
             std::vector<uint32_t> idx;
             MeshBuilder mb{ v, idx };
             mb.cylinder({ 0.0f, -0.6f, 0.0f }, kDiscR, kDiscR, 0.6f, glm::vec3(1.0f, 0.8f, 0.3f), 40);
@@ -171,11 +171,11 @@ public:
             a.staticBox({ 0.0f, 3.2f, kDoorZ }, { kHalfWidth, 0.6f, 0.25f }, kObstacle);
             for (int k = 0; k < 5; ++k) {
                 const float x = -kHalfWidth + w * (static_cast<float>(k) + 0.5f);
-                kke::RigidWorld::BodyDesc d;
-                d.motion = kke::RigidWorld::Motion::Static;
+                khy::RigidWorld::BodyDesc d;
+                d.motion = khy::RigidWorld::Motion::Static;
                 d.halfExtents = { w * 0.5f - 0.05f, 1.3f, 0.2f };
                 d.position = { x, 1.3f, kDoorZ };
-                std::vector<kke::Vertex> v;
+                std::vector<khy::Vertex> v;
                 std::vector<uint32_t> idx;
                 MeshBuilder mb{ v, idx };
                 mb.box(glm::vec3(0.0f), d.halfExtents, beanColour(k + 1));
@@ -206,7 +206,7 @@ public:
             for (int k = 0; k < 3; ++k) {
                 Ball b;
                 b.offset = static_cast<float>(k) / 3.0f;
-                std::vector<kke::Vertex> v;
+                std::vector<khy::Vertex> v;
                 std::vector<uint32_t> idx;
                 MeshBuilder{ v, idx }.ellipsoid(glm::vec3(0.0f), glm::vec3(kBallR), beanColour(3 + k * 2), 20, 12);
                 b.part = a.addVisual(std::move(v), std::move(idx));
@@ -231,9 +231,9 @@ public:
         const int inRow = std::min(perRow, count - row * perRow);
         feet = glm::vec3((static_cast<float>(col) - static_cast<float>(inRow - 1) * 0.5f) * 1.4f, 0.05f, kStartZ + 1.5f + static_cast<float>(row) * 1.6f);
         yaw = 0.0f;
-        // KKE_OBSTACLE_FROM=<n>: start at checkpoint n (1..5) instead, to try a later part.
-        if (const char* from = kke::dev::env("KKE_OBSTACLE_FROM")) {
-            const int k = std::clamp(kke::toInt(from), 0, static_cast<int>(sizeof(kCheckpoints) / sizeof(kCheckpoints[0])) - 1);
+        // KHY_OBSTACLE_FROM=<n>: start at checkpoint n (1..5) instead, to try a later part.
+        if (const char* from = khy::dev::env("KHY_OBSTACLE_FROM")) {
+            const int k = std::clamp(khy::toInt(from), 0, static_cast<int>(sizeof(kCheckpoints) / sizeof(kCheckpoints[0])) - 1);
             feet.z += kCheckpoints[k] - kStartZ + 1.0f;
             if (kCheckpoints[k] < kSlopeZ0) feet.y += kSlopeRise * 0.1f;
         }
@@ -243,7 +243,7 @@ public:
         m_time = a.time();
         place(a, dt);
         if (!a.playing()) return;
-        kke::RigidWorld& w = a.world();
+        khy::RigidWorld& w = a.world();
         for (Bean& b : a.beans()) {
             if (b.remote || !b.active || b.hidden) continue;
             const glm::vec3 p = b.feet(w);
@@ -293,7 +293,7 @@ public:
 
     BeanInput bot(Arena& a, Bean& b, float dt) override {
         BeanInput in;
-        kke::RigidWorld& w = a.world();
+        khy::RigidWorld& w = a.world();
         const glm::vec3 p = b.feet(w);
         const float skill = 0.75f + 0.1f * static_cast<float>(b.difficulty);
         // Each bot keeps a lane (b.a) and re-picks it now and then.
@@ -308,7 +308,7 @@ public:
         if (p.z < kGapZ0 + 1.5f && p.z > kGapZ1) {
             for (const Slider& s : m_sliders)
                 if (s.z < p.z + 0.5f && s.z > p.z - 6.5f) {
-                    const float sx = a.part(s.part).body != kke::RigidWorld::kNoBody ? w.position(a.part(s.part).body).x : 0.0f;
+                    const float sx = a.part(s.part).body != khy::RigidWorld::kNoBody ? w.position(a.part(s.part).body).x : 0.0f;
                     targetX = sx;
                     const bool onIt = std::abs(p.z - s.z) < 1.8f;
                     if (!onIt && std::abs(sx - p.x) > 1.2f && b.grounded) {
@@ -410,7 +410,7 @@ private:
             const float speed = std::max(5.0f, glm::length(sweep) * 1.4f);
             sweep = glm::length(sweep) > 1e-3f ? glm::normalize(sweep) : glm::vec2(perp.x, perp.y) / std::max(glm::length(perp), 1e-3f);
             a.knock(b, glm::vec3(sweep.x, 0.0f, sweep.y) * speed + glm::vec3(0.0f, 4.5f, 0.0f), 0.7f);
-            a.sound(p + glm::vec3(0.0f, 0.6f, 0.0f), kke::AudioMaterialTable::Plastic, 0.7f);
+            a.sound(p + glm::vec3(0.0f, 0.6f, 0.0f), khy::AudioMaterialTable::Plastic, 0.7f);
             b.bumped = 0.5f;
             return;
         }
@@ -424,7 +424,7 @@ private:
             if (std::abs(d.x) > 0.75f + kBeanRadius || std::abs(d.y) > 0.75f + 0.65f || std::abs(d.z) > 1.1f + kBeanRadius) continue;
             const float swing = std::cos(h.speed * m_time + h.phase) * h.speed; // sign: which way it's going
             a.knock(b, glm::vec3(swing >= 0.0f ? 9.0f : -9.0f, 5.0f, 0.0f), 1.0f);
-            a.sound(body, kke::AudioMaterialTable::Wood, 0.9f);
+            a.sound(body, khy::AudioMaterialTable::Wood, 0.9f);
             b.bumped = 0.6f;
             return;
         }
@@ -437,7 +437,7 @@ private:
             if (glm::length(d) > kBallR + kBeanRadius + 0.1f) continue;
             glm::vec3 out = glm::normalize(glm::vec3(d.x, 0.0f, d.z) + glm::vec3(0.0f, 0.0f, 0.6f));
             a.knock(b, out * 8.0f + glm::vec3(0.0f, 5.0f, 0.0f), 0.9f);
-            a.sound(c, kke::AudioMaterialTable::Rubber, 0.9f);
+            a.sound(c, khy::AudioMaterialTable::Rubber, 0.9f);
             b.bumped = 0.6f;
             return;
         }
@@ -451,7 +451,7 @@ private:
             m_doorSeenSolid[k] = true; // everyone saw that
             if (b.bot) b.i = -1;       // pick again (Bean::i, the bot's door)
             a.knock(b, glm::vec3(0.0f, 1.5f, 3.0f), 0.3f);
-            a.sound(p + glm::vec3(0.0f, 1.0f, 0.0f), kke::AudioMaterialTable::Wood, 0.5f);
+            a.sound(p + glm::vec3(0.0f, 1.0f, 0.0f), khy::AudioMaterialTable::Wood, 0.5f);
             b.bumped = 0.4f;
             return;
         }
@@ -464,7 +464,7 @@ private:
         const glm::vec3 at(-kHalfWidth + wd * (static_cast<float>(k) + 0.5f), 1.3f, kDoorZ);
         a.removePart(m_doorParts[static_cast<size_t>(k)]);
         a.burst(at, beanColour(k + 1), 50, 6.0f);
-        a.sound(at, kke::AudioMaterialTable::Wood, 1.0f);
+        a.sound(at, khy::AudioMaterialTable::Wood, 1.0f);
     }
 };
 

@@ -1,5 +1,5 @@
 -- Break the targets: a whole (small) game in one Lua file.
--- Walkthrough: games/first_lua_game/README.md. Runs in kke_demo.
+-- Walkthrough: games/first_lua_game/README.md. Runs in khy_demo.
 --
 -- The game starts and stops at a stand in the world, not with a key
 -- (Kees 2026-11-15: "an action in the world where you start and stop it
@@ -180,7 +180,7 @@ end
 standButton = button and button.add { pos = STAND, reach = 2.2, label = "Start target practice", press = pressStand }
 buildStand()
 
--- Shots are counted the way kke_demo fires them: once on the press, then
+-- Shots are counted the way khy_demo fires them: once on the press, then
 -- every 0.25 s while "fire" is held. The board shows near the stand, while
 -- a round runs and while the results are up; walking far off ends a round.
 local shotWait = 0

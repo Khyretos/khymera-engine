@@ -4,12 +4,12 @@
 
 *Khymera Animation Demo* (`demos/anim_demo/`). Blend spaces, retargeting between rigs, inertialization and clip tools side by side.
 
-Run it: `cd build/bin && ./kke demo anim`. The page that describes the demo: [anim_demo](../../demos/anim_demo.md).
+Run it: `cd build/bin && ./khy demo anim`. The page that describes the demo: [anim_demo](../../demos/anim_demo.md).
 
 ## Do this
 
-1. Blend idle, walk and jog from velocity with a `kke::BlendSpace2D`.
-2. Copy a pose between two rigs with `kke::PoseRetarget`, even with different rest poses.
+1. Blend idle, walk and jog from velocity with a `khy::BlendSpace2D`.
+2. Copy a pose between two rigs with `khy::PoseRetarget`, even with different rest poses.
 3. Layer clips with masks (arms wave while legs walk) with the `anim` table.
 4. Switch clips without a pop with inertialization (`anim.inertialize`).
 
@@ -18,7 +18,7 @@ Run it: `cd build/bin && ./kke demo anim`. The page that describes the demo: [an
 - Engine modules (from its `game.json`): `AnimDemo`, `Models`, `OrbitCamera`, `Audio`, `DebugControl`, `DemoPanel`, `Input`, `Stats`, `UI`, `DemoControls`, `AssetWarning`.
 - 13 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `anim`.
-- C++ headers worth reading: `kke/AnimRig.h`, `kke/Animator.h`, `kke/ProceduralAnim.h`, `kke/AnimPlayer.h` ([all headers](../reference/cpp-api.md)).
+- C++ headers worth reading: `khy/AnimRig.h`, `khy/Animator.h`, `khy/ProceduralAnim.h`, `khy/AnimPlayer.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [ANIMATION_PLAYER.md](../../ANIMATION_PLAYER.md), [MOVEMENT.md](../../MOVEMENT.md), [PROCEDURAL_ANIMATION.md](../../PROCEDURAL_ANIMATION.md), [INPUT.md](../../INPUT.md).
 
 All the recipes: [make this kind of game](index.md). The project layout and how a demo is put together: [projects](../projects.md), [anatomy of a demo](../demo-anatomy.md).

@@ -1,6 +1,6 @@
 #include "GlShaderCross.h"
 
-#include "kke/rhi/CommandList.h" // Stage
+#include "khy/rhi/CommandList.h" // Stage
 
 #include <spirv_glsl.hpp>
 
@@ -9,16 +9,16 @@
 #include <string>
 #include <utility>
 
-namespace kke::rhi::gl {
+namespace khy::rhi::gl {
 
 namespace {
 
-std::string resourceName(uint32_t set, uint32_t binding) { return "kke_s" + std::to_string(set) + "_b" + std::to_string(binding); }
+std::string resourceName(uint32_t set, uint32_t binding) { return "khy_s" + std::to_string(set) + "_b" + std::to_string(binding); }
 // Per stage: two stages may declare one binding's block differently (cube.vert
 // reads the start of the lighting block only), which GL can't link under one name;
 // both blocks then go to the same binding point.
 std::string blockName(uint32_t set, uint32_t binding, bool vertex) {
-    return "KkeS" + std::to_string(set) + "_B" + std::to_string(binding) + (vertex ? "V" : "F");
+    return "KhyS" + std::to_string(set) + "_B" + std::to_string(binding) + (vertex ? "V" : "F");
 }
 
 void addOnce(std::vector<CrossResource>& out, CrossResource r) {
@@ -75,15 +75,15 @@ std::string compileStage(std::span<const uint32_t> words, bool vertex, std::span
         addOnce(resources, { CrossResource::Kind::Texture, set, binding, resourceName(set, binding), stage });
     }
     for (const spirv_cross::Resource& r : res.push_constant_buffers) {
-        const std::string block = vertex ? "KkePushV" : "KkePushF";
-        c.set_name(r.id, vertex ? "kke_push_v" : "kke_push_f");
+        const std::string block = vertex ? "KhyPushV" : "KhyPushF";
+        c.set_name(r.id, vertex ? "khy_push_v" : "khy_push_f");
         c.set_name(r.base_type_id, block);
         addOnce(resources, { CrossResource::Kind::PushConstants, 0, 0, block, stage });
     }
     // The varyings meet by name in GLSL 330: name both ends by location.
     for (const spirv_cross::Resource& r : vertex ? res.stage_outputs : res.stage_inputs) {
         if (!c.has_decoration(r.id, spv::DecorationLocation)) continue;
-        c.set_name(r.id, "kke_v" + std::to_string(c.get_decoration(r.id, spv::DecorationLocation)));
+        c.set_name(r.id, "khy_v" + std::to_string(c.get_decoration(r.id, spv::DecorationLocation)));
     }
     // Fragment specialization constants, as a pipeline sets them (PipelineConfig::fragmentConstants).
     if (!vertex) {
@@ -110,4 +110,4 @@ CrossProgram crossCompile(std::span<const uint32_t> vertex, std::span<const uint
     return p;
 }
 
-} // namespace kke::rhi::gl
+} // namespace khy::rhi::gl

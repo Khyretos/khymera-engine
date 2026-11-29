@@ -1,7 +1,7 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 // See-through GPU particles (smoke, flakes) drawn back to front (ENG-F11,
-// kke::ParticleEffects::sortGpu): a bitonic sort of (distance, slot) pairs on
+// khy::ParticleEffects::sortGpu): a bitonic sort of (distance, slot) pairs on
 // the GPU, so nothing comes back to the CPU. effect_gpu.vert then draws the
 // n-th instance from slot order[n].y. Every pair is one of:
 //   alive: its squared distance from the eye; dead: -1; padding past the ring: -2,
@@ -21,7 +21,7 @@ layout(std430, set = 0, binding = 2) buffer Pairs { uvec2 pairs[]; };
 
 layout(push_constant) uniform Push {
     vec4 timeWind;  // x = the sim's time, yzw = wind
-    vec4 eyeKind;   // xyz = the camera, w = kke::ParticleSim::Kind
+    vec4 eyeKind;   // xyz = the camera, w = khy::ParticleSim::Kind
     uvec4 sortStep; // x = mode, y = j, z = k, w = n (pairs, a power of two)
     uvec4 ring;     // x = slots in use
 } pc;

@@ -7,7 +7,7 @@
 #   tools/packaging/art_guard.sh STAGE_DIR
 #
 # Let through on purpose:
-#   - cooked files (they start with KKECOOK2), and empty files (the names a sealed bundle leaves behind);
+#   - cooked files (they start with KHYCOOK2), and empty files (the names a sealed bundle leaves behind);
 #   - runtime/assets/animations/UAL1_Standard.fbx and
 #     UAL2_Starter_RM.fbx (CC0, docs/ASSETS.md);
 #   - the offline manual's pages (runtime/manual/): a page named after a pack
@@ -16,7 +16,7 @@
 #   - kit tag files, runtime/assets/kits/<pack>.kit.json (task 171,
 #     docs/KITS.md): names, roles, tags and sizes only, never a mesh. Allowed
 #     only directly in that folder and only when the file says it is a kit
-#     ("format": "kke.kit" at its top), so a mesh renamed .kit.json is still
+#     ("format": "khy.kit" at its top), so a mesh renamed .kit.json is still
 #     refused;
 #   - the offline manual's pages, runtime/manual/**.md and .html: text about
 #     the packs (a lesson named "synty-material-names-..."), never the art;
@@ -32,7 +32,7 @@ is_text() { LC_ALL=C grep -Iq . "$1"; } # a binary file (a model renamed .md) is
 is_kit_tags() { # $1 = path relative to the stage, starting with ./
 	case "$1" in
 	./runtime/assets/kits/*/*) return 1 ;;
-	./runtime/assets/kits/*.kit.json) head -c 256 "$2" | tr -d ' \0\n\r\t' | grep -q '"format":"kke.kit"' ;;
+	./runtime/assets/kits/*.kit.json) head -c 256 "$2" | tr -d ' \0\n\r\t' | grep -q '"format":"khy.kit"' ;;
 	*) return 1 ;;
 	esac
 }
@@ -50,8 +50,8 @@ leak="$(cd "$stage" && find . -type f \( \( \( -ipath '*synty*' -o -ipath '*poly
 		./install/docs/*.md | ./install/docs/*.html | ./install/games/*/docs/*.md | ./install/games/*/docs/*.txt | ./install/demos/*/docs/*.md | ./install/demos/*/docs/*.txt)
 			is_text "$f" && continue ;;
 		esac
-		[ -s "$f" ] || continue # an empty file gives nothing away (an export's sealed bundle leaves them, kke/AssetBundle.h)
-		[ "$(head -c 8 "$f" | tr -d '\0')" = KKECOOK2 ] && continue
+		[ -s "$f" ] || continue # an empty file gives nothing away (an export's sealed bundle leaves them, khy/AssetBundle.h)
+		[ "$(head -c 8 "$f" | tr -d '\0')" = KHYCOOK2 ] && continue
 		is_kit_tags "$f" "$f" && continue
 		echo "$f"
 	done)"

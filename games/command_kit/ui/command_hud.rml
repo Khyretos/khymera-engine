@@ -46,9 +46,9 @@
         body.touch #hint { font-size: 14dp; }
         /* A phone held upright: two rows of buttons, and the status panel
            narrower so it leaves the middle of the screen free. */
-        body.kke-phone.kke-portrait #status { width: 48%; padding: 8dp 12dp; }
-        body.kke-phone.kke-portrait .btn { width: 22%; margin: 4dp 1%; }
-        body.kke-phone.kke-landscape #status { width: 260dp; }
+        body.khy-phone.khy-portrait #status { width: 48%; padding: 8dp 12dp; }
+        body.khy-phone.khy-portrait .btn { width: 22%; margin: 4dp 1%; }
+        body.khy-phone.khy-landscape #status { width: 260dp; }
     </style>
 </head>
 <body id="root" data-model="cmd">

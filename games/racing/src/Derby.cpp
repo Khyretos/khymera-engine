@@ -9,8 +9,8 @@
 
 #include "RacingModule.h"
 
-#include "kke/Log.h"
-#include "kke/modules/RigidBodyModule.h"
+#include "khy/Log.h"
+#include "khy/modules/RigidBodyModule.h"
 
 #include <algorithm>
 #include <cmath>
@@ -22,7 +22,7 @@ namespace {
 constexpr float kDerbyTime = 240.0f; // s: then the survivors are placed on points
 constexpr float kIdleOut = 90.0f;    // s without driving into anyone: out (while more than two are left)
 constexpr float kWreckBonus = 50.0f; // points for finishing a car off
-constexpr float kPileupEvery = 7.0f;  // s between pile-ups (KKE_RACE_PILEUP)
+constexpr float kPileupEvery = 7.0f;  // s between pile-ups (KHY_RACE_PILEUP)
 constexpr float kPileupSpeed = 30.0f; // m/s each car is launched at (108 km/h)
 
 } // namespace
@@ -75,17 +75,17 @@ void RacingModule::knockOut(Car& c, const std::string& why) {
         ++by.wrecked;
         by.note = fmt::format("Wrecked {}! +{:.0f}", c.name, kWreckBonus);
         by.noteTime = 2.5f;
-        kke::log::get(name())->info("{} wrecked {}", by.name, c.name);
+        khy::log::get(name())->info("{} wrecked {}", by.name, c.name);
     } else if (!why.empty()) {
-        kke::log::get(name())->info("{} is out: {}", c.name, why);
+        khy::log::get(name())->info("{} is out: {}", c.name, why);
     }
 }
 
 // A CPU derby driver: picks a victim (close, hurt, in front of it), drives
 // at where it's going to be, and when the victim is close behind, puts it
 // in reverse and backs into it. Keeps off the wall, and backs out of a jam.
-kke::VehicleInput RacingModule::readDerbyCpu(Car& c, float dt) {
-    kke::VehicleInput in;
+khy::VehicleInput RacingModule::readDerbyCpu(Car& c, float dt) {
+    khy::VehicleInput in;
     if (m_phase != Phase::Racing) return in; // held on the brake (driveCar)
     const Track& t = *m_track;
     const float speed = carSpeed(c);
@@ -177,7 +177,7 @@ kke::VehicleInput RacingModule::readDerbyCpu(Car& c, float dt) {
     return in;
 }
 
-// The benchmark's worst case (KKE_RACE_PILEUP=1): every car mended, put
+// The benchmark's worst case (KHY_RACE_PILEUP=1): every car mended, put
 // back round the edge of the pen and launched at the middle at 108 km/h,
 // all at once, every few seconds. Everything the racing demo can do fires
 // together: every FEMFX body crumpling, tyres blowing and wheels tearing
@@ -187,12 +187,12 @@ void RacingModule::updatePileup(float dt) {
     if (m_pileupTimer > 0.0f) return;
     m_pileupTimer = kPileupEvery;
     if (m_pileups > 0)
-        kke::log::get(name())->info("pile-up {}: {} of {} cars wrecked", m_pileups,
+        khy::log::get(name())->info("pile-up {}: {} of {} cars wrecked", m_pileups,
                                     std::count_if(m_cars.begin(), m_cars.end(), [](const Car& c) { return c.totalled; }), m_cars.size());
     ++m_pileups;
     const Track& t = *m_track;
     const int n = static_cast<int>(m_cars.size());
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     for (int i = 0; i < n; ++i) {
         Car& c = m_cars[static_cast<size_t>(i)];
         if (c.remote) continue;
@@ -203,7 +203,7 @@ void RacingModule::updatePileup(float dt) {
         c.velocity = forward * kPileupSpeed;
         std::fill(std::begin(c.pastVelocity), std::end(c.pastVelocity), c.velocity);
     }
-    kke::log::get(name())->info("pile-up {}: {} cars at {:.0f} km/h into the middle", m_pileups, n, kPileupSpeed * 3.6f);
+    khy::log::get(name())->info("pile-up {}: {} cars at {:.0f} km/h into the middle", m_pileups, n, kPileupSpeed * 3.6f);
 }
 
 } // namespace racing

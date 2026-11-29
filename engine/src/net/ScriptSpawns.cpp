@@ -1,11 +1,11 @@
-#include "kke/net/ScriptSpawns.h"
+#include "khy/net/ScriptSpawns.h"
 
-#include "kke/net/BitStream.h"
+#include "khy/net/BitStream.h"
 
 #include <cmath>
 #include <cstring>
 
-namespace kke::script_net {
+namespace khy::script_net {
 
 namespace {
 
@@ -177,4 +177,4 @@ std::optional<RigidBoxSpawn> decodeRigidBox(const std::vector<uint8_t>& data) {
     return b;
 }
 
-} // namespace kke::script_net
+} // namespace khy::script_net

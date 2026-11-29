@@ -28,11 +28,11 @@
 <canvas id="canvas" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
 <div id="overlay"><div>@TITLE@</div><div id="bar"><div></div></div><div id="status">Loading…</div><div id="error"></div></div>
 <div id="stats" hidden></div>
-<script src="kke-isolation.js"></script>
-<script src="kke-saves.js"></script>
+<script src="khy-isolation.js"></script>
+<script src="khy-saves.js"></script>
 <script>
   // Threads need SharedArrayBuffer, which a browser gives only to a page served
-  // with the cross-origin isolation headers. kke-isolation.js adds them where the
+  // with the cross-origin isolation headers. khy-isolation.js adds them where the
   // host doesn't (and reloads once); itch.io sets them itself when its
   // "SharedArrayBuffer support" box is ticked.
   const overlay = document.getElementById('overlay');
@@ -51,10 +51,10 @@
   };
   var Module = {
     canvas: document.getElementById('canvas'),
-    // Developer builds read KKE_* switches from the address: index.html?KKE_MOOD=night
+    // Developer builds read KHY_* switches from the address: index.html?KHY_MOOD=night
     // (shipping builds ignore them, as they ignore the environment on desktops).
     preRun: [function () {
-      for (const [key, value] of new URLSearchParams(location.search)) if (key.startsWith('KKE_')) ENV[key] = value;
+      for (const [key, value] of new URLSearchParams(location.search)) if (key.startsWith('KHY_')) ENV[key] = value;
     }],
     print: (text) => console.log(text),
     printErr: (text) => console.warn(text),
@@ -86,7 +86,7 @@
   }
   async function download(name, onProgress) {
     // A host may keep a file under another name, locked, and say how to open it (tools/packaging/web/site_demo.py).
-    const pack = window.kkePacks && window.kkePacks[name];
+    const pack = window.khyPacks && window.khyPacks[name];
     const response = await fetch(pack ? pack.url : name);
     if (!response.ok) throw new Error(`${name}: ${response.status} ${response.statusText}`);
     const total = Number(response.headers.get('Content-Length')) || SIZES[name] || 0;
@@ -125,12 +125,12 @@
       return {};
     };
     await addScript('@GAME@.data.js'); // the loader first: it takes the package before the engine runs
-    if (window.kkeSaves) kkeSaves.attach(Module, '@GAME@');
+    if (window.khySaves) khySaves.attach(Module, '@GAME@');
     await addScript('@GAME@.js');
   }
 
   // The big fonts (CJK, emoji) and the sky pictures arrive while the game runs; the engine sees
-  // Module.kkeLateFiles go up (kke::platform::lateFilesArrived) and the UI
+  // Module.khyLateFiles go up (khy::platform::lateFilesArrived) and the UI
   // loads them.
   async function fetchLateFiles() {
     try {
@@ -142,10 +142,10 @@
           const dir = '/' + f.path.split('/').slice(0, -1).join('/');
           Module.FS.mkdirTree(dir);
           Module.FS.writeFile('/' + f.path, bytes.subarray(at, at + f.size));
-          if (window.kkeSaves) kkeSaves.ignore('/' + f.path);
+          if (window.khySaves) khySaves.ignore('/' + f.path);
           at += f.size;
         }
-        Module.kkeLateFiles = (Module.kkeLateFiles | 0) + 1;
+        Module.khyLateFiles = (Module.khyLateFiles | 0) + 1;
       }
     } catch (e) {
       console.warn('The late files (CJK and emoji fonts, sky pictures) could not all be loaded: ' + e);
@@ -160,7 +160,7 @@
     box.hidden = false;
     const pick = (list, q) => { const s = [...list].sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, Math.floor(q * s.length))] : 0; };
     setInterval(() => {
-      const f = Module.kkeFrames;
+      const f = Module.khyFrames;
       if (!f || !f.work.length) return;
       const w = pick(f.work, 0.5), w95 = pick(f.work, 0.95), shown = pick(f.interval, 0.5);
       box.textContent = `work  ${w.toFixed(1)} ms (p95 ${w95.toFixed(1)}), ${(100 * w / 16.7).toFixed(0)}% of 16.7 ms\n` +
@@ -177,7 +177,7 @@
   } else if (window.crossOriginIsolated) {
     start().catch((e) => fail('The game could not be loaded: ' + (e && e.message || e)));
   } else {
-    status.textContent = 'Preparing the page…'; // kke-isolation.js reloads it
+    status.textContent = 'Preparing the page…'; // khy-isolation.js reloads it
   }
 </script>
 </body>

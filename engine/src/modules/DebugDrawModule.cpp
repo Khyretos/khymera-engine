@@ -1,11 +1,11 @@
-#include "kke/modules/DebugDrawModule.h"
+#include "khy/modules/DebugDrawModule.h"
 
-#include "kke/Application.h"
+#include "khy/Application.h"
 
 #include <cmath>
 #include <algorithm>
 
-namespace kke {
+namespace khy {
 
 void DebugDrawModule::init(Application& app) {
     m_app = &app;
@@ -131,4 +131,4 @@ void DebugDrawModule::render(const RenderContext& ctx) {
     }
 }
 
-} // namespace kke
+} // namespace khy

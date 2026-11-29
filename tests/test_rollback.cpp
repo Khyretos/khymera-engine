@@ -1,6 +1,6 @@
-// Rollback netcode (kke/Rollback.h, ENG-F55).
-#include "kke/Bytes.h"
-#include "kke/Rollback.h"
+// Rollback netcode (khy/Rollback.h, ENG-F55).
+#include "khy/Bytes.h"
+#include "khy/Rollback.h"
 
 #include <gtest/gtest.h>
 
@@ -10,7 +10,7 @@
 #include <memory>
 #include <random>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 
@@ -29,7 +29,7 @@ struct Toy {
 
     void step(const std::vector<Bytes>& in) {
         for (size_t p = 0; p < 2; ++p) {
-            const int push = kke::int8Value(in[p][0]);
+            const int push = khy::int8Value(in[p][0]);
             s.vel[p] = std::clamp(s.vel[p] + push, -10, 10);
             s.pos[p] += s.vel[p];
             if (in[p][1] & 1) s.vel[p] = 0; // the brake

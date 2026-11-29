@@ -1,16 +1,16 @@
-// The pause menu is the shared one (kke::GameShellModule: Esc, Start or
+// The pause menu is the shared one (khy::GameShellModule: Esc, Start or
 // Select): its Main menu takes the party back to the start menu. Its
-// "Demo settings" row opens this panel (kke::DemoPanelModule): voice chat
+// "Demo settings" row opens this panel (khy::DemoPanelModule): voice chat
 // off or on for this screen, and a mute for each player online, so nobody
 // has to listen to anyone they'd rather not.
 
 #include "PartyModule.h"
 
-#include "kke/modules/DemoPanelModule.h"
-#include "kke/modules/GameShellModule.h"
-#include "kke/modules/LobbyModule.h"
-#include "kke/modules/NetModule.h"
-#include "kke/modules/VoiceModule.h"
+#include "khy/modules/DemoPanelModule.h"
+#include "khy/modules/GameShellModule.h"
+#include "khy/modules/LobbyModule.h"
+#include "khy/modules/NetModule.h"
+#include "khy/modules/VoiceModule.h"
 
 #include <algorithm>
 
@@ -19,29 +19,29 @@ namespace party {
 std::vector<PartyModule::VoicePeer> PartyModule::voicePeers() const {
     std::vector<VoicePeer> out;
     if (!m_net || !m_net->connected()) return out;
-    for (const kke::net::RemotePlayer& p : m_net->remotePlayers()) {
+    for (const khy::net::RemotePlayer& p : m_net->remotePlayers()) {
         // CPU beans (the host's local players) have no microphone.
-        const bool cpu = kke::Lobby::characterExtra(p.character).rfind("cpu", 0) == 0;
+        const bool cpu = khy::Lobby::characterExtra(p.character).rfind("cpu", 0) == 0;
         if (!cpu) out.push_back({ p.id, p.name });
     }
     return out;
 }
 
 void PartyModule::setupPause() {
-    if (auto* shell = m_app->getModule<kke::GameShellModule>()) {
+    if (auto* shell = m_app->getModule<khy::GameShellModule>()) {
         shell->onMainMenu = [this] {
             if (m_lobby && m_phase != Phase::Lobby && !netClient()) backToLobby();
         };
         // Every round is seen from behind your own bean; how far behind is yours to pick.
         shell->settings("Camera").slider("Distance behind your bean", &m_cameraDistance, 3.0f, 9.0f, "%.1f m", {}, 0.5f);
     }
-    m_panel = m_app->getModule<kke::DemoPanelModule>();
+    m_panel = m_app->getModule<khy::DemoPanelModule>();
     if (!m_panel) return;
     m_panel->setTitle("Party and voice");
-    m_panel->setState(kke::DemoPanelModule::State::Collapsed); // a tab in the corner until it's wanted
-    kke::DemoPanelModule::Section& party = m_panel->section("Party");
+    m_panel->setState(khy::DemoPanelModule::State::Collapsed); // a tab in the corner until it's wanted
+    khy::DemoPanelModule::Section& party = m_panel->section("Party");
     party.button("Back to the start menu", [this] {
-        m_panel->setState(kke::DemoPanelModule::State::Collapsed);
+        m_panel->setState(khy::DemoPanelModule::State::Collapsed);
         if (m_phase != Phase::Lobby && !netClient()) backToLobby();
     });
     party.showIf([this] { return m_lobby && m_phase != Phase::Lobby && !netClient(); });
@@ -49,10 +49,10 @@ void PartyModule::setupPause() {
     party.showIf([this] { return netClient(); });
 
     if (!m_voice) return;
-    kke::DemoPanelModule::Section& voice = m_panel->section("Voice chat");
+    khy::DemoPanelModule::Section& voice = m_panel->section("Voice chat");
     voice.toggle("Voice chat", &m_voiceOn, [this] {
         m_voice->setEnabled(m_voiceOn);
-        if (kke::Lobby::Option* o = m_lobby ? m_lobby->lobby().option("voice") : nullptr) {
+        if (khy::Lobby::Option* o = m_lobby ? m_lobby->lobby().option("voice") : nullptr) {
             o->value = m_voiceOn ? 0 : 1;
             m_lobby->save();
         }
@@ -103,13 +103,13 @@ void PartyModule::updatePause() {
     // Not over the start menu (it has its own Back, and its Voice row).
     const bool inMenu = m_lobby && m_lobby->isOpen();
     m_panel->setVisible(!inMenu);
-    if (inMenu && m_panel->state() != kke::DemoPanelModule::State::Collapsed) m_panel->setState(kke::DemoPanelModule::State::Collapsed);
+    if (inMenu && m_panel->state() != khy::DemoPanelModule::State::Collapsed) m_panel->setState(khy::DemoPanelModule::State::Collapsed);
     if (m_voice) {
         m_voiceOn = m_voice->enabled();
         // Proximity chat in the arena (heard from where each bean is); between
         // games (menu, results, vote, podium) everyone is together, like a call.
         const bool arena = m_phase == Phase::Intro || m_phase == Phase::Countdown || m_phase == Phase::Play || m_phase == Phase::RoundOver;
-        m_voice->settings.channel = arena ? kke::net::VoiceChannel::Proximity : kke::net::VoiceChannel::All;
+        m_voice->settings.channel = arena ? khy::net::VoiceChannel::Proximity : khy::net::VoiceChannel::All;
     }
 }
 

@@ -1,4 +1,4 @@
-#include "kke/WeaponSounds.h"
+#include "khy/WeaponSounds.h"
 
 #include <algorithm>
 #include <cmath>
@@ -6,7 +6,7 @@
 #include <memory>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -125,4 +125,4 @@ SoundHandle synthBeep(float hz, float seconds) {
     return finish(b);
 }
 
-} // namespace kke
+} // namespace khy

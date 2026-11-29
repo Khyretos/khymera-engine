@@ -1,6 +1,6 @@
 // Learned from (textbook): Peterson, Brown 1961, "Cyclic Codes for Error Detection" (Proceedings of the IRE 49(1)): the
 // CRC-32 checksum (the IEEE 802.3 polynomial). Idea only, no code taken.
-#include "kke/SaveSlots.h"
+#include "khy/SaveSlots.h"
 
 #include <algorithm>
 #include <array>
@@ -8,7 +8,7 @@
 #include <cmath>
 #include <cstring>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -250,4 +250,4 @@ SaveSlots::Import SaveSlots::importFile(const std::string& file, std::string* er
     return Import::Taken;
 }
 
-} // namespace kke
+} // namespace khy

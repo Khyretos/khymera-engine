@@ -1,8 +1,8 @@
-#include "kke/OceanRenderer.h"
+#include "khy/OceanRenderer.h"
 
-#include "kke/Application.h"
-#include "kke/GlFrame.h"
-#include "kke/Index.h"
+#include "khy/Application.h"
+#include "khy/GlFrame.h"
+#include "khy/Index.h"
 
 #include <algorithm>
 #include <cmath>
@@ -10,7 +10,7 @@
 #include <mutex>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace {
 struct OceanPush { glm::vec4 data[8]; };
@@ -53,7 +53,7 @@ OceanRenderer::OceanRenderer(Application& app, int cells, float extent, float fa
         return std::copysign(a + k * d * d, u);
     };
     // How big this vertex's cell is (m): carried in the colour's red for
-    // the shader's wave fade (kke::Vertex has no spare field).
+    // the shader's wave fade (khy::Vertex has no spare field).
     auto cellAt = [&](float u) { return graded(std::abs(u) + m_cellSize * 0.5f) - graded(std::max(std::abs(u) - m_cellSize * 0.5f, 0.0f)); };
     for (int z = 0; z <= cells; ++z)
         for (int x = 0; x <= cells; ++x) {
@@ -266,4 +266,4 @@ float HullShape::halfWidthAt(float z, float y) const {
     if (a < 0.0f || b < 0.0f) return -1.0f; // next to a place outside the hull: never leave the sea out there
     return a + (b - a) * (u - float(j));
 }
-} // namespace kke
+} // namespace khy

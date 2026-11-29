@@ -1,23 +1,23 @@
 // The editor's Process window (task 209f, docs/PROCESS.md "The editor"): a game's process diagram
-// (kke/Process.h) drawn in our own shapes (circles for events, rounded boxes for steps, diamonds for
-// gateways, a frame for an act), laid out by itself (kke/ProcessEdit.h), checked at every change (the
+// (khy/Process.h) drawn in our own shapes (circles for events, rounded boxes for steps, diamonds for
+// gateways, a frame for an act), laid out by itself (khy/ProcessEdit.h), checked at every change (the
 // bar is green when the game can be finished and red when it cannot, with the problem in plain words),
 // and edited by adding, linking and removing nodes. While a game plays, the path travelled is
 // ringed green and the tokens pulse. Kids mode: big shapes, few words, and a way that makes no sense
 // is refused with the reason. The diagram is the truth; the places are only a view.
 // Ideas from: OMG, "Business Process Model and Notation 2.0" (2011): which shape means event, task or
 // gateway; no shape or code from a diagram library.
-#include "kke/modules/EditorModule.h"
+#include "khy/modules/EditorModule.h"
 
 #include "EditorWindows.h"
-#include "kke/DevTools.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/Gui.h"
-#include "kke/Isolation.h"
-#include "kke/ProcessEdit.h"
-#include "kke/ProcessRun.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/DevTools.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/Gui.h"
+#include "khy/Isolation.h"
+#include "khy/ProcessEdit.h"
+#include "khy/ProcessRun.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <algorithm>
 #include <cmath>
@@ -26,7 +26,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 namespace tbf = ui::icons::tbf;
@@ -212,7 +212,7 @@ void canvas(PView& v, const ProcessRun* run, glm::vec2 size) {
         v.zoom = z;
         v.moved = true;
     }
-    if (gui::isItemActive() && gui::isMouseDragging(kke::MouseButton::Right)) {
+    if (gui::isItemActive() && gui::isMouseDragging(khy::MouseButton::Right)) {
         v.moved = true;
         v.pan += glm::vec2(gui::mouseDelta().x, gui::mouseDelta().y);
     }
@@ -326,11 +326,11 @@ void canvas(PView& v, const ProcessRun* run, glm::vec2 size) {
     }
 
     // Picking, linking, entering an act.
-    if (hovered && gui::isMouseClicked(kke::MouseButton::Left)) {
+    if (hovered && gui::isMouseClicked(khy::MouseButton::Left)) {
         v.dragFrom = hoverNode;
         v.selected = hoverNode;
     }
-    if (hovered && gui::isMouseDoubleClicked(kke::MouseButton::Left) && !hoverNode.empty()) {
+    if (hovered && gui::isMouseDoubleClicked(khy::MouseButton::Left) && !hoverNode.empty()) {
         const ProcessNode* n = p.find(hoverNode);
         if (n && n->kind == ProcessKind::Act) {
             v.scope = hoverNode;
@@ -339,8 +339,8 @@ void canvas(PView& v, const ProcessRun* run, glm::vec2 size) {
         }
     }
     if (!v.dragFrom.empty() && d.pos.count(v.dragFrom)) {
-        if (gui::isMouseDown(kke::MouseButton::Left)) {
-            if (gui::isMouseDragging(kke::MouseButton::Left)) {
+        if (gui::isMouseDown(khy::MouseButton::Left)) {
+            if (gui::isMouseDragging(khy::MouseButton::Left)) {
                 const glm::vec2 c = at(d.pos.at(v.dragFrom));
                 dl.addLine(glm::vec2(c.x + halfW(p.find(v.dragFrom)->kind), c.y), mouse, v.recover ? ui::colour(ui::Colour::Bad) : ui::colour(ui::Colour::Cyan), 2.5f * big);
             }
@@ -485,7 +485,7 @@ void openDiagram(PView& v) {
 
 void saveDiagram(PView& v) {
     std::string error;
-    const std::filesystem::path to = kke::isolation::saveTarget(v.project, v.path, &error);
+    const std::filesystem::path to = khy::isolation::saveTarget(v.project, v.path, &error);
     if (to.empty()) {
         v.note = error;
         return;
@@ -501,7 +501,7 @@ bool EditorModule::showProcess() {
     m_processPlace = true;
     focusWindow(editor_windows::kProcess);
     PView& v = state();
-    if (const char* file = dev::env("KKE_PROCESS_FILE"); file && *file && v.note.empty()) {
+    if (const char* file = dev::env("KHY_PROCESS_FILE"); file && *file && v.note.empty()) {
         std::snprintf(v.path, sizeof v.path, "%s", file);
         openDiagram(v);
     }
@@ -665,7 +665,7 @@ void EditorModule::processPanel() {
         gui::textUnformatted(line.c_str());
         gui::setCursorScreenPos(glm::vec2(pos.x, pos.y + h + fs * 0.3f));
         gui::dummy(glm::vec2(w, 1.0f));
-        ui::itemTip("The live check (kke::Process::validate): it runs on every change. Green: every path reaches an end and nothing gets stuck.");
+        ui::itemTip("The live check (khy::Process::validate): it runs on every change. Green: every path reaches an end and nothing gets stuck.");
     }
 
     // ---- the body: the diagram on the left, the problems, adding and the picked node on the right
@@ -718,10 +718,10 @@ void EditorModule::processPanel() {
     // Keys while the window has focus.
     if (gui::isWindowFocused(gui::FocusedFlags::RootAndChildWindows) && !gui::wantTextInput()) {
         const bool ctrl = gui::keyCtrl();
-        if (ctrl && gui::isKeyPressed(kke::Key::Z)) v.edit.undo();
-        if (ctrl && gui::isKeyPressed(kke::Key::Y)) v.edit.redo();
-        if (ctrl && gui::isKeyPressed(kke::Key::S)) saveDiagram(v);
-        if (gui::isKeyPressed(kke::Key::Delete) && !v.selected.empty()) {
+        if (ctrl && gui::isKeyPressed(khy::Key::Z)) v.edit.undo();
+        if (ctrl && gui::isKeyPressed(khy::Key::Y)) v.edit.redo();
+        if (ctrl && gui::isKeyPressed(khy::Key::S)) saveDiagram(v);
+        if (gui::isKeyPressed(khy::Key::Delete) && !v.selected.empty()) {
             v.edit.removeNode(v.selected);
             v.selected.clear();
         }
@@ -730,4 +730,4 @@ void EditorModule::processPanel() {
     gui::end();
 }
 
-} // namespace kke
+} // namespace khy

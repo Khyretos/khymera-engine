@@ -1,6 +1,6 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-// Per-object motion vectors for INSTANCED copies (ENG-F14, kke::ModelModule::
+// Per-object motion vectors for INSTANCED copies (ENG-F14, khy::ModelModule::
 // recordMotionVectors): foliage swaying in the wind and batched copies that
 // moved, drawn where they are now (jittered) and where they were last frame
 // (last frame's matrix, last frame's wind). Without it FSR took grass for

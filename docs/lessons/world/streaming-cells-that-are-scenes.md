@@ -24,7 +24,7 @@ A small Lua chunk in engine/src/ScriptWorld.cpp, run with the script's environme
 
 ## How to check it
 
-`kke_tests --gtest_filter='ScriptWorld.*'`.
+`khy_tests --gtest_filter='ScriptWorld.*'`.
 
 ## Lesson
 

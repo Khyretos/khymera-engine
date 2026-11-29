@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- The on-screen keyboard (docs/VIRTUAL_INPUT.md). Its keys go out as real key events and typed text, so games and text fields hear them like a keyboard's. Needs a kke::VirtualInputModule in the game.
+--- The on-screen keyboard (docs/VIRTUAL_INPUT.md). Its keys go out as real key events and typed text, so games and text fields hear them like a keyboard's. Needs a khy::VirtualInputModule in the game.
 vkeyboard = {}
 
 --- Shift, Ctrl and Alt that are on stay on across layers.

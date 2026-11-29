@@ -24,7 +24,7 @@ the numbers are what make runs on different machines comparable.
 cd build-release/bin   # or build/bin
 # 1 core + 2 GB memory cap (systemd user scope; works on Arch)
 systemd-run --user --scope -p MemoryMax=2G -p AllowedCPUs=0 \
-    env KKE_PHYSICS_BENCH=1200 ./demos/physics_demo
+    env KHY_PHYSICS_BENCH=1200 ./demos/physics_demo
 ```
 
 If `systemd-run` rejects `AllowedCPUs` (depends on cgroup delegation),
@@ -44,12 +44,12 @@ log lines.
 
 ENG-F59, NETWORKING.md "Browser players". The sandbox checked a PC player
 and a browser-style player in one game on 127.0.0.1, a real Chromium's
-WebSocket handshake with kke_server, and the engine's client compiled to
-WebAssembly joining kke_server (tools/web_net_probe). On real machines:
+WebSocket handshake with khy_server, and the engine's client compiled to
+WebAssembly joining khy_server (tools/web_net_probe). On real machines:
 
 ```bash
 # 1. A server on the dev box that takes both kinds of player.
-build/bin/tools/kke_server --port 27960 --name CrossPlay        # log: "browsers on TCP 27960"
+build/bin/tools/khy_server --port 27960 --name CrossPlay        # log: "browsers on TCP 27960"
 # 2. The browser probe against it (any Chrome or Chromium on this PC).
 python3 tools/web_net_probe/run_probe.py build-web --url ws://127.0.0.1:27960/
 #    expect: PROBE OK players=... id=..., and "player N joined" in the server log
@@ -58,7 +58,7 @@ python3 tools/web_net_probe/run_probe.py build-web --url ws://127.0.0.1:27960/
 #    run_probe.py's page on 0.0.0.0, or copy web_net_probe.* next to the
 #    web export and open .../web_net_probe.html?url=ws://<dev box LAN IP>:27960/
 # 4. While the probe walks its circle, join the same server from a PC game
-#    (KKE_NET=join:127.0.0.1:27960 ./games/kke_demo) and from the phone APK:
+#    (KHY_NET=join:127.0.0.1:27960 ./games/khy_demo) and from the phone APK:
 #    every player should see the browser player walking.
 ```
 
@@ -70,38 +70,38 @@ CPU's rates. On the RX 9070 XT (RADV), with the validation layers on:
 
 ```bash
 cd build/bin
-export KKE_MAIN_MENU=0 KKE_SKIP_INTRO=1 KKE_WINDOW=2560x1440
+export KHY_MAIN_MENU=0 KHY_SKIP_INTRO=1 KHY_WINDOW=2560x1440
 # 1. It turns on, and nothing in the log complains (validation layers on in Debug).
-KKE_QUIT_AT_FRAME=300 ./games/kke_demo 2>&1 | grep -iE "variable-rate|VUID|validation" | head
+KHY_QUIT_AT_FRAME=300 ./games/khy_demo 2>&1 | grep -iE "variable-rate|VUID|validation" | head
 # 2. Frame times per mode, same scene (each 20 s), against the 16.7 ms budget at 60 fps.
 #    Each run writes a report to benchmark/ (gpu_ms is the GPU frame time).
-for m in off foveated adaptive both; do KKE_VRS_MODE=$m KKE_BENCHMARK=20 KKE_BENCH_SHOTS=1 ./games/kke_demo > /dev/null 2>&1; done
-KKE_VRS=0 KKE_BENCHMARK=20 KKE_BENCH_SHOTS=0 ./games/kke_demo > /dev/null 2>&1   # no attachment at all
-KKE_VRS_MODE=both KKE_VRS_STRENGTH=2 KKE_BENCHMARK=20 KKE_BENCH_SHOTS=1 ./games/kke_demo > /dev/null 2>&1
+for m in off foveated adaptive both; do KHY_VRS_MODE=$m KHY_BENCHMARK=20 KHY_BENCH_SHOTS=1 ./games/khy_demo > /dev/null 2>&1; done
+KHY_VRS=0 KHY_BENCHMARK=20 KHY_BENCH_SHOTS=0 ./games/khy_demo > /dev/null 2>&1   # no attachment at all
+KHY_VRS_MODE=both KHY_VRS_STRENGTH=2 KHY_BENCHMARK=20 KHY_BENCH_SHOTS=1 ./games/khy_demo > /dev/null 2>&1
 ls -t benchmark/*.txt | head -6
 # 3. The look: the recipe steps off, foveated, adaptive, both every 8 s and logs the share of shading left.
 mkdir -p /tmp/vrs && cp ../../docs/cookbook/recipes/shading_rate.lua /tmp/vrs/
-KKE_SCRIPTS_DIR=/tmp/vrs ./games/kke_demo 2>&1 | grep "shading:"
+KHY_SCRIPTS_DIR=/tmp/vrs ./games/khy_demo 2>&1 | grep "shading:"
 # 4. The analysis pass alone ("gpu: shading rate" in the report), the new way against the first one.
-for a in group serial; do KKE_VRS_ANALYSIS=$a KKE_VRS_MODE=adaptive KKE_BENCHMARK=20 KKE_BENCH_SHOTS=0 ./games/kke_demo > /dev/null 2>&1; done
+for a in group serial; do KHY_VRS_ANALYSIS=$a KHY_VRS_MODE=adaptive KHY_BENCHMARK=20 KHY_BENCH_SHOTS=0 ./games/khy_demo > /dev/null 2>&1; done
 ls -t benchmark/*.txt | head -2
 # 5. A picture of the tiles alone, without the panel.
-KKE_VRS_TILES=1 KKE_VRS_MODE=both KKE_BENCHMARK=10 KKE_BENCH_SHOTS=1 ./games/kke_demo > /dev/null 2>&1
+KHY_VRS_TILES=1 KHY_VRS_MODE=both KHY_BENCHMARK=10 KHY_BENCH_SHOTS=1 ./games/khy_demo > /dev/null 2>&1
 ```
 
 In step 3 press F1, open Performance and tick "Show shading tiles"
-(or start with KKE_VRS_TILES=1; Lua `shading.rate{tiles=true}`):
+(or start with KHY_VRS_TILES=1; Lua `shading.rate{tiles=true}`):
 yellow tiles shade per 2 pixels, orange per 2x2, red per 4x4. Settings >
 Graphics has the player's rows ("Variable-rate shading", "Shading
 savings").
 
 Send back: the `variable-rate shading: on (...)` line, any VUID lines,
-the six newest benchmark/*.txt reports from step 2 (oldest first: off, foveated, adaptive, both, KKE_VRS=0, both at strength 2), the `shading: result` lines of
+the six newest benchmark/*.txt reports from step 2 (oldest first: off, foveated, adaptive, both, KHY_VRS=0, both at strength 2), the `shading: result` lines of
 step 3, and screenshots of each mode with the tiles on and off (does
 anything look blocky where you look?).
 
 **Result 2026-11-01 (first run, steps 1 to 3):** on (8x8 tiles; 2x2 2x1 1x2 1x1), 0 VUIDs over 300 frames.
-GPU ms at 3420x1384 (window tiled, KKE_WINDOW ignored), of a 16.7 ms budget: off 2.10, KKE_VRS=0 2.07,
+GPU ms at 3420x1384 (window tiled, KHY_WINDOW ignored), of a 16.7 ms budget: off 2.10, KHY_VRS=0 2.07,
 foveated 2.00, adaptive 2.29, both 2.29, both at strength 2 2.29; frame about 2.9 ms in all. Shading left: off 100%,
 foveated 48%, adaptive 26%, both 25%. Pictures differ from off by 0.21 / 0.34 / 0.32 of 255 on average (not
 visible). The 3D pass went 0.510 -> 0.356 ms but the analysis pass took 0.331 ms (one invocation per tile walking
@@ -118,10 +118,10 @@ RX 9070 XT:
 
 ```bash
 cd build-release/bin
-KKE_BENCHMARK=30 KKE_BENCH_SHOTS=1 ./demos/water_demo 2>&1 | grep -E "MpmWater|water:|fps avg"
-KKE_BENCHMARK=30 KKE_BENCH_SHOTS=0 KKE_MPM_GPU=0 ./demos/water_demo 2>&1 | grep -E "water:|fps avg"
-KKE_WATER_CELL=0.035 KKE_BENCHMARK=30 KKE_BENCH_SHOTS=0 ./demos/water_demo 2>&1 | grep -E "water:|fps avg"
-KKE_BENCHMARK=30 KKE_BENCH_SHOTS=0 KKE_MPM_GPU_CHECK=1 ./demos/water_demo 2>&1 | grep "check:"
+KHY_BENCHMARK=30 KHY_BENCH_SHOTS=1 ./demos/water_demo 2>&1 | grep -E "MpmWater|water:|fps avg"
+KHY_BENCHMARK=30 KHY_BENCH_SHOTS=0 KHY_MPM_GPU=0 ./demos/water_demo 2>&1 | grep -E "water:|fps avg"
+KHY_WATER_CELL=0.035 KHY_BENCHMARK=30 KHY_BENCH_SHOTS=0 ./demos/water_demo 2>&1 | grep -E "water:|fps avg"
+KHY_BENCHMARK=30 KHY_BENCH_SHOTS=0 KHY_MPM_GPU_CHECK=1 ./demos/water_demo 2>&1 | grep "check:"
 ```
 
 Send back: the `water:` lines (particles, ms a step, substeps, GPU or
@@ -139,10 +139,10 @@ lavapipe, where the CPU wins (as it should). On the RX 9070 XT:
 ```bash
 cd build-release/bin
 for n in 3000 8000 27000; do
-  KKE_MELT_FILL=$n KKE_BENCHMARK=30 KKE_BENCH_SHOTS=0 ./demos/melt_demo 2>&1 | grep -E "FluidGpu|liquid:"
-  KKE_MELT_FILL=$n KKE_BENCHMARK=30 KKE_BENCH_SHOTS=0 KKE_FLUID_GPU=0 ./demos/melt_demo 2>&1 | grep "liquid:"
+  KHY_MELT_FILL=$n KHY_BENCHMARK=30 KHY_BENCH_SHOTS=0 ./demos/melt_demo 2>&1 | grep -E "FluidGpu|liquid:"
+  KHY_MELT_FILL=$n KHY_BENCHMARK=30 KHY_BENCH_SHOTS=0 KHY_FLUID_GPU=0 ./demos/melt_demo 2>&1 | grep "liquid:"
 done
-KKE_MELT_FILL=8000 KKE_BENCHMARK=30 KKE_BENCH_SHOTS=0 KKE_FLUID_GPU_CHECK=1 ./demos/melt_demo 2>&1 | grep "check:"
+KHY_MELT_FILL=8000 KHY_BENCHMARK=30 KHY_BENCH_SHOTS=0 KHY_FLUID_GPU_CHECK=1 ./demos/melt_demo 2>&1 | grep "check:"
 ```
 
 Send back: the `liquid:` lines (step time, threads, which side found the
@@ -153,7 +153,7 @@ and the last `check:` line (how many GPU searches differed from the CPU's).
 Release build, 4 worker threads, offscreen. The GPU won at every size and
 the fluid kept it every time (0 declined):
 
-| Particles | Step, GPU on | Step, `KKE_FLUID_GPU=0` | Search, GPU | Search, CPU |
+| Particles | Step, GPU on | Step, `KHY_FLUID_GPU=0` | Search, GPU | Search, CPU |
 |---|---|---|---|---|
 | 3,000 | 0.85 ms | 1.02 ms | 0.14 ms | 0.29–0.53 ms |
 | 8,000 | 1.8–2.2 ms | 2.9 ms | 0.22 ms | 0.86 ms |
@@ -162,7 +162,7 @@ the fluid kept it every time (0 declined):
 At 27,000 particles melt_demo went from 38 fps ("struggles") to 352 fps.
 `check:` 5 of 3,840 GPU searches differed from the CPU's (0.13%, single
 pairs at the kernel's edge, as on lavapipe). The first search costs about
-9 ms (pipeline warm-up). kke_bench single thread: particle_fluid_2000
+9 ms (pipeline warm-up). khy_bench single thread: particle_fluid_2000
 1.79 ms, particle_fluid_8000 7.65 ms (median). Full suite: 1,253 passed,
 23 skipped, 0 failed.
 
@@ -170,7 +170,7 @@ pairs at the kernel's edge, as on lavapipe). The first search costs about
 
 The last check left from issue #12. With the Synty packs in place, start
 the showcase pinned to one core (the `systemd-run` line at the top, with
-`./games/kke_demo` instead of the benchmark) and walk the whole course: the
+`./games/khy_demo` instead of the benchmark) and walk the whole course: the
 parkour lane, the lava station, the pool and the breaking yard, with
 sound on.
 
@@ -183,8 +183,8 @@ any `warn` lines from the log.
 ### HW-018 · Voice chat echo and noise, with speakers (dev box + a second PC or phone hotspot)
 
 Voice chat now cleans the microphone (docs/NETWORKING.md "Voice"). Only a
-real microphone and real speakers can check it. Host kke_demo on one PC
-(`KKE_NET=host KKE_NET_NAME=A ./games/kke_demo`), join from another (`KKE_NET=join:ADDRESS KKE_NET_NAME=B ./games/kke_demo`).
+real microphone and real speakers can check it. Host khy_demo on one PC
+(`KHY_NET=host KHY_NET_NAME=A ./games/khy_demo`), join from another (`KHY_NET=join:ADDRESS KHY_NET_NAME=B ./games/khy_demo`).
 On A use **speakers, not headphones**, Voice panel (F1) on Open mic.
 
 1. B talks: does B hear themselves back from A's speakers? Untick A's
@@ -208,7 +208,7 @@ a door: does the sound seem to come from the door? Around your head:
 does the tick go behind you with Binaural on? Anything that clicks,
 crackles or pumps when you turn the camera?
 **Send back:** station by station, "right" or what's off; and, if you can,
-`KKE_AUDIO_DEMO_TOUR=1 KKE_AUDIO_RECORD=tour.wav ./demos/audio_demo` and the
+`KHY_AUDIO_DEMO_TOUR=1 KHY_AUDIO_RECORD=tour.wav ./demos/audio_demo` and the
 WAV it writes.
 **Result:** Passed 2026-09-27. Kees listened to the recorded tours on headphones: "it sounds very good ... perfectly balanced". Real sound files come later.
 
@@ -228,7 +228,7 @@ For touch: does the palette feel big enough under a finger?
 
 ### HW-015 · End-user stress test (dev box, and the laptop if you can)
 
-`KKE_STRESS_TEST=1 ./games/kke_demo` (or the showcase's Performance panel →
+`KHY_STRESS_TEST=1 ./games/khy_demo` (or the showcase's Performance panel →
 "Run stress test"). Runs 36 s by itself (walk, crate rain, impacts),
 then quits. Hands off the mouse while it runs. Run it once as is and
 once with "3D render scale" at 0.5 (Performance panel, then Save
@@ -242,7 +242,7 @@ Sandbox reference (4-core VM, software GPU): 20 fps avg, 11 fps 1% low,
 
 Two parts.
 
-1. `KKE_PHYSICS_SCENES=breaktest ./demos/physics_demo` (or the "Scene: Break
+1. `KHY_PHYSICS_SCENES=breaktest ./demos/physics_demo` (or the "Scene: Break
    test" button): glass on two supports, a wooden plank as a bridge, a
    stone wall; iron balls drop/fly at them after ~4 s. Glass should
    shatter in a star around the hit, the plank snap into long splinters,
@@ -273,7 +273,7 @@ with Synty props as floaters.
 ### HW-012 · Melt demo feel and speed (dev box)
 
 `cd build/bin && ./demos/melt_demo`, then each block (`Block` combo or
-`KKE_MELT_PRESET=0..3`). In the sandbox it only reached ~8 FPS (software
+`KHY_MELT_PRESET=0..3`). In the sandbox it only reached ~8 FPS (software
 GPU), so the simulation ran at ~0.27x speed and I tuned melting headless
 in simulated time. Does it look like pouring lava? Does the ice melt at a
 satisfying pace (target: about half gone in ~10 s), does lava crust too
@@ -311,7 +311,7 @@ objects (BUG-045..048, 050, 051, all fixed). Re-test as HW-014.
 
 ### HW-010 · Physics thread scaling, as one file (dev box)
 
-Replaces HW-003 (which only produced one line — `KKE_PHYSICS_THREADS`
+Replaces HW-003 (which only produced one line — `KHY_PHYSICS_THREADS`
 probably didn't take effect in that shell). From the repository root:
 
 ```bash
@@ -363,7 +363,7 @@ several times each.
 
 ### HW-006 · Clean exit (dev box)
 
-Close each demo (`physics_demo`, `kke_demo`, `rmlui_demo`, `imgui_demo`)
+Close each demo (`physics_demo`, `khy_demo`, `rmlui_demo`, `imgui_demo`)
 with the window's close button. None should crash (docs/BUGS.md BUG-025 used
 to crash all of them on exit). **Send back:** any crash output.
 **Result:** —
@@ -400,7 +400,7 @@ Apply & save and restart — do your choices come back?
 
 Retired 2026-11-15 (task 192): `synty_demo` is gone because the Synty
 import is confirmed working. The packs are still checked by the demos
-that use them (`kke_assets needs` lists which); ragdolls on Synty
+that use them (`khy_assets needs` lists which); ragdolls on Synty
 characters are checked in `games/sandbox` (K ragdolls the selected
 person) and `games/goblin_horde`.
 **Result:** retired

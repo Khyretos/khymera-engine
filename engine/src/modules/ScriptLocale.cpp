@@ -1,17 +1,17 @@
 // loc.*, subtitles.* and accessibility.*: words, captions and access from
 // Lua (docs/LOCALIZATION.md, docs/ACCESSIBILITY.md).
-#include "kke/Accessibility.h"
-#include "kke/Localization.h"
-#include "kke/LuaAux.h"
-#include "kke/Subtitles.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Accessibility.h"
+#include "khy/Localization.h"
+#include "khy/LuaAux.h"
+#include "khy/Subtitles.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <lua.h>
 
 #include <filesystem>
 #include <string>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -218,4 +218,4 @@ void ScriptModule::bindLocale() {
     });
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,11 +1,11 @@
-#include "kke/ScriptLevel.h"
-#include "kke/Isolation.h"
+#include "khy/ScriptLevel.h"
+#include "khy/Isolation.h"
 
-#include "kke/Hlod.h"
-#include "kke/Level.h"
-#include "kke/ModelAsset.h"
-#include "kke/LuaAux.h"
-#include "kke/ScriptVM.h"
+#include "khy/Hlod.h"
+#include "khy/Level.h"
+#include "khy/ModelAsset.h"
+#include "khy/LuaAux.h"
+#include "khy/ScriptVM.h"
 
 #include <lua.h>
 
@@ -17,7 +17,7 @@
 #include <sstream>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 std::string levelFile(const std::string& gameFolder, const std::string& n) {
     namespace fs = std::filesystem;
@@ -77,7 +77,7 @@ void bindLevelLua(ScriptVM& vm, const std::function<std::string()>& gameFolder, 
         }
         luaL_checktype(L, 2, LUA_TTABLE);
         nlohmann::json j = ScriptVM::toJson(L, 2);
-        if (!j.is_object()) kke::luaError(L, "blockout.define: the level must be a table");
+        if (!j.is_object()) khy::luaError(L, "blockout.define: the level must be a table");
         for (const char* list : { "brushes", "entities" })
             if (j.contains(list) && j[list].is_object() && j[list].empty()) j[list] = nlohmann::json::array(); // {} from Lua
         if (j.contains("brushes") && j["brushes"].is_array())
@@ -85,7 +85,7 @@ void bindLevelLua(ScriptVM& vm, const std::function<std::string()>& gameFolder, 
                 if (b.is_object() && b.value("cut", false)) b["op"] = "subtract";
         Level level;
         std::string why;
-        if (!level.fromJson(j.dump(), &why)) kke::luaError(L, "blockout.define: %s", why.c_str());
+        if (!level.fromJson(j.dump(), &why)) khy::luaError(L, "blockout.define: %s", why.c_str());
         definedLevels()[name] = std::move(level);
         return 0;
     });
@@ -94,7 +94,7 @@ void bindLevelLua(ScriptVM& vm, const std::function<std::string()>& gameFolder, 
         const std::string file = fileOf(gameFolder(), luaL_checkstring(L, 1));
         Level level;
         std::string why;
-        if (!loadLevel(file, level, &why)) kke::luaError(L, "blockout.read: %s", why.c_str());
+        if (!loadLevel(file, level, &why)) khy::luaError(L, "blockout.read: %s", why.c_str());
         lua_createtable(L, 0, 3);
         lua_pushnumber(L, double(level.grid));
         lua_setfield(L, -2, "grid");
@@ -142,7 +142,7 @@ void bindLevelLua(ScriptVM& vm, const std::function<std::string()>& gameFolder, 
         const std::string file = fileOf(gameFolder(), luaL_checkstring(L, 1));
         Level level;
         std::string why;
-        if (!loadLevel(file, level, &why)) kke::luaError(L, "blockout.problems: %s", why.c_str());
+        if (!loadLevel(file, level, &why)) khy::luaError(L, "blockout.problems: %s", why.c_str());
         const auto problems = levelProblems(level);
         lua_createtable(L, int(problems.size()), 0);
         for (size_t i = 0; i < problems.size(); ++i) {
@@ -165,7 +165,7 @@ void bindLevelLua(ScriptVM& vm, const std::function<std::string()>& gameFolder, 
         const std::string file = fileOf(gameFolder(), luaL_checkstring(L, 1));
         Level level;
         std::string why;
-        if (!loadLevel(file, level, &why)) kke::luaError(L, "blockout.boxes: %s", why.c_str());
+        if (!loadLevel(file, level, &why)) khy::luaError(L, "blockout.boxes: %s", why.c_str());
         const std::vector<LevelBox> boxes = levelCollisionBoxes(level);
         lua_createtable(L, int(boxes.size()), 0);
         for (size_t i = 0; i < boxes.size(); ++i) {
@@ -205,18 +205,18 @@ void bindLevelLua(ScriptVM& vm, const std::function<std::string()>& gameFolder, 
         }
         return 1;
     });
-    // blockout.bake(name) -> objFile, triangles: the level joined and cut (kke::bakeLevel) written as <game>/levels/<name>.obj
+    // blockout.bake(name) -> objFile, triangles: the level joined and cut (khy::bakeLevel) written as <game>/levels/<name>.obj
     vm.registerFunction("blockout", "bake", [gameFolder, fileOf, loadLevel](lua_State* L) {
         const std::string file = fileOf(gameFolder(), luaL_checkstring(L, 1));
         Level level;
         std::string why;
-        if (!loadLevel(file, level, &why)) kke::luaError(L, "blockout.bake: %s", why.c_str());
+        if (!loadLevel(file, level, &why)) khy::luaError(L, "blockout.bake: %s", why.c_str());
         const ModelData model = bakeLevel(level);
         std::filesystem::path obj = file;
         obj.replace_extension();
         obj.replace_extension(".obj");
-        if (model.meshes.empty()) kke::luaError(L, "blockout.bake: %s has no solid brushes", file.c_str());
-        if (!hlodWriteObj(model, obj, &why)) kke::luaError(L, "blockout.bake: %s", why.c_str());
+        if (model.meshes.empty()) khy::luaError(L, "blockout.bake: %s has no solid brushes", file.c_str());
+        if (!hlodWriteObj(model, obj, &why)) khy::luaError(L, "blockout.bake: %s", why.c_str());
         // From the game's folder, as models.load takes it, when it is inside the game.
         const std::filesystem::path rel = obj.lexically_relative(gameFolder());
         lua_pushstring(L, (rel.empty() || rel.string().rfind("..", 0) == 0 ? obj : rel).generic_string().c_str());
@@ -229,14 +229,14 @@ void bindLevelLua(ScriptVM& vm, const std::function<std::string()>& gameFolder, 
         const std::string out = levelFile(gameFolder(), luaL_checkstring(L, 2));
         const float scale = float(luaL_optnumber(L, 3, 1.0 / 32.0));
         isolation::ifstream f(in, std::ios::binary);
-        if (!f) kke::luaError(L, "blockout.importMap: can't open %s", in.c_str());
+        if (!f) khy::luaError(L, "blockout.importMap: can't open %s", in.c_str());
         std::stringstream ss;
         ss << f.rdbuf();
         Level level;
         std::string why;
         std::vector<std::string> notes;
-        if (!importMap(ss.str(), level, &why, &notes, scale)) kke::luaError(L, "blockout.importMap: %s", why.c_str());
-        if (!level.save(out, &why)) kke::luaError(L, "blockout.importMap: %s", why.c_str());
+        if (!importMap(ss.str(), level, &why, &notes, scale)) khy::luaError(L, "blockout.importMap: %s", why.c_str());
+        if (!level.save(out, &why)) khy::luaError(L, "blockout.importMap: %s", why.c_str());
         lua_pushinteger(L, lua_Integer(level.brushes.size()));
         lua_pushinteger(L, lua_Integer(level.entities.size()));
         lua_createtable(L, int(notes.size()), 0);
@@ -248,4 +248,4 @@ void bindLevelLua(ScriptVM& vm, const std::function<std::string()>& gameFolder, 
     });
 }
 
-} // namespace kke
+} // namespace khy

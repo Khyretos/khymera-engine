@@ -4,14 +4,14 @@
 // offscreen tile laid out like the scene pass, read back to the CPU, and an atlas of finished pictures the tool UI shows.
 // ThumbnailModule keeps the requests, the worker thread, the cache and the tone mapping, and never names the graphics API.
 
-#include "kke/rhi/CommandList.h"
+#include "khy/rhi/CommandList.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <memory>
 
-namespace kke {
+namespace khy {
 
 class Application;
 struct Lighting;
@@ -47,4 +47,4 @@ public:
     virtual void waitIdle() = 0;
 };
 
-} // namespace kke
+} // namespace khy

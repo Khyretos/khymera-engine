@@ -1,5 +1,5 @@
 // The AI tools in the editor's panels (task 236, Kees 2026-11-24): what the assistant shows lands where the person is.
-// The lists are filled by the live link, the kke commands and MCP (kke/AiTools.h); here they are drawn:
+// The lists are filled by the live link, the khy commands and MCP (khy/AiTools.h); here they are drawn:
 //   - a suggested edit (a diff) above the Code view's text, with Accept and Reject;
 //   - Ctrl+I in the Code view: ask the AI to change the selected lines (it answers with a suggested edit);
 //   - Ctrl+J (or Ctrl+L) in the Code view: ask about the selected lines in the chat (the lines go in as the question's context);
@@ -7,12 +7,12 @@
 //   - code highlights are drawn by the Code view itself (EditorCodeUi.cpp), under the text.
 // Learned from continue.dev's editor actions (Ctrl+I edit with an accept or reject diff, Ctrl+L add the selection to
 // the chat): https://docs.continue.dev (2025). Written anew for this editor.
-#include "kke/modules/EditorModule.h"
+#include "khy/modules/EditorModule.h"
 
-#include "kke/AiTools.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/Gui.h"
+#include "khy/AiTools.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -21,7 +21,7 @@
 #include <set>
 #include <string>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 
@@ -55,7 +55,7 @@ std::string shortPath(const std::string& path, const std::string& gameFolder) {
 void EditorModule::codeAiStrip(const std::string& path, const std::string& text, int cursor, int selFrom, int selTo) {
     const float fs = gui::fontSize();
     std::string folder;
-    if (const char* own = std::getenv("KKE_PROJECT_DIR"); own && *own) folder = own;
+    if (const char* own = std::getenv("KHY_PROJECT_DIR"); own && *own) folder = own;
 
     // Ctrl+I: change these lines; Ctrl+J (Kees 2026-11-25) or Ctrl+L: ask about them in the chat. The selection, else the
     // cursor's line. Ctrl+J only while typing in the text: elsewhere it shows or hides the bottom panel. The Edit menu's
@@ -191,4 +191,4 @@ void EditorModule::aiTick() {
     }
 }
 
-} // namespace kke
+} // namespace khy

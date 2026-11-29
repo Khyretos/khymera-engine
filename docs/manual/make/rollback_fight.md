@@ -4,7 +4,7 @@
 
 *Rollback Fight* (`games/rollback_fight/`). Rollback netcode: both machines run the same plain-integer simulation and re-run it when a late input arrives.
 
-Run it: `cd build/bin && ./kke game rollback_fight`. The page that describes the game: [rollback_fight](../../demos/rollback_fight.md).
+Run it: `cd build/bin && ./khy game rollback_fight`. The page that describes the game: [rollback_fight](../../demos/rollback_fight.md).
 
 ## Do this
 
@@ -19,7 +19,7 @@ Run it: `cd build/bin && ./kke game rollback_fight`. The page that describes the
 - Screens (RML/RCSS): `ui/rbf_hud.rml`.
 - 18 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `net`.
-- C++ headers worth reading: `kke/net/RollbackLink.h` ([all headers](../reference/cpp-api.md)).
+- C++ headers worth reading: `khy/net/RollbackLink.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [NETWORKING.md](../../NETWORKING.md), [SERVER_HOSTING.md](../../SERVER_HOSTING.md), [DETERMINISM.md](../../DETERMINISM.md).
 
 All the recipes: [make this kind of game](index.md). The project layout and how a demo is put together: [projects](../projects.md), [anatomy of a demo](../demo-anatomy.md).

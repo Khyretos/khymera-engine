@@ -1,16 +1,16 @@
-// The drone camera (kke/DroneCamera.h, task 217): it speeds up and glides
+// The drone camera (khy/DroneCamera.h, task 217): it speeds up and glides
 // instead of starting and stopping dead, the same on every frame rate,
 // turns smoothly, never goes under the ground and is faster up high.
-#include "kke/DroneCamera.h"
-#include "kke/InputMap.h"
-#include "kke/modules/DroneCameraModule.h"
+#include "khy/DroneCamera.h"
+#include "khy/InputMap.h"
+#include "khy/modules/DroneCameraModule.h"
 
 #include <glm/gtc/constants.hpp>
 #include <gtest/gtest.h>
 
 #include <cmath>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 

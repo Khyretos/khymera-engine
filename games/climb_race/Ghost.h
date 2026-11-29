@@ -2,7 +2,7 @@
 
 #include "NetRace.h"
 
-#include "kke/net/Protocol.h"
+#include "khy/net/Protocol.h"
 
 #include <filesystem>
 #include <optional>
@@ -12,7 +12,7 @@
 namespace climb_race {
 
 // Time trial (DESIGN.md): a run recorded as the pose every `step` seconds
-// (the same pose online play sends, kke::net::NetPlayerState, with the
+// (the same pose online play sends, khy::net::NetPlayerState, with the
 // feet in the mountain's own space, not the world's), so it can be played
 // back on any face as a ghost. The best run on each mountain is saved in
 // climb_race_ghosts/<mountain>.ghost.
@@ -39,7 +39,7 @@ public:
     static std::optional<Ghost> load(const std::filesystem::path& file, std::string* error = nullptr);
 
 private:
-    std::vector<kke::net::NetPlayerState> m_samples;
+    std::vector<khy::net::NetPlayerState> m_samples;
     float m_time = 0.0f;
 };
 

@@ -1,8 +1,8 @@
-// Credit: see kke/Random.h.
-#include "kke/Random.h"
+// Credit: see khy/Random.h.
+#include "khy/Random.h"
 
-#include "kke/DevTools.h"
-#include "kke/Log.h"
+#include "khy/DevTools.h"
+#include "khy/Log.h"
 
 #include <cerrno>
 #include <cstdlib>
@@ -10,22 +10,22 @@
 #include <optional>
 #include <random>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
 std::mutex g_mutex;
 std::optional<uint64_t> g_seed;
 
-// KKE_SEED as a number: decimal or 0x hex, the whole text.
+// KHY_SEED as a number: decimal or 0x hex, the whole text.
 std::optional<uint64_t> seedFromEnv() {
-    const char* text = dev::env("KKE_SEED");
+    const char* text = dev::env("KHY_SEED");
     if (!text || !*text) return std::nullopt;
     errno = 0;
     char* end = nullptr;
     const unsigned long long value = std::strtoull(text, &end, 0);
     if (errno != 0 || !end || *end != '\0' || *text == '-') {
-        log::get("random")->warn("KKE_SEED='{}' is not a number; using a fresh seed", text);
+        log::get("random")->warn("KHY_SEED='{}' is not a number; using a fresh seed", text);
         return std::nullopt;
     }
     return static_cast<uint64_t>(value);
@@ -45,10 +45,10 @@ uint64_t sessionSeed() {
     if (!g_seed) {
         if (auto fromEnv = seedFromEnv()) {
             g_seed = fromEnv;
-            log::get("random")->info("Session seed {} (from KKE_SEED)", *g_seed);
+            log::get("random")->info("Session seed {} (from KHY_SEED)", *g_seed);
         } else {
             g_seed = freshSeed();
-            log::get("random")->info("Session seed {} (KKE_SEED={} repeats this run)", *g_seed, *g_seed);
+            log::get("random")->info("Session seed {} (KHY_SEED={} repeats this run)", *g_seed, *g_seed);
         }
     }
     return *g_seed;
@@ -59,4 +59,4 @@ void setSessionSeed(uint64_t seed) {
     g_seed = seed;
 }
 
-} // namespace kke
+} // namespace khy

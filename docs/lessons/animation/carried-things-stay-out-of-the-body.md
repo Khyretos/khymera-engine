@@ -14,8 +14,8 @@ purpose: "Every held prop: tools, weapons, lanterns, crates."
 kees: "bodies cannot pass through objects ... the hand inside the lantern."
 source: Kees 2026-11-14 17:31 UTC (body limits rule); PC run of 122b (lantern through the chest during the lift)
 settings:
-  - name: KKE_CARRY_CLEAR
-    default: KKE_ANIM_WEIGHT (1)
+  - name: KHY_CARRY_CLEAR
+    default: KHY_ANIM_WEIGHT (1)
     range: 0 or 1
     does: keeps the held thing's capsule out of the body
 proof: [showcase/3d-gameplay/task122c/]
@@ -24,7 +24,7 @@ related: [animation/hands-stop-at-surfaces, animation/hold-a-tool-by-its-grips, 
 
 ## Measure
 
-`KKE_ANIM_STATS=1` logs "carry clear": frames carrying, and in how many the
+`KHY_ANIM_STATS=1` logs "carry clear": frames carrying, and in how many the
 carried thing was more than 5 mm inside the body. Cloud walk_demo lantern
 tour with the fit on: 473 carrying frames, 0 inside.
 

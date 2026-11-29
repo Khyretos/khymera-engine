@@ -7,7 +7,7 @@ status: queued
 date: 2026-11-23
 tasks: [209]
 tags: [gpmn, kids, gamepad, menu]
-what: "kke::KidsMenu decides what the goal menu shows and what up, down, left, right, accept and back do; a game draws its view() table and feeds it presses."
+what: "khy::KidsMenu decides what the goal menu shows and what up, down, left, right, accept and back do; a game draws its view() table and feeds it presses."
 why: "A menu that lives in its drawing code cannot be tested without a window, and one that needs text entry cannot be driven with a pad."
 how: "Screens are Goals, Params, Made and Played; numbers are steppers that stop at their limits, names come from lists the game gives and wrap round, accept on a row steps it on, and Play it re-checks that the diagram can be finished."
 purpose: "Test a whole game being made with a pad (tests/test_kids_menu.cpp presses the inputs and then runs the diagram); build every other front end on the same class."

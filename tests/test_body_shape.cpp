@@ -1,8 +1,8 @@
-#include "kke/AnimRig.h"
-#include "kke/Animator.h"
-#include "kke/BodyShape.h"
-#include "kke/Equipment.h"
-#include "kke/Interactions.h"
+#include "khy/AnimRig.h"
+#include "khy/Animator.h"
+#include "khy/BodyShape.h"
+#include "khy/Equipment.h"
+#include "khy/Interactions.h"
 
 #include <gtest/gtest.h>
 #include <glm/gtc/matrix_transform.hpp>
@@ -20,14 +20,14 @@
 
 namespace {
 
-using kke::ModelData;
-using kke::Pose;
+using khy::ModelData;
+using khy::Pose;
 
 const ModelData& ual() {
     static const ModelData m = [] {
         namespace fs = std::filesystem;
-        const fs::path p = fs::path(KKE_SOURCE_DIR) / "assets/animations/UAL1_Standard.fbx";
-        return fs::exists(p) ? kke::loadModel(p.string()) : ModelData{};
+        const fs::path p = fs::path(KHY_SOURCE_DIR) / "assets/animations/UAL1_Standard.fbx";
+        return fs::exists(p) ? khy::loadModel(p.string()) : ModelData{};
     }();
     return m;
 }
@@ -36,7 +36,7 @@ const ModelData& ual() {
     if (ual().bones.empty() || ual().meshes.empty()) GTEST_SKIP() << "assets/animations/UAL1_Standard.fbx missing"
 
 // A standing pose: the idle clip's first frame (the rest pose is a T-pose).
-Pose idlePose(const kke::AnimationSet& set) {
+Pose idlePose(const khy::AnimationSet& set) {
     Pose p = set.restPose();
     for (size_t i = 0; i < ual().animations.size(); ++i)
         if (const std::string& n = ual().animations[i].name; n == "Idle_Loop" || n.ends_with("|Idle_Loop")) {
@@ -47,12 +47,12 @@ Pose idlePose(const kke::AnimationSet& set) {
 }
 
 struct Arms {
-    kke::HumanArm arm[2];
+    khy::HumanArm arm[2];
     Arms() {
-        const kke::TwoBoneChain l = kke::findChain(ual(), "upperarm_l", "lowerarm_l", "hand_l");
-        const kke::TwoBoneChain r = kke::findChain(ual(), "upperarm_r", "lowerarm_r", "hand_r");
-        arm[0] = kke::makeHumanArm(ual(), l, r);
-        arm[1] = kke::makeHumanArm(ual(), r, l);
+        const khy::TwoBoneChain l = khy::findChain(ual(), "upperarm_l", "lowerarm_l", "hand_l");
+        const khy::TwoBoneChain r = khy::findChain(ual(), "upperarm_r", "lowerarm_r", "hand_r");
+        arm[0] = khy::makeHumanArm(ual(), l, r);
+        arm[1] = khy::makeHumanArm(ual(), r, l);
     }
 };
 
@@ -61,58 +61,58 @@ glm::vec3 pos(const std::vector<glm::mat4>& w, int b) { return glm::vec3(w[stati
 } // namespace
 
 TEST(BodyShape, CapsuleOverlap) {
-    const kke::Capsule a{ { 0, 0, 0 }, { 1, 0, 0 }, 0.1f }, b{ { 0.5f, 0.15f, -1 }, { 0.5f, 0.15f, 1 }, 0.1f };
+    const khy::Capsule a{ { 0, 0, 0 }, { 1, 0, 0 }, 0.1f }, b{ { 0.5f, 0.15f, -1 }, { 0.5f, 0.15f, 1 }, 0.1f };
     glm::vec3 push;
-    EXPECT_NEAR(kke::capsuleOverlap(a, b, push), 0.05f, 1e-5f);
+    EXPECT_NEAR(khy::capsuleOverlap(a, b, push), 0.05f, 1e-5f);
     EXPECT_NEAR(push.y, -1.0f, 1e-5f); // a is below b
-    const kke::Capsule far{ { 0, 1, 0 }, { 1, 1, 0 }, 0.1f };
-    EXPECT_LT(kke::capsuleOverlap(a, far, push), 0.0f);
+    const khy::Capsule far{ { 0, 1, 0 }, { 1, 1, 0 }, 0.1f };
+    EXPECT_LT(khy::capsuleOverlap(a, far, push), 0.0f);
 }
 
 TEST(BodyShape, FitsTheMannequinsMesh) {
     NEED_UAL();
-    const kke::BodyShape body = kke::BodyShape::fit(ual());
+    const khy::BodyShape body = khy::BodyShape::fit(ual());
     ASSERT_TRUE(body.valid());
-    for (kke::BodyPart p : { kke::BodyPart::Pelvis, kke::BodyPart::Belly, kke::BodyPart::Chest, kke::BodyPart::UpperChest, kke::BodyPart::Head,
-                             kke::BodyPart::ThighL, kke::BodyPart::ThighR, kke::BodyPart::UpperArmL, kke::BodyPart::ForearmR, kke::BodyPart::HandR }) {
-        const kke::BodyShape::Part* part = body.part(p);
-        ASSERT_NE(part, nullptr) << kke::bodyPartName(p);
-        EXPECT_GT(part->radius, 0.02f) << kke::bodyPartName(p);
-        EXPECT_LT(part->radius, 0.2f) << kke::bodyPartName(p);
+    for (khy::BodyPart p : { khy::BodyPart::Pelvis, khy::BodyPart::Belly, khy::BodyPart::Chest, khy::BodyPart::UpperChest, khy::BodyPart::Head,
+                             khy::BodyPart::ThighL, khy::BodyPart::ThighR, khy::BodyPart::UpperArmL, khy::BodyPart::ForearmR, khy::BodyPart::HandR }) {
+        const khy::BodyShape::Part* part = body.part(p);
+        ASSERT_NE(part, nullptr) << khy::bodyPartName(p);
+        EXPECT_GT(part->radius, 0.02f) << khy::bodyPartName(p);
+        EXPECT_LT(part->radius, 0.2f) << khy::bodyPartName(p);
     }
     // A torso no wider than the shoulders, and the torso's capsules touch
     // one another (no gap an elbow could slip through).
-    const Pose rest = kke::AnimationSet(ual()).restPose();
-    const std::vector<glm::mat4> w = kke::poseToModel(ual(), rest);
-    const kke::Capsule chest = body.posed(*body.part(kke::BodyPart::Chest), w);
+    const Pose rest = khy::AnimationSet(ual()).restPose();
+    const std::vector<glm::mat4> w = khy::poseToModel(ual(), rest);
+    const khy::Capsule chest = body.posed(*body.part(khy::BodyPart::Chest), w);
     const float shoulders = glm::length(pos(w, ual().findBone("upperarm_l")) - pos(w, ual().findBone("upperarm_r")));
     EXPECT_LT(glm::length(chest.b - chest.a) + 2.0f * chest.radius, shoulders * 1.2f);
-    const kke::BodyPart torso[4] = { kke::BodyPart::Pelvis, kke::BodyPart::Belly, kke::BodyPart::Chest, kke::BodyPart::UpperChest };
+    const khy::BodyPart torso[4] = { khy::BodyPart::Pelvis, khy::BodyPart::Belly, khy::BodyPart::Chest, khy::BodyPart::UpperChest };
     for (int i = 0; i < 3; ++i) {
         glm::vec3 d;
-        EXPECT_GT(kke::capsuleOverlap(body.posed(*body.part(torso[i]), w), body.posed(*body.part(torso[i + 1]), w), d), 0.0f)
-            << kke::bodyPartName(torso[i]) << " / " << kke::bodyPartName(torso[i + 1]);
+        EXPECT_GT(khy::capsuleOverlap(body.posed(*body.part(torso[i]), w), body.posed(*body.part(torso[i + 1]), w), d), 0.0f)
+            << khy::bodyPartName(torso[i]) << " / " << khy::bodyPartName(torso[i + 1]);
     }
 }
 
 TEST(BodyShape, AnimatedArmsAreNotInsideTheBody) {
     NEED_UAL();
     // The fit mustn't be fat: arms hanging in the idle clip already clear it.
-    const kke::BodyShape body = kke::BodyShape::fit(ual());
-    const kke::AnimationSet set(ual());
+    const khy::BodyShape body = khy::BodyShape::fit(ual());
+    const khy::AnimationSet set(ual());
     const Arms arms;
-    const std::vector<glm::mat4> w = kke::poseToModel(ual(), idlePose(set));
-    for (int s = 0; s < 2; ++s) EXPECT_LT(kke::armPenetration(w, arms.arm[s], body), 0.01f) << "arm " << s;
+    const std::vector<glm::mat4> w = khy::poseToModel(ual(), idlePose(set));
+    for (int s = 0; s < 2; ++s) EXPECT_LT(khy::armPenetration(w, arms.arm[s], body), 0.01f) << "arm " << s;
 }
 
 TEST(BodyShape, ArmGoesRoundTheBodyNotThroughIt) {
     NEED_UAL();
-    const kke::BodyShape body = kke::BodyShape::fit(ual());
-    const kke::AnimationSet set(ual());
+    const khy::BodyShape body = khy::BodyShape::fit(ual());
+    const khy::AnimationSet set(ual());
     const Arms arms;
     const Pose start = idlePose(set);
-    const std::vector<glm::mat4> w = kke::poseToModel(ual(), start);
-    const glm::vec3 fwd = kke::modelForward(ual()), up(0, 1, 0);
+    const std::vector<glm::mat4> w = khy::poseToModel(ual(), start);
+    const glm::vec3 fwd = khy::modelForward(ual()), up(0, 1, 0);
     const glm::vec3 left = glm::normalize(glm::cross(up, fwd));
     const glm::vec3 pelvis = pos(w, ual().findBone("pelvis"));
     const glm::vec3 chest = pos(w, ual().findBone("spine_02"));
@@ -128,21 +128,21 @@ TEST(BodyShape, ArmGoesRoundTheBodyNotThroughIt) {
         const float mirror = side == 1 ? 1.0f : -1.0f; // the right arm reaches to the left, and the left arm to the right
         for (glm::vec3 g : goals) {
             g.x = pelvis.x + (g.x - pelvis.x) * mirror;
-            kke::ArmGoal goal;
+            khy::ArmGoal goal;
             goal.hand = g;
             Pose plain = start;
-            kke::solveHumanArm(ual(), plain, arms.arm[side], goal);
-            worstPlain = std::max(worstPlain, kke::armPenetration(kke::poseToModel(ual(), plain), arms.arm[side], body));
+            khy::solveHumanArm(ual(), plain, arms.arm[side], goal);
+            worstPlain = std::max(worstPlain, khy::armPenetration(khy::poseToModel(ual(), plain), arms.arm[side], body));
             Pose aware = start;
-            const kke::BodyAvoidResult r = kke::solveHumanArm(ual(), aware, arms.arm[side], goal, body);
+            const khy::BodyAvoidResult r = khy::solveHumanArm(ual(), aware, arms.arm[side], goal, body);
             EXPECT_LT(r.penetration, 0.005f) << "arm " << side << " to " << g.x << " " << g.y << " " << g.z;
-            EXPECT_LT(kke::armPenetration(kke::poseToModel(ual(), aware), arms.arm[side], body), 0.005f);
+            EXPECT_LT(khy::armPenetration(khy::poseToModel(ual(), aware), arms.arm[side], body), 0.005f);
             // ... and the hand stays by the body, not wandering off.
             float gap = 1e9f;
-            for (const kke::BodyShape::Part& part : body.parts()) {
-                if (kke::isArmPart(part.part, true) || kke::isArmPart(part.part, false)) continue;
+            for (const khy::BodyShape::Part& part : body.parts()) {
+                if (khy::isArmPart(part.part, true) || khy::isArmPart(part.part, false)) continue;
                 glm::vec3 d;
-                gap = std::min(gap, -kke::capsuleOverlap({ r.arm.hand, r.arm.hand, 0.0f }, body.posed(part, w), d));
+                gap = std::min(gap, -khy::capsuleOverlap({ r.arm.hand, r.arm.hand, 0.0f }, body.posed(part, w), d));
             }
             EXPECT_LT(gap, 0.3f) << "arm " << side << " to " << g.x << " " << g.y << " " << g.z;
         }
@@ -152,43 +152,43 @@ TEST(BodyShape, ArmGoesRoundTheBodyNotThroughIt) {
 
 TEST(BodyShape, HandAimedIntoTheBodyStopsAtItsSurface) {
     NEED_UAL();
-    const kke::BodyShape body = kke::BodyShape::fit(ual());
-    const kke::AnimationSet set(ual());
+    const khy::BodyShape body = khy::BodyShape::fit(ual());
+    const khy::AnimationSet set(ual());
     const Arms arms;
     Pose p = idlePose(set);
-    const std::vector<glm::mat4> w = kke::poseToModel(ual(), p);
-    kke::ArmGoal goal;
+    const std::vector<glm::mat4> w = khy::poseToModel(ual(), p);
+    khy::ArmGoal goal;
     goal.hand = pos(w, ual().findBone("spine_02")); // the middle of the chest
-    const kke::BodyAvoidResult r = kke::solveHumanArm(ual(), p, arms.arm[0], goal, body);
+    const khy::BodyAvoidResult r = khy::solveHumanArm(ual(), p, arms.arm[0], goal, body);
     EXPECT_TRUE(r.moved);
     EXPECT_LT(r.penetration, 0.005f);
 }
 
 TEST(BodyShape, HeldThingsStayOutOfTheBody) {
     NEED_UAL();
-    const kke::BodyShape body = kke::BodyShape::fit(ual());
-    const kke::AnimationSet set(ual());
+    const khy::BodyShape body = khy::BodyShape::fit(ual());
+    const khy::AnimationSet set(ual());
     const Arms arms;
     Pose p = idlePose(set);
-    const std::vector<glm::mat4> w = kke::poseToModel(ual(), p);
+    const std::vector<glm::mat4> w = khy::poseToModel(ual(), p);
     // A stick held in the right hand pointing across the belly.
     const int hand = arms.arm[1].chain.end;
     const glm::mat4 handW = w[static_cast<size_t>(hand)];
-    const glm::vec3 fwd = kke::modelForward(ual());
+    const glm::vec3 fwd = khy::modelForward(ual());
     const glm::vec3 left = glm::normalize(glm::cross(glm::vec3(0, 1, 0), fwd));
     const glm::mat4 inv = glm::inverse(handW);
-    kke::BodyAvoid avoid;
+    khy::BodyAvoid avoid;
     const glm::vec3 grip = pos(w, hand);
     avoid.held.push_back({ glm::vec3(inv * glm::vec4(grip, 1.0f)), glm::vec3(inv * glm::vec4(grip + left * 0.7f, 1.0f)), 0.02f });
-    kke::ArmGoal goal;
+    khy::ArmGoal goal;
     goal.hand = grip + fwd * 0.05f;
     glm::mat3 rot(handW);
     for (int i = 0; i < 3; ++i) rot[i] = glm::normalize(rot[i]);
     goal.handRotation = glm::quat_cast(rot); // keeps pointing across
     Pose plain = p;
-    kke::solveHumanArm(ual(), plain, arms.arm[1], goal);
-    EXPECT_GT(kke::armPenetration(kke::poseToModel(ual(), plain), arms.arm[1], body, avoid), 0.02f);
-    const kke::BodyAvoidResult r = kke::solveHumanArm(ual(), p, arms.arm[1], goal, body, avoid);
+    khy::solveHumanArm(ual(), plain, arms.arm[1], goal);
+    EXPECT_GT(khy::armPenetration(khy::poseToModel(ual(), plain), arms.arm[1], body, avoid), 0.02f);
+    const khy::BodyAvoidResult r = khy::solveHumanArm(ual(), p, arms.arm[1], goal, body, avoid);
     EXPECT_TRUE(r.moved);
     EXPECT_LT(r.penetration, 0.005f);
 }
@@ -198,10 +198,10 @@ TEST(BodyShape, HeldThingsStayOutOfTheBody) {
 
 TEST(Equipment, PalmIsInTheHandFacingWhereTheFingersCurl) {
     NEED_UAL();
-    const kke::AnimationSet set(ual());
-    const std::vector<glm::mat4> w = kke::poseToModel(ual(), idlePose(set));
+    const khy::AnimationSet set(ual());
+    const std::vector<glm::mat4> w = khy::poseToModel(ual(), idlePose(set));
     for (int s = 0; s < 2; ++s) {
-        const kke::HandRig h = kke::makeHandRig(ual(), s == 0);
+        const khy::HandRig h = khy::makeHandRig(ual(), s == 0);
         ASSERT_TRUE(h.valid());
         const glm::mat4 palm = w[static_cast<size_t>(h.hand)] * h.palm;
         const glm::vec3 wrist = pos(w, h.hand), knuckle = pos(w, h.finger[1][0]);
@@ -220,18 +220,18 @@ TEST(Equipment, PalmIsInTheHandFacingWhereTheFingersCurl) {
 
 TEST(Equipment, FingersCloseOnAHandleWithoutGoingThroughIt) {
     NEED_UAL();
-    const kke::AnimationSet set(ual());
+    const khy::AnimationSet set(ual());
     for (int s = 0; s < 2; ++s) {
         Pose p = set.restPose();
-        const kke::HandRig h = kke::makeHandRig(ual(), s == 0);
-        const std::vector<glm::mat4> w = kke::poseToModel(ual(), p);
+        const khy::HandRig h = khy::makeHandRig(ual(), s == 0);
+        const std::vector<glm::mat4> w = khy::poseToModel(ual(), p);
         const glm::mat4 palm = w[static_cast<size_t>(h.hand)] * h.palm;
         const float radius = 0.016f;
         const glm::vec3 axis = glm::normalize(glm::vec3(palm[1])), centre = glm::vec3(palm[3]) + glm::normalize(glm::vec3(palm[2])) * radius;
-        kke::GripSurface surface;
+        khy::GripSurface surface;
         surface.capsules.push_back({ centre - axis * 0.08f, centre + axis * 0.08f, radius });
-        kke::wrapFingers(ual(), p, h, surface);
-        const std::vector<glm::mat4> after = kke::poseToModel(ual(), p);
+        khy::wrapFingers(ual(), p, h, surface);
+        const std::vector<glm::mat4> after = khy::poseToModel(ual(), p);
         for (int f = 0; f < 4; ++f) {
             // Closed: the middle joint well bent, and no segment inside the handle.
             const glm::vec3 a = pos(after, h.finger[f][0]), b = pos(after, h.finger[f][1]), c = pos(after, h.finger[f][2]);
@@ -240,7 +240,7 @@ TEST(Equipment, FingersCloseOnAHandleWithoutGoingThroughIt) {
             EXPECT_GT(bend, f == 0 ? 15.0f : 35.0f) << "finger " << f;
             for (const auto& [p0, p1] : { std::pair{ a, b }, std::pair{ b, c } }) {
                 glm::vec3 d;
-                EXPECT_LT(kke::capsuleOverlap({ p0, p1, h.fingerRadius }, surface.capsules[0], d), 0.003f) << "finger " << f;
+                EXPECT_LT(khy::capsuleOverlap({ p0, p1, h.fingerRadius }, surface.capsules[0], d), 0.003f) << "finger " << f;
             }
         }
     }
@@ -249,19 +249,19 @@ TEST(Equipment, FingersCloseOnAHandleWithoutGoingThroughIt) {
 // Grip kinds and boxes: pinch closes the thumb, index and middle finger only, trigger leaves the index finger out, a box stops the fingers.
 TEST(Equipment, GripKindsChooseWhichFingersClose) {
     NEED_UAL();
-    const kke::AnimationSet set(ual());
-    const kke::HandRig h = kke::makeHandRig(ual(), false);
+    const khy::AnimationSet set(ual());
+    const khy::HandRig h = khy::makeHandRig(ual(), false);
     ASSERT_TRUE(h.valid());
     auto bendOf = [&](const float* fingerClose, int f) {
         Pose p = set.restPose();
-        const std::vector<glm::mat4> w = kke::poseToModel(ual(), p);
+        const std::vector<glm::mat4> w = khy::poseToModel(ual(), p);
         const glm::mat4 palm = w[static_cast<size_t>(h.hand)] * h.palm;
         const float radius = 0.016f;
         const glm::vec3 axis = glm::normalize(glm::vec3(palm[1])), centre = glm::vec3(palm[3]) + glm::normalize(glm::vec3(palm[2])) * radius;
-        kke::GripSurface surface;
+        khy::GripSurface surface;
         surface.capsules.push_back({ centre - axis * 0.08f, centre + axis * 0.08f, radius });
-        kke::wrapFingers(ual(), p, h, surface, 1.0f, 1.0f, fingerClose);
-        const std::vector<glm::mat4> after = kke::poseToModel(ual(), p);
+        khy::wrapFingers(ual(), p, h, surface, 1.0f, 1.0f, fingerClose);
+        const std::vector<glm::mat4> after = khy::poseToModel(ual(), p);
         const glm::vec3 a = pos(after, h.finger[f][0]), b = pos(after, h.finger[f][1]), c = pos(after, h.finger[f][2]);
         return glm::degrees(std::acos(glm::clamp(glm::dot(glm::normalize(b - a), glm::normalize(c - b)), -1.0f, 1.0f)));
     };
@@ -273,18 +273,18 @@ TEST(Equipment, GripKindsChooseWhichFingersClose) {
 
 TEST(Equipment, FingersStopAtABox) {
     NEED_UAL();
-    const kke::AnimationSet set(ual());
-    const kke::HandRig h = kke::makeHandRig(ual(), false);
+    const khy::AnimationSet set(ual());
+    const khy::HandRig h = khy::makeHandRig(ual(), false);
     Pose p = set.restPose();
-    const std::vector<glm::mat4> w = kke::poseToModel(ual(), p);
+    const std::vector<glm::mat4> w = khy::poseToModel(ual(), p);
     const glm::mat4 palm = w[static_cast<size_t>(h.hand)] * h.palm;
-    kke::GripSurface surface;
-    kke::GripSurface::Box box;
+    khy::GripSurface surface;
+    khy::GripSurface::Box box;
     box.frame = glm::translate(glm::mat4(1.0f), glm::vec3(palm[3]) + glm::normalize(glm::vec3(palm[2])) * 0.03f);
     box.half = glm::vec3(0.05f, 0.05f, 0.025f);
     surface.boxes.push_back(box);
-    kke::wrapFingers(ual(), p, h, surface);
-    const std::vector<glm::mat4> after = kke::poseToModel(ual(), p);
+    khy::wrapFingers(ual(), p, h, surface);
+    const std::vector<glm::mat4> after = khy::poseToModel(ual(), p);
     const glm::mat4 inv = glm::inverse(box.frame);
     for (int f = 1; f < 3; ++f)
         for (int j = 0; j < 3; ++j) {
@@ -296,7 +296,7 @@ TEST(Equipment, FingersStopAtABox) {
 
 TEST(Equipment, TwoFingerSyntyRigSharesOneChain) {
     NEED_UAL();
-    kke::ModelData m = ual();
+    khy::ModelData m = ual();
     // Rename like Synty POLYGON: IndexFinger_0N, one Finger_0N for the other
     // three, no ring or pinky bones.
     for (auto& b : m.bones) {
@@ -308,36 +308,36 @@ TEST(Equipment, TwoFingerSyntyRigSharesOneChain) {
             else if (n.rfind("ring" + num, 0) == 0 || n.rfind("pinky" + num, 0) == 0) n = "Unused" + n;
         }
     }
-    const kke::HandRig h = kke::makeHandRig(m, false);
+    const khy::HandRig h = khy::makeHandRig(m, false);
     ASSERT_GE(h.finger[0][0], 0) << "IndexFinger found";
     ASSERT_GE(h.finger[1][0], 0) << "Finger found as the middle";
     EXPECT_EQ(h.finger[2][0], h.finger[1][0]) << "ring shares the chain";
     EXPECT_EQ(h.finger[3][0], h.finger[1][0]) << "pinky shares the chain";
     EXPECT_GT(h.knuckles, 0.0f) << "a palm, not the no-fingers fallback";
-    const kke::AnimationSet set(m);
-    kke::Pose p = set.restPose();
-    kke::wrapFingers(m, p, h, kke::GripSurface{});
-    const std::vector<glm::mat4> rest = kke::poseToModel(m, set.restPose()), after = kke::poseToModel(m, p);
+    const khy::AnimationSet set(m);
+    khy::Pose p = set.restPose();
+    khy::wrapFingers(m, p, h, khy::GripSurface{});
+    const std::vector<glm::mat4> rest = khy::poseToModel(m, set.restPose()), after = khy::poseToModel(m, p);
     EXPECT_GT(glm::length(pos(after, h.finger[1][2]) - pos(rest, h.finger[1][2])), 0.005f) << "the shared chain curls";
 }
 
 TEST(Equipment, ItemGoesWhereTheHandHoldsIt) {
     NEED_UAL();
-    kke::Equipment eq(ual());
+    khy::Equipment eq(ual());
     ASSERT_TRUE(eq.valid());
-    kke::Equippable stick;
+    khy::Equippable stick;
     stick.name = "stick";
     stick.grips.push_back({ "main", glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.1f, 0.0f)), 0.015f, 0.05f });
     stick.shape.push_back({ { 0, 0, 0 }, { 0, 0.8f, 0 }, 0.02f });
-    EXPECT_FALSE(eq.equip(kke::EquipSlot::Back, stick)); // hands only
-    ASSERT_TRUE(eq.equip(kke::EquipSlot::RightHand, stick));
+    EXPECT_FALSE(eq.equip(khy::EquipSlot::Back, stick)); // hands only
+    ASSERT_TRUE(eq.equip(khy::EquipSlot::RightHand, stick));
     // Where the hand must be for the stick to be at `want`; put the hand
     // there and the stick comes out at `want`.
     const glm::mat4 want = glm::translate(glm::mat4(1.0f), glm::vec3(0.3f, 1.1f, 0.4f)) * glm::rotate(glm::mat4(1.0f), 0.7f, glm::vec3(1, 0, 0));
     const glm::mat4 hand = eq.handFor(1, stick, 0, want);
-    std::vector<glm::mat4> w = kke::poseToModel(ual(), kke::AnimationSet(ual()).restPose());
+    std::vector<glm::mat4> w = khy::poseToModel(ual(), khy::AnimationSet(ual()).restPose());
     w[static_cast<size_t>(eq.hand(1).hand)] = hand;
-    const glm::mat4 got = eq.itemTransform(kke::EquipSlot::RightHand, w);
+    const glm::mat4 got = eq.itemTransform(khy::EquipSlot::RightHand, w);
     for (int c = 0; c < 4; ++c)
         for (int r = 0; r < 3; ++r) EXPECT_NEAR(got[c][r], want[c][r], 1e-4f);
     // The handle's axis is a handle's radius out from the palm's skin.
@@ -346,13 +346,13 @@ TEST(Equipment, ItemGoesWhereTheHandHoldsIt) {
     EXPECT_NEAR(glm::length(handle - glm::vec3(palm[3])), 0.015f, 1e-4f);
     EXPECT_EQ(eq.heldShape(1).size(), 1u);
     // Worn places exist on the body.
-    EXPECT_TRUE(eq.socket(kke::EquipSlot::Back).valid());
-    EXPECT_TRUE(eq.socket(kke::EquipSlot::HipLeft).valid());
+    EXPECT_TRUE(eq.socket(khy::EquipSlot::Back).valid());
+    EXPECT_TRUE(eq.socket(khy::EquipSlot::HipLeft).valid());
 }
 
 // ---------------------------------------------------------------------
 // Keeping the bones' model-space transforms up to date branch by branch
-// (kke::updateModelBelow, task PF2b) gives the same bits as computing
+// (khy::updateModelBelow, task PF2b) gives the same bits as computing
 // every bone again.
 
 namespace {
@@ -374,9 +374,9 @@ bool sameBits(const Pose& a, const Pose& b) {
 
 TEST(AnimRig, UpdateModelBelowIsPoseToModelToTheBit) {
     NEED_UAL();
-    const kke::AnimationSet set(ual());
+    const khy::AnimationSet set(ual());
     Pose p = idlePose(set);
-    std::vector<glm::mat4> world = kke::poseToModel(ual(), p);
+    std::vector<glm::mat4> world = khy::poseToModel(ual(), p);
     const int bones = static_cast<int>(ual().bones.size());
     // Turn a bone here and there (the root, a spine, an arm, a finger,
     // the last bone), keeping `world` by its branch only each time.
@@ -384,79 +384,79 @@ TEST(AnimRig, UpdateModelBelowIsPoseToModelToTheBit) {
         if (b < 0) continue;
         p[static_cast<size_t>(b)].r = glm::normalize(p[static_cast<size_t>(b)].r * glm::angleAxis(0.3f, glm::normalize(glm::vec3(1, 2, 3))));
         p[static_cast<size_t>(b)].t += glm::vec3(0.001f, -0.002f, 0.003f);
-        kke::updateModelBelow(ual(), p, b, world);
-        EXPECT_TRUE(sameBits(world, kke::poseToModel(ual(), p))) << "after bone " << ual().bones[static_cast<size_t>(b)].name;
+        khy::updateModelBelow(ual(), p, b, world);
+        EXPECT_TRUE(sameBits(world, khy::poseToModel(ual(), p))) << "after bone " << ual().bones[static_cast<size_t>(b)].name;
     }
     // -1: every bone, into an empty vector.
     std::vector<glm::mat4> fresh;
-    kke::updateModelBelow(ual(), p, -1, fresh);
-    EXPECT_TRUE(sameBits(fresh, kke::poseToModel(ual(), p)));
+    khy::updateModelBelow(ual(), p, -1, fresh);
+    EXPECT_TRUE(sameBits(fresh, khy::poseToModel(ual(), p)));
 }
 
 TEST(BodyShape, KeptBonesGiveTheSameArmToTheBit) {
     NEED_UAL();
-    const kke::BodyShape body = kke::BodyShape::fit(ual());
-    const kke::AnimationSet set(ual());
+    const khy::BodyShape body = khy::BodyShape::fit(ual());
+    const khy::AnimationSet set(ual());
     const Arms arms;
     const Pose start = idlePose(set);
-    const std::vector<glm::mat4> w0 = kke::poseToModel(ual(), start);
-    const glm::vec3 fwd = kke::modelForward(ual());
+    const std::vector<glm::mat4> w0 = khy::poseToModel(ual(), start);
+    const glm::vec3 fwd = khy::modelForward(ual());
     const glm::vec3 left = glm::normalize(glm::cross(glm::vec3(0, 1, 0), fwd));
     const glm::vec3 chest = (pos(w0, arms.arm[0].chain.upper) + pos(w0, arms.arm[1].chain.upper)) * 0.5f;
-    kke::BodyAvoid holding;
+    khy::BodyAvoid holding;
     holding.held.push_back({ glm::vec3(0.0f), glm::vec3(0.0f, 0.5f, 0.0f), 0.02f }); // a stick out of the palm
     // Goals in front, into the chest, across the body, up past the head.
     const glm::vec3 goals[] = { chest + fwd * 0.45f, chest + fwd * 0.05f, chest + left * 0.3f + fwd * 0.15f, chest + glm::vec3(0, 0.6f, 0) + fwd * 0.1f };
     for (int side = 0; side < 2; ++side)
         for (const glm::vec3& g : goals)
-            for (const kke::BodyAvoid& avoid : { kke::BodyAvoid{}, holding }) {
-                kke::ArmGoal goal;
+            for (const khy::BodyAvoid& avoid : { khy::BodyAvoid{}, holding }) {
+                khy::ArmGoal goal;
                 goal.hand = g;
                 goal.handRotation = glm::angleAxis(0.4f, glm::normalize(glm::vec3(0.2f, 1.0f, 0.1f)));
                 Pose a = start, b = start;
-                kke::BodyAvoidState sa, sb;
-                const kke::BodyAvoidResult ra = kke::solveHumanArm(ual(), a, arms.arm[side], goal, body, avoid, &sa);
+                khy::BodyAvoidState sa, sb;
+                const khy::BodyAvoidResult ra = khy::solveHumanArm(ual(), a, arms.arm[side], goal, body, avoid, &sa);
                 std::vector<glm::mat4> world = w0;
-                const kke::BodyAvoidResult rb = kke::solveHumanArm(ual(), b, arms.arm[side], goal, body, avoid, &sb, kke::ArmLimits{}, world);
+                const khy::BodyAvoidResult rb = khy::solveHumanArm(ual(), b, arms.arm[side], goal, body, avoid, &sb, khy::ArmLimits{}, world);
                 EXPECT_TRUE(sameBits(a, b)) << "side " << side;
-                EXPECT_TRUE(sameBits(world, kke::poseToModel(ual(), b))) << "side " << side;
+                EXPECT_TRUE(sameBits(world, khy::poseToModel(ual(), b))) << "side " << side;
                 EXPECT_EQ(std::memcmp(&ra.arm.hand, &rb.arm.hand, sizeof(glm::vec3)), 0);
                 EXPECT_EQ(std::memcmp(&ra.penetration, &rb.penetration, sizeof(float)), 0);
                 EXPECT_EQ(std::memcmp(&sa.swivel, &sb.swivel, sizeof(float)), 0);
             }
     // Two-bone IK on a leg, and fingers closing on a handle, the same way.
-    const kke::TwoBoneChain leg = kke::findChain(ual(), "thigh_l", "calf_l", "foot_l");
+    const khy::TwoBoneChain leg = khy::findChain(ual(), "thigh_l", "calf_l", "foot_l");
     Pose a = start, b = start;
     const glm::vec3 foot = pos(w0, leg.end) + glm::vec3(0.05f, 0.2f, 0.1f);
-    kke::solveTwoBone(ual(), a, leg, foot, foot + fwd, 1.0f);
+    khy::solveTwoBone(ual(), a, leg, foot, foot + fwd, 1.0f);
     std::vector<glm::mat4> world = w0;
-    kke::solveTwoBone(ual(), b, leg, foot, foot + fwd, 1.0f, world);
+    khy::solveTwoBone(ual(), b, leg, foot, foot + fwd, 1.0f, world);
     EXPECT_TRUE(sameBits(a, b));
-    EXPECT_TRUE(sameBits(world, kke::poseToModel(ual(), b)));
-    const kke::HandRig h = kke::makeHandRig(ual(), false);
+    EXPECT_TRUE(sameBits(world, khy::poseToModel(ual(), b)));
+    const khy::HandRig h = khy::makeHandRig(ual(), false);
     const glm::mat4 palm = w0[static_cast<size_t>(h.hand)] * h.palm;
-    kke::GripSurface surface;
+    khy::GripSurface surface;
     const glm::vec3 axis = glm::normalize(glm::vec3(palm[1])), centre = glm::vec3(palm[3]) + glm::normalize(glm::vec3(palm[2])) * 0.016f;
     surface.capsules.push_back({ centre - axis * 0.08f, centre + axis * 0.08f, 0.016f });
     a = start;
     b = start;
     world = w0;
-    kke::wrapFingers(ual(), a, h, surface);
-    kke::wrapFingers(ual(), b, h, surface, 1.0f, 1.0f, world);
+    khy::wrapFingers(ual(), a, h, surface);
+    khy::wrapFingers(ual(), b, h, surface, 1.0f, 1.0f, world);
     EXPECT_TRUE(sameBits(a, b));
-    EXPECT_TRUE(sameBits(world, kke::poseToModel(ual(), b)));
+    EXPECT_TRUE(sameBits(world, khy::poseToModel(ual(), b)));
 }
 
 TEST(Equipment, EditorGripChoicesReachTheGrip) {
-    kke::interact::Entry e;
-    kke::ItemGrip g;
-    EXPECT_FALSE(kke::applyInteractionGrip(e, g)) << "nothing said, nothing changed";
-    kke::interact::Shape sh;
-    sh.hand = kke::interact::Hand::Trigger;
+    khy::interact::Entry e;
+    khy::ItemGrip g;
+    EXPECT_FALSE(khy::applyInteractionGrip(e, g)) << "nothing said, nothing changed";
+    khy::interact::Shape sh;
+    sh.hand = khy::interact::Hand::Trigger;
     e.shapes.push_back(sh);
     e.gripBlocks.push_back({ { 0.0f, 0.1f, 0.0f }, { 0.02f, 0.05f, 0.01f } });
-    ASSERT_TRUE(kke::applyInteractionGrip(e, g));
-    EXPECT_EQ(g.kind, kke::ItemGrip::Kind::Trigger);
+    ASSERT_TRUE(khy::applyInteractionGrip(e, g));
+    EXPECT_EQ(g.kind, khy::ItemGrip::Kind::Trigger);
     ASSERT_EQ(g.boxes.size(), 1u);
     EXPECT_FLOAT_EQ(g.boxes[0].centre.y, 0.1f);
     EXPECT_FLOAT_EQ(g.boxes[0].half.z, 0.01f);

@@ -1,13 +1,13 @@
-// Blueprint parity for the node graph (kke/NodeGraph.h): named variables
+// Blueprint parity for the node graph (khy/NodeGraph.h): named variables
 // (Get / Set blocks, one value per thing or shared), your own block built
 // from nothing with the inputs and outputs you choose, and watching the
 // values that go along the wires ("graph.saw").
 
-#include "kke/LuaAux.h"
-#include "kke/NodeGraph.h"
-#include "kke/PlayScript.h"
-#if KKE_ENABLE_LUA
-#include "kke/ScriptVM.h"
+#include "khy/LuaAux.h"
+#include "khy/NodeGraph.h"
+#include "khy/PlayScript.h"
+#if KHY_ENABLE_LUA
+#include "khy/ScriptVM.h"
 
 #include "FakePlayWorld.h"
 
@@ -22,7 +22,7 @@
 #include <string>
 #include <vector>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 
@@ -140,7 +140,7 @@ TEST(NodeVariables, ABlockFromNothing) {
     const CompiledGraph c = compileGraph(g, lib, o);
     ASSERT_TRUE(c.ok()) << c.lua;
 
-#if KKE_ENABLE_LUA
+#if KHY_ENABLE_LUA
     ScriptVM vm;
     FakePlayWorld world;
     bindPlayBlocks(vm, world);
@@ -168,7 +168,7 @@ TEST(NodeVariables, ABlockFromNothing) {
     EXPECT_EQ(g.find(use)->values.count("in1"), 0u);
 }
 
-#if KKE_ENABLE_LUA
+#if KHY_ENABLE_LUA
 
 TEST(NodeVariablesLua, EachThingCountsOnItsOwnAndSharedCountsAll) {
     ScriptVM vm;

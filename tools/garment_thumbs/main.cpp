@@ -1,15 +1,15 @@
-// kke_garment_thumbs <makehuman.kkhpack> <out dir> [garment id...]
+// khy_garment_thumbs <makehuman.kkhpack> <out dir> [garment id...]
 //
 // The pictures in the character creator's clothes browser
 // (assets/ui/character_creator/thumbs/<id>.png): every garment of
-// kke::garments() cut for the default body, drawn alone from the front,
+// khy::garments() cut for the default body, drawn alone from the front,
 // lit from the upper left, in its own colour, on a transparent ground. A
 // small software rasteriser (no GPU, so it runs in CI and gives the same
 // picture everywhere). Re-run it when the wardrobe changes:
-//   build/bin/tools/kke_garment_thumbs assets/humans/makehuman.kkhpack assets/ui/character_creator/thumbs
-#include "kke/Human.h"
-#include "kke/HumanClothes.h"
-#include "kke/HumanPack.h"
+//   build/bin/tools/khy_garment_thumbs assets/humans/makehuman.kkhpack assets/ui/character_creator/thumbs
+#include "khy/Human.h"
+#include "khy/HumanClothes.h"
+#include "khy/HumanPack.h"
 
 #include <glm/glm.hpp>
 #include <stb_image_write.h>
@@ -74,38 +74,38 @@ int main(int argc, char** argv) {
         return 2;
     }
     try {
-        const kke::HumanPack pack = kke::HumanPack::load(argv[1]);
+        const khy::HumanPack pack = khy::HumanPack::load(argv[1]);
         std::filesystem::create_directories(argv[2]);
-        kke::Human human(pack);
+        khy::Human human(pack);
         human.set("macrodetails/Gender", 0.0f);
         human.set("macrodetails-proportions/BodyProportions", 0.7f);
-        kke::Human::BakeOptions options;
+        khy::Human::BakeOptions options;
         options.groups = { "body" };
         options.skeleton = false;
-        const kke::Human::Bake body = human.bake(options);
+        const khy::Human::Bake body = human.bake(options);
 
         std::vector<std::string> ids;
         for (int i = 3; i < argc; ++i) ids.emplace_back(argv[i]);
         if (ids.empty())
-            for (const kke::GarmentInfo& g : kke::garments()) ids.push_back(g.id);
+            for (const khy::GarmentInfo& g : khy::garments()) ids.push_back(g.id);
 
         int made = 0;
         for (const std::string& id : ids) {
-            const kke::GarmentInfo* info = kke::findGarment(id);
+            const khy::GarmentInfo* info = khy::findGarment(id);
             if (!info) {
                 std::fprintf(stderr, "no garment '%s'\n", id.c_str());
                 return 1;
             }
-            kke::ModelData model = body.model;
+            khy::ModelData model = body.model;
             const size_t first = model.meshes.size();
-            kke::dress(model, human, { { id, info->colour } }, false);
+            khy::dress(model, human, { { id, info->colour } }, false);
             if (model.meshes.size() == first) {
                 std::fprintf(stderr, "'%s' has no pieces\n", id.c_str());
                 return 1;
             }
             glm::vec2 lo(1e9f), hi(-1e9f);
             for (size_t m = first; m < model.meshes.size(); ++m)
-                for (const kke::ModelVertex& v : model.meshes[m].vertices) {
+                for (const khy::ModelVertex& v : model.meshes[m].vertices) {
                     lo = glm::min(lo, glm::vec2(v.position));
                     hi = glm::max(hi, glm::vec2(v.position));
                 }
@@ -117,12 +117,12 @@ int main(int argc, char** argv) {
 
             Canvas canvas(big, big);
             for (size_t m = first; m < model.meshes.size(); ++m) {
-                const kke::ModelMesh& mesh = model.meshes[m];
+                const khy::ModelMesh& mesh = model.meshes[m];
                 const glm::vec3 base = model.materials[mesh.material].baseColor;
                 for (size_t i = 0; i + 2 < mesh.indices.size(); i += 3) {
                     glm::vec3 p[3], n[3];
                     for (int k = 0; k < 3; ++k) {
-                        const kke::ModelVertex& v = mesh.vertices[mesh.indices[i + static_cast<size_t>(k)]];
+                        const khy::ModelVertex& v = mesh.vertices[mesh.indices[i + static_cast<size_t>(k)]];
                         p[k] = toScreen(v.position);
                         n[k] = v.normal;
                     }

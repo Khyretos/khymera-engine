@@ -1,5 +1,5 @@
-// ShellTets (kke/ShellTets.h): a hollow thing's wall as prisms of tets, cut into flat Voronoi pieces on its surface.
-#include "kke/ShellTets.h"
+// ShellTets (khy/ShellTets.h): a hollow thing's wall as prisms of tets, cut into flat Voronoi pieces on its surface.
+#include "khy/ShellTets.h"
 
 #include <algorithm>
 #include <array>
@@ -8,7 +8,7 @@
 #include <map>
 #include <unordered_map>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -182,4 +182,4 @@ ShellCut shellTets(const std::vector<glm::vec3>& points, const std::vector<uint3
     return cut;
 }
 
-} // namespace kke
+} // namespace khy

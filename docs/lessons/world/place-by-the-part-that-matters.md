@@ -19,7 +19,7 @@ settings:
   - name: models.glow(..., true)
     range: Lua
     does: glow through the model's own albedo
-  - name: KKE_OPTION_HELD_TORCH
+  - name: KHY_OPTION_HELD_TORCH
     range: a piece name
     does: try other held torch models
 proof: [showcase/3d-gameplay/task133h/]

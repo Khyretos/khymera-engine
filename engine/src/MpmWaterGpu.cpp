@@ -1,9 +1,9 @@
-#include "kke/MpmWaterGpu.h"
+#include "khy/MpmWaterGpu.h"
 
-#include "kke/Log.h"
-#include "kke/MpmWater.h"
-#include "kke/TaskPool.h"
-#include "kke/rhi/Device.h"
+#include "khy/Log.h"
+#include "khy/MpmWater.h"
+#include "khy/TaskPool.h"
+#include "khy/rhi/Device.h"
 #include "ShaderFile.h"
 
 #include <algorithm>
@@ -13,7 +13,7 @@
 #include <mutex>
 #include <string>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -251,11 +251,11 @@ struct MpmWaterGpu::Impl {
 };
 
 std::shared_ptr<MpmWaterGpu> MpmWaterGpu::create(rhi::Device& device) {
-    const char* e = std::getenv("KKE_MPM_GPU");
+    const char* e = std::getenv("KHY_MPM_GPU");
     const std::string mode = e ? e : "";
     if (mode == "0" || mode == "off") return nullptr;
     if (device.softwareGpu() && mode != "1") {
-        log::get("MpmWater")->info("a software GPU: the water steps on the CPU (KKE_MPM_GPU=1 to try the GPU anyway)");
+        log::get("MpmWater")->info("a software GPU: the water steps on the CPU (KHY_MPM_GPU=1 to try the GPU anyway)");
         return nullptr;
     }
     auto impl = std::make_unique<Impl>(device);
@@ -263,9 +263,9 @@ std::shared_ptr<MpmWaterGpu> MpmWaterGpu::create(rhi::Device& device) {
     const bool own = impl->job != nullptr;
     if (!own) impl->job = device.createJob(rhi::Queue::Graphics);
     if (!impl->job || !impl->init()) return nullptr;
-    if (const char* s = std::getenv("KKE_MPM_GPU_SORT")) impl->sorted = std::string(s) != "0";
+    if (const char* s = std::getenv("KHY_MPM_GPU_SORT")) impl->sorted = std::string(s) != "0";
     log::get("MpmWater")->info("water on the GPU ({} queue{})", own ? "its own" : "the graphics",
-                               impl->sorted ? "" : ", unsorted: KKE_MPM_GPU_SORT=0");
+                               impl->sorted ? "" : ", unsorted: KHY_MPM_GPU_SORT=0");
     return std::shared_ptr<MpmWaterGpu>(new MpmWaterGpu(std::move(impl)));
 }
 
@@ -527,4 +527,4 @@ void MpmWaterGpu::setSorted(bool sorted) {
 
 bool MpmWaterGpu::sorted() const { return m_impl->sorted; }
 
-} // namespace kke
+} // namespace khy

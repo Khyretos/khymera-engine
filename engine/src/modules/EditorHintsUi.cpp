@@ -1,19 +1,19 @@
 // Guided hints (docs/EDITOR.md "Hints", Kees 2026-11-22: "This character has no collider. Add one?"): over the
 // inspector and the Asset panel, one line per thing the picked model is missing, each with one button that fixes it
 // and saves as data (interactions.json), so nobody has to know where the setting lives. Which hints apply is pure
-// logic in kke/EditorHints.h; this file gathers the facts and draws the lines.
-#include "kke/EditorHints.h"
-#include "kke/modules/EditorModule.h"
+// logic in khy/EditorHints.h; this file gathers the facts and draws the lines.
+#include "khy/EditorHints.h"
+#include "khy/modules/EditorModule.h"
 
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/Interactions.h"
-#include "kke/RigidWorld.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/modules/RigidBodyModule.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/Interactions.h"
+#include "khy/RigidWorld.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/modules/RigidBodyModule.h"
+#include "khy/modules/ScriptModule.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <cmath>
@@ -21,7 +21,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 using Kind = EditorModule::Item::Kind;
@@ -124,4 +124,4 @@ bool EditorModule::runHint(const std::string& id) {
     return false;
 }
 
-} // namespace kke
+} // namespace khy

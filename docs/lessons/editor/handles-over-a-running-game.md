@@ -45,12 +45,12 @@ swap gets the camera the frame was really drawn with, so handles line up.
 the frame it ends, push `{set(before), set(after)}`. Script-placed models, point lights, the sun
 (rings turn the mood's From and Height) and physics bodies all use the same three lines.
 
-**4. Test real mouse input with a tape, and know its trap.** `KKE_INPUT_PLAYBACK` pushes recorded
+**4. Test real mouse input with a tape, and know its trap.** `KHY_INPUT_PLAYBACK` pushes recorded
 clicks and drags. ImGui's SDL backend also polls the real pointer every frame when no button is
 held, so a taped hover was overwritten by Xvfb's pointer in the middle of the screen. The harness
 now warps the real pointer to each taped motion.
 
-**Verify.** `kke_tests --gtest_filter='EditorView.*:EditorProps.*'` (fly camera, picking order,
+**Verify.** `khy_tests --gtest_filter='EditorView.*:EditorProps.*'` (fly camera, picking order,
 sun angles round trip, line clipping, property clamping). Then a tape: click a fence, drag its
 green arrow up (centre y 0.50 to 2.35), Ctrl+Z (back to 0.50).
 

@@ -14,7 +14,7 @@
 #endif
 #include <spdlog/async.h>
 #include <spdlog/sinks/base_sink.h>
-#include "kke/Log.h"
+#include "khy/Log.h"
 
 #include <spdlog/async.h>
 #include <spdlog/details/console_globals.h>
@@ -24,7 +24,7 @@
 #include <cstdio>
 #include <cstdlib>
 
-namespace kke::log {
+namespace khy::log {
 
 namespace {
 // Fallback pattern (no game name yet) in case something logs before
@@ -38,7 +38,7 @@ bool g_exited = false;
 // that logs without an Application (unit tests, tools) left the thread
 // running into exit: on Windows the worker lives in libspdlog.dll, and
 // the thread pool's destructor then waits forever on a thread Windows has
-// already stopped (kke_tests.exe hung after "[ PASSED ]" in the Release
+// already stopped (khy_tests.exe hung after "[ PASSED ]" in the Release
 // workflow, docs/RELEASES.md). An atexit handler runs while threads are
 // still alive, on every platform.
 //
@@ -157,7 +157,7 @@ void registerExitShutdown() {
     spdlog::details::registry::instance();
     spdlog::details::console_mutex::mutex();
     static const bool registered = std::atexit(shutdownAtExit) == 0;
-    if (!registered) std::fprintf(stderr, "kke::log: could not register the exit-time logger shutdown\n");
+    if (!registered) std::fprintf(stderr, "khy::log: could not register the exit-time logger shutdown\n");
 }
 } // namespace
 
@@ -191,7 +191,7 @@ std::shared_ptr<spdlog::logger> get(const std::string& moduleName) {
         return logger;
     }
     if (!spdlog::thread_pool()) {
-        // A program that never called init() (kke_server, tools, tests) has no
+        // A program that never called init() (khy_server, tools, tests) has no
         // thread pool to queue on: log synchronously, with the same three
         // sinks, so the crash ring and the editor's store fill there too.
         const std::vector<spdlog::sink_ptr> syncSinks{ std::make_shared<spdlog::sinks::stdout_color_sink_mt>(), ringSink(), storeSink() };
@@ -319,4 +319,4 @@ bool shutdownWithin(int milliseconds) {
     return true;
 }
 
-} // namespace kke::log
+} // namespace khy::log

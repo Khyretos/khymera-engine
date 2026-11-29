@@ -1,6 +1,6 @@
-// zone.* in Lua (kke/ScriptZones.h, docs/ZONES.md).
-#include "kke/ScriptVM.h"
-#include "kke/ScriptZones.h"
+// zone.* in Lua (khy/ScriptZones.h, docs/ZONES.md).
+#include "khy/ScriptVM.h"
+#include "khy/ScriptZones.h"
 
 #include <gtest/gtest.h>
 #include <lua.h>
@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 

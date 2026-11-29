@@ -19,7 +19,7 @@ from pathlib import Path
 FOLDERS = {"api", "assets", "course", "data", "games", "manual", "marketplace", "mountains", "play_blocks", "scenes", "scripts",
            "shaders", "textures", "tracks", "ui"}
 MARKERS = {"isolated", "project", "debug-tools", "console"}  # tools/packaging/export_game.py writes these
-BUNDLE = "assets.kkpack"  # an export's sealed art (kke/AssetBundle.h)
+BUNDLE = "assets.kkpack"  # an export's sealed art (khy/AssetBundle.h)
 # What a program writes for the person who ran it. The repository ships no file with such a name.
 PERSONAL = re.compile(r"(^|/)(save|saves|logs)(/|$)|(^|/)(settings\.json|imgui\.ini)$|(_save|_progress|_lobby)\.json$|\.(log|db)$", re.IGNORECASE)
 NOT_LOOKED_AT = {"python"}  # the carried Python's own files

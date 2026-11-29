@@ -4,13 +4,13 @@
 #include <map>
 #include <set>
 
-namespace kke_crowd {
+namespace khy_crowd {
 
 namespace {
 
-using kke::blueprint::Edge;
-using kke::blueprint::EdgeKind;
-using kke::blueprint::Side;
+using khy::blueprint::Edge;
+using khy::blueprint::EdgeKind;
+using khy::blueprint::Side;
 
 // An edge of the plan, named from its west or north cell.
 struct Place {
@@ -50,8 +50,8 @@ bool fixedWall(const PlanWall& w) { return w.lift || (w.open && w.door); }
 
 } // namespace
 
-kke::blueprint::Document buildingBlueprint(const std::vector<StoreyPlan>& plans, uint64_t seed, float cellMetres) {
-    kke::blueprint::Document doc;
+khy::blueprint::Document buildingBlueprint(const std::vector<StoreyPlan>& plans, uint64_t seed, float cellMetres) {
+    khy::blueprint::Document doc;
     doc.generator = "city";
     doc.seed = seed;
     doc.cell = cellMetres;
@@ -73,10 +73,10 @@ kke::blueprint::Document buildingBlueprint(const std::vector<StoreyPlan>& plans,
     return doc;
 }
 
-int applyBlueprintEdits(std::vector<StoreyPlan>& plans, uint64_t seed, float cellMetres, const kke::blueprint::Edits& edits) {
+int applyBlueprintEdits(std::vector<StoreyPlan>& plans, uint64_t seed, float cellMetres, const khy::blueprint::Edits& edits) {
     if (edits.empty() || plans.empty()) return 0;
-    const kke::blueprint::Document base = buildingBlueprint(plans, seed, cellMetres);
-    const kke::blueprint::Document now = kke::blueprint::apply(base, edits);
+    const khy::blueprint::Document base = buildingBlueprint(plans, seed, cellMetres);
+    const khy::blueprint::Document now = khy::blueprint::apply(base, edits);
     // Which wall places each side has, as the document now says.
     std::map<std::string, const Edge*> after;
     for (const Edge& e : now.edges) after[e.key()] = &e;
@@ -115,4 +115,4 @@ int applyBlueprintEdits(std::vector<StoreyPlan>& plans, uint64_t seed, float cel
     return changed;
 }
 
-} // namespace kke_crowd
+} // namespace khy_crowd

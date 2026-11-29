@@ -14,15 +14,15 @@ purpose: Keep these on in every game with characters; turn one off only to compa
 kees: The hanging finally looks a lot better ... the toes, you can see that they are bent and it's not clipping
 source: Kees 2026-11-13 (animations feel weightless); OK 2026-11-14 17:20
 settings:
-  - name: KKE_ANIM_WEIGHT
+  - name: KHY_ANIM_WEIGHT
     default: 1
     range: 0 or 1
     does: 0 turns every 121 fix off (for before videos)
-  - name: KKE_INERTIA / KKE_FOOT_LOCK / KKE_TURN_ORDER / KKE_SETTLE / KKE_ANIM_FIXES
+  - name: KHY_INERTIA / KHY_FOOT_LOCK / KHY_TURN_ORDER / KHY_SETTLE / KHY_ANIM_FIXES
     default: 1
     range: 0 or 1
     does: each fix on its own
-  - name: KKE_POSE_POPS
+  - name: KHY_POSE_POPS
     default: 0
     range: 0 or 1
     does: logs every pose pop, split into 'in the clip' and 'made after'

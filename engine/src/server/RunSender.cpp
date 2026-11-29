@@ -1,9 +1,9 @@
-#include "kke/server/RunSender.h"
+#include "khy/server/RunSender.h"
 
-#include "kke/net/EnetTransport.h"
-#include "kke/net/NetSession.h"
-#include "kke/net/SecureTransport.h"
-#include "kke/server/ServerConfig.h"
+#include "khy/net/EnetTransport.h"
+#include "khy/net/NetSession.h"
+#include "khy/net/SecureTransport.h"
+#include "khy/server/ServerConfig.h"
 
 #include <algorithm>
 #include <cctype>
@@ -13,7 +13,7 @@
 #include <string>
 #include <vector>
 
-namespace kke::server {
+namespace khy::server {
 
 struct RunSender::Net {
     net::EnetTransport udp;
@@ -152,4 +152,4 @@ std::string boardSlug(const std::vector<std::string>& parts) {
     return out;
 }
 
-} // namespace kke::server
+} // namespace khy::server

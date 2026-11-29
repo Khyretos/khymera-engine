@@ -3,18 +3,18 @@
 // with Browse), three choices, a list of what goes where, one Install button; then the steps as they run, and
 // "Open the editor". The layout idea, one clear page that says where things go and what is happening, is the
 // Longshot launcher's (longshot.magicbean.dev, GPL-3.0-or-later; ideas only, no code or art). The copying itself is
-// kke::installer (engine/src/Installer.cpp), on its own thread.
-#include "kke/Branding.h"
-#include "kke/modules/EditorModule.h"
+// khy::installer (engine/src/Installer.cpp), on its own thread.
+#include "khy/Branding.h"
+#include "khy/modules/EditorModule.h"
 
 #include "../Installer.h"
 #include "EditorWindows.h"
-#include "kke/Application.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/Gui.h"
-#include "kke/Platform.h"
-#include "kke/Window.h"
+#include "khy/Application.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/Gui.h"
+#include "khy/Platform.h"
+#include "khy/Window.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -22,7 +22,7 @@
 #include <mutex>
 #include <string>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -69,13 +69,13 @@ bool EditorModule::installerActive() {
     InstallerState& s = state();
     if (!s.checked) {
         s.checked = true;
-        const char* want = std::getenv("KKE_INSTALLER");
+        const char* want = std::getenv("KHY_INSTALLER");
         s.active = want && *want && std::string(want) != "0" && installer::canInstall();
         s.folder = installer::defaultFolder().string();
-        // Proof pictures (tools/editor/installer_shots.sh): KKE_INSTALLER_TO picks the folder, KKE_INSTALLER_GO=1
+        // Proof pictures (tools/editor/installer_shots.sh): KHY_INSTALLER_TO picks the folder, KHY_INSTALLER_GO=1
         // presses Install.
-        if (const char* to = std::getenv("KKE_INSTALLER_TO"); to && *to) s.folder = to;
-        if (const char* go = std::getenv("KKE_INSTALLER_GO"); s.active && go && std::string(go) == "1") {
+        if (const char* to = std::getenv("KHY_INSTALLER_TO"); to && *to) s.folder = to;
+        if (const char* go = std::getenv("KHY_INSTALLER_GO"); s.active && go && std::string(go) == "1") {
             s.options.to = s.folder;
             s.options.shortcut = false;
             s.run = std::make_unique<installer::Run>(s.options);
@@ -163,7 +163,7 @@ bool EditorModule::installerScreen() {
 #else
                    "A Khymera Engine entry with its logo in your desktop's menu.",
 #endif
-                   "You can always start it with kke editor in the folder too.");
+                   "You can always start it with khy editor in the folder too.");
         gui::dummy(glm::vec2(0.0f, 0.6f * fs));
 
         // What goes where.
@@ -226,4 +226,4 @@ bool EditorModule::installerScreen() {
     return true;
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,7 +1,7 @@
 #version 460
 #extension GL_EXT_ray_query : require
-// kke::rayQuerySelfTest (engine/src/RayScene.cpp): one ray per invocation
-// through a kke::RayScene, the nearest hit written back for the CPU to check.
+// khy::rayQuerySelfTest (engine/src/RayScene.cpp): one ray per invocation
+// through a khy::RayScene, the nearest hit written back for the CPU to check.
 
 layout(local_size_x = 64) in;
 

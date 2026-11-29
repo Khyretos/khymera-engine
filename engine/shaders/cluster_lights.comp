@@ -1,10 +1,10 @@
 #version 450
-// Credit: see kke/ClusteredLights.h.
-// Many lights (ENG-F08, kke::ClusterLightPass): one invocation per cell of
-// the view (kke::ClusterGrid: 24 x 14 x 32 by default; the first slice from the eye to
+// Credit: see khy/ClusteredLights.h.
+// Many lights (ENG-F08, khy::ClusterLightPass): one invocation per cell of
+// the view (khy::ClusterGrid: 24 x 14 x 32 by default; the first slice from the eye to
 // firstSlice metres, the rest even in log depth) lists the lights whose
 // sphere touches the cell's box in view space and lies within reach of the
-// tile's four side planes. The CPU copy is kke::clusterLights
+// tile's four side planes. The CPU copy is khy::clusterLights
 // (engine/src/ClusteredLights.cpp).
 layout(local_size_x = 64) in;
 
@@ -25,10 +25,10 @@ layout(push_constant) uniform Push {
     uvec4 count; // x = how many lights
 } pc;
 
-// kke::clusterSliceDepth
+// khy::clusterSliceDepth
 float sliceDepth(float s) { return s <= 0.0 ? 0.0 : pc.proj.z * pow(pc.proj.w / pc.proj.z, (s - 1.0) / float(pc.grid.z - 1u)); }
 
-// kke::clusterTilePlanes: an edge of the tile as a plane through the eye, facing in.
+// khy::clusterTilePlanes: an edge of the tile as a plane through the eye, facing in.
 float edgeSlope(uint c, uint n, float p) { return (float(c) / float(n) * 2.0 - 1.0) / p; }
 
 void main() {

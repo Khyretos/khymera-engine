@@ -29,4 +29,4 @@ reaches the far side and never tells the game when the wall is ready to give.
 
 ## Proof [theory until the PC film]
 
-Cloud test above; the destruction demo's Sledgehammer tool (KKE_DESTRUCT_TOOL=8) on the Walls scene.
+Cloud test above; the destruction demo's Sledgehammer tool (KHY_DESTRUCT_TOOL=8) on the Walls scene.

@@ -1,5 +1,5 @@
-#include "kke/AssetBundle.h"
-#include "kke/CookedFile.h"
+#include "khy/AssetBundle.h"
+#include "khy/CookedFile.h"
 
 #include <gtest/gtest.h>
 
@@ -11,14 +11,14 @@
 #include <vector>
 
 namespace fs = std::filesystem;
-namespace bundle = kke::bundle;
-namespace cooked = kke::cooked;
+namespace bundle = khy::bundle;
+namespace cooked = khy::cooked;
 
 namespace {
 
 struct Folder {
     fs::path root;
-    explicit Folder(const char* name) : root(fs::temp_directory_path() / (std::string("kke_bundle_") + name)) {
+    explicit Folder(const char* name) : root(fs::temp_directory_path() / (std::string("khy_bundle_") + name)) {
         fs::remove_all(root);
         fs::create_directories(root);
     }

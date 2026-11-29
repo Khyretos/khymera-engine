@@ -1,8 +1,8 @@
-// Built-in shapes for the editor's "+ Add" menu (kke/ShapeMesh.h). Plain maths, no library: each shape is rings of
+// Built-in shapes for the editor's "+ Add" menu (khy/ShapeMesh.h). Plain maths, no library: each shape is rings of
 // corners round the y axis (or a box's six faces), joined into triangles. The standard constructions, written for
 // this engine: a UV sphere (rings of latitude), a capsule (a sphere cut at its equator with a cylinder between)
 // and a capped cylinder; see e.g. Paul Bourke, "Sphere generation" (paulbourke.net/geometry/circlesphere).
-#include "kke/ShapeMesh.h"
+#include "khy/ShapeMesh.h"
 
 #include <algorithm>
 #include <cmath>
@@ -10,7 +10,7 @@
 #include <cstdio>
 #include <sstream>
 
-namespace kke::shapes {
+namespace khy::shapes {
 
 namespace {
 
@@ -261,4 +261,4 @@ std::string toObj(const Mesh& mesh, const std::string& header, const std::string
     return out.str();
 }
 
-} // namespace kke::shapes
+} // namespace khy::shapes

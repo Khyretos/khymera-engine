@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Crowd simulation (Detour crowd, kke/ai/Crowd.h, docs/AI.md "Crowds"). Agents walk the navmesh
+--- Crowd simulation (Detour crowd, khy/ai/Crowd.h, docs/AI.md "Crowds"). Agents walk the navmesh
 --- to where they are sent, avoiding each other and the obstacles. Give an agent a model and its
 --- walk and idle clips, and it is moved, turned and animated by itself; models of the same clip
 --- share their skinning, so thousands draw cheaply. Needs nav.build first; building again removes

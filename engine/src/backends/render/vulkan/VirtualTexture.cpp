@@ -1,10 +1,10 @@
 // Credit: see VirtualTexture.h.
 #include "VirtualTexture.h"
-#include "kke/Parse.h"
+#include "khy/Parse.h"
 
-#include "kke/Application.h"
+#include "khy/Application.h"
 #include "Buffer.h"
-#include "kke/Log.h"
+#include "khy/Log.h"
 #include "PipelineCache.h"
 #include "VulkanRenderer.h"
 #include "ShaderUtils.h"
@@ -18,7 +18,7 @@
 #include <cstring>
 #include <stdexcept>
 
-namespace kke {
+namespace khy {
 
 namespace vt {
 
@@ -217,7 +217,7 @@ void imageBarrier(VkCommandBuffer cmd, VkImage image, uint32_t levels, VkImageLa
 
 bool VirtualTexture::supported(Application& app) {
     if (app.glTier() || !app.device().fragmentStores()) return false;
-    const char* env = std::getenv("KKE_VIRTUAL_TEXTURE");
+    const char* env = std::getenv("KHY_VIRTUAL_TEXTURE");
     return !(env && std::strcmp(env, "0") == 0);
 }
 
@@ -226,9 +226,9 @@ VirtualTextureOptions VirtualTextureOptions::withEnvironment() const {
     const auto flag = [](const char* name, bool& value) {
         if (const char* v = std::getenv(name)) value = std::strcmp(v, "0") != 0;
     };
-    flag("KKE_VT_MIPS", o.atlasMips);
-    flag("KKE_VT_COMPRESS", o.compressed);
-    if (const char* v = std::getenv("KKE_VT_FEEDBACK")) o.feedbackSide = uint32_t(std::max(0, kke::toInt(v)));
+    flag("KHY_VT_MIPS", o.atlasMips);
+    flag("KHY_VT_COMPRESS", o.compressed);
+    if (const char* v = std::getenv("KHY_VT_FEEDBACK")) o.feedbackSide = uint32_t(std::max(0, khy::toInt(v)));
     o.feedbackSide = o.feedbackSide >= 8 ? 8u : 4u;
     return o;
 }
@@ -399,7 +399,7 @@ VirtualTexture::VirtualTexture(Application& app, uint32_t pages, size_t cacheByt
     }
     m_readbackFull.assign(m_readback.size(), false);
     m_wantedBits.assign(m_feedbackWords, 0u);
-    if (const char* every = std::getenv("KKE_VIRTUAL_TEXTURE_LOG")) m_logEvery = uint32_t(std::max(0, kke::toInt(every)));
+    if (const char* every = std::getenv("KHY_VIRTUAL_TEXTURE_LOG")) m_logEvery = uint32_t(std::max(0, khy::toInt(every)));
     log::get("Textures")->info("virtual texture: {} texels a side ({} mips), a {} px {} atlas{} holding {} pages ({:.1f} MB), feedback 1 pixel in {}",
                                m_layout.texels(), m_layout.mips(), m_atlasSize, m_options.compressed ? "BC3" : "RGBA8",
                                m_levels > 1 ? " with mips" : "", m_cache->capacity(), double(stats().atlasBytes) / 1048576.0,
@@ -813,4 +813,4 @@ VirtualTexture::Stats VirtualTexture::stats() const {
     return s;
 }
 
-} // namespace kke
+} // namespace khy

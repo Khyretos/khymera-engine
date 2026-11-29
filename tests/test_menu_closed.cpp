@@ -5,7 +5,7 @@
 // panel looked washed out, as if screen effects reached the UI).
 // Run against a real RmlUi context with a renderer that counts draws.
 
-#include "kke/modules/GameShellModule.h"
+#include "khy/modules/GameShellModule.h"
 
 #include <RmlUi/Core.h>
 #include <gtest/gtest.h>
@@ -70,7 +70,7 @@ protected:
 TEST_F(MenuClosed, ClosedMenuDrawsNoBackdrop) {
     Rml::ElementDocument* doc = m_context->LoadDocumentFromMemory(kBackdrop);
     ASSERT_NE(doc, nullptr);
-    kke::GameShellModule::showClosed(kke::ui::Document::fromNative(doc));
+    khy::GameShellModule::showClosed(khy::ui::Document::fromNative(doc));
     EXPECT_EQ(draws(), 0);
 }
 

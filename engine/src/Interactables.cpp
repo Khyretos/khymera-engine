@@ -1,12 +1,12 @@
 // Things the player can use, and which one they would use now (task 208,
-// kke/Interactables.h, docs/INTERACTION.md).
-#include "kke/Interactables.h"
+// khy/Interactables.h, docs/INTERACTION.md).
+#include "khy/Interactables.h"
 
 #include <algorithm>
 #include <cmath>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 int Interactable::enabledActions() const {
     int n = 0;
@@ -260,4 +260,4 @@ std::vector<glm::vec2> outlineHull(const glm::mat4& viewProj, const glm::vec2& v
     return hull;
 }
 
-} // namespace kke
+} // namespace khy

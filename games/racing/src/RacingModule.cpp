@@ -7,26 +7,26 @@
 // Net.cpp and Hud.cpp.
 
 #include "RacingModule.h"
-#include "kke/Parse.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/Parse.h"
+#include "khy/RuntimeFolder.h"
 
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/ImpactSynth.h"
-#include "kke/Log.h"
-#include "kke/ParticleEffects.h"
-#include "kke/SphereImpostors.h"
-#include "kke/Viewports.h"
-#include "kke/modules/AudioModule.h"
-#include "kke/modules/GameShellModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/LobbyModule.h"
-#include "kke/modules/NetModule.h"
-#if KKE_ENABLE_FEMFX
-#include "kke/modules/PhysicsModule.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/ImpactSynth.h"
+#include "khy/Log.h"
+#include "khy/ParticleEffects.h"
+#include "khy/SphereImpostors.h"
+#include "khy/Viewports.h"
+#include "khy/modules/AudioModule.h"
+#include "khy/modules/GameShellModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/LobbyModule.h"
+#include "khy/modules/NetModule.h"
+#if KHY_ENABLE_FEMFX
+#include "khy/modules/PhysicsModule.h"
 #endif
-#include "kke/modules/RigidBodyModule.h"
-#include "kke/modules/UiModule.h"
+#include "khy/modules/RigidBodyModule.h"
+#include "khy/modules/UiModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -42,11 +42,11 @@ namespace racing {
 namespace {
 
 float envFloat(const char* name, float fallback) {
-    const char* v = kke::dev::env(name);
-    return v && *v ? static_cast<float>(kke::toDouble(v)) : fallback;
+    const char* v = khy::dev::env(name);
+    return v && *v ? static_cast<float>(khy::toDouble(v)) : fallback;
 }
 bool envOn(const char* name) {
-    const char* v = kke::dev::env(name);
+    const char* v = khy::dev::env(name);
     return v && *v == '1';
 }
 
@@ -55,83 +55,83 @@ bool envOn(const char* name) {
 RacingModule::RacingModule() = default;
 RacingModule::~RacingModule() = default;
 
-std::vector<kke::ModuleDependency> RacingModule::dependencies() const {
-    return { { std::type_index(typeid(kke::RigidBodyModule)), true, "the cars (Jolt vehicles), the track's walls, flying debris" },
-             { std::type_index(typeid(kke::InputModule)), true, "steering, pedals, gears: rebindable" },
-             { std::type_index(typeid(kke::ModelModule)), true, "the cars (Synty's Street Racer pack, or block cars) and the track's props" },
-             { std::type_index(typeid(kke::UiModule)), false, "the HUD: place, lap, speed, gear, damage, drift points" },
-             { std::type_index(typeid(kke::LobbyModule)), false, "the start menu: players join, pick a car, set up the race" },
-             { std::type_index(typeid(kke::NetModule)), false, "online races: Host / Join in the start menu" },
-             { std::type_index(typeid(kke::AudioModule)), false, "crashes and scrapes, the lights" },
-#if KKE_ENABLE_FEMFX
-             { std::type_index(typeid(kke::PhysicsModule)), false, "bodies that crumple for real (FEMFX): without it, dents by hand" },
+std::vector<khy::ModuleDependency> RacingModule::dependencies() const {
+    return { { std::type_index(typeid(khy::RigidBodyModule)), true, "the cars (Jolt vehicles), the track's walls, flying debris" },
+             { std::type_index(typeid(khy::InputModule)), true, "steering, pedals, gears: rebindable" },
+             { std::type_index(typeid(khy::ModelModule)), true, "the cars (Synty's Street Racer pack, or block cars) and the track's props" },
+             { std::type_index(typeid(khy::UiModule)), false, "the HUD: place, lap, speed, gear, damage, drift points" },
+             { std::type_index(typeid(khy::LobbyModule)), false, "the start menu: players join, pick a car, set up the race" },
+             { std::type_index(typeid(khy::NetModule)), false, "online races: Host / Join in the start menu" },
+             { std::type_index(typeid(khy::AudioModule)), false, "crashes and scrapes, the lights" },
+#if KHY_ENABLE_FEMFX
+             { std::type_index(typeid(khy::PhysicsModule)), false, "bodies that crumple for real (FEMFX): without it, dents by hand" },
 #endif
     };
 }
 
-void RacingModule::init(kke::Application& app) {
+void RacingModule::init(khy::Application& app) {
     m_app = &app;
-    m_rigid = app.getModule<kke::RigidBodyModule>();
-    m_input = app.getModule<kke::InputModule>();
-    m_models = app.getModule<kke::ModelModule>();
-    m_net = app.getModule<kke::NetModule>();
-    m_lobby = app.getModule<kke::LobbyModule>();
-    m_audio = app.getModule<kke::AudioModule>();
-    m_shell = app.getModule<kke::GameShellModule>();
+    m_rigid = app.getModule<khy::RigidBodyModule>();
+    m_input = app.getModule<khy::InputModule>();
+    m_models = app.getModule<khy::ModelModule>();
+    m_net = app.getModule<khy::NetModule>();
+    m_lobby = app.getModule<khy::LobbyModule>();
+    m_audio = app.getModule<khy::AudioModule>();
+    m_shell = app.getModule<khy::GameShellModule>();
     // A flight stick (or a wheel, any joystick that isn't a gamepad) joins
     // with its trigger and drives (Controllers.cpp).
     if (m_lobby) m_lobby->setFlightSticks(true);
-#if KKE_ENABLE_FEMFX
-    m_femfx = app.getModule<kke::PhysicsModule>();
+#if KHY_ENABLE_FEMFX
+    m_femfx = app.getModule<khy::PhysicsModule>();
 #endif
-    m_crumple = !(std::getenv("KKE_RACE_FEMFX") && *std::getenv("KKE_RACE_FEMFX") == '0');
-    m_crumpleShove = envFloat("KKE_RACE_SHOVE", m_crumpleShove);
+    m_crumple = !(std::getenv("KHY_RACE_FEMFX") && *std::getenv("KHY_RACE_FEMFX") == '0');
+    m_crumpleShove = envFloat("KHY_RACE_SHOVE", m_crumpleShove);
 
-    m_autopilot = envOn("KKE_RACE_AUTOPILOT");
-    m_crashTest = envOn("KKE_RACE_CRASH");
-    // Benchmark scenarios by name, as the flying demo's KKE_FLY_BENCH.
-    const char* bench = kke::dev::env("KKE_RACE_BENCH");
-    m_pileup = envOn("KKE_RACE_PILEUP") || (bench && std::string(bench) == "pileup");
-    m_quitAfter = envFloat("KKE_RACE_QUIT", -1.0f);
-    m_defaultCars = std::clamp(static_cast<int>(envFloat("KKE_RACE_CARS", 12.0f)), 1, 24);
-    m_forceLaps = static_cast<int>(envFloat("KKE_RACE_LAPS", -1.0f));
-    m_forceDamage = static_cast<int>(envFloat("KKE_RACE_DAMAGE", -1.0f));
-    if (const char* cam = kke::dev::env("KKE_RACE_CAMERA")) {
+    m_autopilot = envOn("KHY_RACE_AUTOPILOT");
+    m_crashTest = envOn("KHY_RACE_CRASH");
+    // Benchmark scenarios by name, as the flying demo's KHY_FLY_BENCH.
+    const char* bench = khy::dev::env("KHY_RACE_BENCH");
+    m_pileup = envOn("KHY_RACE_PILEUP") || (bench && std::string(bench) == "pileup");
+    m_quitAfter = envFloat("KHY_RACE_QUIT", -1.0f);
+    m_defaultCars = std::clamp(static_cast<int>(envFloat("KHY_RACE_CARS", 12.0f)), 1, 24);
+    m_forceLaps = static_cast<int>(envFloat("KHY_RACE_LAPS", -1.0f));
+    m_forceDamage = static_cast<int>(envFloat("KHY_RACE_DAMAGE", -1.0f));
+    if (const char* cam = khy::dev::env("KHY_RACE_CAMERA")) {
         const CamMode m = camModeNamed(cam);
         if (m != CamMode::Count) m_cameraMode = m;
-        else kke::log::get(name())->warn("KKE_RACE_CAMERA={}: not a camera (chase, far, cockpit, first, bonnet, wheel, tv)", cam);
+        else khy::log::get(name())->warn("KHY_RACE_CAMERA={}: not a camera (chase, far, cockpit, first, bonnet, wheel, tv)", cam);
     }
     m_playerCam.fill(m_cameraMode);
     if (m_pileup) {
         // The worst case: a full field, brutal damage, nobody at the wheel.
         m_autopilot = true;
-        if (!kke::dev::env("KKE_RACE_CARS")) m_defaultCars = 24;
+        if (!khy::dev::env("KHY_RACE_CARS")) m_defaultCars = 24;
         if (m_forceDamage < 0) m_forceDamage = 2;
     }
     // How to play before the first race, unless nobody's there to read it.
-    const char* intro = kke::dev::env("KKE_RACE_INTRO");
+    const char* intro = khy::dev::env("KHY_RACE_INTRO");
     m_howtoFirst = intro && *intro ? *intro == '1' : !(m_autopilot || m_quitAfter > 0.0f);
 
     // Controls, for each of four players. A controller: the left stick
     // steers, the triggers are the pedals, A the handbrake, B / X change
     // gear on the drag strip. The keyboard: WASD or the arrows, Space the
     // handbrake, E / Q gears.
-    using IM = kke::InputModule;
+    using IM = khy::InputModule;
     for (int p = 0; p < 4; ++p) {
         m_input->setPlayers(p + 1);
-        kke::InputMap& in = m_input->map(p);
-        in.defineAction({ "steer", "Steer", "Driving", "game", kke::ActionType::Axis1D });
-        in.defineAction({ "throttle", "Accelerate", "Driving", "game", kke::ActionType::Axis1D });
-        in.defineAction({ "brake", "Brake / reverse", "Driving", "game", kke::ActionType::Axis1D });
+        khy::InputMap& in = m_input->map(p);
+        in.defineAction({ "steer", "Steer", "Driving", "game", khy::ActionType::Axis1D });
+        in.defineAction({ "throttle", "Accelerate", "Driving", "game", khy::ActionType::Axis1D });
+        in.defineAction({ "brake", "Brake / reverse", "Driving", "game", khy::ActionType::Axis1D });
         in.defineAction({ "handbrake", "Handbrake (slide)", "Driving", "game" });
         in.defineAction({ "shift.up", "Gear up (drag race)", "Driving", "game" });
         in.defineAction({ "shift.down", "Gear down (drag race)", "Driving", "game" });
         in.defineAction({ "look.back", "Look back", "Driving", "game" });
         in.defineAction({ "reset.car", "Back on the track", "Driving", "game" });
         in.defineAction({ "camera", "Camera", "Driving", "game" });
-        in.defineAction({ "look", "Look round", "Driving", "game", kke::ActionType::Axis2D });
+        in.defineAction({ "look", "Look round", "Driving", "game", khy::ActionType::Axis2D });
         in.defineAction({ "look.free", "Look round with the mouse (hold)", "Driving", "game" });
-        in.defineAction({ "look.mouse", "Mouse look", "Driving", "game", kke::ActionType::Axis2D, false });
+        in.defineAction({ "look.mouse", "Mouse look", "Driving", "game", khy::ActionType::Axis2D, false });
         in.defineAction({ "race.again", "Race again", "Race", "game" });
         in.defineAction({ "race.again.over", "Race again (once the race is over)", "Race", "game" });
         in.defineAction({ "race.new", "Next track", "Race", "game" });
@@ -139,74 +139,74 @@ void RacingModule::init(kke::Application& app) {
         in.defineAction({ "menu", "Back to the menu (players, cars, track)", "Race", "game" });
         in.defineAction({ "help", "How to play", "Race", "game" });
         in.defineAction({ "panels", "Developer panels", "Game", "game" });
-        auto analog = [&](const char* action, kke::PadAxis axis, int8_t half, float deadzone) {
-            kke::Binding b = IM::bind(action, IM::padAxis(axis, half), kke::Trigger::Continuous);
+        auto analog = [&](const char* action, khy::PadAxis axis, int8_t half, float deadzone) {
+            khy::Binding b = IM::bind(action, IM::padAxis(axis, half), khy::Trigger::Continuous);
             b.deadzone = deadzone;
             in.addBinding(b);
         };
-        auto key = [&](const char* action, kke::Key sc, float scale) {
-            kke::Binding b = IM::bind(action, IM::key(sc), kke::Trigger::Continuous);
+        auto key = [&](const char* action, khy::Key sc, float scale) {
+            khy::Binding b = IM::bind(action, IM::key(sc), khy::Trigger::Continuous);
             b.scale = scale;
             in.addBinding(b);
         };
-        analog("steer", kke::PadAxis::LeftX, 0, 0.1f);
-        analog("throttle", kke::PadAxis::RightTrigger, 1, 0.04f);
-        analog("brake", kke::PadAxis::LeftTrigger, 1, 0.04f);
-        key("steer", kke::Key::A, -1.0f);
-        key("steer", kke::Key::Left, -1.0f);
-        key("steer", kke::Key::D, 1.0f);
-        key("steer", kke::Key::Right, 1.0f);
-        key("throttle", kke::Key::W, 1.0f);
-        key("throttle", kke::Key::Up, 1.0f);
-        key("brake", kke::Key::S, 1.0f);
-        key("brake", kke::Key::Down, 1.0f);
-        in.addBinding(IM::bind("handbrake", IM::pad(kke::PadButton::South), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("handbrake", IM::key(kke::Key::Space), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("shift.up", IM::pad(kke::PadButton::East)));
-        in.addBinding(IM::bind("shift.up", IM::key(kke::Key::E)));
-        in.addBinding(IM::bind("shift.down", IM::pad(kke::PadButton::West)));
-        in.addBinding(IM::bind("shift.down", IM::key(kke::Key::Q)));
-        in.addBinding(IM::bind("look.back", IM::pad(kke::PadButton::LeftShoulder), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("look.back", IM::key(kke::Key::B), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("reset.car", IM::pad(kke::PadButton::DpadUp)));
-        in.addBinding(IM::bind("reset.car", IM::key(kke::Key::T)));
-        in.addBinding(IM::bind("camera", IM::pad(kke::PadButton::North)));
-        in.addBinding(IM::bind("camera", IM::key(kke::Key::C)));
+        analog("steer", khy::PadAxis::LeftX, 0, 0.1f);
+        analog("throttle", khy::PadAxis::RightTrigger, 1, 0.04f);
+        analog("brake", khy::PadAxis::LeftTrigger, 1, 0.04f);
+        key("steer", khy::Key::A, -1.0f);
+        key("steer", khy::Key::Left, -1.0f);
+        key("steer", khy::Key::D, 1.0f);
+        key("steer", khy::Key::Right, 1.0f);
+        key("throttle", khy::Key::W, 1.0f);
+        key("throttle", khy::Key::Up, 1.0f);
+        key("brake", khy::Key::S, 1.0f);
+        key("brake", khy::Key::Down, 1.0f);
+        in.addBinding(IM::bind("handbrake", IM::pad(khy::PadButton::South), khy::Trigger::Continuous));
+        in.addBinding(IM::bind("handbrake", IM::key(khy::Key::Space), khy::Trigger::Continuous));
+        in.addBinding(IM::bind("shift.up", IM::pad(khy::PadButton::East)));
+        in.addBinding(IM::bind("shift.up", IM::key(khy::Key::E)));
+        in.addBinding(IM::bind("shift.down", IM::pad(khy::PadButton::West)));
+        in.addBinding(IM::bind("shift.down", IM::key(khy::Key::Q)));
+        in.addBinding(IM::bind("look.back", IM::pad(khy::PadButton::LeftShoulder), khy::Trigger::Continuous));
+        in.addBinding(IM::bind("look.back", IM::key(khy::Key::B), khy::Trigger::Continuous));
+        in.addBinding(IM::bind("reset.car", IM::pad(khy::PadButton::DpadUp)));
+        in.addBinding(IM::bind("reset.car", IM::key(khy::Key::T)));
+        in.addBinding(IM::bind("camera", IM::pad(khy::PadButton::North)));
+        in.addBinding(IM::bind("camera", IM::key(khy::Key::C)));
         {
             // The right stick looks round (where it points is where you look).
-            kke::Binding b = IM::bind("look", IM::padAxis(kke::PadAxis::RightX), kke::Trigger::Continuous);
-            b.sourceY = IM::padAxis(kke::PadAxis::RightY);
+            khy::Binding b = IM::bind("look", IM::padAxis(khy::PadAxis::RightX), khy::Trigger::Continuous);
+            b.sourceY = IM::padAxis(khy::PadAxis::RightY);
             b.deadzone = 0.15f;
             in.addBinding(b);
         }
-        in.addBinding(IM::bind("look.free", IM::mouse(kke::MouseButton::Right), kke::Trigger::Continuous));
+        in.addBinding(IM::bind("look.free", IM::mouse(khy::MouseButton::Right), khy::Trigger::Continuous));
         for (int axis = 0; axis < 2; ++axis) {
-            kke::Binding b = IM::bind("look.mouse", { kke::SourceKind::MouseMotion, 0, axis, 0 }, kke::Trigger::Continuous);
+            khy::Binding b = IM::bind("look.mouse", { khy::SourceKind::MouseMotion, 0, axis, 0 }, khy::Trigger::Continuous);
             b.component = axis;
             in.addBinding(b);
         }
         bindJoysticks(in);
-        in.addBinding(IM::bind("race.again", IM::pad(kke::PadButton::Start)));
-        in.addBinding(IM::bind("race.again", IM::key(kke::Key::R)));
-        in.addBinding(IM::bind("race.new", IM::pad(kke::PadButton::DpadRight)));
-        in.addBinding(IM::bind("race.new", IM::key(kke::Key::N)));
-        in.addBinding(IM::bind("race.send", IM::pad(kke::PadButton::DpadLeft)));
-        in.addBinding(IM::bind("race.send", IM::key(kke::Key::L)));
-        // Select (and Esc) is the pause menu (kke::GameShellModule), whose
+        in.addBinding(IM::bind("race.again", IM::pad(khy::PadButton::Start)));
+        in.addBinding(IM::bind("race.again", IM::key(khy::Key::R)));
+        in.addBinding(IM::bind("race.new", IM::pad(khy::PadButton::DpadRight)));
+        in.addBinding(IM::bind("race.new", IM::key(khy::Key::N)));
+        in.addBinding(IM::bind("race.send", IM::pad(khy::PadButton::DpadLeft)));
+        in.addBinding(IM::bind("race.send", IM::key(khy::Key::L)));
+        // Select (and Esc) is the pause menu (khy::GameShellModule), whose
         // Main menu comes back here; M stays a keyboard shortcut.
-        in.addBinding(IM::bind("menu", IM::key(kke::Key::M)));
-        in.addBinding(IM::bind("help", IM::pad(kke::PadButton::DpadDown)));
-        in.addBinding(IM::bind("help", IM::key(kke::Key::H)));
-        in.addBinding(IM::bind("panels", IM::key(kke::Key::F1)));
+        in.addBinding(IM::bind("menu", IM::key(khy::Key::M)));
+        in.addBinding(IM::bind("help", IM::pad(khy::PadButton::DpadDown)));
+        in.addBinding(IM::bind("help", IM::key(khy::Key::H)));
+        in.addBinding(IM::bind("panels", IM::key(khy::Key::F1)));
     }
     m_input->setPlayers(1);
     // Touch: the stick steers; the pedals and the car's buttons on the right.
-    kke::TouchLayoutOptions touch;
+    khy::TouchLayoutOptions touch;
     touch.buttons = { "throttle", "brake", "handbrake", "reset.car", "camera", "look.back" };
     m_input->setTouchLayout(touch);
     m_input->commitDefaults();
     loadWheelSetup();
-    if (auto* shell = app.getModule<kke::GameShellModule>()) {
+    if (auto* shell = app.getModule<khy::GameShellModule>()) {
         // The pause menu's Main menu goes back to the start menu (the lobby);
         // Start is "race again" once the race is over or a car here is totalled.
         shell->onMainMenu = [this] {
@@ -231,18 +231,18 @@ void RacingModule::init(kke::Application& app) {
 
     // Synty's POLYGON Street Racer (cars and track props) and POLYGON
     // Nature (a rally stage's trees and rocks), from the asset folder
-    // (assets/synty or KKE_ASSETS_DIR). Only those packs are scanned.
+    // (assets/synty or KHY_ASSETS_DIR). Only those packs are scanned.
     {
-        const char* base = kke::runtimeBasePath();
-        const std::string folder = kke::findAssetFolder("assets/synty", { "KKE_ASSETS_DIR", "KKE_SYNTY_DIR" }, base ? base : "");
-        kke::CatalogScanOptions only;
+        const char* base = khy::runtimeBasePath();
+        const std::string folder = khy::findAssetFolder("assets/synty", { "KHY_ASSETS_DIR", "KHY_SYNTY_DIR" }, base ? base : "");
+        khy::CatalogScanOptions only;
         only.onlyPacks = { "POLYGON_Street_Racer", "POLYGON_Nature" };
-        if (!folder.empty()) m_catalog = kke::AssetCatalog::scan(folder, only);
+        if (!folder.empty()) m_catalog = khy::AssetCatalog::scan(folder, only);
         m_garage = std::make_unique<CarGarage>(m_models, &m_catalog);
         if (!m_garage->hasPack())
-            kke::log::get(name())->info("POLYGON Street Racer not found (assets/synty or KKE_ASSETS_DIR): block cars and a bare track");
+            khy::log::get(name())->info("POLYGON Street Racer not found (assets/synty or KHY_ASSETS_DIR): block cars and a bare track");
     }
-    m_fx = std::make_unique<kke::ParticleEffects>(app, 8000);
+    m_fx = std::make_unique<khy::ParticleEffects>(app, 8000);
 
     app.camera().farPlane = 1400.0f;
     app.camera().nearPlane = 0.2f;
@@ -260,16 +260,16 @@ void RacingModule::init(kke::Application& app) {
 
 void RacingModule::shutdown() {
     stopSounds();
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     for (Car& c : m_cars) removeCar(c);
     m_cars.clear();
     for (Debris& d : m_debris) w.remove(d.body);
     m_debris.clear();
-    for (kke::RigidWorld::BodyId b : m_trackBodies) w.remove(b);
+    for (khy::RigidWorld::BodyId b : m_trackBodies) w.remove(b);
     m_trackBodies.clear();
 }
 
-void RacingModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
+void RacingModule::fixedUpdate(const khy::FixedUpdateContext& ctx) {
     if (!m_track) return;
     const float dt = ctx.fixedDt;
     for (Car& c : m_cars) {
@@ -299,17 +299,17 @@ bool RacingModule::raceOverHere() const {
     return false;
 }
 
-void RacingModule::onInput(const kke::InputEvent& e) {
-    if (e.type == kke::EventType::TouchDown || e.type == kke::EventType::TouchMove) {
+void RacingModule::onInput(const khy::InputEvent& e) {
+    if (e.type == khy::EventType::TouchDown || e.type == khy::EventType::TouchMove) {
         m_fingers[e.finger] = { e.x, e.y }; // touch positions arrive as 0..1 of the window
-    } else if (e.type == kke::EventType::TouchUp) {
+    } else if (e.type == khy::EventType::TouchUp) {
         m_fingers.erase(e.finger);
     }
 }
 
-// KKE_RACE_SHOT=howto|results: puts the race in the state a screenshot needs (see RacingModule.h).
+// KHY_RACE_SHOT=howto|results: puts the race in the state a screenshot needs (see RacingModule.h).
 void RacingModule::shotHook(float dt) {
-    static const char* shot = kke::dev::env("KKE_RACE_SHOT");
+    static const char* shot = khy::dev::env("KHY_RACE_SHOT");
     if (!shot || !*shot) return;
     m_shotClock += dt;
     if (m_shotDone || m_phase == Phase::Lobby) return;
@@ -324,10 +324,10 @@ void RacingModule::shotHook(float dt) {
     }
 }
 
-void RacingModule::update(const kke::UpdateContext& ctx) {
+void RacingModule::update(const khy::UpdateContext& ctx) {
     const float dt = ctx.dt;
     shotHook(dt);
-    kke::InputMap& p1 = m_input->map(0);
+    khy::InputMap& p1 = m_input->map(0);
     if (p1.pressed("panels")) m_app->setPanelsVisible(!m_app->panelsVisible());
     // Presses the physics tick acts on (it may run 0 or 2 times this frame).
     const int players = m_input->players();
@@ -336,7 +336,7 @@ void RacingModule::update(const kke::UpdateContext& ctx) {
     bool again = false, againOver = false, fresh = false, menu = false, help = false, close = false, send = false;
     std::array<bool, 4> camera{};
     for (int p = 0; p < players; ++p) {
-        kke::InputMap& in = m_input->map(p);
+        khy::InputMap& in = m_input->map(p);
         m_shift[static_cast<size_t>(p)] += (in.pressed("shift.up") ? 1 : 0) - (in.pressed("shift.down") ? 1 : 0);
         if (in.pressed("reset.car")) m_resetAsked[static_cast<size_t>(p)] = 1;
         again = again || in.pressed("race.again");
@@ -402,7 +402,7 @@ void RacingModule::update(const kke::UpdateContext& ctx) {
     if (fresh || again) {
         if (fresh && m_lobby) {
             // The next track in the menu's list.
-            if (kke::Lobby::Option* o = m_lobby->lobby().option("track")) o->value = (o->value + 1) % static_cast<int>(o->choices.size());
+            if (khy::Lobby::Option* o = m_lobby->lobby().option("track")) o->value = (o->value + 1) % static_cast<int>(o->choices.size());
         }
         if (fresh || m_rosterChanged) {
             startFromLobby();
@@ -433,7 +433,7 @@ void RacingModule::update(const kke::UpdateContext& ctx) {
     for (Car& c : m_cars)
         if (c.seat >= 0 && !c.remote) views.push_back(&c);
     std::sort(views.begin(), views.end(), [](const Car* a, const Car* b) { return a->player < b->player; });
-    std::vector<kke::Application::View>& appViews = m_app->views();
+    std::vector<khy::Application::View>& appViews = m_app->views();
     appViews.clear();
     if (views.empty()) {
         if (!m_cars.empty()) {
@@ -444,9 +444,9 @@ void RacingModule::update(const kke::UpdateContext& ctx) {
             updateCamera(*lead, m_cameraMode, dt, m_app->camera());
         }
     } else {
-        const std::vector<kke::ViewRect> rects = kke::splitScreen(static_cast<int>(views.size()), views.size() > 2);
+        const std::vector<khy::ViewRect> rects = khy::splitScreen(static_cast<int>(views.size()), views.size() > 2);
         for (size_t i = 0; i < views.size(); ++i) {
-            kke::Camera& cam = cameraOf(*views[i]);
+            khy::Camera& cam = cameraOf(*views[i]);
             if (&cam != &m_app->camera()) cam.farPlane = m_app->camera().farPlane;
             updateCamera(*views[i], views[i]->cam, dt, cam);
             if (views.size() > 1) appViews.push_back({ cam, rects[i] });
@@ -456,10 +456,10 @@ void RacingModule::update(const kke::UpdateContext& ctx) {
             Car* lead = &m_cars[0];
             for (Car& c : m_cars)
                 if (c.place == 1) lead = &c;
-            kke::Camera tv = m_tvCamera;
+            khy::Camera tv = m_tvCamera;
             tv.farPlane = m_app->camera().farPlane;
             updateCamera(*lead, CamMode::Tv, dt, tv);
-            appViews.push_back({ tv, kke::splitScreen(4, true)[3] });
+            appViews.push_back({ tv, khy::splitScreen(4, true)[3] });
         }
     }
     updateHud(dt);
@@ -468,21 +468,21 @@ void RacingModule::update(const kke::UpdateContext& ctx) {
     if (m_quitAfter > 0.0f) {
         if (m_clock >= m_reportAt) {
             m_reportAt += 5.0f;
-            kke::log::get(name())->info("t {:.0f} s: race clock {:.1f} s, physics {:.1f} s, {:.0f} fps{}", m_clock, m_raceClock,
+            khy::log::get(name())->info("t {:.0f} s: race clock {:.1f} s, physics {:.1f} s, {:.0f} fps{}", m_clock, m_raceClock,
                                         m_rigid->world().simulatedTime(), dt > 0.0f ? 1.0f / dt : 0.0f, crumpleReport());
             for (const Car& c : m_cars) {
                 std::string tyres;
-                for (const kke::VehicleWheelState& w : c.state.wheels)
+                for (const khy::VehicleWheelState& w : c.state.wheels)
                     tyres += fmt::format("{}{:.0f}{}", tyres.empty() ? "" : "/", w.surfaceTemp,
-                                         w.condition == kke::TyreCondition::Inflated ? "" : w.condition == kke::TyreCondition::Flat ? "F" : w.condition == kke::TyreCondition::Rim ? "R" : "X");
-                kke::log::get(name())->info("t {:.0f} s: P{} {} ({}) lap {} s {:.0f} u {:.1f}, {:.0f} km/h, gear {}, tyres {} C, health {:.0f}%{}{}{}", m_clock, c.place,
+                                         w.condition == khy::TyreCondition::Inflated ? "" : w.condition == khy::TyreCondition::Flat ? "F" : w.condition == khy::TyreCondition::Rim ? "R" : "X");
+                khy::log::get(name())->info("t {:.0f} s: P{} {} ({}) lap {} s {:.0f} u {:.1f}, {:.0f} km/h, gear {}, tyres {} C, health {:.0f}%{}{}{}", m_clock, c.place,
                                             c.name, carTypes()[static_cast<size_t>(c.type)].id, c.lap, c.where.s, c.where.u, carSpeed(c) * 3.6f, c.state.gear, tyres, c.health,
                                             c.totalled ? ", totalled" : "", c.finished ? ", finished" : "",
                                             event() == Event::Drift ? fmt::format(", drift {:.0f}", c.driftScore + c.driftChain) : std::string());
             }
         }
         if (m_clock >= m_quitAfter) {
-            kke::log::get(name())->info("particles {} of {}, skid marks {}, debris {}", m_fx->count(), m_fx->capacity(), m_skids.size(),
+            khy::log::get(name())->info("particles {} of {}, skid marks {}, debris {}", m_fx->count(), m_fx->capacity(), m_skids.size(),
                                         m_debris.size());
             m_app->window().requestClose();
             m_quitAfter = -1.0f;
@@ -495,27 +495,27 @@ void RacingModule::sound(const glm::vec3& at, uint32_t material, float intensity
 }
 
 void RacingModule::tone(int earcon, float gain) {
-    if (m_audio) m_audio->playEarcon(static_cast<kke::Earcon>(earcon), gain);
+    if (m_audio) m_audio->playEarcon(static_cast<khy::Earcon>(earcon), gain);
 }
 
-void RacingModule::render(const kke::RenderContext& ctx) {
+void RacingModule::render(const khy::RenderContext& ctx) {
     if (m_ground) m_ground->draw(ctx, glm::mat4(1.0f), 0.0f, 0.95f);
     if (m_road) m_road->draw(ctx, glm::mat4(1.0f), 0.0f, 0.85f);
     if (m_markings) m_markings->draw(ctx, glm::mat4(1.0f), 0.0f, 0.7f);
     if (m_skidMesh && !m_skids.empty()) m_skidMesh->draw(ctx, glm::mat4(1.0f), 0.0f, 0.9f);
     if (m_walls) m_walls->draw(ctx, glm::mat4(1.0f), 0.0f, 0.6f);
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     for (const Debris& d : m_debris)
         m_debrisMeshes[static_cast<size_t>(d.mesh)]->draw(ctx, w.transform(d.body) * glm::scale(glm::mat4(1.0f), d.half * 2.0f), 0.3f, 0.5f);
 }
 
-void RacingModule::renderShadow(const kke::ShadowRenderContext& ctx) {
+void RacingModule::renderShadow(const khy::ShadowRenderContext& ctx) {
     if (m_walls) m_walls->drawShadow(ctx, glm::mat4(1.0f));
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     for (const Debris& d : m_debris)
         m_debrisMeshes[static_cast<size_t>(d.mesh)]->drawShadow(ctx, w.transform(d.body) * glm::scale(glm::mat4(1.0f), d.half * 2.0f));
 }
 
-void RacingModule::renderTranslucent(const kke::RenderContext& ctx) { m_fx->draw(ctx); }
+void RacingModule::renderTranslucent(const khy::RenderContext& ctx) { m_fx->draw(ctx); }
 
 } // namespace racing

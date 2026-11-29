@@ -64,7 +64,7 @@ local look = matgraph.bake({
 
 A material graph adds no material format of its own. Its maps are the `ModelMaterial` fields every imported model
 already has (albedo, normal, roughness and metallic textures, emissive), reached through the `.mtl` the importer
-reads. The Material output's **Made of** is a material id of the shared material table (`kke/MaterialLibrary.h`,
+reads. The Material output's **Made of** is a material id of the shared material table (`khy/MaterialLibrary.h`,
 Lua `materials.get`, task 220): brick, steel, stone, wood ... So the graph says how a surface looks and the table how
 it weighs, breaks and sounds.
 
@@ -94,8 +94,8 @@ Everything is seeded: the same graph bakes the same maps on every machine.
 
 ## How it works
 
-`kke/MaterialGraph.h` (`engine/src/MaterialGraph.cpp`) is plain C++ with no GPU work. A material graph is a
-`kke::NodeGraph`, the same JSON and canvas as the logic graphs, with `"kind": "material"` and its own node library
+`khy/MaterialGraph.h` (`engine/src/MaterialGraph.cpp`) is plain C++ with no GPU work. A material graph is a
+`khy::NodeGraph`, the same JSON and canvas as the logic graphs, with `"kind": "material"` and its own node library
 (`matgraph::library()`). `check()` walks back from the output and orders the nodes; `bake()` runs that order once per
 texel. Height becomes the normal map with a Sobel filter that wraps at the edges, so the normals tile too.
 

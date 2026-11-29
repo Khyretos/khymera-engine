@@ -1,11 +1,11 @@
-#include "kke/InputSanity.h"
-#include "kke/Printf.h"
+#include "khy/InputSanity.h"
+#include "khy/Printf.h"
 
 #include <algorithm>
 #include <cmath>
 #include <set>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -175,4 +175,4 @@ void InputSanity::reset() {
     m_lastStepTime = -1e300;
 }
 
-} // namespace kke
+} // namespace khy

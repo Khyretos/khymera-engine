@@ -1,15 +1,15 @@
-#include "kke/ScriptWires.h"
+#include "khy/ScriptWires.h"
 
-#include "kke/LuaAux.h"
-#include "kke/ScriptVM.h"
-#include "kke/ScriptZones.h"
+#include "khy/LuaAux.h"
+#include "khy/ScriptVM.h"
+#include "khy/ScriptZones.h"
 
 #include <lua.h>
 
 #include <algorithm>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace {
 // The table "Wire" hooks and listeners get: {from, output, to, input, arg}.
@@ -109,7 +109,7 @@ void ScriptWires::bind(ScriptVM& vm, ScriptZones& zones) {
         luaL_checktype(L, 1, LUA_TTABLE);
         WireThing t;
         t.name = ScriptVM::fieldString(L, 1, "name", "");
-        if (t.name.empty()) kke::luaError(L, "wire.thing: name is missing");
+        if (t.name.empty()) khy::luaError(L, "wire.thing: name is missing");
         t.source = vm.currentSource();
         lua_getfield(L, 1, "pos");
         if (!lua_isnil(L, -1)) {
@@ -213,4 +213,4 @@ void ScriptWires::bind(ScriptVM& vm, ScriptZones& zones) {
     });
 }
 
-} // namespace kke
+} // namespace khy

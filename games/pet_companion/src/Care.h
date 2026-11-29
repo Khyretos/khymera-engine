@@ -8,7 +8,7 @@ namespace pet_companion {
 
 // Looking after the pet, Tamagotchi and Digimon tamer style (README.md,
 // "Care"). The AI core already gives the dog hunger, thirst and
-// tiredness (kke::ai::Species::needs) and acts on them: it eats from the
+// tiredness (khy::ai::Species::needs) and acts on them: it eats from the
 // food bowl, drinks from the water bowl and lies down when it is tired.
 // On top of those this keeps what only the game knows:
 //   - happiness: play, pats and a good fetch raise it; hunger, thirst,

@@ -1,9 +1,9 @@
-#include "kke/Ktx2.h"
+#include "khy/Ktx2.h"
 
 #include <algorithm>
 #include <cstring>
 
-namespace kke::ktx2 {
+namespace khy::ktx2 {
 
 namespace {
 
@@ -155,4 +155,4 @@ std::vector<uint8_t> write(const Image& image) {
     return out;
 }
 
-} // namespace kke::ktx2
+} // namespace khy::ktx2

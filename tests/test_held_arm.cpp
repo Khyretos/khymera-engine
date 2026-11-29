@@ -1,10 +1,10 @@
 // Bug 218-34 (Kees 2026-11-23): "you don't sway the arm that is holding that ... like a gimbal";
 // a two-handed weight "I shift my weight". CharacterIk::holdSteady over the UAL walk: the holding
 // hand's swing from the chest, the other hand's, and the pelvis's shift against the weight.
-#include "kke/AnimPlayer.h"
-#include "kke/AnimRig.h"
-#include "kke/CharacterIk.h"
-#include "kke/Parse.h"
+#include "khy/AnimPlayer.h"
+#include "khy/AnimRig.h"
+#include "khy/CharacterIk.h"
+#include "khy/Parse.h"
 
 #include <gtest/gtest.h>
 #include <glm/gtc/matrix_transform.hpp>
@@ -16,18 +16,18 @@
 
 namespace {
 
-const kke::ModelData& ual() {
-    static const kke::ModelData m = [] {
+const khy::ModelData& ual() {
+    static const khy::ModelData m = [] {
         namespace fs = std::filesystem;
-        const fs::path p = fs::path(KKE_SOURCE_DIR) / "assets/animations/UAL1_Standard.fbx";
-        return fs::exists(p) ? kke::loadModel(p.string()) : kke::ModelData{};
+        const fs::path p = fs::path(KHY_SOURCE_DIR) / "assets/animations/UAL1_Standard.fbx";
+        return fs::exists(p) ? khy::loadModel(p.string()) : khy::ModelData{};
     }();
     return m;
 }
 
 int bone(const char* name) {
     for (size_t b = 0; b < ual().bones.size(); ++b)
-        if (kke::canonicalBoneName(ual().bones[b].name) == name) return static_cast<int>(b);
+        if (khy::canonicalBoneName(ual().bones[b].name) == name) return static_cast<int>(b);
     return -1;
 }
 
@@ -40,16 +40,16 @@ struct Held {
 
 // Walks 7 s at 1.6 m/s (the last 4.5 measured); `kg[i]` held in hand i (negative: nothing).
 Held walk(float kgLeft, float kgRight) {
-    kke::AnimationSet set(ual());
-    kke::AnimPlayer player(set);
-    kke::AnimState* move = player.linearMixer("move", { { "Idle_Loop", 0.0f }, { "Walk_Loop", 1.6f } });
-    kke::AnimPlay now;
+    khy::AnimationSet set(ual());
+    khy::AnimPlayer player(set);
+    khy::AnimState* move = player.linearMixer("move", { { "Idle_Loop", 0.0f }, { "Walk_Loop", 1.6f } });
+    khy::AnimPlay now;
     now.fade = 0.0f;
     player.play(*move, now);
-    kke::CharacterIk ik(ual(), &ual());
+    khy::CharacterIk ik(ual(), &ual());
     ik.settings().tall.on = true;
-    ik.settings().tall.height = kke::computeRestPose(ual())[size_t(bone("pelvis"))][3].y;
-    const glm::vec3 fwd = kke::modelForward(ual());
+    ik.settings().tall.height = khy::computeRestPose(ual())[size_t(bone("pelvis"))][3].y;
+    const glm::vec3 fwd = khy::modelForward(ual());
     const float modelYaw = glm::degrees(std::atan2(fwd.x, fwd.z));
     const float dt = 1.0f / 60.0f;
     auto query = [](const glm::vec3& from, glm::vec3& hit, glm::vec3& normal) {
@@ -69,12 +69,12 @@ Held walk(float kgLeft, float kgRight) {
         const glm::mat4 toWorld = glm::rotate(glm::translate(glm::mat4(1.0f), pos), glm::radians(-modelYaw), glm::vec3(0, 1, 0));
         move->setParameter(1.6f);
         player.update(dt);
-        kke::Pose p = player.pose();
-        if (kgLeft >= 0.0f) ik.holdSteady(kke::CharacterIk::Left, kgLeft);
-        if (kgRight >= 0.0f) ik.holdSteady(kke::CharacterIk::Right, kgRight);
+        khy::Pose p = player.pose();
+        if (kgLeft >= 0.0f) ik.holdSteady(khy::CharacterIk::Left, kgLeft);
+        if (kgRight >= 0.0f) ik.holdSteady(khy::CharacterIk::Right, kgRight);
         ik.apply(ual(), p, toWorld, query, glm::vec3(0, 0, 1.6f), dt);
         if (f < 150) continue; // 2.5 s: settled into the walk and the hold (a heavy item's hand settles slowly)
-        const std::vector<glm::mat4> m = kke::poseToModel(ual(), p);
+        const std::vector<glm::mat4> m = khy::poseToModel(ual(), p);
         for (int i = 0; i < 2; ++i) {
             // From the chest, along the walk (the body's frame: the chest's place, the model's turn).
             const float along = glm::dot(glm::vec3(m[size_t(hand[i])][3] - m[size_t(chest)][3]), fwd);
@@ -122,7 +122,7 @@ TEST(HeldArm, AHandHoldingSomethingStopsSwingingAndTheBodyLeansAgainstIt) {
     EXPECT_LT(heavy.turn[1], free.turn[1] * 0.5f);
     // The weight shift: away from a heavy item in one hand, about the lever rule's 10 kg x 0.2 m / 85 kg (2-3 cm).
     const float shift = heavy.pelvisSide - free.pelvisSide;
-    const float handSide = glm::dot(glm::vec3(kke::computeRestPose(ual())[size_t(bone("hand_r"))][3]), glm::normalize(glm::cross(glm::vec3(0, 1, 0), kke::modelForward(ual()))));
+    const float handSide = glm::dot(glm::vec3(khy::computeRestPose(ual())[size_t(bone("hand_r"))][3]), glm::normalize(glm::cross(glm::vec3(0, 1, 0), khy::modelForward(ual()))));
     EXPECT_LT(shift * handSide, 0.0f) << "the pelvis goes away from the weight";
     EXPECT_GT(std::abs(shift), 0.01f);
     EXPECT_LT(std::abs(shift), 0.061f);

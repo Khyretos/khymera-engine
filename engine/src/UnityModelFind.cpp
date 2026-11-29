@@ -1,5 +1,5 @@
-// models.load("unity:<pack>/<name>"): a model from an unpacked Unity pack (kke/UnityModelFind.h, task 175b).
-#include "kke/UnityModelFind.h"
+// models.load("unity:<pack>/<name>"): a model from an unpacked Unity pack (khy/UnityModelFind.h, task 175b).
+#include "khy/UnityModelFind.h"
 
 #include <nlohmann/json.hpp>
 
@@ -11,7 +11,7 @@
 #include <system_error>
 #include <tuple>
 
-namespace kke {
+namespace khy {
 
 namespace fs = std::filesystem;
 
@@ -82,7 +82,7 @@ bool findUnityModel(const fs::path& storeRoot, const std::string& packAndName, U
         return fail("'unity:" + packAndName + "' must be unity:<pack>/<model name>");
     std::error_code ec;
     if (storeRoot.empty() || !fs::is_directory(storeRoot, ec))
-        return fail("no Unity packs (assets/unity-store or KKE_UNITY_STORE_DIR; tools/unity_store/unpack_unitypackage.py unpacks them)");
+        return fail("no Unity packs (assets/unity-store or KHY_UNITY_STORE_DIR; tools/unity_store/unpack_unitypackage.py unpacks them)");
     const fs::path pack = findPack(storeRoot, packAndName.substr(0, slash));
     if (pack.empty()) return fail("no Unity pack '" + packAndName.substr(0, slash) + "' in " + storeRoot.string());
     // The name may carry folders ("Prefabs/PT_Sword"); its last part is the file's.
@@ -135,7 +135,7 @@ bool findUnityModel(const fs::path& storeRoot, const std::string& packAndName, U
     ref.file = found;
     ref.scale = unityImportScaleOf(found);
     // Which texture each material shows (Unity keeps that in .mat files, not in the model).
-    std::ifstream f(pack / "kke-materials.json");
+    std::ifstream f(pack / "khy-materials.json");
     if (f) {
         const nlohmann::json mats = nlohmann::json::parse(f, nullptr, false);
         auto take = [&](const nlohmann::json& m) {
@@ -158,4 +158,4 @@ bool findUnityModel(const fs::path& storeRoot, const std::string& packAndName, U
     return true;
 }
 
-} // namespace kke
+} // namespace khy

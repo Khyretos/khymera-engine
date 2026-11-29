@@ -20,10 +20,10 @@ settings:
     default: 300
     range: kMaxTexturesPerFolder
     does: the texture lists stop there (a pack's Textures folder can hold more)
-  - name: KKE_OPTION_SURFACE
+  - name: KHY_OPTION_SURFACE
     default: unset
     range: "1"
-    does: dungeon demo only, a wall piece in front of the camera with Show faces on (pictures); KKE_OPTION_SURFACE_TEXTURE=<file> paints it
+    does: dungeon demo only, a wall piece in front of the camera with Show faces on (pictures); KHY_OPTION_SURFACE_TEXTURE=<file> paints it
 proof: [showcase/editor/task158-7/]
 ---
 
@@ -36,7 +36,7 @@ editor: the inspector had no material list, and a recolour needed a script.
 ## The fix
 
 `engine/src/modules/EditorSurfaceUi.cpp`: the Surfaces section, the face
-marks, Assets > Textures (drag payload `KKE_TEXTURE`).
+marks, Assets > Textures (drag payload `KHY_TEXTURE`).
 `engine/src/modules/ScriptSurfaces.cpp`: `setSurfaceTexture` (copy or every
 copy; a copy's own wins), `applySurface` at every place a model is placed
 (models.spawn, prefab.spawn, the editor's added models), `applyAssetSurfaces`
@@ -47,7 +47,7 @@ once at start, path storing and resolving. `EditorOverrides` gained
 ## How to check it
 
 `EditorEdits.SavedPlacementsReadBackAndABadFileIsRefused` round-trips both
-maps. By hand: `KKE_OPTION_SURFACE=1 KKE_EDITOR=1 ./kke demo dungeon_demo`:
+maps. By hand: `KHY_OPTION_SURFACE=1 KHY_EDITOR=1 ./khy demo dungeon_demo`:
 the wall is framed with green face marks toward the camera side it faces; the
 Surfaces section lists its material and the atlas; click another atlas under
 Beside its textures: the wall recolours; Ctrl+S, restart: it is still that

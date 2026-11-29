@@ -1,5 +1,5 @@
 """tools/packaging/install_layout.py: the install folder's parts, an update keeps what the person changed, and a new game
-in an install is Lua only (tools/agent/kke_agent.py)."""
+in an install is Lua only (tools/agent/khy_agent.py)."""
 import json
 import os
 import pathlib
@@ -19,10 +19,10 @@ def fake_bin(at):
     for d in ("editor", "games", "demos", "tests", "tools", "runtime/manual", "lib"):
         (at / d).mkdir(parents=True, exist_ok=True)
     (at / "games" / "starter_game").write_text("program")
-    (at / "editor" / "kke_editor").symlink_to("../games/starter_game")
+    (at / "editor" / "khy_editor").symlink_to("../games/starter_game")
     (at / "runtime" / "manual" / "index.html").write_text("<html>")
-    (at / "tests" / "kke_tests").write_text("tests")
-    (at / "kke").write_text("#!/bin/sh\n")
+    (at / "tests" / "khy_tests").write_text("tests")
+    (at / "khy").write_text("#!/bin/sh\n")
 
 
 class Layout(unittest.TestCase):
@@ -41,16 +41,16 @@ class Layout(unittest.TestCase):
 
     def test_every_part_is_where_the_map_says(self):
         self.install()
-        for part in ("bin/editor/kke_editor", "bin/runtime/manual/index.html", "games/template/game.json", "demos",
+        for part in ("bin/editor/khy_editor", "bin/runtime/manual/index.html", "games/template/game.json", "demos",
                      "docs/index.html", "docs/ASSISTANT.md", "skills/make-a-game/SKILL.md", "config/assistant.yaml",
-                     "tools/agent/kke_assistant.py", "tools/agent/kke_agent.py", "tools/runner/xdisplay.py", "tools/check_game",
+                     "tools/agent/khy_assistant.py", "tools/agent/khy_agent.py", "tools/runner/xdisplay.py", "tools/check_game",
                      "tools/packaging/export_game.py", "tools/packaging/art_guard.sh",
-                     "AGENT-RULES.md", "README.md", "kke", "kke.cmd"):
+                     "AGENT-RULES.md", "README.md", "khy", "khy.cmd"):
             self.assertTrue((self.out / part).exists() or (self.out / part).is_symlink(), part)
-        self.assertTrue((self.out / "bin" / "editor" / "kke_editor").is_symlink())  # the link stays a link
+        self.assertTrue((self.out / "bin" / "editor" / "khy_editor").is_symlink())  # the link stays a link
         self.assertFalse((self.out / "bin" / "tests").exists())
         self.assertFalse((self.out / "docs" / "website").exists())
-        self.assertTrue(os.access(self.out / "kke", os.X_OK))
+        self.assertTrue(os.access(self.out / "khy", os.X_OK))
 
     def test_without_the_manual_and_the_demos(self):
         self.install(manual=False, demos=False)
@@ -77,9 +77,9 @@ class Layout(unittest.TestCase):
         src = pathlib.Path(self.tmp.name) / "source"
         for rel, text in (("games/template/game.json", "{}"), ("games/mine/README.md", "mine"), ("kits/blank/kit.json", "{}"),
                           ("demos/one/game.json", "{}"), ("docs/index.md", "# docs"), ("docs/skills/s/SKILL.md", "skill"),
-                          ("tools/agent/kke_agent.py", ""), ("tools/agent/assistant.example.yaml", "models: []\n"),
+                          ("tools/agent/khy_agent.py", ""), ("tools/agent/assistant.example.yaml", "models: []\n"),
                           ("tools/lessons/x.py", ""), ("tools/runner/x.py", ""), ("tools/check_game", ""),
-                          ("tools/new_game.cmake", ""), ("tools/launcher/kke.sh", ""), ("tools/packaging/export_game.py", ""),
+                          ("tools/new_game.cmake", ""), ("tools/launcher/khy.sh", ""), ("tools/packaging/export_game.py", ""),
                           ("tools/packaging/art_guard.sh", "")):
             (src / rel).parent.mkdir(parents=True, exist_ok=True)
             (src / rel).write_text(text)
@@ -149,12 +149,12 @@ class Layout(unittest.TestCase):
         config = json.loads((self.out / "config" / "assistant.json").read_text())
         self.assertTrue(config["models"])
         self.assertTrue((self.out / "bin" / "python" / "bin" / "python3").is_file())
-        self.assertIn("bin\\python\\python.exe", (self.out / "kke.cmd").read_text())
+        self.assertIn("bin\\python\\python.exe", (self.out / "khy.cmd").read_text())
 
     def test_a_new_game_in_an_install_is_lua_only(self):
         self.install(demos=False)
-        env = {**os.environ, "KKE_REPO": str(self.out)}
-        r = subprocess.run([sys.executable, str(self.out / "tools" / "agent" / "kke_agent.py"), "new", "my_first", "--json"],
+        env = {**os.environ, "KHY_REPO": str(self.out)}
+        r = subprocess.run([sys.executable, str(self.out / "tools" / "agent" / "khy_agent.py"), "new", "my_first", "--json"],
                            capture_output=True, text=True, env=env, check=False)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         game = self.out / "games" / "my_first"

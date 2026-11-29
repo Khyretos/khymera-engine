@@ -1,4 +1,4 @@
-#include "kke/DrawGroups.h"
+#include "khy/DrawGroups.h"
 
 #include <gtest/gtest.h>
 
@@ -19,8 +19,8 @@ struct Item {
     bool inView = true; // its bounds (width 1 in view, 2 out of it)
     int lod = 0;
     int id = 0;
-    kke::DrawSlot drawSlot;
-    kke::DrawGroupKey key() const { return { model, texture, overlay }; }
+    khy::DrawSlot drawSlot;
+    khy::DrawGroupKey key() const { return { model, texture, overlay }; }
 };
 
 using Batches = std::map<std::tuple<uint64_t, uint64_t, bool, int>, std::vector<int>>;
@@ -39,17 +39,17 @@ Batches reference(const std::vector<std::unique_ptr<Item>>& items, int lods) {
     return out;
 }
 
-Batches collected(const kke::DrawGroups<Item>& g, int lods, std::vector<std::vector<Item*>>& scratch) {
+Batches collected(const khy::DrawGroups<Item>& g, int lods, std::vector<std::vector<Item*>>& scratch) {
     Batches out;
     g.collect(
         lods, [](const glm::vec3& lo, const glm::vec3& hi, uint8_t) { return hi.x - lo.x == 1.0f; },
-        [](Item& i, const kke::DrawGroupKey& k) {
+        [](Item& i, const khy::DrawGroupKey& k) {
             EXPECT_TRUE(k == i.key()); // every member sits under its own key
             EXPECT_TRUE(i.inView) << "accept asked for one whose bounds are out of view";
             return i.accepted;
         },
         [](const Item& i) { return i.lod; },
-        [&](const kke::DrawGroupKey& k, int lod, const std::vector<Item*>& list) {
+        [&](const khy::DrawGroupKey& k, int lod, const std::vector<Item*>& list) {
             auto& v = out[{ k.model, k.texture, k.overlay, lod }];
             EXPECT_TRUE(v.empty()) << "a group and level emitted twice";
             for (const Item* i : list) v.push_back(i->id);
@@ -67,7 +67,7 @@ TEST(DrawGroups, KeptGroupsBatchLikeAFreshMap) {
     std::mt19937 rng(7);
     const int lods = 4;
     std::vector<std::unique_ptr<Item>> items;
-    kke::DrawGroups<Item> groups;
+    khy::DrawGroups<Item> groups;
     std::vector<std::vector<Item*>> scratch;
     int nextId = 1;
     for (int step = 0; step < 4000; ++step) {
@@ -121,7 +121,7 @@ TEST(DrawGroups, KeptGroupsBatchLikeAFreshMap) {
 }
 
 TEST(DrawGroups, EraseOfAnUngroupedItemDoesNothing) {
-    kke::DrawGroups<Item> groups;
+    khy::DrawGroups<Item> groups;
     Item a, b, loose;
     a.id = 1;
     b.id = 2;
@@ -139,7 +139,7 @@ TEST(DrawGroups, EraseOfAnUngroupedItemDoesNothing) {
 // A model unloaded (ModelModule::unload): its emptied groups go, the others are renumbered with
 // their members' slots and keys still finding them.
 TEST(DrawGroups, DropEmptyRenumbersTheRest) {
-    kke::DrawGroups<Item> groups;
+    khy::DrawGroups<Item> groups;
     Item a, b, c, d;
     a.model = 1;
     b.model = 2;

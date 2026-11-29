@@ -20,7 +20,7 @@ The F19 note said "not yet: isometric Tiled maps".
 
 ## The fix
 
-The loader accepts isometric maps; ScriptTwoD builds one quad per cell from the diamond formula and puts objects through the same projection. Test: `kke_tests --gtest_filter='TwoDIsometric.*'`.
+The loader accepts isometric maps; ScriptTwoD builds one quad per cell from the diamond formula and puts objects through the same projection. Test: `khy_tests --gtest_filter='TwoDIsometric.*'`.
 
 ## How to check it
 

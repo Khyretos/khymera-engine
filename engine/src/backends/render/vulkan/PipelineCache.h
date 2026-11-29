@@ -14,7 +14,7 @@
 // below, which pass the cache and count how long building took (the log
 // line after loading, and the benchmark's events).
 //
-// KKE_PIPELINE_CACHE=0 turns it off; KKE_PIPELINE_CACHE=<dir> puts it there.
+// KHY_PIPELINE_CACHE=0 turns it off; KHY_PIPELINE_CACHE=<dir> puts it there.
 //
 // Safe from several threads: Vulkan locks a pipeline cache itself.
 
@@ -24,7 +24,7 @@
 #include <string>
 #include <vector>
 
-namespace kke::pipelinecache {
+namespace khy::pipelinecache {
 
 // The folder ("" when off).
 std::string folder();
@@ -43,7 +43,7 @@ void close(VkDevice device);
 // The cache for `device`, VK_NULL_HANDLE when there is none.
 VkPipelineCache handle(VkDevice device);
 
-// Variable-rate shading (ENG-F06): when on (kke::VulkanDevice sets it at
+// Variable-rate shading (ENG-F06): when on (khy::VulkanDevice sets it at
 // start), createGraphics gives every graphics pipeline the shading rate of
 // the pass's shading-rate image (VkPipelineFragmentShadingRateStateCreateInfoKHR,
 // pipeline rate 1x1, attachment rate REPLACE). In a pass without that image
@@ -71,4 +71,4 @@ Stats stats();
 std::vector<uint8_t> wrap(const std::vector<uint8_t>& driverData);
 std::vector<uint8_t> unwrap(const std::vector<uint8_t>& file, const VkPhysicalDeviceProperties& gpu);
 
-} // namespace kke::pipelinecache
+} // namespace khy::pipelinecache

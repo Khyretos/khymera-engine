@@ -7,7 +7,7 @@ Four jobs, in the order you should try them. Take the first one that does what y
 | change what a game's script does | put a file with the same path in a pack ([MODDING.md](MODDING.md)) | no |
 | change what an engine Lua function does for my script | wrap it in a local (below) | no |
 | react to what the engine does, or let scripts talk to each other | `hook.Add`, `hook.Run` ([SCRIPTING.md](SCRIPTING.md)) | no |
-| add a new Lua function or a whole system | a `kke::Module` and `ScriptVM::registerFunction` ([skills/cpp-module](skills/cpp-module/SKILL.md)) | yes |
+| add a new Lua function or a whole system | a `khy::Module` and `ScriptVM::registerFunction` ([skills/cpp-module](skills/cpp-module/SKILL.md)) | yes |
 | swap a library (physics, audio, network, window, UI, render) | a backend, registered by name ([BACKENDS.md](BACKENDS.md), [BACKEND-MODULE-GUIDE.md](BACKEND-MODULE-GUIDE.md)) | yes |
 
 Everything marked "run" below is a test in `tests/test_override_guide.cpp` or a recipe in `docs/cookbook/recipes/` (CI compiles
@@ -73,12 +73,12 @@ module and the argument helpers).
 
 ### Add a module
 
-A game is a list of `kke::Module`s; `app.addModule<MyModule>()` adds one. List what it needs in `dependencies()` (the order of
+A game is a list of `khy::Module`s; `app.addModule<MyModule>()` adds one. List what it needs in `dependencies()` (the order of
 `init` follows it; a missing required one stops the game with your reason), find the others with `app.getModule<T>()`. Full example:
 `games/cookbook/animation/CookbookPlayer.*`, explained in [cookbook/cpp.md](cookbook/cpp.md).
 
 For loose cooperation (use it if it is there, work alone if not) implement an interface and let others call
-`app.findCapability<Interface>()` ([kke/Capabilities.h](../engine/include/kke/Capabilities.h)).
+`app.findCapability<Interface>()` ([khy/Capabilities.h](../engine/include/khy/Capabilities.h)).
 
 ### Replace an engine module
 
@@ -87,21 +87,21 @@ Read from `Application.cpp` (the module list is keyed by each module's concrete 
 
 - **Leave out the engine's module and add your own of the same type**: only works if your class *is* that type (you edited the
   engine's file).
-- **Subclass it** (`class MyAudio : public kke::AudioModule`): your class has a different type, so a module that asked for
+- **Subclass it** (`class MyAudio : public khy::AudioModule`): your class has a different type, so a module that asked for
   `AudioModule` does not find it. A required dependency stops the game with that module's reason; an optional one silently gets null.
 - **What to do instead, in this order**: (1) swap the *backend* behind the module (next section); (2) hook in from Lua; (3) put the
   change in the engine's module as a normal engine change, with a test.
 
 ### Swap a library behind the engine (a backend)
 
-Physics, audio, network, the window and input, UI, tools UI and render each have one small interface in `kke/` and one backend folder.
+Physics, audio, network, the window and input, UI, tools UI and render each have one small interface in `khy/` and one backend folder.
 Register yours by name and select it with a setting or an environment variable, for example
-`registerPhysicsBackend("mine", factory)` then `KKE_PHYSICS=mine`. The table of interfaces and the "how to write one" sections are in
+`registerPhysicsBackend("mine", factory)` then `KHY_PHYSICS=mine`. The table of interfaces and the "how to write one" sections are in
 [BACKENDS.md](BACKENDS.md); [BACKEND-MODULE-GUIDE.md](BACKEND-MODULE-GUIDE.md) is the step-by-step for a small model.
 
 ### Change a module while the game runs
 
-Build it as a hot module (`kke_add_hot_module`, `KKE_HOT_MODULE(Type)`): the game swaps it in on each rebuild and keeps what
+Build it as a hot module (`khy_add_hot_module`, `KHY_HOT_MODULE(Type)`): the game swaps it in on each rebuild and keeps what
 `hotSave()` returns ([HOT_RELOAD.md](HOT_RELOAD.md)).
 
 ## Which one broke? Quick checks

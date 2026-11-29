@@ -2,7 +2,7 @@
 """Draws a motion-verifier scenario as stick figures, frame by frame, so a person (or an agent) can look
 at the motion itself and not only its numbers (Kees 2026-11-24: "visually it also needs to look fine").
 
-    KKE_VERIFY_DUMP=3 ./kke_tests --gtest_filter='MotionVerifier.TheKerb*' > dump.txt
+    KHY_VERIFY_DUMP=3 ./khy_tests --gtest_filter='MotionVerifier.TheKerb*' > dump.txt
     python3 tools/animation/scenario_frames.py dump.txt "stairs up, walk" out_dir [--every 5] [--from F --to F]
 
 Writes out_dir/<scenario>-side-N.png: contact sheets of every `every`-th frame (and every frame the verifier
@@ -96,7 +96,7 @@ def main():
 
     ground, frames = parse(a.dump, a.scenario)
     if not frames:
-        sys.exit("no frames for %r in %s (run the tests with KKE_VERIFY_DUMP=3)" % (a.scenario, a.dump))
+        sys.exit("no frames for %r in %s (run the tests with KHY_VERIFY_DUMP=3)" % (a.scenario, a.dump))
     frames = [f for f in frames if a.first <= f["f"] <= a.last]
     pick = [f for f in frames if f["f"] % a.every == 0 or f["bad"]]
     os.makedirs(a.out, exist_ok=True)

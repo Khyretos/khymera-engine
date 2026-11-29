@@ -1,20 +1,20 @@
 #pragma once
 
-#include "kke/Application.h"
-#include "kke/AssetCatalog.h"
-#include "kke/AudioMixer.h"
-#include "kke/EngineSound.h"
-#include "kke/Module.h"
-#include "kke/RigidWorld.h"
-#include "kke/Vehicle.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/server/RunSender.h"
+#include "khy/Application.h"
+#include "khy/AssetCatalog.h"
+#include "khy/AudioMixer.h"
+#include "khy/EngineSound.h"
+#include "khy/Module.h"
+#include "khy/RigidWorld.h"
+#include "khy/Vehicle.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/server/RunSender.h"
 
 #include "Cars.h"
 #include "NetRace.h"
 #include "Track.h"
 
-#include "kke/ui/Page.h"
+#include "khy/ui/Page.h"
 
 #include <algorithm>
 #include <array>
@@ -25,7 +25,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace kke {
+namespace khy {
 class AudioModule;
 class DynamicMeshRenderer;
 class GameShellModule;
@@ -37,12 +37,12 @@ class ParticleEffects;
 class PhysicsModule;
 class RigidBodyModule;
 namespace net { struct GameEventMsg; }
-} // namespace kke
+} // namespace khy
 
 namespace racing {
 
 // Racing (games/racing/README.md): up to 24 cars on Jolt's vehicle
-// physics (kke::VehicleDesc), three events on three tracks (tracks/*.yaml):
+// physics (khy::VehicleDesc), three events on three tracks (tracks/*.yaml):
 //   Oval   - laps of a banked speedway, NASCAR-style: two abreast, contact,
 //            damage you have to drive around, a pit lane that repairs.
 //   Drift  - a twisty harbour loop: points for sliding (angle x speed, a
@@ -54,25 +54,25 @@ namespace racing {
 // power, smoke, then fire); at 0% the car is totalled and out. Tyres
 // smoke and leave marks when they slide or spin; metal on metal sparks.
 //
-// It starts in the lobby (kke::LobbyModule): press A to join (split
+// It starts in the lobby (khy::LobbyModule): press A to join (split
 // screen, up to four), pick a name, a car, a body kit and a paint job;
 // player 1 picks the track, how many cars, laps, the CPU drivers' skill
 // and the damage, and can Host or Join online (Climb Race's pattern:
 // every machine drives its own cars; the host's CPU cars go to everyone).
 //
-// Headless / demo switches: KKE_RACE_TRACK=<id> (speedway, harbour_drift,
-// quarter_mile), KKE_RACE_CARS=<n>, KKE_RACE_LAPS=<n>, KKE_RACE_DAMAGE=
-// 0|1|2 (off, normal, brutal), KKE_RACE_LOBBY=0 (straight into a race),
-// KKE_RACE_AUTOPILOT=1 (no lobby, and a CPU drives your car too),
-// KKE_RACE_CAMERA=<name or n> (chase, far, cockpit, first, bonnet, wheel,
-// tv; 0..6), KKE_RACE_QUIT=<s>
+// Headless / demo switches: KHY_RACE_TRACK=<id> (speedway, harbour_drift,
+// quarter_mile), KHY_RACE_CARS=<n>, KHY_RACE_LAPS=<n>, KHY_RACE_DAMAGE=
+// 0|1|2 (off, normal, brutal), KHY_RACE_LOBBY=0 (straight into a race),
+// KHY_RACE_AUTOPILOT=1 (no lobby, and a CPU drives your car too),
+// KHY_RACE_CAMERA=<name or n> (chase, far, cockpit, first, bonnet, wheel,
+// tv; 0..6), KHY_RACE_QUIT=<s>
 // (quit after that long, logging every car every few seconds),
-// KKE_RACE_PLAYERS=<2-4> (that many local players share the screen: the split-screen HUD),
-// KKE_RACE_SHOT=howto (open the how-to panel) or results (everyone finishes after 2 s: the results panel),
-// KKE_RACE_CRASH=1 (every CPU driver aims for the car ahead: a damage test),
-// KKE_RACE_BENCH=pileup (the worst case, for benchmarks: 24 cars in the
+// KHY_RACE_PLAYERS=<2-4> (that many local players share the screen: the split-screen HUD),
+// KHY_RACE_SHOT=howto (open the how-to panel) or results (everyone finishes after 2 s: the results panel),
+// KHY_RACE_CRASH=1 (every CPU driver aims for the car ahead: a damage test),
+// KHY_RACE_BENCH=pileup (the worst case, for benchmarks: 24 cars in the
 // derby pen launched head-on at full speed into the middle, again every
-// 7 s; KKE_RACE_PILEUP=1 is the same).
+// 7 s; KHY_RACE_PILEUP=1 is the same).
 // What the tyres find under them (Wheels.cpp): grip, and what they throw up.
 enum class Ground : uint8_t { Tarmac, Concrete, Grass, Gravel, Dirt, Mud, Snow };
 Ground groundNamed(const std::string& name); // a track's `ground` / `verge`
@@ -113,19 +113,19 @@ struct ResultHud {
     std::string place, name, result, note, accent;
 };
 
-class RacingModule : public kke::Module {
+class RacingModule : public khy::Module {
 public:
     RacingModule();
     ~RacingModule() override;
     const char* name() const override { return "Racing"; }
-    std::vector<kke::ModuleDependency> dependencies() const override;
-    void init(kke::Application& app) override;
-    void fixedUpdate(const kke::FixedUpdateContext& ctx) override;
-    void update(const kke::UpdateContext& ctx) override;
-    void onInput(const kke::InputEvent& event) override; // keeps track of the fingers on the screen (Driving.cpp steers with them)
-    void render(const kke::RenderContext& ctx) override;
-    void renderShadow(const kke::ShadowRenderContext& ctx) override;
-    void renderTranslucent(const kke::RenderContext& ctx) override;
+    std::vector<khy::ModuleDependency> dependencies() const override;
+    void init(khy::Application& app) override;
+    void fixedUpdate(const khy::FixedUpdateContext& ctx) override;
+    void update(const khy::UpdateContext& ctx) override;
+    void onInput(const khy::InputEvent& event) override; // keeps track of the fingers on the screen (Driving.cpp steers with them)
+    void render(const khy::RenderContext& ctx) override;
+    void renderShadow(const khy::ShadowRenderContext& ctx) override;
+    void renderTranslucent(const khy::RenderContext& ctx) override;
     void shutdown() override;
 
     enum class Phase : uint8_t { Lobby, Countdown, Racing, Finished };
@@ -146,10 +146,10 @@ private:
         glm::vec3 color{1.0f};
         // Physics: a Jolt vehicle, or a kinematic body for a remote car.
         const CarArt* art = nullptr;
-        kke::RigidWorld::VehicleId vehicle = 0;
-        kke::RigidWorld::BodyId body = kke::RigidWorld::kNoBody;
-        kke::VehicleInput input;
-        kke::VehicleState state;
+        khy::RigidWorld::VehicleId vehicle = 0;
+        khy::RigidWorld::BodyId body = khy::RigidWorld::kNoBody;
+        khy::VehicleInput input;
+        khy::VehicleState state;
         glm::mat4 xf{1.0f}, prevXf{1.0f}; // this physics step and the one before (drawn in between)
         glm::mat4 wheelLocal[4]{};        // each wheel in the body's space (spin, steer, suspension)
         glm::vec3 velocity{0.0f};
@@ -159,7 +159,7 @@ private:
         netrace::CarPose net;             // remote cars: the newest pose
         bool hasNet = false;
         // Drawing.
-        kke::ModelModule::InstanceId bodyInst = 0, wheelInst[4] = {};
+        khy::ModelModule::InstanceId bodyInst = 0, wheelInst[4] = {};
         std::vector<std::vector<glm::vec3>> dented, dentedNormals; // the body now (car space), once hit
         std::vector<std::vector<glm::vec3>> pressed; // the local dents pushed in by hand, on top of FEMFX's crumple
         bool dentsChanged = false;
@@ -217,8 +217,8 @@ private:
         glm::vec3 lastVel{0.0f};
         float headYaw = 0.0f;       // first person: looking into the corner
         bool glassHidden = false;   // sitting inside: the windows out of the way
-        kke::ModelModule::InstanceId steerInst = 0;
-        kke::Camera camera;
+        khy::ModelModule::InstanceId steerInst = 0;
+        khy::Camera camera;
         glm::vec3 camPos{0.0f}, camLook{0.0f};
         glm::vec3 camDir{0.0f, 0.0f, 1.0f}; // the chase camera's heading, lagging the car's
         bool camInit = false;
@@ -244,30 +244,30 @@ private:
     void resetCarOnTrack(Car& c, float s, float u);
     void placeCar(Car& c, const glm::vec3& pos, const glm::vec3& forward, const glm::vec3& up);
     void readCarState(Car& c);            // after a physics step: state, transforms
-    kke::VehicleInput readPlayer(Car& c);
-    kke::VehicleInput readCpu(Car& c, float dt);
-    kke::VehicleInput readDerbyCpu(Car& c, float dt); // Derby.cpp
+    khy::VehicleInput readPlayer(Car& c);
+    khy::VehicleInput readCpu(Car& c, float dt);
+    khy::VehicleInput readDerbyCpu(Car& c, float dt); // Derby.cpp
     void driveCar(Car& c, float dt);      // input -> Jolt (+ damage, pits, drag launch)
     void updateTrackPosition(Car& c, float dt);
     void updateRemoteCar(Car& c, float dt);
     glm::mat4 drawTransform(const Car& c) const;
     void placeInstances(Car& c);          // body + wheel instances for this frame
     std::vector<std::vector<glm::vec3>> m_glassScratch;
-    void updateCamera(Car& c, CamMode mode, float dt, kke::Camera& out); // Cameras.cpp
+    void updateCamera(Car& c, CamMode mode, float dt, khy::Camera& out); // Cameras.cpp
     void readLook(Car& c, float dt);      // right stick, a stick's hat, the mouse (right button held)
     void updateHead(Car& c, float dt);    // first person: the g-forces on the driver's head (each physics step)
     void nextCamera(Car& c);
     void updateInterior(Car& c);          // the steering wheel turned, the glass hidden or not
     // Controllers.cpp: flight sticks and wheels.
-    void bindJoysticks(kke::InputMap& in);
+    void bindJoysticks(khy::InputMap& in);
     void loadWheelSetup();
     void saveWheelSetup() const;
     void startWheelSetup();
     void updateWheelSetup(float dt);
     void readWheel(Car& c, float& steer, float& throttle, float& brake) const; // a set-up wheel's axes, for this player
     float wheelAxis(const AxisSetup& a, const std::vector<uint32_t>& devices) const; // its value, -2 when not connected
-    void dropJoystickPedals(kke::InputMap& in) const;
-    kke::Camera& cameraOf(Car& c);
+    void dropJoystickPedals(khy::InputMap& in) const;
+    khy::Camera& cameraOf(Car& c);
     static glm::vec3 carForward(const Car& c) { return glm::normalize(glm::vec3(c.xf[2])); }
     static glm::vec3 carLeft(const Car& c) { return glm::normalize(glm::vec3(c.xf[0])); }
     static glm::vec3 carUp(const Car& c) { return glm::normalize(glm::vec3(c.xf[1])); }
@@ -278,7 +278,7 @@ private:
     bool raceOverHere() const;
     // Verified boards (docs/SERVER_HOSTING.md "Verified runs"): after a race
     // played here alone, the run can go to the leaderboard server.
-    std::string boardServer() const;   // settings "racing.leaderboard" (host:port); KKE_RACE_BOARD_SERVER wins in dev builds
+    std::string boardServer() const;   // settings "racing.leaderboard" (host:port); KHY_RACE_BOARD_SERVER wins in dev builds
     std::string raceBoard() const;     // "kompas-speedway-oval-race-3": track, event, laps
     bool canSendTime() const;
     void sendTime();
@@ -320,11 +320,11 @@ private:
     void knockOut(Car& c, const std::string& why);
     void updatePileup(float dt);
     void warmUpCrashes(); // debris meshes and impact sounds made before the first hit, not during it
-    bool m_pileup = false;       // KKE_RACE_PILEUP
+    bool m_pileup = false;       // KHY_RACE_PILEUP
     float m_pileupTimer = 0.0f;  // s to the next launch
     int m_pileups = 0;
     static std::string clockText(float seconds);
-    kke::ModelModule::InstanceId placeProp(const std::string& asset, const glm::vec3& pos, const glm::vec3& forward, float scale = 1.0f,
+    khy::ModelModule::InstanceId placeProp(const std::string& asset, const glm::vec3& pos, const glm::vec3& forward, float scale = 1.0f,
                                            const char* pack = "POLYGON_Street_Racer");
     void buildArenaScenery();
     void buildStageScenery();
@@ -346,13 +346,13 @@ private:
     void rebuildSkids();
     void clearEffects();
     struct Debris {
-        kke::RigidWorld::BodyId body = kke::RigidWorld::kNoBody;
+        khy::RigidWorld::BodyId body = khy::RigidWorld::kNoBody;
         glm::vec3 half{0.2f};
         int mesh = 0;
         float age = 0.0f;
     };
     std::vector<Debris> m_debris;
-    std::vector<std::unique_ptr<kke::DynamicMeshRenderer>> m_debrisMeshes; // a unit cube per colour used
+    std::vector<std::unique_ptr<khy::DynamicMeshRenderer>> m_debrisMeshes; // a unit cube per colour used
     std::vector<glm::vec3> m_debrisColors;
     int debrisMesh(const glm::vec3& color);
 
@@ -363,10 +363,10 @@ private:
     void resetShell(Car& c);
     bool crumple(Car& c, const glm::vec3& localPoint, const glm::vec3& localDir, float depth); // false: no FEMFX, dent by hand
     void updateShells();
-    std::string crumpleReport() const; // for the KKE_RACE_QUIT log
-    kke::PhysicsModule* m_femfx = nullptr;
-    bool m_crumple = true;          // KKE_RACE_FEMFX=0: dents by hand even with FEMFX
-    float m_crumpleShove = 2500.0f; // m/s of shove per m of dent asked for (KKE_RACE_SHOVE)
+    std::string crumpleReport() const; // for the KHY_RACE_QUIT log
+    khy::PhysicsModule* m_femfx = nullptr;
+    bool m_crumple = true;          // KHY_RACE_FEMFX=0: dents by hand even with FEMFX
+    float m_crumpleShove = 2500.0f; // m/s of shove per m of dent asked for (KHY_RACE_SHOVE)
 
     // ---- wheels (Wheels.cpp): tyres squashing on the road, flats, bare
     // rims, torn-off wheels rolling away, what each ground throws up
@@ -385,8 +385,8 @@ private:
     void updateLooseWheels(float dt);
     void clearLooseWheels();
     struct LooseWheel {
-        kke::RigidWorld::BodyId body = kke::RigidWorld::kNoBody;
-        kke::ModelModule::InstanceId inst = 0;
+        khy::RigidWorld::BodyId body = khy::RigidWorld::kNoBody;
+        khy::ModelModule::InstanceId inst = 0;
         glm::mat4 prev{1.0f}, now{1.0f};
         float age = 0.0f;
     };
@@ -397,8 +397,8 @@ private:
     void updateSounds(float dt);
     void stopSounds();
     struct EngineVoice {
-        kke::EngineSound synth;
-        std::shared_ptr<kke::AudioStream> stream;
+        khy::EngineSound synth;
+        std::shared_ptr<khy::AudioStream> stream;
         uint32_t voice = 0; // mixer voice (0: not playing)
         int car = -1;       // index in m_cars
         int type = -1;      // the car type its synth is set up for
@@ -418,7 +418,7 @@ private:
     void setupNet();
     void updateNet(float dt);
     void sendNet();
-    void onNetEvent(const kke::net::GameEventMsg& e);
+    void onNetEvent(const khy::net::GameEventMsg& e);
     void applySetup(const netrace::Setup& s);
     void sendSetup();
     void syncNetPlayers();
@@ -441,34 +441,34 @@ private:
     // ---- the HUD (Hud.cpp, ui/racing_hud.rml)
     void buildHud();
     void updateHud(float dt);
-    void shotHook(float dt); // KKE_RACE_SHOT
+    void shotHook(float dt); // KHY_RACE_SHOT
     void showHowTo(bool on);
 
     // ---- sound
     void sound(const glm::vec3& at, uint32_t material, float intensity);
     void tone(int earcon, float gain = 0.6f);
 
-    kke::Application* m_app = nullptr;
-    kke::RigidBodyModule* m_rigid = nullptr;
-    kke::InputModule* m_input = nullptr;
-    kke::ModelModule* m_models = nullptr;
-    kke::LobbyModule* m_lobby = nullptr;
-    kke::GameShellModule* m_shell = nullptr;
-    kke::NetModule* m_net = nullptr;
-    kke::server::RunSender m_runSender;
+    khy::Application* m_app = nullptr;
+    khy::RigidBodyModule* m_rigid = nullptr;
+    khy::InputModule* m_input = nullptr;
+    khy::ModelModule* m_models = nullptr;
+    khy::LobbyModule* m_lobby = nullptr;
+    khy::GameShellModule* m_shell = nullptr;
+    khy::NetModule* m_net = nullptr;
+    khy::server::RunSender m_runSender;
     uint32_t m_boardRound = UINT32_MAX; // the race whose run went (or is going) to the leaderboard
-    kke::AudioModule* m_audio = nullptr;
+    khy::AudioModule* m_audio = nullptr;
 
-    kke::AssetCatalog m_catalog;
+    khy::AssetCatalog m_catalog;
     std::unique_ptr<CarGarage> m_garage;
     std::vector<TrackDesc> m_tracks;
     std::unique_ptr<Track> m_track;
     std::string m_builtTrack, m_builtMood;
-    std::vector<kke::RigidWorld::BodyId> m_trackBodies;
-    std::unique_ptr<kke::DynamicMeshRenderer> m_ground, m_road, m_walls, m_markings, m_skidMesh;
-    std::vector<kke::ModelModule::InstanceId> m_props;
+    std::vector<khy::RigidWorld::BodyId> m_trackBodies;
+    std::unique_ptr<khy::DynamicMeshRenderer> m_ground, m_road, m_walls, m_markings, m_skidMesh;
+    std::vector<khy::ModelModule::InstanceId> m_props;
     std::vector<std::string> m_propsUsed;
-    std::unique_ptr<kke::ParticleEffects> m_fx;
+    std::unique_ptr<khy::ParticleEffects> m_fx;
     struct Skid {
         glm::vec3 a{0.0f}, b{0.0f}, up{0.0f, 1.0f, 0.0f};
         float dark = 0.5f;
@@ -487,7 +487,7 @@ private:
     Phase m_phase = Phase::Lobby;
     float m_countdown = 3.0f, m_raceClock = 0.0f, m_leaderDone = -1.0f, m_finishedFor = 0.0f;
     int m_laps = 5, m_damage = 1;
-    CamMode m_cameraMode = CamMode::Chase; // the view when nobody here drives (KKE_RACE_CAMERA)
+    CamMode m_cameraMode = CamMode::Chase; // the view when nobody here drives (KHY_RACE_CAMERA)
     std::array<CamMode, 4> m_playerCam{};  // each player's choice, kept from race to race
     int m_menuCamera = 0; // the Settings page's row: player 1's
     // Setting up a wheel or a stick (Controllers.cpp).
@@ -504,7 +504,7 @@ private:
     int m_defaultCars = 12;
     int m_forceTrack = -1, m_forceLaps = -1, m_forceDamage = -1;
     float m_quitAfter = -1.0f, m_clock = 0.0f, m_reportAt = 5.0f;
-    kke::Camera m_tvCamera;
+    khy::Camera m_tvCamera;
     std::string m_winner;
     bool m_howto = false, m_howtoFirst = true;
     float m_howtoAge = 0.0f;
@@ -523,7 +523,7 @@ private:
     Hud m_hud;
     float m_shotClock = 0.0f;
     bool m_shotDone = false;
-    std::unique_ptr<kke::ui::Page> m_page;
+    std::unique_ptr<khy::ui::Page> m_page;
     std::unordered_map<uint64_t, glm::vec2> m_fingers; // finger id -> where it is, 0..1 of the window
 };
 

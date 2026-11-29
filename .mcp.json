@@ -1,8 +1,8 @@
 {
   "mcpServers": {
-    "kke": {
+    "khy": {
       "command": "python3",
-      "args": ["tools/agent/kke_mcp.py"]
+      "args": ["tools/agent/khy_mcp.py"]
     }
   }
 }

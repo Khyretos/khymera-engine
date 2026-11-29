@@ -1,6 +1,6 @@
-#include "kke/Process.h"
-#include "kke/DepGraph.h"
-#include "kke/RuleBook.h"
+#include "khy/Process.h"
+#include "khy/DepGraph.h"
+#include "khy/RuleBook.h"
 
 #include <algorithm>
 #include <array>
@@ -10,7 +10,7 @@
 #include <unordered_map>
 #include <unordered_set>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -518,4 +518,4 @@ bool Process::ok(size_t maxStates) const {
     return true;
 }
 
-} // namespace kke
+} // namespace khy

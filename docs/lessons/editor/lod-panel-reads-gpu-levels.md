@@ -29,8 +29,8 @@ before GPU culling took the copy over.
 ## The fix
 
 `ModelModule::lodNow` / `lodOf` / `lodCensus` and `m_lodEye` (set in
-`updateLods` for the first view); `kke::countLodLevels` in
-`kke/LodChain.h`; `EditorLodUi.cpp` uses the census every frame.
+`updateLods` for the first view); `khy::countLodLevels` in
+`khy/LodChain.h`; `EditorLodUi.cpp` uses the census every frame.
 
 ## How to check it
 

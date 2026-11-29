@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- 2D (kke/TwoD.h, docs/TWO_D.md): tilemaps, sprite sheets and animation, platformer bodies,
+--- 2D (khy/TwoD.h, docs/TWO_D.md): tilemaps, sprite sheets and animation, platformer bodies,
 --- Box2D rigid bodies and joints, 2D lights with normal maps and shadows, and parallax, drawn over
 --- the 3D view with an orthographic camera. World units, y up. Levels load from Tiled and LDtk,
 --- sprites from Aseprite. Bodies step on the fixed tick, so they replay exactly.

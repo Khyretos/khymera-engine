@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- A character controller a script owns (kke::RigidWorld characters): a capsule that walks on the
+--- A character controller a script owns (khy::RigidWorld characters): a capsule that walks on the
 --- level's bodies and a loaded scene's collision, climbs steps, slides along walls and falls. The script
 --- says where to go with character.move each frame; the physics step does the walking. It draws nothing:
 --- put a model on it with models.spawn and models.move if it should be seen. Made for walkers in tests

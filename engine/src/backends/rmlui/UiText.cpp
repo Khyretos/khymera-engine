@@ -1,7 +1,7 @@
 #include "UiText.h"
 
-#include "kke/Log.h"
-#include "kke/WorldFonts.h"
+#include "khy/Log.h"
+#include "khy/WorldFonts.h"
 
 #include "FontEngineInterfaceHarfBuzz.h"
 
@@ -9,7 +9,7 @@
 #include <RmlUi/Core/StringUtilities.h>
 #include <RmlUi/Core/TextInputContext.h>
 
-namespace kke::ui {
+namespace khy::ui {
 
 std::unique_ptr<Rml::FontEngineInterface> makeShapingFontEngine() { return std::make_unique<FontEngineInterfaceHarfBuzz>(); }
 
@@ -60,4 +60,4 @@ void TextComposition::edit(const std::string& text, int start, int length) {
     }
 }
 
-} // namespace kke::ui
+} // namespace khy::ui

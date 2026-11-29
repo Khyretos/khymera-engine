@@ -4,7 +4,7 @@
 
 *Khymera Ragdoll Demo* (`demos/ragdoll_demo/`). A powered ragdoll: muscles hold the pose, physics takes over on a hit, and a state machine gets the body up from the back or the belly.
 
-Run it: `cd build/bin && ./kke demo ragdoll`. The page that describes the demo: [ragdoll_demo](../../demos/ragdoll_demo.md).
+Run it: `cd build/bin && ./khy demo ragdoll`. The page that describes the demo: [ragdoll_demo](../../demos/ragdoll_demo.md).
 
 ## Do this
 
@@ -18,7 +18,7 @@ Run it: `cd build/bin && ./kke demo ragdoll`. The page that describes the demo: 
 - Engine modules (from its `game.json`): `Settings`, `Input`, `DemoControls`, `RigidBodies`, `Models`, `UI`, `GameShell`, `Audio`, `Scripts`, `DebugControl`, `Stats`.
 - Lua scripts: `scripts/ragdoll.lua`.
 - 5 files in the folder; no C++ beyond `main.cpp`, which only lists the modules.
-- C++ headers worth reading: `kke/PoweredRagdoll.h` ([all headers](../reference/cpp-api.md)).
+- C++ headers worth reading: `khy/PoweredRagdoll.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [RAGDOLLS.md](../../RAGDOLLS.md), [PROCEDURAL_ANIMATION.md](../../PROCEDURAL_ANIMATION.md).
 
 All the recipes: [make this kind of game](index.md). The project layout and how a demo is put together: [projects](../projects.md), [anatomy of a demo](../demo-anatomy.md).

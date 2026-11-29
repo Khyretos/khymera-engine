@@ -100,16 +100,16 @@ env:
   GIT_CONFIG_VALUE_24: https://github.com/zeux/volk.git
   GIT_CONFIG_KEY_25: url.https://git.kreative-kompas.com/khyretos/mirror-wayland.git.insteadOf
   GIT_CONFIG_VALUE_25: https://gitlab.freedesktop.org/wayland/wayland.git
-  KKE_JOBS: "8"   # soucouyant has 32 GB of RAM; see ci.yml
+  KHY_JOBS: "8"   # soucouyant has 32 GB of RAM; see ci.yml
   VERSION: ${{ github.event_name == 'push' && github.ref_name || inputs.version }}
 
 jobs:
   linux:
     runs-on: ubuntu-latest
     env:
-      KKE_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
+      KHY_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
     container:
-      image: git.kreative-kompas.com/khyretos/kke-ci:2
+      image: git.kreative-kompas.com/khyretos/khy-ci:2
     steps:
       - uses: actions/checkout@v4
 
@@ -119,19 +119,19 @@ jobs:
         run: |
           set -o pipefail
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
-            -DKKE_ENABLE_FEMFX=ON -DKKE_WARNINGS_AS_ERRORS=ON -DKKE_ENABLE_VALIDATION=OFF "-DKKE_VERSION_NAME=$VERSION" \
+            -DKHY_ENABLE_FEMFX=ON -DKHY_WARNINGS_AS_ERRORS=ON -DKHY_ENABLE_VALIDATION=OFF "-DKHY_VERSION_NAME=$VERSION" \
             "-DCMAKE_EXE_LINKER_FLAGS=-static-libstdc++ -static-libgcc" 2>&1 | tee configure.log
 
       - name: Build
         run: |
           set -o pipefail
-          cmake --build build -j "$KKE_JOBS" 2>&1 | tee build.log
+          cmake --build build -j "$KHY_JOBS" 2>&1 | tee build.log
 
       - name: No warnings anywhere
         run: tools/ci/check_warnings.sh configure.log build.log
 
       - name: Unit tests
-        run: ./build/bin/tests/kke_tests --gtest_brief=1
+        run: ./build/bin/tests/khy_tests --gtest_brief=1
 
       - name: Package
         run: tools/packaging/package.sh --bin build/bin --platform linux --version "$VERSION" --out dist --deps build/_deps --strip strip
@@ -148,11 +148,11 @@ jobs:
           sleep 2
           cd "$RUNNER_TEMP"
           failed=0
-          for demo in kke_demo physics_demo melt_demo jiggle_demo sea_demo imgui_demo rmlui_demo sandbox audio_demo; do
+          for demo in khy_demo physics_demo melt_demo jiggle_demo sea_demo imgui_demo rmlui_demo sandbox audio_demo; do
             exe="$pkg/games/$demo"; [ -x "$exe" ] || exe="$pkg/demos/$demo"
             [ -x "$exe" ] || { echo "== $demo: missing from the package"; failed=1; continue; }
             set +e
-            DISPLAY=:99 SDL_VIDEODRIVER=x11 KKE_SKIP_INTRO=1 timeout 8 "$exe" > "run_$demo.log" 2>&1
+            DISPLAY=:99 SDL_VIDEODRIVER=x11 KHY_SKIP_INTRO=1 timeout 8 "$exe" > "run_$demo.log" 2>&1
             code=$?
             set -e
             if { [ "$code" -ne 124 ] && [ "$code" -ne 0 ]; } || grep -qi "Fatal error" "run_$demo.log"; then
@@ -163,14 +163,14 @@ jobs:
           done
           # The benchmark people are sent: two short demos, one results file.
           set +e
-          DISPLAY=:99 SDL_VIDEODRIVER=x11 KKE_AUDIO=off timeout 180 "$pkg/benchmark/kke_benchmark" --only sea_demo,showcase_walk --seconds 3 \
-            --no-wait --no-open --out "$RUNNER_TEMP/bench" > run_kke_benchmark.log 2>&1
+          DISPLAY=:99 SDL_VIDEODRIVER=x11 KHY_AUDIO=off timeout 180 "$pkg/benchmark/khy_benchmark" --only sea_demo,showcase_walk --seconds 3 \
+            --no-wait --no-open --out "$RUNNER_TEMP/bench" > run_khy_benchmark.log 2>&1
           code=$?
           set -e
-          if [ "$code" -ne 0 ] || ! ls "$RUNNER_TEMP"/bench/kke-benchmark-*.json > /dev/null 2>&1; then
-            echo "== kke_benchmark: FAILED (exit $code)"; tail -60 run_kke_benchmark.log; failed=1
+          if [ "$code" -ne 0 ] || ! ls "$RUNNER_TEMP"/bench/khy-benchmark-*.json > /dev/null 2>&1; then
+            echo "== khy_benchmark: FAILED (exit $code)"; tail -60 run_khy_benchmark.log; failed=1
           else
-            echo "== kke_benchmark: ok"
+            echo "== khy_benchmark: ok"
           fi
           exit $failed
 
@@ -183,9 +183,9 @@ jobs:
   windows:
     runs-on: ubuntu-latest
     env:
-      KKE_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
+      KHY_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
     container:
-      image: git.kreative-kompas.com/khyretos/kke-ci:2
+      image: git.kreative-kompas.com/khyretos/khy-ci:2
     steps:
       - uses: actions/checkout@v4
 
@@ -193,13 +193,13 @@ jobs:
         run: |
           set -o pipefail
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
-            -DKKE_ENABLE_FEMFX=ON -DKKE_WARNINGS_AS_ERRORS=ON -DKKE_ENABLE_VALIDATION=OFF "-DKKE_VERSION_NAME=$VERSION" \
+            -DKHY_ENABLE_FEMFX=ON -DKHY_WARNINGS_AS_ERRORS=ON -DKHY_ENABLE_VALIDATION=OFF "-DKHY_VERSION_NAME=$VERSION" \
             -DCMAKE_TOOLCHAIN_FILE=build-setup/cmake/toolchains/mingw-w64-x86_64.cmake 2>&1 | tee configure.log
 
       - name: Build
         run: |
           set -o pipefail
-          cmake --build build -j "$KKE_JOBS" 2>&1 | tee build.log
+          cmake --build build -j "$KHY_JOBS" 2>&1 | tee build.log
 
       - name: No warnings anywhere
         run: tools/ci/check_warnings.sh configure.log build.log
@@ -223,7 +223,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/pkg" && unzip -q dist/kk-engine-*-windows-x86_64.zip -d "$RUNNER_TEMP/pkg"
           pkg=$(ls -d "$RUNNER_TEMP"/pkg/*/ | head -1)
           mkdir -p "$pkg/tests" && cp build/bin/tests/* "$pkg/tests/"
-          cd "$pkg" && wine64 ./tests/kke_tests.exe --gtest_brief=1
+          cd "$pkg" && wine64 ./tests/khy_tests.exe --gtest_brief=1
 
   # The demos APK and the benchmark APK for Android phones
   # (docs/ANDROID.md), signed with the
@@ -231,32 +231,32 @@ jobs:
   android:
     runs-on: ubuntu-latest
     env:
-      KKE_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
+      KHY_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
     container:
-      image: git.kreative-kompas.com/khyretos/kke-ci:2
+      image: git.kreative-kompas.com/khyretos/khy-ci:2
     steps:
       - uses: actions/checkout@v4
 
       - name: Configure
         run: |
           set -o pipefail
-          cmake --preset android-arm64 -DKKE_WARNINGS_AS_ERRORS=ON 2>&1 | tee configure.log
+          cmake --preset android-arm64 -DKHY_WARNINGS_AS_ERRORS=ON 2>&1 | tee configure.log
 
       - name: Build
         run: |
           set -o pipefail
-          cmake --build build-android-arm64 -j "$KKE_JOBS" 2>&1 | tee build.log
+          cmake --build build-android-arm64 -j "$KHY_JOBS" 2>&1 | tee build.log
 
       - name: APK
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KKE_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KHY_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           set -o pipefail
           ks=()
           if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/kke.keystore"
-            ks=(--keystore "$RUNNER_TEMP/kke.keystore")
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/khy.keystore"
+            ks=(--keystore "$RUNNER_TEMP/khy.keystore")
           fi
           apk="dist/kk-engine-$VERSION-android-arm64.apk"
           bench="dist/kk-engine-benchmark-$VERSION-android-arm64.apk"

@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Terrain (kke/Terrain.h, docs/TERRAIN.md). One heightmap terrain per game, from noise, a
+--- Terrain (khy/Terrain.h, docs/TERRAIN.md). One heightmap terrain per game, from noise, a
 --- greyscale picture or flat, with up to four painted layers (grass, rock, dirt, snow), sculpting
 --- brushes, holes, erosion, rivers and biome painting, scattered models and grass that bends in
 --- the wind; or a streamed world of tiles. The script that made it changes it; every script can

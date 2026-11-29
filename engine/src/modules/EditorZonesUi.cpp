@@ -1,19 +1,19 @@
-// The editor's Zones panel (task 98, docs/EDITOR.md "The Zones panel", docs/ZONES.md): every trigger area (kke/Zones.h)
+// The editor's Zones panel (task 98, docs/EDITOR.md "The Zones panel", docs/ZONES.md): every trigger area (khy/Zones.h)
 // live, drawn in the scene view, with its size and place edited while the game runs. A zone a script makes (zone.add)
 // keeps its name and the edit is saved by that name in zones.json; a zone made here exists with no script.
-#include "kke/modules/EditorModule.h"
+#include "khy/modules/EditorModule.h"
 
 #include "EditorWindows.h"
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/EditorView.h"
-#include "kke/Log.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/EditorView.h"
+#include "khy/Log.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <glm/glm.hpp>
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <cmath>
@@ -22,7 +22,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 using namespace editor_windows;
@@ -33,10 +33,10 @@ struct ZonesViewState {
     bool showBoxes = true;
     bool visible = false;
     int added = 0;
-    std::string want;   // KKE_EDITOR_ZONES: pick the first zone with this in its name
+    std::string want;   // KHY_EDITOR_ZONES: pick the first zone with this in its name
     int wantFrames = 0;
     int focusFrames = 0;
-    std::vector<std::string> steps; // KKE_EDITOR_ZONES_STEP: add, sphere, capsule, move, grow, save, next
+    std::vector<std::string> steps; // KHY_EDITOR_ZONES_STEP: add, sphere, capsule, move, grow, save, next
     size_t stepNext = 0;
     int stepWait = 0;
     bool stepsRead = false;
@@ -137,11 +137,11 @@ void zoneLines(const ZoneDesc& z, const std::function<void(const glm::vec3&, con
 
 } // namespace
 
-// KKE_EDITOR_ZONES_STEP=add,sphere,capsule,next,move,grow,save: one every 90 frames once the game's scripts are up.
+// KHY_EDITOR_ZONES_STEP=add,sphere,capsule,next,move,grow,save: one every 90 frames once the game's scripts are up.
 void EditorModule::zonesStep(ZonesViewState& v, ScriptModule& scripts) {
     if (!v.stepsRead) {
         v.stepsRead = true;
-        if (const char* e = dev::env("KKE_EDITOR_ZONES_STEP")) {
+        if (const char* e = dev::env("KHY_EDITOR_ZONES_STEP")) {
             const std::string all = e;
             for (size_t a = 0, b; a < all.size(); a = b + 1) {
                 b = all.find(',', a);
@@ -190,7 +190,7 @@ void EditorModule::zonesStep(ZonesViewState& v, ScriptModule& scripts) {
     } else if (s == "save") {
         saveZones();
     } else {
-        log::get(name())->warn("KKE_EDITOR_ZONES_STEP: unknown step '{}' (add, sphere, capsule, next, move, grow, save)", s);
+        log::get(name())->warn("KHY_EDITOR_ZONES_STEP: unknown step '{}' (add, sphere, capsule, next, move, grow, save)", s);
     }
 }
 
@@ -389,4 +389,4 @@ void EditorModule::zonesOverlay(gui::DrawList dl, const glm::mat4& viewProj, con
     }
 }
 
-} // namespace kke
+} // namespace khy

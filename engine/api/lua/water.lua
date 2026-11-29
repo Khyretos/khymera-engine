@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Bodies of water (kke/ScriptWater.h): a square lake at a level, a river along a terrain.river
+--- Bodies of water (khy/ScriptWater.h): a square lake at a level, a river along a terrain.river
 --- path, or the open sea to the horizon. All have waves (wind, direction, choppiness) and an edge (foam, shallows, wet bank).
 --- At most 16 lakes, rivers and seas.
 water = {}

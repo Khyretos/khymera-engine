@@ -21,18 +21,18 @@ quietly go stale.
 
 The executable is `cookbook` (`set(GAME_NAME cookbook)` in
 [CMakeLists.txt](CMakeLists.txt)). The root CMakeLists.txt builds it
-with the starter template, when `KKE_ENABLE_JOLT` and `ENGINE_ENABLE_LUA`
+with the starter template, when `KHY_ENABLE_JOLT` and `ENGINE_ENABLE_LUA`
 are on (the default):
 
 ```sh
 cmake --build build --target cookbook
 cd build/bin && ./games/cookbook
-KKE_SKIP_INTRO=1 ./games/cookbook              # skip the engine's logo intro
-KKE_COOKBOOK_VIEW=topdown ./games/cookbook     # start on that camera
-KKE_COOKBOOK_MANNEQUINS=0 ./games/cookbook     # no mannequins
+KHY_SKIP_INTRO=1 ./games/cookbook              # skip the engine's logo intro
+KHY_COOKBOOK_VIEW=topdown ./games/cookbook     # start on that camera
+KHY_COOKBOOK_MANNEQUINS=0 ./games/cookbook     # no mannequins
 ```
 
-`KKE_COOKBOOK_VIEW` takes `first`, `third`, `orbit`, `topdown`, `iso`,
+`KHY_COOKBOOK_VIEW` takes `first`, `third`, `orbit`, `topdown`, `iso`,
 `side`, `fixed` or `cinematic`.
 
 ## Controls
@@ -96,7 +96,7 @@ in the starter template), `cookbook::CookbookPlayer`,
 `PlayerModule` with a `View` enum of eight cameras. A camera is two
 points and a field of view: every frame the module sets `position`,
 `target` and `fovDegrees` on `app.camera()`. `setView` picks a
-`kke::CameraRig` mode for the four the rig does itself; the other four
+`khy::CameraRig` mode for the four the rig does itself; the other four
 are placed by hand in `update`:
 
 | View | How it is made |
@@ -166,9 +166,9 @@ its own `Animator`:
   length (`angle += speed / radius * dt`), facing along it.
 - **The stander** plays the idle clip, then poses on top of it, in
   model space, in three steps:
-  1. `kke::FootPlacer` casts a ray down from each foot through Jolt and
+  1. `khy::FootPlacer` casts a ray down from each foot through Jolt and
      plants it (one foot lands on the step).
-  2. `kke::solveHumanArm` puts the right palm on the near side of the
+  2. `khy::solveHumanArm` puts the right palm on the near side of the
      ball, which drifts in a slow figure eight to the mannequin's right
      (never across the body or down at the hips); the elbow bends only
      forward, leans out and down, and the shoulder lifts its collarbone
@@ -200,13 +200,13 @@ and fails on any script error (CI runs it under Xvfb, in the step
 
 - Normally each recipe is copied, with the starter template's
   `game.lua`, into a temporary scripts folder and run in `starter_game`
-  (`KKE_SCRIPTS_DIR` points at it).
+  (`KHY_SCRIPTS_DIR` points at it).
 - With `--shots` it runs in `cookbook` instead, with this game's
-  `level.lua`, `KKE_COOKBOOK_MANNEQUINS=0`, and an extra script that
+  `level.lua`, `KHY_COOKBOOK_MANNEQUINS=0`, and an extra script that
   holds the camera still with `view.path` (two keyframes at the same
   place). ImageMagick (`import -window root`) grabs the screen after a few seconds and saves a
   960 x 540 JPEG to `docs/cookbook/media/`.
-- Each camera type is captured with `KKE_COOKBOOK_VIEW=<name>`
+- Each camera type is captured with `KHY_COOKBOOK_VIEW=<name>`
   (`camera-<name>.jpg`), and the two mannequins from fixed cameras
   (`mannequin.jpg`, `walker.jpg`).
 
@@ -242,7 +242,7 @@ overshoot at any frame rate, shake grows with trauma squared,
   view never jumps.
 - **Helpers are header-only and pure** (Procedural.h, PhysicsRecipes.h),
   so the unit tests run exactly the code the docs quote.
-- **Mannequins can be switched off** (`KKE_COOKBOOK_MANNEQUINS=0`), so
+- **Mannequins can be switched off** (`KHY_COOKBOOK_MANNEQUINS=0`), so
   Lua recipe screenshots show only the recipe.
 
 ## Tuning
@@ -262,21 +262,21 @@ overshoot at any frame rate, shake grows with trauma squared,
 
 | Feature | Header / module | Doc |
 |---|---|---|
-| Camera modes, cinematic paths | `kke::CameraRig` ([kke/CameraRig.h](../../engine/include/kke/CameraRig.h)) | [cookbook/cameras.md](../../docs/cookbook/cameras.md) |
-| Character movement | `kke::Locomotion` | [MOVEMENT.md](../../docs/MOVEMENT.md) |
-| Binding keys, pad buttons, axes and chords in C++ | `InputModule`, `kke::InputMap` | [cookbook/input.md](../../docs/cookbook/input.md), [INPUT.md](../../docs/INPUT.md) |
-| Lua bindings from C++ | `kke::ScriptVM::registerFunction` | [cookbook/cpp.md](../../docs/cookbook/cpp.md), [SCRIPTING.md](../../docs/SCRIPTING.md) |
+| Camera modes, cinematic paths | `khy::CameraRig` ([khy/CameraRig.h](../../engine/include/khy/CameraRig.h)) | [cookbook/cameras.md](../../docs/cookbook/cameras.md) |
+| Character movement | `khy::Locomotion` | [MOVEMENT.md](../../docs/MOVEMENT.md) |
+| Binding keys, pad buttons, axes and chords in C++ | `InputModule`, `khy::InputMap` | [cookbook/input.md](../../docs/cookbook/input.md), [INPUT.md](../../docs/INPUT.md) |
+| Lua bindings from C++ | `khy::ScriptVM::registerFunction` | [cookbook/cpp.md](../../docs/cookbook/cpp.md), [SCRIPTING.md](../../docs/SCRIPTING.md) |
 | Skinned models | `ModelModule` | |
-| Blend spaces, clip states | `kke::Animator`, `kke::AnimationSet` | [cookbook/animation.md](../../docs/cookbook/animation.md) |
-| Arm IK, foot placement | `kke::solveHumanArm`, `kke::FootPlacer` ([kke/AnimRig.h](../../engine/include/kke/AnimRig.h)) | [PROCEDURAL_ANIMATION.md](../../docs/PROCEDURAL_ANIMATION.md) |
-| Jolt bodies and ray casts from C++ | `kke::RigidWorld` | [cookbook/physics.md](../../docs/cookbook/physics.md) |
+| Blend spaces, clip states | `khy::Animator`, `khy::AnimationSet` | [cookbook/animation.md](../../docs/cookbook/animation.md) |
+| Arm IK, foot placement | `khy::solveHumanArm`, `khy::FootPlacer` ([khy/AnimRig.h](../../engine/include/khy/AnimRig.h)) | [PROCEDURAL_ANIMATION.md](../../docs/PROCEDURAL_ANIMATION.md) |
+| Jolt bodies and ray casts from C++ | `khy::RigidWorld` | [cookbook/physics.md](../../docs/cookbook/physics.md) |
 
 ## Assets
 
 - The mannequin: `assets/animations/UAL1_Standard.fbx` (Quaternius'
   Universal Animation Library, CC0; see
   [docs/DEPENDENCIES.md](../../docs/DEPENDENCIES.md)), found in
-  `assets/animations/` or `KKE_ANIMATIONS_DIR`. Clips used: `Idle_Loop`,
+  `assets/animations/` or `KHY_ANIMATIONS_DIR`. Clips used: `Idle_Loop`,
   `Walk_Loop`, `Jog_Fwd_Loop`. Without it the log says
   "assets/animations/UAL1_Standard.fbx not found: no mannequins" and the
   rest of the game runs.
@@ -293,7 +293,7 @@ overshoot at any frame rate, shake grows with trauma squared,
    functions into your `PlayerModule::registerLua`.
 4. For an animated character, copy the loading and blend-space code from
    `Mannequin::init`, and draw it at your capsule's feet instead of the
-   block (kke_demo and Climb Race do this).
+   block (khy_demo and Climb Race do this).
 5. Read [docs/cookbook/cameras.md](../../docs/cookbook/cameras.md) and
    [docs/cookbook/animation.md](../../docs/cookbook/animation.md).
 

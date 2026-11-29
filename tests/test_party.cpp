@@ -5,7 +5,7 @@
 #include "Shatter.h"
 #include "Show.h"
 
-#include "kke/net/Protocol.h"
+#include "khy/net/Protocol.h"
 
 #include <gtest/gtest.h>
 
@@ -147,7 +147,7 @@ TEST(PartyShatter, HexTileCracksIntoPiecesCoveringIt) {
     EXPECT_NEAR(area, polygonArea(hex), 1e-3f) << "no gaps, no overlaps";
     // A piece's prism: a closed hull round its own middle.
     std::vector<glm::vec3> hull;
-    std::vector<kke::Vertex> v;
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     shardPrism(pieces[0], polygonCentroid(pieces[0]), 0.2f, glm::vec3(1.0f), glm::vec3(0.5f), hull, v, idx, 0.02f);
     EXPECT_EQ(hull.size(), pieces[0].size() * 2);
@@ -172,9 +172,9 @@ TEST(PartyNet, RoundWithEverySeatFitsOneEventAndRoundTrips) {
         r.seats.push_back(s);
     }
     const std::vector<uint8_t> bytes = netparty::encode(r);
-    EXPECT_LE(bytes.size(), kke::net::kMaxEventBytes);
+    EXPECT_LE(bytes.size(), khy::net::kMaxEventBytes);
     const auto back = netparty::decodeRound(bytes);
-    KKE_ASSERT_HAS_VALUE(back);
+    KHY_ASSERT_HAS_VALUE(back);
     EXPECT_EQ(back->round, 42u);
     EXPECT_EQ(back->index, 3);
     EXPECT_EQ(back->rounds, 8);
@@ -189,18 +189,18 @@ TEST(PartyNet, RoundWithEverySeatFitsOneEventAndRoundTrips) {
 
 TEST(PartyNet, EventsAndPosesRoundTrip) {
     const auto phase = netparty::decodePhase(netparty::encode(netparty::Phase{ 9, 4 }));
-    KKE_ASSERT_HAS_VALUE(phase);
+    KHY_ASSERT_HAS_VALUE(phase);
     EXPECT_EQ(phase->round, 9u);
     EXPECT_EQ(phase->phase, 4);
 
     const auto result = netparty::decodeResult(netparty::encode(netparty::Result{ 9, 3, netparty::kResultOut, 5 }));
-    KKE_ASSERT_HAS_VALUE(result);
+    KHY_ASSERT_HAS_VALUE(result);
     EXPECT_EQ(result->player, 3);
     EXPECT_EQ(result->kind, netparty::kResultOut);
     EXPECT_EQ(result->order, 5);
 
     const auto game = netparty::decodeGame(netparty::encode(netparty::Game{ 9, 1, -3, 123456 }));
-    KKE_ASSERT_HAS_VALUE(game);
+    KHY_ASSERT_HAS_VALUE(game);
     EXPECT_EQ(game->a, -3);
     EXPECT_EQ(game->b, 123456);
 
@@ -226,7 +226,7 @@ TEST(PartyNet, EventsAndPosesRoundTrip) {
     v.secondsLeft = 9;
     v.winner = 2;
     const auto vote = netparty::decodeVote(netparty::encode(v));
-    KKE_ASSERT_HAS_VALUE(vote);
+    KHY_ASSERT_HAS_VALUE(vote);
     EXPECT_EQ(vote->games, v.games);
     ASSERT_EQ(vote->ballots.size(), 3u);
     EXPECT_EQ(vote->ballots[1].player, 4);
@@ -235,12 +235,12 @@ TEST(PartyNet, EventsAndPosesRoundTrip) {
     EXPECT_EQ(vote->secondsLeft, 9);
     EXPECT_EQ(vote->winner, 2);
     const auto ballot = netparty::decodeBallot(netparty::encode(netparty::Ballot{ 3, 5, 1 }));
-    KKE_ASSERT_HAS_VALUE(ballot);
+    KHY_ASSERT_HAS_VALUE(ballot);
     EXPECT_EQ(ballot->player, 5);
     EXPECT_EQ(ballot->choice, 1);
     // A push on another machine's bean: the velocity to 1 cm/s, clamped.
     const auto knock = netparty::decodeKnock(netparty::encode(netparty::Knock{ 7, 2, glm::vec3(5.5f, 1.8f, -99.0f), 0.35f }));
-    KKE_ASSERT_HAS_VALUE(knock);
+    KHY_ASSERT_HAS_VALUE(knock);
     EXPECT_EQ(knock->round, 7u);
     EXPECT_EQ(knock->player, 2);
     EXPECT_NEAR(knock->velocity.x, 5.5f, 0.011f);
@@ -265,8 +265,8 @@ TEST(PartyNet, PoseCarriesTheArmsAndTheHostClock) {
     p.look = BeanLook{ 31, 15, 15, 31 };
     p.look.body = 15;
     p.score = 10000.0f;
-    const kke::net::NetPlayerState s = netparty::toState(p);
-    EXPECT_LE(s.extra.size(), kke::net::kMaxPlayerExtraBytes);
+    const khy::net::NetPlayerState s = netparty::toState(p);
+    EXPECT_LE(s.extra.size(), khy::net::kMaxPlayerExtraBytes);
     EXPECT_EQ(s.flags & (1u << 7), 0u); // the engine's "teleported" bit stays free
     const netparty::Pose q = netparty::fromState(s);
     EXPECT_TRUE(q.pushing);

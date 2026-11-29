@@ -2,18 +2,18 @@
 // score stunts, or just fly; on one screen, split screen or online, with
 // a gamepad, the keyboard and mouse, or a flight stick (see
 // FlyingModule.h and README.md).
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/modules/AudioModule.h"
-#include "kke/modules/DemoControlsModule.h"
-#include "kke/modules/GameShellModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/LobbyModule.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/modules/NetModule.h"
-#include "kke/modules/SettingsModule.h"
-#include "kke/modules/StatsModule.h"
-#include "kke/modules/UiModule.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/modules/AudioModule.h"
+#include "khy/modules/DemoControlsModule.h"
+#include "khy/modules/GameShellModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/LobbyModule.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/modules/NetModule.h"
+#include "khy/modules/SettingsModule.h"
+#include "khy/modules/StatsModule.h"
+#include "khy/modules/UiModule.h"
 
 #include "FlyingModule.h"
 
@@ -23,19 +23,19 @@
 
 int main() {
     try {
-        kke::Application app("Flying", 1280, 720);
+        khy::Application app("Flying", 1280, 720);
         // A clear day over the sea (assets/moods/clear_day.yaml); the start
         // menu's Sky row picks another.
         app.setMood("clear_day");
 
-        app.addModule<kke::SettingsModule>("settings.json");
-        app.addModule<kke::InputModule>("flying_input.json");
+        app.addModule<khy::SettingsModule>("settings.json");
+        app.addModule<khy::InputModule>("flying_input.json");
         // A plane keeps the flight layout (left stick flies, the triggers are
         // the throttle, like flight games); the HUD line shows its buttons,
         // so the shared bar stays off. It still writes the controls report
         // and audits clashes (tools/ci/check_demo_controls.sh).
-        auto& controls = app.addModule<kke::DemoControlsModule>(kke::DemoControlsModule::Layout::Own);
-        controls.setBar(kke::DemoControlsModule::Bar::Hidden);
+        auto& controls = app.addModule<khy::DemoControlsModule>(khy::DemoControlsModule::Layout::Own);
+        controls.setBar(khy::DemoControlsModule::Bar::Hidden);
         // One button, a different job per mode or screen: A / Space / the
         // left button smoke in a race and fire in a dogfight, A or Enter fly
         // again on the results, View pauses in flight and goes to the start
@@ -48,23 +48,23 @@ int main() {
             const size_t bar = p.find('|');
             controls.allowShared(std::string(p.substr(0, bar)), std::string(p.substr(bar + 1)));
         }
-        app.addModule<kke::ModelModule>();
-        app.addModule<kke::UiModule>();
+        app.addModule<khy::ModelModule>();
+        app.addModule<khy::UiModule>();
         // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).
-        auto& shell = app.addModule<kke::GameShellModule>("Flying", "Races, stunts and dogfights");
+        auto& shell = app.addModule<khy::GameShellModule>("Flying", "Races, stunts and dogfights");
         // Flown by the CPU (demos, headless checks) or straight into a flight:
         // no title menu over it.
-        const char* lobby = kke::dev::env("KKE_FLY_LOBBY");
-        shell.setStartOnTitle(!kke::dev::flag("KKE_FLY_AUTOPILOT") && !(lobby && std::string_view(lobby) == "0"));
-        app.addModule<kke::AudioModule>().setUiVisible(false);
-        app.addModule<kke::LobbyModule>("flying_lobby.json");
-        // Online: Host / Join in the start menu (or KKE_NET=host, KKE_NET=join:ADDRESS).
-        kke::net::NetConfig net;
+        const char* lobby = khy::dev::env("KHY_FLY_LOBBY");
+        shell.setStartOnTitle(!khy::dev::flag("KHY_FLY_AUTOPILOT") && !(lobby && std::string_view(lobby) == "0"));
+        app.addModule<khy::AudioModule>().setUiVisible(false);
+        app.addModule<khy::LobbyModule>("flying_lobby.json");
+        // Online: Host / Join in the start menu (or KHY_NET=host, KHY_NET=join:ADDRESS).
+        khy::net::NetConfig net;
         net.gameId = "flying_demo";
         net.maxPlayers = 16; // up to 4 at each screen, and the host's CPU pilots
-        app.addModule<kke::NetModule>(net);
+        app.addModule<khy::NetModule>(net);
         app.addModule<flying::FlyingModule>();
-        app.addModule<kke::StatsModule>().setUiVisible(false);
+        app.addModule<khy::StatsModule>().setUiVisible(false);
         app.run();
     } catch (const std::exception& e) {
         std::cerr << "Fatal error: " << e.what() << '\n';

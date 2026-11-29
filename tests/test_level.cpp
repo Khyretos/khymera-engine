@@ -1,5 +1,5 @@
-// Blockout levels (kke/Level.h): save/load, snapping, shapes, the problems list (leaks and missing things), .map import.
-#include "kke/Level.h"
+// Blockout levels (khy/Level.h): save/load, snapping, shapes, the problems list (leaks and missing things), .map import.
+#include "khy/Level.h"
 
 #include <cmath>
 #include <glm/glm.hpp>
@@ -8,7 +8,7 @@
 #include <filesystem>
 #include <sstream>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 
@@ -69,7 +69,7 @@ TEST(Level, SavesAndLoadsAndSnaps) {
     l.brushes[0].material = "steel";
     l.brushes[1].shape = LevelShape::Wedge;
     l.brushes[1].yaw = 90;
-    const std::string file = (std::filesystem::temp_directory_path() / "kke_level_test.json").string();
+    const std::string file = (std::filesystem::temp_directory_path() / "khy_level_test.json").string();
     std::string why;
     ASSERT_TRUE(l.save(file, &why)) << why;
     Level back;
@@ -169,7 +169,7 @@ TEST(Level, MissingThingsAndMistakesAreListed) {
 
 TEST(Level, ATrenchBroomMapImportsAsBoxesAndEntities) {
     // 64 units = 2 m. A floor slab and a wall, and a start at (32, 32, 16).
-    std::string map = "// Game: kke\n{\n\"classname\" \"worldspawn\"\n";
+    std::string map = "// Game: khy\n{\n\"classname\" \"worldspawn\"\n";
     map += "{\n" + quakeBox({ 0, 0, -16 }, { 128, 128, 0 }) + "}\n";
     map += "{\n" + quakeBox({ 0, 0, 0 }, { 128, 16, 96 }) + "}\n}\n";
     map += "{\n\"classname\" \"info_player_start\"\n\"origin\" \"32 32 16\"\n\"angle\" \"90\"\n}\n";

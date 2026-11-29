@@ -1,11 +1,11 @@
 // Bug 218-34 (Kees 2026-11-23: "the leg animation ... tries to reach out with their legs to some impossible
 // positions"): walking or jogging over a single low step, a 5 cm kerb between grass and pavement, up and down.
 // The starter player's layers (CharacterIk with the stair gait on, as PlayerBody runs it) over the UAL walk and jog.
-#include "kke/AnimPlayer.h"
-#include "kke/AnimRig.h"
-#include "kke/CharacterIk.h"
-#include "kke/MotionLimits.h"
-#include "kke/Parse.h"
+#include "khy/AnimPlayer.h"
+#include "khy/AnimRig.h"
+#include "khy/CharacterIk.h"
+#include "khy/MotionLimits.h"
+#include "khy/Parse.h"
 
 #include <gtest/gtest.h>
 #include <glm/gtc/matrix_transform.hpp>
@@ -18,18 +18,18 @@
 
 namespace {
 
-const kke::ModelData& ual() {
-    static const kke::ModelData m = [] {
+const khy::ModelData& ual() {
+    static const khy::ModelData m = [] {
         namespace fs = std::filesystem;
-        const fs::path p = fs::path(KKE_SOURCE_DIR) / "assets/animations/UAL1_Standard.fbx";
-        return fs::exists(p) ? kke::loadModel(p.string()) : kke::ModelData{};
+        const fs::path p = fs::path(KHY_SOURCE_DIR) / "assets/animations/UAL1_Standard.fbx";
+        return fs::exists(p) ? khy::loadModel(p.string()) : khy::ModelData{};
     }();
     return m;
 }
 
 int bone(const char* name) {
     for (size_t b = 0; b < ual().bones.size(); ++b)
-        if (kke::canonicalBoneName(ual().bones[b].name) == name) return static_cast<int>(b);
+        if (khy::canonicalBoneName(ual().bones[b].name) == name) return static_cast<int>(b);
     return -1;
 }
 
@@ -53,21 +53,21 @@ struct Kerb {
 // The kerb: `height` m (up; negative: down) at z = 2 along the walk. `still`: standing still `still` seconds just
 // before the kerb first (at z = 1.7), then off at once (the run start after the kerb, Kees's screenshots).
 Kerb walkKerb(float height, float speedWanted, bool stairGait, float still = 0.0f) {
-    kke::AnimationSet set(ual());
-    kke::AnimPlayer player(set);
-    const float strideWalk = kke::clipStrideSpeed(ual(), set, set.find("Walk_Loop"));
-    const float strideJog = kke::clipStrideSpeed(ual(), set, set.find("Jog_Fwd_Loop"));
-    kke::AnimState* move = player.linearMixer("move", { { "Idle_Loop", 0.0f }, { "Walk_Loop", 1.6f }, { "Jog_Fwd_Loop", 3.6f } });
-    kke::AnimPlay now;
+    khy::AnimationSet set(ual());
+    khy::AnimPlayer player(set);
+    const float strideWalk = khy::clipStrideSpeed(ual(), set, set.find("Walk_Loop"));
+    const float strideJog = khy::clipStrideSpeed(ual(), set, set.find("Jog_Fwd_Loop"));
+    khy::AnimState* move = player.linearMixer("move", { { "Idle_Loop", 0.0f }, { "Walk_Loop", 1.6f }, { "Jog_Fwd_Loop", 3.6f } });
+    khy::AnimPlay now;
     now.fade = 0.0f;
     player.play(*move, now);
-    kke::CharacterIk ik(ual(), &ual());
+    khy::CharacterIk ik(ual(), &ual());
     ik.settings().tall.on = true;
     ik.settings().feet.soleSnap = 0.03f;
-    ik.settings().tall.height = kke::computeRestPose(ual())[size_t(bone("pelvis"))][3].y;
+    ik.settings().tall.height = khy::computeRestPose(ual())[size_t(bone("pelvis"))][3].y;
     ik.settings().stairs.on = stairGait;
-    kke::TwitchMeter twitch(ual());
-    const glm::vec3 fwd = kke::modelForward(ual());
+    khy::TwitchMeter twitch(ual());
+    const glm::vec3 fwd = khy::modelForward(ual());
     const float modelYaw = glm::degrees(std::atan2(fwd.x, fwd.z));
     const float dt = 1.0f / 60.0f;
     auto groundY = [height](float z) { return z < 2.0f ? 0.0f : height; };
@@ -78,7 +78,7 @@ Kerb walkKerb(float height, float speedWanted, bool stairGait, float still = 0.0
     };
     const int pelvis = bone("pelvis"), thigh[2] = { bone("thigh_l"), bone("thigh_r") }, calf[2] = { bone("calf_l"), bone("calf_r") },
               ankle[2] = { bone("foot_l"), bone("foot_r") };
-    const std::vector<glm::mat4> rest = kke::computeRestPose(ual());
+    const std::vector<glm::mat4> rest = khy::computeRestPose(ual());
     float leg = 0.0f;
     for (int i = 0; i < 2; ++i)
         leg += 0.5f * (glm::length(glm::vec3(rest[size_t(thigh[i])][3] - rest[size_t(calf[i])][3])) +
@@ -103,15 +103,15 @@ Kerb walkKerb(float height, float speedWanted, bool stairGait, float still = 0.0
             return true;
         });
         player.update(dt);
-        kke::Pose p = player.pose();
-        const kke::Pose clip = p;
+        khy::Pose p = player.pose();
+        const khy::Pose clip = p;
         ik.apply(ual(), p, toWorld, query, glm::vec3(0, 0, speed), dt);
         twitch.feed(ual(), clip, p, dt, toWorld);
         if ((still <= 0.0f && f < 60) || pos.z < 0.8f || pos.z > 3.4f) { // (a second in: the walk at its pace)
             first = true;
             continue;
         }
-        const std::vector<glm::mat4> m = kke::poseToModel(ual(), p);
+        const std::vector<glm::mat4> m = khy::poseToModel(ual(), p);
         const float pelvisY = (toWorld * m[size_t(pelvis)][3]).y;
         // Over the body's own move (the capsule stepping down follows the ground on its own).
         if (!first) k.hipsDropSpeed = std::max(k.hipsDropSpeed, ((lastPelvis - pelvisY) - (lastDrawn - drawnY)) / dt);
@@ -126,7 +126,7 @@ Kerb walkKerb(float height, float speedWanted, bool stairGait, float still = 0.0
         for (int i = 0; i < 2; ++i) {
             const glm::vec3 h(toWorld * m[size_t(thigh[i])][3]), kn(toWorld * m[size_t(calf[i])][3]), a(toWorld * m[size_t(ankle[i])][3]);
             k.worstStretch = std::max(k.worstStretch, glm::length(h - a) / leg);
-            const bool isDown = ik.footDown(kke::CharacterIk::Side(i));
+            const bool isDown = ik.footDown(khy::CharacterIk::Side(i));
             if (isDown) {
                 k.kneeMin = std::min(k.kneeMin, angleAt(h, kn, a));
                 support = std::min(support, groundY(a.z));
@@ -137,13 +137,13 @@ Kerb walkKerb(float height, float speedWanted, bool stairGait, float still = 0.0
         }
         if (support < 1e8f) k.lowest = std::min(k.lowest, pel.y - support);
         if (ahead == 2) ++k.bothForward;
-        if (std::getenv("KKE_KERB_DUMP")) {
+        if (std::getenv("KHY_KERB_DUMP")) {
             const glm::vec3 a0(toWorld * m[size_t(ankle[0])][3]), a1(toWorld * m[size_t(ankle[1])][3]);
-            const std::vector<glm::mat4> mc = kke::poseToModel(ual(), clip);
+            const std::vector<glm::mat4> mc = khy::poseToModel(ual(), clip);
             const glm::vec3 c0(toWorld * mc[size_t(ankle[0])][3]), c1(toWorld * mc[size_t(ankle[1])][3]), cp(toWorld * mc[size_t(pelvis)][3]);
             std::printf("f%d v %.2f pelvis y %.3f | L%s %+.2f %.2f (clip %+.2f %.2f) R%s %+.2f %.2f (clip %+.2f %.2f) lockL %d lockR %d stair %.2f low %.3f gz %.2f tall %+.3f dY %.3f\n", f, speed, pel.y,
-                        ik.footDown(kke::CharacterIk::Left) ? "*" : " ", a0.z - pel.z, a0.y, c0.z - cp.z, c0.y, ik.footDown(kke::CharacterIk::Right) ? "*" : " ",
-                        a1.z - pel.z, a1.y, c1.z - cp.z, c1.y, int(ik.footLocked(kke::CharacterIk::Left)), int(ik.footLocked(kke::CharacterIk::Right)),
+                        ik.footDown(khy::CharacterIk::Left) ? "*" : " ", a0.z - pel.z, a0.y, c0.z - cp.z, c0.y, ik.footDown(khy::CharacterIk::Right) ? "*" : " ",
+                        a1.z - pel.z, a1.y, c1.z - cp.z, c1.y, int(ik.footLocked(khy::CharacterIk::Left)), int(ik.footLocked(khy::CharacterIk::Right)),
                         double(ik.stairGait().weight()), double(support < 1e8f ? pel.y - support : 9.0f), double(pel.z), double(ik.tallRaise()), double(drawnY));
         }
         if (down == 0 && speed < 2.5f) ++k.bothUp;
@@ -170,10 +170,10 @@ TEST(KerbGait, AFiveCentimetreKerbIsWalkedOverLikeFlatGround) {
         for (float v : { 1.6f, 3.6f }) {
             char name[64];
             std::snprintf(name, sizeof(name), "kerb %+.0f cm, %s", double(h * 100.0f), v < 2.0f ? "walk" : "jog");
-            const Kerb k = walkKerb(h, v, !std::getenv("KKE_KERB_NOSTAIR"));
+            const Kerb k = walkKerb(h, v, !std::getenv("KHY_KERB_NOSTAIR"));
             print(name, k);
             const Kerb& flat = v < 2.0f ? flatWalk : flatJog;
-            if (std::getenv("KKE_KERB_REPORT")) continue;
+            if (std::getenv("KHY_KERB_REPORT")) continue;
             // Bug 218-34: no leg stretched past the flat walk's (straight is 1.0), the hips no faster down than
             // on flat ground and a step's drop, the standing knee as straight, no more twitches.
             EXPECT_LT(k.worstStretch, std::max(flat.worstStretch + 0.02f, 1.0f)) << name;
@@ -200,16 +200,16 @@ TEST(KerbGait, ARunStartAtTheKerbKeepsItsBalance) {
     if (ual().bones.empty()) GTEST_SKIP() << "assets/animations/UAL1_Standard.fbx missing";
     const Kerb flat = walkKerb(0.0f, 3.6f, true, 1.0f);
     print("flat, standing then jog", flat);
-    if (!std::getenv("KKE_KERB_REPORT")) {
+    if (!std::getenv("KHY_KERB_REPORT")) {
         EXPECT_EQ(flat.bothForward, 0);
         EXPECT_EQ(flat.bothUp, 0);
     }
     for (float h : { 0.05f, -0.05f }) {
         char name[64];
         std::snprintf(name, sizeof(name), "kerb %+.0f cm, standing then jog", double(h * 100.0f));
-        const Kerb k = walkKerb(h, 3.6f, !std::getenv("KKE_KERB_NOSTAIR"), 1.0f);
+        const Kerb k = walkKerb(h, 3.6f, !std::getenv("KHY_KERB_NOSTAIR"), 1.0f);
         print(name, k);
-        if (std::getenv("KKE_KERB_REPORT")) continue;
+        if (std::getenv("KHY_KERB_REPORT")) continue;
         EXPECT_EQ(k.bothForward, 0) << name;
         EXPECT_EQ(k.bothUp, 0) << name;
         EXPECT_LT(k.kick, flat.kick + 0.05f) << name;

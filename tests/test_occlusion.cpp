@@ -1,14 +1,14 @@
 // Occlusion culling (ENG-F13): the depth map engine/shaders/depth_map.glsl makes,
 // and the CPU's test of a model's box against it.
 
-#include "kke/Occlusion.h"
+#include "khy/Occlusion.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <gtest/gtest.h>
 
 #include <vector>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 

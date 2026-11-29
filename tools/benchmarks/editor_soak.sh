@@ -4,7 +4,7 @@
 #   tools/benchmarks/editor_soak.sh [--minutes 30] [--game bin/games/sandbox] [--out soak.csv]
 #
 # Needs a display (the cloud uses Xvfb :77; the PC its own). Columns: minute, rss_mb, cpu_percent_of_one_core (over that minute),
-# threads, fds. The idle cap (KKE_EDITOR_IDLE_AFTER, 120 s by default here too) shows as the CPU column dropping after minute 2.
+# threads, fds. The idle cap (KHY_EDITOR_IDLE_AFTER, 120 s by default here too) shows as the CPU column dropping after minute 2.
 # Fails (exit 1) when, after a 5 minute warm-up, RSS grows by more than 5% or 20 MB between minute 5 and the end,
 # or when descriptors or threads grow. The verdict says which.
 set -u
@@ -19,7 +19,7 @@ while [ $# -gt 0 ]; do
         *) echo "unknown option $1" >&2; exit 2 ;;
     esac
 done
-KKE_EDITOR=1 "$game" >/dev/null 2>&1 &
+KHY_EDITOR=1 "$game" >/dev/null 2>&1 &
 pid=$!
 trap 'kill $pid 2>/dev/null' EXIT
 sleep 20 # start-up and first layouts

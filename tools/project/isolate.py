@@ -12,12 +12,12 @@ The project's assets/ folder (games/<name>/assets/, not in git) then holds exact
     assets/sounds/...               the sounds its events play, and sound_events.json naming just those events
     assets/<other>/...              anything else it read from the repository's assets/
 
-How it knows: it plays the game for about 40 seconds in a hidden display with KKE_ASSET_TRACE (the same recording
+How it knows: it plays the game for about 40 seconds in a hidden display with KHY_ASSET_TRACE (the same recording
 `tools/export --assets` makes), adds the models its scripts name, and copies each file it opened from the repository's
-assets/ (or KKE_ASSETS_DIR) into the project, keeping the path relative to assets/. Files are hard-linked when the disk
+assets/ (or KHY_ASSETS_DIR) into the project, keeping the path relative to assets/. Files are hard-linked when the disk
 allows, so a copy costs no space. Existing copies are left alone.
 
---check runs the game with KKE_ISOLATE=1 (it may read only its own assets/ and runtime/) and prints every file it
+--check runs the game with KHY_ISOLATE=1 (it may read only its own assets/ and runtime/) and prints every file it
 could not find and every warning: an empty answer means the project stands on its own.
 """
 import argparse
@@ -39,7 +39,7 @@ ASSET_ROOT = eg.ASSET_ROOT
 
 def project_dir(name):
     """The project folder of a program: games/<name> or demos/<name>, or the folder whose CMakeLists.txt makes that
-    program (kke_demo is games/showcase, starter_game is games/template)."""
+    program (khy_demo is games/showcase, starter_game is games/template)."""
     for kind in ("games", "demos"):
         p = ROOT / kind / name
         if p.is_dir():
@@ -47,7 +47,7 @@ def project_dir(name):
     for kind in ("games", "demos"):
         for cm in sorted((ROOT / kind).glob("*/CMakeLists.txt")):
             text = cm.read_text(errors="replace")
-            if re.search(rf"set\(GAME_NAME\s+{re.escape(name)}\s*\)|kke_add_game\(\s*{re.escape(name)}[\s)]", text):
+            if re.search(rf"set\(GAME_NAME\s+{re.escape(name)}\s*\)|khy_add_game\(\s*{re.escape(name)}[\s)]", text):
                 return cm.parent
     raise SystemExit(f"isolate: no project makes the program {name}")
 
@@ -100,7 +100,7 @@ def copy_traced(proj, traced, assets_dir, say, name=""):
 
 def copy_sounds(proj, name, trace, say):
     """The sound files of the events the game touched or names, plain, with a mapping that lists just those events."""
-    sounds = Path(os.environ.get("KKE_SOUNDS_DIR") or ASSET_ROOT / "assets" / "sounds")
+    sounds = Path(os.environ.get("KHY_SOUNDS_DIR") or ASSET_ROOT / "assets" / "sounds")
     mapping = sounds / "sound_events.yaml"
     if not mapping.is_file():
         return 0
@@ -141,8 +141,8 @@ def isolate(name, assets_dir, say, seconds, build):
     work = out / name
     work.mkdir(parents=True, exist_ok=True)
     trace_file = work / "art.trace"
-    env_backup = {k: os.environ.get(k) for k in ("KKE_ISOLATE",)}
-    os.environ["KKE_ISOLATE"] = "0"  # the recording reads the repository's folders on purpose: that is what is copied
+    env_backup = {k: os.environ.get(k) for k in ("KHY_ISOLATE",)}
+    os.environ["KHY_ISOLATE"] = "0"  # the recording reads the repository's folders on purpose: that is what is copied
     try:
         say(f"== {name}")
         eg.trace_run(name, tb, assets_dir, seconds, say, trace_file, tb / "bin" / "runtime")
@@ -178,14 +178,14 @@ def run_once(exe, name, isolated, frames):
     """One run of the game in a hidden display with an empty cache folder (like another PC): isolated, or as a developer runs it."""
     env = dict(os.environ)
     for k in list(env):
-        if k.startswith("KKE_"):
+        if k.startswith("KHY_"):
             env.pop(k)
-    env.update({"KKE_REPO": str(ROOT), "KKE_ISOLATE": "1" if isolated else "0", "KKE_FIXED_DT": "60", "KKE_QUIT_AT_FRAME": str(frames), "KKE_MAIN_MENU": "0",
-                "KKE_SKIP_INTRO": "1", "KKE_FULL_SPEED_IN_BACKGROUND": "1", "SDL_VIDEO_DRIVER": "x11", "SDL_AUDIODRIVER": "dummy", "KKE_WINDOW": "1280x720",
+    env.update({"KHY_REPO": str(ROOT), "KHY_ISOLATE": "1" if isolated else "0", "KHY_FIXED_DT": "60", "KHY_QUIT_AT_FRAME": str(frames), "KHY_MAIN_MENU": "0",
+                "KHY_SKIP_INTRO": "1", "KHY_FULL_SPEED_IN_BACKGROUND": "1", "SDL_VIDEO_DRIVER": "x11", "SDL_AUDIODRIVER": "dummy", "KHY_WINDOW": "1280x720",
                 **eg.lavapipe_env(), **eg.clean_cache_env()})
     if not isolated:
-        env.update({"KKE_ASSET_ROOT": str(ASSET_ROOT), "KKE_ASSETS_DIR": str(ASSET_ROOT / "assets" / "synty"),
-                    "KKE_ANIMATIONS_DIR": str(ASSET_ROOT / "assets" / "animations"), "KKE_SOUNDS_DIR": str(ASSET_ROOT / "assets" / "sounds")})
+        env.update({"KHY_ASSET_ROOT": str(ASSET_ROOT), "KHY_ASSETS_DIR": str(ASSET_ROOT / "assets" / "synty"),
+                    "KHY_ANIMATIONS_DIR": str(ASSET_ROOT / "assets" / "animations"), "KHY_SOUNDS_DIR": str(ASSET_ROOT / "assets" / "sounds")})
     env.pop("WAYLAND_DISPLAY", None)
     try:
         return eg.run_group(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", str(exe)], env, 900, f"{name} ({'isolated' if isolated else 'developer'} run)",
@@ -226,7 +226,7 @@ def main():
     ap.add_argument("--seconds", type=int, default=40)
     a = ap.parse_args()
     say = lambda m: print(m, flush=True)  # noqa: E731
-    assets_dir = Path(a.assets_dir or os.environ.get("KKE_ASSETS_DIR") or ASSET_ROOT / "assets" / "synty")
+    assets_dir = Path(a.assets_dir or os.environ.get("KHY_ASSETS_DIR") or ASSET_ROOT / "assets" / "synty")
     own = ROOT / "build-docker" / "linux"
     build = Path(a.build).resolve() if a.build else own if (own / "bin").is_dir() else eg.default_trace_build()
     names = sorted(eg.programs(build / "bin")) if a.all else [a.name]

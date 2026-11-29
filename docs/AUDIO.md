@@ -1,12 +1,12 @@
 # AUDIO.md — the audio engine
 
 docs/ACTION_PLAN.md 2.2. What exists, how it works, why it's built this way,
-and what's next. Code: `kke/AudioMixer.h`, `kke/ImpactSynth.h`,
-`kke/Footsteps.h`, `kke/RoomAcoustics.h`, `kke/modules/AudioModule.h`,
-`kke/modules/SoundVisualizerModule.h`, `kke/WavFile.h`; tests:
+and what's next. Code: `khy/AudioMixer.h`, `khy/ImpactSynth.h`,
+`khy/Footsteps.h`, `khy/RoomAcoustics.h`, `khy/modules/AudioModule.h`,
+`khy/modules/SoundVisualizerModule.h`, `khy/WavFile.h`; tests:
 `tests/test_audio.cpp`, `tests/test_footsteps.cpp`,
 `tests/test_room_acoustics.cpp`, `tests/test_wav_file.cpp`; listen:
-`kke_audio_preview` and the audio demo (`demos/audio_demo`).
+`khy_audio_preview` and the audio demo (`demos/audio_demo`).
 
 ## What you get today
 
@@ -23,12 +23,12 @@ and what's next. Code: `kke/AudioMixer.h`, `kke/ImpactSynth.h`,
   same one twice running ("Sound library" below). An event with no file
   is silent and logged once. The old synthesized sounds (modal synthesis,
   below) are still there for a machine with no library:
-  `KKE_GENERATED_SOUNDS=1` or the Audio panel's checkbox.
+  `KHY_GENERATED_SOUNDS=1` or the Audio panel's checkbox.
 - **3D.** Constant-power stereo pan, inverse-distance fall-off, a fade
   near the maximum distance, and a gentle high cut for sounds behind you
   (the cheapest front/back cue there is).
 - **Engines and tyres.** Cars sound like their engines without any
-  recordings (`kke::EngineSound`, below): a V8's burble, a buzzy four, a
+  recordings (`khy::EngineSound`, below): a V8's burble, a buzzy four, a
   screaming V10, rising through the revs, popping off the throttle, and
   the tyres squeal when they slide.
 - **Footsteps.** The showcase character's feet make steps on whatever
@@ -47,9 +47,9 @@ and what's next. Code: `kke/AudioMixer.h`, `kke/ImpactSynth.h`,
   it, duller the sharper it had to bend, instead of straight through the
   wall.
 - **Headphones mode.** Audio panel > Spatial > Binaural (or
-  `KKE_AUDIO_BINAURAL=1`): each ear hears a sound slightly later and darker
+  `KHY_AUDIO_BINAURAL=1`): each ear hears a sound slightly later and darker
   when it faces away, which gives real left/right and helps front/back.
-  Built with Steam Audio (`-DKKE_ENABLE_STEAM_AUDIO=ON`), **HRTF** uses
+  Built with Steam Audio (`-DKHY_ENABLE_STEAM_AUDIO=ON`), **HRTF** uses
   measured ears instead: sounds above and below you, too.
 - **Walls muffle.** Every wall between you and a sound counts, by its
   material and its thickness: a thin wood partition lets more through
@@ -66,7 +66,7 @@ and what's next. Code: `kke/AudioMixer.h`, `kke/ImpactSynth.h`,
   linger (0.8 s default) so short impacts can be seen. Everything is
   adjustable and saved to `accessibility.json`: on/off, ring and mark
   size, opacity, quietest sound shown, how long marks stay, per-category
-  visibility and colour, captions. On by default in kke_demo and audio_demo;
+  visibility and colour, captions. On by default in khy_demo and audio_demo;
   the sandbox has it in its panels, off until switched on.
 - **Works with no sound card.** miniaudio falls back to its null device;
   failing that the module mixes "silently" on the game thread, so the
@@ -87,12 +87,12 @@ and what's next. Code: `kke/AudioMixer.h`, `kke/ImpactSynth.h`,
   **Q** (d-pad down on a controller, rebindable) pings your surroundings:
   one ping per direction, clockwise from straight ahead, higher the closer
   the wall, an airy "open" sound where there's nothing in range.
-- **Try it:** `KKE_AUDIO_TOUR=1 ./games/kke_demo` plays every material in turn,
+- **Try it:** `KHY_AUDIO_TOUR=1 ./games/khy_demo` plays every material in turn,
   walking around you (front, right, back, left). The Audio panel (F1) has
   volumes per category, "hear each material" buttons, and the visualizer
-  settings. `KKE_AUDIO=off` disables the output device. A run with a fixed
-  frame time (`KKE_FIXED_DT`) is silent too, so sound follows the game's
-  clock; `KKE_AUDIO=on` opens the device anyway.
+  settings. `KHY_AUDIO=off` disables the output device. A run with a fixed
+  frame time (`KHY_FIXED_DT`) is silent too, so sound follows the game's
+  clock; `KHY_AUDIO=on` opens the device anyway.
 - **The audio demo** (`./demos/audio_demo`): ten stations side by side, one
   per case: open field, small stone room, great hall, padded room, the
   same knock behind wood, glass and stone, a sound round through a door,
@@ -100,12 +100,12 @@ and what's next. Code: `kke/AudioMixer.h`, `kke/ImpactSynth.h`,
   circling your head (binaural) and pings. Turning the camera turns your
   ears; the panel says what to listen for and shows what the engine
   measured, with switches for reverb, muffling, openings and binaural.
-  `KKE_AUDIO_DEMO_TOUR=1` visits every station and logs the numbers,
-  `KKE_AUDIO_DEMO_EXIT=1` closes it after the tour.
-- **Record what played:** `KKE_AUDIO_RECORD=out.wav` (any game) saves the
+  `KHY_AUDIO_DEMO_TOUR=1` visits every station and logs the numbers,
+  `KHY_AUDIO_DEMO_EXIT=1` closes it after the tour.
+- **Record what played:** `KHY_AUDIO_RECORD=out.wav` (any game) saves the
   whole mix as a WAV when the game closes, with or without a sound card;
   `AudioModule::startRecording/stopRecording` from code.
-- **Listen without the engine:** `./tools/kke_audio_preview [dir]` writes a WAV
+- **Listen without the engine:** `./tools/khy_audio_preview [dir]` writes a WAV
   per material (soft, medium, hard) and two stereo files: a knock walking
   around the listener, and the same behind a wood wall.
 
@@ -192,10 +192,10 @@ events:
   blow of the breaker; stone impacts until the library has a breaker
   recording), its generated sounds only where there is no library. A name the file doesn't have
   falls back a level: `impact.glass` -> `impact`.
-- **Where.** `KKE_SOUNDS_DIR`, else the nearest `assets/sounds` up from
+- **Where.** `KHY_SOUNDS_DIR`, else the nearest `assets/sounds` up from
   the working folder or the executable, like the Synty packs
-  (`KKE_SOUNDS_DIR=off`: no library, for comparing with
-  `KKE_GENERATED_SOUNDS=1`). The packs
+  (`KHY_SOUNDS_DIR=off`: no library, for comparing with
+  `KHY_GENERATED_SOUNDS=1`). The packs
   are licensed: `assets/sounds/` is ignored by git, never goes into
   `play/`, and a release carries the files only cooked ("Licences and
   credits" below).
@@ -247,8 +247,8 @@ Every pack the mapping uses allows its sounds inside Kees's games, sold
 ones too, and none allows handing the files out. So the sounds never go
 into git or a download as loose files: a release carries them **cooked**,
 like the Synty art ([COOKED_ART.md](COOKED_ART.md)). The engine reads
-every sound through `kke::cooked::readAssetFile` (plain and cooked alike),
-`tools/bake` (with art) runs `kke_cook --sounds assets/sounds --out
+every sound through `khy::cooked::readAssetFile` (plain and cooked alike),
+`tools/bake` (with art) runs `khy_cook --sounds assets/sounds --out
 <cooked>/sounds`, and `package.sh` refuses any raw WAV, FLAC, Ogg or MP3
 under `runtime/assets/sounds`. Shapeforms' licence says it in as many
 words: its files must not be extractable from the game.
@@ -258,14 +258,14 @@ words: its files must not be extractable from the game.
 | ship | Means | Packs |
 |---|---|---|
 | `packed` | in a release, cooked only | NOX Essentials (CC0), ObsydianX interface pack (CC0), Convenience Store (SFX CC0; its music is CC BY-NC: never in a sold game), lolurio, Helton Yan, JDSherbert, Shapeforms |
-| `check` | fine for local demos; before a public release Kees says which store each came from (no licence inside the zip) or it is swapped out. `kke_cook --sounds` lists them | 400 Sounds Pack, Classic Arcade SFX, FreeSFX, Horror SFX Complete, Interface Bleeps, RPG_Essentials_Free, Free Fantasy SFX (TomMusic) |
-| `no` | left out of a release by `kke_cook --sounds` | (none in use) |
+| `check` | fine for local demos; before a public release Kees says which store each came from (no licence inside the zip) or it is swapped out. `khy_cook --sounds` lists them | 400 Sounds Pack, Classic Arcade SFX, FreeSFX, Horror SFX Complete, Interface Bleeps, RPG_Essentials_Free, Free Fantasy SFX (TomMusic) |
+| `no` | left out of a release by `khy_cook --sounds` | (none in use) |
 
 **The downloads' sound library.** The editor's own download and the
 release carry only the packs in
 [`tools/packaging/release_sound_packs.txt`](../tools/packaging/release_sound_packs.txt):
 CC0, or a licence that asks for credit. They are cooked with
-`kke_cook --sounds assets/sounds --out <cooked>/sounds --pack NAME` (one
+`khy_cook --sounds assets/sounds --out <cooked>/sounds --pack NAME` (one
 `--pack` per line), which leaves every other pack out and writes a
 `sound_events.json` naming only the files that came along (an event with
 none of them is dropped and falls back to its parent), then packaged with
@@ -274,7 +274,7 @@ download shows a warning in Problems ("No sound library"), which
 `tools/packaging/check_kits_in_download.py` fails on.
 
 **Credits.** `credit:` lines become `SOUND_CREDITS.txt`, written by
-`map_sounds.py` next to the mapping and by `kke_cook --sounds` for a
+`map_sounds.py` next to the mapping and by `khy_cook --sounds` for a
 release, where `package.sh` puts it beside LICENSE.txt and the README
 names it. Only packs the events use are listed. Today: "UI Sound Effects
 by lolurio" (CC BY 4.0, the wording its licence asks for), "Old-School
@@ -303,14 +303,14 @@ over its `fade` metres (2) outside it the two blend, so walking in glides.
 The higher `priority` wins where zones overlap (a bathroom inside a hall).
 Zones sound even with the room probe off. `audio.removeReverbZone(id)`
 takes one away; they go with the script that made them. C++:
-`AudioModule::reverbZones()` (kke/ReverbZones.h).
+`AudioModule::reverbZones()` (khy/ReverbZones.h).
 
 ## Adaptive music
 
 `audio.music(file)` plays one looping track and crossfades to the next. A score
 that follows the game needs more: layers that come in with the tension, a
-change of tune that lands on the beat, a sting over the top. `kke::MusicDirector`
-(`kke/MusicDirector.h`, ENG-F39) is what Wwise's and FMOD's music systems and
+change of tune that lands on the beat, a sting over the top. `khy::MusicDirector`
+(`khy/MusicDirector.h`, ENG-F39) is what Wwise's and FMOD's music systems and
 Unreal's MetaSounds music do, as data, with Lua as `music.*`.
 
 | Part | Is |
@@ -403,7 +403,7 @@ Hooks: `MusicBeat {segment, beat, bar}`, `MusicBar {segment, bar}`,
 The music belongs to the script that started it: unloading it stops the music and
 takes the score away. Limits: 256 segments, 16 layers each, 1,024 transitions.
 
-From C++: `kke::MusicDirector` over a `MusicBackend` (`MixerMusicBackend` is the
+From C++: `khy::MusicDirector` over a `MusicBackend` (`MixerMusicBackend` is the
 mixer; the tests use one with a clock), and `AudioMixer::playScheduled(descs,
 {reference, atSeconds, fadeOut, fadeOutSeconds})` and `voiceSeconds(id)` for your
 own scheduling.
@@ -417,7 +417,7 @@ stinger (the Music bus can be ducked by category: "Buses, ducking and snapshots"
 
 miniaudio (public domain / MIT-0, one .c/.h) opens the device on every
 platform (PulseAudio/PipeWire/ALSA/JACK, WASAPI, CoreAudio, AAudio/
-OpenSL, Web Audio) and decodes WAV/FLAC/MP3, and Ogg Vorbis through stb_vorbis (Sean Barrett, public domain / MIT; `AudioModule::loadSound`); Ogg Opus (.opus) through opusfile and libogg (Xiph, BSD-3) over libopus, 48 kHz, mixed to one channel (`KKE_ENABLE_OPUS_FILES`, on by default).
+OpenSL, Web Audio) and decodes WAV/FLAC/MP3, and Ogg Vorbis through stb_vorbis (Sean Barrett, public domain / MIT; `AudioModule::loadSound`); Ogg Opus (.opus) through opusfile and libogg (Xiph, BSD-3) over libopus, 48 kHz, mixed to one channel (`KHY_ENABLE_OPUS_FILES`, on by default).
 Its engine/node-graph/resource-manager parts are compiled out.
 
 A sound library recording that has not been decoded yet is decoded on a
@@ -429,7 +429,7 @@ waits for it. Before, a music track decoded inside the frame took 60 to
 100 ms (task 162e). A silent run (tests, CI) decodes at once, so every run
 is the same. Decoded recordings stay in the cache (256 files).
 
-The mixer is our own (`kke::AudioMixer`, ~250 lines) because the mix is
+The mixer is our own (`khy::AudioMixer`, ~250 lines) because the mix is
 what the accessibility layer, the occlusion rays and the benchmarks need
 to see into, and because it has to give the same result with or without
 a device, for tests. Per voice per block: gain (distance, category,
@@ -481,7 +481,7 @@ real objects. A game changes or adds materials through
 
 `AudioMaterialTable` ids: 0 Default, 1 Stone, 2 Wood, 3 Metal, 4 Glass,
 5 Rubber, 6 Dirt, 7 Plastic. They're the same numbers as
-`RigidWorld::BodyDesc::material` (kke_demo's level is 1 = stone, its
+`RigidWorld::BodyDesc::material` (khy_demo's level is 1 = stone, its
 crates 2 = wood). FEMFX objects use `Material::audioMaterial`; when it's
 -1 the engine guesses from the physical numbers (metallic → metal,
 smooth and stiff → glass, soft → rubber, dense → stone, light → wood).
@@ -509,7 +509,7 @@ absorption, a cutoff of 22 kHz / (1 + d / 15 m).
 
 ### Reverb, echoes and openings
 
-`kke::probeRoom` casts two sets of rays through `AudioModule::roomRay`
+`khy::probeRoom` casts two sets of rays through `AudioModule::roomRay`
 (Jolt by default):
 
 - a **sphere** of `rays` (32) directions (a Fibonacci sphere): the
@@ -528,7 +528,7 @@ From those: **RT60** from Sabine's formula for a room of that "radius"
 a hall a lot) times how reflective the surfaces are (a padded room is dry
 even closed); damping from absorption; pre-delay from the distance.
 
-`kke::RoomTracker` keeps the result steady: each probe is turned by the
+`khy::RoomTracker` keeps the result steady: each probe is turned by the
 golden angle from the last (`RoomProbeSettings::rotation`), so over a few
 probes the rays cover the gaps between each other and a door narrower
 than the spacing is found; the numbers blend (40% per probe) so the
@@ -537,7 +537,7 @@ until a ray finds a wall there; moving more than 2 m at once (a teleport)
 starts over, and the module then probes four times at once, so the room is
 right before the first sound.
 
-The reverb (`kke::Reverb`) is Freeverb's structure (Jezar, public domain):
+The reverb (`khy::Reverb`) is Freeverb's structure (Jezar, public domain):
 8 damped combs and 4 all-passes per ear, each comb's feedback set so the
 tail falls 60 dB in the room's RT60 (g = 10^(-3 d / RT60)). It is one send
 bus in the mixer: every spatial voice feeds it by `VoiceDesc::reverbSend`
@@ -565,12 +565,12 @@ straight through the wall. This is the "ambient rays" idea of
 WhoStoleMyCoffee/raytraced-audio.
 
 **Diffraction round edges (ENG-F41).** No door that way (a pillar, a car,
-a low wall, the corner of a building): `kke::findDiffractionEdge` takes the
+a low wall, the corner of a building): `khy::findDiffractionEdge` takes the
 point where the straight line first hits (`AudioModule::blockQuery`, Jolt)
 and tries points to its left, right and above, 0.5, 1, 2 and 4 m out, the
 first each way that both the listener and the sound see; the shortest of
 the three wins and the mixer places the sound there. How loud is physics,
-not a guess: Maekawa's barrier formula (`kke::maekawaLossDb`), 10 log10(3
+not a guess: Maekawa's barrier formula (`khy::maekawaLossDb`), 10 log10(3
 + 20 N) dB with N = 2 delta / lambda for the extra path delta, taken at
 500 Hz for the transmission (5 dB right at the shadow line, ~15 dB half
 a metre round), and the mixer's low-pass then takes the highs as it does
@@ -579,7 +579,7 @@ it is louder than straight through the obstacle; `settings.diffraction`
 turns it off. Up to 26 rays per occluded sound per recheck, inside the
 frame's ray budget.
 
-**Cost** (kke_bench, 10 ms of output, debug build on the CI VM):
+**Cost** (khy_bench, 10 ms of output, debug build on the CI VM):
 `audio_mix_32_voices` 0.42 ms; `audio_mix_32_voices_full` (binaural, 8
 echoes, every voice occluded, air absorption) 0.83 ms. Rays: the room
 probe is 56 per 0.25 s, an occluded sound 2 per wall plus up to 12 for
@@ -597,19 +597,19 @@ the one behind the head. No HRTF data sets, no licences.
 
 ### Steam Audio
 
-Build with `-DKKE_ENABLE_STEAM_AUDIO=ON` (CMake downloads the SDK, v4.8.1,
+Build with `-DKHY_ENABLE_STEAM_AUDIO=ON` (CMake downloads the SDK, v4.8.1,
 pinned by hash, and its licence; `libphonon` goes next to the games: 40 MB
 on Linux and 53 MB on Windows since 4.8, twice what 4.6 was).
 Then the Audio panel's Spatial list has **HRTF (headphones, measured)**,
-the audio demo a "Steam Audio HRTF" button, and `KKE_AUDIO_HRTF=1` starts
-in it (`KKE_AUDIO_HRTF=my_ears.sofa` with your own measured HRTF, from a
+the audio demo a "Steam Audio HRTF" button, and `KHY_AUDIO_HRTF=1` starts
+in it (`KHY_AUDIO_HRTF=my_ears.sofa` with your own measured HRTF, from a
 SOFA file). What it adds over Binaural: elevation (a sound above you
 sounds above you) and a measured front/back difference.
 
 How: the mixer hands each spatial voice's block (already distance-,
-occlusion- and air-filtered) to a `kke::Spatializer`
+occlusion- and air-filtered) to a `khy::Spatializer`
 (`AudioMixer::setSpatializer`) with its direction in the listener's
-space; `kke::SteamAudioSpatializer` runs one `IPLBinauralEffect` per voice
+space; `khy::SteamAudioSpatializer` runs one `IPLBinauralEffect` per voice
 on Steam Audio's default HRTF (RMS-normalized, then scaled to the
 built-in model's loudness so switching doesn't jump). Steam Audio works
 in 256-sample frames and the mixer's blocks can be any length, so each
@@ -618,7 +618,7 @@ up front; the audio thread never allocates. Room reverb, echoes and
 non-spatial sounds stay ours.
 
 If Steam Audio can't start (no `libphonon`, a bad SOFA file), the reason
-is logged once and the mode falls back to Binaural. Cost (kke_bench,
+is logged once and the mode falls back to Binaural. Cost (khy_bench,
 debug build of the engine, Steam Audio's own release library):
 `audio_mix_32_voices_steam_audio` 1.24 ms per 10 ms of output with 32
 voices, against 0.83 ms for the same case with the built-in model.
@@ -628,11 +628,11 @@ from five directions, overflow, a bad SOFA file).
 
 ### Footsteps
 
-`kke::FootstepDetector` finds steps in any animation: a foot that rose
+`khy::FootstepDetector` finds steps in any animation: a foot that rose
 clear of the ground and comes back down is a step. It watches each foot
 bone's height above the ground under it and learns the rig's resting
 ankle height by itself, so it works on slopes, stairs and any character
-without per-clip markers. `kke::CharacterFootsteps` binds the foot bones
+without per-clip markers. `khy::CharacterFootsteps` binds the foot bones
 by name (UE, Mixamo, Synty), casts a ray under each foot for the ground's
 material and calls `AudioModule::playFootstep`. The sound
 (`synthesizeFootstep`) is the ground's own modes struck softly (heel, then
@@ -640,7 +640,7 @@ toe) plus a scuff of its noise: long for dirt, a tick on stone.
 
 ### Engines and tyres
 
-`kke::EngineSound` (`kke/EngineSound.h`) synthesizes a car from its revs,
+`khy::EngineSound` (`khy/EngineSound.h`) synthesizes a car from its revs,
 throttle, tyre slide and speed, after Andy Farnell's engine model
 (*Designing Sound*, MIT Press 2010): every cylinder firing is a short
 pulse of pressure (revs/60 x cylinders/2 a second), each cylinder a
@@ -654,7 +654,7 @@ square of the slide loud, plus a low road rumble with speed. Presets:
 changed (cylinders, rev range, pipe resonance, lope, roughness,
 brightness, intake, pops).
 
-It writes mono samples: push them into a `kke::AudioStream` played by a
+It writes mono samples: push them into a `khy::AudioStream` played by a
 spatial voice and move the voice with the car
 (`AudioMixer::setPosition`). games/racing/src/Sound.cpp gives the players'
 cars and the nearest others one each (8 at once), written 0.1 s ahead of

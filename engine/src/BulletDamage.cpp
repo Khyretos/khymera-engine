@@ -1,14 +1,14 @@
-#include "kke/BulletDamage.h"
+#include "khy/BulletDamage.h"
 
-#include "kke/RigidFracture.h"
-#include "kke/ScriptBreakables.h"
+#include "khy/RigidFracture.h"
+#include "khy/ScriptBreakables.h"
 
 #include <algorithm>
 #include <cmath>
 #include <limits>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 float pieceToughness(const std::string& m) {
     if (m == "brick") return 5.5e5f;
@@ -153,4 +153,4 @@ BulletHit bulletIntoBreakable(ScriptBreakables& breakables, PieceWear& wear, Rig
     return out;
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,4 +1,4 @@
-#include "kke/TouchGestures.h"
+#include "khy/TouchGestures.h"
 
 #include <gtest/gtest.h>
 
@@ -6,7 +6,7 @@
 #include <vector>
 
 TEST(TouchGestures, OneFingerIsNotAGesture) {
-    kke::TouchGestures g;
+    khy::TouchGestures g;
     g.fingerDown(1, { 100, 100 });
     g.fingerMove(1, { 200, 150 });
     EXPECT_EQ(g.fingers(), 1);
@@ -17,7 +17,7 @@ TEST(TouchGestures, OneFingerIsNotAGesture) {
 }
 
 TEST(TouchGestures, TwoFingerDragPans) {
-    kke::TouchGestures g;
+    khy::TouchGestures g;
     g.fingerDown(1, { 100, 100 });
     g.fingerDown(2, { 300, 100 });
     EXPECT_TRUE(g.multiTouch());
@@ -33,7 +33,7 @@ TEST(TouchGestures, TwoFingerDragPans) {
 }
 
 TEST(TouchGestures, PinchAndTwist) {
-    kke::TouchGestures g;
+    khy::TouchGestures g;
     g.fingerDown(7, { 100, 200 });
     g.fingerDown(9, { 300, 200 });
     g.fingerMove(9, { 500, 200 }); // spread to 2x
@@ -46,7 +46,7 @@ TEST(TouchGestures, PinchAndTwist) {
 }
 
 TEST(TouchGestures, ThirdFingerAndLiftingEndTheGestureCleanly) {
-    kke::TouchGestures g;
+    khy::TouchGestures g;
     g.fingerDown(1, { 0, 0 });
     g.fingerDown(2, { 100, 0 });
     g.fingerDown(3, { 50, 50 });
@@ -68,7 +68,7 @@ TEST(TouchGestures, ThirdFingerAndLiftingEndTheGestureCleanly) {
 }
 
 TEST(TouchGestures, RepeatedDownAndClear) {
-    kke::TouchGestures g;
+    khy::TouchGestures g;
     g.fingerDown(1, { 0, 0 });
     g.fingerDown(1, { 10, 0 });
     EXPECT_EQ(g.fingers(), 1);
@@ -80,16 +80,16 @@ TEST(TouchGestures, RepeatedDownAndClear) {
 
 // ENG-F47: taps, holds and swipes over time.
 namespace {
-using K = kke::TouchGesture::Kind;
-std::vector<K> kinds(kke::GestureRecognizer& g) {
+using K = khy::TouchGesture::Kind;
+std::vector<K> kinds(khy::GestureRecognizer& g) {
     std::vector<K> out;
-    for (const kke::TouchGesture& e : g.take()) out.push_back(e.kind);
+    for (const khy::TouchGesture& e : g.take()) out.push_back(e.kind);
     return out;
 }
 } // namespace
 
 TEST(GestureRecognizer, AQuickTouchIsATapAndTwoAreADoubleTap) {
-    kke::GestureRecognizer g;
+    khy::GestureRecognizer g;
     g.fingerDown(1, { 100, 100 }, 0.0);
     g.fingerUp(1, 0.1);
     EXPECT_EQ(kinds(g), std::vector<K>{ K::Tap });
@@ -102,7 +102,7 @@ TEST(GestureRecognizer, AQuickTouchIsATapAndTwoAreADoubleTap) {
 }
 
 TEST(GestureRecognizer, TapsFarApartOrSlowAreNotADoubleTap) {
-    kke::GestureRecognizer g;
+    khy::GestureRecognizer g;
     g.fingerDown(1, { 100, 100 }, 0.0);
     g.fingerUp(1, 0.1);
     g.fingerDown(2, { 400, 100 }, 0.2);
@@ -114,7 +114,7 @@ TEST(GestureRecognizer, TapsFarApartOrSlowAreNotADoubleTap) {
 }
 
 TEST(GestureRecognizer, HoldingStillIsALongPressOnce) {
-    kke::GestureRecognizer g;
+    khy::GestureRecognizer g;
     g.fingerDown(1, { 100, 100 }, 0.0);
     g.update(0.3);
     EXPECT_TRUE(kinds(g).empty());
@@ -127,7 +127,7 @@ TEST(GestureRecognizer, HoldingStillIsALongPressOnce) {
 }
 
 TEST(GestureRecognizer, QuickStrokesAreSwipesByDirection) {
-    kke::GestureRecognizer g;
+    khy::GestureRecognizer g;
     const struct { glm::vec2 to; K kind; } strokes[] = {
         { { 100, -50 }, K::SwipeUp }, { { 100, 250 }, K::SwipeDown }, { { -60, 100 }, K::SwipeLeft }, { { 260, 110 }, K::SwipeRight } };
     double t = 0.0;
@@ -137,7 +137,7 @@ TEST(GestureRecognizer, QuickStrokesAreSwipesByDirection) {
         g.fingerMove(id, (glm::vec2(100, 100) + s.to) * 0.5f, t + 0.1);
         g.fingerMove(id, s.to, t + 0.2);
         g.fingerUp(id, t + 0.25);
-        EXPECT_EQ(kinds(g), std::vector<K>{ s.kind }) << kke::TouchGesture::name(s.kind);
+        EXPECT_EQ(kinds(g), std::vector<K>{ s.kind }) << khy::TouchGesture::name(s.kind);
         t += 1.0;
         ++id;
     }
@@ -152,7 +152,7 @@ TEST(GestureRecognizer, QuickStrokesAreSwipesByDirection) {
 }
 
 TEST(GestureRecognizer, TwoStillFingersTogetherAreATwoFingerTapNotTwoTaps) {
-    kke::GestureRecognizer g;
+    khy::GestureRecognizer g;
     g.fingerDown(1, { 100, 100 }, 0.0);
     g.fingerDown(2, { 200, 100 }, 0.05);
     g.fingerUp(1, 0.15);
@@ -170,18 +170,18 @@ TEST(GestureRecognizer, TwoStillFingersTogetherAreATwoFingerTapNotTwoTaps) {
 TEST(GestureRecognizer, NamesRoundTrip) {
     for (int k = 0; k <= static_cast<int>(K::TwoFingerTap); ++k) {
         K back;
-        ASSERT_TRUE(kke::TouchGesture::fromName(kke::TouchGesture::name(static_cast<K>(k)), back));
+        ASSERT_TRUE(khy::TouchGesture::fromName(khy::TouchGesture::name(static_cast<K>(k)), back));
         EXPECT_EQ(static_cast<int>(back), k);
     }
     K hold;
-    EXPECT_TRUE(kke::TouchGesture::fromName("hold", hold));
+    EXPECT_TRUE(khy::TouchGesture::fromName("hold", hold));
     EXPECT_EQ(hold, K::LongPress);
-    EXPECT_FALSE(kke::TouchGesture::fromName("wave", hold));
+    EXPECT_FALSE(khy::TouchGesture::fromName("wave", hold));
 }
 
 // Task 218-6: more fingers than two are no gesture of their own and never lose the first two's pinch.
 TEST(TouchGestures, TenFingersOnTheGlassStillPinchWithTheFirstTwo) {
-    kke::TouchGestures g;
+    khy::TouchGestures g;
     g.fingerDown(1, { 100, 200 });
     g.fingerDown(2, { 300, 200 });
     for (uint64_t i = 3; i <= 10; ++i) g.fingerDown(i, { 50.0f * static_cast<float>(i), 600.0f });

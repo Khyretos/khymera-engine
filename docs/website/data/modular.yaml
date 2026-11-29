@@ -4,98 +4,98 @@ slots:
   - id: physics
     name: Rigid physics
     icon: ti ti-box-multiple
-    interface: kke/PhysicsBackend.h
+    interface: khy/PhysicsBackend.h
     options:
       - { name: Jolt Physics, url: "https://github.com/jrouwe/JoltPhysics", licence: MIT, status: proven, default: true, note: "rigid bodies, characters, vehicles, cloth" }
       - { name: Box3D, url: "https://github.com/erincatto/box3d", licence: MIT, status: planned, note: "the library can be fetched; the backend that uses it is not written yet" }
-    swap: "Pick one by name: RigidWorld::Settings::backend, the KKE_PHYSICS variable or the CMake option KKE_PHYSICS_BACKEND."
-    out: "KKE_ENABLE_JOLT=OFF leaves the rigid-body layer out."
+    swap: "Pick one by name: RigidWorld::Settings::backend, the KHY_PHYSICS variable or the CMake option KHY_PHYSICS_BACKEND."
+    out: "KHY_ENABLE_JOLT=OFF leaves the rigid-body layer out."
   - id: soft
     name: Soft bodies and breaking
     icon: ti ti-bomb
-    interface: kke/SoftScene.h
+    interface: khy/SoftScene.h
     options:
       - { name: AMD FEMFX, url: "https://github.com/GPUOpen-Effects/FEMFX", licence: MIT, status: proven, default: true, note: "bend, dent and fracture; runs on the processor" }
     swap: "Works beside the rigid physics: shards knock crates about through a bridge between the two."
-    out: "KKE_ENABLE_FEMFX=OFF (the default in a browser build)."
+    out: "KHY_ENABLE_FEMFX=OFF (the default in a browser build)."
   - id: flat
     name: 2D physics
     icon: ti ti-square
-    interface: kke/RigidWorld2D.h
+    interface: khy/RigidWorld2D.h
     options:
       - { name: Box2D, url: "https://box2d.org/", licence: MIT, status: proven, default: true }
     swap: "Used by the 2D projects instead of the 3D world."
   - id: render
     name: Rendering
     icon: ti ti-sunrise
-    interface: kke/rhi/ and kke/Renderer.h
+    interface: khy/rhi/ and khy/Renderer.h
     options:
       - { name: Vulkan, url: "https://www.vulkan.org/", licence: "headers Apache-2.0 / MIT", status: proven, default: true, note: "every feature" }
       - { name: "OpenGL 3.3 / ES 3 / WebGL2", url: "https://www.khronos.org/opengles/", licence: "system driver", status: proven, note: "for older graphics and the browser; fewer features (table below)" }
       - { name: Direct3D 12, url: "https://learn.microsoft.com/windows/win32/direct3d12/", licence: "Windows", status: planned, note: "planned after a cost study, late on the list; Xbox would need it" }
-    swap: "Chosen when the program starts: Vulkan if the driver is there, or KKE_RENDERER=gles."
+    swap: "Chosen when the program starts: Vulkan if the driver is there, or KHY_RENDERER=gles."
   - id: audio
     name: Sound
     icon: ti ti-wave-square
-    interface: kke/AudioBackend.h
+    interface: khy/AudioBackend.h
     options:
       - { name: miniaudio, url: "https://miniaud.io/", licence: "public domain or MIT-0", status: proven, default: true }
       - { name: Web Audio, url: "https://www.w3.org/TR/webaudio/", licence: "the browser's", status: proven, note: "the browser build" }
       - { name: Steam Audio, url: "https://valvesoftware.github.io/steam-audio/", licence: "Apache-2.0 (with Intel IPP inside)", status: proven, note: "optional 3D headphone sound" }
-    swap: "Register your own by name and pick it with KKE_AUDIO_BACKEND."
-    out: "Steam Audio is off unless KKE_ENABLE_STEAM_AUDIO=ON."
+    swap: "Register your own by name and pick it with KHY_AUDIO_BACKEND."
+    out: "Steam Audio is off unless KHY_ENABLE_STEAM_AUDIO=ON."
   - id: net
     name: Networking
     icon: ti ti-network
-    interface: kke/net/Transport.h
+    interface: khy/net/Transport.h
     options:
       - { name: ENet, url: "http://enet.bespin.org/", licence: MIT, status: proven, default: true }
       - { name: WebSocket, url: "https://datatracker.ietf.org/doc/html/rfc6455", licence: "the engine's own", status: proven, note: "browser players join the same matches" }
       - { name: Loopback, url: "docs/NETWORKING.html", licence: "the engine's own", status: proven, note: "tests and one machine" }
     swap: "Register a transport by name; the encrypted one wraps any of them."
-    out: "KKE_ENABLE_NET=OFF builds an offline engine."
+    out: "KHY_ENABLE_NET=OFF builds an offline engine."
   - id: ui
     name: Game menus and HUD
     icon: ti ti-app-window
-    interface: kke/ui/Element.h
+    interface: khy/ui/Element.h
     options:
       - { name: RmlUi, url: "https://github.com/mikke89/RmlUi", licence: MIT, status: proven, default: true }
     swap: "Everything RmlUi lives in one folder behind the engine's own element types."
   - id: tools
     name: Editor and developer panels
     icon: ti ti-layout-dashboard
-    interface: kke/Gui.h
+    interface: khy/Gui.h
     options:
       - { name: Dear ImGui, url: "https://github.com/ocornut/imgui", licence: MIT, status: proven, default: true }
-    swap: "One folder behind kke::gui."
-    out: "Shipping builds (KKE_SHIPPING=ON) leave the developer tools out."
+    swap: "One folder behind khy::gui."
+    out: "Shipping builds (KHY_SHIPPING=ON) leave the developer tools out."
   - id: window
     name: Window and input
     icon: ti ti-device-gamepad
-    interface: kke/Window.h and the input headers
+    interface: khy/Window.h and the input headers
     options:
       - { name: SDL 3, url: "https://libsdl.org/", licence: zlib, status: proven, default: true }
     swap: "One folder of files."
   - id: store
     name: Saved data on servers
     icon: ti ti-database
-    interface: kke/storage
+    interface: khy/storage
     options:
       - { name: SQLite, url: "https://sqlite.org/", licence: "public domain", status: proven, default: true }
       - { name: Valkey, url: "https://valkey.io/", licence: "client hiredis, BSD-3-Clause", status: proven }
       - { name: PostgreSQL, url: "https://www.postgresql.org/", licence: "PostgreSQL licence", status: proven, note: "needs the system's libpq" }
     swap: "Pick the store a server uses."
-    out: "KKE_ENABLE_VALKEY=OFF; PostgreSQL is off unless KKE_ENABLE_POSTGRES=ON."
+    out: "KHY_ENABLE_VALKEY=OFF; PostgreSQL is off unless KHY_ENABLE_POSTGRES=ON."
   - id: extras
     name: Optional extras
     icon: ti ti-puzzle
     interface: "one CMake option each"
     options:
-      - { name: OpenXR headsets, url: "https://www.khronos.org/openxr/", licence: "Apache-2.0 or MIT", status: proven, note: "KKE_ENABLE_XR" }
-      - { name: FSR 2 and FSR 3 upscaling, url: "https://gpuopen.com/fidelityfx-superresolution-3/", licence: MIT, status: proven, note: "KKE_ENABLE_FSR2, KKE_ENABLE_FSR3" }
-      - { name: AV1 video, url: "https://code.videolan.org/videolan/dav1d", licence: BSD-2-Clause, status: proven, note: "KKE_ENABLE_VIDEO" }
-      - { name: Voice chat (Opus), url: "https://opus-codec.org/", licence: BSD-3-Clause, status: proven, note: "KKE_ENABLE_VOICE" }
-      - { name: Screen readers (AccessKit), url: "https://accesskit.dev/", licence: "MIT or Apache-2.0", status: proven, note: "KKE_ENABLE_ACCESSKIT" }
+      - { name: OpenXR headsets, url: "https://www.khronos.org/openxr/", licence: "Apache-2.0 or MIT", status: proven, note: "KHY_ENABLE_XR" }
+      - { name: FSR 2 and FSR 3 upscaling, url: "https://gpuopen.com/fidelityfx-superresolution-3/", licence: MIT, status: proven, note: "KHY_ENABLE_FSR2, KHY_ENABLE_FSR3" }
+      - { name: AV1 video, url: "https://code.videolan.org/videolan/dav1d", licence: BSD-2-Clause, status: proven, note: "KHY_ENABLE_VIDEO" }
+      - { name: Voice chat (Opus), url: "https://opus-codec.org/", licence: BSD-3-Clause, status: proven, note: "KHY_ENABLE_VOICE" }
+      - { name: Screen readers (AccessKit), url: "https://accesskit.dev/", licence: "MIT or Apache-2.0", status: proven, note: "KHY_ENABLE_ACCESSKIT" }
     swap: "Each can be switched off when the engine is built."
 
 # What draws where (docs/plans/rhi.md R2, docs/WEB.md).
@@ -116,7 +116,7 @@ femfx:
   title: "FEMFX: things that bend, dent and break for real"
   text:
     - "FEMFX is AMD's finite-element physics library (MIT licence): objects are made of small tetrahedra that carry stress, so they bend, dent and crack where the load is, instead of swapping to broken pieces made beforehand."
-    - "Khymera carries its own fork of it and builds on it. Every change to AMD's code is listed, with the reason for it, in third_party/FEMFX/KKE_FORK.md in the engine's source."
+    - "Khymera carries its own fork of it and builds on it. Every change to AMD's code is listed, with the reason for it, in third_party/FEMFX/KHY_FORK.md in the engine's source."
   changes:
     - "Builds for Arm processors and the browser, through portable vector code (SIMDe)"
     - "Reads out each piece's stress, so a prop is armed to break only beyond its own weight"

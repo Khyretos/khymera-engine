@@ -13,7 +13,7 @@
 
 #include <algorithm>
 
-namespace kke::balance {
+namespace khy::balance {
 
 float ahead(const glm::vec3& point, const glm::vec3& pelvis, const glm::vec3& heading) {
     return glm::dot(glm::vec3(point.x - pelvis.x, 0.0f, point.z - pelvis.z), heading);
@@ -38,4 +38,4 @@ glm::vec3 between(const glm::vec3& point, const glm::vec3& held, const glm::vec3
     return out;
 }
 
-} // namespace kke::balance
+} // namespace khy::balance

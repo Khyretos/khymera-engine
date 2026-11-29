@@ -3,7 +3,7 @@
 #
 #   docker compose -f build-setup/docker-compose.yml run --rm linux      # -> dist/linux    (+ runs the unit tests)
 #   docker compose -f build-setup/docker-compose.yml run --rm windows    # -> dist/windows  (MinGW-w64 cross build, tests under Wine)
-#   docker compose -f build-setup/docker-compose.yml run --rm android    # -> dist/android  (kke-demos.apk, kke-benchmark.apk; arm64-v8a, FEMFX on through SIMDe)
+#   docker compose -f build-setup/docker-compose.yml run --rm android    # -> dist/android  (khy-demos.apk, khy-benchmark.apk; arm64-v8a, FEMFX on through SIMDe)
 #   docker compose -f build-setup/docker-compose.yml run --rm appimage dist/<linux .tar.gz>  # -> the same download as one .AppImage file
 #
 # tools/bake runs all of them in a row: one command for every download
@@ -16,23 +16,23 @@
 services:
   linux:
     build: { context: docker, dockerfile: linux.Dockerfile }
-    image: kke-build-linux
+    image: khy-build-linux
     entrypoint: [ "/src/build-setup/docker/build.sh" ]
     volumes: [ "..:/src" ]
     command: [ "linux" ]
   windows:
     build: { context: docker, dockerfile: windows.Dockerfile }
-    image: kke-build-windows
+    image: khy-build-windows
     entrypoint: [ "/src/build-setup/docker/build.sh" ]
     volumes: [ "..:/src" ]
     command: [ "windows" ]
   android:
     build: { context: docker, dockerfile: android.Dockerfile }
-    image: kke-build-android
+    image: khy-build-android
     entrypoint: [ "/src/build-setup/docker/build.sh" ]
     volumes: [ "..:/src" ]
     command: [ "android" ]
   appimage:
     build: { context: docker, dockerfile: appimage.Dockerfile }
-    image: kke-build-appimage
+    image: khy-build-appimage
     volumes: [ "..:/src" ]

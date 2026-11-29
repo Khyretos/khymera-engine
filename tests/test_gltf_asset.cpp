@@ -1,8 +1,8 @@
 // glTF 2.0 import (engine/src/GltfAsset.cpp): files are written here from
 // scratch (JSON + binary buffers), so every value checked is known.
 
-#include "kke/CookedFile.h"
-#include "kke/ModelAsset.h"
+#include "khy/CookedFile.h"
+#include "khy/ModelAsset.h"
 
 #include <gtest/gtest.h>
 #include <glm/gtc/quaternion.hpp>
@@ -136,7 +136,7 @@ std::vector<uint8_t> png(int w, int h, const std::vector<uint8_t>& rgba) {
     return out;
 }
 
-glm::vec3 faceNormal(const kke::ModelMesh& m, size_t tri) {
+glm::vec3 faceNormal(const khy::ModelMesh& m, size_t tri) {
     const glm::vec3 a = m.vertices[m.indices[tri * 3]].position, b = m.vertices[m.indices[tri * 3 + 1]].position,
                     c = m.vertices[m.indices[tri * 3 + 2]].position;
     return glm::normalize(glm::cross(b - a, c - a));
@@ -145,7 +145,7 @@ glm::vec3 faceNormal(const kke::ModelMesh& m, size_t tri) {
 } // namespace
 
 TEST(GltfAsset, LoadsMeshesPlacedByTheirNodesWithFactors) {
-    const fs::path dir = tempDir("kke_gltf_static");
+    const fs::path dir = tempDir("khy_gltf_static");
     Builder b;
     b.doc["materials"].push_back({ { "name", "Paint" },
                                    { "pbrMetallicRoughness", { { "baseColorFactor", { 0.2, 0.4, 0.6, 1.0 } }, { "metallicFactor", 0.25 }, { "roughnessFactor", 0.5 } } } });
@@ -154,7 +154,7 @@ TEST(GltfAsset, LoadsMeshesPlacedByTheirNodesWithFactors) {
     b.doc["nodes"] = json::array({ { { "mesh", 0 }, { "translation", { 2, 0, 0 } } }, { { "mesh", 0 }, { "translation", { -2, 0, 0 } }, { "scale", { -1, 1, 1 } } } });
     b.doc["scenes"] = json::array({ { { "nodes", { 0, 1 } } } });
     b.doc["scene"] = 0;
-    const kke::ModelData m = kke::loadModel(b.writeGltf(dir / "quads.gltf").string());
+    const khy::ModelData m = khy::loadModel(b.writeGltf(dir / "quads.gltf").string());
     ASSERT_EQ(m.meshes.size(), 2u);
     EXPECT_EQ(m.triangleCount(), 4u);
     ASSERT_EQ(m.materials.size(), 1u); // no default material: every primitive names one
@@ -167,7 +167,7 @@ TEST(GltfAsset, LoadsMeshesPlacedByTheirNodesWithFactors) {
     EXPECT_FALSE(m.isSkinned());
     // Counter-clockwise front faces stay so under the mirror: the winding
     // flips with the scale, and both faces still point along +Z.
-    for (const kke::ModelMesh& mesh : m.meshes) {
+    for (const khy::ModelMesh& mesh : m.meshes) {
         EXPECT_GT(faceNormal(mesh, 0).z, 0.99f);
         EXPECT_GT(mesh.vertices[0].normal.z, 0.99f);
     }
@@ -177,7 +177,7 @@ TEST(GltfAsset, LoadsMeshesPlacedByTheirNodesWithFactors) {
 
 // ENG-F01: glow is read: the emissive factor times KHR_materials_emissive_strength, and its map.
 TEST(GltfAsset, ReadsTheGlowAndItsMap) {
-    const fs::path dir = tempDir("kke_gltf_emissive");
+    const fs::path dir = tempDir("khy_gltf_emissive");
     Builder b;
     const std::vector<uint8_t> letters = png(1, 1, { 255, 255, 255, 255 });
     std::ofstream(dir / "sign.png", std::ios::binary).write(reinterpret_cast<const char*>(letters.data()), static_cast<std::streamsize>(letters.size()));
@@ -191,7 +191,7 @@ TEST(GltfAsset, ReadsTheGlowAndItsMap) {
                                        { { "name", "Board" }, { "emissiveTexture", { { "index", 0 } } } } }); // a map without a colour: no glow
     addQuadMesh(b, true, 0);
     b.doc["nodes"] = json::array({ { { "mesh", 0 } } });
-    const kke::ModelData m = kke::loadModel(b.writeGltf(dir / "neon.gltf").string());
+    const khy::ModelData m = khy::loadModel(b.writeGltf(dir / "neon.gltf").string());
     ASSERT_EQ(m.materials.size(), 2u);
     EXPECT_NEAR(m.materials[0].emissive.r, 4.0f, 1e-5f);
     EXPECT_NEAR(m.materials[0].emissive.g, 2.0f, 1e-5f);
@@ -202,21 +202,21 @@ TEST(GltfAsset, ReadsTheGlowAndItsMap) {
 }
 
 TEST(GltfAsset, GivesFlatNormalsWhenTheFileHasNone) {
-    const fs::path dir = tempDir("kke_gltf_flat");
+    const fs::path dir = tempDir("khy_gltf_flat");
     Builder b;
     addQuadMesh(b, false);
     b.doc["nodes"] = json::array({ { { "mesh", 0 }, { "rotation", { -0.70710678, 0, 0, 0.70710678 } } } }); // -90 deg about X: faces +Y
-    const kke::ModelData m = kke::loadModel(b.writeGltf(dir / "flat.gltf").string());
+    const khy::ModelData m = khy::loadModel(b.writeGltf(dir / "flat.gltf").string());
     ASSERT_EQ(m.meshes.size(), 1u);
     EXPECT_EQ(m.meshes[0].vertices.size(), 6u); // three corners per triangle
-    for (const kke::ModelVertex& v : m.meshes[0].vertices) EXPECT_GT(v.normal.y, 0.99f);
+    for (const khy::ModelVertex& v : m.meshes[0].vertices) EXPECT_GT(v.normal.y, 0.99f);
     ASSERT_EQ(m.materials.size(), 1u);
     EXPECT_EQ(m.materials[0].name, "default");
     EXPECT_EQ(m.meshes[0].material, 0u);
 }
 
 TEST(GltfAsset, ReadsAGlbWithItsTexturesInside) {
-    const fs::path dir = tempDir("kke_gltf_glb");
+    const fs::path dir = tempDir("khy_gltf_glb");
     Builder b;
     const std::vector<uint8_t> albedo = png(2, 1, { 255, 0, 0, 255, 0, 255, 0, 255 });
     // Packed metallic-roughness: green = roughness 64, blue = metallic 200.
@@ -230,20 +230,20 @@ TEST(GltfAsset, ReadsAGlbWithItsTexturesInside) {
     addQuadMesh(b, true, 0);
     b.doc["nodes"] = json::array({ { { "mesh", 0 } } });
     const fs::path file = b.writeGlb(dir / "box.glb");
-    const kke::ModelData m = kke::loadModel(file.string());
+    const khy::ModelData m = khy::loadModel(file.string());
     ASSERT_EQ(m.materials.size(), 1u);
-    const kke::ModelMaterial& mat = m.materials[0];
+    const khy::ModelMaterial& mat = m.materials[0];
     EXPECT_EQ(mat.albedoTexture, file.string() + "#image0.png");
     EXPECT_EQ(mat.normalTexture, mat.albedoTexture);
     EXPECT_NEAR(mat.baseColor.r, 1.0f, 1e-6f); // the factor's default, multiplied with the map
     std::vector<uint8_t> bytes;
-    ASSERT_TRUE(kke::cooked::readAssetFile(mat.albedoTexture, bytes));
+    ASSERT_TRUE(khy::cooked::readAssetFile(mat.albedoTexture, bytes));
     EXPECT_EQ(bytes, albedo);
     // The engine reads roughness and metallic from the red channel: each
     // gets its own grey image.
     auto grey = [](const std::string& path) {
         std::vector<uint8_t> data;
-        EXPECT_TRUE(kke::cooked::readAssetFile(path, data)) << path;
+        EXPECT_TRUE(khy::cooked::readAssetFile(path, data)) << path;
         int w = 0, h = 0, n = 0;
         stbi_uc* px = stbi_load_from_memory(data.data(), static_cast<int>(data.size()), &w, &h, &n, 4);
         EXPECT_NE(px, nullptr);
@@ -258,7 +258,7 @@ TEST(GltfAsset, ReadsAGlbWithItsTexturesInside) {
 }
 
 TEST(GltfAsset, FindsAnExternalBinAndImageWithEscapedNames) {
-    const fs::path dir = tempDir("kke_gltf_external");
+    const fs::path dir = tempDir("khy_gltf_external");
     Builder b;
     const std::vector<uint8_t> albedo = png(1, 1, { 9, 9, 9, 255 });
     fs::create_directories(dir / "tex");
@@ -272,7 +272,7 @@ TEST(GltfAsset, FindsAnExternalBinAndImageWithEscapedNames) {
     std::ofstream(dir / "Textures_moved.png") << "x"; // not the name looked for
     fs::create_directories(dir / "Textures");
     std::ofstream(dir / "Textures" / "moved.png", std::ios::binary).write(reinterpret_cast<const char*>(albedo.data()), static_cast<std::streamsize>(albedo.size()));
-    const kke::ModelData m = kke::loadModel(b.writeGltfWithBin(dir / "wood.gltf", "wood.bin").string());
+    const khy::ModelData m = khy::loadModel(b.writeGltfWithBin(dir / "wood.gltf", "wood.bin").string());
     ASSERT_EQ(m.materials.size(), 2u);
     EXPECT_EQ(fs::path(m.materials[0].albedoTexture).filename(), "my wood.png");
     EXPECT_TRUE(fs::is_regular_file(m.materials[0].albedoTexture));
@@ -290,7 +290,7 @@ TEST(GltfAsset, FindsAnExternalBinAndImageWithEscapedNames) {
 // A pack's own material files name the real texture (a Unity .mat): the
 // textureOverride answer wins over the file's, found or missing; "" keeps it.
 TEST(GltfAsset, TextureOverrideReplacesTheFilesTexture) {
-    const fs::path dir = tempDir("kke_gltf_override");
+    const fs::path dir = tempDir("khy_gltf_override");
     Builder b;
     const std::vector<uint8_t> albedo = png(1, 1, { 9, 9, 9, 255 });
     std::ofstream(dir / "own.png", std::ios::binary).write(reinterpret_cast<const char*>(albedo.data()), static_cast<std::streamsize>(albedo.size()));
@@ -302,13 +302,13 @@ TEST(GltfAsset, TextureOverrideReplacesTheFilesTexture) {
     addQuadMesh(b, true, 0);
     addQuadMesh(b, true, 1);
     b.doc["nodes"] = json::array({ { { "mesh", 0 } }, { { "mesh", 1 } } });
-    kke::ModelLoadOptions options;
+    khy::ModelLoadOptions options;
     std::vector<std::string> asked;
     options.textureOverride = [&](const std::string& material) {
         asked.push_back(material);
         return material == "Wolf_Mat" ? (dir / "unity.png").string() : std::string();
     };
-    const kke::ModelData m = kke::loadModel(b.writeGltf(dir / "two.gltf").string(), options);
+    const khy::ModelData m = khy::loadModel(b.writeGltf(dir / "two.gltf").string(), options);
     ASSERT_EQ(m.materials.size(), 2u);
     EXPECT_EQ(fs::path(m.materials[0].albedoTexture).filename(), "own.png");
     EXPECT_EQ(m.materials[1].albedoTexture, (dir / "unity.png").string());
@@ -320,7 +320,7 @@ TEST(GltfAsset, TextureOverrideReplacesTheFilesTexture) {
 TEST(GltfAsset, ATiffTextureUsesTheConvertedCopyBesideIt) {
     // stb_image reads no TIFF; Unity packs are full of them. The PNG copy
     // tools/unity_store/unity_materials.py writes beside one comes first.
-    const fs::path dir = tempDir("kke_gltf_tiff");
+    const fs::path dir = tempDir("khy_gltf_tiff");
     const std::vector<uint8_t> albedo = png(1, 1, { 9, 9, 9, 255 });
     std::ofstream(dir / "Chunks.tif", std::ios::binary) << "II*";
     std::ofstream(dir / "Chunks.png", std::ios::binary).write(reinterpret_cast<const char*>(albedo.data()), static_cast<std::streamsize>(albedo.size()));
@@ -330,13 +330,13 @@ TEST(GltfAsset, ATiffTextureUsesTheConvertedCopyBesideIt) {
     b.doc["materials"] = json::array({ { { "name", "Chunks" }, { "pbrMetallicRoughness", { { "baseColorTexture", { { "index", 0 } } } } } } });
     addQuadMesh(b, true, 0);
     b.doc["nodes"] = json::array({ { { "mesh", 0 } } });
-    const kke::ModelData m = kke::loadModel(b.writeGltf(dir / "tiff.gltf").string());
+    const khy::ModelData m = khy::loadModel(b.writeGltf(dir / "tiff.gltf").string());
     ASSERT_EQ(m.materials.size(), 1u);
     EXPECT_EQ(fs::path(m.materials[0].albedoTexture).filename(), "Chunks.png");
 }
 
 TEST(GltfAsset, ReadsASkinAndSamplesItsAnimation) {
-    const fs::path dir = tempDir("kke_gltf_skin");
+    const fs::path dir = tempDir("khy_gltf_skin");
     Builder b;
     // Two bones up the Y axis (root at 0, tip at 1 m) and a strip of two
     // vertices per bone: the root pair on the root, the tip pair shared.
@@ -360,9 +360,9 @@ TEST(GltfAsset, ReadsASkinAndSamplesItsAnimation) {
                                           { "samplers", json::array({ { { "input", times }, { "output", rots }, { "interpolation", "LINEAR" } } }) },
                                           { "channels", json::array({ { { "sampler", 0 }, { "target", { { "node", 1 }, { "path", "rotation" } } } } }) } } });
     b.doc["scenes"] = json::array({ { { "nodes", { 0, 1 } } } });
-    kke::ModelLoadOptions opts;
+    khy::ModelLoadOptions opts;
     opts.animationSampleRate = 10.0f;
-    const kke::ModelData m = kke::loadModel(b.writeGltf(dir / "arm.gltf").string(), opts);
+    const khy::ModelData m = khy::loadModel(b.writeGltf(dir / "arm.gltf").string(), opts);
 
     ASSERT_EQ(m.bones.size(), 2u);
     EXPECT_EQ(m.bones[0].name, "Root");
@@ -372,7 +372,7 @@ TEST(GltfAsset, ReadsASkinAndSamplesItsAnimation) {
     EXPECT_NEAR(m.bones[1].inverseBind[3][1], -1.0f, 1e-6f);
     ASSERT_EQ(m.meshes.size(), 1u);
     EXPECT_TRUE(m.meshes[0].skinned);
-    const kke::ModelVertex& v3 = m.meshes[0].vertices[3];
+    const khy::ModelVertex& v3 = m.meshes[0].vertices[3];
     EXPECT_EQ(v3.joints[0], 0u);
     EXPECT_EQ(v3.joints[1], 1u);
     EXPECT_NEAR(v3.weights[1], 0.75f, 1e-6f);
@@ -381,18 +381,18 @@ TEST(GltfAsset, ReadsASkinAndSamplesItsAnimation) {
     EXPECT_NEAR(m.boundsMax.y, 1.0f, 1e-5f);
 
     ASSERT_EQ(m.animations.size(), 1u);
-    const kke::ModelAnimation& a = m.animations[0];
+    const khy::ModelAnimation& a = m.animations[0];
     EXPECT_EQ(a.name, "Bend");
     EXPECT_NEAR(a.duration, 1.0f, 1e-6f);
     ASSERT_EQ(a.frames.size(), 11u);
     // Halfway: 45 degrees (slerp), so the tip bone sits at (-sin45, cos45).
-    const std::vector<glm::mat4> skin = kke::computeSkinMatrices(m, a.frames[5]);
+    const std::vector<glm::mat4> skin = khy::computeSkinMatrices(m, a.frames[5]);
     glm::vec3 p, n;
-    kke::ModelVertex tip;
+    khy::ModelVertex tip;
     tip.position = glm::vec3(0, 1, 0);
     tip.joints = glm::uvec4(1, 0, 0, 0);
     tip.weights = glm::vec4(1, 0, 0, 0);
-    kke::skinVertex(tip, skin, p, n);
+    khy::skinVertex(tip, skin, p, n);
     EXPECT_NEAR(p.x, -s, 1e-4f);
     EXPECT_NEAR(p.y, s, 1e-4f);
     // The un-animated tip keeps its rest transform every frame.
@@ -400,7 +400,7 @@ TEST(GltfAsset, ReadsASkinAndSamplesItsAnimation) {
 }
 
 TEST(GltfAsset, SaysWhatACompressedFileNeeds) {
-    const fs::path dir = tempDir("kke_gltf_draco");
+    const fs::path dir = tempDir("khy_gltf_draco");
     Builder b;
     addQuadMesh(b, true);
     b.doc["nodes"] = json::array({ { { "mesh", 0 } } });
@@ -408,7 +408,7 @@ TEST(GltfAsset, SaysWhatACompressedFileNeeds) {
     b.doc["extensionsRequired"] = { "KHR_draco_mesh_compression" };
     const fs::path file = b.writeGltf(dir / "draco.gltf");
     try {
-        kke::loadModel(file.string());
+        khy::loadModel(file.string());
         FAIL() << "a Draco file loaded";
     } catch (const std::runtime_error& e) {
         EXPECT_NE(std::string(e.what()).find("KHR_draco_mesh_compression"), std::string::npos) << e.what();
@@ -416,8 +416,8 @@ TEST(GltfAsset, SaysWhatACompressedFileNeeds) {
 }
 
 TEST(GltfAsset, RejectsAFileThatIsNotGltf) {
-    const fs::path dir = tempDir("kke_gltf_bad");
+    const fs::path dir = tempDir("khy_gltf_bad");
     std::ofstream(dir / "bad.glb") << "not a model";
-    EXPECT_THROW(kke::loadModel((dir / "bad.glb").string()), std::runtime_error);
-    EXPECT_THROW(kke::loadModel((dir / "missing.gltf").string()), std::runtime_error);
+    EXPECT_THROW(khy::loadModel((dir / "bad.glb").string()), std::runtime_error);
+    EXPECT_THROW(khy::loadModel((dir / "missing.gltf").string()), std::runtime_error);
 }

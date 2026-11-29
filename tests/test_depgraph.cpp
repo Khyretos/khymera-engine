@@ -1,7 +1,7 @@
-// Dependency graphs: can the game be finished, and what shape is it (kke/DepGraph.h, task 211).
-#include "kke/DepGraph.h"
-#include "kke/ScriptGen.h"
-#include "kke/ScriptVM.h"
+// Dependency graphs: can the game be finished, and what shape is it (khy/DepGraph.h, task 211).
+#include "khy/DepGraph.h"
+#include "khy/ScriptGen.h"
+#include "khy/ScriptVM.h"
 
 #include <gtest/gtest.h>
 #include <lua.h>
@@ -11,7 +11,7 @@
 #include <filesystem>
 #include <string>
 
-using namespace kke::dep;
+using namespace khy::dep;
 
 namespace {
 
@@ -30,7 +30,7 @@ const Problem* problem(const Report& r, const std::string& code) {
     return nullptr;
 }
 
-std::filesystem::path sample(const char* name) { return std::filesystem::path(KKE_SOURCE_DIR) / "tools/dep/samples" / name; }
+std::filesystem::path sample(const char* name) { return std::filesystem::path(KHY_SOURCE_DIR) / "tools/dep/samples" / name; }
 
 } // namespace
 
@@ -319,8 +319,8 @@ TEST(DepGraph, BigGraphChecksFast) {
 }
 
 TEST(DepGraph, LuaCheckDotJsonKinds) {
-    kke::ScriptVM vm;
-    kke::ScriptGen gen;
+    khy::ScriptVM vm;
+    khy::ScriptGen gen;
     gen.bind(vm);
     ASSERT_TRUE(vm.runString(R"(
       local g = {

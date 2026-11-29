@@ -1,7 +1,7 @@
 // Learned from, written anew (nothing copied): Schlick 1994, "An Inexpensive BRDF Model for Physically-based Rendering"
 // (Computer Graphics Forum 13(3), Eurographics 1994): the Fresnel approximation.
 // Shared by translucent_absorb.frag and translucent_light.frag (see
-// kke::DynamicMeshRenderer::drawTranslucent). #include after
+// khy::DynamicMeshRenderer::drawTranslucent). #include after
 // pbr_common.glsl. Per vertex: color = tint (sRGB), uv.x = density,
 // uv.y = milkiness.
 //
@@ -28,14 +28,14 @@ vec3 translucentTransmittance(vec3 tintLinear, float density, float milkiness, f
     return t * (1.0 - translucentFresnel(NdotV)) * (1.0 - 0.85 * clamp(milkiness, 0.0, 1.0));
 }
 
-// Thin panes (window glass, kke::DynamicMeshRenderer::drawGlass, task 156k):
+// Thin panes (window glass, khy::DynamicMeshRenderer::drawGlass, task 156k):
 // the push's metallic is negative. A pane is two faces a few millimetres
 // apart, not a body: the path through it grows only as far as the ray
 // refracted inside allows (1 / cos of the refracted angle, at most 1.34 for
 // n = 1.5), nothing is scattered, and each face loses its Fresnel share.
 // The volume above took 1 m / cos(view angle), so a pane seen at a glancing
 // angle up close absorbed and scattered like an 8 m jelly: frosted, milky.
-// The CPU copy is kke::thinPaneTransmittance (Refraction.h).
+// The CPU copy is khy::thinPaneTransmittance (Refraction.h).
 bool translucentThin(float metallic) { return metallic < 0.0; }
 
 vec3 thinPaneTransmittance(vec3 tintLinear, float density, float NdotV) {

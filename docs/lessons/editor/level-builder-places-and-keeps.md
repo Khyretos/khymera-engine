@@ -39,7 +39,7 @@ writing `models.spawn` lines. Kees asked for a level builder and plan views.
 ## The fix
 
 engine/src/modules/EditorBuilderUi.cpp: `assetsView` (filter, clipped list,
-drag source `KKE_ASSET`), `builderOverlay` (the landing ring, drop on release),
+drag source `KHY_ASSET`), `builderOverlay` (the landing ring, drop on release),
 `placeAsset` / `duplicateSelection` / `deleteSelection` /
 `dropSelectionToSurface` (each an undo step), `surfaceHit` (physics, then model
 boxes, then the ground), `blueprintPanes` (three orthographic plans).

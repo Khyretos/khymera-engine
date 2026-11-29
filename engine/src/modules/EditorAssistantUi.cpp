@@ -1,28 +1,28 @@
 // The AI assistant (task 227c, docs/ASSISTANT.md): a chat with your own model in the right side bar, which makes the
 // game with you. It reads the manual, changes the game's files, runs the game and drives this editor (opens panels,
-// picks things) through the engine's own tools. The work is tools/agent/kke_assistant.py, one run per turn (the same
+// picks things) through the engine's own tools. The work is tools/agent/khy_assistant.py, one run per turn (the same
 // for people, the editor and agents); this panel types or records what you say, runs it and shows what it does.
 // The set-up is one YAML file listing your models, speech server and MCP servers, the way Continue (continue.dev,
 // Apache-2.0) sets up its models; Copilot Chat's side panel in VS Code is the layout idea.
-#include "kke/Isolation.h"
-#include "kke/modules/EditorModule.h"
+#include "khy/Isolation.h"
+#include "khy/modules/EditorModule.h"
 
 #include "../ProjectList.h"
 #include "DebugUi.h"
 #include "EditorWindows.h"
 #include "LiveLinkModule.h"
-#include "kke/Application.h"
-#include "kke/AudioBackend.h"
-#include "kke/DevTools.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/Gui.h"
-#include "kke/Log.h"
-#include "kke/Platform.h"
-#include "kke/RuntimeFolder.h"
-#include "kke/ImpactSynth.h"
-#include "kke/modules/AudioModule.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/AudioBackend.h"
+#include "khy/DevTools.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/Gui.h"
+#include "khy/Log.h"
+#include "khy/Platform.h"
+#include "khy/RuntimeFolder.h"
+#include "khy/ImpactSynth.h"
+#include "khy/modules/AudioModule.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <glm/gtc/constants.hpp>
 #include <nlohmann/json.hpp>
@@ -46,7 +46,7 @@
 #include <thread>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 bool editorImageSize(const std::string& path, int& width, int& height); // EditorTwoDTools.cpp
 
@@ -106,13 +106,13 @@ struct AssistantState {
     char why[512] = {};
     std::string enlarged;    // the picture shown big (a click on it)
     std::future<std::string> setupRun; // setUp's model list, read on a worker: the editor never waits for Python
-    std::future<std::string> testRun;  // the Test connection button's answer (kke_assistant.py --test), read on a worker
+    std::future<std::string> testRun;  // the Test connection button's answer (khy_assistant.py --test), read on a worker
     std::unique_ptr<platform::Process> popOut; // the chat in its own window (Pop out); the panel waits while it runs
-    bool alone = false;                         // this program is that window (KKE_EDITOR_PAGE=assistant)
+    bool alone = false;                         // this program is that window (KHY_EDITOR_PAGE=assistant)
     uint16_t editorPort = 0;                    // alone: the editor's live link, which its tools and Show me work on
     bool focusInput = false;                    // assistantDraft: the box gets the keyboard next frame
     gui::Id lastDock = 0;                       // the dock it was last in: Dock back puts it there again
-    // Is the model's server up (kke_assistant.py --ping, on a worker)? The status row and the setup card read it.
+    // Is the model's server up (khy_assistant.py --ping, on a worker)? The status row and the setup card read it.
     std::future<std::string> pingRun;
     enum class Link { Unknown, Checking, Connected, Missing } link = Link::Unknown;
     std::string linkWhy;       // plain words, never the server's address
@@ -123,7 +123,7 @@ struct AssistantState {
     int context = 0, window = 0; // tokens the last request read, and the most the model can (0: not known)
     double spentTokens = 0.0;    // every token this conversation has used, and what it cost (kept beside the chat)
     float spentUsd = 0.0f;
-    // The pills under the text box: what the assistant has to work with (kke_assistant.py --tools, on a worker).
+    // The pills under the text box: what the assistant has to work with (khy_assistant.py --tools, on a worker).
     struct Capability {
         std::string id, label, why, kind;
         int count = 0;
@@ -156,7 +156,7 @@ AssistantState& state() {
 
 std::string python() { return pythonProgram(); } // the download's own, else the PC's
 
-std::string scriptIn(const fs::path& repo) { return (repo / "tools" / "agent" / "kke_assistant.py").string(); }
+std::string scriptIn(const fs::path& repo) { return (repo / "tools" / "agent" / "khy_assistant.py").string(); }
 std::string script(const AssistantState& s) { return scriptIn(s.repo); }
 
 // Runs the assistant script once and waits for it (the model list: quick, no network).
@@ -183,14 +183,14 @@ std::string runNow(const AssistantState& s, std::vector<std::string> args) { ret
 
 void loadHistory(AssistantState& s) {
     s.lines.clear();
-    if (std::ifstream totals(s.project / ".kke" / "assistant" / "totals.json"); totals)
+    if (std::ifstream totals(s.project / ".khy" / "assistant" / "totals.json"); totals)
         if (const nlohmann::json t = nlohmann::json::parse(totals, nullptr, false); t.is_object()) {
             s.context = t.value("context", 0);
             s.window = t.value("window", 0);
             s.spentTokens = t.value("tokens", 0.0);
             s.spentUsd = t.value("usd", 0.0f);
         }
-    std::ifstream in(s.project / ".kke" / "assistant" / "chat.json");
+    std::ifstream in(s.project / ".khy" / "assistant" / "chat.json");
     if (!in) return;
     const nlohmann::json j = nlohmann::json::parse(in, nullptr, false);
     if (!j.is_array()) return;
@@ -216,8 +216,8 @@ void setUp(AssistantState& s, Application* app) {
         if (auto* scripts = app->getModule<ScriptModule>(); scripts && !scripts->gameFolder().empty()) s.project = fs::path(scripts->gameFolder()).parent_path();
     if (s.repo.empty() && !s.project.empty()) s.repo = projects::findRepo(s.project); // the build folder elsewhere: from the game's folder
     if (s.repo.empty()) {
-        s.setupError = "The engine's tools were not found next to this program (KKE_REPO names the engine folder): the assistant runs "
-                       "tools/agent/kke_assistant.py.";
+        s.setupError = "The engine's tools were not found next to this program (KHY_REPO names the engine folder): the assistant runs "
+                       "tools/agent/khy_assistant.py.";
         return;
     }
     std::vector<std::string> args = { "--models" };
@@ -401,7 +401,7 @@ void micWave(Recording& rec, float fs) {
 }
 
 bool writeWav(const fs::path& file, const std::vector<float>& mono) {
-    kke::isolation::ofstream out(file, std::ios::binary);
+    khy::isolation::ofstream out(file, std::ios::binary);
     if (!out) return false;
     auto u32 = [&](uint32_t v) { out.write(reinterpret_cast<const char*>(&v), 4); };
     auto u16 = [&](uint16_t v) { out.write(reinterpret_cast<const char*>(&v), 2); };
@@ -435,11 +435,11 @@ void EditorModule::assistantStart(const std::string& said, const std::string& au
     else if (said.size() <= kSayOnCommandLine) args.insert(args.end(), { "--say", said });
     else {
         // Long text goes in a file: a command line has a length limit (about 32 000 characters on Windows), the box has none.
-        // It sits beside said.wav in the project's .kke/assistant folder and is written again for each long message.
-        const fs::path file = (s.project.empty() ? s.repo : s.project) / ".kke" / "assistant" / "said.txt";
+        // It sits beside said.wav in the project's .khy/assistant folder and is written again for each long message.
+        const fs::path file = (s.project.empty() ? s.repo : s.project) / ".khy" / "assistant" / "said.txt";
         std::error_code ec;
-        kke::isolation::makeFolders(file.parent_path(), ec);
-        kke::isolation::ofstream out(file, std::ios::binary);
+        khy::isolation::makeFolders(file.parent_path(), ec);
+        khy::isolation::ofstream out(file, std::ios::binary);
         out << said;
         out.close();
         if (out) args.insert(args.end(), { "--say-file", file.string() });
@@ -466,7 +466,7 @@ void EditorModule::assistantStart(const std::string& said, const std::string& au
     spec.workingFolder = s.repo.string();
     spec.captureOutput = true;
     // Its runs use this editor's own programs, not whatever build folder happens to be in the engine's source.
-    spec.setEnvironment = { { "KKE_BIN", fs::path(programsRoot()).string() } };
+    spec.setEnvironment = { { "KHY_BIN", fs::path(programsRoot()).string() } };
     std::string error;
     s.process = platform::Process::start(spec, &error);
     if (!s.process) {
@@ -485,19 +485,19 @@ void EditorModule::popOutAssistant() {
     if (s.popOut) return;
     auto* live = m_app ? m_app->getModule<LiveLinkModule>() : nullptr;
     platform::ProcessSpec spec;
-    const std::string self = platform::programFolder() + "kke_editor"
+    const std::string self = platform::programFolder() + "khy_editor"
 #ifdef _WIN32
                              + ".exe"
 #endif
         ;
     std::error_code ec;
-    // The editor program itself when it is there (kke_editor), else this program (a game run with the editor) again.
-    spec.args = { fs::exists(self, ec) ? self : (fs::path(platform::programFolder()) / ".." / "editor" / "kke_editor").string() };
-    spec.setEnvironment = { { "KKE_EDITOR", "1" }, { "KKE_EDITOR_PAGE", "assistant" }, { "KKE_WINDOW", "420x640" },
-                            { "KKE_ASSISTANT_EDITOR", live ? std::to_string(live->port()) : std::string("0") } };
-    if (!s.project.empty()) spec.setEnvironment.emplace_back("KKE_PROJECT_DIR", s.project.string());
+    // The editor program itself when it is there (khy_editor), else this program (a game run with the editor) again.
+    spec.args = { fs::exists(self, ec) ? self : (fs::path(platform::programFolder()) / ".." / "editor" / "khy_editor").string() };
+    spec.setEnvironment = { { "KHY_EDITOR", "1" }, { "KHY_EDITOR_PAGE", "assistant" }, { "KHY_WINDOW", "420x640" },
+                            { "KHY_ASSISTANT_EDITOR", live ? std::to_string(live->port()) : std::string("0") } };
+    if (!s.project.empty()) spec.setEnvironment.emplace_back("KHY_PROJECT_DIR", s.project.string());
     // Its own live link would take this editor's port: off, and none of the run-only switches of tests.
-    spec.unsetEnvironment = { "KKE_LIVE", "KKE_SHOTS", "KKE_QUIT_AT_FRAME", "KKE_EDITOR_RUN", "KKE_INPUT_PLAYBACK", "KKE_INPUT_RECORD", "KKE_OPEN" };
+    spec.unsetEnvironment = { "KHY_LIVE", "KHY_SHOTS", "KHY_QUIT_AT_FRAME", "KHY_EDITOR_RUN", "KHY_INPUT_PLAYBACK", "KHY_INPUT_RECORD", "KHY_OPEN" };
     std::string error;
     s.popOut = platform::Process::start(spec, &error);
     if (!s.popOut) s.lines.push_back({ Line::Kind::Error, "The assistant's own window did not start: " + error, {} });
@@ -506,7 +506,7 @@ void EditorModule::popOutAssistant() {
 
 bool EditorModule::assistantAlone() {
     static const bool alone = [] {
-        const char* page = std::getenv("KKE_EDITOR_PAGE");
+        const char* page = std::getenv("KHY_EDITOR_PAGE");
         return page && std::string(page) == "assistant";
     }();
     return alone;
@@ -517,7 +517,7 @@ bool EditorModule::assistantWindow() {
     AssistantState& s = state();
     if (!s.alone) {
         s.alone = true;
-        if (const char* port = std::getenv("KKE_ASSISTANT_EDITOR"); port && *port) s.editorPort = uint16_t(std::clamp(std::atoi(port), 0, 65535));
+        if (const char* port = std::getenv("KHY_ASSISTANT_EDITOR"); port && *port) s.editorPort = uint16_t(std::clamp(std::atoi(port), 0, 65535));
     }
     m_prefs.showAssistant = true;
     assistantPanel();
@@ -682,7 +682,7 @@ void EditorModule::assistantPanel() {
     }
     if (!setUpDone(s)) {
         gui::textDisabled("Starting the assistant...");
-        ui::explain("Starting", "The assistant's helper (tools/agent/kke_assistant.py) is reading its config and your models. The editor keeps running meanwhile.");
+        ui::explain("Starting", "The assistant's helper (tools/agent/khy_assistant.py) is reading its config and your models. The editor keeps running meanwhile.");
         gui::end();
         return;
     }
@@ -865,7 +865,7 @@ void EditorModule::assistantPanel() {
         gui::textWrapped("The assistant needs a model server to talk to, and none answered: %s.", s.linkWhy.c_str());
         gui::textWrapped("1. Start a model server. The easiest is Ollama on this PC: install it from ollama.com, then run "
                          "\"ollama pull qwen3.5:9b-q8_0\" once. A server on another computer works too.");
-        gui::textWrapped("2. Tell the editor about it: copy tools/agent/assistant.example.yaml to ~/.config/kke/assistant.yaml and "
+        gui::textWrapped("2. Tell the editor about it: copy tools/agent/assistant.example.yaml to ~/.config/khy/assistant.yaml and "
                          "put your model's name in it (and its address and key file, for a server on another computer).");
         gui::textWrapped("3. Press Retry. (Or use a hosted AI with your own key: the second guide.)");
         gui::popTextWrapPos();
@@ -1020,7 +1020,7 @@ void EditorModule::assistantPanel() {
                     if (!s.alone) ui::point(control.c_str(), note.c_str());
                     else if (s.editorPort != 0) { // the control is in the editor's window: point there, over its live link
                         platform::ProcessSpec spec;
-                        spec.args = { python(), "-X", "utf8", (s.repo / "tools" / "agent" / "kke_agent.py").string(), "point", control, "--note", note, "--port",
+                        spec.args = { python(), "-X", "utf8", (s.repo / "tools" / "agent" / "khy_agent.py").string(), "point", control, "--note", note, "--port",
                                       std::to_string(s.editorPort) };
                         spec.workingFolder = s.repo.string();
                         std::string err;
@@ -1068,7 +1068,7 @@ void EditorModule::assistantPanel() {
     if (s.askId > 0 && running && s.askPicture) {
         ui::message(ui::Colour::Warn, s.askText.c_str());
         auto reply = [&](const std::string& words) {
-            kke::isolation::ofstream(s.project / ".kke" / "assistant" / ("answer-" + std::to_string(s.askId))) << words;
+            khy::isolation::ofstream(s.project / ".khy" / "assistant" / ("answer-" + std::to_string(s.askId))) << words;
             const bool yes = words == "yes";
             s.lines.push_back({ Line::Kind::You, yes ? std::string("Yes, that's it.") : "No. " + std::string(s.why), {} });
             s.askId = 0;
@@ -1082,7 +1082,7 @@ void EditorModule::assistantPanel() {
     } else if (s.askId > 0 && running && s.askRestart) {
         ui::message(ui::Colour::Warn, s.askText.c_str());
         auto answer = [&](bool yes) {
-            kke::isolation::ofstream(s.project / ".kke" / "assistant" / ("answer-" + std::to_string(s.askId))) << (yes ? "yes" : "no");
+            khy::isolation::ofstream(s.project / ".khy" / "assistant" / ("answer-" + std::to_string(s.askId))) << (yes ? "yes" : "no");
             s.lines.push_back({ Line::Kind::You, yes ? std::string("Restart now.") : std::string("Not now."), {} });
             s.restartAfter = yes;
             s.askId = 0;
@@ -1095,7 +1095,7 @@ void EditorModule::assistantPanel() {
     } else if (s.askId > 0 && running) {
         ui::message(ui::Colour::Warn, s.askText.c_str());
         auto answer = [&](const char* word) {
-            kke::isolation::ofstream(s.project / ".kke" / "assistant" / ("answer-" + std::to_string(s.askId))) << word;
+            khy::isolation::ofstream(s.project / ".khy" / "assistant" / ("answer-" + std::to_string(s.askId))) << word;
             s.lines.push_back({ Line::Kind::Result, s.askText, std::strcmp(word, "yes") == 0 ? "allowed" : "refused", std::strcmp(word, "yes") == 0 });
             s.askId = 0;
         };
@@ -1165,9 +1165,9 @@ void EditorModule::assistantPanel() {
             samples.swap(s.mic->samples);
         }
         s.mic.reset();
-        const fs::path wav = (s.project.empty() ? s.repo : s.project) / ".kke" / "assistant" / "said.wav";
+        const fs::path wav = (s.project.empty() ? s.repo : s.project) / ".khy" / "assistant" / "said.wav";
         std::error_code ec;
-        kke::isolation::makeFolders(wav.parent_path(), ec);
+        khy::isolation::makeFolders(wav.parent_path(), ec);
         if (samples.size() < kMicRate / 4) s.lines.push_back({ Line::Kind::Error, "Nothing was heard: hold on a little longer.", {} });
         else if (!writeWav(wav, samples)) s.lines.push_back({ Line::Kind::Error, "Can't write " + wav.string(), {} });
         else {
@@ -1272,11 +1272,11 @@ void EditorModule::assistantPanel() {
     }
     s.bottomHeight = gui::cursorScreenPos().y - bottomTop;
     gui::end();
-    // KKE_EDITOR_ASSISTANT_SAY=<words> (pictures, tests): said once, when the panel first shows.
+    // KHY_EDITOR_ASSISTANT_SAY=<words> (pictures, tests): said once, when the panel first shows.
     if (!s.envSaid) {
         s.envSaid = true;
-        if (const char* say = dev::env("KKE_EDITOR_ASSISTANT_SAY"); say && *say) assistantStart(say, {});
+        if (const char* say = dev::env("KHY_EDITOR_ASSISTANT_SAY"); say && *say) assistantStart(say, {});
     }
 }
 
-} // namespace kke
+} // namespace khy

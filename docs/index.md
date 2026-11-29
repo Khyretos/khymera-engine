@@ -27,7 +27,7 @@ from there.
     (screenshots, logs, tests) before they count as done. Read it and
     question it like any codebase you didn't write yourself.
 
-![Break the targets, a game written only in Lua, running in kke_demo](../games/first_lua_game/screenshot.png)
+![Break the targets, a game written only in Lua, running in khy_demo](../games/first_lua_game/screenshot.png)
 
 ## What you get
 
@@ -50,7 +50,7 @@ What is solid, partial or not started yet, system by system, is in the
 ## Start here
 
 1. [Install and build](BUILDING.md): one command after the system packages.
-   Then `./kke editor` in `build/bin` opens the editor; [where is what](WHERE_IS_WHAT.md)
+   Then `./khy editor` in `build/bin` opens the editor; [where is what](WHERE_IS_WHAT.md)
    maps every folder.
 2. [Make your own game](tutorials/getting-started.md): copy the starter
    template and run it.

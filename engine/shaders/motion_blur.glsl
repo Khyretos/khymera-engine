@@ -1,4 +1,4 @@
-// Motion blur from the camera's movement (ENG-F10 part 4, kke::MotionBlurPass;
+// Motion blur from the camera's movement (ENG-F10 part 4, khy::MotionBlurPass;
 // the CPU copy and the tests' reference is engine/src/MotionBlur.cpp). Each
 // pixel's motion comes from its depth and last frame's camera; the light is
 // gathered along it, each sample weighed by depth (McGuire et al. 2012).
@@ -23,10 +23,10 @@ layout(push_constant) uniform Push {
 
 float viewDistance(float depth) { return pc.lens.y / (depth + pc.lens.x); }
 
-// kke::motionInFront
+// khy::motionInFront
 float inFront(float nearer, float farther) { return clamp((farther - nearer) / (0.02 * max(farther, 1e-3)) + 0.5, 0.0, 1.0); }
 
-// This pixel's smear in pixels: kke::motionPrevious, then kke::motionSmear.
+// This pixel's smear in pixels: khy::motionPrevious, then khy::motionSmear.
 vec2 smearAt(ivec2 p, vec2 size, float depth) {
     vec2 uv = (vec2(p) + 0.5) / size;
     vec4 prev = pc.reproject * vec4(uv * 2.0 - 1.0, depth, 1.0);

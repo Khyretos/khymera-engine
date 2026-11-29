@@ -37,7 +37,7 @@ pelvis and knee; run up also on pose pops.
 engine/src/animation/procedural/CharacterIk.cpp (per-foot stair weight, ball pivot, meters), engine/src/animation/procedural/StairGait.cpp (hold weight, landing
 on the sole's ground, down body timing), games/template/src/PlayerModule.cpp (stair pace).
 
-Cloud (lavapipe, KKE_FIXED_DT=60, record_122d stair parts): walk up passes every meter (slide 2.59, standing 1.07,
+Cloud (lavapipe, KHY_FIXED_DT=60, record_122d stair parts): walk up passes every meter (slide 2.59, standing 1.07,
 pelvis -0.2 cm, knee 152.5, soles 2.6 mm, pops 12). Walk down and run down pass slide, standing foot, soles and pops
 but stay under on pelvis (3.6 / 4.8 cm) and knee (138 / 130): going down a person lowers the body on a bent standing
 knee, so the walking-on-flat thresholds read that as a fault. Run up (two treads a step) still fails slide 3.5 cm and

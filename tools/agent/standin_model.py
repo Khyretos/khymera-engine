@@ -20,7 +20,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 
 class Handler(BaseHTTPRequestHandler):
-    def do_GET(self):  # noqa: N802 the model list, which the panel's connection check (kke_assistant.py --ping) reads
+    def do_GET(self):  # noqa: N802 the model list, which the panel's connection check (khy_assistant.py --ping) reads
         self.answer({"object": "list", "data": [{"id": "standin", "object": "model"}]})
 
     def do_POST(self):  # noqa: N802 (http.server's name)

@@ -1,34 +1,34 @@
-// Credit: see kke/SteamAudioSpatializer.h.
-#include "kke/Timers.h"
-#include "kke/InputEvent.h"
-#include "kke/Platform.h"
-#include "kke/modules/AudioModule.h"
+// Credit: see khy/SteamAudioSpatializer.h.
+#include "khy/Timers.h"
+#include "khy/InputEvent.h"
+#include "khy/Platform.h"
+#include "khy/modules/AudioModule.h"
 
 
-#include "kke/Application.h"
-#include "kke/AudioBackend.h"
-#include "kke/AudioDiffraction.h"
-#include "kke/CookedFile.h"
-#include "kke/DevTools.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/Log.h"
-#include "kke/Mood.h"
-#if KKE_ENABLE_STEAM_AUDIO
-#include "kke/SteamAudioSpatializer.h"
+#include "khy/Application.h"
+#include "khy/AudioBackend.h"
+#include "khy/AudioDiffraction.h"
+#include "khy/CookedFile.h"
+#include "khy/DevTools.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/Log.h"
+#include "khy/Mood.h"
+#if KHY_ENABLE_STEAM_AUDIO
+#include "khy/SteamAudioSpatializer.h"
 #endif
-#include "kke/WavFile.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/SoundVisualizerModule.h"
-#if KKE_ENABLE_JOLT
-#include "kke/modules/RigidBodyModule.h"
+#include "khy/WavFile.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/SoundVisualizerModule.h"
+#if KHY_ENABLE_JOLT
+#include "khy/modules/RigidBodyModule.h"
 #endif
-#if KKE_ENABLE_FEMFX
-#include "kke/modules/PhysicsModule.h"
+#if KHY_ENABLE_FEMFX
+#include "khy/modules/PhysicsModule.h"
 #endif
 
 #include <glm/gtc/constants.hpp>
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <cmath>
@@ -44,7 +44,7 @@
 #include <cstdio>
 #endif
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 
@@ -99,10 +99,10 @@ void AudioModule::init(Application& app) {
     auto log = log::get(name());
     loadLibrary();
 
-    const char* fixedDt = dev::env("KKE_FIXED_DT");
-    const bool wantDevice = wantsDevice(settings.openDevice, std::getenv("KKE_AUDIO"), fixedDt);
+    const char* fixedDt = dev::env("KHY_FIXED_DT");
+    const bool wantDevice = wantsDevice(settings.openDevice, std::getenv("KHY_AUDIO"), fixedDt);
     if (settings.openDevice && !wantDevice && fixedDt && *fixedDt)
-        log->info("Fixed frame time: no output device, sound follows the game clock (KKE_AUDIO=on to hear it anyway)");
+        log->info("Fixed frame time: no output device, sound follows the game clock (KHY_AUDIO=on to hear it anyway)");
     if (wantDevice) {
         AudioMixer* mixer = m_mixer.get();
         std::string why;
@@ -120,17 +120,17 @@ void AudioModule::init(Application& app) {
             log->warn("No audio output device; running silent (sounds are still mixed for the visualizer)");
         }
     }
-    if (const char* t = std::getenv("KKE_AUDIO_TOUR"); t && *t && *t != '0') tour = true;
-    if (const char* b = std::getenv("KKE_AUDIO_BINAURAL"); b && *b && *b != '0') settings.spatial = SpatialMode::Binaural;
-    if (const char* h = std::getenv("KKE_AUDIO_HRTF"); h && *h && std::strcmp(h, "0") != 0) {
+    if (const char* t = std::getenv("KHY_AUDIO_TOUR"); t && *t && *t != '0') tour = true;
+    if (const char* b = std::getenv("KHY_AUDIO_BINAURAL"); b && *b && *b != '0') settings.spatial = SpatialMode::Binaural;
+    if (const char* h = std::getenv("KHY_AUDIO_HRTF"); h && *h && std::strcmp(h, "0") != 0) {
         settings.spatial = SpatialMode::Hrtf;
         if (std::strcmp(h, "1") != 0) settings.hrtfSofaFile = h; // a SOFA file
     }
     setSpatialMode(settings.spatial);
-    if (const char* r = std::getenv("KKE_AUDIO_RECORD"); r && *r) startRecording(r);
+    if (const char* r = std::getenv("KHY_AUDIO_RECORD"); r && *r) startRecording(r);
     log->info("Audio ready: {} Hz, {} voices, output: {}", settings.sampleRate, settings.maxVoices, m_deviceName);
 
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     if (!occlusionQuery) {
         // Every wall between the two, each by its material and thickness
         // (materials' transmission is for ~30 cm): a thin wood partition
@@ -200,12 +200,12 @@ void AudioModule::init(Application& app) {
 #endif
 }
 
-bool AudioModule::hrtfAvailable() { return KKE_ENABLE_STEAM_AUDIO != 0; }
+bool AudioModule::hrtfAvailable() { return KHY_ENABLE_STEAM_AUDIO != 0; }
 
 SpatialMode AudioModule::setSpatialMode(SpatialMode mode) {
     if (mode == SpatialMode::Hrtf && !m_mixer->hasSpatializer()) {
-        std::string why = "this build has no HRTF backend (configure with -DKKE_ENABLE_STEAM_AUDIO=ON)";
-#if KKE_ENABLE_STEAM_AUDIO
+        std::string why = "this build has no HRTF backend (configure with -DKHY_ENABLE_STEAM_AUDIO=ON)";
+#if KHY_ENABLE_STEAM_AUDIO
         if (!m_hrtfFailed) {
             SteamAudioSpatializer::Settings ss;
             ss.sampleRate = settings.sampleRate;
@@ -344,16 +344,16 @@ bool AudioModule::fromLibrary(std::string_view event, float intensity, uint32_t 
 
 void AudioModule::loadLibrary() {
     auto log = log::get(name());
-    if (const char* g = std::getenv("KKE_GENERATED_SOUNDS"); g && *g) settings.generatedSounds = std::string(g) != "0";
-    if (const char* dir = std::getenv("KKE_SOUNDS_DIR"); dir && (std::string(dir) == "off" || std::string(dir) == "0")) {
-        log->info("KKE_SOUNDS_DIR={}: no sound library", dir);
+    if (const char* g = std::getenv("KHY_GENERATED_SOUNDS"); g && *g) settings.generatedSounds = std::string(g) != "0";
+    if (const char* dir = std::getenv("KHY_SOUNDS_DIR"); dir && (std::string(dir) == "off" || std::string(dir) == "0")) {
+        log->info("KHY_SOUNDS_DIR={}: no sound library", dir);
         return;
     }
     const std::string file = !settings.soundLibrary.empty() ? settings.soundLibrary : SoundLibrary::findMappingFile(platform::programFolder());
     if (file.empty()) {
         // Info, not a warning: a fresh project has no sounds and nothing is wrong yet (158-40m: Problems (1) on a new
         // project). The first sound the game asks for and can't get warns ("No sound for ... (there is none)").
-        log->info("No sound library (assets/sounds/sound_events.yaml or KKE_SOUNDS_DIR): impacts, footsteps and menus are {}. "
+        log->info("No sound library (assets/sounds/sound_events.yaml or KHY_SOUNDS_DIR): impacts, footsteps and menus are {}. "
                   "docs/AUDIO.md \"Sound library\" says how to set it up.",
                   settings.generatedSounds ? "the generated ones" : "silent");
         return;
@@ -535,7 +535,7 @@ AudioModule::SoundPath AudioModule::soundPath(const glm::vec3& listener, const g
 }
 
 void AudioModule::handleContacts() {
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     auto* rb = m_app->getModule<RigidBodyModule>();
     if (!rb) return;
     const auto& contacts = rb->frameContacts();
@@ -573,7 +573,7 @@ void AudioModule::handleContacts() {
 }
 
 void AudioModule::handleSoftImpacts() {
-#if KKE_ENABLE_FEMFX
+#if KHY_ENABLE_FEMFX
     auto* phys = m_app->getModule<PhysicsModule>();
     if (!phys) return;
     std::vector<const PhysicsModule::ImpactEvent*> sorted;
@@ -605,7 +605,7 @@ void AudioModule::handleSoftImpacts() {
 }
 
 void AudioModule::handleBreaks() {
-#if KKE_ENABLE_FEMFX
+#if KHY_ENABLE_FEMFX
     auto* phys = m_app->getModule<PhysicsModule>();
     if (!phys) return;
     int n = 0;
@@ -787,7 +787,7 @@ SoundHandle AudioModule::decodeSound(const std::string& path, int sampleRate, st
     // Through the asset reader, like art: a release ships the sound packs
     // cooked (their licences allow them inside a game, never as files
     // anyone can lift out: docs/AUDIO.md "Licences and credits"), and
-    // KKE_ASSET_TRACE lists the sounds a run used.
+    // KHY_ASSET_TRACE lists the sounds a run used.
     std::vector<uint8_t> bytes;
     std::string readWhy;
     if (!cooked::readAssetFile(path, bytes, &readWhy)) {
@@ -814,7 +814,7 @@ bool AudioModule::loadsOnWorker() const {
 #ifdef __EMSCRIPTEN__
     return false; // no worker threads in the browser build
 #else
-    return decodesOnWorker(settings.decodeOnWorker && m_mixer != nullptr, m_deviceRunning, dev::env("KKE_FIXED_DT"));
+    return decodesOnWorker(settings.decodeOnWorker && m_mixer != nullptr, m_deviceRunning, dev::env("KHY_FIXED_DT"));
 #endif
 }
 
@@ -999,4 +999,4 @@ void AudioModule::shutdown() {
     if (recording()) stopRecording(); // after the device: nothing mixes any more
 }
 
-} // namespace kke
+} // namespace khy

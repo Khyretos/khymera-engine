@@ -1,6 +1,6 @@
-// Scene wires (kke/Wires.h): an output reaches an input along a wire, after its delay, once or always; unknown
+// Scene wires (khy/Wires.h): an output reaches an input along a wire, after its delay, once or always; unknown
 // inputs fall through to the owner; the set saves and loads; it reads back as Lua.
-#include "kke/Wires.h"
+#include "khy/Wires.h"
 
 #include <gtest/gtest.h>
 
@@ -10,8 +10,8 @@
 
 namespace {
 
-kke::Wire wire(const char* from, const char* output, const char* to, const char* input, float delay = 0.0f) {
-    kke::Wire w;
+khy::Wire wire(const char* from, const char* output, const char* to, const char* input, float delay = 0.0f) {
+    khy::Wire w;
     w.from = from;
     w.output = output;
     w.to = to;
@@ -23,12 +23,12 @@ kke::Wire wire(const char* from, const char* output, const char* to, const char*
 } // namespace
 
 TEST(Wires, AnOutputReachesTheInputItIsWiredTo) {
-    kke::WireBus bus;
-    kke::WireSet set;
+    khy::WireBus bus;
+    khy::WireSet set;
     set.wires.push_back(wire("pad", "onEnter", "door", "open"));
     bus.setWires(set);
     std::vector<std::string> got;
-    kke::WireThing door;
+    khy::WireThing door;
     door.name = "door";
     bus.addThing(door, { { "open", [&](const std::string& a) { got.push_back("open:" + a); } } });
     EXPECT_EQ(bus.fire("pad", "onEnter", "player"), 1);
@@ -41,14 +41,14 @@ TEST(Wires, AnOutputReachesTheInputItIsWiredTo) {
 }
 
 TEST(Wires, ADelayWaitsAndOnceWorksOnce) {
-    kke::WireBus bus;
-    kke::WireSet set;
+    khy::WireBus bus;
+    khy::WireSet set;
     set.wires.push_back(wire("pad", "onEnter", "door", "open", 0.5f));
     set.wires.back().once = true;
     set.wires.back().arg = "slow";
     bus.setWires(set);
     std::vector<std::string> got;
-    kke::WireThing door;
+    khy::WireThing door;
     door.name = "door";
     bus.addThing(door, { { "open", [&](const std::string& a) { got.push_back(a); } } });
     bus.fire("pad", "onEnter");
@@ -64,8 +64,8 @@ TEST(Wires, ADelayWaitsAndOnceWorksOnce) {
 }
 
 TEST(Wires, AnInputNoThingHasGoesToTheOwner) {
-    kke::WireBus bus;
-    kke::WireSet set;
+    khy::WireBus bus;
+    khy::WireSet set;
     set.wires.push_back(wire("button", "onPress", "lamp", "toggle"));
     bus.setWires(set);
     std::string seen;
@@ -75,12 +75,12 @@ TEST(Wires, AnInputNoThingHasGoesToTheOwner) {
     };
     bus.fire("button", "onPress");
     EXPECT_EQ(seen, "button.onPress->lamp.toggle");
-    EXPECT_FALSE(kke::WireBus().send("nothing", "x"));
+    EXPECT_FALSE(khy::WireBus().send("nothing", "x"));
 }
 
 TEST(Wires, ThingsGoWithTheirScript) {
-    kke::WireBus bus;
-    kke::WireThing a, b;
+    khy::WireBus bus;
+    khy::WireThing a, b;
     a.name = "a";
     a.source = "level.lua";
     b.name = "b";
@@ -92,16 +92,16 @@ TEST(Wires, ThingsGoWithTheirScript) {
 }
 
 TEST(Wires, SavedLoadedAndReadBackAsLua) {
-    kke::WireSet set;
+    khy::WireSet set;
     set.wires.push_back(wire("pad", "onEnter", "door", "open", 1.5f));
     set.wires.back().once = true;
     set.wires.push_back(wire("pad", "onLeave", "door", "close"));
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "kke_wires_test";
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_wires_test";
     std::filesystem::create_directories(dir);
     const std::string file = (dir / "wires.json").string();
     std::string why;
     ASSERT_TRUE(set.save(file, &why)) << why;
-    kke::WireSet back;
+    khy::WireSet back;
     ASSERT_TRUE(back.load(file, &why)) << why;
     ASSERT_EQ(back.wires.size(), 2u);
     EXPECT_FLOAT_EQ(back.wires[0].delay, 1.5f);
@@ -112,7 +112,7 @@ TEST(Wires, SavedLoadedAndReadBackAsLua) {
     EXPECT_NE(lua.find("timer.Simple(1.5"), std::string::npos) << lua;
     EXPECT_NE(lua.find("wire.send(\"door\", \"close\", arg)"), std::string::npos) << lua;
     std::filesystem::remove_all(dir);
-    kke::WireSet none;
+    khy::WireSet none;
     EXPECT_TRUE(none.load((dir / "missing.json").string())) << "a missing file is no wires";
     EXPECT_FALSE(none.fromJson("[1]"));
     EXPECT_TRUE(none.fromJson(R"({"wires":[{"from":"a"}]})"));
@@ -120,9 +120,9 @@ TEST(Wires, SavedLoadedAndReadBackAsLua) {
 }
 
 TEST(Wires, OwnedWiresWorkLikeTheScenesAndGoWithTheirOwner) {
-    kke::WireBus bus;
+    khy::WireBus bus;
     int opened = 0;
-    kke::WireThing door;
+    khy::WireThing door;
     door.name = "door";
     bus.addThing(door, { { "open", [&](const std::string&) { ++opened; } } });
     bus.addOwned("copy#1", { wire("copy#1", "onUse", "door", "open"), wire("copy#1", "onUse", "door", "open", 0.5f) });

@@ -1,4 +1,4 @@
-// kke::Renderer's FSR 3 frame generation (setFrameGeneration, ENG-F14,
+// khy::Renderer's FSR 3 frame generation (setFrameGeneration, ENG-F14,
 // docs/RENDERING_PRINCIPLES.md "Frame generation"): the frame is tone-mapped
 // into an image of its own and its overlay into another (as for a headset,
 // RendererHeadset.cpp); Fsr3FrameGen makes the picture halfway from the last
@@ -11,15 +11,15 @@
 #include "Fsr3FrameGen.h"
 #include "Fsr3Upscaler.h"
 
-#include "kke/DevTools.h"
-#include "kke/Log.h"
+#include "khy/DevTools.h"
+#include "khy/Log.h"
 #include "VulkanCheck.h"
 
 #include <algorithm>
 #include <chrono>
 #include <string>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -149,10 +149,10 @@ void VulkanRenderer::recordFrameGeneration(VkCommandBuffer cmd) {
             if (m_generatedFrames++ == 0) log::get("FSR3")->info("frame generation: the first generated picture is on its way to the screen");
         }
     }
-    // This frame's own picture. KKE_FRAME_GENERATION_VIEW=generated (developer builds) puts the generated one
+    // This frame's own picture. KHY_FRAME_GENERATION_VIEW=generated (developer builds) puts the generated one
     // there too, so screenshots and the frame tap see what interpolation made.
     static const bool showGenerated = [] {
-        const char* v = dev::env("KKE_FRAME_GENERATION_VIEW");
+        const char* v = dev::env("KHY_FRAME_GENERATION_VIEW");
         return v && std::string(v) == "generated";
     }();
     if (showGenerated && generated) {
@@ -178,4 +178,4 @@ void VulkanRenderer::pacePresent() {
     m_lastPresentMs = now;
 }
 
-} // namespace kke
+} // namespace khy

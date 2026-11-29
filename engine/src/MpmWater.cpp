@@ -1,10 +1,10 @@
-// Credit: see kke/MpmWater.h.
-#include "kke/MpmWater.h"
+// Credit: see khy/MpmWater.h.
+#include "khy/MpmWater.h"
 
-#include "kke/Index.h"
-#include "kke/Log.h"
-#include "kke/MpmWaterGpu.h"
-#include "kke/TaskPool.h"
+#include "khy/Index.h"
+#include "khy/Log.h"
+#include "khy/MpmWaterGpu.h"
+#include "khy/TaskPool.h"
 
 #include <algorithm>
 #include <bit>
@@ -13,7 +13,7 @@
 #include <cstring>
 #include <stdexcept>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -912,4 +912,4 @@ void MpmWater::substep(float dt) {
     m_lastMaxSpeed = fastest;
 }
 
-} // namespace kke
+} // namespace khy

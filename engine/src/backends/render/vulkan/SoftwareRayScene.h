@@ -1,9 +1,9 @@
 #pragma once
-// Credit: see kke/SoftwareBvh.h.
+// Credit: see khy/SoftwareBvh.h.
 
 #include "Buffer.h"
 #include "RayScene.h"
-#include "kke/SoftwareBvh.h"
+#include "khy/SoftwareBvh.h"
 
 #include <glm/glm.hpp>
 #include <volk.h>
@@ -12,11 +12,11 @@
 #include <memory>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 class VulkanDevice;
 
-// kke::RayScene without ray query (ENG-F86): what RayScene forwards to in
+// khy::RayScene without ray query (ENG-F86): what RayScene forwards to in
 // software mode. Every geometry's BVH lives in four shared device-local
 // buffers (CWBVH nodes and triangles; refitted nodes and their triangle
 // numbers), packed again when geometry comes or goes, the GPU copying what
@@ -102,4 +102,4 @@ private:
     VkDescriptorPool m_pool = VK_NULL_HANDLE;
 };
 
-} // namespace kke
+} // namespace khy

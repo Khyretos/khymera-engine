@@ -8,10 +8,10 @@ range, default, tooltip, how it is sent over the network) and everything else re
 |---|---|
 | The editor's **Things** panel | an inspector for every part, with ranges, tooltips, units and undo |
 | `things.json` (save and load) | one generic writer and reader, a round trip test over every kind |
-| The network (`kke/PartSync.h`) | which fields are sent, how many bits, only what changed |
+| The network (`khy/PartSync.h`) | which fields are sent, how many bits, only what changed |
 | The Lua index (`thing.kinds()`) | the fields of every kind, with their tips |
 
-Code: `kke/Parts.h` (kinds, things, parts, queries, JSON), `kke/PartSync.h` (the network side), `kke/ScriptParts.h` (the Lua
+Code: `khy/Parts.h` (kinds, things, parts, queries, JSON), `khy/PartSync.h` (the network side), `khy/ScriptParts.h` (the Lua
 `thing.*` table and the real objects). Heavy systems (crowds, cloth, physics) keep their own storage; parts are the thin
 layer that says what a thing is.
 

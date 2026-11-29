@@ -1,4 +1,4 @@
-# Puts a game's files into its iOS .app after the build (kke_add_game,
+# Puts a game's files into its iOS .app after the build (khy_add_game,
 # docs/MACOS.md "iPhone and iPad"). cmake -DBIN=<bin/> -DAPP=<Game.app>
 # -DMOLTENVK=<MoltenVK.framework or empty> -DICON=<folder of AppIcon*.png> -P fill_bundle.cmake
 #
@@ -23,10 +23,10 @@ foreach(_i ${_icons})
 endforeach()
 if(MOLTENVK)
     if(NOT IS_DIRECTORY "${MOLTENVK}")
-        message(FATAL_ERROR "fill_bundle.cmake: KKE_IOS_MOLTENVK (${MOLTENVK}) is not a MoltenVK.framework folder")
+        message(FATAL_ERROR "fill_bundle.cmake: KHY_IOS_MOLTENVK (${MOLTENVK}) is not a MoltenVK.framework folder")
     endif()
     file(MAKE_DIRECTORY "${APP}/Frameworks")
     file(COPY "${MOLTENVK}" DESTINATION "${APP}/Frameworks")
 else()
-    message(WARNING "KKE_IOS_MOLTENVK is not set: ${APP} has no Vulkan and will stop at start (docs/MACOS.md)")
+    message(WARNING "KHY_IOS_MOLTENVK is not set: ${APP} has no Vulkan and will stop at start (docs/MACOS.md)")
 endif()

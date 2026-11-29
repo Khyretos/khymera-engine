@@ -1,6 +1,6 @@
 // Sword and shield (task 175): the all-rounder. Quick lights that chain left -> right -> overhead,
 // heavies that break poise, a shield that makes blocks cheap. Times are seconds at an average
-// build (kke::Build scales them); docs/COMBAT.md "Movesets" explains every field.
+// build (khy::Build scales them); docs/COMBAT.md "Movesets" explains every field.
 {
   "name": "sword_shield",
   "title": "Sword and shield",

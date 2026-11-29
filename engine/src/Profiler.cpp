@@ -1,7 +1,7 @@
-#include "kke/Profiler.h"
-#include "kke/UserData.h"
+#include "khy/Profiler.h"
+#include "khy/UserData.h"
 
-#include "kke/Log.h"
+#include "khy/Log.h"
 
 
 #include <algorithm>
@@ -16,13 +16,13 @@
 #include <string>
 #include <string_view>
 
-#if KKE_HAS_TRACY
+#if KHY_HAS_TRACY
 #include <deque>
 #include <mutex>
 #include <tracy/TracyC.h>
 #endif
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -177,7 +177,7 @@ void Profiler::gpuZone(uint32_t id, double startUs, double durUs) {
     b.events.push_back({ Event::GpuZone, id, b.thread, startUs, durUs });
 }
 
-#if KKE_HAS_TRACY
+#if KHY_HAS_TRACY
 namespace {
 // Tracy keeps pointers to a zone's source location and a plot's name, so they
 // live here for the whole run, one per interned name.
@@ -191,7 +191,7 @@ const ___tracy_source_location_data* tracyLocation(const Profiler& p, uint32_t i
     if (id < g_tracyById.size() && g_tracyById[id]) return g_tracyById[id];
     if (id >= g_tracyById.size()) g_tracyById.resize(id + 1, nullptr);
     const std::string& name = g_tracyNames.emplace_back(p.name(id));
-    g_tracyLocations.push_back({ name.c_str(), name.c_str(), "kke", 0, 0 });
+    g_tracyLocations.push_back({ name.c_str(), name.c_str(), "khy", 0, 0 });
     g_tracyById[id] = &g_tracyLocations.back();
     return g_tracyById[id];
 }
@@ -222,7 +222,7 @@ void Profiler::setAllocationTracking(bool wanted) {
 
 void Profiler::updateAllocationTracking() {
     static const bool fromEnv = [] {
-        const char* v = std::getenv("KKE_ALLOC_STATS");
+        const char* v = std::getenv("KHY_ALLOC_STATS");
         return v && *v && *v != '0';
     }();
     // Only the process-wide profiler drives the switch (tests make their own).
@@ -308,7 +308,7 @@ void Profiler::endFrame(double frameMs) {
         roll(m_frameAllocCount);
         roll(m_frameAllocBytes);
     }
-#if KKE_HAS_TRACY
+#if KHY_HAS_TRACY
     if (this == &get()) {
         ___tracy_emit_frame_mark(nullptr);
         ___tracy_emit_plot("frame ms", frameMs);
@@ -612,9 +612,9 @@ std::string Profiler::buildJson(const std::vector<Event>& events, double endUs) 
             break;
         }
     }
-    out += "\n],\"displayTimeUnit\":\"ms\",\"kkeCapture\":{\"frames\":" + std::to_string(m_capturedFrames) + ",\"seconds\":" +
+    out += "\n],\"displayTimeUnit\":\"ms\",\"khyCapture\":{\"frames\":" + std::to_string(m_capturedFrames) + ",\"seconds\":" +
            num((endUs - origin) / 1e6) + ",\"events\":" + std::to_string(events.size()) + ",\"dropped\":" + std::to_string(m_dropped.load()) +
-           "},\"kkeSummary\":[";
+           "},\"khySummary\":[";
     bool first = true;
     for (const ZoneSummary& z : m_lastZones) {
         if (!first) out += ',';
@@ -627,7 +627,7 @@ std::string Profiler::buildJson(const std::vector<Event>& events, double endUs) 
     out += "\n]";
     // Allocations a frame, whole and by module (the last 120 frames), when they were counted.
     if (const AllocationStat frame = frameAllocations(); frame.avgCount > 0.0) {
-        out += ",\"kkeAllocations\":{\"frameAvg\":" + num(frame.avgCount) + ",\"frameKB\":" + num(frame.avgBytes / 1024.0) + ",\"frameMax\":" +
+        out += ",\"khyAllocations\":{\"frameAvg\":" + num(frame.avgCount) + ",\"frameKB\":" + num(frame.avgBytes / 1024.0) + ",\"frameMax\":" +
                std::to_string(frame.maxCount) + ",\"modules\":[";
         bool firstModule = true;
         for (const AllocationStat& a : moduleAllocations(64)) {
@@ -643,11 +643,11 @@ std::string Profiler::buildJson(const std::vector<Event>& events, double endUs) 
     return out;
 }
 
-} // namespace kke
+} // namespace khy
 
-// ---- allocation counting (kke/Profiler.h, kke::alloc)
+// ---- allocation counting (khy/Profiler.h, khy::alloc)
 
-namespace kke::alloc {
+namespace khy::alloc {
 namespace {
 std::atomic<bool> g_tracking{ false };
 std::atomic<uint64_t> g_count{ 0 }, g_bytes{ 0 };
@@ -706,43 +706,43 @@ void releaseAligned(void* p) {
 #endif
 }
 } // namespace
-} // namespace kke::alloc
+} // namespace khy::alloc
 
 // The replaceable global allocation functions ([new.delete]): every new and
 // delete in the program (and in shared libraries on Linux) comes here.
 void* operator new(std::size_t n) {
-    if (void* p = kke::alloc::allocate(n)) return p;
+    if (void* p = khy::alloc::allocate(n)) return p;
     throw std::bad_alloc();
 }
 void* operator new[](std::size_t n) {
-    if (void* p = kke::alloc::allocate(n)) return p;
+    if (void* p = khy::alloc::allocate(n)) return p;
     throw std::bad_alloc();
 }
-void* operator new(std::size_t n, const std::nothrow_t&) noexcept { return kke::alloc::allocate(n); }
-void* operator new[](std::size_t n, const std::nothrow_t&) noexcept { return kke::alloc::allocate(n); }
+void* operator new(std::size_t n, const std::nothrow_t&) noexcept { return khy::alloc::allocate(n); }
+void* operator new[](std::size_t n, const std::nothrow_t&) noexcept { return khy::alloc::allocate(n); }
 void* operator new(std::size_t n, std::align_val_t a) {
-    if (void* p = kke::alloc::allocateAligned(n, static_cast<std::size_t>(a))) return p;
+    if (void* p = khy::alloc::allocateAligned(n, static_cast<std::size_t>(a))) return p;
     throw std::bad_alloc();
 }
 void* operator new[](std::size_t n, std::align_val_t a) {
-    if (void* p = kke::alloc::allocateAligned(n, static_cast<std::size_t>(a))) return p;
+    if (void* p = khy::alloc::allocateAligned(n, static_cast<std::size_t>(a))) return p;
     throw std::bad_alloc();
 }
 void* operator new(std::size_t n, std::align_val_t a, const std::nothrow_t&) noexcept {
-    return kke::alloc::allocateAligned(n, static_cast<std::size_t>(a));
+    return khy::alloc::allocateAligned(n, static_cast<std::size_t>(a));
 }
 void* operator new[](std::size_t n, std::align_val_t a, const std::nothrow_t&) noexcept {
-    return kke::alloc::allocateAligned(n, static_cast<std::size_t>(a));
+    return khy::alloc::allocateAligned(n, static_cast<std::size_t>(a));
 }
-void operator delete(void* p) noexcept { kke::alloc::release(p); }
-void operator delete[](void* p) noexcept { kke::alloc::release(p); }
-void operator delete(void* p, std::size_t) noexcept { kke::alloc::release(p); }
-void operator delete[](void* p, std::size_t) noexcept { kke::alloc::release(p); }
-void operator delete(void* p, const std::nothrow_t&) noexcept { kke::alloc::release(p); }
-void operator delete[](void* p, const std::nothrow_t&) noexcept { kke::alloc::release(p); }
-void operator delete(void* p, std::align_val_t) noexcept { kke::alloc::releaseAligned(p); }
-void operator delete[](void* p, std::align_val_t) noexcept { kke::alloc::releaseAligned(p); }
-void operator delete(void* p, std::size_t, std::align_val_t) noexcept { kke::alloc::releaseAligned(p); }
-void operator delete[](void* p, std::size_t, std::align_val_t) noexcept { kke::alloc::releaseAligned(p); }
-void operator delete(void* p, std::align_val_t, const std::nothrow_t&) noexcept { kke::alloc::releaseAligned(p); }
-void operator delete[](void* p, std::align_val_t, const std::nothrow_t&) noexcept { kke::alloc::releaseAligned(p); }
+void operator delete(void* p) noexcept { khy::alloc::release(p); }
+void operator delete[](void* p) noexcept { khy::alloc::release(p); }
+void operator delete(void* p, std::size_t) noexcept { khy::alloc::release(p); }
+void operator delete[](void* p, std::size_t) noexcept { khy::alloc::release(p); }
+void operator delete(void* p, const std::nothrow_t&) noexcept { khy::alloc::release(p); }
+void operator delete[](void* p, const std::nothrow_t&) noexcept { khy::alloc::release(p); }
+void operator delete(void* p, std::align_val_t) noexcept { khy::alloc::releaseAligned(p); }
+void operator delete[](void* p, std::align_val_t) noexcept { khy::alloc::releaseAligned(p); }
+void operator delete(void* p, std::size_t, std::align_val_t) noexcept { khy::alloc::releaseAligned(p); }
+void operator delete[](void* p, std::size_t, std::align_val_t) noexcept { khy::alloc::releaseAligned(p); }
+void operator delete(void* p, std::align_val_t, const std::nothrow_t&) noexcept { khy::alloc::releaseAligned(p); }
+void operator delete[](void* p, std::align_val_t, const std::nothrow_t&) noexcept { khy::alloc::releaseAligned(p); }

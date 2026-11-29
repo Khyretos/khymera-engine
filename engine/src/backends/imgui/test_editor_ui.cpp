@@ -1,10 +1,10 @@
-// ED4: the editor's look (kke/EditorUi.h) on the ImGui backend: icon fonts, icon names, widgets.
-// It lives with the backend because it reads ImGui itself (glyphs, vertices); kke_tests builds it.
+// ED4: the editor's look (khy/EditorUi.h) on the ImGui backend: icon fonts, icon names, widgets.
+// It lives with the backend because it reads ImGui itself (glyphs, vertices); khy_tests builds it.
 
-#include "kke/EditorIcons.h"
-#include "kke/EditorIconsNerd.h"
-#include "kke/EditorUi.h"
-#include "kke/Gui.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorIconsNerd.h"
+#include "khy/EditorUi.h"
+#include "khy/Gui.h"
 
 #include "ImGuiTypes.h"
 
@@ -17,8 +17,8 @@
 #include <filesystem>
 #include <string>
 
-namespace ui = kke::ui;
-namespace icons = kke::ui::icons;
+namespace ui = khy::ui;
+namespace icons = khy::ui::icons;
 
 TEST(EditorUi, Utf8EncodesEveryLength) {
     EXPECT_EQ(std::string(ui::utf8({ ui::IconSet::Tabler, 0x41 }).s), "A");
@@ -269,10 +269,10 @@ TEST(EditorUi, ThemesApplyLiveAndComeBackTheSame) {
 // ui::rgba packs as ImGui does (IM_COL32), checked against ImGui's own
 // converter rather than the macro, which has C casts in it.
 TEST(EditorUi, RgbaPacksAsImGuiDoes) {
-    EXPECT_EQ(kke::ui::rgba(255, 0, 0, 255), ImGui::ColorConvertFloat4ToU32(ImVec4(1, 0, 0, 1)));
-    EXPECT_EQ(kke::ui::rgba(0, 255, 0, 0), ImGui::ColorConvertFloat4ToU32(ImVec4(0, 1, 0, 0)));
-    EXPECT_EQ(kke::ui::rgba(0, 0, 255, 128), ImGui::ColorConvertFloat4ToU32(ImVec4(0, 0, 1, 128.0f / 255.0f)));
-    EXPECT_EQ(kke::ui::rgba(20, 20, 30), ImGui::ColorConvertFloat4ToU32(ImVec4(20.0f / 255.0f, 20.0f / 255.0f, 30.0f / 255.0f, 1)));
+    EXPECT_EQ(khy::ui::rgba(255, 0, 0, 255), ImGui::ColorConvertFloat4ToU32(ImVec4(1, 0, 0, 1)));
+    EXPECT_EQ(khy::ui::rgba(0, 255, 0, 0), ImGui::ColorConvertFloat4ToU32(ImVec4(0, 1, 0, 0)));
+    EXPECT_EQ(khy::ui::rgba(0, 0, 255, 128), ImGui::ColorConvertFloat4ToU32(ImVec4(0, 0, 1, 128.0f / 255.0f)));
+    EXPECT_EQ(khy::ui::rgba(20, 20, 30), ImGui::ColorConvertFloat4ToU32(ImVec4(20.0f / 255.0f, 20.0f / 255.0f, 30.0f / 255.0f, 1)));
 }
 
 TEST(EditorUi, IconNamesMatchTheFonts) {
@@ -297,7 +297,7 @@ TEST(EditorUi, IconNamesMatchTheFonts) {
 // once and checks each icon set's glyphs made it into its font.
 TEST(EditorUi, FontsHaveTheirIconsAndWidgetsDraw) {
     const std::filesystem::path before = std::filesystem::current_path();
-    std::filesystem::current_path(KKE_SOURCE_DIR);
+    std::filesystem::current_path(KHY_SOURCE_DIR);
     ImGui::CreateContext();
     // ImGui's renderer without a screen: it takes the font texture as the
     // real ones do (since 1.92 glyphs are loaded when first asked for, and
@@ -309,7 +309,7 @@ TEST(EditorUi, FontsHaveTheirIconsAndWidgetsDraw) {
 
     // Each font at the size it was loaded for.
     auto glyph = [](ui::Font f, unsigned code) {
-        ImFont* font = kke::gui::imFont(ui::font(f));
+        ImFont* font = khy::gui::imFont(ui::font(f));
         return font->GetFontBaked(font->LegacySize)->FindGlyphNoFallback(ImWchar(code));
     };
     auto has = [&](ui::Font f, unsigned code) { return glyph(f, code) != nullptr; };
@@ -336,7 +336,7 @@ TEST(EditorUi, FontsHaveTheirIconsAndWidgetsDraw) {
     EXPECT_FALSE(has(ui::Font::Big, 0x0416));
     // An icon keeps its fixed advance, wider than the glyph: it comes from the
     // icon font's source, not from a text face that happens to have the code.
-    EXPECT_GE(glyph(ui::Font::Ui, icons::tb::Camera.code)->AdvanceX, std::round(kke::gui::fontLoadedSize(ui::font(ui::Font::Ui)) * 1.25f));
+    EXPECT_GE(glyph(ui::Font::Ui, icons::tb::Camera.code)->AdvanceX, std::round(khy::gui::fontLoadedSize(ui::font(ui::Font::Ui)) * 1.25f));
 
     io.DisplaySize = ImVec2(800, 600);
     io.DeltaTime = 1.0f / 60.0f;
@@ -368,7 +368,7 @@ TEST(EditorUi, FontsHaveTheirIconsAndWidgetsDraw) {
             dl->PushClipRectFullScreen();
             auto box = [&](const ImVec2& p, const ImVec2& q, float thickness) {
                 const int from = dl->VtxBuffer.Size;
-                ui::line(kke::gui::DrawList(dl), glm::vec2(p.x, p.y), glm::vec2(q.x, q.y), 0xffffffffu, thickness);
+                ui::line(khy::gui::DrawList(dl), glm::vec2(p.x, p.y), glm::vec2(q.x, q.y), 0xffffffffu, thickness);
                 ImVec4 r(1e9f, 1e9f, -1e9f, -1e9f); // min x, min y, max x, max y
                 for (int i = from; i < dl->VtxBuffer.Size; ++i) {
                     const ImVec2 v = dl->VtxBuffer[i].pos;
@@ -420,7 +420,7 @@ TEST(EditorUi, ImagesDrawTheTexturePartAsked) {
     ImGui::SetNextWindowSize(ImVec2(200, 200));
     ImGui::Begin("Pictures");
     ImDrawList* dl = ImGui::GetWindowDrawList();
-    const auto countWith = [&](kke::gui::TextureId id) {
+    const auto countWith = [&](khy::gui::TextureId id) {
         int n = 0;
         for (const ImDrawCmd& c : dl->CmdBuffer)
             // TexRef, not GetTexID(): the font atlas's commands assert there until a backend uploads it (Debug builds).
@@ -430,15 +430,15 @@ TEST(EditorUi, ImagesDrawTheTexturePartAsked) {
 
     const ImVec2 before = ImGui::GetCursorScreenPos();
     const int vertsBefore = dl->VtxBuffer.Size;
-    kke::gui::image(0, glm::vec2(32.0f, 16.0f));
+    khy::gui::image(0, glm::vec2(32.0f, 16.0f));
     EXPECT_EQ(dl->VtxBuffer.Size, vertsBefore); // nothing drawn
     EXPECT_FLOAT_EQ(ImGui::GetItemRectSize().x, 32.0f);
     EXPECT_FLOAT_EQ(ImGui::GetItemRectSize().y, 16.0f);
     EXPECT_GT(ImGui::GetCursorScreenPos().y, before.y);
 
-    constexpr kke::gui::TextureId kAtlas = 0x1234;
+    constexpr khy::gui::TextureId kAtlas = 0x1234;
     const int first = dl->VtxBuffer.Size;
-    kke::gui::image(kAtlas, glm::vec2(20.0f, 20.0f), glm::vec2(0.25f, 0.5f), glm::vec2(0.5f, 0.75f), 0x80FFFFFFu);
+    khy::gui::image(kAtlas, glm::vec2(20.0f, 20.0f), glm::vec2(0.25f, 0.5f), glm::vec2(0.5f, 0.75f), 0x80FFFFFFu);
     EXPECT_EQ(countWith(kAtlas), 1);
     ASSERT_EQ(dl->VtxBuffer.Size - first, 4);
     float u0 = 1, v0 = 1, u1 = 0, v1 = 0;
@@ -453,7 +453,7 @@ TEST(EditorUi, ImagesDrawTheTexturePartAsked) {
     EXPECT_FLOAT_EQ(v1, 0.75f);
 
     // Placed freely: another command of the same texture's.
-    kke::gui::windowDrawList().addImage(kAtlas, glm::vec2(50, 50), glm::vec2(90, 90), glm::vec2(0.0f), glm::vec2(1.0f));
+    khy::gui::windowDrawList().addImage(kAtlas, glm::vec2(50, 50), glm::vec2(90, 90), glm::vec2(0.0f), glm::vec2(1.0f));
     EXPECT_GE(countWith(kAtlas), 1);
     EXPECT_EQ(dl->VtxBuffer.Size - first, 8);
 

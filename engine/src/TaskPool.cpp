@@ -1,8 +1,8 @@
-#include "kke/TaskPool.h"
+#include "khy/TaskPool.h"
 
 #include <algorithm>
 
-namespace kke {
+namespace khy {
 
 TaskPool::TaskPool(int workers) : m_workers(std::max(1, workers)) {
     for (int i = 1; i < m_workers; ++i) m_threads.emplace_back([this] { workerLoop(); });
@@ -88,4 +88,4 @@ void TaskPool::forRanges(TaskPool* pool, size_t n, size_t grain, const std::func
     });
 }
 
-} // namespace kke
+} // namespace khy

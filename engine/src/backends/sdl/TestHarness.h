@@ -8,15 +8,15 @@
 // Application wires them to the real loop through developer switches
 // (docs/TEST_HARNESS.md):
 //
-//   KKE_FIXED_DT=60            every frame advances 1/60 s (or "0.0166"),
+//   KHY_FIXED_DT=60            every frame advances 1/60 s (or "0.0166"),
 //                              whatever the wall clock says: runs repeat
-//   KKE_INPUT_RECORD=run.tape  write the session's input here on exit
-//   KKE_INPUT_PLAYBACK=run.tape  push it back in, frame for frame
-//   KKE_SHOTS=120:a.png,300:b.png  screenshots (PNG) at those frames
-//   KKE_QUIT_AT_FRAME=360      quit after that many frames
+//   KHY_INPUT_RECORD=run.tape  write the session's input here on exit
+//   KHY_INPUT_PLAYBACK=run.tape  push it back in, frame for frame
+//   KHY_SHOTS=120:a.png,300:b.png  screenshots (PNG) at those frames
+//   KHY_QUIT_AT_FRAME=360      quit after that many frames
 //
 // Gamepads are polled, not evented, so a tape doesn't hold them: use
-// KKE_VIRTUAL_PAD_SCRIPT (InputModule.h) for pad input in a test.
+// KHY_VIRTUAL_PAD_SCRIPT (InputModule.h) for pad input in a test.
 
 #include <SDL3/SDL.h>
 
@@ -30,11 +30,11 @@
 #include <thread>
 #include <vector>
 
-namespace kke {
+namespace khy {
 class Window;
 }
 
-namespace kke::harness {
+namespace khy::harness {
 
 // One recorded input event and the frame it was polled in.
 struct TapeEvent {
@@ -49,7 +49,7 @@ struct TapeEvent {
 };
 
 // Pads and sticks in a tape (ENG-F54, docs/DETERMINISM.md "Replays"):
-// kke::InputDevices reads them by polling, not from events, so it turns
+// khy::InputDevices reads them by polling, not from events, so it turns
 // each change of a button, axis or hat into one of these SDL user events
 // (Application records them with the frame's other input), and while a
 // replay plays it takes them back in place of the real devices. In a tape:
@@ -95,7 +95,7 @@ public:
     const std::vector<TapeEvent>& events() const { return m_events; }
     uint64_t lastFrame() const { return m_events.empty() ? 0 : m_events.back().frame; }
 
-    // Text file, one event per line after a "kke-input-tape 1" header;
+    // Text file, one event per line after a "khy-input-tape 1" header;
     // lines starting with '#' are comments.
     std::string serialize() const;
     bool parse(const std::string& text, std::string* error = nullptr);
@@ -112,7 +112,7 @@ private:
     size_t m_next = 0;
 };
 
-// KKE_SHOTS: "<frame>:<file>,<frame>:<file>", in any order (sorted on
+// KHY_SHOTS: "<frame>:<file>,<frame>:<file>", in any order (sorted on
 // return). nullopt and a reason for a malformed list.
 struct ShotPlan {
     uint64_t frame = 0;
@@ -120,7 +120,7 @@ struct ShotPlan {
 };
 // Reads a screenshot plan such as "1:2.5"; none (with a reason) when it is wrong.
 std::optional<std::vector<ShotPlan>> parseShotPlan(const std::string& spec, std::string* error = nullptr);
-// KKE_SHOTS=@<file>: the list read from that file (absolute path) instead of
+// KHY_SHOTS=@<file>: the list read from that file (absolute path) instead of
 // the variable itself. A video of a long tour names thousands of files, and
 // one environment variable may hold at most 128 KiB on Linux (MAX_ARG_STRLEN:
 // "Argument list too long", task 122e). Anything not starting with '@' comes
@@ -133,7 +133,7 @@ std::optional<std::string> shotSpecFrom(const std::string& value, std::string* e
 // one 1280x720 PNG takes longer than most frames, and done on the game's
 // thread it held the next frame back and left the GPU idle meanwhile.
 // With 0 threads write() packs the file itself before it returns (the old
-// way, KKE_SHOT_THREADS=0). No thread starts before the first write().
+// way, KHY_SHOT_THREADS=0). No thread starts before the first write().
 class ShotWriter {
 public:
     struct Shot {
@@ -163,7 +163,7 @@ public:
     size_t failed() const;
     int threads() const { return m_threadCount; }
 
-    // KKE_SHOT_THREADS unset: a quarter of the cores, 1 to 4 (the game keeps the rest).
+    // KHY_SHOT_THREADS unset: a quarter of the cores, 1 to 4 (the game keeps the rest).
     static int defaultThreads(unsigned cores);
 
 private:
@@ -178,7 +178,7 @@ private:
     bool m_stop = false;
 };
 
-// KKE_FIXED_DT: "60" (frames a second, anything above 1) or "0.0166"
+// KHY_FIXED_DT: "60" (frames a second, anything above 1) or "0.0166"
 // (seconds). nullopt for nonsense, zero or negative values.
 std::optional<float> parseFixedDt(const std::string& spec);
 
@@ -205,9 +205,9 @@ bool imagesMatch(const ImageDiff& d, double maxFraction = 0.002);
 // differing pixels in bright magenta. Same size as `a` (empty if sizes differ).
 std::vector<uint8_t> diffImage(const std::vector<uint8_t>& a, const std::vector<uint8_t>& b, uint32_t w, uint32_t h, int tolerance = 8);
 
-} // namespace kke::harness
+} // namespace khy::harness
 
-namespace kke {
+namespace khy {
 
 // A replay (ENG-F54, docs/DETERMINISM.md "Replays"): what a session needs to
 // play again exactly: the session seed it started from, every frame's time
@@ -269,7 +269,7 @@ struct Replay {
     std::vector<DataLine> data; // in frame order
     harness::InputTape tape;
 
-    // Text: "kke-replay 1", "seed", "game", run-length "dt <count> <seconds>"
+    // Text: "khy-replay 1", "seed", "game", run-length "dt <count> <seconds>"
     // lines, "cut <tick>", "check <tick> <hash, hex> <module>",
     // "claim <frame> <key> <value>" and "data <frame> <stream> <text>" lines,
     // then "tape" and the tape's own lines. Older replays (no cut, check or
@@ -333,4 +333,4 @@ private:
     std::vector<std::string> m_claimProblems;
 };
 
-} // namespace kke
+} // namespace khy

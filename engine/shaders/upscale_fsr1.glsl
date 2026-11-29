@@ -1,6 +1,6 @@
 // Credit: AMD FidelityFX Super Resolution 1 (EASU and RCAS), https://github.com/GPUOpen-Effects/FidelityFX-FSR
 // (MIT). Written from the published algorithm, not copied from its source; we mirror the tap weight on the CPU
-// (kke::fsrEasuWeight) and sharpen from the source texels in one pass.
+// (khy::fsrEasuWeight) and sharpen from the source texels in one pass.
 // ENG-F14: FSR 1-style spatial upscaling inside the tone-map pass
 // (engine/shaders/tonemap_post.frag), used when the scene is drawn at a render
 // scale below 1. Written from AMD's published FSR 1 algorithm (EASU:
@@ -10,7 +10,7 @@
 // bright pixels don't ring; the result goes on through the normal curve.
 // The sharpening uses the source texels around the pixel (one pass, no
 // extra full-resolution image), where AMD's RCAS reads the upscaled
-// image: the same lobe, a little softer. kke::fsrEasuWeight is the CPU
+// image: the same lobe, a little softer. khy::fsrEasuWeight is the CPU
 // mirror of the tap weight (tests). #include after the uScene sampler.
 
 float fsrLuma(vec3 c) { return 0.5 * c.r + c.g + 0.5 * c.b; } // FSR's cheap luma (2x)

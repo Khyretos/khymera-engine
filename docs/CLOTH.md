@@ -1,9 +1,9 @@
 # Cloth
 
 Capes, flags, curtains, blankets, sheets, tablecloths and nets. Cloth lives
-in a `kke::RigidWorld` next to the rigid bodies and characters, so it drapes
+in a `khy::RigidWorld` next to the rigid bodies and characters, so it drapes
 over boxes, catches balls and gets pushed aside by people walking through it.
-The API is in [`kke/Cloth.h`](../engine/include/kke/Cloth.h) and
+The API is in [`khy/Cloth.h`](../engine/include/khy/Cloth.h) and
 `RigidWorld::addCloth`. The demo is [demos/cloth_demo](../demos/cloth_demo/README.md).
 
 ## Which solver, and why
@@ -27,14 +27,14 @@ real thing.
 ## Making cloth
 
 ```cpp
-#include "kke/RigidWorld.h"
+#include "khy/RigidWorld.h"
 
-kke::ClothDesc curtain;
-curtain.mesh = kke::clothGrid(glm::vec3(0, 2.4f, 0), 1.6f, 2.2f, 24, 32);   // hangs down
-curtain.fabric = kke::clothFabric("linen");
+khy::ClothDesc curtain;
+curtain.mesh = khy::clothGrid(glm::vec3(0, 2.4f, 0), 1.6f, 2.2f, 24, 32);   // hangs down
+curtain.fabric = khy::clothFabric("linen");
 for (int c = 0; c < curtain.mesh.columns; ++c)
-    curtain.pinned.push_back(kke::clothGridIndex(curtain.mesh, c, 0));      // on the rod
-kke::RigidWorld::ClothId id = world.addCloth(curtain);
+    curtain.pinned.push_back(khy::clothGridIndex(curtain.mesh, c, 0));      // on the rod
+khy::RigidWorld::ClothId id = world.addCloth(curtain);
 
 // every frame, after world.step(dt):
 world.clothPositions(id, positions);          // one per mesh vertex, world space
@@ -61,7 +61,7 @@ world.clothPositions(id, positions);          // one per mesh vertex, world spac
   into a curtain pushes it aside. Rays and character queries ignore cloth.
 
 Drawing: `DynamicMeshRenderer::drawCloth(ctx, fabric)` (in
-`kke/SphereImpostors.h`) draws the mesh two-sided with the fabric's look
+`khy/SphereImpostors.h`) draws the mesh two-sided with the fabric's look
 (`engine/shaders/cloth.frag`). The cloth demo shows how it rebuilds the mesh each
 frame from `clothPositions` and `clothNormals`.
 
@@ -163,7 +163,7 @@ nothing: on the cape 0.6% of the vertices are moved by the pass, in a
 looks at patches (32 triangles) that it pushed or undid something in
 during the last 16 passes, and their neighbours. After every whole step
 it still searches all of it, so nothing that crosses somewhere quiet is
-left crossed. `KKE_CLOTH_FOCUS=0` (or the demo's "Sub-steps only where it
+left crossed. `KHY_CLOTH_FOCUS=0` (or the demo's "Sub-steps only where it
 matters" toggle) searches everywhere, as before.
 
 Measured in the cloud (one CPU thread; time in the pass over the whole
@@ -185,8 +185,8 @@ right through them (Kees's bed, up to 654 edges through;
 `ClothSettle.TheBedsLayersStayOnTopOfEachOther`). In frame
 time the cloud's medians are noisy (the cape went from about 7.9 to
 6.5-6.9 ms on its slow CPU); the numbers to go by against the 16.7 ms of a
-60 fps frame are soucouyant's `kke_bench --filter cloth_` with
-KKE_CLOTH_FOCUS=0 and 1.
+60 fps frame are soucouyant's `khy_bench --filter cloth_` with
+KHY_CLOTH_FOCUS=0 and 1.
 
 **Worst frames.** What still costs is the half second of six passes a
 step that starts after any crossing is undone: on the cape a single fold
@@ -249,7 +249,7 @@ much either way, within their run-to-run scatter. It saved 2% of the
 passes over all; two second throws from a metre cost 14 to 16% more,
 because a crossing at the rest count starts the half second of all the
 sub-steps again. The numbers to go by are soucouyant's
-(`tools/benchmarks/profile.sh` with and without `KKE_CLOTH_REST_SUBSTEPS=3`).
+(`tools/benchmarks/profile.sh` with and without `KHY_CLOTH_REST_SUBSTEPS=3`).
 
 It is off by default because it is a trade and a small one. What was
 tried on the way (cloud):
@@ -278,10 +278,10 @@ tried on the way (cloud):
   of everywhere the pass moved something lately): the bed's 13 crossings
   became 1,739. Resting contact has to be looked at every pass.
 
-`KKE_CLOTH_REST_SUBSTEPS=3` turns it on without a rebuild (in the demo
+`KHY_CLOTH_REST_SUBSTEPS=3` turns it on without a rebuild (in the demo
 the "Sub-steps while layers only rest" slider does too; the variable
 wins while it is set). With 0 nothing changes: every scene's
-`KKE_CLOTH_CHECKSUM` is that of the build before it. `KKE_CLOTH_TIMING=1`
+`KHY_CLOTH_CHECKSUM` is that of the build before it. `KHY_CLOTH_TIMING=1`
 says how many updates ran at the rest count and how many crossings were
 undone, which is how to check a scene of your own: fewer passes and
 about as many crossings undone (the bed's 13 against 15 is scatter;
@@ -312,8 +312,8 @@ An edge already right through the cloth is put back every few updates
 (untangle). The exception is when it goes through a triangle next to it
 (one of the triangle's corners is joined to the edge's ends). That is a
 sharp crease at the mesh's resolution, not a tangle: pushed out, it folds
-back again. `KKE_CLOTH_UNTANGLE_CREASES=1` undoes those too, and
-`KKE_CLOTH_UNTANGLE=0` turns untangling off.
+back again. `KHY_CLOTH_UNTANGLE_CREASES=1` undoes those too, and
+`KHY_CLOTH_UNTANGLE=0` turns untangling off.
 
 Untangling looks at every edge against the triangles near it, so in a
 scene with many cloths it was the biggest single cost, all of it every
@@ -329,7 +329,7 @@ normal and bounds are worked out once for the threads, and a triangle
 whose bounds are a millimetre clear of the edge's is skipped (a
 triangle squeezed nearly into a line is not: its arithmetic is rounding
 noise, so only the real test may judge it).
-`KKE_CLOTH_UNTANGLE_LOOK=0` skips the look and puts every edge to the
+`KHY_CLOTH_UNTANGLE_LOOK=0` skips the look and puts every edge to the
 real test on one thread, as before: the check that both give the same
 cloth (`Cloth.UntangleLookMissesNoEdge`). In the
 stress scene that took untangling from 2.95 to 0.89 ms an update on
@@ -357,8 +357,8 @@ protection took 8.7 ms of a 9.3 ms physics step.
 Once a cloth is nearly at rest with no wind on it, it loses a little speed
 every update (calm damping), so it stops within a few seconds. A gust or a
 hit lets it go at once. `tests/test_cloth_settle.cpp` measures all of
-this: `KKE_SHIRT_FAST=1` prints where the shirt still moves, and
-`KKE_SETTLE_WHERE=1` prints where an edge goes through.
+this: `KHY_SHIRT_FAST=1` prints where the shirt still moves, and
+`KHY_SETTLE_WHERE=1` prints where an edge goes through.
 
 ### Worn cloth and cloth of the world
 
@@ -366,7 +366,7 @@ A worn cloth is skinned, free to swing, and has a back stop, like a cape on a ru
 
 ### Drawn smoother than simulated
 
-`kke::clothSmooth()` draws every triangle as level x level small ones,
+`khy::clothSmooth()` draws every triangle as level x level small ones,
 curved through its corners and their normals (curved PN triangles, Vlachos
 et al. 2001). A cloth bending over a table's edge is then drawn as a round
 fold instead of a crease between two big triangles, for no simulation
@@ -380,14 +380,14 @@ filled by `weldGarment`), so the texture doesn't smear along the seams.
 ### Clothes on a moving body
 
 A skinned character is thousands of triangles that change shape every
-frame, which Jolt can't move as one body. `kke/BodyProxies.h` fits a
+frame, which Jolt can't move as one body. `khy/BodyProxies.h` fits a
 capsule to each bone that moves enough of the skin (the axis the skin
 spreads along, ends trimmed at 3%, the radius that covers 85% of it) and
 moves them with the skeleton as kinematic, cloth-only bodies:
 
 ```cpp
-auto proxies = kke::fitBodyProxies(model);   // once per body shape
-kke::BodyProxyColliders colliders;
+auto proxies = khy::fitBodyProxies(model);   // once per body shape
+khy::BodyProxyColliders colliders;
 colliders.create(world, proxies, modelToWorld, skinMatrices);
 // every fixed step, after the animation, before world.step(dt):
 colliders.update(world, modelToWorld, skinMatrices, dt);
@@ -428,11 +428,11 @@ left is the hem's corner snapping like a flag's, about once a lap.
   0.3 mm a frame (`ClothLook.TheTableclothsSettleCalmly`). In wind it
   sinks back as before: held there, a lift pointing the way it was needed
   a moment ago let a table's edge show through one more triangle
-  (`Cloth.AwakeInWindNoTableEdgeShowsThrough`). `KKE_CLOTH_LIFT_HOLD=1`
+  (`Cloth.AwakeInWindNoTableEdgeShowsThrough`). `KHY_CLOTH_LIFT_HOLD=1`
   holds always, `=0` never (as before task 134b).
 - **The bed's gap** is drawn away, not simulated away: sheets are drawn
   with their thickness ("Drawn with thickness" below). The earlier trial
-  `Settings::clothRestDrawn` / `KKE_CLOTH_REST_DRAWN=1` (drawn layers laid
+  `Settings::clothRestDrawn` / `KHY_CLOTH_REST_DRAWN=1` (drawn layers laid
   onto what they rest on: 1.5 mm, but where layers fold the drawn ones
   cross, 522 edges in a bed) stays off.
 
@@ -496,7 +496,7 @@ stays so when no vertex moves past a safe bound is the guarantee of Wu,
 Kim and Wang (2020) and of Offset Geometric Contact (Chen et al. 2025),
 here with a bound of zero for the vertices that need one.
 `ClothStats::failSafe` counts the vertices put back last step.
-`KKE_CLOTH_FAIL_SAFE=0` turns it off.
+`KHY_CLOTH_FAIL_SAFE=0` turns it off.
 
 In the 14 review scenes kept from PF3 (things arriving on layers at rest,
 `perf/pf3/review-scenarios.cpp` in the project files), most edges through
@@ -531,11 +531,11 @@ runner had moved on: left behind a whole step's move at once. Now:
   aside, as a body pushes a curtain. Only where that is still crossed is
   it put back where it was in the world. In its group's velocity a worn
   vertex counts 50 times its mass (the body drives it).
-  `KKE_CLOTH_FAIL_SAFE_WORN=0` treats it as any other cloth.
+  `KHY_CLOTH_FAIL_SAFE_WORN=0` treats it as any other cloth.
 - **Back a quarter of the way at a time:** each round puts a crossed
   vertex a quarter further back, so it goes back only as far as it takes
   (as a time of impact would), not all the way at once: a hem that stops
-  dead for a frame jerks. `KKE_CLOTH_FAIL_SAFE_HALF=0`: all the way at once.
+  dead for a frame jerks. `KHY_CLOTH_FAIL_SAFE_HALF=0`: all the way at once.
 
 Cape (cloud, 9 winds from 0.3 to 2.5): worst 76 to 121 mm, as with the
 fail-safe off (94 to 128); 40 s runs within 10 % of it off.
@@ -549,7 +549,7 @@ a tenth of a second apart) found two ways through for good, also before:
 - An edge crossing another near that edge's end is left to the end's
   vertex against triangle test, but a vertex that can't move (pinned, or
   its cloth asleep) has none. Now such an end counts in the edges' test
-  (`KKE_CLOTH_EDGE_ENDS=0`: as before). 6 edges to 0.
+  (`KHY_CLOTH_EDGE_ENDS=0`: as before). 6 edges to 0.
 
 In the review scenes, round 2 against the fail-safe off: second throw 0
 (off 2,132), heap 0 (1,510), wind 2.5 m/s 20 (1,398), box 1,620 (2,358),
@@ -564,41 +564,41 @@ The solver keeps layers at least 0.8 of the thicker one's thickness apart
 (the rest band) and a thickness off solids. Drawn as surfaces with no
 thickness, that showed as daylight between a bed's layers (12.8 mm between
 the wool blanket and the silk sheet). Now the cloth demo draws every sheet
-as a thin slab: its front `kke::kClothShellShare` (0.4) times its
+as a thin slab: its front `khy::kClothShellShare` (0.4) times its
 thickness out along the normals, its back as far in, and the open border
-closed by a strip (`kke::clothBorder`, found once per mesh, and
-`kke::clothShell`, after the smoothing). Two layers' slabs never meet: no
+closed by a strip (`khy::clothBorder`, found once per mesh, and
+`khy::clothShell`, after the smoothing). Two layers' slabs never meet: no
 point moves more than its own share, and two layers' shares add up to at
 most the gap the solver keeps. Between the blanket and the sheet, 4.8 mm
 is left (`ClothLook.SheetsAreDrawnAsSlabsThatDontMeet`), and a table's
 edge just under a sheet hides inside the slab. Nothing simulated changes;
 the cost is twice the drawn vertices. Garments are drawn as before (worn
-over a body, a slab's back would sink into it). `KKE_CLOTH_SHELL=0` draws
+over a body, a slab's back would sink into it). `KHY_CLOTH_SHELL=0` draws
 the sheets as surfaces again.
 
 ## Making clothes
 
-`kke/Garment.h` makes clothes the way a tailor does: flat panels cut to
+`khy/Garment.h` makes clothes the way a tailor does: flat panels cut to
 an outline, placed round the body, and seams that say which edge is sewn
 to which. The ideas follow GarmentCode (Korosteleva and Sorkine-Hornung
 2023, MIT). Nobody has to draw a pattern: a template is cut to a body and
 shaped with four knobs.
 
 ```cpp
-#include "kke/Garment.h"
+#include "khy/Garment.h"
 
-kke::GarmentStyle style;          // what a non-tailor changes (m)
+khy::GarmentStyle style;          // what a non-tailor changes (m)
 style.ease = 0.08f;               // room round the body (0 skin tight)
 style.sleeve = 0.45f;             // past the shoulder joint: 0.24 short, 0.5 long
 style.length = 0.15f;             // past the hips (negative: cropped)
 style.neckline = 0.35f;           // the front neckline's dip
-kke::GarmentPattern p = kke::garmentTemplate("tshirt", kke::measureBody(model, skin), style);
-kke::GarmentBuild g = kke::buildGarment(p);          // panels cut into even triangles
-std::vector<glm::vec3> sewn = kke::sewGarment(world, g); // body colliders already in `world`
-kke::ClothDesc d;
-d.mesh = kke::weldGarment(g, sewn);                   // one mesh, rest pose = the sewn shape
-kke::skinGarment(d, model, kke::dressingPose(model)); // follows the bones
-d.protection = kke::ClothProtection::Full;
+khy::GarmentPattern p = khy::garmentTemplate("tshirt", khy::measureBody(model, skin), style);
+khy::GarmentBuild g = khy::buildGarment(p);          // panels cut into even triangles
+std::vector<glm::vec3> sewn = khy::sewGarment(world, g); // body colliders already in `world`
+khy::ClothDesc d;
+d.mesh = khy::weldGarment(g, sewn);                   // one mesh, rest pose = the sewn shape
+khy::skinGarment(d, model, khy::dressingPose(model)); // follows the bones
+d.protection = khy::ClothProtection::Full;
 world.addCloth(d);
 ```
 
@@ -634,7 +634,7 @@ in the demo (see "What it costs"), Basic is the cheap setting.
 
 ### Where the time goes
 
-Every update's cloth and hair time comes in parts (`kke::ClothStepParts`,
+Every update's cloth and hair time comes in parts (`khy::ClothStepParts`,
 `RigidWorld::lastClothParts()`), each a part of the benchmark report
 (`Cloth: narrow`, docs/PROFILING.md) and, all but `solve`, a profiler
 zone (`Cloth.narrow`; broad, search and narrow sit inside
@@ -653,7 +653,7 @@ zone (`Cloth.narrow`; broad, search and narrow sit inside
 | `after` | clamps, settling, sleep, the cloths written back to Jolt |
 | `corners` | triangles lifted off solids' corners |
 
-`KKE_CLOTH_TIMING=1` logs each part's mean and worst every 60 updates
+`KHY_CLOTH_TIMING=1` logs each part's mean and worst every 60 updates
 (`=N`: every N), with sub-steps (and how many updates took the rest
 count), crossings undone, searches and pairs, and the worst update's own
 parts:
@@ -666,15 +666,15 @@ A window in which every cloth and hair slept is not logged, so average
 over the updates run, not over the lines.
 
 A speed-up that must not change the look is checked with the demo's
-`KKE_CLOTH_CHECKSUM=60`: a hash of every cloth and hair vertex every 60
+`KHY_CLOTH_CHECKSUM=60`: a hash of every cloth and hair vertex every 60
 steps. The same seed and the same hashes mean the same simulation, bit for
-bit. Configure both builds with `-DKKE_CLOTH_STRICT_FP=ON` for that check
+bit. Configure both builds with `-DKHY_CLOTH_STRICT_FP=ON` for that check
 (`src/ClothSystem.cpp` with `-ffp-contract=off`): with FMA on, the
 compiler fuses multiply-adds wherever it likes, so moving code around
 changes the last bit of a few results even when the arithmetic is the
 same, and cloth being chaotic, the hashes part ways within a second.
 
-`kke_bench --filter cloth_` (one thread, the solver's 6 sub-steps, 60 steps a
+`khy_bench --filter cloth_` (one thread, the solver's 6 sub-steps, 60 steps a
 second; this sandbox's 4-core VM, so a desktop is faster; medians over 4 s):
 
 | Case | Off | Basic | Full, clothSubsteps 1 | Full (default: 6) |
@@ -703,16 +703,16 @@ The narrow passes after the first look on every thread first (task
 nothing. Then one thread runs the real test, in the old order, only for
 pairs that said yes or that an earlier pair of the same pass moved. Any
 other pair would see what its look saw, so the cloth is the same bit for
-bit (`KKE_CLOTH_NARROW_LOOK=0` runs every pair on one thread, to check
+bit (`KHY_CLOTH_NARROW_LOOK=0` runs every pair on one thread, to check
 that). In a settling bed one pair in 2,500 says yes in those passes; the
 Bed's narrow stage got 16% faster on 4 cloud threads. The first pass gains
 nothing from it (78% of its pairs see a vertex an earlier pair moved), and
 letting those wait for the next pass made the wind and pinch scenes clip.
-`kke_tests --gtest_also_run_disabled_tests --gtest_filter=ClothBench.*`
+`khy_tests --gtest_also_run_disabled_tests --gtest_filter=ClothBench.*`
 times the bed's pass without a window and prints a hash of where every
 vertex ended up.
 
-**The first pass in tiles (task 134c, off by default).** `KKE_CLOTH_TILES=1`
+**The first pass in tiles (task 134c, off by default).** `KHY_CLOTH_TILES=1`
 runs the first narrow pass on every thread: space is cut in cubes about
 an edge and a half wide, coloured 3 x 3 x 3, and each pair goes to the cube
 its first vertex is in (if its other vertices are in that cube or one next
@@ -781,7 +781,7 @@ pairs as the CPU (sometimes one or two more, which the fixing then finds
 aren't touching), so nothing about clipping changes.
 
 The engine turns it on by itself (`RigidBodyModule`); a game with its own
-`RigidWorld` does `world.setClothGpu(kke::ClothGpu::create(app.gpu()))`.
+`RigidWorld` does `world.setClothGpu(khy::ClothGpu::create(app.gpu()))`.
 `create()` gives null where there is no such queue, and the CPU searches
 as before. The CPU also takes over for a step whenever there are more pairs
 than the GPU's buffers hold (they grow for the next one), and for as long
@@ -794,9 +794,9 @@ busy drawing, took 16.8 ms a search in the bed, more than the CPU.
 
 | Variable | What |
 | --- | --- |
-| `KKE_CLOTH_GPU=0` | Search on the CPU only |
-| `KKE_CLOTH_GPU=shared` | Use the graphics queue (a GPU with one queue; the search then waits for the frame) |
-| `KKE_CLOTH_GPU_CHECK=1` | Search on both and log any difference (for testing; slow) |
+| `KHY_CLOTH_GPU=0` | Search on the CPU only |
+| `KHY_CLOTH_GPU=shared` | Use the graphics queue (a GPU with one queue; the search then waits for the frame) |
+| `KHY_CLOTH_GPU_CHECK=1` | Search on both and log any difference (for testing; slow) |
 
 `ClothGpu::stats()` gives searches done, searches left to the CPU, the
 last one's time, both averages and which one searches; the demo's panel
@@ -827,7 +827,7 @@ Rules of thumb:
 
 ## The demo
 
-`./build/bin/demos/cloth_demo`, scenes 1 to 6 (or `KKE_CLOTH_SCENE`): fabrics,
+`./build/bin/demos/cloth_demo`, scenes 1 to 6 (or `KHY_CLOTH_SCENE`): fabrics,
 bed, nets, cape, stress, hair. `P` (X on a controller) cycles Full, Basic
 and Off so you can see and time the difference. See [demos/cloth_demo/README.md](../demos/cloth_demo/README.md).
 

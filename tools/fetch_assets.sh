@@ -7,8 +7,8 @@
 #   tools/fetch_assets.sh --list                     # what the share holds
 #   tools/fetch_assets.sh POLYGON_Town ANIMATION_    # every archive whose name
 #                                                    # starts with one of these
-#   KKE_ASSETS_DIR=/data/packs tools/fetch_assets.sh POLYGON_Fantasy_Characters
-#   KKE_SPRITES_DIR=/data/sprites tools/fetch_assets.sh INTERFACE_
+#   KHY_ASSETS_DIR=/data/packs tools/fetch_assets.sh POLYGON_Fantasy_Characters
+#   KHY_SPRITES_DIR=/data/sprites tools/fetch_assets.sh INTERFACE_
 #
 # One zip is downloaded at a time and deleted right after extracting, so
 # the disk only needs room for the extracted packs plus the largest zip.
@@ -17,18 +17,18 @@
 # unpacked to their real asset paths.
 #
 # The share's link hash is private (anyone with it can download the paid
-# packs), so it is never in the repo: set KKE_SHARE_HASH in your shell or
+# packs), so it is never in the repo: set KHY_SHARE_HASH in your shell or
 # in the environment's secrets.
 set -euo pipefail
 
-SHARE_HOST="${KKE_SHARE_HOST:-https://media.kreative-kompas.com/files}"
-SHARE_HASH="${KKE_SHARE_HASH:-}"
+SHARE_HOST="${KHY_SHARE_HOST:-https://media.kreative-kompas.com/files}"
+SHARE_HASH="${KHY_SHARE_HASH:-}"
 if [[ -z "$SHARE_HASH" ]]; then
-	echo "fetch_assets.sh: set KKE_SHARE_HASH to the asset share's link hash (kept out of the repo)" >&2
+	echo "fetch_assets.sh: set KHY_SHARE_HASH to the asset share's link hash (kept out of the repo)" >&2
 	exit 2
 fi
-MODELS_DEST="${KKE_ASSETS_DIR:-$(cd "$(dirname "$0")/.." && pwd)/assets/synty}"
-SPRITES_DEST="${KKE_SPRITES_DIR:-$(cd "$(dirname "$0")/.." && pwd)/assets/sprites}"
+MODELS_DEST="${KHY_ASSETS_DIR:-$(cd "$(dirname "$0")/.." && pwd)/assets/synty}"
+SPRITES_DEST="${KHY_SPRITES_DIR:-$(cd "$(dirname "$0")/.." && pwd)/assets/sprites}"
 
 listing() {
 	curl -fsS "$SHARE_HOST/public/api/resources?hash=$SHARE_HASH&path=/" |

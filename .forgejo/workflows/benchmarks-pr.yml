@@ -1,7 +1,7 @@
 name: Benchmarks
 
 # The pull-request half of benchmarks.yml (docs/BENCHMARKS.md): the same
-# Release build, kke_bench's quick pass and the showcase stress test, on any
+# Release build, khy_bench's quick pass and the showcase stress test, on any
 # free worker. It fails when a benchmark crashes, writes no report, or the
 # build has a warning, and prints each number against main's history
 # without recording it: these numbers aren't soucouyant's, so they never
@@ -81,22 +81,22 @@ jobs:
   benchmarks:
     runs-on: ubuntu-latest
     env:
-      KKE_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM), as in ci.yml's shipping-build
+      KHY_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM), as in ci.yml's shipping-build
     container:
-      image: git.kreative-kompas.com/khyretos/kke-ci:2
+      image: git.kreative-kompas.com/khyretos/khy-ci:2
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
 
       - name: Configure (Release, warnings are errors)
-        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DKKE_WARNINGS_AS_ERRORS=ON -DKKE_ENABLE_TESTS=OFF -DKKE_ENABLE_VALIDATION=OFF
+        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DKHY_WARNINGS_AS_ERRORS=ON -DKHY_ENABLE_TESTS=OFF -DKHY_ENABLE_VALIDATION=OFF
 
-      - name: Build kke_bench and the showcase
-        run: cmake --build build -j "$KKE_JOBS" --target kke_bench kke_demo
+      - name: Build khy_bench and the showcase
+        run: cmake --build build -j "$KHY_JOBS" --target khy_bench khy_demo
 
-      - name: kke_bench (headless CPU suite)
-        run: ./build/bin/tools/kke_bench --quick --out "$PWD/bench-out"
+      - name: khy_bench (headless CPU suite)
+        run: ./build/bin/tools/khy_bench --quick --out "$PWD/bench-out"
 
       - name: Stress test (showcase, Xvfb + lavapipe)
         run: |
@@ -107,8 +107,8 @@ jobs:
           cd build/bin
           rm -f runtime/imgui.ini
           set +e
-          DISPLAY=:99 SDL_VIDEODRIVER=x11 KKE_SKIP_INTRO=1 KKE_AUDIO=off KKE_STRESS_TEST=1 KKE_BENCH_DIR="$GITHUB_WORKSPACE/bench-out" \
-            timeout 300 ./games/kke_demo > stress.log 2>&1
+          DISPLAY=:99 SDL_VIDEODRIVER=x11 KHY_SKIP_INTRO=1 KHY_AUDIO=off KHY_STRESS_TEST=1 KHY_BENCH_DIR="$GITHUB_WORKSPACE/bench-out" \
+            timeout 300 ./games/khy_demo > stress.log 2>&1
           code=$?
           set -e
           tail -5 stress.log

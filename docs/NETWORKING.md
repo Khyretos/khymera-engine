@@ -10,14 +10,14 @@ it, is in docs/ACTION_PLAN.md "Networking (2.1)".
 
 ## Try it
 
-Two `kke_demo` windows on one PC:
+Two `khy_demo` windows on one PC:
 
 ```sh
-KKE_NET=host KKE_NET_NAME=Kees ./games/kke_demo
-KKE_NET=join:127.0.0.1 KKE_NET_NAME=Guest ./games/kke_demo   # a second terminal
+KHY_NET=host KHY_NET_NAME=Kees ./games/khy_demo
+KHY_NET=join:127.0.0.1 KHY_NET_NAME=Guest ./games/khy_demo   # a second terminal
 ```
 
-Or press F1 in `kke_demo` and use the **Network** panel: Host, Join by
+Or press F1 in `khy_demo` and use the **Network** panel: Host, Join by
 address, or Search LAN (every game on the network and on this PC, with its
 player count; click Join). The panel shows each player's round trip, loss
 and your bandwidth, and has sliders to simulate a bad connection.
@@ -30,14 +30,14 @@ there by themselves, on a LAN or a VPN ("Finding games" below).
 
 | Variable | Meaning |
 |---|---|
-| `KKE_NET` | `host`, `host:PORT`, `join:ADDRESS`, `join:ADDRESS:PORT` or `join:CODE[@RELAY]` |
-| `KKE_NET_RELAY` | `host[:port]` of a relay: hosting gets a join code, and codes typed without `@relay` are asked there (docs/SERVER_HOSTING.md "Join codes") |
-| `KKE_NET_NAME` | your name in the game and in the LAN list |
-| `KKE_NET_LAG` | extra one-way delay in ms on everything this game sends |
-| `KKE_NET_JITTER` | ± random ms per packet (reorders unreliable packets) |
-| `KKE_NET_LOSS` | percent of unreliable packets dropped |
-| `KKE_NET_REPLAY` | `1`: host with input replay (competitive; see "Input replay") |
-| `KKE_NET_BROWSERS` | `0`: hosting doesn't listen for browser players (WebSocket on TCP, "Browser players") |
+| `KHY_NET` | `host`, `host:PORT`, `join:ADDRESS`, `join:ADDRESS:PORT` or `join:CODE[@RELAY]` |
+| `KHY_NET_RELAY` | `host[:port]` of a relay: hosting gets a join code, and codes typed without `@relay` are asked there (docs/SERVER_HOSTING.md "Join codes") |
+| `KHY_NET_NAME` | your name in the game and in the LAN list |
+| `KHY_NET_LAG` | extra one-way delay in ms on everything this game sends |
+| `KHY_NET_JITTER` | ± random ms per packet (reorders unreliable packets) |
+| `KHY_NET_LOSS` | percent of unreliable packets dropped |
+| `KHY_NET_REPLAY` | `1`: host with input replay (competitive; see "Input replay") |
+| `KHY_NET_BROWSERS` | `0`: hosting doesn't listen for browser players (WebSocket on TCP, "Browser players") |
 
 A host takes UDP port 27960, or the next free one up to 27975, so several
 hosts can run on one PC and the LAN search still finds all of them. Over
@@ -50,14 +50,14 @@ forwards a port (docs/SERVER_HOSTING.md "Join codes").
 
 A game exported to the web (docs/WEB.md) plays online with everyone else:
 a browser has no UDP, so it joins over WebSocket, and every host and
-`kke_server` listens for WebSocket on the same port number over TCP
+`khy_server` listens for WebSocket on the same port number over TCP
 beside ENet. PC, phone, Mac and browser players are in one match; the
 game sees one list of players and nothing else changes (cross-play).
 
-- **Hosting** (NetModule, `kke_server`): ENet on UDP 27960 and WebSocket
-  on TCP 27960, through `kke::net::MultiTransport`. `browserPlayers =
-  false` or `KKE_NET_BROWSERS=0` turns the WebSocket side off; a server
-  takes `--no-browsers`, `"browsers": false` or `KKE_SERVER_BROWSERS=0`.
+- **Hosting** (NetModule, `khy_server`): ENet on UDP 27960 and WebSocket
+  on TCP 27960, through `khy::net::MultiTransport`. `browserPlayers =
+  false` or `KHY_NET_BROWSERS=0` turns the WebSocket side off; a server
+  takes `--no-browsers`, `"browsers": false` or `KHY_SERVER_BROWSERS=0`.
   If the TCP port is taken, hosting still works for ENet players and the
   log says why browsers can't join.
 - **Joining from a browser**: type the host's address as on a PC (the
@@ -89,7 +89,7 @@ game sees one list of players and nothing else changes (cross-play).
   TCP with its UDP port number (`--no-browsers` turns it off); an https
   page needs the relay behind a TLS proxy, like a server.
 - **Voice chat in a browser**: VoiceModule takes the browser's microphone
-  (`kke::WebMicInput`: getUserMedia, then an AudioWorklet writes it, mono
+  (`khy::WebMicInput`: getUserMedia, then an AudioWorklet writes it, mono
   at 48 kHz, into a ring in the game's memory; the browser asks the player
   first). Opus, noise suppression and echo cancellation are the same code
   as on a PC, compiled to WebAssembly (the browser's own echo and noise
@@ -118,7 +118,7 @@ channels, round trip, hanging up, a full host, nobody listening), ENet and
 WebSocket players on one host, and a PC player and a browser player in one
 NetServer game seeing each other move. `tools/web_net_probe` runs the
 engine's client code compiled to WebAssembly in Chromium against a
-desktop `kke_server` (WEB.md "Online play").
+desktop `khy_server` (WEB.md "Online play").
 
 ## Finding games
 
@@ -136,7 +136,7 @@ ZeroTier, Hamachi, Radmin, OpenVPN):
   general broadcast address and on each network's own one (Windows sends
   the general one out of one network only), and asks localhost for games
   on this PC. Hosts answer with their name, player count and game.
-- **VPN tunnels** carry no broadcast. `kke/net/LocalNetworks.h` lists
+- **VPN tunnels** carry no broadcast. `khy/net/LocalNetworks.h` lists
   this computer's networks; on each one without broadcast (WireGuard,
   Tailscale and other tun devices) the search asks every address of the
   subnet on ports 27960-27963, a few hundred 8-byte datagrams spread over
@@ -154,18 +154,18 @@ ZeroTier, Hamachi, Radmin, OpenVPN):
 
 A game that stops answering drops out of the list 10 seconds later.
 Typing an address ("Address or code" under Online: Join, or
-`KKE_NET=join:ADDRESS`) still works for networks the search can't reach:
+`KHY_NET=join:ADDRESS`) still works for networks the search can't reach:
 two different home networks, or a subnet bigger than a /23 where the host
 is outside this computer's /24.
 
 ## Encryption
 
 Every connection is encrypted, on a LAN too, with nothing to set up
-(`kke/net/SecureTransport.h`, issue #44). The client and the server each
+(`khy/net/SecureTransport.h`, issue #44). The client and the server each
 make a throwaway X25519 key; the server adds its long-term key and proves
 it holds it; both derive one key per direction with BLAKE2b; every packet
 is then sealed with XChaCha20-Poly1305 (Monocypher, already used for
-`kke_seal`) and a counter as the nonce. So:
+`khy_seal`) and a counter as the nonce. So:
 
 - nobody on the path (café Wi-Fi, a relay, an ISP) can read the password,
   chat, voice or moves, nor change or replay a packet: a packet that
@@ -178,7 +178,7 @@ is then sealed with XChaCha20-Poly1305 (Monocypher, already used for
 - keys are forward secret: a server key stolen later doesn't open old
   recordings.
 
-It costs 25 bytes per packet and a few microseconds of CPU. `kke_server`
+It costs 25 bytes per packet and a few microseconds of CPU. `khy_server`
 keeps its key in `saveDir/server.key` (owner-only) and prints its
 fingerprint at start; a game hosting makes a new key each time. The
 handshake has its own version, so a game from before encryption can't
@@ -194,20 +194,20 @@ join a new one (and is told nothing it could use).
  sendEvent / onEvent                                   movement checks            ConditionedTransport
 ```
 
-- **Transport** (`kke/net/Transport.h`): an interface with a reliable
+- **Transport** (`khy/net/Transport.h`): an interface with a reliable
   ordered channel and an unreliable sequenced one. `EnetTransport` is the
   real one (ENet, MIT); `LoopbackTransport` runs any number of peers in
   one process on a simulated network with a manual clock (the tests);
   `ConditionedTransport` adds lag, jitter, loss and duplicates to any of
   them (the panel sliders).
-- **Serialization** (`kke/net/BitStream.h`, `Protocol.h`): Glenn Fiedler's
+- **Serialization** (`khy/net/BitStream.h`, `Protocol.h`): Glenn Fiedler's
   pattern, one templated `serialize` function per message that both
   writes and reads, so the two can't drift apart. Values are bit-packed to
   their range and resolution: a position is 3 x ~23 bits at 1 mm, a
   rotation is "smallest three" in 35 bits. Every decoder rejects short,
   long and out-of-range packets; a fuzz test throws random bytes at all of
   them.
-- **Sessions** (`kke/net/NetSession.h`): one server (the host's game, or a
+- **Sessions** (`khy/net/NetSession.h`): one server (the host's game, or a
   process of its own), any number of clients.
   - *Players*: each client moves its own player at once (no input delay)
     and sends its state 30 times a second. The server checks each move
@@ -232,7 +232,7 @@ join a new one (and is told nothing it could use).
     player alone (`kScriptReply`) with the result or why not. A handler
     runs all or nothing (a store transaction, with its sends and spawns
     held back until it succeeds), the idea of SpacetimeDB's reducers
-    (`kke/ScriptCalls.h`, docs/SCRIPTING.md "Calls"). A server without
+    (`khy/ScriptCalls.h`, docs/SCRIPTING.md "Calls"). A server without
     scripts answers "nothing answers" at once rather than passing the
     call on.
   - *Synced tables*: the server's scripts keep tables of keyed rows
@@ -242,7 +242,7 @@ join a new one (and is told nothing it could use).
     updates and deletes (`kTableRows`, packed into as few reliable
     events as fit). Reconnecting or a new host re-subscribes and shows
     only the differences. SpacetimeDB's tables and subscriptions,
-    without SQL (`kke/net/SyncedTables.h`, `kke/ScriptTables.h`,
+    without SQL (`khy/net/SyncedTables.h`, `khy/ScriptTables.h`,
     docs/SCRIPTING.md "Synced tables").
   - *Groups*: one server holding many rooms, like the ten courts of a
     sport center. Every player and body is in a group (0 by default);
@@ -265,15 +265,15 @@ join a new one (and is told nothing it could use).
     the host (below).
   - *Robustness*: protocol version (now 9) and game id checked at join,
     then the server's password if it has one (compared in constant time;
-    `KKE_NET_PASSWORD`, or the panel's Password field) and its access list
+    `KHY_NET_PASSWORD`, or the panel's Password field) and its access list
     (`NetServer::admit`: bans, allow list), a full server says so, silent peers time out, clients sending bad
     packets, server-only messages or too many events are dropped.
 - **Dedicated servers**: `NetConfig::dedicated` gives all slots to
-  clients (no host player). `kke_server`, its roles, the directory and
+  clients (no host player). `khy_server`, its roles, the directory and
   Docker are in docs/SERVER_HOSTING.md. A server's text for players
   (MOTD, `say`) is the event `kEventServerMessage`; NetModule logs it and
   shows it in the panel.
-- **NetModule** (`kke/modules/NetModule.h`): the engine module that ties
+- **NetModule** (`khy/modules/NetModule.h`): the engine module that ties
   it to a game. The game registers its replicated Jolt bodies in the same
   order on every machine (`replicateBody`), gives its player's state each
   frame, and draws `remotePlayers()`. Other players get a kinematic
@@ -297,7 +297,7 @@ state (carried forward by its velocity to about "now"):
   not while you're walking into it, which is you starting a push;
 - more than 2 m off (a reset, a missed tumble) it jumps.
 
-Measured with two `kke_demo` instances: a guest pushes a crate 1.8 m, and
+Measured with two `khy_demo` instances: a guest pushes a crate 1.8 m, and
 host and guest agree on where it stops to within 1 cm; with 80 ms lag each
 way, 20 ms jitter and 5% loss both ends still agree within 1 cm. Under lag
 a push feels heavier (the host's copy pulls back until it catches up).
@@ -308,8 +308,8 @@ FEMFX isn't deterministic across machines, so simulating each copy and
 hoping isn't enough: one player's shot would crack the glass on one
 screen and leave it whole on another. What *is* the same everywhere is
 how a breakable is cut: its pieces are baked from a fracture seed
-(`kke::bakeFracture`), and it breaks Khymera's own way, border by border
-(`kke::BreakGraph`, PhysicsModule "Breakable"). So:
+(`khy::bakeFracture`), and it breaks Khymera's own way, border by border
+(`khy::BreakGraph`, PhysicsModule "Breakable"). So:
 
 - The host's breakables break from their stresses as always. Each frame
   NetModule asks each replicated one how many borders are broken
@@ -332,10 +332,10 @@ how a breakable is cut: its pieces are baked from a fracture seed
 - Leaving a game makes them break on their own again.
 
 Games call `replicateBreakable(handle)` for the level's breakables, in the
-same order on every machine (kke_demo does it for the breaking yard);
+same order on every machine (khy_demo does it for the breaking yard);
 script breakables are handled for you.
 
-Breakables without FEMFX (`kke::RigidBreakables`, pre-cut pieces on Jolt,
+Breakables without FEMFX (`khy::RigidBreakables`, pre-cut pieces on Jolt,
 docs/BREAKABLES.md) work the same way: `replicateBreakable(id, breaks)`
 with the game's RigidBreakables, which is a `net::BreakableLink` like
 PhysicsModule. Its borders are the bonds between pieces. Instead of a
@@ -343,9 +343,9 @@ seed, the check value is a hash of the cut (its pieces and bonds). A
 follower takes no damage from hits, blasts or strikes; a strike still
 pushes it. Lua's `breakable.box` in a game without FEMFX is spawned for
 every player and bound for you, like the FEMFX one. Measured with two
-`kke_demo` (no FEMFX) on one PC: the host's `sv_` script shoots a glass
+`khy_demo` (no FEMFX) on one PC: the host's `sv_` script shoots a glass
 pane and a stone wall. The host's pane breaks into 37 pieces and the
-wall into 16; the guest's breaks into the same 37 and 16. Measured with two `kke_demo`
+wall into 16; the guest's breaks into the same 37 and 16. Measured with two `khy_demo`
 windows: the host's script drops a ball on a glass pane, the host's pane
 breaks along 80 borders into 35 pieces, the guest's along the same 80 into
 the same 35; the yard's stone wall, 6 borders and 2 pieces on both.
@@ -370,7 +370,7 @@ back to where it last was legitimately) a move that
   (a third of) gravity would make it. Standing on a crate counts; your
   own stand-in capsule doesn't.
 
-`kke/net/WorldMoveCheck.h` has the rules and `MoveCheckSettings` the
+`khy/net/WorldMoveCheck.h` has the rules and `MoveCheckSettings` the
 numbers (`NetModule::moveCheckSettings`; a glider or jetpack game turns
 the fall rule off with `minFallGravity = 0`). The Network panel shows the
 refusals and has a switch; the log gets one line per player per 5 s.
@@ -386,10 +386,10 @@ Two models for players, chosen by the host:
   player, and it catches the blatant cheats. Small ones (running a little
   fast inside the slack) get through.
 - **Input replay** (competitive; tick **Input replay** next to Host, or
-  `KKE_NET_REPLAY=1`): your game sends *inputs* (move direction, sprint,
+  `KHY_NET_REPLAY=1`): your game sends *inputs* (move direction, sprint,
   walk, crouch, jump, where you look) 60 times a second and the host runs
   everyone's movement itself. Where a player is, is whatever the host's
-  own `kke::Locomotion` made of their inputs: speed hacks, fly hacks,
+  own `khy::Locomotion` made of their inputs: speed hacks, fly hacks,
   teleports and walking through walls have nothing to send. This is the
   model of competitive shooters (Valve's Source, Overwatch, Rocket League).
 
@@ -403,7 +403,7 @@ replay). With an honest client and the same level both sides agree and
 nothing moves; when they don't, the jump is hidden by fading a drawing
 offset (`playerDrawOffset()`).
 
-What makes it work (`kke/net/InputReplay.h`, `LocomotionReplay.h`):
+What makes it work (`khy/net/InputReplay.h`, `LocomotionReplay.h`):
 
 - *Exactly the same numbers on both sides.* Inputs are quantized before
   the client steps them, to what the wire carries (`quantize()`), and
@@ -496,7 +496,7 @@ up in it on every screen.
 - `Profile` counts toward the events-per-second limit; a new name passes
   the server's `admit` check like a joining one.
 - Every online demo puts its lobby look in the character
-  (`kke::Lobby::lookText`, "look:2.4|#5aa6ff": the choice numbers, then
+  (`khy::Lobby::lookText`, "look:2.4|#5aa6ff": the choice numbers, then
   the game's own words after the bar), so LobbyModule shows everyone
   online with what they picked (docs/LOBBY.md "Online").
 
@@ -576,7 +576,7 @@ host-authoritative co-op pattern on top of NetModule:
   history of its positions on the host, matched to the position the joiner
   sends with the swing).
 
-## In kke_demo
+## In khy_demo
 
 - Players: the local character model, with its own animator per remote
   player, driven by their state (locomotion state, speed, traversal
@@ -587,7 +587,7 @@ host-authoritative co-op pattern on top of NetModule:
 - Spawned things: a guest's spawn menu asks the host, which makes the
   thing and shares it with `spawn` / `bindSpawnedBody`, so everyone sees
   it. What a guest lifts, the host carries in front of them; throws fly
-  for everyone. `KKE_DEMO_ONLINE=1` on a host and a guest tests it.
+  for everyone. `KHY_DEMO_ONLINE=1` on a host and a guest tests it.
 - Shots: everyone sees every FEMFX ball. The breaking yard's glass,
   plank and stone wall break on the host and in the same pieces for
   everyone (Breakables above).
@@ -595,7 +595,7 @@ host-authoritative co-op pattern on top of NetModule:
   "Multiplayer").
 - Internet servers: the Network panel (F1) lists the public servers a
   directory knows for this game (docs/SERVER_HOSTING.md "Servers helping
-  each other"): `KKE_DIRECTORIES=host:port` fills it at start, Refresh
+  each other"): `KHY_DIRECTORIES=host:port` fills it at start, Refresh
   asks again, Join connects (with the Password field's password).
 
 ## Tests
@@ -676,7 +676,7 @@ arrived yet it **guesses** (they will keep doing what they did) and carries on a
 once. When the real input arrives and the guess was wrong, the machine loads the
 state from before the mistake and re-runs the frames with the right input, faster
 than anyone can see. With a good line nobody waits; with a bad one you see a character
-snap, not a frozen game. `kke/Rollback.h` (ENG-F55) is that, with no engine
+snap, not a frozen game. `khy/Rollback.h` (ENG-F55) is that, with no engine
 dependencies.
 
 It needs one thing of the game: **determinism**. The same inputs from the same
@@ -686,20 +686,20 @@ are fine on one CPU architecture and compiler). `rollbackSyncTest` checks it for
 you, from a single machine, before you ever go online.
 
 ```cpp
-kke::RollbackConfig cfg;  cfg.players = 2;  cfg.inputSize = 2;  cfg.inputDelay = 2;  cfg.maxPrediction = 8;
-kke::RollbackSession session(cfg);
+khy::RollbackConfig cfg;  cfg.players = 2;  cfg.inputSize = 2;  cfg.inputDelay = 2;  cfg.maxPrediction = 8;
+khy::RollbackSession session(cfg);
 session.setLocalPlayer(myIndex);
 
-kke::RollbackGame game;                       // what the game can do with its state
+khy::RollbackGame game;                       // what the game can do with its state
 game.save    = [&] { return world.toBytes(); };
-game.load    = [&](const kke::Bytes& b) { world.fromBytes(b); };
-game.advance = [&](const std::vector<kke::Bytes>& inputs) { world.step(inputs); };   // one fixed frame
+game.load    = [&](const khy::Bytes& b) { world.fromBytes(b); };
+game.advance = [&](const std::vector<khy::Bytes>& inputs) { world.step(inputs); };   // one fixed frame
 
-kke::RollbackDriver driver(session, game);
+khy::RollbackDriver driver(session, game);
 
 // every tick of a fixed 60 Hz loop:
 auto status = driver.tick(readMyInput());     // guesses, advances, rolls back and re-runs when a guess was wrong
-if (status == kke::RollbackSession::Status::PredictionLimit) { /* too far ahead of them: this tick waits */ }
+if (status == khy::RollbackSession::Status::PredictionLimit) { /* too far ahead of them: this tick waits */ }
 send(session.makePacket());                   // to every other player, unreliably (UDP)
 for (auto& p : received) session.receive(p);  // what arrived
 for (auto& e : session.takeEvents()) { /* Desync, Rollback, Disconnected */ }
@@ -738,14 +738,14 @@ and garbage and damaged packets (thousands, at random) never crash it.
 
 ### Over a connection: RollbackLink, spectators
 
-`kke/net/RollbackLink.h` puts the session on any `ITransport`, so a rollback game
+`khy/net/RollbackLink.h` puts the session on any `ITransport`, so a rollback game
 plays over the internet with nothing else to write:
 
 ```cpp
-kke::net::RollbackLinkConfig c;
+khy::net::RollbackLinkConfig c;
 c.rollback = cfg;                  // players, input size, delay: the host's are used by everyone
 c.game = "local.my_fighter";       // only the same game and version may join
-kke::net::RollbackLink link(transport, game, c);
+khy::net::RollbackLink link(transport, game, c);
 link.host(27980, "Kees");          // seat 0; or link.join("192.168.1.20", 27980, "Mayi"[, spectate])
 // every frame: link.update();  every fixed tick: link.tick(myInputBytes);
 ```
@@ -772,7 +772,7 @@ link.host(27980, "Kees");          // seat 0; or link.join("192.168.1.20", 27980
   replay records the match too (`config.tape`, docs/DETERMINISM.md "Online games").
 - `hold()` keeps sending without a new frame (an end screen, a pause both agreed on).
 
-`kke/net/RollbackOnline.h` does it on a real socket: ENet, every packet encrypted
+`khy/net/RollbackOnline.h` does it on a real socket: ENet, every packet encrypted
 (`SecureTransport`), simulated lag if asked, and the relay for join codes and
 matchmaking: `host(name)`, `join("K7M-Q2P@relay" or an address)`, `findMatch(name,
 rating)`. games/rollback_fight is a whole game on it.
@@ -802,14 +802,14 @@ leaves, the match ends).
 
 ## Voice
 
-Voice chat is built in (`kke::VoiceModule`, `KKE_ENABLE_VOICE`, on by
+Voice chat is built in (`khy::VoiceModule`, `KHY_ENABLE_VOICE`, on by
 default), with nothing to sign up for:
 
 - **Codec**: Opus (BSD), 48 kHz mono, 20 ms frames at 24 kbit/s by default,
   with in-band forward error correction: a single lost packet is rebuilt
   from the next one. `Voice` messages go on the unreliable channel.
 - **Talking**: push-to-talk (the `voice.talk` action, **B** by default,
-  rebindable like any action; kke_demo moves it to **P** and **LB**, since
+  rebindable like any action; khy_demo moves it to **P** and **LB**, since
   B is one of its Lua toys), voice activated (a gate that follows the
   room's noise floor, with a short hangover so word ends aren't cut), or
   open mic. "Hear myself" in the Voice panel tests the microphone.
@@ -820,14 +820,14 @@ default), with nothing to sign up for:
   **Everyone** (heard like a radio, not from a place). The server stamps
   who spoke (a client can't pretend to be someone else), caps each
   speaker at 60 packets a second, and never gives out anyone's address:
-  all voice goes through it. `kke_server`'s console has `mute` / `unmute`.
+  all voice goes through it. `khy_server`'s console has `mute` / `unmute`.
 - **Hearing**: each speaker has a jitter buffer (60 ms cushion, reorders,
   drops what arrives after its turn, conceals up to 100 ms of loss) and a
   live `AudioStream` voice in the mixer (category Voice), so voices are
   placed, occluded and reverberated like any other sound. Mute or set
   the volume of anyone locally; `speaking(id)` lets a game draw a
   speaker icon.
-- **Proximity chat you can see** (`kke::VoiceHudModule`, add it after
+- **Proximity chat you can see** (`khy::VoiceHudModule`, add it after
   the VoiceModule): the direction a voice comes from matters most, so it
   is heard *and* shown.
   - Heard: a Nearby voice plays from the speaker's mouth (their network
@@ -844,7 +844,7 @@ default), with nothing to sign up for:
   - The list: players near you who talked lately, nearest first, one
     numbered slot each with a direction arrow, distance and level. A slot
     keeps its number while they talk and nothing moves while the menu is
-    open. The pause menu (kke::DemoPanelModule) gets a "Voices nearby"
+    open. The pause menu (khy::DemoPanelModule) gets a "Voices nearby"
     section with **one mute per slot** ("1  Mute Sam  (8 m left)"), how to
     talk (hold a button, or when I speak), and markers on/off. Muting is
     local; a muted player's slot stays, greyed, so you can unmute them.
@@ -855,7 +855,7 @@ default), with nothing to sign up for:
 - **Off**: `setEnabled(false)` turns voice chat off for this player:
   nothing is sent and nobody is heard until it's turned back on (Party's
   Voice row in the menu and its pause panel).
-- **Cleaning the microphone** (`kke::voice::VoiceCleaner`), before
+- **Cleaning the microphone** (`khy::voice::VoiceCleaner`), before
   coding, on by default, switches in the Voice panel:
   - *Echo cancellation* (SpeexDSP's MDF filter, BSD): without headphones
     the microphone hears the speakers, and the others would hear
@@ -869,24 +869,24 @@ default), with nothing to sign up for:
     speech takes out fans, keyboards, traffic and hiss, which also keeps
     the voice gate from opening on noise. Its trained model is a separate
     download at build time (pinned by hash) with two sizes; the build
-    option `KKE_RNNOISE_MODEL` picks one:
+    option `KHY_RNNOISE_MODEL` picks one:
 
     | | RNNoise 0.1.1 (before) | 0.2 `little` (default) | 0.2 `regular` |
     |---|---|---|---|
     | A fan's hum, in the test | 51 to 57 dB quieter | 71 to 84 dB | 67 to 87 dB |
-    | CPU for one 20 ms microphone frame (`kke_bench` `voice_clean_noise_20ms`, cloud VM) | 0.22 ms | 0.29 ms | 0.69 ms |
+    | CPU for one 20 ms microphone frame (`khy_bench` `voice_clean_noise_20ms`, cloud VM) | 0.22 ms | 0.29 ms | 0.69 ms |
     | Added to the program | 0.1 MB | 2.9 MB | 5.6 MB |
 
     All far under the 20 ms a frame lasts, and there is one microphone per
     player. `little` is the default because on steady noise it does what
     `regular` does at less than half the cost; how each sounds on a real
-    voice is for ears to judge (`-DKKE_RNNOISE_MODEL=regular` to compare).
+    voice is for ears to judge (`-DKHY_RNNOISE_MODEL=regular` to compare).
     On x86 the fast code paths (SSE4.1, AVX2) are picked when the game
     starts, so one build runs on an old CPU too.
   - In the tests: the echo canceller: a speaker echo 25 ms late
     with a reflection 21 dB quieter after 4 s of learning.
-- `KKE_VOICE=off` keeps the microphone closed; `KKE_VOICE_NOISE=off` /
-  `KKE_VOICE_ECHO=off` switch the cleaning off; `KKE_VOICE_TONE=440`
+- `KHY_VOICE=off` keeps the microphone closed; `KHY_VOICE_NOISE=off` /
+  `KHY_VOICE_ECHO=off` switch the cleaning off; `KHY_VOICE_TONE=440`
   sends a test tone instead of the microphone (not cleaned), to check a
   connection with nobody talking. It is paced like a microphone: a slow
   frame sends at most 0.1 s of tone, never one burst (PF2e).
@@ -904,15 +904,15 @@ default), with nothing to sign up for:
   in the same order through the same filters, one thread at a time, so
   the voice is the same. After a quiet spell the first pass drops what
   the microphone and the speakers gave meanwhile (it would only be old
-  sound); the filters keep what they learned. `KKE_VOICE_THREAD=0` cleans
-  in update() instead (web builds always do); `KKE_VOICE_GATE=0` cleans
+  sound); the filters keep what they learned. `KHY_VOICE_THREAD=0` cleans
+  in update() instead (web builds always do); `KHY_VOICE_GATE=0` cleans
   even when nobody can hear. Both together are the old way, for A/B
   timing. Cloud tennis_singles (lavapipe, a NULL microphone): Voice on the
   game thread 5.50 -> 0.08 ms a frame. End to end:
-  `tools/benchmarks/voice_loopback.sh BIN_DIR` (two kke_demo over localhost,
+  `tools/benchmarks/voice_loopback.sh BIN_DIR` (two khy_demo over localhost,
   the host sending a tone; passes when the client plays it).
 
-Checked end to end: two kke_demo instances, the host sending a tone, the
+Checked end to end: two khy_demo instances, the host sending a tone, the
 client (at 7 fps under a software GPU) played 1188 frames with nothing
 skipped. Tests: test_voice.cpp (jitter buffer, voice gate, streamed mixer
 voices, routing, flood cap, Opus round trip with a lost frame, noise

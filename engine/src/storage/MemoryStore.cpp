@@ -1,13 +1,13 @@
-#include "kke/storage/MemoryStore.h"
+#include "khy/storage/MemoryStore.h"
 
-#include "kke/storage/SqliteStore.h"
+#include "khy/storage/SqliteStore.h"
 
 #include <charconv>
 #include <filesystem>
 #include <limits>
 #include <system_error>
 
-namespace kke::storage {
+namespace khy::storage {
 
 std::optional<int64_t> parseCounter(const std::string& text) {
     int64_t v = 0;
@@ -121,4 +121,4 @@ bool MemoryStore::backup(const std::string& path) {
     return true;
 }
 
-} // namespace kke::storage
+} // namespace khy::storage

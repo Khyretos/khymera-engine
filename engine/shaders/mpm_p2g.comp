@@ -1,13 +1,13 @@
 #version 450
-// Credit: see kke/MpmWater.h.
+// Credit: see khy/MpmWater.h.
 #extension GL_GOOGLE_include_directive : require
-// kke::MpmWater on the GPU, pass 1 of 4 a substep: particles -> grid
+// khy::MpmWater on the GPU, pass 1 of 4 a substep: particles -> grid
 // (MpmWater::substep steps 1 and 4). One thread a particle adds its mass
 // and momentum (and with Params::thermal its heat) to its 27 nodes with
 // integer atomics. A solid particle hands on its elastic stress instead of pressure.
 // The default is mpm_p2g_tiled.comp (sorted particles, a tile in shared
 // memory, far fewer atomics on the grid); this one runs with
-// MpmWaterGpu::setSorted(false) (KKE_MPM_GPU_SORT=0) and gives the same grid.
+// MpmWaterGpu::setSorted(false) (KHY_MPM_GPU_SORT=0) and gives the same grid.
 layout(local_size_x = 64) in;
 #include "mpm_common.glsl"
 #include "mpm_p2g_common.glsl"

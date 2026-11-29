@@ -19,8 +19,8 @@ then go to `docs/HISTORY.md` for full depth/reasoning on any specific topic.
 
 A modular Vulkan game engine (SDL3 + Vulkan + volk + VMA + GLM + ImGui +
 RmlUi + Lua, C++20) where everything beyond the core frame loop — physics,
-networking, destruction, UI, gameplay — is a `kke::Module` plugged into a
-`kke::Application`. The explicit long-term goal is Roblox-like
+networking, destruction, UI, gameplay — is a `khy::Module` plugged into a
+`khy::Application`. The explicit long-term goal is Roblox-like
 accessibility (non-programmers scripting games, programmers writing C++
 modules, teams doing both) while staying fully open-source and close to
 the hardware. It is built iteratively, in small verified slices, across
@@ -38,7 +38,7 @@ you read this; check `docs/ROADMAP.md` for current state.
    real GoogleTest unit test in `tests/` instead of a manual check —
    see docs/HISTORY.md "Test suite & coverage" for the two-tier strategy (unit
    tests + enforced 85% floor for pure logic; build-and-run verification
-   for Vulkan/GPU code) and don't blur the two. Run `./build/bin/tests/kke_tests`
+   for Vulkan/GPU code) and don't blur the two. Run `./build/bin/tests/khy_tests`
    before claiming any change to `GameManifest`/`MarketplaceIndex`/
    `RmlTextSafety` (or their future equivalents) works.
 
@@ -49,7 +49,7 @@ you read this; check `docs/ROADMAP.md` for current state.
    noticed. Instead: propose the change, explain what it should do and
    why, and hand the person exact, runnable commands to build and test
    it themselves (the same commands this guide and docs/HISTORY.md already
-   use — `cmake -B build ...`, `./build/bin/tests/kke_tests`, the Xvfb/lavapipe
+   use — `cmake -B build ...`, `./build/bin/tests/khy_tests`, the Xvfb/lavapipe
    headless run, what output or screenshot to expect if it worked). Walk
    them through reading the result, the same way you'd walk through
    your own tool output if you had it. This is not a lesser mode of
@@ -108,7 +108,7 @@ you read this; check `docs/ROADMAP.md` for current state.
      via `dependencies()` and use `Application::getModule<T>()`.
    - Something modules should discover about each other *without* either
      depending on the other's concrete type → a capability interface in
-     `kke/Capabilities.h`, discovered via `Application::findCapability<T>()`.
+     `khy/Capabilities.h`, discovered via `Application::findCapability<T>()`.
    Don't add a fourth pattern without a clear reason; these three cover
    everything built so far, including the harder cases (destruction ↔
    networking, see docs/HISTORY.md).
@@ -135,7 +135,7 @@ core, ~2 GB RAM.** Emulate it in the sandbox with `taskset -c 0` (the
 physics thread pool respects CPU affinity) and report peak memory from
 `/usr/bin/time -v`. State results as "works on min-spec with these
 limits," then separately what a real machine is expected to do. For
-physics, use the scripted benchmark (`KKE_PHYSICS_BENCH=<ticks>
+physics, use the scripted benchmark (`KHY_PHYSICS_BENCH=<ticks>
 ./demos/physics_demo`, see `docs/PERFORMANCE_NOTES.md`) so numbers are comparable
 across machines and across changes — measure before and after.
 
@@ -169,7 +169,7 @@ fast orientation:
 Repo layout worth knowing before you start: `engine/` is the engine
 itself (forked as-is by any game); `games/<name>/` is a self-contained
 "game folder" — `games/template/` is the starter every new game copies
-(`tools/new_game NAME`), and `games/kke_demo_game/` the full demo. Every game folder needs a `game.json`
+(`tools/new_game NAME`), and `games/khy_demo_game/` the full demo. Every game folder needs a `game.json`
 (schema in docs/HISTORY.md "Game folder convention & marketplace"). If your
 change concerns marketplace/import behavior specifically, read that
 section's sandboxing caveat before writing anything — it's the single
@@ -260,7 +260,7 @@ This repo has been built and run headlessly throughout its development:
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
 cmake --build build -j
 Xvfb :99 -screen 0 1280x720x24 &
-DISPLAY=:99 SDL_VIDEODRIVER=x11 ./build/bin/games/kke_demo
+DISPLAY=:99 SDL_VIDEODRIVER=x11 ./build/bin/games/khy_demo
 ```
 
 This runs against Mesa's `lavapipe` software Vulkan device — no real GPU

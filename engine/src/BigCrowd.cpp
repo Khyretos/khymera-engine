@@ -1,12 +1,12 @@
-#include "kke/BigCrowd.h"
+#include "khy/BigCrowd.h"
 
-#include "kke/AnimRig.h"
-#include "kke/Hash.h"
-#include "kke/Index.h"
-#include "kke/MeshLod.h"
-#include "kke/Impostor.h"
-#include "kke/Random.h"
-#include "kke/TaskPool.h"
+#include "khy/AnimRig.h"
+#include "khy/Hash.h"
+#include "khy/Index.h"
+#include "khy/MeshLod.h"
+#include "khy/Impostor.h"
+#include "khy/Random.h"
+#include "khy/TaskPool.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -19,7 +19,7 @@
 #include <queue>
 #include <stdexcept>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -241,7 +241,7 @@ glm::vec3 skinNormal(const CrowdBodyBake& bake, const glm::vec4* frame, const Cr
     return len > 1e-8f ? n / len : v.normal;
 }
 
-// The card: a little CPU rasteriser (as kke::bakeImpostor) storing each
+// The card: a little CPU rasteriser (as khy::bakeImpostor) storing each
 // covered pixel's UV and normal, so any colour variant of the body can be
 // drawn from one set of pictures.
 void bakeCards(CrowdBodyBake& b, const std::vector<const glm::vec4*>& poses, const CrowdBakeOptions& o) {
@@ -897,7 +897,7 @@ void CrowdTown::step(float dt, TaskPool* pool) {
                         }
                     }
                     // Two walkers meeting may stop to chat.
-                    // (Not those on their way somewhere: kke::LifeSim's commuters keep going.)
+                    // (Not those on their way somewhere: khy::LifeSim's commuters keep going.)
                     if (moving && w.state == Walking && o.state == Walking && !w.runner && !o.runner && !w.directed && !o.directed && dist < 1.4f &&
                         j > i && m_chat[i] < 0) {
                         uint64_t h = m_seed ^ (static_cast<uint64_t>(i) << 32) ^ j ^ (m_ticks * 0x9e3779b97f4a7c15ull);
@@ -1099,7 +1099,7 @@ void CrowdTown::step(float dt, TaskPool* pool) {
     }
 }
 
-// ---------------------------------------------------------------- directed walkers (kke::LifeSim)
+// ---------------------------------------------------------------- directed walkers (khy::LifeSim)
 
 namespace {
 // Lets go of a walker's place at a spot and its chat partner (it is leaving, or going in).
@@ -1306,4 +1306,4 @@ uint64_t CrowdTown::stateHash() const {
     return h;
 }
 
-} // namespace kke
+} // namespace khy

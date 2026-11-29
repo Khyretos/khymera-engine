@@ -4,7 +4,7 @@
 
 *Khymera Showcase* (`games/showcase/`). A 60 x 60 m yard where every spot shows one engine system, for one to four players.
 
-Run it: `cd build/bin && ./kke game showcase`. The page that describes the game: [showcase](../../demos/showcase.md).
+Run it: `cd build/bin && ./khy game showcase`. The page that describes the game: [showcase](../../demos/showcase.md).
 
 ## Do this
 
@@ -19,7 +19,7 @@ Run it: `cd build/bin && ./kke game showcase`. The page that describes the game:
 - Lua scripts: `scripts/range_breakables.lua`, `scripts/toys.lua`.
 - Screens (RML/RCSS): `ui/showcase_hud.rml`, `ui/showcase_inventory.rml`, `ui/showcase_map.rml`, `ui/showcase_spawn.rml`.
 - 45 files in the folder; C++ of its own besides `main.cpp`.
-- C++ headers worth reading: `kke/Viewports.h`, `kke/Locomotion.h`, `kke/GunAim.h`, `kke/Buoyancy.h`, `kke/MeltVolume.h`, `kke/ResourceGovernor.h` ([all headers](../reference/cpp-api.md)).
+- C++ headers worth reading: `khy/Viewports.h`, `khy/Locomotion.h`, `khy/GunAim.h`, `khy/Buoyancy.h`, `khy/MeltVolume.h`, `khy/ResourceGovernor.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [SHOWCASE.md](../../SHOWCASE.md), [MOVEMENT.md](../../MOVEMENT.md), [PHYSICS_BRIDGE.md](../../PHYSICS_BRIDGE.md), [NETWORKING.md](../../NETWORKING.md).
 
 All the recipes: [make this kind of game](index.md). The project layout and how a demo is put together: [projects](../projects.md), [anatomy of a demo](../demo-anatomy.md).

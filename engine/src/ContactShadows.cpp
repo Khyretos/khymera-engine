@@ -1,9 +1,9 @@
-#include "kke/ContactShadows.h"
+#include "khy/ContactShadows.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 float contactShadowMarch(const float pos[3], const float toSun[3], const std::function<float(const float viewPoint[3])>& sceneDepthAt,
                          const ContactShadowSettings& settings, float jitter) {
@@ -33,4 +33,4 @@ float contactShadowFade(float distance, const ContactShadowSettings& settings) {
     return 1.0f - (distance - settings.fadeFrom) / (settings.maxDistance - settings.fadeFrom);
 }
 
-} // namespace kke
+} // namespace khy

@@ -5,14 +5,14 @@
 // Both go through ScriptTwoD's project calls (ScriptTwoDProject.cpp), so a game with no script at all can have tilemaps: they are kept
 // in twod_project.json by the panel's Save and made again by every run. Each Add and Make is one undo step.
 // Credit: original.
-#include "kke/modules/EditorModule.h"
+#include "khy/modules/EditorModule.h"
 
-#include "kke/EditorIcons.h"
-#include "kke/ColourSafe.h"
-#include "kke/EditorUi.h"
-#include "kke/Gui.h"
-#include "kke/RuntimeFolder.h"
-#include "kke/ScriptTwoD.h"
+#include "khy/EditorIcons.h"
+#include "khy/ColourSafe.h"
+#include "khy/EditorUi.h"
+#include "khy/Gui.h"
+#include "khy/RuntimeFolder.h"
+#include "khy/ScriptTwoD.h"
 
 #include <stb_image.h>
 
@@ -24,7 +24,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace fs = std::filesystem;
 namespace tb = ui::icons::tb;
@@ -329,4 +329,4 @@ bool EditorModule::twodTools() {
     return changed;
 }
 
-} // namespace kke
+} // namespace khy

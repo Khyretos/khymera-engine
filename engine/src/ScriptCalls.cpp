@@ -1,7 +1,7 @@
-#include "kke/ScriptCalls.h"
-#include "kke/LuaAux.h"
+#include "khy/ScriptCalls.h"
+#include "khy/LuaAux.h"
 
-#include "kke/ScriptVM.h"
+#include "khy/ScriptVM.h"
 
 #include <lua.h>
 
@@ -9,7 +9,7 @@
 #include <cstring>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -30,7 +30,7 @@ bool checkName(lua_State* L, const char* what, std::string& out) {
     size_t len = 0;
     const char* name = luaL_checklstring(L, 1, &len);
     if (len == 0 || len > kMaxName || std::memchr(name, 0, len)) {
-        kke::luaError(L, "%s: the name must be 1-64 characters", what);
+        khy::luaError(L, "%s: the name must be 1-64 characters", what);
         return false;
     }
     out.assign(name, len);
@@ -280,4 +280,4 @@ void ScriptCalls::release(const std::string& source) {
     }
 }
 
-} // namespace kke
+} // namespace khy

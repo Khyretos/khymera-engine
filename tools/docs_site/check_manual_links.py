@@ -59,7 +59,7 @@ def main(argv):
     if len(argv) > 2:
         print(__doc__.split("\n\n")[1].strip(), file=sys.stderr)
         return 2
-    with tempfile.TemporaryDirectory(prefix="kke-links.") as tmp:
+    with tempfile.TemporaryDirectory(prefix="khy-links.") as tmp:
         if len(argv) == 2:
             book_dir = Path(argv[1])
         else:

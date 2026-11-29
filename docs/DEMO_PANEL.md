@@ -1,4 +1,4 @@
-# Settings panel (kke::DemoPanelModule)
+# Settings panel (khy::DemoPanelModule)
 
 A panel of sliders, choices, toggles, buttons and live text for a demo or a
 tool, drawn with RmlUi, that works the same with a **controller**, the
@@ -13,15 +13,15 @@ inside the game, is RmlUi.
 
 ```cpp
 // main.cpp
-app.addModule<kke::InputModule>("my_demo_input.json");
-app.addModule<kke::UiModule>();
+app.addModule<khy::InputModule>("my_demo_input.json");
+app.addModule<khy::UiModule>();
 app.addModule<MyDemoModule>();
-app.addModule<kke::DemoPanelModule>("My demo");   // Side::Right for the right edge
+app.addModule<khy::DemoPanelModule>("My demo");   // Side::Right for the right edge
 ```
 
 ```cpp
 // MyDemoModule::init()
-auto& s = app.getModule<kke::DemoPanelModule>()->section("Waves");
+auto& s = app.getModule<khy::DemoPanelModule>()->section("Waves");
 s.hint("{mouse:left} throw", "{sea.throw} throw");      // keyboard+mouse / controller
 s.slider("Wind", &m_wind, 0.0f, 14.0f, "%.1f m/s", [this] { applyWind(); }, 0.5f);
 s.choice("Throw", &m_kind, { "Foam", "Wood", "Iron" });
@@ -36,7 +36,7 @@ changes one shows up in the panel too), writes them when the player changes
 a row and then calls the row's `onChange`.
 
 - `{action}` in any text becomes that action's button on the device the
-  player holds (kke::ButtonPrompts); `hint()` picks a different line for
+  player holds (khy::ButtonPrompts); `hint()` picks a different line for
   keyboard and controller, since an action bound only to a pad shows
   nothing on the keyboard.
 - A row whose name changes (a slot for whichever player is in it):
@@ -75,7 +75,7 @@ choices the same way (`DemoPanelModule::stepperRml`).
 `game` input context is off, so the stick that picks rows doesn't also
 drive the boat. The last row, "Hide panel", collapses it.
 
-In a game with the game shell (`kke::GameShellModule`, every demo now,
+In a game with the game shell (`khy::GameShellModule`, every demo now,
 [GAME_SHELL.md](GAME_SHELL.md)) the View/Back button and Esc open the
 shell's pause menu instead, and its "Demo settings" row makes the panel
 Active; `panel.toggle` is then F3 only and the panel has no Quit row (the
@@ -102,7 +102,7 @@ stick (`camera.orbit`) and zooms with the d-pad (`camera.zoom`). Both are
 ## Checking it headless
 
 ```bash
-KKE_VIRTUAL_INPUT=pad KKE_VIRTUAL_PAD_SCRIPT="8:back,9:dpad_down,9.6:dpad_right" ./demos/sea_demo
+KHY_VIRTUAL_INPUT=pad KHY_VIRTUAL_PAD_SCRIPT="8:back,9:dpad_down,9.6:dpad_right" ./demos/sea_demo
 ```
 
 opens the panel with the virtual pad's View button 8 s in, moves down a

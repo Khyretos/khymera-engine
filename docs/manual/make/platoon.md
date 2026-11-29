@@ -4,11 +4,11 @@
 
 *Platoon* (`games/platoon/`). Select soldiers and say go here, hold, take cover or attack; the AI does the rest.
 
-Run it: `cd build/bin && ./kke game platoon`. The page that describes the game: [platoon](../../demos/platoon.md).
+Run it: `cd build/bin && ./khy game platoon`. The page that describes the game: [platoon](../../demos/platoon.md).
 
 ## Do this
 
-1. Select with `kke::Picking`; orders are data (`Orders.h`): move in formation, hold, cover, attack, focus fire, follow, regroup, queue with Shift.
+1. Select with `khy::Picking`; orders are data (`Orders.h`): move in formation, hold, cover, attack, focus fire, follow, regroup, queue with Shift.
 2. Without orders units fight what they see: the AI core (`ai/AiWorld.h`) decides.
 3. Write the order list in Lua (`platoon.lua`) through the `order` table.
 
@@ -18,7 +18,7 @@ Run it: `cd build/bin && ./kke game platoon`. The page that describes the game: 
 - Lua scripts: `scripts/platoon.lua`.
 - 13 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `order`, `ai`.
-- C++ headers worth reading: `kke/Orders.h`, `kke/OrderBridge.h`, `kke/OrderScript.h`, `kke/Picking.h` ([all headers](../reference/cpp-api.md)).
+- C++ headers worth reading: `khy/Orders.h`, `khy/OrderBridge.h`, `khy/OrderScript.h`, `khy/Picking.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [AI.md](../../AI.md), [COMMANDS.md](../../COMMANDS.md).
 
 All the recipes: [make this kind of game](index.md). The project layout and how a demo is put together: [projects](../projects.md), [anatomy of a demo](../demo-anatomy.md).

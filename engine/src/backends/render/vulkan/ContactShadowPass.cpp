@@ -9,7 +9,7 @@
 
 #include <array>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -189,4 +189,4 @@ void ContactShadowPass::record(VkCommandBuffer cmd, uint32_t frame, const Vulkan
     m_ready = true;
 }
 
-} // namespace kke
+} // namespace khy

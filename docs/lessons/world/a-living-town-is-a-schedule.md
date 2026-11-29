@@ -32,7 +32,7 @@ Result (tested in the cloud, 3,000 people, x30): 06h 2,564 asleep; 08h 846 on th
 work; 02h everyone asleep. Life update about 0.02 ms a tick; the whole town about 0.2 ms a tick at
 30 Hz, so about 0.1 ms per 16.7 ms frame.
 
-Check it yourself: `ctest -R LifeSim` or `./kke_tests --gtest_filter='*Life*'` (6 tests pass;
+Check it yourself: `ctest -R LifeSim` or `./khy_tests --gtest_filter='*Life*'` (6 tests pass;
 `TheCrowdDemosTownComesToLife` checks office workers are at work at 11:00 and the busker and vendor
 are at their posts at 13:00).
 

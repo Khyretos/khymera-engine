@@ -3,17 +3,17 @@
 // skeleton (Mannequin). Its scripts/ show the Lua side: switching cameras,
 // a scripted camera path and screen shake. The docs quote this code, and
 // CI builds and runs it, so the recipes can't quietly go stale.
-#include "kke/Application.h"
-#include "kke/RuntimeFolder.h"
-#include "kke/modules/AudioModule.h"
-#include "kke/modules/GameShellModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/modules/RigidBodyModule.h"
-#include "kke/modules/ScriptModule.h"
-#include "kke/modules/SettingsModule.h"
-#include "kke/modules/StatsModule.h"
-#include "kke/modules/UiModule.h"
+#include "khy/Application.h"
+#include "khy/RuntimeFolder.h"
+#include "khy/modules/AudioModule.h"
+#include "khy/modules/GameShellModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/modules/RigidBodyModule.h"
+#include "khy/modules/ScriptModule.h"
+#include "khy/modules/SettingsModule.h"
+#include "khy/modules/StatsModule.h"
+#include "khy/modules/UiModule.h"
 
 #include "CookbookPlayer.h"
 #include "Mannequin.h"
@@ -23,24 +23,24 @@
 
 int main() {
     try {
-        kke::Application app("Khymera Cookbook", 1280, 720);
+        khy::Application app("Khymera Cookbook", 1280, 720);
         // A bright cartoon sky behind every recipe (assets/moods/playful.yaml).
         app.setMood("playful");
 
-        app.addModule<kke::SettingsModule>("settings.json");
-        app.addModule<kke::InputModule>("input.json");
-        app.addModule<kke::RigidBodyModule>();
-        app.addModule<kke::ModelModule>();
-        app.addModule<kke::UiModule>();
+        app.addModule<khy::SettingsModule>("settings.json");
+        app.addModule<khy::InputModule>("input.json");
+        app.addModule<khy::RigidBodyModule>();
+        app.addModule<khy::ModelModule>();
+        app.addModule<khy::UiModule>();
         // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).
-        app.addModule<kke::GameShellModule>("Cookbook", "Every recipe in the cookbook, live");
-        app.addModule<kke::AudioModule>().setUiVisible(false);
+        app.addModule<khy::GameShellModule>("Cookbook", "Every recipe in the cookbook, live");
+        app.addModule<khy::AudioModule>().setUiVisible(false);
         std::error_code ec;
-        const bool fromSource = !kke::isExportedGame() && std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec); // an exported game runs its own copy of the scripts, never the source tree's
-        app.addModule<kke::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
+        const bool fromSource = !khy::isExportedGame() && std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec); // an exported game runs its own copy of the scripts, never the source tree's
+        app.addModule<khy::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
         app.addModule<cookbook::CookbookPlayer>();
         app.addModule<cookbook::Mannequin>();
-        app.addModule<kke::StatsModule>();
+        app.addModule<khy::StatsModule>();
         app.run();
     } catch (const std::exception& e) {
         std::cerr << "Fatal error: " << e.what() << '\n';

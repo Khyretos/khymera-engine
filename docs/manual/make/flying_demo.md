@@ -4,7 +4,7 @@
 
 *Flying* (`demos/flying_demo/`). A small pure-maths flight model stepped at a fixed rate, with chase and cockpit cameras that lean with the craft.
 
-Run it: `cd build/bin && ./kke demo flying`. The page that describes the demo: [flying_demo](../../demos/flying_demo.md).
+Run it: `cd build/bin && ./khy demo flying`. The page that describes the demo: [flying_demo](../../demos/flying_demo.md).
 
 ## Do this
 

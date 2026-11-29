@@ -1,5 +1,5 @@
 #version 450
-// The 2D toolkit's sprites and tiles (ENG-F19, kke::ScriptTwoD): already in
+// The 2D toolkit's sprites and tiles (ENG-F19, khy::ScriptTwoD): already in
 // world units; lit per pixel by the 2D lights in sprite2d.frag.
 layout(location = 0) in vec2 inPos;
 layout(location = 1) in vec2 inUv;

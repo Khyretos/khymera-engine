@@ -1,10 +1,10 @@
 // The crowd demo's wild edge (demos/crowd_demo/src/Wildlife.h, docs/WILDLIFE.md):
 // the species file, the ring round the town, and a day of the animals on
-// kke::ai with no renderer (pure CPU, deterministic).
+// khy::ai with no renderer (pure CPU, deterministic).
 #include "TimingBudget.h"
 #include "Wildlife.h"
-#include "kke/Text.h"
-#include "kke/Steps.h"
+#include "khy/Text.h"
+#include "khy/Steps.h"
 
 #include <gtest/gtest.h>
 
@@ -21,7 +21,7 @@
 #include <utility>
 #include <vector>
 
-using namespace kke_crowd;
+using namespace khy_crowd;
 namespace fs = std::filesystem;
 
 namespace {
@@ -38,7 +38,7 @@ void setEnv(const char* name, const std::string& value) {
 WildManifest manifest() {
     WildManifest m;
     std::string error;
-    EXPECT_TRUE(loadWildManifest(std::string(KKE_SOURCE_DIR) + "/demos/crowd_demo/data/wildlife.json", m, &error)) << error;
+    EXPECT_TRUE(loadWildManifest(std::string(KHY_SOURCE_DIR) + "/demos/crowd_demo/data/wildlife.json", m, &error)) << error;
     return m;
 }
 
@@ -49,11 +49,11 @@ std::vector<Wildlife::Kind> kindsFor(const WildManifest& m) {
         kinds[i].id = m.species[i].id;
         kinds[i].body = static_cast<int>(i);
         kinds[i].layers = 2;
-        for (kke::CrowdAction a : { kke::CrowdAction::Idle, kke::CrowdAction::Walk, kke::CrowdAction::Run, kke::CrowdAction::Sleep, kke::CrowdAction::Cheer }) {
-            kke::CrowdClipBake& c = kinds[i].clips[static_cast<size_t>(a)];
+        for (khy::CrowdAction a : { khy::CrowdAction::Idle, khy::CrowdAction::Walk, khy::CrowdAction::Run, khy::CrowdAction::Sleep, khy::CrowdAction::Cheer }) {
+            khy::CrowdClipBake& c = kinds[i].clips[static_cast<size_t>(a)];
             c.frames = 30;
             c.duration = 1.0f;
-            c.speed = a == kke::CrowdAction::Walk ? 1.2f : a == kke::CrowdAction::Run ? 6.0f : 0.0f;
+            c.speed = a == khy::CrowdAction::Walk ? 1.2f : a == khy::CrowdAction::Run ? 6.0f : 0.0f;
         }
     }
     return kinds;
@@ -118,7 +118,7 @@ Day aDay(uint64_t seed) {
     const float dt = 0.1f, hoursPerSecond = 20.0f / 60.0f;
     double total = 0.0;
     int steps = 0;
-    for (const float t : kke::stepsBelow<float>(0.0f, 24.0f / hoursPerSecond, dt)) {
+    for (const float t : khy::stepsBelow<float>(0.0f, 24.0f / hoursPerSecond, dt)) {
         const float hour = std::fmod(12.0f + t * hoursPerSecond, 24.0f);
         const auto start = std::chrono::steady_clock::now();
         w.step(dt, hour, {});
@@ -136,7 +136,7 @@ Day aDay(uint64_t seed) {
             std::map<std::string, std::pair<int, int>> counts;
             for (const Wildlife::Animal& a : w.animals()) {
                 if (a.dead) continue;
-                const kke::ai::Agent* ag = w.ai().agent(a.id);
+                const khy::ai::Agent* ag = w.ai().agent(a.id);
                 auto& c = counts[w.kinds()[static_cast<size_t>(a.kind)].id];
                 ++c.second;
                 // Asleep, or on its way to bed (an hour is 3 s here: little time to walk home).
@@ -146,7 +146,7 @@ Day aDay(uint64_t seed) {
         }
     }
     for (const Wildlife::Animal& a : w.animals()) {
-        const kke::ai::Agent* ag = w.ai().agent(a.id);
+        const khy::ai::Agent* ag = w.ai().agent(a.id);
         if (!ag || !std::isfinite(ag->position.x) || std::fabs(ag->position.y - hills(ag->position.x, ag->position.z)) > 0.05f) d.onGround = false;
     }
     {
@@ -176,13 +176,13 @@ TEST(Wildlife, TheSpeciesFileReads) {
     for (const WildSpeciesDef& d : m.species)
         if (d.id == "wolf") wolf = &d;
     ASSERT_TRUE(wolf);
-    EXPECT_EQ(wolf->actions[static_cast<size_t>(kke::CrowdAction::Call)].front(), "Wolfr_Howl");
-    EXPECT_GT(wolf->speeds[static_cast<size_t>(kke::CrowdAction::Run)], 5.0f);
+    EXPECT_EQ(wolf->actions[static_cast<size_t>(khy::CrowdAction::Call)].front(), "Wolfr_Howl");
+    EXPECT_GT(wolf->speeds[static_cast<size_t>(khy::CrowdAction::Run)], 5.0f);
     EXPECT_EQ(wolf->model.find("{forest}"), std::string::npos);
     EXPECT_NE(wolf->model.find("Malbers"), std::string::npos);
-    EXPECT_EQ(wildActionOf("howl"), kke::CrowdAction::Count);
+    EXPECT_EQ(wildActionOf("howl"), khy::CrowdAction::Count);
     // A wrong key is an error, not silently dropped.
-    const std::string bad = (std::filesystem::temp_directory_path() / "kke_wild_bad.json").string();
+    const std::string bad = (std::filesystem::temp_directory_path() / "khy_wild_bad.json").string();
     {
         std::ofstream o(bad);
         o << R"({"species":[{"id":"x","actions":{"howl":["a"]}}]})";
@@ -240,7 +240,7 @@ TEST(Wildlife, ADayOnTheEdge) {
     (void)howled; // the evening's howl may have scrolled off by noon; the AI test checks howling itself
     // The burrowers went underground for the night (rabbits, foxes by day).
     EXPECT_GT(d.hiddenMost, 10);
-    EXPECT_LT(d.msPerFrame, kke_test::timingLimitMs(1.0)); // optimised build; Debug (the cloud) gets twelve times as much
+    EXPECT_LT(d.msPerFrame, khy_test::timingLimitMs(1.0)); // optimised build; Debug (the cloud) gets twelve times as much
 }
 
 // Ten minutes of a hungry afternoon in real time: the grazers crop the
@@ -274,8 +274,8 @@ TEST(Wildlife, GrazersEatAndHuntersTakeKillsHome) {
     // A dragged kill is a body behind its hunter, not left lying.
     for (const Wildlife::Animal& a : w.animals())
         if (a.dragging) {
-            const kke::ai::Agent* h = w.ai().agent(a.id);
-            const kke::ai::Agent* p = w.ai().agent(a.dragging);
+            const khy::ai::Agent* h = w.ai().agent(a.id);
+            const khy::ai::Agent* p = w.ai().agent(a.dragging);
             ASSERT_TRUE(h && p);
             EXPECT_LT(glm::length(h->position - p->position), 4.0f);
         }
@@ -293,18 +293,18 @@ TEST(Wildlife, YoungKeepToTheirMothers) {
     for (const Wildlife::Animal& a : w.animals()) {
         if (a.dead || a.age >= 0.6f || !a.mother) continue;
         ++young;
-        const kke::ai::Agent* y = w.ai().agent(a.id);
-        const kke::ai::Agent* mum = w.ai().agent(a.mother);
+        const khy::ai::Agent* y = w.ai().agent(a.id);
+        const khy::ai::Agent* mum = w.ai().agent(a.mother);
         ASSERT_TRUE(y && mum);
         close += glm::length(y->position - mum->position) < 10.0f;
     }
     EXPECT_GT(young, 8);
     EXPECT_GE(close * 10, young * 8) << close << " of " << young << " by their mothers";
     // Drawn smaller (spare 2 + scale: engine/shaders/crowd_common.glsl agentScale), the grown at their size.
-    std::vector<kke::CrowdAgentGpu> out;
+    std::vector<khy::CrowdAgentGpu> out;
     w.write(out);
     int small = 0;
-    for (const kke::CrowdAgentGpu& g : out)
+    for (const khy::CrowdAgentGpu& g : out)
         if (g.spare >= 2.0f) {
             ++small;
             EXPECT_LT(g.spare - 2.0f, 1.0f);
@@ -331,12 +331,12 @@ TEST(Wildlife, EveryDrawnAnimalIsWritten) {
     w.setKinds(kinds, m);
     w.populate(makeWildEdge(m, 105.0f, 2), 2, 9.0f);
     w.step(0.1f, 9.0f, { glm::vec3(110.0f, 0.0f, 0.0f) });
-    std::vector<kke::CrowdAgentGpu> out;
+    std::vector<khy::CrowdAgentGpu> out;
     w.write(out);
     size_t drawn = 0;
     for (const Wildlife::Animal& a : w.animals()) drawn += a.kind != 0 && !a.hidden ? 1 : 0;
     EXPECT_EQ(out.size(), drawn);
-    for (const kke::CrowdAgentGpu& g : out) EXPECT_GE(g.spare, 0.0f);
+    for (const khy::CrowdAgentGpu& g : out) EXPECT_GE(g.spare, 0.0f);
     EXPECT_FALSE(w.describe(0).empty());
     EXPECT_FALSE(w.census().empty());
 }
@@ -346,19 +346,19 @@ TEST(Wildlife, EveryDrawnAnimalIsWritten) {
 // soucouyant run of 2026-11-08 drew only 7 of 17 species because each of
 // these threw "contains no triangle meshes" and took its animal with it.
 TEST(Wildlife, AClipFileWithNoMeshLoadsItsTake) {
-    const fs::path dir = fs::temp_directory_path() / "kke_wild_clip_file";
+    const fs::path dir = fs::temp_directory_path() / "khy_wild_clip_file";
     fs::remove_all(dir);
     fs::create_directories(dir);
-    const char* oldCache = std::getenv("KKE_MODEL_CACHE");
+    const char* oldCache = std::getenv("KHY_MODEL_CACHE");
     const std::string keepCache = oldCache ? oldCache : "";
-    setEnv("KKE_MODEL_CACHE", (dir / "cache").string());
+    setEnv("KHY_MODEL_CACHE", (dir / "cache").string());
     auto node = [](const char* name, const char* type, double y) {
         return std::string("\tModel: \"Model::") + name + "\", \"" + type + "\" {\n\t\tVersion: 232\n\t\tProperties60:  {\n" +
-               "\t\t\tProperty: \"Lcl Translation\", \"Lcl Translation\", \"A+\",0," + kke::floatText(y) + ",0\n\t\t}\n\t}\n";
+               "\t\t\tProperty: \"Lcl Translation\", \"Lcl Translation\", \"A+\",0," + khy::floatText(y) + ",0\n\t\t}\n\t}\n";
     };
     const int64_t second = 46186158000LL; // FBX time units per second
     std::string keys;
-    for (int f = 0; f <= 30; ++f) keys += (f ? "," : "") + std::to_string(f * second / 30) + "," + kke::floatText(f * 0.1) + ",L";
+    for (int f = 0; f <= 30; ++f) keys += (f ? "," : "") + std::to_string(f * second / 30) + "," + khy::floatText(f * 0.1) + ",L";
     std::string fbx = "; FBX 6.1.0 project file\nFBXHeaderExtension:  {\n\tFBXHeaderVersion: 1003\n\tFBXVersion: 6100\n}\nObjects:  {\n";
     fbx += node("CG", "Null", 0) + node("Hips", "Null", 1) + node("Spine", "Null", 0.2) + node("Head", "Null", 0.3);
     fbx += "}\nConnections:  {\n\tConnect: \"OO\", \"Model::CG\", \"Model::Scene\"\n\tConnect: \"OO\", \"Model::Hips\", \"Model::CG\"\n"
@@ -371,13 +371,13 @@ TEST(Wildlife, AClipFileWithNoMeshLoadsItsTake) {
     const fs::path file = dir / "Deer Walk.FBX";
     std::ofstream(file, std::ios::binary) << fbx;
 
-    const kke::ModelData clips = loadWildClips(file.string());
+    const khy::ModelData clips = loadWildClips(file.string());
     EXPECT_TRUE(clips.meshes.empty());
     EXPECT_GE(clips.bones.size(), 3u);
     ASSERT_EQ(clips.animations.size(), 1u);
     EXPECT_EQ(clips.animations[0].name, "Deer Walk"); // named for its file: the manifest's actions use these names
 
-    setEnv("KKE_MODEL_CACHE", keepCache);
+    setEnv("KHY_MODEL_CACHE", keepCache);
     fs::remove_all(dir);
 }
 
@@ -396,7 +396,7 @@ TEST(Wildlife, NoSpeciesUsesItsClipFileAsItsBody) {
 TEST(Wildlife, TheShippedAnimalsAreTheFarmOnes) {
     WildManifest m;
     std::string error;
-    ASSERT_TRUE(loadWildManifest(std::string(KKE_SOURCE_DIR) + "/demos/crowd_demo/data/wildlife_shipped.json", m, &error)) << error;
+    ASSERT_TRUE(loadWildManifest(std::string(KHY_SOURCE_DIR) + "/demos/crowd_demo/data/wildlife_shipped.json", m, &error)) << error;
     EXPECT_EQ(m.assets, "synty");
     ASSERT_EQ(m.species.size(), 4u);
     for (const WildSpeciesDef& d : m.species) {

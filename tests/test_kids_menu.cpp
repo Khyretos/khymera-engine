@@ -1,10 +1,10 @@
-// The kids' build menu and its goals, played with six pad inputs only (kke/KidsMenu.h).
-#include "kke/KidsMenu.h"
-#include "kke/ProcessRun.h"
+// The kids' build menu and its goals, played with six pad inputs only (khy/KidsMenu.h).
+#include "khy/KidsMenu.h"
+#include "khy/ProcessRun.h"
 
 #include <gtest/gtest.h>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 

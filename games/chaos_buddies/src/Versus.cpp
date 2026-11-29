@@ -2,20 +2,20 @@
 #include "Versus.h"
 #include "TeamColor.h"
 
-#include "kke/Application.h"
-#include "kke/DataFile.h"
-#include "kke/DevTools.h"
-#include "kke/Lobby.h"
-#include "kke/Log.h"
-#include "kke/LuaAux.h"
-#include "kke/Parse.h"
-#include "kke/Viewports.h"
-#include "kke/modules/GameShellModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/LobbyModule.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/modules/ScriptModule.h"
-#include "kke/modules/UiModule.h"
+#include "khy/Application.h"
+#include "khy/DataFile.h"
+#include "khy/DevTools.h"
+#include "khy/Lobby.h"
+#include "khy/Log.h"
+#include "khy/LuaAux.h"
+#include "khy/Parse.h"
+#include "khy/Viewports.h"
+#include "khy/modules/GameShellModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/LobbyModule.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/modules/ScriptModule.h"
+#include "khy/modules/UiModule.h"
 
 #include <algorithm>
 #include <cmath>
@@ -46,22 +46,22 @@ std::vector<glm::vec3> colourSwatches() {
 glm::vec3 paintAt(int i) { return kPaints[static_cast<size_t>(std::clamp(i, 0, static_cast<int>(std::size(kPaints)) - 1))].rgb; }
 } // namespace
 
-std::vector<kke::ModuleDependency> VersusModule::dependencies() const {
-    return { { std::type_index(typeid(kke::InputModule)), true, "one input player per player" },
-             { std::type_index(typeid(kke::LobbyModule)), true, "press A to join" },
+std::vector<khy::ModuleDependency> VersusModule::dependencies() const {
+    return { { std::type_index(typeid(khy::InputModule)), true, "one input player per player" },
+             { std::type_index(typeid(khy::LobbyModule)), true, "press A to join" },
              { std::type_index(typeid(starter::PlayerModule)), true, "player 1" },
              { std::type_index(typeid(BlueModule)), true, "player 2" },
-             { std::type_index(typeid(kke::ScriptModule)), false, "the p2.* Lua calls" } };
+             { std::type_index(typeid(khy::ScriptModule)), false, "the p2.* Lua calls" } };
 }
 
-void VersusModule::init(kke::Application& app) {
+void VersusModule::init(khy::Application& app) {
     m_app = &app;
-    m_input = app.getModule<kke::InputModule>();
-    m_lobby = app.getModule<kke::LobbyModule>();
+    m_input = app.getModule<khy::InputModule>();
+    m_lobby = app.getModule<khy::LobbyModule>();
     m_p1 = app.getModule<starter::PlayerModule>();
     m_p2 = app.getModule<BlueModule>();
-    if (const char* s = kke::dev::env("KKE_OPTION_SPLIT")) m_stacked = std::string_view(s) == "stacked";
-    kke::Lobby& l = m_lobby->lobby();
+    if (const char* s = khy::dev::env("KHY_OPTION_SPLIT")) m_stacked = std::string_view(s) == "stacked";
+    khy::Lobby& l = m_lobby->lobby();
     l.setMaxCpus(0);
     // G153 (Kees 2026-11-29): each player's colours, and player 1's room and mode. The rooms themselves come next;
     // the choice is kept (chaos_lobby.json) and handed to the scripts (hook "CbLobbyStart").
@@ -73,63 +73,63 @@ void VersusModule::init(kke::Application& app) {
     m_lobby->setTitle("CHAOS BUDDIES", "Another controller? Press {a} on it to join.");
     l.onJoin = [this](int) {
         m_joinPending = true;
-        if (auto* sm = m_app->getModule<kke::ScriptModule>()) sm->vm().callHook("CbLobbyJoined"); // the room shows them
+        if (auto* sm = m_app->getModule<khy::ScriptModule>()) sm->vm().callHook("CbLobbyJoined"); // the room shows them
     };
     registerLua();
 }
 
 // Player 1 keeps the device they touch first, so the other one can join.
-void VersusModule::onInput(const kke::InputEvent& e) {
+void VersusModule::onInput(const khy::InputEvent& e) {
     if (!m_lobby) return;
-    kke::Lobby& l = m_lobby->lobby();
-    if (l.seat(0).device != kke::Lobby::Device::Any) return;
-    if (e.type == kke::EventType::KeyDown || e.type == kke::EventType::MouseDown) {
-        l.setSeatDevice(0, kke::Lobby::Device::KeyboardMouse);
-    } else if (e.type == kke::EventType::PadButtonDown) {
-        for (const kke::InputDevices::Device& d : m_input->devices().devices())
+    khy::Lobby& l = m_lobby->lobby();
+    if (l.seat(0).device != khy::Lobby::Device::Any) return;
+    if (e.type == khy::EventType::KeyDown || e.type == khy::EventType::MouseDown) {
+        l.setSeatDevice(0, khy::Lobby::Device::KeyboardMouse);
+    } else if (e.type == khy::EventType::PadButtonDown) {
+        for (const khy::InputDevices::Device& d : m_input->devices().devices())
             if (d.connected && d.sdlId == e.device) {
-                l.setSeatDevice(0, kke::Lobby::Device::Pad, d.ref);
+                l.setSeatDevice(0, khy::Lobby::Device::Pad, d.ref);
                 break;
             }
     }
 }
 
-void VersusModule::update(const kke::UpdateContext&) {
+void VersusModule::update(const khy::UpdateContext&) {
     if (m_firstFrame) {
         m_firstFrame = false;
         m_lobby->close(); // no lobby menu: it only takes joins and shows its toasts
         loadLobbyLook();
-        // KKE_OPTION_LOBBY_ROOM=0|1|2: that room picked (pictures of each room's look)
-        if (const char* r = kke::dev::env("KKE_OPTION_LOBBY_ROOM"))
-            if (kke::Lobby::Option* room = m_lobby->lobby().option("room")) room->value = std::clamp(kke::toInt(r), 0, 2);
-        if (const char* c = kke::dev::env("KKE_OPTION_COOP"); c && kke::toInt(c) >= 2) m_forcedJoinIn = 30;
-        // KKE_OPTION_LOBBY=1: the lobby at the start, as Play opens it (pictures); =start: and Start pressed 3 s later
-        if (const char* lo = kke::dev::env("KKE_OPTION_LOBBY"); lo && *lo && std::string_view(lo) != "0") {
+        // KHY_OPTION_LOBBY_ROOM=0|1|2: that room picked (pictures of each room's look)
+        if (const char* r = khy::dev::env("KHY_OPTION_LOBBY_ROOM"))
+            if (khy::Lobby::Option* room = m_lobby->lobby().option("room")) room->value = std::clamp(khy::toInt(r), 0, 2);
+        if (const char* c = khy::dev::env("KHY_OPTION_COOP"); c && khy::toInt(c) >= 2) m_forcedJoinIn = 30;
+        // KHY_OPTION_LOBBY=1: the lobby at the start, as Play opens it (pictures); =start: and Start pressed 3 s later
+        if (const char* lo = khy::dev::env("KHY_OPTION_LOBBY"); lo && *lo && std::string_view(lo) != "0") {
             openLobby();
             if (std::string_view(lo) == "start") m_lobbyStartIn = 60;
         }
     }
     // the card's look follows the room picked (data/lobby.rcss: site, garage, treehouse)
-    if (const kke::Lobby::Option* room = m_lobby->lobby().option("room")) {
+    if (const khy::Lobby::Option* room = m_lobby->lobby().option("room")) {
         static const char* const kThemes[] = { "site", "garage", "treehouse" };
         const int r = std::clamp(room->value, 0, 2);
         if (m_lobby->theme() != kThemes[r]) {
             m_lobby->setTheme(kThemes[r]);
-            if (auto* shell = m_app->getModule<kke::GameShellModule>()) shell->setTheme(kThemes[r]); // the title and pause menu too
+            if (auto* shell = m_app->getModule<khy::GameShellModule>()) shell->setTheme(kThemes[r]); // the title and pause menu too
             if (m_lobby->isOpen())
-                if (auto* sm = m_app->getModule<kke::ScriptModule>()) sm->vm().callHook("CbLobbyRoom", room->choices[static_cast<size_t>(r)]);
+                if (auto* sm = m_app->getModule<khy::ScriptModule>()) sm->vm().callHook("CbLobbyRoom", room->choices[static_cast<size_t>(r)]);
         }
     }
     if (m_lobby->isOpen() && (m_lobby->lobby().takeStart() || (m_lobbyStartIn > 0 && --m_lobbyStartIn == 0))) startFromLobby();
     if (m_forcedJoinIn > 0 && --m_forcedJoinIn == 0) m_joinPending = true;
     // while the lobby is up everyone shares its one view of the room; the split comes with Start
-    if (m_walkingOut > 0 && --m_walkingOut == 0) kke::log::get(name())->warn("lobby: no walk-out ended in 20 s, the match view comes anyway");
+    if (m_walkingOut > 0 && --m_walkingOut == 0) khy::log::get(name())->warn("lobby: no walk-out ended in 20 s, the match view comes anyway");
     if (m_joinPending && !in() && !inLobbyView()) {
         m_joinPending = false;
         bringIn();
     }
     // Team colours on the mannequins (DECISIONS D15, TeamColor.h): player 1 red, player 2 blue.
-    if (auto* models = m_app->getModule<kke::ModelModule>()) {
+    if (auto* models = m_app->getModule<khy::ModelModule>()) {
         if (!m_tinted1 && m_p1->bodyInstance()) {
             chaos::paintTeam(*models, m_p1->bodyInstance(), false);
             m_tinted1 = true;
@@ -147,25 +147,25 @@ void VersusModule::update(const kke::UpdateContext&) {
 bool VersusModule::inLobbyView() const { return m_lobby->isOpen() || m_walkingOut > 0; }
 
 void VersusModule::loadLobbyLook() {
-    auto* ui = m_app->getModule<kke::UiModule>();
-    auto* scripts = m_app->getModule<kke::ScriptModule>();
+    auto* ui = m_app->getModule<khy::UiModule>();
+    auto* scripts = m_app->getModule<khy::ScriptModule>();
     if (!ui || !scripts) return;
     const std::filesystem::path game = scripts->gameFolder();
     for (const char* f : { "BlackOpsOne-Regular.ttf", "PermanentMarker-Regular.ttf", "PatrickHand-Regular.ttf", "LilitaOne-Regular.ttf", "Fredoka.ttf" })
         ui->loadFont((game / "fonts" / f).string());
     std::string rcss;
-    if (kke::datafile::readText(game / "data" / "lobby.rcss", rcss)) m_lobby->setStyle(std::move(rcss));
-    else kke::log::get(name())->warn("lobby: no data/lobby.rcss, the lobby keeps the engine's look");
-    if (auto* shell = m_app->getModule<kke::GameShellModule>()) {
+    if (khy::datafile::readText(game / "data" / "lobby.rcss", rcss)) m_lobby->setStyle(std::move(rcss));
+    else khy::log::get(name())->warn("lobby: no data/lobby.rcss, the lobby keeps the engine's look");
+    if (auto* shell = m_app->getModule<khy::GameShellModule>()) {
         std::string menu;
-        if (kke::datafile::readText(game / "data" / "menu.rcss", menu)) shell->setStyle(std::move(menu));
+        if (khy::datafile::readText(game / "data" / "menu.rcss", menu)) shell->setStyle(std::move(menu));
     }
 }
 
 void VersusModule::openLobby() {
     if (!m_lobby) return;
     // player 2's default colours are blue on grey (seat 1), player 1's red on grey (seat 0)
-    kke::Lobby& l = m_lobby->lobby();
+    khy::Lobby& l = m_lobby->lobby();
     for (int s = 0; s < 2; ++s) {
         const std::vector<int>& look = l.seat(s).look;
         // never picked (Lobby starts seat s on choice s of every field): the team colour on grey
@@ -176,35 +176,35 @@ void VersusModule::openLobby() {
     }
     m_lobby->open();
     // the match HUD steps aside while the lobby card is up (hud.lua listens)
-    if (auto* sm = m_app->getModule<kke::ScriptModule>()) {
-        const kke::Lobby::Option* room = l.option("room");
+    if (auto* sm = m_app->getModule<khy::ScriptModule>()) {
+        const khy::Lobby::Option* room = l.option("room");
         sm->vm().callHook("CbLobbyOpen", room && !room->choices.empty() ? room->choices[static_cast<size_t>(room->value)] : std::string());
     }
-    kke::log::get(name())->info("lobby: open (Quick game)");
+    khy::log::get(name())->info("lobby: open (Quick game)");
 }
 
 void VersusModule::startFromLobby() {
-    kke::Lobby& l = m_lobby->lobby();
+    khy::Lobby& l = m_lobby->lobby();
     m_lobby->close();
     m_lobby->save();
     m_fromLobby = true;
     m_walkingOut = 20 * 60; // the room's walk-out (scripts/lobby_room.lua) ends it with cblobby.done(); 20 s at most
     if (l.joinedSeats().size() >= 2 && !in()) m_joinPending = true;
-    const kke::Lobby::Option* room = l.option("room");
-    const kke::Lobby::Option* mode = l.option("mode");
+    const khy::Lobby::Option* room = l.option("room");
+    const khy::Lobby::Option* mode = l.option("mode");
     const std::string roomName = room && !room->choices.empty() ? room->choices[static_cast<size_t>(room->value)] : "";
     const std::string modeName = mode && !mode->choices.empty() ? mode->choices[static_cast<size_t>(mode->value)] : "";
-    kke::log::get(name())->info("lobby: start, {} player(s), room {}, {}", l.joinedSeats().size(), roomName, modeName);
-    if (auto* s = m_app->getModule<kke::ScriptModule>()) s->vm().callHook("CbLobbyStart", roomName, modeName);
+    khy::log::get(name())->info("lobby: start, {} player(s), room {}, {}", l.joinedSeats().size(), roomName, modeName);
+    if (auto* s = m_app->getModule<khy::ScriptModule>()) s->vm().callHook("CbLobbyStart", roomName, modeName);
 }
 
 // Each player in the colours they picked in the lobby (main on the body, second on the joints).
 void VersusModule::paintPlayers() {
-    auto* models = m_app->getModule<kke::ModelModule>();
+    auto* models = m_app->getModule<khy::ModelModule>();
     if (!models) return;
-    kke::Lobby& l = m_lobby->lobby();
+    khy::Lobby& l = m_lobby->lobby();
     const std::vector<int> seats = l.joinedSeats();
-    auto paint = [&](size_t i, kke::ModelModule::InstanceId body) {
+    auto paint = [&](size_t i, khy::ModelModule::InstanceId body) {
         if (i >= seats.size() || !body) return;
         const std::vector<int>& look = l.seat(seats[i]).look;
         if (look.size() >= 2) paintColours(*models, body, paintAt(look[0]), paintAt(look[1]));
@@ -214,31 +214,31 @@ void VersusModule::paintPlayers() {
 }
 
 void VersusModule::bringIn() {
-    kke::Lobby& l = m_lobby->lobby();
+    khy::Lobby& l = m_lobby->lobby();
     const std::vector<int> seats = l.joinedSeats();
     if (seats.size() >= 2) {
         m_lobby->applyInput();
         m_p2->inputPlayer = std::max(1, m_lobby->playerOf(seats[1]));
     } else {
-        // KKE_OPTION_COOP=2 with no second controller: a player 2 that stands still (pictures).
+        // KHY_OPTION_COOP=2 with no second controller: a player 2 that stands still (pictures).
         m_input->setPlayers(2);
-        m_input->assignDevices(1, { kke::Lobby::kNoDevice });
+        m_input->assignDevices(1, { khy::Lobby::kNoDevice });
         m_p2->inputPlayer = 1;
     }
     // Next to player 1 for one frame: the scripts put them at the blue spawn
     // (hook "CbPlayerJoined", scripts/arena.lua).
     m_p2->start(m_p1->position() + glm::vec3(0.0f, 0.1f, 1.5f), 0.0f);
-    kke::log::get(name())->info("versus: player 2 joined (input player {}): split screen, blue team", m_p2->inputPlayer);
-    if (auto* s = m_app->getModule<kke::ScriptModule>()) s->vm().callHook("CbPlayerJoined", 2);
+    khy::log::get(name())->info("versus: player 2 joined (input player {}): split screen, blue team", m_p2->inputPlayer);
+    if (auto* s = m_app->getModule<khy::ScriptModule>()) s->vm().callHook("CbPlayerJoined", 2);
 }
 
 void VersusModule::updateViews() {
-    std::vector<kke::Application::View>& views = m_app->views();
+    std::vector<khy::Application::View>& views = m_app->views();
     if (!in() || inLobbyView()) {
         if (!views.empty()) views.clear();
         return;
     }
-    const std::vector<kke::ViewRect> rects = kke::splitScreen(2, !m_stacked);
+    const std::vector<khy::ViewRect> rects = khy::splitScreen(2, !m_stacked);
     views.resize(2);
     views[0].camera = m_p1->camera();
     views[0].rect = rects[0];
@@ -247,21 +247,21 @@ void VersusModule::updateViews() {
 }
 
 void VersusModule::registerLua() {
-    auto* scripts = m_app->getModule<kke::ScriptModule>();
+    auto* scripts = m_app->getModule<khy::ScriptModule>();
     if (!scripts) return;
-    kke::ScriptVM& vm = scripts->vm();
+    khy::ScriptVM& vm = scripts->vm();
     // cblobby.seats() -> {{main = Vec, trim = Vec}, ...}: each joined player's colours in the lobby, in seat order
     // (scripts/lobby_room.lua dresses the mannequins in the room with them)
     vm.registerFunction("cblobby", "seats", [this](lua_State* L) {
-        kke::Lobby& l = m_lobby->lobby();
+        khy::Lobby& l = m_lobby->lobby();
         const std::vector<int> seats = l.joinedSeats();
         lua_createtable(L, static_cast<int>(seats.size()), 0);
         for (size_t i = 0; i < seats.size(); ++i) {
             const std::vector<int>& look = l.seat(seats[i]).look;
             lua_createtable(L, 0, 2);
-            kke::ScriptVM::pushVec3(L, paintAt(look.size() > 0 ? look[0] : 0));
+            khy::ScriptVM::pushVec3(L, paintAt(look.size() > 0 ? look[0] : 0));
             lua_setfield(L, -2, "main");
-            kke::ScriptVM::pushVec3(L, paintAt(look.size() > 1 ? look[1] : 9));
+            khy::ScriptVM::pushVec3(L, paintAt(look.size() > 1 ? look[1] : 9));
             lua_setfield(L, -2, "trim");
             lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
         }
@@ -278,35 +278,35 @@ void VersusModule::registerLua() {
     });
     vm.registerFunction("p2", "position", [this](lua_State* L) {
         if (!in()) return 0;
-        kke::ScriptVM::pushVec3(L, m_p2->position());
+        khy::ScriptVM::pushVec3(L, m_p2->position());
         return 1;
     });
     vm.registerFunction("p2", "facing", [this](lua_State* L) {
         if (!in()) return 0;
-        kke::ScriptVM::pushVec3(L, m_p2->facing());
+        khy::ScriptVM::pushVec3(L, m_p2->facing());
         return 1;
     });
     // p2.teleport(pos [, facing])
     vm.registerFunction("p2", "teleport", [this](lua_State* L) {
         if (!in()) return 0;
-        m_p2->teleport(kke::ScriptVM::toVec3(L, 1, m_p2->position()));
-        m_p2->face(kke::ScriptVM::toVec3(L, 2, glm::vec3(NAN)));
+        m_p2->teleport(khy::ScriptVM::toVec3(L, 1, m_p2->position()));
+        m_p2->face(khy::ScriptVM::toVec3(L, 2, glm::vec3(NAN)));
         return 0;
     });
-    auto map = [this]() -> const kke::InputMap* {
+    auto map = [this]() -> const khy::InputMap* {
         const int p = m_p2->inputPlayer;
         if (!in() || p >= m_input->players()) return nullptr;
         return &m_input->map(p);
     };
     vm.registerFunction("p2", "pressed", [map](lua_State* L) {
         const char* action = luaL_checkstring(L, 1);
-        const kke::InputMap* m = map();
+        const khy::InputMap* m = map();
         lua_pushboolean(L, m && m->pressed(action));
         return 1;
     });
     vm.registerFunction("p2", "held", [map](lua_State* L) {
         const char* action = luaL_checkstring(L, 1);
-        const kke::InputMap* m = map();
+        const khy::InputMap* m = map();
         lua_pushboolean(L, m && m->held(action));
         return 1;
     });
@@ -316,8 +316,8 @@ void VersusModule::registerLua() {
             lua_pushboolean(L, false);
             return 1;
         }
-        const auto model = lua_isnoneornil(L, 1) ? kke::ModelModule::ModelId(0)
-                                                 : static_cast<kke::ModelModule::ModelId>(luaL_checkinteger(L, 1));
+        const auto model = lua_isnoneornil(L, 1) ? khy::ModelModule::ModelId(0)
+                                                 : static_cast<khy::ModelModule::ModelId>(luaL_checkinteger(L, 1));
         const bool low = lua_toboolean(L, 2) != 0; // held at the side, arm hanging (player.hold {low})
         lua_pushboolean(L, m_p2->hold(model, 0.25f, 0.02f, std::nullopt, low));
         return 1;
@@ -343,11 +343,11 @@ void VersusModule::registerLua() {
         if (!in()) return 0;
         if (lua_gettop(L) == 0) {
             if (m_p2->carrying() <= 0.0f) return 0;
-            kke::ScriptVM::pushVec3(L, m_p2->carryCentre());
+            khy::ScriptVM::pushVec3(L, m_p2->carryCentre());
             return 1;
         }
         if (lua_isnil(L, 1)) m_p2->carry(0.0f);
-        else m_p2->carry(float(luaL_checknumber(L, 1)), kke::ScriptVM::toVec3(L, 2, glm::vec3(0.78f, 0.3f, 0.22f)), lua_isnoneornil(L, 3) || lua_toboolean(L, 3));
+        else m_p2->carry(float(luaL_checknumber(L, 1)), khy::ScriptVM::toVec3(L, 2, glm::vec3(0.78f, 0.3f, 0.22f)), lua_isnoneornil(L, 3) || lua_toboolean(L, 3));
         return 0;
     });
     vm.registerFunction("p2", "grip", [this](lua_State* L) {
@@ -389,7 +389,7 @@ void VersusModule::registerLua() {
     });
     // p2.reach(pos, {hand = "left"|"right", hold = 0.6}) -> true: as player.reach
     vm.registerFunction("p2", "reach", [this](lua_State* L) {
-        const glm::vec3 at = kke::ScriptVM::toVec3(L, 1, glm::vec3(NAN));
+        const glm::vec3 at = khy::ScriptVM::toVec3(L, 1, glm::vec3(NAN));
         if (!std::isfinite(at.x) || !std::isfinite(at.y) || !std::isfinite(at.z)) return luaL_error(L, "p2.reach: pos must be a Vec");
         int hand = -1;
         float holdFor = 0.6f, weight = -1.0f;
@@ -397,8 +397,8 @@ void VersusModule::registerLua() {
             lua_getfield(L, 2, "hand");
             if (const char* h = lua_tostring(L, -1)) hand = std::string(h) == "left" ? 0 : (std::string(h) == "right" ? 1 : -1);
             lua_pop(L, 1);
-            holdFor = kke::ScriptVM::fieldNumber(L, 2, "hold", holdFor);
-            weight = kke::ScriptVM::fieldNumber(L, 2, "weight", weight);
+            holdFor = khy::ScriptVM::fieldNumber(L, 2, "hold", holdFor);
+            weight = khy::ScriptVM::fieldNumber(L, 2, "weight", weight);
         }
         if (!std::isfinite(weight)) return luaL_error(L, "p2.reach: weight must be 0..1");
         lua_pushboolean(L, in() && m_p2->reach(at, hand, std::isfinite(holdFor) ? holdFor : 0.6f, weight));
@@ -416,9 +416,9 @@ void VersusModule::registerLua() {
         } else if (lua_type(L, 1) == LUA_TSTRING) {
             clips.emplace_back(lua_tostring(L, 1));
         }
-        const float rate = lua_istable(L, 2) ? kke::ScriptVM::fieldNumber(L, 2, "rate", 1.0f) : 1.0f;
-        const float hitAt = lua_istable(L, 2) ? std::max(0.0f, kke::ScriptVM::fieldNumber(L, 2, "hitAt", 0.0f)) : 0.0f;
-        const bool mirror = lua_istable(L, 2) && kke::ScriptVM::fieldBool(L, 2, "mirror", false);
+        const float rate = lua_istable(L, 2) ? khy::ScriptVM::fieldNumber(L, 2, "rate", 1.0f) : 1.0f;
+        const float hitAt = lua_istable(L, 2) ? std::max(0.0f, khy::ScriptVM::fieldNumber(L, 2, "hitAt", 0.0f)) : 0.0f;
+        const bool mirror = lua_istable(L, 2) && khy::ScriptVM::fieldBool(L, 2, "mirror", false);
         std::vector<std::string> mask;
         if (lua_istable(L, 2)) {
             lua_getfield(L, 2, "mask");
@@ -434,7 +434,7 @@ void VersusModule::registerLua() {
             lua_getfield(L, 2, "face");
             const bool hasFace = !lua_isnil(L, -1);
             lua_pop(L, 1);
-            if (hasFace) m_p2->faceFor(kke::ScriptVM::fieldVec3(L, 2, "face", glm::vec3(0.0f)), 0.35f);
+            if (hasFace) m_p2->faceFor(khy::ScriptVM::fieldVec3(L, 2, "face", glm::vec3(0.0f)), 0.35f);
         }
         lua_pushboolean(L, in() && m_p2->strike(clips, rate, mirror, hitAt, mask));
         return 1;
@@ -452,8 +452,8 @@ void VersusModule::registerLua() {
             clips.emplace_back(lua_tostring(L, 1));
         }
         const float w = static_cast<float>(luaL_checknumber(L, 2));
-        const float twist = lua_istable(L, 3) ? kke::ScriptVM::fieldNumber(L, 3, "twist", 0.0f) : 0.0f;
-        const bool mirror = lua_istable(L, 3) && kke::ScriptVM::fieldBool(L, 3, "mirror", false);
+        const float twist = lua_istable(L, 3) ? khy::ScriptVM::fieldNumber(L, 3, "twist", 0.0f) : 0.0f;
+        const bool mirror = lua_istable(L, 3) && khy::ScriptVM::fieldBool(L, 3, "mirror", false);
         std::vector<std::string> mask;
         if (lua_istable(L, 3)) {
             lua_getfield(L, 3, "mask");
@@ -477,11 +477,11 @@ void VersusModule::registerLua() {
     // p2.camera() -> position, forward
     vm.registerFunction("p2", "camera", [this](lua_State* L) {
         if (!in()) return 0;
-        const kke::Camera& c = m_p2->camera();
-        kke::ScriptVM::pushVec3(L, c.position);
+        const khy::Camera& c = m_p2->camera();
+        khy::ScriptVM::pushVec3(L, c.position);
         const glm::vec3 d = c.target - c.position;
         const float len = std::sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
-        kke::ScriptVM::pushVec3(L, len > 1e-5f ? d / len : glm::vec3(0.0f, 0.0f, -1.0f));
+        khy::ScriptVM::pushVec3(L, len > 1e-5f ? d / len : glm::vec3(0.0f, 0.0f, -1.0f));
         return 2;
     });
 }

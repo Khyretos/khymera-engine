@@ -1,11 +1,11 @@
-#include "kke/Mods.h"
+#include "khy/Mods.h"
 
-#include "kke/Log.h"
+#include "khy/Log.h"
 
 #include <algorithm>
 #include <system_error>
 
-namespace kke {
+namespace khy {
 
 void Mods::scan(const std::filesystem::path& gameFolder) {
     folder = gameFolder;
@@ -42,4 +42,4 @@ bool Mods::mounted(const std::string& id) const {
     return std::any_of(plan.order.begin(), plan.order.end(), [&](const packs::PackManifest& m) { return m.id == id; });
 }
 
-} // namespace kke
+} // namespace khy

@@ -4,7 +4,7 @@
 
 *Scribble Dungeon* (`games/scribble_dungeon/`). The game of manual lesson 5: one dungeon in three views; the project folder only so far, so there is nothing to play yet.
 
-Run it: `cd build/bin && ./kke game scribble_dungeon`. The page that describes the game: [scribble_dungeon](../../demos/scribble_dungeon.md).
+Run it: `cd build/bin && ./khy game scribble_dungeon`. The page that describes the game: [scribble_dungeon](../../demos/scribble_dungeon.md).
 
 ## Do this
 

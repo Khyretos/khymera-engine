@@ -4,22 +4,22 @@
 // sittable), a sit area, use zones, grab points with a hand shape and a ghost
 // hand to preview the wrap; any shape works on any object." The inspector's
 // Interactions section edits the picked model's asset entry in the game's
-// interactions.json (kke/Interactions.h): every copy of that asset shares it.
+// interactions.json (khy/Interactions.h): every copy of that asset shares it.
 // A shape picked there is what the gizmo moves; the scene view draws the
 // shapes of the picked model, a grab point as a ghost hand closing round it.
-#include "kke/modules/EditorModule.h"
+#include "khy/modules/EditorModule.h"
 
-#include "kke/Application.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/EditorView.h"
-#include "kke/Interactions.h"
-#include "kke/Log.h"
-#include "kke/Prefab.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/EditorView.h"
+#include "khy/Interactions.h"
+#include "khy/Log.h"
+#include "khy/Prefab.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/modules/ScriptModule.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 
 #include <algorithm>
@@ -31,7 +31,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 using Kind = EditorModule::Item::Kind;
@@ -818,4 +818,4 @@ bool EditorModule::saveInteractions(std::string* message) {
     return ok;
 }
 
-} // namespace kke
+} // namespace khy

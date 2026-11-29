@@ -2,14 +2,14 @@
 
 #include "UnityStore.h"
 
-#include "kke/AnimRig.h"
-#include "kke/Module.h"
-#include "kke/ParticleEffects.h"
-#include "kke/ParticleLibrary.h"
-#include "kke/Random.h"
-#include "kke/SphereImpostors.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/ui/Page.h"
+#include "khy/AnimRig.h"
+#include "khy/Module.h"
+#include "khy/ParticleEffects.h"
+#include "khy/ParticleLibrary.h"
+#include "khy/Random.h"
+#include "khy/SphereImpostors.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/ui/Page.h"
 
 #include <glm/glm.hpp>
 
@@ -19,11 +19,11 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 class OrbitCameraModule;
 }
 
-namespace kke_unity {
+namespace khy_unity {
 
 // The Unity import demo: Kees's Unity Asset Store packs (assets/unity-store/,
 // never committed) as the engine sees them, in one world with four places:
@@ -37,15 +37,15 @@ namespace kke_unity {
 //    pack's trees and rocks, idle/walk/run (or fly) picked from their clips.
 //  - Effects: the particle systems tools/unity_store/unity_particles.py
 //    rebuilt as ParticleLibrary effects, with how each one translated.
-class UnityImportDemoModule : public kke::Module {
+class UnityImportDemoModule : public khy::Module {
 public:
     const char* name() const override { return "UnityImportDemo"; }
     bool drawsOnGlTier() const override { return true; } // its drawing goes through the RHI the GL tier runs
-    void init(kke::Application& app) override;
-    void update(const kke::UpdateContext& ctx) override;
-    void render(const kke::RenderContext& ctx) override;
-    void renderShadow(const kke::ShadowRenderContext& ctx) override;
-    void renderTranslucent(const kke::RenderContext& ctx) override;
+    void init(khy::Application& app) override;
+    void update(const khy::UpdateContext& ctx) override;
+    void render(const khy::RenderContext& ctx) override;
+    void renderShadow(const khy::ShadowRenderContext& ctx) override;
+    void renderTranslucent(const khy::RenderContext& ctx) override;
     void shutdown() override;
     // The file browser (B): an ImGui window with each place's packs as a
     // tree of folders and files, and the clips of what is shown.
@@ -56,8 +56,8 @@ public:
     static constexpr int kAreas = 4;
 
 private:
-    using ModelId = kke::ModelModule::ModelId;
-    using InstanceId = kke::ModelModule::InstanceId;
+    using ModelId = khy::ModelModule::ModelId;
+    using InstanceId = khy::ModelModule::InstanceId;
 
     // ---- shared
     void defineInput();
@@ -78,7 +78,7 @@ private:
         std::string key() const;
     };
     ModelId loadPackModel(const StorePack& pack, const std::string& relative);
-    kke::ModelLoadOptions packOptions(const StorePack& pack, const std::string& relative, const Dress& dress);
+    khy::ModelLoadOptions packOptions(const StorePack& pack, const std::string& relative, const Dress& dress);
     // The sets of alternative parts each animal file has, by file (absolute), as loaded.
     std::map<std::string, std::vector<PartGroup>> m_partGroups;
     const StorePack* packOf(const std::filesystem::path& file) const;
@@ -87,16 +87,16 @@ private:
     // The index of the first, -1 if it isn't a person.
     int ourClipsOn(ModelId model);
 
-    kke::Application* m_app = nullptr;
-    kke::ModelModule* m_models = nullptr;
+    khy::Application* m_app = nullptr;
+    khy::ModelModule* m_models = nullptr;
     std::filesystem::path m_root;
     std::vector<StorePack> m_packs;
     std::string m_status;
-    std::unique_ptr<kke::ui::Page> m_needsPacks; // the card shown when there are no packs to read
+    std::unique_ptr<khy::ui::Page> m_needsPacks; // the card shown when there are no packs to read
     Area m_area = Area::Animations;
     int m_areaChoice = 0;
-    std::unique_ptr<kke::DynamicMeshRenderer> m_ground, m_sticks;
-    kke::Rng m_rng{ 20261108u };
+    std::unique_ptr<khy::DynamicMeshRenderer> m_ground, m_sticks;
+    khy::Rng m_rng{ 20261108u };
     float m_clock = 0.0f;
 
     // Our mannequin (UAL1, CC0) and its clips.
@@ -110,7 +110,7 @@ private:
     bool m_browserOpen = false;
     bool m_browserFocusFilter = false, m_browserAtStart = false;
     std::string m_filter;
-    std::vector<std::pair<kke::Module*, bool>> m_hiddenPanels; // developer panels hidden while the browser shows
+    std::vector<std::pair<khy::Module*, bool>> m_hiddenPanels; // developer panels hidden while the browser shows
 
     // ---- Drone camera (C): fly anywhere, look with a mouse drag or the right stick.
     void setDrone(bool on);
@@ -124,20 +124,20 @@ private:
     void loadAnimFile();
     void playAnimClip();
     void standOnPads();
-    void drawSticks(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx);
+    void drawSticks(std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx);
     std::vector<int> m_animPacks; // into m_packs: packs with clip files
     int m_animPack = 0, m_animFile = 0, m_animClip = 0;
     ModelId m_src = 0;
     InstanceId m_srcShown = 0;    // the file's own mesh, when it has one
     InstanceId m_mannequin = 0;
-    std::shared_ptr<kke::AnimationSet> m_srcSet;
+    std::shared_ptr<khy::AnimationSet> m_srcSet;
     std::vector<std::string> m_srcClips;
     float m_srcTime = 0.0f, m_stickScale = 1.0f;
     float m_srcLift = 0.0f; // what stands the file's character (or its sticks) on the pad, in its own scale
     float m_animSpeed = 1.0f;
     bool m_animLoop = true, m_restMatch = true, m_showBones = true;
     int m_humanBones = 0;               // the source's bones recognised as a person's
-    kke::BoneMatch m_match;             // source -> mannequin
+    khy::BoneMatch m_match;             // source -> mannequin
     std::map<std::string, int> m_retargeted; // "<file>|rest" -> first clip on the mannequin
     int m_retargetedFirst = -1;
     std::string m_animInfo, m_animUnmatched;
@@ -196,9 +196,9 @@ private:
     void focusAnimal();
     // Where a beast is drawn: its model space to the world.
     static glm::mat4 placeOf(const Beast& b);
-    // KKE_UNITY_CLOSE=1: the camera on the head of `b` from outside it (CloseUp.h); false if
+    // KHY_UNITY_CLOSE=1: the camera on the head of `b` from outside it (CloseUp.h); false if
     // it has nothing drawn to frame.
-    bool closeUpOnHead(const Beast& b, const kke::ModelData& d, kke::OrbitCameraModule& orbit);
+    bool closeUpOnHead(const Beast& b, const khy::ModelData& d, khy::OrbitCameraModule& orbit);
     bool m_closeUp = false;        // the camera follows the head, not the middle
     float m_closeMinDistance = 0.5f; // the orbit camera's own closest, given back after a close-up
     void leaveCloseUp();
@@ -218,7 +218,7 @@ private:
     int m_focus = -1;              // into m_herd; -1 = the whole meadow
     int m_focusClip = 0;
     int m_animalChoice = 0;        // the panel's: 0 = the meadow, n = animal n-1
-    int m_pendingFocus = -1;       // KKE_UNITY_FOCUS: picked once it is in
+    int m_pendingFocus = -1;       // KHY_UNITY_FOCUS: picked once it is in
     bool m_follow = true;
     std::vector<std::filesystem::path> m_scenery; // nature pack models to scatter
     size_t m_nextScenery = 0;
@@ -235,7 +235,7 @@ private:
     // How far the camera can back off from `target` along that pitch and yaw before a rock, a
     // tree's crown or a bush is in the way (at most `upTo` m).
     float clearDistance(const glm::vec3& target, float pitch, float yaw, float upTo) const;
-    // KKE_UNITY_ANIMAL=wolf,fox,...: pictures of named animals, one after another.
+    // KHY_UNITY_ANIMAL=wolf,fox,...: pictures of named animals, one after another.
     std::vector<std::string> m_wantedAnimals;
     size_t m_wantedAnimal = 0;
     float m_wantedClock = 0.0f, m_wantedEvery = 6.0f;
@@ -246,8 +246,8 @@ private:
     void loadEffects();
     void pickEffectPack();
     void playEffect();
-    std::unique_ptr<kke::ParticleEffects> m_fx;
-    std::unique_ptr<kke::ParticleLibrary> m_library;
+    std::unique_ptr<khy::ParticleEffects> m_fx;
+    std::unique_ptr<khy::ParticleLibrary> m_library;
     struct EffectPack {
         std::string pack, prefix;
         std::vector<std::string> names; // prefixed, without the sub-effects
@@ -257,8 +257,8 @@ private:
     int m_effectPack = 0, m_effect = 0;
     bool m_effectRepeat = true, m_effectRing = false;
     float m_effectEvery = 2.5f, m_effectScale = 1.0f, m_effectClock = 0.0f;
-    std::vector<kke::ParticleLibrary::EmitterId> m_streams;
+    std::vector<khy::ParticleLibrary::EmitterId> m_streams;
     std::string m_effectsLoaded;
 };
 
-} // namespace kke_unity
+} // namespace khy_unity

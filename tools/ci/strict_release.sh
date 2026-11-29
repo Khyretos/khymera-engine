@@ -8,18 +8,18 @@
 #
 #   tools/ci/strict_release.sh [BUILD_DIR] [extra cmake arguments...]
 #
-# BUILD_DIR defaults to build-strict. KKE_JOBS sets the parallel compiles
-# (default: all cores). KKE_STRICT_TARGETS limits what is built, for example
-# KKE_STRICT_TARGETS="kke_engine kke_demo" for a quick pass.
+# BUILD_DIR defaults to build-strict. KHY_JOBS sets the parallel compiles
+# (default: all cores). KHY_STRICT_TARGETS limits what is built, for example
+# KHY_STRICT_TARGETS="khy_engine khy_demo" for a quick pass.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 dir=${1:-build-strict}
 [ $# -gt 0 ] && shift
-jobs=${KKE_JOBS:-$(nproc)}
+jobs=${KHY_JOBS:-$(nproc)}
 mkdir -p "$dir"
-cmake -S . -B "$dir" -G Ninja -DCMAKE_BUILD_TYPE=Release -DKKE_WARNINGS_AS_ERRORS=ON "$@" 2>&1 | tee "$dir/strict-configure.log"
+cmake -S . -B "$dir" -G Ninja -DCMAKE_BUILD_TYPE=Release -DKHY_WARNINGS_AS_ERRORS=ON "$@" 2>&1 | tee "$dir/strict-configure.log"
 targets=()
-for t in ${KKE_STRICT_TARGETS:-}; do targets+=(--target "$t"); done
+for t in ${KHY_STRICT_TARGETS:-}; do targets+=(--target "$t"); done
 cmake --build "$dir" -j "$jobs" "${targets[@]}" 2>&1 | tee "$dir/strict-build.log"
 tools/ci/check_warnings.sh "$dir/strict-configure.log" "$dir/strict-build.log"
 # Citations block a release (Kees 2026-11-22, task 60c): every idea and library names its source and licence.

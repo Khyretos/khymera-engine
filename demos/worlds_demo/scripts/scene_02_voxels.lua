@@ -1,4 +1,4 @@
--- scene_02_voxels.lua: the voxel field (kke/VoxelField.h, voxel.* in Lua, docs/VOXELS.md).
+-- scene_02_voxels.lua: the voxel field (khy/VoxelField.h, voxel.* in Lua, docs/VOXELS.md).
 --
 -- A voxel world is a box of points (0.5 m apart by default), each holding a signed distance to the
 -- surface and a material: 2 bytes a point, in chunks of 32 x 32 x 32 points, nothing stored for

@@ -12,11 +12,11 @@
 
 #include "FlyingModule.h"
 
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/Log.h"
-#include "kke/modules/LobbyModule.h"
-#include "kke/modules/NetModule.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/Log.h"
+#include "khy/modules/LobbyModule.h"
+#include "khy/modules/NetModule.h"
 
 #include <algorithm>
 #include <cctype>
@@ -29,36 +29,36 @@ constexpr int kModeOff = 0, kModeJoin = 1, kModeHost = 2;
 constexpr float kSearchEvery = 3.0f;
 } // namespace
 
-bool FlyingModule::netClient() const { return m_net && m_net->role() == kke::NetModule::Role::Client; }
-bool FlyingModule::netHost() const { return m_net && m_net->role() == kke::NetModule::Role::Host; }
+bool FlyingModule::netClient() const { return m_net && m_net->role() == khy::NetModule::Role::Client; }
+bool FlyingModule::netHost() const { return m_net && m_net->role() == khy::NetModule::Role::Host; }
 
 void FlyingModule::setupNet() {
     if (!m_net) return;
     m_net->standIns = false;   // planes, not walking characters
     m_net->checkMoves = false; // nothing to walk through up there; the speed limits below still hold every move
     // A stunt plane: up to 88 m/s in a dive, climbing hard out of a loop.
-    kke::net::MovementLimits limits;
+    khy::net::MovementLimits limits;
     limits.horizontalSpeed = 95.0f;
     limits.riseSpeed = 95.0f;
     limits.fallSpeed = 120.0f;
     limits.slack = 4.0f;
     limits.teleportCooldown = 1.0; // a crash puts the plane back (kRespawn is 2.5 s)
     m_net->movementLimits = limits;
-    m_net->addEventListener([this](const kke::net::GameEventMsg& e) { onNetEvent(e); });
+    m_net->addEventListener([this](const khy::net::GameEventMsg& e) { onNetEvent(e); });
     m_net->onPlayer = [this](uint8_t id, bool joined) {
         if (!netHost() || !m_lobby) return;
         std::string who = "Player " + std::to_string(id);
-        for (const kke::net::RemotePlayer& p : m_net->remotePlayers())
+        for (const khy::net::RemotePlayer& p : m_net->remotePlayers())
             if (p.id == id) who = p.name;
         if (joined) m_lobby->lobby().toast(who + (m_phase == Phase::Lobby ? " joined online" : " joined online: in from the next flight"), 5.0f);
     };
-    if (const char* who = kke::dev::env("KKE_NET_NAME")) m_netName = who;
+    if (const char* who = khy::dev::env("KHY_NET_NAME")) m_netName = who;
     if (!m_lobby) {
         syncNetPlayers();
         return;
     }
-    kke::Lobby& l = m_lobby->lobby();
-    kke::Lobby::Option mode{ "net.mode", "Online", { "Off", "Join", "Host" }, kModeOff, true, {}, {} };
+    khy::Lobby& l = m_lobby->lobby();
+    khy::Lobby::Option mode{ "net.mode", "Online", { "Off", "Join", "Host" }, kModeOff, true, {}, {} };
     mode.onChange = [this](int value) {
         std::string error;
         m_wasOnline = false;
@@ -67,7 +67,7 @@ void FlyingModule::setupNet() {
             syncNetPlayers();
             if (!m_net->host(0, &error)) {
                 m_lobby->lobby().toast("Can't host: " + error, 5.0f);
-                if (kke::Lobby::Option* o = m_lobby->lobby().option("net.mode")) o->value = kModeOff;
+                if (khy::Lobby::Option* o = m_lobby->lobby().option("net.mode")) o->value = kModeOff;
             }
         } else if (value == kModeJoin) {
             m_net->searchLan();
@@ -77,13 +77,13 @@ void FlyingModule::setupNet() {
     };
     l.addOption(std::move(mode));
     l.addOption({ "net.game", "Game", { "Searching..." }, 0, false, {}, {} });
-    kke::Lobby::Option join{ "net.join", "Join", {}, 0, false, {}, {} };
+    khy::Lobby::Option join{ "net.join", "Join", {}, 0, false, {}, {} };
     join.onPress = [this]() {
-        const kke::Lobby::Option* game = m_lobby->lobby().option("net.game");
-        std::vector<kke::NetModule::LanGame> games = m_net->lanGames();
-        std::erase_if(games, [](const kke::NetModule::LanGame& g) { return !g.ours; });
+        const khy::Lobby::Option* game = m_lobby->lobby().option("net.game");
+        std::vector<khy::NetModule::LanGame> games = m_net->lanGames();
+        std::erase_if(games, [](const khy::NetModule::LanGame& g) { return !g.ours; });
         if (!game || game->value < 0 || game->value >= static_cast<int>(games.size())) return;
-        const kke::NetModule::LanGame& g = games[static_cast<size_t>(game->value)];
+        const khy::NetModule::LanGame& g = games[static_cast<size_t>(game->value)];
         syncNetPlayers();
         std::string error;
         if (!m_net->join(g.address, g.port, &error)) m_lobby->lobby().toast("Can't join: " + error, 5.0f);
@@ -97,10 +97,10 @@ void FlyingModule::setupNet() {
         m_lobby->save();
         syncNetPlayers();
         std::string error;
-        if (!m_net->joinTyped(typed, kke::NetModule::kDefaultPort, &error)) m_lobby->lobby().toast("Can't join: " + error, 5.0f);
+        if (!m_net->joinTyped(typed, khy::NetModule::kDefaultPort, &error)) m_lobby->lobby().toast("Can't join: " + error, 5.0f);
         m_lastNetStatus.clear();
     });
-    if (kke::Lobby::Option* typed = l.option("net.address")) typed->visible = false;
+    if (khy::Lobby::Option* typed = l.option("net.address")) typed->visible = false;
     syncNetPlayers();
 }
 
@@ -112,10 +112,10 @@ void FlyingModule::syncNetPlayers() {
     int slots = 0;
     for (const Entry& e : wantedRoster()) {
         if (e.cpu && netClient()) continue; // a client's CPU pilots stay home
-        if (slots >= kke::NetModule::kMaxLocalPlayers) break;
+        if (slots >= khy::NetModule::kMaxLocalPlayers) break;
         // Its lobby look (every menu shows it), the exact paint and colour:
         // picking another in the menu tells everyone.
-        const std::string character = net::characterText(kke::Lobby::lookText(e.look), e.cpu, e.livery, e.tint);
+        const std::string character = net::characterText(khy::Lobby::lookText(e.look), e.cpu, e.livery, e.tint);
         if (slots == 0) {
             m_net->playerName = e.name;
             m_net->playerCharacter = character;
@@ -124,7 +124,7 @@ void FlyingModule::syncNetPlayers() {
         }
         ++slots;
     }
-    for (int s = std::max(1, slots); s < kke::NetModule::kMaxLocalPlayers; ++s) m_net->removeLocalPlayer(s);
+    for (int s = std::max(1, slots); s < khy::NetModule::kMaxLocalPlayers; ++s) m_net->removeLocalPlayer(s);
 }
 
 std::vector<FlyingModule::Entry> FlyingModule::onlineRoster() const {
@@ -132,12 +132,12 @@ std::vector<FlyingModule::Entry> FlyingModule::onlineRoster() const {
     const std::vector<Entry> ours = wantedRoster();
     for (size_t slot = 0; slot < ours.size(); ++slot) {
         Entry e = ours[slot];
-        e.netId = slot < static_cast<size_t>(kke::NetModule::kMaxLocalPlayers) ? m_net->localPlayerId(static_cast<int>(slot)) : 0;
+        e.netId = slot < static_cast<size_t>(khy::NetModule::kMaxLocalPlayers) ? m_net->localPlayerId(static_cast<int>(slot)) : 0;
         if (slot > 0 && e.netId == 0) e.netId = -1;
         if (e.netId < 0 && e.cpu) continue; // no room online for this CPU pilot: it sits this one out
         out.push_back(std::move(e));
     }
-    for (const kke::net::RemotePlayer& p : m_net->remotePlayers()) {
+    for (const khy::net::RemotePlayer& p : m_net->remotePlayers()) {
         Entry e;
         e.name = p.name;
         e.tint = net::tintOfCharacter(p.character, glm::vec3(0.8f));
@@ -166,7 +166,7 @@ void FlyingModule::sendSetup() {
                             static_cast<uint8_t>(p.livery), p.name, p.tint });
     }
     m_net->sendEvent(net::kEventSetup, net::encode(s));
-    kke::log::get(name())->info("online flight {}: {} planes on island {}", s.round, s.seats.size(), s.seed);
+    khy::log::get(name())->info("online flight {}: {} planes on island {}", s.round, s.seats.size(), s.seed);
 }
 
 // A client: the host's flight. Our own planes are this screen's seats
@@ -186,7 +186,7 @@ void FlyingModule::applySetup(const net::Setup& s) {
         e.cpu = seat.cpu; // the host's CPU pilot: flown there, named so here
         e.remote = !m_net->isLocalPlayer(seat.player);
         if (!e.remote) {
-            for (int slot = 0; slot < kke::NetModule::kMaxLocalPlayers && slot < static_cast<int>(joined.size()); ++slot)
+            for (int slot = 0; slot < khy::NetModule::kMaxLocalPlayers && slot < static_cast<int>(joined.size()); ++slot)
                 if (m_net->localPlayerId(slot) == seat.player) e.seat = joined[static_cast<size_t>(slot)];
             if (e.seat < 0) e.remote = true;
             for (const Entry& own : ours)
@@ -226,14 +226,14 @@ void FlyingModule::applySetup(const net::Setup& s) {
     newFlight();
     m_phase = Phase::Countdown;
     m_round = s.round;
-    kke::log::get(name())->info("online flight {}: {} planes on island {}", s.round, roster.size(), s.seed);
+    khy::log::get(name())->info("online flight {}: {} planes on island {}", s.round, roster.size(), s.seed);
 }
 
-void FlyingModule::onNetEvent(const kke::net::GameEventMsg& e) {
+void FlyingModule::onNetEvent(const khy::net::GameEventMsg& e) {
     if (e.kind == net::kEventSetup) {
         if (!netClient() || e.fromPlayer != 0) return; // only the host sets up a flight
         if (auto s = net::decodeSetup(e.payload)) applySetup(*s);
-        else kke::log::get(name())->warn("online: a damaged flight setup");
+        else khy::log::get(name())->warn("online: a damaged flight setup");
         return;
     }
     if (e.kind != net::kEventDamage && e.kind != net::kEventDent && e.kind != net::kEventDown) return;
@@ -262,7 +262,7 @@ std::string FlyingModule::netStatus() const {
         if (!m_net->connected()) return "Joining: " + m_net->statusText();
         return "Online, " + m_net->statusText() + ": the host starts the flight.";
     }
-    const kke::Lobby::Option* mode = m_lobby ? m_lobby->lobby().option("net.mode") : nullptr;
+    const khy::Lobby::Option* mode = m_lobby ? m_lobby->lobby().option("net.mode") : nullptr;
     if (mode && mode->value == kModeJoin) return m_net->statusText() == "offline" ? "Looking for games on this network and this PC..." : m_net->statusText();
     return "Pick your pilot and plane. A controller, a flight stick or the keyboard: press {a}, the trigger or Enter to join.";
 }
@@ -270,7 +270,7 @@ std::string FlyingModule::netStatus() const {
 void FlyingModule::updateNet(float dt) {
     if (!m_net) return;
     m_netTime += dt;
-    const bool online = m_net->role() != kke::NetModule::Role::Offline;
+    const bool online = m_net->role() != khy::NetModule::Role::Offline;
     if (m_wasOnline && !online) {
         if (m_lobby) m_lobby->lobby().toast("Left the online game: " + m_net->statusText(), 6.0f);
         std::erase_if(m_pilots, [this](Pilot& p) {
@@ -282,10 +282,10 @@ void FlyingModule::updateNet(float dt) {
     m_wasOnline = online;
 
     if (m_lobby) {
-        kke::Lobby& l = m_lobby->lobby();
-        kke::Lobby::Option* mode = l.option("net.mode");
-        kke::Lobby::Option* game = l.option("net.game");
-        kke::Lobby::Option* join = l.option("net.join");
+        khy::Lobby& l = m_lobby->lobby();
+        khy::Lobby::Option* mode = l.option("net.mode");
+        khy::Lobby::Option* game = l.option("net.game");
+        khy::Lobby::Option* join = l.option("net.join");
         bool rows = false;
         if (mode && game && join) {
             const int want = netHost() ? kModeHost : netClient() ? kModeJoin : mode->value == kModeHost ? kModeOff : mode->value;
@@ -300,7 +300,7 @@ void FlyingModule::updateNet(float dt) {
                     m_net->searchLan();
                     m_netSearchAt = m_netTime + kSearchEvery;
                 }
-                for (const kke::NetModule::LanGame& g : m_net->lanGames())
+                for (const khy::NetModule::LanGame& g : m_net->lanGames())
                     if (g.ours) found.push_back(g.hostName + " (" + g.players + ")");
                 if (found.empty()) found.push_back(m_net->searchingLan() ? "Searching..." : "None found yet");
             }
@@ -315,7 +315,7 @@ void FlyingModule::updateNet(float dt) {
                 join->visible = any;
                 rows = true;
             }
-            if (kke::Lobby::Option* typed = l.option("net.address"); typed && typed->visible != looking) {
+            if (khy::Lobby::Option* typed = l.option("net.address"); typed && typed->visible != looking) {
                 typed->visible = looking;
                 rows = true;
             }
@@ -341,21 +341,21 @@ void FlyingModule::updateNet(float dt) {
         if (!m_net->remotePlayers().empty()) sendSetup();
     }
 
-    // Tests and demos (KKE_FLY_WAIT=n): start once n others are in.
+    // Tests and demos (KHY_FLY_WAIT=n): start once n others are in.
     if (netHost() && m_netWait > 0 && static_cast<int>(m_net->remotePlayers().size()) >= m_netWait) {
         m_netWait = 0;
-        kke::log::get(name())->info("online: {} players in, starting", m_net->remotePlayers().size());
+        khy::log::get(name())->info("online: {} players in, starting", m_net->remotePlayers().size());
         startFromLobby();
     }
 
     // Everyone else's planes, where their screens say they are.
-    const std::vector<kke::net::RemotePlayer>& remote = m_net->remotePlayers();
+    const std::vector<khy::net::RemotePlayer>& remote = m_net->remotePlayers();
     for (size_t i = m_pilots.size(); i-- > 0;) {
         Pilot& p = m_pilots[i];
         if (!p.remote) continue;
-        const auto it = std::find_if(remote.begin(), remote.end(), [&p](const kke::net::RemotePlayer& r) { return r.id == p.netId; });
+        const auto it = std::find_if(remote.begin(), remote.end(), [&p](const khy::net::RemotePlayer& r) { return r.id == p.netId; });
         if (it == remote.end()) {
-            kke::log::get(name())->info("{} left the online flight", p.name);
+            khy::log::get(name())->info("{} left the online flight", p.name);
             removeArt(p);
             m_pilots.erase(m_pilots.begin() + static_cast<std::ptrdiff_t>(i));
             continue;
@@ -386,7 +386,7 @@ void FlyingModule::sendNet() {
     for (Pilot& p : m_pilots) {
         if (p.remote || p.netId < 0) continue;
         int slot = -1;
-        for (int s = 0; s < kke::NetModule::kMaxLocalPlayers; ++s)
+        for (int s = 0; s < khy::NetModule::kMaxLocalPlayers; ++s)
             if (m_net->localPlayerId(s) == p.netId && (s == 0 || p.netId != 0)) slot = s;
         if (slot < 0) continue;
         net::Plane n;

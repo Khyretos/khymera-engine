@@ -1,0 +1,178 @@
+#pragma once
+// Learned from (ideas only, no code copied): Godot's node tree and Camera3D.current
+// (https://docs.godotengine.org/en/stable/classes/class_node3d.html,
+// https://docs.godotengine.org/en/stable/classes/class_camera3d.html): nesting and the scene's camera kept with the scene.
+
+#include "khy/Wires.h"
+
+#include <glm/glm.hpp>
+
+#include <cstddef>
+#include <cstdint>
+#include <deque>
+#include <filesystem>
+#include <functional>
+#include <map>
+#include <set>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace khy {
+
+// The live editor's edits (ED3, docs/EDITOR.md "Edits and saving"): what a
+// change in the inspector is, how it is undone, and how it outlives the run.
+
+// Undo and redo: each step carries both directions, already applied when
+// pushed. A new step after an undo drops what could have been redone.
+class UndoStack {
+public:
+    struct Step {
+        std::string label; // "Move crate.fbx #3"
+        // What undoing and redoing a step does.
+        std::function<void()> undo, redo;
+    };
+    explicit UndoStack(size_t limit = 256) : m_limit(limit) {}
+    // Adds a step.
+    void push(Step step);
+    // Undoes the last step; false when there is none.
+    bool undo();
+    // Redoes a step; false when there is none.
+    bool redo();
+    // True when there is a step to undo.
+    bool canUndo() const { return m_next > 0; }
+    // True when there is a step to redo.
+    bool canRedo() const { return m_next < m_steps.size(); }
+    // What undo / redo would do next ("" when nothing).
+    std::string undoLabel() const { return canUndo() ? m_steps[m_next - 1].label : std::string(); }
+    std::string redoLabel() const { return canRedo() ? m_steps[m_next].label : std::string(); }
+    // Something changed since the last save (or since the start).
+    bool dirty() const { return m_next != m_savedAt; }
+    void markSaved() { m_savedAt = m_next; }
+    // How many steps the scene is from the last save (undone ones count too; 0 when saved). SIZE_MAX states read as 99+.
+    size_t unsavedSteps() const { return m_savedAt == SIZE_MAX ? m_next : (m_next > m_savedAt ? m_next - m_savedAt : m_savedAt - m_next); }
+    void clear();
+    size_t size() const { return m_steps.size(); }
+
+private:
+    std::deque<Step> m_steps;
+    size_t m_next = 0;    // steps [0, m_next) are applied
+    size_t m_savedAt = 0; // m_next at the last save (SIZE_MAX: that state is gone)
+    size_t m_limit;
+};
+
+// Where a placed thing stands, as the editor last left it.
+struct PlacedOverride {
+    glm::vec3 position{0.0f};
+    float yawDegrees = 0.0f; // about +y, as models.spawn's yaw
+    glm::vec3 scale{1.0f};
+    glm::vec3 tint{1.0f};
+    bool visible = true;
+};
+
+// A point light a script placed (light.point), as the editor last left it.
+struct LightOverride {
+    glm::vec3 position{0.0f};
+    glm::vec3 color{1.0f};
+    float intensity = 1.0f;
+    float range = 10.0f;
+    bool visible = true; // the Scene tree's eye: off = the light is switched off (saved as "visible": false)
+};
+
+// The edits to things scripts placed, by a stable key: the script file and
+// the how-manyth models.spawn of that script it is ("level.lua#3"). Scripts
+// run the same way every time, so the key finds the same model again; a
+// script edited so its spawns come in another order moves the edits along
+// with the order (the editor says which keys it could not place).
+// Kept in the scripts folder as editor_placed.json.
+struct EditorOverrides {
+    std::map<std::string, PlacedOverride> models;
+    std::map<std::string, LightOverride> lights; // "level.lua light#2": the script's second light.point
+    std::map<std::string, std::string> groups;   // "level.lua#3" -> "Trees": the editor's "Put in group", by the same keys as models
+    // Models placed in the editor itself (the level builder, task 158-4):
+    // "editor#3" -> the asset ("POLYGON_Town/SM_Prop_Crate_01", or a path in
+    // the game's folder). Where each stands is in `models` under the same key.
+    std::map<std::string, std::string> added;
+    // Surfaces (task 158-7): another texture in place of a model's albedo
+    // textures (Synty's recoloured atlases), for one copy by the keys above, or
+    // for every copy of an asset by its asset name. The path is relative to the
+    // game's folder or the packs' folder when it is in one.
+    std::map<std::string, std::string> textures;      // "level.lua#3" -> "POLYGON_Dungeon/Textures/Dungeon_Texture_01_B.png"
+    std::map<std::string, std::string> assetTextures; // "POLYGON_Dungeon/SM_Env_Wall_01" -> the same
+    // Locked in the editor (the lock next to the eye in the Scene tree, Kees 2026-11-24): a locked model can't be
+    // picked in the scene view or moved, so it stays put while you work around it. By the keys above.
+    std::set<std::string> locked;
+    // Names given in the editor (F2 or double-click in the Scene tree, Kees 2026-11-24): "level.lua#3" -> "Big oak".
+    // The tree shows the name instead of the file's; scripts find it with models.name(instance).
+    std::map<std::string, std::string> names;
+    // An icon and colour of one's own for a model in the Scene tree and the Inspector (Kees 2026-11-26), by the keys
+    // above: "level.lua#3" -> {"icon": "camera", "colour": "#ff8800"}. Either may be "" (the kind's own).
+    struct ItemIcon {
+        std::string icon;
+        std::string colour;
+    };
+    std::map<std::string, ItemIcon> icons;
+    // The groups made in the editor, by their path ("Town/Shop 3"): an id that stays when the group is renamed, the icon
+    // the tree shows for it (an editor icon name: "folder", "tree", "home", ...) and a script that runs on what is in it.
+    struct GroupInfo {
+        std::string id;     // 16 hex digits, made once
+        std::string icon;   // a Tabler icon name (khy/EditorIconNames.h); "" : a folder
+        std::string colour; // the icon's colour, "#rrggbb"; "" : the tree's own (orange for a group)
+        std::string script; // a Lua file in the scripts folder, "" for none (scripts call models.inGroup(name))
+    };
+    std::map<std::string, GroupInfo> groupInfo;
+    // The UUID of a thing by the keys above (task 234, khy/Uuid.h): "editor#3" -> "3f2b8c1e-...". Things the editor
+    // placed get a random one when they are made. Things a script placed need no entry: their id is derived from the
+    // project's id and the key (ScriptModule::entityId), the same on every run and every machine. An entry here wins,
+    // which is how an id survives when a script is edited and its keys move.
+    std::map<std::string, std::string> ids;
+    // Nesting (E10, Kees's b68 review; Godot's and Unity's child nodes): "editor#7" -> "editor#3", the child's key to its
+    // parent's, by the keys above. A child keeps its own place in `models` (where it is in the world); moving the parent in
+    // the editor or from a script moves its children with it. Any depth; never a loop.
+    std::map<std::string, std::string> parents;
+    // Scene cameras (E9; Godot's Camera3D "Current", Unity's camera component): a placed Camera (+ Add > Camera) by its key,
+    // with how it looks; `viewCamera` names the one the game looks from ("" = the game's own camera, as its code sets it).
+    struct SceneCamera {
+        float fovDegrees = 0.0f; // 0 = the game camera's own
+        float pitchDegrees = 0.0f; // up (+) or down (-) from level; the turn comes from the model's yaw
+    };
+    std::map<std::string, SceneCamera> cameras;
+    std::string viewCamera;
+    // The scene's wires (task 77, docs/WIRES.md): saved with the scene so a level and its wiring stay together. When
+    // `hasWires` is set they are the wires of the game (they replace wires.json, which older projects keep using).
+    bool hasWires = false;
+    std::vector<Wire> wires;
+    // The scene the editor has open (File > Open Scene, scenes/<scene>.scene.json; "" = none, the older way): the things
+    // placed in the editor ("editor#..." keys) are that scene's and are saved in its file, not here. What scripts place
+    // (and the edits to it) stays here, for every scene.
+    std::string scene;
+
+    // In the scripts folder itself, so the build copies it with the scripts and a shipped game keeps the edits.
+    static std::filesystem::path fileIn(const std::filesystem::path& scriptsDir) { return scriptsDir / "editor_placed.json"; }
+    // Missing file: empty and true. A damaged one: false and why.
+    [[nodiscard]] bool load(const std::filesystem::path& file, std::string* error = nullptr);
+    [[nodiscard]] bool save(const std::filesystem::path& file, std::string* error = nullptr) const;
+};
+
+// A placement matrix (translate * rotate about y * scale) taken apart.
+PlacedOverride decomposePlacement(const glm::mat4& m);
+glm::mat4 composePlacement(const PlacedOverride& p);
+
+// What Play may change on screen and stopping Play puts back (G101: a script hid a thing in Play, and after F2 it
+// stayed hidden, its eye crossed out and Shown unticked, so the next Save kept it hidden). start() takes each thing's
+// Shown as Play begins; stop() answers the things whose Shown is different now, with what it was, for the editor to
+// set back. Things made during Play are left alone (the game removes its own); things gone since are skipped.
+class PlayRestore {
+public:
+    // Play began: each thing's Shown now.
+    void start(std::map<uint32_t, bool> shown) { m_shown = std::move(shown); m_playing = true; }
+    // shownNow(id, out): false when the thing is gone.
+    std::vector<std::pair<uint32_t, bool>> stop(const std::function<bool(uint32_t, bool&)>& shownNow);
+    bool playing() const { return m_playing; } // between start and stop
+
+private:
+    std::map<uint32_t, bool> m_shown;
+    bool m_playing = false;
+};
+
+} // namespace khy

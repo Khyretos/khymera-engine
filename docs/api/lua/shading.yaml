@@ -1,7 +1,7 @@
 table: shading
 module: ScriptModule
 tip: Variable-rate shading - shade less where the eye doesn't look (ENG-F06).
-doc: Variable-rate shading (kke/ShadingRate.h). The player's setting (graphics.shadingRate) always wins over what the game asks for.
+doc: Variable-rate shading (khy/ShadingRate.h). The player's setting (graphics.shadingRate) always wins over what the game asks for.
 functions:
 - name: rate
   tip: Reads or asks for a shading-rate mode, strength and gaze point.
@@ -32,7 +32,7 @@ functions:
 - name: toon
   tip: Cel shading - direct light in a few flat bands - for terrain, boxes and models.
   doc: |
-    kke::Lighting::Toon: a light's share on a surface (its angle times its shadow) drawn as `bands` flat steps
+    khy::Lighting::Toon: a light's share on a surface (its angle times its shadow) drawn as `bands` flat steps
     with soft edges instead of a smooth ramp, on the kinds of draw it is on for (terrain; boxes and breakables;
     models and the rest). The sky's light stays soft. false turns it off. Pairs with materials.stylize for a
     cartoony look.

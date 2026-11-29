@@ -1,6 +1,6 @@
-#include "kke/server/CrashInbox.h"
+#include "khy/server/CrashInbox.h"
 
-#include "kke/net/BitStream.h"
+#include "khy/net/BitStream.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -9,7 +9,7 @@
 #include <fstream>
 #include <system_error>
 
-namespace kke::server {
+namespace khy::server {
 
 namespace {
 
@@ -172,4 +172,4 @@ std::string CrashInbox::store(const std::string& player, const std::string& file
     return path.string();
 }
 
-} // namespace kke::server
+} // namespace khy::server

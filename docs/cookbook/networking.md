@@ -59,7 +59,7 @@ network code. Plain scripts spawn locally: each machine makes its own.
 
 ## A dedicated server's rules
 
-On a dedicated server (`kke_server`, no window, no player of its own) the
+On a dedicated server (`khy_server`, no window, no player of its own) the
 server's scripts are the referee. This one greets everyone by the
 server's name, counts the hits players report, puts each round's score on
 the leaderboard from the server's side and says the best three to
@@ -71,7 +71,7 @@ everyone; a player who reports more than ten hits a second is kicked.
 
 [Download sv_arena.lua](recipes/arena_server/sv_arena.lua){ .md-button }
 
-Run it with `kke_server --roles players,scripts,leaderboard --scripts
+Run it with `khy_server --roles players,scripts,leaderboard --scripts
 <its folder>`. `server.*` exists only there: `name`, `say`, `kick`, and
 `score` and `top` when the server keeps leaderboards. A score the server
 posts can't be faked by a player, which is the point. The unit tests run

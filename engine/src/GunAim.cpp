@@ -1,4 +1,4 @@
-#include "kke/GunAim.h"
+#include "khy/GunAim.h"
 
 #include <glm/gtc/quaternion.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 glm::vec3 barrelDirection(const glm::mat4& gun, const glm::vec3& forwardLocal) {
     const glm::vec3 d = glm::mat3(gun) * forwardLocal;
@@ -58,4 +58,4 @@ glm::mat4 pointGunAt(const glm::mat4& gun, const glm::vec3& pivotLocal, const gl
     return turn * gun;
 }
 
-} // namespace kke
+} // namespace khy

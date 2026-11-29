@@ -1,6 +1,6 @@
-// The probe bake's triangle BVH (kke/TriangleBvh.h) against testing every triangle.
+// The probe bake's triangle BVH (khy/TriangleBvh.h) against testing every triangle.
 
-#include "kke/TriangleBvh.h"
+#include "khy/TriangleBvh.h"
 
 #include <gtest/gtest.h>
 
@@ -25,7 +25,7 @@ TEST(TriangleBvh, FindsTheSameNearestHitAsTestingEveryTriangle) {
         for (int k = 0; k < 3; ++k) corners.push_back(c + glm::vec3(rnd() - 0.5f, rnd() - 0.5f, rnd() - 0.5f) * 2.0f);
     }
     const std::vector<glm::vec3> copy = corners;
-    kke::TriangleBvh bvh;
+    khy::TriangleBvh bvh;
     bvh.build(corners);
     ASSERT_EQ(bvh.triangles(), 3000u);
     int hits = 0;
@@ -46,7 +46,7 @@ TEST(TriangleBvh, FindsTheSameNearestHitAsTestingEveryTriangle) {
             const float dist = glm::dot(e2, q) / det;
             if (dist > 1e-5f && dist < best) best = dist;
         }
-        const kke::TriangleBvh::Hit h = bvh.intersect(o, d, 1e8f);
+        const khy::TriangleBvh::Hit h = bvh.intersect(o, d, 1e8f);
         ASSERT_EQ(h.hit, best < 1e9f) << r;
         if (h.hit) {
             ++hits;
@@ -58,7 +58,7 @@ TEST(TriangleBvh, FindsTheSameNearestHitAsTestingEveryTriangle) {
 }
 
 TEST(TriangleBvh, AnEmptyBvhHitsNothing) {
-    kke::TriangleBvh bvh;
+    khy::TriangleBvh bvh;
     bvh.build({});
     EXPECT_FALSE(bvh.intersect(glm::vec3(0.0f), glm::vec3(0, 0, 1), 100.0f).hit);
 }

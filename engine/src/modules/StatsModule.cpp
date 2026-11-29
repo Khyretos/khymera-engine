@@ -1,20 +1,20 @@
-#include "kke/modules/StatsModule.h"
-#include "kke/Application.h"
-#include "kke/Log.h"
-#include "kke/Profiler.h"
-#include "kke/ShadingRate.h"
+#include "khy/modules/StatsModule.h"
+#include "khy/Application.h"
+#include "khy/Log.h"
+#include "khy/Profiler.h"
+#include "khy/ShadingRate.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 #include <algorithm>
 #include <cstdio>
 #include <numeric>
 #include <string>
 #include <vector>
 #include "../ui/ToolPlacement.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 
@@ -52,7 +52,7 @@ void plotWithStats(const char* label, const std::deque<float>& samples, const ch
     gui::text("%s: %.2f %s (avg)  %.2f %s (max)", label, static_cast<double>(avg), unit, static_cast<double>(maxV), unit);
     gui::plotLines(("##" + std::string(label)).c_str(), flat.data(), static_cast<int>(flat.size()),
                       0, nullptr, 0.0f, maxV * 1.2f, glm::vec2(280, 50));
-    kke::ui::tip(tip);
+    khy::ui::tip(tip);
 }
 } // namespace
 
@@ -77,7 +77,7 @@ void StatsModule::shadingRateUi() {
     ui::info("Shading work left: how much of the full shading the GPU still does (100% is every pixel). The tiles show how the screen is split: shaded per pixel, per 2 pixels or per 4.");
 }
 
-// Drawn with the panel hidden too, so a picture can show them alone (KKE_VRS_TILES=1, shading.rate{tiles=true}).
+// Drawn with the panel hidden too, so a picture can show them alone (KHY_VRS_TILES=1, shading.rate{tiles=true}).
 void StatsModule::renderUiOverlay() {
     if (!m_app || m_app->glTier()) return;
     Renderer& r = m_app->renderer();
@@ -91,7 +91,7 @@ void StatsModule::renderUiOverlay() {
     gui::DrawList dl = gui::backgroundDrawList();
     auto colour = [](uint8_t rate) -> uint32_t {
         const uint32_t bits = shadingrate::log2Width(rate) + shadingrate::log2Height(rate);
-        return bits == 0 ? 0u : bits == 1 ? kke::ui::rgba(255, 230, 0, 70) : bits == 2 ? kke::ui::rgba(255, 140, 0, 80) : kke::ui::rgba(255, 30, 30, 90);
+        return bits == 0 ? 0u : bits == 1 ? khy::ui::rgba(255, 230, 0, 70) : bits == 2 ? khy::ui::rgba(255, 140, 0, 80) : khy::ui::rgba(255, 30, 30, 90);
     };
     // Runs of the same rate along each row: one rectangle each.
     for (uint32_t y = 0; y < st.tiles.y; ++y) {
@@ -132,7 +132,7 @@ void StatsModule::renderUi() {
                   "How long the graphics card took to draw each of the last frames, newest on the right. Above the CPU line: the picture is what holds the frame rate back.");
 
     // Where the CPU time goes: every module's calls, timed by Application
-    // every frame (kke/Profiler.h), and a capture of them for Perfetto.
+    // every frame (khy/Profiler.h), and a capture of them for Perfetto.
     Profiler& profiler = Profiler::get();
     gui::separator();
     gui::text("Modules, CPU (avg / worst of %d frames)", Profiler::kWindow);
@@ -198,7 +198,7 @@ void StatsModule::renderUi() {
     }
 
     // Real per-draw-call GPU profiling, when VulkanProfiler is actually
-    // active — see kke::VulkanDevice::queryGpuProfilerFrameSummary() and
+    // active — see khy::VulkanDevice::queryGpuProfilerFrameSummary() and
     // docs/HISTORY.md "GPU profiler (VulkanProfiler) integration".
     //
     // DISABLED BY DEFAULT, on purpose: calling this reproducibly
@@ -212,10 +212,10 @@ void StatsModule::renderUi() {
     // specifically about calling this one function from application
     // code in this environment. Root-causing further needs the layer's
     // own debug symbols/source stepping, which is out of scope for a
-    // guess-and-check fix. Flip KKE_QUERY_GPU_PROFILER_DATA on locally
+    // guess-and-check fix. Flip KHY_QUERY_GPU_PROFILER_DATA on locally
     // to re-attempt this once that's understood, or if a newer layer
     // version fixes it — see docs/HISTORY.md for the full incident writeup.
-#ifdef KKE_QUERY_GPU_PROFILER_DATA
+#ifdef KHY_QUERY_GPU_PROFILER_DATA
     ++m_frameCount;
     if (m_frameCount > 3) {
         VulkanDevice::GpuProfilerFrameSummary profilerSummary = m_app->device().queryGpuProfilerFrameSummary();
@@ -243,4 +243,4 @@ void StatsModule::renderUi() {
     gui::end();
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,6 +1,6 @@
 #version 450
 
-// GPU skinning (ENG-G08): one invocation per vertex of one skinned mesh part; kke::ModelModule dispatches it every drawn frame for each visible skinned instance and the draw passes read the result as kke::Vertex; skinPackedVertex in engine/src/GpuSkin.cpp is the same maths on the CPU, so change both together.
+// GPU skinning (ENG-G08): one invocation per vertex of one skinned mesh part; khy::ModelModule dispatches it every drawn frame for each visible skinned instance and the draw passes read the result as khy::Vertex; skinPackedVertex in engine/src/GpuSkin.cpp is the same maths on the CPU, so change both together.
 
 layout(local_size_x = 64) in;
 
@@ -10,7 +10,7 @@ layout(std430, set = 0, binding = 0) readonly buffer BindVertices { vec4 bindDat
 layout(std430, set = 0, binding = 1) readonly buffer SkinData { vec4 skinData[]; };
 // Holds bone skin matrices as four columns (mat4), followed by jiggle zones as (centre, radius) and (offset, 0).
 layout(std430, set = 0, binding = 2) writeonly buffer SkinnedVertices { float outData[]; };
-// Holds the final skinned kke::Vertex data: position (3), overlay bind pos (3), normal (3), plus two extra floats.
+// Holds the final skinned khy::Vertex data: position (3), overlay bind pos (3), normal (3), plus two extra floats.
 
 // Per-instance dispatch counts.
 layout(push_constant) uniform Push {
@@ -62,7 +62,7 @@ void main() {
         d += skinData[zones + z * 2u + 1u].xyz * (x * x);
     }
     p += d;
-    // Write the kke::Vertex layout (11 floats) to the output buffer.
+    // Write the khy::Vertex layout (11 floats) to the output buffer.
     uint o = v * 11u;
     // Write position component.
     outData[o] = p.x;

@@ -5,19 +5,19 @@
     python3 tools/agents/run_local_model_task.py --prompt "..." --guide docs/BACKEND-MODULE-GUIDE.md
     python3 tools/agents/run_local_model_task.py --task bowling --dry-run   # prints what would be sent, calls nothing
 
-The model gets the guide and the task as its first messages, and the `./kke` commands (tools/agent/kke_agent.py OPS: read,
+The model gets the guide and the task as its first messages, and the `./khy` commands (tools/agent/khy_agent.py OPS: read,
 write, build, test, check, run, shot, ...) as function-calling tools. Every message, tool call and result is appended to a run
 log (runs/<time>-<task>/run.jsonl and run.md) so the run can be read afterwards. It stops at the step cap.
 
 Where the model is (nothing about the machine is written in the repository):
-    KKE_LOCAL_MODEL_URL    base URL of the endpoint, for example http://HOST:11434/v1   (default http://localhost:11434/v1)
-    KKE_LOCAL_MODEL        model name                                                    (default qwen3.5:9b-q8_0)
-    KKE_LOCAL_MODEL_KEY    API key if the endpoint wants one                             (default none)
-    KKE_LOCAL_MODEL_CTX    context length to ask for (num_ctx), default 65536; 0 = send nothing and trim for 16384.
+    KHY_LOCAL_MODEL_URL    base URL of the endpoint, for example http://HOST:11434/v1   (default http://localhost:11434/v1)
+    KHY_LOCAL_MODEL        model name                                                    (default qwen3.5:9b-q8_0)
+    KHY_LOCAL_MODEL_KEY    API key if the endpoint wants one                             (default none)
+    KHY_LOCAL_MODEL_CTX    context length to ask for (num_ctx), default 65536; 0 = send nothing and trim for 16384.
                            Ollama's /v1 endpoint ignores num_ctx: use a model made with a Modelfile that sets it
                            (for example the "-64k" one), or the run is trimmed for a window it does not have
-    KKE_LOCAL_MODEL_THREADS num_thread to ask for; unset = the server's default
-    KKE_LOCAL_MODEL_CONFIG a JSON file with the same three as url / model / key (kept outside the repository)
+    KHY_LOCAL_MODEL_THREADS num_thread to ask for; unset = the server's default
+    KHY_LOCAL_MODEL_CONFIG a JSON file with the same three as url / model / key (kept outside the repository)
 Python 3 standard library only.
 """
 
@@ -52,15 +52,15 @@ RETRY_NOTE = ("Your last tool call could not be read by the server (it was malfo
 
 def settings():
     cfg = {}
-    path = os.environ.get("KKE_LOCAL_MODEL_CONFIG")
+    path = os.environ.get("KHY_LOCAL_MODEL_CONFIG")
     if path:
         cfg = json.loads(pathlib.Path(path).read_text())
     return {
-        "url": os.environ.get("KKE_LOCAL_MODEL_URL") or cfg.get("url") or "http://localhost:11434/v1",
-        "model": os.environ.get("KKE_LOCAL_MODEL") or cfg.get("model") or "qwen3.5:9b-q8_0",
-        "key": os.environ.get("KKE_LOCAL_MODEL_KEY") or cfg.get("key") or "",
-        "ctx": int(os.environ.get("KKE_LOCAL_MODEL_CTX") or cfg.get("ctx") or 65536),
-        "threads": int(os.environ.get("KKE_LOCAL_MODEL_THREADS") or cfg.get("threads") or 0),
+        "url": os.environ.get("KHY_LOCAL_MODEL_URL") or cfg.get("url") or "http://localhost:11434/v1",
+        "model": os.environ.get("KHY_LOCAL_MODEL") or cfg.get("model") or "qwen3.5:9b-q8_0",
+        "key": os.environ.get("KHY_LOCAL_MODEL_KEY") or cfg.get("key") or "",
+        "ctx": int(os.environ.get("KHY_LOCAL_MODEL_CTX") or cfg.get("ctx") or 65536),
+        "threads": int(os.environ.get("KHY_LOCAL_MODEL_THREADS") or cfg.get("threads") or 0),
     }
 
 
@@ -78,10 +78,10 @@ def trim(messages, ctx):
 
 
 def function_tools():
-    import kke_mcp
+    import khy_mcp
 
     return [{"type": "function", "function": {"name": t["name"], "description": t["description"], "parameters": t["inputSchema"]}}
-            for t in kke_mcp.tools()]
+            for t in khy_mcp.tools()]
 
 
 def shorten(res, limit=MAX_RESULT):
@@ -108,9 +108,9 @@ def shorten(res, limit=MAX_RESULT):
 
 
 def run_tool(name, arguments):
-    import kke_mcp
+    import khy_mcp
 
-    res = kke_mcp.call_tool(name, arguments)
+    res = khy_mcp.call_tool(name, arguments)
     return shorten(res), bool(res.get("isError"))
 
 

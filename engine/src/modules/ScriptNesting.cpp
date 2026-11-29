@@ -8,9 +8,9 @@
 // Learned from (ideas only, no code copied): Godot's Node3D parenting and Camera3D.current
 // (https://docs.godotengine.org/en/stable/classes/class_node3d.html, https://docs.godotengine.org/en/stable/classes/class_camera3d.html)
 // and Unity's Transform.SetParent (https://docs.unity3d.com/ScriptReference/Transform.SetParent.html).
-#include "kke/LuaAux.h"
-#include "kke/modules/ScriptModule.h"
-#include "kke/Application.h"
+#include "khy/LuaAux.h"
+#include "khy/modules/ScriptModule.h"
+#include "khy/Application.h"
 
 #include <lua.h>
 
@@ -21,7 +21,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 bool ScriptModule::placedIsUnder(const std::string& key, const std::string& ancestor) const {
     std::string at = key;
@@ -108,9 +108,9 @@ void ScriptModule::bindNesting() {
     if (!models) return;
     ScriptVM& vm = *m_vm;
     auto key = [this](lua_State* L, int idx, const char* what) -> std::string {
-        if (!lua_isinteger(L, idx)) kke::luaError(L, "%s: expected a model (an id), got %s", what, luaL_typename(L, idx));
+        if (!lua_isinteger(L, idx)) khy::luaError(L, "%s: expected a model (an id), got %s", what, luaL_typename(L, idx));
         const std::string k = placedKey(ModelModule::InstanceId(lua_tointeger(L, idx)));
-        if (k.empty()) kke::luaError(L, "%s: %d is not a model spawned by a script or placed in the editor", what, int(lua_tointeger(L, idx)));
+        if (k.empty()) khy::luaError(L, "%s: %d is not a model spawned by a script or placed in the editor", what, int(lua_tointeger(L, idx)));
         return k;
     };
     auto pushKey = [this](lua_State* L, const std::string& k) {
@@ -118,7 +118,7 @@ void ScriptModule::bindNesting() {
         if (inst) lua_pushinteger(L, lua_Integer(inst));
         else lua_pushnil(L);
     };
-    // models.parent(inst) -> the model it hangs under, or nil (the scene tree's nesting; kke/EditorEdits.h parents).
+    // models.parent(inst) -> the model it hangs under, or nil (the scene tree's nesting; khy/EditorEdits.h parents).
     vm.registerFunction("models", "parent", [key, pushKey, this](lua_State* L) {
         pushKey(L, placedParent(key(L, 1, "models.parent")));
         return 1;
@@ -172,7 +172,7 @@ void ScriptModule::bindNesting() {
                     setViewCamera(m.key);
                     return 0;
                 }
-            kke::luaError(L, "camera.use: no placed model is called '%s'", want.c_str());
+            khy::luaError(L, "camera.use: no placed model is called '%s'", want.c_str());
             return 0;
         }
         setViewCamera(key(L, 1, "camera.use"));
@@ -185,4 +185,4 @@ void ScriptModule::bindNesting() {
     });
 }
 
-} // namespace kke
+} // namespace khy

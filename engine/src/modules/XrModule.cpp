@@ -1,10 +1,10 @@
-#include "kke/modules/XrModule.h"
+#include "khy/modules/XrModule.h"
 
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/Log.h"
-#include "kke/Viewports.h"
-#include "kke/Renderer.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/Log.h"
+#include "khy/Viewports.h"
+#include "khy/Renderer.h"
 #include "../XrHost.h"
 
 
@@ -12,7 +12,7 @@
 #include <cstdlib>
 #include <string>
 
-namespace kke {
+namespace khy {
 
 namespace {
 // Left eye on the left half of the image, right eye on the right.
@@ -50,13 +50,13 @@ void XrModule::init(Application& app) {
         }
         return 2;
     });
-    // A player's choice, like KKE_XR. "force" (developer builds): draw for
-    // it even when the headset can't, to check the image (KKE_XR_CHECK).
-    if (const char* pt = std::getenv("KKE_XR_PASSTHROUGH"); pt && *pt && pt[0] != '0') {
+    // A player's choice, like KHY_XR. "force" (developer builds): draw for
+    // it even when the headset can't, to check the image (KHY_XR_CHECK).
+    if (const char* pt = std::getenv("KHY_XR_PASSTHROUGH"); pt && *pt && pt[0] != '0') {
         if (!setPassthrough(true)) log::get("XR")->warn("passthrough asked for, but this headset can't show the room");
-        if (const char* force = dev::env("KKE_XR_PASSTHROUGH"); force && std::string(force) == "force") app.renderer().setSeeThrough(true);
+        if (const char* force = dev::env("KHY_XR_PASSTHROUGH"); force && std::string(force) == "force") app.renderer().setSeeThrough(true);
     }
-    if (const char* check = dev::env("KKE_XR_CHECK"); check && *check) m_checkAt = std::strtoull(check, nullptr, 10);
+    if (const char* check = dev::env("KHY_XR_CHECK"); check && *check) m_checkAt = std::strtoull(check, nullptr, 10);
     log::get("XR")->info("headset ready: {} on {}", m_session->systemName(), m_session->runtimeName());
 }
 
@@ -157,4 +157,4 @@ xr::Pose XrModule::headInWorld() const {
     return xr::worldPose(m_rig, head);
 }
 
-} // namespace kke
+} // namespace khy

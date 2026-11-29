@@ -6,8 +6,8 @@ body is. Two headers, both pure CPU and unit-tested
 
 | Header | What it gives you |
 | --- | --- |
-| [`kke/BodyShape.h`](../engine/include/kke/BodyShape.h) | The body as capsules fitted to the character's mesh, and an arm IK that goes round the body instead of through it |
-| [`kke/Equipment.h`](../engine/include/kke/Equipment.h) | Sockets, slots and items with grips: a thing is held by its handle in the palm, and the fingers close round it |
+| [`khy/BodyShape.h`](../engine/include/khy/BodyShape.h) | The body as capsules fitted to the character's mesh, and an arm IK that goes round the body instead of through it |
+| [`khy/Equipment.h`](../engine/include/khy/Equipment.h) | Sockets, slots and items with grips: a thing is held by its handle in the palm, and the fingers close round it |
 
 > **Status (2026-09-28):** on main. Tennis holds its racket with it and
 > Climb Race puts its hands on holds with it. A shooter's rifle (main grip
@@ -34,8 +34,8 @@ Bones are found by their usual names (UAL, Unreal, Synty: `pelvis`,
 `spine_01..03`, `neck_01`, `head`, `thigh_l`, `upperarm_r`, ...).
 
 ```cpp
-const kke::BodyShape body = kke::BodyShape::fit(model);          // once per character model
-std::vector<kke::Capsule> now = body.posed(kke::poseToModel(model, pose)); // this frame
+const khy::BodyShape body = khy::BodyShape::fit(model);          // once per character model
+std::vector<khy::Capsule> now = body.posed(khy::poseToModel(model, pose)); // this frame
 ```
 
 ## An arm that knows the body
@@ -54,10 +54,10 @@ The body-aware `solveHumanArm` overload is the plain one
    kept out of the body too.
 
 ```cpp
-kke::BodyAvoid avoid;                 // margin 1 cm, the other arm counts too
+khy::BodyAvoid avoid;                 // margin 1 cm, the other arm counts too
 avoid.held = equipment.heldShape(1);  // the racket, sword or rifle in the right hand
-kke::BodyAvoidState state[2];         // keep per arm, frame to frame
-kke::BodyAvoidResult r = kke::solveHumanArm(model, pose, rightArm, goal, body, avoid, &state[1]);
+khy::BodyAvoidState state[2];         // keep per arm, frame to frame
+khy::BodyAvoidResult r = khy::solveHumanArm(model, pose, rightArm, goal, body, avoid, &state[1]);
 // r.arm.hand: where the hand went; r.penetration: 0 when the arm is clear
 ```
 
@@ -84,36 +84,36 @@ An item held by a grip has that grip's axis in the palm, so a racket or a
 sword sits in the hand, not at the wrist.
 
 ```cpp
-kke::Equippable racket;
-racket.slots = kke::kBothHands;
+khy::Equippable racket;
+racket.slots = khy::kBothHands;
 // Item space: +Y along the handle toward the head, +Z the way the palm faces.
 racket.grips.push_back({ "main", glm::translate(glm::mat4(1), { 0, 0.035f, 0 }), 0.016f, 0.05f });
 racket.grips.push_back({ "support", supportFrame, 0.016f, 0.045f }); // a two-handed backhand
 racket.shape = { /* shaft, rim, ... */ };
 
-kke::Equipment eq(model);
-eq.equip(kke::EquipSlot::RightHand, racket);                     // grip 0
-eq.equip(kke::EquipSlot::LeftHand, racket, racket.grip("support")); // the same item, second hand
+khy::Equipment eq(model);
+eq.equip(khy::EquipSlot::RightHand, racket);                     // grip 0
+eq.equip(khy::EquipSlot::LeftHand, racket, racket.grip("support")); // the same item, second hand
 
 // Each frame: aim the arm so the item goes where the game wants it...
-kke::ArmGoal goal = eq.armGoal(1, racket, 0, wantedRacketModel);
-kke::solveHumanArm(model, pose, rightArm, goal, body, avoid, &state[1]);
+khy::ArmGoal goal = eq.armGoal(1, racket, 0, wantedRacketModel);
+khy::solveHumanArm(model, pose, rightArm, goal, body, avoid, &state[1]);
 // ...then draw it where the hand really got to, and close the hands.
-const glm::mat4 racketModel = eq.itemTransform(kke::EquipSlot::RightHand, kke::poseToModel(model, pose));
+const glm::mat4 racketModel = eq.itemTransform(khy::EquipSlot::RightHand, khy::poseToModel(model, pose));
 eq.closeHand(model, pose, 1);
 eq.closeHand(model, pose, 0);
 ```
 
 Many bodies a frame: each of these calls works out every bone again
-(`kke::poseToModel`). The overloads that take a `std::vector<glm::mat4>&
+(`khy::poseToModel`). The overloads that take a `std::vector<glm::mat4>&
 world` start from bones you already have and keep them up to date only
-where they move bones (`kke::updateModelBelow`), with the same result to
+where they move bones (`khy::updateModelBelow`), with the same result to
 the bit. Tennis does this for 100 people (docs/OPTIMIZATION.md #63):
 
 ```cpp
-std::vector<glm::mat4> world = kke::poseToModel(model, pose); // once
-kke::solveHumanArm(model, pose, rightArm, goal, body, avoid, &state[1], kke::ArmLimits{}, world);
-const glm::mat4 racketModel = eq.itemTransform(kke::EquipSlot::RightHand, world);
+std::vector<glm::mat4> world = khy::poseToModel(model, pose); // once
+khy::solveHumanArm(model, pose, rightArm, goal, body, avoid, &state[1], khy::ArmLimits{}, world);
+const glm::mat4 racketModel = eq.itemTransform(khy::EquipSlot::RightHand, world);
 eq.closeHand(model, pose, 1, 1.0f, world);
 ```
 
@@ -139,7 +139,7 @@ fingers are.
 
 ## Any chain onto a surface: `BendChain` and `conformChain`
 
-`wrapFingers` is one use of a general solver (`kke/Equipment.h`): a
+`wrapFingers` is one use of a general solver (`khy/Equipment.h`): a
 `BendChain` is any chain of bones (a finger, a thumb, toes, a tail, a
 tentacle), root first, filled from data, never from bone names in code.
 `conformChain(model, pose, world, chain, surface, close)` turns each joint,
@@ -155,7 +155,7 @@ Destruction's fingers and palm on a sledge handle use it (M47).
 
 ## Two hands on one handle: `forearmInHand`, `handsOntoGrips`, `clampSwingTwist`
 
-A two-handed tool (`kke/TwoHandBody.h`, sledge, axe, spear) is placed in this
+A two-handed tool (`khy/TwoHandBody.h`, sledge, axe, spear) is placed in this
 order: the slots, the hands on them, each palm turned onto the handle within
 the wrist's range, then the fingers.
 
@@ -175,14 +175,14 @@ the wrist's range, then the fingers.
   ends nearest the handle's line wins (then the smallest turn). Rotation only.
   It returns each palm's distance from the handle (m). Kreative Destruction
   sets the count with `player.gripRolls`.
-- `clampSwingTwist(local, rest, twistAxis, maxSwing, maxTwist)` (`kke/AnimRig.h`)
+- `clampSwingTwist(local, rest, twistAxis, maxSwing, maxTwist)` (`khy/AnimRig.h`)
   is the range cut used there and for any joint: the turn from rest split into
   twist about the bone's axis and swing off it, each cut to its limit (a wrist:
   `ArmLimits::wristBend` and `pronation + wristTwist`).
 
 ## Fingers on an edge: `EdgeFingers`
 
-`kke::EdgeFingers` (`kke/EdgeFingers.h`, task 121c) puts the fingers of a
+`khy::EdgeFingers` (`khy/EdgeFingers.h`, task 121c) puts the fingers of a
 hand that holds a ledge, a wall top or a crate's rim on the edge. The held
 corner is an `EdgeSolid` (a point on the edge, the top's normal `up`, the
 face's normal `out`; its `distance` is signed and round over the lip).
@@ -198,16 +198,16 @@ the arm IK; `hold` 0 brings the clip's fingers back. `measure` and
 
 The starter player (`games/template/animation/PlayerFingers.cpp`) puts the knuckles
 on the lip in the braced hang and the fingers on the top with it;
-`KKE_EDGE_FINGERS=0` turns it off, and `KKE_ANIM_STATS=1` logs "fingers on
+`KHY_EDGE_FINGERS=0` turns it off, and `KHY_ANIM_STATS=1` logs "fingers on
 the edge" lines.
 
 ## Trying it
 
 ```sh
 # Tennis, looking at the hands on the racket
-KKE_TENNIS_BOTS=1 KKE_TENNIS_CLOSEUP_DISTANCE=1.5 ./games/tennis
+KHY_TENNIS_BOTS=1 KHY_TENNIS_CLOSEUP_DISTANCE=1.5 ./games/tennis
 # Climb Race, close behind the climber, and the hands-on-holds report
-KKE_CLIMB_AUTOPILOT=1 KKE_CLIMB_CLOSEUP=1.6 KKE_CLIMB_QUIT=60 ./games/climb_race
+KHY_CLIMB_AUTOPILOT=1 KHY_CLIMB_CLOSEUP=1.6 KHY_CLIMB_QUIT=60 ./games/climb_race
 ```
 
 ## Tests
@@ -241,7 +241,7 @@ An item that is held in a hand says how in its `items.json` entry, in the item's
 - `boxes`: for a grip that is not a round handle (a pistol grip, a flat plate), a list of `{ "centre": [x, y, z], "half": [x, y, z] }` blocks in the item's space.
   The fingers stop on the block's surface, like on the capsule. Each `half` size must be above 0.
 
-In the editor (no code): select the item, Inspector > Interactions > **Held in a hand**. For a weapon or a tool (its prefab Kind, or a weapon or tool tag) the block has a **Grip** dropdown (Power, Pinch, Trigger) and **Grip blocks** (+ Add, Remove, Centre, Half size). Blocks draw in the scene view as boxes. **Move** on a block puts handles on it in the scene view: drag the arrows to move it, press R (Scale) and drag to size it; Ctrl+Z takes a drag back. They are saved as `hand` on the first grab point and `grip_blocks` in the game's interactions.json; `applyInteractionGrip()` (kke/Equipment.h) copies them to an `ItemGrip`. A game has to call it for its held items to use them: the showcase's items.json `hold` is still what the showcase reads.
+In the editor (no code): select the item, Inspector > Interactions > **Held in a hand**. For a weapon or a tool (its prefab Kind, or a weapon or tool tag) the block has a **Grip** dropdown (Power, Pinch, Trigger) and **Grip blocks** (+ Add, Remove, Centre, Half size). Blocks draw in the scene view as boxes. **Move** on a block puts handles on it in the scene view: drag the arrows to move it, press R (Scale) and drag to size it; Ctrl+Z takes a drag back. They are saved as `hand` on the first grab point and `grip_blocks` in the game's interactions.json; `applyInteractionGrip()` (khy/Equipment.h) copies them to an `ItemGrip`. A game has to call it for its held items to use them: the showcase's items.json `hold` is still what the showcase reads.
 
 On a rig with a shared finger chain (Synty POLYGON has `IndexFinger_01..04` and one `Finger_01..04` for middle, ring and pinky) those three
 fingers curl together as one: `"pinch"` then curls that chain too, and `"trigger"` keeps only the index out.
@@ -253,7 +253,7 @@ the Inspector under **Interactions > Held in a hand** (Points to, Top, Palm at, 
 
 ### Looking at the hands up close
 
-`KKE_DEMO_ITEMS=hold` takes one picture per held item (see "Holding it right"). `KKE_DEMO_HOLD_PIVOT=0.8` (metres) aims the camera at hand height
-instead of the head, with `KKE_DEMO_HOLD_ZOOM=0.9`, `KKE_DEMO_HOLD_PITCH=20` and `KKE_DEMO_HOLD_YAW=40` for a close-up. What this showed (2026-11-25, the
+`KHY_DEMO_ITEMS=hold` takes one picture per held item (see "Holding it right"). `KHY_DEMO_HOLD_PIVOT=0.8` (metres) aims the camera at hand height
+instead of the head, with `KHY_DEMO_HOLD_ZOOM=0.9`, `KHY_DEMO_HOLD_PITCH=20` and `KHY_DEMO_HOLD_YAW=40` for a close-up. What this showed (2026-11-25, the
 mannequin): the fingers are separate and curl over a handle or grip until they touch the item's capsule. A ball sits wrong when its centre is not at the
 palm: the grenade's `"hold"` has `"point": [0, 0.035, 0]` so the fingertips rest over it, and `radius` matches the ball (0.042) with a short `length`.

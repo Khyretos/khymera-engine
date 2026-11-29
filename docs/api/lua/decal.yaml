@@ -1,7 +1,7 @@
 table: decal
 module: ScriptModule
 tip: Marks laid onto surfaces - scorches, splats, cracks, holes, puddles, footprints.
-doc: Decals projected onto whatever is under them (ENG-F12, kke/Decals.h). Built-in textures, or the game's own assets/decals/<name>.png.
+doc: Decals projected onto whatever is under them (ENG-F12, khy/Decals.h). Built-in textures, or the game's own assets/decals/<name>.png.
 page: docs/DECALS.md
 functions:
 - name: clear

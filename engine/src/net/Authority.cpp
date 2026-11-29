@@ -1,6 +1,6 @@
-#include "kke/net/Authority.h"
+#include "khy/net/Authority.h"
 
-namespace kke::net {
+namespace khy::net {
 
 namespace {
 
@@ -60,4 +60,4 @@ const char* toString(Authority a) {
     return "unknown";
 }
 
-} // namespace kke::net
+} // namespace khy::net

@@ -16,7 +16,7 @@ Destruction documentation plus their own published performance writeups.
 ### Slice 1: stop wasting work (done)
 
 Measured with physics_demo's scripted benchmark
-(`KKE_PHYSICS_BENCH=<ticks>` — same scenes spawned at the same
+(`KHY_PHYSICS_BENCH=<ticks>` — same scenes spawned at the same
 simulation ticks on every machine, one `BENCH RESULT:` line at the end;
 see HARDWARE_TESTS.md HW-001). 1200 ticks = 20 simulated seconds,
 every scene spawned at least once, Debug build, lavapipe (software)

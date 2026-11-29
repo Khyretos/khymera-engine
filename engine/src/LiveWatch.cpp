@@ -1,16 +1,16 @@
-#include "kke/LiveWatch.h"
+#include "khy/LiveWatch.h"
 
-#include "kke/AnimEdits.h"
-#include "kke/AnimPlayer.h"
-#include "kke/ClothEdits.h"
-#include "kke/HairEdits.h"
-#include "kke/MotionWarp.h"
+#include "khy/AnimEdits.h"
+#include "khy/AnimPlayer.h"
+#include "khy/ClothEdits.h"
+#include "khy/HairEdits.h"
+#include "khy/MotionWarp.h"
 
 #include <algorithm>
 #include <type_traits>
 #include <utility>
 
-namespace kke::watch {
+namespace khy::watch {
 namespace {
 
 struct Lists {
@@ -301,4 +301,4 @@ void Scope::clear() {
     m_worlds.clear();
 }
 
-} // namespace kke::watch
+} // namespace khy::watch

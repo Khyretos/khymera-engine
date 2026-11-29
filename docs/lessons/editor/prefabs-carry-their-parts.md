@@ -24,7 +24,7 @@ settings:
     default: 0.5 m
     range: metres beyond the model's box
     does: which lights around a model become its light parts
-  - name: KKE_OPTION_PREFAB
+  - name: KHY_OPTION_PREFAB
     default: unset
     range: "1"
     does: dungeon demo only, puts a wall_torch copy in front of the camera and picks its glow (pictures)
@@ -41,7 +41,7 @@ and effect origins, shown in the inspector.
 
 ## The fix
 
-`engine/include/kke/Prefab.h` + `engine/src/Prefab.cpp`: the file format
+`engine/include/khy/Prefab.h` + `engine/src/Prefab.cpp`: the file format
 (kept in the author's order, numbers tidied to 4 decimals, an unknown kind or a
 missing asset refused with the reason) and `prefab::Library` (one directory
 listing per refresh, files compared by time).
@@ -59,7 +59,7 @@ writes them.
 
 `Prefab.*` tests: a file round-trips, a bad file is refused with the reason,
 parts follow a copy's move and turn, the library sees new, changed and saved
-files. By hand: `KKE_OPTION_PREFAB=1 KKE_EDITOR=1 ./kke demo dungeon_demo`:
+files. By hand: `KHY_OPTION_PREFAB=1 KHY_EDITOR=1 ./khy demo dungeon_demo`:
 the inspector shows Prefab: wall_torch with five parts and glow picked, the
 scene shows the rings, the log says the spawned copy's grip moved to the
 origin with it.

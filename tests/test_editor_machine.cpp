@@ -1,11 +1,11 @@
-// The editor's State Machine panel logic (kke/EditorMachine.h) and the
+// The editor's State Machine panel logic (khy/EditorMachine.h) and the
 // listing and driving of script machines it uses (ScriptStateMachine::machines, send, go).
-#include "kke/EditorMachine.h"
-#include "kke/ScriptStateMachine.h"
-#include "kke/ScriptVM.h"
+#include "khy/EditorMachine.h"
+#include "khy/ScriptStateMachine.h"
+#include "khy/ScriptVM.h"
 
 #include <gtest/gtest.h>
-#include "kke/LuaAux.h"
+#include "khy/LuaAux.h"
 #include <lua.h>
 #include <nlohmann/json.hpp>
 
@@ -14,9 +14,9 @@
 #include <string>
 #include <vector>
 
-using kke::editor::MachineArrow;
-using kke::fsm::Definition;
-using kke::fsm::StateId;
+using khy::editor::MachineArrow;
+using khy::fsm::Definition;
+using khy::fsm::StateId;
 
 namespace {
 
@@ -39,16 +39,16 @@ const char* kGuard = R"({ "name": "guard", "states": [
     { "name": "Stunned", "always": [ { "pop": true, "after": 1.5 } ] } ],
   "transitions": [ { "from": "*", "event": "stun", "push": "Stunned" } ] })";
 
-bool inside(const kke::editor::StateBox& outer, const kke::editor::StateBox& inner) {
+bool inside(const khy::editor::StateBox& outer, const khy::editor::StateBox& inner) {
     return inner.pos.x >= outer.pos.x && inner.pos.y >= outer.pos.y + outer.header && inner.pos.x + inner.size.x <= outer.pos.x + outer.size.x &&
            inner.pos.y + inner.size.y <= outer.pos.y + outer.size.y;
 }
 
-bool overlap(const kke::editor::StateBox& a, const kke::editor::StateBox& b) {
+bool overlap(const khy::editor::StateBox& a, const khy::editor::StateBox& b) {
     return a.pos.x < b.pos.x + b.size.x && b.pos.x < a.pos.x + a.size.x && a.pos.y < b.pos.y + b.size.y && b.pos.y < a.pos.y + a.size.y;
 }
 
-bool onEdge(const kke::editor::StateBox& b, glm::vec2 p) {
+bool onEdge(const khy::editor::StateBox& b, glm::vec2 p) {
     const float e = 0.01f;
     const bool inX = p.x >= b.pos.x - e && p.x <= b.pos.x + b.size.x + e, inY = p.y >= b.pos.y - e && p.y <= b.pos.y + b.size.y + e;
     const bool edgeX = std::abs(p.x - b.pos.x) < e || std::abs(p.x - b.pos.x - b.size.x) < e;
@@ -60,7 +60,7 @@ bool onEdge(const kke::editor::StateBox& b, glm::vec2 p) {
 
 TEST(EditorMachine, ChildrenSitInsideTheirParentWithoutOverlapping) {
     auto def = parse(kGuard);
-    const auto layout = kke::editor::layoutMachine(*def, width, kLine);
+    const auto layout = khy::editor::layoutMachine(*def, width, kLine);
     ASSERT_EQ(layout.boxes.size(), def->stateCount());
     const StateId patrol = def->find("Patrol"), walk = def->find("Walk"), wait = def->find("Wait");
     const StateId chase = def->find("Chase"), search = def->find("Search"), stunned = def->find("Stunned");
@@ -80,18 +80,18 @@ TEST(EditorMachine, ChildrenSitInsideTheirParentWithoutOverlapping) {
     EXPECT_GE(layout.boxes[size_t(chase)].size.x, width("Chase") + kLine);
     EXPECT_GE(layout.boxes[size_t(walk)].size.x, kLine * 6.0f);
     // The deepest box under a point.
-    EXPECT_EQ(kke::editor::stateAt(layout, *def, layout.boxes[size_t(wait)].centre()), wait);
+    EXPECT_EQ(khy::editor::stateAt(layout, *def, layout.boxes[size_t(wait)].centre()), wait);
     const auto& p = layout.boxes[size_t(patrol)];
-    EXPECT_EQ(kke::editor::stateAt(layout, *def, p.pos + glm::vec2(2.0f, 2.0f)), patrol);
-    EXPECT_EQ(kke::editor::stateAt(layout, *def, glm::vec2(1.0f, 1.0f)), kke::fsm::kRoot);
-    EXPECT_EQ(kke::editor::stateAt(layout, *def, glm::vec2(-5.0f, 1.0f)), kke::fsm::kNoState);
+    EXPECT_EQ(khy::editor::stateAt(layout, *def, p.pos + glm::vec2(2.0f, 2.0f)), patrol);
+    EXPECT_EQ(khy::editor::stateAt(layout, *def, glm::vec2(1.0f, 1.0f)), khy::fsm::kRoot);
+    EXPECT_EQ(khy::editor::stateAt(layout, *def, glm::vec2(-5.0f, 1.0f)), khy::fsm::kNoState);
 }
 
 TEST(EditorMachine, ParallelRegionsSitSideBySide) {
     auto def = parse(R"({ "states": [ { "name": "Body", "parallel": true, "states": [
         { "name": "Legs", "states": [ { "name": "Stand" }, { "name": "Run" } ] },
         { "name": "Arms", "states": [ { "name": "Rest" }, { "name": "Aim" } ] } ] } ] })");
-    const auto layout = kke::editor::layoutMachine(*def, width, kLine);
+    const auto layout = khy::editor::layoutMachine(*def, width, kLine);
     const auto& legs = layout.boxes[size_t(def->find("Legs"))];
     const auto& arms = layout.boxes[size_t(def->find("Arms"))];
     EXPECT_FLOAT_EQ(legs.pos.y, arms.pos.y);
@@ -104,7 +104,7 @@ TEST(EditorMachine, ManyChildrenWrapIntoAGrid) {
     for (int i = 0; i < 8; ++i) spec += std::string(i ? "," : "") + "{ \"name\": \"S" + std::to_string(i) + "\" }";
     spec += "] }";
     auto def = parse(spec.c_str());
-    const auto layout = kke::editor::layoutMachine(*def, width, kLine);
+    const auto layout = khy::editor::layoutMachine(*def, width, kLine);
     // 8 children: 4 columns, 2 rows (wider than tall, like the bottom panel).
     EXPECT_FLOAT_EQ(layout.boxes[size_t(def->find("S0"))].pos.y, layout.boxes[size_t(def->find("S3"))].pos.y);
     EXPECT_GT(layout.boxes[size_t(def->find("S4"))].pos.y, layout.boxes[size_t(def->find("S0"))].pos.y);
@@ -113,18 +113,18 @@ TEST(EditorMachine, ManyChildrenWrapIntoAGrid) {
 
 TEST(EditorMachine, ArrowsLeaveAndEnterOnTheBoxEdges) {
     auto def = parse(kGuard);
-    const auto layout = kke::editor::layoutMachine(*def, width, kLine);
-    const auto arrows = kke::editor::machineArrows(*def, layout);
+    const auto layout = khy::editor::layoutMachine(*def, width, kLine);
+    const auto arrows = khy::editor::machineArrows(*def, layout);
     ASSERT_EQ(arrows.size(), def->transitions().size());
     int lines = 0, anywhere = 0, pops = 0;
     for (const MachineArrow& a : arrows) {
-        const kke::fsm::Transition& t = def->transitions()[size_t(a.transition)];
+        const khy::fsm::Transition& t = def->transitions()[size_t(a.transition)];
         switch (a.shape) {
         case MachineArrow::Shape::Line:
             ++lines;
             if (!def->isAncestor(t.from, t.to) && !def->isAncestor(t.to, t.from)) {
-                EXPECT_TRUE(onEdge(layout.boxes[size_t(t.from)], a.a)) << kke::editor::transitionLabel(*def, t);
-                EXPECT_TRUE(onEdge(layout.boxes[size_t(t.to)], a.b)) << kke::editor::transitionLabel(*def, t);
+                EXPECT_TRUE(onEdge(layout.boxes[size_t(t.from)], a.a)) << khy::editor::transitionLabel(*def, t);
+                EXPECT_TRUE(onEdge(layout.boxes[size_t(t.to)], a.b)) << khy::editor::transitionLabel(*def, t);
             }
             break;
         case MachineArrow::Shape::Anywhere:
@@ -147,9 +147,9 @@ TEST(EditorMachine, ArrowsLeaveAndEnterOnTheBoxEdges) {
         const auto& t = def->transitions()[size_t(a.transition)];
         if (t.from == def->find("Search") && t.to == def->find("Patrol")) {
             bent = glm::length(a.bend) > 0.0f;
-            const glm::vec2 c = kke::editor::bendControl(a);
+            const glm::vec2 c = khy::editor::bendControl(a);
             EXPECT_FALSE(layout.boxes[size_t(def->find("Chase"))].contains(0.25f * a.a + 0.5f * c + 0.25f * a.b));
-            EXPECT_LT(kke::editor::arrowDistance(a, a.label), 0.5f);
+            EXPECT_LT(khy::editor::arrowDistance(a, a.label), 0.5f);
         }
     }
     EXPECT_TRUE(bent);
@@ -166,14 +166,14 @@ TEST(EditorMachine, ArrowsLeaveAndEnterOnTheBoxEdges) {
     }
     ASSERT_TRUE(there && back);
     EXPECT_GT(glm::length((there->a + there->b) * 0.5f - (back->a + back->b) * 0.5f), kLine);
-    EXPECT_LT(kke::editor::arrowDistance(*there, (there->a + there->b) * 0.5f), 0.01f);
-    EXPECT_GT(kke::editor::arrowDistance(*there, (back->a + back->b) * 0.5f), kLine * 0.5f);
+    EXPECT_LT(khy::editor::arrowDistance(*there, (there->a + there->b) * 0.5f), 0.01f);
+    EXPECT_GT(khy::editor::arrowDistance(*there, (back->a + back->b) * 0.5f), kLine * 0.5f);
 }
 
 TEST(EditorMachine, SelfLoopsSitOnTheCornerAndCanBeHit) {
     auto def = parse(R"({ "states": [ { "name": "Combat", "on": { "reset": "Combat" } }, { "name": "Idle" } ] })");
-    const auto layout = kke::editor::layoutMachine(*def, width, kLine);
-    const auto arrows = kke::editor::machineArrows(*def, layout);
+    const auto layout = khy::editor::layoutMachine(*def, width, kLine);
+    const auto arrows = khy::editor::machineArrows(*def, layout);
     ASSERT_EQ(arrows.size(), 1u);
     const MachineArrow& a = arrows[0];
     EXPECT_EQ(a.shape, MachineArrow::Shape::Self);
@@ -181,10 +181,10 @@ TEST(EditorMachine, SelfLoopsSitOnTheCornerAndCanBeHit) {
     EXPECT_FLOAT_EQ(a.a.y, box.pos.y);
     EXPECT_FLOAT_EQ(a.b.x, box.pos.x + box.size.x);
     glm::vec2 c1, c2;
-    kke::editor::selfLoopControls(a, c1, c2);
+    khy::editor::selfLoopControls(a, c1, c2);
     const glm::vec2 mid = 0.125f * a.a + 0.375f * c1 + 0.375f * c2 + 0.125f * a.b; // the curve at t = 0.5
-    EXPECT_LT(kke::editor::arrowDistance(a, mid), 1.0f);
-    EXPECT_GT(kke::editor::arrowDistance(a, box.centre()), kLine);
+    EXPECT_LT(khy::editor::arrowDistance(a, mid), 1.0f);
+    EXPECT_GT(khy::editor::arrowDistance(a, box.centre()), kLine);
 }
 
 TEST(EditorMachine, LabelsSayWhatATransitionWaitsFor) {
@@ -196,8 +196,8 @@ TEST(EditorMachine, LabelsSayWhatATransitionWaitsFor) {
     std::vector<std::string> labels;
     std::vector<int> kinds;
     for (const auto& t : def->transitions()) {
-        labels.push_back(kke::editor::transitionLabel(*def, t));
-        kinds.push_back(kke::editor::transitionKind(t));
+        labels.push_back(khy::editor::transitionLabel(*def, t));
+        kinds.push_back(khy::editor::transitionKind(t));
     }
     auto has = [&](const std::string& s) {
         for (size_t i = 0; i < labels.size(); ++i)
@@ -216,7 +216,7 @@ TEST(EditorMachine, LabelsSayWhatATransitionWaitsFor) {
 
 TEST(EditorMachine, TheTransitionTakenIsFoundFromWhatChanged) {
     auto def = parse(kGuard);
-    kke::fsm::StateMachine m(def);
+    khy::fsm::StateMachine m(def);
     m.start();
     auto active = [&] {
         std::vector<uint8_t> v(def->stateCount());
@@ -225,28 +225,28 @@ TEST(EditorMachine, TheTransitionTakenIsFoundFromWhatChanged) {
     };
     std::vector<uint8_t> before = active();
     m.send("arrived"); // Walk -> Wait
-    std::vector<int> taken = kke::editor::transitionsTaken(*def, before, active());
+    std::vector<int> taken = khy::editor::transitionsTaken(*def, before, active());
     ASSERT_EQ(taken.size(), 1u);
     const auto& t = def->transitions()[size_t(taken[0])];
     EXPECT_EQ(t.from, def->find("Walk"));
     EXPECT_EQ(t.to, def->find("Wait"));
     before = active();
     m.send("stun"); // from anywhere into Stunned
-    taken = kke::editor::transitionsTaken(*def, before, active());
+    taken = khy::editor::transitionsTaken(*def, before, active());
     ASSERT_EQ(taken.size(), 1u);
-    EXPECT_EQ(def->transitions()[size_t(taken[0])].from, kke::fsm::kRoot);
+    EXPECT_EQ(def->transitions()[size_t(taken[0])].from, khy::fsm::kRoot);
     before = active();
     m.update(2.0f); // 1.5 s later it pops back
-    taken = kke::editor::transitionsTaken(*def, before, active());
+    taken = khy::editor::transitionsTaken(*def, before, active());
     bool popped = false;
-    for (int i : taken) popped = popped || def->transitions()[size_t(i)].op == kke::fsm::Op::Pop;
+    for (int i : taken) popped = popped || def->transitions()[size_t(i)].op == khy::fsm::Op::Pop;
     EXPECT_TRUE(popped);
-    EXPECT_TRUE(kke::editor::transitionsTaken(*def, active(), active()).empty());
+    EXPECT_TRUE(khy::editor::transitionsTaken(*def, active(), active()).empty());
 }
 
 TEST(EditorMachine, ScriptMachinesAreListedAndCanBeDrivenFromOutsideLua) {
-    kke::ScriptVM vm;
-    kke::ScriptStateMachine fsm;
+    khy::ScriptVM vm;
+    khy::ScriptStateMachine fsm;
     fsm.bind(vm);
     ASSERT_TRUE(vm.runString(R"(
         entered = ""

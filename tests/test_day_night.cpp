@@ -1,7 +1,7 @@
-#include "kke/Application.h"
-#include "kke/DayNight.h"
-#include "kke/ScriptClock.h"
-#include "kke/ScriptVM.h"
+#include "khy/Application.h"
+#include "khy/DayNight.h"
+#include "khy/ScriptClock.h"
+#include "khy/ScriptVM.h"
 
 #include <gtest/gtest.h>
 
@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-using kke::DayNight;
+using khy::DayNight;
 
 TEST(DayNight, TheSunRisesEastCrossesSouthAndSetsWest) {
     DayNight d;
@@ -95,14 +95,14 @@ TEST(DayNight, AdvanceReportsHoursDawnAndDuskInOrderAcrossMidnight) {
 
 TEST(DayNight, ApplyLightsTheSceneAndSkiesChangeOnlyWhenWorthIt) {
     DayNight d;
-    kke::Lighting lighting;
+    khy::Lighting lighting;
     lighting.lights[1].enabled = true; // a mood's fill
     DayNight::apply(d.lookAt(9.0f), lighting, false);
     EXPECT_TRUE(lighting.lights[0].enabled);
     EXPECT_FALSE(lighting.lights[1].enabled);
-    EXPECT_EQ(lighting.sky.kind, kke::Sky::Kind::None); // the sky waits
+    EXPECT_EQ(lighting.sky.kind, khy::Sky::Kind::None); // the sky waits
     DayNight::apply(d.lookAt(9.0f), lighting, true);
-    EXPECT_EQ(lighting.sky.kind, kke::Sky::Kind::Gradient);
+    EXPECT_EQ(lighting.sky.kind, khy::Sky::Kind::Gradient);
     EXPECT_TRUE(lighting.sky.lightsScene);
     // A game minute at midday changes nothing worth a new sky; an hour at dusk does.
     EXPECT_FALSE(DayNight::skyChanged(d.lookAt(12.0f).sky, d.lookAt(12.0f + 1.0f / 60.0f).sky));
@@ -110,12 +110,12 @@ TEST(DayNight, ApplyLightsTheSceneAndSkiesChangeOnlyWhenWorthIt) {
 }
 
 namespace {
-std::string lastError(const kke::ScriptVM& vm) { return vm.errors().empty() ? std::string() : vm.errors().back().message; }
+std::string lastError(const khy::ScriptVM& vm) { return vm.errors().empty() ? std::string() : vm.errors().back().message; }
 } // namespace
 
 TEST(ScriptClock, LuaRunsTheClockAndHearsDawnDuskAndHours) {
-    kke::ScriptVM vm;
-    kke::ScriptClock sc(nullptr);
+    khy::ScriptVM vm;
+    khy::ScriptClock sc(nullptr);
     sc.bind(vm);
     ASSERT_TRUE(vm.runString(R"(
         events = {}
@@ -151,8 +151,8 @@ TEST(ScriptClock, LuaRunsTheClockAndHearsDawnDuskAndHours) {
 }
 
 TEST(DayNight, StarsAndTheMoonComeOutAtNight) {
-    kke::DayNight clock;
-    const kke::DayNight::Look noon = clock.lookAt(12.0f), midnight = clock.lookAt(0.0f);
+    khy::DayNight clock;
+    const khy::DayNight::Look noon = clock.lookAt(12.0f), midnight = clock.lookAt(0.0f);
     EXPECT_EQ(noon.night.stars, 0.0f) << "no stars by day";
     EXPECT_EQ(noon.night.moonBrightness, 0.0f);
     EXPECT_FALSE(noon.night.keyIsMoon);
@@ -167,8 +167,8 @@ TEST(DayNight, StarsAndTheMoonComeOutAtNight) {
     clock.moonPhase = 0.02f;
     EXPECT_LT(clock.lookAt(0.0f).night.moonBrightness, 0.4f);
     // apply() carries it into the lighting.
-    kke::Lighting lighting;
-    kke::DayNight::apply(midnight, lighting);
+    khy::Lighting lighting;
+    khy::DayNight::apply(midnight, lighting);
     EXPECT_EQ(lighting.night.stars, midnight.night.stars);
 }
 
@@ -231,8 +231,8 @@ TEST(DayNight, MoonlightFollowsThePhaseTheScalesAndTheClouds) {
 }
 
 TEST(ScriptClock, LuaSetsTheMoonlight) {
-    kke::ScriptVM vm;
-    kke::ScriptClock sc(nullptr);
+    khy::ScriptVM vm;
+    khy::ScriptClock sc(nullptr);
     sc.bind(vm);
     ASSERT_TRUE(vm.runString(R"(
         assert(clock.moonLight() == 1 and clock.moonSky() == 1)
@@ -246,26 +246,26 @@ TEST(ScriptClock, LuaSetsTheMoonlight) {
 }
 
 TEST(DayNight, ClockSyncRoundTripsAndClientsFollow) {
-    kke::ScriptClock::Sync s;
+    khy::ScriptClock::Sync s;
     s.hour = 21.25f;
     s.dayLength = 600.0f;
     s.moon = 0.3f;
     s.running = true;
     s.active = true;
-    kke::ScriptClock::Sync back;
-    ASSERT_TRUE(kke::ScriptClock::decode(kke::ScriptClock::encode(s), back));
+    khy::ScriptClock::Sync back;
+    ASSERT_TRUE(khy::ScriptClock::decode(khy::ScriptClock::encode(s), back));
     EXPECT_FLOAT_EQ(back.hour, 21.25f);
     EXPECT_FLOAT_EQ(back.dayLength, 600.0f);
     EXPECT_FLOAT_EQ(back.moon, 0.3f);
     EXPECT_TRUE(back.running);
     EXPECT_TRUE(back.active);
-    EXPECT_FALSE(kke::ScriptClock::decode({ 1, 2, 3 }, back)) << "wrong size";
-    std::vector<uint8_t> bad = kke::ScriptClock::encode(s);
+    EXPECT_FALSE(khy::ScriptClock::decode({ 1, 2, 3 }, back)) << "wrong size";
+    std::vector<uint8_t> bad = khy::ScriptClock::encode(s);
     const float nan = std::nanf("");
     std::memcpy(bad.data(), &nan, 4);
-    EXPECT_FALSE(kke::ScriptClock::decode(bad, back)) << "not a number";
+    EXPECT_FALSE(khy::ScriptClock::decode(bad, back)) << "not a number";
 
-    kke::ScriptClock client(nullptr);
+    khy::ScriptClock client(nullptr);
     client.applySync(s);
     EXPECT_TRUE(client.active());
     EXPECT_FLOAT_EQ(client.clock().hour, 21.25f) << "a join snaps to the host";

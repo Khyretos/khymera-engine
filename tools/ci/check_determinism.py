@@ -10,7 +10,7 @@
 
 The rule, after Casey Muratori: game code takes no entropy from anywhere
 the engine didn't hand it. Time comes from the tick (FixedUpdateContext),
-randomness from the session seed (kke/Random.h). A clock read or an unseeded
+randomness from the session seed (khy/Random.h). A clock read or an unseeded
 generator in a simulation is how two runs with the same inputs drift apart,
 and that breaks replays, tests and server-side checks of a player's run.
 
@@ -20,10 +20,10 @@ Each finding is one of:
   entropy     randomness from the system (random_device, rand, a clock seed)
   generator   a std:: distribution, std::shuffle or default_random_engine:
               libstdc++, libc++ and MSVC implement them differently, so the
-              same seed gives other numbers on another platform; use kke::Rng
+              same seed gives other numbers on another platform; use khy::Rng
               (std::mt19937 itself is the same everywhere and is not listed)
   measures    a clock read that only times work for display or logs. Not a
-              problem, listed so it can move to kke::prof::Scope later.
+              problem, listed so it can move to khy::prof::Scope later.
 
 A line, or the line above it, that says `determinism: ok (why)` is accepted
 and not listed: for example a menu's blinking cursor, which no simulation
@@ -47,9 +47,9 @@ INFRASTRUCTURE = {
     "engine/src/Application.cpp": "the frame loop: measures real time and turns it into ticks",
     "engine/src/backends/render/vulkan/ApplicationVulkan.cpp": "the frame loop's Vulkan half (split out of Application.cpp, task 221)",
     "engine/src/ApplicationParts.h": "the frame loop's timing helpers (split out of Application.cpp, task 221)",
-    "engine/include/kke/Application.h": "the frame loop",
+    "engine/include/khy/Application.h": "the frame loop",
     "engine/src/Random.cpp": "picks the session seed",
-    "engine/include/kke/Random.h": "the engine's generator",
+    "engine/include/khy/Random.h": "the engine's generator",
     "engine/src/Profiler.cpp": "the profiler",
     "engine/src/Log.cpp": "log timestamps",
     "engine/src/CrashReporter.cpp": "crash report timestamps",
@@ -57,11 +57,11 @@ INFRASTRUCTURE = {
     "engine/src/License.cpp": "licence dates",
     "engine/src/SaveSlots.cpp": "save timestamps shown to the player",
     "engine/src/net/": "networking: timeouts, pings and handshakes run on real time",
-    "engine/include/kke/net/": "networking",
+    "engine/include/khy/net/": "networking",
     "engine/src/server/": "the server's own clock (sessions, bans, scheduling)",
     "engine/src/backends/sdl/InputDevices.cpp": "input timestamps from the operating system",
     "engine/src/modules/InputModule.cpp": "input timestamps from the operating system",
-    "engine/include/kke/modules/InputModule.h": "input timestamps",
+    "engine/include/khy/modules/InputModule.h": "input timestamps",
     "engine/generated/baked/": "generated code",
     "engine/src/platform/": "secure random bytes for keys and tokens, from the operating system",
 }
@@ -219,8 +219,8 @@ def main(argv):
     titles = {
         "entropy": "Randomness from the system (seed from the session seed instead: deriveSeed(sessionSeed(), \"name\"))",
         "clock": "Wall clock (use the tick's time from FixedUpdateContext, or mark `determinism: ok (why)`)",
-        "generator": "Standard distributions and shuffles (use kke::Rng: the same numbers on every platform)",
-        "measures": "Timing for display or logs (fine; can move to kke::prof::Scope)",
+        "generator": "Standard distributions and shuffles (use khy::Rng: the same numbers on every platform)",
+        "measures": "Timing for display or logs (fine; can move to khy::prof::Scope)",
     }
     for kind in order:
         rows = [f for f in findings if f[1] == kind]

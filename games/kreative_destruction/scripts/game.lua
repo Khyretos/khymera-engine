@@ -37,7 +37,7 @@
 local A = shared.assets
 local M = audio and audio.materials() or {}
 
-local LEVEL = (kke and kke.option and kke.option("level")) or "site"
+local LEVEL = (khy and khy.option and khy.option("level")) or "site"
 local ok, lv = pcall(blockout.read, LEVEL)
 if not ok then
   print("game.lua: no level '" .. LEVEL .. "' (" .. tostring(lv) .. "); make it in the editor's Level panel")

@@ -1,8 +1,8 @@
 // MaterialInfo::impact: what one blow does, by the material (physics research 8.2, research/impact-physics.md).
 // The cases are the research's table, measured there outside the engine: the engine's rule must give the same.
-#include "kke/MaterialLibrary.h"
-#include "kke/RigidWorld.h"
-#include "kke/ScriptBreakables.h"
+#include "khy/MaterialLibrary.h"
+#include "khy/RigidWorld.h"
+#include "khy/ScriptBreakables.h"
 
 #include <gtest/gtest.h>
 
@@ -11,13 +11,13 @@
 
 #include <nlohmann/json.hpp>
 
-using kke::MaterialInfo;
+using khy::MaterialInfo;
 using Blow = MaterialInfo::Blow;
 
 namespace {
 
 const MaterialInfo& mat(const char* id) {
-    const MaterialInfo* m = kke::MaterialLibrary::shared().find(id);
+    const MaterialInfo* m = khy::MaterialLibrary::shared().find(id);
     EXPECT_NE(m, nullptr) << id;
     return *m;
 }
@@ -64,7 +64,7 @@ TEST(MaterialImpact, BrittleThingsGoByForceABulletChipsBrickASledgeBreaksItGlass
 }
 
 TEST(MaterialImpact, AGameTunesItWithOneNumber) {
-    kke::MaterialLibrary lib;
+    khy::MaterialLibrary lib;
     std::string why;
     ASSERT_TRUE(lib.add({ { "soft_brick", { { "like", "brick" }, { "crack_strength", 0.2 } } } }, &why)) << why;
     MaterialInfo::Impact b;
@@ -77,15 +77,15 @@ TEST(MaterialImpact, AGameTunesItWithOneNumber) {
 }
 
 TEST(MaterialImpact, APlateDentsWhereABallLandsAndWhereARoundHitsByItsMaterial) {
-    kke::RigidWorld world;
-    kke::ScriptBreakables sb{ world };
+    khy::RigidWorld world;
+    khy::ScriptBreakables sb{ world };
     // Two plates lying flat, 2 mm steel and 1 mm aluminium, a 5 kg ball dropped on each from 2 m.
     const glm::quat flat = glm::angleAxis(glm::radians(90.0f), glm::vec3(1.0f, 0.0f, 0.0f));
     const auto steel = sb.addPlate(glm::vec3(0.0f, 0.5f, 0.0f), glm::vec3(1.0f, 1.0f, 0.002f), flat, "steel", glm::vec3(0.5f), "test");
     const auto alu = sb.addPlate(glm::vec3(3.0f, 0.5f, 0.0f), glm::vec3(1.0f, 1.0f, 0.001f), flat, "aluminium", glm::vec3(0.7f), "test");
     for (const float x : { 0.0f, 3.0f }) {
-        kke::RigidWorld::BodyDesc b;
-        b.shape = kke::RigidWorld::Shape::Sphere;
+        khy::RigidWorld::BodyDesc b;
+        b.shape = khy::RigidWorld::Shape::Sphere;
         b.radius = 0.08f;
         b.mass = 5.0f;
         b.position = glm::vec3(x, 2.5f, 0.0f);
@@ -99,7 +99,7 @@ TEST(MaterialImpact, APlateDentsWhereABallLandsAndWhereARoundHitsByItsMaterial) 
     std::printf("[ impact ] 5 kg ball from 2 m: steel 2 mm dented %.1f cm, aluminium 1 mm %.1f cm\n", double(s * 100.0f), double(a * 100.0f));
     EXPECT_GT(s, 0.002f);
     EXPECT_GT(a, s) << "thinner and softer: deeper";
-    std::vector<kke::ScriptBreakables::BucketChange> changed;
+    std::vector<khy::ScriptBreakables::BucketChange> changed;
     sb.meshBuckets(changed);
     EXPECT_GE(changed.size(), 2u) << "both plates are drawn";
     // A round dents (or holes) it where it lands.

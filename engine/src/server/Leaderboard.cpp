@@ -1,16 +1,16 @@
-#include "kke/server/Leaderboard.h"
+#include "khy/server/Leaderboard.h"
 
-#include "kke/DataFile.h"
+#include "khy/DataFile.h"
 
-#include "kke/net/BitStream.h"
-#include "kke/server/ServerAccess.h"
-#include "kke/server/ServerFiles.h"
+#include "khy/net/BitStream.h"
+#include "khy/server/ServerAccess.h"
+#include "khy/server/ServerFiles.h"
 
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
 
-namespace kke::server {
+namespace khy::server {
 
 bool Leaderboard::validBoardName(const std::string& board) {
     if (board.empty() || board.size() > kMaxBoardName) return false;
@@ -341,4 +341,4 @@ std::optional<RunUpload> decodeRunUpload(const std::vector<uint8_t>& payload) {
 }
 std::optional<RunResult> decodeRunResult(const std::vector<uint8_t>& payload) { return read<RunResult>(payload); }
 
-} // namespace kke::server
+} // namespace khy::server

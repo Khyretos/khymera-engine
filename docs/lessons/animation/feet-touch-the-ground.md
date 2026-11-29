@@ -23,7 +23,7 @@ as floating, a deep overlap as clipping; aim between the two.
 
 ## Settings
 
-- `KKE_FEET_FLUSH` (default `KKE_ANIM_WEIGHT`, 0 or 1): turns on all of
+- `KHY_FEET_FLUSH` (default `KHY_ANIM_WEIGHT`, 0 or 1): turns on all of
   `FootLock::followDown`, `FootPlacer::Settings::slopePlane`,
   `lookAheadUntilDown`, `toeBackOff` 0.12 m, `soleSnap` 0.03 m and (122d)
   `heelOnTread` 0.22 m and `pelvisRiseAccel` 20 m/s^2.
@@ -35,7 +35,7 @@ Standing sole gap, mean: flat 65 -> 1 mm, slope 170 -> 4 mm, stairs
 foot lies flat across a stair's edge: 14 (122c) -> 7 (122d); frames where
 the whole body jolts (pelvis, chest, head, arms past the twitch limits) 6 -> 4.
 The leg-only twitch frames on stairs went 58 -> 64 (the swing foot lifting
-onto the steps; the test allows the old walk's 45 + 20). The gait line of `KKE_ANIM_STATS=1` reports the same for
+onto the steps; the test allows the old walk's 45 + 20). The gait line of `KHY_ANIM_STATS=1` reports the same for
 the demo ("standing soles X mm off the ground").
 
 ## Soucouyant result (2026-11-15)

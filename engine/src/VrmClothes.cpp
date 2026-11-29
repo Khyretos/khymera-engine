@@ -1,4 +1,4 @@
-#include "kke/VrmClothes.h"
+#include "khy/VrmClothes.h"
 
 #include <glm/gtc/constants.hpp>
 
@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -270,4 +270,4 @@ size_t dressVrm(VrmAvatar& av, VrmStock& st, const std::vector<HumanLook::Worn>&
     return added;
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,5 +1,5 @@
 {
-  "_comment": "kke_demo's items (kke::ItemCatalog, docs/SHOWCASE.md). size is [width, height] in bag cells; weight in kg for one; stack is how many share a cell; equip lists the slots it may go in (LeftHand, RightHand, Back, HipLeft, HipRight, Head). What each looks like is in games/showcase/src/Items.cpp, by id.",
+  "_comment": "khy_demo's items (khy::ItemCatalog, docs/SHOWCASE.md). size is [width, height] in bag cells; weight in kg for one; stack is how many share a cell; equip lists the slots it may go in (LeftHand, RightHand, Back, HipLeft, HipRight, Head). What each looks like is in games/showcase/src/Items.cpp, by id.",
   "items": [
     {
       "id": "axe",

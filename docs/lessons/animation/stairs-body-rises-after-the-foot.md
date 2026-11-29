@@ -14,7 +14,7 @@ purpose: "Any character whose physics shape steps up kerbs or stairs ahead of it
 kees: "the bounding boxes of the stairs are not very well aligned, it hits the air ... needs to push a little bit through"
 source: "Kees 2026-11-15 21:57, on walk_demo after 122h"
 settings:
-  - name: "KKE_STAIR_BODY"
+  - name: "KHY_STAIR_BODY"
     default: "1"
     range: "0 or 1"
     does: "0 = the drawn body follows the capsule as before"

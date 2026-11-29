@@ -6,14 +6,14 @@
 --- Ray-traced shadows for the sun and moon (ENG-F07, ENG-F86; docs/RENDERING_PRINCIPLES.md "Soft shadows"). Hardware ray query where the GPU has it, a compute BVH tracer otherwise.
 rays = {}
 
---- What the ray-traced shadows run on now. ms is only measured with KKE_SHADOW_RAY_TIMING=1 and is averaged over up to the last 2 seconds.
+--- What the ray-traced shadows run on now. ms is only measured with KHY_SHADOW_RAY_TIMING=1 and is averaged over up to the last 2 seconds.
 ---@return table info {rayQuery = boolean (the GPU has ray query), software = boolean (rays run on the compute tracer now), ms = number (shadow rays' GPU milliseconds)}
 function rays.info() end
 
---- Reads or sets the ray-traced shadow mode: "off", "kke" (the engine's soft shadows), "classic",
---- or "kke_software" / "classic_software" to force the compute BVH tracer even where the GPU has
+--- Reads or sets the ray-traced shadow mode: "off", "khy" (the engine's soft shadows), "classic",
+--- or "khy_software" / "classic_software" to force the compute BVH tracer even where the GPU has
 --- ray query, to compare the two in one run.
----@param mode? string off, kke, classic, kke_software or classic_software
+---@param mode? string off, khy, classic, khy_software or classic_software
 ---@return string mode The mode now (with _software when the compute tracer is used)
 function rays.shadows(mode) end
 

@@ -1,13 +1,13 @@
 // What the editor sees of a running game beyond models and lights (task 158,
-// kke/EditorWatch.h, docs/EDITOR.md "Effects, sounds, scripts and events"):
+// khy/EditorWatch.h, docs/EDITOR.md "Effects, sounds, scripts and events"):
 // effect libraries listing themselves with the module that made them, their
 // emitters and the ones fading out, live layer edits, the voices playing,
 // and the scripts' hooks, timers and events. Plain logic, no window.
-#include "kke/AudioMixer.h"
-#include "kke/EditorWatch.h"
-#include "kke/ParticleLibrary.h"
-#include "kke/ParticleSim.h"
-#include "kke/ScriptVM.h"
+#include "khy/AudioMixer.h"
+#include "khy/EditorWatch.h"
+#include "khy/ParticleLibrary.h"
+#include "khy/ParticleSim.h"
+#include "khy/ScriptVM.h"
 
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>
@@ -17,7 +17,7 @@
 #include <string>
 #include <vector>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 

@@ -3,13 +3,13 @@
 
 #include "TennisModule.h"
 
-#include "kke/ImpactSynth.h"
-#include "kke/Log.h"
-#include "kke/Random.h"
-#include "kke/modules/AudioModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/NetModule.h"
-#include "kke/modules/RigidBodyModule.h"
+#include "khy/ImpactSynth.h"
+#include "khy/Log.h"
+#include "khy/Random.h"
+#include "khy/modules/AudioModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/NetModule.h"
+#include "khy/modules/RigidBodyModule.h"
 
 #include <algorithm>
 #include <cmath>
@@ -74,8 +74,8 @@ float spinRate(ShotKind k) {
     return 0.0f;
 }
 
-kke::Rng& rng() {
-    static kke::Rng r(12345u); // the same numbers on every platform
+khy::Rng& rng() {
+    static khy::Rng r(12345u); // the same numbers on every platform
     return r;
 }
 
@@ -139,7 +139,7 @@ void TennisModule::placeForPoint(Match& m) {
     const bool doubles = m.rules.teamSize > 1;
     const int server = serverIndex(m);
     const int serveTeam = m.score.servingTeam();
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     const CourtPlace& place = m_center.courts[static_cast<size_t>(m.court)];
     for (int idx : m.players) {
         Player& p = player(idx);
@@ -191,8 +191,8 @@ void TennisModule::resolve(Match& m, Rally::Result r, const std::string& call) {
     m.phaseTime = 0.0f;
     m.call = authority() ? m.rally.call() : call;
     if (netHost() && m.netId) m_net->sendEvent(net::kEventPoint, net::encode(net::Point{ m.netId, m.serial, static_cast<uint8_t>(r), m.call }));
-    // Every call in the log on a test run (KKE_TENNIS_QUIT).
-    if (m_quitAfter > 0.0f) kke::log::get(name())->info("court {}: {} after {} shots", m.court + 1, m.call, m.rallyShots);
+    // Every call in the log on a test run (KHY_TENNIS_QUIT).
+    if (m_quitAfter > 0.0f) khy::log::get(name())->info("court {}: {} after {} shots", m.court + 1, m.call, m.rallyShots);
     if (r == Rally::Result::Fault || r == Rally::Result::Let) {
         m.serveAgain = true;
         m.sub = r == Rally::Result::Let ? "First serve again" : "Second serve";
@@ -231,7 +231,7 @@ void TennisModule::stepMatch(Match& m, float dt) {
     const CourtPlace& place = m_center.courts[static_cast<size_t>(m.court)];
     for (const Ball::Event& e : b.takeEvents()) {
         if (e.kind != Ball::Event::Kind::Out)
-            playSound(e.kind == Ball::Event::Kind::Net ? "tennis.net" : "tennis.bounce", place.toWorld(e.at), kke::AudioMaterialTable::Rubber,
+            playSound(e.kind == Ball::Event::Kind::Net ? "tennis.net" : "tennis.bounce", place.toWorld(e.at), khy::AudioMaterialTable::Rubber,
                       std::clamp(glm::length(b.velocity()) / 25.0f, 0.15f, 1.0f));
         if (m.phase != Match::Phase::Rally) continue;
         Rally::Result r = Rally::Result::None;
@@ -282,7 +282,7 @@ void TennisModule::stepMatch(Match& m, float dt) {
             if (m.score.over()) {
                 m.phase = Match::Phase::MatchOver;
                 m.phaseTime = 0.0f;
-                kke::log::get(name())->info("match over on court {}: sets {}-{} (games {} / {}), team {} wins", m.court + 1, m.score.sets(0), m.score.sets(1),
+                khy::log::get(name())->info("match over on court {}: sets {}-{} (games {} / {}), team {} wins", m.court + 1, m.score.sets(0), m.score.sets(1),
                                             m.score.setsText(0), m.score.setsText(1), m.score.winner() + 1);
             } else {
                 startPoint(m);
@@ -301,7 +301,7 @@ void TennisModule::stepMatch(Match& m, float dt) {
 
 void TennisModule::readHuman(Match& m, Player& p) {
     if (p.input < 0) return;
-    kke::InputMap& in = m_input->map(p.input);
+    khy::InputMap& in = m_input->map(p.input);
     // The stick is in screen space: up is where the camera looks (behind
     // the player, toward the net unless they look round). Aiming is the
     // same stick seen from the player's own half: up is deep, across is
@@ -370,7 +370,7 @@ void TennisModule::thinkCpu(Match& m, Player& p, float dt) {
 }
 
 void TennisModule::stepPlayer(Match& m, Player& p, float dt) {
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     const CourtPlace& place = m_center.courts[static_cast<size_t>(m.court)];
     p.feet = place.toLocal(w.characterPosition(p.body));
     p.vel = place.dirToLocal(w.characterVelocity(p.body));
@@ -437,7 +437,7 @@ void TennisModule::stepPlayer(Match& m, Player& p, float dt) {
             stepSwing(m, p, true, release, dt);
             if (b.position().y < 1.0f && b.velocity().y < 0.0f && m.phase == Match::Phase::Serve) {
                 // Nobody hit it: catch it and toss again.
-                if (m_swingLog) kke::log::get(name())->info("court {}: {} caught the toss (let go: {}, ball at the spot: {})", m.court + 1, p.name, p.contactAt >= 0.0f, p.crossAt >= 0.0f);
+                if (m_swingLog) khy::log::get(name())->info("court {}: {} caught the toss (let go: {}, ball at the spot: {})", m.court + 1, p.name, p.contactAt >= 0.0f, p.crossAt >= 0.0f);
                 p.tossAge = -1.0f;
                 endSwing(p);
             }
@@ -494,7 +494,7 @@ void TennisModule::stepPlayer(Match& m, Player& p, float dt) {
     if (speed > 4.5f && !m_rig->sideSteps()) face = glm::normalize(glm::vec3(move.x, 0.0f, move.z));
     const float k = 1.0f - std::exp(-10.0f * dt);
     p.facing = glm::normalize(p.facing + (face - p.facing) * k + glm::vec3(0.0f, 0.0f, 1e-4f));
-    kke::RigidWorld::CharacterInput ci;
+    khy::RigidWorld::CharacterInput ci;
     ci.move = place.dirToWorld(move);
     w.setCharacterInput(p.body, ci);
     if (p.celebrate > 0.0f) p.celebrate -= dt;
@@ -725,7 +725,7 @@ void TennisModule::stepSwing(Match& m, Player& p, bool serving, bool release, fl
             p.swingDone = true;
             p.timingText = timingWord(error, sh, scale);
             p.timingShown = 1.2f;
-            if (m_swingLog) kke::log::get(name())->info("court {}: {} {} missed: {:+.0f} ms", m.court + 1, p.name, strokeName(p.stroke), error * 1000.0f);
+            if (m_swingLog) khy::log::get(name())->info("court {}: {} {} missed: {:+.0f} ms", m.court + 1, p.name, strokeName(p.stroke), error * 1000.0f);
             return;
         }
         if (p.clock + 1e-5f >= std::max(p.contactAt, p.crossAt)) {
@@ -743,7 +743,7 @@ void TennisModule::stepSwing(Match& m, Player& p, bool serving, bool release, fl
         p.swingDone = true;
         p.timingText = p.contactAt >= 0.0f ? "Too early" : "Too late";
         p.timingShown = 1.2f;
-        if (m_swingLog) kke::log::get(name())->info("court {}: {} {} missed: {}", m.court + 1, p.name, strokeName(p.stroke), p.timingText);
+        if (m_swingLog) khy::log::get(name())->info("court {}: {} {} missed: {}", m.court + 1, p.name, strokeName(p.stroke), p.timingText);
         if (p.contactAt < 0.0f) endSwing(p);
     }
 }
@@ -798,7 +798,7 @@ void TennisModule::hitBall(Match& m, Player& p, const glm::vec3& contact, bool s
     p.timingText = timingWord(timingError, sh, scale);
     p.timingShown = 1.2f;
     if (m_swingLog)
-        kke::log::get(name())->info("court {}: {} {}{} {:+.0f} ms ({}), spacing {:.2f}, power {:.2f}, stamina {:.2f}", m.court + 1, p.name,
+        khy::log::get(name())->info("court {}: {} {}{} {:+.0f} ms ({}), spacing {:.2f}, power {:.2f}, stamina {:.2f}", m.court + 1, p.name,
                                     p.backhand ? "backhand " : "", strokeName(p.stroke), timingError * 1000.0f, p.timingText, spacing, p.charge,
                                     p.stamina.level);
     // Late pushes it wide the way the racket faced, early pulls it across.
@@ -880,7 +880,7 @@ void TennisModule::applyHit(Match& m, int hitter, const net::Hit& h) {
     // The strings take the ball as it comes in (FEMFX, Strings.h).
     if (Player& hp = player(hitter); hp.look) hp.look->hitStrings(place.toWorld(h.at), place.dirToWorld(b.velocity()));
     b.strikeAt(h.at, h.velocity, h.spin, h.pull, h.squash);
-    playSound("tennis.racket", place.toWorld(h.at), kke::AudioMaterialTable::Plastic, std::clamp(glm::length(h.velocity) / 40.0f, 0.3f, 1.0f));
+    playSound("tennis.racket", place.toWorld(h.at), khy::AudioMaterialTable::Plastic, std::clamp(glm::length(h.velocity) / 40.0f, 0.3f, 1.0f));
     m.rallyShots = h.shot + 1;
     m.lastHitter = hitter;
     if (m.replay && !m.replay->playing) {
@@ -908,7 +908,7 @@ void TennisModule::applyHit(Match& m, int hitter, const net::Hit& h) {
 // the mapping has one (tools/sounds/sound_rules.json: tennis.racket,
 // tennis.bounce, tennis.net), else the library's impact for the material.
 void TennisModule::playSound(const char* event, const glm::vec3& world, uint32_t material, float intensity) {
-    auto* audio = m_app->getModule<kke::AudioModule>();
+    auto* audio = m_app->getModule<khy::AudioModule>();
     if (!audio) return;
     if (audio->library().find(event) && audio->playEvent(event, world, 1.0f, intensity) != 0) return;
     audio->playImpact(world, material, intensity);

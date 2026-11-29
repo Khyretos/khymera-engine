@@ -31,7 +31,7 @@
 #   limits are int products of small constants and image sizes; they cannot
 #   overflow. (The index form, `static_cast<size_t>(y * w + x)`, is the
 #   separate check bugprone-misplaced-widening-cast, which stays on: write
-#   `kke::toIndex(y * w + x)`.)
+#   `khy::toIndex(y * w + x)`.)
 # - bugprone-integer-division: `i % 3` and `i / 3` for grid rows and columns
 #   are integer division on purpose.
 # - performance-inefficient-string-concatenation: `"a" + b + "c"` in error

@@ -2,7 +2,7 @@
 // made from reads the same in Vulkan's words as it did when Pipeline.cpp held it.
 
 #include "ShaderUtils.h"
-#include "kke/rhi/GraphicsPipeline.h"
+#include "khy/rhi/GraphicsPipeline.h"
 #include "VulkanCommandList.h"
 #include "VulkanGpuDevice.h"
 #include "VulkanPipelineState.h"
@@ -16,7 +16,7 @@
 #include <stdexcept>
 #include <vector>
 
-using namespace kke;
+using namespace khy;
 
 TEST(RhiGraphicsPipeline, StateBecomesVulkanEnums) {
     EXPECT_EQ(rhi::vulkan::topology(rhi::Topology::TriangleList), VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST);
@@ -117,7 +117,7 @@ TEST(RhiGraphicsPipeline, ViewportAndScissorAreDynamicAndAStencilTestAddsItsThre
 }
 
 TEST(RhiGraphicsPipeline, ASpirvFileBecomesItsWords) {
-    const std::string path = (std::filesystem::temp_directory_path() / "kke_r1h_words.spv").string();
+    const std::string path = (std::filesystem::temp_directory_path() / "khy_r1h_words.spv").string();
     const uint32_t words[] = { 0x07230203u, 0x00010000u, 0xdeadbeefu };
     {
         std::ofstream f(path, std::ios::binary);
@@ -131,8 +131,8 @@ TEST(RhiGraphicsPipeline, ASpirvFileBecomesItsWords) {
 }
 
 TEST(RhiGraphicsPipeline, ASpirvFileThatIsMissingOrNotWholeWordsThrows) {
-    EXPECT_THROW(loadSpirv("/nonexistent/kke_r1h.spv"), std::runtime_error);
-    const std::string path = (std::filesystem::temp_directory_path() / "kke_r1h_odd.spv").string();
+    EXPECT_THROW(loadSpirv("/nonexistent/khy_r1h.spv"), std::runtime_error);
+    const std::string path = (std::filesystem::temp_directory_path() / "khy_r1h_odd.spv").string();
     {
         std::ofstream f(path, std::ios::binary);
         f.write("abcde", 5);

@@ -1,12 +1,12 @@
 #include "InputScreen.h"
 
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/Log.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/OrbitCameraModule.h"
-#include "kke/modules/UiModule.h"
-#include "kke/ui/Page.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/Log.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/OrbitCameraModule.h"
+#include "khy/modules/UiModule.h"
+#include "khy/ui/Page.h"
 
 #include <algorithm>
 #include <cmath>
@@ -14,18 +14,18 @@
 #include <cstdio>
 #include <iterator>
 
-namespace kke_demo {
+namespace khy_demo {
 
 std::string uiPath(const std::string& file) {
-    const char* root = kke::dev::env("KKE_UI_ROOT");
+    const char* root = khy::dev::env("KHY_UI_ROOT");
     return root && *root ? std::string(root) + "/" + file : "ui/" + file;
 }
 
-using kke::Binding;
-using kke::InputModule;
-using kke::InputSource;
-using kke::SourceKind;
-using kke::Trigger;
+using khy::Binding;
+using khy::InputModule;
+using khy::InputSource;
+using khy::SourceKind;
+using khy::Trigger;
 
 namespace {
 
@@ -75,15 +75,15 @@ const char* kPadButtonShort[] = { "A", "B", "X", "Y", "Back", "Guide", "Start", 
 
 } // namespace
 
-std::vector<kke::ModuleDependency> InputScreen::dependencies() const {
-    return { { std::type_index(typeid(kke::InputModule)), true, "devices and bindings" },
-             { std::type_index(typeid(kke::UiModule)), true, "the input screen is a page (input.rml)" } };
+std::vector<khy::ModuleDependency> InputScreen::dependencies() const {
+    return { { std::type_index(typeid(khy::InputModule)), true, "devices and bindings" },
+             { std::type_index(typeid(khy::UiModule)), true, "the input screen is a page (input.rml)" } };
 }
 
 // The standard character actions plus a few Tarkov-style extras, so every
 // trigger type has something to try.
 void InputScreen::defineGameActions() {
-    kke::InputMap& m = m_input->map(0);
+    khy::InputMap& m = m_input->map(0);
     InputModule::defineCharacterActions(m);
     auto def = [&](const char* id, const char* label, const char* cat) { m.defineAction({ id, label, cat, "game" }); };
     def("lean.left", "Lean left", "Movement");
@@ -93,35 +93,35 @@ void InputScreen::defineGameActions() {
     def("ammo.check", "Check ammo", "Combat");
     def("inventory", "Inventory", "Interface");
     auto add = [&](const Binding& b) { m.addBinding(b); };
-    add(InputModule::bind("lean.left", InputModule::key(kke::Key::Q), Trigger::Hold));
-    add(InputModule::bind("lean.right", InputModule::key(kke::Key::E), Trigger::Hold));
-    add(InputModule::bind("reload", InputModule::key(kke::Key::R), Trigger::Tap));
-    add(InputModule::bind("reload.quick", InputModule::key(kke::Key::R), Trigger::DoubleTap));
-    add(InputModule::bind("reload", InputModule::pad(kke::PadButton::West), Trigger::Tap));
-    add(InputModule::bind("reload.quick", InputModule::pad(kke::PadButton::West), Trigger::DoubleTap));
-    Binding ammo = InputModule::bind("ammo.check", InputModule::key(kke::Key::T));
-    ammo.modifiers = { InputModule::key(kke::Key::LeftAlt) }; // Tarkov's Alt+T
+    add(InputModule::bind("lean.left", InputModule::key(khy::Key::Q), Trigger::Hold));
+    add(InputModule::bind("lean.right", InputModule::key(khy::Key::E), Trigger::Hold));
+    add(InputModule::bind("reload", InputModule::key(khy::Key::R), Trigger::Tap));
+    add(InputModule::bind("reload.quick", InputModule::key(khy::Key::R), Trigger::DoubleTap));
+    add(InputModule::bind("reload", InputModule::pad(khy::PadButton::West), Trigger::Tap));
+    add(InputModule::bind("reload.quick", InputModule::pad(khy::PadButton::West), Trigger::DoubleTap));
+    Binding ammo = InputModule::bind("ammo.check", InputModule::key(khy::Key::T));
+    ammo.modifiers = { InputModule::key(khy::Key::LeftAlt) }; // Tarkov's Alt+T
     add(ammo);
-    Binding ammoPad = InputModule::bind("ammo.check", InputModule::pad(kke::PadButton::West), Trigger::Hold);
+    Binding ammoPad = InputModule::bind("ammo.check", InputModule::pad(khy::PadButton::West), Trigger::Hold);
     ammoPad.holdTime = 0.5f;
     add(ammoPad);
-    add(InputModule::bind("inventory", InputModule::key(kke::Key::Tab)));
-    add(InputModule::bind("inventory", InputModule::pad(kke::PadButton::Back)));
+    add(InputModule::bind("inventory", InputModule::key(khy::Key::Tab)));
+    add(InputModule::bind("inventory", InputModule::pad(khy::PadButton::Back)));
 
     // The inventory's "use" (drink, eat) for the focused item: pad X or U
     // (the mouse double-clicks). A ui action, so it works on the menus.
     m.defineAction({ "inv.use", "Use item", "Inventory", "ui" });
-    add(InputModule::bind("inv.use", InputModule::key(kke::Key::U)));
-    add(InputModule::bind("inv.use", InputModule::pad(kke::PadButton::West)));
+    add(InputModule::bind("inv.use", InputModule::key(khy::Key::U)));
+    add(InputModule::bind("inv.use", InputModule::pad(khy::PadButton::West)));
 
     // The 3D view behind the menus on a controller: the right stick turns
     // it and the triggers zoom (RT closer, LT further). The d-pad and the
     // left stick move the menu focus, so the camera leaves them alone:
     // camera.zoom is defined here first, and camera.pan gets no pad binding.
-    if (auto* camera = m_app->getModule<kke::OrbitCameraModule>()) {
-        m.defineAction({ "camera.zoom", "Camera closer / further", "Camera", "game", kke::ActionType::Axis1D, true });
-        Binding in = InputModule::bind("camera.zoom", InputModule::padAxis(kke::PadAxis::RightTrigger), Trigger::Continuous);
-        Binding out = InputModule::bind("camera.zoom", InputModule::padAxis(kke::PadAxis::LeftTrigger), Trigger::Continuous);
+    if (auto* camera = m_app->getModule<khy::OrbitCameraModule>()) {
+        m.defineAction({ "camera.zoom", "Camera closer / further", "Camera", "game", khy::ActionType::Axis1D, true });
+        Binding in = InputModule::bind("camera.zoom", InputModule::padAxis(khy::PadAxis::RightTrigger), Trigger::Continuous);
+        Binding out = InputModule::bind("camera.zoom", InputModule::padAxis(khy::PadAxis::LeftTrigger), Trigger::Continuous);
         in.deadzone = out.deadzone = 0.1f;
         out.scale = -1.0f;
         add(in);
@@ -132,15 +132,15 @@ void InputScreen::defineGameActions() {
     m_input->commitDefaults();
 }
 
-void InputScreen::init(kke::Application& app) {
+void InputScreen::init(khy::Application& app) {
     m_app = &app;
-    m_input = app.getModule<kke::InputModule>();
+    m_input = app.getModule<khy::InputModule>();
     defineGameActions();
 
-    using kke::ui::Args;
-    using kke::ui::Value;
-    m_page = std::make_unique<kke::ui::Page>(app, "input");
-    kke::ui::Page& p = *m_page;
+    using khy::ui::Args;
+    using khy::ui::Value;
+    m_page = std::make_unique<khy::ui::Page>(app, "input");
+    khy::ui::Page& p = *m_page;
     for (const char* name : { "devices", "buttons", "pad_buttons", "hats", "axes", "actions" }) p.declare(name, Value::list());
     for (const char* name : { "selected", "selected_name", "selected_key", "alias", "sensors", "touch", "capture_hint", "last_input", "status" }) p.declare(name, std::string());
     p.declare("capturing", false);
@@ -209,8 +209,8 @@ void InputScreen::init(kke::Application& app) {
 
 void InputScreen::sync() {
     if (!m_page) return;
-    using kke::ui::Value;
-    kke::ui::Page& p = *m_page;
+    using khy::ui::Value;
+    khy::ui::Page& p = *m_page;
     auto cells = [](const std::vector<Cell>& v) {
         Value list = Value::list();
         for (const Cell& c : v) {
@@ -268,11 +268,11 @@ void InputScreen::sync() {
 void InputScreen::startCapture(const std::string& spec) {
     m_captureAction = spec;
     const std::string id = spec.substr(0, spec.find('|'));
-    const kke::ActionDef* def = m_input->map(0).action(id);
+    const khy::ActionDef* def = m_input->map(0).action(id);
     if (!def) return;
-    kke::InputDevices::CaptureOptions o;
-    o.allowMouseMotion = def->type != kke::ActionType::Button;
-    o.allowGyro = def->type != kke::ActionType::Button;
+    khy::InputDevices::CaptureOptions o;
+    o.allowMouseMotion = def->type != khy::ActionType::Button;
+    o.allowGyro = def->type != khy::ActionType::Button;
     m_input->devices().beginCapture(o);
     m_capturing = true;
     // While listening, nothing else reacts to what you press.
@@ -289,7 +289,7 @@ void InputScreen::finishCapture() {
     map.setContextEnabled("ui", true);
     map.resetStates();
     m_capturing = false;
-    if (devs.captureStatus() != kke::InputDevices::CaptureStatus::Done) {
+    if (devs.captureStatus() != khy::InputDevices::CaptureStatus::Done) {
         m_status = "Cancelled";
         devs.cancelCapture();
         return;
@@ -297,19 +297,19 @@ void InputScreen::finishCapture() {
     const auto cap = devs.captured();
     const std::string id = m_captureAction.substr(0, m_captureAction.find('|'));
     const std::string dir = m_captureAction.find('|') == std::string::npos ? "" : m_captureAction.substr(m_captureAction.find('|') + 1);
-    const kke::ActionDef* def = map.action(id);
+    const khy::ActionDef* def = map.action(id);
     if (!def) return;
     Binding b;
     b.action = id;
     b.source = cap.source;
     b.modifiers = cap.modifiers;
-    b.trigger = def->type == kke::ActionType::Button ? Trigger::Press : Trigger::Continuous;
+    b.trigger = def->type == khy::ActionType::Button ? Trigger::Press : Trigger::Continuous;
     const bool axis = cap.source.kind == SourceKind::GamepadAxis || cap.source.kind == SourceKind::JoyAxis;
-    if (def->type != kke::ActionType::Button) {
+    if (def->type != khy::ActionType::Button) {
         if (dir == "down" || dir == "left" || dir == "neg") b.scale = -1.0f;
         if (dir == "up" || dir == "down") b.component = 1;
     }
-    if (def->type == kke::ActionType::Axis2D && axis) {
+    if (def->type == khy::ActionType::Axis2D && axis) {
         // A stick: bind both of its axes as one 2D binding.
         const int base = cap.source.code - cap.source.code % 2;
         b.source = { cap.source.kind, cap.source.device, base, 0 };
@@ -318,7 +318,7 @@ void InputScreen::finishCapture() {
         b.invert = true;
         b.scale = 1.0f;
         b.component = 0;
-    } else if (def->type == kke::ActionType::Axis2D && (cap.source.kind == SourceKind::MouseMotion || cap.source.kind == SourceKind::Gyro)) {
+    } else if (def->type == khy::ActionType::Axis2D && (cap.source.kind == SourceKind::MouseMotion || cap.source.kind == SourceKind::Gyro)) {
         // Mouse / gyro: both axes (x = yaw, y = pitch).
         const bool gyro = cap.source.kind == SourceKind::Gyro;
         Binding x = b, y = b;
@@ -333,7 +333,7 @@ void InputScreen::finishCapture() {
         map.addBinding(y);
         m_status = "Bound " + devs.describe(x.source) + " + " + devs.describe(y.source) + " to " + def->label;
         return;
-    } else if (def->type == kke::ActionType::Axis1D && axis) {
+    } else if (def->type == khy::ActionType::Axis1D && axis) {
         b.source.half = 0;
         b.deadzone = 0.08f;
     }
@@ -343,8 +343,8 @@ void InputScreen::finishCapture() {
     m_status = "Bound " + text + devs.describe(b.source) + " to " + def->label;
 }
 
-void InputScreen::frameStart(const kke::UpdateContext&) {
-    if (m_capturing && m_input->devices().captureStatus() != kke::InputDevices::CaptureStatus::Listening) finishCapture();
+void InputScreen::frameStart(const khy::UpdateContext&) {
+    if (m_capturing && m_input->devices().captureStatus() != khy::InputDevices::CaptureStatus::Listening) finishCapture();
 }
 
 void InputScreen::refreshDevices() {
@@ -353,7 +353,7 @@ void InputScreen::refreshDevices() {
     // Pads and sticks first, then keyboards and mice.
     for (int pass = 0; pass < 2; ++pass)
         for (const auto& d : devs.devices()) {
-            const bool joy = d.kind == kke::InputDevices::Kind::Gamepad || d.kind == kke::InputDevices::Kind::Joystick;
+            const bool joy = d.kind == khy::InputDevices::Kind::Gamepad || d.kind == khy::InputDevices::Kind::Joystick;
             if ((pass == 0) != joy) continue;
             if (!joy && (!d.connected || d.sdlId == 0)) continue; // 0 = the catch-all for id-less events
             DeviceView v;
@@ -394,30 +394,30 @@ void InputScreen::refreshLive() {
     }
     m_selectedName = d->label() + "  (" + d->name + ")";
     m_selectedKey = d->stableKey;
-    if (d->kind == kke::InputDevices::Kind::Keyboard) {
-        for (kke::Key k : d->heldKeys()) m_buttons.push_back({ kke::keyName(k), true });
+    if (d->kind == khy::InputDevices::Kind::Keyboard) {
+        for (khy::Key k : d->heldKeys()) m_buttons.push_back({ khy::keyName(k), true });
         return;
     }
-    if (d->kind == kke::InputDevices::Kind::Mouse) {
+    if (d->kind == khy::InputDevices::Kind::Mouse) {
         static const char* names[] = { "", "Left", "Middle", "Right", "Back", "Forward" };
         for (int b = 1; b <= 5; ++b) m_buttons.push_back({ names[b], d->mouseButtons[static_cast<size_t>(b)] != 0 });
         return;
     }
-    if (d->kind == kke::InputDevices::Kind::Gamepad) {
+    if (d->kind == khy::InputDevices::Kind::Gamepad) {
         for (int b = 0; b < static_cast<int>(std::size(kPadButtonShort)); ++b) {
-            const auto button = static_cast<kke::PadButton>(b);
+            const auto button = static_cast<khy::PadButton>(b);
             if (d->hasPadButton(button)) m_padButtons.push_back({ kPadButtonShort[b], d->padButtonDown(button) });
         }
         static const char* an[] = { "Left X", "Left Y", "Right X", "Right Y", "LT", "RT" };
         for (int a = 0; a < 6; ++a) {
-            const auto axis = static_cast<kke::PadAxis>(a);
+            const auto axis = static_cast<khy::PadAxis>(a);
             if (d->hasPadAxis(axis)) m_axes.push_back(axisView(an[a], d->padAxisValue(axis), a < 4));
         }
     }
     for (int b = 0; b < d->numButtons; ++b) m_buttons.push_back({ std::to_string(b + 1), d->buttons[static_cast<size_t>(b)] != 0 });
     for (int a = 0; a < d->numAxes; ++a) m_axes.push_back(axisView("Raw axis " + std::to_string(a + 1), d->axes[static_cast<size_t>(a)]));
     static const char* hd[] = { "Up", "Right", "Down", "Left" };
-    static const kke::Hat dirs[] = { kke::Hat::Up, kke::Hat::Right, kke::Hat::Down, kke::Hat::Left };
+    static const khy::Hat dirs[] = { khy::Hat::Up, khy::Hat::Right, khy::Hat::Down, khy::Hat::Left };
     for (int h = 0; h < d->numHats; ++h)
         for (int k = 0; k < 4; ++k) m_hats.push_back({ "Hat " + std::to_string(h + 1) + " " + hd[k], d->hatDown(h, dirs[k]) });
     char buf[200];
@@ -438,26 +438,26 @@ void InputScreen::refreshActions() {
     auto& map = m_input->map(0);
     auto& devs = m_input->devices();
     // Game actions first, menu navigation last.
-    std::vector<const kke::ActionDef*> defs;
+    std::vector<const khy::ActionDef*> defs;
     for (int pass = 0; pass < 2; ++pass)
-        for (const kke::ActionDef& d : map.actions())
+        for (const khy::ActionDef& d : map.actions())
             if ((d.context == "ui") == (pass == 1)) defs.push_back(&d);
     m_flash.resize(defs.size(), 0.0f);
     m_actions.resize(defs.size());
     for (size_t a = 0; a < defs.size(); ++a) {
-        const kke::ActionDef& def = *defs[a];
-        const kke::ActionState& st = map.state(def.id);
+        const khy::ActionDef& def = *defs[a];
+        const khy::ActionState& st = map.state(def.id);
         ActionView& v = m_actions[a];
         v.id = def.id;
         v.label = def.label;
         v.category = def.category;
-        v.type = kke::toString(def.type);
+        v.type = khy::toString(def.type);
         v.first = a == 0 || defs[a - 1]->category != def.category;
         v.held = st.held;
         if (st.pressed) m_flash[a] = 0.35f;
         v.flash = m_flash[a] > 0.0f;
-        if (def.type == kke::ActionType::Button) v.value = st.held ? "ON" : "";
-        else if (def.type == kke::ActionType::Axis1D) v.value = fmt2(st.value);
+        if (def.type == khy::ActionType::Button) v.value = st.held ? "ON" : "";
+        else if (def.type == khy::ActionType::Axis1D) v.value = fmt2(st.value);
         else v.value = fmt2(st.value2.x) + "  " + fmt2(st.value2.y);
         v.bindings.clear();
         for (size_t i : map.bindingsFor(def.id)) {
@@ -467,8 +467,8 @@ void InputScreen::refreshActions() {
             for (const InputSource& m : b.modifiers) bv.text += devs.describe(m) + " + ";
             bv.text += devs.describe(b.source);
             if (b.sourceY.valid()) bv.text += " / " + devs.describe(b.sourceY);
-            if (def.type != kke::ActionType::Button && !b.sourceY.valid() && !b.source.isAnalog())
-                bv.text += def.type == kke::ActionType::Axis2D ? (b.component == 1 ? (b.scale < 0 ? "  (down)" : "  (up)") : (b.scale < 0 ? "  (left)" : "  (right)"))
+            if (def.type != khy::ActionType::Button && !b.sourceY.valid() && !b.source.isAnalog())
+                bv.text += def.type == khy::ActionType::Axis2D ? (b.component == 1 ? (b.scale < 0 ? "  (down)" : "  (up)") : (b.scale < 0 ? "  (left)" : "  (right)"))
                                                               : (b.scale < 0 ? "  (-)" : "  (+)");
             bv.trigger = triggerLabel(b);
             bv.conflict = !map.conflicts(i).empty();
@@ -477,7 +477,7 @@ void InputScreen::refreshActions() {
     }
 }
 
-void InputScreen::update(const kke::UpdateContext& ctx) {
+void InputScreen::update(const khy::UpdateContext& ctx) {
     for (float& f : m_flash) f = std::max(0.0f, f - ctx.dt);
     // A readable "what did I just press" line, for testing bindings.
     for (const auto& d : m_input->devices().devices())
@@ -488,4 +488,4 @@ void InputScreen::update(const kke::UpdateContext& ctx) {
     sync();
 }
 
-} // namespace kke_demo
+} // namespace khy_demo

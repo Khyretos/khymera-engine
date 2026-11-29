@@ -6,20 +6,20 @@ numbers and it makes the whole layout, the same one every time for the same seed
 way to run all of them, from a terminal, from Lua, and (soon) from the editor.
 
 ```
-./kke gen list                                  # every generator, one a line
-./kke gen help dungeon                          # its knobs: type, default, range; its stages
-./kke gen dungeon --seed 42                     # make one: a map, the counts, the command again
-./kke gen dungeon --seed 42 --rooms 14 --loops 0.5 --scene play/levels/dungeon_42.scene.json
-./kke gen wfc --seed 7 --width 12               # the Wave Function Collapse dungeon (docs/WFC.md)
-./kke gen city --seed 7 --blocks 6 --out city_7.layout.json
-./kke gen dungeon --seed 42 --stage graph       # stop after a stage: watch it build
-./kke gen dungeon --seed 42 --check             # 3 runs, one on another thread: identical or it fails
+./khy gen list                                  # every generator, one a line
+./khy gen help dungeon                          # its knobs: type, default, range; its stages
+./khy gen dungeon --seed 42                     # make one: a map, the counts, the command again
+./khy gen dungeon --seed 42 --rooms 14 --loops 0.5 --scene play/levels/dungeon_42.scene.json
+./khy gen wfc --seed 7 --width 12               # the Wave Function Collapse dungeon (docs/WFC.md)
+./khy gen city --seed 7 --blocks 6 --out city_7.layout.json
+./khy gen dungeon --seed 42 --stage graph       # stop after a stage: watch it build
+./khy gen dungeon --seed 42 --check             # 3 runs, one on another thread: identical or it fails
 ```
 
 ```lua
 local d = gen.run("dungeon", { seed = 42, rooms = 14 })      -- here and now (about a millisecond)
 gen.start("wfc", { seed = 7 }, function(level) build(level) end) -- on a worker thread
-print(d.command)                                               -- ./kke gen dungeon --seed 42 --rooms 14
+print(d.command)                                               -- ./khy gen dungeon --seed 42 --rooms 14
 ```
 
 A true/false knob can be written `--suburb` (true) or `--no-suburb` (false). A mistake says
@@ -27,7 +27,7 @@ what is allowed: `rooms 999 is outside 2..80`, `no parameter 'room' (did you mea
 `no generator 'dungen' - did you mean 'dungeon'?`. Exit code 0 worked, 1 the generator could
 not (for example a WFC seed with no answer: try another), 2 a mistake on the command line.
 
-**Worked examples:** the world algorithms showcase (`./kke demo worlds`, [demos/worlds_demo](../demos/worlds_demo/README.md)): `demos/worlds_demo/scripts/` scene_09_dungeon.lua (stage by stage, dressed, loops, the WFC dungeon) and scene_10_city.lua (the city).
+**Worked examples:** the world algorithms showcase (`./khy demo worlds`, [demos/worlds_demo](../demos/worlds_demo/README.md)): `demos/worlds_demo/scripts/` scene_09_dungeon.lua (stage by stage, dressed, loops, the WFC dungeon) and scene_10_city.lua (the city).
 
 ## What there is
 
@@ -35,7 +35,7 @@ not (for example a WFC seed with no answer: try another), 2 a mistake on the com
 |---|---|---|---|
 | `dungeon` | Rooms and corridors: rooms dropped without touching, joined as a tree (Prim's minimum spanning tree) with a few extra links for loops, L-shaped corridors, doorways. Entrance = the room nearest the bottom edge; boss = the room most steps away; each room's intensity = its steps over the most. Tags: `torch-room`, `chest` (dead ends), `kill-quota` (intensity 0.5 and up), `mist` (0.75 and up), `boss`. Markers: spawn, boss, chests, doors, torches, enemies. | `width` `height` (cells), `rooms`, `roomMin` `roomMax`, `loops` 0..1, `torchEvery`, `cell` (m, 0 = the kit's module), `wallHeight`, `theme`, `kit` | `engine/src/GenDungeon.cpp` |
 | `wfc` | Task 162's Wave Function Collapse dungeon (the world builder demo's tiles and rules): corridor blocks, rooms, a path from the entrance to the far room | `width` `height` (blocks of 3 x 3 cells), `minRooms`, `maxCross`, `tries`, `cell`, `wallHeight`, `theme`, `kit` | `engine/src/GenDungeon.cpp` |
-| `city` | The crowd demo's living town (task 156): blocks of shops and flats in lots of their own sizes, a suburb of houses, floor plans, furniture, dressing; its checks (shell, plan problems) become the stats | `blocks`, `varied`, `suburb`, `plans`, `dress`, `furnishFlats` | `demos/crowd_demo/src/CityGen.cpp` (in `./kke gen`, the tests and any program that registers it) |
+| `city` | The crowd demo's living town (task 156): blocks of shops and flats in lots of their own sizes, a suburb of houses, floor plans, furniture, dressing; its checks (shell, plan problems) become the stats | `blocks`, `varied`, `suburb`, `plans`, `dress`, `furnishFlats` | `demos/crowd_demo/src/CityGen.cpp` (in `./khy gen`, the tests and any program that registers it) |
 
 Times on the cloud machine (one core of a shared server, `--repeat 20`): `dungeon` default 0.2 ms,
 160 x 160 cells with 80 rooms 2.2 ms; `wfc` default 2.3 ms; `city` 5 x 5 blocks 60-80 ms. The plan's
@@ -52,7 +52,7 @@ S  entrance      B  boss           C  chest        t  a torch on a wall here
 
 ## What a generator gives back: the layout
 
-One **layout** for every generator (`kke::gen::Layout`, JSON format `kke.layout` v1 with `--out`):
+One **layout** for every generator (`khy::gen::Layout`, JSON format `khy.layout` v1 with `--out`):
 
 - **grid**: width, height, metres a cell, rows of glyphs.
 - **graph**: nodes (kind, rectangle, depth, key level, intensity 0..1, tags) and links (a, b, lock,
@@ -69,8 +69,8 @@ One **layout** for every generator (`kke::gen::Layout`, JSON format `kke.layout`
 
 `--scene FILE` turns it into a level file (`docs/SCENES.md`): the placements as objects, the spawn,
 a ground under the grid. The tool prints how to walk it:
-`KKE_SCENES_DIR=<folder> KKE_SCENE=<name> ./kke editor`. To judge the pieces from above (walls
-turned the wrong way, gaps between tiles), add `KKE_EDITOR_VIEW=top`: the editor opens looking
+`KHY_SCENES_DIR=<folder> KHY_SCENE=<name> ./khy editor`. To judge the pieces from above (walls
+turned the wrong way, gaps between tiles), add `KHY_EDITOR_VIEW=top`: the editor opens looking
 straight down on the whole level, north at the top; Numpad 7 goes back to that view any time.
 
 The dungeon's pieces come from the pack's kit tags (task 171, [KITS.md](KITS.md)): `--kit` (default
@@ -101,7 +101,7 @@ commands then say which version they were made with.
 `dungeon` and `wfc` run a `rules` stage (task 195): staged keys and locked doors, a cracked wall with
 a fallback, then a check of every state a player can be in; a layout that breaks the book is made
 again with the next try's seed (`--attempts`). `--rules static|zelda|diggable|none` picks the book.
-`./kke gen` prints the report and the traced way as `*`. A new grid generator adds the same with
+`./khy gen` prints the report and the traced way as `*`. A new grid generator adds the same with
 `gen::addRuleParams(g)` and `gen::rulesStage()` after its map stage (it sets `startCell` and `endCell`).
 See [RULE_BOOKS.md](RULE_BOOKS.md). The dungeon's second round (task 210) adds tiers (`--tier easy|medium|hard|epic`),
 sections (key, slay, torches, button, lure, boss), forks that meet again, fortress floors, players, doors you
@@ -113,8 +113,8 @@ A generator never names a mesh. It lays the rooms out from the mission graph (`-
 a **theme** says what the markers become (task 173). Pick one theme or several:
 
 ```
-./kke gen dungeon --seed 7 --mission grammar --dressing crypt            every room in the crypt look
-./kke gen dungeon --seed 7 --mission grammar --dressing crypt,mine,overgrown --still map.png
+./khy gen dungeon --seed 7 --mission grammar --dressing crypt            every room in the crypt look
+./khy gen dungeon --seed 7 --mission grammar --dressing crypt,mine,overgrown --still map.png
 ```
 
 Several themes make a **theme graph**: the entrance room takes the first theme, the boss room the last,
@@ -152,16 +152,16 @@ floor is one piece again. The same seed and themes give the same layout (`--chec
 `character.*` (docs/api/lua/character.yaml) gives a script a walking character: `character.spawn{pos = ...}`,
 `character.move(id, Vec(vx, 0, vz))` each Tick, `character.position(id)`, `character.grounded(id)`. It walks on the level's
 bodies and on a loaded scene's collision, so a script can walk an exported dungeon.
-`tools/gen/dungeon_walker.py` writes that script: it reads the layout's JSON (`kke gen dungeon --json`), finds the way from the
+`tools/gen/dungeon_walker.py` writes that script: it reads the layout's JSON (`khy gen dungeon --json`), finds the way from the
 entrance to the boss with the same rules as the cloud test (`tests/test_dungeon_playthrough.cpp`: keys, bombs, cracked walls,
 section challenges), and steers a character along it. The scene's own pieces are the walls, so it needs the art the scene
 names (the Synty packs on the PC); without the packs the scene has no collision and the walker falls through the floor
 (the script reports it and fails). Run it:
 
 ```sh
-./kke gen dungeon --seed 3 --rooms 9 --mission grammar --dressing crypt --scene /tmp/dg/scenes/dg3.scene.json --out /tmp/dg/dg3.json
+./khy gen dungeon --seed 3 --rooms 9 --mission grammar --dressing crypt --scene /tmp/dg/scenes/dg3.scene.json --out /tmp/dg/dg3.json
 python3 tools/gen/dungeon_walker.py /tmp/dg/dg3.json --out /tmp/dg/scripts
-KKE_SCENES_DIR=/tmp/dg/scenes tools/check_game starter_game --scripts /tmp/dg/scripts --headless --frames 100000 --seconds 900
+KHY_SCENES_DIR=/tmp/dg/scenes tools/check_game starter_game --scripts /tmp/dg/scripts --headless --frames 100000 --seconds 900
 ```
 
 It prints `WALKER OK` when the character stands within 2.5 m of the boss, or `WALKER STUCK at x,z` with where it stopped.
@@ -169,31 +169,31 @@ It prints `WALKER OK` when the character stands within 2.5 m of the boss, or `WA
 ## Adding a generator: the brick
 
 ```cpp
-#include "kke/Gen.h"
+#include "khy/Gen.h"
 
-kke::gen::Generator caves() {
-    kke::gen::Generator g;
+khy::gen::Generator caves() {
+    khy::gen::Generator g;
     g.name = "caves";
     g.title = "Cellular automaton caves";
     g.tip = "noise smoothed into caves";
-    g.params = { kke::gen::Param::integer("size", 64, 16, 512, "cells a side"),
-                 kke::gen::Param::real("fill", 0.45, 0.1, 0.9, "rock at the start") };
+    g.params = { khy::gen::Param::integer("size", 64, 16, 512, "cells a side"),
+                 khy::gen::Param::real("fill", 0.45, 0.1, 0.9, "rock at the start") };
     g.stages = {
-        { "noise", "random rock", [](kke::gen::Context& c) {
+        { "noise", "random rock", [](khy::gen::Context& c) {
               auto& l = c.layout();
               const int n = c.params().integer("size");
               l.fill(n, n, '.');
-              kke::Rng rng = c.rng();               // this stage's own numbers
+              khy::Rng rng = c.rng();               // this stage's own numbers
               for (int y = 0; y < n; ++y)
                   for (int x = 0; x < n; ++x)
                       if (rng.unit() < c.params().real("fill")) l.set(x, y, '#');
           } },
-        { "smooth", "4-5 rule, 4 times", [](kke::gen::Context& c) { /* ... */ } },
+        { "smooth", "4-5 rule, 4 times", [](khy::gen::Context& c) { /* ... */ } },
     };
     return g;
 }
 
-kke::gen::registry().add(caves());   // now ./kke gen caves, gen.run("caves", ...) and the editor have it
+khy::gen::registry().add(caves());   // now ./khy gen caves, gen.run("caves", ...) and the editor have it
 ```
 
 - The **schema** is the only place a knob is described: the command line's flags, `--help`, Lua's
@@ -216,12 +216,12 @@ These fields stay out of `toJson` and the fingerprint. The editor's Generated by
 
 The World Blueprint view (task 174, the editor thread) shows a layout as graph, grid and 3D side by
 side, with the colliders, a stage slider (`RunOptions::stopAfter`), a seed box, Rebuild, Playtest and
-"Copy as command" (`kke::gen::toCommand`) / "Copy as Lua" (`kke::gen::toLua`). The runs scripts made
+"Copy as command" (`khy::gen::toCommand`) / "Copy as Lua" (`khy::gen::toLua`). The runs scripts made
 are kept for it (`ScriptModule::gen().recent()`).
 
 ## Sources
 
-- Marker themes (task 173, `kke/DungeonTheme.h`): the five corridor types after catprisbrey's
+- Marker themes (task 173, `khy/DungeonTheme.h`): the five corridor types after catprisbrey's
   timchi_maze_generation (MIT); the marker-to-piece theme graph after a Godot blueprint-dungeon plugin shown
   in a video (`research/souls-dungeon-tools.md`); learned from, written anew.
 - Rooms and corridors: the roguelike recipe as RogueBasin's "Grid based dungeon generation" and Bob

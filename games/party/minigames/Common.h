@@ -55,7 +55,7 @@ inline int hexRing(const glm::vec2& c, float radius, float gap) {
 
 // Mark what was added since `from` as glass for drawTranslucent (uv.x
 // density: how much it tints; uv.y milkiness).
-inline void makeGlass(std::vector<kke::Vertex>& v, size_t from, float density, float milky) {
+inline void makeGlass(std::vector<khy::Vertex>& v, size_t from, float density, float milky) {
     for (size_t i = from; i < v.size(); ++i) v[i].uv = glm::vec2(density, milky);
 }
 

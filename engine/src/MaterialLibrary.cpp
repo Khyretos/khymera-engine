@@ -1,10 +1,10 @@
-// What things are made of (kke/MaterialLibrary.h, task 220). The numbers: densities, Young's moduli, Poisson's ratios
+// What things are made of (khy/MaterialLibrary.h, task 220). The numbers: densities, Young's moduli, Poisson's ratios
 // and strengths are textbook values (rounded), e.g. Ashby & Jones, "Engineering Materials 1" (5th ed., 2019), and the
 // manufacturers' data for Kevlar 49 (DuPont). Hit strength and crush energy are bent for games (task 144). Adamantium
 // is made up. Our own code.
-#include "kke/MaterialLibrary.h"
+#include "khy/MaterialLibrary.h"
 
-#include "kke/DataFile.h"
+#include "khy/DataFile.h"
 
 #include <nlohmann/json.hpp>
 
@@ -12,14 +12,14 @@
 #include <cmath>
 #include <cstdio>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
-// The first six are the structure materials as they were before task 220 (kke/RigidFracture.h): same numbers.
-constexpr const char* kBuiltIn = R"(# Built-in materials (kke/MaterialLibrary.h, docs/MATERIALS.md). Units: density kg/m3; compression, tension and
+// The first six are the structure materials as they were before task 220 (khy/RigidFracture.h): same numbers.
+constexpr const char* kBuiltIn = R"(# Built-in materials (khy/MaterialLibrary.h, docs/MATERIALS.md). Units: density kg/m3; compression, tension and
 # shear MPa; hit_strength N s per m2 of bond; young GPa; crush_energy MJ/m3; colour sRGB. Write big numbers out in full:
-# kke::datafile keeps 1.0e9 as text (it would not keep its spelling as a number).
+# khy::datafile keeps 1.0e9 as text (it would not keep its spelling as a number).
 stone:
   label: Stone
   crack_strength: 4
@@ -679,4 +679,4 @@ nlohmann::json MaterialLibrary::toJson(const MaterialInfo& m) {
     };
 }
 
-} // namespace kke
+} // namespace khy

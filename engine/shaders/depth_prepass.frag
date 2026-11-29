@@ -4,7 +4,7 @@
 // no colour, only the same two cuts as model_main.glsl, so the prepass never
 // lays depth where the shaded pass leaves a hole: a cut-out texel (alpha under
 // a half, unless the material is opaque) and the pixels a LOD cross-fade gives
-// to the other level (the 4x4 Bayer pattern of kke::lodDitherThreshold). A cut-out card covers a share of each pixel's
+// to the other level (the 4x4 Bayer pattern of khy::lodDitherThreshold). A cut-out card covers a share of each pixel's
 // samples (alpha to coverage, the same arithmetic as model_main.glsl), so depth lands only on the samples the shaded pass draws.
 layout(location = 2) in vec3 fragPosWorld;
 layout(location = 5) in vec2 fragUV;
@@ -34,7 +34,7 @@ void main() {
     int sampleKeep = gl_SampleMaskIn[0];
     // The camera's see-through, as model_main.glsl: without it here the prepass laid the hidden wall's depth and the
     // shaded pass left the sky where it was (Kees 2026-11-26 13:01: a parachute behind it cut off "as if the sky is
-    // cutting it off"). A copy on a see-through layer has keep.y under 3 (kke::lodKeepNoCutout adds 4 to the rest).
+    // cutting it off"). A copy on a see-through layer has keep.y under 3 (khy::lodKeepNoCutout adds 4 to the rest).
     if (fragKeep.y < 3.0) {
         sampleKeep = cameraCutoutSamples(cameraCutoutCover(fragPosWorld), kSamples, sampleKeep);
         if (sampleKeep == 0) discard;
@@ -53,7 +53,7 @@ void main() {
         if (sampleKeep == 0) discard;
     }
     float lodDither = lodDitherThreshold(ivec2(gl_FragCoord.xy));
-    float keepTop = fragKeep.y > 3.0 ? fragKeep.y - 4.0 : fragKeep.y; // kke::lodKeepNoCutout's mark comes off
+    float keepTop = fragKeep.y > 3.0 ? fragKeep.y - 4.0 : fragKeep.y; // khy::lodKeepNoCutout's mark comes off
     if (fragKeep.y > 7.0) { // a see-through copy: the same samples as model_main.glsl
         float fade = fragKeep.y - 8.0;
         int samples = clamp(kSamples, 1, 16);

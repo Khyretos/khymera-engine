@@ -34,7 +34,7 @@ local function load(packs, name)
     if id then return id end
     if not missing[pack] then
       missing[pack] = true
-      kke.log("island: no " .. pack .. " here, its trees are left out")
+      khy.log("island: no " .. pack .. " here, its trees are left out")
     end
   end
   return nil
@@ -144,7 +144,7 @@ local function build(flat, size, seed)
       tufts = tufts + (c or 0)
     end
   end
-  kke.log(string.format("island: %.0f m across, mountains %.0f m, %d trees and rocks, %d tufts of grass", size, height, n, tufts))
+  khy.log(string.format("island: %.0f m across, mountains %.0f m, %d trees and rocks, %d tufts of grass", size, height, n, tufts))
 end
 
 hook.Add("CrowdIsland", "island.build", function(on, flat, size, seed)
@@ -160,7 +160,7 @@ hook.Add("CrowdSky", "island.sky", function(name, clouds)
   if sky and sky.cloudVolume then sky.cloudVolume(clouds) end
 end)
 
--- The living town's clock (docs/LIVING_TOWN.md): CrowdDemoModule keeps the time (kke::LifeSim) and
+-- The living town's clock (docs/LIVING_TOWN.md): CrowdDemoModule keeps the time (khy::LifeSim) and
 -- sets the hour every frame; here the engine's day/night clock takes over the light (sun, sky, moon
 -- at night) when `on`, and lets go when not (the panel's Light row takes over again).
 hook.Add("CrowdClock", "island.clock", function(on, hour)

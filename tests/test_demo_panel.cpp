@@ -1,10 +1,10 @@
-#include "kke/modules/DemoPanelModule.h"
+#include "khy/modules/DemoPanelModule.h"
 
 #include <gtest/gtest.h>
 
 #include <string>
 
-using kke::DemoPanelModule;
+using khy::DemoPanelModule;
 
 TEST(DemoPanel, SliderStepsSnapToTheGridAndClamp) {
     EXPECT_FLOAT_EQ(DemoPanelModule::stepValue(0.5f, 0.0f, 1.0f, 0.1f, 1), 0.6f);

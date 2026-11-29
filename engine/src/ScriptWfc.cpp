@@ -1,17 +1,17 @@
-// Credit: see kke/Wfc.h.
-// wfc.*: Wave Function Collapse for Lua (kke/ScriptWfc.h, docs/WFC.md, task 162).
-#include "kke/ScriptWfc.h"
+// Credit: see khy/Wfc.h.
+// wfc.*: Wave Function Collapse for Lua (khy/ScriptWfc.h, docs/WFC.md, task 162).
+#include "khy/ScriptWfc.h"
 
-#include "kke/LuaAux.h"
-#include "kke/Random.h"
-#include "kke/ScriptVM.h"
+#include "khy/LuaAux.h"
+#include "khy/Random.h"
+#include "khy/ScriptVM.h"
 
 #include <lua.h>
 
 #include <algorithm>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -500,4 +500,4 @@ void ScriptWfc::release(const std::string& source) {
     m_kept.erase(std::remove_if(m_kept.begin(), m_kept.end(), [&](const Kept& k) { return k.recipe.source == source; }), m_kept.end());
 }
 
-} // namespace kke
+} // namespace khy

@@ -14,7 +14,7 @@ class Trial(unittest.TestCase):
         self.work = pathlib.Path(self.tmp.name) / "p"
         T.fresh(self.work)
         self.clean = T.lua_clean
-        T.lua_clean = lambda p: (True, "")  # the real checker (kke_check) is built on the PC
+        T.lua_clean = lambda p: (True, "")  # the real checker (khy_check) is built on the PC
 
     def tearDown(self):
         T.lua_clean = self.clean
@@ -44,7 +44,7 @@ class Trial(unittest.TestCase):
 
     def test_fresh_project_is_lua_only_and_found_by_the_tools(self):
         import json
-        self.assertEqual(json.loads((self.work / "game.json").read_text())["host"], "kke_demo")
+        self.assertEqual(json.loads((self.work / "game.json").read_text())["host"], "khy_demo")
         self.assertFalse((self.work / "CMakeLists.txt").exists())
 
     def test_made_up_function_is_flagged(self):

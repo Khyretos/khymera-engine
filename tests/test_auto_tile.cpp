@@ -1,9 +1,9 @@
-// Auto-tile rules (kke/AutoTile.h): a 3x3 neighbourhood decides the tile shown, first rule wins.
-#include "kke/AutoTile.h"
+// Auto-tile rules (khy/AutoTile.h): a 3x3 neighbourhood decides the tile shown, first rule wins.
+#include "khy/AutoTile.h"
 
 #include <gtest/gtest.h>
 
-using namespace kke::autotile;
+using namespace khy::autotile;
 
 namespace {
 
@@ -17,7 +17,7 @@ Rule rule(std::array<int32_t, 9> p, uint16_t out) {
 } // namespace
 
 TEST(AutoTile, FirstFittingRuleWinsAndOutsideCountsAsEmpty) {
-    kke::Tilemap map(3, 3);
+    khy::Tilemap map(3, 3);
     map.set(1, 1, 1);
     // A lone tile with nothing around it -> 9; any tile -> 5 (never reached for the lone one).
     const std::vector<Rule> rules = { rule({ 0, 0, 0, 0, 1, 0, 0, 0, 0 }, 9), rule({ kAny, kAny, kAny, kAny, 1, kAny, kAny, kAny, kAny }, 5) };
@@ -26,7 +26,7 @@ TEST(AutoTile, FirstFittingRuleWinsAndOutsideCountsAsEmpty) {
 }
 
 TEST(AutoTile, PatternRowsStartAboveTheCell) {
-    kke::Tilemap map(3, 3);
+    khy::Tilemap map(3, 3);
     map.set(1, 1, 1);
     map.set(1, 2, 1); // a tile above (y points up)
     // Row 0 of the pattern is y + 1: "a tile above, nothing below" -> 7.
@@ -36,9 +36,9 @@ TEST(AutoTile, PatternRowsStartAboveTheCell) {
 }
 
 TEST(AutoTile, RulesReadTheSourceNotTheResult) {
-    kke::Tilemap source(4, 1);
+    khy::Tilemap source(4, 1);
     for (int x = 0; x < 4; ++x) source.set(x, 0, 1);
-    kke::Tilemap out = source;
+    khy::Tilemap out = source;
     // Left end of a run -> 2. Written into `out`, it must not make its neighbour look like a left end too.
     const std::vector<Rule> rules = { rule({ kAny, kAny, kAny, 0, 1, 1, kAny, kAny, kAny }, 2) };
     EXPECT_EQ(applyAll(source, out, rules), 1);
@@ -47,9 +47,9 @@ TEST(AutoTile, RulesReadTheSourceNotTheResult) {
 }
 
 TEST(AutoTile, ARegionAlsoRefreshesItsNeighbours) {
-    kke::Tilemap source(5, 1);
+    khy::Tilemap source(5, 1);
     source.set(2, 0, 1);
-    kke::Tilemap out(5, 1);
+    khy::Tilemap out(5, 1);
     // Any tile next to a tile on its right -> 3.
     const std::vector<Rule> rules = { rule({ kAny, kAny, kAny, kAny, kAny, kNotEmpty, kAny, kAny, kAny }, 3) };
     EXPECT_EQ(apply(source, out, rules, Rect{ 2, 0, 1, 1 }), 2);

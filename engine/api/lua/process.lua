@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Game processes (kke/ProcessRun.h, docs/PROCESS.md): the story of one game as a diagram (start, walk into the goal, collect two coins, win). It is checked before it runs, and its tokens move only on the game's ticks, so a save or a replay continues the same way. A zone the player enters is an Area event by itself; the rest is told with process.signal. The hooks ProcessEnter and ProcessEnd follow it. A script's processes go when it is unloaded; 64 at most.
+--- Game processes (khy/ProcessRun.h, docs/PROCESS.md): the story of one game as a diagram (start, walk into the goal, collect two coins, win). It is checked before it runs, and its tokens move only on the game's ticks, so a save or a replay continues the same way. A zone the player enters is an Area event by itself; the rest is told with process.signal. The hooks ProcessEnter and ProcessEnd follow it. A script's processes go when it is unloaded; 64 at most.
 process = {}
 
 --- Frees a diagram. A script's diagrams go when it is unloaded.

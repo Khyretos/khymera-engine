@@ -1,6 +1,6 @@
-// Credit: see kke/VoronoiFracture.h.
-#include "kke/VoronoiFracture.h"
-#include "kke/VoxelTets.h"
+// Credit: see khy/VoronoiFracture.h.
+#include "khy/VoronoiFracture.h"
+#include "khy/VoxelTets.h"
 
 #include <algorithm>
 #include <array>
@@ -9,7 +9,7 @@
 #include <unordered_map>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -621,4 +621,4 @@ TetEmbedding embedTrianglesInPieces(const TetMeshData& mesh, const std::vector<g
     return e;
 }
 
-} // namespace kke
+} // namespace khy

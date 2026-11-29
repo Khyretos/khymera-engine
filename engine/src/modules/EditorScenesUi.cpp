@@ -2,22 +2,22 @@
 // Open Scene, Save Scene, Save Scene As and Start the game here. A scene with unsaved changes asks "Save changes to
 // <scene>?" (Save, Don't Save, Cancel) before another opens, and its name in the menu bar and the window's title gets a *
 // while it has them, as in other editors. The scenes themselves: ScriptEditorScenes.cpp.
-#include "kke/modules/EditorModule.h"
+#include "khy/modules/EditorModule.h"
 
 #include "../ProjectList.h"
-#include "kke/Application.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/GameManifest.h"
-#include "kke/Gui.h"
-#include "kke/Log.h"
-#include "kke/Window.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/GameManifest.h"
+#include "khy/Gui.h"
+#include "khy/Log.h"
+#include "khy/Window.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <cstdio>
 #include <string>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 
@@ -212,4 +212,4 @@ void EditorModule::scenePopups() {
     }
 }
 
-} // namespace kke
+} // namespace khy

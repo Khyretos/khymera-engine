@@ -1,7 +1,7 @@
-// Credit: see kke/LdtkMap.h.
-#include "kke/LdtkMap.h"
+// Credit: see khy/LdtkMap.h.
+#include "khy/LdtkMap.h"
 
-#include "kke/Concat.h"
+#include "khy/Concat.h"
 
 #include <nlohmann/json.hpp>
 
@@ -9,7 +9,7 @@
 #include <string>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 using nlohmann::json;
 
@@ -280,4 +280,4 @@ bool loadLdtk(const std::filesystem::path& file, const TiledReader& read, LdtkPr
     return true;
 }
 
-} // namespace kke
+} // namespace khy

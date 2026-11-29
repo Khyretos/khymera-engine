@@ -1,4 +1,4 @@
-// The start menu (kke::LobbyModule): each player dresses their bean
+// The start menu (khy::LobbyModule): each player dresses their bean
 // (name, colour, pattern, face, hat, body), player 1 sets the CPU beans,
 // the mode (a party, or one game), the rounds, how the next game is
 // picked (at random, or by vote) and voice chat, and the beans stand on the stage, each one above
@@ -6,14 +6,14 @@
 
 #include "PartyModule.h"
 
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/Log.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/LobbyModule.h"
-#include "kke/modules/NetModule.h"
-#include "kke/modules/RigidBodyModule.h"
-#include "kke/modules/VoiceModule.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/Log.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/LobbyModule.h"
+#include "khy/modules/NetModule.h"
+#include "khy/modules/RigidBodyModule.h"
+#include "khy/modules/VoiceModule.h"
 
 #include <algorithm>
 #include <cmath>
@@ -53,11 +53,11 @@ const glm::vec3 kStage(0.0f, 0.0f, 400.0f);
 
 void PartyModule::setupLobby() {
     if (!m_lobby) return;
-    kke::Lobby& l = m_lobby->lobby();
-    kke::Lobby::LookField names{ "name", "Name", {}, {} };
+    khy::Lobby& l = m_lobby->lobby();
+    khy::Lobby::LookField names{ "name", "Name", {}, {} };
     for (const char* n : kNames) names.choices.push_back(n);
     l.addLookField(std::move(names));
-    kke::Lobby::LookField colours{ "colour", "Colour", {}, {} };
+    khy::Lobby::LookField colours{ "colour", "Colour", {}, {} };
     for (const NamedColour& c : beanColours()) {
         colours.choices.push_back(c.name);
         colours.swatches.push_back(c.rgb);
@@ -69,17 +69,17 @@ void PartyModule::setupLobby() {
     // Bean, or a person when the Synty City pack is there (People.h).
     m_bodyChoices = m_people.available();
     if (m_people.any()) {
-        kke::Lobby::LookField bodies{ "body", "Body", { "Bean" }, {} };
+        khy::Lobby::LookField bodies{ "body", "Body", { "Bean" }, {} };
         for (size_t i = 1; i < m_bodyChoices.size(); ++i) bodies.choices.push_back(People::all()[static_cast<size_t>(m_bodyChoices[i] - 1)]);
         l.addLookField(std::move(bodies));
     }
     l.setCpuCount(5); // a full stage, unless last time said otherwise
     // Mode: a party of rounds (points, a podium), or one minigame to play
     // on its own (practice, or trying one out).
-    kke::Lobby::Option mode{ "mode", "Mode", { "Party", "One game" }, 0, true, {}, {} };
+    khy::Lobby::Option mode{ "mode", "Mode", { "Party", "One game" }, 0, true, {}, {} };
     mode.onChange = [this](int) { updateModeRows(); };
     l.addOption(std::move(mode));
-    kke::Lobby::Option game{ "game", "Game", {}, 0, false, {}, {} };
+    khy::Lobby::Option game{ "game", "Game", {}, 0, false, {}, {} };
     for (const auto& g : m_games) game.choices.push_back(g->title());
     l.addOption(std::move(game));
     l.addOption({ "rounds", "Rounds", { "3", "5", "8" }, 1, true, {}, {} });
@@ -87,7 +87,7 @@ void PartyModule::setupLobby() {
     // Voice chat (online) is never forced on anyone: Off here, or in the
     // pause menu, where each player can also be muted.
     if (m_voice) {
-        kke::Lobby::Option voice{ "voice", "Voice chat", { "On", "Off" }, 0, true, {}, {} };
+        khy::Lobby::Option voice{ "voice", "Voice chat", { "On", "Off" }, 0, true, {}, {} };
         voice.onChange = [this](int) { applyVoiceOption(); };
         l.addOption(std::move(voice));
     }
@@ -101,26 +101,26 @@ void PartyModule::setupLobby() {
         m_lobby->lobby().toast(m_lobby->lobby().seatName(seat) + " joins the next party", 5.0f);
     };
     // Straight into the show: demos, tests.
-    const char* lobbyVar = kke::dev::env("KKE_PARTY_LOBBY");
+    const char* lobbyVar = khy::dev::env("KHY_PARTY_LOBBY");
     if (m_autopilot || !m_onlyGame.empty() || (lobbyVar && std::strcmp(lobbyVar, "0") == 0)) {
         l.setCpuCount(m_defaultCpus);
-        for (int i = 0; i < kke::Lobby::kMaxCpus; ++i) l.setCpuDifficulty(i, 1 + i % 3);
+        for (int i = 0; i < khy::Lobby::kMaxCpus; ++i) l.setCpuDifficulty(i, 1 + i % 3);
         m_lobby->close();
     }
 }
 
 void PartyModule::updateModeRows() {
-    kke::Lobby& l = m_lobby->lobby();
-    const kke::Lobby::Option* mode = l.option("mode");
+    khy::Lobby& l = m_lobby->lobby();
+    const khy::Lobby::Option* mode = l.option("mode");
     const bool one = mode && mode->value == 1;
-    if (kke::Lobby::Option* o = l.option("game")) o->visible = one;
-    if (kke::Lobby::Option* o = l.option("rounds")) o->visible = !one;
-    if (kke::Lobby::Option* o = l.option("pick")) o->visible = !one;
+    if (khy::Lobby::Option* o = l.option("game")) o->visible = one;
+    if (khy::Lobby::Option* o = l.option("rounds")) o->visible = !one;
+    if (khy::Lobby::Option* o = l.option("pick")) o->visible = !one;
 }
 
 void PartyModule::applyVoiceOption() {
     if (!m_voice || !m_lobby) return;
-    const kke::Lobby::Option* o = m_lobby->lobby().option("voice");
+    const khy::Lobby::Option* o = m_lobby->lobby().option("voice");
     const bool on = !o || o->value == 0;
     if (m_voice->enabled() != on) m_voice->setEnabled(on);
 }
@@ -130,11 +130,11 @@ std::vector<PartyModule::Entry> PartyModule::wantedRoster() const {
     const int colours = static_cast<int>(beanColours().size());
     std::vector<bool> nameUsed(kNameCount, false), colourUsed(static_cast<size_t>(colours), false);
     int cpus = m_defaultCpus;
-    std::vector<int> difficulty(static_cast<size_t>(kke::Lobby::kMaxCpus), 1);
+    std::vector<int> difficulty(static_cast<size_t>(khy::Lobby::kMaxCpus), 1);
     if (m_lobby) {
-        const kke::Lobby& l = m_lobby->lobby();
+        const khy::Lobby& l = m_lobby->lobby();
         for (int seat : l.joinedSeats()) {
-            const kke::Lobby::Seat& s = l.seat(seat);
+            const khy::Lobby::Seat& s = l.seat(seat);
             auto look = [&s](size_t f) { return f < s.look.size() ? s.look[f] : 0; };
             const int n = std::clamp(look(0), 0, kNameCount - 1);
             Entry e;
@@ -189,7 +189,7 @@ void PartyModule::removeBean(Bean& b) {
 void PartyModule::buildBeans(const std::vector<Entry>& roster) {
     for (Bean& b : m_beans) removeBean(b);
     m_beans.clear();
-    kke::RigidWorld& w = world();
+    khy::RigidWorld& w = world();
     for (size_t i = 0; i < roster.size(); ++i) {
         const Entry& e = roster[i];
         Bean b;
@@ -201,7 +201,7 @@ void PartyModule::buildBeans(const std::vector<Entry>& roster) {
         b.difficulty = e.difficulty;
         b.name = e.name;
         b.look = e.look;
-        kke::RigidWorld::CharacterDesc cd;
+        khy::RigidWorld::CharacterDesc cd;
         cd.radius = kBeanRadius;
         cd.height = kBeanHeight;
         cd.stepUp = 0.3f;
@@ -212,7 +212,7 @@ void PartyModule::buildBeans(const std::vector<Entry>& roster) {
         b.id = w.addCharacter(cd);
         if (b.remote) w.setCharacterKinematic(b.id, true); // placed where its machine says
         b.drawFeet = cd.position;
-        b.rig.mode = kke::CameraRig::Mode::ThirdPerson;
+        b.rig.mode = khy::CameraRig::Mode::ThirdPerson;
         b.rig.pitch = -16.0f;
         m_beans.push_back(std::move(b));
     }
@@ -238,7 +238,7 @@ const std::vector<std::string>& PartyModule::lobbyNames() {
 void PartyModule::updateLobby(float dt) {
     // Online, everyone else's beans stand in the line-up too (at the back),
     // so the host sees who joined and a joiner sees who's in.
-    std::vector<Entry> roster = m_net && m_net->role() != kke::NetModule::Role::Offline ? onlineRoster() : wantedRoster();
+    std::vector<Entry> roster = m_net && m_net->role() != khy::NetModule::Role::Offline ? onlineRoster() : wantedRoster();
     if (netClient()) std::erase_if(roster, [](const Entry& e) { return e.seat < 0 && !e.remote; }); // our CPU beans stay home
     bool same = roster.size() == m_beans.size();
     for (size_t i = 0; same && i < roster.size(); ++i) same = roster[i].seat == m_beans[i].seat && roster[i].netId == m_beans[i].netId;
@@ -247,7 +247,7 @@ void PartyModule::updateLobby(float dt) {
 
     // The camera in front of the stage, looking at the line-up.
     m_app->views().clear();
-    kke::Camera& cam = m_app->camera();
+    khy::Camera& cam = m_app->camera();
     cam.position = kStage + glm::vec3(0.0f, 1.6f, 9.0f);
     cam.target = cam.position + glm::vec3(0.0f, -std::tan(glm::radians(6.0f)) * 10.0f, -10.0f);
     const glm::uvec2 ext = m_app->renderer().size();
@@ -261,7 +261,7 @@ void PartyModule::updateLobby(float dt) {
         const float k = dir.y < -0.02f ? (kStage.y - cam.position.y) / dir.y : 12.0f;
         return cam.position + dir * std::min(k, 20.0f);
     };
-    kke::RigidWorld& w = world();
+    khy::RigidWorld& w = world();
     int cpu = 0, other = 0;
     const int others = static_cast<int>(std::count_if(m_beans.begin(), m_beans.end(), [](const Bean& b) { return b.remote; }));
     const int cpus = static_cast<int>(std::count_if(m_beans.begin(), m_beans.end(), [](const Bean& b) { return b.seat < 0 && !b.remote; }));
@@ -294,8 +294,8 @@ void PartyModule::updateLobby(float dt) {
         moveBean(b, dt);
     }
     for (Bean& b : m_beans) animateBean(b, dt);
-    // KKE_PARTY_START=<s>: press Start for player 1 after that long (tests of a
-    // full menu, with KKE_LOBBY_JOIN, going into split screen).
+    // KHY_PARTY_START=<s>: press Start for player 1 after that long (tests of a
+    // full menu, with KHY_LOBBY_JOIN, going into split screen).
     const bool autoStart = m_startAfter > 0.0f && m_clock >= m_startAfter;
     if (m_lobby->lobby().takeStart() || autoStart) {
         m_startAfter = -1.0f;

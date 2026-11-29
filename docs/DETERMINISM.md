@@ -12,13 +12,13 @@ generator seeded by the time. Time comes from the engine's tick
 
 ## The session seed
 
-The engine picks one seed per run (`kke/Random.h`):
+The engine picks one seed per run (`khy/Random.h`):
 
-- `KKE_SEED=12345` sets it (decimal or `0x` hex; developer builds only).
+- `KHY_SEED=12345` sets it (decimal or `0x` hex; developer builds only).
 - Otherwise it is fresh entropy from the operating system, so every
   playthrough still differs.
 - Either way the log prints it at startup:
-  `Session seed 1234... (KKE_SEED=1234... repeats this run)`.
+  `Session seed 1234... (KHY_SEED=1234... repeats this run)`.
 
 Everything random is derived from it with `deriveSeed(sessionSeed(), "name")`:
 one name per purpose, so adding randomness in one system doesn't shift the
@@ -38,7 +38,7 @@ depend on:
 | `wallTime` | the frame's real time, for display only |
 
 Use `simTime` for "how long ago" (`ctx.simTime - m_lastShot > 0.5`) and
-`kke::Rng rng(ctx.tickSeed)` for a one-off random choice. A seed made from
+`khy::Rng rng(ctx.tickSeed)` for a one-off random choice. A seed made from
 the tick doesn't depend on how many numbers other systems drew first, so
 adding a system never changes another one's luck. Two systems in the same
 tick each derive their own: `deriveSeed(ctx.tickSeed, "sparks")`.
@@ -63,19 +63,19 @@ made one up from the clock). Same seed, same order. It is still not an order
 to build a simulation on: a different seed, or keys that are tables or
 userdata, change it. Where the order matters, keep a list or sort the keys.
 
-## C++: kke::Rng
+## C++: khy::Rng
 
-`kke::Rng` (PCG32) is the generator for simulation code. It gives the same
+`khy::Rng` (PCG32) is the generator for simulation code. It gives the same
 numbers on every platform and compiler, which `std::mt19937` with `std::`
 distributions doesn't, and it copies, saves and loads, so a rewind or a
 replay draws the same numbers again.
 
 ```cpp
-kke::Rng loot = kke::Rng::named("loot");   // derived from the session seed
+khy::Rng loot = khy::Rng::named("loot");   // derived from the session seed
 if (loot.chance(0.1f)) dropRare();
 int damage = loot.range(3, 8);             // both ends included
 float t = loot.unit();                     // [0, 1)
-kke::Rng::State s = loot.save();           // ... loot.load(s)
+khy::Rng::State s = loot.save();           // ... loot.load(s)
 ```
 
 The party game, the flying demo's Random island and the character creator
@@ -89,14 +89,14 @@ tape as the test harness, docs/TEST_HARNESS.md). It costs a few hundred KB
 an hour. Save it, then watch it again from the start of a run:
 
 ```lua
-replay.save("best_lap")          -- replays/best_lap.kkereplay; nil + reason when it can't write
+replay.save("best_lap")          -- replays/best_lap.khyreplay; nil + reason when it can't write
 replay.playing()                 -- true while a replay plays (hide the HUD, show "REPLAY")
 replay.frame()                   -- frames run this session
 replay.record(false)             -- stop recording (and drop what was recorded)
 ```
 
 ```cpp
-app.playReplay("replays/best_lap.kkereplay");   // before app.run(); KKE_REPLAY=file in developer builds
+app.playReplay("replays/best_lap.khyreplay");   // before app.run(); KHY_REPLAY=file in developer builds
 ```
 
 The replay sets the session seed before the game starts, then runs the
@@ -105,7 +105,7 @@ over. Checked on starter_game: a 7 s run recorded in real time (uneven
 frame times) and played back gives a bit-identical picture at frame 250.
 
 Gamepads, HOTAS sticks, wheels and pedals are read by polling, not from
-events, so `kke::InputDevices` writes their changes into the tape
+events, so `khy::InputDevices` writes their changes into the tape
 itself: every frame, each button, axis or hat that changed becomes a line
 `<frame> pad <device ref> <what> <index> <value> <1: gamepad>` (axes at
 full float precision: a replay must read exactly what the game read).
@@ -139,8 +139,8 @@ Give your own module a hash and it is checked too:
 
 ```cpp
 uint64_t stateHash() const override {
-    uint64_t h = kke::hash64("Horde", 5);
-    for (const Foe& f : m_foes) h = kke::hash64(&f.sim, sizeof f.sim, h); // only what the simulation keeps
+    uint64_t h = khy::hash64("Horde", 5);
+    for (const Foe& f : m_foes) h = khy::hash64(&f.sim, sizeof f.sim, h); // only what the simulation keeps
     return h;
 }
 ```
@@ -153,8 +153,8 @@ so a replay on a slower or faster machine runs the same ticks.
 A record-and-check run from a script (developer builds):
 
 ```sh
-KKE_REPLAY_SAVE=run.kkereplay ./games/sandbox              # play, quit: the replay is saved
-KKE_REPLAY=run.kkereplay ./games/sandbox                   # plays it back; the log ends with
+KHY_REPLAY_SAVE=run.khyreplay ./games/sandbox              # play, quit: the replay is saved
+KHY_REPLAY=run.khyreplay ./games/sandbox                   # plays it back; the log ends with
                                                      # "replay result: N of N ... all matched"
 ```
 
@@ -204,11 +204,11 @@ replay.claim("score", 1200)   -- true, or false and the reason
   change the run. A window losing focus lets go of held keys, so it is
   recorded on the tape (`focuslost`) and played back on the same frame.
 - Inputs that the simulation ignores can't fail a verify. With
-  `KKE_RACE_AUTOPILOT=1` the CPU drives, so an edited keyboard tape still
+  `KHY_RACE_AUTOPILOT=1` the CPU drives, so an edited keyboard tape still
   verifies; the state checks only catch inputs that change the game.
 
 ```sh
-KKE_REPLAY=run.kkereplay KKE_REPLAY_VERIFY=verdict.json ./games/racing
+KHY_REPLAY=run.khyreplay KHY_REPLAY_VERIFY=verdict.json ./games/racing
 ```
 
 Verify mode plays the replay as fast as it can (no frame cap, no vsync, and
@@ -234,30 +234,30 @@ Online, the other players' moves, the host's snapshots and every event come
 over the network, and they are not this machine's input. So an online
 session's replay also records everything the session received: between
 the game's networking and the encrypted connection sits a
-`kke::net::TapeTransport` (kke/net/TapeTransport.h) that writes down, as
+`khy::net::TapeTransport` (khy/net/TapeTransport.h) that writes down, as
 `data <frame> net ...` lines in the replay, what each poll of the
 connection gave (after decryption), who connected and left, and what
 hosting and connecting answered. Join codes and the matchmaker's choices
-are recorded the same way, and so is `KKE_NET`.
+are recorded the same way, and so is `KHY_NET`.
 
 Playing the replay, hosting and joining don't open a socket: the same
 transport answers from the recording, on the same polls, and what the
 game sends goes nowhere. The other players play exactly as they did, the
 state checks compare and the claims are made again, so a replay of an
-online race verifies like any other (`KKE_REPLAY_VERIFY`). Nobody else has
+online race verifies like any other (`KHY_REPLAY_VERIFY`). Nobody else has
 to be online.
 
 ```sh
-KKE_NET=join:192.168.1.20 KKE_REPLAY_SAVE=race.kkereplay ./games/racing   # race online, quit
-KKE_REPLAY=race.kkereplay KKE_REPLAY_VERIFY=verdict.json ./games/racing   # alone, no network
+KHY_NET=join:192.168.1.20 KHY_REPLAY_SAVE=race.khyreplay ./games/racing   # race online, quit
+KHY_REPLAY=race.khyreplay KHY_REPLAY_VERIFY=verdict.json ./games/racing   # alone, no network
 ```
 
 It works for both kinds of online game:
 
 - **NetModule** games (a host and guests: racing, the party games, Climb
   Race): host or guest, the recording is made with no change to the game.
-- **Rollback** games (`kke::net::RollbackOnline`, games/rollback_fight):
-  set `config.tape = kke::net::replayTapeIo(app)` (kke/net/ReplayTape.h).
+- **Rollback** games (`khy::net::RollbackOnline`, games/rollback_fight):
+  set `config.tape = khy::net::replayTapeIo(app)` (khy/net/ReplayTape.h).
   The host's match seed is recorded too.
 
 What makes it repeatable:
@@ -276,7 +276,7 @@ race records about 80 KB a minute (the host's snapshots), the host about
 35 KB, a Rollback Fight match about 60 KB; a few MB an hour.
 
 Run a replay with the same game settings it was recorded with
-(`KKE_RACE_*`, `KKE_RBF*`), as for every replay; `KKE_NET` comes from the
+(`KHY_RACE_*`, `KHY_RBF*`), as for every replay; `KHY_NET` comes from the
 recording.
 
 Any module can record data of its own the same way:
@@ -300,7 +300,7 @@ It lists, by file and line:
   reads it, such as a menu's blinking cursor.
 - **generator**: `std::mt19937` and the standard distributions. The engine
   is portable, but the distributions are not: libstdc++, libc++ and MSVC turn
-  the same seed into different numbers. Use `kke::Rng`.
+  the same seed into different numbers. Use `khy::Rng`.
 - **measures**: a clock read that only times work for display or logs.
   These are fine. They are listed so they can move to profiler scopes later.
 

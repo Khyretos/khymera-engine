@@ -1,12 +1,12 @@
-kke_add_game(retarget_proof src/main.cpp animation/RetargetProofModule.cpp)
-target_link_libraries(retarget_proof PRIVATE kke_engine)
+khy_add_game(retarget_proof src/main.cpp animation/RetargetProofModule.cpp)
+target_link_libraries(retarget_proof PRIVATE khy_engine)
 engine_copy_runtime_file(retarget_proof ${CMAKE_CURRENT_SOURCE_DIR}/game.json marketplace/retarget_proof/game.json)
 foreach(shader model.vert model_instanced.vert shadow_instanced.vert shadow_cutout.vert shadow_cutout_instanced.vert shadow_cutout.frag model.frag cube.vert cube.frag glow.frag shadow.vert shadow.frag
                translucent_absorb.frag translucent_light.frag)
     engine_add_shader(retarget_proof ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
 endforeach()
 # The clips and bodies are found at runtime (assets/animations, assets/bodies), never copied here.
-kke_use_ui(retarget_proof)
+khy_use_ui(retarget_proof)
 
 # project layout (docs/PROJECTS.md): code in src/ and animation/, quoted includes resolve there
 target_include_directories(retarget_proof PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/animation)

@@ -11,25 +11,25 @@
 // file and line it comes from (right). Pick in the frame or the tree; drag the
 // picked element to move it, its corner to size it; add elements from the
 // palette. Changes show at once and Save writes them into the .rml files as
-// small edits (kke/RmlPatch.h), so the files stay as their author wrote them.
-#include "kke/Isolation.h"
-#include "kke/modules/EditorModule.h"
-#include "kke/Parse.h"
+// small edits (khy/RmlPatch.h), so the files stay as their author wrote them.
+#include "khy/Isolation.h"
+#include "khy/modules/EditorModule.h"
+#include "khy/Parse.h"
 
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorIconsNerd.h"
-#include "kke/EditorUi.h"
-#include "kke/UiProbe.h"
-#include "kke/Log.h"
-#include "kke/RmlPatch.h"
-#include "kke/UiProfile.h"
-#include "kke/ui/Page.h"
-#include "kke/modules/ScriptModule.h"
-#include "kke/modules/UiModule.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorIconsNerd.h"
+#include "khy/EditorUi.h"
+#include "khy/UiProbe.h"
+#include "khy/Log.h"
+#include "khy/RmlPatch.h"
+#include "khy/UiProfile.h"
+#include "khy/ui/Page.h"
+#include "khy/modules/ScriptModule.h"
+#include "khy/modules/UiModule.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <cmath>
@@ -45,7 +45,7 @@
 #include <vector>
 #include <cctype>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 namespace nf = ui::icons::nf;
@@ -84,8 +84,8 @@ struct UiTabState {
     bool sourceScroll = false;
     int nextId = 1;
     std::string note;
-    bool autoPicked = false; // KKE_EDITOR_UI_PICK done
-    bool screenRead = false; // KKE_EDITOR_UI_SCREEN read
+    bool autoPicked = false; // KHY_EDITOR_UI_PICK done
+    bool screenRead = false; // KHY_EDITOR_UI_SCREEN read
 };
 
 namespace {
@@ -105,18 +105,18 @@ constexpr Preset kPresets[] = {
     { "3440 x 1440 (ultrawide)", 3440.0f, 1440.0f, "A 21:9 ultrawide monitor." },
 };
 
-// The kinds of screen the UI can be previewed for (Application::setUiProfile): the body classes kke-phone, kke-desktop,
-// kke-console and the safe margin follow.
+// The kinds of screen the UI can be previewed for (Application::setUiProfile): the body classes khy-phone, khy-desktop,
+// khy-console and the safe margin follow.
 struct ProfileChoice {
     const char* name;
     UiProfile profile;
     const char* why;
 };
 constexpr ProfileChoice kProfiles[] = {
-    { "As the game runs", UiProfile::Desktop, "The kind of screen this computer is (KKE_UI_PROFILE overrides it)." },
-    { "Desktop", UiProfile::Desktop, "A PC monitor with mouse and keys: body class kke-desktop, no margin." },
-    { "Phone", UiProfile::Phone, "A phone: body class kke-phone, 2.5% kept free on each side for the notch and rounded corners." },
-    { "Console / TV", UiProfile::Console, "A TV or a handheld played with a pad: body class kke-console, 5% kept free (the TV's title-safe area)." },
+    { "As the game runs", UiProfile::Desktop, "The kind of screen this computer is (KHY_UI_PROFILE overrides it)." },
+    { "Desktop", UiProfile::Desktop, "A PC monitor with mouse and keys: body class khy-desktop, no margin." },
+    { "Phone", UiProfile::Phone, "A phone: body class khy-phone, 2.5% kept free on each side for the notch and rounded corners." },
+    { "Console / TV", UiProfile::Console, "A TV or a handheld played with a pad: body class khy-console, 5% kept free (the TV's title-safe area)." },
 };
 
 // The page's data model: the data-model attribute on the element or one it is inside ("" when none).
@@ -249,7 +249,7 @@ std::string fileOf(ui::Document doc) {
     return {};
 }
 
-std::string scriptOf(ui::Document doc) { return doc.attribute("data-kke-script", ""); }
+std::string scriptOf(ui::Document doc) { return doc.attribute("data-khy-script", ""); }
 
 std::string docLabel(ui::Document doc) {
     const std::string url = doc.source();
@@ -329,10 +329,10 @@ void EditorModule::uiToolbar() {
     if (!m_uiTab) m_uiTab = std::make_shared<UiTabState>();
     UiTabState& s = *m_uiTab;
     const float fs = gui::fontSize();
-    // Pictures and tests: KKE_EDITOR_UI_SCREEN=<n> starts on the n-th screen of the list (0 fill, 4 phone upright).
+    // Pictures and tests: KHY_EDITOR_UI_SCREEN=<n> starts on the n-th screen of the list (0 fill, 4 phone upright).
     if (!s.screenRead) {
         s.screenRead = true;
-        if (const char* v = dev::env("KKE_EDITOR_UI_SCREEN"); v && *v) s.preset = std::clamp(kke::toInt(v), 0, int(std::size(kPresets)) - 1);
+        if (const char* v = dev::env("KHY_EDITOR_UI_SCREEN"); v && *v) s.preset = std::clamp(khy::toInt(v), 0, int(std::size(kPresets)) - 1);
     }
     gui::setNextItemWidth(fs * 15.0f);
     if (gui::beginCombo("##uipreset", kPresets[s.preset].name)) {
@@ -357,8 +357,8 @@ void EditorModule::uiToolbar() {
         }
         gui::endCombo();
     }
-    ui::explain("Kind of screen", "Lay the pages out as on a phone, a desktop or a TV: every page's body gets the class kke-phone, kke-desktop or "
-                                  "kke-console (RCSS styles each), and the safe margin of that kind of screen. Lua reads it with ui.profile().");
+    ui::explain("Kind of screen", "Lay the pages out as on a phone, a desktop or a TV: every page's body gets the class khy-phone, khy-desktop or "
+                                  "khy-console (RCSS styles each), and the safe margin of that kind of screen. Lua reads it with ui.profile().");
     gui::sameLine();
     ui::toggle(tb::BoxModel2, "##uiboxmodel", &s.boxModel,
                "Box model: show the picked element's margin (orange), border (yellow), padding (green) and content (blue), as a browser's dev tools do.");
@@ -428,7 +428,7 @@ bool EditorModule::saveUi(std::string* message) {
         }
     }
     for (const auto& [path, text] : files) {
-        kke::isolation::ofstream out(path, std::ios::binary | std::ios::trunc);
+        khy::isolation::ofstream out(path, std::ios::binary | std::ios::trunc);
         out << text;
         if (!out) {
             if (message) *message = "Could not write " + path;
@@ -457,9 +457,9 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
     const bool hasUi = uiModule && uiModule->running();
     const std::vector<ui::Document> docs = hasUi ? uiModule->documents() : std::vector<ui::Document>();
     if (s.picked && !alive(uiModule, s.picked)) s.picked = nullptr;
-    // Pictures and tests: KKE_EDITOR_UI_PICK=<element id> picks it once it is open (<page>#@padded: one with padding).
+    // Pictures and tests: KHY_EDITOR_UI_PICK=<element id> picks it once it is open (<page>#@padded: one with padding).
     if (!s.picked && hasUi && !s.autoPicked) {
-        if (const char* want = dev::env("KKE_EDITOR_UI_PICK"); want && *want) {
+        if (const char* want = dev::env("KHY_EDITOR_UI_PICK"); want && *want) {
             // "<id>", or "<page>#<id>" for the id on one page only (climb_hud#hint: several pages have a #hint).
             const std::string w = want;
             const size_t hash = w.find('#');
@@ -608,7 +608,7 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
         ui::explain("Pages", "Every RmlUi page the game has open (a menu, the HUD, a script's card) and the elements it is built from. Click one to pick it.");
         if (!hasUi) {
             gui::pushTextWrapPos(0.0f);
-            gui::textDisabled("This game has no UI module (kke::UiModule), so it has no RmlUi pages.");
+            gui::textDisabled("This game has no UI module (khy::UiModule), so it has no RmlUi pages.");
             gui::popTextWrapPos();
         } else {
             std::set<ui::Element> openTo;
@@ -761,7 +761,7 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
                 dl.addRectFilled(grip, glm::vec2(b.x + g * 0.3f, b.y + g * 0.3f), ui::colour(ui::Colour::Orange));
                 const bool onGrip = gui::mousePos().x >= grip.x - 2.0f && gui::mousePos().y >= grip.y - 2.0f && gui::mousePos().x <= b.x + g && gui::mousePos().y <= b.y + g;
                 const bool onBox = gui::mousePos().x >= a.x && gui::mousePos().x < b.x && gui::mousePos().y >= a.y && gui::mousePos().y < b.y;
-                if (s.drag == 0 && hovered && gui::isMouseClicked(kke::MouseButton::Left) && (onGrip || (onBox && under == s.picked))) {
+                if (s.drag == 0 && hovered && gui::isMouseClicked(khy::MouseButton::Left) && (onGrip || (onBox && under == s.picked))) {
                     s.drag = onGrip ? 2 : 1;
                     s.dragFrom = gui::mousePos();
                     const glm::vec2 size = s.picked.box(ui::Area::Content).size();
@@ -794,7 +794,7 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
                 std::snprintf(buf, sizeof buf, "%.0fdp", double(std::max(4.0f, snap(s.dragStart.w + moved.y))));
                 s.picked.setProperty("height", buf);
             }
-            if (!gui::isMouseDown(kke::MouseButton::Left)) {
+            if (!gui::isMouseDown(khy::MouseButton::Left)) {
                 // One undo step for the drag, saved as plain style changes.
                 ui::Element e = s.picked;
                 const int first = s.drag == 1 ? 0 : 2;
@@ -827,7 +827,7 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
                 s.drag = 0;
                 s.fieldsFor = nullptr; // refill the fields
             }
-        } else if (hovered && gui::isMouseClicked(kke::MouseButton::Left)) {
+        } else if (hovered && gui::isMouseClicked(khy::MouseButton::Left)) {
             s.picked = under;
             s.reveal = under != nullptr;
         }
@@ -1130,4 +1130,4 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
     gui::popStyleVar();
 }
 
-} // namespace kke
+} // namespace khy

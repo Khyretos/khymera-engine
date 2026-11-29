@@ -1,6 +1,6 @@
 #version 450
 
-// A screen-space quad for the intro's pictures: the logo and the lines of text (kke::LogoIntro).
+// A screen-space quad for the intro's pictures: the logo and the lines of text (khy::LogoIntro).
 layout(push_constant) uniform ArtPush {
     vec4 rect; // NDC x0, y0, x1, y1 (+Y down)
     vec4 tint; // sRGB colour and alpha multiplied into the picture

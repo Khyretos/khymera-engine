@@ -4,4 +4,4 @@ shots:
   - src: media/proof/vulkan.webp
     caption: "Vulkan"
   - src: media/proof/gles.webp
-    caption: "OpenGL ES 3.2 (KKE_RENDERER=gles)"
+    caption: "OpenGL ES 3.2 (KHY_RENDERER=gles)"

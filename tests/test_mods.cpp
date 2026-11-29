@@ -1,7 +1,7 @@
-// The game's packs (ENG-G14, kke/Mods.h): scan, choices, what mounts.
+// The game's packs (ENG-G14, khy/Mods.h): scan, choices, what mounts.
 
-#include "kke/Mods.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Mods.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <gtest/gtest.h>
 
@@ -21,13 +21,13 @@ void write(const fs::path& p, const std::string& text) {
 } // namespace
 
 TEST(Mods, ScanChoicesAndPackFiles) {
-    const fs::path dir = fs::temp_directory_path() / "kke_test_mods";
+    const fs::path dir = fs::temp_directory_path() / "khy_test_mods";
     fs::remove_all(dir);
     write(dir / "mods/a/pack.json", R"({"id":"a","title":"A","version":"1.0.0"})");
     write(dir / "mods/a/scripts/Extra.lua", "print('a')");
     write(dir / "mods/b/pack.json", R"({"id":"b","title":"B","version":"1.0.0","dependencies":["a >= 2.0"]})");
     write(dir / "mods/broken/pack.json", "{ not json");
-    kke::Mods mods;
+    khy::Mods mods;
     mods.scan(dir);
     EXPECT_EQ(mods.found.size(), 2u);
     EXPECT_FALSE(mods.problems.empty()) << "the broken pack.json is reported, not fatal";
@@ -41,7 +41,7 @@ TEST(Mods, ScanChoicesAndPackFiles) {
     EXPECT_FALSE(mods.mounted("a"));
     EXPECT_TRUE(mods.packFile("scripts/extra.lua").empty());
     ASSERT_TRUE(mods.save());
-    kke::Mods again;
+    khy::Mods again;
     again.scan(dir);
     EXPECT_FALSE(again.mounted("a")) << "mods.json kept the choice";
     fs::remove_all(dir);
@@ -51,7 +51,7 @@ TEST(Mods, ScanChoicesAndPackFiles) {
 // path in the game's folder; what a pack's document lacks comes from the
 // game; the player's order decides between two packs.
 TEST(Mods, PacksReplaceTheGamesFilesInThePlayersOrder) {
-    const fs::path dir = fs::temp_directory_path() / "kke_test_mod_files";
+    const fs::path dir = fs::temp_directory_path() / "khy_test_mod_files";
     fs::remove_all(dir);
     write(dir / "scripts/game.lua", "");
     write(dir / "scripts/hud.rml", "<rml/>");
@@ -65,8 +65,8 @@ TEST(Mods, PacksReplaceTheGamesFilesInThePlayersOrder) {
     write(dir / "mods/b/pack.json", R"({"id":"b","title":"B","version":"1.0.0"})");
     write(dir / "mods/b/models/axe.glb", "b");
 
-    kke::ScriptModule scripts((dir / "scripts").string());
-    kke::Mods& mods = scripts.mods();
+    khy::ScriptModule scripts((dir / "scripts").string());
+    khy::Mods& mods = scripts.mods();
     mods.scan(dir);
     mods.list.move("b", 0);
     mods.list.move("a", 1); // a after b: a's axe wins
@@ -93,14 +93,14 @@ TEST(Mods, PacksReplaceTheGamesFilesInThePlayersOrder) {
 }
 
 // BUG-098: models.load and the engine's loadAsset find a model the same way, including in a scripts folder
-// that is somewhere else (KKE_SCRIPTS_DIR) and through a "scripts/..." path.
+// that is somewhere else (KHY_SCRIPTS_DIR) and through a "scripts/..." path.
 TEST(Mods, AssetPathsResolveInTheScriptsFolderToo) {
-    const fs::path dir = fs::temp_directory_path() / "kke_test_asset_files";
+    const fs::path dir = fs::temp_directory_path() / "khy_test_asset_files";
     fs::remove_all(dir);
     write(dir / "proof/models/head.glb", "x");    // the scripts folder's own models/
     write(dir / "models/crate.glb", "x");         // the game's folder (the one holding the scripts folder)
     write(dir / "proof/hlod/city.obj", "x");
-    kke::ScriptModule scripts((dir / "proof").string());
+    khy::ScriptModule scripts((dir / "proof").string());
 
     const auto head = scripts.assetFiles("models/head.glb");
     ASSERT_EQ(head.size(), 1u);

@@ -76,7 +76,7 @@ def main():
     bin_dir = os.path.abspath(sys.argv[1])
     port = int(sys.argv[2]) if len(sys.argv) > 2 else 7861
     failures = []
-    with tempfile.TemporaryDirectory(prefix="kke_g107_") as root:
+    with tempfile.TemporaryDirectory(prefix="khy_g107_") as root:
         game, src = os.path.join(root, "game"), os.path.join(root, "files")
         for d in ("scripts", "assets", "prefabs"):
             os.makedirs(os.path.join(game, d))
@@ -89,8 +89,8 @@ def main():
         with open(crate, "w") as f:
             f.write(CRATE)
         env = dict(os.environ, HOME=root, XDG_CONFIG_HOME=os.path.join(root, ".config"), XDG_DATA_HOME=os.path.join(root, ".local"),
-                   KKE_MAIN_MENU="0", KKE_SKIP_INTRO="1", KKE_EDITOR="1", KKE_WINDOW="1900x1050", KKE_PROJECT_DIR=game,
-                   KKE_SCRIPTS_DIR=os.path.join(game, "scripts"), KKE_LIVE=str(port))
+                   KHY_MAIN_MENU="0", KHY_SKIP_INTRO="1", KHY_EDITOR="1", KHY_WINDOW="1900x1050", KHY_PROJECT_DIR=game,
+                   KHY_SCRIPTS_DIR=os.path.join(game, "scripts"), KHY_LIVE=str(port))
         log = open(os.path.join(root, "editor.log"), "w")
         proc = subprocess.Popen([os.path.join(bin_dir, "games", "starter_game")], cwd=bin_dir, env=env, stdout=log, stderr=subprocess.STDOUT)
         link = Link(port)

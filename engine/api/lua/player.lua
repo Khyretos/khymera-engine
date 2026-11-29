@@ -26,7 +26,7 @@ function player.captureMouse(on) end
 ---@return Vec centre The crate centre (world); only when called with no argument and carrying
 function player.carry(size, color, draw) end
 
---- The block is kke/ChargedStrike.h's numbers: max_s, wind_back, sweet {from, to}, sweet_over_s, sweet_bonus, force {min, max}, force_curve, radius {min, max}, tap_s. A two-handed swing also takes wind_extra and twist_extra: how much further back and round the wind-up goes at a full charge. Read it each frame with player.chargeTick.
+--- The block is khy/ChargedStrike.h's numbers: max_s, wind_back, sweet {from, to}, sweet_over_s, sweet_bonus, force {min, max}, force_curve, radius {min, max}, tap_s. A two-handed swing also takes wind_extra and twist_extra: how much further back and round the wind-up goes at a full charge. Read it each frame with player.chargeTick.
 ---@param block? table The tool's charge numbers; nil for a plain swing
 ---@return boolean ok true
 function player.charge(block) end
@@ -87,7 +87,7 @@ function player.grips() end
 function player.hand(side) end
 
 --- Every carry frame each finger's segments, the thumb's and the palm are measured against the piece's own chunks as
---- drawn (kke::surfaceDepth). Returns the worst since the last reset; a test fails above 0 mm.
+--- drawn (khy::surfaceDepth). Returns the worst since the last reset; a test fails above 0 mm.
 ---@param reset? boolean true clears the numbers after reading them
 ---@return table r {worst = mm, part = "right index segment 2", frames, inFrames (over 0.5 mm), fingerUs (mean per frame), fingerUsMax}
 function player.handsInPiece(reset) end
@@ -156,7 +156,7 @@ function player.pickUp(pos, opts) end
 --- Kreative Destruction (Kees 2026-11-29: the crowbar wedged between two pieces, "socketed grips so the hands stay
 --- stuck to it"): the tool's own point `point` (item space, metres) goes to `pos`, its +Z along `forward`, its +Y
 --- toward `up` (as models.aim), eased in over `seconds`. Both hands stay on its grips as far as the arms reach
---- (kke::TwoHandFrame::itemPin). player.pin(nil [, seconds]) eases it back to the hold; player.pinned() is true once
+--- (khy::TwoHandFrame::itemPin). player.pin(nil [, seconds]) eases it back to the hold; player.pinned() is true once
 --- it is all the way in. One-handed (the claw on a nail): the hand on its grip; when the grip is over `reach` m from
 --- the shoulder the body bows in to it (and the knees bend), at most `bow` degrees; `reverse` turns the hand 180 degrees
 --- round the handle (the back of a hammer on a nail).
@@ -288,7 +288,7 @@ function player.verifyMotion(on) end
 ---@return string name The view now
 function player.view(name, pitch, yaw) end
 
---- A charged strike (charge.update's windBack, kke/ChargedStrike.h): the first usable clip is held windBack (0..1)
+--- A charged strike (charge.update's windBack, khy/ChargedStrike.h): the first usable clip is held windBack (0..1)
 --- of the way to its wind-up's end (where the hand is furthest back before the hit), the chest turned twist x windBack degrees with the hand going
 --- back. Call it every frame the button is held; player.strike with the same clips then plays on from there.
 ---@param clips table A list of clip names (or one name)

@@ -1,4 +1,4 @@
-// The KKE changes to FEMFX's scene step (task PF2c, third_party/FEMFX/KKE_FORK.md):
+// The KHY changes to FEMFX's scene step (task PF2c, third_party/FEMFX/KHY_FORK.md):
 // a long thin kinematic box (a tennis court's invisible wall) no longer pairs
 // with everything within its diagonal, a lone still kinematic box sleeps, a
 // mesh coming at it still wakes it and is stopped, and the step reports its
@@ -6,7 +6,7 @@
 
 #include <gtest/gtest.h>
 
-#if KKE_ENABLE_FEMFX
+#if KHY_ENABLE_FEMFX
 
 #include <AMD_FEMFX.h>
 
@@ -174,4 +174,4 @@ TEST(FemfxScene, AStillWallSleepsAndAMeshComingAtItWakesItAndStops) {
     EXPECT_GT(minX, 0.2f); // not through the wall
 }
 
-#endif // KKE_ENABLE_FEMFX
+#endif // KHY_ENABLE_FEMFX

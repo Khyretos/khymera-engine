@@ -1,4 +1,4 @@
-# Windows (x86_64) cross-build environment for KKE: MinGW-w64 on Ubuntu,
+# Windows (x86_64) cross-build environment for KHY: MinGW-w64 on Ubuntu,
 # host glslang for shaders, Wine to run the unit tests.
 # Output: .exe files that run on Windows 10/11 with any Vulkan driver.
 FROM ubuntu:24.04

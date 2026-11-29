@@ -8,7 +8,7 @@
 
 #include "Common.h"
 
-#include "kke/ImpactSynth.h"
+#include "khy/ImpactSynth.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -66,7 +66,7 @@ public:
         m.cylinder({ 4.0f, 0.0f, kDollZ - 2.5f }, 0.35f, 0.25f, 5.0f, glm::vec3(0.4f, 0.28f, 0.18f), 10);
         m.ellipsoid({ 4.0f, 5.5f, kDollZ - 2.5f }, { 2.4f, 1.6f, 2.4f }, glm::vec3(0.35f, 0.55f, 0.25f), 14, 8);
         // The doll: a giant bean with pigtails (a bow), facing us or not.
-        std::vector<kke::Vertex> v;
+        std::vector<khy::Vertex> v;
         std::vector<uint32_t> idx;
         buildBean(BeanLook{ 9, 3, 1, 8 }, v, idx);
         m_doll = a.addVisual(std::move(v), std::move(idx));
@@ -92,10 +92,10 @@ public:
         if (red != m_lastRed) {
             m_lastRed = red;
             a.flash(red ? "RED LIGHT!" : "GREEN LIGHT!", 1.0f);
-            a.tone(static_cast<int>(red ? kke::Earcon::Error : kke::Earcon::ToggleOn));
+            a.tone(static_cast<int>(red ? khy::Earcon::Error : khy::Earcon::ToggleOn));
         }
         a.status(red ? "Freeze!" : "Go go go!");
-        kke::RigidWorld& w = a.world();
+        khy::RigidWorld& w = a.world();
         for (Bean& b : a.beans()) {
             if (b.remote || !b.active || b.hidden) continue;
             const glm::vec3 p = b.feet(w);
@@ -108,7 +108,7 @@ public:
             const glm::vec3 vel = w.characterVelocity(b.id);
             if (red && since > kTurn + kGrace && glm::length(glm::vec2(vel.x, vel.z)) > kStill) {
                 a.burst(p + glm::vec3(0.0f, 0.7f, 0.0f), glm::vec3(1.0f, 0.2f, 0.25f), 30, 3.0f);
-                a.sound(p, kke::AudioMaterialTable::Rubber, 1.0f);
+                a.sound(p, khy::AudioMaterialTable::Rubber, 1.0f);
                 a.knock(b, glm::vec3(0.0f, 3.0f, 2.0f), 2.0f);
                 a.eliminate(b, "moved on a red light");
             }

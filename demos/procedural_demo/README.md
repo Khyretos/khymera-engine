@@ -4,9 +4,9 @@ Four creatures with no animation clips at all: a spider (8 legs), a beetle
 (6), a dog and a person. Each is a skeleton generated in code and moved
 every frame by the procedural animation blocks
 ([docs/PROCEDURAL_ANIMATION.md](../../docs/PROCEDURAL_ANIMATION.md)):
-`kke::ProceduralGait` places the feet on the hills and the steps,
-`kke::LookAt` turns the heads toward the camera, FABRIK wags the dog's tail,
-and `kke::ActiveRagdoll` (Jolt joint motors) makes the dog and the person
+`khy::ProceduralGait` places the feet on the hills and the steps,
+`khy::LookAt` turns the heads toward the camera, FABRIK wags the dog's tail,
+and `khy::ActiveRagdoll` (Jolt joint motors) makes the dog and the person
 stagger when hit, fall when hit hard, and get up again. Creatures are drawn
 from their bones as capsules and ellipsoids, so no art packs are needed.
 
@@ -27,20 +27,20 @@ cd build/bin && ./demos/procedural_demo
 ```
 
 The executable is `procedural_demo` ([CMakeLists.txt](CMakeLists.txt)).
-The root `CMakeLists.txt` only builds it when `KKE_ENABLE_JOLT` is on (the
+The root `CMakeLists.txt` only builds it when `KHY_ENABLE_JOLT` is on (the
 default): the ground and the ragdolls are Jolt bodies.
 
 | Variable | Effect |
 |---|---|
-| `KKE_SKIP_INTRO=1` | skip the logo intro |
-| `KKE_PROC_VIEW=yaw,pitch,distance` | camera angle (degrees) and distance (metres); the default is `-35,-25,6.5` |
-| `KKE_PROC_FOCUS=spider\|beetle\|dog\|person` | the camera follows that creature |
-| `KKE_PROC_GAIT=walk\|trot\|gallop` | the dog's gait (any name `kke::gaitFromName` knows) |
-| `KKE_PROC_HIT=<seconds>` | hit the focused dog or person (else the person) from the side at that time |
-| `KKE_PROC_HIT_SPEED=<m/s>` | how hard that hit and a normal click are (default 3; about 4 and up knocks them down) |
-| `KKE_PROC_QUIT=<seconds>` | quit after that long, logging each creature's gait, speed and state every 2 s |
-| `KKE_PROC_TRACE=1` | log a hit body's balance, weakest joint and lean every frame |
-| `KKE_PROC_STATION=<1-6>` | start the tour at that station, numbered as the card shows it |
+| `KHY_SKIP_INTRO=1` | skip the logo intro |
+| `KHY_PROC_VIEW=yaw,pitch,distance` | camera angle (degrees) and distance (metres); the default is `-35,-25,6.5` |
+| `KHY_PROC_FOCUS=spider\|beetle\|dog\|person` | the camera follows that creature |
+| `KHY_PROC_GAIT=walk\|trot\|gallop` | the dog's gait (any name `khy::gaitFromName` knows) |
+| `KHY_PROC_HIT=<seconds>` | hit the focused dog or person (else the person) from the side at that time |
+| `KHY_PROC_HIT_SPEED=<m/s>` | how hard that hit and a normal click are (default 3; about 4 and up knocks them down) |
+| `KHY_PROC_QUIT=<seconds>` | quit after that long, logging each creature's gait, speed and state every 2 s |
+| `KHY_PROC_TRACE=1` | log a hit body's balance, weakest joint and lean every frame |
+| `KHY_PROC_STATION=<1-6>` | start the tour at that station, numbered as the card shows it |
 
 ## Controls
 
@@ -66,7 +66,7 @@ Every demo uses the same layout, the usual third-person one ([docs/INPUT.md, "De
 | Pause menu (Controls page: rebind, Reset) | Esc | Start |
 | Controls bar big / small | H | - |
 
-The demo hangs its own jobs on the shared actions in [ProceduralDemoModule.cpp](src/ProceduralDemoModule.cpp) through `kke::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
+The demo hangs its own jobs on the shared actions in [ProceduralDemoModule.cpp](src/ProceduralDemoModule.cpp) through `khy::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
 
 Notes from the code:
 
@@ -83,7 +83,7 @@ On a touch screen, two fingers turn and zoom the camera (the
 
 ### The panel
 
-The panel is a `kke::DemoPanelModule` titled "Procedural animation" on
+The panel is a `khy::DemoPanelModule` titled "Procedural animation" on
 the left edge, drawn with RmlUi
 ([docs/DEMO_PANEL.md](../../docs/DEMO_PANEL.md)). It starts collapsed
 (main.cpp), so the tour's card is the first thing you read; opened, the
@@ -104,7 +104,7 @@ window; the panel's "Quit" row, just above "Hide panel", does.
 | note | "No animation clips: every step is planned." |
 | hint | the controls for the device you hold (a mouse and keyboard line, a controller line) |
 | Dog gait | Auto, Walk, Trot, Gallop (the same as 0 to 3, G and RB) |
-| Hit strength | 1 to 9 m/s in steps of 0.5: the speed of a normal hit (click, X, and the timed `KKE_PROC_HIT`); starts at `KKE_PROC_HIT_SPEED` or 3 |
+| Hit strength | 1 to 9 m/s in steps of 0.5: the speed of a normal hit (click, X, and the timed `KHY_PROC_HIT`); starts at `KHY_PROC_HIT_SPEED` or 3 |
 | one line per creature | name, gait, speed, head turn, and "(staggering)", "(down)" or "(getting up)" while it is a ragdoll |
 
 ## How it plays
@@ -127,8 +127,8 @@ hold:
 | 5 | Hit, stagger, fall, get up | the person | the tour hits it every 6 s while it stands, light then hard |
 | 6 | Your turn | the meadow | everything, with a pointer to docs/PROCEDURAL_ANIMATION.md |
 
-`KKE_PROC_STATION=<1-6>` starts at a station (numbered as the card shows it) (screenshots). With
-`KKE_PROC_FOCUS` or `KKE_PROC_VIEW` set and no station, the camera stays
+`KHY_PROC_STATION=<1-6>` starts at a station (numbered as the card shows it) (screenshots). With
+`KHY_PROC_FOCUS` or `KHY_PROC_VIEW` set and no station, the camera stays
 where those put it.
 
 ### Playing
@@ -161,7 +161,7 @@ The panel lists each creature's gait, speed, head turn and state
 9. `StatsModule`, its window hidden
 
 `ProceduralDemoModule::init` builds the ground, makes the four creatures,
-places them, reads the `KKE_PROC_*` switches, and puts the orbit camera in
+places them, reads the `KHY_PROC_*` switches, and puts the orbit camera in
 `Editor` controls (left click is free for the demo) with a distance of 0.6
 to 30 m and a pitch that never goes above level. Last it defines the input
 actions (`defineInput`) and builds the panel (`buildPanel`).
@@ -172,10 +172,10 @@ hit and next gait), then, with `dt` clamped to 1/20 s:
 1. For each creature: if it has a ragdoll, `updatePhysical`; else `think`
    (where to go, how fast), `move` (the controller) and `animate` (the
    pose).
-2. The timed hit (`KKE_PROC_HIT`), and the camera follow (`KKE_PROC_FOCUS`).
+2. The timed hit (`KHY_PROC_HIT`), and the camera follow (`KHY_PROC_FOCUS`).
 3. Every creature and the flag are appended into one vertex list and
    uploaded to a single `DynamicMeshRenderer`.
-4. The `KKE_PROC_QUIT` log and quit.
+4. The `KHY_PROC_QUIT` log and quit.
 
 `render` stores the frame's view and projection (for clicks) and draws the
 ground and the creatures; `renderShadow` draws both into the shadow map.
@@ -203,19 +203,19 @@ on the grass.
 
 ### Building a creature
 
-Each creature is a `kke::ModelData` with bones only (no meshes), built with
+Each creature is a `khy::ModelData` with bones only (no meshes), built with
 `addBone(model, name, parent, offset)`:
 
-- **Spider and beetle** (`makeSpider`): `kke::makeLegs(8 or 6, length,
+- **Spider and beetle** (`makeSpider`): `khy::makeLegs(8 or 6, length,
   width, hipHeight)` lays out mirror pairs of legs. For each leg the code
   adds an upper, lower and foot bone, putting the knee where
-  `kke::kneePosition` says, and records a `TwoBoneChain`. The gait comes
-  from `kke::legsFromSkeleton`, and `LookAt` turns the head bone (50
+  `khy::kneePosition` says, and records a `TwoBoneChain`. The gait comes
+  from `khy::legsFromSkeleton`, and `LookAt` turns the head bone (50
   degrees yaw, 30 pitch at most).
 - **Dog** (`makeDog`): bones named like Quaternius' farm animals (`Hips`,
   `Torso`, `FrontUpLeg.L`, `BackLowLeg.R`, `Tail1..4`, ...). The comment
   says why: "so buildQuadrupedRagdoll and quadrupedLegChains find
-  everything". `kke::findIkChain(m, "Tail1", "Tail4")` makes the tail
+  everything". `khy::findIkChain(m, "Tail1", "Tail4")` makes the tail
   chain; `LookAt::quadruped` finds Neck and Head.
 - **Person** (`makePerson`): Synty / Unreal-style names (`Pelvis`,
   `spine_01..03`, `neck_01`, `head`, `Thigh_L`, `calf_l`, `Foot_L`, ...),
@@ -223,7 +223,7 @@ Each creature is a `kke::ModelData` with bones only (no meshes), built with
 
 Each creature also gets a list of `Part`s: a capsule between two bones, or
 an ellipsoid at one bone with an offset and radii. Those are what you see.
-The rest pose comes from `kke::AnimationSet(rig).restPose()`.
+The rest pose comes from `khy::AnimationSet(rig).restPose()`.
 
 ### Think and move: the controller
 
@@ -248,15 +248,15 @@ or an AI would. Here it is a point on the ground with a heading:
    steps. Each foot stays planted until its turn, then swings to where it
    will be needed, found by ray-casting the ground.
 2. `animatedPose` starts from the rest pose and applies, in order:
-   - `kke::applyGait`: the body sways and every foot goes onto its planned
+   - `khy::applyGait`: the body sways and every foot goes onto its planned
      spot with two-bone IK;
    - arm swing (person only): the upper arms rotate against the gait phase,
      up to 30 degrees at 1.6 m/s;
-   - the tail (dog only): `kke::solveFabrik` toward a target that swings
+   - the tail (dog only): `khy::solveFabrik` toward a target that swings
      side to side, with a pole above the tail root;
    - `LookAt::apply` toward the camera, or back to forward when the camera
      is more than 7 m away.
-3. `kke::poseToModel` turns the pose into model-space matrices, and the body
+3. `khy::poseToModel` turns the pose into model-space matrices, and the body
    transform puts them in the world. `appendCreature` draws the parts from
    those matrices.
 
@@ -283,10 +283,10 @@ creature means the ground: a Jolt ray cast places the flag.
 On the dog or the person:
 
 1. If there is no ragdoll yet, it builds one from the current bone
-   positions (`kke::buildQuadrupedRagdoll` or `buildHumanoidRagdoll` with
+   positions (`khy::buildQuadrupedRagdoll` or `buildHumanoidRagdoll` with
    the creature's mass, 25 or 70 kg), binds the skeleton to it
    (`bindSkeletonToRagdoll`), creates it in Jolt with the creature's
-   current velocity, and starts a `kke::ActiveRagdoll` aimed at the current
+   current velocity, and starts a `khy::ActiveRagdoll` aimed at the current
    pose.
 2. It finds the ragdoll body nearest the click, calls
    `c.active.hit(body, push)` (weakens the muscles there and knocks the
@@ -294,7 +294,7 @@ On the dog or the person:
    the push.
 
 The push is along the click ray, flat, at the panel's "Hit strength"
-(`m_hitSpeed`: `KKE_PROC_HIT_SPEED`, else 3 m/s) for a normal hit or
+(`m_hitSpeed`: `KHY_PROC_HIT_SPEED`, else 3 m/s) for a normal hit or
 9 m/s for a hard one, plus 0.5 m/s up.
 
 While a creature has a ragdoll, `updatePhysical` runs instead of think and
@@ -315,7 +315,7 @@ if (c.active.physical()) {
   ended up". While it is still in the `Active` (staggering) state, the
   controller point stays put, so the muscles pull back toward where it
   stood.
-- The drawn pose is the ragdoll's (`kke::poseFromRagdoll`); while getting
+- The drawn pose is the ragdoll's (`khy::poseFromRagdoll`); while getting
   up it blends toward the animated pose with `getUpBlend()`.
 - When the state machine returns to animated, the ragdoll is destroyed and
   the gait resets under the body.
@@ -338,14 +338,14 @@ m.defineAction({ "proc.gait", "Dog: next gait", "Creatures" });
 ```
 
 `commitDefaults()` then lets a saved rebinding file override them. The
-dog's gait is kept twice: `m_dogGait` (a `kke::Gait`, what `think` uses)
+dog's gait is kept twice: `m_dogGait` (a `khy::Gait`, what `think` uses)
 and `m_gaitIndex` (0 to 3, what the panel's choice edits). `gaitOf(index)`
 turns one into the other; the keys, G, RB and the panel all set the index
 and then the gait, so every control and the panel agree.
 
 `OrbitCameraModule` in `Editor` mode does the mouse orbit, pan, zoom and
 WASD target moves; with pad controls on it also reads `camera.orbit`,
-`camera.zoom` and `camera.pan`. `KKE_PROC_FOCUS` calls `setTarget` every
+`camera.zoom` and `camera.pan`. `KHY_PROC_FOCUS` calls `setTarget` every
 frame, which overrides the WASD moves and the left stick.
 
 `buildPanel` builds the rows listed under [The panel](#the-panel). The
@@ -355,11 +355,11 @@ state each frame, so the panel needs no update code.
 ## Design decisions
 
 - **No clips at all.** The header says every creature is "a generated
-  skeleton driven by kke::ProceduralGait + kke::applyGait". It proves the
+  skeleton driven by khy::ProceduralGait + khy::applyGait". It proves the
   gait alone gives a walk, trot and gallop, and CMakeLists.txt notes there
   is "nothing to download".
 - **The controller moves, the gait follows.** docs/PROCEDURAL_ANIMATION.md:
-  "The controller (AI, player input, kke::Locomotion) moves the creature as
+  "The controller (AI, player input, khy::Locomotion) moves the creature as
   a point with a heading." `think` and `move` stand in for any AI or
   player.
 - **Real bone names on generated skeletons.** The dog uses Quaternius
@@ -377,11 +377,11 @@ state each frame, so the panel needs no update code.
   would only go limp.
 - **One mesh for all creatures, rebuilt every frame** from capsules and
   ellipsoids. Simple and dependency-free; fine for four creatures.
-- **Headless switches instead of input for tests.** `KKE_PROC_HIT`,
-  `KKE_PROC_QUIT` and `KKE_PROC_TRACE` let a script take the screenshots and
+- **Headless switches instead of input for tests.** `KHY_PROC_HIT`,
+  `KHY_PROC_QUIT` and `KHY_PROC_TRACE` let a script take the screenshots and
   check that a hit character falls and gets up, with no one at the mouse.
   The pad controls can be scripted too: the same commit that added them
-  (a9d24ad) made `KKE_VIRTUAL_PAD_SCRIPT` accept SDL axis names (`leftx`,
+  (a9d24ad) made `KHY_VIRTUAL_PAD_SCRIPT` accept SDL axis names (`leftx`,
   `righty`, ...), so a script can move the sticks
   ([docs/INPUT.md](../../docs/INPUT.md) "Testing without hardware").
 - **A controller aims with the middle of the screen.** A pad has no
@@ -412,7 +412,7 @@ state each frame, so the panel needs no update code.
 | Look limits | `LookAt::Settings` in `makeSpider` | 50 deg yaw, 30 pitch | |
 | Look distance | `animatedPose`, `< 7.0f` | 7 m | heads turn from further away |
 | Tail wag | `animatedPose` | 7 to 14 rad/s, 0.1 to 0.18 m | |
-| Normal / hard hit | the panel's "Hit strength" (1 to 9) or `KKE_PROC_HIT_SPEED`; `hard ? 9.0f` in `click` | 3 / 9 m/s | more falls |
+| Normal / hard hit | the panel's "Hit strength" (1 to 9) or `KHY_PROC_HIT_SPEED`; `hard ? 9.0f` in `click` | 3 / 9 m/s | more falls |
 | Mass | `c.mass` | dog 25, person 70 kg | harder to knock over |
 | Hills | `groundHeight` | amplitude 0.9 + 0.35 m from 7 to 14 m out | steeper ground |
 | Flag time | `think`, `update` | 20 s | |
@@ -421,21 +421,21 @@ state each frame, so the panel needs no update code.
 
 | Feature | Header / module | Doc |
 |---|---|---|
-| Gait, leg layout, look-at, FABRIK, two-bone chains | `kke/ProceduralAnim.h` | [PROCEDURAL_ANIMATION.md](../../docs/PROCEDURAL_ANIMATION.md) |
-| Active ragdoll, ragdoll builders, skin binding | `kke/ProceduralAnim.h`, `kke/Ragdoll.h` | [RAGDOLLS.md](../../docs/RAGDOLLS.md), [PROCEDURAL_ANIMATION.md](../../docs/PROCEDURAL_ANIMATION.md) |
-| Poses and rest poses | `kke/Animator.h`, `kke/AnimRig.h` | |
-| Jolt ground, ray casts, ragdolls with motors | `kke/RigidWorld.h`, `kke/modules/RigidBodyModule.h` | |
-| Orbit camera with pad turn, zoom and pan | `kke/modules/OrbitCameraModule.h` (`setPadControls`, `setPadPan`) | [DEMO_PANEL.md](../../docs/DEMO_PANEL.md) |
-| Actions, bindings, button prompts | `kke::InputModule` | [INPUT.md](../../docs/INPUT.md) |
-| Settings panel with a pad crosshair | `kke::DemoPanelModule` (`setPadCrosshair`) | [DEMO_PANEL.md](../../docs/DEMO_PANEL.md) |
-| Generated meshes | `DynamicMeshRenderer` (`kke/SphereImpostors.h`) | |
+| Gait, leg layout, look-at, FABRIK, two-bone chains | `khy/ProceduralAnim.h` | [PROCEDURAL_ANIMATION.md](../../docs/PROCEDURAL_ANIMATION.md) |
+| Active ragdoll, ragdoll builders, skin binding | `khy/ProceduralAnim.h`, `khy/Ragdoll.h` | [RAGDOLLS.md](../../docs/RAGDOLLS.md), [PROCEDURAL_ANIMATION.md](../../docs/PROCEDURAL_ANIMATION.md) |
+| Poses and rest poses | `khy/Animator.h`, `khy/AnimRig.h` | |
+| Jolt ground, ray casts, ragdolls with motors | `khy/RigidWorld.h`, `khy/modules/RigidBodyModule.h` | |
+| Orbit camera with pad turn, zoom and pan | `khy/modules/OrbitCameraModule.h` (`setPadControls`, `setPadPan`) | [DEMO_PANEL.md](../../docs/DEMO_PANEL.md) |
+| Actions, bindings, button prompts | `khy::InputModule` | [INPUT.md](../../docs/INPUT.md) |
+| Settings panel with a pad crosshair | `khy::DemoPanelModule` (`setPadCrosshair`) | [DEMO_PANEL.md](../../docs/DEMO_PANEL.md) |
+| Generated meshes | `DynamicMeshRenderer` (`khy/SphereImpostors.h`) | |
 | Moods | `Application::setMood` | [MOODS.md](../../docs/MOODS.md) |
 
 ## Assets
 
 None. Every creature, the ground and the steps are generated in code. The
 build copies `game.json`, the shaders it needs (`cube`, `glow`, `shadow`)
-and, through `kke_use_ui`, the RmlUi shaders and the Noto fonts the panel
+and, through `khy_use_ui`, the RmlUi shaders and the Noto fonts the panel
 uses (in `assets/fonts/`, SIL Open Font License 1.1,
 [docs/DEPENDENCIES.md](../../docs/DEPENDENCIES.md)).
 
@@ -443,14 +443,14 @@ uses (in `assets/fonts/`, SIL Open Font License 1.1,
 
 1. Copy `demos/procedural_demo` to `games/<your_game>`, rename the
    executable, namespace and module, give `game.json` a new id, and add the
-   folder to the root `CMakeLists.txt` inside an `if(KKE_ENABLE_JOLT)`.
+   folder to the root `CMakeLists.txt` inside an `if(KHY_ENABLE_JOLT)`.
 2. Use real models when you have them. For a rigged animal with
-   Quaternius-style bones, `kke::quadrupedLegChains` and
-   `kke::legsFromSkeleton` give you the gait, as the
+   Quaternius-style bones, `khy::quadrupedLegChains` and
+   `khy::legsFromSkeleton` give you the gait, as the
    [pet companion](../../games/pet_companion/README.md) does with its pug. For a
    generated creature, copy `makeSpider` or `makeDog`.
 3. Replace `think` and `move` with your controller: player input,
-   `kke::Locomotion`, or the AI core. Feed the gait a real velocity and a
+   `khy::Locomotion`, or the AI core. Feed the gait a real velocity and a
    turn rate every frame.
 4. Give the gait a ground query that ignores anything that is not the
    level, like `ground()`.
@@ -481,5 +481,5 @@ Pitfalls the code shows:
 | [ProceduralDemoModule.h](src/ProceduralDemoModule.h) | the module, the `Part` and `Creature` structs, the switches in a comment |
 | [ProceduralDemoModule.cpp](src/ProceduralDemoModule.cpp) | mesh helpers, ground and steps, the four creature builders, think / move / animate, hits and the active ragdoll, clicks, input actions (`defineInput`, `readInput`), the RmlUi panel (`buildPanel`) |
 | [Tour.cpp](src/Tour.cpp) | the guided tour: the six stations, the card (RmlUi), the tour's buttons, the timed hits at station 5 |
-| [CMakeLists.txt](CMakeLists.txt) | the `procedural_demo` executable, `game.json` and shader copies, `kke_use_ui` (the RmlUi shaders and fonts) |
+| [CMakeLists.txt](CMakeLists.txt) | the `procedural_demo` executable, `game.json` and shader copies, `khy_use_ui` (the RmlUi shaders and fonts) |
 | [game.json](game.json) | the marketplace entry |

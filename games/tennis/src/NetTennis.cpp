@@ -1,7 +1,7 @@
 #include "NetTennis.h"
-#include "kke/Parse.h"
+#include "khy/Parse.h"
 
-#include "kke/net/BitStream.h"
+#include "khy/net/BitStream.h"
 
 #include <algorithm>
 #include <cmath>
@@ -11,7 +11,7 @@ namespace tennis::net {
 
 namespace {
 
-namespace kn = kke::net;
+namespace kn = khy::net;
 
 constexpr size_t kMaxSeats = 8;
 constexpr size_t kMaxCall = 40;
@@ -240,7 +240,7 @@ glm::vec3 tintFromText(const std::string& character, const glm::vec3& fallback) 
     const size_t hash = character.rfind('#');
     const std::string text = hash == std::string::npos ? character : character.substr(hash);
     int r = 0, g = 0, b = 0;
-    if (!kke::parseHexColor(text, r, g, b)) return fallback;
+    if (!khy::parseHexColor(text, r, g, b)) return fallback;
     return glm::vec3(static_cast<float>(r), static_cast<float>(g), static_cast<float>(b)) / 255.0f;
 }
 

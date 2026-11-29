@@ -5,7 +5,7 @@
 #include <glm/glm.hpp>
 #include <volk.h>
 
-namespace kke {
+namespace khy {
 
 class VulkanDevice;
 
@@ -13,8 +13,8 @@ class VulkanDevice;
 // between Renderer::pauseScenePass() and resumeScenePass(), one compute
 // dispatch (engine/shaders/behind.comp) copies the scene drawn so far into an image
 // with each pixel's distance from the camera in alpha (0 = sky). The
-// translucent shaders read it this frame (kke::LightingBuffer, binding 6) at
-// the spot the refracted ray leads to (kke::refractedSample).
+// translucent shaders read it this frame (khy::LightingBuffer, binding 6) at
+// the spot the refracted ray leads to (khy::refractedSample).
 class BehindPass {
 public:
     explicit BehindPass(VulkanDevice& device);
@@ -50,4 +50,4 @@ private:
     bool m_fresh = true; // the image is UNDEFINED: no reads to wait for
 };
 
-} // namespace kke
+} // namespace khy

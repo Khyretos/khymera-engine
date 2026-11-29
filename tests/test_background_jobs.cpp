@@ -1,4 +1,4 @@
-#include "kke/BackgroundJobs.h"
+#include "khy/BackgroundJobs.h"
 
 #include <gtest/gtest.h>
 
@@ -8,7 +8,7 @@
 #include <thread>
 #include <vector>
 
-using kke::BackgroundJobs;
+using khy::BackgroundJobs;
 
 TEST(BackgroundJobs, AJobRunsBesideTheCallerAndHandsItsResultBack) {
     BackgroundJobs jobs(2);

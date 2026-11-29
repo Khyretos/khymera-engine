@@ -1,10 +1,10 @@
-#include "kke/ParticleEffects.h"
+#include "khy/ParticleEffects.h"
 
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/EditorWatch.h"
-#include "kke/GlFrame.h"
-#include "kke/Log.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/EditorWatch.h"
+#include "khy/GlFrame.h"
+#include "khy/Log.h"
 #include "ShaderFile.h"
 
 #include <algorithm>
@@ -15,7 +15,7 @@
 #include <cstring>
 #include <stdexcept>
 
-namespace kke {
+namespace khy {
 
 struct ParticleEffects::GpuSide {
     // One kind's GPU particles: the ring of slots, the CPU's copy of every
@@ -41,7 +41,7 @@ struct ParticleEffects::GpuSide {
         size_t pairSlots = 0;
         bool sorted = false;  // this frame's draw follows the order
         rhi::BindGroup sortSets[Renderer::kMaxFramesInFlight] = {};
-        // KKE_PARTICLE_SORT_CHECK=1: each frame's order read back and checked when that frame comes round again.
+        // KHY_PARTICLE_SORT_CHECK=1: each frame's order read back and checked when that frame comes round again.
         std::unique_ptr<rhi::Buffer> checks[Renderer::kMaxFramesInFlight];
         uint32_t checkPairs[Renderer::kMaxFramesInFlight] = {};
         uint32_t checkSlots[Renderer::kMaxFramesInFlight] = {};
@@ -60,15 +60,15 @@ struct ParticleEffects::GpuSide {
 };
 
 ParticleEffects::ParticleEffects(Application& app, size_t maxParticles) : m_app(app), m_sim(maxParticles), m_side(std::make_unique<GpuSide>()) {
-    const char* cpu = std::getenv("KKE_PARTICLES_CPU");
+    const char* cpu = std::getenv("KHY_PARTICLES_CPU");
     // The GL tier has no compute: every particle is the CPU's there (docs/plans/rhi.md R2).
     m_sim.setGpuBorn(!app.glTier() && (!cpu || std::strcmp(cpu, "0") == 0));
-    const char* sort = std::getenv("KKE_PARTICLE_SORT");
+    const char* sort = std::getenv("KHY_PARTICLE_SORT");
     m_sortGpu = !app.glTier() && (!sort || std::strcmp(sort, "0") != 0);
-    const char* check = std::getenv("KKE_PARTICLE_SORT_CHECK");
+    const char* check = std::getenv("KHY_PARTICLE_SORT_CHECK");
     m_sortCheck = check && std::strcmp(check, "1") == 0;
     m_app.addFrameCompute(this, [this](const ComputeContext& ctx) { step(*ctx.list); });
-    // The editor's scene tree lists every pool, whoever made it (kke/EditorWatch.h).
+    // The editor's scene tree lists every pool, whoever made it (khy/EditorWatch.h).
     if constexpr (dev::kEnabled) editor::watch::addPool(this, &m_sim);
 }
 
@@ -447,7 +447,7 @@ constexpr uint32_t kSortGroup = 256; // its local size
 // (engine/shaders/effect_sort.comp): the keys, every block of 512 sorted in shared memory, then for each larger
 // stage its steps across blocks one dispatch each and the rest inside blocks. 262,144 particles take
 // 45 dispatches; nothing comes back to the CPU. The eye is the first view's of the last frame.
-// KKE_PARTICLE_SORT_CHECK=1: the order this frame index sorted last time, read back once its fence
+// KHY_PARTICLE_SORT_CHECK=1: the order this frame index sorted last time, read back once its fence
 // has passed: every key no larger than the one before, each slot once. Logged every 120 checks.
 void ParticleEffects::checkSort(Kind kind, uint32_t f) {
     GpuSide::GpuKind& g = m_side->m_gpu[static_cast<int>(kind)];
@@ -823,4 +823,4 @@ void ParticleEffects::draw(const RenderContext& ctx) {
     }
 }
 
-} // namespace kke
+} // namespace khy

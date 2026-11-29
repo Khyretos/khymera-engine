@@ -4,13 +4,13 @@
 
 *Goblin Horde* (`games/goblin_horde/`). Hold a fort against waves; enemies and weapons are YAML data, bosses telegraph their attacks.
 
-Run it: `cd build/bin && ./kke game goblin_horde`. The page that describes the game: [goblin_horde](../../demos/goblin_horde.md).
+Run it: `cd build/bin && ./khy game goblin_horde`. The page that describes the game: [goblin_horde](../../demos/goblin_horde.md).
 
 ## Do this
 
 1. Describe each enemy kind and each weapon in YAML (`DataFile.h`), not code.
 2. Enemies run on the AI core; the wave director spawns them at gateways.
-3. Player melee and ranged use `kke::Combat`; bows and crossbows have charge and aim.
+3. Player melee and ranged use `khy::Combat`; bows and crossbows have charge and aim.
 4. Local split screen and online come from the Lobby and Network modules.
 
 ## What it is made of

@@ -13,13 +13,13 @@ Read the one that fits before you answer; you rarely need more than one.
 |---|---|
 | start a new game, or grow one into a whole game | [docs/skills/make-a-game](docs/skills/make-a-game/SKILL.md) |
 | write or fix a script: levels, controls, enemies, rules, UI, saving | [docs/skills/lua-scripting](docs/skills/lua-scripting/SKILL.md) |
-| understand something, or learn ("how does...", "what is...") | [docs/skills/explain-kke](docs/skills/explain-kke/SKILL.md) |
+| understand something, or learn ("how does...", "what is...") | [docs/skills/explain-khy](docs/skills/explain-khy/SKILL.md) |
 | test a change, or find out why something doesn't work | [docs/skills/check-and-debug](docs/skills/check-and-debug/SKILL.md) |
 | write C++: a new game module, new Lua functions, engine work | [docs/skills/cpp-module](docs/skills/cpp-module/SKILL.md) |
 | change how something looks, moves, sounds or performs, or learn how Kees wants games to feel | [docs/lessons](docs/lessons/index.md): run `python3 tools/lessons/lessons.py find <words>` first |
-| build, run, test or look at a project; read or change its files; work in the running game | [docs/AGENT_TOOLS.md](docs/AGENT_TOOLS.md): `./kke <command> --json`, or the `kke` MCP server (`.mcp.json`) |
+| build, run, test or look at a project; read or change its files; work in the running game | [docs/AGENT_TOOLS.md](docs/AGENT_TOOLS.md): `./khy <command> --json`, or the `khy` MCP server (`.mcp.json`) |
 
-**Read the manual before asking.** `./kke docs <words>` searches every page
+**Read the manual before asking.** `./khy docs <words>` searches every page
 and every project's notes and answers with file and line; the answer to
 "how do I..." is almost always there.
 
@@ -55,7 +55,7 @@ OUT_DIR` writes it locally).
    ([docs/lessons](docs/lessons/index.md)); the `feel/` lessons hold for
    every game. A fix you make adds or updates its lesson.
 
-8. **Use the engine's API, never its libraries.** A game or demo includes `kke/...`,
+8. **Use the engine's API, never its libraries.** A game or demo includes `khy/...`,
    not Jolt, SDL, RmlUi, ImGui, Vulkan, ENet, miniaudio or Box2D headers (glm is the
    engine's math and is fine). Then a library update never breaks a game.
    `python3 tools/ci/check_layer.py` fails on a new direct include; its allowlist only
@@ -71,10 +71,10 @@ OUT_DIR` writes it locally).
 | `docs/tutorials/` | Step-by-step: make a game, then grow it |
 | `games/<demo>/README.md` | Each demo explained: how it works, why, how to make a game like it ([docs/demos](docs/demos/index.md) says which to start from) |
 | `docs/SCRIPTING.md` | The Lua API in full |
-| `docs/ASSETS.md` | Asset folders, naming, which packs each game needs (`kke_assets`) |
-| `docs/TOOLS.md` | How to use the kke_ command-line tools |
+| `docs/ASSETS.md` | Asset folders, naming, which packs each game needs (`khy_assets`) |
+| `docs/TOOLS.md` | How to use the khy_ command-line tools |
 | `tools/check_game` | Runs a game headless and reports script errors |
-| `./kke` | The one door: every command for people and agents ([docs/AGENT_TOOLS.md](docs/AGENT_TOOLS.md)); `./kke mcp` serves them over MCP |
+| `./khy` | The one door: every command for people and agents ([docs/AGENT_TOOLS.md](docs/AGENT_TOOLS.md)); `./khy mcp` serves them over MCP |
 | `engine/` | The engine (C++20, Vulkan). See [docs/AI_GUIDE.md](docs/AI_GUIDE.md) before changing it |
 
 Changing the engine itself (not a game)? [docs/AI_GUIDE.md](docs/AI_GUIDE.md) has

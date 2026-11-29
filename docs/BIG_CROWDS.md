@@ -1,10 +1,10 @@
 # Big crowds
 
-Thousands to millions of animated people (ENG-F73 part 2). `kke::ai::Crowd`
+Thousands to millions of animated people (ENG-F73 part 2). `khy::ai::Crowd`
 and the Lua `crowd.*` (AI.md "Crowds") steer up to 1024 agents on a navmesh,
 each a ModelModule instance with a shared pose. That is the right tool for
 the people a game talks to. For everyone else, the town's passers-by, a
-stadium, an army on the horizon, there is `kke::BigCrowdModule`: a person is
+stadium, an army on the horizon, there is `khy::BigCrowdModule`: a person is
 32 bytes, the GPU poses, culls and draws them, and a million fit.
 
 The demo is `demos/crowd_demo` (README there): a POLYGON City town of
@@ -12,7 +12,7 @@ thousands and a plane of up to two million.
 
 ## How it works
 
-**Baking a body** (`kke::bakeCrowdBody`, kke/BigCrowd.h). Once, at load:
+**Baking a body** (`khy::bakeCrowdBody`, khy/BigCrowd.h). Once, at load:
 
 - the clips (any skeleton: retargeted by bone name, AnimRig) are sampled at
   30 frames a second into skin matrices, three `vec4` rows per bone per
@@ -28,9 +28,9 @@ thousands and a plane of up to two million.
   lit by the same light as the meshes.
 
 Eight actions: idle, walk, run, talk, sit, sit and talk, dance, cheer
-(`kke::CrowdAction`). A body without one plays its idle.
+(`khy::CrowdAction`). A body without one plays its idle.
 
-**A person** (`kke::CrowdAgentGpu`, 32 bytes): feet position and yaw; body,
+**A person** (`khy::CrowdAgentGpu`, 32 bytes): feet position and yaw; body,
 colour variant, action and the action it's fading from with the fade; the
 two clips' phases.
 
@@ -53,11 +53,11 @@ two clips' phases.
 The CPU's work doesn't grow with the crowd beyond the upload of `setPeople`
 (32 bytes a person): no per-person draw, matrix or skinning on the CPU.
 
-## The town's people (kke::CrowdTown)
+## The town's people (khy::CrowdTown)
 
 The CPU side for a crowd that lives somewhere: a walk map (points on the
 pavements and the links between them; a link over a road is a crossing with
-a light), places to stop (`kke::CrowdSpot`: a bench seat, a busker's
+a light), places to stop (`khy::CrowdSpot`: a bench seat, a busker's
 audience, a queue, a shop window, a chat circle) and the walkers.
 
 A tick has two phases, after the research report's "two-phase tick": every
@@ -74,7 +74,7 @@ light, now and then stop at a place near their goal (sit, queue, watch,
 cheer, dance), stop to chat when two meet, keep their distance, jog
 (3 %).
 
-**Directed walkers** (for kke::LifeSim, [LIVING_TOWN.md](LIVING_TOWN.md)): a
+**Directed walkers** (for khy::LifeSim, [LIVING_TOWN.md](LIVING_TOWN.md)): a
 walker can be sent somewhere (`sendTo`: the shortest way, the lights, then it
 stands, `Arrived`), take a place at a spot until released (`claimSpot`,
 `release`), go into a building (`hide`: not moved, not drawn, out of
@@ -94,7 +94,7 @@ town's 0 leave it as baked.
 the spot is there at once (no walk across a floor the ground doesn't know),
 facing its `yaw`, drawn at its `pos.y` (the floor, a mattress's top) and not
 pulled down to the ground. `moveSpot` moves a spot and whoever is at it (a
-cottage's beds once the cottage stands on the island). kke::LifeSim's
+cottage's beds once the cottage stands on the island). khy::LifeSim's
 furnished places use them ([LIVING_TOWN.md](LIVING_TOWN.md#interiors)).
 
 **Held poses**: a clip name ending `@end` or `@start` (in `crowdClipNames` or
@@ -130,7 +130,7 @@ there to find the limit.
 ## Benchmark
 
 ```sh
-KKE_CROWD_BENCH=crowd_bench.csv ./demos/crowd_demo
+KHY_CROWD_BENCH=crowd_bench.csv ./demos/crowd_demo
 ```
 
 runs the town at 1000 to 20,000 people and the plane at 10,000 to two
@@ -172,13 +172,13 @@ rule: the best look that holds 60 fps).
   edge. Its people don't plan paths: keep things at least their radius
   plus 3 m apart.
 - Not yet: networking a town's people (the seed and the tick are enough to
-  replay one, as `kke::CrowdTown` is deterministic), the editor's view of
+  replay one, as `khy::CrowdTown` is deterministic), the editor's view of
   them, motion matching between clips.
 
 ## Files
 
-`engine/include/kke/BigCrowd.h`, `engine/src/BigCrowd.cpp` (baking, the
-town), `engine/include/kke/modules/BigCrowdModule.h`,
+`engine/include/khy/BigCrowd.h`, `engine/src/BigCrowd.cpp` (baking, the
+town), `engine/include/khy/modules/BigCrowdModule.h`,
 `engine/src/modules/BigCrowdModule.cpp` (the GPU), `engine/shaders/crowd*.{vert,frag,comp,glsl}`,
 `tests/test_big_crowd.cpp`, `demos/crowd_demo/`. The town's life:
 [LIVING_TOWN.md](LIVING_TOWN.md).

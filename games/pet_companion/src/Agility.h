@@ -2,7 +2,7 @@
 
 #include "DogBody.h"
 
-#include "kke/modules/ModelModule.h"
+#include "khy/modules/ModelModule.h"
 
 #include <glm/glm.hpp>
 
@@ -36,7 +36,7 @@ struct Obstacle {
     float clear = 0.6f;              // Jump: the bar's top; Tyre: the middle of the hole (m above the ground)
     std::vector<float> poles;        // Weave: where the poles stand along dir (from the centre)
     std::vector<float> profile;      // Ramp, SeeSaw: surface height every 0.1 m along dir, from -length/2
-    kke::ModelModule::InstanceId model = 0;
+    khy::ModelModule::InstanceId model = 0;
 
     glm::vec3 entry() const { return centre - dir * (length * 0.5f + 0.9f); }
     glm::vec3 exit() const { return centre + dir * (length * 0.5f + 0.9f); }
@@ -60,7 +60,7 @@ class AgilityCourse {
 public:
     // Places the course with its art (or blocks), and the start and
     // finish line, and adds their colliders through `scenery`.
-    void build(command_kit::Scenery& scenery, kke::ModelModule& models);
+    void build(command_kit::Scenery& scenery, khy::ModelModule& models);
     const std::vector<Obstacle>& obstacles() const { return m_obstacles; }
     glm::vec3 start() const { return m_start; }
     glm::vec3 startFacing() const { return m_startFacing; }

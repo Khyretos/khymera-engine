@@ -1,7 +1,7 @@
-// Credit: see kke/storage/SqliteStore.h.
-#include "kke/storage/SqliteStore.h"
+// Credit: see khy/storage/SqliteStore.h.
+#include "khy/storage/SqliteStore.h"
 
-#include "kke/storage/MemoryStore.h"
+#include "khy/storage/MemoryStore.h"
 
 #include <sqlite3.h>
 
@@ -10,7 +10,7 @@
 #include <algorithm>
 #include <system_error>
 
-namespace kke::storage {
+namespace khy::storage {
 
 namespace {
 struct Reset { // leaves a statement ready for its next use, whatever happens
@@ -176,7 +176,7 @@ bool SqliteStore::transaction(const std::function<bool()>& fn) {
     std::lock_guard<std::recursive_mutex> lock(m_mutex);
     if (!m_db) return fail("transaction");
     // Nested ones are savepoints: calling one off undoes only its part.
-    const std::string name = "kke" + std::to_string(m_depth);
+    const std::string name = "khy" + std::to_string(m_depth);
     if (!exec(m_depth == 0 ? "BEGIN IMMEDIATE" : ("SAVEPOINT " + name).c_str())) return false;
     ++m_depth;
     bool ok = false;
@@ -321,4 +321,4 @@ std::vector<SqlProblem> checkSqlText(std::string_view sql) {
     return out;
 }
 
-} // namespace kke::storage
+} // namespace khy::storage

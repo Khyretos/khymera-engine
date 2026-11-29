@@ -1,20 +1,20 @@
-// Credit: see kke/MotionMatching.h.
-// Credit: see kke/Inertialization.h.
-// anim.*: kke::AnimPlayer for scripts (docs/ANIMATION_PLAYER.md, the
+// Credit: see khy/MotionMatching.h.
+// Credit: see khy/Inertialization.h.
+// anim.*: khy::AnimPlayer for scripts (docs/ANIMATION_PLAYER.md, the
 // "anim" section of docs/SCRIPTING.md). Clips played straight from a
 // script with fades, layers, masks, mixers, parameters and events.
 
-#include "kke/LuaAux.h"
-#include "kke/Isolation.h"
-#include "kke/Text.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/LuaAux.h"
+#include "khy/Isolation.h"
+#include "khy/Text.h"
+#include "khy/modules/ScriptModule.h"
 
-#include "kke/AnimPlayer.h"
-#include "kke/AnimRig.h"
-#include "kke/MotionMatching.h"
-#include "kke/ProceduralAnim.h"
-#include "kke/ScriptVM.h"
-#include "kke/modules/ModelModule.h"
+#include "khy/AnimPlayer.h"
+#include "khy/AnimRig.h"
+#include "khy/MotionMatching.h"
+#include "khy/ProceduralAnim.h"
+#include "khy/ScriptVM.h"
+#include "khy/modules/ModelModule.h"
 
 #include <lua.h>
 
@@ -29,7 +29,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -71,7 +71,7 @@ std::optional<float> optNumber(lua_State* L, int table, const char* field) {
     lua_getfield(L, table, field);
     std::optional<float> v;
     if (lua_isnumber(L, -1)) v = float(lua_tonumber(L, -1));
-    else if (!lua_isnil(L, -1)) kke::luaError(L, "anim: '%s' must be a number", field);
+    else if (!lua_isnil(L, -1)) khy::luaError(L, "anim: '%s' must be a number", field);
     lua_pop(L, 1);
     return v;
 }
@@ -80,7 +80,7 @@ std::optional<bool> optBool(lua_State* L, int table, const char* field) {
     lua_getfield(L, table, field);
     std::optional<bool> v;
     if (lua_isboolean(L, -1)) v = bool(lua_toboolean(L, -1));
-    else if (!lua_isnil(L, -1)) kke::luaError(L, "anim: '%s' must be true or false", field);
+    else if (!lua_isnil(L, -1)) khy::luaError(L, "anim: '%s' must be true or false", field);
     lua_pop(L, 1);
     return v;
 }
@@ -89,7 +89,7 @@ std::optional<std::string> optString(lua_State* L, int table, const char* field)
     lua_getfield(L, table, field);
     std::optional<std::string> v;
     if (lua_type(L, -1) == LUA_TSTRING) v = std::string(lua_tostring(L, -1));
-    else if (!lua_isnil(L, -1)) kke::luaError(L, "anim: '%s' must be a string", field);
+    else if (!lua_isnil(L, -1)) khy::luaError(L, "anim: '%s' must be a string", field);
     lua_pop(L, 1);
     return v;
 }
@@ -106,12 +106,12 @@ AnimPlay playOptions(lua_State* L, int idx) {
     if (auto v = optNumber(L, idx, "fade")) how.fade = std::max(0.0f, *v);
     if (auto v = optString(L, idx, "mode"))
         if (!modeFromName(*v, how.mode))
-            kke::luaError(L, "anim.play: mode '%s' isn't one of fixedSpeed, fixedDuration, fromStart, normalizedSpeed, normalizedDuration, normalizedFromStart",
+            khy::luaError(L, "anim.play: mode '%s' isn't one of fixedSpeed, fixedDuration, fromStart, normalizedSpeed, normalizedDuration, normalizedFromStart",
                        v->c_str());
     if (auto v = optString(L, idx, "curve"))
-        if (!curveFromName(*v, how.curve)) kke::luaError(L, "anim.play: curve '%s' isn't one of linear, smooth, easeIn, easeOut", v->c_str());
+        if (!curveFromName(*v, how.curve)) khy::luaError(L, "anim.play: curve '%s' isn't one of linear, smooth, easeIn, easeOut", v->c_str());
     if (auto v = optNumber(L, idx, "layer")) {
-        if (*v < 0.0f || *v > 31.0f) kke::luaError(L, "anim.play: layer must be 0 to 31");
+        if (*v < 0.0f || *v > 31.0f) khy::luaError(L, "anim.play: layer must be 0 to 31");
         how.layer = int(*v);
     }
     how.speed = optNumber(L, idx, "speed");
@@ -150,12 +150,12 @@ void pushState(lua_State* L, const AnimState& s) {
 }
 
 // Motion matching from a script (anim.match, task 46d): one per model instance, owned by the custom state that plays it,
-// so it goes with the instance or the next anim.match. The editor's Matching tab sees it through kke/LiveWatch.h.
+// so it goes with the instance or the next anim.match. The editor's Matching tab sees it through khy/LiveWatch.h.
 struct MatchRun {
     std::shared_ptr<AnimationSet> set;
     std::shared_ptr<const mm::Database> db;
     mm::Matcher matcher;
-    glm::vec3 forward{ 0, 0, 1 }; // the model's front (kke::modelForward): character space's z
+    glm::vec3 forward{ 0, 0, 1 }; // the model's front (khy::modelForward): character space's z
     ~MatchRun() { watch::remove(matcher); }
 };
 std::unordered_map<uint64_t, std::weak_ptr<MatchRun>>& matchRuns() {
@@ -177,12 +177,12 @@ void ScriptModule::bindAnim() {
 
     // The instance's player: only models a script spawned, only skinned ones.
     auto player = [this, models](lua_State* L, int idx, const char* what) -> AnimPlayer& {
-        if (!lua_isinteger(L, idx)) kke::luaError(L, "%s: expected a model instance id, got %s", what, luaL_typename(L, idx));
+        if (!lua_isinteger(L, idx)) khy::luaError(L, "%s: expected a model instance id, got %s", what, luaL_typename(L, idx));
         const auto id = ModelModule::InstanceId(lua_tointeger(L, idx));
         if (std::none_of(m_models.begin(), m_models.end(), [&](const ModelInstance& m) { return m.id == id; }))
-            kke::luaError(L, "%s: %d is not a model spawned by a script", what, int(id));
+            khy::luaError(L, "%s: %d is not a model spawned by a script", what, int(id));
         AnimPlayer* p = models->animPlayer(id);
-        if (!p) kke::luaError(L, "%s: model %d has no skeleton to animate", what, int(id));
+        if (!p) khy::luaError(L, "%s: model %d has no skeleton to animate", what, int(id));
         return *p;
     };
     // A state: its key (a string) or its id (from anim.play / anim.mixer).
@@ -190,8 +190,8 @@ void ScriptModule::bindAnim() {
         AnimState* s = nullptr;
         if (lua_isinteger(L, idx)) s = p.get(int(lua_tointeger(L, idx)));
         else if (lua_type(L, idx) == LUA_TSTRING) s = p.find(lua_tostring(L, idx));
-        else kke::luaError(L, "%s: expected a state (its name or id), got %s", what, luaL_typename(L, idx));
-        if (!s) kke::luaError(L, "%s: no such state (play it first, or make it with anim.mixer)", what);
+        else khy::luaError(L, "%s: expected a state (its name or id), got %s", what, luaL_typename(L, idx));
+        if (!s) khy::luaError(L, "%s: no such state (play it first, or make it with anim.mixer)", what);
         return *s;
     };
 
@@ -217,7 +217,7 @@ void ScriptModule::bindAnim() {
     });
     // anim.inertialize(inst, on [, halfLife]): every play() that doesn't say
     // otherwise switches at once and lets the old motion die out
-    // (kke/Inertialization.h); halfLife in seconds (default 0.1). Returns
+    // (khy/Inertialization.h); halfLife in seconds (default 0.1). Returns
     // the settings now: on, halfLife.
     vm.registerFunction("anim", "inertialize", [player](lua_State* L) {
         AnimPlayer& p = player(L, 1, "anim.inertialize");
@@ -467,7 +467,7 @@ void ScriptModule::bindAnim() {
         return 1;
     });
     // anim.strikeAt(inst, clip, bone [, under]) -> seconds or nil (task 175b): a swing's strike, when
-    // in the clip the bone (the weapon hand) is furthest forward while it moves (kke::boneStrikeAt).
+    // in the clip the bone (the weapon hand) is furthest forward while it moves (khy::boneStrikeAt).
     // under: the bone an upper-body layer's mask starts below (the hips, "pelvis"), so it is measured
     // as that layer plays it. A swing played at speed strikeAt / (windup + active / 2) has the blade
     // in the target while combat tests the hit. nil if the clip or bone isn't there.
@@ -484,7 +484,7 @@ void ScriptModule::bindAnim() {
         return 1;
     });
     // anim.match(inst, {clips = {...}, fade, searchEvery, blend, halfLife, weights = {feet, footSpeed, hipSpeed, path,
-    // facing}}) -> frames (task 46d): plays the instance by motion matching over those clips (kke/MotionMatching.h).
+    // facing}}) -> frames (task 46d): plays the instance by motion matching over those clips (khy/MotionMatching.h).
     // anim.matchGoal tells it where to go. The database is built once per model and clip list.
     vm.registerFunction("anim", "match", [models, player](lua_State* L) {
         AnimPlayer& p = player(L, 1, "anim.match");
@@ -517,7 +517,7 @@ void ScriptModule::bindAnim() {
             const char* names[] = { "feet", "footSpeed", "hipSpeed", "path", "facing" };
             for (int g = 0; g < int(mm::Group::Count); ++g) {
                 if (auto w = optNumber(L, lua_gettop(L), names[g])) opt.weights[size_t(g)] = std::max(0.0f, *w);
-                key += ":" + kke::floatText(opt.weights[size_t(g)]);
+                key += ":" + khy::floatText(opt.weights[size_t(g)]);
             }
         }
         lua_pop(L, 1);
@@ -618,7 +618,7 @@ void ScriptModule::bindAnim() {
     });
 
     // models.front(model) -> degrees (task 175b): the yaw to add to a heading so the model's face
-    // looks along it (kke::modelForward: UAL's mannequin faces -Z, so 180; Synty's +Z, so 0).
+    // looks along it (khy::modelForward: UAL's mannequin faces -Z, so 180; Synty's +Z, so 0).
     // The sparring partner faced away from you because its yaw took +Z as the front.
     vm.registerFunction("models", "front", [models](lua_State* L) {
         if (!lua_isinteger(L, 1)) return luaL_error(L, "models.front: expected a model id");
@@ -721,4 +721,4 @@ void ScriptModule::fireAnimHooks() {
     }
 }
 
-} // namespace kke
+} // namespace khy

@@ -12,5 +12,5 @@ Extract packs as they came, folder names and all:
     assets/sprites/coin.png
 
 Menus show one by its file name: `<img src="sprite:ICON_Map_Fire"/>`.
-Or keep them elsewhere and set `KKE_SPRITES_DIR`. `kke_assets` lists what
+Or keep them elsewhere and set `KHY_SPRITES_DIR`. `khy_assets` lists what
 the engine found. The full guide is [docs/ASSETS.md](../../docs/ASSETS.md).

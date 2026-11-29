@@ -280,7 +280,7 @@ FfxUInt32x2 SPD_RenderSize()
 }
 #endif // #if defined(FSR3UPSCALER_BIND_CB_SPD)
 
-// kke: samplers sit at SAMPLER_BINDING_SHIFT of backend/vk/ffx_vk.cpp (320 since SDK 2.x, 1000 before).
+// khy: samplers sit at SAMPLER_BINDING_SHIFT of backend/vk/ffx_vk.cpp (320 since SDK 2.x, 1000 before).
 layout (set = 0, binding = 320) uniform sampler s_PointClamp;
 layout (set = 0, binding = 321) uniform sampler s_LinearClamp;
 
@@ -396,7 +396,7 @@ FfxFloat32x4 SampleHistory(FfxFloat32x2 fUV)
 #endif
 
 #if defined(FSR3UPSCALER_BIND_UAV_LUMA_HISTORY)
-// kke: rgba16f, the format the upscaler makes the luma history in (FFX_SURFACE_FORMAT_R16G16B16A16_FLOAT); the SDK said rgba8.
+// khy: rgba16f, the format the upscaler makes the luma history in (FFX_SURFACE_FORMAT_R16G16B16A16_FLOAT); the SDK said rgba8.
 layout (set = 0, binding = FSR3UPSCALER_BIND_UAV_LUMA_HISTORY, rgba16f) uniform image2D  rw_luma_history;
 
 void StoreLumaHistory(FfxInt32x2 iPxPos, FfxFloat32x4 fLumaHistory)

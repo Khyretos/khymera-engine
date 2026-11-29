@@ -1,4 +1,4 @@
-#include "kke/ScriptFx.h"
+#include "khy/ScriptFx.h"
 
 #include <gtest/gtest.h>
 
@@ -7,7 +7,7 @@
 // emitters stop when it is reloaded or removed.
 
 TEST(ScriptFx, TracksWhoStartedWhat) {
-    kke::ScriptFx fx;
+    khy::ScriptFx fx;
     fx.track(7, "a.lua");
     fx.track(9, "b.lua");
     fx.track(12, "a.lua");
@@ -20,7 +20,7 @@ TEST(ScriptFx, TracksWhoStartedWhat) {
 }
 
 TEST(ScriptFx, ForgetsWhatWasStopped) {
-    kke::ScriptFx fx;
+    khy::ScriptFx fx;
     fx.track(3, "a.lua");
     fx.forget(3);
     EXPECT_FALSE(fx.owns(3, "a.lua"));
@@ -29,13 +29,13 @@ TEST(ScriptFx, ForgetsWhatWasStopped) {
 }
 
 TEST(ScriptFx, ReleasingAScriptHandsBackItsEmitters) {
-    kke::ScriptFx fx;
+    khy::ScriptFx fx;
     fx.track(1, "a.lua");
     fx.track(2, "b.lua");
     fx.track(3, "a.lua");
-    EXPECT_EQ(fx.releaseAll("a.lua"), (std::vector<kke::ScriptFx::EmitterId>{ 1, 3 }));
+    EXPECT_EQ(fx.releaseAll("a.lua"), (std::vector<khy::ScriptFx::EmitterId>{ 1, 3 }));
     EXPECT_EQ(fx.count("a.lua"), 0u);
     EXPECT_TRUE(fx.owns(2, "b.lua"));
-    EXPECT_EQ(fx.clear(), (std::vector<kke::ScriptFx::EmitterId>{ 2 }));
+    EXPECT_EQ(fx.clear(), (std::vector<khy::ScriptFx::EmitterId>{ 2 }));
     EXPECT_EQ(fx.count("b.lua"), 0u);
 }

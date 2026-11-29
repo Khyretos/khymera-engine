@@ -1,22 +1,22 @@
-#include "kke/modules/PhysicsBridgeModule.h"
+#include "khy/modules/PhysicsBridgeModule.h"
 
-#if KKE_ENABLE_FEMFX && KKE_ENABLE_JOLT
+#if KHY_ENABLE_FEMFX && KHY_ENABLE_JOLT
 
-#include "kke/Application.h"
-#include "kke/Log.h"
-#include "kke/modules/PhysicsModule.h"
-#include "kke/modules/RigidBodyModule.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
+#include "khy/Application.h"
+#include "khy/Log.h"
+#include "khy/modules/PhysicsModule.h"
+#include "khy/modules/RigidBodyModule.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <cfloat>
 #include <chrono>
 #include <cstdlib>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 
@@ -55,10 +55,10 @@ std::vector<ModuleDependency> PhysicsBridgeModule::dependencies() const {
 void PhysicsBridgeModule::init(Application& app) {
     m_physics = app.getModule<PhysicsModule>();
     m_rigid = app.getModule<RigidBodyModule>();
-    const char* logEnv = std::getenv("KKE_BRIDGE_LOG");
+    const char* logEnv = std::getenv("KHY_BRIDGE_LOG");
     m_log = logEnv && *logEnv && *logEnv != '0';
-    // KKE_RUBBLE=0: broken pieces stay in FEMFX (for comparison).
-    if (const char* r = std::getenv("KKE_RUBBLE"); r && *r) rubble = *r != '0';
+    // KHY_RUBBLE=0: broken pieces stay in FEMFX (for comparison).
+    if (const char* r = std::getenv("KHY_RUBBLE"); r && *r) rubble = *r != '0';
     // FEMFX -> Jolt in the same step (ENG-G10): RigidBodyModule steps after
     // PhysicsModule (its optional dependency), and runs this just before.
     if (m_rigid) m_rigid->addBeforeStep([this] { applyPushes(); });
@@ -134,7 +134,7 @@ void PhysicsBridgeModule::fixedUpdate(const FixedUpdateContext&) {
     }
     m_physics->setExternalBoxes(m_boxes);
     m_logSeconds += std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
-    // KKE_BRIDGE_LOG=1: once a second, what the bridge did (tuning, tests).
+    // KHY_BRIDGE_LOG=1: once a second, what the bridge did (tuning, tests).
     if (m_log && ++m_logTicks >= 60) {
         m_logTicks = 0;
         size_t movable = 0;
@@ -255,16 +255,16 @@ void PhysicsBridgeModule::renderUi() {
     gui::end();
 }
 
-} // namespace kke
+} // namespace khy
 
 #else
 
-namespace kke {
+namespace khy {
 std::vector<ModuleDependency> PhysicsBridgeModule::dependencies() const { return {}; }
 void PhysicsBridgeModule::init(Application&) {}
 void PhysicsBridgeModule::fixedUpdate(const FixedUpdateContext&) {}
 void PhysicsBridgeModule::renderUi() {}
 RigidWorld::BodyId PhysicsBridgeModule::rubbleBody(uint32_t) const { return RigidWorld::kNoBody; }
-} // namespace kke
+} // namespace khy
 
 #endif

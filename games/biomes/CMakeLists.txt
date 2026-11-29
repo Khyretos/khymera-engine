@@ -2,8 +2,8 @@
 # engine's terrain, with Synty's NatureBiomes packs from assets/synty/.
 set(GAME_NAME biomes)
 
-kke_add_game(${GAME_NAME} main.cpp)
-target_link_libraries(${GAME_NAME} PRIVATE kke_engine)
+khy_add_game(${GAME_NAME} main.cpp)
+target_link_libraries(${GAME_NAME} PRIVATE khy_engine)
 target_compile_definitions(${GAME_NAME} PRIVATE
     GAME_SCRIPTS_SOURCE="${CMAKE_CURRENT_SOURCE_DIR}/scripts"
     GAME_SCRIPTS_INSTALLED="games/${GAME_NAME}/scripts")

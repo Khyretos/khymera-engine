@@ -1,11 +1,11 @@
-// The UI tree screen readers get (kke/UiAccess.h): roles, names, values and
+// The UI tree screen readers get (khy/UiAccess.h): roles, names, values and
 // focus from a real RmlUi document, what changes between two trees, and
 // what is said on focus without a screen reader. The bridge to AT-SPI / UIA
-// (kke/AccessKitBridge.h) is checked on a desktop with a screen reader
+// (khy/AccessKitBridge.h) is checked on a desktop with a screen reader
 // (docs/ACCESSIBILITY.md "Screen reader").
 
-#include "kke/AccessKitBridge.h"
-#include "kke/Localization.h"
+#include "khy/AccessKitBridge.h"
+#include "khy/Localization.h"
 #include "backends/rmlui/RmlAccess.h"
 
 #include <RmlUi/Core.h>
@@ -17,9 +17,9 @@
 
 namespace {
 
-using kke::ui::AccessNode;
-using kke::ui::AccessRole;
-using kke::ui::AccessTree;
+using khy::ui::AccessNode;
+using khy::ui::AccessRole;
+using khy::ui::AccessTree;
 
 class NullRenderer final : public Rml::RenderInterface {
 public:
@@ -72,7 +72,7 @@ protected:
         Rml::SetRenderInterface(&s_renderer);
         Rml::SetSystemInterface(&s_system);
         ASSERT_TRUE(Rml::Initialise());
-        const std::filesystem::path font = KKE_SOURCE_DIR "/assets/fonts/NotoSans-Regular.ttf";
+        const std::filesystem::path font = KHY_SOURCE_DIR "/assets/fonts/NotoSans-Regular.ttf";
         ASSERT_TRUE(Rml::LoadFontFace(std::filesystem::exists(font) ? font.string() : "assets/fonts/NotoSans-Regular.ttf"));
     }
     static void TearDownTestSuite() { Rml::Shutdown(); }
@@ -100,9 +100,9 @@ protected:
 };
 
 TEST_F(UiAccess, TheWindowHoldsTheDocumentAndItsControlsWithRolesAndNames) {
-    const AccessTree t = kke::ui::accessTree(*m_context, "My Game");
+    const AccessTree t = khy::ui::accessTree(*m_context, "My Game");
     ASSERT_GE(t.nodes.size(), 3u);
-    EXPECT_EQ(t.nodes[0].id, kke::ui::kRootId);
+    EXPECT_EQ(t.nodes[0].id, khy::ui::kRootId);
     EXPECT_EQ(t.nodes[0].role, AccessRole::Window);
     EXPECT_EQ(t.nodes[0].name, "My Game");
     ASSERT_EQ(t.nodes[0].children.size(), 1u);
@@ -181,22 +181,22 @@ TEST_F(UiAccess, TheWindowHoldsTheDocumentAndItsControlsWithRolesAndNames) {
 }
 
 TEST_F(UiAccess, FocusIsTheFocusedControlAndAChangeSendsOnlyWhatChanged) {
-    const AccessTree before = kke::ui::accessTree(*m_context, "My Game");
-    EXPECT_EQ(before.focus, kke::ui::kRootId);
+    const AccessTree before = khy::ui::accessTree(*m_context, "My Game");
+    EXPECT_EQ(before.focus, khy::ui::kRootId);
     Rml::Element* subs = m_doc->GetElementById("subs");
     ASSERT_TRUE(subs->Focus());
     m_context->Update();
-    AccessTree focused = kke::ui::accessTree(*m_context, "My Game");
+    AccessTree focused = khy::ui::accessTree(*m_context, "My Game");
     const AccessNode* f = focused.find(focused.focus);
     ASSERT_NE(f, nullptr);
     EXPECT_EQ(f->role, AccessRole::CheckBox);
-    EXPECT_EQ(kke::ui::elementFor(*m_context, focused.focus), subs);
-    EXPECT_TRUE(kke::ui::changedNodes(before, focused).empty()) << "focus alone changes no node";
+    EXPECT_EQ(khy::ui::elementFor(*m_context, focused.focus), subs);
+    EXPECT_TRUE(khy::ui::changedNodes(before, focused).empty()) << "focus alone changes no node";
 
     subs->Click(); // untick
     m_context->Update();
-    const AccessTree after = kke::ui::accessTree(*m_context, "My Game");
-    const std::vector<const AccessNode*> changed = kke::ui::changedNodes(focused, after);
+    const AccessTree after = khy::ui::accessTree(*m_context, "My Game");
+    const std::vector<const AccessNode*> changed = khy::ui::changedNodes(focused, after);
     ASSERT_EQ(changed.size(), 1u);
     EXPECT_EQ(changed[0]->role, AccessRole::CheckBox);
     EXPECT_EQ(changed[0]->checked, 0);
@@ -206,18 +206,18 @@ TEST_F(UiAccess, FocusIsTheFocusedControlAndAChangeSendsOnlyWhatChanged) {
     const uint64_t backId = static_cast<uint64_t>(reinterpret_cast<uintptr_t>(back));
     back->GetParentNode()->RemoveChild(back);
     m_context->Update();
-    const AccessTree removed = kke::ui::accessTree(*m_context, "My Game");
+    const AccessTree removed = khy::ui::accessTree(*m_context, "My Game");
     EXPECT_EQ(removed.find(backId), nullptr);
-    EXPECT_EQ(kke::ui::elementFor(*m_context, backId), nullptr) << "an id of an element that is gone finds nothing";
+    EXPECT_EQ(khy::ui::elementFor(*m_context, backId), nullptr) << "an id of an element that is gone finds nothing";
     bool parentChanged = false;
-    for (const AccessNode* n : kke::ui::changedNodes(after, removed)) parentChanged |= n->role == AccessRole::Document;
+    for (const AccessNode* n : khy::ui::changedNodes(after, removed)) parentChanged |= n->role == AccessRole::Document;
     EXPECT_TRUE(parentChanged);
 }
 
 TEST_F(UiAccess, AHiddenDocumentIsNotInTheTree) {
     m_doc->Hide();
     m_context->Update();
-    const AccessTree t = kke::ui::accessTree(*m_context, "My Game");
+    const AccessTree t = khy::ui::accessTree(*m_context, "My Game");
     EXPECT_EQ(t.nodes.size(), 1u);
     EXPECT_TRUE(t.nodes[0].children.empty());
 }
@@ -227,8 +227,8 @@ TEST_F(UiAccess, AHiddenDocumentIsNotInTheTree) {
 TEST_F(UiAccess, RightToLeftTextReachesTheTreeInLogicalOrder) {
     const std::string hebrew = "\xD7\xA9\xD7\x9C\xD7\x95\xD7\x9D \xD7\xA2\xD7\x95\xD7\x9C\xD7\x9D"; // "shalom olam"
     const std::string arabic = "\xD9\x85\xD8\xB1\xD8\xAD\xD8\xA8\xD8\xA7";                            // "marhaba"
-    const std::string shownHebrew = kke::Localization::get().display(hebrew);
-    const std::string shownArabic = kke::Localization::get().display(arabic);
+    const std::string shownHebrew = khy::Localization::get().display(hebrew);
+    const std::string shownArabic = khy::Localization::get().display(arabic);
     ASSERT_NE(shownHebrew, hebrew); // reversed for the screen
     ASSERT_NE(shownArabic, arabic); // joined forms, reversed
     Rml::ElementDocument* doc = m_context->LoadDocumentFromMemory("<rml><head><title>RTL</title></head><body><p>" + shownHebrew +
@@ -236,11 +236,11 @@ TEST_F(UiAccess, RightToLeftTextReachesTheTreeInLogicalOrder) {
     ASSERT_NE(doc, nullptr);
     doc->Show();
     m_context->Update();
-    const AccessTree t = kke::ui::accessTree(*m_context, "My Game");
+    const AccessTree t = khy::ui::accessTree(*m_context, "My Game");
     EXPECT_NE(named(t, hebrew), nullptr);
     EXPECT_NE(named(t, arabic), nullptr);
     EXPECT_EQ(named(t, shownHebrew), nullptr);
-    EXPECT_EQ(kke::Localization::get().logical("plain text"), "plain text");
+    EXPECT_EQ(khy::Localization::get().logical("plain text"), "plain text");
     doc->Close();
 }
 
@@ -248,42 +248,42 @@ TEST(UiAccessSpeech, WhatIsSaidOnFocus) {
     AccessNode b;
     b.role = AccessRole::Button;
     b.name = "Start game";
-    EXPECT_EQ(kke::ui::spoken(b), "Start game, button");
+    EXPECT_EQ(khy::ui::spoken(b), "Start game, button");
     AccessNode s;
     s.role = AccessRole::Slider;
     s.name = "Music volume";
     s.hasNumber = true;
     s.number = 80;
     s.maximum = 100;
-    EXPECT_EQ(kke::ui::spoken(s), "Music volume, slider, 80");
+    EXPECT_EQ(khy::ui::spoken(s), "Music volume, slider, 80");
     AccessNode c;
     c.role = AccessRole::CheckBox;
     c.name = "Subtitles";
     c.checked = 0;
-    EXPECT_EQ(kke::ui::spoken(c), "Subtitles, check box, not checked");
+    EXPECT_EQ(khy::ui::spoken(c), "Subtitles, check box, not checked");
     AccessNode t;
     t.role = AccessRole::TextInput;
     t.name = "Name";
     t.value = "Ken";
     t.disabled = true;
-    EXPECT_EQ(kke::ui::spoken(t), "Name, text field, Ken, unavailable");
+    EXPECT_EQ(khy::ui::spoken(t), "Name, text field, Ken, unavailable");
     AccessNode p;
     p.role = AccessRole::ProgressIndicator;
     p.name = "Loading";
     p.hasNumber = true;
     p.number = 0.25;
     p.maximum = 1;
-    EXPECT_EQ(kke::ui::spoken(p), "Loading, progress, 25%");
+    EXPECT_EQ(khy::ui::spoken(p), "Loading, progress, 25%");
     AccessNode h;
     h.role = AccessRole::Heading;
     h.level = 2;
     h.name = "Audio";
-    EXPECT_EQ(kke::ui::spoken(h), "Audio, heading 2");
+    EXPECT_EQ(khy::ui::spoken(h), "Audio, heading 2");
 }
 
 TEST(UiAccessBridge, WithoutAccessKitEverythingIsANoOp) {
-    kke::ui::AccessKitBridge bridge;
-    if (kke::ui::AccessKitBridge::available()) GTEST_SKIP() << "built with AccessKit: checked on a desktop";
+    khy::ui::AccessKitBridge bridge;
+    if (khy::ui::AccessKitBridge::available()) GTEST_SKIP() << "built with AccessKit: checked on a desktop";
     EXPECT_FALSE(bridge.start(nullptr));
     EXPECT_FALSE(bridge.active());
     bridge.publish(AccessTree{});

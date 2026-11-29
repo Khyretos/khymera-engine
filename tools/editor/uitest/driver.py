@@ -44,24 +44,24 @@ class Session:
     def start(self, repo=None, env=None):
         a = self.args
         self.stop()
-        self.profile = tempfile.mkdtemp(prefix="kke-uitest.")
+        self.profile = tempfile.mkdtemp(prefix="khy-uitest.")
         e = dict(os.environ)
         for k in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME"):
             e[k] = os.path.join(self.profile, k.lower())
             os.makedirs(e[k], exist_ok=True)
-        e.update(KKE_EDITOR="1", KKE_EDITOR_PAGE="projects", KKE_LIVE=str(a.port), KKE_WINDOW="1920x1080",
-                 KKE_FULL_SPEED_IN_BACKGROUND="1", SDL_AUDIODRIVER="dummy", KKE_SKIP_INTRO="1")
+        e.update(KHY_EDITOR="1", KHY_EDITOR_PAGE="projects", KHY_LIVE=str(a.port), KHY_WINDOW="1920x1080",
+                 KHY_FULL_SPEED_IN_BACKGROUND="1", SDL_AUDIODRIVER="dummy", KHY_SKIP_INTRO="1")
         if repo:
-            e["KKE_REPO"] = str(repo)
+            e["KHY_REPO"] = str(repo)
         else:
-            e.pop("KKE_REPO", None)
+            e.pop("KHY_REPO", None)
         e.update(env or {})
         imgui = pathlib.Path(a.bin) / "runtime" / "imgui.ini"
         if imgui.exists():
             imgui.unlink()
         self.log = open(pathlib.Path(a.out) / f"editor-{self.starts}.log", "wb")
         self.starts += 1
-        self.proc = subprocess.Popen(["./kke_editor"], cwd=str(pathlib.Path(a.bin) / "editor"), env=e, stdout=self.log, stderr=subprocess.STDOUT, start_new_session=True)
+        self.proc = subprocess.Popen(["./khy_editor"], cwd=str(pathlib.Path(a.bin) / "editor"), env=e, stdout=self.log, stderr=subprocess.STDOUT, start_new_session=True)
         self.ed = kkui.Editor(a.port, a.out)
         self.ed.wait_alive(180)
         self.ed.settle(60)
@@ -434,7 +434,7 @@ def do_scenario(sess, args):
 
 
 SUMMARY = []
-LOCK = "/tmp/kke-mouse.lock"
+LOCK = "/tmp/khy-mouse.lock"
 
 
 def take_lock():

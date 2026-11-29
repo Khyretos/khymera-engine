@@ -15,7 +15,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #elif !defined(__EMSCRIPTEN__) && !defined(__ANDROID__)
-#define KKE_LSP_POSIX 1
+#define KHY_LSP_POSIX 1
 #include <cerrno>
 #include <csignal>
 #include <fcntl.h>
@@ -27,7 +27,7 @@
 #endif
 #endif
 
-namespace kke::lsp {
+namespace khy::lsp {
 
 namespace fs = std::filesystem;
 using nlohmann::json;
@@ -217,7 +217,7 @@ bool Client::start(const std::string& name, const std::string& program, const st
         m_status = name + " is not installed (put it on PATH to get its errors and completion)";
         return false;
     }
-#if defined(KKE_LSP_POSIX)
+#if defined(KHY_LSP_POSIX)
     int fds[2];
     if (socketpair(AF_UNIX, SOCK_STREAM, 0, fds) != 0) {
         m_status = "can't start " + name + ": no socket";
@@ -354,7 +354,7 @@ void Client::stop() {
     int id = 0;
     request("shutdown", "null", id);
     notify("exit", "null");
-#if defined(KKE_LSP_POSIX)
+#if defined(KHY_LSP_POSIX)
     ::close(m_fd);
     m_fd = -1;
     // Give it a moment to leave by itself, then make sure.
@@ -388,7 +388,7 @@ void Client::stop() {
 void Client::send(const std::string& body) {
     if (!m_running) return;
     const std::string data = frame(body);
-#if defined(KKE_LSP_POSIX)
+#if defined(KHY_LSP_POSIX)
     size_t done = 0;
     for (int spins = 0; done < data.size() && spins < 2000;) {
         const ssize_t n = ::send(m_fd, data.data() + done, data.size() - done, MSG_NOSIGNAL);
@@ -457,10 +457,10 @@ void Client::requestHover(const std::string& path, int line, int col) {
 
 void Client::poll() {
     if (!m_running) return;
-#if defined(KKE_LSP_POSIX) || defined(_WIN32)
+#if defined(KHY_LSP_POSIX) || defined(_WIN32)
     char buf[16384];
 #endif
-#if defined(KKE_LSP_POSIX)
+#if defined(KHY_LSP_POSIX)
     for (;;) {
         const ssize_t n = recv(m_fd, buf, sizeof buf, MSG_DONTWAIT);
         if (n > 0) {
@@ -560,4 +560,4 @@ const std::vector<Diagnostic>& Client::diagnostics(const std::string& path) cons
     return it == m_diagnostics.end() ? none : it->second;
 }
 
-} // namespace kke::lsp
+} // namespace khy::lsp

@@ -19,9 +19,9 @@
 #include <cstdint>
 #include <vector>
 
-namespace kke_crowd {
+namespace khy_crowd {
 
-// The kit's measures (POLYGON Shops, measured with kke_model_info on the packs).
+// The kit's measures (POLYGON Shops, measured with khy_model_info on the packs).
 inline constexpr float kKitModule = 2.5f;  // a wall's width, a floor tile's side
 inline constexpr float kKitStorey = 3.0f;  // floor to floor (the walls are 3.01 m: a centimetre of overlap)
 inline constexpr float kKitWallHalf = 0.13f; // half a wall's thickness (0.22-0.28 m)
@@ -77,7 +77,7 @@ struct KitPiece {
     int storey = 0;
     uint8_t variant = 0;  // which of the role's models (awning colours, window kinds)
     // Task 156b: the facade style of its building (kitStyleTint: the paint or brick colour it is tinted
-    // with; KKE_TOWN_OFFICE_WALLS: POLYGON Office's wall sets), and the size of a scaled piece
+    // with; KHY_TOWN_OFFICE_WALLS: POLYGON Office's wall sets), and the size of a scaled piece
     // (GableRoof, GableEnd: the footprint along x and z and the ridge's height; Lawn: x, thickness, z).
     uint8_t style = 0;
     glm::vec3 size{ 0.0f };
@@ -185,7 +185,7 @@ glm::vec3 kitToWorld(const KitPlan& plan, glm::vec3 local);
 // A point is inside a room (its walls' inner faces), `margin` metres clear of them, floor to ceiling.
 bool insideRoom(const KitRoom& room, const glm::vec3& p, float margin = 0.0f);
 
-// The box a room's light stays in (kke::Light::clipCentre, clipHalf, clipYaw; task 133i): the room's
+// The box a room's light stays in (khy::Light::clipCentre, clipHalf, clipYaw; task 133i): the room's
 // inside, its walls' and ceiling's faces just in, and `spillFront` metres out of its street side
 // (the shop window's light on the pavement), down `spillDown` under its floor there. Without it a
 // shop's or a flat's light, which has no shadows, lights the rooms beside, over and under it through
@@ -196,11 +196,11 @@ struct RoomLightBox {
     float yaw = 0.0f; // radians, as glm::rotate about +y
 };
 RoomLightBox roomLightBox(const KitRoom& room, float spillFront = 0.0f, float spillDown = 0.0f);
-// Is `p` in it (as kke::Light::insideClip)? An empty box holds nothing.
+// Is `p` in it (as khy::Light::insideClip)? An empty box holds nothing.
 bool insideLightBox(const RoomLightBox& box, const glm::vec3& p);
 // The room frame (x across, +z to its street side) to the world, as Interiors' roomToWorld.
 glm::vec3 roomPoint(const KitRoom& room, glm::vec2 at, float up = 0.0f);
 // Degrees the room's +z (its street side) faces in the world.
 float roomYaw(const KitRoom& room);
 
-} // namespace kke_crowd
+} // namespace khy_crowd

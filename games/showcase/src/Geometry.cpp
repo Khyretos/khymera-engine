@@ -4,9 +4,9 @@
 
 #include <cmath>
 
-namespace kke_showcase {
+namespace khy_showcase {
 
-void appendBox(const glm::mat4& m, const glm::vec3& half, const glm::vec3& color, std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx) {
+void appendBox(const glm::mat4& m, const glm::vec3& half, const glm::vec3& color, std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx) {
     const glm::vec3 n[6] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
     const glm::mat3 nm = glm::mat3(m);
     for (const glm::vec3& normal : n) {
@@ -26,7 +26,7 @@ void appendBox(const glm::mat4& m, const glm::vec3& half, const glm::vec3& color
     }
 }
 
-void appendSphere(const glm::mat4& m, float radius, const glm::vec3& color, std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx) {
+void appendSphere(const glm::mat4& m, float radius, const glm::vec3& color, std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx) {
     constexpr int kRings = 10, kSegments = 16;
     const glm::mat3 nm = glm::mat3(m);
     const uint32_t base = static_cast<uint32_t>(v.size());
@@ -45,7 +45,7 @@ void appendSphere(const glm::mat4& m, float radius, const glm::vec3& color, std:
         }
 }
 
-void appendCylinder(const glm::mat4& m, float radius, float halfHeight, const glm::vec3& color, std::vector<kke::Vertex>& v,
+void appendCylinder(const glm::mat4& m, float radius, float halfHeight, const glm::vec3& color, std::vector<khy::Vertex>& v,
                     std::vector<uint32_t>& idx, bool bands) {
     constexpr int kSides = 16;
     const glm::mat3 nm = glm::mat3(m);
@@ -101,4 +101,4 @@ std::vector<glm::vec3> cylinderPoints(float radius, float halfHeight, int sides)
     return p;
 }
 
-} // namespace kke_showcase
+} // namespace khy_showcase

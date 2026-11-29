@@ -1,13 +1,13 @@
-#include "kke/ImpactSynth.h"
+#include "khy/ImpactSynth.h"
 
-#include "kke/Material.h"
+#include "khy/Material.h"
 
 #include <glm/gtc/constants.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 AudioMaterialTable::AudioMaterialTable() {
     // Mode ratios: metal = free bar (1, 2.76, 5.40, 8.93, 13.34); glass =
@@ -406,4 +406,4 @@ size_t ImpactBank::cachedBytes() const {
     return b;
 }
 
-} // namespace kke
+} // namespace khy

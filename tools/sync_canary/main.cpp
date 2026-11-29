@@ -1,4 +1,4 @@
-// kke_sync_canary: proves whether Vulkan sync validation runs on this machine
+// khy_sync_canary: proves whether Vulkan sync validation runs on this machine
 // (docs/QUALITY.md "Sync validation", SYNC-VALIDATION steps).
 //
 // It records one known hazard: two vkCmdFillBuffer calls on the same bytes
@@ -7,9 +7,9 @@
 // A run that reports nothing means sync validation did not run, so a 0 from
 // the engine on that machine proves nothing either.
 //
-//   kke_sync_canary              the hazard: expect 1 or more (exit 0 when seen)
-//   kke_sync_canary --barrier    the same with the barrier: expect 0 (exit 0 when none)
-//   kke_sync_canary --force      loads the layer and turns sync validation on from
+//   khy_sync_canary              the hazard: expect 1 or more (exit 0 when seen)
+//   khy_sync_canary --barrier    the same with the barrier: expect 0 (exit 0 when none)
+//   khy_sync_canary --force      loads the layer and turns sync validation on from
 //                                code (VK_EXT_layer_settings), ignoring the
 //                                environment: tells "the layer can't" from
 //                                "the settings file wasn't read"
@@ -19,11 +19,11 @@
 // vk_layer_settings.txt gets the hazard too. The app also counts what reaches
 // it through VK_EXT_debug_utils and prints each hazard's message id.
 //
-//   kke_sync_canary --gpu-av     task 124: one compute shader write past the end of
+//   khy_sync_canary --gpu-av     task 124: one compute shader write past the end of
 //                                a buffer, with GPU-assisted validation turned on from
-//                                code (VkValidationFeaturesEXT, as KKE_GPU_AV does in
+//                                code (VkValidationFeaturesEXT, as KHY_GPU_AV does in
 //                                the engine): expect 1 or more errors (exit 0 when seen)
-//   kke_sync_canary --gpu-av --in-range   the same write inside the buffer: expect 0
+//   khy_sync_canary --gpu-av --in-range   the same write inside the buffer: expect 0
 //
 // Exit codes: 0 the expectation held, 1 it did not, 2 no Vulkan (no loader,
 // no driver or no device), 3 the app could not count (no VK_EXT_debug_utils).
@@ -182,7 +182,7 @@ int gpuAvCanary(bool inRange) {
     const char* extensions[] = { VK_EXT_DEBUG_UTILS_EXTENSION_NAME };
     VkApplicationInfo app{};
     app.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
-    app.pApplicationName = "kke_sync_canary";
+    app.pApplicationName = "khy_sync_canary";
     app.apiVersion = VK_API_VERSION_1_2;
     VkInstanceCreateInfo ici{};
     ici.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
@@ -376,7 +376,7 @@ int main(int argc, char** argv) {
         else if (a == "--gpu-av") gpuAv = true;
         else if (a == "--in-range") inRange = true;
         else {
-            std::printf("usage: kke_sync_canary [--barrier] [--force] | --gpu-av [--in-range]\n");
+            std::printf("usage: khy_sync_canary [--barrier] [--force] | --gpu-av [--in-range]\n");
             return 2;
         }
     }
@@ -410,7 +410,7 @@ int main(int argc, char** argv) {
     VkApplicationInfo app{};
 
     app.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
-    app.pApplicationName = "kke_sync_canary";
+    app.pApplicationName = "khy_sync_canary";
     app.apiVersion = VK_API_VERSION_1_1;
     VkInstanceCreateInfo ici{};
     ici.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;

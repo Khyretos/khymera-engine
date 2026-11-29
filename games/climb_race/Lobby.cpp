@@ -1,21 +1,21 @@
-// The start menu (kke::LobbyModule): each player picks a name and a
+// The start menu (khy::LobbyModule): each player picks a name and a
 // colour, player 1 sets the CPU climbers, and the climbers stand in a row
 // in front of the mountain, each one above its player's card. Start makes
 // the race's roster from it: players first, then the CPU climbers, one
 // face of the mountain each.
 
 #include "ClimbRaceModule.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/RuntimeFolder.h"
 
-#include "kke/Application.h"
-#include "kke/DataFile.h"
-#include "kke/DevTools.h"
-#include "kke/ImpactSynth.h"
-#include "kke/Log.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/LobbyModule.h"
-#include "kke/modules/NetModule.h"
-#include "kke/modules/RigidBodyModule.h"
+#include "khy/Application.h"
+#include "khy/DataFile.h"
+#include "khy/DevTools.h"
+#include "khy/ImpactSynth.h"
+#include "khy/Log.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/LobbyModule.h"
+#include "khy/modules/NetModule.h"
+#include "khy/modules/RigidBodyModule.h"
 
 
 #include <algorithm>
@@ -65,23 +65,23 @@ void ClimbRaceModule::setupLobby() {
         setupModes();
         return;
     }
-    kke::Lobby& l = m_lobby->lobby();
-    kke::Lobby::LookField names{ "name", "Name", {}, {} };
+    khy::Lobby& l = m_lobby->lobby();
+    khy::Lobby::LookField names{ "name", "Name", {}, {} };
     for (const char* n : kNames) names.choices.push_back(n);
     l.addLookField(std::move(names));
-    kke::Lobby::LookField colours{ "colour", "Colour", {}, {} };
+    khy::Lobby::LookField colours{ "colour", "Colour", {}, {} };
     for (const Colour& c : kColours) {
         colours.choices.push_back(c.name);
         colours.swatches.push_back(c.rgb);
     }
     l.addLookField(std::move(colours));
     // The clothes (docs/OUTFITS.md): the colour above is the top.
-    kke::Lobby::LookField skin{ "skin", "Skin", {}, {} }, legs{ "trousers", "Trousers", {}, {} }, shoes{ "shoes", "Shoes", {}, {} };
-    for (const kke::NamedColour& c : kke::skinTones()) {
+    khy::Lobby::LookField skin{ "skin", "Skin", {}, {} }, legs{ "trousers", "Trousers", {}, {} }, shoes{ "shoes", "Shoes", {}, {} };
+    for (const khy::NamedColour& c : khy::skinTones()) {
         skin.choices.push_back(c.name);
         skin.swatches.push_back(c.rgb);
     }
-    for (const kke::NamedColour& c : kke::clothColours()) {
+    for (const khy::NamedColour& c : khy::clothColours()) {
         legs.choices.push_back(c.name);
         legs.swatches.push_back(c.rgb);
         shoes.choices.push_back(c.name);
@@ -92,12 +92,12 @@ void ClimbRaceModule::setupLobby() {
     l.addLookField(std::move(shoes));
     // A Synty person instead of the mannequin, when the pack is here.
     if (m_people.any()) {
-        kke::Lobby::LookField body{ "body", "Body", { "Mannequin" }, {} };
-        for (const std::string& n : kke::PeopleLibrary::names()) body.choices.push_back(n);
+        khy::Lobby::LookField body{ "body", "Body", { "Mannequin" }, {} };
+        for (const std::string& n : khy::PeopleLibrary::names()) body.choices.push_back(n);
         l.addLookField(std::move(body));
     }
     // Before last time's looks load: every seat starts as someone else.
-    for (int seat = 0; seat < kke::Lobby::kMaxSeats; ++seat) {
+    for (int seat = 0; seat < khy::Lobby::kMaxSeats; ++seat) {
         l.setLook(seat, 2, 2 + seat * 2);
         l.setLook(seat, 3, 7 + seat);
         l.setLook(seat, 4, 6);
@@ -117,24 +117,24 @@ void ClimbRaceModule::setupLobby() {
     };
     pickMountainFromEnv();
     // Straight into a race: demos, tests, and the old switches.
-    const char* lobbyVar = kke::dev::env("KKE_CLIMB_LOBBY");
+    const char* lobbyVar = khy::dev::env("KHY_CLIMB_LOBBY");
     if (m_autopilot || m_rockfall >= 0.0f || (lobbyVar && std::strcmp(lobbyVar, "0") == 0)) {
         l.setCpuCount(m_defaultCpus);
-        for (int i = 0; i < kke::Lobby::kMaxCpus; ++i) l.setCpuDifficulty(i, 2); // Hard, the rival it always was
+        for (int i = 0; i < khy::Lobby::kMaxCpus; ++i) l.setCpuDifficulty(i, 2); // Hard, the rival it always was
         m_lobby->close();
     }
 }
 
-// KKE_CLIMB_MOUNTAIN=<file name or name> picks a mountain; KKE_CLIMB_SEED
+// KHY_CLIMB_MOUNTAIN=<file name or name> picks a mountain; KHY_CLIMB_SEED
 // alone picks Random on that seed (as the game always did).
 void ClimbRaceModule::pickMountainFromEnv() {
     int pick = -1;
-    if (const char* want = kke::dev::env("KKE_CLIMB_MOUNTAIN")) {
+    if (const char* want = khy::dev::env("KHY_CLIMB_MOUNTAIN")) {
         for (size_t i = 0; i < m_mountains.size(); ++i)
             if (m_mountains[i].id == want || m_mountains[i].name == want) pick = static_cast<int>(i);
         if (std::strcmp(want, "random") == 0) pick = static_cast<int>(m_mountains.size());
-        if (pick < 0) kke::log::get(name())->warn("KKE_CLIMB_MOUNTAIN: no mountain called '{}'", want);
-    } else if (kke::dev::env("KKE_CLIMB_SEED")) {
+        if (pick < 0) khy::log::get(name())->warn("KHY_CLIMB_MOUNTAIN: no mountain called '{}'", want);
+    } else if (khy::dev::env("KHY_CLIMB_SEED")) {
         pick = static_cast<int>(m_mountains.size());
     }
     if (pick >= 0) setMountainPick(pick);
@@ -142,7 +142,7 @@ void ClimbRaceModule::pickMountainFromEnv() {
 
 // Same key, same rock: the id and every knob of the generator.
 std::string ClimbRaceModule::keyOf(const Mountain& m) {
-    const kke::ClimbWallDesc& d = m.desc;
+    const khy::ClimbWallDesc& d = m.desc;
     return fmt::format("{}#{}#{}#{}#{}#{}#{}#{}#{}#{}#{}", m.id, d.seed, d.ledges, d.height, d.maxOverhang, d.maxSlab, d.density, d.jugBias,
                        d.crimpBias, d.looseChance, d.routeStep);
 }
@@ -155,7 +155,7 @@ void ClimbRaceModule::setMountainPick(int pick) {
 }
 
 int ClimbRaceModule::mountainPick() const {
-    const kke::Lobby::Option* o = m_lobby ? m_lobby->lobby().option("mountain") : nullptr;
+    const khy::Lobby::Option* o = m_lobby ? m_lobby->lobby().option("mountain") : nullptr;
     if (o && o->value >= 0 && o->value < static_cast<int>(m_menuMountains.size())) return m_menuMountains[static_cast<size_t>(o->value)];
     return m_mountainPick;
 }
@@ -169,7 +169,7 @@ void ClimbRaceModule::refreshMountainRow(int keep) {
     const auto at = std::find(m_menuMountains.begin(), m_menuMountains.end(), keep);
     const size_t row = at == m_menuMountains.end() ? 0 : static_cast<size_t>(at - m_menuMountains.begin());
     m_mountainPick = m_menuMountains[row];
-    kke::Lobby::Option* o = m_lobby ? m_lobby->lobby().option("mountain") : nullptr;
+    khy::Lobby::Option* o = m_lobby ? m_lobby->lobby().option("mountain") : nullptr;
     if (!o) return;
     o->choices.clear();
     for (int i : m_menuMountains) o->choices.push_back(i < count ? m_mountains[static_cast<size_t>(i)].name : std::string("Random"));
@@ -200,21 +200,21 @@ void ClimbRaceModule::nextMountain() {
 }
 
 void ClimbRaceModule::loadProgress() {
-    // Next to the game, wherever it was started from (KKE_CLIMB_PROGRESS for tests).
-    if (const char* path = kke::dev::env("KKE_CLIMB_PROGRESS")) m_progressPath = path;
-    else if (const char* base = kke::runtimeBasePath()) m_progressPath = (std::filesystem::path(base) / "climb_race_progress.json").string();
-    m_progress.openAll = kke::dev::flag("KKE_CLIMB_ALL");
+    // Next to the game, wherever it was started from (KHY_CLIMB_PROGRESS for tests).
+    if (const char* path = khy::dev::env("KHY_CLIMB_PROGRESS")) m_progressPath = path;
+    else if (const char* base = khy::runtimeBasePath()) m_progressPath = (std::filesystem::path(base) / "climb_race_progress.json").string();
+    m_progress.openAll = khy::dev::flag("KHY_CLIMB_ALL");
     nlohmann::json j;
     std::string error;
     bool exists = false;
-    if (kke::datafile::loadPath(m_progressPath, j, &error, &exists)) m_progress.load(j);
-    else if (exists) kke::log::get(name())->warn("could not read {} (starting the tour again): {}", m_progressPath, error);
+    if (khy::datafile::loadPath(m_progressPath, j, &error, &exists)) m_progress.load(j);
+    else if (exists) khy::log::get(name())->warn("could not read {} (starting the tour again): {}", m_progressPath, error);
 }
 
 void ClimbRaceModule::saveProgress() {
     std::string error;
-    if (!kke::datafile::saveFile(kke::datafile::saveTarget(std::filesystem::path(m_progressPath)), m_progress.save(), &error))
-        kke::log::get(name())->warn("could not save {}: {}", m_progressPath, error);
+    if (!khy::datafile::saveFile(khy::datafile::saveTarget(std::filesystem::path(m_progressPath)), m_progress.save(), &error))
+        khy::log::get(name())->warn("could not save {}: {}", m_progressPath, error);
 }
 
 std::string ClimbRaceModule::recordText(const Mountain& m) const {
@@ -243,29 +243,29 @@ void ClimbRaceModule::recordFinish(Racer& r) {
         r.run.setTime(r.time);
         r.run.name = r.name;
         std::string error;
-        if (!r.run.save(ghostFile(m_mountain), &error)) kke::log::get(name())->warn("time trial: could not save the ghost: {}", error);
+        if (!r.run.save(ghostFile(m_mountain), &error)) khy::log::get(name())->warn("time trial: could not save the ghost: {}", error);
     }
-    kke::log::get(name())->info("{}: {} on {}{}{}", r.name, clockText(r.time), m_mountain.name, res.medal >= 0 ? std::string(", ") + medalName(res.medal) : std::string(),
+    khy::log::get(name())->info("{}: {} on {}{}{}", r.name, clockText(r.time), m_mountain.name, res.medal >= 0 ? std::string(", ") + medalName(res.medal) : std::string(),
                                 res.newBest ? ", a new best" : "");
     if (!res.opened.empty()) {
         for (const Mountain& m : m_mountains)
             if (m.id == res.opened) m_opened = m.name;
         refreshMountainRow(mountainPick());
-        kke::log::get(name())->info("{} is open", m_opened);
-        tone(static_cast<int>(kke::Earcon::Activate), 0.8f);
+        khy::log::get(name())->info("{} is open", m_opened);
+        tone(static_cast<int>(khy::Earcon::Activate), 0.8f);
     }
 }
 
-kke::Outfit ClimbRaceModule::outfitOf(const std::vector<int>& look, const glm::vec3& tint) const {
-    auto pick = [&look](size_t field, const std::vector<kke::NamedColour>& from, int fallback) {
+khy::Outfit ClimbRaceModule::outfitOf(const std::vector<int>& look, const glm::vec3& tint) const {
+    auto pick = [&look](size_t field, const std::vector<khy::NamedColour>& from, int fallback) {
         const int c = field < look.size() ? look[field] : fallback;
         return from[static_cast<size_t>(std::clamp(c, 0, static_cast<int>(from.size()) - 1))].rgb;
     };
-    kke::Outfit o;
+    khy::Outfit o;
     o.top = tint;
-    o.skin = pick(2, kke::skinTones(), 4);
-    o.bottom = pick(3, kke::clothColours(), 7);
-    o.shoes = pick(4, kke::clothColours(), 6);
+    o.skin = pick(2, khy::skinTones(), 4);
+    o.bottom = pick(3, khy::clothColours(), 7);
+    o.shoes = pick(4, khy::clothColours(), 6);
     return o;
 }
 
@@ -281,7 +281,7 @@ int ClimbRaceModule::personOfCharacter(const std::string& character) const {
     return m_lobby ? personOf(m_lobby->lobby().lookFromText(character)) : 0;
 }
 
-kke::Outfit ClimbRaceModule::outfitOfCharacter(const std::string& character, const glm::vec3& tint) const {
+khy::Outfit ClimbRaceModule::outfitOfCharacter(const std::string& character, const glm::vec3& tint) const {
     const std::vector<int> look = m_lobby ? m_lobby->lobby().lookFromText(character) : std::vector<int>{};
     return outfitOf(look.empty() ? std::vector<int>{ 0, 0, 4, 7, 6 } : look, tint);
 }
@@ -290,14 +290,14 @@ std::vector<ClimbRaceModule::Entry> ClimbRaceModule::wantedRoster() const {
     std::vector<Entry> out;
     std::vector<bool> nameUsed(kNameCount, false), colourUsed(kColourCount, false);
     int cpus = m_defaultCpus;
-    std::vector<int> difficulty(static_cast<size_t>(kke::Lobby::kMaxCpus), 1);
+    std::vector<int> difficulty(static_cast<size_t>(khy::Lobby::kMaxCpus), 1);
     for (const std::string& taken : onlineNames())
         for (int i = 0; i < kNameCount; ++i)
             if (taken == kNames[i]) nameUsed[static_cast<size_t>(i)] = true;
     if (m_lobby) {
-        const kke::Lobby& l = m_lobby->lobby();
+        const khy::Lobby& l = m_lobby->lobby();
         for (int seat : l.joinedSeats()) {
-            const kke::Lobby::Seat& s = l.seat(seat);
+            const khy::Lobby::Seat& s = l.seat(seat);
             const int n = std::clamp(s.look[0], 0, kNameCount - 1), c = std::clamp(s.look[1], 0, kColourCount - 1);
             nameUsed[static_cast<size_t>(n)] = colourUsed[static_cast<size_t>(c)] = true;
             out.push_back({ seat, 2, kNames[n], kColours[c].rgb, outfitOf(s.look, kColours[c].rgb), personOf(s.look), s.look });
@@ -317,8 +317,8 @@ std::vector<ClimbRaceModule::Entry> ClimbRaceModule::wantedRoster() const {
         const size_t ci = c == colourUsed.end() ? static_cast<size_t>(i) % kColourCount : static_cast<size_t>(c - colourUsed.begin());
         nameUsed[ni] = colourUsed[ci] = true;
         // Clothes of their own, the same on every screen (from their name).
-        const std::vector<int> look = { static_cast<int>(ni), static_cast<int>(ci), static_cast<int>((ni * 4 + 1) % kke::skinTones().size()),
-                                        static_cast<int>((ni * 5 + 7) % kke::clothColours().size()), static_cast<int>((ni + 6) % kke::clothColours().size()) };
+        const std::vector<int> look = { static_cast<int>(ni), static_cast<int>(ci), static_cast<int>((ni * 4 + 1) % khy::skinTones().size()),
+                                        static_cast<int>((ni * 5 + 7) % khy::clothColours().size()), static_cast<int>((ni + 6) % khy::clothColours().size()) };
         out.push_back({ -1, difficulty[static_cast<size_t>(i)], std::string(kNames[ni]) + " (CPU)", kColours[ci].rgb, outfitOf(look, kColours[ci].rgb), 0, look });
     }
     return out;
@@ -337,8 +337,8 @@ void ClimbRaceModule::removeRacer(Racer& r) {
 void ClimbRaceModule::buildRacers(const std::vector<Entry>& roster) {
     for (Racer& r : m_racers) removeRacer(r);
     m_racers.clear();
-    kke::RigidWorld& w = m_rigid->world();
-    const kke::Lobby* l = m_lobby ? &m_lobby->lobby() : nullptr;
+    khy::RigidWorld& w = m_rigid->world();
+    const khy::Lobby* l = m_lobby ? &m_lobby->lobby() : nullptr;
     for (size_t i = 0; i < roster.size(); ++i) {
         const Entry& e = roster[i];
         Racer r;
@@ -348,19 +348,19 @@ void ClimbRaceModule::buildRacers(const std::vector<Entry>& roster) {
         r.remote = e.remote || e.ghost; // posed from elsewhere: another machine, or the ghost
         r.ghost = e.ghost;
         r.netId = e.netId;
-        r.mouse = e.seat >= 0 && (!l ? e.seat == 0 : l->seat(e.seat).device != kke::Lobby::Device::Pad);
+        r.mouse = e.seat >= 0 && (!l ? e.seat == 0 : l->seat(e.seat).device != khy::Lobby::Device::Pad);
         r.difficulty = e.difficulty;
         r.name = e.name;
         r.tint = e.tint;
         r.outfit = e.outfit;
         r.person = e.person;
-        kke::RigidWorld::CharacterDesc cd;
+        khy::RigidWorld::CharacterDesc cd;
         cd.position = glm::vec3(static_cast<float>(i), 0.0f, 12.0f);
         r.id = w.addCharacter(cd);
         if (r.remote) w.setCharacterKinematic(r.id, true); // placed where its machine says
-        r.loco = std::make_unique<kke::Locomotion>(w, r.id);
-        r.climber = std::make_unique<kke::Climber>(*m_lanes[static_cast<size_t>(r.lane)]->wall);
-        r.rig.mode = kke::CameraRig::Mode::ThirdPerson;
+        r.loco = std::make_unique<khy::Locomotion>(w, r.id);
+        r.climber = std::make_unique<khy::Climber>(*m_lanes[static_cast<size_t>(r.lane)]->wall);
+        r.rig.mode = khy::CameraRig::Mode::ThirdPerson;
         r.rig.settings.armLength = 4.2f;
         r.rig.pitch = -5.0f;
         m_racers.push_back(std::move(r));
@@ -399,7 +399,7 @@ int ClimbRaceModule::humans() const {
     return static_cast<int>(std::count_if(m_racers.begin(), m_racers.end(), [](const Racer& r) { return r.seat >= 0; }));
 }
 
-kke::Camera& ClimbRaceModule::cameraOf(Racer& r) {
+khy::Camera& ClimbRaceModule::cameraOf(Racer& r) {
     return r.seat >= 0 && r.player == 0 ? m_app->camera() : r.camera;
 }
 
@@ -408,9 +408,9 @@ kke::Camera& ClimbRaceModule::cameraOf(Racer& r) {
 // the host sees who joined and a joiner sees who's already in.
 std::vector<ClimbRaceModule::Entry> ClimbRaceModule::lobbyRoster() const {
     std::vector<Entry> out = wantedRoster();
-    if (!m_net || m_net->role() == kke::NetModule::Role::Offline) return out;
+    if (!m_net || m_net->role() == khy::NetModule::Role::Offline) return out;
     if (netClient()) std::erase_if(out, [](const Entry& e) { return e.seat < 0; }); // a joiner's CPU climbers stay home
-    for (const kke::net::RemotePlayer& p : m_net->remotePlayers()) out.push_back(remoteEntry(p));
+    for (const khy::net::RemotePlayer& p : m_net->remotePlayers()) out.push_back(remoteEntry(p));
     return out;
 }
 
@@ -430,7 +430,7 @@ void ClimbRaceModule::updateLobby(float dt) {
 
     // The camera in front of the mountain, looking at the line-up.
     m_app->views().clear();
-    kke::Camera& cam = m_app->camera();
+    khy::Camera& cam = m_app->camera();
     const glm::vec3 stage(0.0f, 0.0f, 12.0f);
     cam.position = stage + glm::vec3(0.0f, 1.6f, 9.0f);
     cam.target = cam.position + glm::vec3(0.0f, -std::tan(glm::radians(5.0f)) * 10.0f, -10.0f); // 5 degrees down
@@ -446,7 +446,7 @@ void ClimbRaceModule::updateLobby(float dt) {
         const float k = dir.y < -0.02f ? -cam.position.y / dir.y : 12.0f;
         return cam.position + dir * std::min(k, 20.0f);
     };
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     int cpu = 0, other = 0;
     const int others = static_cast<int>(std::count_if(m_racers.begin(), m_racers.end(), [](const Racer& r) { return r.remote; }));
     const int cpus = static_cast<int>(m_racers.size()) - humans() - others;
@@ -463,7 +463,7 @@ void ClimbRaceModule::updateLobby(float dt) {
             r.net = netrace::Pose{};
             r.net.feet = feet;
             r.net.yaw = glm::degrees(std::atan2(face.x, -face.z));
-            r.net.loco = static_cast<uint8_t>(kke::Locomotion::State::Ground);
+            r.net.loco = static_cast<uint8_t>(khy::Locomotion::State::Ground);
             w.moveCharacter(r.id, feet);
             continue;
         }
@@ -473,7 +473,7 @@ void ClimbRaceModule::updateLobby(float dt) {
         const glm::vec3 at = w.characterPosition(r.id);
         if (glm::length(glm::vec2(at.x - feet.x, at.z - feet.z)) > 0.05f) r.loco->teleport(feet);
         r.loco->setFacing(glm::normalize(face));
-        r.loco->update(kke::Locomotion::Input{}, dt);
+        r.loco->update(khy::Locomotion::Input{}, dt);
         r.climber->recover(30.0f, dt); // fresh for the start
     }
     for (Racer& r : m_racers) animateBody(r, dt);
@@ -521,7 +521,7 @@ void ClimbRaceModule::startFromLobby() {
     if (m_howtoFirst) showHowTo(true);
     m_howtoFirst = false;
     const int online = static_cast<int>(std::count_if(m_racers.begin(), m_racers.end(), [](const Racer& r) { return r.remote && !r.ghost; }));
-    kke::log::get(name())->info("race: {} climbers: {} playing here, {} online, {} CPU, on {} (seed {})", m_racers.size(), humans(), online,
+    khy::log::get(name())->info("race: {} climbers: {} playing here, {} online, {} CPU, on {} (seed {})", m_racers.size(), humans(), online,
                                 faces() - humans() - online, m_mountain.name, m_mountain.desc.seed);
 }
 

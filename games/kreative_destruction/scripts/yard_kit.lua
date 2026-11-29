@@ -26,7 +26,7 @@ local doc = ui.open([[
 ui.show(doc, shared.hudShown()) -- steps aside under a menu or a screen (01_state.lua)
 hook.Add("HudShown", "kit", function(on) ui.show(doc, on) end)
 
--- Kees 2026-11-28: the button's picture follows the device in use (engine <prompt>, kke::ButtonPrompts).
+-- Kees 2026-11-28: the button's picture follows the device in use (engine <prompt>, khy::ButtonPrompts).
 local function row(action, name, isHeld)
   return ('<div class="row"><prompt action="%s" label=""/> %s%s</div>'):format(action, name,
     isHeld and ' <span class="held">(in your inventory: press to put down)</span>' or "")

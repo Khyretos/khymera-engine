@@ -18,7 +18,7 @@ next to them, so anyone can re-run them.
 
 ## 1. What the numbers say today
 
-### Physics: the volcano (`kke_physics_lab volcano`)
+### Physics: the volcano (`khy_physics_lab volcano`)
 
 Breakable boulders (0.5-1.4 m, 8-14 Voronoi pieces each, ~160 tets)
 thrown from a crater onto a 40 x 40 m area, debris budget on, lava as
@@ -116,7 +116,7 @@ How games of this kind do it (Roblox, Fortnite, Rust, Valheim):
 - **Destruction is mostly cosmetic.** The server sends *"object 812
   broke: these borders, this impact"* (a few bytes). Each client
   replays the break with the same Voronoi pieces, because the pieces
-  come from `kke::fractureSeed(world, object)` and are identical
+  come from `khy::fractureSeed(world, object)` and are identical
   everywhere. The *debris* doesn't need to match between clients (and
   won't: floating-point physics isn't bit-identical across CPUs and
   thread counts). Only pieces that matter for gameplay (a bridge span,
@@ -166,9 +166,9 @@ enough" stays a number, not a feeling.
 ## 4. Re-running the numbers
 
 ```bash
-cmake --build build --target kke_physics_lab
-build/bin/tools/kke_physics_lab volcano 20 1 2 150 0     # seconds threads rocks/s budget lava
-build/bin/tools/kke_physics_lab shoot voronoi 18         # breaking a crate
-build/bin/tools/kke_physics_lab fracture all 20          # stability of every pattern
-taskset -c 0 build/bin/tools/kke_physics_lab volcano ... # pinned to one core (min-spec CPU)
+cmake --build build --target khy_physics_lab
+build/bin/tools/khy_physics_lab volcano 20 1 2 150 0     # seconds threads rocks/s budget lava
+build/bin/tools/khy_physics_lab shoot voronoi 18         # breaking a crate
+build/bin/tools/khy_physics_lab fracture all 20          # stability of every pattern
+taskset -c 0 build/bin/tools/khy_physics_lab volcano ... # pinned to one core (min-spec CPU)
 ```

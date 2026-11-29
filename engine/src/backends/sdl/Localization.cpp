@@ -1,9 +1,9 @@
-#include "kke/Localization.h"
-#include "kke/Isolation.h"
-#include "kke/Parse.h"
+#include "khy/Localization.h"
+#include "khy/Isolation.h"
+#include "khy/Parse.h"
 
-#include "kke/Bidi.h"
-#include "kke/Concat.h"
+#include "khy/Bidi.h"
+#include "khy/Concat.h"
 
 #include <SDL3/SDL.h>
 #include <nlohmann/json.hpp>
@@ -19,7 +19,7 @@
 #include <sstream>
 #include <system_error>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -79,7 +79,7 @@ Operands operandsOf(double n) {
     std::string frac = std::strchr(buf, '.') + 1;
     while (!frac.empty() && frac.back() == '0') frac.pop_back();
     o.v = static_cast<int>(frac.size());
-    o.f = o.t = frac.empty() ? 0 : kke::toInt64(frac.c_str());
+    o.f = o.t = frac.empty() ? 0 : khy::toInt64(frac.c_str());
     return o;
 }
 
@@ -721,4 +721,4 @@ void Localization::removeOnChange(int id) {
     m_listeners.erase(id);
 }
 
-} // namespace kke
+} // namespace khy

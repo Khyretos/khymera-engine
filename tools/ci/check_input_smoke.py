@@ -6,7 +6,7 @@ window events and fails when any of them heard nothing (docs/TEST_HARNESS.md
     python3 tools/ci/check_input_smoke.py                 # a virtual display, software Vulkan
     python3 tools/ci/check_input_smoke.py --bin build/bin # where the built programs are
 
-Runs kke_input_smoke (tools/input_smoke/main.cpp) on Xvfb the way tools/check_game runs a
+Runs khy_input_smoke (tools/input_smoke/main.cpp) on Xvfb the way tools/check_game runs a
 game. The program prints one "input_smoke: PASS/FAIL <stage>" line a stage; this script
 fails when a stage is missing, failed, or the program ended before it said RESULT.
 """
@@ -36,26 +36,26 @@ def main():
     ap.add_argument("--log", help="save the program's whole log here")
     args = ap.parse_args()
 
-    binary = next((pathlib.Path(args.bin) / k / "kke_input_smoke" for k in ("tools", "games", "")
-                   if (pathlib.Path(args.bin) / k / "kke_input_smoke").exists()), None)
+    binary = next((pathlib.Path(args.bin) / k / "khy_input_smoke" for k in ("tools", "games", "")
+                   if (pathlib.Path(args.bin) / k / "khy_input_smoke").exists()), None)
     if not binary:
-        sys.exit("check_input_smoke: kke_input_smoke not found; build it first: cmake --build build --target kke_input_smoke")
+        sys.exit("check_input_smoke: khy_input_smoke not found; build it first: cmake --build build --target khy_input_smoke")
 
     xvfb = None
     if args.headless or not os.environ.get("DISPLAY"):
         xvfb = xdisplay.Xvfb()
         os.environ["DISPLAY"] = xvfb.name
-    # The window is pinned at 1280x720, the title shows (no KKE_MAIN_MENU=0), the clock is the game's own
+    # The window is pinned at 1280x720, the title shows (no KHY_MAIN_MENU=0), the clock is the game's own
     # (fixed frames: the same run everywhere) and a pad is heard without the window's focus.
-    env = dict(os.environ, KKE_SKIP_INTRO="1", KKE_FULL_SPEED_IN_BACKGROUND="1", KKE_WINDOW="1280x720",
+    env = dict(os.environ, KHY_SKIP_INTRO="1", KHY_FULL_SPEED_IN_BACKGROUND="1", KHY_WINDOW="1280x720",
                SDL_VIDEODRIVER=os.environ.get("SDL_VIDEODRIVER", "x11"), SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS="1")
-    env.pop("KKE_MAIN_MENU", None)
+    env.pop("KHY_MAIN_MENU", None)
     if args.shots:
-        env["KKE_SHOTS"] = args.shots
+        env["KHY_SHOTS"] = args.shots
     if xvfb:
         env.update(xdisplay.headless_env())
     # The program keeps its settings and input files next to itself: a run in a folder of its own.
-    work = tempfile.mkdtemp(prefix="kke_input_smoke_")
+    work = tempfile.mkdtemp(prefix="khy_input_smoke_")
     lines = []
     code = None
     try:

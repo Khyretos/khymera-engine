@@ -1,6 +1,6 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-// Volumetric fog, step 1 of 2 (ENG-F03, kke::VolumetricFogPass): for each
+// Volumetric fog, step 1 of 2 (ENG-F03, khy::VolumetricFogPass): for each
 // cell of the grid over the view frustum, how thick the height fog is there
 // and the light it sends towards the camera: the sky's (the fog colour),
 // the sun's where the shadow map says it reaches (light shafts), and the
@@ -11,7 +11,7 @@
 // Lit shaders draw it per pixel instead (lighting_ubo.glsl groundMistAlong).
 layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
 
-#define KKE_COMPUTE
+#define KHY_COMPUTE
 #include "pbr_common.glsl" // the lighting UBO (set 0) and the shadow map (set 1)
 
 layout(set = 2, binding = 0, rgba16f) uniform writeonly image3D cells; // rgb = light towards the camera per unit of fog, a = extinction per metre

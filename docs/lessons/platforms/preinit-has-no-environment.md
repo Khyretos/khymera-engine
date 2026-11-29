@@ -7,7 +7,7 @@ status: merged
 date: 2026-11-14
 tasks: [107c]
 tags: [avx2, cpu, preinit, getenv, environment, glibc]
-what: "The start-up CPU check ran from .preinit_array, but getenv() found nothing there, so KKE_PRETEND_OLD_CPU and the desktop window never worked."
+what: "The start-up CPU check ran from .preinit_array, but getenv() found nothing there, so KHY_PRETEND_OLD_CPU and the desktop window never worked."
 why: "Kees's rule that an old CPU gets a plain message (and a window when started from an icon), and a switch to see that message on a new PC."
 how: "Take the environment from the preinit function's third argument (envp), look names up in it by hand, search PATH by hand, and pass envp to posix_spawn."
 purpose: "A player with an old PC who starts the game from an icon sees a window that says why it can't run and how to rebuild, instead of nothing happening."
@@ -26,14 +26,14 @@ check (after start-up, `setenv()` may move the real environment).
 Why it hid: the check itself (CPUID against the build's flags) needs no
 environment, so an emulated old CPU (`qemu-x86_64 -cpu Westmere`) showed the
 message and the cloud called it done. Only the parts that read the
-environment broke: the `KKE_PRETEND_OLD_CPU=1` switch (soucouyant: exit 0, no
+environment broke: the `KHY_PRETEND_OLD_CPU=1` switch (soucouyant: exit 0, no
 message, although the built mask was 0x1ff) and the zenity/kdialog window
 (DISPLAY looked unset). A unit test that called `refuseToStart()` by hand
 passed, because by then the environment is set up.
 
 Values: glibc 2.39, a 10-line C program: `environ=(nil)` and
 `getenv("FOO")=(null)` in preinit, `FOO=bar` in main. Old CpuCheck.cpp with
-KKE_PRETEND_OLD_CPU=1: exit 0; new: the message and exit 86, and a stand-in
+KHY_PRETEND_OLD_CPU=1: exit 0; new: the message and exit 86, and a stand-in
 zenity on PATH received `--error ... --text=This build ... needs a CPU with AVX2`.
 
 Rule: test start-up code by starting the real program (the test

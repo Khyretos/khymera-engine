@@ -1,5 +1,5 @@
-// Credit: see kke/Hair.h.
-#include "kke/Hair.h"
+// Credit: see khy/Hair.h.
+#include "khy/Hair.h"
 
 #include <glm/geometric.hpp>
 #include <glm/gtc/constants.hpp>
@@ -7,7 +7,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -677,4 +677,4 @@ float hairLodMotion(const HairLod& lod, float distance) {
     return 1.0f + (far - 1.0f) * t;
 }
 
-} // namespace kke
+} // namespace khy

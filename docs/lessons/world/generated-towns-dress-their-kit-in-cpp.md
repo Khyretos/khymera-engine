@@ -47,7 +47,7 @@ street pieces at 2000 models.
 
 ## How to check it
 
-`KKE_OPTION_SCENE=city KKE_OPTION_DEMO=3 ./kke demo worlds`: the town's
+`KHY_OPTION_SCENE=city KHY_OPTION_DEMO=3 ./khy demo worlds`: the town's
 buildings in their Synty walls, windows, shop fronts and roofs; the log says
 "city kit: N pieces" and no maxModelsPerScript line.
 

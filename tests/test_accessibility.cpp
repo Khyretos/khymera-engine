@@ -1,6 +1,6 @@
-#include "kke/Accessibility.h"
-#include "kke/EngineSettings.h"
-#include "kke/Subtitles.h"
+#include "khy/Accessibility.h"
+#include "khy/EngineSettings.h"
+#include "khy/Subtitles.h"
 
 #include <gtest/gtest.h>
 
@@ -19,8 +19,8 @@
 // Accessibility (docs/ACCESSIBILITY.md): colour correction for the colour-blind,
 // the screen reader hook, and the captions' timing.
 
-using kke::Accessibility;
-using kke::Subtitles;
+using khy::Accessibility;
+using khy::Subtitles;
 
 TEST(Accessibility, OffAndZeroStrengthLeaveColoursAlone) {
     for (const char* mode : { "off", "", "rainbow" })
@@ -83,7 +83,7 @@ TEST(Accessibility, SettingsSetTheOptionsAndListenersHearRealChanges) {
     Accessibility a;
     int heard = 0;
     a.onChange([&] { ++heard; });
-    kke::EngineSettings s;
+    khy::EngineSettings s;
     s.accessibility.reduceMotion = true;
     s.accessibility.colorBlind = "tritanopia";
     s.accessibility.colorBlindStrength = 0.4f;
@@ -140,7 +140,7 @@ TEST(Accessibility, SystemSpeechIsThereOrNullButNeverBroken) {
 // start. A stand-in spd-say that shouts on stdout and stderr shows the probe and the speech stay quiet
 // and that the words still reach the program.
 TEST(Accessibility, SpeechProbeAndSpeechPrintNothing) {
-    char dirTemplate[] = "/tmp/kke-speech-XXXXXX";
+    char dirTemplate[] = "/tmp/khy-speech-XXXXXX";
     ASSERT_NE(mkdtemp(dirTemplate), nullptr);
     const std::string dir = dirTemplate;
     const std::string program = dir + "/spd-say";
@@ -193,7 +193,7 @@ TEST(Accessibility, SpeechProbeAndSpeechPrintNothing) {
 }
 
 TEST(Accessibility, SpeechIsOffWhenTheProgramFailsOrIsMissing) {
-    char dirTemplate[] = "/tmp/kke-speech-XXXXXX";
+    char dirTemplate[] = "/tmp/khy-speech-XXXXXX";
     ASSERT_NE(mkdtemp(dirTemplate), nullptr);
     const std::string dir = dirTemplate;
     const std::string program = dir + "/spd-say";

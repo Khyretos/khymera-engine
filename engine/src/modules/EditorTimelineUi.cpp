@@ -6,25 +6,25 @@
 // step; Save writes the timeline back to its JSON file (timelines/timeline<id>.json for one made in Lua).
 // Render to video writes the frame plan and prints the command line (fixed time step, one picture a frame).
 //
-// Test hooks (the build thread cannot click): KKE_EDITOR_TIMELINE_STEPS=step,step,... runs one step every 15 frames
+// Test hooks (the build thread cannot click): KHY_EDITOR_TIMELINE_STEPS=step,step,... runs one step every 15 frames
 // once the timeline is open, through the same calls the mouse uses: select:T:I, dragkey:T:I:seconds, addkey:T:seconds,
 // deletekey:T:I, event:seconds:name, marker:seconds:name, keycamera, record:frames, undo, redo, save, render, scrub:seconds.
-// KKE_EDITOR_TIMELINE=<id>[:<seconds>[:play][:select]] opens the panel on that timeline, scrubbed to that time
+// KHY_EDITOR_TIMELINE=<id>[:<seconds>[:play][:select]] opens the panel on that timeline, scrubbed to that time
 // (or playing), with the second key of the first track selected for :select.
-#include "kke/Isolation.h"
-#include "kke/modules/EditorModule.h"
-#include "kke/Parse.h"
+#include "khy/Isolation.h"
+#include "khy/modules/EditorModule.h"
+#include "khy/Parse.h"
 
 #include "EditorWindows.h"
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/Log.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/ScriptTimeline.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/Log.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/ScriptTimeline.h"
+#include "khy/modules/ScriptModule.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <glm/gtc/quaternion.hpp>
 
@@ -38,7 +38,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 
@@ -67,7 +67,7 @@ glm::vec4 sampleTrack(const TimelineTrack& tr, float t) {
     return glm::mix(a.value, b.value, k);
 }
 
-uint32_t rowColour(int row) { return row % 2 ? kke::ui::rgba(255, 255, 255, 10) : kke::ui::rgba(255, 255, 255, 4); }
+uint32_t rowColour(int row) { return row % 2 ? khy::ui::rgba(255, 255, 255, 10) : khy::ui::rgba(255, 255, 255, 4); }
 
 } // namespace
 
@@ -125,13 +125,13 @@ void EditorModule::timelineTick() {
     // The hook.
     if (!m_tlHookRead) {
         m_tlHookRead = true;
-        if (const char* h = dev::env("KKE_EDITOR_TIMELINE"); h && *h) {
+        if (const char* h = dev::env("KHY_EDITOR_TIMELINE"); h && *h) {
             std::string spec = h;
             m_showTimeline = true;
-            m_tlHookId = kke::toInt(spec.c_str());
+            m_tlHookId = khy::toInt(spec.c_str());
             const size_t c1 = spec.find(':');
             if (c1 != std::string::npos) {
-                m_tlHookTime = float(kke::toDouble(spec.c_str() + c1 + 1));
+                m_tlHookTime = float(khy::toDouble(spec.c_str() + c1 + 1));
                 m_tlHookPlay = spec.find(":play", c1) != std::string::npos;
                 m_tlHookSelect = spec.find(":select", c1) != std::string::npos;
             }
@@ -157,7 +157,7 @@ void EditorModule::timelineTick() {
     }
     if (!m_tlStepsRead) {
         m_tlStepsRead = true;
-        if (const char* h = dev::env("KKE_EDITOR_TIMELINE_STEPS"); h && *h) {
+        if (const char* h = dev::env("KHY_EDITOR_TIMELINE_STEPS"); h && *h) {
             std::string all = h, one;
             size_t from = 0;
             while (from <= all.size()) {
@@ -186,8 +186,8 @@ void EditorModule::timelineTick() {
         }
         m_tlSteps.erase(m_tlSteps.begin());
         Timeline& tl = *st->timeline(m_tlId);
-        auto num = [&](size_t i) { return i < f.size() ? float(kke::toDouble(f[i].c_str())) : 0.0f; };
-        auto idx = [&](size_t i) { return i < f.size() ? size_t(std::max(0, kke::toInt(f[i].c_str()))) : size_t(0); };
+        auto num = [&](size_t i) { return i < f.size() ? float(khy::toDouble(f[i].c_str())) : 0.0f; };
+        auto idx = [&](size_t i) { return i < f.size() ? size_t(std::max(0, khy::toInt(f[i].c_str()))) : size_t(0); };
         if (!m_tlDirty || !m_tlSnap) m_tlSnap = std::make_unique<Timeline>(tl);
         const std::string& cmd = f.empty() ? std::string() : f[0];
         bool edited = true;
@@ -226,7 +226,7 @@ void EditorModule::timelineTick() {
             m_tlLabel = "key camera";
         } else if (cmd == "record") {
             m_tlRecord = true;
-            m_tlRecordFrames = std::max(1, kke::toInt(f.size() > 1 ? f[1].c_str() : "120"));
+            m_tlRecordFrames = std::max(1, khy::toInt(f.size() > 1 ? f[1].c_str() : "120"));
             st->play(m_tlId);
             edited = false;
         } else if (cmd == "undo") {
@@ -247,7 +247,7 @@ void EditorModule::timelineTick() {
             st->seek(m_tlId, num(1));
             edited = false;
         } else {
-            log::get(name())->warn("KKE_EDITOR_TIMELINE_STEPS: unknown step '{}'", cmd);
+            log::get(name())->warn("KHY_EDITOR_TIMELINE_STEPS: unknown step '{}'", cmd);
             edited = false;
         }
         if (edited) timelineCommit(m_tlLabel.c_str());
@@ -441,11 +441,11 @@ void EditorModule::timelinePanel() {
             m_tlPxPerSec = std::clamp(m_tlPxPerSec * (gui::mouseWheel() > 0 ? 1.15f : 1.0f / 1.15f), 4.0f, 2000.0f);
             m_tlScroll = std::max(0.0f, before - (mouse.x - areaX) / m_tlPxPerSec);
         }
-        if (hovered && gui::isMouseDragging(kke::MouseButton::Middle)) {
+        if (hovered && gui::isMouseDragging(khy::MouseButton::Middle)) {
             m_tlScroll = std::max(0.0f, m_tlScroll - gui::mouseDelta().x / m_tlPxPerSec);
         }
         // Backgrounds, ruler, grid.
-        dl.addRectFilled(p0, glm::vec2(p0.x + width, p0.y + viewH), kke::ui::rgba(0, 0, 0, 40));
+        dl.addRectFilled(p0, glm::vec2(p0.x + width, p0.y + viewH), khy::ui::rgba(0, 0, 0, 40));
         for (size_t r = 0; r < rows.size(); ++r) {
             const float y = p0.y + kRulerHeight + kRowHeight * float(r);
             dl.addRectFilled(glm::vec2(p0.x, y), glm::vec2(p0.x + width, y + kRowHeight), rowColour(int(r)));
@@ -463,10 +463,10 @@ void EditorModule::timelinePanel() {
             if (toX(t) >= p0.x + width) break;
             const float x = toX(t);
             if (x < areaX) continue;
-            dl.addLine(glm::vec2(x, p0.y + kRulerHeight - 6.0f), glm::vec2(x, p0.y + viewH), kke::ui::rgba(255, 255, 255, 28));
+            dl.addLine(glm::vec2(x, p0.y + kRulerHeight - 6.0f), glm::vec2(x, p0.y + viewH), khy::ui::rgba(255, 255, 255, 28));
             char buf[24];
             std::snprintf(buf, sizeof(buf), "%g", double(t));
-            dl.addText(glm::vec2(x + 3.0f, p0.y + 3.0f), kke::ui::rgba(255, 255, 255, 150), buf);
+            dl.addText(glm::vec2(x + 3.0f, p0.y + 3.0f), khy::ui::rgba(255, 255, 255, 150), buf);
         }
         dl.pushClipRect(glm::vec2(areaX, p0.y), glm::vec2(p0.x + width, p0.y + viewH), true);
         // The end of the timeline.
@@ -483,7 +483,7 @@ void EditorModule::timelinePanel() {
         auto diamond = [&](float x, float y, uint32_t col, bool sel) {
             const float r = kKeyRadius;
             dl.addQuadFilled(glm::vec2(x, y - r), glm::vec2(x + r, y), glm::vec2(x, y + r), glm::vec2(x - r, y), col);
-            if (sel) dl.addQuad(glm::vec2(x, y - r - 2), glm::vec2(x + r + 2, y), glm::vec2(x, y + r + 2), glm::vec2(x - r - 2, y), kke::ui::rgba(255, 255, 255, 255), 2.0f);
+            if (sel) dl.addQuad(glm::vec2(x, y - r - 2), glm::vec2(x + r + 2, y), glm::vec2(x, y + r + 2), glm::vec2(x - r - 2, y), khy::ui::rgba(255, 255, 255, 255), 2.0f);
         };
         for (size_t r = 0; r < rows.size(); ++r) {
             const float cy = p0.y + kRulerHeight + kRowHeight * (float(r) + 0.5f);
@@ -494,7 +494,7 @@ void EditorModule::timelinePanel() {
                 for (size_t k = 0; k < tr.keys.size(); ++k) {
                     const bool sel = m_tlSel == SelKey && m_tlTrack == row.index && m_tlIndex == k;
                     if (k + 1 < tr.keys.size())
-                        dl.addLine(glm::vec2(toX(tr.keys[k].time), cy), glm::vec2(toX(tr.keys[k + 1].time), cy), kke::ui::rgba(255, 255, 255, tr.muted ? 20 : 60), 2.0f);
+                        dl.addLine(glm::vec2(toX(tr.keys[k].time), cy), glm::vec2(toX(tr.keys[k + 1].time), cy), khy::ui::rgba(255, 255, 255, tr.muted ? 20 : 60), 2.0f);
                     diamond(toX(tr.keys[k].time), cy, ui::colour(ui::Colour::Orange, tr.muted ? 0.4f : 1.0f), sel);
                     consider(SelKey, row.index, k, toX(tr.keys[k].time), cy);
                 }
@@ -503,7 +503,7 @@ void EditorModule::timelinePanel() {
                     const TimelineEvent& e = tl->events()[i];
                     const float x = toX(e.time);
                     diamond(x, cy, ui::colour(ui::Colour::Warn), m_tlSel == SelEvent && m_tlIndex == i);
-                    dl.addText(glm::vec2(x + 9.0f, cy - 7.0f), kke::ui::rgba(255, 255, 255, 190), e.name.c_str());
+                    dl.addText(glm::vec2(x + 9.0f, cy - 7.0f), khy::ui::rgba(255, 255, 255, 190), e.name.c_str());
                     consider(SelEvent, 0, i, x, cy);
                 }
             } else if (row.kind == SelMarker) {
@@ -512,7 +512,7 @@ void EditorModule::timelinePanel() {
                     const float x = toX(m.time);
                     dl.addLine(glm::vec2(x, p0.y + kRulerHeight), glm::vec2(x, p0.y + viewH), ui::colour(ui::Colour::Lilac, 0.35f));
                     diamond(x, cy, ui::colour(ui::Colour::Lilac), m_tlSel == SelMarker && m_tlIndex == i);
-                    dl.addText(glm::vec2(x + 9.0f, cy - 7.0f), kke::ui::rgba(255, 255, 255, 190), m.name.c_str());
+                    dl.addText(glm::vec2(x + 9.0f, cy - 7.0f), khy::ui::rgba(255, 255, 255, 190), m.name.c_str());
                     consider(SelMarker, 0, i, x, cy);
                 }
             } else if (row.kind == SelSpan || row.kind == SelClip) {
@@ -523,8 +523,8 @@ void EditorModule::timelinePanel() {
                 const bool sel = m_tlSel == row.kind && m_tlIndex == row.index;
                 const glm::vec2 a(toX(start), cy - 7.0f), b(std::max(toX(end), toX(start) + 4.0f), cy + 7.0f);
                 dl.addRectFilled(a, b, span ? ui::colour(ui::Colour::Warn, 0.55f) : ui::colour(ui::Colour::Lilac, 0.6f), 3.0f);
-                if (sel) dl.addRect(a, b, kke::ui::rgba(255, 255, 255, 255), 3.0f, 2.0f);
-                if (!span) dl.addText(glm::vec2(a.x + 4.0f, cy - 7.0f), kke::ui::rgba(255, 255, 255, 220), tl->clips()[row.index].clip.c_str());
+                if (sel) dl.addRect(a, b, khy::ui::rgba(255, 255, 255, 255), 3.0f, 2.0f);
+                if (!span) dl.addText(glm::vec2(a.x + 4.0f, cy - 7.0f), khy::ui::rgba(255, 255, 255, 220), tl->clips()[row.index].clip.c_str());
                 if (mouse.x >= a.x && mouse.x <= b.x && std::fabs(mouse.y - cy) <= 8.0f && hit.kind == SelNone) hit = { row.kind, 0, row.index, 0.0f };
             }
         }
@@ -559,7 +559,7 @@ void EditorModule::timelinePanel() {
             st->pause(m_tlId);
             st->seek(m_tlId, std::clamp(snap(toT(mouse.x)), 0.0f, length));
         }
-        if (active && m_tlDragKind != SelNone && gui::isMouseDragging(kke::MouseButton::Left, 3.0f)) {
+        if (active && m_tlDragKind != SelNone && gui::isMouseDragging(khy::MouseButton::Left, 3.0f)) {
             const float want = snap(toT(mouse.x));
             if (m_tlDragKind == SelKey) {
                 if (const TimelineTrack* tr = tl->track(m_tlTrack); tr && m_tlIndex < tr->keys.size() && tr->keys[m_tlIndex].time != want) {
@@ -600,7 +600,7 @@ void EditorModule::timelinePanel() {
             }
         }
         // Double click on a track row: a key there.
-        if (hovered && gui::isMouseDoubleClicked(kke::MouseButton::Left) && !inRuler && mouse.x >= areaX && hit.kind == SelNone) {
+        if (hovered && gui::isMouseDoubleClicked(khy::MouseButton::Left) && !inRuler && mouse.x >= areaX && hit.kind == SelNone) {
             const int r = int((mouse.y - p0.y - kRulerHeight) / kRowHeight);
             if (r >= 0 && size_t(r) < rows.size() && rows[size_t(r)].kind == SelKey) {
                 const size_t track = rows[size_t(r)].index;
@@ -619,7 +619,7 @@ void EditorModule::timelinePanel() {
     }
     gui::endChild();
     if (gui::isItemHovered() || gui::isWindowHovered(gui::HoveredFlags::ChildWindows))
-        if (gui::isKeyPressed(kke::Key::Delete) && m_tlSel != SelNone && !gui::wantTextInput()) {
+        if (gui::isKeyPressed(khy::Key::Delete) && m_tlSel != SelNone && !gui::wantTextInput()) {
             if (m_tlSel == SelKey) tl->removeKey(m_tlTrack, m_tlIndex);
             else if (m_tlSel == SelEvent) tl->removeEvent(m_tlIndex);
             else if (m_tlSel == SelMarker) tl->removeMarker(m_tlIndex);
@@ -842,16 +842,16 @@ void EditorModule::timelineRender(std::string* message) {
     std::error_code ec;
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     const std::filesystem::path dir = std::filesystem::path(scripts ? scripts->projectFolder() : std::string()) / "renders" / ("timeline" + std::to_string(m_tlId)); // in the game's folder (R7)
-    kke::isolation::makeFolders(dir, ec);
+    khy::isolation::makeFolders(dir, ec);
     std::string plan;
-    const int first = 22; // KKE_EDITOR_TIMELINE starts the timeline after 20 editor frames; picture i is taken i frames later
+    const int first = 22; // KHY_EDITOR_TIMELINE starts the timeline after 20 editor frames; picture i is taken i frames later
     for (int i = 0; i < frames; ++i) {
         char line[160];
         std::snprintf(line, sizeof(line), "%d:%s/f%05d.png\n", first + i, dir.string().c_str(), i);
         plan += line;
     }
     const std::filesystem::path planFile = dir / "shots.txt";
-    kke::isolation::ofstream out(planFile, std::ios::binary);
+    khy::isolation::ofstream out(planFile, std::ios::binary);
     out << plan;
     out.close();
     if (!out) {
@@ -860,9 +860,9 @@ void EditorModule::timelineRender(std::string* message) {
     }
     char cmd[640];
     std::snprintf(cmd, sizeof(cmd),
-                  "KKE_EDITOR=1 KKE_EDITOR_TIMELINE=%d:0:play KKE_FIXED_DT=%d KKE_SHOTS=@%s KKE_QUIT_AT_FRAME=%d <the game>; then: ffmpeg -framerate %d -i %s/f%%05d.png -pix_fmt yuv420p timeline%d.mp4",
+                  "KHY_EDITOR=1 KHY_EDITOR_TIMELINE=%d:0:play KHY_FIXED_DT=%d KHY_SHOTS=@%s KHY_QUIT_AT_FRAME=%d <the game>; then: ffmpeg -framerate %d -i %s/f%%05d.png -pix_fmt yuv420p timeline%d.mp4",
                   m_tlId, kFps, std::filesystem::absolute(planFile).string().c_str(), first + frames + 3, kFps, dir.string().c_str(), m_tlId);
     if (message) *message = std::string("Frame plan: ") + planFile.string() + " (" + std::to_string(frames) + " frames at " + std::to_string(kFps) + " fps). Run: " + cmd;
 }
 
-} // namespace kke
+} // namespace khy

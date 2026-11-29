@@ -4,12 +4,12 @@
 
 *Khymera Sea Demo* (`demos/sea_demo/`). Ships with sails, wind, guns that dent and sink hulls, on an ocean with real buoyancy.
 
-Run it: `cd build/bin && ./kke demo sea`. The page that describes the demo: [sea_demo](../../demos/sea_demo.md).
+Run it: `cd build/bin && ./khy demo sea`. The page that describes the demo: [sea_demo](../../demos/sea_demo.md).
 
 ## Do this
 
 1. Pick ships from the Synty pirate pack; each gets speed, turning and guns in `Ships.cpp`.
-2. Floating comes from the ocean (`kke/Ocean.h`, `OceanRenderer.h`) and buoyancy.
+2. Floating comes from the ocean (`khy/Ocean.h`, `OceanRenderer.h`) and buoyancy.
 3. Battle logic (aim arcs, splashes, dents, sinking) is in `Battle.cpp`; free-sail and target-practice are modes of the same world.
 4. Add online play with the Lobby and Network modules.
 
@@ -17,7 +17,7 @@ Run it: `cd build/bin && ./kke demo sea`. The page that describes the demo: [sea
 
 - Engine modules (from its `game.json`): `Settings`, `Input`, `Physics`, `Models`, `UI`, `GameShell`, `Audio`, `Lobby`, `Network`, `SeaDemo`, `DemoPanel`, `Stats`, `DebugControl`, `DemoControls`.
 - 18 files in the folder; C++ of its own besides `main.cpp`.
-- C++ headers worth reading: `kke/Ocean.h`, `kke/OceanRenderer.h`, `kke/Buoyancy.h` ([all headers](../reference/cpp-api.md)).
+- C++ headers worth reading: `khy/Ocean.h`, `khy/OceanRenderer.h`, `khy/Buoyancy.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [ASSETS.md](../../ASSETS.md), [GAME_SHELL.md](../../GAME_SHELL.md), [LOBBY.md](../../LOBBY.md), [NETWORKING.md](../../NETWORKING.md), [SCALING.md](../../SCALING.md), [cookbook/physics.md](../../cookbook/physics.md).
 
 All the recipes: [make this kind of game](index.md). The project layout and how a demo is put together: [projects](../projects.md), [anatomy of a demo](../demo-anatomy.md).

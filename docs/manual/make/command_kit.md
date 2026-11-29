@@ -4,11 +4,11 @@
 
 *Command Kit* (`games/command_kit/`). A small library (not a game) with the people, scenery and command input that Platoon and Pet Companion share.
 
-Run it: `cd build/bin && ./kke game command_kit`. The page that describes the game: [command_kit](../../demos/command_kit.md).
+Run it: `cd build/bin && ./khy game command_kit`. The page that describes the game: [command_kit](../../demos/command_kit.md).
 
 ## Do this
 
-1. Link `kke_command_kit` from your game's CMake.
+1. Link `khy_command_kit` from your game's CMake.
 2. Use `HumanoidKit` for people on screen, `Scenery` for the ground and Synty pieces, `CommandInput` for mouse/pad/touch selecting.
 3. Read Platoon and Pet Companion as two games made from the same kit.
 
@@ -17,7 +17,7 @@ Run it: `cd build/bin && ./kke game command_kit`. The page that describes the ga
 - Engine modules (from its `game.json`): none, it is Lua only.
 - Screens (RML/RCSS): `ui/command_hud.rml`.
 - 20 files in the folder; C++ of its own besides `main.cpp`.
-- C++ headers worth reading: `kke/Orders.h`, `kke/ButtonPrompts.h` ([all headers](../reference/cpp-api.md)).
+- C++ headers worth reading: `khy/Orders.h`, `khy/ButtonPrompts.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [COMMANDS.md](../../COMMANDS.md), [AI.md](../../AI.md).
 
 All the recipes: [make this kind of game](index.md). The project layout and how a demo is put together: [projects](../projects.md), [anatomy of a demo](../demo-anatomy.md).

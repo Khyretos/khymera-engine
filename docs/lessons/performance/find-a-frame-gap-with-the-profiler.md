@@ -20,10 +20,10 @@ Context: kk-engine, 1 Nov 2026. With ray-traced shadows on, the natural_light co
 
 ### The method (tested)
 
-1. Put CPU zones round every step of the suspect code: `KKE_PROFILE_SCOPE("name")`. Put a GPU zone
+1. Put CPU zones round every step of the suspect code: `KHY_PROFILE_SCOPE("name")`. Put a GPU zone
    round its command recording: `Renderer::GpuZone`. Put a named zone on every place that can wait
    for the GPU, such as `vkDeviceWaitIdle`, a one-off submit, or a readback.
-2. Capture with `KKE_PROFILE=file.json:300`. Read the zones in steady state only (skip the first 60
+2. Capture with `KHY_PROFILE=file.json:300`. Read the zones in steady state only (skip the first 60
    frames: loading is different). A short Python script over `traceEvents` is enough; use medians,
    not averages.
 3. Tag each wait site with its own name, such as its line number, to find which one fires.

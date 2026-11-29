@@ -3,7 +3,7 @@
 #include <fstream>
 #include <stdexcept>
 
-namespace kke {
+namespace khy {
 
 // Loads a compiled .spv file into 32-bit words.
 std::vector<uint32_t> loadSpirv(const std::string& path) {
@@ -23,4 +23,4 @@ std::vector<uint32_t> loadSpirv(const std::string& path) {
     return words;
 }
 
-} // namespace kke
+} // namespace khy

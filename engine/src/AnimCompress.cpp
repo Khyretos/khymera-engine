@@ -1,5 +1,5 @@
-// Credit: see kke/AnimCompress.h.
-#include "kke/AnimCompress.h"
+// Credit: see khy/AnimCompress.h.
+#include "khy/AnimCompress.h"
 
 #define GLM_ENABLE_EXPERIMENTAL
 #include <glm/gtc/matrix_transform.hpp>
@@ -10,7 +10,7 @@
 #include <cstring>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -442,4 +442,4 @@ bool PackedClip::deserialize(const std::vector<uint8_t>& bytes, PackedClip& out,
     return true;
 }
 
-} // namespace kke
+} // namespace khy

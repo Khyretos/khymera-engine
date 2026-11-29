@@ -1,7 +1,7 @@
 #include "Strings.h"
 
-#include "kke/Mesh.h"
-#include "kke/modules/PhysicsModule.h"
+#include "khy/Mesh.h"
+#include "khy/modules/PhysicsModule.h"
 
 #include <algorithm>
 #include <cmath>
@@ -10,10 +10,10 @@ namespace tennis {
 
 namespace {
 
-// Softer than real strings (see Strings.h): measured (KKE_TENNIS_STRINGTEST)
+// Softer than real strings (see Strings.h): measured (KHY_TENNIS_STRINGTEST)
 // a 30 m/s ball leaves a pocket ~2 cm deep that rings out in ~0.4 s.
-kke::Material stringMaterial() {
-    kke::Material m;
+khy::Material stringMaterial() {
+    khy::Material m;
     m.density = 300.0f;
     m.stiffness = 1.0e4f;
     m.poissonsRatio = 0.3f;
@@ -56,7 +56,7 @@ void StringLayout::build(float spacing) {
     first.push_back(static_cast<uint32_t>(points.size()));
 }
 
-void StringLayout::mesh(const std::vector<glm::vec3>& bent, float width, const glm::vec3& color, std::vector<kke::Vertex>& v,
+void StringLayout::mesh(const std::vector<glm::vec3>& bent, float width, const glm::vec3& color, std::vector<khy::Vertex>& v,
                         std::vector<uint32_t>& idx) const {
     if (bent.size() != points.size()) return;
     for (size_t s = 0; s + 1 < first.size(); ++s) {
@@ -83,7 +83,7 @@ void StringLayout::mesh(const std::vector<glm::vec3>& bent, float width, const g
     }
 }
 
-StringBed::StringBed(kke::PhysicsModule& physics, const StringLayout& layout, int slot) : m_physics(physics), m_layout(layout), m_slot(slot) {
+StringBed::StringBed(khy::PhysicsModule& physics, const StringLayout& layout, int slot) : m_physics(physics), m_layout(layout), m_slot(slot) {
     // The slab: the head's rectangle (a cell of margin past the rim), its
     // middle at the head's middle. Slab frame = racket frame - centre. It
     // is made kStretch smaller than the head, then pulled out to size
@@ -91,8 +91,8 @@ StringBed::StringBed(kke::PhysicsModule& physics, const StringLayout& layout, in
     // springs back and rings instead of flopping.
     const float shrink = 1.0f - kStretch;
     const glm::vec2 size = 2.0f * layout.radii * 1.1f * shrink;
-    kke::TetMeshData slab = kke::PhysicsModule::buildGridBox(kCellsX, kCellsY, 1, size.x, size.y, kThickness);
-    kke::PhysicsModule::TetSpawnOptions o;
+    khy::TetMeshData slab = khy::PhysicsModule::buildGridBox(kCellsX, kCellsY, 1, size.x, size.y, kThickness);
+    khy::PhysicsModule::TetSpawnOptions o;
     o.drawOnlyCracks = true; // never drawn: the racket draws the strings
     const glm::vec2 rim = layout.radii * shrink;
     for (uint32_t i = 0; i < slab.vertices.size(); ++i) {
@@ -107,7 +107,7 @@ StringBed::StringBed(kke::PhysicsModule& physics, const StringLayout& layout, in
     inSlab.reserve(layout.points.size());
     for (const glm::vec3& p : layout.points) inSlab.push_back(glm::vec3((glm::vec2(p) - layout.centre) * shrink, 0.0f));
     m_normals.assign(inSlab.size(), glm::vec3(0.0f, 0.0f, 1.0f));
-    m_embed = kke::embedPoints(slab, inSlab);
+    m_embed = khy::embedPoints(slab, inSlab);
     m_handle = physics.spawnTetMeshWithOptions(slab, m_park, stringMaterial(), o);
     if (!m_handle) return;
     const glm::vec3 park = m_park;

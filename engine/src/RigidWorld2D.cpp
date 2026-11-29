@@ -1,7 +1,7 @@
-// Credit: see kke/RigidWorld2D.h.
-#include "kke/RigidWorld2D.h"
+// Credit: see khy/RigidWorld2D.h.
+#include "khy/RigidWorld2D.h"
 
-#include "kke/Hash.h"
+#include "khy/Hash.h"
 
 #include <box2d/box2d.h>
 
@@ -11,7 +11,7 @@
 #include <cstring>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -720,4 +720,4 @@ uint64_t RigidWorld2D::stateHash() const {
     return h;
 }
 
-} // namespace kke
+} // namespace khy

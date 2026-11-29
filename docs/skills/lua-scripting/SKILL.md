@@ -163,7 +163,7 @@ anim.layer(inst, 1, { mask = { "spine_01" } })   anim.mixer(inst, "move", { para
 anim.set(inst, "speed", 1.2)   anim.event(inst, "move", 0.25, "step")   -- hook "AnimEvent": e.clip, e.name, e.isEnd
 
 -- Other
-kke.time()   kke.dt()   print(...)            -- print shows in the log and the F1 Scripts console
+khy.time()   khy.dt()   print(...)            -- print shows in the log and the F1 Scripts console
 net.role()   net.send(name, data)             -- games with multiplayer (NetModule): docs/cookbook/networking.md
 net.table(name):set(key, row)   net.watch(name, { field = value }, function(event, key, row, old) end) -- state everyone sees (docs/SCRIPTING.md "Synced tables")
 net.setGroup(player, court)   net.showGroups(player, { court })   net.solid(player, false) -- rooms on one server; spectators never touch the ball (server/host only, docs/SCRIPTING.md "Groups")

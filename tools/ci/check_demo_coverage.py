@@ -59,9 +59,9 @@ SOURCE = (".cpp", ".h", ".lua", ".json", ".yaml", ".yml", ".rml", ".tmj")
 SYSTEMS = [
     # Kees's own list first: animations, volumetric clouds, destruction, sound.
     ("anim", "Characters", "Animated characters",
-     "characters that play real animation clips (kke::Animator, AnimPlayer, playAnimation, "
+     "characters that play real animation clips (khy::Animator, AnimPlayer, playAnimation, "
      "the BigCrowd module's baked clips)",
-     ["BigCrowd"], r"\bAnimator\b|\bAnimPlayer\b|playAnimation\(|kke/ai/Clips\.h|\banim\.\w+\("),
+     ["BigCrowd"], r"\bAnimator\b|\bAnimPlayer\b|playAnimation\(|khy/ai/Clips\.h|\banim\.\w+\("),
     ("clouds", "World", "Volumetric clouds",
      "the 3D clouds of the living sky (sky.cloudVolume above 0)",
      [], r"cloudVolume"),
@@ -69,7 +69,7 @@ SYSTEMS = [
      "things that break into pieces, dent, melt or get cut (Breakables, RigidBreakables, "
      "RigidFracture, FracturePattern, MeltVolume, FEMFX fracture, the Lua breakable table)",
      [], r"\bBreakables?\b|RigidBreakables|RigidFracture|FracturePattern|VoronoiFracture|"
-         r"ScriptBreakables|\bbreakable\.\w+\(|MeltVolume|MeltPieces|kke/Dents\.h|frameBreaks|[fF]ractureWorldSeed\("),
+         r"ScriptBreakables|\bbreakable\.\w+\(|MeltVolume|MeltPieces|khy/Dents\.h|frameBreaks|[fF]ractureWorldSeed\("),
     ("sound", "Sound", "Sound",
      "the Audio module: physics impacts, the mood's background sound, 3D sound",
      ["Audio"], None),
@@ -78,57 +78,57 @@ SYSTEMS = [
      [], r"playMusic\(|MusicDirector|\bmusic\.\w+\(|\baudio\.music\(|\baudio\.event\(\s*\"music\."),
     ("weather", "World", "Weather",
      "rain, snow, storms, wet ground (ScriptWeather, the Lua weather table)",
-     [], r"ScriptWeather|\bweather\.\w+\(|kke/Weather\.h"),
+     [], r"ScriptWeather|\bweather\.\w+\(|khy/Weather\.h"),
     ("sky", "World", "Sky and mood",
      "a mood: sky picture, sun, haze, colour look (Application::setMood, mood.set)",
      [], r"setMood\(|\bmood\.set\("),
     ("clock", "World", "Day and night",
      "a clock that moves the sun and the stars (ScriptClock, the Lua clock table)",
-     [], r"ScriptClock|\bclock\.\w+\(|kke/DayNight\.h"),
+     [], r"ScriptClock|\bclock\.\w+\(|khy/DayNight\.h"),
     ("cloth", "Characters", "Cloth",
-     "cloth on soft bodies: capes, flags, clothes (kke::Cloth, Garment)",
-     [], r"kke/Cloth(Gpu)?\.h|kke/Garment\.h|kke/HumanClothes\.h|kke/VrmClothes\.h"),
+     "cloth on soft bodies: capes, flags, clothes (khy::Cloth, Garment)",
+     [], r"khy/Cloth(Gpu)?\.h|khy/Garment\.h|khy/HumanClothes\.h|khy/VrmClothes\.h"),
     ("hair", "Characters", "Hair",
      "strand hair (HairRenderer, HairStrands, HumanHair)",
-     [], r"kke/Hair\w*\.h|kke/HumanHair\.h"),
+     [], r"khy/Hair\w*\.h|khy/HumanHair\.h"),
     ("water", "World", "Water",
      "an ocean, a lake, a fluid or floating things (Ocean, FluidSurface, MpmWater, ParticleFluid, "
      "Buoyancy, the Lua water table)",
-     [], r"kke/Ocean\w*\.h|kke/FluidSurface\.h|kke/FluidGpu\.h|kke/MpmWater\w*\.h|kke/ParticleFluid\.h|"
-         r"kke/Buoyancy\.h|kke/FloatingBodies\.h|\bwater\.\w+\("),
+     [], r"khy/Ocean\w*\.h|khy/FluidSurface\.h|khy/FluidGpu\.h|khy/MpmWater\w*\.h|khy/ParticleFluid\.h|"
+         r"khy/Buoyancy\.h|khy/FloatingBodies\.h|\bwater\.\w+\("),
     ("particles", "Physics", "Particle effects",
      "fire, smoke, sparks, dust, explosions (ParticleEffects, ParticleLibrary, the Lua fx table)",
-     ["Particles"], r"kke/ParticleEffects\.h|kke/ParticleLibrary\.h|\bfx\.\w+\("),
+     ["Particles"], r"khy/ParticleEffects\.h|khy/ParticleLibrary\.h|\bfx\.\w+\("),
     ("rigid", "Physics", "Rigid bodies",
      "Jolt rigid bodies and collision (the RigidBodies module)",
      ["RigidBodies"], None),
     ("soft", "Physics", "Soft bodies",
      "FEMFX soft bodies and jiggle physics (the Physics module, JigglePhysics)",
-     ["Physics"], r"kke/JigglePhysics\.h|setSkinJiggle\("),
+     ["Physics"], r"khy/JigglePhysics\.h|setSkinJiggle\("),
     ("npcs", "People", "NPCs and AI",
      "characters that think and find their way (AiWorld, NavMesh, behaviour scripts)",
-     [], r"kke/ai/\w+\.h|\bai\.\w+\(|\bbt\.\w+\(|\bnav\.\w+\("),
+     [], r"khy/ai/\w+\.h|\bai\.\w+\(|\bbt\.\w+\(|\bnav\.\w+\("),
     ("crowd", "People", "Crowds",
      "hundreds of people at once (the BigCrowd module, LifeSim)",
-     ["BigCrowd"], r"kke/BigCrowd\.h|kke/LifeSim\.h|\bcrowd\.\w+\("),
+     ["BigCrowd"], r"khy/BigCrowd\.h|khy/LifeSim\.h|\bcrowd\.\w+\("),
     ("movement", "Characters", "Movement set",
      "walk, run, vault, mantle and climb with matched clips (Locomotion, Mantle, Climber)",
-     [], r"kke/Locomotion\.h|kke/Mantle\.h|kke/Climber\.h|kke/MotionWarp\.h"),
+     [], r"khy/Locomotion\.h|khy/Mantle\.h|khy/Climber\.h|khy/MotionWarp\.h"),
     ("ik", "Characters", "IK and procedural animation",
      "feet and hands that reach for the world, creatures that walk without clips "
      "(CharacterIk, ProceduralAnim)",
-     [], r"kke/CharacterIk\.h|kke/ProceduralAnim\.h"),
+     [], r"khy/CharacterIk\.h|khy/ProceduralAnim\.h"),
     ("ragdoll", "Characters", "Ragdolls",
-     "bodies that fall as physics (kke::Ragdoll)",
-     [], r"kke/Ragdoll\.h"),
+     "bodies that fall as physics (khy::Ragdoll)",
+     [], r"khy/Ragdoll\.h"),
     ("people", "Characters", "People and faces",
      "made people: the character creator, outfits, faces and morphs "
      "(CharacterCreator, PeopleLibrary, Outfit, FaceRig)",
-     ["CharacterCreator"], r"kke/PeopleLibrary\.h|kke/Outfit\.h|kke/Human\w*\.h|kke/FaceRig\.h|"
+     ["CharacterCreator"], r"khy/PeopleLibrary\.h|khy/Outfit\.h|khy/Human\w*\.h|khy/FaceRig\.h|"
                            r"\.face\(|setMorphWeights?\(|\bface\.\w+\("),
     ("terrain", "World", "Terrain",
-     "hills, valleys and ground you can shape (kke::Terrain, the Lua terrain table)",
-     [], r"kke/Terrain\w*\.h|kke/ScriptTerrain\.h|\bterrain\.\w+\("),
+     "hills, valleys and ground you can shape (khy::Terrain, the Lua terrain table)",
+     [], r"khy/Terrain\w*\.h|khy/ScriptTerrain\.h|\bterrain\.\w+\("),
     ("fog", "World", "Fog and ground mist",
      "volumetric fog and the ground mist (setVolumetricFog, enableGroundMist, the Lua mist table)",
      [], r"setVolumetricFog\(|enableGroundMist\(|setGroundMist\w*\(|\bmist\.\w+\("),
@@ -145,21 +145,21 @@ SYSTEMS = [
      [], r"setLightProbes\w*\(|setScreenGi\(|setReflections\(|\bprobes\.\w+\("),
     ("decals", "Physics", "Decals and dents",
      "marks left on the world: skid marks, scorch, bullet holes, dents (Decals, Dents)",
-     [], r"kke/Decals\.h|kke/Dents\.h|\bdecal\.\w+\("),
+     [], r"khy/Decals\.h|khy/Dents\.h|\bdecal\.\w+\("),
     ("vehicles", "Physics", "Vehicles",
-     "cars with tyres, engines and gears (kke::Vehicle)",
-     [], r"kke/Vehicle\.h|kke/Tyre\.h|\bVehicleDesc\b"),
+     "cars with tyres, engines and gears (khy::Vehicle)",
+     [], r"khy/Vehicle\.h|khy/Tyre\.h|\bVehicleDesc\b"),
     ("combat", "People", "Combat",
      "melee hits, hitboxes and projectiles (Combat, Hitboxes, Projectiles)",
-     [], r"kke/Combat\.h|kke/Hitbox\w*\.h|kke/Projectiles\.h"),
+     [], r"khy/Combat\.h|khy/Hitbox\w*\.h|khy/Projectiles\.h"),
     ("items", "People", "Items in hand",
      "things a character holds or carries (Equipment, Inventory)",
-     [], r"kke/Equipment\.h|kke/Inventory\.h|\bplayer\.hold\("),
+     [], r"khy/Equipment\.h|khy/Inventory\.h|\bplayer\.hold\("),
     ("acoustics", "Sound", "Rooms, steps and engines",
      "sound made by the place and the motion: room reverb, footsteps, synthesized hits and "
      "engines (RoomAcoustics, ReverbZones, Footsteps, ImpactSynth, EngineSound)",
-     [], r"kke/RoomAcoustics\.h|kke/ReverbZones\.h|kke/Footsteps\.h|kke/ImpactSynth\.h|"
-         r"kke/EngineSound\.h|playFootstep\(|->room\(|playImpact\(|\baudio\.reverbZone\("),
+     [], r"khy/RoomAcoustics\.h|khy/ReverbZones\.h|khy/Footsteps\.h|khy/ImpactSynth\.h|"
+         r"khy/EngineSound\.h|playFootstep\(|->room\(|playImpact\(|\baudio\.reverbZone\("),
     ("voice", "Sound", "Voice chat",
      "players talking to each other (the Voice module)",
      ["Voice"], None),
@@ -177,20 +177,20 @@ SYSTEMS = [
      ["Input"], None),
     ("haptics", "Game", "Rumble",
      "controller rumble (Haptics, rumble calls)",
-     [], r"kke/Haptics\.h|\b[Rr]umble\w*\("),
+     [], r"khy/Haptics\.h|\b[Rr]umble\w*\("),
     ("saves", "Game", "Save game",
      "progress, scores or setups kept between runs (SaveSlots, SqliteStore, datafile::saveFile, "
      "the Lua store and saves tables)",
-     [], r"kke/SaveSlots\.h|datafile::saveFile\(|kke/storage/\w+\.h|\bstore\.\w+\(|\bsaves\.\w+\("),
+     [], r"khy/SaveSlots\.h|datafile::saveFile\(|khy/storage/\w+\.h|\bstore\.\w+\(|\bsaves\.\w+\("),
     ("lua", "Game", "Lua scripts",
      "game rules in Lua that reload while it runs (the Scripts module)",
      ["Scripts"], None),
     ("local", "Game", "Split screen and lobby",
      "several players on one screen and the shared start menu (Viewports, the Lobby module)",
-     ["Lobby"], r"kke/Viewports\.h"),
+     ["Lobby"], r"khy/Viewports\.h"),
     ("online", "Game", "Online play",
      "play over the network (the Network module, rollback netcode)",
-     ["Network"], r"kke/net/Rollback\w*\.h|kke/Rollback\.h"),
+     ["Network"], r"khy/net/Rollback\w*\.h|khy/Rollback\.h"),
 ]
 KEYS = [s[0] for s in SYSTEMS]
 GROUPS = ["Characters", "World", "Physics", "Light", "Sound", "People", "Game"]
@@ -235,7 +235,7 @@ def shared_files(game):
             header = os.path.splitext(path)[0] + ".h"  # a .cpp's own header is built in with it
             if path.endswith(".cpp") and os.path.isfile(header) and header not in out:
                 out.append(header)
-    for other in re.findall(r"\bkke_(\w+)\b", text):  # a library made by another game folder
+    for other in re.findall(r"\bkhy_(\w+)\b", text):  # a library made by another game folder
         if other != game and os.path.isfile(os.path.join(game_dir(other), "CMakeLists.txt")):
             out += folder_files(game_dir(other))
     return out

@@ -3,7 +3,7 @@
 -- report, puts each round's score on the "arena" leaderboard and says the
 -- best three to everyone. A player who sends more than ten hits a second
 -- is kicked, with the reason. Run it with
---   kke_server --roles players,scripts,leaderboard --scripts <this folder>
+--   khy_server --roles players,scripts,leaderboard --scripts <this folder>
 -- (docs/cookbook/systems.md)
 
 local hits, names, lastSecond = {}, {}, {}
@@ -21,7 +21,7 @@ hook.Add("NetMessage", "arena", function(name, data, from)
   if not hits[from] then return end
   if name == "hit" then
     -- Hits in the last second: more than ten is a cheat.
-    local now, recent = kke.time(), {}
+    local now, recent = khy.time(), {}
     for _, t in ipairs(lastSecond[from]) do if now - t < 1 then recent[#recent + 1] = t end end
     recent[#recent + 1] = now
     lastSecond[from] = recent

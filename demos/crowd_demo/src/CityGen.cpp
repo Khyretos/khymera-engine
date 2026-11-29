@@ -10,7 +10,7 @@
 #include <string>
 #include <utility>
 
-namespace kke_crowd {
+namespace khy_crowd {
 
 namespace {
 
@@ -24,13 +24,13 @@ RecentKits& recent() {
     return r;
 }
 
-TownLayout& townOf(kke::gen::Context& ctx) {
+TownLayout& townOf(khy::gen::Context& ctx) {
     if (!ctx.scratch) ctx.scratch = std::make_shared<TownLayout>();
     return *static_cast<TownLayout*>(ctx.scratch.get());
 }
 
-void build(kke::gen::Context& ctx) {
-    const kke::gen::Params& p = ctx.params();
+void build(khy::gen::Context& ctx) {
+    const khy::gen::Params& p = ctx.params();
     TownOptions o;
     o.seed = p.seed();
     o.blocks = p.integer("blocks");
@@ -41,17 +41,17 @@ void build(kke::gen::Context& ctx) {
     o.furnishFlats = p.flag("furnishFlats");
     townOf(ctx) = buildTown(o);
     // Kept for city.kit (recentCityKit): the command is the one the layout reports (toCommand).
-    static const kke::gen::Generator self = cityGenerator();
+    static const khy::gen::Generator self = cityGenerator();
     auto kit = std::make_shared<const std::vector<KitPiece>>(townOf(ctx).kit);
     RecentKits& r = recent();
     const std::lock_guard<std::mutex> hold(r.lock);
-    r.towns.emplace_back(kke::gen::toCommand(self, p), std::move(kit));
+    r.towns.emplace_back(khy::gen::toCommand(self, p), std::move(kit));
     while (r.towns.size() > 3) r.towns.pop_front();
 }
 
-void collect(kke::gen::Context& ctx) {
+void collect(khy::gen::Context& ctx) {
     const TownLayout& t = townOf(ctx);
-    kke::gen::Layout& l = ctx.layout();
+    khy::gen::Layout& l = ctx.layout();
     l.cell = 2.5f; // the kit's module
     int stacked = 0;
     for (const TownPiece& piece : t.pieces) {
@@ -61,7 +61,7 @@ void collect(kke::gen::Context& ctx) {
             ++stacked;
             continue;
         }
-        kke::gen::Placement pl;
+        khy::gen::Placement pl;
         pl.asset = piece.model;
         pl.pos = piece.pos + piece.nudge;
         pl.yaw = piece.yaw;
@@ -72,9 +72,9 @@ void collect(kke::gen::Context& ctx) {
     for (const KitPiece& k : t.kit) l.markers.push_back({ std::string("kit.") + kitRoleName(k.role), k.pos, k.yaw, k.unit });
     for (size_t i = 0; i < t.places.size(); ++i) {
         const TownPlace& pl = t.places[i];
-        l.markers.push_back({ std::string("door.") + kke::lifePlaceKindName(pl.kind), pl.door, 0.0f, static_cast<int>(i) });
-        kke::gen::Node n;
-        n.kind = kke::lifePlaceKindName(pl.kind);
+        l.markers.push_back({ std::string("door.") + khy::lifePlaceKindName(pl.kind), pl.door, 0.0f, static_cast<int>(i) });
+        khy::gen::Node n;
+        n.kind = khy::lifePlaceKindName(pl.kind);
         n.cell = { pl.block, 0 };
         if (pl.interior) n.tags.push_back("interior");
         if (pl.homes > 0) n.tags.push_back("homes");
@@ -105,7 +105,7 @@ void collect(kke::gen::Context& ctx) {
     std::string kitPack;
     const int picks = cityKitPicks(&kitPack);
     l.stats["kit-picks"] = picks;
-    ctx.note(kitPack.empty() ? std::string("no kit file for POLYGON_City: the built-in street piece names (./kke kit report POLYGON_City)")
+    ctx.note(kitPack.empty() ? std::string("no kit file for POLYGON_City: the built-in street piece names (./khy kit report POLYGON_City)")
                              : "street pieces from the kit tags of " + kitPack + ": " + std::to_string(picks) + " of " +
                                    std::to_string(static_cast<int>(CityThing::Count)) + " things picked by role and tag");
     ctx.note("the buildings' kit pieces are markers (kit.*): the crowd demo (and city.kit in the worlds demo) picks their models; a scene file made from this holds the street pieces only");
@@ -122,9 +122,9 @@ std::shared_ptr<const std::vector<KitPiece>> recentCityKit(const std::string& co
     return nullptr;
 }
 
-kke::gen::Generator cityGenerator() {
-    using kke::gen::Param;
-    kke::gen::Generator g;
+khy::gen::Generator cityGenerator() {
+    using khy::gen::Param;
+    khy::gen::Generator g;
     g.name = "city";
     g.title = "Living town (crowd demo)";
     g.tip = "city blocks of POLYGON City shops and flats, a suburb of houses, rooms planned and furnished";
@@ -145,4 +145,4 @@ kke::gen::Generator cityGenerator() {
     return g;
 }
 
-} // namespace kke_crowd
+} // namespace khy_crowd

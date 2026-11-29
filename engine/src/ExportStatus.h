@@ -8,16 +8,16 @@
 #include <system_error>
 #include <vector>
 
-namespace kke::exportstatus {
+namespace khy::exportstatus {
 
-// Whether "Include assets" can do anything: art is cooked by tools/kke_cook, which a source checkout builds with the games,
+// Whether "Include assets" can do anything: art is cooked by tools/khy_cook, which a source checkout builds with the games,
 // and a download or an install leaves out (export_game.py looks in the same places: the programs the editor runs from, then
 // the checkout's container build).
 inline bool canCookArt(bool hasBuildFolder, const std::filesystem::path& programs, const std::filesystem::path& repo) {
     if (hasBuildFolder) return true;
     std::error_code ec;
     for (const std::filesystem::path& bin : { programs, repo / "build-docker" / "linux" / "bin" })
-        for (const char* name : { "kke_cook", "kke_cook.exe" })
+        for (const char* name : { "khy_cook", "khy_cook.exe" })
             if (std::filesystem::is_regular_file(bin / "tools" / name, ec)) return true;
     return false;
 }
@@ -89,4 +89,4 @@ inline std::string failure(int exitCode, const std::vector<std::string>& lines) 
     return "Nothing was exported (code " + std::to_string(exitCode) + "): " + last;
 }
 
-} // namespace kke::exportstatus
+} // namespace khy::exportstatus

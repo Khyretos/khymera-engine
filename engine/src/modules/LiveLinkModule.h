@@ -2,7 +2,7 @@
 
 // The live link (task 227, docs/AGENT_TOOLS.md "Live link"): a running game
 // or editor answers requests from this computer, so a person's script or an
-// AI agent (./kke live, the MCP server's `live` tool) can work with it the
+// AI agent (./khy live, the MCP server's `live` tool) can work with it the
 // way a person at the keyboard does: run Lua, run any editor command, take a
 // picture, read the problems and the log.
 //
@@ -16,11 +16,11 @@
 //   {"what":"open","arg":"climb_race"}     -> starts that project with the editor (as a double-click on the Projects page)
 //   {"what":"problems"} / {"what":"log","arg":"50"} / {"what":"quit"}
 //
-// Developer builds only (kke/DevTools.h), and only when asked: KKE_LIVE=1
-// (./kke open and the editor's Projects page set it), or KKE_LIVE=<port>.
+// Developer builds only (khy/DevTools.h), and only when asked: KHY_LIVE=1
+// (./khy open and the editor's Projects page set it), or KHY_LIVE=<port>.
 // Application::run adds it, like the editor.
 
-#include "kke/Module.h"
+#include "khy/Module.h"
 
 #include <cstdint>
 #include <memory>
@@ -28,7 +28,7 @@
 #include <utility>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 class EditorModule;
 
@@ -51,13 +51,13 @@ public:
     // The port it listens on (0: not listening).
     uint16_t port() const;
     // The launcher opening a project (U-FAIL 5, 2026-11-25): it lets go of its port before the project's program starts, so
-    // the project takes it at once (KKE_LIVE=<port> is handed on); takePortBack() listens again when the start failed.
+    // the project takes it at once (KHY_LIVE=<port> is handed on); takePortBack() listens again when the start failed.
     void releasePort();
     void takePortBack();
     // One request line in, the reply line out, or "" when the reply comes on a later frame
     // (lua, shot): what the socket does, for tests that have no socket.
     std::string handle(uint64_t client, const std::string& line);
-    // open_at, highlight, clear_highlights, pulse, suggest, suggestions, accept, reject (kke/AiTools.h)
+    // open_at, highlight, clear_highlights, pulse, suggest, suggestions, accept, reject (khy/AiTools.h)
     std::string aiTool(const std::string& what, const std::string& arg, const std::string& argsJson, EditorModule* editor);
 
 private:
@@ -98,7 +98,7 @@ private:
 
     Application* m_app = nullptr;
     std::unique_ptr<live::LiveServer> m_server;
-    // A port asked for by name (KKE_LIVE=<port>) that was still taken after the first 5 s: tried again twice a second for a
+    // A port asked for by name (KHY_LIVE=<port>) that was still taken after the first 5 s: tried again twice a second for a
     // minute, so a launcher slow to close still hands it on (0: nothing to retry).
     uint16_t m_retryPort = 0;
     uint16_t m_releasedPort = 0; // the port releasePort() let go of
@@ -109,4 +109,4 @@ private:
     uint64_t m_frame = 0;
 };
 
-} // namespace kke
+} // namespace khy

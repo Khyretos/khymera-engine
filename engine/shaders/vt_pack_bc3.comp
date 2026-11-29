@@ -1,6 +1,6 @@
 #version 450
 // Packs freshly made virtual texture pages into BC3 blocks (ENG-F09,
-// kke::VirtualTexture with compressed pages): BC1 for the colour, BC4 for the
+// khy::VirtualTexture with compressed pages): BC1 for the colour, BC4 for the
 // roughness in alpha. The fast bounding-box encoder of J.M.P. van Waveren's
 // "Real-Time DXT Compression" (id Software, 2006): the box corners, pulled in by
 // a sixteenth of the box, are the end points, and each texel takes the nearest
@@ -9,7 +9,7 @@
 //
 // One thread per 4x4 block, one workgroup z per page. The page's slot in the
 // scratch target is (z % side, z / side); its blocks land in the same place of
-// `blocks` (RGBA32UI, one texel per block), which kke::VirtualTexture copies
+// `blocks` (RGBA32UI, one texel per block), which khy::VirtualTexture copies
 // into the atlas.
 layout(local_size_x = 8, local_size_y = 8) in;
 

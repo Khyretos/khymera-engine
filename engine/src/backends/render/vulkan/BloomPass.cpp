@@ -1,4 +1,4 @@
-// Credit: see kke/Smaa.h.
+// Credit: see khy/Smaa.h.
 #include "BloomPass.h"
 #include "QueueWait.h"
 
@@ -10,7 +10,7 @@
 #include <algorithm>
 #include <array>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -291,4 +291,4 @@ void BloomPass::record(VkCommandBuffer cmd, uint32_t frame, VkImageView scene, V
     }
 }
 
-} // namespace kke
+} // namespace khy

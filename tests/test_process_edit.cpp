@@ -1,11 +1,11 @@
-// Editing a game process: automatic layout, checked and undoable changes (kke/ProcessEdit.h).
-#include "kke/ProcessEdit.h"
+// Editing a game process: automatic layout, checked and undoable changes (khy/ProcessEdit.h).
+#include "khy/ProcessEdit.h"
 
 #include <gtest/gtest.h>
 
 #include <filesystem>
 
-using namespace kke;
+using namespace khy;
 
 TEST(ProcessEdit, ANewGameIsStartThenWinAndFinishable) {
     ProcessEdit e;
@@ -107,7 +107,7 @@ TEST(ProcessEdit, SavesAndOpensTheSameDiagram) {
     e.unlink(0);
     e.link("start", t);
     e.link(t, "win");
-    const auto file = std::filesystem::temp_directory_path() / "kke_test_process_edit.json";
+    const auto file = std::filesystem::temp_directory_path() / "khy_test_process_edit.json";
     std::string error;
     ASSERT_TRUE(e.save(file.string(), &error)) << error;
     EXPECT_FALSE(e.changed());
@@ -115,7 +115,7 @@ TEST(ProcessEdit, SavesAndOpensTheSameDiagram) {
     ASSERT_TRUE(f.open(file.string(), &error)) << error;
     EXPECT_EQ(f.process().nodes.size(), 3u);
     EXPECT_TRUE(f.finishable());
-    EXPECT_FALSE(f.open((file.parent_path() / "kke_missing.json").string(), &error));
+    EXPECT_FALSE(f.open((file.parent_path() / "khy_missing.json").string(), &error));
     std::filesystem::remove(file);
 }
 

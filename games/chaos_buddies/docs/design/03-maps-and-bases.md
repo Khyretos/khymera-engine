@@ -56,4 +56,4 @@ The pad, computer and spawn pad are **separate from the base structure** (Kees):
 - Zones announce a drop with a visible parachute and a sound so everyone can read where to run.
 
 ## Interface with the engine's generator
-Everything above becomes a recipe for the existing world generator command (`./kke gen <name> --seed N`), so a map can be generated, previewed and edited in the editor like any other world. The base kit is a blueprint (the existing building model), so the editor can edit it by hand.
+Everything above becomes a recipe for the existing world generator command (`./khy gen <name> --seed N`), so a map can be generated, previewed and edited in the editor like any other world. The base kit is a blueprint (the existing building model), so the editor can edit it by hand.

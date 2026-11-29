@@ -2,20 +2,20 @@
 """Packs an Android build of Khymera Engine into an installable APK (docs/ANDROID.md).
 
     cmake --workflow --preset android-arm64
-    python3 build-setup/android/build_apk.py --build build-android-arm64 --out dist/android/kke-demos.apk
+    python3 build-setup/android/build_apk.py --build build-android-arm64 --out dist/android/khy-demos.apk
 
-Every game the build made (lib<game>.so from kke_add_game) goes in, with a
+Every game the build made (lib<game>.so from khy_add_game) goes in, with a
 list to pick one from; --game picks one or more instead, and an APK with a
 single game starts it directly (the benchmark APK). The build's bin/ folder
 (shaders, fonts, moods, UI, scripts) goes into the APK's assets and is
-unpacked on the first start (kke::platform::bundledFilesDir).
+unpacked on the first start (khy::platform::bundledFilesDir).
 
 Needs the Android SDK ($ANDROID_HOME: build-tools and a platform), the NDK
 ($ANDROID_NDK_HOME, for llvm-strip) and a JDK (javac, keytool). Nothing is
 downloaded: the whole APK is made with the SDK's own command-line tools
 (aapt2, d8, zipalign, apksigner), no Gradle.
 
-Signing: --keystore (with KKE_ANDROID_KEYSTORE_PASSWORD in the environment)
+Signing: --keystore (with KHY_ANDROID_KEYSTORE_PASSWORD in the environment)
 signs with your key, so an update installs over the previous version. With
 no keystore, a bundle (.aab) uses the upload key in its documented place
 when it exists (build-setup/android/upload_key.py, docs/ANDROID.md "Store builds");
@@ -27,7 +27,7 @@ Store builds: --store makes an Android App Bundle (.aab) for Google Play
 from one game of a shipping build (the android-arm64-store preset), with
 the target API level Play asks for and the upload key; it never uploads
 anything. --aab alone makes a bundle without the store checks. Bundles
-need bundletool (--bundletool or $KKE_BUNDLETOOL).
+need bundletool (--bundletool or $KHY_BUNDLETOOL).
 """
 import argparse
 import json
@@ -111,7 +111,7 @@ def looks_like_paid_art(rel):
     return low.endswith((".fbx", ".unitypackage", ".prefab", ".controller", ".mat"))
 
 
-BENCHMARK_COLLECTOR = "kke_benchmark"
+BENCHMARK_COLLECTOR = "khy_benchmark"
 
 
 SUITE = REPO / "tools" / "benchmarks" / "suite.yaml"
@@ -202,21 +202,21 @@ def read_password_file(path):
 
 def signing_key(args, build, store):
     """(keystore, password, is_test_key). In order: --keystore, then
-    $KKE_ANDROID_KEYSTORE, then the upload key's documented place; the
-    password from $KKE_ANDROID_KEYSTORE_PASSWORD, else <keystore>.password."""
-    named = args.keystore or os.environ.get("KKE_ANDROID_KEYSTORE", "")
+    $KHY_ANDROID_KEYSTORE, then the upload key's documented place; the
+    password from $KHY_ANDROID_KEYSTORE_PASSWORD, else <keystore>.password."""
+    named = args.keystore or os.environ.get("KHY_ANDROID_KEYSTORE", "")
     # Sideloaded APKs keep the local test key unless a key is named, so an
     # APK already on a phone still updates; bundles look for the upload key.
     keystore = Path(named).expanduser() if named else default_upload_key() if args.aab else None
     if named and not keystore.is_file():
         die(f"keystore {keystore} does not exist")
     if keystore and keystore.is_file():
-        password = os.environ.get("KKE_ANDROID_KEYSTORE_PASSWORD", "")
+        password = os.environ.get("KHY_ANDROID_KEYSTORE_PASSWORD", "")
         password_file = Path(str(keystore) + ".password")
         if not password and password_file.is_file():
             password = read_password_file(password_file)
         if not password:
-            die(f"no password for {keystore}: set $KKE_ANDROID_KEYSTORE_PASSWORD or put it in {password_file} (chmod 600)")
+            die(f"no password for {keystore}: set $KHY_ANDROID_KEYSTORE_PASSWORD or put it in {password_file} (chmod 600)")
         return keystore, password, False
     if store:
         die(f"a store build is signed with the upload key, and there is none at {default_upload_key()}: "
@@ -240,7 +240,7 @@ def cmake_cache(build, name):
 
 
 def find_bundletool(args):
-    named = args.bundletool or os.environ.get("KKE_BUNDLETOOL", "")
+    named = args.bundletool or os.environ.get("KHY_BUNDLETOOL", "")
     candidates = [Path(named).expanduser()] if named else [
         Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "kk-engine" / f"bundletool-all-{BUNDLETOOL_VERSION}.jar",
         Path("/opt/bundletool") / f"bundletool-all-{BUNDLETOOL_VERSION}.jar",
@@ -286,22 +286,22 @@ def main():
     ap.add_argument("--benchmark", action="store_true",
                     help="the benchmark app: every game, started by the benchmark screen that runs the suite and shares the results")
     ap.add_argument("--label", default="", help="the app's name on the phone (default: the game's title, or 'Khymera Demos')")
-    ap.add_argument("--package", default="", help="Android package id (default: com.kreativekompas.kke.<game> or .demos)")
+    ap.add_argument("--package", default="", help="Android package id (default: com.kreativekompas.khy.<game> or .demos)")
     ap.add_argument("--version-name", default="", help="default: git describe")
     ap.add_argument("--version-code", type=int, default=0, help="default: the number of commits")
     ap.add_argument("--keystore", default="",
-                    help="keystore to sign with (default: $KKE_ANDROID_KEYSTORE, else the upload key from build-setup/android/upload_key.py if there is one); "
-                         "password in $KKE_ANDROID_KEYSTORE_PASSWORD or <keystore>.password")
+                    help="keystore to sign with (default: $KHY_ANDROID_KEYSTORE, else the upload key from build-setup/android/upload_key.py if there is one); "
+                         "password in $KHY_ANDROID_KEYSTORE_PASSWORD or <keystore>.password")
     ap.add_argument("--no-manual", action="store_true", help="leave the engine's manual (runtime/manual/) out of the app")
     ap.add_argument("--aab", action="store_true", help="write an Android App Bundle (.aab) instead of an APK (needs bundletool)")
     ap.add_argument("--store", action="store_true",
                     help="a Google Play bundle: implies --aab; one game, a shipping build (android-arm64-store preset), "
                          f"target API {PLAY_TARGET_SDK}, signed with the upload key. Nothing is uploaded.")
     ap.add_argument("--target-sdk", type=int, default=0, help=f"target API level (default {TARGET_SDK}, or {PLAY_TARGET_SDK} with --store)")
-    ap.add_argument("--bundletool", default="", help=f"bundletool-all-{BUNDLETOOL_VERSION}.jar (default: $KKE_BUNDLETOOL or ~/.cache/kk-engine/)")
-    ap.add_argument("--key-alias", default="kke", help="key alias in --keystore")
+    ap.add_argument("--bundletool", default="", help=f"bundletool-all-{BUNDLETOOL_VERSION}.jar (default: $KHY_BUNDLETOOL or ~/.cache/kk-engine/)")
+    ap.add_argument("--key-alias", default="khy", help="key alias in --keystore")
     ap.add_argument("--cooked", default="",
-                    help="art cooked with kke_cook for this build's key (tools/bake --assets DIR --only android): "
+                    help="art cooked with khy_cook for this build's key (tools/bake --assets DIR --only android): "
                          "added under assets/; for PRIVATE builds only, never a public release")
     args = ap.parse_args()
     if args.store:
@@ -346,7 +346,7 @@ def main():
         die(f"{sdl_java} is missing: SDL's Java sources come with the SDL source the build fetched")
 
     available = sorted(p.name[3:-3] for p in lib_dir.glob("lib*.so"))
-    # kke_benchmark is not a game: in the benchmark app it only turns the
+    # khy_benchmark is not a game: in the benchmark app it only turns the
     # demos' reports into the results file (BenchmarkActivity).
     games = args.game or [g for g in available if g != BENCHMARK_COLLECTOR]
     if args.benchmark and BENCHMARK_COLLECTOR in available and BENCHMARK_COLLECTOR not in games:
@@ -359,11 +359,11 @@ def main():
     single = len(games) == 1 and not args.benchmark
     if args.store:
         # A store app is one game that starts straight away, without the
-        # developer tools (KKE_SHIPPING, docs/ANTI_CHEAT.md) or paid art.
+        # developer tools (KHY_SHIPPING, docs/ANTI_CHEAT.md) or paid art.
         if not single:
             die("a store build holds one game: pass exactly one --game, and no --benchmark")
-        if cmake_cache(build, "KKE_SHIPPING").upper() not in ("ON", "TRUE", "1", "YES"):
-            die(f"{build} is not a shipping build: use the android-arm64-store preset (KKE_SHIPPING=ON)")
+        if cmake_cache(build, "KHY_SHIPPING").upper() not in ("ON", "TRUE", "1", "YES"):
+            die(f"{build} is not a shipping build: use the android-arm64-store preset (KHY_SHIPPING=ON)")
         if args.cooked:
             die("--cooked art is for private builds only, never a store")
 
@@ -374,7 +374,7 @@ def main():
     else:
         label, suffix = "Khymera Demos", "demos"
     label = args.label or label
-    package = args.package or f"com.kreativekompas.kke.{suffix}"
+    package = args.package or f"com.kreativekompas.khy.{suffix}"
     version_name = args.version_name or git("describe", "--tags", "--always") or "dev"
     version_code = args.version_code or int(git("rev-list", "--count", "HEAD") or "1")
 
@@ -441,7 +441,7 @@ def main():
         bundle.append((path.stat().st_size, rel))
     if args.cooked:
         # Cooked art (docs/COOKED_ART.md), like package.sh --cooked: under
-        # assets/, and every file must be cooked (KKECOOK2), never raw art.
+        # assets/, and every file must be cooked (KHYCOOK2), never raw art.
         cooked = Path(args.cooked).resolve()
         if not cooked.is_dir():
             die(f"--cooked folder '{cooked}' does not exist")
@@ -452,7 +452,7 @@ def main():
                 pass  # the sound mapping and SOUND_CREDITS.txt: names and licence lines, never art
             else:
                 with open(path, "rb") as f:
-                    if f.read(8) != b"KKECOOK2":
+                    if f.read(8) != b"KHYCOOK2":
                         die(f"--cooked holds a file that isn't cooked art: {path}")
             rel = "assets/" + path.relative_to(cooked).as_posix()
             dest = assets / rel
@@ -468,24 +468,24 @@ def main():
         # A private export reads only its own files and has no editor (docs/ISOLATION.md): the same marker as a desktop export's runtime/isolated.
         texts.append(("isolated", "This game reads only the files it carries: nothing from the PC it was made on.\n"))
     if args.benchmark:
-        # Unpacked with the rest, for kke_benchmark --collect --suite.
+        # Unpacked with the rest, for khy_benchmark --collect --suite.
         texts.append(("benchmark/benchmark_suite.yaml", SUITE.read_text(encoding="utf-8")))
     for name, text in texts:
         (assets / name).parent.mkdir(parents=True, exist_ok=True)
         (assets / name).write_text(text, encoding="utf-8")
         bundle.append((len(text.encode("utf-8")), name))
     build_id = f"{version_name} {version_code} {git('rev-parse', 'HEAD') or 'unknown'}"
-    (assets / "kke_bundle.txt").write_text(f"bundle {build_id}\n" + "".join(f"{size} {rel}\n" for size, rel in bundle), encoding="utf-8")
+    (assets / "khy_bundle.txt").write_text(f"bundle {build_id}\n" + "".join(f"{size} {rel}\n" for size, rel in bundle), encoding="utf-8")
     if args.benchmark:
-        (assets / "kke_suite.json").write_text(json.dumps(benchmark_suite(), indent=1), encoding="utf-8")
-    (assets / "kke_games.txt").write_text("".join(f"{g}\t{game_title(bin_dir, g)}\n" for g in games), encoding="utf-8")
+        (assets / "khy_suite.json").write_text(json.dumps(benchmark_suite(), indent=1), encoding="utf-8")
+    (assets / "khy_games.txt").write_text("".join(f"{g}\t{game_title(bin_dir, g)}\n" for g in games), encoding="utf-8")
 
     # --- Link, then add the code and the native libraries ----------------
     libs = native_libraries([lib_dir / f"lib{g}.so" for g in games], build, readelf)
     keystore, password, test_key = signing_key(args, build, args.store)
     out = Path(args.out).resolve()
     out.parent.mkdir(parents=True, exist_ok=True)
-    env = dict(os.environ, KKE_KS_PASS=password)
+    env = dict(os.environ, KHY_KS_PASS=password)
     if args.aab:
         proto = work / "proto.apk"
         run([tools / "aapt2", "link", "--proto-format", "-o", proto, "-I", android_jar, "--manifest", work / "AndroidManifest.xml",
@@ -496,7 +496,7 @@ def main():
             die(f"the base module is {base.stat().st_size / 2**20:.0f} MB; Play takes at most {PLAY_BASE_MODULE_LIMIT // 2**20} MB "
                 "(bigger games need asset packs, not set up yet)")
         # An .aab is signed like a .jar (apksigner is for APKs only).
-        run(["jarsigner", "-keystore", keystore, "-storepass:env", "KKE_KS_PASS", "-keypass:env", "KKE_KS_PASS",
+        run(["jarsigner", "-keystore", keystore, "-storepass:env", "KHY_KS_PASS", "-keypass:env", "KHY_KS_PASS",
              "-sigalg", "SHA256withRSA", "-digestalg", "SHA-256", "-signedjar", out, unsigned_aab, args.key_alias], env=env)
         verify = subprocess.run(["jarsigner", "-verify", str(out)], capture_output=True, text=True)
         if verify.returncode != 0 or "jar verified" not in verify.stdout:
@@ -523,8 +523,8 @@ def main():
     # --- Sign -----------------------------------------------------------
     if test_key:
         print(f"note: signed with the local test key {keystore}; a phone only installs an update signed with the same key")
-    run([tools / "apksigner", "sign", "--ks", keystore, "--ks-key-alias", args.key_alias, "--ks-pass", "env:KKE_KS_PASS",
-         "--key-pass", "env:KKE_KS_PASS", "--out", out, aligned], env=env)
+    run([tools / "apksigner", "sign", "--ks", keystore, "--ks-key-alias", args.key_alias, "--ks-pass", "env:KHY_KS_PASS",
+         "--key-pass", "env:KHY_KS_PASS", "--out", out, aligned], env=env)
     run([tools / "apksigner", "verify", out])
     size = out.stat().st_size / (1024 * 1024)
     print(f"built {out} ({size:.1f} MB): {label} [{package} {version_name} ({version_code})], {abi}, {len(games)} game(s): {', '.join(games)}")

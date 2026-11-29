@@ -1,11 +1,11 @@
-// Credit: see kke/ai/Utility.h.
-#include "kke/ai/Utility.h"
+// Credit: see khy/ai/Utility.h.
+#include "khy/ai/Utility.h"
 
 #include <algorithm>
 #include <cctype>
 #include <cmath>
 
-namespace kke::ai {
+namespace khy::ai {
 
 namespace {
 float clamp01(float v) { return std::isfinite(v) ? std::clamp(v, 0.0f, 1.0f) : 0.0f; }
@@ -92,4 +92,4 @@ Choice chooseAction(const std::vector<UtilityAction>& actions, const InputFn& in
     return best;
 }
 
-} // namespace kke::ai
+} // namespace khy::ai

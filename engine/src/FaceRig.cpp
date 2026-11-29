@@ -1,13 +1,13 @@
-#include "kke/FaceRig.h"
+#include "khy/FaceRig.h"
 
-#include "kke/Bidi.h"
-#include "kke/Bytes.h"
+#include "khy/Bidi.h"
+#include "khy/Bytes.h"
 
 #include <algorithm>
 #include <cctype>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -46,7 +46,7 @@ const char* const kVowelOrder[] = { "aa", "oh", "ee", "ih", "ou" };
 
 std::string FaceRig::key(const std::string& name) {
     std::string out;
-    for (unsigned char c : kke::bytes(name))
+    for (unsigned char c : khy::bytes(name))
         if (c != '_' && c != '-' && c != ' ' && c != '.') out.push_back(static_cast<char>(std::tolower(c)));
     return out;
 }
@@ -262,4 +262,4 @@ void FaceRig::update(float dt) {
     }
 }
 
-} // namespace kke
+} // namespace khy

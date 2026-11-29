@@ -1,5 +1,5 @@
 # A person's answers for a sample of POLYGON_Dungeon (every 12th file by name), to measure the kit
-# guess (./kke kit report POLYGON_Dungeon --truth assets/kits/checked/POLYGON_Dungeon.truth.tsv).
+# guess (./khy kit report POLYGON_Dungeon --truth assets/kits/checked/POLYGON_Dungeon.truth.tsv).
 # Written by the task 171 cloud thread from the names alone (no pictures): Kees, correct any line.
 Character_Ghost_01	character
 Character_Skeleton_Slave_01	character

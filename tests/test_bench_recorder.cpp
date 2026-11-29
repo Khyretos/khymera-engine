@@ -1,4 +1,4 @@
-#include "kke/BenchRecorder.h"
+#include "khy/BenchRecorder.h"
 
 #include <gtest/gtest.h>
 #include <algorithm>
@@ -6,7 +6,7 @@
 #include <vector>
 #include <nlohmann/json.hpp>
 
-using kke::BenchRecorder;
+using khy::BenchRecorder;
 
 namespace {
 
@@ -26,7 +26,7 @@ double feed(BenchRecorder& r, int frames, double ms, double t0, double gpuMs = 2
 }
 
 BenchRecorder make(double seconds, double warmup) {
-    kke::BenchOptions o;
+    khy::BenchOptions o;
     o.seconds = seconds;
     o.warmup = warmup;
     BenchRecorder r(o);
@@ -295,7 +295,7 @@ TEST(BenchRecorder, WarmupSectionsAreNotCounted) {
     EXPECT_NEAR(j["gpu_passes"][0]["avg_ms_per_frame"].get<double>(), 1.0, 1e-9);
 }
 
-// Task 159b: under a fixed time step (KKE_FIXED_DT=60) a frame moves the game 1/60 s however fast it
+// Task 159b: under a fixed time step (KHY_FIXED_DT=60) a frame moves the game 1/60 s however fast it
 // draws. Counted in wall seconds, a 300 fps harness run of a 90 s tour played 460 s of the game (the
 // tour ended after 18 s and the rest sat at its last station), so it measured another part of the game
 // than play did. With the game's clock it measures the same stretch: here 2 s of game = 120 frames

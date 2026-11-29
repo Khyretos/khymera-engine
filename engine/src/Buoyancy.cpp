@@ -1,8 +1,8 @@
-#include "kke/Buoyancy.h"
+#include "khy/Buoyancy.h"
 
 #include <algorithm>
 
-namespace kke {
+namespace khy {
 
 float boxBuoyancy(const BuoyancyBox& box, const BuoyancySettings& s, const WaterSurface& water, std::vector<BuoyancyPoint>& out) {
     out.clear();
@@ -34,4 +34,4 @@ float boxBuoyancy(const BuoyancyBox& box, const BuoyancySettings& s, const Water
     return under / static_cast<float>(n * n * n);
 }
 
-} // namespace kke
+} // namespace khy

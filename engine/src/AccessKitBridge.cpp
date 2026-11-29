@@ -1,12 +1,12 @@
-#include "kke/Branding.h"
-#include "kke/AccessKitBridge.h"
+#include "khy/Branding.h"
+#include "khy/AccessKitBridge.h"
 
 #include <utility>
 
-#ifdef KKE_HAS_ACCESSKIT
+#ifdef KHY_HAS_ACCESSKIT
 
-#include "kke/Log.h"
-#include "kke/Window.h"
+#include "khy/Log.h"
+#include "khy/Window.h"
 
 #include <atomic>
 #include <mutex>
@@ -17,17 +17,17 @@
 #include <accesskit.h>
 
 #if (defined(__linux__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__)) && !defined(__ANDROID__)
-#define KKE_AK_UNIX 1
+#define KHY_AK_UNIX 1
 #elif defined(_WIN32)
-#define KKE_AK_WINDOWS 1
+#define KHY_AK_WINDOWS 1
 #elif defined(__APPLE__)
 #include <TargetConditionals.h>
 #if TARGET_OS_OSX
-#define KKE_AK_MACOS 1
+#define KHY_AK_MACOS 1
 #endif
 #endif
 
-namespace kke::ui {
+namespace khy::ui {
 
 namespace {
 
@@ -116,11 +116,11 @@ struct AccessKitBridge::State {
     std::vector<AccessNode> pendingNodes;
     uint64_t pendingFocus = kRootId;
     bool pendingLive = false;
-#if defined(KKE_AK_UNIX)
+#if defined(KHY_AK_UNIX)
     accesskit_unix_adapter* adapter = nullptr;
-#elif defined(KKE_AK_WINDOWS)
+#elif defined(KHY_AK_WINDOWS)
     accesskit_windows_subclassing_adapter* adapter = nullptr;
-#elif defined(KKE_AK_MACOS)
+#elif defined(KHY_AK_MACOS)
     accesskit_macos_subclassing_adapter* adapter = nullptr;
 #endif
     bool started = false;
@@ -188,12 +188,12 @@ struct AccessKitBridge::State {
 
     // Hands the prepared update to the adapter (the caller holds no lock: the adapter calls back).
     void send() {
-#if defined(KKE_AK_UNIX)
+#if defined(KHY_AK_UNIX)
         accesskit_unix_adapter_update_if_active(adapter, &State::changes, this);
-#elif defined(KKE_AK_WINDOWS)
+#elif defined(KHY_AK_WINDOWS)
         if (accesskit_windows_queued_events* events = accesskit_windows_subclassing_adapter_update_if_active(adapter, &State::changes, this))
             accesskit_windows_queued_events_raise(events);
-#elif defined(KKE_AK_MACOS)
+#elif defined(KHY_AK_MACOS)
         if (accesskit_macos_queued_events* events = accesskit_macos_subclassing_adapter_update_if_active(adapter, &State::changes, this))
             accesskit_macos_queued_events_raise(events);
 #endif
@@ -204,7 +204,7 @@ AccessKitBridge::AccessKitBridge() : m_state(std::make_unique<State>()) {}
 AccessKitBridge::~AccessKitBridge() { stop(); }
 
 bool AccessKitBridge::available() {
-#if defined(KKE_AK_UNIX) || defined(KKE_AK_WINDOWS) || defined(KKE_AK_MACOS)
+#if defined(KHY_AK_UNIX) || defined(KHY_AK_WINDOWS) || defined(KHY_AK_MACOS)
     return true;
 #else
     return false;
@@ -214,16 +214,16 @@ bool AccessKitBridge::available() {
 bool AccessKitBridge::start(const Window* window) {
     State& s = *m_state;
     if (s.started || !window) return s.started;
-#if defined(KKE_AK_UNIX)
+#if defined(KHY_AK_UNIX)
     s.adapter = accesskit_unix_adapter_new(&State::initial, &s, &State::action, &s, &State::deactivated, &s);
-#elif defined(KKE_AK_WINDOWS)
+#elif defined(KHY_AK_WINDOWS)
     HWND hwnd = static_cast<HWND>(window->nativeWindow());
     if (hwnd) s.adapter = accesskit_windows_subclassing_adapter_new(hwnd, &State::initial, &s, &State::action, &s);
-#elif defined(KKE_AK_MACOS)
+#elif defined(KHY_AK_MACOS)
     void* nswindow = window->nativeWindow();
     if (nswindow) s.adapter = accesskit_macos_subclassing_adapter_for_window(nswindow, &State::initial, &s, &State::action, &s);
 #endif
-#if defined(KKE_AK_UNIX) || defined(KKE_AK_WINDOWS) || defined(KKE_AK_MACOS)
+#if defined(KHY_AK_UNIX) || defined(KHY_AK_WINDOWS) || defined(KHY_AK_MACOS)
     s.started = s.adapter != nullptr;
 #endif
     if (s.started) {
@@ -241,14 +241,14 @@ bool AccessKitBridge::start(const Window* window) {
 void AccessKitBridge::stop() {
     State& s = *m_state;
     if (!s.started) return;
-#if defined(KKE_AK_UNIX)
+#if defined(KHY_AK_UNIX)
     accesskit_unix_adapter_free(s.adapter);
-#elif defined(KKE_AK_WINDOWS)
+#elif defined(KHY_AK_WINDOWS)
     accesskit_windows_subclassing_adapter_free(s.adapter);
-#elif defined(KKE_AK_MACOS)
+#elif defined(KHY_AK_MACOS)
     accesskit_macos_subclassing_adapter_free(s.adapter);
 #endif
-#if defined(KKE_AK_UNIX) || defined(KKE_AK_WINDOWS) || defined(KKE_AK_MACOS)
+#if defined(KHY_AK_UNIX) || defined(KHY_AK_WINDOWS) || defined(KHY_AK_MACOS)
     s.adapter = nullptr;
 #endif
     s.started = false;
@@ -290,7 +290,7 @@ void AccessKitBridge::announce(const std::string& text, bool interrupt) {
 }
 
 void AccessKitBridge::windowChanged(const Window* window) {
-#if defined(KKE_AK_UNIX)
+#if defined(KHY_AK_UNIX)
     State& s = *m_state;
     if (!s.started || !window) return;
     const Window::Frame f = window->frame();
@@ -304,9 +304,9 @@ void AccessKitBridge::windowChanged(const Window* window) {
 
 void AccessKitBridge::windowFocus(bool focused) {
     if (m_state->started) log::get("UI")->info("screen reader bridge: window {}", focused ? "has the focus" : "lost the focus");
-#if defined(KKE_AK_UNIX)
+#if defined(KHY_AK_UNIX)
     if (m_state->started) accesskit_unix_adapter_update_window_focus_state(m_state->adapter, focused);
-#elif defined(KKE_AK_MACOS)
+#elif defined(KHY_AK_MACOS)
     if (m_state->started)
         if (accesskit_macos_queued_events* events = accesskit_macos_subclassing_adapter_update_view_focus_state(m_state->adapter, focused))
             accesskit_macos_queued_events_raise(events);
@@ -320,11 +320,11 @@ std::vector<AccessKitBridge::Action> AccessKitBridge::takeActions() {
     return std::exchange(m_state->actions, {});
 }
 
-} // namespace kke::ui
+} // namespace khy::ui
 
 #elif !defined(__ANDROID__) // no AccessKit in this build (Android has its own: AndroidAccess.cpp)
 
-namespace kke::ui {
+namespace khy::ui {
 
 struct AccessKitBridge::State {};
 AccessKitBridge::AccessKitBridge() = default;
@@ -340,6 +340,6 @@ void AccessKitBridge::windowChanged(const Window*) {}
 void AccessKitBridge::windowFocus(bool) {}
 std::vector<AccessKitBridge::Action> AccessKitBridge::takeActions() { return {}; }
 
-} // namespace kke::ui
+} // namespace khy::ui
 
 #endif

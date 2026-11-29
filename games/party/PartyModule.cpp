@@ -2,22 +2,22 @@
 // the frame: controls, beans, the minigame's rules, cameras, the HUD.
 
 #include "PartyModule.h"
-#include "kke/Parse.h"
+#include "khy/Parse.h"
 
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/ImpactSynth.h"
-#include "kke/Log.h"
-#include "kke/Random.h"
-#include "kke/SphereImpostors.h"
-#include "kke/modules/AudioModule.h"
-#include "kke/modules/DemoPanelModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/LobbyModule.h"
-#include "kke/modules/NetModule.h"
-#include "kke/modules/RigidBodyModule.h"
-#include "kke/modules/UiModule.h"
-#include "kke/modules/VoiceModule.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/ImpactSynth.h"
+#include "khy/Log.h"
+#include "khy/Random.h"
+#include "khy/SphereImpostors.h"
+#include "khy/modules/AudioModule.h"
+#include "khy/modules/DemoPanelModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/LobbyModule.h"
+#include "khy/modules/NetModule.h"
+#include "khy/modules/RigidBodyModule.h"
+#include "khy/modules/UiModule.h"
+#include "khy/modules/VoiceModule.h"
 #include <spdlog/fmt/ranges.h> // fmt::join (its own header since fmt 11)
 
 #include <glm/gtc/matrix_transform.hpp>
@@ -36,8 +36,8 @@ namespace {
 constexpr float kIntroTime = 5.0f, kCountdownTime = 3.0f, kRoundOverTime = 2.5f, kResultsTime = 7.0f, kPodiumTime = 30.0f;
 
 float envFloat(const char* name, float fallback) {
-    const char* v = kke::dev::env(name);
-    return v && *v ? static_cast<float>(kke::toDouble(v)) : fallback;
+    const char* v = khy::dev::env(name);
+    return v && *v ? static_cast<float>(khy::toDouble(v)) : fallback;
 }
 
 } // namespace
@@ -45,48 +45,48 @@ float envFloat(const char* name, float fallback) {
 PartyModule::PartyModule() = default;
 PartyModule::~PartyModule() = default;
 
-std::vector<kke::ModuleDependency> PartyModule::dependencies() const {
-    return { { std::type_index(typeid(kke::RigidBodyModule)), true, "the levels, the beans' bodies, glass and tiles that fall (Jolt)" },
-             { std::type_index(typeid(kke::InputModule)), true, "run, jump and dive, rebindable, one set per player" },
-             { std::type_index(typeid(kke::UiModule)), false, "the HUD, the round cards, the results and the podium" },
-             { std::type_index(typeid(kke::LobbyModule)), false, "the start menu: players join, dress their bean, set the CPU beans" },
-             { std::type_index(typeid(kke::NetModule)), false, "online parties: Host / Join in the start menu" },
-             { std::type_index(typeid(kke::VoiceModule)), false, "voice chat with everyone in the party" },
-             { std::type_index(typeid(kke::DemoPanelModule)), false, "the pause menu: back to the start menu, voice chat, mutes" },
-             { std::type_index(typeid(kke::AudioModule)), false, "bumps, glass, fire and the show's tones, synthesised" } };
+std::vector<khy::ModuleDependency> PartyModule::dependencies() const {
+    return { { std::type_index(typeid(khy::RigidBodyModule)), true, "the levels, the beans' bodies, glass and tiles that fall (Jolt)" },
+             { std::type_index(typeid(khy::InputModule)), true, "run, jump and dive, rebindable, one set per player" },
+             { std::type_index(typeid(khy::UiModule)), false, "the HUD, the round cards, the results and the podium" },
+             { std::type_index(typeid(khy::LobbyModule)), false, "the start menu: players join, dress their bean, set the CPU beans" },
+             { std::type_index(typeid(khy::NetModule)), false, "online parties: Host / Join in the start menu" },
+             { std::type_index(typeid(khy::VoiceModule)), false, "voice chat with everyone in the party" },
+             { std::type_index(typeid(khy::DemoPanelModule)), false, "the pause menu: back to the start menu, voice chat, mutes" },
+             { std::type_index(typeid(khy::AudioModule)), false, "bumps, glass, fire and the show's tones, synthesised" } };
 }
 
-kke::RigidWorld& PartyModule::world() { return m_rigid->world(); }
+khy::RigidWorld& PartyModule::world() { return m_rigid->world(); }
 
 bool PartyModule::authority() const { return !netClient(); }
 
-void PartyModule::init(kke::Application& app) {
+void PartyModule::init(khy::Application& app) {
     m_app = &app;
-    m_rigid = app.getModule<kke::RigidBodyModule>();
-    m_input = app.getModule<kke::InputModule>();
-    m_lobby = app.getModule<kke::LobbyModule>();
-    m_net = app.getModule<kke::NetModule>();
-    m_audio = app.getModule<kke::AudioModule>();
-    m_voice = app.getModule<kke::VoiceModule>();
+    m_rigid = app.getModule<khy::RigidBodyModule>();
+    m_input = app.getModule<khy::InputModule>();
+    m_lobby = app.getModule<khy::LobbyModule>();
+    m_net = app.getModule<khy::NetModule>();
+    m_audio = app.getModule<khy::AudioModule>();
+    m_voice = app.getModule<khy::VoiceModule>();
 
-    m_autopilot = kke::dev::flag("KKE_PARTY_AUTOPILOT");
-    m_defaultCpus = std::clamp(static_cast<int>(envFloat("KKE_PARTY_CPUS", 5.0f)), 0, kke::Lobby::kMaxCpus);
-    m_quitAfter = envFloat("KKE_PARTY_QUIT", -1.0f);
-    m_startAfter = envFloat("KKE_PARTY_START", -1.0f);
-    m_forcedRounds = static_cast<int>(envFloat("KKE_PARTY_ROUNDS", 0.0f));
-    m_seed = static_cast<uint32_t>(envFloat("KKE_PARTY_SEED", static_cast<float>(kke::deriveSeed(kke::sessionSeed(), "party") % 100000 + 1)));
-    if (const char* g = kke::dev::env("KKE_PARTY_GAME")) m_onlyGame = g;
+    m_autopilot = khy::dev::flag("KHY_PARTY_AUTOPILOT");
+    m_defaultCpus = std::clamp(static_cast<int>(envFloat("KHY_PARTY_CPUS", 5.0f)), 0, khy::Lobby::kMaxCpus);
+    m_quitAfter = envFloat("KHY_PARTY_QUIT", -1.0f);
+    m_startAfter = envFloat("KHY_PARTY_START", -1.0f);
+    m_forcedRounds = static_cast<int>(envFloat("KHY_PARTY_ROUNDS", 0.0f));
+    m_seed = static_cast<uint32_t>(envFloat("KHY_PARTY_SEED", static_cast<float>(khy::deriveSeed(khy::sessionSeed(), "party") % 100000 + 1)));
+    if (const char* g = khy::dev::env("KHY_PARTY_GAME")) m_onlyGame = g;
 
     m_games = makeMinigames();
     if (!m_onlyGame.empty() &&
         std::none_of(m_games.begin(), m_games.end(), [this](const std::unique_ptr<Minigame>& g) { return m_onlyGame == g->id(); })) {
-        kke::log::get(name())->warn("KKE_PARTY_GAME: no minigame called '{}' (playing them all)", m_onlyGame);
+        khy::log::get(name())->warn("KHY_PARTY_GAME: no minigame called '{}' (playing them all)", m_onlyGame);
         m_onlyGame.clear();
     }
     defineControls();
-    m_level = std::make_unique<kke::DynamicMeshRenderer>(app);
-    m_stageMesh = std::make_unique<kke::DynamicMeshRenderer>(app);
-    m_particleMesh = std::make_unique<kke::DynamicMeshRenderer>(app);
+    m_level = std::make_unique<khy::DynamicMeshRenderer>(app);
+    m_stageMesh = std::make_unique<khy::DynamicMeshRenderer>(app);
+    m_particleMesh = std::make_unique<khy::DynamicMeshRenderer>(app);
     app.camera().farPlane = 300.0f;
     app.window().setQuitOnEscape(false); // Esc frees the mouse
     buildStage();
@@ -97,13 +97,13 @@ void PartyModule::init(kke::Application& app) {
     buildBeans(wantedRoster());
     buildHud();
     if (!m_lobby || !m_lobby->isOpen()) {
-        // Hosting or joining by KKE_NET (demos, films, the 2-client check): the net module says which in its first frame, so the show
+        // Hosting or joining by KHY_NET (demos, films, the 2-client check): the net module says which in its first frame, so the show
         // starts then, not now: beans built before it have no player ids and the other machines would see an empty track
-        // (b37 2-client film, 2026-11-25). The host waits for KKE_PARTY_WAIT players (default 1, 20 s), a joiner for the host's round.
-        const char* net = kke::dev::env("KKE_NET");
+        // (b37 2-client film, 2026-11-25). The host waits for KHY_PARTY_WAIT players (default 1, 20 s), a joiner for the host's round.
+        const char* net = khy::dev::env("KHY_NET");
         if (net && *net && m_net) {
             m_deferStart = true;
-            if (const char* w = kke::dev::env("KKE_PARTY_WAIT")) m_waitPlayers = std::max(0, std::atoi(w));
+            if (const char* w = khy::dev::env("KHY_PARTY_WAIT")) m_waitPlayers = std::max(0, std::atoi(w));
         } else startParty();
     } else m_app->setMood(m_mood = "sunset");
 }
@@ -116,32 +116,32 @@ void PartyModule::shutdown() {
 
 // ---- The level -------------------------------------------------------
 
-kke::RigidWorld::BodyId PartyModule::staticBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& color, const glm::quat& rot,
+khy::RigidWorld::BodyId PartyModule::staticBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& color, const glm::quat& rot,
                                                float friction) {
     levelMesh().box(center, half, color, glm::mat3_cast(rot));
-    kke::RigidWorld::BodyDesc d;
-    d.motion = kke::RigidWorld::Motion::Static;
+    khy::RigidWorld::BodyDesc d;
+    d.motion = khy::RigidWorld::Motion::Static;
     d.halfExtents = half;
     d.position = center;
     d.rotation = rot;
     d.friction = friction;
-    const kke::RigidWorld::BodyId id = world().add(d);
+    const khy::RigidWorld::BodyId id = world().add(d);
     m_statics.push_back(id);
     return id;
 }
 
-int PartyModule::addPart(const kke::RigidWorld::BodyDesc& desc, std::vector<kke::Vertex> v, std::vector<uint32_t> idx) {
+int PartyModule::addPart(const khy::RigidWorld::BodyDesc& desc, std::vector<khy::Vertex> v, std::vector<uint32_t> idx) {
     Part p;
     p.body = world().add(desc);
-    p.mesh = std::make_shared<kke::DynamicMeshRenderer>(*m_app);
+    p.mesh = std::make_shared<khy::DynamicMeshRenderer>(*m_app);
     p.mesh->upload(v, idx);
     m_parts.push_back(std::move(p));
     return static_cast<int>(m_parts.size()) - 1;
 }
 
-int PartyModule::addVisual(std::vector<kke::Vertex> v, std::vector<uint32_t> idx) {
+int PartyModule::addVisual(std::vector<khy::Vertex> v, std::vector<uint32_t> idx) {
     Part p;
-    p.mesh = std::make_shared<kke::DynamicMeshRenderer>(*m_app);
+    p.mesh = std::make_shared<khy::DynamicMeshRenderer>(*m_app);
     p.mesh->upload(v, idx);
     m_parts.push_back(std::move(p));
     return static_cast<int>(m_parts.size()) - 1;
@@ -151,8 +151,8 @@ void PartyModule::removePart(int index) {
     if (index < 0 || index >= static_cast<int>(m_parts.size())) return;
     Part& p = m_parts[static_cast<size_t>(index)];
     if (!p.alive) return;
-    if (p.body != kke::RigidWorld::kNoBody) world().remove(p.body);
-    p.body = kke::RigidWorld::kNoBody;
+    if (p.body != khy::RigidWorld::kNoBody) world().remove(p.body);
+    p.body = khy::RigidWorld::kNoBody;
     p.alive = false;
     p.visible = false;
     // Frames still in flight draw its mesh: it goes once they're done.
@@ -162,7 +162,7 @@ void PartyModule::removePart(int index) {
 void PartyModule::movePart(int index, const glm::vec3& pos, const glm::quat& rot, float dt) {
     Part& p = part(index);
     if (!p.alive) return;
-    if (p.body == kke::RigidWorld::kNoBody) {
+    if (p.body == khy::RigidWorld::kNoBody) {
         p.transform = glm::translate(glm::mat4(1.0f), pos) * glm::mat4_cast(rot);
         return;
     }
@@ -171,7 +171,7 @@ void PartyModule::movePart(int index, const glm::vec3& pos, const glm::quat& rot
 
 void PartyModule::clearLevel() {
     if (!m_rigid) return;
-    for (kke::RigidWorld::BodyId b : m_statics) world().remove(b);
+    for (khy::RigidWorld::BodyId b : m_statics) world().remove(b);
     m_statics.clear();
     for (int i = 0; i < static_cast<int>(m_parts.size()); ++i) removePart(i);
     m_parts.clear();
@@ -184,7 +184,7 @@ void PartyModule::clearLevel() {
 // The lobby's stage (and the podium's): a round floor in front of a bright
 // backdrop, far from where the minigames build.
 void PartyModule::buildStage() {
-    std::vector<kke::Vertex> v;
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     MeshBuilder mb{ v, idx };
     const glm::vec3 at(0.0f, 0.0f, 400.0f);
@@ -201,10 +201,10 @@ void PartyModule::buildStage() {
     mb.box(at + glm::vec3(-2.5f, 0.6f, -4.0f), { 1.2f, 0.6f, 1.0f }, glm::vec3(0.8f, 0.82f, 0.88f));
     mb.box(at + glm::vec3(2.5f, 0.35f, -4.0f), { 1.2f, 0.35f, 1.0f }, glm::vec3(0.85f, 0.55f, 0.3f));
     m_stageMesh->upload(v, idx);
-    kke::RigidWorld& w = world();
+    khy::RigidWorld& w = world();
     auto body = [&](const glm::vec3& c, const glm::vec3& h) {
-        kke::RigidWorld::BodyDesc d;
-        d.motion = kke::RigidWorld::Motion::Static;
+        khy::RigidWorld::BodyDesc d;
+        d.motion = khy::RigidWorld::Motion::Static;
         d.halfExtents = h;
         d.position = c;
         m_stage.push_back(w.add(d));
@@ -220,8 +220,8 @@ void PartyModule::buildStage() {
 std::vector<std::string> PartyModule::chosenGames() const {
     std::vector<std::string> out;
     if (!m_onlyGame.empty()) return { m_onlyGame };
-    const kke::Lobby::Option* mode = m_lobby ? m_lobby->lobby().option("mode") : nullptr;
-    const kke::Lobby::Option* game = m_lobby ? m_lobby->lobby().option("game") : nullptr;
+    const khy::Lobby::Option* mode = m_lobby ? m_lobby->lobby().option("mode") : nullptr;
+    const khy::Lobby::Option* game = m_lobby ? m_lobby->lobby().option("game") : nullptr;
     // One game: that one; a party: every minigame (shuffled, or voted on).
     if (mode && mode->value == 1 && game && game->value >= 0 && game->value < static_cast<int>(m_games.size()))
         return { m_games[static_cast<size_t>(game->value)]->id() };
@@ -233,7 +233,7 @@ std::vector<std::string> PartyModule::chosenGames() const {
 int PartyModule::chosenRounds() const {
     if (m_forcedRounds > 0) return m_forcedRounds;
     if (!m_onlyGame.empty() || m_oneGame) return 1;
-    const kke::Lobby::Option* o = m_lobby ? m_lobby->lobby().option("rounds") : nullptr;
+    const khy::Lobby::Option* o = m_lobby ? m_lobby->lobby().option("rounds") : nullptr;
     static constexpr int kRounds[] = { 3, 5, 8 };
     return o ? kRounds[std::clamp(o->value, 0, 2)] : 5;
 }
@@ -255,15 +255,15 @@ void PartyModule::startParty() {
         m_input->setPlayers(1);
     }
     m_rosterChanged = false;
-    const kke::Lobby::Option* mode = m_lobby ? m_lobby->lobby().option("mode") : nullptr;
-    const kke::Lobby::Option* pick = m_lobby ? m_lobby->lobby().option("pick") : nullptr;
+    const khy::Lobby::Option* mode = m_lobby ? m_lobby->lobby().option("mode") : nullptr;
+    const khy::Lobby::Option* pick = m_lobby ? m_lobby->lobby().option("pick") : nullptr;
     m_oneGame = !m_onlyGame.empty() || (mode && mode->value == 1);
     m_byVote = !m_oneGame && pick && pick->value == 1;
-    if (const char* v = kke::dev::env("KKE_PARTY_VOTE")) m_byVote = !m_oneGame && std::strcmp(v, "0") != 0;
+    if (const char* v = khy::dev::env("KHY_PARTY_VOTE")) m_byVote = !m_oneGame && std::strcmp(v, "0") != 0;
     const std::vector<std::string> games = chosenGames();
     ++m_seed;
     m_show.start(games, chosenRounds(), static_cast<int>(m_beans.size()), m_seed, games.size() > 1);
-    kke::log::get(name())->info("party: {} beans ({} playing here), {} rounds: {}", m_beans.size(),
+    khy::log::get(name())->info("party: {} beans ({} playing here), {} rounds: {}", m_beans.size(),
                                 std::count_if(m_beans.begin(), m_beans.end(), [](const Bean& b) { return b.seat >= 0; }), m_show.rounds,
                                 m_byVote ? std::string("picked by vote") : fmt::format("{}", fmt::join(m_show.playlist, ", ")));
     if (m_byVote) openVote();
@@ -283,13 +283,13 @@ void PartyModule::buildRound(const std::string& game, uint32_t seed) {
     for (const auto& g : m_games)
         if (g->id() == game) m_game = g.get();
     if (!m_game) {
-        kke::log::get(name())->warn("no minigame called '{}': playing {}", game, m_games.front()->id());
+        khy::log::get(name())->warn("no minigame called '{}': playing {}", game, m_games.front()->id());
         m_game = m_games.front().get();
     }
     m_roundSeed = seed;
     ++m_netRound;
     m_rng = Rng(m_roundSeed);
-    m_botRng = Rng(m_roundSeed ^ 0x5bd1e995u ^ static_cast<uint32_t>(kke::deriveSeed(kke::sessionSeed(), "party-bots")));
+    m_botRng = Rng(m_roundSeed ^ 0x5bd1e995u ^ static_cast<uint32_t>(khy::deriveSeed(khy::sessionSeed(), "party-bots")));
     if (m_mood != m_game->mood()) {
         m_mood = m_game->mood();
         m_app->setMood(m_mood);
@@ -343,7 +343,7 @@ void PartyModule::buildRound(const std::string& game, uint32_t seed) {
     }
     m_phase = Phase::Intro;
     m_phaseTime = 0.0f;
-    kke::log::get(name())->info("round {} of {}: {} (seed {})", m_show.round + 1, m_show.rounds, m_game->title(), m_roundSeed);
+    khy::log::get(name())->info("round {} of {}: {} (seed {})", m_show.round + 1, m_show.rounds, m_game->title(), m_roundSeed);
 }
 
 void PartyModule::startPlay() {
@@ -351,7 +351,7 @@ void PartyModule::startPlay() {
     m_phaseTime = 0.0f;
     m_playTime = 0.0f;
     m_game->start(*this);
-    tone(static_cast<int>(kke::Earcon::Activate), 0.8f);
+    tone(static_cast<int>(khy::Earcon::Activate), 0.8f);
 }
 
 std::vector<RoundResult> PartyModule::roundResults() const {
@@ -368,9 +368,9 @@ void PartyModule::endRound() {
     m_roundPoints = m_show.score(roundResults());
     const std::vector<int> places = placesOf(roundResults());
     for (size_t i = 0; i < m_beans.size(); ++i)
-        kke::log::get(name())->info("  {}. {}: +{} ({} in all){}{}", places[i] + 1, m_beans[i].name, m_roundPoints[i], m_show.points[i],
+        khy::log::get(name())->info("  {}. {}: +{} ({} in all){}{}", places[i] + 1, m_beans[i].name, m_roundPoints[i], m_show.points[i],
                                     m_beans[i].result.finished ? ", finished" : "", m_beans[i].result.out ? ", out" : "");
-    tone(static_cast<int>(kke::Earcon::ToggleOn), 0.8f);
+    tone(static_cast<int>(khy::Earcon::ToggleOn), 0.8f);
 }
 
 void PartyModule::nextRound() {
@@ -413,8 +413,8 @@ void PartyModule::showPodium() {
     }
     for (int k = 0; k < 3 && k < static_cast<int>(order.size()); ++k) burst(steps[k] + glm::vec3(0.0f, 1.5f, 0.0f), glm::vec3(1.0f, 0.85f, 0.3f), 60, 6.0f);
     const Bean& winner = m_beans[static_cast<size_t>(order.front())];
-    kke::log::get(name())->info("party over: {} wins with {} points", winner.name, m_show.points[static_cast<size_t>(order.front())]);
-    tone(static_cast<int>(kke::Earcon::Activate), 0.9f);
+    khy::log::get(name())->info("party over: {} wins with {} points", winner.name, m_show.points[static_cast<size_t>(order.front())]);
+    tone(static_cast<int>(khy::Earcon::Activate), 0.9f);
 }
 
 void PartyModule::backToLobby() {
@@ -441,10 +441,10 @@ void PartyModule::finish(Bean& b) {
     b.active = false;
     b.result.finished = true;
     b.result.finishOrder = m_finishOrder++;
-    const kke::RigidWorld& w = world();
+    const khy::RigidWorld& w = world();
     burst(b.feet(w) + glm::vec3(0.0f, 1.0f, 0.0f), beanColour(b.look.colour), 40, 5.0f);
-    if (b.seat >= 0) tone(static_cast<int>(kke::Earcon::ToggleOn), 0.8f);
-    kke::log::get(name())->info("{} finished {} at {:.1f} s", b.name, b.result.finishOrder + 1, m_playTime);
+    if (b.seat >= 0) tone(static_cast<int>(khy::Earcon::ToggleOn), 0.8f);
+    khy::log::get(name())->info("{} finished {} at {:.1f} s", b.name, b.result.finishOrder + 1, m_playTime);
     if (online() && !b.remote) sendResult(netparty::kResultFinish, b);
 }
 
@@ -459,10 +459,10 @@ void PartyModule::eliminate(Bean& b, const std::string& why) {
     b.result.outOrder = m_outOrder++;
     const glm::vec3 at = b.feet(world());
     burst(at + glm::vec3(0.0f, 0.8f, 0.0f), beanColour(b.look.colour), 30, 4.0f);
-    sound(at, kke::AudioMaterialTable::Rubber, 0.7f);
-    if (b.seat >= 0) tone(static_cast<int>(kke::Earcon::Error), 0.6f);
+    sound(at, khy::AudioMaterialTable::Rubber, 0.7f);
+    if (b.seat >= 0) tone(static_cast<int>(khy::Earcon::Error), 0.6f);
     flash(b.name + " is out!", 1.4f);
-    kke::log::get(name())->info("{} is out ({}) at {:.1f} s", b.name, why, m_playTime);
+    khy::log::get(name())->info("{} is out ({}) at {:.1f} s", b.name, why, m_playTime);
     if (online()) sendResult(netparty::kResultOut, b);
 }
 
@@ -477,7 +477,7 @@ void PartyModule::knock(Bean& b, const glm::vec3& velocity, float stun) {
 }
 
 void PartyModule::place(Bean& b, const glm::vec3& feet, float yaw) {
-    kke::RigidWorld& w = world();
+    khy::RigidWorld& w = world();
     w.setCharacterKinematic(b.id, false);
     w.teleportCharacter(b.id, feet);
     b.yaw = yaw;
@@ -507,7 +507,7 @@ void PartyModule::sound(const glm::vec3& at, uint32_t material, float intensity)
 }
 
 void PartyModule::tone(int earcon, float gain) {
-    if (m_audio) m_audio->playEarcon(static_cast<kke::Earcon>(earcon), gain);
+    if (m_audio) m_audio->playEarcon(static_cast<khy::Earcon>(earcon), gain);
 }
 
 void PartyModule::flash(const std::string& text, float seconds) {
@@ -517,13 +517,13 @@ void PartyModule::flash(const std::string& text, float seconds) {
 
 // ---- The frame ------------------------------------------------------
 
-void PartyModule::onInput(const kke::InputEvent& e) {
-    if (e.type == kke::EventType::MouseDown && !m_captured && m_phase != Phase::Lobby && !m_app->uiCapturesMouse() &&
-        e.button == kke::MouseButton::Left) {
+void PartyModule::onInput(const khy::InputEvent& e) {
+    if (e.type == khy::EventType::MouseDown && !m_captured && m_phase != Phase::Lobby && !m_app->uiCapturesMouse() &&
+        e.button == khy::MouseButton::Left) {
         m_captured = true;
         m_app->window().setMouseCaptured(true);
     }
-    if (e.type == kke::EventType::KeyDown && !e.repeat && e.key == kke::Key::Escape) {
+    if (e.type == khy::EventType::KeyDown && !e.repeat && e.key == khy::Key::Escape) {
         m_captured = false;
         m_app->window().setMouseCaptured(false);
     }
@@ -531,7 +531,7 @@ void PartyModule::onInput(const kke::InputEvent& e) {
 
 void PartyModule::checkFalls() {
     if (!m_game) return;
-    const kke::RigidWorld& w = world();
+    const khy::RigidWorld& w = world();
     for (Bean& b : m_beans) {
         if (b.remote || !b.active || b.hidden) continue;
         if (b.feet(w).y < m_game->killY()) {
@@ -542,14 +542,14 @@ void PartyModule::checkFalls() {
     }
 }
 
-void PartyModule::update(const kke::UpdateContext& ctx) {
+void PartyModule::update(const khy::UpdateContext& ctx) {
     const float dt = std::min(ctx.dt, 0.05f);
     m_clock += ctx.dt;
     updatePause();
-    kke::InputMap& p1 = m_input->map(0);
+    khy::InputMap& p1 = m_input->map(0);
     if (p1.pressed("panels")) m_app->setPanelsVisible(!m_app->panelsVisible());
     updateNet(dt);
-    if (m_deferStart) return; // (KKE_NET: the show starts when the net module has said which it is)
+    if (m_deferStart) return; // (KHY_NET: the show starts when the net module has said which it is)
     m_status.clear();
     m_phaseTime += dt;
     m_flashTime = std::max(0.0f, m_flashTime - dt);
@@ -564,7 +564,7 @@ void PartyModule::update(const kke::UpdateContext& ctx) {
     // Any player: skip a screen (jump), the menu (back).
     bool skip = false, menu = false;
     for (int p = 0; p < m_input->players(); ++p) {
-        kke::InputMap& in = m_input->map(p);
+        khy::InputMap& in = m_input->map(p);
         skip = skip || in.pressed("jump");
         menu = menu || in.pressed("menu");
     }
@@ -585,7 +585,7 @@ void PartyModule::update(const kke::UpdateContext& ctx) {
     case Phase::Countdown: {
         const int before = static_cast<int>(std::ceil(kCountdownTime - (m_phaseTime - dt)));
         const int now = static_cast<int>(std::ceil(kCountdownTime - m_phaseTime));
-        if (now != before && now > 0) tone(static_cast<int>(kke::Earcon::Tick), 0.6f);
+        if (now != before && now > 0) tone(static_cast<int>(khy::Earcon::Tick), 0.6f);
         if (host && m_phaseTime >= kCountdownTime) {
             startPlay();
             if (netHost()) sendRound();
@@ -653,20 +653,20 @@ void PartyModule::update(const kke::UpdateContext& ctx) {
     updateHud(dt);
 
     if (m_quitAfter > 0.0f && m_clock >= m_quitAfter) {
-        kke::log::get(name())->info("quitting after {:.0f} s (KKE_PARTY_QUIT): round {} of {}, {}", m_clock, m_show.round + 1, m_show.rounds,
+        khy::log::get(name())->info("quitting after {:.0f} s (KHY_PARTY_QUIT): round {} of {}, {}", m_clock, m_show.round + 1, m_show.rounds,
                                     m_game ? m_game->title() : "podium");
         m_app->window().requestClose();
         m_quitAfter = -1.0f;
     }
 }
 
-void PartyModule::render(const kke::RenderContext& ctx) {
+void PartyModule::render(const khy::RenderContext& ctx) {
     if (m_phase == Phase::Lobby || m_phase == Phase::Podium || m_phase == Phase::Vote) m_stageMesh->draw(ctx, glm::mat4(1.0f), 0.0f, 0.7f);
     m_level->draw(ctx, glm::mat4(1.0f), 0.0f, 0.75f);
-    kke::RigidWorld& w = world();
+    khy::RigidWorld& w = world();
     for (const Part& p : m_parts) {
         if (!p.alive || !p.visible || p.translucent || !p.mesh) continue;
-        p.mesh->draw(ctx, p.body != kke::RigidWorld::kNoBody ? w.transform(p.body) : p.transform, p.metallic, p.roughness);
+        p.mesh->draw(ctx, p.body != khy::RigidWorld::kNoBody ? w.transform(p.body) : p.transform, p.metallic, p.roughness);
     }
     if (m_game) m_game->render(*this, ctx);
     for (const Bean& b : m_beans) drawBean(b, &ctx, nullptr);
@@ -674,17 +674,17 @@ void PartyModule::render(const kke::RenderContext& ctx) {
     // Glass last: what's behind it is drawn.
     for (const Part& p : m_parts) {
         if (!p.alive || !p.visible || !p.translucent || !p.mesh) continue;
-        p.mesh->drawTranslucent(ctx, p.body != kke::RigidWorld::kNoBody ? w.transform(p.body) : p.transform, p.roughness);
+        p.mesh->drawTranslucent(ctx, p.body != khy::RigidWorld::kNoBody ? w.transform(p.body) : p.transform, p.roughness);
     }
 }
 
-void PartyModule::renderShadow(const kke::ShadowRenderContext& ctx) {
+void PartyModule::renderShadow(const khy::ShadowRenderContext& ctx) {
     if (m_phase == Phase::Lobby || m_phase == Phase::Podium || m_phase == Phase::Vote) m_stageMesh->drawShadow(ctx);
     m_level->drawShadow(ctx);
-    kke::RigidWorld& w = world();
+    khy::RigidWorld& w = world();
     for (const Part& p : m_parts) {
         if (!p.alive || !p.visible || !p.shadow || !p.mesh) continue;
-        p.mesh->drawShadow(ctx, p.body != kke::RigidWorld::kNoBody ? w.transform(p.body) : p.transform);
+        p.mesh->drawShadow(ctx, p.body != khy::RigidWorld::kNoBody ? w.transform(p.body) : p.transform);
     }
     for (const Bean& b : m_beans) drawBean(b, nullptr, &ctx);
 }

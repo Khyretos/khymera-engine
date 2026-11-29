@@ -1,4 +1,4 @@
-// kke_demo's spawn menu (Kees, 2026-09-28: "rb spawns boxes but i cannot
+// khy_demo's spawn menu (Kees, 2026-09-28: "rb spawns boxes but i cannot
 // reset the world or unspawn them so a submenu for that would be nice to
 // select what i want to spawn"). RB on a controller or G on the keyboard
 // opens a list over the right of the screen while the game keeps running;
@@ -8,17 +8,17 @@
 // you spawned and put the whole world back.
 
 #include "ShowcaseModule.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/RuntimeFolder.h"
 #include "Geometry.h"
 
-#include "kke/Application.h"
-#include "kke/Log.h"
-#include "kke/Timers.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/RigidBodyModule.h"
-#include "kke/modules/UiModule.h"
-#if KKE_ENABLE_NET
-#include "kke/modules/NetModule.h"
+#include "khy/Application.h"
+#include "khy/Log.h"
+#include "khy/Timers.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/RigidBodyModule.h"
+#include "khy/modules/UiModule.h"
+#if KHY_ENABLE_NET
+#include "khy/modules/NetModule.h"
 #endif
 
 #include <glm/gtc/matrix_transform.hpp>
@@ -26,7 +26,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace kke_showcase {
+namespace khy_showcase {
 
 namespace {
 
@@ -38,8 +38,8 @@ constexpr size_t kMaxProps = 300;
 } // namespace
 
 void ShowcaseModule::buildSpawnMenu() {
-    m_propBatch = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
-    m_propMetal = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+    m_propBatch = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
+    m_propMetal = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
     m_spawnRows = {
         { "Wooden crate", "Pick it up, throw it, stack it" },
         { "Small crate", "Light: carry it anywhere" },
@@ -53,35 +53,35 @@ void ShowcaseModule::buildSpawnMenu() {
         { "Reset the world", "Spawned things go, crates and you back to the start" },
     };
     static_assert(kRowCount == 10, "one SpawnRow per row id");
-    kke::InputMap& in = m_input->map(0);
-    using IM = kke::InputModule;
+    khy::InputMap& in = m_input->map(0);
+    using IM = khy::InputModule;
     // Open and close: in its own context, so it still closes the menu
     // while the game's actions are off.
     in.defineAction({ "spawn.menu", "Spawn menu", "Showcase", "spawn" });
-    in.addBinding(IM::bind("spawn.menu", IM::key(kke::Key::G)));
-    in.addBinding(IM::bind("spawn.menu", IM::pad(kke::PadButton::RightShoulder)));
+    in.addBinding(IM::bind("spawn.menu", IM::key(khy::Key::G)));
+    in.addBinding(IM::bind("spawn.menu", IM::pad(khy::PadButton::RightShoulder)));
     // In the menu: the game's actions are off, these move and pick.
     in.defineAction({ "spawn.up", "Spawn menu: up", "Showcase", "spawnlist" });
     in.defineAction({ "spawn.down", "Spawn menu: down", "Showcase", "spawnlist" });
     in.defineAction({ "spawn.pick", "Spawn menu: spawn", "Showcase", "spawnlist" });
     in.defineAction({ "spawn.close", "Spawn menu: close", "Showcase", "spawnlist" });
-    for (kke::Key k : { kke::Key::W, kke::Key::Up }) in.addBinding(IM::bind("spawn.up", IM::key(k)));
-    for (kke::Key k : { kke::Key::S, kke::Key::Down }) in.addBinding(IM::bind("spawn.down", IM::key(k)));
-    in.addBinding(IM::bind("spawn.up", IM::pad(kke::PadButton::DpadUp)));
-    in.addBinding(IM::bind("spawn.down", IM::pad(kke::PadButton::DpadDown)));
-    in.addBinding(IM::bind("spawn.up", IM::padAxis(kke::PadAxis::LeftY, -1)));
-    in.addBinding(IM::bind("spawn.down", IM::padAxis(kke::PadAxis::LeftY, 1)));
-    for (kke::Key k : { kke::Key::Space, kke::Key::Return, kke::Key::KeypadEnter }) in.addBinding(IM::bind("spawn.pick", IM::key(k)));
-    in.addBinding(IM::bind("spawn.pick", IM::pad(kke::PadButton::South)));
-    in.addBinding(IM::bind("spawn.close", IM::key(kke::Key::Backspace)));
-    in.addBinding(IM::bind("spawn.close", IM::pad(kke::PadButton::East)));
+    for (khy::Key k : { khy::Key::W, khy::Key::Up }) in.addBinding(IM::bind("spawn.up", IM::key(k)));
+    for (khy::Key k : { khy::Key::S, khy::Key::Down }) in.addBinding(IM::bind("spawn.down", IM::key(k)));
+    in.addBinding(IM::bind("spawn.up", IM::pad(khy::PadButton::DpadUp)));
+    in.addBinding(IM::bind("spawn.down", IM::pad(khy::PadButton::DpadDown)));
+    in.addBinding(IM::bind("spawn.up", IM::padAxis(khy::PadAxis::LeftY, -1)));
+    in.addBinding(IM::bind("spawn.down", IM::padAxis(khy::PadAxis::LeftY, 1)));
+    for (khy::Key k : { khy::Key::Space, khy::Key::Return, khy::Key::KeypadEnter }) in.addBinding(IM::bind("spawn.pick", IM::key(k)));
+    in.addBinding(IM::bind("spawn.pick", IM::pad(khy::PadButton::South)));
+    in.addBinding(IM::bind("spawn.close", IM::key(khy::Key::Backspace)));
+    in.addBinding(IM::bind("spawn.close", IM::pad(khy::PadButton::East)));
     in.setContextEnabled("spawnlist", false);
 
     if (!m_ui) return;
-    m_spawnPage = std::make_unique<kke::ui::Page>(*m_app, "spawn");
-    kke::ui::Value rows = kke::ui::Value::list();
+    m_spawnPage = std::make_unique<khy::ui::Page>(*m_app, "spawn");
+    khy::ui::Value rows = khy::ui::Value::list();
     for (const SpawnRow& row : m_spawnRows) {
-        kke::ui::Value v = kke::ui::Value::object();
+        khy::ui::Value v = khy::ui::Value::object();
         v["label"] = row.label;
         v["hint"] = row.hint;
         rows.push(std::move(v));
@@ -90,16 +90,16 @@ void ShowcaseModule::buildSpawnMenu() {
     m_spawnPage->declare("sel", 0);
     m_spawnPage->declare("open", false);
     m_spawnPage->declare("note", "");
-    m_spawnPage->on("pick", [this](const kke::ui::Args& args) {
+    m_spawnPage->on("pick", [this](const khy::ui::Args& args) {
         if (!args.empty()) spawnRow(args[0].asInt());
     });
-    m_spawnPage->on("hover", [this](const kke::ui::Args& args) {
+    m_spawnPage->on("hover", [this](const khy::ui::Args& args) {
         if (args.empty() || args[0].asInt() == m_spawnSel) return;
         m_spawnSel = args[0].asInt();
         syncSpawnPage();
     });
     if (!m_spawnPage->load("ui/showcase_spawn.rml")) {
-        kke::log::get(name())->warn("spawn menu: could not load ui/showcase_spawn.rml");
+        khy::log::get(name())->warn("spawn menu: could not load ui/showcase_spawn.rml");
         m_spawnPage.reset();
         return;
     }
@@ -121,7 +121,7 @@ void ShowcaseModule::openSpawnMenu(bool open) {
         openMap(false);
     }
     m_spawnOpen = open;
-    kke::InputMap& in = m_input->map(0);
+    khy::InputMap& in = m_input->map(0);
     in.setContextEnabled("spawnlist", open);
     if (open) {
         // The mouse is free to click a row while the list is up.
@@ -137,7 +137,7 @@ void ShowcaseModule::openSpawnMenu(bool open) {
 }
 
 void ShowcaseModule::updateSpawnMenu(float dt) {
-    kke::InputMap& in = m_input->map(0);
+    khy::InputMap& in = m_input->map(0);
     // The pause menu has the screen: no spawn menu under it.
     in.setContextEnabled("spawn", !m_menuOpen && !m_invOpen && !m_mapOpen);
     if (m_menuOpen) {
@@ -160,7 +160,7 @@ void ShowcaseModule::updateSpawnMenu(float dt) {
         m_spawnHeldDir = dir;
         m_spawnRepeat = 0.4f;
         step = dir;
-    } else if (dir != 0 && kke::tickDown(m_spawnRepeat, dt)) {
+    } else if (dir != 0 && khy::tickDown(m_spawnRepeat, dt)) {
         m_spawnRepeat = 0.12f;
         step = dir;
     }
@@ -172,18 +172,18 @@ void ShowcaseModule::updateSpawnMenu(float dt) {
 }
 
 glm::vec3 ShowcaseModule::spawnSpot(float distance) const {
-    const kke::RigidWorld& w = m_rigid->world();
+    const khy::RigidWorld& w = m_rigid->world();
     const glm::vec3 feet = w.characterPosition(m_player);
     glm::vec3 f = m_loco ? m_loco->facing() : glm::vec3(0, 0, -1);
     f.y = 0.0f;
     f = glm::length(f) > 1e-3f ? glm::normalize(f) : glm::vec3(0, 0, -1);
     // Not through a wall: as far as there's room in front of the chest.
     const glm::vec3 chest = feet + glm::vec3(0, 1.0f, 0);
-    const kke::RigidWorld::RayHit wall = w.raycast(chest, f, distance);
+    const khy::RigidWorld::RayHit wall = w.raycast(chest, f, distance);
     const float d = wall.hit ? std::max(0.6f, wall.distance - 0.5f) : distance;
     glm::vec3 p = chest + f * d;
     // Onto whatever is under that spot.
-    const kke::RigidWorld::RayHit down = w.raycast(p + glm::vec3(0, 1.5f, 0), glm::vec3(0, -1, 0), 6.0f);
+    const khy::RigidWorld::RayHit down = w.raycast(p + glm::vec3(0, 1.5f, 0), glm::vec3(0, -1, 0), 6.0f);
     if (down.hit) p.y = down.point.y;
     else p.y = feet.y;
     return p;
@@ -197,18 +197,18 @@ void ShowcaseModule::spawnProp(PropShape shape, const glm::vec3& half, float den
         m_rigid->world().remove(m_props.front().body);
         m_props.erase(m_props.begin());
     }
-    kke::RigidWorld::BodyDesc d;
+    khy::RigidWorld::BodyDesc d;
     switch (shape) {
     case PropShape::Box:
-        d.shape = kke::RigidWorld::Shape::Box;
+        d.shape = khy::RigidWorld::Shape::Box;
         d.halfExtents = half;
         break;
     case PropShape::Sphere:
-        d.shape = kke::RigidWorld::Shape::Sphere;
+        d.shape = khy::RigidWorld::Shape::Sphere;
         d.radius = half.x;
         break;
     case PropShape::Barrel:
-        d.shape = kke::RigidWorld::Shape::ConvexHull;
+        d.shape = khy::RigidWorld::Shape::ConvexHull;
         d.points = cylinderPoints(half.x, half.y);
         break;
     }
@@ -218,8 +218,8 @@ void ShowcaseModule::spawnProp(PropShape shape, const glm::vec3& half, float den
     d.restitution = restitution;
     // A little spin so a pile doesn't stack like bricks.
     d.rotation = glm::angleAxis(glm::radians(static_cast<float>(m_props.size() % 7) * 13.0f), glm::vec3(0, 1, 0));
-    const kke::RigidWorld::BodyId id = m_rigid->world().add(d);
-    if (id == kke::RigidWorld::kNoBody) {
+    const khy::RigidWorld::BodyId id = m_rigid->world().add(d);
+    if (id == khy::RigidWorld::kNoBody) {
         m_spawnNote = "The physics world is full";
         return;
     }
@@ -230,7 +230,7 @@ void ShowcaseModule::spawnProp(PropShape shape, const glm::vec3& half, float den
 // The mannequin, standing where it lands, then limp: a ragdoll on Jolt
 // (joint limits, limbs that collide), its skeleton following the bodies.
 void ShowcaseModule::spawnDummy(const glm::vec3& at) {
-    const kke::ModelData* d = m_ualModel ? m_models->model(m_ualModel) : nullptr;
+    const khy::ModelData* d = m_ualModel ? m_models->model(m_ualModel) : nullptr;
     if (!d) {
         m_spawnNote = "No dummy without the animation library (assets/animations/UAL1_Standard.fbx)";
         return;
@@ -248,17 +248,17 @@ void ShowcaseModule::spawnDummy(const glm::vec3& at) {
     SpawnDummy dummy;
     dummy.instance = m_models->spawn(m_ualModel, place);
     std::vector<glm::mat4> world;
-    if (m_anim && m_character.empty() && m_rigData.bones.size() == d->bones.size()) world = kke::poseToModel(m_rigData, m_anim->pose());
+    if (m_anim && m_character.empty() && m_rigData.bones.size() == d->bones.size()) world = khy::poseToModel(m_rigData, m_anim->pose());
     else world = m_models->boneWorld(dummy.instance);
     for (glm::mat4& w : world) w = place * w;
     std::string missing;
-    const kke::RagdollDesc desc = kke::buildHumanoidRagdoll(*d, world, 70.0f, &missing);
+    const khy::RagdollDesc desc = khy::buildHumanoidRagdoll(*d, world, 70.0f, &missing);
     if (desc.bodies.empty()) {
         m_models->remove(dummy.instance);
         m_spawnNote = "The mannequin has no '" + missing + "' bone: no ragdoll";
         return;
     }
-    dummy.binding = kke::bindSkeletonToRagdoll(*d, world, desc);
+    dummy.binding = khy::bindSkeletonToRagdoll(*d, world, desc);
     dummy.ragdoll = m_rigid->world().addRagdoll(desc, glm::vec3(0.0f));
     if (!dummy.ragdoll) {
         m_models->remove(dummy.instance);
@@ -271,7 +271,7 @@ void ShowcaseModule::spawnDummy(const glm::vec3& at) {
 
 void ShowcaseModule::updateDummies() {
     std::vector<glm::mat4> bodies;
-    const kke::ModelData* d = m_ualModel ? m_models->model(m_ualModel) : nullptr;
+    const khy::ModelData* d = m_ualModel ? m_models->model(m_ualModel) : nullptr;
     if (!d) return;
     for (SpawnDummy& dm : m_dummies) {
         if (!m_rigid->world().ragdollTransforms(dm.ragdoll, bodies) || bodies.empty()) continue;
@@ -280,12 +280,12 @@ void ShowcaseModule::updateDummies() {
         const glm::vec3 pelvis = glm::vec3(bodies[0][3]);
         const glm::mat4 place = glm::translate(glm::mat4(1.0f), pelvis);
         m_models->setTransform(dm.instance, place);
-        m_models->setBoneWorldOverride(dm.instance, kke::poseFromRagdoll(*d, dm.binding, bodies, glm::inverse(place)));
+        m_models->setBoneWorldOverride(dm.instance, khy::poseFromRagdoll(*d, dm.binding, bodies, glm::inverse(place)));
     }
 }
 
 void ShowcaseModule::clearSpawned() {
-    if (m_held.body != kke::RigidWorld::kNoBody)
+    if (m_held.body != khy::RigidWorld::kNoBody)
         for (const Prop& p : m_props)
             if (p.body == m_held.body) dropHeld();
     // Online, a client's copies of the host's props are the host's to
@@ -373,20 +373,20 @@ void ShowcaseModule::spawnRowAt(int row, const glm::vec3& at, const glm::vec3& t
     static const char* const kDone[kRowCount] = { "A crate",  "A small crate", "A big box", "An iron crate", "A barrel",
                                                   "A ball",   "A tower",       "A dummy",   "Cleared",       "The world is back as it was" };
     if (m_spawnNote.empty()) m_spawnNote = kDone[row];
-    kke::log::get(name())->info("spawn menu: {} ({:.1f} {:.1f} {:.1f}), {} props, {} dummies", m_spawnNote, at.x, at.y, at.z, m_props.size(), m_dummies.size());
+    khy::log::get(name())->info("spawn menu: {} ({:.1f} {:.1f} {:.1f}), {} props, {} dummies", m_spawnNote, at.x, at.y, at.z, m_props.size(), m_dummies.size());
     syncSpawnPage();
 }
 
 // Every prop in two meshes (plain and metal), rebuilt from the bodies each
 // frame like the course's crates: two draws however many there are.
 void ShowcaseModule::batchProps() {
-    static std::vector<kke::Vertex> v[2];
+    static std::vector<khy::Vertex> v[2];
     static std::vector<uint32_t> i[2];
     for (int k = 0; k < 2; ++k) {
         v[k].clear();
         i[k].clear();
     }
-    const kke::RigidWorld& w = m_rigid->world();
+    const khy::RigidWorld& w = m_rigid->world();
     for (const Prop& p : m_props) {
         const int k = p.metallic > 0.3f ? 1 : 0;
         const glm::mat4 t = w.transform(p.body);
@@ -402,4 +402,4 @@ void ShowcaseModule::batchProps() {
     if (!i[1].empty()) m_propMetal->upload(v[1], i[1]);
 }
 
-} // namespace kke_showcase
+} // namespace khy_showcase

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Task 46b's films: a vault, a mantle, a climb and a jump over a gap on the course in
-# tools/anim_weight/contact_course.lua, from the side, each before (KKE_VAULT_PIN=0: the vault's
+# tools/anim_weight/contact_course.lua, from the side, each before (KHY_VAULT_PIN=0: the vault's
 # clip hand, as before) and after, one video a move, and the before/after side by side.
 #
 #   tools/anim_weight/record_46b.sh BUILD_BIN_DIR OUT_DIR
 #
 # BUILD_BIN_DIR: the build's bin/ (games/starter_game). Needs ffmpeg and a real GPU for the look.
-# KKE_WINDOW (default 1280x720). Logs (with the verifier's report per move) go next to the videos.
+# KHY_WINDOW (default 1280x720). Logs (with the verifier's report per move) go next to the videos.
 set -euo pipefail
 bin=$(cd "$1" && pwd)
 out=$(mkdir -p "$2" && cd "$2" && pwd)
@@ -30,9 +30,9 @@ for scene in 1 2 3 4; do
         mkdir -p "$dir"
         shots=""
         for ((f = 2; f < n; f += 2)); do shots+="${f}:$dir/$(printf %05d $f).png,"; done
-        ( cd "$bin/games" && KKE_SCRIPTS_DIR="$work/scripts" KKE_VAULT_PIN=$pin KKE_OPTION_COURSE_SCENE=$scene KKE_OPTION_COURSE_CAM=side \
-            KKE_FIXED_DT=60 KKE_WINDOW=${KKE_WINDOW:-1280x720} KKE_MAIN_MENU=0 KKE_SKIP_INTRO=1 KKE_SHOTS="${shots%,}" \
-            KKE_QUIT_AT_FRAME=$((n + 120)) ./starter_game ) > "$out/46b-$name-$run.log" 2>&1 || true
+        ( cd "$bin/games" && KHY_SCRIPTS_DIR="$work/scripts" KHY_VAULT_PIN=$pin KHY_OPTION_COURSE_SCENE=$scene KHY_OPTION_COURSE_CAM=side \
+            KHY_FIXED_DT=60 KHY_WINDOW=${KHY_WINDOW:-1280x720} KHY_MAIN_MENU=0 KHY_SKIP_INTRO=1 KHY_SHOTS="${shots%,}" \
+            KHY_QUIT_AT_FRAME=$((n + 120)) ./starter_game ) > "$out/46b-$name-$run.log" 2>&1 || true
         ffmpeg -y -loglevel error -framerate 30 -pattern_type glob -i "$dir/*.png" -c:v libx264 -pix_fmt yuv420p -crf 18 "$out/46b-$name-$run.mp4"
     done
     ffmpeg -y -loglevel error -i "$out/46b-$name-before.mp4" -i "$out/46b-$name-after.mp4" \

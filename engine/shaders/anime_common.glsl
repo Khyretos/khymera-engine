@@ -1,4 +1,4 @@
-// kke::AnimeRenderer's shared declarations (docs/ANIME.md): the push
+// khy::AnimeRenderer's shared declarations (docs/ANIME.md): the push
 // constants and the material's MToon settings (set 2), mirrored by
 // AnimeRenderer.cpp's AnimePush and ToonGpu.
 

@@ -1,6 +1,6 @@
 # Animation player: clips played from code
 
-`kke::AnimPlayer` (`engine/include/kke/AnimPlayer.h`) plays a character's
+`khy::AnimPlayer` (`engine/include/khy/AnimPlayer.h`) plays a character's
 clips straight from a script or from C++: no animation graph to build
 first. When the jump starts, the game calls `anim.play(hero, "Jump_Start")`
 and the player fades the jump in and everything else on that layer out.
@@ -14,7 +14,7 @@ documentation for this engine. None of its code is used.
 
 It is pure CPU and deterministic (no clocks, no randomness), so the same
 calls give the same poses on every machine, in replays, in rollback and on
-a server. Its output is the same `Pose` the older `kke::Animator` makes,
+a server. Its output is the same `Pose` the older `khy::Animator` makes,
 so the procedural layers in [PROCEDURAL_ANIMATION.md](PROCEDURAL_ANIMATION.md)
 (foot placement, look-at, IK) run after it unchanged.
 
@@ -82,7 +82,7 @@ anim.inertialize(hero, true, 0.1)                     -- every play() from now o
 person (short is snappy, long a slow heavy settle). In transitions JSON
 it is `"inertialize": true`; in C++ `AnimPlay::inertialize` and
 `AnimPlayer::inertialization` (`byDefault`, `halfLife`). The code is
-[kke/Inertialization.h](../engine/include/kke/Inertialization.h), learned
+[khy/Inertialization.h](../engine/include/khy/Inertialization.h), learned
 from David Bollo's GDC 2018 talk on Gears of War's transitions and Daniel
 Holden's spring article (theorangeduck.com, 2021); no code from either.
 
@@ -123,7 +123,7 @@ anim.set(hero, "speed", 2.2, 8)     -- eased toward it (8 per second)
 Children play at the mixer's normalized time, so a walk and a jog of
 different lengths put their feet down together. A child can name another
 mixer (mixers of mixers). The 2D weights are the engine's blend-space
-weights (gradient band interpolation), the same as `kke::BlendSpace2D`.
+weights (gradient band interpolation), the same as `khy::BlendSpace2D`.
 
 ### Events
 
@@ -187,7 +187,7 @@ The base layer's states blend their travel by weight, mixers included.
 A blend of two clips can do what neither clip does: halfway between a jog and a sprint, or in the tenth of a second
 after an inertialized switch, a bent leg can put the toes 2 to 15 cm under the ground. So after the player poses a
 character, the engine raises the hips just enough that neither ankle goes lower than the model's clips ever put it,
-and neither ball lower than where most of them put it on the ground (task 46d-e, `kke/FootFloor.h`, the body rule "no
+and neither ball lower than where most of them put it on the ground (task 46d-e, `khy/FootFloor.h`, the body rule "no
 clipping"). Clips that don't stand on the floor are found by themselves (their feet go more than 5 cm under where the
 others' do: swimming, a jump's loop in the air) and while one plays the floor is left alone. It walks only the bones
 from the root to the feet, about ten a character: a thousand characters cost about 7 ms in a Debug build, far less in
@@ -208,7 +208,7 @@ gives `{weight, additive, current}`; `anim.get(hero, "speed")` a parameter.
 
 Every skeleton is matched through one shared humanoid skeleton: the
 UE-mannequin bone names `canonicalBoneName` gives (`pelvis`, `spine_01`,
-`thigh_l`, `hand_r`, `index_02_l`...; `kke::isHumanBoneName`). Mixamo,
+`thigh_l`, `hand_r`, `index_02_l`...; `khy::isHumanBoneName`). Mixamo,
 VRM/VRoid, MakeHuman, Synty (old and new), UAL and BVH motion capture
 names all map onto it, and `PoseRetarget` handles rigs that rest in
 different poses (A-pose vs T-pose) and point their bones differently.
@@ -246,24 +246,24 @@ the side flips.
 ## In C++
 
 ```cpp
-#include "kke/AnimPlayer.h"
+#include "khy/AnimPlayer.h"
 
-kke::AnimPlayer* p = models->animPlayer(instance);   // ModelModule makes and runs it
+khy::AnimPlayer* p = models->animPlayer(instance);   // ModelModule makes and runs it
 p->play("Idle_Loop", 0.0f);
 
-kke::AnimState* move = p->linearMixer("move", {{"Idle_Loop", 0}, {"Walk_Loop", 1.4f}, {"Jog_Fwd_Loop", 3}});
+khy::AnimState* move = p->linearMixer("move", {{"Idle_Loop", 0}, {"Walk_Loop", 1.4f}, {"Jog_Fwd_Loop", 3}});
 move->bindParameter("speed");
 p->play(*move, 0.2f);
 p->smoothParameter("speed", 2.0f);
 
-kke::AnimPlay punch;
+khy::AnimPlay punch;
 punch.layer = 1;
 punch.fade = 0.1f;
-punch.mode = kke::FadeMode::FromStart;
+punch.mode = khy::FadeMode::FromStart;
 punch.loop = false;
-p->layer(1).mask = kke::boneMask(model, {"spine_01"});
-kke::AnimState* s = p->play("Punch_Jab", punch);
-s->onEnd = [&](kke::AnimState&) { p->stop(1, 0.2f); };
+p->layer(1).mask = khy::boneMask(model, {"spine_01"});
+khy::AnimState* s = p->play("Punch_Jab", punch);
+s->onEnd = [&](khy::AnimState&) { p->stop(1, 0.2f); };
 ```
 
 Without ModelModule (a server, a test), make it on an `AnimationSet` and
@@ -271,7 +271,7 @@ call `update(dt)`; `pose()` is the result (`poseToLocals` for bone
 matrices). Callbacks (`onEvent`, `onEnd`) run at the end of `update()`, so
 a callback that plays something takes effect on the next one.
 `customState(key, fn)` plays any pose source as a state: a whole
-`kke::Animator`, procedural motion, a ragdoll pose; it fades and layers
+`khy::Animator`, procedural motion, a ragdoll pose; it fades and layers
 like a clip (Animancer's "controller state").
 
 `ModelModule::playAnimation` and `models.play` still play one clip the old
@@ -282,12 +282,12 @@ way; calling them hands the instance back from its player.
 A trim, bone fixes and held joint limits made in the editor's clip viewer
 (docs/EDITOR.md "The clip viewer") are kept in `editor_animation.json` next
 to the scripts and laid over the clips when the set samples them
-(`kke/AnimEdits.h`); the clip files never change. `ModelModule`'s sets get
+(`khy/AnimEdits.h`); the clip files never change. `ModelModule`'s sets get
 them by themselves. A player a game owns gets them when the game names it
 with its set and the skeleton the set was made from:
 
 ```cpp
-m_watch.watch("Player", *m_player, m_instance, m_set.get(), &m_rig); // kke/LiveWatch.h
+m_watch.watch("Player", *m_player, m_instance, m_set.get(), &m_rig); // khy/LiveWatch.h
 ```
 
 The edits apply live as they change in the editor; clip states take a

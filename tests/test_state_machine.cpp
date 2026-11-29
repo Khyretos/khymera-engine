@@ -1,6 +1,6 @@
-// kke::fsm (kke/StateMachine.h): flat, hierarchical, pushdown and
+// khy::fsm (khy/StateMachine.h): flat, hierarchical, pushdown and
 // orthogonal machines from one data-driven runtime.
-#include "kke/StateMachine.h"
+#include "khy/StateMachine.h"
 
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>
@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-using namespace kke::fsm;
+using namespace khy::fsm;
 using nlohmann::json;
 
 namespace {

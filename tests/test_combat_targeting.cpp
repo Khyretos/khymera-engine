@@ -1,7 +1,7 @@
-// Free-flow targeting (task 184, kke/CombatTargeting.h): the soft lock by stick direction, the hard lock, the step to the enemy within the body's
-// limits, and the dodge-cancel that goes with it (kke/Combat.h).
-#include "kke/Combat.h"
-#include "kke/CombatTargeting.h"
+// Free-flow targeting (task 184, khy/CombatTargeting.h): the soft lock by stick direction, the hard lock, the step to the enemy within the body's
+// limits, and the dodge-cancel that goes with it (khy/Combat.h).
+#include "khy/Combat.h"
+#include "khy/CombatTargeting.h"
 
 #include <gtest/gtest.h>
 
@@ -9,8 +9,8 @@
 
 namespace {
 
-using namespace kke;
-using namespace kke::targeting;
+using namespace khy;
+using namespace khy::targeting;
 
 constexpr float kDt = 1.0f / 60.0f;
 

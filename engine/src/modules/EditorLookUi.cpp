@@ -1,4 +1,4 @@
-// Credit: see kke/ToneMap.h.
+// Credit: see khy/ToneMap.h.
 // The editor's Lighting panel (phase 3, docs/EDITOR.md "The Lighting
 // panel"): the scene's look in one place, live. On the left the moods, each
 // with its sky in miniature, to switch to; in the middle the sky dome from
@@ -8,31 +8,31 @@
 // colour look with its curve and a chart, and how alive the sky is. Every
 // swatch goes through the game's own tone curve, exposure, look and LUT, so
 // it shows what the screen shows. What a mood holds is saved to the game's
-// own copy of it (Ctrl+S); the sums are in kke/EditorLook.h (tested).
-#include "kke/modules/EditorModule.h"
-#include "kke/Text.h"
-#include "kke/Index.h"
-#include "kke/Steps.h"
+// own copy of it (Ctrl+S); the sums are in khy/EditorLook.h (tested).
+#include "khy/modules/EditorModule.h"
+#include "khy/Text.h"
+#include "khy/Index.h"
+#include "khy/Steps.h"
 
 #include "EditorLookRows.h"
 #include "EditorWindows.h"
-#include "kke/Application.h"
-#include "kke/ColorLut.h"
-#include "kke/DayNight.h"
-#include "kke/DevTools.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorIconsNerd.h"
-#include "kke/EditorLook.h"
-#include "kke/EditorUi.h"
-#include "kke/Log.h"
-#include "kke/Mood.h"
-#include "kke/ScriptClock.h"
-#include "kke/Sky.h"
-#include "kke/ToneMap.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/ColorLut.h"
+#include "khy/DayNight.h"
+#include "khy/DevTools.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorIconsNerd.h"
+#include "khy/EditorLook.h"
+#include "khy/EditorUi.h"
+#include "khy/Log.h"
+#include "khy/Mood.h"
+#include "khy/ScriptClock.h"
+#include "khy/Sky.h"
+#include "khy/ToneMap.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <glm/glm.hpp>
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <cctype>
@@ -49,7 +49,7 @@
 #include <utility>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 namespace nf = ui::icons::nf;
@@ -99,7 +99,7 @@ struct LookViewState {
     char newName[64] = {};
     char newTitle[96] = {};
     std::string switchTo; // a mood to go to once its unsaved changes are dealt with
-    std::string want, wantTabName; // KKE_EDITOR_LOOK
+    std::string want, wantTabName; // KHY_EDITOR_LOOK
     int wantFrames = 0;
 };
 
@@ -205,16 +205,16 @@ glm::vec2 domePoint(glm::vec2 centre, float radius, float azimuth, float elevati
     return glm::vec2(centre.x + o.x * radius, centre.y + o.y * radius);
 }
 
-// The dome's cells, ring by ring from the zenith, as kke::editor::skyDomeLight lays them out.
+// The dome's cells, ring by ring from the zenith, as khy::editor::skyDomeLight lays them out.
 void drawDomeCells(gui::DrawList dl, glm::vec2 c, float radius, const std::vector<uint32_t>& colours, int rings, int segments) {
-    if (colours.size() < kke::toIndex(rings * segments)) return;
+    if (colours.size() < khy::toIndex(rings * segments)) return;
     for (int r = 0; r < rings; ++r) {
         const float r0 = radius * float(r) / float(rings), r1 = radius * float(r + 1) / float(rings);
         for (int g = 0; g < segments; ++g) {
             const float a0 = glm::radians(360.0f * float(g) / float(segments)), a1 = glm::radians(360.0f * float(g + 1) / float(segments));
             // A hair wider than the cell so no seams show between them.
             const float s0 = std::sin(a0 - 0.004f), c0 = std::cos(a0 - 0.004f), s1 = std::sin(a1 + 0.004f), c1 = std::cos(a1 + 0.004f);
-            const uint32_t col = colours[kke::toIndex(r * segments + g)];
+            const uint32_t col = colours[khy::toIndex(r * segments + g)];
             dl.addQuadFilled(glm::vec2(c.x + r0 * s0, c.y - r0 * c0), glm::vec2(c.x + (r1 + 0.5f) * s0, c.y - (r1 + 0.5f) * c0),
                               glm::vec2(c.x + (r1 + 0.5f) * s1, c.y - (r1 + 0.5f) * c1), glm::vec2(c.x + r0 * s1, c.y - r0 * c1), col);
         }
@@ -471,7 +471,7 @@ void EditorModule::lookMoodView() {
     gui::sameLine();
     if (hasMood) {
         gui::textUnformatted(mood.title.empty() ? mood.name.c_str() : mood.title.c_str());
-        ui::explain("The mood", "The named look the scene uses (kke/Mood.h): its sky, sun, fill light, fog, colour look and exposure, in one small file. "
+        ui::explain("The mood", "The named look the scene uses (khy/Mood.h): its sky, sun, fill light, fog, colour look and exposure, in one small file. "
                                 "Pick another on the left.");
         gui::sameLine();
         gui::textDisabled("%s%s", mood.name.c_str(), m_moodEdited ? "  (changed)" : "");
@@ -805,7 +805,7 @@ void EditorModule::lookDome() {
     const bool clock = scripts && scripts->clock() && scripts->clock()->active();
     const bool canDrag = !mood.name.empty() && !clock && !c.before;
     const glm::vec2 mouse = gui::mousePos();
-    if (hovered && canDrag && gui::isMouseClicked(kke::MouseButton::Left)) {
+    if (hovered && canDrag && gui::isMouseClicked(khy::MouseButton::Left)) {
         const float dx = mouse.x - centre.x, dy = mouse.y - centre.y;
         if (std::sqrt(dx * dx + dy * dy) <= R * kDomeOver) {
             c.sunDrag = true;
@@ -813,7 +813,7 @@ void EditorModule::lookDome() {
         }
     }
     if (c.sunDrag) {
-        if (!gui::isMouseDown(kke::MouseButton::Left)) {
+        if (!gui::isMouseDown(khy::MouseButton::Left)) {
             c.sunDrag = false;
             lookStep("Lighting: sun", c.dragStart, m_app->mood());
         } else {
@@ -928,7 +928,7 @@ void EditorModule::lookDay() {
     bool on = active;
     ui::pushIconTint(ui::colour(on ? ui::Colour::Warn : ui::Colour::Muted));
     if (ui::toggle(nf::WeatherTime3, "Clock", &on, "The time of day",
-                   "On: the sun crosses the sky by the hour, through golden hour and dusk to a moonlit night (kke/DayNight.h); it lights the scene "
+                   "On: the sun crosses the sky by the hour, through golden hour and dusk to a moonlit night (khy/DayNight.h); it lights the scene "
                    "instead of the mood's sun and sky. Off: the mood again. A game starts it itself with clock.start().")) {
         s.active = on;
         changed = true;
@@ -973,8 +973,8 @@ void EditorModule::lookDay() {
     gui::endDisabled();
 
     // The day as a strip: the sky's colour hour by hour, the sun's height as a line, the hour now.
-    const std::string key = kke::floatText(d.noonElevation) + "|" + kke::floatText(d.sunrise) + "|" + kke::floatText(d.sunset) + "|" +
-                            kke::floatText(d.moonPhase) + "|" + std::to_string(int(m_app->lighting().toneMapper));
+    const std::string key = khy::floatText(d.noonElevation) + "|" + khy::floatText(d.sunrise) + "|" + khy::floatText(d.sunset) + "|" +
+                            khy::floatText(d.moonPhase) + "|" + std::to_string(int(m_app->lighting().toneMapper));
     if (key != c.dayKey) {
         c.dayKey = key;
         c.day = editor::dayHours(d, kDaySamples);
@@ -1032,9 +1032,9 @@ void EditorModule::lookDay() {
     dl.addRect(glm::vec2(x0, y0), glm::vec2(x1, y1), ui::colour(ui::Colour::Slate), 3.0f);
     const glm::vec2 mouse = gui::mousePos();
     const float hourAt = std::clamp((mouse.x - x0) / std::max(x1 - x0, 1.0f) * 24.0f, 0.0f, 23.999f);
-    if (hovered && active && gui::isMouseClicked(kke::MouseButton::Left)) c.dayDrag = true;
+    if (hovered && active && gui::isMouseClicked(khy::MouseButton::Left)) c.dayDrag = true;
     if (c.dayDrag) {
-        if (!gui::isMouseDown(kke::MouseButton::Left)) {
+        if (!gui::isMouseDown(khy::MouseButton::Left)) {
             c.dayDrag = false;
         } else {
             s.hour = hourAt;
@@ -1268,7 +1268,7 @@ void EditorModule::lookSide() {
                     }
                 }
                 const float capY = r.max.y - r.height() * std::clamp(fog.maxOpacity, 0.0f, 1.0f);
-                for (const float x : kke::stepsBelow<float>(r.min.x, r.max.x, 8.0f)) ui::line(dl, glm::vec2(x, capY), glm::vec2(std::min(x + 4.0f, r.max.x), capY), ui::colour(ui::Colour::Muted), 1.0f);
+                for (const float x : khy::stepsBelow<float>(r.min.x, r.max.x, 8.0f)) ui::line(dl, glm::vec2(x, capY), glm::vec2(std::min(x + 4.0f, r.max.x), capY), ui::colour(ui::Colour::Muted), 1.0f);
                 if (see > 0.0f) {
                     const float sx = r.min.x + r.width() * see / range;
                     ui::line(dl, glm::vec2(sx, r.min.y), glm::vec2(sx, r.max.y), ui::colour(ui::Colour::Info, 0.7f), 1.0f);
@@ -1310,7 +1310,7 @@ void EditorModule::lookSide() {
         if (beginRows("##tone")) {
             rowName("Tone curve", "How scene light becomes screen colour", "AgX (the default): highlights go towards white without changing hue. ACES: more "
                                                                            "contrast, the film look. Reinhard: the engine's first curve. Live only: the game "
-                                                                           "picks it in code (KKE_TONEMAP to try one).");
+                                                                           "picks it in code (KHY_TONEMAP to try one).");
             if (gui::combo("##tonecurve", &tone, kTones, 4)) {
                 const ToneMapper was = l.toneMapper, now = ToneMapper(tone);
                 l.toneMapper = now;
@@ -1424,9 +1424,9 @@ void EditorModule::lookSide() {
                 without[size_t(i)] = editor::displayColour(grey, plain, nullptr);
             }
             auto pt = [&](int i, float v) { return glm::vec2(r.min.x + r.width() * float(i) / float(n), r.max.y - r.height() * v); };
-            for (int i = 0; i < n; i += 2) ui::line(dl, pt(i, without[size_t(i)].g), pt(i + 1, without[kke::toIndex(i + 1)].g), ui::colour(ui::Colour::Muted), 1.0f);
+            for (int i = 0; i < n; i += 2) ui::line(dl, pt(i, without[size_t(i)].g), pt(i + 1, without[khy::toIndex(i + 1)].g), ui::colour(ui::Colour::Muted), 1.0f);
             for (int ch = 0; ch < 3; ++ch)
-                for (int i = 0; i < n; ++i) ui::line(dl, pt(i, withLook[size_t(i)][ch]), pt(i + 1, withLook[kke::toIndex(i + 1)][ch]), ui::colour(kCh[ch], 0.9f), 1.5f);
+                for (int i = 0; i < n; ++i) ui::line(dl, pt(i, withLook[size_t(i)][ch]), pt(i + 1, withLook[khy::toIndex(i + 1)][ch]), ui::colour(kCh[ch], 0.9f), 1.5f);
             const float midX = r.min.x + r.width() * 6.0f / 11.0f;
             ui::line(dl, glm::vec2(midX, r.min.y), glm::vec2(midX, r.max.y), ui::colour(ui::Colour::Slate), 1.0f);
             dl.addText(glm::vec2(midX + 3.0f, r.max.y - fs), ui::colour(ui::Colour::Muted), "mid grey");
@@ -1511,4 +1511,4 @@ void EditorModule::lookSide() {
     gui::endTabBar();
 }
 
-} // namespace kke
+} // namespace khy

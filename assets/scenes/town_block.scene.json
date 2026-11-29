@@ -1,5 +1,5 @@
 {
-  "format": "kke.scene",
+  "format": "khy.scene",
   "version": 1,
   "name": "Town block",
   "description": "A street from POLYGON Town: houses and a shop on one side, front yards on the other. White picket fences, a hedge and cardboard boxes are vaultable, the porch deck is climbable, the tall wooden back fence is a wall. Everything is found by the movement sensors; nothing is marked up.",

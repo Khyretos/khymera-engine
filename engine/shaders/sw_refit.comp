@@ -1,12 +1,12 @@
 #version 460
-// Credit: see kke/SoftwareBvh.h.
+// Credit: see khy/SoftwareBvh.h.
 #extension GL_EXT_buffer_reference : require
 #extension GL_EXT_buffer_reference_uvec2 : require
 // Software ray tracing (ENG-F86): new boxes for the refitted BVHs of
 // skinned meshes from their vertices as they are this frame. One dispatch
-// per tree depth, deepest first (kke::RayScene's software build): a leaf
+// per tree depth, deepest first (khy::RayScene's software build): a leaf
 // boxes its triangles, an inner node its two children, done the dispatch
-// before. The CPU twin is kke::refitBvh (engine/src/SoftwareBvh.cpp).
+// before. The CPU twin is khy::refitBvh (engine/src/SoftwareBvh.cpp).
 layout(local_size_x = 64) in;
 
 layout(std430, set = 0, binding = 0) buffer Nodes { vec4 nodes[]; };          // 2 per node, every mesh's

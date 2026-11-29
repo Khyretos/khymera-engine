@@ -1,15 +1,15 @@
 // Voice chat (docs/NETWORKING.md "Voice"): the jitter buffer, the voice
 // gate, streamed mixer voices, the server's routing, and Opus end to end.
 
-#include "kke/AudioMixer.h"
-#include "kke/Text.h"
-#include "kke/Steps.h"
-#include "kke/net/NetSession.h"
-#include "kke/net/Transport.h"
-#include "kke/voice/JitterBuffer.h"
-#if KKE_ENABLE_VOICE
-#include "kke/voice/VoiceCleaner.h"
-#include "kke/voice/VoiceCodec.h"
+#include "khy/AudioMixer.h"
+#include "khy/Text.h"
+#include "khy/Steps.h"
+#include "khy/net/NetSession.h"
+#include "khy/net/Transport.h"
+#include "khy/voice/JitterBuffer.h"
+#if KHY_ENABLE_VOICE
+#include "khy/voice/VoiceCleaner.h"
+#include "khy/voice/VoiceCodec.h"
 #endif
 
 #include <gtest/gtest.h>
@@ -23,8 +23,8 @@
 #include <string>
 #include <vector>
 
-using namespace kke;
-using namespace kke::voice;
+using namespace khy;
+using namespace khy::voice;
 
 namespace {
 std::vector<uint8_t> frame(uint8_t tag) { return { tag, 1, 2 }; }
@@ -192,7 +192,7 @@ struct VoiceMatch {
         clients[i]->setLocalState(s);
     }
     void run(double seconds) {
-        for ([[maybe_unused]] const double t : kke::stepsBelow<double>(0, seconds, 1.0 / 60.0)) {
+        for ([[maybe_unused]] const double t : khy::stepsBelow<double>(0, seconds, 1.0 / 60.0)) {
             now += 1.0 / 60.0;
             netw.advance(1.0 / 60.0);
             server.update(now);
@@ -235,7 +235,7 @@ TEST(VoiceNet, AFloodingSpeakerIsCapped) {
     EXPECT_GT(m.heard[1].size(), 0u);
 }
 
-#if KKE_ENABLE_VOICE
+#if KHY_ENABLE_VOICE
 TEST(VoiceCodec, OpusRoundTripSoundsLikeTheInputAndConcealsLoss) {
     VoiceEncoder enc;
     VoiceDecoder dec;
@@ -332,7 +332,7 @@ TEST(VoiceCleaner, TakesOutSteadyNoise) {
                 out += rmsDb(frame.data(), frame.size());
             }
         }
-        RecordProperty("noise_reduction_db_seed" + std::to_string(seed), kke::floatText(in / 50 - out / 50));
+        RecordProperty("noise_reduction_db_seed" + std::to_string(seed), khy::floatText(in / 50 - out / 50));
         EXPECT_LT(out / 50 - in / 50, -20.0) << "seed " << seed << ": noise only " << (out - in) / 50 << " dB quieter";
         EXPECT_LT(voice, 0.5f) << "seed " << seed; // and it knows it isn't speech
     }
@@ -359,7 +359,7 @@ TEST(VoiceCleaner, CancelsTheSpeakersEcho) {
             out += rmsDb(mic.data(), mic.size());
         }
     }
-    RecordProperty("echo_reduction_db", kke::floatText(in / 50 - out / 50));
+    RecordProperty("echo_reduction_db", khy::floatText(in / 50 - out / 50));
     EXPECT_LT(out / 50 - in / 50, -15.0) << "echo only " << (out - in) / 50 << " dB quieter";
     EXPECT_GT(c.echoReductionDb(), 10.0f);
 }
@@ -388,9 +388,9 @@ TEST(AudioMixer, OutputTapHearsWhatTheSpeakersPlay) {
     EXPECT_EQ(tap->buffered(), 480u);
 }
 
-#if KKE_ENABLE_VOICE && KKE_ENABLE_JOLT
-#include "kke/Application.h"
-#include "kke/modules/VoiceHudModule.h"
+#if KHY_ENABLE_VOICE && KHY_ENABLE_JOLT
+#include "khy/Application.h"
+#include "khy/modules/VoiceHudModule.h"
 
 #include <glm/gtc/constants.hpp>
 

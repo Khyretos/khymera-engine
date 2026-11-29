@@ -32,7 +32,7 @@ jumps by a riser, the foot is not standing there yet, whatever the clip says:
 move it there over a few frames, starting slowly, because a near-straight knee
 turns fast for a small change of the foot's height.
 
-## Proof (cloud, walk_demo stairs station, KKE_FIXED_DT=60, 420 frames)
+## Proof (cloud, walk_demo stairs station, KHY_FIXED_DT=60, 420 frames)
 
 Pose pops made after the clip 22 -> 2 (the 2 left are the station's start,
 the landing from the spawn); while walking 0. Unit test

@@ -1,15 +1,15 @@
-# The built-in file checker (`kke check FILE`)
+# The built-in file checker (`khy check FILE`)
 
 Task 236. One checker that the editor, the command line and the AI tools all call, with **nothing to install**.
 
 ```bash
-./kke check games/my_game/scripts/main.lua      # one file
-./kke check games/my_game                        # every checkable file in a folder (hidden folders such as .git and .kke are skipped)
-./kke check games/my_game --json                 # { ok, files, errors, warnings, diagnostics: [...] }
+./khy check games/my_game/scripts/main.lua      # one file
+./khy check games/my_game                        # every checkable file in a folder (hidden folders such as .git and .khy are skipped)
+./khy check games/my_game --json                 # { ok, files, errors, warnings, diagnostics: [...] }
 ```
 
-From C++: `kke::code::checkFile(path)` in `kke/CodeCheck.h` returns `std::vector<kke::Diagnostic>` (the same type the Problems
-panel and the Code tab use; positions are 1-based, line 0 means the whole file). `kke::code::check(lang, text, file)` is the
+From C++: `khy::code::checkFile(path)` in `khy/CodeCheck.h` returns `std::vector<khy::Diagnostic>` (the same type the Problems
+panel and the Code tab use; positions are 1-based, line 0 means the whole file). `khy::code::check(lang, text, file)` is the
 same for text that is not on disk (what the editor does while you type).
 
 | File | What is checked | Codes |

@@ -1,19 +1,19 @@
-// Credit: see kke/FluidSurface.h.
-#include "kke/FluidSurface.h"
+// Credit: see khy/FluidSurface.h.
+#include "khy/FluidSurface.h"
 
 #include "FluidDots.h"
 #include "FluidSurfaceGpu.h"
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/EditorWatch.h"
-#include "kke/Renderer.h"
-#include "kke/SphereImpostors.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/EditorWatch.h"
+#include "khy/Renderer.h"
+#include "khy/SphereImpostors.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 
-namespace kke {
+namespace khy {
 
 static_assert(offsetof(FluidSurfaceRenderer::Particle, radius) == 12 && offsetof(FluidSurfaceRenderer::Particle, glow) == 28 &&
                   offsetof(FluidSurfaceRenderer::Particle, foam) == 32 && sizeof(FluidSurfaceRenderer::Particle) == 36,
@@ -113,4 +113,4 @@ void FluidSurfaceRenderer::draw(const RenderContext& ctx) {
     m_gpu->composite(*ctx.list, ctx.lightingGroup, FluidCompositePush{ m_invProj, m_invView });
 }
 
-} // namespace kke
+} // namespace khy

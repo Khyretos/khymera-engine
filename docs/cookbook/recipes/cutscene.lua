@@ -32,5 +32,5 @@ hook.Add("Think", "cutscene.keys", function()
 end)
 
 hook.Add("CameraDone", "cutscene.done", function()
-  kke.log("the fly-around is over: C gives the camera back")
+  khy.log("the fly-around is over: C gives the camera back")
 end)

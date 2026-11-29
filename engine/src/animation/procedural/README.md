@@ -2,7 +2,7 @@
 
 The clip (Idle, Walk, Jog...) is the base. These files move the legs, hips, spine and arms on top of
 it, so the body stands on the real ground, keeps its balance and holds things steady. One class runs
-them all: `kke::CharacterIk` (`engine/include/kke/CharacterIk.h`). A game's player body feeds it each
+them all: `khy::CharacterIk` (`engine/include/khy/CharacterIk.h`). A game's player body feeds it each
 frame (`games/template/animation/PlayerBody.cpp`, copied into every game's `animation/`).
 
 ## Which file does what
@@ -50,9 +50,9 @@ stand tall, stair legs, held arms, hands.
 
 ## The tunables
 
-All of them are fields of `CharacterIk::Settings` (`engine/include/kke/CharacterIk.h`); `feet` is
-`FootPlacer::Settings` (`engine/include/kke/AnimRig.h`), `stairs` is `StairGait::Settings`
-(`engine/include/kke/StairGait.h`). The ones the rules above use:
+All of them are fields of `CharacterIk::Settings` (`engine/include/khy/CharacterIk.h`); `feet` is
+`FootPlacer::Settings` (`engine/include/khy/AnimRig.h`), `stairs` is `StairGait::Settings`
+(`engine/include/khy/StairGait.h`). The ones the rules above use:
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -70,7 +70,7 @@ All of them are fields of `CharacterIk::Settings` (`engine/include/kke/Character
 | `footLock.maxStretch` / `maxStretchSingle` | 0.2 / 0.35 m | How far the clip may pull a held foot before it lets go / steps |
 | `footLock.releaseTime` / `releaseSpeed` | 0.25 s / 2 m/s | How a foot lets go of its hold |
 | `footLock.groundSettle` | 14 1/s | A held foot settles onto the ground under it this fast |
-| `stairs.on` | true | The stair gait (env `KKE_STAIR_GAIT=0` turns it off) |
+| `stairs.on` | true | The stair gait (env `KHY_STAIR_GAIT=0` turns it off) |
 | `stairs.minRisers` | 2 | Risers in a row before it is a flight of stairs |
 | `stairs.maxTread` | 1.0 m | A tread deeper than this ends the flight |
 | `stairStandReach` | 0.985 | On stairs, the hips go up until the standing legs are this straight |
@@ -85,17 +85,17 @@ All of them are fields of `CharacterIk::Settings` (`engine/include/kke/Character
 
 - `tests/test_kerb_gait.cpp`: a 5 and a 10 cm kerb up and down, walking and jogging, and the run start
   standing at the kerb. Checks the hips over the supporting foot, both feet ahead, a foot kicked up, no
-  foot down, knee angles, twitches. `KKE_KERB_REPORT=1` prints the numbers only;
-  `KKE_KERB_DUMP=1` prints every frame (feet, locks, hips).
+  foot down, knee angles, twitches. `KHY_KERB_REPORT=1` prints the numbers only;
+  `KHY_KERB_DUMP=1` prints every frame (feet, locks, hips).
 - `tests/test_held_arm.cpp`: the hand's swing with nothing, 1 kg, 10 kg and 20 kg in both hands, and
   the hips' shift.
 - `tests/test_gait.cpp`, `tests/test_stair_gait.cpp`: flat, slope and stairs.
 
-Run them: `cd build/bin/tests && ./kke_tests --gtest_filter='KerbGait.*:HeldArm.*:Gait.*:StairGait.*'`.
+Run them: `cd build/bin/tests && ./khy_tests --gtest_filter='KerbGait.*:HeldArm.*:Gait.*:StairGait.*'`.
 
 ## The motion verifier (Kees, 2026-11-23: "hardening and testing")
 
-`kke::MotionVerifier` (`engine/include/kke/MotionVerifier.h`) is fed the body frame by frame and lists
+`khy::MotionVerifier` (`engine/include/khy/MotionVerifier.h`) is fed the body frame by frame and lists
 every rule it broke: the kind, the body part, how many frames, the first and the worst frame, how far
 past the limit at worst, what was going on (`context`) and **the settings that drive it** (`tune`), so
 the numbers above can be tuned against what went wrong.
@@ -110,7 +110,7 @@ the numbers above can be tuned against what went wrong.
 | Airborne | Both feet up without a jump or a fall (`Frame::airOk`), slower than a run | `runSpeed` 2.5 m/s, `soleDown` 0.03 m |
 | Footing | With a ground query (`Frame::ground`): a sole (heel or ball) sunk into the ground, or a standing foot half off an edge (ground at two heights under its heel and ball) | `sink` 0.03 m, `edgeDrop` 0.05 m |
 | Fluidity | Kees 2026-11-24 ("continuous motion without stopping"): the hips falling behind the body's pace (smoothed 0.1 s), both feet standing still at pace (stop and decide), a step landing much later than the ones before | `fluidSpeed` 1 m/s, `speedDip` 0.25, `pauseTime` 0.35 s, `stepLate` 1.6 x |
-| Twitch | A joint's own path against itself smoothed over 7 frames (0.1 s, `TwitchMeter::Limits::smoothed`, window 3), and only what the joint has MORE of than the clip's own joint, measured the same way, counts (`minusClip`: a foot strike is a kink in the clip itself, and a clip pop the layers smoothed away is not a twitch). A pop is what a joint does that its own smooth path does not. Judged 3 frames late (the frame in the middle of the window) and flagged when fed. Set `smoothed = false` for the old reference (the clip's motion) | `twitch` (kke/MotionLimits.h) |
+| Twitch | A joint's own path against itself smoothed over 7 frames (0.1 s, `TwitchMeter::Limits::smoothed`, window 3), and only what the joint has MORE of than the clip's own joint, measured the same way, counts (`minusClip`: a foot strike is a kink in the clip itself, and a clip pop the layers smoothed away is not a twitch). A pop is what a joint does that its own smooth path does not. Judged 3 frames late (the frame in the middle of the window) and flagged when fed. Set `smoothed = false` for the old reference (the clip's motion) | `twitch` (khy/MotionLimits.h) |
 
 The verdict is PASS only with no violation of any kind, twitches included (Kees: "no twitching").
 The first line splits the frames into hard breaks (every kind but Twitch) and twitches, e.g.
@@ -131,8 +131,8 @@ Five ways to use it:
   with the report live under the toolbar (docs/EDITOR.md, *Animation*).
 - **Lua** (the starter player and games copied from it): `player.verifyMotion(true)`, play, then
   `print(player.motionReport())` (text) or `player.motionReport(true)` (JSON).
-- **The command line / MCP**: `./kke verify <project>` plays it headless with every frame checked and
-  prints the report; `./kke verify scenarios` runs the engine's own scenarios. `KKE_VERIFY_MOTION=1`
+- **The command line / MCP**: `./khy verify <project>` plays it headless with every frame checked and
+  prints the report; `./khy verify scenarios` runs the engine's own scenarios. `KHY_VERIFY_MOTION=1`
   does the same for any run; the log gets a line at most four times a second and the report at the end.
 - **A test**: make a `MotionVerifier(rig, &skinnedModel)`, fill a `MotionVerifier::Frame` each frame
   (`pose`, `toWorld`, `velocity`, `feetDown`, plus `grips` / `handTargets` / `held` for what the body
@@ -142,21 +142,21 @@ Five ways to use it:
   the `CharacterIk::Settings` you want to try. tests/test_motion_verifier.cpp runs the kerb, the run
   start, the carry and the stairs; all must have no Joint, Overlap, Balance or Airborne frame.
 
-`KKE_VERIFY_DUMP=1` with the scenario tests prints every frame that broke a rule (where the body
-was, which feet stood, what broke); `KKE_VERIFY_DUMP=2` prints every frame with both ankles (drawn and
+`KHY_VERIFY_DUMP=1` with the scenario tests prints every frame that broke a rule (where the body
+was, which feet stood, what broke); `KHY_VERIFY_DUMP=2` prints every frame with both ankles (drawn and
 in the clip) and both knees, to find the frame a pop starts and which layer moved it. That is how
 the stair pops below were found:
 
-    cd build/bin/tests && KKE_VERIFY_DUMP=2 ./kke_tests --gtest_filter='MotionVerifier.TheKerb*' | grep "stairs up"
+    cd build/bin/tests && KHY_VERIFY_DUMP=2 ./khy_tests --gtest_filter='MotionVerifier.TheKerb*' | grep "stairs up"
 
 ### Look at it, not only at the numbers
 
-Kees (2026-11-24): numbers passing is not proof; motion is done when it **looks** right. `KKE_VERIFY_DUMP=3`
+Kees (2026-11-24): numbers passing is not proof; motion is done when it **looks** right. `KHY_VERIFY_DUMP=3`
 prints every frame's joints, and `tools/animation/scenario_frames.py` draws them as stick figures from
 the side, over the ground, a contact sheet of every 4th or 5th frame plus every flagged frame (outlined
 red, the verdict under it), and a trail of every frame's ankles, knees and hips (a pop is a kink):
 
-    cd build/bin/tests && KKE_VERIFY_DUMP=3 ./kke_tests --gtest_filter='MotionVerifier.TheKerb*' > /tmp/joints.txt
+    cd build/bin/tests && KHY_VERIFY_DUMP=3 ./khy_tests --gtest_filter='MotionVerifier.TheKerb*' > /tmp/joints.txt
     python3 tools/animation/scenario_frames.py /tmp/joints.txt "stairs down, walk" /tmp/frames --every 4
 
 Open the pictures and write down what you see (feet on the treads? a leg thrown back? hips dropping?)
@@ -164,7 +164,7 @@ before calling a change better. The first time this was done it overturned the n
 that followed the walk clip's beat, two treads a step (twitch frames 304 down to 180 going down, steps
 76% to 82% even), showed the trailing leg held straight back at hip height for several frames, which
 no check had caught; it was rolled back, and the `hipExtend` check was added. Stick figures show the
-legs' geometry; a skinned video from the PC (`./kke verify` with a recording) is still the final look.
+legs' geometry; a skinned video from the PC (`./khy verify` with a recording) is still the final look.
 
 ### Scenario results (2026-11-24)
 

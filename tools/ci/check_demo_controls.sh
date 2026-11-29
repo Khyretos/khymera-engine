@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs every demo for a few frames and checks its controls (task 131,
 # docs/INPUT.md "Demo controls"): each demo writes the controls report
-# (KKE_CONTROLS_REPORT, kke::DemoControlsModule) with all its bindings and
+# (KHY_CONTROLS_REPORT, khy::DemoControlsModule) with all its bindings and
 # the audit's findings. Fails when a demo has a PROBLEM line (two actions
 # on one button, a basic action with no key or no controller button, a
 # touch button nothing reads: task 131b; a touch button whose words are
@@ -17,7 +17,7 @@
 set -uo pipefail
 
 bin="${1:-build/bin}"
-out="${2:-$(mktemp -d -t kke-controls-XXXXXX)}"
+out="${2:-$(mktemp -d -t khy-controls-XXXXXX)}"
 mkdir -p "$out"
 
 # Demos with no game controls: they show the UI libraries themselves
@@ -41,11 +41,11 @@ for exe in "$bin"/demos/*_demo; do
 	report="$out/$demo.txt"
 	rm -f "$report"
 	(cd "$(dirname "$exe")" &&
-		KKE_CONTROLS_REPORT="$report" KKE_QUIT_AT_FRAME="${KKE_QUIT_AT_FRAME:-20}" KKE_MAIN_MENU=0 KKE_SKIP_INTRO=1 \
-			timeout "${KKE_DEMO_TIMEOUT:-180}" bash -c "$(declare -f run); run ./$demo" >"$out/$demo.log" 2>&1)
+		KHY_CONTROLS_REPORT="$report" KHY_QUIT_AT_FRAME="${KHY_QUIT_AT_FRAME:-20}" KHY_MAIN_MENU=0 KHY_SKIP_INTRO=1 \
+			timeout "${KHY_DEMO_TIMEOUT:-180}" bash -c "$(declare -f run); run ./$demo" >"$out/$demo.log" 2>&1)
 	checked=$((checked + 1))
 	if [ ! -s "$report" ]; then
-		echo "FAIL $demo: no controls report (does it add kke::DemoControlsModule? log: $out/$demo.log)"
+		echo "FAIL $demo: no controls report (does it add khy::DemoControlsModule? log: $out/$demo.log)"
 		failed=1
 		continue
 	fi

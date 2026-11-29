@@ -1,14 +1,14 @@
 // WebSocket pieces without sockets (RFC 6455) and MultiTransport.
 // SHA-1 after FIPS 180-4 (the handshake needs it; nothing else may).
 
-#include "kke/Index.h"
-#include "kke/net/WebSocketTransport.h"
+#include "khy/Index.h"
+#include "khy/net/WebSocketTransport.h"
 
 #include <algorithm>
 #include <cctype>
 #include <cstring>
 
-namespace kke::net {
+namespace khy::net {
 
 namespace ws {
 
@@ -311,4 +311,4 @@ int MultiTransport::memberOf(PeerId peer) const {
     return it == m_routes.end() ? -1 : static_cast<int>(it->second.member);
 }
 
-} // namespace kke::net
+} // namespace khy::net

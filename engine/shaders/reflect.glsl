@@ -3,7 +3,7 @@
 // https://jcgt.org/published/0003/04/04/paper.pdf) is the reference for it. Idea only, nothing
 // copied; ours is a plain fixed-step march, not their DDA march.
 
-// Reflections in screen space (ENG-F02, kke::ReflectionPass): one
+// Reflections in screen space (ENG-F02, khy::ReflectionPass): one
 // invocation per pixel of a half-resolution image. Where the finished frame
 // shows a smooth lit surface (alpha >= 2: 2 + smoothness, written by the lit
 // shaders through reflectionMark), the reflected ray is marched through the
@@ -14,8 +14,8 @@
 // frame's lit shaders read the result (screenReflectionAt, lighting_ubo.glsl).
 // reflect.comp and reflect_ms.comp include it (DEPTH_MS: sample 0 of a
 // multisampled depth); ray_reflect.comp and ray_reflect_ms.comp with
-// RAY_QUERY too (KKE ray tracing): a ray the march didn't settle goes on
-// through simple stand-ins of the scene (kke::RayScene), within a budget.
+// RAY_QUERY too (KHY ray tracing): a ray the march didn't settle goes on
+// through simple stand-ins of the scene (khy::RayScene), within a budget.
 
 layout(local_size_x = 8, local_size_y = 8) in;
 

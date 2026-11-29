@@ -4,19 +4,19 @@
 
 *Khymera Melt Demo* (`demos/melt_demo/`). A particle liquid with temperature plus a solid that heats up and melts into more liquid.
 
-Run it: `cd build/bin && ./kke demo melt`. The page that describes the demo: [melt_demo](../../demos/melt_demo.md).
+Run it: `cd build/bin && ./khy demo melt`. The page that describes the demo: [melt_demo](../../demos/melt_demo.md).
 
 ## Do this
 
 1. Choose the solid's material; it decides how it melts (ice makes water, wax softens, aluminium glows first).
-2. Pour the liquid (`kke::ParticleFluid`), let it heat the solid (`kke::MeltVolume`).
+2. Pour the liquid (`khy::ParticleFluid`), let it heat the solid (`khy::MeltVolume`).
 3. Draw it as one smooth glowing surface with `FluidSurfaceRenderer`; one switch shows the raw particles.
 
 ## What it is made of
 
 - Engine modules (from its `game.json`): `MeltDemo`, `OrbitCamera`, `Audio`, `DebugControl`, `DemoPanel`, `GameShell`, `Input`, `Stats`, `UI`, `DemoControls`.
 - 12 files in the folder; C++ of its own besides `main.cpp`.
-- C++ headers worth reading: `kke/ParticleFluid.h`, `kke/MeltVolume.h`, `kke/FluidSurface.h`, `kke/FluidGpu.h` ([all headers](../reference/cpp-api.md)).
+- C++ headers worth reading: `khy/ParticleFluid.h`, `khy/MeltVolume.h`, `khy/FluidSurface.h`, `khy/FluidGpu.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [OPTIMIZATION.md](../../OPTIMIZATION.md), [RENDERING_PRINCIPLES.md](../../RENDERING_PRINCIPLES.md).
 
 All the recipes: [make this kind of game](index.md). The project layout and how a demo is put together: [projects](../projects.md), [anatomy of a demo](../demo-anatomy.md).

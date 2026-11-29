@@ -1,6 +1,6 @@
-#include "kke/TiledMap.h"
+#include "khy/TiledMap.h"
 
-#include "kke/Concat.h"
+#include "khy/Concat.h"
 
 #include <nlohmann/json.hpp>
 #include <stb_image.h> // its zlib decoder (stbi_zlib_decode_*), for compressed tile layers
@@ -15,7 +15,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -932,4 +932,4 @@ bool loadTiledMap(const std::filesystem::path& file, const TiledReader& read, Ti
     return true;
 }
 
-} // namespace kke
+} // namespace khy

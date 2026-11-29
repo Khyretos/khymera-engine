@@ -21,9 +21,9 @@ void HordeModule::dressPuppet(Puppet& p, const Look* look, const glm::vec3& colo
     p.model = m_models->spawn(look->model, glm::mat4(1.0f));
     m_models->setOverlayEnabled(p.model, false);
     m_models->setTint(p.model, color);
-    p.anim = std::make_unique<kke::Animator>(*look->rig->set);
+    p.anim = std::make_unique<khy::Animator>(*look->rig->set);
     const Rig& r = *look->rig;
-    kke::Animator& a = *p.anim;
+    khy::Animator& a = *p.anim;
     auto clipState = [&](const char* state, std::initializer_list<const char*> names, bool loop, float seconds = 0.0f) {
         std::vector<std::string> list(names.begin(), names.end());
         const int c = r.clip(list);
@@ -50,7 +50,7 @@ void HordeModule::dressPuppet(Puppet& p, const Look* look, const glm::vec3& colo
     const int right = r.clip(std::vector<std::string>{ "Jog_Right_Loop", "Walk_R_Loop" });
     const int back = r.clip(std::vector<std::string>{ "Jog_Bwd_Loop", "Walk_Bwd_Loop" });
     if (idle >= 0 && walk >= 0 && jog >= 0 && left >= 0 && right >= 0 && back >= 0) {
-        kke::BlendSpace2D strafe;
+        khy::BlendSpace2D strafe;
         strafe.points = { { idle, { 0.0f, 0.0f } }, { walk, { 0.0f, 1.4f } }, { jog, { 0.0f, 3.4f } },
                           { left, { -3.0f, 0.0f } }, { right, { 3.0f, 0.0f } }, { back, { 0.0f, -3.0f } } };
         p.strafe = a.addBlendState2D("strafe", strafe);
@@ -61,7 +61,7 @@ void HordeModule::dressPuppet(Puppet& p, const Look* look, const glm::vec3& colo
 }
 
 void HordeModule::undressPuppet(Puppet& p) {
-    for (kke::ModelModule::InstanceId* i : { &p.model, &p.right, &p.left, &p.head, &p.back })
+    for (khy::ModelModule::InstanceId* i : { &p.model, &p.right, &p.left, &p.head, &p.back })
         if (*i) {
             m_models->remove(*i);
             *i = 0;
@@ -73,13 +73,13 @@ void HordeModule::undressPuppet(Puppet& p) {
     p.twoHanded = false;
 }
 
-void HordeModule::posePuppet(Puppet& p, const kke::Pose& pose, const glm::mat4& xf) {
+void HordeModule::posePuppet(Puppet& p, const khy::Pose& pose, const glm::mat4& xf) {
     if (!p.model || !p.look || !p.look->rig) return;
     const Rig& r = *p.look->rig;
     p.xf = xf;
     m_models->setTransform(p.model, xf);
-    if (std::vector<glm::mat4>* locals = m_models->boneLocals(p.model)) kke::poseToLocals(pose, *locals);
-    p.bones = kke::poseToModel(r.data, pose);
+    if (std::vector<glm::mat4>* locals = m_models->boneLocals(p.model)) khy::poseToLocals(pose, *locals);
+    p.bones = khy::poseToModel(r.data, pose);
     auto bone = [&](int b) { return b >= 0 && static_cast<size_t>(b) < p.bones.size() ? xf * p.bones[static_cast<size_t>(b)] : xf; };
     if (r.head >= 0) p.headPos = glm::vec3(bone(r.head) * glm::vec4(0.0f, 0.0f, 0.0f, 1.0f));
     if (r.handR >= 0) p.handPos = glm::vec3(bone(r.handR)[3]);
@@ -92,8 +92,8 @@ void HordeModule::posePuppet(Puppet& p, const kke::Pose& pose, const glm::mat4& 
 }
 
 // The upper body (spine and up) from `upper`, the legs from `base`.
-kke::Pose HordeModule::overlay(const Rig& rig, const kke::Pose& base, const kke::Pose& upper, float weight) const {
-    kke::Pose out = base;
+khy::Pose HordeModule::overlay(const Rig& rig, const khy::Pose& base, const khy::Pose& upper, float weight) const {
+    khy::Pose out = base;
     if (rig.spine < 0 || weight <= 0.0f) return out;
     std::vector<char> above(rig.data.bones.size(), 0);
     for (size_t b = 0; b < rig.data.bones.size() && b < out.size() && b < upper.size(); ++b) {

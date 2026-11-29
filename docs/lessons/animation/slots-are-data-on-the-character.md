@@ -7,7 +7,7 @@ status: queued
 date: 2026-11-28
 tasks: [G135]
 tags: [slots, sockets, equipment, attach, interactions, lua]
-what: "Kees (voice note 0): the editor's assistant said the engine has no hip slots; the only slots were six fixed C++ ones (hands, back, hips, head) in kke::Equipment, with nothing a game or Lua could add or move."
+what: "Kees (voice note 0): the editor's assistant said the engine has no hip slots; the only slots were six fixed C++ ones (hands, back, hips, head) in khy::Equipment, with nothing a game or Lua could add or move."
 why: "Where a character carries things differs per character and per game; a fixed list makes every game inherit one body plan."
 how: "A slot is an interactions.json shape of kind slot on the character's model: a bone, a place and turn in its space, and fits tags. Lua: slots.list, where, attach (ModelModule::attach every frame), detach, add and remove (the running game only; the editor's Save interactions keeps them). editor.shape returns a slot's frame for the character viewer (editor thread). Equipment's six C++ defaults stay for the hands until part 2. [theory]"
 purpose: "Anything worn or carried on a body: a named frame on a bone, kept as the asset's data (Unreal's sockets, Godot's BoneAttachment3D)."

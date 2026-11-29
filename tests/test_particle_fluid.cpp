@@ -1,5 +1,5 @@
-#include "kke/ParticleFluid.h"
-#include "kke/TaskPool.h"
+#include "khy/ParticleFluid.h"
+#include "khy/TaskPool.h"
 #include "SameBits.h"
 
 #include <gtest/gtest.h>
@@ -12,12 +12,12 @@
 namespace {
 
 // A 6x6x6 block of particles at lattice spacing, dropped into a 0.8 m box.
-kke::ParticleFluid makeBlock() {
-    kke::ParticleFluid::Params p;
+khy::ParticleFluid makeBlock() {
+    khy::ParticleFluid::Params p;
     p.radius = 0.04f;
     p.boundsMin = glm::vec3(-0.4f, -1.0f, -0.4f);
     p.boundsMax = glm::vec3(0.4f, 10.0f, 0.4f);
-    kke::ParticleFluid f(p, 1000);
+    khy::ParticleFluid f(p, 1000);
     for (int x = 0; x < 6; ++x)
         for (int y = 0; y < 6; ++y)
             for (int z = 0; z < 6; ++z) f.add(glm::vec3(static_cast<float>(x) - 2.5f, static_cast<float>(y) + 2.0f, static_cast<float>(z) - 2.5f) * 0.08f, glm::vec3(0.0f), 20.0f);
@@ -27,7 +27,7 @@ kke::ParticleFluid makeBlock() {
 } // namespace
 
 TEST(ParticleFluid, SettlesInsideContainerWithoutExploding) {
-    kke::ParticleFluid f = makeBlock();
+    khy::ParticleFluid f = makeBlock();
     for (int i = 0; i < 180; ++i) f.step(1.0f / 60.0f); // 3 s
     float maxSpeed = 0.0f, minY = 1e9f;
     for (size_t i = 0; i < f.size(); ++i) {
@@ -43,7 +43,7 @@ TEST(ParticleFluid, SettlesInsideContainerWithoutExploding) {
 }
 
 TEST(ParticleFluid, CollidersKeepParticlesOut) {
-    kke::ParticleFluid f = makeBlock();
+    khy::ParticleFluid f = makeBlock();
     const glm::vec3 c(0.0f, 0.2f, 0.0f);
     const float R = 0.2f;
     f.addCollider([&](const glm::vec3& p, glm::vec3& n) {
@@ -59,11 +59,11 @@ TEST(ParticleFluid, CollidersKeepParticlesOut) {
 TEST(ParticleFluid, CoolsTowardAmbientAndFreezes) {
     // Two identical falling particles; only one of them can solidify.
     auto run = [](float solidify, float& temperature) {
-        kke::ParticleFluid::Params p;
+        khy::ParticleFluid::Params p;
         p.coolingRate = 2.0f;
         p.ambientTemperature = 20.0f;
         p.solidifyTemperature = solidify;
-        kke::ParticleFluid f(p, 10);
+        khy::ParticleFluid f(p, 10);
         f.add(glm::vec3(0, 100, 0), glm::vec3(1, 0, 0), 1200.0f); // high up: falling the whole time
         for (int i = 0; i < 60; ++i) f.step(1.0f / 60.0f);
         temperature = f.temperatures()[0];
@@ -80,7 +80,7 @@ TEST(ParticleFluid, CoolsTowardAmbientAndFreezes) {
 }
 
 TEST(ParticleFluid, CapacityIsABudget) {
-    kke::ParticleFluid f(kke::ParticleFluid::Params{}, 3);
+    khy::ParticleFluid f(khy::ParticleFluid::Params{}, 3);
     EXPECT_TRUE(f.add(glm::vec3(0), glm::vec3(0), 0));
     EXPECT_TRUE(f.add(glm::vec3(1), glm::vec3(0), 0));
     EXPECT_TRUE(f.add(glm::vec3(2), glm::vec3(0), 0));
@@ -93,12 +93,12 @@ namespace {
 
 // A 1,331-particle column falling into a box: above the 1,024 particles
 // from which a neighbour search set on the fluid is used.
-kke::ParticleFluid makeColumn() {
-    kke::ParticleFluid::Params p;
+khy::ParticleFluid makeColumn() {
+    khy::ParticleFluid::Params p;
     p.radius = 0.04f;
     p.boundsMin = glm::vec3(-0.5f, -1.0f, -0.5f);
     p.boundsMax = glm::vec3(0.5f, 10.0f, 0.5f);
-    kke::ParticleFluid f(p, 2000);
+    khy::ParticleFluid f(p, 2000);
     for (int x = 0; x < 11; ++x)
         for (int y = 0; y < 11; ++y)
             for (int z = 0; z < 11; ++z) f.add(glm::vec3(static_cast<float>(x) - 5.0f, static_cast<float>(y) + 1.0f, static_cast<float>(z) - 5.0f) * 0.08f, glm::vec3(0.0f), 20.0f + static_cast<float>(x) * 50.0f);
@@ -106,13 +106,13 @@ kke::ParticleFluid makeColumn() {
 }
 
 // Everything a caller can read, bit for bit.
-bool sameState(const kke::ParticleFluid& a, const kke::ParticleFluid& b) {
+bool sameState(const khy::ParticleFluid& a, const khy::ParticleFluid& b) {
     if (a.size() != b.size()) return false;
     for (size_t i = 0; i < a.size(); ++i) {
-        if (!kke::test::sameBits(a.positions()[i], b.positions()[i])) return false;
-        if (!kke::test::sameBits(a.velocities()[i], b.velocities()[i])) return false;
-        if (!kke::test::sameBits(a.temperatures()[i], b.temperatures()[i])) return false;
-        if (!kke::test::sameBits(a.densities()[i], b.densities()[i])) return false;
+        if (!khy::test::sameBits(a.positions()[i], b.positions()[i])) return false;
+        if (!khy::test::sameBits(a.velocities()[i], b.velocities()[i])) return false;
+        if (!khy::test::sameBits(a.temperatures()[i], b.temperatures()[i])) return false;
+        if (!khy::test::sameBits(a.densities()[i], b.densities()[i])) return false;
         if (a.materials()[i] != b.materials()[i]) return false;
     }
     return true;
@@ -121,7 +121,7 @@ bool sameState(const kke::ParticleFluid& a, const kke::ParticleFluid& b) {
 // engine/shaders/fluid_neighbours.comp, line for line on the CPU, as a search set
 // on the fluid: pins the shader's algorithm, and the fluid's use of the
 // lists it returns, to the CPU's own search.
-struct ShaderCopy : kke::FluidNeighbourSearch {
+struct ShaderCopy : khy::FluidNeighbourSearch {
     uint32_t needStride = 0; // answer only once stride is at least this (0: always)
     int calls = 0;
     bool search(const Query& q, uint32_t& stride, std::vector<uint32_t>& list, std::vector<uint32_t>& counts) override {
@@ -171,7 +171,7 @@ struct ShaderCopy : kke::FluidNeighbourSearch {
     }
 };
 
-struct Declines : kke::FluidNeighbourSearch {
+struct Declines : khy::FluidNeighbourSearch {
     int calls = 0;
     bool search(const Query&, uint32_t&, std::vector<uint32_t>&, std::vector<uint32_t>&) override {
         ++calls;
@@ -182,8 +182,8 @@ struct Declines : kke::FluidNeighbourSearch {
 } // namespace
 
 TEST(ParticleFluid, SameResultOnAnyNumberOfThreads) {
-    kke::ParticleFluid one = makeColumn(), four = makeColumn();
-    kke::TaskPool pool(4);
+    khy::ParticleFluid one = makeColumn(), four = makeColumn();
+    khy::TaskPool pool(4);
     four.setTaskPool(&pool);
     for (int i = 0; i < 90; ++i) {
         one.step(1.0f / 60.0f);
@@ -193,7 +193,7 @@ TEST(ParticleFluid, SameResultOnAnyNumberOfThreads) {
 }
 
 TEST(ParticleFluid, NeighbourSearchElsewhereGivesTheSameResult) {
-    kke::ParticleFluid cpu = makeColumn(), elsewhere = makeColumn();
+    khy::ParticleFluid cpu = makeColumn(), elsewhere = makeColumn();
     auto search = std::make_shared<ShaderCopy>();
     elsewhere.setNeighbourSearch(search);
     for (int i = 0; i < 90; ++i) {
@@ -206,7 +206,7 @@ TEST(ParticleFluid, NeighbourSearchElsewhereGivesTheSameResult) {
 }
 
 TEST(ParticleFluid, NeighbourSearchGrowsItsListsWhenTheyAreTooShort) {
-    kke::ParticleFluid cpu = makeColumn(), elsewhere = makeColumn();
+    khy::ParticleFluid cpu = makeColumn(), elsewhere = makeColumn();
     auto search = std::make_shared<ShaderCopy>();
     search->needStride = 100; // declines at the default 64, answers once grown
     elsewhere.setNeighbourSearch(search);
@@ -220,7 +220,7 @@ TEST(ParticleFluid, NeighbourSearchGrowsItsListsWhenTheyAreTooShort) {
 }
 
 TEST(ParticleFluid, ADecliningSearchBacksOffToTheCpu) {
-    kke::ParticleFluid cpu = makeColumn(), elsewhere = makeColumn();
+    khy::ParticleFluid cpu = makeColumn(), elsewhere = makeColumn();
     auto search = std::make_shared<Declines>();
     elsewhere.setNeighbourSearch(search);
     for (int i = 0; i < 60; ++i) {
@@ -234,7 +234,7 @@ TEST(ParticleFluid, ADecliningSearchBacksOffToTheCpu) {
 }
 
 TEST(ParticleFluid, SmallLiquidsKeepTheSearchOnTheCpu) {
-    kke::ParticleFluid f = makeBlock(); // 216 particles
+    khy::ParticleFluid f = makeBlock(); // 216 particles
     auto search = std::make_shared<ShaderCopy>();
     f.setNeighbourSearch(search);
     for (int i = 0; i < 10; ++i) f.step(1.0f / 60.0f);

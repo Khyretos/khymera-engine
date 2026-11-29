@@ -1,11 +1,11 @@
-#include "kke/Bidi.h"
+#include "khy/Bidi.h"
 
 #include <algorithm>
 #include <cstdint>
 #include <numeric>
 #include <vector>
 
-namespace kke::bidi {
+namespace khy::bidi {
 
 namespace {
 
@@ -428,4 +428,4 @@ std::string display(std::string_view utf8, Direction base) {
     return toVisual(shapeArabic(utf8), base);
 }
 
-} // namespace kke::bidi
+} // namespace khy::bidi

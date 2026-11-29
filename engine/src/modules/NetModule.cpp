@@ -1,27 +1,27 @@
-#include "kke/modules/NetModule.h"
-#include "kke/Parse.h"
+#include "khy/modules/NetModule.h"
+#include "khy/Parse.h"
 
-#include "kke/Application.h"
-#include "kke/Log.h"
-#include "kke/modules/PhysicsModule.h"
-#include "kke/modules/RigidBodyModule.h"
-#include "kke/net/EnetTransport.h"
-#include "kke/net/TransportRegistry.h"
-#include "kke/Locomotion.h"
-#include "kke/server/DirectoryNet.h"
-#include "kke/server/DirectoryWeb.h"
-#include "kke/server/ServerConfig.h"
-#include "kke/net/Relay.h"
-#include "kke/net/SecureTransport.h"
-#include "kke/net/ReplayTape.h"
-#include "kke/net/TapeTransport.h"
-#include "kke/net/WebSocketTransport.h"
-#include "kke/net/LevelSight.h"
-#include "kke/net/LocomotionReplay.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
+#include "khy/Application.h"
+#include "khy/Log.h"
+#include "khy/modules/PhysicsModule.h"
+#include "khy/modules/RigidBodyModule.h"
+#include "khy/net/EnetTransport.h"
+#include "khy/net/TransportRegistry.h"
+#include "khy/Locomotion.h"
+#include "khy/server/DirectoryNet.h"
+#include "khy/server/DirectoryWeb.h"
+#include "khy/server/ServerConfig.h"
+#include "khy/net/Relay.h"
+#include "khy/net/SecureTransport.h"
+#include "khy/net/ReplayTape.h"
+#include "khy/net/TapeTransport.h"
+#include "khy/net/WebSocketTransport.h"
+#include "khy/net/LevelSight.h"
+#include "khy/net/LocomotionReplay.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <cmath>
@@ -30,21 +30,21 @@
 #include <cstdlib>
 #include <cstring>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 
 namespace {
 float envFloat(const char* name, float fallback) {
     const char* v = std::getenv(name);
-    return v && *v ? static_cast<float>(kke::toDouble(v)) : fallback;
+    return v && *v ? static_cast<float>(khy::toDouble(v)) : fallback;
 }
 // "addr", "addr:port" (the last ':' splits, so plain IPv4 and names work).
 void splitAddress(const std::string& s, std::string& address, uint16_t& port) {
     const size_t colon = s.rfind(':');
     address = s;
     if (colon == std::string::npos) return;
-    const int p = kke::toInt(s.c_str() + colon + 1);
+    const int p = khy::toInt(s.c_str() + colon + 1);
     if (p > 0 && p < 65536) {
         address = s.substr(0, colon);
         port = static_cast<uint16_t>(p);
@@ -78,7 +78,7 @@ NetModule::~NetModule() { leave(); }
 
 std::vector<ModuleDependency> NetModule::dependencies() const {
     return { { typeid(RigidBodyModule), false, "replicated bodies and remote players' capsules live in its world" },
-#if KKE_ENABLE_FEMFX
+#if KHY_ENABLE_FEMFX
              { typeid(PhysicsModule), false, "FEMFX breakables break the same way for every player" },
 #endif
     };
@@ -111,20 +111,20 @@ std::unique_ptr<net::TapeTransport> NetModule::makeTape(net::ITransport* inner) 
 void NetModule::init(Application& app) {
     m_app = &app;
     m_rigid = app.getModule<RigidBodyModule>();
-#if KKE_ENABLE_FEMFX
+#if KHY_ENABLE_FEMFX
     m_femfx = app.getModule<PhysicsModule>();
 #endif
-    if (const char* n = std::getenv("KKE_NET_NAME"); n && *n) playerName = n;
-    if (const char* p = std::getenv("KKE_NET_PASSWORD"); p && *p) m_config.password = p; // to join, or to require when hosting
-    if (const char* r = std::getenv("KKE_NET_RELAY"); r && *r) relay = r;
-    if (const char* b = std::getenv("KKE_NET_BROWSERS"); b && *b) browserPlayers = *b != '0';
+    if (const char* n = std::getenv("KHY_NET_NAME"); n && *n) playerName = n;
+    if (const char* p = std::getenv("KHY_NET_PASSWORD"); p && *p) m_config.password = p; // to join, or to require when hosting
+    if (const char* r = std::getenv("KHY_NET_RELAY"); r && *r) relay = r;
+    if (const char* b = std::getenv("KHY_NET_BROWSERS"); b && *b) browserPlayers = *b != '0';
     std::snprintf(m_passwordInput, sizeof(m_passwordInput), "%s", m_config.password.c_str());
-    simulated.latencyMs = envFloat("KKE_NET_LAG", 0.0f);
-    simulated.jitterMs = envFloat("KKE_NET_JITTER", 0.0f);
-    simulated.lossPercent = envFloat("KKE_NET_LOSS", 0.0f);
-    if (const char* r = std::getenv("KKE_NET_REPLAY"); r && *r && *r != '0') inputReplay = true;
+    simulated.latencyMs = envFloat("KHY_NET_LAG", 0.0f);
+    simulated.jitterMs = envFloat("KHY_NET_JITTER", 0.0f);
+    simulated.lossPercent = envFloat("KHY_NET_LOSS", 0.0f);
+    if (const char* r = std::getenv("KHY_NET_REPLAY"); r && *r && *r != '0') inputReplay = true;
     std::snprintf(m_nameInput, sizeof(m_nameInput), "%s", playerName.c_str());
-    if (const char* d = std::getenv("KKE_DIRECTORIES"); d && *d) {
+    if (const char* d = std::getenv("KHY_DIRECTORIES"); d && *d) {
         directories.clear();
         std::string list = d;
         for (size_t start = 0; start <= list.size();) {
@@ -141,20 +141,20 @@ void NetModule::init(Application& app) {
         browseDirectory(directories.front()); // the list is there when the panel opens
     }
 
-    if (const char* mode = std::getenv("KKE_NET"); mode && *mode) m_envMode = mode;
+    if (const char* mode = std::getenv("KHY_NET"); mode && *mode) m_envMode = mode;
 }
 
 void NetModule::frameStart(const UpdateContext&) {
     // Here, not in update(): the search runs under a paused game too (the
     // title menu freezes the game behind it).
-#if KKE_NET_UDP
+#if KHY_NET_UDP
     if (m_search) {
         std::vector<net::NetEvent> ignored; // the search socket only gets answers (intercepted)
         m_search->poll(ignored);
         if (now() > m_searchUntil + 5.0) m_search.reset();
     }
 #endif
-    // Playing an online replay: KKE_NET is the recording's (on the frame it
+    // Playing an online replay: KHY_NET is the recording's (on the frame it
     // was acted on), never this run's.
     if (playingTape()) {
         m_envMode.clear();
@@ -171,16 +171,16 @@ void NetModule::frameStart(const UpdateContext&) {
     std::string error;
     if (m == "host" || m.rfind("host:", 0) == 0) {
         uint16_t port = 0;
-        if (m.size() > 5) port = static_cast<uint16_t>(kke::toInt(m.c_str() + 5));
-        if (!host(port, &error)) log::get(name())->error("KKE_NET={}: {}", m, error);
+        if (m.size() > 5) port = static_cast<uint16_t>(khy::toInt(m.c_str() + 5));
+        if (!host(port, &error)) log::get(name())->error("KHY_NET={}: {}", m, error);
     } else if (m.rfind("join:", 0) == 0) {
         std::string address;
         uint16_t port = kDefaultPort;
         if (net::looksLikeJoinCode(m.substr(5))) address = m.substr(5); // CODE@relay:port: the port is the relay's
         else splitAddress(m.substr(5), address, port);
-        if (!join(address, port, &error)) log::get(name())->error("KKE_NET={}: {}", m, error);
+        if (!join(address, port, &error)) log::get(name())->error("KHY_NET={}: {}", m, error);
     } else {
-        log::get(name())->error("KKE_NET='{}': expected host, host:PORT, join:ADDRESS[:PORT] or join:CODE[@RELAY]", m);
+        log::get(name())->error("KHY_NET='{}': expected host, host:PORT, join:ADDRESS[:PORT] or join:CODE[@RELAY]", m);
     }
 }
 
@@ -193,7 +193,7 @@ std::string NetModule::discoveryInfo() const {
 
 bool NetModule::host(uint16_t port, std::string* error) {
     leave();
-#if KKE_NET_UDP
+#if KHY_NET_UDP
     m_search.reset(); // its socket may hold the first port of the range
 #else
     if (!playingTape()) { // (an online replay recorded on a PC plays here too)
@@ -214,7 +214,7 @@ bool NetModule::host(uint16_t port, std::string* error) {
         std::unique_ptr<net::SecureTransport> secure;
         net::EnetTransport* raw = nullptr;
         net::MultiTransport* both = nullptr; // with browser players
-#if KKE_NET_UDP
+#if KHY_NET_UDP
         if (!fromTape) {
             std::unique_ptr<net::ITransport> enet = makePrimaryTransport();
             raw = dynamic_cast<net::EnetTransport*>(enet.get());
@@ -362,20 +362,20 @@ bool NetModule::join(const std::string& address, uint16_t port, std::string* err
     leave();
     // The search's port goes to the connection: a host behind a firewall
     // has been announcing itself to it, so its firewall lets us in.
-#if KKE_NET_UDP
+#if KHY_NET_UDP
     m_search.reset();
 #endif
     const bool fromTape = playingTape(); // a replay: the recording answers, no socket
     std::unique_ptr<net::ConditionedTransport> transport;
     std::unique_ptr<net::SecureTransport> secure;
     net::EnetTransport* raw = nullptr;
-    if (!fromTape && (net::ws::isUrl(address) || !KKE_NET_UDP)) {
+    if (!fromTape && (net::ws::isUrl(address) || !KHY_NET_UDP)) {
         // ws://host:port/ : a host's browser port, or a server behind a web proxy.
         transport = std::make_unique<net::ConditionedTransport>(std::make_unique<net::WebSocketTransport>());
         transport->conditions = simulated;
         secure = std::make_unique<net::SecureTransport>(*transport);
     }
-#if KKE_NET_UDP
+#if KHY_NET_UDP
     else if (!fromTape) {
         std::unique_ptr<net::ITransport> enet = makePrimaryTransport();
         raw = dynamic_cast<net::EnetTransport*>(enet.get());
@@ -394,7 +394,7 @@ bool NetModule::join(const std::string& address, uint16_t port, std::string* err
         awaitConnect = true; // the relay was asked live; the replay connects where and when the recording did
     } else if (net::looksLikeJoinCode(address)) {
         // A join code: ask the relay where it is first (updateRelayJoin connects).
-#if KKE_NET_UDP
+#if KHY_NET_UDP
         const auto target = net::parseJoinTarget(address, relay, &err);
         if (target && raw && raw->open(&err)) {
             byCode = std::make_unique<net::RelayJoin>(*raw);
@@ -418,7 +418,7 @@ bool NetModule::join(const std::string& address, uint16_t port, std::string* err
             return false;
         }
 #endif
-#if KKE_NET_UDP
+#if KHY_NET_UDP
         if (!byCode || byCode->state() == net::RelayJoin::State::Failed) {
             if (error) *error = err;
             m_status = "can't join: " + err;
@@ -1072,7 +1072,7 @@ void NetModule::update(const UpdateContext& ctx) {
             log::get(name())->info("Server list: {}", m_browseStatus);
         }
     }
-#if KKE_NET_UDP
+#if KHY_NET_UDP
     if (m_browser && !m_browser->done()) {
         m_browser->update();
         if (m_browser->done()) {
@@ -1187,7 +1187,7 @@ void NetModule::searchLan() {
     if (m_role != Role::Offline) return;
     // One socket for the whole search: hosts on a VPN announce themselves
     // to it between searches, and what it found stays listed.
-#if KKE_NET_UDP
+#if KHY_NET_UDP
     if (!m_search) {
         m_search = std::make_unique<net::EnetTransport>();
         m_search->setDiscoveryPorts(kDefaultPort, static_cast<uint16_t>(kDefaultPort + kPortRange - 1));
@@ -1198,7 +1198,7 @@ void NetModule::searchLan() {
 }
 
 bool NetModule::searchingLan() const {
-#if KKE_NET_UDP
+#if KHY_NET_UDP
     return m_search && now() < m_searchUntil;
 #else
     return false; // a browser can't search the LAN
@@ -1207,7 +1207,7 @@ bool NetModule::searchingLan() const {
 
 std::vector<NetModule::LanGame> NetModule::lanGames() const {
     std::vector<LanGame> out;
-#if KKE_NET_UDP
+#if KHY_NET_UDP
     if (!m_search) return out;
     for (const auto& g : m_search->lanGames()) {
         // info = "name|players/max|gameId"
@@ -1231,7 +1231,7 @@ std::vector<NetModule::LanGame> NetModule::lanGames() const {
 }
 
 void NetModule::lanSearchUi() {
-#if KKE_NET_UDP
+#if KHY_NET_UDP
     if (ui::button(tb::Search, "Search LAN", "Look for games hosted on this network.")) searchLan();
     if (!m_search) return;
 #else
@@ -1265,7 +1265,7 @@ void NetModule::lanSearchUi() {
 const std::vector<server::DirectoryEntry>& NetModule::directoryServers() const {
     static const std::vector<server::DirectoryEntry> none;
     if (m_browseWeb) return m_webBrowser ? m_webBrowser->servers() : none;
-#if KKE_NET_UDP
+#if KHY_NET_UDP
     return m_browser ? m_browser->servers() : none;
 #else
     return none;
@@ -1282,7 +1282,7 @@ bool NetModule::browseDirectory(const std::string& directory, std::string* error
         if (error) *error = m_browseStatus;
         return false;
     }
-#if KKE_NET_UDP
+#if KHY_NET_UDP
     m_browseWeb = url; // the desktop asks over UDP unless given a ws:// URL
 #else
     m_browseWeb = true; // a browser has no UDP: it asks over WebSocket
@@ -1299,7 +1299,7 @@ bool NetModule::browseDirectory(const std::string& directory, std::string* error
         m_browseUntil = now() + 5.0;
         return true;
     }
-#if KKE_NET_UDP
+#if KHY_NET_UDP
     if (!m_browser) m_browser = std::make_unique<server::DirectoryBrowser>();
     std::string e;
     if (!m_browser->query(host, port, m_config.gameId, &e)) {
@@ -1329,7 +1329,7 @@ void NetModule::directoryUi() {
         gui::pushId(static_cast<int>(e.port) ^ static_cast<int>(std::hash<std::string>{}(e.address)));
         const bool sameVersion = e.protocol == net::kProtocolVersion;
         const bool full = e.maxPlayers > 0 && e.players >= e.maxPlayers;
-#if KKE_NET_UDP
+#if KHY_NET_UDP
         const bool noBrowsers = false;
 #else
         const bool noBrowsers = !e.browsers; // this game can only join over WebSocket
@@ -1465,4 +1465,4 @@ void NetModule::renderUi() {
     gui::end();
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,5 +1,5 @@
-kke_add_game(imgui_demo src/main.cpp src/ImGuiShowcaseModule.cpp)
-target_link_libraries(imgui_demo PRIVATE kke_engine)
+khy_add_game(imgui_demo src/main.cpp src/ImGuiShowcaseModule.cpp)
+target_link_libraries(imgui_demo PRIVATE khy_engine)
 
 engine_copy_runtime_file(imgui_demo ${CMAKE_CURRENT_SOURCE_DIR}/game.json marketplace/imgui_demo/game.json)
 

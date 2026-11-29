@@ -1,8 +1,8 @@
 # iOS and iPadOS games (P3, docs/MACOS.md "iPhone and iPad"), used by
-# kke_add_game in CMakeLists.txt. In its own file so the entry point can
+# khy_add_game in CMakeLists.txt. In its own file so the entry point can
 # be built and run on any host (a project that includes this file).
-set(KKE_IOS_MOLTENVK "" CACHE PATH "iOS: MoltenVK.framework (dynamic, from the Vulkan SDK's MoltenVK.xcframework/ios-arm64 or ios-arm64_x86_64-simulator) to put in each game's bundle")
-function(kke_add_ios_game TARGET)
+set(KHY_IOS_MOLTENVK "" CACHE PATH "iOS: MoltenVK.framework (dynamic, from the Vulkan SDK's MoltenVK.xcframework/ios-arm64 or ios-arm64_x86_64-simulator) to put in each game's bundle")
+function(khy_add_ios_game TARGET)
     # Which file has the game's main(), and which kind: int main() or
     # int main(int argc, char** argv). Only that file gets the new name.
     set(_args "")
@@ -21,18 +21,18 @@ function(kke_add_ios_game TARGET)
     endforeach()
     list(LENGTH _mainSources _mainCount)
     if(NOT _mainCount EQUAL 1)
-        message(FATAL_ERROR "kke_add_game(${TARGET}): iOS needs exactly one file with 'int main(' at the start of a line, found ${_mainCount}")
+        message(FATAL_ERROR "khy_add_game(${TARGET}): iOS needs exactly one file with 'int main(' at the start of a line, found ${_mainCount}")
     endif()
     if(_args STREQUAL "")
-        set(KKE_GAME_MAIN_DECL "int kke_game_main();")
+        set(KHY_GAME_MAIN_DECL "int khy_game_main();")
     else()
-        set(KKE_GAME_MAIN_DECL "int kke_game_main(int, char**);")
+        set(KHY_GAME_MAIN_DECL "int khy_game_main(int, char**);")
     endif()
-    set(KKE_GAME_MAIN_CALL "kke_game_main(${_args})")
+    set(KHY_GAME_MAIN_CALL "khy_game_main(${_args})")
     set(_entry ${CMAKE_CURRENT_BINARY_DIR}/${TARGET}_ios_main.cpp)
     configure_file(${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../tools/packaging/ios/ios_main.cpp.in ${_entry} @ONLY)
     add_executable(${TARGET} MACOSX_BUNDLE ${ARGN} ${_entry})
-    set_source_files_properties(${_mainSources} PROPERTIES COMPILE_DEFINITIONS main=kke_game_main)
+    set_source_files_properties(${_mainSources} PROPERTIES COMPILE_DEFINITIONS main=khy_game_main)
     string(REPLACE "_" "-" _id ${TARGET})
     set_target_properties(${TARGET} PROPERTIES
         MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../tools/packaging/ios/Info.plist.in
@@ -48,8 +48,8 @@ function(kke_add_ios_game TARGET)
         return()
     endif()
     add_custom_command(TARGET ${TARGET} POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -DBIN=${KKE_RUNTIME_DIR} -DAPP=$<TARGET_BUNDLE_DIR:${TARGET}>
-                -DMOLTENVK=${KKE_IOS_MOLTENVK} -DICON=${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../assets/branding/generated/ios
+        COMMAND ${CMAKE_COMMAND} -DBIN=${KHY_RUNTIME_DIR} -DAPP=$<TARGET_BUNDLE_DIR:${TARGET}>
+                -DMOLTENVK=${KHY_IOS_MOLTENVK} -DICON=${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../assets/branding/generated/ios
                 -P ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../tools/packaging/ios/fill_bundle.cmake
         COMMENT "Filling ${TARGET}.app")
 endfunction()

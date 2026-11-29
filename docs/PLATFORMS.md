@@ -12,7 +12,7 @@ and what consoles take. Short version:
   licensed developer can add a console without changing the engine itself.
 - **Same engine, same game, predictable scaling.** A phone will never be as
   fast as a gaming PC. What the engine promises is that each kind of device
-  starts on settings that suit it, and that `kke_bench` measures each one.
+  starts on settings that suit it, and that `khy_bench` measures each one.
 
 ---
 
@@ -42,7 +42,7 @@ breakables) until the port in [#26](https://github.com/Khyretos/kk-engine/issues
 ## 2. Hardware targets
 
 A **hardware target** is a kind of device plus the settings a game starts
-on there (`kke/HardwareTarget.h`). The engine picks one at startup and logs
+on there (`khy/HardwareTarget.h`). The engine picks one at startup and logs
 it:
 
 ```
@@ -69,10 +69,10 @@ desktop ones.
 
 In order of priority:
 
-1. `KKE_TARGET=steam-deck ./games/my_game`: try any target on your own PC. Great
+1. `KHY_TARGET=steam-deck ./games/my_game`: try any target on your own PC. Great
    for checking that your UI is readable at Steam Deck size.
 2. A build preset: `cmake --preset steam-deck` compiles with
-   `KKE_DEFAULT_TARGET=steam-deck`, so that build starts as a Steam Deck.
+   `KHY_DEFAULT_TARGET=steam-deck`, so that build starts as a Steam Deck.
 3. Automatic detection (the "Picked when" column).
 
 ### Your own targets and tiers
@@ -88,7 +88,7 @@ targets:
     targetFps: 40
     settings:
       graphics: { frameRateLimit: 40 }
-  - name: arcade-cabinet    # a brand-new one; pick it with KKE_TARGET
+  - name: arcade-cabinet    # a brand-new one; pick it with KHY_TARGET
     displayName: Arcade cabinet
     targetFps: 120
     settings:
@@ -97,7 +97,7 @@ targets:
 
 In code, `app.hardwareTarget()` tells you where you're running
 (`targetFps` is the frame rate to budget your content for), and
-`kke::registerHardwareTarget()` adds a target from C++.
+`khy::registerHardwareTarget()` adds a target from C++.
 
 ### Build presets
 
@@ -139,10 +139,10 @@ How, and what it costs: docs/PLATFORMS.md, "CPUs without AVX2"
 https://khyretos.github.io/kk-engine/PLATFORMS.html#cpus-without-avx2
 ```
 
-`KKE_PRETEND_OLD_CPU=1` shows that message on a new PC. The check compares
+`KHY_PRETEND_OLD_CPU=1` shows that message on a new PC. The check compares
 what the build was compiled for with what the CPU and the operating system
 can run, so it fits any preset; how it gets to run first is in
-[`kke/CpuCheck.h`](../engine/include/kke/CpuCheck.h).
+[`khy/CpuCheck.h`](../engine/include/khy/CpuCheck.h).
 
 This is a choice: we build for the newer instruction sets because that is
 where the speed is (see [Which version we use](DEPENDENCIES.md#which-version-we-use)).
@@ -169,7 +169,7 @@ What that preset changes, and what it costs:
 | Opus, RNNoise, Box2D | Pick their AVX2 code at run time | The same: they check the CPU themselves, so nothing to change |
 | Your own game code | Whatever you write | Don't use AVX2 intrinsics without a CPU check |
 
-What it costs in speed, `kke_bench` on the same machine (task 107, a
+What it costs in speed, `khy_bench` on the same machine (task 107, a
 4-core cloud machine, GCC 13, Release, FEMFX off in both, medians):
 3D physics steps (Jolt crates, cloth, hair) about 10 to 20% slower, Jolt
 raycasts 1.8 times as slow, the MLS-MPM water step and the light-probe bakes
@@ -177,13 +177,13 @@ raycasts 1.8 times as slow, the MLS-MPM water step and the light-probe bakes
 within 10 to 20%. A frame that fits in 16.7 ms (60 fps) with time to spare
 on a newer PC usually still fits; a busy physics scene may not. These
 numbers compare the two builds on one new CPU; an old CPU is also slower
-in itself, so measure on the hardware you target (`kke_bench`,
+in itself, so measure on the hardware you target (`khy_bench`,
 [BENCHMARKS.md](BENCHMARKS.md)).
 
 The same works for any other part: every library version is a line in
-`CMakeLists.txt` or `third_party/*/KKE_VENDORED.md`, so a game that has to
+`CMakeLists.txt` or `third_party/*/KHY_VENDORED.md`, so a game that has to
 run on old hardware can pin an older version of a library or switch an
-optional part off (`KKE_ENABLE_*`, `cmake -LH` lists them) and rebuild.
+optional part off (`KHY_ENABLE_*`, `cmake -LH` lists them) and rebuild.
 We don't test or ship those builds. `low-end-pc` was last checked by hand
 in task 107 (2026-11-14): it builds, it starts on an emulated CPU without
 AVX (`qemu-x86_64 -cpu Westmere`), and the engine's own code has no AVX
@@ -200,8 +200,8 @@ tools/benchmarks/constrained.sh build/bin out/constrained --cores 0-1 --ram 4G s
 python3 tools/benchmarks/constrained_table.py out/constrained --md
 ```
 
-- No `KKE_TARGET` is set. The program reads what it MAY use: the CPUs it is pinned to (`taskset`) and the cgroup limits
-  (`cpu.max`, `memory.max`), so two cores or under 6 GB RAM picks `desktop-low` by itself (`kke::platform::deviceHints()`;
+- No `KHY_TARGET` is set. The program reads what it MAY use: the CPUs it is pinned to (`taskset`) and the cgroup limits
+  (`cpu.max`, `memory.max`), so two cores or under 6 GB RAM picks `desktop-low` by itself (`khy::platform::deviceHints()`;
   unit tests `HardwareTarget.ACgroupLimitIsReadAsCoresAndMegabytes`).
 - The table lists, per demo, the frame ms (p50, p95) against 16.7 (60 fps) and 33.3 (the 30 fps floor), the peak memory and the
   cores the program saw. A demo that does not start or finish is listed under the table and the script exits 1.
@@ -214,14 +214,14 @@ runs everywhere, but a Steam Deck has about a tenth of a high-end PC's GPU
 and a phone has to stay cool in a hand. What the engine does instead:
 
 - **Starts each device on settings that fit it** (the targets above).
-- **Takes only what it needs** ([ResourceGovernor](../engine/include/kke/ResourceGovernor.h)):
+- **Takes only what it needs** ([ResourceGovernor](../engine/include/khy/ResourceGovernor.h)):
   half the cores by default, frame caps, a low cap in the background.
-- **Measures instead of guessing.** `kke_bench` writes the target and the
+- **Measures instead of guessing.** `khy_bench` writes the target and the
   platform backend into every report, and
   `tools/benchmarks/docker/compose.yml` has hardware profiles from a 1-core
   floor to a Steam Deck-sized box (`docker compose -f tools/benchmarks/docker/compose.yml run --rm steam-deck`).
   Containers match cores and memory, not speed, so the numbers that matter
-  come from running `kke_bench` on the real device ([BENCHMARKS.md](BENCHMARKS.md)).
+  come from running `khy_bench` on the real device ([BENCHMARKS.md](BENCHMARKS.md)).
 - **Scales content**, not just resolution: debris budgets, physics LOD and
   particle counts ([SCALING.md](SCALING.md)).
 
@@ -260,21 +260,21 @@ replaceable places:
 | Layer | What handles it | On a console |
 |---|---|---|
 | Window, input, gamepads, audio device, threads, timers | **SDL3** | SDL's console ports are available to licensed developers from the SDL team; Xbox (GDK) support is in public SDL already |
-| OS services SDL doesn't cover: device ID, secure random, CPU count, memory stats, cache folder, aligned memory, device detection | **`kke::platform`** (`kke/Platform.h`) | A private backend folder, below |
+| OS services SDL doesn't cover: device ID, secure random, CPU count, memory stats, cache folder, aligned memory, device detection | **`khy::platform`** (`khy/Platform.h`) | A private backend folder, below |
 | Settings per device | **Hardware targets** | A `registerHardwareTarget()` or `targets.json` entry for the console |
 | Rendering | Vulkan | Switch: Vulkan works. Xbox and PlayStation: need a render backend layer first ([#68](https://github.com/Khyretos/kk-engine/issues/68)) |
 | Physics, Lua, networking code, game code | plain C++ | Unchanged. FEMFX needs AVX2, which the current consoles' AMD CPUs have |
 
 **Adding a platform backend.** Copy `engine/src/platform/desktop/` to a
-private folder, implement the functions in `kke/Platform.h` with the
+private folder, implement the functions in `khy/Platform.h` with the
 console SDK, and configure with:
 
 ```sh
-cmake --preset default -DKKE_PLATFORM_BACKEND_DIR=/path/to/private/kke-platform-console
+cmake --preset default -DKHY_PLATFORM_BACKEND_DIR=/path/to/private/khy-platform-console
 ```
 
-The folder's `backend.cmake` lists its sources (`KKE_PLATFORM_BACKEND_SOURCES`)
-and libraries (`KKE_PLATFORM_BACKEND_LIBRARIES`). The engine itself doesn't
+The folder's `backend.cmake` lists its sources (`KHY_PLATFORM_BACKEND_SOURCES`)
+and libraries (`KHY_PLATFORM_BACKEND_LIBRARIES`). The engine itself doesn't
 change, and the private code never has to touch this public repository,
 which is what the NDAs require.
 

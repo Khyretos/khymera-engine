@@ -9,7 +9,7 @@
 
 #include <vector>
 
-namespace kke::rhi {
+namespace khy::rhi {
 
 namespace {
 // A pipeline a frame in flight may still have bound goes to the device's deferred list (G72: a swapchain resize no longer waits for the
@@ -78,8 +78,8 @@ std::unique_ptr<GraphicsPipeline> VulkanGpuDevice::createGraphicsPipeline(const 
     for (uint32_t i = 0; i < desc.fragmentConstants.size(); ++i) specEntries.push_back({ i, static_cast<uint32_t>(i * sizeof(uint32_t)), sizeof(uint32_t) });
     specEntries.push_back({ 255u, static_cast<uint32_t>(specData.size() * sizeof(uint32_t)), sizeof(uint32_t) });
     specData.push_back(std::max<uint32_t>(1u, static_cast<uint32_t>(desc.samples)));
-    // Constant id 254: KKE_MODEL_DEBUG (bits for the model shader's speckle bisect; 0 unset).
-    static const uint32_t debugBits = [] { const char* e = std::getenv("KKE_MODEL_DEBUG"); return e && *e ? static_cast<uint32_t>(std::atoi(e)) : 0u; }();
+    // Constant id 254: KHY_MODEL_DEBUG (bits for the model shader's speckle bisect; 0 unset).
+    static const uint32_t debugBits = [] { const char* e = std::getenv("KHY_MODEL_DEBUG"); return e && *e ? static_cast<uint32_t>(std::atoi(e)) : 0u; }();
     specEntries.push_back({ 254u, static_cast<uint32_t>(specData.size() * sizeof(uint32_t)), sizeof(uint32_t) });
     specData.push_back(debugBits);
     VkSpecializationInfo specInfo{};
@@ -256,4 +256,4 @@ std::unique_ptr<ComputePipeline> VulkanGpuDevice::createComputePipeline(const Co
     return std::make_unique<VulkanComputePipeline>(dev, pipeline, layout, &m_device);
 }
 
-} // namespace kke::rhi
+} // namespace khy::rhi

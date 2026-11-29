@@ -1,7 +1,7 @@
-#include "kke/Isolation.h"
-#include "kke/AssetIds.h"
+#include "khy/Isolation.h"
+#include "khy/AssetIds.h"
 
-#include "kke/ProjectHistory.h"
+#include "khy/ProjectHistory.h"
 
 #include <nlohmann/json.hpp>
 
@@ -13,7 +13,7 @@
 
 namespace fs = std::filesystem;
 
-namespace kke {
+namespace khy {
 
 namespace assetids {
 
@@ -71,7 +71,7 @@ std::string kindOf(const std::string& relative) {
 }
 
 bool skipFolder(const std::string& name) {
-    if (name.empty() || name[0] == '.') return true; // .git .kke .cache
+    if (name.empty() || name[0] == '.') return true; // .git .khy .cache
     static const std::set<std::string> skipped = { "build", "bin", "obj", "node_modules", "logs", "out" };
     return skipped.count(lower(name)) > 0;
 }
@@ -97,14 +97,14 @@ std::optional<Uuid> read(const fs::path& asset, bool* damaged) {
 
 bool write(const fs::path& asset, const Uuid& id, std::string* error) {
     nlohmann::json j;
-    j["format"] = "kke.meta";
+    j["format"] = "khy.meta";
     j["version"] = 1;
     j["uuid"] = id.str();
     const fs::path side = sidecarOf(asset);
     fs::path tmp = side;
     tmp += ".tmp";
     {
-        kke::isolation::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+        khy::isolation::ofstream out(tmp, std::ios::binary | std::ios::trunc);
         if (!out) {
             if (error) *error = "cannot write " + side.string();
             return false;
@@ -116,7 +116,7 @@ bool write(const fs::path& asset, const Uuid& id, std::string* error) {
         }
     }
     std::error_code ec;
-    kke::isolation::rename(tmp, side, ec);
+    khy::isolation::rename(tmp, side, ec);
     if (ec) {
         fs::remove(tmp, ec);
         if (error) *error = "cannot write " + side.string();
@@ -267,14 +267,14 @@ bool AssetRegistry::move(const std::string& from, const std::string& to, std::st
         return fail(to + " would no longer be an asset (its file type): the id could not stay with it");
     // Make sure the id exists first so it moves along.
     const std::optional<Uuid> id = idOf(from, true);
-    if (dst.has_parent_path()) kke::isolation::makeFolders(dst.parent_path(), ec);
-    kke::isolation::rename(src, dst, ec);
+    if (dst.has_parent_path()) khy::isolation::makeFolders(dst.parent_path(), ec);
+    khy::isolation::rename(src, dst, ec);
     if (ec) return fail("cannot move " + from + ": " + ec.message());
     if (id) {
-        kke::isolation::rename(assetids::sidecarOf(src), assetids::sidecarOf(dst), ec);
+        khy::isolation::rename(assetids::sidecarOf(src), assetids::sidecarOf(dst), ec);
         if (ec) { // put the file back rather than leave it without its id
             std::error_code undo;
-            kke::isolation::rename(dst, src, undo);
+            khy::isolation::rename(dst, src, undo);
             return fail("cannot move the .meta of " + from + ": " + ec.message());
         }
         for (AssetRecord& r : m_records)
@@ -285,4 +285,4 @@ bool AssetRegistry::move(const std::string& from, const std::string& to, std::st
     return true;
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,18 +1,18 @@
 // Goblin Horde: hold the old fort against waves of goblins (see
 // HordeModule.h and README.md).
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/modules/AssetWarningModule.h"
-#include "kke/modules/AudioModule.h"
-#include "kke/modules/GameShellModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/LobbyModule.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/modules/NetModule.h"
-#include "kke/modules/RigidBodyModule.h"
-#include "kke/modules/SettingsModule.h"
-#include "kke/modules/StatsModule.h"
-#include "kke/modules/UiModule.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/modules/AssetWarningModule.h"
+#include "khy/modules/AudioModule.h"
+#include "khy/modules/GameShellModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/LobbyModule.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/modules/NetModule.h"
+#include "khy/modules/RigidBodyModule.h"
+#include "khy/modules/SettingsModule.h"
+#include "khy/modules/StatsModule.h"
+#include "khy/modules/UiModule.h"
 
 #include "HordeModule.h"
 
@@ -20,30 +20,30 @@
 
 int main() {
     try {
-        kke::Application app("Goblin Horde", 1280, 720);
+        khy::Application app("Goblin Horde", 1280, 720);
         // Sundown on the hill: a low orange sun, long shadows (assets/moods/sunset.yaml).
         app.setMood("sunset");
 
-        app.addModule<kke::SettingsModule>("settings.json");
-        app.addModule<kke::InputModule>("horde_input.json");
-        app.addModule<kke::RigidBodyModule>();
-        app.addModule<kke::ModelModule>();
-        app.addModule<kke::UiModule>();
-        app.addModule<kke::AssetWarningModule>(); // a red banner while an asset is missing (stand-in poses)
+        app.addModule<khy::SettingsModule>("settings.json");
+        app.addModule<khy::InputModule>("horde_input.json");
+        app.addModule<khy::RigidBodyModule>();
+        app.addModule<khy::ModelModule>();
+        app.addModule<khy::UiModule>();
+        app.addModule<khy::AssetWarningModule>(); // a red banner while an asset is missing (stand-in poses)
         // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).
-        auto& shell = app.addModule<kke::GameShellModule>("Goblin Horde", "Hold the ruins against the horde");
+        auto& shell = app.addModule<khy::GameShellModule>("Goblin Horde", "Hold the ruins against the horde");
         // The bot fighting by itself (headless checks): no title menu over it.
-        shell.setStartOnTitle(!kke::dev::flag("KKE_HORDE_BOT") && !kke::dev::flag("KKE_HORDE_LINEUP"));
-        app.addModule<kke::AudioModule>().setUiVisible(false);
+        shell.setStartOnTitle(!khy::dev::flag("KHY_HORDE_BOT") && !khy::dev::flag("KHY_HORDE_LINEUP"));
+        app.addModule<khy::AudioModule>().setUiVisible(false);
         // The start menu: players join on any controller and pick who they are.
-        app.addModule<kke::LobbyModule>("horde_lobby.json");
-        // Online: Host / Join in the start menu (or KKE_NET=host, KKE_NET=join:ADDRESS).
-        kke::net::NetConfig net;
+        app.addModule<khy::LobbyModule>("horde_lobby.json");
+        // Online: Host / Join in the start menu (or KHY_NET=host, KHY_NET=join:ADDRESS).
+        khy::net::NetConfig net;
         net.gameId = "goblin_horde";
         net.maxPlayers = 16; // up to 4 at each screen
-        app.addModule<kke::NetModule>(net);
+        app.addModule<khy::NetModule>(net);
         app.addModule<horde::HordeModule>();
-        app.addModule<kke::StatsModule>().setUiVisible(false);
+        app.addModule<khy::StatsModule>().setUiVisible(false);
         app.run();
     } catch (const std::exception& e) {
         std::cerr << "Fatal error: " << e.what() << '\n';

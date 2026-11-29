@@ -1,13 +1,13 @@
-#include "kke/ColorLut.h"
+#include "khy/ColorLut.h"
 
-#include "kke/Index.h"
+#include "khy/Index.h"
 
 #include <algorithm>
 #include <cctype>
 #include <cmath>
 #include <sstream>
 
-namespace kke {
+namespace khy {
 
 ColorLut ColorLut::identity(int size) {
     ColorLut lut;
@@ -96,4 +96,4 @@ bool parseCubeLut(const std::string& text, ColorLut& out, std::string& error) {
     return true;
 }
 
-} // namespace kke
+} // namespace khy

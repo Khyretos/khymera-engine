@@ -1,7 +1,7 @@
-// Fracture modes (kke/FractureModes.h, Sellán et al. 2023): a pillar with a thin waist breaks at its waist.
-#include "kke/FractureModes.h"
-#include "kke/MaterialLibrary.h"
-#include "kke/RigidFracture.h"
+// Fracture modes (khy/FractureModes.h, Sellán et al. 2023): a pillar with a thin waist breaks at its waist.
+#include "khy/FractureModes.h"
+#include "khy/MaterialLibrary.h"
+#include "khy/RigidFracture.h"
 
 #include <gtest/gtest.h>
 
@@ -9,7 +9,7 @@
 #include <cmath>
 #include <cstdio>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 

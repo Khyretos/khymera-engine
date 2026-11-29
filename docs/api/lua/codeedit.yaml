@@ -1,7 +1,7 @@
 table: codeedit
 module: InGameCodeModule
 tip: The in-game code editor - open a script of the running game and edit it.
-doc: The in-game code editor (docs/IN_GAME_CODE.md). Needs a kke::InGameCodeModule in the game. It lists the game's scripts, edits one with a keyboard, the mouse, a finger or a controller (with the on-screen keyboard), saves it to its own file and shows the problems on their lines.
+doc: The in-game code editor (docs/IN_GAME_CODE.md). Needs a khy::InGameCodeModule in the game. It lists the game's scripts, edits one with a keyboard, the mouse, a finger or a controller (with the on-screen keyboard), saves it to its own file and shows the problems on their lines.
 page: docs/IN_GAME_CODE.md
 functions:
 - name: show

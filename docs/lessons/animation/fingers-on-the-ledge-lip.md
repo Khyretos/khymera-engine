@@ -10,10 +10,10 @@ tags: [ledge, hang, hands, fingers, ik, pops, clipping, joint-limits]
 what: In the braced hang the fingers curled in the air above the ledge top or dipped into it, and a burst of right-arm pops came at the start of the hang.
 why: Kees noticed the finger placement was "a little bit off"; hands on an edge are a close-up moment, and he hates clipping and twitching.
 how: The hand is placed by its knuckles on the lip (not its wrist on the top), then a new EdgeFingers solver bends each finger joint against the block's round corner until the pads touch with a 1.5 mm squeeze, within human joint ranges and speed limits; a hand a fading layer still held is handed to the clip in body space.
-purpose: Any hand that holds an edge (ledge, wall top, crate rim, windowsill) can use kke::EdgeFingers after the arm IK.
+purpose: Any hand that holds an edge (ledge, wall top, crate rim, windowsill) can use khy::EdgeFingers after the arm IK.
 source: Kees 2026-11-14 17:20 on 121b; cloud runs with the PC clip set, task 121c
 settings:
-  - name: KKE_EDGE_FINGERS
+  - name: KHY_EDGE_FINGERS
     default: 1
     range: 0 or 1
     does: 0 leaves the clip's fingers (the before)
@@ -49,7 +49,7 @@ right arm.
 
 ## The fix
 
-- `engine/include/kke/EdgeFingers.h`, `engine/src/EdgeFingers.cpp`: the held corner is a block with
+- `engine/include/khy/EdgeFingers.h`, `engine/src/EdgeFingers.cpp`: the held corner is a block with
   a round edge (`EdgeSolid::distance`). Each finger is bent knuckle first, then the middle joint, then
   the tip, both ways: curl until the pads touch (minus `squeeze`), or open until the finger is out of
   the block. A finger that can't reach the block keeps the clip's bend (no fist in the air). Joint
@@ -69,7 +69,7 @@ right arm.
 
 `tests/test_edge_fingers.cpp` (6 tests: corner distance, curl onto the top, open out of the block,
 far fingers keep the clip, speed limits on catch and let-go, let-go returns the clip exactly).
-`KKE_ANIM_STATS=1` logs "fingers on the edge" lines; `tools/anim_weight/record_121c.sh` records the
+`KHY_ANIM_STATS=1` logs "fingers on the edge" lines; `tools/anim_weight/record_121c.sh` records the
 close before/after videos. Cloud, ledge run: finger off 538 -> 49 frames, in 211 -> 20, mean gap
 8.6 -> 1.3 mm. Full weight tour: off 658 -> 52, in 211 -> 18; hang-start pops 7 -> 5 (worst 78 ->
 43 degrees). Cost about 0.15 to 0.3 ms a frame on lavapipe's CPU.

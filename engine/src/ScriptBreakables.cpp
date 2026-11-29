@@ -1,23 +1,23 @@
-// Credit: see kke/VoronoiFracture.h.
-#include "kke/ScriptBreakables.h"
-#include "kke/ScriptBullets.h"
-#include "kke/ShellTets.h"
-#include "kke/BreakablePin.h"
-#include "kke/LuaAux.h"
+// Credit: see khy/VoronoiFracture.h.
+#include "khy/ScriptBreakables.h"
+#include "khy/ScriptBullets.h"
+#include "khy/ShellTets.h"
+#include "khy/BreakablePin.h"
+#include "khy/LuaAux.h"
 
-#include "kke/DevTools.h"
-#include "kke/EditorWatch.h"
-#include "kke/FracturePattern.h"
-#include "kke/MaterialLibrary.h"
-#include "kke/Fasteners.h"
-#include "kke/PropMaterials.h"
-#include "kke/ScriptFasteners.h"
-#include "kke/TextureStyle.h"
-#include "kke/RigidFracture.h"
-#include "kke/RigidWorld.h"
-#include "kke/ScriptVM.h"
-#include "kke/VoronoiFracture.h"
-#include "kke/VoxelTets.h"
+#include "khy/DevTools.h"
+#include "khy/EditorWatch.h"
+#include "khy/FracturePattern.h"
+#include "khy/MaterialLibrary.h"
+#include "khy/Fasteners.h"
+#include "khy/PropMaterials.h"
+#include "khy/ScriptFasteners.h"
+#include "khy/TextureStyle.h"
+#include "khy/RigidFracture.h"
+#include "khy/RigidWorld.h"
+#include "khy/ScriptVM.h"
+#include "khy/VoronoiFracture.h"
+#include "khy/VoxelTets.h"
 
 #include <lua.h>
 
@@ -37,7 +37,7 @@
 
 #include <glm/gtc/quaternion.hpp>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -59,7 +59,7 @@ constexpr Look kLooks[] = {
     { "iron", 7800.0f, 1e12f, FracturePattern::Solid, 1.0f, { 0.35f, 0.35f, 0.37f }, false },
 };
 
-// What a structure's pieces look like, by material (sRGB): the shared material's colour (kke/MaterialLibrary.h).
+// What a structure's pieces look like, by material (sRGB): the shared material's colour (khy/MaterialLibrary.h).
 glm::vec3 structureColor(const std::string& name) {
     const MaterialInfo* m = MaterialLibrary::shared().find(name);
     return m ? m->color : glm::vec3(0.55f, 0.53f, 0.5f);
@@ -119,7 +119,7 @@ void pushMaterial(lua_State* L, const MaterialInfo& m) {
     lua_setfield(L, -2, "indestructible");
 }
 
-// A shared material (kke/MaterialLibrary.h) as a breakable.box look: its density, hit strength, piece size, colour, and
+// A shared material (khy/MaterialLibrary.h) as a breakable.box look: its density, hit strength, piece size, colour, and
 // the fracture pattern its BreakStyle calls for. `net` is the nearest of the five network looks (other players see that).
 Look lookOf(const MaterialInfo& m, uint8_t& net) {
     FracturePattern pattern = FracturePattern::Voronoi;
@@ -140,7 +140,7 @@ Look lookOf(const MaterialInfo& m, uint8_t& net) {
 
 // breakable.box's material: one of the five looks, or any shared material id ("cardboard", "concrete", ...).
 Look lookArg(lua_State* L, int table, const char* what, uint8_t& net, std::string& id) {
-    // Left out: "" (stone, or what a model's asset is made of: make() asks kke::PropMaterials).
+    // Left out: "" (stone, or what a model's asset is made of: make() asks khy::PropMaterials).
     id = ScriptVM::fieldString(L, table, "material", "");
     if (id.empty()) {
         net = 0;
@@ -152,7 +152,7 @@ Look lookArg(lua_State* L, int table, const char* what, uint8_t& net, std::strin
             return l;
         }
     if (const MaterialInfo* m = MaterialLibrary::shared().find(id)) return lookOf(*m, net);
-    kke::luaError(L, "%s: unknown material '%s' (glass, stone, wood, ice, iron, or any id materials.names() lists)", what, id.c_str());
+    khy::luaError(L, "%s: unknown material '%s' (glass, stone, wood, ice, iron, or any id materials.names() lists)", what, id.c_str());
     net = 0;
     return kLooks[0];
 }
@@ -300,7 +300,7 @@ std::vector<Vertex>& picturedList(std::vector<std::pair<uint8_t, std::vector<Ver
 // A convex solid as its faces (convex polygons, counter-clockwise seen
 // from outside), each on the object's outside or a crack: what crumble()
 // cuts with Voronoi planes. Exact, and microseconds per piece.
-// Kept apart from kke::clipSolid (ImpactFracture.h) on purpose: that one
+// Kept apart from khy::clipSolid (ImpactFracture.h) on purpose: that one
 // drops repeated corners and slivers, which changes the crumbs and how fast
 // the implosion rubble goes quiet (Demolition tests, task 132b).
 struct CrumbleFace {
@@ -402,10 +402,10 @@ ScriptBreakables::~ScriptBreakables() {
 }
 
 void ScriptBreakables::bind(ScriptVM& vm) {
-    bindBreakablePins(vm, m_rigid); // breakable.pin / pinned / unpin (kke/BreakablePin.h)
-    bindBullets(vm, *this);         // bullet.fire / made (kke/ScriptBullets.h)
-    bindFasteners(vm, *m_fasteners); // fastener.* (kke/ScriptFasteners.h)
-    // The shared materials (kke/MaterialLibrary.h, task 220, docs/MATERIALS.md).
+    bindBreakablePins(vm, m_rigid); // breakable.pin / pinned / unpin (khy/BreakablePin.h)
+    bindBullets(vm, *this);         // bullet.fire / made (khy/ScriptBullets.h)
+    bindFasteners(vm, *m_fasteners); // fastener.* (khy/ScriptFasteners.h)
+    // The shared materials (khy/MaterialLibrary.h, task 220, docs/MATERIALS.md).
     // materials.get(id) -> {id, label, about, sign, density, compression, tension, shear, hit_strength, young, poisson,
     // crush_energy, breaks, cell_spread, piece, grain, dent, color, metallic, roughness, sound, particles, indestructible} or nil
     vm.registerFunction("materials", "get", [](lua_State* L) {
@@ -419,7 +419,7 @@ void ScriptBreakables::bind(ScriptVM& vm) {
     });
     // materials.stylize(pattern, {strength, soften, levels, step_softness, saturation, tint = Vec or {r, g, b}, tint_amount})
     // or nil: colour pictures whose path matches `pattern` (* = any run of characters, "*" every one) load stylised
-    // (kke/TextureStyle.h): flatter and more cartoony. A material id instead of a pattern styles that material's texture.
+    // (khy/TextureStyle.h): flatter and more cartoony. A material id instead of a pattern styles that material's texture.
     // Set it before the pictures load (the top of a script); materials.styles() -> {pattern = style, ...}.
     vm.registerFunction("materials", "stylize", [](lua_State* L) {
         std::string pattern = luaL_checkstring(L, 1);
@@ -599,7 +599,7 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         const auto id = uint32_t(luaL_checkinteger(L, idx));
         for (Item& i : m_items)
             if (i.id == id) return i;
-        kke::luaError(L, "%s: %d is not a breakable made by a script", what, int(id));
+        khy::luaError(L, "%s: %d is not a breakable made by a script", what, int(id));
         return m_items.front();
     };
     vm.registerFunction("breakable", "remove", [this, owned](lua_State* L) {
@@ -725,7 +725,7 @@ void ScriptBreakables::bind(ScriptVM& vm) {
                 part.rotation = glm::quat(glm::radians(ScriptVM::fieldVec3(L, t, "rotation", glm::vec3(0.0f))));
             }
             // joins = {k, ...}: joined to those parts (1-based, this list) where they come nearest, joinArea m^2 (a sloping
-            // roof sheet on a wall's top edge: no face touches, kke::StructurePart::joins).
+            // roof sheet on a wall's top edge: no face touches, khy::StructurePart::joins).
             lua_getfield(L, t, "joins");
             if (lua_istable(L, -1))
                 for (lua_Integer k = 1; k <= luaL_len(L, -1); ++k) {
@@ -774,7 +774,7 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         ro.strengthScale = std::clamp(ScriptVM::fieldNumber(L, 1, "sturdiness", 1.0f), 1e-3f, 1e3f);
         ro.mixedGrip = std::clamp(ScriptVM::fieldNumber(L, 1, "grip", 1.5f), 0.1f, 100.0f);
         std::vector<glm::vec3> colors;
-        RigidFracture f = kke::makeStructure(parts, materials, so);
+        RigidFracture f = khy::makeStructure(parts, materials, so);
         colors.reserve(f.chunks.size());
         for (const RigidFracture::Chunk& c : f.chunks) colors.push_back(structureColor(f.materials[c.material].name));
         const glm::vec3 at = ScriptVM::fieldVec3(L, 1, "pos", glm::vec3(0.0f)) + (model ? model->centre : glm::vec3(0.0f));
@@ -1006,7 +1006,7 @@ uint32_t ScriptBreakables::make(const script_net::RigidBoxSpawn& d, const std::s
     const glm::vec3 fit = model ? d.size / glm::max(model->size, glm::vec3(1e-4f)) : glm::vec3(1.0f);
     TetMeshData tets;
     // A hollow material made from a model (cardboard, a plastic barrel, MaterialInfo::shell): its wall as prisms, cut
-    // into flat pieces along the surface (kke::shellTets), not voxels (whose 3 cm steps showed as slats). The physics
+    // into flat pieces along the surface (khy::shellTets), not voxels (whose 3 cm steps showed as slats). The physics
     // wall is at least 12 mm (thinner hulls jitter in Jolt); its density is scaled so it weighs what the real wall does.
     const bool shellCut = model && info && info->shell > 0.0f && pattern != FracturePattern::Solid;
     ShellCut shell;
@@ -2044,4 +2044,4 @@ void ScriptBreakables::platesFromContacts(const std::vector<RigidWorld::Contact>
     }
 }
 
-} // namespace kke
+} // namespace khy

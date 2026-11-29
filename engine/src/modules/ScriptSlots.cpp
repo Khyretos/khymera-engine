@@ -10,13 +10,13 @@
 // (https://dev.epicgames.com/documentation/en-us/unreal-engine/skeletal-mesh-sockets-in-unreal-engine), and Godot's
 // BoneAttachment3D (https://docs.godotengine.org/en/stable/classes/class_boneattachment3d.html). Here the data lives
 // with the asset's other interaction shapes so one editor and one file hold them.
-#include "kke/modules/ScriptModule.h"
+#include "khy/modules/ScriptModule.h"
 
-#include "kke/AnimRig.h"
-#include "kke/Interactions.h"
-#include "kke/LuaAux.h"
-#include "kke/ScriptVM.h"
-#include "kke/modules/ModelModule.h"
+#include "khy/AnimRig.h"
+#include "khy/Interactions.h"
+#include "khy/LuaAux.h"
+#include "khy/ScriptVM.h"
+#include "khy/modules/ModelModule.h"
 
 #include <lua.h>
 
@@ -25,7 +25,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -69,7 +69,7 @@ void ScriptModule::bindSlots() {
     ScriptVM& vm = *m_vm;
     auto body = [models](lua_State* L, int at, const char* what) {
         const auto inst = ModelModule::InstanceId(luaL_checkinteger(L, at));
-        if (!models->instanceModel(inst)) kke::luaError(L, "%s: %d is not a model instance", what, int(inst));
+        if (!models->instanceModel(inst)) khy::luaError(L, "%s: %d is not a model instance", what, int(inst));
         return inst;
     };
     auto slotOf = [this](ModelModule::InstanceId inst, const std::string& name) -> const interact::Shape* {
@@ -212,4 +212,4 @@ void ScriptModule::bindSlots() {
     });
 }
 
-} // namespace kke
+} // namespace khy

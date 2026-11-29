@@ -1,5 +1,5 @@
 // Credit: original (finding a vehicle's wheels by the part names the art packs use).
-#include "kke/VehicleModel.h"
+#include "khy/VehicleModel.h"
 
 #include <glm/gtc/constants.hpp>
 #include <glm/trigonometric.hpp>
@@ -8,7 +8,7 @@
 #include <cctype>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 namespace {
 
 std::string lower(std::string s) {
@@ -239,4 +239,4 @@ VehicleDesc describeVehicle(const VehicleModelParts& parts, const VehicleModelOp
     return d;
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,5 +1,5 @@
 #version 450
-// Screen-space fluid (kke::FluidSurfaceRenderer): each particle is one
+// Screen-space fluid (khy::FluidSurfaceRenderer): each particle is one
 // instance of a 6-vertex camera-facing quad, read straight from the
 // caller's FluidSurfaceRenderer::Particle array (36 bytes a particle
 // instead of 6 packed vertices: 264 bytes). Same outputs as impostor.vert,
@@ -12,7 +12,7 @@ layout(location = 2) in float inFoam;
 
 struct GPULight { vec4 directionOrPosition; vec4 colorIntensity; vec4 params; };
 layout(set = 0, binding = 0) uniform LightingUBO {
-    GPULight lights[16]; // kke::Lighting::kMaxLights
+    GPULight lights[16]; // khy::Lighting::kMaxLights
     vec4 ambient;
     vec4 cameraPos;
     mat4 lightViewProj;

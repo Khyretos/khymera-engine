@@ -3,23 +3,23 @@
 // headless report. See HordeModule.h and README.md.
 
 #include "HordeModule.h"
-#include "kke/Parse.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/Parse.h"
+#include "khy/RuntimeFolder.h"
 
-#include "kke/Application.h"
-#include "kke/ui/Page.h"
-#include "kke/DataFile.h"
-#include "kke/DevTools.h"
-#include "kke/Log.h"
-#include "kke/ParticleEffects.h"
-#include "kke/Profiler.h"
-#include "kke/SphereImpostors.h"
-#include "kke/Viewports.h"
-#include "kke/modules/GameShellModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/LobbyModule.h"
-#include "kke/modules/NetModule.h"
-#include "kke/modules/RigidBodyModule.h"
+#include "khy/Application.h"
+#include "khy/ui/Page.h"
+#include "khy/DataFile.h"
+#include "khy/DevTools.h"
+#include "khy/Log.h"
+#include "khy/ParticleEffects.h"
+#include "khy/Profiler.h"
+#include "khy/SphereImpostors.h"
+#include "khy/Viewports.h"
+#include "khy/modules/GameShellModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/LobbyModule.h"
+#include "khy/modules/NetModule.h"
+#include "khy/modules/RigidBodyModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <nlohmann/json.hpp>
@@ -41,10 +41,10 @@ constexpr float kGateHalf = 2.2f; // half the width of each gateway
 
 float envFloat(const char* name, float fallback) {
     const char* v = std::getenv(name);
-    return v && *v ? static_cast<float>(kke::toDouble(v)) : fallback;
+    return v && *v ? static_cast<float>(khy::toDouble(v)) : fallback;
 }
 
-void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& color, std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx) {
+void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& color, std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx) {
     const glm::vec3 normals[6] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
     for (const glm::vec3& n : normals) {
         const glm::vec3 u = std::abs(n.y) > 0.5f ? glm::vec3(1, 0, 0) : glm::vec3(0, 1, 0);
@@ -64,36 +64,36 @@ const glm::vec3 kSeatColors[] = { { 0.95f, 0.72f, 0.25f }, { 0.35f, 0.65f, 1.0f 
 HordeModule::HordeModule() = default;
 HordeModule::~HordeModule() = default;
 
-std::vector<kke::ModuleDependency> HordeModule::dependencies() const {
-    return { { std::type_index(typeid(kke::RigidBodyModule)), true, "the ruins, the players' bodies and the goblins' ragdolls (Jolt)" },
-             { std::type_index(typeid(kke::InputModule)), true, "the controls, rebindable" },
-             { std::type_index(typeid(kke::ModelModule)), true, "the players and the goblins" },
-             { std::type_index(typeid(kke::LobbyModule)), false, "the start menu: players join on any controller and pick who they are" },
-             { std::type_index(typeid(kke::NetModule)), false, "playing online" } };
+std::vector<khy::ModuleDependency> HordeModule::dependencies() const {
+    return { { std::type_index(typeid(khy::RigidBodyModule)), true, "the ruins, the players' bodies and the goblins' ragdolls (Jolt)" },
+             { std::type_index(typeid(khy::InputModule)), true, "the controls, rebindable" },
+             { std::type_index(typeid(khy::ModelModule)), true, "the players and the goblins" },
+             { std::type_index(typeid(khy::LobbyModule)), false, "the start menu: players join on any controller and pick who they are" },
+             { std::type_index(typeid(khy::NetModule)), false, "playing online" } };
 }
 
-void HordeModule::init(kke::Application& app) {
+void HordeModule::init(khy::Application& app) {
     m_app = &app;
-    m_rigid = app.getModule<kke::RigidBodyModule>();
-    m_input = app.getModule<kke::InputModule>();
-    m_models = app.getModule<kke::ModelModule>();
-    m_lobby = app.getModule<kke::LobbyModule>();
-    m_net = app.getModule<kke::NetModule>();
-    m_ragdolls = kke::bestRagdollPhysics(app.findCapability<kke::IRagdollPhysics>());
+    m_rigid = app.getModule<khy::RigidBodyModule>();
+    m_input = app.getModule<khy::InputModule>();
+    m_models = app.getModule<khy::ModelModule>();
+    m_lobby = app.getModule<khy::LobbyModule>();
+    m_net = app.getModule<khy::NetModule>();
+    m_ragdolls = khy::bestRagdollPhysics(app.findCapability<khy::IRagdollPhysics>());
 
-    if (const char* b = std::getenv("KKE_HORDE_BOT"); b && *b == '1') m_bot = true;
-    m_quitAfter = envFloat("KKE_HORDE_QUIT", -1.0f);
-    m_maxAlive = std::max(1, static_cast<int>(envFloat("KKE_HORDE_MAX", 60.0f)));
-    m_startWave = std::max(1, static_cast<int>(envFloat("KKE_HORDE_WAVE", 1.0f)));
-    m_ragdollCap = std::max(0, static_cast<int>(envFloat("KKE_HORDE_RAGDOLLS", 12.0f)));
-    m_forceBoss = envFloat("KKE_HORDE_BOSS", 0.0f) > 0.5f;
-    m_lineup = envFloat("KKE_HORDE_LINEUP", 0.0f) > 0.5f;
-    if (const char* pose = std::getenv("KKE_HORDE_POSE")) m_poseClip = pose;
-    if (const char* w = std::getenv("KKE_HORDE_WEAPON")) m_startWeapon = w;
+    if (const char* b = std::getenv("KHY_HORDE_BOT"); b && *b == '1') m_bot = true;
+    m_quitAfter = envFloat("KHY_HORDE_QUIT", -1.0f);
+    m_maxAlive = std::max(1, static_cast<int>(envFloat("KHY_HORDE_MAX", 60.0f)));
+    m_startWave = std::max(1, static_cast<int>(envFloat("KHY_HORDE_WAVE", 1.0f)));
+    m_ragdollCap = std::max(0, static_cast<int>(envFloat("KHY_HORDE_RAGDOLLS", 12.0f)));
+    m_forceBoss = envFloat("KHY_HORDE_BOSS", 0.0f) > 0.5f;
+    m_lineup = envFloat("KHY_HORDE_LINEUP", 0.0f) > 0.5f;
+    if (const char* pose = std::getenv("KHY_HORDE_POSE")) m_poseClip = pose;
+    if (const char* w = std::getenv("KHY_HORDE_WEAPON")) m_startWeapon = w;
 
     defineActions();
     app.window().setQuitOnEscape(false); // Esc lets go of the mouse, or pauses
-    if (auto* shell = app.getModule<kke::GameShellModule>()) {
+    if (auto* shell = app.getModule<khy::GameShellModule>()) {
         // Start is "try again" once the horde has won; otherwise it pauses.
         shell->startIsTheGames = [this] { return m_phase == Phase::Overrun; };
         shell->onMainMenu = [this] {
@@ -143,39 +143,39 @@ void HordeModule::init(kke::Application& app) {
 
     {
         // The minds (data/goblin.yml or .json).
-        const char* base = kke::runtimeBasePath();
+        const char* base = khy::runtimeBasePath();
         std::string error;
         if (m_ai.loadSpecies(std::string(base ? base : "") + "data/goblin.yml", &error) == 0)
-            kke::log::get(name())->error("data/goblin.yml: {} (goblins will stand still)", error);
+            khy::log::get(name())->error("data/goblin.yml: {} (goblins will stand still)", error);
     }
     buildArena();
-    m_spheres = std::make_unique<kke::SphereImpostorRenderer>(app);
-    m_fx = std::make_unique<kke::ParticleEffects>(app);
-    m_marks = std::make_unique<kke::DynamicMeshRenderer>(app);
+    m_spheres = std::make_unique<khy::SphereImpostorRenderer>(app);
+    m_fx = std::make_unique<khy::ParticleEffects>(app);
+    m_marks = std::make_unique<khy::DynamicMeshRenderer>(app);
     setupLobby();
     setupNet();
     buildHud();
     buildHeroes(wantedHeroes());
     restart();
     m_phase = Phase::Lobby;
-    // The bot fights straight away (headless checks); KKE_HORDE_LOBBY=0 too.
-    const char* lobby = std::getenv("KKE_HORDE_LOBBY");
+    // The bot fights straight away (headless checks); KHY_HORDE_LOBBY=0 too.
+    const char* lobby = std::getenv("KHY_HORDE_LOBBY");
     if (!m_lobby || !m_lobby->isOpen() || m_bot || m_lineup || (lobby && *lobby == '0')) startFromLobby();
 
     size_t looks = 0;
     for (const FoeType& t : m_roster.types) looks += t.models.size();
-    kke::log::get(name())->info("{} goblin types ({} looks), {} bosses, {} characters, {} weapons; up to {} goblins alive, {} ragdolls",
+    khy::log::get(name())->info("{} goblin types ({} looks), {} bosses, {} characters, {} weapons; up to {} goblins alive, {} ragdolls",
                                 m_roster.types.size(), looks, m_roster.bosses.size(), m_roster.characters.size(), m_roster.weapons.size(), m_maxAlive,
                                 m_ragdollCap);
 }
 
 void HordeModule::defineActions() {
-    using IM = kke::InputModule;
+    using IM = khy::InputModule;
     // Every seat's map: the lobby gives each player their own devices.
     for (int p = 0; p < 4; ++p) {
         m_input->setPlayers(p + 1);
-        kke::InputMap& in = m_input->map(p);
-        kke::InputModule::defineCharacterActions(in);
+        khy::InputMap& in = m_input->map(p);
+        khy::InputModule::defineCharacterActions(in);
         for (const char* a : { "jump", "sprint", "walk", "crouch", "fire", "aim", "interact", "camera.toggle", "camera.zoom", "voice.talk" })
             in.clearBindings(a);
         in.defineAction({ "horde.attack", "Attack (combo) / draw the bow / shoot", "Fight", "game" });
@@ -194,69 +194,69 @@ void HordeModule::defineActions() {
         // Keyboard and mouse: left mouse attacks (hold to draw a bow),
         // right mouse aims a bow (or swings heavy), F heavy, Shift block,
         // Space roll, Q next weapon, Tab inventory.
-        in.addBinding(IM::bind("horde.attack", IM::mouse(kke::MouseButton::Left), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("horde.attack", IM::key(kke::Key::J), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("horde.heavy", IM::key(kke::Key::F), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("horde.heavy", IM::key(kke::Key::K), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("horde.heavy", IM::mouse(kke::MouseButton::Middle), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("horde.aim", IM::mouse(kke::MouseButton::Right), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("horde.block", IM::key(kke::Key::LeftShift), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("horde.roll", IM::key(kke::Key::Space)));
-        in.addBinding(IM::bind("horde.swap", IM::key(kke::Key::Q)));
-        in.addBinding(IM::bind("horde.inventory", IM::key(kke::Key::Tab)));
-        in.addBinding(IM::bind("horde.inventory", IM::key(kke::Key::I)));
-        in.addBinding(IM::bind("horde.again", IM::key(kke::Key::R)));
-        in.addBinding(IM::bind("horde.up", IM::key(kke::Key::Up)));
-        in.addBinding(IM::bind("horde.up", IM::key(kke::Key::W)));
-        in.addBinding(IM::bind("horde.down", IM::key(kke::Key::Down)));
-        in.addBinding(IM::bind("horde.down", IM::key(kke::Key::S)));
-        in.addBinding(IM::bind("horde.accept", IM::key(kke::Key::Return)));
-        in.addBinding(IM::bind("horde.accept", IM::key(kke::Key::E)));
-        in.addBinding(IM::bind("horde.back", IM::key(kke::Key::Backspace)));
+        in.addBinding(IM::bind("horde.attack", IM::mouse(khy::MouseButton::Left), khy::Trigger::Continuous));
+        in.addBinding(IM::bind("horde.attack", IM::key(khy::Key::J), khy::Trigger::Continuous));
+        in.addBinding(IM::bind("horde.heavy", IM::key(khy::Key::F), khy::Trigger::Continuous));
+        in.addBinding(IM::bind("horde.heavy", IM::key(khy::Key::K), khy::Trigger::Continuous));
+        in.addBinding(IM::bind("horde.heavy", IM::mouse(khy::MouseButton::Middle), khy::Trigger::Continuous));
+        in.addBinding(IM::bind("horde.aim", IM::mouse(khy::MouseButton::Right), khy::Trigger::Continuous));
+        in.addBinding(IM::bind("horde.block", IM::key(khy::Key::LeftShift), khy::Trigger::Continuous));
+        in.addBinding(IM::bind("horde.roll", IM::key(khy::Key::Space)));
+        in.addBinding(IM::bind("horde.swap", IM::key(khy::Key::Q)));
+        in.addBinding(IM::bind("horde.inventory", IM::key(khy::Key::Tab)));
+        in.addBinding(IM::bind("horde.inventory", IM::key(khy::Key::I)));
+        in.addBinding(IM::bind("horde.again", IM::key(khy::Key::R)));
+        in.addBinding(IM::bind("horde.up", IM::key(khy::Key::Up)));
+        in.addBinding(IM::bind("horde.up", IM::key(khy::Key::W)));
+        in.addBinding(IM::bind("horde.down", IM::key(khy::Key::Down)));
+        in.addBinding(IM::bind("horde.down", IM::key(khy::Key::S)));
+        in.addBinding(IM::bind("horde.accept", IM::key(khy::Key::Return)));
+        in.addBinding(IM::bind("horde.accept", IM::key(khy::Key::E)));
+        in.addBinding(IM::bind("horde.back", IM::key(khy::Key::Backspace)));
         // A controller: X attack, Y heavy (hold: spin), RT also attacks
         // (shoots), LT aims, RB blocks, A rolls, d-pad right swaps,
         // d-pad up opens the inventory.
-        in.addBinding(IM::bind("horde.attack", IM::pad(kke::PadButton::West), kke::Trigger::Continuous));
-        kke::Binding rt = IM::bind("horde.attack", IM::padAxis(kke::PadAxis::RightTrigger, 1), kke::Trigger::Continuous);
+        in.addBinding(IM::bind("horde.attack", IM::pad(khy::PadButton::West), khy::Trigger::Continuous));
+        khy::Binding rt = IM::bind("horde.attack", IM::padAxis(khy::PadAxis::RightTrigger, 1), khy::Trigger::Continuous);
         rt.threshold = 0.35f;
         in.addBinding(rt);
-        in.addBinding(IM::bind("horde.heavy", IM::pad(kke::PadButton::North), kke::Trigger::Continuous));
-        kke::Binding lt = IM::bind("horde.aim", IM::padAxis(kke::PadAxis::LeftTrigger, 1), kke::Trigger::Continuous);
+        in.addBinding(IM::bind("horde.heavy", IM::pad(khy::PadButton::North), khy::Trigger::Continuous));
+        khy::Binding lt = IM::bind("horde.aim", IM::padAxis(khy::PadAxis::LeftTrigger, 1), khy::Trigger::Continuous);
         lt.threshold = 0.3f;
         in.addBinding(lt);
-        in.addBinding(IM::bind("horde.block", IM::pad(kke::PadButton::RightShoulder), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("horde.roll", IM::pad(kke::PadButton::South)));
-        in.addBinding(IM::bind("horde.swap", IM::pad(kke::PadButton::DpadRight)));
-        in.addBinding(IM::bind("horde.inventory", IM::pad(kke::PadButton::DpadUp)));
-        in.addBinding(IM::bind("horde.again", IM::pad(kke::PadButton::Start)));
-        in.addBinding(IM::bind("horde.up", IM::pad(kke::PadButton::DpadUp)));
-        in.addBinding(IM::bind("horde.down", IM::pad(kke::PadButton::DpadDown)));
-        in.addBinding(IM::bind("horde.accept", IM::pad(kke::PadButton::South)));
-        in.addBinding(IM::bind("horde.back", IM::pad(kke::PadButton::East)));
-        in.addBinding(IM::bind("panels", IM::key(kke::Key::F1)));
+        in.addBinding(IM::bind("horde.block", IM::pad(khy::PadButton::RightShoulder), khy::Trigger::Continuous));
+        in.addBinding(IM::bind("horde.roll", IM::pad(khy::PadButton::South)));
+        in.addBinding(IM::bind("horde.swap", IM::pad(khy::PadButton::DpadRight)));
+        in.addBinding(IM::bind("horde.inventory", IM::pad(khy::PadButton::DpadUp)));
+        in.addBinding(IM::bind("horde.again", IM::pad(khy::PadButton::Start)));
+        in.addBinding(IM::bind("horde.up", IM::pad(khy::PadButton::DpadUp)));
+        in.addBinding(IM::bind("horde.down", IM::pad(khy::PadButton::DpadDown)));
+        in.addBinding(IM::bind("horde.accept", IM::pad(khy::PadButton::South)));
+        in.addBinding(IM::bind("horde.back", IM::pad(khy::PadButton::East)));
+        in.addBinding(IM::bind("panels", IM::key(khy::Key::F1)));
     }
     m_input->setPlayers(1);
-    kke::TouchLayoutOptions touch; // touch: the fight's buttons first
+    khy::TouchLayoutOptions touch; // touch: the fight's buttons first
     touch.buttons = { "horde.attack", "horde.roll", "horde.heavy", "horde.block", "horde.aim", "horde.swap" };
     m_input->setTouchLayout(touch);
     m_input->commitDefaults();
 }
 
 void HordeModule::loadData() {
-    auto log = kke::log::get(name());
-    const char* base = kke::runtimeBasePath();
+    auto log = khy::log::get(name());
+    const char* base = khy::runtimeBasePath();
     const std::string dir = std::string(base ? base : "") + "data/";
     auto read = [&](const char* file, auto&& apply) {
         nlohmann::json j;
         std::string error;
-        if (!kke::datafile::loadPath(dir + file, j, &error)) {
+        if (!khy::datafile::loadPath(dir + file, j, &error)) {
             log->error("data/{}: {}", file, error);
             return;
         }
         try {
             if (!apply(j, &error)) log->error("data/{}: {}", file, error);
-        } catch (const kke::datafile::BadValue& bad) {
-            log->error("{}", kke::datafile::describe(bad, j, kke::datafile::resolve(dir + file))); // "data/foes.yml:12: /foes/3/speed: ..."
+        } catch (const khy::datafile::BadValue& bad) {
+            log->error("{}", khy::datafile::describe(bad, j, khy::datafile::resolve(dir + file))); // "data/foes.yml:12: /foes/3/speed: ..."
         } catch (const std::exception& bad) {
             log->error("data/{}: {}", file, bad.what());
         }
@@ -270,7 +270,7 @@ void HordeModule::loadData() {
         w.id = "fists";
         w.label = "Fists";
         Move m;
-        m.hit = kke::AttackDesc::light();
+        m.hit = khy::AttackDesc::light();
         m.clips = { "Punch_Jab" };
         w.combo = { m, m, m };
         w.heavy = w.spin = w.kick = m;
@@ -281,7 +281,7 @@ void HordeModule::loadData() {
 
 void HordeModule::setupLobby() {
     if (!m_lobby) return;
-    kke::Lobby& l = m_lobby->lobby();
+    khy::Lobby& l = m_lobby->lobby();
     std::vector<std::string> chars, skins, accs, weapons;
     for (const HeroCharacter& c : m_roster.characters) chars.push_back(c.label);
     for (int i = 0; i < 6; ++i) skins.push_back(i == 0 ? "As made" : "Colours " + std::to_string(i + 1));
@@ -299,8 +299,8 @@ void HordeModule::setupLobby() {
     l.addOption({ "start", "Start at", waves, 0, true, {}, {} });
     m_lobby->load();
     // Different seats default to different looks.
-    for (int s = 1; s < kke::Lobby::kMaxSeats; ++s) {
-        const kke::Lobby::Seat& seat = l.seat(s);
+    for (int s = 1; s < khy::Lobby::kMaxSeats; ++s) {
+        const khy::Lobby::Seat& seat = l.seat(s);
         if (seat.look.size() >= 6 && seat.look[0] == 0 && seat.look[1] == 0) {
             l.setLook(s, 0, s);
             l.setLook(s, 1, s % static_cast<int>(chars.size()));
@@ -321,7 +321,7 @@ void HordeModule::startFromLobby() {
         m_lobby->close();
     }
     if (m_lobby) {
-        if (const kke::Lobby::Option* o = m_lobby->lobby().option("start")) m_startWave = std::max(m_startWave, std::array<int, 4>{ 1, 3, 5, 8 }[static_cast<size_t>(std::clamp(o->value, 0, 3))]);
+        if (const khy::Lobby::Option* o = m_lobby->lobby().option("start")) m_startWave = std::max(m_startWave, std::array<int, 4>{ 1, 3, 5, 8 }[static_cast<size_t>(std::clamp(o->value, 0, 3))]);
         m_lobby->applyInput();
     }
     if (netHost()) syncNetPlayers();
@@ -330,7 +330,7 @@ void HordeModule::startFromLobby() {
     restart();
     int here = 0, online = 0;
     for (const auto& h : m_heroes) (h->remote ? online : here) += 1;
-    kke::log::get(name())->info("the fight starts at wave {}: {} playing here, {} online", m_startWave, here, online);
+    khy::log::get(name())->info("the fight starts at wave {}: {} playing here, {} online", m_startWave, here, online);
 }
 
 void HordeModule::backToLobby() {
@@ -345,12 +345,12 @@ void HordeModule::backToLobby() {
 }
 
 void HordeModule::buildArena() {
-    kke::RigidWorld& w = m_rigid->world();
-    std::vector<kke::Vertex> v;
+    khy::RigidWorld& w = m_rigid->world();
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     auto solid = [&](const glm::vec3& c, const glm::vec3& h) {
-        kke::RigidWorld::BodyDesc d;
-        d.motion = kke::RigidWorld::Motion::Static;
+        khy::RigidWorld::BodyDesc d;
+        d.motion = khy::RigidWorld::Motion::Static;
         d.position = c;
         d.halfExtents = h;
         w.add(d);
@@ -360,8 +360,8 @@ void HordeModule::buildArena() {
         solid(c, h);
         if (obstacle) m_obstacles.push_back({ c.x, c.z, h.x, h.z });
     };
-    kke::Rng rng(11);
-    auto u = [](kke::Rng& r) { return r.unit(); };
+    khy::Rng rng(11);
+    auto u = [](khy::Rng& r) { return r.unit(); };
     // A hilltop meadow at dusk.
     block({ 0.0f, -0.5f, 0.0f }, { 60.0f, 0.5f, 60.0f }, { 0.2f, 0.27f, 0.13f }, false);
     // The fort: four walls with a gateway in the middle of each, broken
@@ -423,35 +423,35 @@ void HordeModule::buildArena() {
                       { 0.09f, 0.2f + 0.03f * static_cast<float>(k), 0.12f }, v, idx);
         }
     }
-    m_arena = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+    m_arena = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
     m_arena->upload(v, idx);
 
     // The goblins find their way round the ruins on a navmesh of the same boxes.
     std::vector<glm::vec3> pts;
     pts.reserve(v.size());
-    for (const kke::Vertex& vx : v) pts.push_back(vx.position);
-    kke::ai::NavMeshSettings ns;
+    for (const khy::Vertex& vx : v) pts.push_back(vx.position);
+    khy::ai::NavMeshSettings ns;
     ns.cellSize = 0.3f;
     ns.agentRadius = 0.35f;
     ns.agentHeight = 1.3f;
     std::string error;
     if (m_nav.build(pts, idx, ns, &error)) m_ai.setNavMesh(&m_nav);
-    else kke::log::get(name())->error("navmesh: {} (goblins will walk straight)", error);
+    else khy::log::get(name())->error("navmesh: {} (goblins will walk straight)", error);
 
     // Stand-in for anyone without art (no animation library at all).
-    std::vector<kke::Vertex> bv;
+    std::vector<khy::Vertex> bv;
     std::vector<uint32_t> bi;
     appendBox({ 0.0f, 0.9f, 0.0f }, { 0.3f, 0.9f, 0.22f }, { 1.0f, 1.0f, 1.0f }, bv, bi);
-    m_block = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+    m_block = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
     m_block->upload(bv, bi);
 
     // A crossbow's stock (no pack has a crossbow: a short bow laid flat on
     // this), along the prop's +z, the grip near the back.
-    std::vector<kke::Vertex> sv;
+    std::vector<khy::Vertex> sv;
     std::vector<uint32_t> si;
     appendBox({ 0.0f, -0.03f, 0.05f }, { 0.025f, 0.03f, 0.3f }, { 0.36f, 0.22f, 0.12f }, sv, si);
     appendBox({ 0.0f, -0.09f, -0.12f }, { 0.02f, 0.05f, 0.025f }, { 0.3f, 0.18f, 0.1f }, sv, si);
-    m_stock = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+    m_stock = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
     m_stock->upload(sv, si);
 }
 
@@ -540,7 +540,7 @@ void HordeModule::startWave(int n) {
     // Whoever went down is back for the new wave.
     for (auto& h : m_heroes) {
         if (h->remote || !h->id) continue;
-        kke::Combatant& c = m_combat.get(h->id);
+        khy::Combatant& c = m_combat.get(h->id);
         if (!c.alive()) {
             c.reset();
             c.heal(c.stats().maxHealth);
@@ -630,19 +630,19 @@ void HordeModule::updateWaves(float dt) {
     if (!bossUp && m_toSpawn <= 0 && alive > 0 && alive <= std::max(2, m_waveSize / 8)) m_morale = std::min(m_morale, 0.1f);
 }
 
-void HordeModule::onInput(const kke::InputEvent& e) {
-    if (e.type == kke::EventType::MouseDown && !m_captured && m_phase != Phase::Lobby && !m_app->toolsCaptureMouse() && !m_app->uiCapturesMouse() &&
-        e.button == kke::MouseButton::Left) {
+void HordeModule::onInput(const khy::InputEvent& e) {
+    if (e.type == khy::EventType::MouseDown && !m_captured && m_phase != Phase::Lobby && !m_app->toolsCaptureMouse() && !m_app->uiCapturesMouse() &&
+        e.button == khy::MouseButton::Left) {
         m_captured = true;
         m_app->window().setMouseCaptured(true);
     }
-    if (e.type == kke::EventType::KeyDown && !e.repeat && e.key == kke::Key::Escape && m_captured) {
+    if (e.type == khy::EventType::KeyDown && !e.repeat && e.key == khy::Key::Escape && m_captured) {
         m_captured = false;
         m_app->window().setMouseCaptured(false);
     }
 }
 
-void HordeModule::update(const kke::UpdateContext& ctx) {
+void HordeModule::update(const khy::UpdateContext& ctx) {
     const float dt = std::min(ctx.dt, 0.05f);
     if (m_input->map(0).pressed("panels")) m_app->setPanelsVisible(!m_app->panelsVisible());
     if (m_captured && (m_phase == Phase::Lobby || m_app->uiCapturesMouse())) {
@@ -655,10 +655,10 @@ void HordeModule::update(const kke::UpdateContext& ctx) {
 
     updateWaves(dt);
     for (auto& h : m_heroes) updateHero(*h, dt);
-    kke::Stopwatch sw;
+    khy::Stopwatch sw;
     updateFoes(dt);
     const double aiMs = sw.lapMs();
-    for (const kke::HitEvent& e : m_combat.step(dt)) onHit(e);
+    for (const khy::HitEvent& e : m_combat.step(dt)) onHit(e);
     updateShots(dt);
     updateMarks(dt);
     for (auto& h : m_heroes) animateHero(*h, dt);
@@ -680,8 +680,8 @@ void HordeModule::update(const kke::UpdateContext& ctx) {
 
 void HordeModule::report(float dt) {
     m_clock += dt;
-    // KKE_HORDE_INVENTORY=1 (a proof run): the first player's inventory opens by itself once the fight has started, once.
-    static bool proofInventory = std::getenv("KKE_HORDE_INVENTORY") != nullptr;
+    // KHY_HORDE_INVENTORY=1 (a proof run): the first player's inventory opens by itself once the fight has started, once.
+    static bool proofInventory = std::getenv("KHY_HORDE_INVENTORY") != nullptr;
     if (proofInventory && m_phase != Phase::Lobby && m_clock > 2.0f && !m_heroes.empty()) {
         proofInventory = false;
         openInventory(0);
@@ -702,7 +702,7 @@ void HordeModule::report(float dt) {
         float health = 0.0f;
         for (const auto& h : m_heroes)
             if (!h->remote && h->id) health += m_combat.get(h->id).health();
-        kke::log::get(name())->info("t {:.0f} s: wave {}, {} alive ({}){}, {} kills, players' health {:.0f}, {} shots, {} hits by players; frame {:.1f} ms avg "
+        khy::log::get(name())->info("t {:.0f} s: wave {}, {} alive ({}){}, {} kills, players' health {:.0f}, {} shots, {} hits by players; frame {:.1f} ms avg "
                                     "({:.1f} worst), horde minds+moves {:.2f} ms, animation {:.2f} ms",
                                     m_clock, m_wave, aliveFoes(), mix, boss ? ", a boss" : "", m_kills, health, m_shotsFired, m_heroHits, m_frameMs / n, m_worstMs,
                                     m_aiMs / n, m_animMs / n);
@@ -720,13 +720,13 @@ void HordeModule::updateCameras(float dt) {
     for (auto& h : m_heroes)
         if (!h->remote) views.push_back(h.get());
     std::sort(views.begin(), views.end(), [](const Hero* a, const Hero* b) { return a->slot < b->slot; });
-    kke::RigidWorld& world = m_rigid->world();
+    khy::RigidWorld& world = m_rigid->world();
     auto probe = [&world](const glm::vec3& from, const glm::vec3& dir, float maxDist) {
         const auto hit = world.raycast(from, dir, maxDist);
         return hit.hit ? hit.distance : maxDist;
     };
     for (Hero* h : views) {
-        kke::InputMap& in = m_input->map(h->player);
+        khy::InputMap& in = m_input->map(h->player);
         const bool inMenu = m_inventoryHero >= 0 && m_heroes[static_cast<size_t>(m_inventoryHero)].get() == h;
         if (!inMenu && m_phase != Phase::Lobby) {
             if (h->slot == 0 && m_captured) {
@@ -748,12 +748,12 @@ void HordeModule::updateCameras(float dt) {
         // Aiming: over the right shoulder, closer, narrower.
         const float k = 1.0f - std::exp(-10.0f * dt);
         const bool close = h->aiming;
-        h->rig.mode = kke::CameraRig::Mode::ThirdPerson;
+        h->rig.mode = khy::CameraRig::Mode::ThirdPerson;
         h->rig.settings.armLength += ((close ? 2.2f : 4.6f) - h->rig.settings.armLength) * k;
         h->rig.settings.shoulderOffset += ((close ? 0.65f : 0.0f) - h->rig.settings.shoulderOffset) * k;
         h->rig.settings.fovDegrees += ((close ? 48.0f : 60.0f) - h->rig.settings.fovDegrees) * k;
         h->rig.settings.pivotHeight = 1.7f;
-        kke::Camera cam = m_app->camera();
+        khy::Camera cam = m_app->camera();
         // Follows the player where it's drawn (between physics steps).
         h->rig.update(dt, heroFeet(*h), probe, cam);
         // The camera never moves on its own (Kees 2026-11-25): what is between it and you is cut away round you.
@@ -761,11 +761,11 @@ void HordeModule::updateCameras(float dt) {
         cam.farPlane = 200.0f;
         h->camera = cam;
     }
-    std::vector<kke::Application::View>& appViews = m_app->views();
+    std::vector<khy::Application::View>& appViews = m_app->views();
     appViews.clear();
     if (m_phase == Phase::Lobby) {
         // Behind the menu: round the fort, slowly.
-        kke::Camera& cam = m_app->camera();
+        khy::Camera& cam = m_app->camera();
         const float a = m_clock * 0.08f;
         cam.position = glm::vec3(std::sin(a) * 19.0f, 7.5f, std::cos(a) * 19.0f);
         cam.target = glm::vec3(0.0f, 1.0f, 0.0f);
@@ -775,22 +775,22 @@ void HordeModule::updateCameras(float dt) {
     if (views.size() == 1) {
         m_app->camera() = views[0]->camera;
     } else if (views.size() > 1) {
-        const std::vector<kke::ViewRect> rects = kke::splitScreen(static_cast<int>(views.size()), true);
+        const std::vector<khy::ViewRect> rects = khy::splitScreen(static_cast<int>(views.size()), true);
         for (size_t i = 0; i < views.size(); ++i) appViews.push_back({ views[i]->camera, rects[i] });
         m_app->camera() = views[0]->camera; // the ears
         if (views.size() == 3) {
             // The empty quarter: the fort from above.
-            kke::Camera over = views[0]->camera;
+            khy::Camera over = views[0]->camera;
             over.position = glm::vec3(0.0f, 34.0f, 22.0f);
             over.target = glm::vec3(0.0f, 0.0f, 0.0f);
             over.up = glm::vec3(0.0f, 1.0f, 0.0f);
             over.fovDegrees = 60.0f;
-            appViews.push_back({ over, kke::splitScreen(4, true)[3] });
+            appViews.push_back({ over, khy::splitScreen(4, true)[3] });
         }
     }
 }
 
-void HordeModule::render(const kke::RenderContext& ctx) {
+void HordeModule::render(const khy::RenderContext& ctx) {
     m_arena->draw(ctx, glm::mat4(1.0f), 0.0f, 0.9f);
     // Anyone without art at all: a block in their colour.
     for (const auto& h : m_heroes)
@@ -806,7 +806,7 @@ void HordeModule::render(const kke::RenderContext& ctx) {
         if (h->look.right && weaponOf(*h).kind == Weapon::Kind::Crossbow) m_stock->draw(ctx, h->look.rightAt, 0.0f, 0.7f);
     if (m_marks && m_markVerts) m_marks->draw(ctx, glm::mat4(1.0f), 0.0f, 1.0f);
     // Fireballs, zaps, boulders, the glow of a charged spin.
-    std::vector<kke::SphereImpostorRenderer::Sphere> spheres;
+    std::vector<khy::SphereImpostorRenderer::Sphere> spheres;
     for (const Shot& s : m_shots) {
         if (s.model) continue;
         if (s.kind == "fireball") spheres.push_back({ s.position, 0.28f, { 1.0f, 0.45f, 0.1f }, 0.45f, 0.6f });
@@ -820,11 +820,11 @@ void HordeModule::render(const kke::RenderContext& ctx) {
     if (!spheres.empty()) m_spheres->draw(ctx, spheres);
 }
 
-void HordeModule::renderTranslucent(const kke::RenderContext& ctx) {
+void HordeModule::renderTranslucent(const khy::RenderContext& ctx) {
     if (m_fx) m_fx->draw(ctx);
 }
 
-void HordeModule::renderShadow(const kke::ShadowRenderContext& ctx) {
+void HordeModule::renderShadow(const khy::ShadowRenderContext& ctx) {
     m_arena->drawShadow(ctx, glm::mat4(1.0f));
     for (const auto& h : m_heroes)
         if (!h->look.model) m_block->drawShadow(ctx, glm::translate(glm::mat4(1.0f), heroFeet(*h)));

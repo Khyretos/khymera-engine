@@ -10,14 +10,14 @@ Both indexes are made from the code itself, so they can't fall behind it.
 
 | file | what | kept in the repo? |
 |---|---|---|
-| `engine/api/kke_lua_api.json` | every Lua table, function, hook and value type, with docs, examples and stable ids | yes; CI checks it is current |
+| `engine/api/khy_lua_api.json` | every Lua table, function, hook and value type, with docs, examples and stable ids | yes; CI checks it is current |
 | `engine/api/lua/*.lua` | the same as LuaCATS annotations (`---@meta`) for lua-language-server | yes |
-| `<build>/api/kke_cpp_api.json` | every public declaration under `engine/include/kke`, with docs from the comments | no: made from the headers (about 6 MB) |
+| `<build>/api/khy_cpp_api.json` | every public declaration under `engine/include/khy`, with docs from the comments | no: made from the headers (about 6 MB) |
 
 ## Lua: how it is made
 
 ```sh
-python3 tools/api_index/lua_index.py            # writes engine/api/kke_lua_api.json and engine/api/lua/*.lua
+python3 tools/api_index/lua_index.py            # writes engine/api/khy_lua_api.json and engine/api/lua/*.lua
 python3 tools/api_index/lua_index.py --check    # CI: fails when they are out of date or a doc is wrong
 python3 tools/api_index/lua_index.py --report   # documented, drafted and missing, per table
 python3 tools/api_index/lua_index.py --strict   # also fails on drafts (once every table is reviewed)
@@ -105,7 +105,7 @@ A table whose docs are still being written has `review: draft`. Draft entries ar
 | `lua-table:x` | a table |
 | `lua-hook:Name` | a hook |
 | `lua-type:Vec` | a value type |
-| `cpp:kke::Class::method` | a C++ declaration |
+| `cpp:khy::Class::method` | a C++ declaration |
 
 **side** says where a binding exists:
 
@@ -128,12 +128,12 @@ That gives autocomplete, hover docs, parameter hints and type warnings for every
 ## C++
 
 ```sh
-python3 tools/api_index/cpp_index.py -p build     # writes build/api/kke_cpp_api.json
+python3 tools/api_index/cpp_index.py -p build     # writes build/api/khy_cpp_api.json
 ```
 
-It needs libclang's Python bindings (Apache-2.0 with LLVM exception: `apt install python3-clang libclang-dev`) and a configured build directory for the include paths. Every header in `engine/include/kke` is parsed in one translation unit. Each entry has:
+It needs libclang's Python bindings (Apache-2.0 with LLVM exception: `apt install python3-clang libclang-dev`) and a configured build directory for the include paths. Every header in `engine/include/khy` is parsed in one translation unit. Each entry has:
 
-- `id` (`cpp:kke::AnimPlayer::play`; overloads add their parameter types, `cpp:kke::f(int)`);
+- `id` (`cpp:khy::AnimPlayer::play`; overloads add their parameter types, `cpp:khy::f(int)`);
 - `kind`, `name`, `qualified`, `signature`;
 - `include` (the `#include` line), `header`, `line`;
 - `doc`: the `//` comment block right above the declaration, or the comment after it on the same line;
@@ -141,7 +141,7 @@ It needs libclang's Python bindings (Apache-2.0 with LLVM exception: `apt instal
 - `params` with defaults, `returns`, `bases`, enum `values`;
 - `stability` (experimental when the doc says so), `deprecated` (from `[[deprecated]]`).
 
-The icon constants (`kke::ui::icons::*`) are grouped into one entry per icon set.
+The icon constants (`khy::ui::icons::*`) are grouped into one entry per icon set.
 
 That index is for tooltips and the API browser. Real C++ autocomplete and diagnostics come from clangd reading the build's `compile_commands.json` (Apache-2.0 with LLVM exception). That is what the editor's C++ pane runs.
 
@@ -152,9 +152,9 @@ That index is for tooltips and the API browser. Real C++ autocomplete and diagno
 | Lua autocomplete | `tables[].functions[]`: `qualified`, `signature`, `tip` |
 | Lua hover | `LuaChecker::hoverText(id)`, or the entry's `signature` + `doc` |
 | hook names after `hook.Add("` | `hooks[]` |
-| highlighting and squiggles | `kke::LuaChecker::analyze` (docs/LUA_CHECK.md) |
-| C++ tooltips and API browser | `<build>/api/kke_cpp_api.json` |
+| highlighting and squiggles | `khy::LuaChecker::analyze` (docs/LUA_CHECK.md) |
+| C++ tooltips and API browser | `<build>/api/khy_cpp_api.json` |
 | C++ autocomplete and errors | clangd |
-| the Examples page, "see it in maze.lua" | `engine/api/kke_examples.json` (`examples[]`, `byFunction`, `byTable`), made by `tools/api_index/examples_index.py`; the page is [EXAMPLES.md](EXAMPLES.md) |
+| the Examples page, "see it in maze.lua" | `engine/api/khy_examples.json` (`examples[]`, `byFunction`, `byTable`), made by `tools/api_index/examples_index.py`; the page is [EXAMPLES.md](EXAMPLES.md) |
 
 CI runs `lua_index.py --strict --check` and `examples_index.py --check` (the `api-docs` job), so the index can't fall behind the engine.

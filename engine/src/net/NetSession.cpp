@@ -1,10 +1,10 @@
-#include "kke/net/NetSession.h"
+#include "khy/net/NetSession.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 
-namespace kke::net {
+namespace khy::net {
 
 // ---------------------------------------------------------------- clock + interpolation
 
@@ -1232,4 +1232,4 @@ std::vector<uint16_t> NetClient::bodyIds() const {
     return ids;
 }
 
-} // namespace kke::net
+} // namespace khy::net

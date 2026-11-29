@@ -1,6 +1,6 @@
-#include "kke/Index.h"
-#include "kke/ReflectionMarch.h"
-#include "kke/Reflections.h"
+#include "khy/Index.h"
+#include "khy/ReflectionMarch.h"
+#include "khy/Reflections.h"
 
 #include <gtest/gtest.h>
 #include <glm/gtc/matrix_transform.hpp>
@@ -23,7 +23,7 @@ struct Scene {
         proj = glm::perspective(glm::radians(60.0f), float(w) / float(h), 0.1f, 100.0f);
         proj[1][1] *= -1.0f; // Vulkan's flipped Y, as the engine draws
         const glm::mat4 inv = glm::inverse(proj);
-        z.resize(kke::toIndex(w * h));
+        z.resize(khy::toIndex(w * h));
         for (int y = 0; y < h; ++y)
             for (int x = 0; x < w; ++x) {
                 const glm::vec2 ndc = (glm::vec2(float(x), float(y)) + 0.5f) / glm::vec2(float(w), float(h)) * 2.0f - 1.0f;
@@ -36,16 +36,16 @@ struct Scene {
                     const glm::vec3 q = d * t;
                     if (std::abs(q.x) < 1.0f && q.y > -1.5f && q.y < 1.0f && t < best) best = t;
                 }
-                z[kke::toIndex(y * w + x)] = best < std::numeric_limits<float>::max() ? (d * best).z : 0.0f;
+                z[khy::toIndex(y * w + x)] = best < std::numeric_limits<float>::max() ? (d * best).z : 0.0f;
             }
     }
-    kke::ReflectionMarchView view() const {
-        kke::ReflectionMarchView v;
+    khy::ReflectionMarchView view() const {
+        khy::ReflectionMarchView v;
         v.width = w;
         v.height = h;
         v.proj = proj;
         const Scene* s = this;
-        v.viewZ = [s](int x, int y) { return s->z[kke::toIndex(y * s->w + x)]; };
+        v.viewZ = [s](int x, int y) { return s->z[khy::toIndex(y * s->w + x)]; };
         return v;
     }
 };
@@ -58,7 +58,7 @@ glm::vec3 mirrorOf(const glm::vec3& p) { return glm::reflect(glm::normalize(p), 
 TEST(ReflectionMarch, TheFloorInFrontOfTheWallReflectsIt) {
     const Scene s;
     const glm::vec3 p(0.0f, -1.5f, -6.0f);
-    const kke::ReflectionMarchResult r = kke::reflectionMarch(s.view(), p + glm::vec3(0, 0.01f, 0), mirrorOf(p), 48, 25.0f, 0.5f);
+    const khy::ReflectionMarchResult r = khy::reflectionMarch(s.view(), p + glm::vec3(0, 0.01f, 0), mirrorOf(p), 48, 25.0f, 0.5f);
     ASSERT_TRUE(r.hit);
     EXPECT_FALSE(r.leftScreen);
     EXPECT_NEAR(s.view().viewZ(int(r.pixel.x), int(r.pixel.y)), -8.0f, 0.05f) << "it met the wall";
@@ -68,7 +68,7 @@ TEST(ReflectionMarch, ARayGoingOffScreenSaysSo) {
     // Close to the camera the reflection climbs over the wall and out of the top of the picture.
     const Scene s;
     const glm::vec3 p(0.0f, -1.5f, -2.0f);
-    const kke::ReflectionMarchResult r = kke::reflectionMarch(s.view(), p + glm::vec3(0, 0.01f, 0), mirrorOf(p), 48, 25.0f, 0.5f);
+    const khy::ReflectionMarchResult r = khy::reflectionMarch(s.view(), p + glm::vec3(0, 0.01f, 0), mirrorOf(p), 48, 25.0f, 0.5f);
     EXPECT_FALSE(r.hit);
     EXPECT_TRUE(r.leftScreen);
 }
@@ -77,7 +77,7 @@ TEST(ReflectionMarch, BesideTheWallTheFloorSeesTheSky) {
     // Off to the side the reflected ray passes the wall and fades into the sky on screen.
     const Scene s;
     const glm::vec3 p(4.0f, -1.5f, -12.0f);
-    const kke::ReflectionMarchResult r = kke::reflectionMarch(s.view(), p + glm::vec3(0, 0.01f, 0), mirrorOf(p), 48, 25.0f, 0.5f);
+    const khy::ReflectionMarchResult r = khy::reflectionMarch(s.view(), p + glm::vec3(0, 0.01f, 0), mirrorOf(p), 48, 25.0f, 0.5f);
     EXPECT_FALSE(r.hit);
 }
 
@@ -86,15 +86,15 @@ TEST(ReflectionMarch, ThinnerThanTheWallIsBehindIt) {
     // the march needs its thickness to tell "behind the surface" from "past it".
     const Scene s;
     const glm::vec3 p(0.0f, -1.5f, -6.0f);
-    EXPECT_FALSE(kke::reflectionMarch(s.view(), p + glm::vec3(0, 0.01f, 0), mirrorOf(p), 48, 25.0f, 0.0f).hit);
+    EXPECT_FALSE(khy::reflectionMarch(s.view(), p + glm::vec3(0, 0.01f, 0), mirrorOf(p), 48, 25.0f, 0.0f).hit);
 }
 
 TEST(Reflections, NamesAndDefaults) {
-    EXPECT_EQ(kke::reflectionsFromName("screen", kke::Reflections::Off), kke::Reflections::Screen);
-    EXPECT_EQ(kke::reflectionsFromName("kke", kke::Reflections::Off), kke::Reflections::Kke);
-    EXPECT_EQ(kke::reflectionsFromName("classic", kke::Reflections::Off), kke::Reflections::Classic);
-    EXPECT_EQ(kke::reflectionsFromName("mirror", kke::Reflections::Screen), kke::Reflections::Screen);
-    const kke::ReflectionSettings d;
+    EXPECT_EQ(khy::reflectionsFromName("screen", khy::Reflections::Off), khy::Reflections::Screen);
+    EXPECT_EQ(khy::reflectionsFromName("khy", khy::Reflections::Off), khy::Reflections::Khy);
+    EXPECT_EQ(khy::reflectionsFromName("classic", khy::Reflections::Off), khy::Reflections::Classic);
+    EXPECT_EQ(khy::reflectionsFromName("mirror", khy::Reflections::Screen), khy::Reflections::Screen);
+    const khy::ReflectionSettings d;
     EXPECT_LT(d.maxRoughness, 0.5f);
     EXPECT_GT(d.steps, 16);
 }

@@ -1,9 +1,9 @@
 #include "PipelineCache.h"
 
-#include "kke/Hash.h"
-#include "kke/Log.h"
-#include "kke/ModelCache.h"
-#include "kke/Platform.h"
+#include "khy/Hash.h"
+#include "khy/Log.h"
+#include "khy/ModelCache.h"
+#include "khy/Platform.h"
 
 #include <atomic>
 #include <chrono>
@@ -13,7 +13,7 @@
 #include <filesystem>
 #include <mutex>
 
-namespace kke::pipelinecache {
+namespace khy::pipelinecache {
 
 namespace {
 
@@ -66,7 +66,7 @@ void saveLocked() {
 } // namespace
 
 std::string folder() {
-    if (const char* v = std::getenv("KKE_PIPELINE_CACHE"); v && *v) return std::string(v) == "0" ? std::string() : std::string(v);
+    if (const char* v = std::getenv("KHY_PIPELINE_CACHE"); v && *v) return std::string(v) == "0" ? std::string() : std::string(v);
     const std::string base = platform::userCacheDir();
     return base.empty() ? std::string() : base + "/kk-engine/pipelines";
 }
@@ -191,4 +191,4 @@ Stats stats() {
     return s;
 }
 
-} // namespace kke::pipelinecache
+} // namespace khy::pipelinecache

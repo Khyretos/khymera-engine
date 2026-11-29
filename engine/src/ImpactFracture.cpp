@@ -1,7 +1,7 @@
-// Pieces cut where an object is hit (kke/ImpactFracture.h, task 144).
+// Pieces cut where an object is hit (khy/ImpactFracture.h, task 144).
 // Learned from Müller et al. 2013 and Hahn and Wojtan 2016 (see the
 // header); written anew.
-#include "kke/ImpactFracture.h"
+#include "khy/ImpactFracture.h"
 
 #include <algorithm>
 #include <cmath>
@@ -9,7 +9,7 @@
 #include <numbers>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -546,4 +546,4 @@ glm::vec3 largestPrincipal(const glm::mat3& m, float* value) {
     return glm::normalize(glm::vec3(v[0][best], v[1][best], v[2][best]));
 }
 
-} // namespace kke
+} // namespace khy

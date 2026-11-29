@@ -1,19 +1,19 @@
-// kke_lua_check: checks game scripts without running them (docs/LUA_CHECK.md).
+// khy_lua_check: checks game scripts without running them (docs/LUA_CHECK.md).
 //
-//   kke_lua_check games/my_game/scripts          every .lua under a folder
-//   kke_lua_check a.lua b.lua --strict           warnings count as errors (CI)
-//   kke_lua_check scripts --json                 {"diagnostics": [...]} for tools
-//   kke_lua_check scripts --hints --style        also unused names, long lines
-//   kke_lua_check scripts --game games/cookbook  also knows the tables that game's C++ adds
-//   kke_lua_check scripts --globals view,player  or name them
-//   kke_lua_check scripts --ignore L212,K107     leave codes (or groups: L2) out
-//   kke_lua_check --tokens a.lua                 the highlighting the editor gets
-//   kke_lua_check --codes                        every code with its tip
+//   khy_lua_check games/my_game/scripts          every .lua under a folder
+//   khy_lua_check a.lua b.lua --strict           warnings count as errors (CI)
+//   khy_lua_check scripts --json                 {"diagnostics": [...]} for tools
+//   khy_lua_check scripts --hints --style        also unused names, long lines
+//   khy_lua_check scripts --game games/cookbook  also knows the tables that game's C++ adds
+//   khy_lua_check scripts --globals view,player  or name them
+//   khy_lua_check scripts --ignore L212,K107     leave codes (or groups: L2) out
+//   khy_lua_check --tokens a.lua                 the highlighting the editor gets
+//   khy_lua_check --codes                        every code with its tip
 //
 // Prints "file:line:col: severity: message [code]" per problem, then a
 // count. Exit code 0: no errors; 1: errors; 2: bad command line.
 
-#include "kke/LuaCheck.h"
+#include "khy/LuaCheck.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -97,13 +97,13 @@ std::vector<std::string> projectGlobals(const fs::path& project) {
 
 int usage() {
     std::fprintf(stderr,
-                 "usage: kke_lua_check [--strict] [--json] [--hints] [--style] [--game DIR] [--globals a,b]\n"
+                 "usage: khy_lua_check [--strict] [--json] [--hints] [--style] [--game DIR] [--globals a,b]\n"
                  "                     [--ignore CODES] [--api FILE.json] [--tokens] [--codes] FILE_OR_DIR...\n");
     return 2;
 }
 
 int run(int argc, char** argv) {
-    kke::LuaCheckOptions opts;
+    khy::LuaCheckOptions opts;
     opts.hints = false;
     bool json = false, tokens = false, codes = false;
     fs::path api;
@@ -131,11 +131,11 @@ int run(int argc, char** argv) {
         else if (!a.empty() && a[0] == '-') return usage();
         else inputs.emplace_back(a);
     }
-    kke::LuaChecker checker(api);
+    khy::LuaChecker checker(api);
     if (!checker.loadError().empty()) std::fprintf(stderr, "note: %s\n", checker.loadError().c_str());
     if (codes) {
         for (const auto& c : checker.codes())
-            std::printf("%s  %-7s  %s\n", c.code.c_str(), std::string(kke::severityName(c.severity)).c_str(), c.tip.c_str());
+            std::printf("%s  %-7s  %s\n", c.code.c_str(), std::string(khy::severityName(c.severity)).c_str(), c.tip.c_str());
         std::printf("docs/LUA_CHECK.md explains each one with an example.\n");
         return 0;
     }
@@ -160,19 +160,19 @@ int run(int argc, char** argv) {
             std::ifstream in(f, std::ios::binary);
             std::ostringstream s;
             s << in.rdbuf();
-            for (const kke::LuaToken& t : checker.tokens(s.str()))
+            for (const khy::LuaToken& t : checker.tokens(s.str()))
                 std::printf("%s:%d:%d +%d %s%s%s\n", f.generic_string().c_str(), t.line, t.col, t.len,
-                            std::string(kke::tokenKindName(t.kind)).c_str(), t.id.empty() ? "" : " ", t.id.c_str());
+                            std::string(khy::tokenKindName(t.kind)).c_str(), t.id.empty() ? "" : " ", t.id.c_str());
         }
         return 0;
     }
 
     // A script also knows the tables its own project's C++ binds (online, coop, city ...): found by the project's
-    // game.json, so `kke_lua_check games demos` needs no --game for each.
+    // game.json, so `khy_lua_check games demos` needs no --game for each.
     std::map<fs::path, std::vector<std::string>> projectTables;
-    std::vector<kke::Diagnostic> all;
+    std::vector<khy::Diagnostic> all;
     for (const fs::path& f : files) {
-        kke::LuaCheckOptions here = opts;
+        khy::LuaCheckOptions here = opts;
         if (const fs::path project = projectOf(f); !project.empty()) {
             auto found = projectTables.find(project);
             if (found == projectTables.end()) found = projectTables.emplace(project, projectGlobals(project)).first;
@@ -181,11 +181,11 @@ int run(int argc, char** argv) {
         auto d = checker.checkFile(f, here);
         all.insert(all.end(), d.begin(), d.end());
     }
-    const kke::DiagnosticCounts c = kke::countDiagnostics(all);
+    const khy::DiagnosticCounts c = khy::countDiagnostics(all);
     if (json) {
-        std::cout << kke::toJson(all) << "\n";
+        std::cout << khy::toJson(all) << "\n";
     } else {
-        for (const kke::Diagnostic& d : all) std::cout << kke::toText(d) << "\n";
+        for (const khy::Diagnostic& d : all) std::cout << khy::toText(d) << "\n";
         std::cout << files.size() << (files.size() == 1 ? " file" : " files") << ": " << c.errors << " errors, "
                   << c.warnings << " warnings, " << c.infos << " notes" << (opts.hints ? ", " + std::to_string(c.hints) + " hints" : "")
                   << "\n";
@@ -201,9 +201,9 @@ int main(int argc, char** argv) {
     try {
         return run(argc, argv);
     } catch (const std::exception& e) {
-        std::fprintf(stderr, "kke_lua_check: %s\n", e.what());
+        std::fprintf(stderr, "khy_lua_check: %s\n", e.what());
     } catch (...) {
-        std::fprintf(stderr, "kke_lua_check: unknown error\n");
+        std::fprintf(stderr, "khy_lua_check: unknown error\n");
     }
     return 2;
 }

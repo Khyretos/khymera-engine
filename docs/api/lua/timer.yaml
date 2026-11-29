@@ -1,7 +1,7 @@
 table: timer
 module: ScriptVM
 tip: Run a function later, once or again and again, on the game clock.
-doc: Timers on the script clock (kke.time). A script's timers go away when it is reloaded or unloaded. Due timers run in the order they were due.
+doc: Timers on the script clock (khy.time). A script's timers go away when it is reloaded or unloaded. Due timers run in the order they were due.
 functions:
 - name: Create
   tip: A named timer that runs fn every delay seconds, reps times (0 = forever).

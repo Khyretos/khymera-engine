@@ -44,8 +44,8 @@ facts back (false and why when the text does not fit the diagram).
 
 `process.load`, `start`, `signal`, `fail`, `needsDone`, `fact`, `onStep`, `running`, `outcome`, `tokens`, `save`,
 `restore`, `destroy`, `exists`. The hooks are `ProcessEnter {process, node}` and `ProcessEnd {process, outcome}`; they
-arrive after the call that caused them has returned. In C++: `kke/ProcessRun.h` (the interpreter, testable without a
-window) and `kke/ScriptProcess.h`.
+arrive after the call that caused them has returned. In C++: `khy/ProcessRun.h` (the interpreter, testable without a
+window) and `khy/ScriptProcess.h`.
 
 ## The editor
 
@@ -66,14 +66,14 @@ frame for an act (double-click it to look inside; **Out of act** goes back). The
 * **Watch a running game**: when a script has loaded a process (`process.load`), **Watch** shows its diagram with the path travelled ringed
   green and the tokens pulsing; a won or lost game says so.
 
-Picture runs: `KKE_EDITOR=1 KKE_EDITOR_PROCESS=sampleBroken,kids KKE_SHOTS=60:process.png ./kke editor` (the actions are new, open,
-save, undo, redo, tidy, kids, up, fit, sampleGood, sampleBroken, watch; `KKE_EDITOR_RUN="120:process.watch"` watches the
-first process a script loaded, once it has); `KKE_PROCESS_FILE` opens a file. In C++ the same edits are
-`kke/ProcessEdit.h` (`ProcessEdit`, `layoutProcess`), testable without a window.
+Picture runs: `KHY_EDITOR=1 KHY_EDITOR_PROCESS=sampleBroken,kids KHY_SHOTS=60:process.png ./khy editor` (the actions are new, open,
+save, undo, redo, tidy, kids, up, fit, sampleGood, sampleBroken, watch; `KHY_EDITOR_RUN="120:process.watch"` watches the
+first process a script loaded, once it has); `KHY_PROCESS_FILE` opens a file. In C++ the same edits are
+`khy/ProcessEdit.h` (`ProcessEdit`, `layoutProcess`), testable without a window.
 
 ## The kids' menu
 
-`kidsmenu.*` (C++: `kke/KidsMenu.h`) is a goal menu a child can drive with a gamepad alone. Six inputs: up, down, left, right, accept, back.
+`kidsmenu.*` (C++: `khy/KidsMenu.h`) is a goal menu a child can drive with a gamepad alone. Six inputs: up, down, left, right, accept, back.
 No text entry: numbers step with left and right (and stop at their limits), names come from lists your game gives with
 `kidsmenu.names("zone", {"castle", "tower"})`. Goals: *Reach the end*, *Race against the clock*, *Collect things*, *Break things*,
 *Break the city*, *Beat all the enemies*, *Just play*; each is an ordinary diagram (a kid can open it in the Game process window and

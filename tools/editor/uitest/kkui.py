@@ -1,6 +1,6 @@
 """kkui: drive the running kk-engine editor with real mouse and keyboard events.
 
-The editor (started with KKE_LIVE=<port>) answers three live-link requests that this module wraps:
+The editor (started with KHY_LIVE=<port>) answers three live-link requests that this module wraps:
 
     ui_items   every control ImGui drew last frame: window, label, kind, screen rectangle
     ui_input   real SDL mouse/keyboard events (move, down, up, wheel, key, text), one per frame

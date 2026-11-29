@@ -1,10 +1,10 @@
-#include "kke/Accessibility.h"
-#include "kke/CameraDirector.h"
+#include "khy/Accessibility.h"
+#include "khy/CameraDirector.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -189,4 +189,4 @@ CameraDirector::Result CameraDirector::update(float dt, Camera& camera) {
     return result;
 }
 
-} // namespace kke
+} // namespace khy

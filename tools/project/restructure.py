@@ -87,7 +87,7 @@ def main():
             git_mv(os.path.join(proj, child), os.path.join(proj, "src", child))
             t = t.replace("${CMAKE_CURRENT_SOURCE_DIR}/" + child + "/*.cpp", "${CMAKE_CURRENT_SOURCE_DIR}/src/" + child + "/*.cpp")
             t = t.replace("${CMAKE_CURRENT_SOURCE_DIR}/" + child + "/*.h", "${CMAKE_CURRENT_SOURCE_DIR}/src/" + child + "/*.h")
-    m = re.search(r"kke_add_game\(\s*(\$\{\w+\}|\w+)", t)
+    m = re.search(r"khy_add_game\(\s*(\$\{\w+\}|\w+)", t)
     target = m.group(1) if m else None
     if target and "# project layout" not in t:
         dirs = "${CMAKE_CURRENT_SOURCE_DIR}/src" + (" ${CMAKE_CURRENT_SOURCE_DIR}/animation" if "animation" in where.values() else "")

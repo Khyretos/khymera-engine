@@ -2,7 +2,7 @@
 // joysticks coming and going, names, aliases, swaps and replay tapes
 // (InputDevices.cpp; docs/INPUT.md). SDL's virtual joysticks stand in for
 // hardware, so this runs on any machine.
-#include "kke/InputDevices.h"
+#include "khy/InputDevices.h"
 #include "backends/sdl/PadReader.h"
 #include "backends/sdl/SdlMouseIds.h"
 #include "backends/sdl/TestHarness.h"
@@ -18,9 +18,9 @@
 #include <thread>
 #include <vector>
 
-using kke::InputDevices;
-using kke::InputSource;
-using kke::SourceKind;
+using khy::InputDevices;
+using khy::InputSource;
+using khy::SourceKind;
 
 namespace {
 
@@ -147,7 +147,7 @@ TEST(InputDevices, KeysMiceAndWheelsFromEvents) {
     EXPECT_EQ(d.value({ SourceKind::MouseMotion, 0, 0, 0 }, nullptr), 0.0f);
     EXPECT_EQ(d.value({ SourceKind::MouseWheel, 0, 0, 0 }, nullptr), 0.0f);
     // Touch-made mouse events are left to the touch code.
-    SDL_Event touchClick = mouseButton(SDL_BUTTON_LEFT, true, kke::kTouchMouseId);
+    SDL_Event touchClick = mouseButton(SDL_BUTTON_LEFT, true, khy::kTouchMouseId);
     d.handleEvent(touchClick);
     EXPECT_EQ(d.value({ SourceKind::MouseButton, 0, SDL_BUTTON_LEFT, 0 }, nullptr), 0.0f);
     // Losing the window's focus lets go of every key and button.
@@ -420,10 +420,10 @@ TEST(InputDevices, DescribeNamesEveryKindOfInput) {
 // Here a helper thread holds the lock for 50 ms (standing in for the slow
 // update) while the main thread polls.
 TEST(InputDevices, ThePadThreadKeepsTheFrameFromWaitingOnASlowController) {
-    kke::PadReader& reader = kke::PadReader::get();
+    khy::PadReader& reader = khy::PadReader::get();
     reader.setVirtualDirect(false); // read the virtual stick on the thread, like hardware
     struct Restore {
-        kke::PadReader& r;
+        khy::PadReader& r;
         ~Restore() { r.setVirtualDirect(true); }
     } restore{ reader };
     InputDevices d;

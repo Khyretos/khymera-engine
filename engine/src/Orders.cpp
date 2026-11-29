@@ -1,10 +1,10 @@
-#include "kke/Orders.h"
+#include "khy/Orders.h"
 
 #include <algorithm>
 #include <cmath>
 #include <limits>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -648,4 +648,4 @@ const Intent& IntentReader::update(const IntentSample& player, const std::vector
     return m_intent;
 }
 
-} // namespace kke
+} // namespace khy

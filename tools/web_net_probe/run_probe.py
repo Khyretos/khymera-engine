@@ -3,7 +3,7 @@
 "Online play"): the engine's online client, compiled to WebAssembly, joins
 over WebSocket and reports back.
 
-    build/bin/tools/kke_server --port 27960 &         # any desktop host or server
+    build/bin/tools/khy_server --port 27960 &         # any desktop host or server
     python3 tools/web_net_probe/run_probe.py build-web [--url ws://127.0.0.1:27960/]
     python3 tools/web_net_probe/run_probe.py build-web --directory ws://127.0.0.1:27950/   # list, then join
 
@@ -66,7 +66,7 @@ def main():
     parser.add_argument('--voice', choices=['send', 'listen'], help='voice chat: send the (fake) microphone, or listen for others')
     parser.add_argument('--name', default='Browser', help="the player's name")
     parser.add_argument('--directory', help='ask this directory (ws://host:27950/) for the server list first, then join from it')
-    parser.add_argument('--game', default='kke', help="the server's game id")
+    parser.add_argument('--game', default='khy', help="the server's game id")
     parser.add_argument('--chrome', help='a Chrome or Chromium binary (default: the first one found)')
     parser.add_argument('--port', type=int, default=8095, help='port this script serves the page on')
     parser.add_argument('--timeout', type=float, default=40.0)
@@ -88,7 +88,7 @@ def main():
         params['directory'] = args.directory
     query = urllib.parse.urlencode(params)
     page = f'http://127.0.0.1:{args.port}/web_net_probe.html?{query}'
-    profile = tempfile.mkdtemp(prefix='kke-probe-')
+    profile = tempfile.mkdtemp(prefix='khy-probe-')
     browser = subprocess.Popen([chrome, '--headless=new', '--no-sandbox', '--no-first-run', '--no-proxy-server',
                                 '--disable-gpu', f'--user-data-dir={profile}',
                                 # voice: a fake microphone (a beep), allowed without asking, sound without a click

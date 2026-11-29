@@ -1,6 +1,6 @@
-// Credit: see kke/Smaa.h.
-#include "kke/SettingsCatalog.h"
-#include "kke/Parse.h"
+// Credit: see khy/Smaa.h.
+#include "khy/SettingsCatalog.h"
+#include "khy/Parse.h"
 
 #include <algorithm>
 #include <cctype>
@@ -9,7 +9,7 @@
 #include <cstdio>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -116,7 +116,7 @@ private:
     std::string m_group;
 };
 
-#define KKE_FIELD(path) [](EngineSettings& s) { return &s.path; }
+#define KHY_FIELD(path) [](EngineSettings& s) { return &s.path; }
 
 // The 0..1 "how much of it" sliders: weather, water, sky (0 = off).
 SettingInfo& amount(Builder& b, std::string key, std::string label, std::string hint, std::function<float*(EngineSettings&)> field) {
@@ -158,7 +158,7 @@ std::vector<SettingInfo> build() {
                         return true;
                     })
         .display = true;
-    b.toggle("graphics.vsync", "VSync", "Waits for the screen before showing a frame: no tearing, a little more input delay.", KKE_FIELD(graphics.vsync))
+    b.toggle("graphics.vsync", "VSync", "Waits for the screen before showing a frame: no tearing, a little more input delay.", KHY_FIELD(graphics.vsync))
         .vulkanOnly = true;
     {
         std::vector<std::string> options, values;
@@ -174,37 +174,37 @@ std::vector<SettingInfo> build() {
                    });
     }
     b.slider("performance.backgroundFrameRate", "Frame rate in the background", "The cap while the game's window isn't in front (0 = no cap).",
-             KKE_FIELD(performance.backgroundFrameRate), 0.0f, 60.0f, 5.0f, "%.0f fps");
-    b.choiceInt("graphics.fpsCounter", "Frame rate on screen", "A big frame-rate number top left, green at 60 and up.", KKE_FIELD(graphics.fpsCounter),
+             KHY_FIELD(performance.backgroundFrameRate), 0.0f, 60.0f, 5.0f, "%.0f fps");
+    b.choiceInt("graphics.fpsCounter", "Frame rate on screen", "A big frame-rate number top left, green at 60 and up.", KHY_FIELD(graphics.fpsCounter),
                 { 0, 1, 2 }, { "Off", "Frames a second", "With frame time" });
     b.group("PICTURE");
     b.slider("performance.renderScale", "Render scale",
              "Draws the 3D view with fewer pixels and the upscaler fills it back in: the biggest single speed-up.",
-             KKE_FIELD(performance.renderScale), 0.5f, 1.0f, 0.05f, "%.2fx")
+             KHY_FIELD(performance.renderScale), 0.5f, 1.0f, 0.05f, "%.2fx")
         .vulkanOnly = true;
     b.toggle("performance.dynamicResolution", "Keep the frame rate",
              "Fewer pixels while the graphics card falls behind (down to 0.6x), more again after. Needs vsync or a limit; restart.",
-             KKE_FIELD(performance.dynamicResolution))
+             KHY_FIELD(performance.dynamicResolution))
         .vulkanOnly = true;
     b.choice("graphics.upscaler", "Upscaler", "How a smaller picture is brought up to the screen's size. Automatic picks the best one that runs here.",
-             KKE_FIELD(graphics.upscaler), { "auto", "fsr3", "fsr2", "fsr1", "bilinear" },
+             KHY_FIELD(graphics.upscaler), { "auto", "fsr3", "fsr2", "fsr1", "bilinear" },
              { "Automatic", "FSR 3.1", "FSR 2", "FSR 1", "Plain (bilinear)" })
         .vulkanOnly = true;
-    b.slider("graphics.upscaleSharpness", "Upscaler sharpening", "0 is the sharpest, 2 is no sharpening at all.", KKE_FIELD(graphics.upscaleSharpness),
+    b.slider("graphics.upscaleSharpness", "Upscaler sharpening", "0 is the sharpest, 2 is no sharpening at all.", KHY_FIELD(graphics.upscaleSharpness),
              0.0f, 2.0f, 0.1f, "%.1f")
         .vulkanOnly = true;
     b.toggle("graphics.frameGeneration", "Frame generation", "Makes an extra frame between two drawn ones: smoother motion, a little more delay.",
-             KKE_FIELD(graphics.frameGeneration))
+             KHY_FIELD(graphics.frameGeneration))
         .vulkanOnly = true;
-    b.slider("graphics.fieldOfView", "Field of view", "How wide the camera sees, up and down, in degrees.", KKE_FIELD(graphics.fieldOfView), 50.0f, 110.0f,
+    b.slider("graphics.fieldOfView", "Field of view", "How wide the camera sees, up and down, in degrees.", KHY_FIELD(graphics.fieldOfView), 50.0f, 110.0f,
              5.0f, "%.0f");
-    b.slider("graphics.brightness", "Brightness", "Lifts or lowers the light in the shadows.", KKE_FIELD(graphics.brightness), 0.25f, 2.0f, 0.05f,
+    b.slider("graphics.brightness", "Brightness", "Lifts or lowers the light in the shadows.", KHY_FIELD(graphics.brightness), 0.25f, 2.0f, 0.05f,
              "%.2fx");
-    b.slider("graphics.uiScale", "Menu and HUD size", "How big menus, text and the HUD are.", KKE_FIELD(graphics.uiScale), 0.75f, 1.75f, 0.05f, "%.2fx");
+    b.slider("graphics.uiScale", "Menu and HUD size", "How big menus, text and the HUD are.", KHY_FIELD(graphics.uiScale), 0.75f, 1.75f, 0.05f, "%.2fx");
     b.choice("graphics.menuLayout", "Menu layout",
              "Full screen explains each setting beside it; the side panel keeps the game in view. Automatic: full on big screens, the panel on phones.",
-             KKE_FIELD(graphics.menuLayout), { "auto", "side", "full" }, { "Automatic", "Side panel", "Full screen" });
-    b.choice("graphics.renderer", "Renderer", "Which graphics API draws the game.", KKE_FIELD(graphics.renderer),
+             KHY_FIELD(graphics.menuLayout), { "auto", "side", "full" }, { "Automatic", "Side panel", "Full screen" });
+    b.choice("graphics.renderer", "Renderer", "Which graphics API draws the game.", KHY_FIELD(graphics.renderer),
              { "auto", "vulkan", "gl", "gles" }, { "Automatic", "Vulkan", "OpenGL", "OpenGL ES" })
         .restart = true;
 
@@ -222,163 +222,163 @@ std::vector<SettingInfo> build() {
                    if (k >= 0 && k < kQualityPresetCount) applyQualityPreset(s, static_cast<QualityPreset>(k));
                });
     b.group("EDGES");
-    b.choiceInt("graphics.msaa", "Multisampling", "Smooths the edges of shapes.", KKE_FIELD(graphics.msaa), { 1, 2, 4, 8 },
+    b.choiceInt("graphics.msaa", "Multisampling", "Smooths the edges of shapes.", KHY_FIELD(graphics.msaa), { 1, 2, 4, 8 },
                 { "Off", "2x", "4x", "8x" })
         .restart = true;
     b.toggle("graphics.smaa", "Edge smoothing (SMAA)", "Smooths the edges multisampling misses, such as leaves and fences. Costs little.",
-             KKE_FIELD(graphics.smaa))
+             KHY_FIELD(graphics.smaa))
         .vulkanOnly = true;
-    b.toggle("graphics.taa", "Temporal smoothing (TAA)", "The smoothest edges when standing still, a little softer while moving.", KKE_FIELD(graphics.taa))
+    b.toggle("graphics.taa", "Temporal smoothing (TAA)", "The smoothest edges when standing still, a little softer while moving.", KHY_FIELD(graphics.taa))
         .vulkanOnly = true;
     b.group("SHADOWS");
-    b.toggle("graphics.shadows", "Shadows", "The sun's shadows. Off is much faster and much flatter.", KKE_FIELD(graphics.shadows));
-    b.choiceInt("graphics.shadowResolution", "Shadow detail", "Sharper shadow edges cost video memory and time.", KKE_FIELD(graphics.shadowResolution),
+    b.toggle("graphics.shadows", "Shadows", "The sun's shadows. Off is much faster and much flatter.", KHY_FIELD(graphics.shadows));
+    b.choiceInt("graphics.shadowResolution", "Shadow detail", "Sharper shadow edges cost video memory and time.", KHY_FIELD(graphics.shadowResolution),
                 { 1024, 2048 }, { "Normal", "High" })
         .vulkanOnly = true;
     b.out.back().visible = [](const EngineSettings& s) { return s.graphics.shadows; };
-    b.toggle("graphics.contactShadows", "Contact shadows", "Short, sharp shadows where things touch the ground.", KKE_FIELD(graphics.contactShadows))
+    b.toggle("graphics.contactShadows", "Contact shadows", "Short, sharp shadows where things touch the ground.", KHY_FIELD(graphics.contactShadows))
         .vulkanOnly = true;
     b.choiceInt("graphics.shadowCacheFrames", "Far shadow updates",
                 "How often the farthest shadows are drawn again. Less often is faster; far shadows of moving things lag a little.",
-                KKE_FIELD(graphics.shadowCacheFrames), { 1, 2, 4 }, { "Every frame", "Every 2nd frame", "Every 4th frame" })
+                KHY_FIELD(graphics.shadowCacheFrames), { 1, 2, 4 }, { "Every frame", "Every 2nd frame", "Every 4th frame" })
         .vulkanOnly = true;
     b.out.back().visible = [](const EngineSettings& s) { return s.graphics.shadows; };
     b.choice("graphics.shadowRays", "Ray-traced shadows",
              "Shadows traced for real: far away only (Khymera) or everywhere (classic). Software runs on any graphics card, slower.",
-             KKE_FIELD(graphics.shadowRays), { "off", "kke", "classic", "kke_software", "classic_software" },
+             KHY_FIELD(graphics.shadowRays), { "off", "khy", "classic", "khy_software", "classic_software" },
              { "Off", "Far away (Khymera)", "Everywhere", "Far away, software", "Everywhere, software" })
         .vulkanOnly = true;
     b.out.back().optionNeeds = { SettingNeed{}, SettingNeed{ SettingNeed::RayQuery, 0 }, SettingNeed{ SettingNeed::RayQuery, 0 }, SettingNeed{ SettingNeed::SoftwareRays, 0 }, SettingNeed{ SettingNeed::SoftwareRays, 0 } };
     b.group("LIGHT");
     b.toggle("graphics.globalIllumination", "Bounced light", "Light bouncing between nearby surfaces and soft shade in corners.",
-             KKE_FIELD(graphics.globalIllumination))
+             KHY_FIELD(graphics.globalIllumination))
         .vulkanOnly = true;
     b.choice("graphics.reflections", "Reflections", "Reflections on smooth surfaces: from the screen, with rays past its edge (Khymera), or all with rays.",
-             KKE_FIELD(graphics.reflections), { "off", "screen", "kke", "classic" }, { "Off", "From the screen", "Screen and rays (Khymera)", "All rays" })
+             KHY_FIELD(graphics.reflections), { "off", "screen", "khy", "classic" }, { "Off", "From the screen", "Screen and rays (Khymera)", "All rays" })
         .vulkanOnly = true;
     b.out.back().optionNeeds = { SettingNeed{}, SettingNeed{}, SettingNeed{ SettingNeed::RayQuery, 0 }, SettingNeed{ SettingNeed::RayQuery, 0 } };
     b.toggle("graphics.probeVisibility", "Keep light out of walls", "Stops light probes leaking light through walls. Costs a little time.",
-             KKE_FIELD(graphics.probeVisibility))
+             KHY_FIELD(graphics.probeVisibility))
         .vulkanOnly = true;
-    b.slider("graphics.glowLight", "Light from glowing things", "How much glowing materials light what is around them.", KKE_FIELD(graphics.glowLight),
+    b.slider("graphics.glowLight", "Light from glowing things", "How much glowing materials light what is around them.", KHY_FIELD(graphics.glowLight),
              0.0f, 1.0f, 0.25f, "%.2fx")
         .vulkanOnly = true;
     b.toggle("graphics.instantBounce", "Instant bounce light", "Bounced light follows a lamp or the sun at once (about 1 ms of CPU). Off: it catches up in a second or two.",
-             KKE_FIELD(graphics.instantBounce))
+             KHY_FIELD(graphics.instantBounce))
         .vulkanOnly = true;
     b.choice("graphics.shadingRate", "Variable-rate shading", "Shades parts of the picture less finely where you won't notice. Faster.",
-             KKE_FIELD(graphics.shadingRate), { "game", "off", "foveated", "adaptive", "both" },
+             KHY_FIELD(graphics.shadingRate), { "game", "off", "foveated", "adaptive", "both" },
              { "As the game sets it", "Off", "Sharp where you look", "Sharp where there is detail", "Both" })
         .vulkanOnly = true;
     b.out.back().optionNeeds = { SettingNeed{}, SettingNeed{}, SettingNeed{ SettingNeed::ShadingRate, 0 }, SettingNeed{ SettingNeed::ShadingRate, 0 }, SettingNeed{ SettingNeed::ShadingRate, 0 } };
     b.slider("graphics.shadingRateStrength", "Shading savings", "How much variable-rate shading saves: more is faster and coarser.",
-             KKE_FIELD(graphics.shadingRateStrength), 0.0f, 2.0f, 0.25f, "%.2fx")
+             KHY_FIELD(graphics.shadingRateStrength), 0.0f, 2.0f, 0.25f, "%.2fx")
         .vulkanOnly = true;
     b.out.back().needs.gpu = SettingNeed::ShadingRate;
     b.out.back().visible = [](const EngineSettings& s) { return s.graphics.shadingRate != "off"; };
     b.group("DETAIL");
-    b.toggle("graphics.autoLod", "Simpler far models", "Small, far objects use simpler shapes. Much faster in big scenes.", KKE_FIELD(graphics.autoLod));
-    b.slider("graphics.lodBias", "Detail distance", "More keeps the full shapes further away; less drops them sooner.", KKE_FIELD(graphics.lodBias), 0.25f,
+    b.toggle("graphics.autoLod", "Simpler far models", "Small, far objects use simpler shapes. Much faster in big scenes.", KHY_FIELD(graphics.autoLod));
+    b.slider("graphics.lodBias", "Detail distance", "More keeps the full shapes further away; less drops them sooner.", KHY_FIELD(graphics.lodBias), 0.25f,
              4.0f, 0.25f, "%.2fx");
     b.out.back().visible = [](const EngineSettings& s) { return s.graphics.autoLod; };
     b.choiceInt("graphics.lodBusyCopies", "Busy scenes", "In scenes with more objects than this, detail distance shrinks (to 1x at most) to keep the frame rate.",
-                KKE_FIELD(graphics.lodBusyCopies), { 0, 2500, 5000, 10000, 20000, 50000 }, { "Off", "2 500", "5 000", "10 000", "20 000", "50 000" });
+                KHY_FIELD(graphics.lodBusyCopies), { 0, 2500, 5000, 10000, 20000, 50000 }, { "Off", "2 500", "5 000", "10 000", "20 000", "50 000" });
     b.out.back().visible = [](const EngineSettings& s) { return s.graphics.autoLod; };
-    b.slider("graphics.lodFade", "Detail fade", "Seconds an object takes to blend into its simpler shape (0 = switch at once).", KKE_FIELD(graphics.lodFade),
+    b.slider("graphics.lodFade", "Detail fade", "Seconds an object takes to blend into its simpler shape (0 = switch at once).", KHY_FIELD(graphics.lodFade),
              0.0f, 1.0f, 0.05f, "%.2f s");
     b.out.back().visible = [](const EngineSettings& s) { return s.graphics.autoLod; };
-    b.toggle("graphics.impostors", "Picture cards far away", "Far models with a baked picture card draw as that card.", KKE_FIELD(graphics.impostors));
+    b.toggle("graphics.impostors", "Picture cards far away", "Far models with a baked picture card draw as that card.", KHY_FIELD(graphics.impostors));
     b.toggle("graphics.occlusionCulling", "Skip hidden objects", "Objects behind others aren't drawn. Faster in towns and indoors.",
-             KKE_FIELD(graphics.occlusionCulling))
+             KHY_FIELD(graphics.occlusionCulling))
         .vulkanOnly = true;
     b.group("TEXTURES");
     b.toggle("graphics.textureStreaming", "Stream textures", "Loads only the texture detail the screen needs. Off loads every texture whole.",
-             KKE_FIELD(graphics.textureStreaming))
+             KHY_FIELD(graphics.textureStreaming))
         .vulkanOnly = true;
-    b.slider("graphics.textureDetail", "Texture detail", "Lower is blurrier and uses less video memory.", KKE_FIELD(graphics.textureDetail), 0.25f, 1.0f,
+    b.slider("graphics.textureDetail", "Texture detail", "Lower is blurrier and uses less video memory.", KHY_FIELD(graphics.textureDetail), 0.25f, 1.0f,
              0.25f, "%.2fx")
         .vulkanOnly = true;
     b.choiceInt("graphics.textureMemoryMb", "Texture memory", "The most video memory textures may use. Automatic fits the graphics card.",
-                KKE_FIELD(graphics.textureMemoryMb), { 0, 512, 1024, 2048, 4096, 8192 }, { "Auto", "512 MB", "1024 MB", "2048 MB", "4096 MB", "8192 MB" })
+                KHY_FIELD(graphics.textureMemoryMb), { 0, 512, 1024, 2048, 4096, 8192 }, { "Auto", "512 MB", "1024 MB", "2048 MB", "4096 MB", "8192 MB" })
         .vulkanOnly = true;
     b.toggle("graphics.virtualTexturing", "Virtual textures", "Ground baked into pages where a game uses it. Off blends the layers live.",
-             KKE_FIELD(graphics.virtualTexturing))
+             KHY_FIELD(graphics.virtualTexturing))
         .vulkanOnly = true;
     b.choiceInt("graphics.virtualTextureMb", "Virtual texture cache", "Smaller is blurrier sooner and uses less video memory.",
-                KKE_FIELD(graphics.virtualTextureMb), { 16, 32, 64, 128, 256 }, { "16 MB", "32 MB", "64 MB", "128 MB", "256 MB" })
+                KHY_FIELD(graphics.virtualTextureMb), { 16, 32, 64, 128, 256 }, { "16 MB", "32 MB", "64 MB", "128 MB", "256 MB" })
         .vulkanOnly = true;
     b.out.back().visible = [](const EngineSettings& s) { return s.graphics.virtualTexturing; };
     b.group("COMPUTER");
     b.toggle("performance.useEverything", "Use the whole computer",
-             "Off leaves room for other programs. On lets the game take every core and the full graphics card.", KKE_FIELD(performance.useEverything));
+             "Off leaves room for other programs. On lets the game take every core and the full graphics card.", KHY_FIELD(performance.useEverything));
     b.choiceInt("performance.workerThreads", "Worker threads", "How many processor threads the game works on. Automatic leaves the rest for the computer.",
-                KKE_FIELD(performance.workerThreads), { 0, 2, 4, 6, 8, 12, 16 }, { "Automatic", "2", "4", "6", "8", "12", "16" })
+                KHY_FIELD(performance.workerThreads), { 0, 2, 4, 6, 8, 12, 16 }, { "Automatic", "2", "4", "6", "8", "12", "16" })
         .restart = true;
     b.out.back().optionNeeds = { SettingNeed{}, SettingNeed{ 0, 2 }, SettingNeed{ 0, 4 }, SettingNeed{ 0, 6 }, SettingNeed{ 0, 8 }, SettingNeed{ 0, 12 }, SettingNeed{ 0, 16 } };
 
     // ------------------------------------------------------------ Effects
     b.tab(T::Effects);
     b.group("CAMERA");
-    b.toggle("graphics.bloom", "Bloom", "Bright light glows into what is around it.", KKE_FIELD(graphics.bloom)).vulkanOnly = true;
-    b.toggle("graphics.depthOfField", "Depth of field", "Blurs what is in front of and behind what the camera looks at.", KKE_FIELD(graphics.depthOfField))
+    b.toggle("graphics.bloom", "Bloom", "Bright light glows into what is around it.", KHY_FIELD(graphics.bloom)).vulkanOnly = true;
+    b.toggle("graphics.depthOfField", "Depth of field", "Blurs what is in front of and behind what the camera looks at.", KHY_FIELD(graphics.depthOfField))
         .vulkanOnly = true;
-    b.toggle("graphics.motionBlur", "Motion blur", "Smears the picture when the camera moves fast.", KKE_FIELD(graphics.motionBlur)).vulkanOnly = true;
+    b.toggle("graphics.motionBlur", "Motion blur", "Smears the picture when the camera moves fast.", KHY_FIELD(graphics.motionBlur)).vulkanOnly = true;
     b.toggle("graphics.volumetricFog", "Light in the air", "Fog lit for real: light shafts through trees and halos round lamps.",
-             KKE_FIELD(graphics.volumetricFog))
+             KHY_FIELD(graphics.volumetricFog))
         .vulkanOnly = true;
     b.group("WEATHER");
-    amount(b, "graphics.weatherParticles", "Rain and snow", "How much falling rain and snow is drawn (0 = none).", KKE_FIELD(graphics.weatherParticles));
-    amount(b, "graphics.weatherSurfaces", "Wet and snowy ground", "Puddles, wet shine and snow lying on the ground.", KKE_FIELD(graphics.weatherSurfaces));
-    amount(b, "graphics.weatherClouds", "Clouds", "How many weather clouds are drawn.", KKE_FIELD(graphics.weatherClouds));
-    amount(b, "graphics.groundMist", "Ground mist", "How thick the low mist that parts round you is drawn (0 = none).", KKE_FIELD(graphics.groundMist));
-    amount(b, "graphics.heatHaze", "Heat haze", "How much the hot air over fire and torches shimmers (0 = none).", KKE_FIELD(graphics.heatHaze));
+    amount(b, "graphics.weatherParticles", "Rain and snow", "How much falling rain and snow is drawn (0 = none).", KHY_FIELD(graphics.weatherParticles));
+    amount(b, "graphics.weatherSurfaces", "Wet and snowy ground", "Puddles, wet shine and snow lying on the ground.", KHY_FIELD(graphics.weatherSurfaces));
+    amount(b, "graphics.weatherClouds", "Clouds", "How many weather clouds are drawn.", KHY_FIELD(graphics.weatherClouds));
+    amount(b, "graphics.groundMist", "Ground mist", "How thick the low mist that parts round you is drawn (0 = none).", KHY_FIELD(graphics.groundMist));
+    amount(b, "graphics.heatHaze", "Heat haze", "How much the hot air over fire and torches shimmers (0 = none).", KHY_FIELD(graphics.heatHaze));
     b.group("WATER");
-    amount(b, "graphics.waterFoam", "Shore foam", "Foam where water meets the land.", KKE_FIELD(graphics.waterFoam));
-    amount(b, "graphics.waterShore", "Wet banks and shallows", "Darker wet banks and see-through shallows.", KKE_FIELD(graphics.waterShore));
-    b.slider("graphics.waterFlow", "River flow speed", "How fast rivers run, times the game's own (0 = still).", KKE_FIELD(graphics.waterFlow), 0.0f, 2.0f,
+    amount(b, "graphics.waterFoam", "Shore foam", "Foam where water meets the land.", KHY_FIELD(graphics.waterFoam));
+    amount(b, "graphics.waterShore", "Wet banks and shallows", "Darker wet banks and see-through shallows.", KHY_FIELD(graphics.waterShore));
+    b.slider("graphics.waterFlow", "River flow speed", "How fast rivers run, times the game's own (0 = still).", KHY_FIELD(graphics.waterFlow), 0.0f, 2.0f,
              0.25f, "%.2fx");
-    amount(b, "graphics.waterSpray", "Splash spray", "The drops a splash throws into the air (0 = none).", KKE_FIELD(graphics.waterSpray));
+    amount(b, "graphics.waterSpray", "Splash spray", "The drops a splash throws into the air (0 = none).", KHY_FIELD(graphics.waterSpray));
     b.group("SKY");
     amount(b, "graphics.skyTwinkle", "Twinkling and shooting stars", "Stars that twinkle and the odd shooting star at night.",
-           KKE_FIELD(graphics.skyTwinkle));
-    amount(b, "graphics.cloudDetail", "Cloud shape and light", "Finer cloud shapes and light through them.", KKE_FIELD(graphics.cloudDetail));
-    amount(b, "graphics.cloudShadows", "Cloud shadows", "Clouds' shadows drifting over the ground.", KKE_FIELD(graphics.cloudShadows));
-    amount(b, "graphics.cloudVolume", "3D clouds", "Clouds with real depth (0 = flat clouds, much faster).", KKE_FIELD(graphics.cloudVolume)).vulkanOnly = true;
-    amount(b, "graphics.cloudGlow", "Sunset glow on clouds", "The warm light under the clouds at sunrise and sunset.", KKE_FIELD(graphics.cloudGlow));
+           KHY_FIELD(graphics.skyTwinkle));
+    amount(b, "graphics.cloudDetail", "Cloud shape and light", "Finer cloud shapes and light through them.", KHY_FIELD(graphics.cloudDetail));
+    amount(b, "graphics.cloudShadows", "Cloud shadows", "Clouds' shadows drifting over the ground.", KHY_FIELD(graphics.cloudShadows));
+    amount(b, "graphics.cloudVolume", "3D clouds", "Clouds with real depth (0 = flat clouds, much faster).", KHY_FIELD(graphics.cloudVolume)).vulkanOnly = true;
+    amount(b, "graphics.cloudGlow", "Sunset glow on clouds", "The warm light under the clouds at sunrise and sunset.", KHY_FIELD(graphics.cloudGlow));
 
     // ------------------------------------------------------------ Sound
     b.tab(T::Sound);
     b.group("VOLUME");
-    b.sliderInt("audio.master", "Volume", "Everything the game plays.", KKE_FIELD(audio.master), 0, 100, 5, "%d%%");
-    b.sliderInt("audio.music", "Music", "The music.", KKE_FIELD(audio.music), 0, 100, 5, "%d%%");
-    b.sliderInt("audio.effects", "Effects", "Footsteps, hits, the world around you.", KKE_FIELD(audio.effects), 0, 100, 5, "%d%%");
-    b.sliderInt("audio.voice", "Voices", "Speech and voice chat.", KKE_FIELD(audio.voice), 0, 100, 5, "%d%%");
-    b.sliderInt("audio.ui", "Menus and alerts", "Menu clicks and alert sounds.", KKE_FIELD(audio.ui), 0, 100, 5, "%d%%");
-    b.toggle("audio.muteWhenUnfocused", "Quiet when in the background", "No sound while another window is in front.", KKE_FIELD(audio.muteWhenUnfocused));
+    b.sliderInt("audio.master", "Volume", "Everything the game plays.", KHY_FIELD(audio.master), 0, 100, 5, "%d%%");
+    b.sliderInt("audio.music", "Music", "The music.", KHY_FIELD(audio.music), 0, 100, 5, "%d%%");
+    b.sliderInt("audio.effects", "Effects", "Footsteps, hits, the world around you.", KHY_FIELD(audio.effects), 0, 100, 5, "%d%%");
+    b.sliderInt("audio.voice", "Voices", "Speech and voice chat.", KHY_FIELD(audio.voice), 0, 100, 5, "%d%%");
+    b.sliderInt("audio.ui", "Menus and alerts", "Menu clicks and alert sounds.", KHY_FIELD(audio.ui), 0, 100, 5, "%d%%");
+    b.toggle("audio.muteWhenUnfocused", "Quiet when in the background", "No sound while another window is in front.", KHY_FIELD(audio.muteWhenUnfocused));
 
     // ------------------------------------------------------------ Controls
     b.tab(T::Controls);
     b.group("MOUSE");
-    b.slider("controls.mouseSensitivity", "Look speed", "How fast the mouse turns the view.", KKE_FIELD(controls.mouseSensitivity), 0.1f, 3.0f, 0.1f, "%.1f");
+    b.slider("controls.mouseSensitivity", "Look speed", "How fast the mouse turns the view.", KHY_FIELD(controls.mouseSensitivity), 0.1f, 3.0f, 0.1f, "%.1f");
     b.group("CONTROLLER");
-    b.slider("controls.controllerLookSpeed", "Stick look speed", "How fast the right stick turns the view.", KKE_FIELD(controls.controllerLookSpeed), 0.1f,
+    b.slider("controls.controllerLookSpeed", "Stick look speed", "How fast the right stick turns the view.", KHY_FIELD(controls.controllerLookSpeed), 0.1f,
              3.0f, 0.1f, "%.1f");
     b.slider("controls.stickDeadzone", "Stick dead zone", "How far a stick moves before it counts. Raise it if the view drifts (0 = the game's own).",
-             KKE_FIELD(controls.stickDeadzone), 0.0f, 0.5f, 0.05f, "%.2f");
+             KHY_FIELD(controls.stickDeadzone), 0.0f, 0.5f, 0.05f, "%.2f");
     b.slider("controls.triggerPoint", "Trigger press point", "How far a trigger goes down before it presses (0 = the game's own).",
-             KKE_FIELD(controls.triggerPoint), 0.0f, 0.9f, 0.1f, "%.1f");
-    b.slider("controls.vibration", "Controller vibration", "How strongly the controller shakes (0 = off).", KKE_FIELD(controls.vibration), 0.0f, 1.5f,
+             KHY_FIELD(controls.triggerPoint), 0.0f, 0.9f, 0.1f, "%.1f");
+    b.slider("controls.vibration", "Controller vibration", "How strongly the controller shakes (0 = off).", KHY_FIELD(controls.vibration), 0.0f, 1.5f,
              0.25f, "%.2fx");
     b.group("BOTH");
-    b.toggle("controls.invertY", "Invert up and down", "Pushing up looks down, like a plane's stick.", KKE_FIELD(controls.invertY));
-    b.toggle("controls.invertX", "Invert left and right", "Pushing right turns the view left.", KKE_FIELD(controls.invertX));
+    b.toggle("controls.invertY", "Invert up and down", "Pushing up looks down, like a plane's stick.", KHY_FIELD(controls.invertY));
+    b.toggle("controls.invertX", "Invert left and right", "Pushing right turns the view left.", KHY_FIELD(controls.invertX));
 
     b.group("CROSSHAIR");
-    b.choice("crosshair.style", "Crosshair", "The aim mark in the middle of the screen, in games that show one.", KKE_FIELD(crosshair.style),
+    b.choice("crosshair.style", "Crosshair", "The aim mark in the middle of the screen, in games that show one.", KHY_FIELD(crosshair.style),
              { "cross", "dot", "off" }, { "Cross", "Dot", "Off" });
-    b.slider("crosshair.size", "Crosshair size", "How wide the crosshair is, in pixels.", KKE_FIELD(crosshair.size), 2.0f, 64.0f, 1.0f, "%.0f px");
+    b.slider("crosshair.size", "Crosshair size", "How wide the crosshair is, in pixels.", KHY_FIELD(crosshair.size), 2.0f, 64.0f, 1.0f, "%.0f px");
     b.out.back().visible = [](const EngineSettings& s) { return s.crosshair.style != "off"; };
-    b.slider("crosshair.thickness", "Crosshair thickness", "How thick the cross's lines are, in pixels.", KKE_FIELD(crosshair.thickness), 1.0f, 8.0f,
+    b.slider("crosshair.thickness", "Crosshair thickness", "How thick the cross's lines are, in pixels.", KHY_FIELD(crosshair.thickness), 1.0f, 8.0f,
              1.0f, "%.0f px");
     b.out.back().visible = [](const EngineSettings& s) { return s.crosshair.style == "cross"; };
 
@@ -392,28 +392,28 @@ std::vector<SettingInfo> build() {
                         s.text.language = v;
                         return true;
                     });
-    b.toggle("text.subtitles", "Subtitles", "Words for speech and important sounds.", KKE_FIELD(text.subtitles));
-    b.slider("text.subtitleSize", "Subtitle size", "How big the subtitles are.", KKE_FIELD(text.subtitleSize), 0.75f, 2.5f, 0.25f, "%.2fx");
+    b.toggle("text.subtitles", "Subtitles", "Words for speech and important sounds.", KHY_FIELD(text.subtitles));
+    b.slider("text.subtitleSize", "Subtitle size", "How big the subtitles are.", KHY_FIELD(text.subtitleSize), 0.75f, 2.5f, 0.25f, "%.2fx");
     b.out.back().visible = [](const EngineSettings& s) { return s.text.subtitles; };
-    b.slider("text.subtitleBackground", "Subtitle background", "How dark the box behind the subtitles is (0 = none).", KKE_FIELD(text.subtitleBackground),
+    b.slider("text.subtitleBackground", "Subtitle background", "How dark the box behind the subtitles is (0 = none).", KHY_FIELD(text.subtitleBackground),
              0.0f, 1.0f, 0.1f, "%.1f");
     b.out.back().visible = [](const EngineSettings& s) { return s.text.subtitles; };
     b.group("SEEING");
-    b.choice("accessibility.colorBlind", "Colour-blind mode", "Shifts colours so the ones you mix up tell apart.", KKE_FIELD(accessibility.colorBlind),
+    b.choice("accessibility.colorBlind", "Colour-blind mode", "Shifts colours so the ones you mix up tell apart.", KHY_FIELD(accessibility.colorBlind),
              { "off", "protanopia", "deuteranopia", "tritanopia" }, { "Off", "Protanopia (red)", "Deuteranopia (green)", "Tritanopia (blue)" });
     b.slider("accessibility.colorBlindStrength", "Colour-blind strength", "How strongly the colours are shifted.",
-             KKE_FIELD(accessibility.colorBlindStrength), 0.0f, 1.0f, 0.1f, "%.1f");
+             KHY_FIELD(accessibility.colorBlindStrength), 0.0f, 1.0f, 0.1f, "%.1f");
     b.out.back().visible = [](const EngineSettings& s) { return s.accessibility.colorBlind != "off"; };
-    b.toggle("accessibility.highContrast", "High contrast", "Menus in white on black with thicker outlines.", KKE_FIELD(accessibility.highContrast));
-    b.toggle("accessibility.reduceMotion", "Reduce motion", "No screen shake, motion blur or camera sway.", KKE_FIELD(accessibility.reduceMotion));
-    b.toggle("accessibility.screenReader", "Screen reader", "Menus and notices are read out loud.", KKE_FIELD(accessibility.screenReader));
+    b.toggle("accessibility.highContrast", "High contrast", "Menus in white on black with thicker outlines.", KHY_FIELD(accessibility.highContrast));
+    b.toggle("accessibility.reduceMotion", "Reduce motion", "No screen shake, motion blur or camera sway.", KHY_FIELD(accessibility.reduceMotion));
+    b.toggle("accessibility.screenReader", "Screen reader", "Menus and notices are read out loud.", KHY_FIELD(accessibility.screenReader));
     b.group("PRIVACY");
     b.toggle("privacy.sendCrashReports", "Send crash reports", "When the game crashes, the report may be sent to its makers. Nothing else leaves.",
-             KKE_FIELD(privacy.sendCrashReports));
+             KHY_FIELD(privacy.sendCrashReports));
     return std::move(b.out);
 }
 
-#undef KKE_FIELD
+#undef KHY_FIELD
 
 std::string numberText(float v) {
     char buf[32];
@@ -603,9 +603,9 @@ void applyQualityPreset(EngineSettings& s, QualityPreset preset) {
         break;
     case QualityPreset::Ultra:
         g.globalIllumination = true;
-        g.reflections = "kke";
+        g.reflections = "khy";
         g.volumetricFog = true;
-        g.shadowRays = "kke";
+        g.shadowRays = "khy";
         g.lodBias = 3.0f;
         break;
     }
@@ -643,8 +643,8 @@ bool parseResolution(std::string_view text, int& width, int& height) {
     if (x == std::string::npos || x == 0 || x + 1 >= t.size()) return false;
     for (size_t i = 0; i < t.size(); ++i)
         if (i != x && !std::isdigit(static_cast<unsigned char>(t[i]))) return false;
-    const int w = kke::toInt(t.substr(0, x).c_str());
-    const int h = kke::toInt(t.substr(x + 1).c_str());
+    const int w = khy::toInt(t.substr(0, x).c_str());
+    const int h = khy::toInt(t.substr(x + 1).c_str());
     if (w < 320 || h < 200 || w > 16384 || h > 16384) return false;
     width = w;
     height = h;
@@ -667,4 +667,4 @@ InputMap::PlayerFeel playerFeelFrom(const EngineSettings& s) {
     return f;
 }
 
-} // namespace kke
+} // namespace khy

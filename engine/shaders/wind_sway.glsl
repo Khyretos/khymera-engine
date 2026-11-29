@@ -1,10 +1,10 @@
-// Wind sway for instanced foliage (ENG-F79, kke::ModelModule::setSway /
+// Wind sway for instanced foliage (ENG-F79, khy::ModelModule::setSway /
 // setWind): how far a vertex of an instance bends with the wind. Only
 // horizontal, growing with the vertex's height above the
 // instance's base, so roots and trunks stay put and tips move most; each
 // instance has its own phase (from where it stands) so a field doesn't wave
 // in lockstep. `wind` = (x, z towards, m/s, seconds); `sway` 0 = rigid.
-// kke::windSwayOffset is the CPU mirror (tests).
+// khy::windSwayOffset is the CPU mirror (tests).
 vec3 windSway(vec3 localPos, mat4 model, float sway, vec4 wind) {
     if (sway <= 0.0 || wind.z <= 0.0) return vec3(0.0);
     float scaleY = length(model[1].xyz);

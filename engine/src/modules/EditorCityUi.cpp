@@ -1,28 +1,28 @@
 // The editor's City panel (task 93, docs/CITY.md and docs/EDITOR.md "The City panel"): a top-down map of a city made of
-// data (kke/City.h). Paint the population (where people live; roads grow only where there are enough) and the direction
+// data (khy/City.h). Paint the population (where people live; roads grow only where there are enough) and the direction
 // (which way the streets run), drop a centre, press Grow, drag a road node and watch the blocks and lots follow, pick a
 // block and give it a style, and look at the score (how much of home, shop, work and park a walk reaches) as a colour
 // over the blocks. Save writes city/<name>.json in the game's scripts folder; Load reads it back. Every stroke, drag and
 // button is one undo step. Steps given without numbers use sensible defaults (pop and dir paint the middle with a radius of
 // 30 % of the city, road lays one across it, lots turns lots on, overlay and tool pick the next one), so "new,pop,grow" works.
 //
-// Test steps (nobody has to click): KKE_EDITOR_CITY_STEPS=step,step,... runs one step every 10 frames through the same
+// Test steps (nobody has to click): KHY_EDITOR_CITY_STEPS=step,step,... runs one step every 10 frames through the same
 // calls the mouse uses: new:size, centre:x:z, pop:x:z:radius:amount, dir:x:z:radius:degrees, grow, seed:n, move:node:x:z,
 // road:x1:z1:x2:z2, cut:x:z (take away the road there), style:x:z:Name, overlay:none|population|direction|score,
 // lots:on|off, controls:on|off (off leaves the map alone in the window, for pictures), tool:Name, save:name, load:name, undo, redo, fit.
-#include "kke/modules/EditorModule.h"
-#include "kke/Index.h"
-#include "kke/Parse.h"
+#include "khy/modules/EditorModule.h"
+#include "khy/Index.h"
+#include "khy/Parse.h"
 
 #include "EditorWindows.h"
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/Log.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/Log.h"
+#include "khy/modules/ScriptModule.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <cmath>
@@ -33,7 +33,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 using city::City;
@@ -54,18 +54,18 @@ const char* kOverlayNames[] = { "none", "population", "direction", "score" };
 
 uint32_t styleColour(Style s) {
     switch (s) {
-    case Style::Residential: return kke::ui::rgba(176, 150, 110, 150);
-    case Style::Shops: return kke::ui::rgba(222, 140, 60, 170);
-    case Style::Mixed: return kke::ui::rgba(150, 110, 190, 160);
-    case Style::Work: return kke::ui::rgba(100, 130, 170, 160);
-    case Style::Park: return kke::ui::rgba(70, 160, 80, 170);
-    default: return kke::ui::rgba(120, 120, 120, 120);
+    case Style::Residential: return khy::ui::rgba(176, 150, 110, 150);
+    case Style::Shops: return khy::ui::rgba(222, 140, 60, 170);
+    case Style::Mixed: return khy::ui::rgba(150, 110, 190, 160);
+    case Style::Work: return khy::ui::rgba(100, 130, 170, 160);
+    case Style::Park: return khy::ui::rgba(70, 160, 80, 170);
+    default: return khy::ui::rgba(120, 120, 120, 120);
     }
 }
 
 uint32_t scoreColour(float s) { // red to green
     const float t = std::clamp(s, 0.0f, 1.0f);
-    return kke::ui::rgba(int(220 * (1.0f - t) + 40 * t), int(60 * (1.0f - t) + 190 * t), 60, 200);
+    return khy::ui::rgba(int(220 * (1.0f - t) + 40 * t), int(60 * (1.0f - t) + 190 * t), 60, 200);
 }
 
 } // namespace
@@ -92,7 +92,7 @@ void EditorModule::cityStep(const std::string& step) {
         while (std::getline(ss, part, ':')) f.push_back(part);
     }
     if (f.empty()) return;
-    auto num = [&](size_t i) { return i < f.size() ? float(kke::toDouble(f[i].c_str())) : 0.0f; };
+    auto num = [&](size_t i) { return i < f.size() ? float(khy::toDouble(f[i].c_str())) : 0.0f; };
     const std::string& cmd = f[0];
     if (!m_cityDirty || !m_citySnap) m_citySnap = std::make_unique<City>(m_city);
     bool edited = true;
@@ -175,7 +175,7 @@ void EditorModule::cityStep(const std::string& step) {
         m_cityFitted = false;
         edited = false;
     } else {
-        log::get(name())->warn("KKE_EDITOR_CITY_STEPS: unknown step '{}'", cmd);
+        log::get(name())->warn("KHY_EDITOR_CITY_STEPS: unknown step '{}'", cmd);
         edited = false;
     }
     if (edited) cityCommit(m_cityLabel.c_str());
@@ -214,7 +214,7 @@ void EditorModule::cityTick() {
     // The hook.
     if (!m_cityHookRead) {
         m_cityHookRead = true;
-        if (const char* h = dev::env("KKE_EDITOR_CITY_STEPS"); h && *h) {
+        if (const char* h = dev::env("KHY_EDITOR_CITY_STEPS"); h && *h) {
             const std::string all = h;
             size_t from = 0;
             while (from <= all.size()) {
@@ -396,23 +396,23 @@ void EditorModule::cityPanel() {
             const glm::vec2 after = toWorld(gui::mousePos());
             m_cityView += before - after;
         }
-        if (hovered && gui::isMouseDragging(kke::MouseButton::Middle)) m_cityView -= glm::vec2(gui::mouseDelta().x, gui::mouseDelta().y) / m_cityZoom;
+        if (hovered && gui::isMouseDragging(khy::MouseButton::Middle)) m_cityView -= glm::vec2(gui::mouseDelta().x, gui::mouseDelta().y) / m_cityZoom;
         dl.pushClipRect(p0, glm::vec2(p0.x + size.x, p0.y + size.y), true);
         const float half = p.size * 0.5f;
-        dl.addRectFilled(toScreen({ -half, -half }), toScreen({ half, half }), kke::ui::rgba(28, 30, 38, 255));
+        dl.addRectFilled(toScreen({ -half, -half }), toScreen({ half, half }), khy::ui::rgba(28, 30, 38, 255));
         const float cell = p.size / float(p.cells);
         if (m_cityOverlay == OverlayPopulation || m_cityOverlay == OverlayDirection || m_cityTool == ToolPopulation || m_cityTool == ToolDirection) {
             for (int z = 0; z < p.cells; ++z)
                 for (int x = 0; x < p.cells; ++x) {
-                    const size_t i = kke::toIndex(z * p.cells + x);
+                    const size_t i = khy::toIndex(z * p.cells + x);
                     const glm::vec2 a(-half + float(x) * cell, -half + float(z) * cell);
                     if (m_cityOverlay == OverlayPopulation || m_cityTool == ToolPopulation) {
-                        if (m_city.population[i] > 0.01f) dl.addRectFilled(toScreen(a), toScreen(a + glm::vec2(cell)), kke::ui::rgba(230, 150, 50, int(40 + 150 * m_city.population[i])));
+                        if (m_city.population[i] > 0.01f) dl.addRectFilled(toScreen(a), toScreen(a + glm::vec2(cell)), khy::ui::rgba(230, 150, 50, int(40 + 150 * m_city.population[i])));
                     }
                     if ((m_cityOverlay == OverlayDirection || m_cityTool == ToolDirection) && m_city.directed[i] && m_cityZoom * cell > 5.0f) {
                         const glm::vec2 c = a + glm::vec2(cell * 0.5f);
                         const glm::vec2 d(std::cos(m_city.direction[i]), std::sin(m_city.direction[i]));
-                        dl.addLine(toScreen(c - d * cell * 0.4f), toScreen(c + d * cell * 0.4f), kke::ui::rgba(120, 200, 255, 220), 2.0f);
+                        dl.addLine(toScreen(c - d * cell * 0.4f), toScreen(c + d * cell * 0.4f), khy::ui::rgba(120, 200, 255, 220), 2.0f);
                     }
                 }
         }
@@ -424,7 +424,7 @@ void EditorModule::cityPanel() {
             for (const glm::vec2& v : b.outline) pts.push_back(toScreen(v));
             dl.addConcavePolyFilled(pts.data(), int(pts.size()), m_cityOverlay == OverlayScore ? scoreColour(b.score) : styleColour(b.resolved));
             if (int(bi) == m_citySel) {
-                for (size_t i = 0; i < pts.size(); ++i) dl.addLine(pts[i], pts[(i + 1) % pts.size()], kke::ui::rgba(255, 255, 255, 255), 3.0f);
+                for (size_t i = 0; i < pts.size(); ++i) dl.addLine(pts[i], pts[(i + 1) % pts.size()], khy::ui::rgba(255, 255, 255, 255), 3.0f);
             }
         }
         if (m_cityLots)
@@ -433,34 +433,34 @@ void EditorModule::cityPanel() {
                     const float c = std::cos(l.angle), s = std::sin(l.angle);
                     const glm::vec2 hx = glm::vec2(c, s) * l.size.x * 0.5f, hy = glm::vec2(-s, c) * l.size.y * 0.5f;
                     const glm::vec2 q[4] = { toScreen(l.centre - hx - hy), toScreen(l.centre + hx - hy), toScreen(l.centre + hx + hy), toScreen(l.centre - hx + hy) };
-                    const uint32_t col = l.use == city::Use::Shop ? kke::ui::rgba(255, 200, 90, 230) : l.use == city::Use::Work ? kke::ui::rgba(150, 190, 240, 230) : kke::ui::rgba(235, 225, 205, 230);
-                    dl.addConvexPolyFilled(q, 4, kke::ui::rgba((col >> 0) & 255, (col >> 8) & 255, (col >> 16) & 255, 120));
+                    const uint32_t col = l.use == city::Use::Shop ? khy::ui::rgba(255, 200, 90, 230) : l.use == city::Use::Work ? khy::ui::rgba(150, 190, 240, 230) : khy::ui::rgba(235, 225, 205, 230);
+                    dl.addConvexPolyFilled(q, 4, khy::ui::rgba((col >> 0) & 255, (col >> 8) & 255, (col >> 16) & 255, 120));
                     for (int k = 0; k < 4; ++k) dl.addLine(q[k], q[(k + 1) % 4], col, 1.0f);
                 }
         // Roads.
         for (const city::Edge& e : m_city.edges) {
             const float w = std::max(1.5f, p.roadHalfWidth * 2.0f * m_cityZoom * (e.kind == 0 ? 1.0f : 0.6f));
-            dl.addLine(toScreen(m_city.nodes[size_t(e.a)].p), toScreen(m_city.nodes[size_t(e.b)].p), e.manual ? kke::ui::rgba(255, 230, 140, 255) : kke::ui::rgba(190, 190, 200, 255), w);
+            dl.addLine(toScreen(m_city.nodes[size_t(e.a)].p), toScreen(m_city.nodes[size_t(e.b)].p), e.manual ? khy::ui::rgba(255, 230, 140, 255) : khy::ui::rgba(190, 190, 200, 255), w);
         }
         if (m_cityTool == ToolRoad)
-            for (size_t i = 0; i < m_city.nodes.size(); ++i) dl.addCircleFilled(toScreen(m_city.nodes[i].p), 4.0f, kke::ui::rgba(255, 255, 255, 220));
+            for (size_t i = 0; i < m_city.nodes.size(); ++i) dl.addCircleFilled(toScreen(m_city.nodes[i].p), 4.0f, khy::ui::rgba(255, 255, 255, 220));
         for (const glm::vec2& c : m_city.centres) {
-            dl.addCircleFilled(toScreen(c), 7.0f, kke::ui::rgba(240, 90, 90, 255));
-            dl.addCircle(toScreen(c), 11.0f, kke::ui::rgba(255, 255, 255, 255), 0, 2.0f);
+            dl.addCircleFilled(toScreen(c), 7.0f, khy::ui::rgba(240, 90, 90, 255));
+            dl.addCircle(toScreen(c), 11.0f, khy::ui::rgba(255, 255, 255, 255), 0, 2.0f);
         }
-        if (m_cityDragRoad) dl.addLine(toScreen(m_cityRoadFrom), toScreen(world), kke::ui::rgba(255, 230, 140, 200), 3.0f);
+        if (m_cityDragRoad) dl.addLine(toScreen(m_cityRoadFrom), toScreen(world), khy::ui::rgba(255, 230, 140, 200), 3.0f);
         // The brush.
         const float brush = m_cityBrush;
-        if (hovered && (m_cityTool == ToolPopulation || m_cityTool == ToolDirection)) dl.addCircle(gui::mousePos(), brush * m_cityZoom, kke::ui::rgba(255, 255, 255, 220), 48, 2.0f);
+        if (hovered && (m_cityTool == ToolPopulation || m_cityTool == ToolDirection)) dl.addCircle(gui::mousePos(), brush * m_cityZoom, khy::ui::rgba(255, 255, 255, 220), 48, 2.0f);
         dl.popClipRect();
         // The mouse.
         const bool inMap = std::fabs(world.x) <= half && std::fabs(world.y) <= half;
         if (hovered && inMap) {
-            if (m_cityTool == ToolPopulation && gui::isMouseDown(kke::MouseButton::Left)) {
+            if (m_cityTool == ToolPopulation && gui::isMouseDown(khy::MouseButton::Left)) {
                 m_city.paintPopulation(world, brush, (gui::keyShift() ? -1.0f : 1.0f) * m_cityAmount * gui::deltaTime() * 4.0f);
                 m_cityDirty = true;
                 m_cityLabel = "paint population";
-            } else if (m_cityTool == ToolDirection && gui::isMouseDown(kke::MouseButton::Left)) {
+            } else if (m_cityTool == ToolDirection && gui::isMouseDown(khy::MouseButton::Left)) {
                 if (m_cityHaveLast && glm::length(world - m_cityLastPaint) * m_cityZoom > 4.0f) {
                     const glm::vec2 d = world - m_cityLastPaint;
                     m_city.paintDirection(world, brush, std::atan2(d.y, d.x));
@@ -471,35 +471,35 @@ void EditorModule::cityPanel() {
                     m_cityLastPaint = world;
                     m_cityHaveLast = true;
                 }
-            } else if (m_cityTool == ToolCentre && gui::isMouseClicked(kke::MouseButton::Left)) {
+            } else if (m_cityTool == ToolCentre && gui::isMouseClicked(khy::MouseButton::Left)) {
                 if (gui::keyShift()) m_city.removeCentre(world, 14.0f / m_cityZoom);
                 else m_city.addCentre(world);
                 changed = true;
                 m_cityLabel = "centre";
-            } else if (m_cityTool == ToolCentre && gui::isMouseClicked(kke::MouseButton::Right)) {
+            } else if (m_cityTool == ToolCentre && gui::isMouseClicked(khy::MouseButton::Right)) {
                 changed |= m_city.removeCentre(world, 14.0f / m_cityZoom);
                 m_cityLabel = "remove centre";
             } else if (m_cityTool == ToolRoad) {
-                if (gui::isMouseClicked(kke::MouseButton::Left)) {
+                if (gui::isMouseClicked(khy::MouseButton::Left)) {
                     m_cityDragNode = m_city.nodeAt(world, 10.0f / m_cityZoom);
                     m_cityDragRoad = m_cityDragNode < 0;
                     m_cityRoadFrom = world;
-                } else if (gui::isMouseClicked(kke::MouseButton::Right)) {
+                } else if (gui::isMouseClicked(khy::MouseButton::Right)) {
                     changed |= m_city.removeRoadAt(world, 6.0f / m_cityZoom);
                     m_cityLabel = "remove road";
                 }
-            } else if (m_cityTool == ToolStyle && gui::isMouseClicked(kke::MouseButton::Left)) {
+            } else if (m_cityTool == ToolStyle && gui::isMouseClicked(khy::MouseButton::Left)) {
                 m_citySel = m_city.blockAt(world);
             }
         }
         if (m_cityTool == ToolRoad && active) {
-            if (m_cityDragNode >= 0 && gui::isMouseDragging(kke::MouseButton::Left, 2.0f)) {
+            if (m_cityDragNode >= 0 && gui::isMouseDragging(khy::MouseButton::Left, 2.0f)) {
                 m_city.moveNode(m_cityDragNode, world);
                 m_cityDirty = true;
                 m_cityLabel = "move road node";
             }
         }
-        if (!gui::isMouseDown(kke::MouseButton::Left)) {
+        if (!gui::isMouseDown(khy::MouseButton::Left)) {
             if (m_cityDragRoad) {
                 if (glm::length(world - m_cityRoadFrom) * m_cityZoom > 8.0f) {
                     m_city.addRoad(m_cityRoadFrom, world, 10.0f / m_cityZoom);
@@ -521,10 +521,10 @@ void EditorModule::cityPanel() {
     if (changed) {
         m_cityDirty = true;
         cityCommit(m_cityLabel.c_str());
-    } else if (m_cityDirty && !gui::isMouseDown(kke::MouseButton::Left) && !gui::isAnyItemActive()) {
+    } else if (m_cityDirty && !gui::isMouseDown(khy::MouseButton::Left) && !gui::isAnyItemActive()) {
         cityCommit(m_cityLabel.c_str()); // a stroke or a drag ended
     }
     gui::end();
 }
 
-} // namespace kke
+} // namespace khy

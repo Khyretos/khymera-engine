@@ -7,7 +7,7 @@
 
 Reads the project's C++, Lua, RML and data files and takes every quoted string that names an asset: a path ending in a model,
 animation, texture or sound extension, or a bare name (SK_Chr_Dog_01) that is the name of one such file. Each is looked up BY NAME
-under the search folders (default: <repo>/assets, $KKE_ASSETS_DIR, <repo>/assets/synty, <repo>/assets/animations and the project
+under the search folders (default: <repo>/assets, $KHY_ASSETS_DIR, <repo>/assets/synty, <repo>/assets/animations and the project
 itself), the whole tree below each, so a pack's own folder layout does not matter; a path that matches the end of a found path wins
 over a same-named file elsewhere. Found files are copied to assets/ keeping their path relative to the folder they were found in. assets/MANIFEST.md lists what was copied and what was named but not found (generated or
 downloaded at run time, or in a pack this machine doesn't have). Existing copies are left alone.
@@ -21,8 +21,8 @@ A copied model brings the textures it names (an .obj's .mtl and its maps; textur
 taken from the same pack folder when the name is in several. A model from a pack with a MaterialList_*.txt (Synty) also brings
 that list, the images it names for the model and the pack's first atlas (..._Texture_01, ..._Texture_01_A): the FBX often names a
 file the pack does not ship, and the engine then takes the look from the list or the atlas, inside the project only.
-When kke_impostor is built (build*/bin/tools, or $KKE_IMPOSTOR), a copied model also brings every picture the engine itself draws
-it with (kke_impostor --list-textures: the pack's atlas, a tree's leaf and bark pictures, also for packs with no MaterialList),
+When khy_impostor is built (build*/bin/tools, or $KHY_IMPOSTOR), a copied model also brings every picture the engine itself draws
+it with (khy_impostor --list-textures: the pack's atlas, a tree's leaf and bark pictures, also for packs with no MaterialList),
 so a project's copy looks as it does from the shared packs (b68: the town's forest trees came without theirs and drew grey).
 """
 import argparse, glob, os, re, shutil, subprocess
@@ -277,15 +277,15 @@ def copy_pack_look(root, model, dest, dry, done):
 
 
 def impostor_tool():
-    """kke_impostor, to ask which pictures the engine draws a model with ("" when it is not built)."""
-    env = os.environ.get("KKE_IMPOSTOR", "")
+    """khy_impostor, to ask which pictures the engine draws a model with ("" when it is not built)."""
+    env = os.environ.get("KHY_IMPOSTOR", "")
     if env and os.path.isfile(env):
         return env
-    build = os.environ.get("KKE_BUILD", "")
-    for name in ("kke_impostor", "kke_impostor.exe"):
+    build = os.environ.get("KHY_BUILD", "")
+    for name in ("khy_impostor", "khy_impostor.exe"):
         if build and os.path.isfile(os.path.join(build, "bin", "tools", name)):
             return os.path.join(build, "bin", "tools", name)
-    for pattern in ("build*/bin/tools/kke_impostor", "build*/bin/tools/kke_impostor.exe", "out/*/bin/tools/kke_impostor*"):
+    for pattern in ("build*/bin/tools/khy_impostor", "build*/bin/tools/khy_impostor.exe", "out/*/bin/tools/khy_impostor*"):
         hits = sorted(glob.glob(os.path.join(ROOT, pattern)), key=os.path.getmtime, reverse=True)
         if hits:
             return hits[0]
@@ -293,7 +293,7 @@ def impostor_tool():
 
 
 def copy_engine_textures(tool, roots, root, model, dest, dry, done):
-    """The pictures the engine draws `model` with (kke_impostor --list-textures), copied keeping their path in their pack."""
+    """The pictures the engine draws `model` with (khy_impostor --list-textures), copied keeping their path in their pack."""
     if not tool:
         return []
     cmd = [tool, "--list-textures"]
@@ -343,7 +343,7 @@ def main():
     ap.add_argument("--dry", action="store_true")
     ap.add_argument("--search", nargs="*", default=[])
     ap.add_argument("--only", action="store_true",
-                    help="search only the --search folders and the project (not <repo>/assets or $KKE_ASSETS_DIR): tests")
+                    help="search only the --search folders and the project (not <repo>/assets or $KHY_ASSETS_DIR): tests")
     ap.add_argument("--find", nargs="+", metavar="WORD", help="list the asset files whose name has all these words (no project needed)")
     ap.add_argument("--add", nargs="+", metavar="NAME", help="copy these models or animations, by name, into the project's assets/")
     a = ap.parse_args()
@@ -353,8 +353,8 @@ def main():
     roots = []
     if not a.only:
         roots = [os.path.join(ROOT, "assets"), os.path.join(ROOT, "assets", "synty"), os.path.join(ROOT, "assets", "animations")]
-        if os.environ.get("KKE_ASSETS_DIR"):
-            roots.append(os.environ["KKE_ASSETS_DIR"])
+        if os.environ.get("KHY_ASSETS_DIR"):
+            roots.append(os.environ["KHY_ASSETS_DIR"])
     roots += [os.path.abspath(s) for s in a.search] + [proj]
     by_name, by_stem = index_roots(roots)
     hints = Hints(proj if a.project else None)
@@ -363,8 +363,8 @@ def main():
         warnings.append(text)
         print("warning:", text)
     tex_done = set()
-    # (--only, tests with fake packs: only a tool named in $KKE_IMPOSTOR, never one found in the build folders)
-    tool = (os.environ.get("KKE_IMPOSTOR", "") if a.only else impostor_tool())
+    # (--only, tests with fake packs: only a tool named in $KHY_IMPOSTOR, never one found in the build folders)
+    tool = (os.environ.get("KHY_IMPOSTOR", "") if a.only else impostor_tool())
     if a.find:
         hits, total = find_by_name(by_name["\0all"], a.find)
         for p, r in hits:
@@ -449,7 +449,7 @@ def main():
             found += copy_engine_textures(tool, roots, root, hit, dest, a.dry, tex_done)
     lines = ["# Assets this project uses", "", "Made by `tools/project/gather_assets.py`.", "", "## Copied here (%d)" % len(found), ""]
     lines += ["- `%s` (%.1f KB)" % (n, s / 1024) for n, s in found] or ["(none found on this machine)"]
-    lines += ["", "## Named but not found (%d)" % len(missing), "", "Made at run time, downloaded by `kke_assets`, or in a pack this machine doesn't have.", ""]
+    lines += ["", "## Named but not found (%d)" % len(missing), "", "Made at run time, downloaded by `khy_assets`, or in a pack this machine doesn't have.", ""]
     lines += ["- `%s`" % n for n in missing]
     if warnings:
         lines += ["", "## Guessed: a name in more than one pack (%d)" % len(warnings), ""] + ["- %s" % w for w in warnings]

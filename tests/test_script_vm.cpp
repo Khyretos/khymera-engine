@@ -1,13 +1,13 @@
-#include "kke/DevTools.h"
-#include "kke/Steps.h"
-#include "kke/LuaAux.h"
-#include "kke/Profiler.h"
-#include "kke/Random.h"
-#include "kke/ScriptCalls.h"
-#include "kke/ScriptStore.h"
-#include "kke/ScriptTables.h"
-#include "kke/ScriptVM.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/DevTools.h"
+#include "khy/Steps.h"
+#include "khy/LuaAux.h"
+#include "khy/Profiler.h"
+#include "khy/Random.h"
+#include "khy/ScriptCalls.h"
+#include "khy/ScriptStore.h"
+#include "khy/ScriptTables.h"
+#include "khy/ScriptVM.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>
@@ -22,7 +22,7 @@
 #include <string>
 #include "TestOptional.h"
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 // setenv/unsetenv are POSIX; Windows has _putenv_s ("" removes it).
@@ -121,7 +121,7 @@ TEST(ScriptVM, EndlessLoopIsStopped) {
     EXPECT_EQ(globalNumber(vm, "after"), 42.0);
 }
 
-// The editor's Problems panel jumps to the loop the budget stopped (kke/Diagnostic.h).
+// The editor's Problems panel jumps to the loop the budget stopped (khy/Diagnostic.h).
 TEST(ScriptVM, RunawayStopSaysWhere) {
     ScriptVM::Limits lim;
     lim.instructionsPerCall = 2'000'000;
@@ -213,7 +213,7 @@ TEST(ScriptVM, TimersSimpleAndRepeating) {
     vm.updateTimers(1.0);
     EXPECT_EQ(globalNumber(vm, "once"), 1.0);
     EXPECT_EQ(globalNumber(vm, "rep"), 2.0);
-    for (const double t : kke::stepsBelow<double>(1.1, 5.0, 0.1)) vm.updateTimers(t);
+    for (const double t : khy::stepsBelow<double>(1.1, 5.0, 0.1)) vm.updateTimers(t);
     EXPECT_EQ(globalNumber(vm, "once"), 1.0);
     EXPECT_EQ(globalNumber(vm, "rep"), 3.0); // 3 repetitions, then gone
 }
@@ -222,7 +222,7 @@ TEST(ScriptVM, ReloadReplacesAScriptsHooksAndTimers) {
     ScriptVM vm;
     std::vector<std::string> unloaded;
     vm.onUnload = [&](const std::string& s) { unloaded.push_back(s); };
-    const std::string path = writeTemp("kke_reload_test.lua", R"(
+    const std::string path = writeTemp("khy_reload_test.lua", R"(
         hook.Add("Think", "count", function() hits = (hits or 0) + 1 end)
         timer.Create("t", 10, 0, function() end)
     )");
@@ -245,7 +245,7 @@ TEST(ScriptVM, AScriptLoadedAfterInitGetsItsInitAtOnce) {
     ScriptVM vm;
     ASSERT_TRUE(vm.runString(R"(shared.n = 0 hook.Add("Init", "first", function() shared.n = shared.n + 1 end))", "first.lua"));
     vm.callHook("Init");
-    const std::string path = writeTemp("kke_late_init_test.lua", R"(hook.Add("Init", "late", function() shared.n = shared.n + 10 end))");
+    const std::string path = writeTemp("khy_late_init_test.lua", R"(hook.Add("Init", "late", function() shared.n = shared.n + 10 end))");
     ASSERT_TRUE(vm.runFile(path)); // new while the game runs: only its own Init
     ASSERT_TRUE(vm.runString("a = shared.n"));
     EXPECT_EQ(globalNumber(vm, "a"), 11.0);
@@ -273,13 +273,13 @@ TEST(ScriptVM, BoundFunctionsAndVec) {
     EXPECT_NE(globalString(vm, "msg").find("bad argument"), std::string::npos);
 }
 
-// kke::luaError (kke/LuaAux.h): printf formats Lua's own formatter lacks,
+// khy::luaError (khy/LuaAux.h): printf formats Lua's own formatter lacks,
 // the script's place first like luaL_error, and no length limit.
 TEST(ScriptVM, LuaErrorTakesPrintfFormatsAndAnyLength) {
     ScriptVM vm;
-    vm.registerFunction("test", "range", [](lua_State* L) -> int { kke::luaError(L, "test.range: a number from 0 to %g, got %.1f", 15.0, 20.5); });
+    vm.registerFunction("test", "range", [](lua_State* L) -> int { khy::luaError(L, "test.range: a number from 0 to %g, got %.1f", 15.0, 20.5); });
     const std::string longName(3000, 'x');
-    vm.registerFunction("test", "long", [&longName](lua_State* L) -> int { kke::luaError(L, "%s: the end", longName.c_str()); });
+    vm.registerFunction("test", "long", [&longName](lua_State* L) -> int { khy::luaError(L, "%s: the end", longName.c_str()); });
     EXPECT_FALSE(vm.runString("\ntest.range()", "games/x/range.lua"));
     ASSERT_FALSE(vm.errors().empty());
     EXPECT_EQ(vm.errors().back().message.rfind("games/x/range.lua:2: test.range: a number from 0 to 15, got 20.5", 0), 0u) << vm.errors().back().message;
@@ -522,7 +522,7 @@ TEST(ScriptModule, ServerScriptsRunOnlyWhereThePhysicsIsTheTruth) {
     EXPECT_TRUE(ScriptModule::runsHere("scripts/sv_folder/rules.lua", false)); // the file name decides, not the folder
 }
 
-// ---------------------------------------------------------------- net.call (kke/ScriptCalls.h)
+// ---------------------------------------------------------------- net.call (khy/ScriptCalls.h)
 
 TEST(ScriptCalls, AGameAnswersItsOwnCallsOnTheNextUpdate) {
     // Offline or hosting: the same script works as it would online.
@@ -576,7 +576,7 @@ TEST(ScriptCalls, UnansweredCallsTimeOut) {
     ASSERT_TRUE(vm.runString(R"(net.call("slow", { x = 1 }, function(ok, why) late = why end))"));
     ASSERT_EQ(sent.size(), 1u);
     const auto call = ScriptCalls::decodeCall(sent[0]);
-    KKE_ASSERT_HAS_VALUE(call);
+    KHY_ASSERT_HAS_VALUE(call);
     EXPECT_EQ(call->name, "slow");
     calls.update(100.0 + calls.timeoutSeconds - 0.5);
     EXPECT_EQ(calls.waiting(), 1u);
@@ -592,7 +592,7 @@ TEST(ScriptCalls, UnansweredCallsTimeOut) {
     EXPECT_FALSE(vm.runString("net.call('x', string.rep('a', 600))"));
 }
 
-// ---------------------------------------------------------------- net.table / net.watch (kke/ScriptTables.h)
+// ---------------------------------------------------------------- net.table / net.watch (khy/ScriptTables.h)
 
 TEST(ScriptTables, AloneTheSameScriptsWork) {
     // Offline or hosting, the tables are here and watching them is local.
@@ -645,7 +645,7 @@ TEST(ScriptTables, AloneTheSameScriptsWork) {
     EXPECT_FALSE(vm.runString("red:count()"));
 }
 
-// ---------------------------------------------------------------- store.* (kke/ScriptStore.h)
+// ---------------------------------------------------------------- store.* (khy/ScriptStore.h)
 
 TEST(ScriptStore, SavesLoadsCountsAndLists) {
     ScriptVM vm;
@@ -688,7 +688,7 @@ TEST(ScriptStore, SavesLoadsCountsAndLists) {
 }
 
 TEST(ScriptStore, GamesCantSeeEachOthersSaves) {
-    auto shared = kke::storage::openStore("memory:");
+    auto shared = khy::storage::openStore("memory:");
     ASSERT_TRUE(shared);
     ScriptVM a, b;
     ScriptStore sa(*shared, "racer"), sb(*shared, "farm");
@@ -720,7 +720,7 @@ TEST(ScriptStore, MistakesAreScriptErrorsNotCrashes) {
 }
 
 TEST(ScriptStore, KeepsSavesInAFileAcrossRuns) {
-    const std::string path = (std::filesystem::temp_directory_path() / "kke_script_store.db").string();
+    const std::string path = (std::filesystem::temp_directory_path() / "khy_script_store.db").string();
     for (const char* ext : { "", "-wal", "-shm" }) std::filesystem::remove(path + ext);
     {
         ScriptVM vm;
@@ -736,7 +736,7 @@ TEST(ScriptStore, KeepsSavesInAFileAcrossRuns) {
     EXPECT_EQ(globalNumber(vm, "y"), 4);
 }
 
-// ---------------------------------------------------------------- saves.* (kke/SaveSlots.h, ENG-F53)
+// ---------------------------------------------------------------- saves.* (khy/SaveSlots.h, ENG-F53)
 
 TEST(ScriptSaves, WritesReadsListsAndRemoves) {
     ScriptVM vm;
@@ -771,7 +771,7 @@ TEST(ScriptSaves, WritesReadsListsAndRemoves) {
 }
 
 TEST(ScriptSaves, MigratesOldSavesAndRefusesNewerOnes) {
-    auto shared = kke::storage::openStore("memory:");
+    auto shared = khy::storage::openStore("memory:");
     ASSERT_TRUE(shared);
     {
         ScriptVM v1; // the game as it shipped: version 1 saves `health`
@@ -827,7 +827,7 @@ TEST(ScriptSaves, MistakesAreScriptErrors) {
 }
 
 // ENG-G18: fx.define takes an effect written as a Lua table; it reaches
-// kke::ParticleLibrary as the JSON its YAML would be.
+// khy::ParticleLibrary as the JSON its YAML would be.
 TEST(ScriptVM, TablesBecomeJson) {
     ScriptVM vm;
     lua_State* L = vm.state();
@@ -1022,20 +1022,20 @@ TEST(ScriptVM, HookCallsBehaveTheSameWithReusedCoroutines) {
     EXPECT_EQ(vm.currentSource(), "");
 }
 
-TEST(ScriptOptions, KkeOptionReadsItsOwnVariableOnly) {
-    kke::ScriptVM vm;
-    kke::ScriptModule::bindOptions(vm);
-    setEnv("KKE_OPTION_BIOME_PICK", "2");
-    setEnv("KKE_OPTION_NOT_SET", "");
+TEST(ScriptOptions, KhyOptionReadsItsOwnVariableOnly) {
+    khy::ScriptVM vm;
+    khy::ScriptModule::bindOptions(vm);
+    setEnv("KHY_OPTION_BIOME_PICK", "2");
+    setEnv("KHY_OPTION_NOT_SET", "");
     const bool ok = vm.runString(R"(
-        assert(kke.option("biome_pick") == "2")
-        assert(kke.option("Biome_Pick") == "2")
-        assert(kke.option("not_set") == nil)
-        local fine, why = pcall(kke.option, "../etc")
+        assert(khy.option("biome_pick") == "2")
+        assert(khy.option("Biome_Pick") == "2")
+        assert(khy.option("not_set") == nil)
+        local fine, why = pcall(khy.option, "../etc")
         assert(not fine and tostring(why):find("letters, digits"), tostring(why))
     )", "options.lua");
-    setEnv("KKE_OPTION_BIOME_PICK", "");
-    if constexpr (kke::dev::kEnabled) {
+    setEnv("KHY_OPTION_BIOME_PICK", "");
+    if constexpr (khy::dev::kEnabled) {
         EXPECT_TRUE(ok) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
     }
 }
@@ -1044,8 +1044,8 @@ TEST(ScriptOptions, KkeOptionReadsItsOwnVariableOnly) {
 // profile.modules lists it, and "last" orders by the latest frame: what made a
 // long frame long (the world builder's HITCHES log).
 TEST(ScriptProfile, LuaZonesAreTimedAndListedByTheLastFrame) {
-    kke::ScriptVM vm;
-    kke::ScriptModule::bindProfile(vm);
+    khy::ScriptVM vm;
+    khy::ScriptModule::bindProfile(vm);
     ASSERT_TRUE(vm.runString(R"(
         profile.push("t162e slow")
         local x = 0
@@ -1054,7 +1054,7 @@ TEST(ScriptProfile, LuaZonesAreTimedAndListedByTheLastFrame) {
         profile.push("t162e quick")
         profile.pop()
     )", "zones.lua")) << vm.errors().back().message;
-    kke::Profiler::get().endFrame(16.0);
+    khy::Profiler::get().endFrame(16.0);
     const bool ok = vm.runString(R"(
         local list = profile.modules(64, "last")
         local slow, quick
@@ -1086,11 +1086,11 @@ const char* kGarbageScript = R"(
 } // namespace
 
 TEST(ScriptVMCollector, IncrementalByDefaultAndGenerationalWhenAsked) {
-    kke::ScriptVM plain;
+    khy::ScriptVM plain;
     EXPECT_EQ(plain.collector(), "incremental");
-    kke::ScriptVM::Limits limits;
+    khy::ScriptVM::Limits limits;
     limits.generationalGc = true;
-    kke::ScriptVM gen(limits);
+    khy::ScriptVM gen(limits);
     EXPECT_EQ(gen.collector(), "generational");
     EXPECT_EQ(gen.collector(), "generational") << "reading the mode leaves it as it was";
 }
@@ -1099,10 +1099,10 @@ namespace {
 // setenv/unsetenv are POSIX; Windows has _putenv_s ("" removes it).
 void setLuaGcEnv(const char* value) {
 #if defined(_WIN32)
-    _putenv_s("KKE_LUA_GC", value);
+    _putenv_s("KHY_LUA_GC", value);
 #else
-    if (*value) setenv("KKE_LUA_GC", value, 1);
-    else unsetenv("KKE_LUA_GC");
+    if (*value) setenv("KHY_LUA_GC", value, 1);
+    else unsetenv("KHY_LUA_GC");
 #endif
 }
 } // namespace
@@ -1110,34 +1110,34 @@ void setLuaGcEnv(const char* value) {
 TEST(ScriptVMCollector, TheSwitchInTheEnvironmentWinsAndBothGiveTheSameAnswer) {
     double answer[2] = { 0.0, 0.0 };
     for (int mode = 0; mode < 2; ++mode) {
-        kke::ScriptVM::Limits limits;
+        khy::ScriptVM::Limits limits;
         limits.generationalGc = mode == 1;
-        kke::ScriptVM vm(limits);
+        khy::ScriptVM vm(limits);
         ASSERT_TRUE(vm.runString(kGarbageScript, "garbage")) << (vm.errors().empty() ? "" : vm.errors().back().message);
         answer[mode] = globalNumber(vm, "result", "garbage");
     }
     EXPECT_GT(answer[0], 0.0);
     EXPECT_EQ(answer[0], answer[1]);
     setLuaGcEnv("generational");
-    kke::ScriptVM forced;
+    khy::ScriptVM forced;
     EXPECT_EQ(forced.collector(), "generational");
     setLuaGcEnv("incremental");
-    kke::ScriptVM::Limits wantsGen;
+    khy::ScriptVM::Limits wantsGen;
     wantsGen.generationalGc = true;
-    kke::ScriptVM refused(wantsGen);
+    khy::ScriptVM refused(wantsGen);
     EXPECT_EQ(refused.collector(), "incremental");
     setLuaGcEnv("");
 }
 
 // Not run by default: the garbage-heavy script in both modes (task 109). The PC perf sheet runs
-//   kke_tests --gtest_also_run_disabled_tests --gtest_filter=ScriptVMCollector.DISABLED_PrintsTheTimeInBothModes
+//   khy_tests --gtest_also_run_disabled_tests --gtest_filter=ScriptVMCollector.DISABLED_PrintsTheTimeInBothModes
 TEST(ScriptVMCollector, DISABLED_PrintsTheTimeInBothModes) {
     for (int mode = 0; mode < 2; ++mode) {
         double best = 1e30;
         for (int rep = 0; rep < 5; ++rep) {
-            kke::ScriptVM::Limits limits;
+            khy::ScriptVM::Limits limits;
             limits.generationalGc = mode == 1;
-            kke::ScriptVM vm(limits);
+            khy::ScriptVM vm(limits);
             const auto start = std::chrono::steady_clock::now();
             vm.runString(kGarbageScript, "garbage");
             best = std::min(best, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());

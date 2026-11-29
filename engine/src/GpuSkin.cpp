@@ -1,6 +1,6 @@
-#include "kke/GpuSkin.h"
+#include "khy/GpuSkin.h"
 
-namespace kke {
+namespace khy {
 
 // packSkinBind: a mesh's bind vertices for the shader (kSkinBindVec4s per vertex).
 std::vector<glm::vec4> packSkinBind(const std::vector<ModelVertex>& vertices) {
@@ -73,4 +73,4 @@ void skinPackedVertex(const glm::vec4* bind, const glm::vec4* data, const SkinPu
     out[10] = b[1].w;
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,4 +1,4 @@
-#include "kke/EditorMachine.h"
+#include "khy/EditorMachine.h"
 
 #include <algorithm>
 #include <cmath>
@@ -7,7 +7,7 @@
 #include <map>
 #include <utility>
 
-namespace kke::editor {
+namespace khy::editor {
 namespace {
 
 using fsm::Kind;
@@ -312,4 +312,4 @@ std::vector<int> transitionsTaken(const fsm::Definition& def, const std::vector<
     return out;
 }
 
-} // namespace kke::editor
+} // namespace khy::editor

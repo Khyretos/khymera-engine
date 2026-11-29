@@ -69,7 +69,7 @@ local function kaching(dollars, pos)
   if not voice then voice = audio.event("ui.activate", opts); played = voice and "ui.activate" end
   -- What rang, in order (tests read it: shared.kachingLog, nil until a test sets it to {}).
   if shared.kachingLog then
-    table.insert(shared.kachingLog, { dollars = dollars, event = played or "none", wanted = tier and tier.event, pitch = opts.pitch, at = kke.time() })
+    table.insert(shared.kachingLog, { dollars = dollars, event = played or "none", wanted = tier and tier.event, pitch = opts.pitch, at = khy.time() })
   end
 end
 

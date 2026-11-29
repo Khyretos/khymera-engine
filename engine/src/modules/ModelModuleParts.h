@@ -3,21 +3,21 @@
 // ModelModule's push constants and shadow binder, shared by ModelModule.cpp and the
 // Vulkan half (backends/render/vulkan/ModelModuleVulkan.cpp).
 
-#include "kke/Pipeline.h"
-#include "kke/rhi/CommandList.h"
+#include "khy/Pipeline.h"
+#include "khy/rhi/CommandList.h"
 
 #include <glm/glm.hpp>
 
 #include <span>
 
-namespace kke {
+namespace khy {
 
-inline constexpr float kKkeTriangleShare = 0.1f; // KKE ray tracing traces about this share of a part's triangles
+inline constexpr float kKhyTriangleShare = 0.1f; // KHY ray tracing traces about this share of a part's triangles
 
 // Matches model.vert/model.frag: material = (metallic, roughness, overlay
 // tile size in metres or 0, overlay strength); tint.rgb = the material's
 // base colour times the instance tint (sRGB).
-// keep: the dither range of a LOD cross-fade (kke::lodFadeKeep): model.frag
+// keep: the dither range of a LOD cross-fade (khy::lodFadeKeep): model.frag
 // draws a pixel when keep.x <= its threshold < keep.y. emissive.rgb: the
 // material's glow (ModelMaterial::emissive). 128 bytes in all: Vulkan's
 // smallest guaranteed push-constant size, so nothing more fits here.
@@ -55,4 +55,4 @@ struct ShadowBinder {
     }
 };
 
-} // namespace kke
+} // namespace khy

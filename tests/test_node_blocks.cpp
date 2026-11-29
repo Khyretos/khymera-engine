@@ -1,13 +1,13 @@
-// More node-graph blocks and your own blocks (ENG-F51, kke/NodeGraph.h):
+// More node-graph blocks and your own blocks (ENG-F51, khy/NodeGraph.h):
 // sums, yes/no logic, words, remembering, "Only the first time", "One after
 // another", play.push / moveTo / setScore, and "Make a block" from picked
 // blocks, all run as the Lua they compile to.
 
-#include "kke/NodeGraph.h"
-#include "kke/PlayBlocks.h"
-#include "kke/PlayScript.h"
-#if KKE_ENABLE_LUA
-#include "kke/ScriptVM.h"
+#include "khy/NodeGraph.h"
+#include "khy/PlayBlocks.h"
+#include "khy/PlayScript.h"
+#if KHY_ENABLE_LUA
+#include "khy/ScriptVM.h"
 
 #include "FakePlayWorld.h"
 #endif
@@ -20,7 +20,7 @@
 #include <string>
 #include <vector>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 
@@ -134,7 +134,7 @@ TEST(NodeBlocks, BadSavedBlocksAreRefused) {
         << "a block id must not be a node id";
 }
 
-#if KKE_ENABLE_LUA
+#if KHY_ENABLE_LUA
 
 namespace {
 

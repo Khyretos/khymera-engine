@@ -1,5 +1,5 @@
 /*
- * Character creator (kke::CharacterCreatorModule), Kreative Kompas Night
+ * Character creator (khy::CharacterCreatorModule), Kreative Kompas Night
  * colours (night #0c0917, plum #1c1329, plum-2 #2c1f3f, violet #5c398e,
  * lilac #cca9ff, neon #bf4eff, orange #f3941f, mist #f4eefc).
  * Sizes in dp; RmlUi has no default stylesheet, so blocks say display: block.

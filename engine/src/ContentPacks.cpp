@@ -1,5 +1,5 @@
-#include "kke/ContentPacks.h"
-#include "kke/DataFile.h"
+#include "khy/ContentPacks.h"
+#include "khy/DataFile.h"
 
 #include <nlohmann/json.hpp>
 
@@ -10,7 +10,7 @@
 #include <tuple>
 #include <system_error>
 
-namespace kke::packs {
+namespace khy::packs {
 
 namespace fs = std::filesystem;
 using nlohmann::json;
@@ -231,7 +231,7 @@ bool parseManifestData(const json& j, PackManifest& out, std::string* error) {
     if (!m.publicKey.empty()) {
         seal::PublicKey k{};
         if (!seal::fromHex(m.publicKey, k)) {
-            fail(error, "\"public_key\" must be 64 hex digits (kke_seal keygen prints it)");
+            fail(error, "\"public_key\" must be 64 hex digits (khy_seal keygen prints it)");
             return false;
         }
     }
@@ -336,7 +336,7 @@ std::vector<PackManifest> discover(const std::vector<SearchRoot>& roots, std::ve
                 seal::PublicKey key{};
                 seal::fromHex(m.publicKey, key);
                 if (!hasSeal) {
-                    m.sealProblem = "has a public_key but no kke.seal";
+                    m.sealProblem = "has a public_key but no khy.seal";
                 } else {
                     const seal::Report r = seal::verify(folder, key);
                     m.sealed = r.ok();
@@ -399,15 +399,15 @@ void ModList::move(const std::string& id, size_t index) {
 std::string ModList::toJson() const {
     json packs = json::array();
     for (const Entry& e : entries) packs.push_back({ { "id", e.id }, { "enabled", e.enabled } });
-    return json{ { "format", "kke-modlist-1" }, { "packs", packs } }.dump(2) + "\n";
+    return json{ { "format", "khy-modlist-1" }, { "packs", packs } }.dump(2) + "\n";
 }
 
 bool ModList::fromJson(const std::string& text, ModList& out, std::string* error) {
     json j;
     if (!datafile::parseAny(text, j, error)) return false; // JSON or YAML
     try {
-        if (j.value("format", std::string()) != "kke-modlist-1") {
-            fail(error, "not a kke-modlist-1 file");
+        if (j.value("format", std::string()) != "khy-modlist-1") {
+            fail(error, "not a khy-modlist-1 file");
             return false;
         }
         ModList list;
@@ -739,4 +739,4 @@ SessionDiff compare(const std::vector<SessionPack>& host, const std::vector<Sess
     return d;
 }
 
-} // namespace kke::packs
+} // namespace khy::packs

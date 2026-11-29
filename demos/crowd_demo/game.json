@@ -1,8 +1,8 @@
 {
-  "id": "engine.kke.crowd_demo",
+  "id": "engine.khy.crowd_demo",
   "title": "Khymera Crowds",
   "description": "Thousands of POLYGON City people living in a small town (pavements, crossings with lights, benches, a busker, a hot dog stand, chats), and a plane of up to two million people the GPU moves itself, with or without collision. Both on an island with mountains, the open sea, weather and 3D clouds. A fly-over camera, a street-level walk, a drone over the crowd and a free camera; every cost on a slider; frame times against the 16.7 ms a 60 fps frame has.",
-  "recordEnv": { "KKE_WILD_SOURCE": "shipped" },
+  "recordEnv": { "KHY_WILD_SOURCE": "shipped" },
   "version": "0.1.0",
   "settings": { "graphics": { "msaa": 2 }, "performance": { "dynamicResolution": true } },
   "tags": ["demo", "crowds", "animation", "benchmark", "stress test"],

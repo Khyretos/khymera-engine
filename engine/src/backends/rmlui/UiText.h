@@ -2,7 +2,7 @@
 
 #include <RmlUi/Core/FontEngineInterface.h>
 #include <RmlUi/Core/TextInputHandler.h>
-#include <RmlUi/Core/Texture.h> // Rml::Texture defined, not only forward-declared beside kke::Texture (clang-tidy forward-declaration-namespace)
+#include <RmlUi/Core/Texture.h> // Rml::Texture defined, not only forward-declared beside khy::Texture (clang-tidy forward-declaration-namespace)
 
 #include <memory>
 #include <set>
@@ -12,19 +12,19 @@ namespace Rml {
 class TextInputContext;
 }
 
-namespace kke::ui {
+namespace khy::ui {
 
 // The game UI's font engine (docs/LOCALIZATION.md "Fonts"): RmlUi's HarfBuzz
 // engine (third_party/rmlui-harfbuzz), so Devanagari, Thai and the other scripts
 // that build syllables from several letters come out right, each run of a
 // string shaped with its own script's rules. Set it with
 // Rml::SetFontEngineInterface() before Rml::Initialise() and keep it alive
-// until after Rml::Shutdown(). Text arrives in display order (kke::bidi
+// until after Rml::Shutdown(). Text arrives in display order (khy::bidi
 // already joined and reordered right-to-left text), so it is laid out left
 // to right.
 std::unique_ptr<Rml::FontEngineInterface> makeShapingFontEngine();
 
-// Loads the world fonts (kke/WorldFonts.h) for `language` as fallback faces,
+// Loads the world fonts (khy/WorldFonts.h) for `language` as fallback faces,
 // skipping any in `loaded` ("path#face"), which it adds to. Returns how many
 // it loaded now.
 int loadWorldFonts(const std::string& language, std::set<std::string>& loaded, const std::string& fontsDir = "assets/fonts");
@@ -52,4 +52,4 @@ private:
     int m_start = 0, m_end = 0; // the composition's range in the field, in characters
 };
 
-} // namespace kke::ui
+} // namespace khy::ui

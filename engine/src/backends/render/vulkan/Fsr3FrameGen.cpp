@@ -1,28 +1,28 @@
 #include "Fsr3FrameGen.h"
 
-#include "kke/Log.h"
+#include "khy/Log.h"
 #include "VulkanDevice.h"
 
 #include <array>
 #include <vector>
 
-#if KKE_HAS_FSR3
-#include <kke_names.h> // before the SDK: FSR 3.1's copies of the names FSR 2 also has
+#if KHY_HAS_FSR3
+#include <khy_names.h> // before the SDK: FSR 3.1's copies of the names FSR 2 also has
 #include <sdk/backend/vk/ffx_vk.h>
 #include <sdk/framegeneration/fsr3/include/ffx_frameinterpolation.h>
 #include <sdk/framegeneration/fsr3/include/ffx_opticalflow.h>
 #endif
 
-namespace kke {
+namespace khy {
 
-#if KKE_HAS_FSR3
+#if KHY_HAS_FSR3
 
 struct Fsr3FrameGen::Impl {
     VulkanDevice& device;
     VkDeviceContext deviceContext{}; // the backend keeps a pointer to it
     std::vector<unsigned char> scratch;
     FfxInterface backend{};
-    // ~1 MB each on Linux (kke: twice the SDK's size): on the heap.
+    // ~1 MB each on Linux (khy: twice the SDK's size): on the heap.
     std::unique_ptr<FfxFrameInterpolationContext> fi;
     std::unique_ptr<FfxOpticalflowContext> of;
     bool haveFi = false, haveOf = false, haveShared = false, failed = false;
@@ -127,7 +127,7 @@ bool Fsr3FrameGen::ensure(VkExtent2D r, VkExtent2D d, VkFormat format) {
 bool Fsr3FrameGen::dispatch(VkCommandBuffer cmd, const Dispatch& in) {
     if (!m->haveFi || !m->haveOf || !m->haveShared) return false;
     const auto list = ffxGetCommandListVK(cmd);
-    const FfxApiResource picture = m->resource(in.picture, L"kke picture", FFX_API_RESOURCE_STATE_COMPUTE_READ);
+    const FfxApiResource picture = m->resource(in.picture, L"khy picture", FFX_API_RESOURCE_STATE_COMPUTE_READ);
     const FfxApiResource flowVector = m->backend.fpGetResource(&m->backend, m->flowVector);
     const FfxApiResource flowScd = m->backend.fpGetResource(&m->backend, m->flowScd);
 
@@ -151,7 +151,7 @@ bool Fsr3FrameGen::dispatch(VkCommandBuffer cmd, const Dispatch& in) {
     fi.displaySize = { in.output.extent.width, in.output.extent.height };
     fi.renderSize = { in.dilatedDepth.extent.width, in.dilatedDepth.extent.height };
     fi.currentBackBuffer = picture;
-    fi.output = m->resource(in.output, L"kke generated", FFX_API_RESOURCE_STATE_UNORDERED_ACCESS);
+    fi.output = m->resource(in.output, L"khy generated", FFX_API_RESOURCE_STATE_UNORDERED_ACCESS);
     fi.interpolationRect = { 0, 0, static_cast<int>(fi.displaySize.width), static_cast<int>(fi.displaySize.height) };
     // Asked for again, not reused from above: the first fpGetResource of a new image marks it
     // "content undefined" for whoever registers it. Optical flow has just written both, so
@@ -173,9 +173,9 @@ bool Fsr3FrameGen::dispatch(VkCommandBuffer cmd, const Dispatch& in) {
     fi.minMaxLuminance[0] = 0.0f;
     fi.minMaxLuminance[1] = 1.0f;
     fi.frameID = in.frameId;
-    fi.dilatedDepth = m->resource(in.dilatedDepth, L"kke dilated depth", FFX_API_RESOURCE_STATE_UNORDERED_ACCESS);
-    fi.dilatedMotionVectors = m->resource(in.dilatedMotion, L"kke dilated motion", FFX_API_RESOURCE_STATE_UNORDERED_ACCESS);
-    fi.reconstructedPrevDepth = m->resource(in.prevDepth, L"kke previous depth", FFX_API_RESOURCE_STATE_UNORDERED_ACCESS);
+    fi.dilatedDepth = m->resource(in.dilatedDepth, L"khy dilated depth", FFX_API_RESOURCE_STATE_UNORDERED_ACCESS);
+    fi.dilatedMotionVectors = m->resource(in.dilatedMotion, L"khy dilated motion", FFX_API_RESOURCE_STATE_UNORDERED_ACCESS);
+    fi.reconstructedPrevDepth = m->resource(in.prevDepth, L"khy previous depth", FFX_API_RESOURCE_STATE_UNORDERED_ACCESS);
     if (const FfxErrorCode err = ffxFrameInterpolationDispatch(m->fi.get(), &fi); err != FFX_OK) {
         log::get("FSR3")->warn("FSR 3 frame generation: interpolation failed ({}); off", int(err));
         m->failed = true;
@@ -197,4 +197,4 @@ bool Fsr3FrameGen::dispatch(VkCommandBuffer, const Dispatch&) { return false; }
 
 #endif
 
-} // namespace kke
+} // namespace khy

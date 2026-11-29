@@ -1,9 +1,9 @@
-#include "kke/AnimEvents.h"
+#include "khy/AnimEvents.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 void passedEvents(const std::vector<AnimEvent>& events, float before, float advance, float length, bool loop, bool fromStart,
                   std::vector<const AnimEvent*>& out, int maxPasses) {
@@ -37,4 +37,4 @@ void addAnimEvent(std::vector<AnimEvent>& events, float at, std::string name) {
     events.insert(pos, AnimEvent{at, std::move(name)});
 }
 
-} // namespace kke
+} // namespace khy

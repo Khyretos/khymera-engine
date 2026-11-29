@@ -1,10 +1,10 @@
-// kke/Gui.h on Dear ImGui: every call forwards to the ImGui call of the same name. The only file
+// khy/Gui.h on Dear ImGui: every call forwards to the ImGui call of the same name. The only file
 // besides the rest of this folder (DebugUi, the theme and fonts, the tooltip audit) that includes ImGui.
 // Another tool UI library implements the same header in its own folder (docs/BACKENDS.md).
 
-#include "kke/Gui.h"
-#include "kke/EditorUi.h"
-#include "kke/UiProbe.h"
+#include "khy/Gui.h"
+#include "khy/EditorUi.h"
+#include "khy/UiProbe.h"
 
 #include "ImGuiTypes.h"
 
@@ -19,7 +19,7 @@
 #include <cstring>
 #include <utility>
 
-namespace kke::gui {
+namespace khy::gui {
 
 // ---- the flag numbers are ImGui's: a library update that moves one fails here, not in a panel
 #include "GuiFlagChecks.inc"
@@ -203,7 +203,7 @@ void pushStyleVar(int v, Vec2 value) { ImGui::PushStyleVar(v, iv(value)); }
 void popStyleVar(int n) { ImGui::PopStyleVar(n); }
 void pushFont(Font* f, float size) { ImGui::PushFont(imFont(f), size); }
 void popFont() { ImGui::PopFont(); }
-Font* font() { return kkeFont(ImGui::GetFont()); }
+Font* font() { return khyFont(ImGui::GetFont()); }
 float fontSize() { return ImGui::GetFontSize(); }
 uint32_t colorU32(int c, float alpha) { return ImGui::GetColorU32(c, alpha); }
 uint32_t colorU32(uint32_t colour, float alpha) { return ImGui::GetColorU32(colour, alpha); }
@@ -938,4 +938,4 @@ bool isOver() { return ImGuizmo::IsOver(); }
 
 void showDemoWindow(bool* open) { ImGui::ShowDemoWindow(open); }
 
-} // namespace kke::gui
+} // namespace khy::gui

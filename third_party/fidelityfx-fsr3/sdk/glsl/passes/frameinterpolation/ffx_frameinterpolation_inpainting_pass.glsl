@@ -34,7 +34,7 @@
 
 #define FFX_FRAMEINTERPOLATION_BIND_UAV_OUTPUT                                  7
 
-#define FFX_FRAMEINTERPOLATION_BIND_UAV_INPAINTING_MASK                         9 // kke: SDK 2.4.0
+#define FFX_FRAMEINTERPOLATION_BIND_UAV_INPAINTING_MASK                         9 // khy: SDK 2.4.0
 
 #define FFX_FRAMEINTERPOLATION_BIND_CB_FRAMEINTERPOLATION                       8
 

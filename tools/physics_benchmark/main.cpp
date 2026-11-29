@@ -1,4 +1,4 @@
-// kke_physics_benchmark -- verifies PhysicsModule's real thread-pool
+// khy_physics_benchmark -- verifies PhysicsModule's real thread-pool
 // task system (see engine/src/modules/PhysicsModule.cpp) in isolation,
 // and measures its actual effect on this specific machine.
 //
@@ -15,7 +15,7 @@
 // honest speedup number can be measured on whatever hardware actually
 // has multiple cores -- run it and read the comparison it prints.
 //
-// USAGE: kke_physics_benchmark [numTets] [numSteps] [forceMultiWorkers]
+// USAGE: khy_physics_benchmark [numTets] [numSteps] [forceMultiWorkers]
 //   numTets defaults to enough tetrahedra to give the CPU real work
 //   (see kDefaultNumTets below) -- a single tetrahedron is too cheap
 //   to show a meaningful difference either way.
@@ -25,7 +25,7 @@
 //   comparison logic before trusting it) forcing real multithreading
 //   even on a machine where hardware_concurrency() reports 1.
 #include "AMD_FEMFX.h"
-#include "kke/Parse.h"
+#include "khy/Parse.h"
 #include <cstdio>
 #include <cstdlib>
 #if defined(_WIN32)
@@ -343,13 +343,13 @@ BenchmarkResult runBenchmark(int numWorkers, int numTetObjects, int numSteps) {
 
 int main(int argc, char** argv) {
     const int kDefaultNumTets = 8; // enough real work to be a meaningful comparison, not so much it's slow to run
-    int numTets = (argc > 1) ? kke::toInt(argv[1]) : kDefaultNumTets;
-    int numSteps = (argc > 2) ? kke::toInt(argv[2]) : 120;
+    int numTets = (argc > 1) ? khy::toInt(argv[1]) : kDefaultNumTets;
+    int numSteps = (argc > 2) ? khy::toInt(argv[2]) : 120;
 
     unsigned int hwThreads = std::thread::hardware_concurrency();
-    int multiWorkers = (argc > 3) ? kke::toInt(argv[3]) : ((hwThreads == 0) ? 1 : static_cast<int>(hwThreads));
+    int multiWorkers = (argc > 3) ? khy::toInt(argv[3]) : ((hwThreads == 0) ? 1 : static_cast<int>(hwThreads));
 
-    printf("kke_physics_benchmark: %d tetrahedra, %d steps, hardware_concurrency()=%u\n\n", numTets, numSteps, hwThreads);
+    printf("khy_physics_benchmark: %d tetrahedra, %d steps, hardware_concurrency()=%u\n\n", numTets, numSteps, hwThreads);
 
     printf("--- 1 worker (synchronous fallback path) ---\n");
     BenchmarkResult single = runBenchmark(1, numTets, numSteps);

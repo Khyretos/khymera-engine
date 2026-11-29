@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Makes a game's macOS .app from a build's bin/ folder (P3, docs/MACOS.md).
 #
-#   tools/packaging/macos_app.sh --bin build/bin --game kke_demo --out dist \
-#       [--name "KK Demo"] [--id com.kreativekompas.kke_demo] [--version 0.1.0] \
+#   tools/packaging/macos_app.sh --bin build/bin --game khy_demo --out dist \
+#       [--name "KK Demo"] [--id com.kreativekompas.khy_demo] [--version 0.1.0] \
 #       [--icon my.icns] [--moltenvk /path/to/libMoltenVK.dylib] [--no-sign]
 #
 # The bundle:

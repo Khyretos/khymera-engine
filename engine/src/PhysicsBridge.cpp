@@ -1,9 +1,9 @@
-#include "kke/PhysicsBridge.h"
+#include "khy/PhysicsBridge.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 void boxBounds(const BridgeBox& box, glm::vec3& min, glm::vec3& max) {
     const glm::mat3 r = glm::mat3_cast(box.rotation);
@@ -64,4 +64,4 @@ glm::vec3 boxContactImpulse(const BridgeBox& box, const std::vector<BridgeVertex
     return total;
 }
 
-} // namespace kke
+} // namespace khy

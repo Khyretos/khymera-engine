@@ -1,6 +1,6 @@
-#include "kke/Inventory.h"
+#include "khy/Inventory.h"
 
-#include "kke/DataFile.h"
+#include "khy/DataFile.h"
 
 #include <nlohmann/json.hpp>
 
@@ -8,7 +8,7 @@
 #include <cctype>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 // How data files and saves name the equipment slots (EquipSlot order).
@@ -471,4 +471,4 @@ float loadSpeedFactor(float weight, float maxWeight) {
     return 0.35f;
 }
 
-} // namespace kke
+} // namespace khy

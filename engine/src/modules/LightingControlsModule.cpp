@@ -1,14 +1,14 @@
-#include "kke/modules/LightingControlsModule.h"
-#include "kke/Text.h"
-#include "kke/Application.h"
-#include "kke/modules/UiModule.h"
-#include "kke/Log.h"
+#include "khy/modules/LightingControlsModule.h"
+#include "khy/Text.h"
+#include "khy/Application.h"
+#include "khy/modules/UiModule.h"
+#include "khy/Log.h"
 
 
 #include <stdexcept>
 #include <cstdlib>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -57,7 +57,7 @@ const char* kLightingControlsRml = R"(
 </head>
 <body style="width:100%; height:100%; pointer-events:none;">
     <div id="lighting-controls-panel" class="panel">
-        <h1 class="draggable-handle">Lighting Controls -- real kke::Lighting state, changed live</h1>
+        <h1 class="draggable-handle">Lighting Controls -- real khy::Lighting state, changed live</h1>
         <div class="row"><span>Ambient</span><input id="ambient" type="range" min="0" max="1" step="0.01" value="0.15"/></div>
         <div class="row"><span>Key light intensity</span><input id="key-intensity" type="range" min="0" max="3" step="0.05" value="1.0"/></div>
         <div class="row"><span>Fill light intensity</span><input id="fill-intensity" type="range" min="0" max="2" step="0.05" value="0.0"/></div>
@@ -83,7 +83,7 @@ float readSliderValue(ui::Element element, float fallback) {
 // UiModule applies specifically to input.range.
 void applyPreset(Application& app, ui::Document doc, const std::string& id) {
     Lighting& lighting = app.lighting();
-    auto setSlider = [doc](const char* elementId, float value) { doc.find(elementId).setValue(kke::floatText(value)); };
+    auto setSlider = [doc](const char* elementId, float value) { doc.find(elementId).setValue(khy::floatText(value)); };
 
     if (id == "preset-warm") {
         lighting.ambientColor = glm::vec3(0.15f, 0.15f, 0.15f);
@@ -132,7 +132,7 @@ void LightingControlsModule::init(Application& app) {
     m_app = &app;
     UiModule* ui = app.getModule<UiModule>();
     if (!ui || !ui->running()) {
-        throw std::runtime_error("LightingControlsModule requires kke::UiModule to be added and initialised first");
+        throw std::runtime_error("LightingControlsModule requires khy::UiModule to be added and initialised first");
     }
 
     m_document = ui->loadText(kLightingControlsRml, "lighting_controls");
@@ -155,8 +155,8 @@ void LightingControlsModule::init(Application& app) {
     // API; converted to a percentage of the 1600x900 reference design
     // size here, the one point they're actually applied.
     if (ui::Element panel = m_document.find("lighting-controls-panel")) {
-        panel.setProperty("left", kke::floatText(m_left / 1600.0f * 100.0f) + "%");
-        panel.setProperty("top", kke::floatText(m_top / 900.0f * 100.0f) + "%");
+        panel.setProperty("left", khy::floatText(m_left / 1600.0f * 100.0f) + "%");
+        panel.setProperty("top", khy::floatText(m_top / 900.0f * 100.0f) + "%");
     }
 
     for (const char* buttonId : { "preset-warm", "preset-dramatic", "preset-flat", "preset-reset" }) {
@@ -204,4 +204,4 @@ void LightingControlsModule::shutdown() {
     m_document.close(); // the preset buttons' listeners go with it
 }
 
-} // namespace kke
+} // namespace khy

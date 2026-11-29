@@ -1,10 +1,10 @@
-// A charged strike: see kke/ChargedStrike.h.
-#include "kke/ChargedStrike.h"
+// A charged strike: see khy/ChargedStrike.h.
+#include "khy/ChargedStrike.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 bool ChargedStrike::sweetAt(const ChargeSettings& s, float charge, float heldS) {
     return charge >= s.sweetFrom && charge <= s.sweetTo && heldS <= std::max(0.01f, s.maxS) + std::max(0.0f, s.sweetOverS);
@@ -47,4 +47,4 @@ void ChargedStrike::update(float dt, bool held) {
 
 void ChargedStrike::cancel() { m_state = ChargeState{}; }
 
-} // namespace kke
+} // namespace khy

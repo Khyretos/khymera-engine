@@ -1,6 +1,6 @@
-#include "kke/Application.h"
-#include "kke/EngineSettings.h"
-#include "kke/LightingBlock.h"
+#include "khy/Application.h"
+#include "khy/EngineSettings.h"
+#include "khy/LightingBlock.h"
 
 #include <gtest/gtest.h>
 
@@ -12,11 +12,11 @@
 #include <stdexcept>
 #include <vector>
 
-using kke::EngineSettings;
+using khy::EngineSettings;
 
 TEST(EngineSettings, DefaultsRoundTripThroughJson) {
     EngineSettings defaults;
-    EXPECT_EQ(kke::settingsFromJson(kke::settingsToJson(defaults)), defaults);
+    EXPECT_EQ(khy::settingsFromJson(khy::settingsToJson(defaults)), defaults);
 }
 
 TEST(EngineSettings, ModifiedValuesRoundTrip) {
@@ -51,7 +51,7 @@ TEST(EngineSettings, ModifiedValuesRoundTrip) {
     s.gameplay.maxPhysicsStepsPerFrame = 4;
     s.gameplay.showDamageNumbers = false;
     s.custom["favoriteColor"] = "teal";
-    EXPECT_EQ(kke::settingsFromJson(kke::settingsToJson(s)), s);
+    EXPECT_EQ(khy::settingsFromJson(khy::settingsToJson(s)), s);
 }
 
 // FSR 3 frame generation (ENG-F14): off unless the player turns it on.
@@ -59,7 +59,7 @@ TEST(EngineSettings, FrameGenerationIsOffByDefaultAndKept) {
     EXPECT_FALSE(EngineSettings{}.graphics.frameGeneration);
     EngineSettings s;
     s.graphics.frameGeneration = true;
-    EXPECT_TRUE(kke::settingsFromJson(kke::settingsToJson(s)).graphics.frameGeneration);
+    EXPECT_TRUE(khy::settingsFromJson(khy::settingsToJson(s)).graphics.frameGeneration);
 }
 
 TEST(EngineSettings, LevelOfDetailDefaultsToOnAndTheBiasIsClamped) {
@@ -67,17 +67,17 @@ TEST(EngineSettings, LevelOfDetailDefaultsToOnAndTheBiasIsClamped) {
     EXPECT_TRUE(s.graphics.autoLod);
     EXPECT_FLOAT_EQ(s.graphics.lodBias, 2.0f); // task 194: the higher-detail default
     EXPECT_EQ(s.graphics.lodBusyCopies, 10000); // task 194b: busy scenes draw full detail less far
-    EngineSettings busy = kke::settingsFromJson(R"({"graphics": {"lodBusyCopies": -5}})");
+    EngineSettings busy = khy::settingsFromJson(R"({"graphics": {"lodBusyCopies": -5}})");
     busy.sanitize();
     EXPECT_EQ(busy.graphics.lodBusyCopies, 0);
-    EngineSettings wild = kke::settingsFromJson(R"({"graphics": {"lodBias": 99}})");
+    EngineSettings wild = khy::settingsFromJson(R"({"graphics": {"lodBias": 99}})");
     wild.sanitize();
     EXPECT_FLOAT_EQ(wild.graphics.lodBias, 4.0f);
     wild.graphics.lodBias = 0.0f;
     wild.sanitize();
     EXPECT_FLOAT_EQ(wild.graphics.lodBias, 0.25f);
     EXPECT_FLOAT_EQ(s.graphics.lodFade, 0.0f); // TD-19: no dither by default
-    EngineSettings fade = kke::settingsFromJson(R"({"graphics": {"lodFade": 5}})");
+    EngineSettings fade = khy::settingsFromJson(R"({"graphics": {"lodFade": 5}})");
     fade.sanitize();
     EXPECT_FLOAT_EQ(fade.graphics.lodFade, 1.0f);
     fade.graphics.lodFade = -1.0f;
@@ -91,7 +91,7 @@ TEST(EngineSettings, TextureStreamingCanBeTurnedDownOrOff) {
     EXPECT_TRUE(s.graphics.textureStreaming);
     EXPECT_FLOAT_EQ(s.graphics.textureDetail, 1.0f);
     EXPECT_EQ(s.graphics.textureMemoryMb, 0);
-    EngineSettings wild = kke::settingsFromJson(R"({"graphics": {"textureDetail": 0.01, "textureMemoryMb": -5}})");
+    EngineSettings wild = khy::settingsFromJson(R"({"graphics": {"textureDetail": 0.01, "textureMemoryMb": -5}})");
     wild.sanitize();
     EXPECT_FLOAT_EQ(wild.graphics.textureDetail, 0.25f);
     EXPECT_EQ(wild.graphics.textureMemoryMb, 0);
@@ -101,7 +101,7 @@ TEST(EngineSettings, TextureStreamingCanBeTurnedDownOrOff) {
 }
 
 TEST(EngineSettings, MissingKeysKeepDefaults) {
-    EngineSettings s = kke::settingsFromJson(R"({"graphics": {"fieldOfView": 75}})");
+    EngineSettings s = khy::settingsFromJson(R"({"graphics": {"fieldOfView": 75}})");
     EXPECT_FLOAT_EQ(s.graphics.fieldOfView, 75.0f);
     EXPECT_TRUE(s.graphics.vsync);
     EXPECT_EQ(s.audio.master, 80);
@@ -109,14 +109,14 @@ TEST(EngineSettings, MissingKeysKeepDefaults) {
 }
 
 TEST(EngineSettings, WrongTypesAreIgnoredNotFatal) {
-    EngineSettings s = kke::settingsFromJson(R"({"graphics": {"vsync": "yes", "uiScale": [1]}, "audio": "loud"})");
+    EngineSettings s = khy::settingsFromJson(R"({"graphics": {"vsync": "yes", "uiScale": [1]}, "audio": "loud"})");
     EXPECT_TRUE(s.graphics.vsync);
     EXPECT_FLOAT_EQ(s.graphics.uiScale, 1.0f);
     EXPECT_EQ(s.audio.master, 80);
 }
 
 TEST(EngineSettings, OutOfRangeValuesAreClamped) {
-    EngineSettings s = kke::settingsFromJson(R"({
+    EngineSettings s = khy::settingsFromJson(R"({
         "graphics": {"fieldOfView": 5, "uiScale": 50, "brightness": -1, "frameRateLimit": 3, "msaa": 6},
         "audio": {"master": 400, "music": -3},
         "controls": {"mouseSensitivity": 0},
@@ -136,7 +136,7 @@ TEST(EngineSettings, OutOfRangeValuesAreClamped) {
 
 TEST(EngineSettings, ShadowResolutionIsOneOfTheSupportedSizes) {
     EXPECT_EQ(EngineSettings{}.graphics.shadowResolution, 2048);
-    auto read = [](int v) { return kke::settingsFromJson("{\"graphics\": {\"shadowResolution\": " + std::to_string(v) + "}}").graphics.shadowResolution; };
+    auto read = [](int v) { return khy::settingsFromJson("{\"graphics\": {\"shadowResolution\": " + std::to_string(v) + "}}").graphics.shadowResolution; };
     EXPECT_EQ(read(1024), 1024);
     EXPECT_EQ(read(2048), 2048);
     EXPECT_EQ(read(100), 1024);   // too small: the smallest size
@@ -145,20 +145,20 @@ TEST(EngineSettings, ShadowResolutionIsOneOfTheSupportedSizes) {
 }
 
 TEST(EngineSettings, ZeroFrameRateLimitMeansUnlimited) {
-    EngineSettings s = kke::settingsFromJson(R"({"graphics": {"frameRateLimit": 0}})");
+    EngineSettings s = khy::settingsFromJson(R"({"graphics": {"frameRateLimit": 0}})");
     EXPECT_FLOAT_EQ(s.graphics.frameRateLimit, 0.0f);
 }
 
 TEST(EngineSettings, KeyBindingsMergeWithDefaults) {
-    EngineSettings s = kke::settingsFromJson(R"({"controls": {"keyBindings": {"jump": "J", "sprint": "Left Shift"}}})");
+    EngineSettings s = khy::settingsFromJson(R"({"controls": {"keyBindings": {"jump": "J", "sprint": "Left Shift"}}})");
     EXPECT_EQ(s.controls.keyBindings.at("jump"), "J");
     EXPECT_EQ(s.controls.keyBindings.at("sprint"), "Left Shift");
     EXPECT_EQ(s.controls.keyBindings.at("move_forward"), "W"); // default kept
 }
 
 TEST(EngineSettings, InvalidJsonThrows) {
-    EXPECT_THROW(kke::settingsFromJson("{not json"), std::runtime_error);
-    EXPECT_THROW(kke::settingsFromJson("[1, 2, 3]"), std::runtime_error);
+    EXPECT_THROW(khy::settingsFromJson("{not json"), std::runtime_error);
+    EXPECT_THROW(khy::settingsFromJson("[1, 2, 3]"), std::runtime_error);
 }
 
 TEST(EngineSettings, InequalityOperator) {
@@ -169,31 +169,31 @@ TEST(EngineSettings, InequalityOperator) {
 }
 
 TEST(EngineSettings, FileRoundTripAndMissingFile) {
-    auto path = (std::filesystem::temp_directory_path() / "kke_settings_test.json").string();
+    auto path = (std::filesystem::temp_directory_path() / "khy_settings_test.json").string();
     EngineSettings s;
     s.graphics.fieldOfView = 100.0f;
-    ASSERT_TRUE(kke::saveSettingsFile(s, path));
+    ASSERT_TRUE(khy::saveSettingsFile(s, path));
     std::string error;
-    EXPECT_EQ(kke::loadSettingsFile(path, &error), s);
+    EXPECT_EQ(khy::loadSettingsFile(path, &error), s);
     EXPECT_TRUE(error.empty());
     std::remove(path.c_str());
 
-    EngineSettings missing = kke::loadSettingsFile(path, &error);
+    EngineSettings missing = khy::loadSettingsFile(path, &error);
     EXPECT_EQ(missing, EngineSettings{});
     EXPECT_FALSE(error.empty());
 }
 
 TEST(EngineSettings, CorruptFileFallsBackToDefaults) {
-    auto path = (std::filesystem::temp_directory_path() / "kke_settings_corrupt.json").string();
+    auto path = (std::filesystem::temp_directory_path() / "khy_settings_corrupt.json").string();
     { std::ofstream(path) << "{{{"; }
     std::string error;
-    EXPECT_EQ(kke::loadSettingsFile(path, &error), EngineSettings{});
+    EXPECT_EQ(khy::loadSettingsFile(path, &error), EngineSettings{});
     EXPECT_NE(error.find("invalid JSON"), std::string::npos);
     std::remove(path.c_str());
 }
 
 TEST(EngineSettings, SaveToUnwritablePathFails) {
-    EXPECT_FALSE(kke::saveSettingsFile(EngineSettings{}, "/nonexistent-dir/definitely/settings.json"));
+    EXPECT_FALSE(khy::saveSettingsFile(EngineSettings{}, "/nonexistent-dir/definitely/settings.json"));
 }
 
 TEST(EngineSettings, LanguageAndAccessibilityRoundTrip) {
@@ -210,7 +210,7 @@ TEST(EngineSettings, LanguageAndAccessibilityRoundTrip) {
     s.accessibility.highContrast = true;
     s.accessibility.reduceMotion = true;
     s.accessibility.screenReader = true;
-    const EngineSettings back = kke::settingsFromJson(kke::settingsToJson(s));
+    const EngineSettings back = khy::settingsFromJson(khy::settingsToJson(s));
     EXPECT_EQ(back, s);
     EXPECT_EQ(back.text.language, "pt-BR");
     EXPECT_EQ(back.accessibility.colorBlind, "deuteranopia");
@@ -224,7 +224,7 @@ TEST(EngineSettings, LanguageAndAccessibilityRoundTrip) {
 }
 
 TEST(EngineSettings, LanguageAndAccessibilityAreSanitised) {
-    const EngineSettings s = kke::settingsFromJson(R"({"text": {"language": "", "subtitleSize": 9, "subtitleBackground": -1},
+    const EngineSettings s = khy::settingsFromJson(R"({"text": {"language": "", "subtitleSize": 9, "subtitleBackground": -1},
         "accessibility": {"colorBlind": "rainbow", "colorBlindStrength": 7}})");
     EXPECT_EQ(s.text.language, "auto");
     EXPECT_FLOAT_EQ(s.text.subtitleSize, 2.5f);
@@ -232,7 +232,7 @@ TEST(EngineSettings, LanguageAndAccessibilityAreSanitised) {
     EXPECT_EQ(s.accessibility.colorBlind, "off");
     EXPECT_FLOAT_EQ(s.accessibility.colorBlindStrength, 1.0f);
     // An old file without them keeps the defaults.
-    const EngineSettings old = kke::settingsFromJson(R"({"graphics": {"vsync": false}})");
+    const EngineSettings old = khy::settingsFromJson(R"({"graphics": {"vsync": false}})");
     EXPECT_EQ(old.text.language, "auto");
     EXPECT_TRUE(old.text.subtitles);
 }
@@ -240,9 +240,9 @@ TEST(EngineSettings, LanguageAndAccessibilityAreSanitised) {
 TEST(EngineSettings, CrashReportsAreNeverSentUnlessThePlayerSaysSo) {
     EngineSettings s;
     EXPECT_FALSE(s.privacy.sendCrashReports); // off by default
-    EXPECT_FALSE(kke::settingsFromJson(R"({"graphics": {"vsync": false}})").privacy.sendCrashReports); // and an old file keeps it off
+    EXPECT_FALSE(khy::settingsFromJson(R"({"graphics": {"vsync": false}})").privacy.sendCrashReports); // and an old file keeps it off
     s.privacy.sendCrashReports = true;
-    const EngineSettings back = kke::settingsFromJson(kke::settingsToJson(s));
+    const EngineSettings back = khy::settingsFromJson(khy::settingsToJson(s));
     EXPECT_TRUE(back.privacy.sendCrashReports);
     EXPECT_EQ(back, s);
     EngineSettings other = s;
@@ -259,17 +259,17 @@ TEST(EngineSettings, WeatherCanBeTurnedDownOrOff) {
     s.graphics.weatherParticles = 0.25f;
     s.graphics.weatherSurfaces = 0.0f;
     s.graphics.weatherClouds = 0.5f;
-    const EngineSettings back = kke::settingsFromJson(kke::settingsToJson(s));
+    const EngineSettings back = khy::settingsFromJson(khy::settingsToJson(s));
     EXPECT_EQ(back, s);
     EXPECT_FLOAT_EQ(back.graphics.weatherSurfaces, 0.0f);
-    EngineSettings wild = kke::settingsFromJson(R"({"graphics": {"weatherParticles": 7, "weatherSurfaces": -1}})");
+    EngineSettings wild = khy::settingsFromJson(R"({"graphics": {"weatherParticles": 7, "weatherSurfaces": -1}})");
     wild.sanitize();
     EXPECT_FLOAT_EQ(wild.graphics.weatherParticles, 1.0f);
     EXPECT_FLOAT_EQ(wild.graphics.weatherSurfaces, 0.0f);
 }
 
 TEST(EngineSettings, TheSkyCanBeCalmedOrTurnedOff) {
-    kke::EngineSettings s;
+    khy::EngineSettings s;
     EXPECT_FLOAT_EQ(s.graphics.skyTwinkle, 1.0f);
     EXPECT_FLOAT_EQ(s.graphics.cloudDetail, 1.0f);
     EXPECT_FLOAT_EQ(s.graphics.cloudShadows, 1.0f);
@@ -278,17 +278,17 @@ TEST(EngineSettings, TheSkyCanBeCalmedOrTurnedOff) {
     s.graphics.cloudShadows = 7.0f;
     s.sanitize();
     EXPECT_FLOAT_EQ(s.graphics.cloudShadows, 1.0f) << "0..1";
-    const kke::EngineSettings back = kke::settingsFromJson(kke::settingsToJson(s));
+    const khy::EngineSettings back = khy::settingsFromJson(khy::settingsToJson(s));
     EXPECT_FLOAT_EQ(back.graphics.skyTwinkle, 0.0f);
     EXPECT_FLOAT_EQ(back.graphics.cloudDetail, 0.5f);
     EXPECT_TRUE(back == s);
     s.graphics.cloudVolume = 0.0f; // flat clouds, even where a game uses 3D ones
-    const kke::EngineSettings flat = kke::settingsFromJson(kke::settingsToJson(s));
+    const khy::EngineSettings flat = khy::settingsFromJson(khy::settingsToJson(s));
     EXPECT_FLOAT_EQ(flat.graphics.cloudVolume, 0.0f);
     EXPECT_FALSE(flat == back);
     EXPECT_FLOAT_EQ(s.graphics.cloudGlow, 1.0f) << "the sunset glow is on by default";
     s.graphics.cloudGlow = 0.0f;
-    const kke::EngineSettings noGlow = kke::settingsFromJson(kke::settingsToJson(s));
+    const khy::EngineSettings noGlow = khy::settingsFromJson(khy::settingsToJson(s));
     EXPECT_FLOAT_EQ(noGlow.graphics.cloudGlow, 0.0f);
     EXPECT_FALSE(noGlow == flat);
 }
@@ -297,14 +297,14 @@ TEST(EngineSettings, VirtualTexturesCanBeTurnedOffOrGivenLessMemory) {
     EngineSettings s;
     EXPECT_TRUE(s.graphics.virtualTexturing);
     EXPECT_EQ(s.graphics.virtualTextureMb, 64);
-    EngineSettings wild = kke::settingsFromJson(R"({"graphics": {"virtualTexturing": false, "virtualTextureMb": 3}})");
+    EngineSettings wild = khy::settingsFromJson(R"({"graphics": {"virtualTexturing": false, "virtualTextureMb": 3}})");
     wild.sanitize();
     EXPECT_FALSE(wild.graphics.virtualTexturing);
     EXPECT_EQ(wild.graphics.virtualTextureMb, 16);
     wild.graphics.virtualTextureMb = 100000;
     wild.sanitize();
     EXPECT_EQ(wild.graphics.virtualTextureMb, 512);
-    const EngineSettings back = kke::settingsFromJson(kke::settingsToJson(wild));
+    const EngineSettings back = khy::settingsFromJson(khy::settingsToJson(wild));
     EXPECT_FALSE(back.graphics.virtualTexturing);
     EXPECT_EQ(back.graphics.virtualTextureMb, 512);
 }
@@ -313,7 +313,7 @@ TEST(EngineSettings, RendererChoiceIsKeptAndUnknownNamesAreAutomatic) {
     EngineSettings s;
     EXPECT_EQ(s.graphics.renderer, "auto");
     s.graphics.renderer = "gl";
-    EXPECT_EQ(kke::settingsFromJson(kke::settingsToJson(s)).graphics.renderer, "gl");
+    EXPECT_EQ(khy::settingsFromJson(khy::settingsToJson(s)).graphics.renderer, "gl");
     s.graphics.renderer = "directx";
     s.sanitize();
     EXPECT_EQ(s.graphics.renderer, "auto");
@@ -326,10 +326,10 @@ TEST(EngineSettings, TheWatersEdgeCanBeTurnedDownOrOff) {
     EXPECT_FLOAT_EQ(s.graphics.waterShore, 1.0f);
     s.graphics.waterFoam = 0.0f;
     s.graphics.waterShore = 0.5f;
-    const EngineSettings back = kke::settingsFromJson(kke::settingsToJson(s));
+    const EngineSettings back = khy::settingsFromJson(khy::settingsToJson(s));
     EXPECT_EQ(back, s);
     EXPECT_FLOAT_EQ(back.graphics.waterShore, 0.5f);
-    EngineSettings wild = kke::settingsFromJson(R"({"graphics": {"waterFoam": 3, "waterShore": -2}})");
+    EngineSettings wild = khy::settingsFromJson(R"({"graphics": {"waterFoam": 3, "waterShore": -2}})");
     wild.sanitize();
     EXPECT_FLOAT_EQ(wild.graphics.waterFoam, 1.0f);
     EXPECT_FLOAT_EQ(wild.graphics.waterShore, 0.0f);
@@ -340,31 +340,31 @@ TEST(EngineSettings, RiverFlowSpeedIsKeptAndClamped) {
     EngineSettings s;
     EXPECT_FLOAT_EQ(s.graphics.waterFlow, 1.0f);
     s.graphics.waterFlow = 0.5f;
-    const EngineSettings back = kke::settingsFromJson(kke::settingsToJson(s));
+    const EngineSettings back = khy::settingsFromJson(khy::settingsToJson(s));
     EXPECT_EQ(back, s);
     EXPECT_FLOAT_EQ(back.graphics.waterFlow, 0.5f);
-    EngineSettings wild = kke::settingsFromJson(R"({"graphics": {"waterFlow": 7}})");
+    EngineSettings wild = khy::settingsFromJson(R"({"graphics": {"waterFlow": 7}})");
     wild.sanitize();
     EXPECT_FLOAT_EQ(wild.graphics.waterFlow, 2.0f);
-    wild = kke::settingsFromJson(R"({"graphics": {"waterFlow": -1}})");
+    wild = khy::settingsFromJson(R"({"graphics": {"waterFlow": -1}})");
     wild.sanitize();
     EXPECT_FLOAT_EQ(wild.graphics.waterFlow, 0.0f);
     s.graphics.waterFlow = 1.5f;
     EXPECT_NE(back, s);
 }
 
-// Task 140: the splash spray (kke::FluidSprayRenderer) is a player setting, 0 (none) .. 1, kept and clamped.
+// Task 140: the splash spray (khy::FluidSprayRenderer) is a player setting, 0 (none) .. 1, kept and clamped.
 TEST(EngineSettings, SplashSprayCanBeTurnedDownOrOff) {
     EngineSettings s;
     EXPECT_FLOAT_EQ(s.graphics.waterSpray, 1.0f);
     s.graphics.waterSpray = 0.25f;
-    const EngineSettings back = kke::settingsFromJson(kke::settingsToJson(s));
+    const EngineSettings back = khy::settingsFromJson(khy::settingsToJson(s));
     EXPECT_EQ(back, s);
     EXPECT_FLOAT_EQ(back.graphics.waterSpray, 0.25f);
-    EngineSettings wild = kke::settingsFromJson(R"({"graphics": {"waterSpray": 4}})");
+    EngineSettings wild = khy::settingsFromJson(R"({"graphics": {"waterSpray": 4}})");
     wild.sanitize();
     EXPECT_FLOAT_EQ(wild.graphics.waterSpray, 1.0f);
-    wild = kke::settingsFromJson(R"({"graphics": {"waterSpray": -1}})");
+    wild = khy::settingsFromJson(R"({"graphics": {"waterSpray": -1}})");
     wild.sanitize();
     EXPECT_FLOAT_EQ(wild.graphics.waterSpray, 0.0f);
     s.graphics.waterSpray = 0.0f;
@@ -374,11 +374,11 @@ TEST(EngineSettings, SplashSprayCanBeTurnedDownOrOff) {
 // The sliders reach the shaders: the lighting block's cloudGlow (the vec4 before the ground
 // mist's four and the toon light's at its end) carries foam in y and the wet banks and shallows in z (ocean.frag, terrain.frag).
 TEST(EngineSettings, TheWatersEdgeSlidersReachTheLightingBlock) {
-    EngineSettings s = kke::settingsFromJson(R"({"graphics": {"waterFoam": 0, "waterShore": 0.25}})");
+    EngineSettings s = khy::settingsFromJson(R"({"graphics": {"waterFoam": 0, "waterShore": 0.25}})");
     s.sanitize();
-    kke::Lighting lighting;
+    khy::Lighting lighting;
     lighting.water = { s.graphics.waterFoam, s.graphics.waterShore }; // as SettingsModule::apply does
-    const std::vector<uint8_t> block = kke::LightingBlock::compose(lighting, glm::vec3(0.0f), glm::mat4(1.0f), glm::mat4(1.0f));
+    const std::vector<uint8_t> block = khy::LightingBlock::compose(lighting, glm::vec3(0.0f), glm::mat4(1.0f), glm::mat4(1.0f));
     constexpr size_t kGlowFromEnd = 7 * sizeof(glm::vec4); // cloudGlow, then mistGrid, mistShape, cutout, mistSlab, cutoutView, toon
     ASSERT_GE(block.size(), kGlowFromEnd);
     glm::vec4 glow;
@@ -386,7 +386,7 @@ TEST(EngineSettings, TheWatersEdgeSlidersReachTheLightingBlock) {
     EXPECT_FLOAT_EQ(glow.y, 0.0f);
     EXPECT_FLOAT_EQ(glow.z, 0.25f);
     lighting.water = {};
-    std::memcpy(&glow, kke::LightingBlock::compose(lighting, glm::vec3(0.0f), glm::mat4(1.0f), glm::mat4(1.0f)).data() + block.size() - kGlowFromEnd, sizeof(glow));
+    std::memcpy(&glow, khy::LightingBlock::compose(lighting, glm::vec3(0.0f), glm::mat4(1.0f), glm::mat4(1.0f)).data() + block.size() - kGlowFromEnd, sizeof(glow));
     EXPECT_FLOAT_EQ(glow.y, 1.0f);
     EXPECT_FLOAT_EQ(glow.z, 1.0f);
 }
@@ -398,11 +398,11 @@ TEST(EngineSettings, ProbeVisibilityAndGlowLightCanBeTurnedOff) {
     EXPECT_FLOAT_EQ(s.graphics.glowLight, 1.0f);
     s.graphics.probeVisibility = false;
     s.graphics.glowLight = 0.25f;
-    const EngineSettings back = kke::settingsFromJson(kke::settingsToJson(s));
+    const EngineSettings back = khy::settingsFromJson(khy::settingsToJson(s));
     EXPECT_EQ(back, s);
     EXPECT_FALSE(back.graphics.probeVisibility);
     EXPECT_FLOAT_EQ(back.graphics.glowLight, 0.25f);
-    EngineSettings wild = kke::settingsFromJson(R"({"graphics": {"glowLight": 7}})");
+    EngineSettings wild = khy::settingsFromJson(R"({"graphics": {"glowLight": 7}})");
     wild.sanitize();
     EXPECT_FLOAT_EQ(wild.graphics.glowLight, 1.0f);
 }

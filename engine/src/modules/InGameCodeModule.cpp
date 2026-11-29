@@ -1,19 +1,19 @@
-#include "kke/modules/InGameCodeModule.h"
+#include "khy/modules/InGameCodeModule.h"
 
-#include "kke/Application.h"
-#include "kke/CodeCheck.h"
-#include "kke/CodeSyntax.h"
-#include "kke/InputEvent.h"
-#include "kke/Log.h"
-#include "kke/LuaAux.h"
-#include "kke/RmlTextSafety.h"
-#include "kke/Window.h"
-#include "kke/ScriptVM.h"
-#include "kke/modules/GameShellModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/ScriptModule.h"
-#include "kke/modules/UiModule.h"
-#include "kke/modules/VirtualInputModule.h"
+#include "khy/Application.h"
+#include "khy/CodeCheck.h"
+#include "khy/CodeSyntax.h"
+#include "khy/InputEvent.h"
+#include "khy/Log.h"
+#include "khy/LuaAux.h"
+#include "khy/RmlTextSafety.h"
+#include "khy/Window.h"
+#include "khy/ScriptVM.h"
+#include "khy/modules/GameShellModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/ScriptModule.h"
+#include "khy/modules/UiModule.h"
+#include "khy/modules/VirtualInputModule.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -25,7 +25,7 @@
 
 #include <lua.h>
 
-namespace kke {
+namespace khy {
 
 namespace fs = std::filesystem;
 
@@ -572,4 +572,4 @@ void InGameCodeModule::bindLua() {
     });
 }
 
-} // namespace kke
+} // namespace khy

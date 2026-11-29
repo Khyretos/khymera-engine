@@ -1,12 +1,12 @@
-#include "kke/ScriptStore.h"
-#include "kke/LuaAux.h"
+#include "khy/ScriptStore.h"
+#include "khy/LuaAux.h"
 
 #include <lua.h>
 
 #include <cmath>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 ScriptStore::ScriptStore(std::string url, const std::string& game) : m_url(std::move(url)), m_collection(collectionFor(game)), m_game(game) {}
 
@@ -47,7 +47,7 @@ namespace {
 std::string checkKey(lua_State* L, int index, const char* fn) {
     size_t len = 0;
     const char* k = luaL_checklstring(L, index, &len);
-    if (len == 0 || len > storage::Store::kMaxKey) kke::luaError(L, "store.%s: the name must be 1-%d characters", fn, int(storage::Store::kMaxKey));
+    if (len == 0 || len > storage::Store::kMaxKey) khy::luaError(L, "store.%s: the name must be 1-%d characters", fn, int(storage::Store::kMaxKey));
     return std::string(k, len);
 }
 
@@ -58,7 +58,7 @@ void ScriptStore::bind(ScriptVM& vm) {
     // author sees it in the Scripts panel), not a crash or a silent no-op.
     auto open = [this](lua_State* L, const char* fn) -> storage::Store& {
         storage::Store* s = store();
-        if (!s) kke::luaError(L, "store.%s: can't open the save (%s): %s", fn, m_url.c_str(), m_error.c_str());
+        if (!s) khy::luaError(L, "store.%s: can't open the save (%s): %s", fn, m_url.c_str(), m_error.c_str());
         return *s;
     };
     auto result = [](lua_State* L, bool ok, storage::Store& s) {
@@ -159,7 +159,7 @@ void ScriptStore::bind(ScriptVM& vm) {
 
 namespace {
 
-constexpr const char* kMigrations = "kke.saves.migrations";
+constexpr const char* kMigrations = "khy.saves.migrations";
 
 std::string checkSlot(lua_State* L, int index, const char* fn) {
     size_t len = 0;
@@ -167,7 +167,7 @@ std::string checkSlot(lua_State* L, int index, const char* fn) {
     if (lua_type(L, index) == LUA_TNUMBER) p = lua_tolstring(L, index, &len); // saves.read(1) is slot "1"
     else p = luaL_checklstring(L, index, &len);
     std::string slot(p, len);
-    if (!SaveSlots::validSlot(slot)) kke::luaError(L, "saves.%s: a slot name is 1-64 letters, digits, spaces, _ - or .", fn);
+    if (!SaveSlots::validSlot(slot)) khy::luaError(L, "saves.%s: a slot name is 1-64 letters, digits, spaces, _ - or .", fn);
     return slot;
 }
 
@@ -192,7 +192,7 @@ void pushInfo(lua_State* L, const SaveInfo& info) {
 void ScriptStore::bindSaves(ScriptVM& vm) {
     auto open = [this](lua_State* L, const char* fn) -> SaveSlots& {
         SaveSlots* s = saveSlots();
-        if (!s) kke::luaError(L, "saves.%s: can't open the save (%s): %s", fn, m_url.c_str(), m_error.c_str());
+        if (!s) khy::luaError(L, "saves.%s: can't open the save (%s): %s", fn, m_url.c_str(), m_error.c_str());
         return *s;
     };
 
@@ -313,4 +313,4 @@ void ScriptStore::bindSaves(ScriptVM& vm) {
     });
 }
 
-} // namespace kke
+} // namespace khy

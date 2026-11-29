@@ -1,12 +1,12 @@
 # Runs the Windows tests natively on a Windows CI runner (Kees's PC,
-# `runs-on: windows`), the way tools/vm/kke_vm.py windows-test runs them in
-# the VM: the package zip and the tests folder (bin/tests: kke_tests.exe and its
+# `runs-on: windows`), the way tools/vm/khy_vm.py windows-test runs them in
+# the VM: the package zip and the tests folder (bin/tests: khy_tests.exe and its
 # DLLs) from the soucouyant cross build,
 # the source tree linked at its build-machine path (some tests read shaders,
 # scenes and fonts from there), the unit tests, then every demo through
-# kke_benchmark. Results go to -Results: kke_tests.json, kke_tests.log,
+# khy_benchmark. Results go to -Results: khy_tests.json, khy_tests.log,
 # bench\ (the benchmark's files) and problems.txt (one line per problem);
-# `kke_vm.py summarize` turns them into summary.md. Vulkan is whatever the
+# `khy_vm.py summarize` turns them into summary.md. Vulkan is whatever the
 # PC has (lavapipe on the CPU on Kees's PC).
 param(
     [Parameter(Mandatory = $true)][string]$Package,
@@ -25,7 +25,7 @@ $ErrorActionPreference = 'Stop'
 $WorkUnzip = Join-Path $Work 'unzip'
 $WorkSrc = Join-Path $Work 'src'
 New-Item -ItemType Directory -Force $WorkUnzip, $WorkSrc, $Results | Out-Null
-# Absolute: kke_tests.exe and kke_benchmark.exe run in $pkg and would read a relative path from there.
+# Absolute: khy_tests.exe and khy_benchmark.exe run in $pkg and would read a relative path from there.
 $Results = (Resolve-Path $Results).Path
 
 tar.exe -xf $Package -C $WorkUnzip
@@ -36,7 +36,7 @@ $pkg = Join-Path $Work 'pkg'
 Remove-Item -Recurse -Force $pkg -ErrorAction SilentlyContinue
 Move-Item $top.FullName $pkg
 
-foreach ($f in 'games\kke_demo.exe', 'editor\kke_editor.exe', 'runtime\shaders', 'runtime\assets', 'benchmark\kke_benchmark.exe') {
+foreach ($f in 'games\khy_demo.exe', 'editor\khy_editor.exe', 'runtime\shaders', 'runtime\assets', 'benchmark\khy_benchmark.exe') {
     if (-not (Test-Path (Join-Path $pkg $f))) { throw "$f is missing from $Package" }
 }
 Copy-Item -Recurse $Tests "$pkg\tests"
@@ -55,24 +55,24 @@ if (-not (Test-Path (Join-Path $link 'engine\shaders'))) { throw "source tree no
 Write-Output "unpacked $Package into $pkg; source tree linked at $link"
 
 # --- Unit tests ---------------------------------------------------------
-$testRun = Start-Process -FilePath (Join-Path $pkg 'tests\kke_tests.exe') -WorkingDirectory (Join-Path $pkg 'tests') -ArgumentList '--gtest_brief=1', ('--gtest_output=json:' + (Join-Path $Results 'kke_tests.json')) -RedirectStandardOutput (Join-Path $Results 'kke_tests.log') -RedirectStandardError (Join-Path $Results 'kke_tests.err.log') -NoNewWindow -PassThru
+$testRun = Start-Process -FilePath (Join-Path $pkg 'tests\khy_tests.exe') -WorkingDirectory (Join-Path $pkg 'tests') -ArgumentList '--gtest_brief=1', ('--gtest_output=json:' + (Join-Path $Results 'khy_tests.json')) -RedirectStandardOutput (Join-Path $Results 'khy_tests.log') -RedirectStandardError (Join-Path $Results 'khy_tests.err.log') -NoNewWindow -PassThru
 
 if (-not $testRun.WaitForExit($TestsTimeout * 1000)) {
     $testRun.Kill()
-    Add-Content (Join-Path $Results 'problems.txt') "kke_tests.exe did not finish within $TestsTimeout s (a hang)"
+    Add-Content (Join-Path $Results 'problems.txt') "khy_tests.exe did not finish within $TestsTimeout s (a hang)"
 }
 
-Get-Content (Join-Path $Results 'kke_tests.log') -Tail 15
+Get-Content (Join-Path $Results 'khy_tests.log') -Tail 15
 
-# --- Demos (kke_benchmark) ----------------------------------------------
+# --- Demos (khy_benchmark) ----------------------------------------------
 $benchArgs = @('--no-wait', '--no-open', '--out', (Join-Path $Results 'bench'))
 if ($Quick) { $benchArgs += '--quick' }
 
-$bench = Start-Process -FilePath (Join-Path $pkg 'benchmark\kke_benchmark.exe') -WorkingDirectory (Join-Path $pkg 'benchmark') -ArgumentList $benchArgs -RedirectStandardOutput (Join-Path $Results 'bench.log') -RedirectStandardError (Join-Path $Results 'bench.err.log') -NoNewWindow -PassThru
+$bench = Start-Process -FilePath (Join-Path $pkg 'benchmark\khy_benchmark.exe') -WorkingDirectory (Join-Path $pkg 'benchmark') -ArgumentList $benchArgs -RedirectStandardOutput (Join-Path $Results 'bench.log') -RedirectStandardError (Join-Path $Results 'bench.err.log') -NoNewWindow -PassThru
 
 if (-not $bench.WaitForExit($BenchTimeout * 1000)) {
     $bench.Kill()
-    Add-Content (Join-Path $Results 'problems.txt') "kke_benchmark did not finish within $BenchTimeout s"
+    Add-Content (Join-Path $Results 'problems.txt') "khy_benchmark did not finish within $BenchTimeout s"
 }
 
-Write-Output "kke_benchmark exit code $($bench.ExitCode)"
+Write-Output "khy_benchmark exit code $($bench.ExitCode)"

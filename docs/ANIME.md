@@ -4,13 +4,13 @@ The anime style is a different way of drawing a character, not a reshaped
 realistic one: its own bodies (big painted eyes, a small nose and mouth,
 gacha proportions), its own materials and its own lighting, in the spirit
 of Genshin Impact and Blue Protocol. The realistic and anime styles share
-the skeleton's names only (kke::AnimRig pairs VRM, MakeHuman and Unreal
+the skeleton's names only (khy::AnimRig pairs VRM, MakeHuman and Unreal
 names), so an animation made for one plays on the other.
 
-## VRM avatars (kke/Vrm.h)
+## VRM avatars (khy/Vrm.h)
 
 Anime bodies are VRM files: the glTF-based format VRoid Studio and most
-anime character tools export. `kke::loadVrm(path)` reads VRM 0.x:
+anime character tools export. `khy::loadVrm(path)` reads VRM 0.x:
 
 - the mesh and skeleton, through the engine's glTF import;
 - the face's morph targets and the expressions built from them
@@ -28,7 +28,7 @@ expressions (about 50,000 vertices for a VRoid avatar).
 
 VRM 1.0 files say so in the error; reading them is still to do.
 
-## Spring bones (kke/VrmSprings.h)
+## Spring bones (khy/VrmSprings.h)
 
 VRM 0.x's spring bones, as the format specifies them: each joint's tail
 keeps its momentum less the drag, is pulled back towards its rest
@@ -37,7 +37,7 @@ of the avatar's collider spheres. In world space, so turning or walking
 the figure swings the hair. A few hundred joints a character, stepped at
 30 Hz or finer.
 
-## Drawing them (kke/AnimeRenderer.h)
+## Drawing them (khy/AnimeRenderer.h)
 
 MToon, pushed towards the gacha look:
 
@@ -68,8 +68,8 @@ It casts shadows with the engine's shadow map like any other mesh.
 The Realistic and Anime buttons switch bodies. Anime shows VRoid's CC0
 sample avatars (`assets/anime/HairSample_Female.vrm` and
 `HairSample_Male.vrm`, by the Female / Male buttons), blinking now and then and
-breathing, their hair on spring bones. `KKE_CREATOR_STYLE=anime` and
-`KKE_CREATOR_EXPRESSION=joy` set the style and a held expression for
+breathing, their hair on spring bones. `KHY_CREATOR_STYLE=anime` and
+`KHY_CREATOR_EXPRESSION=joy` set the style and a held expression for
 screenshots.
 
 The avatars are VRoid Project's own samples, released under CC0 on
@@ -81,7 +81,7 @@ Other VRoid samples (AvatarSample_A-C) are not CC0 and are not used.
 ## Clothes
 
 The wardrobe (docs/HUMANS.md "Clothes", `garments()`) works on the avatars
-too: `dressVrm()` (`kke/VrmClothes.h`) cuts each garment from the avatar's own
+too: `dressVrm()` (`khy/VrmClothes.h`) cuts each garment from the avatar's own
 skin, the same cuts the realistic body wears, by naming every skin vertex's
 bone in MakeHuman's words and giving the arms a position along the bone
 (a VRoid avatar stands in a T, so height says nothing there):

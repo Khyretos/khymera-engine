@@ -9,7 +9,7 @@ read (the base mesh, the morph targets, the modifier lists, the skeleton
 and its weights); none of MakeHuman's AGPL program code is used or
 copied, so the pack carries no AGPL terms.
 
-The pack (format below, read by kke::HumanPack) holds:
+The pack (format below, read by khy::HumanPack) holds:
 
 - the base mesh: every vertex, the UVs, the quads and which group
   (body, helper-hair, joint-*, ...) each quad belongs to;

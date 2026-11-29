@@ -1,7 +1,7 @@
-// Windows hot reload (kke/HotPe.h, task 74c): the copy of a hot module gets the running game's name in place of the
+// Windows hot reload (khy/HotPe.h, task 74c): the copy of a hot module gets the running game's name in place of the
 // stand-in import, and its .pdb name points at the copied .pdb. Tested on a small PE file built here, so it runs on
 // every platform.
-#include "kke/HotPe.h"
+#include "khy/HotPe.h"
 
 #include <gtest/gtest.h>
 
@@ -9,11 +9,11 @@
 #include <string>
 #include <vector>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 
-const std::string kPdb = "C:\\kke\\build\\bin\\hot\\libspinner.pdb";
+const std::string kPdb = "C:\\khy\\build\\bin\\hot\\libspinner.pdb";
 
 void put16(std::vector<uint8_t>& b, size_t at, uint32_t v) {
     b[at] = uint8_t(v);
@@ -71,14 +71,14 @@ TEST(HotPe, TheCopyImportsFromTheGameAndNamesItsOwnPdb) {
     auto image = smallPe();
     HotPeFix fix;
     std::string error;
-    ASSERT_TRUE(fixHotModuleCopy(image, "starter_game.exe", "kke-hot-7-0-libspinner.pdb", &fix, &error)) << error;
+    ASSERT_TRUE(fixHotModuleCopy(image, "starter_game.exe", "khy-hot-7-0-libspinner.pdb", &fix, &error)) << error;
     EXPECT_TRUE(fix.hostImport);
     EXPECT_TRUE(fix.pdbFound);
     EXPECT_TRUE(fix.pdbChanged);
     EXPECT_EQ(fix.pdbBefore, kPdb);
     EXPECT_EQ(at(image, 0x300), "KERNEL32.dll"); // other imports stay
     EXPECT_EQ(at(image, 0x380), "starter_game.exe");
-    EXPECT_EQ(at(image, 0x540 + 24), "kke-hot-7-0-libspinner.pdb");
+    EXPECT_EQ(at(image, 0x540 + 24), "khy-hot-7-0-libspinner.pdb");
     for (size_t i = 0x380 + 16; i < 0x380 + kHotHostStandIn.size(); ++i) ASSERT_EQ(image[i], 0) << "the rest of the old name is cleared";
     EXPECT_EQ(at(image, 0x540), std::string("RSDS")); // the record itself is untouched (the GUID ties it to the .pdb)
 }
@@ -98,7 +98,7 @@ TEST(HotPe, OnlyTheStandInIsReplacedAndOnlyPeFilesAreTouched) {
     auto image = smallPe("other.dll");
     HotPeFix fix;
     EXPECT_TRUE(fixHotModuleCopy(image, "game.exe", "", &fix));
-    EXPECT_FALSE(fix.hostImport); // the caller refuses such a library: it was not built with kke_add_hot_module
+    EXPECT_FALSE(fix.hostImport); // the caller refuses such a library: it was not built with khy_add_hot_module
     EXPECT_FALSE(fix.pdbChanged);
     EXPECT_EQ(at(image, 0x380), "other.dll");
 

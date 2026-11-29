@@ -34,7 +34,7 @@ The MVP is milestone **M1 "grey-box slice"** from design/07, cut to what proves 
 | 9 | Items (4) | Sledgehammer, pistol, grenade, C4 (see 4. Items) | Lua; damage numbers from `data/items.json` |
 | 10 | Slap | Tap F (pad X) to shove, hold to charge a harder slap; a slapped carrier drops the crate; crates fly | Lua ray in front + impulse; rival bodies get `ragdoll.hit`. The player's own body is only pushed (no active ragdoll yet: engine work, D14) |
 | 11 | Spawn protection | 10 s after every spawn, a countdown on the HUD; you can't be slapped or thrown; ends early when you attack | Lua rules; `match.json` `spawn_protect_s` |
-| 12 | Camera | Close, mid and far third-person distances (mouse wheel, the engine's camera.zoom action), aim (right mouse) zooms over the shoulder | Our PlayerModule's `kke::CameraRig` (game C++) |
+| 12 | Camera | Close, mid and far third-person distances (mouse wheel, the engine's camera.zoom action), aim (right mouse) zooms over the shoulder | Our PlayerModule's `khy::CameraRig` (game C++) |
 | 13 | Body and driver kept apart | The code treats "a player" in one shape (p1, p2), and the rival AI on its own | `scripts/_people.lua` (D24) |
 | 14 | HUD | Crates carried, item held, both demolition gauges, protection countdown, match time | RmlUi page `ui/hud.rml` |
 

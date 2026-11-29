@@ -1,7 +1,7 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 
-// ENG-G17: the scene's one tone-map pass. Drawn by kke::Renderer as the
+// ENG-G17: the scene's one tone-map pass. Drawn by khy::Renderer as the
 // first thing in the UI pass, over the whole swapchain image: it reads the
 // HDR scene image (linear scene light, any render scale: the sampler
 // filters it up), applies exposure, the curve and the look once per pixel,
@@ -19,11 +19,11 @@ layout(set = 0, binding = 1) uniform sampler2D uBloom; // ENG-F10, half resoluti
 layout(set = 0, binding = 2) uniform sampler3D uLut;   // ENG-F10: the colour LUT (size^3, read with texelFetch)
 
 layout(push_constant) uniform Post {
-    vec4 tone;       // x = kke::ToneMapper, y = exposure, z = 1: encode sRGB here, w = bloom's share of the light
+    vec4 tone;       // x = khy::ToneMapper, y = exposure, z = 1: encode sRGB here, w = bloom's share of the light
     vec4 lookSlope;  // rgb = slope, a = saturation
     vec4 lookOffset; // rgb = offset, a = 1 when a look is set
     vec4 lookPower;  // rgb = power, a = the colour LUT's size (0 = none)
-    vec4 colorRow0;  // docs/ACCESSIBILITY.md: the colour-blind correction's rows (kke::Accessibility::colorMatrixRows);
+    vec4 colorRow0;  // docs/ACCESSIBILITY.md: the colour-blind correction's rows (khy::Accessibility::colorMatrixRows);
     vec4 colorRow1;  // colorRow0.w = 1 when it is on
     vec4 colorRow2;
     vec4 upscale;    // x = 1: FSR 1-style upscaling (ENG-F14, render scale below 1), y = sharpness in stops (0 = most),
@@ -42,7 +42,7 @@ vec3 srgbToLinearExact(vec3 c) {
     return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
 }
 
-// kke::ColorLut::apply: the tetrahedral read of the table, on display-encoded colour.
+// khy::ColorLut::apply: the tetrahedral read of the table, on display-encoded colour.
 vec3 lutApply(vec3 c, int size) {
     vec3 p = clamp(c, 0.0, 1.0) * float(size - 1);
     ivec3 i = min(ivec3(p), ivec3(size - 2));
@@ -61,7 +61,7 @@ vec3 lutApply(vec3 c, int size) {
 
 void main() {
     vec3 light = post.upscale.x > 0.5 ? fsrUpscale(inUv, post.upscale.y) : texture(uScene, inUv).rgb;
-    // See-through (kke::Renderer::setSeeThrough): the background was cleared
+    // See-through (khy::Renderer::setSeeThrough): the background was cleared
     // to black and no sky drawn, so black light is the real world showing.
     float alpha = post.upscale.z > 0.5 ? clamp(max(light.r, max(light.g, light.b)) * 1000.0, 0.0, 1.0) : 1.0;
     if (post.tone.w > 0.0) light = mix(light, texture(uBloom, inUv).rgb, post.tone.w);

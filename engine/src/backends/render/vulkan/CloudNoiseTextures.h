@@ -1,5 +1,5 @@
 #pragma once
-// Credit: see kke/CloudNoise.h.
+// Credit: see khy/CloudNoise.h.
 
 #include <volk.h>
 #include <vk_mem_alloc.h>
@@ -10,12 +10,12 @@
 #include <cstdint>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 class VulkanDevice;
 
 
-// kke::CloudNoise on the GPU: the shape and detail textures (RGBA8, 3D, with
+// khy::CloudNoise on the GPU: the shape and detail textures (RGBA8, 3D, with
 // mips), sampled with linear filtering and wrapping in every direction (they
 // tile). The upload waits for the copy (a few milliseconds).
 class CloudNoiseTextures {
@@ -37,4 +37,4 @@ private:
     VkSampler m_sampler = VK_NULL_HANDLE;
 };
 
-} // namespace kke
+} // namespace khy

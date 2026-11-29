@@ -6,7 +6,7 @@
 #include <cmath>
 #include <vector>
 
-using kke_destruct::SimFrames;
+using khy_destruct::SimFrames;
 
 namespace {
 struct Played {
@@ -36,7 +36,7 @@ TEST(SimFrames, AtSixtyAFrameIsTheOldFrameNumber) {
     SimFrames f;
     for (int i = 1; i <= 240; ++i) {
         f.advance(1.0 / 60.0);
-        EXPECT_EQ(f.frame(), i) << "one frame is one 60th, as KKE_FIXED_DT=60 always was";
+        EXPECT_EQ(f.frame(), i) << "one frame is one 60th, as KHY_FIXED_DT=60 always was";
         EXPECT_EQ(f.every(30), i % 30 == 0) << i;
         EXPECT_EQ(f.reached(120), i == 120) << i;
     }

@@ -1,13 +1,13 @@
-// C++ hot reload (kke/HotModule.h, task 74b): a game module in a shared library, swapped for its new build with its
+// C++ hot reload (khy/HotModule.h, task 74b): a game module in a shared library, swapped for its new build with its
 // state. The library is opened from a fresh copy each time (the build may overwrite the file at any moment, and two
 // loads of one path would hand back the old code), checked before anything is torn down, and only then swapped in.
 // The idea (copy, load, swap, hand the state over) is the usual one of live-coding hosts such as cr.h (Danny Angelo
 // Carminati Grein, MIT, github.com/fungos/cr) and Live++; this is our own code.
-#include "kke/HotModule.h"
+#include "khy/HotModule.h"
 
-#include "kke/Application.h"
-#include "kke/HotPe.h"
-#include "kke/Log.h"
+#include "khy/Application.h"
+#include "khy/HotPe.h"
+#include "khy/Log.h"
 
 #include <nlohmann/json.hpp>
 
@@ -30,7 +30,7 @@
 #include <unistd.h>
 #endif
 
-namespace kke {
+namespace khy {
 
 int hotModuleLinkToEngine(int version) { return version; }
 
@@ -61,7 +61,7 @@ std::string lastWindowsError() {
 }
 
 // The copy Windows loads: the program's real name in place of the stand-in import, and the .pdb name pointing at
-// the copied .pdb (kke/HotPe.h). The original .dll and .pdb stay free for the linker.
+// the copied .pdb (khy/HotPe.h). The original .dll and .pdb stay free for the linker.
 bool writeWindowsCopy(const std::filesystem::path& from, const std::filesystem::path& to, std::filesystem::path& pdbCopy, std::string& why) {
     std::ifstream in(from, std::ios::binary);
     std::vector<uint8_t> image((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
@@ -83,7 +83,7 @@ bool writeWindowsCopy(const std::filesystem::path& from, const std::filesystem::
         // A long temp path may not fit where the linker wrote a short one: the bare file name is found next to the copy.
         if (pdbName.empty() || !fixHotModuleCopy(image, host, pdbCopy.filename().string(), &fix, &why)) return false;
     }
-    if (!fix.hostImport) return why = from.string() + " does not import the engine from the game (build it with kke_add_hot_module)", false;
+    if (!fix.hostImport) return why = from.string() + " does not import the engine from the game (build it with khy_add_hot_module)", false;
     std::ofstream out(to, std::ios::binary | std::ios::trunc);
     out.write(reinterpret_cast<const char*>(image.data()), std::streamsize(image.size()));
     if (!out) return why = "can't write " + to.string(), false;
@@ -177,7 +177,7 @@ bool HotLibrary::load(std::string* error, const std::function<void(Module&)>& re
     // A copy with its own name: the loader then really opens the new code, and the build can write the file again.
     auto handle = std::make_shared<Handle>();
     handle->copy = std::filesystem::temp_directory_path(ec) /
-                   ("kke-hot-" + std::to_string(processId()) + "-" + std::to_string(g_copies++) + "-" + m_file.filename().string());
+                   ("khy-hot-" + std::to_string(processId()) + "-" + std::to_string(g_copies++) + "-" + m_file.filename().string());
 #if defined(_WIN32)
     std::string why;
     if (!writeWindowsCopy(m_file, handle->copy, handle->pdbCopy, why)) return fail(m_file.string() + " did not load: " + why);
@@ -188,10 +188,10 @@ bool HotLibrary::load(std::string* error, const std::function<void(Module&)>& re
 #endif
     handle->lib = openLibrary(handle->copy, why);
     if (!handle->lib) return fail(m_file.string() + " did not load: " + why + " (an engine function the game never uses is not there to call)");
-    const auto api = reinterpret_cast<ApiFn>(findSymbol(handle->lib, "kke_hot_api"));
-    handle->create = reinterpret_cast<CreateFn>(findSymbol(handle->lib, "kke_hot_create"));
-    handle->destroy = reinterpret_cast<DestroyFn>(findSymbol(handle->lib, "kke_hot_destroy"));
-    if (!api || !handle->create || !handle->destroy) return fail(m_file.string() + " is not a hot module (no KKE_HOT_MODULE(...) in it)");
+    const auto api = reinterpret_cast<ApiFn>(findSymbol(handle->lib, "khy_hot_api"));
+    handle->create = reinterpret_cast<CreateFn>(findSymbol(handle->lib, "khy_hot_create"));
+    handle->destroy = reinterpret_cast<DestroyFn>(findSymbol(handle->lib, "khy_hot_destroy"));
+    if (!api || !handle->create || !handle->destroy) return fail(m_file.string() + " is not a hot module (no KHY_HOT_MODULE(...) in it)");
     if (api() != kHotModuleApi) return fail(m_file.string() + " was built for hot module version " + std::to_string(api()) + ", this engine has " + std::to_string(kHotModuleApi));
     Module* next = handle->create();
     if (!next) return fail(m_file.string() + " made no module");
@@ -332,7 +332,7 @@ void HotModuleHost::shutdown() {
 
 std::vector<std::string> hotModulesFromEnvironment() {
     std::vector<std::string> out;
-    const char* list = std::getenv("KKE_HOT_MODULES");
+    const char* list = std::getenv("KHY_HOT_MODULES");
     if (!list) return out;
     const std::string all = list;
 #if defined(_WIN32)
@@ -348,4 +348,4 @@ std::vector<std::string> hotModulesFromEnvironment() {
     return out;
 }
 
-} // namespace kke
+} // namespace khy

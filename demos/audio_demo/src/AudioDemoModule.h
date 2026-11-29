@@ -1,9 +1,9 @@
 #pragma once
 
-#include "kke/AudioMixer.h"
-#include "kke/Module.h"
-#include "kke/RigidWorld.h"
-#include "kke/modules/ModelModule.h"
+#include "khy/AudioMixer.h"
+#include "khy/Module.h"
+#include "khy/RigidWorld.h"
+#include "khy/modules/ModelModule.h"
 
 #include <glm/glm.hpp>
 
@@ -13,13 +13,13 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 class AudioModule;
 class OrbitCameraModule;
 class RigidBodyModule;
-} // namespace kke
+} // namespace khy
 
-namespace kke_audio_demo {
+namespace khy_audio_demo {
 
 // Every case the audio engine handles, one station each, side by side on a
 // long field (docs/AUDIO.md "Audio demo"): open air, a small stone room, a
@@ -28,25 +28,25 @@ namespace kke_audio_demo {
 // circling your head, navigation pings. You stand at the station's
 // listening spot; turning the camera turns your ears.
 //
-// KKE_AUDIO_DEMO_TOUR=1 visits every station in turn and logs what the
+// KHY_AUDIO_DEMO_TOUR=1 visits every station in turn and logs what the
 // engine measured there (room, how much got through the walls, whether it
-// came through a door); KKE_AUDIO_DEMO_EXIT=1 closes the demo after the
-// tour. With KKE_AUDIO_RECORD=tour.wav the whole run is saved to listen to.
-class AudioDemoModule : public kke::Module {
+// came through a door); KHY_AUDIO_DEMO_EXIT=1 closes the demo after the
+// tour. With KHY_AUDIO_RECORD=tour.wav the whole run is saved to listen to.
+class AudioDemoModule : public khy::Module {
 public:
     const char* name() const override { return "AudioDemo"; }
     bool drawsOnGlTier() const override { return true; } // its drawing goes through the RHI the GL tier runs
-    std::vector<kke::ModuleDependency> dependencies() const override;
-    void init(kke::Application& app) override;
-    void update(const kke::UpdateContext& ctx) override;
+    std::vector<khy::ModuleDependency> dependencies() const override;
+    void init(khy::Application& app) override;
+    void update(const khy::UpdateContext& ctx) override;
     void renderUi() override;
     void shutdown() override;
 
     enum class Kind : uint8_t { Field, StoneRoom, Hall, Padded, Walls, Door, Crates, Footsteps, Circle, Pings, Count };
 
 private:
-    using ModelId = kke::ModelModule::ModelId;
-    using InstanceId = kke::ModelModule::InstanceId;
+    using ModelId = khy::ModelModule::ModelId;
+    using InstanceId = khy::ModelModule::InstanceId;
     // A sound that repeats at one spot.
     struct Emitter {
         glm::vec3 position{0.0f};
@@ -74,7 +74,7 @@ private:
         std::vector<bool> emitterVia;      // per emitter: came through an opening
     };
     struct Crate {
-        kke::RigidWorld::BodyId body = kke::RigidWorld::kNoBody;
+        khy::RigidWorld::BodyId body = khy::RigidWorld::kNoBody;
         InstanceId instance = 0;
         float size = 0.5f, age = 0.0f;
     };
@@ -92,15 +92,15 @@ private:
     void tickStation(float dt);
     void measure();
     void logMeasured(const Station& s, const Measured& m) const;
-    kke::Listener listener() const;
+    khy::Listener listener() const;
     void defineInput();
     void buildPanel();
 
-    kke::Application* m_app = nullptr;
-    kke::AudioModule* m_audio = nullptr;
-    kke::RigidBodyModule* m_bodies = nullptr;
-    kke::ModelModule* m_models = nullptr;
-    kke::OrbitCameraModule* m_camera = nullptr;
+    khy::Application* m_app = nullptr;
+    khy::AudioModule* m_audio = nullptr;
+    khy::RigidBodyModule* m_bodies = nullptr;
+    khy::ModelModule* m_models = nullptr;
+    khy::OrbitCameraModule* m_camera = nullptr;
     std::map<uint32_t, ModelId> m_cubes;
     std::vector<Station> m_stations;
     int m_current = -1;
@@ -115,13 +115,13 @@ private:
     InstanceId m_walker = 0, m_circler = 0, m_earsMarker = 0;
     float m_nextStep = 0.0f, m_nextTick = 0.0f, m_nextPing = 0.0f;
     int m_stepCount = 0;
-    kke::SpatialMode m_modeBefore = kke::SpatialMode::Stereo;
+    khy::SpatialMode m_modeBefore = khy::SpatialMode::Stereo;
     bool m_forcedBinaural = false;
     bool m_tour = false, m_exitAfterTour = false;
     float m_tourLeft = 0.0f;
     int m_uiFrames = 0;
     int m_stationIndex = 0, m_modeIndex = 0; // the panel's view of m_current and the spatial mode
-    std::vector<kke::SpatialMode> m_modes;   // the panel's choices of how to hear
+    std::vector<khy::SpatialMode> m_modes;   // the panel's choices of how to hear
 };
 
-} // namespace kke_audio_demo
+} // namespace khy_audio_demo

@@ -5,17 +5,17 @@
 // another player holds.
 
 #include "FlyingModule.h"
-#include "kke/Parse.h"
+#include "khy/Parse.h"
 
-#include "kke/DevTools.h"
-#include "kke/Log.h"
-#include "kke/Random.h"
-#include "kke/modules/GameShellModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/LobbyModule.h"
-#include "kke/modules/NetModule.h"
-#include "kke/modules/UiModule.h"
-#include "kke/ui/Page.h"
+#include "khy/DevTools.h"
+#include "khy/Log.h"
+#include "khy/Random.h"
+#include "khy/modules/GameShellModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/LobbyModule.h"
+#include "khy/modules/NetModule.h"
+#include "khy/modules/UiModule.h"
+#include "khy/ui/Page.h"
 
 
 
@@ -29,7 +29,7 @@ namespace flying {
 
 namespace {
 
-using IM = kke::InputModule;
+using IM = khy::InputModule;
 
 const char* const kNames[] = { "Skye", "Juno", "Rocket", "Kestrel", "Nova", "Blaze", "Comet", "Swift", "Talon", "Echo", "Zephyr", "Orbit" };
 struct Colour {
@@ -57,55 +57,55 @@ struct SkyPick {
 const SkyPick kSkies[] = { { "Day", "clear_day" }, { "Morning", "morning" }, { "Golden hour", "golden_hour" }, { "Sunset", "sunset" }, { "Stormy", "stormy" } };
 const char* const kModeNames[] = { "Race", "Stunts", "Free flight", "Dogfight" };
 
-void axisKeys(kke::InputMap& in, const char* action, kke::Key plus, kke::Key minus) {
-    kke::Binding p = IM::bind(action, IM::key(plus), kke::Trigger::Continuous);
-    kke::Binding m = IM::bind(action, IM::key(minus), kke::Trigger::Continuous);
+void axisKeys(khy::InputMap& in, const char* action, khy::Key plus, khy::Key minus) {
+    khy::Binding p = IM::bind(action, IM::key(plus), khy::Trigger::Continuous);
+    khy::Binding m = IM::bind(action, IM::key(minus), khy::Trigger::Continuous);
     m.scale = -1.0f;
     in.addBinding(p);
     in.addBinding(m);
 }
-void padStick(kke::InputMap& in, const char* action, kke::PadAxis axis, float scale, float deadzone = 0.12f) {
-    kke::Binding b = IM::bind(action, IM::padAxis(axis), kke::Trigger::Continuous);
+void padStick(khy::InputMap& in, const char* action, khy::PadAxis axis, float scale, float deadzone = 0.12f) {
+    khy::Binding b = IM::bind(action, IM::padAxis(axis), khy::Trigger::Continuous);
     b.scale = scale;
     b.deadzone = deadzone;
     in.addBinding(b);
 }
-kke::InputSource joyAxis(int axis, int8_t half = 0) { return { kke::SourceKind::JoyAxis, 0, axis, half }; }
-kke::InputSource joyButton(int button) { return { kke::SourceKind::JoyButton, 0, button, 0 }; }
-kke::InputSource joyHat(int direction) { return { kke::SourceKind::JoyHat, 0, direction, 0 }; }
+khy::InputSource joyAxis(int axis, int8_t half = 0) { return { khy::SourceKind::JoyAxis, 0, axis, half }; }
+khy::InputSource joyButton(int button) { return { khy::SourceKind::JoyButton, 0, button, 0 }; }
+khy::InputSource joyHat(int direction) { return { khy::SourceKind::JoyHat, 0, direction, 0 }; }
 
 } // namespace
 
 // Every player's map gets the same actions; each listens only to its own
-// devices (kke::LobbyModule::applyInput). Flight stick axes are separate
+// devices (khy::LobbyModule::applyInput). Flight stick axes are separate
 // actions ("stick.*"): SDL shows a gamepad as a joystick too, so they are
 // only read for a player whose device really is a stick.
 void FlyingModule::defineActions() {
-    for (int p = 0; p < kke::Lobby::kMaxSeats; ++p) {
+    for (int p = 0; p < khy::Lobby::kMaxSeats; ++p) {
         m_input->setPlayers(p + 1);
-        kke::InputMap& in = m_input->map(p);
-        auto def = [&](const char* id, const char* label, const char* cat, kke::ActionType t = kke::ActionType::Button, bool clamp = true) {
+        khy::InputMap& in = m_input->map(p);
+        auto def = [&](const char* id, const char* label, const char* cat, khy::ActionType t = khy::ActionType::Button, bool clamp = true) {
             in.defineAction({ id, label, cat, "game", t, clamp });
         };
-        def("fly.pitch", "Pitch (nose up +)", "Flying", kke::ActionType::Axis1D);
-        def("fly.roll", "Roll (right +)", "Flying", kke::ActionType::Axis1D);
-        def("fly.yaw", "Rudder (right +)", "Flying", kke::ActionType::Axis1D);
-        def("fly.throttle.up", "Throttle up", "Flying", kke::ActionType::Axis1D);
-        def("fly.throttle.down", "Throttle down", "Flying", kke::ActionType::Axis1D);
+        def("fly.pitch", "Pitch (nose up +)", "Flying", khy::ActionType::Axis1D);
+        def("fly.roll", "Roll (right +)", "Flying", khy::ActionType::Axis1D);
+        def("fly.yaw", "Rudder (right +)", "Flying", khy::ActionType::Axis1D);
+        def("fly.throttle.up", "Throttle up", "Flying", khy::ActionType::Axis1D);
+        def("fly.throttle.down", "Throttle down", "Flying", khy::ActionType::Axis1D);
         def("fly.smoke", "Smoke on / off", "Flying");
         def("fly.fire", "Fire the guns (Dogfight)", "Flying");
         def("fly.brake", "Wheel brakes", "Flying");
         def("fly.camera", "Camera: chase, cockpit, far", "Camera");
-        def("fly.look", "Look around (stick, hat)", "Camera", kke::ActionType::Axis2D);
-        def("fly.mouse", "Mouse flying (virtual stick)", "Flying", kke::ActionType::Axis2D, false);
+        def("fly.look", "Look around (stick, hat)", "Camera", khy::ActionType::Axis2D);
+        def("fly.mouse", "Mouse flying (virtual stick)", "Flying", khy::ActionType::Axis2D, false);
         def("fly.mouselook", "Hold: the mouse looks around", "Camera");
         def("fly.pause", "Pause (and change controller)", "Game");
         def("fly.again", "Fly again (results)", "Game");
         def("fly.menu", "Back to the start menu (results)", "Game");
-        def("stick.pitch", "Flight stick: pitch", "Flight stick", kke::ActionType::Axis1D);
-        def("stick.roll", "Flight stick: roll", "Flight stick", kke::ActionType::Axis1D);
-        def("stick.yaw", "Flight stick: twist rudder", "Flight stick", kke::ActionType::Axis1D);
-        def("stick.throttle", "Flight stick: throttle lever", "Flight stick", kke::ActionType::Axis1D);
+        def("stick.pitch", "Flight stick: pitch", "Flight stick", khy::ActionType::Axis1D);
+        def("stick.roll", "Flight stick: roll", "Flight stick", khy::ActionType::Axis1D);
+        def("stick.yaw", "Flight stick: twist rudder", "Flight stick", khy::ActionType::Axis1D);
+        def("stick.throttle", "Flight stick: throttle lever", "Flight stick", khy::ActionType::Axis1D);
         // A gamepad is a joystick to SDL too, so a stick's buttons and hat
         // are actions of their own, read only for a player on a stick
         // (pressedBy / heldBy): button 4 of a pad is not "pause".
@@ -115,7 +115,7 @@ void FlyingModule::defineActions() {
         def("stick.brake", "Flight stick: wheel brakes", "Flight stick");
         def("stick.pause", "Flight stick: pause", "Flight stick");
         def("stick.again", "Flight stick: fly again", "Flight stick");
-        def("stick.look", "Flight stick: look around (hat)", "Flight stick", kke::ActionType::Axis2D);
+        def("stick.look", "Flight stick: look around (hat)", "Flight stick", khy::ActionType::Axis2D);
         for (const char* nav : { "up", "down", "left", "right" }) def((std::string("stick.") + nav).c_str(), "Flight stick: menu", "Flight stick");
         def("stick.accept", "Flight stick: menu choose", "Flight stick");
         def("stick.back", "Flight stick: menu back", "Flight stick");
@@ -131,173 +131,173 @@ void FlyingModule::defineActions() {
         // Gamepad: left stick flies (pull back: nose up), bumpers the
         // rudder, triggers the throttle, A smoke (in a dogfight A or B
         // fire), X brakes, Y camera, right stick looks, Start pauses.
-        padStick(in, "fly.pitch", kke::PadAxis::LeftY, 1.0f);
-        padStick(in, "fly.roll", kke::PadAxis::LeftX, 1.0f);
-        in.addBinding(IM::bind("fly.yaw", IM::pad(kke::PadButton::RightShoulder), kke::Trigger::Continuous));
+        padStick(in, "fly.pitch", khy::PadAxis::LeftY, 1.0f);
+        padStick(in, "fly.roll", khy::PadAxis::LeftX, 1.0f);
+        in.addBinding(IM::bind("fly.yaw", IM::pad(khy::PadButton::RightShoulder), khy::Trigger::Continuous));
         {
-            kke::Binding b = IM::bind("fly.yaw", IM::pad(kke::PadButton::LeftShoulder), kke::Trigger::Continuous);
+            khy::Binding b = IM::bind("fly.yaw", IM::pad(khy::PadButton::LeftShoulder), khy::Trigger::Continuous);
             b.scale = -1.0f;
             in.addBinding(b);
         }
         {
-            kke::Binding up = IM::bind("fly.throttle.up", IM::padAxis(kke::PadAxis::RightTrigger, 1), kke::Trigger::Continuous);
-            kke::Binding down = IM::bind("fly.throttle.down", IM::padAxis(kke::PadAxis::LeftTrigger, 1), kke::Trigger::Continuous);
+            khy::Binding up = IM::bind("fly.throttle.up", IM::padAxis(khy::PadAxis::RightTrigger, 1), khy::Trigger::Continuous);
+            khy::Binding down = IM::bind("fly.throttle.down", IM::padAxis(khy::PadAxis::LeftTrigger, 1), khy::Trigger::Continuous);
             up.deadzone = down.deadzone = 0.05f;
             in.addBinding(up);
             in.addBinding(down);
         }
-        in.addBinding(IM::bind("fly.smoke", IM::pad(kke::PadButton::South)));
-        in.addBinding(IM::bind("fly.fire", IM::pad(kke::PadButton::South), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("fly.fire", IM::pad(kke::PadButton::East), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("fly.brake", IM::pad(kke::PadButton::West), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("fly.camera", IM::pad(kke::PadButton::North)));
+        in.addBinding(IM::bind("fly.smoke", IM::pad(khy::PadButton::South)));
+        in.addBinding(IM::bind("fly.fire", IM::pad(khy::PadButton::South), khy::Trigger::Continuous));
+        in.addBinding(IM::bind("fly.fire", IM::pad(khy::PadButton::East), khy::Trigger::Continuous));
+        in.addBinding(IM::bind("fly.brake", IM::pad(khy::PadButton::West), khy::Trigger::Continuous));
+        in.addBinding(IM::bind("fly.camera", IM::pad(khy::PadButton::North)));
         {
-            kke::Binding b = IM::bind("fly.look", IM::padAxis(kke::PadAxis::RightX), kke::Trigger::Continuous);
-            b.sourceY = IM::padAxis(kke::PadAxis::RightY);
+            khy::Binding b = IM::bind("fly.look", IM::padAxis(khy::PadAxis::RightX), khy::Trigger::Continuous);
+            b.sourceY = IM::padAxis(khy::PadAxis::RightY);
             b.deadzone = 0.15f;
             in.addBinding(b);
         }
-        in.addBinding(IM::bind("fly.pause", IM::pad(kke::PadButton::Start)));
-        in.addBinding(IM::bind("fly.again", IM::pad(kke::PadButton::South)));
-        in.addBinding(IM::bind("fly.pause", IM::pad(kke::PadButton::Back)));
-        in.addBinding(IM::bind("fly.menu", IM::pad(kke::PadButton::Back)));
+        in.addBinding(IM::bind("fly.pause", IM::pad(khy::PadButton::Start)));
+        in.addBinding(IM::bind("fly.again", IM::pad(khy::PadButton::South)));
+        in.addBinding(IM::bind("fly.pause", IM::pad(khy::PadButton::Back)));
+        in.addBinding(IM::bind("fly.menu", IM::pad(khy::PadButton::Back)));
 
         // Keyboard and mouse: W/S pitch (S pulls up, like a stick), A/D
         // roll, Q/E rudder, Shift/Ctrl throttle, Space smoke (in a
         // dogfight Space, F or the left button fire), B brakes, C camera;
         // the mouse is a stick that centres itself, the right button held
         // looks around instead.
-        axisKeys(in, "fly.pitch", kke::Key::S, kke::Key::W);
-        axisKeys(in, "fly.pitch", kke::Key::Down, kke::Key::Up);
-        axisKeys(in, "fly.roll", kke::Key::D, kke::Key::A);
-        axisKeys(in, "fly.roll", kke::Key::Right, kke::Key::Left);
-        axisKeys(in, "fly.yaw", kke::Key::E, kke::Key::Q);
-        in.addBinding(IM::bind("fly.throttle.up", IM::key(kke::Key::LeftShift), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("fly.throttle.down", IM::key(kke::Key::LeftCtrl), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("fly.smoke", IM::key(kke::Key::Space)));
-        in.addBinding(IM::bind("fly.fire", IM::key(kke::Key::Space), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("fly.fire", IM::key(kke::Key::F), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("fly.fire", IM::mouse(kke::MouseButton::Left), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("fly.brake", IM::key(kke::Key::B), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("fly.camera", IM::key(kke::Key::C)));
+        axisKeys(in, "fly.pitch", khy::Key::S, khy::Key::W);
+        axisKeys(in, "fly.pitch", khy::Key::Down, khy::Key::Up);
+        axisKeys(in, "fly.roll", khy::Key::D, khy::Key::A);
+        axisKeys(in, "fly.roll", khy::Key::Right, khy::Key::Left);
+        axisKeys(in, "fly.yaw", khy::Key::E, khy::Key::Q);
+        in.addBinding(IM::bind("fly.throttle.up", IM::key(khy::Key::LeftShift), khy::Trigger::Continuous));
+        in.addBinding(IM::bind("fly.throttle.down", IM::key(khy::Key::LeftCtrl), khy::Trigger::Continuous));
+        in.addBinding(IM::bind("fly.smoke", IM::key(khy::Key::Space)));
+        in.addBinding(IM::bind("fly.fire", IM::key(khy::Key::Space), khy::Trigger::Continuous));
+        in.addBinding(IM::bind("fly.fire", IM::key(khy::Key::F), khy::Trigger::Continuous));
+        in.addBinding(IM::bind("fly.fire", IM::mouse(khy::MouseButton::Left), khy::Trigger::Continuous));
+        in.addBinding(IM::bind("fly.brake", IM::key(khy::Key::B), khy::Trigger::Continuous));
+        in.addBinding(IM::bind("fly.camera", IM::key(khy::Key::C)));
         for (int axis = 0; axis < 2; ++axis) {
-            kke::Binding b = IM::bind("fly.mouse", { kke::SourceKind::MouseMotion, 0, axis, 0 }, kke::Trigger::Continuous);
+            khy::Binding b = IM::bind("fly.mouse", { khy::SourceKind::MouseMotion, 0, axis, 0 }, khy::Trigger::Continuous);
             b.component = axis;
             in.addBinding(b);
         }
-        in.addBinding(IM::bind("fly.mouselook", IM::mouse(kke::MouseButton::Right), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("fly.smoke", IM::mouse(kke::MouseButton::Left)));
-        in.addBinding(IM::bind("fly.pause", IM::key(kke::Key::Escape)));
-        in.addBinding(IM::bind("fly.again", IM::key(kke::Key::Return)));
-        in.addBinding(IM::bind("fly.again", IM::key(kke::Key::R)));
-        in.addBinding(IM::bind("fly.menu", IM::key(kke::Key::M)));
-        in.addBinding(IM::bind("panels", IM::key(kke::Key::F1)));
+        in.addBinding(IM::bind("fly.mouselook", IM::mouse(khy::MouseButton::Right), khy::Trigger::Continuous));
+        in.addBinding(IM::bind("fly.smoke", IM::mouse(khy::MouseButton::Left)));
+        in.addBinding(IM::bind("fly.pause", IM::key(khy::Key::Escape)));
+        in.addBinding(IM::bind("fly.again", IM::key(khy::Key::Return)));
+        in.addBinding(IM::bind("fly.again", IM::key(khy::Key::R)));
+        in.addBinding(IM::bind("fly.menu", IM::key(khy::Key::M)));
+        in.addBinding(IM::bind("panels", IM::key(khy::Key::F1)));
 
         // Flight stick: X roll, Y pitch (pull back: nose up), twist the
         // rudder, the throttle lever the throttle; trigger smoke (in a
         // dogfight, fire), button 2 camera, 3 brakes, 4 pause; the hat
         // looks around.
         {
-            kke::Binding roll = IM::bind("stick.roll", joyAxis(0), kke::Trigger::Continuous);
-            kke::Binding pitch = IM::bind("stick.pitch", joyAxis(1), kke::Trigger::Continuous);
-            kke::Binding yaw = IM::bind("stick.yaw", joyAxis(2), kke::Trigger::Continuous);
+            khy::Binding roll = IM::bind("stick.roll", joyAxis(0), khy::Trigger::Continuous);
+            khy::Binding pitch = IM::bind("stick.pitch", joyAxis(1), khy::Trigger::Continuous);
+            khy::Binding yaw = IM::bind("stick.yaw", joyAxis(2), khy::Trigger::Continuous);
             roll.deadzone = pitch.deadzone = 0.04f;
             yaw.deadzone = 0.18f; // twist grips sit a little off centre
             in.addBinding(roll);
             in.addBinding(pitch);
             in.addBinding(yaw);
-            in.addBinding(IM::bind("stick.throttle", joyAxis(3), kke::Trigger::Continuous));
+            in.addBinding(IM::bind("stick.throttle", joyAxis(3), khy::Trigger::Continuous));
         }
         in.addBinding(IM::bind("stick.smoke", joyButton(0)));
-        in.addBinding(IM::bind("stick.fire", joyButton(0), kke::Trigger::Continuous));
+        in.addBinding(IM::bind("stick.fire", joyButton(0), khy::Trigger::Continuous));
         in.addBinding(IM::bind("stick.camera", joyButton(1)));
-        in.addBinding(IM::bind("stick.brake", joyButton(2), kke::Trigger::Continuous));
+        in.addBinding(IM::bind("stick.brake", joyButton(2), khy::Trigger::Continuous));
         in.addBinding(IM::bind("stick.pause", joyButton(3)));
         in.addBinding(IM::bind("stick.again", joyButton(0)));
         in.addBinding(IM::bind("stick.accept", joyButton(0)));
         in.addBinding(IM::bind("stick.back", joyButton(1)));
         {
-            kke::Binding right = IM::bind("stick.look", joyHat(1), kke::Trigger::Continuous);
-            kke::Binding left = IM::bind("stick.look", joyHat(3), kke::Trigger::Continuous);
-            kke::Binding up = IM::bind("stick.look", joyHat(0), kke::Trigger::Continuous);
-            kke::Binding down = IM::bind("stick.look", joyHat(2), kke::Trigger::Continuous);
+            khy::Binding right = IM::bind("stick.look", joyHat(1), khy::Trigger::Continuous);
+            khy::Binding left = IM::bind("stick.look", joyHat(3), khy::Trigger::Continuous);
+            khy::Binding up = IM::bind("stick.look", joyHat(0), khy::Trigger::Continuous);
+            khy::Binding down = IM::bind("stick.look", joyHat(2), khy::Trigger::Continuous);
             right.component = left.component = 0;
             up.component = down.component = 1;
             left.scale = -1.0f;
             up.scale = -1.0f;
-            for (const kke::Binding& b : { right, left, up, down }) in.addBinding(b);
+            for (const khy::Binding& b : { right, left, up, down }) in.addBinding(b);
         }
 
         // The pause menu: D-pad or stick, arrows or WASD, a stick's hat.
         const struct {
             const char *action, *stick;
-            kke::PadButton button;
-            kke::Key key, key2;
+            khy::PadButton button;
+            khy::Key key, key2;
             int hat;
-        } nav[] = { { "pause.up", "stick.up", kke::PadButton::DpadUp, kke::Key::Up, kke::Key::W, 0 },
-                    { "pause.down", "stick.down", kke::PadButton::DpadDown, kke::Key::Down, kke::Key::S, 2 },
-                    { "pause.left", "stick.left", kke::PadButton::DpadLeft, kke::Key::Left, kke::Key::A, 3 },
-                    { "pause.right", "stick.right", kke::PadButton::DpadRight, kke::Key::Right, kke::Key::D, 1 } };
+        } nav[] = { { "pause.up", "stick.up", khy::PadButton::DpadUp, khy::Key::Up, khy::Key::W, 0 },
+                    { "pause.down", "stick.down", khy::PadButton::DpadDown, khy::Key::Down, khy::Key::S, 2 },
+                    { "pause.left", "stick.left", khy::PadButton::DpadLeft, khy::Key::Left, khy::Key::A, 3 },
+                    { "pause.right", "stick.right", khy::PadButton::DpadRight, khy::Key::Right, khy::Key::D, 1 } };
         for (const auto& n : nav) {
             in.addBinding(IM::bind(n.action, IM::pad(n.button)));
             in.addBinding(IM::bind(n.action, IM::key(n.key)));
             in.addBinding(IM::bind(n.action, IM::key(n.key2)));
             in.addBinding(IM::bind(n.stick, joyHat(n.hat)));
         }
-        in.addBinding(IM::bind("pause.up", IM::padAxis(kke::PadAxis::LeftY, -1)));
-        in.addBinding(IM::bind("pause.down", IM::padAxis(kke::PadAxis::LeftY, 1)));
-        in.addBinding(IM::bind("pause.left", IM::padAxis(kke::PadAxis::LeftX, -1)));
-        in.addBinding(IM::bind("pause.right", IM::padAxis(kke::PadAxis::LeftX, 1)));
-        in.addBinding(IM::bind("pause.accept", IM::pad(kke::PadButton::South)));
-        in.addBinding(IM::bind("pause.accept", IM::key(kke::Key::Return)));
-        in.addBinding(IM::bind("pause.accept", IM::key(kke::Key::Space)));
-        in.addBinding(IM::bind("pause.back", IM::pad(kke::PadButton::East)));
-        in.addBinding(IM::bind("pause.back", IM::key(kke::Key::Backspace)));
+        in.addBinding(IM::bind("pause.up", IM::padAxis(khy::PadAxis::LeftY, -1)));
+        in.addBinding(IM::bind("pause.down", IM::padAxis(khy::PadAxis::LeftY, 1)));
+        in.addBinding(IM::bind("pause.left", IM::padAxis(khy::PadAxis::LeftX, -1)));
+        in.addBinding(IM::bind("pause.right", IM::padAxis(khy::PadAxis::LeftX, 1)));
+        in.addBinding(IM::bind("pause.accept", IM::pad(khy::PadButton::South)));
+        in.addBinding(IM::bind("pause.accept", IM::key(khy::Key::Return)));
+        in.addBinding(IM::bind("pause.accept", IM::key(khy::Key::Space)));
+        in.addBinding(IM::bind("pause.back", IM::pad(khy::PadButton::East)));
+        in.addBinding(IM::bind("pause.back", IM::key(khy::Key::Backspace)));
     }
     m_input->setPlayers(1);
     m_input->commitDefaults();
 }
 
 void FlyingModule::setupLobby() {
-    const char* lobbyVar = kke::dev::env("KKE_FLY_LOBBY");
+    const char* lobbyVar = khy::dev::env("KHY_FLY_LOBBY");
     if (!m_lobby) return;
-    kke::Lobby& l = m_lobby->lobby();
-    kke::Lobby::LookField names{ "name", "Name", {}, {} };
+    khy::Lobby& l = m_lobby->lobby();
+    khy::Lobby::LookField names{ "name", "Name", {}, {} };
     for (const char* n : kNames) names.choices.push_back(n);
     l.addLookField(std::move(names));
-    kke::Lobby::LookField colours{ "colour", "Colour", {}, {} };
+    khy::Lobby::LookField colours{ "colour", "Colour", {}, {} };
     for (const Colour& c : kColours) {
         colours.choices.push_back(c.name);
         colours.swatches.push_back(c.rgb);
     }
     l.addLookField(std::move(colours));
-    kke::Lobby::LookField paint{ "paint", "Paint", {}, {} };
+    khy::Lobby::LookField paint{ "paint", "Paint", {}, {} };
     for (const char* p : kPaints) paint.choices.push_back(p);
     l.addLookField(std::move(paint));
     l.setDifficulties({ "Rookie", "Pilot", "Ace", "Legend" });
     l.setCpuCount(m_defaultCpus);
 
-    kke::Lobby::Option modeRow{ "mode", "Mode", {}, 0, true, {}, {} };
+    khy::Lobby::Option modeRow{ "mode", "Mode", {}, 0, true, {}, {} };
     for (const char* m : kModeNames) modeRow.choices.push_back(m);
     l.addOption(std::move(modeRow));
-    kke::Lobby::Option island{ "island", "Map", {}, 0, true, {}, {} };
+    khy::Lobby::Option island{ "island", "Map", {}, 0, true, {}, {} };
     for (const IslandPick& i : kIslands) island.choices.push_back(i.name);
     island.choices.push_back("Random");
     l.addOption(std::move(island));
     l.addOption({ "laps", "Laps", { "1", "2", "3" }, 1, true, {}, {} });
     l.addOption({ "rings", "Rings", { "Big", "Normal", "Tight" }, 1, true, {}, {} });
     l.addOption({ "kills", "First to", { "5 kills", "10 kills", "20 kills" }, 1, true, {}, {} });
-    kke::Lobby::Option sky{ "sky", "Sky", {}, 0, true, {}, {} };
+    khy::Lobby::Option sky{ "sky", "Sky", {}, 0, true, {}, {} };
     for (const SkyPick& s : kSkies) sky.choices.push_back(s.name);
     sky.onChange = [this](int) { m_app->setMood(moodName()); };
     l.addOption(std::move(sky));
     // Laps and rings mean nothing outside a race, kills outside a dogfight.
     auto showRaceRows = [this]() {
-        kke::Lobby& lb = m_lobby->lobby();
+        khy::Lobby& lb = m_lobby->lobby();
         const bool race = mode() == Mode::Race;
-        if (kke::Lobby::Option* o = lb.option("laps")) o->visible = race;
-        if (kke::Lobby::Option* o = lb.option("rings")) o->visible = race;
-        if (kke::Lobby::Option* o = lb.option("kills")) o->visible = mode() == Mode::Dogfight;
+        if (khy::Lobby::Option* o = lb.option("laps")) o->visible = race;
+        if (khy::Lobby::Option* o = lb.option("rings")) o->visible = race;
+        if (khy::Lobby::Option* o = lb.option("kills")) o->visible = mode() == Mode::Dogfight;
     };
     l.option("mode")->onChange = [showRaceRows](int) { showRaceRows(); };
     m_lobby->load();
@@ -307,45 +307,45 @@ void FlyingModule::setupLobby() {
         if (m_phase == Phase::Lobby) return;
         m_lobby->lobby().toast(m_lobby->lobby().seatName(seat) + " joins the next flight", 5.0f);
     };
-    if (const char* v = kke::dev::env("KKE_FLY_MODE")) {
+    if (const char* v = khy::dev::env("KHY_FLY_MODE")) {
         const int pick = std::strcmp(v, "stunts") == 0 ? 1 : std::strcmp(v, "free") == 0 ? 2 : std::strcmp(v, "dogfight") == 0 ? 3 : 0;
         l.option("mode")->value = pick;
         showRaceRows();
     }
-    if (const char* v = kke::dev::env("KKE_FLY_ISLAND")) {
+    if (const char* v = khy::dev::env("KHY_FLY_ISLAND")) {
         for (int i = 0; i < kIslandCount; ++i)
             if (std::to_string(kIslands[i].seed) == v || kIslands[i].name == std::string(v)) l.option("island")->value = i;
         if (std::strcmp(v, "canyon") == 0) l.option("island")->value = kIslandCount - 2;
         if (std::strcmp(v, "city") == 0) l.option("island")->value = kIslandCount - 1;
         if (std::strcmp(v, "random") == 0) l.option("island")->value = kIslandCount;
     }
-    if (const char* v = kke::dev::env("KKE_FLY_CPUS")) l.setCpuCount(std::clamp(kke::toInt(v), 0, kke::Lobby::kMaxCpus));
+    if (const char* v = khy::dev::env("KHY_FLY_CPUS")) l.setCpuCount(std::clamp(khy::toInt(v), 0, khy::Lobby::kMaxCpus));
     // Straight into a flight (demos, tests), unless waiting for players
-    // to join online first (KKE_FLY_WAIT).
+    // to join online first (KHY_FLY_WAIT).
     if (m_netWait == 0 && (m_autopilot || m_quitAfter > 0.0f || (lobbyVar && std::strcmp(lobbyVar, "0") == 0))) m_lobby->close();
 }
 
 FlyingModule::Mode FlyingModule::mode() const {
     if (!m_lobby) return Mode::Race;
-    const kke::Lobby::Option* o = m_lobby->lobby().option("mode");
+    const khy::Lobby::Option* o = m_lobby->lobby().option("mode");
     return o ? static_cast<Mode>(std::clamp(o->value, 0, kModes - 1)) : Mode::Race;
 }
 
 uint32_t FlyingModule::islandSeed() const {
     if (!m_lobby) return kIslands[0].seed;
-    const kke::Lobby::Option* o = m_lobby->lobby().option("island");
+    const khy::Lobby::Option* o = m_lobby->lobby().option("island");
     const int pick = o ? o->value : 0;
     if (pick >= 0 && pick < kIslandCount) return kIslands[pick].seed;
     // Random: rolled once and kept (the menu reads this every frame, so a
     // new one each call rebuilt the island every frame), and rolled again
     // back in the start menu after a flight.
-    if (m_randomSeed == 0) m_randomSeed = 1000u + static_cast<uint32_t>(kke::splitmix64(kke::deriveSeed(kke::sessionSeed(), "island") + ++m_islandRolls) % 100000u);
+    if (m_randomSeed == 0) m_randomSeed = 1000u + static_cast<uint32_t>(khy::splitmix64(khy::deriveSeed(khy::sessionSeed(), "island") + ++m_islandRolls) % 100000u);
     return m_randomSeed;
 }
 
 std::string FlyingModule::moodName() const {
     if (!m_lobby) return kSkies[0].mood;
-    const kke::Lobby::Option* o = m_lobby->lobby().option("sky");
+    const khy::Lobby::Option* o = m_lobby->lobby().option("sky");
     const int pick = o ? std::clamp(o->value, 0, static_cast<int>(sizeof(kSkies) / sizeof(kSkies[0])) - 1) : 0;
     return kSkies[pick].mood;
 }
@@ -369,13 +369,13 @@ std::vector<FlyingModule::Entry> FlyingModule::wantedRoster() const {
         }
         return out;
     }
-    const kke::Lobby& l = m_lobby->lobby();
+    const khy::Lobby& l = m_lobby->lobby();
     std::vector<std::string> taken;
     std::vector<int> colours;
     for (int seat : l.joinedSeats()) {
         Entry e;
         e.seat = seat;
-        e.name = out.empty() && !m_netName.empty() ? m_netName : l.seatName(seat); // KKE_NET_NAME: player 1's name online
+        e.name = out.empty() && !m_netName.empty() ? m_netName : l.seatName(seat); // KHY_NET_NAME: player 1's name online
         const std::vector<int>& look = l.seat(seat).look;
         e.tint = kColours[static_cast<size_t>(look.size() > 1 ? look[1] : 0) % 8].rgb;
         e.livery = look.size() > 2 ? look[2] : 0;
@@ -410,40 +410,40 @@ std::vector<FlyingModule::Entry> FlyingModule::wantedRoster() const {
 
 bool FlyingModule::onFlightStick(const Pilot& p) const {
     if (!m_lobby || p.seat < 0) return false;
-    const kke::Lobby::Seat& s = m_lobby->lobby().seat(p.seat);
-    if (s.device == kke::Lobby::Device::Any) {
+    const khy::Lobby::Seat& s = m_lobby->lobby().seat(p.seat);
+    if (s.device == khy::Lobby::Device::Any) {
         // Player 1 before picking a device: a flight stick counts when
         // it's the only kind of controller here (a gamepad's axes read
         // as joystick axes too, and would fly the plane twice).
         bool stick = false, pad = false;
-        for (const kke::InputDevices::Device& d : m_input->devices().devices()) {
+        for (const khy::InputDevices::Device& d : m_input->devices().devices()) {
             if (!d.connected) continue;
-            stick = stick || d.kind == kke::InputDevices::Kind::Joystick;
-            pad = pad || d.kind == kke::InputDevices::Kind::Gamepad;
+            stick = stick || d.kind == khy::InputDevices::Kind::Joystick;
+            pad = pad || d.kind == khy::InputDevices::Kind::Gamepad;
         }
         return stick && !pad;
     }
-    if (s.device != kke::Lobby::Device::Pad) return false;
-    const kke::InputDevices::Device* d = m_input->devices().find(s.pad);
-    return d && d->kind == kke::InputDevices::Kind::Joystick;
+    if (s.device != khy::Lobby::Device::Pad) return false;
+    const khy::InputDevices::Device* d = m_input->devices().find(s.pad);
+    return d && d->kind == khy::InputDevices::Kind::Joystick;
 }
 
 bool FlyingModule::onKeyboard(const Pilot& p) const {
     if (!m_lobby) return p.seat == 0;
     if (p.seat < 0) return false;
-    const kke::Lobby::Device d = m_lobby->lobby().seat(p.seat).device;
-    return d == kke::Lobby::Device::KeyboardMouse || d == kke::Lobby::Device::Any;
+    const khy::Lobby::Device d = m_lobby->lobby().seat(p.seat).device;
+    return d == khy::Lobby::Device::KeyboardMouse || d == khy::Lobby::Device::Any;
 }
 
 std::string FlyingModule::deviceName(int seat) const {
     if (!m_lobby || seat < 0) return {};
-    const kke::Lobby::Seat& s = m_lobby->lobby().seat(seat);
+    const khy::Lobby::Seat& s = m_lobby->lobby().seat(seat);
     switch (s.device) {
-    case kke::Lobby::Device::KeyboardMouse: return "Keyboard and mouse";
-    case kke::Lobby::Device::Any: return "Any controller or the keyboard";
-    case kke::Lobby::Device::Pad:
-        if (const kke::InputDevices::Device* d = m_input->devices().find(s.pad))
-            return (d->kind == kke::InputDevices::Kind::Joystick ? "Flight stick: " : "") + d->label() + (s.padPresent ? "" : " (unplugged)");
+    case khy::Lobby::Device::KeyboardMouse: return "Keyboard and mouse";
+    case khy::Lobby::Device::Any: return "Any controller or the keyboard";
+    case khy::Lobby::Device::Pad:
+        if (const khy::InputDevices::Device* d = m_input->devices().find(s.pad))
+            return (d->kind == khy::InputDevices::Kind::Joystick ? "Flight stick: " : "") + d->label() + (s.padPresent ? "" : " (unplugged)");
         return "Controller (unplugged)";
     }
     return {};
@@ -461,21 +461,21 @@ bool FlyingModule::stickPlayer(int player) const {
 // they fly a stick (see defineActions).
 bool FlyingModule::pressedBy(int player, const std::string& action) const {
     if (player < 0 || player >= m_input->players()) return false;
-    const kke::InputMap& in = m_input->map(player);
+    const khy::InputMap& in = m_input->map(player);
     if (in.pressed(action)) return true;
     return stickPlayer(player) && in.pressed("stick." + action.substr(action.find('.') + 1));
 }
 
 bool FlyingModule::heldBy(int player, const std::string& action) const {
     if (player < 0 || player >= m_input->players()) return false;
-    const kke::InputMap& in = m_input->map(player);
+    const khy::InputMap& in = m_input->map(player);
     if (in.held(action)) return true;
     return stickPlayer(player) && in.held("stick." + action.substr(action.find('.') + 1));
 }
 
 Controls FlyingModule::readPlayer(Pilot& p, float dt) {
     Controls c = p.controls;
-    kke::InputMap& in = m_input->map(std::clamp(p.player, 0, m_input->players() - 1));
+    khy::InputMap& in = m_input->map(std::clamp(p.player, 0, m_input->players() - 1));
     float pitch = in.axis("fly.pitch"), roll = in.axis("fly.roll"), yaw = in.axis("fly.yaw");
     c.throttle = std::clamp(c.throttle + (in.axis("fly.throttle.up") - in.axis("fly.throttle.down")) * 0.6f * dt, 0.0f, 1.0f);
     if (onFlightStick(p)) {
@@ -730,19 +730,19 @@ Controls FlyingModule::readCpuDogfight(Pilot& p, const Controls& cruise) {
 std::vector<FlyingModule::DeviceChoice> FlyingModule::deviceChoices() const {
     std::vector<DeviceChoice> out;
     if (!m_lobby) return out;
-    const kke::Lobby& l = m_lobby->lobby();
+    const khy::Lobby& l = m_lobby->lobby();
     bool keyboard = false;
-    for (const kke::InputDevices::Device& d : m_input->devices().devices()) {
+    for (const khy::InputDevices::Device& d : m_input->devices().devices()) {
         if (!d.connected) continue;
-        if (d.kind == kke::InputDevices::Kind::Keyboard || d.kind == kke::InputDevices::Kind::Mouse) {
+        if (d.kind == khy::InputDevices::Kind::Keyboard || d.kind == khy::InputDevices::Kind::Mouse) {
             keyboard = true;
             continue;
         }
         if (!m_lobby->seatable(d)) continue;
         DeviceChoice c;
-        c.kind = kke::Lobby::Device::Pad;
+        c.kind = khy::Lobby::Device::Pad;
         c.ref = d.ref;
-        c.label = (d.kind == kke::InputDevices::Kind::Joystick ? "Flight stick: " : "") + d.label();
+        c.label = (d.kind == khy::InputDevices::Kind::Joystick ? "Flight stick: " : "") + d.label();
         c.holder = l.seatOfPad(d.ref);
         out.push_back(c);
     }
@@ -806,18 +806,18 @@ void FlyingModule::stepPauseDevice(int step) {
 // A tap (or a click) on a pause row picks it, as A would: a phone has no
 // d-pad. On the Controls row the value's arrows step through the free
 // devices and the label takes the one shown.
-void FlyingModule::onInput(const kke::InputEvent& e) {
-    if (m_pauseSeat < 0 || !m_hudPage || !m_hudPage->loaded() || m_pauseAge <= 0.15f || e.type != kke::EventType::MouseDown ||
-        e.button != kke::MouseButton::Left)
+void FlyingModule::onInput(const khy::InputEvent& e) {
+    if (m_pauseSeat < 0 || !m_hudPage || !m_hudPage->loaded() || m_pauseAge <= 0.15f || e.type != khy::EventType::MouseDown ||
+        e.button != khy::MouseButton::Left)
         return;
-    const kke::UiModule* ui = m_app->getModule<kke::UiModule>();
+    const khy::UiModule* ui = m_app->getModule<khy::UiModule>();
     if (!ui) return;
     const glm::vec2 p = ui->toContext(glm::vec2(e.x, e.y));
     // The pause rows are ui/flying_hud.rml's "pause0" .. "pause5".
     for (int row = 0; row < 6; ++row) {
         const std::string id = "pause" + std::to_string(row);
         if (!m_hudPage->has(id)) continue;
-        const kke::ui::Box b = m_hudPage->box(id);
+        const khy::ui::Box b = m_hudPage->box(id);
         if (p.x < b.x || p.y < b.y || p.x >= b.x + b.width || p.y >= b.y + b.height) continue;
         m_pauseRow = row;
         // The Controls row's value: the left half steps back, the right on; its label takes the device.
@@ -842,7 +842,7 @@ void FlyingModule::pauseAction(int row) {
         }
         if (m_lobby->lobby().setSeatDevice(m_pauseSeat, c.kind, c.ref)) {
             m_lobby->lobby().toast(who + " now flies with " + c.label, 4.0f);
-            kke::log::get(name())->info("{} moved to {}", who, c.label);
+            khy::log::get(name())->info("{} moved to {}", who, c.label);
             for (Pilot& p : m_pilots)
                 if (p.seat == m_pauseSeat) {
                     p.mouseStick = glm::vec2(0.0f);
@@ -861,7 +861,7 @@ void FlyingModule::pauseAction(int row) {
         break;
     case 3:
         closePause();
-        if (auto* shell = m_app->getModule<kke::GameShellModule>()) shell->openPause();
+        if (auto* shell = m_app->getModule<khy::GameShellModule>()) shell->openPause();
         break;
     case 4:
         closePause();

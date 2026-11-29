@@ -1,6 +1,6 @@
 # Input
 
-Everything a player presses goes through **actions** (`kke::InputMap`),
+Everything a player presses goes through **actions** (`khy::InputMap`),
 modelled on Escape from Tarkov's binding screen. Games never ask "is W
 down?"; they ask "how much is `move`?", "was `jump` pressed?", "is
 `crouch` on?". Players can bind **anything to anything**, any number of
@@ -9,9 +9,9 @@ out of the menu).
 
 | Piece | What it does | Where |
 |---|---|---|
-| `kke::InputDevices` | Every keyboard, mouse, gamepad and raw joystick SDL sees; stable identities; sensors; rumble/LED; rebinding capture | `engine/include/kke/InputDevices.h` |
-| `kke::InputMap` | Actions, bindings, triggers, chords, analog shaping, contexts, JSON | `engine/include/kke/InputMap.h` (pure logic, 13 tests) |
-| `kke::InputModule` | Owns both, one map per local player, loads/saves `input.json`, standard character actions, left-handed preset, UI navigation actions, virtual test devices | `engine/include/kke/modules/InputModule.h` |
+| `khy::InputDevices` | Every keyboard, mouse, gamepad and raw joystick SDL sees; stable identities; sensors; rumble/LED; rebinding capture | `engine/include/khy/InputDevices.h` |
+| `khy::InputMap` | Actions, bindings, triggers, chords, analog shaping, contexts, JSON | `engine/include/khy/InputMap.h` (pure logic, 13 tests) |
+| `khy::InputModule` | Owns both, one map per local player, loads/saves `input.json`, standard character actions, left-handed preset, UI navigation actions, virtual test devices | `engine/include/khy/modules/InputModule.h` |
 | Input screen | Live tester for every peripheral + the bindings editor | `rmlui_demo` → **Input** tab (`demos/rmlui_demo/InputScreen.*`, `ui/input.rml`) |
 
 ## Bindings
@@ -130,7 +130,7 @@ custom layout. Back and prev/next are the game's to interpret.
 
 Every demo uses one layout, the usual third-person game one, so a player
 who knows one demo (or any third-person game) knows them all
-(`kke/DemoControls.h`, `kke::DemoControlsModule`, task 131):
+(`khy/DemoControls.h`, `khy::DemoControlsModule`, task 131):
 
 | What | Controller | Keyboard and mouse |
 |---|---|---|
@@ -155,16 +155,16 @@ who knows one demo (or any third-person game) knows them all
 Button names are positions: on a PlayStation pad X is Square, Y is
 Triangle, A is Cross; R2 and L2 are RT and LT on an Xbox pad.
 
-**The bar.** `kke::DemoControlsModule` draws a bar at the bottom of the
+**The bar.** `khy::DemoControlsModule` draws a bar at the bottom of the
 screen (RmlUi) that always says what the buttons do right now, with the
 picture of each button for the device in the player's hands, and lights a
 button up for a moment when it is pressed (and while it is held), so the
 player sees that the game heard it. It shows the item and scene pickers
 ("Tool: Grenade 6/7"), the demo's prompts and notes, then the basics
-(walk, camera, settings, menu). H makes it small; `KKE_CONTROLS_BAR=small`
+(walk, camera, settings, menu). H makes it small; `KHY_CONTROLS_BAR=small`
 or `off` starts it so (captures).
 
-**The tool wheel** (task 220, `kke/ToolWheel.h`). Holding LB (0.3 s; a tap of
+**The tool wheel** (task 220, `khy/ToolWheel.h`). Holding LB (0.3 s; a tap of
 LB is still the scene before) or G opens a ring with every item of the demo's
 `items()` list round the middle of the screen. The right stick or the mouse
 points at one, it lights up and its name shows in the middle; letting go takes
@@ -179,10 +179,10 @@ own checks `UiModule::crosshairCovered()`.
 the shared actions; it never picks keys of its own for them:
 
 ```cpp
-app.addModule<kke::InputModule>("my_demo_input.json");
-app.addModule<kke::DemoControlsModule>();
+app.addModule<khy::InputModule>("my_demo_input.json");
+app.addModule<khy::DemoControlsModule>();
 // in the demo module's init():
-auto& c = *app.getModule<kke::DemoControlsModule>();
+auto& c = *app.getModule<khy::DemoControlsModule>();
 c.items("Tool", { "Steel ball", "Pistol", "Grenade" },
         [this] { return m_tool; }, [this](int t) { m_tool = t; });
 c.onPress("fire", "make a wave", [this] { makeWave(); });
@@ -200,7 +200,7 @@ if controls.pressed("interact") then lightIt() end
 ```
 
 `pressed()` and `held()` leave out a click that landed on a menu or the
-settings panel. With a `kke::OrbitCameraModule` (the viewer demos) the
+settings panel. With a `khy::OrbitCameraModule` (the viewer demos) the
 module turns on the camera's walk controls (`setWalkControls`): the left
 stick and WASD move the view, the right stick and a right-drag turn it
 (a one-finger drag on a touch screen), the left click stays the demo's.
@@ -242,7 +242,7 @@ actions don't count), and a chord on a key another action holds alone
 left of 1, not Shift+Q and Shift+Tab, and why Y interacts on a quick
 press (a tap) while holding it starts the scene again. A demo lists the pairs it shares on purpose
 with `allowShared("drone.up", "jump")` (`"fly.*"` matches a prefix).
-`KKE_CONTROLS_REPORT=<file>` makes a demo write every binding, its
+`KHY_CONTROLS_REPORT=<file>` makes a demo write every binding, its
 touch buttons and the findings once it runs (a touch button that nothing
 reads, no prompt, list, `pressed()`/`held()` or `uses()`, is a finding,
 and so is a touch button whose words are not its prompt's); `tools/ci/check_demo_controls.sh` runs every demo
@@ -252,7 +252,7 @@ layout itself (one press one shot, the sprint stopping at rest, hold Y).
 ## Drone camera
 
 Every developer build has a free camera that flies like a camera drone
-(kke::DroneCameraModule, task 217): **F4**, or the controller's **Share /
+(khy::DroneCameraModule, task 217): **F4**, or the controller's **Share /
 Capture** button (the PlayStation touchpad press), lifts it off wherever
 the game's camera is; the same button (or B) puts the game's camera back.
 The game keeps running underneath, and while paused it is a photo mode.
@@ -268,9 +268,9 @@ The game keeps running underneath, and while paused it is a photo mode.
 
 It speeds up and glides to a stop instead of starting and stopping dead,
 keeps the picture level, turns smoothly and goes faster the higher it is
-(kke/DroneCamera.h has how). The speeds and every smoothing time are on
-Settings, Controls, "Drone camera"; `KKE_DRONE=1` starts flying, and
-`KKE_DRONE_SPEED`, `_ACCEL`, `_BRAKE`, `_TURN`, `_LOOK` set them for one
+(khy/DroneCamera.h has how). The speeds and every smoothing time are on
+Settings, Controls, "Drone camera"; `KHY_DRONE=1` starts flying, and
+`KHY_DRONE_SPEED`, `_ACCEL`, `_BRAKE`, `_TURN`, `_LOOK` set them for one
 run. Its actions live in the "drone" context, so the player does not walk
 under it, and the toggle in "drone.toggle", which is always on. A game
 that wants its ground respected calls `setGround()` (the crowd demo does);
@@ -290,8 +290,8 @@ imported by `tools/prompts/import_xelu.sh`).
 
 | Piece | What it does | Where |
 |---|---|---|
-| `kke::ButtonPrompts` | Action or button -> glyph files and RmlUi markup; pure mapping, unit-tested | `engine/include/kke/ButtonPrompts.h`, `tests/test_button_prompts.cpp` |
-| `InputModule::promptStyle(player)` | Which glyphs each player sees: follows the device they touched last | `kke/modules/InputModule.h` |
+| `khy::ButtonPrompts` | Action or button -> glyph files and RmlUi markup; pure mapping, unit-tested | `engine/include/khy/ButtonPrompts.h`, `tests/test_button_prompts.cpp` |
+| `InputModule::promptStyle(player)` | Which glyphs each player sees: follows the device they touched last | `khy/modules/InputModule.h` |
 | `<prompt>` | RmlUi element for any document; redraws when the device changes | `UiModule` |
 | `input.prompt`, `input.promptText`, `input.glyph`, `input.style`, `InputStyle` hook | The same for Lua | [SCRIPTING.md](SCRIPTING.md) |
 
@@ -301,7 +301,7 @@ pad's make (SDL's pad type; the Deck and the Steam Controller by their
 USB ids; any pad SDL can't name gets Xbox glyphs); a finger on the screen
 means touch. In split screen each player follows the devices assigned to
 them. Phones start as touch, a Steam Deck as the Deck, everything else as
-keyboard. `KKE_PROMPT_STYLE=xbox|playstation|switch|steamdeck|steamcontroller|keyboard|touch`
+keyboard. `KHY_PROMPT_STYLE=xbox|playstation|switch|steamdeck|steamcontroller|keyboard|touch`
 forces one (developer builds; screenshots); games can offer the same as a
 setting with `InputModule::forcePromptStyle`.
 
@@ -330,10 +330,10 @@ In RML:
 In C++ (a HUD bound with `data-rml="hint"` instead of `{{hint}}`):
 
 ```cpp
-auto* in = app.getModule<kke::InputModule>();
+auto* in = app.getModule<khy::InputModule>();
 hud.hint = in->promptText("{move} move  ·  {jump} jump  ·  hold {sprint} to run");
 // A pad that was just plugged in, before it belongs to anyone:
-kke::PromptStyle s = kke::InputModule::promptStyleFor(device);
+khy::PromptStyle s = khy::InputModule::promptStyleFor(device);
 std::string join = in->prompts().rml(in->prompts().namedGlyphs(s, "a"), "Press to join");
 ```
 
@@ -341,7 +341,7 @@ Glyphs are 1.6em square, inline with the text. To make them bigger
 without changing the text, give the images a font size:
 `#hint img { font-size: 15dp; }` draws them 24dp high.
 Keys without a picture (F13, `\`) are drawn as key caps
-(`.kke-prompt-key`). The engine copies the keyboard (dark and light),
+(`.khy-prompt-key`). The engine copies the keyboard (dark and light),
 Xbox Series, PS5, Switch, Steam Deck, Steam Controller and gesture sets
 next to every game; the pack's other sets (PS3/PS4, Xbox 360/One, Wii,
 Stadia, Luna, VR, arrows) stay in the repository for games that want them.
@@ -351,11 +351,11 @@ Stadia, Luna, VR, arrows) stay in the repository for games that want them.
 One finger is the mouse: SDL's touch-to-mouse emulation turns it into
 mouse motion and left-button events, so ImGui, RmlUi and click/drag code
 work with a finger unchanged. Two fingers are gestures:
-`kke::TouchGestures` (`kke/TouchGestures.h`) turns raw
+`khy::TouchGestures` (`khy/TouchGestures.h`) turns raw
 `SDL_EVENT_FINGER_*` into two-finger drag, pinch and twist, and
 `OrbitCameraModule` uses them (drag turns the view, pinch zooms, twist
 spins it). One finger over time is gestures too (ENG-F47,
-`kke::GestureRecognizer`): `tap`, `double_tap`, `long_press`, `swipe_up`,
+`khy::GestureRecognizer`): `tap`, `double_tap`, `long_press`, `swipe_up`,
 `swipe_down`, `swipe_left`, `swipe_right` and `two_finger_tap`, from the raw
 fingers on the game (not on the HUD or the touch controls), in pixels
 (swipes at least 70 px within 0.45 s, mostly along one axis; taps within
@@ -380,7 +380,7 @@ action bound to a mouse button (select, order to the crosshair) means
 shows the tap picture, never a button. Each action
 keeps one of five colours (its place among the map's actions), so buttons
 next to each other differ. A press on a button is not also a click in
-the game. Axes (move, look) keep their picture. `KKE_PROMPT_STYLE=touch`
+the game. Axes (move, look) keep their picture. `KHY_PROMPT_STYLE=touch`
 shows the buttons on a PC, where the mouse presses them.
 
 Besides the hints, every game has on-screen controls: a stick, a look
@@ -390,7 +390,7 @@ drag, buttons and a pause button, which players move, resize and rebind
 ## Phone, PC and console
 
 Menus are made for one kind of screen at a time, so a phone's menus don't
-fight a PC's (`kke/UiProfile.h`, `Application::uiProfile()`):
+fight a PC's (`khy/UiProfile.h`, `Application::uiProfile()`):
 
 | Profile | Chosen for | Standard margin |
 |---|---|---|
@@ -398,8 +398,8 @@ fight a PC's (`kke/UiProfile.h`, `Application::uiProfile()`):
 | `console` | `steam-deck`, `handheld-pc` (TVs, pads) | 5% (a TV's title-safe area) |
 | `desktop` | everything else | none |
 
-`KKE_UI_PROFILE=phone|desktop|console` picks one by hand (with
-`KKE_WINDOW=720x1600` a PC shows a phone's layout).
+`KHY_UI_PROFILE=phone|desktop|console` picks one by hand (with
+`KHY_WINDOW=720x1600` a PC shows a phone's layout).
 
 - **Safe area.** Menus (RmlUi) and the F1 panels (ImGui's work area) keep
   to `Application::uiSafeRect()`: the system's safe area (a notch, rounded
@@ -408,13 +408,13 @@ fight a PC's (`kke/UiProfile.h`, `Application::uiProfile()`):
   is cut off. The RmlUi context *is* that rectangle, so a point from SDL
   (window points) goes through `UiModule::toContext()` before it's compared
   with `GetAbsoluteOffset()`; `toPoints()` goes back.
-- **Per-screen layouts.** Every document's body gets `kke-phone`,
-  `kke-desktop` or `kke-console`, and `kke-portrait` or `kke-landscape`, so
+- **Per-screen layouts.** Every document's body gets `khy-phone`,
+  `khy-desktop` or `khy-console`, and `khy-portrait` or `khy-landscape`, so
   one RCSS file lays a menu out per screen:
-  `body.kke-phone.kke-portrait .btn { width: 22%; }`. While the on-screen
-  touch controls show, the body also has `kke-touch`, so a HUD can keep
+  `body.khy-phone.khy-portrait .btn { width: 22%; }`. While the on-screen
+  touch controls show, the body also has `khy-touch`, so a HUD can keep
   its corner panels clear of the stick, the buttons and pause
-  (`body.kke-touch #meters { bottom: auto; top: 76dp; }`). Lua reads the
+  (`body.khy-touch #meters { bottom: auto; top: 76dp; }`). Lua reads the
   profile with `ui.profile()`.
 - **One menu at a time on small screens.** On a phone or console the
   marketplace's game list folds into a "Games" button instead of sharing
@@ -429,7 +429,7 @@ fight a PC's (`kke/UiProfile.h`, `Application::uiProfile()`):
 to "any gamepad" then means "any of *this player's* gamepads".
 
 Drawing: `Application::views()` takes one camera per player, each drawn
-into its part of the window (`kke/Viewports.h`: `splitScreen(1..4)`,
+into its part of the window (`khy/Viewports.h`: `splitScreen(1..4)`,
 side by side or stacked for two, quarters for three and four, and
 `pictureInPicture(corner)` for a small view over the others, like a map
 or a rear-view mirror). Empty means the one camera over the whole
@@ -441,7 +441,7 @@ lines). The UI overlay covers the whole window once. Limits: at most 4
 views, and the screen-space liquid surface (`FluidSurface`, melt demo)
 draws only without split screen.
 
-A first-person body (`kke/FirstPersonBody.h`) folds its head away so it
+A first-person body (`khy/FirstPersonBody.h`) folds its head away so it
 doesn't fill its own camera. That fold is a pose modifier on the body's
 model, so on a split screen the other players would see it headless
 (Chaos Buddies 1.29). `ModelModule::setModifierViews(body, 1u << view)`
@@ -453,22 +453,22 @@ models->setPoseModifier(body, [this](std::vector<glm::mat4>& bones, float) { fp.
 models->setModifierViews(body, 1u << uint32_t(inputPlayer)); // player 1 is view 0, player 2 view 1
 ```
 
-In `kke_demo` (Split screen panel, or `KKE_SPLIT=2..4`): players 2-4 each
+In `khy_demo` (Split screen panel, or `KHY_SPLIT=2..4`): players 2-4 each
 take the next controller, in the order they were plugged in; player 1
 keeps the keyboard, mouse and every controller nobody else took. A
 player without a controller runs the parkour lane on their own, so split
 screen can be seen without any controllers. Extra players play in third
 person without foot/hand IK (like network players). "Overhead view"
-(`KKE_OVERHEAD=1`) adds a picture-in-picture of player 1 from above.
+(`KHY_OVERHEAD=1`) adds a picture-in-picture of player 1 from above.
 
 Games that start on a menu let the players join themselves instead:
-`kke::LobbyModule` ([LOBBY.md](LOBBY.md)) seats each controller that
+`khy::LobbyModule` ([LOBBY.md](LOBBY.md)) seats each controller that
 presses A, shows "press A to join" when one is plugged in, and assigns
 the devices with `applyInput()`.
 
 ## Haptics
 
-Controllers rumble through `kke::HapticMixer` (kke/Haptics.h, ENG-F48):
+Controllers rumble through `khy::HapticMixer` (khy/Haptics.h, ENG-F48):
 one per local player, many sources at once, mixed every frame and sent to
 the pads that player uses (the assigned ones; with one player and none
 assigned, every connected pad). Two motors in the body (low = heavy,
@@ -489,14 +489,14 @@ Presets: `impact`, `light`, `explosion`, `footstep`, `heartbeat`,
 at full strength; a level keeps going until set to 0. The setting
 `controls.vibration` (0 to 1.5, default 1) scales everything, and 0 turns
 it off: offer it in your options menu (some players can't use rumble).
-The virtual pad (`KKE_VIRTUAL_INPUT=pad`) logs what it is asked to do,
+The virtual pad (`KHY_VIRTUAL_INPUT=pad`) logs what it is asked to do,
 so a headless run shows the haptics a game sends.
 
 ## The pad thread
 
 On Linux desktops the engine reads every joystick and gamepad on a thread
 of its own (`engine/src/backends/sdl/PadReader.h`, task PF6b). That thread calls
-`SDL_UpdateJoysticks()` about 500 times a second (`KKE_PAD_HZ`), copies
+`SDL_UpdateJoysticks()` about 500 times a second (`KHY_PAD_HZ`), copies
 each device's buttons, axes, hats, gyro and touchpads, and the frame reads
 that copy in `InputDevices::poll()`. Rumble and LED requests are queued
 and sent by the thread.
@@ -510,10 +510,10 @@ sandbox and tennis had ~20 frames each that waited that long in the
 thread does both the update and the reads, and the frame never touches
 SDL's lock for pads. A press is at most ~2 ms old when the frame reads it.
 
-- `KKE_PAD_THREAD=0` reads on the main thread as before (A/B); `=1` turns
+- `KHY_PAD_THREAD=0` reads on the main thread as before (A/B); `=1` turns
   the thread on where it is off by default (Windows, macOS, Android, web:
   not measured there yet).
-- Virtual joysticks (`KKE_VIRTUAL_INPUT`, tests, pad scripts) are read on
+- Virtual joysticks (`KHY_VIRTUAL_INPUT`, tests, pad scripts) are read on
   the main thread, so a scripted press lands on the same frame every run.
 - Code that opens its own `SDL_Gamepad` should read
   `InputModule::devices()` instead of calling SDL every frame (the sandbox
@@ -525,13 +525,13 @@ SDL's lock for pads. A press is at most ~2 ms old when the frame reads it.
 
 ## Testing without hardware
 
-`KKE_VIRTUAL_INPUT=hosas,pad` attaches two identical virtual flight sticks
+`KHY_VIRTUAL_INPUT=hosas,pad` attaches two identical virtual flight sticks
 and a virtual gamepad with gyro (SDL virtual joysticks; `pad,pad,pad`
-attaches three gamepads); `KKE_VIRTUAL_INPUT_LATE=<s>:<spec>` plugs them
+attaches three gamepads); `KHY_VIRTUAL_INPUT_LATE=<s>:<spec>` plugs them
 in s seconds in, to test hot-plugging;
-`KKE_VIRTUAL_INPUT_ANIMATE=1` moves them (sticks sweep, buttons cycle,
+`KHY_VIRTUAL_INPUT_ANIMATE=1` moves them (sticks sweep, buttons cycle,
 gyro turns; the pad avoids menu buttons). CI runs every demo this way.
-`KKE_VIRTUAL_PAD_SCRIPT="8:back,9:dpad_down,9.6:dpad_right,12:leftx=1,13:leftx=0"`
+`KHY_VIRTUAL_PAD_SCRIPT="8:back,9:dpad_down,9.6:dpad_right,12:leftx=1,13:leftx=0"`
 plays presses on the first virtual pad: `<seconds>:<button>` taps a
 button for 0.1 s (the names ButtonPrompts knows: `a`, `back`, `lb`,
 `dpad_down`, ...), `<seconds>:<button>*<hold>` holds it for `hold`
@@ -539,7 +539,7 @@ seconds (`5:a*1.5`), `<seconds>:<axis>=<value>` holds a stick or trigger
 (`leftx`, `righty`, `rt`, ...) until the next change; a trigger's value
 goes from 0 (let go) to 1 (pulled all the way). That drives a
 game's menus and controls headless, for screenshots and checks.
-`KKE_LEFT_HANDED=1` starts `kke_demo` mirrored.
+`KHY_LEFT_HANDED=1` starts `khy_demo` mirrored.
 
 ## Files
 

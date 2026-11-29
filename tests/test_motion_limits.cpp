@@ -2,14 +2,14 @@
 // the twitch and stance-slide meters, the stride speed of a walk clip,
 // the retargeted character's pinned hands and feet, the standing foot held
 // by its ball until the other takes the weight, and hands kept out of
-// boxes (task 122b, kke/MotionLimits.h, kke/CharacterIk.h).
+// boxes (task 122b, khy/MotionLimits.h, khy/CharacterIk.h).
 
-#include "kke/MotionLimits.h"
+#include "khy/MotionLimits.h"
 
-#include "kke/AnimRig.h"
-#include "kke/Animator.h"
-#include "kke/CharacterIk.h"
-#include "kke/ModelAsset.h"
+#include "khy/AnimRig.h"
+#include "khy/Animator.h"
+#include "khy/CharacterIk.h"
+#include "khy/ModelAsset.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <gtest/gtest.h>
@@ -23,10 +23,10 @@
 namespace {
 
 // A tiny arm: root -> upperarm_l -> lowerarm_l -> hand_l, along +X.
-kke::ModelData tinyArm() {
-    kke::ModelData m;
+khy::ModelData tinyArm() {
+    khy::ModelData m;
     auto add = [&m](const char* name, int parent, const glm::vec3& at) {
-        kke::ModelBone b;
+        khy::ModelBone b;
         b.name = name;
         b.parent = parent;
         b.localRest = glm::translate(glm::mat4(1.0f), at);
@@ -39,8 +39,8 @@ kke::ModelData tinyArm() {
     return m;
 }
 
-kke::Pose restOf(const kke::ModelData& m) {
-    kke::Pose p(m.bones.size());
+khy::Pose restOf(const khy::ModelData& m) {
+    khy::Pose p(m.bones.size());
     for (size_t i = 0; i < m.bones.size(); ++i) p[i].t = glm::vec3(m.bones[i].localRest[3]);
     return p;
 }
@@ -50,19 +50,19 @@ float angleDeg(const glm::quat& a, const glm::quat& b) {
 }
 
 struct Mannequin {
-    kke::ModelData rig;
-    std::unique_ptr<kke::AnimationSet> set;
+    khy::ModelData rig;
+    std::unique_ptr<khy::AnimationSet> set;
     glm::mat4 facing{1.0f}; // turns the model to face -Z
     bool ok = false;
 };
 Mannequin& mannequin() {
     static Mannequin m = [] {
         Mannequin x;
-        const std::filesystem::path f = std::filesystem::path(KKE_SOURCE_DIR) / "assets/animations/UAL1_Standard.fbx";
+        const std::filesystem::path f = std::filesystem::path(KHY_SOURCE_DIR) / "assets/animations/UAL1_Standard.fbx";
         if (!std::filesystem::exists(f)) return x;
-        x.rig = kke::loadModel(f.string());
-        x.set = std::make_unique<kke::AnimationSet>(x.rig);
-        const glm::vec3 fwd = kke::modelForward(x.rig);
+        x.rig = khy::loadModel(f.string());
+        x.set = std::make_unique<khy::AnimationSet>(x.rig);
+        const glm::vec3 fwd = khy::modelForward(x.rig);
         const float yaw = 180.0f - glm::degrees(std::atan2(fwd.x, fwd.z));
         x.facing = glm::rotate(glm::mat4(1.0f), glm::radians(yaw), glm::vec3(0, 1, 0));
         x.ok = !x.rig.bones.empty() && x.set->find("Walk_Loop") >= 0;
@@ -74,20 +74,20 @@ Mannequin& mannequin() {
 } // namespace
 
 TEST(MotionLimits, AJumpTheLayersMakeIsSpreadOverFramesAtHumanSpeed) {
-    const kke::ModelData rig = tinyArm();
-    kke::PoseRateLimiter lim(rig);
-    const kke::Pose clip = restOf(rig);
+    const khy::ModelData rig = tinyArm();
+    khy::PoseRateLimiter lim(rig);
+    const khy::Pose clip = restOf(rig);
     const float dt = 1.0f / 60.0f;
-    kke::Pose start = clip;
+    khy::Pose start = clip;
     lim.apply(clip, start, dt); // the first frame: taken as it is
-    kke::Pose want = clip;
+    khy::Pose want = clip;
     want[2].r = glm::angleAxis(glm::radians(90.0f), glm::vec3(0, 0, 1)); // the forearm snaps 90 degrees
     const float vmax = glm::degrees(lim.settings().arm.speed), amax = glm::degrees(lim.settings().arm.accel);
     glm::quat last = clip[2].r;
     float lastSpeed = 0.0f, worstSpeed = 0.0f, worstAccel = 0.0f, angle = 0.0f;
     int frames = 0;
     for (; frames < 240; ++frames) {
-        kke::Pose p = want;
+        khy::Pose p = want;
         lim.apply(clip, p, dt);
         const float step = angleDeg(last, p[2].r);
         const float speed = step / dt;
@@ -105,62 +105,62 @@ TEST(MotionLimits, AJumpTheLayersMakeIsSpreadOverFramesAtHumanSpeed) {
     EXPECT_NEAR(angle, 90.0f, 0.05f) << "gets there, no overshoot";
     // And stays (no swing back past it).
     for (int i = 0; i < 30; ++i) {
-        kke::Pose p = want;
+        khy::Pose p = want;
         lim.apply(clip, p, dt);
         EXPECT_NEAR(angleDeg(clip[2].r, p[2].r), 90.0f, 0.05f);
     }
 }
 
 TEST(MotionLimits, TheClipsOwnMotionGoesThrough) {
-    const kke::ModelData rig = tinyArm();
-    kke::PoseRateLimiter lim(rig);
+    const khy::ModelData rig = tinyArm();
+    khy::PoseRateLimiter lim(rig);
     const float dt = 1.0f / 60.0f;
     // The clip swings the arm 1500 degrees/s, faster than the limit; the layers add nothing.
     for (int i = 0; i < 30; ++i) {
-        kke::Pose clip = restOf(rig);
+        khy::Pose clip = restOf(rig);
         clip[1].r = glm::angleAxis(glm::radians(25.0f * static_cast<float>(i)), glm::vec3(0, 1, 0));
-        kke::Pose p = clip;
+        khy::Pose p = clip;
         lim.apply(clip, p, dt);
         EXPECT_LT(angleDeg(p[1].r, clip[1].r), 0.01f);
     }
 }
 
 TEST(MotionLimits, ASuperpowerIsUnlimitedAndTheLimitsEaseBackIn) {
-    const kke::ModelData rig = tinyArm();
-    kke::PoseRateLimiter lim(rig);
-    const kke::Pose clip = restOf(rig);
+    const khy::ModelData rig = tinyArm();
+    khy::PoseRateLimiter lim(rig);
+    const khy::Pose clip = restOf(rig);
     const float dt = 1.0f / 60.0f;
-    kke::Pose first = clip;
+    khy::Pose first = clip;
     lim.apply(clip, first, dt);
     lim.unlimited(0.5f);
     // Eased off over relaxSeconds, then a snap goes through in a frame.
     for (int i = 0; i < 20; ++i) {
-        kke::Pose p = clip;
+        khy::Pose p = clip;
         lim.apply(clip, p, dt);
     }
-    kke::Pose want = clip;
+    khy::Pose want = clip;
     want[2].r = glm::angleAxis(glm::radians(80.0f), glm::vec3(0, 0, 1));
-    kke::Pose p = want;
+    khy::Pose p = want;
     lim.apply(clip, p, dt);
     EXPECT_LT(angleDeg(p[2].r, want[2].r), 0.5f);
     // Off: the same with the limits off altogether.
-    kke::PoseRateLimiter off(rig);
+    khy::PoseRateLimiter off(rig);
     off.settings().on = false;
-    kke::Pose q = want;
+    khy::Pose q = want;
     off.apply(clip, q, dt);
     off.apply(clip, q, dt);
     EXPECT_LT(angleDeg(q[2].r, want[2].r), 0.01f);
 }
 
 TEST(MotionLimits, TheTwitchMeterFindsAFiveCentimetreJump) {
-    const kke::ModelData rig = tinyArm();
-    kke::TwitchMeter m(rig, { "hand_l" });
+    const khy::ModelData rig = tinyArm();
+    khy::TwitchMeter m(rig, { "hand_l" });
     ASSERT_TRUE(m.valid());
-    const kke::Pose clip = restOf(rig);
+    const khy::Pose clip = restOf(rig);
     const float dt = 1.0f / 60.0f;
     // Smooth: the hand eases 10 cm over a second.
     for (int i = 0; i < 60; ++i) {
-        kke::Pose p = clip;
+        khy::Pose p = clip;
         const float t = static_cast<float>(i) / 59.0f;
         p[3].t.y += 0.1f * t * t * (3.0f - 2.0f * t);
         m.feed(rig, clip, p, dt);
@@ -168,14 +168,14 @@ TEST(MotionLimits, TheTwitchMeterFindsAFiveCentimetreJump) {
     EXPECT_EQ(m.framesOver(), 0u);
     EXPECT_LT(m.worstSpeed(), 0.2f);
     // A jump of 5 cm in one frame and back.
-    kke::Pose p = clip;
+    khy::Pose p = clip;
     p[3].t.y += 0.1f + 0.05f;
     m.feed(rig, clip, p, dt);
     p[3].t.y -= 0.05f;
     m.feed(rig, clip, p, dt);
     EXPECT_GE(m.framesOver(), 1u);
     EXPECT_NEAR(m.worstSpeed(), 3.0f, 0.05f);
-    const std::vector<kke::TwitchMeter::Joint> r = m.report();
+    const std::vector<khy::TwitchMeter::Joint> r = m.report();
     ASSERT_EQ(r.size(), 1u);
     EXPECT_EQ(r[0].name, "hand_l");
 }
@@ -184,12 +184,12 @@ TEST(MotionLimits, TheTwitchMeterFindsAFiveCentimetreJump) {
 // (a foot the lock keeps on the ground while the clip strikes it down) is
 // not a twitch: the drawn joint moves less sharply than the clip, not more.
 TEST(MotionLimits, HoldingAJointStillWhileTheClipMovesItIsNoTwitch) {
-    const kke::ModelData rig = tinyArm();
-    kke::TwitchMeter m(rig, { "hand_l" });
+    const khy::ModelData rig = tinyArm();
+    khy::TwitchMeter m(rig, { "hand_l" });
     const float dt = 1.0f / 60.0f;
-    const kke::Pose held = restOf(rig);
+    const khy::Pose held = restOf(rig);
     for (int i = 0; i < 120; ++i) {
-        kke::Pose clip = held;
+        khy::Pose clip = held;
         clip[3].t.y += (i / 6) % 2 ? 0.08f : 0.0f; // the clip's hand jumps 8 cm every 6 frames
         m.feed(rig, clip, held, dt);
     }
@@ -201,15 +201,15 @@ TEST(MotionLimits, HoldingAJointStillWhileTheClipMovesItIsNoTwitch) {
 // the clip is not needed. A smooth move is no twitch, a 3 cm pop in one frame is; with minusClip the clip's own
 // kinks (a foot strike) are taken off, so a pop that is in the clip too does not count.
 TEST(MotionLimits, TheSmoothedReferenceFindsAPopAndLetsASmoothMoveBe) {
-    const kke::ModelData rig = tinyArm();
-    const kke::Pose clip = restOf(rig);
+    const khy::ModelData rig = tinyArm();
+    const khy::Pose clip = restOf(rig);
     const float dt = 1.0f / 60.0f;
     auto run = [&](bool minusClip, bool popInClip) {
-        kke::TwitchMeter m(rig, { "hand_l" });
+        khy::TwitchMeter m(rig, { "hand_l" });
         m.limits().smoothed = true;
         m.limits().minusClip = minusClip;
         for (int i = 0; i < 90; ++i) {
-            kke::Pose c = clip, p = clip;
+            khy::Pose c = clip, p = clip;
             const float t = static_cast<float>(i) / 89.0f;
             const float ease = 0.3f * t * t * (3.0f - 2.0f * t); // 30 cm over 1.5 s: smooth
             p[3].t.y += ease;
@@ -222,10 +222,10 @@ TEST(MotionLimits, TheSmoothedReferenceFindsAPopAndLetsASmoothMoveBe) {
         }
         return m.framesOver();
     };
-    kke::TwitchMeter smooth(rig, { "hand_l" });
+    khy::TwitchMeter smooth(rig, { "hand_l" });
     smooth.limits().smoothed = true;
     for (int i = 0; i < 90; ++i) {
-        kke::Pose p = clip;
+        khy::Pose p = clip;
         const float t = static_cast<float>(i) / 89.0f;
         p[3].t.y += 0.3f * t * t * (3.0f - 2.0f * t);
         smooth.feed(rig, clip, p, dt);
@@ -237,7 +237,7 @@ TEST(MotionLimits, TheSmoothedReferenceFindsAPopAndLetsASmoothMoveBe) {
 }
 
 TEST(MotionLimits, StanceSlideCountsOnlyTheStandingFootInSingleSupport) {
-    kke::StanceSlideMeter m;
+    khy::StanceSlideMeter m;
     const float dt = 1.0f / 60.0f;
     glm::vec3 feet[2] = { glm::vec3(0.0f), glm::vec3(0.3f, 0.0f, 0.0f) };
     for (int step = 0; step < 4; ++step) {
@@ -251,7 +251,7 @@ TEST(MotionLimits, StanceSlideCountsOnlyTheStandingFootInSingleSupport) {
     }
     const bool both[2] = { true, true };
     m.feed(feet, both, dt);
-    const kke::StanceSlideMeter::Result r = m.result();
+    const khy::StanceSlideMeter::Result r = m.result();
     EXPECT_EQ(r.phases, 4);
     EXPECT_NEAR(r.meanCm, 2.9, 0.15);
     EXPECT_NEAR(r.meanSpeedCmS, 6.0, 0.5);
@@ -260,26 +260,26 @@ TEST(MotionLimits, StanceSlideCountsOnlyTheStandingFootInSingleSupport) {
 TEST(MotionLimits, TheWalkClipsStrideSpeedIsMeasured) {
     Mannequin& m = mannequin();
     if (!m.ok) GTEST_SKIP() << "UAL1_Standard.fbx not there";
-    const float walk = kke::clipStrideSpeed(m.rig, *m.set, m.set->find("Walk_Loop"));
-    const float jog = kke::clipStrideSpeed(m.rig, *m.set, m.set->find("Jog_Fwd_Loop"));
-    const float idle = kke::clipStrideSpeed(m.rig, *m.set, m.set->find("Idle_Loop"));
+    const float walk = khy::clipStrideSpeed(m.rig, *m.set, m.set->find("Walk_Loop"));
+    const float jog = khy::clipStrideSpeed(m.rig, *m.set, m.set->find("Jog_Fwd_Loop"));
+    const float idle = khy::clipStrideSpeed(m.rig, *m.set, m.set->find("Idle_Loop"));
     std::printf("stride speed: walk %.2f m/s, jog %.2f m/s, idle %.2f m/s\n", walk, jog, idle);
-    if (std::getenv("KKE_DBG_STRIDE")) {
+    if (std::getenv("KHY_DBG_STRIDE")) {
         int ball = -1, pelvis = -1;
         for (size_t b = 0; b < m.rig.bones.size(); ++b) {
-            const std::string c = kke::canonicalBoneName(m.rig.bones[b].name);
+            const std::string c = khy::canonicalBoneName(m.rig.bones[b].name);
             if (c == "ball_l") ball = static_cast<int>(b);
             if (c == "pelvis") pelvis = static_cast<int>(b);
         }
-        const glm::vec3 fwd = kke::modelForward(m.rig);
+        const glm::vec3 fwd = khy::modelForward(m.rig);
         std::printf("fwd %.2f %.2f %.2f\n", fwd.x, fwd.y, fwd.z);
         for (const char* n : { "Walk_Loop", "Jog_Fwd_Loop" }) {
             const int c = m.set->find(n);
             const float len = m.set->duration(c);
-            kke::Pose p;
+            khy::Pose p;
             for (int k = 0; k <= 24; ++k) {
                 m.set->sample(c, len * float(k) / 24.0f, true, p);
-                const std::vector<glm::mat4> w = kke::poseToModel(m.rig, p);
+                const std::vector<glm::mat4> w = khy::poseToModel(m.rig, p);
                 std::printf("%s %.3f ball %.3f %.3f %.3f pelvis %.3f %.3f %.3f\n", n, len * float(k) / 24.0f, w[size_t(ball)][3].x, w[size_t(ball)][3].y,
                             w[size_t(ball)][3].z, w[size_t(pelvis)][3].x, w[size_t(pelvis)][3].y, w[size_t(pelvis)][3].z);
             }
@@ -295,24 +295,24 @@ namespace {
 // Walks the mannequin's walk clip in place for `seconds` while the body
 // goes on at `speed` (m/s, toward -Z), CharacterIk on a flat floor; the
 // standing foot's slide over the ground per single-support phase.
-kke::StanceSlideMeter::Result walkAndMeasure(float speed, bool weightTransfer, float seconds = 6.0f) {
+khy::StanceSlideMeter::Result walkAndMeasure(float speed, bool weightTransfer, float seconds = 6.0f) {
     Mannequin& m = mannequin();
-    kke::CharacterIk::Settings s;
+    khy::CharacterIk::Settings s;
     s.footLock.ballPivot = s.footLock.weightTransfer = weightTransfer;
-    kke::CharacterIk ik(m.rig, &m.rig, s);
-    kke::Animator a(*m.set);
+    khy::CharacterIk ik(m.rig, &m.rig, s);
+    khy::Animator a(*m.set);
     a.play(a.addClipState("walk", m.set->find("Walk_Loop")), 0.0f);
     const int ballL = [&] {
         for (size_t b = 0; b < m.rig.bones.size(); ++b)
-            if (kke::canonicalBoneName(m.rig.bones[b].name) == "ball_l") return static_cast<int>(b);
+            if (khy::canonicalBoneName(m.rig.bones[b].name) == "ball_l") return static_cast<int>(b);
         return -1;
     }();
     const int ballR = [&] {
         for (size_t b = 0; b < m.rig.bones.size(); ++b)
-            if (kke::canonicalBoneName(m.rig.bones[b].name) == "ball_r") return static_cast<int>(b);
+            if (khy::canonicalBoneName(m.rig.bones[b].name) == "ball_r") return static_cast<int>(b);
         return -1;
     }();
-    kke::StanceSlideMeter meter;
+    khy::StanceSlideMeter meter;
     if (ballL < 0 || ballR < 0) return meter.result();
     auto ground = [](const glm::vec3& from, glm::vec3& hit, glm::vec3& normal) {
         hit = glm::vec3(from.x, 0.0f, from.z);
@@ -323,13 +323,13 @@ kke::StanceSlideMeter::Result walkAndMeasure(float speed, bool weightTransfer, f
     const int frames = static_cast<int>(seconds / dt);
     for (int i = 0; i < frames; ++i) {
         a.update(dt);
-        kke::Pose pose = a.pose();
+        khy::Pose pose = a.pose();
         const glm::mat4 toWorld = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, -speed * dt * static_cast<float>(i))) * m.facing;
         ik.apply(m.rig, pose, toWorld, ground, glm::vec3(0.0f, 0.0f, -speed), dt);
         if (i < 60) continue; // the first second settles the locks
-        const std::vector<glm::mat4> w = kke::poseToModel(m.rig, pose);
+        const std::vector<glm::mat4> w = khy::poseToModel(m.rig, pose);
         const glm::vec3 feet[2] = { glm::vec3(toWorld * w[static_cast<size_t>(ballL)][3]), glm::vec3(toWorld * w[static_cast<size_t>(ballR)][3]) };
-        const bool down[2] = { ik.clipPlanted(kke::CharacterIk::Left), ik.clipPlanted(kke::CharacterIk::Right) };
+        const bool down[2] = { ik.clipPlanted(khy::CharacterIk::Left), ik.clipPlanted(khy::CharacterIk::Right) };
         meter.feed(feet, down, dt);
     }
     return meter.result();
@@ -339,11 +339,11 @@ kke::StanceSlideMeter::Result walkAndMeasure(float speed, bool weightTransfer, f
 TEST(MotionLimits, TheStandingFootStaysPutUntilTheOtherTakesTheWeight) {
     Mannequin& m = mannequin();
     if (!m.ok) GTEST_SKIP() << "UAL1_Standard.fbx not there";
-    const float stride = kke::clipStrideSpeed(m.rig, *m.set, m.set->find("Walk_Loop"));
+    const float stride = khy::clipStrideSpeed(m.rig, *m.set, m.set->find("Walk_Loop"));
     ASSERT_GT(stride, 0.5f);
-    const kke::StanceSlideMeter::Result before = walkAndMeasure(1.6f, false);
-    const kke::StanceSlideMeter::Result held = walkAndMeasure(1.6f, true);
-    const kke::StanceSlideMeter::Result matched = walkAndMeasure(stride, true);
+    const khy::StanceSlideMeter::Result before = walkAndMeasure(1.6f, false);
+    const khy::StanceSlideMeter::Result held = walkAndMeasure(1.6f, true);
+    const khy::StanceSlideMeter::Result matched = walkAndMeasure(stride, true);
     std::printf("stance slide per single step: lock by the ankle at 1.6 m/s %.2f cm (worst %.2f, %d steps); by the ball with weight "
                 "transfer %.2f cm (worst %.2f); at the stride's own %.2f m/s %.2f cm (worst %.2f)\n",
                 before.meanCm, before.worstCm, before.phases, held.meanCm, held.worstCm, stride, matched.meanCm, matched.worstCm);
@@ -356,12 +356,12 @@ TEST(MotionLimits, TheStandingFootStaysPutUntilTheOtherTakesTheWeight) {
 TEST(MotionLimits, AHandStaysOutOfABoxWithOnlyTheSqueeze) {
     Mannequin& m = mannequin();
     if (!m.ok) GTEST_SKIP() << "UAL1_Standard.fbx not there";
-    kke::Pose pose = m.set->restPose();
+    khy::Pose pose = m.set->restPose();
     const glm::mat4 toWorld = m.facing;
-    const std::vector<glm::mat4> w = kke::poseToModel(m.rig, pose);
+    const std::vector<glm::mat4> w = khy::poseToModel(m.rig, pose);
     int hand = -1;
     for (size_t b = 0; b < m.rig.bones.size(); ++b)
-        if (kke::canonicalBoneName(m.rig.bones[b].name) == "hand_r") hand = static_cast<int>(b);
+        if (khy::canonicalBoneName(m.rig.bones[b].name) == "hand_r") hand = static_cast<int>(b);
     ASSERT_GE(hand, 0);
     // A box on a table in front of the right hip; the hand is sent into its middle.
     (void)w;
@@ -375,15 +375,15 @@ TEST(MotionLimits, AHandStaysOutOfABoxWithOnlyTheSqueeze) {
     };
     float depthWithout = 0.0f, depthWith = 0.0f;
     for (int pass = 0; pass < 2; ++pass) {
-        kke::CharacterIk k(m.rig, &m.rig);
-        kke::Pose p;
+        khy::CharacterIk k(m.rig, &m.rig);
+        khy::Pose p;
         for (int i = 0; i < 40; ++i) {
             p = m.set->restPose();
-            k.hand(kke::CharacterIk::Right, at + glm::vec3(0.0f, -0.05f, 0.0f));
-            if (pass == 1) k.handKeepOut(kke::CharacterIk::Right, box, half, 0.004f);
+            k.hand(khy::CharacterIk::Right, at + glm::vec3(0.0f, -0.05f, 0.0f));
+            if (pass == 1) k.handKeepOut(khy::CharacterIk::Right, box, half, 0.004f);
             k.apply(m.rig, p, toWorld, ground, glm::vec3(0.0f), 1.0f / 60.0f);
         }
-        const float d = k.handDepth(m.rig, p, toWorld, kke::CharacterIk::Right, box, half);
+        const float d = k.handDepth(m.rig, p, toWorld, khy::CharacterIk::Right, box, half);
         (pass == 0 ? depthWithout : depthWith) = d;
     }
     std::printf("hand in the box: %.1f mm sent into it plainly, %.1f mm kept out\n", depthWithout * 1000.0f, depthWith * 1000.0f);
@@ -395,26 +395,26 @@ TEST(MotionLimits, ARetargetedCharactersFeetLandWhereTheSourcesAre) {
     Mannequin& m = mannequin();
     if (!m.ok) GTEST_SKIP() << "UAL1_Standard.fbx not there";
     // The same skeleton with longer shins and forearms (a stylised character): the limbs can reach the source's ends.
-    kke::ModelData other = m.rig;
-    for (kke::ModelBone& b : other.bones) {
-        const std::string c = kke::canonicalBoneName(b.name);
+    khy::ModelData other = m.rig;
+    for (khy::ModelBone& b : other.bones) {
+        const std::string c = khy::canonicalBoneName(b.name);
         if (c == "foot_l" || c == "foot_r") b.localRest[3] = glm::vec4(glm::vec3(b.localRest[3]) * 1.12f, 1.0f);
         if (c == "hand_l" || c == "hand_r") b.localRest[3] = glm::vec4(glm::vec3(b.localRest[3]) * 1.15f, 1.0f);
     }
-    kke::PoseRetarget rt(m.rig, other, kke::matchBones(m.rig, other), true);
+    khy::PoseRetarget rt(m.rig, other, khy::matchBones(m.rig, other), true);
     ASSERT_TRUE(rt.valid());
-    kke::RetargetPins pins(m.rig, other, rt.placement());
+    khy::RetargetPins pins(m.rig, other, rt.placement());
     ASSERT_TRUE(pins.valid());
-    kke::Animator a(*m.set);
+    khy::Animator a(*m.set);
     a.play(a.addClipState("walk", m.set->find("Walk_Loop")), 0.0f);
     a.update(0.3f);
     std::vector<glm::mat4> src;
-    kke::poseToLocals(a.pose(), src);
+    khy::poseToLocals(a.pose(), src);
     std::vector<glm::mat4> plain(other.bones.size()), pinned;
     rt.apply(src, plain);
     pinned = plain;
     pins.apply(m.rig, src, other, pinned);
-    auto modelOf = [](const kke::ModelData& md, const std::vector<glm::mat4>& locals) {
+    auto modelOf = [](const khy::ModelData& md, const std::vector<glm::mat4>& locals) {
         std::vector<glm::mat4> w(locals.size());
         for (size_t b = 0; b < locals.size(); ++b) {
             const int p = md.bones[b].parent;
@@ -428,9 +428,9 @@ TEST(MotionLimits, ARetargetedCharactersFeetLandWhereTheSourcesAre) {
     for (const char* n : { "foot_l", "foot_r", "hand_l", "hand_r" }) {
         int bs = -1, bt = -1;
         for (size_t b = 0; b < m.rig.bones.size(); ++b)
-            if (kke::canonicalBoneName(m.rig.bones[b].name) == n) bs = static_cast<int>(b);
+            if (khy::canonicalBoneName(m.rig.bones[b].name) == n) bs = static_cast<int>(b);
         for (size_t b = 0; b < other.bones.size(); ++b)
-            if (kke::canonicalBoneName(other.bones[b].name) == n) bt = static_cast<int>(b);
+            if (khy::canonicalBoneName(other.bones[b].name) == n) bt = static_cast<int>(b);
         ASSERT_GE(bs, 0);
         ASSERT_GE(bt, 0);
         const glm::vec3 want = glm::vec3(toTarget * glm::vec4(glm::vec3(s[static_cast<size_t>(bs)][3]), 1.0f));

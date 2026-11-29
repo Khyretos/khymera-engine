@@ -4,7 +4,7 @@ Seven short scenes where a person is a powered ragdoll: muscles hold the
 pose while the body is animated, and the physics takes over when something
 hits it. No clip plays any of the falls, the knocks or the get-ups.
 
-Start it with `./kke demo ragdoll` (or `./kke game ragdoll_demo`).
+Start it with `./khy demo ragdoll` (or `./khy game ragdoll_demo`).
 
 | Key | Scene | What you see |
 |---|---|---|
@@ -31,7 +31,7 @@ forward and stands. The settings are in `assets/ragdoll/humanoid.ragdoll.json`
 
 ## Checks from the command line
 
-`KKE_OPTION_RD_SCENE=n` starts in scene n. `KKE_OPTION_RD_CHECK=1` plays every
+`KHY_OPTION_RD_SCENE=n` starts in scene n. `KHY_OPTION_RD_CHECK=1` plays every
 scene headless and prints `[rd-check]` lines (wall and floor penetration,
 hand and foot acceleration in the air, the busiest modules), then quits.
-`KKE_OPTION_RD_TRACE=1` prints the ragdoll state changes.
+`KHY_OPTION_RD_TRACE=1` prints the ragdoll state changes.

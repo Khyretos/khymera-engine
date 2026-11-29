@@ -14,18 +14,18 @@ defaults:
 
 demos:
   - id: showcase_walk
-    exe: kke_demo
+    exe: khy_demo
     title: "Showcase: the course by autopilot"
-    env: { KKE_DEMO_AUTOPILOT: "1" }
+    env: { KHY_DEMO_AUTOPILOT: "1" }
 
   - id: showcase_stress
-    exe: kke_demo
+    exe: khy_demo
     title: "Showcase: stress test (300 crates, impacts)"
     # The stress test runs 36 s and ends the game itself.
     seconds: 40
     warmup: 2
     plays: ends
-    env: { KKE_STRESS_TEST: "1" }
+    env: { KHY_STRESS_TEST: "1" }
 
   - id: physics_demo
     exe: physics_demo
@@ -38,7 +38,7 @@ demos:
   - id: jiggle_demo
     exe: jiggle_demo
     title: "Jiggle: soft-body characters on tour"
-    env: { KKE_JIGGLE_MOVE: "4" }
+    env: { KHY_JIGGLE_MOVE: "4" }
 
   - id: water_demo
     exe: water_demo
@@ -51,7 +51,7 @@ demos:
   - id: audio_demo
     exe: audio_demo
     title: "Audio: spatial sound tour"
-    env: { KKE_AUDIO_DEMO_TOUR: "1" }
+    env: { KHY_AUDIO_DEMO_TOUR: "1" }
 
   - id: rmlui_demo
     exe: rmlui_demo
@@ -67,12 +67,12 @@ demos:
     exe: sandbox
     title: "Sandbox: play mode"
     synty: true
-    env: { KKE_SANDBOX_MODE: "play" }
+    env: { KHY_SANDBOX_MODE: "play" }
 
   - id: climb_race
     exe: climb_race
     title: "Climb Race: a race with 3 CPU climbers"
-    env: { KKE_CLIMB_AUTOPILOT: "1", KKE_CLIMB_CPUS: "3" }
+    env: { KHY_CLIMB_AUTOPILOT: "1", KHY_CLIMB_CPUS: "3" }
 
   - id: flying_pileup
     exe: flying_demo
@@ -81,22 +81,22 @@ demos:
     # explodes: fireballs, smoke, sparks, pieces and dents all at once.
     seconds: 30
     synty: true
-    env: { KKE_FLY_AUTOPILOT: "1", KKE_FLY_MODE: "dogfight", KKE_FLY_CPUS: "5", KKE_FLY_BENCH: "pileup" }
+    env: { KHY_FLY_AUTOPILOT: "1", KHY_FLY_MODE: "dogfight", KHY_FLY_CPUS: "5", KHY_FLY_BENCH: "pileup" }
 
   - id: procedural_demo
     exe: procedural_demo
     title: "Procedural animation: gaits, look-at, a ragdoll hit"
-    env: { KKE_PROC_HIT: "10" }
+    env: { KHY_PROC_HIT: "10" }
 
   - id: cloth_stress
     exe: cloth_demo
     title: "Cloth: many sheets falling over balls"
-    env: { KKE_CLOTH_SCENE: "stress", KKE_CLOTH_TOUR: "0" }
+    env: { KHY_CLOTH_SCENE: "stress", KHY_CLOTH_TOUR: "0" }
 
   - id: cloth_hair
     exe: cloth_demo
     title: "Hair: strands in the wind"
-    env: { KKE_CLOTH_SCENE: "hair", KKE_CLOTH_TOUR: "0" }
+    env: { KHY_CLOTH_SCENE: "hair", KHY_CLOTH_TOUR: "0" }
 
   - id: cloth_tour
     exe: cloth_demo
@@ -116,52 +116,52 @@ demos:
     exe: farm_demo
     title: "Farm: AI animals, farmer on autopilot"
     synty: true
-    env: { KKE_FARM_AUTOPILOT: "1" }
+    env: { KHY_FARM_AUTOPILOT: "1" }
 
   - id: pet_companion
     exe: pet_companion
     title: "Pet companion: orders demo"
     synty: true
-    plays: loop # the orders script ends (about 100 s): KKE_PET_DEMO_LOOP plays it again
-    env: { KKE_PET_DEMO: "1", KKE_PET_DEMO_LOOP: "1" }
+    plays: loop # the orders script ends (about 100 s): KHY_PET_DEMO_LOOP plays it again
+    env: { KHY_PET_DEMO: "1", KHY_PET_DEMO_LOOP: "1" }
 
   - id: platoon
     exe: platoon
     title: "Platoon: squad orders demo"
     synty: true
-    plays: loop # the assault ends: KKE_PLATOON_DEMO_LOOP puts everyone back and plays it again
-    env: { KKE_PLATOON_DEMO: "1", KKE_PLATOON_DEMO_LOOP: "1" }
+    plays: loop # the assault ends: KHY_PLATOON_DEMO_LOOP puts everyone back and plays it again
+    env: { KHY_PLATOON_DEMO: "1", KHY_PLATOON_DEMO_LOOP: "1" }
 
   - id: duel
     exe: duel
     title: "Duel: two bots fighting"
-    env: { KKE_DUEL_BOTS: "1" }
+    env: { KHY_DUEL_BOTS: "1" }
 
   - id: goblin_horde
     exe: goblin_horde
     title: "Goblin horde: crowd AI and ragdolls, bot hero"
     synty: true
-    env: { KKE_HORDE_BOT: "1" }
+    env: { KHY_HORDE_BOT: "1" }
 
   - id: racing_pileup
     exe: racing
     title: "Racing: worst case, 24 cars head-on at 108 km/h"
-    # KKE_RACE_BENCH=pileup: the derby pen, brutal damage, every car mended and
+    # KHY_RACE_BENCH=pileup: the derby pen, brutal damage, every car mended and
     # launched into the middle every 7 s (FEMFX crumpling, blown tyres,
     # lost wheels, debris, smoke and fire all at once).
     synty: true
-    env: { KKE_RACE_BENCH: "pileup" }
+    env: { KHY_RACE_BENCH: "pileup" }
 
   - id: tennis_singles
     exe: tennis
     title: "Tennis: busiest case, 100 people, 10 singles matches"
-    # KKE_TENNIS_BENCH: a CPU match on every court, 6 spectators each on the
+    # KHY_TENNIS_BENCH: a CPU match on every court, 6 spectators each on the
     # benches, the rest walking, a camera flying from court to court
     # (FEMFX: 10 balls and 20 string beds; Jolt: 100 characters).
     seconds: 45
     warmup: 5
     synty: true
-    env: { KKE_TENNIS_BENCH: "singles" }
+    env: { KHY_TENNIS_BENCH: "singles" }
 
   - id: tennis_doubles
     exe: tennis
@@ -170,7 +170,7 @@ demos:
     seconds: 45
     warmup: 5
     synty: true
-    env: { KKE_TENNIS_BENCH: "doubles" }
+    env: { KHY_TENNIS_BENCH: "doubles" }
 
   - id: cookbook
     exe: cookbook
@@ -180,28 +180,28 @@ demos:
     # eight cameras (and plays the camera path) instead of watching an
     # empty field. Not View/Back: that opens the pause menu.
     env:
-      KKE_VIRTUAL_INPUT: "pad"
-      KKE_VIRTUAL_PAD_SCRIPT: "0.5:lefty=-0.8,0.5:leftx=0.3,2.5:dpad_right,4:a,5:dpad_right,6:leftx=-0.6,7.5:dpad_right,8:rightx=0.5,10:dpad_right,10.5:rightx=0,11:a,12.5:dpad_right,13:leftx=0.6,15:dpad_right,15.5:dpad_up,17.5:dpad_right,18:lefty=0.8,18:leftx=0,20:dpad_right"
+      KHY_VIRTUAL_INPUT: "pad"
+      KHY_VIRTUAL_PAD_SCRIPT: "0.5:lefty=-0.8,0.5:leftx=0.3,2.5:dpad_right,4:a,5:dpad_right,6:leftx=-0.6,7.5:dpad_right,8:rightx=0.5,10:dpad_right,10.5:rightx=0,11:a,12.5:dpad_right,13:leftx=0.6,15:dpad_right,15.5:dpad_up,17.5:dpad_right,18:lefty=0.8,18:leftx=0,20:dpad_right"
     quick: false
 
   - id: walk_demo
     exe: walk_demo
     title: "Walking tour: the body over dunes, stairs, ruins and a lantern"
-    # KKE_OPTION_TOUR: walks the whole tour by itself (about 95 s); 90 s
+    # KHY_OPTION_TOUR: walks the whole tour by itself (about 95 s); 90 s
     # measured covers every station once (the lantern and the fire last).
     seconds: 90
     plays: 95
     synty: true
-    env: { KKE_OPTION_TOUR: "1" }
+    env: { KHY_OPTION_TOUR: "1" }
 
   # ---- Not in the friends' benchmark ------------------------------------
   - id: anim_demo
     exe: anim_demo
     title: "Animation: walking in a circle, many lights"
     env:
-      KKE_ANIM_MOVE: "0,1"
-      KKE_ANIM_CIRCLE: "4"
-      KKE_ANIM_LIGHTS: "32"
+      KHY_ANIM_MOVE: "0,1"
+      KHY_ANIM_CIRCLE: "4"
+      KHY_ANIM_LIGHTS: "32"
 
   - id: biomes
     exe: biomes
@@ -219,13 +219,13 @@ demos:
   - id: crowd_plane
     exe: crowd_demo
     title: "Crowd: the open plane"
-    env: { KKE_CROWD_SCENE: "plane" }
+    env: { KHY_CROWD_SCENE: "plane" }
 
   - id: destruction_demo
     exe: destruction_demo
     title: "Destruction: autofire on the first scene"
     synty: true
-    env: { KKE_DESTRUCT_AUTOFIRE: "1" }
+    env: { KHY_DESTRUCT_AUTOFIRE: "1" }
 
   - id: particles_demo
     exe: particles_demo
@@ -235,7 +235,7 @@ demos:
     exe: party
     title: "Party: a round by autopilot"
     synty: true
-    env: { KKE_PARTY_AUTOPILOT: "1" }
+    env: { KHY_PARTY_AUTOPILOT: "1" }
 
   - id: rollback_fight
     exe: rollback_fight
@@ -244,7 +244,7 @@ demos:
   - id: unity_import_demo
     exe: unity_import_demo
     title: "Unity import: drone over the packs"
-    env: { KKE_UNITY_DRONE: "1" }
+    env: { KHY_UNITY_DRONE: "1" }
 
   - id: starter_game
     exe: starter_game
@@ -253,12 +253,12 @@ demos:
   - id: two_d_demo
     exe: starter_game
     title: "2D: the cave"
-    env: { KKE_SCRIPTS_DIR: "@REPO@/demos/two_d_demo/scripts" }
+    env: { KHY_SCRIPTS_DIR: "@REPO@/demos/two_d_demo/scripts" }
 
   - id: first_lua_game
-    exe: kke_demo
+    exe: khy_demo
     title: "First Lua game"
-    env: { KKE_SCRIPTS_DIR: "@REPO@/games/first_lua_game/scripts" }
+    env: { KHY_SCRIPTS_DIR: "@REPO@/games/first_lua_game/scripts" }
 
   # Each cloth scene on its own (PF3), from its start: what each costs
   # while its cloth lands and settles, before and after a change.
@@ -266,46 +266,46 @@ demos:
     exe: cloth_demo
     title: "Cloth: six fabrics in the wind"
     warmup: 1
-    env: { KKE_CLOTH_SCENE: "fabrics", KKE_CLOTH_TOUR: "0" }
+    env: { KHY_CLOTH_SCENE: "fabrics", KHY_CLOTH_TOUR: "0" }
 
   - id: cloth_bed
     exe: cloth_demo
     title: "Cloth: a blanket, a silk sheet and a throw on a bed"
     warmup: 1
-    env: { KKE_CLOTH_SCENE: "bed", KKE_CLOTH_TOUR: "0" }
+    env: { KHY_CLOTH_SCENE: "bed", KHY_CLOTH_TOUR: "0" }
 
   - id: cloth_nets
     exe: cloth_demo
     title: "Cloth: a hammock and a tennis net catching balls"
     warmup: 1
-    env: { KKE_CLOTH_SCENE: "nets", KKE_CLOTH_TOUR: "0" }
+    env: { KHY_CLOTH_SCENE: "nets", KHY_CLOTH_TOUR: "0" }
 
   - id: cloth_cape
     exe: cloth_demo
     title: "Cloth: a cape on a runner through a curtain"
     warmup: 1
-    env: { KKE_CLOTH_SCENE: "cape", KKE_CLOTH_TOUR: "0" }
+    env: { KHY_CLOTH_SCENE: "cape", KHY_CLOTH_TOUR: "0" }
 
   - id: cloth_tailor
     exe: cloth_demo
     title: "Cloth: a T-shirt sewn on a mannequin, then worn"
     warmup: 1
-    env: { KKE_CLOTH_SCENE: "tailor", KKE_CLOTH_TOUR: "0" }
+    env: { KHY_CLOTH_SCENE: "tailor", KHY_CLOTH_TOUR: "0" }
 
   # The mist walk in the nature park (games/showcase/src/Weather.cpp), with the ground mist and
   # without it (the same walk under the same sky): the difference is what the mist costs.
   # 38 s: its four shots (wind, walk and run, axe swings and a throw, a run and a blast from above)
   # and the start of the felled tree.
   - id: showcase_mist
-    exe: kke_demo
+    exe: khy_demo
     title: "Showcase: a walk through ground mist"
     seconds: 38
     warmup: 2
-    env: { KKE_DEMO_MIST: "1" }
+    env: { KHY_DEMO_MIST: "1" }
 
   - id: showcase_mist_off
-    exe: kke_demo
+    exe: khy_demo
     title: "Showcase: the mist walk without mist"
     seconds: 38
     warmup: 2
-    env: { KKE_DEMO_MIST: "1", KKE_DEMO_MIST_AMOUNT: "0" }
+    env: { KHY_DEMO_MIST: "1", KHY_DEMO_MIST_AMOUNT: "0" }

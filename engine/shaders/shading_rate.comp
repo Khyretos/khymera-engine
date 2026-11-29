@@ -1,7 +1,7 @@
 #version 450
-// Variable-rate shading (ENG-F06, kke::ShadingRatePass): one workgroup per
+// Variable-rate shading (ENG-F06, khy::ShadingRatePass): one workgroup per
 // texel of the shading-rate image, i.e. per tile of texel.xy pixels. The
-// rules are kke::shadingrate (engine/src/ShadingRate.cpp, the tests'
+// rules are khy::shadingrate (engine/src/ShadingRate.cpp, the tests'
 // reference): foveated rings round the gaze point of the view the tile is
 // in, and/or the mean brightness step between neighbouring pixels of last
 // frame's picture over the tile (flat tiles shade coarser per axis). Both:
@@ -89,7 +89,7 @@ uint adaptive(uvec2 tile) {
     return encodeRate(lw, lh);
 }
 
-// The first way (KKE_VRS_ANALYSIS=serial, for comparing on hardware): one
+// The first way (KHY_VRS_ANALYSIS=serial, for comparing on hardware): one
 // invocation walks all of a tile's pixels; 8 x 8 tiles per workgroup.
 uint adaptiveSerial(uvec2 tile) {
     ivec2 last = textureSize(lastFrame, 0) - 1;

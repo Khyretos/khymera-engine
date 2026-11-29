@@ -1,6 +1,6 @@
-// Credit: see kke/RigidFracture.h.
-#include "kke/RigidFracture.h"
-#include "kke/FractureModes.h"
+// Credit: see khy/RigidFracture.h.
+#include "khy/RigidFracture.h"
+#include "khy/FractureModes.h"
 
 #include <algorithm>
 #include <cmath>
@@ -9,7 +9,7 @@
 #include <unordered_map>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -167,7 +167,7 @@ size_t RigidFracture::damage(const glm::vec3& point, float impulse, float radius
     size_t broke = 0;
     if (!modes.empty() && modes[0].size() == chunks.size()) {
         // Fracture modes: the bonds across the faults this hit opens take it, the more the more the fault opens
-        // there (kke/FractureModes.h), wherever they are; the bonds round the hit take it as without modes too
+        // there (khy/FractureModes.h), wherever they are; the bonds round the hit take it as without modes too
         // (the faults are where the object as a whole gives, the hit still chips what it hits).
         const std::vector<float> jump = fractureModeJumps(*this, point, radius);
         for (size_t k = 0; k < bonds.size(); ++k) {
@@ -274,4 +274,4 @@ float RigidFracture::volumeOf(const std::vector<uint32_t>& list) const {
     return vol;
 }
 
-} // namespace kke
+} // namespace khy

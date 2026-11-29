@@ -1,5 +1,5 @@
-// Material graphs (task 220b, kke/MaterialGraph.h): nodes, the checker, baking, tiling and the files written.
-#include "kke/MaterialGraph.h"
+// Material graphs (task 220b, khy/MaterialGraph.h): nodes, the checker, baking, tiling and the files written.
+#include "khy/MaterialGraph.h"
 
 #include <gtest/gtest.h>
 
@@ -9,7 +9,7 @@
 #include <fstream>
 #include <sstream>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 
@@ -178,7 +178,7 @@ TEST(MaterialGraph, JsonKeepsTheKindAndReadsBack) {
 }
 
 TEST(MaterialGraph, WriteMapsWritesPngsTheMtlAndAPreview) {
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "kke_matgraph_test";
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_matgraph_test";
     std::filesystem::remove_all(dir);
     const matgraph::Maps m = matgraph::bake(brickWall(), 32);
     EXPECT_EQ(m.physical, "brick");

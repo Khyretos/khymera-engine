@@ -1,13 +1,13 @@
-#include "kke/DayNight.h"
+#include "khy/DayNight.h"
 
-#include "kke/Application.h"
-#include "kke/Mood.h"
+#include "khy/Application.h"
+#include "khy/Mood.h"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -184,4 +184,4 @@ bool DayNight::skyChanged(const Sky& a, const Sky& b, float tolerance) {
     return far(a.zenith, b.zenith) || far(a.horizon, b.horizon) || far(a.sunColor, b.sunColor);
 }
 
-} // namespace kke
+} // namespace khy

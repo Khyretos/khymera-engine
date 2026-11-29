@@ -1,7 +1,7 @@
-#include "kke/Branding.h"
+#include "khy/Branding.h"
 #include "Xr.h"
 
-#include "kke/Log.h"
+#include "khy/Log.h"
 #include "VulkanDevice.h"
 
 #include <glm/gtc/constants.hpp>
@@ -14,13 +14,13 @@
 #include <sstream>
 #include <vector>
 
-#if KKE_ENABLE_XR
+#if KHY_ENABLE_XR
 #define XR_USE_GRAPHICS_API_VULKAN
 #include <openxr/openxr.h>
 #include <openxr/openxr_platform.h>
 #endif
 
-namespace kke {
+namespace khy {
 
 namespace xr {
 
@@ -32,7 +32,7 @@ void request(bool on) { g_requested = on ? 1 : 0; }
 
 bool wanted() {
     // A player's choice like the VRAM budget: read in shipped games too.
-    if (const char* env = std::getenv("KKE_XR"); env && *env) return env[0] != '0';
+    if (const char* env = std::getenv("KHY_XR"); env && *env) return env[0] != '0';
     return g_requested == 1;
 }
 
@@ -103,7 +103,7 @@ Pose panelPose(const PanelFollow& f, float distance) {
 
 } // namespace xr
 
-#if KKE_ENABLE_XR
+#if KHY_ENABLE_XR
 
 namespace {
 
@@ -320,7 +320,7 @@ std::unique_ptr<XrSession> XrSession::start(const std::string& appName, std::str
     m.handExtension = offered(XR_EXT_HAND_TRACKING_EXTENSION_NAME);
     if (m.handExtension) enabled.push_back(XR_EXT_HAND_TRACKING_EXTENSION_NAME);
     XrInstanceCreateInfo ci = made<XrInstanceCreateInfo>(XR_TYPE_INSTANCE_CREATE_INFO);
-    std::strncpy(ci.applicationInfo.applicationName, appName.empty() ? "kke game" : appName.c_str(), XR_MAX_APPLICATION_NAME_SIZE - 1);
+    std::strncpy(ci.applicationInfo.applicationName, appName.empty() ? "khy game" : appName.c_str(), XR_MAX_APPLICATION_NAME_SIZE - 1);
     std::strncpy(ci.applicationInfo.engineName, branding::kEngineName, XR_MAX_ENGINE_NAME_SIZE - 1);
     ci.applicationInfo.applicationVersion = 1;
     ci.applicationInfo.engineVersion = 1;
@@ -1099,13 +1099,13 @@ bool XrSession::takeEyeMeans(std::array<glm::vec3, 2>& means) {
     return true;
 }
 
-#else // !KKE_ENABLE_XR: the engine was built without OpenXR
+#else // !KHY_ENABLE_XR: the engine was built without OpenXR
 
 struct XrSession::Impl {};
 XrSession::XrSession() : m(std::make_unique<Impl>()) {}
 XrSession::~XrSession() = default;
 std::unique_ptr<XrSession> XrSession::start(const std::string&, std::string* error) {
-    if (error) *error = "this build has no OpenXR (KKE_ENABLE_XR=OFF)";
+    if (error) *error = "this build has no OpenXR (KHY_ENABLE_XR=OFF)";
     return nullptr;
 }
 bool XrSession::bind(const GpuBinding&, std::string*) { return false; }
@@ -1149,4 +1149,4 @@ const xr::TrackedHand& XrSession::trackedHand(int) const {
 
 #endif
 
-} // namespace kke
+} // namespace khy

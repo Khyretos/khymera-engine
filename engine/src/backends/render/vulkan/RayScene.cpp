@@ -4,7 +4,7 @@
 
 #include "SoftwareRayScene.h"
 #include "SubmitNow.h"
-#include "kke/Profiler.h"
+#include "khy/Profiler.h"
 #include "VulkanCheck.h"
 #include "VulkanDevice.h"
 
@@ -13,7 +13,7 @@
 #include <cmath>
 #include <stdexcept>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -44,7 +44,7 @@ RayScene::RayScene(VulkanDevice& device, Mode mode) : m_device(device) {
 }
 
 RayScene::~RayScene() {
-    KKE_PROFILE_SCOPE("ray scene: GPU wait");
+    KHY_PROFILE_SCOPE("ray scene: GPU wait");
     if (!m_gpuDone) waitDeviceIdle(m_device.device());
     for (Structure& s : m_geometries) destroy(s);
     for (auto& [frame, s] : m_retired) destroy(s);
@@ -75,7 +75,7 @@ void RayScene::destroy(Structure& s) {
 RayScene::Geometry RayScene::addTriangles(const std::vector<glm::vec3>& positions, const std::vector<uint32_t>& indices,
                                           const std::vector<glm::vec3>* normals) {
     if (positions.empty() || indices.size() < 3) throw std::runtime_error("RayScene::addTriangles: no triangles");
-    KKE_PROFILE_SCOPE("ray scene: new geometry");
+    KHY_PROFILE_SCOPE("ray scene: new geometry");
     if (m_software) return m_software->addTriangles(positions, indices); // shadows only: no normals kept
     const bool shaded = normals && normals->size() == positions.size();
     std::vector<glm::vec3> data; // positions, or position + normal per vertex
@@ -186,7 +186,7 @@ VkAccelerationStructureGeometryKHR dynamicGeometry(VkDeviceAddress vertices, uin
 
 RayScene::Geometry RayScene::addDynamic(VkDeviceAddress vertices, uint32_t stride, uint32_t vertexCount, VkDeviceAddress indices,
                                         uint32_t indexCount, const std::vector<glm::vec3>* positions, const std::vector<uint32_t>* cpuIndices) {
-    KKE_PROFILE_SCOPE("ray scene: new geometry");
+    KHY_PROFILE_SCOPE("ray scene: new geometry");
     if (m_software) return m_software->addDynamic(vertices, stride, vertexCount, indices, indexCount, positions, cpuIndices);
     VkAccelerationStructureGeometryKHR g = dynamicGeometry(vertices, stride, vertexCount, indices);
     VkAccelerationStructureBuildGeometryInfoKHR build{};
@@ -418,10 +418,10 @@ void RayScene::build(VkCommandBuffer cmd, uint32_t slot) {
                          VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0, 1, &b, 0, nullptr, 0, nullptr);
 }
 
-} // namespace kke
+} // namespace khy
 
-namespace kke {
+namespace khy {
 void RayScene::refit(rhi::CommandList& list, Geometry geometry, uint64_t vertices) {
     refit(rhi::VulkanCommandList::vk(list), geometry, VkDeviceAddress(vertices));
 }
-} // namespace kke
+} // namespace khy

@@ -4,7 +4,7 @@
     python3 tools/ci/check_readme_programs.py
 
 Each folder of demos/ and games/ is a program (its name is GAME_NAME in its CMakeLists.txt, or the
-folder's name). The README must show `./kke demo NAME` (a demo, "_demo" left out) or `./kke game NAME`
+folder's name). The README must show `./khy demo NAME` (a demo, "_demo" left out) or `./khy game NAME`
 for it. A few folders are not started that way and are named another way (EXCEPTIONS): the README
 must still say the folder's name. A folder that is added and not named in the README fails here, so
 the list a newcomer reads cannot fall behind the code.
@@ -16,13 +16,13 @@ import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
-# folder -> text the README must contain. These are not `./kke game NAME` programs:
+# folder -> text the README must contain. These are not `./khy game NAME` programs:
 EXCEPTIONS = {
     "demos/two_d_demo": "two_d_demo",      # Lua only: starter_game runs it
     "games/template": "games/template",    # copied by tools/new_game
-    "games/first_lua_game": "first_lua_game",  # runs inside kke_demo
+    "games/first_lua_game": "first_lua_game",  # runs inside khy_demo
     "games/command_kit": "games/command_kit",  # a library
-    "games/scribble_dungeon": "./kke editor scribble_dungeon",  # a project folder opened in the editor
+    "games/scribble_dungeon": "./khy editor scribble_dungeon",  # a project folder opened in the editor
 }
 
 
@@ -31,7 +31,7 @@ def program_name(folder):
     if os.path.exists(path):
         with open(path, encoding="utf-8") as f:
             text = f.read()
-        m = re.search(r"set\(GAME_NAME\s+(\w+)\)", text) or re.search(r"kke_add_game\((\w+)", text)
+        m = re.search(r"set\(GAME_NAME\s+(\w+)\)", text) or re.search(r"khy_add_game\((\w+)", text)
         if m:
             return m.group(1)
     return os.path.basename(folder)
@@ -50,10 +50,10 @@ def expected(folder):
         return EXCEPTIONS[folder]
     name = program_name(folder)
     if folder.startswith("demos/"):
-        return f"./kke demo {name[:-5] if name.endswith('_demo') else name}"
-    if name == "kke_demo":
-        return "./kke game kke_demo"
-    return f"./kke game {name}"
+        return f"./khy demo {name[:-5] if name.endswith('_demo') else name}"
+    if name == "khy_demo":
+        return "./khy game khy_demo"
+    return f"./khy game {name}"
 
 
 def problems(readme=None):
@@ -63,7 +63,7 @@ def problems(readme=None):
     out = []
     for folder in folders():
         want = expected(folder)
-        # the command must end at a space, a backtick, punctuation or the line end, so "./kke demo cloth" is not matched by "./kke demo cloth_x"
+        # the command must end at a space, a backtick, punctuation or the line end, so "./khy demo cloth" is not matched by "./khy demo cloth_x"
         if not re.search(re.escape(want) + r"(?=[\s`|\])/.,;:]|$)", readme):
             out.append(f"README.md does not show how to start {folder}: it should contain '{want}'")
     return out

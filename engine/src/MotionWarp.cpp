@@ -1,9 +1,9 @@
-// Credit: see kke/MotionWarp.h.
-#include "kke/MotionWarp.h"
+// Credit: see khy/MotionWarp.h.
+#include "khy/MotionWarp.h"
 
-#include "kke/AnimRig.h"
-#include "kke/Animator.h"
-#include "kke/Index.h"
+#include "khy/AnimRig.h"
+#include "khy/Animator.h"
+#include "khy/Index.h"
 
 #include <nlohmann/json.hpp>
 
@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -425,4 +425,4 @@ glm::vec3 MotionWarp::at(float time) const {
     return m_origin + m_right * l.x + glm::vec3(0.0f, l.y, 0.0f) + m_forward * l.z;
 }
 
-} // namespace kke
+} // namespace khy

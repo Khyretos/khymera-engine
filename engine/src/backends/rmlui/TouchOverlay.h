@@ -1,6 +1,6 @@
 #pragma once
 
-#include "kke/TouchControls.h"
+#include "khy/TouchControls.h"
 
 #include <memory>
 #include <string>
@@ -13,11 +13,11 @@ class ElementDocument;
 class EventListener;
 } // namespace Rml
 
-namespace kke {
+namespace khy {
 
 class InputModule;
 
-// Draws the touch controls (kke/TouchControls.h) as an RmlUi document
+// Draws the touch controls (khy/TouchControls.h) as an RmlUi document
 // over the game's HUD, and their edit bar: Done, Reset, size, what a
 // button does, hold or toggle, add and remove, fade and look speed. The
 // controls take no pointer events (InputModule claims the fingers on
@@ -59,4 +59,4 @@ private:
     bool m_shown = false, m_barShown = false;
 };
 
-} // namespace kke
+} // namespace khy

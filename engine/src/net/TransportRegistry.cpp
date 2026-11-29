@@ -1,17 +1,17 @@
-#include "kke/net/TransportRegistry.h"
+#include "khy/net/TransportRegistry.h"
 
 #include <map>
 #include <mutex>
 #include <utility>
 
-#if KKE_ENABLE_NET
-#include "kke/net/WebSocketTransport.h"
+#if KHY_ENABLE_NET
+#include "khy/net/WebSocketTransport.h"
 #endif
-#if KKE_NET_UDP
-#include "kke/net/EnetTransport.h"
+#if KHY_NET_UDP
+#include "khy/net/EnetTransport.h"
 #endif
 
-namespace kke::net {
+namespace khy::net {
 
 namespace {
 
@@ -25,10 +25,10 @@ struct Registry {
         factories[name] = std::move(f);
     }
     Registry() {
-#if KKE_NET_UDP
+#if KHY_NET_UDP
         add("enet", [] { return std::unique_ptr<ITransport>(std::make_unique<EnetTransport>()); });
 #endif
-#if KKE_ENABLE_NET
+#if KHY_ENABLE_NET
         add("websocket", [] { return std::unique_ptr<ITransport>(std::make_unique<WebSocketTransport>()); });
 #endif
     }
@@ -65,4 +65,4 @@ std::vector<std::string> transportNames() {
     return r.order;
 }
 
-} // namespace kke::net
+} // namespace khy::net

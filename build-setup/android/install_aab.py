@@ -7,8 +7,8 @@ bundle before it goes anywhere; nothing is uploaded.
     python3 build-setup/android/install_aab.py dist/android/tennis.aab
 
 Signs the phone's APKs with the same key as build-setup/android/build_apk.py would
-(--keystore, $KKE_ANDROID_KEYSTORE, or the upload key from
-build-setup/android/upload_key.py; password from $KKE_ANDROID_KEYSTORE_PASSWORD or
+(--keystore, $KHY_ANDROID_KEYSTORE, or the upload key from
+build-setup/android/upload_key.py; password from $KHY_ANDROID_KEYSTORE_PASSWORD or
 <keystore>.password), so it installs over an earlier test install. The
 password goes to bundletool in a file only you can read, never on the
 command line.
@@ -27,7 +27,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("aab", help="the .aab to install")
     ap.add_argument("--keystore", default="")
-    ap.add_argument("--key-alias", default="kke")
+    ap.add_argument("--key-alias", default="khy")
     ap.add_argument("--bundletool", default="")
     ap.add_argument("--device", default="", help="adb serial, when more than one phone is plugged in")
     args = ap.parse_args()

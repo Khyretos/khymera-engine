@@ -1,6 +1,6 @@
-#include "kke/net/Relay.h"
+#include "khy/net/Relay.h"
 
-#include "kke/PackSeal.h"
+#include "khy/PackSeal.h"
 
 #include <monocypher.h>
 
@@ -8,7 +8,7 @@
 #include <cctype>
 #include <cstring>
 
-namespace kke::net {
+namespace khy::net {
 
 namespace {
 
@@ -132,7 +132,7 @@ std::optional<JoinTarget> parseJoinTarget(const std::string& text, const std::st
     t.code = *code;
     const std::string relayText = at == std::string::npos ? defaultRelay : text.substr(at + 1);
     if (relayText.empty()) {
-        if (error) *error = "no relay to ask for that code: type it as CODE@relay-address, or set the game's relay (KKE_NET_RELAY)";
+        if (error) *error = "no relay to ask for that code: type it as CODE@relay-address, or set the game's relay (KHY_NET_RELAY)";
         return std::nullopt;
     }
     if (!splitHostPort(relayText, kDefaultRelayPort, t.relayHost, t.relayPort)) {
@@ -596,4 +596,4 @@ void RelayJoin::onDatagram(const std::string& host, uint16_t port, const std::ve
     m_connectPort = port;
 }
 
-} // namespace kke::net
+} // namespace khy::net

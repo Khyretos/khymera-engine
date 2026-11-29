@@ -11,7 +11,7 @@
 
 #include "Common.h"
 
-#include "kke/ImpactSynth.h"
+#include "khy/ImpactSynth.h"
 
 #include <algorithm>
 #include <cmath>
@@ -42,7 +42,7 @@ public:
     // The 3-player split's spare quarter shows the arena from here.
     CameraStyle camera() const override { return CameraStyle::Overview; }
 
-    void overview(kke::Camera& cam) const override {
+    void overview(khy::Camera& cam) const override {
         cam.position = { 0.0f, 17.0f, 18.0f };
         cam.target = { 0.0f, -1.0f, 0.0f };
     }
@@ -53,14 +53,14 @@ public:
             Tile t;
             t.ring = hexRing(c, kTileR, kGap);
             t.centre = glm::vec3(c.x, -kTileHalfH, c.y);
-            kke::RigidWorld::BodyDesc d;
-            d.shape = kke::RigidWorld::Shape::ConvexHull;
-            d.motion = kke::RigidWorld::Motion::Kinematic;
+            khy::RigidWorld::BodyDesc d;
+            d.shape = khy::RigidWorld::Shape::ConvexHull;
+            d.motion = khy::RigidWorld::Motion::Kinematic;
             d.points = hexPoints(kTileR, kTileHalfH);
             d.position = t.centre;
             d.density = 900.0f;
-            d.material = kke::AudioMaterialTable::Stone;
-            std::vector<kke::Vertex> v;
+            d.material = khy::AudioMaterialTable::Stone;
+            std::vector<khy::Vertex> v;
             std::vector<uint32_t> idx;
             // A sumo ring: sand in the middle, a straw band, red at the edge.
             const glm::vec3 top = t.ring == 2 ? glm::vec3(0.85f, 0.75f, 0.45f) : t.ring >= kRings - 1 ? glm::vec3(0.85f, 0.3f, 0.28f)
@@ -95,7 +95,7 @@ public:
             if (tile.state == 0 && t >= when) {
                 tile.state = 1;
                 tile.at = t;
-                if (a.botRng().below(3) == 0) a.sound(tile.centre, kke::AudioMaterialTable::Stone, 0.4f);
+                if (a.botRng().below(3) == 0) a.sound(tile.centre, khy::AudioMaterialTable::Stone, 0.4f);
             } else if (tile.state == 0 && t >= when - kWarn) {
                 const float s = 0.03f * std::sin((t + tile.centre.x) * 60.0f);
                 a.movePart(tile.part, tile.centre + glm::vec3(s, 0.0f, -s), glm::quat(1.0f, 0.0f, 0.0f, 0.0f), dt);
@@ -131,7 +131,7 @@ public:
 
     void touched(Arena& a, Bean& by, Bean& other) override {
         (void)by;
-        a.sound(other.remote ? other.drawFeet : other.feet(a.world()), kke::AudioMaterialTable::Rubber, 0.8f);
+        a.sound(other.remote ? other.drawFeet : other.feet(a.world()), khy::AudioMaterialTable::Rubber, 0.8f);
     }
 
     BeanInput bot(Arena& a, Bean& b, float dt) override {

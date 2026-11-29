@@ -10,7 +10,7 @@ install to update it: the programs, docs and tools are replaced, while games/, s
 changed (a file already there is never overwritten).
 
     OUT/
-      kke, kke.cmd           the launcher: ./kke editor (KKE_REPO and KKE_BIN point at this folder)
+      khy, khy.cmd           the launcher: ./khy editor (KHY_REPO and KHY_BIN point at this folder)
       bin/                   the programs: editor/, games/, demos/, tools/, runtime/ (with the offline manual), lib/
       games/                 the games as projects: yours, the starter template and the example games
       demos/                 the feature demos as projects (--no-demos leaves them out)
@@ -18,7 +18,7 @@ changed (a file already there is never overwritten).
       docs/                  the manual's pages (Markdown) and index.html, which opens the offline manual
       skills/                agent skills, yours to change: the assistant reads the one that fits
       config/assistant.yaml  which AI models the assistant talks to (copied once from the example)
-      tools/                 the agent tools the assistant and ./kke use (agent/, lessons/, check_game, new games)
+      tools/                 the agent tools the assistant and ./khy use (agent/, lessons/, check_game, new games)
       AGENT-RULES.md         what the assistant and other agents may and may not do here
       README.md              this map
 
@@ -38,7 +38,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 # Docs that are for the engine's own development, not for someone making games.
 DOCS_LEFT_OUT = {"website", "qwen-log", "qwen-situations"}
 # The tools an install needs: the agent tools and what they call.
-TOOLS = ["agent", "lessons", "runner", "check_game", "new_game.cmake", "launcher/kke.sh",
+TOOLS = ["agent", "lessons", "runner", "check_game", "new_game.cmake", "launcher/khy.sh",
          "packaging/export_game.py", "packaging/art_guard.sh"]  # File > Export Game works in an install: it packs the programs that came
 BIN_LEFT_OUT = {"tests"}
 # Folders under a project's assets/ that hold art or sounds from packs on this PC (licensed, or filled in by
@@ -49,42 +49,42 @@ PACK_FOLDERS = {"synty", "animations", "sounds", "unity-store", "mixamo", "zips"
 KIT_SOUNDS = ("assets", "sounds", "kenney")
 
 LAUNCHER = """#!/usr/bin/env bash
-# Khymera Engine, installed (docs/INSTALL.md): ./kke editor opens the editor on its project list; ./kke shows the rest.
+# Khymera Engine, installed (docs/INSTALL.md): ./khy editor opens the editor on its project list; ./khy shows the rest.
 here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
-export KKE_REPO="$here" KKE_BIN="$here/bin" KKE_INSTALL=1
-exec "$here/bin/kke" "$@"
+export KHY_REPO="$here" KHY_BIN="$here/bin" KHY_INSTALL=1
+exec "$here/bin/khy" "$@"
 """
 
 LAUNCHER_CMD = """@echo off
-rem Khymera Engine, installed (docs/INSTALL.md): kke editor opens the start screen, kke editor <folder> a game.
-set "KKE_REPO=%~dp0"
-set "KKE_BIN=%~dp0bin"
-set "KKE_INSTALL=1"
-set "KKE_PY=%~dp0bin\\python\\python.exe"
-if not exist "%KKE_PY%" set "KKE_PY=python"
-if /I not "%~1"=="editor" ( "%KKE_PY%" -X utf8 "%~dp0tools\\agent\\kke_agent.py" %* & exit /b )
-rem kke editor: the start screen. kke editor <folder>: that game.
-set "KKE_EDITOR_PAGE=projects"
-set "KKE_LIVE=1"
-if not "%~2"=="" set "KKE_OPEN=%~f2"
-start "" "%~dp0bin\\editor\\kke_editor.exe"
+rem Khymera Engine, installed (docs/INSTALL.md): khy editor opens the start screen, khy editor <folder> a game.
+set "KHY_REPO=%~dp0"
+set "KHY_BIN=%~dp0bin"
+set "KHY_INSTALL=1"
+set "KHY_PY=%~dp0bin\\python\\python.exe"
+if not exist "%KHY_PY%" set "KHY_PY=python"
+if /I not "%~1"=="editor" ( "%KHY_PY%" -X utf8 "%~dp0tools\\agent\\khy_agent.py" %* & exit /b )
+rem khy editor: the start screen. khy editor <folder>: that game.
+set "KHY_EDITOR_PAGE=projects"
+set "KHY_LIVE=1"
+if not "%~2"=="" set "KHY_OPEN=%~f2"
+start "" "%~dp0bin\\editor\\khy_editor.exe"
 """
 
 RULES = """# What agents may and may not do here
 
 These rules hold for the editor's AI assistant (View > AI Assistant) whatever model it talks to. They are in the
-assistant's own code (`Guard` in tools/agent/kke_assistant.py), not only in what it is told, so a model can't talk
+assistant's own code (`Guard` in tools/agent/khy_assistant.py), not only in what it is told, so a model can't talk
 its way past them. docs/ASSISTANT.md says more.
 
 | It may | It may not |
 |---|---|
 | read the manual, the lessons, the skills, the engine's tools and every project | read files outside this folder |
-| change files inside the project that is open in the editor | change another project, the programs in bin/, its own config (config/, a project's assistant.yaml) or a project's .kke/ folder |
+| change files inside the project that is open in the editor | change another project, the programs in bin/, its own config (config/, a project's assistant.yaml) or a project's .khy/ folder |
 | run and picture the game, run Lua in the running game (the game's sandboxed Lua: no files, no programs) | run a shell or any program other than the engine's own tools and the MCP servers in config/assistant.yaml |
 | open panels and pick things in the open editor | close the editor or switch to another project |
 | replace a whole file, delete a key or make a new game once you press Allow | do those without asking (unless config/assistant.yaml says `confirm: never`) |
 
-- Before it changes a file, the file is copied to `<project>/.kke/assistant/undo/`; the Undo button in the panel puts
+- Before it changes a file, the file is copied to `<project>/.khy/assistant/undo/`; the Undo button in the panel puts
   the last turn back.
 - Keys for online models are read from the file or environment variable the config names, when a request goes out,
   and are never written anywhere.
@@ -95,7 +95,7 @@ README = """# Khymera Engine
 
 Fuse your ideas. A product of Kreative Kompas.
 
-Start the editor: `./kke editor` (Linux) or `kke editor` / the Start menu entry (Windows). It opens on your projects:
+Start the editor: `./khy editor` (Linux) or `khy editor` / the Start menu entry (Windows). It opens on your projects:
 double-click one to open it.
 
 | Folder or file | What is in it |
@@ -106,7 +106,7 @@ double-click one to open it.
 | `docs/` | The manual. `docs/index.html` opens it in your browser, offline; the editor opens it with Help > Manual (Shift+F1). |
 | `skills/` | What the AI assistant knows how to do, one folder per job (`SKILL.md`). Yours to change and add to. |
 | `config/assistant.yaml` (`.json` in a download that carries Python) | Which AI models the assistant talks to: Ollama, any OpenAI-compatible server, OpenAI or Claude with your key. |
-| `tools/` | The agent tools the assistant and `./kke` use. |
+| `tools/` | The agent tools the assistant and `./khy` use. |
 | `AGENT-RULES.md` | What the assistant may and may not do. |
 
 Updating keeps games/, skills/ and config/ as you left them.
@@ -140,7 +140,7 @@ def copy_tree(src, dst, skip=(), keep_existing=False, sources=False, kits=False)
     folders = {p for f in known for p in f.parents} if known is not None else set()
     for path in sorted(src.rglob("*")):
         rel = path.relative_to(src)
-        if rel.parts and rel.parts[0] in skip or "__pycache__" in rel.parts or rel.name.startswith(".kke"):
+        if rel.parts and rel.parts[0] in skip or "__pycache__" in rel.parts or rel.name.startswith(".khy"):
             continue
         if sources and from_a_pack(rel) and not (kits and rel.parts[1:4] == KIT_SOUNDS):
             continue
@@ -241,8 +241,8 @@ def layout(bin_dir, out, manual=True, demos=True, log=print, payload=False, edit
             shutil.copy2(ROOT / name, out / name)
     write(out / "AGENT-RULES.md", RULES)
     write(out / "README.md", README)
-    write(out / "kke", LAUNCHER, mode=stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
-    write(out / "kke.cmd", LAUNCHER_CMD)
+    write(out / "khy", LAUNCHER, mode=stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    write(out / "khy.cmd", LAUNCHER_CMD)
     log(f"installed in {out}")
     return out
 

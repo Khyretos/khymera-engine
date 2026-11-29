@@ -1,7 +1,7 @@
-// wfc.* in Lua (kke/ScriptWfc.h, docs/WFC.md, task 162).
-#include "kke/LuaAux.h"
-#include "kke/ScriptVM.h"
-#include "kke/ScriptWfc.h"
+// wfc.* in Lua (khy/ScriptWfc.h, docs/WFC.md, task 162).
+#include "khy/LuaAux.h"
+#include "khy/ScriptVM.h"
+#include "khy/ScriptWfc.h"
 
 #include <gtest/gtest.h>
 #include <lua.h>
@@ -9,7 +9,7 @@
 #include <chrono>
 #include <thread>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 
@@ -161,7 +161,7 @@ TEST(ScriptWfc, CopyAsLuaGivesTheSameProblemBack) {
     )")) << f.error();
     ASSERT_EQ(f.str("ok"), "true");
     ASSERT_FALSE(f.wfc.recipes().empty());
-    const std::string lua = kke::wfc::toLua(f.wfc.recipes().back().recipe);
+    const std::string lua = khy::wfc::toLua(f.wfc.recipes().back().recipe);
     ASSERT_TRUE(f.run("local r = " + lua + "\nsecond = table.concat(r.map, '/')")) << f.error() << "\n" << lua;
     EXPECT_EQ(f.str("second"), f.str("first")) << lua;
 }

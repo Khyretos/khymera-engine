@@ -2,22 +2,22 @@
 // grid, laps and the order everyone is in, the lights and the finish.
 
 #include "RacingModule.h"
-#include "kke/Steps.h"
-#include "kke/Parse.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/Steps.h"
+#include "khy/Parse.h"
+#include "khy/RuntimeFolder.h"
 
-#include "kke/Application.h"
-#include "kke/modules/SettingsModule.h"
-#include "kke/DevTools.h"
-#include "kke/ImpactSynth.h"
-#include "kke/Log.h"
-#include "kke/ParticleEffects.h"
-#include "kke/SceneLoader.h"
-#include "kke/SphereImpostors.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/LobbyModule.h"
-#include "kke/modules/NetModule.h"
-#include "kke/modules/RigidBodyModule.h"
+#include "khy/Application.h"
+#include "khy/modules/SettingsModule.h"
+#include "khy/DevTools.h"
+#include "khy/ImpactSynth.h"
+#include "khy/Log.h"
+#include "khy/ParticleEffects.h"
+#include "khy/SceneLoader.h"
+#include "khy/SphereImpostors.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/LobbyModule.h"
+#include "khy/modules/NetModule.h"
+#include "khy/modules/RigidBodyModule.h"
 
 #include <cctype>
 #include <glm/gtc/constants.hpp>
@@ -36,7 +36,7 @@ namespace racing {
 namespace {
 
 // One box as 24 vertices (flat-shaded faces).
-void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& color, std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx) {
+void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& color, std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx) {
     const glm::vec3 normals[6] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
     for (const glm::vec3& n : normals) {
         const glm::vec3 u = std::abs(n.y) > 0.5f ? glm::vec3(1, 0, 0) : glm::vec3(0, 1, 0);
@@ -49,7 +49,7 @@ void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& 
     }
 }
 
-void appendMesh(const Track::Mesh& m, std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx) {
+void appendMesh(const Track::Mesh& m, std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx) {
     const uint32_t base = static_cast<uint32_t>(v.size());
     for (size_t i = 0; i < m.positions.size(); ++i) v.push_back({ m.positions[i], m.colors[i], m.normals[i], glm::vec2(0.0f) });
     for (uint32_t i : m.indices) idx.push_back(base + i);
@@ -89,30 +89,30 @@ std::string RacingModule::clockText(float seconds) {
 }
 
 void RacingModule::loadTrackList() {
-    const char* base = kke::runtimeBasePath();
+    const char* base = khy::runtimeBasePath();
     const std::filesystem::path folder = std::filesystem::path(base ? base : "") / "tracks";
     std::vector<std::string> problems;
     m_tracks = loadTracks(folder, problems);
     // A track file with a mistake in it still loads; say what's wrong.
-    for (const std::string& p : problems) kke::log::get(name())->warn("tracks: {}", p);
+    for (const std::string& p : problems) khy::log::get(name())->warn("tracks: {}", p);
     if (m_tracks.empty()) {
-        kke::log::get(name())->warn("no tracks in {}: the built-in speedway", folder.generic_string());
+        khy::log::get(name())->warn("no tracks in {}: the built-in speedway", folder.generic_string());
         m_tracks.push_back(defaultTrack());
     }
-    kke::log::get(name())->info("{} tracks in {}", m_tracks.size(), folder.generic_string());
+    khy::log::get(name())->info("{} tracks in {}", m_tracks.size(), folder.generic_string());
     // The pile-up benchmark happens in the derby pen.
     if (m_pileup)
         for (size_t i = 0; i < m_tracks.size() && m_forceTrack < 0; ++i)
             if (m_tracks[i].event == Event::Derby) m_forceTrack = static_cast<int>(i);
-    if (const char* want = kke::dev::env("KKE_RACE_TRACK")) {
+    if (const char* want = khy::dev::env("KHY_RACE_TRACK")) {
         for (size_t i = 0; i < m_tracks.size(); ++i)
             if (m_tracks[i].id == want || m_tracks[i].name == want) m_forceTrack = static_cast<int>(i);
-        if (m_forceTrack < 0) kke::log::get(name())->warn("KKE_RACE_TRACK: no track called '{}'", want);
+        if (m_forceTrack < 0) khy::log::get(name())->warn("KHY_RACE_TRACK: no track called '{}'", want);
     }
 }
 
 int RacingModule::chosenTrack() const {
-    const kke::Lobby::Option* o = m_lobby ? m_lobby->lobby().option("track") : nullptr;
+    const khy::Lobby::Option* o = m_lobby ? m_lobby->lobby().option("track") : nullptr;
     int pick = o ? o->value : m_forceTrack;
     if (m_track && netClient()) {
         // Online, the host's.
@@ -125,8 +125,8 @@ int RacingModule::chosenTrack() const {
 int RacingModule::lapsOf(Event e) const { return e == Event::Drag || e == Event::Derby || e == Event::Rally ? 1 : chosenLaps(); }
 
 int RacingModule::chosenCars() const {
-    const kke::Lobby::Option* o = m_lobby ? m_lobby->lobby().option("cars") : nullptr;
-    int cars = o && o->value >= 0 && o->value < static_cast<int>(o->choices.size()) ? kke::toInt(o->choices[static_cast<size_t>(o->value)].c_str())
+    const khy::Lobby::Option* o = m_lobby ? m_lobby->lobby().option("cars") : nullptr;
+    int cars = o && o->value >= 0 && o->value < static_cast<int>(o->choices.size()) ? khy::toInt(o->choices[static_cast<size_t>(o->value)].c_str())
                                                                                    : m_defaultCars;
     const Event ev = m_tracks[static_cast<size_t>(chosenTrack())].event;
     if (ev == Event::Drag) cars = std::min(cars, 8);   // eight lanes
@@ -137,19 +137,19 @@ int RacingModule::chosenCars() const {
 
 int RacingModule::chosenLaps() const {
     if (m_forceLaps > 0) return m_forceLaps;
-    const kke::Lobby::Option* o = m_lobby ? m_lobby->lobby().option("laps") : nullptr;
-    if (o && o->value >= 0 && o->value < static_cast<int>(o->choices.size())) return std::max(1, kke::toInt(o->choices[static_cast<size_t>(o->value)].c_str()));
+    const khy::Lobby::Option* o = m_lobby ? m_lobby->lobby().option("laps") : nullptr;
+    if (o && o->value >= 0 && o->value < static_cast<int>(o->choices.size())) return std::max(1, khy::toInt(o->choices[static_cast<size_t>(o->value)].c_str()));
     return m_tracks[static_cast<size_t>(chosenTrack())].laps;
 }
 
 int RacingModule::chosenSkill() const {
-    const kke::Lobby::Option* o = m_lobby ? m_lobby->lobby().option("skill") : nullptr;
+    const khy::Lobby::Option* o = m_lobby ? m_lobby->lobby().option("skill") : nullptr;
     return o ? std::clamp(o->value, 0, 3) : 2;
 }
 
 int RacingModule::chosenDamage() const {
     if (m_forceDamage >= 0) return std::clamp(m_forceDamage, 0, 2);
-    const kke::Lobby::Option* o = m_lobby ? m_lobby->lobby().option("damage") : nullptr;
+    const khy::Lobby::Option* o = m_lobby ? m_lobby->lobby().option("damage") : nullptr;
     return o ? std::clamp(o->value, 0, 2) : 1;
 }
 
@@ -162,9 +162,9 @@ std::vector<RacingModule::Entry> RacingModule::wantedRoster() const {
     const int types = static_cast<int>(carTypes().size()), paintCount = static_cast<int>(paints().size());
     std::vector<bool> paintUsed(static_cast<size_t>(paintCount), false), nameUsed(static_cast<size_t>(kDriverCount), false);
     if (m_lobby) {
-        const kke::Lobby& l = m_lobby->lobby();
+        const khy::Lobby& l = m_lobby->lobby();
         for (int seat : l.joinedSeats()) {
-            const kke::Lobby::Seat& s = l.seat(seat);
+            const khy::Lobby::Seat& s = l.seat(seat);
             Entry e;
             e.seat = seat;
             e.name = l.lookFields()[0].choices[static_cast<size_t>(std::clamp(s.look[0], 0, static_cast<int>(l.lookFields()[0].choices.size()) - 1))];
@@ -220,13 +220,13 @@ std::vector<RacingModule::Entry> RacingModule::wantedRoster() const {
 }
 
 void RacingModule::clearTrack() {
-    kke::RigidWorld& w = m_rigid->world();
-    for (kke::RigidWorld::BodyId b : m_trackBodies) w.remove(b);
+    khy::RigidWorld& w = m_rigid->world();
+    for (khy::RigidWorld::BodyId b : m_trackBodies) w.remove(b);
     m_trackBodies.clear();
-    for (kke::ModelModule::InstanceId i : m_props) m_models->remove(i);
+    for (khy::ModelModule::InstanceId i : m_props) m_models->remove(i);
     m_props.clear();
     // Frames still in flight draw these meshes: they go once those are done.
-    kke::Renderer& r = m_app->renderer();
+    khy::Renderer& r = m_app->renderer();
     for (auto* mesh : { &m_ground, &m_road, &m_walls, &m_markings, &m_skidMesh })
         if (*mesh) r.retire(std::move(*mesh));
     clearEffects();
@@ -246,7 +246,7 @@ void RacingModule::buildTrack(const TrackDesc& desc) {
         m_builtMood = desc.mood;
         m_app->setMood(desc.mood);
     }
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
 
     // The ground: a slab under everything (grass round the speedway,
     // concrete at the docks and the strip, the arena's dirt floor), or a
@@ -260,18 +260,18 @@ void RacingModule::buildTrack(const TrackDesc& desc) {
     const glm::vec3 half((mx.x - mn.x) * 0.5f + 220.0f, 0.5f, (mx.z - mn.z) * 0.5f + 220.0f);
     // What the tyres find under them (docs/VEHICLES.md "Tyres"): the road's
     // ground, and off it the verge's.
-    setGround(kke::AudioMaterialTable::Stone, groundNamed(desc.ground));
-    setGround(kke::AudioMaterialTable::Dirt, groundNamed(desc.verge));
+    setGround(khy::AudioMaterialTable::Stone, groundNamed(desc.ground));
+    setGround(khy::AudioMaterialTable::Dirt, groundNamed(desc.verge));
     {
-        std::vector<kke::Vertex> v;
+        std::vector<khy::Vertex> v;
         std::vector<uint32_t> idx;
-        kke::RigidWorld::BodyDesc d;
-        d.motion = kke::RigidWorld::Motion::Static;
+        khy::RigidWorld::BodyDesc d;
+        d.motion = khy::RigidWorld::Motion::Static;
         d.friction = 0.7f;
-        d.material = kke::AudioMaterialTable::Dirt;
+        d.material = khy::AudioMaterialTable::Dirt;
         if (t.stage()) {
             appendMesh(t.terrain(), v, idx);
-            d.shape = kke::RigidWorld::Shape::Mesh;
+            d.shape = khy::RigidWorld::Shape::Mesh;
             d.points = t.terrain().positions;
             d.indices = t.terrain().indices;
         } else {
@@ -279,68 +279,68 @@ void RacingModule::buildTrack(const TrackDesc& desc) {
             d.halfExtents = half;
             d.position = center;
         }
-        m_ground = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+        m_ground = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
         m_ground->upload(v, idx);
         m_trackBodies.push_back(w.add(d));
     }
     // The road (and the apron) as one static mesh; the walls as boxes.
     if (!t.surface().indices.empty()) { // an arena's floor is the ground
-        std::vector<kke::Vertex> v;
+        std::vector<khy::Vertex> v;
         std::vector<uint32_t> idx;
         appendMesh(t.surface(), v, idx);
-        m_road = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+        m_road = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
         m_road->upload(v, idx);
-        kke::RigidWorld::BodyDesc d;
-        d.shape = kke::RigidWorld::Shape::Mesh;
-        d.motion = kke::RigidWorld::Motion::Static;
+        khy::RigidWorld::BodyDesc d;
+        d.shape = khy::RigidWorld::Shape::Mesh;
+        d.motion = khy::RigidWorld::Motion::Static;
         d.points = t.surface().positions;
         d.indices = t.surface().indices;
         d.friction = 1.0f;
-        d.material = kke::AudioMaterialTable::Stone;
+        d.material = khy::AudioMaterialTable::Stone;
         m_trackBodies.push_back(w.add(d));
     }
     {
-        std::vector<kke::Vertex> v;
+        std::vector<khy::Vertex> v;
         std::vector<uint32_t> idx;
         appendMesh(t.walls(), v, idx);
-        m_walls = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+        m_walls = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
         m_walls->upload(v, idx);
         for (const Track::WallBox& b : t.wallBoxes()) {
-            kke::RigidWorld::BodyDesc d;
-            d.motion = kke::RigidWorld::Motion::Static;
+            khy::RigidWorld::BodyDesc d;
+            d.motion = khy::RigidWorld::Motion::Static;
             d.halfExtents = b.half;
             d.position = b.center;
             d.rotation = glm::angleAxis(std::atan2(b.forward.x, b.forward.z), glm::vec3(0.0f, 1.0f, 0.0f));
             d.friction = 0.25f; // cars slide along it rather than stopping dead
             d.restitution = 0.2f;
-            d.material = kke::AudioMaterialTable::Stone;
+            d.material = khy::AudioMaterialTable::Stone;
             m_trackBodies.push_back(w.add(d));
         }
     }
     {
-        std::vector<kke::Vertex> v;
+        std::vector<khy::Vertex> v;
         std::vector<uint32_t> idx;
         appendMesh(t.markings(), v, idx);
-        m_markings = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+        m_markings = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
         m_markings->upload(v, idx);
     }
-    m_skidMesh = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+    m_skidMesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
     buildScenery();
-    kke::log::get(name())->info("track {} ({}): {:.0f} m, {} m wide, {} wall boxes, {} props", desc.name, eventName(desc.event), t.length(),
+    khy::log::get(name())->info("track {} ({}): {:.0f} m, {} m wide, {} wall boxes, {} props", desc.name, eventName(desc.event), t.length(),
                                 desc.width, t.wallBoxes().size(), m_props.size());
 }
 
-kke::ModelModule::InstanceId RacingModule::placeProp(const std::string& asset, const glm::vec3& pos, const glm::vec3& forward, float scale, const char* pack) {
-    const kke::CatalogAsset* a = m_catalog.find(asset, { pack });
+khy::ModelModule::InstanceId RacingModule::placeProp(const std::string& asset, const glm::vec3& pos, const glm::vec3& forward, float scale, const char* pack) {
+    const khy::CatalogAsset* a = m_catalog.find(asset, { pack });
     if (!a) return 0;
-    kke::ModelLoadOptions opts = kke::packLoadOptions(m_catalog, *a);
+    khy::ModelLoadOptions opts = khy::packLoadOptions(m_catalog, *a);
     opts.loadAnimations = false;
-    const kke::ModelModule::ModelId id = m_models->load(a->path, opts);
+    const khy::ModelModule::ModelId id = m_models->load(a->path, opts);
     if (!id) return 0;
     const glm::mat4 xf = glm::scale(glm::translate(glm::mat4(1.0f), pos) *
                                         glm::mat4_cast(glm::angleAxis(std::atan2(forward.x, forward.z), glm::vec3(0.0f, 1.0f, 0.0f))),
                                     glm::vec3(scale));
-    const kke::ModelModule::InstanceId inst = m_models->spawn(id, xf);
+    const khy::ModelModule::InstanceId inst = m_models->spawn(id, xf);
     m_models->setOverlayEnabled(inst, false);
     m_props.push_back(inst);
     if (std::find(m_propsUsed.begin(), m_propsUsed.end(), asset) == m_propsUsed.end()) m_propsUsed.push_back(asset);
@@ -377,30 +377,30 @@ void RacingModule::buildScenery() {
         return;
     }
     if (d.event == Event::Drag) {
-        for (const float s : kke::stepsBelow<float>(0.0f, t.finishS() + 200.0f, 60.0f))
+        for (const float s : khy::stepsBelow<float>(0.0f, t.finishS() + 200.0f, 60.0f))
             for (float side : { -1.0f, 1.0f })
                 if (spot(s, side, 6.0f, pos, face)) placeProp("SM_Prop_Pole_Large_Lights_01", pos, face);
         if (spot(t.startS(), -1.0f, 3.0f, pos, face)) placeProp("SM_Prop_Sign_Start_01", pos, face);
         if (spot(t.finishS(), -1.0f, 3.0f, pos, face)) placeProp("SM_Prop_Sign_Finish_01", pos, face);
-        for (const float s : kke::stepsBelow<float>(t.finishS() + 140.0f, t.length(), 12.0f))
+        for (const float s : khy::stepsBelow<float>(t.finishS() + 140.0f, t.length(), 12.0f))
             for (float side : { -1.0f, 1.0f })
                 if (spot(s, side, 1.5f, pos, face)) placeProp("SM_Prop_Barrier_Tyre_StackA_01", pos, face);
         return;
     }
     if (d.event == Event::Oval) {
-        for (const float s : kke::stepsBelow<float>(0.0f, t.length(), 70.0f))
+        for (const float s : khy::stepsBelow<float>(0.0f, t.length(), 70.0f))
             if (spot(s, -1.0f, 7.0f, pos, face)) placeProp("SM_Prop_Pole_Large_Lights_01", pos, face);
         if (spot(6.0f, -1.0f, 4.0f, pos, face)) placeProp("SM_Prop_Sign_Finish_01", pos, face);
         if (t.hasPits()) {
             // The garage behind the pit lane, tyres and tools by the boxes.
             const float mid = (t.pitStart() + t.pitEnd()) * 0.5f;
             if (spot(mid, 1.0f, 16.0f, pos, face)) placeProp("SM_Bld_RepairShop_Large_01", pos, face);
-            for (const float s : kke::stepsBelow<float>(t.pitStart() + 16.0f, t.pitEnd() - 8.0f, 24.0f)) {
+            for (const float s : khy::stepsBelow<float>(t.pitStart() + 16.0f, t.pitEnd() - 8.0f, 24.0f)) {
                 if (spot(s, 1.0f, 3.0f, pos, face)) placeProp("SM_Prop_TyreStack_01", pos, face);
                 if (spot(s + 6.0f, 1.0f, 3.0f, pos, face)) placeProp("SM_Prop_ToolCabinet_01_Preset", pos, face);
             }
         }
-        for (const float s : kke::stepsBelow<float>(40.0f, t.length(), 150.0f))
+        for (const float s : khy::stepsBelow<float>(40.0f, t.length(), 150.0f))
             if (spot(s, 1.0f, 2.5f, pos, face)) placeProp("SM_Prop_Barrier_Tyre_StackB_01", pos, face);
         return;
     }
@@ -408,23 +408,23 @@ void RacingModule::buildScenery() {
     // warehouses and light towers.
     const char* stacks[] = { "SM_Prop_Container_Stack_01", "SM_Prop_Container_Stack_04", "SM_Prop_Container_Large_Stack_02", "SM_Prop_Container_Stack_07" };
     int k = 0;
-    for (const float s : kke::stepsBelow<float>(0.0f, t.length(), 38.0f)) {
+    for (const float s : khy::stepsBelow<float>(0.0f, t.length(), 38.0f)) {
         const float side = k % 2 ? 1.0f : -1.0f;
         if (spot(s, side, 9.0f, pos, face)) placeProp(stacks[k % 4], pos, face);
         ++k;
     }
-    for (const float s : kke::stepsBelow<float>(20.0f, t.length(), 90.0f))
+    for (const float s : khy::stepsBelow<float>(20.0f, t.length(), 90.0f))
         if (spot(s, -1.0f, 5.0f, pos, face)) placeProp("SM_Prop_Pole_Large_Lights_02", pos, face);
-    for (const float s : kke::stepsBelow<float>(60.0f, t.length(), 260.0f))
+    for (const float s : khy::stepsBelow<float>(60.0f, t.length(), 260.0f))
         if (spot(s, 1.0f, 30.0f, pos, face)) placeProp("SM_Bld_Crane_01", pos, face);
     if (spot(t.length() * 0.5f, -1.0f, 34.0f, pos, face)) placeProp("SM_Bld_Warehouse_01", pos, face);
-    for (const float s : kke::stepsBelow<float>(10.0f, t.length(), 55.0f))
+    for (const float s : khy::stepsBelow<float>(10.0f, t.length(), 55.0f))
         if (spot(s, 1.0f, 1.2f, pos, face)) placeProp("SM_Prop_Barrier_Tyre_StackA_02", pos, face);
 }
 
 void RacingModule::addSolid(const glm::vec3& center, const glm::vec3& half, float yaw, uint32_t material) {
-    kke::RigidWorld::BodyDesc d;
-    d.motion = kke::RigidWorld::Motion::Static;
+    khy::RigidWorld::BodyDesc d;
+    d.motion = khy::RigidWorld::Motion::Static;
     d.halfExtents = half;
     d.position = center;
     d.rotation = glm::angleAxis(yaw, glm::vec3(0.0f, 1.0f, 0.0f));
@@ -491,7 +491,7 @@ void RacingModule::buildStageScenery() {
     const char* rocks[] = { "SM_Rock_01", "SM_Rock_02", "SM_Rock_03", "SM_Rock_Small_01" };
     const float every = 26.0f - 20.0f * d.trees; // m along the road between trees, each side
     int placed = 0;
-    for (const float s : kke::stepsBelow<float>(0.0f, t.length(), every)) {
+    for (const float s : khy::stepsBelow<float>(0.0f, t.length(), every)) {
         if (d.trees <= 0.0f) break;
         const Track::Sample f = t.at(s);
         const glm::vec3 leftFlat(f.forward.z, 0.0f, -f.forward.x);
@@ -506,7 +506,7 @@ void RacingModule::buildStageScenery() {
                 if (!placeProp(trees[static_cast<size_t>(rnd() * 6.0f) % 6], p - glm::vec3(0.0f, 0.2f, 0.0f), glm::vec3(std::sin(yaw), 0.0f, std::cos(yaw)), scale, "POLYGON_Nature"))
                     continue;
                 ++placed;
-                if (row == 0) addSolid(p + glm::vec3(0.0f, 2.0f, 0.0f), glm::vec3(0.3f * scale, 2.0f, 0.3f * scale), yaw, kke::AudioMaterialTable::Wood);
+                if (row == 0) addSolid(p + glm::vec3(0.0f, 2.0f, 0.0f), glm::vec3(0.3f * scale, 2.0f, 0.3f * scale), yaw, khy::AudioMaterialTable::Wood);
             }
         }
         // Now and then a rock on the verge: cut the corner, pay for it.
@@ -515,7 +515,7 @@ void RacingModule::buildStageScenery() {
             const glm::vec3 p = groundAt(f.p + leftFlat * (side * (hw + 1.8f + rnd() * 4.0f)));
             const float scale = 0.6f + rnd() * 0.6f;
             if (clear(p, 1.2f) && placeProp(rocks[static_cast<size_t>(rnd() * 4.0f) % 4], p, f.forward, scale, "POLYGON_Nature"))
-                addSolid(p + glm::vec3(0.0f, 0.3f * scale, 0.0f), glm::vec3(0.6f * scale, 0.35f * scale, 0.6f * scale), rnd() * 3.0f, kke::AudioMaterialTable::Stone);
+                addSolid(p + glm::vec3(0.0f, 0.3f * scale, 0.0f), glm::vec3(0.6f * scale, 0.35f * scale, 0.6f * scale), rnd() * 3.0f, khy::AudioMaterialTable::Stone);
         }
     }
     // The start and the finish.
@@ -526,7 +526,7 @@ void RacingModule::buildStageScenery() {
         for (float side : { -1.0f, 1.0f })
             placeProp("SM_Prop_Barrier_Tyre_StackA_01", groundAt(f.p + leftFlat * (side * (hw + 1.2f)) + f.forward * 3.0f), f.forward);
     }
-    kke::log::get(name())->info("stage: {} trees and rocks", placed);
+    khy::log::get(name())->info("stage: {} trees and rocks", placed);
 }
 
 void RacingModule::buildRace(const std::vector<Entry>& roster) {
@@ -624,7 +624,7 @@ void RacingModule::resetRace() {
         c.aiReact = 0.5f - 0.1f * skill + 0.15f * random01(c);
     }
     m_netHold = false;
-    kke::log::get(name())->info("race {}: {} on {}, {} cars ({} here, {} CPU, {} online), {} laps, damage {}", m_round, eventName(event()),
+    khy::log::get(name())->info("race {}: {} on {}, {} cars ({} here, {} CPU, {} online), {} laps, damage {}", m_round, eventName(event()),
                                 t.desc().name, cars, humans(), std::count_if(m_cars.begin(), m_cars.end(), [](const Car& c) { return c.cpu && c.seat < 0; }),
                                 std::count_if(m_cars.begin(), m_cars.end(), [](const Car& c) { return c.remote; }), m_laps,
                                 m_damage == 0 ? "off" : m_damage == 1 ? "normal" : "brutal");
@@ -635,7 +635,7 @@ void RacingModule::updateRace(float dt) {
     if (m_phase == Phase::Countdown && !stopped) {
         const int before = static_cast<int>(std::ceil(m_countdown));
         if (!m_netHold) m_countdown -= dt; // online: until every machine is on the grid
-        if (static_cast<int>(std::ceil(m_countdown)) != before && m_countdown > 0.0f && m_countdown < 3.0f) tone(static_cast<int>(kke::Earcon::Tick));
+        if (static_cast<int>(std::ceil(m_countdown)) != before && m_countdown > 0.0f && m_countdown < 3.0f) tone(static_cast<int>(khy::Earcon::Tick));
         // The strip: moving off before green is a false start (red light).
         if (event() == Event::Drag && m_countdown < 1.5f)
             for (Car& c : m_cars)
@@ -643,13 +643,13 @@ void RacingModule::updateRace(float dt) {
                     c.falseStart = true;
                     c.note = "False start!";
                     c.noteTime = 3.0f;
-                    if (c.seat >= 0) tone(static_cast<int>(kke::Earcon::Error), 0.7f);
+                    if (c.seat >= 0) tone(static_cast<int>(khy::Earcon::Error), 0.7f);
                 }
         if (m_countdown <= 0.0f) {
             m_phase = Phase::Racing;
             m_raceClock = 0.0f;
             for (Car& c : m_cars) c.lapStart = c.releaseAt;
-            tone(static_cast<int>(kke::Earcon::Activate), 0.8f);
+            tone(static_cast<int>(khy::Earcon::Activate), 0.8f);
             // The setup on the replay, so a verified board can tell a 1-lap
             // sprint from its 3-lap race: "oval-race/kompas-speedway/3/normal".
             auto slug = [](const std::string& text) {
@@ -692,7 +692,7 @@ void RacingModule::updateRace(float dt) {
             m_phase = Phase::Finished;
             m_finishedFor = 0.0f;
             updateStandings(); // a drift winner is only known now
-            kke::log::get(name())->info("race {} over after {}: {} wins", m_round, clockText(m_raceClock), m_winner.empty() ? "nobody" : m_winner);
+            khy::log::get(name())->info("race {} over after {}: {} wins", m_round, clockText(m_raceClock), m_winner.empty() ? "nobody" : m_winner);
         }
     } else if (m_phase == Phase::Finished) {
         m_finishedFor += dt;
@@ -703,8 +703,8 @@ void RacingModule::updateRace(float dt) {
 }
 
 std::string RacingModule::boardServer() const {
-    if (const char* dev = kke::dev::env("KKE_RACE_BOARD_SERVER"); dev && *dev) return dev;
-    if (auto* settings = m_app->getModule<kke::SettingsModule>()) {
+    if (const char* dev = khy::dev::env("KHY_RACE_BOARD_SERVER"); dev && *dev) return dev;
+    if (auto* settings = m_app->getModule<khy::SettingsModule>()) {
         const auto& custom = settings->settings().custom;
         if (const auto it = custom.find("racing.leaderboard"); it != custom.end()) return it->second;
     }
@@ -712,7 +712,7 @@ std::string RacingModule::boardServer() const {
 }
 
 std::string RacingModule::raceBoard() const {
-    return kke::server::boardSlug({ m_track->desc().name, eventName(event()), std::to_string(m_laps) });
+    return khy::server::boardSlug({ m_track->desc().name, eventName(event()), std::to_string(m_laps) });
 }
 
 bool RacingModule::canSendTime() const {
@@ -728,11 +728,11 @@ void RacingModule::sendTime() {
         if (c.seat == 0) name = c.name;
     std::string error;
     if (!m_runSender.start(boardServer(), "racing", name, raceBoard(), m_app->replayText(), &error)) {
-        kke::log::get(this->name())->warn("leaderboard: {}", error);
+        khy::log::get(this->name())->warn("leaderboard: {}", error);
         return;
     }
     m_boardRound = m_round;
-    kke::log::get(this->name())->info("leaderboard: sending this run to {} for {}", boardServer(), raceBoard());
+    khy::log::get(this->name())->info("leaderboard: sending this run to {} for {}", boardServer(), raceBoard());
 }
 
 void RacingModule::crossLine(Car& c, int direction) {
@@ -768,12 +768,12 @@ void RacingModule::finishCar(Car& c) {
     if (m_leaderDone < 0.0f) m_leaderDone = 0.0f;
     // Drift, derby and rally: the winner's only known at the end (updateStandings).
     if (m_winner.empty() && !scoredAtEnd(event()) && !(event() == Event::Drag && c.falseStart)) m_winner = c.name;
-    kke::log::get(name())->info("{} finished in {}{}", c.name, clockText(c.finishTime),
+    khy::log::get(name())->info("{} finished in {}{}", c.name, clockText(c.finishTime),
                                 event() == Event::Drag ? fmt::format(" (reaction {:.3f} s, {:.0f} km/h at the line{})", c.reaction, c.trapSpeed * 3.6f,
                                                                      c.falseStart ? ", false start" : "")
                                                        : std::string());
     if (c.seat >= 0) {
-        tone(static_cast<int>(kke::Earcon::ToggleOn), 0.8f);
+        tone(static_cast<int>(khy::Earcon::ToggleOn), 0.8f);
         // A player's result, claimed on the replay: a verifier replays the run
         // and only accepts these times if the replay earns them again.
         m_app->claimReplay(fmt::format("finish.s{}", c.seat), fmt::format("{:.3f}", c.finishTime));
@@ -822,14 +822,14 @@ void RacingModule::resetCarOnTrack(Car& c, float s, float u) {
 
 void RacingModule::placeCar(Car& c, const glm::vec3& pos, const glm::vec3& forward, const glm::vec3& up) {
     const glm::quat rot = carRotation(forward, up);
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     w.setTransform(c.body, pos, rot);
     w.setVelocity(c.body, glm::vec3(0.0f));
     w.setAngularVelocity(c.body, glm::vec3(0.0f));
     if (c.vehicle) w.resetVehicle(c.vehicle);
     c.xf = c.prevXf = glm::translate(glm::mat4(1.0f), pos) * glm::mat4_cast(rot);
     c.velocity = glm::vec3(0.0f);
-    c.input = kke::VehicleInput{};
+    c.input = khy::VehicleInput{};
     c.upsideDown = c.offTrack = 0.0f;
     c.aiStuck = c.aiReverse = c.aiWrongWay = c.aiSlide = 0.0f;
     c.camInit = false;

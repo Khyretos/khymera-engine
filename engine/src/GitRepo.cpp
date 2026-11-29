@@ -1,7 +1,7 @@
-#include "kke/GitRepo.h"
+#include "khy/GitRepo.h"
 
-#include "kke/Isolation.h"
-#include "kke/Platform.h"
+#include "khy/Isolation.h"
+#include "khy/Platform.h"
 
 #include <algorithm>
 #include <chrono>
@@ -12,7 +12,7 @@
 #include <system_error>
 #include <thread>
 
-namespace kke::git {
+namespace khy::git {
 
 namespace fs = std::filesystem;
 
@@ -202,7 +202,7 @@ State read(const fs::path& folder, int logCount) {
 std::string defaultIgnore() {
     return "# Made by Khymera Engine when Git was turned on. Edit it freely.\n"
            "# The engine's own notes, history and caches for this project:\n"
-           ".kke/\n"
+           ".khy/\n"
            "# Builds and exports:\n"
            "build/\n"
            "exports/\n"
@@ -233,7 +233,7 @@ bool init(const fs::path& folder, std::string* why) {
     std::error_code ec;
     const fs::path ignore = folder / ".gitignore";
     if (!fs::exists(ignore, ec)) {
-        kke::isolation::ofstream out(ignore, std::ios::binary);
+        khy::isolation::ofstream out(ignore, std::ios::binary);
         out << defaultIgnore();
     }
     ensureIdentity(folder);
@@ -269,4 +269,4 @@ bool switchBranch(const fs::path& folder, const std::string& name, std::string* 
     return true;
 }
 
-} // namespace kke::git
+} // namespace khy::git

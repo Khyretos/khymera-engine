@@ -1,9 +1,9 @@
-#include "kke/Haptics.h"
+#include "khy/Haptics.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -119,4 +119,4 @@ HapticMix HapticMixer::update(float dt) {
     return m;
 }
 
-} // namespace kke
+} // namespace khy

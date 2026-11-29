@@ -4,9 +4,9 @@
 Reads every .prefab under an unpacked Unity pack that holds ParticleSystem
 components and writes, at the pack's root:
 
-  kke-effects.json         effect name -> effect, the format kke::ParticleLibrary
+  khy-effects.json         effect name -> effect, the format khy::ParticleLibrary
                            loads (docs/PARTICLE_EFFECTS.md)
-  kke-effects-report.json  per effect: where it came from, what each Unity
+  khy-effects-report.json  per effect: where it came from, what each Unity
                            particle system became and what could not come along
 
 Our particles are procedural (smoke, spark, glow, flake, ring) with no
@@ -583,8 +583,8 @@ def convert_pack(root):
             effects.update(fx)
             reports[name] = rep
     if effects:
-        json.dump(effects, open(os.path.join(root, 'kke-effects.json'), 'w'), indent=1)
-        json.dump(reports, open(os.path.join(root, 'kke-effects-report.json'), 'w'), indent=1)
+        json.dump(effects, open(os.path.join(root, 'khy-effects.json'), 'w'), indent=1)
+        json.dump(reports, open(os.path.join(root, 'khy-effects-report.json'), 'w'), indent=1)
     return len([r for r in reports.values() if 'effect' in r]), len([r for r in reports.values() if 'error' in r])
 
 

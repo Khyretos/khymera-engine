@@ -1,11 +1,11 @@
 // Credit: the scenes are built on AMD FEMFX, the finite-element soft body library (MIT,
 // https://gpuopen.com/femfx/), vendored with our changes (docs/DEPENDENCIES.md,
-// third_party/FEMFX/KKE_FORK.md); the scene recipes (people, shields, swords, collision groups)
+// third_party/FEMFX/KHY_FORK.md); the scene recipes (people, shields, swords, collision groups)
 // are original (no outside source).
 #include "FemfxTypes.h"
-#include "kke/SoftBodyLabScene.h"
+#include "khy/SoftBodyLabScene.h"
 
-#if KKE_ENABLE_FEMFX
+#if KHY_ENABLE_FEMFX
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -14,7 +14,7 @@
 #include <cstddef>
 #include <memory>
 
-namespace kke::softlab {
+namespace khy::softlab {
 
 namespace {
 
@@ -224,7 +224,7 @@ LabOptions::LabOptions() {
     flesh.plasticYieldThreshold = kNoFracture;
     flesh.plasticCreep = 0.0f;
     flesh.roughness = 0.6f;
-    // Wood (the physics demo's preset, kke::MaterialGridModule).
+    // Wood (the physics demo's preset, khy::MaterialGridModule).
     wood.density = 600.0f;
     wood.stiffness = 1.0e7f;
     wood.poissonsRatio = 0.3f;
@@ -954,6 +954,6 @@ std::vector<glm::mat4> Lab::hands() const {
     return out;
 }
 
-} // namespace kke::softlab
+} // namespace khy::softlab
 
-#endif // KKE_ENABLE_FEMFX
+#endif // KHY_ENABLE_FEMFX

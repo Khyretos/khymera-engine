@@ -1,4 +1,4 @@
-// Credit: see kke/Isosurface.h.
+// Credit: see khy/Isosurface.h.
 // The editor's Voxels view (task 164, docs/VOXELS.md "In the editor"): every
 // voxel world the game's scripts made with voxel.create, what it costs
 // (fill and mesh time, memory, triangles, the last dig) and every setting
@@ -8,22 +8,22 @@
 // and builds made so far are replayed on top, so a 0.5 m world can be seen
 // at 0.25 m with the same holes in it. Copy as Lua gives the voxel.create
 // table for the script.
-#include "kke/modules/EditorModule.h"
+#include "khy/modules/EditorModule.h"
 
 #include "EditorWindows.h"
-#include "kke/Application.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/ScriptVoxels.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/ScriptVoxels.h"
+#include "khy/modules/ScriptModule.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <cstdio>
 #include <string>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 
@@ -214,4 +214,4 @@ void EditorModule::voxelsPanel() {
     gui::end();
 }
 
-} // namespace kke
+} // namespace khy

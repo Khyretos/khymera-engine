@@ -22,7 +22,7 @@ Made by `tools/project/gather_assets.py`.
 - `unity-store/RayFire for Unity - Obsolete/Assets/RayFire/Tutorial/Fbx/blocks.FBX` (5124.2 KB)
 - `unity-store/48 Particle Effect Pack/Assets/48 Particle Effect Pack/Texture/Cube.png` (3.0 KB)
 - `sounds/Classic Arcade SFX Complete/Classic Arcade SFX Complete/Explosions/Explosion.wav` (65.1 KB)
-- `unity-store/RayFire for Unity - Obsolete/kke-baked/glass.png` (0.1 KB)
+- `unity-store/RayFire for Unity - Obsolete/khy-baked/glass.png` (0.1 KB)
 - `synty/POLYGON_Nature/Textures/Ground_Textures/Grass.png` (310.2 KB)
 - `unity-store/Undead Survivor Assets Pack/Assets/Undead Survivor/Icon.png` (2.9 KB)
 - `synty/POLYGON_Nature/Textures/Ground_Textures/Moss.png` (300.9 KB)
@@ -32,9 +32,9 @@ Made by `tools/project/gather_assets.py`.
 - `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Meshes/Terrain.FBX` (366.4 KB)
 - `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Prefabs/Weapons/Models/Torch.fbx` (98.3 KB)
 - `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Human Anims/Locomotion/Walk.anim` (992.6 KB)
-- `unity-store/RPG Character Mecanim Animation Pack FREE/kke-baked/Water.png` (0.1 KB)
+- `unity-store/RPG Character Mecanim Animation Pack FREE/khy-baked/Water.png` (0.1 KB)
 
 ## Named but not found (0)
 
-Made at run time, downloaded by `kke_assets`, or in a pack this machine doesn't have.
+Made at run time, downloaded by `khy_assets`, or in a pack this machine doesn't have.
 

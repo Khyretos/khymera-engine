@@ -15,11 +15,11 @@ A goofy base-destruction party game (task 225). **Status: project set up and spe
 ## Run it
 
 ```sh
-./kke game chaos_buddies          # from the play folder
+./khy game chaos_buddies          # from the play folder
 cd build/bin && ./games/chaos_buddies
 ```
 
-Switches for test runs and filmed proof (each is `KKE_OPTION_<NAME>=value` before the command):
+Switches for test runs and filmed proof (each is `KHY_OPTION_<NAME>=value` before the command):
 
 | Switch | What it does |
 |---|---|
@@ -51,6 +51,6 @@ Switches for test runs and filmed proof (each is `KKE_OPTION_<NAME>=value` befor
 | `PROOF=jump` | You jump on the open field (the jump pose) (with `RIVAL=0`) |
 | `RIVAL_DEBUG=1` | The rival logs its path and the wall boxes near it |
 
-A filmed run: `KKE_MAIN_MENU=0 KKE_OPTION_PROOF=chase KKE_OPTION_FILL_PAD=5 KKE_FIXED_DT=60 KKE_SHOTS=... ./games/chaos_buddies`.
+A filmed run: `KHY_MAIN_MENU=0 KHY_OPTION_PROOF=chase KHY_OPTION_FILL_PAD=5 KHY_FIXED_DT=60 KHY_SHOTS=... ./games/chaos_buddies`.
 
 Made from the starter template; how the template's player, camera and scripts work: [games/template/README.md](../template/README.md).

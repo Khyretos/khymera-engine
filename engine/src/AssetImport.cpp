@@ -1,6 +1,6 @@
-// Importing a file into a game's assets/ folder (kke/AssetImport.h).
-#include "kke/AssetImport.h"
-#include "kke/Video.h"
+// Importing a file into a game's assets/ folder (khy/AssetImport.h).
+#include "khy/AssetImport.h"
+#include "khy/Video.h"
 
 #include <miniz.h>
 #include <nlohmann/json.hpp>
@@ -20,7 +20,7 @@
 #include <string_view>
 #include <system_error>
 
-namespace kke::assetimport {
+namespace khy::assetimport {
 
 namespace fs = std::filesystem;
 
@@ -575,4 +575,4 @@ bool run(const Plan& p, std::string* why, const Progress& progress) {
     return true;
 }
 
-} // namespace kke::assetimport
+} // namespace khy::assetimport

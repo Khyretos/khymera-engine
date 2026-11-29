@@ -24,14 +24,14 @@ clock.start{hour = SCENES[1].hour, dayLength = 100000}
 clock.pause()
 local last = -1
 hook.Add("Think", "living_sky.demo", function()
-  local s = math.floor(kke.time() / STEP) % #SCENES + 1
+  local s = math.floor(khy.time() / STEP) % #SCENES + 1
   if s ~= last then
     last = s
     local scene = SCENES[s]
     clock.set(scene.hour)
     weather.set(scene.weather, 0)
     local life = sky.life()
-    kke.log(string.format("living sky: %s (twinkle %.2f, meteors %.2f, cloud motion %.2f, light %.2f, shadows %.2f, volume %.2f)",
+    khy.log(string.format("living sky: %s (twinkle %.2f, meteors %.2f, cloud motion %.2f, light %.2f, shadows %.2f, volume %.2f)",
       scene.name, life.twinkle, life.meteors, life.cloudMotion, life.cloudLight, life.cloudShadows, life.cloudVolume))
   end
 end)

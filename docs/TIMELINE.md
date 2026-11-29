@@ -2,7 +2,7 @@
 
 Cutscenes, scripted sequences, animated set pieces and boss intros are the same
 thing: things that change over time, on a clock you can play, pause, scrub and
-reverse. `kke::Timeline` (`kke/Timeline.h`, ENG-F27) is that clock with tracks on
+reverse. `khy::Timeline` (`khy/Timeline.h`, ENG-F27) is that clock with tracks on
 it: Unreal's Sequencer and Unity's Timeline as plain data, with Lua as
 `timeline.*`. (The camera has its own director for flying through shots:
 [cameras](cookbook/cameras.md#cutscenes-in-any-game); a timeline can drive it.)
@@ -109,14 +109,14 @@ deep (a timeline cannot contain itself).
 ## From C++
 
 ```cpp
-kke::Timeline t;
+khy::Timeline t;
 size_t k = t.addTrack("door", "height");
 t.addScalarKey(k, 0.0f, 0.0f);
-t.addScalarKey(k, 2.0f, 3.0f, kke::Ease::SmoothStep);
+t.addScalarKey(k, 2.0f, 3.0f, khy::Ease::SmoothStep);
 t.addEvent(2.0f, "door_opened");
-struct Sink : kke::TimelineSink {                       // override what you care about
-    void value(const std::string& target, const std::string& property, kke::ValueKind, const glm::vec4& v) override { ... }
-    void event(const kke::TimelineEvent& e) override { ... }
+struct Sink : khy::TimelineSink {                       // override what you care about
+    void value(const std::string& target, const std::string& property, khy::ValueKind, const glm::vec4& v) override { ... }
+    void event(const khy::TimelineEvent& e) override { ... }
 } sink;
 t.play();
 t.update(dt, sink);                                     // every frame

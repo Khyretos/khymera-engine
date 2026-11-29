@@ -1,8 +1,8 @@
-// Off-mesh links and area costs (ENG-F70, kke/ai/NavMesh.h, kke/ai/Crowd.h).
+// Off-mesh links and area costs (ENG-F70, khy/ai/NavMesh.h, khy/ai/Crowd.h).
 
-#include "kke/ai/AiWorld.h"
-#include "kke/ai/Crowd.h"
-#include "kke/ai/NavMesh.h"
+#include "khy/ai/AiWorld.h"
+#include "khy/ai/Crowd.h"
+#include "khy/ai/NavMesh.h"
 
 #include <gtest/gtest.h>
 
@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-using namespace kke::ai;
+using namespace khy::ai;
 
 namespace {
 

@@ -3,7 +3,7 @@
 The engine's take on the **Advanced Locomotion System** (ALS V4, the
 community C++ version: [ALS-Community](https://github.com/PanicPetal/ALS-Community),
 MIT). Its source is the base; its Unreal parts are not. Played with the
-**Universal Animation Library 2** (Quaternius) on `kke::AnimPlayer`
+**Universal Animation Library 2** (Quaternius) on `khy::AnimPlayer`
 ([ANIMATION_PLAYER.md](ANIMATION_PLAYER.md)), it is the locomotion every
 game and demo can use.
 
@@ -11,9 +11,9 @@ What ALS gives us, and where it lives:
 
 | ALS part | In kk-engine | Status |
 |---|---|---|
-| Mantle component: low, high and falling-catch mantles (plus our climb up from a hang), a clip per type with a position/correction curve and a starting offset, play rate and start position by height, mantling onto moving objects | `kke/Mantle.h`, `kke::Locomotion` (`TraversalStyle::Als`) | Phase 1 (this) |
-| Motion warping (from Unreal's Game Animation Sample, not ALS): the clip's path bent onto named targets in windows, so one clip fits many obstacles | `kke/MotionWarp.h`; the vault, and mantles as a mode | Phase 1c |
-| Gait blending, stride and play rate, starts, stops, pivots, turn in place, foot locking, lean, roll on a hard landing | `kke::AnimPlayer` mixers + a locomotion animation layer | Phase 2 |
+| Mantle component: low, high and falling-catch mantles (plus our climb up from a hang), a clip per type with a position/correction curve and a starting offset, play rate and start position by height, mantling onto moving objects | `khy/Mantle.h`, `khy::Locomotion` (`TraversalStyle::Als`) | Phase 1 (this) |
+| Motion warping (from Unreal's Game Animation Sample, not ALS): the clip's path bent onto named targets in windows, so one clip fits many obstacles | `khy/MotionWarp.h`; the vault, and mantles as a mode | Phase 1c |
+| Gait blending, stride and play rate, starts, stops, pivots, turn in place, foot locking, lean, roll on a hard landing | `khy::AnimPlayer` mixers + a locomotion animation layer | Phase 2 |
 | Overlay poses and body-part layering, aim and look offsets, rotation modes, ragdoll and get up | AnimPlayer layers with bone masks | Phase 3 |
 | Everything as one data file per project, Lua `loco.*` | `.loco.json` | Phase 4 (the editor's viewer comes after) |
 
@@ -31,9 +31,9 @@ A climb onto a top (a block, a ledge, a wall you can stand on) works the
 ALS way when a game picks it:
 
 ```cpp
-kke::Locomotion::Settings& s = loco.settings();
-s.traversal = kke::Locomotion::TraversalStyle::Als; // Classic (the default) keeps the fixed path
-s.mantles = myMantles;                              // std::shared_ptr<const kke::MantleSet>; null = the built-in curves
+khy::Locomotion::Settings& s = loco.settings();
+s.traversal = khy::Locomotion::TraversalStyle::Als; // Classic (the default) keeps the fixed path
+s.mantles = myMantles;                              // std::shared_ptr<const khy::MantleSet>; null = the built-in curves
 ```
 
 Locomotion still decides *whether* (its probe finds the top, checks there
@@ -49,7 +49,7 @@ is room to stand, and says vault, climb or nothing). ALS decides *how*:
    top), and how the height maps to a play rate and a start position. A
    top lower than the clip was made for skips the clip's first part, so
    the body starts at its real height.
-3. **The motion** (`kke::MantleMotion`, ALS's `MantleUpdate`). Every frame
+3. **The motion** (`khy::MantleMotion`, ALS's `MantleUpdate`). Every frame
    the body is placed from the curve: the *xy* and *z correction* channels
    move it from where it really started onto where the clip starts, then
    the *position* channel (and our *height* channel, so a climb can go up
@@ -66,7 +66,7 @@ is room to stand, and says vault, climb or nothing). ALS decides *how*:
 `mantle().clipTime()` and `traversalProgress()` tell the animation side
 what to play.
 
-### Curves from the clip (`kke::bakeMantle`)
+### Curves from the clip (`khy::bakeMantle`)
 
 ALS ships a hand-drawn curve per mantle clip, made in Unreal. Here the
 curve comes from the clip itself: `bakeMantle` follows the pelvis through
@@ -103,16 +103,16 @@ ALS fits a mantle with its correction curve. Unreal's Game Animation
 Sample adds *motion warping*: the clip carries windows that end on named
 targets ("front ledge", "back ledge", "back floor"), and the body is bent
 onto them, so one vault clip fits a thin fence and a deep wall, a low one
-and a high one, from close up or a long run-up. `kke::MotionWarp` is our
+and a high one, from close up or a long run-up. `khy::MotionWarp` is our
 version (the idea, not their code or assets):
 
-- `kke::WarpTrack`: the clip's pelvis path in its own frame (right, up,
+- `khy::WarpTrack`: the clip's pelvis path in its own frame (right, up,
   forward), its windows and the obstacle height it was made for. Plain
   JSON for the editor's timeline. `bakeWarpTrack` reads it from a clip,
   `findVaultWindows` finds vault windows from the path: the hands land
   when the body is halfway up, leave when it is halfway down, the feet
   land when it is down; the planted hand gives the obstacle height.
-- `kke::MotionWarp`: per axis, the clip's movement (up scaled by
+- `khy::MotionWarp`: per axis, the clip's movement (up scaled by
   obstacle height / the clip's) plus a correction that is exactly right
   at each window's end and a smooth monotone curve in between, so the body
   never overshoots a target and comes back. A target pins chosen axes:
@@ -136,7 +136,7 @@ gives the height and the timing.
 
 A climb must not put the arms through the top or step on air. The clip
 knows where its ledge is: its hands rest on it, its feet stand on the
-floor and then on the top. `kke::bakeContactPath` reads that:
+floor and then on the top. `khy::bakeContactPath` reads that:
 
 - **Holds.** A hand holds while it stays at the edge height (from just
   below to a little above: a hand pressing on the top lifts its wrist as
@@ -173,7 +173,7 @@ Locomotion ends the climb there. The starter game then (`PlayerBody::contactIk`)
   a climb, while the mantle's track says they hold, and further in once
   the forearm is over the top. A hand deep in the block goes out to its
   face. Moved hands keep the clip's elbow and their place along the edge.
-  `KKE_CONTACT_IK=0` turns all of this off to compare.
+  `KHY_CONTACT_IK=0` turns all of this off to compare.
 
 The starter game also picks the vault by the **lead foot** (the GASP
 chooser idea): `SafetyVault` or its mirror, whichever has the foot that
@@ -203,7 +203,7 @@ Neither UAL pack has a hang. Mixamo's are free to use but not open
 source, so they never go in the repository (`.gitignore` keeps
 `assets/animations/mixamo/` out). Download them yourself (FBX Binary,
 Without Skin, 30 fps, no keyframe reduction) into
-`assets/animations/mixamo/` or point `KKE_MIXAMO_DIR` at a folder (the
+`assets/animations/mixamo/` or point `KHY_MIXAMO_DIR` at a folder (the
 first `assets/animations` up the tree that has a `mixamo/` folder is used,
 so `kk-engine/assets/animations/mixamo/` is found from `play/` and from the
 build; docs/ASSETS.md). File

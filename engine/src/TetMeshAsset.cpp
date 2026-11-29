@@ -1,12 +1,12 @@
-#include "kke/TetMeshAsset.h"
+#include "khy/TetMeshAsset.h"
 
-#include "kke/DataFile.h"
+#include "khy/DataFile.h"
 
 #include <nlohmann/json.hpp>
 
 #include <stdexcept>
 
-namespace kke {
+namespace khy {
 
 TetMeshData loadTetMeshFromFile(const std::string& path) {
     std::string error;
@@ -57,4 +57,4 @@ TetMeshData loadTetMeshFromFile(const std::string& path) {
     return data;
 }
 
-} // namespace kke
+} // namespace khy

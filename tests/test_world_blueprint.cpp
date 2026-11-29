@@ -1,15 +1,15 @@
-// The World Blueprint view's data (task 174, kke/WorldBlueprint.h): one layout as a graph, a grid and 3D boxes,
-// hand edits showing in all three, the stage slider's runs, and the kke::dep graph hook.
-#include "kke/WorldBlueprint.h"
-#include "kke/ai/NavMesh.h"
+// The World Blueprint view's data (task 174, khy/WorldBlueprint.h): one layout as a graph, a grid and 3D boxes,
+// hand edits showing in all three, the stage slider's runs, and the khy::dep graph hook.
+#include "khy/WorldBlueprint.h"
+#include "khy/ai/NavMesh.h"
 
 #include <gtest/gtest.h>
 
 #include <set>
 #include <string>
 
-using namespace kke;
-namespace wv = kke::worldview;
+using namespace khy;
+namespace wv = khy::worldview;
 
 namespace {
 gen::Result make(const std::string& name, const std::string& seed, const std::string& stopAfter = {}) {
@@ -177,7 +177,7 @@ TEST(WorldBlueprint, DepCanSupplyTheGraph) {
     });
     EXPECT_TRUE(wv::hasGraphSource());
     const wv::Graph g = wv::graphOf(r.layout);
-    EXPECT_EQ(g.source, "kke::dep");
+    EXPECT_EQ(g.source, "khy::dep");
     EXPECT_EQ(g.nodes.size(), 2u);
     wv::setGraphSource(nullptr);
     EXPECT_FALSE(wv::hasGraphSource());

@@ -138,7 +138,7 @@ BACKEND = "engine/src/backends/render/vulkan/"
 RENDER_GLUE = ("engine/src/backends/rmlui/vulkan/", "engine/src/backends/imgui/vulkan/")
 BACKEND_SCAN = ["engine", "games", "demos", "tools", "tests"]
 BACKEND_EXEMPT = re.compile(r"^tests/test_(rhi_\w+|vulkan_layers|color_formats|pipeline_cache|mpm_water_gpu|xr)\.cpp$"
-                            r"|^tools/(sync_canary|benchmarks/kke_benchmark)/|^engine/src/vma_impl\.cpp$")
+                            r"|^tools/(sync_canary|benchmarks/khy_benchmark)/|^engine/src/vma_impl\.cpp$")
 VK_NAME = re.compile(r"\b(Vk[A-Z]\w*|vk[A-Z]\w*|VK_\w+|Vma[A-Z]\w*|vma[A-Z]\w*|PFN_vk\w*)\b")
 
 
@@ -169,7 +169,7 @@ def scan_backend():
                 includes = 0
                 for line in text.splitlines():
                     m = INCLUDE.match(line)
-                    if m and (LIBS["vulkan"].search(m.group(1)) or os.path.basename(m.group(1)) in headers and not m.group(1).startswith("kke/")):
+                    if m and (LIBS["vulkan"].search(m.group(1)) or os.path.basename(m.group(1)) in headers and not m.group(1).startswith("khy/")):
                         includes += 1
                 names = len(VK_NAME.findall(_code(text)))
                 if names or includes:
@@ -265,7 +265,7 @@ def pinned():
                             continue
                         for lib, homes in PINS.items():
                             if LIBS[lib].search(m.group(1)) and not any(rel.startswith(h) for h in homes):
-                                out.append("%s includes %s: only %s may (use kke/Gui.h)" % (rel, m.group(1), " or ".join(homes)))
+                                out.append("%s includes %s: only %s may (use khy/Gui.h)" % (rel, m.group(1), " or ".join(homes)))
     return sorted(set(out))
 
 
@@ -283,9 +283,9 @@ def check_backend(now, allowed):
     for path, counts in sorted(now.items()):
         was = allowed.get(path)
         if was is None:
-            bad.append("%s touches Vulkan (%d names, %d backend includes) outside %s: use kke::rhi instead" % (path, counts["names"], counts["includes"], BACKEND))
+            bad.append("%s touches Vulkan (%d names, %d backend includes) outside %s: use khy::rhi instead" % (path, counts["names"], counts["includes"], BACKEND))
         elif counts["names"] > was["names"] or counts["includes"] > was["includes"]:
-            bad.append("%s touches Vulkan more than before (%d names, %d includes; was %d, %d): use kke::rhi instead" % (path, counts["names"], counts["includes"], was["names"], was["includes"]))
+            bad.append("%s touches Vulkan more than before (%d names, %d includes; was %d, %d): use khy::rhi instead" % (path, counts["names"], counts["includes"], was["names"], was["includes"]))
         elif counts != was:
             stale.append("%s touches Vulkan less: run tools/ci/check_layer.py --update so the list shrinks" % path)
     for path in sorted(set(allowed) - set(now)):
@@ -325,7 +325,7 @@ def main(argv):
     for path, libs in sorted(now.items()):
         extra = [lib for lib in libs if lib not in allowed.get(path, [])]
         if extra:
-            bad.append("%s includes %s directly: use the engine's API (kke/...) instead, or add the missing engine call" % (path, ", ".join(extra)))
+            bad.append("%s includes %s directly: use the engine's API (khy/...) instead, or add the missing engine call" % (path, ", ".join(extra)))
     stale = []
     for path, libs in sorted(allowed.items()):
         gone = [lib for lib in libs if lib not in now.get(path, [])]

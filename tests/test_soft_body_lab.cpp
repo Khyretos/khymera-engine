@@ -1,15 +1,15 @@
-// The soft-body lab (task 182): kke/SoftBodyLab.h's geometry and arrow model,
-// and kke/SoftBodyLabScene.h in a bare FEMFX scene: the hand drives the grip,
+// The soft-body lab (task 182): khy/SoftBodyLab.h's geometry and arrow model,
+// and khy/SoftBodyLabScene.h in a bare FEMFX scene: the hand drives the grip,
 // a held blade follows its hand, parts sleep and wake only where hit, the
 // arrow slows in the thigh it goes through, the shield chips, the blade bends
 // and springs back, nothing goes through the shield.
 
 #include <gtest/gtest.h>
 
-#include "kke/SoftBodyLab.h"
-#include "kke/Text.h"
+#include "khy/SoftBodyLab.h"
+#include "khy/Text.h"
 #include "FemfxHandles.h"
-#include "kke/SoftBodyLabScene.h"
+#include "khy/SoftBodyLabScene.h"
 
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -19,18 +19,18 @@
 #include <memory>
 #include <string>
 
-using namespace kke::softlab;
+using namespace khy::softlab;
 
 namespace {
 
-float tetVolume(const kke::TetMeshData& m, size_t t) {
+float tetVolume(const khy::TetMeshData& m, size_t t) {
     const auto& ids = m.tets[t];
     const glm::vec3 a = m.vertices[ids[0]];
     return glm::determinant(glm::mat3(m.vertices[ids[1]] - a, m.vertices[ids[2]] - a, m.vertices[ids[3]] - a)) / 6.0f;
 }
 
 // FEMFX's orientation: the same sign as PhysicsModule::buildGridBox's tets.
-void expectAllPositive(const kke::TetMeshData& m) {
+void expectAllPositive(const khy::TetMeshData& m) {
     for (size_t t = 0; t < m.tets.size(); ++t) ASSERT_GT(tetVolume(m, t), 0.0f) << "tet " << t;
 }
 
@@ -191,7 +191,7 @@ TEST(SoftBodyLab, ASleepTimerFiresOnceAfterBeingStillLongEnough) {
     EXPECT_FALSE(t.slept());
 }
 
-#if KKE_ENABLE_FEMFX
+#if KHY_ENABLE_FEMFX
 
 // The case names live in SoftBodyLabScene (FEMFX builds only).
 TEST(SoftBodyLab, CasesHaveNamesBothWays) {
@@ -244,7 +244,7 @@ struct LabWorld {
         FmTaskSystemCallbacks cb;
         cb.SetCallbacks(numThreads, workerIndex, submit, createEvent, destroyEvent, waitEvent, triggerEvent);
         FmSetSceneTaskSystemCallbacks(scene, cb);
-        host = std::make_unique<BareHost>(kke::soft(scene));
+        host = std::make_unique<BareHost>(khy::soft(scene));
         lab = std::make_unique<Lab>(*host, o);
         lab->build();
     }
@@ -411,7 +411,7 @@ TEST(SoftBodyLabScene, EveryCaseShotFramesItsPeopleAndFillsTheFrame) {
                     slo = glm::min(slo, ndc);
                     shi = glm::max(shi, ndc);
                 }
-                SCOPED_TRACE(std::string(caseName(c)) + " with " + std::to_string(bodies) + " people, aspect " + kke::floatText(aspect) +
+                SCOPED_TRACE(std::string(caseName(c)) + " with " + std::to_string(bodies) + " people, aspect " + khy::floatText(aspect) +
                              ", panel " + std::to_string(share));
                 EXPECT_GE(slo.x, -1.0f + 2.0f * share - 1e-3f) << "not behind the panel";
                 EXPECT_GE(slo.y, -1.0f);
@@ -428,4 +428,4 @@ TEST(SoftBodyLabScene, EveryCaseShotFramesItsPeopleAndFillsTheFrame) {
             }
 }
 
-#endif // KKE_ENABLE_FEMFX
+#endif // KHY_ENABLE_FEMFX

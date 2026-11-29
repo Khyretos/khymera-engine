@@ -1035,17 +1035,17 @@ namespace AMD
     // Get number of exterior faces in tet mesh.
     uint FmGetNumExteriorFaces(const FmTetMesh& tetMesh);
 
-    // KKE addition (not in upstream FEMFX): true while the tet mesh is asleep, i.e. its
+    // KHY addition (not in upstream FEMFX): true while the tet mesh is asleep, i.e. its
     // island was judged stable and simulation is skipped for it. Lets a renderer skip
     // re-reading and re-uploading vertex positions that cannot have changed.
     bool FmIsTetMeshSleeping(const FmTetMesh& tetMesh);
 
-    // KKE addition: the tet's stress max eigenvalue (the value compared
+    // KHY addition: the tet's stress max eigenvalue (the value compared
     // against fractureStressThreshold) from its last simulation update, or
     // 0 if fracture isn't enabled for the mesh.
     float FmGetTetMaxStress(const FmTetMesh& tetMesh, uint tetId);
 
-    // KKE addition: where the time of the last FmUpdateScene() went, stage by
+    // KHY addition: where the time of the last FmUpdateScene() went, stage by
     // stage (PF2c). The async step is a chain of stages, one after the other
     // (only the work inside a stage runs on many threads), so a timestamp at
     // each hand-over splits the step without any locking. Times are

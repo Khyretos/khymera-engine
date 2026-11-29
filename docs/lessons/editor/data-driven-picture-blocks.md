@@ -23,7 +23,7 @@ Tested on kk-engine a743bb1a (2104 tests pass).
 2. Per-thing timers in a recipe: compile `flow:start`/`flow:every` as
    `for _, me in ipairs(play.all(block)) do ... end`, so every placed copy runs.
 3. Game rules the client shows and the server enforces should be ONE object
-   (kke::GameRules) bound into both VMs; record which script added a rule and
+   (khy::GameRules) bound into both VMs; record which script added a rule and
    drop it on unload, or reloads pile up stale rules.
 4. Lua 5.4 prints 2.0 for a float. Push whole numbers with lua_pushinteger
    (pushScore) or players see "Score 2.0".
@@ -41,8 +41,8 @@ Tested on kk-engine a743bb1a (2104 tests pass).
    Lua global defined in another chunk.
 8. Typed graph variables are just `vars[who or 0][name]` with a start table;
    "shared" = who 0, "each thing" = me. Renaming = rewriting node types.
-9. Headless screenshots of an RmlUi editor: KKE_SANDBOX_LAYOUT + LOOK +
-   KKE_SHOTS under xvfb-run with lavapipe (~3.5 fps), and xdotool clicks
+9. Headless screenshots of an RmlUi editor: KHY_SANDBOX_LAYOUT + LOOK +
+   KHY_SHOTS under xvfb-run with lavapipe (~3.5 fps), and xdotool clicks
    timed in wall seconds. Open debug views AFTER the level loads (loading
    closes editors). RmlUi has no `border-style`.
 

@@ -12,9 +12,9 @@ layout(location = 3) out vec4 fragPosLightSpace;
 layout(location = 4) out vec2 fragMetallicRoughness;
 layout(location = 5) out vec2 fragUV;
 
-// kke::TerrainLook: terrain chunks are built in world space, so there is
+// khy::TerrainLook: terrain chunks are built in world space, so there is
 // no model matrix; the push constants are terrain.frag's.
-// Mirrors kke::LightingBuffer's GPULight/LightingUBOData C++ structs
+// Mirrors khy::LightingBuffer's GPULight/LightingUBOData C++ structs
 // byte-for-byte -- see engine/src/LightingBuffer.cpp for the CPU side
 // this is fed from, and Application.h for Light/Lighting, the
 // game-facing API that ultimately fills this in.
@@ -25,7 +25,7 @@ struct GPULight {
 };
 
 layout(set = 0, binding = 0) uniform LightingUBO {
-    GPULight lights[16]; // kke::Lighting::kMaxLights
+    GPULight lights[16]; // khy::Lighting::kMaxLights
     vec4 ambient;
     vec4 cameraPos;
     mat4 lightViewProj;

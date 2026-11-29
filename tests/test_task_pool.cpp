@@ -1,4 +1,4 @@
-#include "kke/TaskPool.h"
+#include "khy/TaskPool.h"
 
 #include <gtest/gtest.h>
 
@@ -7,7 +7,7 @@
 
 TEST(TaskPool, RunsEveryTaskOnce) {
     for (int workers : { 1, 2, 4, 8 }) {
-        kke::TaskPool pool(workers);
+        khy::TaskPool pool(workers);
         EXPECT_EQ(pool.workers(), workers);
         // Many short runs back to back: a worker that wakes late must not
         // run a finished call's task, nor miss the next call's.
@@ -21,7 +21,7 @@ TEST(TaskPool, RunsEveryTaskOnce) {
 }
 
 TEST(TaskPool, OneWorkerRunsInlineInOrder) {
-    kke::TaskPool pool(0); // clamped to 1: no thread of its own
+    khy::TaskPool pool(0); // clamped to 1: no thread of its own
     EXPECT_EQ(pool.workers(), 1);
     std::vector<size_t> order;
     pool.run(5, [&](size_t i) { order.push_back(i); });
@@ -29,11 +29,11 @@ TEST(TaskPool, OneWorkerRunsInlineInOrder) {
 }
 
 TEST(TaskPool, RangesCoverEverythingOnce) {
-    kke::TaskPool pool(4);
+    khy::TaskPool pool(4);
     for (size_t n : { size_t(0), size_t(1), size_t(255), size_t(512), size_t(1000), size_t(100003) }) {
         std::vector<std::atomic<int>> hits(n);
         std::atomic<int> calls{ 0 };
-        kke::TaskPool::forRanges(&pool, n, 256, [&](size_t b, size_t e) {
+        khy::TaskPool::forRanges(&pool, n, 256, [&](size_t b, size_t e) {
             ++calls;
             EXPECT_LT(b, e);
             for (size_t i = b; i < e; ++i) hits[i].fetch_add(1);
@@ -48,7 +48,7 @@ TEST(TaskPool, RangesCoverEverythingOnce) {
     }
     // No pool: one inline call.
     int calls = 0;
-    kke::TaskPool::forRanges(nullptr, 5000, 256, [&](size_t b, size_t e) {
+    khy::TaskPool::forRanges(nullptr, 5000, 256, [&](size_t b, size_t e) {
         ++calls;
         EXPECT_EQ(b, 0u);
         EXPECT_EQ(e, 5000u);

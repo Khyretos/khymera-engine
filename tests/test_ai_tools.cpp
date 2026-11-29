@@ -1,9 +1,9 @@
-// The AI tools' back end (kke/AiTools.h): code highlights, control pulses and suggested edits.
-#include "kke/AiTools.h"
+// The AI tools' back end (khy/AiTools.h): code highlights, control pulses and suggested edits.
+#include "khy/AiTools.h"
 
 #include <gtest/gtest.h>
 
-using namespace kke::aitools;
+using namespace khy::aitools;
 
 TEST(AiTools, SliceLines) {
     const std::string t = "a\nbb\nccc\n";

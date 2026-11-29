@@ -1,20 +1,20 @@
-// kke::Renderer's headset output (setHeadsetOutput, docs/XR.md): the eyes
+// khy::Renderer's headset output (setHeadsetOutput, docs/XR.md): the eyes
 // drawn at the headset's own size into an image of their own, the overlay
 // (HUDs, menus) into a transparent window-sized image, and the window
-// showing both. kke::XrModule copies the eyes and the overlay into the
+// showing both. khy::XrModule copies the eyes and the overlay into the
 // headset from the frame tap.
 
 #include "VulkanPipeline.h"
 #include "VulkanRenderer.h"
 #include "QueueWait.h"
 
-#include "kke/Pipeline.h"
+#include "khy/Pipeline.h"
 #include "VulkanCheck.h"
 
 #include <algorithm>
 #include <array>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -285,4 +285,4 @@ void VulkanRenderer::drawHeadsetMirror(VkCommandBuffer cmd) {
     toShaderRead(cmd, overlay.color, true);
 }
 
-} // namespace kke
+} // namespace khy

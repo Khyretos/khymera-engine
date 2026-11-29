@@ -3,9 +3,9 @@
 Melee that feels like Dark Souls or Monster Hunter needs hits that land
 where they look like they land: the sword on the arm it crossed, the
 head when the head was hit, the tail when the tail was cut. This page is
-how kk-engine does that. The code is `kke/Hitboxes.h` (the shapes and
-the maths), `kke/Combat.h` (the rules that use them) and
-`kke/HitboxView.h` (seeing them).
+how kk-engine does that. The code is `khy/Hitboxes.h` (the shapes and
+the maths), `khy/Combat.h` (the rules that use them) and
+`khy/HitboxView.h` (seeing them).
 
 ## The pieces
 
@@ -15,12 +15,12 @@ once per model and place them from the pose every step:
 ```cpp
 // Once: from any pose, e.g. the first animated one (model space).
 std::vector<glm::mat4> pose = models.boneWorld(instance);
-kke::RagdollDesc rd = kke::buildHumanoidRagdoll(rig, pose);   // or buildQuadrupedRagdoll
-kke::HitboxSet set = kke::hitboxesFromRagdoll(rig, pose, rd);
+khy::RagdollDesc rd = khy::buildHumanoidRagdoll(rig, pose);   // or buildQuadrupedRagdoll
+khy::HitboxSet set = khy::hitboxesFromRagdoll(rig, pose, rd);
 
 // Every step, after the animation:
-std::vector<kke::HurtBox> hurt;
-kke::placeHitboxes(set, models.transform(instance), models.boneWorld(instance), hurt);
+std::vector<khy::HurtBox> hurt;
+khy::placeHitboxes(set, models.transform(instance), models.boneWorld(instance), hurt);
 combat.get(fighter).setHurtBoxes(hurt);
 ```
 
@@ -34,9 +34,9 @@ game can change a radius, add a capsule (a horn, a shield) or mark one
 from hilt to tip. Make them once, place them every step, in every state:
 
 ```cpp
-kke::StrikeVolume fist = kke::limbEndVolume(rig, pose, "fist_l", "lowerarm_l", "Hand_L", 0.05f);
+khy::StrikeVolume fist = khy::limbEndVolume(rig, pose, "fist_l", "lowerarm_l", "Hand_L", 0.05f);
 ...
-combat.get(fighter).setStrikeVolumes({ kke::placeStrike(fist, instanceTransform, models.boneWorld(instance)) });
+combat.get(fighter).setStrikeVolumes({ khy::placeStrike(fist, instanceTransform, models.boneWorld(instance)) });
 ```
 
 When a new attack starts with different volumes, call
@@ -45,7 +45,7 @@ volume to the new one.
 
 **Sweeps.** While an attack is active, each volume is tested from where
 it was last step to where it is now, at enough points that neither end
-moves further than the two radii between tests (`kke::sweepSteps`, up to
+moves further than the two radii between tests (`khy::sweepSteps`, up to
 16). A swing that skips over an arm between two steps still hits it.
 Measured with a 1.4 m blade at 60 steps a second: one test per step
 missed 17 to 65% of the hits on an 8 cm arm at real swing speeds; the
@@ -64,7 +64,7 @@ games that don't use skeletons work as before.
 
 Each capsule has a zone, and a zone can scale what a clean hit does:
 `BoneCapsule::damageScale` and `poiseScale`, carried onto the placed
-`HurtBox`. `kke::applyZoneScales(set)` sets them from the zone with a
+`HurtBox`. `khy::applyZoneScales(set)` sets them from the zone with a
 Monster Hunter-ish start (head 1.5x damage and poise, weak spots 2x
 damage, limbs 0.8x); pass your own `ZoneScales` for another game. A
 block takes the chip damage unscaled.
@@ -85,7 +85,7 @@ that's `off` isn't placed any more, and the others keep their numbers.
 `reset()` grows the parts back for a new round.
 
 `AttackDesc::zones` says which zones an attack can land on, as bits of
-`kke::zoneBit(zone)` (all by default): a low sweep only the legs, a grab
+`khy::zoneBit(zone)` (all by default): a low sweep only the legs, a grab
 only the body. Boxes of other zones let the strike pass through to the
 one behind.
 
@@ -101,10 +101,10 @@ An attack with `AttackDesc::wallRecoil` stops where its strike volumes
 first touch the level. Give the world a check once:
 
 ```cpp
-combat.setWorldCheck([&](const kke::Capsule& from, const kke::Capsule& to) {
-    kke::CombatWorld::WallTouch t;
-    auto h = rigid.sweepCapsule(from.a, from.b, to.a, to.b, to.radius, kke::sweepSteps(from, to, 0.05f),
-                                [](auto, kke::RigidWorld::Motion m) { return m == kke::RigidWorld::Motion::Static; });
+combat.setWorldCheck([&](const khy::Capsule& from, const khy::Capsule& to) {
+    khy::CombatWorld::WallTouch t;
+    auto h = rigid.sweepCapsule(from.a, from.b, to.a, to.b, to.radius, khy::sweepSteps(from, to, 0.05f),
+                                [](auto, khy::RigidWorld::Motion m) { return m == khy::RigidWorld::Motion::Static; });
     t.hit = h.hit; t.when = h.when; t.point = h.point; t.normal = h.normal;
     return t;
 });
@@ -120,15 +120,15 @@ the duel a hook or a kick thrown into the ropes bounces off them.
 ## When it lands
 
 A sweep only matters while the attack is active, so the active window
-should be when the animation's limb is out. `kke::strikeTiming` finds
-that in the clip and `kke::timeAttack` moves the window there
+should be when the animation's limb is out. `khy::strikeTiming` finds
+that in the clip and `khy::timeAttack` moves the window there
 ([COMBAT.md](COMBAT.md), "Timing from the animation"). The duel does
 this for every strike and logs where each one lands.
 
 ## Online play
 
 A client swings at what it draws, which is a little in the past. The
-host keeps `kke::HitboxHistory` (`kke/HitboxHistory.h`): every tick,
+host keeps `khy::HitboxHistory` (`khy/HitboxHistory.h`): every tick,
 after placing the hurt boxes, `record(tick, combat)`. When a swing comes
 in tagged with the tick the client was drawing (fractions too, for an
 interpolating client), `rewind(tick, combat, attacker)` puts everyone
@@ -138,7 +138,7 @@ older swings are judged where everyone is now.
 
 ## Seeing them
 
-`kke::HitboxView` draws everything through `DebugDrawModule`:
+`khy::HitboxView` draws everything through `DebugDrawModule`:
 
 - hurt boxes in their zone's colour (body green, head pink, arms and legs
   blue, tail yellow, weak spots red),
@@ -147,7 +147,7 @@ older swings are judged where everyone is now.
 - each hit as a red cross on the box it hit, fading over half a second.
 
 In the duel it's off at the start; F3 shows or hides it
-(`KKE_DUEL_HITBOXES=1` starts it on). While it's showing,
+(`KHY_DUEL_HITBOXES=1` starts it on). While it's showing,
 F4 pauses and F5 steps one frame.
 
 ## Cost

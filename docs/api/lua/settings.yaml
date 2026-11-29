@@ -1,7 +1,7 @@
 table: settings
 module: ScriptModule
 tip: Every player setting by key, and your game's own rows in the shared Settings menu.
-doc: "The player's settings (settings.json): the engine's, by the key settings.json uses (\"graphics.bloom\", \"audio.music\", \"controls.stickDeadzone\"; settings.keys() lists them all, kke/SettingsCatalog.h describes them), and the game's own, added with settings.add. The shared Settings menu (docs/GAME_SHELL.md) shows them in tabs, each row with a hint. Hook \"Settings\" hears every change the player makes there."
+doc: "The player's settings (settings.json): the engine's, by the key settings.json uses (\"graphics.bloom\", \"audio.music\", \"controls.stickDeadzone\"; settings.keys() lists them all, khy/SettingsCatalog.h describes them), and the game's own, added with settings.add. The shared Settings menu (docs/GAME_SHELL.md) shows them in tabs, each row with a hint. Hook \"Settings\" hears every change the player makes there."
 functions:
 - name: get
   tip: A setting's value - true/false, a number, or a choice's value.
@@ -54,7 +54,7 @@ functions:
   returns: [{name: list, type: "table[]", doc: "One table per setting"}]
   errors: ["no such tab"]
   example: |
-    for _, s in ipairs(settings.keys("Effects")) do kke.log(s.key .. " = " .. tostring(s.value)) end
+    for _, s in ipairs(settings.keys("Effects")) do khy.log(s.key .. " = " .. tostring(s.value)) end
 - name: open
   tip: Opens the Settings menu, on a tab.
   doc: Opens the pause menu's Settings page on that tab (default Display), as a "Settings" button in the game's own UI would.

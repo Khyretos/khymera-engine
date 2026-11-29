@@ -1,7 +1,7 @@
-// The public kke::platform backend (kke/Platform.h): Windows, macOS,
+// The public khy::platform backend (khy/Platform.h): Windows, macOS,
 // Linux, and the parts of Android and iOS that follow the POSIX branch.
 // A console backend replaces this whole folder; see backend.cmake.
-#include "kke/Platform.h"
+#include "khy/Platform.h"
 
 #include <SDL3/SDL.h>
 
@@ -9,7 +9,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <ctime>
-#include "kke/Log.h"
+#include "khy/Log.h"
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -55,7 +55,7 @@
 #include <sys/random.h>
 #endif
 
-namespace kke::platform {
+namespace khy::platform {
 
 namespace {
 
@@ -177,11 +177,11 @@ unsigned usableCpuCount() {
 #endif
 #ifdef __EMSCRIPTEN__
     // In a browser each thread is a Web Worker from a pool made with the page
-    // (build-setup/cmake/web.cmake sizes it from KKE_WEB_CORES). A thread asked for when
+    // (build-setup/cmake/web.cmake sizes it from KHY_WEB_CORES). A thread asked for when
     // the pool is empty only starts once the main thread hands control back
     // to the browser, so a main thread that waits for it never does: the page
     // hangs. Every thread count in the engine comes from here, capped.
-    n = std::min(n, static_cast<unsigned>(KKE_WEB_CORES));
+    n = std::min(n, static_cast<unsigned>(KHY_WEB_CORES));
 #endif
     return std::max(1u, n);
 }
@@ -349,9 +349,9 @@ private:
     AAssetManager* m_manager = nullptr;
 };
 
-// "kke_bundle.txt" in the APK lists every bundled file, one "size path"
+// "khy_bundle.txt" in the APK lists every bundled file, one "size path"
 // per line after a first "bundle <build id>" line (build-setup/android/build_apk.py
-// writes it). Once unpacked, the list is kept as "kke_bundle.unpacked":
+// writes it). Once unpacked, the list is kept as "khy_bundle.unpacked":
 // the same text means this build is already in place.
 std::vector<std::string> bundlePaths(const std::string& manifest) {
     std::vector<std::string> paths;
@@ -372,7 +372,7 @@ void captureConsoleOutput() {
 #if defined(_WIN32)
     // Windows games and demos are built as GUI programs (one window, no console), so there is nowhere for the log to go:
     // by default it goes to logs/<program>-<date>.log next to the program. With --console on the command line,
-    // KKE_CONSOLE=1, or a file called console in runtime/ (the export's "Show debug console"), a console window is
+    // KHY_CONSOLE=1, or a file called console in runtime/ (the export's "Show debug console"), a console window is
     // used instead: the one the program was started from, else a new one. When the program already has somewhere to
     // write (started from a terminal with a redirect, a pipe, a console build) nothing changes.
     static std::once_flag once;
@@ -383,7 +383,7 @@ void captureConsoleOutput() {
         std::wstring command = GetCommandLineW();
         command.push_back(L' ');
         bool wantConsole = command.find(L" --console ") != std::wstring::npos;
-        if (const char* e = SDL_getenv("KKE_CONSOLE"); e && *e && std::string(e) != "0") wantConsole = true;
+        if (const char* e = SDL_getenv("KHY_CONSOLE"); e && *e && std::string(e) != "0") wantConsole = true;
         wchar_t exe[4096] = {};
         const DWORD n = GetModuleFileNameW(nullptr, exe, DWORD(sizeof exe / sizeof *exe));
         const fs::path dir = n ? fs::path(std::wstring(exe, n)).parent_path() : fs::path();
@@ -433,7 +433,7 @@ void captureConsoleOutput() {
         dup2(fds[1], STDERR_FILENO);
         close(fds[1]);
         std::FILE* file = nullptr;
-        if (const char* path = SDL_getenv("KKE_LOG_FILE"); path && *path) file = std::fopen(path, "ab");
+        if (const char* path = SDL_getenv("KHY_LOG_FILE"); path && *path) file = std::fopen(path, "ab");
         std::thread([fd = fds[0], file] {
             char buf[1024];
             std::string line;
@@ -450,7 +450,7 @@ void captureConsoleOutput() {
                     else if (line.find("][error]") != std::string::npos || line.find("][critical]") != std::string::npos ||
                              line.find("Fatal error") != std::string::npos)
                         priority = ANDROID_LOG_ERROR;
-                    __android_log_write(priority, "kke", line.c_str());
+                    __android_log_write(priority, "khy", line.c_str());
                     if (file) {
                         line += '\n';
                         std::fwrite(line.data(), 1, line.size(), file);
@@ -478,11 +478,11 @@ std::string bundledFilesDir(std::string* note) {
     const fs::path root(storage);
     const ApkAssets apk;
     std::string manifest;
-    if (!apk.ok() || !apk.read("kke_bundle.txt", manifest)) {
-        say("the APK has no kke_bundle.txt: no game files were unpacked");
+    if (!apk.ok() || !apk.read("khy_bundle.txt", manifest)) {
+        say("the APK has no khy_bundle.txt: no game files were unpacked");
         return storage;
     }
-    const fs::path stamp = root / "kke_bundle.unpacked";
+    const fs::path stamp = root / "khy_bundle.unpacked";
     std::string previous;
     {
         std::ifstream in(stamp, std::ios::binary);
@@ -695,4 +695,4 @@ bool Process::finished(int* exitCode) {
     return true;
 }
 
-} // namespace kke::platform
+} // namespace khy::platform

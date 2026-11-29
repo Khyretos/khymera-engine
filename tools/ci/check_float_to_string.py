@@ -3,7 +3,7 @@
 
 C++26 changes what std::to_string(float) writes ("2" instead of "2.000000"),
 so text that must stay the same (keys, labels, scripts, CSS values) is made
-with kke::floatText (kke/Text.h) instead.
+with khy::floatText (khy/Text.h) instead.
 
 The check compiles (syntax only) every file that mentions to_string, with a
 header that turns std::to_string(x) into a call that refuses a floating x.
@@ -45,12 +45,12 @@ FORCE = """\
 #include <type_traits>
 #include <vector>
 namespace std {
-template <class T> inline string kke_checked_to_string(T v) {
-    static_assert(!is_floating_point_v<T>, "KKE_TO_STRING_FLOAT");
+template <class T> inline string khy_checked_to_string(T v) {
+    static_assert(!is_floating_point_v<T>, "KHY_TO_STRING_FLOAT");
     return to_string(v);
 }
 }
-#define to_string(...) kke_checked_to_string(__VA_ARGS__)
+#define to_string(...) khy_checked_to_string(__VA_ARGS__)
 """
 
 
@@ -102,7 +102,7 @@ def main():
                     if "std::to_string" in open(os.path.join(ROOT, path), errors="replace").read().split("\n")[n - 1]:
                         found.add((path, n))
     for path, n in sorted(found):
-        print(f"{path}:{n}: std::to_string of a float or double: use kke::floatText (kke/Text.h)")
+        print(f"{path}:{n}: std::to_string of a float or double: use khy::floatText (khy/Text.h)")
     print("check_float_to_string:", "FAILED" if found else "OK", f"({len(jobs)} files compiled)")
     return 1 if found else 0
 

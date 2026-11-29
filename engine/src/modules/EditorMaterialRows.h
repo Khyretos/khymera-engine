@@ -3,12 +3,12 @@
 // The Inspector's rows for a material's picture, shared by a physics body (EditorInspector.cpp) and a breakable
 // (EditorWatchUi.cpp "Soft and breakable").
 
-#include "kke/EditorProps.h"
+#include "khy/EditorProps.h"
 
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 class ScriptModule;
 
@@ -19,4 +19,4 @@ void materialLookProps(const std::string& made, ScriptModule& scripts, std::vect
 // MaterialLibrary::shared(). `kept` says where a change goes (empty: the Inspector's "live only" word).
 void madeOfProps(const std::string& made, std::vector<editor::Prop>& out, const char* kept = nullptr);
 
-} // namespace kke
+} // namespace khy

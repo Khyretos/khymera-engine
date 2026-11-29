@@ -137,7 +137,7 @@ $("looks").innerHTML=D.looks.map(l=>{
   const ids=l.ids.map(link).join(", ");
   const f=l.href?`<a href="${esc(l.href)}">open</a>`:(/^\//.test(l.file||"")?`<code style="font-size:11.5px;overflow-wrap:anywhere">${esc(l.file)}</code>`:"");
   return `<li>${ids?ids+": ":""}${esc(l.what.replace(/\s*Task [^.]+\.\s*$/,""))} ${f}</li>`}).join("")||'<li class="empty">Nothing waiting</li>';
-let filt=new Set(),q="",mediaOnly=false,newest=false;try{newest=localStorage.getItem("kke-newest")==="1"}catch(_){}
+let filt=new Set(),q="",mediaOnly=false,newest=false;try{newest=localStorage.getItem("khy-newest")==="1"}catch(_){}
 const chipKeys=["kees","checking","running","done","todo"];
 $("chips").innerHTML=chipKeys.map(k=>`<button class="chip" data-k="${k}" aria-pressed="false">${ST[k][0]}</button>`).join(" ");
 const kb=n=>n>1e9?(n/1e9).toFixed(1)+" GB":n>1e6?(n/1e6).toFixed(1)+" MB":Math.round(n/1e3)+" kB";
@@ -166,7 +166,7 @@ function taskHTML(t){
   const where=[...(t.remote||[]),...(!D.board?show.map(m=>/^\//.test(m.href)?m.href:"/media/development/Software/kk-engine/showcase/"+m.href.replace(/^\.\//,"")):[])];
   const see=(where.length||(t.run||[]).length||(t.lookfor||[]).length)?`<div class="see">
    <div class="seeh">Where</div>${where.length?`<ul>${where.slice(0,8).map(r=>`<li><code>${esc(r)}</code></li>`).join("")}</ul>`:""}${D.board&&show.length?`<p class="hint">${show.length} ${show.length>1?"files":"file"} shown above (copies on this page)</p>`:""}${!where.length&&!show.length?`<p class="none">No video or picture yet</p>`:""}
-   <div class="seeh">How to run</div>${(t.run||[]).length?`<p class="hint">${t.run.every(r=>r.startsWith("./kke"))?"In a terminal, in /media/development/Software/kk-engine/play:":"In a terminal (the ./kke commands run in /media/development/Software/kk-engine/play):"}</p><pre>${t.run.map(esc).join("\n")}</pre>`:`<p class="none">No command yet</p>`}
+   <div class="seeh">How to run</div>${(t.run||[]).length?`<p class="hint">${t.run.every(r=>r.startsWith("./khy"))?"In a terminal, in /media/development/Software/kk-engine/play:":"In a terminal (the ./khy commands run in /media/development/Software/kk-engine/play):"}</p><pre>${t.run.map(esc).join("\n")}</pre>`:`<p class="none">No command yet</p>`}
    <div class="seeh">What to look for</div>${(t.lookfor||[]).length?`<ul>${t.lookfor.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:`<p class="${t.stage==="done"?"hint":"none"}">Not written yet</p>`}
   </div>`:"";
   const fl=files.length?`<ul class="files">${files.map(f=>`<li><a href="${esc(f.href)}">${esc(f.name)}</a></li>`).join("")}</ul>`:"";
@@ -204,9 +204,9 @@ function watch(){
   io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const v=e.target;if(!v.src){v.src=v.dataset.src;v.preload="metadata"}io.unobserve(v)}}),{rootMargin:"300px"});
   document.querySelectorAll("video[data-src]").forEach(v=>io.observe(v));
 }
-let one=true;try{one=localStorage.getItem("kke-one")!=="0"}catch(_){}
+let one=true;try{one=localStorage.getItem("khy-one")!=="0"}catch(_){}
 $("one").setAttribute("aria-pressed",one);
-$("one").addEventListener("click",e=>{one=!one;e.target.setAttribute("aria-pressed",one);try{localStorage.setItem("kke-one",one?"1":"0")}catch(_){}});
+$("one").addEventListener("click",e=>{one=!one;e.target.setAttribute("aria-pressed",one);try{localStorage.setItem("khy-one",one?"1":"0")}catch(_){}});
 function goTask(id){const el=document.getElementById("t-"+id);if(!el)return;if(one)document.querySelectorAll("details.task[open]").forEach(d=>{if(d!==el)d.open=false});el.open=true;el.scrollIntoView({block:"start"});mark(id);try{history.replaceState(null,"","#t-"+id)}catch(_){}}
 $("navlist").addEventListener("click",e=>{const a=e.target.closest(".nl");if(!a)return;e.preventDefault();goTask(a.dataset.id);$("nav").classList.remove("show")});
 $("closeall").addEventListener("click",()=>document.querySelectorAll("details.task[open]").forEach(d=>d.open=false));
@@ -217,7 +217,7 @@ let sp;function spy(){sp&&sp.disconnect();sp=new IntersectionObserver(es=>{const
 document.addEventListener("keydown",e=>{if(/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;if(e.key!=="j"&&e.key!=="k")return;const all=[...document.querySelectorAll(".nl")],i=all.findIndex(a=>a.classList.contains("cur")),n=all[Math.max(0,Math.min(all.length-1,i+(e.key==="j"?1:-1)))];if(n)goTask(n.dataset.id)});
 $("q").addEventListener("input",e=>{q=e.target.value;render()});
 $("chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;const k=b.dataset.k;filt.has(k)?filt.delete(k):filt.add(k);b.setAttribute("aria-pressed",filt.has(k));render()});
-$("newest").addEventListener("click",e=>{newest=!newest;e.target.setAttribute("aria-pressed",newest);try{localStorage.setItem("kke-newest",newest?"1":"0")}catch(_){};render()});
+$("newest").addEventListener("click",e=>{newest=!newest;e.target.setAttribute("aria-pressed",newest);try{localStorage.setItem("khy-newest",newest?"1":"0")}catch(_){};render()});
 $("mediaOnly").addEventListener("click",e=>{mediaOnly=!mediaOnly;e.target.setAttribute("aria-pressed",mediaOnly);render()});
 document.addEventListener("click",e=>{const a=e.target.closest('a[href^="#t-"]');if(a&&!a.classList.contains("nl")){e.preventDefault();goTask(decodeURIComponent(a.getAttribute("href").slice(3)));return}const i=e.target.closest(".m img");if(i){$("lb").querySelector("img").src=i.src;$("lb").style.display="flex"}else if(e.target.closest("#lb"))$("lb").style.display="none"});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")$("lb").style.display="none"});

@@ -1,6 +1,6 @@
-#include "kke/net/Protocol.h"
+#include "khy/net/Protocol.h"
 
-namespace kke::net {
+namespace khy::net {
 
 std::optional<MessageType> peekType(const uint8_t* data, size_t size) {
     ReadStream r(data, size);
@@ -9,4 +9,4 @@ std::optional<MessageType> peekType(const uint8_t* data, size_t size) {
     return static_cast<MessageType>(type);
 }
 
-} // namespace kke::net
+} // namespace khy::net

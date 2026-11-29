@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Rule books (kke/RuleBook.h, docs/RULE_BOOKS.md, task 195): a generated dungeon or building is only
+--- Rule books (khy/RuleBook.h, docs/RULE_BOOKS.md, task 195): a generated dungeon or building is only
 --- good when it can be finished. Give a map of glyph rows ('#' rock, anything else open) with a start
 --- and a finish: rulebook.plan adds staged keys with a locked door at each narrow place on the way, a
 --- cracked wall a bomb opens with its fallback (a bomb flower, spare bombs or a crawl hole), and
@@ -16,7 +16,7 @@
 --- that needs an item from outside. This is not the rules table (game rules about facts).
 rulebook = {}
 
---- The engine's own are static, zelda, diggable and none (kke/RuleBook.h addBook adds more from C++).
+--- The engine's own are static, zelda, diggable and none (khy/RuleBook.h addBook adds more from C++).
 ---@return table books {{name, title, tip, rules = {"start-and-end", "end-reachable", ...}}, ...}
 function rulebook.books() end
 

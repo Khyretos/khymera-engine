@@ -22,5 +22,5 @@ python3 "$HERE/build_showcase.py" "$FILES/TASKS.md" "$OUT"
 # recent.py reads <project files>/status/recent-work.json: give it that layout.
 mkdir -p "$FILES/status"
 [ -f "$FILES/recent-work.json" ] && cp "$FILES/recent-work.json" "$FILES/status/recent-work.json"
-KKE_PROJECT_FILES="$FILES" python3 "$HERE/recent.py" "$OUT"
+KHY_PROJECT_FILES="$FILES" python3 "$HERE/recent.py" "$OUT"
 echo "showcase: open $OUT/index.html"

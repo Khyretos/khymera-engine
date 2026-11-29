@@ -1,6 +1,6 @@
-#include "kke/AudioMixer.h"
-#include "kke/Index.h"
-#include "kke/RoomAcoustics.h"
+#include "khy/AudioMixer.h"
+#include "khy/Index.h"
+#include "khy/RoomAcoustics.h"
 
 #include <gtest/gtest.h>
 #include <glm/gtc/constants.hpp>
@@ -9,7 +9,7 @@
 #include <limits>
 #include <memory>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 
@@ -211,14 +211,14 @@ TEST(Binaural, SourceOnTheRightIsLouderAndEarlierInTheRightEar) {
     std::vector<float> out(size_t{2} * 4800);
     m.mix(out.data(), 4800);
     std::vector<float> left(4800), right(4800);
-    for (int i = 0; i < 4800; ++i) { left[size_t(i)] = out[kke::toIndex(2 * i)]; right[size_t(i)] = out[kke::toIndex(2 * i + 1)]; }
+    for (int i = 0; i < 4800; ++i) { left[size_t(i)] = out[khy::toIndex(2 * i)]; right[size_t(i)] = out[khy::toIndex(2 * i + 1)]; }
     EXPECT_GT(energy(right, 0, 4800), energy(left, 0, 4800) * 1.5);
     // Cross-correlate: the left ear lags by ~the Woodworth delay (~32 samples).
     int bestLag = 0;
     double best = -1e30;
     for (int lag = -10; lag <= 60; ++lag) {
         double c = 0.0;
-        for (int i = 100; i < 4000; ++i) c += double(right[size_t(i)]) * static_cast<double>(left[kke::toIndex(i + lag)]);
+        for (int i = 100; i < 4000; ++i) c += double(right[size_t(i)]) * static_cast<double>(left[khy::toIndex(i + lag)]);
         if (c > best) { best = c; bestLag = lag; }
     }
     const float expected = AudioMixer::interauralDelay(glm::half_pi<float>()) * 48000.0f;

@@ -2,13 +2,13 @@
 
 #include "TownKit.h"
 
-#include "kke/RuleBook.h"
+#include "khy/RuleBook.h"
 
 #include <algorithm>
 #include <cmath>
 #include <set>
 
-namespace kke_crowd {
+namespace khy_crowd {
 
 namespace {
 
@@ -28,7 +28,7 @@ const std::vector<RegionalPack>& packs() {
 }
 
 void registerRegionalBook() {
-    using namespace kke::rulebook;
+    using namespace khy::rulebook;
     auto fail = [](Finding& f, std::string why) {
         f.ok = false;
         f.why = std::move(why);
@@ -92,7 +92,7 @@ const RegionalPack* findRegionalPack(const std::string& name) {
     return nullptr;
 }
 
-RegionalBlock regionalBlock(const RegionalPack& pack, kke::Rng& rng, float side) {
+RegionalBlock regionalBlock(const RegionalPack& pack, khy::Rng& rng, float side) {
     RegionalBlock out;
     constexpr int lo = kBuildFirst;
     const int lotDepth = pack.frontYard + pack.houseDepth + pack.backGarden;
@@ -135,11 +135,11 @@ std::vector<TownProblem> validateRegionalBlock(const RegionalPack& pack, const R
     auto problem = [&](const char* check, std::string detail) { out.push_back({ check, std::move(detail), -1, -1 }); };
     registerRegionalBook();
     // The map: the street, the four bike paths, then each house's front yard, house and back garden.
-    kke::rulebook::Map map;
+    khy::rulebook::Map map;
     map.names.push_back("the street");
     for (size_t i = 0; i < block.bikePaths.size(); ++i) map.names.push_back("bike path " + std::to_string(i));
     auto way = [&](int a, int b, const char* kind) {
-        kke::rulebook::Way w;
+        khy::rulebook::Way w;
         w.a = a;
         w.b = b;
         w.kind = kind;
@@ -170,9 +170,9 @@ std::vector<TownProblem> validateRegionalBlock(const RegionalPack& pack, const R
     map.start = 0;
     map.exit = 0;
     map.end = map.places - 1;
-    const kke::rulebook::Book* book = kke::rulebook::findBook("regional-dutch");
-    const kke::rulebook::Report report = kke::rulebook::check(map, *book);
-    for (const kke::rulebook::Finding& f : report.findings)
+    const khy::rulebook::Book* book = khy::rulebook::findBook("regional-dutch");
+    const khy::rulebook::Report report = khy::rulebook::check(map, *book);
+    for (const khy::rulebook::Finding& f : report.findings)
         if (!f.ok) problem("regional rule", f.rule + ": " + f.why);
 
     // Rows alike: the same size, storeys, style and rhythm along one row; neighbours touch (a party wall).
@@ -230,4 +230,4 @@ std::vector<TownProblem> validateRegionalBlock(const RegionalPack& pack, const R
     return out;
 }
 
-} // namespace kke_crowd
+} // namespace khy_crowd

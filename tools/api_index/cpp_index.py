@@ -1,8 +1,8 @@
-"""Builds the C++ API index: <build>/api/kke_cpp_api.json.
+"""Builds the C++ API index: <build>/api/khy_cpp_api.json.
 
-Every public declaration in engine/include/kke (namespaces kke and below):
+Every public declaration in engine/include/khy (namespaces khy and below):
 classes, structs, enums and their values, functions, methods, fields,
-type aliases and constants. Each entry has a stable id ("cpp:kke::AnimPlayer::play"),
+type aliases and constants. Each entry has a stable id ("cpp:khy::AnimPlayer::play"),
 its full signature, the #include line, the header and line, and the comment
 written above it (or after it on the same line) as its doc. The editor's
 C++ tooltips, its API browser and the docs site read this file
@@ -13,7 +13,7 @@ Needs libclang's Python bindings (FOSS, Apache-2.0 with LLVM exception:
 apt install python3-clang libclang-dev) and a configured build directory
 for the include paths:
 
-    python3 tools/api_index/cpp_index.py -p build            # writes build/api/kke_cpp_api.json
+    python3 tools/api_index/cpp_index.py -p build            # writes build/api/khy_cpp_api.json
     python3 tools/api_index/cpp_index.py -p build -o x.json  # somewhere else
 
 It is made from the headers each time, not kept in the repository: it is
@@ -106,7 +106,7 @@ def compile_flags(build_dir):
             keep.append(a)
         i += 1
     # The commit is baked into the defines; keep the index independent of it.
-    keep = [a for a in keep if not a.startswith("-DKKE_GIT_COMMIT")]
+    keep = [a for a in keep if not a.startswith("-DKHY_GIT_COMMIT")]
     if not any(a.startswith("-std=") for a in keep):
         keep.append("-std=c++20")
     return keep + ["-x", "c++", "-Wno-everything"]
@@ -120,7 +120,7 @@ def builtin_headers_found(index, flags):
 
 def public_headers():
     out = []
-    for dirpath, dirs, names in os.walk(os.path.join(INCLUDE_ROOT, "kke")):
+    for dirpath, dirs, names in os.walk(os.path.join(INCLUDE_ROOT, "khy")):
         dirs.sort()  # the walk order is the file system's: sorted, the index is the same on every PC
         for n in sorted(names):
             if n.endswith((".h", ".hpp")):
@@ -348,7 +348,7 @@ def build(build_dir):
         if d.severity >= ci.Diagnostic.Error:
             problems.append(f"{d.location.file}:{d.location.line}: {d.spelling}")
 
-    include_prefix = os.path.join(INCLUDE_ROOT, "kke") + os.sep
+    include_prefix = os.path.join(INCLUDE_ROOT, "khy") + os.sep
 
     def header_of(cursor):
         f = cursor.location.file
@@ -396,19 +396,19 @@ def build(build_dir):
                 n += 1
         entries[e["id"]] = e
 
-    def visit(cursor, in_kke):
+    def visit(cursor, in_khy):
         for c in cursor.get_children():
             if c.location.file and header_of(c) is None and c.kind != K.NAMESPACE:
                 continue
             if c.kind == K.NAMESPACE:
-                inside = in_kke or c.spelling == "kke"
+                inside = in_khy or c.spelling == "khy"
                 if not inside:
                     continue
                 if c.spelling in ("detail", "") :
                     continue
                 visit(c, True)
                 continue
-            if not in_kke:
+            if not in_khy:
                 continue
             if not access_ok(c):
                 continue
@@ -479,7 +479,7 @@ def group_icons(items):
     entry per icon set, listing every icon's name, code point and font name."""
     out, sets = [], {}
     for e in items:
-        if e["kind"] == "constant" and e["qualified"].startswith("kke::ui::icons::") and e["type"].endswith("Icon"):
+        if e["kind"] == "constant" and e["qualified"].startswith("khy::ui::icons::") and e["type"].endswith("Icon"):
             ns = e["qualified"].rsplit("::", 1)[0]
             m = re.search(r"0x([0-9A-Fa-f]+)", e.get("value", ""))
             if ns not in sets:
@@ -494,7 +494,7 @@ def group_icons(items):
             continue
         out.append(e)
     for ns, s in sets.items():
-        s["doc"] = f"{len(s['icons'])} icons: kke::ui::icons::{s['name']}::Name (kke/EditorUi.h Icon)."
+        s["doc"] = f"{len(s['icons'])} icons: khy::ui::icons::{s['name']}::Name (khy/EditorUi.h Icon)."
         s["tip"] = s["doc"]
     return out
 
@@ -531,7 +531,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("-p", "--build", required=True, help="configured build directory (has compile_commands.json)")
     ap.add_argument("--check", action="store_true", help="fail if the file at --out is out of date")
-    ap.add_argument("-o", "--out", help="where to write it (default <build>/api/kke_cpp_api.json)")
+    ap.add_argument("-o", "--out", help="where to write it (default <build>/api/khy_cpp_api.json)")
     a = ap.parse_args()
     data, problems = build(a.build)
     for p in problems[:50]:
@@ -540,7 +540,7 @@ def main():
         print(f"{len(problems)} parse errors: the index would be incomplete", file=sys.stderr)
         return 1
     text = to_json(data)
-    out = a.out or os.path.join(os.path.abspath(a.build), "api", "kke_cpp_api.json")
+    out = a.out or os.path.join(os.path.abspath(a.build), "api", "khy_cpp_api.json")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     return common.write_or_check(out, text, a.check)
 

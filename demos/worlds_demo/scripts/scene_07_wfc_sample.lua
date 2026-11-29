@@ -1,4 +1,4 @@
--- scene_07_wfc_sample.lua: Wave Function Collapse, the overlapping model (kke/WfcModels.h, docs/WFC.md).
+-- scene_07_wfc_sample.lua: Wave Function Collapse, the overlapping model (khy/WfcModels.h, docs/WFC.md).
 --
 -- No rules are written at all: you draw a small example, the solver cuts it into every N x N window
 -- (turned and mirrored too, `symmetry`), counts how often each window appears, and fills a bigger

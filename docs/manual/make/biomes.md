@@ -4,7 +4,7 @@
 
 *Khymera Biomes* (`games/biomes/`). Terrain, rivers, lakes, trees and flowers placed by rules; three biomes behind three keys.
 
-Run it: `cd build/bin && ./kke game biomes`. The page that describes the game: [biomes](../../demos/biomes.md).
+Run it: `cd build/bin && ./khy game biomes`. The page that describes the game: [biomes](../../demos/biomes.md).
 
 ## Do this
 

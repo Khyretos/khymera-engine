@@ -1,12 +1,12 @@
-// Credit: see kke/BreakGraph.h.
-#include "kke/BreakGraph.h"
+// Credit: see khy/BreakGraph.h.
+#include "khy/BreakGraph.h"
 
 #include <algorithm>
 #include <functional>
 #include <map>
 #include <unordered_map>
 
-namespace kke {
+namespace khy {
 
 BreakGraph::BreakGraph(const TetMeshData& mesh, std::vector<uint32_t> chunkOfTet, std::vector<float> strength)
     : m_chunk(std::move(chunkOfTet)), m_strength(std::move(strength)) {
@@ -114,4 +114,4 @@ std::vector<std::vector<uint32_t>> BreakGraph::groups(const std::vector<uint32_t
     return out;
 }
 
-} // namespace kke
+} // namespace khy

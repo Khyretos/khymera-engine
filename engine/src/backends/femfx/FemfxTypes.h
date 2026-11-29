@@ -1,13 +1,13 @@
 #pragma once
 
-// The soft-body backend's private view (task 221): the solver's own types behind the opaque handles of kke/SoftScene.h,
+// The soft-body backend's private view (task 221): the solver's own types behind the opaque handles of khy/SoftScene.h,
 // and the parts of PhysicsModule that hold them. Only the files in this folder (and the soft-body tools and tests) include it.
 #include "FemfxHandles.h"
-#include "kke/modules/PhysicsModule.h"
+#include "khy/modules/PhysicsModule.h"
 
-#if KKE_ENABLE_FEMFX
+#if KHY_ENABLE_FEMFX
 
-namespace kke {
+namespace khy {
 
 struct PhysicsModule::ContactReport {
     std::vector<AMD::FmCollisionReportDistanceContact> contacts;
@@ -100,6 +100,6 @@ struct PhysicsModule::SpawnedTet {
     uint64_t bornTick = 0;  // for the debris budget (oldest goes first)
 };
 
-} // namespace kke
+} // namespace khy
 
-#endif // KKE_ENABLE_FEMFX
+#endif // KHY_ENABLE_FEMFX

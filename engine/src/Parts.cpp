@@ -1,6 +1,6 @@
-#include "kke/Parts.h"
-#include "kke/Log.h"
-#include "kke/Isolation.h"
+#include "khy/Parts.h"
+#include "khy/Log.h"
+#include "khy/Isolation.h"
 
 #include <nlohmann/json.hpp>
 
@@ -11,7 +11,7 @@
 #include <sstream>
 #include <system_error>
 
-namespace kke::parts {
+namespace khy::parts {
 
 using json = nlohmann::ordered_json; // parts stay in the order they were added
 
@@ -487,17 +487,17 @@ bool Store::load(const std::string& file, std::string* error) {
 
 bool Store::save(const std::string& file, std::string* error) const {
     std::error_code ec;
-    if (const auto parent = std::filesystem::path(file).parent_path(); !parent.empty()) kke::isolation::makeFolders(parent, ec);
+    if (const auto parent = std::filesystem::path(file).parent_path(); !parent.empty()) khy::isolation::makeFolders(parent, ec);
     const std::string temp = file + ".tmp";
     {
-        kke::isolation::ofstream out(temp, std::ios::binary | std::ios::trunc);
+        khy::isolation::ofstream out(temp, std::ios::binary | std::ios::trunc);
         out << toJson();
         if (!out) {
             if (error) *error = temp + ": can't write";
             return false;
         }
     }
-    kke::isolation::rename(temp, file, ec);
+    khy::isolation::rename(temp, file, ec);
     if (ec) {
         if (error) *error = file + ": " + ec.message();
         return false;
@@ -579,4 +579,4 @@ void registerBuiltinKinds(Store& store) {
     registerKind(s);
 }
 
-} // namespace kke::parts
+} // namespace khy::parts

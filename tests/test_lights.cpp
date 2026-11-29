@@ -1,8 +1,8 @@
 // More than 4 lights (ENG-G07): how far a point light reaches, which lights
 // get the point-shadow slots, and the slots Lua scripts place lights in
 // (light.* in docs/SCRIPTING.md).
-#include "kke/Application.h"
-#include "kke/ScriptLights.h"
+#include "khy/Application.h"
+#include "khy/ScriptLights.h"
 
 #include <gtest/gtest.h>
 
@@ -11,9 +11,9 @@
 #include <sstream>
 #include <string>
 
-using kke::Light;
-using kke::Lighting;
-using kke::ScriptLights;
+using khy::Light;
+using khy::Lighting;
+using khy::ScriptLights;
 
 namespace {
 
@@ -62,7 +62,7 @@ TEST(Lights, InverseSquareFallsOffWithDistance) {
     EXPECT_FLOAT_EQ(l.falloffAt(glm::vec3(12.0f, 0.0f, 0.0f)), 0.0f);
     l.inverseSquare = false;
     EXPECT_FLOAT_EQ(l.falloffAt(glm::vec3(5.0f, 0.0f, 0.0f)), 0.87890625f);
-    EXPECT_FLOAT_EQ(kke::lampFalloff(3.0f, 0.0f, true), 0.1f); // the probes' lamps use the same
+    EXPECT_FLOAT_EQ(khy::lampFalloff(3.0f, 0.0f, true), 0.1f); // the probes' lamps use the same
     l.isDirectional = true;
     l.inverseSquare = true;
     EXPECT_FLOAT_EQ(l.falloffAt(glm::vec3(500.0f, 0.0f, 0.0f)), 1.0f); // never the sun
@@ -251,7 +251,7 @@ TEST(ScriptLights, AnotherScriptNeverTakesASwitchedOffLight) {
 // lights (viewProj above all) is read from the wrong offset. ENG-G07 first
 // missed model_instanced.vert this way: instanced models vanished.
 TEST(Lights, EveryShaderCopyOfTheUboHasAllLights) {
-    const std::filesystem::path dir = std::filesystem::path(KKE_SOURCE_DIR) / "engine" / "shaders";
+    const std::filesystem::path dir = std::filesystem::path(KHY_SOURCE_DIR) / "engine" / "shaders";
     const std::string want = "GPULight lights[" + std::to_string(Lighting::kMaxLights) + "];";
     int copies = 0;
     for (const auto& e : std::filesystem::directory_iterator(dir)) {

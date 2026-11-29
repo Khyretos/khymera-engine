@@ -22,7 +22,7 @@ source: thread lesson file lessons/femfx-in-the-browser.md
 - Jolt has its own switch for this (`USE_WASM_SIMD`): it compiles its SSE 4.2 code for the browser.
 
 ### 2. Fast math hides a bug only on some targets
-- The same SIMDe code, built for x86 with `-DKKE_FEMFX_FORCE_SIMDE -DSIMDE_NO_NATIVE`, gave correct numbers. Built for WebAssembly, every stress read about 250000.
+- The same SIMDe code, built for x86 with `-DKHY_FEMFX_FORCE_SIMDE -DSIMDE_NO_NATIVE`, gave correct numbers. Built for WebAssembly, every stress read about 250000.
 - Bisect the flags one at a time, and add each experiment's flags AFTER the existing ones (a later `-ffast-math` overrides an earlier `-fhonor-nans`).
   - Without `-ffast-math`: correct.
   - `-fno-reciprocal-math -fno-associative-math`: still wrong.
@@ -31,7 +31,7 @@ source: thread lesson file lessons/femfx-in-the-browser.md
 - Fast iteration: recompile only the library's files from `compile_commands.json` with the extra flags into a scratch folder, then replace the library in the original link line. Each experiment took about 3 minutes instead of a full rebuild.
 
 ### 3. Prove it with numbers, not a picture
-- A headless lab tool (`kke_physics_lab`) linked for Node (`-sNODERAWFS=1 -sEXIT_RUNTIME=1`, enough `INITIAL_MEMORY`) runs the same tests as on the PC: resting stress, free fall, a crate shot at 18 m/s, fracture drops.
+- A headless lab tool (`khy_physics_lab`) linked for Node (`-sNODERAWFS=1 -sEXIT_RUNTIME=1`, enough `INITIAL_MEMORY`) runs the same tests as on the PC: resting stress, free fall, a crate shot at 18 m/s, fracture drops.
 - Pass: resting stress within 0.2-1.3%, and piece counts within one or two.
 - Watch for edges. The crate's break flips between 100000 and 110000 on the cloud's x86 and on WebAssembly, but just under 100000 on another x86 PC. A threshold sitting on a material's usual strength is a coin toss on any machine, not a port bug. Sweep the parameter (`LAB_BASES=...`) before blaming the platform.
 
@@ -49,7 +49,7 @@ source: thread lesson file lessons/femfx-in-the-browser.md
 
 Tested:
 - Node vs x86 tables in docs/WEB.md.
-- Physics demo with `KKE_RENDERER=gles` looks like the Vulkan run.
+- Physics demo with `KHY_RENDERER=gles` looks like the Vulkan run.
 - The web export draws the bodies with shadows in headless Chromium.
 - Breaking yard: the crate knock goes from 0.88 to 0.92 m.
 - Desktop suite: 2167 pass.

@@ -1,13 +1,13 @@
-#include "kke/EdgeFingers.h"
+#include "khy/EdgeFingers.h"
 
-#include "kke/AnimRig.h"
+#include "khy/AnimRig.h"
 
 #include <glm/gtc/quaternion.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -327,4 +327,4 @@ EdgeFingers::Contact EdgeFingers::measure(const HandRig& hand, const EdgeSolid& 
     return c;
 }
 
-} // namespace kke
+} // namespace khy

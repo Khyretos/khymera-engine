@@ -1,5 +1,5 @@
-// What props are made of (kke/PropMaterials.h): from the art packs' names, with a project's own choices.
-#include "kke/PropMaterials.h"
+// What props are made of (khy/PropMaterials.h): from the art packs' names, with a project's own choices.
+#include "khy/PropMaterials.h"
 
 #include <nlohmann/json.hpp>
 
@@ -26,16 +26,16 @@ TEST(PropMaterials, NamesSayWhatSyntyPropsAreMadeOf) {
         { "SM_Prop_Bottle_02.fbx", "glass" },
         { "POLYGON_Town/SM_Env_Grass_01", "" },
     };
-    for (const auto& [asset, material] : cases) EXPECT_EQ(kke::guessPropMaterial(asset), material) << asset;
+    for (const auto& [asset, material] : cases) EXPECT_EQ(khy::guessPropMaterial(asset), material) << asset;
 }
 
 TEST(PropMaterials, AProjectsChoiceWinsAndIsKeptAsData) {
-    kke::PropMaterials props;
+    khy::PropMaterials props;
     const std::string asset = "POLYGON_Construction/SM_Prop_Crate_01";
     EXPECT_EQ(props.of(asset), "wood");
     props.set(asset, "steel");
     EXPECT_EQ(props.of(asset), "steel");
-    kke::PropMaterials again;
+    khy::PropMaterials again;
     std::string why;
     ASSERT_TRUE(again.add(props.toJson(), &why)) << why;
     EXPECT_EQ(again.of(asset), "steel");

@@ -2,34 +2,34 @@
 // Persona and Unity's Animation window preview do. A copy of a character stands on a stage beside the game (the
 // game's own character is never touched); the library lists every model and animation file in the project and the
 // engine's assets; pick a clip from any of them and it plays on the copy, retargeted when it was made for another
-// skeleton (kke/AnimRig.h matchBones + retargetAnimations, the same as the retarget proof demo; what did not match
+// skeleton (khy/AnimRig.h matchBones + retargetAnimations, the same as the retarget proof demo; what did not match
 // is listed, so a half-working retarget shows). Play, pause, loop, scrub, step and slow it down; the body clipping
-// check (kke/BodyClipping.h) marks the frames where a limb goes through the body and draws the parts that meet.
+// check (khy/BodyClipping.h) marks the frames where a limb goes through the body and draws the parts that meet.
 // For trims, bone fixes and joint limits the clip opens in the Clip Viewer on the same copy; what the game's code does
 // to a pose (procedural legs, IK) is the Motion Recorder's, which runs the same clipping check.
 
-#include "kke/modules/EditorModule.h"
+#include "khy/modules/EditorModule.h"
 
 #include "EditorWindows.h"
-#include "kke/AnimRig.h"
-#include "kke/Animator.h"
-#include "kke/Application.h"
-#include "kke/AssetCatalog.h"
-#include "kke/BodyClipping.h"
-#include "kke/EditorClip.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/EditorView.h"
-#include "kke/Gui.h"
-#include "kke/Interactions.h"
-#include "kke/AnimEdits.h"
-#include "kke/LiveWatch.h"
-#include "kke/RiderPose.h"
-#include "kke/VehicleModel.h"
-#include "kke/Log.h"
-#include "kke/ModelAsset.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/AnimRig.h"
+#include "khy/Animator.h"
+#include "khy/Application.h"
+#include "khy/AssetCatalog.h"
+#include "khy/BodyClipping.h"
+#include "khy/EditorClip.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/EditorView.h"
+#include "khy/Gui.h"
+#include "khy/Interactions.h"
+#include "khy/AnimEdits.h"
+#include "khy/LiveWatch.h"
+#include "khy/RiderPose.h"
+#include "khy/VehicleModel.h"
+#include "khy/Log.h"
+#include "khy/ModelAsset.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -49,7 +49,7 @@
 #include <system_error>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 namespace fs = std::filesystem;
@@ -148,7 +148,7 @@ struct StudioState {
     int graphFor = -1;
     std::string note;
     // Pose on a thing (a vehicle's seat, hands and feet, a box's grips): the copy sits or holds on `poseOn` with the
-    // same solve as player.ride (kke/RiderPose.h), following the thing's interactions.json shapes as they are moved.
+    // same solve as player.ride (khy/RiderPose.h), following the thing's interactions.json shapes as they are moved.
     uint32_t poseOn = 0;
     std::unique_ptr<RiderRig> rider;
     const ModelData* riderFor = nullptr;
@@ -930,7 +930,7 @@ void EditorModule::studioHandOff(const std::string& bone, bool aim) {
     s.handedOff = true;
     s.playing = false;
     // The Clip Viewer's list looks for animated characters twice a second: when the copy is not on it yet,
-    // it waits for it (as KKE_EDITOR_CLIP does) instead of showing the game's character. It lands on the same
+    // it waits for it (as KHY_EDITOR_CLIP does) instead of showing the game's character. It lands on the same
     // moment, with the bone picked, so a fix starts where the Studio showed the problem.
     showClipsAt(" #" + std::to_string(s.instance), s.set->clipName(s.clip), s.time, bone, aim);
 }
@@ -1835,4 +1835,4 @@ void EditorModule::studioOverlay(const std::function<void(const glm::vec3&, cons
                 drawCapsule(line, place, cap, s.bones, ui::colour(ui::Colour::Bad, s.poseOn ? 0.3f : 0.6f));
 }
 
-} // namespace kke
+} // namespace khy

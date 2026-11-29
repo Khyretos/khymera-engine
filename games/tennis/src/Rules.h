@@ -99,7 +99,7 @@ public:
     void onNet();
     // The ball hit the fence or the roof (anything not the court).
     Result onOut();
-    // The point goes to a team with a call (the umpire's word); tests use it to show a call (KKE_TENNIS_SHOT=out).
+    // The point goes to a team with a call (the umpire's word); tests use it to show a call (KHY_TENNIS_SHOT=out).
     Result pointTo(int team, const char* call);
 
     bool serving() const { return m_phase == Phase::Serve || m_phase == Phase::ServeFlight; }

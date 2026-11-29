@@ -1,5 +1,5 @@
 // Learned from, written anew (nothing copied): Ericson 2005, "Real-Time Collision Detection" (Morgan Kaufmann), 5.1.9, closest points of two segments.
-#include "kke/Zones.h"
+#include "khy/Zones.h"
 
 #include <glm/geometric.hpp>
 
@@ -8,7 +8,7 @@
 #include <functional>
 #include <sstream>
 
-namespace kke {
+namespace khy {
 
 const char* zoneShapeName(ZoneDesc::Shape s) {
     switch (s) {
@@ -312,4 +312,4 @@ std::vector<std::pair<std::string, uint32_t>> ZoneSet::insideKeys() const {
     return out;
 }
 
-} // namespace kke
+} // namespace khy

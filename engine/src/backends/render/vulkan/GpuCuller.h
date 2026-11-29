@@ -1,16 +1,16 @@
 #pragma once
 
 // GPU culling's Vulkan side (docs/OPTIMIZATION.md #58): keeps the slots of
-// kke::GpuCullSlots on the GPU, runs engine/shaders/gpu_cull.comp for every pass
+// khy::GpuCullSlots on the GPU, runs engine/shaders/gpu_cull.comp for every pass
 // (each view and each of its shadow cascades) and leaves an instance list
 // and one VkDrawIndexedIndirectCommand per model part, level and pass for
 // ModelModule's instanced pipelines to draw.
 
 #include "Buffer.h"
 #include "HiZOcclusion.h"
-#include "kke/GpuCulling.h"
-#include "kke/rhi/CommandList.h"
-#include "kke/LodChain.h"
+#include "khy/GpuCulling.h"
+#include "khy/rhi/CommandList.h"
+#include "khy/LodChain.h"
 #include "VulkanRenderer.h"
 
 #include <glm/glm.hpp>
@@ -20,7 +20,7 @@
 #include <memory>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 class VulkanDevice;
 
@@ -44,10 +44,10 @@ public:
     struct Lod {
         bool on = false;
         glm::vec3 eye{ 0.0f };
-        LodLimits limits; // kke::lodLimits: the CPU's own (exact) decision
+        LodLimits limits; // khy::lodLimits: the CPU's own (exact) decision
         // Cross-fades (first view, as ModelModule's): `fadePass` is an extra pass with view 0's planes that gets
         // the fading copies at the level they leave; ~0u: fades off. fadeStep: dt / the fade's seconds, worked
-        // out on the CPU (as kke::advanceLodFade), 0 when no time passed.
+        // out on the CPU (as khy::advanceLodFade), 0 when no time passed.
         uint32_t fadePass = ~0u;
         float fadeStep = 0.0f;
         // PF6, per pass (empty: none): copies whose world bounds' half diagonal is under it are skipped there
@@ -76,11 +76,11 @@ public:
     const Layout& layout() const { return m_layout; }
 
     // Records the culling for `planes.size()` passes (6 planes each, as
-    // kke::Frustum) into `cmd`, outside any render pass, after sending the
+    // khy::Frustum) into `cmd`, outside any render pass, after sending the
     // dirty slots. Afterwards the draws may be recorded.
     void record(VkCommandBuffer cmd, uint32_t frame, GpuCullSlots& slots, const std::vector<std::array<glm::vec4, 6>>& planes, const Lod& lod);
 
-    // Developer check (ModelModule's KKE_LOD_DUMP): copy the level state at the next record(); takeLodDump gives
+    // Developer check (ModelModule's KHY_LOD_DUMP): copy the level state at the next record(); takeLodDump gives
     // it back (4 uints per slot: serial << 4 | level, fade-from level, fade as float bits, 0) a few frames later.
     void requestLodDump() { m_lodDumpWanted = true; }
     bool takeLodDump(uint32_t frame, std::vector<uint32_t>& out);
@@ -138,4 +138,4 @@ private:
     bool m_lodsCleared = false; // a new levels buffer is zeroed once, on the GPU
 };
 
-} // namespace kke
+} // namespace khy

@@ -3,10 +3,10 @@
 // scripts reload when saved; the data is read again then).
 #include "ChaosData.h"
 
-#include "kke/Application.h"
-#include "kke/DataFile.h"
-#include "kke/LuaAux.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/DataFile.h"
+#include "khy/LuaAux.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <filesystem>
 #include <typeindex>
@@ -62,20 +62,20 @@ bool validName(const std::string& n) {
 
 } // namespace
 
-std::vector<kke::ModuleDependency> ChaosDataModule::dependencies() const {
-    return { { std::type_index(typeid(kke::ScriptModule)), false, "the cb.data Lua function" } };
+std::vector<khy::ModuleDependency> ChaosDataModule::dependencies() const {
+    return { { std::type_index(typeid(khy::ScriptModule)), false, "the cb.data Lua function" } };
 }
 
-void ChaosDataModule::init(kke::Application& app) {
+void ChaosDataModule::init(khy::Application& app) {
     m_app = &app;
-    auto* scripts = app.getModule<kke::ScriptModule>();
+    auto* scripts = app.getModule<khy::ScriptModule>();
     if (!scripts) return;
     m_folder = (std::filesystem::path(scripts->gameFolder()) / "data").string();
     // cb.data(name) -> table, or nil and why (name: match, items, crates ...)
     scripts->vm().registerFunction("cb", "data", [this](lua_State* L) {
         const std::string name = luaL_checkstring(L, 1);
         if (!validName(name)) return luaL_error(L, "cb.data: '%s' is not a data file name (lower-case letters, digits and _)", name.c_str());
-        const std::vector<std::filesystem::path> files = kke::datafile::variants(m_folder, name);
+        const std::vector<std::filesystem::path> files = khy::datafile::variants(m_folder, name);
         if (files.empty()) {
             lua_pushnil(L);
             lua_pushfstring(L, "no data/%s.json in %s", name.c_str(), m_folder.c_str());
@@ -83,7 +83,7 @@ void ChaosDataModule::init(kke::Application& app) {
         }
         nlohmann::json j;
         std::string why;
-        if (!kke::datafile::loadFile(files.front(), j, &why)) {
+        if (!khy::datafile::loadFile(files.front(), j, &why)) {
             lua_pushnil(L);
             lua_pushlstring(L, why.data(), why.size());
             return 2;
@@ -101,7 +101,7 @@ void ChaosDataModule::init(kke::Application& app) {
     // back (an empty table before any). Plain values only: numbers, text, true/false and tables of them.
     scripts->vm().registerFunction("cb", "setup", [this](lua_State* L) {
         if (lua_istable(L, 1)) {
-            m_setup = kke::ScriptVM::toJson(L, 1);
+            m_setup = khy::ScriptVM::toJson(L, 1);
             return 0;
         }
         pushJson(L, m_setup.is_object() ? m_setup : nlohmann::json::object());
@@ -109,10 +109,10 @@ void ChaosDataModule::init(kke::Application& app) {
     });
 }
 
-void ChaosDataModule::update(const kke::UpdateContext&) {
+void ChaosDataModule::update(const khy::UpdateContext&) {
     if (!m_restart || !m_app) return;
     m_restart = false;
-    if (auto* scripts = m_app->getModule<kke::ScriptModule>()) scripts->reloadAll();
+    if (auto* scripts = m_app->getModule<khy::ScriptModule>()) scripts->reloadAll();
 }
 
 } // namespace chaos

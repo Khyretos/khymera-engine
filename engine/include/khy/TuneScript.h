@@ -1,0 +1,63 @@
+#pragma once
+
+#include "khy/LuaApi.h"
+
+#include <filesystem>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace khy {
+
+class ScriptVM;
+
+// Game settings a script declares and the editor shows as tick boxes and sliders (docs/SCRIPTING.md "Game settings",
+// gap G6 in docs/lessons/EDITOR-GAPS.md: "give the player a sword, a bow and jump-on-an-enemy" without code).
+//
+//   tune.flag(key, default, label, hint) -> true/false      "weapons.sword", true, "Sword", "The hero can use a sword"
+//   tune.number(key, default, min, max, label, hint) -> n   "jump", 11, 4, 20, "Jump strength", "How high a jump goes"
+//   tune.get(key) -> the value, or nil when nothing declared or saved it
+//
+// The values live in the game's tuning.json (or .yml), next to game.json; a key it does not hold has its default. The
+// script asks where it uses the value (every frame is fine), so a change in the editor shows at once, with no reload.
+struct Tunable {
+    enum class Kind { Flag, Number };
+    std::string key;
+    Kind kind = Kind::Flag;
+    std::string label, hint;
+    double fallback = 0.0; // the default the script gave (a flag: 1 or 0)
+    double min = 0.0, max = 1.0;
+    double value = 0.0;    // what the game uses now
+    bool saved = false;    // the value came from tuning.json (else it is the default)
+    std::string source;    // the script that declared it (its path): the editor shows it on that script's Inspector too (G140)
+};
+
+// The game settings scripts declared (tune.flag, tune.number) and their values, kept in tuning.json.
+struct ScriptTune {
+    std::filesystem::path folder; // where tuning.json is read from and saved to ("" : nowhere, values stay in memory)
+    std::vector<Tunable> list;    // in the order the scripts declared them
+    std::vector<std::pair<std::string, double>> file; // what tuning.json held, by key (also keys no script declares yet)
+
+    // The setting with that key, or nullptr.
+    Tunable* find(const std::string& key);
+    // Declares (or updates the label, range and default of) a setting and returns it with its current value.
+    Tunable& declare(Tunable t);
+    // Sets a value (clamped to a number's range) and saves tuning.json; false with `error` when the file can't be written.
+    bool set(const std::string& key, double value, std::string* error = nullptr);
+    // Back to the script's default: the key leaves tuning.json.
+    bool reset(const std::string& key, std::string* error = nullptr);
+    [[nodiscard]] bool save(std::string* error = nullptr) const;
+};
+
+// Reads <folder>/tuning.json (or .yml): 0 when there is none, -1 with `error` when it can't be read, else how many values.
+int loadTuneFile(ScriptTune& tune, const std::filesystem::path& folder, std::string* error = nullptr);
+
+// The tune functions scripts can call.
+std::vector<ApiFunction> tuneApiFunctions();
+
+#if KHY_ENABLE_LUA
+// Binds tune.* on `vm` over `tune`, which must outlive it.
+void bindTune(ScriptVM& vm, ScriptTune& tune);
+#endif
+
+} // namespace khy

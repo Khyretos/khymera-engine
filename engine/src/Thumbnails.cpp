@@ -1,7 +1,7 @@
-#include "kke/Thumbnails.h"
+#include "khy/Thumbnails.h"
 
-#include "kke/Platform.h"
-#include "kke/ToneMap.h"
+#include "khy/Platform.h"
+#include "khy/ToneMap.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/packing.hpp>
@@ -13,7 +13,7 @@
 #include <filesystem>
 #include <system_error>
 
-namespace kke {
+namespace khy {
 
 namespace {
 // Bump when thumbnails are framed or lit differently: old cache files
@@ -36,7 +36,7 @@ std::string envOr(const char* name) {
 } // namespace
 
 std::string defaultThumbnailCacheRoot() {
-    if (std::string v = envOr("KKE_THUMBNAIL_CACHE"); !v.empty()) return v;
+    if (std::string v = envOr("KHY_THUMBNAIL_CACHE"); !v.empty()) return v;
     if (std::string v = platform::userCacheDir(); !v.empty()) return v + "/kk-engine/thumbnails";
     return {};
 }
@@ -165,4 +165,4 @@ void thumbnailToDisplay(const uint16_t* rgbaHalf, size_t pixels, const PostParam
     }
 }
 
-} // namespace kke
+} // namespace khy

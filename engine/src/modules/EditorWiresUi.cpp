@@ -1,20 +1,20 @@
-// The editor's Wires panel (task 77, docs/EDITOR.md "The Wires panel", docs/WIRES.md): the scene's wires (kke/Wires.h)
+// The editor's Wires panel (task 77, docs/EDITOR.md "The Wires panel", docs/WIRES.md): the scene's wires (khy/Wires.h)
 // as a list, with lines drawn in the scene view between the things they join. Pick things and outputs and inputs from
 // lists, set a delay, test-fire an output, see the Lua a wire means, and Save (into the scene file).
-#include "kke/modules/EditorModule.h"
+#include "khy/modules/EditorModule.h"
 
 #include "EditorWindows.h"
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/EditorView.h"
-#include "kke/Log.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/EditorView.h"
+#include "khy/Log.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <cstdio>
 #include <glm/glm.hpp>
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <cmath>
@@ -22,7 +22,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 using namespace editor_windows;
@@ -35,7 +35,7 @@ struct WiresViewState {
     bool showLua = false;
     int focusFrames = 0;
     int zonesMade = 0;
-    std::vector<std::string> steps; // KKE_EDITOR_WIRES_STEP: zones, wire, fire, lua, save
+    std::vector<std::string> steps; // KHY_EDITOR_WIRES_STEP: zones, wire, fire, lua, save
     size_t stepNext = 0;
     int stepWait = 0;
     bool stepsRead = false;
@@ -94,12 +94,12 @@ bool nameCombo(const char* label, std::string& value, const std::vector<std::str
 
 } // namespace
 
-// KKE_EDITOR_WIRES_STEP=zones,wire,win,fire,lua,save: one every 90 frames once the game's scripts are up. `zones` makes two
+// KHY_EDITOR_WIRES_STEP=zones,wire,win,fire,lua,save: one every 90 frames once the game's scripts are up. `zones` makes two
 // zones called "button" and "door" (a picture needs things to wire), `wire` joins button.onEnter to door.enable.
 void EditorModule::wiresStep(WiresViewState& v, ScriptModule& scripts) {
     if (!v.stepsRead) {
         v.stepsRead = true;
-        if (const char* e = dev::env("KKE_EDITOR_WIRES_STEP")) {
+        if (const char* e = dev::env("KHY_EDITOR_WIRES_STEP")) {
             const std::string all = e;
             for (size_t a = 0, b; a < all.size(); a = b + 1) {
                 b = all.find(',', a);
@@ -147,7 +147,7 @@ void EditorModule::wiresStep(WiresViewState& v, ScriptModule& scripts) {
     } else if (s == "save") {
         saveWires();
     } else {
-        log::get(name())->warn("KKE_EDITOR_WIRES_STEP: unknown step '{}' (zones, wire, win, fire, lua, save)", s);
+        log::get(name())->warn("KHY_EDITOR_WIRES_STEP: unknown step '{}' (zones, wire, win, fire, lua, save)", s);
     }
 }
 
@@ -346,4 +346,4 @@ void EditorModule::wiresOverlay(gui::DrawList dl, const glm::mat4& viewProj, con
     }
 }
 
-} // namespace kke
+} // namespace khy

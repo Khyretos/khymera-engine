@@ -1,6 +1,6 @@
-#include "kke/voice/VoiceCleaner.h"
+#include "khy/voice/VoiceCleaner.h"
 
-#include "kke/Log.h"
+#include "khy/Log.h"
 
 #include <rnnoise.h>
 #include <speex/speex_echo.h>
@@ -10,13 +10,13 @@
 #include <cmath>
 
 // SpeexDSP's warnings, into the engine log (its default is stderr; see
-// the kke_speexdsp target in CMakeLists.txt).
-extern "C" void kke_speex_warning(const char* text, int value, int hasValue) {
-    if (hasValue) kke::log::get("Voice")->info("SpeexDSP: {} {}", text, value);
-    else kke::log::get("Voice")->info("SpeexDSP: {}", text);
+// the khy_speexdsp target in CMakeLists.txt).
+extern "C" void khy_speex_warning(const char* text, int value, int hasValue) {
+    if (hasValue) khy::log::get("Voice")->info("SpeexDSP: {} {}", text, value);
+    else khy::log::get("Voice")->info("SpeexDSP: {}", text);
 }
 
-namespace kke::voice {
+namespace khy::voice {
 
 namespace {
 
@@ -37,7 +37,7 @@ VoiceCleaner::VoiceCleaner() : VoiceCleaner(Settings{}) {}
 VoiceCleaner::VoiceCleaner(const Settings& s)
     : noiseSuppression(s.noiseSuppression), echoCancellation(s.echoCancellation), m_echoWasOn(s.echoCancellation),
       m_tailMs(std::clamp(s.echoTailMs, 20, 1000)) {
-    m_denoise = rnnoise_create(nullptr); // the model compiled in (KKE_RNNOISE_MODEL, CMakeLists.txt)
+    m_denoise = rnnoise_create(nullptr); // the model compiled in (KHY_RNNOISE_MODEL, CMakeLists.txt)
     const int tail = m_tailMs * kSampleRate / 1000;
     m_echo = speex_echo_state_init(kSubFrame, tail);
     int rate = kSampleRate;
@@ -106,4 +106,4 @@ float VoiceCleaner::process(float* frame, const float* played) {
     return voice;
 }
 
-} // namespace kke::voice
+} // namespace khy::voice

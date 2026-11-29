@@ -1,8 +1,8 @@
-// ENG-F19: LDtk levels (kke/LdtkMap.h) and twod.ldtk.
+// ENG-F19: LDtk levels (khy/LdtkMap.h) and twod.ldtk.
 
-#include "kke/LdtkMap.h"
-#include "kke/ScriptTwoD.h"
-#include "kke/ScriptVM.h"
+#include "khy/LdtkMap.h"
+#include "khy/ScriptTwoD.h"
+#include "khy/ScriptVM.h"
 
 #include <gtest/gtest.h>
 
@@ -68,7 +68,7 @@ const char* kLevel1 = R"({ "identifier": "Level_1", "iid": "l1", "worldX": 64, "
        "__pxTotalOffsetX": 0, "__pxTotalOffsetY": 0, "__tilesetDefUid": null, "visible": true, "layerDefUid": 1,
        "intGridCsv": [ 0, 0, 1, 1 ], "autoLayerTiles": [], "gridTiles": [], "entityInstances": [] } ] })";
 
-kke::TiledReader memoryReader(std::map<std::string, std::string> byPath) {
+khy::TiledReader memoryReader(std::map<std::string, std::string> byPath) {
     return [files = std::move(byPath)](const std::filesystem::path& p) -> std::optional<std::string> {
         const auto it = files.find(p.lexically_normal().generic_string());
         if (it == files.end()) return std::nullopt;
@@ -79,33 +79,33 @@ kke::TiledReader memoryReader(std::map<std::string, std::string> byPath) {
 } // namespace
 
 TEST(LdtkMap, ReadsLevelsLayersTilesEntitiesAndExternalLevels) {
-    kke::LdtkProject p;
+    khy::LdtkProject p;
     std::string error;
-    ASSERT_TRUE(kke::loadLdtk("game/levels.ldtk", memoryReader({ { "game/levels.ldtk", kProject }, { "game/project/Level_1.ldtkl", kLevel1 } }), p, error)) << error;
+    ASSERT_TRUE(khy::loadLdtk("game/levels.ldtk", memoryReader({ { "game/levels.ldtk", kProject }, { "game/project/Level_1.ldtkl", kLevel1 } }), p, error)) << error;
     EXPECT_EQ(p.defaultGridSize, 16);
     ASSERT_EQ(p.tilesets.size(), 1u);
     EXPECT_EQ(p.tilesets[0].image.generic_string(), "game/art/cave.png");
     EXPECT_EQ(p.tilesets[0].tags.at(5)[0], "Shiny");
     EXPECT_EQ(p.tilesets[0].data.at(5), "gem");
     ASSERT_EQ(p.levels.size(), 2u);
-    const kke::LdtkLevel& l0 = p.levels[0];
+    const khy::LdtkLevel& l0 = p.levels[0];
     EXPECT_EQ(l0.fields.at("music").text, "cave.ogg");
     ASSERT_TRUE(l0.background.has_value());
     // Bottom first: Collisions, Decor, Things.
     ASSERT_EQ(l0.layers.size(), 3u);
     EXPECT_EQ(l0.layers[0].identifier, "Collisions");
-    EXPECT_EQ(l0.layers[0].kind, kke::LdtkLayer::Kind::IntGrid);
+    EXPECT_EQ(l0.layers[0].kind, khy::LdtkLayer::Kind::IntGrid);
     EXPECT_EQ(l0.layers[0].intGrid[8], 1);
     EXPECT_EQ(l0.layers[0].intGridNames.at(3), "ramp_up");
     EXPECT_EQ(l0.layers[0].tiles.size(), 3u);
     EXPECT_EQ(l0.layers[0].tiles[1].flip, 1);
     EXPECT_FLOAT_EQ(l0.layers[1].opacity, 0.5f);
-    const kke::LdtkEntity& player = l0.layers[2].entities.at(0);
+    const khy::LdtkEntity& player = l0.layers[2].entities.at(0);
     EXPECT_EQ(player.identifier, "Player");
     EXPECT_EQ(player.tileId, 5); // (16, 16) in a 4-wide sheet of 16-pixel tiles
     EXPECT_EQ(player.fields.at("hp").number, 3.0);
     EXPECT_TRUE(player.fields.at("boss").flag);
-    EXPECT_EQ(kke::test::must(player.fields.at("target").point), glm::ivec2(3, 0));
+    EXPECT_EQ(khy::test::must(player.fields.at("target").point), glm::ivec2(3, 0));
     EXPECT_EQ(player.fields.at("friends").items.size(), 2u);
     EXPECT_EQ(player.fields.at("door").text, "door-1");
     EXPECT_TRUE(player.fields.at("key").null);
@@ -114,10 +114,10 @@ TEST(LdtkMap, ReadsLevelsLayersTilesEntitiesAndExternalLevels) {
     EXPECT_TRUE(p.levels[1].fields.at("dark").flag);
 
     // What it can't read, it says.
-    EXPECT_FALSE(kke::loadLdtk("x.ldtk", memoryReader({ { "x.ldtk", "{ nope" } }), p, error));
+    EXPECT_FALSE(khy::loadLdtk("x.ldtk", memoryReader({ { "x.ldtk", "{ nope" } }), p, error));
     EXPECT_NE(error.find("JSON"), std::string::npos);
-    EXPECT_FALSE(kke::loadLdtk("x.ldtk", memoryReader({ { "x.ldtk", "{}" } }), p, error));
-    EXPECT_FALSE(kke::loadLdtk("game/levels.ldtk", memoryReader({ { "game/levels.ldtk", kProject } }), p, error));
+    EXPECT_FALSE(khy::loadLdtk("x.ldtk", memoryReader({ { "x.ldtk", "{}" } }), p, error));
+    EXPECT_FALSE(khy::loadLdtk("game/levels.ldtk", memoryReader({ { "game/levels.ldtk", kProject } }), p, error));
     EXPECT_NE(error.find("Level_1.ldtkl"), std::string::npos);
 }
 
@@ -125,7 +125,7 @@ class TwoDLdtk : public ::testing::Test {
 protected:
     std::filesystem::path dir;
     void SetUp() override {
-        dir = std::filesystem::temp_directory_path() / ("kke_ldtk_" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()) + "_" +
+        dir = std::filesystem::temp_directory_path() / ("khy_ldtk_" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()) + "_" +
                                                       ::testing::UnitTest::GetInstance()->current_test_info()->name());
         std::filesystem::create_directories(dir / "art");
         std::filesystem::create_directories(dir / "project");
@@ -141,8 +141,8 @@ protected:
 };
 
 TEST_F(TwoDLdtk, LuaLoadsALevelItsCollisionAndItsEntities) {
-    kke::ScriptVM vm;
-    kke::ScriptTwoD td(nullptr);
+    khy::ScriptVM vm;
+    khy::ScriptTwoD td(nullptr);
     td.searchDirs = { dir };
     td.bind(vm);
     ASSERT_TRUE(vm.runString(R"(
@@ -180,8 +180,8 @@ TEST_F(TwoDLdtk, LuaLoadsALevelItsCollisionAndItsEntities) {
 }
 
 TEST_F(TwoDLdtk, OtherLevelsByNameAndWhatItRefuses) {
-    kke::ScriptVM vm;
-    kke::ScriptTwoD td(nullptr);
+    khy::ScriptVM vm;
+    khy::ScriptTwoD td(nullptr);
     td.searchDirs = { dir };
     td.bind(vm);
     ASSERT_TRUE(vm.runString(R"(

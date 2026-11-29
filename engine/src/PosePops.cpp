@@ -1,11 +1,11 @@
-#include "kke/PosePops.h"
+#include "khy/PosePops.h"
 
 #include <glm/gtc/quaternion.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 void PosePopDetector::clear() {
     m_last.clear();
@@ -44,4 +44,4 @@ int PosePopDetector::feed(const Pose& pose, float dt, const Pose* clip) {
     return popped;
 }
 
-} // namespace kke
+} // namespace khy

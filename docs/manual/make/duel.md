@@ -4,11 +4,11 @@
 
 *Duel* (`games/duel/`). Jabs, uppercuts, guards, parries and knockdowns, with a sparring bot whose tactics are data.
 
-Run it: `cd build/bin && ./kke game duel`. The page that describes the game: [duel](../../demos/duel.md).
+Run it: `cd build/bin && ./khy game duel`. The page that describes the game: [duel](../../demos/duel.md).
 
 ## Do this
 
-1. Make fighters with `kke::Combatant` and put them in a `kke::CombatWorld` (`Combat.h`): hits cost stamina, block just in time is a parry.
+1. Make fighters with `khy::Combatant` and put them in a `khy::CombatWorld` (`Combat.h`): hits cost stamina, block just in time is a parry.
 2. Make the bot's tactics data on the AI core; keep reflexes in C++.
 3. Knockdowns use a ragdoll that blends back to a get-up clip (`Ragdoll.h`).
 4. Stance and guard come from `CharacterIk` on top of plain clips.
@@ -20,7 +20,7 @@ Run it: `cd build/bin && ./kke game duel`. The page that describes the game: [du
 - Screens (RML/RCSS): `ui/duel_hud.rml`.
 - 20 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `combat`, `ragdoll`, `ai`.
-- C++ headers worth reading: `kke/Combat.h`, `kke/Ragdoll.h`, `kke/AnimRig.h`, `kke/ButtonPrompts.h` ([all headers](../reference/cpp-api.md)).
+- C++ headers worth reading: `khy/Combat.h`, `khy/Ragdoll.h`, `khy/AnimRig.h`, `khy/ButtonPrompts.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [COMBAT.md](../../COMBAT.md), [RAGDOLLS.md](../../RAGDOLLS.md), [AI.md](../../AI.md), [DATA_FILES.md](../../DATA_FILES.md).
 
 All the recipes: [make this kind of game](index.md). The project layout and how a demo is put together: [projects](../projects.md), [anatomy of a demo](../demo-anatomy.md).

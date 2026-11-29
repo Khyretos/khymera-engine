@@ -7,18 +7,18 @@ status: merged
 date: 2026-11-15
 tasks: [166]
 tags: [demos, shared, guns, reload, destruction, buttons, minigame, consistency]
-what: "kke_demo's guns did not reload by hand, showed no buttons and did not break anything on a build without FEMFX, while the destruction demo had all of it. Each demo had grown its own copy of the same feature."
+what: "khy_demo's guns did not reload by hand, showed no buttons and did not break anything on a build without FEMFX, while the destruction demo had all of it. Each demo had grown its own copy of the same feature."
 why: "Kees plays the demos as one product: a fix that lives in one demo looks like a missing feature in every other one."
-how: "The destruction demo's bullet wear moved to the engine (kke/BulletDamage.h: bulletIntoBreakable, PieceWear, pieceToughness), magazines became kke::Magazine (both demos' guns use it, reload on the second action F / X), and starting things in the world became Lua button.* (kke/WorldButtons.h) for every game with scripts."
+how: "The destruction demo's bullet wear moved to the engine (khy/BulletDamage.h: bulletIntoBreakable, PieceWear, pieceToughness), magazines became khy::Magazine (both demos' guns use it, reload on the second action F / X), and starting things in the world became Lua button.* (khy/WorldButtons.h) for every game with scripts."
 purpose: "Before adding a feature to one demo, look for the same feature in another demo and lift it into engine/ or a shared module first; then every demo calls it."
 kees: "general improvements to demos should go into other demos as well. these are improvements for all not just 1 demo"
 source: Kees 2026-11-15 02:37
 settings:
-  - name: kke::BulletDamage
+  - name: khy::BulletDamage
     does: "jointShare 0.35 (x momentum on the joints), strikeRadius 0.2 m, damage 1"
-  - name: kke::pieceToughness
+  - name: khy::pieceToughness
     does: "J per m^3 before a piece crumbles: stone 9e5, concrete 8e5, brick 5.5e5, wood 3e5, glass 1.5e5, ice 1.2e5, iron/steel never"
-  - name: kke::Magazine
+  - name: khy::Magazine
     does: "capacity, reloadSeconds, autoReload (empty with rounds to spare reloads by itself); kEndless reserve for demos"
 proof: [tests/test_bullet_damage.cpp, tests/test_world_buttons.cpp]
 related: [controls/one-shared-layout, controls/start-stop-in-the-world]
@@ -28,9 +28,9 @@ related: [controls/one-shared-layout, controls/start-stop-in-the-world]
 
 | Feature | Shared code | Used by |
 |---|---|---|
-| Bullets wear and break rigid breakables | `kke/BulletDamage.h` | destruction demo, kke_demo guns |
-| Magazine and reload | `kke/Magazine.h` | destruction demo (F / X), kke_demo (F / X with nothing to pick up) |
-| Buttons in the world | `kke/WorldButtons.h`, Lua `button.*` | break-the-targets' stand, the range's rebuild post |
+| Bullets wear and break rigid breakables | `khy/BulletDamage.h` | destruction demo, khy_demo guns |
+| Magazine and reload | `khy/Magazine.h` | destruction demo (F / X), khy_demo (F / X with nothing to pick up) |
+| Buttons in the world | `khy/WorldButtons.h`, Lua `button.*` | break-the-targets' stand, the range's rebuild post |
 
 The firing range's middle lane was empty without FEMFX; `games/showcase/scripts/range_breakables.lua`
 puts the same glass, plank and stone walls there as Jolt breakables.

@@ -1,10 +1,10 @@
 #pragma once
 
-// Task 206: regional style packs for the town generator. A pack is a switchable rule set (TownOptions::region, KKE_TOWN_REGION):
+// Task 206: regional style packs for the town generator. A pack is a switchable rule set (TownOptions::region, KHY_TOWN_REGION):
 // "none" keeps the town as it was, "dutch" lays the suburb out the Dutch way, as rows of joined houses (rijtjeshuizen) with
 // near-identical plans, a front garden or a parking spot in front of each, a back garden behind, and a separate bike path beside
 // every road. Sources and the reasons for each number: docs/REGIONAL_STYLES.md. The pack is data; the same rule book engine that
-// checks dungeons (kke/RuleBook.h, book "regional-dutch") checks that every house can be reached and every house is near a bike path.
+// checks dungeons (khy/RuleBook.h, book "regional-dutch") checks that every house can be reached and every house is near a bike path.
 
 #include "TownGrammar.h"
 #include "TownValidate.h"
@@ -15,7 +15,7 @@
 #include <string>
 #include <vector>
 
-namespace kke_crowd {
+namespace khy_crowd {
 
 struct RegionalPack {
     std::string name = "none";   // "none" or "dutch"
@@ -60,11 +60,11 @@ struct RegionalBlock {
 
 // The suburb block of a pack: two rows of rijtjes back to back (the south row facing the south street, the north row the north
 // street), the four bike paths of its sides. `side` is the block's side in metres.
-RegionalBlock regionalBlock(const RegionalPack& pack, kke::Rng& rng, float side);
+RegionalBlock regionalBlock(const RegionalPack& pack, khy::Rng& rng, float side);
 
-// The rule book's check ("regional-dutch" in kke/RuleBook.h's engine): every house reachable from the street through its front yard
+// The rule book's check ("regional-dutch" in khy/RuleBook.h's engine): every house reachable from the street through its front yard
 // and its back garden reached from the house, a bike path within reach of every house, rows alike, yards and gardens where the pack
 // says, the pavement left for walkers wide enough. One TownProblem for each broken rule; none means the block is as the pack says.
 std::vector<TownProblem> validateRegionalBlock(const RegionalPack& pack, const RegionalBlock& block, float side);
 
-} // namespace kke_crowd
+} // namespace khy_crowd

@@ -39,10 +39,10 @@ rules.
 
 ## The fix
 
-`kke/Wfc.h` (the solver: entropy pick, AC-4 support counts, a trail so a
+`khy/Wfc.h` (the solver: entropy pick, AC-4 support counts, a trail so a
 choice can be undone, backtracking, restarts with derived seeds, step mode),
-`kke/WfcModels.h` (tile sets with side labels and symmetry, the overlapping
-model, count and path constraints), `kke/WfcRecipe.h` (a problem as data),
+`khy/WfcModels.h` (tile sets with side labels and symmetry, the overlapping
+model, count and path constraints), `khy/WfcRecipe.h` (a problem as data),
 `wfc.*` in Lua, the editor's Wave Function Collapse view, and the world
 builder demo.
 
@@ -61,7 +61,7 @@ What made the layouts good, not just valid:
 
 ## How to check it
 
-`./kke_tests --gtest_filter='Wfc*:ScriptWfc*'`: same seed same result, every
+`./khy_tests --gtest_filter='Wfc*:ScriptWfc*'`: same seed same result, every
 neighbour allowed, fixed cells, borders and masks hold, the path connects its
 ends (and without it the floor falls apart in most seeds), counts hold, hex
 and cube grids solve, the overlapping model only makes the sample's patches,

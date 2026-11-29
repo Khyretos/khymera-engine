@@ -2195,7 +2195,7 @@ namespace AMD
     FmAabb FmComputeBoxAabb(const FmBox& box, float deltaTime, float padding)
     {
         // Compute FmAabb bounding the oriented box for the entire step.
-        // KKE change (PF2c): upstream used the enclosing sphere's radius on
+        // KHY change (PF2c): upstream used the enclosing sphere's radius on
         // every axis ("TODO: tighter fit"), so a long thin box (a wall, a
         // roof, a net) had a box-sized cube round it: a tennis court's
         // invisible walls reached across the whole court and the next one,

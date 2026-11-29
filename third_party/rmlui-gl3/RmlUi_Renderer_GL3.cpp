@@ -17,14 +17,14 @@
 	#pragma warning(disable : 4505)
 #endif
 
-// KKE: one build for desktop GL 3.3 and GLES 3 (and WebGL 2): the functions
+// KHY: one build for desktop GL 3.3 and GLES 3 (and WebGL 2): the functions
 // through glad loaded with the context's own loader (RmlGL3::Initialize), the
 // shaders' header and the few desktop-only calls picked when the context is
-// known (g_kkeEs).
+// known (g_khyEs).
 #define RMLUI_SHADER_HEADER_VERSION "#version 330\n"
 #define GLAD_GL_IMPLEMENTATION
 #include "RmlUi_Include_GL3.h"
-static bool g_kkeEs = false;
+static bool g_khyEs = false;
 
 // Determines the anti-aliasing quality when creating layers. Enables better-looking visuals, especially when transforms are applied.
 #ifndef RMLUI_NUM_MSAA_SAMPLES
@@ -483,10 +483,10 @@ static bool CreateShader(GLuint& out_shader_id, GLenum shader_type, const char* 
 	RMLUI_ASSERT(shader_type == GL_VERTEX_SHADER || shader_type == GL_FRAGMENT_SHADER);
 
 	GLuint id = glCreateShader(shader_type);
-	// KKE: GLES gets its own first line in place of "#version 330".
+	// KHY: GLES gets its own first line in place of "#version 330".
 	const Rml::String desktop_header = RMLUI_SHADER_HEADER_VERSION;
 	Rml::String code = code_string;
-	if (g_kkeEs && code.compare(0, desktop_header.size(), desktop_header) == 0)
+	if (g_khyEs && code.compare(0, desktop_header.size(), desktop_header) == 0)
 		code = "#version 300 es\nprecision highp float;\nprecision highp int;\n" + code.substr(desktop_header.size());
 	const char* code_ptr = code.c_str();
 	glShaderSource(id, 1, (const GLchar**)&code_ptr, NULL);
@@ -593,8 +593,8 @@ static bool CreateProgram(GLuint& out_program, Uniforms& inout_uniform_map, Prog
 static bool CreateFramebuffer(FramebufferData& out_fb, int width, int height, int samples, FramebufferAttachment attachment,
 	GLuint shared_depth_stencil_buffer)
 {
-	// KKE: GLES has no border colour.
-	const GLint wrap_mode = g_kkeEs ? GL_CLAMP_TO_EDGE : GL_CLAMP_TO_BORDER; // GL_REPEAT GL_MIRRORED_REPEAT GL_CLAMP_TO_EDGE
+	// KHY: GLES has no border colour.
+	const GLint wrap_mode = g_khyEs ? GL_CLAMP_TO_EDGE : GL_CLAMP_TO_BORDER; // GL_REPEAT GL_MIRRORED_REPEAT GL_CLAMP_TO_EDGE
 
 	constexpr GLenum color_format = GL_RGBA8;   // GL_RGBA8 GL_SRGB8_ALPHA8 GL_RGBA16F
 	constexpr GLint min_mag_filter = GL_LINEAR; // GL_NEAREST
@@ -623,7 +623,7 @@ static bool CreateFramebuffer(FramebufferData& out_fb, int width, int height, in
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, min_mag_filter);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrap_mode);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrap_mode);
-		if (!g_kkeEs) // KKE: at run time
+		if (!g_khyEs) // KHY: at run time
 			glTexParameterfv(GL_TEXTURE_2D, GL_TEXTURE_BORDER_COLOR, &border_color[0]);
 
 		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, color_tex_buffer, 0);
@@ -866,7 +866,7 @@ void RenderInterface_GL3::BeginFrame()
 	glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
 
 	// We do blending in nonlinear sRGB space because that is the common practice and gives results that we are used to.
-	if (!g_kkeEs) // KKE: at run time
+	if (!g_khyEs) // KHY: at run time
 		glDisable(GL_FRAMEBUFFER_SRGB);
 
 	glEnable(GL_STENCIL_TEST);
@@ -2136,7 +2136,7 @@ void RenderInterface_GL3::ResetProgram()
 
 bool RmlGL3::Initialize(Rml::String* out_message, void* (*get_proc)(const char* name), bool es)
 {
-	// KKE: the functions through the caller's loader (SDL's: EGL or GLX, GL or GLES).
+	// KHY: the functions through the caller's loader (SDL's: EGL or GLX, GL or GLES).
 	const int gl_version = gladLoadGL(reinterpret_cast<GLADloadfunc>(get_proc));
 	if (gl_version == 0)
 	{
@@ -2144,7 +2144,7 @@ bool RmlGL3::Initialize(Rml::String* out_message, void* (*get_proc)(const char* 
 			*out_message = "Failed to initialize OpenGL context.";
 		return false;
 	}
-	g_kkeEs = es;
+	g_khyEs = es;
 
 	if (out_message)
 		*out_message = Rml::CreateString("Loaded OpenGL%s %d.%d.", es ? " ES" : "", GLAD_VERSION_MAJOR(gl_version), GLAD_VERSION_MINOR(gl_version));

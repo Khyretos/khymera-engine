@@ -43,9 +43,9 @@ more later".
 
 ## The fix
 
-`kke/VoxelField.h` (2 bytes a point: a signed distance in sixteenths of a
+`khy/VoxelField.h` (2 bytes a point: a signed distance in sixteenths of a
 cell and a material; chunks of 32³ points; an all-air or all-ground chunk
-keeps nothing), `kke/Isosurface.h` (marching cubes, dual contouring, surface
+keeps nothing), `khy/Isosurface.h` (marching cubes, dual contouring, surface
 nets, greedy blocks), `voxel.*` in Lua on worker threads with one mesh and
 one static Jolt body per chunk, the editor's Voxels view, and the voxel demo.
 
@@ -77,10 +77,10 @@ What made it work:
 
 ## How to check it
 
-`kke_tests --gtest_filter=Voxels.*:ScriptVoxels.*` (15 tests: table
+`khy_tests --gtest_filter=Voxels.*:ScriptVoxels.*` (15 tests: table
 complete, same seed same world, every mesher watertight, chunks meet bit
 for bit, zones respected, edits replay, raycast, sharp keeps corners, cost
-of 0.5 m against 0.25 m). `KKE_OPTION_DIGBENCH=50 ./kke demo voxel` logs
+of 0.5 m against 0.25 m). `KHY_OPTION_DIGBENCH=50 ./khy demo voxel` logs
 what a dig costs on the main thread and how long its re-mesh takes.
 
 ## Lesson

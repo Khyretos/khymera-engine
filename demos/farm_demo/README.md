@@ -33,18 +33,18 @@ cd build/bin && ./demos/farm_demo
 ```
 
 The executable is `farm_demo` ([CMakeLists.txt](CMakeLists.txt)). It is
-always built: the root `CMakeLists.txt` adds it with no `KKE_ENABLE_*`
+always built: the root `CMakeLists.txt` adds it with no `KHY_ENABLE_*`
 guard. The build copies `assets/scenes/farm.scene.json` to the runtime folder (`bin/runtime/scenes/`);
 without that file the farm does not start (see "The level" below).
 
 | Variable | Effect |
 |---|---|
-| `KKE_SKIP_INTRO=1` | skip the logo intro |
-| `KKE_ASSETS_DIR=/path/to/packs` | where the packs are (default `assets/synty/`; `KKE_SYNTY_DIR` also works) |
-| `KKE_FARM_AUTOPILOT=1` | the dog runs a lap through the meadow and barks by itself (headless checks, screenshots) |
-| `KKE_FARM_DEBUG=1` | start with the F1 panel open |
-| `KKE_FARM_NAV=1` | start with the navmesh drawn |
-| `KKE_FARM_LINEUP=1` | one of each animal in a row, all facing +X, with their AI off (a check that every model faces its yaw) |
+| `KHY_SKIP_INTRO=1` | skip the logo intro |
+| `KHY_ASSETS_DIR=/path/to/packs` | where the packs are (default `assets/synty/`; `KHY_SYNTY_DIR` also works) |
+| `KHY_FARM_AUTOPILOT=1` | the dog runs a lap through the meadow and barks by itself (headless checks, screenshots) |
+| `KHY_FARM_DEBUG=1` | start with the F1 panel open |
+| `KHY_FARM_NAV=1` | start with the navmesh drawn |
+| `KHY_FARM_LINEUP=1` | one of each animal in a row, all facing +X, with their AI off (a check that every model faces its yaw) |
 
 Any value other than empty or `0` turns a switch on (`envOn` in
 [FarmModule.cpp](src/FarmModule.cpp)).
@@ -67,18 +67,18 @@ Every demo uses the same layout, the usual third-person one ([docs/INPUT.md, "De
 | Pause menu (Controls page: rebind, Reset) | Esc | Start |
 | Controls bar big / small | H | - |
 
-The demo hangs its own jobs on the shared actions in [FarmModule.cpp](src/FarmModule.cpp) through `kke::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
+The demo hangs its own jobs on the shared actions in [FarmModule.cpp](src/FarmModule.cpp) through `khy::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
 
 All of these are rebindable actions in the `InputModule`; the user's
 bindings are saved to `farm_input.json`. Esc releases the mouse in
 `FarmModule::onEvent` and opens the panel like a pause menu; it no longer
-quits, because `kke::DemoPanelModule` turns the window's quit-on-Esc off
+quits, because `khy::DemoPanelModule` turns the window's quit-on-Esc off
 and adds a Quit row ([docs/DEMO_PANEL.md](../../docs/DEMO_PANEL.md)).
 
 ## How it plays
 
 There is no goal, score or end. You walk around and watch how each species
-reacts to you. The panel in the top left (RmlUi, `kke::DemoPanelModule`) lists the
+reacts to you. The panel in the top left (RmlUi, `khy::DemoPanelModule`) lists the
 controls, the current lesson, and the last six things that happened ("sheep
 runs from you", "cow comes to see you", "Woof!"), with button prompts for
 the device you use. F1 (or "What they think") adds one line per
@@ -129,22 +129,22 @@ RmlUi panel `buildPanel` fills once in `init` (its text rows read live values).
 ### The level
 
 `loadLevel()` reads `scenes/farm.scene.json` from the runtime folder (`bin/runtime/`)
-with `kke::SceneFile::load`. If that fails, the error goes to the panel and
+with `khy::SceneFile::load`. If that fails, the error goes to the panel and
 `init` stops: no navmesh, no AI, no animals. The scene also sets the mood,
 the sun and the ambient light.
 
 The grass is one quad the size of the scene's `ground.size` (170 x 170 m),
 drawn by a `DynamicMeshRenderer`. The buildings, fences and trees come from
-**POLYGON Farm**: `kke::findAssetFolder` looks for `assets/synty` (or
-`KKE_ASSETS_DIR` / `KKE_SYNTY_DIR`), `AssetCatalog::scan` indexes it, and
-if `SM_Bld_Barn_01` is found, `kke::loadScene` places every object. Missing
+**POLYGON Farm**: `khy::findAssetFolder` looks for `assets/synty` (or
+`KHY_ASSETS_DIR` / `KHY_SYNTY_DIR`), `AssetCatalog::scan` indexes it, and
+if `SM_Bld_Barn_01` is found, `khy::loadScene` places every object. Missing
 single assets are logged as warnings. The list of objects is in
 [docs/SCENES.md](../../docs/SCENES.md#farm-demo).
 
 ### The navmesh
 
 `buildNavMesh()` gathers triangles and hands them to
-`kke::ai::NavMesh::build`:
+`khy::ai::NavMesh::build`:
 
 - the ground quad;
 - for each scene object with collision, the triangles of its placed
@@ -157,7 +157,7 @@ single assets are logged as warnings. The list of objects is in
   whole model would block the ground under every crown.
 
 ```cpp
-kke::ai::NavMeshSettings s;
+khy::ai::NavMeshSettings s;
 s.cellSize = 0.25f;
 s.agentRadius = 0.35f;
 s.agentHeight = 1.0f;
@@ -176,7 +176,7 @@ in their fields:
 
 ```cpp
 auto tweak = [&](const char* id, float homeRadius) {
-    kke::ai::Species s = *m_ai.species(id);
+    khy::ai::Species s = *m_ai.species(id);
     s.homeRadius = homeRadius;
     s.actions.clear();
     m_ai.defineSpecies(s);
@@ -223,7 +223,7 @@ after the AI's `anim` values: `idle`, `walk`, `run`, `eat`, `drink`, `sniff`,
 `bark`, `alert` (the tail wag), `attack` (a bite) and `rest` (sleeping).
 
 `showAnim` plays the right clip only when the name changes. It asks
-`kke::ai::clipForAnim` (`kke/ai/Clips.h`), which finds a clip by name for
+`khy::ai::clipForAnim` (`khy/ai/Clips.h`), which finds a clip by name for
 each model, and falls back to hopping on `Jump` when there is no walk clip
 (the Quaternius sheep and pigs only have Idle and Jump). `attack` and
 `bark` play once; everything else loops.
@@ -253,7 +253,7 @@ seconds each, sprinting on legs 1 to 4 and barking once on leg 2.
 
 ### The camera
 
-A `kke::CameraRig` in third-person mode: pivot 0.9 m up, arm 5.5 m, no
+A `khy::CameraRig` in third-person mode: pivot 0.9 m up, arm 5.5 m, no
 shoulder offset, pitched 14 degrees down. The mouse turns it only while
 captured (left click captures, Esc releases); the right stick
 (`look.rate`) always turns it, at 140 degrees a second across and 70% of
@@ -340,24 +340,24 @@ them in a JSON or YAML file with `AiWorld::loadSpecies`
 
 | Feature | Header / module | Doc |
 |---|---|---|
-| AI core: species, perception, needs, utility decisions, events | `kke/ai/AiWorld.h` | [AI.md](../../docs/AI.md) |
-| Navmesh (Recast/Detour) | `kke/ai/NavMesh.h` | [AI.md](../../docs/AI.md#navigation) |
-| Teaching by example (genann) | `kke/ai/Learning.h` | [AI.md](../../docs/AI.md#teaching-by-example) |
-| Clip choice per `anim` | `kke/ai/Clips.h` | [AI.md](../../docs/AI.md) |
-| Scene files and loading | `kke/SceneFile.h`, `kke/SceneLoader.h` | [SCENES.md](../../docs/SCENES.md) |
-| Asset packs and catalog | `kke/AssetCatalog.h` | [SCENES.md](../../docs/SCENES.md) |
-| Models, clips, instances | `kke/modules/ModelModule.h`, `kke/ModelAsset.h` | |
-| Rebindable input | `kke/modules/InputModule.h` | [INPUT.md](../../docs/INPUT.md) |
-| Third-person camera | `kke/CameraRig.h` | (header comments) |
+| AI core: species, perception, needs, utility decisions, events | `khy/ai/AiWorld.h` | [AI.md](../../docs/AI.md) |
+| Navmesh (Recast/Detour) | `khy/ai/NavMesh.h` | [AI.md](../../docs/AI.md#navigation) |
+| Teaching by example (genann) | `khy/ai/Learning.h` | [AI.md](../../docs/AI.md#teaching-by-example) |
+| Clip choice per `anim` | `khy/ai/Clips.h` | [AI.md](../../docs/AI.md) |
+| Scene files and loading | `khy/SceneFile.h`, `khy/SceneLoader.h` | [SCENES.md](../../docs/SCENES.md) |
+| Asset packs and catalog | `khy/AssetCatalog.h` | [SCENES.md](../../docs/SCENES.md) |
+| Models, clips, instances | `khy/modules/ModelModule.h`, `khy/ModelAsset.h` | |
+| Rebindable input | `khy/modules/InputModule.h` | [INPUT.md](../../docs/INPUT.md) |
+| Third-person camera | `khy/CameraRig.h` | (header comments) |
 | Moods (sky, light) | `Application::setMood` | [MOODS.md](../../docs/MOODS.md) |
-| Debug meshes | `DynamicMeshRenderer` (`kke/SphereImpostors.h`) | |
+| Debug meshes | `DynamicMeshRenderer` (`khy/SphereImpostors.h`) | |
 
 ## Assets
 
 None of these are in the repository. Put each pack in `assets/synty/` (a
-symlink to a shared cache works) or point `KKE_ASSETS_DIR` at the folder
+symlink to a shared cache works) or point `KHY_ASSETS_DIR` at the folder
 that holds them. `tools/fetch_assets.sh POLYGON_Farm POLYGON_Dogs` downloads
-the two Synty packs from the owner's share (it needs `KKE_SHARE_HASH`).
+the two Synty packs from the owner's share (it needs `KHY_SHARE_HASH`).
 
 | Pack | Files | Used for |
 |---|---|---|
@@ -400,7 +400,7 @@ What happens when a pack is missing:
    frame. A zero velocity makes a sprinting player look calm to the AI.
 7. React to `takeEvents()`: play a sound on `Heard`, deal damage on
    `Attack` (the AI never deals damage itself).
-8. Check it: run with `KKE_FARM_DEBUG=1` style panels of your own
+8. Check it: run with `KHY_FARM_DEBUG=1` style panels of your own
    (`AiWorld::describe`) and a headless autopilot so the game can be checked without anyone playing.
 
 Pitfalls the code shows:
@@ -408,7 +408,7 @@ Pitfalls the code shows:
 - Keep the navmesh agent size close to your smallest walker. A big
   `agentRadius` closes gaps in fences that small animals should get through.
 - Models may face a different way than +Z. `Look::yawOffset` is there for
-  that, and `KKE_FARM_LINEUP=1` is the quick visual check.
+  that, and `KHY_FARM_LINEUP=1` is the quick visual check.
 - Quaternius sheep and pigs have no walk clip; `clipForAnim` makes them hop.
   Check each model's clips before blaming the AI.
 

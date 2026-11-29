@@ -4,14 +4,14 @@
 #include "Procedural.h"
 #include "PlayerBody.h"
 
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/LuaAux.h"
-#include "kke/SphereImpostors.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/modules/RigidBodyModule.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/LuaAux.h"
+#include "khy/SphereImpostors.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/modules/RigidBodyModule.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <lua.h>
@@ -25,7 +25,7 @@ namespace cookbook {
 namespace {
 
 // One box as 24 vertices (flat-shaded faces), for the player's body.
-void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& color, std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx) {
+void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& color, std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx) {
     const glm::vec3 normals[6] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
     for (const glm::vec3& n : normals) {
         const glm::vec3 u = std::abs(n.y) > 0.5f ? glm::vec3(1, 0, 0) : glm::vec3(0, 1, 0);
@@ -56,42 +56,42 @@ bool CookbookPlayer::viewFromName(const std::string& name, View& out) {
 CookbookPlayer::CookbookPlayer() = default;
 CookbookPlayer::~CookbookPlayer() = default;
 
-std::vector<kke::ModuleDependency> CookbookPlayer::dependencies() const {
-    return { { std::type_index(typeid(kke::RigidBodyModule)), true, "the character controller and collision" },
-             { std::type_index(typeid(kke::InputModule)), true, "move, look and camera actions" },
-             { std::type_index(typeid(kke::ModelModule)), false, "the player's animated mannequin (else a block)" },
-             { std::type_index(typeid(kke::ScriptModule)), false, "the view.* and player.* Lua bindings" } };
+std::vector<khy::ModuleDependency> CookbookPlayer::dependencies() const {
+    return { { std::type_index(typeid(khy::RigidBodyModule)), true, "the character controller and collision" },
+             { std::type_index(typeid(khy::InputModule)), true, "move, look and camera actions" },
+             { std::type_index(typeid(khy::ModelModule)), false, "the player's animated mannequin (else a block)" },
+             { std::type_index(typeid(khy::ScriptModule)), false, "the view.* and player.* Lua bindings" } };
 }
 
-void CookbookPlayer::init(kke::Application& app) {
+void CookbookPlayer::init(khy::Application& app) {
     m_app = &app;
-    m_rigid = app.getModule<kke::RigidBodyModule>();
-    m_input = app.getModule<kke::InputModule>();
+    m_rigid = app.getModule<khy::RigidBodyModule>();
+    m_input = app.getModule<khy::InputModule>();
 
-    kke::InputMap& in = m_input->map(0);
-    kke::InputModule::defineCharacterActions(in);
+    khy::InputMap& in = m_input->map(0);
+    khy::InputModule::defineCharacterActions(in);
     addCookbookBindings(in); // Bindings.h
     in.defineAction({ "panels", "Developer panels", "Game", "game" });
-    in.addBinding(kke::InputModule::bind("panels", kke::InputModule::key(kke::Key::F1)));
+    in.addBinding(khy::InputModule::bind("panels", khy::InputModule::key(khy::Key::F1)));
     m_input->commitDefaults();
 
-    kke::RigidWorld::CharacterDesc cd;
+    khy::RigidWorld::CharacterDesc cd;
     cd.position = spawn;
     m_player = m_rigid->world().addCharacter(cd);
-    m_loco = std::make_unique<kke::Locomotion>(m_rigid->world(), m_player);
+    m_loco = std::make_unique<khy::Locomotion>(m_rigid->world(), m_player);
     m_rig.pitch = -12.0f;
 
     // The body: the starter game's animated mannequin (games/template/
     // PlayerBody), or a block with a visor when the mannequin isn't there.
     m_mannequin = std::make_unique<starter::PlayerBody>();
-    auto* models = app.getModule<kke::ModelModule>();
+    auto* models = app.getModule<khy::ModelModule>();
     if (!models || !m_mannequin->load(*models)) {
         m_mannequin.reset();
-        std::vector<kke::Vertex> v;
+        std::vector<khy::Vertex> v;
         std::vector<uint32_t> idx;
         appendBox({ 0.0f, 0.9f, 0.0f }, { 0.28f, 0.9f, 0.2f }, { 0.2f, 0.45f, 0.9f }, v, idx);
         appendBox({ 0.0f, 1.55f, -0.2f }, { 0.2f, 0.08f, 0.03f }, { 0.1f, 0.1f, 0.15f }, v, idx);
-        m_body = std::make_unique<kke::DynamicMeshRenderer>(app);
+        m_body = std::make_unique<khy::DynamicMeshRenderer>(app);
         m_body->upload(v, idx);
     }
 
@@ -103,9 +103,9 @@ void CookbookPlayer::init(kke::Application& app) {
                          { { -14.0f, 6.0f, 14.0f }, { 0.0f, 1.0f, 0.0f }, 18.0f } },
                        true);
 
-    // KKE_COOKBOOK_VIEW=topdown: start with that camera (screenshots).
+    // KHY_COOKBOOK_VIEW=topdown: start with that camera (screenshots).
     View start = View::Third;
-    if (const char* v0 = kke::dev::env("KKE_COOKBOOK_VIEW"); v0 && *v0) viewFromName(v0, start);
+    if (const char* v0 = khy::dev::env("KHY_COOKBOOK_VIEW"); v0 && *v0) viewFromName(v0, start);
     setView(start);
 
     app.window().setQuitOnEscape(false); // Esc releases the mouse instead
@@ -114,13 +114,13 @@ void CookbookPlayer::init(kke::Application& app) {
 
 void CookbookPlayer::setView(View v) {
     m_view = v;
-    // Four of the eight are kke::CameraRig's own modes; the rest are a
+    // Four of the eight are khy::CameraRig's own modes; the rest are a
     // camera placed by hand in update().
     switch (v) {
-    case View::First: m_rig.mode = kke::CameraRig::Mode::FirstPerson; break;
-    case View::Orbit: m_rig.mode = kke::CameraRig::Mode::Orbit; break;
-    case View::Cinematic: m_rig.mode = kke::CameraRig::Mode::Cinematic; break;
-    default: m_rig.mode = kke::CameraRig::Mode::ThirdPerson; break;
+    case View::First: m_rig.mode = khy::CameraRig::Mode::FirstPerson; break;
+    case View::Orbit: m_rig.mode = khy::CameraRig::Mode::Orbit; break;
+    case View::Cinematic: m_rig.mode = khy::CameraRig::Mode::Cinematic; break;
+    default: m_rig.mode = khy::CameraRig::Mode::ThirdPerson; break;
     }
 }
 
@@ -130,9 +130,9 @@ void CookbookPlayer::shake(float amount) { m_trauma = std::clamp(m_trauma + amou
 // Lua bindings: a table name, a function name and a C++ lambda. Arguments
 // come off the Lua stack; push the results and return how many.
 void CookbookPlayer::registerLua() {
-    auto* scripts = m_app->getModule<kke::ScriptModule>();
+    auto* scripts = m_app->getModule<khy::ScriptModule>();
     if (!scripts) return;
-    kke::ScriptVM& vm = scripts->vm();
+    khy::ScriptVM& vm = scripts->vm();
     // view.mode("topdown") switches; view.mode() says which one is on.
     vm.registerFunction("view", "mode", [this](lua_State* L) {
         if (lua_isstring(L, 1)) {
@@ -151,13 +151,13 @@ void CookbookPlayer::registerLua() {
     // view.path({ {pos = Vec(..), target = Vec(..), time = 0}, ... }, loop)
     vm.registerFunction("view", "path", [this](lua_State* L) {
         luaL_checktype(L, 1, LUA_TTABLE);
-        std::vector<kke::CameraRig::Keyframe> keys;
+        std::vector<khy::CameraRig::Keyframe> keys;
         const lua_Integer n = luaL_len(L, 1);
         for (lua_Integer i = 1; i <= n; ++i) {
             lua_geti(L, 1, i);
             const int k = lua_gettop(L);
-            keys.push_back({ kke::ScriptVM::fieldVec3(L, k, "pos", glm::vec3(0.0f)), kke::ScriptVM::fieldVec3(L, k, "target", glm::vec3(0.0f)),
-                             kke::ScriptVM::fieldNumber(L, k, "time", static_cast<float>(i - 1)) });
+            keys.push_back({ khy::ScriptVM::fieldVec3(L, k, "pos", glm::vec3(0.0f)), khy::ScriptVM::fieldVec3(L, k, "target", glm::vec3(0.0f)),
+                             khy::ScriptVM::fieldNumber(L, k, "time", static_cast<float>(i - 1)) });
             lua_pop(L, 1);
         }
         if (keys.size() < 2) return luaL_error(L, "view.path: needs at least two keyframes");
@@ -167,15 +167,15 @@ void CookbookPlayer::registerLua() {
     });
     // The same player.* as the starter template, so recipes run in both.
     vm.registerFunction("player", "position", [this](lua_State* L) {
-        kke::ScriptVM::pushVec3(L, m_rigid->world().characterPosition(m_player));
+        khy::ScriptVM::pushVec3(L, m_rigid->world().characterPosition(m_player));
         return 1;
     });
     vm.registerFunction("player", "teleport", [this](lua_State* L) {
-        m_loco->teleport(kke::ScriptVM::toVec3(L, 1, spawn));
+        m_loco->teleport(khy::ScriptVM::toVec3(L, 1, spawn));
         return 0;
     });
     vm.registerFunction("player", "facing", [this](lua_State* L) {
-        kke::ScriptVM::pushVec3(L, m_loco->facing());
+        khy::ScriptVM::pushVec3(L, m_loco->facing());
         return 1;
     });
 }
@@ -186,10 +186,10 @@ void CookbookPlayer::setCaptured(bool on) {
     m_app->window().setMouseCaptured(on);
 }
 
-void CookbookPlayer::onInput(const kke::InputEvent& e) {
-    if (e.type == kke::EventType::MouseDown && !m_captured && !m_app->toolsCaptureMouse() && !m_app->uiCapturesMouse() && e.button == kke::MouseButton::Left)
+void CookbookPlayer::onInput(const khy::InputEvent& e) {
+    if (e.type == khy::EventType::MouseDown && !m_captured && !m_app->toolsCaptureMouse() && !m_app->uiCapturesMouse() && e.button == khy::MouseButton::Left)
         setCaptured(true);
-    if (e.type == kke::EventType::KeyDown && !e.repeat && e.key == kke::Key::Escape) setCaptured(false);
+    if (e.type == khy::EventType::KeyDown && !e.repeat && e.key == khy::Key::Escape) setCaptured(false);
 }
 
 // --8<-- [start:forward]
@@ -208,11 +208,11 @@ glm::vec3 CookbookPlayer::moveForward() const {
 }
 // --8<-- [end:forward]
 
-void CookbookPlayer::update(const kke::UpdateContext& ctx) {
+void CookbookPlayer::update(const khy::UpdateContext& ctx) {
     const float dt = ctx.dt;
     m_time += dt;
-    kke::InputMap& in = m_input->map(0);
-    kke::RigidWorld& world = m_rigid->world();
+    khy::InputMap& in = m_input->map(0);
+    khy::RigidWorld& world = m_rigid->world();
 
     if (m_captured) {
         const glm::vec2 look = in.axis2("look");
@@ -230,7 +230,7 @@ void CookbookPlayer::update(const kke::UpdateContext& ctx) {
     const glm::vec2 move = in.axis2("move");
     const glm::vec3 fwd = moveForward();
     const glm::vec3 right = m_view == View::Side ? glm::vec3(1, 0, 0) : glm::normalize(glm::cross(fwd, glm::vec3(0, 1, 0)));
-    kke::Locomotion::Input li;
+    khy::Locomotion::Input li;
     li.move = fwd * move.y + right * move.x;
     li.move.y = 0.0f;
     if (glm::length(li.move) > 1e-3f) li.move = glm::normalize(li.move) * std::min(1.0f, glm::length(move));
@@ -246,7 +246,7 @@ void CookbookPlayer::update(const kke::UpdateContext& ctx) {
     // physics steps (the raw position jumps at 60 Hz and shakes the view).
     const glm::vec3 feet = world.characterDrawPosition(m_player, m_app->fixedAlpha());
 
-    kke::Camera& cam = m_app->camera();
+    khy::Camera& cam = m_app->camera();
     auto ray = [&world](const glm::vec3& from, const glm::vec3& dir, float maxDist) {
         const auto hit = world.raycast(from, dir, maxDist);
         return hit.hit ? hit.distance : maxDist;
@@ -258,7 +258,7 @@ void CookbookPlayer::update(const kke::UpdateContext& ctx) {
     case View::Third:
     case View::Orbit:
     case View::Cinematic:
-        // kke::CameraRig does these four: eyes, a spring arm that never
+        // khy::CameraRig does these four: eyes, a spring arm that never
         // goes through walls, an orbit, and a smooth keyframed path.
         m_rig.update(dt, feet, ray, cam);
         m_app->lighting().cutouts[0] = m_rig.cutout(); // third person: what is in the way is cut away round you
@@ -310,14 +310,14 @@ void CookbookPlayer::update(const kke::UpdateContext& ctx) {
     if (m_mannequin) m_mannequin->update(*m_loco, world, m_player, feet, m_view != View::First, dt);
 }
 
-void CookbookPlayer::render(const kke::RenderContext& ctx) {
+void CookbookPlayer::render(const khy::RenderContext& ctx) {
     if (!m_body || m_view == View::First) return;
     const glm::vec3 feet = m_rigid->world().characterDrawPosition(m_player, m_app->fixedAlpha());
     const glm::mat4 t = glm::rotate(glm::translate(glm::mat4(1.0f), feet), glm::radians(-m_loco->facingYaw()), glm::vec3(0, 1, 0));
     m_body->draw(ctx, t, 0.0f, 0.6f);
 }
 
-void CookbookPlayer::renderShadow(const kke::ShadowRenderContext& ctx) {
+void CookbookPlayer::renderShadow(const khy::ShadowRenderContext& ctx) {
     if (!m_body) return;
     const glm::vec3 feet = m_rigid->world().characterDrawPosition(m_player, m_app->fixedAlpha());
     m_body->drawShadow(ctx, glm::rotate(glm::translate(glm::mat4(1.0f), feet), glm::radians(-m_loco->facingYaw()), glm::vec3(0, 1, 0)));

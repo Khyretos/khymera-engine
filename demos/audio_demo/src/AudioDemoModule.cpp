@@ -1,21 +1,21 @@
 #include "AudioDemoModule.h"
 
-#include "kke/Application.h"
-#include "kke/ImpactSynth.h"
-#include "kke/Log.h"
-#include "kke/Timers.h"
-#include "kke/modules/AudioModule.h"
-#include "kke/DemoControls.h"
-#include "kke/modules/DemoControlsModule.h"
-#include "kke/modules/DemoPanelModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/SoundVisualizerModule.h"
-#include "kke/modules/OrbitCameraModule.h"
-#include "kke/modules/RigidBodyModule.h"
+#include "khy/Application.h"
+#include "khy/ImpactSynth.h"
+#include "khy/Log.h"
+#include "khy/Timers.h"
+#include "khy/modules/AudioModule.h"
+#include "khy/DemoControls.h"
+#include "khy/modules/DemoControlsModule.h"
+#include "khy/modules/DemoPanelModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/SoundVisualizerModule.h"
+#include "khy/modules/OrbitCameraModule.h"
+#include "khy/modules/RigidBodyModule.h"
 
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
-#include "kke/ui/Tools.h"
+#include "khy/ui/Tools.h"
 
 #include <algorithm>
 #include <cmath>
@@ -23,9 +23,9 @@
 #include <cstdlib>
 #include <typeindex>
 
-namespace kke_audio_demo {
+namespace khy_audio_demo {
 
-using Mat = kke::AudioMaterialTable;
+using Mat = khy::AudioMaterialTable;
 
 namespace {
 constexpr float kEar = 1.6f;
@@ -49,15 +49,15 @@ glm::vec3 colourOf(uint32_t material) {
 }
 
 // A unit cube (-0.5..0.5) with flat normals, one colour.
-kke::ModelData cubeData(uint32_t material) {
-    kke::ModelData d;
-    kke::ModelMaterial m;
+khy::ModelData cubeData(uint32_t material) {
+    khy::ModelData d;
+    khy::ModelMaterial m;
     m.name = "audio material " + std::to_string(material);
     m.baseColor = colourOf(material);
     m.metallic = material == Mat::Metal ? 0.7f : 0.0f;
     m.roughness = material == Mat::Glass || material == Mat::Metal ? 0.3f : 0.85f;
     d.materials.push_back(m);
-    kke::ModelMesh mesh;
+    khy::ModelMesh mesh;
     mesh.name = "cube";
     const glm::vec3 normals[6] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
     for (const glm::vec3& n : normals) {
@@ -66,7 +66,7 @@ kke::ModelData cubeData(uint32_t material) {
         const uint32_t base = uint32_t(mesh.vertices.size());
         const glm::vec2 corners[4] = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
         for (const glm::vec2& c : corners) {
-            kke::ModelVertex vert;
+            khy::ModelVertex vert;
             vert.position = (n + u * c.x + v * c.y) * 0.5f;
             vert.normal = n;
             vert.uv = c * 0.5f + 0.5f;
@@ -82,16 +82,16 @@ kke::ModelData cubeData(uint32_t material) {
 }
 } // namespace
 
-std::vector<kke::ModuleDependency> AudioDemoModule::dependencies() const {
+std::vector<khy::ModuleDependency> AudioDemoModule::dependencies() const {
     return {
-        {std::type_index(typeid(kke::AudioModule)), true, "it is the audio demo"},
-        {std::type_index(typeid(kke::RigidBodyModule)), true, "walls, floors and crates are Jolt bodies: the sound's rays hit them"},
-        {std::type_index(typeid(kke::ModelModule)), true, "draws the stations"},
-        {std::type_index(typeid(kke::OrbitCameraModule)), true, "turning the camera turns your ears"},
+        {std::type_index(typeid(khy::AudioModule)), true, "it is the audio demo"},
+        {std::type_index(typeid(khy::RigidBodyModule)), true, "walls, floors and crates are Jolt bodies: the sound's rays hit them"},
+        {std::type_index(typeid(khy::ModelModule)), true, "draws the stations"},
+        {std::type_index(typeid(khy::OrbitCameraModule)), true, "turning the camera turns your ears"},
     };
 }
 
-kke::ModelModule::ModelId AudioDemoModule::cubeModel(uint32_t material) {
+khy::ModelModule::ModelId AudioDemoModule::cubeModel(uint32_t material) {
     auto it = m_cubes.find(material);
     if (it != m_cubes.end()) return it->second;
     const ModelId id = m_models->add(cubeData(material), "audio_demo/cube/" + std::to_string(material));
@@ -102,9 +102,9 @@ kke::ModelModule::ModelId AudioDemoModule::cubeModel(uint32_t material) {
 void AudioDemoModule::box(const glm::vec3& min, const glm::vec3& max, uint32_t material, bool visible) {
     const glm::vec3 lo = glm::min(min, max), hi = glm::max(min, max);
     const glm::vec3 centre = (lo + hi) * 0.5f, size = hi - lo;
-    kke::RigidWorld::BodyDesc d;
-    d.shape = kke::RigidWorld::Shape::Box;
-    d.motion = kke::RigidWorld::Motion::Static;
+    khy::RigidWorld::BodyDesc d;
+    d.shape = khy::RigidWorld::Shape::Box;
+    d.motion = khy::RigidWorld::Motion::Static;
     d.halfExtents = size * 0.5f;
     d.position = centre;
     d.material = material;
@@ -273,32 +273,32 @@ void AudioDemoModule::buildWorld() {
     m_circler = m_models->spawn(cubeModel(Mat::Plastic), glm::mat4(1.0f));
 }
 
-void AudioDemoModule::init(kke::Application& app) {
+void AudioDemoModule::init(khy::Application& app) {
     m_app = &app;
-    m_audio = app.getModule<kke::AudioModule>();
-    m_bodies = app.getModule<kke::RigidBodyModule>();
-    m_models = app.getModule<kke::ModelModule>();
-    m_camera = app.getModule<kke::OrbitCameraModule>();
+    m_audio = app.getModule<khy::AudioModule>();
+    m_bodies = app.getModule<khy::RigidBodyModule>();
+    m_models = app.getModule<khy::ModelModule>();
+    m_camera = app.getModule<khy::OrbitCameraModule>();
     m_camera->setDistanceLimits(2.0f, 60.0f);
     // You listen from each station's ears: the stick turns your head, it
     // does not walk the view away from them.
     m_camera->setWalkMoves(false);
     m_audio->listenerOverride = [this] { return listener(); };
     buildWorld();
-    m_tour = envOn("KKE_AUDIO_DEMO_TOUR");
-    m_exitAfterTour = envOn("KKE_AUDIO_DEMO_EXIT");
-    kke::log::get(name())->info("Audio demo: {} stations{}", m_stations.size(), m_tour ? ", touring" : "");
+    m_tour = envOn("KHY_AUDIO_DEMO_TOUR");
+    m_exitAfterTour = envOn("KHY_AUDIO_DEMO_EXIT");
+    khy::log::get(name())->info("Audio demo: {} stations{}", m_stations.size(), m_tour ? ", touring" : "");
     enter(0);
     defineInput();
     buildPanel();
 }
 
-kke::Listener AudioDemoModule::listener() const {
-    kke::Listener l;
+khy::Listener AudioDemoModule::listener() const {
+    khy::Listener l;
     if (m_current < 0) return l;
     l.position = m_stations[size_t(m_current)].ears;
     // Where the camera looks, level: turning the view turns your head.
-    const kke::Camera& cam = m_app->camera();
+    const khy::Camera& cam = m_app->camera();
     glm::vec3 f = cam.target - cam.position;
     f.y = 0.0f;
     l.forward = glm::length(f) > 1e-4f ? glm::normalize(f) : glm::vec3(0, 0, 1);
@@ -335,8 +335,8 @@ void AudioDemoModule::enter(int index) {
     m_tourLeft = s.tourSeconds;
     if (s.kind == Kind::Circle) {
         m_modeBefore = m_audio->spatialMode();
-        if (m_modeBefore == kke::SpatialMode::Stereo) {
-            m_audio->setSpatialMode(kke::AudioModule::hrtfAvailable() ? kke::SpatialMode::Hrtf : kke::SpatialMode::Binaural);
+        if (m_modeBefore == khy::SpatialMode::Stereo) {
+            m_audio->setSpatialMode(khy::AudioModule::hrtfAvailable() ? khy::SpatialMode::Hrtf : khy::SpatialMode::Binaural);
             m_forcedBinaural = true;
         }
     }
@@ -344,7 +344,7 @@ void AudioDemoModule::enter(int index) {
     m_models->setTransform(m_earsMarker, glm::scale(glm::translate(glm::mat4(1.0f), s.ears), glm::vec3(0.25f, 0.3f, 0.25f)));
     m_models->setVisible(m_walker, s.kind == Kind::Footsteps);
     m_models->setVisible(m_circler, s.kind == Kind::Circle);
-    kke::log::get(name())->info("Station {}/{}: {}", m_current + 1, m_stations.size(), s.title);
+    khy::log::get(name())->info("Station {}/{}: {}", m_current + 1, m_stations.size(), s.title);
 }
 
 void AudioDemoModule::tickStation(float dt) {
@@ -355,7 +355,7 @@ void AudioDemoModule::tickStation(float dt) {
         if (const uint32_t id = m_audio->playImpact(e.position, e.material, e.intensity)) m_emitterOf[id] = int(i);
         m_nextHit[i] += e.period;
     }
-    kke::RigidWorld& world = m_bodies->world();
+    khy::RigidWorld& world = m_bodies->world();
     switch (s.kind) {
         case Kind::Crates: {
             static const uint32_t mats[6] = {Mat::Wood, Mat::Metal, Mat::Plastic, Mat::Rubber, Mat::Glass, Mat::Stone};
@@ -366,9 +366,9 @@ void AudioDemoModule::tickStation(float dt) {
                 ++m_crateCount;
                 Crate c;
                 c.size = 0.5f;
-                kke::RigidWorld::BodyDesc d;
-                d.shape = kke::RigidWorld::Shape::Box;
-                d.motion = kke::RigidWorld::Motion::Dynamic;
+                khy::RigidWorld::BodyDesc d;
+                d.shape = khy::RigidWorld::Shape::Box;
+                d.motion = khy::RigidWorld::Motion::Dynamic;
                 d.halfExtents = glm::vec3(c.size * 0.5f);
                 d.position = s.ears + glm::vec3(side, 3.2f - kEar, 4.0f);
                 d.angularVelocity = glm::vec3(1.5f, 0.4f, -1.0f);
@@ -401,7 +401,7 @@ void AudioDemoModule::tickStation(float dt) {
             m_models->setTransform(m_walker, glm::scale(glm::translate(glm::mat4(1.0f), feet + glm::vec3(0, 0.9f, 0)), glm::vec3(0.4f, 1.8f, 0.3f)));
             if (m_time >= m_nextStep) {
                 m_nextStep = m_time + 0.55f;
-                const kke::RigidWorld::RayHit hit = world.raycast(feet + glm::vec3(0, 0.5f, 0), glm::vec3(0, -1, 0), 1.0f);
+                const khy::RigidWorld::RayHit hit = world.raycast(feet + glm::vec3(0, 0.5f, 0), glm::vec3(0, -1, 0), 1.0f);
                 const uint32_t ground = hit.hit ? hit.material : uint32_t(Mat::Dirt);
                 const float sideStep = (m_stepCount++ % 2 == 0) ? -0.12f : 0.12f;
                 m_audio->playFootstep(feet + glm::vec3(0, 0, sideStep), ground, 0.6f);
@@ -430,7 +430,7 @@ void AudioDemoModule::tickStation(float dt) {
 
 void AudioDemoModule::measure() {
     // Everything playing is this station's: entering one stops the rest.
-    for (const kke::ActiveSound& a : m_audio->mixer().activeSounds()) {
+    for (const khy::ActiveSound& a : m_audio->mixer().activeSounds()) {
         if (a.id == m_audio->ambienceVoice()) continue; // the mood's loop, not the station's
         const bool first = m_seen.insert(a.id).second;
         if (first) {
@@ -446,12 +446,12 @@ void AudioDemoModule::measure() {
             if (a.viaOpening) m_measured.emitterVia[size_t(it->second)] = true;
         }
     }
-    const kke::RoomAcoustics& r = m_audio->room();
+    const khy::RoomAcoustics& r = m_audio->room();
     m_measured.rt60 = r.rt60;
     m_measured.wet = r.wet;
     m_measured.openness = r.openness;
     m_measured.openings = r.openings.size();
-    m_measured.echoes = m_audio->roomTracker().echoes(kke::AudioMixer::kMaxEchoes, m_audio->materials()).size();
+    m_measured.echoes = m_audio->roomTracker().echoes(khy::AudioMixer::kMaxEchoes, m_audio->materials()).size();
     m_measured.maxRays = std::max(m_measured.maxRays, m_audio->raysLastFrame());
 }
 
@@ -460,25 +460,25 @@ void AudioDemoModule::logMeasured(const Station& s, const Measured& m) const {
     for (size_t i = 0; i < s.emitters.size() && i < m.emitterThrough.size(); ++i)
         emitters += fmt::format("{}{} {:.2f}{}", emitters.empty() ? "; " : ", ", s.emitters[i].label, m.emitterThrough[i],
                                 m.emitterVia[i] ? " (via opening)" : "");
-    kke::log::get(name())->info("  {}: {} sounds, room RT60 {:.2f} s wet {:.2f} open {:.2f} ({} openings), {} echoes, "
+    khy::log::get(name())->info("  {}: {} sounds, room RT60 {:.2f} s wet {:.2f} open {:.2f} ({} openings), {} echoes, "
                                 "least through walls {:.2f}, {} through an opening, peak {:.2f}, max rays/frame {}{}",
                                 s.title, m.sounds, m.rt60, m.wet, m.openness, m.openings, m.echoes, m.minTransmission, m.throughDoor,
                                 m.peak, m.maxRays, emitters);
 }
 
-void AudioDemoModule::update(const kke::UpdateContext& ctx) {
+void AudioDemoModule::update(const khy::UpdateContext& ctx) {
     if (m_current < 0 || m_stations.empty()) return;
     m_stationIndex = m_current;
     m_time += ctx.dt;
     tickStation(ctx.dt);
     measure();
-    if (m_tour && kke::tickDown(m_tourLeft, ctx.dt)) {
+    if (m_tour && khy::tickDown(m_tourLeft, ctx.dt)) {
         if (m_current + 1 < int(m_stations.size())) {
             enter(m_current + 1);
         } else {
             logMeasured(m_stations[size_t(m_current)], m_measured);
             m_tour = false;
-            kke::log::get(name())->info("Tour done");
+            khy::log::get(name())->info("Tour done");
             if (m_exitAfterTour) m_app->window().requestClose();
         }
     }
@@ -488,31 +488,31 @@ void AudioDemoModule::renderUi() {
     // The engine's own F1 panels (developer tools) start folded, once every window exists
     // (the second frame): the demo is the RmlUi panel (buildPanel).
     if (++m_uiFrames != 2) return;
-    kke::ui::tools::foldPanels({ "Performance", "Audio", "Rigid bodies (Jolt)", "Camera" });
+    khy::ui::tools::foldPanels({ "Performance", "Audio", "Rigid bodies (Jolt)", "Camera" });
 }
 
 void AudioDemoModule::defineInput() {
-    // The controls every demo shares (kke/DemoControls.h): LB/RB or Tab
+    // The controls every demo shares (khy/DemoControls.h): LB/RB or Tab
     // walk the stations, R starts one again, and on the Pings station R2 /
     // a left click pings (Ctrl+Q does it anywhere, as in every game).
-    auto* c = m_app->getModule<kke::DemoControlsModule>();
+    auto* c = m_app->getModule<khy::DemoControlsModule>();
     if (!c) return;
     std::vector<std::string> titles;
     titles.reserve(m_stations.size());
     for (const Station& st : m_stations) titles.push_back(st.title);
     c->scenes(titles, [this] { return std::max(m_current, 0); }, [this](int i) { enter(i); });
-    c->relabel(kke::demo_controls::kSceneNext, "Next station");
-    c->relabel(kke::demo_controls::kScenePrev, "Previous station");
-    c->relabel(kke::demo_controls::kReset, "Start the station again");
+    c->relabel(khy::demo_controls::kSceneNext, "Next station");
+    c->relabel(khy::demo_controls::kScenePrev, "Previous station");
+    c->relabel(khy::demo_controls::kReset, "Start the station again");
     auto pings = [this] { return m_current >= 0 && m_stations[size_t(m_current)].kind == Kind::Pings; };
     c->onPress("fire", "ping", [this] { m_audio->ping(); }, pings);
-    c->onPress(kke::demo_controls::kReset, "start the station again", [this] { enter(m_current); });
+    c->onPress(khy::demo_controls::kReset, "start the station again", [this] { enter(m_current); });
 }
 
-// The demo's panel (RmlUi, kke::DemoPanelModule): View on a controller or
+// The demo's panel (RmlUi, khy::DemoPanelModule): View on a controller or
 // F3 opens it, the mouse just clicks. Text rows follow the station.
 void AudioDemoModule::buildPanel() {
-    auto* panel = m_app->getModule<kke::DemoPanelModule>();
+    auto* panel = m_app->getModule<khy::DemoPanelModule>();
     if (!panel) return;
     auto& s = panel->section("Audio demo");
     s.hint("{scene.prev} {scene.next} station  {reset} again  right-drag turns your head, the wheel zooms",
@@ -534,14 +534,14 @@ void AudioDemoModule::buildPanel() {
         for (const Emitter& e : m_stations[size_t(m_current)].emitters) {
             if (!out.empty()) out += ", ";
             // The default material says nothing, so it is left out (task 152).
-            const std::string material = kke::SoundVisualizerModule::captionMaterial(e.material, m_audio->materials().get(e.material).name);
+            const std::string material = khy::SoundVisualizerModule::captionMaterial(e.material, m_audio->materials().get(e.material).name);
             out += material.empty() ? std::string(e.label) : std::string(e.label) + " (" + material + ")";
         }
         return out;
     });
     s.heading("What the engine hears here");
     s.text([this] {
-        const kke::RoomAcoustics& r = m_audio->room();
+        const khy::RoomAcoustics& r = m_audio->room();
         char buf[240];
         std::snprintf(buf, sizeof(buf), "Room: RT60 %.2f s, reverb %.0f%%, open %.0f%%. Sounds %d, least through walls %.0f%%, via a door %d",
                       double(r.rt60), double(r.wet * 100.0f), double(r.openness * 100.0f), m_measured.sounds,
@@ -549,18 +549,18 @@ void AudioDemoModule::buildPanel() {
         return std::string(buf);
     });
     s.heading("Switches");
-    kke::AudioModule::Settings& set = m_audio->settings;
+    khy::AudioModule::Settings& set = m_audio->settings;
     s.toggle("Reverb", &set.reverb);
     s.toggle("Walls muffle", &set.occlusion);
     s.toggle("Openings", &set.openings);
     // Speakers, the built-in headphone model, or Steam Audio's measured HRTF.
-    m_modes = { kke::SpatialMode::Stereo, kke::SpatialMode::Binaural };
+    m_modes = { khy::SpatialMode::Stereo, khy::SpatialMode::Binaural };
     std::vector<std::string> names = { "Speakers", "Binaural" };
-    if (kke::AudioModule::hrtfAvailable()) {
-        m_modes.push_back(kke::SpatialMode::Hrtf);
+    if (khy::AudioModule::hrtfAvailable()) {
+        m_modes.push_back(khy::SpatialMode::Hrtf);
         names.push_back("Steam Audio HRTF");
     }
-    s.choice("Sound for", kke::DemoPanelModule::Ref<int>([this] {
+    s.choice("Sound for", khy::DemoPanelModule::Ref<int>([this] {
                  const auto it = std::find(m_modes.begin(), m_modes.end(), m_audio->spatialMode());
                  m_modeIndex = it == m_modes.end() ? 0 : static_cast<int>(it - m_modes.begin());
                  return &m_modeIndex;
@@ -576,4 +576,4 @@ void AudioDemoModule::shutdown() {
     if (m_audio) m_audio->listenerOverride = nullptr;
 }
 
-} // namespace kke_audio_demo
+} // namespace khy_audio_demo

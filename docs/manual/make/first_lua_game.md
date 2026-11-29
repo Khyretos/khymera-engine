@@ -4,13 +4,13 @@
 
 *Break the Targets* (`games/first_lua_game/`). One 230-line Lua file is a whole game: start button, clock, score, HUD, results screen, saved best.
 
-Run it: `cd build/bin && ./kke game first_lua_game`. The page that describes the game: [first_lua_game](../../demos/first_lua_game.md).
+Run it: `cd build/bin && ./khy game first_lua_game`. The page that describes the game: [first_lua_game](../../demos/first_lua_game.md).
 
 ## Do this
 
 1. Read `scripts/targets.lua` top to bottom; it is written in the order a round happens.
 2. Spawn what the player shoots with `models.spawn` and `breakable.*`, and listen for the engine event that says one broke.
-3. Put the start/stop button in the world with kke::WorldButtons (the `button` table), not in a menu.
+3. Put the start/stop button in the world with khy::WorldButtons (the `button` table), not in a menu.
 4. Draw the HUD from `targets_hud.rml` (RML is HTML-like markup, RCSS is its CSS) and update it from the script with `ui.*`.
 5. Keep the best score with the `store` table so it survives a restart.
 
@@ -21,7 +21,7 @@ Run it: `cd build/bin && ./kke game first_lua_game`. The page that describes the
 - Screens (RML/RCSS): `scripts/targets_hud.rml`.
 - 11 files in the folder; no C++ beyond `main.cpp`, which only lists the modules.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `models`, `breakable`, `button`, `ui`, `store`, `timer`, `hook`.
-- C++ headers worth reading: `kke/BulletDamage.h`, `kke/WorldButtons.h` ([all headers](../reference/cpp-api.md)).
+- C++ headers worth reading: `khy/BulletDamage.h`, `khy/WorldButtons.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [SCRIPTING.md](../../SCRIPTING.md), [BREAKABLES.md](../../BREAKABLES.md), [STORAGE.md](../../STORAGE.md), [AUDIO.md](../../AUDIO.md).
 
 All the recipes: [make this kind of game](index.md). The project layout and how a demo is put together: [projects](../projects.md), [anatomy of a demo](../demo-anatomy.md).

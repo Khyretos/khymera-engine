@@ -5,15 +5,15 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
-#include "kke/MeltVolume.h"
-#include "kke/Steps.h"
-#include "kke/ParticleFluid.h"
+#include "khy/MeltVolume.h"
+#include "khy/Steps.h"
+#include "khy/ParticleFluid.h"
 
 #include <gtest/gtest.h>
 
 namespace {
-kke::MeltVolume makeCube() {
-    kke::MeltVolume v(glm::ivec3(10), glm::vec3(-0.5f, 0.0f, -0.5f), 0.1f);
+khy::MeltVolume makeCube() {
+    khy::MeltVolume v(glm::ivec3(10), glm::vec3(-0.5f, 0.0f, -0.5f), 0.1f);
     v.fillBox(glm::vec3(-0.3f, 0.0f, -0.3f), glm::vec3(0.3f, 0.6f, 0.3f), -10.0f);
     v.material().meltingPoint = 0.0f;
     return v;
@@ -21,7 +21,7 @@ kke::MeltVolume makeCube() {
 } // namespace
 
 TEST(MeltVolume, SurfaceIsClosedAroundTheSolid) {
-    kke::MeltVolume v = makeCube();
+    khy::MeltVolume v = makeCube();
     ASSERT_TRUE(v.rebuildMesh());
     EXPECT_FALSE(v.rebuildMesh()); // nothing changed: no rebuild
     ASSERT_GT(v.meshIndices().size(), 0u);
@@ -45,7 +45,7 @@ TEST(MeltVolume, SurfaceIsClosedAroundTheSolid) {
 }
 
 TEST(MeltVolume, SignedDistanceSign) {
-    kke::MeltVolume v = makeCube();
+    khy::MeltVolume v = makeCube();
     glm::vec3 n;
     EXPECT_LT(v.signedDistance(glm::vec3(0.0f, 0.3f, 0.0f), n), 0.0f);
     EXPECT_GT(v.signedDistance(glm::vec3(0.0f, 0.9f, 0.0f), n), 0.0f);
@@ -54,10 +54,10 @@ TEST(MeltVolume, SignedDistanceSign) {
 }
 
 TEST(MeltVolume, HotLiquidMeltsItAndMeltBecomesLiquid) {
-    kke::MeltVolume v = makeCube();
-    kke::ParticleFluid::Params fp;
+    khy::MeltVolume v = makeCube();
+    khy::ParticleFluid::Params fp;
     fp.radius = 0.03f;
-    kke::ParticleFluid fluid(fp, 2000);
+    khy::ParticleFluid fluid(fp, 2000);
     fluid.addCollider([&](const glm::vec3& p, glm::vec3& n) { return v.signedDistance(p, n); });
     // A blanket of 1200 C "lava" on top.
     for (int x = -4; x <= 4; ++x)
@@ -75,8 +75,8 @@ TEST(MeltVolume, HotLiquidMeltsItAndMeltBecomesLiquid) {
 }
 
 TEST(MeltVolume, NoHeatNoMelt) {
-    kke::MeltVolume v = makeCube();
-    kke::ParticleFluid fluid(kke::ParticleFluid::Params{}, 10);
+    khy::MeltVolume v = makeCube();
+    khy::ParticleFluid fluid(khy::ParticleFluid::Params{}, 10);
     for (int i = 0; i < 60; ++i) v.step(1.0f / 60.0f, fluid);
     EXPECT_FLOAT_EQ(v.solidFraction(), 1.0f);
 }
@@ -85,7 +85,7 @@ TEST(MeltVolume, NoHeatNoMelt) {
 // the grid's own boundary must not act as a wall. Just outside the grid the
 // distance field has to keep growing, not collapse to one cell.
 TEST(MeltVolume, GridBoundaryIsNotAWall) {
-    kke::MeltVolume v = makeCube(); // grid x in [-0.5, 0.5], block x in [-0.3, 0.3]
+    khy::MeltVolume v = makeCube(); // grid x in [-0.5, 0.5], block x in [-0.3, 0.3]
     glm::vec3 n;
     for (float x : { 0.45f, 0.5f, 0.55f, 0.58f }) {
         float d = v.signedDistance(glm::vec3(x, 0.05f, 0.0f), n);
@@ -93,9 +93,9 @@ TEST(MeltVolume, GridBoundaryIsNotAWall) {
         EXPECT_GT(n.x, 0.5f) << "x=" << x;     // and pointing away from it
     }
     // A droplet sliding off the block's side keeps going outward.
-    kke::ParticleFluid::Params fp;
+    khy::ParticleFluid::Params fp;
     fp.radius = 0.03f;
-    kke::ParticleFluid fluid(fp, 10);
+    khy::ParticleFluid fluid(fp, 10);
     fluid.addCollider([&](const glm::vec3& p, glm::vec3& nn) { return v.signedDistance(p, nn); });
     fluid.add(glm::vec3(0.4f, 0.03f, 0.0f), glm::vec3(1.0f, 0.0f, 0.0f), 20.0f, 0);
     for (int i = 0; i < 60; ++i) fluid.step(1.0f / 60.0f);
@@ -105,7 +105,7 @@ TEST(MeltVolume, GridBoundaryIsNotAWall) {
 // Kees's report: "some pieces keep floating". A piece with nothing under
 // it falls and lands on what's below; what stands on the ground stays.
 TEST(MeltVolume, LoosePiecesFallAndLand) {
-    kke::MeltVolume v(glm::ivec3(10), glm::vec3(-0.5f, 0.0f, -0.5f), 0.1f);
+    khy::MeltVolume v(glm::ivec3(10), glm::vec3(-0.5f, 0.0f, -0.5f), 0.1f);
     v.fillBox(glm::vec3(-0.3f, 0.0f, -0.3f), glm::vec3(0.3f, 0.2f, 0.3f), -10.0f); // a slab on the ground (2 cells)
     v.fillBox(glm::vec3(-0.1f, 0.6f, -0.1f), glm::vec3(0.1f, 0.8f, 0.1f), -10.0f); // a lump in the air above it
     v.material().meltingPoint = 0.0f;
@@ -125,7 +125,7 @@ TEST(MeltVolume, LoosePiecesFallAndLand) {
 }
 
 TEST(MeltVolume, SoftMaterialSagsIntoAHole) {
-    kke::MeltVolume v(glm::ivec3(6, 8, 6), glm::vec3(-0.3f, 0.0f, -0.3f), 0.1f);
+    khy::MeltVolume v(glm::ivec3(6, 8, 6), glm::vec3(-0.3f, 0.0f, -0.3f), 0.1f);
     // A bridge: two legs and a deck, warm enough to be soft but not melting.
     v.fillBox(glm::vec3(-0.3f, 0.0f, -0.1f), glm::vec3(-0.1f, 0.6f, 0.1f), 55.0f);
     v.fillBox(glm::vec3(0.1f, 0.0f, -0.1f), glm::vec3(0.3f, 0.6f, 0.1f), 55.0f);
@@ -145,8 +145,8 @@ namespace {
 
 // A mushroom of ice: a 50 x 25 x 50 cm cap on a square neck `neck` metres
 // wide and 25 cm tall, 2.5 cm voxels. The neck at `neckTemp` degrees.
-kke::MeltVolume mushroom(float neck, float neckTemp) {
-    kke::MeltVolume v(glm::ivec3(24), glm::vec3(-0.3f, 0.0f, -0.3f), 0.025f);
+khy::MeltVolume mushroom(float neck, float neckTemp) {
+    khy::MeltVolume v(glm::ivec3(24), glm::vec3(-0.3f, 0.0f, -0.3f), 0.025f);
     v.material().meltingPoint = 0.0f;
     v.material().weakening = 5.0f;
     v.fillBox(glm::vec3(-0.25f, 0.25f, -0.25f), glm::vec3(0.25f, 0.5f, 0.25f), -15.0f);
@@ -155,7 +155,7 @@ kke::MeltVolume mushroom(float neck, float neckTemp) {
 }
 
 // Height of the middle of what is solid.
-float solidHeight(const kke::MeltVolume& v) {
+float solidHeight(const khy::MeltVolume& v) {
     float sum = 0.0f, w = 0.0f;
     for (int z = 0; z < 24; ++z)
         for (int y = 0; y < 24; ++y)
@@ -168,9 +168,9 @@ float solidHeight(const kke::MeltVolume& v) {
     return w > 0.0f ? sum / w : 0.0f;
 }
 
-size_t settle(kke::MeltVolume& v, float seconds, double* worstMs = nullptr) {
+size_t settle(khy::MeltVolume& v, float seconds, double* worstMs = nullptr) {
     size_t gave = 0;
-    for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, seconds, 1.0f / 60.0f)) {
+    for ([[maybe_unused]] const float t : khy::stepsBelow<float>(0.0f, seconds, 1.0f / 60.0f)) {
         gave += v.carryWeight(1.0f / 60.0f, nullptr);
         v.collapse(1.0f / 60.0f);
         if (worstMs) *worstMs = std::max(*worstMs, v.weightStats().ms);
@@ -181,7 +181,7 @@ size_t settle(kke::MeltVolume& v, float seconds, double* worstMs = nullptr) {
 } // namespace
 
 TEST(MeltVolume, ACapOnAThickColdNeckStands) {
-    kke::MeltVolume v = mushroom(0.25f, -15.0f);
+    khy::MeltVolume v = mushroom(0.25f, -15.0f);
     const float h0 = solidHeight(v);
     double worst = 0.0;
     EXPECT_EQ(settle(v, 2.0f, &worst), 0u);
@@ -195,7 +195,7 @@ TEST(MeltVolume, ACapOnAThickColdNeckStands) {
 TEST(MeltVolume, ACapOnANeckNearMeltingSinksAsTheNeckGivesWay) {
     // The same neck, a degree under melting: it has lost most of its
     // strength and can't carry the cap any more (before: it stood for ever).
-    kke::MeltVolume v = mushroom(0.25f, -1.0f);
+    khy::MeltVolume v = mushroom(0.25f, -1.0f);
     const float h0 = solidHeight(v);
     EXPECT_GT(settle(v, 4.0f), 0u);
     EXPECT_GT(v.weightStats().crushed, 0u);
@@ -205,14 +205,14 @@ TEST(MeltVolume, ACapOnANeckNearMeltingSinksAsTheNeckGivesWay) {
 }
 
 TEST(MeltVolume, AThinStalkCantHoldACapEvenCold) {
-    kke::MeltVolume v = mushroom(0.05f, -15.0f);
+    khy::MeltVolume v = mushroom(0.05f, -15.0f);
     EXPECT_GT(settle(v, 4.0f), 0u);
     EXPECT_LT(v.density(glm::vec3(0.2f, 0.3f, 0.2f)), 0.5f) << "the cap's corner left its place";
     EXPECT_GT(v.density(glm::vec3(0.2f, 0.05f, 0.2f)), 0.5f) << "it is on the ground";
 }
 
 TEST(MeltVolume, AnOverhangTooLongBreaksOffAndFalls) {
-    kke::MeltVolume v(glm::ivec3(24), glm::vec3(-0.3f, 0.0f, -0.3f), 0.025f);
+    khy::MeltVolume v(glm::ivec3(24), glm::vec3(-0.3f, 0.0f, -0.3f), 0.025f);
     v.material().meltingPoint = 0.0f;
     // A pillar with a long thin shelf sticking out of its top.
     v.fillBox(glm::vec3(-0.3f, 0.0f, -0.1f), glm::vec3(-0.15f, 0.5f, 0.1f), -15.0f);
@@ -224,7 +224,7 @@ TEST(MeltVolume, AnOverhangTooLongBreaksOffAndFalls) {
 }
 
 TEST(MeltVolume, WithoutWeightAThinStalkStandsAsBefore) {
-    kke::MeltVolume v = mushroom(0.05f, -15.0f);
+    khy::MeltVolume v = mushroom(0.05f, -15.0f);
     v.material().carriesWeight = false;
     const float h0 = solidHeight(v);
     EXPECT_EQ(settle(v, 2.0f), 0u);
@@ -236,21 +236,21 @@ namespace {
 // The melt demo's pour (demos/melt_demo): a 1200 C stream from 1.5 m onto
 // the middle of a block of ice, `seconds` long. Returns the block.
 struct Pour {
-    kke::ParticleFluid fluid;
-    kke::MeltVolume block;
+    khy::ParticleFluid fluid;
+    khy::MeltVolume block;
     Pour() : fluid(params(), 3000), block(glm::ivec3(24), glm::vec3(-0.3f, 0.0f, -0.3f), 0.025f) {
-        kke::FluidMaterial lava;
+        khy::FluidMaterial lava;
         lava.viscosityHot = 0.03f;
         lava.viscosityCold = 0.15f;
         lava.hotTemperature = 1200.0f;
         lava.solidifyTemperature = 550.0f;
         fluid.setMaterial(0, lava);
-        kke::FluidMaterial water;
+        khy::FluidMaterial water;
         water.viscosityHot = 0.01f;
         water.viscosityCold = 0.02f;
         water.hotTemperature = 100.0f;
         fluid.setMaterial(1, water);
-        kke::MeltMaterial& mm = block.material();
+        khy::MeltMaterial& mm = block.material();
         mm.meltingPoint = 0.0f;
         mm.heatCapacity = 1.0f;
         mm.meltRate = 0.002f;
@@ -261,8 +261,8 @@ struct Pour {
         mm.weakening = 4.0f;
         fluid.addCollider([this](const glm::vec3& p, glm::vec3& n) { return block.signedDistance(p, n); });
     }
-    static kke::ParticleFluid::Params params() {
-        kke::ParticleFluid::Params fp;
+    static khy::ParticleFluid::Params params() {
+        khy::ParticleFluid::Params fp;
         fp.radius = 0.03f;
         fp.boundsMin = glm::vec3(-2.8f, -1.0f, -2.8f);
         fp.boundsMax = glm::vec3(2.8f, 10.0f, 2.8f);
@@ -282,7 +282,7 @@ struct Pour {
             return static_cast<float>(rng >> 8) * (1.0f / 16777216.0f);
         };
         float acc = 0.0f;
-        const bool log = std::getenv("KKE_MELT_TEST_LOG") != nullptr;
+        const bool log = std::getenv("KHY_MELT_TEST_LOG") != nullptr;
         for (int i = 0; i < int(seconds * 60.0f); ++i) {
             acc += 120.0f / 60.0f;
             while (acc >= 1.0f) {
@@ -353,7 +353,7 @@ struct ReferenceMesh {
     std::vector<float> glow;
     std::vector<uint32_t> indices;
 };
-ReferenceMesh referenceMesh(const kke::MeltVolume& v, float startTemperature) {
+ReferenceMesh referenceMesh(const khy::MeltVolume& v, float startTemperature) {
     ReferenceMesh m;
     const glm::ivec3 dims = v.dims();
     auto inGrid = [&](const glm::ivec3& c) { return c.x >= 0 && c.y >= 0 && c.z >= 0 && c.x < dims.x && c.y < dims.y && c.z < dims.z; };
@@ -426,7 +426,7 @@ ReferenceMesh referenceMesh(const kke::MeltVolume& v, float startTemperature) {
 // hair (the test's copy and the engine's are compiled apart, and a
 // compiler may fuse a multiply and an add in one and not the other).
 // Bit for bit is checked outside the suite with fusing off (TEST-pf4.md).
-void expectSameMesh(const kke::MeltVolume& v, const ReferenceMesh& want) {
+void expectSameMesh(const khy::MeltVolume& v, const ReferenceMesh& want) {
     ASSERT_EQ(v.meshPositions().size(), want.positions.size());
     ASSERT_EQ(v.meshIndices().size(), want.indices.size());
     EXPECT_EQ(v.meshIndices(), want.indices);
@@ -439,7 +439,7 @@ void expectSameMesh(const kke::MeltVolume& v, const ReferenceMesh& want) {
 
 // density() and temperature() between voxel centres, the plain way: the
 // eight voxels round the point, each read with its own bounds test.
-float referenceTrilinear(const kke::MeltVolume& v, const glm::vec3& p, bool temperature, float outside) {
+float referenceTrilinear(const khy::MeltVolume& v, const glm::vec3& p, bool temperature, float outside) {
     const glm::ivec3 dims = v.dims();
     auto sample = [&](int x, int y, int z) {
         if (x < 0 || y < 0 || z < 0 || x >= dims.x || y >= dims.y || z >= dims.z) return outside;
@@ -461,7 +461,7 @@ float referenceTrilinear(const kke::MeltVolume& v, const glm::vec3& p, bool temp
 // vertex for vertex and bit for bit: the block must not look different.
 TEST(MeltVolume, TheFastMeshIsExactlyThePlainOne) {
     const float start = -10.0f;
-    kke::MeltVolume v = makeCube();
+    khy::MeltVolume v = makeCube();
     v.material().carriesWeight = false;
     ASSERT_TRUE(v.rebuildMesh());
     {
@@ -470,12 +470,12 @@ TEST(MeltVolume, TheFastMeshIsExactlyThePlainOne) {
     }
     // Hot liquid poured on one corner eats an uneven hole into it; the
     // mesh is compared several times on the way, and again at the end.
-    kke::ParticleFluid::Params fp;
+    khy::ParticleFluid::Params fp;
     fp.radius = 0.03f;
     fp.boundsMin = glm::vec3(-1.0f, -1.0f, -1.0f);
     fp.boundsMax = glm::vec3(1.0f, 3.0f, 1.0f);
     fp.groundY = 0.0f;
-    kke::ParticleFluid fluid(fp, 400);
+    khy::ParticleFluid fluid(fp, 400);
     fluid.addCollider([&v](const glm::vec3& p, glm::vec3& n) { return v.signedDistance(p, n); });
     size_t compared = 0;
     for (int step = 0; step < 240; ++step) {
@@ -502,16 +502,16 @@ TEST(MeltVolume, TheFastMeshIsExactlyThePlainOne) {
 // round the point are inside the grid. Inside, at the faces, edges and
 // corners and outside it must still give what the plain way gives.
 TEST(MeltVolume, ReadingBetweenVoxelsMatchesThePlainWayInsideAndAtTheEdges) {
-    kke::MeltVolume v(glm::ivec3(6, 5, 7), glm::vec3(-0.3f, 0.0f, -0.35f), 0.1f);
+    khy::MeltVolume v(glm::ivec3(6, 5, 7), glm::vec3(-0.3f, 0.0f, -0.35f), 0.1f);
     v.fillBox(glm::vec3(-0.3f, 0.0f, -0.35f), glm::vec3(0.3f, 0.5f, 0.35f), 20.0f);
     v.material().carriesWeight = false;
     v.material().meltingPoint = 500.0f;
     // Uneven inside: hot liquid on one side warms it and eats into it.
-    kke::ParticleFluid::Params fp;
+    khy::ParticleFluid::Params fp;
     fp.radius = 0.03f;
     fp.boundsMin = glm::vec3(-1.0f, -1.0f, -1.0f);
     fp.boundsMax = glm::vec3(1.0f, 3.0f, 1.0f);
-    kke::ParticleFluid fluid(fp, 200);
+    khy::ParticleFluid fluid(fp, 200);
     fluid.addCollider([&v](const glm::vec3& p, glm::vec3& n) { return v.signedDistance(p, n); });
     for (int step = 0; step < 90; ++step) {
         fluid.add(glm::vec3(0.1f, 0.7f, 0.05f * static_cast<float>(step % 3)), glm::vec3(0.0f, -1.0f, 0.0f), 1500.0f, 0);

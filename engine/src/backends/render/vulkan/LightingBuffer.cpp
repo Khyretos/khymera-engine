@@ -1,15 +1,15 @@
 #include "LightingBuffer.h"
 #include "LightingBlockData.h"
-#include "kke/Parse.h"
+#include "khy/Parse.h"
 #include "QueueWait.h"
-#include "kke/Application.h"
-#include "kke/GroundMist.h"
+#include "khy/Application.h"
+#include "khy/GroundMist.h"
 #include "GroundMistBake.h"
-#include "kke/Renderer.h"
-#include "kke/ShadowMap.h"
+#include "khy/Renderer.h"
+#include "khy/ShadowMap.h"
 #include "VulkanDevice.h"
 #include "VulkanCheck.h"
-#include "kke/Texture.h"
+#include "khy/Texture.h"
 
 #include <glm/glm.hpp>
 #include <glm/gtc/packing.hpp>
@@ -17,7 +17,7 @@
 #include <cstdlib>
 #include <cstring>
 
-namespace kke {
+namespace khy {
 
 using namespace lighting;
 
@@ -38,7 +38,7 @@ LightingBuffer::LightingBuffer(VulkanDevice& device) : m_device(device) {
     // (setCloudNoise; also read by the cloud pass's compute); 23: the light probes' sun share
     // (setLightProbes); 24: this frame's volumetric clouds from the cloud pass (setCloudImage);
     // 25: the light probes' visibility depth tiles (setLightProbes, ENG-F01); 26: the ground mist's
-    // drawn grid (setGroundMist, kke::GroundMist; ground_mist_bake.comp writes it each frame).
+    // drawn grid (setGroundMist, khy::GroundMist; ground_mist_bake.comp writes it each frame).
     std::array<rhi::BindingLayout, 27> bindings;
     bindings[0] = { 0, rhi::BindingType::UniformBuffer, rhi::kVertex | rhi::kFragment | rhi::kCompute };
     for (uint32_t i = 1; i < 27; ++i)
@@ -287,8 +287,8 @@ void LightingBuffer::update(const Lighting& lighting, const glm::vec3& cameraPos
     data.envMap = glm::vec4(m_envMap && m_envLevels > 1 ? static_cast<float>(m_envLevels - 1) : 0.0f, 0.0f, 0.0f, 0.0f);
     data.giViewProj = m_giViewProj;
     static const float view = [] {
-        const char* v = std::getenv("KKE_GI_VIEW"); // 1: lit surfaces show the GI's visibility alone (a check)
-        return v ? static_cast<float>(kke::toInt(v)) : 0.0f;
+        const char* v = std::getenv("KHY_GI_VIEW"); // 1: lit surfaces show the GI's visibility alone (a check)
+        return v ? static_cast<float>(khy::toInt(v)) : 0.0f;
     }();
     data.gi = glm::vec4(m_giLight ? 1.0f : 0.0f, m_giSize.x, m_giSize.y, m_giLight ? view : 0.0f);
     data.reflViewProj = m_reflViewProj;
@@ -329,4 +329,4 @@ void LightingBuffer::update(const Lighting& lighting, const glm::vec3& cameraPos
     writeEnvironment(m_slot);
 }
 
-} // namespace kke
+} // namespace khy

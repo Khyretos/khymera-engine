@@ -24,9 +24,9 @@ source: thread lesson file perf/pf3/lesson-r2.md
 **Try it (tested in tests/test_cloth.cpp).** `Cloth.AThrowLandingOnLayersAtRestGetsAllTheSubsteps` is the case the review found: put the old rule back (`kRestMotion = 100` and no reset when a cloth is added) and it fails with over 100,000 crossings undone; with the rule as it is, both sides undo the same 78. A second review then tried the counts nobody had tuned: 5 sub-steps at rest clipped too (the layers are pressed closer without a single crossing to warn of it), so only counts up to half are accepted. To check a scene of your own:
 
 ```bash
-E="KKE_CLOTH_TIMING=60 KKE_CLOTH_SCENE=bed KKE_CLOTH_TOUR=0 KKE_SEED=1 KKE_MAIN_MENU=0 KKE_SKIP_INTRO=1 KKE_FIXED_DT=60 KKE_QUIT_AT_FRAME=840"
-env $E KKE_CLOTH_REST_SUBSTEPS=0 ./cloth_demo 2>&1 | grep "timing over"
-env $E KKE_CLOTH_REST_SUBSTEPS=3 ./cloth_demo 2>&1 | grep "timing over"
+E="KHY_CLOTH_TIMING=60 KHY_CLOTH_SCENE=bed KHY_CLOTH_TOUR=0 KHY_SEED=1 KHY_MAIN_MENU=0 KHY_SKIP_INTRO=1 KHY_FIXED_DT=60 KHY_QUIT_AT_FRAME=840"
+env $E KHY_CLOTH_REST_SUBSTEPS=0 ./cloth_demo 2>&1 | grep "timing over"
+env $E KHY_CLOTH_REST_SUBSTEPS=3 ./cloth_demo 2>&1 | grep "timing over"
 ```
 
 Each line says the pass time, how many updates took the rest count, and how many crossings were undone, over 60 updates: add the lines up. Cheaper with about as many crossings undone means the option suits that scene (the bed: 13 against 15, which is scatter; layers let through show as thousands).

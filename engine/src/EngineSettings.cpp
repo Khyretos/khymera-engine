@@ -1,8 +1,8 @@
-// Credit: see kke/Smaa.h.
-#include "kke/EngineSettings.h"
+// Credit: see khy/Smaa.h.
+#include "khy/EngineSettings.h"
 
-#include "kke/DataFile.h"
-#include "kke/Log.h"
+#include "khy/DataFile.h"
+#include "khy/Log.h"
 
 #include <nlohmann/json.hpp>
 
@@ -12,7 +12,7 @@
 #include <initializer_list>
 #include <stdexcept>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -21,7 +21,7 @@ void readIfPresent(const nlohmann::json& obj, const char* key, T& out) {
     auto it = obj.find(key);
     if (it == obj.end()) return;
     try {
-        // Numbers in any spelling: YAML keeps "70.000000", "9e-1" or "-.5" as text (kke/DataFile.h, task 160).
+        // Numbers in any spelling: YAML keeps "70.000000", "9e-1" or "-.5" as text (khy/DataFile.h, task 160).
         if constexpr (std::is_arithmetic_v<T> && !std::is_same_v<T, bool>) out = datafile::as<T>(*it);
         else out = it->get<T>();
     } catch (const datafile::BadValue& e) {
@@ -327,4 +327,4 @@ bool saveSettingsFile(const EngineSettings& settings, const std::string& path) {
     return static_cast<bool>(out);
 }
 
-} // namespace kke
+} // namespace khy

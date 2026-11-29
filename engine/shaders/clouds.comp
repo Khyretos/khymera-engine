@@ -2,7 +2,7 @@
 // Learned from, written anew (nothing copied): Jimenez 2014, "Next Generation Post Processing in Call of Duty: Advanced Warfare"
 // (SIGGRAPH 2014, Advances in Real-Time Rendering in Games): interleaved gradient noise.
 #extension GL_GOOGLE_include_directive : require
-// The volumetric clouds at half resolution (kke::CloudPass): each texel marches the view ray
+// The volumetric clouds at half resolution (khy::CloudPass): each texel marches the view ray
 // through the 2x2 pixels it stands for (clouds_volume.glsl), starting a different fraction of
 // a step in each frame, and keeps cloudImage.w of what the last frames found along the same
 // direction (the clouds are kilometres off: a direction is enough to find them again after

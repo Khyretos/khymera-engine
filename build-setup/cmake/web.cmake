@@ -47,49 +47,49 @@ set(BUILD_SHARED_LIBS OFF CACHE BOOL "Shared libraries (always off on the web)" 
 # for when the pool is empty starts only after the main thread hands control
 # back to the browser, so a main thread waiting for it hangs the page (it did
 # on a 16-thread CPU with a pool of 8). So the engine counts at most
-# KKE_WEB_CORES cores in a browser (platform::usableCpuCount, which every
+# KHY_WEB_CORES cores in a browser (platform::usableCpuCount, which every
 # thread count comes from), and the pool holds what that many cores can ask
 # for at once: the task pool, Jolt's and the skinning workers (a core each),
 # a burst of loader threads (a core each), and the long-lived ones (logging,
 # background jobs, streaming, the sky's workers, the sound mixer's).
-set(KKE_WEB_CORES 4 CACHE STRING "Cores the engine uses in a browser (threads per pool)")
-# Empty: 4 x KKE_WEB_CORES + 9. (Named anew: build folders from before
-# kept KKE_WEB_THREAD_POOL=8 in their cache.)
-set(KKE_WEB_WORKER_POOL "" CACHE STRING "Web Workers started with the page (PTHREAD_POOL_SIZE); empty = 4 x KKE_WEB_CORES + 9")
-if(KKE_WEB_WORKER_POOL)
-    set(_kke_web_pool ${KKE_WEB_WORKER_POOL})
+set(KHY_WEB_CORES 4 CACHE STRING "Cores the engine uses in a browser (threads per pool)")
+# Empty: 4 x KHY_WEB_CORES + 9. (Named anew: build folders from before
+# kept KHY_WEB_THREAD_POOL=8 in their cache.)
+set(KHY_WEB_WORKER_POOL "" CACHE STRING "Web Workers started with the page (PTHREAD_POOL_SIZE); empty = 4 x KHY_WEB_CORES + 9")
+if(KHY_WEB_WORKER_POOL)
+    set(_khy_web_pool ${KHY_WEB_WORKER_POOL})
 else()
-    math(EXPR _kke_web_pool "4 * ${KKE_WEB_CORES} + 9")
+    math(EXPR _khy_web_pool "4 * ${KHY_WEB_CORES} + 9")
 endif()
-add_compile_definitions(KKE_WEB_CORES=${KKE_WEB_CORES})
+add_compile_definitions(KHY_WEB_CORES=${KHY_WEB_CORES})
 # Memory. With threads, a memory that grows makes every JavaScript access to
 # it (WebGL uploads, audio, file reads) check whether it moved, unless the
 # browser has growable shared buffers (newer browsers only; Firefox from 154,
 # see caniuse.com/mdn-webassembly_api_memory_toresizablebuffer).
 # So by default the page gets a fixed amount it never outgrows; a game that
-# needs more either raises KKE_WEB_MEMORY_MB or turns growth on and only runs
+# needs more either raises KHY_WEB_MEMORY_MB or turns growth on and only runs
 # on those browsers.
-set(KKE_WEB_MEMORY_MB 1024 CACHE STRING "Memory the page has, in MB (the most it can grow to with KKE_WEB_MEMORY_GROWTH)")
-option(KKE_WEB_MEMORY_GROWTH "Let the page's memory grow (up to 4 GB; needs a browser with growable shared buffers)" OFF)
-if(KKE_WEB_MEMORY_GROWTH)
-    set(_kke_web_memory -sALLOW_MEMORY_GROWTH=1 -sGROWABLE_ARRAYBUFFERS=2 -sINITIAL_MEMORY=256MB -sMAXIMUM_MEMORY=4GB)
+set(KHY_WEB_MEMORY_MB 1024 CACHE STRING "Memory the page has, in MB (the most it can grow to with KHY_WEB_MEMORY_GROWTH)")
+option(KHY_WEB_MEMORY_GROWTH "Let the page's memory grow (up to 4 GB; needs a browser with growable shared buffers)" OFF)
+if(KHY_WEB_MEMORY_GROWTH)
+    set(_khy_web_memory -sALLOW_MEMORY_GROWTH=1 -sGROWABLE_ARRAYBUFFERS=2 -sINITIAL_MEMORY=256MB -sMAXIMUM_MEMORY=4GB)
 else()
-    set(_kke_web_memory -sALLOW_MEMORY_GROWTH=0 -sINITIAL_MEMORY=${KKE_WEB_MEMORY_MB}MB)
+    set(_khy_web_memory -sALLOW_MEMORY_GROWTH=0 -sINITIAL_MEMORY=${KHY_WEB_MEMORY_MB}MB)
 endif()
 
 # The main thread's stack (Lua and the scene loader recurse): the setting's
 # name changed in Emscripten 3.1.25.
 if(EMSCRIPTEN_VERSION VERSION_LESS 3.1.25)
-    set(_kke_web_stack -sTOTAL_STACK)
+    set(_khy_web_stack -sTOTAL_STACK)
 else()
-    set(_kke_web_stack -sSTACK_SIZE)
+    set(_khy_web_stack -sSTACK_SIZE)
 endif()
 
-# The link options every game gets on the web (kke_add_game).
-set(KKE_WEB_LINK_OPTIONS
+# The link options every game gets on the web (khy_add_game).
+set(KHY_WEB_LINK_OPTIONS
     -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2 -sFULL_ES3=1
-    ${_kke_web_memory}
-    -sPTHREAD_POOL_SIZE=${_kke_web_pool}
+    ${_khy_web_memory}
+    -sPTHREAD_POOL_SIZE=${_khy_web_pool}
     # A thread past the pool stops the game with a message naming the
     # problem, instead of a page that hangs without one.
     -sPTHREAD_POOL_SIZE_STRICT=2
@@ -98,7 +98,7 @@ set(KKE_WEB_LINK_OPTIONS
     # stack at that moment (web_asyncify.json: main, Application::run,
     # Window::pollEvents), so the rest of the engine runs at full speed.
     -sASYNCIFY=1 -sASYNCIFY_ONLY=@${CMAKE_CURRENT_LIST_DIR}/web_asyncify.json -sASYNCIFY_STACK_SIZE=65536
-    ${_kke_web_stack}=1MB -sDEFAULT_PTHREAD_STACK_SIZE=1MB
+    ${_khy_web_stack}=1MB -sDEFAULT_PTHREAD_STACK_SIZE=1MB
     # The game's files come in a separate .data package (web_export.py)
     # loaded before main(); the file system is there either way.
     -sFORCE_FILESYSTEM=1 -sEXIT_RUNTIME=0

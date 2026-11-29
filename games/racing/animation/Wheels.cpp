@@ -1,4 +1,4 @@
-// Wheels: what the tyre model (kke/Tyre.h, docs/VEHICLES.md "Tyres") looks
+// Wheels: what the tyre model (khy/Tyre.h, docs/VEHICLES.md "Tyres") looks
 // like. A tyre squashes where it meets the road and its sidewalls bulge,
 // more under load (a landing, a banked turn); a puncture lets it down onto
 // its sidewalls, driven on flat it shreds off the rim and the bare rim
@@ -13,11 +13,11 @@
 
 #include "RacingModule.h"
 
-#include "kke/Application.h"
-#include "kke/ImpactSynth.h"
-#include "kke/Log.h"
-#include "kke/ParticleEffects.h"
-#include "kke/modules/RigidBodyModule.h"
+#include "khy/Application.h"
+#include "khy/ImpactSynth.h"
+#include "khy/Log.h"
+#include "khy/ParticleEffects.h"
+#include "khy/modules/RigidBodyModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -32,7 +32,7 @@ namespace racing {
 namespace {
 
 constexpr float kTyreStiffness = 90000.0f; // N/m, drawn (a real tyre ~200 kN/m: doubled so the squash reads)
-constexpr float kRimRatio = 0.72f;         // kke::TyreDesc::rimRatio
+constexpr float kRimRatio = 0.72f;         // khy::TyreDesc::rimRatio
 constexpr size_t kSquashCars = 6;          // cars whose tyres squash (nearest the cameras)
 constexpr float kSquashDistance = 35.0f;   // m
 constexpr size_t kMaxLooseWheels = 16;
@@ -54,15 +54,15 @@ Ground groundNamed(const std::string& name) {
 
 void RacingModule::setGround(uint32_t material, Ground g) {
     m_grounds[material] = g;
-    kke::GroundGrip grip;
+    khy::GroundGrip grip;
     switch (g) {
-    case Ground::Tarmac: grip = kke::GroundGrip::tarmac(); break;
-    case Ground::Concrete: grip = kke::GroundGrip::concrete(); break;
-    case Ground::Grass: grip = kke::GroundGrip::grass(); break;
-    case Ground::Gravel: grip = kke::GroundGrip::gravel(); break;
-    case Ground::Dirt: grip = kke::GroundGrip::dirt(); break;
-    case Ground::Mud: grip = kke::GroundGrip::mud(); break;
-    case Ground::Snow: grip = kke::GroundGrip::snow(); break;
+    case Ground::Tarmac: grip = khy::GroundGrip::tarmac(); break;
+    case Ground::Concrete: grip = khy::GroundGrip::concrete(); break;
+    case Ground::Grass: grip = khy::GroundGrip::grass(); break;
+    case Ground::Gravel: grip = khy::GroundGrip::gravel(); break;
+    case Ground::Dirt: grip = khy::GroundGrip::dirt(); break;
+    case Ground::Mud: grip = khy::GroundGrip::mud(); break;
+    case Ground::Snow: grip = khy::GroundGrip::snow(); break;
     }
     m_rigid->world().setGroundGrip(material, grip);
 }
@@ -77,11 +77,11 @@ Ground RacingModule::groundOf(uint32_t material) const {
 // tyre flops about on its sidewalls.
 void RacingModule::wobbleWheels(Car& c, float dt) {
     for (size_t i = 0; i < 4 && i < c.state.wheels.size(); ++i) {
-        const kke::VehicleWheelState& w = c.state.wheels[i];
+        const khy::VehicleWheelState& w = c.state.wheels[i];
         c.wheelAngle[i] = std::fmod(c.wheelAngle[i] + w.angularVelocity * dt, glm::two_pi<float>());
         float degrees = 6.0f * c.bent[i];
-        if (w.condition == kke::TyreCondition::Flat) degrees += 3.0f;
-        else if (w.condition == kke::TyreCondition::Rim) degrees += 1.5f;
+        if (w.condition == khy::TyreCondition::Flat) degrees += 3.0f;
+        else if (w.condition == khy::TyreCondition::Rim) degrees += 1.5f;
         if (degrees < 0.1f) continue;
         c.wheelLocal[i] = glm::rotate(c.wheelLocal[i], glm::radians(degrees), glm::vec3(0.0f, 0.0f, 1.0f));
     }
@@ -114,16 +114,16 @@ void RacingModule::updateTyreLooks() {
             uint32_t look = 0;
             glm::vec3 down(0.0f);
             float sink = 0.0f;
-            kke::TyreCondition cond = kke::TyreCondition::Inflated;
+            khy::TyreCondition cond = khy::TyreCondition::Inflated;
             if (squash[ci] && !gone) {
-                const kke::VehicleWheelState& w = c.state.wheels[static_cast<size_t>(i)];
+                const khy::VehicleWheelState& w = c.state.wheels[static_cast<size_t>(i)];
                 const float r = c.art->wheelRadius;
                 cond = w.condition;
                 // How far the road pushes the tread in: the load (a spring), and
                 // what a flat or missing tyre has lost.
                 const float squashed = w.contact ? std::min(w.load / kTyreStiffness, 0.25f * r) : 0.0f;
                 sink = squashed + std::max(0.0f, r - w.radius);
-                if (cond != kke::TyreCondition::Inflated || sink > 0.006f) {
+                if (cond != khy::TyreCondition::Inflated || sink > 0.006f) {
                     // The road's direction in the wheel's own (spinning) frame.
                     down = glm::normalize(glm::transpose(glm::mat3(c.wheelLocal[i])) * glm::vec3(0.0f, -1.0f, 0.0f));
                     const int qy = static_cast<int>(std::lround(down.y * 90.0f)) & 0xff, qz = static_cast<int>(std::lround(down.z * 90.0f)) & 0xff;
@@ -142,12 +142,12 @@ void RacingModule::updateTyreLooks() {
             m_tyreScratch = art.wheelPositions[side];
             const float r = art.wheelRadius, rim = r * kRimRatio, halfWidth = art.wheelWidth * 0.5f;
             const float reach = r - sink; // the tread goes no nearer the road than this from the axle
-            const float bulge = cond == kke::TyreCondition::Flat ? 0.9f : 0.5f;
+            const float bulge = cond == khy::TyreCondition::Flat ? 0.9f : 0.5f;
             for (std::vector<glm::vec3>& part : m_tyreScratch)
                 for (glm::vec3& p : part) {
                     const float radial = std::sqrt(p.y * p.y + p.z * p.z);
                     if (radial <= rim * 1.02f) continue; // the rim itself
-                    if (cond == kke::TyreCondition::Rim) {
+                    if (cond == khy::TyreCondition::Rim) {
                         // Shreds of rubber left round the rim.
                         p.y *= rim * 1.01f / radial;
                         p.z *= rim * 1.01f / radial;
@@ -169,12 +169,12 @@ void RacingModule::updateTyreLooks() {
 // ground (the tarmac's smoke and marks are updateEffects').
 void RacingModule::wheelEffects(Car& c, int wheel, float dt) {
     if (c.remote || static_cast<size_t>(wheel) >= c.state.wheels.size() || ((c.detached >> wheel) & 1u)) return;
-    const kke::VehicleWheelState& w = c.state.wheels[static_cast<size_t>(wheel)];
+    const khy::VehicleWheelState& w = c.state.wheels[static_cast<size_t>(wheel)];
     if (!w.contact) return;
     const glm::vec3 up = carUp(c);
     const float speed = glm::length(c.velocity);
     c.rimSpark[wheel] -= dt;
-    if (w.condition == kke::TyreCondition::Rim) {
+    if (w.condition == khy::TyreCondition::Rim) {
         // Metal on the road: a stream of sparks behind it.
         if (speed > 1.5f && c.rimSpark[wheel] <= 0.0f) {
             c.rimSpark[wheel] = 0.035f;
@@ -182,7 +182,7 @@ void RacingModule::wheelEffects(Car& c, int wheel, float dt) {
         }
         return;
     }
-    if (w.condition == kke::TyreCondition::Flat) {
+    if (w.condition == khy::TyreCondition::Flat) {
         // The carcass flapping: puffs of dark rubber.
         if (speed > 3.0f && c.rimSpark[wheel] <= 0.0f) {
             c.rimSpark[wheel] = 0.09f;
@@ -205,8 +205,8 @@ void RacingModule::wheelEffects(Car& c, int wheel, float dt) {
     if (slide > 0.15f && g != Ground::Snow && g != Ground::Grass) {
         const int stones = 1 + static_cast<int>(slide * 4.0f);
         for (int s = 0; s < stones; ++s) {
-            kke::ParticleEffects::Particle p;
-            p.kind = kke::ParticleEffects::Kind::Smoke;
+            khy::ParticleEffects::Particle p;
+            p.kind = khy::ParticleEffects::Kind::Smoke;
             p.position = w.contactPoint + up * 0.1f;
             p.velocity = c.velocity * 0.5f + back * (3.0f + 6.0f * slide * random01(c)) + up * (1.5f + 3.0f * random01(c)) +
                          carLeft(c) * ((random01(c) - 0.5f) * 3.0f);
@@ -227,10 +227,10 @@ void RacingModule::wheelEffects(Car& c, int wheel, float dt) {
 // all the way can be torn off.
 void RacingModule::damageWheel(Car& c, int wheel, float speed, const glm::vec3& push) {
     if (!c.vehicle || ((c.detached >> wheel) & 1u)) return;
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     const float harsh = m_damage == 2 ? 1.6f : 1.0f;
     if (speed > 8.0f && random01(c) < (speed - 8.0f) / 30.0f * harsh) {
-        if (speed > 20.0f && random01(c) < 0.35f) w.setVehicleTyre(c.vehicle, wheel, kke::TyreCondition::Flat); // a blowout
+        if (speed > 20.0f && random01(c) < 0.35f) w.setVehicleTyre(c.vehicle, wheel, khy::TyreCondition::Flat); // a blowout
         else w.punctureVehicleTyre(c.vehicle, wheel, 0.08f + 0.5f * random01(c));
     }
     if (c.bent[wheel] >= 0.99f && speed > 12.0f && random01(c) < 0.3f * harsh) tearOffWheel(c, wheel, push);
@@ -241,15 +241,15 @@ void RacingModule::tearOffWheel(Car& c, int wheel, const glm::vec3& push) {
     // and this one shows it going, from where its wheel is drawn.
     if (wheel < 0 || wheel > 3 || ((c.detached >> wheel) & 1u)) return;
     if (c.vehicle ? static_cast<size_t>(wheel) >= c.state.wheels.size() : !c.remote) return;
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     c.detached = static_cast<uint8_t>(c.detached | (1u << wheel));
-    if (c.vehicle) w.setVehicleTyre(c.vehicle, wheel, kke::TyreCondition::Detached);
+    if (c.vehicle) w.setVehicleTyre(c.vehicle, wheel, khy::TyreCondition::Detached);
     m_models->setVisible(c.wheelInst[wheel], false);
     const glm::mat4 xf = c.vehicle ? c.state.wheels[static_cast<size_t>(wheel)].transform : c.xf * c.wheelLocal[wheel];
     const CarArt& art = *c.art;
     // The wheel as a body of its own: a 12-sided drum, spinning as it was.
-    kke::RigidWorld::BodyDesc b;
-    b.shape = kke::RigidWorld::Shape::ConvexHull;
+    khy::RigidWorld::BodyDesc b;
+    b.shape = khy::RigidWorld::Shape::ConvexHull;
     for (int k = 0; k < 12; ++k) {
         const float a = glm::two_pi<float>() * static_cast<float>(k) / 12.0f;
         for (float x : { -art.wheelWidth * 0.5f, art.wheelWidth * 0.5f })
@@ -262,7 +262,7 @@ void RacingModule::tearOffWheel(Car& c, int wheel, const glm::vec3& push) {
     b.mass = 22.0f;
     b.friction = 0.9f;
     b.restitution = 0.35f;
-    b.material = kke::AudioMaterialTable::Rubber;
+    b.material = khy::AudioMaterialTable::Rubber;
     LooseWheel lw;
     lw.body = w.add(b);
     lw.inst = m_models->spawn(art.wheel[wheel & 1], xf);
@@ -275,22 +275,22 @@ void RacingModule::tearOffWheel(Car& c, int wheel, const glm::vec3& push) {
     }
     m_looseWheels.push_back(lw);
     m_fx->sparks(b.position, carUp(c), 30, 6.0f, c.velocity * 0.5f);
-    sound(b.position, kke::AudioMaterialTable::Metal, 0.9f);
-    kke::log::get(name())->info("{} lost a wheel ({})", c.name, wheel);
+    sound(b.position, khy::AudioMaterialTable::Metal, 0.9f);
+    khy::log::get(name())->info("{} lost a wheel ({})", c.name, wheel);
     c.note = "Lost a wheel!";
     c.noteTime = 2.5f;
 }
 
 bool RacingModule::tyresHurt(const Car& c) {
     if (c.detached) return true;
-    for (const kke::VehicleWheelState& w : c.state.wheels)
-        if (w.condition != kke::TyreCondition::Inflated || w.wear > 0.6f) return true;
+    for (const khy::VehicleWheelState& w : c.state.wheels)
+        if (w.condition != khy::TyreCondition::Inflated || w.wear > 0.6f) return true;
     return false;
 }
 
 void RacingModule::refitWheels(Car& c) {
     if (c.vehicle) {
-        kke::RigidWorld& w = m_rigid->world();
+        khy::RigidWorld& w = m_rigid->world();
         w.replaceVehicleTyres(c.vehicle);
         w.setVehicleTyreTemperature(c.vehicle, -1, 70.0f, 55.0f); // off the warmers
     }
@@ -302,7 +302,7 @@ void RacingModule::refitWheels(Car& c) {
 }
 
 void RacingModule::updateLooseWheels(float dt) {
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     for (size_t i = m_looseWheels.size(); i-- > 0;) {
         LooseWheel& lw = m_looseWheels[i];
         lw.age += dt;
@@ -319,7 +319,7 @@ void RacingModule::updateLooseWheels(float dt) {
 }
 
 void RacingModule::clearLooseWheels() {
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     for (LooseWheel& lw : m_looseWheels) {
         w.remove(lw.body);
         m_models->remove(lw.inst);

@@ -2,7 +2,7 @@
 
 #include <cstring>
 
-namespace kke {
+namespace khy {
 
 bool formatEncodesSrgb(VkFormat format) {
     switch (format) {
@@ -85,4 +85,4 @@ void captureToRgb16(const uint8_t* src, size_t pixels, VkFormat format, uint16_t
     }
 }
 
-} // namespace kke
+} // namespace khy

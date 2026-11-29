@@ -1,14 +1,14 @@
 #include "VulkanPipeline.h"
 #include "VulkanCommandList.h"
 
-#include "kke/Pipeline.h"
+#include "khy/Pipeline.h"
 #include "VulkanGpuDevice.h"
 
 #include <algorithm>
 #include <array>
 #include <cassert>
 
-namespace kke::rhi {
+namespace khy::rhi {
 
 VkShaderStageFlags VulkanCommandList::stagesOf(uint32_t stages) {
     // Stage bits only: a VkShaderStageFlags value here (VERTEX|FRAGMENT = 0x11) would lose its fragment bit.
@@ -125,4 +125,4 @@ void VulkanCommandList::fillBuffer(BufferRef buffer, uint64_t offset, uint64_t b
     vkCmdFillBuffer(m_cmd, fromHandle<VkBuffer>(buffer.handle), offset, bytes, value);
 }
 
-} // namespace kke::rhi
+} // namespace khy::rhi

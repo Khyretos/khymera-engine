@@ -5,13 +5,13 @@
   ui.py at X Y              click at a point
   ui.py key NAME [MOD..]    press a key
   ui.py type TEXT           type text
-  ui.py shot NAME           picture into $UI_OUT (default /tmp/kke-ui)
+  ui.py shot NAME           picture into $UI_OUT (default /tmp/khy-ui)
 """
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kkui
 
-e = kkui.Editor(int(os.environ.get("KKE_UITEST_PORT", "7411")), os.environ.get("UI_OUT", "/tmp/kke-ui"))
+e = kkui.Editor(int(os.environ.get("KHY_UITEST_PORT", "7411")), os.environ.get("UI_OUT", "/tmp/khy-ui"))
 a = sys.argv[1:]
 cmd = a[0]
 if cmd == "items":

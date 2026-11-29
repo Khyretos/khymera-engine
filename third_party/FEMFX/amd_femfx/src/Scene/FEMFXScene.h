@@ -101,7 +101,7 @@ namespace AMD
         FmFractureReport           fractureReport;             // Set buffers and parameters here to enable reporting of fractured objects
         FmWarningsReport           warningsReport;
 
-        // KKE addition: stage times of the last step (FmGetSceneStepStageTimes).
+        // KHY addition: stage times of the last step (FmGetSceneStepStageTimes).
         FmStepStageTimes           stepStageTimes;
         double                     stepStartUs;                // the step's start, steady clock
     };

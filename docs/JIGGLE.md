@@ -3,39 +3,39 @@
 Secondary motion as core engine functionality: soft parts of a character
 (breasts, glutes, belly, thighs, hair, tails) lag, overshoot and settle
 when the body moves, and whole soft objects (jelly, slime) dent and wobble.
-Everything is in `engine/include/kke/JigglePhysics.h`, pure CPU, no GPU
+Everything is in `engine/include/khy/JigglePhysics.h`, pure CPU, no GPU
 types, tested in `tests/test_jiggle.cpp`. The demo is `demos/jiggle_demo`.
 
 ## The pieces
 
 | Piece | What it does | Cost |
 |---|---|---|
-| `kke::JiggleRig` | Bone chains become verlet points that chase the animated pose; the bones are turned (and, with `stretch`, lengthened, squashed) to follow them. Runs after the Animator, on its `Pose`. | 8 points for a full body: ~20-40 µs per character per frame, including the pose rebuild |
-| `kke::addJiggleBone` | Adds a soft-tissue bone to a rig that has none (most game rigs, Synty's included) and moves the nearby skin onto it. Nothing changes at rest. | load time |
-| `kke::inflateSkin` | Reshapes the body: pushes the skin near a point outward (volume in metres). | load time |
-| `kke::addHumanoidSoftTissue` | All of the above for any humanoid in one call: finds chest, pelvis and thighs by bone name and the skin around them, reshapes, adds breast and glute bones, returns rig chains and skin zones (belly, thighs, and one on each breast: a bone only swings a breast about a point inside it, a skin zone moves it as a whole and lets it lag, which is most of what a breast does when the body jogs; `HumanoidSoftTissue::breastZones`, `breastTravel`, `breastSkin`). | load time |
-| `kke::JiggleSkin` | Jiggle on the mesh without bones: a few verlet points ride on bones and displace the skin near them (`ModelModule::setSkinJiggle`, applied after skinning). Belly, thighs. | a few µs |
-| `kke::JellyBody` | A whole soft body: a particle lattice kept in shape by shape matching over every 2x2x2 cell, a rounded render surface embedded in it, two-way collision with balls. | 320 particles, 3 iterations at 120 Hz: ~0.8 ms per frame |
+| `khy::JiggleRig` | Bone chains become verlet points that chase the animated pose; the bones are turned (and, with `stretch`, lengthened, squashed) to follow them. Runs after the Animator, on its `Pose`. | 8 points for a full body: ~20-40 µs per character per frame, including the pose rebuild |
+| `khy::addJiggleBone` | Adds a soft-tissue bone to a rig that has none (most game rigs, Synty's included) and moves the nearby skin onto it. Nothing changes at rest. | load time |
+| `khy::inflateSkin` | Reshapes the body: pushes the skin near a point outward (volume in metres). | load time |
+| `khy::addHumanoidSoftTissue` | All of the above for any humanoid in one call: finds chest, pelvis and thighs by bone name and the skin around them, reshapes, adds breast and glute bones, returns rig chains and skin zones (belly, thighs, and one on each breast: a bone only swings a breast about a point inside it, a skin zone moves it as a whole and lets it lag, which is most of what a breast does when the body jogs; `HumanoidSoftTissue::breastZones`, `breastTravel`, `breastSkin`). | load time |
+| `khy::JiggleSkin` | Jiggle on the mesh without bones: a few verlet points ride on bones and displace the skin near them (`ModelModule::setSkinJiggle`, applied after skinning). Belly, thighs. | a few µs |
+| `khy::JellyBody` | A whole soft body: a particle lattice kept in shape by shape matching over every 2x2x2 cell, a rounded render surface embedded in it, two-way collision with balls. | 320 particles, 3 iterations at 120 Hz: ~0.8 ms per frame |
 
 ## Use
 
 ```cpp
-kke::ModelData body = kke::loadModel(path, options);
-kke::HumanoidSoftTissue tissue;
+khy::ModelData body = khy::loadModel(path, options);
+khy::HumanoidSoftTissue tissue;
 tissue.bust = 0.06f;   // metres of extra volume, 0 = the artist's shape
 tissue.glutes = 0.05f;
-kke::HumanoidJiggleSetup setup = kke::addHumanoidSoftTissue(body, tissue);
+khy::HumanoidJiggleSetup setup = khy::addHumanoidSoftTissue(body, tissue);
 // ... retarget clips onto `body` now (the new bones stay at rest in them)
 auto id = models.add(std::move(body), "my-character");
 
-kke::JiggleRig rig(rigData, setup.chains);
-kke::JiggleSkin skin(rigData, setup.zones, setup.zonePositions);
+khy::JiggleRig rig(rigData, setup.chains);
+khy::JiggleSkin skin(rigData, setup.zones, setup.zonePositions);
 // every frame, after the Animator:
-kke::Pose pose = animator.pose();
+khy::Pose pose = animator.pose();
 rig.apply(rigData, pose, instanceTransform, dt);
 skin.apply(rigData, pose, instanceTransform, dt);
 models.setSkinJiggle(instance, skin.offsets());
-kke::poseToLocals(pose, *models.boneLocals(instance));
+khy::poseToLocals(pose, *models.boneLocals(instance));
 ```
 
 Hair, tails, antennae: `JiggleRig::Chain{ firstHairBone }` on the rig's
@@ -43,7 +43,7 @@ own bones; the last bone gets a virtual tip continuing its parent's
 direction. `JiggleCollider` spheres and capsules keep points out of the
 body.
 
-## Settings (`kke::JiggleSettings`, all 0..1 unless noted)
+## Settings (`khy::JiggleSettings`, all 0..1 unless noted)
 
 - `stiffness`: pull back to the animated pose each step.
 - `soften`: how much weaker that pull is near rest (soft wobble for small
@@ -92,7 +92,7 @@ ball can dent the jelly but never end up inside it.
 
 ## Why not FEMFX
 
-FEMFX (`kke::PhysicsModule`) solves real volumetric elasticity and
+FEMFX (`khy::PhysicsModule`) solves real volumetric elasticity and
 fracture; that's the right tool for breakable hero objects. Jiggle is
 secondary motion that has to run on every character every frame: FEMFX
 costs about 0.2 ms per body per step on its own and needs a tet mesh; the
@@ -109,7 +109,7 @@ the tool (see the physics demo's rubber ball); for a jelly that wobbles,
   the rain, `B` drops a big ball, `P` squishes it, `R` resets; sliders for
   firmness, iterations, damping, and the look: flavour (strawberry, lime,
   blue raspberry, orange, panna cotta, clear gelatin), density, milkiness.
-  `KKE_JELLY_LOOK=0..5` picks the flavour.
+  `KHY_JELLY_LOOK=0..5` picks the flavour.
 
   The jelly is drawn with `DynamicMeshRenderer::drawTranslucent`, a
   reusable translucent material (`engine/shaders/translucent*.{glsl,frag}`): one
@@ -121,9 +121,9 @@ the tool (see the physics demo's rubber ball); for a jelly that wobbles,
 - **Body**: a full-figured woman (our Vitruvian body,
   `assets/bodies/vitruvian_voluptuous.glb`, CC0, with Vitruvian's own
   Mixamo skeleton and skin weights; a body with none is rigged at load by
-  `kke::autoRigHumanoid`, [AUTO_RIG.md](AUTO_RIG.md)) with
+  `khy::autoRigHumanoid`, [AUTO_RIG.md](AUTO_RIG.md)) with
   soft-tissue bones from `addHumanoidSoftTissue` and strand hair
-  ([HAIR.md](HAIR.md)); `KKE_JIGGLE_CHARACTER` picks a Synty character
+  ([HAIR.md](HAIR.md)); `KHY_JIGGLE_CHARACTER` picks a Synty character
   reshaped with `addHumanoidSoftTissue` instead. She runs
   a circle on UAL clips: stand, jog, jump, sprint, stop dead, jump,
   walk (`5`, the tour), or `1`-`4` for one gait, `Space` to jump. The camera
@@ -131,10 +131,10 @@ the tool (see the physics demo's rubber ball); for a jelly that wobbles,
   jiggle a metre ahead of her, in the same pose; "Show points" draws the simulated points
   (pink) against their animated targets (blue). Breast and glute sliders.
 
-Environment: `KKE_JIGGLE_SCENE=body`, `KKE_JIGGLE_MOVE=0..4`,
-`KKE_JIGGLE_CHARACTER=SK_...`, `KKE_JIGGLE_BODY=<file>`,
-`KKE_JIGGLE_HAIR=<style>`, `KKE_JIGGLE_TWIN=1`,
-`KKE_JIGGLE_VIEW=yaw,pitch,distance` (screenshots), `KKE_JIGGLE_TRACE=1`
+Environment: `KHY_JIGGLE_SCENE=body`, `KHY_JIGGLE_MOVE=0..4`,
+`KHY_JIGGLE_CHARACTER=SK_...`, `KHY_JIGGLE_BODY=<file>`,
+`KHY_JIGGLE_HAIR=<style>`, `KHY_JIGGLE_TWIN=1`,
+`KHY_JIGGLE_VIEW=yaw,pitch,distance` (screenshots), `KHY_JIGGLE_TRACE=1`
 (logs swing and stretch every frame). The body scene needs `assets/bodies/vitruvian_voluptuous.glb` and
 `assets/animations/UAL1_Standard.fbx`, both in the repository (see
-SCENES.md); `KKE_BODIES_DIR` moves the first.
+SCENES.md); `KHY_BODIES_DIR` moves the first.

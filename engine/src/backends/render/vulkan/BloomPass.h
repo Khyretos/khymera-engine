@@ -1,20 +1,20 @@
 #pragma once
-// Credit: see kke/Bloom.h.
+// Credit: see khy/Bloom.h.
 
-#include "kke/Bloom.h"
+#include "khy/Bloom.h"
 #include "VulkanRenderer.h"
 
 #include <volk.h>
 
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 class VulkanDevice;
 
-// Bloom (ENG-F10, kke/Bloom.h): compute halvings of the scene light
+// Bloom (ENG-F10, khy/Bloom.h): compute halvings of the scene light
 // (engine/shaders/bloom_down.comp) and the build back up (bloom_up.comp), before
-// the tone map, which mixes the result in. Owned by kke::Renderer.
+// the tone map, which mixes the result in. Owned by khy::Renderer.
 class BloomPass {
 public:
     explicit BloomPass(VulkanDevice& device);
@@ -57,4 +57,4 @@ private:
     bool m_fresh = true;
 };
 
-} // namespace kke
+} // namespace khy

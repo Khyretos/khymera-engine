@@ -7,7 +7,7 @@ status: merged
 date: 2026-11-15
 tasks: [125, 158]
 tags: [editor, lod, levels of detail, impostors, bias, cross-fade, performance]
-what: The automatic levels of detail could only be tuned in the settings file and checked with KKE_LOD_DUMP, so nobody could see which copy dropped to which level or what a bias change did.
+what: The automatic levels of detail could only be tuned in the settings file and checked with KHY_LOD_DUMP, so nobody could see which copy dropped to which level or what a bias change did.
 why: "Kees: every effect tunable, every setting visible in the editor; performance is key, so what LOD saves must be plain to see."
 how: "EditorLodUi.cpp reads only ModelModule's public LOD calls: setAutoLod, setLodBias, setLodFade, setImpostors (live switches), lodInstancesLastFrame, lodTrianglesSavedLastFrame, lodFadingNow, impostorsLastFrame (last frame), lodOf per instance (a histogram twice a second, and a label over each copy below full detail in the scene view, at most 1500). Palette Drop Detail Sooner sets bias 0.25 and turns the labels on."
 purpose: See and tune what levels of detail do to a scene while it runs, without touching the LOD code.
@@ -45,7 +45,7 @@ time).
 
 `EditorLod.LevelNamesSayFullLevelOrCard` and
 `EditorLod.HistogramCountsEveryCopyOnceClampedToTheCard`. By hand:
-`./kke demo dungeon_demo` with the editor, palette "Drop Detail Sooner":
+`./khy demo dungeon_demo` with the editor, palette "Drop Detail Sooner":
 far walls get green L1 / lime L2 labels and the bars fill; Defaults puts the
 bias back.
 

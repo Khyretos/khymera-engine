@@ -1,4 +1,4 @@
-#include "kke/MeshLod.h"
+#include "khy/MeshLod.h"
 
 #include <glm/gtc/constants.hpp>
 #include <meshoptimizer.h>
@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -246,4 +246,4 @@ std::vector<uint32_t> simplifyIndicesFaceted(const ModelMesh& m, float ratio, fl
     return result;
 }
 
-} // namespace kke
+} // namespace khy

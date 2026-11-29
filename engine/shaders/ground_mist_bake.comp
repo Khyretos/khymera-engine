@@ -1,14 +1,14 @@
 #version 450
-// Credit: see kke/GroundMist.h.
-// Ground mist (kke::GroundMist, task 96c): once a frame, the drawn mist for every drawn cell (the
+// Credit: see khy/GroundMist.h.
+// Ground mist (khy::GroundMist, task 96c): once a frame, the drawn mist for every drawn cell (the
 // resting pattern plus the change from it, and the ground), so the lit shaders' steps along each
 // view ray read four numbers (lighting_ubo.glsl groundMistAt) instead of working the pattern out
-// again in every pixel and every step. The CPU copy is kke::GroundMist::drawnCell.
+// again in every pixel and every step. The CPU copy is khy::GroundMist::drawnCell.
 layout(local_size_x = 8, local_size_y = 8) in;
 
-// The map (kke::GroundMist::cells): per cell (the change from the resting pattern, ground y).
+// The map (khy::GroundMist::cells): per cell (the change from the resting pattern, ground y).
 layout(std430, set = 0, binding = 0) readonly buffer MistCells { vec2 cells[]; };
-// What the lit shaders read (kke::LightingBuffer binding 26): per drawn cell (mist 0..2.5, ground y).
+// What the lit shaders read (khy::LightingBuffer binding 26): per drawn cell (mist 0..2.5, ground y).
 layout(std430, set = 0, binding = 1) writeonly buffer MistDrawn { vec2 drawn[]; };
 
 layout(push_constant) uniform Push {
@@ -18,7 +18,7 @@ layout(push_constant) uniform Push {
     vec4 drawnGrid; // x = drawn cells per side, y = drawn cells per metre
 } pc;
 
-// kke::GroundMist's lattice() and valueNoise(): integer hashing, the same numbers as the CPU.
+// khy::GroundMist's lattice() and valueNoise(): integer hashing, the same numbers as the CPU.
 float mistLattice(int x, int z) {
     uint h = uint(x) * 0x8da6b343u ^ uint(z) * 0xd8163841u;
     h ^= h >> 13;
@@ -34,7 +34,7 @@ float mistNoise(vec2 p) {
     float a = mistLattice(i.x, i.y), b = mistLattice(i.x + 1, i.y), c = mistLattice(i.x, i.y + 1), d = mistLattice(i.x + 1, i.y + 1);
     return mix(mix(a, b, t.x), mix(c, d, t.x), t.y);
 }
-// kke::GroundMist::restAt: the resting pattern, drifted with the wind and rolled.
+// khy::GroundMist::restAt: the resting pattern, drifted with the wind and rolled.
 float mistRest(vec2 xz) {
     vec2 p = xz - pc.drift.xy;
     float reach = pc.rest.z;

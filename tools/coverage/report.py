@@ -6,14 +6,14 @@ is instrumented, so third-party libraries stay fast and out of the report):
 
     cmake -B build-cov -G Ninja -DCMAKE_BUILD_TYPE=Debug \\
           -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \\
-          -DKKE_ENABLE_COVERAGE=ON -DKKE_COVERAGE_TOOL=llvm
-    cmake --build build-cov --target kke_tests
+          -DKHY_ENABLE_COVERAGE=ON -DKHY_COVERAGE_TOOL=llvm
+    cmake --build build-cov --target khy_tests
 
 then:
 
-    tools/coverage/report.py build-cov                 # runs kke_tests, prints the summary
+    tools/coverage/report.py build-cov                 # runs khy_tests, prints the summary
     tools/coverage/report.py build-cov --html out/     # and an HTML report per file
-    tools/coverage/report.py build-cov --demo kke_demo --demo racing   # also plays games (needs a display)
+    tools/coverage/report.py build-cov --demo khy_demo --demo racing   # also plays games (needs a display)
     tools/coverage/report.py build-cov --recipes       # and every cookbook recipe in the starter game
     tools/coverage/report.py build-cov --scenes tools/coverage/scenes.txt   # and every run listed there (task 57)
     tools/coverage/report.py build-cov --no-run        # report the .profraw files already there
@@ -71,20 +71,20 @@ def program(bindir, name):
 
 
 def run_tests(bindir, profdir, gtest_filter):
-    exe = program(bindir, "kke_tests")
+    exe = program(bindir, "khy_tests")
     if not os.path.exists(exe):
-        sys.exit(f"{exe} not built: cmake --build <build> --target kke_tests")
+        sys.exit(f"{exe} not built: cmake --build <build> --target khy_tests")
     env = dict(os.environ)
     env["LLVM_PROFILE_FILE"] = os.path.join(profdir, "tests-%p-%m.profraw")
-    env.setdefault("KKE_MAIN_MENU", "0")
-    env.setdefault("KKE_SKIP_INTRO", "1")
+    env.setdefault("KHY_MAIN_MENU", "0")
+    env.setdefault("KHY_SKIP_INTRO", "1")
     args = [exe]
     if gtest_filter:
         args.append(f"--gtest_filter={gtest_filter}")
     print("running", " ".join(args), flush=True)
     r = subprocess.run(args, cwd=bindir, env=env)
     if r.returncode != 0:
-        print(f"kke_tests exited with {r.returncode}: the report still counts what ran", file=sys.stderr)
+        print(f"khy_tests exited with {r.returncode}: the report still counts what ran", file=sys.stderr)
     return exe, r.returncode
 
 
@@ -117,8 +117,8 @@ def run_demo(bindir, profdir, demo, seconds, extra_env=None, tag=""):
     exe = program(bindir, demo)
     env = dict(os.environ)
     env["LLVM_PROFILE_FILE"] = os.path.join(profdir, f"{demo}{tag}-%p-%m.profraw")
-    env.update({"KKE_MAIN_MENU": "0", "KKE_SKIP_INTRO": "1", "KKE_FIXED_DT": "60",
-                "KKE_QUIT_AT_FRAME": str(seconds * 60)})
+    env.update({"KHY_MAIN_MENU": "0", "KHY_SKIP_INTRO": "1", "KHY_FIXED_DT": "60",
+                "KHY_QUIT_AT_FRAME": str(seconds * 60)})
     env.update(extra_env or {})
     print(f"running {demo} {' '.join(f'{k}={v}' for k, v in (extra_env or {}).items())} for {seconds * 60} frames", flush=True)
     p = subprocess.Popen([exe], cwd=bindir, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -155,7 +155,7 @@ def main():
     ap.add_argument("--seconds", type=int, default=12, help="how long each --demo game plays")
     ap.add_argument("--recipes", action="store_true", help="also run every cookbook recipe in the starter game")
     ap.add_argument("--scenes", help="also run every program listed in this file (tools/coverage/scenes.txt), each with its own settings")
-    ap.add_argument("--filter", help="gtest filter for kke_tests")
+    ap.add_argument("--filter", help="gtest filter for khy_tests")
     ap.add_argument("--no-run", action="store_true")
     a = ap.parse_args()
 
@@ -166,7 +166,7 @@ def main():
     os.makedirs(profdir, exist_ok=True)
     profdata, cov = tool("llvm-profdata"), tool("llvm-cov")
 
-    objects = [program(bindir, "kke_tests")]
+    objects = [program(bindir, "khy_tests")]
     rc = 0
     if not a.no_run:
         for f in glob.glob(os.path.join(profdir, "*.profraw")):
@@ -185,13 +185,13 @@ def main():
                 objects.append(exe)
     else:
         objects += [program(bindir, d) for d in a.demo]
-    # The engine is a shared library: its counters live in libkke_engine.so.
-    for lib in sorted(glob.glob(os.path.join(bindir, "lib", "libkke_*.so")) + glob.glob(os.path.join(bindir, "libkke_*.so"))):
+    # The engine is a shared library: its counters live in libkhy_engine.so.
+    for lib in sorted(glob.glob(os.path.join(bindir, "lib", "libkhy_*.so")) + glob.glob(os.path.join(bindir, "libkhy_*.so"))):
         objects.append(lib)
     raws = glob.glob(os.path.join(profdir, "*.profraw"))
     if not raws:
-        sys.exit("no .profraw files: was the build configured with -DKKE_COVERAGE_TOOL=llvm?")
-    merged = os.path.join(out, "kke.profdata")
+        sys.exit("no .profraw files: was the build configured with -DKHY_COVERAGE_TOOL=llvm?")
+    merged = os.path.join(out, "khy.profdata")
     subprocess.run([profdata, "merge", "-sparse", "--failure-mode=warn", "-o", merged] + raws, check=True)
 
     objargs = [objects[0]] + [x for o in objects[1:] for x in ("-object", o)]

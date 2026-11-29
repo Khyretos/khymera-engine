@@ -43,7 +43,7 @@ crash is fixed.
 
 ## How to check it
 
-`kke_tests --gtest_filter=Demolition.AHouseUnderManyGrenadesStaysUnderItsPieceCap`:
+`khy_tests --gtest_filter=Demolition.AHouseUnderManyGrenadesStaysUnderItsPieceCap`:
 60 grenades on the house; no object ever has more than 500 bodies.
 
 ## Lesson

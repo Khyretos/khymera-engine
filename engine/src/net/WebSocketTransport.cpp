@@ -1,10 +1,10 @@
 // WebSocketTransport: plain sockets on the desktop (hosts and connects),
 // the browser's WebSocket in a web build (connects only).
 
-#include "kke/net/WebSocketTransport.h"
-#include "kke/Parse.h"
+#include "khy/net/WebSocketTransport.h"
+#include "khy/Parse.h"
 
-#include "kke/Platform.h"
+#include "khy/Platform.h"
 
 #include <algorithm>
 #include <chrono>
@@ -16,7 +16,7 @@
 #include <emscripten/em_js.h>
 #include <emscripten/websocket.h>
 #else
-#include "kke/net/EnetTransport.h" // bindHost(): the tests keep every socket on 127.0.0.1
+#include "khy/net/EnetTransport.h" // bindHost(): the tests keep every socket on 127.0.0.1
 #if defined(_WIN32)
 #include <winsock2.h>
 #include <ws2tcpip.h>
@@ -35,10 +35,10 @@
 
 #if defined(__EMSCRIPTEN__)
 // A page served over https may only open wss://.
-EM_JS(int, kke_page_is_https, (), { return (typeof location !== 'undefined' && location.protocol === 'https:') ? 1 : 0; });
+EM_JS(int, khy_page_is_https, (), { return (typeof location !== 'undefined' && location.protocol === 'https:') ? 1 : 0; });
 #endif
 
-namespace kke::net {
+namespace khy::net {
 
 namespace {
 
@@ -140,7 +140,7 @@ PeerId WebSocketTransport::connect(const std::string& address, uint16_t port, st
         if (error) *error = "this browser has no WebSocket";
         return kNoPeer;
     }
-    m_impl->url = ws::urlFor(address, port, kke_page_is_https() != 0);
+    m_impl->url = ws::urlFor(address, port, khy_page_is_https() != 0);
     EmscriptenWebSocketCreateAttributes attr;
     emscripten_websocket_init_create_attributes(&attr);
     attr.url = m_impl->url.c_str();
@@ -184,7 +184,7 @@ PeerStats WebSocketTransport::stats(PeerId peer) const { return peer == 1 ? m_im
 
 std::string WebSocketTransport::address(PeerId peer) const { return peer == 1 ? m_impl->url : std::string(); }
 std::string WebSocketTransport::requestPath(PeerId) const { return {}; }
-bool WebSocketTransport::pageIsSecure() { return kke_page_is_https() != 0; }
+bool WebSocketTransport::pageIsSecure() { return khy_page_is_https() != 0; }
 
 void WebSocketTransport::close() {
     m_impl->shut();
@@ -489,10 +489,10 @@ PeerId WebSocketTransport::connect(const std::string& address, uint16_t port, st
         if (!host.empty() && host.front() == '[') { // [IPv6]:port
             const size_t close = host.find(']');
             if (close != std::string::npos && close + 1 < host.size() && host[close + 1] == ':')
-                port = static_cast<uint16_t>(kke::toInt(host.c_str() + close + 2));
+                port = static_cast<uint16_t>(khy::toInt(host.c_str() + close + 2));
             host = host.substr(1, close == std::string::npos ? std::string::npos : close - 1);
         } else if (const size_t colon = host.rfind(':'); colon != std::string::npos) {
-            port = static_cast<uint16_t>(kke::toInt(host.c_str() + colon + 1));
+            port = static_cast<uint16_t>(khy::toInt(host.c_str() + colon + 1));
             host = host.substr(0, colon);
         } else {
             port = 80;
@@ -709,4 +709,4 @@ void WebSocketTransport::close() {
 
 #endif
 
-} // namespace kke::net
+} // namespace khy::net

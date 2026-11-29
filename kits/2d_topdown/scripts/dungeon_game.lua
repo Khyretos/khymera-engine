@@ -30,7 +30,7 @@ local function waitingNote() return ui.open([[
   as the tile picture, press Add tile picture, then Make dungeon.</div>
 </body></rml>]]) end
 -- A friend who got the exported game never sees the editor's instructions.   -- kit only
-if kke.exported() then waitingNote = function() return ui.open([[<rml><head><style>body { width: 100%; height: 100%; font-family: Noto Sans; }</style></head><body><div style="position: absolute; display: block; top: 40%; left: 10%; width: 80%; font-size: 26dp; color: #2b2622; text-align: center;">This game has no level yet. Ask the person who sent it to you to make one and send the game again.</div></body></rml>]]) end end   -- kit only
+if khy.exported() then waitingNote = function() return ui.open([[<rml><head><style>body { width: 100%; height: 100%; font-family: Noto Sans; }</style></head><body><div style="position: absolute; display: block; top: 40%; left: 10%; width: 80%; font-size: 26dp; color: #2b2622; text-align: center;">This game has no level yet. Ask the person who sent it to you to make one and send the game again.</div></body></rml>]]) end end   -- kit only
 
 local function start(d)                         -- d: the dungeon: start, exit, enemies, coins, walls
 

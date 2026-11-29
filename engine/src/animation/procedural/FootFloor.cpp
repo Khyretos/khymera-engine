@@ -1,12 +1,12 @@
-// No foot through the floor (task 46d-e): see kke/FootFloor.h.
-#include "kke/FootFloor.h"
+// No foot through the floor (task 46d-e): see khy/FootFloor.h.
+#include "khy/FootFloor.h"
 
-#include "kke/AnimRig.h"
-#include "kke/ModelAsset.h"
+#include "khy/AnimRig.h"
+#include "khy/ModelAsset.h"
 
 #include <algorithm>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -102,4 +102,4 @@ float FootFloor::lift(const ModelData& model, std::vector<glm::mat4>& locals) co
     return lift;
 }
 
-} // namespace kke
+} // namespace khy

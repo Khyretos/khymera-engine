@@ -1,10 +1,10 @@
-// The path-traced reference view's switch and settings (task 68b, kke/PathTrace.h). The trace itself runs on the GPU
+// The path-traced reference view's switch and settings (task 68b, khy/PathTrace.h). The trace itself runs on the GPU
 // (PathTracePass); tools/editor/path_trace_shots.sh takes its pictures.
-#include "kke/PathTrace.h"
+#include "khy/PathTrace.h"
 
 #include <gtest/gtest.h>
 
-using namespace kke;
+using namespace khy;
 
 TEST(PathTrace, TurningItOnOrOffStartsThePictureAgain) {
     const bool was = pathtrace::on();

@@ -25,9 +25,9 @@ of mountains that get bigger and meaner, with party modes for the couch.
 
 ## 1. Mountains
 
-A mountain is a data file in `mountains/` (`kke::datafile`: JSON or YAML):
+A mountain is a data file in `mountains/` (`khy::datafile`: JSON or YAML):
 its name, a line about it, the generator's knobs
-(`kke::ClimbWallDesc`: seed, height, lean, hold density and mix, ledges,
+(`khy::ClimbWallDesc`: seed, height, lean, hold density and mix, ledges,
 loose rock) and its mood (sky and light). Picked in the start menu with a
 new **Mountain** row; "Random" keeps today's endless seeds.
 
@@ -68,7 +68,7 @@ A **Mode** row in the start menu (the host's, online):
 |---|---|
 | Race | Today's game: first over the summit wins. |
 | Time trial | Race your best run: its ghost climbs on player 1's face (recorded poses, played back there). Medals count here too. |
-| Rockfall | Rocks tumble down every face from the summit (Jolt bodies). A hit costs a chunk of stamina (`kke::Climber::knock`); the higher the leader, the more come. First to the top wins. |
+| Rockfall | Rocks tumble down every face from the summit (Jolt bodies). A hit costs a chunk of stamina (`khy::Climber::knock`); the higher the leader, the more come. First to the top wins. |
 | Elimination | Every 30 s the lowest climber is out (they watch the leaders). Last one climbing, or the first to top, wins. |
 
 ## Milestones

@@ -1,8 +1,8 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-// Task 203: heat haze over a flame (kke::ParticleEffects::FlameLook::haze). Drawn before the
+// Task 203: heat haze over a flame (khy::ParticleEffects::FlameLook::haze). Drawn before the
 // flames, on a card over each tongue (effect_quad.glsl's flame card, made taller and wider), it
-// shows the scene behind (kke::BehindPass, lighting_ubo.glsl behindImage) a few pixels off, pushed
+// shows the scene behind (khy::BehindPass, lighting_ubo.glsl behindImage) a few pixels off, pushed
 // about by the same rising noise as the flame, strongest just above it and gone at the card's rim.
 // Screen-space refraction by a noise offset: the usual way heat shimmer is drawn (e.g. GPU Gems 2,
 // ch. 19, "Generic Refraction Simulation", Tiago Sousa; reimplemented here). Nothing is drawn where
@@ -19,7 +19,7 @@ layout(location = 0) out vec4 outColor;
 #include "effect_flame.glsl"
 
 void main() {
-#ifdef KKE_GL_TIER
+#ifdef KHY_GL_TIER
     discard;
 #else
     if (lighting.behind.w < 0.5) discard;

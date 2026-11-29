@@ -1,8 +1,8 @@
-#include "kke/GameNodes.h"
+#include "khy/GameNodes.h"
 
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -25,7 +25,7 @@ ApiFunction fn(std::string name, std::string label, std::string category, std::s
 }
 
 const char* kPrelude = R"LUA(
--- The helpers behind the game nodes (kke/GameNodes.h, docs/NODES.md). Plain Lua over the real bindings.
+-- The helpers behind the game nodes (khy/GameNodes.h, docs/NODES.md). Plain Lua over the real bindings.
 node = {}
 local keyActions, modelOf, frontOf, faceOf, playing, clipNames, walker = {}, {}, {}, {}, {}, {}, {}
 -- Handles kept here outlive a reload of the graph script that made them (a save while the game runs): the engine takes
@@ -665,4 +665,4 @@ std::vector<ApiEvent> gameApiEvents() {
     return { think, pressed, changed };
 }
 
-} // namespace kke
+} // namespace khy

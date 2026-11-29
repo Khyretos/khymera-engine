@@ -3,7 +3,7 @@
 
 #include "RollbackFightModule.h"
 
-#include "kke/Application.h"
+#include "khy/Application.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -15,14 +15,14 @@ namespace rbf {
 namespace {
 
 // A unit cube (-0.5..0.5), white: every part is one, scaled and tinted.
-kke::ModelData cube() {
-    kke::ModelData d;
-    kke::ModelMaterial m;
+khy::ModelData cube() {
+    khy::ModelData d;
+    khy::ModelMaterial m;
     m.name = "rollback_fight box";
     m.baseColor = glm::vec3(1.0f);
     m.roughness = 0.7f;
     d.materials.push_back(m);
-    kke::ModelMesh mesh;
+    khy::ModelMesh mesh;
     mesh.name = "box";
     const glm::vec3 normals[6] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
     for (const glm::vec3& n : normals) {
@@ -31,7 +31,7 @@ kke::ModelData cube() {
         const auto base = static_cast<uint32_t>(mesh.vertices.size());
         const glm::vec2 corners[4] = { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } };
         for (const glm::vec2& c : corners) {
-            kke::ModelVertex vert;
+            khy::ModelVertex vert;
             vert.position = (n + u * c.x + v * c.y) * 0.5f;
             vert.normal = n;
             vert.uv = c * 0.5f + 0.5f;
@@ -273,7 +273,7 @@ void RollbackFightModule::placeCamera(float dt) {
     m_camInit = true;
     m_camMid += (mid - m_camMid) * k;
     m_camDist += (dist - m_camDist) * k;
-    kke::Camera& cam = m_app->camera();
+    khy::Camera& cam = m_app->camera();
     cam.position = m_camMid + glm::vec3(0.0f, 0.55f, m_camDist);
     cam.target = m_camMid;
 }

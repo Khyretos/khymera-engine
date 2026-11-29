@@ -1,8 +1,8 @@
-// Credit: see kke/Random.h.
-#include "kke/HumanLook.h"
-#include "kke/Parse.h"
-#include "kke/Bytes.h"
-#include "kke/Index.h"
+// Credit: see khy/Random.h.
+#include "khy/HumanLook.h"
+#include "khy/Parse.h"
+#include "khy/Bytes.h"
+#include "khy/Index.h"
 
 #include <nlohmann/json.hpp>
 
@@ -15,7 +15,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -28,7 +28,7 @@ constexpr int kSteps = 254; // even, so a two-sided slider's 0 and a macro's 0.5
 uint16_t packKey(const HumanPack& pack) {
     uint32_t h = 2166136261u;
     for (const HumanModifier& m : pack.modifiers()) {
-        for (unsigned char c : kke::bytes(m.name)) h = (h ^ c) * 16777619u;
+        for (unsigned char c : khy::bytes(m.name)) h = (h ^ c) * 16777619u;
         h = (h ^ 0xFFu) * 16777619u;
     }
     return static_cast<uint16_t>(h ^ (h >> 16));
@@ -254,4 +254,4 @@ bool fromShareCode(const std::string& code, const HumanPack& pack, HumanLook& lo
     return true;
 }
 
-} // namespace kke
+} // namespace khy

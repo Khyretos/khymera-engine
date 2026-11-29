@@ -1,5 +1,5 @@
-#include "kke/HardwareTarget.h"
-#include "kke/Platform.h"
+#include "khy/HardwareTarget.h"
+#include "khy/Platform.h"
 
 #include <gtest/gtest.h>
 
@@ -9,8 +9,8 @@
 #include <vector>
 #include <SDL3/SDL.h>
 
-using kke::HardwareTarget;
-using kke::platform::DeviceHints;
+using khy::HardwareTarget;
+using khy::platform::DeviceHints;
 
 namespace {
 
@@ -25,41 +25,41 @@ DeviceHints desktopPc() {
 }
 
 std::string chosen(const DeviceHints& h, const std::string& requested = {}, const std::string& buildDefault = {}) {
-    return kke::chooseHardwareTarget(h, requested, buildDefault).target->name;
+    return khy::chooseHardwareTarget(h, requested, buildDefault).target->name;
 }
 
 } // namespace
 
 TEST(HardwareTarget, BuiltInTargetsExistAndTheirSettingsParse) {
     for (const char* name : { "desktop", "desktop-low", "software-gpu", "steam-deck", "handheld-pc", "android", "ios", "web" }) {
-        const HardwareTarget* t = kke::findHardwareTarget(name);
+        const HardwareTarget* t = khy::findHardwareTarget(name);
         ASSERT_NE(t, nullptr) << name;
         // A typo in a built-in override would silently fall back to
         // desktop defaults, so parse each one strictly here.
-        EXPECT_NO_THROW((void)kke::settingsFromJson(t->settings)) << name;
+        EXPECT_NO_THROW((void)khy::settingsFromJson(t->settings)) << name;
         EXPECT_GT(t->targetFps, 0.0f) << name;
         EXPECT_FALSE(t->displayName.empty()) << name;
     }
-    EXPECT_EQ(kke::findHardwareTarget("no-such-target"), nullptr);
+    EXPECT_EQ(khy::findHardwareTarget("no-such-target"), nullptr);
 }
 
 TEST(HardwareTarget, DesktopIsTheEngineDefaults) {
-    EXPECT_EQ(kke::settingsForTarget(*kke::findHardwareTarget("desktop")), kke::EngineSettings{});
+    EXPECT_EQ(khy::settingsForTarget(*khy::findHardwareTarget("desktop")), khy::EngineSettings{});
 }
 
 TEST(HardwareTarget, PresetsChangeWhatTheyClaim) {
-    const kke::EngineSettings deck = kke::settingsForTarget(*kke::findHardwareTarget("steam-deck"));
+    const khy::EngineSettings deck = khy::settingsForTarget(*khy::findHardwareTarget("steam-deck"));
     EXPECT_TRUE(deck.graphics.fullscreen);
     EXPECT_EQ(deck.graphics.msaa, 2);
     EXPECT_FLOAT_EQ(deck.graphics.frameRateLimit, 60.0f);
     EXPECT_FLOAT_EQ(deck.graphics.uiScale, 1.25f);
 
-    const kke::EngineSettings phone = kke::settingsForTarget(*kke::findHardwareTarget("android"));
+    const khy::EngineSettings phone = khy::settingsForTarget(*khy::findHardwareTarget("android"));
     EXPECT_FALSE(phone.graphics.shadows);
     EXPECT_FLOAT_EQ(phone.graphics.frameRateLimit, 30.0f);
     EXPECT_LT(phone.performance.renderScale, 1.0f);
 
-    const kke::EngineSettings low = kke::settingsForTarget(*kke::findHardwareTarget("desktop-low"));
+    const khy::EngineSettings low = khy::settingsForTarget(*khy::findHardwareTarget("desktop-low"));
     EXPECT_EQ(low.graphics.msaa, 1);
     EXPECT_FALSE(low.graphics.shadows);
     // The Low preset (PF9): fewer pixels upscaled, a texture budget, closer LOD, dynamic resolution holding the frame rate.
@@ -68,16 +68,16 @@ TEST(HardwareTarget, PresetsChangeWhatTheyClaim) {
     EXPECT_FALSE(low.graphics.bloom);
     EXPECT_FALSE(low.graphics.contactShadows);
     EXPECT_EQ(low.graphics.textureMemoryMb, 768);
-    EXPECT_LT(low.graphics.lodBias, kke::EngineSettings{}.graphics.lodBias);
+    EXPECT_LT(low.graphics.lodBias, khy::EngineSettings{}.graphics.lodBias);
     // Keys a preset leaves out keep the engine defaults.
-    EXPECT_EQ(low.controls.keyBindings, kke::EngineSettings{}.controls.keyBindings);
+    EXPECT_EQ(low.controls.keyBindings, khy::EngineSettings{}.controls.keyBindings);
 
     // Smaller shadow maps where memory is tight (2048 x 2048 in all instead of 4096).
     EXPECT_EQ(low.graphics.shadowResolution, 1024);
     EXPECT_EQ(phone.graphics.shadowResolution, 1024);
     EXPECT_EQ(deck.graphics.shadowResolution, 1024);
-    EXPECT_EQ(kke::settingsForTarget(*kke::findHardwareTarget("handheld-pc")).graphics.shadowResolution, 1024);
-    EXPECT_EQ(kke::settingsForTarget(*kke::findHardwareTarget("ios")).graphics.shadowResolution, 1024);
+    EXPECT_EQ(khy::settingsForTarget(*khy::findHardwareTarget("handheld-pc")).graphics.shadowResolution, 1024);
+    EXPECT_EQ(khy::settingsForTarget(*khy::findHardwareTarget("ios")).graphics.shadowResolution, 1024);
 }
 
 TEST(HardwareTarget, RecognisesDevices) {
@@ -132,22 +132,22 @@ TEST(HardwareTarget, ACpuOnlyVulkanDeviceGetsTheSoftwareTarget) {
     for (const char* automatic : { "desktop", "desktop-low" }) {
         DeviceHints pc = desktopPc();
         if (std::string(automatic) == "desktop-low") pc.logicalCores = 2;
-        const kke::TargetChoice c = kke::chooseHardwareTarget(pc);
+        const khy::TargetChoice c = khy::chooseHardwareTarget(pc);
         ASSERT_EQ(c.target->name, automatic);
-        const kke::TargetChoice soft = kke::refineForSoftwareGpu(c, true, "llvmpipe (LLVM 15.0.7, 256 bits)");
+        const khy::TargetChoice soft = khy::refineForSoftwareGpu(c, true, "llvmpipe (LLVM 15.0.7, 256 bits)");
         EXPECT_EQ(soft.target->name, "software-gpu") << automatic;
         EXPECT_NE(soft.reason.find("llvmpipe"), std::string::npos);
-        EXPECT_EQ(kke::refineForSoftwareGpu(c, false, "AMD Radeon").target->name, automatic);
+        EXPECT_EQ(khy::refineForSoftwareGpu(c, false, "AMD Radeon").target->name, automatic);
     }
     // Asked-for targets and recognised devices stay as they are.
-    EXPECT_EQ(kke::refineForSoftwareGpu(kke::chooseHardwareTarget(desktopPc(), "desktop"), true, "llvmpipe").target->name, "desktop");
-    EXPECT_EQ(kke::refineForSoftwareGpu(kke::chooseHardwareTarget(desktopPc(), {}, "steam-deck"), true, "llvmpipe").target->name, "steam-deck");
+    EXPECT_EQ(khy::refineForSoftwareGpu(khy::chooseHardwareTarget(desktopPc(), "desktop"), true, "llvmpipe").target->name, "desktop");
+    EXPECT_EQ(khy::refineForSoftwareGpu(khy::chooseHardwareTarget(desktopPc(), {}, "steam-deck"), true, "llvmpipe").target->name, "steam-deck");
     DeviceHints deck = desktopPc();
     deck.steamDeckMode = true;
-    EXPECT_EQ(kke::refineForSoftwareGpu(kke::chooseHardwareTarget(deck), true, "llvmpipe").target->name, "steam-deck");
+    EXPECT_EQ(khy::refineForSoftwareGpu(khy::chooseHardwareTarget(deck), true, "llvmpipe").target->name, "steam-deck");
 
     // Measured on 4 cores with lavapipe: shadows and resolution are what a CPU can save on.
-    const kke::EngineSettings s = kke::settingsForTarget(*kke::findHardwareTarget("software-gpu"));
+    const khy::EngineSettings s = khy::settingsForTarget(*khy::findHardwareTarget("software-gpu"));
     EXPECT_EQ(s.graphics.msaa, 1);
     EXPECT_FALSE(s.graphics.shadows);
     EXPECT_LT(s.performance.renderScale, 1.0f);
@@ -157,17 +157,17 @@ TEST(HardwareTarget, ACpuOnlyVulkanDeviceGetsTheSoftwareTarget) {
 TEST(HardwareTarget, OverridesComeFirst) {
     DeviceHints deck = desktopPc();
     deck.steamDeckMode = true;
-    EXPECT_EQ(chosen(deck, "desktop"), "desktop");            // KKE_TARGET wins
+    EXPECT_EQ(chosen(deck, "desktop"), "desktop");            // KHY_TARGET wins
     EXPECT_EQ(chosen(desktopPc(), {}, "steam-deck"), "steam-deck"); // then the build preset
     EXPECT_EQ(chosen(desktopPc(), "android", "steam-deck"), "android");
     // Unknown names are ignored rather than trusted.
     EXPECT_EQ(chosen(deck, "nintendo-64"), "steam-deck");
     EXPECT_EQ(chosen(desktopPc(), {}, "typo"), "desktop");
-    EXPECT_FALSE(kke::chooseHardwareTarget(deck, "desktop").reason.empty());
+    EXPECT_FALSE(khy::chooseHardwareTarget(deck, "desktop").reason.empty());
 }
 
 TEST(HardwareTarget, GamesAddAndTuneTargetsFromDataFiles) {
-    const auto dir = std::filesystem::temp_directory_path() / "kke_test_hardware_target";
+    const auto dir = std::filesystem::temp_directory_path() / "khy_test_hardware_target";
     std::filesystem::create_directories(dir);
     const auto file = dir / "targets.yml";
     {
@@ -182,75 +182,75 @@ TEST(HardwareTarget, GamesAddAndTuneTargetsFromDataFiles) {
                "    targetFps: 40\n";
     }
     std::string error;
-    EXPECT_EQ(kke::loadHardwareTargetsFile((dir / "targets.json").string(), &error), 2) << error; // .yml spelling found
+    EXPECT_EQ(khy::loadHardwareTargetsFile((dir / "targets.json").string(), &error), 2) << error; // .yml spelling found
     EXPECT_TRUE(error.empty()) << error;
 
-    const HardwareTarget* cab = kke::findHardwareTarget("test-arcade-cabinet");
+    const HardwareTarget* cab = khy::findHardwareTarget("test-arcade-cabinet");
     ASSERT_NE(cab, nullptr);
     EXPECT_EQ(cab->displayName, "Arcade cabinet");
     EXPECT_FLOAT_EQ(cab->targetFps, 120.0f);
-    EXPECT_EQ(kke::settingsForTarget(*cab).graphics.msaa, 8);
+    EXPECT_EQ(khy::settingsForTarget(*cab).graphics.msaa, 8);
 
     // Tuning a built-in keeps what the file doesn't mention.
-    const HardwareTarget* deck = kke::findHardwareTarget("steam-deck");
+    const HardwareTarget* deck = khy::findHardwareTarget("steam-deck");
     ASSERT_NE(deck, nullptr);
     EXPECT_FLOAT_EQ(deck->targetFps, 40.0f);
-    EXPECT_EQ(kke::settingsForTarget(*deck).graphics.msaa, 2);
+    EXPECT_EQ(khy::settingsForTarget(*deck).graphics.msaa, 2);
     EXPECT_EQ(deck->displayName, "Steam Deck");
 
     // Put the built-in back for any later test in this process.
     HardwareTarget restored = *deck;
     restored.targetFps = 60.0f;
-    kke::registerHardwareTarget(restored);
+    khy::registerHardwareTarget(restored);
 
-    EXPECT_EQ(kke::loadHardwareTargetsFile((dir / "missing.json").string(), &error), 0);
+    EXPECT_EQ(khy::loadHardwareTargetsFile((dir / "missing.json").string(), &error), 0);
     std::filesystem::remove_all(dir);
 }
 
 TEST(HardwareTarget, SavedSettingsBeatTheTargetDefaults) {
-    const kke::EngineSettings deck = kke::settingsForTarget(*kke::findHardwareTarget("steam-deck"));
-    const kke::EngineSettings s = kke::settingsFromJson(R"({ "graphics": { "msaa": 8 } })", deck);
+    const khy::EngineSettings deck = khy::settingsForTarget(*khy::findHardwareTarget("steam-deck"));
+    const khy::EngineSettings s = khy::settingsFromJson(R"({ "graphics": { "msaa": 8 } })", deck);
     EXPECT_EQ(s.graphics.msaa, 8);                // the player's choice
     EXPECT_FLOAT_EQ(s.graphics.uiScale, 1.25f);   // the device's default
     std::string error;
-    EXPECT_EQ(kke::loadSettingsFile("no/such/settings.json", &error, deck), deck);
+    EXPECT_EQ(khy::loadSettingsFile("no/such/settings.json", &error, deck), deck);
 }
 
 TEST(Platform, DesktopBackendAnswers) {
-    EXPECT_STREQ(kke::platform::backendName(), "desktop");
-    EXPECT_GE(kke::platform::usableCpuCount(), 1u);
-    EXPECT_FALSE(kke::platform::hostName().empty());
+    EXPECT_STREQ(khy::platform::backendName(), "desktop");
+    EXPECT_GE(khy::platform::usableCpuCount(), 1u);
+    EXPECT_FALSE(khy::platform::hostName().empty());
 
     std::vector<uint8_t> a(32), b(32);
-    ASSERT_TRUE(kke::platform::secureRandom(a.data(), a.size()));
-    ASSERT_TRUE(kke::platform::secureRandom(b.data(), b.size()));
+    ASSERT_TRUE(khy::platform::secureRandom(a.data(), a.size()));
+    ASSERT_TRUE(khy::platform::secureRandom(b.data(), b.size()));
     EXPECT_NE(a, b);
 
-    void* p = kke::platform::alignedAlloc(100, 64);
+    void* p = khy::platform::alignedAlloc(100, 64);
     ASSERT_NE(p, nullptr);
     EXPECT_EQ(reinterpret_cast<uintptr_t>(p) % 64, 0u);
-    kke::platform::alignedFree(p);
+    khy::platform::alignedFree(p);
 
-    const DeviceHints h = kke::platform::deviceHints();
+    const DeviceHints h = khy::platform::deviceHints();
     EXPECT_FALSE(h.os.empty());
 }
 
 TEST(HardwareTarget, ACgroupLimitIsReadAsCoresAndMegabytes) {
     // What a constrained test run sets (tools/benchmarks/constrained.sh) has to look like a weak device.
-    EXPECT_EQ(kke::platform::cgroupCpuLimit("max 100000"), 0u);
-    EXPECT_EQ(kke::platform::cgroupCpuLimit(""), 0u);
-    EXPECT_EQ(kke::platform::cgroupCpuLimit("200000 100000"), 2u);
-    EXPECT_EQ(kke::platform::cgroupCpuLimit("150000 100000"), 2u);
-    EXPECT_EQ(kke::platform::cgroupCpuLimit("50000 100000"), 1u);
-    EXPECT_EQ(kke::platform::cgroupMemoryLimitMb("max"), 0);
-    EXPECT_EQ(kke::platform::cgroupMemoryLimitMb(""), 0);
-    EXPECT_EQ(kke::platform::cgroupMemoryLimitMb("4294967296"), 4096);
-    EXPECT_EQ(kke::platform::cgroupMemoryLimitMb("9223372036854771712"), 0x7fffffff); // the "no limit" number of old kernels
+    EXPECT_EQ(khy::platform::cgroupCpuLimit("max 100000"), 0u);
+    EXPECT_EQ(khy::platform::cgroupCpuLimit(""), 0u);
+    EXPECT_EQ(khy::platform::cgroupCpuLimit("200000 100000"), 2u);
+    EXPECT_EQ(khy::platform::cgroupCpuLimit("150000 100000"), 2u);
+    EXPECT_EQ(khy::platform::cgroupCpuLimit("50000 100000"), 1u);
+    EXPECT_EQ(khy::platform::cgroupMemoryLimitMb("max"), 0);
+    EXPECT_EQ(khy::platform::cgroupMemoryLimitMb(""), 0);
+    EXPECT_EQ(khy::platform::cgroupMemoryLimitMb("4294967296"), 4096);
+    EXPECT_EQ(khy::platform::cgroupMemoryLimitMb("9223372036854771712"), 0x7fffffff); // the "no limit" number of old kernels
     // And the constrained numbers pick Low.
     DeviceHints h = desktopPc();
-    h.logicalCores = kke::platform::cgroupCpuLimit("200000 100000");
+    h.logicalCores = khy::platform::cgroupCpuLimit("200000 100000");
     EXPECT_EQ(chosen(h), "desktop-low");
     h = desktopPc();
-    h.systemRamMb = kke::platform::cgroupMemoryLimitMb("4294967296");
+    h.systemRamMb = khy::platform::cgroupMemoryLimitMb("4294967296");
     EXPECT_EQ(chosen(h), "desktop-low");
 }

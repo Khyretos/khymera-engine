@@ -1,4 +1,4 @@
-# AppImage packer for KKE: turns the Linux download (the .tar.gz from
+# AppImage packer for KHY: turns the Linux download (the .tar.gz from
 # tools/packaging/package.sh) into one double-clickable file,
 # kk-engine-<version>-x86_64.AppImage (tools/packaging/appimage.sh).
 #

@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- The game window (kke::Window). The player's own choices live in the Settings menu; a game rarely needs these.
+--- The game window (khy::Window). The player's own choices live in the Settings menu; a game rarely needs these.
 window = {}
 
 --- The number of the monitor the window is on, counting from 1. With n, moves the window to that monitor first.

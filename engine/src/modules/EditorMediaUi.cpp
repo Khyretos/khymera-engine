@@ -1,23 +1,23 @@
 // Sound and video preview and the table view (docs/EDITOR.md "Sounds and tables"): double-clicking a sound in the Files list
 // plays it, and the Inspector shows its player (Play/Pause, Stop, Loop, a time bar, speed: soundPlayer); double-clicking a .webm video opens the video player (its pictures,
-// Play/Pause, a time bar, its sound; kke/Video.h); double-clicking a .csv opens it as a table of cells you can edit, add rows
-// and columns to, and save (kke/Csv.h).
+// Play/Pause, a time bar, its sound; khy/Video.h); double-clicking a .csv opens it as a table of cells you can edit, add rows
+// and columns to, and save (khy/Csv.h).
 //
 // The sound player learned from (ideas only, no code copied): Unity's AudioClip preview in the Inspector
 // (https://docs.unity3d.com/Manual/class-AudioClip.html) and Godot's AudioStream player in the Inspector
 // (https://docs.godotengine.org/en/stable/classes/class_audiostream.html): play, pause and a time bar beside the file's facts.
-#include "kke/Isolation.h"
-#include "kke/modules/EditorModule.h"
+#include "khy/Isolation.h"
+#include "khy/modules/EditorModule.h"
 
-#include "kke/Application.h"
-#include "kke/Csv.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/Log.h"
-#include "kke/Video.h"
-#include "kke/modules/AudioModule.h"
+#include "khy/Application.h"
+#include "khy/Csv.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/Log.h"
+#include "khy/Video.h"
+#include "khy/modules/AudioModule.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <cfloat>
@@ -27,7 +27,7 @@
 #include <fstream>
 #include <sstream>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 namespace fs = std::filesystem;
@@ -230,7 +230,7 @@ void EditorModule::mediaWindows() {
         gui::textDisabled("%zu rows, %zu columns%s", m.table.size(), csv::columns(m.table), m.tableDirty ? ", not saved" : "");
         const size_t cols = std::max<size_t>(csv::columns(m.table), 1);
         if (ui::button(tb::DeviceFloppy, "Save##table", "Write the table back to the file.")) {
-            kke::isolation::ofstream out(m.tablePath, std::ios::binary | std::ios::trunc);
+            khy::isolation::ofstream out(m.tablePath, std::ios::binary | std::ios::trunc);
             out << csv::write(m.table, m.separator);
             m.tableDirty = !out.good();
             m.tableNote = out.good() ? "Saved " + m.tablePath : "Not saved: can't write " + m.tablePath;
@@ -384,4 +384,4 @@ void EditorModule::videoWindow() {
     }
 }
 
-} // namespace kke
+} // namespace khy

@@ -4,13 +4,13 @@
 // script named `graph:<file name>`, when the game starts and again each time the file is saved (a development build polls
 // twice a second, like scripts). A graph with an `owner` belongs to one model: inside it `me` is that model. A graph that does
 // not compile does not run; its problems go to the log (and the Problems panel), one line each, with the node's title.
-#include "kke/modules/ScriptModule.h"
+#include "khy/modules/ScriptModule.h"
 
-#include "kke/DevTools.h"
-#include "kke/EditorGraph.h"
-#include "kke/Log.h"
-#include "kke/NodeGraph.h"
-#include "kke/ScriptVM.h"
+#include "khy/DevTools.h"
+#include "khy/EditorGraph.h"
+#include "khy/Log.h"
+#include "khy/NodeGraph.h"
+#include "khy/ScriptVM.h"
 
 #include <algorithm>
 #include <filesystem>
@@ -19,7 +19,7 @@
 #include <set>
 #include <string>
 
-namespace kke {
+namespace khy {
 
 namespace fs = std::filesystem;
 
@@ -88,4 +88,4 @@ void ScriptModule::scanGraphs(bool reloadChanged) {
     }
 }
 
-} // namespace kke
+} // namespace khy

@@ -4,13 +4,13 @@
 
 #include <vector>
 
-namespace kke {
+namespace khy {
 class Window;
 }
 
 // What Vulkan needs from the window (through SDL's Vulkan support): the instance
 // extensions, the loader's entry point and the surface.
-namespace kke::vk {
+namespace khy::vk {
 
 // Instance extensions needed to make a surface on this platform.
 std::vector<const char*> instanceExtensions();
@@ -19,4 +19,4 @@ PFN_vkGetInstanceProcAddr getInstanceProcAddr();
 // The window's Vulkan surface; throws when there is none.
 VkSurfaceKHR createSurface(const Window& window, VkInstance instance);
 
-} // namespace kke::vk
+} // namespace khy::vk

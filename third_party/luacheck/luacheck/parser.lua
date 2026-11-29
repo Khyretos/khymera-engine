@@ -431,7 +431,7 @@ local function parse_function(state, function_range)
          elseif state.token == "..." then
             local dots = simple_expressions["..."](state)
 
-            -- KKE: Lua 5.5 named vararg, `function f(...name)`: the name is one more local.
+            -- KHY: Lua 5.5 named vararg, `function f(...name)`: the name is one more local.
             -- The "..." then has no position, like the implicit one of the main chunk: with the
             -- name there to use, an unused "..." is not worth a warning.
             if state.token == "name" then
@@ -808,7 +808,7 @@ statements["function"] = function(state)
    return new_inner_node(start_range, function_node, "Set", {{lhs}, {function_node}})
 end
 
--- KKE: skips a variable attribute, `<const>` or `<close>`, when there is one.
+-- KHY: skips a variable attribute, `<const>` or `<close>`, when there is one.
 local function skip_attribute(state)
    if state.token == "<" then
       skip_token(state)
@@ -818,7 +818,7 @@ local function skip_attribute(state)
    end
 end
 
--- KKE: Lua 5.5 global declarations. `global` is an ordinary name to the lexer, as in Lua built
+-- KHY: Lua 5.5 global declarations. `global` is an ordinary name to the lexer, as in Lua built
 -- with LUA_COMPAT_GLOBAL (the default); it starts a declaration when `<`, a name, `*` or `function` follows.
 local function peek_token(state)
    local lexer_state = state.lexer
@@ -895,7 +895,7 @@ statements["local"] = function(state)
    local lhs = {}
    local rhs
 
-   -- KKE: Lua 5.5 attribute in front of the names, `local <const> a, b`.
+   -- KHY: Lua 5.5 attribute in front of the names, `local <const> a, b`.
    skip_attribute(state)
 
    repeat
@@ -1051,7 +1051,7 @@ function parse_block(state, opening_token_range, opening_token, block)
 
          local statement = parse_statement(state)
          after_statement = true
-         -- KKE: a Lua 5.5 global declaration without a value gives no statement.
+         -- KHY: a Lua 5.5 global declaration without a value gives no statement.
          block[#block + 1] = statement
 
          if statement and statement.tag == "Return" then

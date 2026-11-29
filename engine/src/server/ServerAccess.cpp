@@ -1,14 +1,14 @@
-#include "kke/server/ServerAccess.h"
+#include "khy/server/ServerAccess.h"
 
-#include "kke/server/ServerFiles.h"
+#include "khy/server/ServerFiles.h"
 
-#include "kke/DataFile.h"
+#include "khy/DataFile.h"
 
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
 
-namespace kke::server {
+namespace khy::server {
 
 std::string foldName(const std::string& name) {
     std::string out = name;
@@ -125,4 +125,4 @@ bool ServerAccess::save(const std::string& path, std::string* error) const {
     return writeFileAtomic(target, datafile::forFile(toJson(), target), error);
 }
 
-} // namespace kke::server
+} // namespace khy::server

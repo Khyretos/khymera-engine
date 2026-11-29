@@ -1,6 +1,6 @@
-#include "kke/ScriptProcess.h"
-#include "kke/LuaAux.h"
-#include "kke/ScriptVM.h"
+#include "khy/ScriptProcess.h"
+#include "khy/LuaAux.h"
+#include "khy/ScriptVM.h"
 
 #include <lua.h>
 
@@ -11,7 +11,7 @@
 #include <fstream>
 #include <sstream>
 
-namespace kke {
+namespace khy {
 
 using nlohmann::json;
 
@@ -202,7 +202,7 @@ void ScriptProcess::bind(ScriptVM& vm, ScriptZones& zones) {
     auto entryArg = [this](lua_State* L, int idx, const char* what) -> std::pair<int, Entry&> {
         const int id = static_cast<int>(luaL_checkinteger(L, idx));
         const auto it = m_processes.find(id);
-        if (it == m_processes.end()) kke::luaError(L, "%s: no process %d (it was destroyed, or never loaded)", what, id);
+        if (it == m_processes.end()) khy::luaError(L, "%s: no process %d (it was destroyed, or never loaded)", what, id);
         return { id, *it->second };
     };
 
@@ -252,7 +252,7 @@ void ScriptProcess::bind(ScriptVM& vm, ScriptZones& zones) {
         auto [id, e] = entryArg(L, 1, "process.signal");
         const std::string kind = luaL_checkstring(L, 2), key = luaL_checkstring(L, 3);
         const double amount = luaL_optnumber(L, 4, 1.0), total = luaL_optnumber(L, 5, 0.0);
-        if (!std::isfinite(amount) || !std::isfinite(total)) kke::luaError(L, "process.signal: amount and total must be numbers");
+        if (!std::isfinite(amount) || !std::isfinite(total)) khy::luaError(L, "process.signal: amount and total must be numbers");
         e.run->signal(kind, key, amount, total);
         collect(id, e);
         return 0;
@@ -277,7 +277,7 @@ void ScriptProcess::bind(ScriptVM& vm, ScriptZones& zones) {
         const std::string name = luaL_checkstring(L, 2);
         if (!lua_isnoneornil(L, 3)) {
             const double v = luaL_checknumber(L, 3);
-            if (!std::isfinite(v)) kke::luaError(L, "process.fact: a number");
+            if (!std::isfinite(v)) khy::luaError(L, "process.fact: a number");
             e.run->facts()[name] = v;
             return 0;
         }
@@ -338,7 +338,7 @@ void ScriptProcess::bind(ScriptVM& vm, ScriptZones& zones) {
         m_processes.erase(id);
         return 0;
     });
-    // ---- kidsmenu.*: the kids' build menu (kke/KidsMenu.h), a pad's six inputs in, a table to draw out.
+    // ---- kidsmenu.*: the kids' build menu (khy/KidsMenu.h), a pad's six inputs in, a table to draw out.
     // kidsmenu.names(kind, {"castle", "tower"}): the names a kid can pick from ("zone", "item", "set", "group").
     vm.registerFunction("kidsmenu", "names", [this](lua_State* L) {
         const std::string kind = luaL_checkstring(L, 1);
@@ -361,7 +361,7 @@ void ScriptProcess::bind(ScriptVM& vm, ScriptZones& zones) {
     vm.registerFunction("kidsmenu", "input", [this](lua_State* L) {
         MenuInput in;
         const std::string name = luaL_checkstring(L, 1);
-        if (!menuInputFromName(name, in)) kke::luaError(L, "kidsmenu.input: '%s' is not up, down, left, right, accept or back", name.c_str());
+        if (!menuInputFromName(name, in)) khy::luaError(L, "kidsmenu.input: '%s' is not up, down, left, right, accept or back", name.c_str());
         lua_pushboolean(L, m_menu.input(in));
         return 1;
     });
@@ -425,4 +425,4 @@ void ScriptProcess::bind(ScriptVM& vm, ScriptZones& zones) {
     });
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,5 +1,5 @@
-#include "kke/GpuCulling.h"
-#include "kke/Picking.h"
+#include "khy/GpuCulling.h"
+#include "khy/Picking.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <gtest/gtest.h>
@@ -18,8 +18,8 @@
 
 namespace {
 
-using kke::GpuCullSlot;
-using kke::GpuCullSlots;
+using khy::GpuCullSlot;
+using khy::GpuCullSlots;
 
 TEST(GpuCulling, SlotsAreReusedWithANewSerial) {
     GpuCullSlots s;
@@ -28,7 +28,7 @@ TEST(GpuCulling, SlotsAreReusedWithANewSerial) {
     EXPECT_EQ(b, 1u);
     const uint32_t serialA = s.at(a).info.z;
     EXPECT_NE(serialA, 0u); // 0 is what a zeroed GPU buffer holds
-    s.at(a).info.y = kke::kGpuCullDrawn;
+    s.at(a).info.y = khy::kGpuCullDrawn;
     s.release(a);
     EXPECT_EQ(s.at(a).info.y, 0u) << "a released slot is no longer drawn";
     const uint32_t c = s.allocate();
@@ -61,7 +61,7 @@ struct Emulated {
 };
 
 Emulated emulate(const GpuCullSlots& s, const std::vector<glm::uvec2>& groups, uint32_t levels, uint32_t capacity,
-                 const std::vector<uint32_t>& drawGroupLevel, const std::vector<kke::Frustum>& passes, const std::vector<uint32_t>& lodOf) {
+                 const std::vector<uint32_t>& drawGroupLevel, const std::vector<khy::Frustum>& passes, const std::vector<uint32_t>& lodOf) {
     const uint32_t G = static_cast<uint32_t>(groups.size()), P = static_cast<uint32_t>(passes.size());
     Emulated e;
     e.counts.assign(static_cast<size_t>(P) * G * levels, 0);
@@ -76,7 +76,7 @@ Emulated emulate(const GpuCullSlots& s, const std::vector<glm::uvec2>& groups, u
         for (uint32_t p = 0; p < P; ++p)
             for (uint32_t i = 0; i < s.size(); ++i) {
                 const GpuCullSlot& slot = s.at(i);
-                if (!(slot.info.y & kke::kGpuCullDrawn)) continue;
+                if (!(slot.info.y & khy::kGpuCullDrawn)) continue;
                 if (!passes[p].intersectsAabb(glm::vec3(slot.lo), glm::vec3(slot.hi))) continue;
                 const uint32_t gl = slot.info.x * levels + lodOf[i];
                 if (mode == 1) {
@@ -105,7 +105,7 @@ TEST(GpuCulling, EveryVisibleCopyIsDrawnOnceByItsGroupAndLevel) {
         const glm::vec3 p(pos(rng), 0.0f, pos(rng));
         c.lo = glm::vec4(p - glm::vec3(0.5f), 0.0f);
         c.hi = glm::vec4(p + glm::vec3(0.5f), 0.0f);
-        c.info = glm::uvec4(g, rng() % 5 ? kke::kGpuCullDrawn : 0u, c.info.z, 0u); // some hidden
+        c.info = glm::uvec4(g, rng() % 5 ? khy::kGpuCullDrawn : 0u, c.info.z, 0u); // some hidden
         ++members[g];
         lodOf.push_back(rng() % kLevels);
     }
@@ -121,9 +121,9 @@ TEST(GpuCulling, EveryVisibleCopyIsDrawnOnceByItsGroupAndLevel) {
     for (uint32_t g = 0; g < kGroups; ++g)
         for (uint32_t l = 0; l < kLevels; ++l) draws.push_back(g * kLevels + l);
     const glm::mat4 proj = glm::perspective(glm::radians(60.0f), 1.6f, 0.1f, 200.0f);
-    std::vector<kke::Frustum> passes = {
-        kke::Frustum::fromViewProj(proj * glm::lookAt(glm::vec3(0, 20, 0), glm::vec3(30, 0, 10), glm::vec3(0, 1, 0))),
-        kke::Frustum::fromViewProj(glm::ortho(-20.0f, 20.0f, -20.0f, 20.0f, -100.0f, 100.0f) *
+    std::vector<khy::Frustum> passes = {
+        khy::Frustum::fromViewProj(proj * glm::lookAt(glm::vec3(0, 20, 0), glm::vec3(30, 0, 10), glm::vec3(0, 1, 0))),
+        khy::Frustum::fromViewProj(glm::ortho(-20.0f, 20.0f, -20.0f, 20.0f, -100.0f, 100.0f) *
                                    glm::lookAt(glm::vec3(0, 50, 0), glm::vec3(0), glm::vec3(0, 0, 1))),
     };
     const Emulated e = emulate(s, groups, kLevels, base, draws, passes, lodOf);
@@ -132,7 +132,7 @@ TEST(GpuCulling, EveryVisibleCopyIsDrawnOnceByItsGroupAndLevel) {
         std::map<uint32_t, std::set<uint32_t>> want, got;
         for (uint32_t i = 0; i < s.size(); ++i) {
             const GpuCullSlot& c = s.at(i);
-            if ((c.info.y & kke::kGpuCullDrawn) && passes[p].intersectsAabb(glm::vec3(c.lo), glm::vec3(c.hi)))
+            if ((c.info.y & khy::kGpuCullDrawn) && passes[p].intersectsAabb(glm::vec3(c.lo), glm::vec3(c.hi)))
                 want[c.info.x * kLevels + lodOf[i]].insert(i);
         }
         size_t seen = 0;

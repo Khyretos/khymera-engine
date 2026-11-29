@@ -9,8 +9,8 @@
 #
 # Job containers on soucouyant have no Docker daemon, so this image is built
 # by hand on soucouyant and pushed to the Forgejo registry:
-#   docker build -f build-setup/docker/ci.Dockerfile -t git.kreative-kompas.com/khyretos/kke-ci:<n> .
-#   docker push git.kreative-kompas.com/khyretos/kke-ci:<n>
+#   docker build -f build-setup/docker/ci.Dockerfile -t git.kreative-kompas.com/khyretos/khy-ci:<n> .
+#   docker push git.kreative-kompas.com/khyretos/khy-ci:<n>
 # then the workflows' `container: image:` lines move to <n>. Bump <n> on every
 # change to this file; never overwrite a tag CI already uses.
 # BASE only changes for a test build behind a TLS-intercepting proxy (an
@@ -49,7 +49,7 @@ RUN curl -fsSL -o /tmp/node.tar.xz https://nodejs.org/dist/${NODE_VERSION}/node-
 
 # The same SDK packages the workflows used to install per run. NDK r29
 # (clang 21). It was held at r28c while spdlog was 1.14: r29's clang could
-# not compile the fmt inside it. Image kke-ci:2 was built before this change
+# not compile the fmt inside it. Image khy-ci:2 was built before this change
 # and still carries r28c; the next image tag gets r29.
 # SDK_PROXY_ARGS: only for a test build behind a proxy (sdkmanager's Java
 # ignores HTTPS_PROXY), e.g. --proxy=http --proxy_host=HOST --proxy_port=PORT.

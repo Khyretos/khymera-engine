@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KkeFreeTypeBridge.h"
+#include "KhyFreeTypeBridge.h"
 #include "FontFaceLayer.h"
 #include "FontGlyph.h"
 #include "LanguageData.h"

@@ -1,9 +1,9 @@
 // Tennis (games/tennis): the score, the umpire, the ball's flight, the
 // shot that puts a ball on a spot, and the CPU player's footwork. All pure
-// logic; the FEMFX ball itself is checked by KKE_TENNIS_BALLTEST=1. And
+// logic; the FEMFX ball itself is checked by KHY_TENNIS_BALLTEST=1. And
 // every online message, written and read back (NetTennis.h).
 #include "Bot.h"
-#include "kke/Steps.h"
+#include "khy/Steps.h"
 #include "Court.h"
 #include "NetTennis.h"
 #include "Netting.h"
@@ -281,7 +281,7 @@ TEST(TennisBot, AHardBotReachesAlmostEveryBall) {
         glm::vec3 feet(0.0f, 0.0f, kHalfLength + 0.6f);
         bot.onOpponentHit();
         bool bounced = false, hit = false;
-        for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, 4.0f, dt)) {
+        for ([[maybe_unused]] const float t : khy::stepsBelow<float>(0.0f, 4.0f, dt)) {
             if (hit) break;
             Bot::View v;
             v.ball = ball;
@@ -320,7 +320,7 @@ TEST(TennisShot, DeepLobStaysUnderTheRoof) {
     const ShotPlan plan = planShot(from, target, 10.0f, ShotKind::Lob, 1.5f);
     const Flight f{ from, plan.velocity, plan.gravity };
     float top = 0.0f;
-    for (const float t : kke::stepsBelow<float>(0.0f, plan.time, 0.01f)) top = std::max(top, f.at(t).y);
+    for (const float t : khy::stepsBelow<float>(0.0f, plan.time, 0.01f)) top = std::max(top, f.at(t).y);
     EXPECT_LT(top, kLidHeight - 2.0f);
     EXPECT_TRUE(plan.clearsNet);
     const glm::vec3 land = f.at(plan.time);
@@ -360,7 +360,7 @@ TEST(TennisNet, MessagesRoundTrip) {
     s.seats.push_back({ 0, 0, 0, false, "Juno", { 0.35f, 0.6f, 1.25f } });
     s.seats.push_back({ 4, 1, 1, true, "Ace (CPU)", { 1.0f, 0.5f, 0.2f } });
     const auto s2 = net::decodeSetup(net::encode(s));
-    KKE_ASSERT_HAS_VALUE(s2);
+    KHY_ASSERT_HAS_VALUE(s2);
     EXPECT_EQ(s2->match, 7u);
     EXPECT_EQ(s2->court, 3);
     EXPECT_EQ(s2->teamSize, 2);
@@ -375,12 +375,12 @@ TEST(TennisNet, MessagesRoundTrip) {
     EXPECT_NEAR(s2->seats[0].tint.z, 1.25f, 0.01f);
 
     const auto sv = net::decodeServe(net::encode(net::Serve{ 7, 300, true, true }));
-    KKE_ASSERT_HAS_VALUE(sv);
+    KHY_ASSERT_HAS_VALUE(sv);
     EXPECT_EQ(sv->point, 300);
     EXPECT_TRUE(sv->again && sv->second);
 
     const auto pt = net::decodePoint(net::encode(net::Point{ 7, 12, static_cast<uint8_t>(Rally::Result::Fault), "Fault" }));
-    KKE_ASSERT_HAS_VALUE(pt);
+    KHY_ASSERT_HAS_VALUE(pt);
     EXPECT_EQ(static_cast<Rally::Result>(pt->result), Rally::Result::Fault);
     EXPECT_EQ(pt->call, "Fault");
 
@@ -396,7 +396,7 @@ TEST(TennisNet, MessagesRoundTrip) {
     h.pull = -2.5f;
     h.squash = 0.6f;
     const auto h2 = net::decodeHit(net::encode(h));
-    KKE_ASSERT_HAS_VALUE(h2);
+    KHY_ASSERT_HAS_VALUE(h2);
     EXPECT_EQ(h2->shot, 5);
     EXPECT_EQ(h2->kind, h.kind);
     EXPECT_LT(glm::length(h2->at - h.at), 0.002f);
@@ -414,14 +414,14 @@ TEST(TennisNet, MessagesRoundTrip) {
     b.flight = { { 1.0f, 0.5f, -4.0f }, { 0.5f, 3.0f, -20.0f }, kGravity + 3.0f };
     b.rolling = true;
     const auto b2 = net::decodeBall(net::encode(b));
-    KKE_ASSERT_HAS_VALUE(b2);
+    KHY_ASSERT_HAS_VALUE(b2);
     EXPECT_EQ(b2->shot, 6);
     EXPECT_TRUE(b2->rolling);
     EXPECT_NEAR(b2->flight.gravity, b.flight.gravity, 0.01f);
     EXPECT_FLOAT_EQ(b2->flight.drag, kDrag);
 
     const auto e2 = net::decodeEnd(net::encode(net::End{ 7, "Juno left the match" }));
-    KKE_ASSERT_HAS_VALUE(e2);
+    KHY_ASSERT_HAS_VALUE(e2);
     EXPECT_EQ(e2->why, "Juno left the match");
 
     std::vector<uint8_t> cut = net::encode(h);
@@ -468,7 +468,7 @@ TEST(TennisNet, SportCenterRoundTrip) {
     s.seats.push_back({ 0, 0, 0, true, "Ace (CPU)", glm::vec3(0.5f) });
     s.seats.push_back({ 3, 1, 0, false, "Juno", glm::vec3(0.2f, 0.4f, 1.0f) });
     const auto s2 = net::decodeSetup(net::encode(s));
-    KKE_ASSERT_HAS_VALUE(s2);
+    KHY_ASSERT_HAS_VALUE(s2);
     EXPECT_TRUE(s2->center);
     EXPECT_EQ(s2->point, 31);
     EXPECT_EQ(s2->history, s.history);
@@ -494,7 +494,7 @@ TEST(TennisNet, SportCenterRoundTrip) {
         c.matches.push_back(m);
     }
     const auto c2 = net::decodeCpus(net::encode(c));
-    KKE_ASSERT_HAS_VALUE(c2);
+    KHY_ASSERT_HAS_VALUE(c2);
     ASSERT_EQ(c2->matches.size(), 3u);
     const net::CpuPose& p2 = c2->matches[2].players.at(0);
     EXPECT_EQ(c2->matches[2].match, 3u);
@@ -506,7 +506,7 @@ TEST(TennisNet, SportCenterRoundTrip) {
     EXPECT_TRUE(p2.celebrating);
 
     const auto g2 = net::decodeGate(net::encode(net::Gate{ 4, 9, net::Gate::CpuNow }));
-    KKE_ASSERT_HAS_VALUE(g2);
+    KHY_ASSERT_HAS_VALUE(g2);
     EXPECT_EQ(g2->court, 4);
     EXPECT_EQ(g2->player, 9);
     EXPECT_EQ(g2->action, net::Gate::CpuNow);
@@ -518,7 +518,7 @@ TEST(TennisNet, SportCenterRoundTrip) {
     b.countdown[2] = 2.5f;
     b.wins = { { "Juno", 4 }, { "Ace (CPU)", 2 } };
     const auto b2 = net::decodeBoard(net::encode(b));
-    KKE_ASSERT_HAS_VALUE(b2);
+    KHY_ASSERT_HAS_VALUE(b2);
     EXPECT_TRUE(b2->center);
     EXPECT_EQ(b2->waiting[2], 3);
     EXPECT_NEAR(b2->countdown[2], 2.5f, 0.1f);
@@ -562,7 +562,7 @@ TEST(TennisSwing, RacketMeetsTheBallAtContact) {
             const glm::vec3 contact(backhand ? -0.7f : 0.7f, 1.0f, 0.5f);
             EXPECT_LT(glm::length(racketAt(st, backhand, 0.0f, contact).head - contact), 1e-4f) << strokeName(st);
             glm::vec3 was = racketAt(st, backhand, -2.0f, contact).head;
-            for (const float t : kke::steps<float>(-1.99f, 1.0f, 0.01f)) {
+            for (const float t : khy::steps<float>(-1.99f, 1.0f, 0.01f)) {
                 const glm::vec3 now = racketAt(st, backhand, t, contact).head;
                 EXPECT_LT(glm::length(now - was), 0.12f) << strokeName(st) << " t " << t;
                 was = now;

@@ -74,11 +74,11 @@ _COMPILED = {k: re.compile("|".join(f"(?P<{n}{i}>{p})" for i, (n, p) in enumerat
 def guess_language(code):
     """For a fence without a language: the one the text looks like, else plain text."""
     c = code
-    if re.search(r"^\s*#include\b|std::|\bkke::\w|\bnamespace\b|;\s*$", c, re.M) and re.search(r"[;{}]", c):
+    if re.search(r"^\s*#include\b|std::|\bkhy::\w|\bnamespace\b|;\s*$", c, re.M) and re.search(r"[;{}]", c):
         return "cpp"
     if re.search(r"\bhook\.Add\b|\blocal\s+\w|\bfunction\s*\(|\bend\b\s*$|\bVec\(|^--", c, re.M):
         return "lua"
-    if re.search(r"^\s*(\$ |\./kke\b|kke_\w+ |python3? |cmake |git |docker |ctest |sudo |cd |export |\./build|tools/)", c, re.M):
+    if re.search(r"^\s*(\$ |\./khy\b|khy_\w+ |python3? |cmake |git |docker |ctest |sudo |cd |export |\./build|tools/)", c, re.M):
         return "sh"
     if re.match(r"\s*[{\[]", c) and re.search(r'"\w+"\s*:', c):
         return "json"
@@ -127,7 +127,7 @@ def _token(kind, text, key, code, end, api_link):
     if key == "cpp":
         if text in CPP_KW:
             return _span("k", text)
-        if text.startswith(("std::", "kke::", "glm::")) or (text[:1].isupper() and not calls):
+        if text.startswith(("std::", "khy::", "glm::")) or (text[:1].isupper() and not calls):
             return _span("ty", text)
         return _span("f", text) if calls else ESC(text, quote=False)
     if key == "py":

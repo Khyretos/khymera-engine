@@ -1,7 +1,7 @@
-// Credit: see kke/ScreenGi.h.
+// Credit: see khy/ScreenGi.h.
 // Screen-space global illumination with a visibility bitmask (ENG-F01):
 // one invocation per pixel of the half-resolution GI image. The GPU copy of
-// kke::screenGi (engine/src/ScreenGi.cpp, tested there): change both
+// khy::screenGi (engine/src/ScreenGi.cpp, tested there): change both
 // together. Fixed slice directions and sample distances, the same for every
 // pixel and frame: no noise, nothing to blend over frames
 // (docs/RENDERING_PRINCIPLES.md). screen_gi.comp and screen_gi_ms.comp

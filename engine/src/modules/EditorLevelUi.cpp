@@ -1,26 +1,26 @@
-// The editor's Level panel (task 78, docs/EDITOR.md "The Level panel", docs/LEVEL.md): a blockout level (kke/Level.h)
+// The editor's Level panel (task 78, docs/EDITOR.md "The Level panel", docs/LEVEL.md): a blockout level (khy/Level.h)
 // in four views (top, front, side and a 3D one), with grid snapping, shapes to place, a problems list that finds leaks
 // and missing things, .map import and save to <game>/levels/<name>.level.json. Cuts (158-39) carve a brush's shape out
 // of the ones before it; the 3D view shows the baked solid and Bake mesh writes it as <game>/levels/<name>.obj.
-#include "kke/modules/EditorModule.h"
-#include "kke/Steps.h"
-#include "kke/ProjectHistory.h"
+#include "khy/modules/EditorModule.h"
+#include "khy/Steps.h"
+#include "khy/ProjectHistory.h"
 
 #include "EditorWindows.h"
-#include "kke/Application.h"
-#include "kke/AssetCatalog.h"
-#include "kke/DevTools.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/Hlod.h"
-#include "kke/Level.h"
-#include "kke/Log.h"
-#include "kke/ModelAsset.h"
-#include "kke/ScriptLevel.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/AssetCatalog.h"
+#include "khy/DevTools.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/Hlod.h"
+#include "khy/Level.h"
+#include "khy/Log.h"
+#include "khy/ModelAsset.h"
+#include "khy/ScriptLevel.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <glm/glm.hpp>
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <cmath>
@@ -34,7 +34,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 using namespace editor_windows;
@@ -71,7 +71,7 @@ struct LevelViewState {
     char mapPath[256] = "";
     std::string note;        // the last thing that happened (loaded, imported ...)
     int focusFrames = 0;
-    std::vector<std::string> steps; // KKE_EDITOR_LEVEL_STEP: room, leak, post, fix, problems, save, import:<file>
+    std::vector<std::string> steps; // KHY_EDITOR_LEVEL_STEP: room, leak, post, fix, problems, save, import:<file>
     size_t stepNext = 0;
     int stepWait = 0;
     bool stepsRead = false;
@@ -93,7 +93,7 @@ void EditorModule::showLevel() {
 
 namespace {
 
-// What a level's func_instance entities place (kke::expandLevelInstances), read again only when a placed file changes, so
+// What a level's func_instance entities place (khy::expandLevelInstances), read again only when a placed file changes, so
 // the views can draw a base placed four times without reading its file every frame.
 std::vector<LevelBrush> instanceBrushes(const Level& level, const std::string& game) {
     struct Cached { std::filesystem::file_time_type when; Level level; };
@@ -413,12 +413,12 @@ bool EditorModule::bakeLevelMesh(std::string* message) {
     return ok;
 }
 
-// KKE_EDITOR_LEVEL_STEP=room,leak,post,door,window,open,fix,problems,save,bake,edges,big,entity:<n>,import:<file>: one every 60
+// KHY_EDITOR_LEVEL_STEP=room,leak,post,door,window,open,fix,problems,save,bake,edges,big,entity:<n>,import:<file>: one every 60
 // frames once the game's scripts are up.
 void EditorModule::levelStep(LevelViewState& v) {
     if (!v.stepsRead) {
         v.stepsRead = true;
-        if (const char* e = dev::env("KKE_EDITOR_LEVEL_STEP")) {
+        if (const char* e = dev::env("KHY_EDITOR_LEVEL_STEP")) {
             const std::string all = e;
             for (size_t a = 0, b; a < all.size(); a = b + 1) {
                 b = all.find(',', a);
@@ -483,7 +483,7 @@ void EditorModule::levelStep(LevelViewState& v) {
     } else if (s.rfind("import:", 0) == 0) {
         importLevelMap(s.substr(7));
     } else if (s != "problems") {
-        log::get(name())->warn("KKE_EDITOR_LEVEL_STEP: unknown step '{}' (room, leak, post, door, window, open, fix, problems, save, bake, edges, big, entity:<n>, import:<file>)", s);
+        log::get(name())->warn("KHY_EDITOR_LEVEL_STEP: unknown step '{}' (room, leak, post, door, window, open, fix, problems, save, bake, edges, big, entity:<n>, import:<file>)", s);
     }
 }
 
@@ -749,7 +749,7 @@ void EditorModule::levelPanel() {
         // A model dragged from the Assets view and let go here: a `prop` entity that draws it, where it was let go.
         if (vi < 3 && gui::beginDragDropTarget()) {
             gui::Payload pl;
-            if (gui::acceptDragDropPayload("KKE_ASSET", pl) && pl.data && pl.size > 0) {
+            if (gui::acceptDragDropPayload("KHY_ASSET", pl) && pl.data && pl.size > 0) {
                 const std::string asset = levelModelName(std::string(static_cast<const char*>(pl.data), size_t(pl.size)), catalog);
                 const glm::vec2 w = c.toWorld(gui::mousePos());
                 glm::vec3 at = vi == 0 ? glm::vec3(w.x, v.baseY, w.y) : vi == 1 ? glm::vec3(w.x, w.y, v.depth) : glm::vec3(v.depth, w.y, w.x);
@@ -777,14 +777,14 @@ void EditorModule::levelPanel() {
             const float step = g * c.ppm < 6.0f ? g * std::ceil(6.0f / (g * c.ppm)) : g;
             const glm::vec2 lo = c.toWorld(c.min), hi = c.toWorld(c.max);
             const float x0 = std::min(lo.x, hi.x), x1 = std::max(lo.x, hi.x), y0 = std::min(lo.y, hi.y), y1 = std::max(lo.y, hi.y);
-            for (const float x : kke::steps<float>(std::floor(x0 / step) * step, x1, step)) {
+            for (const float x : khy::steps<float>(std::floor(x0 / step) * step, x1, step)) {
                 glm::vec3 a = vi == 2 ? glm::vec3(0, 0, x) : glm::vec3(x, 0, 0);
                 const glm::vec2 sa = vi == 0 ? c.toScreen({ x, 0, y0 }) : c.toScreen(vi == 1 ? glm::vec3(x, y0, 0) : glm::vec3(0, y0, x));
                 (void)a;
                 const glm::vec2 sb = vi == 0 ? c.toScreen({ x, 0, y1 }) : c.toScreen(vi == 1 ? glm::vec3(x, y1, 0) : glm::vec3(0, y1, x));
                 dl.addLine(sa, sb, std::abs(x) < 1e-4f ? ui::colour(ui::Colour::Muted, 0.7f) : line);
             }
-            for (const float y : kke::steps<float>(std::floor(y0 / step) * step, y1, step)) {
+            for (const float y : khy::steps<float>(std::floor(y0 / step) * step, y1, step)) {
                 const glm::vec2 sa = vi == 0 ? c.toScreen({ x0, 0, y }) : c.toScreen(vi == 1 ? glm::vec3(x0, y, 0) : glm::vec3(0, y, x0));
                 const glm::vec2 sb = vi == 0 ? c.toScreen({ x1, 0, y }) : c.toScreen(vi == 1 ? glm::vec3(x1, y, 0) : glm::vec3(0, y, x1));
                 dl.addLine(sa, sb, std::abs(y) < 1e-4f ? ui::colour(ui::Colour::Muted, 0.7f) : line);
@@ -894,7 +894,7 @@ void EditorModule::levelPanel() {
             cam.ppm = std::clamp(cam.ppm * std::pow(1.15f, gui::mouseWheel()), 4.0f, 400.0f);
             cam.centre = under + (cam.centre - under) * (before / cam.ppm);
         }
-        if (gui::isMouseDragging(kke::MouseButton::Middle)) {
+        if (gui::isMouseDragging(khy::MouseButton::Middle)) {
             cam.centre -= glm::vec2(gui::mouseDelta().x, gui::mouseDelta().y) / cam.ppm;
         }
         const glm::vec2 w = c.toWorld(gui::mousePos());
@@ -971,17 +971,17 @@ void EditorModule::levelPanel() {
                 }
             return -1;
         };
-        if (gui::isMouseClicked(kke::MouseButton::Left) && !hitPoint().empty()) {
+        if (gui::isMouseClicked(khy::MouseButton::Left) && !hitPoint().empty()) {
             v.dragPoint = hitPoint();
             v.dragging = v.dragEntity = v.handle = -1;
             v.dragBefore = level;
             v.dragChanged = false;
-        } else if (gui::isMouseClicked(kke::MouseButton::Left) && hitHandle() >= 0) {
+        } else if (gui::isMouseClicked(khy::MouseButton::Left) && hitHandle() >= 0) {
             v.handle = hitHandle();
             v.dragging = -1;
             v.dragBefore = level;
             v.dragChanged = false;
-        } else if (gui::isMouseClicked(kke::MouseButton::Left)) {
+        } else if (gui::isMouseClicked(khy::MouseButton::Left)) {
             // Ctrl+click always places, on top of the shape under the mouse in the Top view (a box on the floor).
             const bool place = gui::keyCtrl();
             const int under = place && vi == 0 ? hit() : -1;
@@ -1019,7 +1019,7 @@ void EditorModule::levelPanel() {
                 });
             }
         }
-        if (v.handle >= 0 && gui::isMouseDragging(kke::MouseButton::Left, 1.0f) && v.sel >= 0 && size_t(v.sel) < level.brushes.size()) {
+        if (v.handle >= 0 && gui::isMouseDragging(khy::MouseButton::Left, 1.0f) && v.sel >= 0 && size_t(v.sel) < level.brushes.size()) {
             // Pull one face: the opposite face stays where it is, the size snaps to the grid.
             LevelBrush& b = level.brushes[size_t(v.sel)];
             const int axis = v.handle / 2;
@@ -1027,7 +1027,7 @@ void EditorModule::levelPanel() {
             const glm::vec3 m = worldAt(vi == 0 ? b.position.y : vi == 1 ? b.position.z : b.position.x);
             const float t = glm::dot(m - b.position, axisDir(b, axis)) * sign; // how far out the mouse is on that side
             if (resizeBrushFace(b, axis, sign, t, level.grid)) v.dirty = v.problemsStale = v.dragChanged = true;
-        } else if (!v.dragPoint.empty() && gui::isMouseDragging(kke::MouseButton::Left, 1.0f) && v.selEntity >= 0 && size_t(v.selEntity) < level.entities.size()) {
+        } else if (!v.dragPoint.empty() && gui::isMouseDragging(khy::MouseButton::Left, 1.0f) && v.selEntity >= 0 && size_t(v.selEntity) < level.entities.size()) {
             // Pull a second point (a fence's end): the two coordinates this view shows, snapped; the third stays.
             LevelEntity& e = level.entities[size_t(v.selEntity)];
             glm::vec3 to;
@@ -1042,7 +1042,7 @@ void EditorModule::levelPanel() {
                     v.dirty = v.problemsStale = v.dragChanged = true;
                 }
             }
-        } else if (v.dragEntity >= 0 && gui::isMouseDragging(kke::MouseButton::Left, 3.0f) && size_t(v.dragEntity) < level.entities.size()) {
+        } else if (v.dragEntity >= 0 && gui::isMouseDragging(khy::MouseButton::Left, 3.0f) && size_t(v.dragEntity) < level.entities.size()) {
             LevelEntity& e = level.entities[size_t(v.dragEntity)];
             glm::vec3 np = e.position;
             const glm::vec3 g = snapToGrid(worldAt(0.0f), level.grid);
@@ -1059,7 +1059,7 @@ void EditorModule::levelPanel() {
                 e.position = np;
                 v.dirty = v.problemsStale = v.dragChanged = true;
             }
-        } else if (v.dragging >= 0 && gui::isMouseDragging(kke::MouseButton::Left, 3.0f) && size_t(v.dragging) < level.brushes.size()) {
+        } else if (v.dragging >= 0 && gui::isMouseDragging(khy::MouseButton::Left, 3.0f) && size_t(v.dragging) < level.brushes.size()) {
             LevelBrush& b = level.brushes[size_t(v.dragging)];
             glm::vec3 np = b.position;
             const glm::vec3 g = snapToGrid(worldAt(0.0f), level.grid);
@@ -1071,13 +1071,13 @@ void EditorModule::levelPanel() {
                 v.dirty = v.problemsStale = v.dragChanged = true;
             }
         }
-        if (gui::isMouseClicked(kke::MouseButton::Right)) {
+        if (gui::isMouseClicked(khy::MouseButton::Right)) {
             const int e = hitEntity(), b = e < 0 ? hit() : -1;
             if (b >= 0) edit("Delete brush", [&] { level.brushes.erase(level.brushes.begin() + b); v.sel = -1; });
             else if (e >= 0) edit("Delete entity", [&] { level.entities.erase(level.entities.begin() + e); v.selEntity = -1; });
         }
     }
-    if (gui::isMouseReleased(kke::MouseButton::Left)) {
+    if (gui::isMouseReleased(khy::MouseButton::Left)) {
         if (v.dragChanged) { // the whole drag is one undo step
             const Level before = v.dragBefore, after = level;
             m_undo.push({ !v.dragPoint.empty() ? "Move " + v.dragPoint + " point" : v.handle >= 0 ? "Resize brush" : v.dragEntity >= 0 ? "Move entity" : "Move brush", [this, before] { levelView().level = before; levelView().dirty = levelView().problemsStale = true; },
@@ -1261,4 +1261,4 @@ void EditorModule::levelPanel() {
     gui::end();
 }
 
-} // namespace kke
+} // namespace khy

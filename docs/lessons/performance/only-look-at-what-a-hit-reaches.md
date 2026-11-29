@@ -12,7 +12,7 @@ why: "60+ fps (Kees)."
 how: "RigidBreakables keeps each piece's box (Object::boxOf, made while loading). crackHit skips a piece before its corners when its centre is outside the crack. blast() skips a piece whose boxes are all further than the blast's radius and core from the blast (unless the object has fracture modes, which break along faults anywhere). ScriptBreakables::refreshMeshes skips a breakable with nothing awake now or last frame and the same version, and a standing (held) or gone piece when the version is the same: a fixed body never moves, and a crack, a split or a piece going changes the version."
 purpose: "Any game with large breakable structures (CB houses, KD buildings, the destruction demo)."
 kees: "60+ fps"
-source: "Cloud CB soak (PROOF=soak, KKE_LUA_SLOW_MS) with per-phase timers (coordinator 2026-11-26 09:06). Test Structure.StillWallsArentLookedAtAgainButTheirChangesStillShow."
+source: "Cloud CB soak (PROOF=soak, KHY_LUA_SLOW_MS) with per-phase timers (coordinator 2026-11-26 09:06). Test Structure.StillWallsArentLookedAtAgainButTheirChangesStillShow."
 related: [performance/hulls-by-key, performance/work-out-what-changed]
 ---
 

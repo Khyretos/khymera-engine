@@ -5,13 +5,13 @@
 // third_party/spirv-cross). The same .spv files, no second copy of any shader.
 //
 // What changes on the way:
-// - set S, binding B becomes a resource named kke_sS_bB (blocks: KkeSS_BBV in
-//   the vertex stage, KkeSS_BBF in the fragment one),
+// - set S, binding B becomes a resource named khy_sS_bB (blocks: KhySS_BBV in
+//   the vertex stage, KhySS_BBF in the fragment one),
 //   which the GL device gives a texture unit or a uniform-buffer binding by
 //   name after linking (GL 3.3 / ES 3.0 have no layout(binding));
-// - push constants become a uniform block per stage (KkePushV, KkePushF), fed
+// - push constants become a uniform block per stage (KhyPushV, KhyPushF), fed
 //   from the same bytes;
-// - the varyings are named by location (kke_vN), so the stages match by name;
+// - the varyings are named by location (khy_vN), so the stages match by name;
 // - clip-space depth goes from Vulkan's 0..1 to GL's -1..1. Y is left as it
 //   is: the GL backend keeps Vulkan's image layout (row 0 on top) and turns
 //   the picture only when it shows it, which also turns the triangles'
@@ -22,7 +22,7 @@
 #include <string>
 #include <vector>
 
-namespace kke::rhi::gl {
+namespace khy::rhi::gl {
 
 struct CrossResource {
     enum class Kind : uint8_t { UniformBuffer, StorageBuffer, Texture, PushConstants };
@@ -48,4 +48,4 @@ struct CrossOptions {
 CrossProgram crossCompile(std::span<const uint32_t> vertex, std::span<const uint32_t> fragment, std::span<const uint32_t> fragmentConstants,
                           const CrossOptions& options);
 
-} // namespace kke::rhi::gl
+} // namespace khy::rhi::gl

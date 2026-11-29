@@ -1,15 +1,15 @@
-// The HUD (kke::ui::Page, ui/tennis_hud.rml): the scoreboard top right (who
+// The HUD (khy::ui::Page, ui/tennis_hud.rml): the scoreboard top right (who
 // serves, sets and games, the game's points), the umpire's call in the
 // middle ("Out", "15-30", "Game Juno"), and the controls at the bottom.
 // With on-screen touch controls the board and the bars move to the top
-// left and the hint clear of the buttons (body.kke-touch in the RML).
+// left and the hint clear of the buttons (body.khy-touch in the RML).
 
 #include "TennisModule.h"
 
-#include "kke/Log.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/RigidBodyModule.h"
-#include "kke/ui/Page.h"
+#include "khy/Log.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/RigidBodyModule.h"
+#include "khy/ui/Page.h"
 
 #include <algorithm>
 #include <cmath>
@@ -18,8 +18,8 @@ namespace tennis {
 
 namespace {
 
-kke::ui::Value teamValue(const TeamRow& r) {
-    kke::ui::Value v = kke::ui::Value::object();
+khy::ui::Value teamValue(const TeamRow& r) {
+    khy::ui::Value v = khy::ui::Value::object();
     v["name"] = r.name;
     v["sets"] = r.sets;
     v["points"] = r.points;
@@ -27,10 +27,10 @@ kke::ui::Value teamValue(const TeamRow& r) {
     return v;
 }
 
-kke::ui::Value metersValue(const std::vector<MeterRow>& rows) {
-    kke::ui::Value list = kke::ui::Value::list();
+khy::ui::Value metersValue(const std::vector<MeterRow>& rows) {
+    khy::ui::Value list = khy::ui::Value::list();
     for (const MeterRow& r : rows) {
-        kke::ui::Value v = kke::ui::Value::object();
+        khy::ui::Value v = khy::ui::Value::object();
         v["name"] = r.name;
         v["timing"] = r.timing;
         v["stamina"] = r.stamina;
@@ -44,8 +44,8 @@ kke::ui::Value metersValue(const std::vector<MeterRow>& rows) {
 } // namespace
 
 void TennisModule::buildHud() {
-    m_page = std::make_unique<kke::ui::Page>(*m_app, "tennis");
-    m_page->declare("meters", kke::ui::Value::list());
+    m_page = std::make_unique<khy::ui::Page>(*m_app, "tennis");
+    m_page->declare("meters", khy::ui::Value::list());
     m_page->declare("t0", teamValue({}));
     m_page->declare("t1", teamValue({}));
     for (const char* var : { "call", "sub", "hint", "banner", "ranking" }) m_page->declare(var, std::string());
@@ -181,14 +181,14 @@ void TennisModule::Timing::frame(const char* log) {
     if ((!on && !hash) || ++frames < 300) return;
     if (hash) {
         ++hashes;
-        kke::log::get(log)->info("pose hash at frame {}: players {:016x}, crowd {:016x}", hashes * 300, players, crowd);
+        khy::log::get(log)->info("pose hash at frame {}: players {:016x}, crowd {:016x}", hashes * 300, players, crowd);
     }
     if (!on) {
         frames = 0;
         return;
     }
     const double n = frames;
-    kke::log::get(log)->info("timing (ms a frame, {} frames): bodies {:.3f} (posing {:.3f} over the threads, handing over {:.3f}), cameras {:.3f}, "
+    khy::log::get(log)->info("timing (ms a frame, {} frames): bodies {:.3f} (posing {:.3f} over the threads, handing over {:.3f}), cameras {:.3f}, "
                              "marks {:.3f}, hud {:.3f}, net {:.3f}; fixed steps: matches {:.3f}, sport center {:.3f}",
                              frames, (ms[Pose] + ms[Apply]) / n, ms[Pose] / n, ms[Apply] / n, ms[Cameras] / n, ms[Marks] / n, ms[Hud] / n, ms[Net] / n, ms[Matches] / n,
                              ms[Center] / n);

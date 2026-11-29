@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- The kids' build menu (kke/KidsMenu.h, docs/PROCESS.md): pick a goal (race, collect, break things, break the city, beat the enemies, just play), change a few numbers and names with left and right, and the game's process diagram is made. A gamepad's six inputs in, a table to draw out; no text entry. The diagram it makes is a normal one: process.load it, or open it in the Game process window.
+--- The kids' build menu (khy/KidsMenu.h, docs/PROCESS.md): pick a goal (race, collect, break things, break the city, beat the enemies, just play), change a few numbers and names with left and right, and the game's process diagram is made. A gamepad's six inputs in, a table to draw out; no text entry. The diagram it makes is a normal one: process.load it, or open it in the Game process window.
 kidsmenu = {}
 
 --- True once the kid chose to play a game that can be finished.

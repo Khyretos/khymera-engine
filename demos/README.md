@@ -2,7 +2,7 @@
 
 One small program per engine feature. Each folder has a README that says
 what you see and which keys to press; the build puts the programs in
-`bin/demos/`, so `./kke demo cloth` starts `bin/demos/cloth_demo`.
+`bin/demos/`, so `./khy demo cloth` starts `bin/demos/cloth_demo`.
 
 | Demo | Feature |
 |---|---|

@@ -13,7 +13,7 @@ how: "TownDresser keeps each file's glass parts ('..._Glass' parts, or a materia
 purpose: "Any pack with glass parts: draw them with the translucent pass in one merged mesh per static scene, not as opaque models and not left out."
 source: "PC batch 22 report (2026-11-15 09:13): top-floor glass and glass-close.png"
 settings:
-  - name: KKE_TOWN_GLASS
+  - name: KHY_TOWN_GLASS
     default: 1
     range: 0 or 1
     does: "0 leaves the glass out (open frames, as before)"
@@ -38,8 +38,8 @@ the street and from inside.
 
 ## How to check it
 
-`KKE_CROWD_VIEW=street` and `inside`: the shop windows and lobby glass show the room behind tinted, with
-a sky reflection at grazing angles; `KKE_TOWN_GLASS=0` shows the open frames. Perf row with and without.
+`KHY_CROWD_VIEW=street` and `inside`: the shop windows and lobby glass show the room behind tinted, with
+a sky reflection at grazing angles; `KHY_TOWN_GLASS=0` shows the open frames. Perf row with and without.
 
 ## Lesson
 

@@ -4,12 +4,12 @@
 -- Every STEP seconds the next mode, the whole list by day, then by night:
 --   sky       shadow map, ambient from the sky alone
 --   probes    shadow map, baked light probes (sky and sun bounced off the walls)
---   rays      probes, shadows by hardware ray query (kke)
---   software  probes, shadows by our compute rays (kke_software, no ray-tracing hardware needed)
+--   rays      probes, shadows by hardware ray query (khy)
+--   software  probes, shadows by our compute rays (khy_software, no ray-tracing hardware needed)
 -- Each step logs the shadow pass's GPU time and the frame rate ("natural light: result ..."). The GPU time needs
--- KKE_SHADOW_RAY_TIMING=1 (timer queries are off otherwise) and is 0 in the modes without ray shadows.
+-- KHY_SHADOW_RAY_TIMING=1 (timer queries are off otherwise) and is 0 in the modes without ray shadows.
 -- MODES = {...}, STEP = 6, WEATHER = "overcast", VOLUME = 0 (the flat cloud layer) as first lines change it.
--- KKE_GI=1 adds screen-space GI on top of all of them.
+-- KHY_GI=1 adds screen-space GI on top of all of them.
 STEP = STEP or 12
 START = START or 3 -- seconds for the probes to bake first
 MODES = MODES or { "sky", "probes", "rays", "software" }
@@ -38,26 +38,26 @@ weather.set(WEATHER, 0)
 sky.cloudVolume(VOLUME or 1)
 -- Bake once around the courtyard, live so they follow the sun to the moon and the cloud light; kept to switch back.
 local baked = probes.bake{min = Vec(-14, Y, -20), max = Vec(14, Y + 10, 6), spacing = 2, rays = 256, bounces = 2, live = true}
-kke.log("natural light: probes " .. tostring(baked))
+khy.log("natural light: probes " .. tostring(baked))
 local step, last, frames = 0, -1, 0
 hook.Add("Think", "natural_light.demo", function()
   frames = frames + 1
-  local s = math.floor((kke.time() - START) / STEP)
+  local s = math.floor((khy.time() - START) / STEP)
   if s >= 0 and s ~= last and s <= 2 * #MODES then
     if last >= 0 then
       local i = rays.info()
       local p = probes.info()
       local mode = MODES[last % #MODES + 1]
-      local ms = (mode == "rays" or mode == "software") and (i.ms > 0 and string.format("%.3f ms", i.ms) or "not timed (KKE_SHADOW_RAY_TIMING=1)") or "none"
-      kke.log(string.format("natural light: result %s %s: shadow pass %s on the GPU, %.1f fps, probe sweeps %d", last >= #MODES and "moon" or "sun",
+      local ms = (mode == "rays" or mode == "software") and (i.ms > 0 and string.format("%.3f ms", i.ms) or "not timed (KHY_SHADOW_RAY_TIMING=1)") or "none"
+      khy.log(string.format("natural light: result %s %s: shadow pass %s on the GPU, %.1f fps, probe sweeps %d", last >= #MODES and "moon" or "sun",
         mode, ms, frames / STEP, p and p.sweeps or 0))
     end
     if s == 2 * #MODES then last = s; return end
     if s >= #MODES then clock.set(1.5) else clock.set(15.5) end
     local mode = MODES[s % #MODES + 1]
-    rays.shadows(mode == "rays" and "kke" or mode == "software" and "kke_software" or "off")
+    rays.shadows(mode == "rays" and "khy" or mode == "software" and "khy_software" or "off")
     probes.show(mode ~= "sky")
-    kke.log(string.format("natural light: step %d %s %s", s, s >= #MODES and "moon" or "sun", mode))
+    khy.log(string.format("natural light: step %d %s %s", s, s >= #MODES and "moon" or "sun", mode))
     last, frames = s, 0
   end
 end)

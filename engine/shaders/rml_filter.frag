@@ -1,6 +1,6 @@
 #version 450
 
-// The RmlUi layer filters of kke::RmlVulkanRenderInterface (ENG-G09), one
+// The RmlUi layer filters of khy::RmlVulkanRenderInterface (ENG-G09), one
 // full-screen pass each, chosen by `mode`. Layers hold linear, premultiplied
 // colour (sRGB-encoded on a UNORM target, kTargetEncoded). The CPU copies of this maths are in engine/src/RmlFilters.cpp
 // (tests/test_rml_filters.cpp): change both together.
@@ -13,7 +13,7 @@ layout(set = 0, binding = 0) uniform sampler2D uSource;
 // The saved mask image (mode 4); any texture otherwise.
 layout(set = 1, binding = 0) uniform sampler2D uMask;
 
-// kke::RmlFilterPush.
+// khy::RmlFilterPush.
 layout(push_constant) uniform Filter {
     mat4 matrix;
     vec4 color;
@@ -26,7 +26,7 @@ layout(push_constant) uniform Filter {
     float opacity;
 } pc;
 
-// kke::RmlVulkanRenderInterface sets it when the swapchain is UNORM (10-bit,
+// khy::RmlVulkanRenderInterface sets it when the swapchain is UNORM (10-bit,
 // ENG-G17): colour stays sRGB-encoded and blends that way, as in a browser.
 layout(constant_id = 0) const bool kTargetEncoded = false;
 

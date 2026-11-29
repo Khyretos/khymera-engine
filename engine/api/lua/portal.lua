@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Light portals (kke/LightPortals.h). A portal is a rectangle in a window or skylight; inside
+--- Light portals (khy/LightPortals.h). A portal is a rectangle in a window or skylight; inside
 --- its room box the sky's ambient light comes only through portals (plus a little leak), so a
 --- room is dim except where a window sees the sky. At most 8 portals in all.
 portal = {}

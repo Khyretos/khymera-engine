@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- One table of materials for every script and the engine (kke/MaterialLibrary.h, docs/MATERIALS.md):
+--- One table of materials for every script and the engine (khy/MaterialLibrary.h, docs/MATERIALS.md):
 --- how heavy and strong each is, how it breaks, its colour and look, its sound and particles. Twelve
 --- are built in; a game adds its own or changes them with materials.define.
 materials = {}
@@ -50,7 +50,7 @@ function materials.of(asset) end
 ---@return table styles {pattern = {strength, soften, levels, step_softness, saturation, tint, tint_amount}}
 function materials.styles() end
 
---- Photo textures (CC0 scans) made to sit with low-poly art (kke/TextureStyle.h): an edge-keeping smooth, brightness
+--- Photo textures (CC0 scans) made to sit with low-poly art (khy/TextureStyle.h): an edge-keeping smooth, brightness
 --- in a few soft steps, more colour and a pull toward a palette tint, mixed with the original by strength. Done once
 --- as each picture loads, so it costs nothing per frame and works on models, breakables, terrain and the GL tier.
 --- pattern is a picture path with * for any run of characters ("*" every picture, "*/ground/*"), or a material id

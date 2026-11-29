@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- The animation player (kke/AnimPlayer.h, docs/ANIMATION_PLAYER.md), in the style of Unity's
+--- The animation player (khy/AnimPlayer.h, docs/ANIMATION_PLAYER.md), in the style of Unity's
 --- Animancer: play a clip by name with a fade, on layers with bone masks (upper body waving
 --- while the legs walk), blend clips with mixers that follow parameters (speed, direction), and
 --- get the AnimEvent hook at named points. Works on skinned model instances the script spawned.
@@ -36,7 +36,7 @@ function anim.get(inst, name) end
 
 --- Inertialization switches to the new clip at once and covers the jump with an offset that
 --- dies out on a spring, so the body keeps its momentum instead of two clips swimming through
---- each other in a cross-fade (kke/Inertialization.h, docs/ANIMATION_PLAYER.md). Off by default.
+--- each other in a cross-fade (khy/Inertialization.h, docs/ANIMATION_PLAYER.md). Off by default.
 --- halfLife is the seconds for the offset to halve; 0.08 to 0.15 suits a person.
 ---@param inst InstanceId A skinned model this script spawned
 ---@param on? boolean On or off; nil keeps it
@@ -55,7 +55,7 @@ function anim.inertialize(inst, on, halfLife) end
 ---@return table|nil info {weight, additive, current} when reading
 function anim.layer(inst, n, opts) end
 
---- Motion matching (docs/MOTION_MATCHING.md, kke/MotionMatching.h): every frame of the clips is
+--- Motion matching (docs/MOTION_MATCHING.md, khy/MotionMatching.h): every frame of the clips is
 --- described by where the feet are, how fast feet and hips move and where the character will be
 --- and face a third, two thirds and one second later. A few times a second the frame nearest to
 --- the pose now plus the path asked for (anim.matchGoal) is picked and played from; each jump is

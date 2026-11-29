@@ -1,4 +1,4 @@
-# The sound packs the editor and release downloads carry, cooked (kke_cook --sounds ... --pack NAME for each line).
+# The sound packs the editor and release downloads carry, cooked (khy_cook --sounds ... --pack NAME for each line).
 # Only packs whose licence lets their sounds out in a download: CC0, or a licence that asks for credit (the credit goes
 # into SOUND_CREDITS.txt). Decided 2026-11-26 for batch 60 (docs/AUDIO.md "Licences and credits").
 # Left out on purpose: the seven packs with no licence on record (400 Sounds Pack, Classic Arcade SFX Complete, FreeSFX,

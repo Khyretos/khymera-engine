@@ -1,12 +1,12 @@
-// Tests for kke::loadTetMeshFromFile — the .ktet.json tet mesh format
+// Tests for khy::loadTetMeshFromFile — the .ktet.json tet mesh format
 // (see TetMeshAsset.h). Deliberately tests against real temporary
 // files, matching test_game_manifest.cpp's own convention, and
 // includes one fixture written by hand to match the exact shape of a
-// real kke_tetrahedralizer output file, verified against the tool's
+// real khy_tetrahedralizer output file, verified against the tool's
 // actual output while building this pipeline (not just assumed to
 // match).
 
-#include "kke/TetMeshAsset.h"
+#include "khy/TetMeshAsset.h"
 #include <gtest/gtest.h>
 #include <filesystem>
 #include <fstream>
@@ -19,7 +19,7 @@ namespace {
 class TetMeshAssetTest : public ::testing::Test {
 protected:
     void SetUp() override {
-        root = fs::temp_directory_path() / "kke_tet_mesh_asset_test";
+        root = fs::temp_directory_path() / "khy_tet_mesh_asset_test";
         fs::remove_all(root);
         fs::create_directories(root);
     }
@@ -38,7 +38,7 @@ protected:
 
 // A minimal, valid two-vertex-short-of-a-real-mesh fixture — just
 // enough to exercise the format (one tet, four verts), matching the
-// exact JSON shape kke_tetrahedralizer actually writes.
+// exact JSON shape khy_tetrahedralizer actually writes.
 const char* kValidSingleTet = R"({
   "vertices": [
     [0.0, 0.0, 0.0],
@@ -53,7 +53,7 @@ const char* kValidSingleTet = R"({
 
 TEST_F(TetMeshAssetTest, LoadsValidSingleTet) {
     fs::path p = write("valid.ktet.json", kValidSingleTet);
-    kke::TetMeshData data = kke::loadTetMeshFromFile(p.string());
+    khy::TetMeshData data = khy::loadTetMeshFromFile(p.string());
 
     ASSERT_EQ(data.vertices.size(), 4u);
     ASSERT_EQ(data.tets.size(), 1u);
@@ -63,17 +63,17 @@ TEST_F(TetMeshAssetTest, LoadsValidSingleTet) {
 }
 
 TEST_F(TetMeshAssetTest, MissingFileThrows) {
-    EXPECT_THROW(kke::loadTetMeshFromFile((root / "does_not_exist.json").string()), std::runtime_error);
+    EXPECT_THROW(khy::loadTetMeshFromFile((root / "does_not_exist.json").string()), std::runtime_error);
 }
 
 TEST_F(TetMeshAssetTest, MalformedJsonThrows) {
     fs::path p = write("malformed.json", "{ this is not valid json ][");
-    EXPECT_THROW(kke::loadTetMeshFromFile(p.string()), std::runtime_error);
+    EXPECT_THROW(khy::loadTetMeshFromFile(p.string()), std::runtime_error);
 }
 
 TEST_F(TetMeshAssetTest, MissingRequiredKeysThrows) {
     fs::path p = write("missing_keys.json", R"({"vertices": [[0,0,0]]})");
-    EXPECT_THROW(kke::loadTetMeshFromFile(p.string()), std::runtime_error);
+    EXPECT_THROW(khy::loadTetMeshFromFile(p.string()), std::runtime_error);
 }
 
 TEST_F(TetMeshAssetTest, OutOfRangeTetIndexThrows) {
@@ -84,12 +84,12 @@ TEST_F(TetMeshAssetTest, OutOfRangeTetIndexThrows) {
         "vertices": [[0,0,0],[1,0,0],[0,1,0],[0,0,1]],
         "tets": [[0,1,2,5]]
     })");
-    EXPECT_THROW(kke::loadTetMeshFromFile(p.string()), std::runtime_error);
+    EXPECT_THROW(khy::loadTetMeshFromFile(p.string()), std::runtime_error);
 }
 
 TEST_F(TetMeshAssetTest, EmptyMeshThrows) {
     fs::path p = write("empty.json", R"({"vertices": [], "tets": []})");
-    EXPECT_THROW(kke::loadTetMeshFromFile(p.string()), std::runtime_error);
+    EXPECT_THROW(khy::loadTetMeshFromFile(p.string()), std::runtime_error);
 }
 
 TEST_F(TetMeshAssetTest, WrongShapedVertexThrows) {
@@ -99,7 +99,7 @@ TEST_F(TetMeshAssetTest, WrongShapedVertexThrows) {
         "vertices": [[0,0]],
         "tets": [[0,0,0,0]]
     })");
-    EXPECT_THROW(kke::loadTetMeshFromFile(p.string()), std::runtime_error);
+    EXPECT_THROW(khy::loadTetMeshFromFile(p.string()), std::runtime_error);
 }
 
 } // namespace

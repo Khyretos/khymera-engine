@@ -9,13 +9,13 @@ tasks: [F34]
 tags: [breakables, bonds, fracture, rigid bodies]
 what: Breakables built as pre-fractured pieces held together by bonds on the rigid physics engine.
 why: The base every later destruction task builds on.
-how: See the body (kke/RigidFracture.h, kke/RigidBreakables.h).
+how: See the body (khy/RigidFracture.h, khy/RigidBreakables.h).
 source: thread lesson file lessons/breakables-bonds-on-a-rigid-engine.md
 ---
 
 ## The lesson as written by its thread
 
-Tested in kk-engine for F34 (`kke/RigidFracture.h`, `kke/RigidBreakables.h`,
+Tested in kk-engine for F34 (`khy/RigidFracture.h`, `khy/RigidBreakables.h`,
 `tests/test_rigid_breakables.cpp`, 26 tests passing).
 
 ### The idea (NVIDIA Blast, BSD-3)

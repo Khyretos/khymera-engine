@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""The Python a download carries, so File > Export Game, the AI assistant and ./kke run on a PC with no Python of its own.
+"""The Python a download carries, so File > Export Game, the AI assistant and ./khy run on a PC with no Python of its own.
 
     python3 tools/packaging/python_runtime.py fetch linux|windows [--cache DIR]   # download into the build cache, once
     python3 tools/packaging/python_runtime.py unpack linux|windows STAGE [--cache DIR]
                                                         # STAGE/python/ from the cache (package.sh does this)
 
-The files are pinned: a name, an address and a SHA-256. They are kept in a build cache ($KKE_PYTHON_CACHE, else
+The files are pinned: a name, an address and a SHA-256. They are kept in a build cache ($KHY_PYTHON_CACHE, else
 ~/.cache/kk-engine/python), never in the repository, and refused when their sum differs.
 
 Windows: python.org's embeddable package. Linux: python-build-standalone's relocatable "install_only_stripped" build,
@@ -52,7 +52,7 @@ class RuntimeUnavailable(Exception):
 
 
 def default_cache():
-    named = os.environ.get("KKE_PYTHON_CACHE")
+    named = os.environ.get("KHY_PYTHON_CACHE")
     return Path(named) if named else Path.home() / ".cache" / "kk-engine" / "python"
 
 

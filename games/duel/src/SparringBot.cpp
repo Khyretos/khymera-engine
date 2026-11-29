@@ -20,8 +20,8 @@ SparringBot::Skill SparringBot::skillFor(const std::string& level) {
     return s;
 }
 
-void SparringBot::sense(kke::ai::AiWorld& ai, kke::ai::AgentId me, const kke::Combatant& self, const kke::Combatant& foe, float dt) {
-    using S = kke::Combatant::State;
+void SparringBot::sense(khy::ai::AiWorld& ai, khy::ai::AgentId me, const khy::Combatant& self, const khy::Combatant& foe, float dt) {
+    using S = khy::Combatant::State;
     // Patience drifts: sometimes it walks you down, sometimes it waits.
     // Aggressive fighters wait less.
     m_patienceTimer -= dt;
@@ -37,9 +37,9 @@ void SparringBot::sense(kke::ai::AiWorld& ai, kke::ai::AgentId me, const kke::Co
     ai.setInput(me, "patience", m_patience);
 }
 
-DuelModule::Intent SparringBot::think(const kke::ai::AiWorld& ai, kke::ai::AgentId me, const kke::Combatant& self, const kke::Combatant& foe,
+DuelModule::Intent SparringBot::think(const khy::ai::AiWorld& ai, khy::ai::AgentId me, const khy::Combatant& self, const khy::Combatant& foe,
                                       const glm::vec3& facing, float distance, float dt) {
-    using S = kke::Combatant::State;
+    using S = khy::Combatant::State;
     DuelModule::Intent in;
     const bool strike = m_strike;
     m_strike = false;
@@ -63,7 +63,7 @@ DuelModule::Intent SparringBot::think(const kke::ai::AiWorld& ai, kke::ai::Agent
     // Footwork: the AI core's steering, in the fighter's frame.
     const glm::vec3 right = glm::normalize(glm::cross(facing, glm::vec3(0, 1, 0)));
     glm::vec3 v(0.0f);
-    if (const kke::ai::Agent* a = ai.agent(me)) v = a->desiredVelocity;
+    if (const khy::ai::Agent* a = ai.agent(me)) v = a->desiredVelocity;
     in.move = glm::vec2(glm::dot(v, right), glm::dot(v, facing)) / 2.2f;
     if (m_tactic == "circle") {
         // Hover at the edge of reach, stepping sideways.
@@ -126,9 +126,9 @@ DuelModule::Intent SparringBot::think(const kke::ai::AiWorld& ai, kke::ai::Agent
     return in;
 }
 
-void SparringBot::landed(kke::BodyZone zone) {
+void SparringBot::landed(khy::BodyZone zone) {
     // A running share: each hit counts a quarter, older ones fade.
-    m_onGuard += ((zone == kke::BodyZone::Arm ? 1.0f : 0.0f) - m_onGuard) * 0.25f;
+    m_onGuard += ((zone == khy::BodyZone::Arm ? 1.0f : 0.0f) - m_onGuard) * 0.25f;
 }
 
 } // namespace duel

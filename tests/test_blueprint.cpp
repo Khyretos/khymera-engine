@@ -1,8 +1,8 @@
-// One building model (task 158-9, kke/Blueprint.h, docs/EDITOR.md "One building model"): the generators'
+// One building model (task 158-9, khy/Blueprint.h, docs/EDITOR.md "One building model"): the generators'
 // blueprint document, hand edits laid over it, and those edits surviving a second run of the same seed.
-#include "kke/Blueprint.h"
-#include "kke/BlueprintHost.h"
-#include "kke/Gen.h"
+#include "khy/Blueprint.h"
+#include "khy/BlueprintHost.h"
+#include "khy/Gen.h"
 
 #include <gtest/gtest.h>
 
@@ -10,8 +10,8 @@
 #include <set>
 #include <string>
 
-using namespace kke;
-namespace bp = kke::blueprint;
+using namespace khy;
+namespace bp = khy::blueprint;
 
 namespace {
 gen::Result make(const std::string& name, const std::string& seed) {
@@ -222,7 +222,7 @@ TEST(Blueprint, RemovedWallStaysRemovedAfterRegenerating) {
 // The City plans window draws each building's plan in the town's frame (task 158-9b): cell (0, 0)'s corner at the
 // origin, turned by the yaw the way kitToWorld does it, and back again.
 TEST(Blueprint, ABuildingsPlanStandsInTheWorldAtItsOriginAndYaw) {
-    kke::BlueprintBuilding b;
+    khy::BlueprintBuilding b;
     b.doc.width = 4;
     b.doc.height = 2;
     b.doc.cell = 2.0f;

@@ -7,7 +7,7 @@
 -- guard held to the wrong side lets it through. Raise the guard just before a blow lands and
 -- you parry it: 1.5 times its force goes back at the swinger.
 --
--- Off unless asked (developer builds, KKE_OPTION_<NAME>):
+-- Off unless asked (developer builds, KHY_OPTION_<NAME>):
 --   SPAR=1          you fight the sparring partner in the hall (all the lights lit)
 --   SPAR=auto       a fight that plays by itself, the same every run: your combos, a feint, a block,
 --                   a parry, the partner's answers. For the PC video; the log says each move
@@ -51,7 +51,7 @@
 -- Not yet (later list items): blades that slow in what they cut and limbs that come off (177),
 -- stick-direction targeting (184), real enemy AI (185), your own body as a ragdoll.
 
-local rawOpt = kke.option or function() return nil end
+local rawOpt = khy.option or function() return nil end
 local WORLD_KEYS = { spar = true, foe = true, foe_build = true } -- online: the host's (dungeon.lua's opt)
 local function opt(k)
   if WORLD_KEYS[k] and online then
@@ -146,7 +146,7 @@ local foeDir, foeStep = Vec(0, 0, 1), 0 -- where it faces and how fast it steps 
 local side = mine.hand == "left" and "left" or "right"
 local foeSide, foeGuard = "right", "right"
 local plan, planAt, planWait = nil, 0, 1.0
-local t0 = nil   -- when the fight began (kke.time)
+local t0 = nil   -- when the fight began (khy.time)
 local bodyLoop = nil
 local guardOn = false -- the arms' own sword guard (UAL's Sword_Idle on the upper-body layer) is playing
 -- Task 175b (the 175 PC run: after a knockdown the partner sat on the floor for good): the fall
@@ -185,7 +185,7 @@ end
 local GET_UP = { "LayToIdle", "KipUp" }
 local log = {}
 local function say(text)
-  kke.log("spar: " .. text)
+  khy.log("spar: " .. text)
   log[#log + 1] = text
   if #log > 4 then table.remove(log, 1) end
 end
@@ -238,7 +238,7 @@ end
 
 local function begin()
   started = true
-  planAt = kke.time() + 2.5   -- a breath before the partner's first swing
+  planAt = khy.time() + 2.5   -- a breath before the partner's first swing
   local pos, facing = player.position(), player.facing()
   me = combat.add({ team = 0, weapon = mine.weapon, build = mine.build, hand = mine.hand, pos = pos, facing = facing })
   foePos = pos + facing * (spacing(mine.weapon) + 0.2)
@@ -263,7 +263,7 @@ local function begin()
   if blade and myBody and item and w then
     combat.wield(me, myBody, item, { bone = mine.hand == "left" and "hand_l" or "hand_r", placed = true, grip = 0.12, length = w.length })
   end
-  if w and wn == "torch" then kke.log("spar: no model for " .. mine.weapon .. " (" .. tostring(w.model) .. "): the plain stick stands in")
+  if w and wn == "torch" then khy.log("spar: no model for " .. mine.weapon .. " (" .. tostring(w.model) .. "): the plain stick stands in")
   elseif wn then say("your " .. mine.weapon .. ": " .. wn) end
   -- KERB=<cm> (films the face-down get-up's hand IK, with SPAR_FALL=facedown): a raised floor in front of the partner, where a face-down
   -- fall puts its hands (its edge 0.5 m ahead of the partner, 1.5 m deep, 2.4 m wide). Off by default.
@@ -290,7 +290,7 @@ local function begin()
     -- Task 196: a powered ragdoll under the clips (Jolt), from the first blow on.
     if useRagdoll then
       local ok, why = ragdoll.add(body, { mass = BUILD_MASS[theirs.build] or 75, tuning = "humanoid" })
-      if not ok then useRagdoll = false kke.log("spar: no ragdoll for the partner: " .. tostring(why)) end
+      if not ok then useRagdoll = false khy.log("spar: no ragdoll for the partner: " .. tostring(why)) end
     end
     local fw = weaponInfo[theirs.weapon]
     local fid, fn = nil, nil
@@ -303,7 +303,7 @@ local function begin()
       say("the partner holds its " .. theirs.weapon .. " by its " .. tostring(how))
     end
   else
-    kke.log("spar: assets/animations/UAL1_Standard.fbx not found: the partner has no body")
+    khy.log("spar: assets/animations/UAL1_Standard.fbx not found: the partner has no body")
   end
   say(string.format("you: %s, %s build, %s hand; partner: %s, %s build", mine.weapon, mine.build, mine.hand, theirs.weapon, theirs.build))
 end
@@ -401,7 +401,7 @@ local function partner(dt, now, pos, target)
   -- SPAR_TRACE=1 (task 196b): the ragdoll's state four times a second while it has the body.
   if trace and r and r.physical and now >= (traceAt or 0) then
     traceAt = now + 0.25
-    kke.log(string.format("spar: trace %.2f %s tilt %.0f balance %.2f steps %d", now - (t0 or now), r.state, r.tilt or 0, r.balance, r.steps))
+    khy.log(string.format("spar: trace %.2f %s tilt %.0f balance %.2f steps %d", now - (t0 or now), r.state, r.tilt or 0, r.balance, r.steps))
   end
   if r and r.physical then
     foePos, step, foeVel = r.feet, 0, Vec(0, 0, 0)
@@ -633,7 +633,7 @@ end
 
 hook.Add("NetMessage", "sparring.online", function(name, data, from)
   if type(data) ~= "table" then return end
-  local now = kke.time()
+  local now = khy.time()
   if hosting() then
     local g = ghosts[tonumber(data.by) or from]
     if not g then return end
@@ -651,7 +651,7 @@ hook.Add("NetMessage", "sparring.online", function(name, data, from)
         g.offset = foePos - sample.pos
         if g.offset:length() > 1.5 then g.offset = g.offset:normalized() * 1.5 end
         g.untilT = now + 1.2
-        kke.log(string.format("spar: online: %s's %s from %s tested against the partner %.0f ms ago (%.2f m from where it is now; %.2f m apart)",
+        khy.log(string.format("spar: online: %s's %s from %s tested against the partner %.0f ms ago (%.2f m from where it is now; %.2f m apart)",
           g.name, tostring(data.input), tostring(data.side), (now - sample.t) * 1000, g.offset:length(), ((g.pos or foePos) - sample.pos):length()))
       else
         g.offset, g.untilT = Vec(0, 0, 0), 0
@@ -740,7 +740,7 @@ local function bars(m, f)
   if not hud then return end
   if ui.menuOpen() then ui.show(hud, false) return end
   ui.show(hud, true)
-  local now = kke.time()
+  local now = khy.time()
   local myHp = share(client and (myHealth or m.health) or m.health, m.maxHealth)
   local foeHp = share(client and (foeHealth or f.health) or f.health, f.maxHealth)
   -- Glide toward the value (a quick run down); the lost part waits 0.5 s, then follows slowly.
@@ -780,7 +780,7 @@ local botAt = nil -- SPAR_BOT=1: the next swing
 local loopAt, round = nil, 1 -- SPAR=auto: when the next round starts once both scripts have run out
 hook.Add("Think", "sparring.frame", function(dt)
   if not started then begin() end
-  local now = kke.time()
+  local now = khy.time()
   t0 = t0 or now
   local t = now - t0
   -- SPAR_TRACE=1: a heartbeat every 2 s that says whether this hook still runs, with what dt, and what the fight waits for
@@ -788,7 +788,7 @@ hook.Add("Think", "sparring.frame", function(dt)
   if trace and now >= (beatAt or 0) then
     beatAt = now + 2.0
     local mi, fi = stateOf(me), stateOf(foe)
-    kke.log(string.format("spar: beat t %.1f dt %.3f me %s foe %s foeDown %s upIn %.1f script %d/%d foeScript %d/%d", t, dt, tostring(mi.state), tostring(fi.state),
+    khy.log(string.format("spar: beat t %.1f dt %.3f me %s foe %s foeDown %s upIn %.1f script %d/%d foeScript %d/%d", t, dt, tostring(mi.state), tostring(fi.state),
       tostring(foeDown), math.max(0, upUntil - now), scriptAt, #SCRIPT, foeAt, #FOE_SCRIPT))
   end
   local pos, facing = player.position(), player.facing()
@@ -840,7 +840,7 @@ hook.Add("Think", "sparring.frame", function(dt)
         scriptAt, foeAt, parryArmed, t0 = 1, 1, false, now
         combat.block(me, false)
         say("round " .. round)
-        kke.log("spar: round " .. round)
+        khy.log("spar: round " .. round)
       end
     end
     -- The parry: up the moment the partner's blow is about to land.

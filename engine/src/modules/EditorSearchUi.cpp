@@ -2,17 +2,17 @@
 // knows, used by the big search box (the command centre, Ctrl+P, Shift twice) and the Search side bar. The idea is
 // IntelliJ's Search Everywhere (one box for actions, settings, files and symbols, https://www.jetbrains.com/help/idea/
 // searching-everywhere.html) and VS Code's settings search, which takes you to the setting it found.
-#include "kke/modules/EditorModule.h"
+#include "khy/modules/EditorModule.h"
 
-#include "kke/ApiDocs.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorIconsNerd.h"
-#include "kke/EditorShell.h"
-#include "kke/EditorUi.h"
-#include "kke/Log.h"
-#include "kke/Platform.h"
-#include "kke/RuntimeFolder.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/ApiDocs.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorIconsNerd.h"
+#include "khy/EditorShell.h"
+#include "khy/EditorUi.h"
+#include "khy/Log.h"
+#include "khy/Platform.h"
+#include "khy/RuntimeFolder.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <nlohmann/json.hpp>
 
@@ -25,7 +25,7 @@
 #include <string_view>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 std::string docsRepoFile(const std::string& rel); // EditorDocsUi.cpp: a repository file this install has, or ""
 
@@ -250,4 +250,4 @@ std::vector<EditorModule::SearchHit> EditorModule::searchEverything(const std::s
     return out;
 }
 
-} // namespace kke
+} // namespace khy

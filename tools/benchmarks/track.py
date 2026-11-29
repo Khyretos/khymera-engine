@@ -3,7 +3,7 @@
 
     track.py --history DIR --commit SHA --date ISO [--ref main] REPORT.json...
 
-Reads kke_bench (`suite_*.json`) and stress-test (`stress_*.json`) reports,
+Reads khy_bench (`suite_*.json`) and stress-test (`stress_*.json`) reports,
 appends one line to DIR/history.jsonl, compares every number with the
 median of the previous runs, and rewrites DIR/README.md (a table and one
 SVG trend chart per number in DIR/charts/). Prints the comparison as

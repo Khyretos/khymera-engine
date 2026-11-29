@@ -1,6 +1,6 @@
 #version 450
 // One page of the terrain's virtual texture per instance (ENG-F09,
-// kke::TerrainLook): a quad over the page's square in the atlas, carrying
+// khy::TerrainLook): a quad over the page's square in the atlas, carrying
 // which part of the terrain it shows (border included). terrain_vt_bake.frag
 // blends the layers there.
 struct BakeJob {
@@ -9,7 +9,7 @@ struct BakeJob {
 };
 layout(set = 0, binding = 6) readonly buffer Jobs { BakeJob jobs[]; };
 
-// Mirrors kke::TerrainLook's TerrainBakePush (128 bytes); terrain_vt_bake.frag reads the rest.
+// Mirrors khy::TerrainLook's TerrainBakePush (128 bytes); terrain_vt_bake.frag reads the rest.
 layout(push_constant) uniform TerrainBakePush {
     vec4 area;
     vec4 scale;

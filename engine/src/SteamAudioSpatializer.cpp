@@ -1,5 +1,5 @@
-// Credit: see kke/SteamAudioSpatializer.h.
-#include "kke/SteamAudioSpatializer.h"
+// Credit: see khy/SteamAudioSpatializer.h.
+#include "khy/SteamAudioSpatializer.h"
 
 #include <phonon.h>
 
@@ -7,7 +7,7 @@
 #include <cstring>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace {
 const char* errorName(IPLerror e) {
@@ -185,4 +185,4 @@ void SteamAudioSpatializer::process(uint32_t voice, const float* mono, int frame
     if (slot->outCount == 0) slot->outRead = 0;
 }
 
-} // namespace kke
+} // namespace khy

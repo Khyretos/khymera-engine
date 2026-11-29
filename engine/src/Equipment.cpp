@@ -1,6 +1,6 @@
-#include "kke/Equipment.h"
+#include "khy/Equipment.h"
 
-#include "kke/Interactions.h"
+#include "khy/Interactions.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -10,7 +10,7 @@
 
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -551,4 +551,4 @@ float surfaceDepth(const Capsule& seg, const GripSurface& surface) {
     return worst;
 }
 
-} // namespace kke
+} // namespace khy

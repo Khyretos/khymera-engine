@@ -11,7 +11,7 @@ layout(location = 0) in vec4 inColor;
 layout(location = 1) in vec2 inTexCoord; // RmlUi puts the gradient-space position here
 layout(location = 0) out vec4 outColor;
 
-// kke::RmlVulkanRenderInterface sets it when the swapchain is UNORM (10-bit,
+// khy::RmlVulkanRenderInterface sets it when the swapchain is UNORM (10-bit,
 // ENG-G17): colour stays sRGB-encoded and blends that way, as in a browser.
 layout(constant_id = 0) const bool kTargetEncoded = false;
 

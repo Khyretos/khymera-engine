@@ -1,7 +1,7 @@
-#include "kke/ProjectRegistry.h"
+#include "khy/ProjectRegistry.h"
 
-#include "kke/EngineName.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/EngineName.h"
+#include "khy/RuntimeFolder.h"
 
 #include <nlohmann/json.hpp>
 
@@ -12,9 +12,9 @@
 
 namespace fs = std::filesystem;
 
-namespace kke::project {
+namespace khy::project {
 
-fs::path kkeDir(const fs::path& projectDir) { return projectDir / ".kke"; }
+fs::path khyDir(const fs::path& projectDir) { return projectDir / ".khy"; }
 
 std::string nowIso() {
     // determinism: ok (timestamp for the registry history file)
@@ -31,7 +31,7 @@ std::string nowIso() {
 }
 
 std::optional<Info> readInfo(const fs::path& projectDir) {
-    std::ifstream in(kkeDir(projectDir) / "project.json", std::ios::binary);
+    std::ifstream in(khyDir(projectDir) / "project.json", std::ios::binary);
     if (!in) return std::nullopt;
     const nlohmann::json j = nlohmann::json::parse(in, nullptr, false);
     if (!j.is_object() || !j.contains("uuid") || !j["uuid"].is_string()) return std::nullopt;
@@ -57,14 +57,23 @@ bool insideProgramFiles(const fs::path& folder) {
     return !rel.empty() && *rel.begin() != "..";
 }
 
+void moveOldFolder(const fs::path& projectDir) {
+    // Projects made before the engine was renamed (2026-11-29) keep their id, history and snapshots in ".kke": moved once
+    // to ".khy" (a move, not a second name: nothing reads ".kke" after it).
+    std::error_code ec;
+    const fs::path old = projectDir / ".kke";
+    if (fs::is_directory(old, ec) && !fs::exists(khyDir(projectDir), ec)) fs::rename(old, khyDir(projectDir), ec);
+}
+
 std::optional<Info> ensureInfo(const fs::path& projectDir, std::string* error) {
+    moveOldFolder(projectDir);
     if (auto have = readInfo(projectDir)) return have;
     if (insideProgramFiles(projectDir)) {
         if (error) *error = projectDir.string() + " is the program's own files, not a project: its id, history and snapshots are not kept there";
         return std::nullopt;
     }
     std::error_code ec;
-    const fs::path dir = kkeDir(projectDir);
+    const fs::path dir = khyDir(projectDir);
     fs::create_directories(dir, ec);
     if (ec) {
         if (error) *error = "cannot make " + dir.string() + ": " + ec.message();
@@ -76,7 +85,7 @@ std::optional<Info> ensureInfo(const fs::path& projectDir, std::string* error) {
     info.engine = kEngineName;
     info.created = nowIso();
     nlohmann::json j;
-    j["format"] = "kke.project";
+    j["format"] = "khy.project";
     j["version"] = 1;
     j["uuid"] = info.id.str();
     j["name"] = info.name;
@@ -109,4 +118,4 @@ Uuid idOf(const fs::path& projectDir, bool create) {
     return {};
 }
 
-} // namespace kke::project
+} // namespace khy::project

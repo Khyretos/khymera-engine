@@ -48,7 +48,7 @@ script = "\n".join(lines)
 GOOD = "local up = speed.y"
 if GOOD not in script or mistake_line == GOOD:
     sys.exit("the page's script no longer has the line its mistake changes: " + GOOD)
-tmp = pathlib.Path(tempfile.mkdtemp(prefix="kke-lesson0d."))
+tmp = pathlib.Path(tempfile.mkdtemp(prefix="khy-lesson0d."))
 out = pathlib.Path(a.out) if a.out else tmp / "pictures"
 out.mkdir(parents=True, exist_ok=True)
 RIGHT, SPACE = (79, 1073741903), (44, 32)
@@ -80,7 +80,7 @@ hook.Add("Tick", "check_0d", function()
   end
 end)
 """)
-    lines = ["kke-input-tape 1"]
+    lines = ["khy-input-tape 1"]
     for frame, (sc, code), length in TAPE:
         lines += [f"{frame} keydown {sc} {code} 0 0", f"{frame + length} keyup {sc} {code} 0 0"]
     (project / "keys.tape").write_text("\n".join(lines) + "\n")
@@ -88,7 +88,7 @@ end)
            "--frames", str(FRAMES), "--replay", str(project / "keys.tape"), "--shots", f"170:{out / (name + '-after-right.png')},195:{out / (name + '-jump.png')}",
            "--headless", "--seconds", "900"]
     for _ in range(3):  # another test may have taken the virtual display this one picked a moment before
-        r = subprocess.run(cmd, env=dict(os.environ, KKE_PROJECT_DIR=str(project)), capture_output=True, text=True, timeout=1200)
+        r = subprocess.run(cmd, env=dict(os.environ, KHY_PROJECT_DIR=str(project)), capture_output=True, text=True, timeout=1200)
         text_out = r.stdout + r.stderr
         if "SDL_Init failed" not in text_out:
             break

@@ -26,7 +26,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-ALIAS = "kke"
+ALIAS = "khy"
 
 
 def die(msg):
@@ -81,10 +81,10 @@ def main():
     fd = os.open(password_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         f.write(password + "\n")
-    env = dict(os.environ, KKE_UPLOAD_KEY_PASS=password)
+    env = dict(os.environ, KHY_UPLOAD_KEY_PASS=password)
     r = subprocess.run(["keytool", "-genkeypair", "-keystore", str(keystore), "-storetype", "PKCS12", "-alias", ALIAS,
                         "-keyalg", "RSA", "-keysize", "4096", "-validity", "10000", "-dname", f"CN={args.name}",
-                        "-storepass:env", "KKE_UPLOAD_KEY_PASS", "-keypass:env", "KKE_UPLOAD_KEY_PASS"],
+                        "-storepass:env", "KHY_UPLOAD_KEY_PASS", "-keypass:env", "KHY_UPLOAD_KEY_PASS"],
                        capture_output=True, text=True, env=env)
     if r.returncode != 0:
         password_file.unlink(missing_ok=True)

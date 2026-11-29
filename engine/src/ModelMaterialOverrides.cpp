@@ -1,12 +1,12 @@
-// Credit: see kke/ModelMaterialOverrides.h.
-#include "kke/ModelMaterialOverrides.h"
+// Credit: see khy/ModelMaterialOverrides.h.
+#include "khy/ModelMaterialOverrides.h"
 
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -149,4 +149,4 @@ nlohmann::json ModelMaterialOverrides::toJson() const {
     return out;
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,8 +1,8 @@
-#include "kke/LifeSim.h"
+#include "khy/LifeSim.h"
 
-#include "kke/BigCrowd.h"
-#include "kke/Hash.h"
-#include "kke/Random.h"
+#include "khy/BigCrowd.h"
+#include "khy/Hash.h"
+#include "khy/Random.h"
 
 #include <algorithm>
 #include <cmath>
@@ -11,7 +11,7 @@
 #include <sstream>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -689,7 +689,7 @@ std::vector<std::string> LifeSim::describe(size_t i) const {
 std::string LifeSim::save() const {
     std::ostringstream o;
     char buf[64];
-    o << "kke-life 1\n";
+    o << "khy-life 1\n";
     std::snprintf(buf, sizeof buf, "%.17g", m_minutes);
     o << buf << ' ' << m_seed << ' ' << m_people.size() << ' ' << m_places.size() << '\n';
     for (const LifeResident& r : m_people) {
@@ -717,7 +717,7 @@ bool LifeSim::load(const std::string& data, CrowdTown& town, std::string* error)
     std::string magic;
     int version = 0;
     in >> magic >> version;
-    if (magic != "kke-life" || version != 1) return fail("not a town save (or a newer one)");
+    if (magic != "khy-life" || version != 1) return fail("not a town save (or a newer one)");
     double minutes = 0.0;
     uint64_t seed = 0;
     size_t people = 0, places = 0;
@@ -792,4 +792,4 @@ uint64_t LifeSim::stateHash() const {
     return h;
 }
 
-} // namespace kke
+} // namespace khy

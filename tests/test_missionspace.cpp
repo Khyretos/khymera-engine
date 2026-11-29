@@ -1,6 +1,6 @@
-// A mission in a space (kke/MissionSpace.h, task 213b): rooms on a grid, keys behind their tests, loops that
+// A mission in a space (khy/MissionSpace.h, task 213b): rooms on a grid, keys behind their tests, loops that
 // never skip a lock, a boss room that is closed.
-#include "kke/MissionSpace.h"
+#include "khy/MissionSpace.h"
 
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>
@@ -10,8 +10,8 @@
 #include <cstdlib>
 #include <set>
 
-using namespace kke::dep;
-using namespace kke::dep::mission;
+using namespace khy::dep;
+using namespace khy::dep::mission;
 
 namespace {
 

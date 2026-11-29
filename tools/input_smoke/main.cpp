@@ -1,4 +1,4 @@
-// kke_input_smoke: a safety net for input. It plays the way a person does, through real window events
+// khy_input_smoke: a safety net for input. It plays the way a person does, through real window events
 // (Window::warpMouse, injectMouseButton, injectKey, injectText and a virtual gamepad, so every event takes
 // the whole way: SDL, the engine's InputEvent, every module's onInput), and says which part of the game
 // heard it. A stage with no answer in time is a FAILED line, so "the menus stopped hearing the mouse" cannot
@@ -15,16 +15,16 @@
 // "input_smoke: RESULT <n> of <m> passed". Exit code 0 when all passed. tools/ci/check_input_smoke.py runs
 // it on a virtual display (Xvfb, software Vulkan) in CI and in the PC's batch checks.
 
-#include "kke/Application.h"
-#include "kke/Gui.h"
-#include "kke/InputKeys.h"
-#include "kke/Log.h"
-#include "kke/VirtualPad.h"
-#include "kke/modules/GameShellModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/SettingsModule.h"
-#include "kke/modules/UiModule.h"
-#include "kke/ui/Element.h"
+#include "khy/Application.h"
+#include "khy/Gui.h"
+#include "khy/InputKeys.h"
+#include "khy/Log.h"
+#include "khy/VirtualPad.h"
+#include "khy/modules/GameShellModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/SettingsModule.h"
+#include "khy/modules/UiModule.h"
+#include "khy/ui/Element.h"
 
 #include <glm/vec2.hpp>
 
@@ -39,7 +39,7 @@
 
 namespace {
 
-using kke::ui::Element;
+using khy::ui::Element;
 
 bool g_failed = false; // main()'s exit code
 
@@ -54,17 +54,17 @@ body { width: 100%; height: 100%; font-family: Noto Sans; font-size: 18dp; color
 <div id="smoke-hud"><button id="smoke-hud-button">HUD button</button><input id="smoke-name" type="text" value=""/></div>
 </body></rml>)";
 
-class InputSmokeModule final : public kke::Module {
+class InputSmokeModule final : public khy::Module {
 public:
     const char* name() const override { return "InputSmoke"; }
 
-    void init(kke::Application& app) override {
+    void init(khy::Application& app) override {
         m_app = &app;
         app.setPanelsVisible(true); // the tool windows (renderUi below) show
-        m_ui = app.getModule<kke::UiModule>();
-        m_shell = app.getModule<kke::GameShellModule>();
+        m_ui = app.getModule<khy::UiModule>();
+        m_shell = app.getModule<khy::GameShellModule>();
         if (!m_ui || !m_shell) {
-            kke::log::get(name())->error("input_smoke: the game has no UI or no shell");
+            khy::log::get(name())->error("input_smoke: the game has no UI or no shell");
             return;
         }
         m_shell->onPlay = [this](const std::string&) { m_played = true; };
@@ -72,14 +72,14 @@ public:
             "Smoke volume", &m_volume, 0.0f, 1.0f, "%.2f", [this] { m_volumeHeard = true; }, 0.0f);
         m_hud = m_ui->loadText(kHudPage, "input_smoke_hud");
         if (m_hud) {
-            m_hud.find("smoke-hud-button").listen("click", [this](const kke::ui::ElementEvent&) { m_hudHeard = true; });
+            m_hud.find("smoke-hud-button").listen("click", [this](const khy::ui::ElementEvent&) { m_hudHeard = true; });
             m_hud.show();
         }
         m_pad.attach("Input smoke pad"); // plugged in at the start: the engine announces it a few frames later
         buildStages();
     }
 
-    void frameStart(const kke::UpdateContext&) override {
+    void frameStart(const khy::UpdateContext&) override {
         if (m_stages.empty() || m_finished) return;
         ++m_frame;
         if (m_wait > 0) {
@@ -110,13 +110,13 @@ public:
 
     void renderUi() override {
         // A window of the tools, at a fixed place, with one button: what the editor's panels are made of.
-        kke::gui::setNextWindowPos(kke::gui::Vec2(420.0f, 300.0f));
-        kke::gui::setNextWindowSize(kke::gui::Vec2(300.0f, 110.0f));
-        if (kke::gui::begin("Input smoke panel")) {
-            if (kke::gui::button("Smoke panel button", kke::gui::Vec2(200.0f, 40.0f))) m_panelHeard = true;
+        khy::gui::setNextWindowPos(khy::gui::Vec2(420.0f, 300.0f));
+        khy::gui::setNextWindowSize(khy::gui::Vec2(300.0f, 110.0f));
+        if (khy::gui::begin("Input smoke panel")) {
+            if (khy::gui::button("Smoke panel button", khy::gui::Vec2(200.0f, 40.0f))) m_panelHeard = true;
         }
-        kke::gui::end();
-        if (kke::gui::wantCaptureMouse()) m_panelHasMouse = true;
+        khy::gui::end();
+        if (khy::gui::wantCaptureMouse()) m_panelHasMouse = true;
     }
 
 private:
@@ -133,23 +133,23 @@ private:
             { "text field (click, type)",
               [this] {
                   clickElement([this] { return m_hud.find("smoke-name"); });
-                  later([this] { m_app->window().injectText("kke"); }, 8);
+                  later([this] { m_app->window().injectText("khy"); }, 8);
               },
-              [this] { return m_hud && m_hud.find("smoke-name").value() == "kke"; } },
+              [this] { return m_hud && m_hud.find("smoke-name").value() == "khy"; } },
             { "tool panel (click a button in it)", [this] { clickPoint(570.0f, 355.0f); }, [this] { return m_panelHeard && m_panelHasMouse; } },
-            { "pause menu (Esc opens it)", [this] { key(kke::Key::Escape); }, [this] { return m_shell->page() == kke::GameShellModule::Page::Pause; } },
-            { "pause menu (click Resume)", [this] { clickRow("Resume"); }, [this] { return m_shell->page() == kke::GameShellModule::Page::None; } },
+            { "pause menu (Esc opens it)", [this] { key(khy::Key::Escape); }, [this] { return m_shell->page() == khy::GameShellModule::Page::Pause; } },
+            { "pause menu (click Resume)", [this] { clickRow("Resume"); }, [this] { return m_shell->page() == khy::GameShellModule::Page::None; } },
             { "pause menu (pad Start opens it)",
               [this] {
                   if (!m_pad.attached()) {
                       m_problem = "no virtual pad: " + m_pad.error();
                       return;
                   }
-                  later([this] { m_pad.setButton(kke::PadButton::Start, true); }); 
-                  later([this] { m_pad.setButton(kke::PadButton::Start, false); }, 20); // held for a while: the pad is read on its own thread
+                  later([this] { m_pad.setButton(khy::PadButton::Start, true); }); 
+                  later([this] { m_pad.setButton(khy::PadButton::Start, false); }, 20); // held for a while: the pad is read on its own thread
               },
-              [this] { return m_shell->page() == kke::GameShellModule::Page::Pause; } },
-            { "settings page (click Settings)", [this] { clickRow("Settings"); }, [this] { return m_shell->page() == kke::GameShellModule::Page::Settings; } },
+              [this] { return m_shell->page() == khy::GameShellModule::Page::Pause; } },
+            { "settings page (click Settings)", [this] { clickRow("Settings"); }, [this] { return m_shell->page() == khy::GameShellModule::Page::Settings; } },
             { "settings tab (click Game)", [this] { clickTab("Game"); }, [this] { return findRow("Smoke volume").operator bool(); } },
             { "settings slider (click the bar)", [this] { clickSlider("Smoke volume"); }, [this] { return m_volumeHeard && m_volume > 0.5f; } },
         };
@@ -162,7 +162,7 @@ private:
         m_queue.push_back(std::move(step));
     }
 
-    void key(kke::Key k) {
+    void key(khy::Key k) {
         later([this, k] { m_app->window().injectKey(k, true); });
         later([this, k] { m_app->window().injectKey(k, false); });
     }
@@ -174,8 +174,8 @@ private:
         steps.push_back([this, x, y] { m_app->window().warpMouse(x, y); });
         steps.push_back([] {});
         steps.push_back([] {}); // the pointer arrives (and its hover is laid out) before the press
-        steps.push_back([this] { m_app->window().injectMouseButton(kke::MouseButton::Left, true); });
-        steps.push_back([this] { m_app->window().injectMouseButton(kke::MouseButton::Left, false); });
+        steps.push_back([this] { m_app->window().injectMouseButton(khy::MouseButton::Left, true); });
+        steps.push_back([this] { m_app->window().injectMouseButton(khy::MouseButton::Left, false); });
         m_queue.insert(m_queue.begin(), steps.begin(), steps.end());
     }
 
@@ -187,7 +187,7 @@ private:
                 m_problem = "the element is not on screen";
                 return;
             }
-            const kke::ui::Box b = e.box(kke::ui::Area::Padding);
+            const khy::ui::Box b = e.box(khy::ui::Area::Padding);
             const glm::vec2 p = m_ui->fromContext({ b.x + b.width * across, b.y + b.height * 0.5f }); // UI pixels to window points
             clickPoint(p.x, p.y);
         });
@@ -230,7 +230,7 @@ private:
 
     Element findWith(const std::string& attribute, const std::string& label) const {
         if (!m_ui) return {};
-        for (const kke::ui::Document& d : m_ui->documents())
+        for (const khy::ui::Document& d : m_ui->documents())
             if (d.visible())
                 if (Element e = walk(d.root(), attribute, label)) return e;
         return {};
@@ -264,11 +264,11 @@ private:
         }
     }
 
-    kke::Application* m_app = nullptr;
-    kke::UiModule* m_ui = nullptr;
-    kke::GameShellModule* m_shell = nullptr;
-    kke::ui::Document m_hud;
-    kke::VirtualPad m_pad;
+    khy::Application* m_app = nullptr;
+    khy::UiModule* m_ui = nullptr;
+    khy::GameShellModule* m_shell = nullptr;
+    khy::ui::Document m_hud;
+    khy::VirtualPad m_pad;
     std::vector<Stage> m_stages;
     std::deque<std::function<void()>> m_queue;
     size_t m_stage = 0;
@@ -283,11 +283,11 @@ private:
 
 int main() {
     try {
-        kke::Application app("Input smoke", 1280, 720);
-        app.addModule<kke::SettingsModule>("settings.json");
-        app.addModule<kke::InputModule>("input_smoke_input.json");
-        app.addModule<kke::UiModule>();
-        app.addModule<kke::GameShellModule>("Input smoke", "Plays the menus the way a person does");
+        khy::Application app("Input smoke", 1280, 720);
+        app.addModule<khy::SettingsModule>("settings.json");
+        app.addModule<khy::InputModule>("input_smoke_input.json");
+        app.addModule<khy::UiModule>();
+        app.addModule<khy::GameShellModule>("Input smoke", "Plays the menus the way a person does");
         app.addModule<InputSmokeModule>();
         app.run();
         return g_failed ? 1 : 0;

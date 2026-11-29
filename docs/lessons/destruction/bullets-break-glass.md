@@ -35,7 +35,7 @@ pieces count at 4e-4 m3.
 
 ## How to check it
 
-`kke_tests --gtest_filter=BulletDamage.OnePistolRoundBreaksTheGlassWhereItHits`.
+`khy_tests --gtest_filter=BulletDamage.OnePistolRoundBreaksTheGlassWhereItHits`.
 
 ## Lesson
 

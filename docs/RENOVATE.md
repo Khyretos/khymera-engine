@@ -23,7 +23,7 @@ gap.
 | `ARG ..._VERSION=` in a Dockerfile with a `# renovate:` comment above it | Dockerfile ARG | Node, Hugo, NDK, bundletool, libfuse |
 | Hugo's download line in `.forgejo/workflows/docs.yml` | Hugo | |
 | The Steam Audio zip and the Lua tarball URLs | their own rules | |
-| The first line of `third_party/*/KKE_VENDORED.md` | copies in `third_party/` | astcenc, cgltf, FlatBuffers, HarfBuzz, OpenXR, RmlUi backends, simde, FSR SDK, SPIRV-Cross |
+| The first line of `third_party/*/KHY_VENDORED.md` | copies in `third_party/` | astcenc, cgltf, FlatBuffers, HarfBuzz, OpenXR, RmlUi backends, simde, FSR SDK, SPIRV-Cross |
 | `FROM` lines, workflow `image:` and `uses:` lines, `requirements.txt`, the Tabler Icons link on the website | Renovate's built-in rules | Ubuntu, Alpine, MegaLinter, actions/checkout |
 
 To see exactly what it finds, run it on a checkout without touching
@@ -65,7 +65,7 @@ label that says so.
   the checksum has to be replaced by hand in the same pull request, from the
   project's own download page.
 - **`vendored`**: the library is a copy in `third_party/`. Renovate only changes
-  the version written in the folder's `KKE_VENDORED.md`; the files are copied
+  the version written in the folder's `KHY_VENDORED.md`; the files are copied
   by hand, by the recipe in that same file.
 - **`needs-port`**: a new Lua minor version or a new FSR SDK is real work,
   not a bump.
@@ -82,13 +82,13 @@ not the version in it).
 git repository what is newest (`git ls-remote`, public, no token), and prints a table;
 `--strict` exits 1 when one is behind. The CI job `pinned-libraries` runs it on the schedule
 (and by hand from the Actions page), so a library that fell behind turns that job red.
-It only tells: Kees decides, and each `KKE_VENDORED.md` holds the update recipe.
+It only tells: Kees decides, and each `KHY_VENDORED.md` holds the update recipe.
 
 | Library | Our pin | Compared with |
 |---|---|---|
 | SQLite | the file name in `CMakeLists.txt` (`3540100` = 3.54.1) | the newest `version-X.Y.Z` tag |
 | Tracy client | the version in `docs/DEPENDENCIES.md` | the newest `vX.Y.Z` tag |
-| bc7enc, HFSM2, tinybvh, FSR 2, ImGuizmo, luacheck | the commit in `third_party/<name>/KKE_VENDORED.md` | the newest commit of the default branch |
+| bc7enc, HFSM2, tinybvh, FSR 2, ImGuizmo, luacheck | the commit in `third_party/<name>/KHY_VENDORED.md` | the newest commit of the default branch |
 
 A new library pinned in one of these ways gets a row in `PINS` in `tools/ci/check_pins.py`;
 `tools/ci/test_check_pins.py` fails when a pin it names can no longer be found, and shows a

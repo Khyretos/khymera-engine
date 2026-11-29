@@ -1,7 +1,7 @@
 #version 450
-// Sphere impostors (kke::SphereImpostorRenderer): each sphere is 6
+// Sphere impostors (khy::SphereImpostorRenderer): each sphere is 6
 // vertices of one camera-facing quad; impostor.frag shades it as a real
-// lit sphere. Packed into kke::Vertex: position = centre, color = albedo
+// lit sphere. Packed into khy::Vertex: position = centre, color = albedo
 // (sRGB), normal = (radius, glow 0..1, roughness), uv = quad corner (-1..1).
 layout(location = 0) in vec3 inCenter;
 layout(location = 1) in vec3 inColor;
@@ -10,7 +10,7 @@ layout(location = 3) in vec2 inCorner;
 
 struct GPULight { vec4 directionOrPosition; vec4 colorIntensity; vec4 params; };
 layout(set = 0, binding = 0) uniform LightingUBO {
-    GPULight lights[16]; // kke::Lighting::kMaxLights
+    GPULight lights[16]; // khy::Lighting::kMaxLights
     vec4 ambient;
     vec4 cameraPos;
     mat4 lightViewProj;

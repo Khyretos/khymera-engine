@@ -91,7 +91,7 @@ add "HarfBuzz" "$repo/third_party/harfbuzz"
 add "HFSM2" "$repo/third_party/hfsm2"
 add "luacheck" "$repo/third_party/luacheck"
 add "RmlUi HarfBuzz font engine" "$repo/third_party/rmlui-harfbuzz"
-# third_party/tracy is not listed: KKE_ENABLE_TRACY cannot be on in a shipping build (build-setup/cmake/tracy.cmake).
+# third_party/tracy is not listed: KHY_ENABLE_TRACY cannot be on in a shipping build (build-setup/cmake/tracy.cmake).
 add "tinybvh" "$repo/third_party/tinybvh"
 add "Noto fonts (assets/fonts)" "$repo/assets/fonts"
 add "Xelu's Free Controller & Key Prompts (assets/prompts/xelu, CC0)" "$repo/assets/prompts/xelu"
@@ -157,8 +157,8 @@ fi
 # runtime: its JavaScript glue, libc (musl), libc++ and compiler-rt are linked
 # into the .js and .wasm. Their licence texts come from the SDK that built them.
 if [ "$platform" = web ]; then
-	root="${KKE_EMSCRIPTEN_ROOT:-}"
-	[ -n "$root" ] && [ -d "$root" ] || die "--platform web needs KKE_EMSCRIPTEN_ROOT (the emscripten folder of the SDK, e.g. em-config EMSCRIPTEN_ROOT)"
+	root="${KHY_EMSCRIPTEN_ROOT:-}"
+	[ -n "$root" ] && [ -d "$root" ] || die "--platform web needs KHY_EMSCRIPTEN_ROOT (the emscripten folder of the SDK, e.g. em-config EMSCRIPTEN_ROOT)"
 	banner "Emscripten" "LICENSE (MIT / University of Illinois NCSA)"
 	cat "$root/LICENSE"
 	for f in "$root/system/lib/libc/musl/COPYRIGHT" "$root/system/lib/libcxx/LICENSE.TXT" "$root/system/lib/libcxxabi/LICENSE.TXT" "$root/system/lib/compiler-rt/LICENSE.TXT"; do

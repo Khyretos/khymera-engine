@@ -1,9 +1,9 @@
-// A point pinned to one piece of a breakable (kke/BreakablePin.h).
-#include "kke/BreakablePin.h"
+// A point pinned to one piece of a breakable (khy/BreakablePin.h).
+#include "khy/BreakablePin.h"
 
-#include "kke/BulletDamage.h"
-#include "kke/LuaAux.h"
-#include "kke/ScriptVM.h"
+#include "khy/BulletDamage.h"
+#include "khy/LuaAux.h"
+#include "khy/ScriptVM.h"
 
 #include <lua.h>
 
@@ -13,7 +13,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -174,4 +174,4 @@ void bindBreakablePins(ScriptVM& vm, const RigidBreakables& rb) {
     });
 }
 
-} // namespace kke
+} // namespace khy

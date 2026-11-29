@@ -1,12 +1,12 @@
 // ALS-style mantling. The motion (MantleMotion) follows ALS-Community's
 // UALSMantleComponent::MantleStart / MantleUpdate (MIT, copyright 2020
-// Doğa Can Yanıkoğlu & LongmireLocomotion); see kke/Mantle.h.
-#include "kke/Mantle.h"
-#include "kke/Index.h"
+// Doğa Can Yanıkoğlu & LongmireLocomotion); see khy/Mantle.h.
+#include "khy/Mantle.h"
+#include "khy/Index.h"
 
-#include "kke/AnimRig.h"
-#include "kke/Animator.h"
-#include "kke/ModelAsset.h"
+#include "khy/AnimRig.h"
+#include "khy/Animator.h"
+#include "khy/ModelAsset.h"
 
 #include <nlohmann/json.hpp>
 
@@ -14,7 +14,7 @@
 #include <array>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 // From the body at the wall to the wrists on the edge (Locomotion: the
@@ -595,7 +595,7 @@ MantleBake bakeMantle(AnimationSet& set, const ModelData& model, int clip, int p
         for (int h = 0; h < 2; ++h) {
             const std::vector<glm::vec3> hand = set.boneTrack(model, limbs[h], clip, n);
             for (int i = 1; i + 1 < n; ++i) {
-                const float vy = (hand[kke::toIndex(i + 1)].y - hand[static_cast<size_t>(i - 1)].y) * 0.5f * static_cast<float>(n - 1) / len;
+                const float vy = (hand[khy::toIndex(i + 1)].y - hand[static_cast<size_t>(i - 1)].y) * 0.5f * static_cast<float>(n - 1) / len;
                 if (std::abs(vy) < 0.3f && std::abs(hand[static_cast<size_t>(i)].y - down) < 0.25f) rests.push_back(hand[static_cast<size_t>(i)].y);
             }
         }
@@ -692,4 +692,4 @@ MantleBake bakeMantle(AnimationSet& set, const ModelData& model, int clip, int p
     return out;
 }
 
-} // namespace kke
+} // namespace khy

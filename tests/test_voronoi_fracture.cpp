@@ -1,5 +1,5 @@
-#include "kke/VoronoiFracture.h"
-#include "kke/VoxelTets.h"
+#include "khy/VoronoiFracture.h"
+#include "khy/VoxelTets.h"
 
 #include <gtest/gtest.h>
 
@@ -13,22 +13,22 @@ namespace {
 
 // A w x h x d box of voxel tets (6 per cell), like the physics demo's
 // brick and glass pane.
-kke::TetMeshData box(glm::vec3 size, float cell) {
+khy::TetMeshData box(glm::vec3 size, float cell) {
     std::vector<glm::vec3> p;
     p.reserve(8);
     for (int i = 0; i < 8; ++i) p.push_back(glm::vec3(i & 1, (i >> 1) & 1, (i >> 2) & 1) * size - size * 0.5f);
     std::vector<uint32_t> idx = { 0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5 };
-    return kke::voxelizeToTets(p, idx, cell, 100000).mesh;
+    return khy::voxelizeToTets(p, idx, cell, 100000).mesh;
 }
 
-double totalVolume(const kke::TetMeshData& m) {
+double totalVolume(const khy::TetMeshData& m) {
     double v = 0.0;
-    for (const auto& t : m.tets) v += static_cast<double>(kke::tetVolume(m.vertices[t[0]], m.vertices[t[1]], m.vertices[t[2]], m.vertices[t[3]]));
+    for (const auto& t : m.tets) v += static_cast<double>(khy::tetVolume(m.vertices[t[0]], m.vertices[t[1]], m.vertices[t[2]], m.vertices[t[3]]));
     return v;
 }
 
 struct FaceInfo { uint32_t tet; int uses; };
-std::map<std::array<uint32_t, 3>, FaceInfo> faces(const kke::TetMeshData& m) {
+std::map<std::array<uint32_t, 3>, FaceInfo> faces(const khy::TetMeshData& m) {
     std::map<std::array<uint32_t, 3>, FaceInfo> out;
     for (uint32_t t = 0; t < m.tets.size(); ++t)
         for (int f = 0; f < 4; ++f) {
@@ -43,12 +43,12 @@ std::map<std::array<uint32_t, 3>, FaceInfo> faces(const kke::TetMeshData& m) {
     return out;
 }
 
-double area(const kke::TetMeshData& m, const std::array<uint32_t, 3>& k) {
+double area(const khy::TetMeshData& m, const std::array<uint32_t, 3>& k) {
     return 0.5 * static_cast<double>(glm::length(glm::cross(m.vertices[k[1]] - m.vertices[k[0]], m.vertices[k[2]] - m.vertices[k[0]])));
 }
 
-kke::FractureSeedOptions opts(kke::FracturePattern p, float chunk, uint32_t seed) {
-    kke::FractureSeedOptions o;
+khy::FractureSeedOptions opts(khy::FracturePattern p, float chunk, uint32_t seed) {
+    khy::FractureSeedOptions o;
     o.pattern = p;
     o.chunkSize = chunk;
     o.seed = seed;
@@ -58,24 +58,24 @@ kke::FractureSeedOptions opts(kke::FracturePattern p, float chunk, uint32_t seed
 } // namespace
 
 TEST(VoronoiFracture, SeedMixingIsStableAndSpreads) {
-    EXPECT_EQ(kke::fractureSeed(7, 3), kke::fractureSeed(7, 3));
-    EXPECT_NE(kke::fractureSeed(7, 3), kke::fractureSeed(7, 4));
-    EXPECT_NE(kke::fractureSeed(7, 3), kke::fractureSeed(8, 3));
-    EXPECT_NE(kke::fractureSeed(0, 0), 0u);
+    EXPECT_EQ(khy::fractureSeed(7, 3), khy::fractureSeed(7, 3));
+    EXPECT_NE(khy::fractureSeed(7, 3), khy::fractureSeed(7, 4));
+    EXPECT_NE(khy::fractureSeed(7, 3), khy::fractureSeed(8, 3));
+    EXPECT_NE(khy::fractureSeed(0, 0), 0u);
 }
 
 // Same tets, same volume (within the rounding of moved border vertices),
 // every tet still valid, and the outside is still the box.
 TEST(VoronoiFracture, CutKeepsTheShapeAndEveryTetValid) {
-    kke::TetMeshData m = box(glm::vec3(1.0f), 0.2f);
-    kke::BakedFracture b = kke::bakeFracture(m, opts(kke::FracturePattern::Voronoi, 0.35f, 42));
+    khy::TetMeshData m = box(glm::vec3(1.0f), 0.2f);
+    khy::BakedFracture b = khy::bakeFracture(m, opts(khy::FracturePattern::Voronoi, 0.35f, 42));
     const auto& cut = b.cut.mesh;
     EXPECT_EQ(cut.tets, m.tets); // no extra simulation cost
     EXPECT_GT(b.cut.snappedVertices, 0u);
     EXPECT_GE(b.pieces, 10u);
     EXPECT_NEAR(totalVolume(cut), 1.0, 1e-4);
     for (const auto& t : cut.tets)
-        EXPECT_GT(kke::tetVolume(cut.vertices[t[0]], cut.vertices[t[1]], cut.vertices[t[2]], cut.vertices[t[3]]), 0.0f);
+        EXPECT_GT(khy::tetVolume(cut.vertices[t[0]], cut.vertices[t[1]], cut.vertices[t[2]], cut.vertices[t[3]]), 0.0f);
     double outside = 0.0;
     for (const auto& [k, fi] : faces(cut)) if (fi.uses == 1) outside += area(cut, k);
     EXPECT_NEAR(outside, 6.0, 1e-3);
@@ -88,8 +88,8 @@ TEST(VoronoiFracture, CutKeepsTheShapeAndEveryTetValid) {
 // from the plane between their two pieces, against the voxel size.
 TEST(VoronoiFracture, CracksFollowTheVoronoiPlanes) {
     const float cell = 0.2f;
-    kke::TetMeshData m = box(glm::vec3(1.0f), cell);
-    kke::BakedFracture b = kke::bakeFracture(m, opts(kke::FracturePattern::Voronoi, 0.35f, 7));
+    khy::TetMeshData m = box(glm::vec3(1.0f), cell);
+    khy::BakedFracture b = khy::bakeFracture(m, opts(khy::FracturePattern::Voronoi, 0.35f, 7));
     const auto& cut = b.cut.mesh;
     std::map<std::array<uint32_t, 3>, std::vector<uint32_t>> owners;
     for (uint32_t t = 0; t < cut.tets.size(); ++t)
@@ -133,14 +133,14 @@ TEST(VoronoiFracture, TetsStayWellShapedForFemfx) {
         for (int i = 0; i < 4; ++i) minH = std::min(minH, vol6 / glm::length(glm::cross(p[(i + 2) % 4] - p[(i + 1) % 4], p[(i + 3) % 4] - p[(i + 1) % 4])));
         return maxEdge / minH;
     };
-    kke::TetMeshData m = box(glm::vec3(1.0f), 0.2f);
-    for (auto pattern : { kke::FracturePattern::Voronoi, kke::FracturePattern::Splinters, kke::FracturePattern::Shards, kke::FracturePattern::Radial }) {
+    khy::TetMeshData m = box(glm::vec3(1.0f), 0.2f);
+    for (auto pattern : { khy::FracturePattern::Voronoi, khy::FracturePattern::Splinters, khy::FracturePattern::Shards, khy::FracturePattern::Radial }) {
         for (uint32_t seed = 1; seed <= 5; ++seed) {
-            kke::BakedFracture b = kke::bakeFracture(m, opts(pattern, 0.35f, seed));
+            khy::BakedFracture b = khy::bakeFracture(m, opts(pattern, 0.35f, seed));
             const auto& v = b.cut.mesh.vertices;
             for (const auto& id : b.cut.mesh.tets) {
-                EXPECT_GT(kke::tetVolume(v[id[0]], v[id[1]], v[id[2]], v[id[3]]), 0.0f);
-                EXPECT_LE(aspect(v[id[0]], v[id[1]], v[id[2]], v[id[3]]), 10.01f) << kke::fracturePatternName(pattern) << " seed " << seed;
+                EXPECT_GT(khy::tetVolume(v[id[0]], v[id[1]], v[id[2]], v[id[3]]), 0.0f);
+                EXPECT_LE(aspect(v[id[0]], v[id[1]], v[id[2]], v[id[3]]), 10.01f) << khy::fracturePatternName(pattern) << " seed " << seed;
             }
         }
     }
@@ -149,10 +149,10 @@ TEST(VoronoiFracture, TetsStayWellShapedForFemfx) {
 // Every piece is one face-connected lump of several tets (no single-tet
 // shards held on by an edge).
 TEST(VoronoiFracture, PiecesAreConnectedLumps) {
-    kke::TetMeshData m = box(glm::vec3(1.0f, 0.5f, 0.5f), 0.1f);
-    kke::BakedFracture b = kke::bakeFracture(m, opts(kke::FracturePattern::Shards, 0.25f, 13));
+    khy::TetMeshData m = box(glm::vec3(1.0f, 0.5f, 0.5f), 0.1f);
+    khy::BakedFracture b = khy::bakeFracture(m, opts(khy::FracturePattern::Shards, 0.25f, 13));
     // Components among same-piece tets = pieces.
-    kke::TetMeshData dummy = b.cut.mesh;
+    khy::TetMeshData dummy = b.cut.mesh;
     std::vector<uint32_t> parent(dummy.tets.size());
     for (uint32_t i = 0; i < parent.size(); ++i) parent[i] = i;
     auto find = [&](uint32_t x) { while (parent[x] != x) x = parent[x] = parent[parent[x]]; return x; };
@@ -174,10 +174,10 @@ TEST(VoronoiFracture, PiecesAreConnectedLumps) {
 }
 
 TEST(VoronoiFracture, SameSeedSamePiecesOtherSeedOtherPieces) {
-    kke::TetMeshData m = box(glm::vec3(1.0f, 0.5f, 0.5f), 0.125f);
-    auto a = kke::bakeFracture(m, opts(kke::FracturePattern::Voronoi, 0.25f, 99));
-    auto b = kke::bakeFracture(m, opts(kke::FracturePattern::Voronoi, 0.25f, 99));
-    auto c = kke::bakeFracture(m, opts(kke::FracturePattern::Voronoi, 0.25f, 100));
+    khy::TetMeshData m = box(glm::vec3(1.0f, 0.5f, 0.5f), 0.125f);
+    auto a = khy::bakeFracture(m, opts(khy::FracturePattern::Voronoi, 0.25f, 99));
+    auto b = khy::bakeFracture(m, opts(khy::FracturePattern::Voronoi, 0.25f, 99));
+    auto c = khy::bakeFracture(m, opts(khy::FracturePattern::Voronoi, 0.25f, 100));
     ASSERT_EQ(a.cut.mesh.vertices.size(), b.cut.mesh.vertices.size());
     EXPECT_EQ(a.cut.mesh.tets, b.cut.mesh.tets);
     EXPECT_EQ(a.cut.chunkOfTet, b.cut.chunkOfTet);
@@ -187,8 +187,8 @@ TEST(VoronoiFracture, SameSeedSamePiecesOtherSeedOtherPieces) {
 
 // Wood: pieces are long along the grain (the plank's long axis).
 TEST(VoronoiFracture, SplintersRunAlongTheGrain) {
-    kke::TetMeshData m = box(glm::vec3(2.0f, 0.3f, 0.3f), 0.1f);
-    auto b = kke::bakeFracture(m, opts(kke::FracturePattern::Splinters, 0.3f, 5));
+    khy::TetMeshData m = box(glm::vec3(2.0f, 0.3f, 0.3f), 0.1f);
+    auto b = khy::bakeFracture(m, opts(khy::FracturePattern::Splinters, 0.3f, 5));
     std::map<uint32_t, std::pair<glm::vec3, glm::vec3>> ext;
     for (uint32_t t = 0; t < b.cut.mesh.tets.size(); ++t) {
         auto& e = ext.try_emplace(b.cut.chunkOfTet[t], glm::vec3(1e9f), glm::vec3(-1e9f)).first->second;
@@ -206,16 +206,16 @@ TEST(VoronoiFracture, SplintersRunAlongTheGrain) {
 
 // Glass: small shards at the impact, big ones at the edge.
 TEST(VoronoiFracture, GlassShardsGrowAwayFromTheImpact) {
-    kke::TetMeshData m = box(glm::vec3(2.0f, 0.1f, 2.0f), 0.1f);
-    kke::FractureSeedOptions o = opts(kke::FracturePattern::Radial, 0.4f, 3);
+    khy::TetMeshData m = box(glm::vec3(2.0f, 0.1f, 2.0f), 0.1f);
+    khy::FractureSeedOptions o = opts(khy::FracturePattern::Radial, 0.4f, 3);
     o.hasImpactPoint = true;
     o.impactPoint = glm::vec3(0.0f);
-    auto b = kke::bakeFracture(m, o);
+    auto b = khy::bakeFracture(m, o);
     std::map<uint32_t, double> vol;
     std::map<uint32_t, glm::vec3> centre;
     for (uint32_t t = 0; t < b.cut.mesh.tets.size(); ++t) {
         const auto& id = b.cut.mesh.tets[t];
-        double v = static_cast<double>(kke::tetVolume(b.cut.mesh.vertices[id[0]], b.cut.mesh.vertices[id[1]], b.cut.mesh.vertices[id[2]], b.cut.mesh.vertices[id[3]]));
+        double v = static_cast<double>(khy::tetVolume(b.cut.mesh.vertices[id[0]], b.cut.mesh.vertices[id[1]], b.cut.mesh.vertices[id[2]], b.cut.mesh.vertices[id[3]]));
         vol[b.cut.chunkOfTet[t]] += v;
         centre[b.cut.chunkOfTet[t]] += glm::vec3(b.cut.mesh.vertices[id[0]]) * static_cast<float>(v);
     }
@@ -233,18 +233,18 @@ TEST(VoronoiFracture, GlassShardsGrowAwayFromTheImpact) {
 }
 
 TEST(VoronoiFracture, ClustersMakeInnerCracksTougher) {
-    kke::TetMeshData m = box(glm::vec3(1.0f), 0.2f);
-    kke::FractureSeedOptions o = opts(kke::FracturePattern::Voronoi, 0.3f, 11);
+    khy::TetMeshData m = box(glm::vec3(1.0f), 0.2f);
+    khy::FractureSeedOptions o = opts(khy::FracturePattern::Voronoi, 0.3f, 11);
     o.cellsPerCluster = 4;
-    auto b = kke::bakeFracture(m, o);
+    auto b = khy::bakeFracture(m, o);
     size_t tough = static_cast<size_t>(std::count_if(b.cut.tetStrength.begin(), b.cut.tetStrength.end(), [](float s) { return s > 1.0f; }));
     EXPECT_GT(tough, 0u);
     EXPECT_LT(tough, b.cut.tetStrength.size());
 }
 
 TEST(VoronoiFracture, SolidIsUntouched) {
-    kke::TetMeshData m = box(glm::vec3(1.0f), 0.25f);
-    auto b = kke::bakeFracture(m, opts(kke::FracturePattern::Solid, 0.3f, 1));
+    khy::TetMeshData m = box(glm::vec3(1.0f), 0.25f);
+    auto b = khy::bakeFracture(m, opts(khy::FracturePattern::Solid, 0.3f, 1));
     EXPECT_EQ(b.cut.mesh.tets, m.tets);
     EXPECT_EQ(b.pieces, 1u);
 }

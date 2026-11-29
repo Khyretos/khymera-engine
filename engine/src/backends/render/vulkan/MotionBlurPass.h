@@ -1,19 +1,19 @@
 #pragma once
-// Credit: see kke/MotionBlur.h.
+// Credit: see khy/MotionBlur.h.
 
 #include "VulkanRenderer.h"
-#include "kke/MotionBlur.h"
+#include "khy/MotionBlur.h"
 
 #include <glm/glm.hpp>
 #include <volk.h>
 
-namespace kke {
+namespace khy {
 
 class VulkanDevice;
 
-// Motion blur from the camera's movement (ENG-F10 part 4, kke/MotionBlur.h):
+// Motion blur from the camera's movement (ENG-F10 part 4, khy/MotionBlur.h):
 // one compute dispatch (engine/shaders/motion_blur.glsl) after depth of field,
-// before bloom and the tone map. Owned by kke::Renderer.
+// before bloom and the tone map. Owned by khy::Renderer.
 class MotionBlurPass {
 public:
     explicit MotionBlurPass(VulkanDevice& device);
@@ -55,4 +55,4 @@ private:
     bool m_fresh = true;
 };
 
-} // namespace kke
+} // namespace khy

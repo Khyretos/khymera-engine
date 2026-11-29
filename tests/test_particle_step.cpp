@@ -1,16 +1,16 @@
 // GPU particles stepped each frame (ENG-F11): the step engine/shaders/effect_step.glsl
-// runs, its turbulence and its bounce, against kke::ParticleSim (the CPU
+// runs, its turbulence and its bounce, against khy::ParticleSim (the CPU
 // fallback) and the library's rules for gpu layers.
 
-#include "kke/ParticleLibrary.h"
-#include "kke/ParticleStep.h"
+#include "khy/ParticleLibrary.h"
+#include "khy/ParticleStep.h"
 
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>
 
 #include <cmath>
 
-using namespace kke;
+using namespace khy;
 using Kind = ParticleSim::Kind;
 
 TEST(ParticleStep, TurbulenceIsDivergenceFreeAndBounded) {

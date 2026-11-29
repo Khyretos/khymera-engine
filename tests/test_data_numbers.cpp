@@ -1,16 +1,16 @@
 // Numbers in data files (task 160): YAML keeps a number that wouldn't
 // write back with the same spelling ("0.900000", "9e-1", "-.5") as text,
-// so readers ask kke/DataFile.h for numbers instead of testing
+// so readers ask khy/DataFile.h for numbers instead of testing
 // is_number(). Every spelling reads; a bad value is an error with the file
 // and line, never a silent 0.
 
-#include "kke/DataFile.h"
-#include "kke/EngineSettings.h"
-#include "kke/Mood.h"
-#include "kke/ParticleLibrary.h"
-#include "kke/PlayBlocks.h"
-#include "kke/SceneFile.h"
-#include "kke/SoundLibrary.h"
+#include "khy/DataFile.h"
+#include "khy/EngineSettings.h"
+#include "khy/Mood.h"
+#include "khy/ParticleLibrary.h"
+#include "khy/PlayBlocks.h"
+#include "khy/SceneFile.h"
+#include "khy/SoundLibrary.h"
 
 #include <gtest/gtest.h>
 
@@ -20,7 +20,7 @@
 #include <random>
 #include <string>
 
-namespace datafile = kke::datafile;
+namespace datafile = khy::datafile;
 namespace fs = std::filesystem;
 using nlohmann::json;
 
@@ -36,7 +36,7 @@ struct TempDir {
     fs::path path;
     TempDir() {
         std::random_device rd;
-        path = fs::temp_directory_path() / ("kke_numbers_" + std::to_string(rd()));
+        path = fs::temp_directory_path() / ("khy_numbers_" + std::to_string(rd()));
         fs::create_directories(path);
     }
     ~TempDir() {
@@ -136,11 +136,11 @@ TEST(DataNumbers, EffectFileReadsEverySpelling) {
                                               "      life: [0.300000, 5e-1]\n"
                                               "      color: [1.000000, .5, 2.5e-1]\n"
                                               "      sizeOverLife: [1.000000, 0.500000]\n");
-    kke::ParticleSim sim;
-    kke::ParticleLibrary lib(sim);
+    khy::ParticleSim sim;
+    khy::ParticleLibrary lib(sim);
     std::string error;
     ASSERT_TRUE(lib.load(file, &error)) << error;
-    const kke::ParticleLibrary::Layer& l = lib.effect("flame")->layers[0];
+    const khy::ParticleLibrary::Layer& l = lib.effect("flame")->layers[0];
     EXPECT_FLOAT_EQ(l.opacity, 0.9f);
     EXPECT_FLOAT_EQ(l.rise, 0.9f);
     EXPECT_FLOAT_EQ(l.growth, -0.5f);
@@ -156,8 +156,8 @@ TEST(DataNumbers, EffectFileReadsEverySpelling) {
 TEST(DataNumbers, BadEffectValueNamesFileAndLine) {
     TempDir dir;
     const fs::path file = dir.write("fx.yml", "flame:\n  layers:\n    - kind: glow\n      rate: 35\n      opacity: lots\n");
-    kke::ParticleSim sim;
-    kke::ParticleLibrary lib(sim);
+    khy::ParticleSim sim;
+    khy::ParticleLibrary lib(sim);
     std::string error;
     EXPECT_FALSE(lib.load(file, &error));
     EXPECT_EQ(error, file.string() + ":5: /flame/layers/0/opacity: 'lots' is not a number") << error;
@@ -174,7 +174,7 @@ TEST(DataNumbers, BadEffectValueNamesFileAndLine) {
     EXPECT_TRUE(contains(error, range.string() + ":3: effect 'flame': follow must be 0 to 1")) << error;
 
     // Without a file (fx.define from Lua, a mod loader): the path still says where.
-    EXPECT_FALSE(kke::ParticleLibrary::validate(yaml("flame: { layers: [ { kind: glow, rate: soon } ] }"), &error));
+    EXPECT_FALSE(khy::ParticleLibrary::validate(yaml("flame: { layers: [ { kind: glow, rate: soon } ] }"), &error));
     EXPECT_EQ(error, "/flame/layers/0/rate: 'soon' is not a number");
 }
 
@@ -182,13 +182,13 @@ TEST(DataNumbers, BadEffectValueNamesFileAndLine) {
 TEST(DataNumbers, OtherReaders) {
     TempDir dir;
     { // scenes
-        const std::string ok = "format: kke.scene\nversion: 1\nworldSeed: \"7\"\nobjects:\n  - asset: SM_Rock\n    yaw: 0.900000\n    scale: 2.000000\n";
-        const kke::SceneFile s = kke::SceneFile::parse(ok, "rock.scene.yml");
+        const std::string ok = "format: khy.scene\nversion: 1\nworldSeed: \"7\"\nobjects:\n  - asset: SM_Rock\n    yaw: 0.900000\n    scale: 2.000000\n";
+        const khy::SceneFile s = khy::SceneFile::parse(ok, "rock.scene.yml");
         EXPECT_FLOAT_EQ(s.objects[0].yaw, 0.9f);
         EXPECT_FLOAT_EQ(s.objects[0].scale.x, 2.0f);
         EXPECT_EQ(s.worldSeed, 7u);
         try {
-            kke::SceneFile::parse("format: kke.scene\nversion: 1\nobjects:\n  - asset: SM_Rock\n    yaw: left\n", "rock.scene.yml");
+            khy::SceneFile::parse("format: khy.scene\nversion: 1\nobjects:\n  - asset: SM_Rock\n    yaw: left\n", "rock.scene.yml");
             FAIL() << "a bad yaw must not load as 0";
         } catch (const std::exception& e) {
             EXPECT_STREQ(e.what(), "rock.scene.yml:5: /objects/0/yaw: 'left' is not a number");
@@ -196,7 +196,7 @@ TEST(DataNumbers, OtherReaders) {
     }
     { // sound mappings
         const fs::path f = dir.write("sound_events.yml", "events:\n  door:\n    files: [door.wav]\n    gain: 0.900000\n    pitchJitter: 5e-2\n");
-        kke::SoundLibrary sounds;
+        khy::SoundLibrary sounds;
         std::string error;
         ASSERT_TRUE(sounds.loadFile(f, &error)) << error;
         EXPECT_FLOAT_EQ(sounds.find("door")->gain, 0.9f);
@@ -206,23 +206,23 @@ TEST(DataNumbers, OtherReaders) {
         EXPECT_EQ(error, bad.string() + ":4: /events/door/gain: 'loud' is not a number");
     }
     { // settings: a wrong value keeps the default (and says so); a right one in any spelling is used
-        const kke::EngineSettings s = kke::settingsFromJson("graphics:\n  fieldOfView: 70.000000\n  windowWidth: \"1280\"\n  windowHeight: 7.2e2\n");
+        const khy::EngineSettings s = khy::settingsFromJson("graphics:\n  fieldOfView: 70.000000\n  windowWidth: \"1280\"\n  windowHeight: 7.2e2\n");
         EXPECT_FLOAT_EQ(s.graphics.fieldOfView, 70.0f);
         EXPECT_EQ(s.graphics.windowWidth, 1280);
         EXPECT_EQ(s.graphics.windowHeight, 720);
     }
     { // play blocks
-        std::vector<kke::PlayBlock> blocks;
+        std::vector<khy::PlayBlock> blocks;
         std::string error;
-        ASSERT_TRUE(kke::playBlocksFromText("id: rock\nlabel: Rock\nassets: [SM_Rock]\nscale: 1.500000\n", blocks, &error)) << error;
+        ASSERT_TRUE(khy::playBlocksFromText("id: rock\nlabel: Rock\nassets: [SM_Rock]\nscale: 1.500000\n", blocks, &error)) << error;
         EXPECT_FLOAT_EQ(blocks[0].scale, 1.5f);
-        EXPECT_FALSE(kke::playBlocksFromText("id: rock\nlabel: Rock\nassets: [SM_Rock]\nscale: big\n", blocks, &error));
+        EXPECT_FALSE(khy::playBlocksFromText("id: rock\nlabel: Rock\nassets: [SM_Rock]\nscale: big\n", blocks, &error));
         EXPECT_EQ(error, "line 4: /scale: 'big' is not a number");
     }
     { // moods (these already refused a bad value; now every spelling reads)
-        kke::Mood m;
+        khy::Mood m;
         std::string error;
-        EXPECT_TRUE(kke::parseMood(yaml("exposure: 1.100000\n"), dir.path, m, &error)) << error;
+        EXPECT_TRUE(khy::parseMood(yaml("exposure: 1.100000\n"), dir.path, m, &error)) << error;
         EXPECT_FLOAT_EQ(m.exposure, 1.1f);
     }
 }

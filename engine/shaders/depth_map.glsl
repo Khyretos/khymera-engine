@@ -1,5 +1,5 @@
-// Occlusion culling (ENG-F13, kke::DepthMapPass; the CPU copy and the
-// tests' reference is kke::buildDepthMap in engine/src/Occlusion.cpp): one
+// Occlusion culling (ENG-F13, khy::DepthMapPass; the CPU copy and the
+// tests' reference is khy::buildDepthMap in engine/src/Occlusion.cpp): one
 // invocation per cell of the map, the farthest depth of its 8x8 block of
 // the frame's depth (every sample with MSAA), written straight into memory
 // the CPU reads two frames later. #include after #version and DEPTH_MS.

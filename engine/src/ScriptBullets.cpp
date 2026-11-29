@@ -1,14 +1,14 @@
-// bullet.fire / bullet.made (kke/ScriptBullets.h).
-#include "kke/ScriptBullets.h"
+// bullet.fire / bullet.made (khy/ScriptBullets.h).
+#include "khy/ScriptBullets.h"
 
-#include "kke/BulletDamage.h"
-#include "kke/ImpactSynth.h"
-#include "kke/MaterialLibrary.h"
-#include "kke/Projectiles.h"
-#include "kke/ScriptBreakables.h"
-#include "kke/ScriptVM.h"
+#include "khy/BulletDamage.h"
+#include "khy/ImpactSynth.h"
+#include "khy/MaterialLibrary.h"
+#include "khy/Projectiles.h"
+#include "khy/ScriptBreakables.h"
+#include "khy/ScriptVM.h"
 
-#include "kke/LuaAux.h"
+#include "khy/LuaAux.h"
 #include <lua.h>
 
 #include <algorithm>
@@ -17,11 +17,11 @@
 #include <unordered_map>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
-// A body's sound material (BodyDesc::material, kke::AudioMaterialTable ids) as a shared material, when a script
+// A body's sound material (BodyDesc::material, khy::AudioMaterialTable ids) as a shared material, when a script
 // didn't say: metal is steel plate, dirt the ground (stops a bullet, no bounce).
 std::string fromSound(uint32_t id) {
     switch (id) {
@@ -152,4 +152,4 @@ void bindBullets(ScriptVM& vm, ScriptBreakables& sb) {
     });
 }
 
-} // namespace kke
+} // namespace khy

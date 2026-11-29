@@ -1,4 +1,4 @@
-// Generated once from imgui.h (task 221): one check per flag in kke/Gui.h. A failing line names the flag ImGui changed.
+// Generated once from imgui.h (task 221): one check per flag in khy/Gui.h. A failing line names the flag ImGui changed.
 static_assert(int(gui::WindowFlags::None) == int(ImGuiWindowFlags_None));
 static_assert(int(gui::WindowFlags::NoTitleBar) == int(ImGuiWindowFlags_NoTitleBar));
 static_assert(int(gui::WindowFlags::NoResize) == int(ImGuiWindowFlags_NoResize));

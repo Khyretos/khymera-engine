@@ -1,13 +1,13 @@
 // What materials and breaking cost (Kees 2026-11-28: "is it worth it? is the performance measured?").
-// KKE_BENCH_MATERIALS=1 ./kke_tests --gtest_filter=MaterialCost.*  prints the numbers; without it only a quick check.
+// KHY_BENCH_MATERIALS=1 ./khy_tests --gtest_filter=MaterialCost.*  prints the numbers; without it only a quick check.
 // Per material: making a 0.6 m box from a model (voxels, fracture bake), breaking it (a blast), its pieces, the
 // physics step with 1, 10 and 50 of them broken and lying about, a dent and a fold on a whole cardboard box, and
 // MaterialInfo::impact.
-#include "kke/Dents.h"
-#include "kke/MaterialLibrary.h"
-#include "kke/RigidWorld.h"
-#include "kke/ScriptBreakables.h"
-#include "kke/net/ScriptSpawns.h"
+#include "khy/Dents.h"
+#include "khy/MaterialLibrary.h"
+#include "khy/RigidWorld.h"
+#include "khy/ScriptBreakables.h"
+#include "khy/net/ScriptSpawns.h"
 
 #include <gtest/gtest.h>
 
@@ -24,11 +24,11 @@ namespace {
 using Clock = std::chrono::steady_clock;
 double msSince(Clock::time_point t0) { return std::chrono::duration<double, std::milli>(Clock::now() - t0).count(); }
 
-std::shared_ptr<kke::BreakableLook> boxModel(float size) {
-    auto look = std::make_shared<kke::BreakableLook>();
-    const kke::Dents fine = kke::Dents::box(glm::vec3(size), 12); // 12 squares a side: a game prop's few hundred triangles
+std::shared_ptr<khy::BreakableLook> boxModel(float size) {
+    auto look = std::make_shared<khy::BreakableLook>();
+    const khy::Dents fine = khy::Dents::box(glm::vec3(size), 12); // 12 squares a side: a game prop's few hundred triangles
     for (uint32_t i : fine.indices()) {
-        kke::Vertex v{};
+        khy::Vertex v{};
         v.position = fine.positions()[i];
         v.normal = fine.normals()[i];
         look->corners.push_back(v);
@@ -38,12 +38,12 @@ std::shared_ptr<kke::BreakableLook> boxModel(float size) {
 }
 
 struct Scene {
-    kke::RigidWorld world;
-    kke::ScriptBreakables sb{ world };
+    khy::RigidWorld world;
+    khy::ScriptBreakables sb{ world };
     Scene() {
-        kke::RigidWorld::BodyDesc g;
-        g.shape = kke::RigidWorld::Shape::Box;
-        g.motion = kke::RigidWorld::Motion::Static;
+        khy::RigidWorld::BodyDesc g;
+        g.shape = khy::RigidWorld::Shape::Box;
+        g.motion = khy::RigidWorld::Motion::Static;
         g.halfExtents = glm::vec3(60.0f, 0.5f, 60.0f);
         g.position = glm::vec3(0.0f, -0.5f, 0.0f);
         world.add(g);
@@ -68,7 +68,7 @@ void broken(const char* material, int n, double& avg, double& worst, Row* row) {
     std::vector<uint32_t> ids;
     double make = 0.0, brk = 0.0;
     for (int i = 0; i < n; ++i) {
-        kke::script_net::RigidBoxSpawn d;
+        khy::script_net::RigidBoxSpawn d;
         d.size = glm::vec3(0.6f);
         d.position = glm::vec3(float(i % 10) * 1.5f - 7.0f, 0.31f, float(i / 10) * 1.5f - 4.0f);
         d.armSeconds = 0.0f;
@@ -104,7 +104,7 @@ void broken(const char* material, int n, double& avg, double& worst, Row* row) {
 } // namespace
 
 TEST(MaterialCost, Benchmark) {
-    const bool full = std::getenv("KKE_BENCH_MATERIALS") != nullptr;
+    const bool full = std::getenv("KHY_BENCH_MATERIALS") != nullptr;
     const char* materials[] = { "cardboard", "plastic", "concrete", "stone", "wood", "glass" };
     std::vector<Row> rows;
     for (const char* m : materials) {
@@ -125,9 +125,9 @@ TEST(MaterialCost, Benchmark) {
                     r.step50, r.worst50);
     EXPECT_GT(rows.front().pieces, 1u);
 
-    // A whole cardboard box caving in: a dent and a fold on its model (kke::Dents), and the rule itself.
+    // A whole cardboard box caving in: a dent and a fold on its model (khy::Dents), and the rule itself.
     Scene s;
-    kke::script_net::RigidBoxSpawn d;
+    khy::script_net::RigidBoxSpawn d;
     d.size = glm::vec3(0.6f);
     d.position = glm::vec3(0.0f, 0.31f, 0.0f);
     const uint32_t box = s.sb.make(d, "bench", false, boxModel(0.6f), "cardboard");
@@ -136,12 +136,12 @@ TEST(MaterialCost, Benchmark) {
     for (int i = 0; i < hits; ++i)
         s.sb.dentBreakable(box, glm::vec3(float(i % 5) * 0.1f - 0.2f, 0.31f, 0.3f), glm::vec3(0.0f, 0.0f, -6.0f), 2.0f, 0.1f);
     const double dentUs = msSince(t0) * 1000.0 / hits;
-    std::vector<kke::ScriptBreakables::BucketChange> changed;
+    std::vector<khy::ScriptBreakables::BucketChange> changed;
     const auto t1 = Clock::now();
     s.sb.meshBuckets(changed);
     const double redrawUs = msSince(t1) * 1000.0;
-    const kke::MaterialInfo* steel = kke::MaterialLibrary::shared().find("steel");
-    kke::MaterialInfo::Impact blow;
+    const khy::MaterialInfo* steel = khy::MaterialLibrary::shared().find("steel");
+    khy::MaterialInfo::Impact blow;
     blow.mass = 0.16f;
     blow.radius = 0.036f;
     blow.speed = 30.0f;

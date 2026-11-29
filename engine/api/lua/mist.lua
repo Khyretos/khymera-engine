@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Ground mist (kke/GroundMist.h, docs/RENDERING_PRINCIPLES.md "Ground mist"): a low layer of
+--- Ground mist (khy/GroundMist.h, docs/RENDERING_PRINCIPLES.md "Ground mist"): a low layer of
 --- mist that reacts. Walkers part it, a run leaves a swirling wake, a swing or a blast throws it
 --- aside into a bank that rolls back, and it drifts and rolls with the wind. It is a flat map
 --- seen from above (128 x 128 cells over 64 m by default) that follows the camera, costs a

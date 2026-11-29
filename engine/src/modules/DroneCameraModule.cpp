@@ -1,22 +1,22 @@
-#include "kke/modules/DroneCameraModule.h"
-#include "kke/Parse.h"
-#include "kke/InputEvent.h"
-#include "kke/InputKeys.h"
+#include "khy/modules/DroneCameraModule.h"
+#include "khy/Parse.h"
+#include "khy/InputEvent.h"
+#include "khy/InputKeys.h"
 
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/Log.h"
-#include "kke/modules/DemoControlsModule.h"
-#include "kke/modules/EditorModule.h"
-#include "kke/modules/GameShellModule.h"
-#include "kke/modules/InputModule.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/Log.h"
+#include "khy/modules/DemoControlsModule.h"
+#include "khy/modules/EditorModule.h"
+#include "khy/modules/GameShellModule.h"
+#include "khy/modules/InputModule.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <cstdlib>
 #include <typeindex>
 
-namespace kke {
+namespace khy {
 
 namespace {
 constexpr const char* kToggle = "camera.drone";
@@ -53,59 +53,59 @@ void DroneCameraModule::defineActions(InputMap& m) {
         if (m.bindingsFor(id).empty()) add();
     };
     once(kToggle, [&] {
-        m.addBinding(IM::bind(kToggle, IM::key(kke::Key::F4)));
-        m.addBinding(IM::bind(kToggle, IM::pad(kke::PadButton::Misc1)));    // Xbox Share, Switch Capture
-        m.addBinding(IM::bind(kToggle, IM::pad(kke::PadButton::Touchpad))); // PlayStation touchpad press
+        m.addBinding(IM::bind(kToggle, IM::key(khy::Key::F4)));
+        m.addBinding(IM::bind(kToggle, IM::pad(khy::PadButton::Misc1)));    // Xbox Share, Switch Capture
+        m.addBinding(IM::bind(kToggle, IM::pad(khy::PadButton::Touchpad))); // PlayStation touchpad press
     });
     once(kMove, [&] {
-        auto dir = [&](kke::Key sc, int component, float scale) {
+        auto dir = [&](khy::Key sc, int component, float scale) {
             Binding b = IM::bind(kMove, IM::key(sc), Trigger::Continuous);
             b.component = component;
             b.scale = scale;
             m.addBinding(b);
         };
-        dir(kke::Key::W, 1, 1.0f);
-        dir(kke::Key::S, 1, -1.0f);
-        dir(kke::Key::D, 0, 1.0f);
-        dir(kke::Key::A, 0, -1.0f);
-        Binding stick = IM::bind(kMove, IM::padAxis(kke::PadAxis::LeftX), Trigger::Continuous);
-        stick.sourceY = IM::padAxis(kke::PadAxis::LeftY);
+        dir(khy::Key::W, 1, 1.0f);
+        dir(khy::Key::S, 1, -1.0f);
+        dir(khy::Key::D, 0, 1.0f);
+        dir(khy::Key::A, 0, -1.0f);
+        Binding stick = IM::bind(kMove, IM::padAxis(khy::PadAxis::LeftX), Trigger::Continuous);
+        stick.sourceY = IM::padAxis(khy::PadAxis::LeftY);
         stick.deadzone = 0.15f;
         stick.curve = 1.5f; // fine, slow moves near the middle: framing a shot
         stick.invert = true; // SDL's stick y is down-positive; +y is forward
         m.addBinding(stick);
     });
     once(kTurn, [&] {
-        auto dir = [&](kke::Key sc, int component, float scale) {
+        auto dir = [&](khy::Key sc, int component, float scale) {
             Binding b = IM::bind(kTurn, IM::key(sc), Trigger::Continuous);
             b.component = component;
             b.scale = scale;
             m.addBinding(b);
         };
-        dir(kke::Key::Right, 0, 1.0f);
-        dir(kke::Key::Left, 0, -1.0f);
-        dir(kke::Key::Up, 1, 1.0f);
-        dir(kke::Key::Down, 1, -1.0f);
-        Binding stick = IM::bind(kTurn, IM::padAxis(kke::PadAxis::RightX), Trigger::Continuous);
-        stick.sourceY = IM::padAxis(kke::PadAxis::RightY);
+        dir(khy::Key::Right, 0, 1.0f);
+        dir(khy::Key::Left, 0, -1.0f);
+        dir(khy::Key::Up, 1, 1.0f);
+        dir(khy::Key::Down, 1, -1.0f);
+        Binding stick = IM::bind(kTurn, IM::padAxis(khy::PadAxis::RightX), Trigger::Continuous);
+        stick.sourceY = IM::padAxis(khy::PadAxis::RightY);
         stick.deadzone = 0.12f;
         stick.curve = 1.6f;
         stick.invert = true;
         m.addBinding(stick);
     });
     once(kRise, [&] {
-        auto key = [&](kke::Key sc, float scale) {
+        auto key = [&](khy::Key sc, float scale) {
             Binding b = IM::bind(kRise, IM::key(sc), Trigger::Continuous);
             b.scale = scale;
             m.addBinding(b);
         };
-        key(kke::Key::Space, 1.0f);
-        key(kke::Key::E, 1.0f);
-        key(kke::Key::C, -1.0f);
-        key(kke::Key::Q, -1.0f);
-        Binding up = IM::bind(kRise, IM::padAxis(kke::PadAxis::RightTrigger), Trigger::Continuous);
+        key(khy::Key::Space, 1.0f);
+        key(khy::Key::E, 1.0f);
+        key(khy::Key::C, -1.0f);
+        key(khy::Key::Q, -1.0f);
+        Binding up = IM::bind(kRise, IM::padAxis(khy::PadAxis::RightTrigger), Trigger::Continuous);
         up.deadzone = 0.05f;
-        Binding down = IM::bind(kRise, IM::padAxis(kke::PadAxis::LeftTrigger), Trigger::Continuous);
+        Binding down = IM::bind(kRise, IM::padAxis(khy::PadAxis::LeftTrigger), Trigger::Continuous);
         down.deadzone = 0.05f;
         down.scale = -1.0f;
         m.addBinding(up);
@@ -117,19 +117,19 @@ void DroneCameraModule::defineActions(InputMap& m) {
             b.scale = scale;
             m.addBinding(b);
         };
-        add(IM::pad(kke::PadButton::DpadUp), 1.0f);
-        add(IM::pad(kke::PadButton::DpadDown), -1.0f);
-        add(IM::key(kke::Key::Equals), 1.0f);
-        add(IM::key(kke::Key::KeypadPlus), 1.0f);
-        add(IM::key(kke::Key::Minus), -1.0f);
-        add(IM::key(kke::Key::KeypadMinus), -1.0f);
+        add(IM::pad(khy::PadButton::DpadUp), 1.0f);
+        add(IM::pad(khy::PadButton::DpadDown), -1.0f);
+        add(IM::key(khy::Key::Equals), 1.0f);
+        add(IM::key(khy::Key::KeypadPlus), 1.0f);
+        add(IM::key(khy::Key::Minus), -1.0f);
+        add(IM::key(khy::Key::KeypadMinus), -1.0f);
     });
     once(kBoost, [&] {
-        m.addBinding(IM::bind(kBoost, IM::key(kke::Key::LeftShift), Trigger::Continuous));
-        m.addBinding(IM::bind(kBoost, IM::key(kke::Key::RightShift), Trigger::Continuous));
-        m.addBinding(IM::bind(kBoost, IM::pad(kke::PadButton::LeftStick), Trigger::Continuous));
+        m.addBinding(IM::bind(kBoost, IM::key(khy::Key::LeftShift), Trigger::Continuous));
+        m.addBinding(IM::bind(kBoost, IM::key(khy::Key::RightShift), Trigger::Continuous));
+        m.addBinding(IM::bind(kBoost, IM::pad(khy::PadButton::LeftStick), Trigger::Continuous));
     });
-    once(kExit, [&] { m.addBinding(IM::bind(kExit, IM::pad(kke::PadButton::East))); });
+    once(kExit, [&] { m.addBinding(IM::bind(kExit, IM::pad(khy::PadButton::East))); });
     m.setContextEnabled(kContext, false);
 }
 
@@ -137,18 +137,18 @@ void DroneCameraModule::init(Application& app) {
     m_app = &app;
     m_input = app.getModule<InputModule>();
     if (m_input) defineActions(m_input->map(0));
-    // KKE_DRONE=1: start flying a few frames in (once the game has put its camera somewhere).
-    if (const char* v = dev::env("KKE_DRONE"); v && kke::toInt(v) != 0) m_startFlying = true;
-    // KKE_DRONE_SPEED / _ACCEL / _BRAKE / _TURN / _LOOK: the settings for one run (videos).
+    // KHY_DRONE=1: start flying a few frames in (once the game has put its camera somewhere).
+    if (const char* v = dev::env("KHY_DRONE"); v && khy::toInt(v) != 0) m_startFlying = true;
+    // KHY_DRONE_SPEED / _ACCEL / _BRAKE / _TURN / _LOOK: the settings for one run (videos).
     auto num = [](const char* name, float& out) {
-        if (const char* v = dev::env(name); v && *v) out = static_cast<float>(kke::toDouble(v));
+        if (const char* v = dev::env(name); v && *v) out = static_cast<float>(khy::toDouble(v));
     };
     DroneCamera::Settings& s = m_drone.settings;
-    num("KKE_DRONE_SPEED", s.speed);
-    num("KKE_DRONE_ACCEL", s.accelTime);
-    num("KKE_DRONE_BRAKE", s.brakeTime);
-    num("KKE_DRONE_TURN", s.turnRate);
-    num("KKE_DRONE_LOOK", s.lookTime);
+    num("KHY_DRONE_SPEED", s.speed);
+    num("KHY_DRONE_ACCEL", s.accelTime);
+    num("KHY_DRONE_BRAKE", s.brakeTime);
+    num("KHY_DRONE_TURN", s.turnRate);
+    num("KHY_DRONE_LOOK", s.lookTime);
 }
 
 void DroneCameraModule::afterInit(Application& app) {
@@ -192,7 +192,7 @@ void DroneCameraModule::setFlying(bool on) {
 
 void DroneCameraModule::onInput(const InputEvent& e) {
     // F4 straight from the key too: a game without an InputModule still gets the drone.
-    if (!m_input && m_toggleKey && e.type == EventType::KeyDown && !e.repeat && e.key == kke::Key::F4) setFlying(!m_on);
+    if (!m_input && m_toggleKey && e.type == EventType::KeyDown && !e.repeat && e.key == khy::Key::F4) setFlying(!m_on);
 }
 
 void DroneCameraModule::frameStart(const UpdateContext& ctx) {
@@ -235,4 +235,4 @@ void DroneCameraModule::frameStart(const UpdateContext& ctx) {
     m_app->setCameraOverride(c);
 }
 
-} // namespace kke
+} // namespace khy

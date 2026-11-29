@@ -1,4 +1,4 @@
-// The textured terrain's layers (ENG-F76, kke::TerrainLook), after Terrain3D
+// The textured terrain's layers (ENG-F76, khy::TerrainLook), after Terrain3D
 // (MIT): a control map holds each sample's four layer weights; every pixel
 // looks up its weights there, samples each layer's texture where it shows,
 // and blends them by height (the textures' alpha) so stones and tufts stand
@@ -10,7 +10,7 @@
 // Shared by terrain.frag (every pixel, every frame), terrain_vt_bake.frag
 // (once per virtual texture page, ENG-F09) and terrain_vt.frag (its steep
 // ground). The includer declares controlMap, layer0..3 and a push block `pc`
-// that starts like kke::TerrainLook's TerrainPush:
+// that starts like khy::TerrainLook's TerrainPush:
 //   vec4 area;    corner x, corner z, size in metres, samples per side
 //   vec4 scale;   metres per repeat, per layer
 //   vec4 tint[4]; rgb: multiplies the texture; w: roughness
@@ -98,7 +98,7 @@ vec4 terrainSurface(vec3 p, vec3 n, vec3 dpx, vec3 dpy) {
     return vec4(albedo, roughness);
 }
 
-// Ground made wet by a river or a lake (kke::Terrain::markWater, carried in the
+// Ground made wet by a river or a lake (khy::Terrain::markWater, carried in the
 // mesh's uv.y: 1 under the water, falling to 0 up the bank): darker and glossier,
 // like soaked soil and stones, with a ragged edge instead of a line. `strength`
 // is the player's water shore setting (0 = dry look, 1 = all of it).

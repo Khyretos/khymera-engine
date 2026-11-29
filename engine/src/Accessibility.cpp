@@ -1,10 +1,10 @@
-#include "kke/Accessibility.h"
+#include "khy/Accessibility.h"
 
-#include "kke/DevTools.h"
-#include "kke/EngineSettings.h"
-#include "kke/Localization.h"
-#include "kke/Log.h"
-#include "kke/Subtitles.h"
+#include "khy/DevTools.h"
+#include "khy/EngineSettings.h"
+#include "khy/Localization.h"
+#include "khy/Log.h"
+#include "khy/Subtitles.h"
 
 #include <glm/glm.hpp>
 
@@ -33,7 +33,7 @@
 extern char** environ;
 #endif
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -290,10 +290,10 @@ void applyTextAndAccessibility(const EngineSettings& settings) {
     Accessibility::get().apply(settings);
     Subtitles::get().setEnabled(settings.text.subtitles);
     Localization& loc = Localization::get();
-    if (const char* forced = dev::env("KKE_LANGUAGE"); forced && *forced) loc.setLanguage(forced);
+    if (const char* forced = dev::env("KHY_LANGUAGE"); forced && *forced) loc.setLanguage(forced);
     else if (settings.text.language == "auto") loc.useSystemLanguage();
     else loc.setLanguage(settings.text.language);
 }
 
-} // namespace kke
+} // namespace khy
 

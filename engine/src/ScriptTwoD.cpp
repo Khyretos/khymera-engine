@@ -1,22 +1,22 @@
-#include "kke/ScriptTwoD.h"
+#include "khy/ScriptTwoD.h"
 #include "AssetImage.h"
-#include "kke/Isolation.h"
-#include "kke/Index.h"
-#include "kke/LuaAux.h"
+#include "khy/Isolation.h"
+#include "khy/Index.h"
+#include "khy/LuaAux.h"
 
-#include "kke/Application.h"
-#include "kke/AsepriteFile.h"
-#include "kke/Hash.h"
-#include "kke/LdtkMap.h"
-#include "kke/Log.h"
-#include "kke/Module.h"
-#include "kke/Pipeline.h"
-#include "kke/ScriptVM.h"
-#include "kke/TiledMap.h"
-#include "kke/Texture.h"
-#include "kke/rhi/GlDevice.h"
-#include "kke/GlFrame.h"
-#include "kke/Gui.h"
+#include "khy/Application.h"
+#include "khy/AsepriteFile.h"
+#include "khy/Hash.h"
+#include "khy/LdtkMap.h"
+#include "khy/Log.h"
+#include "khy/Module.h"
+#include "khy/Pipeline.h"
+#include "khy/ScriptVM.h"
+#include "khy/TiledMap.h"
+#include "khy/Texture.h"
+#include "khy/rhi/GlDevice.h"
+#include "khy/GlFrame.h"
+#include "khy/Gui.h"
 #include <glm/gtc/packing.hpp>
 #include <stb_image.h>
 
@@ -38,7 +38,7 @@
 #include <system_error>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -262,7 +262,7 @@ void ScriptTwoD::addMap(MapLayer&& m) {
                 const auto& t = l["tiles"];
                 if (int(t.size()) != m.map.width() * m.map.height()) continue;
                 for (int y = 0; y < m.map.height(); ++y)
-                    for (int x = 0; x < m.map.width(); ++x) m.map.set(x, y, uint16_t(t[kke::toIndex(y * m.map.width() + x)].get<int>()));
+                    for (int x = 0; x < m.map.width(); ++x) m.map.set(x, y, uint16_t(t[khy::toIndex(y * m.map.width() + x)].get<int>()));
                 const std::string solid = l.value("solid", std::string());
                 for (size_t i = 0; i < solid.size(); ++i) m.map.setSolid(uint16_t(i + 1), solid[i] == '1');
             }
@@ -609,7 +609,7 @@ bool ScriptTwoD::saveMapEdits(std::string* where, std::string* error) const {
         }
         shapes.push_back(std::move(q));
     }
-    out << nlohmann::json{ { "format", "kke-tilemap-edits-1" }, { "layers", layers }, { "objects", objects }, { "marks", marks }, { "shapes", shapes } }.dump(1);
+    out << nlohmann::json{ { "format", "khy-tilemap-edits-1" }, { "layers", layers }, { "objects", objects }, { "marks", marks }, { "shapes", shapes } }.dump(1);
     if (where) *where = file.string();
     return true;
 }
@@ -2084,7 +2084,7 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         if (name.empty()) return -1;
         for (size_t i = 0; i < m_atlases.size(); ++i)
             if (m_atlases[i].name == name) return int(i);
-        kke::luaError(L, "%s: no atlas '%s' (twod.atlas first)", fn, name.c_str());
+        khy::luaError(L, "%s: no atlas '%s' (twod.atlas first)", fn, name.c_str());
         return -1;
     };
     // twod.tilemap{atlas, rows = {"#..#", ...}, legend = "#=", tile = 1, origin = Vec(x, y), z, parallax, solid = true, oneway = "="} -> id
@@ -2285,7 +2285,7 @@ void ScriptTwoD::bind(ScriptVM& vm) {
     });
     auto spriteArg = [this](lua_State* L, const char* fn) -> Sprite& {
         Sprite* s = sprite(int(luaL_checkinteger(L, 1)));
-        if (!s) kke::luaError(L, "%s: no sprite %d", fn, int(lua_tointeger(L, 1)));
+        if (!s) khy::luaError(L, "%s: no sprite %d", fn, int(lua_tointeger(L, 1)));
         return *s;
     };
     // twod.set(id, {pos, frame, flip, color, z, visible, rotation, size}) (a sprite)
@@ -2408,7 +2408,7 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         lua_pushinteger(L, m->map.at(x, y));
         return 1;
     });
-    // twod.body{pos, size = Vec(w, h), gravity = 1, solid = true, static = false} -> id: a 2D physics box (kke::World2D)
+    // twod.body{pos, size = Vec(w, h), gravity = 1, solid = true, static = false} -> id: a 2D physics box (khy::World2D)
     vm.registerFunction("twod", "body", [this, src](lua_State* L) {
         luaL_checktype(L, 1, LUA_TTABLE);
         Body2D b;
@@ -2426,7 +2426,7 @@ void ScriptTwoD::bind(ScriptVM& vm) {
     });
     auto bodyArg = [this](lua_State* L, const char* fn) -> Body2D& {
         Body2D* b = m_world.find(int(luaL_checkinteger(L, 1)));
-        if (!b) kke::luaError(L, "%s: no body %d", fn, int(lua_tointeger(L, 1)));
+        if (!b) khy::luaError(L, "%s: no body %d", fn, int(lua_tointeger(L, 1)));
         return *b;
     };
     // twod.velocity(id [, vx, vy]) -> vx, vy
@@ -2500,7 +2500,7 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         return 2;
     });
 
-    // ---- Rigid bodies (kke::RigidWorld2D, Box2D)
+    // ---- Rigid bodies (khy::RigidWorld2D, Box2D)
     // twod.rigid{pos, angle, shape = "box"|"circle"|"capsule"|"polygon", size, radius, points, offset,
     //            density, friction, bounce, sensor, kind = "dynamic"|"static"|"kinematic", velocity, spin,
     //            gravity, damping, angularDamping, fixedRotation, bullet, color} -> id
@@ -2511,7 +2511,7 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         else if (type == "circle") sh.type = RigidWorld2D::ShapeDef::Type::Circle;
         else if (type == "capsule") sh.type = RigidWorld2D::ShapeDef::Type::Capsule;
         else if (type == "polygon") sh.type = RigidWorld2D::ShapeDef::Type::Polygon;
-        else kke::luaError(L, "%s: shape '%s' is not box, circle, capsule or polygon", fn, type.c_str());
+        else khy::luaError(L, "%s: shape '%s' is not box, circle, capsule or polygon", fn, type.c_str());
         sh.size = vec2Field(L, t, "size", sh.size);
         sh.radius = ScriptVM::fieldNumber(L, t, "radius", sh.radius);
         sh.offset = vec2Field(L, t, "offset", sh.offset);
@@ -2568,7 +2568,7 @@ void ScriptTwoD::bind(ScriptVM& vm) {
     });
     auto rigidArg = [this](lua_State* L, const char* fn) -> int {
         const int id = int(luaL_checkinteger(L, 1));
-        if (!m_rigid.exists(id)) kke::luaError(L, "%s: no rigid body %d", fn, id);
+        if (!m_rigid.exists(id)) khy::luaError(L, "%s: no rigid body %d", fn, id);
         return id;
     };
     // twod.shape(id, {shape, size, radius, points, offset, turn, density, friction, bounce, sensor}): another shape on it
@@ -2700,7 +2700,7 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         const int id = int(luaL_checkinteger(L, 1));
         for (const JointRef& j : m_joints)
             if (j.id == id && m_rigid.jointExists(j.joint)) return j.joint;
-        kke::luaError(L, "%s: no joint %d", fn, id);
+        khy::luaError(L, "%s: no joint %d", fn, id);
         return 0;
     };
     // twod.motor(joint, speed [, max]): drive a hinge, slider, wheel or spring
@@ -2838,4 +2838,4 @@ void ScriptTwoD::bind(ScriptVM& vm) {
     });
 }
 
-} // namespace kke
+} // namespace khy

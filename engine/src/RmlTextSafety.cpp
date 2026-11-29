@@ -1,6 +1,6 @@
-#include "kke/RmlTextSafety.h"
+#include "khy/RmlTextSafety.h"
 
-namespace kke {
+namespace khy {
 
 std::string escapeRmlText(const std::string& untrustedText) {
     std::string out;
@@ -24,4 +24,4 @@ std::string escapeRmlText(const std::string& untrustedText) {
     return out;
 }
 
-} // namespace kke
+} // namespace khy

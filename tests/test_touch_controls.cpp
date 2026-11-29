@@ -1,6 +1,6 @@
-#include "kke/TouchControls.h"
+#include "khy/TouchControls.h"
 
-#include "kke/InputMap.h"
+#include "khy/InputMap.h"
 
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>
@@ -9,18 +9,18 @@
 
 namespace {
 
-using kke::InputSource;
-using kke::SourceKind;
-using kke::TouchControl;
-using kke::TouchControls;
+using khy::InputSource;
+using khy::SourceKind;
+using khy::TouchControl;
+using khy::TouchControls;
 
-class NoInput : public kke::InputState {
+class NoInput : public khy::InputState {
 public:
     float value(const InputSource&, const std::vector<uint32_t>*) const override { return 0.0f; }
 };
 
-kke::Binding bind(const std::string& action, InputSource s, kke::Trigger t = kke::Trigger::Press) {
-    kke::Binding b;
+khy::Binding bind(const std::string& action, InputSource s, khy::Trigger t = khy::Trigger::Press) {
+    khy::Binding b;
     b.action = action;
     b.source = s;
     b.trigger = t;
@@ -33,30 +33,30 @@ InputSource key(int code) { return { SourceKind::Key, 0, code, 0 }; }
 // A small third-person game: move on the left stick, look.rate on the
 // right, jump on A, fire on RT, crouch toggled on B, a debug key, a menu
 // action on Start.
-kke::InputMap characterMap() {
-    kke::InputMap m;
-    m.defineAction({ "move", "Move", "Movement", "game", kke::ActionType::Axis2D });
-    m.defineAction({ "look.rate", "Look", "Movement", "game", kke::ActionType::Axis2D, false });
+khy::InputMap characterMap() {
+    khy::InputMap m;
+    m.defineAction({ "move", "Move", "Movement", "game", khy::ActionType::Axis2D });
+    m.defineAction({ "look.rate", "Look", "Movement", "game", khy::ActionType::Axis2D, false });
     m.defineAction({ "jump", "Jump", "Movement" });
     m.defineAction({ "fire", "Fire", "Combat" });
     m.defineAction({ "crouch", "Crouch", "Movement" });
     m.defineAction({ "panels", "Developer panels", "Debug" });
     m.defineAction({ "menu", "Menu", "Race" });
-    m.defineAction({ "throttle", "Throttle", "Driving", "game", kke::ActionType::Axis1D });
+    m.defineAction({ "throttle", "Throttle", "Driving", "game", khy::ActionType::Axis1D });
     m.defineAction({ "ui.accept", "Accept", "Menus", "ui" });
-    kke::Binding mv = bind("move", axis(0), kke::Trigger::Continuous);
+    khy::Binding mv = bind("move", axis(0), khy::Trigger::Continuous);
     mv.sourceY = axis(1);
     mv.invert = true;
     m.addBinding(mv);
-    kke::Binding look = bind("look.rate", axis(2), kke::Trigger::Continuous);
+    khy::Binding look = bind("look.rate", axis(2), khy::Trigger::Continuous);
     look.sourceY = axis(3);
     m.addBinding(look);
     m.addBinding(bind("jump", pad(0)));
-    m.addBinding(bind("fire", axis(5, 1), kke::Trigger::Continuous));
-    m.addBinding(bind("crouch", pad(1), kke::Trigger::Toggle));
+    m.addBinding(bind("fire", axis(5, 1), khy::Trigger::Continuous));
+    m.addBinding(bind("crouch", pad(1), khy::Trigger::Toggle));
     m.addBinding(bind("panels", key(58)));
     m.addBinding(bind("menu", pad(6)));
-    m.addBinding(bind("throttle", axis(4, 1), kke::Trigger::Continuous));
+    m.addBinding(bind("throttle", axis(4, 1), khy::Trigger::Continuous));
     m.addBinding(bind("ui.accept", pad(0)));
     return m;
 }
@@ -74,7 +74,7 @@ int indexOf(const TouchControls& t, TouchControl::Kind kind, const std::string& 
 }
 
 struct Rig {
-    kke::InputMap map = characterMap();
+    khy::InputMap map = characterMap();
     TouchControls touch;
     NoInput none;
     double t = 0.0;
@@ -95,7 +95,7 @@ struct Rig {
 } // namespace
 
 TEST(TouchControls, GuessesALayoutFromWhatAControllerPlayerPresses) {
-    const kke::InputMap m = characterMap();
+    const khy::InputMap m = characterMap();
     const std::vector<TouchControl> l = TouchControls::autoLayout(m);
     ASSERT_NE(find(l, TouchControl::Kind::Stick), nullptr);
     EXPECT_EQ(find(l, TouchControl::Kind::Stick)->stick, 0);
@@ -110,9 +110,9 @@ TEST(TouchControls, GuessesALayoutFromWhatAControllerPlayerPresses) {
     EXPECT_TRUE(find(l, TouchControl::Kind::Button, "crouch")->latch); // toggled on a pad: a tap latches
     EXPECT_FALSE(find(l, TouchControl::Kind::Button, "jump")->latch);
     // The game's own list wins; a right stick instead of the look drag.
-    kke::TouchLayoutOptions o;
+    khy::TouchLayoutOptions o;
     o.buttons = { "fire" };
-    o.look = kke::TouchLayoutOptions::Look::Stick;
+    o.look = khy::TouchLayoutOptions::Look::Stick;
     const std::vector<TouchControl> l2 = TouchControls::autoLayout(m, o);
     EXPECT_EQ(find(l2, TouchControl::Kind::Look), nullptr);
     int sticks = 0, buttons2 = 0;
@@ -247,8 +247,8 @@ TEST(TouchControls, TheLookDragTurnsAsFastAsTheFinger) {
     EXPECT_EQ(r.map.axis2("look.rate"), glm::vec2(0.0f));
     r.touch.fingerUp(4);
     // Without a look drag, free space isn't the controls'.
-    kke::TouchLayoutOptions o;
-    o.look = kke::TouchLayoutOptions::Look::None;
+    khy::TouchLayoutOptions o;
+    o.look = khy::TouchLayoutOptions::Look::None;
     r.touch.setDefaults(TouchControls::autoLayout(r.map, o));
     EXPECT_FALSE(r.touch.wouldTake(free));
     EXPECT_FALSE(r.touch.fingerDown(5, free));
@@ -410,9 +410,9 @@ TEST(TouchControls, TakesAsManyFingersAsTheScreenReports) {
 // camera view and the demo's menu. Upright and on its side they stay on the screen and clear of the pause button
 // and of each other.
 TEST(TouchControls, TheSmallRowSitsAlongTheTopClearOfPauseAndEachOther) {
-    kke::InputMap m = characterMap();
+    khy::InputMap m = characterMap();
     for (const char* a : { "item.prev", "item.next", "scene.prev", "scene.next", "camera.toggle", "panel.toggle" }) m.defineAction({ a, a, "Demo" });
-    kke::TouchLayoutOptions o;
+    khy::TouchLayoutOptions o;
     o.small = { "item.prev", "item.next", "scene.prev", "scene.next", "camera.toggle", "panel.toggle" };
     TouchControls t;
     t.setDefaults(TouchControls::autoLayout(m, o));

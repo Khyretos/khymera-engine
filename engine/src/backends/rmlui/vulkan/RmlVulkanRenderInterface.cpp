@@ -2,13 +2,13 @@
 #include "RmlVulkanRenderInterface.h"
 #include "QueueWait.h"
 #include "VulkanCommandList.h"
-#include "kke/Application.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/Application.h"
+#include "khy/RuntimeFolder.h"
 #include "VulkanDevice.h"
 #include "VulkanCheck.h"
-#include "kke/Log.h"
-#include "kke/CookedFile.h"
-#include "kke/SpriteCatalog.h"
+#include "khy/Log.h"
+#include "khy/CookedFile.h"
+#include "khy/SpriteCatalog.h"
 
 // The implementation is in engine/third_party_impl/stb_image.cpp.
 #include <stb_image.h>
@@ -26,7 +26,7 @@
 #include <cmath>
 #include <glm/gtc/type_ptr.hpp>
 
-namespace kke {
+namespace khy {
 
 namespace {
 // projection * the element's own CSS transform (identity unless the
@@ -514,14 +514,14 @@ void RmlVulkanRenderInterface::ReleaseGeometry(Rml::CompiledGeometryHandle geome
 
 Rml::TextureHandle RmlVulkanRenderInterface::LoadTexture(Rml::Vector2i& texture_dimensions, const Rml::String& source) {
     int width = 0, height = 0, channels = 0;
-    // "sprite:NAME" is an image from the sprite folder (kke/SpriteCatalog.h,
+    // "sprite:NAME" is an image from the sprite folder (khy/SpriteCatalog.h,
     // docs/ASSETS.md); anything else is a file path.
     std::string path = source;
     if (isSpriteReference(source)) {
-        const char* base = kke::runtimeBasePath();
+        const char* base = khy::runtimeBasePath();
         path = resolveSprite(source, base ? base : "");
         if (path.empty()) {
-            log::get("UI")->warn("RmlVulkanRenderInterface::LoadTexture: no sprite '{}' in the sprite folder (assets/sprites or KKE_SPRITES_DIR)",
+            log::get("UI")->warn("RmlVulkanRenderInterface::LoadTexture: no sprite '{}' in the sprite folder (assets/sprites or KHY_SPRITES_DIR)",
                                  source.substr(7));
             texture_dimensions = Rml::Vector2i(1, 1);
             return 0;
@@ -803,4 +803,4 @@ std::unique_ptr<RmlFrameRenderer> makeRmlVulkanRenderer(Application& app) {
     return renderer;
 }
 
-} // namespace kke
+} // namespace khy

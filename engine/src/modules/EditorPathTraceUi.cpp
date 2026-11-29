@@ -1,17 +1,17 @@
 // The Path traced panel (task 68b, docs/PATH_TRACE.md): turns the path-traced reference view on and off, shows how far
-// the picture has come, and the trace's settings. Everything goes through kke/PathTrace.h; the trace itself is in the
+// the picture has come, and the trace's settings. Everything goes through khy/PathTrace.h; the trace itself is in the
 // render backend (PathTracePass).
-#include "kke/modules/EditorModule.h"
+#include "khy/modules/EditorModule.h"
 #include "EditorWindows.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/Gui.h"
-#include "kke/PathTrace.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/Gui.h"
+#include "khy/PathTrace.h"
 
 #include <cstdio>
 #include <string>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 
@@ -110,4 +110,4 @@ void EditorModule::pathTraceOverlay(gui::DrawList dl, const glm::vec4& rect) {
     dl.addText(font, size, at, stats.available ? ui::rgba(255, 220, 120) : ui::rgba(255, 150, 90), text.c_str());
 }
 
-} // namespace kke
+} // namespace khy

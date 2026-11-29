@@ -12,9 +12,9 @@
 //   for (const KitPiece& k : town.kit)
 //       if (dresser.piece(k, p)) models.setTint(models.spawn(p.model, p.transform), p.tint);
 
-#include "kke/AssetCatalog.h"
-#include "kke/Mesh.h"
-#include "kke/modules/ModelModule.h"
+#include "khy/AssetCatalog.h"
+#include "khy/Mesh.h"
+#include "khy/modules/ModelModule.h"
 
 #include "TownKit.h"
 
@@ -25,17 +25,17 @@
 #include <string>
 #include <vector>
 
-namespace kke_crowd {
+namespace khy_crowd {
 
 class TownDresser {
 public:
     // What to draw with (both stay owned by the caller and must outlive the dresser's models'
     // use); `logName` tags the log lines. A catalog without the packs gives the plain stand-ins.
-    void attach(kke::ModelModule* models, const kke::AssetCatalog* catalog, std::string logName, bool logMissing = true);
+    void attach(khy::ModelModule* models, const khy::AssetCatalog* catalog, std::string logName, bool logMissing = true);
 
     // One kit piece: its model and where it goes; false when there is nothing to draw.
     struct Piece {
-        kke::ModelModule::ModelId model = 0;
+        khy::ModelModule::ModelId model = 0;
         glm::mat4 transform{ 1.0f };
         bool tinted = false;  // the facade style's paint over the pack's brick
         glm::vec3 tint{ 1.0f };
@@ -44,17 +44,17 @@ public:
 
     // Each role's model (the pack's piece, fitted, or the stand-in). `officeSet` (task 156b): a plain
     // wall from POLYGON Office's plaster (1), trim (2) or brick (3); 4-6 the districts' sets (156i).
-    kke::ModelModule::ModelId kitModel(KitRole role, uint8_t variant, uint8_t officeSet = 0);
-    kke::ModelModule::ModelId kitBox(KitRole role, uint8_t variant); // the plain stand-in
+    khy::ModelModule::ModelId kitModel(KitRole role, uint8_t variant, uint8_t officeSet = 0);
+    khy::ModelModule::ModelId kitBox(KitRole role, uint8_t variant); // the plain stand-in
     // A house's pitched roof or its gable ends (task 156b), made to its size (no stretched normals).
-    kke::ModelModule::ModelId kitGable(KitRole role, glm::vec3 size, uint8_t variant);
-    kke::ModelModule::ModelId kitStair(uint8_t open);   // task 156c: a flight in its cell, made to the kit's storey
-    kke::ModelModule::ModelId kitLiftCar(uint8_t open); // task 156i: a lift's car at its shaft's foot
+    khy::ModelModule::ModelId kitGable(KitRole role, glm::vec3 size, uint8_t variant);
+    khy::ModelModule::ModelId kitStair(uint8_t open);   // task 156c: a flight in its cell, made to the kit's storey
+    khy::ModelModule::ModelId kitLiftCar(uint8_t open); // task 156i: a lift's car at its shaft's foot
     // Task 156j: a lift's two doors as models of their own, to slide open: each placed with the lift
     // wall's transform times `fix` (the kit's frame to the file's), moved along the wall (+x, kit
     // frame) by up to `slide` metres, the left one to -x and the right one to +x.
     struct LiftLeaves {
-        kke::ModelModule::ModelId left = 0, right = 0;
+        khy::ModelModule::ModelId left = 0, right = 0;
         glm::mat4 fix{ 1.0f };
         float slide = 0.0f;
         bool fromPack = false; // the pack's own door parts (else plain steel leaves)
@@ -73,14 +73,14 @@ public:
     // Task 156j: the glass the pack's piece for `p` holds (kitModel takes it out of the model), in the
     // town's frame, both faces, appended for DynamicMeshRenderer::drawTranslucent (vertex colour =
     // `tint`); the triangles added. A stand-in or a piece without glass adds none.
-    int glassOf(const KitPiece& p, std::vector<kke::Vertex>& vertices, std::vector<uint32_t>& indices, glm::vec3 tint = glm::vec3(0.80f, 0.90f, 0.92f));
-    static void addBox(kke::ModelMesh& m, glm::vec3 lo, glm::vec3 hi);
+    int glassOf(const KitPiece& p, std::vector<khy::Vertex>& vertices, std::vector<uint32_t>& indices, glm::vec3 tint = glm::vec3(0.80f, 0.90f, 0.92f));
+    static void addBox(khy::ModelMesh& m, glm::vec3 lo, glm::vec3 hi);
 
-    // Switches (the crowd demo reads them from KKE_TOWN_*; see its buildTown).
-    bool officeWalls = true;  // KKE_TOWN_OFFICE_WALLS=0 for the Shops brick only
-    bool officeFlip = false;  // KKE_TOWN_OFFICE_FLIP=1: their outside on the other face
-    bool districtKits = true; // KKE_TOWN_DISTRICT_KITS=0: every district in the centre's kit
-    bool seamless = true;     // KKE_TOWN_SEAMLESS=0: the files' own UVs, a seam at every joint (156f)
+    // Switches (the crowd demo reads them from KHY_TOWN_*; see its buildTown).
+    bool officeWalls = true;  // KHY_TOWN_OFFICE_WALLS=0 for the Shops brick only
+    bool officeFlip = false;  // KHY_TOWN_OFFICE_FLIP=1: their outside on the other face
+    bool districtKits = true; // KHY_TOWN_DISTRICT_KITS=0: every district in the centre's kit
+    bool seamless = true;     // KHY_TOWN_SEAMLESS=0: the files' own UVs, a seam at every joint (156f)
 
     // For the log.
     struct Stats {
@@ -94,17 +94,17 @@ public:
     } stats;
 
 private:
-    kke::ModelModule* m_models = nullptr;
-    const kke::AssetCatalog* m_catalog = nullptr;
+    khy::ModelModule* m_models = nullptr;
+    const khy::AssetCatalog* m_catalog = nullptr;
     std::string m_logName = "town";
     bool m_logMissing = true;
-    std::map<std::string, kke::ModelModule::ModelId> m_modelIds; // made models by key
-    std::map<int, kke::ModelModule::ModelId> m_kitModels;        // (officeSet * 32 + role) * 16 + variant
+    std::map<std::string, khy::ModelModule::ModelId> m_modelIds; // made models by key
+    std::map<int, khy::ModelModule::ModelId> m_kitModels;        // (officeSet * 32 + role) * 16 + variant
     std::map<int, glm::mat4> m_kitFix; // per model key: the piece's file to the kit's frame (bounds, a flipped ceiling)
-    std::map<int, kke::ModelData> m_liftDoorParts;  // per lift wall key: its file's door parts (task 156j)
+    std::map<int, khy::ModelData> m_liftDoorParts;  // per lift wall key: its file's door parts (task 156j)
     std::map<uint8_t, LiftLeaves> m_liftLeaves;     // per wall set
-    std::map<std::string, std::vector<kke::ModelMesh>> m_glassParts; // per file: its glass (task 156j)
+    std::map<std::string, std::vector<khy::ModelMesh>> m_glassParts; // per file: its glass (task 156j)
     std::map<int, std::string> m_fileOf;                             // per model key: the file it came from
 };
 
-} // namespace kke_crowd
+} // namespace khy_crowd

@@ -22,7 +22,7 @@ settings:
     does: "(0.4, 5.4, -0.35) m/s, s = side: comes down over the racket shoulder"
   - name: Serve planes
     does: "flat 2.6, slice 2.5, kick 2.4 m"
-  - name: KKE_TENNIS_SWINGLOG=1
+  - name: KHY_TENNIS_SWINGLOG=1
     does: "logs every contact and a per-stroke summary at quit"
 proof: [tests/test_tennis.cpp]
 related: [physics/a-net-catches-like-a-pocket]

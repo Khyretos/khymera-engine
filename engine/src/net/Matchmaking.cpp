@@ -1,10 +1,10 @@
-#include "kke/net/Matchmaking.h"
+#include "khy/net/Matchmaking.h"
 
-#include "kke/PackSeal.h"
+#include "khy/PackSeal.h"
 
 #include <algorithm>
 
-namespace kke::net {
+namespace khy::net {
 
 namespace {
 constexpr double kQueueEvery = 1.0; // the relay forgets a ticket after a few seconds of silence
@@ -134,4 +134,4 @@ void MatchSearch::fail(const std::string& why) {
     m_status = "no match: " + why;
 }
 
-} // namespace kke::net
+} // namespace khy::net

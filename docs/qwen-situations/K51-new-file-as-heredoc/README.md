@@ -1,11 +1,11 @@
 # Lesson K51: a new-file answer came as a shell heredoc, then a second file
 
 Situation: ENG-G06 job `g06-hdr` (2026-10-13): write the new header
-engine/include/kke/EnvMap.h from dictated code, adding only comments (a
+engine/include/khy/EnvMap.h from dictated code, adding only comments (a
 three-line file comment and one line per member). mode "new", 2000 tokens.
 
-Wrong output: the answer began with `cat > engine/include/kke/EnvMap.h << 'EOF'`,
-closed the heredoc, then went on to write engine/src/kke/EnvMap.cpp (a file
+Wrong output: the answer began with `cat > engine/include/khy/EnvMap.h << 'EOF'`,
+closed the heredoc, then went on to write engine/src/khy/EnvMap.cpp (a file
 nobody asked for, at a wrong path). The file comment was the job's own
 preamble (PRE) pasted whole instead of the three facts asked for. The two
 repair rounds were cut off at the 2,000-token limit (wrong-output.gz).

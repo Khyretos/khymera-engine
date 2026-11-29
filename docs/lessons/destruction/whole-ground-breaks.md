@@ -37,7 +37,7 @@ to break to find the crash.
 
 ## How to try it
 
-`./kke demo destruction_demo`, F3, Scene "Slab: the whole ground breaks", tick
+`./khy demo destruction_demo`, F3, Scene "Slab: the whole ground breaks", tick
 "Chain explosions all round you", turn the rate up. Not run in the cloud (no
 GPU); the headless test is clean under address checking and the piece cap
 (500 bodies) was reached.

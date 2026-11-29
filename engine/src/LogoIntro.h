@@ -1,14 +1,14 @@
 #pragma once
 
-#include "kke/Pipeline.h"
-#include "kke/Texture.h"
-#include "kke/rhi/CommandList.h"
+#include "khy/Pipeline.h"
+#include "khy/Texture.h"
+#include "khy/rhi/CommandList.h"
 
 #include <cstddef>
 #include <glm/glm.hpp>
 #include <memory>
 
-namespace kke {
+namespace khy {
 
 class Application;
 
@@ -20,7 +20,7 @@ class Application;
 // frame stays on screen while the game loads, with an orange progress bar.
 //
 // Turn it off per game with Application::setIntroEnabled(false), or for
-// one run with KKE_SKIP_INTRO=1 (benchmarks, automated screenshots).
+// one run with KHY_SKIP_INTRO=1 (benchmarks, automated screenshots).
 class LogoIntro {
 public:
     explicit LogoIntro(Application& app);
@@ -71,4 +71,4 @@ private:
     float m_bar = -1.0f, m_barClock = 0.0f;
 };
 
-} // namespace kke
+} // namespace khy

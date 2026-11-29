@@ -5,26 +5,26 @@
 // (clouds, rain, snow, how far one sees, wind, temperature, the wet and
 // white ground, lightning, the sun let through); on the right a map of the
 // wind and the strikes around the camera, and the numbers of a type, tuned
-// live. The weather belongs to the game (kke/ScriptWeather.h, weather.* in
+// live. The weather belongs to the game (khy/ScriptWeather.h, weather.* in
 // Lua): nothing here is saved, and Copy as Lua gives the lines for its
 // script. A game that runs none can be given one here to try them.
-#include "kke/modules/EditorModule.h"
-#include "kke/Parse.h"
+#include "khy/modules/EditorModule.h"
+#include "khy/Parse.h"
 
 #include "EditorLookRows.h"
 #include "EditorWindows.h"
-#include "kke/Application.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorIconsNerd.h"
-#include "kke/EditorLook.h"
-#include "kke/EditorUi.h"
-#include "kke/Log.h"
-#include "kke/ScriptWeather.h"
-#include "kke/Weather.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorIconsNerd.h"
+#include "khy/EditorLook.h"
+#include "khy/EditorUi.h"
+#include "khy/Log.h"
+#include "khy/ScriptWeather.h"
+#include "khy/Weather.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <glm/glm.hpp>
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <cfloat>
@@ -37,7 +37,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 namespace nf = ui::icons::nf;
@@ -53,7 +53,7 @@ struct WeatherViewState {
     float windStart = 0.0f;
     bool windDragging = false;
     uint32_t rng = 0x2545F491u; // Strike now's distance and bearing
-    std::string want;           // KKE_EDITOR_WEATHER
+    std::string want;           // KHY_EDITOR_WEATHER
     float wantSeconds = 0.0f;
     int wantFrames = 0;
 };
@@ -237,7 +237,7 @@ void EditorModule::watchForWeather(const std::string& spec) {
     WeatherViewState& c = weatherView();
     const size_t colon = spec.find(':');
     c.want = spec == "1" ? std::string() : spec.substr(0, colon);
-    c.wantSeconds = colon == std::string::npos ? 0.0f : float(kke::toDouble(spec.c_str() + colon + 1));
+    c.wantSeconds = colon == std::string::npos ? 0.0f : float(khy::toDouble(spec.c_str() + colon + 1));
     if (c.want.empty()) c.want = " "; // the view only
     c.wantFrames = 5;
 }
@@ -755,4 +755,4 @@ void EditorModule::weatherSide() {
     gui::endChild();
 }
 
-} // namespace kke
+} // namespace khy

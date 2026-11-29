@@ -1,5 +1,5 @@
 #version 450
-// PF7 (GPU occlusion, kke::HiZOcclusion): the depth pyramid gpu_cull.comp tests copies against. Level 0 is
+// PF7 (GPU occlusion, khy::HiZOcclusion): the depth pyramid gpu_cull.comp tests copies against. Level 0 is
 // the occluders' depth as it is; each level after it holds the farthest depth of the 2x2 texels under it
 // (3 when the level above has an odd width or height, on its last row or column), so a box whose nearest
 // point is behind a texel's value is behind everything that texel covers.

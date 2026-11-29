@@ -1,11 +1,11 @@
-#include "kke/server/Directory.h"
+#include "khy/server/Directory.h"
 
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <cstring>
 
-namespace kke::server {
+namespace khy::server {
 
 namespace {
 
@@ -171,4 +171,4 @@ DirectoryDecoded decodeDirectory(const uint8_t* data, size_t size) {
     return out;
 }
 
-} // namespace kke::server
+} // namespace khy::server

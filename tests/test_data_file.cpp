@@ -1,13 +1,13 @@
-// JSON and YAML data files, interchangeably (kke/DataFile.h): the same
+// JSON and YAML data files, interchangeably (khy/DataFile.h): the same
 // value from either, and the newest file winning when both exist.
 
-#include "kke/ContentPacks.h"
-#include "kke/DataFile.h"
-#include "kke/EngineSettings.h"
-#include "kke/GameManifest.h"
-#include "kke/SceneFile.h"
-#include "kke/server/ServerAccess.h"
-#include "kke/server/ServerConfig.h"
+#include "khy/ContentPacks.h"
+#include "khy/DataFile.h"
+#include "khy/EngineSettings.h"
+#include "khy/GameManifest.h"
+#include "khy/SceneFile.h"
+#include "khy/server/ServerAccess.h"
+#include "khy/server/ServerConfig.h"
 
 #include <gtest/gtest.h>
 
@@ -18,7 +18,7 @@
 #include <sstream>
 #include <system_error>
 
-namespace datafile = kke::datafile;
+namespace datafile = khy::datafile;
 namespace fs = std::filesystem;
 using nlohmann::json;
 using datafile::Format;
@@ -29,7 +29,7 @@ struct TempDir {
     fs::path path;
     TempDir() {
         std::random_device rd;
-        path = fs::temp_directory_path() / ("kke_datafile_" + std::to_string(rd()) + std::to_string(rd()));
+        path = fs::temp_directory_path() / ("khy_datafile_" + std::to_string(rd()) + std::to_string(rd()));
         fs::create_directories(path);
     }
     ~TempDir() {
@@ -179,7 +179,7 @@ TEST(DataFile, SaveWritesTheFormatOfTheName) {
 }
 
 TEST(DataFile, PacksModListsAndGamesInYaml) {
-    namespace packs = kke::packs;
+    namespace packs = khy::packs;
     TempDir t;
     write(t.path / "mods" / "axe" / "pack.yml", R"(
 id: axe
@@ -195,7 +195,7 @@ dependencies: [lib >= 1.0]
     EXPECT_TRUE(problems.empty());
     EXPECT_EQ(found[0].version, "1.2");
 
-    write(t.path / "mods.yml", "format: kke-modlist-1\npacks:\n  - {id: lib, enabled: false}\n");
+    write(t.path / "mods.yml", "format: khy-modlist-1\npacks:\n  - {id: lib, enabled: false}\n");
     packs::ModList list;
     ASSERT_TRUE(packs::ModList::load(t.path / "mods.json", list)) << "mods.yml answers for mods.json";
     EXPECT_FALSE(list.enabled("lib"));
@@ -207,7 +207,7 @@ dependencies: [lib >= 1.0]
     EXPECT_TRUE(mount.exists("scripts/axe.lua"));
 
     write(t.path / "game" / "game.yml", "id: com.example.game\ntitle: Game\nversion: 0.3\ntags: [demo]\n");
-    const kke::GameManifest g = kke::loadGameManifest((t.path / "game").string());
+    const khy::GameManifest g = khy::loadGameManifest((t.path / "game").string());
     EXPECT_EQ(g.id, "com.example.game");
     EXPECT_EQ(g.version, "0.3");
     EXPECT_EQ(g.tags, std::vector<std::string>{ "demo" });
@@ -315,7 +315,7 @@ TEST(DataFile, ByPathTheNewestSpellingIsRead) {
 TEST(DataFile, ServerFilesInYaml) {
     TempDir t;
     write(t.path / "server.yml", "name: Den\nport: 7000\npassword: 1234\nroles: [players, leaderboard]\n");
-    kke::server::ServerConfig c;
+    khy::server::ServerConfig c;
     std::vector<std::string> errors;
     EXPECT_TRUE(c.loadFile((t.path / "server.json").string(), errors));
     ASSERT_TRUE(errors.empty()) << errors.front();
@@ -325,7 +325,7 @@ TEST(DataFile, ServerFilesInYaml) {
     EXPECT_TRUE(c.hasRole("leaderboard"));
 
     write(t.path / "access.yaml", "admins:\n  - Kees\nbans:\n  - name: griefer\n    reason: tnt\n");
-    kke::server::ServerAccess a;
+    khy::server::ServerAccess a;
     ASSERT_TRUE(a.load((t.path / "access.json").string(), errors));
     EXPECT_TRUE(a.isAdmin("kees"));
     a.ban("", "10.0.0.9", "spam");
@@ -333,26 +333,26 @@ TEST(DataFile, ServerFilesInYaml) {
     EXPECT_FALSE(fs::exists(t.path / "access.json")) << "saved into the YAML file, not beside it";
     const std::string saved = readAll(t.path / "access.yaml");
     EXPECT_EQ(saved.find('{'), std::string::npos) << saved;
-    kke::server::ServerAccess b;
+    khy::server::ServerAccess b;
     ASSERT_TRUE(b.load((t.path / "access.json").string(), errors));
     EXPECT_NE(b.admit("x", "10.0.0.9").find("spam"), std::string::npos);
 }
 
 TEST(DataFile, ScenesAndSettingsInYaml) {
     TempDir t;
-    write(t.path / "forest.scene.yml", "format: kke.scene\nversion: 1\nname: forest\nobjects:\n  - asset: SM_Tree\n    position: [1, 0, 2]\n");
-    const kke::SceneFile s = kke::SceneFile::load((t.path / "forest.scene.json").string());
+    write(t.path / "forest.scene.yml", "format: khy.scene\nversion: 1\nname: forest\nobjects:\n  - asset: SM_Tree\n    position: [1, 0, 2]\n");
+    const khy::SceneFile s = khy::SceneFile::load((t.path / "forest.scene.json").string());
     EXPECT_EQ(s.name, "forest");
     ASSERT_EQ(s.objects.size(), 1u);
     EXPECT_EQ(s.objects[0].asset, "SM_Tree");
 
     write(t.path / "settings.yaml", "graphics:\n  vsync: false\naudio:\n  master: 50\n");
     std::string error;
-    const kke::EngineSettings e = kke::loadSettingsFile((t.path / "settings.json").string(), &error);
+    const khy::EngineSettings e = khy::loadSettingsFile((t.path / "settings.json").string(), &error);
     EXPECT_TRUE(error.empty()) << error;
     EXPECT_FALSE(e.graphics.vsync);
     EXPECT_EQ(e.audio.master, 50);
-    ASSERT_TRUE(kke::saveSettingsFile(e, (t.path / "settings.json").string()));
+    ASSERT_TRUE(khy::saveSettingsFile(e, (t.path / "settings.json").string()));
     EXPECT_FALSE(fs::exists(t.path / "settings.json"));
-    EXPECT_FALSE(kke::loadSettingsFile((t.path / "settings.json").string()).graphics.vsync);
+    EXPECT_FALSE(khy::loadSettingsFile((t.path / "settings.json").string()).graphics.vsync);
 }

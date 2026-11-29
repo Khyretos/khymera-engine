@@ -17,7 +17,7 @@ source: thread lesson file perf/lesson-PF1.md
 
 **Idea.** A frame has 16.7 ms at 60 fps. The CPU builds frame N+1 while the GPU draws frame N, so a frame costs roughly the larger of the two, not their sum. A system costs `max(CPU ms, GPU ms)` in the demo where it hurts most. Rank by that number as a share of 16.7 ms.
 
-**Why KKE_FIXED_DT=60 for profiling.** An uncapped demo at 500 fps only runs a 60 Hz physics step every ~8th frame, so "physics 0.3 ms a frame" hides a 2.4 ms step. With a fixed 1/60 s per frame, every frame does one 60 Hz step, so each frame's work is what it costs at 60 fps.
+**Why KHY_FIXED_DT=60 for profiling.** An uncapped demo at 500 fps only runs a 60 Hz physics step every ~8th frame, so "physics 0.3 ms a frame" hides a 2.4 ms step. With a fixed 1/60 s per frame, every frame does one 60 Hz step, so each frame's work is what it costs at 60 fps.
 
 **Try it (tested in the cloud, lavapipe):**
 ```bash

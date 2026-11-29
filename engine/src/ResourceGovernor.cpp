@@ -1,10 +1,10 @@
-#include "kke/ResourceGovernor.h"
+#include "khy/ResourceGovernor.h"
 
-#include "kke/Platform.h"
+#include "khy/Platform.h"
 
 #include <algorithm>
 
-namespace kke {
+namespace khy {
 
 unsigned usableCpuCount() { return platform::usableCpuCount(); }
 
@@ -27,4 +27,4 @@ ResourceBudget computeBudget(const EngineSettings& s, unsigned cores) {
     return b;
 }
 
-} // namespace kke
+} // namespace khy

@@ -13,8 +13,8 @@
 //   city.stats() -> {pieces, fromPack, standIns, officeWalls}
 //   city.clear()   every piece it placed taken away again
 
-#include "kke/Module.h"
-#include "kke/modules/ModelModule.h"
+#include "khy/Module.h"
+#include "khy/modules/ModelModule.h"
 
 #include "TownDresser.h"
 
@@ -22,32 +22,32 @@
 #include <memory>
 #include <vector>
 
-namespace kke {
+namespace khy {
 class ScriptModule;
 }
 
 namespace worlds {
 
-class WorldsCityModule : public kke::Module {
+class WorldsCityModule : public khy::Module {
 public:
     const char* name() const override { return "WorldsCity"; }
     bool drawsOnGlTier() const override { return true; } // its drawing goes through the RHI the GL tier runs
-    std::vector<kke::ModuleDependency> dependencies() const override;
-    void init(kke::Application& app) override;
-    void update(const kke::UpdateContext& ctx) override;
+    std::vector<khy::ModuleDependency> dependencies() const override;
+    void init(khy::Application& app) override;
+    void update(const khy::UpdateContext& ctx) override;
     void shutdown() override;
 
     void clear();
     size_t pending() const { return m_queue.size() - m_next; }
 
 private:
-    kke::ModelModule* m_models = nullptr;
-    kke::ScriptModule* m_scripts = nullptr;
-    kke_crowd::TownDresser m_dresser;
-    std::vector<kke_crowd::KitPiece> m_queue; // what city.kit asked for, placed m_perFrame a frame
+    khy::ModelModule* m_models = nullptr;
+    khy::ScriptModule* m_scripts = nullptr;
+    khy_crowd::TownDresser m_dresser;
+    std::vector<khy_crowd::KitPiece> m_queue; // what city.kit asked for, placed m_perFrame a frame
     size_t m_next = 0;
     size_t m_perFrame = 1500;
-    std::vector<kke::ModelModule::InstanceId> m_instances;
+    std::vector<khy::ModelModule::InstanceId> m_instances;
 };
 
 } // namespace worlds

@@ -5,7 +5,7 @@ Makes a throw-away game folder (a cube prefab with a kinematic body and a script
 velocity, as lesson 0g's lift does), runs a game program headless on it and checks the log: after 24 frames the body
 has risen about 0.4 m and the model with it, not left where it was (you rode an invisible lift).
 
-  python3 tools/editor/kinematic_lift_check.py BIN_DIR [PROGRAM]     (BIN_DIR is the build's bin folder; PROGRAM defaults to games/kke_demo)
+  python3 tools/editor/kinematic_lift_check.py BIN_DIR [PROGRAM]     (BIN_DIR is the build's bin folder; PROGRAM defaults to games/khy_demo)
 Needs a display or SDL_VIDEO_DRIVER=offscreen and a Vulkan driver (lavapipe is fine), as for the other checks.
 """
 import os, re, subprocess, sys, tempfile
@@ -55,14 +55,14 @@ def main():
         print(__doc__)
         return 2
     bin_dir = os.path.abspath(sys.argv[1])
-    program = os.path.join(bin_dir, sys.argv[2] if len(sys.argv) > 2 else "games/kke_demo")
-    with tempfile.TemporaryDirectory(prefix="kke_g105_") as game:
+    program = os.path.join(bin_dir, sys.argv[2] if len(sys.argv) > 2 else "games/khy_demo")
+    with tempfile.TemporaryDirectory(prefix="khy_g105_") as game:
         for sub in ("scripts", "prefabs", os.path.join("assets", "shapes")):
             os.makedirs(os.path.join(game, sub))
         open(os.path.join(game, "scripts", "g105.lua"), "w").write(LUA)
         open(os.path.join(game, "prefabs", "g105_lift.prefab.json"), "w").write(PREFAB)
         open(os.path.join(game, "assets", "shapes", "cube.obj"), "w").write(CUBE)
-        env = dict(os.environ, KKE_SCRIPTS_DIR=os.path.join(game, "scripts"), KKE_WINDOW="480x270", KKE_FIXED_DT="60", KKE_QUIT_AT_FRAME="200")
+        env = dict(os.environ, KHY_SCRIPTS_DIR=os.path.join(game, "scripts"), KHY_WINDOW="480x270", KHY_FIXED_DT="60", KHY_QUIT_AT_FRAME="200")
         run = subprocess.run([program], env=env, cwd=os.path.join(bin_dir, "runtime"), capture_output=True, text=True, timeout=240)
         line = next((l for l in (run.stdout + run.stderr).splitlines() if "G105 RESULT" in l), "")
     print(line or "no G105 RESULT line (the script did not run)")

@@ -16,7 +16,7 @@ settings:
     default: "-50 deg"
     range: "fixed in EditorGeneratedUi.cpp"
     does: how steeply the camera looks down when it shows a piece's room or cell
-  - name: KKE_OPTION_GENERATED
+  - name: KHY_OPTION_GENERATED
     default: unset
     range: "1"
     does: dungeon demo only, a WFC level beside the camera with one wall picked and its cell shown (pictures)
@@ -32,7 +32,7 @@ a piece there.
 
 ## The fix
 
-`kke/Gen.h`: `Placement` gained `stage`, `rule`, `source`, `cell`, `node`;
+`khy/Gen.h`: `Placement` gained `stage`, `rule`, `source`, `cell`, `node`;
 `Layout` gained `cellSource`, `nodeAt`, `sourceAt`. `GenDungeon.cpp` fills
 them in `dress()` (floors, walls by side, marker pieces) and `wfcMap` records
 the tile, turn and block behind each cell. `ScriptGen.cpp` passes them to
@@ -45,7 +45,7 @@ C++ generators. `EditorGeneratedUi.cpp`: the section, the outlines,
 `Gen.PlacementsSayWhatMadeThem` (every piece has a stage, rule and cell in
 range, every WFC piece names its tile, the story is not in the JSON) and
 `ScriptGen.PlacementsCarryTheirStoryToLua`. By hand:
-`cd /media/development/Software/kk-engine/play && KKE_OPTION_GENERATED=1 KKE_EDITOR=1 ./kke demo dungeon_demo`:
+`cd /media/development/Software/kk-engine/play && KHY_OPTION_GENERATED=1 KHY_EDITOR=1 ./khy demo dungeon_demo`:
 a WFC level appears, a
 wall is picked, the camera looks down on its orange cell; the inspector says
 "wfc v1, seed 7", the wall's side and the WFC tile.

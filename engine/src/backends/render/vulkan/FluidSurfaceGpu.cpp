@@ -1,8 +1,8 @@
 #include "../../../FluidSurfaceGpu.h"
 
-#include "kke/Application.h"
-#include "kke/Pipeline.h"
-#include "kke/Renderer.h"
+#include "khy/Application.h"
+#include "khy/Pipeline.h"
+#include "khy/Renderer.h"
 #include "Buffer.h"
 #include "PipelineCache.h"
 #include "QueueWait.h"
@@ -20,7 +20,7 @@
 #include <algorithm>
 #include <cstddef>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -454,4 +454,4 @@ void VulkanFluidGpu::water(rhi::CommandList& list, rhi::BindGroup lighting, cons
 
 std::unique_ptr<FluidSurfaceRenderer::Gpu> FluidSurfaceRenderer::Gpu::make(Application& app) { return std::make_unique<VulkanFluidGpu>(app); }
 
-} // namespace kke
+} // namespace khy

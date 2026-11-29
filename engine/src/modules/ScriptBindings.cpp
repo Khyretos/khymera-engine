@@ -1,5 +1,5 @@
 // ScriptModule's v2 bindings (docs/SCRIPTING.md): models, FEMFX breakables,
-// RmlUi documents, scenes and networking. The core bindings (kke, physics,
+// RmlUi documents, scenes and networking. The core bindings (khy, physics,
 // audio, input, camera) are in ScriptModule.cpp.
 //
 // Every binding follows the same rules:
@@ -13,48 +13,48 @@
 //   reason, so a script can carry on; a wrong argument raises an error.
 // - Paths a script names stay inside the game's folders: no absolute
 //   paths, no "..".
-#include "kke/GameManifest.h"
-#include "kke/Isolation.h"
-#include "kke/Text.h"
-#include "kke/DevTools.h"
-#include "kke/LuaAux.h"
-#include "kke/MaterialGraph.h"
-#include "kke/Parse.h"
-#include "kke/ProjectHistory.h"
-#include "kke/RuntimeFolder.h"
-#include "kke/modules/ScriptModule.h"
-#include "kke/UserData.h"
+#include "khy/GameManifest.h"
+#include "khy/Isolation.h"
+#include "khy/Text.h"
+#include "khy/DevTools.h"
+#include "khy/LuaAux.h"
+#include "khy/MaterialGraph.h"
+#include "khy/Parse.h"
+#include "khy/ProjectHistory.h"
+#include "khy/RuntimeFolder.h"
+#include "khy/modules/ScriptModule.h"
+#include "khy/UserData.h"
 
-#include "kke/AnimRig.h"
-#include "kke/Mocap.h"
-#include "kke/Application.h"
-#include "kke/GroundMist.h"
-#include "kke/DataFile.h"
-#include "kke/Log.h"
-#include "kke/ParticleLibrary.h"
-#include "kke/net/ScriptSpawns.h"
-#include "kke/RmlTextSafety.h"
-#include "kke/ShadingRate.h"
-#include "kke/modules/AudioModule.h"
-#include "kke/WeaponSounds.h"
-#include "kke/modules/GameShellModule.h"
-#include "kke/ai/AiScript.h"
-#include "kke/ModelShape.h"
-#include "kke/UnityModelFind.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/modules/ThumbnailModule.h"
-#include "kke/modules/UiModule.h"
-#include "kke/ChargedStrike.h"
-#include "kke/LuaCharge.h"
-#if KKE_ENABLE_FEMFX
-#include "kke/FracturePattern.h"
-#include "kke/modules/PhysicsModule.h"
+#include "khy/AnimRig.h"
+#include "khy/Mocap.h"
+#include "khy/Application.h"
+#include "khy/GroundMist.h"
+#include "khy/DataFile.h"
+#include "khy/Log.h"
+#include "khy/ParticleLibrary.h"
+#include "khy/net/ScriptSpawns.h"
+#include "khy/RmlTextSafety.h"
+#include "khy/ShadingRate.h"
+#include "khy/modules/AudioModule.h"
+#include "khy/WeaponSounds.h"
+#include "khy/modules/GameShellModule.h"
+#include "khy/ai/AiScript.h"
+#include "khy/ModelShape.h"
+#include "khy/UnityModelFind.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/modules/ThumbnailModule.h"
+#include "khy/modules/UiModule.h"
+#include "khy/ChargedStrike.h"
+#include "khy/LuaCharge.h"
+#if KHY_ENABLE_FEMFX
+#include "khy/FracturePattern.h"
+#include "khy/modules/PhysicsModule.h"
 #endif
-#if KKE_ENABLE_JOLT
-#include "kke/modules/RigidBodyModule.h"
+#if KHY_ENABLE_JOLT
+#include "khy/modules/RigidBodyModule.h"
 #endif
-#if KKE_ENABLE_NET
-#include "kke/modules/NetModule.h"
+#if KHY_ENABLE_NET
+#include "khy/modules/NetModule.h"
 #endif
 
 #include <cctype>
@@ -81,7 +81,7 @@
 #include <sstream>
 #include <cstring>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -121,13 +121,13 @@ bool uiTween(const std::string& name, ui::Curve& curve, ui::Ease& ease) {
 }
 
 std::string baseDir() {
-    const char* base = kke::runtimeBasePath();
+    const char* base = khy::runtimeBasePath();
     return base ? base : "";
 }
 
 // Script ids are plain integers; this reads one or raises a clear error.
 int checkId(lua_State* L, int index, const char* what) {
-    if (!lua_isinteger(L, index)) kke::luaError(L, "%s: expected an id (an integer), got %s", what, luaL_typename(L, index));
+    if (!lua_isinteger(L, index)) khy::luaError(L, "%s: expected an id (an integer), got %s", what, luaL_typename(L, index));
     return int(lua_tointeger(L, index));
 }
 
@@ -151,7 +151,7 @@ void ScriptModule::heardClick(const ui::ElementEvent& event) {
     ui::Element e = event.target();
     const ui::Document doc = e.document();
     if (!doc) return;
-    const int id = doc.root().attributeInt("data-kke-script-doc", 0);
+    const int id = doc.root().attributeInt("data-khy-script-doc", 0);
     if (event.type == "dragdrop") { // ui.onDrop (ENG-F43): the dragged element landed on e or a parent
         const ui::Element dragged = event.dragged();
         if (!dragged || dragged.id().empty()) return;
@@ -180,7 +180,7 @@ std::string ScriptModule::gameFolder() const {
 }
 
 std::string ScriptModule::projectFolder() const {
-    if (const char* project = dev::env("KKE_PROJECT_DIR"); project && *project) {
+    if (const char* project = dev::env("KHY_PROJECT_DIR"); project && *project) {
         std::error_code ec;
         if (std::filesystem::is_directory(project, ec)) return project;
     }
@@ -257,7 +257,7 @@ std::vector<std::string> ScriptModule::sceneFolders() const {
     std::error_code ec;
     const std::filesystem::path own = std::filesystem::path(gameFolder()) / "scenes";
     if (!gameFolder().empty() && std::filesystem::is_directory(own, ec)) out.push_back(own.string());
-    const std::string shared = findAssetFolder("scenes", {"KKE_SCENES_DIR"}, baseDir());
+    const std::string shared = findAssetFolder("scenes", {"KHY_SCENES_DIR"}, baseDir());
     if (!shared.empty() && std::filesystem::absolute(shared, ec) != std::filesystem::absolute(own, ec)) out.push_back(shared);
     return out;
 }
@@ -274,9 +274,9 @@ void ScriptModule::startCatalogScan() {
     std::string root;
     {
         std::string project = gameFolder();
-        if (const char* dir = dev::env("KKE_PROJECT_DIR"); dir && *dir) project = dir;
+        if (const char* dir = dev::env("KHY_PROJECT_DIR"); dir && *dir) project = dir;
         const bool exported = isExportedGame(); // its packs are in its runtime folder, not beside its scripts
-        const char* record = dev::env("KKE_RECORD_PACKS"); // an export's art recording run (tools/packaging/export_game.py)
+        const char* record = dev::env("KHY_RECORD_PACKS"); // an export's art recording run (tools/packaging/export_game.py)
         root = scriptPackFolder(project, exported, baseDir(), record ? record : "");
         if (root.empty() && !exported && !project.empty() && !(manifest.packsListed && manifest.packs.empty())) // "packs": [] asks for none: nothing is missing
             log::get(name())->info("this project has no assets/synty of its own, so it has no packs: python3 tools/project/isolate.py NAME copies "
@@ -287,14 +287,14 @@ void ScriptModule::startCatalogScan() {
         if (manifest.packs.empty()) root.clear();
     }
     // The game's own models: models/ (the old layout), else assets/ (the project layout, where import puts them).
-    // Opened as a project (the Projects page, ./kke open): that folder, as the editor's Files and Import use.
+    // Opened as a project (the Projects page, ./khy open): that folder, as the editor's Files and Import use.
     std::string game = gameFolder();
-    if (const char* project = dev::env("KKE_PROJECT_DIR"); project && *project) game = project;
+    if (const char* project = dev::env("KHY_PROJECT_DIR"); project && *project) game = project;
     std::error_code ec;
     std::string own = (std::filesystem::path(game) / "models").string();
     if (!std::filesystem::is_directory(own, ec)) own = (std::filesystem::path(game) / "assets").string();
     if (game.empty()) own.clear();
-    // A scripts folder somewhere else (KKE_SCRIPTS_DIR, a proof folder) with its own models/ (BUG-098).
+    // A scripts folder somewhere else (KHY_SCRIPTS_DIR, a proof folder) with its own models/ (BUG-098).
     std::string scriptsModels;
     const std::filesystem::path sm = std::filesystem::path(m_dir) / "models";
     if (std::filesystem::is_directory(sm, ec) &&
@@ -406,9 +406,9 @@ void ScriptModule::bindModels() {
         ModelModule::ModelId id = 0;
         std::string why;
         // "unity:<pack>/<name>": a model from an unpacked Unity Asset Store pack (task 175b,
-        // kke/UnityModelFind.h): assets/unity-store, or KKE_UNITY_STORE_DIR.
+        // khy/UnityModelFind.h): assets/unity-store, or KHY_UNITY_STORE_DIR.
         if (name.rfind("unity:", 0) == 0) {
-            const std::string root = findAssetFolder("assets/unity-store", { "KKE_UNITY_STORE_DIR" }, baseDir());
+            const std::string root = findAssetFolder("assets/unity-store", { "KHY_UNITY_STORE_DIR" }, baseDir());
             UnityModelRef ref;
             if (!findUnityModel(root, name.substr(6), ref, &why)) {
                 lua_pushnil(L);
@@ -448,7 +448,7 @@ void ScriptModule::bindModels() {
             return 1;
         }
         // The same lookup as the engine's own loadAsset (BUG-098): a pack's asset, then the file in the
-        // game's folder, the scripts folder (KKE_SCRIPTS_DIR) or the runtime folder.
+        // game's folder, the scripts folder (KHY_SCRIPTS_DIR) or the runtime folder.
         const CatalogAsset* a = catalog().findQualified(name, &why);
         if (!a && why.empty() && !safeRelativePath(name))
             return luaL_error(L, "models.load: '%s' must be an asset name or a relative path inside the game's folder", name.c_str());
@@ -517,7 +517,7 @@ void ScriptModule::bindModels() {
         auto* thumbs = m_app ? m_app->getModule<ThumbnailModule>() : nullptr;
         if (!thumbs) {
             lua_pushnil(L);
-            lua_pushstring(L, "no pictures in this game (add kke::ThumbnailModule)");
+            lua_pushstring(L, "no pictures in this game (add khy::ThumbnailModule)");
             return 2;
         }
         if (!thumbs->unavailable().empty()) {
@@ -604,7 +604,7 @@ void ScriptModule::bindModels() {
         const auto id = ModelModule::InstanceId(checkId(L, idx, what));
         for (const ModelInstance& m : m_models)
             if (m.id == id) return id;
-        kke::luaError(L, "%s: %d is not a model spawned by a script", what, int(id));
+        khy::luaError(L, "%s: %d is not a model spawned by a script", what, int(id));
         return 0;
     };
     // models.valid(inst) -> true while inst is a model a script spawned and nothing has removed (a reload of the script that
@@ -673,21 +673,21 @@ void ScriptModule::bindModels() {
         return 1;
     });
 
-    // ---- matgraph.*: material graphs (task 220b, kke/MaterialGraph.h, docs/MATERIAL_GRAPH.md)
+    // ---- matgraph.*: material graphs (task 220b, khy/MaterialGraph.h, docs/MATERIAL_GRAPH.md)
     // The graph at `index`: a materials/<name>.matgraph.json in the game's folder, or a table {name, nodes, wires}.
     auto readMatGraph = [this](lua_State* L, int index, const char* what, NodeGraph& graph, std::string& name) {
         if (lua_type(L, index) == LUA_TSTRING) {
             const std::string file = lua_tostring(L, index);
-            if (!safeRelativePath(file)) kke::luaError(L, "%s: '%s' is not a path inside the game's folder", what, file.c_str());
+            if (!safeRelativePath(file)) khy::luaError(L, "%s: '%s' is not a path inside the game's folder", what, file.c_str());
             const std::filesystem::path path = std::filesystem::path(gameFolder()) / file;
             isolation::ifstream in(path, std::ios::binary);
-            if (!in) kke::luaError(L, "%s: can't read %s", what, path.generic_string().c_str());
+            if (!in) khy::luaError(L, "%s: can't read %s", what, path.generic_string().c_str());
             std::stringstream text;
             text << in.rdbuf();
             try {
                 graph = NodeGraph::fromJson(text.str(), file);
             } catch (const std::exception& e) {
-                kke::luaError(L, "%s: %s", what, e.what());
+                khy::luaError(L, "%s: %s", what, e.what());
             }
             name = path.filename().string();
             if (const size_t dot = name.find('.'); dot != std::string::npos) name.resize(dot);
@@ -698,19 +698,19 @@ void ScriptModule::bindModels() {
         name = lua_type(L, -1) == LUA_TSTRING ? lua_tostring(L, -1) : "";
         lua_pop(L, 1);
         if (name.empty() || !safeRelativePath(name) || name.find('/') != std::string::npos)
-            kke::luaError(L, "%s: the graph needs a name (letters, digits, _ and -), e.g. name = \"brick_wall\"", what);
+            khy::luaError(L, "%s: the graph needs a name (letters, digits, _ and -), e.g. name = \"brick_wall\"", what);
         std::vector<matgraph::Part> parts;
         lua_getfield(L, index, "nodes");
-        if (!lua_istable(L, -1)) kke::luaError(L, "%s: nodes = { key = { \"type\", pin = value, ... } } is missing", what);
+        if (!lua_istable(L, -1)) khy::luaError(L, "%s: nodes = { key = { \"type\", pin = value, ... } } is missing", what);
         const int nodes = lua_gettop(L);
         lua_pushnil(L);
         while (lua_next(L, nodes)) {
             matgraph::Part p;
-            if (lua_type(L, -2) != LUA_TSTRING || !lua_istable(L, -1)) kke::luaError(L, "%s: each node is key = { \"type\", ... }", what);
+            if (lua_type(L, -2) != LUA_TSTRING || !lua_istable(L, -1)) khy::luaError(L, "%s: each node is key = { \"type\", ... }", what);
             p.key = lua_tostring(L, -2);
             const int t = lua_gettop(L);
             lua_rawgeti(L, t, 1);
-            if (lua_type(L, -1) != LUA_TSTRING) kke::luaError(L, "%s: node '%s' needs its type first, e.g. { \"noise\", scale = 8 }", what, p.key.c_str());
+            if (lua_type(L, -1) != LUA_TSTRING) khy::luaError(L, "%s: node '%s' needs its type first, e.g. { \"noise\", scale = 8 }", what, p.key.c_str());
             p.type = lua_tostring(L, -1);
             lua_pop(L, 1);
             lua_pushnil(L);
@@ -719,13 +719,13 @@ void ScriptModule::bindModels() {
                     std::string value;
                     if (lua_istable(L, -1)) {
                         const glm::vec3 v = ScriptVM::toVec3(L, lua_gettop(L));
-                        value = kke::floatText(v.x) + " " + kke::floatText(v.y) + " " + kke::floatText(v.z);
+                        value = khy::floatText(v.x) + " " + khy::floatText(v.y) + " " + khy::floatText(v.z);
                     } else if (lua_type(L, -1) == LUA_TNUMBER || lua_type(L, -1) == LUA_TSTRING) {
                         lua_pushvalue(L, -1);
                         value = lua_tostring(L, -1);
                         lua_pop(L, 1);
                     } else {
-                        kke::luaError(L, "%s: node '%s' pin '%s' needs a number, text or Vec", what, p.key.c_str(), lua_tostring(L, -2));
+                        khy::luaError(L, "%s: node '%s' pin '%s' needs a number, text or Vec", what, p.key.c_str(), lua_tostring(L, -2));
                     }
                     p.values[lua_tostring(L, -2)] = value;
                 }
@@ -745,13 +745,13 @@ void ScriptModule::bindModels() {
                     lua_pop(L, 1);
                     break;
                 }
-                if (lua_type(L, -1) != LUA_TSTRING) kke::luaError(L, "%s: each wire is \"part.pin -> part.pin\"", what);
+                if (lua_type(L, -1) != LUA_TSTRING) khy::luaError(L, "%s: each wire is \"part.pin -> part.pin\"", what);
                 wires.emplace_back(lua_tostring(L, -1));
                 lua_pop(L, 1);
             }
         lua_pop(L, 1);
         std::string why;
-        if (!matgraph::fromParts(name, parts, wires, graph, &why)) kke::luaError(L, "%s: %s", what, why.c_str());
+        if (!matgraph::fromParts(name, parts, wires, graph, &why)) khy::luaError(L, "%s: %s", what, why.c_str());
     };
     // matgraph.check(graph) -> { {code, message, error, node}, ... }: what is wrong (empty when it bakes).
     vm.registerFunction("matgraph", "check", [readMatGraph](lua_State* L) {
@@ -952,7 +952,7 @@ void ScriptModule::bindModels() {
         return 1;
     });
     // models.find("UAL1") -> the instances whose model or name has that text in it (any case), oldest first: how a model's
-    // own node graph finds its model (kke/GameNodes.h node.owned).
+    // own node graph finds its model (khy/GameNodes.h node.owned).
     vm.registerFunction("models", "find", [this, models](lua_State* L) {
         std::string part = luaL_checkstring(L, 1);
         for (char& c : part) c = char(std::tolower(static_cast<unsigned char>(c)));
@@ -995,10 +995,10 @@ void ScriptModule::bindModels() {
             if (d)
                 for (size_t k = 0; k < d->animations.size(); ++k)
                     if (d->animations[k].name == want) clip = int(k);
-            if (clip < 0) kke::luaError(L, "%s: the model has no clip named '%s' (see models.clips)", what, want.c_str());
+            if (clip < 0) khy::luaError(L, "%s: the model has no clip named '%s' (see models.clips)", what, want.c_str());
             return clip;
         } else if (!allowNil || !lua_isnoneornil(L, idx)) {
-            kke::luaError(L, "%s: clip must be a name%s", what, allowNil ? ", a number or nil" : " or a number");
+            khy::luaError(L, "%s: clip must be a name%s", what, allowNil ? ", a number or nil" : " or a number");
         }
         if (clip >= 0 && (!d || clip >= int(d->animations.size())))
             return luaL_error(L, "%s: clip %d doesn't exist (the model has %d)", what, clip + 1, d ? int(d->animations.size()) : 0);
@@ -1165,7 +1165,7 @@ void ScriptModule::bindModels() {
         return 2;
     });
     // models.centreAt(model, from, to) -> Vec (model space): the middle of the vertices between those
-    // heights (fractions of the box, 0 bottom .. 1 top), e.g. a torch's head at 0.9..1 (kke/ModelShape.h).
+    // heights (fractions of the box, 0 bottom .. 1 top), e.g. a torch's head at 0.9..1 (khy/ModelShape.h).
     vm.registerFunction("models", "centreAt", [models](lua_State* L) {
         const ModelData* d = models->model(ModelModule::ModelId(checkId(L, 1, "models.centreAt")));
         if (!d) return luaL_error(L, "models.centreAt: %d is not a loaded model", int(lua_tointeger(L, 1)));
@@ -1175,14 +1175,14 @@ void ScriptModule::bindModels() {
         return 1;
     });
     // models.walkTop(model) -> height (model space) of the face you stand on: the area-weighted middle
-    // height of its upward faces, not its highest bump (kke/ModelShape.h).
+    // height of its upward faces, not its highest bump (khy/ModelShape.h).
     vm.registerFunction("models", "walkTop", [models](lua_State* L) {
         const ModelData* d = models->model(ModelModule::ModelId(checkId(L, 1, "models.walkTop")));
         if (!d) return luaL_error(L, "models.walkTop: %d is not a loaded model", int(lua_tointeger(L, 1)));
         lua_pushnumber(L, static_cast<lua_Number>(modelWalkTop(*d)));
         return 1;
     });
-    // models.islands(model) -> {{pos, size, right, up, forward, uv, tris}...}: the model's pieces (kke::modelIslands): its
+    // models.islands(model) -> {{pos, size, right, up, forward, uv, tris}...}: the model's pieces (khy::modelIslands): its
     // islands of connected triangles, each as its own box (pos its middle, size along its axes, longest first; right, up
     // and forward those axes as Vecs) and the middle of its texture coordinates (which swatch of an atlas it wears). A
     // Synty building's planks, trims, sheets and hinges: build it again as a breakable piece by piece (Kees 2026-11-29).
@@ -1219,8 +1219,8 @@ void ScriptModule::bindModels() {
 }
 
 // ------------------------------------------------------------- breakable.*
-// charge.update(key, dt, held [, settings]) -> state: a hold-to-charge strike (kke/ChargedStrike.h), one per key (a
-// player's slap, a hammer). settings is an item's "charge" block (kke/LuaCharge.h), read when given; the state is
+// charge.update(key, dt, held [, settings]) -> state: a hold-to-charge strike (khy/ChargedStrike.h), one per key (a
+// player's slap, a hammer). settings is an item's "charge" block (khy/LuaCharge.h), read when given; the state is
 // {charging, held, charge, sweet, windBack, released, tap, force, radius, damage}, released for one frame.
 // charge.state(key) -> the same without a step (nil for an unknown key); charge.cancel(key) drops a charge unstruck.
 void ScriptModule::bindCharge() {
@@ -1256,7 +1256,7 @@ void ScriptModule::bindCharge() {
 }
 
 void ScriptModule::bindBreakables() {
-#if KKE_ENABLE_FEMFX
+#if KHY_ENABLE_FEMFX
     auto* femfx = m_app->getModule<PhysicsModule>();
     if (!femfx) return;
     ScriptVM& vm = *m_vm;
@@ -1285,7 +1285,7 @@ void ScriptModule::bindBreakables() {
         const std::string want = ScriptVM::fieldString(L, table, "material", "stone");
         for (const Preset& p : *presets)
             if (want == p.name) return p;
-        kke::luaError(L, "%s: unknown material '%s' (glass, stone, wood, ice, iron)", what, want.c_str());
+        khy::luaError(L, "%s: unknown material '%s' (glass, stone, wood, ice, iron)", what, want.c_str());
         return presets->front();
     };
     auto budget = [this](lua_State* L, const char* what) {
@@ -1293,7 +1293,7 @@ void ScriptModule::bindBreakables() {
         size_t mine = 0;
         for (const Breakable& b : m_breakables) mine += b.source == src;
         if (mine >= maxBreakablesPerScript)
-            kke::luaError(L, "%s: this script already has %d breakables (maxBreakablesPerScript)", what, int(maxBreakablesPerScript));
+            khy::luaError(L, "%s: this script already has %d breakables (maxBreakablesPerScript)", what, int(maxBreakablesPerScript));
         return src;
     };
 
@@ -1368,7 +1368,7 @@ void ScriptModule::bindBreakables() {
         const auto id = uint32_t(checkId(L, idx, what));
         for (Breakable& b : m_breakables)
             if (b.handle == id) return b;
-        kke::luaError(L, "%s: %d is not a breakable made by a script", what, int(id));
+        khy::luaError(L, "%s: %d is not a breakable made by a script", what, int(id));
         return m_breakables.front();
     };
     vm.registerFunction("breakable", "remove", [this, femfx, owned](lua_State* L) {
@@ -1395,7 +1395,7 @@ void ScriptModule::bindBreakables() {
 }
 
 void ScriptModule::checkBreaks() {
-#if KKE_ENABLE_FEMFX
+#if KHY_ENABLE_FEMFX
     auto* femfx = m_app->getModule<PhysicsModule>();
     if (!femfx) return;
     for (size_t i = 0; i < m_breakables.size(); ++i) {
@@ -1426,8 +1426,8 @@ void ScriptModule::bindUi() {
         ui::Document doc = ui->loadText(rml, url);
         if (!doc) return luaL_error(L, "%s: the UI couldn't load the document (see the log for why)", what.c_str());
         const int id = m_nextId++;
-        doc.root().setAttribute("data-kke-script-doc", std::to_string(id));
-        doc.root().setAttribute("data-kke-script", src); // the editor's UI tab: which script opened it
+        doc.root().setAttribute("data-khy-script-doc", std::to_string(id));
+        doc.root().setAttribute("data-khy-script", src); // the editor's UI tab: which script opened it
         for (const char* event : { "click", "dragdrop" }) doc.root().listen(event, [this](const ui::ElementEvent& e) { heardClick(e); });
         doc.show(true);
         m_documents.push_back({id, doc, src});
@@ -1458,16 +1458,16 @@ void ScriptModule::bindUi() {
     auto element = [this](lua_State* L, const char* what) -> ui::Element {
         const int id = checkId(L, 1, what);
         Document* d = document(id);
-        if (!d || d->source != m_vm->currentSource()) kke::luaError(L, "%s: %d is not a document this script opened", what, id);
+        if (!d || d->source != m_vm->currentSource()) khy::luaError(L, "%s: %d is not a document this script opened", what, id);
         const char* elementId = luaL_checkstring(L, 2);
         ui::Element e = d->doc.find(elementId);
-        if (!e) kke::luaError(L, "%s: %s has no element with id '%s'", what, std::filesystem::path(d->doc.source()).filename().string().c_str(), elementId);
+        if (!e) khy::luaError(L, "%s: %s has no element with id '%s'", what, std::filesystem::path(d->doc.source()).filename().string().c_str(), elementId);
         return e;
     };
     // ui.profile() -> "phone" | "desktop" | "console": what kind of screen
-    // the game's menus are for (kke/UiProfile.h). Every document's body
-    // also carries the class kke-phone/kke-desktop/kke-console and
-    // kke-portrait/kke-landscape, so RCSS can lay a menu out per screen.
+    // the game's menus are for (khy/UiProfile.h). Every document's body
+    // also carries the class khy-phone/khy-desktop/khy-console and
+    // khy-portrait/khy-landscape, so RCSS can lay a menu out per screen.
     vm.registerFunction("ui", "profile", [this](lua_State* L) {
         lua_pushstring(L, uiProfileName(m_app->uiProfile()));
         return 1;
@@ -1523,7 +1523,7 @@ void ScriptModule::bindUi() {
     auto ownedDoc = [this](lua_State* L, const char* what) -> Document& {
         const int id = checkId(L, 1, what);
         Document* d = document(id);
-        if (!d || d->source != m_vm->currentSource()) kke::luaError(L, "%s: %d is not a document this script opened", what, id);
+        if (!d || d->source != m_vm->currentSource()) khy::luaError(L, "%s: %d is not a document this script opened", what, id);
         return *d;
     };
     // ui.scale(doc [, factor [, {player = true}]]) -> factor: the size of a whole page, px and dp alike, as a browser's
@@ -1667,7 +1667,7 @@ void ScriptModule::dispatchClicks() {
 
 // ----------------------------------------------------------------- scene.*
 void ScriptModule::bindScenes() {
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     auto* models = m_app->getModule<ModelModule>();
     if (!models) return;
     ScriptVM& vm = *m_vm;
@@ -1790,7 +1790,7 @@ void ScriptModule::bindScenes() {
         const int id = checkId(L, 1, what);
         for (Scene& s : m_scenes)
             if (s.id == id && s.source == m_vm->currentSource()) return s;
-        kke::luaError(L, "%s: %d is not a scene this script loaded", what, id);
+        khy::luaError(L, "%s: %d is not a scene this script loaded", what, id);
         return m_scenes.front();
     };
     vm.registerFunction("scene", "unload", [this, models, owned](lua_State* L) {
@@ -1834,11 +1834,11 @@ void ScriptModule::bindScenes() {
 
 // ------------------------------------------------------------------- net.*
 void ScriptModule::bindNet() {
-#if KKE_ENABLE_NET
+#if KHY_ENABLE_NET
     auto* net = m_app->getModule<NetModule>();
     if (!net) return;
     ScriptVM& vm = *m_vm;
-    // net.call / net.handle (kke/ScriptCalls.h): a host or an offline game
+    // net.call / net.handle (khy/ScriptCalls.h): a host or an offline game
     // answers its own calls and its clients'; a client asks the host.
     m_calls = std::make_unique<ScriptCalls>(vm, ScriptCalls::Link{
         [net] { return net->role() != NetModule::Role::Client; },
@@ -1851,18 +1851,18 @@ void ScriptModule::bindNet() {
         [net] { return int(net->localPlayerId()); },
         [this](const std::function<bool()>& run) { return runCallAtomically(run); },
     });
-    m_calls->maxPayloadBytes = kke::net::kMaxEventBytes;
+    m_calls->maxPayloadBytes = khy::net::kMaxEventBytes;
     m_calls->warn = [this](const std::string& line) { log::get(name())->warn("{}", line); };
     m_calls->bind();
-    // net.table / net.watch (kke/ScriptTables.h): the tables live where
+    // net.table / net.watch (khy/ScriptTables.h): the tables live where
     // the sv_ scripts run; everyone watches.
-    kke::net::TableLimits limits;
-    limits.maxEventBytes = kke::net::kMaxEventBytes;
+    khy::net::TableLimits limits;
+    limits.maxEventBytes = khy::net::kMaxEventBytes;
     m_tables = std::make_unique<ScriptTables>(vm, ScriptTables::Link{
         [net] { return net->role() != NetModule::Role::Client; },
         [net] { return net->role() == NetModule::Role::Client && net->connected(); },
         [net](uint16_t kind, const std::vector<uint8_t>& bytes) { net->sendEvent(kind, bytes); },
-        [net](int player, const std::vector<uint8_t>& bytes) { net->sendEventTo(uint8_t(player), kke::net::kTableRows, bytes); },
+        [net](int player, const std::vector<uint8_t>& bytes) { net->sendEventTo(uint8_t(player), khy::net::kTableRows, bytes); },
     }, limits);
     m_tables->warn = m_calls->warn;
     m_tables->bind();
@@ -1870,7 +1870,7 @@ void ScriptModule::bindNet() {
         if (!joined) m_tables->playerLeft(id);
     });
     net->addEventListener([this, net](const net::GameEventMsg& e) {
-        if (e.kind == kke::net::kTableSubscribe || e.kind == kke::net::kTableUnsubscribe || e.kind == kke::net::kTableRows) {
+        if (e.kind == khy::net::kTableSubscribe || e.kind == khy::net::kTableUnsubscribe || e.kind == khy::net::kTableRows) {
             m_tables->received(e.kind, e.fromPlayer, e.payload);
             return;
         }
@@ -1918,14 +1918,14 @@ void ScriptModule::bindNet() {
     });
     // Groups (docs/NETWORKING.md "Groups"): the host puts players in rooms.
     auto hostOnly = [net](lua_State* L, const char* what) {
-        if (net->role() != NetModule::Role::Host) kke::luaError(L, "%s: only the host puts players in groups", what);
+        if (net->role() != NetModule::Role::Host) khy::luaError(L, "%s: only the host puts players in groups", what);
         const lua_Integer id = luaL_checkinteger(L, 1);
-        if (id < 0 || id > lua_Integer(kke::net::kMaxPlayers)) kke::luaError(L, "%s: %d isn't a player id", what, int(id));
+        if (id < 0 || id > lua_Integer(khy::net::kMaxPlayers)) khy::luaError(L, "%s: %d isn't a player id", what, int(id));
         return uint8_t(id);
     };
     auto groupArg = [](lua_State* L, int index, const char* what) {
         const lua_Integer g = luaL_checkinteger(L, index);
-        if (g < 0 || g > 65535) kke::luaError(L, "%s: a group is 0 to 65535", what);
+        if (g < 0 || g > 65535) khy::luaError(L, "%s: a group is 0 to 65535", what);
         return uint16_t(g);
     };
     vm.registerFunction("net", "setGroup", [net, hostOnly, groupArg](lua_State* L) {
@@ -1962,7 +1962,7 @@ void ScriptModule::bindNet() {
         const char* name = luaL_checklstring(L, 1, &len);
         if (len == 0 || len > 64 || std::memchr(name, 0, len)) return luaL_error(L, "net.send: the name must be 1-64 characters");
         std::string bytes, err;
-        if (!ScriptVM::encodeValue(L, 2, bytes, err, kke::net::kMaxEventBytes - 1 - len)) return luaL_error(L, "net.send: %s", err.c_str());
+        if (!ScriptVM::encodeValue(L, 2, bytes, err, khy::net::kMaxEventBytes - 1 - len)) return luaL_error(L, "net.send: %s", err.c_str());
         if (!net->connected() && net->role() != NetModule::Role::Host) {
             lua_pushboolean(L, 0);
             return 1;
@@ -1992,7 +1992,7 @@ bool ScriptModule::runCallAtomically(const std::function<bool()>& run) {
     }
     std::vector<std::vector<uint8_t>> held = std::move(m_heldSends);
     m_heldSends.clear();
-#if KKE_ENABLE_NET
+#if KHY_ENABLE_NET
     if (ok)
         if (auto* net = m_app->getModule<NetModule>())
             for (const auto& payload : held) net->sendEvent(NetModule::kScriptEventKind, payload);
@@ -2001,7 +2001,7 @@ bool ScriptModule::runCallAtomically(const std::function<bool()>& run) {
 }
 
 void ScriptModule::dispatchNet() {
-#if KKE_ENABLE_NET
+#if KHY_ENABLE_NET
     if (m_calls)
         if (auto* net = m_app->getModule<NetModule>()) {
             const bool online = net->role() == NetModule::Role::Client && net->connected();
@@ -2052,7 +2052,7 @@ SoundCategory checkCategory(lua_State* L, int index, const char* fn) {
     const std::string n = luaL_checkstring(L, index);
     SoundCategory c{};
     if (!categoryNamed(n, c))
-        kke::luaError(L, "%s: '%s' isn't a sound category (effects, footsteps, voice, ambience, ui, music, alerts)", fn, n.c_str());
+        khy::luaError(L, "%s: '%s' isn't a sound category (effects, footsteps, voice, ambience, ui, music, alerts)", fn, n.c_str());
     return c;
 }
 
@@ -2073,11 +2073,11 @@ void ScriptModule::bindAudio() {
         if (lua_isinteger(L, index)) {
             const lua_Integer id = lua_tointeger(L, index);
             if (id < 1 || id > lua_Integer(m_soundFiles.size()))
-                kke::luaError(L, "%s: %d is not a sound (use audio.sound)", fn, int(id));
+                khy::luaError(L, "%s: %d is not a sound (use audio.sound)", fn, int(id));
             return m_soundFiles[size_t(id - 1)];
         }
         const std::string name = luaL_checkstring(L, index);
-        if (!safeRelativePath(name)) kke::luaError(L, "%s: '%s' must be a relative path inside the game's folder", fn, name.c_str());
+        if (!safeRelativePath(name)) khy::luaError(L, "%s: '%s' must be a relative path inside the game's folder", fn, name.c_str());
         // As models are found: a pack's copy, the game's folder (a project's imported sound), the scripts folder, the runtime.
         const std::vector<std::filesystem::path> files = assetFiles(name);
         if (files.empty()) {
@@ -2088,7 +2088,7 @@ void ScriptModule::bindAudio() {
         if (!s) *why = "'" + name + "' isn't a sound file this engine reads (WAV, FLAC, MP3 or Ogg Vorbis)";
         return s;
     };
-    // Adaptive music (music.*, kke/ScriptMusic.h): its layers are files in the game's folder like audio.sound's.
+    // Adaptive music (music.*, khy/ScriptMusic.h): its layers are files in the game's folder like audio.sound's.
     m_music.attach(
         &audio->mixer(),
         [this, audio](const std::string& name) -> SoundHandle {
@@ -2103,10 +2103,10 @@ void ScriptModule::bindAudio() {
         const auto id = uint32_t(checkId(L, index, fn));
         for (const Sound& s : m_sounds)
             if (s.voice == id) {
-                if (s.source != m_vm->currentSource()) kke::luaError(L, "%s: %d is another script's sound", fn, int(id));
+                if (s.source != m_vm->currentSource()) khy::luaError(L, "%s: %d is another script's sound", fn, int(id));
                 return id;
             }
-        kke::luaError(L, "%s: %d is not a sound this script played (use audio.play)", fn, int(id));
+        khy::luaError(L, "%s: %d is not a sound this script played (use audio.play)", fn, int(id));
         return 0;
     };
 
@@ -2131,7 +2131,7 @@ void ScriptModule::bindAudio() {
         lua_pushinteger(L, id);
         return 1;
     });
-    // audio.beep(hz, seconds) -> sound id: a short made-up electronic beep (kke::synthBeep, the
+    // audio.beep(hz, seconds) -> sound id: a short made-up electronic beep (khy::synthBeep, the
     // destruction demo's C4 arming and countdown beeps), made once per pitch and length, played
     // with audio.play like any loaded sound.
     vm.registerFunction("audio", "beep", [this](lua_State* L) {
@@ -2153,7 +2153,7 @@ void ScriptModule::bindAudio() {
         return 1;
     });
     // audio.clicks({t1, t2, ...}) -> sound id: short mechanical clicks at those times in seconds
-    // (kke::synthClicks, the destruction demo's C4 being pressed onto a wall), made once per list.
+    // (khy::synthClicks, the destruction demo's C4 being pressed onto a wall), made once per list.
     vm.registerFunction("audio", "clicks", [this](lua_State* L) {
         luaL_checktype(L, 1, LUA_TTABLE);
         const lua_Integer n = luaL_len(L, 1);
@@ -2254,7 +2254,7 @@ void ScriptModule::bindAudio() {
         return playVoice(L, std::move(d), "audio.play");
     });
     // audio.event(name, {pos, volume, pitch, loop, category, near, range, fade, intensity, priority})
-    //   -> voice id, or nil + reason: a sound event of the sound library (kke::SoundLibrary,
+    //   -> voice id, or nil + reason: a sound event of the sound library (khy::SoundLibrary,
     //   assets/sounds/sound_events.yaml), one of its recordings picked, played as audio.play plays.
     vm.registerFunction("audio", "event", [audio, playVoice](lua_State* L) {
         const std::string event = luaL_checkstring(L, 1);
@@ -2418,14 +2418,14 @@ void ScriptModule::bindAudio() {
 void ScriptModule::bindNav() {
     ScriptVM& vm = *m_vm;
     auto need = [this](lua_State* L, const char* fn) -> ai::NavMesh& {
-        if (!m_nav || !m_nav->valid()) kke::luaError(L, "%s: there's no navmesh yet (call nav.build first)", fn);
+        if (!m_nav || !m_nav->valid()) khy::luaError(L, "%s: there's no navmesh yet (call nav.build first)", fn);
         return *m_nav;
     };
 
     // nav.build({radius, height, climb, slope, cell, tile, dynamic}) -> true, info; or nil, reason.
     // From the level's collision: every static body (physics.box{static = true}, scenes, terrain).
     vm.registerFunction("nav", "build", [this](lua_State* L) {
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
         auto* rbm = m_app->getModule<RigidBodyModule>();
         if (!rbm) return luaL_error(L, "nav.build: this game has no physics world to build from");
         ai::NavMeshSettings s;
@@ -2667,7 +2667,7 @@ void ScriptModule::bindNav() {
     });
 }
 
-// ---------------------------------------------------------------- crowd.* (ENG-F73, kke/ai/Crowd.h)
+// ---------------------------------------------------------------- crowd.* (ENG-F73, khy/ai/Crowd.h)
 void ScriptModule::bindCrowd() {
     ScriptVM& vm = *m_vm;
     auto* models = m_app->getModule<ModelModule>();
@@ -2675,7 +2675,7 @@ void ScriptModule::bindCrowd() {
         const auto id = ai::Crowd::AgentId(checkId(L, idx, fn));
         for (CrowdMember& c : m_crowdMembers)
             if (c.id == id) return c;
-        kke::luaError(L, "%s: %d is not a crowd agent (crowd.add)", fn, int(id));
+        khy::luaError(L, "%s: %d is not a crowd agent (crowd.add)", fn, int(id));
         return m_crowdMembers.front(); // not reached: luaL_error doesn't return
     };
     // crowd.add(pos, {radius, height, speed, accel, separation, quality, model, walk, idle}) -> id; or nil, reason.
@@ -2719,7 +2719,7 @@ void ScriptModule::bindCrowd() {
                             if (d->animations[k].name == want) found = int(k);
                         if (found < 0) {
                             lua_pop(L, 1);
-                            kke::luaError(L, "crowd.add: the model has no clip named '%s' (see models.clips)", want.c_str());
+                            khy::luaError(L, "crowd.add: the model has no clip named '%s' (see models.clips)", want.c_str());
                         }
                     }
                     lua_pop(L, 1);
@@ -2828,7 +2828,7 @@ void ScriptModule::bindWindow() {
     // the game's folder, "user://name.webm" in this user's recordings folder; nothing else (a script or a mod may not
     // write outside those two, as Godot keeps scripts to res:// and user://), and only a .webm. fps 30, quality 30 (CRF:
     // lower is better and bigger), speed 8 (SVT-AV1 preset: higher is faster), seconds: stop by itself after that much
-    // game time. With KKE_FIXED_DT=<fps> every frame is one picture.
+    // game time. With KHY_FIXED_DT=<fps> every frame is one picture.
     vm.registerFunction("video", "record", [this](lua_State* L) {
         std::string why;
         const std::filesystem::path file = videoRecordPath(luaL_checkstring(L, 1), projectFolder(), userDataFolder("recordings"), &why);
@@ -2872,23 +2872,23 @@ void ScriptModule::bindWindow() {
         lua_pushnumber(L, seconds);
         return 1;
     });
-    // rays.shadows([mode]) -> mode: ray-traced sun shadows (ENG-F07), "off", "kke", "classic", or "kke_software" /
+    // rays.shadows([mode]) -> mode: ray-traced sun shadows (ENG-F07), "off", "khy", "classic", or "khy_software" /
     // "classic_software" through the compute BVH tracer even with ray query (ENG-F86), to compare them in one run.
     vm.registerFunction("rays", "shadows", [this](lua_State* L) {
         if (!lua_isnoneornil(L, 1)) {
             const std::string name = luaL_checkstring(L, 1);
             if (shadowRaysFromName(name, ShadowRays(-1)) == ShadowRays(-1))
-                return luaL_error(L, "rays.shadows: unknown mode '%s' (off, kke, classic, kke_software, classic_software)", name.c_str());
+                return luaL_error(L, "rays.shadows: unknown mode '%s' (off, khy, classic, khy_software, classic_software)", name.c_str());
             m_app->setShadowRays(shadowRaysFromName(name, ShadowRays::Off), shadowRaysSoftwareFromName(name));
         }
         const ShadowRays mode = m_app->shadowRays();
-        std::string name = mode == ShadowRays::Off ? "off" : mode == ShadowRays::Kke ? "kke" : "classic";
+        std::string name = mode == ShadowRays::Off ? "off" : mode == ShadowRays::Khy ? "khy" : "classic";
         if (mode != ShadowRays::Off && m_app->softwareRays()) name += "_software";
         lua_pushstring(L, name.c_str());
         return 1;
     });
     // rays.info() -> {rayQuery, software, ms}: whether the GPU has ray query, whether rays are the software kind now,
-    // and the shadow rays' GPU time (ms, with KKE_SHADOW_RAY_TIMING=1; averaged over up to the last 2 seconds).
+    // and the shadow rays' GPU time (ms, with KHY_SHADOW_RAY_TIMING=1; averaged over up to the last 2 seconds).
     vm.registerFunction("rays", "info", [this](lua_State* L) {
         lua_createtable(L, 0, 3);
         lua_pushboolean(L, !m_app->glTier() && m_app->rayQuery());
@@ -2900,7 +2900,7 @@ void ScriptModule::bindWindow() {
         return 1;
     });
     // shading.toon{bands = 3, softness = 0.15, strength = 1, terrain = true, boxes = true, models = true} or
-    // shading.toon(false): each light's direct light in flat bands (kke::Lighting::Toon, cel shading), per kind of
+    // shading.toon(false): each light's direct light in flat bands (khy::Lighting::Toon, cel shading), per kind of
     // draw. Returns what is set now: {bands, softness, strength, terrain, boxes, models}.
     vm.registerFunction("shading", "toon", [this](lua_State* L) {
         Lighting::Toon& t = m_app->lighting().toon;
@@ -2933,7 +2933,7 @@ void ScriptModule::bindWindow() {
         return 1;
     });
     // shading.rate([{mode=, strength=, gaze={x, y}, stats=}]) -> {available, mode, strength, gaze={x, y}[, shaded, full, half,
-    // quarter]}: variable-rate shading (ENG-F06, kke/ShadingRate.h). Sets the game's request (fields left out keep their value):
+    // quarter]}: variable-rate shading (ENG-F06, khy/ShadingRate.h). Sets the game's request (fields left out keep their value):
     // mode "off" | "foveated" | "adaptive" | "both", strength 0..1, gaze 0..1 in each view (where the player looks), stats = true
     // to keep the share of shading work left (two frames late). Returns what is used now: the player's setting
     // (graphics.shadingRate) over the request, mode "off" where the GPU has no shading-rate image.
@@ -3036,11 +3036,11 @@ void ScriptModule::bindWindow() {
         lua_pushinteger(L, w.displayIndex() + 1);
         return 1;
     });
-    // probes.*: light probes (ENG-F15, kke/LightProbes.h, docs/RENDERING_PRINCIPLES.md "Light probes")
+    // probes.*: light probes (ENG-F15, khy/LightProbes.h, docs/RENDERING_PRINCIPLES.md "Light probes")
     const auto plainName = [](lua_State* L, const char* fn) {
         const std::string name = luaL_checkstring(L, 1);
         if (name.empty() || name.size() > 64 || name.find_first_of("/\\:.") != std::string::npos)
-            kke::luaError(L, "%s: a plain name please (letters, digits, - and _), got '%s'", fn, name.c_str());
+            khy::luaError(L, "%s: a plain name please (letters, digits, - and _), got '%s'", fn, name.c_str());
         return name;
     };
     vm.registerFunction("probes", "bake", [this](lua_State* L) {
@@ -3076,7 +3076,7 @@ void ScriptModule::bindWindow() {
         // auto = true: baked again by itself when the scene changes (and holds still a second).
         if (lua_istable(L, 1)) m_app->setLightProbeAutoBake(ScriptVM::fieldBool(L, 1, "auto", false), s);
         // live = true: after the bake the probes keep relighting themselves (ENG-F01; keep, budget in ms);
-        // instant = true as well: the whole grid every frame (instant bounce, kke/ProbeTransfer.h).
+        // instant = true as well: the whole grid every frame (instant bounce, khy/ProbeTransfer.h).
         if (lua_istable(L, 1) && ScriptVM::fieldBool(L, 1, "live", false))
             m_app->setLightProbesLive(true, s, ScriptVM::fieldNumber(L, 1, "keep", 0.85f), ScriptVM::fieldNumber(L, 1, "budget", 2.0f),
                                       ScriptVM::fieldBool(L, 1, "instant", false));
@@ -3163,7 +3163,7 @@ void ScriptModule::bindWindow() {
     });
 
     // ---------------------------------------------------------- ground mist
-    // mist.set{...} -> true: low mist that parts round whatever pushes it (kke/GroundMist.h). Fields
+    // mist.set{...} -> true: low mist that parts round whatever pushes it (khy/GroundMist.h). Fields
     // left out keep their value (the defaults the first time): size (cells per side), extent (metres
     // per side), thickness (metres), density (per metre), coverage (0..1), patchSize (metres),
     // drift (m/s), refill (per second), drag (per second), push (strength), base (ground height), and
@@ -3323,7 +3323,7 @@ void ScriptModule::bindWindow() {
         lua_pushfstring(L, "no light probes '%s' (bake and probes.save them first)", name.c_str());
         return 2;
     });
-    // portal.*: light portals (ENG-F17, kke/LightPortals.h): windows that let the sky into a room
+    // portal.*: light portals (ENG-F17, khy/LightPortals.h): windows that let the sky into a room
     vm.registerFunction("portal", "add", [this](lua_State* L) {
         luaL_checktype(L, 1, LUA_TTABLE);
         auto& placed = m_app->lighting().portals.portals;
@@ -3379,7 +3379,7 @@ void ScriptModule::bindWindow() {
         const std::string name = luaL_checkstring(L, 1);
         if (name.empty() || name.size() > 64 || name.find_first_of("/\\:.") != std::string::npos)
             return luaL_error(L, "replay.save: a plain name please (letters, digits, - and _), got '%s'", name.c_str());
-        const std::string path = "replays/" + name + ".kkereplay";
+        const std::string path = "replays/" + name + ".khyreplay";
         if (!m_app->saveReplay(path)) {
             lua_pushnil(L);
             lua_pushstring(L, ("can't write " + path).c_str());
@@ -3482,7 +3482,7 @@ void ScriptModule::bindCreatures() {
             }
         return false;
     });
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     if (auto* rbm = m_app->getModule<RigidBodyModule>()) {
         const RigidWorld* world = &rbm->world();
         auto level = [](RigidWorld::BodyId, RigidWorld::Motion m) { return m == RigidWorld::Motion::Static; };
@@ -3635,7 +3635,7 @@ std::vector<std::filesystem::path> ScriptModule::assetFiles(const std::string& n
     };
     if (std::filesystem::path p = m_mods.packFile(name); !p.empty()) add(p); // a pack's copy wins (ENG-G14)
     if (const std::string game = gameFolder(); !game.empty()) add(std::filesystem::path(game) / name); // "models/torch.obj"
-    add(std::filesystem::path(m_dir) / name); // the scripts folder's own ("models/x.glb" next to KKE_SCRIPTS_DIR's scripts)
+    add(std::filesystem::path(m_dir) / name); // the scripts folder's own ("models/x.glb" next to KHY_SCRIPTS_DIR's scripts)
     if (name.rfind("scripts/", 0) == 0) add(std::filesystem::path(m_dir) / name.substr(8)); // "scripts/hlod/x.obj" when the scripts folder is elsewhere
     add(std::filesystem::path(baseDir()) / name); // the runtime folder
     return out;
@@ -3762,11 +3762,11 @@ void ScriptModule::removeEditorModel(const std::string& key) {
 std::string ScriptModule::newEditorKey() const {
     int most = 0;
     for (const auto& [key, asset] : m_placed.added)
-        if (isEditorKey(key)) most = std::max(most, kke::toInt(key.c_str() + 7));
+        if (isEditorKey(key)) most = std::max(most, khy::toInt(key.c_str() + 7));
     for (const ModelInstance& m : m_models)
-        if (isEditorKey(m.key)) most = std::max(most, kke::toInt(m.key.c_str() + 7));
+        if (isEditorKey(m.key)) most = std::max(most, khy::toInt(m.key.c_str() + 7));
     for (const auto& [key, id] : m_retiredIds) // a removed key may come back by undo: a new model never takes it
-        if (isEditorKey(key)) most = std::max(most, kke::toInt(key.c_str() + 7));
+        if (isEditorKey(key)) most = std::max(most, khy::toInt(key.c_str() + 7));
     return "editor#" + std::to_string(most + 1);
 }
 
@@ -3817,7 +3817,7 @@ bool ScriptModule::savePlacedOverrides(std::string* where, std::string* error) {
     std::error_code ec;
     if (m_placed.models.empty() && m_placed.lights.empty() && m_placed.groups.empty() && m_placed.names.empty() && m_placed.icons.empty() && m_placed.groupInfo.empty() && m_placed.added.empty() && m_placed.ids.empty() && m_placed.textures.empty() && m_placed.assetTextures.empty() && !m_placed.hasWires && m_placed.scene.empty() && !std::filesystem::exists(file, ec))
         return true; // nothing placed, nothing to write
-    // History (task 233): the file as it is now is kept first, so a bad edit can be taken back (kke history).
+    // History (task 233): the file as it is now is kept first, so a bad edit can be taken back (khy history).
     const std::filesystem::path game = projectFolder();
     std::filesystem::create_directories(file.parent_path(), ec);
     ec.clear();
@@ -3861,7 +3861,7 @@ void ScriptModule::releaseScript(const std::string& source) {
         if (mine(b.source)) unreplicate(b.netId);
     for (const Breakable& b : m_breakables)
         if (mine(b.source)) unreplicate(b.netId);
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     auto* rb = m_app->getModule<RigidBodyModule>();
     for (const Joint& j : m_joints)
         if (mine(j.source) && rb) rb->world().removeJoint(j.id);
@@ -3869,7 +3869,7 @@ void ScriptModule::releaseScript(const std::string& source) {
         if (mine(b.source) && rb) rb->world().remove(b.id);
 #endif
     std::erase_if(m_joints, [&](const Joint& j) { return mine(j.source); });
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     for (const Walker& w : m_walkers)
         if (mine(w.source) && rb) rb->world().removeCharacter(w.id);
 #endif
@@ -3887,7 +3887,7 @@ void ScriptModule::releaseScript(const std::string& source) {
         if (mine(c.source) && m_crowd) m_crowd->remove(c.id);
     std::erase_if(m_crowdMembers, [&](const CrowdMember& c) { return mine(c.source); });
 
-#if KKE_ENABLE_FEMFX
+#if KHY_ENABLE_FEMFX
     if (auto* femfx = m_app->getModule<PhysicsModule>())
         for (const Breakable& b : m_breakables)
             if (mine(b.source)) femfx->removeObject(b.handle);
@@ -3901,7 +3901,7 @@ void ScriptModule::releaseScript(const std::string& source) {
         if (mine(d.source)) ui::Document(d.doc).close(); // its listeners go with it
     m_documents.erase(std::remove_if(m_documents.begin(), m_documents.end(), [&](const Document& d) { return mine(d.source); }), m_documents.end());
 
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     if (auto* models = m_app->getModule<ModelModule>())
         for (Scene& s : m_scenes)
             if (mine(s.source)) unloadScene(s.loaded, *models, rb ? &rb->world() : nullptr);
@@ -4000,7 +4000,7 @@ std::filesystem::path ScriptModule::sceneFile(const std::string& name) const {
 
 void ScriptModule::pumpSceneLoads() {
     ++m_sceneFrame;
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
     if (!models || m_sceneLoads.empty()) return;
     // Deterministic: every load whose frame has come, in the order asked, waiting if the worker is behind. Otherwise
@@ -4053,4 +4053,4 @@ void ScriptModule::pumpSceneLoads() {
 #endif
 }
 
-} // namespace kke
+} // namespace khy

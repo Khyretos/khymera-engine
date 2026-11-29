@@ -1,9 +1,9 @@
-#include "kke/FrameStats.h"
+#include "khy/FrameStats.h"
 
 #include <algorithm>
 #include <functional>
 
-namespace kke {
+namespace khy {
 
 void FrameStats::beginPhase(const std::string& name) {
     m_names.push_back(name);
@@ -141,4 +141,4 @@ void FrameStats::fill(BenchmarkReport& r) const {
     r.notes.push_back("Sample column 'phase': " + names + ".");
 }
 
-} // namespace kke
+} // namespace khy

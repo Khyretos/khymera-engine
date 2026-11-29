@@ -1,20 +1,20 @@
-// The shared interaction system (task 208, kke/modules/InteractionModule.h,
+// The shared interaction system (task 208, khy/modules/InteractionModule.h,
 // docs/INTERACTION.md): focus, the white outline, the prompt and its list,
 // and the press as an event to the thing's owner.
-#include "kke/modules/InteractionModule.h"
-#include "kke/InputKeys.h"
+#include "khy/modules/InteractionModule.h"
+#include "khy/InputKeys.h"
 
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/EditorUi.h"
-#include "kke/Log.h"
-#include "kke/Picking.h"
-#include "kke/modules/GameShellModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/UiModule.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/EditorUi.h"
+#include "khy/Log.h"
+#include "khy/Picking.h"
+#include "khy/modules/GameShellModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/UiModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <cmath>
@@ -23,7 +23,7 @@
 #include <typeindex>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace {
 // Low in the middle of the screen (the lower half, clear of the controls bar
@@ -78,7 +78,7 @@ std::vector<ModuleDependency> InteractionModule::dependencies() const {
 void InteractionModule::init(Application& app) {
     m_app = &app;
     m_input = app.getModule<InputModule>();
-    if (dev::flag("KKE_INTERACT_DEBUG")) m_settings.debug = true;
+    if (dev::flag("KHY_INTERACT_DEBUG")) m_settings.debug = true;
     // The outline and the prompt's place, with this frame's camera, just
     // before the UI lays itself out.
     if (auto* ui = app.getModule<UiModule>()) m_layoutHook = ui->addBeforeLayout([this] { layoutOutline(); });
@@ -90,18 +90,18 @@ void InteractionModule::init(Application& app) {
         InputMap& m = m_input->map(p);
         if (!m.action("interact")) {
             m.defineAction({ "interact", "Interact / push", "Combat", "game" });
-            m.addBinding(InputModule::bind("interact", InputModule::key(kke::Key::E)));
-            m.addBinding(InputModule::bind("interact", InputModule::pad(kke::PadButton::North)));
+            m.addBinding(InputModule::bind("interact", InputModule::key(khy::Key::E)));
+            m.addBinding(InputModule::bind("interact", InputModule::pad(khy::PadButton::North)));
         }
         if (!m.action(kPrev)) m.defineAction({ kPrev, "Choose the action above", "Interact", kListContext });
         if (!m.action(kNext)) m.defineAction({ kNext, "Choose the action below", "Interact", kListContext });
         if (m.bindingsFor(kPrev).empty()) {
             m.addBinding(InputModule::bind(kPrev, { SourceKind::MouseWheel, 0, 0, 1 }));
-            m.addBinding(InputModule::bind(kPrev, InputModule::pad(kke::PadButton::DpadUp)));
+            m.addBinding(InputModule::bind(kPrev, InputModule::pad(khy::PadButton::DpadUp)));
         }
         if (m.bindingsFor(kNext).empty()) {
             m.addBinding(InputModule::bind(kNext, { SourceKind::MouseWheel, 0, 0, -1 }));
-            m.addBinding(InputModule::bind(kNext, InputModule::pad(kke::PadButton::DpadDown)));
+            m.addBinding(InputModule::bind(kNext, InputModule::pad(khy::PadButton::DpadDown)));
         }
         m.setContextEnabled(kListContext, false);
     }
@@ -153,7 +153,7 @@ void InteractionModule::update(const UpdateContext& ctx) {
             if (in.pressed(kPrev)) m_things.scroll(-1);
         }
         // The chosen action's button does it; another action on a button of
-        // its own (kke_demo's F to pick up, E to push) does that one.
+        // its own (khy_demo's F to pick up, E to push) does that one.
         const InteractAction* chosen = m_things.chosen();
         const InteractAction* hit = nullptr;
         if (chosen && in.pressed(chosen->input)) hit = chosen;
@@ -387,4 +387,4 @@ void InteractionModule::shutdown() {
     m_playerSource = {};
 }
 
-} // namespace kke
+} // namespace khy

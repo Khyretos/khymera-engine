@@ -16,7 +16,7 @@
 -- plants); the dunes are the engine's terrain. Without the packs the boxes stay, and one log line
 -- says what is missing.
 --
--- Options for tests and videos (developer builds, KKE_OPTION_<NAME>):
+-- Options for tests and videos (developer builds, KHY_OPTION_<NAME>):
 --   TOUR=1        starts with Autoplay on (the whole tour, by itself) and the tour's camera shots;
 --                 the mouse or the right stick takes the camera back at any time. Without it you
 --                 walk the route yourself; T (or the pause menu's Autoplay) switches it on and off
@@ -32,7 +32,7 @@
 --   AT=<x>,<y>,<z> start standing there instead of at the camp (pictures, checks: AT=1.1,1.9,-23.5
 --                 is beside the vases on the wall top)
 
-local opt = kke.option or function() return nil end
+local opt = khy.option or function() return nil end
 if player then
   pcall(player.steer, nil)
   pcall(player.hold, nil)
@@ -169,7 +169,7 @@ local bellHook = Vec(0.42, TOP + 3.2, ARCH_Z + 0.35)
 local bellBody = physics.box { pos = bellHook - Vec(0, 1.1, 0), size = Vec(0.26, 0.34, 0.26), density = 300, color = Vec(0.72, 0.52, 0.22),
                                visible = P.bell == nil, material = M.Metal or 0 }
 local bellJoint, why = physics.joint { type = "ball", a = bellBody, pos = bellHook }
-if not bellJoint then kke.log("walk: the bell's rope: " .. tostring(why)) end
+if not bellJoint then khy.log("walk: the bell's rope: " .. tostring(why)) end
 local bellInst = P.bell and place(P.bell, bellHook - Vec(0, 1.27, 0), 0, 1) or nil
 -- (Task 122d: the tight hallway that stood here is the gap in the cave now, after the beam, the
 -- order Kees asked for: hill, beam, cave, gap, crawl, run and jump, lantern, light.)
@@ -313,7 +313,7 @@ if #P.plants > 0 then scatterAll(P.plants, { density = 2.5, seed = 3, align = tr
 terrain.grass { density = 60, max = 12000, height = 0.25, color = Vec(0.62, 0.56, 0.32), sway = 1, clear = path }
 
 if #missing > 0 then
-  kke.log("walk: missing from the packs (plain stone stands in): " .. table.concat(missing, ", "))
+  khy.log("walk: missing from the packs (plain stone stands in): " .. table.concat(missing, ", "))
 end
 
 -- ------------------------------------------------------------------ sky, light, sound
@@ -330,7 +330,7 @@ probes.bake { min = Vec(-7, 0.2, -47), max = Vec(7, 6, -14), spacing = 2.5, live
 -- The main light (the brazier) stays dark until the lantern lights it (lightBrazier below).
 local fireLight, fireFx, fireSound = nil, nil, nil
 local music = audio.event("music.desert", { loop = true, volume = 0.3, category = "music", fade = 4 })
-if not music then kke.log("walk: no desert music in the sound library (tools/sounds/map_sounds.py)") end
+if not music then khy.log("walk: no desert music in the sound library (tools/sounds/map_sounds.py)") end
 audio.event("ambience.wind_soft", { loop = true, volume = 0.5, category = "ambience", fade = 3 })
 -- The cave rings like a stone room.
 audio.reverbZone { pos = Vec(0, 1.4, -72.75), size = Vec(2.4, 2.8, 17.5), preset = "hall", rt60 = 1.1, fade = 1 }
@@ -362,12 +362,12 @@ if skinName ~= "0" then
   for _, n in ipairs(tried) do
     local id = models.load(n)
     if id and player.skin(id) then
-      kke.log("walk: the character is " .. n)
+      khy.log("walk: the character is " .. n)
       worn = true
       break
     end
   end
-  if not worn then kke.log("walk: no Synty character found (" .. table.concat(tried, ", ") .. "): the mannequin walks") end
+  if not worn then khy.log("walk: no Synty character found (" .. table.concat(tried, ", ") .. "): the mannequin walks") end
 end
 
 -- ------------------------------------------------------------------ things to do
@@ -392,7 +392,7 @@ local function takeLantern()
   local ok = player.pickUp(lanternGround(), { instance = lantern.inst, model = lanternModel, grip = 0.92, radius = 0.012, low = true })
   if ok then
     lantern.held = true
-    lantern.taking = kke.time()
+    lantern.taking = khy.time()
     audio.event("item.pickup", { pos = lantern.pos, volume = 0.8 })
   else
     -- No animated body: it simply comes along.
@@ -406,18 +406,18 @@ end
 local fireLit = 0
 local function lightBrazier()
   if fireLight then return end
-  fireLit = kke.time()
+  fireLit = khy.time()
   fireLight = light.point { pos = bowlTop + Vec(0, 0.35, 0), color = Vec(1.0, 0.62, 0.3), intensity = 0.1, range = 18, shadows = true, inverseSquare = true }
   fireFx = fx.start("campfire", bowlTop - Vec(0, 0.05, 0), { scale = 0.7 })
   fireSound = audio.event("fire.torch", { pos = bowlTop, loop = true, volume = 0.8, near = 1, range = 16 })
   input.rumble(0.2, 0.3, 0.3)
-  kke.log(string.format("walk: the main light is lit at %.1f s", kke.time() - (tour and tour.started or 0)))
+  khy.log(string.format("walk: the main light is lit at %.1f s", khy.time() - (tour and tour.started or 0)))
 end
 -- The lantern goes up in front, toward the brazier (PlayerBody eases it up from the side).
 local function raiseLantern()
   if not lantern.held then takeLantern() end
   player.hold(lanternModel, { grip = 0.92, radius = 0.012, low = false })
-  lantern.raising = kke.time()
+  lantern.raising = khy.time()
   player.look(bowlTop) -- an action with an intention brings its look (task 122d): eyes on the bowl
 end
 -- The lantern's flame sits in the middle of its glass, under the handle it hangs by: from the top
@@ -496,7 +496,7 @@ local function releaseRock(from, dir, aimAt)
     local t = math.max(0.25, dist / ROCK_SPEED)
     v = d / math.max(dist, 1e-3) * (dist / t) + Vec(0, (aimAt.y - from.y) / t + 4.9 * t, 0)
   end
-  kke.log(string.format("walk: stone thrown from %.2f %.2f %.2f at %.1f m/s", from.x, from.y, from.z, v:length()))
+  khy.log(string.format("walk: stone thrown from %.2f %.2f %.2f at %.1f m/s", from.x, from.y, from.z, v:length()))
   local body = physics.sphere { pos = from, radius = ROCK_R, density = 2400, velocity = v, friction = 0.7, bounce = 0.25,
                                 material = M.Stone or 0, color = ROCK_COLOR, visible = rockFit == nil }
   thrown[#thrown + 1] = { body = body, inst = throwing and throwing.inst or nil, yaw = 0, spin = 360 + math.random() * 360,
@@ -547,14 +547,14 @@ local function updateThrow(dt, pos)
   for i, vaseId in ipairs(vases) do
     if not vasesBroken[i] and breakable.broken(vaseId) then
       vasesBroken[i] = true
-      kke.log(string.format("walk: vase %d broken", i))
+      khy.log(string.format("walk: vase %d broken", i))
     end
   end
   for _, r in ipairs(thrown) do
-    if r.trace and r.trace < 1.5 then -- where the stone goes, for the log (KKE_STONE_TRACE)
+    if r.trace and r.trace < 1.5 then -- where the stone goes, for the log (KHY_STONE_TRACE)
       r.trace = r.trace + dt
       local p = physics.position(r.body)
-      kke.log(string.format("walk: stone at %.2f %.2f %.2f", p.x, p.y, p.z))
+      khy.log(string.format("walk: stone at %.2f %.2f %.2f", p.x, p.y, p.z))
     end
     if r.inst then
       local v = physics.velocity(r.body)
@@ -621,7 +621,7 @@ local function stationAt(pos)
   return best
 end
 local function startTour(station, teleport)
-  tour = { i = 1, t = 0, started = kke.time(), steps = station == "stairsdown" and stairsDownSteps() or tourSteps() }
+  tour = { i = 1, t = 0, started = khy.time(), steps = station == "stairsdown" and stairsDownSteps() or tourSteps() }
   for i, st in ipairs(tour.steps) do
     if st.station == station then
       tour.i = i
@@ -629,13 +629,13 @@ local function startTour(station, teleport)
     end
   end
   if teleport then tour.teleport = STATIONS[station] end
-  kke.log(string.format("walk: autoplay on from %s", station))
+  khy.log(string.format("walk: autoplay on from %s", station))
 end
 local function stopTour()
   if not tour then return end
   tour = nil
   player.steer(nil)
-  kke.log("walk: autoplay off, you walk")
+  khy.log("walk: autoplay off, you walk")
 end
 if opt("tour") == "1" then
   local start = opt("start")
@@ -674,7 +674,7 @@ end
 local function directCamera(pos, dt)
   if not cam.free and player.looking and player.looking() < 0.25 then
     cam.free = true
-    kke.log("walk: the camera is yours (the tour's shots stop)")
+    khy.log("walk: the camera is yours (the tour's shots stop)")
   end
   if not tour or tour.done or cam.free then
     if cam.shot then
@@ -685,7 +685,7 @@ local function directCamera(pos, dt)
   end
   if cam.behind and tour.station ~= "dunes" then cam.behind = nil end
   local look, want
-  if cam.throw and kke.time() < cam.throw.untilT then
+  if cam.throw and khy.time() < cam.throw.untilT then
     -- Task 122h: the throw from over the thrower's shoulder, the vases in the frame (the bell's
     -- shot looked at the body from in front: the stone and the vases were behind it).
     -- (Not cleared along the ray from the look point: that ray goes through the thrower, and the
@@ -784,7 +784,7 @@ local function resetRoute()
     startTour("dunes", false)
     cam.behind = true -- the tour's dunes shot waits until you walk off: you see the reset from behind
   end
-  kke.log("walk: reset (stones, vases, lantern, brazier)")
+  khy.log("walk: reset (stones, vases, lantern, brazier)")
 end
 
 -- ------------------------------------------------------------------ what you can use (task 208)
@@ -824,7 +824,7 @@ local nextLog = 0
 local started = nil -- the first frame (RESETAT, AUTOPLAYAT count from it)
 local pressedOnce = {} -- RESETAT / AUTOPLAYAT, once each
 hook.Add("Think", "walk.frame", function(dt)
-  local now = kke.time()
+  local now = khy.time()
   local pos, facing = player.position(), player.facing()
   local bell = physics.position(bellBody)
   if bellInst then models.move(bellInst, bell - Vec(0, 0.17, 0), 0, 1) end
@@ -837,7 +837,7 @@ hook.Add("Think", "walk.frame", function(dt)
     if s.station then
       tour.station = s.station
       tour.i, tour.t = tour.i + 1, 0
-      kke.log(string.format("walk: station %s at %.1f s", s.station, now - tour.started))
+      khy.log(string.format("walk: station %s at %.1f s", s.station, now - tour.started))
     elseif s.walk then
       local to = Vec(s.walk.x - pos.x, 0, s.walk.z - pos.z)
       if to:length() < 0.35 or tour.t > 25 then
@@ -858,12 +858,12 @@ hook.Add("Think", "walk.frame", function(dt)
       player.steer(nil)
       act, actStep = s.act, s
       tour.i, tour.t = tour.i + 1, 0
-      kke.log(string.format("walk: tour %s at %.1f s", act, now - tour.started))
+      khy.log(string.format("walk: tour %s at %.1f s", act, now - tour.started))
     end
   elseif tour and not tour.done then
     player.steer(nil)
     tour.done = true
-    kke.log(string.format("walk: tour done in %.1f s, bells %d, lantern %s", now - tour.started, rang, tostring(lantern.held)))
+    khy.log(string.format("walk: tour done in %.1f s, bells %d, lantern %s", now - tour.started, rang, tostring(lantern.held)))
   end
 
   directCamera(pos, dt)
@@ -1010,7 +1010,7 @@ hook.Add("Think", "walk.frame", function(dt)
     note = #doing > 0 and table.concat(doing, "  ·  ") or "walking"
     if tour and now >= nextLog then
       nextLog = now + 1
-      kke.log(string.format("walk: z %.1f y %.2f squeeze %.2f balance %.2f slope %.1f lean %.1f touch %.2f/%.2f reach %.2f crouch %.2f posture %d crawl %.2f ceiling %.2f clearance %.3f gaze %.2f off %.1f",
+      khy.log(string.format("walk: z %.1f y %.2f squeeze %.2f balance %.2f slope %.1f lean %.1f touch %.2f/%.2f reach %.2f crouch %.2f posture %d crawl %.2f ceiling %.2f clearance %.3f gaze %.2f off %.1f",
         pos.z, pos.y, g.squeeze, g.balance, g.slope, g.lean, g.touchLeft, g.touchRight, g.reach, g.crouch, g.posture or 0, g.crawl or 0,
         math.min(g.ceiling or 99, 99), g.clearance or 1, g.gaze or 0, g.gazeOff or 180))
     end

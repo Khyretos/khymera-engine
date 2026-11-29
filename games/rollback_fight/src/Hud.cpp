@@ -3,35 +3,35 @@
 // join box.
 
 #include "RollbackFightModule.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/RuntimeFolder.h"
 
-#include "kke/DevTools.h"
-#include "kke/Application.h"
-#include "kke/Log.h"
-#include "kke/modules/GameShellModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/net/RollbackLink.h"
-#include "kke/net/RollbackOnline.h"
+#include "khy/DevTools.h"
+#include "khy/Application.h"
+#include "khy/Log.h"
+#include "khy/modules/GameShellModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/net/RollbackLink.h"
+#include "khy/net/RollbackOnline.h"
 
-#include "kke/ui/Page.h"
+#include "khy/ui/Page.h"
 
 #include <cstdio>
 
 namespace rbf {
 
 void RollbackFightModule::buildHud() {
-    m_page = std::make_unique<kke::ui::Page>(*m_app, "rbf");
+    m_page = std::make_unique<khy::ui::Page>(*m_app, "rbf");
     for (const char* var : { "name1", "name2", "wins1", "wins2", "clock", "banner", "sub", "net", "hint" }) m_page->declare(var, std::string());
-    m_page->declare("address", std::string(kke::dev::env("KKE_RBF_ADDRESS") ? kke::dev::env("KKE_RBF_ADDRESS") : "")); // KKE_RBF_ADDRESS fills the join box (screenshots)
+    m_page->declare("address", std::string(khy::dev::env("KHY_RBF_ADDRESS") ? khy::dev::env("KHY_RBF_ADDRESS") : "")); // KHY_RBF_ADDRESS fills the join box (screenshots)
     m_page->declare("relay", m_relay); // the join box starts with the relay this game has set
     m_page->declare("health1", std::string("0%"));
     m_page->declare("health2", std::string("0%"));
     m_page->declare("low1", false);
     m_page->declare("low2", false);
     m_page->declare("joining", false);
-    m_page->on("join", [this](const kke::ui::Args&) { onJoinClick(false); });
-    m_page->on("watch", [this](const kke::ui::Args&) { onJoinClick(true); });
-    m_page->on("back", [this](const kke::ui::Args&) {
+    m_page->on("join", [this](const khy::ui::Args&) { onJoinClick(false); });
+    m_page->on("watch", [this](const khy::ui::Args&) { onJoinClick(true); });
+    m_page->on("back", [this](const khy::ui::Args&) {
         m_hud.joining = false;
         m_page->set("joining", false);
     });
@@ -51,7 +51,7 @@ void RollbackFightModule::updateHud() {
     };
     const State& s = m_state;
     const bool on = m_mode != Mode::None;
-    const kke::net::RollbackLink* link = m_mode == Mode::Lag ? m_linkA.get() : (m_online ? m_online->link() : nullptr);
+    const khy::net::RollbackLink* link = m_mode == Mode::Lag ? m_linkA.get() : (m_online ? m_online->link() : nullptr);
     for (int i = 0; i < 2; ++i) {
         std::string who = i == 0 ? "Blue" : "Red";
         if (m_mode == Mode::Bot || m_mode == Mode::Lag) who = i == 0 ? m_name : "Bot";
@@ -89,19 +89,19 @@ void RollbackFightModule::updateHud() {
     std::string net;
     if (m_online) {
         net = m_online->status();
-        if (link && link->phase() == kke::net::RollbackLink::Phase::Lobby) {
+        if (link && link->phase() == khy::net::RollbackLink::Phase::Lobby) {
             banner = "Waiting";
             sub = m_online->joinCode().empty() ? net : "join code " + m_online->joinCode();
-        } else if (!link || link->phase() == kke::net::RollbackLink::Phase::Connecting) {
+        } else if (!link || link->phase() == khy::net::RollbackLink::Phase::Connecting) {
             banner = m_online->searching() ? "Searching" : "Connecting";
             sub = net;
-        } else if (link->phase() == kke::net::RollbackLink::Phase::Ended && link->spectatorBacklog() == 0) {
+        } else if (link->phase() == khy::net::RollbackLink::Phase::Ended && link->spectatorBacklog() == 0) {
             banner = "Disconnected";
             sub = "the other machine is gone";
         }
     }
-    if (link && link->stats() && link->phase() == kke::net::RollbackLink::Phase::Playing) {
-        const kke::RollbackStats& st = *link->stats();
+    if (link && link->stats() && link->phase() == khy::net::RollbackLink::Phase::Playing) {
+        const khy::RollbackStats& st = *link->stats();
         char line[200];
         std::snprintf(line, sizeof line, "%.0f ms  ·  rollbacks %llu (deepest %d frames)  ·  waited %llu  ·  watching %d", static_cast<double>(link->rttMs()),
                       static_cast<unsigned long long>(st.rollbacks), st.maxRollbackDepth, static_cast<unsigned long long>(st.stalls) + link->skippedTicks(),
@@ -109,14 +109,14 @@ void RollbackFightModule::updateHud() {
         net = line;
         if (m_online && !m_online->joinCode().empty()) net += "  ·  code " + m_online->joinCode();
         if (m_mode == Mode::Lag) net = "simulated " + std::to_string(static_cast<int>(m_lagMs)) + " ms each way  ·  " + net;
-    } else if (link && link->phase() == kke::net::RollbackLink::Phase::Spectating) {
+    } else if (link && link->phase() == khy::net::RollbackLink::Phase::Spectating) {
         net = "watching  ·  frame " + std::to_string(link->frame()) + (link->spectatorBacklog() > 12 ? "  ·  catching up" : "");
     }
     set(m_hud.banner, banner, "banner");
     set(m_hud.sub, sub, "sub");
     set(m_hud.net, net, "net");
 
-    const kke::InputModule* in = m_input;
+    const khy::InputModule* in = m_input;
     auto prompt = [in](const std::string& text, int player) { return in ? in->promptText(text, player) : text; };
     const std::string moves = "{rbf.left}{rbf.right} move  {rbf.up} jump  {rbf.down} crouch  {rbf.punch} punch  {rbf.kick} kick  {rbf.block} block";
     std::string hint;

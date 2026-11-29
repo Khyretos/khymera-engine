@@ -3,7 +3,7 @@
 #include "QueueWait.h"
 #include "UploadQueue.h"
 
-#include "kke/Texture.h"
+#include "khy/Texture.h"
 #include "VulkanCheck.h"
 #include "VulkanDevice.h"
 
@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace kke::rhi {
+namespace khy::rhi {
 
 VkBufferUsageFlags VulkanGpuDevice::usageFlags(uint32_t usage) {
     VkBufferUsageFlags flags = 0;
@@ -39,9 +39,9 @@ std::unique_ptr<Buffer> VulkanGpuDevice::createBuffer(const BufferDesc& desc, co
     if ((desc.usage & kRayInput) && m_device.rayQuery()) flags |= VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT_KHR;
     std::unique_ptr<VulkanBuffer> made;
     if (desc.memory == Memory::Device && initial) {
-        made = std::make_unique<VulkanBuffer>(kke::Buffer::createDeviceLocal(m_device, initial, desc.size, flags), desc.size);
+        made = std::make_unique<VulkanBuffer>(khy::Buffer::createDeviceLocal(m_device, initial, desc.size, flags), desc.size);
     } else {
-        kke::Buffer buffer(m_device, desc.size, flags,
+        khy::Buffer buffer(m_device, desc.size, flags,
                            desc.memory == Memory::Upload     ? BufferMemory::Upload
                            : desc.memory == Memory::Readback ? BufferMemory::Readback
                                                              : BufferMemory::Device);
@@ -172,7 +172,7 @@ void VulkanGpuDevice::releaseBindGroup(BindGroup group) {
     m_poolOf.erase(it);
 }
 
-TextureRef VulkanGpuDevice::texture(const kke::Texture& texture) { return texture.ref(); }
+TextureRef VulkanGpuDevice::texture(const khy::Texture& texture) { return texture.ref(); }
 
 std::unique_ptr<Texture> VulkanGpuDevice::createTexture(const TextureDesc& desc, const void* pixels) {
     return std::make_unique<VulkanTexture>(m_device, desc, pixels);
@@ -180,7 +180,7 @@ std::unique_ptr<Texture> VulkanGpuDevice::createTexture(const TextureDesc& desc,
 
 std::unique_ptr<Texture> VulkanGpuDevice::createTexture(const TextureDesc& desc, const void* pixels, CommandList& record,
                                                         std::unique_ptr<Buffer>& staging) {
-    std::unique_ptr<kke::Buffer> vkStaging;
+    std::unique_ptr<khy::Buffer> vkStaging;
     auto texture = std::make_unique<VulkanTexture>(m_device, desc, pixels, VulkanCommandList::vk(record), vkStaging);
     staging.reset();
     if (vkStaging) {
@@ -227,17 +227,17 @@ size_t VulkanTexture::byteSize(const TextureDesc& desc) {
     return bytes;
 }
 
-VulkanTexture::VulkanTexture(kke::VulkanDevice& device, const TextureDesc& desc, const void* pixels) : m_device(device) {
+VulkanTexture::VulkanTexture(khy::VulkanDevice& device, const TextureDesc& desc, const void* pixels) : m_device(device) {
     create(desc, pixels, VK_NULL_HANDLE, nullptr);
 }
 
-VulkanTexture::VulkanTexture(kke::VulkanDevice& device, const TextureDesc& desc, const void* pixels, VkCommandBuffer record,
-                             std::unique_ptr<kke::Buffer>& staging)
+VulkanTexture::VulkanTexture(khy::VulkanDevice& device, const TextureDesc& desc, const void* pixels, VkCommandBuffer record,
+                             std::unique_ptr<khy::Buffer>& staging)
     : m_device(device) {
     create(desc, pixels, record, &staging);
 }
 
-void VulkanTexture::create(const TextureDesc& desc, const void* pixels, VkCommandBuffer record, std::unique_ptr<kke::Buffer>* stagingOut) {
+void VulkanTexture::create(const TextureDesc& desc, const void* pixels, VkCommandBuffer record, std::unique_ptr<khy::Buffer>* stagingOut) {
     const VkFormat format = formatOf(desc.format);
     // Every level in one staging buffer, one copy region per level.
     std::vector<VkBufferImageCopy> regions;
@@ -251,8 +251,8 @@ void VulkanTexture::create(const TextureDesc& desc, const void* pixels, VkComman
         regions.push_back(r);
         offset += levelBytes(desc.format, w, h);
     }
-    auto stagingBuffer = std::make_unique<kke::Buffer>(m_device, offset, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, BufferMemory::Staging);
-    kke::Buffer& staging = *stagingBuffer;
+    auto stagingBuffer = std::make_unique<khy::Buffer>(m_device, offset, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, BufferMemory::Staging);
+    khy::Buffer& staging = *stagingBuffer;
     staging.upload(pixels, offset);
 
     VkImageCreateInfo imageInfo{};
@@ -299,7 +299,7 @@ void VulkanTexture::create(const TextureDesc& desc, const void* pixels, VkComman
         recordCopy(record);
         if (stagingOut) *stagingOut = std::move(stagingBuffer);
     } else {
-        m_uploadTicket = m_device.uploads().submit(recordCopy, std::shared_ptr<kke::Buffer>(std::move(stagingBuffer)));
+        m_uploadTicket = m_device.uploads().submit(recordCopy, std::shared_ptr<khy::Buffer>(std::move(stagingBuffer)));
     }
 
     VkImageViewCreateInfo viewInfo{};
@@ -432,4 +432,4 @@ std::unique_ptr<GpuJob> VulkanGpuDevice::createJob(Queue queue) {
     return std::make_unique<VulkanGpuJob>(m_device.device(), m_device.graphicsQueue(), m_device.queueFamilies().graphicsFamily());
 }
 
-} // namespace kke::rhi
+} // namespace khy::rhi

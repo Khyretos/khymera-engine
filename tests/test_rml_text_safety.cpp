@@ -1,12 +1,12 @@
-// Tests for kke::escapeRmlText — the sanctioned way to place untrusted
-// text into RML markup (see kke/RmlTextSafety.h). This is the function
+// Tests for khy::escapeRmlText — the sanctioned way to place untrusted
+// text into RML markup (see khy/RmlTextSafety.h). This is the function
 // standing between a malicious game.json title and actually breaking out
 // of its intended element, so its edge cases matter more than most.
 
-#include "kke/RmlTextSafety.h"
+#include "khy/RmlTextSafety.h"
 #include <gtest/gtest.h>
 
-using kke::escapeRmlText;
+using khy::escapeRmlText;
 
 TEST(EscapeRmlText, EmptyStringStaysEmpty) {
     EXPECT_EQ(escapeRmlText(""), "");

@@ -1,0 +1,64 @@
+#pragma once
+
+#include "khy/AnimRig.h"
+#include "khy/Animator.h"
+#include "khy/Interactions.h"
+#include "khy/ModelAsset.h"
+#include "khy/Vehicle.h"
+
+#include <glm/glm.hpp>
+
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace khy {
+
+// How a character sits on a vehicle, without a game running: the sitting clip, the hips on the seat, the hands and feet
+// reaching their points by two-bone IK. khy::VehicleRider (player.ride) and an editor's ghost rider use the same solve,
+// so what the editor shows is what the game draws.
+// Learned from: the two-bone limb IK of khy/AnimRig.h (Tolani, Goswami & Badler 2000).
+
+// The points for a vehicle standing at `vehicle` (body space shapes: "seat" (sit), "hand_l"/"hand_r" (grab),
+// "foot_l"/"foot_r" and optionally "elbow_l"/"elbow_r"/"knee_l"/"knee_r" (use)). `own` (the vehicle's interactions.json
+// entry, may be null) wins over `guesses` (vehicleRiderShapes) name by name. Without a "seat" the hips go to `seat`.
+// The entry's bone rotations ("bone:<bone>" shapes, interact::kBoneRotationPrefix: bone set, rotationDegrees the turn)
+// turn those bones on top of the sitting clip, any bone; a bone the reach solves is turned after the reach.
+VehicleRiderPoints riderPoints(const glm::mat4& vehicle, const interact::Entry* own, const std::vector<interact::Shape>& guesses,
+                               const glm::vec3& seat = glm::vec3(0.0f));
+
+// One character's rig, ready to sit: reads the model once. The model must outlive it.
+class RiderRig {
+public:
+    // The clips tried, in order, when the seat names none (or one the body doesn't have): the UAL names.
+    static constexpr const char* kDefaultSitClips[] = { "Driving_Loop", "Sitting_Idle_Loop" };
+    // `clip`: the seat's own sitting clip (VehicleRiderPoints::clip); empty or missing: kDefaultSitClips.
+    explicit RiderRig(const ModelData& model, const std::string& clip = std::string());
+    // The clip name it was made for (rebuild the rig when the seat's clip changes).
+    const std::string& clipName() const { return m_clipName; }
+    // Where the character's model goes in the world (its transform): the hips just over the seat, facing its front.
+    glm::mat4 place(const VehicleRiderPoints& points) const;
+    // Its bones in model space (as ModelModule::boneWorld) at `time` seconds into the sitting clip, the hands, feet,
+    // elbows and knees at the points. With a grip further than an arm reaches, the back leans forward to it (up to 50
+    // degrees), the neck keeping the head up.
+    std::vector<glm::mat4> bones(const VehicleRiderPoints& points, float time = 0.0f) const;
+    // The sitting clip used: the seat's, else the first of kDefaultSitClips the body has, else -1 (the rest pose).
+    int clip() const { return m_clip; }
+    // Every clip the body has, by name (for a picker).
+    std::vector<std::string> clipNames() const;
+
+private:
+    const ModelData& m_model;
+    std::unique_ptr<AnimationSet> m_clips;
+    int m_clip = -1;
+    std::string m_clipName;
+    TwoBoneChain m_arm[2], m_leg[2];
+    // From the skeleton: the bones joining the hips to the shoulders (hips first), leant forward when the grips are out
+    // of reach, and the neck above them that keeps the head up.
+    std::vector<int> m_spine;
+    int m_neck = -1;
+    bool m_turn = false;          // the model faces -Z: turned round on the seat
+    glm::vec3 m_hips{0.0f, 0.5f, 0.0f}; // the clip's hips from the model's origin
+};
+
+} // namespace khy

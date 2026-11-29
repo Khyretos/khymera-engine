@@ -1,8 +1,8 @@
-// VRM avatars (kke/Vrm.h, kke/VrmSprings.h) on VRoid's CC0 sample
+// VRM avatars (khy/Vrm.h, khy/VrmSprings.h) on VRoid's CC0 sample
 // avatar shipped for the anime style (assets/anime/, docs/ANIME.md).
 
-#include "kke/Vrm.h"
-#include "kke/VrmSprings.h"
+#include "khy/Vrm.h"
+#include "khy/VrmSprings.h"
 
 #include <gtest/gtest.h>
 
@@ -15,13 +15,13 @@
 #include <vector>
 
 namespace fs = std::filesystem;
-using namespace kke;
+using namespace khy;
 
 namespace {
 
 const VrmAvatar& female() {
     static VrmAvatar a = [] {
-        const fs::path path = fs::path(KKE_SOURCE_DIR) / "assets/anime/HairSample_Female.vrm";
+        const fs::path path = fs::path(KHY_SOURCE_DIR) / "assets/anime/HairSample_Female.vrm";
         return fs::exists(path) ? loadVrm(path.string()) : VrmAvatar{};
     }();
     return a;

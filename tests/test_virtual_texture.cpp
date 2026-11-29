@@ -1,14 +1,14 @@
-// Virtual texturing's bookkeeping (ENG-F09, kke/VirtualTexturePages.h): the page
+// Virtual texturing's bookkeeping (ENG-F09, khy/VirtualTexturePages.h): the page
 // pyramid's shape, which page a pixel wants, the page table's stand-ins and the
 // page cache's choice of what to give up. The GPU side runs in the engine
 // (docs/TERRAIN.md "Virtual texture").
-#include "kke/VirtualTexturePages.h"
+#include "khy/VirtualTexturePages.h"
 
 #include <gtest/gtest.h>
 
 #include <cstdlib>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 // setenv/unsetenv are POSIX; Windows has _putenv_s ("" removes it).
@@ -21,7 +21,7 @@ void setEnv(const char* name, const char* value) {
 #endif
 }
 } // namespace
-using namespace kke::vt;
+using namespace khy::vt;
 
 TEST(VirtualTexture, ThePyramidHalvesDownToOnePage) {
     const Layout l{ 8 };
@@ -179,22 +179,22 @@ TEST(VirtualTexture, APageIsMadeWithItsBorder) {
 
 TEST(VirtualTexture, TheCheaperWaysCanBeSwitchedForAComparison) {
     // Benchmarks switch each option from outside the game.
-    setEnv("KKE_VT_MIPS", "");
-    setEnv("KKE_VT_COMPRESS", "");
-    setEnv("KKE_VT_FEEDBACK", "");
+    setEnv("KHY_VT_MIPS", "");
+    setEnv("KHY_VT_COMPRESS", "");
+    setEnv("KHY_VT_FEEDBACK", "");
     VirtualTextureOptions o;
     EXPECT_EQ(o.withEnvironment(), o);
-    setEnv("KKE_VT_MIPS", "0");
-    setEnv("KKE_VT_COMPRESS", "1");
-    setEnv("KKE_VT_FEEDBACK", "8");
+    setEnv("KHY_VT_MIPS", "0");
+    setEnv("KHY_VT_COMPRESS", "1");
+    setEnv("KHY_VT_FEEDBACK", "8");
     const VirtualTextureOptions e = o.withEnvironment();
     EXPECT_FALSE(e.atlasMips);
     EXPECT_TRUE(e.compressed);
     EXPECT_EQ(e.feedbackSide, 8u);
     // Anything but 8 is one pixel in 16.
-    setEnv("KKE_VT_FEEDBACK", "5");
+    setEnv("KHY_VT_FEEDBACK", "5");
     EXPECT_EQ(o.withEnvironment().feedbackSide, 4u);
-    setEnv("KKE_VT_MIPS", "");
-    setEnv("KKE_VT_COMPRESS", "");
-    setEnv("KKE_VT_FEEDBACK", "");
+    setEnv("KHY_VT_MIPS", "");
+    setEnv("KHY_VT_COMPRESS", "");
+    setEnv("KHY_VT_FEEDBACK", "");
 }

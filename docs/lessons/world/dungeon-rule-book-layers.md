@@ -9,13 +9,13 @@ tasks: [210]
 tags: [dungeon, generator, tiers, sections, dependency graph, soft lock]
 what: A dungeon of a chosen size (easy 3-5 rooms to epic 20) with sections, forks that meet again and no bare dead ends, that can always be finished.
 why: A generated dungeon that soft-locks, or whose side ways lead nowhere, breaks the game; one that ignores its tier feels random.
-how: Stages in order (rooms, graph, mission, corridors, rules, puzzles, dress, spawns, check); the last builds a kke::dep graph from the real cells and rejects the layout (next seed) on any failure.
+how: Stages in order (rooms, graph, mission, corridors, rules, puzzles, dress, spawns, check); the last builds a khy::dep graph from the real cells and rejects the layout (next seed) on any failure.
 purpose: Tiered, finishable dungeons from one command; the same checks for any grid generator.
 settings:
   - name: tier
     default: custom
     range: custom, easy, medium, hard, epic
-    does: Rooms, sections, forks, cracked walls, foes and floors from a table (kke/DungeonRules.h tiers()).
+    does: Rooms, sections, forks, cracked walls, foes and floors from a table (khy/DungeonRules.h tiers()).
   - name: players
     default: 1
     range: 1 to 8
@@ -48,7 +48,7 @@ sections-in-order, boss-sealed, sections-on-the-way and tier-size. Any failure: 
 
 ## How to check it
 
-`./kke gen dungeon --tier epic --seeds 100` prints one line a seed and "100 of 100 seeds passed every
+`./khy gen dungeon --tier epic --seeds 100` prints one line a seed and "100 of 100 seeds passed every
 layer". `DungeonRules.AKeyTakenAwayIsCaught` removes a key and expects NOT OK.
 
 ## Lesson

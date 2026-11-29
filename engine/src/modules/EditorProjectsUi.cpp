@@ -1,24 +1,24 @@
-// Credit: see kke/EditorShell.h.
+// Credit: see khy/EditorShell.h.
 // The Projects page (task 227, was task 53): every demo and game as a
 // project, the way Godot's project manager lists them. Pick one to see what
 // it is made of (its notes, how many scripts, models, animations, sounds);
 // double-click it (or Open) to start it with the editor around it. The
 // program it opens is the project's own, so every system it uses is there.
 //
-// The list is the same one ./kke projects prints (ProjectList.h,
-// tools/agent/kke_agent.py); a project opened here has the live link on, so
+// The list is the same one ./khy projects prints (ProjectList.h,
+// tools/agent/khy_agent.py); a project opened here has the live link on, so
 // an AI agent can work in it next to you (docs/AGENT_TOOLS.md).
-#include "kke/modules/EditorModule.h"
+#include "khy/modules/EditorModule.h"
 
 #include "../ProjectList.h"
 
-#include "kke/Application.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/Log.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/Application.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/Log.h"
+#include "khy/RuntimeFolder.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <cctype>
@@ -28,7 +28,7 @@
 #include <utility>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace fs = std::filesystem;
 namespace tb = ui::icons::tb;
@@ -83,7 +83,7 @@ void EditorModule::projectsPage() {
     ui::heading(tb::LayoutKanban, "Projects");
     if (s.repo.empty()) {
         gui::textWrapped("The engine's source folder was not found next to the programs, so there are no projects to list. "
-                           "Start the editor from the engine folder (./kke editor), or set KKE_REPO to it.");
+                           "Start the editor from the engine folder (./khy editor), or set KHY_REPO to it.");
         return;
     }
     ui::hintf("Every demo and game in %s. Double-click one to open it in the editor.", s.repo.string().c_str());
@@ -91,9 +91,9 @@ void EditorModule::projectsPage() {
     gui::inputTextWithHint("##projectFilter", "Find a project (name, tag, idea)", s.filter, sizeof s.filter);
     ui::explain("Find", "Shows the projects whose name, title, tags or description hold these letters.");
     gui::sameLine();
-    if (ui::iconButton(tb::Refresh, "##projectsReload", "Reload", "Read the demos/ and games/ folders again (after ./kke new or a build).")) load(s);
+    if (ui::iconButton(tb::Refresh, "##projectsReload", "Reload", "Read the demos/ and games/ folders again (after ./khy new or a build).")) load(s);
     gui::sameLine();
-    // New game: a copy of games/template under a name of your own (tools/new_game.cmake, the same as ./kke new).
+    // New game: a copy of games/template under a name of your own (tools/new_game.cmake, the same as ./khy new).
     bool makeNow = false;
     if (!m_newProjectAsk.empty()) {
         std::snprintf(s.newName, sizeof s.newName, "%s", m_newProjectAsk.c_str());
@@ -125,7 +125,7 @@ void EditorModule::projectsPage() {
                 for (size_t i = 0; i < s.list.size(); ++i)
                     if (s.list[i].name == made) s.selected = int(i);
                 std::snprintf(s.filter, sizeof s.filter, "%s", "");
-                s.status = "Made games/" + made + ". Build it next: ./kke build " + made + " (then double-click it here).";
+                s.status = "Made games/" + made + ". Build it next: ./khy build " + made + " (then double-click it here).";
                 gui::closeCurrentPopup();
             } else {
                 log::get(name())->warn("can't make games/{}: {}", made, error);
@@ -182,13 +182,13 @@ void EditorModule::projectsPage() {
         char tip[768];
         std::snprintf(tip, sizeof tip, "%s (%s). %s%s", p.title.c_str(), p.name.c_str(), p.description.c_str(),
                       built ? " Double-click to open it in the editor."
-                      : p.library ? " A library: other projects build it in." : " Not built yet: ./kke build <name>.");
+                      : p.library ? " A library: other projects build it in." : " Not built yet: ./khy build <name>.");
         if (!built) gui::pushStyleColor(gui::StyleColor::Text, hue(ui::Colour::Muted));
         // Not built: greyed and said in words too (meaning never by colour alone).
         const std::string label = p.title + "   " + p.name + (built ? std::string() : p.library ? "   (library)" : "   (not built)");
         if (ui::selectable(p.kind == "demo" ? tb::Flask : tb::DeviceGamepad2, label.c_str(), s.selected == int(i), tip)) s.selected = int(i);
         if (!built) gui::popStyleColor();
-        if (gui::isItemHovered() && gui::isMouseDoubleClicked(kke::MouseButton::Left)) {
+        if (gui::isItemHovered() && gui::isMouseDoubleClicked(khy::MouseButton::Left)) {
             s.selected = int(i);
             openSelected();
         }
@@ -218,7 +218,7 @@ void EditorModule::projectsPage() {
         if (!built) {
             gui::endDisabled();
             if (p.library) ui::hint("A library: other projects build it in.");
-            else ui::message(ui::Colour::Warn, ("Not built yet: ./kke build " + (p.target.empty() ? p.name : p.target)).c_str());
+            else ui::message(ui::Colour::Warn, ("Not built yet: ./khy build " + (p.target.empty() ? p.name : p.target)).c_str());
         }
         if (!p.scripts.empty()) ui::hintf("Lua only: runs in %s with its scripts/ folder.", p.target.c_str());
         ui::gap();
@@ -234,7 +234,7 @@ void EditorModule::projectsPage() {
                 }
                 ui::endProps();
             }
-            ui::hint(("./kke refs " + p.name + " lists the shared models, animations, textures and sounds it loads.").c_str());
+            ui::hint(("./khy refs " + p.name + " lists the shared models, animations, textures and sounds it loads.").c_str());
             ui::endSection();
         }
         // Its notes: README (how it works, how to make a game like it), DESIGN, TASKS.
@@ -259,4 +259,4 @@ void EditorModule::projectsPage() {
     gui::endChild();
 }
 
-} // namespace kke
+} // namespace khy

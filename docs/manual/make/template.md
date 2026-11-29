@@ -4,12 +4,12 @@
 
 *Starter Game* (`games/template/`). A walking, jumping, climbing character, a camera and a small level, all in a few files you can change.
 
-Run it: `cd build/bin && ./kke game template`. The page that describes the game: [template](../../demos/template.md).
+Run it: `cd build/bin && ./khy game template`. The page that describes the game: [template](../../demos/template.md).
 
 ## Do this
 
 1. Copy it: `tools/new_game my_game` makes `games/my_game/`.
-2. Start it with `tools/check_game my_game` (a few seconds, prints OK or FAILED) or `./kke game my_game` in `build/bin`.
+2. Start it with `tools/check_game my_game` (a few seconds, prints OK or FAILED) or `./khy game my_game` in `build/bin`.
 3. Open `scripts/game.lua`. The level (floor, stairs, crates) is built there with `models.*`, `physics.*` and `play.*`. Save the file: the running game reloads it.
 4. Change one thing at a time: move a crate, add a light with `light.point`, change the mood with `mood.set`.
 5. When Lua is not enough, add a C++ module next to `PlayerModule.cpp` and list it in `main.cpp` (docs/skills/cpp-module/SKILL.md).
@@ -20,7 +20,7 @@ Run it: `cd build/bin && ./kke game template`. The page that describes the game:
 - Lua scripts: `scripts/game.lua`, `scripts/guide.lua`.
 - 24 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `models`, `physics`, `light`, `mood`, `hook`, `timer`.
-- C++ headers worth reading: `kke/Locomotion.h`, `kke/CameraRig.h`, `kke/Mantle.h` ([all headers](../reference/cpp-api.md)).
+- C++ headers worth reading: `khy/Locomotion.h`, `khy/CameraRig.h`, `khy/Mantle.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [tutorials/getting-started.md](../../tutorials/getting-started.md), [SCRIPTING.md](../../SCRIPTING.md), [cookbook/index.md](../../cookbook/index.md), [MOVEMENT.md](../../MOVEMENT.md), [skills/make-a-game/SKILL.md](../../skills/make-a-game/SKILL.md).
 
 All the recipes: [make this kind of game](index.md). The project layout and how a demo is put together: [projects](../projects.md), [anatomy of a demo](../demo-anatomy.md).

@@ -1,11 +1,11 @@
-#include "kke/PartSync.h"
-#include "kke/Log.h"
+#include "khy/PartSync.h"
+#include "khy/Log.h"
 #include <cstring>
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke::parts {
+namespace khy::parts {
 
 namespace {
 
@@ -433,4 +433,4 @@ size_t fullSyncBytes(const Store& store) {
     return s.encode(store).size();
 }
 
-} // namespace kke::parts
+} // namespace khy::parts

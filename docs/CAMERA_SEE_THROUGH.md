@@ -5,7 +5,7 @@ moving. This was Kees's call on 2026-11-25: the camera never moves on its own.
 
 ## What is hidden
 
-A game turns it on with `kke::CameraRig::Settings::seeThrough` or Lua `player.seeThrough(true [, share])`.
+A game turns it on with `khy::CameraRig::Settings::seeThrough` or Lua `player.seeThrough(true [, share])`.
 It is **off by default**. Chaos Buddies turns it on.
 
 When it is on, a pixel is hidden only if all of these hold:
@@ -44,7 +44,7 @@ solid.
 - **What a character holds.** Use `ModelModule::setSeeThrough(instance, false)`; Chaos Buddies does this for held items.
 - **Anything at or behind the player.**
 
-The draw carries a mark in its LOD keep range (`kke::lodKeepNoCutout`, keep.y + 4), and `model_main.glsl` skips
+The draw carries a mark in its LOD keep range (`khy::lodKeepNoCutout`, keep.y + 4), and `model_main.glsl` skips
 the test for it.
 
 ## Why it changed (2026-11-26)

@@ -1,5 +1,5 @@
-kke_add_game(rmlui_demo src/main.cpp src/ShowcaseModule.cpp src/BackdropModule.cpp src/InputScreen.cpp)
-target_link_libraries(rmlui_demo PRIVATE kke_engine RmlUi::Debugger)
+khy_add_game(rmlui_demo src/main.cpp src/ShowcaseModule.cpp src/BackdropModule.cpp src/InputScreen.cpp)
+target_link_libraries(rmlui_demo PRIVATE khy_engine RmlUi::Debugger)
 
 foreach(font NotoSans-Regular.ttf NotoSans-Bold.ttf NotoSans-Italic.ttf NotoColorEmoji.ttf)
     engine_copy_runtime_file(rmlui_demo ${CMAKE_SOURCE_DIR}/assets/fonts/${font} assets/fonts/${font})
@@ -8,10 +8,10 @@ engine_copy_runtime_file(rmlui_demo ${CMAKE_CURRENT_SOURCE_DIR}/game.json market
 
 # The UI itself: every .rml/.rcss/.png under ui/ is copied next to the
 # executable, and re-copied whenever it changes. For live editing without
-# rebuilding, set KKE_UI_ROOT to this source folder instead (see src/main.cpp).
-file(GLOB_RECURSE KKE_SHOWCASE_UI_FILES RELATIVE ${CMAKE_CURRENT_SOURCE_DIR}/ui
+# rebuilding, set KHY_UI_ROOT to this source folder instead (see src/main.cpp).
+file(GLOB_RECURSE KHY_SHOWCASE_UI_FILES RELATIVE ${CMAKE_CURRENT_SOURCE_DIR}/ui
      CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/ui/*.rml ${CMAKE_CURRENT_SOURCE_DIR}/ui/*.rcss ${CMAKE_CURRENT_SOURCE_DIR}/ui/*.png)
-foreach(ui_file ${KKE_SHOWCASE_UI_FILES})
+foreach(ui_file ${KHY_SHOWCASE_UI_FILES})
     engine_copy_runtime_file(rmlui_demo ${CMAKE_CURRENT_SOURCE_DIR}/ui/${ui_file} ui/${ui_file})
 endforeach()
 

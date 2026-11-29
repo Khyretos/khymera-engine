@@ -1,8 +1,8 @@
-// ED3: the live editor's undo stack and its saved placements (kke/EditorEdits.h).
+// ED3: the live editor's undo stack and its saved placements (khy/EditorEdits.h).
 
-#include "kke/EditorEdits.h"
-#include "kke/EditorIconNames.h"
-#include "kke/EditorIcons.h"
+#include "khy/EditorEdits.h"
+#include "khy/EditorIconNames.h"
+#include "khy/EditorIcons.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <gtest/gtest.h>
@@ -11,9 +11,9 @@
 #include <fstream>
 #include <string>
 
-using kke::EditorOverrides;
-using kke::PlacedOverride;
-using kke::UndoStack;
+using khy::EditorOverrides;
+using khy::PlacedOverride;
+using khy::UndoStack;
 
 TEST(EditorEdits, UndoAndRedoWalkTheStepsAndANewStepDropsTheRedos) {
     int value = 0;
@@ -68,7 +68,7 @@ TEST(EditorEdits, APlacementComesApartAndBackTogether) {
     p.position = { 1.5f, 0.25f, -3.0f };
     p.yawDegrees = 120.0f;
     p.scale = { 2.0f, 1.0f, 0.5f };
-    const PlacedOverride q = kke::decomposePlacement(kke::composePlacement(p));
+    const PlacedOverride q = khy::decomposePlacement(khy::composePlacement(p));
     EXPECT_NEAR(q.position.x, 1.5f, 1e-5f);
     EXPECT_NEAR(q.position.z, -3.0f, 1e-5f);
     EXPECT_NEAR(q.yawDegrees, 120.0f, 1e-3f);
@@ -77,7 +77,7 @@ TEST(EditorEdits, APlacementComesApartAndBackTogether) {
 }
 
 TEST(EditorEdits, SavedPlacementsReadBackAndABadFileIsRefused) {
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "kke_editor_edits_test";
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_editor_edits_test";
     std::filesystem::remove_all(dir);
     const std::filesystem::path file = EditorOverrides::fileIn(dir);
     EditorOverrides none;
@@ -90,7 +90,7 @@ TEST(EditorEdits, SavedPlacementsReadBackAndABadFileIsRefused) {
     p.tint = { 1.0f, 0.5f, 0.25f };
     p.visible = false;
     out.models["level.lua#3"] = p;
-    kke::LightOverride lamp;
+    khy::LightOverride lamp;
     lamp.position = { 1.0f, 2.5f, -1.0f };
     lamp.color = { 1.0f, 0.8f, 0.6f };
     lamp.intensity = 3.0f;
@@ -104,7 +104,7 @@ TEST(EditorEdits, SavedPlacementsReadBackAndABadFileIsRefused) {
     out.locked = { "level.lua#3", "level.lua light#1" }; // the Scene tree's padlock
     out.scene = "level_2"; // the open scene of the editor's (its things are in scenes/level_2.scene.json)
     out.hasWires = true; // task 77: the scene's wires ride in the scene file
-    kke::Wire wr;
+    khy::Wire wr;
     wr.from = "pad"; wr.output = "onEnter"; wr.to = "door"; wr.input = "open"; wr.delay = 0.5f;
     out.wires.push_back(wr);
     std::string error;
@@ -144,7 +144,7 @@ TEST(EditorEdits, SavedPlacementsReadBackAndABadFileIsRefused) {
 // scene as it was edited. Only what changed is set back; things made in Play or gone since are left alone.
 TEST(EditorEdits, StoppingPlayPutsShownBack) {
     std::map<uint32_t, bool> scene = { { 1, true }, { 2, true }, { 3, false }, { 4, true } };
-    kke::PlayRestore restore;
+    khy::PlayRestore restore;
     EXPECT_FALSE(restore.playing());
     restore.start(scene);
     EXPECT_TRUE(restore.playing());
@@ -169,7 +169,7 @@ TEST(EditorEdits, StoppingPlayPutsShownBack) {
 // Kees 2026-11-26: a model's own icon and colour, and a group's colour, are kept by Save; an icon is saved by its name
 // and every one of the 6000+ Tabler icons is found by it.
 TEST(EditorEdits, IconsAndColoursOfOnesOwnAreSavedAndFoundByName) {
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "kke_editor_icons_test";
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_editor_icons_test";
     std::filesystem::remove_all(dir);
     const std::filesystem::path file = EditorOverrides::fileIn(dir);
     EditorOverrides out;
@@ -188,18 +188,18 @@ TEST(EditorEdits, IconsAndColoursOfOnesOwnAreSavedAndFoundByName) {
     EXPECT_EQ(in.groupInfo["Park/Oaks"].colour, "#33cc66");
     std::filesystem::remove_all(dir);
 
-    EXPECT_GT(kke::ui::namedIcons().size(), 6000u);
-    for (const char* n : { "folder", "tree", "camera", "cube", "star-filled", "sword", "droplet" }) EXPECT_TRUE(kke::ui::iconByName(n)) << n;
-    EXPECT_FALSE(kke::ui::iconByName("no-such-icon"));
-    const auto cam = kke::ui::iconByName("camera");
+    EXPECT_GT(khy::ui::namedIcons().size(), 6000u);
+    for (const char* n : { "folder", "tree", "camera", "cube", "star-filled", "sword", "droplet" }) EXPECT_TRUE(khy::ui::iconByName(n)) << n;
+    EXPECT_FALSE(khy::ui::iconByName("no-such-icon"));
+    const auto cam = khy::ui::iconByName("camera");
     ASSERT_TRUE(cam);
-    EXPECT_STREQ(kke::ui::iconName(*cam), "camera");
-    EXPECT_EQ(cam->code, kke::ui::icons::tb::Camera.code);
+    EXPECT_STREQ(khy::ui::iconName(*cam), "camera");
+    EXPECT_EQ(cam->code, khy::ui::icons::tb::Camera.code);
 }
 
 // E9 and E10 (Kees's b68 review): nesting and scene cameras are kept with the scene; a loop typed into the file is cut.
 TEST(EditorEdits, ParentsAndSceneCamerasReadBackAndALoopIsCut) {
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "kke_editor_nesting_test";
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_editor_nesting_test";
     std::filesystem::remove_all(dir);
     const std::filesystem::path file = EditorOverrides::fileIn(dir);
     EditorOverrides out;

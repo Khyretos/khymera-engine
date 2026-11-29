@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Facial animation on a skinned model's blend shapes (kke/FaceRig.h, docs/FACIAL_ANIMATION.md).
+--- Facial animation on a skinned model's blend shapes (khy/FaceRig.h, docs/FACIAL_ANIMATION.md).
 --- Ask for an expression ("happy", "angry"), a mouth shape ("aa") or a line of speech and the
 --- face eases there: emotions in about a quarter of a second, mouths and blinks faster. Blend
 --- shape names are recognised in the common rigs (ARKit, VRM, VRoid, Oculus visemes). It blinks

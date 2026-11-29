@@ -1,4 +1,4 @@
-#include "kke/modules/BigCrowdModule.h"
+#include "khy/modules/BigCrowdModule.h"
 #include "../../../AssetImage.h"
 
 // BigCrowdModule's GPU side on Vulkan: the shared body buffers and texture arrays, the culling and plane simulation
@@ -8,14 +8,14 @@
 #include "QueueWait.h"
 
 #include "SubmitNow.h"
-#include "kke/Application.h"
-#include "kke/Log.h"
-#include "kke/Picking.h"
+#include "khy/Application.h"
+#include "khy/Log.h"
+#include "khy/Picking.h"
 #include "PipelineCache.h"
 #include "ShaderUtils.h"
-#include "kke/ShadowMap.h"
-#include "kke/Texture.h"
-#include "kke/TextureMips.h"
+#include "khy/ShadowMap.h"
+#include "khy/Texture.h"
+#include "khy/TextureMips.h"
 #include "VulkanCheck.h"
 #include "VulkanDevice.h"
 #include "VulkanCommandList.h"
@@ -37,7 +37,7 @@
 #include <utility>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 struct BigCrowdModule::Layered {
         VkImage image = VK_NULL_HANDLE;
@@ -1225,4 +1225,4 @@ void BigCrowdModule::recordMotion(const Renderer::ObjectMotionPass& pass) {
     drawLevels(*pass.list, 0, 0, kCrowdMeshLevels - 1);
 }
 
-} // namespace kke
+} // namespace khy

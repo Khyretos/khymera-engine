@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write <pack>/kke-materials.json for each unpacked Unity pack under ROOT:
+"""Write <pack>/khy-materials.json for each unpacked Unity pack under ROOT:
   {"byName":  {materialName: texture path relative to the pack},
    "byModel": {model path relative to the pack: {fbxMaterialName: texture}},
    "parts":   {model path: {part (FBX node) name: texture}},
@@ -16,7 +16,7 @@ unless --force.
 Our image loader reads no TIFF, so every .tif/.tiff also gets a .png copy
 beside it (same name; never overwrites; needs Pillow). The engine prefers
 that copy when a model or material names the .tif.
-Materials with no texture get one baked into <pack>/kke-baked/: a palette
+Materials with no texture get one baked into <pack>/khy-baked/: a palette
 shader's 16 colours as a 4x4 grid (MalberS' Color4x4), an ID-mask shader's
 slot colours times its base texture (Polytope, task 202b), or a plain _Color.
 "parts" is per prefab renderer (a tusk's colour beside the skin's texture).
@@ -78,7 +78,7 @@ def colours(mat_text):
     return out
 
 def bake_palette(pack_dir, name, cells):
-    """<pack>/kke-baked/<name>.png: one colour, or a 4x4 grid of them (Color1
+    """<pack>/khy-baked/<name>.png: one colour, or a 4x4 grid of them (Color1
     top left, row by row; 32 px a cell so mip levels keep cells apart).
     Returns its path relative to the pack, or '' without Pillow."""
     try:
@@ -92,7 +92,7 @@ def bake_palette(pack_dir, name, cells):
         x, y = (i % side) * cell, (i // side) * cell
         img.paste(tuple(int(round(v * 255)) for v in c), (x, y, x + cell, y + cell))
     safe = re.sub(r'[^A-Za-z0-9 _.-]', '_', name).strip(' .') or 'unnamed'  # an empty .mat name made '.png'
-    out = os.path.join(pack_dir, 'kke-baked', safe + '.png')
+    out = os.path.join(pack_dir, 'khy-baked', safe + '.png')
     os.makedirs(os.path.dirname(out), exist_ok=True)
     img.save(out)
     return os.path.relpath(out, pack_dir)
@@ -129,7 +129,7 @@ def id_mask_slot(rgb):
     return None
 
 def bake_id_mask(pack_dir, name, mask_path, base_path, cols):
-    """<pack>/kke-baked/<name>.png: an ID-mask material (Polytope) baked to one albedo: each mask
+    """<pack>/khy-baked/<name>.png: an ID-mask material (Polytope) baked to one albedo: each mask
     pixel's slot colour from the .mat times the base texture (in linear light). Pixels that match no
     key (the mask's unused white) take their nearest coloured neighbour, so filtering at a region's
     edge doesn't bleed black. Returns its path relative to the pack, or '' (no Pillow, unreadable)."""
@@ -183,7 +183,7 @@ def bake_id_mask(pack_dir, name, mask_path, base_path, cols):
     img = Image.new('RGB', (w, h))
     img.putdata([p if p is not None else (128, 128, 128) for p in out])
     safe = re.sub(r'[^A-Za-z0-9 _.-]', '_', name).strip(' .') or 'unnamed'
-    dst = os.path.join(pack_dir, 'kke-baked', safe + '.png')
+    dst = os.path.join(pack_dir, 'khy-baked', safe + '.png')
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     img.save(dst)
     return os.path.relpath(dst, pack_dir)
@@ -446,7 +446,7 @@ def main():
     t0 = time.time()
     for pack in sorted(os.listdir(a.root)):
         pd = os.path.join(a.root, pack)
-        out = os.path.join(pd, 'kke-materials.json')
+        out = os.path.join(pd, 'khy-materials.json')
         if not os.path.isdir(pd) or pack.startswith('_') or (a.only and pack not in a.only):
             continue
         if os.path.isdir(pd) and not pack.startswith('_'):

@@ -3,12 +3,12 @@
 // before something lands; and what happens to whoever gets hit.
 
 #include "HordeModule.h"
-#include "kke/Steps.h"
+#include "khy/Steps.h"
 
-#include "kke/Log.h"
-#include "kke/ParticleEffects.h"
-#include "kke/SphereImpostors.h"
-#include "kke/modules/RigidBodyModule.h"
+#include "khy/Log.h"
+#include "khy/ParticleEffects.h"
+#include "khy/SphereImpostors.h"
+#include "khy/modules/RigidBodyModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -96,40 +96,40 @@ void HordeModule::burst(const Blast& b) {
     }
 }
 
-void HordeModule::hurtHero(Hero& h, const kke::AttackDesc& a, const glm::vec3& from, const glm::vec3& point) {
+void HordeModule::hurtHero(Hero& h, const khy::AttackDesc& a, const glm::vec3& from, const glm::vec3& point) {
     if (!h.id) return;
     if (h.remote) {
         // Their screen decides (a block, a parry, a roll).
         sendHurt(h, a, from, point);
         return;
     }
-    kke::Combatant& c = m_combat.get(h.id);
+    khy::Combatant& c = m_combat.get(h.id);
     // Rolling, on the ground or just up: it passes over, as the melee rules
     // have it (a hit on the ground would knock them down again, for ever).
-    if (!c.alive() || h.upGrace > 0.0f || c.state() == kke::Combatant::State::Dodging || c.state() == kke::Combatant::State::Knockdown) return;
-    kke::Combatant attacker(0, 1, kke::CombatStats::grunt());
+    if (!c.alive() || h.upGrace > 0.0f || c.state() == khy::Combatant::State::Dodging || c.state() == khy::Combatant::State::Knockdown) return;
+    khy::Combatant attacker(0, 1, khy::CombatStats::grunt());
     attacker.place(from, point - from);
     onHit(c.receive(attacker, a, point));
 }
 
-void HordeModule::hurtFoe(Foe& f, const kke::AttackDesc& a, const glm::vec3& from, const glm::vec3& point, int byHero) {
+void HordeModule::hurtFoe(Foe& f, const khy::AttackDesc& a, const glm::vec3& from, const glm::vec3& point, int byHero) {
     if (f.dead || !f.id) return;
-    kke::Combatant& c = m_combat.get(f.id);
-    const kke::CombatantId by = byHero >= 0 && byHero < static_cast<int>(m_heroes.size()) ? m_heroes[static_cast<size_t>(byHero)]->id : 0;
-    kke::Combatant attacker(by, 0, kke::CombatStats::fighter());
+    khy::Combatant& c = m_combat.get(f.id);
+    const khy::CombatantId by = byHero >= 0 && byHero < static_cast<int>(m_heroes.size()) ? m_heroes[static_cast<size_t>(byHero)]->id : 0;
+    khy::Combatant attacker(by, 0, khy::CombatStats::fighter());
     attacker.place(from, point - from);
     onHit(c.receive(attacker, a, point));
 }
 
 // Every hit, from a swing (CombatWorld::step), a shot or a burst.
-void HordeModule::onHit(const kke::HitEvent& e) {
-    using O = kke::HitOutcome;
+void HordeModule::onHit(const khy::HitEvent& e) {
+    using O = khy::HitOutcome;
     const glm::vec3 awayDir = glm::length(glm::vec2(e.push.x, e.push.z)) > 1e-4f ? glm::normalize(glm::vec3(e.push.x, 0.0f, e.push.z)) : glm::vec3(0.0f);
     if (Hero* h = heroByCombatant(e.target)) {
         if (h->remote) {
             // The host's copy of an online player took a goblin's swing:
             // pass it on, their screen decides.
-            if (const kke::Combatant* a = m_combat.find(e.attacker))
+            if (const khy::Combatant* a = m_combat.find(e.attacker))
                 if (a->team() == 1) sendHurt(*h, a->currentAttack(), a->feet(), e.point);
             m_combat.get(h->id).reset(); // the copy never goes down here
             return;
@@ -150,7 +150,7 @@ void HordeModule::onHit(const kke::HitEvent& e) {
         h->drawing = false;
         h->heavyHeld = -1.0f;
         h->charged = false;
-        if (e.outcome == O::Killed) kke::log::get(name())->info("{} is down (wave {})", h->name, m_wave);
+        if (e.outcome == O::Killed) khy::log::get(name())->info("{} is down (wave {})", h->name, m_wave);
         return;
     }
     Foe* f = foeByCombatant(e.target);
@@ -175,7 +175,7 @@ void HordeModule::onHit(const kke::HitEvent& e) {
     if (netClient()) {
         // The host's horde decides; tell it what this screen's player did.
         if (by && !by->remote) {
-            kke::AttackDesc a;
+            khy::AttackDesc a;
             a.name = e.attack;
             a.damage = e.damage;
             a.knockback = glm::length(glm::vec2(e.push.x, e.push.z));
@@ -194,7 +194,7 @@ void HordeModule::onHit(const kke::HitEvent& e) {
 }
 
 void HordeModule::updateShots(float dt) {
-    kke::RigidWorld& world = m_rigid->world();
+    khy::RigidWorld& world = m_rigid->world();
     for (Shot& s : m_shots) {
         s.life -= dt;
         if (s.stuck) {
@@ -245,14 +245,14 @@ void HordeModule::updateShots(float dt) {
                 bool headshot = t >= 0.0f;
                 if (!headshot) {
                     const glm::vec3 d = b - a;
-                    for (const float k : kke::steps<float>(0.0f, 1.0f, 0.25f)) {
+                    for (const float k : khy::steps<float>(0.0f, 1.0f, 0.25f)) {
                         if (t >= 0.0f) break;
-                        if (kke::distanceToCapsule(a + d * k, f.position, r, hgt) <= 0.0f) t = k;
+                        if (khy::distanceToCapsule(a + d * k, f.position, r, hgt) <= 0.0f) t = k;
                     }
                 }
                 if (t < 0.0f) continue;
                 at = a + (b - a) * t;
-                kke::AttackDesc hit = s.hit;
+                khy::AttackDesc hit = s.hit;
                 if (headshot) {
                     hit.damage *= s.headshot;
                     hit.poiseDamage *= s.headshot;
@@ -343,7 +343,7 @@ void HordeModule::updateMarks(float dt) {
 // will land and a fill that grows to the outline as the moment comes (a
 // player reads "when" from how full it is).
 void HordeModule::buildMarkMesh() {
-    std::vector<kke::Vertex> v;
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     auto quad = [&](const glm::vec3& a, const glm::vec3& b, const glm::vec3& c, const glm::vec3& d, const glm::vec3& color, float glow) {
         const uint32_t base = static_cast<uint32_t>(v.size());

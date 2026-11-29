@@ -17,7 +17,7 @@
 -- 3 smooth, 4 paint; interact swaps the mesher of the world you look at; scene.next / prev go to
 -- the next place; reset makes every world again without the digs.
 --
--- Options for tests and videos (developer builds, KKE_OPTION_<NAME>):
+-- Options for tests and videos (developer builds, KHY_OPTION_<NAME>):
 --   TOUR=1         by itself: a camera tour with digs, mesher swaps and the comparison (videos)
 --   STATION=<name> start at hill, cave, ruin, blocks or compare
 --   CELL=<m>       the hill's cell size (default 0.5)
@@ -26,7 +26,7 @@
 --   NOTREES=1      no scattered trees and rocks (a cheaper test run)
 --   VIEW=<name>    hold the camera on one shot: overview, hill, top, cave, tunnel, ruin, blocks, compare (stills)
 
-local opt = kke.option or function() return nil end
+local opt = khy.option or function() return nil end
 if player then pcall(player.steer, nil) end
 local M = audio and audio.materials() or {}
 local TOUR = opt("tour") == "1"
@@ -55,7 +55,7 @@ local function some(list)
   return out
 end
 P.trees, P.rocks = some(P.trees), some(P.rocks)
-if #missing > 0 then kke.log("voxels: Synty pieces not found (plain shapes stand in): " .. table.concat(missing, ", ")) end
+if #missing > 0 then khy.log("voxels: Synty pieces not found (plain shapes stand in): " .. table.concat(missing, ", ")) end
 
 -- ------------------------------------------------------------------ the land
 mood.set("clear_day")
@@ -280,7 +280,7 @@ local function crumbs(p, n, mat, count)
     local v = (n or Vec(0, 1, 0)) * (1.5 + math.random() * 2) + Vec(math.random() - 0.5, math.random(), math.random() - 0.5) * 2
     local id = physics.sphere { pos = p + (n or Vec(0, 1, 0)) * 0.3, radius = 0.06 + math.random() * 0.06, velocity = v, density = 1600, color = col,
                                 material = (mat == "stone" or mat == "brick") and (M.Stone or 0) or (M.Dirt or 0) }
-    if id then debris[#debris + 1] = { id = id, t = kke.time() + 3 + math.random() * 2 } end
+    if id then debris[#debris + 1] = { id = id, t = khy.time() + 3 + math.random() * 2 } end
   end
 end
 
@@ -297,7 +297,7 @@ end
 
 local note, noteUntil = nil, 0
 local function say(text, seconds)
-  note, noteUntil = text, kke.time() + (seconds or 3)
+  note, noteUntil = text, khy.time() + (seconds or 3)
 end
 
 local function act(op)
@@ -315,9 +315,9 @@ local function act(op)
   if op == "build" then snd = voxel.sound(worlds[key].id, BUILDABLE[material]) end
   if snd ~= "" then audio.event(snd, { pos = p, volume = 0.6, category = "effects" }) end
   input.rumble(0.15, 0.1, 0.06)
-  if kke.time() - lastFx > 0.15 then
+  if khy.time() - lastFx > 0.15 then
     fx.play("dust", p, { scale = 0.5 })
-    lastFx = kke.time()
+    lastFx = khy.time()
   end
   if op == "dig" and TOOLS[tool].op == "dig" and #debris < 60 then crumbs(p, n, mat, 4) end
 end
@@ -343,7 +343,7 @@ local hud = ui.open([[
     <div id="place"></div>
     <div id="tool"></div>
     <div id="stats"></div>
-    ]] .. (kke.exported() and "" or [[<div class="dim">Every setting: the editor's Voxels view (F1 tools, View, Voxels)</div>]]) .. [[
+    ]] .. (khy.exported() and "" or [[<div class="dim">Every setting: the editor's Voxels view (F1 tools, View, Voxels)</div>]]) .. [[
   </div>
 </body>
 </rml>]])
@@ -370,7 +370,7 @@ local function updateHud(dt)
   if hudTimer > 0 then return end
   hudTimer = 0.5
   local s = STATIONS[station]
-  ui.text(hud, "place", (note and kke.time() < noteUntil) and note or s.say)
+  ui.text(hud, "place", (note and khy.time() < noteUntil) and note or s.say)
   ui.rml(hud, "tool", string.format("Tool: <b>%s</b>  ·  build with <b>%s</b>", TOOLS[tool].name, BUILDABLE[material]))
   ui.rml(hud, "stats", statsText())
 end
@@ -407,10 +407,10 @@ end
 local function buildTour()
   local t = 0
   local function at(d) t = t + d return t end
-  step(at(0), function() kke.log("voxels tour: overview") end)
+  step(at(0), function() khy.log("voxels tour: overview") end)
   shot(t, Vec(-38, hi + 22, 62), Vec(0, lo + 2, 6), 0.1)
   shot(at(5), Vec(18, hi + 6, 34), Vec(0, hi - 3, 0))
-  step(at(0.1), function() kke.log("voxels tour: hill dig") end)
+  step(at(0.1), function() khy.log("voxels tour: hill dig") end)
   for k = 0, 7 do
     step(at(0.5), function()
       local p = topAt("hill", -3 + k * 1.1, 10 - k * 0.5)
@@ -418,15 +418,15 @@ local function buildTour()
     end)
   end
   for _, m in ipairs({ "sharp", "nets", "blocks", "smooth" }) do
-    step(at(2.2), function() voxel.mesher(worlds.hill.id, m) kke.log("voxels tour: hill mesher " .. m) end)
+    step(at(2.2), function() voxel.mesher(worlds.hill.id, m) khy.log("voxels tour: hill mesher " .. m) end)
   end
-  step(at(2.0), function() kke.log("voxels tour: cave") end)
+  step(at(2.0), function() khy.log("voxels tour: cave") end)
   shot(t, Vec(0, floorAt[20] + 1.6, 20), Vec(0, floorY + 1.0, 2))
   shot(at(3), Vec(2.8, floorY + 1.7, 5.2), Vec(-1, floorY + 0.6, -1))
-  step(at(4), function() kke.log("voxels tour: ruin") end)
+  step(at(4), function() khy.log("voxels tour: ruin") end)
   shot(t, RUIN + Vec(10, b + 4, 13), RUIN + Vec(0, b + 2, 0))
   shot(at(3.5), RUIN + Vec(-3, b + 2.5, 8), RUIN + Vec(-4, b + 2, -6))
-  step(at(3.5), function() kke.log("voxels tour: blocks") end)
+  step(at(3.5), function() khy.log("voxels tour: blocks") end)
   shot(t, BLOCKS + Vec(9, blo + 9, 14), BLOCKS + Vec(0, blo + 3, 0))
   for k = 0, 3 do
     step(at(0.6), function()
@@ -434,7 +434,7 @@ local function buildTour()
       if p then digAt("blocks", p, 1.2) end
     end)
   end
-  step(at(2.0), function() kke.log("voxels tour: compare") end)
+  step(at(2.0), function() khy.log("voxels tour: compare") end)
   shot(t, Vec(0, clo + 10, CMP[1].z + 15), Vec(0, clo + 3, CMP[1].z))
   for k = 0, 4 do
     step(at(0.6), function()
@@ -443,7 +443,7 @@ local function buildTour()
     end)
   end
   shot(at(2.0), Vec(0, clo + 7, CMP[1].z + 7), Vec(0, clo + 3, CMP[1].z))
-  step(at(4.0), function() kke.log("voxels tour: done") camera.release(1) end)
+  step(at(4.0), function() khy.log("voxels tour: done") camera.release(1) end)
 end
 local tourStart, tourNext = nil, 1
 
@@ -482,7 +482,7 @@ hook.Add("Think", "voxels.frame", function(dt)
     readyLogged = true
     for _, key in ipairs(order) do
       local i = voxel.info(worlds[key].id)
-      kke.log(string.format("voxels ready: %s cell %.2f %s chunks %d tris %d field %.1f MB mesh %.1f MB fill %.1f ms mesh %.1f ms ready %.1f ms",
+      khy.log(string.format("voxels ready: %s cell %.2f %s chunks %d tris %d field %.1f MB mesh %.1f MB fill %.1f ms mesh %.1f ms ready %.1f ms",
         key, i.cell, i.mesher, i.chunks, i.triangles, i.fieldBytes / 1048576, i.meshBytes / 1048576, i.fillMs, i.meshMs, i.readyMs))
     end
     -- Bushes and rocks on the hill's top (models; they stay where they were put if dug under).
@@ -493,7 +493,7 @@ hook.Add("Think", "voxels.frame", function(dt)
       local id = (math.random() < 0.5 and P.bush) or P.rocks[math.random(1, math.max(1, #P.rocks))]
       if p and n.y > 0.8 and id then keep(made.models, models.spawn(id, { pos = p - Vec(0, 0.05, 0), yaw = math.random() * 360, scale = 0.6 + math.random() * 0.5 })) end
     end
-    if TOUR then tourStart = kke.time() end
+    if TOUR then tourStart = khy.time() end
   end
   -- DIGBENCH: what a dig costs, measured on the hill's top.
   if all and benchLeft > 0 then
@@ -506,12 +506,12 @@ hook.Add("Think", "voxels.frame", function(dt)
     if p then voxel.dig(worlds.hill.id, p, 1.1) end
     benchLeft = benchLeft - 1
     if benchLeft == 0 then
-      kke.log(string.format("voxels digbench: %d digs (%d measured), main thread %.3f ms a dig, re-meshed and drawn after %.1f ms", DIGBENCH, benchN, benchEdit / math.max(1, benchN), benchRemesh / math.max(1, benchN)))
+      khy.log(string.format("voxels digbench: %d digs (%d measured), main thread %.3f ms a dig, re-meshed and drawn after %.1f ms", DIGBENCH, benchN, benchEdit / math.max(1, benchN), benchRemesh / math.max(1, benchN)))
     end
   end
   -- The tour.
   if tourStart then
-    local t = kke.time() - tourStart
+    local t = khy.time() - tourStart
     while tour[tourNext] and tour[tourNext].t <= t do
       tour[tourNext].f()
       tourNext = tourNext + 1
@@ -519,7 +519,7 @@ hook.Add("Think", "voxels.frame", function(dt)
   end
   -- Debris crumbs go after a few seconds.
   for i = #debris, 1, -1 do
-    if kke.time() > debris[i].t then
+    if khy.time() > debris[i].t then
       pcall(physics.remove, debris[i].id)
       table.remove(debris, i)
     end

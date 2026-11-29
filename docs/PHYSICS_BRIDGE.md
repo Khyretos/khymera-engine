@@ -1,9 +1,9 @@
 # FEMFX <-> Jolt bridge
 
 FEMFX (deformable, breakable objects) and Jolt (rigid bodies, the
-character) are two separate worlds. `kke::PhysicsBridgeModule` (issue #7)
+character) are two separate worlds. `khy::PhysicsBridgeModule` (issue #7)
 lets them meet. Add it next to `PhysicsModule` and `RigidBodyModule`, as
-`kke_demo` does.
+`khy_demo` does.
 
 ## What it does, every fixed step
 
@@ -18,7 +18,7 @@ lets them meet. Add it next to `PhysicsModule` and `RigidBodyModule`, as
    movable box before the step. After the step, a vertex at the box's
    surface whose velocity changed (beyond gravity) away from the box was
    pushed by it, and the box gets the opposite push
-   (`kke::boxContactImpulse`). A shard resting on a crate presses it down
+   (`khy::boxContactImpulse`). A shard resting on a crate presses it down
    with its weight. A shard flying into a crate's side pushes it along.
    The pushes go into Jolt as impulses (`RigidWorld::addImpulse`).
 
@@ -50,7 +50,7 @@ its break grace and not about to split), the bridge hands pieces over:
 
 A piece that still holds several chunks stays in FEMFX however small, so
 it can break again there (ENG-G10). In practice breakables shatter along
-every chunk: in the breaking yard (`KKE_DEMO_BRIDGE=1`, plus a stone brick
+every chunk: in the breaking yard (`KHY_DEMO_BRIDGE=1`, plus a stone brick
 thrown at the ground) all 67 pieces that went were single chunks.
 
 Each becomes a Jolt convex hull of its vertices with the piece's mass,
@@ -71,14 +71,14 @@ stay in FEMFX.
 
 ## One interface for both engines
 
-`kke::IPhysicsWorld` (kke/Capabilities.h) is what both modules answer:
+`khy::IPhysicsWorld` (khy/Capabilities.h) is what both modules answer:
 raycasts, blasts (a velocity change fading with distance), stats and
-bounds queries. `kke/PhysicsWorld.h` asks every module at once:
+bounds queries. `khy/PhysicsWorld.h` asks every module at once:
 
 ```cpp
-auto worlds = app.findCapability<kke::IPhysicsWorld>();
-kke::IPhysicsWorld::Hit hit = kke::physicsRaycast(worlds, from, dir, 50.0f); // closest, either engine
-kke::physicsBlast(worlds, hit.point, 3.0f, 8.0f);                            // crates, shards and glass alike
+auto worlds = app.findCapability<khy::IPhysicsWorld>();
+khy::IPhysicsWorld::Hit hit = khy::physicsRaycast(worlds, from, dir, 50.0f); // closest, either engine
+khy::physicsBlast(worlds, hit.point, 3.0f, 8.0f);                            // crates, shards and glass alike
 ```
 
 Ragdolls go through `IRagdollPhysics` the same way; `bestRagdollPhysics()`
@@ -88,20 +88,20 @@ FEMFX's otherwise. [RAGDOLLS.md](RAGDOLLS.md) has the presets and their limits.
 ## Things that exist in both worlds
 
 A support block that is both a FEMFX object and a Jolt static box
-(`kke_demo`'s breaking yard) must not be mirrored: FEMFX would find a
+(`khy_demo`'s breaking yard) must not be mirrored: FEMFX would find a
 kinematic box inside its own block. `PhysicsBridgeModule::ignore(body)`
 leaves such a body out.
 
 ## Trying it
 
-- `KKE_DEMO_BRIDGE=1 ./games/kke_demo` (a FEMFX build) drops an iron ball on the
+- `KHY_DEMO_BRIDGE=1 ./games/khy_demo` (a FEMFX build) drops an iron ball on the
   yard's glass. The shards fall on the three small crates under it.
   Then it rolls a second ball along the ground into the pyramid's
   bottom crate. The log says how far the crates moved.
-- `KKE_BRIDGE=0` turns the bridge off, for comparison: the shards then
+- `KHY_BRIDGE=0` turns the bridge off, for comparison: the shards then
   fall through the crates to the ground.
-- `KKE_RUBBLE=0` keeps every piece in FEMFX, for comparison.
-- `KKE_BRIDGE_LOG=1` logs once a second how many boxes are mirrored and
+- `KHY_RUBBLE=0` keeps every piece in FEMFX, for comparison.
+- `KHY_BRIDGE_LOG=1` logs once a second how many boxes are mirrored and
   how many pushes went into Jolt, and what the bridge costs a step. The "FEMFX <-> Jolt" panel (F1) shows
   the same, with an on/off switch and a push scale.
 
@@ -113,16 +113,16 @@ leaves such a body out.
 | Iron ball rolled into a crate | crate knocked 0.84 m back | ball passes through |
 | Bridge cost | 0.04-0.05 ms a fixed step (6-14 boxes) | 0 |
 
-Rubble (same run, `KKE_DEMO_BRIDGE=1`, Debug build, Xvfb, 2026-09-26):
+Rubble (same run, `KHY_DEMO_BRIDGE=1`, Debug build, Xvfb, 2026-09-26):
 
-| | Rubble on | `KKE_RUBBLE=0` |
+| | Rubble on | `KHY_RUBBLE=0` |
 |---|---|---|
 | Glass pieces left in FEMFX | 0 of 31 (all to Jolt within a second) | 31, all awake |
 | FEMFX step, the second the glass breaks | 15.5 ms avg, 26 ms max | 30 ms avg, 45 ms max |
 | FEMFX step afterwards | ~9.5 ms (8-9 awake pieces) | ~22 ms (40 awake pieces) |
 | Bridge cost, handoff second | 0.15 ms a step | 0.09 ms |
 
-`kke_physics_benchmark` doesn't add the bridge, so its numbers are
+`khy_physics_benchmark` doesn't add the bridge, so its numbers are
 unchanged.
 
 ## Limits

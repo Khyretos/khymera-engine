@@ -3,9 +3,9 @@
 // of the whole state, tick by tick: a difference names the first tick that
 // diverged. A third run from another seed must differ (the seed is used).
 
-#include "kke/Random.h"
-#include "kke/RigidWorld.h"
-#include "kke/ScriptVM.h"
+#include "khy/Random.h"
+#include "khy/RigidWorld.h"
+#include "khy/ScriptVM.h"
 
 #include <gtest/gtest.h>
 #include <lua.h>
@@ -15,7 +15,7 @@
 #include <string>
 #include <vector>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 

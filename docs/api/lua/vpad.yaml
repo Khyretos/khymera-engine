@@ -1,7 +1,7 @@
 table: vpad
 module: VirtualInputModule
 tip: The on-screen controller (stick, buttons, look drag) on a computer with a keyboard and mouse.
-doc: The touch controls (docs/TOUCH.md) normally show only once a finger touches the screen. vpad.show(true) shows them whatever the player uses, so the controller can be tried or streamed with the mouse; false lets the engine follow the player's device again. Needs a kke::VirtualInputModule.
+doc: The touch controls (docs/TOUCH.md) normally show only once a finger touches the screen. vpad.show(true) shows them whatever the player uses, so the controller can be tried or streamed with the mouse; false lets the engine follow the player's device again. Needs a khy::VirtualInputModule.
 page: docs/VIRTUAL_INPUT.md
 functions:
 - name: show

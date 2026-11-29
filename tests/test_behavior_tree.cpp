@@ -1,5 +1,5 @@
-// Behaviour trees (kke/ai/BehaviorTree.h, ENG-F71, docs/AI.md "Behaviour trees").
-#include "kke/ai/BehaviorTree.h"
+// Behaviour trees (khy/ai/BehaviorTree.h, ENG-F71, docs/AI.md "Behaviour trees").
+#include "khy/ai/BehaviorTree.h"
 
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>
@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 
-using namespace kke::ai;
+using namespace khy::ai;
 using nlohmann::json;
 
 namespace {

@@ -45,7 +45,7 @@ an address and a key, plus MCP servers. Khymera adds two things to that
 shape: a speech server, and a request budget.
 
 1. Copy `tools/agent/assistant.example.yaml` to one of these places:
-   - `~/.config/kke/assistant.yaml`, for every project;
+   - `~/.config/khy/assistant.yaml`, for every project;
    - `<project>/assistant.yaml`, for one project.
 2. Fill in your model.
 3. Press the **reload** button in the panel.
@@ -55,9 +55,9 @@ Without your own file, the panel uses the example: Ollama on this PC with
 
 The config is looked up in this order, and the first one found is used:
 
-1. the file named by `KKE_ASSISTANT_CONFIG`;
+1. the file named by `KHY_ASSISTANT_CONFIG`;
 2. `<project>/assistant.yaml` (or `.json`);
-3. `~/.config/kke/assistant.yaml` (or `.json`);
+3. `~/.config/khy/assistant.yaml` (or `.json`);
 4. the example.
 
 The **gear** button in the panel opens the file in use in the Code view.
@@ -68,7 +68,7 @@ models:
     provider: openai                # openai (any OpenAI-compatible server) or ollama
     model: qwen3.5:9b-q8_0          # the model's name on that server
     apiBase: http://your-server/v1  # the server's OpenAI-compatible address (ollama: leave out for this PC)
-    apiKeyFile: ~/.config/kke/model.key   # the key, read from this file, never shown or saved elsewhere
+    apiKeyFile: ~/.config/khy/model.key   # the key, read from this file, never shown or saved elsewhere
     roles: [chat]
     requestBudgetKB: 100            # the most one request may hold (see "Small models")
     temperature: 0.2
@@ -77,7 +77,7 @@ speech:
     provider: openai
     model: whisper-1
     apiBase: http://your-server/v1
-    apiKeyFile: ~/.config/kke/speech.key
+    apiKeyFile: ~/.config/khy/speech.key
     language: en
 mcpServers:
   - name: Blender
@@ -135,13 +135,13 @@ rules:
 ## What keeps it safe
 
 The assistant can do only what these rules allow. They are in its code
-(`Guard` in `tools/agent/kke_assistant.py`), not only in its instructions,
+(`Guard` in `tools/agent/khy_assistant.py`), not only in its instructions,
 so a model can't talk its way past them.
 
 | It can | It can't |
 |---|---|
 | read the manual, the lessons, the engine's code and every project | read files outside the engine folder |
-| change files inside the **open project's folder** | change the engine, another project, its own config (`assistant.yaml`) or its `.kke/` folder |
+| change files inside the **open project's folder** | change the engine, another project, its own config (`assistant.yaml`) or its `.khy/` folder |
 | run and picture the game, run Lua in the running game (the game's sandboxed Lua: no files, no programs) | run a shell or any program other than the engine's own tools and the MCP servers you list |
 | open panels and pick things in the open editor | close the editor or switch to another project |
 | replace a whole file, delete a key or make a new game **once you say yes** | do those without asking (unless `confirm: never`) |
@@ -150,7 +150,7 @@ so a model can't talk its way past them.
   box with **Allow** and **Refuse**. Nothing happens until you answer;
   after 10 minutes it counts as no.
 - **Undo:** before it changes a file, the file is copied to
-  `<project>/.kke/assistant/undo/<time>/`. The **undo** button (the
+  `<project>/.khy/assistant/undo/<time>/`. The **undo** button (the
   curved arrow) puts back every file its last turn changed and removes
   the files it made. Press it again for the turn before.
 - **Your keys:** read from the key file or environment variable when a
@@ -170,9 +170,9 @@ same folders work in other agents too.
 It looks in three places, and the first skill with a name wins:
 
 1. `<project>/skills/<name>/SKILL.md`: this game's own;
-2. `~/.config/kke/skills/<name>/SKILL.md`: yours, for every game;
+2. `~/.config/khy/skills/<name>/SKILL.md`: yours, for every game;
 3. `docs/skills/<name>/SKILL.md`: the engine's (make-a-game,
-   lua-scripting, explain-kke, check-and-debug, cpp-module).
+   lua-scripting, explain-khy, check-and-debug, cpp-module).
 
 To change how the assistant does something, copy the engine's skill to
 your own folder and edit it; to teach it something new, add a folder.
@@ -189,8 +189,8 @@ description: Make a boss with phases, a health bar and a win screen.
 
 ## What it can use
 
-The tools are the engine's own commands, the same ones as `./kke` and the
-`kke` MCP server (docs/AGENT_TOOLS.md). For a small model, each tool is
+The tools are the engine's own commands, the same ones as `./khy` and the
+`khy` MCP server (docs/AGENT_TOOLS.md). For a small model, each tool is
 described in one line.
 
 | Tool | What it does |
@@ -204,8 +204,8 @@ described in one line.
 | `point` | Show you a button, field or menu row: the glowing frame, arrow and note above. It opens the panel first when the control is not on screen. |
 | your MCP servers' tools | Blender's, for instance: make a model and save it into the project's `assets/`. |
 
-`live` needs the editor's live link. `./kke editor` and the Projects page
-turn it on. An editor started some other way needs `KKE_LIVE=1`; without
+`live` needs the editor's live link. `./khy editor` and the Projects page
+turn it on. An editor started some other way needs `KHY_LIVE=1`; without
 it, the assistant does not offer `live` or `point`.
 
 ## A model and the engine MCP on your server
@@ -219,12 +219,12 @@ models:
   - name: Coder on my server
     provider: openai
     model: Coder
-    apiBaseFile: ~/.config/kke/model-endpoint.md
-    apiKeyFile: ~/.config/kke/model-endpoint.md
+    apiBaseFile: ~/.config/khy/model-endpoint.md
+    apiKeyFile: ~/.config/khy/model-endpoint.md
     contextTokens: 90000
 mcpServers:
   - name: Engine on my server
-    urlFile: ~/.config/kke/kke-mcp.md
+    urlFile: ~/.config/khy/khy-mcp.md
 ```
 
 The editor runs the engine's tools itself, so the engine MCP on the
@@ -251,7 +251,7 @@ size.
 ## The conversation
 
 Each project keeps its conversation in
-`<project>/.kke/assistant/chat.json`, so it carries on after a restart.
+`<project>/.khy/assistant/chat.json`, so it carries on after a restart.
 All of it is kept. When it no longer fits one request (the model's `contextTokens`), the assistant first writes a
 summary of the older part and sends that with the newest messages word for word, so nothing is silently forgotten.
 **+** renames the old one to `chat-<time>.json`.
@@ -261,27 +261,27 @@ summary of the older part and sends that with the newest messages word for word,
 The panel runs one command per turn. You can run it too:
 
 ```bash
-python3 tools/agent/kke_assistant.py --say "what is my game missing?" --project games/my_game
-python3 tools/agent/kke_assistant.py --audio said.wav --project games/my_game
-python3 tools/agent/kke_assistant.py --audio said.wav --transcribe-only       # only say what was heard, no turn
-python3 tools/agent/kke_assistant.py --models      # the config's models
-python3 tools/agent/kke_assistant.py --check       # one short question: is the model reachable?
-python3 tools/agent/kke_assistant.py --undo --project games/my_game   # put back the last turn's changes
-python3 tools/agent/kke_assistant.py --ping                             # is the model server up? (what the panel's status line shows)
+python3 tools/agent/khy_assistant.py --say "what is my game missing?" --project games/my_game
+python3 tools/agent/khy_assistant.py --audio said.wav --project games/my_game
+python3 tools/agent/khy_assistant.py --audio said.wav --transcribe-only       # only say what was heard, no turn
+python3 tools/agent/khy_assistant.py --models      # the config's models
+python3 tools/agent/khy_assistant.py --check       # one short question: is the model reachable?
+python3 tools/agent/khy_assistant.py --undo --project games/my_game   # put back the last turn's changes
+python3 tools/agent/khy_assistant.py --ping                             # is the model server up? (what the panel's status line shows)
 ```
 
 The command prints one JSON line per event: `heard`, `tool`, `result`,
 `ask`, `reply`, `error`, `done` (and `status` for `--ping`). In a terminal it asks its questions
 there; `--yes` says yes to all of them.
 
-- Tests: `tools/agent/test_kke_assistant.py`. They use a stand-in model
+- Tests: `tools/agent/test_khy_assistant.py`. They use a stand-in model
   server that asks for a tool and then answers.
 - Without a model: `python3 tools/agent/standin_model.py --config OUT.json`
   serves a scripted stand-in and writes a config for it (start the editor
-  with `KKE_ASSISTANT_CONFIG=OUT.json`). Ask it for "a spinning cube" and it
+  with `KHY_ASSISTANT_CONFIG=OUT.json`). Ask it for "a spinning cube" and it
   adds one with the Spin component, the way a real model should.
-- Pictures: `KKE_EDITOR_ASSISTANT=1` opens the panel, and
-  `KKE_EDITOR_ASSISTANT_SAY=<words>` sends those words once.
+- Pictures: `KHY_EDITOR_ASSISTANT=1` opens the panel, and
+  `KHY_EDITOR_ASSISTANT_SAY=<words>` sends those words once.
 
 ## Credits
 
@@ -302,7 +302,7 @@ there; `--yes` says yes to all of them.
 ## Speech on the home server in one step
 
 `python3 tools/agent/setup_speech.py` finds the note about Whisper on this machine, copies only its address into
-`~/.config/kke/speech-address.md`, adds the `speech:` entry to your config (the old one is kept as `assistant.yaml.bak`) and
+`~/.config/khy/speech-address.md`, adds the `speech:` entry to your config (the old one is kept as `assistant.yaml.bak`) and
 proves it: it speaks a sentence to the server and prints what came back. The address and the key are never printed.
 `--wav FILE` uses your own recording; `--key FILE` adds a key file if the server needs one.
 
@@ -311,11 +311,11 @@ proves it: it speaks a sentence to the server and prints what came back. The add
 `python3 tools/agent/assistant_trial.py` gives the assistant six everyday asks on a fresh copy of the starter game (an enemy that chases,
 walk faster, a coin with a sound, fix a broken script, explain a node graph, make the crates red) and judges each from the files, not from
 the model's own words: PASS, PARTIAL or FAIL with the cause, in `runs/assistant-trial/REPORT.md`. Every transcript is kept next to it.
-It needs the built `kke_check` (the Lua checker). `--ask chase fix` runs only those.
+It needs the built `khy_check` (the Lua checker). `--ask chase fix` runs only those.
 
 ### What the assistant knows about the open project
 
-The engine's tools find projects by name. The project you have open is added to that list under its folder name (`KKE_OPEN_PROJECT`, set by the
+The engine's tools find projects by name. The project you have open is added to that list under its folder name (`KHY_OPEN_PROJECT`, set by the
 assistant), also when it lives in no `games/` folder, and the assistant is told that name. A model that writes `.` or the folder path for
 "the open project" gets it. After every write or edit of a `.lua` file the Lua checker's answer (line and column) comes back with the result.
 
@@ -335,7 +335,7 @@ the script's own and the headless renderer's, with a hint for the usual Lua mess
 - **Steps**: how many requests one task may make; 0 means no limit. **Spend cap**: stop a task at this cost in dollars;
   0 means off. In the config: `maxSteps`, `maxCostUSD`.
 - Claude models see the pictures their `shot` and `run` tools take, stream their answers and notes, and reuse cached
-  request starts. Every request's tokens are logged in `~/.cache/kke/assistant-usage.jsonl`.
+  request starts. Every request's tokens are logged in `~/.cache/khy/assistant-usage.jsonl`.
 
 **C++, builds and releases.** When the game needs C++, the assistant finds and reads the code and changes the game's
 `src/` or the engine, with your yes for every engine file (Undo puts them back). `build` compiles it (the config's

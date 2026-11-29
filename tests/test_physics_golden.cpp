@@ -1,6 +1,6 @@
 // Pins what the Jolt physics backend does (docs/BACKENDS.md): the same scene gives the same state hash it gave before the backend was
-// put behind kke::PhysicsBackend. Another backend is checked by its own test; this one is skipped for it.
-#include "kke/RigidWorld.h"
+// put behind khy::PhysicsBackend. Another backend is checked by its own test; this one is skipped for it.
+#include "khy/RigidWorld.h"
 
 #include <gtest/gtest.h>
 
@@ -8,7 +8,7 @@
 #include <vector>
 
 TEST(PhysicsGolden, JoltSceneKeepsItsStateHash) {
-    using W = kke::RigidWorld;
+    using W = khy::RigidWorld;
     W::Settings s;
     s.threads = 0;
     W w(s);

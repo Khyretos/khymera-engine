@@ -1,19 +1,19 @@
-// Credit: see kke/Smaa.h.
-#include "kke/modules/SettingsModule.h"
+// Credit: see khy/Smaa.h.
+#include "khy/modules/SettingsModule.h"
 
-#include "kke/Application.h"
-#include "kke/Accessibility.h"
-#include "kke/Capabilities.h"
-#include "kke/CrashReporter.h"
-#include "kke/DataFile.h"
-#include "kke/Log.h"
-#include "kke/SettingsCatalog.h"
-#include "kke/modules/InputModule.h"
-#include "kke/TextureStreaming.h"
+#include "khy/Application.h"
+#include "khy/Accessibility.h"
+#include "khy/Capabilities.h"
+#include "khy/CrashReporter.h"
+#include "khy/DataFile.h"
+#include "khy/Log.h"
+#include "khy/SettingsCatalog.h"
+#include "khy/modules/InputModule.h"
+#include "khy/TextureStreaming.h"
 
 #include <filesystem>
 
-namespace kke {
+namespace khy {
 
 void SettingsModule::init(Application& app) {
     m_app = &app;
@@ -112,4 +112,4 @@ void SettingsModule::resetToDefaults() {
     apply();
 }
 
-} // namespace kke
+} // namespace khy

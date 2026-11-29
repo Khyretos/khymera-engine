@@ -1,12 +1,12 @@
-// Credit: see kke/ShadowMap.h.
-#include "kke/ShadowMap.h"
+// Credit: see khy/ShadowMap.h.
+#include "khy/ShadowMap.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <algorithm>
 #include <array>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -166,4 +166,4 @@ uint32_t ShadowMap::tileResolutionFor(uint32_t baseTile, uint32_t tiles) {
     return std::min(baseTile, kMaxResolution / gridFor(tiles));
 }
 
-} // namespace kke
+} // namespace khy

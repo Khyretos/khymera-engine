@@ -1,11 +1,11 @@
 #include "RetargetProofModule.h"
 
-#include "kke/Application.h"
-#include "kke/AssetCatalog.h"
-#include "kke/BoneAutoMap.h"
-#include "kke/Log.h"
-#include "kke/RuntimeFolder.h"
-#include "kke/modules/DemoPanelModule.h"
+#include "khy/Application.h"
+#include "khy/AssetCatalog.h"
+#include "khy/BoneAutoMap.h"
+#include "khy/Log.h"
+#include "khy/RuntimeFolder.h"
+#include "khy/modules/DemoPanelModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -18,7 +18,7 @@
 #include <system_error>
 #include <tuple>
 
-namespace kke_proof {
+namespace khy_proof {
 
 namespace {
 
@@ -30,8 +30,8 @@ bool isModelFile(const fs::path& p) {
     return e == ".fbx" || e == ".glb" || e == ".gltf";
 }
 
-kke::ModelLoadOptions clipFiles() {
-    kke::ModelLoadOptions o;
+khy::ModelLoadOptions clipFiles() {
+    khy::ModelLoadOptions o;
     o.allowNoMeshes = true; // an animation-only file is a clip file, not a broken model
     return o;
 }
@@ -55,9 +55,9 @@ std::string fileOr(const char* env, const std::string& found) {
     return v && *v ? std::string(v) : found;
 }
 
-// The clip to show: part of KKE_PROOF_CLIP's name, else a forward walk (any walk if none), else the first.
-size_t pickClip(const kke::ModelData& d) {
-    const char* want = std::getenv("KKE_PROOF_CLIP");
+// The clip to show: part of KHY_PROOF_CLIP's name, else a forward walk (any walk if none), else the first.
+size_t pickClip(const khy::ModelData& d) {
+    const char* want = std::getenv("KHY_PROOF_CLIP");
     auto lower = [](std::string s) { std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); }); return s; };
     for (const char* key : { want ? want : "", "walk" }) {
         if (!*key) continue;
@@ -79,41 +79,41 @@ size_t pickClip(const kke::ModelData& d) {
 
 } // namespace
 
-void RetargetProofModule::init(kke::Application& app) {
+void RetargetProofModule::init(khy::Application& app) {
     m_app = &app;
-    m_models = app.getModule<kke::ModelModule>();
+    m_models = app.getModule<khy::ModelModule>();
     build();
     buildPanel();
 }
 
 void RetargetProofModule::build() {
     if (!m_models) return;
-    auto log = kke::log::get(name());
-    const char* base = kke::runtimeBasePath();
+    auto log = khy::log::get(name());
+    const char* base = khy::runtimeBasePath();
     const std::string exe = base ? base : "";
 
     // The bodies: column 0 is the pack's own rig; the others are found here.
     struct Body { std::string label; std::string file; };
     std::vector<Body> bodies;
     {
-        std::string v = fileOr("KKE_PROOF_VITRUVIAN", std::string());
+        std::string v = fileOr("KHY_PROOF_VITRUVIAN", std::string());
         if (v.empty()) {
-            const std::string dir = kke::findAssetFolder("assets/bodies", { "KKE_BODIES_DIR" }, exe);
+            const std::string dir = khy::findAssetFolder("assets/bodies", { "KHY_BODIES_DIR" }, exe);
             if (!dir.empty() && fs::exists(fs::path(dir) / "vitruvian_voluptuous.glb")) v = (fs::path(dir) / "vitruvian_voluptuous.glb").string();
         }
         if (v.empty()) m_missing.push_back("Vitruvian body (assets/bodies/vitruvian_voluptuous.glb)");
         else bodies.push_back({ "Vitruvian", v });
-        std::string s = fileOr("KKE_PROOF_SYNTY", std::string());
+        std::string s = fileOr("KHY_PROOF_SYNTY", std::string());
         if (s.empty()) {
             // The first model under assets/animations/synty that has a skeleton and a mesh.
-            const std::string dir = kke::findAssetFile("assets/animations", "synty", { "KKE_ANIMATIONS_DIR" }, exe);
+            const std::string dir = khy::findAssetFile("assets/animations", "synty", { "KHY_ANIMATIONS_DIR" }, exe);
             for (const std::string& f : modelFilesIn(dir)) {
-                const kke::ModelModule::ModelId id = m_models->load(f, clipFiles()); // clip files live here too
-                const kke::ModelData* d = id ? m_models->model(id) : nullptr;
+                const khy::ModelModule::ModelId id = m_models->load(f, clipFiles()); // clip files live here too
+                const khy::ModelData* d = id ? m_models->model(id) : nullptr;
                 if (d && d->bones.size() > 20 && !d->meshes.empty()) { s = f; break; }
             }
         }
-        if (s.empty()) m_missing.push_back("Synty mannequin (assets/animations/synty, or KKE_PROOF_SYNTY)");
+        if (s.empty()) m_missing.push_back("Synty mannequin (assets/animations/synty, or KHY_PROOF_SYNTY)");
         else bodies.push_back({ "Synty", s });
     }
     m_bodyNames = { "pack's own rig" };
@@ -123,20 +123,20 @@ void RetargetProofModule::build() {
     struct Pack { std::string label; std::string file; };
     std::vector<Pack> packs;
     {
-        std::string ual = fileOr("KKE_PROOF_UAL2", kke::findAnimationFile("UAL2.fbx", exe));
+        std::string ual = fileOr("KHY_PROOF_UAL2", khy::findAnimationFile("UAL2.fbx", exe));
         std::string label = "UAL2";
-        if (ual.empty()) { ual = kke::findAnimationFile("UAL1_Standard.fbx", exe); label = "UAL1 (UAL2 not found)"; }
+        if (ual.empty()) { ual = khy::findAnimationFile("UAL1_Standard.fbx", exe); label = "UAL1 (UAL2 not found)"; }
         if (ual.empty()) m_missing.push_back("UAL2 (assets/animations/UAL2.fbx)");
         else packs.push_back({ label, ual });
         // A pack's clip files may hold a skeleton and takes only (Mixamo's usual download): they load too.
-        for (auto [label, folder, env] : { std::tuple<const char*, const char*, const char*>{ "Mixamo", "mixamo", "KKE_PROOF_MIXAMO" },
-                                           { "Mesh2Motion", "mesh2motion", "KKE_PROOF_M2M" } }) {
+        for (auto [label, folder, env] : { std::tuple<const char*, const char*, const char*>{ "Mixamo", "mixamo", "KHY_PROOF_MIXAMO" },
+                                           { "Mesh2Motion", "mesh2motion", "KHY_PROOF_M2M" } }) {
             std::string f = fileOr(env, std::string());
             if (f.empty()) {
-                const std::string dir = kke::findAssetFile("assets/animations", folder, { "KKE_ANIMATIONS_DIR" }, exe);
+                const std::string dir = khy::findAssetFile("assets/animations", folder, { "KHY_ANIMATIONS_DIR" }, exe);
                 for (const std::string& c : modelFilesIn(dir)) {
-                    const kke::ModelModule::ModelId id = m_models->load(c, clipFiles());
-                    const kke::ModelData* d = id ? m_models->model(id) : nullptr;
+                    const khy::ModelModule::ModelId id = m_models->load(c, clipFiles());
+                    const khy::ModelData* d = id ? m_models->model(id) : nullptr;
                     if (d && !d->animations.empty() && d->bones.size() > 15) { f = c; break; }
                 }
             }
@@ -148,14 +148,14 @@ void RetargetProofModule::build() {
     constexpr float kColumn = 3.2f, kRowGap = 3.2f;
     const float columns = static_cast<float>(m_bodyNames.size());
     for (size_t r = 0; r < packs.size(); ++r) {
-        const kke::ModelModule::ModelId id = m_models->load(packs[r].file, clipFiles());
-        const kke::ModelData* src = id ? m_models->model(id) : nullptr;
+        const khy::ModelModule::ModelId id = m_models->load(packs[r].file, clipFiles());
+        const khy::ModelData* src = id ? m_models->model(id) : nullptr;
         if (!src || src->animations.empty()) {
             m_missing.push_back(packs[r].label + " (" + packs[r].file + " has no clips)");
             continue;
         }
         const size_t pick = pickClip(*src);
-        kke::ModelData one = *src;
+        khy::ModelData one = *src;
         one.animations = { src->animations[pick] };
         Row row;
         row.pack = packs[r].label;
@@ -172,12 +172,12 @@ void RetargetProofModule::build() {
                 cell.sampleRate = one.animations[0].sampleRate;
                 cell.text = "reference: " + std::to_string(src->bones.size()) + " bones";
             } else {
-                const kke::ModelModule::ModelId bodyId = m_models->load(bodies[c - 1].file);
-                const kke::ModelData* body = bodyId ? m_models->model(bodyId) : nullptr;
+                const khy::ModelModule::ModelId bodyId = m_models->load(bodies[c - 1].file);
+                const khy::ModelData* body = bodyId ? m_models->model(bodyId) : nullptr;
                 if (!body) { row.cells.push_back(cell); continue; }
-                kke::BoneMatch report;
-                const std::vector<kke::ModelAnimation> out = kke::retargetBySlots(one, *body, &report);
-                const kke::SlotMap srcMap = kke::autoMapHumanoid(one), dstMap = kke::autoMapHumanoid(*body);
+                khy::BoneMatch report;
+                const std::vector<khy::ModelAnimation> out = khy::retargetBySlots(one, *body, &report);
+                const khy::SlotMap srcMap = khy::autoMapHumanoid(one), dstMap = khy::autoMapHumanoid(*body);
                 cell.text = std::to_string(report.matched) + " bones paired (clip rig: " + std::to_string(srcMap.named) + " by name, " + std::to_string(srcMap.shaped) +
                             " by shape; body: " + std::to_string(dstMap.named) + " by name, " + std::to_string(dstMap.shaped) + " by shape)";
                 if (!srcMap.complete() || !dstMap.complete()) cell.text += ", core slots missing";
@@ -194,12 +194,12 @@ void RetargetProofModule::build() {
     }
     // A sent copy holds the packs its maker had, and its panel lists the rest: only a run from the engine can fix it.
     for (const std::string& m : m_missing) {
-        if (kke::isExportedGame()) log->info("not found: {}", m);
+        if (khy::isExportedGame()) log->info("not found: {}", m);
         else log->warn("not found: {}", m);
     }
 }
 
-void RetargetProofModule::update(const kke::UpdateContext& ctx) {
+void RetargetProofModule::update(const khy::UpdateContext& ctx) {
     m_time += ctx.dt * m_speed;
     for (Row& row : m_rows)
         for (Cell& cell : row.cells) {
@@ -212,7 +212,7 @@ void RetargetProofModule::update(const kke::UpdateContext& ctx) {
 }
 
 void RetargetProofModule::buildPanel() {
-    auto* panel = m_app->getModule<kke::DemoPanelModule>();
+    auto* panel = m_app->getModule<khy::DemoPanelModule>();
     if (!panel) return;
     auto& s = panel->section("Retarget proof");
     s.text("Rows are clip packs, columns are bodies; every figure plays the row's clip.");
@@ -227,8 +227,8 @@ void RetargetProofModule::buildPanel() {
     if (m_rows.empty() || !m_missing.empty()) {
         auto& m = panel->section("Not found");
         for (const std::string& line : m_missing) m.text(line);
-        m.note("Put the packs under assets/animations or point the KKE_PROOF_* variables at them (see RetargetProofModule.h).");
+        m.note("Put the packs under assets/animations or point the KHY_PROOF_* variables at them (see RetargetProofModule.h).");
     }
 }
 
-} // namespace kke_proof
+} // namespace khy_proof

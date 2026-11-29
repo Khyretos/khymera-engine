@@ -3,14 +3,14 @@
 // RmlUi's renderer for the GPU in use, as UiModule sees it: an Rml::RenderInterface plus the frame's start and end.
 // The Vulkan one is in vulkan/ (RmlVulkanRenderInterface); the GL tier uses RmlUi's own GL3 renderer.
 
-#include "kke/rhi/CommandList.h"
+#include "khy/rhi/CommandList.h"
 
 #include <RmlUi/Core/RenderInterface.h>
 #include <glm/glm.hpp>
 
 #include <memory>
 
-namespace kke {
+namespace khy {
 
 class Application;
 
@@ -29,4 +29,4 @@ public:
 // The Vulkan tier's (vulkan/RmlVulkanRenderInterface.cpp): draws in the app's overlay pass.
 std::unique_ptr<RmlFrameRenderer> makeRmlVulkanRenderer(Application& app);
 
-} // namespace kke
+} // namespace khy

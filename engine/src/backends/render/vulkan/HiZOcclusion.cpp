@@ -1,4 +1,4 @@
-// Credit: see kke/HiZ.h.
+// Credit: see khy/HiZ.h.
 #include "HiZOcclusion.h"
 #include "QueueWait.h"
 
@@ -11,7 +11,7 @@
 #include <array>
 #include <bit>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -287,4 +287,4 @@ void HiZOcclusion::endDepthAndBuild(VkCommandBuffer cmd) {
     }
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,10 +1,10 @@
 #version 450
-// Gerstner ocean (kke::OceanWaves / kke::OceanRenderer). Same formulas as
+// Gerstner ocean (khy::OceanWaves / khy::OceanRenderer). Same formulas as
 // Ocean.cpp so floating objects ride exactly the waves drawn here. The
-// grid is a flat patch in kke::Vertex position.xz; it follows the camera,
+// grid is a flat patch in khy::Vertex position.xz; it follows the camera,
 // snapped to whole grid cells so it doesn't swim. position.y lifts a vertex
 // above the level: 0 on the sea and lakes, the water's height along a river
-// (kke::ScriptWater, whose surface follows its bed downhill). uv is how
+// (khy::ScriptWater, whose surface follows its bed downhill). uv is how
 // fast the water flows there (m/s, x and z; 0 on the sea and lakes): the
 // ripples drift downstream (ScriptWater::flowBlend, same on the CPU).
 layout(location = 0) in vec3 inPosition;
@@ -22,7 +22,7 @@ layout(push_constant) uniform Waves {
 
 struct GPULight { vec4 directionOrPosition; vec4 colorIntensity; vec4 params; };
 layout(set = 0, binding = 0) uniform LightingUBO {
-    GPULight lights[16]; // kke::Lighting::kMaxLights
+    GPULight lights[16]; // khy::Lighting::kMaxLights
     vec4 ambient;
     vec4 cameraPos;
     mat4 lightViewProj;
@@ -36,7 +36,7 @@ layout(location = 2) out float fragCrest;
 // cycles (xy, zw), the first cycle's weight, and its ripples' strength (0: none).
 layout(location = 3) out vec4 fragFlowUV;
 layout(location = 4) out vec2 fragFlowMix;
-// The water's edge (kke::ScriptWater rivers and lakes, colour.b >= 2): x how deep
+// The water's edge (khy::ScriptWater rivers and lakes, colour.b >= 2): x how deep
 // the water is over the ground here (m, negative under a bank), y the shallows'
 // strength, z extra foam (a bend's outer bank, rapids), w the foam's strength.
 // The sea has none: x very deep, the rest 0.
@@ -56,7 +56,7 @@ void gerstner(vec2 p, vec2 at, out vec3 disp, out vec3 n, out float crest, out f
         float k = pc.wave[i].z, a = pc.wave[i].w;
         // A wave shorter than ~4 cells of this vertex's grid can't be drawn
         // there (it would alias and flicker): fade it out, gone at 2 cells
-        // (inColor.r = the cell size; kke::OceanRenderer's far rings have
+        // (inColor.r = the cell size; khy::OceanRenderer's far rings have
         // big cells, the near grid keeps every wave the CPU floats on).
         float cells = (6.2831853 / max(k, 1e-4)) / max(inColor.r, 1e-3);
         a *= clamp((cells - 2.0) * 0.5, 0.0, 1.0);

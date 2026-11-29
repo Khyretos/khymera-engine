@@ -4,7 +4,7 @@
     python3 tools/agent/setup_speech.py [--wav hello.wav] [--notes DIR ...] [--key FILE]
 
 Finds the note that mentions Whisper (default folders: ~/Server-Docker/_inbox and /media/development/_inbox), copies only
-its address into ~/.config/kke/speech-address.md, adds a `speech:` entry to ~/.config/kke/assistant.yaml (the old file is
+its address into ~/.config/khy/speech-address.md, adds a `speech:` entry to ~/.config/khy/assistant.yaml (the old file is
 kept as assistant.yaml.bak), then sends a short spoken sentence to the server and prints what it heard.
 The address and the key are never printed and never written into the repo. Without --wav it makes the sentence with
 espeak-ng (or pico2wave) when one is installed.
@@ -19,7 +19,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import kke_assistant as A  # noqa: E402
+import khy_assistant as A  # noqa: E402
 
 DEFAULT_NOTES = ["~/Server-Docker/_inbox", "/media/development/_inbox"]
 SENTENCE = "Hello, this is a test of the microphone."
@@ -71,7 +71,7 @@ def main():
     ap.add_argument("--model", default="whisper-1", help="the model name the server expects")
     ap.add_argument("--address-note", help="a note with the Whisper address, instead of searching")
     a = ap.parse_args()
-    cfg_dir = pathlib.Path.home() / ".config" / "kke"
+    cfg_dir = pathlib.Path.home() / ".config" / "khy"
     if a.address_note:
         note, addr = pathlib.Path(os.path.expanduser(a.address_note)), None
         m = URL.search(note.read_text(encoding="utf-8"))

@@ -1,5 +1,5 @@
-#include "kke/Interactions.h"
-#include "kke/Isolation.h"
+#include "khy/Interactions.h"
+#include "khy/Isolation.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <nlohmann/json.hpp>
@@ -11,7 +11,7 @@
 #include <system_error>
 #include <utility>
 
-namespace kke::interact {
+namespace khy::interact {
 
 glm::vec3 turnOfFrame(glm::mat4 m) {
     for (int c = 0; c < 3; ++c) {
@@ -412,9 +412,9 @@ bool Table::save(std::string* error) {
         return false;
     }
     std::error_code ec;
-    if (m_file.has_parent_path()) kke::isolation::makeFolders(m_file.parent_path(), ec);
+    if (m_file.has_parent_path()) khy::isolation::makeFolders(m_file.parent_path(), ec);
     {
-        kke::isolation::ofstream out(m_file, std::ios::binary | std::ios::trunc);
+        khy::isolation::ofstream out(m_file, std::ios::binary | std::ios::trunc);
         out << toJson(m_entries);
         if (!out) {
             if (error) *error = "could not write " + m_file.string();
@@ -427,9 +427,9 @@ bool Table::save(std::string* error) {
     return true;
 }
 
-} // namespace kke::interact
+} // namespace khy::interact
 
-namespace kke::interact {
+namespace khy::interact {
 
 const char* defaultName(ShapeKind kind) {
     switch (kind) {
@@ -473,4 +473,4 @@ void placeDefault(Shape& s, const glm::vec3& lo, const glm::vec3& hi, bool chara
     }
 }
 
-} // namespace kke::interact
+} // namespace khy::interact

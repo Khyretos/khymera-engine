@@ -1,7 +1,7 @@
-// Credit: see kke/MissionSpace.h.
-#include "kke/MissionSpace.h"
+// Credit: see khy/MissionSpace.h.
+#include "khy/MissionSpace.h"
 
-#include "kke/Random.h"
+#include "khy/Random.h"
 
 #include <nlohmann/json.hpp>
 
@@ -10,7 +10,7 @@
 #include <map>
 #include <set>
 
-namespace kke::dep::mission {
+namespace khy::dep::mission {
 
 namespace {
 
@@ -498,4 +498,4 @@ Space mapMission(const Mission& mission, const SpaceOptions& options) {
     return last;
 }
 
-} // namespace kke::dep::mission
+} // namespace khy::dep::mission

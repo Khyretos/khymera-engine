@@ -12,8 +12,8 @@
 //
 // Credit: original (two-pass exponential smoothing, the lever rule for the weight shift).
 //
-// Settings and their defaults: CharacterIk::Settings::Steady (kke/CharacterIk.h), and README.md here.
-#include "kke/CharacterIk.h"
+// Settings and their defaults: CharacterIk::Settings::Steady (khy/CharacterIk.h), and README.md here.
+#include "khy/CharacterIk.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -21,7 +21,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 namespace {
 
 glm::quat rotationOf(const glm::mat4& m) {
@@ -119,4 +119,4 @@ void CharacterIk::steadyArms(const ModelData& rig, Pose& pose, float dt) {
     }
 }
 
-} // namespace kke
+} // namespace khy

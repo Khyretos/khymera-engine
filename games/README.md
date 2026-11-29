@@ -5,9 +5,9 @@ README and `game.json`; the build puts the programs in `bin/games/`.
 
 | Game | What it is |
 |---|---|
-| `showcase/` | `kke_demo`: a walkable course where every spot shows one part of the engine. With the editor open it is `kke_editor`. |
+| `showcase/` | `khy_demo`: a walkable course where every spot shows one part of the engine. With the editor open it is `khy_editor`. |
 | `template/` | The starting point for your own game (`tools/new_game NAME` copies it). |
-| `first_lua_game/` | A small game written only in Lua, run by `kke_demo`. |
+| `first_lua_game/` | A small game written only in Lua, run by `khy_demo`. |
 | `biomes/` | A camera flight through three landscapes. |
 | `character_creator/` | Make a person with sliders. |
 | `climb_race/` | A speed-climbing race up a generated mountain face. |

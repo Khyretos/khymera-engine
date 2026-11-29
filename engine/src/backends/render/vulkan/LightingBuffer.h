@@ -1,11 +1,11 @@
 #pragma once
 
 #include "Buffer.h"
-#include "kke/VolumetricFog.h"
-#include "kke/ClusteredLights.h"
-#include "kke/LightPortals.h"
-#include "kke/Sky.h"
-#include "kke/LightingBlock.h"
+#include "khy/VolumetricFog.h"
+#include "khy/ClusteredLights.h"
+#include "khy/LightPortals.h"
+#include "khy/Sky.h"
+#include "khy/LightingBlock.h"
 #include "VulkanGpuDevice.h"
 
 #include <volk.h>
@@ -15,7 +15,7 @@
 #include <cstdint>
 #include <memory>
 
-namespace kke {
+namespace khy {
 
 class VulkanDevice;
 class GroundMist;
@@ -48,7 +48,7 @@ public:
     // guaranteed-minimum limit on some hardware) — not perfectly
     // semantically "lighting" data, but a pragmatic, documented choice
     // given the real constraint, not an accident.
-    // `sky` is the resolved sky (kke::SkyResolver); without one, the sky
+    // `sky` is the resolved sky (khy::SkyResolver); without one, the sky
     // is off and ambient is Lighting::ambientColor, flat.
     // `shadowTiles` and `cascadeScaleOffsets` are ShadowMap::kCascades
     // entries each: where each cascade of this view was drawn in the shadow
@@ -88,10 +88,10 @@ public:
         m_reflMaxRoughness = maxRoughness;
     }
     // Refraction (ENG-F02 part 4, set 0 binding 6): this frame's scene drawn
-    // before the see-through surfaces (kke::BehindPass, GENERAL layout),
+    // before the see-through surfaces (khy::BehindPass, GENERAL layout),
     // `size` pixels. Null: none (translucents absorb what is behind them).
     // Volumetric fog (ENG-F03, set 0 binding 7): this frame's integrated grid
-    // (kke::VolumetricFogPass, GENERAL layout) made with `settings`. Null:
+    // (khy::VolumetricFogPass, GENERAL layout) made with `settings`. Null:
     // none (the analytic height fog alone).
     void setFogVolume(VkImageView volume, VkSampler sampler, const VolumetricFogSettings& settings) {
         m_fogVolume = volume;
@@ -99,13 +99,13 @@ public:
         m_fogVolumeSettings = settings;
     }
     // Ray-traced sun shadows (ENG-F07, set 0 binding 8): last frame's rays
-    // (kke::ShadowRayPass, GENERAL layout) cast with camera `viewProj`, `size`
+    // (khy::ShadowRayPass, GENERAL layout) cast with camera `viewProj`, `size`
     // pixels; a ray's depth may differ by `slack` of the distance and still
     // count. Null: none (the shadow map alone).
     // Many lights (ENG-F08, bindings 9-11): this frame's light buffer (`count`
     // of them) and the per-cell lists made with `grid` on a `screen`-pixel
-    // scene (kke::ClusterLightPass). `all`: the shaders walk every light
-    // instead (split screen, or KKE_CLUSTERS=0). Null: none.
+    // scene (khy::ClusterLightPass). `all`: the shaders walk every light
+    // instead (split screen, or KHY_CLUSTERS=0). Null: none.
     void setManyLights(VkBuffer lights, VkBuffer counts, VkBuffer indices, uint32_t count, const ClusterGrid& grid, const glm::vec2& screen,
                        bool all) {
         m_manyLights = lights;
@@ -117,9 +117,9 @@ public:
         m_clusterAll = all;
     }
     // Decals (ENG-F12, bindings 12-15): this frame's decal records (`count`,
-    // kke::GpuDecal), their per-cell lists made with `grid` on a `screen`-pixel
-    // scene (a kke::ClusterLightPass of their bounding spheres), and their
-    // texture array (kke::DecalTextures). Null: none.
+    // khy::GpuDecal), their per-cell lists made with `grid` on a `screen`-pixel
+    // scene (a khy::ClusterLightPass of their bounding spheres), and their
+    // texture array (khy::DecalTextures). Null: none.
     void setDecals(VkBuffer decals, VkBuffer counts, VkBuffer indices, uint32_t count, const ClusterGrid& grid, const glm::vec2& screen,
                    VkImageView textures, VkSampler sampler) {
         m_decals = decals;
@@ -147,7 +147,7 @@ public:
         m_contactSize = size;
         m_contactSlack = slack;
     }
-    // Texture streaming's feedback (ENG-F61, kke::TextureStreamer): binding 20, which
+    // Texture streaming's feedback (ENG-F61, khy::TextureStreamer): binding 20, which
     // model_feedback.frag writes; VK_NULL_HANDLE: a placeholder nothing writes.
     void setTextureFeedback(VkBuffer buffer) { m_textureFeedback = buffer; }
     void setTextureFeedback(rhi::BufferRef buffer) { m_textureFeedback = rhi::VulkanCommandList::fromHandle<VkBuffer>(buffer.handle); }
@@ -162,7 +162,7 @@ public:
         m_probeCell = cell;
         m_probeDims = glm::vec3(dims);
     }
-    // This frame's volumetric clouds from the cloud pass (kke::CloudPass), or a null view: the sky
+    // This frame's volumetric clouds from the cloud pass (khy::CloudPass), or a null view: the sky
     // marches them itself. `sceneSize`: the scene's size in pixels; `history`: how much of the last
     // frames the pass kept (0 on its first frame), for the shaders that blend.
     void setCloudImage(VkImageView image, VkSampler sampler, const glm::vec2& sceneSize, float history) {
@@ -185,7 +185,7 @@ public:
         m_behindSize = size;
         m_behindRefract = refract;
     }
-    // Ground mist (kke::GroundMist, binding 26): the map each update() copies to the GPU and draws
+    // Ground mist (khy::GroundMist, binding 26): the map each update() copies to the GPU and draws
     // per pixel (lighting_ubo.glsl groundMistAlong), `amount` (0..1, the player's setting) times as
     // thick. Null or 0: none. With mist, recordGroundMist must run after update() and before the
     // frame's lit shaders: it works out the drawn grid they read (ground_mist_bake.comp).
@@ -215,7 +215,7 @@ public:
     static constexpr uint32_t kSlotCount = 2; // Renderer::kMaxFramesInFlight (checked in LightingBuffer.cpp)
     // Sets the frame.
     void setFrame(uint32_t frame) { m_slot = frame % kSlotCount; }
-    // The living sky (kke::SkyLife, already times the player's kke::SkyQuality) and the
+    // The living sky (khy::SkyLife, already times the player's khy::SkyQuality) and the
     // seconds it has run, for twinkling stars and meteors. Kept apart from Lighting so a
     // game's lighting reset doesn't undo the player's settings.
     void setSky(const SkyLife& drawn, float time) { m_skyLife = drawn; m_skyTime = time; }
@@ -314,4 +314,4 @@ private:
     VkSampler m_volumeSampler = VK_NULL_HANDLE;
 };
 
-} // namespace kke
+} // namespace khy

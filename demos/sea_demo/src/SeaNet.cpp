@@ -1,6 +1,6 @@
 // Sailing online (README.md "Online"): a simple shared sea, no match.
 //
-//   Every ship a person sails is a network player (kke::NetModule; a second
+//   Every ship a person sails is a network player (khy::NetModule; a second
 //   captain at the same screen is a local player in slot 1..). On the host
 //   the enemy ships are local players too (the engine's "a host's bots"),
 //   so everyone sees the same enemies; only the host steers them.
@@ -13,22 +13,22 @@
 //   damage; everyone gets the dent and the splinters. The host passes
 //   clients' events on.
 //
-// Host or join from the start menu's Online row (or KKE_NET=host,
-// KKE_NET=join:ADDRESS); the typed "Address or code" row works over a VPN
+// Host or join from the start menu's Online row (or KHY_NET=host,
+// KHY_NET=join:ADDRESS); the typed "Address or code" row works over a VPN
 // where the LAN search finds nothing.
 
 #include "SeaDemoModule.h"
 
-#include "kke/DevTools.h"
-#include "kke/Log.h"
-#include "kke/modules/LobbyModule.h"
-#include "kke/modules/NetModule.h"
+#include "khy/DevTools.h"
+#include "khy/Log.h"
+#include "khy/modules/LobbyModule.h"
+#include "khy/modules/NetModule.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstring>
 
-namespace kke_sea {
+namespace khy_sea {
 
 namespace {
 
@@ -103,43 +103,43 @@ void SeaDemoModule::setupNet() {
     if (!m_net) return;
     m_net->standIns = false;   // ships, not walking characters
     m_net->checkMoves = false; // nothing on the sea to walk through
-    kke::net::MovementLimits limits;
+    khy::net::MovementLimits limits;
     limits.horizontalSpeed = 30.0f; // a rowing boat surfing a wave stays well under this
     limits.riseSpeed = 30.0f;
     limits.fallSpeed = 40.0f;       // a sinking ship
     limits.slack = 4.0f;
     limits.teleportCooldown = 1.0; // a new ship after sinking
     m_net->movementLimits = limits;
-    m_net->addEventListener([this](const kke::net::GameEventMsg& e) { onNetEvent(e); });
-    // The character goes out once, when hosting or joining starts (KKE_NET
+    m_net->addEventListener([this](const khy::net::GameEventMsg& e) { onNetEvent(e); });
+    // The character goes out once, when hosting or joining starts (KHY_NET
     // does that in the first frame): set it before then, or the others
     // never learn that this player is a ship. The name stays NetModule's
-    // ("Player", or KKE_NET_NAME).
+    // ("Player", or KHY_NET_NAME).
     m_net->playerCharacter = "ship:p";
     if (!m_lobby) return;
-    kke::Lobby& l = m_lobby->lobby();
-    kke::Lobby::Option mode{ "net.mode", "Online", { "Off", "Join", "Host" }, kModeOff, true, {}, {} };
+    khy::Lobby& l = m_lobby->lobby();
+    khy::Lobby::Option mode{ "net.mode", "Online", { "Off", "Join", "Host" }, kModeOff, true, {}, {} };
     mode.onChange = [this](int value) {
         std::string error;
         m_net->leave();
         if (value == kModeHost) {
             if (!m_net->host(0, &error)) {
                 m_lobby->lobby().toast("Can't host: " + error, 5.0f);
-                if (kke::Lobby::Option* o = m_lobby->lobby().option("net.mode")) o->value = kModeOff;
+                if (khy::Lobby::Option* o = m_lobby->lobby().option("net.mode")) o->value = kModeOff;
             } else {
                 m_lobby->lobby().toast("Hosting: friends join with your address (or the join code)", 5.0f);
             }
         } else if (value == kModeJoin) {
             m_net->searchLan();
         }
-        if (kke::Lobby::Option* typed = m_lobby->lobby().option("net.address")) typed->visible = value == kModeJoin;
-        if (kke::Lobby::Option* lan = m_lobby->lobby().option("net.lan")) lan->visible = value == kModeJoin;
+        if (khy::Lobby::Option* typed = m_lobby->lobby().option("net.address")) typed->visible = value == kModeJoin;
+        if (khy::Lobby::Option* lan = m_lobby->lobby().option("net.lan")) lan->visible = value == kModeJoin;
     };
     l.addOption(std::move(mode));
-    kke::Lobby::Option lan{ "net.lan", "Join a game on this network", {}, 0, false, {}, {} };
+    khy::Lobby::Option lan{ "net.lan", "Join a game on this network", {}, 0, false, {}, {} };
     lan.onPress = [this]() {
-        std::vector<kke::NetModule::LanGame> games = m_net->lanGames();
-        std::erase_if(games, [](const kke::NetModule::LanGame& g) { return !g.ours; });
+        std::vector<khy::NetModule::LanGame> games = m_net->lanGames();
+        std::erase_if(games, [](const khy::NetModule::LanGame& g) { return !g.ours; });
         if (games.empty()) {
             m_lobby->lobby().toast("No sea game found on this network yet (still looking). Or type the host's address.", 5.0f);
             m_net->searchLan();
@@ -153,10 +153,10 @@ void SeaDemoModule::setupNet() {
         if (typed.empty()) return;
         m_lobby->save();
         std::string error;
-        if (!m_net->joinTyped(typed, kke::NetModule::kDefaultPort, &error)) m_lobby->lobby().toast("Can't join: " + error, 5.0f);
+        if (!m_net->joinTyped(typed, khy::NetModule::kDefaultPort, &error)) m_lobby->lobby().toast("Can't join: " + error, 5.0f);
     });
-    if (kke::Lobby::Option* typed = l.option("net.address")) typed->visible = false;
-    if (kke::Lobby::Option* o = l.option("net.lan")) o->visible = false;
+    if (khy::Lobby::Option* typed = l.option("net.address")) typed->visible = false;
+    if (khy::Lobby::Option* o = l.option("net.lan")) o->visible = false;
 }
 
 // This screen's ships as network players: captains first, then (host)
@@ -168,7 +168,7 @@ void SeaDemoModule::sendNet() {
     }
     int slot = 0;
     auto send = [&](Ship& s, const std::string& who) {
-        if (slot >= kke::NetModule::kMaxLocalPlayers) return;
+        if (slot >= khy::NetModule::kMaxLocalPlayers) return;
         const char team = s.team == kPlayers ? 'p' : 'e';
         const std::string character = std::string("ship:") + team;
         // Slot 0 is NetModule's own player (its character is set in
@@ -178,8 +178,8 @@ void SeaDemoModule::sendNet() {
             m_net->addLocalPlayer(slot, who, character);
         }
         s.netSlot = slot;
-        const kke::FloatingBody& b = m_bodies.bodies()[s.body];
-        kke::net::NetPlayerState st;
+        const khy::FloatingBody& b = m_bodies.bodies()[s.body];
+        khy::net::NetPlayerState st;
         st.position = b.position;
         st.velocity = b.velocity;
         const glm::vec3 fwd = glm::mat3_cast(b.orientation) * glm::vec3(0, 0, 1);
@@ -209,7 +209,7 @@ void SeaDemoModule::sendNet() {
     if (m_net->authority())
         for (int e : m_enemyShips)
             if (e >= 0 && m_ships[static_cast<size_t>(e)].alive) send(m_ships[static_cast<size_t>(e)], m_ships[static_cast<size_t>(e)].name);
-    for (int s = std::max(1, slot); s < kke::NetModule::kMaxLocalPlayers; ++s) m_net->removeLocalPlayer(s);
+    for (int s = std::max(1, slot); s < khy::NetModule::kMaxLocalPlayers; ++s) m_net->removeLocalPlayer(s);
 }
 
 void SeaDemoModule::receiveNet() {
@@ -229,10 +229,10 @@ void SeaDemoModule::receiveNet() {
     for (size_t i = 0; i < m_ships.size(); ++i) {
         Ship& s = m_ships[i];
         if (!s.alive || !s.remote) continue;
-        const bool still = std::any_of(players.begin(), players.end(), [&](const kke::net::RemotePlayer& p) { return p.id == s.netId && p.hasState; });
+        const bool still = std::any_of(players.begin(), players.end(), [&](const khy::net::RemotePlayer& p) { return p.id == s.netId && p.hasState; });
         if (!still) removeShip(i);
     }
-    for (const kke::net::RemotePlayer& p : players) {
+    for (const khy::net::RemotePlayer& p : players) {
         if (!p.hasState || p.character.rfind("ship:", 0) != 0) continue;
         Reader r{ p.state.extra };
         glm::quat q;
@@ -260,7 +260,7 @@ void SeaDemoModule::receiveNet() {
             s.remote = true;
             s.netId = p.id;
             s.name = p.name;
-            kke::log::get("SeaDemo")->info("{} sails in on a {}", p.name, shipClasses()[static_cast<size_t>(cls)].name);
+            khy::log::get("SeaDemo")->info("{} sails in on a {}", p.name, shipClasses()[static_cast<size_t>(cls)].name);
         }
         Ship& s = m_ships[static_cast<size_t>(index)];
         s.team = team;
@@ -269,7 +269,7 @@ void SeaDemoModule::receiveNet() {
         s.sinking = (p.state.flags & 1u) != 0;
         for (size_t m = 0; m < s.mastUp.size() && m < 8; ++m) s.mastUp[m] = (masts & (1u << m)) != 0;
         // Its body follows what its owner sends (so our ships bump into it).
-        kke::FloatingBody& b = m_bodies.bodies()[s.body];
+        khy::FloatingBody& b = m_bodies.bodies()[s.body];
         b.position = p.state.position;
         b.orientation = q;
         b.velocity = p.state.velocity;
@@ -283,9 +283,9 @@ void SeaDemoModule::receiveNet() {
     }
 }
 
-void SeaDemoModule::onNetEvent(const kke::net::GameEventMsg& e) {
+void SeaDemoModule::onNetEvent(const khy::net::GameEventMsg& e) {
     if (e.kind != kEventShot && e.kind != kEventHit) return;
-    if (m_net->role() == kke::NetModule::Role::Host) m_net->relayEvent(e); // everyone else hears it too
+    if (m_net->role() == khy::NetModule::Role::Host) m_net->relayEvent(e); // everyone else hears it too
     Reader r{ e.payload };
     if (e.kind == kEventShot) {
         Ball b;
@@ -344,4 +344,4 @@ void SeaDemoModule::sendHit(int victimNetId, const glm::vec3& shipPoint, const g
     m_net->sendEvent(kEventHit, w.bytes);
 }
 
-} // namespace kke_sea
+} // namespace khy_sea

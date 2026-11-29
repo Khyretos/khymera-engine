@@ -1,22 +1,22 @@
 // The editor's Docs panel (task 62, docs/EDITOR.md "The Docs panel"): the engine's Lua API with its sources and the
 // cookbook recipes next to it. F1 on a word in the Code view, or on the picked node in the Node Graph view, opens it
 // on that function; the sources and the recipes that use it open in the Code view at the line. Everything comes from
-// the index built into the engine (kke/ApiDocs.h), so it works in any install.
-#include "kke/modules/EditorModule.h"
-#include "kke/Parse.h"
+// the index built into the engine (khy/ApiDocs.h), so it works in any install.
+#include "khy/modules/EditorModule.h"
+#include "khy/Parse.h"
 
 #include "EditorCode.h"
 #include "EditorWindows.h"
-#include "kke/ApiDocs.h"
-#include "kke/DevTools.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/Log.h"
-#include "kke/Platform.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/ApiDocs.h"
+#include "khy/DevTools.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/Log.h"
+#include "khy/Platform.h"
+#include "khy/RuntimeFolder.h"
 
 #include <cstdio>
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -24,7 +24,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 namespace fs = std::filesystem;
@@ -37,8 +37,8 @@ struct DocsViewState {
     std::string pickedRecipe;      // the picked recipe's file
     std::vector<std::string> back; // entries before this one (the Back button)
     int focusFrames = 0;
-    std::string want;              // KKE_EDITOR_DOCS: pick this once the panel is up
-    std::vector<std::string> steps; // KKE_EDITOR_DOCS_STEP: recipes, functions, search:<words>, recipe, source, back, code:, graph:, graphpick:, f1
+    std::string want;              // KHY_EDITOR_DOCS: pick this once the panel is up
+    std::vector<std::string> steps; // KHY_EDITOR_DOCS_STEP: recipes, functions, search:<words>, recipe, source, back, code:, graph:, graphpick:, f1
     size_t stepNext = 0;
     int stepWait = 0;
     bool stepsRead = false;
@@ -50,9 +50,9 @@ namespace {
 // where this install keeps its sources. Empty when it has none.
 std::string repoFile(const std::string& rel) {
     std::vector<fs::path> roots;
-    if (const char* r = dev::env("KKE_REPO")) roots.emplace_back(r);
-#ifdef KKE_UI_SOURCE_DIR
-    roots.push_back(fs::path(KKE_UI_SOURCE_DIR).parent_path().parent_path()); // <repo>/engine/ui
+    if (const char* r = dev::env("KHY_REPO")) roots.emplace_back(r);
+#ifdef KHY_UI_SOURCE_DIR
+    roots.push_back(fs::path(KHY_UI_SOURCE_DIR).parent_path().parent_path()); // <repo>/engine/ui
 #endif
     std::error_code ec;
     roots.push_back(fs::current_path(ec));
@@ -124,7 +124,7 @@ void EditorModule::demoNote(const char* demo) {
 void EditorModule::docsStep(DocsViewState& d) {
     if (!d.stepsRead) {
         d.stepsRead = true;
-        if (const char* e = dev::env("KKE_EDITOR_DOCS_STEP")) {
+        if (const char* e = dev::env("KHY_EDITOR_DOCS_STEP")) {
             const std::string all = e;
             for (size_t a = 0, b; a < all.size(); a = b + 1) {
                 b = all.find(',', a);
@@ -162,16 +162,16 @@ void EditorModule::docsStep(DocsViewState& d) {
         const size_t c2 = s.rfind(':'), c1 = c2 == std::string::npos || c2 < 6 ? std::string::npos : s.rfind(':', c2 - 1);
         if (c1 != std::string::npos && c1 > 5) {
             const std::string f = s.substr(5, c1 - 5);
-            if (openCode(f)) codeGoTo(code(), f, kke::toInt(s.c_str() + c1 + 1), kke::toInt(s.c_str() + c2 + 1));
+            if (openCode(f)) codeGoTo(code(), f, khy::toInt(s.c_str() + c1 + 1), khy::toInt(s.c_str() + c2 + 1));
         }
     } else if (s.rfind("graph:", 0) == 0) { // graph:<example>: the Node Graph view on an example graph
         runCommand("graph.example." + s.substr(6));
     } else if (s.rfind("graphpick:", 0) == 0) { // graphpick:<text>: the first node whose type holds the text, picked
-        if (!graphPick(s.substr(10))) log::get(name())->warn("KKE_EDITOR_DOCS_STEP: no node of type '{}' in the graph", s.substr(10));
+        if (!graphPick(s.substr(10))) log::get(name())->warn("KHY_EDITOR_DOCS_STEP: no node of type '{}' in the graph", s.substr(10));
     } else if (s == "f1") { // what F1 does: Docs on the word at the cursor or the picked node
         docsHelp();
     } else {
-        log::get(name())->warn("KKE_EDITOR_DOCS_STEP: unknown step '{}' (recipes, functions, search:<words>, recipe, source, back, "
+        log::get(name())->warn("KHY_EDITOR_DOCS_STEP: unknown step '{}' (recipes, functions, search:<words>, recipe, source, back, "
                                "code:<file>:<line>:<column>, graph:<example>, graphpick:<text>, f1)", s);
     }
 }
@@ -410,7 +410,7 @@ std::string EditorModule::openManual() {
         }
     }
     if (const std::string md = repoFile("docs/manual/index.md"); !md.empty() && openCode(md)) {
-        log::get(name())->info("Manual: {} (no runtime/manual/ next to the program: build kke_manual)", md);
+        log::get(name())->info("Manual: {} (no runtime/manual/ next to the program: build khy_manual)", md);
         return md;
     }
     const std::string site = "https://khyretos.github.io/kk-engine/";
@@ -427,4 +427,4 @@ void EditorModule::docsHelp() {
     showDocs(word);
 }
 
-} // namespace kke
+} // namespace khy

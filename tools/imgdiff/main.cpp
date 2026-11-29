@@ -1,8 +1,8 @@
-// kke_imgdiff: compares screenshots with reference pictures (ENG-F69,
+// khy_imgdiff: compares screenshots with reference pictures (ENG-F69,
 // docs/TEST_HARNESS.md). Exit code 0 when every pair matches.
 //
-//   kke_imgdiff REFERENCE ACTUAL               one pair
-//   kke_imgdiff REFDIR ACTUALDIR               every image in REFDIR against
+//   khy_imgdiff REFERENCE ACTUAL               one pair
+//   khy_imgdiff REFDIR ACTUALDIR               every image in REFDIR against
 //                                              the same name in ACTUALDIR
 //   --tolerance N    channel difference (0-255) still counted as equal (default 8)
 //   --max-diff F     fraction of pixels allowed to differ (default 0.002)
@@ -11,7 +11,7 @@
 // A missing actual picture fails; a picture only in ACTUALDIR is ignored.
 
 #include "backends/sdl/TestHarness.h"
-#include "kke/Parse.h"
+#include "khy/Parse.h"
 
 #include <stb_image.h>
 #include <stb_image_write.h>
@@ -60,17 +60,17 @@ int main(int argc, char** argv) {
     std::vector<std::string> paths;
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
-        if (a == "--tolerance" && i + 1 < argc) tolerance = kke::toInt(argv[++i]);
-        else if (a == "--max-diff" && i + 1 < argc) maxDiff = kke::toDouble(argv[++i]);
+        if (a == "--tolerance" && i + 1 < argc) tolerance = khy::toInt(argv[++i]);
+        else if (a == "--max-diff" && i + 1 < argc) maxDiff = khy::toDouble(argv[++i]);
         else if (a == "--diff" && i + 1 < argc) diffDir = argv[++i];
         else if (a == "-h" || a == "--help") {
-            std::puts("usage: kke_imgdiff [--tolerance N] [--max-diff F] [--diff DIR] REFERENCE ACTUAL\n"
+            std::puts("usage: khy_imgdiff [--tolerance N] [--max-diff F] [--diff DIR] REFERENCE ACTUAL\n"
                       "       (two pictures, or two folders: every picture in REFERENCE against the same name in ACTUAL)");
             return 0;
         } else paths.push_back(a);
     }
     if (paths.size() != 2) {
-        std::fprintf(stderr, "kke_imgdiff: give a reference and an actual picture (or folder); --help\n");
+        std::fprintf(stderr, "khy_imgdiff: give a reference and an actual picture (or folder); --help\n");
         return 2;
     }
     std::vector<std::pair<fs::path, fs::path>> pairs;
@@ -78,7 +78,7 @@ int main(int argc, char** argv) {
         for (const auto& entry : fs::directory_iterator(paths[0]))
             if (entry.is_regular_file() && isImage(entry.path())) pairs.emplace_back(entry.path(), fs::path(paths[1]) / entry.path().filename());
         if (pairs.empty()) {
-            std::fprintf(stderr, "kke_imgdiff: no pictures in %s\n", paths[0].c_str());
+            std::fprintf(stderr, "khy_imgdiff: no pictures in %s\n", paths[0].c_str());
             return 2;
         }
     } else {
@@ -97,9 +97,9 @@ int main(int argc, char** argv) {
             ++failed;
             continue;
         }
-        const kke::harness::ImageDiff d = kke::harness::compareImages(ref.rgba, static_cast<uint32_t>(ref.w), static_cast<uint32_t>(ref.h), act.rgba,
+        const khy::harness::ImageDiff d = khy::harness::compareImages(ref.rgba, static_cast<uint32_t>(ref.w), static_cast<uint32_t>(ref.h), act.rgba,
                                                                       static_cast<uint32_t>(act.w), static_cast<uint32_t>(act.h), tolerance);
-        const bool ok = kke::harness::imagesMatch(d, maxDiff);
+        const bool ok = khy::harness::imagesMatch(d, maxDiff);
         if (!d.sameSize) {
             std::printf("FAIL %s: %dx%d, expected %dx%d\n", refPath.filename().string().c_str(), act.w, act.h, ref.w, ref.h);
         } else {
@@ -111,7 +111,7 @@ int main(int argc, char** argv) {
             if (!diffDir.empty() && d.sameSize) {
                 std::error_code ec;
                 fs::create_directories(diffDir, ec);
-                const std::vector<uint8_t> pic = kke::harness::diffImage(ref.rgba, act.rgba, static_cast<uint32_t>(ref.w), static_cast<uint32_t>(ref.h), tolerance);
+                const std::vector<uint8_t> pic = khy::harness::diffImage(ref.rgba, act.rgba, static_cast<uint32_t>(ref.w), static_cast<uint32_t>(ref.h), tolerance);
                 const fs::path out = diffDir / (refPath.stem().string() + ".diff.png");
                 if (stbi_write_png(out.string().c_str(), ref.w, ref.h, 4, pic.data(), ref.w * 4)) std::printf("     diff: %s\n", out.string().c_str());
             }

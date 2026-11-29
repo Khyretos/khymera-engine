@@ -5,7 +5,7 @@ and the ride work in a build without the packs (the cloud proofs). Our own
 geometry, CC0.
 
 Parts are separate objects named as Synty names them, so vehicle.spawn
-(kke/VehicleModel.h) finds the two wheels: Motorbike_Body, Motorbike_Wheel_Front,
+(khy/VehicleModel.h) finds the two wheels: Motorbike_Body, Motorbike_Wheel_Front,
 Motorbike_Wheel_Rear. The bike faces +z, wheels on y = 0.
 
     python3 games/chaos_buddies/tools/make_motorbike_standin.py

@@ -6,7 +6,7 @@
 #   tools/packaging/appimage_game.sh --runtime FILE --out FILE.AppImage --title "Chaos Buddies" FOLDER NAME
 #
 # Normally run in its container (build-setup/docker/appimage.Dockerfile has the runtime and its licences):
-#   docker run --rm -v <repo>:/src -v <the folders>:/work --entrypoint /src/tools/packaging/appimage_game.sh kke-build-appimage \
+#   docker run --rm -v <repo>:/src -v <the folders>:/work --entrypoint /src/tools/packaging/appimage_game.sh khy-build-appimage \
 #       --runtime /opt/appimage/runtime-x86_64 --out /work/NAME.AppImage --title "Chaos Buddies" /work/linux/NAME NAME
 #
 # AppRun runs the game from ~/.local/share/<NAME> (links to the AppImage's runtime/ files): the AppImage is read-only,

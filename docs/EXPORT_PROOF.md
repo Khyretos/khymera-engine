@@ -21,7 +21,7 @@ Every game and demo (rows) against every target (columns). Written by `tools/pac
 | goblin_horde | pass | pass | - | pass | pass | - |
 | imgui_demo | pass | pass | - | pass | pass | - |
 | jiggle_demo | pass | pass | - | pass | pass | - |
-| kke_demo | pass | not run | - | pass | not run | - |
+| khy_demo | pass | not run | - | pass | not run | - |
 | kreative_destruction | fail | fail | - | fail | fail | - |
 | melt_demo | pass | pass | - | pass | pass | - |
 | particles_demo | pass | pass | - | pass | pass | - |
@@ -107,8 +107,8 @@ The nine games that failed above (their scripts found no pack art) and a 2D proj
 - **dungeon_demo** - Installer: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks
 - **dungeon_demo** - Linux: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks (seen in its Windows run; this target's own check did not look)
 - **dungeon_demo** - AppImage: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks (seen in its Windows run; this target's own check did not look)
-- **kke_demo** - Windows: starts as one GUI window and writes logs/, but the game itself was not run: no GPU (too heavy for this PC's software rendering)
-- **kke_demo** - Installer: installs, makes both shortcuts and uninstalls clean, but the game was not run: no GPU for it on the test PC
+- **khy_demo** - Windows: starts as one GUI window and writes logs/, but the game itself was not run: no GPU (too heavy for this PC's software rendering)
+- **khy_demo** - Installer: installs, makes both shortcuts and uninstalls clean, but the game was not run: no GPU for it on the test PC
 - **kreative_destruction** - Windows: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks
 - **kreative_destruction** - Installer: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks
 - **kreative_destruction** - Linux: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks (seen in its Windows run; this target's own check did not look)

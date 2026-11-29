@@ -1,7 +1,7 @@
-#include "kke/Application.h"
-#include "kke/DataFile.h"
-#include "kke/Mood.h"
-#include "kke/Sky.h"
+#include "khy/Application.h"
+#include "khy/DataFile.h"
+#include "khy/Mood.h"
+#include "khy/Sky.h"
 
 #include <gtest/gtest.h>
 
@@ -26,9 +26,9 @@ void expectNear(const glm::vec3& a, const glm::vec3& b, float tol) {
 }
 
 // A synthetic sky: blue above, grey below, one very bright sun texel.
-kke::SkyImage makeSky(uint32_t w, uint32_t h, const glm::vec3& sunDir) {
+khy::SkyImage makeSky(uint32_t w, uint32_t h, const glm::vec3& sunDir) {
     std::vector<float> rgb(static_cast<size_t>(w) * h * 3);
-    const glm::vec2 sunUv = kke::equirectUv(sunDir);
+    const glm::vec2 sunUv = khy::equirectUv(sunDir);
     const uint32_t full = w / 2;
     const int sx = static_cast<int>(sunUv.x * static_cast<float>(w));
     const int sy = static_cast<int>(sunUv.y * static_cast<float>(full));
@@ -42,20 +42,20 @@ kke::SkyImage makeSky(uint32_t w, uint32_t h, const glm::vec3& sunDir) {
             rgb[i + 1] = c.g;
             rgb[i + 2] = c.b;
         }
-    return kke::SkyImage(w, h, std::move(rgb));
+    return khy::SkyImage(w, h, std::move(rgb));
 }
 
 } // namespace
 
 TEST(Sky, ConstantAmbientIsExactlyTheOldFlatAmbient) {
     const glm::vec3 flat(0.22f, 0.2f, 0.18f);
-    const kke::SkySH sh = kke::SkySH::constant(flat);
+    const khy::SkySH sh = khy::SkySH::constant(flat);
     for (const glm::vec3& n : { glm::vec3(0, 1, 0), glm::vec3(0, -1, 0), glm::vec3(1, 0, 0), glm::normalize(glm::vec3(1, 1, -1)) })
         expectNear(sh.irradiance(n), flat, 1e-6f);
 }
 
 TEST(Sky, HemisphereLightsFacesByWhereTheyLook) {
-    const kke::SkySH sh = kke::SkySH::hemisphere(glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f));
+    const khy::SkySH sh = khy::SkySH::hemisphere(glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f));
     const glm::vec3 up = sh.irradiance({ 0, 1, 0 }), down = sh.irradiance({ 0, -1, 0 }), side = sh.irradiance({ 1, 0, 0 });
     EXPECT_GT(up.r, 0.85f);   // mostly the sky above (exact: 1.0; order 2 rings a little)
     EXPECT_LT(up.b, 0.15f);
@@ -66,26 +66,26 @@ TEST(Sky, HemisphereLightsFacesByWhereTheyLook) {
 
 TEST(Sky, EquirectMappingRoundTrips) {
     for (const glm::vec3& d : { glm::vec3(0, 0, -1), glm::vec3(1, 0, 0), glm::normalize(glm::vec3(0.3f, 0.8f, 0.5f)), glm::normalize(glm::vec3(-0.7f, -0.2f, 0.1f)) })
-        expectNear(kke::equirectDir(kke::equirectUv(d)), d, 1e-5f);
+        expectNear(khy::equirectDir(khy::equirectUv(d)), d, 1e-5f);
     // Straight ahead (-z) is the middle of the picture, up is the top row.
-    EXPECT_NEAR(kke::equirectUv({ 0, 0, -1 }).x, 0.5f, 1e-6f);
-    EXPECT_NEAR(kke::equirectUv({ 0, 1, 0 }).y, 0.0f, 1e-6f);
+    EXPECT_NEAR(khy::equirectUv({ 0, 0, -1 }).x, 0.5f, 1e-6f);
+    EXPECT_NEAR(khy::equirectUv({ 0, 1, 0 }).y, 0.0f, 1e-6f);
 }
 
 TEST(Sky, YawTurnsAboutTheVerticalAndBack) {
     const glm::vec3 d = glm::normalize(glm::vec3(0.3f, 0.5f, -0.8f));
-    expectNear(kke::rotateYaw(kke::rotateYaw(d, 70.0f), -70.0f), d, 1e-5f);
-    EXPECT_NEAR(kke::rotateYaw(d, 70.0f).y, d.y, 1e-6f);
-    EXPECT_NEAR(kke::azimuthOf(kke::rotateYaw(kke::sunDirectionFrom(10.0f, 30.0f), -90.0f)), 100.0f, 1e-3f);
+    expectNear(khy::rotateYaw(khy::rotateYaw(d, 70.0f), -70.0f), d, 1e-5f);
+    EXPECT_NEAR(khy::rotateYaw(d, 70.0f).y, d.y, 1e-6f);
+    EXPECT_NEAR(khy::azimuthOf(khy::rotateYaw(khy::sunDirectionFrom(10.0f, 30.0f), -90.0f)), 100.0f, 1e-3f);
 }
 
 TEST(Sky, ImageAnalysisFindsTheSunAndNormalises) {
-    const glm::vec3 sunDir = kke::sunDirectionFrom(120.0f, 30.0f);
-    const kke::SkyImage img = makeSky(256, 128, sunDir);
-    const kke::SkyImage::Analysis& a = img.analysis();
+    const glm::vec3 sunDir = khy::sunDirectionFrom(120.0f, 30.0f);
+    const khy::SkyImage img = makeSky(256, 128, sunDir);
+    const khy::SkyImage::Analysis& a = img.analysis();
     ASSERT_TRUE(a.hasSun);
     EXPECT_NEAR(a.sunElevationDegrees, 30.0f, 2.0f);
-    EXPECT_NEAR(kke::azimuthOf(a.sunDirection), 120.0f, 2.0f);
+    EXPECT_NEAR(khy::azimuthOf(a.sunDirection), 120.0f, 2.0f);
     // The sun is left out of the averages: the zenith is the plain blue, scaled.
     EXPECT_GT(a.zenith.b, a.zenith.r * 3.0f);
     const float lum = 0.2126f * 0.2f + 0.7152f * 0.4f + 0.0722f * 1.0f;
@@ -94,50 +94,50 @@ TEST(Sky, ImageAnalysisFindsTheSunAndNormalises) {
 
 TEST(Sky, CroppedImageContinuesItsLastRowDown) {
     // 256 wide, 80 tall: the top 80 of a full 128-row sphere.
-    const kke::SkyImage img = makeSky(256, 80, kke::sunDirectionFrom(0.0f, 60.0f));
+    const khy::SkyImage img = makeSky(256, 80, khy::sunDirectionFrom(0.0f, 60.0f));
     EXPECT_EQ(img.fullHeight(), 128u);
-    expectNear(img.sample({ 0, -1, 0 }), img.sample(kke::equirectDir({ 0.5f, 79.5f / 128.0f })), 1e-5f);
+    expectNear(img.sample({ 0, -1, 0 }), img.sample(khy::equirectDir({ 0.5f, 79.5f / 128.0f })), 1e-5f);
     EXPECT_EQ(img.toHalfRgba(1.0f).size(), 256u * 128u * 4u);
 }
 
 TEST(Sky, ResolverFallsBackToTheGradientWhenTheImageIsMissing) {
-    kke::Sky sky;
-    sky.kind = kke::Sky::Kind::Image;
+    khy::Sky sky;
+    sky.kind = khy::Sky::Kind::Image;
     sky.image = "no/such/sky.hdr";
-    kke::SkyResolver resolver;
-    const kke::SkyEnvironment& env = resolver.resolve(sky, kke::Fog{}, glm::vec3(0.2f));
-    EXPECT_EQ(env.kind, kke::Sky::Kind::Gradient);
+    khy::SkyResolver resolver;
+    const khy::SkyEnvironment& env = resolver.resolve(sky, khy::Fog{}, glm::vec3(0.2f));
+    EXPECT_EQ(env.kind, khy::Sky::Kind::Gradient);
     // Off: the flat ambient, untouched.
-    sky.kind = kke::Sky::Kind::None;
-    expectNear(resolver.resolve(sky, kke::Fog{}, glm::vec3(0.2f)).ambient.irradiance({ 0, 1, 0 }), glm::vec3(0.2f), 1e-6f);
+    sky.kind = khy::Sky::Kind::None;
+    expectNear(resolver.resolve(sky, khy::Fog{}, glm::vec3(0.2f)).ambient.irradiance({ 0, 1, 0 }), glm::vec3(0.2f), 1e-6f);
 }
 
 TEST(Sky, GradientAmbientIsBluerAboveThanBelow) {
-    kke::Sky sky;
-    sky.kind = kke::Sky::Kind::Gradient;
+    khy::Sky sky;
+    sky.kind = khy::Sky::Kind::Gradient;
     sky.ambientSaturation = 1.0f;
-    kke::SkyResolver resolver;
-    const kke::SkyEnvironment& env = resolver.resolve(sky, kke::Fog{}, glm::vec3(0.2f));
+    khy::SkyResolver resolver;
+    const khy::SkyEnvironment& env = resolver.resolve(sky, khy::Fog{}, glm::vec3(0.2f));
     const glm::vec3 up = env.ambient.irradiance({ 0, 1, 0 }), down = env.ambient.irradiance({ 0, -1, 0 });
     EXPECT_GT(up.b / up.r, down.b / down.r);
     EXPECT_GT(up.b, down.b);
 }
 
 TEST(ColorGrade, PresetsAndIdentity) {
-    kke::ColorGrade g;
+    khy::ColorGrade g;
     EXPECT_TRUE(g.isIdentity());
     for (const char* name : { "punchy", "golden", "cool", "faded" }) {
-        ASSERT_TRUE(kke::ColorGrade::preset(name, g)) << name;
+        ASSERT_TRUE(khy::ColorGrade::preset(name, g)) << name;
         EXPECT_FALSE(g.isIdentity()) << name;
     }
-    ASSERT_TRUE(kke::ColorGrade::preset("none", g));
+    ASSERT_TRUE(khy::ColorGrade::preset("none", g));
     EXPECT_TRUE(g.isIdentity());
-    EXPECT_FALSE(kke::ColorGrade::preset("sepia", g));
+    EXPECT_FALSE(khy::ColorGrade::preset("sepia", g));
 }
 
 TEST(Mood, ParsesAGradientMoodAndAppliesIt) {
     nlohmann::json data;
-    ASSERT_TRUE(kke::datafile::parse(R"(
+    ASSERT_TRUE(khy::datafile::parse(R"(
 sky:
   zenith: "#3366cc"
   horizon: [0.8, 0.9, 1.0]
@@ -146,18 +146,18 @@ fill: { intensity: 0.4 }
 fog: { density: 0.01, color: "#808080" }
 look: golden
 exposure: 1.2
-)", kke::datafile::Format::Yaml, data));
-    kke::Mood mood;
+)", khy::datafile::Format::Yaml, data));
+    khy::Mood mood;
     std::string error;
-    ASSERT_TRUE(kke::parseMood(data, ".", mood, &error)) << error;
-    EXPECT_EQ(mood.sky.kind, kke::Sky::Kind::Gradient);
+    ASSERT_TRUE(khy::parseMood(data, ".", mood, &error)) << error;
+    EXPECT_EQ(mood.sky.kind, khy::Sky::Kind::Gradient);
     EXPECT_NEAR(mood.sky.zenith.b, 0.6038f, 1e-3f); // #cc, sRGB to linear
     EXPECT_FALSE(mood.fog.colorFromSky);
     EXPECT_FALSE(mood.grade.isIdentity());
 
-    kke::Lighting lighting;
+    khy::Lighting lighting;
     mood.applyTo(lighting);
-    expectNear(-lighting.lights[0].direction, kke::sunDirectionFrom(90.0f, 30.0f), 1e-5f);
+    expectNear(-lighting.lights[0].direction, khy::sunDirectionFrom(90.0f, 30.0f), 1e-5f);
     EXPECT_FLOAT_EQ(lighting.lights[0].intensity, 2.5f);
     EXPECT_TRUE(lighting.lights[1].enabled);
     EXPECT_TRUE(lighting.fog.enabled);
@@ -167,15 +167,15 @@ exposure: 1.2
 }
 
 TEST(Mood, RejectsMistakesByName) {
-    kke::Mood mood;
+    khy::Mood mood;
     std::string error;
-    EXPECT_FALSE(kke::parseMood(nlohmann::json{ { "skye", nlohmann::json::object() } }, ".", mood, &error));
+    EXPECT_FALSE(khy::parseMood(nlohmann::json{ { "skye", nlohmann::json::object() } }, ".", mood, &error));
     EXPECT_NE(error.find("skye"), std::string::npos);
-    EXPECT_FALSE(kke::parseMood(nlohmann::json{ { "sky", { { "zenith", "blue" } } } }, ".", mood, &error));
+    EXPECT_FALSE(khy::parseMood(nlohmann::json{ { "sky", { { "zenith", "blue" } } } }, ".", mood, &error));
     EXPECT_NE(error.find("sky.zenith"), std::string::npos);
-    EXPECT_FALSE(kke::parseMood(nlohmann::json{ { "look", "sepia" } }, ".", mood, &error));
+    EXPECT_FALSE(khy::parseMood(nlohmann::json{ { "look", "sepia" } }, ".", mood, &error));
     EXPECT_NE(error.find("sepia"), std::string::npos);
-    EXPECT_FALSE(kke::parseMood(nlohmann::json{ { "fog", { { "maxOpacity", 3 } } } }, ".", mood, &error));
+    EXPECT_FALSE(khy::parseMood(nlohmann::json{ { "fog", { { "maxOpacity", 3 } } } }, ".", mood, &error));
     EXPECT_NE(error.find("fog.maxOpacity"), std::string::npos);
 }
 
@@ -185,9 +185,9 @@ TEST(Mood, EveryShippedMoodParsesAndUsesAFetchedSky) {
     for (const ShippedMood& m : kShippedMoods) {
         nlohmann::json data;
         std::string error;
-        ASSERT_TRUE(kke::datafile::parse(m.text, kke::datafile::Format::Yaml, data, &error)) << m.file << ": " << error;
-        kke::Mood mood;
-        ASSERT_TRUE(kke::parseMood(data, "assets/moods", mood, &error)) << m.file << ": " << error;
+        ASSERT_TRUE(khy::datafile::parse(m.text, khy::datafile::Format::Yaml, data, &error)) << m.file << ": " << error;
+        khy::Mood mood;
+        ASSERT_TRUE(khy::parseMood(data, "assets/moods", mood, &error)) << m.file << ": " << error;
         EXPECT_FALSE(data.value("title", std::string()).empty()) << m.file << " has no title";
         if (data["sky"].contains("image")) {
             const std::string sky = data["sky"]["image"].get<std::string>();
@@ -200,19 +200,19 @@ TEST(Mood, EveryShippedMoodParsesAndUsesAFetchedSky) {
 // copy of its file; comments, order and every other field stay.
 TEST(Mood, SavingChangesOnlyTheEditedValues) {
     namespace fs = std::filesystem;
-    const fs::path dir = fs::temp_directory_path() / "kke_mood_save_test";
+    const fs::path dir = fs::temp_directory_path() / "khy_mood_save_test";
     fs::remove_all(dir);
     fs::create_directories(dir);
     const fs::path from = dir / "test_mood.yaml";
     std::ofstream(from) << "# a comment that stays\ntitle: Test\nsky:\n  top: \"#203040\"\n  horizon: \"#8090a0\"\nsun:\n  azimuth: 140   # from the south-east\n  intensity: 2.4\nexposure: 0.95\n";
     std::string error;
-    std::optional<kke::Mood> m = kke::loadMood(from.string(), &error);
-    KKE_ASSERT_HAS_VALUE(m) << error;
+    std::optional<khy::Mood> m = khy::loadMood(from.string(), &error);
+    KHY_ASSERT_HAS_VALUE(m) << error;
     m->exposure = 1.4f;
     m->sunAzimuthDegrees = 200.0f;
     m->fillIntensity = 0.3f; // no fill: section added
     const fs::path to = dir / "game" / "moods" / "test_mood.yaml";
-    ASSERT_TRUE(kke::saveMoodChanges(*m, to, &error)) << error;
+    ASSERT_TRUE(khy::saveMoodChanges(*m, to, &error)) << error;
     std::ifstream in(to);
     const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     in.close(); // Windows can't remove a file that is still open
@@ -221,8 +221,8 @@ TEST(Mood, SavingChangesOnlyTheEditedValues) {
     EXPECT_NE(text.find("intensity: 2.4"), std::string::npos); // unchanged
     EXPECT_NE(text.find("exposure: 1.4"), std::string::npos);
     EXPECT_NE(text.find("fill:\n  intensity: 0.3"), std::string::npos);
-    std::optional<kke::Mood> back = kke::loadMood(to.string(), &error);
-    KKE_ASSERT_HAS_VALUE(back) << error;
+    std::optional<khy::Mood> back = khy::loadMood(to.string(), &error);
+    KHY_ASSERT_HAS_VALUE(back) << error;
     EXPECT_FLOAT_EQ(back->exposure, 1.4f);
     EXPECT_FLOAT_EQ(back->sunAzimuthDegrees, 200.0f);
     EXPECT_FLOAT_EQ(back->sunIntensity, 2.4f);
@@ -235,29 +235,29 @@ TEST(Mood, SavingChangesOnlyTheEditedValues) {
 // a colour changed by less than one sRGB step is left as it was.
 TEST(Mood, SavingKeepsColoursAndFogShape) {
     namespace fs = std::filesystem;
-    const fs::path dir = fs::temp_directory_path() / "kke_mood_colour_test";
+    const fs::path dir = fs::temp_directory_path() / "khy_mood_colour_test";
     fs::remove_all(dir);
     fs::create_directories(dir);
     const fs::path from = dir / "c.yaml";
     std::ofstream(from) << "title: C\nsun:\n  color: \"#fff4e0\"\n  intensity: 2\nfill:\n  color: \"#9db8ff\"\n  intensity: 0.2\nfog:\n  density: 0.001\n";
     std::string error;
-    std::optional<kke::Mood> m = kke::loadMood(from.string(), &error);
-    KKE_ASSERT_HAS_VALUE(m) << error;
+    std::optional<khy::Mood> m = khy::loadMood(from.string(), &error);
+    KHY_ASSERT_HAS_VALUE(m) << error;
     ASSERT_TRUE(m->sunColor);
     m->sunColor = glm::vec3(1.0f, 0.5f, 0.25f);
     m->fillColor += glm::vec3(0.0005f); // under one sRGB step: unchanged in the file
     m->fog.heightFalloff = 0.2f;
     m->fog.sunScatter = 1.5f;
     const fs::path to = dir / "out" / "c.yaml";
-    ASSERT_TRUE(kke::saveMoodChanges(*m, to, &error)) << error;
+    ASSERT_TRUE(khy::saveMoodChanges(*m, to, &error)) << error;
     std::ifstream in(to);
     const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     in.close();
     EXPECT_NE(text.find("color: \"#9db8ff\""), std::string::npos) << text;
     EXPECT_NE(text.find("heightFalloff: 0.2"), std::string::npos) << text;
-    std::optional<kke::Mood> back = kke::loadMood(to.string(), &error);
-    KKE_ASSERT_HAS_VALUE(back) << error;
-    KKE_ASSERT_HAS_VALUE(back->sunColor);
+    std::optional<khy::Mood> back = khy::loadMood(to.string(), &error);
+    KHY_ASSERT_HAS_VALUE(back) << error;
+    KHY_ASSERT_HAS_VALUE(back->sunColor);
     const glm::vec3 savedSun = *back->sunColor;
     EXPECT_NEAR(savedSun.r, 1.0f, 0.01f);
     EXPECT_NEAR(savedSun.g, 0.5f, 0.01f);
@@ -267,10 +267,10 @@ TEST(Mood, SavingKeepsColoursAndFogShape) {
     EXPECT_FLOAT_EQ(back->fog.density, 0.001f);
     // Brighter than white: linear numbers.
     back->sunColor = glm::vec3(2.0f, 1.0f, 0.5f);
-    ASSERT_TRUE(kke::saveMoodChanges(*back, to, &error)) << error;
-    std::optional<kke::Mood> bright = kke::loadMood(to.string(), &error);
-    KKE_ASSERT_HAS_VALUE(bright) << error;
-    KKE_ASSERT_HAS_VALUE(bright->sunColor);
+    ASSERT_TRUE(khy::saveMoodChanges(*back, to, &error)) << error;
+    std::optional<khy::Mood> bright = khy::loadMood(to.string(), &error);
+    KHY_ASSERT_HAS_VALUE(bright) << error;
+    KHY_ASSERT_HAS_VALUE(bright->sunColor);
     const glm::vec3 brightSun = *bright->sunColor;
     EXPECT_FLOAT_EQ(brightSun.r, 2.0f);
     fs::remove_all(dir);
@@ -283,7 +283,7 @@ TEST(Sky, StarsTwinkleMoreNearTheHorizonAndStopWhenOff) {
         double sum = 0.0, sum2 = 0.0;
         const int n = 600;
         for (int i = 0; i < n; ++i) {
-            const double b = static_cast<double>(kke::starTwinkle(twinkle, static_cast<float>(i) / 60.0f, 0.37f, up));
+            const double b = static_cast<double>(khy::starTwinkle(twinkle, static_cast<float>(i) / 60.0f, 0.37f, up));
             sum += b;
             sum2 += b * b;
         }
@@ -298,13 +298,13 @@ TEST(Sky, StarsTwinkleMoreNearTheHorizonAndStopWhenOff) {
     // Not in step: two stars (two seeds) are not at the same brightness at the same moment.
     int differ = 0;
     for (int i = 0; i < 60; ++i)
-        if (std::abs(kke::starTwinkle(1.0f, static_cast<float>(i) / 60.0f, 0.2f, 0.5f) - kke::starTwinkle(1.0f, static_cast<float>(i) / 60.0f, 0.8f, 0.5f)) > 0.02f) ++differ;
+        if (std::abs(khy::starTwinkle(1.0f, static_cast<float>(i) / 60.0f, 0.2f, 0.5f) - khy::starTwinkle(1.0f, static_cast<float>(i) / 60.0f, 0.8f, 0.5f)) > 0.02f) ++differ;
     EXPECT_GT(differ, 40);
     // Flickers a few times a second: not a slow pulse, not noise on every frame.
     int crossings = 0;
-    float last = kke::starTwinkle(1.0f, 0.0f, 0.37f, 0.5f) - 1.0f;
+    float last = khy::starTwinkle(1.0f, 0.0f, 0.37f, 0.5f) - 1.0f;
     for (int i = 1; i <= 600; ++i) {
-        const float b = kke::starTwinkle(1.0f, static_cast<float>(i) / 60.0f, 0.37f, 0.5f) - 1.0f;
+        const float b = khy::starTwinkle(1.0f, static_cast<float>(i) / 60.0f, 0.37f, 0.5f) - 1.0f;
         if (b * last < 0.0f) ++crossings;
         last = b;
     }

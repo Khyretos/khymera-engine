@@ -4,12 +4,12 @@
 
 #include "RacingModule.h"
 
-#include "kke/Application.h"
-#include "kke/ImpactSynth.h"
-#include "kke/Log.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/LobbyModule.h"
-#include "kke/modules/RigidBodyModule.h"
+#include "khy/Application.h"
+#include "khy/ImpactSynth.h"
+#include "khy/Log.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/LobbyModule.h"
+#include "khy/modules/RigidBodyModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -55,23 +55,23 @@ float RacingModule::random01(Car& c) {
 }
 
 void RacingModule::buildCar(Car& c, int slot) {
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     c.art = &m_garage->art(c.type, c.kit, c.paint);
     const CarType& type = carTypes()[static_cast<size_t>(std::clamp(c.type, 0, static_cast<int>(carTypes().size()) - 1))];
     const glm::vec3 start(static_cast<float>(slot) * 4.0f, 1.0f, -50.0f);
     if (c.remote) {
         // Another machine drives it: a solid copy, moved to where it says.
-        kke::RigidWorld::BodyDesc d;
-        d.shape = kke::RigidWorld::Shape::ConvexHull;
-        d.motion = kke::RigidWorld::Motion::Kinematic;
+        khy::RigidWorld::BodyDesc d;
+        d.shape = khy::RigidWorld::Shape::ConvexHull;
+        d.motion = khy::RigidWorld::Motion::Kinematic;
         d.points = c.art->hull;
         d.position = start;
-        d.material = kke::AudioMaterialTable::Metal;
+        d.material = khy::AudioMaterialTable::Metal;
         c.body = w.add(d);
     } else {
-        kke::VehicleDesc d = vehicleDesc(type, *c.art, event() == Event::Drag, event() == Event::Drift);
+        khy::VehicleDesc d = vehicleDesc(type, *c.art, event() == Event::Drag, event() == Event::Drift);
         d.position = start;
-        d.material = kke::AudioMaterialTable::Metal;
+        d.material = khy::AudioMaterialTable::Metal;
         c.vehicle = w.addVehicle(d);
         c.body = w.vehicleBody(c.vehicle);
         // Out of the tyre warmers: in the window from the first corner
@@ -101,24 +101,24 @@ void RacingModule::buildCar(Car& c, int slot) {
 }
 
 void RacingModule::removeCar(Car& c) {
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     dropShell(c);
     if (c.bodyInst) m_models->remove(c.bodyInst);
     c.bodyInst = 0;
-    for (kke::ModelModule::InstanceId& i : c.wheelInst) {
+    for (khy::ModelModule::InstanceId& i : c.wheelInst) {
         if (i) m_models->remove(i);
         i = 0;
     }
     if (c.steerInst) m_models->remove(c.steerInst);
     c.steerInst = 0;
     if (c.vehicle) w.removeVehicle(c.vehicle);
-    else if (c.body != kke::RigidWorld::kNoBody) w.remove(c.body);
+    else if (c.body != khy::RigidWorld::kNoBody) w.remove(c.body);
     c.vehicle = 0;
-    c.body = kke::RigidWorld::kNoBody;
+    c.body = khy::RigidWorld::kNoBody;
 }
 
 void RacingModule::readCarState(Car& c) {
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     w.vehicleState(c.vehicle, c.state);
     c.prevXf = c.xf;
     c.xf = w.transform(c.body);
@@ -159,9 +159,9 @@ void RacingModule::updateTrackPosition(Car& c, float dt) {
     c.offTrack = off ? c.offTrack + dt : 0.0f;
 }
 
-kke::VehicleInput RacingModule::readPlayer(Car& c) {
-    kke::VehicleInput in;
-    const kke::InputMap& map = m_input->map(c.player);
+khy::VehicleInput RacingModule::readPlayer(Car& c) {
+    khy::VehicleInput in;
+    const khy::InputMap& map = m_input->map(c.player);
     float steer = map.axis("steer");
     in.throttle = map.axis("throttle");
     in.brake = map.axis("brake");
@@ -193,8 +193,8 @@ kke::VehicleInput RacingModule::readPlayer(Car& c) {
 // curve, helped by the banking), moves over for a slower car in front,
 // pits when the car is hurt, flicks the handbrake into drift corners and
 // launches and shifts on the strip.
-kke::VehicleInput RacingModule::readCpu(Car& c, float dt) {
-    kke::VehicleInput in;
+khy::VehicleInput RacingModule::readCpu(Car& c, float dt) {
+    khy::VehicleInput in;
     const Track& t = *m_track;
     const float speed = carSpeed(c);
     const glm::vec3 pos = carPosition(c), fwd = carForward(c), left = carLeft(c);
@@ -360,7 +360,7 @@ kke::VehicleInput RacingModule::readCpu(Car& c, float dt) {
 float RacingModule::carHalfWidthOf(const Car& c) { return c.art ? (c.art->boundsMax.x - c.art->boundsMin.x) * 0.5f : 1.0f; }
 
 void RacingModule::driveCar(Car& c, float dt) {
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     const CarType& type = carTypes()[static_cast<size_t>(c.type)];
     const size_t player = static_cast<size_t>(std::max(0, c.player));
     const bool mine = c.seat >= 0 && !c.cpu;
@@ -385,7 +385,7 @@ void RacingModule::driveCar(Car& c, float dt) {
         return;
     }
 
-    kke::VehicleInput in = !c.cpu ? readPlayer(c) : event() == Event::Derby ? readDerbyCpu(c, dt) : readCpu(c, dt);
+    khy::VehicleInput in = !c.cpu ? readPlayer(c) : event() == Event::Derby ? readDerbyCpu(c, dt) : readCpu(c, dt);
     // The strip: players change gear themselves.
     if (event() == Event::Drag) {
         if (mine && player < m_shift.size() && m_shift[player] != 0) {
@@ -416,7 +416,7 @@ void RacingModule::driveCar(Car& c, float dt) {
         c.note = fmt::format("Your run: {:.0f}", std::ceil(c.releaseAt - m_raceClock));
         c.noteTime = 0.2f;
     }
-    if (m_phase == Phase::Finished && !c.cpu && !mine) in = kke::VehicleInput{ 0.0f, 1.0f, 0.0f, 0.0f, 1 };
+    if (m_phase == Phase::Finished && !c.cpu && !mine) in = khy::VehicleInput{ 0.0f, 1.0f, 0.0f, 0.0f, 1 };
     // The pit lane's limiter, and repairs in the box.
     const bool pits = m_track->inPits(c.where);
     if (pits && carSpeed(c) > kPitSpeed) in.throttle = std::min(in.throttle, 0.0f);
@@ -425,7 +425,7 @@ void RacingModule::driveCar(Car& c, float dt) {
         repairCar(c, 30.0f * dt);
         c.note = fmt::format("Repairing: {:.0f}%", c.health);
         c.noteTime = 0.5f;
-        if (c.cpu) in = kke::VehicleInput{ 0.0f, 1.0f, 0.0f, 0.0f, 1 };
+        if (c.cpu) in = khy::VehicleInput{ 0.0f, 1.0f, 0.0f, 0.0f, 1 };
         if (c.health >= 99.9f) {
             ++c.pitStops;
             c.wantsPit = false;
@@ -437,13 +437,13 @@ void RacingModule::driveCar(Car& c, float dt) {
     }
     // Damage: a bent wheel pulls the car toward it.
     in.steer = std::clamp(in.steer + (c.bent[1] - c.bent[0]) * 0.1f, -1.0f, 1.0f);
-    if (c.totalled) in = kke::VehicleInput{ 0.0f, 0.3f, 0.0f, 1.0f, 0 };
+    if (c.totalled) in = khy::VehicleInput{ 0.0f, 0.3f, 0.0f, 1.0f, 0 };
     c.input = in;
     w.setVehicleInput(c.vehicle, in);
 }
 
 void RacingModule::updateRemoteCar(Car& c, float dt) {
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     c.prevXf = c.xf;
     c.xf = w.transform(c.body);
     c.velocity = c.hasNet ? c.net.velocity : glm::vec3(0.0f);

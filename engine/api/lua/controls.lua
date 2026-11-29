@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- The controls bar every demo shares (kke/DemoControls.h, docs/INPUT.md "Demo controls") shows the
+--- The controls bar every demo shares (khy/DemoControls.h, docs/INPUT.md "Demo controls") shows the
 --- buttons for what the player can do now. A demo written in Lua puts its own there: the shared
 --- actions ("fire", "use", "interact", "item.next", ...) with words for what they do in this demo,
 --- lit while pressed. Only in games with the DemoControls module.

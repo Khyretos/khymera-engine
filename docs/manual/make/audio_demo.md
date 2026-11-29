@@ -4,11 +4,11 @@
 
 *Khymera Audio Demo* (`demos/audio_demo/`). Sounds are made from materials and rooms are found by casting rays, so nothing is a recorded loop.
 
-Run it: `cd build/bin && ./kke demo audio`. The page that describes the demo: [audio_demo](../../demos/audio_demo.md).
+Run it: `cd build/bin && ./khy demo audio`. The page that describes the demo: [audio_demo](../../demos/audio_demo.md).
 
 ## Do this
 
-1. Give things a sound material so a knock on wood sounds like wood (`audio` and `kke/ImpactSynth.h`).
+1. Give things a sound material so a knock on wood sounds like wood (`audio` and `khy/ImpactSynth.h`).
 2. Let the room decide the echo (`RoomAcoustics.h`): a stone room rings, a padded room is dead.
 3. Let walls block or diffract sound (`AudioDiffraction.h`) so you hear a guard through a door.
 4. Turn on the sound visualizer for deaf and hard-of-hearing players; it is a module.
@@ -18,7 +18,7 @@ Run it: `cd build/bin && ./kke demo audio`. The page that describes the demo: [a
 - Engine modules (from its `game.json`): `OrbitCamera`, `RigidBodies`, `Models`, `Audio`, `SoundVisualizer`, `AudioDemo`, `Stats`, `DebugControl`, `DemoPanel`, `GameShell`, `Input`, `UI`, `DemoControls`.
 - 12 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `audio`, `music`.
-- C++ headers worth reading: `kke/AudioMixer.h`, `kke/Footsteps.h`, `kke/ImpactSynth.h`, `kke/RoomAcoustics.h`, `kke/SteamAudioSpatializer.h`, `kke/AudioDiffraction.h` ([all headers](../reference/cpp-api.md)).
+- C++ headers worth reading: `khy/AudioMixer.h`, `khy/Footsteps.h`, `khy/ImpactSynth.h`, `khy/RoomAcoustics.h`, `khy/SteamAudioSpatializer.h`, `khy/AudioDiffraction.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [AUDIO.md](../../AUDIO.md), [ACCESSIBILITY.md](../../ACCESSIBILITY.md).
 
 All the recipes: [make this kind of game](index.md). The project layout and how a demo is put together: [projects](../projects.md), [anatomy of a demo](../demo-anatomy.md).

@@ -1,4 +1,4 @@
-# The kke_ tools
+# The khy_ tools
 
 Small command-line programs that come with the engine. None of them is
 needed to play the demos; each one helps with one job. This page says
@@ -8,28 +8,28 @@ you can copy.
 **Where they are.** In your build: `build-release/bin/` (the
 `everything-release` preset) or `build/bin/`. In a download: next to the
 demos. Open a terminal in that folder and start them with `./` in front
-(`./tools/kke_seal`). Run one with no arguments and it prints how to use it.
+(`./tools/khy_seal`). Run one with no arguments and it prints how to use it.
 
 Making the downloads themselves (Linux, AppImage, Windows, Android) is one
 script in the repository, `tools/bake`: [BAKING.md](BAKING.md).
 
 | Tool | What it's for | Who needs it |
 |---|---|---|
-| `./kke` (`tools/launcher/kke.sh`) | The one door: projects, build, run, screenshots, logs, files, JSON values, the manual search; `--json` for scripts and `./kke mcp` for AI agents | Everyone ([AGENT_TOOLS.md](AGENT_TOOLS.md)) |
-| `kke_gen` (`./kke gen`) | One command makes a world: a dungeon, a WFC level or the town, from a seed; prints the map, writes a level file | Anyone making levels ([WORLD_GENERATORS.md](WORLD_GENERATORS.md)) |
-| `kke_kit` (`./kke kit`) | Tag a pack's pieces once (role, tags, grid cells, sockets, weapon grips) so every generator can ask for them; report the hit rate and what a dungeon or city lacks | Anyone adding a pack ([KITS.md](KITS.md)) |
-| `kke_dep` (`./kke dep check FILE`) | Checks a game's dependency graph: can it be finished, which order soft locks, the critical path, acts and diamonds; writes a Graphviz picture | Anyone designing puzzles or progression ([DEPENDENCY_GRAPHS.md](DEPENDENCY_GRAPHS.md)) |
-| [kke_assets](#kke_assets) | What's in your asset folders, and what each game still needs | Anyone with art packs; before every bake |
-| [kke_model_info](#kke_model_info) | What's inside a model file: parts, bones, animations | Anyone adding art to a game |
-| [kke_seal](#kke_seal) | Proves a game's files weren't changed (and makes the keys `kke_license` uses) | Developers releasing a game |
-| [kke_license](#kke_license) | Licence files for games that want a licence check | Developers who choose to use Kreative DRM |
-| [kke_packs](#kke_packs) | Make and check DLC and mod packs, see their load order | Modders and developers with DLC |
-| [kke_server](#kke_server) | A server that runs without a window: join codes, server lists, 24/7 worlds | Whoever hosts |
-| `kke_cook` | Encrypts art for a private download, and seals an exported game's art and sounds into one file | `tools/bake` and Export Game run it ([COOKED_ART.md](COOKED_ART.md)) |
-| `kke_bench`, `benchmark/kke_benchmark` | Measure performance | [BENCHMARKS.md](BENCHMARKS.md) |
-| `kke_audio_preview` | Listen to the engine's synthesised sounds | [AUDIO.md](AUDIO.md) |
+| `./khy` (`tools/launcher/khy.sh`) | The one door: projects, build, run, screenshots, logs, files, JSON values, the manual search; `--json` for scripts and `./khy mcp` for AI agents | Everyone ([AGENT_TOOLS.md](AGENT_TOOLS.md)) |
+| `khy_gen` (`./khy gen`) | One command makes a world: a dungeon, a WFC level or the town, from a seed; prints the map, writes a level file | Anyone making levels ([WORLD_GENERATORS.md](WORLD_GENERATORS.md)) |
+| `khy_kit` (`./khy kit`) | Tag a pack's pieces once (role, tags, grid cells, sockets, weapon grips) so every generator can ask for them; report the hit rate and what a dungeon or city lacks | Anyone adding a pack ([KITS.md](KITS.md)) |
+| `khy_dep` (`./khy dep check FILE`) | Checks a game's dependency graph: can it be finished, which order soft locks, the critical path, acts and diamonds; writes a Graphviz picture | Anyone designing puzzles or progression ([DEPENDENCY_GRAPHS.md](DEPENDENCY_GRAPHS.md)) |
+| [khy_assets](#khy_assets) | What's in your asset folders, and what each game still needs | Anyone with art packs; before every bake |
+| [khy_model_info](#khy_model_info) | What's inside a model file: parts, bones, animations | Anyone adding art to a game |
+| [khy_seal](#khy_seal) | Proves a game's files weren't changed (and makes the keys `khy_license` uses) | Developers releasing a game |
+| [khy_license](#khy_license) | Licence files for games that want a licence check | Developers who choose to use Kreative DRM |
+| [khy_packs](#khy_packs) | Make and check DLC and mod packs, see their load order | Modders and developers with DLC |
+| [khy_server](#khy_server) | A server that runs without a window: join codes, server lists, 24/7 worlds | Whoever hosts |
+| `khy_cook` | Encrypts art for a private download, and seals an exported game's art and sounds into one file | `tools/bake` and Export Game run it ([COOKED_ART.md](COOKED_ART.md)) |
+| `khy_bench`, `benchmark/khy_benchmark` | Measure performance | [BENCHMARKS.md](BENCHMARKS.md) |
+| `khy_audio_preview` | Listen to the engine's synthesised sounds | [AUDIO.md](AUDIO.md) |
 
-## kke_assets
+## khy_assets
 
 **For:** checking your art packs. It lists every pack folder, which pack
 the engine thinks it is, where it belongs, and for every game whether
@@ -37,17 +37,17 @@ the packs it uses are there. Folder names don't matter: packs are
 recognised by name in any spelling or by their files.
 
 ```bash
-./tools/kke_assets                     # the folders the games use (KKE_ASSETS_DIR / assets/synty, KKE_SPRITES_DIR / assets/sprites)
-./tools/kke_assets ~/Synty             # a folder of your choice
-./tools/kke_assets needs               # which packs each game uses, nothing read from disk
-./tools/kke_assets needs racing        # one game
+./tools/khy_assets                     # the folders the games use (KHY_ASSETS_DIR / assets/synty, KHY_SPRITES_DIR / assets/sprites)
+./tools/khy_assets ~/Synty             # a folder of your choice
+./tools/khy_assets needs               # which packs each game uses, nothing read from disk
+./tools/khy_assets needs racing        # one game
 ```
 
 Each game's line shows `ok` or `MISSING` per pack. A missing pack means
 blocks in that game, and nothing of it in a bake. The full guide to the
 folders and names is [ASSETS.md](ASSETS.md).
 
-## kke_model_info
+## khy_model_info
 
 **For:** looking inside a model before you use it: how many parts and
 triangles, which materials and textures, the bones, the animation clips
@@ -55,9 +55,9 @@ and how long they are. Handy when a model shows up wrong (too big, no
 texture, no animations), or to find the names of a car's wheels.
 
 ```bash
-./tools/kke_model_info path/to/SM_Veh_Plane_Stunt_01.fbx            # the summary
-./tools/kke_model_info path/to/SM_Veh_Plane_Stunt_01.fbx --parts    # every part with where it sits
-./tools/kke_model_info runtime/assets/animations/UAL1_Standard.fbx --bones  # every bone, its parent and where it rests
+./tools/khy_model_info path/to/SM_Veh_Plane_Stunt_01.fbx            # the summary
+./tools/khy_model_info path/to/SM_Veh_Plane_Stunt_01.fbx --parts    # every part with where it sits
+./tools/khy_model_info runtime/assets/animations/UAL1_Standard.fbx --bones  # every bone, its parent and where it rests
 ```
 
 What you see (the stunt plane):
@@ -75,43 +75,43 @@ The bounds are in metres: this plane is about 15 m wide. `texture ''`
 means the file doesn't name its texture; the engine then uses the pack's
 atlas (`<Pack>_Texture_01`). Clips are listed as `clip 'Run' 0.80 s`.
 
-## kke_seal
+## khy_seal
 
 **For:** proving a game's data (scripts, levels, settings) is exactly
 what the developer released. You sign the data folder with a secret key;
 the game, a server or a mod manager checks it with the public key and
 sees every changed, missing or added file. It also makes the key pair
-`kke_license` uses. Players never need it.
+`khy_license` uses. Players never need it.
 
 1. **Once:** make a key pair. Keep the secret file private and out of
    git (on a USB stick, in your password manager, or as a CI secret).
 
    ```bash
-   mkdir -p ~/.kke
-   ./tools/kke_seal keygen ~/.kke/mygame.key
+   mkdir -p ~/.khy
+   ./tools/khy_seal keygen ~/.khy/mygame.key
    ```
 
    ```text
    public key: b319d808294cf88dd4f767b3063c1d8d7e2ecb1aa494d93197d4032ea87b2ca5
-   secret key written to /home/kees/.kke/mygame.key (keep it private, never commit it)
+   secret key written to /home/kees/.khy/mygame.key (keep it private, never commit it)
    ```
 
    The public key may be shared and compiled into the game.
 
 2. **At every release:** sign the data folder. This writes
-   `kke.seal` into it.
+   `khy.seal` into it.
 
    ```bash
-   ./tools/kke_seal sign games/mygame/data ~/.kke/mygame.key
+   ./tools/khy_seal sign games/mygame/data ~/.khy/mygame.key
    ```
 
-   In CI, put the secret's contents in a secret called `KKE_SEAL_KEY`
-   and leave out the key file: `kke_seal sign games/mygame/data`.
+   In CI, put the secret's contents in a secret called `KHY_SEAL_KEY`
+   and leave out the key file: `khy_seal sign games/mygame/data`.
 
 3. **Check:** anyone can, with the public key.
 
    ```bash
-   ./tools/kke_seal verify games/mygame/data b319d808...2ca5
+   ./tools/khy_seal verify games/mygame/data b319d808...2ca5
    ```
 
    ```text
@@ -121,19 +121,19 @@ sees every changed, missing or added file. It also makes the key pair
 
    `seal ok` and exit code 0 when nothing changed.
 
-`./tools/kke_seal digest games/mygame/data` prints one hash for the whole
+`./tools/khy_seal digest games/mygame/data` prints one hash for the whole
 folder: two players with the same digest have the same data, which is
 how a server can tell a modded copy apart. Why and how far this goes:
 [ANTI_CHEAT.md](ANTI_CHEAT.md) "Sealed game data".
 
-## kke_license
+## khy_license
 
 **For:** developers who want a licence check in their game (optional;
 see [DRM.md](DRM.md) for what it does and deliberately doesn't do). A
 licence is a small signed JSON file: this game, this key, maybe these
 machines, maybe until this date. The game checks it offline with your
-public key. It uses the same key pair as `kke_seal`, so do step 1 of
-[kke_seal](#kke_seal) first.
+public key. It uses the same key pair as `khy_seal`, so do step 1 of
+[khy_seal](#khy_seal) first.
 
 1. **The player's machine id.** The player runs this (or the game does
    it for them when they activate) and sends you the result. It's a hash
@@ -141,7 +141,7 @@ public key. It uses the same key pair as `kke_seal`, so do step 1 of
    else.
 
    ```bash
-   ./tools/kke_license machine com.example.mygame
+   ./tools/khy_license machine com.example.mygame
    ```
 
    ```text
@@ -152,7 +152,7 @@ public key. It uses the same key pair as `kke_seal`, so do step 1 of
    service does) and send the file back:
 
    ```bash
-   ./tools/kke_license issue com.example.mygame KEY-1234 --key ~/.kke/mygame.key \
+   ./tools/khy_license issue com.example.mygame KEY-1234 --key ~/.khy/mygame.key \
        --machine 4e8024479e00da63f7caf720bcbbb46c --owner Kees --extra edition=deluxe > license.json
    ```
 
@@ -165,7 +165,7 @@ public key. It uses the same key pair as `kke_seal`, so do step 1 of
 3. **Check one** (what the game does at start):
 
    ```bash
-   ./tools/kke_license verify license.json b319d808...2ca5 com.example.mygame
+   ./tools/khy_license verify license.json b319d808...2ca5 com.example.mygame
    ```
 
    ```text
@@ -180,24 +180,24 @@ public key. It uses the same key pair as `kke_seal`, so do step 1 of
    you:
 
    ```bash
-   ./tools/kke_license issue com.example.mygame UNLOCK --key ~/.kke/mygame.key --unlock-all > unlock.json
+   ./tools/khy_license issue com.example.mygame UNLOCK --key ~/.khy/mygame.key --unlock-all > unlock.json
    ```
 
-The game id is the `id` in the game's `game.json` (`kke.tennis`,
+The game id is the `id` in the game's `game.json` (`khy.tennis`,
 `local.starter_game`). The code side is in [DRM.md](DRM.md).
 
-## kke_packs
+## khy_packs
 
 **For:** DLC and mods. A pack is a folder with a `pack.json` and files
 laid out like the game's own data folder; files in a pack replace the
-game's files with the same path. `kke_packs` starts a pack, checks it,
+game's files with the same path. `khy_packs` starts a pack, checks it,
 and shows which packs load in which order and who overrides whom.
 
 1. **Start a pack:**
 
    ```bash
-   ./tools/kke_packs new mods/better_axe com.me.better_axe "Better axe"          # a mod
-   ./tools/kke_packs new dlc/frost com.example.mygame.frost "Frost" --dlc       # a DLC
+   ./tools/khy_packs new mods/better_axe com.me.better_axe "Better axe"          # a mod
+   ./tools/khy_packs new dlc/frost com.example.mygame.frost "Frost" --dlc       # a DLC
    ```
 
    ```text
@@ -211,22 +211,22 @@ and shows which packs load in which order and who overrides whom.
 2. **Check it:**
 
    ```bash
-   ./tools/kke_packs check mods/better_axe
+   ./tools/khy_packs check mods/better_axe
    ```
 
    ```text
    com.me.better_axe 0.1.0 "Better axe" (mod)
-     seal: none (add public_key and run kke_seal sign to prove the files are yours)
+     seal: none (add public_key and run khy_seal sign to prove the files are yours)
    ```
 
    To seal a pack, put your public key in its `pack.json` as
-   `"public_key"` and run `kke_seal sign mods/better_axe your.key`;
+   `"public_key"` and run `khy_seal sign mods/better_axe your.key`;
    `check` then says `seal: verified`.
 
 3. **See the load order** (like LOOT for Bethesda games):
 
    ```bash
-   ./tools/kke_packs order games/mygame/data --dlc games/mygame/dlc --mods mods --list mods.json --own frost
+   ./tools/khy_packs order games/mygame/data --dlc games/mygame/dlc --mods mods --list mods.json --own frost
    ```
 
    ```text
@@ -244,25 +244,25 @@ and shows which packs load in which order and who overrides whom.
 Everything about `pack.json`, dependencies, DLC and sharing DLC in a
 session: [MODDING.md](MODDING.md).
 
-## kke_server
+## khy_server
 
 **For:** hosting without keeping a game open. The demos with online play
-(climb_race, racing, flying_demo, party, tennis, kke_demo) already host
+(climb_race, racing, flying_demo, party, tennis, khy_demo) already host
 from their own menus, so for a quick game with friends you don't need
-it. Run `kke_server` for:
+it. Run `khy_server` for:
 
 - **Join codes:** friends type a short code instead of your address, and
   nobody forwards ports on their router. Run the relay on a machine with
   open UDP ports (your server at home, a €5 VPS):
 
   ```bash
-  ./tools/kke_server --roles relay          # needs UDP 27970-28034 open
+  ./tools/khy_server --roles relay          # needs UDP 27970-28034 open
   ```
 
   Then start a demo with that relay set, and hosting prints a join code:
 
   ```bash
-  KKE_NET_RELAY=relay.example.org ./games/tennis
+  KHY_NET_RELAY=relay.example.org ./games/tennis
   ```
 
 - **A server list:** `--roles directory` keeps a list of public servers
@@ -273,25 +273,25 @@ it. Run `kke_server` for:
 Start one and type commands into it:
 
 ```bash
-./tools/kke_server --name "Kees's world" --port 27960 --password hunter2
+./tools/khy_server --name "Kees's world" --port 27960 --password hunter2
 ```
 
 ```text
-2026-10-03 11:19:47 info kke_server starting: name 'Kees's world', game 'kke', UDP port 27960, 16 players, password ***
+2026-10-03 11:19:47 info khy_server starting: name 'Kees's world', game 'khy', UDP port 27960, 16 players, password ***
 2026-10-03 11:19:47 info encryption: every connection; this server's key is e371-c54c-13ce-dcc0
 2026-10-03 11:19:47 info ready: players join on UDP port 27960 (type help for commands)
 ```
 
 Type `help` for the console's commands (`status`, `players`, `kick`,
 `ban`, `say`, `save`, `backup`, `stop`); Ctrl+C or `stop` shuts it down
-cleanly and saves. `./tools/kke_server --help` lists every setting. Settings
-can also live in `server.json` next to it or in `KKE_SERVER_*`
+cleanly and saves. `./tools/khy_server --help` lists every setting. Settings
+can also live in `server.json` next to it or in `KHY_SERVER_*`
 environment variables, which is how the Docker setup works:
 
 ```bash
 docker compose -f build-setup/docker/server/docker-compose.yml up -d
 ```
 
-`--game ID` says which game's players may join (default `kke`); a game
+`--game ID` says which game's players may join (default `khy`); a game
 built with another id is turned away with a message saying so. The
 whole manual, from roles to security: [SERVER_HOSTING.md](SERVER_HOSTING.md).

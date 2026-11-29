@@ -1,11 +1,11 @@
 // See-through surfaces with refraction (ENG-F02 part 4): the first of
 // drawTranslucent's two passes. Instead of multiplying what is drawn behind
 // (translucent_absorb.frag), reads the scene drawn before the see-through
-// surfaces (kke::BehindPass) where the refracted ray leads, times the
-// transmittance (blend ONE, ZERO). The CPU copy is kke::refractedSample
+// surfaces (khy::BehindPass) where the refracted ray leads, times the
+// transmittance (blend ONE, ZERO). The CPU copy is khy::refractedSample
 // (engine/src/Refraction.cpp). metallic = the index of refraction
 // (DynamicMeshRenderer::drawTranslucent's ior). With RAY_QUERY (set 3,
-// kke::RefractionRays) rays go on through the kke::RayScene.
+// khy::RefractionRays) rays go on through the khy::RayScene.
 // #include after #version and the extensions.
 layout(location = 0) in vec3 fragColor;
 layout(location = 1) in vec3 fragNormalWorld;
@@ -51,7 +51,7 @@ void main() {
         }
     }
 #ifdef RAY_QUERY
-    // KKE: a ray only where the screen couldn't say (off screen, or blocked by
+    // KHY: a ray only where the screen couldn't say (off screen, or blocked by
     // something in front); classic: every refracting pixel.
     if (dot(R, R) > 1e-6 && (!settled || rays.ambient.w > 0.5)) {
         vec4 hit = traceWorld(fragPosWorld, R, 50.0);

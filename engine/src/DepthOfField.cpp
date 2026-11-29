@@ -1,9 +1,9 @@
-#include "kke/DepthOfField.h"
+#include "khy/DepthOfField.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 constexpr float kSensorHeight = 24.0f; // mm, a full-frame sensor
@@ -30,4 +30,4 @@ glm::vec2 dofTap(int index, int count) {
     return glm::vec2(std::cos(a), std::sin(a)) * r;
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,7 +1,7 @@
-#include "kke/TouchControls.h"
-#include "kke/InputKeys.h"
+#include "khy/TouchControls.h"
+#include "khy/InputKeys.h"
 
-#include "kke/InputMap.h"
+#include "khy/InputMap.h"
 
 #include <nlohmann/json.hpp>
 
@@ -9,11 +9,11 @@
 #include <cctype>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
-// kke::PadAxis and kke::PadButton numbers (kept free of SDL here).
+// khy::PadAxis and khy::PadButton numbers (kept free of SDL here).
 constexpr int kLeftX = 0, kLeftY = 1, kRightX = 2, kRightY = 3, kLeftTrigger = 4, kRightTrigger = 5;
 constexpr int kPadBack = 4, kPadGuide = 5, kPadStart = 6;
 
@@ -568,4 +568,4 @@ bool TouchControls::load(const nlohmann::json& j, const InputMap& map) {
     return true;
 }
 
-} // namespace kke
+} // namespace khy

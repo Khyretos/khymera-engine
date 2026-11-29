@@ -21,9 +21,9 @@
 
 #include "RacingModule.h"
 
-#include "kke/Log.h"
-#include "kke/modules/GameShellModule.h"
-#include "kke/modules/InputModule.h"
+#include "khy/Log.h"
+#include "khy/modules/GameShellModule.h"
+#include "khy/modules/InputModule.h"
 
 #include <glm/gtc/constants.hpp>
 
@@ -66,7 +66,7 @@ CamMode camModeNamed(const std::string& name) {
     return CamMode::Count;
 }
 
-kke::Camera& RacingModule::cameraOf(Car& c) { return c.seat >= 0 && c.player == 0 ? m_app->camera() : c.camera; }
+khy::Camera& RacingModule::cameraOf(Car& c) { return c.seat >= 0 && c.player == 0 ? m_app->camera() : c.camera; }
 
 void RacingModule::nextCamera(Car& c) {
     c.cam = static_cast<CamMode>((static_cast<int>(c.cam) + 1) % static_cast<int>(CamMode::Count));
@@ -74,7 +74,7 @@ void RacingModule::nextCamera(Car& c) {
     c.look = c.lookWant = glm::vec2(0.0f);
     c.note = std::string("Camera: ") + camModeName(c.cam);
     c.noteTime = 1.2f;
-    kke::log::get(name())->info("{}: {} camera", c.name, camModeName(c.cam));
+    khy::log::get(name())->info("{}: {} camera", c.name, camModeName(c.cam));
 }
 
 // Where the right stick points is where you look: up is ahead, right to
@@ -82,7 +82,7 @@ void RacingModule::nextCamera(Car& c) {
 // button held) turns the view by as much as it moves; let go and it
 // swings back.
 void RacingModule::readLook(Car& c, float dt) {
-    const kke::InputMap& map = m_input->map(c.player);
+    const khy::InputMap& map = m_input->map(c.player);
     const float maxYaw = inside(c.cam) || c.cam == CamMode::Bonnet ? glm::radians(125.0f) : glm::pi<float>();
     const glm::vec2 stick = map.axis2("look");
     const float len = glm::length(stick);
@@ -150,7 +150,7 @@ void RacingModule::updateInterior(Car& c) {
     }
 }
 
-void RacingModule::updateCamera(Car& c, CamMode mode, float dt, kke::Camera& out) {
+void RacingModule::updateCamera(Car& c, CamMode mode, float dt, khy::Camera& out) {
     const glm::mat4 xf = drawTransform(c);
     const glm::vec3 pos(xf[3]);
     glm::vec3 fwd(xf[2]);

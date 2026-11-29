@@ -1,12 +1,12 @@
-// Credit: see kke/CloudNoise.h.
-#include "kke/CloudNoise.h"
-#include "kke/Platform.h"
+// Credit: see khy/CloudNoise.h.
+#include "khy/CloudNoise.h"
+#include "khy/Platform.h"
 
 #include <algorithm>
 #include <cmath>
 #include <thread>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -109,4 +109,4 @@ glm::vec4 cloudDetailNoiseAt(const glm::vec3& uvw) {
 std::vector<uint8_t> makeCloudShapeNoise(int size) { return bake(std::max(size, 1), cloudShapeNoiseAt); }
 std::vector<uint8_t> makeCloudDetailNoise(int size) { return bake(std::max(size, 1), cloudDetailNoiseAt); }
 
-} // namespace kke
+} // namespace khy

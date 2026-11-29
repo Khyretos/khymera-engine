@@ -1,17 +1,17 @@
-// kke_license: Kreative DRM licences, for developers who choose to use
-// them (kke/License.h, docs/DRM.md). Keys are kke_seal's.
+// khy_license: Kreative DRM licences, for developers who choose to use
+// them (khy/License.h, docs/DRM.md). Keys are khy_seal's.
 //
-//   kke_license machine <game>                  this machine's id for that game
-//   kke_license issue <game> <licence-id> [options] > licence.json
-//       --key FILE        secret key (or KKE_SEAL_KEY)
+//   khy_license machine <game>                  this machine's id for that game
+//   khy_license issue <game> <licence-id> [options] > licence.json
+//       --key FILE        secret key (or KHY_SEAL_KEY)
 //       --machine ID      allow this machine (repeat for more; none = any)
 //       --expires UNIX    end time in unix seconds (default: never)
 //       --owner NAME      shown to the player
 //       --extra K=V       the developer's own terms (repeatable)
 //       --unlock-all      every copy may run: the end-of-life release
-//   kke_license verify <licence.json> <public-key-hex> <game> [--machine ID]
+//   khy_license verify <licence.json> <public-key-hex> <game> [--machine ID]
 
-#include "kke/License.h"
+#include "khy/License.h"
 
 #include <chrono>
 #include <cstdio>
@@ -20,16 +20,16 @@
 #include <sstream>
 #include <string>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 
 int usage() {
     std::fprintf(stderr,
                  "usage:\n"
-                 "  kke_license machine <game>\n"
-                 "  kke_license issue <game> <licence-id> [--key FILE] [--machine ID]... [--expires UNIX] [--owner NAME] [--extra K=V]... [--unlock-all]\n"
-                 "  kke_license verify <licence.json> <public-key-hex> <game> [--machine ID]\n");
+                 "  khy_license machine <game>\n"
+                 "  khy_license issue <game> <licence-id> [--key FILE] [--machine ID]... [--expires UNIX] [--owner NAME] [--extra K=V]... [--unlock-all]\n"
+                 "  khy_license verify <licence.json> <public-key-hex> <game> [--machine ID]\n");
     return 2;
 }
 
@@ -49,10 +49,10 @@ bool readSecret(const std::string& file, seal::SecretKey& out) {
         std::ostringstream ss;
         ss << f.rdbuf();
         hex = trim(ss.str());
-    } else if (const char* v = std::getenv("KKE_SEAL_KEY")) {
+    } else if (const char* v = std::getenv("KHY_SEAL_KEY")) {
         hex = trim(v);
     } else {
-        std::fprintf(stderr, "no secret key: pass --key FILE or set KKE_SEAL_KEY\n");
+        std::fprintf(stderr, "no secret key: pass --key FILE or set KHY_SEAL_KEY\n");
         return false;
     }
     if (!seal::fromHex(hex, out)) {

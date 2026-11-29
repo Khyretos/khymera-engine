@@ -1,6 +1,6 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-// Smoke puffs (kke::ParticleEffects): a soft, lumpy disc lit like a ball
+// Smoke puffs (khy::ParticleEffects): a soft, lumpy disc lit like a ball
 // of haze by the sun (with the shadow map: smoke in a car's shadow is
 // darker) and the sky, fogged like everything else, premultiplied alpha.
 // Soft falloff from filtering the shape itself, no dithering or noise

@@ -13,7 +13,7 @@ Needs a display (CI: Xvfb on :99) and a built build/bin. Usage:
     tools/docs_site/run_recipes.py [--bin build/bin] [--shots] [only ...]
 
 Recipes that only run elsewhere are listed in SPECIAL below: play/ runs in
-kke_tests (tests/test_cookbook.cpp) against a fake play world.
+khy_tests (tests/test_cookbook.cpp) against a fake play world.
 """
 
 import argparse
@@ -46,7 +46,7 @@ CHECKS = {ROOT / "tools" / "docs_site" / "checks" / "load_order.lua": "load-orde
 # "probe" a Lua script run beside the recipe that prints what happened,
 # "expect" regular expressions its output must match, and "frames" how
 # long the run is (the game quits by itself, at a fixed 1/60 s a frame;
-# its screenshot is the engine's own, KKE_SHOTS, at "shot" seconds).
+# its screenshot is the engine's own, KHY_SHOTS, at "shot" seconds).
 # "game": the game it runs in instead of the starter game (its own scripts
 # go along, and its own camera takes the picture).
 # Scancodes: W 26, B 5, E 8, F 9, G 10, H 11, J 13, K 14, M 16, N 17, O 18, P 19, T 23, U 24, L 15, Space 44,
@@ -56,7 +56,7 @@ def keypress(frame, scancode, key, hold=6):
 
 
 SPECIAL = {
-    "play": {"skip": "runs in kke_tests (Cookbook.*)"},
+    "play": {"skip": "runs in khy_tests (Cookbook.*)"},
     "maze.lua": {"camera": ("-2 14 22", "-10 0 12"), "shot": 4},
     "bullets.lua": {"camera": ("4.5 7.5 4.5", "-0.2 0.4 -4.6"), "shot": 9},
     "terrain.lua": {"camera": ("-3 10 -2", "10 0 12"), "shot": 4},
@@ -67,7 +67,7 @@ SPECIAL = {
     "patrol.lua": {"camera": ("0 7 11", "0 0 0.5")},
     "net_scores": {"skip_shot": "nothing to see until someone presses J"},
     "throw.lua": {"skip_shot": "nothing to see until someone throws"},
-    "prompts.lua": {"skip_shot": "media/prompts.jpg is six prompt styles side by side (KKE_PROMPT_STYLE)"},
+    "prompts.lua": {"skip_shot": "media/prompts.jpg is six prompt styles side by side (KHY_PROMPT_STYLE)"},
     "glass.lua": {"skip_shot": "needs a FEMFX build"},
     "caterpillar.lua": {"shot": 6},
     "rain.lua": {"shot": 6},
@@ -128,7 +128,7 @@ SPECIAL = {
                               r"On monitor 1, in a window[\s\S]*\b(Fullscreen|In a window)\b[\s\S]*\b(Fullscreen|In a window)\b"]},
     "replay.lua": {"frames": 150,
                    "probe": "timer.Simple(1, function() player.teleport(Vec(0, 1, -16.5)) end)\n",
-                   "expect": [r"At the flag in \d+\.\d{3} s", r"Saved the run: .*flag_run\.kkereplay"]},
+                   "expect": [r"At the flag in \d+\.\d{3} s", r"Saved the run: .*flag_run\.khyreplay"]},
     "tower.lua": {"frames": 400, "tape": keypress(60, 5, 98),
                   "expect": [r"1\d crates", r"[1-9]\d* hard knocks, [1-9]\d* of 1\d crates down"]},
     "motion_matching.lua": {"camera": ("0 3.5 10.5", "0 0.8 3"), "shot": 9},
@@ -156,7 +156,7 @@ SPECIAL = {
                    "tape": keypress(60, 13, 106) + keypress(150, 14, 107) + keypress(240, 16, 109) + keypress(380, 18, 111),
                    "expect": [r"1 selected", r"Unit \d+ was told to follow", r"Unit \d+ was told to sit",
                               r"Unit \d+ was told to move", r"Unit \d+ was told to free"]},
-    "arena_server": {"skip": "a dedicated server's script: runs in kke_tests (ServerScripts.CookbookArenaRecipe)"},
+    "arena_server": {"skip": "a dedicated server's script: runs in khy_tests (ServerScripts.CookbookArenaRecipe)"},
 }
 
 SHOT_CAMERA = ("0 5.5 12", "0 0.3 -0.5")
@@ -189,18 +189,18 @@ def write_camera(scripts, pos, target):
 
 def run(binary, env, seconds, shot_at, shot_path):
     """Runs `binary` for `seconds`; returns its log. Takes a screenshot at
-    `shot_at` seconds when shot_path is set. A game given KKE_QUIT_AT_FRAME
+    `shot_at` seconds when shot_path is set. A game given KHY_QUIT_AT_FRAME
     (a played-input run) is waited for instead: it quits by itself."""
     with tempfile.TemporaryFile(mode="w+") as log:
         proc = subprocess.Popen([str(binary)], cwd=binary.parent, env=env, stdout=log, stderr=subprocess.STDOUT)
         try:
-            if env.get("KKE_QUIT_AT_FRAME"):
+            if env.get("KHY_QUIT_AT_FRAME"):
                 try:
                     proc.wait(timeout=max(seconds, 60) * 10)
                 except subprocess.TimeoutExpired:
                     print(f"   (still running after {max(seconds, 60) * 10:.0f} s: stopped)")
                 raw = shot_path.with_suffix(".raw.png") if shot_path else None
-                if raw and raw.exists():  # the engine's own (KKE_SHOTS), taken at its frame
+                if raw and raw.exists():  # the engine's own (KHY_SHOTS), taken at its frame
                     subprocess.run(["convert", str(raw), "-resize", "960x540", "-quality", "85", str(shot_path)], check=True)
                     raw.unlink()
             elif shot_path:
@@ -235,8 +235,8 @@ def main():
     ap.add_argument("only", nargs="*", help="recipe names (e.g. maze.lua) or camera:NAME; default all")
     args = ap.parse_args()
     bindir = pathlib.Path(args.bin).resolve()
-    base_env = dict(os.environ, KKE_SKIP_INTRO="1", SDL_VIDEODRIVER=os.environ.get("SDL_VIDEODRIVER", "x11"))
-    base_env.setdefault("KKE_MAIN_MENU", "0")  # the recipes run in the game, not on its title
+    base_env = dict(os.environ, KHY_SKIP_INTRO="1", SDL_VIDEODRIVER=os.environ.get("SDL_VIDEODRIVER", "x11"))
+    base_env.setdefault("KHY_MAIN_MENU", "0")  # the recipes run in the game, not on its title
     if args.shots:
         MEDIA.mkdir(parents=True, exist_ok=True)
 
@@ -268,27 +268,27 @@ def main():
                 pos, target, shot_at = GAME_SHOTS[what]
                 copy_cookbook_scripts(scripts)
                 write_camera(scripts, pos, target)
-                env["KKE_SCRIPTS_DIR"] = scripts
+                env["KHY_SCRIPTS_DIR"] = scripts
                 shot = MEDIA / f"{what}.jpg"
             elif kind == "camera":
                 game = "cookbook"
                 copy_cookbook_scripts(scripts)
-                env["KKE_SCRIPTS_DIR"] = scripts
-                env["KKE_COOKBOOK_VIEW"] = what
+                env["KHY_SCRIPTS_DIR"] = scripts
+                env["KHY_COOKBOOK_VIEW"] = what
                 shot = MEDIA / f"camera-{what}.jpg"
                 shot_at = 7 if what == "cinematic" else 5
             elif kind == "check":
                 game = "starter_game"
                 shutil.copy(LEVEL, scripts)
                 shutil.copy(what, scripts)
-                env["KKE_SCRIPTS_DIR"] = scripts
+                env["KHY_SCRIPTS_DIR"] = scripts
                 shot, shot_at = None, 0
             elif spec.get("game"):
                 game = spec["game"]
                 for f in (ROOT / "games" / game / "scripts").glob("*.lua"):
                     shutil.copy(f, scripts)
                 shutil.copy(what, scripts)
-                env["KKE_SCRIPTS_DIR"] = scripts
+                env["KHY_SCRIPTS_DIR"] = scripts
                 shots = args.shots and not spec.get("skip_shot")
                 shot = MEDIA / (pathlib.Path(name).stem + ".jpg")
                 shot_at = spec.get("shot", 5)
@@ -301,21 +301,21 @@ def main():
                         shutil.copy(f, scripts)
                 else:
                     shutil.copy(what, scripts)
-                env["KKE_SCRIPTS_DIR"] = scripts
+                env["KHY_SCRIPTS_DIR"] = scripts
                 if shots:
-                    env["KKE_COOKBOOK_MANNEQUINS"] = "0"
+                    env["KHY_COOKBOOK_MANNEQUINS"] = "0"
                     write_camera(scripts, *spec.get("camera", SHOT_CAMERA))
                 shot = MEDIA / (pathlib.Path(name).stem + ".jpg")
                 shot_at = spec.get("shot", 5)
             if spec.get("tape") or spec.get("probe") or spec.get("frames"):
                 if spec.get("tape"):
                     tape = pathlib.Path(scripts) / "played.tape"
-                    tape.write_text("kke-input-tape 1\n" + "\n".join(spec["tape"]) + "\n")
-                    env["KKE_INPUT_PLAYBACK"] = str(tape)
+                    tape.write_text("khy-input-tape 1\n" + "\n".join(spec["tape"]) + "\n")
+                    env["KHY_INPUT_PLAYBACK"] = str(tape)
                 if spec.get("probe"):
                     (pathlib.Path(scripts) / "zz_probe.lua").write_text(spec["probe"])
-                env["KKE_FIXED_DT"] = "60"
-                env["KKE_QUIT_AT_FRAME"] = str(spec.get("frames", 240))
+                env["KHY_FIXED_DT"] = "60"
+                env["KHY_QUIT_AT_FRAME"] = str(spec.get("frames", 240))
             # bin/games/ or bin/demos/ (docs/WHERE_IS_WHAT.md)
             binary = next((bindir / k / game for k in ("games", "demos") if (bindir / k / game).exists()), bindir / "games" / game)
             if not binary.exists():
@@ -323,9 +323,9 @@ def main():
                 failed.append(name)
                 continue
             take = args.shots and kind != "check" and (kind != "recipe" or shots)
-            if take and env.get("KKE_QUIT_AT_FRAME"):
-                frame = min(int(shot_at * 60), int(env["KKE_QUIT_AT_FRAME"]) - 2)
-                env["KKE_SHOTS"] = f"{frame}:{shot.with_suffix('.raw.png')}"
+            if take and env.get("KHY_QUIT_AT_FRAME"):
+                frame = min(int(shot_at * 60), int(env["KHY_QUIT_AT_FRAME"]) - 2)
+                env["KHY_SHOTS"] = f"{frame}:{shot.with_suffix('.raw.png')}"
             log, code = run(binary, env, max(7, shot_at + 1, args.seconds), shot_at, shot if take else None)
         errors = [line for line in log.splitlines() if ERROR.search(line)]
         if kind == "check" and CHECKS[what] not in log:

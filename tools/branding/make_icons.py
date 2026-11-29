@@ -235,7 +235,7 @@ def make():
     ico = [app.get(n) or resized(master, n, n) for n in ICO_SIZES]
     ico[-1].save(OUT / "app.ico", sizes=[(n, n) for n in ICO_SIZES], append_images=ico[:-1])
     (OUT / "app.rc").write_text(
-        "// Windows executable icon (Explorer, taskbar before the window opens). Added to every game by kke_add_game\n"
+        "// Windows executable icon (Explorer, taskbar before the window opens). Added to every game by khy_add_game\n"
         "// (CMakeLists.txt) on Windows builds. Made by tools/branding/make_icons.py.\n"
         'IDI_ICON1 ICON "app.ico"\n', encoding="utf-8")
     sys.path.insert(0, str(ROOT / "tools/packaging/macos"))

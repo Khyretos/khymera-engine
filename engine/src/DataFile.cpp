@@ -1,6 +1,6 @@
-#include "kke/DataFile.h"
-#include "kke/Isolation.h"
-#include "kke/Log.h"
+#include "khy/DataFile.h"
+#include "khy/Isolation.h"
+#include "khy/Log.h"
 
 #include <yaml-cpp/yaml.h>
 
@@ -17,7 +17,7 @@
 #include <stdexcept>
 #include <system_error>
 
-namespace kke::datafile {
+namespace khy::datafile {
 
 namespace fs = std::filesystem;
 using nlohmann::json;
@@ -37,7 +37,7 @@ constexpr const char* kExtensions[] = { ".json", ".yml", ".yaml" };
 
 // The whole of `s` as a finite double, in the C locale.
 bool readDouble(const std::string& s, double& d) {
-#if defined(__cpp_lib_to_chars) && !defined(KKE_TEST_NO_FLOAT_FROM_CHARS)
+#if defined(__cpp_lib_to_chars) && !defined(KHY_TEST_NO_FLOAT_FROM_CHARS)
     const auto [end, ec] = std::from_chars(s.data(), s.data() + s.size(), d);
     return ec == std::errc() && end == s.data() + s.size() && std::isfinite(d);
 #else
@@ -266,14 +266,14 @@ bool saveFile(const fs::path& file, const json& data, std::string* error) {
     }
     const fs::path tmp = fs::path(file).concat(".tmp");
     {
-        kke::isolation::ofstream f(tmp, std::ios::binary | std::ios::trunc);
+        khy::isolation::ofstream f(tmp, std::ios::binary | std::ios::trunc);
         if (!f || !(f << dump(data, *format))) {
             fail(error, "can't write " + tmp.string());
             return false;
         }
     }
     std::error_code ec;
-    kke::isolation::rename(tmp, file, ec);
+    khy::isolation::rename(tmp, file, ec);
     if (ec) {
         fail(error, "can't replace " + file.string() + ": " + ec.message());
         return false;
@@ -578,4 +578,4 @@ std::string nameOf(const fs::path& file, const std::string& kind) {
     return stem.substr(0, stem.size() - kind.size());
 }
 
-} // namespace kke::datafile
+} // namespace khy::datafile

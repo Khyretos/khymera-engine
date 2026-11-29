@@ -28,7 +28,7 @@ related: [controls/one-shared-layout, feel/improve-every-demo]
 
 `button.add{pos, label, reach, action = "interact", press = fn}` (docs/SCRIPTING.md). The engine draws
 the prompt low in the middle of the screen and runs `press`; the script builds the look (two
-`physics.box`) and changes the words with `button.label`. A game that also reads interact (kke_demo's
+`physics.box`) and changes the words with `button.label`. A game that also reads interact (khy_demo's
 push) skips it while `ScriptModule::buttonInReach()` is set.
 
 ## Soucouyant result (2026-11-15)

@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- A fastener holds the breakable piece it sits on to the piece behind it, or to the world (kke/Fasteners.h). While
+--- A fastener holds the breakable piece it sits on to the piece behind it, or to the world (khy/Fasteners.h). While
 --- the object is whole its bonds hold it; once the piece breaks loose it hangs on its fasteners: one nail is a pivot it
 --- swings on, a strap a short band, a bolt or glue holds it fixed. Each step the pull on it is measured: along its axis
 --- a nail or screw creeps out bit by bit past its strength, across it shears; bolts, straps and glue give at once. The

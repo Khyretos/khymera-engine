@@ -8,15 +8,15 @@
 
 #include "TennisModule.h"
 
-#include "kke/Profiler.h"
+#include "khy/Profiler.h"
 
-#include "kke/DevTools.h"
-#include "kke/Log.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/InteractionModule.h"
-#include "kke/modules/LobbyModule.h"
-#include "kke/modules/NetModule.h"
-#include "kke/modules/RigidBodyModule.h"
+#include "khy/DevTools.h"
+#include "khy/Log.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/InteractionModule.h"
+#include "khy/modules/LobbyModule.h"
+#include "khy/modules/NetModule.h"
+#include "khy/modules/RigidBodyModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -72,18 +72,18 @@ TennisModule::Match* TennisModule::matchOn(int court) {
     return nullptr;
 }
 
-void TennisModule::spawnWalker(const std::string& nm, const glm::vec3& tint, bool cpu, int input, const glm::vec3& at, const kke::Outfit* outfit,
+void TennisModule::spawnWalker(const std::string& nm, const glm::vec3& tint, bool cpu, int input, const glm::vec3& at, const khy::Outfit* outfit,
                                int person) {
     Walker w;
     w.name = nm;
     w.tint = tint;
     w.cpu = cpu;
     w.input = input;
-    kke::RigidWorld::CharacterDesc cd;
+    khy::RigidWorld::CharacterDesc cd;
     cd.radius = 0.3f;
     cd.height = 1.8f;
     cd.pushStrength = 0.0f;
-    kke::RigidWorld& world = m_rigid->world();
+    khy::RigidWorld& world = m_rigid->world();
     w.body = world.addCharacter(cd);
     world.teleportCharacter(w.body, at + glm::vec3(0.0f, 0.02f, 0.0f));
     w.look = std::make_unique<Body>(*m_rig, *m_models, tint, !cpu);
@@ -112,7 +112,7 @@ void TennisModule::enterCenter() {
         if (e.cpu) continue;
         // Online, each machine's people arrive in their own places (a client
         // knows its id by now), not on top of another screen's.
-        const int place = online() && e.netId > 0 ? e.netId * kke::NetModule::kMaxLocalPlayers + n : n;
+        const int place = online() && e.netId > 0 ? e.netId * khy::NetModule::kMaxLocalPlayers + n : n;
         spawnWalker(e.name, e.tint, false, e.input, m_center.arrival(place), e.dressed ? &e.outfit : nullptr, e.person);
         m_walkers.back().localSlot = n++;
         m_walkers.back().netId = online() ? e.netId : -1; // or once hosting or joining starts (sendNet)
@@ -127,7 +127,7 @@ void TennisModule::enterCenter() {
         if (i >= static_cast<int>(std::size(kCrowdNames))) nm += " " + std::to_string(i / static_cast<int>(std::size(kCrowdNames)) + 1);
         spawnWalker(nm, tint, true, -1, at);
     }
-    kke::log::get(name())->info("sport center: {} people here, {} in the crowd, CPU players on the free courts: {}", n, m_crowd,
+    khy::log::get(name())->info("sport center: {} people here, {} in the crowd, CPU players on the free courts: {}", n, m_crowd,
                                 m_cpuMatches ? "yes" : "no");
     // CPU players start on the courts people don't walk up to first (the
     // two by the promenade's middle stay free while someone here plays).
@@ -203,7 +203,7 @@ void TennisModule::startCourt(int court) {
 
 // The people in a match step off the promenade (their players take over).
 void TennisModule::walkersOn(const Match& m) {
-    kke::RigidWorld& world = m_rigid->world();
+    khy::RigidWorld& world = m_rigid->world();
     for (int idx : m.players) {
         const Player& p = player(idx);
         if (p.walker < 0) continue;
@@ -237,14 +237,14 @@ void TennisModule::endCenterMatch(size_t matchIndex, int forfeitTeam) {
 void TennisModule::closeMatch(size_t matchIndex) {
     Match& m = *m_matches[matchIndex];
     // Whoever walked on walks off, at the gate.
-    kke::RigidWorld& world = m_rigid->world();
+    khy::RigidWorld& world = m_rigid->world();
     const glm::vec3 gate = gatePoint(m.court);
     int k = 0;
     for (int idx : m.players) {
         const Player& p = player(idx);
         if (p.walker >= 0 && p.walker < static_cast<int>(m_walkers.size()) && !m_walkers[static_cast<size_t>(p.walker)].gone) {
             Walker& w = m_walkers[static_cast<size_t>(p.walker)];
-            kke::RigidWorld::CharacterDesc cd;
+            khy::RigidWorld::CharacterDesc cd;
             cd.radius = 0.3f;
             cd.height = 1.8f;
             cd.pushStrength = 0.0f;
@@ -288,7 +288,7 @@ void TennisModule::gateLeave(int walker) {
 
 void TennisModule::readWalker(Walker& w) {
     if (w.input < 0 || w.input >= m_input->players()) return;
-    kke::InputMap& in = m_input->map(w.input);
+    khy::InputMap& in = m_input->map(w.input);
     w.stick = in.axis2("move");
     w.play = w.play || in.pressed("tennis.topspin") || in.pressed("tennis.flat");
     w.cpuNow = w.cpuNow || in.pressed("tennis.lob");
@@ -307,7 +307,7 @@ void TennisModule::offerGates() {
         if (w.cpu || w.remote || w.gone || w.playing >= 0 || !w.body || w.input != 0) continue;
         const int gate = gateNear(m_rigid->world().characterPosition(w.body));
         if (gate < 0) return;
-        kke::Interactable t;
+        khy::Interactable t;
         t.owner = "tennis";
         t.name = "gate of court " + std::to_string(gate + 1);
         t.world = glm::translate(glm::mat4(1.0f), gatePoint(gate));
@@ -318,11 +318,11 @@ void TennisModule::offerGates() {
         for (auto& m : m_matches)
             taken = taken || m->court == gate;
         if (taken) return; // nothing to do at a court in play: no prompt
-        kke::InteractAction a;
+        khy::InteractAction a;
         a.id = w.queued == gate ? "cpu" : "play";
         a.label = w.queued == gate ? "Play the CPU now" : "Play on court " + std::to_string(gate + 1);
         t.actions.push_back(a);
-        t.onAction = [this, wi](const kke::Interactable&, const kke::InteractAction& act) {
+        t.onAction = [this, wi](const khy::Interactable&, const khy::InteractAction& act) {
             if (wi >= m_walkers.size()) return;
             if (act.id == "play") m_walkers[wi].play = true;
             else m_walkers[wi].cpuNow = true;
@@ -333,7 +333,7 @@ void TennisModule::offerGates() {
 }
 
 void TennisModule::stepCenter(float dt) {
-    kke::RigidWorld& world = m_rigid->world();
+    khy::RigidWorld& world = m_rigid->world();
     // Matches that are done: everyone off; CPU players give way to people.
     // (Online, the host decides; a client hears it as End.)
     for (size_t i = authority() ? m_matches.size() : 0; i-- > 0;) {
@@ -357,7 +357,7 @@ void TennisModule::stepCenter(float dt) {
         const float cy = glm::radians(w.camYaw);
         const glm::vec3 fwd(std::sin(cy), 0.0f, std::cos(cy)), right(-std::cos(cy), 0.0f, std::sin(cy));
         if (m_autoplay) {
-            // Tests (KKE_TENNIS_AUTOPLAY): walk to the free court's gate and play the CPU.
+            // Tests (KHY_TENNIS_AUTOPLAY): walk to the free court's gate and play the CPU.
             // (Online, by network id: two screens' first people go to different courts.)
             const int court = SportCenter::kPerRow / 2 + ((w.netId >= 0 ? w.netId : static_cast<int>(wi)) % 2) * SportCenter::kPerRow;
             glm::vec3 to = gatePoint(court) - world.characterPosition(w.body);
@@ -371,7 +371,7 @@ void TennisModule::stepCenter(float dt) {
         }
         glm::vec3 move = right * w.stick.x + fwd * w.stick.y;
         if (glm::length(move) > 1.0f) move = glm::normalize(move);
-        kke::RigidWorld::CharacterInput ci;
+        khy::RigidWorld::CharacterInput ci;
         ci.move = move * kWalkSpeed;
         world.setCharacterInput(w.body, ci);
         if (glm::length(move) > 0.2f) {
@@ -435,7 +435,7 @@ void TennisModule::stepCenter(float dt) {
 // One of the crowd: stroll, pick a court with a match on, take a free
 // seat (sitting or standing) and watch a while, cheering the points.
 void TennisModule::stepCrowd(Walker& w, float dt) {
-    kke::RigidWorld& world = m_rigid->world();
+    khy::RigidWorld& world = m_rigid->world();
     const glm::vec3 feet = world.characterPosition(w.body);
     const int me = static_cast<int>(&w - m_walkers.data());
     glm::vec3 move(0.0f);
@@ -538,7 +538,7 @@ void TennisModule::stepCrowd(Walker& w, float dt) {
         const float k = 1.0f - std::exp(-8.0f * dt);
         w.facing = glm::normalize(w.facing + (glm::normalize(move) - w.facing) * k + glm::vec3(1e-4f, 0.0f, 0.0f));
     }
-    kke::RigidWorld::CharacterInput ci;
+    khy::RigidWorld::CharacterInput ci;
     ci.move = move;
     world.setCharacterInput(w.body, ci);
 }
@@ -554,7 +554,7 @@ void TennisModule::onPointForCrowd(const Match& m) {
 
 // The crowd's bodies this frame (posed with the players' in poseBodies()).
 void TennisModule::updateWalkerBodies() {
-    kke::RigidWorld& world = m_rigid->world();
+    khy::RigidWorld& world = m_rigid->world();
     for (Walker& w : m_walkers) {
         if (!w.look || w.playing >= 0 || !w.body || w.gone) continue;
         Body::Mood mood = Body::Mood::Stand;
@@ -566,8 +566,8 @@ void TennisModule::updateWalkerBodies() {
 
 // A person out of a match: behind them, a little above, turning slowly
 // the way they walk.
-void TennisModule::updateWalkerCameras(float dt, std::vector<kke::Camera*>& cams) {
-    kke::RigidWorld& world = m_rigid->world();
+void TennisModule::updateWalkerCameras(float dt, std::vector<khy::Camera*>& cams) {
+    khy::RigidWorld& world = m_rigid->world();
     for (Walker& w : m_walkers) {
         if (w.cpu || w.remote || w.gone || w.playing >= 0 || !w.body) continue;
         const glm::vec3 feet = world.characterDrawPosition(w.body, m_app->fixedAlpha()); // with the drawn body
@@ -585,8 +585,8 @@ void TennisModule::updateWalkerCameras(float dt, std::vector<kke::Camera*>& cams
         const glm::vec3 head = feet + glm::vec3(0.0f, 1.6f, 0.0f);
         const glm::vec3 ray = pos - head;
         const float len = glm::length(ray);
-        const kke::RigidWorld::RayHit hit =
-            world.raycast(head, ray / len, len + 0.3f, [this](kke::RigidWorld::BodyId b, kke::RigidWorld::Motion) { return !seeThrough(b); });
+        const khy::RigidWorld::RayHit hit =
+            world.raycast(head, ray / len, len + 0.3f, [this](khy::RigidWorld::BodyId b, khy::RigidWorld::Motion) { return !seeThrough(b); });
         if (hit.hit) pos = head + ray / len * std::max(0.4f, hit.distance - 0.35f);
         const glm::vec3 look = feet + glm::vec3(0.0f, 1.3f, 0.0f) - back * 3.0f;
         const float k = 1.0f - std::exp(-6.0f * dt);

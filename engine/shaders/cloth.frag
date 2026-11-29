@@ -1,7 +1,7 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 // Fabric: what makes silk look like silk and denim like denim. Drawn with
-// cube.vert by kke::DynamicMeshRenderer::drawCloth (kke/Cloth.h Fabric).
+// cube.vert by khy::DynamicMeshRenderer::drawCloth (khy/Cloth.h Fabric).
 //  - Two-sided: the back of a flag is lit as its own side.
 //  - Weave: the threads, from the UVs (metres) x weaveScale: plain weave,
 //    twill (denim's diagonal ribs), satin (long glossy floats), knit

@@ -1,10 +1,10 @@
 // terrain.* from Lua with a physics world: collision bodies, saving, erosion,
 // rivers, biomes, water and streaming (ScriptTerrain.cpp; docs/TERRAIN.md).
-#include "kke/RigidWorld.h"
-#include "kke/Text.h"
-#include "kke/ScriptTerrain.h"
-#include "kke/ScriptVM.h"
-#include "kke/Terrain.h"
+#include "khy/RigidWorld.h"
+#include "khy/Text.h"
+#include "khy/ScriptTerrain.h"
+#include "khy/ScriptVM.h"
+#include "khy/Terrain.h"
 
 #include <gtest/gtest.h>
 
@@ -17,10 +17,10 @@
 
 namespace {
 
-std::string lastError(const kke::ScriptVM& vm) { return vm.errors().empty() ? std::string() : vm.errors().back().message; }
+std::string lastError(const khy::ScriptVM& vm) { return vm.errors().empty() ? std::string() : vm.errors().back().message; }
 
-kke::RigidWorld::Settings single() {
-    kke::RigidWorld::Settings s;
+khy::RigidWorld::Settings single() {
+    khy::RigidWorld::Settings s;
     s.threads = 0;
     return s;
 }
@@ -44,14 +44,14 @@ struct InTempDir {
 } // namespace
 
 TEST(ScriptTerrain, CollisionFollowsEditsAfterTheDelay) {
-    kke::RigidWorld world(single());
-    kke::ScriptVM vm;
-    kke::ScriptTerrain st(nullptr, &world);
+    khy::RigidWorld world(single());
+    khy::ScriptVM vm;
+    khy::ScriptTerrain st(nullptr, &world);
     st.bind(vm);
     ASSERT_TRUE(vm.runString("assert(terrain.create{ size = 64, resolution = 65, flat = true, rock = false, rockSlope = 2 })", "w.lua")) << lastError(vm);
     // The body is there at once (the next line may place things on it), one heightfield.
     const uint32_t first = st.collisionBody();
-    ASSERT_NE(first, kke::RigidWorld::kNoBody);
+    ASSERT_NE(first, khy::RigidWorld::kNoBody);
     EXPECT_EQ(world.bodyCount(), 1u);
     EXPECT_FALSE(st.terrain()->autoRock);
     EXPECT_FLOAT_EQ(st.terrain()->rockSlope, 5.0f); // clamped to 5..89
@@ -72,9 +72,9 @@ TEST(ScriptTerrain, CollisionFollowsEditsAfterTheDelay) {
 }
 
 TEST(ScriptTerrain, SavedTerrainComesBackAndBadNamesAreRefused) {
-    InTempDir tmp("kke_script_terrain_save");
-    kke::ScriptVM vm;
-    kke::ScriptTerrain st(nullptr, nullptr);
+    InTempDir tmp("khy_script_terrain_save");
+    khy::ScriptVM vm;
+    khy::ScriptTerrain st(nullptr, nullptr);
     st.bind(vm);
     ASSERT_TRUE(vm.runString(R"(
         local none, why = terrain.save("early")
@@ -100,8 +100,8 @@ TEST(ScriptTerrain, SavedTerrainComesBackAndBadNamesAreRefused) {
 }
 
 TEST(ScriptTerrain, ErosionRiversAndBiomesFromLua) {
-    kke::ScriptVM vm;
-    kke::ScriptTerrain st(nullptr, nullptr);
+    khy::ScriptVM vm;
+    khy::ScriptTerrain st(nullptr, nullptr);
     st.bind(vm);
     ASSERT_TRUE(vm.runString(R"(
         assert(terrain.create{ size = 128, resolution = 129, seed = 9, height = 30, ridged = true, octaves = 4, roughness = 0.45, feature = 60 })
@@ -133,8 +133,8 @@ TEST(ScriptTerrain, ErosionRiversAndBiomesFromLua) {
 }
 
 TEST(ScriptTerrain, WaterWetsTheGroundUnderIt) {
-    kke::ScriptVM vm;
-    kke::ScriptTerrain st(nullptr, nullptr);
+    khy::ScriptVM vm;
+    khy::ScriptTerrain st(nullptr, nullptr);
     st.bind(vm);
     EXPECT_EQ(st.waterAdded({ -5.0f, -5.0f }, { 5.0f, 5.0f }, 1.0f, [](const glm::vec2&, float&) { return false; }), 0u); // no terrain
     ASSERT_TRUE(vm.runString("assert(terrain.create{ size = 64, resolution = 65, flat = true })", "w.lua")) << lastError(vm);
@@ -150,9 +150,9 @@ TEST(ScriptTerrain, WaterWetsTheGroundUnderIt) {
 }
 
 TEST(ScriptTerrain, StreamedTilesLoadAroundTheCameraFromLua) {
-    kke::RigidWorld world(single());
-    kke::ScriptVM vm;
-    kke::ScriptTerrain st(nullptr, &world);
+    khy::RigidWorld world(single());
+    khy::ScriptVM vm;
+    khy::ScriptTerrain st(nullptr, &world);
     st.bind(vm);
     // What a stream refuses, as false and why.
     ASSERT_TRUE(vm.runString(R"(
@@ -217,17 +217,17 @@ TEST(ScriptTerrain, StreamedTilesLoadAroundTheCameraFromLua) {
 // Grazing (ScriptTerrain::graze, docs/WILDLIFE.md): a bite shortens the
 // grass round an animal, only grass, never below the stub, and it grows back.
 TEST(ScriptTerrain, GrazedGrassGrowsBack) {
-    kke::RigidWorld world(single());
-    kke::ScriptVM vm;
-    kke::ScriptTerrain st(nullptr, &world);
+    khy::RigidWorld world(single());
+    khy::ScriptVM vm;
+    khy::ScriptTerrain st(nullptr, &world);
     st.bind(vm);
     ASSERT_TRUE(vm.runString("assert(terrain.create{ size = 64, resolution = 65, flat = true, rock = false })", "w.lua")) << lastError(vm);
     // terrain.grass's tufts need the GPU's models; the same group without them.
-    kke::Terrain::ScatterRule rule;
+    khy::Terrain::ScatterRule rule;
     rule.density = 150.0f; // 1.5 a square metre, under the cap
     rule.maxCount = 20000;
     rule.seed = 3;
-    const std::vector<kke::Terrain::Placement> tufts = st.terrain()->scatter(rule);
+    const std::vector<khy::Terrain::Placement> tufts = st.terrain()->scatter(rule);
     ASSERT_GT(tufts.size(), 100u);
     st.addGrass(tufts);
     const glm::vec3 mid = st.terrain()->corner() + glm::vec3(32.0f, 0.0f, 32.0f);
@@ -244,7 +244,7 @@ TEST(ScriptTerrain, GrazedGrassGrowsBack) {
     const size_t bitten = st.grazedCount();
     EXPECT_GT(bitten, 5u);
     // From Lua too.
-    ASSERT_TRUE(vm.runString("assert(terrain.graze(" + kke::floatText(x - 10.0f) + ", " + kke::floatText(z - 10.0f) + ", 2, 0.3) > 0)", "w.lua")) << lastError(vm);
+    ASSERT_TRUE(vm.runString("assert(terrain.graze(" + khy::floatText(x - 10.0f) + ", " + khy::floatText(z - 10.0f) + ", 2, 0.3) > 0)", "w.lua")) << lastError(vm);
     // Half the regrowth time: half back; all of it: whole again and forgotten.
     st.grassRegrowth = 0.1f;
     st.update(4.25f, glm::vec3(0.0f));

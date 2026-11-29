@@ -24,7 +24,7 @@ Credit blocks in the files, `Credit: see <file>` where the idea lives elsewhere,
 
 ## How to check it
 
-`python3 tools/ci/check_credits.py` and `python3 tools/ci/test_check_credits.py`. One source is still partly untraced: the Metal Gear, Splinter Cell and The Last of Us stealth talks named in kke/ai/Perception.h.
+`python3 tools/ci/check_credits.py` and `python3 tools/ci/test_check_credits.py`. One source is still partly untraced: the Metal Gear, Splinter Cell and The Last of Us stealth talks named in khy/ai/Perception.h.
 
 ## Lesson
 

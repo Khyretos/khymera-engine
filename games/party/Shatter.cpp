@@ -84,7 +84,7 @@ std::vector<Polygon2> shatterPolygon(const Polygon2& outline, const glm::vec2& i
 }
 
 void shardPrism(const Polygon2& cell, const glm::vec2& c, float halfThick, const glm::vec3& top, const glm::vec3& side, std::vector<glm::vec3>& hull,
-                std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, float shrink, const glm::vec2& material) {
+                std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx, float shrink, const glm::vec2& material) {
     const size_t n = cell.size();
     if (n < 3) return;
     const size_t first = hull.size();

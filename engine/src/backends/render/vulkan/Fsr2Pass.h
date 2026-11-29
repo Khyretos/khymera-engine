@@ -9,18 +9,18 @@
 #include <memory>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 class VulkanDevice;
 
-// FSR 2.2 or FSR 3.1 temporal upscaling (ENG-F14, kke/Upscale.h; AMD
+// FSR 2.2 or FSR 3.1 temporal upscaling (ENG-F14, khy/Upscale.h; AMD
 // FidelityFX, MIT, third_party/fidelityfx-fsr2 and -fsr3; 3.1 through
 // Fsr3Upscaler): this frame's HDR scene at render size, its depth and
 // motion vectors (made here from the depth and the two cameras:
 // engine/shaders/motion_vectors.comp, then objects' own) in, the scene at display
 // size out, sharpened. Both versions take the same inputs and jitter. The renderer jitters the camera with jitter(); the tone
-// map then reads output() as it is. Owned by kke::Renderer; only built
-// with KKE_HAS_FSR2 (exists() says).
+// map then reads output() as it is. Owned by khy::Renderer; only built
+// with KHY_HAS_FSR2 (exists() says).
 class Fsr2Pass {
 public:
     static bool exists();
@@ -63,4 +63,4 @@ private:
     std::unique_ptr<Impl> m;
 };
 
-} // namespace kke
+} // namespace khy

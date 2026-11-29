@@ -1,6 +1,6 @@
-// Big crowds (kke::BigCrowdModule, docs/BIG_CROWDS.md): what every crowd
-// shader reads. A person is an Agent (32 bytes, kke::CrowdAgentGpu); a body's
-// clips are baked into skin matrices (kke::bakeCrowdBody), three vec4 rows
+// Big crowds (khy::BigCrowdModule, docs/BIG_CROWDS.md): what every crowd
+// shader reads. A person is an Agent (32 bytes, khy::CrowdAgentGpu); a body's
+// clips are baked into skin matrices (khy::bakeCrowdBody), three vec4 rows
 // per bone per frame, read here instead of skinning on the CPU.
 //
 // Set 2 of the crowd's draws (BigCrowdModule::m_layout):
@@ -97,7 +97,7 @@ void skinVertex(Agent a, vec3 pos, vec3 normal, vec4 joints, vec4 weights, out v
     outNormal = len > 1e-6 ? outNormal / len : normal;
 }
 
-// How big it is drawn: spare 2..4 is a scale of 0..2 (kke::crowdSpareScale: a young
+// How big it is drawn: spare 2..4 is a scale of 0..2 (khy::crowdSpareScale: a young
 // animal); anything else (0 a townsperson, the plane's 0..1) is its baked size.
 float agentScale(Agent a) { return a.spare >= 2.0 ? a.spare - 2.0 : 1.0; }
 

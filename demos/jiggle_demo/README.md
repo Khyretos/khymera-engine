@@ -12,18 +12,18 @@ when what they are attached to moves.
   jump, sprint, stop dead, jump, walk. Her file carries Vitruvian's own
   skeleton and skin weights (Mixamo's 52 bones, made by the artists), so
   she bends the way they meant and the clips reach her by bone name. A body
-  file with no skeleton (`KKE_JIGGLE_BODY=some.obj`) is rigged when the demo
-  starts instead (`kke::autoRigHumanoid`,
+  file with no skeleton (`KHY_JIGGLE_BODY=some.obj`) is rigged when the demo
+  starts instead (`khy::autoRigHumanoid`,
   [docs/AUTO_RIG.md](../../docs/AUTO_RIG.md)). Her breasts, glutes, belly
   and thighs jiggle, she wears our strand hair (box braids to start; the
   panel picks any style and colour), and a twin with the same body and
   clips but no jiggle can run a metre ahead of her to compare. 
 The demo teaches the engine's jiggle physics
-([docs/JIGGLE.md](../../docs/JIGGLE.md)): `kke::JellyBody` (a whole soft
-object by lattice shape matching), `kke::JiggleRig` (bone chains that chase
-the animated pose), `kke::JiggleSkin` (jiggle on the skin with no bones)
-`kke::addHumanoidSoftTissue` (adding shape and soft-tissue bones to a
-rig that has none) and `kke::autoRigHumanoid` (a skeleton for a mesh that
+([docs/JIGGLE.md](../../docs/JIGGLE.md)): `khy::JellyBody` (a whole soft
+object by lattice shape matching), `khy::JiggleRig` (bone chains that chase
+the animated pose), `khy::JiggleSkin` (jiggle on the skin with no bones)
+`khy::addHumanoidSoftTissue` (adding shape and soft-tissue bones to a
+rig that has none) and `khy::autoRigHumanoid` (a skeleton for a mesh that
 has none). Start here for characters with hair, tails, capes,
 antennae or soft bodies; for slimes, jelly or gummy creatures; or for any
 cartoon squash-and-stretch.
@@ -34,10 +34,10 @@ cartoon squash-and-stretch.
 
 ## Run it
 
-The executable is `jiggle_demo` (`kke_add_game(jiggle_demo ...)` in
+The executable is `jiggle_demo` (`khy_add_game(jiggle_demo ...)` in
 [CMakeLists.txt](CMakeLists.txt): `add_executable` on desktop, a shared
 library on Android). The root `CMakeLists.txt` always adds it; it needs
-no optional library (the hair needs Jolt, `KKE_ENABLE_JOLT`, on by
+no optional library (the hair needs Jolt, `KHY_ENABLE_JOLT`, on by
 default). The jelly scene needs no files. The body scene needs
 `assets/bodies/vitruvian_voluptuous.glb` (in the repository, see [Assets](#assets)) and
 `assets/animations/UAL1_Standard.fbx`, which is in the repository.
@@ -46,26 +46,26 @@ default). The jelly scene needs no files. The body scene needs
 cmake --build build --target jiggle_demo
 cd build/bin
 ./demos/jiggle_demo
-KKE_SKIP_INTRO=1 ./demos/jiggle_demo                 # skip the logo intro
-KKE_JIGGLE_SCENE=body KKE_JIGGLE_TWIN=1 ./demos/jiggle_demo
+KHY_SKIP_INTRO=1 ./demos/jiggle_demo                 # skip the logo intro
+KHY_JIGGLE_SCENE=body KHY_JIGGLE_TWIN=1 ./demos/jiggle_demo
 ```
 
 | Variable | Effect |
 |---|---|
-| `KKE_JIGGLE_SCENE=body` (or `character`) | start in the body scene (default: jelly) |
-| `KKE_JIGGLE_MOVE=0..4` | the move: 0 idle, 1 walk, 2 jog, 3 sprint, 4 tour (default) |
-| `KKE_JIGGLE_TWIN=1` | show the twin without jiggle |
-| `KKE_JELLY_LOOK=0..5` | the flavour: strawberry, lime, blue raspberry, orange, panna cotta, clear gelatin |
-| `KKE_JIGGLE_CHARACTER=SK_...` | a Synty character instead of the Vitruvian body (needs the pack in `assets/synty/`) |
-| `KKE_JIGGLE_BODY=<file>` | another body file to use (rigged or not, `.glb .fbx .obj`); default: `assets/bodies/vitruvian_voluptuous.glb` |
-| `KKE_BODIES_DIR` | where `vitruvian_voluptuous.glb` is (else `assets/bodies/`) |
-| `KKE_JIGGLE_HAIR=<style>` | her hair at the start: `bald`, `box braids` (default), `afro`, `puff`, `locs`, `wavy`, ... (the panel's list) |
-| `KKE_JIGGLE_VIEW=yaw,pitch,distance` | a set camera angle (radians, metres), for screenshots; in the body scene with "Side view" on, the yaw is from her side |
-| `KKE_JIGGLE_TRACE=1` | log time, speed, jump height, swing and stretch every frame |
-| `KKE_ASSETS_DIR`, `KKE_SYNTY_DIR` | where the Synty packs are (else `assets/synty/`) |
-| `KKE_ANIMATIONS_DIR` | where `UAL1_Standard.fbx` is (else `assets/animations/`) |
+| `KHY_JIGGLE_SCENE=body` (or `character`) | start in the body scene (default: jelly) |
+| `KHY_JIGGLE_MOVE=0..4` | the move: 0 idle, 1 walk, 2 jog, 3 sprint, 4 tour (default) |
+| `KHY_JIGGLE_TWIN=1` | show the twin without jiggle |
+| `KHY_JELLY_LOOK=0..5` | the flavour: strawberry, lime, blue raspberry, orange, panna cotta, clear gelatin |
+| `KHY_JIGGLE_CHARACTER=SK_...` | a Synty character instead of the Vitruvian body (needs the pack in `assets/synty/`) |
+| `KHY_JIGGLE_BODY=<file>` | another body file to use (rigged or not, `.glb .fbx .obj`); default: `assets/bodies/vitruvian_voluptuous.glb` |
+| `KHY_BODIES_DIR` | where `vitruvian_voluptuous.glb` is (else `assets/bodies/`) |
+| `KHY_JIGGLE_HAIR=<style>` | her hair at the start: `bald`, `box braids` (default), `afro`, `puff`, `locs`, `wavy`, ... (the panel's list) |
+| `KHY_JIGGLE_VIEW=yaw,pitch,distance` | a set camera angle (radians, metres), for screenshots; in the body scene with "Side view" on, the yaw is from her side |
+| `KHY_JIGGLE_TRACE=1` | log time, speed, jump height, swing and stretch every frame |
+| `KHY_ASSETS_DIR`, `KHY_SYNTY_DIR` | where the Synty packs are (else `assets/synty/`) |
+| `KHY_ANIMATIONS_DIR` | where `UAL1_Standard.fbx` is (else `assets/animations/`) |
 
-The benchmark suite runs it with `KKE_JIGGLE_MOVE=4`
+The benchmark suite runs it with `KHY_JIGGLE_MOVE=4`
 ([tools/benchmarks/suite.yaml](../../tools/benchmarks/suite.yaml)). Rebindings are
 saved to `jiggle_demo_input.json`.
 
@@ -89,7 +89,7 @@ Every demo uses the same layout, the usual third-person one ([docs/INPUT.md, "De
 | Pause menu (Controls page: rebind, Reset) | Esc | Start |
 | Controls bar big / small | H | - |
 
-The demo hangs its own jobs on the shared actions in [JiggleDemoModule.cpp](src/JiggleDemoModule.cpp) through `kke::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
+The demo hangs its own jobs on the shared actions in [JiggleDemoModule.cpp](src/JiggleDemoModule.cpp) through `khy::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
 
 Notes from the code:
 
@@ -98,7 +98,7 @@ Notes from the code:
 
 ### The settings panel
 
-The settings are a `kke::DemoPanelModule` titled "Jiggle physics" on the
+The settings are a `khy::DemoPanelModule` titled "Jiggle physics" on the
 right edge (`Side::Right`), drawn with RmlUi
 ([docs/DEMO_PANEL.md](../../docs/DEMO_PANEL.md)). It starts open with the
 game keeping the controls; the mouse can click and drag any row.
@@ -157,7 +157,7 @@ the far plane to 100 m and adds the modules in this order:
 2. `UiModule` (RmlUi, for the panel)
 3. `OrbitCameraModule` (distance 2.6 m, pitch -0.45, yaw 0.5, target (0, 0.3, 0)), `setPadControls(true)`
 4. `ModelModule`: draws and skins the characters
-5. `kke_jiggle::JiggleDemoModule`, the demo; it declares `ModelModule` as a
+5. `khy_jiggle::JiggleDemoModule`, the demo; it declares `ModelModule` as a
    required dependency ("draws the characters")
 6. `DemoPanelModule("Jiggle physics", Side::Right)`
 7. `DebugControlModule`, its ImGui window hidden
@@ -176,9 +176,9 @@ sphere impostors, then the jelly over them) or, in the body scene, the
 debug points when "Show points" is on. The characters themselves are
 drawn by `ModelModule`. `renderShadow` adds the jelly to the shadow map.
 
-### The jelly: `kke::JellyBody`
+### The jelly: `khy::JellyBody`
 
-[kke/JigglePhysics.h](../../engine/include/kke/JigglePhysics.h),
+[khy/JigglePhysics.h](../../engine/include/khy/JigglePhysics.h),
 [JigglePhysics.cpp](../../engine/src/JigglePhysics.cpp). A box filled with
 a lattice of particles. `resetJelly` sets it up:
 
@@ -220,7 +220,7 @@ the look's density and milkiness, because that is where
 
 ```cpp
 // drawTranslucent reads uv.x = density, uv.y = milkiness.
-for (size_t i = 0; i < pos.size(); ++i) v[i] = kke::Vertex{ pos[i], look.tint, nrm[i], glm::vec2(m_density, m_milkiness) };
+for (size_t i = 0; i < pos.size(); ++i) v[i] = khy::Vertex{ pos[i], look.tint, nrm[i], glm::vec2(m_density, m_milkiness) };
 ```
 
 `drawTranslucent` is a reusable material in two passes over the front
@@ -235,25 +235,25 @@ off it is drawn as an ordinary opaque mesh.
 
 This runs once, at start:
 
-1. Find `UAL1_Standard.fbx` with `kke::findAssetFolder("assets/animations", {"KKE_ANIMATIONS_DIR"}, ...)`.
-2. Find the body: `KKE_JIGGLE_BODY` if set, else
-   `assets/bodies/vitruvian_voluptuous.glb` (`kke::findAssetFolder`,
-   `KKE_BODIES_DIR`). Unless `KKE_JIGGLE_CHARACTER` asks for a Synty
-   character, which is looked for in the packs folder (`KKE_ASSETS_DIR`,
-   `KKE_SYNTY_DIR`, else `assets/synty`).
+1. Find `UAL1_Standard.fbx` with `khy::findAssetFolder("assets/animations", {"KHY_ANIMATIONS_DIR"}, ...)`.
+2. Find the body: `KHY_JIGGLE_BODY` if set, else
+   `assets/bodies/vitruvian_voluptuous.glb` (`khy::findAssetFolder`,
+   `KHY_BODIES_DIR`). Unless `KHY_JIGGLE_CHARACTER` asks for a Synty
+   character, which is looked for in the packs folder (`KHY_ASSETS_DIR`,
+   `KHY_SYNTY_DIR`, else `assets/synty`).
 3. Load her. See-through shells (eye occlusion, tear lines, eyelashes, as
    Character Creator exports them) are dropped: drawn opaque they would
    cover her eyes. An OBJ has no units; one in centimetres (over 10 m
    tall) is scaled by 0.01. Our own body already has its skeleton and skin
    weights: nothing to fit. With no skeleton in the file,
-   `kke::autoRigHumanoid(body, ual)` fits UAL's skeleton to her, weights
+   `khy::autoRigHumanoid(body, ual)` fits UAL's skeleton to her, weights
    her skin and lifts her arms from the A-pose into UAL's T-pose (about
    25 ms; logged with the arm angle). If rigging fails she stands still
    and the panel says why.
-   With `KKE_JIGGLE_CHARACTER`, scan the packs folder into a
-   `kke::AssetCatalog` and load that Synty character with its pack's
-   texture through `kke::packLoadOptions`.
-4. Add soft-tissue bones: `kke::addHumanoidSoftTissue(body, tissue)`. A
+   With `KHY_JIGGLE_CHARACTER`, scan the packs folder into a
+   `khy::AssetCatalog` and load that Synty character with its pack's
+   texture through `khy::packLoadOptions`.
+4. Add soft-tissue bones: `khy::addHumanoidSoftTissue(body, tissue)`. A
    Synty character is also reshaped (`bust = 0.075`, `glutes = 0.06`,
    `hips = 0.03`, metres of extra volume); the Vitruvian body keeps the
    shape it was built with (all 0). It finds the chest, pelvis and thighs by bone
@@ -262,24 +262,24 @@ This runs once, at start:
    one on each breast: the bones swing a breast about a point inside it, a
    few millimetres of skin; the zones carry it as a whole and let it lag,
    centimetres of travel; on the tour the left one logs 16-24 mm median,
-   `KKE_JIGGLE_TRACE=1`). Anything it cannot find is logged at info: a character
+   `KHY_JIGGLE_TRACE=1`). Anything it cannot find is logged at info: a character
    without a breast or belly bone just jiggles less.
-5. Retarget the UAL clips onto the reshaped body (`kke::matchBones`,
-   `kke::retargetAnimations`). This comes after step 4 on purpose: the
+5. Retarget the UAL clips onto the reshaped body (`khy::matchBones`,
+   `khy::retargetAnimations`). This comes after step 4 on purpose: the
    comment says "the new bones have no UAL counterpart and stay at rest in
    them", which is what lets the jiggle move them.
 6. Register the model with `ModelModule::add`, build an `Animator` with a
    1D blend space `move` (idle 0, walk 1.6, jog 3.6, sprint 6.2 m/s) and
    clip states for jump start, fall loop and land.
 7. Spawn two instances. The second (`jiggle = true`) gets a
-   `kke::JiggleRig` from the chains and a `kke::JiggleSkin` from the zones.
+   `khy::JiggleRig` from the chains and a `khy::JiggleSkin` from the zones.
    The first is the twin without jiggle.
 
 8. Hair (realistic body only, `findHead` and `buildHair`): her head is a
-   sphere fitted to the top of the head's skin; `kke::hairstyleOnHead`
+   sphere fitted to the top of the head's skin; `khy::hairstyleOnHead`
    grows the style on it, facing where she faces, its rest pose falling a
    little back so long hair lies down her back, not through it. The hair
-   lives in its own `kke::RigidWorld` with a head sphere and neck,
+   lives in its own `khy::RigidWorld` with a head sphere and neck,
    shoulder and chest proxies (seen only by hair) that follow her head
    and `spine_03` bones each frame. The scalp under the hair is painted
    the root colour (the head's own triangles near a root, lifted 1.5 mm),
@@ -312,7 +312,7 @@ scene is unaffected.
    them, then turns (and with `stretch`, lengthens) the soft-tissue bones
    in the pose to follow the points. `JiggleSkin` does the same for
    points that displace the skin near them after skinning. Then
-   `kke::poseToLocals` writes the pose into the instance's bone locals.
+   `khy::poseToLocals` writes the pose into the instance's bone locals.
 5. The camera follows the jiggling one at 1 m height. With "Side view" it
    looks from outside the circle at her side, "across the direction she
    runs: where lag and bounce show best". Each frame it first adds how
@@ -371,7 +371,7 @@ if (m_bones >= 4) rig->settings(3) = rig->settings(2);
 - **A fixed ball budget.** At most 14 balls (`kMaxBalls`); the oldest
   goes.
 - **The settings panel is RmlUi, with rows per scene.** Commit 944d596
-  moved the ImGui window to `kke::DemoPanelModule` so a controller can
+  moved the ImGui window to `khy::DemoPanelModule` so a controller can
   reach every setting ([docs/DEMO_PANEL.md](../../docs/DEMO_PANEL.md)).
   The comment above `buildPanel`: "Rows for the other scene hide."
 
@@ -387,7 +387,7 @@ if (m_bones >= 4) rig->settings(3) = rig->settings(2);
 | `kMaxBalls = 14` | [JiggleDemoModule.cpp](src/JiggleDemoModule.cpp) | the ball budget |
 | `kLooks`: tint, density, milkiness | [JiggleDemoModule.cpp](src/JiggleDemoModule.cpp) | the flavours; density is absorption, milkiness is cloudiness |
 | `m_tissue.bust = 0.075`, `glutes = 0.06`, `hips = 0.03` | `init` | extra volume in metres; 0 keeps the artist's shape |
-| `HumanoidSoftTissue::breast` / `glute` / `skin` settings | [kke/JigglePhysics.h](../../engine/include/kke/JigglePhysics.h) | the starting jiggle (`breastSkin`, `breastTravel`: the breast skin zones); the panel changes breasts, breast skin and glutes live |
+| `HumanoidSoftTissue::breast` / `glute` / `skin` settings | [khy/JigglePhysics.h](../../engine/include/khy/JigglePhysics.h) | the starting jiggle (`breastSkin`, `breastTravel`: the breast skin zones); the panel changes breasts, breast skin and glutes live |
 | `kWalkSpeed 1.6`, `kJogSpeed 3.6`, `kSprintSpeed 6.2` | [JiggleDemoModule.cpp](src/JiggleDemoModule.cpp) | must match the UAL clips' own speeds, or the feet slide |
 | acceleration 5, deceleration 9 m/s2 | `updateBodies` | faster stops = bigger jiggle |
 | jump speed 3.6 m/s | `jump` | higher jumps = bigger landings |
@@ -401,19 +401,19 @@ drag, gravity, blend, limits) are explained in
 
 | Feature | Header / module | Doc |
 |---|---|---|
-| Soft object by lattice shape matching | `kke::JellyBody` ([kke/JigglePhysics.h](../../engine/include/kke/JigglePhysics.h)) | [JIGGLE.md](../../docs/JIGGLE.md) |
-| Jiggle bone chains | `kke::JiggleRig`, `kke::JiggleSettings` | [JIGGLE.md](../../docs/JIGGLE.md) |
-| Jiggle on the skin | `kke::JiggleSkin`, `ModelModule::setSkinJiggle` | [JIGGLE.md](../../docs/JIGGLE.md) |
-| Curves and soft-tissue bones for any humanoid | `kke::addHumanoidSoftTissue` | [JIGGLE.md](../../docs/JIGGLE.md) |
-| Translucent material | `DynamicMeshRenderer::drawTranslucent` ([kke/SphereImpostors.h](../../engine/include/kke/SphereImpostors.h)) | [JIGGLE.md](../../docs/JIGGLE.md) |
-| Sphere impostors | `kke::SphereImpostorRenderer` | |
-| Skinned models, bone locals | `kke::ModelModule` ([kke/modules/ModelModule.h](../../engine/include/kke/modules/ModelModule.h)) | |
-| Animation state machine, blend space | `kke::Animator`, `kke::AnimationSet` ([kke/Animator.h](../../engine/include/kke/Animator.h)) | [MOVEMENT.md](../../docs/MOVEMENT.md) |
-| Retargeting clips | `kke::matchBones`, `kke::retargetAnimations` ([kke/AnimRig.h](../../engine/include/kke/AnimRig.h)) | |
-| Finding packs and assets | `kke::findAssetFolder`, `kke::AssetCatalog` ([kke/AssetCatalog.h](../../engine/include/kke/AssetCatalog.h)) | [SCENES.md](../../docs/SCENES.md) |
-| Actions, bindings, prompts | `kke::InputModule` | [INPUT.md](../../docs/INPUT.md) |
-| Settings panel | `kke::DemoPanelModule` | [DEMO_PANEL.md](../../docs/DEMO_PANEL.md) |
-| Orbit camera with pad controls, `setView`, `setTarget` | `kke::OrbitCameraModule` | [DEMO_PANEL.md](../../docs/DEMO_PANEL.md) |
+| Soft object by lattice shape matching | `khy::JellyBody` ([khy/JigglePhysics.h](../../engine/include/khy/JigglePhysics.h)) | [JIGGLE.md](../../docs/JIGGLE.md) |
+| Jiggle bone chains | `khy::JiggleRig`, `khy::JiggleSettings` | [JIGGLE.md](../../docs/JIGGLE.md) |
+| Jiggle on the skin | `khy::JiggleSkin`, `ModelModule::setSkinJiggle` | [JIGGLE.md](../../docs/JIGGLE.md) |
+| Curves and soft-tissue bones for any humanoid | `khy::addHumanoidSoftTissue` | [JIGGLE.md](../../docs/JIGGLE.md) |
+| Translucent material | `DynamicMeshRenderer::drawTranslucent` ([khy/SphereImpostors.h](../../engine/include/khy/SphereImpostors.h)) | [JIGGLE.md](../../docs/JIGGLE.md) |
+| Sphere impostors | `khy::SphereImpostorRenderer` | |
+| Skinned models, bone locals | `khy::ModelModule` ([khy/modules/ModelModule.h](../../engine/include/khy/modules/ModelModule.h)) | |
+| Animation state machine, blend space | `khy::Animator`, `khy::AnimationSet` ([khy/Animator.h](../../engine/include/khy/Animator.h)) | [MOVEMENT.md](../../docs/MOVEMENT.md) |
+| Retargeting clips | `khy::matchBones`, `khy::retargetAnimations` ([khy/AnimRig.h](../../engine/include/khy/AnimRig.h)) | |
+| Finding packs and assets | `khy::findAssetFolder`, `khy::AssetCatalog` ([khy/AssetCatalog.h](../../engine/include/khy/AssetCatalog.h)) | [SCENES.md](../../docs/SCENES.md) |
+| Actions, bindings, prompts | `khy::InputModule` | [INPUT.md](../../docs/INPUT.md) |
+| Settings panel | `khy::DemoPanelModule` | [DEMO_PANEL.md](../../docs/DEMO_PANEL.md) |
+| Orbit camera with pad controls, `setView`, `setTarget` | `khy::OrbitCameraModule` | [DEMO_PANEL.md](../../docs/DEMO_PANEL.md) |
 | Sky and colour look | `Application::setMood("playful")` | [MOODS.md](../../docs/MOODS.md) |
 
 ## Assets
@@ -428,7 +428,7 @@ body scene"):
 |---|---|---|
 | The clips: `Idle_Loop`, `Walk_Loop`, `Jog_Fwd_Loop`, `Sprint_Loop`, `Jump_Start`, `Jump_Loop`, `Jump_Land` | Quaternius Universal Animation Library, `assets/animations/UAL1_Standard.fbx`, CC0 ([docs/DEPENDENCIES.md](../../docs/DEPENDENCIES.md)) | yes |
 | The body: `vitruvian_voluptuous.glb` | Our own: CharMorph's Vitruvian body (CC0) shaped with its morphs by `tools/vitruvian/build_body.py`, [assets/bodies/LICENSE.txt](../../assets/bodies/LICENSE.txt) | yes |
-| or a Synty character (`KKE_JIGGLE_CHARACTER=SK_Character_...`) | Synty POLYGON packs, in `assets/synty/` | no |
+| or a Synty character (`KHY_JIGGLE_CHARACTER=SK_Character_...`) | Synty POLYGON packs, in `assets/synty/` | no |
 | Her texture | inside the `.glb` (a 2048 px skin atlas, eyes and mouth); a Synty character's is its pack's atlas, via `packLoadOptions` | yes |
 
 The Synty packs are never committed (`assets/synty/` is ignored). When the
@@ -445,7 +445,7 @@ The `playful` mood is a gradient sky with no picture and no ambience.
 
 1. **Copy the folder.** `cp -r demos/jiggle_demo games/my_soft`, rename the
    target in [CMakeLists.txt](CMakeLists.txt) (including the `game.json`
-   copy), the namespace `kke_jiggle` and `name()`, and add
+   copy), the namespace `khy_jiggle` and `name()`, and add
    `add_subdirectory(games/my_soft)` to the root `CMakeLists.txt`.
    `tools/new_game` makes Lua-only games from `games/template`; jiggle has
    no Lua bindings, so this starts from C++.
@@ -489,4 +489,4 @@ Pitfalls the code shows:
 | [JiggleDemoModule.h](src/JiggleDemoModule.h) | The module, scenes, moves, the `Dancer` struct, all state |
 | [JiggleDemoModule.cpp](src/JiggleDemoModule.cpp) | Flavours, fruit, the jelly and balls, loading and reshaping the character, the tour, jiggle per frame, drawing, input actions, the settings panel |
 | [game.json](game.json) | Marketplace manifest (id, title, tags, modules) |
-| [CMakeLists.txt](CMakeLists.txt) | The executable, its shaders (including `translucent_absorb`, `translucent_light`), the manifest, and `kke_use_ui` (the RmlUi shaders and fonts) |
+| [CMakeLists.txt](CMakeLists.txt) | The executable, its shaders (including `translucent_absorb`, `translucent_light`), the manifest, and `khy_use_ui` (the RmlUi shaders and fonts) |

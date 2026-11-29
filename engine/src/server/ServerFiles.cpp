@@ -1,11 +1,11 @@
-#include "kke/server/ServerFiles.h"
+#include "khy/server/ServerFiles.h"
 
 #include <filesystem>
 #include <fstream>
 #include <sstream>
 #include <system_error>
 
-namespace kke::server {
+namespace khy::server {
 
 bool writeFileAtomic(const std::string& path, const std::string& text, std::string* error) {
     const std::filesystem::path target(path);
@@ -55,4 +55,4 @@ bool readFile(const std::string& path, std::string& text, bool* exists) {
     return true;
 }
 
-} // namespace kke::server
+} // namespace khy::server

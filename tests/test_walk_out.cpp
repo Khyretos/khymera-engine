@@ -1,12 +1,12 @@
-// The walk out of a lobby as a timeline (kke/WalkOut.h).
-#include "kke/WalkOut.h"
+// The walk out of a lobby as a timeline (khy/WalkOut.h).
+#include "khy/WalkOut.h"
 
 #include <gtest/gtest.h>
 
 #include <map>
 #include <string>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 

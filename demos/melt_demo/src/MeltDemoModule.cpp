@@ -1,15 +1,15 @@
 #include "MeltDemoModule.h"
-#include "kke/Parse.h"
+#include "khy/Parse.h"
 
-#include "kke/Application.h"
-#include "kke/EditorWatch.h"
-#include "kke/Log.h"
-#include "kke/Mesh.h"
-#include "kke/Profiler.h"
-#include "kke/DemoControls.h"
-#include "kke/modules/DemoControlsModule.h"
-#include "kke/modules/DemoPanelModule.h"
-#include "kke/modules/InputModule.h"
+#include "khy/Application.h"
+#include "khy/EditorWatch.h"
+#include "khy/Log.h"
+#include "khy/Mesh.h"
+#include "khy/Profiler.h"
+#include "khy/DemoControls.h"
+#include "khy/modules/DemoControlsModule.h"
+#include "khy/modules/DemoPanelModule.h"
+#include "khy/modules/InputModule.h"
 
 
 #include <algorithm>
@@ -17,7 +17,7 @@
 #include <cstdlib>
 #include <cmath>
 
-namespace kke_melt {
+namespace khy_melt {
 
 namespace {
 
@@ -31,14 +31,14 @@ const glm::vec3 kSpout(0.0f, 1.5f, 0.0f);
 // from real materials (relative melting points and behaviour are real).
 const MeltDemoModule::BlockPreset kPresets[] = {
     { "Ice (melts to water)", 0.0f, -15.0f, 1.0f, 0.002f, 1.5f, { 0.78f, 0.9f, 1.0f }, { 0.25f, 0.5f, 0.85f },
-      [] { kke::FluidMaterial m; m.viscosityHot = 0.01f; m.viscosityCold = 0.02f; m.hotTemperature = 100.0f; return m; }(), false, 0.0f, 920.0f, 4.0f, 1.0f },
+      [] { khy::FluidMaterial m; m.viscosityHot = 0.01f; m.viscosityCold = 0.02f; m.hotTemperature = 100.0f; return m; }(), false, 0.0f, 920.0f, 4.0f, 1.0f },
     { "Wax (softens, re-hardens)", 60.0f, 20.0f, 1.0f, 0.004f, 1.0f, { 0.95f, 0.9f, 0.75f }, { 0.98f, 0.93f, 0.7f },
-      [] { kke::FluidMaterial m; m.viscosityHot = 0.05f; m.viscosityCold = 0.15f; m.hotTemperature = 120.0f; m.solidifyTemperature = 45.0f; return m; }(), false, 15.0f, 900.0f, 20.0f, 0.8f },
+      [] { khy::FluidMaterial m; m.viscosityHot = 0.05f; m.viscosityCold = 0.15f; m.hotTemperature = 120.0f; m.solidifyTemperature = 45.0f; return m; }(), false, 15.0f, 900.0f, 20.0f, 0.8f },
     { "Chocolate", 35.0f, 18.0f, 1.0f, 0.006f, 1.0f, { 0.36f, 0.2f, 0.12f }, { 0.3f, 0.16f, 0.09f },
-      [] { kke::FluidMaterial m; m.viscosityHot = 0.06f; m.viscosityCold = 0.15f; m.hotTemperature = 80.0f; m.solidifyTemperature = 25.0f; return m; }(), false, 8.0f, 1300.0f, 10.0f, 1.0f },
+      [] { khy::FluidMaterial m; m.viscosityHot = 0.06f; m.viscosityCold = 0.15f; m.hotTemperature = 80.0f; m.solidifyTemperature = 25.0f; return m; }(), false, 8.0f, 1300.0f, 10.0f, 1.0f },
     // Aluminium keeps ~half its strength at 300 C and little near 660 C.
     { "Aluminium (glows, then melts)", 660.0f, 20.0f, 1.5f, 0.002f, 4.0f, { 0.78f, 0.8f, 0.84f }, { 0.85f, 0.86f, 0.9f },
-      [] { kke::FluidMaterial m; m.viscosityHot = 0.02f; m.viscosityCold = 0.12f; m.hotTemperature = 900.0f; m.solidifyTemperature = 600.0f; return m; }(), true, 40.0f, 2700.0f, 400.0f, 8.0f },
+      [] { khy::FluidMaterial m; m.viscosityHot = 0.02f; m.viscosityCold = 0.12f; m.hotTemperature = 900.0f; m.solidifyTemperature = 600.0f; return m; }(), true, 40.0f, 2700.0f, 400.0f, 8.0f },
 };
 constexpr int kPresetCount = static_cast<int>(sizeof(kPresets) / sizeof(kPresets[0]));
 
@@ -50,54 +50,54 @@ float rand01(uint32_t& s) {
 } // namespace
 
 MeltDemoModule::~MeltDemoModule() {
-    if (m_block) kke::editor::watch::removeMelt(m_block.get());
+    if (m_block) khy::editor::watch::removeMelt(m_block.get());
 }
 
-void MeltDemoModule::init(kke::Application& app) {
+void MeltDemoModule::init(khy::Application& app) {
     m_app = &app;
-    m_pool = std::make_unique<kke::TaskPool>(app.resourceBudget().workerThreads);
-    m_fluidGpu = kke::FluidGpu::create(app.gpu());
+    m_pool = std::make_unique<khy::TaskPool>(app.resourceBudget().workerThreads);
+    m_fluidGpu = khy::FluidGpu::create(app.gpu());
     defineInput();
-    m_spheres = std::make_unique<kke::SphereImpostorRenderer>(app);
-    m_surface = std::make_unique<kke::FluidSurfaceRenderer>(app);
+    m_spheres = std::make_unique<khy::SphereImpostorRenderer>(app);
+    m_surface = std::make_unique<khy::FluidSurfaceRenderer>(app);
     m_surface->settings().blurWorldRadius = kParticleRadius * 2.5f;
     m_surface->settings().depthFalloff = kParticleRadius * 2.0f;
-    m_blockMesh = std::make_unique<kke::DynamicMeshRenderer>(app);
-    m_ground = std::make_unique<kke::DynamicMeshRenderer>(app);
+    m_blockMesh = std::make_unique<khy::DynamicMeshRenderer>(app);
+    m_ground = std::make_unique<khy::DynamicMeshRenderer>(app);
     // What the editor's scene tree calls them.
-    kke::editor::watch::name(m_surface.get(), "Molten liquid");
-    kke::editor::watch::name(m_spheres.get(), "Hot drops");
-    kke::editor::watch::name(m_blockMesh.get(), "Block");
-    kke::editor::watch::name(m_ground.get(), "Ground");
+    khy::editor::watch::name(m_surface.get(), "Molten liquid");
+    khy::editor::watch::name(m_spheres.get(), "Hot drops");
+    khy::editor::watch::name(m_blockMesh.get(), "Block");
+    khy::editor::watch::name(m_ground.get(), "Ground");
     // Ground: a 6 m slab top at y = 0, dark stone.
     const glm::vec3 g(0.22f, 0.22f, 0.24f);
     const float s = 3.0f;
-    std::vector<kke::Vertex> gv = { { { -s, 0, -s }, g, { 0, 1, 0 }, { 0, 0 } }, { { s, 0, -s }, g, { 0, 1, 0 }, { 0, 0 } },
+    std::vector<khy::Vertex> gv = { { { -s, 0, -s }, g, { 0, 1, 0 }, { 0, 0 } }, { { s, 0, -s }, g, { 0, 1, 0 }, { 0, 0 } },
                                     { { s, 0, s }, g, { 0, 1, 0 }, { 0, 0 } }, { { -s, 0, s }, g, { 0, 1, 0 }, { 0, 0 } } };
     m_ground->upload(gv, { 0, 2, 1, 0, 3, 2 });
-    // KKE_MELT_PRESET=0..3 picks the starting block (screenshots, sharing).
-    if (const char* e = std::getenv("KKE_MELT_PRESET")) m_preset = std::clamp(kke::toInt(e), 0, kPresetCount - 1);
-    // KKE_MELT_FILL=N starts with N particles of lava already poured (the
+    // KHY_MELT_PRESET=0..3 picks the starting block (screenshots, sharing).
+    if (const char* e = std::getenv("KHY_MELT_PRESET")) m_preset = std::clamp(khy::toInt(e), 0, kPresetCount - 1);
+    // KHY_MELT_FILL=N starts with N particles of lava already poured (the
     // budget grows to fit): for measuring big liquids, CPU against GPU.
-    if (const char* e = std::getenv("KKE_MELT_FILL")) m_fill = static_cast<size_t>(std::clamp(kke::toInt(e), 0, 200000));
-    // KKE_MELT_SHAPE=0..3: block, arch, table, cap on a stalk.
-    if (const char* e = std::getenv("KKE_MELT_SHAPE")) m_shape = std::clamp(kke::toInt(e), 0, 3);
-    // KKE_MELT_WEIGHT=0: the block doesn't carry its weight (side-by-side videos).
-    if (const char* e = std::getenv("KKE_MELT_WEIGHT")) m_carriesWeight = kke::toInt(e) != 0;
-    // KKE_MELT_BODIES=0: pieces fall a voxel at a time, as before (side-by-side videos).
-    if (const char* e = std::getenv("KKE_MELT_BODIES")) m_rigidPieces = kke::toInt(e) != 0;
+    if (const char* e = std::getenv("KHY_MELT_FILL")) m_fill = static_cast<size_t>(std::clamp(khy::toInt(e), 0, 200000));
+    // KHY_MELT_SHAPE=0..3: block, arch, table, cap on a stalk.
+    if (const char* e = std::getenv("KHY_MELT_SHAPE")) m_shape = std::clamp(khy::toInt(e), 0, 3);
+    // KHY_MELT_WEIGHT=0: the block doesn't carry its weight (side-by-side videos).
+    if (const char* e = std::getenv("KHY_MELT_WEIGHT")) m_carriesWeight = khy::toInt(e) != 0;
+    // KHY_MELT_BODIES=0: pieces fall a voxel at a time, as before (side-by-side videos).
+    if (const char* e = std::getenv("KHY_MELT_BODIES")) m_rigidPieces = khy::toInt(e) != 0;
     reset();
     buildPanel();
 }
 
 void MeltDemoModule::reset() {
     const BlockPreset& p = kPresets[m_preset];
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     // The pieces hold the old block and world: they go first.
     m_pieces.reset();
     m_world.reset();
 #endif
-    kke::ParticleFluid::Params fp;
+    khy::ParticleFluid::Params fp;
     fp.radius = kParticleRadius;
     fp.boundsMin = glm::vec3(-2.8f, -1.0f, -2.8f);
     fp.boundsMax = glm::vec3(2.8f, 10.0f, 2.8f);
@@ -106,10 +106,10 @@ void MeltDemoModule::reset() {
     fp.heatDiffusion = 3.0f;
     fp.friction = 0.02f;          // liquids slide; high contact friction made piles stand with vertical walls
     fp.substeps = 2;              // a 1.5 m drop reaches ~6 m/s: 120 Hz keeps it from tunnelling
-    m_fluid = std::make_unique<kke::ParticleFluid>(fp, std::max(kMaxParticles, m_fill));
+    m_fluid = std::make_unique<khy::ParticleFluid>(fp, std::max(kMaxParticles, m_fill));
     m_fluid->setTaskPool(m_pool.get());
     m_fluid->setNeighbourSearch(m_fluidGpu);
-    kke::FluidMaterial lava;
+    khy::FluidMaterial lava;
     // XSPH factors stay small (<= ~0.15): large values average every
     // particle's velocity with its neighbours so hard that a whole blob
     // moves like one rigid body — a column of lava could never slump.
@@ -122,10 +122,10 @@ void MeltDemoModule::reset() {
 
     // A 0.5 m block on the ground, 2.5 cm voxels (20^3 inside a 24^3 grid).
     const float cell = 0.025f;
-    if (m_block) kke::editor::watch::removeMelt(m_block.get());
-    m_block = std::make_unique<kke::MeltVolume>(glm::ivec3(24, 24, 24), glm::vec3(-0.3f, 0.0f, -0.3f), cell);
-    kke::editor::watch::addMelt(m_block.get(), "block"); // the editor's "Soft and breakable"
-    kke::MeltMaterial& mm = m_block->material();
+    if (m_block) khy::editor::watch::removeMelt(m_block.get());
+    m_block = std::make_unique<khy::MeltVolume>(glm::ivec3(24, 24, 24), glm::vec3(-0.3f, 0.0f, -0.3f), cell);
+    khy::editor::watch::addMelt(m_block.get(), "block"); // the editor's "Soft and breakable"
+    khy::MeltMaterial& mm = m_block->material();
     mm.meltingPoint = p.meltingPoint;
     mm.heatCapacity = p.heatCapacity;
     mm.meltRate = p.meltRate;
@@ -143,7 +143,7 @@ void MeltDemoModule::reset() {
     mm.carriesWeight = m_carriesWeight;
     mm.massDensity = p.massDensity;
     mm.weakening = p.weakening;
-    const kke::StressLimits toy = kke::MeltMaterial{}.strength;
+    const khy::StressLimits toy = khy::MeltMaterial{}.strength;
     const float k = p.strength * m_strengthScale;
     mm.strength = { toy.compression * k, toy.tension * k, toy.shear * k };
     mm.brick = m_brick == 1 ? 3 : 2;
@@ -167,24 +167,24 @@ void MeltDemoModule::reset() {
     default:
         m_block->fillBox(glm::vec3(-0.25f, 0.0f, -0.25f), glm::vec3(0.25f, 0.5f, 0.25f), p.startTemperature);
     }
-    kke::MeltVolume* block = m_block.get();
-#if KKE_ENABLE_JOLT
+    khy::MeltVolume* block = m_block.get();
+#if KHY_ENABLE_JOLT
     if (m_rigidPieces) {
         // A world of its own: the ground, the standing block (a static
         // collider MeltPieces keeps) and the pieces that broke off.
-        kke::RigidWorld::Settings ws;
+        khy::RigidWorld::Settings ws;
         ws.threads = 1;
-        m_world = std::make_unique<kke::RigidWorld>(ws);
-        kke::RigidWorld::BodyDesc g;
-        g.shape = kke::RigidWorld::Shape::Box;
-        g.motion = kke::RigidWorld::Motion::Static;
+        m_world = std::make_unique<khy::RigidWorld>(ws);
+        khy::RigidWorld::BodyDesc g;
+        g.shape = khy::RigidWorld::Shape::Box;
+        g.motion = khy::RigidWorld::Motion::Static;
         g.halfExtents = glm::vec3(3.0f, 0.5f, 3.0f);
         g.position = glm::vec3(0.0f, -0.5f, 0.0f);
         g.friction = 0.8f;
         m_world->add(g);
-        m_pieces = std::make_unique<kke::MeltPieces>(*m_world, *m_block);
+        m_pieces = std::make_unique<khy::MeltPieces>(*m_world, *m_block);
         m_pieces->options.crumble = m_crumble;
-        kke::MeltPieces* pieces = m_pieces.get();
+        khy::MeltPieces* pieces = m_pieces.get();
         m_fluid->addCollider([pieces](const glm::vec3& pos, glm::vec3& n) { return pieces->signedDistance(pos, n); });
     } else
 #endif
@@ -199,7 +199,7 @@ void MeltDemoModule::reset() {
     }
 }
 
-void MeltDemoModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
+void MeltDemoModule::fixedUpdate(const khy::FixedUpdateContext& ctx) {
     const float dt = ctx.fixedDt;
     if (m_pouring) {
         m_emitAccum += m_pourRate * dt;
@@ -211,12 +211,12 @@ void MeltDemoModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
             if (!m_fluid->add(p, glm::vec3(0.0f, -1.5f, 0.0f), m_lavaTemperature, kLava)) break;
         }
     }
-    kke::Stopwatch sw;
+    khy::Stopwatch sw;
     m_fluid->step(dt);
     const double fluidMs = sw.lapMs();
     m_block->step(dt, *m_fluid);
     const double meltMs = sw.lapMs();
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     if (m_pieces) {
         m_pieces->step(dt, m_fluid.get());
         m_world->step(dt);
@@ -228,53 +228,53 @@ void MeltDemoModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
     m_fluidMs = m_fluidMs * 0.9 + fluidMs * 0.1;
     m_meltMs = m_meltMs * 0.9 + meltMs * 0.1;
     m_weightMs = std::max(m_block->weightStats().ms, m_weightMs * 0.98); // the recent worst
-    // KKE_MELT_LOG=1: what the weight is doing, twice a second (for headless checks).
-    static const bool logWeight = std::getenv("KKE_MELT_LOG") != nullptr;
+    // KHY_MELT_LOG=1: what the weight is doing, twice a second (for headless checks).
+    static const bool logWeight = std::getenv("KHY_MELT_LOG") != nullptr;
     if (logWeight && ++m_steps % 30 == 0) {
-        const kke::MeltVolume::WeightStats& w = m_block->weightStats();
+        const khy::MeltVolume::WeightStats& w = m_block->weightStats();
         size_t pieces = 0, crumbled = 0, torn = 0;
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
         if (m_pieces) {
             pieces = m_pieces->stats().pieces;
             crumbled = m_pieces->stats().crumbled;
             torn = m_pieces->stats().torn;
         }
 #endif
-        kke::log::get("MeltDemo")->info("t {:.1f} s: block {:.0f}%, falling {}, joints crushed {} broken {}, worst {:.0f}%{}, weight {:.2f} ms, melt {:.2f} ms, "
+        khy::log::get("MeltDemo")->info("t {:.1f} s: block {:.0f}%, falling {}, joints crushed {} broken {}, worst {:.0f}%{}, weight {:.2f} ms, melt {:.2f} ms, "
                                         "fluid {:.2f} ms; pieces {} (broke up {}, tore {}), {:.2f} ms",
                                         double(m_steps) / 60.0, double(m_block->solidFraction() * 100.0f), m_block->fallingVoxels(), w.crushed, w.broken,
                                         double(w.worst * 100.0f), w.worst > 10.0f ? " (a neck melted to a sliver: it gives)" : "", w.ms, m_meltMs, m_fluidMs, pieces, crumbled, torn, m_piecesMs);
     }
-    // KKE_MELT_FILL: the numbers, every 300 steps (5 s).
+    // KHY_MELT_FILL: the numbers, every 300 steps (5 s).
     if (m_fill > 0 && (logWeight ? m_steps : ++m_steps) % 300 == 0) {
-        const kke::ParticleFluid::SearchStats& st = m_fluid->searchStats();
-        kke::log::get("MeltDemo")->info("liquid: {} particles, {:.2f} ms a step on {} thread(s); neighbours on the {} (GPU {:.3f} ms, CPU {:.3f} ms a search; "
+        const khy::ParticleFluid::SearchStats& st = m_fluid->searchStats();
+        khy::log::get("MeltDemo")->info("liquid: {} particles, {:.2f} ms a step on {} thread(s); neighbours on the {} (GPU {:.3f} ms, CPU {:.3f} ms a search; "
                                         "{} GPU searches, {} declined)",
                                         m_fluid->size(), m_fluidMs, m_pool->workers(), m_fluidGpu && !st.onCpu && st.elsewhere ? "GPU" : "CPU", st.elsewhereMs, st.cpuMs,
                                         st.elsewhere, st.declined);
     }
-    // KKE_FLUID_GPU_CHECK=1: how often the GPU's neighbours differed from the CPU's.
+    // KHY_FLUID_GPU_CHECK=1: how often the GPU's neighbours differed from the CPU's.
     if (m_fluidGpu && m_fluidGpu->checkAgainstCpu()) {
-        const kke::ParticleFluid::SearchStats& st = m_fluid->searchStats();
+        const khy::ParticleFluid::SearchStats& st = m_fluid->searchStats();
         if (st.checks / 120 != m_loggedChecks / 120 || (m_loggedChecks == 0 && st.checks > 0))
-            kke::log::get("FluidGpu")->info("check: {} of {} GPU searches differed from the CPU's ({} particles; GPU {:.3f} ms, CPU {:.3f} ms)", st.differed,
+            khy::log::get("FluidGpu")->info("check: {} of {} GPU searches differed from the CPU's ({} particles; GPU {:.3f} ms, CPU {:.3f} ms)", st.differed,
                                             st.checks, m_fluid->size(), st.elsewhereMs, st.cpuMs);
         m_loggedChecks = st.checks;
     }
 }
 
-void MeltDemoModule::update(const kke::UpdateContext&) {
+void MeltDemoModule::update(const khy::UpdateContext&) {
     const BlockPreset& p = kPresets[m_preset];
-    auto upload = [&p](const kke::MeltVolume& vol, kke::DynamicMeshRenderer& mesh) {
+    auto upload = [&p](const khy::MeltVolume& vol, khy::DynamicMeshRenderer& mesh) {
         const auto& pos = vol.meshPositions();
         const auto& nrm = vol.meshNormals();
         const auto& glow = vol.meshGlow();
-        std::vector<kke::Vertex> v(pos.size());
+        std::vector<khy::Vertex> v(pos.size());
         for (size_t i = 0; i < pos.size(); ++i) {
             // Near melting: metal glows; everything else looks wet (tinted
             // toward its liquid colour).
             glm::vec3 color = p.incandescent ? p.solidColor : glm::mix(p.solidColor, p.liquidColor, glow[i] * 0.6f);
-            v[i] = kke::Vertex{ pos[i], color, nrm[i], glm::vec2(p.incandescent ? glow[i] * 0.8f : 0.0f, 0.0f) };
+            v[i] = khy::Vertex{ pos[i], color, nrm[i], glm::vec2(p.incandescent ? glow[i] * 0.8f : 0.0f, 0.0f) };
         }
         mesh.upload(v, vol.meshIndices());
     };
@@ -282,15 +282,15 @@ void MeltDemoModule::update(const kke::UpdateContext&) {
         upload(*m_block, *m_blockMesh);
         m_meshTris = m_block->meshIndices().size() / 3;
     }
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     // Each piece in its own space (drawn where its body is).
     const size_t n = m_pieces ? m_pieces->count() : 0;
     while (m_pieceMeshes.size() < n) {
-        m_pieceMeshes.push_back(std::make_unique<kke::DynamicMeshRenderer>(*m_app));
+        m_pieceMeshes.push_back(std::make_unique<khy::DynamicMeshRenderer>(*m_app));
         m_pieceMeshOf.push_back(nullptr);
     }
     for (size_t i = 0; i < n; ++i) {
-        kke::MeltVolume& vol = m_pieces->piece(i);
+        khy::MeltVolume& vol = m_pieces->piece(i);
         if (vol.rebuildMesh() || m_pieceMeshOf[i] != &vol) {
             upload(vol, *m_pieceMeshes[i]);
             m_pieceMeshOf[i] = &vol;
@@ -299,11 +299,11 @@ void MeltDemoModule::update(const kke::UpdateContext&) {
 #endif
 }
 
-void MeltDemoModule::render(const kke::RenderContext& ctx) {
+void MeltDemoModule::render(const khy::RenderContext& ctx) {
     m_ground->draw(ctx, glm::mat4(1.0f), 0.0f, 0.9f);
     const BlockPreset& p = kPresets[m_preset];
     m_blockMesh->draw(ctx, glm::mat4(1.0f), p.incandescent ? 0.8f : 0.0f, p.incandescent ? 0.35f : 0.25f);
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     if (m_pieces)
         for (size_t i = 0; i < m_pieces->count() && i < m_pieceMeshes.size(); ++i)
             m_pieceMeshes[i]->draw(ctx, m_pieces->transform(i), p.incandescent ? 0.8f : 0.0f, p.incandescent ? 0.35f : 0.25f);
@@ -315,7 +315,7 @@ void MeltDemoModule::render(const kke::RenderContext& ctx) {
 
 // Particle colours from material and temperature, shared by both drawing
 // paths (smooth surface and raw spheres).
-void MeltDemoModule::prepass(const kke::PrepassContext& ctx) {
+void MeltDemoModule::prepass(const khy::PrepassContext& ctx) {
     if (ctx.sceneCovered) return; // only feeds render()
     const BlockPreset& p = kPresets[m_preset];
     const auto& pos = m_fluid->positions();
@@ -323,7 +323,7 @@ void MeltDemoModule::prepass(const kke::PrepassContext& ctx) {
     const auto& mat = m_fluid->materials();
     m_sphereScratch.resize(pos.size());
     for (size_t i = 0; i < pos.size(); ++i) {
-        kke::SphereImpostorRenderer::Sphere& s = m_sphereScratch[i];
+        khy::SphereImpostorRenderer::Sphere& s = m_sphereScratch[i];
         s.center = pos[i];
         s.radius = kParticleRadius * 1.25f; // a little overlap reads as one liquid, not marbles
         if (mat[i] == kLava) {
@@ -349,19 +349,19 @@ void MeltDemoModule::prepass(const kke::PrepassContext& ctx) {
 
 }
 
-void MeltDemoModule::renderShadow(const kke::ShadowRenderContext& ctx) {
+void MeltDemoModule::renderShadow(const khy::ShadowRenderContext& ctx) {
     m_blockMesh->drawShadow(ctx);
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     if (m_pieces)
         for (size_t i = 0; i < m_pieces->count() && i < m_pieceMeshes.size(); ++i) m_pieceMeshes[i]->drawShadow(ctx, m_pieces->transform(i));
 #endif
 }
 
 void MeltDemoModule::defineInput() {
-    // The controls every demo shares (kke/DemoControls.h): R2 / a left
+    // The controls every demo shares (khy/DemoControls.h): R2 / a left
     // click pours, the d-pad or the number keys pick the block, LB/RB or
     // Tab its shape.
-    auto* c = m_app->getModule<kke::DemoControlsModule>();
+    auto* c = m_app->getModule<khy::DemoControlsModule>();
     if (!c) return;
     std::vector<std::string> names;
     for (const BlockPreset& p : kPresets) names.push_back(p.name);
@@ -373,17 +373,17 @@ void MeltDemoModule::defineInput() {
         m_shape = i;
         reset();
     });
-    c->relabel(kke::demo_controls::kSceneNext, "Next shape");
-    c->relabel(kke::demo_controls::kScenePrev, "Previous shape");
+    c->relabel(khy::demo_controls::kSceneNext, "Next shape");
+    c->relabel(khy::demo_controls::kScenePrev, "Previous shape");
     c->onPress("fire", "pour lava on / off", [this] { m_pouring = !m_pouring; });
     c->onPress("interact", "smooth liquid surface on / off", [this] { m_smoothSurface = !m_smoothSurface; });
-    c->onPress(kke::demo_controls::kReset, "start again", [this] { reset(); });
+    c->onPress(khy::demo_controls::kReset, "start again", [this] { reset(); });
 }
 
-// The settings (RmlUi, kke::DemoPanelModule): a controller opens them with
+// The settings (RmlUi, khy::DemoPanelModule): a controller opens them with
 // View, the keyboard with F3, the mouse just clicks.
 void MeltDemoModule::buildPanel() {
-    auto* panel = m_app->getModule<kke::DemoPanelModule>();
+    auto* panel = m_app->getModule<khy::DemoPanelModule>();
     if (!panel) return;
     auto& s = panel->section("Melt");
     s.text("{fire} pour  {item.next} next block  {scene.next} next shape  {interact} smooth surface  {reset} start again");
@@ -393,7 +393,7 @@ void MeltDemoModule::buildPanel() {
     s.choice("Shape", &m_shape, { "Block", "Arch", "Table", "Cap on a stalk" }, [this] { reset(); });
     s.toggle("Pour lava", &m_pouring);
     s.toggle("Smooth liquid surface", &m_smoothSurface);
-    s.slider("Smoothing", kke::DemoPanelModule::Ref<float>([this] { return m_surface ? &m_surface->settings().blurWorldRadius : nullptr; }), 0.01f,
+    s.slider("Smoothing", khy::DemoPanelModule::Ref<float>([this] { return m_surface ? &m_surface->settings().blurWorldRadius : nullptr; }), 0.01f,
              0.2f, "%.2f m", {}, 0.01f)
         .showIf([this] { return m_smoothSurface; });
     s.slider("Pour at", &m_spoutX, -0.6f, 0.6f, "%.2f m", {}, 0.05f);
@@ -404,7 +404,7 @@ void MeltDemoModule::buildPanel() {
     s.text([this] {
         char buf[200];
         float solid = m_block->solidAmount();
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
         if (m_pieces) solid += m_pieces->solidAmount();
 #endif
         const float left = m_block->initialSolid() > 0.0f ? solid / m_block->initialSolid() : 0.0f;
@@ -420,7 +420,7 @@ void MeltDemoModule::buildPanel() {
     });
     s.text([this] {
         char buf[200];
-        const kke::ParticleFluid::SearchStats st = m_fluid ? m_fluid->searchStats() : kke::ParticleFluid::SearchStats{};
+        const khy::ParticleFluid::SearchStats st = m_fluid ? m_fluid->searchStats() : khy::ParticleFluid::SearchStats{};
         if (!m_fluidGpu)
             std::snprintf(buf, sizeof(buf), "Liquid on %d thread(s); neighbours found on the CPU", m_pool ? m_pool->workers() : 1);
         else
@@ -433,8 +433,8 @@ void MeltDemoModule::buildPanel() {
     // Live: the block keeps melting as it was, only how it carries itself changes.
     auto applyWeight = [this] {
         const BlockPreset& p = kPresets[m_preset];
-        kke::MeltMaterial& mm = m_block->material();
-        const kke::StressLimits toy = kke::MeltMaterial{}.strength;
+        khy::MeltMaterial& mm = m_block->material();
+        const khy::StressLimits toy = khy::MeltMaterial{}.strength;
         const float k = p.strength * m_strengthScale;
         mm.carriesWeight = m_carriesWeight;
         mm.strength = { toy.compression * k, toy.tension * k, toy.shear * k };
@@ -446,7 +446,7 @@ void MeltDemoModule::buildPanel() {
     s.choice("Joint size", &m_brick, { "5 cm (finer)", "7.5 cm (cheaper)" }, applyWeight).showIf([this] { return m_carriesWeight; });
     s.text([this] {
         char buf[320];
-        const kke::MeltVolume::WeightStats& w = m_block->weightStats();
+        const khy::MeltVolume::WeightStats& w = m_block->weightStats();
         // Past 10x it's a neck melted down to a voxel or two carrying what
         // stands on it (bending on a sliver): it gives this step.
         char worst[80];
@@ -456,7 +456,7 @@ void MeltDemoModule::buildPanel() {
                       w.crushed, w.broken, m_weightMs);
         return std::string(buf);
     }).showIf([this] { return m_carriesWeight; });
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
     s.separator();
     s.toggle("Pieces fall as bodies", &m_rigidPieces, [this] { reset(); });
     s.slider("Crumble", &m_crumble, 0.0f, 3.0f, "x%.1f", [this] {
@@ -464,7 +464,7 @@ void MeltDemoModule::buildPanel() {
     }, 0.1f).showIf([this] { return m_rigidPieces; });
     s.text([this] {
         char buf[200];
-        const kke::MeltPieces::Stats st = m_pieces ? m_pieces->stats() : kke::MeltPieces::Stats{};
+        const khy::MeltPieces::Stats st = m_pieces ? m_pieces->stats() : khy::MeltPieces::Stats{};
         std::snprintf(buf, sizeof(buf), "%zu pieces falling or lying; broke up %zu, tore %zu. %.2f ms (of 16.7 ms a frame at 60 fps)", st.pieces, st.crumbled, st.torn,
                       m_piecesMs);
         return std::string(buf);
@@ -474,4 +474,4 @@ void MeltDemoModule::buildPanel() {
            "aluminium glows before it melts.");
 }
 
-} // namespace kke_melt
+} // namespace khy_melt

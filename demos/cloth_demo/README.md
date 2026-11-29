@@ -31,38 +31,38 @@ Synty assets are needed.
 
 ## Run it
 
-The executable is `cloth_demo` (`kke_add_game(cloth_demo ...)` in
+The executable is `cloth_demo` (`khy_add_game(cloth_demo ...)` in
 [CMakeLists.txt](CMakeLists.txt)). The root `CMakeLists.txt` only adds it
-when `KKE_ENABLE_JOLT` is on, which is the default.
+when `KHY_ENABLE_JOLT` is on, which is the default.
 
 ```bash
 cmake --build build --target cloth_demo
 cd build/bin
 ./demos/cloth_demo
-KKE_SKIP_INTRO=1 KKE_CLOTH_SCENE=hair ./demos/cloth_demo       # straight to the hair
-KKE_BENCHMARK=1 ./demos/cloth_demo                              # tours every scene and records frame times
+KHY_SKIP_INTRO=1 KHY_CLOTH_SCENE=hair ./demos/cloth_demo       # straight to the hair
+KHY_BENCHMARK=1 ./demos/cloth_demo                              # tours every scene and records frame times
 ```
 
 | Variable | Effect |
 |---|---|
-| `KKE_CLOTH_SCENE=fabrics\|bed\|nets\|cape\|stress\|hair\|tailor` | Start in that scene |
-| `KKE_CLOTH_PROTECTION=full\|basic\|off` | Start with that protection |
-| `KKE_CLOTH_WIND=<m/s>` | Wind speed (default 4, and 3 in the hair scene) |
-| `KKE_CLOTH_COUNT`, `KKE_CLOTH_RES` | Stress scene: sheets, vertices per side (default 16, 24) |
-| `KKE_HAIR_GUIDES`, `KKE_HAIR_PER_GUIDE` | Hair scene: guide strands per head, hairs drawn per guide (default 160, and 0 = as the style draws) |
-| `KKE_CLOTH_FOCUS=0\|1` | Between sub-steps search only near recent contacts (1, default) or everywhere (0); also the "Sub-steps only where it matters" toggle |
-| `KKE_CLOTH_REST_SUBSTEPS=0..3` | Sub-steps once all the cloth lies still (default 0 = all of them; 3 is the count to try). While it is set it wins over the "Sub-steps while layers only rest" slider, which then only shows it (docs/CLOTH.md, "Fewer sub-steps at rest") |
-| `KKE_HAIR_MOTION=0..1` | Hair scene: hair physics, 1 natural (default), 0 solid (no simulation) |
-| `KKE_HAIR_HEAD_MOTION=0..2` | Hair scene: how much the heads turn and nod (default 1; 0 = still, to watch hair come to rest; set `KKE_CLOTH_WIND=0` too) |
-| `KKE_HAIR_VOLUME=0..1`, `KKE_HAIR_COHESION=0..1` | Hair scene: the Volume and Cohesion sliders' start (default 0) |
-| `KKE_HAIR_DETAIL=0.05..1` | Hair scene: the share of hairs drawn (default 1, 0.5 on phones), for phones and slow GPUs |
-| `KKE_HAIR_SHOW=types34\|styles\|braids\|types12\|classic` | Hair scene: the catalog's page (default types 3 and 4) |
-| `KKE_HAIR_STYLES=4c,afro` | Hair scene: exactly these heads, from `hairStyleNames()` and `hairstyleNames()` |
-| `KKE_CLOTH_GPU=0\|shared` | Search for cloth pairs on the CPU only, or on the graphics queue (docs/CLOTH.md, "On the GPU") |
-| `KKE_CLOTH_GPU_CHECK=1` | Search on the GPU and the CPU and log any difference |
-| `KKE_CLOTH_TOUR=1` | Visit every scene for 14 s each (on by itself under `KKE_BENCHMARK`; the stress scene's drop every 5 s no longer keeps it there) |
-| `KKE_CLOTH_TIMING=1` | Log where the cloth time goes every 60 updates (docs/CLOTH.md, "Where the time goes") |
-| `KKE_CLOTH_CHECKSUM=60` | Log a hash of every cloth and hair vertex every 60 steps: two builds with the same hashes from the same `KKE_SEED` simulate the same, bit for bit |
+| `KHY_CLOTH_SCENE=fabrics\|bed\|nets\|cape\|stress\|hair\|tailor` | Start in that scene |
+| `KHY_CLOTH_PROTECTION=full\|basic\|off` | Start with that protection |
+| `KHY_CLOTH_WIND=<m/s>` | Wind speed (default 4, and 3 in the hair scene) |
+| `KHY_CLOTH_COUNT`, `KHY_CLOTH_RES` | Stress scene: sheets, vertices per side (default 16, 24) |
+| `KHY_HAIR_GUIDES`, `KHY_HAIR_PER_GUIDE` | Hair scene: guide strands per head, hairs drawn per guide (default 160, and 0 = as the style draws) |
+| `KHY_CLOTH_FOCUS=0\|1` | Between sub-steps search only near recent contacts (1, default) or everywhere (0); also the "Sub-steps only where it matters" toggle |
+| `KHY_CLOTH_REST_SUBSTEPS=0..3` | Sub-steps once all the cloth lies still (default 0 = all of them; 3 is the count to try). While it is set it wins over the "Sub-steps while layers only rest" slider, which then only shows it (docs/CLOTH.md, "Fewer sub-steps at rest") |
+| `KHY_HAIR_MOTION=0..1` | Hair scene: hair physics, 1 natural (default), 0 solid (no simulation) |
+| `KHY_HAIR_HEAD_MOTION=0..2` | Hair scene: how much the heads turn and nod (default 1; 0 = still, to watch hair come to rest; set `KHY_CLOTH_WIND=0` too) |
+| `KHY_HAIR_VOLUME=0..1`, `KHY_HAIR_COHESION=0..1` | Hair scene: the Volume and Cohesion sliders' start (default 0) |
+| `KHY_HAIR_DETAIL=0.05..1` | Hair scene: the share of hairs drawn (default 1, 0.5 on phones), for phones and slow GPUs |
+| `KHY_HAIR_SHOW=types34\|styles\|braids\|types12\|classic` | Hair scene: the catalog's page (default types 3 and 4) |
+| `KHY_HAIR_STYLES=4c,afro` | Hair scene: exactly these heads, from `hairStyleNames()` and `hairstyleNames()` |
+| `KHY_CLOTH_GPU=0\|shared` | Search for cloth pairs on the CPU only, or on the graphics queue (docs/CLOTH.md, "On the GPU") |
+| `KHY_CLOTH_GPU_CHECK=1` | Search on the GPU and the CPU and log any difference |
+| `KHY_CLOTH_TOUR=1` | Visit every scene for 14 s each (on by itself under `KHY_BENCHMARK`; the stress scene's drop every 5 s no longer keeps it there) |
+| `KHY_CLOTH_TIMING=1` | Log where the cloth time goes every 60 updates (docs/CLOTH.md, "Where the time goes") |
+| `KHY_CLOTH_CHECKSUM=60` | Log a hash of every cloth and hair vertex every 60 steps: two builds with the same hashes from the same `KHY_SEED` simulate the same, bit for bit |
 
 Rebindings are saved to `cloth_demo_input.json` (the name passed to
 `InputModule` in [main.cpp](src/main.cpp)).
@@ -86,7 +86,7 @@ Every demo uses the same layout, the usual third-person one ([docs/INPUT.md, "De
 | Pause menu (Controls page: rebind, Reset) | Esc | Start |
 | Controls bar big / small | H | - |
 
-The demo hangs its own jobs on the shared actions in [ClothDemoModule.cpp](src/ClothDemoModule.cpp) through `kke::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
+The demo hangs its own jobs on the shared actions in [ClothDemoModule.cpp](src/ClothDemoModule.cpp) through `khy::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
 
 The settings panel (RmlUi, on the right) has the scene, the protection,
 the wind, each scene's own settings, and a Cost section. The Cost section
@@ -118,7 +118,7 @@ controller controls, `ClothDemoModule` and the `DemoPanelModule`.
 `ClothDemoModule::init` reads the variables, builds the first scene, then
 defines the input actions and the panel.
 
-Each scene is a new `kke::RigidWorld` (`clear()`), so nothing of the last
+Each scene is a new `khy::RigidWorld` (`clear()`), so nothing of the last
 scene lingers in Jolt. `fixedUpdate` runs at 60 Hz. It sets the wind
 (steady or gusting: two slow waves and a flutter), runs each scene's
 events (the bed's later layers, the nets' balls and shots, the runner, the
@@ -220,8 +220,8 @@ turns the actions into scene changes, drops and toggles.
 | grid sizes (28 x 28 drapes, 46 x 46 blanket...) | each `build*` | detail against cost (cost grows with vertices) |
 | `contactMass` 8 and 5 kg | `buildNets` | how hard the hammock and net stop balls |
 | `maxDistance` 2, `backStop` 0.01 | `buildCape` | how far the cape may swing, how close to the back it may come |
-| `m_hairGuides` 160, `m_hairsPerGuide` 0 (the style's) | panel, `KKE_HAIR_*` | simulation cost against how full the hair looks |
-| `m_hairMotion` 1, `m_hairDetail` 1 | panel, `KKE_HAIR_MOTION`, `KKE_HAIR_DETAIL` | CPU and GPU cost against how the hair moves and how full it is |
+| `m_hairGuides` 160, `m_hairsPerGuide` 0 (the style's) | panel, `KHY_HAIR_*` | simulation cost against how full the hair looks |
+| `m_hairMotion` 1, `m_hairDetail` 1 | panel, `KHY_HAIR_MOTION`, `KHY_HAIR_DETAIL` | CPU and GPU cost against how the hair moves and how full it is |
 | shake and turn amplitudes | `stepHeads` | how hard the heads move (the panel's Head motion scales them) |
 | gust waves | `fixedUpdate` | how the wind varies |
 
@@ -229,16 +229,16 @@ turns the actions into scene changes, drops and toggles.
 
 | Feature | Header / module | Doc |
 |---|---|---|
-| Cloth, fabrics, clipping protection | `kke/Cloth.h`, `RigidWorld::addCloth` | [CLOTH.md](../../docs/CLOTH.md) |
-| Hair: guide strands, styles, scalp | `kke/Hair.h`, `RigidWorld::addHair` | [HAIR.md](../../docs/HAIR.md) |
-| Clothes from sewing patterns | `kke/Garment.h` | [CLOTH.md](../../docs/CLOTH.md) |
-| Hair drawn on the GPU | `kke/HairRenderer.h` (`shaders/hair.*`) | [HAIR.md](../../docs/HAIR.md) |
-| Rigid bodies, kinematic and cloth-only colliders | `kke/RigidWorld.h` | [MOVEMENT.md](../../docs/MOVEMENT.md) |
-| Meshes drawn from code, fabric shader, sphere impostors | `kke/SphereImpostors.h` (`DynamicMeshRenderer`, `SphereImpostorRenderer`) | [CLOTH.md](../../docs/CLOTH.md) |
+| Cloth, fabrics, clipping protection | `khy/Cloth.h`, `RigidWorld::addCloth` | [CLOTH.md](../../docs/CLOTH.md) |
+| Hair: guide strands, styles, scalp | `khy/Hair.h`, `RigidWorld::addHair` | [HAIR.md](../../docs/HAIR.md) |
+| Clothes from sewing patterns | `khy/Garment.h` | [CLOTH.md](../../docs/CLOTH.md) |
+| Hair drawn on the GPU | `khy/HairRenderer.h` (`shaders/hair.*`) | [HAIR.md](../../docs/HAIR.md) |
+| Rigid bodies, kinematic and cloth-only colliders | `khy/RigidWorld.h` | [MOVEMENT.md](../../docs/MOVEMENT.md) |
+| Meshes drawn from code, fabric shader, sphere impostors | `khy/SphereImpostors.h` (`DynamicMeshRenderer`, `SphereImpostorRenderer`) | [CLOTH.md](../../docs/CLOTH.md) |
 | Settings panel with controller support | `DemoPanelModule` | [DEMO_PANEL.md](../../docs/DEMO_PANEL.md) |
-| Rebindable actions, button prompts | `InputModule`, `kke/InputMap.h` | [INPUT.md](../../docs/INPUT.md) |
+| Rebindable actions, button prompts | `InputModule`, `khy/InputMap.h` | [INPUT.md](../../docs/INPUT.md) |
 | Mood: sky, light | `Application::setMood` | [MOODS.md](../../docs/MOODS.md) |
-| Benchmark recording | `KKE_BENCHMARK`, `BenchRecorder` | [BENCHMARKS.md](../../docs/BENCHMARKS.md) |
+| Benchmark recording | `KHY_BENCHMARK`, `BenchRecorder` | [BENCHMARKS.md](../../docs/BENCHMARKS.md) |
 
 ## Assets
 
@@ -248,7 +248,7 @@ None: shapes and the `studio` mood only.
 
 1. **Copy the folder.** `cp -r demos/cloth_demo games/my_game`, rename the
    target and namespace, and add `add_subdirectory(games/my_game)` inside
-   an `if(KKE_ENABLE_JOLT)` block in the root `CMakeLists.txt`.
+   an `if(KHY_ENABLE_JOLT)` block in the root `CMakeLists.txt`.
 2. **Give your character a cape or hair.** A cape: copy `buildCape`
    (a grid pinned at the top, skinned to the torso, `setClothJoints`
    every step). Hair: copy one head from `buildHair` and `stepHeads`, and
@@ -261,7 +261,7 @@ None: shapes and the `studio` mood only.
 5. **Budget it.** Keep a cape around 16 x 20 and a blanket around 32 x
    32. Use 100 to 200 hair guides per head. Use Basic protection for
    background cloth that never folds onto itself. Check the Cost section,
-   or `kke_bench --filter cloth_` / `hair_`.
+   or `khy_bench --filter cloth_` / `hair_`.
 6. **Read next:** [CLOTH.md](../../docs/CLOTH.md),
    [HAIR.md](../../docs/HAIR.md), [DEMO_PANEL.md](../../docs/DEMO_PANEL.md).
 

@@ -1,11 +1,11 @@
-// Lua for a charged strike: see kke/LuaCharge.h.
-#include "kke/LuaCharge.h"
+// Lua for a charged strike: see khy/LuaCharge.h.
+#include "khy/LuaCharge.h"
 
 #include <lua.h>
 
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -85,4 +85,4 @@ void pushChargeState(lua_State* L, const ChargeState& st) {
     lua_setfield(L, -2, "damage");
 }
 
-} // namespace kke
+} // namespace khy

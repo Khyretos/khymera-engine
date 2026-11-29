@@ -1,12 +1,12 @@
-#include "kke/Fasteners.h"
+#include "khy/Fasteners.h"
 
-#include "kke/BulletDamage.h"
+#include "khy/BulletDamage.h"
 
 #include <algorithm>
 #include <cmath>
 #include <limits>
 
-namespace kke {
+namespace khy {
 
 const char* fastenerKindName(FastenerKind kind) {
     switch (kind) {
@@ -321,4 +321,4 @@ void Fasteners::update(float dt) {
         if (auto it = m_list.find(id); it != m_list.end()) letGo(id, it->second);
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,8 +1,8 @@
-// Recording AV1 WebM (kke/Video.h Recorder): RGBA pictures made into YUV 4:2:0 (BT.709, limited range), encoded by
+// Recording AV1 WebM (khy/Video.h Recorder): RGBA pictures made into YUV 4:2:0 (BT.709, limited range), encoded by
 // SVT-AV1 on a thread of its own, the sound by Opus, and both written by libwebm's mkvmuxer when the recording ends.
 
-#include "kke/Branding.h"
-#include "kke/Video.h"
+#include "khy/Branding.h"
+#include "khy/Video.h"
 
 #include <algorithm>
 #include <condition_variable>
@@ -12,18 +12,18 @@
 #include <system_error>
 #include <thread>
 
-#if KKE_HAVE_VIDEO_RECORDING
+#if KHY_HAVE_VIDEO_RECORDING
 #include <EbSvtAv1Enc.h>
 #include <mkvmuxer/mkvmuxer.h>
 #include <mkvmuxer/mkvwriter.h>
 #include <opus.h>
 #endif
 
-namespace kke::video {
+namespace khy::video {
 
 Recorder::~Recorder() = default;
 
-#if KKE_HAVE_VIDEO_RECORDING
+#if KHY_HAVE_VIDEO_RECORDING
 
 bool recordingAvailable() { return true; }
 
@@ -390,10 +390,10 @@ std::unique_ptr<Recorder> Recorder::start(const std::filesystem::path& file, int
 bool recordingAvailable() { return false; }
 
 std::unique_ptr<Recorder> Recorder::start(const std::filesystem::path&, int, int, const RecordOptions&, std::string* error) {
-    if (error) *error = "this build records no video (KKE_ENABLE_VIDEO_RECORDING is off: phones and the web don't record)";
+    if (error) *error = "this build records no video (KHY_ENABLE_VIDEO_RECORDING is off: phones and the web don't record)";
     return nullptr;
 }
 
 #endif
 
-} // namespace kke::video
+} // namespace khy::video

@@ -1,7 +1,7 @@
-#include "kke/ProbeMeshScene.h"
+#include "khy/ProbeMeshScene.h"
 
-#include "kke/CookedFile.h"
-#include "kke/ModelAsset.h"
+#include "khy/CookedFile.h"
+#include "khy/ModelAsset.h"
 
 #include <stb_image.h>
 
@@ -10,7 +10,7 @@
 #include <cstdint>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -247,4 +247,4 @@ ProbeHit ProbeMeshScene::trace(const glm::vec3& origin, const glm::vec3& dir, fl
     return out;
 }
 
-} // namespace kke
+} // namespace khy

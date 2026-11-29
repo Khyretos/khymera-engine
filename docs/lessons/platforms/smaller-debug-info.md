@@ -9,12 +9,12 @@ tasks: [218, 218b]
 tags: [size, debug info, strip, windows, bake, package, dwarf]
 what: "Every demo was about 700 MB (the whole bin/ about 28 GB, packaging ran out of disk) and the Windows download kept its symbols."
 why: "The default build type is Debug and each program links the whole engine statically with full DWARF. Players should download a small package, and a developer's disk should not fill up."
-how: "CMakeLists.txt compresses the DWARF (-gz and --compress-debug-sections=zlib, option KKE_COMPRESS_DEBUG_INFO, on): about half the size and gdb reads it as it is. tools/bake now passes --strip to package.sh for the Windows download too (it only did for Linux)."
+how: "CMakeLists.txt compresses the DWARF (-gz and --compress-debug-sections=zlib, option KHY_COMPRESS_DEBUG_INFO, on): about half the size and gdb reads it as it is. tools/bake now passes --strip to package.sh for the Windows download too (it only did for Linux)."
 purpose: "Keep a developer's bin/ and a player's download small; ship stripped programs."
 kees: "I also need to understand why the games have ballooned to be 800 megabytes a demo ... anything that is not shipped within the game or tools should not be in the game"
 source: Kees voice note 25, 2026-11-16; build thread, 2026-11-21 (28 GB bin/)
 settings:
-  - name: KKE_COMPRESS_DEBUG_INFO
+  - name: KHY_COMPRESS_DEBUG_INFO
     default: "ON"
     range: "ON or OFF"
     does: "compress the debug info of GCC/Clang builds (not Apple, Android, web)"

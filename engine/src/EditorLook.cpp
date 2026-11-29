@@ -1,13 +1,13 @@
-#include "kke/EditorLook.h"
+#include "khy/EditorLook.h"
 
-#include "kke/ColorLut.h"
-#include "kke/Mood.h"
+#include "khy/ColorLut.h"
+#include "khy/Mood.h"
 
 #include <algorithm>
 #include <cmath>
 #include <utility>
 
-namespace kke::editor {
+namespace khy::editor {
 namespace {
 
 float encode(float c) { return c <= 0.0031308f ? c * 12.92f : 1.055f * std::pow(c, 1.0f / 2.4f) - 0.055f; }
@@ -186,4 +186,4 @@ void WeatherHistory::add(float time, const WeatherState& s) {
     m_flash = 0.0f;
 }
 
-} // namespace kke::editor
+} // namespace khy::editor

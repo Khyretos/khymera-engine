@@ -1,8 +1,8 @@
 // Project tilemaps (ScriptTwoDProject.cpp): the 2D panel's Tile picture and New tilemap, kept in twod_project.json.
 
-#include "kke/ScriptTwoD.h"
-#include "kke/ScriptVM.h"
-#include "kke/modules/EditorModule.h"
+#include "khy/ScriptTwoD.h"
+#include "khy/ScriptVM.h"
+#include "khy/modules/EditorModule.h"
 
 #include <gtest/gtest.h>
 
@@ -23,7 +23,7 @@ namespace {
 struct Project {
     fs::path root;
     Project() {
-        root = fs::temp_directory_path() / ("kke_twod_project_" + std::to_string(reinterpret_cast<uintptr_t>(this)));
+        root = fs::temp_directory_path() / ("khy_twod_project_" + std::to_string(reinterpret_cast<uintptr_t>(this)));
         fs::remove_all(root);
         fs::create_directories(root / "scripts");
         fs::create_directories(root / "assets");
@@ -50,14 +50,14 @@ struct Project {
         for (size_t i = 54; i < b.size(); ++i) b[i] = 200;
         std::ofstream(path, std::ios::binary).write(reinterpret_cast<const char*>(b.data()), std::streamsize(b.size()));
     }
-    void attach(kke::ScriptTwoD& t) const { t.searchDirs = { root / "scripts" }; }
+    void attach(khy::ScriptTwoD& t) const { t.searchDirs = { root / "scripts" }; }
 };
 
 } // namespace
 
 TEST(TwoDProject, ProjectFolderIsTheParentOfScripts) {
     Project p;
-    kke::ScriptTwoD t(nullptr);
+    khy::ScriptTwoD t(nullptr);
     p.attach(t);
     EXPECT_EQ(t.projectFolder(), p.root);
     EXPECT_EQ(t.projectFile(), p.root / "twod_project.json");
@@ -65,7 +65,7 @@ TEST(TwoDProject, ProjectFolderIsTheParentOfScripts) {
 
 TEST(TwoDProject, AtlasIsCutIntoTiles) {
     Project p;
-    kke::ScriptTwoD t(nullptr);
+    khy::ScriptTwoD t(nullptr);
     p.attach(t);
     std::string err;
     ASSERT_TRUE(t.addProjectAtlas("dungeon", "assets/tiles.bmp", 32, &err)) << err;
@@ -84,7 +84,7 @@ TEST(TwoDProject, AtlasIsCutIntoTiles) {
 
 TEST(TwoDProject, BadAnswersSayWhy) {
     Project p;
-    kke::ScriptTwoD t(nullptr);
+    khy::ScriptTwoD t(nullptr);
     p.attach(t);
     std::string err;
     EXPECT_FALSE(t.addProjectAtlas("", "assets/tiles.bmp", 32, &err));
@@ -112,19 +112,19 @@ TEST(TwoDProject, SavedProjectComesBackTileForTile) {
     Project p;
     std::string err;
     {
-        kke::ScriptTwoD t(nullptr);
+        khy::ScriptTwoD t(nullptr);
         p.attach(t);
         ASSERT_TRUE(t.addProjectAtlas("dungeon", "assets/tiles.bmp", 32, &err)) << err;
         const int id = t.addProjectMap("level", "dungeon", 5, 4, 2.0f, &err);
         ASSERT_GE(id, 0) << err;
-        kke::Tilemap* m = t.editableMap(id);
+        khy::Tilemap* m = t.editableMap(id);
         ASSERT_NE(m, nullptr);
         m->set(0, 0, 3);
         m->set(4, 3, 7);
         m->setSolid(3, false);
         ASSERT_TRUE(t.saveProject(nullptr, &err)) << err;
     }
-    kke::ScriptTwoD again(nullptr);
+    khy::ScriptTwoD again(nullptr);
     p.attach(again);
     ASSERT_TRUE(again.loadProject(&err)) << err;
     ASSERT_EQ(again.projectAtlases().size(), 1u);
@@ -135,7 +135,7 @@ TEST(TwoDProject, SavedProjectComesBackTileForTile) {
     EXPECT_EQ(infos[0].width, 5);
     EXPECT_EQ(infos[0].height, 4);
     EXPECT_FLOAT_EQ(infos[0].tileSize, 2.0f);
-    kke::Tilemap* m = again.editableMap(infos[0].id);
+    khy::Tilemap* m = again.editableMap(infos[0].id);
     ASSERT_NE(m, nullptr);
     EXPECT_EQ(m->at(0, 0), 3);
     EXPECT_EQ(m->at(4, 3), 7);
@@ -146,7 +146,7 @@ TEST(TwoDProject, SavedProjectComesBackTileForTile) {
 
 TEST(TwoDProject, UndoTakesAMapAndAnAtlasAway) {
     Project p;
-    kke::ScriptTwoD t(nullptr);
+    khy::ScriptTwoD t(nullptr);
     p.attach(t);
     std::string err;
     ASSERT_TRUE(t.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
@@ -162,7 +162,7 @@ TEST(TwoDProject, UndoTakesAMapAndAnAtlasAway) {
 
 TEST(TwoDProject, NoFileMeansNothingToLoad) {
     Project p;
-    kke::ScriptTwoD t(nullptr);
+    khy::ScriptTwoD t(nullptr);
     p.attach(t);
     std::string err;
     EXPECT_TRUE(t.loadProject(&err));
@@ -172,7 +172,7 @@ TEST(TwoDProject, NoFileMeansNothingToLoad) {
 TEST(TwoDProject, ABadFileIsRefusedWithItsName) {
     Project p;
     std::ofstream(p.root / "twod_project.json") << "{\"format\": \"something-else\"}";
-    kke::ScriptTwoD t(nullptr);
+    khy::ScriptTwoD t(nullptr);
     p.attach(t);
     std::string err;
     EXPECT_FALSE(t.loadProject(&err));
@@ -182,8 +182,8 @@ TEST(TwoDProject, ABadFileIsRefusedWithItsName) {
 // ---- Project dungeons (G5)
 
 namespace {
-kke::ScriptTwoD::ProjectDungeon settings(int seed = 7) {
-    kke::ScriptTwoD::ProjectDungeon d;
+khy::ScriptTwoD::ProjectDungeon settings(int seed = 7) {
+    khy::ScriptTwoD::ProjectDungeon d;
     d.seed = seed;
     d.rooms = 8;
     d.enemiesPerRoom = 2;
@@ -196,7 +196,7 @@ kke::ScriptTwoD::ProjectDungeon settings(int seed = 7) {
 
 TEST(TwoDDungeon, NeedsATilePictureAndTwoTiles) {
     Project p;
-    kke::ScriptTwoD t(nullptr);
+    khy::ScriptTwoD t(nullptr);
     p.attach(t);
     std::string err;
     auto d = settings();
@@ -210,7 +210,7 @@ TEST(TwoDDungeon, NeedsATilePictureAndTwoTiles) {
 
 TEST(TwoDDungeon, MakesWallsFloorEnemiesAndCoins) {
     Project p;
-    kke::ScriptTwoD t(nullptr);
+    khy::ScriptTwoD t(nullptr);
     p.attach(t);
     std::string err;
     ASSERT_TRUE(t.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
@@ -218,7 +218,7 @@ TEST(TwoDDungeon, MakesWallsFloorEnemiesAndCoins) {
     ASSERT_TRUE(t.makeProjectDungeon(d, &err)) << err;
     ASSERT_GE(d.roomList.size(), 2u);
     ASSERT_EQ(t.mapInfos().size(), 1u);
-    kke::Tilemap* map = t.editableMap(t.mapInfos()[0].id);
+    khy::Tilemap* map = t.editableMap(t.mapInfos()[0].id);
     ASSERT_NE(map, nullptr);
     EXPECT_EQ(map->width(), d.width);
     EXPECT_EQ(map->height(), d.height);
@@ -251,7 +251,7 @@ TEST(TwoDDungeon, SameSeedSameDungeon) {
     Project p;
     std::string err;
     auto make = [&](int seed) {
-        kke::ScriptTwoD t(nullptr);
+        khy::ScriptTwoD t(nullptr);
         p.attach(t);
         EXPECT_TRUE(t.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
         auto d = settings(seed);
@@ -268,9 +268,9 @@ TEST(TwoDDungeon, SameSeedSameDungeon) {
 TEST(TwoDDungeon, SavedAndLoadedAgainAndUndone) {
     Project p;
     std::string err;
-    kke::ScriptTwoD::ProjectDungeon d = settings();
+    khy::ScriptTwoD::ProjectDungeon d = settings();
     {
-        kke::ScriptTwoD t(nullptr);
+        khy::ScriptTwoD t(nullptr);
         p.attach(t);
         ASSERT_TRUE(t.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
         const auto before = t.snapshotProjectDungeon("dungeon");
@@ -280,7 +280,7 @@ TEST(TwoDDungeon, SavedAndLoadedAgainAndUndone) {
         EXPECT_TRUE(t.mapInfos().empty());
         EXPECT_TRUE(t.projectDungeons().empty());
     }
-    kke::ScriptTwoD again(nullptr);
+    khy::ScriptTwoD again(nullptr);
     p.attach(again);
     ASSERT_TRUE(again.loadProject(&err)) << err;
     ASSERT_EQ(again.projectDungeons().size(), 1u);
@@ -291,14 +291,14 @@ TEST(TwoDDungeon, SavedAndLoadedAgainAndUndone) {
     EXPECT_EQ(l.exit, d.exit);
     ASSERT_EQ(l.roomList.size(), d.roomList.size());
     ASSERT_EQ(again.mapInfos().size(), 1u);
-    kke::Tilemap* m = again.editableMap(again.mapInfos()[0].id);
+    khy::Tilemap* m = again.editableMap(again.mapInfos()[0].id);
     ASSERT_NE(m, nullptr);
     EXPECT_EQ(m->at(d.start.x, d.start.y), 3);
 }
 
 TEST(TwoDDungeon, MakingAgainKeepsOneMapAndReplacesTheDungeon) {
     Project p;
-    kke::ScriptTwoD t(nullptr);
+    khy::ScriptTwoD t(nullptr);
     p.attach(t);
     std::string err;
     ASSERT_TRUE(t.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
@@ -315,7 +315,7 @@ TEST(TwoDDungeon, MakingAgainKeepsOneMapAndReplacesTheDungeon) {
 
 TEST(TwoDDungeon, AViewThatIsNotOneIsRefused) {
     Project p;
-    kke::ScriptTwoD t(nullptr);
+    khy::ScriptTwoD t(nullptr);
     p.attach(t);
     std::string err;
     ASSERT_TRUE(t.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
@@ -327,7 +327,7 @@ TEST(TwoDDungeon, AViewThatIsNotOneIsRefused) {
 
 TEST(TwoDDungeon, SideScrollerIsAWalkableRowOfChambers) {
     Project p;
-    kke::ScriptTwoD t(nullptr);
+    khy::ScriptTwoD t(nullptr);
     p.attach(t);
     std::string err;
     ASSERT_TRUE(t.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
@@ -336,7 +336,7 @@ TEST(TwoDDungeon, SideScrollerIsAWalkableRowOfChambers) {
     ASSERT_TRUE(t.makeProjectDungeon(d, &err)) << err;
     EXPECT_TRUE(d.gravity);
     ASSERT_EQ(t.mapInfos().size(), 1u);
-    const kke::Tilemap* map = t.editableMap(t.mapInfos()[0].id);
+    const khy::Tilemap* map = t.editableMap(t.mapInfos()[0].id);
     ASSERT_NE(map, nullptr);
     EXPECT_GT(map->width(), map->height()); // a row of chambers
     auto solid = [&](int x, int y) { return x < 0 || y < 0 || x >= map->width() || y >= map->height() || map->solid(map->at(x, y)); };
@@ -370,7 +370,7 @@ TEST(TwoDDungeon, TheViewIsKeptWithTheDungeon) {
     Project p;
     std::string err;
     {
-        kke::ScriptTwoD t(nullptr);
+        khy::ScriptTwoD t(nullptr);
         p.attach(t);
         ASSERT_TRUE(t.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
         auto d = settings();
@@ -378,7 +378,7 @@ TEST(TwoDDungeon, TheViewIsKeptWithTheDungeon) {
         ASSERT_TRUE(t.makeProjectDungeon(d, &err)) << err;
         ASSERT_TRUE(t.saveProject(nullptr, &err)) << err;
     }
-    kke::ScriptTwoD again(nullptr);
+    khy::ScriptTwoD again(nullptr);
     p.attach(again);
     ASSERT_TRUE(again.loadProject(&err)) << err;
     ASSERT_EQ(again.projectDungeons().size(), 1u);
@@ -390,7 +390,7 @@ TEST(TwoDDungeon, TheViewIsKeptWithTheDungeon) {
 
 TEST(TwoDDungeon, IsometricKeepsAHiddenCollisionGridAndDrawsADiamondPicture) {
     Project p;
-    kke::ScriptTwoD t(nullptr);
+    khy::ScriptTwoD t(nullptr);
     p.attach(t);
     std::string err;
     ASSERT_TRUE(t.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
@@ -400,8 +400,8 @@ TEST(TwoDDungeon, IsometricKeepsAHiddenCollisionGridAndDrawsADiamondPicture) {
     EXPECT_FALSE(d.gravity);
     const auto infos = t.mapInfos();
     ASSERT_EQ(infos.size(), 2u); // the collision grid and the picture
-    const kke::ScriptTwoD::MapInfo* grid = nullptr;
-    const kke::ScriptTwoD::MapInfo* view = nullptr;
+    const khy::ScriptTwoD::MapInfo* grid = nullptr;
+    const khy::ScriptTwoD::MapInfo* view = nullptr;
     for (const auto& m : infos) (t.projectMapName(m.id).empty() ? view : grid) = &m;
     ASSERT_NE(grid, nullptr);
     ASSERT_NE(view, nullptr);
@@ -411,8 +411,8 @@ TEST(TwoDDungeon, IsometricKeepsAHiddenCollisionGridAndDrawsADiamondPicture) {
     EXPECT_TRUE(view->visible);
     EXPECT_EQ(view->width, grid->width);
     // The picture shows every floor cell and the walls right next to a floor; rock deep inside stays empty.
-    const kke::Tilemap* g = t.editableMap(grid->id);
-    const kke::Tilemap* v = t.editableMap(view->id);
+    const khy::Tilemap* g = t.editableMap(grid->id);
+    const khy::Tilemap* v = t.editableMap(view->id);
     ASSERT_NE(g, nullptr);
     ASSERT_NE(v, nullptr);
     int floors = 0, rim = 0, empty = 0;
@@ -433,7 +433,7 @@ TEST(TwoDDungeon, IsometricKeepsAHiddenCollisionGridAndDrawsADiamondPicture) {
     EXPECT_GT(rim, 0);
     EXPECT_GT(empty, 0); // not every rock cell is drawn
     // Painting a floor tile on the grid reaches the picture on the next update.
-    kke::Tilemap* gm = t.editableMap(grid->id);
+    khy::Tilemap* gm = t.editableMap(grid->id);
     gm->set(1, 1, 3);
     t.update(0.0f);
     EXPECT_EQ(t.editableMap(view->id)->at(1, 1), 3);
@@ -441,7 +441,7 @@ TEST(TwoDDungeon, IsometricKeepsAHiddenCollisionGridAndDrawsADiamondPicture) {
 
 TEST(TwoDDungeon, IsometricPointsGoThereAndBack) {
     Project p;
-    kke::ScriptTwoD t(nullptr);
+    khy::ScriptTwoD t(nullptr);
     p.attach(t);
     std::string err;
     ASSERT_TRUE(t.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
@@ -465,7 +465,7 @@ TEST(TwoDDungeon, IsometricPointsGoThereAndBack) {
     EXPECT_GT(c.x, a.x);
     EXPECT_GT(c.y, a.y);
     // A top-down dungeon has no isometric picture.
-    kke::ScriptTwoD u(nullptr);
+    khy::ScriptTwoD u(nullptr);
     p.attach(u);
     ASSERT_TRUE(u.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
     auto e = settings();
@@ -478,7 +478,7 @@ TEST(TwoDDungeon, IsometricComesBackAfterSaveAndLoadAndGoesWithUndo) {
     Project p;
     std::string err;
     {
-        kke::ScriptTwoD t(nullptr);
+        khy::ScriptTwoD t(nullptr);
         p.attach(t);
         ASSERT_TRUE(t.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
         const auto before = t.snapshotProjectDungeon("dungeon");
@@ -489,7 +489,7 @@ TEST(TwoDDungeon, IsometricComesBackAfterSaveAndLoadAndGoesWithUndo) {
         t.restoreProjectDungeon("dungeon", before);
         EXPECT_TRUE(t.mapInfos().empty()); // the picture went with the grid
     }
-    kke::ScriptTwoD again(nullptr);
+    khy::ScriptTwoD again(nullptr);
     p.attach(again);
     ASSERT_TRUE(again.loadProject(&err)) << err;
     EXPECT_EQ(again.mapInfos().size(), 2u);
@@ -499,7 +499,7 @@ TEST(TwoDDungeon, IsometricComesBackAfterSaveAndLoadAndGoesWithUndo) {
 
 TEST(TwoDDungeon, MakingItTopDownAgainDropsThePicture) {
     Project p;
-    kke::ScriptTwoD t(nullptr);
+    khy::ScriptTwoD t(nullptr);
     p.attach(t);
     std::string err;
     ASSERT_TRUE(t.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
@@ -515,7 +515,7 @@ TEST(TwoDDungeon, MakingItTopDownAgainDropsThePicture) {
 
 TEST(TwoDDungeon, TheCameraFitsTheWholeDungeonUnlessAScriptChoseOne) {
     Project p;
-    kke::ScriptTwoD t(nullptr);
+    khy::ScriptTwoD t(nullptr);
     p.attach(t);
     std::string err;
     ASSERT_TRUE(t.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
@@ -529,7 +529,7 @@ TEST(TwoDDungeon, TheCameraFitsTheWholeDungeonUnlessAScriptChoseOne) {
 
 TEST(TwoDDungeon, TheEditorsSceneViewIsWhereTheCameraLooks) {
     Project p;
-    kke::ScriptTwoD t(nullptr);
+    khy::ScriptTwoD t(nullptr);
     p.attach(t);
     std::string err;
     ASSERT_TRUE(t.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
@@ -553,7 +553,7 @@ TEST(TwoDDungeon, TheEditorsSceneViewIsWhereTheCameraLooks) {
 
 TEST(TwoDDungeon, TheSideViewLooksAtTheFirstChamberAndTheAirIsEmpty) {
     Project p;
-    kke::ScriptTwoD t(nullptr);
+    khy::ScriptTwoD t(nullptr);
     p.attach(t);
     std::string err;
     ASSERT_TRUE(t.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
@@ -563,26 +563,26 @@ TEST(TwoDDungeon, TheSideViewLooksAtTheFirstChamberAndTheAirIsEmpty) {
     const auto& first = d.roomList.front();
     EXPECT_NEAR(t.cameraCentre().x, float(first.x) + float(first.w) * 0.5f, 1e-3f);
     EXPECT_NEAR(t.cameraHeight(), float(first.h + 4), 1e-3f); // about one chamber's height: tiles big enough to read
-    const kke::Tilemap* map = t.editableMap(t.mapInfos()[0].id);
+    const khy::Tilemap* map = t.editableMap(t.mapInfos()[0].id);
     EXPECT_EQ(map->at(d.start.x, d.start.y), 0); // the air is empty, not a floor tile
     EXPECT_EQ(map->at(d.start.x, d.start.y - 1), 9); // the rock under it is the wall tile
 }
 
 TEST(TwoDDungeon, WallsAndFloorDifferInColourAndInBrightness) {
     Project p;
-    kke::ScriptTwoD t(nullptr);
+    khy::ScriptTwoD t(nullptr);
     p.attach(t);
     std::string err;
     ASSERT_TRUE(t.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
     auto lum = [](const glm::vec4& c) { return 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b; };
     for (const char* view : { "top-down", "isometric", "side-scroller" }) {
-        kke::ScriptTwoD u(nullptr);
+        khy::ScriptTwoD u(nullptr);
         p.attach(u);
         ASSERT_TRUE(u.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
         auto d = settings();
         d.view = view;
         ASSERT_TRUE(u.makeProjectDungeon(d, &err)) << err;
-        std::vector<kke::ScriptTwoD::Quad> quads;
+        std::vector<khy::ScriptTwoD::Quad> quads;
         u.buildQuads(16.0f / 9.0f, quads);
         std::vector<glm::vec4> colours; // the colours of the drawn tiles (not the paper)
         for (const auto& q : quads)
@@ -603,7 +603,7 @@ TEST(TwoDDungeon, TheColoursAreKeptWithTheDungeon) {
     Project p;
     std::string err;
     {
-        kke::ScriptTwoD t(nullptr);
+        khy::ScriptTwoD t(nullptr);
         p.attach(t);
         ASSERT_TRUE(t.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
         auto d = settings();
@@ -612,12 +612,12 @@ TEST(TwoDDungeon, TheColoursAreKeptWithTheDungeon) {
         ASSERT_TRUE(t.makeProjectDungeon(d, &err)) << err;
         ASSERT_TRUE(t.saveProject(nullptr, &err)) << err;
     }
-    kke::ScriptTwoD again(nullptr);
+    khy::ScriptTwoD again(nullptr);
     p.attach(again);
     ASSERT_TRUE(again.loadProject(&err)) << err;
     ASSERT_EQ(again.projectDungeons().size(), 1u);
     EXPECT_NEAR(again.projectDungeons()[0].wallColour.z, 0.3f, 1e-4f);
-    std::vector<kke::ScriptTwoD::Quad> quads;
+    std::vector<khy::ScriptTwoD::Quad> quads;
     again.buildQuads(16.0f / 9.0f, quads);
     bool sawWall = false;
     for (const auto& q : quads)
@@ -630,8 +630,8 @@ TEST(TwoDDungeon, TheColoursAreKeptWithTheDungeon) {
 TEST(TwoDDrawing, ASpriteWithOneSizeZeroKeepsThePicturesProportions) {
     Project p;
     Project::writeBmp(p.root / "scripts" / "tall.bmp", 64, 128); // a spear: twice as tall as wide
-    kke::ScriptVM vm;
-    kke::ScriptTwoD t(nullptr);
+    khy::ScriptVM vm;
+    khy::ScriptTwoD t(nullptr);
     p.attach(t);
     t.bind(vm);
     ASSERT_TRUE(vm.runString(R"(
@@ -640,7 +640,7 @@ TEST(TwoDDrawing, ASpriteWithOneSizeZeroKeepsThePicturesProportions) {
         twod.sprite{atlas = "tall", pos = Vec(5, 0), size = Vec(0.5, 0)}
         twod.sprite{atlas = "tall", pos = Vec(9, 0), size = Vec(0, 0)}   -- both 0: one tile high
     )", "game.lua")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
-    std::vector<kke::ScriptTwoD::Quad> quads;
+    std::vector<khy::ScriptTwoD::Quad> quads;
     t.buildQuads(16.0f / 9.0f, quads);
     std::vector<glm::vec2> sizes; // each sprite's width and height as drawn
     for (const auto& q : quads)
@@ -653,19 +653,19 @@ TEST(TwoDDrawing, ASpriteWithOneSizeZeroKeepsThePicturesProportions) {
 
 TEST(TwoDDrawing, SmoothCellsStayHalfATexelInsideAndPixelCellsDoNot) {
     Project p;
-    kke::ScriptTwoD smooth(nullptr), pixel(nullptr);
+    khy::ScriptTwoD smooth(nullptr), pixel(nullptr);
     p.attach(smooth);
     p.attach(pixel);
     std::string err;
     ASSERT_TRUE(smooth.addProjectAtlas("a", "assets/tiles.bmp", 32, &err, true)) << err;
     ASSERT_TRUE(pixel.addProjectAtlas("a", "assets/tiles.bmp", 32, &err, false)) << err;
-    for (kke::ScriptTwoD* t : { &smooth, &pixel }) {
+    for (khy::ScriptTwoD* t : { &smooth, &pixel }) {
         const int id = t->addProjectMap("m", "a", 1, 1, 1.0f, &err);
         ASSERT_GE(id, 0) << err;
         t->editableMap(id)->set(0, 0, 2); // the second cell of the 128 x 64 sheet: x from 32 to 64 px, y from 0 to 32
     }
-    auto uvOf = [](kke::ScriptTwoD& t) {
-        std::vector<kke::ScriptTwoD::Quad> quads;
+    auto uvOf = [](khy::ScriptTwoD& t) {
+        std::vector<khy::ScriptTwoD::Quad> quads;
         t.buildQuads(1.0f, quads);
         for (const auto& q : quads)
             if (q.atlas >= 0) return q.uv;
@@ -684,8 +684,8 @@ TEST(TwoDDrawing, SmoothCellsStayHalfATexelInsideAndPixelCellsDoNot) {
 
 TEST(TwoDDrawing, PixelsPerUnitMakesTheZoomWholeAndTheCameraLandOnWholePixels) {
     Project p;
-    kke::ScriptVM vm;
-    kke::ScriptTwoD t(nullptr);
+    khy::ScriptVM vm;
+    khy::ScriptTwoD t(nullptr);
     p.attach(t);
     t.bind(vm);
     ASSERT_TRUE(vm.runString(R"(
@@ -712,14 +712,14 @@ TEST(TwoDDrawing, TheFilterAndThePixelsPerUnitAreKeptInTheProject) {
     Project p;
     std::string err;
     {
-        kke::ScriptTwoD t(nullptr);
+        khy::ScriptTwoD t(nullptr);
         p.attach(t);
         ASSERT_TRUE(t.addProjectAtlas("soft", "assets/tiles.bmp", 32, &err, true)) << err;
         ASSERT_TRUE(t.addProjectAtlas("crisp", "assets/tiles.bmp", 32, &err, false)) << err;
         t.setPixelsPerUnit(48.0f);
         ASSERT_TRUE(t.saveProject(nullptr, &err)) << err;
     }
-    kke::ScriptTwoD again(nullptr);
+    khy::ScriptTwoD again(nullptr);
     p.attach(again);
     ASSERT_TRUE(again.loadProject(&err)) << err;
     ASSERT_EQ(again.projectAtlases().size(), 2u);
@@ -734,15 +734,15 @@ TEST(TwoDProjectScripts, TheDungeonAndTheTilePictureAreThereWhenTheScriptStarts)
     Project p;
     std::string err;
     {
-        kke::ScriptTwoD t(nullptr);
+        khy::ScriptTwoD t(nullptr);
         p.attach(t);
         ASSERT_TRUE(t.addProjectAtlas("tiles", "assets/tiles.bmp", 32, &err)) << err;
         auto d = settings();
         ASSERT_TRUE(t.makeProjectDungeon(d, &err)) << err;
         ASSERT_TRUE(t.saveProject(nullptr, &err)) << err;
     }
-    kke::ScriptVM vm;
-    kke::ScriptTwoD again(nullptr);
+    khy::ScriptVM vm;
+    khy::ScriptTwoD again(nullptr);
     p.attach(again);
     again.bind(vm); // no update has run: the project must already be loaded
     ASSERT_TRUE(vm.runString(R"(
@@ -759,8 +759,8 @@ TEST(TwoDProject, AnImportedPictureIsFoundByItsNameAlone) {
     Project p;
     fs::create_directories(p.root / "assets" / "textures");
     Project::writeBmp(p.root / "assets" / "textures" / "hero.bmp", 16, 16);
-    kke::ScriptVM vm;
-    kke::ScriptTwoD t(nullptr);
+    khy::ScriptVM vm;
+    khy::ScriptTwoD t(nullptr);
     p.attach(t);
     t.bind(vm);
     ASSERT_TRUE(vm.runString(R"(
@@ -770,20 +770,20 @@ TEST(TwoDProject, AnImportedPictureIsFoundByItsNameAlone) {
     )", "game.lua")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
 }
 
-// A helper, not a test: with KKE_WRITE_FIXTURE_DIR set it writes a project (a tile picture and a dungeon of KKE_FIXTURE_VIEW) so the kit scripts can be
-// run headless on a real dungeon (tools/check_game with KKE_PROJECT_DIR). Skipped otherwise.
+// A helper, not a test: with KHY_WRITE_FIXTURE_DIR set it writes a project (a tile picture and a dungeon of KHY_FIXTURE_VIEW) so the kit scripts can be
+// run headless on a real dungeon (tools/check_game with KHY_PROJECT_DIR). Skipped otherwise.
 TEST(TwoDFixtures, WriteAProjectForThePictures) {
-    const char* dir = std::getenv("KKE_WRITE_FIXTURE_DIR");
-    if (!dir || !*dir) GTEST_SKIP() << "KKE_WRITE_FIXTURE_DIR is not set";
-    const char* view = std::getenv("KKE_FIXTURE_VIEW");
-    const char* image = std::getenv("KKE_FIXTURE_IMAGE");
-    const char* floorTile = std::getenv("KKE_FIXTURE_FLOOR");
-    const char* wallTile = std::getenv("KKE_FIXTURE_WALL");
-    kke::ScriptTwoD t(nullptr);
+    const char* dir = std::getenv("KHY_WRITE_FIXTURE_DIR");
+    if (!dir || !*dir) GTEST_SKIP() << "KHY_WRITE_FIXTURE_DIR is not set";
+    const char* view = std::getenv("KHY_FIXTURE_VIEW");
+    const char* image = std::getenv("KHY_FIXTURE_IMAGE");
+    const char* floorTile = std::getenv("KHY_FIXTURE_FLOOR");
+    const char* wallTile = std::getenv("KHY_FIXTURE_WALL");
+    khy::ScriptTwoD t(nullptr);
     t.searchDirs = { fs::path(dir) / "scripts" };
     std::string err;
     ASSERT_TRUE(t.addProjectAtlas("tiles", image ? image : "assets/kenney/tilesheet.png", 64, &err)) << err;
-    kke::ScriptTwoD::ProjectDungeon d;
+    khy::ScriptTwoD::ProjectDungeon d;
     d.view = view ? view : "top-down";
     d.floorTile = floorTile ? std::atoi(floorTile) : 1;
     d.wallTile = wallTile ? std::atoi(wallTile) : 7;
@@ -795,7 +795,7 @@ TEST(TwoDFixtures, WriteAProjectForThePictures) {
 // m_projectFilesSerial goes up) and when the list is opened (a file copied in by hand), never only once.
 TEST(TwoDProject, APictureImportedLaterIsInThePictureList) {
     Project p;
-    kke::EditorModule::ProjectPictures pics;
+    khy::EditorModule::ProjectPictures pics;
     EXPECT_TRUE(pics.refresh(p.root, 0));
     ASSERT_EQ(pics.files, (std::vector<std::string>{ "assets/tiles.bmp", "assets/tiny.bmp" }));
     pics.pick = 1; // tiny.bmp

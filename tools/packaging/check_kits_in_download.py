@@ -116,14 +116,14 @@ def check_kit(kit, about, package, copy, work, out, display, env_extra):
     home = pathlib.Path(tempfile.mkdtemp(prefix=f"home-{kit}.", dir=work))
     port = free_port()
     env = {"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8", "HOME": str(home), "DISPLAY": display, "SDL_VIDEODRIVER": "x11",
-           "SDL_AUDIODRIVER": "dummy", "KKE_EDITOR": "1", "KKE_EDITOR_PAGE": "projects", "KKE_LIVE": str(port), "KKE_WINDOW": "1920x1080",
-           "KKE_FULL_SPEED_IN_BACKGROUND": "1", "KKE_SKIP_INTRO": "1", **env_extra}
+           "SDL_AUDIODRIVER": "dummy", "KHY_EDITOR": "1", "KHY_EDITOR_PAGE": "projects", "KHY_LIVE": str(port), "KHY_WINDOW": "1920x1080",
+           "KHY_FULL_SPEED_IN_BACKGROUND": "1", "KHY_SKIP_INTRO": "1", **env_extra}
     for key in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME"):
         env[key] = str(home / key.lower())
         os.makedirs(env[key])
     log_path = out / f"{kit}.log"
     with open(log_path, "wb") as log:
-        p = subprocess.Popen(sandbox(work, display) + ["--chdir", str(copy / "editor"), "./kke_editor"], env=env, stdout=log,
+        p = subprocess.Popen(sandbox(work, display) + ["--chdir", str(copy / "editor"), "./khy_editor"], env=env, stdout=log,
                              stderr=subprocess.STDOUT, start_new_session=True)
     shots = work / f"pictures-{kit}"   # the editor writes them, so they must be in a folder the sandbox shows
     ed = kkui.Editor(port, shots)
@@ -266,10 +266,10 @@ def main():
     if not shutil.which("bwrap") or not shutil.which("Xvfb"):
         sys.exit("check_kits_in_download: New project was NOT checked: it needs bwrap and Xvfb (--files-only checks the files alone)")
     import xdisplay
-    out = (a.out or pathlib.Path(tempfile.mkdtemp(prefix="kke-kits-pictures."))).resolve()
+    out = (a.out or pathlib.Path(tempfile.mkdtemp(prefix="khy-kits-pictures."))).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    os.environ.setdefault("KKE_XVFB_SIZE", "1920x1080")
-    with tempfile.TemporaryDirectory(prefix="kke-kits-download.") as tmp:
+    os.environ.setdefault("KHY_XVFB_SIZE", "1920x1080")
+    with tempfile.TemporaryDirectory(prefix="khy-kits-download.") as tmp:
         work = pathlib.Path(tmp).resolve()
         copy = work / "download"
         shutil.copytree(package, copy, symlinks=True)   # the editor writes beside its programs: never the package itself

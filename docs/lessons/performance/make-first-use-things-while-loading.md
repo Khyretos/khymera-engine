@@ -25,7 +25,7 @@ proof: [demos/wfc_demo/scripts/wfc_world.lua, engine/src/modules/ScriptModule.cp
 
 ## What happened
 
-PC batch 20 (162e merged): `KKE_OPTION_AUTO=3 KKE_OPTION_HITCHES=1 ./wfc_demo`
+PC batch 20 (162e merged): `KHY_OPTION_AUTO=3 KHY_OPTION_HITCHES=1 ./wfc_demo`
 for 60 s logged one hitch, 53 ms on the first fill, with `lua: wfc place`
 taking 51.3 of it. Every later fill was smooth.
 
@@ -53,7 +53,7 @@ Measured in the cloud (lavapipe, plain blocks), the first filling frame's
 ## How to check it
 
 `python3 tools/api_index/lua_index.py --check` (the two functions are
-documented), then on the PC `KKE_OPTION_AUTO=3 KKE_OPTION_HITCHES=1
+documented), then on the PC `KHY_OPTION_AUTO=3 KHY_OPTION_HITCHES=1
 ./wfc_demo` for 60 s in real time: no `wfc hitch:` line.
 
 ## Lesson

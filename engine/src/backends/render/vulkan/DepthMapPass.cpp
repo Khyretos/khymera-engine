@@ -9,7 +9,7 @@
 
 #include <array>
 
-namespace kke {
+namespace khy {
 
 DepthMapPass::DepthMapPass(VulkanDevice& device) : m_device(device) {
     VkDevice dev = device.device();
@@ -144,4 +144,4 @@ void DepthMapPass::forget() {
     for (Slot& s : m_slots) s.written = false;
 }
 
-} // namespace kke
+} // namespace khy

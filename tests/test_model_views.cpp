@@ -1,11 +1,11 @@
-#include "kke/modules/ModelModule.h"
+#include "khy/modules/ModelModule.h"
 
 #include <gtest/gtest.h>
 
 // ModelModule::setModifierViews (Chaos Buddies 1.29): in split screen a first-person body folds its head away only in
 // its owner's view; every other view draws its twin, posed without the fold, head and all.
 namespace {
-using M = kke::ModelModule;
+using M = khy::ModelModule;
 bool in(uint32_t views, uint32_t view) { return (views >> view) & 1u; }
 } // namespace
 

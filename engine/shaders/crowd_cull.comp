@@ -1,10 +1,10 @@
 #version 450
-// Big crowds (kke::BigCrowdModule): which people each pass draws, and how.
+// Big crowds (khy::BigCrowdModule): which people each pass draws, and how.
 // A pass is a view or one of its shadow cascades. For each person: the level
 // of detail from its size on its view's screen (three meshes, then a card),
 // then whether its sphere is in the pass's frustum. Every (body, level) is
 // one indirect draw; its people are listed together, so the vertex shaders
-// find them at gl_InstanceIndex. Three steps, as kke::GpuCuller:
+// find them at gl_InstanceIndex. Three steps, as khy::GpuCuller:
 //   mode 1  count each draw's people
 //   mode 2  list them (the count before them is where their run starts)
 //   mode 3  write each draw's VkDrawIndexedIndirectCommand
@@ -41,7 +41,7 @@ const uint kLevels = 4u;
 // The level for a person in pass p, or ~0u when the pass doesn't draw them.
 uint classify(uint i, uint p) {
     Agent a = agents[i];
-    if (a.spare < 0.0) return ~0u; // indoors (kke::CrowdTown hidden walkers)
+    if (a.spare < 0.0) return ~0u; // indoors (khy::CrowdTown hidden walkers)
     Body b = bodies[a.look & 255u];
     Pass ps = passes[p];
     float h = b.cardLay.w;

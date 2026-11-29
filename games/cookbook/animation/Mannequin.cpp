@@ -1,14 +1,14 @@
 #include "Mannequin.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/RuntimeFolder.h"
 
 #include "Procedural.h"
 
-#include "kke/Application.h"
-#include "kke/AssetCatalog.h"
-#include "kke/DevTools.h"
-#include "kke/Log.h"
-#include "kke/SphereImpostors.h"
-#include "kke/modules/RigidBodyModule.h"
+#include "khy/Application.h"
+#include "khy/AssetCatalog.h"
+#include "khy/DevTools.h"
+#include "khy/Log.h"
+#include "khy/SphereImpostors.h"
+#include "khy/modules/RigidBodyModule.h"
 
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -27,9 +27,9 @@ glm::quat rotationOf(const glm::mat4& m) {
     return glm::quat_cast(glm::mat3(glm::normalize(glm::vec3(m[0])), glm::normalize(glm::vec3(m[1])), glm::normalize(glm::vec3(m[2]))));
 }
 
-int findBone(const kke::ModelData& d, const char* canonical) {
+int findBone(const khy::ModelData& d, const char* canonical) {
     for (size_t b = 0; b < d.bones.size(); ++b)
-        if (kke::canonicalBoneName(d.bones[b].name) == canonical) return static_cast<int>(b);
+        if (khy::canonicalBoneName(d.bones[b].name) == canonical) return static_cast<int>(b);
     return -1;
 }
 
@@ -38,60 +38,60 @@ int findBone(const kke::ModelData& d, const char* canonical) {
 Mannequin::Mannequin() = default;
 Mannequin::~Mannequin() = default;
 
-std::vector<kke::ModuleDependency> Mannequin::dependencies() const {
-    return { { std::type_index(typeid(kke::ModelModule)), true, "draws the mannequins" },
-             { std::type_index(typeid(kke::RigidBodyModule)), true, "the ground under the feet" } };
+std::vector<khy::ModuleDependency> Mannequin::dependencies() const {
+    return { { std::type_index(typeid(khy::ModelModule)), true, "draws the mannequins" },
+             { std::type_index(typeid(khy::RigidBodyModule)), true, "the ground under the feet" } };
 }
 
-void Mannequin::init(kke::Application& app) {
+void Mannequin::init(khy::Application& app) {
     m_app = &app;
-    m_models = app.getModule<kke::ModelModule>();
-    m_rigid = app.getModule<kke::RigidBodyModule>();
-    // KKE_COOKBOOK_MANNEQUINS=0: none (screenshots of the Lua recipes).
-    if (const char* on = kke::dev::env("KKE_COOKBOOK_MANNEQUINS"); on && std::string(on) == "0") return;
+    m_models = app.getModule<khy::ModelModule>();
+    m_rigid = app.getModule<khy::RigidBodyModule>();
+    // KHY_COOKBOOK_MANNEQUINS=0: none (screenshots of the Lua recipes).
+    if (const char* on = khy::dev::env("KHY_COOKBOOK_MANNEQUINS"); on && std::string(on) == "0") return;
 
-    const char* base = kke::runtimeBasePath();
-    const std::string dir = kke::findAssetFolder("assets/animations", { "KKE_ANIMATIONS_DIR" }, base ? base : "");
+    const char* base = khy::runtimeBasePath();
+    const std::string dir = khy::findAssetFolder("assets/animations", { "KHY_ANIMATIONS_DIR" }, base ? base : "");
     const std::string file = dir.empty() ? std::string() : (std::filesystem::path(dir) / "UAL1_Standard.fbx").string();
     std::error_code ec;
     if (file.empty() || !std::filesystem::exists(file, ec)) {
-        kke::log::get(name())->info("assets/animations/UAL1_Standard.fbx not found: no mannequins");
+        khy::log::get(name())->info("assets/animations/UAL1_Standard.fbx not found: no mannequins");
         return;
     }
     m_model = m_models->load(file);
     m_data = m_model ? m_models->model(m_model) : nullptr;
     if (!m_data || m_data->bones.empty() || m_data->animations.empty()) {
-        kke::log::get(name())->info("{} has no skeleton or clips: no mannequins", file);
+        khy::log::get(name())->info("{} has no skeleton or clips: no mannequins", file);
         return;
     }
-    const glm::vec3 fwd = kke::modelForward(*m_data);
+    const glm::vec3 fwd = khy::modelForward(*m_data);
     m_turnToPlusZ = -glm::degrees(std::atan2(fwd.x, fwd.z));
 
     // --8<-- [start:blend]
     // Clips once as poses (AnimationSet), then an Animator per character.
     // A 1D blend space: idle at 0 m/s, walk at 1.4, jog at 3.2. Setting
     // the parameter to the speed blends the two nearest clips, in step.
-    m_set = std::make_unique<kke::AnimationSet>(*m_data);
-    m_walkAnim = std::make_unique<kke::Animator>(*m_set);
+    m_set = std::make_unique<khy::AnimationSet>(*m_data);
+    m_walkAnim = std::make_unique<khy::Animator>(*m_set);
     const int move = m_walkAnim->addBlendState(
         "move", { { { m_set->find("|Idle_Loop"), 0.0f }, { m_set->find("|Walk_Loop"), 1.4f }, { m_set->find("Jog_Fwd_Loop"), 3.2f } } });
     m_walkAnim->play(move, 0.0f);
     // --8<-- [end:blend]
 
-    m_standAnim = std::make_unique<kke::Animator>(*m_set);
+    m_standAnim = std::make_unique<khy::Animator>(*m_set);
     m_standAnim->play(m_standAnim->addClipState("idle", m_set->find("|Idle_Loop")), 0.0f);
 
     // --8<-- [start:rig]
     // The chains IK bends (found by bone name) and the head's forward axis
     // in its own space, worked out once from the rest pose.
-    m_armR = kke::makeHumanArm(*m_data, kke::findChain(*m_data, "upperarm_r", "lowerarm_r", "hand_r"),
-                               kke::findChain(*m_data, "upperarm_l", "lowerarm_l", "hand_l"));
-    m_body = kke::BodyShape::fit(*m_data); // capsules round the mesh, per bone
-    m_feet = kke::FootPlacer(*m_data, kke::findChain(*m_data, "thigh_l", "calf_l", "foot_l"), kke::findChain(*m_data, "thigh_r", "calf_r", "foot_r"),
+    m_armR = khy::makeHumanArm(*m_data, khy::findChain(*m_data, "upperarm_r", "lowerarm_r", "hand_r"),
+                               khy::findChain(*m_data, "upperarm_l", "lowerarm_l", "hand_l"));
+    m_body = khy::BodyShape::fit(*m_data); // capsules round the mesh, per bone
+    m_feet = khy::FootPlacer(*m_data, khy::findChain(*m_data, "thigh_l", "calf_l", "foot_l"), khy::findChain(*m_data, "thigh_r", "calf_r", "foot_r"),
                              findBone(*m_data, "pelvis"));
     m_head = findBone(*m_data, "head");
     if (m_head >= 0) {
-        const std::vector<glm::mat4> rest = kke::poseToModel(*m_data, m_set->restPose());
+        const std::vector<glm::mat4> rest = khy::poseToModel(*m_data, m_set->restPose());
         m_headForward = glm::normalize(glm::inverse(rotationOf(rest[static_cast<size_t>(m_head)])) * fwd);
     }
     // --8<-- [end:rig]
@@ -103,7 +103,7 @@ void Mannequin::init(kke::Application& app) {
                            glm::rotate(glm::translate(glm::mat4(1.0f), standAt), glm::radians(m_turnToPlusZ), glm::vec3(0, 1, 0)));
 
     // The orb the hand reaches for: a small glowing ball (a UV sphere).
-    std::vector<kke::Vertex> v;
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     const glm::vec3 c(1.0f, 0.85f, 0.3f);
     constexpr int rings = 12, segments = 20;
@@ -120,12 +120,12 @@ void Mannequin::init(kke::Application& app) {
             const uint32_t a = static_cast<uint32_t>(r * (segments + 1) + s), b = a + segments + 1;
             idx.insert(idx.end(), { a, a + 1, b, a + 1, b + 1, b });
         }
-    m_orb = std::make_unique<kke::DynamicMeshRenderer>(app);
+    m_orb = std::make_unique<khy::DynamicMeshRenderer>(app);
     m_orb->upload(v, idx);
     m_lookAt = standAt + glm::vec3(0.0f, 1.6f, 2.0f);
 }
 
-void Mannequin::update(const kke::UpdateContext& ctx) {
+void Mannequin::update(const khy::UpdateContext& ctx) {
     if (!m_set) return;
     m_time += ctx.dt;
     updateWalker(ctx.dt);
@@ -147,7 +147,7 @@ void Mannequin::updateWalker(float dt) {
     const float headingDegrees = glm::degrees(m_angle) + 180.0f; // tangent of the circle
     m_models->setTransform(m_walker, glm::rotate(glm::translate(glm::mat4(1.0f), at), glm::radians(headingDegrees + m_turnToPlusZ),
                                                  glm::vec3(0, 1, 0)));
-    if (std::vector<glm::mat4>* locals = m_models->boneLocals(m_walker)) kke::poseToLocals(m_walkAnim->pose(), *locals);
+    if (std::vector<glm::mat4>* locals = m_models->boneLocals(m_walker)) khy::poseToLocals(m_walkAnim->pose(), *locals);
 }
 // --8<-- [end:walker]
 
@@ -161,38 +161,38 @@ glm::vec3 Mannequin::orbPosition() const {
 
 void Mannequin::updateStander(float dt) {
     m_standAnim->update(dt);
-    kke::Pose pose = m_standAnim->pose(); // the animated pose; we pose on top of it
+    khy::Pose pose = m_standAnim->pose(); // the animated pose; we pose on top of it
     const glm::mat4 toWorld = m_models->transform(m_stander);
     const glm::mat4 toModel = glm::inverse(toWorld);
     auto model = [&](const glm::vec3& world) { return glm::vec3(toModel * glm::vec4(world, 1.0f)); };
 
     // --8<-- [start:feet]
     // 1. Feet on the ground: a ray down from each foot, in model space.
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     auto ground = [&](const glm::vec3& from, glm::vec3& hit, glm::vec3& normal) {
-        const kke::RigidWorld::RayHit h = w.raycast(glm::vec3(toWorld * glm::vec4(from, 1.0f)), glm::vec3(0, -1, 0), 1.2f);
+        const khy::RigidWorld::RayHit h = w.raycast(glm::vec3(toWorld * glm::vec4(from, 1.0f)), glm::vec3(0, -1, 0), 1.2f);
         if (!h.hit || h.normal.y < 0.5f) return false;
         hit = model(h.point);
         normal = glm::normalize(glm::mat3(toModel) * h.normal);
         return true;
     };
-    if (m_feet.valid()) m_feet.apply(*m_data, pose, kke::FootPlacer::SurfaceQuery(ground), dt);
+    if (m_feet.valid()) m_feet.apply(*m_data, pose, khy::FootPlacer::SurfaceQuery(ground), dt);
     // --8<-- [end:feet]
 
     // --8<-- [start:ik]
-    // 2. The right hand on the orb: a person's arm (kke::solveHumanArm).
+    // 2. The right hand on the orb: a person's arm (khy::solveHumanArm).
     // The elbow only bends forward, the shoulder keeps to its range and
     // lifts its collarbone when the hand goes high, and the body shape
     // keeps the arm out of the torso. `elbowToward` says which way the
     // elbow leans: out and down.
     if (m_armR.valid()) {
-        kke::ArmGoal goal;
+        khy::ArmGoal goal;
         // The palm on the near side of the ball, not inside it.
         const glm::vec3 orb = orbPosition();
         const glm::vec3 shoulder = standAt + glm::vec3(-0.18f, 1.42f, 0.0f);
         goal.hand = model(orb + glm::normalize(shoulder - orb) * (orbRadius + 0.03f));
         goal.elbowToward = model(standAt + glm::vec3(-0.8f, 0.6f, -0.3f));
-        kke::solveHumanArm(*m_data, pose, m_armR, goal, m_body, kke::BodyAvoid{}, &m_armAvoid);
+        khy::solveHumanArm(*m_data, pose, m_armR, goal, m_body, khy::BodyAvoid{}, &m_armAvoid);
     }
     // --8<-- [end:ik]
 
@@ -202,7 +202,7 @@ void Mannequin::updateStander(float dt) {
     // turn goes into the head bone's local rotation.
     if (m_head >= 0) {
         springTowards(m_lookAt, m_lookVelocity, m_app->camera().position, 0.25f, dt);
-        const std::vector<glm::mat4> bones = kke::poseToModel(*m_data, pose);
+        const std::vector<glm::mat4> bones = khy::poseToModel(*m_data, pose);
         const size_t head = static_cast<size_t>(m_head);
         const glm::quat headRot = rotationOf(bones[head]);
         const glm::vec3 facing = headRot * m_headForward;
@@ -216,14 +216,14 @@ void Mannequin::updateStander(float dt) {
     }
     // --8<-- [end:look]
 
-    if (std::vector<glm::mat4>* locals = m_models->boneLocals(m_stander)) kke::poseToLocals(pose, *locals);
+    if (std::vector<glm::mat4>* locals = m_models->boneLocals(m_stander)) khy::poseToLocals(pose, *locals);
 }
 
-void Mannequin::render(const kke::RenderContext& ctx) {
+void Mannequin::render(const khy::RenderContext& ctx) {
     if (m_orb && m_set) m_orb->draw(ctx, glm::translate(glm::mat4(1.0f), orbPosition()), 0.0f, 0.3f);
 }
 
-void Mannequin::renderShadow(const kke::ShadowRenderContext& ctx) {
+void Mannequin::renderShadow(const khy::ShadowRenderContext& ctx) {
     if (m_orb && m_set) m_orb->drawShadow(ctx, glm::translate(glm::mat4(1.0f), orbPosition()));
 }
 

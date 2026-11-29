@@ -67,9 +67,9 @@ with the living sky's clouds drifting their shadows over the land:
 |---|---|
 | `shadow_map` | Shadow maps only: no rays, no GI (the cheapest) |
 | `probes_gi` | Shadow maps, live light probes over the whole land (8 m apart), screen-space GI |
-| `hw_kke` | Ray query: shadow rays past the shadow map's reach, ray-traced reflections |
+| `hw_khy` | Ray query: shadow rays past the shadow map's reach, ray-traced reflections |
 | `hw_classic` | Ray query: a shadow ray for every pixel, ray-traced reflections |
-| `sw_kke`, `sw_classic` | The same shadows from the compute BVH (ENG-F86), for GPUs without ray query; reflections stay screen-space |
+| `sw_khy`, `sw_classic` | The same shadows from the compute BVH (ENG-F86), for GPUs without ray query; reflections stay screen-space |
 
 Each run is its own process at a fixed 1/60 s a frame, so the three pictures
 of a run show the same moments in every mode. The numbers are the frame's
@@ -89,7 +89,7 @@ tools/compare_rendering.py --biomes 1,2 --view river   # the camera on a river's
 tools/compare_rendering.py --display desktop --workspace 7   # RADV on Hyprland
 ```
 
-The script reads its switches with `kke.option` (`KKE_OPTION_BIOME`,
+The script reads its switches with `khy.option` (`KHY_OPTION_BIOME`,
 `_SECONDS`, `_HOUR`, `_WEATHER`, `_PROBES`, `_COMPARE`; docs/TEST_HARNESS.md),
-so `KKE_OPTION_BIOME=2 ./build/bin/games/biomes` also starts in the alpine valley
+so `KHY_OPTION_BIOME=2 ./build/bin/games/biomes` also starts in the alpine valley
 and stays there.

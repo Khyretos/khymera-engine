@@ -5,21 +5,21 @@
 // (scripts/scene_NN_<name>.lua) written to be read: it is the docs example for its engine brick
 // (docs/PROCEDURAL_WORLDS.md section 7 "165"). scripts/worlds.lua is the frame round them. The
 // player is the starter game's; the city scene uses the crowd demo's town generator ("city"),
-// compiled in from its pure-data sources, as ./kke gen does.
-#include "kke/Application.h"
-#include "kke/RuntimeFolder.h"
-#include "kke/Gen.h"
-#include "kke/modules/AudioModule.h"
-#include "kke/modules/DebugControlModule.h"
-#include "kke/modules/DemoControlsModule.h"
-#include "kke/modules/GameShellModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/modules/RigidBodyModule.h"
-#include "kke/modules/ScriptModule.h"
-#include "kke/modules/SettingsModule.h"
-#include "kke/modules/StatsModule.h"
-#include "kke/modules/UiModule.h"
+// compiled in from its pure-data sources, as ./khy gen does.
+#include "khy/Application.h"
+#include "khy/RuntimeFolder.h"
+#include "khy/Gen.h"
+#include "khy/modules/AudioModule.h"
+#include "khy/modules/DebugControlModule.h"
+#include "khy/modules/DemoControlsModule.h"
+#include "khy/modules/GameShellModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/modules/RigidBodyModule.h"
+#include "khy/modules/ScriptModule.h"
+#include "khy/modules/SettingsModule.h"
+#include "khy/modules/StatsModule.h"
+#include "khy/modules/UiModule.h"
 
 #include "CityGen.h"      // demos/crowd_demo: the "city" generator (task 156)
 #include "PlayerModule.h" // games/template: the starter game's player
@@ -30,27 +30,27 @@
 
 int main() {
     try {
-        kke::Application app("Khymera Engine - World Algorithms", 1280, 720);
+        khy::Application app("Khymera Engine - World Algorithms", 1280, 720);
         app.setMood("clear_day"); // until a scene sets its own
 
         // gen.run("city", ...) and gen.start("city", ...) from the city scene.
-        kke_crowd::registerCityGenerator(kke::gen::registry());
+        khy_crowd::registerCityGenerator(khy::gen::registry());
 
-        app.addModule<kke::SettingsModule>("settings.json");     // graphics, audio, accessibility
-        app.addModule<kke::InputModule>("worlds_demo_input.json"); // rebindable controls
-        app.addModule<kke::DemoControlsModule>();                 // the controls every demo shares, and the bar that shows them
-        app.addModule<kke::RigidBodyModule>();                    // Jolt: the character, voxel chunks, walls, breakables
-        app.addModule<kke::ModelModule>();                        // the Synty pieces (models.* in Lua)
-        app.addModule<kke::UiModule>();                           // the panel and menus
-        app.addModule<kke::GameShellModule>("World Algorithms", "Every way Khymera builds worlds, one scene per algorithm: terrain, voxels, marching cubes, dual contouring, far land, WFC, kits, dungeons, cities, deformable zones");
-        app.addModule<kke::AudioModule>().setUiVisible(false);
+        app.addModule<khy::SettingsModule>("settings.json");     // graphics, audio, accessibility
+        app.addModule<khy::InputModule>("worlds_demo_input.json"); // rebindable controls
+        app.addModule<khy::DemoControlsModule>();                 // the controls every demo shares, and the bar that shows them
+        app.addModule<khy::RigidBodyModule>();                    // Jolt: the character, voxel chunks, walls, breakables
+        app.addModule<khy::ModelModule>();                        // the Synty pieces (models.* in Lua)
+        app.addModule<khy::UiModule>();                           // the panel and menus
+        app.addModule<khy::GameShellModule>("World Algorithms", "Every way Khymera builds worlds, one scene per algorithm: terrain, voxels, marching cubes, dual contouring, far land, WFC, kits, dungeons, cities, deformable zones");
+        app.addModule<khy::AudioModule>().setUiVisible(false);
         std::error_code ec;
-        const bool fromSource = !kke::isExportedGame() && std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec); // an exported game runs its own copy of the scripts, never the source tree's
-        app.addModule<kke::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
+        const bool fromSource = !khy::isExportedGame() && std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec); // an exported game runs its own copy of the scripts, never the source tree's
+        app.addModule<khy::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
         app.addModule<worlds::WorldsCityModule>();                // city.kit: the town's buildings in the Synty kit (TownDresser)
         app.addModule<starter::PlayerModule>().spawn = glm::vec3(0.0f, 4.0f, 10.0f); // each demo moves the player to its own start
-        app.addModule<kke::DebugControlModule>().setUiVisible(false); // F1 developer tools
-        app.addModule<kke::StatsModule>();
+        app.addModule<khy::DebugControlModule>().setUiVisible(false); // F1 developer tools
+        app.addModule<khy::StatsModule>();
         app.run();
     } catch (const std::exception& e) {
         std::cerr << "Fatal error: " << e.what() << '\n';

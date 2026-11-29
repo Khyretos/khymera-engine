@@ -1,6 +1,6 @@
 # Break the Targets: the idea
 
-A complete little game written only in Lua that runs inside kke_demo: eight targets, 45 seconds, a score, a HUD and a results screen.
+A complete little game written only in Lua that runs inside khy_demo: eight targets, 45 seconds, a score, a HUD and a results screen.
 
 ## Make a game like this
 

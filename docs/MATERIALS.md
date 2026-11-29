@@ -2,7 +2,7 @@
 
 Every game names what its things are made of, and the engine knows what that means: how heavy it is, what it
 carries, what a hit does to it and how it breaks. Steel bends, brick crumbles, wood splinters, tempered glass bursts
-into cubes, adamantium never breaks. The materials live in the engine as data (`kke/MaterialLibrary.h`, task 220),
+into cubes, adamantium never breaks. The materials live in the engine as data (`khy/MaterialLibrary.h`, task 220),
 so a game says `"steel"` and gets steel without defining it, and a game or mod can change one or add its own.
 
 ## The built-in materials
@@ -38,12 +38,12 @@ The data, with every field, is `MaterialLibrary::builtInYaml()` in `engine/src/M
 | `breaks` | how it gives: `shatter`, `burst`, `crack`, `splinter`, `crumble`, `bend`, `tear` or `none`. `burst` really lets go all at once: once one bond between two pieces of it breaks, every bond between its pieces in that body goes (`RigidFracture::Material::burst`) |
 | `piece` | m: about how big its pieces are; use it as a structure part's `chunk` (tempered glass 0.1, brick 0.22, steel 0.4) |
 | `grain` | wood's grain, 1 to 10 (wood 4): its pieces come out that many times longer along the grain (a structure part's `grainAxis`, up by default; exact cuts) and a bond across the grain (two splinters side by side) takes `grain` times less than one along it (end to end: the square root each way), so it splits along the grain into long pieces. 1 = no grain |
-| `dent` | m: the deepest a hit can bend it in (steel 0.06, aluminium 0.12, Kevlar 0.04, 0 = it doesn't dent). `MaterialInfo::dentDepth(energy)` says how deep one blow goes: energy / (young x 600), so stiff steel bends less than aluminium; use it with `kke::Dents` (a plate keeps its dents) |
-| `stretch` | how far its surface may stretch in a dent before it tears, as a share of its length (steel 1.0, aluminium 0.7, Kevlar 0.55, 0 = it doesn't tear; `kke::Dents::tearStretch`). A game number tuned on the dent mesh: a pistol never tears a steel plate, a few rifle rounds in one spot do; aluminium tears after a few pistol rounds, Kevlar after more |
-| `crease` | J: a blow at least this hard folds a plate of it along a line through the hit, a crease across the plate, besides the dent (steel 1500, aluminium 500, 0 = it doesn't fold). `MaterialInfo::foldDepth(energy)` says how deep: what is left over past `crease`, bent as a dent is, up to 4 x `dent`; use it with `kke::Dents::fold` |
+| `dent` | m: the deepest a hit can bend it in (steel 0.06, aluminium 0.12, Kevlar 0.04, 0 = it doesn't dent). `MaterialInfo::dentDepth(energy)` says how deep one blow goes: energy / (young x 600), so stiff steel bends less than aluminium; use it with `khy::Dents` (a plate keeps its dents) |
+| `stretch` | how far its surface may stretch in a dent before it tears, as a share of its length (steel 1.0, aluminium 0.7, Kevlar 0.55, 0 = it doesn't tear; `khy::Dents::tearStretch`). A game number tuned on the dent mesh: a pistol never tears a steel plate, a few rifle rounds in one spot do; aluminium tears after a few pistol rounds, Kevlar after more |
+| `crease` | J: a blow at least this hard folds a plate of it along a line through the hit, a crease across the plate, besides the dent (steel 1500, aluminium 500, 0 = it doesn't fold). `MaterialInfo::foldDepth(energy)` says how deep: what is left over past `crease`, bent as a dent is, up to 4 x `dent`; use it with `khy::Dents::fold` |
 | `fold_give` | m per J past `crease`: how far a blow folds it in, a game number tuned by eye (cardboard 0.03 with a 0.4 J crease: a 0.8 kg ball thrown at a box at 2.4 m/s caves its side in about 5 cm). 0 = from `young`, 1 / (young x 600), as steel and aluminium |
 | `shell` | m: the wall thickness of a hollow thing made of it (cardboard 5 mm, plastic 6 mm); a `breakable.box` made from a model of it keeps only its walls, so it is hollow inside and lighter. 0 = solid (stone, concrete, wood) |
-| `bullet_resistance` | J/m: what a bullet loses per metre of it (wood 4000, brick 15000, concrete 25000, steel 120000). `kke::Projectiles::fromMaterial(id)` turns a material into how it takes bullets |
+| `bullet_resistance` | J/m: what a bullet loses per metre of it (wood 4000, brick 15000, concrete 25000, steel 120000). `khy::Projectiles::fromMaterial(id)` turns a material into how it takes bullets |
 | `bullet_limit` | m/s: the Recht-Ipson limit speed of a sheet as thick as the bullet is wide (steel 700, aluminium 450, plastic 40, cardboard 6): slower bullets stop in it, faster ones go through and come out at m/(m + plug) x sqrt(v^2 - limit^2). The wall is `shell` thick (2 mm when 0). 0 = by `bullet_resistance` |
 | `ricochet` | degrees off the surface under which a bullet bounces off it (steel 30, concrete 10). 0 = never |
 | `crack_strength` | MPa: what a brittle one (shatter, burst, crack, splinter, crumble) holds against the force of a blow, per metre of wall (glass 40, brick 2). `MaterialInfo::impact` / `materials.impact` breaks force / (crack_strength x thickness) metres of it: a chip, a break round the hit, or all of it |
@@ -77,11 +77,11 @@ materials.define{ base_wood = { like = "wood", label = "Base wood", hit_strength
 ```
 In C++:
 ```cpp
-#include "kke/MaterialLibrary.h"
-const kke::MaterialInfo* brick = kke::MaterialLibrary::shared().find("brick");
-kke::MaterialLibrary::shared().load("my_game/materials.yml");   // adds or replaces, JSON or YAML
-kke::RigidFracture::Material m;
-kke::structureMaterial("brick", m);                             // the numbers a structure is built from
+#include "khy/MaterialLibrary.h"
+const khy::MaterialInfo* brick = khy::MaterialLibrary::shared().find("brick");
+khy::MaterialLibrary::shared().load("my_game/materials.yml");   // adds or replaces, JSON or YAML
+khy::RigidFracture::Material m;
+khy::structureMaterial("brick", m);                             // the numbers a structure is built from
 ```
 A data file is a map of id to fields, like the built-in YAML:
 ```yaml
@@ -102,19 +102,19 @@ A file with anything wrong in it (an unknown field, a number out of range, an un
 and the error names the material and the field.
 
 ## Props
-Every model asset has a material too (`kke/PropMaterials.h`): read from its name (`SM_Prop_CardboardBox_01` is
+Every model asset has a material too (`khy/PropMaterials.h`): read from its name (`SM_Prop_CardboardBox_01` is
 cardboard, `SM_Prop_Pipe_Concrete_01` concrete, `SM_Prop_Cone_01` plastic, a plain barrel wood, an oil barrel steel),
 or chosen in the editor: pick the model and set **Material** in the Inspector. Choices are saved to
 `prop_materials.json` in the game's folder and hold for every copy of the asset. In Lua: `materials.of(asset)`.
 
 ## Where they are used
-- Structures (`breakable.structure`, `kke::makeStructure`): every part's `material` is a library id, and the pieces
-  take its colour (`kke::structureMaterial`).
+- Structures (`breakable.structure`, `khy::makeStructure`): every part's `material` is a library id, and the pieces
+  take its colour (`khy::structureMaterial`).
 - The destruction demo: the panel (F3) says what the middle of the screen is made of ("Aiming at Steel: 7850 kg/m3.
   Bends and dents; tears only under a big force."), and its walls and steel frames take the library's numbers and
   colours.
 - The destruction demo's **Material range** scene (the last scene): a sample of every material in the library, side
-  by side, each with a sign (`kke/WorldSigns.h`) and broken into pieces of its own `piece` size. Throw the steel ball,
+  by side, each with a sign (`khy/WorldSigns.h`) and broken into pieces of its own `piece` size. Throw the steel ball,
   shoot or blow them up: tempered glass bursts, plain glass breaks where it is hit, brick crumbles, wood splits along
   its grain into long pieces, car glass cracks and hangs in its steel frame, steel, aluminium and Kevlar are plates
   that dent (aluminium deepest) and adamantium holds. A material a game adds shows up in the range too.
@@ -155,12 +155,12 @@ it is). `madeOf(body)` reads it back.
   (`RigidWorld::JointDesc::collide` false), so they never shove each other about. `RigidBreakables::bends(id)`
   says how many places are bent, how many gave and the most bent one. A steel frame whose beams give lets the building
   come down from them.
-- `bend` and `tear` (steel, aluminium, Kevlar): dents that stay (`dent`, `kke::Dents`), a crease along a line through
+- `bend` and `tear` (steel, aluminium, Kevlar): dents that stay (`dent`, `khy::Dents`), a crease along a line through
   a big blow (`crease`, `Dents::fold`) and a hole torn open where the surface was stretched most (`stretch`): aluminium
   first, steel only under a big force. As a structure they hold until a very big force.
 
 ## Signs
-`kke::WorldSigns` hangs a title and a line of text at a point in the scene; it faces the camera, fades out past 70% of
+`khy::WorldSigns` hangs a title and a line of text at a point in the scene; it faces the camera, fades out past 70% of
 its reach and shows on the players' UI (RmlUi) in every build, under the menus; at most 24 at once (the nearest). In Lua: `sign.add{pos, title, text, reach = 18}` → id,
 `sign.text(id, title [, text])`, `sign.move(id, pos)`, `sign.remove(id)`, `sign.count()`:
 ```lua

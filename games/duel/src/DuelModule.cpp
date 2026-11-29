@@ -1,17 +1,17 @@
 #include "DuelModule.h"
-#include "kke/Parse.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/Parse.h"
+#include "khy/RuntimeFolder.h"
 
 #include "SparringBot.h"
 
-#include "kke/Application.h"
-#include "kke/ui/Page.h"
-#include "kke/Log.h"
-#include "kke/SphereImpostors.h"
-#include "kke/modules/DebugDrawModule.h"
-#include "kke/modules/GameShellModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/RigidBodyModule.h"
+#include "khy/Application.h"
+#include "khy/ui/Page.h"
+#include "khy/Log.h"
+#include "khy/SphereImpostors.h"
+#include "khy/modules/DebugDrawModule.h"
+#include "khy/modules/GameShellModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/RigidBodyModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -33,14 +33,14 @@ constexpr float kRoundTime = 90.0f;  // then the healthier fighter takes it
 
 float envFloat(const char* name, float fallback) {
     const char* v = std::getenv(name);
-    return v && *v ? static_cast<float>(kke::toDouble(v)) : fallback;
+    return v && *v ? static_cast<float>(khy::toDouble(v)) : fallback;
 }
 bool envOn(const char* name) {
     const char* v = std::getenv(name);
     return v && *v == '1';
 }
 
-void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& color, std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx) {
+void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& color, std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx) {
     const glm::vec3 normals[6] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
     for (const glm::vec3& n : normals) {
         const glm::vec3 u = std::abs(n.y) > 0.5f ? glm::vec3(1, 0, 0) : glm::vec3(0, 1, 0);
@@ -80,10 +80,10 @@ void DuelModule::shutdown() {
     m_animSet.reset();
 }
 
-kke::AttackDesc DuelModule::attackNamed(const std::string& n) const {
+khy::AttackDesc DuelModule::attackNamed(const std::string& n) const {
     // The engine's three presets, and the punches in between (Combat.cpp
     // has the numbers they start from; README.md the table).
-    kke::AttackDesc a = kke::AttackDesc::light();
+    khy::AttackDesc a = khy::AttackDesc::light();
     if (n == "cross") {
         // The rear hand: a little slower than the jab, a little more.
         a.windup = 0.3f;
@@ -104,14 +104,14 @@ kke::AttackDesc DuelModule::attackNamed(const std::string& n) const {
         a.hitStop = 0.08f;
         a.wallRecoil = true;
     } else if (n == "uppercut") {
-        a = kke::AttackDesc::heavy();
+        a = khy::AttackDesc::heavy();
         a.hitStop = 0.15f;
     } else if (n == "knee") {
-        a = kke::AttackDesc::kick();
+        a = khy::AttackDesc::kick();
         a.hitStop = 0.1f;
     } else if (n == "kick") {
         // A front kick: the longest reach, pushes them back.
-        a = kke::AttackDesc::kick();
+        a = khy::AttackDesc::kick();
         a.windup = 0.4f;
         a.recovery = 0.45f;
         a.damage = 9.0f;
@@ -127,21 +127,21 @@ kke::AttackDesc DuelModule::attackNamed(const std::string& n) const {
     if (n == "jab") a.hitStop = 0.05f;
     else if (n == "cross") a.hitStop = 0.06f;
     a.name = n;
-    // Timed to its clip: active where the limb is out (Body.cpp, kke::strikeTiming).
-    // KKE_DUEL_FIXED_TIMING=1: the rules' own windows, to compare.
-    static const bool fixedTiming = envOn("KKE_DUEL_FIXED_TIMING");
+    // Timed to its clip: active where the limb is out (Body.cpp, khy::strikeTiming).
+    // KHY_DUEL_FIXED_TIMING=1: the rules' own windows, to compare.
+    static const bool fixedTiming = envOn("KHY_DUEL_FIXED_TIMING");
     if (auto t = m_strikeTiming.find(n); !fixedTiming && t != m_strikeTiming.end())
-        a = kke::timeAttack(a, t->second.from, t->second.to, a.windup + a.active + a.recovery);
+        a = khy::timeAttack(a, t->second.from, t->second.to, a.windup + a.active + a.recovery);
     // The jab and the cross flow into the next punch: the second half of
     // their recovery can be cut short by another strike.
     if (n == "jab" || n == "cross") {
         const float end = a.windup + a.active + a.recovery;
-        a.windows.push_back({ kke::AttackWindowKind::Cancel, end - a.recovery * 0.5f, end });
+        a.windows.push_back({ khy::AttackWindowKind::Cancel, end - a.recovery * 0.5f, end });
     }
     return a;
 }
 
-void DuelModule::throwStrike(Fighter& f, kke::Combatant& c, float distance, float dt) {
+void DuelModule::throwStrike(Fighter& f, khy::Combatant& c, float distance, float dt) {
     const Intent& in = f.intent;
     f.sinceLight += dt;
     if (in.light) f.buffered = "light";
@@ -165,7 +165,7 @@ void DuelModule::throwStrike(Fighter& f, kke::Combatant& c, float distance, floa
         f.combo = f.sinceLight < f.lightLength + 0.65f ? (f.combo + 1) % 3 : 0;
         name = chain[f.combo];
     }
-    const kke::AttackDesc attack = attackNamed(name);
+    const khy::AttackDesc attack = attackNamed(name);
     if (c.attack(attack)) {
         ++m_tally[f.corner].thrown[name];
         if (f.buffered == "light") {
@@ -176,36 +176,36 @@ void DuelModule::throwStrike(Fighter& f, kke::Combatant& c, float distance, floa
     f.buffered.clear();
 }
 
-std::vector<kke::ModuleDependency> DuelModule::dependencies() const {
-    return { { std::type_index(typeid(kke::RigidBodyModule)), true, "the ring, the fighters' bodies and knockdown ragdolls (Jolt)" },
-             { std::type_index(typeid(kke::InputModule)), true, "the fight controls, rebindable" },
-             { std::type_index(typeid(kke::ModelModule)), false, "the fighters' animated bodies" } };
+std::vector<khy::ModuleDependency> DuelModule::dependencies() const {
+    return { { std::type_index(typeid(khy::RigidBodyModule)), true, "the ring, the fighters' bodies and knockdown ragdolls (Jolt)" },
+             { std::type_index(typeid(khy::InputModule)), true, "the fight controls, rebindable" },
+             { std::type_index(typeid(khy::ModelModule)), false, "the fighters' animated bodies" } };
 }
 
-void DuelModule::init(kke::Application& app) {
+void DuelModule::init(khy::Application& app) {
     m_app = &app;
-    m_rigid = app.getModule<kke::RigidBodyModule>();
-    m_input = app.getModule<kke::InputModule>();
-    m_models = app.getModule<kke::ModelModule>();
-    m_ragdolls = kke::bestRagdollPhysics(app.findCapability<kke::IRagdollPhysics>());
-    m_debugDraw = app.getModule<kke::DebugDrawModule>();
-    // Debug views start off: KKE_DUEL_HITBOXES=1 or F3 shows the hitbox capsules.
-    m_hitboxView.setVisible(envOn("KKE_DUEL_HITBOXES"));
+    m_rigid = app.getModule<khy::RigidBodyModule>();
+    m_input = app.getModule<khy::InputModule>();
+    m_models = app.getModule<khy::ModelModule>();
+    m_ragdolls = khy::bestRagdollPhysics(app.findCapability<khy::IRagdollPhysics>());
+    m_debugDraw = app.getModule<khy::DebugDrawModule>();
+    // Debug views start off: KHY_DUEL_HITBOXES=1 or F3 shows the hitbox capsules.
+    m_hitboxView.setVisible(envOn("KHY_DUEL_HITBOXES"));
 
-    m_allBots = envOn("KKE_DUEL_BOTS");
-    m_quitAfter = envFloat("KKE_DUEL_QUIT", -1.0f);
-    m_seed = static_cast<uint32_t>(envFloat("KKE_DUEL_SEED", 1.0f));
-    if (const char* l = std::getenv("KKE_DUEL_LEVEL"); l && *l) m_level = l;
+    m_allBots = envOn("KHY_DUEL_BOTS");
+    m_quitAfter = envFloat("KHY_DUEL_QUIT", -1.0f);
+    m_seed = static_cast<uint32_t>(envFloat("KHY_DUEL_SEED", 1.0f));
+    if (const char* l = std::getenv("KHY_DUEL_LEVEL"); l && *l) m_level = l;
 
     // Controls. Player 1: WASD, J / K / L (or the mouse buttons) to strike,
     // Shift blocks, Space dodges. Player 2 on the same keyboard: the arrow
     // keys and the number pad. Controllers: X punch, Y uppercut, B knee/kick,
     // RB or LT block, A dodge.
-    using IM = kke::InputModule;
+    using IM = khy::InputModule;
     m_input->setPlayers(2);
     for (int p = 0; p < 2; ++p) {
-        kke::InputMap& in = m_input->map(p);
-        kke::InputModule::defineCharacterActions(in);
+        khy::InputMap& in = m_input->map(p);
+        khy::InputModule::defineCharacterActions(in);
         // No voice chat here, so B (push-to-talk) stays free; Q is the ping.
         for (const char* a : { "jump", "sprint", "walk", "crouch", "fire", "aim", "interact", "camera.toggle", "camera.zoom", "look", "look.rate", "voice.talk" })
             in.clearBindings(a);
@@ -220,51 +220,51 @@ void DuelModule::init(kke::Application& app) {
         in.defineAction({ "duel.hitboxes", "Show the hitboxes (F4 pauses, F5 steps a frame)", "Game", "game" });
         if (p == 1) {
             in.clearBindings("move");
-            auto dirKey = [&](kke::Key sc, int component, float scale) {
-                kke::Binding b = IM::bind("move", IM::key(sc), kke::Trigger::Continuous);
+            auto dirKey = [&](khy::Key sc, int component, float scale) {
+                khy::Binding b = IM::bind("move", IM::key(sc), khy::Trigger::Continuous);
                 b.component = component;
                 b.scale = scale;
                 in.addBinding(b);
             };
-            dirKey(kke::Key::Up, 1, 1.0f);
-            dirKey(kke::Key::Down, 1, -1.0f);
-            dirKey(kke::Key::Right, 0, 1.0f);
-            dirKey(kke::Key::Left, 0, -1.0f);
-            kke::Binding stick = IM::bind("move", IM::padAxis(kke::PadAxis::LeftX), kke::Trigger::Continuous);
-            stick.sourceY = IM::padAxis(kke::PadAxis::LeftY);
+            dirKey(khy::Key::Up, 1, 1.0f);
+            dirKey(khy::Key::Down, 1, -1.0f);
+            dirKey(khy::Key::Right, 0, 1.0f);
+            dirKey(khy::Key::Left, 0, -1.0f);
+            khy::Binding stick = IM::bind("move", IM::padAxis(khy::PadAxis::LeftX), khy::Trigger::Continuous);
+            stick.sourceY = IM::padAxis(khy::PadAxis::LeftY);
             stick.deadzone = 0.15f;
             stick.invert = true;
             in.addBinding(stick);
-            in.addBinding(IM::bind("duel.light", IM::key(kke::Key::Keypad1)));
-            in.addBinding(IM::bind("duel.heavy", IM::key(kke::Key::Keypad2)));
-            in.addBinding(IM::bind("duel.kick", IM::key(kke::Key::Keypad3)));
-            in.addBinding(IM::bind("duel.block", IM::key(kke::Key::Keypad0), kke::Trigger::Continuous));
-            in.addBinding(IM::bind("duel.dodge", IM::key(kke::Key::KeypadEnter)));
+            in.addBinding(IM::bind("duel.light", IM::key(khy::Key::Keypad1)));
+            in.addBinding(IM::bind("duel.heavy", IM::key(khy::Key::Keypad2)));
+            in.addBinding(IM::bind("duel.kick", IM::key(khy::Key::Keypad3)));
+            in.addBinding(IM::bind("duel.block", IM::key(khy::Key::Keypad0), khy::Trigger::Continuous));
+            in.addBinding(IM::bind("duel.dodge", IM::key(khy::Key::KeypadEnter)));
         } else {
-            in.addBinding(IM::bind("duel.light", IM::key(kke::Key::J)));
-            in.addBinding(IM::bind("duel.light", IM::mouse(kke::MouseButton::Left)));
-            in.addBinding(IM::bind("duel.heavy", IM::key(kke::Key::K)));
-            in.addBinding(IM::bind("duel.heavy", IM::mouse(kke::MouseButton::Right)));
-            in.addBinding(IM::bind("duel.kick", IM::key(kke::Key::L)));
-            in.addBinding(IM::bind("duel.block", IM::key(kke::Key::LeftShift), kke::Trigger::Continuous));
-            in.addBinding(IM::bind("duel.dodge", IM::key(kke::Key::Space)));
-            in.addBinding(IM::bind("duel.again", IM::key(kke::Key::R)));
-            in.addBinding(IM::bind("duel.two", IM::key(kke::Key::F2)));
-            in.addBinding(IM::bind("panels", IM::key(kke::Key::F1)));
-            in.addBinding(IM::bind("duel.hitboxes", IM::key(kke::Key::F3)));
+            in.addBinding(IM::bind("duel.light", IM::key(khy::Key::J)));
+            in.addBinding(IM::bind("duel.light", IM::mouse(khy::MouseButton::Left)));
+            in.addBinding(IM::bind("duel.heavy", IM::key(khy::Key::K)));
+            in.addBinding(IM::bind("duel.heavy", IM::mouse(khy::MouseButton::Right)));
+            in.addBinding(IM::bind("duel.kick", IM::key(khy::Key::L)));
+            in.addBinding(IM::bind("duel.block", IM::key(khy::Key::LeftShift), khy::Trigger::Continuous));
+            in.addBinding(IM::bind("duel.dodge", IM::key(khy::Key::Space)));
+            in.addBinding(IM::bind("duel.again", IM::key(khy::Key::R)));
+            in.addBinding(IM::bind("duel.two", IM::key(khy::Key::F2)));
+            in.addBinding(IM::bind("panels", IM::key(khy::Key::F1)));
+            in.addBinding(IM::bind("duel.hitboxes", IM::key(khy::Key::F3)));
         }
-        in.addBinding(IM::bind("duel.light", IM::pad(kke::PadButton::West)));
-        in.addBinding(IM::bind("duel.heavy", IM::pad(kke::PadButton::North)));
-        in.addBinding(IM::bind("duel.kick", IM::pad(kke::PadButton::East)));
-        in.addBinding(IM::bind("duel.block", IM::pad(kke::PadButton::RightShoulder), kke::Trigger::Continuous));
-        kke::Binding lt = IM::bind("duel.block", IM::padAxis(kke::PadAxis::LeftTrigger, 1), kke::Trigger::Continuous);
+        in.addBinding(IM::bind("duel.light", IM::pad(khy::PadButton::West)));
+        in.addBinding(IM::bind("duel.heavy", IM::pad(khy::PadButton::North)));
+        in.addBinding(IM::bind("duel.kick", IM::pad(khy::PadButton::East)));
+        in.addBinding(IM::bind("duel.block", IM::pad(khy::PadButton::RightShoulder), khy::Trigger::Continuous));
+        khy::Binding lt = IM::bind("duel.block", IM::padAxis(khy::PadAxis::LeftTrigger, 1), khy::Trigger::Continuous);
         lt.threshold = 0.3f;
         in.addBinding(lt);
-        in.addBinding(IM::bind("duel.dodge", IM::pad(kke::PadButton::South)));
-        in.addBinding(IM::bind("duel.again", IM::pad(kke::PadButton::Start)));
+        in.addBinding(IM::bind("duel.dodge", IM::pad(khy::PadButton::South)));
+        in.addBinding(IM::bind("duel.again", IM::pad(khy::PadButton::Start)));
     }
     m_input->commitDefaults();
-    if (auto* shell = app.getModule<kke::GameShellModule>()) {
+    if (auto* shell = app.getModule<khy::GameShellModule>()) {
         // Start is the rematch between rounds; the second player joins from
         // the pause menu on a controller (Select pauses), or with F2.
         shell->startIsTheGames = [this] { return m_phase == Phase::RoundOver || m_phase == Phase::MatchOver; };
@@ -277,27 +277,27 @@ void DuelModule::init(kke::Application& app) {
     loadCharacter();
     {
         // The bots' tactics are data (data/boxer.yml or .json).
-        const char* base = kke::runtimeBasePath();
+        const char* base = khy::runtimeBasePath();
         std::string error;
         if (m_ai.loadSpecies(std::string(base ? base : "") + "data/boxer.yml", &error) == 0)
-            kke::log::get(name())->error("data/boxer.yml: {} (the bot will stand still)", error);
+            khy::log::get(name())->error("data/boxer.yml: {} (the bot will stand still)", error);
     }
     buildArena();
     spawnFighters();
     buildHud();
     setTwoPlayers(false);
     startRound(true);
-    kke::log::get(name())->info("{}: {} vs {} ({} bot){}", m_meleeClips ? "UAL 2 melee clips" : "UAL 1 punches only", m_fighters[0].name,
+    khy::log::get(name())->info("{}: {} vs {} ({} bot){}", m_meleeClips ? "UAL 2 melee clips" : "UAL 1 punches only", m_fighters[0].name,
                                 m_fighters[1].name, m_level, m_ragdolls ? ", Jolt knockdowns" : ", no ragdoll physics");
 }
 
 void DuelModule::buildArena() {
-    kke::RigidWorld& w = m_rigid->world();
-    std::vector<kke::Vertex> v;
+    khy::RigidWorld& w = m_rigid->world();
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     auto solid = [&](const glm::vec3& c, const glm::vec3& h) {
-        kke::RigidWorld::BodyDesc d;
-        d.motion = kke::RigidWorld::Motion::Static;
+        khy::RigidWorld::BodyDesc d;
+        d.motion = khy::RigidWorld::Motion::Static;
         d.position = c;
         d.halfExtents = h;
         return w.add(d);
@@ -332,11 +332,11 @@ void DuelModule::buildArena() {
                 solid({ e, 0.8f, 0.0f }, { 0.05f, 0.8f, e }), solid({ -e, 0.8f, 0.0f }, { 0.05f, 0.8f, e }) };
     // A kick or a hook thrown into the ropes bounces off them (not off the
     // canvas: a foot starts on it).
-    m_combat.setWorldCheck([this](const kke::Capsule& from, const kke::Capsule& to) {
-        kke::CombatWorld::WallTouch t;
-        const kke::RigidWorld::ShapeHit h = m_rigid->world().sweepCapsule(
-            from.a, from.b, to.a, to.b, to.radius, kke::sweepSteps(from, to, 0.05f),
-            [this](kke::RigidWorld::BodyId b, kke::RigidWorld::Motion) { return std::find(m_ropes.begin(), m_ropes.end(), b) != m_ropes.end(); });
+    m_combat.setWorldCheck([this](const khy::Capsule& from, const khy::Capsule& to) {
+        khy::CombatWorld::WallTouch t;
+        const khy::RigidWorld::ShapeHit h = m_rigid->world().sweepCapsule(
+            from.a, from.b, to.a, to.b, to.radius, khy::sweepSteps(from, to, 0.05f),
+            [this](khy::RigidWorld::BodyId b, khy::RigidWorld::Motion) { return std::find(m_ropes.begin(), m_ropes.end(), b) != m_ropes.end(); });
         t.hit = h.hit;
         t.when = h.when;
         t.point = h.point;
@@ -349,20 +349,20 @@ void DuelModule::buildArena() {
         appendBox({ static_cast<float>(i) * 3.0f, -0.3f, -7.8f }, { 1.2f, 0.2f, 0.3f }, { 0.4f, 0.26f, 0.16f }, v, idx);
         appendBox({ -7.8f, -0.3f, static_cast<float>(i) * 3.0f }, { 0.3f, 0.2f, 1.2f }, { 0.4f, 0.26f, 0.16f }, v, idx);
     }
-    m_arena = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+    m_arena = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
     m_arena->upload(v, idx);
 
     // Without the mannequin: a block per fighter.
-    std::vector<kke::Vertex> bv;
+    std::vector<khy::Vertex> bv;
     std::vector<uint32_t> bi;
     appendBox({ 0.0f, 0.9f, 0.0f }, { 0.28f, 0.9f, 0.2f }, { 0.85f, 0.85f, 0.9f }, bv, bi);
     appendBox({ 0.0f, 1.55f, -0.2f }, { 0.2f, 0.08f, 0.03f }, { 0.1f, 0.1f, 0.15f }, bv, bi);
-    m_block = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+    m_block = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
     m_block->upload(bv, bi);
 }
 
 void DuelModule::spawnFighters() {
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     for (int i = 0; i < 2; ++i) {
         Fighter& f = m_fighters[i];
         f.corner = i;
@@ -370,8 +370,8 @@ void DuelModule::spawnFighters() {
         f.bot = i == 1 || m_allBots;
         f.tint = i == 0 ? glm::vec3(0.35f, 0.6f, 1.25f) : glm::vec3(1.25f, 0.4f, 0.32f);
         f.name = i == 0 ? (m_allBots ? "Blue (bot)" : "You") : "Red";
-        f.id = m_combat.add(i, kke::CombatStats::fighter());
-        kke::RigidWorld::CharacterDesc cd;
+        f.id = m_combat.add(i, khy::CombatStats::fighter());
+        khy::RigidWorld::CharacterDesc cd;
         cd.radius = 0.3f;
         cd.height = 1.8f;
         f.body = w.addCharacter(cd);
@@ -396,7 +396,7 @@ void DuelModule::setTwoPlayers(bool on) {
     std::vector<uint32_t> pads, rest;
     for (const auto& d : m_input->devices().devices()) {
         if (!d.connected) continue;
-        if (d.kind == kke::InputDevices::Kind::Gamepad) pads.push_back(d.ref);
+        if (d.kind == khy::InputDevices::Kind::Gamepad) pads.push_back(d.ref);
         else rest.push_back(d.ref);
     }
     if (!m_twoPlayers) {
@@ -421,7 +421,7 @@ void DuelModule::syncAi() {
     const SparringBot::Skill skill = SparringBot::skillFor(m_level);
     for (int i = 0; i < 2; ++i) {
         const Fighter& f = m_fighters[i];
-        const kke::ai::AgentId id = kke::ai::AgentId(i + 1);
+        const khy::ai::AgentId id = khy::ai::AgentId(i + 1);
         m_ai.remove(id);
         const glm::vec3 at = m_rigid->world().characterPosition(f.body);
         const bool ok = f.bot ? m_ai.addAgent(id, "boxer", at, i == 0 ? 180.0f : 0.0f) : m_ai.addActor(id, "boxer", at);
@@ -432,17 +432,17 @@ void DuelModule::syncAi() {
 }
 
 void DuelModule::thinkAi(float dt) {
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     for (int i = 0; i < 2; ++i) {
         Fighter& f = m_fighters[i];
-        const kke::ai::AgentId id = kke::ai::AgentId(i + 1);
+        const khy::ai::AgentId id = khy::ai::AgentId(i + 1);
         const float yaw = glm::degrees(std::atan2(f.facing.x, f.facing.z));
         m_ai.setTransform(id, w.characterPosition(f.body), w.characterVelocity(f.body), yaw);
         if (f.bot && f.brain) f.brain->sense(m_ai, id, m_combat.get(f.id), m_combat.get(m_fighters[1 - i].id), dt);
     }
     m_ai.update(dt);
-    for (const kke::ai::AiEvent& e : m_ai.takeEvents()) {
-        if (e.kind != kke::ai::AiEvent::Kind::Attack || e.who < 1 || e.who > 2) continue;
+    for (const khy::ai::AiEvent& e : m_ai.takeEvents()) {
+        if (e.kind != khy::ai::AiEvent::Kind::Attack || e.who < 1 || e.who > 2) continue;
         Fighter& f = m_fighters[e.who - 1];
         if (f.bot && f.brain) f.brain->strike();
     }
@@ -454,7 +454,7 @@ void DuelModule::startRound(bool newMatch) {
         for (Fighter& f : m_fighters) f.wins = 0;
         for (Tally& t : m_tally) t = Tally{};
     }
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     for (int i = 0; i < 2; ++i) {
         Fighter& f = m_fighters[i];
         if (f.ragdoll && m_ragdolls) m_ragdolls->destroyRagdoll(f.ragdoll);
@@ -479,20 +479,20 @@ void DuelModule::startRound(bool newMatch) {
     syncAi();
 }
 
-void DuelModule::onInput(const kke::InputEvent& event) {
+void DuelModule::onInput(const khy::InputEvent& event) {
     // With the hitbox view up: F4 pauses (updates stop, so this comes as an
     // event), F5 steps one frame while paused.
-    if (!m_hitboxView.visible() || event.type != kke::EventType::KeyDown || event.repeat) return;
-    if (event.key == kke::Key::F4) m_app->setPaused(!m_app->isPaused());
-    else if (event.key == kke::Key::F5) m_app->stepOneFrame();
+    if (!m_hitboxView.visible() || event.type != khy::EventType::KeyDown || event.repeat) return;
+    if (event.key == khy::Key::F4) m_app->setPaused(!m_app->isPaused());
+    else if (event.key == khy::Key::F5) m_app->stepOneFrame();
 }
 
 DuelModule::Intent DuelModule::readPlayer(Fighter& f) {
-    kke::InputMap& in = m_input->map(f.player);
+    khy::InputMap& in = m_input->map(f.player);
     Intent it;
     // The stick is in screen space: turn it into the fighter's own frame
     // (x = to its right, y = toward the opponent).
-    const kke::Camera& cam = m_app->camera();
+    const khy::Camera& cam = m_app->camera();
     const glm::vec3 camFwd = flat(cam.target - cam.position);
     const glm::vec3 camRight = glm::normalize(glm::cross(camFwd, glm::vec3(0, 1, 0)));
     const glm::vec2 m = in.axis2("move");
@@ -508,18 +508,18 @@ DuelModule::Intent DuelModule::readPlayer(Fighter& f) {
 }
 
 void DuelModule::updateFighter(Fighter& f, Fighter& other, float dt) {
-    kke::RigidWorld& w = m_rigid->world();
-    kke::Combatant& c = m_combat.get(f.id);
-    const kke::Combatant& oc = m_combat.get(other.id);
+    khy::RigidWorld& w = m_rigid->world();
+    khy::Combatant& c = m_combat.get(f.id);
+    const khy::Combatant& oc = m_combat.get(other.id);
     const glm::vec3 feet = w.characterPosition(f.body);
     const glm::vec3 otherFeet = w.characterPosition(other.body);
     const float distance = glm::length(glm::vec2(otherFeet.x - feet.x, otherFeet.z - feet.z));
 
     Intent in;
-    if (m_phase == Phase::Fight) in = f.bot ? f.brain->think(m_ai, kke::ai::AgentId(f.corner + 1), c, oc, f.facing, distance, dt) : readPlayer(f);
+    if (m_phase == Phase::Fight) in = f.bot ? f.brain->think(m_ai, khy::ai::AgentId(f.corner + 1), c, oc, f.facing, distance, dt) : readPlayer(f);
     f.intent = in;
 
-    using S = kke::Combatant::State;
+    using S = khy::Combatant::State;
     // Always square up to the opponent (lock-on), but not mid-swing: a
     // committed punch goes where it was aimed.
     const bool committed = c.state() == S::Active || c.state() == S::Recovery;
@@ -541,7 +541,7 @@ void DuelModule::updateFighter(Fighter& f, Fighter& other, float dt) {
     glm::vec3 vel(0.0f);
     if (c.held()) {
         // Hit stop: nobody moves until it's over.
-        w.setCharacterInput(f.body, kke::RigidWorld::CharacterInput{});
+        w.setCharacterInput(f.body, khy::RigidWorld::CharacterInput{});
         return;
     }
     switch (c.state()) {
@@ -568,11 +568,11 @@ void DuelModule::updateFighter(Fighter& f, Fighter& other, float dt) {
 
     const bool down = f.ragdoll != 0;
     if (!down) {
-        kke::RigidWorld::CharacterInput ci;
+        khy::RigidWorld::CharacterInput ci;
         ci.move = vel;
         w.setCharacterInput(f.body, ci);
     } else {
-        w.setCharacterInput(f.body, kke::RigidWorld::CharacterInput{});
+        w.setCharacterInput(f.body, khy::RigidWorld::CharacterInput{});
     }
 
     // On the ground: the ragdoll lies, then the fighter gets up (a knockout stays).
@@ -582,18 +582,18 @@ void DuelModule::updateFighter(Fighter& f, Fighter& other, float dt) {
     }
 }
 
-void DuelModule::onHit(const kke::HitEvent& e) {
+void DuelModule::onHit(const khy::HitEvent& e) {
     // A blow you feel: the camera jolts with the hit stop's length.
     m_shake = std::max(m_shake, e.hitStop * 0.6f);
     Fighter& target = fighter(e.target);
     Fighter& attacker = fighter(e.attacker);
     Tally& t = m_tally[attacker.corner];
     target.lastHit = e.attack;
-    if (e.outcome == kke::HitOutcome::Hit || e.outcome == kke::HitOutcome::Knockdown || e.outcome == kke::HitOutcome::Killed) {
-        ++t.zones[kke::toString(e.zone)];
+    if (e.outcome == khy::HitOutcome::Hit || e.outcome == khy::HitOutcome::Knockdown || e.outcome == khy::HitOutcome::Killed) {
+        ++t.zones[khy::toString(e.zone)];
         if (attacker.bot && attacker.brain) attacker.brain->landed(e.zone);
     }
-    using O = kke::HitOutcome;
+    using O = khy::HitOutcome;
     switch (e.outcome) {
     case O::Hit: ++t.hits; target.push += e.push; break;
     case O::Blocked: ++m_tally[target.corner].blocks; target.push += e.push; break;
@@ -613,7 +613,7 @@ void DuelModule::onHit(const kke::HitEvent& e) {
             m_roundOnTime = false;
             m_phase = attacker.wins >= 2 ? Phase::MatchOver : Phase::RoundOver;
             m_phaseTime = 0.0f;
-            kke::log::get(name())->info("round {}: {} knocked out {} ({} - {})", m_round, attacker.name, target.name, m_fighters[0].wins,
+            khy::log::get(name())->info("round {}: {} knocked out {} ({} - {})", m_round, attacker.name, target.name, m_fighters[0].wins,
                                         m_fighters[1].wins);
         }
         break;
@@ -624,17 +624,17 @@ void DuelModule::knockDown(Fighter& f, const glm::vec3& push) {
     f.downTime = 0.0f;
     f.push = glm::vec3(0.0f);
     if (!m_ragdolls || !f.model || f.ragdoll) return;
-    const kke::ModelData* d = m_models->model(m_charModel);
+    const khy::ModelData* d = m_models->model(m_charModel);
     const glm::mat4 instance = m_models->transform(f.model);
     std::vector<glm::mat4> world = m_models->boneWorld(f.model);
     for (glm::mat4& b : world) b = instance * b;
     std::string missing;
-    f.ragdollDesc = kke::buildHumanoidRagdoll(m_rigData, world, 75.0f, &missing);
+    f.ragdollDesc = khy::buildHumanoidRagdoll(m_rigData, world, 75.0f, &missing);
     if (f.ragdollDesc.bodies.empty() || !d) {
-        kke::log::get(name())->warn("no knockdown ragdoll: the skeleton has no '{}' bone", missing);
+        khy::log::get(name())->warn("no knockdown ragdoll: the skeleton has no '{}' bone", missing);
         return;
     }
-    f.binding = kke::bindSkeletonToRagdoll(m_rigData, world, f.ragdollDesc);
+    f.binding = khy::bindSkeletonToRagdoll(m_rigData, world, f.ragdollDesc);
     f.ragdoll = m_ragdolls->createRagdoll(f.ragdollDesc, push * 0.3f);
     if (!f.ragdoll) return;
     // The head and chest take the blow; the legs go out from under.
@@ -647,7 +647,7 @@ void DuelModule::getUp(Fighter& f) {
     if (!f.ragdoll) return;
     std::vector<glm::mat4> bodies;
     const int pelvis = f.ragdollDesc.findBody("pelvis");
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     if (pelvis >= 0 && m_ragdolls->ragdollBodyTransforms(f.ragdoll, bodies)) {
         // Up where the body lies, inside the ropes.
         glm::vec3 p(bodies[static_cast<size_t>(pelvis)][3]);
@@ -658,7 +658,7 @@ void DuelModule::getUp(Fighter& f) {
         const float yaw = m_modelYaw - glm::degrees(std::atan2(f.facing.x, -f.facing.z));
         const glm::mat4 xf = glm::rotate(glm::translate(glm::mat4(1.0f), glm::vec3(p.x, 0.0f, p.z)), glm::radians(yaw), glm::vec3(0, 1, 0));
         m_models->setTransform(f.model, xf);
-        f.getUpFrom = kke::poseFromRagdoll(m_rigData, f.binding, bodies, glm::inverse(xf));
+        f.getUpFrom = khy::poseFromRagdoll(m_rigData, f.binding, bodies, glm::inverse(xf));
         f.getUpAge = 0.0f;
     }
     m_ragdolls->destroyRagdoll(f.ragdoll);
@@ -669,7 +669,7 @@ void DuelModule::getUp(Fighter& f) {
 void DuelModule::updateCamera(float dt) {
     // A fighting-game camera: side on to the line between the fighters,
     // far enough back to keep both in frame.
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     const glm::vec3 a = w.characterPosition(m_fighters[0].body), b = w.characterPosition(m_fighters[1].body);
     const glm::vec3 mid = (a + b) * 0.5f + glm::vec3(0.0f, 1.05f, 0.0f);
     const glm::vec3 axis = flat(b - a);
@@ -684,7 +684,7 @@ void DuelModule::updateCamera(float dt) {
     const float k = m_camInit ? 1.0f - std::exp(-4.0f * dt) : 1.0f;
     m_camMid += (mid - m_camMid) * k;
     m_camDist += (dist - m_camDist) * k;
-    kke::Camera& cam = m_app->camera();
+    khy::Camera& cam = m_app->camera();
     glm::vec3 wantPos = m_camMid + side * m_camDist + glm::vec3(0.0f, 0.75f, 0.0f);
     // Never outside the ropes (the fighters near them): kept inside the
     // ring, and what that takes off the distance goes into height, so the
@@ -711,9 +711,9 @@ void DuelModule::updateCamera(float dt) {
     m_camInit = true;
 }
 
-void DuelModule::update(const kke::UpdateContext& ctx) {
+void DuelModule::update(const khy::UpdateContext& ctx) {
     const float dt = ctx.dt;
-    kke::InputMap& p1 = m_input->map(0);
+    khy::InputMap& p1 = m_input->map(0);
     if (p1.pressed("panels")) m_app->setPanelsVisible(!m_app->panelsVisible());
     if (p1.pressed("duel.hitboxes")) m_hitboxView.toggle();
     if (p1.pressed("duel.two") || m_input->map(1).pressed("duel.two")) setTwoPlayers(!m_twoPlayers);
@@ -728,8 +728,8 @@ void DuelModule::update(const kke::UpdateContext& ctx) {
         }
         break;
     case Phase::Fight:
-        // KKE_DUEL_KO=1 (a proof run): the blue corner knocks the red one out a second into the round, for the K.O. banner.
-        if (static const bool proofKo = envOn("KKE_DUEL_KO"); proofKo && m_phaseTime > 1.0f) {
+        // KHY_DUEL_KO=1 (a proof run): the blue corner knocks the red one out a second into the round, for the K.O. banner.
+        if (static const bool proofKo = envOn("KHY_DUEL_KO"); proofKo && m_phaseTime > 1.0f) {
             ++m_fighters[0].wins;
             m_roundWinner = m_fighters[0].name;
             m_roundOnTime = false;
@@ -762,14 +762,14 @@ void DuelModule::update(const kke::UpdateContext& ctx) {
     if (m_phase == Phase::Fight) thinkAi(dt);
     updateFighter(m_fighters[0], m_fighters[1], dt);
     updateFighter(m_fighters[1], m_fighters[0], dt);
-    const std::vector<kke::HitEvent>& hits = m_combat.step(dt);
-    for (const kke::HitEvent& e : hits) onHit(e);
-    for (const kke::CombatWorld::Recoil& r : m_combat.recoilsLastStep()) {
+    const std::vector<khy::HitEvent>& hits = m_combat.step(dt);
+    for (const khy::HitEvent& e : hits) onHit(e);
+    for (const khy::CombatWorld::Recoil& r : m_combat.recoilsLastStep()) {
         // Into the ropes: the swing bounces back, a small jolt.
         Fighter& f = fighter(r.attacker);
         ++m_tally[f.corner].recoils;
         m_shake = std::max(m_shake, 0.03f);
-        kke::log::get(name())->info("{}'s {} bounced off the ropes", f.name, r.attack);
+        khy::log::get(name())->info("{}'s {} bounced off the ropes", f.name, r.attack);
     }
     m_hitboxView.update(dt, hits);
     for (int i = 0; i < 2; ++i) {
@@ -785,19 +785,19 @@ void DuelModule::update(const kke::UpdateContext& ctx) {
         if (m_clock >= m_reportAt) {
             m_reportAt += 10.0f;
             for (int i = 0; i < 2; ++i) {
-                const kke::Combatant& c = m_combat.get(m_fighters[i].id);
+                const khy::Combatant& c = m_combat.get(m_fighters[i].id);
                 const Tally& t = m_tally[i];
-                kke::log::get(name())->info("t {:.0f} s: {} health {:.0f} stamina {:.0f} wins {}; landed {}, blocked {}, parried {}, guard breaks {}, "
+                khy::log::get(name())->info("t {:.0f} s: {} health {:.0f} stamina {:.0f} wins {}; landed {}, blocked {}, parried {}, guard breaks {}, "
                                             "knockdowns {}, into the ropes {}{}{}",
                                             m_clock, m_fighters[i].name, c.health(), c.stamina(), m_fighters[i].wins, t.hits, t.blocks, t.parries,
                                             t.guardBreaks, t.knockdowns, t.recoils, m_fighters[i].brain ? "; tactic " : "",
                                             m_fighters[i].brain ? m_fighters[i].brain->tactic() : std::string());
                 std::string thrown;
                 for (const auto& [strike, n] : t.thrown) thrown += (thrown.empty() ? "" : ", ") + strike + " " + std::to_string(n);
-                if (!thrown.empty()) kke::log::get(name())->info("  {} threw: {}", m_fighters[i].name, thrown);
+                if (!thrown.empty()) khy::log::get(name())->info("  {} threw: {}", m_fighters[i].name, thrown);
                 std::string zones;
                 for (const auto& [zone, n] : t.zones) zones += (zones.empty() ? "" : ", ") + zone + " " + std::to_string(n);
-                if (!zones.empty()) kke::log::get(name())->info("  {} landed on: {}", m_fighters[i].name, zones);
+                if (!zones.empty()) khy::log::get(name())->info("  {} landed on: {}", m_fighters[i].name, zones);
             }
         }
         if (m_clock >= m_quitAfter) {
@@ -807,20 +807,20 @@ void DuelModule::update(const kke::UpdateContext& ctx) {
     }
 }
 
-void DuelModule::render(const kke::RenderContext& ctx) {
+void DuelModule::render(const khy::RenderContext& ctx) {
     m_arena->draw(ctx, glm::mat4(1.0f), 0.0f, 0.85f);
     if (m_charModel) return;
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     for (const Fighter& f : m_fighters) {
         const float yaw = glm::degrees(std::atan2(f.facing.x, -f.facing.z));
         m_block->draw(ctx, glm::rotate(glm::translate(glm::mat4(1.0f), w.characterPosition(f.body)), glm::radians(-yaw), glm::vec3(0, 1, 0)), 0.0f, 0.6f);
     }
 }
 
-void DuelModule::renderShadow(const kke::ShadowRenderContext& ctx) {
+void DuelModule::renderShadow(const khy::ShadowRenderContext& ctx) {
     m_arena->drawShadow(ctx, glm::mat4(1.0f));
     if (m_charModel) return;
-    kke::RigidWorld& w = m_rigid->world();
+    khy::RigidWorld& w = m_rigid->world();
     for (const Fighter& f : m_fighters) {
         const float yaw = glm::degrees(std::atan2(f.facing.x, -f.facing.z));
         m_block->drawShadow(ctx, glm::rotate(glm::translate(glm::mat4(1.0f), w.characterPosition(f.body)), glm::radians(-yaw), glm::vec3(0, 1, 0)));

@@ -9,7 +9,7 @@ tasks: [202]
 tags: [unity, packs, model names, polytope, weapons]
 what: "After 175b the sparring hall still showed the Synty sword: Polytope's meshes are named PT_Sword_01_a (_b, _c), and unity:<pack>/PT_Sword only accepted digits after the name."
 why: "A pack names its models its own way; a finder that only knows one pattern silently falls back to a stand-in, and the game looks wrong with no error."
-how: "kke::findUnityModel takes the name itself, then the name with a number after it, then either with one variant letter after a separator (_a, -b, ' c'); the first variant wins, and asking for PT_Sword_01_b by name gets that one. A letter glued on (PT_Swords) is another word and never matches."
+how: "khy::findUnityModel takes the name itself, then the name with a number after it, then either with one variant letter after a separator (_a, -b, ' c'); the first variant wins, and asking for PT_Sword_01_b by name gets that one. A letter glued on (PT_Swords) is another word and never matches."
 purpose: "Any game that loads models from a store pack by a short name: name the model, not its exact file, and let the finder pick the default variant."
 settings:
   - name: unity:<pack>/<name>

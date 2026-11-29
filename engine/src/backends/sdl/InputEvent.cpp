@@ -1,9 +1,9 @@
-#include "kke/InputEvent.h"
+#include "khy/InputEvent.h"
 #include "SdlMouseIds.h"
 
 #include <SDL3/SDL.h>
 
-namespace kke {
+namespace khy {
 
 static uint16_t modsOf(SDL_Keymod m) {
     uint16_t r = 0;
@@ -109,4 +109,4 @@ bool toInputEvent(const SDL_Event& e, InputEvent& o) {
     }
 }
 
-} // namespace kke
+} // namespace khy

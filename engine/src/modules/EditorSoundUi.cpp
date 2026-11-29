@@ -1,22 +1,22 @@
 // The editor's Sound Graph tool (task 158-38, docs/SOUND_GRAPH.md): a sound built from nodes. Pick a node, change
 // its settings (a number, or a link to another node that moves it), add and remove nodes, press Play to hear it,
 // see its wave, and Save it as sounds/<name>.sound.json in the game's folder. Every edit is checked by
-// kke::sound::check() first; a problem is named and nothing changes.
-#include "kke/Isolation.h"
-#include "kke/modules/EditorModule.h"
+// khy::sound::check() first; a problem is named and nothing changes.
+#include "khy/Isolation.h"
+#include "khy/modules/EditorModule.h"
 
 #include "EditorWindows.h"
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/EditorGraph.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorIconsNerd.h"
-#include "kke/EditorUi.h"
-#include "kke/Gui.h"
-#include "kke/Log.h"
-#include "kke/SoundGraph.h"
-#include "kke/modules/AudioModule.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/EditorGraph.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorIconsNerd.h"
+#include "khy/EditorUi.h"
+#include "khy/Gui.h"
+#include "khy/Log.h"
+#include "khy/SoundGraph.h"
+#include "khy/modules/AudioModule.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <algorithm>
 #include <cctype>
@@ -29,7 +29,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 namespace nf = ui::icons::nf;
@@ -304,7 +304,7 @@ void drawCanvas(SoundView& v, glm::vec2 size, float fs, const std::function<bool
     dl.popClipRect();
 
     // mouse
-    if (hovered && gui::isMouseClicked(kke::MouseButton::Left)) {
+    if (hovered && gui::isMouseClicked(khy::MouseButton::Left)) {
         if (const Box* out = outputAt(mouse)) {
             v.linkFrom = out->id;
         } else if (const Port* in = portAt(mouse); in && !v.linkFrom.empty()) {
@@ -336,7 +336,7 @@ void drawCanvas(SoundView& v, glm::vec2 size, float fs, const std::function<bool
                 }
         }
     }
-    if (hovered && gui::isMouseClicked(kke::MouseButton::Right)) {
+    if (hovered && gui::isMouseClicked(khy::MouseButton::Right)) {
         if (const Port* in = portAt(mouse)) { // take the link away
             const std::string node = in->node, key = in->key;
             edit([&](json& g) {
@@ -352,8 +352,8 @@ void drawCanvas(SoundView& v, glm::vec2 size, float fs, const std::function<bool
             });
         }
     }
-    if (!gui::isMouseDown(kke::MouseButton::Left)) v.dragNode.clear();
-    if (!v.dragNode.empty() && gui::isMouseDragging(kke::MouseButton::Left, 2.0f)) {
+    if (!gui::isMouseDown(khy::MouseButton::Left)) v.dragNode.clear();
+    if (!v.dragNode.empty() && gui::isMouseDragging(khy::MouseButton::Left, 2.0f)) {
         const glm::vec2 d = gui::mouseDelta();
         if (json* n = nodeById(v.graph, v.dragNode)) {
             const Box* b = boxOf(v.dragNode);
@@ -362,7 +362,7 @@ void drawCanvas(SoundView& v, glm::vec2 size, float fs, const std::function<bool
             (*n)["y"] = at.y;
             v.dirty = true;
         }
-    } else if (gui::isItemActive() && gui::isMouseDragging(kke::MouseButton::Right)) {
+    } else if (gui::isItemActive() && gui::isMouseDragging(khy::MouseButton::Right)) {
         v.canvas.pan += gui::mouseDelta() / z;
     }
     // The wheel zooms around the mouse (25% to 250%), as on the Graph tab; the text grows with the boxes.
@@ -378,11 +378,11 @@ bool EditorModule::showSoundGraph() {
     return true;
 }
 
-// KKE_EDITOR_SOUND=<file.sound.json> and KKE_EDITOR_SOUND_STEP=new,add:filter,pick:f,setfreq,save: opens the tool on a new sound
+// KHY_EDITOR_SOUND=<file.sound.json> and KHY_EDITOR_SOUND_STEP=new,add:filter,pick:f,setfreq,save: opens the tool on a new sound
 // and does those edits, one every 10 frames, for the pictures of task 158-38.
 void EditorModule::soundGraphTick() {
-    const char* file = dev::env("KKE_EDITOR_SOUND");
-    const char* steps = dev::env("KKE_EDITOR_SOUND_STEP");
+    const char* file = dev::env("KHY_EDITOR_SOUND");
+    const char* steps = dev::env("KHY_EDITOR_SOUND_STEP");
     if (!file || !*file || !steps || m_openFrames < 3) return;
     static std::string left;
     static bool started = false;
@@ -454,8 +454,8 @@ void EditorModule::soundGraphTick() {
         }
     } else if (step == "save") {
         std::error_code ec;
-        kke::isolation::makeFolders(fs::path(v.path).parent_path(), ec);
-        kke::isolation::ofstream out(v.path);
+        khy::isolation::makeFolders(fs::path(v.path).parent_path(), ec);
+        khy::isolation::ofstream out(v.path);
         out << v.graph.dump(2) << "\n";
         v.dirty = false;
         log::get(name())->info("Sound graph saved: {}", v.path);
@@ -519,8 +519,8 @@ void EditorModule::soundGraphPanel() {
     }
     if (ui::button(tb::DeviceFloppy, "Save", "Writes sounds/<name>.sound.json in the game's folder.")) {
         std::error_code ec;
-        kke::isolation::makeFolders(fs::path(v.path).parent_path(), ec);
-        kke::isolation::ofstream out(v.path);
+        khy::isolation::makeFolders(fs::path(v.path).parent_path(), ec);
+        khy::isolation::ofstream out(v.path);
         out << v.graph.dump(2) << "\n";
         if (out) {
             v.dirty = false;
@@ -772,4 +772,4 @@ void EditorModule::soundGraphPanel() {
     gui::end();
 }
 
-} // namespace kke
+} // namespace khy

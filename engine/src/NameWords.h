@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace kke::name_words {
+namespace khy::name_words {
 
 // The words of a name, lower case: "SM_Prop_WoodenCrate_01" -> sm, prop, wooden, crate (underscores, spaces,
 // dashes, dots, digits and camel case split it). Only the file name: ".../POLYGON_Town/SM_Prop_Crate_01.fbx".
@@ -54,4 +54,4 @@ inline bool any(const std::vector<std::string>& ws, std::initializer_list<const 
     return any<std::initializer_list<const char*>>(ws, keywords);
 }
 
-} // namespace kke::name_words
+} // namespace khy::name_words

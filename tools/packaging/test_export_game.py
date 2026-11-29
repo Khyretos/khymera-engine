@@ -30,16 +30,16 @@ class ExportGame(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.build = Path(self.tmp.name) / "build"
         b = self.build / "bin"
-        touch(b / "games" / "kke_demo", exe=True)
+        touch(b / "games" / "khy_demo", exe=True)
         touch(b / "games" / "climb_race", exe=True)
         touch(b / "runtime" / "shaders" / "model.frag.spv")
         touch(b / "runtime" / "save" / "slot1.json")  # a developer's save: stays out
         touch(b / "runtime" / "imgui.ini")
         touch(b / "runtime" / "manual" / "index.html")  # the offline manual: in only with --manual
         touch(b / "runtime" / "games" / "climb_race" / "level.json")  # another game's folder: stays out
-        touch(b / "runtime" / "games" / "kke_demo" / "level.json")
+        touch(b / "runtime" / "games" / "khy_demo" / "level.json")
         touch(b / "lib" / "librmlui.so")
-        touch(b / "tests" / "kke_tests", exe=True)
+        touch(b / "tests" / "khy_tests", exe=True)
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -63,18 +63,18 @@ class ExportGame(unittest.TestCase):
         out = Path(self.tmp.name) / "dist"
         buf = io.StringIO()
         with redirect_stdout(buf), redirect_stderr(io.StringIO()):
-            code = export_game.main(["--build", str(self.build), "--game", "kke_demo", "--out", str(out), "--version", "t1", "--json", *extra])
+            code = export_game.main(["--build", str(self.build), "--game", "khy_demo", "--out", str(out), "--version", "t1", "--json", *extra])
         return code, out, buf.getvalue()
 
     def test_the_recording_run_takes_the_games_own_settings(self):
         proj = Path(self.tmp.name) / "rec"
-        touch(proj / "game.json", '{"recordEnv": {"KKE_WILD_SOURCE": "shipped", "PATH": "/nowhere"}}')
-        export_game.use_project_folder("kke_demo", proj)
+        touch(proj / "game.json", '{"recordEnv": {"KHY_WILD_SOURCE": "shipped", "PATH": "/nowhere"}}')
+        export_game.use_project_folder("khy_demo", proj)
         try:
-            self.assertEqual(export_game.record_env("kke_demo"), {"KKE_WILD_SOURCE": "shipped"})
+            self.assertEqual(export_game.record_env("khy_demo"), {"KHY_WILD_SOURCE": "shipped"})
         finally:
             export_game.PROJECT_FOLDERS.clear()
-        self.assertEqual(export_game.record_env("crowd_demo"), {"KKE_WILD_SOURCE": "shipped"})
+        self.assertEqual(export_game.record_env("crowd_demo"), {"KHY_WILD_SOURCE": "shipped"})
         self.assertEqual(export_game.record_env("anim_demo"), {})
 
     @unittest.skipIf(os.name == "nt", "--verify is for the Linux folder")
@@ -84,12 +84,12 @@ class ExportGame(unittest.TestCase):
             touch(folder / "runtime" / "pet_companion_save.json")
             touch(folder / "runtime" / "settings.json")
             touch(folder / "runtime" / "save" / "scripts.db")
-            touch(folder / "logs" / "kke_demo.log")
+            touch(folder / "logs" / "khy_demo.log")
 
         real = export_game.isolation_check
         export_game.isolation_check = ran_the_game
         try:
-            code, out, printed = self.run_export_for("kke_demo", "--platform", "linux", "--verify")
+            code, out, printed = self.run_export_for("khy_demo", "--platform", "linux", "--verify")
         finally:
             export_game.isolation_check = real
         self.assertEqual(code, 0, printed)
@@ -120,9 +120,9 @@ class ExportGame(unittest.TestCase):
         touch(proj / "assets" / "ui" / "logo.png")
         touch(proj / "assets" / "synty" / "POLYGON_Town" / "SM_Prop_Crate_01.fbx")  # the project's own copy: goes in cooked
         touch(proj / "docs" / "notes.md")
-        export_game.use_project_folder("kke_demo", proj)
+        export_game.use_project_folder("khy_demo", proj)
         try:
-            listed = export_game.asset_list("kke_demo")
+            listed = export_game.asset_list("khy_demo")
             excl = Path(self.tmp.name) / "unticked.txt"
             excl.write_text("project:scripts/unused.lua\n")
             code, out, printed = self.run_export("--exclude-list", str(excl))
@@ -135,7 +135,7 @@ class ExportGame(unittest.TestCase):
         self.assertEqual(groups["3D models"]["assets/synty/POLYGON_Town/SM_Prop_Crate_01.fbx"], "cooked")
         self.assertFalse(any("docs/" in n for names in groups.values() for n in names))
         self.assertEqual(code, 0, printed)
-        game = out / "this-pc" / "kke_demo" / "runtime" / "games" / "kke_demo"
+        game = out / "this-pc" / "khy_demo" / "runtime" / "games" / "khy_demo"
         self.assertTrue((game / "scripts" / "game.lua").is_file())
         self.assertFalse((game / "scripts" / "unused.lua").exists())
         self.assertIn("unticked in the Export window left out", printed)
@@ -146,13 +146,13 @@ class ExportGame(unittest.TestCase):
         proj = Path(self.tmp.name) / "window"
         touch(proj / "game.json", '{"needsPacks": "Unity Asset Store packs"}')
         touch(proj / "CMakeLists.txt")
-        export_game.use_project_folder("kke_demo", proj)
+        export_game.use_project_folder("khy_demo", proj)
         try:
             code, _, printed = self.run_export()
         finally:
             export_game.PROJECT_FOLDERS.clear()
         self.assertEqual(code, 0, printed)
-        self.assertIn("needs packs: kke_demo shows Unity Asset Store packs", printed)
+        self.assertIn("needs packs: khy_demo shows Unity Asset Store packs", printed)
         self.assertEqual(export_game.needs_packs("unity_import_demo"), "Unity Asset Store packs")
         self.assertEqual(export_game.needs_packs("anim_demo"), "")
 
@@ -199,7 +199,7 @@ class ExportGame(unittest.TestCase):
     def test_the_manual_goes_in_only_when_asked(self):
         code, out, printed = self.run_export()
         self.assertEqual(code, 0, printed)
-        folder = out / "this-pc" / "kke_demo"
+        folder = out / "this-pc" / "khy_demo"
         self.assertFalse((folder / "runtime" / "manual").exists())
         self.assertNotIn("runtime/manual", (folder / "README.txt").read_text())
         code, out, printed = self.run_export("--manual")
@@ -212,23 +212,23 @@ class ExportGame(unittest.TestCase):
         self.assertIn("none to put in", printed)
 
     def test_one_game_is_one_flat_folder(self):
-        rels = sorted(rel for _, rel in export_game.pick_files(self.build / "bin", "kke_demo"))
-        self.assertEqual(rels, ["kke_demo", "runtime/games/kke_demo/level.json", "runtime/shaders/model.frag.spv"])
+        rels = sorted(rel for _, rel in export_game.pick_files(self.build / "bin", "khy_demo"))
+        self.assertEqual(rels, ["khy_demo", "runtime/games/khy_demo/level.json", "runtime/shaders/model.frag.spv"])
         self.assertNotIn("runtime/save/slot1.json", rels)
         self.assertNotIn("runtime/games/climb_race/level.json", rels)
         code, out, printed = self.run_export()
         self.assertEqual(code, 0, printed)
         plat = export_game.host_platform()
-        folder = out / "this-pc" / "kke_demo"
+        folder = out / "this-pc" / "khy_demo"
         if plat != "windows":
             self.assertTrue(os.access(folder / "play.sh", os.X_OK))
-            self.assertIn("./kke_demo", (folder / "play.sh").read_text())
-            with tarfile.open(out / "this-pc" / "kke_demo-this-pc.tar.gz") as t:
-                self.assertIn("kke_demo/kke_demo", t.getnames())
+            self.assertIn("./khy_demo", (folder / "play.sh").read_text())
+            with tarfile.open(out / "this-pc" / "khy_demo-this-pc.tar.gz") as t:
+                self.assertIn("khy_demo/khy_demo", t.getnames())
         self.assertIn('"ok": true', printed)
 
     def test_paid_art_and_unknown_games_are_refused(self):
-        # No cooker: loose files, so the art check sees the paid file. A PC with a real kke_cook in one of its build trees
+        # No cooker: loose files, so the art check sees the paid file. A PC with a real khy_cook in one of its build trees
         # (soucouyant) would otherwise seal it into assets.kkpack, and the export would rightly not refuse.
         real = export_game.matching_cooker
         export_game.matching_cooker = lambda *a, **k: None
@@ -241,9 +241,9 @@ class ExportGame(unittest.TestCase):
             self.assertEqual(export_game.main(["--build", str(self.build), "--game", "nope", "--out", self.tmp.name]), 1)
 
     def fake_cooker(self, tag):
-        """A kke_cook that answers --tag and "seals" by writing the bundle's name and emptying the pictures."""
+        """A khy_cook that answers --tag and "seals" by writing the bundle's name and emptying the pictures."""
         touch(self.build / "bin" / "art-build.tag", "0123456789abcdef\n")
-        touch(self.build / "bin" / "tools" / "kke_cook", f'''#!{sys.executable}
+        touch(self.build / "bin" / "tools" / "khy_cook", f'''#!{sys.executable}
 import pathlib, sys
 if sys.argv[1] == "--tag":
     print("{tag}")
@@ -253,7 +253,7 @@ elif sys.argv[1] == "--bundle":
     for p in pictures:
         p.write_bytes(b"")
     (root / "assets.kkpack").write_text("sealed")
-    print(f"kke_cook: {{len(pictures)}} file(s), 0.0 MB, sealed into {{root}}/assets.kkpack")
+    print(f"khy_cook: {{len(pictures)}} file(s), 0.0 MB, sealed into {{root}}/assets.kkpack")
 ''', exe=True)
         touch(self.build / "bin" / "runtime" / "assets" / "ui" / "button.png", "a picture")
 
@@ -262,7 +262,7 @@ elif sys.argv[1] == "--bundle":
         self.fake_cooker("0123456789abcdef")
         code, out, printed = self.run_export()
         self.assertEqual(code, 0, printed)
-        folder = next(out.glob("*/kke_demo"))
+        folder = next(out.glob("*/khy_demo"))
         self.assertTrue((folder / "runtime" / "assets.kkpack").is_file(), printed)
         self.assertEqual((folder / "runtime" / "assets" / "ui" / "button.png").read_text(), "")
         self.assertIn("sealed in runtime/assets.kkpack", (folder / "README.txt").read_text())
@@ -280,7 +280,7 @@ elif sys.argv[1] == "--bundle":
         code, out, printed = self.run_export()
         self.assertEqual(code, 0, printed)
         self.assertIn("!! LOOSE ASSETS", printed)
-        self.assertFalse(list(out.glob("*/kke_demo/runtime/assets.kkpack")))
+        self.assertFalse(list(out.glob("*/khy_demo/runtime/assets.kkpack")))
 
     def test_an_empty_placeholder_is_not_paid_art(self):
         touch(self.build / "bin" / "runtime" / "assets" / "synty" / "POLYGON_Town" / "SM_Bld_01.fbx", "")
@@ -298,7 +298,7 @@ elif sys.argv[1] == "--bundle":
         touch(self.build / "bin" / "runtime" / "assets" / "animations" / "UAL1_Standard.fbx")
         code, out, printed = self.run_export()
         self.assertEqual(code, 0, printed)
-        folder = next(out.glob("*/kke_demo"))
+        folder = next(out.glob("*/khy_demo"))
         notices = (folder / "THIRD_PARTY_LICENSES.txt").read_text()
         self.assertIn("SomeLib is under the MIT licence", notices)
         self.assertIn("https://quaternius.itch.io/universal-animation-library", notices)
@@ -311,38 +311,38 @@ elif sys.argv[1] == "--bundle":
     def test_windows_from_a_cross_build(self):
         # A MinGW build on Linux: the .exe has no execute bit; every DLL it imports is copied beside it.
         win = Path(self.tmp.name) / "build-windows"
-        touch(win / "bin" / "games" / "kke_demo.exe")
+        touch(win / "bin" / "games" / "khy_demo.exe")
         touch(win / "bin" / "games" / "libwinpthread-1.dll")
         touch(win / "bin" / "runtime" / "shaders" / "model.frag.spv")
         out = Path(self.tmp.name) / "dist"
-        imports = {"kke_demo.exe": ["libwinpthread-1.dll", "KERNEL32.dll"], "libwinpthread-1.dll": []}
+        imports = {"khy_demo.exe": ["libwinpthread-1.dll", "KERNEL32.dll"], "libwinpthread-1.dll": []}
         real, export_game.pe_imports = export_game.pe_imports, lambda exe: imports[Path(exe).name]
         buf = io.StringIO()
         try:
             with redirect_stdout(buf), redirect_stderr(io.StringIO()):
-                code = export_game.main(["--build", str(win), "--game", "kke_demo", "--platform", "windows", "--out", str(out), "--version", "t1", "--json"])
+                code = export_game.main(["--build", str(win), "--game", "khy_demo", "--platform", "windows", "--out", str(out), "--version", "t1", "--json"])
         finally:
             export_game.pe_imports = real
         self.assertEqual(code, 0, buf.getvalue())
-        folder = out / "windows" / "kke_demo"
-        self.assertTrue((folder / "kke_demo.exe").is_file())
+        folder = out / "windows" / "khy_demo"
+        self.assertTrue((folder / "khy_demo.exe").is_file())
         self.assertTrue((folder / "libwinpthread-1.dll").is_file())
         self.assertTrue((folder / "runtime" / "shaders" / "model.frag.spv").is_file())
-        self.assertTrue((out / "windows" / "kke_demo-windows.zip").is_file())
+        self.assertTrue((out / "windows" / "khy_demo-windows.zip").is_file())
 
     def test_windows_console_option_and_notes(self):
         win = Path(self.tmp.name) / "build-windows"
-        touch(win / "bin" / "games" / "kke_demo.exe")
+        touch(win / "bin" / "games" / "khy_demo.exe")
         touch(win / "bin" / "runtime" / "shaders" / "model.frag.spv")
-        imports = {"kke_demo.exe": ["KERNEL32.dll"]}
+        imports = {"khy_demo.exe": ["KERNEL32.dll"]}
         real, export_game.pe_imports = export_game.pe_imports, lambda exe: imports[Path(exe).name]
         out = Path(self.tmp.name) / "dist"
         try:
             for console in (False, True):
                 with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
-                    code = export_game.main(["--build", str(win), "--game", "kke_demo", "--platform", "windows", "--out", str(out), "--version", "t1"] + (["--console"] if console else []))
+                    code = export_game.main(["--build", str(win), "--game", "khy_demo", "--platform", "windows", "--out", str(out), "--version", "t1"] + (["--console"] if console else []))
                 self.assertEqual(code, 0)
-                folder = out / "windows" / "kke_demo"
+                folder = out / "windows" / "khy_demo"
                 self.assertEqual((folder / "runtime" / "console").is_file(), console)
                 note = (folder / "README.txt").read_text()
                 self.assertIn("--console", note)
@@ -353,19 +353,19 @@ elif sys.argv[1] == "--bundle":
     def test_the_f2_tape_presses_f2(self):
         # F2: SDL scancode 59, key code 0x4000003B; the tape is the engine's own format (docs/TEST_HARNESS.md).
         lines = export_game.F2_TAPE.splitlines()
-        self.assertEqual(lines[0], "kke-input-tape 1")
+        self.assertEqual(lines[0], "khy-input-tape 1")
         self.assertIn("keydown 59 1073741883 0 0", lines[1])
         self.assertEqual(int(lines[1].split()[3]), 0x4000003B)
 
     def test_debug_tools_stay_only_when_the_game_opts_in(self):
         self.assertFalse(export_game.opted_in_debug_tools("no_such_game_anywhere"))
-        proj = export_game.ROOT / "games" / "kke_isolation_test_game"
+        proj = export_game.ROOT / "games" / "khy_isolation_test_game"
         proj.mkdir(parents=True, exist_ok=True)
         try:
             (proj / "game.json").write_text('{"id": "t", "debugTools": true}')
-            self.assertTrue(export_game.opted_in_debug_tools("kke_isolation_test_game"))
+            self.assertTrue(export_game.opted_in_debug_tools("khy_isolation_test_game"))
             (proj / "game.json").write_text('{"id": "t"}')
-            self.assertFalse(export_game.opted_in_debug_tools("kke_isolation_test_game"))
+            self.assertFalse(export_game.opted_in_debug_tools("khy_isolation_test_game"))
         finally:
             shutil.rmtree(proj, ignore_errors=True)
 
@@ -381,10 +381,10 @@ elif sys.argv[1] == "--bundle":
 
     def test_a_lua_only_project_is_exported_under_its_name_in_its_host_with_its_assets_and_files(self):
         # G27, G28: a New project (Blank, 3D base, 2D kit) is a folder with scripts/ and a "host" in game.json.
-        proj = export_game.ROOT / "games" / "kke_lua_only_test"
+        proj = export_game.ROOT / "games" / "khy_lua_only_test"
         shutil.rmtree(proj, ignore_errors=True)
         try:
-            touch(proj / "game.json", '{"id": "t", "title": "T", "host": "kke_demo"}')
+            touch(proj / "game.json", '{"id": "t", "title": "T", "host": "khy_demo"}')
             touch(proj / "scripts" / "main.lua", "print('mine')")
             touch(proj / "scripts" / "sub" / "deep.lua", "-- inside scripts/sub")
             touch(proj / "levels" / "one.level.json", "{}")
@@ -392,19 +392,19 @@ elif sys.argv[1] == "--bundle":
             touch(proj / "assets" / "synty" / "POLYGON_X" / "SM_Wall.fbx", "licensed")
             touch(proj / "twod_project.json", '{"tilemaps": []}')
             touch(proj / "docs" / "notes.md", "# notes")
-            touch(self.build / "bin" / "runtime" / "games" / "kke_demo" / "scripts" / "host_own.lua", "-- the host's own script")
-            code, out, printed = self.run_export_for("kke_lua_only_test")
+            touch(self.build / "bin" / "runtime" / "games" / "khy_demo" / "scripts" / "host_own.lua", "-- the host's own script")
+            code, out, printed = self.run_export_for("khy_lua_only_test")
             self.assertEqual(code, 0, printed)
-            folder = out / "this-pc" / "kke_lua_only_test"
-            self.assertTrue((folder / "kke_lua_only_test").is_file(), "the program carries the project's name")
-            game = folder / "runtime" / "games" / "kke_demo"
+            folder = out / "this-pc" / "khy_lua_only_test"
+            self.assertTrue((folder / "khy_lua_only_test").is_file(), "the program carries the project's name")
+            game = folder / "runtime" / "games" / "khy_demo"
             self.assertTrue((game / "scripts" / "main.lua").is_file())
             self.assertTrue((game / "scripts" / "sub" / "deep.lua").is_file(), "folders inside scripts/ come along")
             self.assertFalse((game / "scripts" / "host_own.lua").exists(), "the host's own scripts are replaced")
             self.assertTrue((game / "levels" / "one.level.json").is_file())
             self.assertTrue((game / "assets" / "kenney" / "tilesheet.png").is_file(), "the project's own assets go in")
             self.assertFalse((game / "assets" / "synty").exists(), "licensed pack folders never go in raw")
-            self.assertIn("!! WITHOUT ITS ART: kke_lua_only_test uses pack art (1 models)", printed, "leaving art out is said loudly")
+            self.assertIn("!! WITHOUT ITS ART: khy_lua_only_test uses pack art (1 models)", printed, "leaving art out is said loudly")
             self.assertTrue((game / "twod_project.json").is_file(), "a root data file goes in")
             self.assertFalse((game / "docs").exists())
         finally:
@@ -449,11 +449,11 @@ elif sys.argv[1] == "--bundle":
         touch(proj / "game.json", '{"title": "My Dungeon"}')
         touch(proj / "scripts" / "game.lua", 'local d = twod.dungeon("dungeon")\n-- twod.dungeon("old") is only a comment\n'
               'local c = twod.dungeon( \'cellar\' )\n')
-        export_game.use_project_folder("kke_demo", proj)
+        export_game.use_project_folder("khy_demo", proj)
         try:
-            self.assertEqual(export_game.dungeons_missing("kke_demo"), ["cellar", "dungeon"])  # nothing saved yet
-            touch(proj / "twod_project.json", '{"format": "kke-twod-project-1", "dungeons": [{"name": "dungeon"}]}')
-            self.assertEqual(export_game.dungeons_missing("kke_demo"), ["cellar"])
+            self.assertEqual(export_game.dungeons_missing("khy_demo"), ["cellar", "dungeon"])  # nothing saved yet
+            touch(proj / "twod_project.json", '{"format": "khy-twod-project-1", "dungeons": [{"name": "dungeon"}]}')
+            self.assertEqual(export_game.dungeons_missing("khy_demo"), ["cellar"])
             code, _, printed = self.run_export()
             self.assertEqual(code, 0, printed)
             self.assertIn('!! NO LEVEL YET: this game asks for the dungeon "cellar"', printed)
@@ -484,7 +484,7 @@ elif sys.argv[1] == "--bundle":
         blocker = Path(self.tmp.name) / "a-file"
         blocker.write_text("")
         with redirect_stderr(io.StringIO()) as printed:
-            self.assertNotEqual(export_game.main(["--game", "kke_demo", "--out", str(blocker / "export")]), 0)
+            self.assertNotEqual(export_game.main(["--game", "khy_demo", "--out", str(blocker / "export")]), 0)
         self.assertIn("choose another folder under Into", printed.getvalue())
 
     def test_the_art_recording_starts_with_an_empty_cache(self):
@@ -499,12 +499,12 @@ elif sys.argv[1] == "--bundle":
 
         real, export_game.run_group = export_game.run_group, fake
         try:
-            export_game.trace_run("kke_demo", self.build, Path(self.tmp.name), 1, lambda m: None, Path(self.tmp.name) / "art.trace", self.build / "bin" / "runtime")
+            export_game.trace_run("khy_demo", self.build, Path(self.tmp.name), 1, lambda m: None, Path(self.tmp.name) / "art.trace", self.build / "bin" / "runtime")
         finally:
             export_game.run_group = real
             export_game.cleanup_temp()
         self.assertNotEqual(seen.get("XDG_CACHE_HOME"), os.environ.get("XDG_CACHE_HOME"))
-        self.assertIn("kke-check-cache-", seen.get("XDG_CACHE_HOME", ""))
+        self.assertIn("khy-check-cache-", seen.get("XDG_CACHE_HOME", ""))
 
     def test_a_play_folder_exports_without_a_build_folder(self):
         # A download: games/ and runtime/ side by side, no bin/, no CMake cache; "Build it first" does not stop it.
@@ -541,7 +541,7 @@ elif sys.argv[1] == "--bundle":
         empty.mkdir()
         said = io.StringIO()
         with redirect_stdout(said), redirect_stderr(io.StringIO()):
-            self.assertNotEqual(export_game.main(["--game", "kke_demo", "--platform", "host", "--host-build", str(empty), "--out",
+            self.assertNotEqual(export_game.main(["--game", "khy_demo", "--platform", "host", "--host-build", str(empty), "--out",
                                                   str(Path(self.tmp.name) / "x")]), 0)
         self.assertIn("there are no programs in", said.getvalue())
         self.assertNotIn("no bin/ folder", said.getvalue())
@@ -549,8 +549,8 @@ elif sys.argv[1] == "--bundle":
     def test_the_art_check_without_bash_refuses_what_the_script_refuses(self):
         stage = Path(self.tmp.name) / "stage"
         touch(stage / "runtime" / "assets" / "synty" / "a.png", "paid")
-        touch(stage / "runtime" / "assets" / "synty" / "b.png", "KKECOOK2cooked")
-        touch(stage / "runtime" / "assets" / "kits" / "p.kit.json", '{ "format": "kke.kit" }')
+        touch(stage / "runtime" / "assets" / "synty" / "b.png", "KHYCOOK2cooked")
+        touch(stage / "runtime" / "assets" / "kits" / "p.kit.json", '{ "format": "khy.kit" }')
         touch(stage / "runtime" / "manual" / "synty-notes.html", "text")
         touch(stage / "runtime" / "models" / "m.fbx", "mesh")
         self.assertEqual(export_game.art_leaks(stage), ["./runtime/assets/synty/a.png", "./runtime/models/m.fbx"])
@@ -561,7 +561,7 @@ elif sys.argv[1] == "--bundle":
     def test_the_web_export_takes_kit_tags_named_after_a_pack_and_refuses_the_pack(self):
         import web_export  # noqa: PLC0415
         base = Path(self.tmp.name) / "webbin"
-        touch(base / "assets" / "kits" / "POLYGON_Town.kit.json", '{ "format": "kke.kit" }')
+        touch(base / "assets" / "kits" / "POLYGON_Town.kit.json", '{ "format": "khy.kit" }')
         touch(base / "assets" / "kits" / "POLYGON_Fake.kit.json", "a mesh renamed")
         touch(base / "assets" / "synty" / "a.png", "paid")
         self.assertFalse(web_export.looks_paid("assets/kits/POLYGON_Town.kit.json", base / "assets" / "kits" / "POLYGON_Town.kit.json"))
@@ -590,7 +590,7 @@ elif sys.argv[1] == "--bundle":
         self.assertEqual((runtime / "project").read_text(), "games/starter_game\n")
 
     def test_a_silent_game_is_not_failed_for_a_pc_without_sounds_but_one_that_plays_sounds_is(self):
-        log = "\n".join(["[t][engine][Audio][G][warning]: No sound library (assets/sounds/sound_events.yaml or KKE_SOUNDS_DIR): silent",
+        log = "\n".join(["[t][engine][Audio][G][warning]: No sound library (assets/sounds/sound_events.yaml or KHY_SOUNDS_DIR): silent",
                          "[t][engine][Audio][G][warning]: No sound for 'impact.wood' in the sound library (there is none): silent",
                          "[t][engine][Scripts][G][warning]: something else"])
         proj = Path(self.tmp.name) / "quiet"
@@ -619,12 +619,12 @@ elif sys.argv[1] == "--bundle":
         real, export_game.export = export_game.export, mock_fault
         try:
             with redirect_stdout(io.StringIO()) as said:
-                code = export_game.main(["--game", "kke_demo", "--platform", "host", "--host-build", str(self.build), "--out",
+                code = export_game.main(["--game", "khy_demo", "--platform", "host", "--host-build", str(self.build), "--out",
                                          str(Path(self.tmp.name) / "o"), "--json"])
         finally:
             export_game.export = real
         self.assertNotEqual(code, 0)
-        self.assertIn("export: kke_demo for this-pc failed: PermissionError: nope", said.getvalue())
+        self.assertIn("export: khy_demo for this-pc failed: PermissionError: nope", said.getvalue())
         self.assertIn('"ok": false', said.getvalue().splitlines()[-1])
 
     def test_only_a_game_that_lists_art_packs_needs_the_cooking_tool(self):
@@ -646,7 +646,7 @@ elif sys.argv[1] == "--bundle":
         real, export_game.shutil.which = export_game.shutil.which, (lambda name: None)
         try:
             with self.assertRaises(export_game.ExportError) as e:
-                export_game.export_web("kke_demo", Path(self.tmp.name), "t1", lambda m: None)
+                export_game.export_web("khy_demo", Path(self.tmp.name), "t1", lambda m: None)
         finally:
             export_game.shutil.which = real
         self.assertIn("Emscripten", str(e.exception))
@@ -654,7 +654,7 @@ elif sys.argv[1] == "--bundle":
     def test_game_warnings_leave_out_the_machines_and_the_guards_own_notices(self):
         log = "\n".join([
             "[t][engine][Application][G][warning]: Renderer: OpenGL draws on the CPU too (llvmpipe)",
-            "[kke][warning]: quitting took longer than 8 s, stuck",
+            "[khy][warning]: quitting took longer than 8 s, stuck",
             "[t][engine][Isolation][G][warning]: /tmp/c/kk-engine/pipelines/x.kkp is outside this project's own folder",
             "[t][engine][Scripts][G][warning]: this project has no assets/synty of its own, so it has no packs",
             "[t][engine][Scripts][G][error]: hud.lua:94: attempt to call a nil value",
@@ -666,12 +666,12 @@ elif sys.argv[1] == "--bundle":
 
     def test_a_library_the_system_may_lack_is_an_error(self):
         win = Path(self.tmp.name) / "build-windows"
-        touch(win / "bin" / "games" / "kke_demo.exe")
+        touch(win / "bin" / "games" / "khy_demo.exe")
         touch(win / "bin" / "runtime" / "shaders" / "model.frag.spv")
         real, export_game.pe_imports = export_game.pe_imports, lambda exe: ["libmystery.dll"]
         try:
             with self.assertRaises(export_game.ExportError) as e:
-                export_game.pick_files(win / "bin", "kke_demo", "windows")
+                export_game.pick_files(win / "bin", "khy_demo", "windows")
         finally:
             export_game.pe_imports = real
         self.assertIn("libmystery.dll", str(e.exception))
@@ -690,22 +690,22 @@ elif sys.argv[1] == "--bundle":
         real, export_game.run_lines = export_game.run_lines, fake
         try:
             with redirect_stdout(io.StringIO()):
-                r = export_game.export(droid, "kke_demo", out, "t1", "android", False, lambda m: None)
+                r = export_game.export(droid, "khy_demo", out, "t1", "android", False, lambda m: None)
         finally:
             export_game.run_lines = real
         self.assertTrue(r["ok"])
-        self.assertTrue(r["archive"].endswith("kke_demo-t1-android-arm64.apk"))
+        self.assertTrue(r["archive"].endswith("khy_demo-t1-android-arm64.apk"))
         self.assertIn("build_apk.py", ran[0][1])
         self.assertIn("--no-manual", ran[0])
         ran.clear()
         real, export_game.run_lines = export_game.run_lines, fake
         try:
             with redirect_stdout(io.StringIO()):
-                export_game.export(droid, "kke_demo", out, "t1", "android", False, lambda m: None, manual=True)
+                export_game.export(droid, "khy_demo", out, "t1", "android", False, lambda m: None, manual=True)
         finally:
             export_game.run_lines = real
         self.assertNotIn("--no-manual", ran[0])
-        self.assertEqual(ran[0][ran[0].index("--game") + 1], "kke_demo")
+        self.assertEqual(ran[0][ran[0].index("--game") + 1], "khy_demo")
 
     def test_an_export_whose_scripts_find_no_packs_is_refused(self):
         folder = Path(self.tmp.name) / "exported"
@@ -747,7 +747,7 @@ elif sys.argv[1] == "--bundle":
         real, export_game.shutil.which = export_game.shutil.which, (lambda name: None)
         try:
             with self.assertRaises(export_game.ExportError) as e:
-                export_game.cross_build("windows", "kke_demo", lambda m: None)
+                export_game.cross_build("windows", "khy_demo", lambda m: None)
         finally:
             export_game.shutil.which = real
         self.assertIn("Docker", str(e.exception))

@@ -1,8 +1,8 @@
 #include "Installer.h"
 
-#include "kke/Platform.h"
-#include "kke/RuntimeFolder.h"
-#include "kke/Window.h"
+#include "khy/Platform.h"
+#include "khy/RuntimeFolder.h"
+#include "khy/Window.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -12,7 +12,7 @@
 #include <fstream>
 #include <system_error>
 
-namespace kke::installer {
+namespace khy::installer {
 
 namespace fs = std::filesystem;
 
@@ -79,7 +79,7 @@ fs::path defaultFolder() {
 }
 
 fs::path programsFolder() {
-    if (const char* given = std::getenv("KKE_INSTALL_PROGRAMS"); given && *given) return given; // tests, proofs
+    if (const char* given = std::getenv("KHY_INSTALL_PROGRAMS"); given && *given) return given; // tests, proofs
     // The runtime folder sits in the programs' folder (bin/runtime); the program itself one folder down (bin/editor/).
     const char* runtime = runtimeBasePath();
     if (runtime && *runtime) {
@@ -92,7 +92,7 @@ fs::path programsFolder() {
 }
 
 fs::path payloadFolder() {
-    if (const char* given = std::getenv("KKE_INSTALL_PAYLOAD"); given && *given) return given;
+    if (const char* given = std::getenv("KHY_INSTALL_PAYLOAD"); given && *given) return given;
     const fs::path bin = programsFolder();
     return bin.empty() ? fs::path() : bin / "install";
 }
@@ -105,12 +105,12 @@ bool canInstall() {
 
 bool isInstalled(const fs::path& folder) {
     std::error_code ec;
-    return fs::exists(folder / ".kke-install", ec);
+    return fs::exists(folder / ".khy-install", ec);
 }
 
 std::vector<Part> parts(const Options& o) {
     std::vector<Part> out = {
-        { "kke", "Start here: kke editor opens the editor on your projects", false },
+        { "khy", "Start here: khy editor opens the editor on your projects", false },
         { "bin/", "The programs: the editor, the example games, helper tools, shaders and fonts", false },
         { "games/", "Your games, the starter template and the example games", true },
     };
@@ -118,7 +118,7 @@ std::vector<Part> parts(const Options& o) {
     out.push_back({ "docs/", o.manual ? "The manual, offline: docs/index.html, or Help > Manual in the editor" : "The manual's pages, as text", false });
     out.push_back({ "skills/", "What the AI assistant knows how to do: yours to change and add to", true });
     out.push_back({ "config/assistant.yaml", "Which AI models the assistant talks to", true });
-    out.push_back({ "tools/", "The agent tools the assistant and kke use", false });
+    out.push_back({ "tools/", "The agent tools the assistant and khy use", false });
     out.push_back({ "AGENT-RULES.md", "What the assistant may and may not do here", false });
     return out;
 }
@@ -187,8 +187,8 @@ void Run::work() {
     if (inside(bin, to)) return fail("the installer runs from inside that folder: start it from the download instead");
     fs::create_directories(to, ec);
     if (ec) return fail("can't make " + to.string() + ": " + ec.message());
-    if (std::ofstream probe(to / ".kke-probe"); !probe) return fail("can't write in " + to.string());
-    fs::remove(to / ".kke-probe", ec);
+    if (std::ofstream probe(to / ".khy-probe"); !probe) return fail("can't write in " + to.string());
+    fs::remove(to / ".khy-probe", ec);
     stepDone(0);
 
     // 2. The programs, replaced as a whole.
@@ -208,7 +208,7 @@ void Run::work() {
     if (!copyAll(payload, to, mine, true)) return;
     stepDone(2);
 
-    // 4. The engine's parts: replaced; the top files (kke, README.md, AGENT-RULES.md...).
+    // 4. The engine's parts: replaced; the top files (khy, README.md, AGENT-RULES.md...).
     std::vector<fs::path> engine;
     for (const PayloadPart& p : kPayload) {
         if (p.keep != Keep::Replace) continue;
@@ -219,7 +219,7 @@ void Run::work() {
     for (fs::directory_iterator d(payload, ec), end; !ec && d != end; d.increment(ec))
         if (d->is_regular_file(ec)) engine.push_back(d->path().filename());
     if (!copyAll(payload, to, engine, false)) return;
-    fs::permissions(to / "kke", fs::perms::owner_exec | fs::perms::group_exec | fs::perms::others_exec, fs::perm_options::add, ec);
+    fs::permissions(to / "khy", fs::perms::owner_exec | fs::perms::group_exec | fs::perms::others_exec, fs::perm_options::add, ec);
     stepDone(3);
 
     int next = 4;
@@ -233,14 +233,14 @@ void Run::work() {
             // A .url to the editor's program: Windows shows it in Start with the program's own icon, no COM needed.
             fs::remove(menu / "Kreative Kompas.url", ec); // the engine's old name, from an earlier install
             std::ofstream url(menu / "Khymera Engine.url");
-            const std::string exe = (to / "bin" / "editor" / "kke_editor.exe").string();
+            const std::string exe = (to / "bin" / "editor" / "khy_editor.exe").string();
             url << "[InternetShortcut]\r\nURL=file:///" << exe << "\r\nIconFile=" << exe << "\r\nIconIndex=0\r\n";
         }
         // Right-click a folder > Open with Khymera Engine (this user's own Classes, no admin): the editor opens the
         // game in it (its first argument, ProjectList.h folderArgument). The key keeps its name, so an update replaces
         // the earlier entry instead of adding a second one.
         {
-            const std::wstring exe = (to / "bin" / "editor" / "kke_editor.exe").wstring();
+            const std::wstring exe = (to / "bin" / "editor" / "khy_editor.exe").wstring();
             const std::wstring command = L"\"" + exe + L"\" \"%1\"";
             auto set = [](const wchar_t* key, const wchar_t* name, const std::wstring& value) {
                 HKEY k = nullptr;
@@ -262,7 +262,7 @@ void Run::work() {
                       fs::copy_options::overwrite_existing, ec);
         std::ofstream entry(share / "applications" / (std::string(kAppIdentifier) + ".desktop"));
         entry << "[Desktop Entry]\nType=Application\nName=Khymera Engine\nComment=Fuse your ideas: make games with the Khymera Engine editor\n"
-              << "Exec=\"" << (to / "kke").string() << "\" editor %f\nIcon=" << kAppIdentifier << "\nTerminal=false\n"
+              << "Exec=\"" << (to / "khy").string() << "\" editor %f\nIcon=" << kAppIdentifier << "\nTerminal=false\n"
               << "Categories=Development;Game;\nStartupWMClass=" << kAppIdentifier << "\n"
               // A folder's right-click menu offers it (Open With): the editor opens the game in that folder.
               << "MimeType=inode/directory;\n";
@@ -270,7 +270,7 @@ void Run::work() {
         stepDone(next++);
     }
     // 6. The mark that says this folder holds an install (an update reads it).
-    std::ofstream(to / ".kke-install") << "{ \"manual\": " << (m_options.manual ? "true" : "false") << ", \"demos\": "
+    std::ofstream(to / ".khy-install") << "{ \"manual\": " << (m_options.manual ? "true" : "false") << ", \"demos\": "
                                        << (m_options.demos ? "true" : "false") << " }\n";
     stepDone(next);
     m_finished = true;
@@ -279,15 +279,15 @@ void Run::work() {
 bool openInstalled(const fs::path& folder, std::string* error) {
     platform::ProcessSpec spec;
 #ifdef _WIN32
-    spec.args = { (folder / "bin" / "editor" / "kke_editor.exe").string() };
-    spec.setEnvironment = { { "KKE_REPO", folder.string() }, { "KKE_BIN", (folder / "bin").string() }, { "KKE_INSTALL", "1" },
-                            { "KKE_EDITOR_PAGE", "projects" }, { "KKE_LIVE", "1" } };
+    spec.args = { (folder / "bin" / "editor" / "khy_editor.exe").string() };
+    spec.setEnvironment = { { "KHY_REPO", folder.string() }, { "KHY_BIN", (folder / "bin").string() }, { "KHY_INSTALL", "1" },
+                            { "KHY_EDITOR_PAGE", "projects" }, { "KHY_LIVE", "1" } };
 #else
-    spec.args = { (folder / "kke").string(), "editor" };
+    spec.args = { (folder / "khy").string(), "editor" };
 #endif
     spec.workingFolder = folder.string();
     spec.detached = true;
-    spec.unsetEnvironment = { "KKE_INSTALLER", "KKE_INSTALL_PAYLOAD", "APPIMAGE", "APPDIR" };
+    spec.unsetEnvironment = { "KHY_INSTALLER", "KHY_INSTALL_PAYLOAD", "APPIMAGE", "APPDIR" };
     std::string why;
     if (!platform::Process::start(spec, &why)) {
         if (error) *error = why;
@@ -296,4 +296,4 @@ bool openInstalled(const fs::path& folder, std::string* error) {
     return true;
 }
 
-} // namespace kke::installer
+} // namespace khy::installer

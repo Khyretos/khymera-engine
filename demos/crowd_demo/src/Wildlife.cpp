@@ -1,8 +1,8 @@
-#include "kke/Isolation.h"
+#include "khy/Isolation.h"
 #include "Wildlife.h"
 
-#include "kke/Hash.h"
-#include "kke/Random.h"
+#include "khy/Hash.h"
+#include "khy/Random.h"
 
 #include <nlohmann/json.hpp>
 
@@ -18,7 +18,7 @@
 
 namespace fs = std::filesystem;
 
-namespace kke_crowd {
+namespace khy_crowd {
 
 namespace {
 
@@ -63,8 +63,8 @@ std::string percent(float v) { return std::to_string(static_cast<int>(std::lroun
 
 // ---------------------------------------------------------------- the manifest
 
-kke::CrowdAction wildActionOf(const std::string& key) {
-    using A = kke::CrowdAction;
+khy::CrowdAction wildActionOf(const std::string& key) {
+    using A = khy::CrowdAction;
     static const std::pair<const char*, A> keys[] = {
         { "idle", A::Idle }, { "walk", A::Walk },   { "run", A::Run },     { "sniff", A::Talk }, { "sit", A::Sit },    { "rest", A::SitTalk },
         { "groom", A::Dance }, { "die", A::Cheer }, { "trot", A::Trot },   { "eat", A::Eat },    { "drink", A::Drink }, { "sleep", A::Sleep },
@@ -76,7 +76,7 @@ kke::CrowdAction wildActionOf(const std::string& key) {
 }
 
 bool loadWildManifest(const std::string& file, WildManifest& out, std::string* error) {
-    kke::isolation::ifstream in(file);
+    khy::isolation::ifstream in(file);
     if (!in) {
         if (error) *error = "can't open " + file;
         return false;
@@ -118,8 +118,8 @@ bool loadWildManifest(const std::string& file, WildManifest& out, std::string* e
             for (const auto& t : e["textures"]) d.textures.push_back(path(t.get<std::string>()));
         if (e.contains("actions") && e["actions"].is_object())
             for (auto it = e["actions"].begin(); it != e["actions"].end(); ++it) {
-                const kke::CrowdAction a = wildActionOf(it.key());
-                if (a == kke::CrowdAction::Count) {
+                const khy::CrowdAction a = wildActionOf(it.key());
+                if (a == khy::CrowdAction::Count) {
                     if (error) *error = d.id + ": unknown action \"" + it.key() + "\"";
                     return false;
                 }
@@ -127,8 +127,8 @@ bool loadWildManifest(const std::string& file, WildManifest& out, std::string* e
             }
         if (e.contains("speeds") && e["speeds"].is_object())
             for (auto it = e["speeds"].begin(); it != e["speeds"].end(); ++it) {
-                const kke::CrowdAction a = wildActionOf(it.key());
-                if (a != kke::CrowdAction::Count) d.speeds[static_cast<size_t>(a)] = it.value().get<float>();
+                const khy::CrowdAction a = wildActionOf(it.key());
+                if (a != khy::CrowdAction::Count) d.speeds[static_cast<size_t>(a)] = it.value().get<float>();
             }
         out.species.push_back(std::move(d));
     }
@@ -153,12 +153,12 @@ std::vector<std::string> wildGlob(const std::string& root, const std::string& pa
     return out;
 }
 
-kke::ModelData loadWildClips(const std::string& file) {
-    kke::ModelLoadOptions o;
+khy::ModelData loadWildClips(const std::string& file) {
+    khy::ModelLoadOptions o;
     o.allowNoMeshes = true; // a clip file has bones and takes only
-    kke::ModelData c = kke::loadModel(file, o);
+    khy::ModelData c = khy::loadModel(file, o);
     std::error_code ec;
-    if (c.animations.size() == 1 && !fs::exists(kke::clipListPath(file), ec)) c.animations.front().name = fs::path(file).stem().string();
+    if (c.animations.size() == 1 && !fs::exists(khy::clipListPath(file), ec)) c.animations.front().name = fs::path(file).stem().string();
     return c;
 }
 
@@ -166,7 +166,7 @@ kke::ModelData loadWildClips(const std::string& file) {
 
 WildEdge makeWildEdge(const WildManifest& manifest, float townHalf, uint64_t seed, const std::function<bool(float, float)>& clearOf) {
     WildEdge e;
-    kke::Rng rng(seed, 0x77696c64u);
+    khy::Rng rng(seed, 0x77696c64u);
     e.inner = townHalf * 1.4143f + 40.0f; // past the town's corners
     e.outer = e.inner + 430.0f;
     const glm::vec2 town(0.0f);
@@ -280,7 +280,7 @@ void Wildlife::clear() {
     m_chronicle.clear();
     m_people.clear();
     m_peopleAt.clear();
-    m_ai = kke::ai::AiWorld(1);
+    m_ai = khy::ai::AiWorld(1);
     for (Kind& k : m_kinds) k.alive = k.born = k.killed = 0;
 }
 
@@ -290,14 +290,14 @@ void Wildlife::populate(const WildEdge& edge, uint64_t seed, float hour) {
     m_rng = seed ? seed : 1;
     m_nextId = 1;
     m_hour = m_lastHour = hour;
-    m_ai = kke::ai::AiWorld(seed);
-    for (kke::ai::Species& s : kke::ai::forestSpecies()) m_ai.defineSpecies(std::move(s));
+    m_ai = khy::ai::AiWorld(seed);
+    for (khy::ai::Species& s : khy::ai::forestSpecies()) m_ai.defineSpecies(std::move(s));
     // The farm's animals keep to the farm, and sleep in the barn at night.
     for (const char* id : { "sheep", "cow", "pig", "chicken", "horse", "goose" })
-        if (const kke::ai::Species* s = m_ai.species(id)) {
-            kke::ai::Species f = *s;
+        if (const khy::ai::Species* s = m_ai.species(id)) {
+            khy::ai::Species f = *s;
             f.homeRadius = 24.0f;
-            f.activity = kke::ai::Activity::Day;
+            f.activity = khy::ai::Activity::Day;
             f.sleepsAt = { f.id + "_den" };
             f.actions.clear(); // made again with the sleep action
             m_ai.defineSpecies(std::move(f));
@@ -319,7 +319,7 @@ void Wildlife::populate(const WildEdge& edge, uint64_t seed, float hour) {
     m_dens = edge.dens;
     m_dens.resize(m_defs.size());
 
-    kke::Rng rng(m_rng, 0x706f70u);
+    khy::Rng rng(m_rng, 0x706f70u);
     for (size_t k = 0; k < m_defs.size(); ++k) {
         const WildSpeciesDef& d = m_defs[k];
         if (!m_ai.species(d.id)) continue;
@@ -327,7 +327,7 @@ void Wildlife::populate(const WildEdge& edge, uint64_t seed, float hour) {
         kind.target = std::max(0, static_cast<int>(std::lround(static_cast<float>(d.count) * m_settings.density)));
         if (m_dens[k].empty()) continue;
         // Herds and packs with young among them (a fifth, part grown), each beside its mother.
-        const kke::ai::Species* sp = m_ai.species(d.id);
+        const khy::ai::Species* sp = m_ai.species(d.id);
         const int young = sp && sp->flocks && kind.target >= 4 ? kind.target / 5 : 0;
         for (int n = 0; n < kind.target; ++n) {
             const int g = n % static_cast<int>(m_dens[k].size());
@@ -346,13 +346,13 @@ void Wildlife::populate(const WildEdge& edge, uint64_t seed, float hour) {
 
 void Wildlife::spawn(int kind, int group, const glm::vec3& at, bool young, float age) {
     const WildSpeciesDef& d = m_defs[static_cast<size_t>(kind)];
-    kke::Rng rng(m_rng + m_nextId * 0x9e3779b97f4a7c15ull, 0x737061776eu);
+    khy::Rng rng(m_rng + m_nextId * 0x9e3779b97f4a7c15ull, 0x737061776eu);
     const uint32_t id = m_nextId++;
     if (!m_ai.addAgent(id, d.id, at, rng.range(0.0f, 360.0f))) return;
-    kke::ai::Agent* a = m_ai.agent(id);
+    khy::ai::Agent* a = m_ai.agent(id);
     a->home = m_dens[static_cast<size_t>(kind)].empty() ? at : ground(m_dens[static_cast<size_t>(kind)][static_cast<size_t>(group)]);
     // Each its own: a little bolder or shyer, more or less curious and sociable, not all hungry at once.
-    kke::ai::Temperament t = a->mood;
+    khy::ai::Temperament t = a->mood;
     t.boldness += rng.range(-0.12f, 0.12f);
     t.curiosity += rng.range(-0.15f, 0.15f);
     t.aggression += rng.range(-0.08f, 0.08f);
@@ -376,7 +376,7 @@ void Wildlife::spawn(int kind, int group, const glm::vec3& at, bool young, float
         float best = 1e30f;
         for (const Animal& m : m_animals) {
             if (m.kind != kind || m.group != group || m.dead || m.age < 1.0f) continue;
-            const kke::ai::Agent* ma = m_ai.agent(m.id);
+            const khy::ai::Agent* ma = m_ai.agent(m.id);
             const float dist = ma ? glm::length(ma->position - at) : 1e30f;
             if (dist < best) {
                 best = dist;
@@ -410,7 +410,7 @@ void Wildlife::kill(size_t i, int byKind) {
     a.dead = true;
     a.deadFor = 0.0f;
     m_ai.setEnabled(a.id, false);
-    const kke::ai::Agent* ag = m_ai.agent(a.id);
+    const khy::ai::Agent* ag = m_ai.agent(a.id);
     const glm::vec3 at = ag ? ag->position : a.drawn;
     a.carcass = m_ai.addPlace("meat", at, 2.5f);
     Kind& k = m_kinds[static_cast<size_t>(a.kind)];
@@ -424,15 +424,15 @@ void Wildlife::kill(size_t i, int byKind) {
     note("a " + labelOf(byKind) + " killed a " + labelOf(a.kind) + " " + where);
 }
 
-kke::CrowdAction Wildlife::pick(const Kind& k, const kke::ai::Agent& agent, float speed) const {
-    using A = kke::CrowdAction;
+khy::CrowdAction Wildlife::pick(const Kind& k, const khy::ai::Agent& agent, float speed) const {
+    using A = khy::CrowdAction;
     auto has = [&](A a) { return k.clips[static_cast<size_t>(a)].frames > 0; };
     auto first = [&](std::initializer_list<A> list) {
         for (A a : list)
             if (has(a)) return a;
         return A::Idle;
     };
-    const kke::ai::Species* s = m_ai.species(k.id);
+    const khy::ai::Species* s = m_ai.species(k.id);
     const float walk = s ? s->walkSpeed : 1.2f, run = s ? s->runSpeed : 5.0f;
     const std::string& anim = agent.anim;
     if (anim == "walk" || anim == "run" || anim == "play" || anim == "jump" || anim == "climb" || anim == "fall") {
@@ -457,10 +457,10 @@ kke::CrowdAction Wildlife::pick(const Kind& k, const kke::ai::Agent& agent, floa
     return A::Idle;
 }
 
-void Wildlife::animate(Animal& a, const kke::ai::Agent& agent, float dt) {
+void Wildlife::animate(Animal& a, const khy::ai::Agent& agent, float dt) {
     const Kind& k = m_kinds[static_cast<size_t>(a.kind)];
     const float speed = std::sqrt(agent.velocity.x * agent.velocity.x + agent.velocity.z * agent.velocity.z);
-    const kke::CrowdAction want = a.dead ? (k.clips[static_cast<size_t>(kke::CrowdAction::Cheer)].frames ? kke::CrowdAction::Cheer : kke::CrowdAction::Sleep)
+    const khy::CrowdAction want = a.dead ? (k.clips[static_cast<size_t>(khy::CrowdAction::Cheer)].frames ? khy::CrowdAction::Cheer : khy::CrowdAction::Sleep)
                                          : pick(k, agent, speed);
     if (want != a.action) {
         a.from = a.action;
@@ -469,7 +469,7 @@ void Wildlife::animate(Animal& a, const kke::ai::Agent& agent, float dt) {
         a.action = want;
         a.phase = 0.0f;
     }
-    const kke::CrowdClipBake& c = k.clips[static_cast<size_t>(a.action)];
+    const khy::CrowdClipBake& c = k.clips[static_cast<size_t>(a.action)];
     float rate = 1.0f;
     if (c.speed > 0.05f && !a.dead) rate = std::clamp(speed / (c.speed * a.scale()), 0.35f, 2.5f); // short legs step quicker
     a.phase += dt * rate;
@@ -477,7 +477,7 @@ void Wildlife::animate(Animal& a, const kke::ai::Agent& agent, float dt) {
         if (a.dead) a.phase = std::min(a.phase, c.duration - 0.02f);
         else a.phase = std::fmod(a.phase, c.duration);
     }
-    const kke::CrowdClipBake& f = k.clips[static_cast<size_t>(a.from)];
+    const khy::CrowdClipBake& f = k.clips[static_cast<size_t>(a.from)];
     a.fromPhase += dt;
     if (f.duration > 0.0f) a.fromPhase = std::fmod(a.fromPhase, f.duration);
     a.blend = std::min(1.0f, a.blend + dt / 0.25f);
@@ -498,11 +498,11 @@ void Wildlife::step(float dt, float hour, const std::vector<glm::vec3>& people) 
     }
     m_ai.update(dt);
 
-    for (const kke::ai::AiEvent& e : m_ai.takeEvents()) {
-        if (e.kind == kke::ai::AiEvent::Kind::Attack) {
+    for (const khy::ai::AiEvent& e : m_ai.takeEvents()) {
+        if (e.kind == khy::ai::AiEvent::Kind::Attack) {
             const size_t target = indexOf(e.other);
             if (target == SIZE_MAX || m_animals[target].dead) continue;
-            const bool hunt = m_ai.attitude(e.who, e.other) == kke::ai::Attitude::Hunt;
+            const bool hunt = m_ai.attitude(e.who, e.other) == khy::ai::Attitude::Hunt;
             Animal& t = m_animals[target];
             t.health -= hunt && m_settings.hunting ? 0.35f : 0.12f;
             m_ai.hurt(e.other, hunt ? 0.45f : 0.3f);
@@ -514,8 +514,8 @@ void Wildlife::step(float dt, float hour, const std::vector<glm::vec3>& people) 
                 kill(target, kindOf(e.who));
                 // Home with it, to the den where the young are (not across the island).
                 const size_t hunter = indexOf(e.who);
-                const kke::ai::Agent* h = m_ai.agent(e.who);
-                const kke::ai::Agent* prey = m_ai.agent(e.other);
+                const khy::ai::Agent* h = m_ai.agent(e.who);
+                const khy::ai::Agent* prey = m_ai.agent(e.other);
                 if (m_settings.drag && hunter != SIZE_MAX && h && prey && !m_animals[hunter].dragging && !m_animals[hunter].dead &&
                     glm::length(glm::vec2(h->home.x - prey->position.x, h->home.z - prey->position.z)) < 260.0f) {
                     Animal& d = m_animals[hunter];
@@ -528,7 +528,7 @@ void Wildlife::step(float dt, float hour, const std::vector<glm::vec3>& people) 
                     m_ai.setEnabled(d.id, false);
                 }
             }
-        } else if (e.kind == kke::ai::AiEvent::Kind::Called && e.action == "dusk") {
+        } else if (e.kind == khy::ai::AiEvent::Kind::Called && e.action == "dusk") {
             const int k = kindOf(e.who);
             if (k >= 0 && m_kinds[static_cast<size_t>(k)].id == "wolf") {
                 // Once an evening is enough for the chronicle.
@@ -562,7 +562,7 @@ void Wildlife::step(float dt, float hour, const std::vector<glm::vec3>& people) 
     // Births at dawn: each species back up to its number, a quarter at a time.
     const bool dawn = (m_lastHour < 6.0f && hour >= 6.0f) || (m_lastHour > hour && hour >= 6.0f);
     if (dawn && m_settings.births) {
-        kke::Rng rng(m_rng + static_cast<uint64_t>(m_ai.time() * 10.0), 0x626f726eu);
+        khy::Rng rng(m_rng + static_cast<uint64_t>(m_ai.time() * 10.0), 0x626f726eu);
         for (size_t k = 0; k < m_kinds.size(); ++k) {
             Kind& kind = m_kinds[k];
             if (m_dens[k].empty() || kind.alive >= kind.target) continue;
@@ -585,13 +585,13 @@ void Wildlife::step(float dt, float hour, const std::vector<glm::vec3>& people) 
     }
     graze(dt);
     for (Animal& a : m_animals) {
-        const kke::ai::Agent* ag = m_ai.agent(a.id);
+        const khy::ai::Agent* ag = m_ai.agent(a.id);
         if (!ag) continue;
         // Burrowers go underground at home: asleep in it, or bolting into it when scared.
         a.hidden = false;
         if (!a.dead && m_defs[static_cast<size_t>(a.kind)].burrows) {
             const float home = glm::length(glm::vec2(ag->position.x - ag->home.x, ag->position.z - ag->home.z));
-            a.hidden = (ag->anim == "sleep" && home < 6.0f) || (ag->emotions.get(kke::ai::Emotion::Fear) > 0.5f && home < 4.0f);
+            a.hidden = (ag->anim == "sleep" && home < 6.0f) || (ag->emotions.get(khy::ai::Emotion::Fear) > 0.5f && home < 4.0f);
         }
         animate(a, *ag, dt);
     }
@@ -604,23 +604,23 @@ void Wildlife::mind(Animal& y, float dt) {
     y.age = std::min(1.0f, y.age + dt / kGrowSeconds);
     if (!following) return;
     const size_t mi = indexOf(y.mother);
-    const kke::ai::Agent* mother = mi == SIZE_MAX || m_animals[mi].dead ? nullptr : m_ai.agent(y.mother);
-    const kke::ai::Agent* self = m_ai.agent(y.id);
+    const khy::ai::Agent* mother = mi == SIZE_MAX || m_animals[mi].dead ? nullptr : m_ai.agent(y.mother);
+    const khy::ai::Agent* self = m_ai.agent(y.id);
     if (!self) return;
     if (!mother || y.age >= 0.6f) { // lost her, or old enough: on its own
         if (!mother) y.mother = 0;
-        if (self->order.kind == kke::ai::Order::Kind::Follow) m_ai.clearOrder(y.id);
+        if (self->order.kind == khy::ai::Order::Kind::Follow) m_ai.clearOrder(y.id);
         return;
     }
     m_ai.setNeed(y.id, "hunger", 0.1f); // fed by her
     if (mother->anim == "sleep") {
-        if (self->order.kind == kke::ai::Order::Kind::Follow) m_ai.clearOrder(y.id); // sleeps by her (its den is hers)
+        if (self->order.kind == khy::ai::Order::Kind::Follow) m_ai.clearOrder(y.id); // sleeps by her (its den is hers)
         return;
     }
-    const kke::ai::Species* s = m_ai.species(m_kinds[static_cast<size_t>(y.kind)].id);
+    const khy::ai::Species* s = m_ai.species(m_kinds[static_cast<size_t>(y.kind)].id);
     const float speed = std::sqrt(mother->velocity.x * mother->velocity.x + mother->velocity.z * mother->velocity.z);
-    kke::ai::Order o;
-    o.kind = kke::ai::Order::Kind::Follow;
+    khy::ai::Order o;
+    o.kind = khy::ai::Order::Kind::Follow;
     o.target = y.mother;
     o.distance = 1.5f + 2.0f * m_defs[static_cast<size_t>(y.kind)].height;
     o.run = s && speed > s->walkSpeed * 1.5f;
@@ -628,7 +628,7 @@ void Wildlife::mind(Animal& y, float dt) {
 }
 
 std::string Wildlife::labelOf(int kind) const {
-    const kke::ai::Species* s = kind >= 0 ? m_ai.species(m_kinds[static_cast<size_t>(kind)].id) : nullptr;
+    const khy::ai::Species* s = kind >= 0 ? m_ai.species(m_kinds[static_cast<size_t>(kind)].id) : nullptr;
     std::string l = s ? s->label : std::string("animal");
     for (char& c : l) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
     return l;
@@ -637,9 +637,9 @@ std::string Wildlife::labelOf(int kind) const {
 // A hunter with its kill: walks it home, the body dragged behind, and leaves
 // it at the den as meat for the rest of them (or where it gave up).
 void Wildlife::drag(Animal& a, float dt) {
-    kke::ai::Agent* ag = m_ai.agent(a.id);
+    khy::ai::Agent* ag = m_ai.agent(a.id);
     const size_t p = indexOf(a.dragging);
-    const kke::ai::Agent* prey = p == SIZE_MAX ? nullptr : m_ai.agent(a.dragging);
+    const khy::ai::Agent* prey = p == SIZE_MAX ? nullptr : m_ai.agent(a.dragging);
     auto let = [&](bool home) {
         if (p != SIZE_MAX) {
             Animal& body = m_animals[p];
@@ -656,7 +656,7 @@ void Wildlife::drag(Animal& a, float dt) {
     const float dist = glm::length(to);
     if (dist < 3.0f) return let(true);
     if (a.dragFor > 150.0f) return let(false); // stuck: eaten where it is
-    const kke::ai::Species* s = m_ai.species(m_kinds[static_cast<size_t>(a.kind)].id);
+    const khy::ai::Species* s = m_ai.species(m_kinds[static_cast<size_t>(a.kind)].id);
     const float speed = (s ? s->walkSpeed : 1.2f) * 0.7f; // heavy going
     const glm::vec2 dir = to / dist;
     const glm::vec2 at = glm::vec2(ag->position.x, ag->position.z) + dir * std::min(dist, speed * dt);
@@ -674,9 +674,9 @@ void Wildlife::graze(float dt) {
     if (!m_grazing.bite) return;
     for (Animal& a : m_animals) {
         if (a.dead || a.dragging) continue;
-        const kke::ai::Agent* ag = m_ai.agent(a.id);
+        const khy::ai::Agent* ag = m_ai.agent(a.id);
         if (!ag || ag->anim != "eat") continue;
-        const kke::ai::Species* s = m_ai.species(m_kinds[static_cast<size_t>(a.kind)].id);
+        const khy::ai::Species* s = m_ai.species(m_kinds[static_cast<size_t>(a.kind)].id);
         if (!s || std::find(s->eats.begin(), s->eats.end(), "grass") == s->eats.end()) continue;
         a.grazeClock += dt;
         if (a.grazeClock < 1.0f) continue;
@@ -708,18 +708,18 @@ int Wildlife::meadowsOpen() const {
     return n;
 }
 
-void Wildlife::write(std::vector<kke::CrowdAgentGpu>& out) const {
+void Wildlife::write(std::vector<khy::CrowdAgentGpu>& out) const {
     for (const Animal& a : m_animals) {
         const Kind& k = m_kinds[static_cast<size_t>(a.kind)];
         if (k.body < 0 || a.hidden) continue;
-        const kke::ai::Agent* ag = m_ai.agent(a.id);
+        const khy::ai::Agent* ag = m_ai.agent(a.id);
         if (!ag) continue;
-        kke::CrowdAgentGpu g;
+        khy::CrowdAgentGpu g;
         g.posYaw = glm::vec4(ag->position, ag->yaw * kPi / 180.0f);
-        g.look = kke::crowdPackLook(static_cast<uint32_t>(k.body), a.layer % std::max(1u, k.layers), a.action, a.from, a.blend);
+        g.look = khy::crowdPackLook(static_cast<uint32_t>(k.body), a.layer % std::max(1u, k.layers), a.action, a.from, a.blend);
         g.phase = a.phase;
         g.fromPhase = a.fromPhase;
-        g.spare = a.age < 1.0f ? kke::crowdSpareScale(a.scale()) : 0.5f; // a young one smaller
+        g.spare = a.age < 1.0f ? khy::crowdSpareScale(a.scale()) : 0.5f; // a young one smaller
         out.push_back(g);
     }
 }
@@ -727,7 +727,7 @@ void Wildlife::write(std::vector<kke::CrowdAgentGpu>& out) const {
 std::string Wildlife::name(size_t i) const {
     if (i >= m_animals.size()) return {};
     const Animal& a = m_animals[i];
-    const kke::ai::Species* s = m_ai.species(m_kinds[static_cast<size_t>(a.kind)].id);
+    const khy::ai::Species* s = m_ai.species(m_kinds[static_cast<size_t>(a.kind)].id);
     return (s ? s->label : std::string("?")) + " " + std::to_string(a.id);
 }
 
@@ -735,8 +735,8 @@ std::vector<std::string> Wildlife::describe(size_t i) const {
     std::vector<std::string> out;
     if (i >= m_animals.size()) return out;
     const Animal& a = m_animals[i];
-    const kke::ai::Agent* ag = m_ai.agent(a.id);
-    const kke::ai::Species* s = m_ai.species(m_kinds[static_cast<size_t>(a.kind)].id);
+    const khy::ai::Agent* ag = m_ai.agent(a.id);
+    const khy::ai::Species* s = m_ai.species(m_kinds[static_cast<size_t>(a.kind)].id);
     if (!ag || !s) return out;
     const WildSpeciesDef& d = m_defs[static_cast<size_t>(a.kind)];
     std::string who = name(i);
@@ -751,13 +751,13 @@ std::vector<std::string> Wildlife::describe(size_t i) const {
     if (a.dragging) out.push_back("Dragging its kill home to the den");
     if (a.hidden) out.push_back("Underground in its burrow");
     // Feelings, strongest first.
-    std::vector<std::pair<float, kke::ai::Emotion>> feel;
-    feel.reserve(static_cast<size_t>(kke::ai::kEmotions));
-    for (size_t e = 0; e < kke::ai::kEmotions; ++e) feel.emplace_back(ag->emotions.level[e], static_cast<kke::ai::Emotion>(e));
+    std::vector<std::pair<float, khy::ai::Emotion>> feel;
+    feel.reserve(static_cast<size_t>(khy::ai::kEmotions));
+    for (size_t e = 0; e < khy::ai::kEmotions; ++e) feel.emplace_back(ag->emotions.level[e], static_cast<khy::ai::Emotion>(e));
     std::sort(feel.begin(), feel.end(), [](const auto& x, const auto& y) { return x.first > y.first; });
     std::string f = "Feels " + std::string(ag->emotions.label());
     for (size_t e = 0; e < 3; ++e)
-        if (feel[e].first > 0.05f) f += (e == 0 ? ": " : ", ") + std::string(kke::ai::emotionName(feel[e].second)) + " " + percent(feel[e].first);
+        if (feel[e].first > 0.05f) f += (e == 0 ? ": " : ", ") + std::string(khy::ai::emotionName(feel[e].second)) + " " + percent(feel[e].first);
     out.push_back(f);
     std::string doing = "Doing: " + m_ai.actionName(a.id);
     if (ag->focus) {
@@ -769,7 +769,7 @@ std::vector<std::string> Wildlife::describe(size_t i) const {
     std::string needs = "Needs:";
     for (const auto& [n, v] : ag->needs) needs += " " + n + " " + percent(v);
     out.push_back(needs);
-    out.push_back("Its day: " + std::string(kke::ai::activityName(s->activity)) + ", awake " + percent(m_ai.input(a.id, "awake")) + "; health " +
+    out.push_back("Its day: " + std::string(khy::ai::activityName(s->activity)) + ", awake " + percent(m_ai.input(a.id, "awake")) + "; health " +
                   percent(a.health));
     return out;
 }
@@ -778,12 +778,12 @@ std::vector<std::string> Wildlife::census() const {
     std::vector<std::string> out;
     for (size_t k = 0; k < m_kinds.size(); ++k) {
         const Kind& kind = m_kinds[k];
-        const kke::ai::Species* s = m_ai.species(kind.id);
+        const khy::ai::Species* s = m_ai.species(kind.id);
         if (!s || kind.target == 0) continue;
         int asleep = 0;
         for (const Animal& a : m_animals)
             if (a.kind == static_cast<int>(k) && !a.dead)
-                if (const kke::ai::Agent* ag = m_ai.agent(a.id); ag && ag->anim == "sleep") ++asleep;
+                if (const khy::ai::Agent* ag = m_ai.agent(a.id); ag && ag->anim == "sleep") ++asleep;
         std::string line = s->label + " " + std::to_string(kind.alive);
         if (asleep) line += " (" + std::to_string(asleep) + " asleep)";
         if (kind.killed) line += ", " + std::to_string(kind.killed) + " killed";
@@ -797,13 +797,13 @@ std::vector<std::string> Wildlife::census() const {
 uint64_t Wildlife::stateHash() const {
     uint64_t h = 1469598103934665603ull;
     for (const Animal& a : m_animals) {
-        const kke::ai::Agent* ag = m_ai.agent(a.id);
+        const khy::ai::Agent* ag = m_ai.agent(a.id);
         const int32_t v[6] = { static_cast<int32_t>(a.id), a.dead ? 1 : 0, static_cast<int32_t>(a.action),
                                ag ? static_cast<int32_t>(std::lround(ag->position.x * 100.0f)) : 0,
                                ag ? static_cast<int32_t>(std::lround(ag->position.z * 100.0f)) : 0, static_cast<int32_t>(std::lround(a.health * 1000.0f)) };
-        h = kke::hash64(v, sizeof(v), h);
+        h = khy::hash64(v, sizeof(v), h);
     }
     return h;
 }
 
-} // namespace kke_crowd
+} // namespace khy_crowd

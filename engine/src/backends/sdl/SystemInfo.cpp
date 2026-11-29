@@ -1,9 +1,9 @@
-// Platform-specific half of kke/BenchmarkReport.h: machine description and
+// Platform-specific half of khy/BenchmarkReport.h: machine description and
 // process memory. Kept apart from BenchmarkReport.cpp so the pure part
 // stays trivially unit-testable.
-#include "kke/BenchmarkReport.h"
-#include "kke/HardwareTarget.h"
-#include "kke/Platform.h"
+#include "khy/BenchmarkReport.h"
+#include "khy/HardwareTarget.h"
+#include "khy/Platform.h"
 #include "GpuInfo.h"
 
 #include <SDL3/SDL.h>
@@ -20,28 +20,28 @@
 #else
 #include <cpuid.h>
 #endif
-#define KKE_HAS_CPUID 1
+#define KHY_HAS_CPUID 1
 #endif
 #if defined(__APPLE__)
 #include <sys/sysctl.h>
 #endif
 
-#ifndef KKE_BUILD_TYPE
-#define KKE_BUILD_TYPE "unknown"
+#ifndef KHY_BUILD_TYPE
+#define KHY_BUILD_TYPE "unknown"
 #endif
-#ifndef KKE_VERSION_NAME
-#define KKE_VERSION_NAME "dev"
+#ifndef KHY_VERSION_NAME
+#define KHY_VERSION_NAME "dev"
 #endif
-#ifndef KKE_GIT_COMMIT
-#define KKE_GIT_COMMIT "unknown"
+#ifndef KHY_GIT_COMMIT
+#define KHY_GIT_COMMIT "unknown"
 #endif
 
-namespace kke {
+namespace khy {
 
 namespace {
 
 std::string cpuModel() {
-#if defined(KKE_HAS_CPUID)
+#if defined(KHY_HAS_CPUID)
     // The CPUID "brand string" (leaves 0x80000002..4): the same name the
     // OS shows, on every x86 OS, with no platform API needed.
     unsigned int regs[12] = {};
@@ -112,9 +112,9 @@ std::vector<BenchmarkReport::KeyValue> collectSystemInfo(void* gpu) {
             info.emplace_back("display", display);
         }
     }
-    info.emplace_back("engine_version", KKE_VERSION_NAME);
-    info.emplace_back("engine_commit", KKE_GIT_COMMIT);
-    info.emplace_back("build_type", KKE_BUILD_TYPE);
+    info.emplace_back("engine_version", KHY_VERSION_NAME);
+    info.emplace_back("engine_commit", KHY_GIT_COMMIT);
+    info.emplace_back("build_type", KHY_BUILD_TYPE);
 #if defined(__clang__)
     info.emplace_back("compiler", std::string("clang ") + __clang_version__);
 #elif defined(__GNUC__)
@@ -125,4 +125,4 @@ std::vector<BenchmarkReport::KeyValue> collectSystemInfo(void* gpu) {
     return info;
 }
 
-} // namespace kke
+} // namespace khy

@@ -19,7 +19,7 @@ class CheckCredits(unittest.TestCase):
         self.assertTrue(is_source("Macklin et al., XPBD"))
         self.assertTrue(is_source("a talk at GDC 2016"))
         self.assertTrue(is_source("https://example.org/paper"))
-        self.assertTrue(is_source("Credit: see kke/Smaa.h."))
+        self.assertTrue(is_source("Credit: see khy/Smaa.h."))
         self.assertTrue(is_source("Credit: original (law of cosines)"))
 
     def test_our_own_dates_are_not_sources(self):

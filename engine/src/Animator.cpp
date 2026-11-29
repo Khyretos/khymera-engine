@@ -1,9 +1,9 @@
-// Credit: see kke/Animator.h.
-#include "kke/Animator.h"
+// Credit: see khy/Animator.h.
+#include "khy/Animator.h"
 
-#include "kke/AnimCompress.h"
-#include "kke/AnimEdits.h"
-#include "kke/AnimRig.h"
+#include "khy/AnimCompress.h"
+#include "khy/AnimEdits.h"
+#include "khy/AnimRig.h"
 
 #define GLM_ENABLE_EXPERIMENTAL
 #include <glm/gtx/matrix_decompose.hpp>
@@ -12,7 +12,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -622,4 +622,4 @@ float rateToReachAt(float clipAt, float at, float fallback) {
     return std::clamp(clipAt / at, 0.4f, 3.0f);
 }
 
-} // namespace kke
+} // namespace khy

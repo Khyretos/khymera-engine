@@ -1,6 +1,6 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-// The sky behind the scene (kke::SkyRenderer): a gradient with a sun
+// The sky behind the scene (khy::SkyRenderer): a gradient with a sun
 // disc and halo, or an equirectangular HDR image. Over a gradient sky: the
 // living night sky (twinkling stars, the Milky Way, meteors, the moon) and
 // clouds that drift, change shape and take the sun's or the moon's light. Drawn at the far plane
@@ -14,21 +14,21 @@ layout(push_constant) uniform Sky { mat4 invViewProj; } pc;
 #include "lighting_ubo.glsl"
 #include "clouds_volume.glsl"
 
-// This frame's volumetric clouds from the cloud pass (kke::CloudPass, engine/shaders/clouds.comp: marched at
+// This frame's volumetric clouds from the cloud pass (khy::CloudPass, engine/shaders/clouds.comp: marched at
 // half resolution and blended over frames), when lighting.cloudImage.x = 1.
-#ifndef KKE_GL_TIER // the GL tier has no cloud pass (KKE_CLOUDS_VOLUMETRIC is false there)
+#ifndef KHY_GL_TIER // the GL tier has no cloud pass (KHY_CLOUDS_VOLUMETRIC is false there)
 layout(set = 0, binding = 24) uniform sampler2D cloudImage;
 #endif
 
 layout(set = 1, binding = 0) uniform sampler2D skyImage;
 
 vec3 imageSky(vec3 d) {
-    // Turn the lookup by -yaw so the picture turns by +yaw (kke::Sky::yawDegrees,
-    // kke::rotateYaw).
+    // Turn the lookup by -yaw so the picture turns by +yaw (khy::Sky::yawDegrees,
+    // khy::rotateYaw).
     float yaw = lighting.skyGround.a;
     float c = cos(yaw), s = -sin(yaw);
     vec3 r = vec3(c * d.x + s * d.z, d.y, -s * d.x + c * d.z);
-    // kke::equirectUv. One level, sampled at its own size: no mips, so
+    // khy::equirectUv. One level, sampled at its own size: no mips, so
     // there's no seam where u wraps from 1 back to 0.
     vec2 uv = vec2(0.5 + atan(r.x, -r.z) / (2.0 * 3.14159265), acos(clamp(r.y, -1.0, 1.0)) / 3.14159265);
     return textureLod(skyImage, uv, 0.0).rgb * lighting.sunGlow.a;
@@ -47,7 +47,7 @@ float starHash(vec3 p) {
     return fract((p.x + p.y) * p.z);
 }
 
-// kke::starTwinkle (Sky.cpp mirrors it for tests): 1 = steady.
+// khy::starTwinkle (Sky.cpp mirrors it for tests): 1 = steady.
 float starTwinkle(float twinkle, float t, float seed, float up) {
     if (twinkle <= 0.0) return 1.0;
     float air = 1.0 - clamp(up, 0.0, 1.0);
@@ -187,7 +187,7 @@ vec3 moonDisc(vec3 dir, vec3 m, float cosRadius, float phase, float bright) {
     return vec3(1.0, 0.97, 0.9) * bright * 6.0 * (lit * seas + 0.004) * edge; // 0.004: a faint earthshine on the dark part
 }
 
-// The cloud layer (ENG-F81, kke::WeatherLook; kke::cloudDensity; cloudNoise in
+// The cloud layer (ENG-F81, khy::WeatherLook; khy::cloudDensity; cloudNoise in
 // lighting_ubo.glsl). Lit by lights[0], the sun by day and the moon by night,
 // with the participating-media model of Wicked Engine's volumetric clouds
 // (MIT, Turánszki János; shaders/volumetricCloud_renderCS.hlsl): a dual-lobe
@@ -307,10 +307,10 @@ void main() {
     vec2 at = vec2(0.0);
     float relief = 0.5;
     // The clouds: the flat layer, or (cloudLayer.w > 0) the volumetric one in its place.
-    bool volume = skyKind() == 1 && KKE_CLOUDS_VOLUMETRIC;
+    bool volume = skyKind() == 1 && KHY_CLOUDS_VOLUMETRIC;
     vec2 cloud = skyKind() == 1 && !volume ? cloudAt(dir, at, relief) : vec2(0.0);
     vec4 heaps = vec4(0.0, 0.0, 0.0, 1.0);
-#ifndef KKE_GL_TIER
+#ifndef KHY_GL_TIER
     if (volume) heaps = lighting.cloudImage.x > 0.5 ? textureLod(cloudImage, gl_FragCoord.xy * lighting.cloudImage.yz, 0.0)
                                                     : cloudVolume(dir, lighting.cloudLayer.w, gl_FragCoord.xy);
 #endif

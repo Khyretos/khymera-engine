@@ -36,15 +36,15 @@ source: thread lesson file lessons/websocket-cross-play.md
 ### 4. The web build
 - Use the browser's own WebSocket (`emscripten/websocket.h`), not Emscripten's POSIX socket emulation. Callbacks queue events under a mutex, and `poll()` hands them out.
 - A page served over https may only open `wss://`. Pick the scheme from `location.protocol`.
-- Keep `KKE_ENABLE_NET=1` on the web, and add `KKE_NET_UDP=0`. Guard only the call sites of ENet and the directory, and the members that own them (`std::unique_ptr<EnetTransport>` needs the destructor, so it is a link error).
-- A macro used in a public header (`#if KKE_NET_UDP` in NetModule.h) must be defined in every configuration. Otherwise the class layout differs between files.
+- Keep `KHY_ENABLE_NET=1` on the web, and add `KHY_NET_UDP=0`. Guard only the call sites of ENet and the directory, and the members that own them (`std::unique_ptr<EnetTransport>` needs the destructor, so it is a link error).
+- A macro used in a public header (`#if KHY_NET_UDP` in NetModule.h) must be defined in every configuration. Otherwise the class layout differs between files.
 
 ### 5. Testing it for real
 - Real sockets on 127.0.0.1 in unit tests: both channels, round trip, hang up, a full host, nobody listening, a plain HTTP request (426), and `X-Forwarded-For` from a local proxy.
 - A real Chromium with Playwright: a page on `about:blank` fails with `ERR_BLOCKED_BY_LOCAL_NETWORK_ACCESS_CHECKS`, because Chrome's Local Network Access blocks a public page from reaching loopback. Serve the page from `http://127.0.0.1` instead. Players on itch.io who join a LAN host get a permission prompt.
-- To test end to end, compile the engine's client to WebAssembly (`tools/web_net_probe`). It joins a desktop `kke_server` and POSTs its result back to the script that serves it. That is simpler than driving the page.
+- To test end to end, compile the engine's client to WebAssembly (`tools/web_net_probe`). It joins a desktop `khy_server` and POSTs its result back to the script that serves it. That is simpler than driving the page.
 
-Tested: `kke_tests --gtest_filter='WebSocket*'` passes 13 of 13, five times in a row. Chromium's handshake with kke_server works and agrees on the `kke1` subprotocol.
+Tested: `khy_tests --gtest_filter='WebSocket*'` passes 13 of 13, five times in a row. Chromium's handshake with khy_server works and agrees on the `khy1` subprotocol.
 
 ### 6. Findings worth remembering
 - A browser can't measure round-trip time: the WebSocket API has no ping, and pongs are answered by the browser itself. Report rtt 0 in the web build, don't fake it.

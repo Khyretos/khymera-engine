@@ -1,6 +1,6 @@
-#include "kke/CameraCutout.h"
-#include "kke/CameraRig.h"
-#include "kke/LightingBlock.h"
+#include "khy/CameraCutout.h"
+#include "khy/CameraRig.h"
+#include "khy/LightingBlock.h"
 
 #include <gtest/gtest.h>
 
@@ -22,23 +22,23 @@ float nothing(const glm::vec3&, const glm::vec3&, float maxD) { return maxD; }
 } // namespace
 
 TEST(CameraRig, FirstPersonSitsAtEyeHeight) {
-    kke::CameraRig rig;
+    khy::CameraRig rig;
     rig.settings.avoidWalls = true; // the old behaviour these tests are about (NeverMovesOnItsOwn: the default)
-    rig.mode = kke::CameraRig::Mode::FirstPerson;
+    rig.mode = khy::CameraRig::Mode::FirstPerson;
     rig.pitch = 0.0f;
-    kke::Camera cam;
+    khy::Camera cam;
     rig.update(0.016f, glm::vec3(2, 0, 3), nothing, cam);
     EXPECT_NEAR(cam.position.y, rig.settings.eyeHeight, 1e-5f);
     EXPECT_NEAR(cam.target.z - cam.position.z, -1.0f, 1e-4f); // looking along -Z
 }
 
 TEST(CameraRig, SpringArmShortensAtWallsAndGrowsBackSmoothly) {
-    kke::CameraRig rig;
+    khy::CameraRig rig;
     rig.settings.avoidWalls = true; // the old behaviour these tests are about (NeverMovesOnItsOwn: the default)
     rig.settings.shoulderOffset = 0.0f;
     rig.settings.positionLag = 0.0f;
     rig.pitch = 0.0f;
-    kke::Camera cam;
+    khy::Camera cam;
     rig.update(0.016f, glm::vec3(0.0f), nothing, cam);
     EXPECT_NEAR(rig.currentArmLength(), rig.settings.armLength, 1e-4f);
     // A wall 1 m behind: the arm snaps in, the camera stays in front of it.
@@ -64,16 +64,16 @@ TEST(CameraRig, ThinPolesBesideTheArmStopItToo) {
         const float t = (-b - std::sqrt(disc)) / (2.0f * a);
         return t >= 0.0f && t < maxD ? t : maxD;
     };
-    kke::CameraRig rig;
+    khy::CameraRig rig;
     rig.settings.avoidWalls = true; // the old behaviour these tests are about (NeverMovesOnItsOwn: the default)
     rig.settings.shoulderOffset = 0.0f;
     rig.settings.positionLag = 0.0f;
     rig.pitch = 0.0f;
-    kke::Camera cam;
+    khy::Camera cam;
     rig.settings.probeRays = 0; // one ray: it passes the pole
     rig.update(0.016f, glm::vec3(0.0f), pole, cam);
     EXPECT_NEAR(rig.currentArmLength(), rig.settings.armLength, 1e-4f);
-    kke::CameraRig fan;
+    khy::CameraRig fan;
     fan.settings.avoidWalls = true;
     fan.settings.shoulderOffset = 0.0f;
     fan.settings.positionLag = 0.0f;
@@ -94,18 +94,18 @@ TEST(CameraRig, ClearArmStopsAHeldShotAtThePoleToo) {
         return t >= 0.0f && t < maxD ? t : maxD;
     };
     const glm::vec3 head(0.0f, 1.5f, 0.0f), back(0.0f, 0.0f, 1.0f);
-    EXPECT_NEAR(kke::CameraRig::clearArm(head, back, 3.5f, 0.2f, 0, pole), 3.5f, 1e-4f) << "one ray passes the pole";
-    const float d = kke::CameraRig::clearArm(head, back, 3.5f, 0.2f, 6, pole);
+    EXPECT_NEAR(khy::CameraRig::clearArm(head, back, 3.5f, 0.2f, 0, pole), 3.5f, 1e-4f) << "one ray passes the pole";
+    const float d = khy::CameraRig::clearArm(head, back, 3.5f, 0.2f, 6, pole);
     EXPECT_LT(d, 2.0f - 0.05f);
     EXPECT_GT(d, 1.5f);
-    EXPECT_NEAR(kke::CameraRig::clearArm(head, back, 3.5f, 0.2f, 6, nullptr), 3.5f, 1e-6f) << "no world: the wanted spot";
+    EXPECT_NEAR(khy::CameraRig::clearArm(head, back, 3.5f, 0.2f, 6, nullptr), 3.5f, 1e-6f) << "no world: the wanted spot";
 }
 
 // PC b39: a C4 blast threw the player against a wall and the camera sat inside it: the
 // shoulder pivot (0.45 m to the right of the head) was already past the wall, so the
 // arm's rays started inside it. A wall 0.2 m to the right of the head: the camera stays left of it.
 TEST(CameraRig, ThePivotStaysOnTheHeadsSideOfAWall) {
-    kke::CameraRig rig;
+    khy::CameraRig rig;
     rig.settings.avoidWalls = true; // the old behaviour these tests are about (NeverMovesOnItsOwn: the default)
     rig.yaw = 0.0f; rig.pitch = 0.0f; // looking along -Z, right is +X
     rig.settings.positionLag = 0.0f;
@@ -113,7 +113,7 @@ TEST(CameraRig, ThePivotStaysOnTheHeadsSideOfAWall) {
         if (from.x < 0.2f && dir.x > 1e-4f) return std::min(maxD, (0.2f - from.x) / dir.x);
         return maxD;
     };
-    kke::Camera cam;
+    khy::Camera cam;
     rig.update(0.016f, glm::vec3(0.0f), wallRight, cam);
     EXPECT_LT(cam.position.x, 0.2f) << "the camera is not inside or past the wall";
     EXPECT_LT(cam.target.x, 0.2f);
@@ -124,7 +124,7 @@ TEST(CameraRig, ThePivotStaysOnTheHeadsSideOfAWall) {
 // swings up over it and the camera ends above the wall, looking down at you, and is still
 // on your side of it.
 TEST(CameraRig, TheArmSwingsUpOverAWallAtYourBack) {
-    kke::CameraRig rig;
+    khy::CameraRig rig;
     rig.settings.avoidWalls = true; // the old behaviour these tests are about (NeverMovesOnItsOwn: the default)
     rig.yaw = 0.0f; rig.pitch = -10.0f; // looking along -Z: behind is +Z
     rig.settings.positionLag = 0.0f;
@@ -135,7 +135,7 @@ TEST(CameraRig, TheArmSwingsUpOverAWallAtYourBack) {
         }
         return maxD;
     };
-    kke::Camera cam;
+    khy::Camera cam;
     for (int i = 0; i < 120; ++i) rig.update(1.0f / 60.0f, glm::vec3(0.0f), wallBehind, cam);
     EXPECT_GT(cam.position.y, 2.0f) << "above the wall";
     EXPECT_GE(glm::length(cam.position - glm::vec3(0.45f, 1.5f, 0.0f)), rig.settings.armLength * rig.settings.liftBelow - 1e-3f);
@@ -149,7 +149,7 @@ TEST(CameraRig, TheArmSwingsUpOverAWallAtYourBack) {
 // the fan of rays round the arm met it a little way back and held the camera 0.9 m away for five
 // minutes, with nothing between it and the head. A wall 5 cm right of the arm: the arm stays long.
 TEST(CameraRig, AWallBesideTheArmDoesNotShortenIt) {
-    kke::CameraRig rig;
+    khy::CameraRig rig;
     rig.settings.avoidWalls = true; // the old behaviour these tests are about (NeverMovesOnItsOwn: the default)
     rig.yaw = 0.0f; rig.pitch = -10.0f; // looking along -Z, right is +X; the pivot is 0.45 m right of the head
     rig.settings.positionLag = 0.0f;
@@ -158,7 +158,7 @@ TEST(CameraRig, AWallBesideTheArmDoesNotShortenIt) {
         if (from.x < wallX && dir.x > 1e-4f) return std::min(maxD, (wallX - from.x) / dir.x);
         return maxD;
     };
-    kke::Camera cam;
+    khy::Camera cam;
     for (int i = 0; i < 60; ++i) rig.update(1.0f / 60.0f, glm::vec3(0.0f), wallRight, cam);
     EXPECT_GT(rig.currentArmLength(), rig.settings.armLength * 0.9f);
     EXPECT_LT(cam.position.x, wallX) << "still on this side of the wall";
@@ -168,7 +168,7 @@ TEST(CameraRig, AWallBesideTheArmDoesNotShortenIt) {
 // the shoulder for five minutes. It now takes the lift with the most room: high over you, looking
 // down, further away than the wall's 0.9 m would let it be level.
 TEST(CameraRig, ATallWallBehindLiftsTheArmAsHighAsHelps) {
-    kke::CameraRig rig;
+    khy::CameraRig rig;
     rig.settings.avoidWalls = true; // the old behaviour these tests are about (NeverMovesOnItsOwn: the default)
     rig.yaw = 0.0f; rig.pitch = -10.0f; // looking along -Z: behind is +Z
     rig.settings.positionLag = 0.0f;
@@ -181,13 +181,13 @@ TEST(CameraRig, ATallWallBehindLiftsTheArmAsHighAsHelps) {
         }
         return maxD;
     };
-    kke::Camera level;
+    khy::Camera level;
     { // what it was: the level arm, 0.9 m of room
-        kke::CameraRig flat = rig;
+        khy::CameraRig flat = rig;
         flat.settings.liftMaxDegrees = 0.0f;
         for (int i = 0; i < 60; ++i) flat.update(1.0f / 60.0f, glm::vec3(0.0f), tallWall, level);
     }
-    kke::Camera cam;
+    khy::Camera cam;
     for (int i = 0; i < 120; ++i) rig.update(1.0f / 60.0f, glm::vec3(0.0f), tallWall, cam);
     const glm::vec3 pivot(0.45f, 1.5f, 0.0f);
     EXPECT_GT(glm::length(cam.position - pivot), glm::length(level.position - pivot) * 1.25f);
@@ -205,7 +205,7 @@ TEST(CameraRig, ATallWallBehindLiftsTheArmAsHighAsHelps) {
 // an outer wall at your back, rubble beside you): a wall behind too tall to lift over, open to the right
 // past x = 1.2 m, and a slab over you: the arm swings round you to that side and gets its length back.
 TEST(CameraRig, SwingsRoundYouToTheSideWithRoom) {
-    kke::CameraRig rig;
+    khy::CameraRig rig;
     rig.settings.avoidWalls = true; // the old behaviour these tests are about (NeverMovesOnItsOwn: the default)
     rig.yaw = 0.0f; rig.pitch = -10.0f; // looking along -Z: behind is +Z, right is +X
     rig.settings.positionLag = 0.0f;
@@ -221,7 +221,7 @@ TEST(CameraRig, SwingsRoundYouToTheSideWithRoom) {
         }
         return best;
     };
-    kke::Camera cam;
+    khy::Camera cam;
     for (int i = 0; i < 180; ++i) rig.update(1.0f / 60.0f, glm::vec3(0.0f), wallBehindLeft, cam);
     const glm::vec3 pivot(0.45f, 1.5f, 0.0f);
     EXPECT_GT(glm::length(cam.position - pivot), rig.settings.armLength * rig.settings.liftBelow) << "room again";
@@ -234,7 +234,7 @@ TEST(CameraRig, SwingsRoundYouToTheSideWithRoom) {
 // Kees 2026-11-25 23:21: "it should never move on its own ... make the wall invisible or draw a circle around
 // the player". By default a wall right behind you leaves the arm as it is; the cutout sits at your middle.
 TEST(CameraRig, NeverMovesOnItsOwn) {
-    kke::CameraRig rig;
+    khy::CameraRig rig;
     rig.settings.avoidWalls = false;
     rig.yaw = 0.0f; rig.pitch = -10.0f;
     rig.settings.positionLag = 0.0f;
@@ -242,8 +242,8 @@ TEST(CameraRig, NeverMovesOnItsOwn) {
         if (from.z < 0.5f && dir.z > 1e-4f) return std::min(maxD, (0.5f - from.z) / dir.z);
         return maxD;
     };
-    kke::Camera free, walled;
-    kke::CameraRig open = rig;
+    khy::Camera free, walled;
+    khy::CameraRig open = rig;
     for (int i = 0; i < 60; ++i) {
         open.update(1.0f / 60.0f, glm::vec3(0.0f), {}, free);
         rig.update(1.0f / 60.0f, glm::vec3(0.0f), wallBehind, walled);
@@ -253,18 +253,18 @@ TEST(CameraRig, NeverMovesOnItsOwn) {
     EXPECT_EQ(rig.cutout().radius, 0.0f) << "the see-through is off unless the game turns it on (Kees 2026-11-26)";
     rig.settings.seeThrough = true;
     rig.update(1.0f / 60.0f, glm::vec3(0.0f), wallBehind, walled);
-    const kke::CameraRig::Cutout c = rig.cutout();
+    const khy::CameraRig::Cutout c = rig.cutout();
     EXPECT_GT(c.radius, 0.0f);
     EXPECT_NEAR(c.screenShare, 0.8f, 1e-6f) << "80% of the screen";
     EXPECT_NEAR(c.outside, 0.5f, 1e-6f) << "the rest of the wall in the way half see-through (Kees 2026-11-26 12:24)";
     EXPECT_NEAR(c.point.y, 0.93f, 0.05f) << "your middle";
-    rig.mode = kke::CameraRig::Mode::FirstPerson;
+    rig.mode = khy::CameraRig::Mode::FirstPerson;
     rig.update(1.0f / 60.0f, glm::vec3(0.0f), wallBehind, walled);
     EXPECT_EQ(rig.cutout().radius, 0.0f) << "none in first person";
 }
 
 TEST(CameraRig, PitchIsClampedAndMovementIsHorizontal) {
-    kke::CameraRig rig;
+    khy::CameraRig rig;
     rig.settings.avoidWalls = true; // the old behaviour these tests are about (NeverMovesOnItsOwn: the default)
     rig.addLook(90.0f, 500.0f);
     EXPECT_FLOAT_EQ(rig.pitch, rig.settings.pitchMax);
@@ -274,11 +274,11 @@ TEST(CameraRig, PitchIsClampedAndMovementIsHorizontal) {
 }
 
 TEST(CameraRig, CinematicPathPassesThroughKeyframes) {
-    kke::CameraRig rig;
+    khy::CameraRig rig;
     rig.settings.avoidWalls = true; // the old behaviour these tests are about (NeverMovesOnItsOwn: the default)
-    rig.mode = kke::CameraRig::Mode::Cinematic;
+    rig.mode = khy::CameraRig::Mode::Cinematic;
     rig.setCinematic({ { { 0, 1, 0 }, { 0, 0, -5 }, 0.0f }, { { 4, 1, 0 }, { 0, 0, -5 }, 2.0f }, { { 8, 3, 0 }, { 0, 0, -5 }, 4.0f } }, false);
-    kke::Camera cam;
+    khy::Camera cam;
     rig.update(2.0f, glm::vec3(0.0f), nothing, cam);
     EXPECT_NEAR(cam.position.x, 4.0f, 1e-3f);
     rig.update(10.0f, glm::vec3(0.0f), nothing, cam); // past the end: holds the last key
@@ -287,10 +287,10 @@ TEST(CameraRig, CinematicPathPassesThroughKeyframes) {
 }
 
 TEST(CameraRig, LookDownFovIsOffByDefaultAndWidensOnlyInFirstPersonLookingDown) {
-    kke::CameraRig rig;
+    khy::CameraRig rig;
     rig.settings.avoidWalls = true; // the old behaviour these tests are about (NeverMovesOnItsOwn: the default)
-    rig.mode = kke::CameraRig::Mode::FirstPerson;
-    kke::Camera cam;
+    rig.mode = khy::CameraRig::Mode::FirstPerson;
+    khy::Camera cam;
     rig.pitch = -80.0f;
     rig.update(0.016f, glm::vec3(0), nothing, cam);
     EXPECT_NEAR(cam.fovDegrees, rig.settings.fovDegrees, 1e-4f); // off by default
@@ -305,7 +305,7 @@ TEST(CameraRig, LookDownFovIsOffByDefaultAndWidensOnlyInFirstPersonLookingDown) 
     rig.pitch = rig.settings.pitchMin;
     rig.update(0.016f, glm::vec3(0), nothing, cam);
     EXPECT_NEAR(cam.fovDegrees, rig.settings.fovDegrees + 12.0f, 1e-3f); // all of it at the limit
-    rig.mode = kke::CameraRig::Mode::ThirdPerson;
+    rig.mode = khy::CameraRig::Mode::ThirdPerson;
     rig.update(0.016f, glm::vec3(0), nothing, cam);
     EXPECT_NEAR(cam.fovDegrees, rig.settings.fovDegrees, 1e-4f);
 }
@@ -313,10 +313,10 @@ TEST(CameraRig, LookDownFovIsOffByDefaultAndWidensOnlyInFirstPersonLookingDown) 
 // The callers' one line (app.lighting().cutouts[player] = rig.cutout()): the rig's circle is the lighting's own type,
 // and in split screen each view's block carries the circle of the player nearest its camera.
 TEST(CameraRig, ItsCutoutGoesIntoTheLightingAndEachViewGetsItsOwnPlayers) {
-    static_assert(std::is_same_v<kke::CameraRig::Cutout, kke::Lighting::CameraCutout>);
-    kke::Lighting lighting;
-    kke::CameraRig one, two;
-    kke::Camera camOne, camTwo;
+    static_assert(std::is_same_v<khy::CameraRig::Cutout, khy::Lighting::CameraCutout>);
+    khy::Lighting lighting;
+    khy::CameraRig one, two;
+    khy::Camera camOne, camTwo;
     one.settings.positionLag = two.settings.positionLag = 0.0f;
     one.settings.seeThrough = two.settings.seeThrough = true; // off by default since CB MVP61: on here, so the rig has a circle to hand over
     one.update(1.0f / 60.0f, glm::vec3(0.0f), {}, camOne);
@@ -324,7 +324,7 @@ TEST(CameraRig, ItsCutoutGoesIntoTheLightingAndEachViewGetsItsOwnPlayers) {
     lighting.cutouts[0] = one.cutout();
     lighting.cutouts[1] = two.cutout();
     auto blockCutout = [&lighting](const glm::vec3& cameraAt) {
-        const std::vector<uint8_t> block = kke::LightingBlock::compose(lighting, cameraAt, glm::mat4(1.0f), glm::mat4(1.0f));
+        const std::vector<uint8_t> block = khy::LightingBlock::compose(lighting, cameraAt, glm::mat4(1.0f), glm::mat4(1.0f));
         constexpr size_t kCutoutFromEnd = 4 * sizeof(glm::vec4); // cutout, then mistSlab, cutoutView and toon (LightingBlockData.h)
         glm::vec4 c(0.0f);
         if (block.size() >= kCutoutFromEnd) std::memcpy(&c, block.data() + block.size() - kCutoutFromEnd, sizeof(c));
@@ -340,9 +340,9 @@ TEST(CameraRig, ItsCutoutGoesIntoTheLightingAndEachViewGetsItsOwnPlayers) {
 
 // Aiming (TASKS 1.41): held, the arm comes in to aimArmLength and the view narrows, eased; let go, it goes back.
 TEST(CameraRig, AimingBringsTheArmInAndNarrowsTheView) {
-    kke::CameraRig rig;
-    rig.mode = kke::CameraRig::Mode::ThirdPerson;
-    kke::Camera cam;
+    khy::CameraRig rig;
+    rig.mode = khy::CameraRig::Mode::ThirdPerson;
+    khy::Camera cam;
     const glm::vec3 feet(0.0f);
     for (int i = 0; i < 60; ++i) rig.update(1.0f / 60.0f, feet, nullptr, cam);
     const float far = glm::length(cam.position - feet), fov = cam.fovDegrees;
@@ -364,21 +364,21 @@ TEST(CameraRig, AimingBringsTheArmInAndNarrowsTheView) {
 // Kees 2026-11-26: the see-through hides only what is on its layers. showThroughWalls hands the game's layers to the
 // lighting (Lighting::seeThroughLayers) while it is on, and none while it is off or in first person.
 TEST(CameraRig, SeeThroughHandsOnItsLayersOnlyWhileOn) {
-    kke::Lighting lighting;
-    kke::CameraRig rig;
+    khy::Lighting lighting;
+    khy::CameraRig rig;
     rig.settings.positionLag = 0.0f;
     rig.settings.seeThroughLayers = 2u; // "Walls"
-    kke::Camera cam;
+    khy::Camera cam;
     rig.update(1.0f / 60.0f, glm::vec3(0.0f), {}, cam);
-    kke::showThroughWalls(lighting, 0, rig);
+    khy::showThroughWalls(lighting, 0, rig);
     EXPECT_EQ(lighting.seeThroughLayers, 0u) << "off by default: nothing may be hidden";
     rig.settings.seeThrough = true;
     rig.update(1.0f / 60.0f, glm::vec3(0.0f), {}, cam);
-    kke::showThroughWalls(lighting, 0, rig);
+    khy::showThroughWalls(lighting, 0, rig);
     EXPECT_EQ(lighting.seeThroughLayers, 2u);
     EXPECT_GT(lighting.cutouts[0].radius, 0.0f);
-    rig.mode = kke::CameraRig::Mode::FirstPerson;
+    rig.mode = khy::CameraRig::Mode::FirstPerson;
     rig.update(1.0f / 60.0f, glm::vec3(0.0f), {}, cam);
-    kke::showThroughWalls(lighting, 0, rig);
+    khy::showThroughWalls(lighting, 0, rig);
     EXPECT_EQ(lighting.seeThroughLayers, 0u) << "first person: none";
 }

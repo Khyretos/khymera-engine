@@ -1,5 +1,5 @@
 #version 450
-// Per-object motion vectors for FSR 2 (ENG-F14, kke::ModelModule::
+// Per-object motion vectors for FSR 2 (ENG-F14, khy::ModelModule::
 // recordMotionVectors): a model drawn where it is now (with this frame's
 // jitter, depth-tested against the scene) and where it was last frame (its
 // last transform and, skinned, last frame's skinned vertices), so the

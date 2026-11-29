@@ -1,21 +1,21 @@
 // Import (task 66, docs/EDITOR.md "Import"): any file from anywhere on the computer, copied into the game's own folder
-// (kke/AssetImport.h: models, pictures, sounds, text, shaders, fonts, videos; a .zip unpacked; anything else kept as a
+// (khy/AssetImport.h: models, pictures, sounds, text, shaders, fonts, videos; a .zip unpacked; anything else kept as a
 // file the engine does not read, never refused). The asset browser's Import button opens the
 // system's file dialog; dropping files on the window works too. The Import window then lists each file with its new
 // name and Replace, and Import copies them: the new models show in the asset browser at once, ready to drag in.
-#include "kke/modules/EditorModule.h"
-#include "kke/Video.h"
+#include "khy/modules/EditorModule.h"
+#include "khy/Video.h"
 
-#include "kke/Application.h"
-#include "kke/AssetImport.h"
-#include "kke/DevTools.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/Log.h"
-#include "kke/Window.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/AssetImport.h"
+#include "khy/DevTools.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/Log.h"
+#include "khy/Window.h"
+#include "khy/modules/ScriptModule.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <atomic>
@@ -25,7 +25,7 @@
 #include <filesystem>
 #include <string>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 namespace fs = std::filesystem;
@@ -79,8 +79,8 @@ std::vector<std::pair<assetimport::Plan, std::string>> g_unzipQueue; // waiting 
 } // namespace
 
 std::string EditorModule::importFolder() {
-    // Opened as a project (the Projects page, ./kke open): its folder, as Files shows; else the game's scripts' folder.
-    if (const char* project = dev::env("KKE_PROJECT_DIR"); project && *project) return project;
+    // Opened as a project (the Projects page, ./khy open): its folder, as Files shows; else the game's scripts' folder.
+    if (const char* project = dev::env("KHY_PROJECT_DIR"); project && *project) return project;
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     return scripts ? scripts->projectFolder() : std::string();
 }
@@ -152,7 +152,7 @@ bool EditorModule::encodeVideo(const std::string& path, std::string* message) {
     if (fs::equivalent(out, src, ec) || fs::exists(out, ec)) out = src.parent_path() / (src.stem().string() + "-av1.webm");
     for (int n = 2; fs::exists(out, ec); ++n) out = src.parent_path() / (src.stem().string() + "-av1-" + std::to_string(n) + ".webm");
     if (video::ffmpegProgram().empty()) {
-        if (message) *message = "Encoding needs FFmpeg: put ffmpeg in the editor's tools/ffmpeg folder or on PATH (or name it in KKE_FFMPEG)";
+        if (message) *message = "Encoding needs FFmpeg: put ffmpeg in the editor's tools/ffmpeg folder or on PATH (or name it in KHY_FFMPEG)";
         return false;
     }
     assetimport::Plan p;
@@ -367,9 +367,9 @@ void EditorModule::importWindow() {
     if (m_importRows.empty()) m_importRowsSized = 0;
 }
 
-} // namespace kke
+} // namespace khy
 
-namespace kke {
+namespace khy {
 
 void EditorModule::revealFile(const std::string& path) {
     fs::path dir = fs::path(path).parent_path();
@@ -382,4 +382,4 @@ void EditorModule::revealFile(const std::string& path) {
     inspectFile(path);
 }
 
-} // namespace kke
+} // namespace khy

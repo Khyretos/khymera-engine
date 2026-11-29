@@ -1,9 +1,9 @@
-// Making any video into AV1 WebM with FFmpeg (kke/Video.h): the editor's import runs FFmpeg as a program of its own
+// Making any video into AV1 WebM with FFmpeg (khy/Video.h): the editor's import runs FFmpeg as a program of its own
 // (an LGPL build; it is never linked and never shipped in a game) and follows its -progress file.
 
-#include "kke/DevTools.h"
-#include "kke/Platform.h"
-#include "kke/Video.h"
+#include "khy/DevTools.h"
+#include "khy/Platform.h"
+#include "khy/Video.h"
 
 #include <algorithm>
 #include <atomic>
@@ -19,7 +19,7 @@
 
 namespace fs = std::filesystem;
 
-namespace kke::video {
+namespace khy::video {
 
 namespace {
 
@@ -69,7 +69,7 @@ fs::path tempFile(const std::string& name) {
     if (ec) dir = ".";
     static std::atomic<unsigned> serial{ 0 };
     static const unsigned run = std::random_device{}(); // determinism: ok (a temp file name, never game state)
-    return dir / ("kke-ffmpeg-" + std::to_string(run) + "-" + std::to_string(++serial) + "-" + name);
+    return dir / ("khy-ffmpeg-" + std::to_string(run) + "-" + std::to_string(++serial) + "-" + name);
 }
 
 // "Duration: 00:01:02.50" in FFmpeg's log, in seconds (0 when not there).
@@ -108,7 +108,7 @@ struct Found {
 Found findFfmpeg() {
     Found f;
     std::vector<fs::path> tries;
-    if (const char* e = dev::env("KKE_FFMPEG"); e && *e) tries.emplace_back(e);
+    if (const char* e = dev::env("KHY_FFMPEG"); e && *e) tries.emplace_back(e);
     const std::string here = platform::programFolder();
     if (!here.empty()) {
         tries.push_back(fs::path(here) / "tools" / "ffmpeg" / kExe);
@@ -253,7 +253,7 @@ std::string ffmpegVideoEncoder() { return found().encoder; }
 bool convertToWebm(const fs::path& from, const fs::path& to, std::string* why, const ConvertProgress& progress) {
     const Found& f = found();
     if (f.program.empty()) {
-        if (why) *why = "FFmpeg was not found (put ffmpeg in the editor's tools/ffmpeg folder or on PATH, or set KKE_FFMPEG)";
+        if (why) *why = "FFmpeg was not found (put ffmpeg in the editor's tools/ffmpeg folder or on PATH, or set KHY_FFMPEG)";
         return false;
     }
     std::error_code ec;
@@ -310,4 +310,4 @@ bool convertToWebm(const fs::path& from, const fs::path& to, std::string* why, c
     return true;
 }
 
-} // namespace kke::video
+} // namespace khy::video

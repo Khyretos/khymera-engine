@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <array>
 
-namespace kke {
+namespace khy {
 
 
 VulkanShadowMap::VulkanShadowMap(VulkanDevice& device, uint32_t resolution) : ShadowMap(resolution), m_device(device) {
@@ -230,4 +230,4 @@ void VulkanShadowMap::endRenderPass(VkCommandBuffer cmd) {
     vkCmdEndRenderPass(cmd);
 }
 
-} // namespace kke
+} // namespace khy

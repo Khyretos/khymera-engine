@@ -1,5 +1,5 @@
-// Importing a file into a game's assets/ folder (kke/AssetImport.h).
-#include "kke/AssetImport.h"
+// Importing a file into a game's assets/ folder (khy/AssetImport.h).
+#include "khy/AssetImport.h"
 
 #include <gtest/gtest.h>
 
@@ -11,11 +11,11 @@
 #include <vector>
 
 namespace fs = std::filesystem;
-using namespace kke::assetimport;
+using namespace khy::assetimport;
 
 namespace {
 fs::path scratch(const char* name) {
-    const fs::path d = fs::temp_directory_path() / ("kke_import_" + std::string(name));
+    const fs::path d = fs::temp_directory_path() / ("khy_import_" + std::string(name));
     fs::remove_all(d);
     fs::create_directories(d);
     return d;

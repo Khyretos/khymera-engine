@@ -1,4 +1,4 @@
-// The Unity import demo's close-up of an animal's head (KKE_UNITY_CLOSE=1,
+// The Unity import demo's close-up of an animal's head (KHY_UNITY_CLOSE=1,
 // demos/unity_import_demo/src/CloseUp.h, task 137c): the camera frames the head
 // from outside the animal as it is posed, whatever its size, even when the
 // file's rest pose is somewhere else entirely (polyperfect's elephant).
@@ -14,10 +14,10 @@
 #include <string>
 #include <vector>
 
-using kke_unity::closeUpDistance;
-using kke_unity::findHead;
-using kke_unity::findHeadBone;
-using kke_unity::HeadFrame;
+using khy_unity::closeUpDistance;
+using khy_unity::findHead;
+using khy_unity::findHeadBone;
+using khy_unity::HeadFrame;
 
 namespace {
 
@@ -25,14 +25,14 @@ namespace {
 enum Bone { Root, Body, Neck, Head, HeadEnd, Jaw, Count };
 
 struct Animal {
-    kke::ModelData model;
+    khy::ModelData model;
     std::vector<glm::mat4> bind; // where the bones were when the mesh was skinned (model space)
 };
 
 // A box of eight corners on one bone, given in model space at bind.
-void addBox(kke::ModelMesh& mesh, int bone, const glm::vec3& lo, const glm::vec3& hi) {
+void addBox(khy::ModelMesh& mesh, int bone, const glm::vec3& lo, const glm::vec3& hi) {
     for (int i = 0; i < 8; ++i) {
-        kke::ModelVertex v;
+        khy::ModelVertex v;
         v.position = glm::vec3((i & 1) ? hi.x : lo.x, (i & 2) ? hi.y : lo.y, (i & 4) ? hi.z : lo.z);
         v.joints = glm::uvec4(static_cast<unsigned>(bone), 0u, 0u, 0u);
         v.weights = glm::vec4(1.0f, 0.0f, 0.0f, 0.0f);
@@ -49,14 +49,14 @@ Animal makeAnimal(float s, const std::string& headName = "Head_M") {
     const glm::vec3 at[Count] = { { 0, 0, 0 }, { 0, 0.7f * s, 0 }, { 0, 1.0f * s, 0.8f * s }, { 0, 1.4f * s, 1.0f * s }, { 0, 1.5f * s, 1.3f * s }, { 0, 1.3f * s, 1.1f * s } };
     a.bind.resize(Count);
     for (int b = 0; b < Count; ++b) {
-        kke::ModelBone bone;
+        khy::ModelBone bone;
         bone.name = b == Head ? headName : names[b];
         bone.parent = parents[b];
         a.bind[static_cast<size_t>(b)] = glm::translate(glm::mat4(1.0f), at[b]);
         bone.inverseBind = glm::inverse(a.bind[static_cast<size_t>(b)]);
         a.model.bones.push_back(bone); // localRest stays identity: rests elsewhere
     }
-    kke::ModelMesh mesh;
+    khy::ModelMesh mesh;
     mesh.skinned = true;
     addBox(mesh, Body, glm::vec3(-0.3f, 0.4f, -0.8f) * s, glm::vec3(0.3f, 1.0f, 0.8f) * s);  // body
     addBox(mesh, Body, glm::vec3(-0.3f, 0.0f, -0.8f) * s, glm::vec3(0.3f, 0.4f, -0.6f) * s); // hind legs
@@ -153,7 +153,7 @@ TEST(UnityCloseUp, WithoutAHeadBoneTheTopFrontIsTheHead) {
 }
 
 TEST(UnityCloseUp, NothingDrawnIsNoCloseUp) {
-    kke::ModelData empty;
+    khy::ModelData empty;
     EXPECT_FALSE(findHead(empty, {}, glm::vec3(0, 0, 1)).valid);
 }
 
@@ -162,7 +162,7 @@ TEST(UnityCloseUp, AnElephantsEarsAndTrunkDoNotMakeItsHeadTheWholeAnimal) {
     // animal and the camera stood 7.97 m out. Ears and trunk hang on bones
     // under the head; the skull is what the camera frames.
     Animal a = makeAnimal(2.0f);
-    kke::ModelMesh& mesh = a.model.meshes.front();
+    khy::ModelMesh& mesh = a.model.meshes.front();
     // Two big ears, wide and tall, and a trunk to the ground, all on the jaw (a bone under the head).
     addBox(mesh, Jaw, glm::vec3(-1.4f, 1.6f, 1.8f), glm::vec3(-0.3f, 3.2f, 2.2f));
     addBox(mesh, Jaw, glm::vec3(0.3f, 1.6f, 1.8f), glm::vec3(1.4f, 3.2f, 2.2f));
@@ -180,10 +180,10 @@ TEST(UnityCloseUp, AnElephantsEarsAndTrunkDoNotMakeItsHeadTheWholeAnimal) {
 TEST(UnityCloseUp, AHeadIsNeverMostOfTheAnimal) {
     // Everything skinned to the head bone (a blob of a rig): the head is capped.
     Animal a = makeAnimal(1.0f);
-    for (kke::ModelVertex& v : a.model.meshes.front().vertices) v.joints.x = Head;
+    for (khy::ModelVertex& v : a.model.meshes.front().vertices) v.joints.x = Head;
     const HeadFrame h = findHead(a.model, a.bind, glm::vec3(0, 0, 1));
     const float longest = std::max({ h.bodyMax.x - h.bodyMin.x, h.bodyMax.y - h.bodyMin.y, h.bodyMax.z - h.bodyMin.z });
-    EXPECT_LE(h.size, kke_unity::kMaxHeadShare * longest + 1e-4f);
+    EXPECT_LE(h.size, khy_unity::kMaxHeadShare * longest + 1e-4f);
 }
 
 TEST(UnityCloseUp, ARatsHeadIsCloserThanTheOrbitCamerasUsualFloor) {
@@ -191,7 +191,7 @@ TEST(UnityCloseUp, ARatsHeadIsCloserThanTheOrbitCamerasUsualFloor) {
     const HeadFrame h = findHead(a.model, a.bind, glm::vec3(0, 0, 1));
     const float d = closeUpDistance(h, backFor(0.6f));
     EXPECT_LT(d, 0.5f);                          // the orbit camera's default floor, which framed the rat whole
-    EXPECT_GE(d, kke_unity::kCloseMinDistance); // the demo lowers the floor to this
+    EXPECT_GE(d, khy_unity::kCloseMinDistance); // the demo lowers the floor to this
 }
 
 TEST(UnityCloseUp, TheCameraComesRoundToWhereTheFaceLooks) {
@@ -210,7 +210,7 @@ TEST(UnityCloseUp, TheCameraComesRoundToWhereTheFaceLooks) {
     const HeadFrame turned = findHead(a.model, pose, glm::vec3(0, 0, 1));
     EXPECT_NEAR(turned.facing.x, 1.0f, 1e-3f); // looking to its left (+X), not where it walks
     for (const HeadFrame* h : { &straight, &turned }) {
-        const glm::vec3 back = kke_unity::closeUpBack(*h, 0.0f, -0.12f);
+        const glm::vec3 back = khy_unity::closeUpBack(*h, 0.0f, -0.12f);
         EXPECT_GT(back.y, 0.0f); // from a little above
         const glm::vec3 camera = h->centre + back * closeUpDistance(*h, back);
         EXPECT_GT(glm::dot(camera - h->centre, h->facing), 0.0f); // in front of the face
@@ -224,16 +224,16 @@ TEST(UnityCloseUp, ARightHandPanelMovesTheHeadIntoTheRoomItLeaves) {
     h.size = 1.0f;
     const float tanHalfWide = std::tan(0.5f * glm::radians(45.0f)) * 16.0f / 9.0f;
     // No panel: no change.
-    const kke_unity::PanelRoom none = kke_unity::roomBesidePanel(h, 2.0f, 0.0f, tanHalfWide);
+    const khy_unity::PanelRoom none = khy_unity::roomBesidePanel(h, 2.0f, 0.0f, tanHalfWide);
     EXPECT_FLOAT_EQ(none.aimRight, 0.0f);
     EXPECT_FLOAT_EQ(none.distance, 2.0f);
     // A panel over the right 30%: the head lands in the middle of the left 70%.
-    const kke_unity::PanelRoom room = kke_unity::roomBesidePanel(h, 2.0f, 0.3f, tanHalfWide);
+    const khy_unity::PanelRoom room = khy_unity::roomBesidePanel(h, 2.0f, 0.3f, tanHalfWide);
     const float viewWidth = 2.0f * room.distance * tanHalfWide;
     const float headOnScreen = 0.5f - room.aimRight / viewWidth; // 0 = left edge, 1 = right edge
     EXPECT_NEAR(headOnScreen, 0.35f, 1e-4f);
     // And it fits there.
-    EXPECT_LE(h.size, 0.7f * viewWidth * kke_unity::kHeadInFreeWidth + 1e-4f);
+    EXPECT_LE(h.size, 0.7f * viewWidth * khy_unity::kHeadInFreeWidth + 1e-4f);
     EXPECT_GE(room.distance, 2.0f);
 }
 
@@ -245,6 +245,6 @@ TEST(UnityCloseUp, TheRealPanelShareKeepsTheCloseUpClose) {
     h.valid = true;
     h.size = 0.47f;
     const float tanHalfWide = std::tan(0.5f * glm::radians(45.0f)) * 1280.0f / 720.0f;
-    EXPECT_NEAR(kke_unity::roomBesidePanel(h, 0.66f, 0.23f, tanHalfWide).distance, 0.66f, 1e-4f);
-    EXPECT_NEAR(kke_unity::roomBesidePanel(h, 0.66f, 1.0f, tanHalfWide).distance, 1.87f, 0.02f);
+    EXPECT_NEAR(khy_unity::roomBesidePanel(h, 0.66f, 0.23f, tanHalfWide).distance, 0.66f, 1e-4f);
+    EXPECT_NEAR(khy_unity::roomBesidePanel(h, 0.66f, 1.0f, tanHalfWide).distance, 1.87f, 0.02f);
 }

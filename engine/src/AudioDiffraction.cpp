@@ -1,10 +1,10 @@
-// Credit: see kke/AudioDiffraction.h.
-#include "kke/AudioDiffraction.h"
+// Credit: see khy/AudioDiffraction.h.
+#include "khy/AudioDiffraction.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 float maekawaLossDb(float delta, float hz) {
     const float lambda = 343.0f / std::max(hz, 1.0f);
@@ -50,4 +50,4 @@ DiffractionPath findDiffractionEdge(const glm::vec3& listener, const glm::vec3& 
     return best;
 }
 
-} // namespace kke
+} // namespace khy

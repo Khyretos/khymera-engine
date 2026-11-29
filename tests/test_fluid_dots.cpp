@@ -3,7 +3,7 @@
 
 #include <gtest/gtest.h>
 
-using kke::FluidSurfaceRenderer;
+using khy::FluidSurfaceRenderer;
 
 namespace {
 const std::vector<FluidSurfaceRenderer::Particle> kThree = {
@@ -14,8 +14,8 @@ const std::vector<FluidSurfaceRenderer::Particle> kThree = {
 }
 
 TEST(FluidDots, OpaqueLiquidKeepsPlaceSizeColourAndGlow) {
-    std::vector<kke::SphereImpostorRenderer::Sphere> out;
-    kke::fluidDots({}, kThree, SIZE_MAX, out);
+    std::vector<khy::SphereImpostorRenderer::Sphere> out;
+    khy::fluidDots({}, kThree, SIZE_MAX, out);
     ASSERT_EQ(out.size(), 3u);
     EXPECT_EQ(out[0].center, kThree[0].center);
     EXPECT_FLOAT_EQ(out[0].radius, 0.1f);
@@ -26,8 +26,8 @@ TEST(FluidDots, OpaqueLiquidKeepsPlaceSizeColourAndGlow) {
 TEST(FluidDots, ClearWaterIsBlueFoamWhiteAndNeverGlows) {
     FluidSurfaceRenderer::Settings s;
     s.clearWater = true;
-    std::vector<kke::SphereImpostorRenderer::Sphere> out;
-    kke::fluidDots(s, kThree, SIZE_MAX, out);
+    std::vector<khy::SphereImpostorRenderer::Sphere> out;
+    khy::fluidDots(s, kThree, SIZE_MAX, out);
     ASSERT_EQ(out.size(), 3u);
     EXPECT_GT(out[2].color.b, out[2].color.r); // clear: water blue, whatever the particle's colour
     EXPECT_GT(out[1].color.r, 0.9f);           // foam: white
@@ -35,9 +35,9 @@ TEST(FluidDots, ClearWaterIsBlueFoamWhiteAndNeverGlows) {
 }
 
 TEST(FluidDots, BuriedParticlesAreLeftOut) {
-    std::vector<kke::SphereImpostorRenderer::Sphere> out(7);
-    kke::fluidDots({}, kThree, 2, out);
+    std::vector<khy::SphereImpostorRenderer::Sphere> out(7);
+    khy::fluidDots({}, kThree, 2, out);
     EXPECT_EQ(out.size(), 2u);
-    kke::fluidDots({}, {}, SIZE_MAX, out);
+    khy::fluidDots({}, {}, SIZE_MAX, out);
     EXPECT_TRUE(out.empty());
 }

@@ -3,17 +3,17 @@
 // from the module so the tests run the same building and the same charges
 // with no window (tests/test_demolition.cpp).
 //
-//   kke_destruct::FrameBuilding b = kke_destruct::frameBuilding(4, 3, 3.0f, 1, 1.0f, false);
-//   uint32_t id = breakables.makeStructure(kke::makeStructure(b.parts, b.materials, b.structureOptions), origin, b.options, colours, "demo");
-//   std::vector<kke_destruct::Charge> charges = kke_destruct::implosionCharges(b, origin, 2, 0.15f);
-//   // each step after the button: kke_destruct::fireDue(charges, sinceDetonate, breakables, { id }, power, &dust);
+//   khy_destruct::FrameBuilding b = khy_destruct::frameBuilding(4, 3, 3.0f, 1, 1.0f, false);
+//   uint32_t id = breakables.makeStructure(khy::makeStructure(b.parts, b.materials, b.structureOptions), origin, b.options, colours, "demo");
+//   std::vector<khy_destruct::Charge> charges = khy_destruct::implosionCharges(b, origin, 2, 0.15f);
+//   // each step after the button: khy_destruct::fireDue(charges, sinceDetonate, breakables, { id }, power, &dust);
 
-#include "kke/BulletDamage.h"
-#include "kke/RigidBreakables.h"
-#include "kke/RigidFracture.h"
-#include "kke/ScriptBreakables.h"
+#include "khy/BulletDamage.h"
+#include "khy/RigidBreakables.h"
+#include "khy/RigidFracture.h"
+#include "khy/ScriptBreakables.h"
 
-#include "kke/RigidWorld.h"
+#include "khy/RigidWorld.h"
 
 #include <glm/glm.hpp>
 
@@ -23,17 +23,17 @@
 #include <unordered_map>
 #include <vector>
 
-namespace kke_destruct {
+namespace khy_destruct {
 
 // Concrete columns and slabs with brick between the outside columns (steel:
 // steel columns with girders under the slabs). Every part touches the next
 // face to face, so makeStructure bonds them. Laid out round (0, 0, 0), the
 // ground floor's column feet at y = 0.
 struct FrameBuilding {
-    std::vector<kke::StructurePart> parts;
-    std::vector<kke::RigidFracture::Material> materials;
-    kke::StructureOptions structureOptions;
-    kke::RigidBreakables::Options options;
+    std::vector<khy::StructurePart> parts;
+    std::vector<khy::RigidFracture::Material> materials;
+    khy::StructureOptions structureOptions;
+    khy::RigidBreakables::Options options;
     struct Column {
         glm::vec3 foot{ 0.0f }; // its foot, building space
         int floor = 0;
@@ -59,12 +59,12 @@ std::vector<Charge> implosionCharges(const FrameBuilding& b, const glm::vec3& or
 // charge): every joint of the column pieces round each charge is cut, the
 // blast throws the bits a little, and what it cut out goes to dust (centres
 // to `dust`). Returns the charges that went off.
-size_t fireDue(std::vector<Charge>& charges, float since, kke::ScriptBreakables& breakables, const std::vector<uint32_t>& objects, float power,
+size_t fireDue(std::vector<Charge>& charges, float since, khy::ScriptBreakables& breakables, const std::vector<uint32_t>& objects, float power,
                std::vector<glm::vec3>* dust = nullptr, std::vector<glm::vec3>* fired = nullptr);
 
 // The highest point of the building's pieces still there (world y): a
 // building brought down well ends in a pile about a storey high.
-float highestPiece(const kke::RigidBreakables& rb, uint32_t object);
+float highestPiece(const khy::RigidBreakables& rb, uint32_t object);
 
 // ---------------------------------------------------------------------
 // The jackhammer's street and the wear that crumbles pieces (bullets,
@@ -75,8 +75,8 @@ float highestPiece(const kke::RigidBreakables& rb, uint32_t object);
 // packed soil, the soil held by the ground, the rest only by their
 // joints. Laid out round (0, 0, 0), the soil's underside at y = 0.
 struct Street {
-    kke::RigidFracture fracture;
-    kke::RigidBreakables::Options options;
+    khy::RigidFracture fracture;
+    khy::RigidBreakables::Options options;
 };
 // What the street scene sets on its RigidBreakables (task 132c): at most
 // this many loose bits (maxDebris; the oldest at rest go), and each loose
@@ -87,13 +87,13 @@ constexpr float kStreetRestAfter = 1.0f;
 Street street();
 
 // The wear that crumbles pieces and the piece a ray landed on moved to the
-// engine (kke/BulletDamage.h) so every game's guns break things the same
+// engine (khy/BulletDamage.h) so every game's guns break things the same
 // way (Kees 2026-11-15); these names stay for the demo and its tests.
-inline float toughness(const std::string& material) { return kke::pieceToughness(material); }
-inline bool pieceAt(const kke::RigidBreakables& rb, kke::RigidWorld::BodyId body, const glm::vec3& point, uint32_t& object, uint32_t& chunk) {
-    return kke::breakablePieceAt(rb, body, point, object, chunk);
+inline float toughness(const std::string& material) { return khy::pieceToughness(material); }
+inline bool pieceAt(const khy::RigidBreakables& rb, khy::RigidWorld::BodyId body, const glm::vec3& point, uint32_t& object, uint32_t& chunk) {
+    return khy::breakablePieceAt(rb, body, point, object, chunk);
 }
-using Wear = kke::PieceWear;
+using Wear = khy::PieceWear;
 
 // One blow of a breaker's chisel: from `from` along `dir` (down, for a
 // road), reaching `reach` m. The chisel sees loose pieces too
@@ -105,12 +105,12 @@ using Wear = kke::PieceWear;
 struct Blow {
     bool hit = false;
     glm::vec3 point{ 0.0f }, normal{ 0.0f, 1.0f, 0.0f };
-    kke::RigidWorld::BodyId body = kke::RigidWorld::kNoBody;
+    khy::RigidWorld::BodyId body = khy::RigidWorld::kNoBody;
     uint32_t object = 0, chunk = 0; // 0: not a breakable (the yard)
     std::string material;
     std::vector<Wear::Broke> broke;
 };
-Blow hammerBlow(kke::RigidWorld& world, kke::ScriptBreakables& breakables, Wear& wear, const glm::vec3& from, const glm::vec3& dir, float reach,
+Blow hammerBlow(khy::RigidWorld& world, khy::ScriptBreakables& breakables, Wear& wear, const glm::vec3& from, const glm::vec3& dir, float reach,
                 float power);
 
 // Where a chisel standing at `at` (x, z) rests (task 189, Kees: "it should
@@ -125,7 +125,7 @@ struct ChiselRest {
     float y = 0.0f;       // world: the surface the foot stands on
     float middleY = 0.0f; // what the middle ray alone found (the old rule); y when it missed
 };
-ChiselRest chiselRest(const kke::RigidWorld& world, const glm::vec3& at, float radius, float above, float reach,
-                      const std::function<bool(kke::RigidWorld::BodyId, kke::RigidWorld::Motion)>& accept = {});
+ChiselRest chiselRest(const khy::RigidWorld& world, const glm::vec3& at, float radius, float above, float reach,
+                      const std::function<bool(khy::RigidWorld::BodyId, khy::RigidWorld::Motion)>& accept = {});
 
-} // namespace kke_destruct
+} // namespace khy_destruct

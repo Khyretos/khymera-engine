@@ -3,7 +3,7 @@
 The crowd demo's town (demos/crowd_demo, [LIVING_TOWN.md](LIVING_TOWN.md))
 has a wild edge: a ring of meadow and forest between the town and the
 mountains, with a lake, a farm with its paddock and five cottages, and the
-animals that live there. It runs on the engine's animal AI (`kke::ai`,
+animals that live there. It runs on the engine's animal AI (`khy::ai`,
 [AI.md](AI.md)), draws the animals with the crowd renderer
 ([BIG_CROWDS.md](BIG_CROWDS.md)) and stands on the island's terrain, grass,
 trees, wind, weather and day ([TERRAIN.md](TERRAIN.md)).
@@ -38,9 +38,9 @@ and the panel's count says so.
 
 The models and clips come from Kees's Unity Asset Store packs (the Malbers
 Poly Art Animal Forest Set and polyperfect Low Poly Animated Animals),
-unpacked under `assets/unity-store` (or `KKE_UNITY_DIR`). They are never
+unpacked under `assets/unity-store` (or `KHY_UNITY_DIR`). They are never
 in the repo. Each species is baked once at start: its model, the clips from
-its clip files retargeted onto it by bone name (`kke::withClipsFrom`), the
+its clip files retargeted onto it by bone name (`khy::withClipsFrom`), the
 clip for each crowd action named in the file, scaled to its standing height,
 with its colour variants as texture layers.
 
@@ -51,7 +51,7 @@ with its colour variants as texture layers.
   Asleep it sees nothing and hears less; a predator's step or a strange
   noise wakes it, a herd mate's doesn't. A starving animal gets up to eat
   whatever the hour.
-- **Feelings** (`kke/ai/Emotion.h`): content, playful, curious, lonely,
+- **Feelings** (`khy/ai/Emotion.h`): content, playful, curious, lonely,
   afraid and angry, after Jaak Panksepp's core affects. They outlast what
   caused them: a deer that was chased stays jumpy for half a minute, a bear
   that was hurt stays angry, a wolf alone at dusk grows lonely until it
@@ -95,16 +95,16 @@ the count per species and the latest happenings.
 The follow camera (people and animals) swings round lamp posts and trees,
 or comes in closer, so nothing stands between it and who it follows.
 
-The Free camera (Camera row, or `KKE_CROWD_VIEW=free`) flies anywhere:
+The Free camera (Camera row, or `KHY_CROWD_VIEW=free`) flies anywhere:
 W A S D to move, Q and E down and up, Shift faster, right-drag to look,
 middle-drag to slide, the wheel to zoom.
 
 | Variable | |
 | --- | --- |
-| `KKE_WILD=0` | the town alone |
-| `KKE_WILD_DENSITY=<percent>` | how many of each species (100) |
-| `KKE_WILD_FOLLOW=1` | start following an animal |
-| `KKE_UNITY_DIR=<folder>` | where the Unity packs are unpacked |
+| `KHY_WILD=0` | the town alone |
+| `KHY_WILD_DENSITY=<percent>` | how many of each species (100) |
+| `KHY_WILD_FOLLOW=1` | start following an animal |
+| `KHY_UNITY_DIR=<folder>` | where the Unity packs are unpacked |
 
 ## What it costs
 

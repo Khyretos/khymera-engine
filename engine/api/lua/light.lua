@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Point lights (kke/ScriptLights.h). The first 16 lights (key lights, the sun among them) can cast
+--- Point lights (khy/ScriptLights.h). The first 16 lights (key lights, the sun among them) can cast
 --- shadows; lights without shadows go into a much larger pool (up to 1024). A script's lights are taken
 --- away when it reloads. Lights placed by a script can be moved in the editor; the saved edit wins.
 light = {}

@@ -14,7 +14,7 @@
 //   A dent goes to everyone as an event, so every copy of a car has the
 //   same crumpled wing.
 
-#include "kke/net/Protocol.h"
+#include "khy/net/Protocol.h"
 
 #include <glm/glm.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -52,8 +52,8 @@ struct CarPose {
     uint8_t detached = 0;         // wheels torn off, one bit per wheel (everyone sees them go)
 };
 
-kke::net::NetPlayerState toState(const CarPose& p);
-CarPose fromState(const kke::net::NetPlayerState& s);
+khy::net::NetPlayerState toState(const CarPose& p);
+CarPose fromState(const khy::net::NetPlayerState& s);
 
 // Who drives which car. The host sends it for each race: every machine
 // builds the same grid and starts the same lights.

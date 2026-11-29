@@ -11,16 +11,16 @@
 
 #include "SeaDemoModule.h"
 
-#include "kke/Application.h"
-#include "kke/Log.h"
-#include "kke/modules/NetModule.h"
+#include "khy/Application.h"
+#include "khy/Log.h"
+#include "khy/modules/NetModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke_sea {
+namespace khy_sea {
 
 namespace {
 
@@ -168,7 +168,7 @@ float SeaDemoModule::aimElevation(const Captain& c) const {
 
 glm::vec3 SeaDemoModule::gunMuzzle(const Ship& s, int gun, int side, glm::vec3* direction, float elevationDegrees) const {
     const ShipArt& art = m_library.art(s.cls);
-    const kke::FloatingBody& b = m_bodies.bodies()[s.body];
+    const khy::FloatingBody& b = m_bodies.bodies()[s.body];
     glm::vec3 local = art.guns[static_cast<size_t>(gun) % art.guns.size()];
     if (side == 1) local.x = -local.x;
     const glm::mat3 R = glm::mat3_cast(b.orientation);
@@ -239,7 +239,7 @@ void SeaDemoModule::fireGun(size_t ship, int gun, int side, float elevationDegre
     const glm::vec3 up(0.0f, 1.0f, 0.0f);
     const glm::vec3 across = glm::normalize(glm::cross(dir, up));
     dir = glm::normalize(dir + across * ((random01() - 0.5f) * spread * 0.012f));
-    kke::FloatingBody& b = m_bodies.bodies()[s.body];
+    khy::FloatingBody& b = m_bodies.bodies()[s.body];
     Ball ball;
     ball.pos = at + dir * 0.6f;
     ball.vel = dir * m_muzzleSpeed + b.velocity;
@@ -312,7 +312,7 @@ bool SeaDemoModule::hitShip(Ball& ball, const glm::vec3& from, const glm::vec3& 
         for (const Ship& s : m_ships) {
             if (!s.alive) continue;
             const ShipArt& art = m_library.art(s.cls);
-            const kke::FloatingBody& b = m_bodies.bodies()[s.body];
+            const khy::FloatingBody& b = m_bodies.bodies()[s.body];
             const glm::mat3 Rt = glm::transpose(glm::mat3_cast(s.remote ? s.drawRot : b.orientation));
             const glm::vec3 c = s.remote ? s.drawPos : b.position;
             float t;
@@ -325,7 +325,7 @@ bool SeaDemoModule::hitShip(Ball& ball, const glm::vec3& from, const glm::vec3& 
         if (!s.alive || static_cast<int>(i) == ball.owner) continue;
         if (s.team == ball.team && !(m_friendlyFire && s.team == kPlayers)) continue;
         const ShipArt& art = m_library.art(s.cls);
-        const kke::FloatingBody& b = m_bodies.bodies()[s.body];
+        const khy::FloatingBody& b = m_bodies.bodies()[s.body];
         const glm::quat rot = s.remote ? s.drawRot : b.orientation;
         const glm::vec3 centre = s.remote ? s.drawPos : b.position;
         const glm::mat3 Rt = glm::transpose(glm::mat3_cast(rot));
@@ -336,7 +336,7 @@ bool SeaDemoModule::hitShip(Ball& ball, const glm::vec3& from, const glm::vec3& 
             const glm::vec3 base = art.masts[m].base - art.hullCenter;
             const glm::vec3 top = base + glm::vec3(0.0f, art.masts[m].height, 0.0f);
             glm::vec3 a, c;
-            kke::FloatingBodies::closestPoints(p0, p1, base, top, a, c);
+            khy::FloatingBodies::closestPoints(p0, p1, base, top, a, c);
             if (glm::length(a - c) < 0.9f) {
                 const glm::vec3 world = centre + glm::mat3_cast(rot) * a;
                 if (m_fx) m_fx->sparks(world, -glm::normalize(ball.vel), 14, 6.0f);
@@ -364,7 +364,7 @@ void SeaDemoModule::damageShip(size_t index, const glm::vec3& worldPoint, const 
     Ship& s = m_ships[index];
     if (!s.alive) return;
     const ShipArt& art = m_library.art(s.cls);
-    const kke::FloatingBody& b = m_bodies.bodies()[s.body];
+    const khy::FloatingBody& b = m_bodies.bodies()[s.body];
     const glm::quat rot = s.remote ? s.drawRot : b.orientation;
     const glm::vec3 centre = s.remote ? s.drawPos : b.position;
     const glm::mat3 Rt = glm::transpose(glm::mat3_cast(rot));
@@ -418,7 +418,7 @@ void SeaDemoModule::snapMast(size_t ship, int mast) {
     s.mastUp[static_cast<size_t>(mast)] = false;
     const ShipArt& art = m_library.art(s.cls);
     const ShipArt::Mast& m = art.masts[static_cast<size_t>(mast)];
-    const kke::FloatingBody& b = m_bodies.bodies()[s.body];
+    const khy::FloatingBody& b = m_bodies.bodies()[s.body];
     const glm::mat3 R = glm::mat3_cast(b.orientation);
     const glm::vec3 centreShip = m.base + glm::vec3(0.0f, m.height * 0.5f, 0.0f);
     const glm::vec3 centre = b.position + R * (centreShip - art.hullCenter);
@@ -428,7 +428,7 @@ void SeaDemoModule::snapMast(size_t ship, int mast) {
     f.mast = mast;
     f.life = 45.0f;
     f.body = m_bodies.add(glm::vec3(0.45f, m.height * 0.5f, 0.45f), 520.0f, centre, b.orientation);
-    kke::FloatingBody& mb = m_bodies.bodies()[f.body];
+    khy::FloatingBody& mb = m_bodies.bodies()[f.body];
     mb.pushesSmallBits = false;
     // It topples over the side: a push at the top, turning about the keel line.
     const float way = random01() < 0.5f ? -1.0f : 1.0f;
@@ -459,13 +459,13 @@ void SeaDemoModule::startSinking(size_t index) {
     s.sinkTime = 0.0f;
     s.sail = 0;
     const ShipArt& art = m_library.art(s.cls);
-    kke::FloatingBody& b = m_bodies.bodies()[s.body];
+    khy::FloatingBody& b = m_bodies.bodies()[s.body];
     // Down by the bow or the stern, heeling over to one side.
     b.centerOfMassOffset += glm::vec3((random01() - 0.5f) * art.hullHalf.x * 1.2f, 0.0f, (random01() < 0.5f ? -1.0f : 1.0f) * art.hullHalf.z * 0.35f);
     for (int k = 0; k < 2 && s.fires.size() < kMaxFires; ++k)
         s.fires.push_back(art.hullCenter + glm::vec3((random01() - 0.5f) * art.hullHalf.x, art.hullHalf.y, (random01() - 0.5f) * art.hullHalf.z * 1.6f));
     if (Captain* c = captainOf(index)) ++c->lost;
-    kke::log::get("SeaDemo")->info("{} is sinking", s.name.empty() ? shipClasses()[static_cast<size_t>(s.cls)].name : s.name.c_str());
+    khy::log::get("SeaDemo")->info("{} is sinking", s.name.empty() ? shipClasses()[static_cast<size_t>(s.cls)].name : s.name.c_str());
 }
 
 // ---- enemies
@@ -512,7 +512,7 @@ void SeaDemoModule::thinkEnemy(size_t index, float dt) {
         return;
     }
     const ShipClass& c = shipClasses()[static_cast<size_t>(s.cls)];
-    const kke::FloatingBody& b = m_bodies.bodies()[s.body];
+    const khy::FloatingBody& b = m_bodies.bodies()[s.body];
     if (m_mode == kModeTargets) {
         // Target practice: at anchor, sails furled.
         s.sail = 0;
@@ -576,4 +576,4 @@ void SeaDemoModule::thinkEnemy(size_t index, float dt) {
     else s.sail = drive > 0.75f ? 2 : 1;
 }
 
-} // namespace kke_sea
+} // namespace khy_sea

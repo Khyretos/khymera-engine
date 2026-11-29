@@ -1,42 +1,42 @@
-// Credit: see kke/EditorShell.h.
-#include "kke/Isolation.h"
-#include "kke/modules/EditorModule.h"
-#include "kke/MaterialLibrary.h"
-#include "kke/RuntimeFolder.h"
+// Credit: see khy/EditorShell.h.
+#include "khy/Isolation.h"
+#include "khy/modules/EditorModule.h"
+#include "khy/MaterialLibrary.h"
+#include "khy/RuntimeFolder.h"
 
 #include "EditorCode.h"
-#include "kke/Parse.h"
-#include "kke/InputEvent.h"
-#include "kke/InputKeys.h"
-#include "kke/Interactions.h"
-#include "kke/UserData.h"
+#include "khy/Parse.h"
+#include "khy/InputEvent.h"
+#include "khy/InputKeys.h"
+#include "khy/Interactions.h"
+#include "khy/UserData.h"
 
-#include "kke/TooltipAudit.h"
-#include "kke/modules/UiModule.h"
-#include "kke/modules/DemoPanelModule.h"
-#include "kke/modules/GameShellModule.h"
-#include "kke/Profiler.h"
-#include "kke/LuaAux.h"
+#include "khy/TooltipAudit.h"
+#include "khy/modules/UiModule.h"
+#include "khy/modules/DemoPanelModule.h"
+#include "khy/modules/GameShellModule.h"
+#include "khy/Profiler.h"
+#include "khy/LuaAux.h"
 
-#include "kke/Application.h"
+#include "khy/Application.h"
 #include "DebugUi.h"
-#include "kke/DevTools.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/EditorWatch.h"
+#include "khy/DevTools.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/EditorWatch.h"
 #include "EditorWindows.h"
 #include "../ui/ToolPlacement.h"
-#include "kke/LightProbes.h"
-#include "kke/Log.h"
-#include "kke/LightPortals.h"
-#include "kke/Mood.h"
-#include "kke/ScriptVM.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/modules/RigidBodyModule.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/LightProbes.h"
+#include "khy/Log.h"
+#include "khy/LightPortals.h"
+#include "khy/Mood.h"
+#include "khy/ScriptVM.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/modules/RigidBodyModule.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <glm/gtc/quaternion.hpp>
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 #include <lua.h>
 
 #include <algorithm>
@@ -56,7 +56,7 @@
 #include <utility>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 using namespace editor_windows;
@@ -77,12 +77,12 @@ std::vector<ModuleDependency> EditorModule::dependencies() const {
 void EditorModule::init(Application& app) {
     m_app = &app;
     // An exported game never opens the editor, whatever keys are pressed or settings are set (docs/EXPORT.md): the
-    // module stays idle, takes no events and opens at no key (F2) and no KKE_EDITOR=1.
+    // module stays idle, takes no events and opens at no key (F2) and no KHY_EDITOR=1.
     if (isExportedGame()) {
-        log::get("Application")->info("the editor is not available in an exported game (F2 and KKE_EDITOR do nothing)");
+        log::get("Application")->info("the editor is not available in an exported game (F2 and KHY_EDITOR do nothing)");
         return;
     }
-    if (const char* e = dev::env("KKE_EDITOR"); e && *e == '1') m_openAtStart = true;
+    if (const char* e = dev::env("KHY_EDITOR"); e && *e == '1') m_openAtStart = true;
     // The scene view's mouse (and the tool keys) are the editor's while it is open (EditorViewport.cpp).
     if constexpr (dev::kEnabled) m_eventClaim = app.addEventClaim([this](const InputEvent& e) { return claimEvent(e); });
 }
@@ -136,11 +136,11 @@ void EditorModule::trackNotes() {
 void EditorModule::throttleWhenIdle() {
     if (!m_app) return;
     static const float idleFps = [] {
-        const char* v = dev::env("KKE_EDITOR_IDLE_FPS");
+        const char* v = dev::env("KHY_EDITOR_IDLE_FPS");
         return v && *v ? std::strtof(v, nullptr) : 10.0f;
     }();
     static const double idleAfter = [] {
-        const char* v = dev::env("KKE_EDITOR_IDLE_AFTER");
+        const char* v = dev::env("KHY_EDITOR_IDLE_AFTER");
         return v && *v ? std::strtod(v, nullptr) : 120.0;
     }();
     const double now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
@@ -150,7 +150,7 @@ void EditorModule::throttleWhenIdle() {
     if (working) m_lastInputAt = now;
     m_app->setKeepFullSpeed(working);
     // Recordings and scripted runs (a fixed time step, an input tape) have no input and must run at their own speed.
-    const bool scripted = dev::env("KKE_FIXED_DT") || m_app->inputTapePlaying() || dev::env("KKE_EDITOR_RUN");
+    const bool scripted = dev::env("KHY_FIXED_DT") || m_app->inputTapePlaying() || dev::env("KHY_EDITOR_RUN");
     const bool idle = m_open && !scripted && idleFps > 0.0f && now - m_lastInputAt > idleAfter;
     if (idle && !m_idleCapped) {
         m_idleCapped = true;
@@ -197,9 +197,9 @@ void EditorModule::frameStart(const UpdateContext& ctx) {
             shell->hidden = [this] { return m_open || m_openAtStart; };
             m_shellHooked = true;
         }
-    // Meshes modules draw themselves note this tick at their draw while the editor is open (kke/EditorWatch.h).
+    // Meshes modules draw themselves note this tick at their draw while the editor is open (khy/EditorWatch.h).
     if (m_open) editor::watch::tick();
-    // R7: once the editor is open it writes only into the open project (kke/Isolation.h). Armed again when the project
+    // R7: once the editor is open it writes only into the open project (khy/Isolation.h). Armed again when the project
     // changes (the Projects page opens another one).
     if (m_open) {
         static std::string guarded = "\x01"; // nothing yet
@@ -215,46 +215,46 @@ void EditorModule::frameStart(const UpdateContext& ctx) {
         m_openAtStart = false;
         setOpen(true);
         // Screenshots and tests: the scene view's tool and camera from the start.
-        if (const char* t = dev::env("KKE_EDITOR_TOOL"); t && *t) {
+        if (const char* t = dev::env("KHY_EDITOR_TOOL"); t && *t) {
             const std::string tool = t;
             m_tool = tool == "select" ? Tool::Select : tool == "rotate" ? Tool::Rotate : tool == "scale" ? Tool::Scale : Tool::Move;
         }
-        if (const char* f = dev::env("KKE_EDITOR_FREECAM"); f && *f == '1') m_wantFreeCam = true;
-        // KKE_EDITOR_VIEW=top[:frame]: the free camera looks straight down on everything shown, at that frame
+        if (const char* f = dev::env("KHY_EDITOR_FREECAM"); f && *f == '1') m_wantFreeCam = true;
+        // KHY_EDITOR_VIEW=top[:frame]: the free camera looks straight down on everything shown, at that frame
         // (30 by default, once the game has placed its level), for pictures of a level's plan (task 162f).
-        if (const char* v = dev::env("KKE_EDITOR_VIEW"); v && std::strncmp(v, "top", 3) == 0) {
+        if (const char* v = dev::env("KHY_EDITOR_VIEW"); v && std::strncmp(v, "top", 3) == 0) {
             m_topViewAt = 30;
-            if (v[3] == ':' && v[4] >= '0' && v[4] <= '9') m_topViewAt = kke::toInt(v + 4);
+            if (v[3] == ':' && v[4] >= '0' && v[4] <= '9') m_topViewAt = khy::toInt(v + 4);
         }
         // A graph file, an example's block id ("bat") or "new": opens the Node Graph tab with it.
-        if (const char* g = dev::env("KKE_EDITOR_GRAPH"); g && *g) openGraph(g);
+        if (const char* g = dev::env("KHY_EDITOR_GRAPH"); g && *g) openGraph(g);
         // A player or state machine by (part of) its name: the Animation / State Machine panel shows it once it exists.
-        if (const char* a = dev::env("KKE_EDITOR_ANIM"); a && *a) watchFor(true, a);
-        if (const char* m = dev::env("KKE_EDITOR_MACHINE"); m && *m) watchFor(false, m);
-        if (const char* c = dev::env("KKE_EDITOR_CLIP"); c && *c) watchForClip(c);
-        // KKE_EDITOR_LOOK=golden_hour:fog (or 1, or :colour): the Lighting panel, that mood and tab, once the game has set its own.
-        if (const char* l = dev::env("KKE_EDITOR_LOOK"); l && *l) watchForLook(l);
-        // KKE_EDITOR_WEATHER=storm (or rain:20, or 1): the Lighting panel's Weather view, changing to it.
-        if (const char* w = dev::env("KKE_EDITOR_WEATHER"); w && *w) watchForWeather(w);
-        // KKE_EDITOR_CLOTH=blanket (or 1): the Cloth panel, picking the first cloth with that in its name once one exists.
-        if (const char* c = dev::env("KKE_EDITOR_CLOTH"); c && *c) showCloth(std::strcmp(c, "1") == 0 ? std::string() : std::string(c));
-        // KKE_EDITOR_HAIR=afro (or 1): the Hair panel, picking the first hair with that in its name once one exists.
-        // KKE_EDITOR_ZONES=door (or 1): the Zones panel (KKE_EDITOR_ZONES_STEP: add, sphere, capsule, next, move, grow, save).
-        // KKE_EDITOR_WIRES=1: the Wires panel (KKE_EDITOR_WIRES_STEP: zones, wire, fire, lua, save).
-        // KKE_EDITOR_LEVEL=1: the Level panel (KKE_EDITOR_LEVEL_STEP: room, leak, post, door, window, open, fix, problems, save, bake, edges, big, import:<file>).
-        // KKE_EDITOR_THINGS=1: the Things panel (KKE_EDITOR_THINGS_STEP: demo, next, save).
-        if (const char* tn = dev::env("KKE_EDITOR_THINGS"); tn && *tn) showThings();
-        if (const char* ln = dev::env("KKE_EDITOR_LEVEL"); ln && *ln) showLevel();
-        if (const char* wn = dev::env("KKE_EDITOR_WIRES"); wn && *wn) showWires();
-        if (const char* zn = dev::env("KKE_EDITOR_ZONES"); zn && *zn) showZones(std::strcmp(zn, "1") == 0 ? std::string() : std::string(zn));
-        if (dev::flag("KKE_EDITOR_ASSISTANT")) showAssistant(); // KKE_EDITOR_ASSISTANT=1: the AI assistant open (pictures, tests)
-        // KKE_EDITOR_DOCS=timer.Create (or 1): the Docs panel on that function (KKE_EDITOR_DOCS_STEP: recipes, functions, search:<words>, recipe, source, back).
-        if (const char* dc = dev::env("KKE_EDITOR_DOCS"); dc && *dc) showDocs(std::strcmp(dc, "1") == 0 ? std::string() : std::string(dc));
-        // KKE_EDITOR_CROWD=wild (or 1): the Crowd panel, picking the first AI world or crowd with that in its name once one exists.
-        if (const char* w = dev::env("KKE_EDITOR_CROWD"); w && *w) showCrowd(std::strcmp(w, "1") == 0 ? std::string() : std::string(w));
-        // KKE_EDITOR_DEP=scene: the Dependencies window reading the open scene (a wire step "win" adds door -> game.win).
-        // A list works too: KKE_EDITOR_DEP=scene,kids reads the scene, then turns Kids mode on.
-        if (const char* dn = dev::env("KKE_EDITOR_DEP"); dn && *dn) {
+        if (const char* a = dev::env("KHY_EDITOR_ANIM"); a && *a) watchFor(true, a);
+        if (const char* m = dev::env("KHY_EDITOR_MACHINE"); m && *m) watchFor(false, m);
+        if (const char* c = dev::env("KHY_EDITOR_CLIP"); c && *c) watchForClip(c);
+        // KHY_EDITOR_LOOK=golden_hour:fog (or 1, or :colour): the Lighting panel, that mood and tab, once the game has set its own.
+        if (const char* l = dev::env("KHY_EDITOR_LOOK"); l && *l) watchForLook(l);
+        // KHY_EDITOR_WEATHER=storm (or rain:20, or 1): the Lighting panel's Weather view, changing to it.
+        if (const char* w = dev::env("KHY_EDITOR_WEATHER"); w && *w) watchForWeather(w);
+        // KHY_EDITOR_CLOTH=blanket (or 1): the Cloth panel, picking the first cloth with that in its name once one exists.
+        if (const char* c = dev::env("KHY_EDITOR_CLOTH"); c && *c) showCloth(std::strcmp(c, "1") == 0 ? std::string() : std::string(c));
+        // KHY_EDITOR_HAIR=afro (or 1): the Hair panel, picking the first hair with that in its name once one exists.
+        // KHY_EDITOR_ZONES=door (or 1): the Zones panel (KHY_EDITOR_ZONES_STEP: add, sphere, capsule, next, move, grow, save).
+        // KHY_EDITOR_WIRES=1: the Wires panel (KHY_EDITOR_WIRES_STEP: zones, wire, fire, lua, save).
+        // KHY_EDITOR_LEVEL=1: the Level panel (KHY_EDITOR_LEVEL_STEP: room, leak, post, door, window, open, fix, problems, save, bake, edges, big, import:<file>).
+        // KHY_EDITOR_THINGS=1: the Things panel (KHY_EDITOR_THINGS_STEP: demo, next, save).
+        if (const char* tn = dev::env("KHY_EDITOR_THINGS"); tn && *tn) showThings();
+        if (const char* ln = dev::env("KHY_EDITOR_LEVEL"); ln && *ln) showLevel();
+        if (const char* wn = dev::env("KHY_EDITOR_WIRES"); wn && *wn) showWires();
+        if (const char* zn = dev::env("KHY_EDITOR_ZONES"); zn && *zn) showZones(std::strcmp(zn, "1") == 0 ? std::string() : std::string(zn));
+        if (dev::flag("KHY_EDITOR_ASSISTANT")) showAssistant(); // KHY_EDITOR_ASSISTANT=1: the AI assistant open (pictures, tests)
+        // KHY_EDITOR_DOCS=timer.Create (or 1): the Docs panel on that function (KHY_EDITOR_DOCS_STEP: recipes, functions, search:<words>, recipe, source, back).
+        if (const char* dc = dev::env("KHY_EDITOR_DOCS"); dc && *dc) showDocs(std::strcmp(dc, "1") == 0 ? std::string() : std::string(dc));
+        // KHY_EDITOR_CROWD=wild (or 1): the Crowd panel, picking the first AI world or crowd with that in its name once one exists.
+        if (const char* w = dev::env("KHY_EDITOR_CROWD"); w && *w) showCrowd(std::strcmp(w, "1") == 0 ? std::string() : std::string(w));
+        // KHY_EDITOR_DEP=scene: the Dependencies window reading the open scene (a wire step "win" adds door -> game.win).
+        // A list works too: KHY_EDITOR_DEP=scene,kids reads the scene, then turns Kids mode on.
+        if (const char* dn = dev::env("KHY_EDITOR_DEP"); dn && *dn) {
             std::string rest = dn;
             while (!rest.empty()) {
                 const size_t comma = rest.find(',');
@@ -263,10 +263,10 @@ void EditorModule::frameStart(const UpdateContext& ctx) {
                 dependenciesAction(one == "scene" ? "fromScene" : one.c_str());
             }
         }
-        // KKE_EDITOR_PROCESS=sampleBroken,kids (or 1): the Game process window, then those actions
-        // (new, open, save, undo, redo, tidy, kids, up, fit, sampleGood, sampleBroken, watch); KKE_PROCESS_FILE opens a file.
-        // Later in the run: KKE_EDITOR_RUN="120:process.watch" (the first process a script loaded).
-        if (const char* pn = dev::env("KKE_EDITOR_PROCESS"); pn && *pn) {
+        // KHY_EDITOR_PROCESS=sampleBroken,kids (or 1): the Game process window, then those actions
+        // (new, open, save, undo, redo, tidy, kids, up, fit, sampleGood, sampleBroken, watch); KHY_PROCESS_FILE opens a file.
+        // Later in the run: KHY_EDITOR_RUN="120:process.watch" (the first process a script loaded).
+        if (const char* pn = dev::env("KHY_EDITOR_PROCESS"); pn && *pn) {
             showProcess();
             std::string rest = pn;
             while (!rest.empty()) {
@@ -276,26 +276,26 @@ void EditorModule::frameStart(const UpdateContext& ctx) {
                 if (one != "1") processAction(one.c_str());
             }
         }
-        if (const char* h = dev::env("KKE_EDITOR_HAIR"); h && *h) showHair(std::strcmp(h, "1") == 0 ? std::string() : std::string(h));
+        if (const char* h = dev::env("KHY_EDITOR_HAIR"); h && *h) showHair(std::strcmp(h, "1") == 0 ? std::string() : std::string(h));
     }
     if (m_wantFreeCam && m_app && m_frames++ >= 2) { // after the game has placed its camera
         m_wantFreeCam = false;
         setFreeCamera(true);
-        if (const char* f = dev::env("KKE_EDITOR_FRAME"); f && *f == '1') frameSelection();
+        if (const char* f = dev::env("KHY_EDITOR_FRAME"); f && *f == '1') frameSelection();
     }
     if (m_topViewAt > 0) --m_topViewAt; // counts down the frames
     else if (m_topViewAt == 0 && m_app) {
         m_topViewAt = -1;
-        if (!topView()) log::get(name())->warn("KKE_EDITOR_VIEW=top: nothing shown to look down on yet (a later frame: top:<frame>)");
+        if (!topView()) log::get(name())->warn("KHY_EDITOR_VIEW=top: nothing shown to look down on yet (a later frame: top:<frame>)");
     }
     padTapeFrame();
     padFrame(ctx.dt); // a controller drives the editor (task 79, EditorPadUi.cpp)
     updateFlight(ctx.dt);
     updateWorkLight();
-    // KKE_EDITOR_DUMP=file[:frame]: what the scene tree shows, as text, once the game has run a while (task 158).
+    // KHY_EDITOR_DUMP=file[:frame]: what the scene tree shows, as text, once the game has run a while (task 158).
     if (m_dumpAt == -1) {
         m_dumpAt = -2;
-        if (const char* d = dev::env("KKE_EDITOR_DUMP"); d && *d) {
+        if (const char* d = dev::env("KHY_EDITOR_DUMP"); d && *d) {
             std::string spec = d;
             m_dumpAt = 120;
             if (const size_t colon = spec.rfind(':'); colon != std::string::npos && colon + 1 < spec.size() &&
@@ -310,12 +310,12 @@ void EditorModule::frameStart(const UpdateContext& ctx) {
     if (m_dumpAt >= 0 && m_dumpFrames++ == m_dumpAt) {
         watchRefresh();
         const std::string text = dumpScene();
-        kke::isolation::ofstream f(m_dumpPath, std::ios::binary);
+        khy::isolation::ofstream f(m_dumpPath, std::ios::binary);
         f << text;
         const size_t counts = text.find("counts:");
         const std::string summary = counts == std::string::npos ? std::string() : text.substr(counts, text.find('\n', counts) - counts);
         if (f) log::get(name())->info("Scene dump written to {}: {}", m_dumpPath, summary);
-        else log::get(name())->error("KKE_EDITOR_DUMP: could not write {}", m_dumpPath);
+        else log::get(name())->error("KHY_EDITOR_DUMP: could not write {}", m_dumpPath);
     }
 }
 
@@ -560,7 +560,7 @@ void EditorModule::bindLua() {
                 m_hasSelection = true;
                 return true;
             }
-        kke::luaError(L, "%s: %d is not a model", what, int(inst));
+        khy::luaError(L, "%s: %d is not a model", what, int(inst));
         return false;
     };
     // Task 79: what the controller does, from Lua too.
@@ -830,8 +830,8 @@ std::string EditorModule::attachGroupScript(const std::string& path) {
     const std::filesystem::path file = std::filesystem::path(s->projectFolder()) / gi.script;
     std::error_code ec;
     if (!std::filesystem::exists(file, ec)) {
-        kke::isolation::makeFolders(file.parent_path(), ec);
-        kke::isolation::ofstream out(file, std::ios::binary);
+        khy::isolation::makeFolders(file.parent_path(), ec);
+        khy::isolation::ofstream out(file, std::ios::binary);
         out << "-- The script of the group \"" << path << "\" (id " << id << "), made by the editor's Scene tree.\n"
             << "-- It runs for everything in the group: models.inGroup(GROUP) lists them, a group inside it included.\n"
             << "-- Rename the group in the editor? Change GROUP here too (the editor's Scene tree shows the group's name).\n"
@@ -1188,7 +1188,7 @@ bool EditorModule::saveLayout(const std::string& name) const {
     if (dir.empty() || !validLayoutName(name)) return false;
     size_t size = 0;
     const char* ini = gui::saveIniSettings(&size);
-    kke::isolation::ofstream f(dir / (name + ".ini"), std::ios::binary);
+    khy::isolation::ofstream f(dir / (name + ".ini"), std::ios::binary);
     f.write(ini, std::streamsize(size));
     return bool(f);
 }
@@ -1340,7 +1340,7 @@ void EditorModule::fitPanelsToWindow() {
     const bool tall = m_tallPanel || m_tallFrames > 0; // the taller-panel button owns the bottom's height
     const auto shown = [&](int i) { return found[i] && nodes[i].visible; };
     const float W = root.size.x, H = root.size.y;
-    const bool mouseDown = gui::isMouseDown(kke::MouseButton::Left);
+    const bool mouseDown = gui::isMouseDown(khy::MouseButton::Left);
     // ImGui sizes the nodes in the next frames: until then they still show the old sizes.
     if (m_fitSettle > 0) {
         --m_fitSettle;
@@ -1488,7 +1488,7 @@ void EditorModule::inspectorTitle(const std::string& title, const std::string& i
         gui::textUnformatted(title.c_str());
         gui::popFont();
         if (renamable) {
-            if (gui::isItemHovered() && gui::isMouseDoubleClicked(kke::MouseButton::Left)) {
+            if (gui::isItemHovered() && gui::isMouseDoubleClicked(khy::MouseButton::Left)) {
                 m_inspRenaming = true;
                 m_inspRenameFocus = true;
                 std::snprintf(m_inspRenameBuf, sizeof m_inspRenameBuf, "%s", title.c_str());
@@ -1627,7 +1627,7 @@ void EditorModule::renderUi() {
         m_menuHooked = true;
     }
     {
-        KKE_PROFILE_SCOPE("Editor.problems");
+        KHY_PROFILE_SCOPE("Editor.problems");
         pollProblems();
     }
     playHint();
@@ -1645,19 +1645,19 @@ void EditorModule::renderUi() {
     if (!m_open) return;
     syncView(); // the view follows a page opened from elsewhere; the game panels follow the view (EditorViews.cpp)
     {
-        KKE_PROFILE_SCOPE("Editor.outline");
+        KHY_PROFILE_SCOPE("Editor.outline");
         frameItems();
     }
     const std::vector<Item>& items = frameItems();
-    // Screenshots and tests: KKE_EDITOR_SELECT=Sun picks the first row whose name has that in it.
+    // Screenshots and tests: KHY_EDITOR_SELECT=Sun picks the first row whose name has that in it.
     if (!m_hasSelection && !m_selectGaveUp)
-        if (const char* want = dev::env("KKE_EDITOR_SELECT"); want && *want && !select(want) && ++m_selectTries == 240) {
+        if (const char* want = dev::env("KHY_EDITOR_SELECT"); want && *want && !select(want) && ++m_selectTries == 240) {
             // Say so once, with names that do exist, instead of a picture with nothing picked.
             m_selectGaveUp = true;
             std::string some;
             for (size_t i = 0; i < items.size() && i < 400; i += std::max<size_t>(1, items.size() / 8))
                 some += (some.empty() ? "" : ", ") + items[i].label;
-            log::get(name())->warn("KKE_EDITOR_SELECT='{}' found no row in 240 frames (some rows: {})", want, some);
+            log::get(name())->warn("KHY_EDITOR_SELECT='{}' found no row in 240 frames (some rows: {})", want, some);
         }
     // Panels newer than a saved layout (imgui.ini next to the game) would
     // float over the scene: note which have no saved place before they are
@@ -1688,7 +1688,7 @@ void EditorModule::renderUi() {
             m_resetLayout = false;
         }
     }
-    // Screenshots and tests: KKE_EDITOR_RUN=view.problems,palette.open runs
+    // Screenshots and tests: KHY_EDITOR_RUN=view.problems,palette.open runs
     // those commands once the layout is in place (the third frame); an entry
     // "240:lod.flyAway" waits until the editor's 240th frame (task 158-13: a
     // show script frames the level first, then the camera flies away).
@@ -1709,7 +1709,7 @@ void EditorModule::renderUi() {
     if (!held) ++editorFrames;
     for (size_t i = 0; !held && i < later.size();)
         if (later[i].first <= editorFrames) {
-            if (!runCommand(later[i].second)) log::get(name())->warn("KKE_EDITOR_RUN: no command '{}' (or it is disabled now)", later[i].second);
+            if (!runCommand(later[i].second)) log::get(name())->warn("KHY_EDITOR_RUN: no command '{}' (or it is disabled now)", later[i].second);
             later.erase(later.begin() + std::ptrdiff_t(i));
         } else {
             ++i;
@@ -1719,12 +1719,12 @@ void EditorModule::renderUi() {
     effectsTick();
     if (!m_runsDone && m_openFrames >= 3) {
         m_runsDone = true;
-        if (const char* t = dev::env("KKE_EDITOR_TALL"); t && *t == '1') setTallPanel(true);
-        // KKE_EDITOR_PAGE=projects (./kke editor): start on the Projects page, like Godot's project list (task 227).
-        if (const char* page = dev::env("KKE_EDITOR_PAGE"); page && std::strcmp(page, "projects") == 0) m_tab = Tab::Projects;
-        if (const char* w = dev::env("KKE_EDITOR_WORKLIGHT"); w && *w == '1') m_workLight = true;
-        // KKE_EDITOR_CODE=<file>[;<file>...] opens those files in the Code tab (pictures and tests).
-        if (const char* files = dev::env("KKE_EDITOR_CODE"); files && *files) {
+        if (const char* t = dev::env("KHY_EDITOR_TALL"); t && *t == '1') setTallPanel(true);
+        // KHY_EDITOR_PAGE=projects (./khy editor): start on the Projects page, like Godot's project list (task 227).
+        if (const char* page = dev::env("KHY_EDITOR_PAGE"); page && std::strcmp(page, "projects") == 0) m_tab = Tab::Projects;
+        if (const char* w = dev::env("KHY_EDITOR_WORKLIGHT"); w && *w == '1') m_workLight = true;
+        // KHY_EDITOR_CODE=<file>[;<file>...] opens those files in the Code tab (pictures and tests).
+        if (const char* files = dev::env("KHY_EDITOR_CODE"); files && *files) {
             std::string list = files;
             for (size_t at = 0; at <= list.size();) {
                 const size_t end = list.find(';', at);
@@ -1736,14 +1736,14 @@ void EditorModule::renderUi() {
         }
         // scene.blueprint TOGGLES a saved pref, so a run on a machine whose pref is already on switched it OFF (158-9's
         // pictures): this sets it either way, for this run only (not saved).
-        if (const char* b = dev::env("KKE_EDITOR_BLUEPRINT"); b && (*b == '1' || *b == '0')) m_prefs.blueprint = (*b == '1');
-        if (const char* audit = dev::env("KKE_EDITOR_TIP_AUDIT"); audit && *audit) {
+        if (const char* b = dev::env("KHY_EDITOR_BLUEPRINT"); b && (*b == '1' || *b == '0')) m_prefs.blueprint = (*b == '1');
+        if (const char* audit = dev::env("KHY_EDITOR_TIP_AUDIT"); audit && *audit) {
             m_tipAuditPath = audit;
             isolation::allowWritesIn(std::filesystem::absolute(audit).parent_path()); // asked for by name on the command line
             m_tipAuditStep = 0;
             tipaudit::start();
         }
-        if (const char* run = dev::env("KKE_EDITOR_RUN"); run && *run) {
+        if (const char* run = dev::env("KHY_EDITOR_RUN"); run && *run) {
             std::string list = run;
             size_t at = 0;
             while (at <= list.size()) {
@@ -1751,11 +1751,11 @@ void EditorModule::renderUi() {
                 std::string id = list.substr(at, comma - at);
                 const size_t colon = id.find(':');
                 if (colon != std::string::npos && colon > 0 && std::all_of(id.begin(), id.begin() + std::ptrdiff_t(colon), [](char c) { return c >= '0' && c <= '9'; })) {
-                    later.emplace_back(kke::toInt(id.substr(0, colon).c_str()), id.substr(colon + 1));
+                    later.emplace_back(khy::toInt(id.substr(0, colon).c_str()), id.substr(colon + 1));
                     at = comma + 1;
                     continue;
                 }
-                if (!id.empty() && !runCommand(id)) log::get(name())->warn("KKE_EDITOR_RUN: no command '{}' (or it is disabled now)", id);
+                if (!id.empty() && !runCommand(id)) log::get(name())->warn("KHY_EDITOR_RUN: no command '{}' (or it is disabled now)", id);
                 at = comma + 1;
             }
         }
@@ -1823,13 +1823,13 @@ void EditorModule::renderUi() {
         for (const auto& [dock, tabs] : m_tabsBeforePlay) gui::dock::setTabs(dock, tabs.first, tabs.second);
     if (m_openFrames < 3) ++m_openFrames;
     {
-        KKE_PROFILE_SCOPE("Editor.sideBar");
+        KHY_PROFILE_SCOPE("Editor.sideBar");
         sideBar(items);
         projectPanel();
     }
     if (m_view == Workspace::Scene || m_view == Workspace::Animation || m_view == Workspace::Assets || m_view == Workspace::Ui ||
         (m_view == Workspace::Graph && m_tab == Tab::Graph)) { // the Node Graph page: a picked node, the variables, a block's pins
-        KKE_PROFILE_SCOPE("Editor.inspector");
+        KHY_PROFILE_SCOPE("Editor.inspector");
         inspectorPanel();
     }
     m_f2Rename = false; // a rename F2 that neither the tree nor the Inspector took (no model picked) is not kept for later
@@ -1844,10 +1844,10 @@ void EditorModule::renderUi() {
     assistantPanel(); // the AI assistant at the lower right (EditorAssistantUi.cpp)
     aiTick();         // the AI's pulses on controls (EditorAiUi.cpp)
     {
-        KKE_PROFILE_SCOPE("Editor.panels");
-        { KKE_PROFILE_SCOPE("Editor.p.output"); outputPanel(); }
-        { KKE_PROFILE_SCOPE("Editor.p.hooks"); timelineTick(); behaviourTick(); cityTick(); twodTick(); worldTick(); cityPlansTick(); } // hooks and test steps of the tools the views draw
-        { KKE_PROFILE_SCOPE("Editor.p.view"); viewPanels(); } // the view's own bottom windows (EditorViews.cpp)
+        KHY_PROFILE_SCOPE("Editor.panels");
+        { KHY_PROFILE_SCOPE("Editor.p.output"); outputPanel(); }
+        { KHY_PROFILE_SCOPE("Editor.p.hooks"); timelineTick(); behaviourTick(); cityTick(); twodTick(); worldTick(); cityPlansTick(); } // hooks and test steps of the tools the views draw
+        { KHY_PROFILE_SCOPE("Editor.p.view"); viewPanels(); } // the view's own bottom windows (EditorViews.cpp)
     }
     if (m_tallFrames > 0) {
         --m_tallFrames;
@@ -1855,17 +1855,17 @@ void EditorModule::renderUi() {
     }
     if (m_openFrames >= 3) fitPanelsToWindow();
     {
-        KKE_PROFILE_SCOPE("Editor.centre");
+        KHY_PROFILE_SCOPE("Editor.centre");
         centre();
         paintGaps();
     }
     {
-        KKE_PROFILE_SCOPE("Editor.sceneOverlay");
+        KHY_PROFILE_SCOPE("Editor.sceneOverlay");
         sceneOverlay();
         padOverlay();
     }
     {
-        KKE_PROFILE_SCOPE("Editor.blueprint");
+        KHY_PROFILE_SCOPE("Editor.blueprint");
         blueprintPanes();
     }
     ui::panelEdges(); // every panel outlined (R6), after all of them are drawn
@@ -1918,9 +1918,9 @@ const std::vector<EditorModule::Item>& EditorModule::frameItems() const {
     return m_frameItems;
 }
 
-// KKE_EDITOR_TIP_AUDIT=file (task 158-11): show every view in turn for a few
+// KHY_EDITOR_TIP_AUDIT=file (task 158-11): show every view in turn for a few
 // frames while the tooltip audit listens, then write which controls drawn had
-// no tooltip (kke/TooltipAudit.h; tools/editor/tip_audit.sh runs it per demo).
+// no tooltip (khy/TooltipAudit.h; tools/editor/tip_audit.sh runs it per demo).
 void EditorModule::tipAuditStep() {
     static constexpr const char* kViews[] = { "view.scene", "view.files", "view.search", "view.systems", "view.problems", "view.output",
                                               "view.console", "view.animation", "view.machine", "view.clips", "view.lighting", "view.voxels", "view.terrain", "view.timeline", "view.behaviour", "view.city",
@@ -1954,7 +1954,7 @@ void EditorModule::tipAuditStep() {
     tipaudit::stop();
     std::string summary;
     if (tipaudit::writeReport(m_tipAuditPath, &summary)) log::get(name())->info("Tooltip audit written to {}: {}", m_tipAuditPath, summary);
-    else log::get(name())->error("KKE_EDITOR_TIP_AUDIT: could not write {}", m_tipAuditPath);
+    else log::get(name())->error("KHY_EDITOR_TIP_AUDIT: could not write {}", m_tipAuditPath);
 }
 
-} // namespace kke
+} // namespace khy

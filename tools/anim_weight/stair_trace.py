@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Task 122i: the stairs, step by step, from a KKE_STAIR_TRACE=1 log.
+"""Task 122i: the stairs, step by step, from a KHY_STAIR_TRACE=1 log.
 
     python3 tools/anim_weight/stair_trace.py LOG [--z0 -12 --depth 0.4 --rise 0.2 --count 9] [--steps] [--down]
 
@@ -55,7 +55,7 @@ def main():
     a = ap.parse_args()
     frames = parse(a.log)
     if not frames:
-        print("stair trace: no lines (run with KKE_STAIR_TRACE=1)")
+        print("stair trace: no lines (run with KHY_STAIR_TRACE=1)")
         return 0
 
     def tread(z):

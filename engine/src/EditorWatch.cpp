@@ -1,10 +1,10 @@
-#include "kke/EditorWatch.h"
+#include "khy/EditorWatch.h"
 
 #include <algorithm>
 #include <atomic>
 #include <mutex>
 
-namespace kke::editor::watch {
+namespace khy::editor::watch {
 
 namespace {
 
@@ -187,4 +187,4 @@ const Pool* findPool(const std::vector<Pool>& pools, const ParticleSim* sim) {
     return nullptr;
 }
 
-} // namespace kke::editor::watch
+} // namespace khy::editor::watch

@@ -42,6 +42,6 @@ Record that too, and the game replays on its own:
 - Negative controls matter: drop 30 packets -> "differs at tick 660 in RigidBodies";
   strip the network lines -> rejected. Without them "verified" proves nothing.
 - Same game settings as the recording (env vars) or it fails for the wrong reason
-  (forgot KKE_RACE_WAIT=1 on the host replay: the race never started -> claim missing).
+  (forgot KHY_RACE_WAIT=1 on the host replay: the race never started -> claim missing).
 
 From the thread lesson file lessons/online-replays-tape-the-wire.md.

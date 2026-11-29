@@ -2,8 +2,8 @@
 // trip through RHI handles, and the interface can be implemented without
 // Vulkan (as the OpenGL ES 3 backend will), recording what a draw says.
 
-#include "kke/Pipeline.h"
-#include "kke/rhi/CommandList.h"
+#include "khy/Pipeline.h"
+#include "khy/rhi/CommandList.h"
 #include "VulkanCommandList.h"
 
 #include <gtest/gtest.h>
@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 
@@ -94,7 +94,7 @@ TEST(RhiCommandList, AtMostEightGroups) {
 }
 
 TEST(RhiHandles, AHandleSurvivesTheRoundTrip) {
-    const auto set = kke::rhi::VulkanCommandList::fromHandle<VkDescriptorSet>(0x1234);
-    EXPECT_EQ(kke::rhi::VulkanCommandList::toHandle(set), 0x1234u);
-    EXPECT_EQ(kke::rhi::VulkanCommandList::toHandle(kke::rhi::VulkanCommandList::fromHandle<VkDescriptorSet>(0)), 0u);
+    const auto set = khy::rhi::VulkanCommandList::fromHandle<VkDescriptorSet>(0x1234);
+    EXPECT_EQ(khy::rhi::VulkanCommandList::toHandle(set), 0x1234u);
+    EXPECT_EQ(khy::rhi::VulkanCommandList::toHandle(khy::rhi::VulkanCommandList::fromHandle<VkDescriptorSet>(0)), 0u);
 }

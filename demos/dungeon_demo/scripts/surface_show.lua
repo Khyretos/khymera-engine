@@ -1,11 +1,11 @@
 -- surface_show.lua: a wall's surfaces up close (task 158-7, docs/EDITOR.md "Surfaces").
 --
--- KKE_OPTION_SURFACE=1 puts a wall piece (the plain torch when the pack is not installed) in front of the
+-- KHY_OPTION_SURFACE=1 puts a wall piece (the plain torch when the pack is not installed) in front of the
 -- camera from the editor, picks it, frames it and turns on Show faces: the inspector's Surfaces section
 -- lists its materials and textures, the scene marks its faces' fronts (green) and backs (red).
--- KKE_OPTION_SURFACE_TEXTURE=<file> also paints it with that texture (this copy). Without the switch
+-- KHY_OPTION_SURFACE_TEXTURE=<file> also paints it with that texture (this copy). Without the switch
 -- this script does nothing.
-local opt = kke.option or function() return nil end
+local opt = khy.option or function() return nil end
 if opt("surface") ~= "1" then return end
 
 local n = 0

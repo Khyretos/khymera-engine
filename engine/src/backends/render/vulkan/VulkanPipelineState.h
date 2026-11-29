@@ -1,15 +1,15 @@
 #pragma once
 
-#include "kke/rhi/GraphicsPipeline.h"
+#include "khy/rhi/GraphicsPipeline.h"
 
 #include <volk.h>
 
 #include <vector>
 
-// The RHI's pipeline state (kke/rhi/PipelineState.h, GraphicsPipeline.h) in
+// The RHI's pipeline state (khy/rhi/PipelineState.h, GraphicsPipeline.h) in
 // Vulkan's words: what VulkanGpuDevice::createGraphicsPipeline fills its
 // create infos from (docs/plans/rhi.md, R1h).
-namespace kke::rhi::vulkan {
+namespace khy::rhi::vulkan {
 
 // Vulkan's topology for ours.
 VkPrimitiveTopology topology(Topology t);
@@ -34,4 +34,4 @@ VkPipelineColorBlendAttachmentState colorBlendAttachment(const GraphicsPipelineD
 // Viewport and scissor are always dynamic; a stencil test adds its compare mask, write mask and reference.
 std::vector<VkDynamicState> dynamicStates(const GraphicsPipelineDesc& desc);
 
-} // namespace kke::rhi::vulkan
+} // namespace khy::rhi::vulkan

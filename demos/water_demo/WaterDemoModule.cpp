@@ -1,17 +1,17 @@
 #include "WaterDemoModule.h"
-#include "kke/Parse.h"
+#include "khy/Parse.h"
 
-#include "kke/Application.h"
-#include "kke/EditorWatch.h"
-#include "kke/Log.h"
-#include "kke/Mesh.h"
-#include "kke/Profiler.h"
-#include "kke/DemoControls.h"
-#include "kke/modules/DemoControlsModule.h"
-#include "kke/modules/DemoPanelModule.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/OrbitCameraModule.h"
-#include "kke/modules/RigidBodyModule.h"
+#include "khy/Application.h"
+#include "khy/EditorWatch.h"
+#include "khy/Log.h"
+#include "khy/Mesh.h"
+#include "khy/Profiler.h"
+#include "khy/DemoControls.h"
+#include "khy/modules/DemoControlsModule.h"
+#include "khy/modules/DemoPanelModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/OrbitCameraModule.h"
+#include "khy/modules/RigidBodyModule.h"
 
 
 #include <glm/gtc/matrix_transform.hpp>
@@ -24,7 +24,7 @@
 #include <string>
 #include <typeindex>
 
-namespace kke_water {
+namespace khy_water {
 
 namespace {
 
@@ -42,7 +42,7 @@ float rand01(uint32_t& s) {
     return static_cast<float>(s >> 8) * (1.0f / 16777216.0f);
 }
 
-void appendBox(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, const glm::vec3& lo, const glm::vec3& hi, const glm::vec3& color) {
+void appendBox(std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx, const glm::vec3& lo, const glm::vec3& hi, const glm::vec3& color) {
     // Six faces, four corners each, wound counter-clockwise from outside.
     const glm::vec3 n[6] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
     for (const glm::vec3& f : n) {
@@ -55,7 +55,7 @@ void appendBox(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, const gl
         const glm::vec2 corner[4] = { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } };
         for (const glm::vec2& k : corner) {
             const glm::vec3 p = c + h * (f + u * k.x + w * k.y);
-            v.push_back(kke::Vertex{ p, color, f, glm::vec2(0.0f) });
+            v.push_back(khy::Vertex{ p, color, f, glm::vec2(0.0f) });
         }
         idx.insert(idx.end(), { base, base + 1, base + 2, base, base + 2, base + 3 });
     }
@@ -63,24 +63,24 @@ void appendBox(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, const gl
 
 } // namespace
 
-std::vector<kke::ModuleDependency> WaterDemoModule::dependencies() const {
+std::vector<khy::ModuleDependency> WaterDemoModule::dependencies() const {
     return {
-        { std::type_index(typeid(kke::RigidBodyModule)), true, "the crates and the paddle are Jolt bodies; they step before the water" },
+        { std::type_index(typeid(khy::RigidBodyModule)), true, "the crates and the paddle are Jolt bodies; they step before the water" },
     };
 }
 
-void WaterDemoModule::init(kke::Application& app) {
+void WaterDemoModule::init(khy::Application& app) {
     m_app = &app;
-    m_bodies = app.getModule<kke::RigidBodyModule>();
-    m_pool = std::make_unique<kke::TaskPool>(app.resourceBudget().workerThreads);
-    // On a GPU with a queue for it (not a software one: KKE_MPM_GPU=1
+    m_bodies = app.getModule<khy::RigidBodyModule>();
+    m_pool = std::make_unique<khy::TaskPool>(app.resourceBudget().workerThreads);
+    // On a GPU with a queue for it (not a software one: KHY_MPM_GPU=1
     // forces it, =0 keeps it on the CPU).
-    m_gpu = kke::MpmWaterGpu::create(app.gpu());
+    m_gpu = khy::MpmWaterGpu::create(app.gpu());
     // The GPU's water a step behind, so the frame doesn't wait for it
-    // (KKE_MPM_GPU_PIPELINE=0: wait every step, as before).
-    if (const char* e = std::getenv("KKE_MPM_GPU_PIPELINE")) m_pipelined = std::string(e) != "0";
+    // (KHY_MPM_GPU_PIPELINE=0: wait every step, as before).
+    if (const char* e = std::getenv("KHY_MPM_GPU_PIPELINE")) m_pipelined = std::string(e) != "0";
     if (m_gpu) m_gpu->setPipelined(m_pipelined);
-    // KKE_WATER_CELL=metres: the water's grid spacing. 4 cm on a GPU
+    // KHY_WATER_CELL=metres: the water's grid spacing. 4 cm on a GPU
     // (the dam: ~150,000 particles), 7 cm on the CPU (~28,000). 3.5 cm took
     // 27 ms a step on an RX 9070 XT (over the 16.7 ms frame), 4 cm 11 ms. At 5 cm a wave in the ice scene's hand-deep pool
     // was gone within two sloshes (the grid smooths everything under ~3
@@ -89,22 +89,22 @@ void WaterDemoModule::init(kke::Application& app) {
     m_cell = m_gpu ? 0.04f : 0.07f;
     // Stiffer water bounces less (a dropped block rebounds 29% of its fall at 12 m/s, 20% at 40): the GPU has the room for twice the substeps.
     m_stiffness = m_gpu ? 24.0f : 12.0f;
-    if (const char* e = std::getenv("KKE_WATER_CELL")) m_cell = std::clamp(static_cast<float>(kke::toDouble(e)), 0.02f, 0.2f);
+    if (const char* e = std::getenv("KHY_WATER_CELL")) m_cell = std::clamp(static_cast<float>(khy::toDouble(e)), 0.02f, 0.2f);
     m_cellCm = m_cell * 100.0f;
-    if (const char* e = std::getenv("KKE_WATER_FILTER")) m_narrowRange = std::string(e) != "bilateral";
-    if (const char* e = std::getenv("KKE_WATER_SOFT")) m_softThickness = std::string(e) != "0";
-    if (const char* e = std::getenv("KKE_WATER_SPRAY")) {
+    if (const char* e = std::getenv("KHY_WATER_FILTER")) m_narrowRange = std::string(e) != "bilateral";
+    if (const char* e = std::getenv("KHY_WATER_SOFT")) m_softThickness = std::string(e) != "0";
+    if (const char* e = std::getenv("KHY_WATER_SPRAY")) {
         m_sprayDrops = std::string(e) != "0";
         m_sprayTestOnly = std::string(e) == "test"; // timing: run the test, draw no drops (they stay in the surface)
         m_sprayBalls = std::string(e) == "balls";   // the look before task 140: every lone particle a lit ball
     }
-    if (const char* e = std::getenv("KKE_MPM_GPU_CHECK")) m_check = kke::toInt(e) != 0;
-    if (const char* e = std::getenv("KKE_WATER_HASH")) m_logHash = kke::toInt(e) != 0;
-    if (const char* e = std::getenv("KKE_WATER_CULL")) m_cullInside = std::string(e) != "0";
-    if (const char* e = std::getenv("KKE_WATER_SCENE")) m_ice = std::string(e) == "ice";
+    if (const char* e = std::getenv("KHY_MPM_GPU_CHECK")) m_check = khy::toInt(e) != 0;
+    if (const char* e = std::getenv("KHY_WATER_HASH")) m_logHash = khy::toInt(e) != 0;
+    if (const char* e = std::getenv("KHY_WATER_CULL")) m_cullInside = std::string(e) != "0";
+    if (const char* e = std::getenv("KHY_WATER_SCENE")) m_ice = std::string(e) == "ice";
     defineInput();
-    m_surface = std::make_unique<kke::FluidSurfaceRenderer>(app);
-    kke::FluidSurfaceRenderer::Settings& s = m_surface->settings();
+    m_surface = std::make_unique<khy::FluidSurfaceRenderer>(app);
+    khy::FluidSurfaceRenderer::Settings& s = m_surface->settings();
     s.clearWater = true;
     // Real water takes out about 0.45 red, 0.09 green, 0.06 blue a metre:
     // a hand of it is nearly clear. Twice that here, so a 30 cm tank still
@@ -114,25 +114,25 @@ void WaterDemoModule::init(kke::Application& app) {
     s.deepColor = glm::vec3(0.012f, 0.05f, 0.065f);
     // Ice (the ice scene): an opaque surface of its own, pale and frosted;
     // the water in front still refracts it.
-    m_iceSurface = std::make_unique<kke::FluidSurfaceRenderer>(app);
+    m_iceSurface = std::make_unique<khy::FluidSurfaceRenderer>(app);
     applySurfaceSettings();
-    m_spheres = std::make_unique<kke::SphereImpostorRenderer>(app);
-    m_spray = std::make_unique<kke::FluidSprayRenderer>(app);
-    // Look checks (task 140b): KKE_WATER_SPRAY_OPACITY / _MIST / _SIZE / _STRETCH set the spray's sliders from the start, so a run can sweep them.
-    for (const auto& [name, field] : { std::pair<const char*, float*>{ "KKE_WATER_SPRAY_OPACITY", &m_spray->settings().opacity },
-                                       { "KKE_WATER_SPRAY_MIST", &m_spray->settings().mist },
-                                       { "KKE_WATER_SPRAY_SIZE", &m_spray->settings().size },
-                                       { "KKE_WATER_SPRAY_STRETCH", &m_spray->settings().stretch } })
-        if (const char* e = std::getenv(name)) *field = std::max(0.0f, static_cast<float>(kke::toDouble(e)));
-    m_tank = std::make_unique<kke::DynamicMeshRenderer>(app);
-    m_cube = std::make_unique<kke::DynamicMeshRenderer>(app);
+    m_spheres = std::make_unique<khy::SphereImpostorRenderer>(app);
+    m_spray = std::make_unique<khy::FluidSprayRenderer>(app);
+    // Look checks (task 140b): KHY_WATER_SPRAY_OPACITY / _MIST / _SIZE / _STRETCH set the spray's sliders from the start, so a run can sweep them.
+    for (const auto& [name, field] : { std::pair<const char*, float*>{ "KHY_WATER_SPRAY_OPACITY", &m_spray->settings().opacity },
+                                       { "KHY_WATER_SPRAY_MIST", &m_spray->settings().mist },
+                                       { "KHY_WATER_SPRAY_SIZE", &m_spray->settings().size },
+                                       { "KHY_WATER_SPRAY_STRETCH", &m_spray->settings().stretch } })
+        if (const char* e = std::getenv(name)) *field = std::max(0.0f, static_cast<float>(khy::toDouble(e)));
+    m_tank = std::make_unique<khy::DynamicMeshRenderer>(app);
+    m_cube = std::make_unique<khy::DynamicMeshRenderer>(app);
     // What the editor's scene tree calls them.
-    kke::editor::watch::name(m_surface.get(), "Water");
-    kke::editor::watch::name(m_iceSurface.get(), "Ice");
-    kke::editor::watch::name(m_spheres.get(), "Particles (debug view)");
-    kke::editor::watch::name(m_tank.get(), "Tank");
-    kke::editor::watch::name(m_cube.get(), "Floating boxes");
-    std::vector<kke::Vertex> v;
+    khy::editor::watch::name(m_surface.get(), "Water");
+    khy::editor::watch::name(m_iceSurface.get(), "Ice");
+    khy::editor::watch::name(m_spheres.get(), "Particles (debug view)");
+    khy::editor::watch::name(m_tank.get(), "Tank");
+    khy::editor::watch::name(m_cube.get(), "Floating boxes");
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     appendBox(v, idx, glm::vec3(-0.5f), glm::vec3(0.5f), glm::vec3(1.0f));
     m_cube->upload(v, idx);
@@ -145,14 +145,14 @@ void WaterDemoModule::init(kke::Application& app) {
 // in, but holds the water and the crates all the same), and the ground
 // round it. Static Jolt boxes under the drawn ones, for the crates.
 void WaterDemoModule::buildTank() {
-    std::vector<kke::Vertex> v;
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     const glm::vec3 tile(0.8f, 0.84f, 0.86f), stone(0.42f, 0.4f, 0.37f), ground(0.3f, 0.36f, 0.24f);
     auto wall = [&](const glm::vec3& lo, const glm::vec3& hi, const glm::vec3& color, bool drawn) {
         if (drawn) appendBox(v, idx, lo, hi, color);
-        kke::RigidWorld::BodyDesc d;
-        d.shape = kke::RigidWorld::Shape::Box;
-        d.motion = kke::RigidWorld::Motion::Static;
+        khy::RigidWorld::BodyDesc d;
+        d.shape = khy::RigidWorld::Shape::Box;
+        d.motion = khy::RigidWorld::Motion::Static;
         d.halfExtents = (hi - lo) * 0.5f;
         d.position = (lo + hi) * 0.5f;
         d.friction = 0.5f;
@@ -172,10 +172,10 @@ void WaterDemoModule::buildTank() {
 }
 
 void WaterDemoModule::applySurfaceSettings() {
-    const kke::FluidSurfaceRenderer::Filter filter =
-        m_narrowRange ? kke::FluidSurfaceRenderer::Filter::NarrowRange : kke::FluidSurfaceRenderer::Filter::Bilateral;
+    const khy::FluidSurfaceRenderer::Filter filter =
+        m_narrowRange ? khy::FluidSurfaceRenderer::Filter::NarrowRange : khy::FluidSurfaceRenderer::Filter::Bilateral;
     if (m_surface) {
-        kke::FluidSurfaceRenderer::Settings& s = m_surface->settings();
+        khy::FluidSurfaceRenderer::Settings& s = m_surface->settings();
         s.filter = filter;
         s.softThickness = m_softThickness;
         s.particleVolume = m_cell * m_cell * m_cell / 8.0f;
@@ -186,8 +186,8 @@ void WaterDemoModule::applySurfaceSettings() {
     if (m_iceSurface) {
         // Ice keeps the bilateral filter (the look Kees OK'd): a narrow
         // range on its steep blocky faces drew vertical streaks.
-        kke::FluidSurfaceRenderer::Settings& ice = m_iceSurface->settings();
-        ice.filter = kke::FluidSurfaceRenderer::Filter::Bilateral;
+        khy::FluidSurfaceRenderer::Settings& ice = m_iceSurface->settings();
+        ice.filter = khy::FluidSurfaceRenderer::Filter::Bilateral;
         ice.blurWorldRadius = m_cell * m_iceSmoothing;
         ice.depthFalloff = m_cell * 0.8f;
         ice.blurIterations = 1;
@@ -203,28 +203,28 @@ void WaterDemoModule::applyDetail() {
 void WaterDemoModule::clearCrates() {
     for (const Crate& c : m_crates) m_bodies->world().remove(c.body);
     m_crates.clear();
-    if (m_paddle != kke::RigidWorld::kNoBody) m_bodies->world().remove(m_paddle);
-    m_paddle = kke::RigidWorld::kNoBody;
+    if (m_paddle != khy::RigidWorld::kNoBody) m_bodies->world().remove(m_paddle);
+    m_paddle = khy::RigidWorld::kNoBody;
 }
 
 void WaterDemoModule::reset() {
     clearCrates();
-    kke::MpmWater::Params p;
+    khy::MpmWater::Params p;
     p.boundsMin = kTankMin;
     p.boundsMax = glm::vec3(kTankMax.x, kWaterTop, kTankMax.z);
     p.cellSize = m_cell;
     p.viscosity = m_viscosity;
     p.soundSpeed = m_stiffness;
     p.tension = m_cohesion;
-    m_water = std::make_unique<kke::MpmWater>(p);
+    m_water = std::make_unique<khy::MpmWater>(p);
     m_water->setTaskPool(m_pool.get());
     m_water->setGpu(m_gpu);
     // The dam: a metre of water 0.8 m deep against the left wall.
     m_water->fill(glm::vec3(kTankMin.x, 0.0f, kTankMin.z), glm::vec3(-0.5f, 0.8f, kTankMax.z));
     // The paddle: a kinematic board at the right wall (makeWave pushes it).
-    kke::RigidWorld::BodyDesc d;
-    d.shape = kke::RigidWorld::Shape::Box;
-    d.motion = kke::RigidWorld::Motion::Kinematic;
+    khy::RigidWorld::BodyDesc d;
+    d.shape = khy::RigidWorld::Shape::Box;
+    d.motion = khy::RigidWorld::Motion::Kinematic;
     d.halfExtents = glm::vec3(0.04f, 0.45f, kTankMax.z - 0.02f);
     d.position = glm::vec3(kPaddleRest, 0.5f, 0.0f);
     m_paddle = m_bodies->world().add(d);
@@ -255,7 +255,7 @@ void ringMesh(float major, float minor, std::vector<glm::vec3>& v, std::vector<u
 
 void WaterDemoModule::resetIce() {
     clearCrates();
-    kke::MpmWater::Params p;
+    khy::MpmWater::Params p;
     p.boundsMin = kTankMin;
     p.boundsMax = glm::vec3(kTankMax.x, kWaterTop, kTankMax.z);
     p.cellSize = m_cell;
@@ -265,20 +265,20 @@ void WaterDemoModule::resetIce() {
     p.thermal = true;
     p.ambientTemperature = 20.0f;
     p.ambientRate = 0.02f; // the room, slowly
-    p.thermalDiffusivity = kke::MpmWater::Params{}.thermalDiffusivity * m_meltSpeed;
-    m_water = std::make_unique<kke::MpmWater>(p);
+    p.thermalDiffusivity = khy::MpmWater::Params{}.thermalDiffusivity * m_meltSpeed;
+    m_water = std::make_unique<khy::MpmWater>(p);
     m_water->setTaskPool(m_pool.get());
     m_water->setGpu(m_gpu); // melting and freezing run on the GPU too (G12)
     // Warm water a hand deep over the floor.
     m_water->fill(glm::vec3(kTankMin.x, 0.0f, kTankMin.z), glm::vec3(kTankMax.x, 0.12f, kTankMax.z), glm::vec3(0.0f),
-                  kke::MpmWater::Spawn{ 35.0f, false });
+                  khy::MpmWater::Spawn{ 35.0f, false });
     // A freezer under the left third, a hot plate under the right third.
-    if (m_freezer) m_water->heatZones().push_back(kke::MpmHeatZone{ glm::vec3(kTankMin.x, -1.0f, kTankMin.z), glm::vec3(-0.6f, 0.4f, kTankMax.z), -30.0f, 0.6f });
-    if (m_hotPlate) m_water->heatZones().push_back(kke::MpmHeatZone{ glm::vec3(0.6f, -1.0f, kTankMin.z), glm::vec3(kTankMax.x, 0.06f, kTankMax.z), 90.0f, 0.8f });
+    if (m_freezer) m_water->heatZones().push_back(khy::MpmHeatZone{ glm::vec3(kTankMin.x, -1.0f, kTankMin.z), glm::vec3(-0.6f, 0.4f, kTankMax.z), -30.0f, 0.6f });
+    if (m_hotPlate) m_water->heatZones().push_back(khy::MpmHeatZone{ glm::vec3(0.6f, -1.0f, kTankMin.z), glm::vec3(kTankMax.x, 0.06f, kTankMax.z), 90.0f, 0.8f });
     // The paddle stays: it pushes slush and ice too.
-    kke::RigidWorld::BodyDesc d;
-    d.shape = kke::RigidWorld::Shape::Box;
-    d.motion = kke::RigidWorld::Motion::Kinematic;
+    khy::RigidWorld::BodyDesc d;
+    d.shape = khy::RigidWorld::Shape::Box;
+    d.motion = khy::RigidWorld::Motion::Kinematic;
     d.halfExtents = glm::vec3(0.04f, 0.45f, kTankMax.z - 0.02f);
     d.position = glm::vec3(kPaddleRest, 0.5f, 0.0f);
     m_paddle = m_bodies->world().add(d);
@@ -294,14 +294,14 @@ void WaterDemoModule::dropIce() {
     ringMesh(0.22f, 0.09f, v, idx);
     const glm::vec3 at(-0.2f + rand01(m_rng) * 0.6f, 0.6f, -0.2f + rand01(m_rng) * 0.4f);
     const glm::mat4 place = glm::rotate(glm::translate(glm::mat4(1.0f), at), rand01(m_rng) * 1.2f, glm::vec3(1.0f, 0.0f, 0.3f));
-    m_water->fillMesh(v, idx, place, kke::MpmWater::Spawn{ -15.0f, true });
+    m_water->fillMesh(v, idx, place, khy::MpmWater::Spawn{ -15.0f, true });
 }
 
 void WaterDemoModule::dropCrate(bool stone) {
     if (m_crates.size() >= 24) return; // MpmWater::kMaxBodies is far off; the scene just gets busy
     const float size = stone ? 0.2f : 0.18f + rand01(m_rng) * 0.12f;
-    kke::RigidWorld::BodyDesc d;
-    d.shape = kke::RigidWorld::Shape::Box;
+    khy::RigidWorld::BodyDesc d;
+    d.shape = khy::RigidWorld::Shape::Box;
     d.halfExtents = glm::vec3(size * 0.5f, size * 0.5f, size * 0.5f * (stone ? 1.0f : 1.4f));
     d.position = glm::vec3(-0.2f + rand01(m_rng) * 1.3f, 1.4f + rand01(m_rng) * 0.3f, -0.4f + rand01(m_rng) * 0.8f);
     d.rotation = glm::angleAxis(rand01(m_rng) * 6.2831853f, glm::normalize(glm::vec3(rand01(m_rng), 1.0f, rand01(m_rng))));
@@ -317,9 +317,9 @@ void WaterDemoModule::makeWave() {
     if (m_waveTime < 0.0f) m_waveTime = 0.0f;
 }
 
-void WaterDemoModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
+void WaterDemoModule::fixedUpdate(const khy::FixedUpdateContext& ctx) {
     const float dt = ctx.fixedDt;
-    kke::RigidWorld& world = m_bodies->world();
+    khy::RigidWorld& world = m_bodies->world();
     // The paddle: out and back in one smooth stroke (a kinematic body's
     // velocity is what the water feels).
     float x = kPaddleRest;
@@ -331,12 +331,12 @@ void WaterDemoModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
     world.moveKinematic(m_paddle, glm::vec3(x, 0.5f, 0.0f), glm::quat(1.0f, 0.0f, 0.0f, 0.0f), dt);
 
     m_link.pull(world, *m_water);
-    const kke::Stopwatch sw;
-    // KKE_MPM_GPU_CHECK=1: every 120th step on both, compared.
+    const khy::Stopwatch sw;
+    // KHY_MPM_GPU_CHECK=1: every 120th step on both, compared.
     if (m_check && m_steps % 120 == 60) {
         m_lastCheck = m_water->checkGpuStep(dt);
         if (m_lastCheck.done)
-            kke::log::get("MpmWaterGpu")->info("check: {} particles, GPU and CPU {:.5f} m apart at most ({:.6f} m on average), {:.4f} C apart at most, "
+            khy::log::get("MpmWaterGpu")->info("check: {} particles, GPU and CPU {:.5f} m apart at most ({:.6f} m on average), {:.4f} C apart at most, "
                                                "{} solid on one and liquid on the other; GPU {:.2f} ms, CPU {:.2f} ms",
                                                m_lastCheck.particles, m_lastCheck.maxDifference, m_lastCheck.meanDifference, m_lastCheck.maxTemperatureDifference,
                                                m_lastCheck.phaseMismatches, m_lastCheck.gpuMs, m_lastCheck.cpuMs);
@@ -348,8 +348,8 @@ void WaterDemoModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
     m_link.push(world, *m_water);
 
     if (++m_steps % 300 == 0) {
-        const kke::MpmWater::Stats& st = m_water->stats();
-        kke::log::get("WaterDemo")->info("water: {} particles, {:.2f} ms a step ({} substeps) on the {}; {} bodies in it; fastest {:.2f} m/s; {} GPU steps, {} late",
+        const khy::MpmWater::Stats& st = m_water->stats();
+        khy::log::get("WaterDemo")->info("water: {} particles, {:.2f} ms a step ({} substeps) on the {}; {} bodies in it; fastest {:.2f} m/s; {} GPU steps, {} late",
                                          m_water->size(), m_stepMs, st.substeps, st.gpuSteps > 0 ? "GPU" : "CPU",
                                          m_water->bodies().size(), st.maxSpeed, st.gpuSteps, st.gpuLate);
         {
@@ -361,20 +361,20 @@ void WaterDemoModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
                 std::snprintf(b, sizeof(b), " (%.2f %.2f %.2f)", static_cast<double>(p.x), static_cast<double>(p.y), static_cast<double>(p.z));
                 where += b;
             }
-            kke::log::get("WaterDemo")->info("crates:{}", where);
+            khy::log::get("WaterDemo")->info("crates:{}", where);
         }
         if (m_sprayDrops && m_smoothSurface)
-            kke::log::get("WaterDemo")->info("spray: {} drops, the test {:.2f} ms a frame (CPU); {} particles buried (left out of the surface's depth)",
+            khy::log::get("WaterDemo")->info("spray: {} drops, the test {:.2f} ms a frame (CPU); {} particles buried (left out of the surface's depth)",
                                              m_sprayCount, m_sprayMs, m_insideCount);
         if (m_logHash) {
-            // KKE_WATER_HASH=1: a fingerprint of every particle's position,
-            // to show two ways of stepping (KKE_MPM_GPU_SORT=0 and 1) give
+            // KHY_WATER_HASH=1: a fingerprint of every particle's position,
+            // to show two ways of stepping (KHY_MPM_GPU_SORT=0 and 1) give
             // the same water to the last bit (FNV-1a over the floats' bytes).
             uint32_t hash = 2166136261u;
             const std::vector<glm::vec3>& xs = m_water->positions();
             const auto* bytes = reinterpret_cast<const unsigned char*>(xs.data());
             for (size_t i = 0; i < xs.size() * sizeof(glm::vec3); ++i) hash = (hash ^ bytes[i]) * 16777619u;
-            kke::log::get("WaterDemo")->info("water hash at step {}: {:08x}", m_steps, hash);
+            khy::log::get("WaterDemo")->info("water hash at step {}: {:08x}", m_steps, hash);
         }
         if (m_water->params().thermal) {
             float lo = 1e9f, hi = -1e9f;
@@ -382,14 +382,14 @@ void WaterDemoModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
                 lo = std::min(lo, t);
                 hi = std::max(hi, t);
             }
-            kke::log::get("WaterDemo")->info("ice: {} of {} particles frozen, {:.1f} to {:.1f} C", m_water->solidCount(), m_water->size(), lo, hi);
+            khy::log::get("WaterDemo")->info("ice: {} of {} particles frozen, {:.1f} to {:.1f} C", m_water->solidCount(), m_water->size(), lo, hi);
         }
     }
 }
 
-void WaterDemoModule::update(const kke::UpdateContext&) {}
+void WaterDemoModule::update(const khy::UpdateContext&) {}
 
-void WaterDemoModule::prepass(const kke::PrepassContext& ctx) {
+void WaterDemoModule::prepass(const khy::PrepassContext& ctx) {
     if (ctx.sceneCovered) return;
     const std::vector<glm::vec3>& x = m_water->positions();
     const std::vector<glm::vec3>& v = m_water->velocities();
@@ -414,7 +414,7 @@ void WaterDemoModule::prepass(const kke::PrepassContext& ctx) {
     } else if (thermal)
         for (size_t i = 0; i < x.size(); ++i)
             if (solid[i]) {
-                kke::SphereImpostorRenderer::Sphere s;
+                khy::SphereImpostorRenderer::Sphere s;
                 s.center = x[i];
                 s.radius = m_cell * 0.42f;
                 s.color = glm::vec3(0.8f, 0.9f, 1.0f);
@@ -489,14 +489,14 @@ void WaterDemoModule::prepass(const kke::PrepassContext& ctx) {
             if (m_kind[i] != kDrop) continue;
             ++m_sprayCount;
             if (!m_sprayBalls) {
-                // A soft streak along its flight (kke::FluidSprayRenderer): the
+                // A soft streak along its flight (khy::FluidSprayRenderer): the
                 // lonelier, the clearer it reads as a drop on its own.
                 const uint32_t c = m_cellOf[i];
                 const float alone = c == UINT32_MAX ? 1.0f : 1.0f - static_cast<float>(m_counts[c]) / 24.0f;
                 m_drops.push_back({ x[i], v[i], m_cell * 0.3f, 0.6f + 0.4f * alone });
                 continue;
             }
-            kke::SphereImpostorRenderer::Sphere d;
+            khy::SphereImpostorRenderer::Sphere d;
             d.center = x[i];
             d.radius = m_cell * 0.2f;
             d.color = glm::vec3(0.85f, 0.92f, 0.97f);
@@ -510,7 +510,7 @@ void WaterDemoModule::prepass(const kke::PrepassContext& ctx) {
             size_t out = m_runStart[run], in = outer + m_runInside[run];
             for (size_t i = begin; i < end; ++i) {
                 if (m_kind[i] == kSkip || m_kind[i] == kDrop) continue;
-                kke::FluidSurfaceRenderer::Particle q{ x[i], m_kind[i] == kFilm ? r * m_filmSpread : r, glm::vec3(0.55f, 0.75f, 0.85f), 0.0f, foam(i) };
+                khy::FluidSurfaceRenderer::Particle q{ x[i], m_kind[i] == kFilm ? r * m_filmSpread : r, glm::vec3(0.55f, 0.75f, 0.85f), 0.0f, foam(i) };
                 if (thermal && m_heatTint) {
                     // Room temperature (20 C) stays clear; 50 C is fully red, -10 C fully blue.
                     const float t = m_water->temperatures()[i] - 20.0f;
@@ -526,7 +526,7 @@ void WaterDemoModule::prepass(const kke::PrepassContext& ctx) {
         // Raw particles, coloured by speed: still blue to fast white.
         m_sphereScratch.resize(x.size());
         for (size_t i = 0; i < x.size(); ++i) {
-            kke::SphereImpostorRenderer::Sphere& s = m_sphereScratch[i];
+            khy::SphereImpostorRenderer::Sphere& s = m_sphereScratch[i];
             s.center = x[i];
             s.radius = m_cell * 0.25f;
             s.color = glm::mix(glm::vec3(0.1f, 0.3f, 0.7f), glm::vec3(0.95f), foam(i));
@@ -555,7 +555,7 @@ void WaterDemoModule::countNeighbours(const std::vector<glm::vec3>& x) {
     m_cellOf.resize(x.size());
     // Each particle's cell, over the threads (the counting after it is a
     // plain loop of adds).
-    kke::TaskPool::forRanges(m_pool.get(), x.size(), kRun, [&](size_t begin, size_t end) {
+    khy::TaskPool::forRanges(m_pool.get(), x.size(), kRun, [&](size_t begin, size_t end) {
         for (size_t i = begin; i < end; ++i) {
             const glm::vec3 g = (x[i] - lo) * inv;
             if (!(g.x >= 0.0f && g.y >= 0.0f && g.z >= 0.0f && g.x < float(dims.x) && g.y < float(dims.y) && g.z < float(dims.z))) {
@@ -617,9 +617,9 @@ bool WaterDemoModule::isSpray(size_t i) const {
     return c == UINT32_MAX || m_counts[c] < 24;
 }
 
-void WaterDemoModule::render(const kke::RenderContext& ctx) {
+void WaterDemoModule::render(const khy::RenderContext& ctx) {
     m_tank->draw(ctx, glm::mat4(1.0f), 0.0f, 0.8f);
-    const kke::RigidWorld& world = m_bodies->world();
+    const khy::RigidWorld& world = m_bodies->world();
     for (const Crate& c : m_crates) m_cube->draw(ctx, glm::scale(world.transform(c.body), c.halfExtents * 2.0f), 0.0f, 0.75f);
     // The paddle, dark wood.
     const glm::mat4 paddle = glm::scale(world.transform(m_paddle), glm::vec3(0.08f, 0.9f, (kTankMax.z - 0.02f) * 2.0f));
@@ -631,38 +631,38 @@ void WaterDemoModule::render(const kke::RenderContext& ctx) {
     }
 }
 
-void WaterDemoModule::renderTranslucent(const kke::RenderContext& ctx) {
+void WaterDemoModule::renderTranslucent(const khy::RenderContext& ctx) {
     if (!m_smoothSurface) return;
     m_surface->drawWater(ctx);
     m_spray->draw(ctx, m_drops); // after the water: spray flies in front of it
 }
 
-void WaterDemoModule::renderShadow(const kke::ShadowRenderContext& ctx) {
+void WaterDemoModule::renderShadow(const khy::ShadowRenderContext& ctx) {
     m_tank->drawShadow(ctx);
-    const kke::RigidWorld& world = m_bodies->world();
+    const khy::RigidWorld& world = m_bodies->world();
     for (const Crate& c : m_crates) m_cube->drawShadow(ctx, glm::scale(world.transform(c.body), c.halfExtents * 2.0f));
 }
 
 void WaterDemoModule::defineInput() {
-    // The controls every demo shares (kke/DemoControls.h): WASD / left stick
+    // The controls every demo shares (khy/DemoControls.h): WASD / left stick
     // move the view, right stick or a right-drag turns it, and the demo's
     // actions sit on the shared buttons with the bar saying which is which.
-    auto* c = m_app->getModule<kke::DemoControlsModule>();
+    auto* c = m_app->getModule<khy::DemoControlsModule>();
     if (!c) return;
     c->onPress("fire", "make a wave", [this] { makeWave(); });
-    c->onPress(kke::demo_controls::kUse, "drop a crate", [this] { dropCrate(false); });
+    c->onPress(khy::demo_controls::kUse, "drop a crate", [this] { dropCrate(false); });
     c->onPress("interact", "drop a stone block", [this] { dropCrate(true); });
-    c->onPress(kke::demo_controls::kReset, "the dam breaks again", [this] { reset(); }, [this] { return !m_ice; });
-    c->onPress(kke::demo_controls::kReset, "start the ice again", [this] { resetIce(); }, [this] { return m_ice; });
+    c->onPress(khy::demo_controls::kReset, "the dam breaks again", [this] { reset(); }, [this] { return !m_ice; });
+    c->onPress(khy::demo_controls::kReset, "start the ice again", [this] { resetIce(); }, [this] { return m_ice; });
     c->items("Water", { "Clear water", "Particles" }, [this] { return m_smoothSurface ? 0 : 1; }, [this](int i) { m_smoothSurface = i == 0; });
     c->relabel("fire", "Make a wave");
-    c->relabel(kke::demo_controls::kUse, "Drop a crate");
+    c->relabel(khy::demo_controls::kUse, "Drop a crate");
     c->relabel("interact", "Drop a stone block");
-    c->relabel(kke::demo_controls::kReset, "Start the scene again");
+    c->relabel(khy::demo_controls::kReset, "Start the scene again");
 }
 
 void WaterDemoModule::buildPanel() {
-    auto* panel = m_app->getModule<kke::DemoPanelModule>();
+    auto* panel = m_app->getModule<khy::DemoPanelModule>();
     if (!panel) return;
     auto& s = panel->section("Water");
     s.text("{fire} wave  {use} crate  {interact} stone  {item.next} clear water / particles  {reset} the dam breaks again");
@@ -681,7 +681,7 @@ void WaterDemoModule::buildPanel() {
     s.toggle("Freezer (left)", &m_freezer, [this] { resetIce(); }).showIf([this] { return m_ice; });
     s.toggle("Hot plate (right)", &m_hotPlate, [this] { resetIce(); }).showIf([this] { return m_ice; });
     s.slider("Melt speed", &m_meltSpeed, 0.5f, 8.0f, "%.1fx",
-             [this] { if (m_water) m_water->setThermalDiffusivity(kke::MpmWater::Params{}.thermalDiffusivity * m_meltSpeed); }, 0.5f)
+             [this] { if (m_water) m_water->setThermalDiffusivity(khy::MpmWater::Params{}.thermalDiffusivity * m_meltSpeed); }, 0.5f)
         .showIf([this] { return m_ice; });
     s.toggle("Heat tint (warm red, cold blue)", &m_heatTint).showIf([this] { return m_ice && m_smoothSurface; });
     s.slider("Heat tint strength", &m_heatTintStrength, 0.0f, 1.0f, "%.2f", {}, 0.05f)
@@ -713,14 +713,14 @@ void WaterDemoModule::buildPanel() {
     auto spray = [this] { return m_smoothSurface && m_sprayDrops; };
     auto streaks = [this] { return m_smoothSurface && m_sprayDrops && !m_sprayBalls; };
     s.toggle("Spray as balls (the old look; off: soft streaks)", &m_sprayBalls).showIf(spray);
-    s.slider("Spray amount", kke::DemoPanelModule::Ref<float>([this] { return &m_spray->settings().opacity; }), 0.0f, 1.0f, "%.2f", {}, 0.05f)
+    s.slider("Spray amount", khy::DemoPanelModule::Ref<float>([this] { return &m_spray->settings().opacity; }), 0.0f, 1.0f, "%.2f", {}, 0.05f)
         .showIf(streaks);
-    s.slider("Spray drop size", kke::DemoPanelModule::Ref<float>([this] { return &m_spray->settings().size; }), 0.3f, 2.5f, "%.2fx", {}, 0.05f)
+    s.slider("Spray drop size", khy::DemoPanelModule::Ref<float>([this] { return &m_spray->settings().size; }), 0.3f, 2.5f, "%.2fx", {}, 0.05f)
         .showIf(streaks);
-    s.slider("Spray streak (motion blur)", kke::DemoPanelModule::Ref<float>([this] { return &m_spray->settings().stretch; }), 0.0f, 0.06f,
+    s.slider("Spray streak (motion blur)", khy::DemoPanelModule::Ref<float>([this] { return &m_spray->settings().stretch; }), 0.0f, 0.06f,
              "%.3f s", {}, 0.005f)
         .showIf(streaks);
-    s.slider("Spray mist (clear drops .. white)", kke::DemoPanelModule::Ref<float>([this] { return &m_spray->settings().mist; }), 0.0f, 1.0f,
+    s.slider("Spray mist (clear drops .. white)", khy::DemoPanelModule::Ref<float>([this] { return &m_spray->settings().mist; }), 0.0f, 1.0f,
              "%.2f", {}, 0.05f)
         .showIf(streaks);
     s.slider("Spray from (slower lone water is a film)", &m_sprayMinSpeed, 0.0f, 3.0f, "%.1f m/s", {}, 0.1f).showIf(streaks);
@@ -737,16 +737,16 @@ void WaterDemoModule::buildPanel() {
     s.slider("Surface smoothing", &m_smoothing, 0.3f, 2.0f, "%.2f cells",
              [this] { applySurfaceSettings(); }, 0.05f)
         .showIf([this] { return m_smoothSurface; });
-    s.slider("Murk (red)", kke::DemoPanelModule::Ref<float>([this] { return m_surface ? &m_surface->settings().absorption.x : nullptr; }), 0.0f, 3.0f,
+    s.slider("Murk (red)", khy::DemoPanelModule::Ref<float>([this] { return m_surface ? &m_surface->settings().absorption.x : nullptr; }), 0.0f, 3.0f,
              "%.2f /m", {}, 0.05f)
         .showIf([this] { return m_smoothSurface; });
-    s.slider("Refraction", kke::DemoPanelModule::Ref<float>([this] { return m_surface ? &m_surface->settings().refraction : nullptr; }), 0.0f, 0.1f, "%.3f",
+    s.slider("Refraction", khy::DemoPanelModule::Ref<float>([this] { return m_surface ? &m_surface->settings().refraction : nullptr; }), 0.0f, 0.1f, "%.3f",
              {}, 0.005f)
         .showIf([this] { return m_smoothSurface; });
     s.separator();
     s.text([this] {
         char buf[220];
-        const kke::MpmWater::Stats& st = m_water->stats();
+        const khy::MpmWater::Stats& st = m_water->stats();
         std::snprintf(buf, sizeof(buf), "%zu particles, %.1f cm cells, on the %s: %.2f ms a step (%d substeps)", m_water->size(),
                       static_cast<double>(m_cell * 100.0f), m_water->onGpu() ? "GPU" : "CPU", m_stepMs, st.substeps);
         return std::string(buf);
@@ -767,4 +767,4 @@ void WaterDemoModule::buildPanel() {
            "The front of the tank is open to look in, but holds the water.");
 }
 
-} // namespace kke_water
+} // namespace khy_water

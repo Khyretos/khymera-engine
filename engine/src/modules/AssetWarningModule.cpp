@@ -1,12 +1,12 @@
-#include "kke/modules/AssetWarningModule.h"
+#include "khy/modules/AssetWarningModule.h"
 
-#include "kke/Application.h"
-#include "kke/AssetWarnings.h"
-#include "kke/modules/UiModule.h"
+#include "khy/Application.h"
+#include "khy/AssetWarnings.h"
+#include "khy/modules/UiModule.h"
 
 #include <typeindex>
 
-namespace kke {
+namespace khy {
 
 std::vector<ModuleDependency> AssetWarningModule::dependencies() const {
     return { { std::type_index(typeid(UiModule)), false, "draws the banner" } };
@@ -56,4 +56,4 @@ void AssetWarningModule::shutdown() {
     if (m_doc) m_doc.close();
 }
 
-} // namespace kke
+} // namespace khy

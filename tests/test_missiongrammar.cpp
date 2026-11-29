@@ -1,6 +1,6 @@
-// The mission grammar (kke/MissionGrammar.h, task 213): rules as data, missions that always pass the
+// The mission grammar (khy/MissionGrammar.h, task 213): rules as data, missions that always pass the
 // dependency check, the teaching chain in order, rising difficulty, player scaling, optional co-op.
-#include "kke/MissionGrammar.h"
+#include "khy/MissionGrammar.h"
 
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>
@@ -9,8 +9,8 @@
 #include <set>
 #include <string>
 
-using namespace kke::dep;
-using namespace kke::dep::mission;
+using namespace khy::dep;
+using namespace khy::dep::mission;
 
 namespace {
 

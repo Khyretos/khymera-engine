@@ -1,8 +1,8 @@
-#include "kke/UserData.h"
+#include "khy/UserData.h"
 
 #include <SDL3/SDL.h>
 
-namespace kke {
+namespace khy {
 
 std::string userDataFolder(const std::string& name) {
     char* pref = SDL_GetPrefPath("KreativeKompas", name.c_str());
@@ -12,4 +12,4 @@ std::string userDataFolder(const std::string& name) {
     return out;
 }
 
-} // namespace kke
+} // namespace khy

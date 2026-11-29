@@ -1,7 +1,7 @@
 #pragma once
 // Skeletons for ragdoll tests, built from world positions (each bone a
 // pure translation from its parent).
-#include "kke/ModelAsset.h"
+#include "khy/ModelAsset.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -9,15 +9,15 @@
 #include <utility>
 #include <vector>
 
-namespace kke_test {
+namespace khy_test {
 
 // A minimal humanoid in a T-pose, bone names as in Synty rigs. Each bone
 // is a pure translation from its parent, so world transforms are easy to
 // reason about.
-inline kke::ModelData humanoidSkeleton() {
-    kke::ModelData m;
+inline khy::ModelData humanoidSkeleton() {
+    khy::ModelData m;
     auto add = [&](const char* name, int parent, glm::vec3 offset) {
-        kke::ModelBone b;
+        khy::ModelBone b;
         b.name = name;
         b.parent = parent;
         b.localRest = glm::translate(glm::mat4(1.0f), offset);
@@ -47,11 +47,11 @@ inline kke::ModelData humanoidSkeleton() {
 
 // A horse-shaped Quaternius rig (Farm Animals naming, +Z forward, +X
 // left), bone positions as in Horse.fbx. `tail = false` is a pug-like one.
-inline kke::ModelData quadrupedSkeleton(bool tail = true) {
-    kke::ModelData m;
+inline khy::ModelData quadrupedSkeleton(bool tail = true) {
+    khy::ModelData m;
     std::vector<glm::vec3> world;
     auto add = [&](const char* name, int parent, glm::vec3 at) {
-        kke::ModelBone b;
+        khy::ModelBone b;
         b.name = name;
         b.parent = parent;
         b.localRest = glm::translate(glm::mat4(1.0f), parent >= 0 ? at - world[static_cast<size_t>(parent)] : at);
@@ -88,4 +88,4 @@ inline kke::ModelData quadrupedSkeleton(bool tail = true) {
     return m;
 }
 
-} // namespace kke_test
+} // namespace khy_test

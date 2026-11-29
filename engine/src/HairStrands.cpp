@@ -1,4 +1,4 @@
-#include "kke/HairStrands.h"
+#include "khy/HairStrands.h"
 
 #include <glm/geometric.hpp>
 #include <glm/gtc/constants.hpp>
@@ -9,7 +9,7 @@
 #include <utility>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -435,4 +435,4 @@ void HairStrands::ribbons(const std::vector<glm::vec3>& guides, const glm::mat4&
     }
 }
 
-} // namespace kke
+} // namespace khy

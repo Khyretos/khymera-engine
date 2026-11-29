@@ -1,9 +1,9 @@
-#include "kke/rhi/GlDevice.h"
-#include "kke/Parse.h"
+#include "khy/rhi/GlDevice.h"
+#include "khy/Parse.h"
 
 #include "GlApi.h"
 #include "GlShaderCross.h"
-#include "kke/Pipeline.h"
+#include "khy/Pipeline.h"
 
 #include <glm/gtc/packing.hpp>
 
@@ -18,7 +18,7 @@
 #include <unordered_map>
 #include <unordered_set>
 
-namespace kke::rhi {
+namespace khy::rhi {
 
 using namespace gl;
 
@@ -74,7 +74,7 @@ struct GlPipeline final : GraphicsPipeline {
     const Api* api = nullptr;
     GLuint program = 0, vao = 0, push = 0;
     uint32_t pushSize = 0;
-    std::vector<GLuint> pushPoints; // the uniform-buffer binding points of KkePushV / KkePushF
+    std::vector<GLuint> pushPoints; // the uniform-buffer binding points of KhyPushV / KhyPushF
     std::vector<Slot> slots;
     GLint baseInstance = -1; // SPIRV_Cross_BaseInstance's location
     GLenum topology = kTriangles;
@@ -394,9 +394,9 @@ GlDevice::GlDevice(void* (*getProc)(const char* name), bool es) : m(std::make_un
     const std::string& v = m->caps.version;
     const size_t digit = v.find_first_of("0123456789");
     if (digit != std::string::npos) {
-        m->caps.major = kke::toInt(v.c_str() + digit);
+        m->caps.major = khy::toInt(v.c_str() + digit);
         const size_t dot = v.find('.', digit);
-        if (dot != std::string::npos) m->caps.minor = kke::toInt(v.c_str() + dot + 1);
+        if (dot != std::string::npos) m->caps.minor = khy::toInt(v.c_str() + dot + 1);
     }
     std::unordered_set<std::string> extensions;
     GLint count = 0;
@@ -904,4 +904,4 @@ void GlDevice::restoreState() {
     m->list->forget();
 }
 
-} // namespace kke::rhi
+} // namespace khy::rhi

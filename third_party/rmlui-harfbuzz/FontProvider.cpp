@@ -1,5 +1,5 @@
 #include "FontProvider.h"
-#include "KkeFreeTypeBridge.h"
+#include "KhyFreeTypeBridge.h"
 #include "FontFace.h"
 #include "FontFaceHandleHarfBuzz.h"
 #include "FontFamily.h"
@@ -20,7 +20,7 @@ FontProvider::~FontProvider()
 bool FontProvider::Initialise()
 {
 	RMLUI_ASSERT(!g_font_provider);
-	if (!Rml::KkeFreeType::Initialise())
+	if (!Rml::KhyFreeType::Initialise())
 		return false;
 	g_font_provider = new FontProvider;
 	return true;
@@ -31,7 +31,7 @@ void FontProvider::Shutdown()
 	RMLUI_ASSERT(g_font_provider);
 	delete g_font_provider;
 	g_font_provider = nullptr;
-	Rml::KkeFreeType::Shutdown();
+	Rml::KhyFreeType::Shutdown();
 }
 
 FontProvider& FontProvider::Get()
@@ -114,7 +114,7 @@ bool FontProvider::LoadFontFace(Span<const byte> data, int face_index, bool fall
 	using Style::FontWeight;
 
 	Vector<Rml::FaceVariation> face_variations;
-	if (!Rml::KkeFreeType::GetFaceVariations(data, face_variations, face_index))
+	if (!Rml::KhyFreeType::GetFaceVariations(data, face_variations, face_index))
 	{
 		Rml::Log::Message(Rml::Log::LT_ERROR, "Failed to load font face from '%s': Invalid or unsupported font face file format.", source.c_str());
 		return false;
@@ -171,17 +171,17 @@ bool FontProvider::LoadFontFace(Span<const byte> data, int face_index, bool fall
 
 	for (const Rml::FaceVariation& variation : load_variations)
 	{
-		FontFaceHandleFreetype ft_face = Rml::KkeFreeType::LoadFace(data, source, face_index, variation.named_instance_index);
+		FontFaceHandleFreetype ft_face = Rml::KhyFreeType::LoadFace(data, source, face_index, variation.named_instance_index);
 		if (!ft_face)
 			return false;
 
 		if (font_family.empty())
-			Rml::KkeFreeType::GetFaceStyle(ft_face, &font_family, &style, nullptr);
+			Rml::KhyFreeType::GetFaceStyle(ft_face, &font_family, &style, nullptr);
 		if (weight == FontWeight::Auto)
-			Rml::KkeFreeType::GetFaceStyle(ft_face, nullptr, nullptr, &weight);
+			Rml::KhyFreeType::GetFaceStyle(ft_face, nullptr, nullptr, &weight);
 
 		const FontWeight variation_weight = (variation.weight == FontWeight::Auto ? weight : variation.weight);
-		const String font_face_description = Rml::KkeFreeType::GetFontFaceDescription(font_family, style, variation_weight);
+		const String font_face_description = Rml::KhyFreeType::GetFontFaceDescription(font_family, style, variation_weight);
 
 		if (!AddFace(ft_face, font_family, style, variation_weight, fallback_face, std::move(face_memory)))
 		{

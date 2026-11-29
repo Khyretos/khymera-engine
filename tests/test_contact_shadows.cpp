@@ -1,12 +1,12 @@
-// Contact shadows (ENG-F16, kke/ContactShadows.h): the march the shader does.
+// Contact shadows (ENG-F16, khy/ContactShadows.h): the march the shader does.
 
-#include "kke/ContactShadows.h"
+#include "khy/ContactShadows.h"
 
 #include <gtest/gtest.h>
 
 #include <cmath>
 
-using kke::ContactShadowSettings;
+using khy::ContactShadowSettings;
 
 namespace {
 
@@ -43,7 +43,7 @@ struct Scene {
 };
 
 float march(const Scene& scene, const float pos[3], const float toSun[3], const ContactShadowSettings& s = {}) {
-    return kke::contactShadowMarch(pos, toSun, [&](const float v[3]) { return scene.depthAt(v); }, s);
+    return khy::contactShadowMarch(pos, toSun, [&](const float v[3]) { return scene.depthAt(v); }, s);
 }
 
 } // namespace
@@ -87,7 +87,7 @@ TEST(ContactShadows, FadeWithDistance) {
     ContactShadowSettings s;
     s.fadeFrom = 40.0f;
     s.maxDistance = 60.0f;
-    EXPECT_FLOAT_EQ(kke::contactShadowFade(10.0f, s), 1.0f);
-    EXPECT_FLOAT_EQ(kke::contactShadowFade(50.0f, s), 0.5f);
-    EXPECT_FLOAT_EQ(kke::contactShadowFade(70.0f, s), 0.0f);
+    EXPECT_FLOAT_EQ(khy::contactShadowFade(10.0f, s), 1.0f);
+    EXPECT_FLOAT_EQ(khy::contactShadowFade(50.0f, s), 0.5f);
+    EXPECT_FLOAT_EQ(khy::contactShadowFade(70.0f, s), 0.0f);
 }

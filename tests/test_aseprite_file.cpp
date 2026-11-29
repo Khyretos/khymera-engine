@@ -1,9 +1,9 @@
-// ENG-F19: Aseprite sprites read as saved (kke/AsepriteFile.h) and twod.aseprite.
+// ENG-F19: Aseprite sprites read as saved (khy/AsepriteFile.h) and twod.aseprite.
 
-#include "kke/AsepriteFile.h"
-#include "kke/Index.h"
-#include "kke/ScriptTwoD.h"
-#include "kke/ScriptVM.h"
+#include "khy/AsepriteFile.h"
+#include "khy/Index.h"
+#include "khy/ScriptTwoD.h"
+#include "khy/ScriptVM.h"
 
 #include <gtest/gtest.h>
 
@@ -168,7 +168,7 @@ std::vector<uint8_t> solid(int w, int h, std::array<uint8_t, 4> c) {
     return px;
 }
 
-const uint8_t* pixel(const kke::AsepriteFile& f, int frame, int x, int y) { return &f.frames[size_t(frame)].rgba[kke::toIndex((y * f.width + x) * 4)]; }
+const uint8_t* pixel(const khy::AsepriteFile& f, int frame, int x, int y) { return &f.frames[size_t(frame)].rgba[khy::toIndex((y * f.width + x) * 4)]; }
 
 // A 4x4 knight: 3 frames (the second links the first's body), a half-see-through
 // top layer, a hidden layer, a hidden group with a child, walk and bob tags.
@@ -190,9 +190,9 @@ std::vector<uint8_t> knight() {
 } // namespace
 
 TEST(AsepriteFile, FlattensVisibleLayersWithOpacityLinksAndTags) {
-    kke::AsepriteFile f;
+    khy::AsepriteFile f;
     std::string error;
-    ASSERT_TRUE(kke::readAseprite(knight(), f, error)) << error;
+    ASSERT_TRUE(khy::readAseprite(knight(), f, error)) << error;
     EXPECT_EQ(f.width, 4);
     ASSERT_EQ(f.frames.size(), 3u);
     EXPECT_EQ(f.frames[1].ms, 50);
@@ -220,7 +220,7 @@ TEST(AsepriteFile, FlattensVisibleLayersWithOpacityLinksAndTags) {
     EXPECT_EQ(f.tags[2].sequence(), (std::vector<int>{ 2, 1 }));
     // A sheet: the frames side by side.
     int w = 0, h = 0;
-    const std::vector<uint8_t> sheet = kke::asepriteSheet(f, 2, w, h);
+    const std::vector<uint8_t> sheet = khy::asepriteSheet(f, 2, w, h);
     EXPECT_EQ(w, 8);
     EXPECT_EQ(h, 8);
     EXPECT_EQ(sheet[size_t(((4 + 1) * 8 + 1) * 4)], 10); // frame 2, second row, its (1, 1)
@@ -228,58 +228,58 @@ TEST(AsepriteFile, FlattensVisibleLayersWithOpacityLinksAndTags) {
 
 TEST(AsepriteFile, IndexedAndGrayscaleSprites) {
     using W = AseWriter;
-    kke::AsepriteFile f;
+    khy::AsepriteFile f;
     std::string error;
     // Indexed: index 0 is see-through, 1 and 2 from the palette.
     const std::vector<uint8_t> indexed = W::file(2, 1, 8, { { 100, { W::palette({ { 0, 0, 0, 0 }, { 10, 20, 30, 255 }, { 40, 50, 60, 255 } }), W::layer("a", 1), W::rawCel(0, 0, 0, 2, 1, { 0, 2 }) } } });
-    ASSERT_TRUE(kke::readAseprite(indexed, f, error)) << error;
+    ASSERT_TRUE(khy::readAseprite(indexed, f, error)) << error;
     EXPECT_EQ(pixel(f, 0, 0, 0)[3], 0);
     EXPECT_EQ(pixel(f, 0, 1, 0)[0], 40);
     // Grayscale: value and alpha.
     const std::vector<uint8_t> gray = W::file(1, 1, 16, { { 100, { W::layer("a", 1), W::rawCel(0, 0, 0, 1, 1, { 90, 255 }) } } });
-    ASSERT_TRUE(kke::readAseprite(gray, f, error)) << error;
+    ASSERT_TRUE(khy::readAseprite(gray, f, error)) << error;
     EXPECT_EQ(pixel(f, 0, 0, 0)[1], 90);
 }
 
 TEST(AsepriteFile, BrokenFilesAreRefusedNeverReadPast) {
     const std::vector<uint8_t> good = knight();
-    kke::AsepriteFile f;
+    khy::AsepriteFile f;
     std::string error;
     // Every cut short: refused (or, cut in the last frame's padding, read).
     for (size_t n = 0; n < good.size(); ++n) {
         const std::vector<uint8_t> cut(good.begin(), good.begin() + std::ptrdiff_t(n));
-        EXPECT_FALSE(kke::readAseprite(cut, f, error)) << n;
+        EXPECT_FALSE(khy::readAseprite(cut, f, error)) << n;
     }
     // Random bytes changed: never a crash, and what it reads stays the declared size.
     std::mt19937 rng(7);
     for (int i = 0; i < 3000; ++i) {
         std::vector<uint8_t> bad = good;
         for (int k = 0; k < 1 + i % 4; ++k) bad[rng() % bad.size()] = uint8_t(rng());
-        if (kke::readAseprite(bad, f, error)) {
+        if (khy::readAseprite(bad, f, error)) {
             for (const auto& fr : f.frames) EXPECT_EQ(fr.rgba.size(), size_t(f.width) * size_t(f.height) * 4);
         }
     }
     // Not an Aseprite file at all, or too big for its own good.
-    EXPECT_FALSE(kke::readAseprite(std::vector<uint8_t>(200, 0), f, error));
+    EXPECT_FALSE(khy::readAseprite(std::vector<uint8_t>(200, 0), f, error));
     EXPECT_NE(error.find("A5E0"), std::string::npos);
     std::vector<uint8_t> huge = good;
     huge[8] = 0xFF;
     huge[9] = 0xFF; // 65535 wide
     huge[10] = 0xFF;
     huge[11] = 0xFF; // and tall
-    EXPECT_FALSE(kke::readAseprite(huge, f, error));
+    EXPECT_FALSE(khy::readAseprite(huge, f, error));
 }
 
 TEST(AsepriteFile, LuaLoadsASheetWithItsTagsForAnimate) {
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / ("kke_ase_" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / ("khy_ase_" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
     std::filesystem::create_directories(dir);
     {
         const std::vector<uint8_t> k = knight();
         std::ofstream(dir / "knight.aseprite", std::ios::binary).write(reinterpret_cast<const char*>(k.data()), std::streamsize(k.size()));
         std::ofstream(dir / "broken.aseprite", std::ios::binary) << "nope";
     }
-    kke::ScriptVM vm;
-    kke::ScriptTwoD td(nullptr);
+    khy::ScriptVM vm;
+    khy::ScriptTwoD td(nullptr);
     td.searchDirs = { dir };
     td.bind(vm);
     ASSERT_TRUE(vm.runString(R"(
@@ -300,7 +300,7 @@ TEST(AsepriteFile, LuaLoadsASheetWithItsTagsForAnimate) {
         assert(none == nil and why:find("broken.aseprite"))
     )", "game.lua")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
     // Per-frame timing: 0.1 s on frame 0, 0.05 on 1, 0.25 on 2, 0.05 on 1 again.
-    std::vector<kke::ScriptTwoD::Quad> quads;
+    std::vector<khy::ScriptTwoD::Quad> quads;
     auto frameUv = [&] {
         td.buildQuads(1.0f, quads);
         return quads.back().uv.x;

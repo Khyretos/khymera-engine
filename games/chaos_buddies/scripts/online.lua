@@ -1,8 +1,8 @@
 -- luacheck: read globals cbnet (src/Online.cpp; nil in a build without it)
 -- online.lua: Chaos Buddies with a friend on another PC (src/Online.h, docs/NETWORKING.md).
 --
--- Host: Play > Host online on the title menu, or KKE_NET=host. Join: "Join <name>" on the title
--- menu, or KKE_NET=join:<the host's PC>. The host plays red, whoever joins plays blue; the rival
+-- Host: Play > Host online on the title menu, or KHY_NET=host. Join: "Join <name>" on the title
+-- menu, or KHY_NET=join:<the host's PC>. The host plays red, whoever joins plays blue; the rival
 -- steps aside (hook "CbOnlineJoined").
 --
 -- What goes over the network (learned from the dungeon demo's online, scripts/dungeon.lua):

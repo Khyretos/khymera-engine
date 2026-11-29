@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Trigger areas (kke/Zones.h, docs/ZONES.md). A zone watches the player, the physics bodies and the crowd's agents
+--- Trigger areas (khy/Zones.h, docs/ZONES.md). A zone watches the player, the physics bodies and the crowd's agents
 --- (kinds "player", "body" and "agent") and calls your functions when one goes in (onEnter), stays in (inside, every
 --- frame) and comes out (onLeave); the ZoneEnter and ZoneLeave hooks fire too. No per-frame test in your script. A thing
 --- that moves further than the zone is wide in one frame still gets its Enter and Leave. The editor's Zones panel draws

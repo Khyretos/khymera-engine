@@ -49,8 +49,8 @@ class Suites(unittest.TestCase):
     def test_loop_switches_are_set(self):
         for name in SUITES:
             ids = {d["id"]: d for d in load(name)["demos"]}
-            self.assertEqual(ids["pet_companion"]["env"].get("KKE_PET_DEMO_LOOP"), "1")
-            self.assertEqual(ids["platoon"]["env"].get("KKE_PLATOON_DEMO_LOOP"), "1")
+            self.assertEqual(ids["pet_companion"]["env"].get("KHY_PET_DEMO_LOOP"), "1")
+            self.assertEqual(ids["platoon"]["env"].get("KHY_PLATOON_DEMO_LOOP"), "1")
 
 
 if __name__ == "__main__":

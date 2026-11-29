@@ -13,13 +13,13 @@
 
 #include "FlyingModule.h"
 
-#include "kke/Application.h"
-#include "kke/ImpactSynth.h"
-#include "kke/Log.h"
-#include "kke/ParticleEffects.h"
-#include "kke/SphereImpostors.h"
-#include "kke/modules/AudioModule.h"
-#include "kke/modules/NetModule.h"
+#include "khy/Application.h"
+#include "khy/ImpactSynth.h"
+#include "khy/Log.h"
+#include "khy/ParticleEffects.h"
+#include "khy/SphereImpostors.h"
+#include "khy/modules/AudioModule.h"
+#include "khy/modules/NetModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -47,7 +47,7 @@ constexpr float kOweEvery = 0.12f;     // s: damage to another screen's plane is
 constexpr float kKillCredit = 10.0f;   // s: hurt that long ago still counts as the kill
 
 // A box as 24 vertices (flat faces).
-void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& color, std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx) {
+void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& color, std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx) {
     const glm::vec3 normals[6] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
     for (const glm::vec3& n : normals) {
         const glm::vec3 u = std::abs(n.y) > 0.5f ? glm::vec3(1, 0, 0) : glm::vec3(0, 1, 0);
@@ -164,7 +164,7 @@ void FlyingModule::collide(float) {
             if (a.bumpCooldown <= 0.0f && into > 1.5f) {
                 a.bumpCooldown = kBumpCooldown;
                 if (m_fx) m_fx->sparks(point, normal, 12, 5.0f);
-                if (m_audio) m_audio->playImpact(point, kke::AudioMaterialTable::Metal, std::min(1.0f, into / kWallSpeed), static_cast<uint32_t>(i), 0.9f);
+                if (m_audio) m_audio->playImpact(point, khy::AudioMaterialTable::Metal, std::min(1.0f, into / kWallSpeed), static_cast<uint32_t>(i), 0.9f);
                 hurt(a, 4.0f + into * 3.0f, -1, point, -normal, 0);
             }
         }
@@ -195,7 +195,7 @@ void FlyingModule::bump(Pilot& a, Pilot* b, const glm::vec3& point, const glm::v
     if (!hard && a.bumpCooldown > 0.0f) return;
     a.bumpCooldown = kBumpCooldown;
     if (m_fx) m_fx->sparks(point, normal, hard ? 50 : 16, hard ? 14.0f : 6.0f, a.plane.velocity * 0.5f);
-    if (m_audio) m_audio->playImpact(point, kke::AudioMaterialTable::Metal, std::min(1.0f, 0.3f + speed / kExplodeSpeed), static_cast<uint32_t>(ai * 31 + by), 1.0f);
+    if (m_audio) m_audio->playImpact(point, khy::AudioMaterialTable::Metal, std::min(1.0f, 0.3f + speed / kExplodeSpeed), static_cast<uint32_t>(ai * 31 + by), 1.0f);
     const float amount = hard ? 999.0f : 3.0f + speed * 2.5f;
     if (!hard) a.plane.velocity += normal * (speed * 0.6f + 1.0f);
     if (b && !b->remote) {
@@ -283,8 +283,8 @@ void FlyingModule::dent(Pilot& p, const glm::vec3& planePoint, const glm::vec3& 
     } else if (p.blockPlane && !p.blockBase.empty()) {
         if (p.blockDented.empty()) p.blockDented = p.blockBase;
         std::vector<glm::vec3> verts, made;
-        for (const kke::Vertex& v : p.blockDented) verts.push_back(v.position);
-        for (const kke::Vertex& v : p.blockBase) made.push_back(v.position);
+        for (const khy::Vertex& v : p.blockDented) verts.push_back(v.position);
+        for (const khy::Vertex& v : p.blockBase) made.push_back(v.position);
         pushIn(verts, made, planePoint, planeDirection, depth, radius, most);
         for (size_t i = 0; i < verts.size(); ++i) p.blockDented[i].position = verts[i];
         p.dentsChanged = true;
@@ -313,10 +313,10 @@ void FlyingModule::clearDents(Pilot& p) {
 int FlyingModule::chunkMesh(const glm::vec3& colour) {
     for (size_t i = 0; i < m_chunkColours.size(); ++i)
         if (glm::length(m_chunkColours[i] - colour) < 0.02f) return static_cast<int>(i);
-    std::vector<kke::Vertex> v;
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     appendBox(glm::vec3(0.0f), glm::vec3(0.5f, 0.2f, 0.7f), colour, v, idx);
-    auto mesh = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+    auto mesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
     mesh->upload(v, idx);
     m_chunkMeshes.push_back(std::move(mesh));
     m_chunkColours.push_back(colour);
@@ -331,8 +331,8 @@ void FlyingModule::warmUpExplosions() {
     for (const Pilot& p : m_pilots) chunkMesh(glm::clamp(p.tint, glm::vec3(0.0f), glm::vec3(1.0f)));
     if (!m_audio) return;
     for (uint32_t v = 0; v < 4; ++v) {
-        for (float level : { 0.1f, 0.3f, 0.55f, 1.0f }) m_audio->impacts().get(kke::AudioMaterialTable::Metal, level, v);
-        m_audio->impacts().get(kke::AudioMaterialTable::Stone, 1.0f, v);
+        for (float level : { 0.1f, 0.3f, 0.55f, 1.0f }) m_audio->impacts().get(khy::AudioMaterialTable::Metal, level, v);
+        m_audio->impacts().get(khy::AudioMaterialTable::Stone, 1.0f, v);
     }
 }
 
@@ -350,7 +350,7 @@ void FlyingModule::explode(const glm::vec3& at, const glm::vec3& velocity, const
     if (m_fx) {
         m_fx->sparks(at, glm::vec3(0.0f, 1.0f, 0.0f), 70, 22.0f, velocity * 0.3f);
         for (int i = 0; i < 14; ++i) {
-            kke::ParticleEffects::Particle s;
+            khy::ParticleEffects::Particle s;
             s.position = at + glm::vec3(random01() - 0.5f, random01() - 0.5f, random01() - 0.5f) * 4.0f;
             s.velocity = velocity * 0.15f + glm::vec3(random01() - 0.5f, random01() * 0.6f, random01() - 0.5f) * 8.0f;
             s.color = glm::vec3(0.12f + random01() * 0.08f);
@@ -380,8 +380,8 @@ void FlyingModule::explode(const glm::vec3& at, const glm::vec3& velocity, const
     }
     if (m_audio) {
         const uint32_t seed = m_rng;
-        m_audio->playImpact(at, kke::AudioMaterialTable::Metal, 1.0f, seed, 1.5f);
-        m_audio->playImpact(at, kke::AudioMaterialTable::Stone, 1.0f, seed + 1, 1.5f);
+        m_audio->playImpact(at, khy::AudioMaterialTable::Metal, 1.0f, seed, 1.5f);
+        m_audio->playImpact(at, khy::AudioMaterialTable::Stone, 1.0f, seed + 1, 1.5f);
     }
 }
 
@@ -420,8 +420,8 @@ void FlyingModule::addKill(int killer, int victim, int cause) {
     if (!k.remote) ++k.kills;
     m_flash = k.name + (cause == 1 ? " shot down " : " forced down ") + v.name;
     m_flashTime = 3.0f;
-    kke::log::get(name())->info("{} ({} kills)", m_flash, k.remote ? static_cast<int>(k.net.kills) + 1 : k.kills);
-    if (k.seat >= 0 && !k.remote && m_audio) m_audio->playEarcon(kke::Earcon::ToggleOn, 0.8f);
+    khy::log::get(name())->info("{} ({} kills)", m_flash, k.remote ? static_cast<int>(k.net.kills) + 1 : k.kills);
+    if (k.seat >= 0 && !k.remote && m_audio) m_audio->playEarcon(khy::Earcon::ToggleOn, 0.8f);
 }
 
 // ---- guns
@@ -512,7 +512,7 @@ void FlyingModule::updateBullets(float dt) {
             Pilot& o = m_pilots[static_cast<size_t>(hit)];
             if (m_fx) m_fx->sparks(point, -dir, 8, 7.0f, o.remote ? o.net.velocity : o.plane.velocity);
             if (b.owner >= 0 && b.owner < static_cast<int>(m_pilots.size())) m_pilots[static_cast<size_t>(b.owner)].hitMark = 0.25f;
-            if (m_audio) m_audio->playImpact(point, kke::AudioMaterialTable::Metal, 0.35f, m_rng, 0.6f);
+            if (m_audio) m_audio->playImpact(point, khy::AudioMaterialTable::Metal, 0.35f, m_rng, 0.6f);
             hurt(o, kBulletDamage, b.owner, point, dir, 1);
         } else if (blocked || ground) {
             const glm::vec3 at = blocked ? from + (to - from) * wall : glm::vec3(to.x, m_island.surface(to.x, to.z), to.z);
@@ -529,8 +529,8 @@ void FlyingModule::updateBullets(float dt) {
         b.position = to;
         // The tracer: a short-lived hot streak where the bullet is now.
         if (m_fx) {
-            kke::ParticleEffects::Particle t;
-            t.kind = kke::ParticleEffects::Kind::Spark;
+            khy::ParticleEffects::Particle t;
+            t.kind = khy::ParticleEffects::Kind::Spark;
             t.position = to;
             t.velocity = b.velocity;
             t.color = glm::vec3(7.0f, 4.6f, 1.6f);

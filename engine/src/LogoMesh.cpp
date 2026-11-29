@@ -1,11 +1,11 @@
-#include "kke/LogoMesh.h"
+#include "khy/LogoMesh.h"
 
 #include <glm/gtc/constants.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke::logo {
+namespace khy::logo {
 
 namespace {
 
@@ -214,4 +214,4 @@ std::vector<Piece> buildPieces() {
     return pieces;
 }
 
-} // namespace kke::logo
+} // namespace khy::logo

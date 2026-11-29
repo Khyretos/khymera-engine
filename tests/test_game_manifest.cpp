@@ -1,10 +1,10 @@
-// Tests for kke::loadGameManifest — the game.json parser. Uses real
+// Tests for khy::loadGameManifest — the game.json parser. Uses real
 // temporary files on disk (via std::filesystem), not a mocked file
 // interface, since parsing is cheap and this keeps the test exercising
 // the exact same code path a real scan does.
 
-#include "kke/GameManifest.h"
-#include "kke/Layers.h"
+#include "khy/GameManifest.h"
+#include "khy/Layers.h"
 #include <gtest/gtest.h>
 #include <filesystem>
 #include <fstream>
@@ -17,7 +17,7 @@ namespace {
 class GameManifestTest : public ::testing::Test {
 protected:
     void SetUp() override {
-        root = fs::temp_directory_path() / "kke_game_manifest_test";
+        root = fs::temp_directory_path() / "khy_game_manifest_test";
         fs::remove_all(root);
         fs::create_directories(root);
     }
@@ -49,7 +49,7 @@ TEST_F(GameManifestTest, ParsesAllFieldsCorrectly) {
         "startScene": "level_1"
     })");
 
-    kke::GameManifest manifest = kke::loadGameManifest(root.string());
+    khy::GameManifest manifest = khy::loadGameManifest(root.string());
     EXPECT_EQ(manifest.startScene, "level_1");
 
     EXPECT_EQ(manifest.id, "com.test.full");
@@ -70,7 +70,7 @@ TEST_F(GameManifestTest, ParsesAllFieldsCorrectly) {
 TEST_F(GameManifestTest, MinimalManifestUsesDefaults) {
     writeGameJson(R"({"id": "com.test.minimal", "title": "Minimal"})");
 
-    kke::GameManifest manifest = kke::loadGameManifest(root.string());
+    khy::GameManifest manifest = khy::loadGameManifest(root.string());
 
     EXPECT_EQ(manifest.id, "com.test.minimal");
     EXPECT_EQ(manifest.title, "Minimal");
@@ -82,27 +82,27 @@ TEST_F(GameManifestTest, MinimalManifestUsesDefaults) {
 
 TEST_F(GameManifestTest, MissingFileThrows) {
     // Don't even write game.json — root/game.json genuinely doesn't exist.
-    EXPECT_THROW(kke::loadGameManifest(root.string()), std::runtime_error);
+    EXPECT_THROW(khy::loadGameManifest(root.string()), std::runtime_error);
 }
 
 TEST_F(GameManifestTest, InvalidJsonThrows) {
     writeGameJson("{ this is not valid json");
-    EXPECT_THROW(kke::loadGameManifest(root.string()), std::runtime_error);
+    EXPECT_THROW(khy::loadGameManifest(root.string()), std::runtime_error);
 }
 
 TEST_F(GameManifestTest, MissingIdThrows) {
     writeGameJson(R"({"title": "No Id"})");
-    EXPECT_THROW(kke::loadGameManifest(root.string()), std::runtime_error);
+    EXPECT_THROW(khy::loadGameManifest(root.string()), std::runtime_error);
 }
 
 TEST_F(GameManifestTest, EmptyIdThrows) {
     writeGameJson(R"({"id": "", "title": "Empty Id"})");
-    EXPECT_THROW(kke::loadGameManifest(root.string()), std::runtime_error);
+    EXPECT_THROW(khy::loadGameManifest(root.string()), std::runtime_error);
 }
 
 TEST_F(GameManifestTest, MissingTitleThrows) {
     writeGameJson(R"({"id": "com.test.notitle"})");
-    EXPECT_THROW(kke::loadGameManifest(root.string()), std::runtime_error);
+    EXPECT_THROW(khy::loadGameManifest(root.string()), std::runtime_error);
 }
 
 TEST_F(GameManifestTest, NonStringIdThrows) {
@@ -111,7 +111,7 @@ TEST_F(GameManifestTest, NonStringIdThrows) {
     // with a JSON library type-mismatch exception; it should fail the
     // same clear way a missing id does.
     writeGameJson(R"({"id": 12345, "title": "Wrong Type"})");
-    EXPECT_THROW(kke::loadGameManifest(root.string()), std::runtime_error);
+    EXPECT_THROW(khy::loadGameManifest(root.string()), std::runtime_error);
 }
 
 TEST_F(GameManifestTest, NonArrayTagsAreIgnoredNotCrashed) {
@@ -119,59 +119,59 @@ TEST_F(GameManifestTest, NonArrayTagsAreIgnoredNotCrashed) {
     // degrade gracefully — tags end up empty — rather than throw, since
     // tags aren't required for a manifest to be usable.
     writeGameJson(R"({"id": "com.test.badtags", "title": "Bad Tags", "tags": "not an array"})");
-    kke::GameManifest manifest = kke::loadGameManifest(root.string());
+    khy::GameManifest manifest = khy::loadGameManifest(root.string());
     EXPECT_TRUE(manifest.tags.empty());
 }
 
 // 148b: a game's own defaults for the player's settings (game.json "settings"): between the hardware target's and the player's.
-#include "kke/EngineSettings.h"
+#include "khy/EngineSettings.h"
 
 TEST_F(GameManifestTest, TheGamesOwnSettingsSitBetweenTheTargetsAndThePlayers) {
     writeGameJson(R"({"id": "com.test.s", "title": "S", "settings": {"graphics": {"msaa": 2}, "performance": {"dynamicResolution": true}}})");
-    const kke::GameManifest manifest = kke::loadGameManifest(root.string());
+    const khy::GameManifest manifest = khy::loadGameManifest(root.string());
     ASSERT_FALSE(manifest.settingsJson.empty());
-    const kke::EngineSettings target; // the engine's own defaults stand for the hardware target here
+    const khy::EngineSettings target; // the engine's own defaults stand for the hardware target here
     ASSERT_EQ(target.graphics.msaa, 4);
-    const kke::EngineSettings game = kke::settingsFromJson(manifest.settingsJson, target);
+    const khy::EngineSettings game = khy::settingsFromJson(manifest.settingsJson, target);
     EXPECT_EQ(game.graphics.msaa, 2) << "the game's default";
     EXPECT_TRUE(game.performance.dynamicResolution);
     EXPECT_EQ(game.graphics.shadowResolution, target.graphics.shadowResolution) << "what it does not say stays as the target has it";
     // the player's saved file wins over the game's default: settingsFromJson with the game's settings as the defaults
-    const kke::EngineSettings player = kke::settingsFromJson(R"({"graphics": {"msaa": 8}})", game);
+    const khy::EngineSettings player = khy::settingsFromJson(R"({"graphics": {"msaa": 8}})", game);
     EXPECT_EQ(player.graphics.msaa, 8);
     EXPECT_TRUE(player.performance.dynamicResolution) << "and what the file leaves out keeps the game's default";
 }
 
 TEST_F(GameManifestTest, NoSettingsMeansNone) {
     writeGameJson(R"({"id": "com.test.n", "title": "N", "settings": "nope"})");
-    EXPECT_TRUE(kke::loadGameManifest(root.string()).settingsJson.empty());
+    EXPECT_TRUE(khy::loadGameManifest(root.string()).settingsJson.empty());
 }
 
 // Kees 2026-11-26: layers named per project, and a table of which layers touch; any system checks a layer with one AND.
 TEST_F(GameManifestTest, LayersAndThePairsThatNeverTouch) {
     writeGameJson(R"({ "id": "com.test.layers", "title": "L", "collisionLayers": ["Default", "Player", "Walls", "Debris"], "layerPairsOff": [["Debris", "Player"], ["bad"]] })");
-    const kke::GameManifest m = kke::loadGameManifest(root.string());
+    const khy::GameManifest m = khy::loadGameManifest(root.string());
     ASSERT_EQ(m.collisionLayers.size(), 4u);
     ASSERT_EQ(m.layerPairsOff.size(), 1u); // the broken pair is left out
-    const uint32_t player = kke::layers::maskOf({ "Player" }, m.collisionLayers);
-    const uint32_t walls = kke::layers::maskOf({ "Walls" }, m.collisionLayers);
-    const uint32_t debris = kke::layers::maskOf({ "Debris" }, m.collisionLayers);
+    const uint32_t player = khy::layers::maskOf({ "Player" }, m.collisionLayers);
+    const uint32_t walls = khy::layers::maskOf({ "Walls" }, m.collisionLayers);
+    const uint32_t debris = khy::layers::maskOf({ "Debris" }, m.collisionLayers);
     EXPECT_EQ(player, 2u);
     EXPECT_EQ(walls, 4u);
     // Debris and the player pass through each other, both ways; everything else touches.
-    EXPECT_EQ(kke::layers::touchesByDefault(debris, m.collisionLayers, m.layerPairsOff) & player, 0u);
-    EXPECT_EQ(kke::layers::touchesByDefault(player, m.collisionLayers, m.layerPairsOff) & debris, 0u);
-    EXPECT_NE(kke::layers::touchesByDefault(player, m.collisionLayers, m.layerPairsOff) & walls, 0u);
-    EXPECT_TRUE(kke::layers::pairedOff("Player", "Debris", m.layerPairsOff));
-    EXPECT_FALSE(kke::layers::pairedOff("Player", "Walls", m.layerPairsOff));
+    EXPECT_EQ(khy::layers::touchesByDefault(debris, m.collisionLayers, m.layerPairsOff) & player, 0u);
+    EXPECT_EQ(khy::layers::touchesByDefault(player, m.collisionLayers, m.layerPairsOff) & debris, 0u);
+    EXPECT_NE(khy::layers::touchesByDefault(player, m.collisionLayers, m.layerPairsOff) & walls, 0u);
+    EXPECT_TRUE(khy::layers::pairedOff("Player", "Debris", m.layerPairsOff));
+    EXPECT_FALSE(khy::layers::pairedOff("Player", "Walls", m.layerPairsOff));
     // No table: everything touches, as before.
-    EXPECT_EQ(kke::layers::touchesByDefault(debris, m.collisionLayers, {}), ~0u);
+    EXPECT_EQ(khy::layers::touchesByDefault(debris, m.collisionLayers, {}), ~0u);
 }
 
 // The camera's see-through cuts only the layers named in game.json "seeThroughLayers" (the editor's Camera page).
 TEST_F(GameManifestTest, SeeThroughLayersAreNamed) {
     writeGameJson(R"({ "id": "com.test.see", "title": "S", "collisionLayers": ["Default", "Player", "Walls"], "seeThroughLayers": ["Walls", 3] })");
-    const kke::GameManifest m = kke::loadGameManifest(root.string());
+    const khy::GameManifest m = khy::loadGameManifest(root.string());
     ASSERT_EQ(m.seeThroughLayers.size(), 1u); // the number is left out
-    EXPECT_EQ(kke::layers::maskOf(m.seeThroughLayers, m.collisionLayers), 4u);
+    EXPECT_EQ(khy::layers::maskOf(m.seeThroughLayers, m.collisionLayers), 4u);
 }

@@ -2,7 +2,7 @@ table: wire
 module: ScriptModule
 tip: Wires - an output of one thing (a button, a zone) drives an input of another (a door), set up in the editor or in Lua.
 doc: |
-  Wires (kke/Wires.h, docs/WIRES.md). A thing has outputs it fires ("onPress") and inputs it answers to ("open").
+  Wires (khy/Wires.h, docs/WIRES.md). A thing has outputs it fires ("onPress") and inputs it answers to ("open").
   A wire says "when this output fires, send that input", with an optional delay and a once flag. The wires of a
   scene live in the project's wires.json (the editor's Wires panel edits it); from Lua you make things and listen.
   A trigger zone with a name is a thing already: outputs onEnter and onLeave, inputs enable and disable.

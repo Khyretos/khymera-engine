@@ -1,5 +1,5 @@
 {
-  "id": "engine.kke.command_kit",
+  "id": "engine.khy.command_kit",
   "title": "Command Kit",
   "description": "Not a game: the order-giving library that pet_companion and platoon share.",
   "version": "0.1.0",

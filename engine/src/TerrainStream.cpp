@@ -1,11 +1,11 @@
-#include "kke/TerrainStream.h"
-#include "kke/Text.h"
+#include "khy/TerrainStream.h"
+#include "khy/Text.h"
 
 #include <algorithm>
 #include <cmath>
 #include <system_error>
 
-namespace kke {
+namespace khy {
 
 // The streamer's hands: a tile's load is a job on the pool; it is Ready once the job is done (and, deterministic,
 // once its frame has come); activate hands it to the sink.
@@ -162,7 +162,7 @@ std::unique_ptr<Terrain> TerrainStream::makeTile(const TerrainStreamConfig& conf
             if (!t) return nullptr;
             // A painted tile from the editor: placed where the grid says, whatever it was saved at.
             if (std::abs(t->size() - config.tileSize) > 1e-3f * config.tileSize) {
-                if (error) *error = pattern + " is " + kke::floatText(t->size()) + " m across, the tiles are " + kke::floatText(config.tileSize);
+                if (error) *error = pattern + " is " + khy::floatText(t->size()) + " m across, the tiles are " + khy::floatText(config.tileSize);
                 return nullptr;
             }
             auto placed = std::make_unique<Terrain>(config.tileSize, t->samples(), centre);
@@ -284,4 +284,4 @@ std::vector<std::string> TerrainStream::loaded() const {
     return out;
 }
 
-} // namespace kke
+} // namespace khy

@@ -28,7 +28,7 @@ to act on tags while it placed pieces.
 
 ## The fix
 
-`kke/Interactions.h` (`ownTagsEntry`, `ownTags`, `tagsFor`),
+`khy/Interactions.h` (`ownTagsEntry`, `ownTags`, `tagsFor`),
 `ScriptModule::copyKey` / `tagsOf`, `interact.*` reading them,
 `gen.place(..., { ontag = {...} })` and `gen.tagged` in
 `ScriptGenPlace.cpp`, **Only this copy** in `EditorInteractUi.cpp`
@@ -37,7 +37,7 @@ to act on tags while it placed pieces.
 ## How to check it
 
 `Interactions.OneCopyKeepsItsOwnTagsEvenNone`. By hand:
-`KKE_OPTION_GENERATED=1 KKE_EDITOR=1 ./kke demo dungeon_demo`: the picked
+`KHY_OPTION_GENERATED=1 KHY_EDITOR=1 ./khy demo dungeon_demo`: the picked
 wall shows Only this copy on and garbage lit; the log says gen.tagged finds 1.
 
 ## Lesson

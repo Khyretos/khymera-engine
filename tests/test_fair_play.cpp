@@ -1,12 +1,12 @@
 // Fog of war, game rules and Kreative DRM licences (docs/ANTI_CHEAT.md,
 // docs/DRM.md).
 
-#include "kke/GameRules.h"
-#include "kke/Steps.h"
-#include "kke/License.h"
-#include "kke/net/NetSession.h"
-#include "kke/net/Transport.h"
-#include "kke/net/Visibility.h"
+#include "khy/GameRules.h"
+#include "khy/Steps.h"
+#include "khy/License.h"
+#include "khy/net/NetSession.h"
+#include "khy/net/Transport.h"
+#include "khy/net/Visibility.h"
 
 #include <gtest/gtest.h>
 
@@ -16,7 +16,7 @@
 #include <random>
 #include <system_error>
 
-using namespace kke::net;
+using namespace khy::net;
 
 // ------------------------------------------------------------ fog of war
 
@@ -104,7 +104,7 @@ struct Match {
         }
     }
     void run(double seconds) {
-        for ([[maybe_unused]] const double t : kke::stepsBelow<double>(0, seconds, 1.0 / 60.0)) {
+        for ([[maybe_unused]] const double t : khy::stepsBelow<double>(0, seconds, 1.0 / 60.0)) {
             now += 1.0 / 60.0;
             net.advance(1.0 / 60.0);
             server.update(now);
@@ -154,7 +154,7 @@ TEST(FogOfWarInNetServer, HiddenPlayersAreNotSentAndComeBackFresh) {
 // ------------------------------------------------------------ game rules
 
 TEST(GameRules, FlyingNeedsAPlaneWithFuelAndDamageHasACeiling) {
-    kke::GameRules rules;
+    khy::GameRules rules;
     std::string error;
     ASSERT_TRUE(rules.rule("flying needs a plane with fuel", { "flying == 1" }, { "in_plane == 1", "fuel > 0" }, &error)) << error;
     ASSERT_TRUE(rules.rule("no hit above the best buffed attack", {}, { "damage <= max_damage" }, &error)) << error;
@@ -163,7 +163,7 @@ TEST(GameRules, FlyingNeedsAPlaneWithFuelAndDamageHasACeiling) {
     EXPECT_TRUE(rules.check({ { "flying", 0 }, { "damage", 50 }, { "max_damage", 900 } })) << "walking: the flying rule doesn't apply";
     EXPECT_TRUE(rules.check({ { "flying", 1 }, { "in_plane", 1 }, { "fuel", 3 }, { "max_damage", 900 } }));
 
-    std::vector<kke::RuleViolation> v;
+    std::vector<khy::RuleViolation> v;
     EXPECT_FALSE(rules.check({ { "flying", 1 }, { "in_plane", 1 }, { "fuel", 0 } }, &v));
     ASSERT_EQ(v.size(), 1u);
     EXPECT_EQ(v[0].rule, "flying needs a plane with fuel");
@@ -182,21 +182,21 @@ TEST(GameRules, FlyingNeedsAPlaneWithFuelAndDamageHasACeiling) {
 }
 
 TEST(GameRules, RulesAreDataAndBadOnesAreRefused) {
-    kke::GameRules rules;
+    khy::GameRules rules;
     ASSERT_TRUE(rules.rule("fly", { "flying == 1" }, { "fuel > 0.5" }));
     ASSERT_TRUE(rules.limit("speed", "speed", 0, 12));
-    kke::GameRules copy;
+    khy::GameRules copy;
     std::string error;
     ASSERT_TRUE(copy.loadJson(rules.toJson(), &error)) << error;
     ASSERT_EQ(copy.rules().size(), 2u);
     EXPECT_EQ(copy.rules()[0].require[0].toString(), "fuel > 0.5");
     EXPECT_EQ(copy.toJson(), rules.toJson());
 
-    kke::Condition c;
-    EXPECT_TRUE(kke::Condition::parse("hp>=0", c));
+    khy::Condition c;
+    EXPECT_TRUE(khy::Condition::parse("hp>=0", c));
     EXPECT_EQ(c.toString(), "hp >= 0");
     for (const char* bad : { "", "1 > 2", "hp", "hp => 3", "hp > ", "hp > 3 4", "hp > 3x", "hp > -" })
-        EXPECT_FALSE(kke::Condition::parse(bad, c, &error)) << bad;
+        EXPECT_FALSE(khy::Condition::parse(bad, c, &error)) << bad;
     EXPECT_FALSE(rules.rule("", {}, { "hp > 0" }));
     EXPECT_FALSE(rules.rule("x", {}, {}));
     EXPECT_FALSE(rules.limit("backwards", "hp", 10, 0));
@@ -211,16 +211,16 @@ TEST(GameRules, RulesAreDataAndBadOnesAreRefused) {
 
 namespace {
 
-kke::seal::KeyPair devKeys(uint8_t fill) {
+khy::seal::KeyPair devKeys(uint8_t fill) {
     std::array<uint8_t, 32> seed{};
     seed.fill(fill);
-    return kke::seal::keyPairFromSeed(seed);
+    return khy::seal::keyPairFromSeed(seed);
 }
 
 } // namespace
 
 TEST(KreativeDrm, SignedLicencesCheckGameExpiryAndMachine) {
-    namespace lic = kke::license;
+    namespace lic = khy::license;
     const auto keys = devKeys(3);
     lic::License l;
     l.game = "com.example.mygame";
@@ -253,15 +253,15 @@ TEST(KreativeDrm, SignedLicencesCheckGameExpiryAndMachine) {
     EXPECT_TRUE(lic::verify(back, keys.publicKey, "com.example.mygame", "m1", 2'000).ok());
     EXPECT_EQ(back.extra.at("edition"), "deluxe");
     EXPECT_FALSE(lic::fromJson("{}", back, &error));
-    EXPECT_FALSE(lic::fromJson(R"({"format":"kke-license-1","game":"g","license":"k","machines":"m1"})", back, &error));
-    EXPECT_FALSE(lic::fromJson(R"({"format":"kke-license-1","game":"g","license":"k","signature":"00"})", back, &error));
+    EXPECT_FALSE(lic::fromJson(R"({"format":"khy-license-1","game":"g","license":"k","machines":"m1"})", back, &error));
+    EXPECT_FALSE(lic::fromJson(R"({"format":"khy-license-1","game":"g","license":"k","signature":"00"})", back, &error));
     lic::License unsigned_;
     unsigned_.game = "g";
     EXPECT_EQ(lic::verify(unsigned_, keys.publicKey, "g", "m1", 0).status, lic::Status::BadSignature);
 }
 
 TEST(KreativeDrm, TheDeveloperCanUnlockEveryCopy) {
-    namespace lic = kke::license;
+    namespace lic = khy::license;
     const auto keys = devKeys(9);
     lic::License unlock;
     unlock.game = "com.example.mygame";
@@ -273,7 +273,7 @@ TEST(KreativeDrm, TheDeveloperCanUnlockEveryCopy) {
 }
 
 TEST(KreativeDrm, MachineIdsDifferPerGameAndFilesAreChecked) {
-    namespace lic = kke::license;
+    namespace lic = khy::license;
     const std::string a = lic::machineId("game.a"), b = lic::machineId("game.b");
     if (!a.empty()) {
         EXPECT_EQ(a.size(), 32u);
@@ -281,7 +281,7 @@ TEST(KreativeDrm, MachineIdsDifferPerGameAndFilesAreChecked) {
         EXPECT_EQ(a, lic::machineId("game.a"));
     }
     const auto keys = devKeys(1);
-    const std::filesystem::path file = std::filesystem::temp_directory_path() / ("kke_license_" + std::to_string(std::random_device{}()) + ".json");
+    const std::filesystem::path file = std::filesystem::temp_directory_path() / ("khy_license_" + std::to_string(std::random_device{}()) + ".json");
     EXPECT_EQ(lic::verifyFile(file, keys.publicKey, "game.a").status, lic::Status::Malformed);
     lic::License l;
     l.game = "game.a";

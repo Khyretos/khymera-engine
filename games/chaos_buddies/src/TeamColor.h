@@ -4,7 +4,7 @@
 // surface override material), not a tint that multiplies the mannequin's orange (that read brown).
 // The mannequin (UAL1_Standard.fbx) has two untextured materials: M_Main, the body, takes the team's
 // colour; M_Joints a neutral grey. Another body without those names takes the colour on every material.
-#include "kke/modules/ModelModule.h"
+#include "khy/modules/ModelModule.h"
 
 #include <glm/glm.hpp>
 
@@ -15,7 +15,7 @@ inline constexpr glm::vec3 kTeamBlue{0.12f, 0.34f, 0.92f};
 inline constexpr glm::vec3 kTeamJoints{0.22f, 0.22f, 0.24f};
 
 // False when there is no such body.
-inline bool paintTeam(kke::ModelModule& models, kke::ModelModule::InstanceId body, bool blue) {
+inline bool paintTeam(khy::ModelModule& models, khy::ModelModule::InstanceId body, bool blue) {
     if (!body) return false;
     models.setTint(body, glm::vec3(1.0f)); // nothing multiplies the colour
     const glm::vec3 team = blue ? kTeamBlue : kTeamRed;
@@ -28,7 +28,7 @@ inline bool paintTeam(kke::ModelModule& models, kke::ModelModule::InstanceId bod
 }
 
 // A player's own colours from the lobby (G153): `main` on the body, `trim` on the joints. False when there is no body.
-inline bool paintColours(kke::ModelModule& models, kke::ModelModule::InstanceId body, const glm::vec3& main, const glm::vec3& trim) {
+inline bool paintColours(khy::ModelModule& models, khy::ModelModule::InstanceId body, const glm::vec3& main, const glm::vec3& trim) {
     if (!body) return false;
     models.setTint(body, glm::vec3(1.0f));
     const auto model = models.instanceModel(body);

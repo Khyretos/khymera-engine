@@ -1,13 +1,13 @@
-// Matchmaking on the relay (kke/net/Matchmaking.h, kke/server/Matchmaker.h,
-// ENG-F58) and rollback matches over real UDP (kke/net/RollbackOnline.h,
+// Matchmaking on the relay (khy/net/Matchmaking.h, khy/server/Matchmaker.h,
+// ENG-F58) and rollback matches over real UDP (khy/net/RollbackOnline.h,
 // ENG-F55): by address, by join code with a spectator, and by "find a match".
-#include "kke/net/Matchmaking.h"
-#include "kke/Steps.h"
-#include "kke/net/Relay.h"
+#include "khy/net/Matchmaking.h"
+#include "khy/Steps.h"
+#include "khy/net/Relay.h"
 
-#if KKE_ENABLE_NET
-#include "kke/net/RollbackOnline.h"
-#include "kke/server/RelayService.h"
+#if KHY_ENABLE_NET
+#include "khy/net/RollbackOnline.h"
+#include "khy/server/RelayService.h"
 #endif
 
 #include <gtest/gtest.h>
@@ -19,8 +19,8 @@
 #include <thread>
 #include "TestOptional.h"
 
-using namespace kke;
-using namespace kke::net;
+using namespace khy;
+using namespace khy::net;
 
 TEST(MatchDatagrams, RoundTripAndRefuseJunk) {
     relay::Queue q;
@@ -34,7 +34,7 @@ TEST(MatchDatagrams, RoundTripAndRefuseJunk) {
     const auto qd = relay::encode(q);
     EXPECT_GE(qd.size(), relay::kLookupSize) << "padded, like a Lookup: an answer is never bigger";
     const auto q2 = relay::decodeQueue(qd);
-    KKE_ASSERT_HAS_VALUE(q2);
+    KHY_ASSERT_HAS_VALUE(q2);
     EXPECT_EQ(q2->rating, 1234);
     EXPECT_EQ(q2->hostCode, "K7MQ2P");
     EXPECT_EQ(q2->name, "Kees");
@@ -51,7 +51,7 @@ TEST(MatchDatagrams, RoundTripAndRefuseJunk) {
     m.seat = 1;
     m.names = { "A", "B" };
     const auto m2 = relay::decodeMatched(relay::encode(m));
-    KKE_ASSERT_HAS_VALUE(m2);
+    KHY_ASSERT_HAS_VALUE(m2);
     EXPECT_EQ(m2->seat, 1);
     EXPECT_EQ(m2->names, (std::vector<std::string>{ "A", "B" }));
     m.seat = 2; // no such seat
@@ -60,11 +60,11 @@ TEST(MatchDatagrams, RoundTripAndRefuseJunk) {
     EXPECT_FALSE(relay::decodeQueued(relay::encode(relay::Leave{})));
 }
 
-#if KKE_ENABLE_NET
+#if KHY_ENABLE_NET
 
 namespace {
 
-using kke::server::RelayCore;
+using khy::server::RelayCore;
 
 // A relay core and players on a fake network: a player's socket hands what
 // it sends straight to the core, and the core's answers to the player.
@@ -114,7 +114,7 @@ struct Player {
 };
 
 void run(FakeNet& net, const std::vector<Player*>& players, double seconds) {
-    for ([[maybe_unused]] const double t : kke::stepsBelow<double>(0, seconds, 0.1)) {
+    for ([[maybe_unused]] const double t : khy::stepsBelow<double>(0, seconds, 0.1)) {
         net.now += 0.1;
         net.core.update(net.now);
         for (Player* p : players) p->search.update(net.now);
@@ -229,7 +229,7 @@ TEST(Matchmaker, NoAnswerFailsTheSearch) {
     r.relay = "nowhere.example";
     r.game = "g";
     ASSERT_TRUE(s.start(r, 0.0));
-    for (const double t : kke::stepsBelow<double>(0, 6.0, 0.5)) s.update(t);
+    for (const double t : khy::stepsBelow<double>(0, 6.0, 0.5)) s.update(t);
     EXPECT_EQ(s.state(), MatchSearch::State::Failed);
     EXPECT_NE(s.error().find("no answer"), std::string::npos) << s.error();
     MatchRequest none;
@@ -292,7 +292,7 @@ struct Clock {
 };
 
 // Every few ms: the relay, then each peer: update, and one tick while it is below `frames`.
-bool pump(kke::server::RelayService* relay, const std::vector<Peer*>& peers, int frames, const std::function<bool()>& done, double seconds) {
+bool pump(khy::server::RelayService* relay, const std::vector<Peer*>& peers, int frames, const std::function<bool()>& done, double seconds) {
     Clock clock;
     while (clock.t() < seconds) {
         const double now = clock.t();
@@ -332,7 +332,7 @@ TEST(RollbackOnline, TwoPlayersByAddressOverUdp) {
 
 TEST(RollbackOnline, ByJoinCodeWithASpectatorAndByFindAMatch) {
     const uint16_t relayPort = 39570;
-    kke::server::RelayService relay;
+    khy::server::RelayService relay;
     std::string error;
     ASSERT_TRUE(relay.start(relayPort, 4, &error)) << error;
     const std::string relayAddr = "127.0.0.1:" + std::to_string(relayPort);

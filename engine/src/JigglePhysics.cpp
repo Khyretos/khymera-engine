@@ -1,8 +1,8 @@
-// Credit: see kke/JigglePhysics.h.
-#include "kke/JigglePhysics.h"
+// Credit: see khy/JigglePhysics.h.
+#include "khy/JigglePhysics.h"
 
-#include "kke/AnimRig.h"
-#include "kke/Index.h"
+#include "khy/AnimRig.h"
+#include "khy/Index.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -11,7 +11,7 @@
 #include <map>
 #include <tuple>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -986,4 +986,4 @@ void JellyBody::deform() {
     }
 }
 
-} // namespace kke
+} // namespace khy

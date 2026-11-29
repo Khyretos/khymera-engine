@@ -1,28 +1,28 @@
 // The editor's Crowd panel (phase 3, step 5, docs/EDITOR.md "The Crowd
-// panel"): every AI world (kke::ai::AiWorld: animals and people with needs,
-// moods and a day) and every navmesh crowd (kke::ai::Crowd) a game shows the
-// editor (kke/LiveWatch.h), live. A table of them, the agents of the picked
+// panel"): every AI world (khy::ai::AiWorld: animals and people with needs,
+// moods and a day) and every navmesh crowd (khy::ai::Crowd) a game shows the
+// editor (khy/LiveWatch.h), live. A table of them, the agents of the picked
 // one with what each is doing, and for the picked agent its needs and moods
 // as graphs over the last minutes (editor::ChannelHistory, as the Lighting
 // panel's weather graphs). The scene view draws the agents, the picked one's
 // path and goal, and the places the animals use (dens, water, food: where
 // they spawn and return to).
-#include "kke/modules/EditorModule.h"
+#include "khy/modules/EditorModule.h"
 
 #include "EditorWindows.h"
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorLook.h"
-#include "kke/EditorUi.h"
-#include "kke/EditorView.h"
-#include "kke/LiveWatch.h"
-#include "kke/Log.h"
-#include "kke/ai/AiWorld.h"
-#include "kke/ai/Crowd.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorLook.h"
+#include "khy/EditorUi.h"
+#include "khy/EditorView.h"
+#include "khy/LiveWatch.h"
+#include "khy/Log.h"
+#include "khy/ai/AiWorld.h"
+#include "khy/ai/Crowd.h"
 
 #include <glm/glm.hpp>
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <cctype>
@@ -33,7 +33,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 using namespace editor_windows;
@@ -114,9 +114,9 @@ struct CrowdViewState {
     bool showAgents = true, showPaths = true, showPlaces = true;
     editor::ChannelHistory history;
     std::string historyKey; // "<source>#<agent>": what the history is of
-    std::string want;       // KKE_EDITOR_CROWD: pick this source (part of its name) once it exists
+    std::string want;       // KHY_EDITOR_CROWD: pick this source (part of its name) once it exists
     int wantFrames = 0;
-    // KKE_EDITOR_CROWD_STEP=next,paths,places,agents,hide: one every 90 frames once a source is picked (screenshots).
+    // KHY_EDITOR_CROWD_STEP=next,paths,places,agents,hide: one every 90 frames once a source is picked (screenshots).
     std::vector<std::string> steps;
     size_t stepNext = 0;
     int stepWait = 0;
@@ -153,11 +153,11 @@ std::vector<uint32_t> agentIds(const SourceRow& r) {
 }
 } // namespace
 
-// KKE_EDITOR_CROWD_STEP: the panel's choices one after another (next: the next agent, paths, places, agents, hide), for the PC job's screenshots.
+// KHY_EDITOR_CROWD_STEP: the panel's choices one after another (next: the next agent, paths, places, agents, hide), for the PC job's screenshots.
 void EditorModule::crowdStep(CrowdViewState& c, const std::vector<uint32_t>& ids) {
     if (!c.stepsRead) {
         c.stepsRead = true;
-        if (const char* e = dev::env("KKE_EDITOR_CROWD_STEP")) {
+        if (const char* e = dev::env("KHY_EDITOR_CROWD_STEP")) {
             const std::string all = e;
             for (size_t a = 0, b; a < all.size(); a = b + 1) {
                 b = all.find(',', a);
@@ -184,7 +184,7 @@ void EditorModule::crowdStep(CrowdViewState& c, const std::vector<uint32_t>& ids
     } else if (what == "show") {
         c.showAgents = c.showPaths = c.showPlaces = true;
     } else {
-        log::get(name())->warn("KKE_EDITOR_CROWD_STEP: unknown step '{}' (next, paths, places, agents, hide, show)", what);
+        log::get(name())->warn("KHY_EDITOR_CROWD_STEP: unknown step '{}' (next, paths, places, agents, hide, show)", what);
     }
 }
 
@@ -502,4 +502,4 @@ void EditorModule::crowdOverlay(gui::DrawList dl, const glm::mat4& viewProj, con
     }
 }
 
-} // namespace kke
+} // namespace khy

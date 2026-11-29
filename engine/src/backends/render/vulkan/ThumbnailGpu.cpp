@@ -1,7 +1,7 @@
 #include "../../../ThumbnailGpu.h"
 
-#include "kke/Application.h"
-#include "kke/Thumbnails.h"
+#include "khy/Application.h"
+#include "khy/Thumbnails.h"
 #include "Buffer.h"
 #include "DebugUi.h"
 #include "LightingBuffer.h"
@@ -14,7 +14,7 @@
 #include <array>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -254,4 +254,4 @@ std::unique_ptr<ThumbnailGpu> ThumbnailGpu::make(Application& app, uint32_t tile
     return std::make_unique<VulkanThumbnailGpu>(app, tile, atlas, renders, uploads, frames, light);
 }
 
-} // namespace kke
+} // namespace khy

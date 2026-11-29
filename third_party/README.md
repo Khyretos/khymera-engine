@@ -7,8 +7,8 @@ here: the build fetches them at a fixed version (see
 version and licence).
 
 Each folder is one library, with its own licence file and a
-`KKE_VENDORED.md` that says where it came from, which version, and what we
-changed (FEMFX, our fork, has `KKE_FORK.md`; SPIRV-Cross has `README.kke`;
+`KHY_VENDORED.md` that says where it came from, which version, and what we
+changed (FEMFX, our fork, has `KHY_FORK.md`; SPIRV-Cross has `README.khy`;
 Tracy is described in its row of docs/DEPENDENCIES.md).
 
 `LICENSES/` holds the licences of code we learned from and adapted into the

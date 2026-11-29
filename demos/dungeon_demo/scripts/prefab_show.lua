@@ -1,11 +1,11 @@
 -- prefab_show.lua: the wall torch prefab up close (task 158-5, docs/EDITOR.md "Prefabs").
 --
--- KKE_OPTION_PREFAB=1 puts a copy of prefabs/wall_torch.prefab.json in front of the camera from the
+-- KHY_OPTION_PREFAB=1 puts a copy of prefabs/wall_torch.prefab.json in front of the camera from the
 -- editor (as dragging it from Assets > Prefabs does), picks it and its "glow" light, so the inspector
 -- shows the Prefab section and the scene its parts as rings. A second copy comes from prefab.spawn
 -- and is moved after two seconds: its "grip" socket follows (the log says where). Without the
 -- switch this script does nothing.
-local opt = kke.option or function() return nil end
+local opt = khy.option or function() return nil end
 if opt("prefab") ~= "1" then return end
 
 local n, placed, own = 0, nil, nil

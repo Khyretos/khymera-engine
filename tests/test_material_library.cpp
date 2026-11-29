@@ -1,10 +1,10 @@
-// The shared materials (kke/MaterialLibrary.h, task 220): built in, read from data, used by structures and Lua.
-#include "kke/MaterialLibrary.h"
-#include "kke/RigidBreakables.h"
-#include "kke/RigidFracture.h"
-#include "kke/RigidWorld.h"
-#include "kke/ScriptBreakables.h"
-#include "kke/ScriptVM.h"
+// The shared materials (khy/MaterialLibrary.h, task 220): built in, read from data, used by structures and Lua.
+#include "khy/MaterialLibrary.h"
+#include "khy/RigidBreakables.h"
+#include "khy/RigidFracture.h"
+#include "khy/RigidWorld.h"
+#include "khy/ScriptBreakables.h"
+#include "khy/ScriptVM.h"
 
 #include <cmath>
 #include <gtest/gtest.h>
@@ -17,7 +17,7 @@
 #include <set>
 #include <string>
 
-using namespace kke;
+using namespace khy;
 
 TEST(MaterialLibrary, EveryMaterialOfTheRangeIsBuiltIn) {
     MaterialLibrary lib;
@@ -109,7 +109,7 @@ TEST(MaterialLibrary, GamesAddAndChangeMaterialsAsData) {
     EXPECT_FALSE(lib.add(nlohmann::json::parse(R"({ "x": { "like": "cheese" } })"), &error));
 
     // A YAML file, and back to the built-in ones.
-    const auto file = std::filesystem::temp_directory_path() / "kke_materials_test.yml";
+    const auto file = std::filesystem::temp_directory_path() / "khy_materials_test.yml";
     std::ofstream(file) << "foam:\n  label: Foam\n  density: 30\n  breaks: tear\n";
     ASSERT_TRUE(lib.load(file, &error)) << error;
     EXPECT_FLOAT_EQ(lib.find("foam")->density, 30.0f);

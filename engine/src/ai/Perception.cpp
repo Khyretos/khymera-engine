@@ -1,10 +1,10 @@
-// Credit: see kke/ai/Perception.h.
-#include "kke/ai/Perception.h"
+// Credit: see khy/ai/Perception.h.
+#include "khy/ai/Perception.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke::ai {
+namespace khy::ai {
 
 namespace {
 glm::vec3 flat(const glm::vec3& v) { return { v.x, 0.0f, v.z }; }
@@ -166,4 +166,4 @@ int updateAwareness(Awareness& a, float stimulus, float dt, float now, const Sen
     return 0;
 }
 
-} // namespace kke::ai
+} // namespace khy::ai

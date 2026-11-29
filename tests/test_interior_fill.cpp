@@ -1,9 +1,9 @@
 // Broken pieces must be solid and closed, with insides in a deeper tone
 // of the texture's main colour (user report: a pillar broke "hollow",
 // its faces didn't close out).
-#include "kke/InteriorColor.h"
-#include "kke/VoronoiFracture.h"
-#include "kke/VoxelTets.h"
+#include "khy/InteriorColor.h"
+#include "khy/VoronoiFracture.h"
+#include "khy/VoxelTets.h"
 
 #include <gtest/gtest.h>
 
@@ -55,7 +55,7 @@ TEST(InteriorFill, OpenBottomBoxIsStillSolid) {
     std::vector<glm::vec3> p;
     std::vector<uint32_t> idx;
     cube(p, idx, false);
-    kke::VoxelTetMesh v = kke::voxelizeToTets(p, idx, 0.25f, 1000);
+    khy::VoxelTetMesh v = khy::voxelizeToTets(p, idx, 0.25f, 1000);
     // The flood used to pour in through the missing bottom and leave a
     // shell: walls and lid only, the 2x3x2 core under it empty.
     EXPECT_EQ(v.dims, glm::ivec3(4));
@@ -66,10 +66,10 @@ TEST(InteriorFill, OpenBottomPillarHasNoHollowCore) {
     std::vector<glm::vec3> p;
     std::vector<uint32_t> idx;
     openBottomPillar(p, idx);
-    kke::VoxelTetMesh v = kke::voxelizeToTets(p, idx, 0.125f, 10000);
+    khy::VoxelTetMesh v = khy::voxelizeToTets(p, idx, 0.125f, 10000);
     EXPECT_EQ(v.solidCells, static_cast<size_t>(v.dims.x) * static_cast<size_t>(v.dims.y) * static_cast<size_t>(v.dims.z));
     float volume = 0.0f;
-    for (const auto& t : v.mesh.tets) volume += kke::tetVolume(v.mesh.vertices[t[0]], v.mesh.vertices[t[1]], v.mesh.vertices[t[2]], v.mesh.vertices[t[3]]);
+    for (const auto& t : v.mesh.tets) volume += khy::tetVolume(v.mesh.vertices[t[0]], v.mesh.vertices[t[1]], v.mesh.vertices[t[2]], v.mesh.vertices[t[3]]);
     EXPECT_NEAR(volume, 0.5f * 2.0f * 0.5f, 1e-3f);
 }
 
@@ -81,7 +81,7 @@ TEST(InteriorFill, OpenEndedTubeStaysHollow) {
     cube(p, idx, true);
     idx.erase(idx.begin(), idx.begin() + 12); // drop x=0 and x=1
     for (glm::vec3& q : p) q *= glm::vec3(2.0f, 1.0f, 1.0f);
-    kke::VoxelTetMesh v = kke::voxelizeToTets(p, idx, 0.25f, 10000);
+    khy::VoxelTetMesh v = khy::voxelizeToTets(p, idx, 0.25f, 10000);
     ASSERT_EQ(v.dims, glm::ivec3(8, 4, 4));
     // Walls one cell thick: 8 x (16 - 4) cells, the 2x2 bore stays empty.
     EXPECT_EQ(v.solidCells, 8u * 12u);
@@ -91,12 +91,12 @@ TEST(InteriorFill, ClosedMeshUnchanged) {
     std::vector<glm::vec3> p;
     std::vector<uint32_t> idx;
     cube(p, idx, true);
-    EXPECT_EQ(kke::voxelizeToTets(p, idx, 0.25f, 1000).solidCells, 64u);
+    EXPECT_EQ(khy::voxelizeToTets(p, idx, 0.25f, 1000).solidCells, 64u);
     // An L-shaped notch (open on two sides) is not filled: a flat plate
     // with a wall along one edge stays a plate and a wall.
     std::vector<glm::vec3> lp = { { 0, 0, 0 }, { 1, 0, 0 }, { 0, 0, 1 }, { 1, 0, 1 }, { 0, 1, 0 }, { 0, 1, 1 } };
     std::vector<uint32_t> li = { 0, 2, 1, 1, 2, 3, 0, 4, 2, 2, 4, 5 };
-    kke::VoxelTetMesh l = kke::voxelizeToTets(lp, li, 0.25f, 1000);
+    khy::VoxelTetMesh l = khy::voxelizeToTets(lp, li, 0.25f, 1000);
     EXPECT_EQ(l.solidCells, 16u + 12u);
 }
 
@@ -109,14 +109,14 @@ TEST(InteriorFill, FracturedPiecesAreClosedAndFaceOutwards) {
     std::vector<glm::vec3> p;
     std::vector<uint32_t> idx;
     openBottomPillar(p, idx);
-    kke::VoxelTetMesh v = kke::voxelizeToTets(p, idx, 0.1f, 400);
-    kke::fitSurfaceToMesh(v.mesh, p, idx, v.cellSize * 0.75f);
-    kke::FractureSeedOptions o;
+    khy::VoxelTetMesh v = khy::voxelizeToTets(p, idx, 0.1f, 400);
+    khy::fitSurfaceToMesh(v.mesh, p, idx, v.cellSize * 0.75f);
+    khy::FractureSeedOptions o;
     o.chunkSize = 0.3f;
     o.seed = 7;
-    kke::BakedFracture baked = kke::bakeFracture(v.mesh, o);
+    khy::BakedFracture baked = khy::bakeFracture(v.mesh, o);
     ASSERT_GT(baked.pieces, 2u);
-    const kke::TetMeshData& m = baked.cut.mesh;
+    const khy::TetMeshData& m = baked.cut.mesh;
 
     std::map<std::pair<uint32_t, std::array<uint32_t, 3>>, int> use;
     for (size_t t = 0; t < m.tets.size(); ++t)
@@ -157,41 +157,41 @@ namespace {
 // The cube's surface as a soup, split to <= maxEdge, plus the fracture
 // under it: the sandbox's setup for a breakable prop.
 struct CrackedCube {
-    kke::VoxelTetMesh vox;
-    kke::BakedFracture baked;
-    kke::TriangleSoup soup;
+    khy::VoxelTetMesh vox;
+    khy::BakedFracture baked;
+    khy::TriangleSoup soup;
 };
 CrackedCube crackedCube(uint32_t seed) {
     CrackedCube c;
     std::vector<glm::vec3> p;
     std::vector<uint32_t> idx;
     cube(p, idx, true);
-    c.vox = kke::voxelizeToTets(p, idx, 0.125f, 1000);
-    kke::FractureSeedOptions o;
+    c.vox = khy::voxelizeToTets(p, idx, 0.125f, 1000);
+    khy::FractureSeedOptions o;
     o.chunkSize = 0.4f;
     o.seed = seed;
-    c.baked = kke::bakeFracture(c.vox.mesh, o);
+    c.baked = khy::bakeFracture(c.vox.mesh, o);
     for (uint32_t i : idx) {
         c.soup.positions.push_back(p[i]);
         c.soup.normals.push_back(glm::vec3(0, 1, 0));
         c.soup.uvs.push_back(glm::vec2(p[i].x, p[i].z));
     }
-    kke::subdivideSoup(c.soup, 0.0625f, 100000);
+    khy::subdivideSoup(c.soup, 0.0625f, 100000);
     return c;
 }
-float triArea(const kke::TriangleSoup& s, size_t t) {
+float triArea(const khy::TriangleSoup& s, size_t t) {
     return 0.5f * glm::length(glm::cross(s.positions[t * 3 + 1] - s.positions[t * 3], s.positions[t * 3 + 2] - s.positions[t * 3]));
 }
 // Share of the surface glued to the wrong piece: the lips (surface
 // hanging past a piece's crack face) and, on the neighbour, the holes
 // they leave. Measured by sampling 6 points in every triangle.
-double surfaceMismatch(const CrackedCube& c, const kke::TriangleSoup& soup, const kke::TetEmbedding& e) {
+double surfaceMismatch(const CrackedCube& c, const khy::TriangleSoup& soup, const khy::TetEmbedding& e) {
     static const glm::vec3 w[6] = { { 0.6f, 0.2f, 0.2f }, { 0.2f, 0.6f, 0.2f }, { 0.2f, 0.2f, 0.6f },
                                     { 0.45f, 0.45f, 0.1f }, { 0.1f, 0.45f, 0.45f }, { 0.45f, 0.1f, 0.45f } };
     std::vector<glm::vec3> pts;
     for (size_t t = 0; t < soup.triangleCount(); ++t)
         for (const glm::vec3& b : w) pts.push_back(soup.positions[t * 3] * b.x + soup.positions[t * 3 + 1] * b.y + soup.positions[t * 3 + 2] * b.z);
-    const kke::TetEmbedding at = kke::embedPoints(c.baked.cut.mesh, pts);
+    const khy::TetEmbedding at = khy::embedPoints(c.baked.cut.mesh, pts);
     double wrong = 0.0, total = 0.0;
     for (size_t t = 0; t < soup.triangleCount(); ++t) {
         const uint32_t mine = c.baked.cut.chunkOfTet[e.tet[t * 3]];
@@ -208,19 +208,19 @@ TEST(InteriorFill, SurfaceIsCutExactlyAtTheCracks) {
     for (uint32_t seed : { 3u, 11u, 42u }) {
         CrackedCube c = crackedCube(seed);
         ASSERT_GT(c.baked.pieces, 3u);
-        const kke::TetMeshData& m = c.baked.cut.mesh;
+        const khy::TetMeshData& m = c.baked.cut.mesh;
         double before = 0.0;
         for (size_t t = 0; t < c.soup.triangleCount(); ++t) before += static_cast<double>(triArea(c.soup, t));
         // Old way: whole triangles, each with the piece under its centre.
-        const double oldMismatch = surfaceMismatch(c, c.soup, kke::embedTriangles(m, c.soup.positions));
+        const double oldMismatch = surfaceMismatch(c, c.soup, khy::embedTriangles(m, c.soup.positions));
 
-        kke::TriangleSoup soup = c.soup;
-        std::vector<uint32_t> piece = kke::splitSoupAtPieces(soup, m, c.baked.cut.chunkOfTet, c.baked.seeds, 1000000);
+        khy::TriangleSoup soup = c.soup;
+        std::vector<uint32_t> piece = khy::splitSoupAtPieces(soup, m, c.baked.cut.chunkOfTet, c.baked.seeds, 1000000);
         ASSERT_EQ(piece.size(), soup.triangleCount());
         double after = 0.0;
         for (size_t t = 0; t < soup.triangleCount(); ++t) after += static_cast<double>(triArea(soup, t));
         EXPECT_NEAR(after, before, before * 1e-4) << "cutting must not lose or add surface";
-        const kke::TetEmbedding e = kke::embedTrianglesInPieces(m, soup.positions, c.baked.cut.chunkOfTet, piece);
+        const khy::TetEmbedding e = khy::embedTrianglesInPieces(m, soup.positions, c.baked.cut.chunkOfTet, piece);
         for (size_t t = 0; t < piece.size(); ++t) ASSERT_EQ(c.baked.cut.chunkOfTet[e.tet[t * 3]], piece[t]);
         const double newMismatch = surfaceMismatch(c, soup, e);
         // About 2% of the surface used to hang on the wrong piece (a lip
@@ -239,9 +239,9 @@ TEST(InteriorFill, SurfaceIsCutExactlyAtTheCracks) {
 
 TEST(InteriorFill, SplitRespectsTheTriangleBudget) {
     CrackedCube c = crackedCube(5);
-    kke::TriangleSoup soup = c.soup;
+    khy::TriangleSoup soup = c.soup;
     const size_t cap = c.soup.triangleCount() + 20;
-    std::vector<uint32_t> piece = kke::splitSoupAtPieces(soup, c.baked.cut.mesh, c.baked.cut.chunkOfTet, c.baked.seeds, cap);
+    std::vector<uint32_t> piece = khy::splitSoupAtPieces(soup, c.baked.cut.mesh, c.baked.cut.chunkOfTet, c.baked.seeds, cap);
     EXPECT_LE(soup.triangleCount(), cap + 2); // a last cut may land just past it
     EXPECT_EQ(piece.size(), soup.triangleCount());
 }
@@ -250,7 +250,7 @@ TEST(InteriorFill, SplitRespectsTheTriangleBudget) {
 
 TEST(InteriorFill, UniformTextureGivesDeeperSameHue) {
     auto img = rgbaImage(64, 64, [](int, int) { return glm::u8vec4(200, 120, 60, 255); });
-    kke::InteriorFill f = kke::interiorFillFromPixels(img.data(), 64, 64, {});
+    khy::InteriorFill f = khy::interiorFillFromPixels(img.data(), 64, 64, {});
     ASSERT_TRUE(f.valid);
     EXPECT_NEAR(f.dominant.r, 200 / 255.0f, 0.02f);
     EXPECT_NEAR(f.dominant.g, 120 / 255.0f, 0.02f);
@@ -259,7 +259,7 @@ TEST(InteriorFill, UniformTextureGivesDeeperSameHue) {
     EXPECT_LT(f.color.r, f.dominant.r);
     EXPECT_GT(f.color.r, f.color.g);
     EXPECT_GT(f.color.g, f.color.b);
-    EXPECT_NEAR(f.color.r, f.dominant.r * kke::kInteriorDarken, 0.02f);
+    EXPECT_NEAR(f.color.r, f.dominant.r * khy::kInteriorDarken, 0.02f);
     // tint x texel (both linear) = the deeper colour.
     for (int c = 0; c < 3; ++c) {
         const float texel = lin(static_cast<float>(img[static_cast<size_t>(c)]) / 255.0f);
@@ -272,14 +272,14 @@ TEST(InteriorFill, AtlasUsesOnlyTheSwatchesTheObjectSamples) {
     auto img = rgbaImage(128, 64, [](int x, int) { return x < 64 ? glm::u8vec4(128, 128, 128, 255) : glm::u8vec4(30, 60, 200, 255); });
     // A blue crate: every triangle samples the blue half.
     std::vector<glm::vec2> blue = { { 0.8f, 0.5f }, { 0.7f, 0.2f }, { 0.9f, 0.9f } };
-    kke::InteriorFill f = kke::interiorFillFromPixels(img.data(), 128, 64, blue);
+    khy::InteriorFill f = khy::interiorFillFromPixels(img.data(), 128, 64, blue);
     ASSERT_TRUE(f.valid);
     EXPECT_GT(f.dominant.b, 0.7f);
     EXPECT_GT(f.uv.x, 0.5f); // the texel it samples is blue too
     // Mostly stone by area, a big blue stripe of small triangles: area wins.
     std::vector<glm::vec2> mixed = { { 0.2f, 0.5f }, { 0.8f, 0.5f }, { 0.8f, 0.6f }, { 0.8f, 0.7f } };
     std::vector<float> area = { 10.0f, 1.0f, 1.0f, 1.0f };
-    kke::InteriorFill g = kke::interiorFillFromPixels(img.data(), 128, 64, mixed, area);
+    khy::InteriorFill g = khy::interiorFillFromPixels(img.data(), 128, 64, mixed, area);
     ASSERT_TRUE(g.valid);
     EXPECT_NEAR(g.dominant.r, 128 / 255.0f, 0.02f);
     EXPECT_LT(g.uv.x, 0.5f);
@@ -292,7 +292,7 @@ TEST(InteriorFill, SampleTexelIsInsideAUniformPatch) {
     auto img = rgbaImage(64, 64, [](int x, int y) {
         return (x % 8 == 0 || y % 8 == 0) ? glm::u8vec4(220, 20, 20, 255) : glm::u8vec4(40, 160, 60, 255);
     });
-    kke::InteriorFill f = kke::interiorFillFromPixels(img.data(), 64, 64, {});
+    khy::InteriorFill f = khy::interiorFillFromPixels(img.data(), 64, 64, {});
     ASSERT_TRUE(f.valid);
     EXPECT_GT(f.dominant.g, f.dominant.r);
     const int x = static_cast<int>(f.uv.x * 64), y = static_cast<int>(f.uv.y * 64);
@@ -303,22 +303,22 @@ TEST(InteriorFill, SampleTexelIsInsideAUniformPatch) {
 TEST(InteriorFill, TransparentTexelsAreIgnored) {
     // A leaf card: mostly transparent black, some opaque green.
     auto img = rgbaImage(32, 32, [](int x, int) { return x < 24 ? glm::u8vec4(0, 0, 0, 0) : glm::u8vec4(50, 140, 40, 255); });
-    kke::InteriorFill f = kke::interiorFillFromPixels(img.data(), 32, 32, {});
+    khy::InteriorFill f = khy::interiorFillFromPixels(img.data(), 32, 32, {});
     ASSERT_TRUE(f.valid);
     EXPECT_GT(f.dominant.g, 0.4f);
     auto clear = rgbaImage(8, 8, [](int, int) { return glm::u8vec4(255, 255, 255, 0); });
-    EXPECT_FALSE(kke::interiorFillFromPixels(clear.data(), 8, 8, {}).valid);
+    EXPECT_FALSE(khy::interiorFillFromPixels(clear.data(), 8, 8, {}).valid);
 }
 
 TEST(InteriorFill, MissingFileIsReportedInvalid) {
-    EXPECT_FALSE(kke::interiorFillFromTexture("does/not/exist.png", {}).valid);
-    EXPECT_FALSE(kke::interiorFillFromTexture("", {}).valid);
-    EXPECT_FALSE(kke::interiorFillFromPixels(nullptr, 4, 4, {}).valid);
+    EXPECT_FALSE(khy::interiorFillFromTexture("does/not/exist.png", {}).valid);
+    EXPECT_FALSE(khy::interiorFillFromTexture("", {}).valid);
+    EXPECT_FALSE(khy::interiorFillFromPixels(nullptr, 4, 4, {}).valid);
 }
 
 TEST(InteriorFill, DeeperToneOfBlackAndWhite) {
-    EXPECT_EQ(kke::deeperTone(glm::vec3(0.0f)), glm::vec3(0.0f));
-    const glm::vec3 w = kke::deeperTone(glm::vec3(1.0f));
-    EXPECT_NEAR(w.r, kke::kInteriorDarken, 1e-5f);
+    EXPECT_EQ(khy::deeperTone(glm::vec3(0.0f)), glm::vec3(0.0f));
+    const glm::vec3 w = khy::deeperTone(glm::vec3(1.0f));
+    EXPECT_NEAR(w.r, khy::kInteriorDarken, 1e-5f);
     EXPECT_NEAR(w.g, w.b, 1e-5f); // grey stays grey
 }

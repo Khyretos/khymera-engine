@@ -17,14 +17,14 @@
 
 #include "HordeModule.h"
 
-#include "kke/Application.h"
-#include "kke/Bytes.h"
-#include "kke/DevTools.h"
-#include "kke/Log.h"
-#include "kke/modules/LobbyModule.h"
-#include "kke/modules/NetModule.h"
-#include "kke/modules/RigidBodyModule.h"
-#include "kke/net/BitStream.h"
+#include "khy/Application.h"
+#include "khy/Bytes.h"
+#include "khy/DevTools.h"
+#include "khy/Log.h"
+#include "khy/modules/LobbyModule.h"
+#include "khy/modules/NetModule.h"
+#include "khy/modules/RigidBodyModule.h"
+#include "khy/net/BitStream.h"
 
 #include <algorithm>
 #include <cctype>
@@ -35,7 +35,7 @@ namespace horde {
 
 namespace {
 
-namespace kn = kke::net;
+namespace kn = khy::net;
 
 constexpr int kModeOff = 0, kModeJoin = 1, kModeHost = 2;
 constexpr float kSearchEvery = 3.0f;
@@ -164,17 +164,17 @@ constexpr uint8_t kFlagAiming = 1u << 0, kFlagDrawing = 1u << 1, kFlagCharged = 
 
 } // namespace
 
-bool HordeModule::netClient() const { return m_net && m_net->role() == kke::NetModule::Role::Client; }
-bool HordeModule::netHost() const { return m_net && m_net->role() == kke::NetModule::Role::Host; }
+bool HordeModule::netClient() const { return m_net && m_net->role() == khy::NetModule::Role::Client; }
+bool HordeModule::netHost() const { return m_net && m_net->role() == khy::NetModule::Role::Host; }
 
 void HordeModule::setupNet() {
     if (!m_net) return;
     m_net->standIns = false; // the players are drawn here, as they dressed
-    m_net->addEventListener([this](const kke::net::GameEventMsg& e) { onNetEvent(e); });
+    m_net->addEventListener([this](const khy::net::GameEventMsg& e) { onNetEvent(e); });
     m_net->onPlayer = [this](uint8_t id, bool joined) {
         if (!netHost() || !m_lobby) return;
         std::string who = "Player " + std::to_string(id);
-        for (const kke::net::RemotePlayer& p : m_net->remotePlayers())
+        for (const khy::net::RemotePlayer& p : m_net->remotePlayers())
             if (p.id == id) who = p.name;
         m_lobby->lobby().toast(who + (joined ? " joined online" : " left"), 5.0f);
     };
@@ -182,8 +182,8 @@ void HordeModule::setupNet() {
         syncNetPlayers();
         return;
     }
-    kke::Lobby& l = m_lobby->lobby();
-    kke::Lobby::Option mode{ "net.mode", "Online", { "Off", "Join", "Host" }, kModeOff, true, {}, {} };
+    khy::Lobby& l = m_lobby->lobby();
+    khy::Lobby::Option mode{ "net.mode", "Online", { "Off", "Join", "Host" }, kModeOff, true, {}, {} };
     mode.onChange = [this](int value) {
         std::string error;
         m_wasOnline = false;
@@ -192,7 +192,7 @@ void HordeModule::setupNet() {
             syncNetPlayers();
             if (!m_net->host(0, &error)) {
                 m_lobby->lobby().toast("Can't host: " + error, 5.0f);
-                if (kke::Lobby::Option* o = m_lobby->lobby().option("net.mode")) o->value = kModeOff;
+                if (khy::Lobby::Option* o = m_lobby->lobby().option("net.mode")) o->value = kModeOff;
             }
         } else if (value == kModeJoin) {
             m_net->searchLan();
@@ -202,13 +202,13 @@ void HordeModule::setupNet() {
     };
     l.addOption(std::move(mode));
     l.addOption({ "net.game", "Game", { "Searching..." }, 0, false, {}, {} });
-    kke::Lobby::Option join{ "net.join", "Join", {}, 0, false, {}, {} };
+    khy::Lobby::Option join{ "net.join", "Join", {}, 0, false, {}, {} };
     join.onPress = [this]() {
-        const kke::Lobby::Option* game = m_lobby->lobby().option("net.game");
-        std::vector<kke::NetModule::LanGame> games = m_net->lanGames();
-        std::erase_if(games, [](const kke::NetModule::LanGame& g) { return !g.ours; });
+        const khy::Lobby::Option* game = m_lobby->lobby().option("net.game");
+        std::vector<khy::NetModule::LanGame> games = m_net->lanGames();
+        std::erase_if(games, [](const khy::NetModule::LanGame& g) { return !g.ours; });
         if (!game || game->value < 0 || game->value >= static_cast<int>(games.size())) return;
-        const kke::NetModule::LanGame& g = games[static_cast<size_t>(game->value)];
+        const khy::NetModule::LanGame& g = games[static_cast<size_t>(game->value)];
         syncNetPlayers();
         std::string error;
         if (!m_net->join(g.address, g.port, &error)) m_lobby->lobby().toast("Can't join: " + error, 5.0f);
@@ -222,10 +222,10 @@ void HordeModule::setupNet() {
         m_lobby->save();
         syncNetPlayers();
         std::string error;
-        if (!m_net->joinTyped(typed, kke::NetModule::kDefaultPort, &error)) m_lobby->lobby().toast("Can't join: " + error, 5.0f);
+        if (!m_net->joinTyped(typed, khy::NetModule::kDefaultPort, &error)) m_lobby->lobby().toast("Can't join: " + error, 5.0f);
         m_lastNetStatus.clear();
     });
-    if (kke::Lobby::Option* typed = l.option("net.address")) typed->visible = false;
+    if (khy::Lobby::Option* typed = l.option("net.address")) typed->visible = false;
     syncNetPlayers();
 }
 
@@ -237,7 +237,7 @@ void HordeModule::syncNetPlayers() {
     int slot = 0;
     for (const Entry& e : wantedHeroes()) {
         if (e.remote) continue;
-        if (slot >= kke::NetModule::kMaxLocalPlayers) break;
+        if (slot >= khy::NetModule::kMaxLocalPlayers) break;
         int colour = 0;
         const glm::vec3 colours[] = { { 0.95f, 0.72f, 0.25f }, { 0.35f, 0.65f, 1.0f }, { 0.4f, 0.85f, 0.4f }, { 0.9f, 0.4f, 0.75f } };
         for (int c = 0; c < 4; ++c)
@@ -252,13 +252,13 @@ void HordeModule::syncNetPlayers() {
         }
         ++slot;
     }
-    for (int s = std::max(1, slot); s < kke::NetModule::kMaxLocalPlayers; ++s) m_net->removeLocalPlayer(s);
+    for (int s = std::max(1, slot); s < khy::NetModule::kMaxLocalPlayers; ++s) m_net->removeLocalPlayer(s);
 }
 
 void HordeModule::updateNet(float dt) {
     if (!m_net) return;
     m_netTime += dt;
-    const bool online = m_net->role() != kke::NetModule::Role::Offline;
+    const bool online = m_net->role() != khy::NetModule::Role::Offline;
     if (m_wasOnline && !online) {
         if (m_lobby) m_lobby->lobby().toast("Left the online game: " + m_net->statusText(), 6.0f);
         for (size_t i = m_heroes.size(); i-- > 0;)
@@ -271,10 +271,10 @@ void HordeModule::updateNet(float dt) {
     m_wasOnline = online;
 
     if (m_lobby) {
-        kke::Lobby& l = m_lobby->lobby();
-        kke::Lobby::Option* mode = l.option("net.mode");
-        kke::Lobby::Option* game = l.option("net.game");
-        kke::Lobby::Option* join = l.option("net.join");
+        khy::Lobby& l = m_lobby->lobby();
+        khy::Lobby::Option* mode = l.option("net.mode");
+        khy::Lobby::Option* game = l.option("net.game");
+        khy::Lobby::Option* join = l.option("net.join");
         bool rows = false;
         if (mode && game && join) {
             const int want = netHost() ? kModeHost : netClient() ? kModeJoin : mode->value == kModeHost ? kModeOff : mode->value;
@@ -289,7 +289,7 @@ void HordeModule::updateNet(float dt) {
                     m_net->searchLan();
                     m_netSearchAt = m_netTime + kSearchEvery;
                 }
-                for (const kke::NetModule::LanGame& g : m_net->lanGames())
+                for (const khy::NetModule::LanGame& g : m_net->lanGames())
                     if (g.ours) found.push_back(g.hostName + " (" + g.players + ")");
                 if (found.empty()) found.push_back(m_net->searchingLan() ? "Searching..." : "None found yet");
             }
@@ -304,7 +304,7 @@ void HordeModule::updateNet(float dt) {
                 join->visible = any;
                 rows = true;
             }
-            if (kke::Lobby::Option* typed = l.option("net.address"); typed && typed->visible != looking) {
+            if (khy::Lobby::Option* typed = l.option("net.address"); typed && typed->visible != looking) {
                 typed->visible = looking;
                 rows = true;
             }
@@ -335,13 +335,13 @@ void HordeModule::updateNet(float dt) {
 
     // Every other screen's players, where they say they are; in and out
     // as they come and go.
-    const std::vector<kke::net::RemotePlayer>& remote = m_net->remotePlayers();
+    const std::vector<khy::net::RemotePlayer>& remote = m_net->remotePlayers();
     for (size_t i = m_heroes.size(); i-- > 0;) {
         Hero& h = *m_heroes[i];
         if (!h.remote) continue;
-        const auto it = std::find_if(remote.begin(), remote.end(), [&h](const kke::net::RemotePlayer& r) { return r.id == h.netId; });
+        const auto it = std::find_if(remote.begin(), remote.end(), [&h](const khy::net::RemotePlayer& r) { return r.id == h.netId; });
         if (it == remote.end() || m_net->isLocalPlayer(static_cast<uint8_t>(h.netId))) {
-            kke::log::get(name())->info("{} left the fight", h.name);
+            khy::log::get(name())->info("{} left the fight", h.name);
             removeHero(h);
             m_heroes.erase(m_heroes.begin() + static_cast<std::ptrdiff_t>(i));
             continue;
@@ -360,12 +360,12 @@ void HordeModule::updateNet(float dt) {
         h.spin = s.aux / 32.0f * 360.0f;
         if (s.extra.size() >= 3) {
             if (s.extra[0] != h.weapon && s.extra[0] < m_roster.weapons.size()) equip(h, s.extra[0]);
-            h.moveState = kke::int8Value(s.extra[1]); // 255: no move
+            h.moveState = khy::int8Value(s.extra[1]); // 255: no move
             h.netProgress = static_cast<float>(s.extra[2]) / 255.0f;
         }
     }
     if (m_phase != Phase::Lobby)
-        for (const kke::net::RemotePlayer& p : remote) {
+        for (const khy::net::RemotePlayer& p : remote) {
             if (m_net->isLocalPlayer(p.id)) continue;
             bool known = false;
             for (const auto& h : m_heroes) known = known || (h->remote && h->netId == p.id);
@@ -383,13 +383,13 @@ void HordeModule::updateNet(float dt) {
                 h->accessory = e.accessory;
                 h->weapon = e.weapon;
                 spawnHero(*h, p.hasState ? p.state.position : glm::vec3(0.0f, 0.05f, 2.0f));
-                kke::log::get(name())->info("{} joined the fight", h->name);
+                khy::log::get(name())->info("{} joined the fight", h->name);
                 m_heroes.push_back(std::move(h));
             }
         }
     // Our players' ids, for the host's hits.
     for (auto& h : m_heroes)
-        if (!h->remote && h->slot < kke::NetModule::kMaxLocalPlayers) h->netId = m_net->localPlayerId(h->slot);
+        if (!h->remote && h->slot < khy::NetModule::kMaxLocalPlayers) h->netId = m_net->localPlayerId(h->slot);
 }
 
 // Ours, for everyone else; on the host, the horde too.
@@ -397,8 +397,8 @@ void HordeModule::sendNet(float dt) {
     if (!m_net || !m_net->connected()) return;
     for (const auto& hp : m_heroes) {
         const Hero& h = *hp;
-        if (h.remote || h.slot >= kke::NetModule::kMaxLocalPlayers || !h.id) continue;
-        const kke::Combatant& c = m_combat.get(h.id);
+        if (h.remote || h.slot >= khy::NetModule::kMaxLocalPlayers || !h.id) continue;
+        const khy::Combatant& c = m_combat.get(h.id);
         kn::NetPlayerState s;
         s.position = heroFeet(h);
         s.velocity = h.body ? m_rigid->world().characterVelocity(h.body) : h.velocity;
@@ -445,7 +445,7 @@ void HordeModule::sendNet(float dt) {
     m_net->sendEvent(kEventHorde, encode(m));
 }
 
-void HordeModule::sendHeroHit(int foeNet, const kke::AttackDesc& a, const glm::vec3& from, const glm::vec3& point, int byHero) {
+void HordeModule::sendHeroHit(int foeNet, const khy::AttackDesc& a, const glm::vec3& from, const glm::vec3& point, int byHero) {
     if (!m_net || !netClient()) return;
     BlowMsg b;
     b.foe = static_cast<uint16_t>(foeNet);
@@ -459,7 +459,7 @@ void HordeModule::sendHeroHit(int foeNet, const kke::AttackDesc& a, const glm::v
     m_net->sendEvent(kEventHit, encode(b));
 }
 
-void HordeModule::sendHurt(const Hero& h, const kke::AttackDesc& a, const glm::vec3& from, const glm::vec3& point) {
+void HordeModule::sendHurt(const Hero& h, const khy::AttackDesc& a, const glm::vec3& from, const glm::vec3& point) {
     if (!m_net || !netHost() || h.netId < 0) return;
     BlowMsg b;
     b.player = static_cast<uint8_t>(h.netId);
@@ -505,8 +505,8 @@ void HordeModule::sendFx(const Shot* shot, const Mark* mark, const Blast* blast)
     m_net->sendEvent(kEventFx, encode(m));
 }
 
-void HordeModule::onNetEvent(const kke::net::GameEventMsg& e) {
-    auto log = kke::log::get(name());
+void HordeModule::onNetEvent(const khy::net::GameEventMsg& e) {
+    auto log = khy::log::get(name());
     if (e.kind == kEventHorde) {
         if (!netClient() || e.fromPlayer != 0) return; // only the host's horde
         HordeMsg m;
@@ -565,7 +565,7 @@ void HordeModule::onNetEvent(const kke::net::GameEventMsg& e) {
             f->netPos = n.position;
             f->netYaw = n.yaw;
             f->netState = n.state;
-            f->netMove = kke::int8Value(n.move);
+            f->netMove = khy::int8Value(n.move);
             f->netComboHit = n.comboHit;
             f->health = n.health;
             if (n.dead && !f->dead) {
@@ -638,7 +638,7 @@ void HordeModule::onNetEvent(const kke::net::GameEventMsg& e) {
         for (size_t i = 0; i < m_heroes.size(); ++i)
             if (m_heroes[i]->remote && m_heroes[i]->netId == b.player) by = static_cast<int>(i);
         if (by < 0) return; // not someone in this fight
-        kke::AttackDesc a = kke::AttackDesc::light();
+        khy::AttackDesc a = khy::AttackDesc::light();
         a.name = "online";
         a.damage = b.damage;
         a.poiseDamage = b.poise;
@@ -656,7 +656,7 @@ void HordeModule::onNetEvent(const kke::net::GameEventMsg& e) {
         }
         for (auto& h : m_heroes)
             if (!h->remote && h->netId == b.player) {
-                kke::AttackDesc a = kke::AttackDesc::light();
+                khy::AttackDesc a = khy::AttackDesc::light();
                 a.name = "goblin";
                 a.damage = b.damage;
                 a.poiseDamage = b.poise;

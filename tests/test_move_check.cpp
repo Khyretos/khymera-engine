@@ -1,11 +1,11 @@
-#include "kke/net/WorldMoveCheck.h"
+#include "khy/net/WorldMoveCheck.h"
 
 #include <gtest/gtest.h>
 #include <algorithm>
 
-using kke::RigidWorld;
-using kke::net::NetPlayerState;
-using kke::net::WorldMoveCheck;
+using khy::RigidWorld;
+using khy::net::NetPlayerState;
+using khy::net::WorldMoveCheck;
 using Verdict = WorldMoveCheck::Verdict;
 
 namespace {

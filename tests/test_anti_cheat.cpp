@@ -1,13 +1,13 @@
 // The anti-cheat building blocks (docs/ANTI_CHEAT.md): per-role server
 // authority, input sanity checks, sealed game data, shipping builds.
 
-#include "kke/DevTools.h"
-#include "kke/Steps.h"
-#include "kke/InputSanity.h"
-#include "kke/PackSeal.h"
-#include "kke/net/Authority.h"
-#include "kke/net/NetSession.h"
-#include "kke/net/Transport.h"
+#include "khy/DevTools.h"
+#include "khy/Steps.h"
+#include "khy/InputSanity.h"
+#include "khy/PackSeal.h"
+#include "khy/net/Authority.h"
+#include "khy/net/NetSession.h"
+#include "khy/net/Transport.h"
 
 #include <gtest/gtest.h>
 
@@ -19,9 +19,9 @@
 #include <algorithm>
 #include <system_error>
 
-using namespace kke::net;
-using kke::InputSanity;
-namespace seal = kke::seal;
+using namespace khy::net;
+using khy::InputSanity;
+namespace seal = khy::seal;
 
 // ------------------------------------------------------------ authority
 
@@ -82,7 +82,7 @@ struct Match {
         for (auto& c : clients) c->update(now);
     }
     void run(double seconds) {
-        for ([[maybe_unused]] const double t : kke::stepsBelow<double>(0, seconds, 1.0 / 60.0)) step();
+        for ([[maybe_unused]] const double t : khy::stepsBelow<double>(0, seconds, 1.0 / 60.0)) step();
     }
     NetPlayerState hostSees(uint8_t id) {
         for (const RemotePlayer& p : server.players(now))
@@ -307,7 +307,7 @@ namespace {
 struct TempDir {
     std::filesystem::path path;
     TempDir() {
-        path = std::filesystem::temp_directory_path() / ("kke_seal_test_" + std::to_string(std::random_device{}()));
+        path = std::filesystem::temp_directory_path() / ("khy_seal_test_" + std::to_string(std::random_device{}()));
         std::filesystem::create_directories(path / "scripts");
     }
     ~TempDir() {
@@ -402,8 +402,8 @@ TEST(PackSeal, DigestAndBadSealsAreHandled) {
     EXPECT_FALSE(seal::fromJson("not json", out, &error));
     EXPECT_FALSE(error.empty());
     EXPECT_FALSE(seal::fromJson(R"({"format":"other","files":{}})", out, &error));
-    EXPECT_FALSE(seal::fromJson(R"({"format":"kke-seal-1","files":{"a":"zz"}})", out, &error));
-    EXPECT_FALSE(seal::fromJson(R"({"format":"kke-seal-1","files":{},"signature":"12"})", out, &error));
+    EXPECT_FALSE(seal::fromJson(R"({"format":"khy-seal-1","files":{"a":"zz"}})", out, &error));
+    EXPECT_FALSE(seal::fromJson(R"({"format":"khy-seal-1","files":{},"signature":"12"})", out, &error));
     ASSERT_TRUE(seal::fromJson(seal::toJson(a), out, &error)) << error;
     EXPECT_EQ(out.files, a.files);
     EXPECT_FALSE(out.signature.has_value());
@@ -423,17 +423,17 @@ TEST(PackSeal, DigestAndBadSealsAreHandled) {
 
 TEST(DevTools, DebugSwitchesFollowTheBuild) {
 #if defined(_WIN32)
-    _putenv_s("KKE_TEST_DEV_SWITCH", "1");
+    _putenv_s("KHY_TEST_DEV_SWITCH", "1");
 #else
-    setenv("KKE_TEST_DEV_SWITCH", "1", 1);
+    setenv("KHY_TEST_DEV_SWITCH", "1", 1);
 #endif
-    if constexpr (kke::dev::kEnabled) {
-        ASSERT_NE(kke::dev::env("KKE_TEST_DEV_SWITCH"), nullptr);
-        EXPECT_TRUE(kke::dev::flag("KKE_TEST_DEV_SWITCH"));
+    if constexpr (khy::dev::kEnabled) {
+        ASSERT_NE(khy::dev::env("KHY_TEST_DEV_SWITCH"), nullptr);
+        EXPECT_TRUE(khy::dev::flag("KHY_TEST_DEV_SWITCH"));
     } else {
-        EXPECT_EQ(kke::dev::env("KKE_TEST_DEV_SWITCH"), nullptr) << "shipping builds ignore debug switches";
-        EXPECT_FALSE(kke::dev::flag("KKE_TEST_DEV_SWITCH"));
+        EXPECT_EQ(khy::dev::env("KHY_TEST_DEV_SWITCH"), nullptr) << "shipping builds ignore debug switches";
+        EXPECT_FALSE(khy::dev::flag("KHY_TEST_DEV_SWITCH"));
     }
-    EXPECT_FALSE(kke::dev::flag("KKE_TEST_DEV_SWITCH_UNSET"));
-    EXPECT_EQ(kke::dev::env(nullptr), nullptr);
+    EXPECT_FALSE(khy::dev::flag("KHY_TEST_DEV_SWITCH_UNSET"));
+    EXPECT_EQ(khy::dev::env(nullptr), nullptr);
 }

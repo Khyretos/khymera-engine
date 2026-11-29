@@ -13,7 +13,7 @@ engine instead (RayFire's ideas went to the destruction work, for one).
   its bones as sticks when the file has none (most clip packs). A
   person's bones are orange, the rest grey. On the right our UAL
   mannequin plays the same clip through the engine's retargeting
-  (`kke::matchBones`, `kke::retargetAnimations`, with rest matching on
+  (`khy::matchBones`, `khy::retargetAnimations`, with rest matching on
   or off). The panel says how many of the mannequin's bones found a
   partner in the file and which were left at rest. An animal's clips
   play on its own skeleton only. 3ds Max Biped skeletons (`B_L_UpperArm`,
@@ -26,7 +26,7 @@ engine instead (RayFire's ideas went to the destruction work, for one).
   dribble`), when it has one.
 - **Models.** Every model file of a pack, one on a turntable or the
   whole pack in rows. Textures come from the pack's own Unity materials
-  (`kke-materials.json`, through `ModelLoadOptions::textureOverride`),
+  (`khy-materials.json`, through `ModelLoadOptions::textureOverride`),
   so a model shows the texture Unity shows even when its FBX remembers
   some other path. The panel counts triangles, parts, size, bones, clips
   and where each material's texture came from. A rigged person also gets
@@ -47,7 +47,7 @@ engine instead (RayFire's ideas went to the destruction work, for one).
   another pose than the body (spots, tusks) are moved onto it when the
   model loads, and faces a file winds the wrong way are turned round.
 - **Effects.** The packs' particle systems, rebuilt as
-  `kke::ParticleLibrary` effects by `tools/unity_store/unity_particles.py`.
+  `khy::ParticleLibrary` effects by `tools/unity_store/unity_particles.py`.
   Each Unity system became the nearest kind our particles draw (smoke,
   spark, glow, flake, ring) with its colours, sizes, speeds, gravity and
   curves over life; a death sub-emitter became an `onDeath` effect. The
@@ -65,18 +65,18 @@ The packs are paid and never in the repository. Unpack them once
 ```bash
 python3 tools/unity_store/unpack_unitypackage.py <folder of .unitypackage files> assets/unity-store
 python3 tools/unity_store/unity_import.py assets/unity-store       # clip lists, controller graphs
-python3 tools/unity_store/unity_materials.py assets/unity-store    # kke-materials.json per pack
-python3 tools/unity_store/unity_particles.py assets/unity-store    # kke-effects.json per pack
+python3 tools/unity_store/unity_materials.py assets/unity-store    # khy-materials.json per pack
+python3 tools/unity_store/unity_particles.py assets/unity-store    # khy-effects.json per pack
 cmake --build build --target unity_import_demo
 cd build/bin
-KKE_UNITY_STORE_DIR=/path/to/assets/unity-store ./demos/unity_import_demo
+KHY_UNITY_STORE_DIR=/path/to/assets/unity-store ./demos/unity_import_demo
 ```
 
 An exported copy of this demo never holds the packs (they are licensed to whoever bought them): it starts, and a
 card on screen says so. The export prints `needs packs` and the proof table notes it.
 
 The demo finds `assets/unity-store` up from the working folder or the
-executable, else `KKE_UNITY_STORE_DIR`, else `KKE_ASSETS_DIR/unity-store`.
+executable, else `KHY_UNITY_STORE_DIR`, else `KHY_ASSETS_DIR/unity-store`.
 Without any packs it opens with an empty world and a card that says where to put
 them. The mannequin is `assets/animations/UAL1_Standard.fbx` (CC0, in the
 repository).
@@ -88,8 +88,8 @@ How the packs come over as Unity shows them:
 - **One look per animal**: an animal file holding every look at once (six
   tusks, five antlers, grizzly and wild bear bodies, horns on and off, a
   "Magic" glow shell) shows the first of each set
-  (`kke_unity::dropAlternativeParts`); the log says which parts it hid.
-- **Colours**: `unity_materials.py` bakes `<pack>/kke-baked/<material>.png`
+  (`khy_unity::dropAlternativeParts`); the log says which parts it hid.
+- **Colours**: `unity_materials.py` bakes `<pack>/khy-baked/<material>.png`
   for materials with no texture: MalberS' Color4x4 palette as a 4x4 grid
   (Color1 top left, row by row), a plain `_Color` as one colour. Its
   `parts` table gives each prefab part (a tusk beside the skin) its own.
@@ -102,9 +102,9 @@ How the packs come over as Unity shows them:
   `SKM_<Animal>_Animations.fbx` beside it, whose own mesh can differ (the
   elephant's has other UVs: the prefab's texture turned whole faces black).
   The meadow draws the prefab's mesh with the clip file's clips when every
-  bone the skin hangs on is in the clip file (`kke_unity::clipsFitMesh`);
+  bone the skin hangs on is in the clip file (`khy_unity::clipsFitMesh`);
   else the clip file's own mesh. How the clips play on it
-  (`kke_unity::chooseClipBinding`, tasks 137d and 137e) is tried on 8
+  (`khy_unity::chooseClipBinding`, tasks 137d and 137e) is tried on 8
   frames of every clip, in this order, keeping the first that neither
   tears (an edge past x1.6 and 1.25 times what the clip file's own mesh
   does) nor drifts (off the bones the clip file's own mesh hangs on):
@@ -127,23 +127,23 @@ fills in one animal a frame.
 
 | Variable | Effect |
 |---|---|
-| `KKE_UNITY_STORE_DIR=<folder>` | where the unpacked packs are |
-| `KKE_UNITY_AREA=animations\|models\|wildlife\|effects` (or 1-4) | the place to start in |
-| `KKE_UNITY_PACK=<part of a name>` | the pack picked first in every place (the whole name wins, then a name that starts with it) |
-| `KKE_UNITY_FILE=<part of a name>` | the file (Animations), model (Models) or effect (Effects) picked first |
-| `KKE_UNITY_FOCUS=<n>` | follow the n-th animal of the meadow once it is in |
-| `KKE_UNITY_ANIMAL=wolf,fox (malbers),...` | follow these animals one after another (a part of the panel's name: one that starts the name wins, so `deer` is the Deer, not the Reindeer), `KKE_UNITY_ANIMAL_EVERY` seconds each (6) |
-| `KKE_UNITY_CLOSE=1` | a followed animal is framed at its head, close up, from outside the animal as it is posed (pictures; CloseUp.h; the log says which head bone and how far) |
-| `KKE_UNITY_CLIP=death` | the picked animal plays the first of its clips whose name holds that, any case (task 137e) |
-| `KKE_UNITY_ALONE=1` | with `KKE_UNITY_ANIMAL`, only the named animals come to the meadow, so pictures frame them and not a neighbour (task 137d) |
-| `KKE_UNITY_ANIMALS=<n>` | at most this many animals (default 80) |
-| `KKE_ANIMATIONS_DIR=<folder>` | where to look for `UAL1_Standard.fbx` |
-| `KKE_UNITY_BROWSER=1` | open the file browser at the start |
-| `KKE_UNITY_OPAQUE=0` | let a texture's alpha cut holes in materials Unity draws Opaque, as before task 137 (to compare) |
-| `KKE_UNITY_TURN_FACES=0` | leave faces wound against the file's normals as they are |
-| `KKE_UNITY_DRONE=1` | start in the drone camera |
+| `KHY_UNITY_STORE_DIR=<folder>` | where the unpacked packs are |
+| `KHY_UNITY_AREA=animations\|models\|wildlife\|effects` (or 1-4) | the place to start in |
+| `KHY_UNITY_PACK=<part of a name>` | the pack picked first in every place (the whole name wins, then a name that starts with it) |
+| `KHY_UNITY_FILE=<part of a name>` | the file (Animations), model (Models) or effect (Effects) picked first |
+| `KHY_UNITY_FOCUS=<n>` | follow the n-th animal of the meadow once it is in |
+| `KHY_UNITY_ANIMAL=wolf,fox (malbers),...` | follow these animals one after another (a part of the panel's name: one that starts the name wins, so `deer` is the Deer, not the Reindeer), `KHY_UNITY_ANIMAL_EVERY` seconds each (6) |
+| `KHY_UNITY_CLOSE=1` | a followed animal is framed at its head, close up, from outside the animal as it is posed (pictures; CloseUp.h; the log says which head bone and how far) |
+| `KHY_UNITY_CLIP=death` | the picked animal plays the first of its clips whose name holds that, any case (task 137e) |
+| `KHY_UNITY_ALONE=1` | with `KHY_UNITY_ANIMAL`, only the named animals come to the meadow, so pictures frame them and not a neighbour (task 137d) |
+| `KHY_UNITY_ANIMALS=<n>` | at most this many animals (default 80) |
+| `KHY_ANIMATIONS_DIR=<folder>` | where to look for `UAL1_Standard.fbx` |
+| `KHY_UNITY_BROWSER=1` | open the file browser at the start |
+| `KHY_UNITY_OPAQUE=0` | let a texture's alpha cut holes in materials Unity draws Opaque, as before task 137 (to compare) |
+| `KHY_UNITY_TURN_FACES=0` | leave faces wound against the file's normals as they are |
+| `KHY_UNITY_DRONE=1` | start in the drone camera |
 
-`tools/unity_store/unity_probe.py <library> build/bin/tools/kke_model_info > report.txt`
+`tools/unity_store/unity_probe.py <library> build/bin/tools/khy_model_info > report.txt`
 writes a read-only report of what the packs hold and how our loader reads
 them (Unity's import scale, FBX units, skins, bones, prefab scales,
 materials): names and numbers only, so it can be shared without the packs.
@@ -168,7 +168,7 @@ Every demo uses the same layout, the usual third-person one ([docs/INPUT.md, "De
 | Pause menu (Controls page: rebind, Reset) | Esc | Start |
 | Controls bar big / small | H | - |
 
-The demo hangs its own jobs on the shared actions in [UnityImportDemoModule.cpp](src/UnityImportDemoModule.cpp) through `kke::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
+The demo hangs its own jobs on the shared actions in [UnityImportDemoModule.cpp](src/UnityImportDemoModule.cpp) through `khy::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
 
 The panel's first line always says which camera is on and how to fly it.
 The orbit camera stays above the ground and out of rocks and trees (it comes closer instead).
@@ -179,11 +179,11 @@ The orbit camera stays above the ground and out of rocks and trees (it comes clo
 | Unity | Here |
 |---|---|
 | FBX meshes, skeletons, skins, takes | read as they are (ASCII FBX 6.1 too: the CMU mocap packs) |
-| A model's clip splits (Idle, Walk, ... cut from one take by frame range) | `<file>.kke-clips.json` from its `.meta`, read by `loadModel` |
+| A model's clip splits (Idle, Walk, ... cut from one take by frame range) | `<file>.khy-clips.json` from its `.meta`, read by `loadModel` |
 | Humanoid clips | retargeted by bone name onto any of our characters |
-| Prefab material overrides (one model, several skins) | the "Skin" choice, from `looks` in `kke-materials.json` |
-| Materials | the albedo texture each one shows (`kke-materials.json`), found the way Unity's importer finds it (the model's remap, a remap of a model beside it, a `.mat` named like it in `Materials` folders up the tree, the nearest one of that name); the rendering mode: an Opaque material's alpha cuts no holes (`alpha`). Unity's shaders, normal maps from the `.mat` and its colour tint are not read yet |
-| Animator controllers | `<file>.kke-graph.json` (states, blend trees, transitions) for later use with `kke::AnimPlayer`; not played here |
+| Prefab material overrides (one model, several skins) | the "Skin" choice, from `looks` in `khy-materials.json` |
+| Materials | the albedo texture each one shows (`khy-materials.json`), found the way Unity's importer finds it (the model's remap, a remap of a model beside it, a `.mat` named like it in `Materials` folders up the tree, the nearest one of that name); the rendering mode: an Opaque material's alpha cuts no holes (`alpha`). Unity's shaders, normal maps from the `.mat` and its colour tint are not read yet |
+| Animator controllers | `<file>.khy-graph.json` (states, blend trees, transitions) for later use with `khy::AnimPlayer`; not played here |
 | Particle systems in text prefabs | rebuilt as our effects; textures, flipbooks, mesh particles drawn as our kinds |
 | Particle systems in binary prefabs (War FX) | not read yet |
 | Scripts, scenes, shaders | not used: ideas are rebuilt in the engine |

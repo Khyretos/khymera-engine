@@ -1,0 +1,168 @@
+// khy_server: a headless KHY game server (docs/SERVER_HOSTING.md).
+//
+//   ./khy_server                       server.json next to it, or defaults
+//   ./khy_server --name "Kees's world" --password hunter2
+//   docker compose -f build-setup/docker/server/docker-compose.yml up -d
+//
+// Settings, later winning: defaults, server.json (or --config FILE),
+// KHY_SERVER_* environment variables, flags. Console commands on stdin
+// ("help"). Ctrl+C or SIGTERM (docker stop) stops it cleanly.
+
+#include "khy/AssetCatalog.h"
+#include "khy/DataFile.h"
+#include "khy/net/EnetTransport.h"
+#include "khy/net/WebSocketTransport.h"
+#include "khy/server/DedicatedServer.h"
+
+#include <atomic>
+#include <chrono>
+#include <csignal>
+#include <cstdio>
+#include <cstdlib>
+#include <ctime>
+#include <deque>
+#include <filesystem>
+#include <iostream>
+#include <mutex>
+#include <string>
+#include <thread>
+#include <vector>
+
+namespace {
+
+std::atomic<bool> g_signalled{ false };
+extern "C" void onSignal(int) { g_signalled = true; }
+
+std::string stamp() {
+    const std::time_t t = std::time(nullptr);
+    char buf[32];
+    std::tm tm{};
+#ifdef _WIN32
+    localtime_s(&tm, &t);
+#else
+    localtime_r(&t, &tm);
+#endif
+    std::strftime(buf, sizeof buf, "%Y-%m-%d %H:%M:%S", &tm);
+    return buf;
+}
+
+std::mutex g_out;
+void say(const char* level, const std::string& line) {
+    std::lock_guard<std::mutex> lock(g_out);
+    // Flushed every line: a server's log is read as it happens (journald, docker logs).
+    std::cout << stamp() << " " << level << " " << line << '\n' << std::flush;
+}
+
+// Lines typed on stdin, for the main loop. With no terminal (Docker
+// without -it) stdin ends at once, and the server just runs on.
+class Console {
+public:
+    Console() {
+        std::thread([this] {
+            std::string line;
+            while (std::getline(std::cin, line)) {
+                std::lock_guard<std::mutex> lock(m_mutex);
+                m_lines.push_back(line);
+            }
+        }).detach(); // getline can't be interrupted; the process ending ends it
+    }
+    bool next(std::string& line) {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        if (m_lines.empty()) return false;
+        line = std::move(m_lines.front());
+        m_lines.pop_front();
+        return true;
+    }
+
+private:
+    std::mutex m_mutex;
+    std::deque<std::string> m_lines;
+};
+
+} // namespace
+
+int main(int argc, char** argv) {
+    using namespace khy::server;
+    const std::vector<std::string> args(argv + 1, argv + argc);
+    for (const std::string& a : args)
+        if (a == "--help" || a == "-h") {
+            std::cout << ServerConfig::usage();
+            return 0;
+        }
+
+    std::string configPath = "server.json";
+    for (size_t i = 0; i + 1 < args.size(); ++i)
+        if (args[i] == "--config") configPath = args[i + 1];
+    if (const char* v = std::getenv("KHY_SERVER_CONFIG"); v && *v) configPath = v;
+
+    ServerConfig config;
+    std::vector<std::string> errors;
+    const bool explicitConfig = configPath != "server.json";
+    if (explicitConfig && !std::filesystem::exists(khy::datafile::resolve(configPath))) errors.push_back(configPath + ": no such file");
+    config.loadFile(configPath, errors);
+    config.applyEnv([](const char* key) { return std::getenv(key); }, errors);
+    config.applyArgs(args, errors);
+    config.validate(errors);
+    if (!errors.empty()) {
+        for (const std::string& e : errors) say("error", e);
+        say("error", "not started: fix the settings above (--help lists them)");
+        return 2;
+    }
+
+    const std::string exeDir = std::filesystem::path(argv[0]).parent_path().string();
+    const std::string assets = khy::findAssetFolder("assets/synty", { "KHY_ASSETS_DIR", "KHY_SYNTY_DIR" }, exeDir);
+
+    // ENet for PCs and phones; WebSocket on the same port number (TCP) for
+    // games in a browser, unless --no-browsers.
+    auto enetOwned = std::make_unique<khy::net::EnetTransport>();
+    khy::net::EnetTransport& enet = *enetOwned;
+    std::vector<khy::net::MultiTransport::Member> members;
+    members.push_back({ std::move(enetOwned), {} });
+    if (config.browsers) members.push_back({ std::make_unique<khy::net::WebSocketTransport>(), {} });
+    khy::net::MultiTransport transport(std::move(members));
+    DedicatedServer server(config, transport, assets);
+    server.setRawSocket(&enet); // join codes: relay datagrams on the game's own socket
+    server.serviceTransport = [] { return std::make_unique<khy::net::EnetTransport>(); }; // a shared leaderboard server
+    enet.realAddress = [&server](const std::string& host, uint16_t port) { return server.relayedAddress(host, port); };
+    server.log = [](const std::string& s) { say("info", s); };
+    server.warn = [](const std::string& s) { say("warn", s); };
+    say("info", "khy_server starting: " + config.describe());
+    if (!server.start(errors)) {
+        for (const std::string& e : errors) say("error", e);
+        say("error", "not started");
+        return 1;
+    }
+    for (const std::string& w : transport.warnings()) say("warn", "no browser players: " + w);
+    if (config.hasGameSocket())
+        say("info", "ready: players join on UDP port " + std::to_string(config.port) +
+                        (config.browsers && transport.warnings().empty() ? ", browsers on TCP " + std::to_string(config.port) : "") +
+                        (config.relay.empty() ? "" : ", or by join code once the relay gives one") + " (type help for commands)");
+    if (config.hasRole("relay")) say("info", "relay ready on UDP " + std::to_string(config.relayPort) + "-" + std::to_string(config.relayPort + config.relaySlots));
+
+    std::signal(SIGINT, onSignal);
+    std::signal(SIGTERM, onSignal);
+    Console console;
+
+    using clock = std::chrono::steady_clock;
+    const auto start = clock::now();
+    const auto tick = std::chrono::duration_cast<clock::duration>(std::chrono::duration<double>(1.0 / config.tickRate));
+    auto next = start;
+    while (!g_signalled && !server.stopRequested()) {
+        std::string line;
+        while (console.next(line)) {
+            const std::string out = server.command(line);
+            if (!out.empty()) say("info", out);
+        }
+        server.update(std::chrono::duration<double>(clock::now() - start).count());
+        next += tick;
+        const auto now = clock::now();
+        if (next < now) next = now; // fell behind (a slow disk, a paused VM): don't race to catch up
+        std::this_thread::sleep_until(next);
+    }
+    if (g_signalled) say("info", "stopping (signal)");
+    server.stop("the server is stopping");
+    say("info", "stopped; files saved in " + config.saveDir);
+    std::fflush(stdout);
+    // The console thread may be blocked reading stdin: leave without joining it.
+    std::_Exit(0);
+}

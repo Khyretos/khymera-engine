@@ -1,6 +1,6 @@
 # Breakables: any prop bends and breaks
 
-`kke::Breakables` (`kke/Breakables.h`) turns a prop you placed from a
+`khy::Breakables` (`khy/Breakables.h`) turns a prop you placed from a
 model pack (a Synty crate, a barrel, a lamp post, a bottle) into a
 physics object that bends and breaks the way its material would: wood
 splinters, stone breaks into chunks, glass shatters from where it was
@@ -8,7 +8,7 @@ hit, ceramic breaks into shards, metal dents and bends and stays bent.
 The prop keeps its own mesh, UVs and texture; what you see is the model
 itself, cut and bent.
 
-With FEMFX in the build (`KKE_ENABLE_FEMFX`, on in the `everything`
+With FEMFX in the build (`KHY_ENABLE_FEMFX`, on in the `everything`
 presets) pieces bend before they break. Without it, but with Jolt (every
 other desktop and Android build), the same `make()` cuts the prop into
 rigid pieces that break on Jolt instead (see "Without FEMFX" below):
@@ -18,10 +18,10 @@ With neither, `make()` returns 0 and the prop stays as it was.
 ## How it works
 
 1. The prop's triangles are voxelized into tetrahedra
-   (`kke::voxelizeToTets`), within a budget (`maxCells`, 80 by default:
+   (`khy::voxelizeToTets`), within a budget (`maxCells`, 80 by default:
    480 tets, a good prop on min-spec hardware).
 2. The material's fracture pattern cuts the tets into pieces
-   (`kke/VoronoiFracture.h`, `bakeFracture`): splinters along the grain
+   (`khy/VoronoiFracture.h`, `bakeFracture`): splinters along the grain
    for wood, clusters of cells for stone, radial cracks from the hit for
    glass. Metal isn't cut; it bends (FEMFX plasticity).
 3. The mesh is glued to the tets (`embedTrianglesInPieces`), so each
@@ -38,15 +38,15 @@ can break, so a prop never cracks just from being placed.
 ## Use it
 
 ```cpp
-#include "kke/Breakables.h"
+#include "khy/Breakables.h"
 
 // init():
-m_breakables = std::make_unique<kke::Breakables>(app);
+m_breakables = std::make_unique<khy::Breakables>(app);
 
 // after placing a prop:
-kke::BreakKind kind;
-if (kke::guessBreakKind("SM_Prop_Crate_01", kind)) {   // -> Wood
-    kke::Breakables::Options o;
+khy::BreakKind kind;
+if (khy::guessBreakKind("SM_Prop_Crate_01", kind)) {   // -> Wood
+    khy::Breakables::Options o;
     o.kind = kind;
     o.seed = instance * 2654435761u;  // same seed, same pieces
     o.maxSize = 3.0f;                 // trees and houses stay as they are
@@ -120,11 +120,11 @@ so it stands up straight and only bends when something hits it hard.
 
 ## Without FEMFX: rigid pieces on Jolt (ENG-F34)
 
-`kke::RigidFracture` (`kke/RigidFracture.h`) is the chunk-and-bond model
+`khy::RigidFracture` (`khy/RigidFracture.h`) is the chunk-and-bond model
 of NVIDIA Blast (BSD-3), written for our tets and Jolt: the pieces the
 material's pattern cut, a bond wherever two pieces touch (as strong as
-the area they share), and each bond's health. `kke::RigidBreakables`
-(`kke/RigidBreakables.h`) drives Jolt with it:
+the area they share), and each bond's health. `khy::RigidBreakables`
+(`khy/RigidBreakables.h`) drives Jolt with it:
 
 1. The pieces that still hold together are one Jolt body, a compound of
    their convex hulls (pulled 5 mm in, so neighbours don't overlap).
@@ -153,7 +153,7 @@ Strengths per material, N s per m² of bond: glass 120, ceramic 250, wood
 pieces on every machine (`RigidBreakables.TheSameShotBreaksTheSameWay`).
 
 Lua's `breakable.box` uses it too when the game has no FEMFX
-(`kke/ScriptBreakables.h`): the box is drawn from the pieces' outside
+(`khy/ScriptBreakables.h`): the box is drawn from the pieces' outside
 faces, and the broken insides appear (a shade darker) only where two
 pieces have come apart. Glass and ice go through the translucent pass.
 `model = <id from models.load>` draws a model instead (fitted to the box's size, with its own pictures) while the box is whole: a vase
@@ -169,7 +169,7 @@ pinned, so tall props are refused unless `allowToppling`, as with FEMFX).
 ## Weight and supports: columns, frames, collapse
 
 `RigidBreakables::Options::structural` makes a breakable carry its own
-weight (`kke/StressSolver.h`, the idea of NVIDIA Blast's stress solver,
+weight (`khy/StressSolver.h`, the idea of NVIDIA Blast's stress solver,
 written anew; RayFire's "unyielding" and connectivity ideas, learned
 from, nothing copied):
 
@@ -184,7 +184,7 @@ from, nothing copied):
   `maxStressBreaks` a step), and the next solve finds who takes its load.
   Knock out a column and the slab over it hangs off the other columns'
   joints until those bend too far, then it comes down.
-- `kke::makeStructure(parts, materials, options)` builds one from boxes
+- `khy::makeStructure(parts, materials, options)` builds one from boxes
   (`StructurePart`: centre, size, material, anchor, piece size): each box
   is cut into pieces (or kept whole: a steel beam), and boxes are bonded
   wherever their faces meet. `structureMaterial()` has stone, concrete,
@@ -316,7 +316,7 @@ charge's own face, the rest through the wall, all lifted by `chargeLift`
 `chargeCut` (0.15 m), as a sledge's crack is cut, whether the object has real fracture on or not, so a C4 on a
 wall of 0.45 m pieces throws a spray of rubble, not ten slabs (test
 `ScriptBreakables.AChargeCutsItsCoreToRubbleBeforeItThrowsIt`; 0: the pieces it has). A pin on a cut piece
-(`breakable.pin`, kke/BreakablePin.h) goes on with the piece cut from it that holds its point. A charge a little way off (a C4 that landed on the ground by the
+(`breakable.pin`, khy/BreakablePin.h) goes on with the piece cut from it that holds its point. A charge a little way off (a C4 that landed on the ground by the
 wall) still counts while one of the wall's pieces is within `chargeReach`
 (0.65) x its radius: 1.56 m for a C4 of 2.4 m, 0.91 m for a grenade of
 1.4 m. Its core is then round the wall's nearest piece and shrinks to half
@@ -371,7 +371,7 @@ walk-through. Tests: `ScriptBreakables.ACrackedWallIsSolidAndABlastInsideItThrow
 one piece into pieces about `pieceSize` wide where it is, moving as it
 moved: the piece goes (`RigidBreakables::takeChunk`; `takeChunks` takes
 many with one split of each body, as a breach does) and its convex hull
-(`kke::convexHullTriangles`, Jolt's hull builder) is cut along a Voronoi
+(`khy::convexHullTriangles`, Jolt's hull builder) is cut along a Voronoi
 diagram: plane clipping of a convex solid, exact, no voxels. Each new
 piece collides as that hull and is drawn as it; hull faces lying on the
 old piece's outside keep its colour, the rest are fresh insides. The
@@ -414,7 +414,7 @@ Pieces made beforehand break where their bonds are, so every wall breaks
 along the same lines. With `RigidBreakables::Options::fracture.enabled` a
 hard hit first cuts the pieces round it into new ones, sized and turned
 to the hit, and only then breaks bonds as before. The core is
-`kke/ImpactFracture.h`; RigidBreakables does it in
+`khy/ImpactFracture.h`; RigidBreakables does it in
 `engine/src/RigidBreakablesFracture.cpp`.
 
 Learned from, written anew (nothing copied):
@@ -507,17 +507,17 @@ demo's Sledgehammer settings show them). Test `ScriptBreakables.HammerHitsFractu
 a Chaos Buddies wall panel, 4 hits crack 25, 50, 75 and 100% through with 9, 24, 55 and 82 pieces in the crack
 and none loose; the 5th throws 82 out along the swing, and 98% of the panel still stands. Pieces of a burst (burstHold) rubbing the rim of the hole they leave are not counted as blows on it (they broke the rim and half the panel fell). The same holds for `burstQuiet` (1.5 s) after the push, and for the crumbs a thrown piece breaks into in the air (`crumbleSpeed`, `passOnBurst`): their blows on the rim once freed half a concrete panel (PC b39).
 
-## Fracture modes: where a thing gives (task 220c, kke/FractureModes.h)
+## Fracture modes: where a thing gives (task 220c, khy/FractureModes.h)
 A thing does not always break where it is hit. A pillar with a thin waist, hit high on its column, snaps at the waist;
-a bone breaks mid-shaft. `kke::computeFractureModes(fracture)` works out, once, the ways an object most readily comes
+a bone breaks mid-shaft. `khy::computeFractureModes(fracture)` works out, once, the ways an object most readily comes
 apart along its own pieces (its fracture modes: Sellán et al. 2023, "Breaking Good: Fracture Modes for Realtime
 Destruction", arXiv 2111.05249) and stores them in `RigidFracture::modes`. After that every hit
 (`RigidFracture::damage`: contacts, strikes, blasts) is smeared over the object, projected onto the modes, and wears
 down the bonds across the faults it opens, wherever they are, as well as the bonds round the hit.
 
 ```cpp
-kke::RigidFracture f = kke::makeStructure(parts, materials, so); // so.exact = true: flat pieces
-kke::computeFractureModes(f);           // 12 modes; about 1 s for 270 pieces (do it when the level loads)
+khy::RigidFracture f = khy::makeStructure(parts, materials, so); // so.exact = true: flat pieces
+khy::computeFractureModes(f);           // 12 modes; about 1 s for 270 pieces (do it when the level loads)
 breakables.makeStructure(std::move(f), at, options, colors, "level");
 ```
 
@@ -529,14 +529,14 @@ breakables.makeStructure(std::move(f), at, options, colors, "level");
   modes.
 - The runtime cost is one pass over the pieces per mode on a hit (12 x 270 multiply-adds); the cost is when it is
   made.
-- `kke::fractureModeJumps(f, point, radius)` gives each bond's share of a hit (0..1) to show or test the faults.
+- `khy::fractureModeJumps(f, point, radius)` gives each bond's share of a hit (0..1) to show or test the faults.
 
 The destruction demo's last scene, **Fracture modes**, has two such pillars: the left one without modes breaks where
 the ball lands, the right one with modes gives at its waist and its column falls in one piece.
 
-## Bullets, holes and dents (kke::Projectiles, kke::Dents)
+## Bullets, holes and dents (khy::Projectiles, khy::Dents)
 
-A bullet is too small and fast for the physics step, so `kke::Projectiles`
+A bullet is too small and fast for the physics step, so `khy::Projectiles`
 flies it itself: gravity and air drag each step, and a ray along the move
 finds what it hits. By the material there (`materialAt`, or `materialOf`
 by the body's material id) it goes through when it has the energy for
@@ -551,10 +551,10 @@ through planks. Deal the strikes after `step()`: an exit hit still names
 the body the entry hit broke.
 
 ```cpp
-kke::Projectiles shots(world);
-shots.materialAt = [&](const kke::RigidWorld::RayHit& h) { return isSteel(h.body) ? kke::Projectiles::steel() : kke::Projectiles::brick(); };
-shots.onHit = [&](const kke::Projectiles::Hit& h) { app.placeDecal(hole(h)); strikes.push_back(h); };
-shots.fire(muzzle, aim * 380.0f, kke::Projectiles::pistol());
+khy::Projectiles shots(world);
+shots.materialAt = [&](const khy::RigidWorld::RayHit& h) { return isSteel(h.body) ? khy::Projectiles::steel() : khy::Projectiles::brick(); };
+shots.onHit = [&](const khy::Projectiles::Hit& h) { app.placeDecal(hole(h)); strikes.push_back(h); };
+shots.fire(muzzle, aim * 380.0f, khy::Projectiles::pistol());
 // each frame, after the world steps:
 shots.step(dt);
 ```
@@ -564,7 +564,7 @@ Materials (energy soaked per metre, J/m): wood 4000, glass 1500, brick
 through 5 cm of planks with ~360 J left and stops in brick; a 7.62 (~3400
 J) goes through 10 cm of brick. Tests: tests/test_projectiles.cpp.
 
-A plate that dents (`kke::Dents`) also folds and tears (220c-C). `fold(point, dir, along, width, depth)` creases it
+A plate that dents (`khy::Dents`) also folds and tears (220c-C). `fold(point, dir, along, width, depth)` creases it
 along a line through a big blow, the plate bent from side to side (`MaterialInfo::crease`, `foldDepth`); later dents
 measure from the folded shape, so the fold stays. With `tearStretch` set (`MaterialInfo::stretch`), a triangle whose
 side a dent stretched past that share of its length tears away: a hole opens where the plate was pushed hardest
@@ -583,11 +583,11 @@ stops in whichever is nearer and hands it its momentum there
 (`Hit::other`, `Hit::otherBody`). `IPhysicsWorld::physicsImpulse` puts a
 push on one spot: a Jolt body whole at the point, a FEMFX object on its
 corners within the radius, shared by mass, so it dents and cracks there.
-A round that stopped can stay: `kke::StuckRounds` (kke/StuckRounds.h)
+A round that stopped can stay: `khy::StuckRounds` (khy/StuckRounds.h)
 keeps body, local point and way in, follows the body, and draws all of
 them as one small mesh (128 at most, the oldest goes). Guns point where
-you aim and shots wait for the barrel: kke/GunAim.h (`pointGunAt`,
-`ShotGate`). kke_demo and the destruction demo use all of it.
+you aim and shots wait for the barrel: khy/GunAim.h (`pointGunAt`,
+`ShotGate`). khy_demo and the destruction demo use all of it.
 
 Loose single pieces sit on the physics debris layer while they fall
 and gravel always does; plain rays (and the character) don't see it. Bullets and tools that should break them
@@ -596,16 +596,16 @@ too ask for it: `shots.hitsDebris = true`, or
 chisel in demos/destruction_demo; without it, lumps it had broken loose
 never broke again: tests/test_ray_debris.cpp, test_demolition.cpp
 "TheJackhammerBreaksEveryStoneItSitsOn"). Each hit carries `from`, where
-that stretch of flight began, for drawing it: `kke::ShotTrails`
-(kke/ShotTrails.h) turns every bullet's flight into a fading streak, the
+that stretch of flight began, for drawing it: `khy::ShotTrails`
+(khy/ShotTrails.h) turns every bullet's flight into a fading streak, the
 whole path it covered each frame (a rifle bullet goes ~14 m a frame at
 60 fps), and builds camera-facing ribbons for a DynamicMeshRenderer.
-Guns' sounds are in kke/WeaponSounds.h (shots, booms, clicks, a breaker's
+Guns' sounds are in khy/WeaponSounds.h (shots, booms, clicks, a breaker's
 blow, beeps); where to hold a gun or breaker model (grip, support hand,
 muzzle, ejection port, chisel tip, handles) is found on its mesh by
-kke/HandheldFit.h.
+khy/HandheldFit.h.
 
-`kke::Dents` bends a mesh where it's struck (a steel plate, a car door):
+`khy::Dents` bends a mesh where it's struck (a steel plate, a car door):
 `dent(point, dir, radius, depth)` pushes the vertices round the point
 along the blow, with a smooth falloff and a `maxDepth` it never goes
 past, and recomputes the normals. `Dents::box(size, segments)` makes a
@@ -616,7 +616,7 @@ weight: `ScriptBreakables::make(desc, source, /*standing=*/true)` (a
 glass pane or a plank wall that stays up until it's hit, then what lost
 its hold falls; local only).
 
-Three more for demolition and crashes, on `kke::RigidBreakables`:
+Three more for demolition and crashes, on `khy::RigidBreakables`:
 
 - `pulverize(point, radius, upTo, &where, evenHeld)`: loose pieces near
   a point (bodies of at most `upTo` pieces, not held unless `evenHeld`)
@@ -658,17 +658,17 @@ Three ways a thin thing is made, all from the material's numbers
 
 - **A plate** (`breakable.plate{pos, size, material, rotation, color}` -> body;
   `ScriptBreakables::addPlate`): a static sheet that keeps every dent
-  (`kke::Dents`, squares about 2.5 cm wide). Each blow on it (a body that hits
+  (`khy::Dents`, squares about 2.5 cm wide). Each blow on it (a body that hits
   it faster than 1 m/s, at most every 0.15 s per body, or a round from
   `bullet.fire`) goes through `MaterialInfo::impact`: steel dents 1.2 cm under
   the ball that dents cardboard 6.2 cm (build thread, Windows PC, 2026-11-28).
   `breakable.dented(body)` says how deep its deepest dent is.
 - **A hollow model** (`breakable.box{model=...}` of a material with `shell` >
-  0): voxelised, then `kke::keepShell(tets, positions, indices, within)` keeps only the tets within
+  0): voxelised, then `khy::keepShell(tets, positions, indices, within)` keeps only the tets within
   the wall thickness of the model's surface, so a box is hollow inside and as
   light as its walls. It uses a grid of the model's triangles (a hollow 0.6 m box
   in 12 ms instead of 103).
-- **Shell pieces** (the same, broken; `kke::shellTets`): the model's own
+- **Shell pieces** (the same, broken; `khy::shellTets`): the model's own
   surface cut into flat wall pieces instead of voxel slats. Its triangles are
   subdivided, pushed in by the wall thickness into prisms, each split into 3
   tets (Dompierre et al. 1999), and grouped round farthest-point seeds into
@@ -676,12 +676,12 @@ Three ways a thin thing is made, all from the material's numbers
   in 26 ms, broken in 1.9 ms. While whole it dents and folds where it is hit
   (`Item::dents`).
 
-## Pinned points: things stuck to a wall ride its pieces (kke/BreakablePin.h)
+## Pinned points: things stuck to a wall ride its pieces (khy/BreakablePin.h)
 
 A C4 stuck on a brick wall should fall with the brick it sits on when the
-wall breaks, not hang in the air. `kke::pinBreakable` (or
+wall breaks, not hang in the air. `khy::pinBreakable` (or
 `pinBreakableNear`, any piece within a reach) stores the point and its
-surface normal in the piece's own space; `kke::followPin` gives where it is
+surface normal in the piece's own space; `khy::followPin` gives where it is
 now each frame, with `loose` (the piece moved more than 2 cm: it broke out)
 and `gone` (no piece of that breakable left). When real fracture cuts the
 piece again (the object's `version()` changes and the piece is no longer
@@ -694,10 +694,10 @@ Lua: `breakable.pin(pos [, normal [, reach = 0.3]])` -> pin or nil,
 Test: tests/test_breakable_pin.cpp (a Chaos Buddies wall, a charge on the
 far side: the pin goes with its piece).
 
-## Fasteners: nails, screws, bolts, straps and glue (kke/Fasteners.h)
+## Fasteners: nails, screws, bolts, straps and glue (khy/Fasteners.h)
 
 A plank nailed to a post should swing on its last nail and drop when that
-one is pulled. `kke::Fasteners` holds a breakable piece to the piece its
+one is pulled. `khy::Fasteners` holds a breakable piece to the piece its
 shank reaches (of any breakable) or to the world. While the object is whole
 its bonds hold it and the fastener does nothing; once the piece is a body of
 its own, the fastener becomes a joint: a nail or screw a pivot (Ball), a
@@ -716,7 +716,7 @@ piece came from. Tests: tests/test_fasteners.cpp.
 
 Per copy, `breakable.box{tune = {toughness, pierce, shatter, bend,
 thickness, hollow}}` and the Inspector's Model rows scale what its material
-gives (kke/MaterialTuning.h; the way Unreal's material instances,
+gives (khy/MaterialTuning.h; the way Unreal's material instances,
 <https://dev.epicgames.com/documentation/en-us/unreal-engine/instanced-materials-in-unreal-engine>,
 and Unity's MaterialPropertyBlock,
 <https://docs.unity3d.com/ScriptReference/MaterialPropertyBlock.html>, change

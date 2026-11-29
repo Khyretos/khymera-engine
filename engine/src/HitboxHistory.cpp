@@ -1,9 +1,9 @@
-#include "kke/HitboxHistory.h"
+#include "khy/HitboxHistory.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 const HitboxHistory::Pose* findPose(const std::vector<HitboxHistory::Pose>& poses, CombatantId id) {
@@ -90,4 +90,4 @@ void HitboxHistory::restore(CombatWorld& world) {
     m_saved.clear();
 }
 
-} // namespace kke
+} // namespace khy

@@ -6,7 +6,7 @@
 --- Records what the window shows, with the game's sound, to an AV1 WebM file: a trailer or a cutscene (Application::startVideoRecording).
 video = {}
 
---- A relative file goes in the game's folder. With KKE_FIXED_DT every frame is one picture, so a slow computer still
+--- A relative file goes in the game's folder. With KHY_FIXED_DT every frame is one picture, so a slow computer still
 --- makes a smooth film. Gives nil and the reason when it can't record (no recording in this build, one already
 --- going, no renderer).
 ---@param file string Where to write the .webm

@@ -6,14 +6,14 @@ docs or the research notes, so none is guessed. Each is either original work (th
 
 ## Destruction and physics
 
-- `engine/include/kke/Ragdoll.h`, `engine/src/Ragdoll.cpp`: the joint limits (stiff back 25/15/15
+- `engine/include/khy/Ragdoll.h`, `engine/src/Ragdoll.cpp`: the joint limits (stiff back 25/15/15
   degrees, neck 45/35/20, legs mostly forward and back) and the spring-driven joints. Perhaps
   from Jolt's ragdoll sample or from anatomy tables; no source named.
-- `engine/include/kke/PoweredRagdoll.h`: the muscle-tone idea is from the video "Improving
+- `engine/include/khy/PoweredRagdoll.h`: the muscle-tone idea is from the video "Improving
   ragdolls forever" (youtu.be/yY6vck8SuCY); its author is not recorded in the repo. A web search
   (2026-11-26) did not find the video's page, so the author stays unknown: Kees may know it.
 - `engine/src/ClothGpu.cpp`, `engine/src/HumanClothes.cpp`, `engine/src/VrmClothes.cpp`: cloth
-  set-up around Jolt cloth; check against kke/Cloth.h's credit.
+  set-up around Jolt cloth; check against khy/Cloth.h's credit.
 - `engine/src/backends/jolt/JoltWorld.cpp`: Jolt itself is in docs/DEPENDENCIES.md; any Jolt
   sample code that was followed is not named.
 - `engine/src/RigidWorld2D.cpp`: Box2D v3 is in docs/DEPENDENCIES.md; "Hertz" there is Box2D's
@@ -40,7 +40,7 @@ Animation, then rendering, then AI and procedural (task 60).
 ## Animation (60d)
 
 (Correction in 60f: MotionLimits and StairGait do have a credit in their headers; their .cpp files now point at it.)
-- `engine/src/AutoRig.cpp`, `kke/AutoRig.h`: skin weights from the nearest bone segments, smoothed;
+- `engine/src/AutoRig.cpp`, `khy/AutoRig.h`: skin weights from the nearest bone segments, smoothed;
   related to "automatic skinning" literature (for example Baran and Popovic 2007, Pinocchio) but
   the code does not say so; not guessed.
 - `engine/src/BigCrowd.cpp` (shortest-path tree over the links), `engine/shaders/crowd_sim.comp`,
@@ -64,7 +64,7 @@ Done in 60f: 56 .cpp files whose own header holds the credit now say "Credit: se
 rendering, physics, AI, procedural, net, storage, voice); Crowd.h credits DetourCrowd.
 
 - `engine/src/ai/Species.cpp`: animal species rules; no source named.
-- `engine/include/kke/City.h`, `engine/src/City.cpp`, `EditorCityUi.cpp`: city layout; the research
+- `engine/include/khy/City.h`, `engine/src/City.cpp`, `EditorCityUi.cpp`: city layout; the research
   note procedural-worlds.md may name sources (Parish and Muller 2001 is the usual one); the code
   does not.
 - `engine/src/ScriptTerrain.cpp`, `TerrainStream.cpp`: chunked terrain with distance LOD; no source.

@@ -469,7 +469,7 @@ uint32_t findMemoryTypeIndex(VkPhysicalDevice physicalDevice, VkMemoryRequiremen
         }
     }
 
-    // kke: devices where every device-local type is also host-visible (integrated GPUs,
+    // khy: devices where every device-local type is also host-visible (integrated GPUs,
     // software Vulkan, some resizable-BAR setups) have no invisible heap: take any device-local type.
     if (bestCandidate == UINT32_MAX && requestedProperties == VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) {
         for (uint32_t i = 0; i < memProperties.memoryTypeCount; i++) {

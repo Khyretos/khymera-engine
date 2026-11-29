@@ -11,7 +11,7 @@
 # --- Games and demos, as they start
 starter_game
 cookbook
-kke_demo
+khy_demo
 sandbox
 rmlui_demo
 imgui_demo
@@ -35,59 +35,59 @@ biomes
 rollback_fight
 kreative_destruction
 
-# --- Render settings: kke_demo under each hardware target and tier
-kke_demo KKE_TARGET=desktop
-kke_demo KKE_TARGET=steam-deck
-kke_demo KKE_TARGET=software-gpu
-kke_demo KKE_TARGET=android KKE_WINDOW=405x720 KKE_ORIENTATION=portrait
-kke_demo KKE_RENDERER=gl
+# --- Render settings: khy_demo under each hardware target and tier
+khy_demo KHY_TARGET=desktop
+khy_demo KHY_TARGET=steam-deck
+khy_demo KHY_TARGET=software-gpu
+khy_demo KHY_TARGET=android KHY_WINDOW=405x720 KHY_ORIENTATION=portrait
+khy_demo KHY_RENDERER=gl
 
 # --- Render passes one by one (each is off or on by default depending on the target)
-sandbox KKE_TARGET=desktop KKE_TAA=1 KKE_BLOOM=1 KKE_DOF=1 KKE_MOTION_BLUR=1
-sandbox KKE_TARGET=desktop KKE_SMAA=1 KKE_MSAA=4 KKE_OCCLUSION=1 KKE_GPU_OCCLUSION=1
-sandbox KKE_TARGET=desktop KKE_GI=1 KKE_PROBE_VISIBILITY=1 KKE_VOLUMETRIC_FOG=1 KKE_CLOUDS_FULL_RES=1
-sandbox KKE_TARGET=desktop KKE_UPSCALER=fsr1
-sandbox KKE_TARGET=desktop KKE_UPSCALER=fsr2
-sandbox KKE_TARGET=desktop KKE_UPSCALER=fsr3 KKE_FRAME_GENERATION=1
-sandbox KKE_TARGET=desktop KKE_VRS_MODE=both KKE_VRS_STRENGTH=1
-particles_demo KKE_TARGET=desktop KKE_RAY_SELFTEST=1
+sandbox KHY_TARGET=desktop KHY_TAA=1 KHY_BLOOM=1 KHY_DOF=1 KHY_MOTION_BLUR=1
+sandbox KHY_TARGET=desktop KHY_SMAA=1 KHY_MSAA=4 KHY_OCCLUSION=1 KHY_GPU_OCCLUSION=1
+sandbox KHY_TARGET=desktop KHY_GI=1 KHY_PROBE_VISIBILITY=1 KHY_VOLUMETRIC_FOG=1 KHY_CLOUDS_FULL_RES=1
+sandbox KHY_TARGET=desktop KHY_UPSCALER=fsr1
+sandbox KHY_TARGET=desktop KHY_UPSCALER=fsr2
+sandbox KHY_TARGET=desktop KHY_UPSCALER=fsr3 KHY_FRAME_GENERATION=1
+sandbox KHY_TARGET=desktop KHY_VRS_MODE=both KHY_VRS_STRENGTH=1
+particles_demo KHY_TARGET=desktop KHY_RAY_SELFTEST=1
 
 # --- Destruction: each tool breaking things on its own
-destruction_demo KKE_DESTRUCT_AUTOFIRE=20 KKE_DESTRUCT_TOOL=2
-destruction_demo KKE_DESTRUCT_AUTOFIRE=20 KKE_DESTRUCT_TOOL=5
-destruction_demo KKE_DESTRUCT_AUTOFIRE=20 KKE_DESTRUCT_TOOL=6 KKE_DESTRUCT_DETONATE=120
-destruction_demo KKE_DESTRUCT_AUTOFIRE=20 KKE_DESTRUCT_TOOL=8
-destruction_demo KKE_DESTRUCT_AUTOFIRE=20 KKE_DESTRUCT_TOOL=3
+destruction_demo KHY_DESTRUCT_AUTOFIRE=20 KHY_DESTRUCT_TOOL=2
+destruction_demo KHY_DESTRUCT_AUTOFIRE=20 KHY_DESTRUCT_TOOL=5
+destruction_demo KHY_DESTRUCT_AUTOFIRE=20 KHY_DESTRUCT_TOOL=6 KHY_DESTRUCT_DETONATE=120
+destruction_demo KHY_DESTRUCT_AUTOFIRE=20 KHY_DESTRUCT_TOOL=8
+destruction_demo KHY_DESTRUCT_AUTOFIRE=20 KHY_DESTRUCT_TOOL=3
 
 # --- Crowd and town: each camera
 
 # --- Dungeon
 dungeon_demo
-dungeon_demo KKE_TARGET=desktop
+dungeon_demo KHY_TARGET=desktop
 
 # --- Heavy programs: a small window, the lowest tier and few frames, so they finish under software Vulkan at -O0.
-# A run that still goes too long gets SIGTERM and writes its counters first (kke::installCoverageFlush).
-walk_demo KKE_WINDOW=640x360 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=30
-cloth_demo KKE_WINDOW=640x360 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=30
-water_demo KKE_WINDOW=640x360 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=30
-voxel_demo KKE_WINDOW=640x360 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=30
-character_creator KKE_WINDOW=640x360 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=30
-chaos_buddies KKE_WINDOW=640x360 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=30
-crowd_demo KKE_CROWD_VIEW=street KKE_WINDOW=640x360 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=30
-crowd_demo KKE_CROWD_VIEW=drone KKE_WINDOW=640x360 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=30
-crowd_demo KKE_CROWD_VIEW=fly KKE_WINDOW=640x360 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=30
-crowd_demo KKE_CROWD_VIEW=plaza KKE_WINDOW=640x360 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=30
-crowd_demo KKE_CROWD_VIEW=block KKE_TOWN_REGION=dutch KKE_WINDOW=640x360 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=30
+# A run that still goes too long gets SIGTERM and writes its counters first (khy::installCoverageFlush).
+walk_demo KHY_WINDOW=640x360 KHY_TARGET=software-gpu KHY_QUIT_AT_FRAME=30
+cloth_demo KHY_WINDOW=640x360 KHY_TARGET=software-gpu KHY_QUIT_AT_FRAME=30
+water_demo KHY_WINDOW=640x360 KHY_TARGET=software-gpu KHY_QUIT_AT_FRAME=30
+voxel_demo KHY_WINDOW=640x360 KHY_TARGET=software-gpu KHY_QUIT_AT_FRAME=30
+character_creator KHY_WINDOW=640x360 KHY_TARGET=software-gpu KHY_QUIT_AT_FRAME=30
+chaos_buddies KHY_WINDOW=640x360 KHY_TARGET=software-gpu KHY_QUIT_AT_FRAME=30
+crowd_demo KHY_CROWD_VIEW=street KHY_WINDOW=640x360 KHY_TARGET=software-gpu KHY_QUIT_AT_FRAME=30
+crowd_demo KHY_CROWD_VIEW=drone KHY_WINDOW=640x360 KHY_TARGET=software-gpu KHY_QUIT_AT_FRAME=30
+crowd_demo KHY_CROWD_VIEW=fly KHY_WINDOW=640x360 KHY_TARGET=software-gpu KHY_QUIT_AT_FRAME=30
+crowd_demo KHY_CROWD_VIEW=plaza KHY_WINDOW=640x360 KHY_TARGET=software-gpu KHY_QUIT_AT_FRAME=30
+crowd_demo KHY_CROWD_VIEW=block KHY_TOWN_REGION=dutch KHY_WINDOW=640x360 KHY_TARGET=software-gpu KHY_QUIT_AT_FRAME=30
 
-# --- The editor, in the starter game (KKE_EDITOR=1), one run a workspace and a few of its panels. The editor's panels
+# --- The editor, in the starter game (KHY_EDITOR=1), one run a workspace and a few of its panels. The editor's panels
 # are about a third of the game-modules lines and only run when it is open. 1280x720, 90 frames, commands from frame 40.
-starter_game KKE_EDITOR=1 KKE_WINDOW=1280x720 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=90 KKE_EDITOR_RUN=40:workspace.code
-starter_game KKE_EDITOR=1 KKE_WINDOW=1280x720 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=90 KKE_EDITOR_RUN=40:workspace.scene
-starter_game KKE_EDITOR=1 KKE_WINDOW=1280x720 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=90 KKE_EDITOR_RUN=40:workspace.graph
-starter_game KKE_EDITOR=1 KKE_WINDOW=1280x720 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=90 KKE_EDITOR_RUN=40:workspace.procedural
-starter_game KKE_EDITOR=1 KKE_WINDOW=1280x720 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=90 KKE_EDITOR_RUN=40:workspace.animation
-starter_game KKE_EDITOR=1 KKE_WINDOW=1280x720 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=90 KKE_EDITOR_RUN=40:workspace.assets
-starter_game KKE_EDITOR=1 KKE_WINDOW=1280x720 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=90 KKE_EDITOR_RUN=40:workspace.ui
-starter_game KKE_EDITOR=1 KKE_WINDOW=1280x720 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=90 KKE_EDITOR_RUN=40:view.settings,45:view.files
-starter_game KKE_EDITOR=1 KKE_WINDOW=1280x720 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=90 KKE_EDITOR_RUN=40:workspace.animation KKE_EDITOR_CLIP=Player:Idle_Loop KKE_EDITOR_CLIP_FRAME=12 KKE_EDITOR_CLIP_BONE=upperarm_r KKE_EDITOR_CLIP_TAB=fixes
-starter_game KKE_EDITOR=1 KKE_WINDOW=1280x720 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=90 KKE_EDITOR_SELECT=@player
+starter_game KHY_EDITOR=1 KHY_WINDOW=1280x720 KHY_TARGET=software-gpu KHY_QUIT_AT_FRAME=90 KHY_EDITOR_RUN=40:workspace.code
+starter_game KHY_EDITOR=1 KHY_WINDOW=1280x720 KHY_TARGET=software-gpu KHY_QUIT_AT_FRAME=90 KHY_EDITOR_RUN=40:workspace.scene
+starter_game KHY_EDITOR=1 KHY_WINDOW=1280x720 KHY_TARGET=software-gpu KHY_QUIT_AT_FRAME=90 KHY_EDITOR_RUN=40:workspace.graph
+starter_game KHY_EDITOR=1 KHY_WINDOW=1280x720 KHY_TARGET=software-gpu KHY_QUIT_AT_FRAME=90 KHY_EDITOR_RUN=40:workspace.procedural
+starter_game KHY_EDITOR=1 KHY_WINDOW=1280x720 KHY_TARGET=software-gpu KHY_QUIT_AT_FRAME=90 KHY_EDITOR_RUN=40:workspace.animation
+starter_game KHY_EDITOR=1 KHY_WINDOW=1280x720 KHY_TARGET=software-gpu KHY_QUIT_AT_FRAME=90 KHY_EDITOR_RUN=40:workspace.assets
+starter_game KHY_EDITOR=1 KHY_WINDOW=1280x720 KHY_TARGET=software-gpu KHY_QUIT_AT_FRAME=90 KHY_EDITOR_RUN=40:workspace.ui
+starter_game KHY_EDITOR=1 KHY_WINDOW=1280x720 KHY_TARGET=software-gpu KHY_QUIT_AT_FRAME=90 KHY_EDITOR_RUN=40:view.settings,45:view.files
+starter_game KHY_EDITOR=1 KHY_WINDOW=1280x720 KHY_TARGET=software-gpu KHY_QUIT_AT_FRAME=90 KHY_EDITOR_RUN=40:workspace.animation KHY_EDITOR_CLIP=Player:Idle_Loop KHY_EDITOR_CLIP_FRAME=12 KHY_EDITOR_CLIP_BONE=upperarm_r KHY_EDITOR_CLIP_TAB=fixes
+starter_game KHY_EDITOR=1 KHY_WINDOW=1280x720 KHY_TARGET=software-gpu KHY_QUIT_AT_FRAME=90 KHY_EDITOR_SELECT=@player

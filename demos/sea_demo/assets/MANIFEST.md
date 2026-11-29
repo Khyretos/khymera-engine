@@ -42,9 +42,9 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Pirate_Pack/OBJ/SM_Veh_Veh_Boat_Large_01_Rigging.obj` (426.6 KB)
 - `synty/POLYGON_Goblin_War_Camp/Textures/FX/Wind.png` (421.0 KB)
 - `unity-store/Crafting Mecanim Animation Pack FREE/Assets/ExplosiveLLC/Crafting Mecanim Animation Pack FREE/Props/Box.FBX` (65.3 KB)
-- `unity-store/RPG Character Mecanim Animation Pack FREE/kke-baked/Water.png` (0.1 KB)
+- `unity-store/RPG Character Mecanim Animation Pack FREE/khy-baked/Water.png` (0.1 KB)
 
 ## Named but not found (0)
 
-Made at run time, downloaded by `kke_assets`, or in a pack this machine doesn't have.
+Made at run time, downloaded by `khy_assets`, or in a pack this machine doesn't have.
 

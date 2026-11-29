@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Task 124, shader safety: runs every demo (and, with --games, every game)
-# for a while under GPU-assisted validation (KKE_GPU_AV=1, kke::VulkanDevice):
+# for a while under GPU-assisted validation (KHY_GPU_AV=1, khy::VulkanDevice):
 # the Khronos validation layer adds a bounds check to every buffer and
 # descriptor index each shader uses and reports the shader and line of any
 # that is out of range. Robust buffer access is off on our device, so such
 # an index is a real write or read somewhere in GPU memory: the class of bug
-# that freezes a driver. Also runs the MPM water's NaN test (kke_tests
+# that freezes a driver. Also runs the MPM water's NaN test (khy_tests
 # MpmWaterGpu.*) the same way.
 #
 #   tools/ci/gpu_av_demos.sh [--games] [BIN_DIR] [OUT_DIR]
@@ -13,7 +13,7 @@
 # BIN_DIR is the build's bin folder (default build/bin). OUT_DIR keeps one log
 # per run and report.md (default a temporary folder, printed at the end).
 # Needs the validation layer (apt install vulkan-validationlayers). Frames:
-# KKE_QUIT_AT_FRAME (default 600; GPU-assisted runs are several times
+# KHY_QUIT_AT_FRAME (default 600; GPU-assisted runs are several times
 # slower), at a fixed 1/60 s step so every run sees the same frames.
 # Without a screen it runs under xvfb-run; without a GPU set
 # VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json (lavapipe).
@@ -26,10 +26,10 @@ if [ "${1:-}" = "--games" ]; then
 	shift
 fi
 bin="$(cd "${1:-build/bin}" && pwd)"
-out="${2:-$(mktemp -d -t kke-gpuav-XXXXXX)}"
+out="${2:-$(mktemp -d -t khy-gpuav-XXXXXX)}"
 mkdir -p "$out"
 out="$(cd "$out" && pwd)"
-frames="${KKE_QUIT_AT_FRAME:-600}"
+frames="${KHY_QUIT_AT_FRAME:-600}"
 
 # The UI library samples have no engine scene of their own.
 skip=" imgui_demo rmlui_demo "
@@ -59,17 +59,17 @@ details=""
 # First prove the layer's GPU-assisted checks run here at all: a 0 from a
 # layer that never checked proves nothing (docs/QUALITY.md). The canary makes
 # one write past the end of a buffer and must see it reported.
-canary="$bin/tools/kke_sync_canary"
+canary="$bin/tools/khy_sync_canary"
 if [ -x "$canary" ]; then
 	"$canary" --gpu-av >"$out/canary.log" 2>&1
 	canaryStatus=$?
 	if [ "$canaryStatus" -ne 0 ]; then
 		echo "FAIL canary: GPU-assisted validation does not run here (exit $canaryStatus; $out/canary.log). The demo results would prove nothing."
-		echo "| kke_sync_canary --gpu-av | NOT OK (exit $canaryStatus): GPU-assisted validation does not run here | | |" >>"$report"
+		echo "| khy_sync_canary --gpu-av | NOT OK (exit $canaryStatus): GPU-assisted validation does not run here | | |" >>"$report"
 		exit 1
 	fi
 	echo "ok    canary: a write past the end of a buffer is reported"
-	echo "| kke_sync_canary --gpu-av | the known out-of-range write was reported | | |" >>"$report"
+	echo "| khy_sync_canary --gpu-av | the known out-of-range write was reported | | |" >>"$report"
 else
 	echo "warning: no $canary, so nothing proves the checks run"
 fi
@@ -80,9 +80,9 @@ check() {
 	shift 2
 	local log="$out/$name.log"
 	(cd "$dir" &&
-		KKE_GPU_AV=1 KKE_QUIT_AT_FRAME="$frames" KKE_FIXED_DT=60 KKE_MAIN_MENU=0 KKE_SKIP_INTRO=1 \
-			KKE_WINDOW="${KKE_WINDOW:-1280x720}" \
-			timeout "${KKE_DEMO_TIMEOUT:-900}" bash -c "$(declare -f run); run $(printf '%q ' "$@")" >"$log" 2>&1)
+		KHY_GPU_AV=1 KHY_QUIT_AT_FRAME="$frames" KHY_FIXED_DT=60 KHY_MAIN_MENU=0 KHY_SKIP_INTRO=1 \
+			KHY_WINDOW="${KHY_WINDOW:-1280x720}" \
+			timeout "${KHY_DEMO_TIMEOUT:-900}" bash -c "$(declare -f run); run $(printf '%q ' "$@")" >"$log" 2>&1)
 	local status=$?
 	checked=$((checked + 1))
 	local summary errors distinct result
@@ -90,7 +90,7 @@ check() {
 	errors="$(grep -c 'Validation Error' "$log" || true)"
 	# Distinct messages: the VUID (or the message's first words when it has none).
 	distinct="$(grep -o 'Validation Error: \[ [^]]* \]' "$log" | sort | uniq -c | sort -rn)"
-	if grep -q 'KKE_GPU_AV is set but the validation layer is not installed' "$log"; then
+	if grep -q 'KHY_GPU_AV is set but the validation layer is not installed' "$log"; then
 		result="NO LAYER"
 		failed=1
 	elif [ "$errors" -gt 0 ]; then
@@ -127,10 +127,10 @@ if [ "$games" -eq 1 ]; then
 		check "game-$(basename "$exe")" "$(dirname "$exe")" "./$(basename "$exe")"
 	done
 fi
-if [ -x "$bin/tests/kke_tests" ]; then
-	check "kke_tests-MpmWaterGpu" "$bin" ./tests/kke_tests --gtest_filter='MpmWaterGpu.*'
-elif [ -x "$bin/kke_tests" ]; then
-	check "kke_tests-MpmWaterGpu" "$bin" ./kke_tests --gtest_filter='MpmWaterGpu.*'
+if [ -x "$bin/tests/khy_tests" ]; then
+	check "khy_tests-MpmWaterGpu" "$bin" ./tests/khy_tests --gtest_filter='MpmWaterGpu.*'
+elif [ -x "$bin/khy_tests" ]; then
+	check "khy_tests-MpmWaterGpu" "$bin" ./khy_tests --gtest_filter='MpmWaterGpu.*'
 fi
 
 [ "$checked" -gt 0 ] || {

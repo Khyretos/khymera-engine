@@ -6,24 +6,24 @@
 //
 // Muscle tone after Kees's video "Improving ragdolls forever" (youtu.be/yY6vck8SuCY): limp joints
 // keep a little tension toward their rest (knees ~12, elbows ~15 degrees bent, fingers curled).
-#include "kke/modules/EditorModule.h"
+#include "khy/modules/EditorModule.h"
 
 #include "EditorWindows.h"
-#include "kke/Application.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/Log.h"
-#include "kke/ScriptRagdoll.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/Log.h"
+#include "khy/ScriptRagdoll.h"
+#include "khy/modules/ScriptModule.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <cfloat>
 #include <cstdio>
 #include <filesystem>
 #include <string>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 
@@ -185,4 +185,4 @@ void EditorModule::ragdollPanel() {
     gui::end();
 }
 
-} // namespace kke
+} // namespace khy

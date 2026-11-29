@@ -1,7 +1,7 @@
 #include "RmlAccess.h"
-#include "kke/Parse.h"
+#include "khy/Parse.h"
 
-#include "kke/Localization.h"
+#include "khy/Localization.h"
 
 #include <RmlUi/Core/ComputedValues.h>
 #include <RmlUi/Core/Context.h>
@@ -16,7 +16,7 @@
 #include <cstdlib>
 #include <unordered_map>
 
-namespace kke::ui {
+namespace khy::ui {
 
 namespace {
 
@@ -90,7 +90,7 @@ AccessRole roleOf(Rml::Element& e, int& level) {
 void collectText(Rml::Element& e, std::string& out) {
     if (!e.IsVisible()) return;
     if (auto* text = dynamic_cast<Rml::ElementText*>(&e)) {
-        // Right-to-left text is drawn in display order (kke::bidi): a screen
+        // Right-to-left text is drawn in display order (khy::bidi): a screen
         // reader gets it back in logical order, as it is read.
         out += Localization::get().logical(text->GetText());
         out += ' ';
@@ -175,7 +175,7 @@ struct Builder {
         case AccessRole::ProgressIndicator: {
             n.hasNumber = true;
             const std::string v = control ? control->GetValue() : attr(e, "value");
-            n.number = kke::toDouble((v.empty() ? attr(e, "aria-valuenow") : v).c_str());
+            n.number = khy::toDouble((v.empty() ? attr(e, "aria-valuenow") : v).c_str());
             n.minimum = e.GetAttribute<double>("min", e.GetAttribute<double>("aria-valuemin", 0.0));
             n.maximum = e.GetAttribute<double>("max", e.GetAttribute<double>("aria-valuemax", role == AccessRole::Slider ? 100.0 : 1.0));
             n.step = e.GetAttribute<double>("step", 0.0);
@@ -400,4 +400,4 @@ std::string spoken(const AccessNode& node) {
     return out;
 }
 
-} // namespace kke::ui
+} // namespace khy::ui

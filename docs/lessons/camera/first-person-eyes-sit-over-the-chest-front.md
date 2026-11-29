@@ -9,7 +9,7 @@ tasks: [229, 225, 224]
 tags: [first person, body, legs, feet, look down, eyes, neck, fold, camera]
 what: "Task 229b: looking down at -60 in Chaos Buddies (MVP13/14) and Kreative Destruction (M8) showed only the hands, no body or legs. Moving the eyes back (CB) put the camera in the chest; moving them forward (KD M9) put the feet behind the view's lower edge at -60."
 why: "Kees: full-body first person, look down and see your own legs and feet."
-how: "kke::FirstPersonBody measured on the mannequin (CPU skin, a ray from the eye to every leg vertex that faces it): the eyes 0.11 m ahead of the head joint, just over the chest front (less and the chest hides the legs); no lean until -54 degrees, then eased in to 0.19 m more straight down, so at -70 to -90 the legs and both feet show past the belly. The neck folds with the head by default (foldNeck), so no collar or neck skin sits under the eyes."
+how: "khy::FirstPersonBody measured on the mannequin (CPU skin, a ray from the eye to every leg vertex that faces it): the eyes 0.11 m ahead of the head joint, just over the chest front (less and the chest hides the legs); no lean until -54 degrees, then eased in to 0.19 m more straight down, so at -70 to -90 the legs and both feet show past the belly. The neck folds with the head by default (foldNeck), so no collar or neck skin sits under the eyes."
 purpose: "Every game with a drawn body in first person (template, CB, KD)."
 kees: "look down and you see your legs and feet"
 source: "List thread 2026-11-25 (task 229b). Test FirstPersonBody.LookingDownShowsTheLegsAndFeetIfInstalled."

@@ -1,11 +1,11 @@
-#include "kke/EditorProps.h"
+#include "khy/EditorProps.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <string>
 
-namespace kke::editor {
+namespace khy::editor {
 
 namespace {
 
@@ -88,4 +88,4 @@ bool apply(const Prop& prop, const PropValue& value) {
     return true;
 }
 
-} // namespace kke::editor
+} // namespace khy::editor

@@ -1,7 +1,7 @@
-# Menus, pause and settings (kke::GameShellModule)
+# Menus, pause and settings (khy::GameShellModule)
 
 Every Khymera game has the same menus in the same places, so a player who knows
-one game knows them all (Kees, 2026-09-28). They look like the kke_demo
+one game knows them all (Kees, 2026-09-28). They look like the khy_demo
 pause menu (a column of rows on the left over the dimmed game) and work the
 same with a **controller**, the **keyboard** and the **mouse**.
 
@@ -19,7 +19,7 @@ same with a **controller**, the **keyboard** and the **mouse**.
 - **Local play freezes everyone** while the pause menu is open
   (`Application::setPaused`). **Online the game keeps running**: the menu
   says so at the top.
-- A game with a lobby (`kke::LobbyModule`) goes from Play to its lobby:
+- A game with a lobby (`khy::LobbyModule`) goes from Play to its lobby:
   that is where the game type is picked and **every controller is set up
   before a match** (press A to join). In the lobby, Select (or its
   "Settings and quit" row) opens the pause menu.
@@ -28,7 +28,7 @@ same with a **controller**, the **keyboard** and the **mouse**.
   it is plugged in, full screen or not. Lua: `window.displays()` lists them
   (name, width, height, refresh, scale, primary), `window.display(n)`
   moves there, `window.fullscreen(on)`.
-- **Frame rate on screen** (`graphics.fpsCounter`, kke/FpsCounter.h): Off,
+- **Frame rate on screen** (`graphics.fpsCounter`, khy/FpsCounter.h): Off,
   Frames a second, or With frame time. One big number at the top left of
   every game and demo, over its menus too: green while the frame holds 60,
   amber from 30, red under. It is the average of the last half second,
@@ -36,12 +36,12 @@ same with a **controller**, the **keyboard** and the **mouse**.
   frame in milliseconds and the slowest frame of the last two seconds
   ("low"). Off by default for players; a demo can turn it on
   (`app.debugUi().setFpsCounter(1)`; the crowd demo does), and
-  `KKE_FPS=0/1/2` overrides both. A demo panel on the left moves down
-  under it. While a video is recorded (`KKE_SHOTS`) the number leaves the
+  `KHY_FPS=0/1/2` overrides both. A demo panel on the left moves down
+  under it. While a video is recorded (`KHY_SHOTS`) the number leaves the
   cost of saving the pictures out and a line under it says so
   (docs/TEST_HARNESS.md "Frame rate in a recording").
 - Settings are saved in `settings.json` next to the game, shared by every
-  game (the same file `kke::SettingsModule` uses). Remapped buttons are
+  game (the same file `khy::SettingsModule` uses). Remapped buttons are
   saved in the game's input file; "Reset to defaults" puts them back.
 - The advanced editor (several bindings per action, hold, double tap,
   chords, axes) is the rmlui_demo's Input screen; a game can link it with
@@ -54,7 +54,7 @@ same with a **controller**, the **keyboard** and the **mouse**.
 ## Settings
 
 One list describes every player setting of the engine once
-(`kke/SettingsCatalog.h`): its key in `settings.json`, its tab and heading,
+(`khy/SettingsCatalog.h`): its key in `settings.json`, its tab and heading,
 its words, a one-line hint, its range or choices. The Settings page is drawn
 from it, Lua reads and changes any setting by that key, and
 `tests/test_settings_catalog.cpp` checks that every saved setting is in it,
@@ -83,7 +83,7 @@ Dutch and Spanish (`assets/locales/nl.json`, `es.json`).
   Left / Right or a click picks the box, Enter rebinds it or steps the press
   type, Delete empties a key; Page Up / Page Down or LB / RB switch keyboard
   and controller; typing searches the actions by name or group
-  (`KKE_MENU_SEARCH=jump` with `KKE_MAIN_MENU=controls` for screenshots). Phones, upright and narrow windows keep the side panel
+  (`KHY_MENU_SEARCH=jump` with `KHY_MAIN_MENU=controls` for screenshots). Phones, upright and narrow windows keep the side panel
   with the hint line under it. **Menu layout** (Display, `graphics.menuLayout`:
   `auto`, `side`, `full`) picks one for good; `GameShellModule::wideMenu`
   is the rule.
@@ -105,7 +105,7 @@ Dutch and Spanish (`assets/locales/nl.json`, `es.json`).
   press point apply to every controller binding (at least the dead zone the
   game gave; 0 keeps the game's own). Look speed and invert apply to the
   `look` (mouse) and `look.rate` (stick, gyro, touch drag) actions, so a game
-  that reads those needs nothing more (`kke::InputMap::PlayerFeel`).
+  that reads those needs nothing more (`khy::InputMap::PlayerFeel`).
 - **Every visual effect has a player setting** to lower or turn it off
   (Kees's rule). A new engine setting is one field in `EngineSettings`, what
   applies it in `SettingsModule::apply`, and one entry in
@@ -116,7 +116,7 @@ Dutch and Spanish (`assets/locales/nl.json`, `es.json`).
 From C++, a section of rows on the Game tab or on one of the engine's tabs:
 
 ```cpp
-shell->settings("Driving", kke::SettingsTab::Controls)
+shell->settings("Driving", khy::SettingsTab::Controls)
     .toggle("Automatic gears", &m_autoGears).hint("The car changes gear by itself.");
 ```
 
@@ -146,11 +146,11 @@ modules start, redrawn between them and whenever a slow `init()` calls
 second, with the window's events answered (a close ends the game once it
 has loaded). Each module's share of the bar is how long it took last
 time (`kk-engine/load-times/<title>.txt` in the user cache folder), so the bar runs
-evenly from the second start on. `KKE_LOAD_SCREEN=0` turns it off;
+evenly from the second start on. `KHY_LOAD_SCREEN=0` turns it off;
 benchmarks and the GL tier never show it.
 
 Work after the start belongs on a worker thread with its results handed
-over a little each frame; `kke::LoadingBarModule` shows a bar over the
+over a little each frame; `khy::LoadingBarModule` shows a bar over the
 menus meanwhile (the crowd demo's town: `bar->show("Building the town",
 0.4f)` each frame, `bar->hide()` at the end). Size each frame's slice from
 the last frame, not a fixed number of milliseconds (task 217b: the town
@@ -190,10 +190,10 @@ pause menu (the racing demo's `Controllers.cpp` does all of it).
 
 ```cpp
 // main.cpp: after InputModule and UiModule
-app.addModule<kke::GameShellModule>("Racing", "Three laps, four friends");
+app.addModule<khy::GameShellModule>("Racing", "Three laps, four friends");
 
 // the game's init(), all optional
-auto* shell = app.getModule<kke::GameShellModule>();
+auto* shell = app.getModule<khy::GameShellModule>();
 shell->addMode({ "race", "Race", "Three laps against the CPU" });
 shell->onPlay = [this](const std::string& mode) { start(mode); };
 shell->onMainMenu = [this] { backToStart(); };          // "Main menu"
@@ -207,7 +207,7 @@ shell->blockPause = [this] { return m_cutscene; };
   just closes the title.
 - `startIsTheGames`: while it's true, Start belongs to the game (a results
   screen's "Start: again") and only View/Back and Esc open the pause menu.
-- `selectIsTheGames`: the same for View/Back (kke_demo's bag): only Start
+- `selectIsTheGames`: the same for View/Back (khy_demo's bag): only Start
   and Esc open the pause menu.
 - `blockPause`: while it's true, nothing opens the menu (the Flying demo
   keeps its own per-player pause menu in the air, with a Settings row that
@@ -228,7 +228,7 @@ shell->blockPause = [this] { return m_cutscene; };
   row. `setMenuWidth({ 380.0f, false })` keeps the width fixed (the value
   wraps instead), `setMenuWidth({ 480.0f })` starts wider, and
   `maxScreen` changes the cap (`tests/test_menu_fit.cpp`).
-- With a `kke::DemoPanelModule` the pause menu has a "Demo settings" row
+- With a `khy::DemoPanelModule` the pause menu has a "Demo settings" row
   that opens the panel; the panel's View/Back and Esc go to the pause
   menu, F3 still toggles it ([DEMO_PANEL.md](DEMO_PANEL.md)).
 - While a menu is open the `game` input context is off for every player
@@ -238,12 +238,12 @@ shell->blockPause = [this] { return m_cutscene; };
 
 | Variable | What it does |
 |---|---|
-| `KKE_MAIN_MENU=0` | No title: straight into the game (`tools/check_game` and the recipe runner set it; a benchmark run never shows the title) |
-| `KKE_MAIN_MENU=pause` | Opens the pause menu 1.5 s in (screenshots) |
-| `KKE_MAIN_MENU=settings` / `controls` | Opens that page 1.5 s in |
-| `KKE_MAIN_MENU=settings:graphics` | The Settings page on that tab (display, graphics, effects, sound, controls, accessibility, game) |
-| `KKE_MAIN_MENU=settings:controls:3` | That tab with its fourth row that does something focused (screenshots of the right-hand pane) |
-| `KKE_MAIN_MENU=touch` | The touch layout editor 1.5 s in (with `KKE_PROMPT_STYLE=touch KKE_UI_PROFILE=phone KKE_WINDOW=2400x1080` a phone on a PC) |
+| `KHY_MAIN_MENU=0` | No title: straight into the game (`tools/check_game` and the recipe runner set it; a benchmark run never shows the title) |
+| `KHY_MAIN_MENU=pause` | Opens the pause menu 1.5 s in (screenshots) |
+| `KHY_MAIN_MENU=settings` / `controls` | Opens that page 1.5 s in |
+| `KHY_MAIN_MENU=settings:graphics` | The Settings page on that tab (display, graphics, effects, sound, controls, accessibility, game) |
+| `KHY_MAIN_MENU=settings:controls:3` | That tab with its fourth row that does something focused (screenshots of the right-hand pane) |
+| `KHY_MAIN_MENU=touch` | The touch layout editor 1.5 s in (with `KHY_PROMPT_STYLE=touch KHY_UI_PROFILE=phone KHY_WINDOW=2400x1080` a phone on a PC) |
 
 The pure parts (simple remapping, frame caps, typed join addresses) are
 unit-tested in `tests/test_game_shell.cpp`; the settings list, presets,

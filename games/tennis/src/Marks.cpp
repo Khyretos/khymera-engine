@@ -6,7 +6,7 @@
 
 #include "TennisModule.h"
 
-#include "kke/SphereImpostors.h"
+#include "khy/SphereImpostors.h"
 
 #include <glm/gtc/constants.hpp>
 
@@ -22,7 +22,7 @@ constexpr float kRingWidth = 0.035f;
 constexpr float kRingAfter = 0.6f;  // s it stays after the bounce
 
 // A disc of `radius` around `centre` (world), darkest in the middle.
-void addShadow(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, const glm::vec3& centre, float radius, float density) {
+void addShadow(std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx, const glm::vec3& centre, float radius, float density) {
     const uint32_t base = static_cast<uint32_t>(v.size());
     const glm::vec3 up(0.0f, 1.0f, 0.0f), grey(0.18f);
     v.push_back({ centre, grey, up, { density, 0.0f } });
@@ -37,7 +37,7 @@ void addShadow(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, const gl
     }
 }
 
-void addRing(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, const glm::vec3& centre, float radius) {
+void addRing(std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx, const glm::vec3& centre, float radius) {
     const uint32_t base = static_cast<uint32_t>(v.size());
     const glm::vec3 up(0.0f, 1.0f, 0.0f), colour(1.0f, 0.92f, 0.3f);
     for (int i = 0; i < kSegments; ++i) {
@@ -89,8 +89,8 @@ void TennisModule::updateMarks() {
         addRing(m_markVerts, m_markIdx, place.toWorld({ m.landingAt.x, kLift + 0.005f, m.landingAt.z }), kRing * size);
     }
     if (!m_shadowMesh) {
-        m_shadowMesh = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
-        m_markMesh = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+        m_shadowMesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
+        m_markMesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
     }
     m_shadowMesh->upload(m_shadowVerts, m_shadowIdx);
     m_markMesh->upload(m_markVerts, m_markIdx);

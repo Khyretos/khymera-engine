@@ -1,9 +1,9 @@
-// kke_packs: make, check and order content packs (DLC and mods;
-// kke/ContentPacks.h, docs/MODDING.md).
+// khy_packs: make, check and order content packs (DLC and mods;
+// khy/ContentPacks.h, docs/MODDING.md).
 //
-//   kke_packs new <folder> <id> <title> [--dlc]   a pack.json to start from
-//   kke_packs check <folder>                      is this pack.json right? is its seal?
-//   kke_packs order <base-data> [options]         what mounts, in what order, and who
+//   khy_packs new <folder> <id> <title> [--dlc]   a pack.json to start from
+//   khy_packs check <folder>                      is this pack.json right? is its seal?
+//   khy_packs order <base-data> [options]         what mounts, in what order, and who
 //                                                 overrides whom (a modder's LOOT)
 //     --dlc <dir> --mods <dir> --workshop <dir> --modio <dir>   search roots, in priority order
 //     --list <mods.json>      the player's load order and on/off choices
@@ -13,7 +13,7 @@
 //
 // Exit code 0 when everything asked for is fine, 1 when something isn't.
 
-#include "kke/ContentPacks.h"
+#include "khy/ContentPacks.h"
 
 #include <cstdio>
 #include <cstring>
@@ -25,7 +25,7 @@
 #include <vector>
 #include <system_error>
 
-namespace packs = kke::packs;
+namespace packs = khy::packs;
 namespace fs = std::filesystem;
 
 namespace {
@@ -33,9 +33,9 @@ namespace {
 int usage() {
     std::fprintf(stderr,
                  "usage:\n"
-                 "  kke_packs new <folder> <id> <title> [--dlc]\n"
-                 "  kke_packs check <folder>\n"
-                 "  kke_packs order <base-data> [--dlc <dir>] [--mods <dir>] [--workshop <dir>] [--modio <dir>]\n"
+                 "  khy_packs new <folder> <id> <title> [--dlc]\n"
+                 "  khy_packs check <folder>\n"
+                 "  khy_packs order <base-data> [--dlc <dir>] [--mods <dir>] [--workshop <dir>] [--modio <dir>]\n"
                  "                  [--list <mods.json>] [--game <id>] [--game-version <v>] [--own <a,b>] [--shared <a,b>]\n");
     return 2;
 }
@@ -59,14 +59,14 @@ int makeNew(int argc, char** argv) {
     std::string error;
     packs::PackManifest check;
     if (!packs::parseManifest(packs::toJson(m), check, &error)) {
-        std::fprintf(stderr, "kke_packs: %s\n", error.c_str());
+        std::fprintf(stderr, "khy_packs: %s\n", error.c_str());
         return 1;
     }
     std::error_code ec;
     fs::create_directories(folder, ec);
     const fs::path file = folder / packs::kManifestFile;
     if (fs::exists(file, ec)) {
-        std::fprintf(stderr, "kke_packs: %s already exists\n", file.string().c_str());
+        std::fprintf(stderr, "khy_packs: %s already exists\n", file.string().c_str());
         return 1;
     }
     std::ofstream(file) << packs::toJson(m);
@@ -78,7 +78,7 @@ int check(const char* folder) {
     packs::PackManifest m;
     std::string error;
     if (!packs::loadManifest(folder, m, &error)) {
-        std::fprintf(stderr, "kke_packs: %s\n", error.c_str());
+        std::fprintf(stderr, "khy_packs: %s\n", error.c_str());
         return 1;
     }
     std::printf("%s %s \"%s\" (%s)\n", m.id.c_str(), m.version.c_str(), m.title.c_str(), packs::toString(m.kind));
@@ -90,7 +90,7 @@ int check(const char* folder) {
     for (const packs::PackManifest& p : found) {
         if (p.id != m.id || p.root != path) continue;
         if (!p.publicKey.empty()) std::printf("  seal: %s\n", p.sealed ? "verified" : p.sealProblem.c_str());
-        else std::printf("  seal: none (add public_key and run kke_seal sign to prove the files are yours)\n");
+        else std::printf("  seal: none (add public_key and run khy_seal sign to prove the files are yours)\n");
         return p.publicKey.empty() || p.sealed ? 0 : 1;
     }
     return 0;
@@ -110,7 +110,7 @@ int order(int argc, char** argv) {
         else if (a == "--list") {
             std::string error;
             if (!packs::ModList::load(v, list, &error)) {
-                std::fprintf(stderr, "kke_packs: %s\n", error.c_str());
+                std::fprintf(stderr, "khy_packs: %s\n", error.c_str());
                 return 1;
             }
         } else if (a == "--game") options.gameId = v;

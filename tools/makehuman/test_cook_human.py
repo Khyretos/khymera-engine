@@ -3,7 +3,7 @@
 
     python3 tools/makehuman/test_cook_human.py
 
-The pack it writes is read back here byte by byte, the way kke::HumanPack
+The pack it writes is read back here byte by byte, the way khy::HumanPack
 reads it, so the two can't drift apart unnoticed.
 """
 import json

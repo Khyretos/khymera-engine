@@ -6,8 +6,8 @@ kind: method
 status: merged
 date: 2026-11-09
 tasks: [15c]
-tags: [settings, window, order, KKE_WINDOW]
-what: KKE_WINDOW opened 1280x720, then the saved settings resized the window.
+tags: [settings, window, order, KHY_WINDOW]
+what: KHY_WINDOW opened 1280x720, then the saved settings resized the window.
 why: A later step quietly undid an earlier one, twice.
 how: Find every writer of a value and their order; see the body.
 source: thread lesson file quality/task15c/lesson.md
@@ -17,7 +17,7 @@ source: thread lesson file quality/task15c/lesson.md
 
 Two bugs in this task have the same shape. Each time, a later step quietly undid an earlier one.
 
-1. **KKE_WINDOW.** The window opened at 1280x720. A few milliseconds later, the settings were
+1. **KHY_WINDOW.** The window opened at 1280x720. A few milliseconds later, the settings were
    loaded and applied, and they resized it to the saved 3820x2104. Reading the override earlier
    did not help, because the override has to be checked wherever the size is set. Now
    `applyMode` and `setFullscreen` ask `windowModeFor(pin, asked)` every time.
@@ -27,7 +27,7 @@ Two bugs in this task have the same shape. Each time, a later step quietly undid
 
 Try it (cloud build):
 ```bash
-xvfb-run -a ./bin/kke_tests --gtest_filter='WindowPin.*:DemoPanelLayout.*'
+xvfb-run -a ./bin/khy_tests --gtest_filter='WindowPin.*:DemoPanelLayout.*'
 ```
 Then move `.row.hidden { display: none; }` back above `.row.choice` in DemoPanelModule.cpp and rebuild.
 `DemoPanelLayout.HiddenRowsOfEveryKindAreGone` fails with "choice". That is the bug, caught by a test

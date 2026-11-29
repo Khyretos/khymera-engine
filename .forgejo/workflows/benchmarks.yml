@@ -6,7 +6,7 @@ name: Benchmarks
 # so the recorded numbers come from one fixed machine. Nightly and by hand, like ci.yml:
 # main is pushed too often to build every commit here.
 #
-# The headless benchmark suite (docs/BENCHMARKS.md): kke_bench's CPU cases
+# The headless benchmark suite (docs/BENCHMARKS.md): khy_bench's CPU cases
 # plus the showcase stress test under Xvfb + lavapipe, on a Release build.
 #
 # Runs on main append the numbers to the history on the
@@ -87,29 +87,29 @@ env:
   GIT_CONFIG_VALUE_24: https://github.com/zeux/volk.git
   GIT_CONFIG_KEY_25: url.https://git.kreative-kompas.com/khyretos/mirror-wayland.git.insteadOf
   GIT_CONFIG_VALUE_25: https://gitlab.freedesktop.org/wayland/wayland.git
-  KKE_JOBS: "8"   # soucouyant has 32 GB of RAM; see ci.yml
+  KHY_JOBS: "8"   # soucouyant has 32 GB of RAM; see ci.yml
 
 jobs:
   benchmarks:
     runs-on: soucouyant
     container:
-      image: git.kreative-kompas.com/khyretos/kke-ci:2
+      image: git.kreative-kompas.com/khyretos/khy-ci:2
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
 
       - name: Configure (Release, warnings are errors)
-        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DKKE_WARNINGS_AS_ERRORS=ON -DKKE_ENABLE_TESTS=OFF -DKKE_ENABLE_VALIDATION=OFF
+        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DKHY_WARNINGS_AS_ERRORS=ON -DKHY_ENABLE_TESTS=OFF -DKHY_ENABLE_VALIDATION=OFF
 
-      - name: Build kke_bench and the showcase
-        run: cmake --build build -j "$KKE_JOBS" --target kke_bench kke_demo
+      - name: Build khy_bench and the showcase
+        run: cmake --build build -j "$KHY_JOBS" --target khy_bench khy_demo
 
-      - name: kke_bench (headless CPU suite)
+      - name: khy_bench (headless CPU suite)
         run: |
           mode=""
           [ "${{ github.ref }}" != "refs/heads/main" ] && mode="--quick"
-          ./build/bin/tools/kke_bench $mode --out "$PWD/bench-out"
+          ./build/bin/tools/khy_bench $mode --out "$PWD/bench-out"
 
       - name: Stress test (showcase, Xvfb + lavapipe)
         run: |
@@ -120,8 +120,8 @@ jobs:
           cd build/bin
           rm -f runtime/imgui.ini
           set +e
-          DISPLAY=:99 SDL_VIDEODRIVER=x11 KKE_SKIP_INTRO=1 KKE_AUDIO=off KKE_STRESS_TEST=1 KKE_BENCH_DIR="$GITHUB_WORKSPACE/bench-out" \
-            timeout 300 ./games/kke_demo > stress.log 2>&1
+          DISPLAY=:99 SDL_VIDEODRIVER=x11 KHY_SKIP_INTRO=1 KHY_AUDIO=off KHY_STRESS_TEST=1 KHY_BENCH_DIR="$GITHUB_WORKSPACE/bench-out" \
+            timeout 300 ./games/khy_demo > stress.log 2>&1
           code=$?
           set -e
           tail -5 stress.log

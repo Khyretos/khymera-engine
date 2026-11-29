@@ -1,12 +1,12 @@
-// The Code tab's problems and tooltips (kke/CodeCheck.h).
-#include "kke/CodeCheck.h"
+// The Code tab's problems and tooltips (khy/CodeCheck.h).
+#include "khy/CodeCheck.h"
 
-#if KKE_ENABLE_LUA
-#include "kke/LuaCheck.h"
+#if KHY_ENABLE_LUA
+#include "khy/LuaCheck.h"
 #endif
 
-#include "kke/DataFile.h"
-#include "kke/storage/SqliteStore.h"
+#include "khy/DataFile.h"
+#include "khy/storage/SqliteStore.h"
 
 #include <nlohmann/json.hpp>
 
@@ -21,7 +21,7 @@
 #include <unordered_set>
 #include <utility>
 
-namespace kke::code {
+namespace khy::code {
 
 namespace {
 
@@ -209,7 +209,7 @@ void checkBraces(std::string_view text, std::string_view file, std::vector<Diagn
 }
 
 // C++ (task 236: checked with nothing to install; a compiler or clangd says more). Brackets that do not match, a string
-// or comment that never ends, and a game file that includes one of the engine's libraries instead of its kke/ API
+// or comment that never ends, and a game file that includes one of the engine's libraries instead of its khy/ API
 // (AGENTS.md rule 8: a library update would then break the game).
 void checkCpp(std::string_view text, std::string_view file, std::vector<Diagnostic>& out) {
     struct Open {
@@ -248,8 +248,8 @@ void checkCpp(std::string_view text, std::string_view file, std::vector<Diagnost
                 for (const auto& [prefix, lib] : kLibs)
                     if (header.rfind(prefix, 0) == 0) {
                         out.push_back(problem("c++", file, text, i + lt, header.size() + 2, Severity::Warning, "CPP005",
-                                              std::string("A game uses the engine's kke/ API, not ") + lib +
-                                                  " itself: a " + lib + " update would break this file. Include the kke/ header instead."));
+                                              std::string("A game uses the engine's khy/ API, not ") + lib +
+                                                  " itself: a " + lib + " update would break this file. Include the khy/ header instead."));
                         break;
                     }
             }
@@ -333,7 +333,7 @@ void checkCpp(std::string_view text, std::string_view file, std::vector<Diagnost
                               std::string("This '") + o.c + "' is never closed (add '" + closer(o.c) + "')"));
 }
 
-// SQL (.sql): SQLite's own parser reads it (kke/storage/SqliteStore.h); only what it cannot read is reported.
+// SQL (.sql): SQLite's own parser reads it (khy/storage/SqliteStore.h); only what it cannot read is reported.
 void checkSql(std::string_view text, std::string_view file, std::vector<Diagnostic>& out) {
     for (const storage::SqlProblem& p : storage::checkSqlText(text))
         out.push_back(problem("sql", file, text, p.at, 1, Severity::Error, "SQL001", p.message));
@@ -345,7 +345,7 @@ std::string extOf(std::string_view file) {
     return e;
 }
 
-// The word around `offset`; C++ keeps "::" in it so kke::Key::A finds its own entry.
+// The word around `offset`; C++ keeps "::" in it so khy::Key::A finds its own entry.
 std::string_view wordAt(Lang lang, std::string_view text, size_t offset) {
     auto part = [&](size_t i) { return identChar(text[i]) || (lang == Lang::Cpp && text[i] == ':'); };
     if (offset >= text.size() || !identChar(text[offset])) return {};
@@ -364,7 +364,7 @@ std::string cppHover(std::string_view word) {
     int shown = 0;
     for (const ApiEntry& e : cppApi()) {
         if (last != e.name) continue;
-        // kke::Key::A only matches entries whose signature names that scope.
+        // khy::Key::A only matches entries whose signature names that scope.
         if (colons != std::string_view::npos && std::string_view(e.signature).find(word.substr(0, colons)) == std::string_view::npos) continue;
         if (shown == 4) {
             out += "\n...";
@@ -409,7 +409,7 @@ std::vector<Diagnostic> check(Lang lang, std::string_view text, std::string_view
     std::vector<Diagnostic> out;
     switch (lang) {
     case Lang::Lua:
-#if KKE_ENABLE_LUA
+#if KHY_ENABLE_LUA
         out = luaCheck(text, file);
 #endif
         break;
@@ -512,7 +512,7 @@ std::vector<Diagnostic> checkFile(const std::filesystem::path& path) {
 
 std::string hover(Lang lang, std::string_view text, size_t offset) {
     if (lang == Lang::Cpp) return cppHover(wordAt(lang, text, offset));
-#if KKE_ENABLE_LUA
+#if KHY_ENABLE_LUA
     if (lang == Lang::Lua) {
         int line = 0, col = 0;
         lineColOf(text, offset, line, col);
@@ -526,4 +526,4 @@ std::string hover(Lang lang, std::string_view text, size_t offset) {
     return {};
 }
 
-} // namespace kke::code
+} // namespace khy::code

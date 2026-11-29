@@ -3,11 +3,11 @@
 // it, and the machine's broken install is one info line, never a warning in
 // the editor's Problems.
 
-#include "kke/Log.h"
+#include "khy/Log.h"
 #include "VulkanDevice.h"
 #include "Buffer.h"
 #include "VulkanGpuDevice.h"
-#include "kke/Window.h"
+#include "khy/Window.h"
 
 #include <gtest/gtest.h>
 
@@ -29,11 +29,11 @@
 [[maybe_unused]] static int unsetenv(const char* name) { return _putenv_s(name, ""); }
 #endif
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 
-constexpr const char* kBrokenLayer = "VK_LAYER_KKE_test_broken";
+constexpr const char* kBrokenLayer = "VK_LAYER_KHY_test_broken";
 
 bool layerListed(const char* name) {
     uint32_t n = 0;
@@ -50,17 +50,17 @@ bool layerListed(const char* name) {
 class BrokenLayer {
 public:
     BrokenLayer() {
-        m_dir = std::filesystem::temp_directory_path() / ("kke-broken-layer-" + std::to_string(::getpid()));
+        m_dir = std::filesystem::temp_directory_path() / ("khy-broken-layer-" + std::to_string(::getpid()));
         std::filesystem::create_directories(m_dir);
         std::ofstream(m_dir / "broken_layer.json") << R"({
   "file_format_version": "1.2.0",
   "layer": {
-    "name": "VK_LAYER_KKE_test_broken",
+    "name": "VK_LAYER_KHY_test_broken",
     "type": "GLOBAL",
-    "library_path": "./libVkLayer_kke_test_broken_not_there.so",
+    "library_path": "./libVkLayer_khy_test_broken_not_there.so",
     "api_version": "1.3.0",
     "implementation_version": "1",
-    "description": "kke_tests: a registered layer with no library behind it"
+    "description": "khy_tests: a registered layer with no library behind it"
   }
 })";
         if (const char* old = std::getenv("VK_ADD_LAYER_PATH")) m_old = old;
@@ -139,7 +139,7 @@ TEST(VulkanLayers, AFailureWithoutTheOptionalLayerIsNotRetried) {
     // the failure is reported as it is, nothing is dropped.
     const std::vector<const char*> layers = { kBrokenLayer };
     VkInstance instance = VK_NULL_HANDLE;
-    const OptionalLayerResult made = createInstanceWithOptionalLayer(instanceInfo(app, layers), "VK_LAYER_KKE_some_other", nullptr, nullptr, &instance);
+    const OptionalLayerResult made = createInstanceWithOptionalLayer(instanceInfo(app, layers), "VK_LAYER_KHY_some_other", nullptr, nullptr, &instance);
     EXPECT_FALSE(made.dropped);
     EXPECT_EQ(made.result, VK_ERROR_LAYER_NOT_PRESENT);
 }
@@ -165,21 +165,21 @@ TEST(VulkanLayers, ASkippedLayerIsOneInfoLineAndNoProblem) {
 // G72: a swapchain resize no longer waits for the GPU, so a pipeline dropped while a frame may still have it bound must wait on the
 // device's deferred list (b46 showed "vkDestroyPipeline ... in use" the moment a 2D project opened).
 TEST(VulkanPipelines, ADroppedPipelineWaitsOnTheDeferredListUntilTheFramesAreDone) {
-    std::unique_ptr<kke::Window> window;
-    std::unique_ptr<kke::VulkanDevice> device;
+    std::unique_ptr<khy::Window> window;
+    std::unique_ptr<khy::VulkanDevice> device;
     try {
-        window = std::make_unique<kke::Window>("kke pipeline defer test", 64, 64);
-        device = std::make_unique<kke::VulkanDevice>(*window, false);
+        window = std::make_unique<khy::Window>("khy pipeline defer test", 64, 64);
+        device = std::make_unique<khy::VulkanDevice>(*window, false);
     } catch (const std::exception& e) {
         GTEST_SKIP() << "no Vulkan device: " << e.what();
     }
     const size_t before = device->deferredCount();
-    { kke::rhi::VulkanComputePipeline p(device->device(), VK_NULL_HANDLE, VK_NULL_HANDLE, device.get()); } // null handles: nothing real to destroy
-    { kke::rhi::VulkanGraphicsPipeline p(device->device(), VK_NULL_HANDLE, VK_NULL_HANDLE, device.get()); }
+    { khy::rhi::VulkanComputePipeline p(device->device(), VK_NULL_HANDLE, VK_NULL_HANDLE, device.get()); } // null handles: nothing real to destroy
+    { khy::rhi::VulkanGraphicsPipeline p(device->device(), VK_NULL_HANDLE, VK_NULL_HANDLE, device.get()); }
     EXPECT_EQ(device->deferredCount(), before + 2) << "both went to the deferred list, not destroyed on the spot";
-    { kke::rhi::VulkanGraphicsPipeline p(device->device(), VK_NULL_HANDLE, VK_NULL_HANDLE); } // no owner: destroyed at once
+    { khy::rhi::VulkanGraphicsPipeline p(device->device(), VK_NULL_HANDLE, VK_NULL_HANDLE); } // no owner: destroyed at once
     EXPECT_EQ(device->deferredCount(), before + 2);
-    for (uint64_t i = 0; i + 1 < kke::VulkanDevice::deferFrames(); ++i) device->sweepDeferred();
+    for (uint64_t i = 0; i + 1 < khy::VulkanDevice::deferFrames(); ++i) device->sweepDeferred();
     EXPECT_EQ(device->deferredCount(), before + 2) << "still waiting while a frame in flight may use them";
     device->sweepDeferred();
     EXPECT_EQ(device->deferredCount(), before) << "gone once the frames in flight are done";
@@ -189,20 +189,20 @@ TEST(VulkanPipelines, ADroppedPipelineWaitsOnTheDeferredListUntilTheFramesAreDon
 // first shots. A buffer that is replaced by a bigger one (the screenshot readback, the GPU culling pools) may be named by commands already
 // recorded into the frame's command buffer, so it waits on the deferred list like a dropped pipeline.
 TEST(VulkanBuffers, AReplacedBufferWaitsOnTheDeferredListUntilTheFramesAreDone) {
-    std::unique_ptr<kke::Window> window;
-    std::unique_ptr<kke::VulkanDevice> device;
+    std::unique_ptr<khy::Window> window;
+    std::unique_ptr<khy::VulkanDevice> device;
     try {
-        window = std::make_unique<kke::Window>("kke buffer retire test", 64, 64);
-        device = std::make_unique<kke::VulkanDevice>(*window, false);
+        window = std::make_unique<khy::Window>("khy buffer retire test", 64, 64);
+        device = std::make_unique<khy::VulkanDevice>(*window, false);
     } catch (const std::exception& e) {
         GTEST_SKIP() << "no Vulkan device: " << e.what();
     }
     const size_t before = device->deferredCount();
-    auto buffer = std::make_unique<kke::Buffer>(*device, 256, VK_BUFFER_USAGE_TRANSFER_DST_BIT, kke::BufferMemory::Readback);
+    auto buffer = std::make_unique<khy::Buffer>(*device, 256, VK_BUFFER_USAGE_TRANSFER_DST_BIT, khy::BufferMemory::Readback);
     device->retire(std::move(buffer));
-    device->retire(std::unique_ptr<kke::Buffer>()); // nothing to keep: nothing waits
+    device->retire(std::unique_ptr<khy::Buffer>()); // nothing to keep: nothing waits
     EXPECT_EQ(device->deferredCount(), before + 1) << "kept, not destroyed on the spot";
-    for (uint64_t i = 0; i + 1 < kke::VulkanDevice::deferFrames(); ++i) device->sweepDeferred();
+    for (uint64_t i = 0; i + 1 < khy::VulkanDevice::deferFrames(); ++i) device->sweepDeferred();
     EXPECT_EQ(device->deferredCount(), before + 1) << "still waiting while a frame in flight may use it";
     device->sweepDeferred();
     EXPECT_EQ(device->deferredCount(), before) << "gone once the frames in flight are done";

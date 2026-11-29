@@ -1,8 +1,8 @@
-// ENG-F19: the 2D toolkit's pure parts (kke/TwoD.h).
+// ENG-F19: the 2D toolkit's pure parts (khy/TwoD.h).
 
-#include "kke/ScriptTwoD.h"
-#include "kke/ScriptVM.h"
-#include "kke/TwoD.h"
+#include "khy/ScriptTwoD.h"
+#include "khy/ScriptVM.h"
+#include "khy/TwoD.h"
 
 #include <gtest/gtest.h>
 
@@ -13,9 +13,9 @@
 #include <string>
 #include <vector>
 
-using kke::Body2D;
-using kke::Tilemap;
-using kke::World2D;
+using khy::Body2D;
+using khy::Tilemap;
+using khy::World2D;
 
 namespace {
 
@@ -71,11 +71,11 @@ TEST(TwoD, TileUvsWalkTheAtlas) {
 }
 
 TEST(TwoD, AnimationsLoopOrHoldTheLastFrame) {
-    kke::SpriteAnim run{ { 4, 5, 6, 7 }, 10.0f, true };
+    khy::SpriteAnim run{ { 4, 5, 6, 7 }, 10.0f, true };
     EXPECT_EQ(run.frameAt(0.0f), 4);
     EXPECT_EQ(run.frameAt(0.25f), 6);
     EXPECT_EQ(run.frameAt(0.45f), 4); // wrapped
-    kke::SpriteAnim die{ { 8, 9 }, 4.0f, false };
+    khy::SpriteAnim die{ { 8, 9 }, 4.0f, false };
     EXPECT_EQ(die.frameAt(10.0f), 9);
     EXPECT_TRUE(die.finished(0.6f));
     EXPECT_FALSE(run.finished(100.0f));
@@ -174,9 +174,9 @@ TEST(TwoD, RaysHitTilesAndBodies) {
 }
 
 TEST(TwoD, ParallaxAndLights) {
-    kke::ParallaxLayer far{ 0.2f };
+    khy::ParallaxLayer far{ 0.2f };
     EXPECT_EQ(far.positionFor(glm::vec2(10.0f, 0.0f)), glm::vec2(8.0f, 0.0f));
-    kke::Light2D lamp;
+    khy::Light2D lamp;
     lamp.position = glm::vec2(0.0f);
     lamp.radius = 4.0f;
     EXPECT_EQ(lamp.lightAt(glm::vec2(5.0f, 0.0f)), glm::vec3(0.0f));
@@ -305,10 +305,10 @@ TEST(TwoD, SeveralMapsCollideTogether) {
     EXPECT_NEAR(w.find(id)->position.x + w.find(id)->half.x, 3.0f, 1e-3f);
 }
 
-// The Lua side (kke::ScriptTwoD), without drawing: what it would draw.
+// The Lua side (khy::ScriptTwoD), without drawing: what it would draw.
 TEST(ScriptTwoD, LuaBuildsAMapASpriteOnABodyAndLights) {
-    kke::ScriptVM vm;
-    kke::ScriptTwoD td(nullptr);
+    khy::ScriptVM vm;
+    khy::ScriptTwoD td(nullptr);
     td.bind(vm);
     ASSERT_TRUE(vm.runString(R"(
         twod.background(0.1, 0.1, 0.2)
@@ -326,7 +326,7 @@ TEST(ScriptTwoD, LuaBuildsAMapASpriteOnABodyAndLights) {
         td.update(1.0f / 60.0f);
     }
     // The body landed on the floor (the bottom row's top is y = 1); the sprite rides it.
-    std::vector<kke::ScriptTwoD::Quad> quads;
+    std::vector<khy::ScriptTwoD::Quad> quads;
     td.buildQuads(16.0f / 9.0f, quads);
     ASSERT_FALSE(quads.empty());
     EXPECT_EQ(quads.front().color, glm::vec4(0.1f, 0.1f, 0.2f, 1.0f)); // the background first
@@ -344,8 +344,8 @@ TEST(ScriptTwoD, LuaBuildsAMapASpriteOnABodyAndLights) {
 // Bug G19 (the 2D kit, 2026-11-24): bodies had their own numbers, so twod.remove(arrowBody) took away
 // the hero's sprite of the same number. Every kind now shares one id space.
 TEST(ScriptTwoD, RemovingABodyNeverRemovesASpriteWithTheSameNumber) {
-    kke::ScriptVM vm;
-    kke::ScriptTwoD td(nullptr);
+    khy::ScriptVM vm;
+    khy::ScriptTwoD td(nullptr);
     td.bind(vm);
     ASSERT_TRUE(vm.runString(R"(
         hero = twod.sprite { pos = Vec(0, 0), z = 2 }
@@ -360,8 +360,8 @@ TEST(ScriptTwoD, RemovingABodyNeverRemovesASpriteWithTheSameNumber) {
 }
 
 TEST(ScriptTwoD, LuaSlopesFromTheLegendAndBodiesClimbThem) {
-    kke::ScriptVM vm;
-    kke::ScriptTwoD td(nullptr);
+    khy::ScriptVM vm;
+    khy::ScriptTwoD td(nullptr);
     td.bind(vm);
     ASSERT_TRUE(vm.runString(R"(
         map = twod.tilemap { legend = "#/ab", slopes = { a = { 0, 0.5 }, b = { 0.5, 1 } },
@@ -378,7 +378,7 @@ TEST(ScriptTwoD, LuaSlopesFromTheLegendAndBodiesClimbThem) {
         td.fixedUpdate(1.0f / 60.0f);
         slopeTicks += td.world().bodies().front().onSlope;
     }
-    const kke::Body2D& b = td.world().bodies().front();
+    const khy::Body2D& b = td.world().bodies().front();
     EXPECT_GT(slopeTicks, 15); // up the 45-degree ramp, then the gentle one
     EXPECT_NEAR(b.position.y - b.half.y, 2.8f, 0.01f); // on the gentle ramp, its centre at x = 11.6 on the line
     EXPECT_NEAR(b.position.x + b.half.x, 12.0f, 1e-3f); // against the wall
@@ -386,7 +386,7 @@ TEST(ScriptTwoD, LuaSlopesFromTheLegendAndBodiesClimbThem) {
 
 // Per-pixel lights on normal-mapped sprites: the CPU mirror of engine/shaders/sprite2d.frag.
 TEST(TwoD, NormalMappedPixelsFaceTheLight) {
-    kke::Light2D lamp;
+    khy::Light2D lamp;
     lamp.position = glm::vec2(0.0f);
     lamp.radius = 6.0f;
     lamp.height = 1.0f;
@@ -408,7 +408,7 @@ TEST(TwoD, NormalMappedPixelsFaceTheLight) {
 // How the shader turns a normal map's right and up into the world: with the
 // sprite's turn, its flips and Tiled's diagonal flip.
 TEST(ScriptTwoD, NormalMapsTurnAndFlipWithTheSprite) {
-    using kke::ScriptTwoD;
+    using khy::ScriptTwoD;
     const glm::vec2 cell[4] = { { 0.0f, 1.0f }, { 1.0f, 1.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f } };
     const glm::vec2 square[4] = { { 0.0f, 0.0f }, { 2.0f, 0.0f }, { 2.0f, 2.0f }, { 0.0f, 2.0f } };
     auto near = [](const glm::vec4& a, const glm::vec4& b) { return glm::length(a - b) < 1e-5f; };
@@ -429,11 +429,11 @@ TEST(ScriptTwoD, NormalMapsTurnAndFlipWithTheSprite) {
 }
 
 TEST(ScriptTwoD, LuaNormalMapsAndLightHeights) {
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "kke_two_d_normals";
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_two_d_normals";
     std::filesystem::create_directories(dir);
     for (const char* f : { "rock.png", "rock_n.png" }) std::ofstream(dir / f) << "png";
-    kke::ScriptVM vm;
-    kke::ScriptTwoD td(nullptr);
+    khy::ScriptVM vm;
+    khy::ScriptTwoD td(nullptr);
     td.searchDirs = { dir };
     td.bind(vm);
     ASSERT_TRUE(vm.runString(R"(
@@ -447,7 +447,7 @@ TEST(ScriptTwoD, LuaNormalMapsAndLightHeights) {
     )", "game.lua")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
     // The flat mirror: ambient plus the lamp's falloff, whatever its height.
     const glm::vec3 lit = td.lightAt(glm::vec2(0.0f), true);
-    kke::Light2D lamp;
+    khy::Light2D lamp;
     lamp.position = glm::vec2(1.0f, 0.0f);
     lamp.radius = 4.0f;
     EXPECT_NEAR(lit.r, 0.1f + lamp.lightAt(glm::vec2(0.0f)).r, 1e-5f);
@@ -456,8 +456,8 @@ TEST(ScriptTwoD, LuaNormalMapsAndLightHeights) {
 }
 
 TEST(ScriptTwoD, TheShaderGetsTheLightsNearestTheView) {
-    kke::ScriptVM vm;
-    kke::ScriptTwoD td(nullptr);
+    khy::ScriptVM vm;
+    khy::ScriptTwoD td(nullptr);
     td.bind(vm);
     // 70 lights: 64 far to the right, 6 in view; the 6 must be among those drawn.
     ASSERT_TRUE(vm.runString(R"(
@@ -465,10 +465,10 @@ TEST(ScriptTwoD, TheShaderGetsTheLightsNearestTheView) {
         for i = 1, 64 do twod.light { pos = Vec(1000 + i * 10, 0), radius = 2 } end
         for i = 1, 6 do twod.light { pos = Vec(i - 3, 0), radius = 2, color = Vec(0.5, 0, 0) } end
     )", "game.lua")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
-    const std::vector<const kke::Light2D*> shown = td.lightsInView(1.0f, 64);
+    const std::vector<const khy::Light2D*> shown = td.lightsInView(1.0f, 64);
     ASSERT_EQ(shown.size(), 64u);
     int inView = 0;
-    for (const kke::Light2D* l : shown)
+    for (const khy::Light2D* l : shown)
         if (std::abs(l->position.x) < 10.0f) ++inView;
     EXPECT_EQ(inView, 6);
     EXPECT_EQ(td.lightsInView(1.0f, 100).size(), 70u);
@@ -476,14 +476,14 @@ TEST(ScriptTwoD, TheShaderGetsTheLightsNearestTheView) {
 
 // 2D shadows: a wall between the lamp and a point darkens it; the wall's own face stays lit.
 TEST(TwoD, ShadowMapsHideWhatIsBehindAWall) {
-    kke::Light2D lamp;
+    khy::Light2D lamp;
     lamp.position = glm::vec2(0.0f);
     lamp.radius = 10.0f;
     lamp.shadows = true;
     lamp.shadowDepth = 0.4f;
     // A box from x = 3 to 4, y = -1 to 1, as four edges.
     const std::vector<glm::vec2> box = { { 3, -1 }, { 4, -1 }, { 4, -1 }, { 4, 1 }, { 4, 1 }, { 3, 1 }, { 3, 1 }, { 3, -1 } };
-    kke::ShadowMap2D map;
+    khy::ShadowMap2D map;
     map.build(lamp, box);
     EXPECT_NEAR(map.visibility(lamp, glm::vec2(2.0f, 0.0f)), 1.0f, 1e-6f); // in front
     EXPECT_NEAR(map.visibility(lamp, glm::vec2(3.2f, 0.1f)), 1.0f, 1e-6f); // its lit face
@@ -505,8 +505,8 @@ TEST(TwoD, ShadowMapsHideWhatIsBehindAWall) {
 }
 
 TEST(ScriptTwoD, LuaShadowsFromTilesRigidBodiesAndOccluders) {
-    kke::ScriptVM vm;
-    kke::ScriptTwoD td(nullptr);
+    khy::ScriptVM vm;
+    khy::ScriptTwoD td(nullptr);
     td.bind(vm);
     ASSERT_TRUE(vm.runString(R"(
         twod.ambient(0, 0, 0)

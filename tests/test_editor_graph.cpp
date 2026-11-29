@@ -1,8 +1,8 @@
-// The editor's node graph view (kke/EditorGraph.h): where graphs come from,
+// The editor's node graph view (khy/EditorGraph.h): where graphs come from,
 // how nodes are laid out, what the mouse is on, and the canvas. Plain logic,
 // no window.
-#include "kke/EditorGraph.h"
-#include "kke/PlayScript.h"
+#include "khy/EditorGraph.h"
+#include "khy/PlayScript.h"
 
 #include <gtest/gtest.h>
 
@@ -13,8 +13,8 @@
 #include <string>
 #include <vector>
 
-using namespace kke;
-using namespace kke::editor;
+using namespace khy;
+using namespace khy::editor;
 
 namespace {
 
@@ -27,7 +27,7 @@ const NodeLibrary& library() {
 }
 
 std::filesystem::path tempDir(const char* name) {
-    const std::filesystem::path d = std::filesystem::temp_directory_path() / "kke_editor_graph" / name;
+    const std::filesystem::path d = std::filesystem::temp_directory_path() / "khy_editor_graph" / name;
     std::filesystem::remove_all(d);
     std::filesystem::create_directories(d);
     return d;
@@ -280,7 +280,7 @@ TEST(EditorGraph, ReadsGraphFilesScenesAndBlockFiles) {
     EXPECT_EQ(got[0].label, "Door");
     // A scene: the level's graph, a recipe, a thing's graph.
     const std::string bat = playBlockRecipe("bat").toJson();
-    write(dir / "yard.scene.json", "{ \"format\": \"kke.scene\", \"version\": 1, \"name\": \"Yard\", \"graph\": " + bat + ", \"recipes\": { \"bat\": " + bat +
+    write(dir / "yard.scene.json", "{ \"format\": \"khy.scene\", \"version\": 1, \"name\": \"Yard\", \"graph\": " + bat + ", \"recipes\": { \"bat\": " + bat +
                                        " }, \"objects\": [ { \"asset\": \"SM_Crate\", \"position\": [0, 0, 0], \"graph\": " + bat + " } ] }");
     got = graphsInFile(dir / "yard.scene.json", &error);
     ASSERT_EQ(got.size(), 3u) << error;

@@ -1,8 +1,8 @@
-#include "kke/DevTools.h"
+#include "khy/DevTools.h"
 
 #include <cstdlib>
 
-namespace kke::dev {
+namespace khy::dev {
 
 const char* env(const char* name) {
     if constexpr (kEnabled) {
@@ -18,4 +18,4 @@ bool flag(const char* name) {
     return v && *v && !(v[0] == '0' && v[1] == 0);
 }
 
-} // namespace kke::dev
+} // namespace khy::dev

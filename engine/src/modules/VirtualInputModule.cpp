@@ -1,18 +1,18 @@
-#include "kke/modules/VirtualInputModule.h"
+#include "khy/modules/VirtualInputModule.h"
 
-#include "kke/Application.h"
-#include "kke/DataFile.h"
-#include "kke/GameManifest.h"
-#include "kke/ButtonPrompts.h"
-#include "kke/Gui.h"
-#include "kke/LuaAux.h"
-#include "kke/InputDevices.h"
-#include "kke/Log.h"
-#include "kke/ScriptVM.h"
-#include "kke/Window.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/ScriptModule.h"
-#include "kke/modules/UiModule.h"
+#include "khy/Application.h"
+#include "khy/DataFile.h"
+#include "khy/GameManifest.h"
+#include "khy/ButtonPrompts.h"
+#include "khy/Gui.h"
+#include "khy/LuaAux.h"
+#include "khy/InputDevices.h"
+#include "khy/Log.h"
+#include "khy/ScriptVM.h"
+#include "khy/Window.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/ScriptModule.h"
+#include "khy/modules/UiModule.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -20,7 +20,7 @@
 
 #include <lua.h>
 
-namespace kke {
+namespace khy {
 
 namespace {
 const char* kStyle = R"(
@@ -295,4 +295,4 @@ void VirtualInputModule::bindLua() {
     });
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,12 +1,12 @@
-#include "kke/MeltVolume.h"
-#include "kke/ParticleFluid.h"
-#include "kke/Profiler.h"
+#include "khy/MeltVolume.h"
+#include "khy/ParticleFluid.h"
+#include "khy/Profiler.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 
-namespace kke {
+namespace khy {
 
 MeltVolume::MeltVolume(const glm::ivec3& dims, const glm::vec3& origin, float cellSize)
     : m_dims(glm::max(dims, glm::ivec3(1))), m_origin(origin), m_cell(cellSize) {
@@ -500,7 +500,7 @@ void MeltVolume::collapse(float dt) {
             }
         }
         if (detachLoose) {
-            // Handed over whole (kke::MeltPieces makes it a body that falls, turns and lands).
+            // Handed over whole (khy::MeltPieces makes it a body that falls, turns and lands).
             std::vector<Voxel> piece;
             piece.reserve(m_moving.size());
             for (uint32_t v : m_moving) {
@@ -980,4 +980,4 @@ bool MeltVolume::rebuildMesh() {
     return true;
 }
 
-} // namespace kke
+} // namespace khy

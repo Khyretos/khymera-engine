@@ -10,7 +10,7 @@ and writes a header in the shape ffx_fsr2_shaders_vk.cpp includes.
 
     gen_permutations.py COMPILER SHADER_DIR OUT_DIR
 
-Only the permutations kke uses are compiled (HDR input, low-resolution
+Only the permutations khy uses are compiled (HDR input, low-resolution
 motion vectors, not jittered, normal depth; each with and without the
 Lanczos approximation, sharpening and FP16). Every other key points at the
 nearest of those, so the table is complete and the header stays small.

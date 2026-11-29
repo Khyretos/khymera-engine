@@ -1,6 +1,6 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-// Big crowds (kke::BigCrowdModule): one person's mesh, posed from its body's
+// Big crowds (khy::BigCrowdModule): one person's mesh, posed from its body's
 // baked palette. gl_InstanceIndex picks the person from the list the culling
 // pass made (engine/shaders/crowd_cull.comp). Fragment: crowd.frag (model.frag's
 // lighting, the colour variant from an array layer).
@@ -55,6 +55,6 @@ void main() {
     fragUV = inUV;
     fragOverlayPos = inPosition;
     fragOverlayNormal = inNormal;
-    fragKeep = vec2(0.0, 6.0); // people: never cut by the camera's see-through (kke::lodKeepNoCutout, model_main.glsl)
+    fragKeep = vec2(0.0, 6.0); // people: never cut by the camera's see-through (khy::lodKeepNoCutout, model_main.glsl)
     fragLayer = float(bodies[agentBody(a)].info.w > 0u ? agentLayer(a) : 0u);
 }

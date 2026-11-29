@@ -4,9 +4,9 @@ Tilemaps, sprite sheets, animation, 2D physics, 2D lights and parallax,
 all from Lua (`twod.*`), drawn over the 3D view with an orthographic
 camera. A 2D game paints a background and draws nothing in 3D; a 3D game
 can use the same calls for a 2D layer (a minimap, a card table, a
-side-scrolling bonus level). The pure parts are `kke/TwoD.h` (tested in
+side-scrolling bonus level). The pure parts are `khy/TwoD.h` (tested in
 tests/test_two_d.cpp); the drawing and the Lua side are
-`kke::ScriptTwoD`, owned by the script module like the terrain.
+`khy::ScriptTwoD`, owned by the script module like the terrain.
 
 World units, y up. `twod.camera(x, y, height)` looks at (x, y) and shows
 `height` units from the bottom of the screen to the top (12 by default);
@@ -64,15 +64,15 @@ the ground's `normal` (for tilting a sprite or sliding down).
 
 ### Auto-tile rules
 
-`kke/AutoTile.h` picks the tile to show from the neighbours, as LDtk's auto-layers do: a map keeps the tiles you painted, and a list of
+`khy/AutoTile.h` picks the tile to show from the neighbours, as LDtk's auto-layers do: a map keeps the tiles you painted, and a list of
 rules decides what is drawn. A rule is a 3x3 pattern and an output tile; the first rule that fits a cell wins, and a cell no rule fits
 keeps its own tile. The pattern is nine numbers, the row above the cell first, each row left to right (so number 5 is the cell itself):
 a tile id asks for exactly that tile, `kAny` (-1) for anything, `kEmpty` (0) for no tile or outside the map, `kNotEmpty` (-2) for any tile.
 
 ```cpp
-std::vector<kke::autotile::Rule> rules; // from rulesFromJson, or built by hand
-kke::autotile::applyAll(painted, shown, rules);                         // the whole map
-kke::autotile::apply(painted, shown, rules, {x, y, w, h});              // after a stroke: that area and one cell round it
+std::vector<khy::autotile::Rule> rules; // from rulesFromJson, or built by hand
+khy::autotile::applyAll(painted, shown, rules);                         // the whole map
+khy::autotile::apply(painted, shown, rules, {x, y, w, h});              // after a stroke: that area and one cell round it
 ```
 
 Rules read the painted map and write the other one, so the order cells are visited in never matters. JSON:
@@ -220,7 +220,7 @@ count doesn't loop). `twod.animate` takes `seconds = {...}` for any
 animation with uneven frames. `normal` is a normal map drawn as a second
 Aseprite file with the same frames (or a sheet image). RGBA, grayscale
 and indexed sprites; tilemap layers and blend modes other than normal are
-not read (merge them down). The reader (`kke/AsepriteFile.h`) is the
+not read (merge them down). The reader (`khy/AsepriteFile.h`) is the
 engine's own, from the published file format, and refuses broken files
 instead of reading past them.
 
@@ -348,13 +348,13 @@ high ones light them more evenly. Normal maps turn and flip with the
 sprite, and with Tiled's flipped and turned tiles. A Tiled tileset takes one
 from a `normal` property (a file beside its image). A flat normal lights
 exactly as a sprite without one, so a game can add normal maps to some
-atlases and not others. `kke::Light2D::lightAt` is the shader's mirror on
+atlases and not others. `khy::Light2D::lightAt` is the shader's mirror on
 the CPU (tests).
 
 Shadows: `shadows = true` on a light makes walls, crates and occluders
 cast shadows from it, as Godot's 2D lights do: around the light, the
 distance to the first edge in each of 512 directions
-(`kke::ShadowMap2D`), and a pixel farther than that is dark, blended
+(`khy::ShadowMap2D`), and a pixel farther than that is dark, blended
 between neighbouring directions for a soft edge. What casts them: the
 solid tiles of colliding tilemaps (not one-way platforms), every rigid
 body, and `twod.occluder{points = {Vec, ...}, closed = true}` → id for
@@ -373,7 +373,7 @@ scene. Without it the 2D layer draws over the 3D view. Drawing order is
 
 ## Editing in the editor
 
-The editor's 2D panel (docs/EDITOR.md "The 2D panel") paints on the layers `twod.tilemap` and `twod.tiled` made and keeps the result in `tilemap_edits.json` beside the scripts; `kke::ScriptTwoD::mapInfos`, `editableMap`, `marks`, `objects` (`moveObject`, `deleteObject`, `addObject`) and `saveMapEdits` are what it uses. Objects of a Tiled object layer that the editor moved, deleted or added come back that way in `twod.tiled(...).objects` on the next run.
+The editor's 2D panel (docs/EDITOR.md "The 2D panel") paints on the layers `twod.tilemap` and `twod.tiled` made and keeps the result in `tilemap_edits.json` beside the scripts; `khy::ScriptTwoD::mapInfos`, `editableMap`, `marks`, `objects` (`moveObject`, `deleteObject`, `addObject`) and `saveMapEdits` are what it uses. Objects of a Tiled object layer that the editor moved, deleted or added come back that way in `twod.tiled(...).objects` on the next run.
 
 ## Not yet
 
@@ -388,7 +388,7 @@ The editor's 2D panel can start from nothing (task LESSONS, gaps G1 and G2). Ope
 2. **New tilemap**: a name, which tile picture, a width, a height and a tile size, then **Make tilemap**.
 3. Paint with the panel's tools, then **Save**.
 
-Both are kept in `twod_project.json` in the project's folder, beside `game.json` (`kke::ScriptTwoD::saveProject`, `loadProject`; the first update of a game reads it, so the tilemaps are there with no Lua at all). The file holds the tile pictures (`name`, `image` relative to the project, `tile` pixels) and the tilemaps (`name`, `atlas`, `width`, `height`, `tile` world size, `tiles`, `solid`). Adding a picture and making a map are each one undo step. The Lua side is unchanged: `twod.tilemap` and `twod.tiled` still make maps from a script; both kinds show in the panel's Layer list.
+Both are kept in `twod_project.json` in the project's folder, beside `game.json` (`khy::ScriptTwoD::saveProject`, `loadProject`; the first update of a game reads it, so the tilemaps are there with no Lua at all). The file holds the tile pictures (`name`, `image` relative to the project, `tile` pixels) and the tilemaps (`name`, `atlas`, `width`, `height`, `tile` world size, `tiles`, `solid`). Adding a picture and making a map are each one undo step. The Lua side is unchanged: `twod.tilemap` and `twod.tiled` still make maps from a script; both kinds show in the panel's Layer list.
 
 ### A whole dungeon from the panel
 

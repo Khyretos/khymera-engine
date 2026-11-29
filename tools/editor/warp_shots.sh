@@ -15,18 +15,18 @@ mkdir -p "$OUT"
 OUT=$(cd "$OUT" && pwd)
 x=""
 [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && x="xvfb-run -a -s '-screen 0 1920x1080x24'"
-export KKE_MAIN_MENU=0 KKE_SKIP_INTRO=1 KKE_EDITOR=1 KKE_FIXED_DT=60 KKE_WINDOW=1920x1080
-export KKE_EDITOR_CLIP="Player:${WARP_CLIP:-SafetyVault}" KKE_EDITOR_CLIP_FRAME=${WARP_FRAME:-10} KKE_EDITOR_CLIP_TAB=warp
+export KHY_MAIN_MENU=0 KHY_SKIP_INTRO=1 KHY_EDITOR=1 KHY_FIXED_DT=60 KHY_WINDOW=1920x1080
+export KHY_EDITOR_CLIP="Player:${WARP_CLIP:-SafetyVault}" KHY_EDITOR_CLIP_FRAME=${WARP_FRAME:-10} KHY_EDITOR_CLIP_TAB=warp
 FIND=""
 [ "${WARP_FIND:-0}" = 1 ] && FIND="120:clip.warp=find,"
 MOVE=${WARP_MOVE:-frontLedge:2-14}
 shot() { # name steps frame
-    (cd "$(dirname "$BIN")" && KKE_EDITOR_RUN="$2" KKE_SHOTS="$3:$OUT/$1.png" KKE_QUIT_AT_FRAME=$(($3 + 3)) \
+    (cd "$(dirname "$BIN")" && KHY_EDITOR_RUN="$2" KHY_SHOTS="$3:$OUT/$1.png" KHY_QUIT_AT_FRAME=$(($3 + 3)) \
         eval timeout -k 5 600 $x "$BIN" > "$OUT/$1.log" 2>&1) || true
     echo "warp_shots: $OUT/$1.png"
 }
 shot 1-warp-lanes "40:workspace.animation,${FIND}" 220
 shot 2-warp-moved "40:workspace.animation,${FIND}170:clip.warp=$MOVE" 240
-KKE_EDITOR_CLIP="Player:${WARP_HOLDS_CLIP:-ClimbUp_1m}" shot 3-warp-holds "40:workspace.animation" 220
-grep -h "vault warp\|clip.warp\|KKE_EDITOR_RUN" "$OUT"/*.log | sed 's/.*\]: //' | sort -u
+KHY_EDITOR_CLIP="Player:${WARP_HOLDS_CLIP:-ClimbUp_1m}" shot 3-warp-holds "40:workspace.animation" 220
+grep -h "vault warp\|clip.warp\|KHY_EDITOR_RUN" "$OUT"/*.log | sed 's/.*\]: //' | sort -u
 # The moves are only in memory: nothing is saved (Save in the clip viewer writes editor_animation.json).

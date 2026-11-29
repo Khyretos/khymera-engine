@@ -1,17 +1,17 @@
 #include "RoomClutter.h"
-#include "kke/Index.h"
+#include "khy/Index.h"
 
 #include "TownKit.h"
 
-#include "kke/Wfc.h"
-#include "kke/WfcModels.h"
+#include "khy/Wfc.h"
+#include "khy/WfcModels.h"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <memory>
 
-namespace kke_crowd {
+namespace khy_crowd {
 
 namespace {
 
@@ -32,7 +32,7 @@ std::vector<Scattered> wfcScatter(const ScatterGrid& grid, const std::vector<Clu
     std::vector<Scattered> out;
     const int n = grid.width * grid.height;
     if (n <= 0 || items.empty() || maxTotal <= 0) return out;
-    using namespace kke::wfc;
+    using namespace khy::wfc;
     const int tiles = 2 + static_cast<int>(items.size());
     Topology topo = Topology::square(grid.width, grid.height);
     Rules rules(tiles, topo.dirCount());
@@ -103,7 +103,7 @@ ScatterGrid roomScatterGrid(const StoreyPlan& plan, int roomIndex, const std::ve
     g.origin = glm::vec2(lo) * M;
     g.width = (hi.x - lo.x + 1) * per;
     g.height = (hi.y - lo.y + 1) * per;
-    const size_t n = kke::toIndex(g.width * g.height);
+    const size_t n = khy::toIndex(g.width * g.height);
     g.usable.assign(n, 0);
     g.wall.assign(n, 0);
     g.corner.assign(n, 0);
@@ -141,7 +141,7 @@ ScatterGrid roomScatterGrid(const StoreyPlan& plan, int roomIndex, const std::ve
     constexpr std::array<glm::ivec2, 4> kDirs{ { { 0, 1 }, { 1, 0 }, { 0, -1 }, { -1, 0 } } };
     for (int y = 0; y < g.height; ++y)
         for (int x = 0; x < g.width; ++x) {
-            const size_t i = kke::toIndex(x + y * g.width);
+            const size_t i = khy::toIndex(x + y * g.width);
             const glm::ivec2 kc = lo + glm::ivec2(x / per, y / per);
             if (std::find(room.cells.begin(), room.cells.end(), kc) == room.cells.end()) continue;
             const Box b{ g.origin + glm::vec2(static_cast<float>(x), static_cast<float>(y)) * g.cell,
@@ -201,4 +201,4 @@ std::vector<PlanFurniture> clutterRoom(const StoreyPlan& plan, int roomIndex, co
     return out;
 }
 
-} // namespace kke_crowd
+} // namespace khy_crowd

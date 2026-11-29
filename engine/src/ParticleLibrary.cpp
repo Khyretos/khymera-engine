@@ -1,9 +1,9 @@
-#include "kke/ParticleLibrary.h"
+#include "khy/ParticleLibrary.h"
 
-#include "kke/DataFile.h"
-#include "kke/DevTools.h"
-#include "kke/EditorWatch.h"
-#include "kke/Log.h"
+#include "khy/DataFile.h"
+#include "khy/DevTools.h"
+#include "khy/EditorWatch.h"
+#include "khy/Log.h"
 
 #include <nlohmann/json.hpp>
 
@@ -12,7 +12,7 @@
 #include <memory>
 #include <mutex>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -272,7 +272,7 @@ ParticleEffects::Kind kindOf(const std::string& s, bool& ok) {
 }
 
 // Numbers go through datafile::as/number: YAML hands "0.900000", "9e-1" and
-// "-.5" over as text (kke/DataFile.h), and a bad value is an error with its
+// "-.5" over as text (khy/DataFile.h), and a bad value is an error with its
 // file and line (datafile::BadValue), never a silent 0 (task 160).
 ParticleLibrary::Range rangeOf(const nlohmann::json& j) {
     if (j.is_array() && j.size() == 2) return { datafile::as<float>(j[0]), datafile::as<float>(j[1]) };
@@ -465,7 +465,7 @@ ParticleLibrary::ParticleLibrary(ParticleSim& sim, uint32_t seed) : m_sim(sim), 
     std::string error;
     if (!datafile::parse(kBuiltIn, datafile::Format::Yaml, builtIn, &error) || !add(builtIn, &error))
         log::get("Particles")->error("built-in particle effects: {}", error);
-    if constexpr (dev::kEnabled) editor::watch::addLibrary(this, &m_sim); // the editor's scene tree (kke/EditorWatch.h)
+    if constexpr (dev::kEnabled) editor::watch::addLibrary(this, &m_sim); // the editor's scene tree (khy/EditorWatch.h)
     {
         std::lock_guard<std::mutex> lock(editsRegistry().mutex);
         editsRegistry().libraries.push_back(this);
@@ -1012,4 +1012,4 @@ void ParticleLibrary::update(float dt, const glm::vec3& wind) {
     }
 }
 
-} // namespace kke
+} // namespace khy

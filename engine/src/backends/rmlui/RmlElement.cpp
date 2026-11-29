@@ -1,9 +1,9 @@
-// kke::ui::Element and kke::ui::Document on RmlUi (docs/BACKENDS.md "UI"). Handles hold the library's pointers as void*;
+// khy::ui::Element and khy::ui::Document on RmlUi (docs/BACKENDS.md "UI"). Handles hold the library's pointers as void*;
 // only this folder turns them back.
-#include "kke/ui/Element.h"
+#include "khy/ui/Element.h"
 
-#include "kke/RmlTextSafety.h"
-#include "kke/modules/UiModule.h"
+#include "khy/RmlTextSafety.h"
+#include "khy/modules/UiModule.h"
 #include "RmlBackend.h"
 #include "RmlAccess.h"
 
@@ -31,7 +31,7 @@
 #include <memory>
 #include <vector>
 
-namespace kke::ui {
+namespace khy::ui {
 
 bool g_countMutations = false;
 std::unordered_map<const Rml::ElementDocument*, MutationTally>& mutationTally() {
@@ -392,4 +392,4 @@ bool isProperty(const std::string& name, const std::string& value) {
     return def && def->ParseValue(parsed, value);
 }
 
-} // namespace kke::ui
+} // namespace khy::ui

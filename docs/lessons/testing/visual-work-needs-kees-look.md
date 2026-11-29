@@ -9,7 +9,7 @@ tasks: [rule]
 tags: [look check, video, screenshots, showcase, proof]
 what: Anything visual waits for Kees's look-OK; anything that moves needs a real-GPU video from soucouyant. All proof goes under the showcase folder with its exact full path.
 why: Tests prove numbers, not looks; several fixes passed every test and still looked wrong to him.
-how: Videos with KKE_FIXED_DT=60, KKE_SHOTS and KKE_QUIT_AT_FRAME; files in showcase/<area>/task<ID>/; the showcase page links them per task.
+how: Videos with KHY_FIXED_DT=60, KHY_SHOTS and KHY_QUIT_AT_FRAME; files in showcase/<area>/task<ID>/; the showcase page links them per task.
 purpose: When tuning how a game looks, show Kees a clip of the real thing in motion, not a test picture.
 kees: the mist picture does not say anything to me
 source: Kees 2026-11-12 00:34 and the done test in TASKS.md

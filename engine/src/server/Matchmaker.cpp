@@ -1,11 +1,11 @@
-#include "kke/server/Matchmaker.h"
+#include "khy/server/Matchmaker.h"
 
-#include "kke/PackSeal.h"
+#include "khy/PackSeal.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke::server {
+namespace khy::server {
 
 using namespace net;
 
@@ -191,4 +191,4 @@ void Matchmaker::update(double now) {
     if (!m_tickets.empty()) tryMatch(now);
 }
 
-} // namespace kke::server
+} // namespace khy::server

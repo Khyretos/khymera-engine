@@ -1,8 +1,8 @@
 // Credit: original (two-bone IK is the law of cosines on two limb lengths; no source needed).
-#include "kke/AnimRig.h"
-#include "kke/Index.h"
+#include "khy/AnimRig.h"
+#include "khy/Index.h"
 
-#include "kke/DevTools.h"
+#include "khy/DevTools.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -16,7 +16,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -105,10 +105,10 @@ std::vector<glm::mat4> poseToModel(const ModelData& model, const Pose& pose) {
 
 void updateModelBelow(const ModelData& model, const Pose& pose, int bone, std::vector<glm::mat4>& world) {
     if (bone >= static_cast<int>(model.bones.size())) return;
-    // KKE_SKELETON_BRANCHES=0: every bone every time, as before PF2b (an
+    // KHY_SKELETON_BRANCHES=0: every bone every time, as before PF2b (an
     // A/B check: the poses must come out the same to the bit).
     static const bool branches = [] {
-        const char* v = dev::env("KKE_SKELETON_BRANCHES");
+        const char* v = dev::env("KHY_SKELETON_BRANCHES");
         return !(v && v[0] == '0');
     }();
     modelFromPose(model, pose, branches ? bone : -1, world);
@@ -981,9 +981,9 @@ size_t appendClipsByBoneName(ModelData& rig, const ModelData& source) {
     return source.animations.size();
 }
 
-} // namespace kke
+} // namespace khy
 
-namespace kke {
+namespace khy {
 
 bool isHumanBoneName(const std::string& n) {
     static const char* const kCentre[] = {"root", "pelvis", "spine_01", "spine_02", "spine_03", "spine_04", "spine_05", "neck_01", "neck_02", "head"};
@@ -1087,4 +1087,4 @@ glm::quat clampSwingTwist(const glm::quat& local, const glm::quat& rest, const g
     return glm::normalize(sw * tw * rest);
 }
 
-} // namespace kke
+} // namespace khy

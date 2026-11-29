@@ -4,7 +4,7 @@ This is the map. The details, numbers and papers are in [PROCEDURAL_ANIMATION.md
 
 ## The one idea
 
-A character's pose is a list of bone transforms (`kke::Pose`). Every frame the pose goes through a **stack of layers**.
+A character's pose is a list of bone transforms (`khy::Pose`). Every frame the pose goes through a **stack of layers**.
 Each layer takes the pose, changes a little, and passes it on, with a **weight** so it can fade in and out. Clips are
 just the bottom layer. Nothing else is special.
 
@@ -28,34 +28,34 @@ The order matters: controller first, physics last. When you add a layer, put it 
 
 | Block | Header | What it does |
 |---|---|---|
-| Clips, blend spaces, state machine | `kke/Animator.h` | Sample, blend, crossfade |
-| Clips from code | `kke/AnimPlayer.h` | Play a clip with a fade, layers and masks, mixers; the `anim` Lua table ([ANIMATION_PLAYER.md](../ANIMATION_PLAYER.md)) |
-| Switch without a pop | `kke/Inertialization.h` | The old motion dies out on a spring |
-| Motion matching | `kke/MotionMatching.h` | The frame that fits the pose and the asked-for path plays; `anim.match` ([MOTION_MATCHING.md](../MOTION_MATCHING.md)) |
-| Rig, two-bone IK, retargeting | `kke/AnimRig.h` | Posing in the model's own space |
-| Gait, look-at, FABRIK, ... | `kke/ProceduralAnim.h` | The reference for the procedural blocks |
-| A person's layers | `kke/CharacterIk.h` | Foot planting, weight, turn order |
-| Stairs | `kke/StairGait.h` | Feet tread by tread |
-| Fingers on an edge | `kke/EdgeFingers.h` | Each finger's pad over the lip |
-| Body as capsules | `kke/BodyShape.h` | So IK keeps arms and held things out of the body |
-| Human limits | `kke/MotionLimits.h`, `kke/PosePops.h` | Joint speed limits; pop finder |
-| Mantle and vault | `kke/Mantle.h`, `kke/MotionWarp.h` | Body follows the clip, bent to hit targets in the world |
-| Where the capsule goes | `kke/Locomotion.h` | What inputs mean this frame |
-| Hold things | `kke/Equipment.h`, `kke/HandheldFit.h` | Sockets; grips measured from the mesh |
-| Jiggle | `kke/JigglePhysics.h` | Secondary motion |
-| Ragdolls | `kke/Ragdoll.h`, `kke/PoweredRagdoll.h`, `kke/ScriptRagdoll.h` | Plain data, balance and get-up, the `ragdoll` Lua table |
-| Faces | `kke/FaceRig.h` | Blend shapes from an expression |
-| Auto rig | `kke/AutoRig.h` | Bones and weights for a mesh with no skeleton |
-| Events | `kke/AnimEvents.h`, `kke/Footsteps.h` | Footstep and hit points in a clip |
-| Hitboxes | `kke/Hitboxes.h` | Capsules on bones for melee |
+| Clips, blend spaces, state machine | `khy/Animator.h` | Sample, blend, crossfade |
+| Clips from code | `khy/AnimPlayer.h` | Play a clip with a fade, layers and masks, mixers; the `anim` Lua table ([ANIMATION_PLAYER.md](../ANIMATION_PLAYER.md)) |
+| Switch without a pop | `khy/Inertialization.h` | The old motion dies out on a spring |
+| Motion matching | `khy/MotionMatching.h` | The frame that fits the pose and the asked-for path plays; `anim.match` ([MOTION_MATCHING.md](../MOTION_MATCHING.md)) |
+| Rig, two-bone IK, retargeting | `khy/AnimRig.h` | Posing in the model's own space |
+| Gait, look-at, FABRIK, ... | `khy/ProceduralAnim.h` | The reference for the procedural blocks |
+| A person's layers | `khy/CharacterIk.h` | Foot planting, weight, turn order |
+| Stairs | `khy/StairGait.h` | Feet tread by tread |
+| Fingers on an edge | `khy/EdgeFingers.h` | Each finger's pad over the lip |
+| Body as capsules | `khy/BodyShape.h` | So IK keeps arms and held things out of the body |
+| Human limits | `khy/MotionLimits.h`, `khy/PosePops.h` | Joint speed limits; pop finder |
+| Mantle and vault | `khy/Mantle.h`, `khy/MotionWarp.h` | Body follows the clip, bent to hit targets in the world |
+| Where the capsule goes | `khy/Locomotion.h` | What inputs mean this frame |
+| Hold things | `khy/Equipment.h`, `khy/HandheldFit.h` | Sockets; grips measured from the mesh |
+| Jiggle | `khy/JigglePhysics.h` | Secondary motion |
+| Ragdolls | `khy/Ragdoll.h`, `khy/PoweredRagdoll.h`, `khy/ScriptRagdoll.h` | Plain data, balance and get-up, the `ragdoll` Lua table |
+| Faces | `khy/FaceRig.h` | Blend shapes from an expression |
+| Auto rig | `khy/AutoRig.h` | Bones and weights for a mesh with no skeleton |
+| Events | `khy/AnimEvents.h`, `khy/Footsteps.h` | Footstep and hit points in a clip |
+| Hitboxes | `khy/Hitboxes.h` | Capsules on bones for melee |
 
 ## Putting it on any model
 
 ```cpp
 models.setPoseModifier(instance, [&](std::vector<glm::mat4>& bones, float dt) {
-    kke::Pose pose = kke::poseFromModel(model, bones);
+    khy::Pose pose = khy::poseFromModel(model, bones);
     look.apply(model, pose, &targetInModelSpace, dt);
-    bones = kke::poseToModel(model, pose);
+    bones = khy::poseToModel(model, pose);
 });
 ```
 

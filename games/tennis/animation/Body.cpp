@@ -5,17 +5,17 @@
 
 #include "Body.h"
 #include "Court.h"
-#include "kke/AssetWarnings.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/AssetWarnings.h"
+#include "khy/RuntimeFolder.h"
 
-#include "kke/AnimRig.h"
-#include "kke/KnownPacks.h"
-#include "kke/Application.h"
-#include "kke/AssetCatalog.h"
-#include "kke/Log.h"
-#include "kke/ProceduralAnim.h"
-#include "kke/SphereImpostors.h"
-#include "kke/modules/PhysicsModule.h"
+#include "khy/AnimRig.h"
+#include "khy/KnownPacks.h"
+#include "khy/Application.h"
+#include "khy/AssetCatalog.h"
+#include "khy/Log.h"
+#include "khy/ProceduralAnim.h"
+#include "khy/SphereImpostors.h"
+#include "khy/modules/PhysicsModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -32,7 +32,7 @@ namespace fs = std::filesystem;
 
 namespace {
 
-void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& color, std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx) {
+void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& color, std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx) {
     const glm::vec3 normals[6] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
     for (const glm::vec3& n : normals) {
         const glm::vec3 u = std::abs(n.y) > 0.5f ? glm::vec3(1, 0, 0) : glm::vec3(0, 1, 0);
@@ -46,7 +46,7 @@ void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& 
 }
 
 // A box turned about Z (the racket's face normal): for the frame's ring.
-void appendTiltedBox(const glm::vec3& center, const glm::vec3& half, float angle, const glm::vec3& color, std::vector<kke::Vertex>& v,
+void appendTiltedBox(const glm::vec3& center, const glm::vec3& half, float angle, const glm::vec3& color, std::vector<khy::Vertex>& v,
                      std::vector<uint32_t>& idx) {
     const size_t first = v.size();
     appendBox(glm::vec3(0.0f), half, color, v, idx);
@@ -60,8 +60,8 @@ void appendTiltedBox(const glm::vec3& center, const glm::vec3& half, float angle
 }
 
 // The strings' look: 2.5 mm ribbons, a pale synthetic gut.
-void uploadStrings(const StringLayout& layout, const std::vector<glm::vec3>& points, kke::DynamicMeshRenderer& mesh) {
-    std::vector<kke::Vertex> v;
+void uploadStrings(const StringLayout& layout, const std::vector<glm::vec3>& points, khy::DynamicMeshRenderer& mesh) {
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     layout.mesh(points, 0.0025f, glm::vec3(0.93f, 0.92f, 0.82f), v, idx);
     mesh.upload(v, idx);
@@ -79,23 +79,23 @@ glm::quat rotationOf(const glm::mat4& m) {
 }
 
 // Turns a bone by `q` (model space), children and all. `world` is
-// poseToModel(pose), kept so (kke::updateModelBelow).
-void turnBone(const kke::ModelData& rig, kke::Pose& pose, int bone, const glm::quat& q, std::vector<glm::mat4>& world) {
+// poseToModel(pose), kept so (khy::updateModelBelow).
+void turnBone(const khy::ModelData& rig, khy::Pose& pose, int bone, const glm::quat& q, std::vector<glm::mat4>& world) {
     if (bone < 0 || static_cast<size_t>(bone) >= pose.size()) return;
     const int parent = rig.bones[static_cast<size_t>(bone)].parent;
     glm::quat parentRot(1.0f, 0.0f, 0.0f, 0.0f);
     if (parent >= 0) parentRot = rotationOf(world[static_cast<size_t>(parent)]);
     pose[static_cast<size_t>(bone)].r = glm::normalize(glm::inverse(parentRot) * q * parentRot * pose[static_cast<size_t>(bone)].r);
-    kke::updateModelBelow(rig, pose, bone, world);
+    khy::updateModelBelow(rig, pose, bone, world);
 }
 
 // A stroke's body: the hips drop by `crouch` m (the knees bend, the feet
 // stay where they are) and the shoulders turn `twist` degrees toward the
 // racket side, a third of it in the hips.
-// `world` is poseToModel(pose) on the way in and out (kke::updateModelBelow).
-void bendAndTurn(const Rig& r, kke::Pose& pose, const glm::vec3& up, const glm::vec3& fwd, const glm::vec3& right, float crouch, float twist,
+// `world` is poseToModel(pose) on the way in and out (khy::updateModelBelow).
+void bendAndTurn(const Rig& r, khy::Pose& pose, const glm::vec3& up, const glm::vec3& fwd, const glm::vec3& right, float crouch, float twist,
                  std::vector<glm::mat4>& world) {
-    const kke::ModelData& rig = r.data();
+    const khy::ModelData& rig = r.data();
     const int pelvis = r.pelvis();
     if (pelvis < 0 || (std::abs(crouch) < 1e-3f && std::abs(twist) < 0.1f)) return;
     const bool legs = r.leg(0).valid() && r.leg(1).valid();
@@ -112,13 +112,13 @@ void bendAndTurn(const Rig& r, kke::Pose& pose, const glm::vec3& up, const glm::
     }
     if (std::abs(crouch) > 1e-3f) {
         pose[static_cast<size_t>(pelvis)].t += glm::vec3(glm::inverse(parentM) * glm::vec4(-up * crouch, 0.0f));
-        kke::updateModelBelow(rig, pose, pelvis, world);
+        khy::updateModelBelow(rig, pose, pelvis, world);
     }
     // The feet stay where they were (the hips turned and dropped above them).
     if (legs)
         for (int side = 0; side < 2; ++side) {
             const glm::vec3 knee = feet[side] + up * 0.5f + fwd * 0.6f + right * (side == 0 ? -0.15f : 0.15f);
-            kke::solveTwoBone(rig, pose, r.leg(side), feet[side], knee, 1.0f, world);
+            khy::solveTwoBone(rig, pose, r.leg(side), feet[side], knee, 1.0f, world);
         }
 }
 
@@ -126,13 +126,13 @@ void bendAndTurn(const Rig& r, kke::Pose& pose, const glm::vec3& up, const glm::
 
 // ------------------------------------------------------------------ Rig
 
-Rig::Rig(kke::Application& app) : m_app(app) {
+Rig::Rig(khy::Application& app) : m_app(app) {
     // The fallback body: a torso and a dark visor on the front (-Z).
-    std::vector<kke::Vertex> v;
+    std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     appendBox({ 0.0f, 0.9f, 0.0f }, { 0.25f, 0.9f, 0.18f }, glm::vec3(0.8f), v, idx);
     appendBox({ 0.0f, 1.55f, -0.18f }, { 0.18f, 0.07f, 0.03f }, glm::vec3(0.1f), v, idx);
-    m_block = std::make_unique<kke::DynamicMeshRenderer>(app);
+    m_block = std::make_unique<khy::DynamicMeshRenderer>(app);
     m_block->upload(v, idx);
 
     // The racket, grip at the origin, shaft along +Y, strings facing +Z:
@@ -152,12 +152,12 @@ Rig::Rig(kke::Application& app) : m_app(app) {
         const glm::vec2 mid = (p0 + p1) * 0.5f, d = p1 - p0;
         appendTiltedBox({ mid.x, mid.y, 0.0f }, { 0.5f * glm::length(d) + 0.004f, 0.009f, 0.011f }, std::atan2(d.y, d.x), frame, v, idx);
     }
-    m_racket = std::make_unique<kke::DynamicMeshRenderer>(app);
+    m_racket = std::make_unique<khy::DynamicMeshRenderer>(app);
     m_racket->upload(v, idx);
     m_strings.centre = centre;
     m_strings.radii = radii * 0.93f;
     m_strings.build();
-    m_stringsMesh = std::make_unique<kke::DynamicMeshRenderer>(app);
+    m_stringsMesh = std::make_unique<khy::DynamicMeshRenderer>(app);
     uploadStrings(m_strings, m_strings.points, *m_stringsMesh);
     makeRacketItem();
 }
@@ -170,16 +170,16 @@ void Rig::makeRacketItem() {
     // strings face (an eastern forehand grip); the left hand holds it with
     // its palm the other way, above the right (a two-handed backhand) or
     // at the throat.
-    kke::Equippable& r = m_racketItem;
-    r = kke::Equippable{};
+    khy::Equippable& r = m_racketItem;
+    r = khy::Equippable{};
     r.name = "tennis racket";
-    r.slots = kke::kBothHands;
+    r.slots = khy::kBothHands;
     const glm::mat4 flip = glm::rotate(glm::mat4(1.0f), glm::pi<float>(), glm::vec3(0, 1, 0));
     r.grips.push_back({ "main", glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.035f, 0.0f)), 0.016f, 0.05f });
     r.grips.push_back({ "support", glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.125f, 0.0f)) * flip, 0.016f, 0.045f });
     r.grips.push_back({ "throat", glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, m_strings.centre.y - m_strings.radii.y - 0.06f, 0.0f)) * flip, 0.02f, 0.03f });
     m_supportGrip = r.grip("support");
-    m_racketStrike.kind = kke::StrikeKind::Face;
+    m_racketStrike.kind = khy::StrikeKind::Face;
     m_racketStrike.bothSides = true;
     m_racketStrike.from = (m_strings.centre.y - m_strings.radii.y) / (m_strings.centre.y + m_strings.radii.y);
     m_racketStrike.to = 1.0f;
@@ -198,70 +198,70 @@ void Rig::makeRacketItem() {
     r.shape.push_back({ glm::vec3(c.x, c.y - rad.y * 0.8f, 0.0f), glm::vec3(c.x, c.y + rad.y * 0.8f, 0.0f), 0.012f });
 }
 
-bool Rig::load(kke::ModelModule& models) {
-    const char* base = kke::runtimeBasePath();
-    const std::string dir = kke::findAssetFolder("assets/animations", { "KKE_ANIMATIONS_DIR" }, base ? base : "");
+bool Rig::load(khy::ModelModule& models) {
+    const char* base = khy::runtimeBasePath();
+    const std::string dir = khy::findAssetFolder("assets/animations", { "KHY_ANIMATIONS_DIR" }, base ? base : "");
     const std::string ual1 = dir.empty() ? std::string() : (fs::path(dir) / "UAL1_Standard.fbx").string();
     std::error_code ec;
     if (ual1.empty() || !fs::exists(ual1, ec)) {
-        kke::log::get("Tennis")->info("animation library not found (assets/animations/UAL1_Standard.fbx): the people are blocks");
+        khy::log::get("Tennis")->info("animation library not found (assets/animations/UAL1_Standard.fbx): the people are blocks");
         return false;
     }
-    const kke::ModelModule::ModelId loaded = models.load(ual1);
-    const kke::ModelData* d = loaded ? models.model(loaded) : nullptr;
+    const khy::ModelModule::ModelId loaded = models.load(ual1);
+    const khy::ModelData* d = loaded ? models.model(loaded) : nullptr;
     if (!d || d->bones.empty() || d->animations.empty()) return false;
     // A light grey copy takes each person's colour (the tint multiplies);
     // the joints stay dark.
     m_base = *d;
     m_people.scan("Tennis");
-    kke::ModelData grey = *d;
-    for (kke::ModelMaterial& m : grey.materials) m.baseColor = m.name.find("Joint") != std::string::npos ? glm::vec3(0.12f) : glm::vec3(0.78f);
+    khy::ModelData grey = *d;
+    for (khy::ModelMaterial& m : grey.materials) m.baseColor = m.name.find("Joint") != std::string::npos ? glm::vec3(0.12f) : glm::vec3(0.78f);
     m_model = models.add(std::move(grey), "tennis/person");
     d = models.model(m_model);
-    m_rig = kke::ModelData{};
+    m_rig = khy::ModelData{};
     m_rig.bones = d->bones;
     m_rig.animations = d->animations;
     // UAL 2 (side steps, cheers): next to UAL 1, or the pack in the asset folder.
-    for (const std::string& ual2 : { kke::findAnimationFile("UAL2.fbx", base ? base : ""),
-                                     kke::findPackFile("Universal Animation Library 2", "UAL2.fbx", base ? base : "") }) {
+    for (const std::string& ual2 : { khy::findAnimationFile("UAL2.fbx", base ? base : ""),
+                                     khy::findPackFile("Universal Animation Library 2", "UAL2.fbx", base ? base : "") }) {
         if (ual2.empty() || !fs::exists(ual2, ec)) continue;
         try {
-            kke::ModelLoadOptions o;
+            khy::ModelLoadOptions o;
             o.allowNoMeshes = true;
-            kke::appendClipsByBoneName(m_rig, kke::loadModel(ual2, o));
+            khy::appendClipsByBoneName(m_rig, khy::loadModel(ual2, o));
             m_sideSteps = true;
         } catch (const std::exception& e) {
-            kke::log::get("Tennis")->warn("UAL2.fbx: {}", e.what());
+            khy::log::get("Tennis")->warn("UAL2.fbx: {}", e.what());
         }
         break;
     }
     if (!m_sideSteps)
-        kke::assetwarn::report("ual2", "UAL2.fbx not found (assets/animations, or the 'Universal Animation Library 2' pack in the asset folder): "
+        khy::assetwarn::report("ual2", "UAL2.fbx not found (assets/animations, or the 'Universal Animation Library 2' pack in the asset folder): "
                                        "players turn to run sideways instead of side-stepping (stand-in poses)");
-    m_set = std::make_unique<kke::AnimationSet>(m_rig);
-    m_arm[0] = kke::findChain(m_rig, "upperarm_l", "lowerarm_l", "hand_l");
-    m_arm[1] = kke::findChain(m_rig, "upperarm_r", "lowerarm_r", "hand_r");
-    m_human[0] = kke::makeHumanArm(m_rig, m_arm[0], m_arm[1]);
-    m_human[1] = kke::makeHumanArm(m_rig, m_arm[1], m_arm[0]);
+    m_set = std::make_unique<khy::AnimationSet>(m_rig);
+    m_arm[0] = khy::findChain(m_rig, "upperarm_l", "lowerarm_l", "hand_l");
+    m_arm[1] = khy::findChain(m_rig, "upperarm_r", "lowerarm_r", "hand_r");
+    m_human[0] = khy::makeHumanArm(m_rig, m_arm[0], m_arm[1]);
+    m_human[1] = khy::makeHumanArm(m_rig, m_arm[1], m_arm[0]);
     // The body the arms keep out of, and the palms the racket sits in,
     // from the mannequin's own mesh.
-    m_body = kke::BodyShape::fit(*d);
-    m_equip = kke::Equipment(*d);
-    m_leg[0] = kke::findChain(m_rig, "thigh_l", "calf_l", "foot_l");
-    m_leg[1] = kke::findChain(m_rig, "thigh_r", "calf_r", "foot_r");
+    m_body = khy::BodyShape::fit(*d);
+    m_equip = khy::Equipment(*d);
+    m_leg[0] = khy::findChain(m_rig, "thigh_l", "calf_l", "foot_l");
+    m_leg[1] = khy::findChain(m_rig, "thigh_r", "calf_r", "foot_r");
     m_pelvis = m_rig.findBone("pelvis");
     m_spine[0] = m_rig.findBone("spine_01");
     m_spine[1] = m_rig.findBone("spine_02");
     m_spine[2] = m_rig.findBone("spine_03");
-    const glm::vec3 fwd = kke::modelForward(m_rig);
+    const glm::vec3 fwd = khy::modelForward(m_rig);
     m_forward = fwd;
     m_modelYaw = 180.0f - glm::degrees(std::atan2(fwd.x, fwd.z));
     return true;
 }
 
-bool Rig::loadRacket(kke::ModelModule& models) {
-    const char* base = kke::runtimeBasePath();
-    const std::string dir = kke::findAssetFolder("assets/synty", { "KKE_ASSETS_DIR" }, base ? base : "");
+bool Rig::loadRacket(khy::ModelModule& models) {
+    const char* base = khy::runtimeBasePath();
+    const std::string dir = khy::findAssetFolder("assets/synty", { "KHY_ASSETS_DIR" }, base ? base : "");
     if (dir.empty()) return false;
     std::string fbx, atlas;
     std::error_code ec;
@@ -273,17 +273,17 @@ bool Rig::loadRacket(kke::ModelModule& models) {
         else if (file == "PolygonShops_Texture_01_A.png") atlas = it->path().string();
     }
     if (fbx.empty()) {
-        kke::log::get("Tennis")->info("POLYGON Shops' tennis racket not found under {}: the rackets are drawn from boxes", dir);
+        khy::log::get("Tennis")->info("POLYGON Shops' tennis racket not found under {}: the rackets are drawn from boxes", dir);
         return false;
     }
-    kke::ModelData data;
+    khy::ModelData data;
     try {
-        kke::ModelLoadOptions o;
+        khy::ModelLoadOptions o;
         o.fallbackTexture = atlas; // the file names the artist's own .psd
         o.loadAnimations = false;
-        data = kke::loadModel(fbx, o);
+        data = khy::loadModel(fbx, o);
     } catch (const std::exception& e) {
-        kke::log::get("Tennis")->warn("{}: {}", fbx, e.what());
+        khy::log::get("Tennis")->warn("{}: {}", fbx, e.what());
         return false;
     }
     // The model: butt at y -0.16, the strings' middle at y 0.58, 0.97 long.
@@ -294,10 +294,10 @@ bool Rig::loadRacket(kke::ModelModule& models) {
     // Its strings are a flat see-through sheet (material Sports_Gear_Net):
     // out, the FEMFX strings go where it was, as big as it was.
     for (size_t i = 0; i < data.meshes.size(); ++i) {
-        const kke::ModelMesh& m = data.meshes[i];
+        const khy::ModelMesh& m = data.meshes[i];
         if (m.material >= data.materials.size() || data.materials[m.material].name.find("Net") == std::string::npos) continue;
         glm::vec3 lo(1e9f), hi(-1e9f);
-        for (const kke::ModelVertex& vx : m.vertices) {
+        for (const khy::ModelVertex& vx : m.vertices) {
             const glm::vec3 p = glm::vec3(m_racketAlign * glm::vec4(vx.position, 1.0f));
             lo = glm::min(lo, p);
             hi = glm::max(hi, p);
@@ -315,7 +315,7 @@ bool Rig::loadRacket(kke::ModelModule& models) {
     if (!m_racketModel) return false;
     m_racketTexture = atlas;
     makeRacketItem();
-    kke::log::get("Tennis")->info("racket: {} (strings {:.3f} x {:.3f} m)", fbx, 2.0f * m_strings.radii.x, 2.0f * m_strings.radii.y);
+    khy::log::get("Tennis")->info("racket: {} (strings {:.3f} x {:.3f} m)", fbx, 2.0f * m_strings.radii.x, 2.0f * m_strings.radii.y);
     return true;
 }
 
@@ -338,23 +338,23 @@ std::unique_ptr<StringBed> Rig::makeStringBed() {
     return bed;
 }
 
-kke::ModelModule::ModelId Rig::outfitModel(kke::ModelModule& models, const kke::Outfit& outfit) {
+khy::ModelModule::ModelId Rig::outfitModel(khy::ModelModule& models, const khy::Outfit& outfit) {
     if (m_base.meshes.empty()) return 0;
-    const std::string key = kke::outfitKey(outfit);
+    const std::string key = khy::outfitKey(outfit);
     if (const auto it = m_outfits.find(key); it != m_outfits.end()) return it->second;
-    const kke::ModelModule::ModelId id = models.add(kke::dressModel(m_base, outfit), "tennis/person/" + key);
+    const khy::ModelModule::ModelId id = models.add(khy::dressModel(m_base, outfit), "tennis/person/" + key);
     m_outfits[key] = id;
     return id;
 }
 
 // ------------------------------------------------------------------ Body
 
-Body::Body(Rig& rig, kke::ModelModule& models, const glm::vec3& tint, bool racket)
+Body::Body(Rig& rig, khy::ModelModule& models, const glm::vec3& tint, bool racket)
     : m_rig(rig), m_models(models), m_hasRacket(racket), m_tint(tint) {
     // Made now, so it has settled into its frame by the first hit.
     if (racket) m_bed = rig.makeStringBed();
     m_equip = rig.equipment();
-    if (racket) m_equip.equip(kke::EquipSlot::RightHand, rig.racketItem());
+    if (racket) m_equip.equip(khy::EquipSlot::RightHand, rig.racketItem());
     if (racket && rig.racketModel()) {
         m_racketInstance = models.spawn(rig.racketModel());
         models.setOverlayEnabled(m_racketInstance, false);
@@ -364,14 +364,14 @@ Body::Body(Rig& rig, kke::ModelModule& models, const glm::vec3& tint, bool racke
     m_instance = models.spawn(rig.model());
     models.setOverlayEnabled(m_instance, false);
     models.setTint(m_instance, tint);
-    m_anim = std::make_unique<kke::Animator>(rig.set());
+    m_anim = std::make_unique<khy::Animator>(rig.set());
     if (racket) {
-        kke::GazeSettings g;
+        khy::GazeSettings g;
         g.maxTurnRate = 450.0f; // a ball is quick: the head keeps up with it
         g.follow = 14.0f;
-        m_gaze = kke::Gaze(rig.data(), g);
+        m_gaze = khy::Gaze(rig.data(), g);
     }
-    const kke::AnimationSet& s = rig.set();
+    const khy::AnimationSet& s = rig.set();
     auto pick = [&](std::initializer_list<const char*> names) {
         for (const char* n : names)
             if (int c = s.find(n); c >= 0) return c;
@@ -406,10 +406,10 @@ void Body::setTint(const glm::vec3& tint) {
 }
 
 // A new outfit swaps the model instance; the animator and the pose carry on.
-void Body::setOutfit(const kke::Outfit& outfit) {
-    const std::string key = kke::outfitKey(outfit);
+void Body::setOutfit(const khy::Outfit& outfit) {
+    const std::string key = khy::outfitKey(outfit);
     if (!m_instance || key == m_dressedAs) return;
-    const kke::ModelModule::ModelId id = m_rig.outfitModel(m_models, outfit);
+    const khy::ModelModule::ModelId id = m_rig.outfitModel(m_models, outfit);
     if (!id) return;
     m_models.remove(m_instance);
     m_instance = m_models.spawn(id, m_xf);
@@ -425,7 +425,7 @@ void Body::setPerson(int person) {
     if (m_personInstance) m_models.remove(m_personInstance);
     m_personInstance = 0;
     m_person = 0;
-    if (const kke::PeopleLibrary::Body* b = person ? m_rig.person(m_models, person) : nullptr) {
+    if (const khy::PeopleLibrary::Body* b = person ? m_rig.person(m_models, person) : nullptr) {
         m_personInstance = m_models.spawn(b->model, m_xf * b->retarget.placement());
         m_models.setOverlayEnabled(m_personInstance, false);
         m_models.setVisible(m_personInstance, m_visible);
@@ -452,7 +452,7 @@ void Body::apply(float dt) {
         if (std::vector<glm::mat4>* locals = m_models.boneLocals(m_instance)) {
             locals->swap(m_locals); // this frame's in; last frame's back, to be written over next frame
             if (m_personInstance)
-                if (const kke::PeopleLibrary::Body* b = m_rig.person(m_models, m_person)) kke::PeopleLibrary::follow(m_models, m_personInstance, *b, *locals, m_xf);
+                if (const khy::PeopleLibrary::Body* b = m_rig.person(m_models, m_person)) khy::PeopleLibrary::follow(m_models, m_personInstance, *b, *locals, m_xf);
         }
     }
     if (m_racketInstance) m_models.setTransform(m_racketInstance, m_racketWorld * m_rig.racketAlign());
@@ -476,7 +476,7 @@ void Body::pose(const glm::vec3& feet, float yawDegrees, const glm::vec3& veloci
 
     // Legs: the move blend by speed; while playing, sideways and backwards
     // steps keep the body facing the net (UAL 2), otherwise it turns.
-    kke::Animator& a = *m_anim;
+    khy::Animator& a = *m_anim;
     const glm::vec3 flatV(velocity.x, 0.0f, velocity.z);
     const float speed = glm::length(flatV);
     int want = m_st.idle;
@@ -497,15 +497,15 @@ void Body::pose(const glm::vec3& feet, float yawDegrees, const glm::vec3& veloci
     if (a.current() != want) a.play(want, 0.2f);
     a.setParameter(speed);
     a.update(dt);
-    kke::Pose pose = a.pose();
+    khy::Pose pose = a.pose();
 
     // The stroke (Swing.h): the shoulders turn, the knees bend, the racket
     // arm follows the stroke's path; in the body's frame.
-    const kke::ModelData& rig = m_rig.data();
+    const khy::ModelData& rig = m_rig.data();
     const glm::vec3 fwdM = m_rig.forward();
     Frame fr{ glm::normalize(glm::cross(fwdM, glm::vec3(0, 1, 0))), glm::vec3(0, 1, 0), fwdM };
-    const kke::TwoBoneChain& rArm = m_rig.arm(1);
-    const kke::TwoBoneChain& lArm = m_rig.arm(0);
+    const khy::TwoBoneChain& rArm = m_rig.arm(1);
+    const khy::TwoBoneChain& lArm = m_rig.arm(0);
     glm::vec3 handBody(0.3f, 1.05f, 0.35f), shaftBody(0.15f, 0.9f, 0.4f);
     RacketPose rp;
     const bool playing = mood == Mood::Play;
@@ -547,11 +547,11 @@ void Body::pose(const glm::vec3& feet, float yawDegrees, const glm::vec3& veloci
         if (swing.tossing && swing.t <= -1.0f) rp.head = shapeOf(Stroke::Toss).takeback; // the trophy position while the ball goes up
     }
     // Every bone in model space, computed once and then kept up to date
-    // branch by branch as the IK below moves them (kke::updateModelBelow).
+    // branch by branch as the IK below moves them (khy::updateModelBelow).
     // Spectators without a racket need none of it.
     const bool needBones = playing || (m_hasRacket && rArm.valid());
     std::vector<glm::mat4>& world = m_world;
-    if (needBones) kke::updateModelBelow(rig, pose, -1, world); // all of them (poseToModel, without a new vector)
+    if (needBones) khy::updateModelBelow(rig, pose, -1, world); // all of them (poseToModel, without a new vector)
     if (playing) bendAndTurn(m_rig, pose, fr.up, fr.fwd, fr.right, rp.crouch, rp.twist, world);
     const std::vector<glm::mat4>& bones = world;
     const glm::quat modelToWorld = rotationOf(m_xf);
@@ -592,19 +592,19 @@ void Body::pose(const glm::vec3& feet, float yawDegrees, const glm::vec3& veloci
     glm::vec3 handWorld = glm::vec3(bodyToWorld * glm::vec4(handBody, 1.0f));
     glm::vec3 shaft = glm::normalize(glm::vec3(bodyToWorld * glm::vec4(shaftBody, 0.0f)));
     glm::vec3 face = racketFace(shaft);
-    // The racket is equipment (kke/Equipment.h): its handle in the right
+    // The racket is equipment (khy/Equipment.h): its handle in the right
     // palm, the fingers round it. The arms keep out of the body, and the
-    // racket too (kke/BodyShape.h): where a stroke would take either
+    // racket too (khy/BodyShape.h): where a stroke would take either
     // through the chest or the head, the elbow swings round or the hand
     // gives way.
     const glm::quat toModel = glm::inverse(modelToWorld);
-    const kke::Equippable& racketItem = m_rig.racketItem();
-    const kke::BodyShape& shape = m_rig.bodyShape();
+    const khy::Equippable& racketItem = m_rig.racketItem();
+    const khy::BodyShape& shape = m_rig.bodyShape();
     const glm::vec4 sweetLocal(m_rig.strings().centre, 0.0f, 1.0f); // the strings' middle, racket frame
     glm::mat4 racketM(1.0f); // the racket in model space, as the hand holds it
     float penetration[2] = { 0.0f, 0.0f };
     if (m_hasRacket && rArm.valid()) {
-        kke::ArmGoal goal;
+        khy::ArmGoal goal;
         glm::mat4 held(1.0f);
         if (playing) {
             const glm::vec3 shoulderM(bones[static_cast<size_t>(rArm.upper)][3]);
@@ -658,10 +658,10 @@ void Body::pose(const glm::vec3& feet, float yawDegrees, const glm::vec3& veloci
             goal.hand = glm::vec3(h[3]);
             goal.handRotation = rotationOf(h);
         }
-        kke::BodyAvoid avoid;
+        khy::BodyAvoid avoid;
         avoid.held = m_equip.heldShape(1);
-        kke::BodyAvoidResult got = kke::solveHumanArm(rig, pose, m_rig.humanArm(1), goal, shape, avoid, &m_avoid[1], kke::ArmLimits{}, world);
-        racketM = m_equip.itemTransform(kke::EquipSlot::RightHand, world);
+        khy::BodyAvoidResult got = khy::solveHumanArm(rig, pose, m_rig.humanArm(1), goal, shape, avoid, &m_avoid[1], khy::ArmLimits{}, world);
+        racketM = m_equip.itemTransform(khy::EquipSlot::RightHand, world);
         if (playing && atContact > 0.0f) {
             // Closed loop (task 199): where the joints' ranges left the
             // strings' middle off the ball, keep the turn the wrist reached
@@ -675,8 +675,8 @@ void Body::pose(const glm::vec3& feet, float yawDegrees, const glm::vec3& veloci
                 glm::mat4 onBall = racketM;
                 onBall[3] += glm::vec4(miss * atContact, 0.0f);
                 goal = m_equip.armGoal(1, racketItem, 0, onBall);
-                got = kke::solveHumanArm(rig, pose, m_rig.humanArm(1), goal, shape, avoid, &m_avoid[1], kke::ArmLimits{}, world);
-                racketM = m_equip.itemTransform(kke::EquipSlot::RightHand, world);
+                got = khy::solveHumanArm(rig, pose, m_rig.humanArm(1), goal, shape, avoid, &m_avoid[1], khy::ArmLimits{}, world);
+                racketM = m_equip.itemTransform(khy::EquipSlot::RightHand, world);
             }
         }
         penetration[1] = got.penetration;
@@ -687,7 +687,7 @@ void Body::pose(const glm::vec3& feet, float yawDegrees, const glm::vec3& veloci
         handBody = glm::vec3(worldToBody * glm::vec4(handWorld, 1.0f));
         shaftBody = glm::normalize(glm::vec3(worldToBody * glm::vec4(shaft, 0.0f)));
         if (swing.measure) {
-            // How close the racket came (KKE_TENNIS_SWINGLOG): the ball's
+            // How close the racket came (KHY_TENNIS_SWINGLOG): the ball's
             // centre against the hitting face's middle plus a radius, and the
             // face's way against the shot's.
             const glm::vec3 sweet = glm::vec3(rw * sweetLocal);
@@ -705,7 +705,7 @@ void Body::pose(const glm::vec3& feet, float yawDegrees, const glm::vec3& veloci
     glm::vec3 tossBody(-0.25f, 1.15f, 0.35f);
     int leftGrip = -1;
     if (lArm.valid() && playing) {
-        kke::ArmGoal goal;
+        khy::ArmGoal goal;
         auto at = [&](const glm::vec3& body) { goal.hand = fr.toModel(body); };
         if (rp.twoHands && m_hasRacket) leftGrip = m_rig.supportGrip();
         else if (swing.tossing && swing.t <= -1.0f) at(glm::vec3(-0.05f, 2.05f, 0.4f));
@@ -713,29 +713,29 @@ void Body::pose(const glm::vec3& feet, float yawDegrees, const glm::vec3& veloci
         else if (!swinging && m_hasRacket) leftGrip = m_rig.throatGrip();
         else at(glm::vec3(-0.45f, 1.05f, 0.25f) + glm::vec3(0.0f, 0.0f, 0.2f) * (swing.t < 0.0f ? 1.0f : 0.0f));
         if (leftGrip >= 0) goal = m_equip.armGoal(0, racketItem, leftGrip, racketM);
-        kke::BodyAvoid avoid;
+        khy::BodyAvoid avoid;
         avoid.otherArm = leftGrip < 0; // both hands on the racket: the forearms may cross
-        const kke::BodyAvoidResult reached = kke::solveHumanArm(rig, pose, m_rig.humanArm(0), goal, shape, avoid, &m_avoid[0], kke::ArmLimits{}, world);
+        const khy::BodyAvoidResult reached = khy::solveHumanArm(rig, pose, m_rig.humanArm(0), goal, shape, avoid, &m_avoid[0], khy::ArmLimits{}, world);
         penetration[0] = reached.penetration;
         if (swing.tossing && swing.t <= -1.0f) tossBody = glm::vec3(glm::inverse(bodyToWorld) * (m_xf * glm::vec4(reached.arm.hand, 1.0f)));
     }
     // Fingers closed round the handle (and the throat).
     if (m_hasRacket) {
         m_equip.closeHand(rig, pose, 1, 1.0f, world);
-        if (leftGrip >= 0 && m_equip.equip(kke::EquipSlot::LeftHand, racketItem, leftGrip)) m_equip.closeHand(rig, pose, 0, 1.0f, world);
-        else m_equip.unequip(kke::EquipSlot::LeftHand);
+        if (leftGrip >= 0 && m_equip.equip(khy::EquipSlot::LeftHand, racketItem, leftGrip)) m_equip.closeHand(rig, pose, 0, 1.0f, world);
+        else m_equip.unequip(khy::EquipSlot::LeftHand);
     }
     if (swing.measure) {
         m_report.penetration[0] = penetration[0];
         m_report.penetration[1] = penetration[1];
     }
     // The eyes follow the ball (task 199): neck and head, after the arms
-    // (kke::Gaze, the walk demo's; the spine carries the racket, so it stays).
+    // (khy::Gaze, the walk demo's; the spine carries the racket, so it stays).
     if (m_gaze.valid()) {
         const glm::vec3 target = glm::vec3(glm::inverse(m_xf) * glm::vec4(swing.ballWorld, 1.0f));
         m_gaze.apply(rig, pose, playing && swing.seeBall ? &target : nullptr, dt);
     }
-    kke::poseToLocals(pose, m_locals); // handed to the model in apply()
+    khy::poseToLocals(pose, m_locals); // handed to the model in apply()
 
     // The racket in the world, in the hand.
     const glm::vec3 x = glm::cross(shaft, face);
@@ -779,20 +779,20 @@ void Body::updateStrings(float dt) {
     if (!m_bed) return;
     const bool bent = m_bed->update(dt, m_bentPoints);
     if (bent) {
-        if (!m_bentStrings) m_bentStrings = std::make_unique<kke::DynamicMeshRenderer>(m_rig.app());
+        if (!m_bentStrings) m_bentStrings = std::make_unique<khy::DynamicMeshRenderer>(m_rig.app());
         uploadStrings(m_rig.strings(), m_bentPoints, *m_bentStrings);
     }
     m_bent = bent;
 }
 
-void Body::render(const kke::RenderContext& ctx) {
+void Body::render(const khy::RenderContext& ctx) {
     if (!m_visible) return;
     if (!m_instance) m_rig.block().draw(ctx, m_xf, 0.0f, 0.6f);
     if (m_hasRacket && !m_racketInstance) m_rig.racketMesh().draw(ctx, m_racketWorld, 0.1f, 0.45f);
     if (m_hasRacket) (m_bent ? *m_bentStrings : m_rig.stringsMesh()).draw(ctx, m_racketWorld, 0.0f, 0.5f);
 }
 
-void Body::renderShadow(const kke::ShadowRenderContext& ctx) {
+void Body::renderShadow(const khy::ShadowRenderContext& ctx) {
     if (!m_visible) return;
     if (!m_instance) m_rig.block().drawShadow(ctx, m_xf);
     if (m_hasRacket && !m_racketInstance) m_rig.racketMesh().drawShadow(ctx, m_racketWorld);

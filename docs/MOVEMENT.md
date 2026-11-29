@@ -1,6 +1,6 @@
 # MOVEMENT.md — how characters move, and why
 
-`kke::Locomotion` (`engine/include/kke/Locomotion.h`) is the movement layer
+`khy::Locomotion` (`engine/include/khy/Locomotion.h`) is the movement layer
 between input actions and `RigidWorld`'s character controller. Its rules
 come from PointDown's controller, "mechanics museum" and parkour videos
 (<https://www.youtube.com/@PointDown>). They're Godot videos, but the
@@ -8,8 +8,8 @@ principles are engine-independent. This file keeps the notes and says
 where each principle lives in the code.
 
 Tested in `tests/test_locomotion.cpp` (12 tests, including the whole
-kke_demo parkour lane at 60 and at 15 fps). You can play it in `kke_demo`:
-walk to the lane at x = 20, or run `KKE_DEMO_AUTOPILOT=1 ./games/kke_demo` to watch
+khy_demo parkour lane at 60 and at 15 fps). You can play it in `khy_demo`:
+walk to the lane at x = 20, or run `KHY_DEMO_AUTOPILOT=1 ./games/khy_demo` to watch
 it run the lane by itself. The Synty scenes (SCENES.md) are real-art trails:
 `SceneTrails.*` runs them headless when the packs are present.
 
@@ -145,9 +145,9 @@ tennis, the duel, the goblin horde and the pet do this.
   a thin wall with no room on top can be hung from but not climbed).
 - **Let go**: crouch. A small push off the wall, no coyote jump, and no
   re-grab for 0.4 s.
-- Animation: no hang clip in the UAL sets, so kke_demo uses the fall
+- Animation: no hang clip in the UAL sets, so khy_demo uses the fall
   pose slowed down with hand IK on the edge; a pack with `Hang_Idle` is
-  picked up by name. `KKE_DEMO_HANG=1 ./games/kke_demo` runs a jump, hang,
+  picked up by name. `KHY_DEMO_HANG=1 ./games/khy_demo` runs a jump, hang,
   shimmy around the wall's end and a jump back at the lane's 3 m wall by itself.
 - Tests: `Locomotion.JumpAtAHighWallHangsFromTheTop`,
   `ShimmyAlongTheEdgeStopsWhereItEnds`, `ClimbUpFromAHang`,
@@ -189,7 +189,7 @@ tennis, the duel, the goblin horde and the pet do this.
   foot in the first third and rises the whole way, slowing as it goes
   (the run-up's momentum running out), 0.6 s to the hang position. It
   hangs on arrival, and "go up" climbs on from there.
-- Animation in kke_demo: the start of UAL2's `ClimbUp_2m` (the spring
+- Animation in khy_demo: the start of UAL2's `ClimbUp_2m` (the spring
   and the reach), with foot IK planting two steps on the wall, left then
   right, each held where it first touched while the body rises past it.
 - Standing still, "go up" at the same wall is a plain jump.
@@ -226,7 +226,7 @@ tennis, the duel, the goblin horde and the pet do this.
   goes. It ends on the ground with a little of the run (40% of run speed).
 - An edge above to leap up to comes first (the trick course's beam over
   its thin wall); the hang vault is for a thin wall with nothing above.
-- Animation in kke_demo: `ClimbUp_2m`'s pull-up, then the second half of
+- Animation in khy_demo: `ClimbUp_2m`'s pull-up, then the second half of
   `SafetyVault`; hand IK keeps the hands on the top until the body is over.
 - Test: `Locomotion.VaultsOverAThinWallFromAHang`.
 
@@ -254,9 +254,9 @@ tennis, the duel, the goblin horde and the pet do this.
   would pull in behind the head.
 - Tests: `Locomotion.JumpingAlongAWallRunsOnIt`,
   `WallJumpKicksOffTheWall`, `SlowJumpNextToAWallIsNoWallRun`.
-- kke_demo: the trick course at x = 26 has a 12 m wall to run along, a
+- khy_demo: the trick course at x = 26 has a 12 m wall to run along, a
   row of thin pillars with 1 m gaps and rising tops for leaps, and a thin
-  wall under a beam for the leap up. `KKE_DEMO_TRICKS=1 ./games/kke_demo` plays
+  wall under a beam for the leap up. `KHY_DEMO_TRICKS=1 ./games/khy_demo` plays
   through all of them.
 
 ## Slide (crouch while sprinting)
@@ -301,7 +301,7 @@ slaps. Tests: `LocomotionSlide.*` in `tests/test_locomotion.cpp`.
   a ledge that moves. [LOCOMOTION_ALS.md](LOCOMOTION_ALS.md) has the
   details; the fixed path stays as `TraversalStyle::Classic` (the default).
 
-## Low gaps: duck, crouch, crawl (`kke/LowGap.h`, G120)
+## Low gaps: duck, crouch, crawl (`khy/LowGap.h`, G120)
 
 Kees's design: forward rays from the front of the head, the middle of the
 torso, the hips and the knees (`LowGapSettings::rayAt`, shares of the body's
@@ -321,7 +321,7 @@ heap's top), not over the ground. So the body crouches over a C4 hole's heap
 instead of crawling into it. It is only a bug when the gap is big enough for
 a posture and the character still cannot pass.
 
-## Free climbing (`kke::ClimbWall`, `kke::Climber`; `games/climb_race`)
+## Free climbing (`khy::ClimbWall`, `khy::Climber`; `games/climb_race`)
 
 Ledge hang is for edges you run into; free climbing is a whole rock face
 where you choose every hold.
@@ -333,9 +333,9 @@ where you choose every hold.
   is always climbable, then filled in around it. Same seed, same mountain.
 - **Reach** is `ClimbWall::reachDistance`: sideways and up count fully,
   in and out of the rock a quarter. Routes, the climber and the bot all use it.
-- **The climber** (`kke::Climber`) is pure logic, with no physics. The
+- **The climber** (`khy::Climber`) is pure logic, with no physics. The
   capsule is kinematic at `feet()` while climbing and goes back to
-  `kke::Locomotion` on a fall or at the top. The triggers move the hands
+  `khy::Locomotion` on a fall or at the top. The triggers move the hands
   (1.55 m reach), the bumpers step the feet onto footholds, and jump held
   then let go lunges the body up to 1.35 m (grab in time or fall). The
   body hangs under the hands and stays out of the rock. Stamina is the
@@ -352,7 +352,7 @@ The Universal Animation Library "Standard" set in `assets/animations/` has
 **no vault or climb clips** (its 43 clips are locomotion, jump, crouch,
 combat, sitting, swimming and interaction). **Volume 2** (`UAL2.fbx`, CC0,
 same skeleton, git-ignored like the first) has them: put it next to
-`UAL1_Standard.fbx` and kke_demo plays
+`UAL1_Standard.fbx` and khy_demo plays
 
 - `SafetyVault` for vaults (one hand on the top, legs swung to the side),
 - `ClimbUp_1m` for climbs up walls under 1.6 m, `ClimbUp_2m` above that.
@@ -369,13 +369,13 @@ clips: the network state carries the obstacle height during the move.
 Without volume 2 the stand-ins are used: the tucked jump pose for the
 vault, the take-off reach and a crouch step for the climb. There is no
 hang or shimmy clip in either volume (the hang uses the slowed fall pose).
-kke_demo makes the shimmy with IK: hand over hand along the edge, each
+khy_demo makes the shimmy with IK: hand over hand along the edge, each
 hand planted while the body moves past it (60% of a 0.36 m stride), then
 lifted a few centimetres and moved on, the leading hand first; the feet
 step along the wall below in between.
 
 After the Animator, two small modifiers run in a fixed order
-(`engine/include/kke/AnimRig.h`, PointDown's *SkeletonModifier3D* idea):
+(`engine/include/khy/AnimRig.h`, PointDown's *SkeletonModifier3D* idea):
 
 - **Feet on the ground.** Each foot keeps its animated lift above the
   ground under it, the hips drop when one foot has to go lower than the
@@ -396,8 +396,8 @@ rotation change from its rest pose, turned by the difference in facing
 match logs which bones stayed at rest (Synty's eyes, eyebrows and toes).
 *Importing animated 3D characters* (a0_JVEY7sbY) puts it as a contract: a
 clip only means something for the skeleton it was made for, so a
-mismatch should be visible, not silent. Try it in kke_demo's Character
-panel, or `KKE_CHARACTER=SK_Character_Father_01 ./games/kke_demo`.
+mismatch should be visible, not silent. Try it in khy_demo's Character
+panel, or `KHY_CHARACTER=SK_Character_Father_01 ./games/khy_demo`.
 
 **2D blend spaces** (ENG-G19) blend clips placed over two parameters,
 usually the velocity in the character's own frame (x right, y forward,
@@ -432,7 +432,7 @@ events at 0 on the first update after `play()`. For plain clips on an
 instance, `ModelModule::addClipEvent(model, clip, seconds, name)` and
 `clipEvents()` do the same in seconds; Lua has them as `models.event`
 and the `AnimEvent` hook ([SCRIPTING.md](SCRIPTING.md)). The window maths
-(`kke/AnimEvents.h`) is shared and unit-tested.
+(`khy/AnimEvents.h`) is shared and unit-tested.
 
 ```lua
 local hero = models.load("Hero")
@@ -445,7 +445,7 @@ end)
 
 ## Retargeting between rest poses
 
-`kke::retargetAnimations` and `kke::PoseRetarget` copy each bone's turn
+`khy::retargetAnimations` and `khy::PoseRetarget` copy each bone's turn
 away from its rest pose. Two skeletons modelled in different rest poses
 (an A-pose character playing T-pose clips) would keep that difference in
 every frame, so rest matching (on by default, ENG-G19) first turns each
@@ -460,13 +460,13 @@ pointed 5 to 6.2 degrees away from the clip without matching (the
 werewolf's arms rest 30 degrees off UAL's), 0.0 with it, and no foot
 moved. `PoseRetarget::restDifferenceDegrees()` says how much was matched.
 
-## Mapping a rig by shape: `kke/BoneAutoMap.h` (task 46d-0, part A)
+## Mapping a rig by shape: `khy/BoneAutoMap.h` (task 46d-0, part A)
 
-`matchBones` pairs bones by canonical name. For a rig whose names say nothing (an export that calls its bones `Bone12`, a rig from a tool the name tables do not know), `kke::autoMapHumanoid(model)` gives each bone a canonical slot (`pelvis`, `spine_01..05`, `neck_01`, `head`, and per side `clavicle`, `upperarm`, `lowerarm`, `hand`, `thigh`, `calf`, `foot`, `ball`) in two steps: by name first (`canonicalBoneName`, with aliases), then by the skeleton's shape: the pelvis is where the two legs and the spine split, the spine climbs to the chest, where the neck and an arm to each side leave, and which side is left comes from where the rig faces (`SlotMapOptions::forward`, +Z by default). The result says which bones the shape placed (`byShape`), and which core slots stay empty (`missing`): a four-legged rig is not forced into a person's slots. Tested on made-up skeletons (`tests/test_bone_automap.cpp`: names only, shape only, a mix, a rig facing -Z, arms without a clavicle, a four-legged rig). Also run on two real rigs with every bone name blanked, so only the shape is left: the Universal Animation Library's mannequin and the Vitruvian body (Mixamo names) get the same pelvis, head, legs and arms as their names give. Not yet run on a Synty character or an animal rig (the animal rigs and the chain retargeter, part B, come next). **The slot names are data** (part B): `assets/rigs/humanoid.json` is the rig profile (`kke::RigProfile`): the pelvis, spine, neck, head, leg and arm slot lists, the two side suffixes, the core slots a map must fill and this rig's own aliases (file bone name -> slot). Copy it, change the names or add aliases, and pass it with `SlotMapOptions::profile` (`rigProfileFromJson` reads it, `rigProfileToJson` writes it); no rebuild. The same content is built in (`defaultRigProfile()`), and a test keeps the two equal. `kke::withSlotNames(model, map)` returns a copy whose bones carry their slot names, the form `matchBones`, `mirrorBones` and the rest matching understand. `kke::retargetBySlots(source, target)` maps both rigs, renames, matches and retargets every clip in one call (tested: a clip for a named rig turns the same bone, called nothing useful, on another rig, by the same angle). The names step still knows the built-in slot names; a profile with other slot names applies to the shape step.
+`matchBones` pairs bones by canonical name. For a rig whose names say nothing (an export that calls its bones `Bone12`, a rig from a tool the name tables do not know), `khy::autoMapHumanoid(model)` gives each bone a canonical slot (`pelvis`, `spine_01..05`, `neck_01`, `head`, and per side `clavicle`, `upperarm`, `lowerarm`, `hand`, `thigh`, `calf`, `foot`, `ball`) in two steps: by name first (`canonicalBoneName`, with aliases), then by the skeleton's shape: the pelvis is where the two legs and the spine split, the spine climbs to the chest, where the neck and an arm to each side leave, and which side is left comes from where the rig faces (`SlotMapOptions::forward`, +Z by default). The result says which bones the shape placed (`byShape`), and which core slots stay empty (`missing`): a four-legged rig is not forced into a person's slots. Tested on made-up skeletons (`tests/test_bone_automap.cpp`: names only, shape only, a mix, a rig facing -Z, arms without a clavicle, a four-legged rig). Also run on two real rigs with every bone name blanked, so only the shape is left: the Universal Animation Library's mannequin and the Vitruvian body (Mixamo names) get the same pelvis, head, legs and arms as their names give. Not yet run on a Synty character or an animal rig (the animal rigs and the chain retargeter, part B, come next). **The slot names are data** (part B): `assets/rigs/humanoid.json` is the rig profile (`khy::RigProfile`): the pelvis, spine, neck, head, leg and arm slot lists, the two side suffixes, the core slots a map must fill and this rig's own aliases (file bone name -> slot). Copy it, change the names or add aliases, and pass it with `SlotMapOptions::profile` (`rigProfileFromJson` reads it, `rigProfileToJson` writes it); no rebuild. The same content is built in (`defaultRigProfile()`), and a test keeps the two equal. `khy::withSlotNames(model, map)` returns a copy whose bones carry their slot names, the form `matchBones`, `mirrorBones` and the rest matching understand. `khy::retargetBySlots(source, target)` maps both rigs, renames, matches and retargets every clip in one call (tested: a clip for a named rig turns the same bone, called nothing useful, on another rig, by the same angle). The names step still knows the built-in slot names; a profile with other slot names applies to the shape step.
 
 Idea learned from Mesh2Motion's bone auto-map (MIT, github.com/Mesh2Motion/mesh2motion-app); no code copied.
 
-## Motion capture: `kke/Mocap.h`
+## Motion capture: `khy/Mocap.h`
 
 Mocap libraries (CMU, Mixamo exports, Rokoko, Perception Neuron, Blender) ship
 **BVH** files: a skeleton of offsets and rotation channels, then a line of
@@ -476,9 +476,9 @@ sampled at the file's frame rate. `loadModel("walk.bvh")` and `loadBvh` do it
 (cooked files too), so the retargeter takes it like any skeleton:
 
 ```cpp
-kke::ModelData mocap = kke::loadBvh("walk.bvh");
-kke::BoneMatch match = kke::matchBones(mocap, hero);        // by canonical bone name
-auto clips = kke::retargetAnimations(mocap, hero, match);   // clips for the hero's skeleton
+khy::ModelData mocap = khy::loadBvh("walk.bvh");
+khy::BoneMatch match = khy::matchBones(mocap, hero);        // by canonical bone name
+auto clips = khy::retargetAnimations(mocap, hero, match);   // clips for the hero's skeleton
 ```
 
 - Rotations apply in the order the channels list them (`Zrotation Xrotation
@@ -522,12 +522,12 @@ canonical name: CMU, Mixamo, UE and Synty all work) and it finds where each
 foot is **planted** and holds it there:
 
 ```cpp
-kke::MotionCleanOptions o;
+khy::MotionCleanOptions o;
 o.skeleton = &mocap;
-o.feet = kke::footChains(mocap);
+o.feet = khy::footChains(mocap);
 o.inPlaceBone = 0;                           // after the feet, as cleanMotion orders it
-kke::MotionCleanReport report;
-auto clip = kke::cleanAnimation(mocap.animations[0], o, &report);
+khy::MotionCleanReport report;
+auto clip = khy::cleanAnimation(mocap.animations[0], o, &report);
 // report.footContacts, footFramesLocked, footSlideBefore / footSlideAfter (metres)
 ```
 

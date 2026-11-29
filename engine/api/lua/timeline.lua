@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Timelines (kke/Timeline.h, docs/TIMELINE.md): a clock you can play, pause, scrub and reverse,
+--- Timelines (khy/Timeline.h, docs/TIMELINE.md): a clock you can play, pause, scrub and reverse,
 --- with tracks of keyframes for any property, events and markers at times, spans that are on for a
 --- while, animation clips and nested timelines. Values go to the functions you bind; the hooks
 --- TimelineEvent, TimelineMarker, TimelineActive, TimelineClip, TimelineDone and TimelineLoop
@@ -113,7 +113,7 @@ function timeline.time(tl) end
 ---@param property? string The property
 function timeline.unbind(tl, target, property) end
 
---- kke/WalkOut.h. Each actor gets clips (getUp, stretch, cheer, then walk looping) and tracks "<name>" "position" (vec3) and "yaw" (degrees, 0 = +z) from its spot along via to the door and beyond metres out of it, each next actor stagger seconds later. Events: "line" (data = the line) after the first stretch, "light" as the first one reaches the door, "out" at the end. Bind the tracks and play it like any timeline; it opens in the Timeline panel.
+--- khy/WalkOut.h. Each actor gets clips (getUp, stretch, cheer, then walk looping) and tracks "<name>" "position" (vec3) and "yaw" (degrees, 0 = +z) from its spot along via to the door and beyond metres out of it, each next actor stagger seconds later. Events: "line" (data = the line) after the first stretch, "light" as the first one reaches the door, "out" at the end. Bind the tracks and play it like any timeline; it opens in the Timeline panel.
 ---@param spec table {actors = {{name=, from=Vec, yaw=}}, door = Vec, out = Vec, via = {Vec, ...}, clips = {getUp=, stretch=, cheer=, walk=}, seconds = {getUp=, stretch=, cheer=}, speed = 1.4, stagger = 0.5, beyond = 3, heights = false, line = "Yeah, let's go!"}; heights = true: via and door keep their own heights (down stairs or a ladder), otherwise each actor stays at its own height
 ---@return integer tl The timeline
 function timeline.walkOut(spec) end

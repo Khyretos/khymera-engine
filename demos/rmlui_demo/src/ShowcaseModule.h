@@ -1,24 +1,24 @@
 #pragma once
 
-#include "kke/Module.h"
-#include "kke/ui/Page.h"
+#include "khy/Module.h"
+#include "khy/ui/Page.h"
 
 #include <map>
 #include <memory>
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 class SettingsModule;
 struct InputSource;
 class UiModule;
 }
 
-namespace kke_demo {
+namespace khy_demo {
 
 // The UI showcase: seven screens (main menu, settings, input, inventory, HUD,
 // dialogue/chat, loading) plus a nav bar, each a plain .rml/.rcss file
-// in demos/rmlui_demo/ui/ shown through a kke::ui::Page: the page reads values
+// in demos/rmlui_demo/ui/ shown through a khy::ui::Page: the page reads values
 // this class sets (sync*) and calls handlers it registers.
 // The documents hold all the layout and styling — this class only owns
 // data and reacts to events, which is the split a game built on the
@@ -27,15 +27,15 @@ namespace kke_demo {
 //
 // What each screen demonstrates is listed at the top of its .rml file's
 // <style> block and in docs/HISTORY.md "The demo suite".
-class ShowcaseModule : public kke::Module {
+class ShowcaseModule : public khy::Module {
 public:
     const char* name() const override { return "UiShowcase"; }
     bool drawsOnGlTier() const override { return true; } // its drawing goes through the RHI the GL tier runs
-    std::vector<kke::ModuleDependency> dependencies() const override;
+    std::vector<khy::ModuleDependency> dependencies() const override;
 
-    void init(kke::Application& app) override;
-    void update(const kke::UpdateContext& ctx) override;
-    void onInput(const kke::InputEvent& event) override;
+    void init(khy::Application& app) override;
+    void update(const khy::UpdateContext& ctx) override;
+    void onInput(const khy::InputEvent& event) override;
     void shutdown() override;
 
     // --- Data-model types (public so RmlUi's member pointers can reach them)
@@ -102,11 +102,11 @@ private:
 
     // Settings helpers
 
-    kke::Application* m_app = nullptr;
-    kke::UiModule* m_ui = nullptr;
-    kke::SettingsModule* m_settings = nullptr;
-    std::map<std::string, std::unique_ptr<kke::ui::Page>> m_pages; // the screens but "input" (InputScreen owns it)
-    std::unique_ptr<kke::ui::Page> m_nav;
+    khy::Application* m_app = nullptr;
+    khy::UiModule* m_ui = nullptr;
+    khy::SettingsModule* m_settings = nullptr;
+    std::map<std::string, std::unique_ptr<khy::ui::Page>> m_pages; // the screens but "input" (InputScreen owns it)
+    std::unique_ptr<khy::ui::Page> m_nav;
     std::string m_screen = "menu";
     std::string m_lastUiScaleShown;
 
@@ -125,8 +125,8 @@ private:
     // advanced editor
     void refreshKeyRows();
     void startKeyCapture(int row, bool pad);
-    void finishKeyCapture(const kke::InputSource* source);
-    void keyCaptureEvent(const kke::InputEvent& event);
+    void finishKeyCapture(const khy::InputSource* source);
+    void keyCaptureEvent(const khy::InputEvent& event);
     std::vector<KeyRow> m_keyRows;
     std::string m_keyCapture; // the action waiting for a key or button
     bool m_keyCapturePad = false;
@@ -181,4 +181,4 @@ private:
     std::vector<std::string> m_tips;
 };
 
-} // namespace kke_demo
+} // namespace khy_demo

@@ -1,16 +1,16 @@
-// Kit tags (kke/Kit.h, task 171, docs/KITS.md). The first guess reads a piece's name the way a
+// Kit tags (khy/Kit.h, task 171, docs/KITS.md). The first guess reads a piece's name the way a
 // person skims a pack: the category after SM_/SK_ (Env, Prop, Bld, Wep, Item, Veh), then the
 // first word that names a thing (Wall, Door, Torch, Chest ...), a few later words that refine it
 // (a wall with a door frame is a doorway, a wall's corner is a corner) and words that are only
 // descriptions (Stone, Large, Ornate) kept as tags. Bounds, when measured, give the footprint in
 // grid cells, the pivot and the sockets. Synty names its pieces this way in every POLYGON pack;
 // the rules are written anew here from the packs' file lists (no tool's rules copied).
-#include "kke/Kit.h"
-#include "kke/Isolation.h"
-#include "kke/Parse.h"
+#include "khy/Kit.h"
+#include "khy/Isolation.h"
+#include "khy/Parse.h"
 
-#include "kke/ModelShape.h"
-#include "kke/RuntimeFolder.h"
+#include "khy/ModelShape.h"
+#include "khy/RuntimeFolder.h"
 
 #include <nlohmann/json.hpp>
 
@@ -29,7 +29,7 @@
 #include <tuple>
 #include <utility>
 
-namespace kke::kit {
+namespace khy::kit {
 
 namespace {
 
@@ -408,7 +408,7 @@ Piece guess(const std::string& name) {
         for (size_t i = 0; i < parts.size(); ++i)
             if (isNumber(parts[i])) last = static_cast<int>(i);
         if (last >= 0) {
-            p.variant = kke::toInt(parts[static_cast<size_t>(last)].c_str());
+            p.variant = khy::toInt(parts[static_cast<size_t>(last)].c_str());
             const size_t cut = name.rfind(parts[static_cast<size_t>(last)]);
             std::string fam = name.substr(0, cut);
             while (!fam.empty() && (fam.back() == '_' || fam.back() == ' ')) fam.pop_back();
@@ -826,7 +826,7 @@ json pieceJson(const Piece& p) {
 std::string toJson(const Kit& kit) {
     // One piece a line: a person reads and fixes a kit file by hand, and a change shows as one line.
     json head;
-    head["format"] = "kke.kit";
+    head["format"] = "khy.kit";
     head["version"] = 1;
     head["pack"] = kit.pack;
     head["aliases"] = kit.aliases;
@@ -850,7 +850,7 @@ bool fromJson(const std::string& text, Kit& out, std::string* error) {
     };
     nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
     if (j.is_discarded() || !j.is_object()) return fail("not JSON");
-    if (j.value("format", std::string()) != "kke.kit") return fail("format is not \"kke.kit\"");
+    if (j.value("format", std::string()) != "khy.kit") return fail("format is not \"khy.kit\"");
     if (j.value("version", 0) != 1) return fail("version " + std::to_string(j.value("version", 0)) + " (this engine reads 1)");
     Kit k;
     k.pack = j.value("pack", std::string());
@@ -936,8 +936,8 @@ bool load(const std::filesystem::path& file, Kit& out, std::string* error) {
 
 bool save(const Kit& kit, const std::filesystem::path& file, std::string* error) {
     std::error_code ec;
-    if (file.has_parent_path()) kke::isolation::makeFolders(file.parent_path(), ec);
-    kke::isolation::ofstream out(file, std::ios::binary | std::ios::trunc);
+    if (file.has_parent_path()) khy::isolation::makeFolders(file.parent_path(), ec);
+    khy::isolation::ofstream out(file, std::ios::binary | std::ios::trunc);
     if (!out) {
         if (error) *error = "can't write " + file.string();
         return false;
@@ -1116,7 +1116,7 @@ Library& lib() {
 
 std::vector<std::filesystem::path> defaultFolders() {
     std::vector<std::filesystem::path> f;
-    if (const char* d = std::getenv("KKE_KITS_DIR"); d && *d && !isolatedProject()) f.emplace_back(d); // R7: an isolated program ignores the setting
+    if (const char* d = std::getenv("KHY_KITS_DIR"); d && *d && !isolatedProject()) f.emplace_back(d); // R7: an isolated program ignores the setting
     if (const char* base = runtimeBasePath()) f.push_back(std::filesystem::path(base) / "assets" / "kits");
     f.push_back(std::filesystem::path("assets") / "kits");
     return f;
@@ -1203,4 +1203,4 @@ std::string lastProblem() {
     return l.problem;
 }
 
-} // namespace kke::kit
+} // namespace khy::kit

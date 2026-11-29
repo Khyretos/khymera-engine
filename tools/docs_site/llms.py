@@ -19,7 +19,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 SITE = "https://khyretos.github.io/kk-engine/"
 REPO = "https://github.com/Khyretos/kk-engine/blob/main/"
 
-SKILLS = ["make-a-game", "lua-scripting", "check-and-debug", "explain-kke", "cpp-module"]
+SKILLS = ["make-a-game", "lua-scripting", "check-and-debug", "explain-khy", "cpp-module"]
 # (docs page, one line for llms.txt), in reading order.
 PAGES = [
     ("tutorials/getting-started.md", "From a fresh clone to your own game running"),

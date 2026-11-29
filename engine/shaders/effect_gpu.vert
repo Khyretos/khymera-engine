@@ -1,6 +1,6 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-// Particle effects the GPU moves (kke::ParticleEffects, ENG-G18 part 4):
+// Particle effects the GPU moves (khy::ParticleEffects, ENG-G18 part 4):
 // each particle was written once, when it was born, into a ring of these
 // records; this works out where it is now in closed form, from its birth
 // and the time, with no state kept between frames. The same formulas run
@@ -22,7 +22,7 @@ layout(std430, set = 2, binding = 2) readonly buffer Order { uvec2 order[]; };
 
 layout(push_constant) uniform Frame {
     vec4 timeWind; // x = the sim's time (s), yzw = wind (m/s)
-    vec4 kind;     // x = kke::ParticleSim::Kind of this ring, y = 1: draw in the order of `order`
+    vec4 kind;     // x = khy::ParticleSim::Kind of this ring, y = 1: draw in the order of `order`
 } frame;
 
 void main() {

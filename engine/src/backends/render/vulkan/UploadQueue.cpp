@@ -8,7 +8,7 @@
 #include <limits>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 UploadQueue::UploadQueue(VulkanDevice& device) : m_device(device) {
     VkCommandPoolCreateInfo info{};
@@ -128,4 +128,4 @@ UploadQueue::Stats UploadQueue::stats() {
     return { m_ledger.issued(), m_ledger.inFlight(), m_waited, m_waitedMs };
 }
 
-} // namespace kke
+} // namespace khy

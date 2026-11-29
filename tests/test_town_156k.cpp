@@ -15,7 +15,7 @@
 
 namespace {
 
-using namespace kke_crowd;
+using namespace khy_crowd;
 
 KitPiece wall(KitRole role, glm::vec2 from, float yaw) {
     KitPiece p;

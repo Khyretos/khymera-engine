@@ -1,13 +1,13 @@
-// Credit: see kke/Hitboxes.h.
-#include "kke/Hitboxes.h"
+// Credit: see khy/Hitboxes.h.
+#include "khy/Hitboxes.h"
 
-#include "kke/Index.h"
+#include "khy/Index.h"
 
 #include <algorithm>
 #include <cctype>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -314,4 +314,4 @@ StrikeTiming strikeTiming(const AnimationSet& anims, int clip, const ModelData& 
     return r;
 }
 
-} // namespace kke
+} // namespace khy

@@ -7,7 +7,7 @@
 #include <algorithm>
 #include <array>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -102,4 +102,4 @@ VkDescriptorSet RefractionRays::update(uint32_t frame, const RayScene& scene, co
     return m_sets[s];
 }
 
-} // namespace kke
+} // namespace khy

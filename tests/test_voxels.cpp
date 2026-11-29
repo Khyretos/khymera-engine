@@ -1,10 +1,10 @@
-// The voxel field and its meshers (kke/VoxelField.h, kke/Isosurface.h,
+// The voxel field and its meshers (khy/VoxelField.h, khy/Isosurface.h,
 // docs/VOXELS.md, task 164): watertight meshes, chunks that meet bit for
 // bit, the same seed giving the same world, edits that replay, edits kept
 // to the deformable zones, and what a 0.25 m cell costs next to 0.5 m.
-#include "kke/Isosurface.h"
-#include "kke/TaskPool.h"
-#include "kke/VoxelField.h"
+#include "khy/Isosurface.h"
+#include "khy/TaskPool.h"
+#include "khy/VoxelField.h"
 
 #include <gtest/gtest.h>
 
@@ -16,8 +16,8 @@
 #include <set>
 #include <tuple>
 
-using namespace kke;
-using namespace kke::voxel;
+using namespace khy;
+using namespace khy::voxel;
 
 namespace {
 

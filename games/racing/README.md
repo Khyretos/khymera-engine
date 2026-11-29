@@ -45,20 +45,20 @@ For demos and tests:
 
 | Variable | What it does |
 |---|---|
-| `KKE_RACE_AUTOPILOT=1` | the CPU drives player 1; races start by themselves and restart 10 s after the finish |
-| `KKE_RACE_TRACK=speedway` | this track (`speedway`, `harbour_drift`, `quarter_mile`, `scrapyard_bowl`, `forest_stage`, or any file in `tracks/`) |
-| `KKE_RACE_CARS=16`, `KKE_RACE_LAPS=3` | the field and the laps |
-| `KKE_RACE_SHOT=howto` or `results` | screenshots (skips the lobby by itself): shows the how-to card, or ends the race for everyone after 2 s so the results table shows (with `KKE_RACE_PLAYERS` and the lobby skipped) |
-| `KKE_RACE_PLAYERS=2..4` | joins that many players at once (split screen) |
-| `KKE_RACE_DAMAGE=0/1/2` | damage off, normal, brutal |
-| `KKE_RACE_CRASH=1` | the damage test: CPU drivers aim at the car in front |
-| `KKE_RACE_BENCH=pileup` | the worst case, for benchmarks: 24 cars (or `KKE_RACE_CARS`) in the derby pen, brutal damage, launched head-on at 108 km/h into the middle every 7 s (`kke_benchmark` runs it as `racing_pileup`) |
-| `KKE_RACE_CAMERA=cockpit` | the camera to start with: `chase`, `far`, `cockpit`, `first`, `bonnet`, `wheel`, `tv` (or 0..6) |
-| `KKE_RACE_FEMFX=0` | dents by hand even in a FEMFX build (for comparison) |
-| `KKE_RACE_LOBBY=0` | straight into a race, no start menu |
-| `KKE_RACE_QUIT=60` | quit after 60 s, printing where every car is every 5 s |
-| `KKE_RACE_BOARD_SERVER=host:port` | the leaderboard server for "send your time" (else `racing.leaderboard` in settings.json's `custom`) |
-| `KKE_ASSETS_DIR=...` | where the Synty packs are (docs/SCENES.md) |
+| `KHY_RACE_AUTOPILOT=1` | the CPU drives player 1; races start by themselves and restart 10 s after the finish |
+| `KHY_RACE_TRACK=speedway` | this track (`speedway`, `harbour_drift`, `quarter_mile`, `scrapyard_bowl`, `forest_stage`, or any file in `tracks/`) |
+| `KHY_RACE_CARS=16`, `KHY_RACE_LAPS=3` | the field and the laps |
+| `KHY_RACE_SHOT=howto` or `results` | screenshots (skips the lobby by itself): shows the how-to card, or ends the race for everyone after 2 s so the results table shows (with `KHY_RACE_PLAYERS` and the lobby skipped) |
+| `KHY_RACE_PLAYERS=2..4` | joins that many players at once (split screen) |
+| `KHY_RACE_DAMAGE=0/1/2` | damage off, normal, brutal |
+| `KHY_RACE_CRASH=1` | the damage test: CPU drivers aim at the car in front |
+| `KHY_RACE_BENCH=pileup` | the worst case, for benchmarks: 24 cars (or `KHY_RACE_CARS`) in the derby pen, brutal damage, launched head-on at 108 km/h into the middle every 7 s (`khy_benchmark` runs it as `racing_pileup`) |
+| `KHY_RACE_CAMERA=cockpit` | the camera to start with: `chase`, `far`, `cockpit`, `first`, `bonnet`, `wheel`, `tv` (or 0..6) |
+| `KHY_RACE_FEMFX=0` | dents by hand even in a FEMFX build (for comparison) |
+| `KHY_RACE_LOBBY=0` | straight into a race, no start menu |
+| `KHY_RACE_QUIT=60` | quit after 60 s, printing where every car is every 5 s |
+| `KHY_RACE_BOARD_SERVER=host:port` | the leaderboard server for "send your time" (else `racing.leaderboard` in settings.json's `custom`) |
+| `KHY_ASSETS_DIR=...` | where the Synty packs are (docs/SCENES.md) |
 
 ## Controls
 
@@ -101,7 +101,7 @@ last used (Xelu's prompts, docs/INPUT.md).
 
 ### The start menu
 
-`kke::LobbyModule` (docs/LOBBY.md): each seat picks a name, one of six
+`khy::LobbyModule` (docs/LOBBY.md): each seat picks a name, one of six
 cars (stock car, sports, exotic, sedan, hatch, ute: each with its own
 power, weight, drive and grip), one of four body kits and a paint job.
 Player 1's options: the track, how many cars (2 to 24; 8 on the strip),
@@ -212,7 +212,7 @@ can't check against anything.
 ### Online
 
 Player 1 sets Online to Host or Join in the start menu (or
-`KKE_NET=host`, `KKE_NET=join:ADDRESS`); games on the local network show
+`KHY_NET=host`, `KHY_NET=join:ADDRESS`); games on the local network show
 up by themselves, and the join codes and relay in docs/SERVER_HOSTING.md
 work too. Everyone on each screen drives. The host picks the track and
 starts every set of lights.
@@ -235,7 +235,7 @@ so a car at 200 km/h is smooth at any frame rate.
 
 ### Tracks (Track.h, Track.cpp)
 
-A track is a YAML (or JSON, kke::datafile) file in `tracks/`: an oval, a
+A track is a YAML (or JSON, khy::datafile) file in `tracks/`: an oval, a
 loop through points or a straight strip, its width, banking, walls and
 laps (every key is in `Track.h`). It becomes a centre line sampled every
 2 m, each sample with its own frame (forward, left across the banked
@@ -307,20 +307,20 @@ so everyone sees the same car.
 
 ### Crumpling (Crumple.cpp)
 
-In a FEMFX build (`KKE_ENABLE_FEMFX`, desktop) every car's body is also
+In a FEMFX build (`KHY_ENABLE_FEMFX`, desktop) every car's body is also
 an AMD FEMFX solid, a box of 288
 tetrahedra the car's size, soft steel with a low yield (it stays bent).
 Jolt keeps driving the car; a hit is replayed into the solid as a shove
 where it landed, the way it pushed, and FEMFX works out how the metal
 gives: the dent spreads, panels buckle round it, a hard hit folds a
-corner in. The Synty body is skinned to the solid (`kke::embedPoints`,
+corner in. The Synty body is skinned to the solid (`khy::embedPoints`,
 `PhysicsModule::deformEmbedded`). The solids sit far from the track on
 FEMFX's own ground, held still (each step their motion as a whole is
 taken out, leaving only the change of shape), and are awake only for a
 moment after a hit: about 0.1 ms a step with nothing hit, 1-3 ms in a
 pile-up. The solid's cells are about 60 cm, too coarse for the crease
 right where a bumper hit (on its own it left at most 8 cm after a 30 s
-`KKE_RACE_CRASH=1` run, which reads as "no deformation"), so every hit
+`KHY_RACE_CRASH=1` run, which reads as "no deformation"), so every hit
 is also pressed in by hand as above (80% as deep), kept per vertex, and
 laid back on top of each shape FEMFX reads back: FEMFX bends the body,
 the hand-pressed dent is the crease (17 cm deepest in the same run).
@@ -348,12 +348,12 @@ pressure, load, the ground, flats). This file draws it:
   instead of smoke and marks. `setGround` in `Race.cpp` says which body
   is which ground.
 
-The wheel camera (`KKE_RACE_CAMERA=wheel`, or **C** until it comes round) sits on the side sill
+The wheel camera (`KHY_RACE_CAMERA=wheel`, or **C** until it comes round) sits on the side sill
 looking back at the front tyre.
 
 ### Effects
 
-`kke::ParticleEffects` (docs/PARTICLE_EFFECTS.md): tyre smoke where a
+`khy::ParticleEffects` (docs/PARTICLE_EFFECTS.md): tyre smoke where a
 wheel spins or slides, engine smoke and fire, sparks off hits and
 scrapes. Skid marks are one growing `DynamicMeshRenderer` mesh of quads
 laid under sliding tyres (up to 3000). Contact sounds come from the
@@ -363,7 +363,7 @@ materials.
 ### Sound (Sound.cpp)
 
 Every car near you is heard from where it is: its own engine, made by
-`kke::EngineSound` from its revs and throttle (a V8 for the stock car, a
+`khy::EngineSound` from its revs and throttle (a V8 for the stock car, a
 V10 for the exotic, sixes and fours for the rest), and its tyres
 squealing when they slide or spin. The players' cars always have one;
 the other seven go to the cars nearest the camera. Hits and scrapes are
@@ -371,7 +371,7 @@ the audio module's impact sounds.
 
 ### Split screen and cameras
 
-One view per player (`kke/Viewports.h`): stacked for two, quarters for
+One view per player (`khy/Viewports.h`): stacked for two, quarters for
 three and four; with three players the fourth quarter is a TV camera
 that follows the leader. Each player picks their own camera (Cameras.cpp):
 
@@ -443,7 +443,7 @@ are dead-reckoned from their last pose.
 | How much a hit hurts, dent depth | `hitCar` in `Damage.cpp` |
 | How the metal gives (FEMFX) | `bodyMaterial()` and `m_crumpleShove` in `Crumple.cpp` |
 | Punctures, lost wheels, the tyre's squash | `damageWheel`, `kTyreStiffness` in `Wheels.cpp` |
-| Tyre heat, wear, grip of each ground | `kke::TyreDesc`, `kke::GroundGrip` (docs/VEHICLES.md) |
+| Tyre heat, wear, grip of each ground | `khy::TyreDesc`, `khy::GroundGrip` (docs/VEHICLES.md) |
 | Drift scoring | `updateDrift` in `Damage.cpp` |
 | CPU pace, lanes, drifting | `readCpu` in `Driving.cpp`; skill in `resetRace` (`Race.cpp`) |
 | Pit limiter and repair rate | `kPitSpeed`, `driveCar` in `Driving.cpp` |
@@ -451,8 +451,8 @@ are dead-reckoned from their last pose.
 
 ## Engine features it uses
 
-Jolt vehicles and their tyres (`kke/Vehicle.h`, `kke/Tyre.h`, docs/VEHICLES.md),
-FEMFX plastic solids with an embedded mesh (docs/PHYSICS_BRIDGE.md), `kke::ParticleEffects`
+Jolt vehicles and their tyres (`khy/Vehicle.h`, `khy/Tyre.h`, docs/VEHICLES.md),
+FEMFX plastic solids with an embedded mesh (docs/PHYSICS_BRIDGE.md), `khy::ParticleEffects`
 (docs/PARTICLE_EFFECTS.md), model deformation (`ModelModule::setDeformedVertices`),
 `DynamicMeshRenderer`, the start menu (docs/LOBBY.md), networking
 (docs/NETWORKING.md), split screen and button prompts (docs/INPUT.md),
@@ -462,7 +462,7 @@ moods (docs/MOODS.md), engine and impact sounds (docs/AUDIO.md), data files
 ## Assets
 
 The Synty **POLYGON Street Racer** pack, and **POLYGON Nature** for the
-rally stage's trees and rocks, from `KKE_ASSETS_DIR` (never in the
+rally stage's trees and rocks, from `KHY_ASSETS_DIR` (never in the
 repository); docs/SCENES.md lists every asset used. Without it the
 cars are blocks, the tracks have no props, a line in the log (info) and
 on screen says so, and everything else is the same.

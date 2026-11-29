@@ -12,7 +12,7 @@ why: "60+ fps (Kees); a shipped game pays for nothing it doesn't show."
 how: "StatsModule::renderUi returns at once while Application::panelsVisible() is false, and skips its contents while the window is collapsed (gui::begin false). Same CB run: 0.32 -> 0.00 ms, allocations 897 -> 539 a frame. With the panels on (settings showDebugOverlay) it still shows."
 purpose: "Every game that adds StatsModule (CB, KD, duel, racing, platoon and the rest)."
 kees: "60+ fps"
-source: "Cloud KKE_PROFILE capture of CB, 900 frames, read with the capture's own summary (docs/PROFILING.md)."
+source: "Cloud KHY_PROFILE capture of CB, 900 frames, read with the capture's own summary (docs/PROFILING.md)."
 related: [performance/count-allocations-per-module, performance/the-cheapest-work-is-unneeded-work]
 ---
 
@@ -26,7 +26,7 @@ it is really drawn.
 
 ## Proof [proven, cloud run; PC numbers theory]
 
-Cloud CB, KKE_FIXED_DT=60, the rival playing, KKE_PROFILE 900 frames from frame
+Cloud CB, KHY_FIXED_DT=60, the rival playing, KHY_PROFILE 900 frames from frame
 900, before and after: Stats.renderUi 0.32 -> 0.00 ms a frame; the frame's
 allocations 897 -> 539. Shot with the panels on: the Performance window's title
 bar shows at the bottom of the screen, where the saved layout puts it.

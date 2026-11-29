@@ -1,15 +1,15 @@
-#include "kke/modules/MarketplaceUiModule.h"
-#include "kke/modules/UiModule.h"
-#include "kke/RmlTextSafety.h"
-#include "kke/Application.h"
-#include "kke/Log.h"
+#include "khy/modules/MarketplaceUiModule.h"
+#include "khy/modules/UiModule.h"
+#include "khy/RmlTextSafety.h"
+#include "khy/Application.h"
+#include "khy/Log.h"
 
 
 #include <iostream>
 #include <sstream>
 #include <typeindex>
 
-namespace kke {
+namespace khy {
 
 MarketplaceUiModule::MarketplaceUiModule(std::string marketplaceDirectory)
     : m_marketplaceDirectory(std::move(marketplaceDirectory)) {}
@@ -26,18 +26,18 @@ std::string MarketplaceUiModule::buildDocumentRml() const {
         << R"(scrollbarvertical { width: 8dp; } scrollbarvertical slidertrack { background-color: #00000000; })"
         << R"(scrollbarvertical sliderbar { background-color: #3a4670; border-radius: 4dp; min-height: 24dp; })"
         << R"(scrollbarvertical sliderarrowdec, scrollbarvertical sliderarrowinc { height: 0; })"
-        // Phone and console (body.kke-phone / .kke-console, set by UiModule):
+        // Phone and console (body.khy-phone / .khy-console, set by UiModule):
         // the list folds into a "Games" button at the bottom left so it
         // doesn't fight the game's own panel for the screen; a tap on it
         // opens the list over the whole screen, its Close button folds it
         // again. A PC keeps it open beside the game's panel.
         << R"(#list { display:block; position:absolute; left:12dp; top:12dp; width:45%; max-width:420dp; height:88%; overflow-y:auto; background-color:#1a1d2e; padding:16dp; pointer-events:auto; })"
         << R"(#fold, #close { display:none; })"
-        << R"(body.kke-phone #list, body.kke-console #list { left:0dp; top:0dp; width:100%; max-width:none; height:100%; })"
-        << R"(body.kke-phone #fold, body.kke-console #fold { display:block; position:absolute; left:12dp; bottom:12dp; padding:8dp 16dp; border-radius:18dp; background-color:#2f6fd6f0; color:#ffffff; font-size:16dp; pointer-events:auto; })"
-        << R"(body.kke-phone #close, body.kke-console #close { display:block; float:right; padding:6dp 14dp; border-radius:16dp; background-color:#c9405af0; color:#ffffff; font-size:15dp; pointer-events:auto; })"
-        << R"(body.kke-phone.kke-folded #list, body.kke-console.kke-folded #list { display:none; })"
-        << R"(body.kke-phone #fold.hidden, body.kke-console #fold.hidden { display:none; })"
+        << R"(body.khy-phone #list, body.khy-console #list { left:0dp; top:0dp; width:100%; max-width:none; height:100%; })"
+        << R"(body.khy-phone #fold, body.khy-console #fold { display:block; position:absolute; left:12dp; bottom:12dp; padding:8dp 16dp; border-radius:18dp; background-color:#2f6fd6f0; color:#ffffff; font-size:16dp; pointer-events:auto; })"
+        << R"(body.khy-phone #close, body.khy-console #close { display:block; float:right; padding:6dp 14dp; border-radius:16dp; background-color:#c9405af0; color:#ffffff; font-size:15dp; pointer-events:auto; })"
+        << R"(body.khy-phone.khy-folded #list, body.khy-console.khy-folded #list { display:none; })"
+        << R"(body.khy-phone #fold.hidden, body.khy-console #fold.hidden { display:none; })"
         << R"(</style></head>)"
         << R"(<body style="position:absolute; left:0dp; top:0dp; width:100%; height:100%; font-family:Noto Sans; pointer-events:none;">)"
         // pointer-events:none is load-bearing, not decorative: without it,
@@ -84,7 +84,7 @@ std::string MarketplaceUiModule::buildDocumentRml() const {
         // engine's own code — escapeRmlText is what makes it safe to
         // place directly into markup instead of, say, a malicious title
         // like "</p><div style=\"position:absolute;...\">" being able to
-        // restructure this document. See kke/RmlTextSafety.h.
+        // restructure this document. See khy/RmlTextSafety.h.
         std::string title = escapeRmlText(game.title);
         std::string description = escapeRmlText(game.description);
         std::string id = escapeRmlText(game.id);
@@ -129,9 +129,9 @@ void MarketplaceUiModule::init(Application& app) {
     if (m_document) {
         // Folded to start with (only shows on a phone or console, see the
         // style sheet above). The fold opens it, the close button folds it.
-        m_document.root().setClass("kke-folded", true);
+        m_document.root().setClass("khy-folded", true);
         auto fold = [this](bool opening) {
-            m_document.root().setClass("kke-folded", !opening);
+            m_document.root().setClass("khy-folded", !opening);
             m_document.find("fold").setClass("hidden", opening);
         };
         m_document.find("fold").listen("click", [fold](const ui::ElementEvent&) { fold(true); });
@@ -148,4 +148,4 @@ void MarketplaceUiModule::shutdown() {
     m_document.close(); // its listeners go with it
 }
 
-} // namespace kke
+} // namespace khy

@@ -14,7 +14,7 @@ pictures, on the realistic body and on the anime one. The person is MakeHuman's 
 (docs/HUMANS.md), so every slider is a morph sculpted by artists, and the
 sliders blend the way MakeHuman's do.
 
-The screen is `kke::CharacterCreatorModule`, an engine module, not code
+The screen is `khy::CharacterCreatorModule`, an engine module, not code
 that lives in this demo: a tennis game, a dress-up game or an RPG adds the
 same module, hears `onDone`, and gets the finished person. This demo is
 that module and nothing else.
@@ -72,7 +72,7 @@ reads one.
   everyone sees the same vertices. A code made with another pack is
   refused, not misread.
 - **Hair** is the engine's strand hair (docs/HAIR.md) grown from the
-  body's scalp by `kke::hairOnHuman` (docs/HUMANS.md "Hair"), simulated
+  body's scalp by `khy::hairOnHuman` (docs/HUMANS.md "Hair"), simulated
   in a `RigidWorld` where the body is a mesh only hair and cloth feel.
   The scalp is painted the hair's root colour. 160 guide strands, a few
   thousand drawn hairs built on the GPU.
@@ -87,18 +87,18 @@ reads one.
 - **Saves** are JSON (`kk-human`, version 1) with MakeHuman's slider
   names, and `lookFromMhm` reads `.mhm` files from the MakeHuman app.
 - **The screen** is RmlUi: `assets/ui/character_creator/creator.rml` and
-  `creator.rcss`. Run with `KKE_CREATOR_UI=<that folder>` to use your
+  `creator.rcss`. Run with `KHY_CREATOR_UI=<that folder>` to use your
   copy, and press F5 to reload the stylesheet while the demo runs.
-  `kke_use_character_creator(TARGET)` in CMake copies them and the human
+  `khy_use_character_creator(TARGET)` in CMake copies them and the human
   pack next to a game.
 
-For CI and screenshots: `KKE_CREATOR_TAB=nose`, `KKE_CREATOR_VIEW=face`,
-`KKE_CREATOR_HAIR=afro` (a hairstyle, empty for none),
-`KKE_CREATOR_CLOTHES=t-shirt,tennis skirt,shoes` (empty for none),
-`KKE_CREATOR_GENDER=0` (female) or `1`, `KKE_CREATOR_PRESET=Curvy`, `KKE_CREATOR_TURN=1`
-(start turning), `KKE_CREATOR_RANDOM=3` ("Random person" pressed 3 times;
-with `KKE_SEED` the same people every run)
-and `KKE_CREATOR_SELFTEST=1`, which makes a random
+For CI and screenshots: `KHY_CREATOR_TAB=nose`, `KHY_CREATOR_VIEW=face`,
+`KHY_CREATOR_HAIR=afro` (a hairstyle, empty for none),
+`KHY_CREATOR_CLOTHES=t-shirt,tennis skirt,shoes` (empty for none),
+`KHY_CREATOR_GENDER=0` (female) or `1`, `KHY_CREATOR_PRESET=Curvy`, `KHY_CREATOR_TURN=1`
+(start turning), `KHY_CREATOR_RANDOM=3` ("Random person" pressed 3 times;
+with `KHY_SEED` the same people every run)
+and `KHY_CREATOR_SELFTEST=1`, which makes a random
 person, sends it through a share code and back, and logs `creator
 self-test passed` when the code comes back the same, the person stands on
 the floor, its hairstyle is on its head and every garment is on its body.

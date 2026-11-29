@@ -4,7 +4,7 @@
 #include <stdexcept>
 #include <string>
 
-namespace kke {
+namespace khy {
 
 // Throws with a message when a Vulkan call did not succeed.
 inline void vk_check(VkResult result, const char* what) {
@@ -15,6 +15,6 @@ inline void vk_check(VkResult result, const char* what) {
     }
 }
 
-} // namespace kke
+} // namespace khy
 
-#define VK_CHECK(expr) ::kke::vk_check((expr), #expr)
+#define VK_CHECK(expr) ::khy::vk_check((expr), #expr)

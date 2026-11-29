@@ -9,7 +9,7 @@ tasks: [175b]
 tags: [combat, weapons, grip, clipping, floor, handedness, knockdown, get-up, hitboxes, timing, facing]
 what: "In the 175 sparring video the partner's sword stood through the floor at rest, the partner sat on the floor for good after a knockdown, a left-handed fighter still held the sword in the right hand, the blade never touched the body it hit, the arms flailed and the partner had its back to you."
 why: "Kees hates clipping, and a weapon in the floor or a body that never gets up breaks the fight at a glance; a left-handed fighter has to look left-handed."
-how: "Hold the weapon by its handle in the measured palm (kke::weaponGrip), blade out past the thumb; every frame turn it about the handle just far enough that neither end is under the feet (kke::liftHeldOffFloor); carry in the hand the fighter uses (player.hold{hand}) and let the swing clip drive that arm; play a get-up clip the moment combat has the body up again; hurt boxes on the bones and the blade as the hit capsule; time the clip so its strike (hand furthest forward while moving) is mid active window; stand at blade reach; never mirror a one-hand clip onto the empty hand; turn a model by its own front (models.front)."
+how: "Hold the weapon by its handle in the measured palm (khy::weaponGrip), blade out past the thumb; every frame turn it about the handle just far enough that neither end is under the feet (khy::liftHeldOffFloor); carry in the hand the fighter uses (player.hold{hand}) and let the swing clip drive that arm; play a get-up clip the moment combat has the body up again; hurt boxes on the bones and the blade as the hit capsule; time the clip so its strike (hand furthest forward while moving) is mid active window; stand at blade reach; never mirror a one-hand clip onto the empty hand; turn a model by its own front (models.front)."
 purpose: "Any game that puts a sword, axe, torch or tool in a character's hand: grip from the hand, guard against the floor, and hand the arm to the swing clip while it plays."
 kees: "the partner's weapon goes through the floor at rest (175 PC run, 2026-11-15)"
 source: "Task 175's PC run (batch 23, showcase/3d-gameplay/task175/); fixed in task 175b (ScriptCombat.cpp, PlayerBody.cpp, sparring.lua)"
@@ -29,7 +29,7 @@ settings:
   - name: player.strike hitAt / anim.strikeAt
     default: "windup + active / 2"
     range: "rate clamped 0.4-3"
-    does: "the clip's strike (kke::boneStrikeAt, measured on the hips for an arms layer) lands at this time, in the middle of combat's active window"
+    does: "the clip's strike (khy::boneStrikeAt, measured on the hips for an arms layer) lands at this time, in the middle of combat's active window"
   - name: sparring spacing
     default: "0.35 m + 0.7 x blade length (0.95 m for the 0.85 m sword)"
     range: 0.8-1.4 m
@@ -55,11 +55,11 @@ empty left arm swung.
 
 ## The fix
 
-- `kke::weaponGrip` (ScriptCombat.cpp): the handle (`grip` of the way up the model's long side,
-  `kke::modelHeldShape`) goes in the palm `kke::Equipment` measures on the body's skin, the blade out
+- `khy::weaponGrip` (ScriptCombat.cpp): the handle (`grip` of the way up the model's long side,
+  `khy::modelHeldShape`) goes in the palm `khy::Equipment` measures on the body's skin, the blade out
   past the thumb, as the starter player holds what it carries. `combat.wield` uses it whenever the
   script gives no offset or turn.
-- `kke::liftHeldOffFloor`: after the item is placed, the blade's direction may point down only so far
+- `khy::liftHeldOffFloor`: after the item is placed, the blade's direction may point down only so far
   that the tip stays 2 cm above the fighter's feet and up only so far that the pommel does; it turns
   about the handle, keeping its heading. `combat.info(id).weaponLifted` counts the frames.
 - `player.hold(model, {hand = "left"})` (PlayerBody: `holdHand`, the equip slot, the IK side, the

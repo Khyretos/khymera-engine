@@ -1,7 +1,7 @@
-#include "kke/RigidWorld.h"
-#include "kke/ShapeFit.h"
-#include "kke/Steps.h"
-#include "kke/Terrain.h"
+#include "khy/RigidWorld.h"
+#include "khy/ShapeFit.h"
+#include "khy/Steps.h"
+#include "khy/Terrain.h"
 #include "GridAt.h"
 
 #include <gtest/gtest.h>
@@ -14,29 +14,29 @@
 #include <utility>
 
 namespace {
-kke::RigidWorld::BodyId ground(kke::RigidWorld& w) {
-    kke::RigidWorld::BodyDesc g;
-    g.shape = kke::RigidWorld::Shape::Box;
-    g.motion = kke::RigidWorld::Motion::Static;
+khy::RigidWorld::BodyId ground(khy::RigidWorld& w) {
+    khy::RigidWorld::BodyDesc g;
+    g.shape = khy::RigidWorld::Shape::Box;
+    g.motion = khy::RigidWorld::Motion::Static;
     g.halfExtents = glm::vec3(50.0f, 0.5f, 50.0f);
     g.position = glm::vec3(0.0f, -0.5f, 0.0f);
     return w.add(g);
 }
-kke::RigidWorld::Settings single() {
-    kke::RigidWorld::Settings s;
+khy::RigidWorld::Settings single() {
+    khy::RigidWorld::Settings s;
     s.threads = 0; // deterministic, and the 1-core floor
     return s;
 }
 } // namespace
 
 TEST(RigidWorld, BoxFallsAndRestsOnTheGround) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::RigidWorld::BodyDesc d;
+    khy::RigidWorld::BodyDesc d;
     d.halfExtents = glm::vec3(0.5f);
     d.position = glm::vec3(0.0f, 5.0f, 0.0f);
     auto box = w.add(d);
-    ASSERT_NE(box, kke::RigidWorld::kNoBody);
+    ASSERT_NE(box, khy::RigidWorld::kNoBody);
     for (int i = 0; i < 240; ++i) w.step(1.0f / 60.0f);
     EXPECT_NEAR(w.position(box).y, 0.5f, 0.05f);
     EXPECT_LT(glm::length(w.velocity(box)), 0.05f);
@@ -47,9 +47,9 @@ TEST(RigidWorld, BoxFallsAndRestsOnTheGround) {
 // U4b: a box made smaller or bigger after it is made: the shape physics sees follows (a rest height, a ray's hit), the mass follows the
 // volume, and a ball or a body that is not there is refused.
 TEST(RigidWorld, ABoxCanBeResizedAfterItIsMade) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::RigidWorld::BodyDesc d;
+    khy::RigidWorld::BodyDesc d;
     d.halfExtents = glm::vec3(0.5f);
     d.position = glm::vec3(0.0f, 0.5f, 0.0f);
     auto box = w.add(d);
@@ -58,12 +58,12 @@ TEST(RigidWorld, ABoxCanBeResizedAfterItIsMade) {
     EXPECT_TRUE(w.setBoxHalfExtents(box, glm::vec3(0.5f, 1.0f, 0.5f))); // twice as high
     for (int i = 0; i < 180; ++i) w.step(1.0f / 60.0f);
     EXPECT_NEAR(w.position(box).y, 1.0f, 0.1f) << "it rests on the ground by its new height";
-    const kke::RigidWorld::RayHit hit = w.raycast(glm::vec3(3.0f, 1.0f, 0.0f), glm::vec3(-1.0f, 0.0f, 0.0f), 10.0f);
+    const khy::RigidWorld::RayHit hit = w.raycast(glm::vec3(3.0f, 1.0f, 0.0f), glm::vec3(-1.0f, 0.0f, 0.0f), 10.0f);
     ASSERT_TRUE(hit.hit);
     EXPECT_NEAR(hit.distance, 2.5f, 0.1f) << "a ray from the side meets its face at x = 0.5";
-    EXPECT_FALSE(w.setBoxHalfExtents(kke::RigidWorld::kNoBody, glm::vec3(1.0f)));
-    kke::RigidWorld::BodyDesc ball;
-    ball.shape = kke::RigidWorld::Shape::Sphere;
+    EXPECT_FALSE(w.setBoxHalfExtents(khy::RigidWorld::kNoBody, glm::vec3(1.0f)));
+    khy::RigidWorld::BodyDesc ball;
+    ball.shape = khy::RigidWorld::Shape::Sphere;
     ball.radius = 0.3f;
     ball.position = glm::vec3(5.0f, 1.0f, 0.0f);
     EXPECT_FALSE(w.setBoxHalfExtents(w.add(ball), glm::vec3(1.0f))) << "a ball is not a box";
@@ -71,35 +71,35 @@ TEST(RigidWorld, ABoxCanBeResizedAfterItIsMade) {
 
 // Make from the mesh (task 183): the hulls of fitted parts glue into one body that lands on the ground by its own shape.
 TEST(RigidWorld, FittedPartsMakeOneBodyThatRestsOnItsLongestSide) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
     // An L: a long low bar and a tall post at one end, as fitted parts.
-    kke::shapefit::Frustum bar;
+    khy::shapefit::Frustum bar;
     bar.centre = glm::vec3(0.0f, 0.25f, 0.0f);
     bar.half = glm::vec3(1.5f, 0.25f, 0.25f);
-    kke::shapefit::Frustum post;
+    khy::shapefit::Frustum post;
     post.centre = glm::vec3(1.25f, 1.25f, 0.0f);
     post.half = glm::vec3(0.25f, 0.75f, 0.25f);
-    kke::RigidWorld::BodyDesc d;
-    d.shape = kke::RigidWorld::Shape::Compound;
-    d.parts = { kke::shapefit::hullPoints(bar), kke::shapefit::hullPoints(post) };
+    khy::RigidWorld::BodyDesc d;
+    d.shape = khy::RigidWorld::Shape::Compound;
+    d.parts = { khy::shapefit::hullPoints(bar), khy::shapefit::hullPoints(post) };
     d.position = glm::vec3(0.0f, 3.0f, 0.0f);
     d.mass = 5.0f;
     const auto id = w.add(d);
-    ASSERT_NE(id, kke::RigidWorld::kNoBody);
+    ASSERT_NE(id, khy::RigidWorld::kNoBody);
     for (int i = 0; i < 300; ++i) w.step(1.0f / 60.0f);
     EXPECT_LT(glm::length(w.velocity(id)), 0.2f) << "it came to rest";
     EXPECT_LT(w.position(id).y, 1.3f) << "it fell onto the ground";
     // A ray from the side at the post's height meets the post, not empty air.
-    const kke::RigidWorld::RayHit hit = w.raycast(glm::vec3(10.0f, w.position(id).y, w.position(id).z), glm::vec3(-1.0f, 0.0f, 0.0f), 20.0f);
+    const khy::RigidWorld::RayHit hit = w.raycast(glm::vec3(10.0f, w.position(id).y, w.position(id).z), glm::vec3(-1.0f, 0.0f, 0.0f), 20.0f);
     EXPECT_TRUE(hit.hit);
 }
 
 TEST(RigidWorld, ABallCanBeResizedAfterItIsMade) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::RigidWorld::BodyDesc ball;
-    ball.shape = kke::RigidWorld::Shape::Sphere;
+    khy::RigidWorld::BodyDesc ball;
+    ball.shape = khy::RigidWorld::Shape::Sphere;
     ball.radius = 0.5f;
     ball.position = glm::vec3(0.0f, 0.5f, 0.0f);
     const auto id = w.add(ball);
@@ -108,8 +108,8 @@ TEST(RigidWorld, ABallCanBeResizedAfterItIsMade) {
     EXPECT_TRUE(w.setSphereRadius(id, 1.5f));
     for (int i = 0; i < 180; ++i) w.step(1.0f / 60.0f);
     EXPECT_NEAR(w.position(id).y, 1.5f, 0.15f) << "it rests on the ground by its new radius";
-    EXPECT_FALSE(w.setSphereRadius(kke::RigidWorld::kNoBody, 1.0f));
-    kke::RigidWorld::BodyDesc box;
+    EXPECT_FALSE(w.setSphereRadius(khy::RigidWorld::kNoBody, 1.0f));
+    khy::RigidWorld::BodyDesc box;
     box.halfExtents = glm::vec3(0.5f);
     box.position = glm::vec3(5.0f, 1.0f, 0.0f);
     EXPECT_FALSE(w.setSphereRadius(w.add(box), 1.0f)) << "a box is not a ball";
@@ -118,23 +118,23 @@ TEST(RigidWorld, ABallCanBeResizedAfterItIsMade) {
 // Taking a level down (task 162d): many bodies removed in one call, repeats and unknown ids
 // skipped, the others left alone.
 TEST(RigidWorld, ManyBodiesGoInOneCall) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     const auto floor = ground(w);
-    std::vector<kke::RigidWorld::BodyId> walls;
+    std::vector<khy::RigidWorld::BodyId> walls;
     for (int i = 0; i < 600; ++i) {
-        kke::RigidWorld::BodyDesc d;
-        d.motion = kke::RigidWorld::Motion::Static;
+        khy::RigidWorld::BodyDesc d;
+        d.motion = khy::RigidWorld::Motion::Static;
         d.halfExtents = glm::vec3(0.5f, 2.0f, 0.5f);
         d.position = glm::vec3(float(i % 30) - 15.0f, 2.0f, float(i / 30) - 10.0f);
         walls.push_back(w.add(d));
     }
     ASSERT_EQ(w.bodyCount(), 601u);
-    std::vector<kke::RigidWorld::BodyId> gone(walls.begin(), walls.begin() + 400);
+    std::vector<khy::RigidWorld::BodyId> gone(walls.begin(), walls.begin() + 400);
     gone.push_back(walls[3]);               // a repeat
-    gone.push_back(kke::RigidWorld::kNoBody); // nothing
-    w.remove(std::span<const kke::RigidWorld::BodyId>(gone));
+    gone.push_back(khy::RigidWorld::kNoBody); // nothing
+    w.remove(std::span<const khy::RigidWorld::BodyId>(gone));
     EXPECT_EQ(w.bodyCount(), 201u);
-    w.remove(std::span<const kke::RigidWorld::BodyId>(gone)); // already gone: nothing happens
+    w.remove(std::span<const khy::RigidWorld::BodyId>(gone)); // already gone: nothing happens
     EXPECT_EQ(w.bodyCount(), 201u);
     // What stays still collides: a ray down through a kept wall hits its top.
     const glm::vec3 kept = glm::vec3(float(450 % 30) - 15.0f, 10.0f, float(450 / 30) - 10.0f);
@@ -149,7 +149,7 @@ TEST(RigidWorld, ManyBodiesGoInOneCall) {
 }
 
 TEST(RigidWorld, RaycastHitsTheGround) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     auto g = ground(w);
     auto hit = w.raycast(glm::vec3(1.0f, 10.0f, 2.0f), glm::vec3(0.0f, -1.0f, 0.0f), 100.0f);
     ASSERT_TRUE(hit.hit);
@@ -160,15 +160,15 @@ TEST(RigidWorld, RaycastHitsTheGround) {
 }
 
 TEST(RigidWorld, StaticTriangleMeshCollides) {
-    kke::RigidWorld w(single());
-    kke::RigidWorld::BodyDesc m;
-    m.shape = kke::RigidWorld::Shape::Mesh;
-    m.motion = kke::RigidWorld::Motion::Static;
+    khy::RigidWorld w(single());
+    khy::RigidWorld::BodyDesc m;
+    m.shape = khy::RigidWorld::Shape::Mesh;
+    m.motion = khy::RigidWorld::Motion::Static;
     m.points = { { -5, 0, -5 }, { 5, 0, -5 }, { 5, 0, 5 }, { -5, 0, 5 } };
     m.indices = { 0, 2, 1, 0, 3, 2 };
     w.add(m);
-    kke::RigidWorld::BodyDesc s;
-    s.shape = kke::RigidWorld::Shape::Sphere;
+    khy::RigidWorld::BodyDesc s;
+    s.shape = khy::RigidWorld::Shape::Sphere;
     s.radius = 0.25f;
     s.position = glm::vec3(0.0f, 3.0f, 0.0f);
     auto ball = w.add(s);
@@ -177,20 +177,20 @@ TEST(RigidWorld, StaticTriangleMeshCollides) {
 }
 
 TEST(RigidWorld, TerrainHeightFieldMatchesTheTerrain) {
-    kke::RigidWorld w(single());
-    kke::Terrain t(64.0f, 65, glm::vec3(0.0f, 1.0f, 0.0f));
-    kke::Terrain::Noise n;
+    khy::RigidWorld w(single());
+    khy::Terrain t(64.0f, 65, glm::vec3(0.0f, 1.0f, 0.0f));
+    khy::Terrain::Noise n;
     n.seed = 3;
     n.height = 12.0f;
     t.generate(n);
-    kke::RigidWorld::BodyDesc d;
-    d.shape = kke::RigidWorld::Shape::HeightField;
-    d.motion = kke::RigidWorld::Motion::Static;
+    khy::RigidWorld::BodyDesc d;
+    d.shape = khy::RigidWorld::Shape::HeightField;
+    d.motion = khy::RigidWorld::Motion::Static;
     d.heights = t.heights();
     d.heightSamples = uint32_t(t.samples());
     d.heightSpacing = t.spacing();
     d.position = t.corner();
-    ASSERT_NE(w.add(d), kke::RigidWorld::kNoBody);
+    ASSERT_NE(w.add(d), khy::RigidWorld::kNoBody);
     // Rays land where Terrain::heightAt says, to a couple of centimetres (heights are packed).
     for (glm::vec2 p : {glm::vec2(0.3f, 0.7f), glm::vec2(-20.1f, 13.6f), glm::vec2(25.5f, -30.2f), glm::vec2(-7.77f, -7.2f)}) {
         const auto hit = w.raycast(glm::vec3(p.x, 50.0f, p.y), glm::vec3(0.0f, -1.0f, 0.0f), 100.0f);
@@ -198,8 +198,8 @@ TEST(RigidWorld, TerrainHeightFieldMatchesTheTerrain) {
         EXPECT_NEAR(hit.point.y, t.heightAt(p.x, p.y), 0.03f) << p.x << "," << p.y;
     }
     // A ball comes to rest on it.
-    kke::RigidWorld::BodyDesc s;
-    s.shape = kke::RigidWorld::Shape::Sphere;
+    khy::RigidWorld::BodyDesc s;
+    s.shape = khy::RigidWorld::Shape::Sphere;
     s.radius = 0.5f;
     s.position = glm::vec3(0.0f, 30.0f, 0.0f);
     const auto ball = w.add(s);
@@ -207,35 +207,35 @@ TEST(RigidWorld, TerrainHeightFieldMatchesTheTerrain) {
     const glm::vec3 at = w.position(ball);
     EXPECT_GT(at.y, t.heightAt(at.x, at.z) - 0.1f);
     // Moving height fields and wrong sizes are refused.
-    d.motion = kke::RigidWorld::Motion::Dynamic;
-    EXPECT_EQ(w.add(d), kke::RigidWorld::kNoBody);
-    d.motion = kke::RigidWorld::Motion::Static;
+    d.motion = khy::RigidWorld::Motion::Dynamic;
+    EXPECT_EQ(w.add(d), khy::RigidWorld::kNoBody);
+    d.motion = khy::RigidWorld::Motion::Static;
     d.heightSamples = 10;
-    EXPECT_EQ(w.add(d), kke::RigidWorld::kNoBody);
+    EXPECT_EQ(w.add(d), khy::RigidWorld::kNoBody);
 }
 
 TEST(RigidWorld, ThingsFallThroughATerrainHole) {
-    kke::RigidWorld w(single());
-    kke::Terrain t(32.0f, 33); // flat at 0
+    khy::RigidWorld w(single());
+    khy::Terrain t(32.0f, 33); // flat at 0
     t.hole(glm::vec3(5.0f, 0.0f, 5.0f), 2.0f);
-    kke::RigidWorld::BodyDesc d;
-    d.shape = kke::RigidWorld::Shape::HeightField;
-    d.motion = kke::RigidWorld::Motion::Static;
+    khy::RigidWorld::BodyDesc d;
+    d.shape = khy::RigidWorld::Shape::HeightField;
+    d.motion = khy::RigidWorld::Motion::Static;
     d.heights = t.collisionHeights();
     d.heightSamples = uint32_t(t.samples());
     d.heightSpacing = t.spacing();
     d.position = t.corner();
-    ASSERT_NE(w.add(d), kke::RigidWorld::kNoBody);
+    ASSERT_NE(w.add(d), khy::RigidWorld::kNoBody);
     // Rays miss where Terrain::isHole says there's no ground, and hit elsewhere.
     // (Off the cells' diagonals, where the triangle either side would do.)
-    for (const float x : kke::stepsBelow<float>(0.2f, 10.0f, 0.5f))
-        for (const float z : kke::stepsBelow<float>(0.35f, 10.0f, 0.5f)) {
+    for (const float x : khy::stepsBelow<float>(0.2f, 10.0f, 0.5f))
+        for (const float z : khy::stepsBelow<float>(0.35f, 10.0f, 0.5f)) {
             const auto hit = w.raycast(glm::vec3(x, 5.0f, z), glm::vec3(0.0f, -1.0f, 0.0f), 10.0f);
             EXPECT_EQ(hit.hit, !t.isHole(x, z)) << x << "," << z;
         }
     // A ball dropped over the hole falls through; one beside it stays up.
-    kke::RigidWorld::BodyDesc s;
-    s.shape = kke::RigidWorld::Shape::Sphere;
+    khy::RigidWorld::BodyDesc s;
+    s.shape = khy::RigidWorld::Shape::Sphere;
     s.radius = 0.3f;
     s.position = glm::vec3(5.0f, 3.0f, 5.0f);
     const auto in = w.add(s);
@@ -247,21 +247,21 @@ TEST(RigidWorld, ThingsFallThroughATerrainHole) {
 }
 
 TEST(RigidWorld, CharacterWalksJumpsAndClimbsAStep) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
     // A 0.25 m step at x = 3.
-    kke::RigidWorld::BodyDesc step;
-    step.motion = kke::RigidWorld::Motion::Static;
+    khy::RigidWorld::BodyDesc step;
+    step.motion = khy::RigidWorld::Motion::Static;
     step.halfExtents = glm::vec3(2.0f, 0.125f, 2.0f);
     step.position = glm::vec3(5.0f, 0.125f, 0.0f);
     w.add(step);
-    kke::RigidWorld::CharacterDesc cd;
+    khy::RigidWorld::CharacterDesc cd;
     cd.position = glm::vec3(0.0f, 0.05f, 0.0f);
     auto ch = w.addCharacter(cd);
     for (int i = 0; i < 30; ++i) w.step(1.0f / 60.0f);
     EXPECT_TRUE(w.characterOnGround(ch));
     // Walk +x at 3 m/s for 2 s: up onto the step.
-    kke::RigidWorld::CharacterInput in;
+    khy::RigidWorld::CharacterInput in;
     in.move = glm::vec3(3.0f, 0.0f, 0.0f);
     for (int i = 0; i < 120; ++i) { w.setCharacterInput(ch, in); w.step(1.0f / 60.0f); }
     glm::vec3 p = w.characterPosition(ch);
@@ -284,9 +284,9 @@ TEST(RigidWorld, CharacterWalksJumpsAndClimbsAStep) {
 // (crowds, replayed inputs).
 TEST(RigidWorld, SolidCharactersNeverPassThroughEachOther) {
     auto run = [](bool solid, float startGap) {
-        kke::RigidWorld w(single());
+        khy::RigidWorld w(single());
         ground(w);
-        kke::RigidWorld::CharacterDesc cd;
+        khy::RigidWorld::CharacterDesc cd;
         cd.solidToCharacters = solid;
         cd.position = glm::vec3(0.0f, 0.05f, 0.0f);
         auto a = w.addCharacter(cd);
@@ -294,7 +294,7 @@ TEST(RigidWorld, SolidCharactersNeverPassThroughEachOther) {
         auto b = w.addCharacter(cd);
         for (int i = 0; i < 20; ++i) w.step(1.0f / 60.0f);
         // Walk toward each other for 2 s at 2 m/s: each would end 4 m past where it started.
-        kke::RigidWorld::CharacterInput ia, ib;
+        khy::RigidWorld::CharacterInput ia, ib;
         ia.move = glm::vec3(2.0f, 0.0f, 0.0f);
         ib.move = glm::vec3(-2.0f, 0.0f, 0.0f);
         float closest = 99.0f;
@@ -321,39 +321,39 @@ TEST(RigidWorld, SolidCharactersNeverPassThroughEachOther) {
 }
 
 TEST(RigidWorld, RemovingASolidCharacterLetsTheOthersThrough) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::RigidWorld::CharacterDesc cd;
+    khy::RigidWorld::CharacterDesc cd;
     cd.solidToCharacters = true;
     cd.position = glm::vec3(0.0f, 0.05f, 0.0f);
     auto a = w.addCharacter(cd);
     cd.position = glm::vec3(2.0f, 0.05f, 0.0f);
     auto b = w.addCharacter(cd);
     w.removeCharacter(b);
-    kke::RigidWorld::CharacterInput in;
+    khy::RigidWorld::CharacterInput in;
     in.move = glm::vec3(2.0f, 0.0f, 0.0f);
     for (int i = 0; i < 120; ++i) { w.setCharacterInput(a, in); w.step(1.0f / 60.0f); }
     EXPECT_GT(w.characterPosition(a).x, 3.0f); // nothing left where b stood
 }
 
 TEST(RigidWorld, CrouchingFitsUnderALowCeilingAndStandingUpThereIsRefused) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
     // A beam from 1.3 m up, over x = 2..4: a 1.8 m capsule can't pass.
-    kke::RigidWorld::BodyDesc beam;
-    beam.motion = kke::RigidWorld::Motion::Static;
+    khy::RigidWorld::BodyDesc beam;
+    beam.motion = khy::RigidWorld::Motion::Static;
     beam.halfExtents = glm::vec3(1.0f, 0.2f, 2.0f);
     beam.position = glm::vec3(3.0f, 1.5f, 0.0f);
     w.add(beam);
-    auto walk = [&](kke::RigidWorld::CharacterId ch) {
-        kke::RigidWorld::CharacterInput in;
+    auto walk = [&](khy::RigidWorld::CharacterId ch) {
+        khy::RigidWorld::CharacterInput in;
         in.move = glm::vec3(3.0f, 0.0f, 0.0f);
         for (int i = 0; i < 60; ++i) { w.setCharacterInput(ch, in); w.step(1.0f / 60.0f); }
         in.move = glm::vec3(0.0f);
         w.setCharacterInput(ch, in);
         return w.characterPosition(ch).x;
     };
-    kke::RigidWorld::CharacterDesc cd;
+    khy::RigidWorld::CharacterDesc cd;
     cd.position = glm::vec3(0.0f, 0.05f, 0.0f);
     auto standing = w.addCharacter(cd);
     EXPECT_LT(walk(standing), 2.0f); // blocked by the beam
@@ -373,17 +373,17 @@ TEST(RigidWorld, CrouchingFitsUnderALowCeilingAndStandingUpThereIsRefused) {
 }
 
 TEST(RigidWorld, CharacterPushesADynamicBox) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::RigidWorld::BodyDesc d;
+    khy::RigidWorld::BodyDesc d;
     d.halfExtents = glm::vec3(0.3f);
     d.density = 100.0f; // a light crate
     d.position = glm::vec3(1.2f, 0.3f, 0.0f);
     auto crate = w.add(d);
-    kke::RigidWorld::CharacterDesc cd;
+    khy::RigidWorld::CharacterDesc cd;
     cd.position = glm::vec3(0.0f, 0.02f, 0.0f);
     auto ch = w.addCharacter(cd);
-    kke::RigidWorld::CharacterInput in;
+    khy::RigidWorld::CharacterInput in;
     in.move = glm::vec3(2.0f, 0.0f, 0.0f);
     for (int i = 0; i < 120; ++i) { w.setCharacterInput(ch, in); w.step(1.0f / 60.0f); }
     EXPECT_GT(w.position(crate).x, 1.6f);
@@ -393,18 +393,18 @@ TEST(RigidWorld, CharacterPushesADynamicBox) {
 // onto and lie still. A light one the legs walk into is kicked along; a heavy one is still stepped onto.
 TEST(RigidWorld, CharacterKicksALightStoneAndStepsOnAHeavyOne) {
     auto walkInto = [](float half, float density) {
-        kke::RigidWorld w(single());
+        khy::RigidWorld w(single());
         ground(w);
-        kke::RigidWorld::BodyDesc d;
+        khy::RigidWorld::BodyDesc d;
         d.halfExtents = glm::vec3(half);
         d.density = density;
         d.position = glm::vec3(1.0f, half, 0.0f);
         auto stone = w.add(d);
         for (int i = 0; i < 30; ++i) w.step(1.0f / 60.0f);
-        kke::RigidWorld::CharacterDesc cd;
+        khy::RigidWorld::CharacterDesc cd;
         cd.position = glm::vec3(0.0f, 0.02f, 0.0f);
         auto ch = w.addCharacter(cd);
-        kke::RigidWorld::CharacterInput in;
+        khy::RigidWorld::CharacterInput in;
         in.move = glm::vec3(1.5f, 0.0f, 0.0f);
         for (int i = 0; i < 60; ++i) { w.setCharacterInput(ch, in); w.step(1.0f / 60.0f); }
         return w.position(stone).x - 1.0f;
@@ -420,16 +420,16 @@ TEST(RigidWorld, CharacterKicksALightStoneAndStepsOnAHeavyOne) {
 // still (no gravity), push what's in their way, and fall again once
 // handed back to the local simulation.
 TEST(RigidWorld, BodiesSwitchBetweenDynamicAndKinematic) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::RigidWorld::BodyDesc d;
+    khy::RigidWorld::BodyDesc d;
     d.halfExtents = glm::vec3(0.3f);
     d.position = glm::vec3(0.0f, 2.0f, 0.0f);
     auto held = w.add(d);
     d.position = glm::vec3(1.0f, 0.3f, 0.0f);
     d.density = 100.0f;
     auto crate = w.add(d);
-    w.setMotion(held, kke::RigidWorld::Motion::Kinematic);
+    w.setMotion(held, khy::RigidWorld::Motion::Kinematic);
     for (int i = 0; i < 60; ++i) w.step(1.0f / 60.0f);
     EXPECT_NEAR(w.position(held).y, 2.0f, 1e-3f); // no gravity while kinematic
     w.setTransform(held, glm::vec3(0.0f, 0.3f, 0.0f), glm::quat(1.0f, 0.0f, 0.0f, 0.0f));
@@ -438,19 +438,19 @@ TEST(RigidWorld, BodiesSwitchBetweenDynamicAndKinematic) {
         w.step(1.0f / 60.0f);
     }
     EXPECT_GT(w.position(crate).x, 1.5f); // pushed out of the way
-    w.setMotion(held, kke::RigidWorld::Motion::Dynamic);
+    w.setMotion(held, khy::RigidWorld::Motion::Dynamic);
     w.setTransform(held, glm::vec3(-3.0f, 2.0f, 0.0f), glm::quat(1.0f, 0.0f, 0.0f, 0.0f));
     for (int i = 0; i < 120; ++i) w.step(1.0f / 60.0f);
     EXPECT_NEAR(w.position(held).y, 0.3f, 0.05f); // simulated again: it fell
 }
 
 TEST(RigidWorld, ManyBodiesSleepWhenSettled) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
     for (int i = 0; i < 100; ++i) {
-        kke::RigidWorld::BodyDesc d;
+        khy::RigidWorld::BodyDesc d;
         d.halfExtents = glm::vec3(0.25f);
-        const glm::vec2 cell = kke::test::gridAt(i, 10);
+        const glm::vec2 cell = khy::test::gridAt(i, 10);
         d.position = glm::vec3(cell.x * 1.2f - 6.0f, 1.0f + 0.1f * static_cast<float>(i % 3), cell.y * 1.2f - 6.0f);
         w.add(d);
     }
@@ -463,12 +463,12 @@ TEST(RigidWorld, ManyBodiesSleepWhenSettled) {
 // 1,000 boxes raining down, one thread: the busiest step stays well
 // inside a 60 Hz frame. (Generous bound: CI machines vary.)
 TEST(RigidWorld, AThousandFallingBoxesFitAFrameOnOneThread) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
     for (int i = 0; i < 1000; ++i) {
-        kke::RigidWorld::BodyDesc d;
+        khy::RigidWorld::BodyDesc d;
         d.halfExtents = glm::vec3(0.2f);
-        const glm::vec2 cell = kke::test::gridAt(i, 32);
+        const glm::vec2 cell = khy::test::gridAt(i, 32);
         d.position = glm::vec3(cell.x * 0.6f - 9.6f, 2.0f + cell.y * 0.5f, static_cast<float>((i * 7) % 13) * 0.5f - 3.0f);
         w.add(d);
     }
@@ -483,14 +483,14 @@ TEST(RigidWorld, AThousandFallingBoxesFitAFrameOnOneThread) {
 }
 
 TEST(RigidWorld, StaticTrianglesAreTheLevelsCollision) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w); // a box: 12 triangles
-    kke::RigidWorld::BodyDesc crate;
+    khy::RigidWorld::BodyDesc crate;
     crate.halfExtents = glm::vec3(0.5f);
     crate.position = glm::vec3(0.0f, 3.0f, 0.0f); // dynamic: not part of the level
     w.add(crate);
-    kke::RigidWorld::BodyDesc proxy = crate;
-    proxy.motion = kke::RigidWorld::Motion::Static;
+    khy::RigidWorld::BodyDesc proxy = crate;
+    proxy.motion = khy::RigidWorld::Motion::Static;
     proxy.clothOnly = true; // seen only by cloth: not the level either
     w.add(proxy);
     std::vector<glm::vec3> v;
@@ -519,10 +519,10 @@ TEST(RigidWorld, StaticTrianglesAreTheLevelsCollision) {
 
 TEST(RigidWorld, StaticTrianglesOfACompoundBodyAreItsPartsTriangles) {
     // Chaos Buddies' walls are compound statics; asking a compound shape for triangles directly asserts in Jolt.
-    kke::RigidWorld w(single());
-    kke::RigidWorld::BodyDesc wall;
-    wall.shape = kke::RigidWorld::Shape::Compound;
-    wall.motion = kke::RigidWorld::Motion::Static;
+    khy::RigidWorld w(single());
+    khy::RigidWorld::BodyDesc wall;
+    wall.shape = khy::RigidWorld::Shape::Compound;
+    wall.motion = khy::RigidWorld::Motion::Static;
     wall.position = glm::vec3(10.0f, 0.0f, 0.0f);
     auto box = [](float x) {
         std::vector<glm::vec3> pts;
@@ -539,18 +539,18 @@ TEST(RigidWorld, StaticTrianglesOfACompoundBodyAreItsPartsTriangles) {
 }
 
 TEST(RigidWorld, StateHashFollowsTheSimulationBitForBit) {
-    auto build = [](kke::RigidWorld& w) {
+    auto build = [](khy::RigidWorld& w) {
         ground(w);
-        std::vector<kke::RigidWorld::BodyId> bodies;
+        std::vector<khy::RigidWorld::BodyId> bodies;
         for (int i = 0; i < 8; ++i) {
-            kke::RigidWorld::BodyDesc d;
+            khy::RigidWorld::BodyDesc d;
             d.halfExtents = glm::vec3(0.3f);
             d.position = glm::vec3(0.4f * float(i % 3), 1.0f + float(i), 0.3f * float(i % 2));
             bodies.push_back(w.add(d));
         }
         return bodies;
     };
-    kke::RigidWorld a(single()), b(single());
+    khy::RigidWorld a(single()), b(single());
     const auto bodiesA = build(a);
     build(b);
     EXPECT_EQ(a.stateHash(), b.stateHash());
@@ -566,7 +566,7 @@ TEST(RigidWorld, StateHashFollowsTheSimulationBitForBit) {
     EXPECT_NE(a.stateHash(), b.stateHash());
 
     // Only moving bodies count: a world with nothing but the ground keeps one hash.
-    kke::RigidWorld empty(single());
+    khy::RigidWorld empty(single());
     ground(empty);
     const uint64_t still = empty.stateHash();
     empty.step(1.0f / 60.0f);
@@ -587,20 +587,20 @@ void wedge(std::vector<glm::vec3>& pts, std::vector<uint32_t>& idx) {
 } // namespace
 
 TEST(RigidWorld, SharedMeshIsBuiltOncePerKey) {
-    kke::RigidWorld world;
+    khy::RigidWorld world;
     std::vector<glm::vec3> pts;
     std::vector<uint32_t> idx;
     wedge(pts, idx);
-    std::vector<kke::RigidWorld::BodyId> bodies;
+    std::vector<khy::RigidWorld::BodyId> bodies;
     for (int i = 0; i < 50; ++i) {
-        kke::RigidWorld::BodyDesc d;
-        d.motion = kke::RigidWorld::Motion::Static;
-        d.shape = kke::RigidWorld::Shape::Mesh;
+        khy::RigidWorld::BodyDesc d;
+        d.motion = khy::RigidWorld::Motion::Static;
+        d.shape = khy::RigidWorld::Shape::Mesh;
         d.shareKey = "wedge";
         if (!world.hasSharedShape(d)) { d.points = pts; d.indices = idx; }
         d.position = glm::vec3(float(i) * 4.0f, 0.0f, 0.0f);
         bodies.push_back(world.add(d));
-        ASSERT_NE(bodies.back(), kke::RigidWorld::kNoBody) << i;
+        ASSERT_NE(bodies.back(), khy::RigidWorld::kNoBody) << i;
     }
     world.optimizeBroadPhase();
     EXPECT_EQ(world.sharedShapeCount(), 1u);
@@ -612,8 +612,8 @@ TEST(RigidWorld, SharedMeshIsBuiltOncePerKey) {
         EXPECT_NEAR(hit.point.y, 1.5f, 0.02f) << i;
     }
     // A moving body with the same key gets a hull of its own kind, not the static mesh.
-    kke::RigidWorld::BodyDesc moving;
-    moving.shape = kke::RigidWorld::Shape::Mesh;
+    khy::RigidWorld::BodyDesc moving;
+    moving.shape = khy::RigidWorld::Shape::Mesh;
     moving.shareKey = "wedge";
     EXPECT_FALSE(world.hasSharedShape(moving));
 }
@@ -630,30 +630,30 @@ TEST(RigidWorld, SharedPlacedMeshMatchesWorldSpaceTriangles) {
         const glm::vec3 pos(3.0f, 0.25f, -2.0f);
         const glm::quat rot = glm::angleAxis(glm::radians(yaw), glm::vec3(0, 1, 0));
         // Old way: every point moved into the world.
-        kke::RigidWorld a;
-        kke::RigidWorld::BodyDesc wa;
-        wa.motion = kke::RigidWorld::Motion::Static;
-        wa.shape = kke::RigidWorld::Shape::Mesh;
+        khy::RigidWorld a;
+        khy::RigidWorld::BodyDesc wa;
+        wa.motion = khy::RigidWorld::Motion::Static;
+        wa.shape = khy::RigidWorld::Shape::Mesh;
         for (const glm::vec3& p : pts) wa.points.push_back(pos + rot * (scale * (p + pivot)));
         wa.indices = idx;
         if (scale.x < 0.0f) // a mirror flips the winding; Jolt meshes are one-sided
             for (size_t i = 0; i + 2 < wa.indices.size(); i += 3) std::swap(wa.indices[i + 1], wa.indices[i + 2]);
-        ASSERT_NE(a.add(wa), kke::RigidWorld::kNoBody);
+        ASSERT_NE(a.add(wa), khy::RigidWorld::kNoBody);
         // New way: model-space points (+ pivot), shared, placed.
-        kke::RigidWorld b;
-        kke::RigidWorld::BodyDesc wb;
-        wb.motion = kke::RigidWorld::Motion::Static;
-        wb.shape = kke::RigidWorld::Shape::Mesh;
+        khy::RigidWorld b;
+        khy::RigidWorld::BodyDesc wb;
+        wb.motion = khy::RigidWorld::Motion::Static;
+        wb.shape = khy::RigidWorld::Shape::Mesh;
         wb.shareKey = "wedge";
         for (const glm::vec3& p : pts) wb.points.push_back(p + pivot);
         wb.indices = idx;
         wb.position = pos;
         wb.rotation = rot;
         wb.scale = scale;
-        ASSERT_NE(b.add(wb), kke::RigidWorld::kNoBody) << scale.x;
+        ASSERT_NE(b.add(wb), khy::RigidWorld::kNoBody) << scale.x;
         int hits = 0;
-        for (const float x : kke::steps<float>(-2.0f, 8.0f, 0.37f))
-            for (const float z : kke::steps<float>(-6.0f, 2.0f, 0.41f)) {
+        for (const float x : khy::steps<float>(-2.0f, 8.0f, 0.37f))
+            for (const float z : khy::steps<float>(-6.0f, 2.0f, 0.41f)) {
                 const auto ha = a.raycast(glm::vec3(x, 6.0f, z), glm::vec3(0, -1, 0), 20.0f);
                 const auto hb = b.raycast(glm::vec3(x, 6.0f, z), glm::vec3(0, -1, 0), 20.0f);
                 ASSERT_EQ(ha.hit, hb.hit) << "scale.x " << scale.x << " at " << x << "," << z;
@@ -666,11 +666,11 @@ TEST(RigidWorld, SharedPlacedMeshMatchesWorldSpaceTriangles) {
 }
 
 TEST(RigidWorld, SweptCapsuleFindsAThinWallABladeSwingsThrough) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     // A 4 cm wall at x = 0, from the floor to 3 m, across z -2..2.
-    kke::RigidWorld::BodyDesc wall;
-    wall.shape = kke::RigidWorld::Shape::Box;
-    wall.motion = kke::RigidWorld::Motion::Static;
+    khy::RigidWorld::BodyDesc wall;
+    wall.shape = khy::RigidWorld::Shape::Box;
+    wall.motion = khy::RigidWorld::Motion::Static;
     wall.halfExtents = glm::vec3(0.02f, 1.5f, 2.0f);
     wall.position = glm::vec3(0.0f, 1.5f, 0.0f);
     const auto id = w.add(wall);
@@ -679,7 +679,7 @@ TEST(RigidWorld, SweptCapsuleFindsAThinWallABladeSwingsThrough) {
     const glm::vec3 hiltA(-0.3f, 1.2f, 0.0f), tipA(-0.3f, 1.2f, -1.0f);
     const glm::vec3 hiltC(0.3f, 1.2f, 0.0f), tipC(0.4f, 1.2f, -1.0f);
     EXPECT_FALSE(w.sweepCapsule(hiltA, tipA, hiltA - glm::vec3(0.4f, 0, 0), tipA - glm::vec3(0.3f, 0, 0), 0.03f, 8).hit); // away from it
-    const kke::RigidWorld::ShapeHit h = w.sweepCapsule(hiltA, tipA, hiltC, tipC, 0.03f, 16);
+    const khy::RigidWorld::ShapeHit h = w.sweepCapsule(hiltA, tipA, hiltC, tipC, 0.03f, 16);
     ASSERT_TRUE(h.hit);
     EXPECT_EQ(h.body, id);
     EXPECT_GT(h.when, 0.0f);
@@ -688,17 +688,17 @@ TEST(RigidWorld, SweptCapsuleFindsAThinWallABladeSwingsThrough) {
     EXPECT_LT(h.normal.x, -0.5f);          // out of the wall, back towards the blade
     // One test at each end misses it; the bodies `accept` turns away are passed through.
     EXPECT_FALSE(w.sweepCapsule(hiltA, tipA, hiltC, tipC, 0.03f, 1).hit);
-    EXPECT_FALSE(w.sweepCapsule(hiltA, tipA, hiltC, tipC, 0.03f, 16, [](kke::RigidWorld::BodyId, kke::RigidWorld::Motion m) {
-                     return m != kke::RigidWorld::Motion::Static;
+    EXPECT_FALSE(w.sweepCapsule(hiltA, tipA, hiltC, tipC, 0.03f, 16, [](khy::RigidWorld::BodyId, khy::RigidWorld::Motion m) {
+                     return m != khy::RigidWorld::Motion::Static;
                  }).hit);
 }
 
 // Collision layers (BodyDesc::layers, collidesWith; the Inspector's layer matrix): a box that does not collide with
 // the ground's layer falls through it; one on the default layers lands.
 TEST(RigidWorld, CollisionLayersLetABoxFallThroughWhatItDoesNotCollideWith) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w); // the default layers: on layer 1, collides with all
-    kke::RigidWorld::BodyDesc d;
+    khy::RigidWorld::BodyDesc d;
     d.halfExtents = glm::vec3(0.5f);
     d.position = glm::vec3(0.0f, 3.0f, 0.0f);
     const auto lands = w.add(d);
@@ -709,23 +709,23 @@ TEST(RigidWorld, CollisionLayersLetABoxFallThroughWhatItDoesNotCollideWith) {
     for (int i = 0; i < 180; ++i) w.step(1.0f / 60.0f);
     EXPECT_NEAR(w.position(lands).y, 0.5f, 0.05f);
     EXPECT_LT(w.position(falls).y, -2.0f);
-    EXPECT_TRUE(kke::RigidWorld::layersTouch(1u, ~0u, 1u, ~0u));
-    EXPECT_FALSE(kke::RigidWorld::layersTouch(2u, 2u, 1u, ~0u));
-    EXPECT_FALSE(kke::RigidWorld::layersTouch(1u, ~0u, 2u, 2u)); // either side says no: no touch
+    EXPECT_TRUE(khy::RigidWorld::layersTouch(1u, ~0u, 1u, ~0u));
+    EXPECT_FALSE(khy::RigidWorld::layersTouch(2u, 2u, 1u, ~0u));
+    EXPECT_FALSE(khy::RigidWorld::layersTouch(1u, ~0u, 2u, 2u)); // either side says no: no touch
 }
 
 // The editor's Inspector changes a body's surface and layers while the game runs (lessons gap G41).
 TEST(RigidWorld, SurfaceReadsBackAndALayerChangeLetsItFallThrough) {
-    kke::RigidWorld w(single());
+    khy::RigidWorld w(single());
     ground(w);
-    kke::RigidWorld::BodyDesc d;
+    khy::RigidWorld::BodyDesc d;
     d.halfExtents = glm::vec3(0.5f);
     d.position = glm::vec3(0.0f, 3.0f, 0.0f);
     d.friction = 0.3f;
     d.restitution = 0.2f;
     d.material = 7;
     const auto box = w.add(d);
-    kke::RigidWorld::Surface s = w.surface(box);
+    khy::RigidWorld::Surface s = w.surface(box);
     EXPECT_NEAR(s.friction, 0.3f, 1e-5f);
     EXPECT_NEAR(s.restitution, 0.2f, 1e-5f);
     EXPECT_EQ(s.material, 7u);
@@ -737,7 +737,7 @@ TEST(RigidWorld, SurfaceReadsBackAndALayerChangeLetsItFallThrough) {
     s.layers = 2u;
     s.collidesWith = 2u; // no longer touches the ground (layer 1)
     w.setSurface(box, s);
-    const kke::RigidWorld::Surface back = w.surface(box);
+    const khy::RigidWorld::Surface back = w.surface(box);
     EXPECT_NEAR(back.friction, 0.9f, 1e-5f);
     EXPECT_EQ(back.material, 3u);
     EXPECT_EQ(back.layers, 2u);

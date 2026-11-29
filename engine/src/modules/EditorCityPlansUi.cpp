@@ -1,28 +1,28 @@
-// The City plans window (task 158-9b): the inside walls of the buildings a host module keeps (kke/BlueprintHost.h; the
+// The City plans window (task 158-9b): the inside walls of the buildings a host module keeps (khy/BlueprintHost.h; the
 // crowd town's houses and flats) drawn from above in the town's own frame, each building's plan turned by its yaw
 // where it stands. Click a wall to take it out (click it again to bring it back), Shift+click makes a doorway; every
 // change is saved at once for that building and can be undone. Rebuild makes the town again with the edits laid
 // over its plans.
 //
-// Test steps (nobody has to click): KKE_EDITOR_CITYPLANS_STEPS=step,step,... runs one step every 10 frames through
+// Test steps (nobody has to click): KHY_EDITOR_CITYPLANS_STEPS=step,step,... runs one step every 10 frames through
 // the same functions the mouse uses. Steps: fit, storey:N, remove:<id>:<key>, door:<id>:<key>, restore:<id>:<key>,
 // removefirst (the first wall of the first building), rebuild.
 
 #include "EditorWindows.h"
-#include "kke/Application.h"
-#include "kke/BlueprintHost.h"
-#include "kke/DevTools.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/Gui.h"
-#include "kke/Log.h"
-#include "kke/modules/EditorModule.h"
+#include "khy/Application.h"
+#include "khy/BlueprintHost.h"
+#include "khy/DevTools.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/Gui.h"
+#include "khy/Log.h"
+#include "khy/modules/EditorModule.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
 
-namespace kke {
+namespace khy {
 namespace tb = ui::icons::tb;
 
 struct CityPlansState {
@@ -130,7 +130,7 @@ void EditorModule::cityPlansStep(const std::string& cmd) {
         std::string why;
         st.note = host->rebuildBlueprintWorld(&why) ? "The town is made again with the edits laid over its plans." : why;
     } else {
-        log::get(name())->warn("KKE_EDITOR_CITYPLANS_STEPS: unknown step '{}'", cmd);
+        log::get(name())->warn("KHY_EDITOR_CITYPLANS_STEPS: unknown step '{}'", cmd);
     }
 }
 
@@ -139,7 +139,7 @@ void EditorModule::cityPlansTick() {
     CityPlansState& st = *m_cityPlans;
     if (!st.hookRead) {
         st.hookRead = true;
-        if (const char* h = dev::env("KKE_EDITOR_CITYPLANS_STEPS"); h && *h) {
+        if (const char* h = dev::env("KHY_EDITOR_CITYPLANS_STEPS"); h && *h) {
             const std::string all = h;
             for (size_t from = 0; from <= all.size();) {
                 const size_t comma = all.find(',', from);
@@ -303,4 +303,4 @@ void EditorModule::cityPlansPanel() {
     gui::end();
 }
 
-} // namespace kke
+} // namespace khy

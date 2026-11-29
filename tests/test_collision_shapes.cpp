@@ -1,10 +1,10 @@
 // Why collision shapes aren't the render mesh (Kees 2026-11-28: "the 3D object is all shape, why not collide with its
-// faces?"). One hollow container and one vase, each as a box, one convex hull, convex pieces (kke::convexPieces) and the
+// faces?"). One hollow container and one vase, each as a box, one convex hull, convex pieces (khy::convexPieces) and the
 // exact triangle mesh, static and moving, 1, 50 and 500 of them. The quick tests check what each shape does (a ball
-// dropped into the container); the benchmark (KKE_BENCH_COLLISION=1) prints ms per step, memory and stability for
+// dropped into the container); the benchmark (KHY_BENCH_COLLISION=1) prints ms per step, memory and stability for
 // docs/PHYSICS.md, "Why collision shapes aren't the render mesh".
-#include "kke/ConvexPieces.h"
-#include "kke/RigidWorld.h"
+#include "khy/ConvexPieces.h"
+#include "khy/RigidWorld.h"
 
 #include <gtest/gtest.h>
 
@@ -110,26 +110,26 @@ const char* kindName(Kind k) {
     return "";
 }
 
-kke::RigidWorld::BodyDesc shapeOf(const TriMesh& m, Kind k, bool moving, const std::string& key, int pieces) {
-    kke::RigidWorld::BodyDesc d;
-    d.motion = moving ? kke::RigidWorld::Motion::Dynamic : kke::RigidWorld::Motion::Static;
+khy::RigidWorld::BodyDesc shapeOf(const TriMesh& m, Kind k, bool moving, const std::string& key, int pieces) {
+    khy::RigidWorld::BodyDesc d;
+    d.motion = moving ? khy::RigidWorld::Motion::Dynamic : khy::RigidWorld::Motion::Static;
     d.density = 600.0f;
     switch (k) {
     case Kind::Box:
-        d.shape = kke::RigidWorld::Shape::Box;
+        d.shape = khy::RigidWorld::Shape::Box;
         d.halfExtents = (m.hi - m.lo) * 0.5f;
         break;
     case Kind::Hull:
-        d.shape = kke::RigidWorld::Shape::ConvexHull;
+        d.shape = khy::RigidWorld::Shape::ConvexHull;
         d.points = m.points;
         d.shareKey = key;
         break;
     case Kind::Pieces:
-        d.shape = kke::RigidWorld::Shape::Compound;
-        d.parts = kke::convexPieces(m.points, m.indices, pieces);
+        d.shape = khy::RigidWorld::Shape::Compound;
+        d.parts = khy::convexPieces(m.points, m.indices, pieces);
         break;
     case Kind::Mesh:
-        d.shape = kke::RigidWorld::Shape::Mesh;
+        d.shape = khy::RigidWorld::Shape::Mesh;
         d.points = m.points;
         d.indices = m.indices;
         d.exactMoving = moving;
@@ -142,10 +142,10 @@ kke::RigidWorld::BodyDesc shapeOf(const TriMesh& m, Kind k, bool moving, const s
 // Where the shape's own origin sits against the mesh's (a box is centred on its bounds).
 glm::vec3 originOffset(const TriMesh& m, Kind k) { return k == Kind::Box ? (m.lo + m.hi) * 0.5f : glm::vec3(0.0f); }
 
-kke::RigidWorld::BodyId ground(kke::RigidWorld& w, float half) {
-    kke::RigidWorld::BodyDesc g;
-    g.shape = kke::RigidWorld::Shape::Box;
-    g.motion = kke::RigidWorld::Motion::Static;
+khy::RigidWorld::BodyId ground(khy::RigidWorld& w, float half) {
+    khy::RigidWorld::BodyDesc g;
+    g.shape = khy::RigidWorld::Shape::Box;
+    g.motion = khy::RigidWorld::Motion::Static;
     g.halfExtents = glm::vec3(half, 0.5f, half);
     g.position = glm::vec3(0.0f, -0.5f, 0.0f);
     return w.add(g);
@@ -153,14 +153,14 @@ kke::RigidWorld::BodyId ground(kke::RigidWorld& w, float half) {
 
 // A 0.4 m ball dropped from above into the open container: where it ends up (its height).
 float ballInContainer(Kind k) {
-    kke::RigidWorld w;
+    khy::RigidWorld w;
     ground(w, 20.0f);
     const TriMesh c = container();
-    kke::RigidWorld::BodyDesc d = shapeOf(c, k, false, "", 16);
+    khy::RigidWorld::BodyDesc d = shapeOf(c, k, false, "", 16);
     d.position = originOffset(c, k);
     w.add(d);
-    kke::RigidWorld::BodyDesc b;
-    b.shape = kke::RigidWorld::Shape::Sphere;
+    khy::RigidWorld::BodyDesc b;
+    b.shape = khy::RigidWorld::Shape::Sphere;
     b.radius = 0.2f;
     b.position = glm::vec3(0.0f, 4.0f, 0.0f);
     const auto ball = w.add(b);
@@ -183,7 +183,7 @@ TEST(CollisionShapes, AHollowContainerHoldsWhatIsDroppedInOnlyWithPiecesOrItsMes
 
 TEST(CollisionShapes, ConvexPiecesKeepThinWallsThin) {
     const TriMesh c = container();
-    const auto pieces = kke::convexPieces(c.points, c.indices, 16);
+    const auto pieces = khy::convexPieces(c.points, c.indices, 16);
     ASSERT_GE(pieces.size(), 8u);
     EXPECT_LE(pieces.size(), 16u);
     for (const auto& p : pieces) EXPECT_GE(p.size(), 4u);
@@ -207,15 +207,15 @@ struct BenchResult {
 
 BenchResult bench(const TriMesh& m, Kind k, bool moving, int count, int pieces) {
     BenchResult r;
-    kke::RigidWorld w;
+    khy::RigidWorld w;
     const glm::vec3 size = m.hi - m.lo;
     const int side = static_cast<int>(std::ceil(std::sqrt(double(count))));
     ground(w, std::max(size.x, size.z) * float(side) + 10.0f);
     const long mem0 = rssKb();
     const auto t0 = std::chrono::steady_clock::now();
-    std::vector<kke::RigidWorld::BodyId> ids;
+    std::vector<khy::RigidWorld::BodyId> ids;
     for (int n = 0; n < count; ++n) {
-        kke::RigidWorld::BodyDesc d = shapeOf(m, k, moving, "bench", pieces);
+        khy::RigidWorld::BodyDesc d = shapeOf(m, k, moving, "bench", pieces);
         // Moving: a loose pile (neighbours 0.9 of a size apart, rows stacked) so they land on each other.
         const float gap = moving ? 0.9f : 1.2f;
         const int layer = moving ? n / (side * side / 4 + 1) : 0;
@@ -232,8 +232,8 @@ BenchResult bench(const TriMesh& m, Kind k, bool moving, int count, int pieces) 
     // Things to hit the static ones: a ball per object dropped in.
     if (!moving)
         for (int n = 0; n < count; ++n) {
-            kke::RigidWorld::BodyDesc b;
-            b.shape = kke::RigidWorld::Shape::Sphere;
+            khy::RigidWorld::BodyDesc b;
+            b.shape = khy::RigidWorld::Shape::Sphere;
             b.radius = std::min(0.2f, 0.25f * size.x);
             b.position = w.position(ids[static_cast<size_t>(n)]) + glm::vec3(0.0f, size.y + 1.0f, 0.0f);
             w.add(b);
@@ -268,7 +268,7 @@ BenchResult bench(const TriMesh& m, Kind k, bool moving, int count, int pieces) 
 } // namespace
 
 TEST(CollisionShapes, Benchmark) {
-    if (!std::getenv("KKE_BENCH_COLLISION")) GTEST_SKIP() << "KKE_BENCH_COLLISION=1 runs the collision benchmark";
+    if (!std::getenv("KHY_BENCH_COLLISION")) GTEST_SKIP() << "KHY_BENCH_COLLISION=1 runs the collision benchmark";
     struct Obj {
         const char* name;
         TriMesh mesh;

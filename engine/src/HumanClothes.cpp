@@ -1,6 +1,6 @@
-#include "kke/HumanClothes.h"
+#include "khy/HumanClothes.h"
 
-#include "kke/Cloth.h"
+#include "khy/Cloth.h"
 
 #include <algorithm>
 #include <cmath>
@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -682,4 +682,4 @@ void dress(ModelData& model, const Human& human, const std::vector<HumanLook::Wo
     }
 }
 
-} // namespace kke
+} // namespace khy

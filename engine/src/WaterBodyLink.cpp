@@ -1,6 +1,6 @@
-#include "kke/WaterBodyLink.h"
+#include "khy/WaterBodyLink.h"
 
-namespace kke {
+namespace khy {
 
 void WaterBodyLink::pull(const RigidWorld& world, MpmWater& water) {
     m_boxes.clear();
@@ -33,4 +33,4 @@ void WaterBodyLink::push(RigidWorld& world, const MpmWater& water) const {
     }
 }
 
-} // namespace kke
+} // namespace khy

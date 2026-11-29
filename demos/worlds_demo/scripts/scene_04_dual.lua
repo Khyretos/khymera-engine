@@ -1,4 +1,4 @@
--- scene_04_dual.lua: dual contouring (kke/Isosurface.h "sharp", docs/VOXELS.md).
+-- scene_04_dual.lua: dual contouring (khy/Isosurface.h "sharp", docs/VOXELS.md).
 --
 -- Marching cubes puts its vertices on the cell edges, so a 90 degree corner comes out rounded.
 -- Dual contouring (Ju et al. 2002) puts one vertex inside each cell instead, where the planes of

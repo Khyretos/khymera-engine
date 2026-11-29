@@ -1,6 +1,6 @@
-#include "kke/Human.h"
+#include "khy/Human.h"
 
-#include "kke/Index.h"
+#include "khy/Index.h"
 
 #include <algorithm>
 #include <array>
@@ -10,7 +10,7 @@
 #include <stdexcept>
 #include <unordered_map>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -466,4 +466,4 @@ void Human::reshape(Bake& bake) const {
     if (!model.bones.empty()) placeSkeleton(model, shaped);
 }
 
-} // namespace kke
+} // namespace khy

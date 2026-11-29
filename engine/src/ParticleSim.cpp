@@ -1,11 +1,11 @@
-#include "kke/ParticleSim.h"
+#include "khy/ParticleSim.h"
 
-#include "kke/ParticleStep.h"
+#include "khy/ParticleStep.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 ParticleSim::ParticleSim(size_t maxParticles) : m_max(std::max<size_t>(16, maxParticles)) { m_particles.reserve(m_max); }
 
@@ -275,4 +275,4 @@ void ParticleSim::clear() {
     m_born.clear();
 }
 
-} // namespace kke
+} // namespace khy

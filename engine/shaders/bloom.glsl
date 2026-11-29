@@ -1,5 +1,5 @@
-// Credit: see kke/Bloom.h.
-// Bloom (ENG-F10, kke::BloomPass; kke/Bloom.h): halvings with a 13-tap
+// Credit: see khy/Bloom.h.
+// Bloom (ENG-F10, khy::BloomPass; khy/Bloom.h): halvings with a 13-tap
 // filter (the first weighting its boxes by 1 / (1 + brightness)), then the
 // build back up with a 3x3 tent. The CPU copy and the tests' reference is
 // engine/src/Bloom.cpp. #include after #version; each step defines STEP_*.

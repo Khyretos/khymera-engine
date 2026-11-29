@@ -1,12 +1,12 @@
-// The window system's raw events as the engine's loop looks at them (kke/RawEvent.h).
-#include "kke/RawEvent.h"
+// The window system's raw events as the engine's loop looks at them (khy/RawEvent.h).
+#include "khy/RawEvent.h"
 
 #include <SDL3/SDL.h>
 
 #include <algorithm>
 #include <cstdio>
 
-namespace kke {
+namespace khy {
 
 void PressTracker::note(const SDL_Event& e) {
     if (e.type == SDL_EVENT_FINGER_DOWN) m_fingers.push_back(static_cast<uint64_t>(e.tfinger.fingerID));
@@ -73,4 +73,4 @@ std::string rawEventBenchNote(const SDL_Event& e) {
     return {};
 }
 
-} // namespace kke
+} // namespace khy

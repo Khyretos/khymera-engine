@@ -2,36 +2,36 @@
 // YAML, RML/RCSS and Markdown. Markdown files also show a rendered preview beside the text,
 // because each project keeps its design and idea notes as .md files (Kees, 2026-11-21).
 //
-// Colours and line numbers (kke/CodeSyntax.h), problems underlined as you type with their list under the
-// text and in Problems (kke/CodeCheck.h: the Lua checker, JSON, YAML, RML and RCSS checks), hover tooltips
+// Colours and line numbers (khy/CodeSyntax.h), problems underlined as you type with their list under the
+// text and in Problems (khy/CodeCheck.h: the Lua checker, JSON, YAML, RML and RCSS checks), hover tooltips
 // from the engine's Lua and C++ API, completion (Ctrl+Space) from the engine's names and, when they are
 // installed, clangd and lua-language-server over LSP (EditorLsp.h, task 52).
 // Tabs, unsaved marks, Ctrl+S, revert, reload when the file changed on disk.
-#include "kke/Isolation.h"
-#include "kke/modules/EditorModule.h"
-#include "kke/Steps.h"
-#include "kke/Parse.h"
-#include "kke/CodeCheck.h"
-#include "kke/CodeSyntax.h"
-#include "kke/modules/ScriptModule.h"
-#include "kke/modules/UiModule.h"
+#include "khy/Isolation.h"
+#include "khy/modules/EditorModule.h"
+#include "khy/Steps.h"
+#include "khy/Parse.h"
+#include "khy/CodeCheck.h"
+#include "khy/CodeSyntax.h"
+#include "khy/modules/ScriptModule.h"
+#include "khy/modules/UiModule.h"
 
 #include "EditorCode.h"
 #include "EditorLsp.h"
 #include "../ProjectList.h"
 
-#include "kke/AiTools.h"
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/Log.h"
-#include "kke/Platform.h"
-#include "kke/RuntimeFolder.h"
-#include "kke/UiProbe.h"
+#include "khy/AiTools.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/Log.h"
+#include "khy/Platform.h"
+#include "khy/RuntimeFolder.h"
+#include "khy/UiProbe.h"
 
-#include "kke/Gui.h"
-#include "kke/JsonForm.h"
+#include "khy/Gui.h"
+#include "khy/JsonForm.h"
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -44,11 +44,11 @@
 #include <fstream>
 #include <sstream>
 #include <system_error>
-#if KKE_ENABLE_LUA
-#include "kke/LuaCheck.h"
+#if KHY_ENABLE_LUA
+#include "khy/LuaCheck.h"
 #endif
 
-namespace kke {
+namespace khy {
 
 namespace fs = std::filesystem;
 namespace tb = ui::icons::tb;
@@ -59,7 +59,7 @@ struct CodeFile {
     std::string saved; // what is on disk as of the last read or write
     fs::file_time_type mtime{};
     bool markdown = false;
-    bool json = false;     // a .json file: the form beside the text (kke/JsonForm.h, CB TASKS 1.32)
+    bool json = false;     // a .json file: the form beside the text (khy/JsonForm.h, CB TASKS 1.32)
     bool readOnly = false; // the engine's own source (Open source on a built-in shape): looked at, never written
     code::Lang lang = code::Lang::Plain;
     bool preview = true; // Markdown: the rendered side; JSON: the form
@@ -260,7 +260,7 @@ int editCallback(gui::TextEdit& data) {
             if (f->setSelFrom >= 0) data.selectionStart = std::min(f->setSelFrom, data.bufTextLen);
             f->setCursor = f->setSelFrom = -1;
         }
-        if (gui::keyCtrl() && gui::isKeyPressed(kke::Key::Space, false)) {
+        if (gui::keyCtrl() && gui::isKeyPressed(khy::Key::Space, false)) {
             size_t start = 0;
             const auto own = code::complete(f->lang, std::string_view(data.buf, size_t(data.bufTextLen)), size_t(data.cursorPos), start, 1);
             std::string word = own.empty() ? std::string() : own[0];
@@ -346,7 +346,7 @@ void squiggle(gui::DrawList dl, float x0, float x1, float y, Severity sev) {
     const float step = 2.5f;
     glm::vec2 pts[256];
     int n = 0;
-    for (const float x : kke::stepsBelow<float>(x0, x1, step)) {
+    for (const float x : khy::stepsBelow<float>(x0, x1, step)) {
         if (n >= 256) break;
         pts[n] = glm::vec2(x, y + ((n & 1) ? -1.5f : 1.0f));
         ++n;
@@ -659,13 +659,13 @@ std::vector<Diagnostic> fileProblems(const CodeState& c, const CodeFile& f) {
 // The folder a language server works in: the nearest one up from the file with a compile database
 // (C++, compileDbIn) or a .luarc.json / game.json (Lua); else the game's folder, else the file's own.
 // C++ with no database up from the file (a file opened from the docs, a game outside the checkout) uses
-// the engine checkout's (KKE_BUILD, else its newest build*/ folder), so engine files never open without one.
+// the engine checkout's (KHY_BUILD, else its newest build*/ folder), so engine files never open without one.
 std::string serverRoot(const std::string& file, int server, const std::string& gameFolder, std::string& compileDir) {
     std::error_code ec;
     const fs::path dir = fs::absolute(file, ec).parent_path();
     const fs::path repo = server == 0 ? projects::findRepo(programsRoot()) : fs::path();
     if (server == 0) {
-        if (const char* b = std::getenv("KKE_BUILD"); b && *b && fs::exists(fs::path(b) / "compile_commands.json", ec)) {
+        if (const char* b = std::getenv("KHY_BUILD"); b && *b && fs::exists(fs::path(b) / "compile_commands.json", ec)) {
             compileDir = b;
             return repo.empty() ? dir.string() : repo.string();
         }
@@ -691,7 +691,7 @@ std::string serverRoot(const std::string& file, int server, const std::string& g
 void attachServer(CodeState& c, CodeFile& f, const std::string& gameFolder) {
     const int which = f.lang == code::Lang::Cpp ? 0 : f.lang == code::Lang::Lua ? 1 : -1;
     if (which < 0) return;
-    if (const char* off = std::getenv("KKE_LSP"); off && *off == '0') return;
+    if (const char* off = std::getenv("KHY_LSP"); off && *off == '0') return;
     lsp::Client& s = c.servers[which];
     if (!s.running() && !c.tried[which]) {
         c.tried[which] = true;
@@ -700,7 +700,7 @@ void attachServer(CodeState& c, CodeFile& f, const std::string& gameFolder) {
         if (which == 0) {
             std::vector<std::string> args = { "--header-insertion=never", "--log=error" };
             if (!compileDir.empty()) args.push_back("--compile-commands-dir=" + compileDir);
-            s.start("clangd", lsp::findProgram("clangd", "KKE_CLANGD"), args, root);
+            s.start("clangd", lsp::findProgram("clangd", "KHY_CLANGD"), args, root);
         } else {
             // The engine's API as LuaLS annotation files (engine/api/lua/*.lua, ---@meta, made by lua_index.py), so
             // physics, hook, Vec ... are known with their docs instead of "undefined global".
@@ -718,7 +718,7 @@ void attachServer(CodeState& c, CodeFile& f, const std::string& gameFolder) {
             else if (!shipped.empty() && fs::is_directory(shipped, ec))
                 lua["workspace"]["library"].push_back(shipped.string());
             s.setSettings(nlohmann::json{ { "Lua", lua } }.dump());
-            s.start("lua-language-server", lsp::findProgram("lua-language-server", "KKE_LUA_LS"), {}, root);
+            s.start("lua-language-server", lsp::findProgram("lua-language-server", "KHY_LUA_LS"), {}, root);
         }
         log::get("Editor")->info("Code: {}{}", s.status(), which == 0 && !compileDir.empty() ? " (compile database " + compileDir + ")" : "");
     }
@@ -761,7 +761,7 @@ std::vector<Diagnostic> codeProblems(const CodeState& c) {
 int codeCheckFolder(CodeState& c, const std::string& gameFolder) {
     c.folderProblems.clear();
     int files = 0;
-#if KKE_ENABLE_LUA
+#if KHY_ENABLE_LUA
     std::error_code ec;
     for (fs::recursive_directory_iterator it(gameFolder, ec), end; it != end; it.increment(ec)) {
         if (ec) break;
@@ -863,9 +863,9 @@ bool codeRun(CodeState& c, const std::string& step, const std::string& arg, cons
     if (c.current < 0 || c.current >= int(c.files.size())) return false;
     CodeFile& f = c.files[size_t(c.current)];
     auto lineCol = [&](int& line, int& col) {
-        line = kke::toInt(arg.c_str());
+        line = khy::toInt(arg.c_str());
         const size_t colon = arg.find(':');
-        col = colon == std::string::npos ? 1 : kke::toInt(arg.c_str() + colon + 1);
+        col = colon == std::string::npos ? 1 : khy::toInt(arg.c_str() + colon + 1);
     };
     if (step == "type") {
         std::string text;
@@ -923,7 +923,7 @@ bool codeRun(CodeState& c, const std::string& step, const std::string& arg, cons
         return true;
     }
     if (step == "save") {
-        kke::isolation::ofstream out(f.path, std::ios::binary | std::ios::trunc);
+        khy::isolation::ofstream out(f.path, std::ios::binary | std::ios::trunc);
         out << f.text;
         out.close(); // written out before the time is read, or the file looks changed on disk right after
         f.saved = f.text;
@@ -1032,7 +1032,7 @@ bool EditorModule::saveCode(std::string* message) {
         if (message) *message = c.status;
         return false;
     }
-    kke::isolation::ofstream out(f.path, std::ios::binary | std::ios::trunc);
+    khy::isolation::ofstream out(f.path, std::ios::binary | std::ios::trunc);
     if (!out) {
         c.status = "can't write " + f.path;
         if (message) *message = c.status;
@@ -1236,7 +1236,7 @@ void EditorModule::codeStatus() {
         gui::sameLine(0.0f, gui::fontSize());
         gui::textColored(colourVec(server.running() ? ui::Colour::Good : ui::Colour::Muted), "%s %s", i == 0 ? "clangd" : "lua-ls",
                            server.running() ? "on" : "off");
-        const std::string why = server.status() + ". clangd (C++) and lua-language-server (Lua) add their own errors and completion; KKE_LSP=0 turns them off.";
+        const std::string why = server.status() + ". clangd (C++) and lua-language-server (Lua) add their own errors and completion; KHY_LSP=0 turns them off.";
         ui::explain("Language server", why.c_str());
     }
     if (!c.status.empty()) {
@@ -1258,7 +1258,7 @@ void EditorModule::codePage() {
         m_codeFirstOpenDone = true;
         auto* scripts = m_app->getModule<ScriptModule>();
         std::string folder = scripts ? scripts->projectFolder() : std::string();
-        if (const char* project = std::getenv("KKE_PROJECT_DIR"); project && *project) folder = project;
+        if (const char* project = std::getenv("KHY_PROJECT_DIR"); project && *project) folder = project;
         std::error_code ec;
         if (const std::filesystem::path main = std::filesystem::path(folder) / "scripts" / "main.lua"; !folder.empty() && std::filesystem::is_regular_file(main, ec))
             openCode(main.string());
@@ -1369,7 +1369,7 @@ void EditorModule::codePage() {
     // The text's and the line numbers' right-click menu (b55 sweep: no Cut, Copy or Paste by right-click).
     const bool overGutter = gui::isMouseHoveringRect(glm::vec2(top.x, top.y), glm::vec2(top.x + gutter, top.y + avail.y)) &&
                             gui::isWindowHovered(gui::HoveredFlags::ChildWindows);
-    if ((textHovered || overGutter) && gui::isMouseClicked(kke::MouseButton::Right)) gui::openPopup("codeMenu");
+    if ((textHovered || overGutter) && gui::isMouseClicked(khy::MouseButton::Right)) gui::openPopup("codeMenu");
     codeTextMenu(f);
     ensureLines(f); // the frame's typing changed the lines
     // G49 (lessons click-through): Ctrl+A then Delete left `count` at the old line count, and drawing line 2 of an empty
@@ -1426,7 +1426,7 @@ void EditorModule::codePage() {
                 page.addText(ui::fontFor(bulb.set), lineH, glm::vec2(top.x + charW * 0.1f, at.y), ui::iconColour(ui::colour(over ? ui::Colour::Good : ui::Colour::Warn)), ui::utf8(bulb).s);
                 if (over) {
                     fixTip = fx;
-                    if (gui::isMouseClicked(kke::MouseButton::Left)) fixLine = l + 1;
+                    if (gui::isMouseClicked(khy::MouseButton::Left)) fixLine = l + 1;
                 }
             } else if (worst[size_t(l) + 1] >= 0) {
                 page.addCircleFilled(glm::vec2(top.x + charW * 0.7f, at.y + lineH * 0.5f), charW * 0.3f, severityColour(Severity(worst[size_t(l) + 1])));
@@ -1438,7 +1438,7 @@ void EditorModule::codePage() {
                 // clicks it. A 3 s mark was gone before the assistant's answer could be read (task 236 mouse run).
                 const double age = aitools::now() - h.made;
                 const float pulse = (age < aitools::kPulseSeconds || h.until > 0.0) ? 0.5f + 0.5f * float(std::sin(aitools::now() * 6.0)) : 0.0f;
-                if (textHovered && gui::isMouseClicked(kke::MouseButton::Left) && mouse.y >= at.y && mouse.y < at.y + lineH) seenMark = h.id;
+                if (textHovered && gui::isMouseClicked(khy::MouseButton::Left) && mouse.y >= at.y && mouse.y < at.y + lineH) seenMark = h.id;
                 const float x0 = l + 1 == h.line ? at.x + xOf(line, size_t(std::max(h.col, 1) - 1), false) : at.x;
                 const float x1 = l + 1 == h.endLine && h.endCol > 0 ? at.x + xOf(line, size_t(h.endCol), false) : box.clipMax.x;
                 dl.addRectFilled(glm::vec2(x0, at.y), glm::vec2(std::max(x1, x0 + charW), at.y + lineH), ui::colour(ui::Colour::Neon, 0.18f + 0.22f * pulse));
@@ -1474,7 +1474,7 @@ void EditorModule::codePage() {
         dl.popClipRect();
         if (fixTip) gui::setTooltip("%s (click; Ctrl+. on its line)", fixTip->title.c_str());
         // Ctrl+. fixes the cursor's line, as in VS Code.
-        if (!fixLine && textActive && gui::keyCtrl() && gui::isKeyPressed(kke::Key::Period, false) && fixOn[size_t(std::clamp(cursorLine, 1, count))])
+        if (!fixLine && textActive && gui::keyCtrl() && gui::isKeyPressed(khy::Key::Period, false) && fixOn[size_t(std::clamp(cursorLine, 1, count))])
             fixLine = cursorLine;
         if (seenMark) aitools::clearHighlight(seenMark);
         if (fixLine) {
@@ -1537,7 +1537,7 @@ void EditorModule::codePage() {
         for (size_t i = 0; i < f.serverWords.size() && picks.size() < 6; ++i) picks.push_back({ f.serverWords[i], nameStart });
         for (const std::string& w : words)
             if (picks.size() < 9 && std::find(f.serverWords.begin(), f.serverWords.end(), w) == f.serverWords.end()) picks.push_back({ w, start });
-        if (textActive && gui::isKeyPressed(kke::Key::Escape, false)) f.completeHidden = f.editSeq;
+        if (textActive && gui::isKeyPressed(khy::Key::Escape, false)) f.completeHidden = f.editSeq;
         const bool typing = cursor > nameStart && f.editSeq > 1 && f.completeHidden != f.editSeq;
         if (!picks.empty() && typing && cursorPos.x >= 0.0f && (textActive || f.completeHovered)) {
             gui::setCursorScreenPos(cursorPos);
@@ -1603,4 +1603,4 @@ void EditorModule::codePage() {
     }
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,34 +1,34 @@
 // ModelModule's Vulkan half (task 221): the GPU culling (GpuCuller) and the ray
 // tracing stand-ins (RayScene), both classes of the Vulkan backend. ModelModule.cpp
-// keeps the models, instances, skinning and the draws through kke::rhi.
-#include "kke/modules/ModelModule.h"
+// keeps the models, instances, skinning and the draws through khy::rhi.
+#include "khy/modules/ModelModule.h"
 #include "modules/ModelModuleParts.h"
-#include "kke/TextureStreaming.h"
-#include "kke/Parse.h"
-#include "kke/AnimCompress.h"
-#include "kke/AnimEdits.h"
-#include "kke/AnimPlayer.h"
-#include "kke/Platform.h"
-#include "kke/DevTools.h"
-#include "kke/EditorWatch.h"
-#include "kke/Impostor.h"
-#include "kke/LiveWatch.h"
-#include "kke/LodChain.h"
-#include "kke/ModelCache.h"
-#include "kke/EngineSettings.h"
-#include "kke/Morph.h"
-#include "kke/modules/SettingsModule.h"
-#include "kke/DrawOrder.h"
+#include "khy/TextureStreaming.h"
+#include "khy/Parse.h"
+#include "khy/AnimCompress.h"
+#include "khy/AnimEdits.h"
+#include "khy/AnimPlayer.h"
+#include "khy/Platform.h"
+#include "khy/DevTools.h"
+#include "khy/EditorWatch.h"
+#include "khy/Impostor.h"
+#include "khy/LiveWatch.h"
+#include "khy/LodChain.h"
+#include "khy/ModelCache.h"
+#include "khy/EngineSettings.h"
+#include "khy/Morph.h"
+#include "khy/modules/SettingsModule.h"
+#include "khy/DrawOrder.h"
 #include "ShaderFile.h"
 #include "GpuCuller.h"
-#include "kke/Application.h"
-#include "kke/GpuSkin.h"
-#include "kke/InteriorColor.h"
-#include "kke/MeshLod.h"
-#include "kke/Occlusion.h"
-#include "kke/Log.h"
-#include "kke/Picking.h"
-#include "kke/Profiler.h"
+#include "khy/Application.h"
+#include "khy/GpuSkin.h"
+#include "khy/InteriorColor.h"
+#include "khy/MeshLod.h"
+#include "khy/Occlusion.h"
+#include "khy/Log.h"
+#include "khy/Picking.h"
+#include "khy/Profiler.h"
 #include "RayScene.h"
 #include "VulkanCommandList.h"
 #include "VulkanRenderer.h"
@@ -59,7 +59,7 @@
 #include "RayScene.h"
 #include "VulkanDevice.h"
 
-namespace kke {
+namespace khy {
 
 template <class T>
 void BackendDelete<T>::operator()(T* object) const {
@@ -208,11 +208,11 @@ void ModelModule::recordGpuCulling(rhi::CommandList& list) {
     if (m_gpuCulling != was) log::get(name())->info("GPU culling {} ({} rigid copies)", m_gpuCulling ? "on" : "off", m_gpuEligible);
     if (!m_gpuCulling) return;
     if (m_gpuLayoutDirty) {
-        KKE_PROFILE_SCOPE("Models: GPU layout rebuilt");
+        KHY_PROFILE_SCOPE("Models: GPU layout rebuilt");
         rebuildGpuLayout();
     }
     {
-        KKE_PROFILE_SCOPE("Models: arena copies");
+        KHY_PROFILE_SCOPE("Models: arena copies");
         recordArenaCopies(list);
     }
     if (m_gpuDraws.empty()) {
@@ -274,16 +274,16 @@ void ModelModule::recordGpuCulling(rhi::CommandList& list) {
                                    m_gpuDrawsRecorded, m_gpuDrawsSkipped);
     }
     {
-        KKE_PROFILE_SCOPE("Models: GPU groups gathered");
+        KHY_PROFILE_SCOPE("Models: GPU groups gathered");
         gatherGpuGroups(lod.limits, lod.eye, lod.on);
     }
     {
-        KKE_PROFILE_SCOPE("Models: GPU culler recorded");
+        KHY_PROFILE_SCOPE("Models: GPU culler recorded");
         m_gpuCuller->record(list, m_app->frameSlot(), m_gpuSlots, planes, lod);
     }
     m_gpuPlanes = std::move(planes);
     if (occlusion) {
-        KKE_PROFILE_SCOPE("Models: GPU occlusion");
+        KHY_PROFILE_SCOPE("Models: GPU occlusion");
         HiZOcclusion& hiz = m_gpuCuller->hiz();
         const VkCommandBuffer cmd = rhi::VulkanCommandList::vk(list);
         hiz.beginDepth(cmd);
@@ -446,16 +446,16 @@ bool ModelModule::drawGpuCulled(rhi::CommandList& list, uint32_t pass, bool shad
     return true;
 }
 
-// Developer check, KKE_LOD_DUMP=<frame>:<file>: every rigid copy's first-view level at that frame (slot, level,
+// Developer check, KHY_LOD_DUMP=<frame>:<file>: every rigid copy's first-view level at that frame (slot, level,
 // fade-from, fade, sphere), from the GPU's state with GPU culling on and from the CPU's with it off. Two runs, one
-// with KKE_GPU_CULLING=0 and one with 1, should write the same file (docs/OPTIMIZATION.md #58).
+// with KHY_GPU_CULLING=0 and one with 1, should write the same file (docs/OPTIMIZATION.md #58).
 void ModelModule::lodDumpCheck() {
     if (m_lodDumpAt == 0) {
         m_lodDumpAt = -1;
-        const char* v = dev::env("KKE_LOD_DUMP");
+        const char* v = dev::env("KHY_LOD_DUMP");
         const char* colon = v ? std::strchr(v, ':') : nullptr;
         if (colon && colon[1]) {
-            m_lodDumpAt = kke::toInt(v);
+            m_lodDumpAt = khy::toInt(v);
             m_lodDumpPath = colon + 1;
         }
     }
@@ -484,7 +484,7 @@ void ModelModule::lodDumpCheck() {
             std::fprintf(f, "%s\n", lods.card ? " card" : "");
         }
         std::fclose(f);
-        log::get(name())->info("KKE_LOD_DUMP: frame {} levels ({}) written to {}", m_lodDumpAt, m_gpuCulling ? "GPU" : "CPU", m_lodDumpPath);
+        log::get(name())->info("KHY_LOD_DUMP: frame {} levels ({}) written to {}", m_lodDumpAt, m_gpuCulling ? "GPU" : "CPU", m_lodDumpPath);
         m_lodDumpAt = -1;
     };
     const uint32_t frameSlot = m_app->frameSlot();
@@ -526,8 +526,8 @@ const ModelModule::StandIn& ModelModule::rigidFor(ModelId id, RayScene& scene, b
     const ModelData& data = model->second->data;
     for (const ModelMesh& m : data.meshes) {
         if (m.skinned || m.indices.size() < 3) continue;
-        // Classic: every triangle. KKE: about a tenth of them, over the same vertices.
-        const std::vector<uint32_t> indices = classic ? m.indices : simplifyIndices(m, kKkeTriangleShare);
+        // Classic: every triangle. KHY: about a tenth of them, over the same vertices.
+        const std::vector<uint32_t> indices = classic ? m.indices : simplifyIndices(m, kKhyTriangleShare);
         if (indices.size() < 3) continue;
         std::vector<glm::vec3> positions, normals;
         positions.reserve(m.vertices.size());
@@ -578,7 +578,7 @@ void ModelModule::addToRayScene(RayScene& scene, std::vector<RayMaterial>& mater
             scene.add(part.geometry, inst.transform, static_cast<uint32_t>(materials.size() - 1));
             ++rigidParts;
         }
-        // Skinned parts: their skinned vertices this frame (model space), refitted; KKE over a simplified index list.
+        // Skinned parts: their skinned vertices this frame (model space), refitted; KHY over a simplified index list.
         // A shared-pose follower is its leader's geometry, refitted once however many follow it.
         if (inst.skinned.empty()) continue;
         const InstanceId source = inst.leader ? inst.leader : iid;
@@ -624,7 +624,7 @@ void ModelModule::addToRayScene(RayScene& scene, std::vector<RayMaterial>& mater
                               partColor(lm.data, mesh) };
             }
             if (refit) scene.refit(*context.list, parts[si].geometry, vbAddress);
-            // The hit reads the skinned vertex (kke::Vertex: normal at byte 24; its colour slot isn't a colour here).
+            // The hit reads the skinned vertex (khy::Vertex: normal at byte 24; its colour slot isn't a colour here).
             RayMaterial m;
             m.color = parts[si].color * glm::vec4(inst.tint, 1.0f);
             m.vertices = vbAddress;
@@ -637,7 +637,7 @@ void ModelModule::addToRayScene(RayScene& scene, std::vector<RayMaterial>& mater
             ++si;
         }
     }
-    // What the walk did, for a capture (KKE_PROFILE): the instances shown and the parts each kind added.
+    // What the walk did, for a capture (KHY_PROFILE): the instances shown and the parts each kind added.
     Profiler& profiler = Profiler::get();
     static const uint32_t shownId = profiler.intern("rays: model instances"), rigidId = profiler.intern("rays: rigid parts"),
                           skinnedId = profiler.intern("rays: skinned parts");
@@ -646,4 +646,4 @@ void ModelModule::addToRayScene(RayScene& scene, std::vector<RayMaterial>& mater
     profiler.counter(skinnedId, skinnedParts);
 }
 
-} // namespace kke
+} // namespace khy

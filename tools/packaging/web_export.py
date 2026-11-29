@@ -8,8 +8,8 @@
 writes dist/web/starter_game/ and dist/web/starter_game.zip:
 
     index.html          the page (tools/packaging/web/index.html)
-    kke-isolation.js    cross-origin isolation where the host can't set headers
-    kke-saves.js        keeps what the game writes (settings, saves) in the browser
+    khy-isolation.js    cross-origin isolation where the host can't set headers
+    khy-saves.js        keeps what the game writes (settings, saves) in the browser
     <game>.js           the engine's JavaScript side
     <game>.wasm.gz      the engine and the game, gzipped
     <game>.data.gz      the game's files (scripts, models, shaders, fonts), gzipped
@@ -34,7 +34,7 @@ tools/packaging/web/serve.py.
 The game's files are what its build copied into bin/ (CMake's
 engine_copy_runtime_file), minus other games' folders and executables. Paid
 art packs never go in: as tools/packaging/package.sh does, the export refuses
-when anything that looks like one is there (cooked files, KKECOOK2, pass).
+when anything that looks like one is there (cooked files, KHYCOOK2, pass).
 
 A New project (a folder with game.json, scripts and its own assets, made in the editor) has no program of its own: it runs
 in its host (game.json "host"). `--project DIR --name NAME` packs the host's web build with the project's own files in the
@@ -69,7 +69,7 @@ ALLOWED_FBX = {'assets/animations/UAL1_Standard.fbx', 'assets/animations/UAL2_St
 # game can start without them): 19 MB of CJK glyphs and 11 MB of emoji,
 # then the sky pictures (~45 MB; a mood whose picture isn't there yet shows
 # its gradient sky). Whoever skipped a missing file tries it again when a
-# batch lands (kke::lateFilesArrived: UiModule's fonts, SkyResolver's skies).
+# batch lands (khy::lateFilesArrived: UiModule's fonts, SkyResolver's skies).
 LATE_GROUPS = (
     ('fonts', ('assets/fonts/NotoSansCJK-Regular.ttc', 'assets/fonts/NotoColorEmoji.ttf')),
     ('skies', ('assets/skies/*',)),
@@ -120,13 +120,13 @@ def die(message):
 
 
 def emscripten_root():
-    root = os.environ.get('KKE_EMSCRIPTEN_ROOT')
+    root = os.environ.get('KHY_EMSCRIPTEN_ROOT')
     if root:
         return Path(root)
     # Arch's package keeps the tools in /usr/lib/emscripten, off PATH.
     config = shutil.which('em-config') or shutil.which('em-config', path='/usr/lib/emscripten')
     if not config:
-        die('em-config not found: run "source <emsdk>/emsdk_env.sh" first, or set KKE_EMSCRIPTEN_ROOT')
+        die('em-config not found: run "source <emsdk>/emsdk_env.sh" first, or set KHY_EMSCRIPTEN_ROOT')
     out = subprocess.run([config, 'EMSCRIPTEN_ROOT'], capture_output=True, text=True, check=True).stdout.strip()
     return Path(out)
 
@@ -140,9 +140,9 @@ def looks_paid(rel, path):
     with open(path, 'rb') as f:
         head = f.read(256)
     # A kit tag file (names, roles, tags, sizes: never a mesh), as tools/packaging/art_guard.sh lets through.
-    if re.fullmatch(r'assets/kits/[^/]+\.kit\.json', rel) and b'"format":"kke.kit"' in b''.join(head.split()):
+    if re.fullmatch(r'assets/kits/[^/]+\.kit\.json', rel) and b'"format":"khy.kit"' in b''.join(head.split()):
         return False
-    return head[:8] != b'KKECOOK2'
+    return head[:8] != b'KHYCOOK2'
 
 
 def game_files(bin_dir, game):
@@ -251,7 +251,7 @@ def main():
             dest = Path(stage) / rel
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source[rel], dest)
-        if args.project:  # whose folder holds this game's game.json and scripts (kke RuntimeFolder)
+        if args.project:  # whose folder holds this game's game.json and scripts (khy RuntimeFolder)
             (Path(stage) / 'project').write_text(f'games/{game}\n', encoding='utf-8')
         packager = [sys.executable, str(root / 'tools' / 'file_packager.py'), f'{game}.data',
                     '--preload', f'{stage}@/', f'--js-output={game}.data.js', '--no-node', '--quiet']
@@ -274,12 +274,12 @@ def main():
     page = page.replace('@TITLE@', escaped).replace('@GAME@', game).replace('@SIZES@', json.dumps(sizes))
     page = page.replace('@LATE@', 'true' if late else 'false')
     (out / 'index.html').write_text(page, encoding='utf-8')
-    shutil.copy2(WEB / 'kke-isolation.js', out / 'kke-isolation.js')
-    shutil.copy2(WEB / 'kke-saves.js', out / 'kke-saves.js')
+    shutil.copy2(WEB / 'khy-isolation.js', out / 'khy-isolation.js')
+    shutil.copy2(WEB / 'khy-saves.js', out / 'khy-saves.js')
 
     # Licences: ours, and every third-party part linked in, Emscripten's runtime too.
     shutil.copy2(REPO / 'LICENSE', out / 'LICENSE.txt')
-    env = dict(os.environ, KKE_EMSCRIPTEN_ROOT=str(root))
+    env = dict(os.environ, KHY_EMSCRIPTEN_ROOT=str(root))
     with open(out / 'THIRD_PARTY_LICENSES.txt', 'w', encoding='utf-8') as f:
         subprocess.run(['bash', str(REPO / 'tools' / 'packaging' / 'third_party_licenses.sh'), '--platform', 'web',
                         '--deps', str(build / '_deps')], stdout=f, env=env, check=True)

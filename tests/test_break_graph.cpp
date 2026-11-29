@@ -1,16 +1,16 @@
-#include "kke/BreakGraph.h"
-#include "kke/VoxelTets.h"
+#include "khy/BreakGraph.h"
+#include "khy/VoxelTets.h"
 
 #include <gtest/gtest.h>
 
 namespace {
 // 3 x 1 x 1 cells (18 tets); piece = cell x index: pieces 0 | 1 | 2.
-kke::TetMeshData bar(std::vector<uint32_t>& chunk) {
+khy::TetMeshData bar(std::vector<uint32_t>& chunk) {
     std::vector<glm::vec3> p;
     p.reserve(8);
     for (int i = 0; i < 8; ++i) p.push_back(glm::vec3(i & 1, (i >> 1) & 1, (i >> 2) & 1) * glm::vec3(3, 1, 1));
     std::vector<uint32_t> idx = { 0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5 };
-    kke::TetMeshData m = kke::voxelizeToTets(p, idx, 1.0f, 100).mesh;
+    khy::TetMeshData m = khy::voxelizeToTets(p, idx, 1.0f, 100).mesh;
     chunk.clear();
     for (const auto& t : m.tets) {
         glm::vec3 c = (m.vertices[t[0]] + m.vertices[t[1]] + m.vertices[t[2]] + m.vertices[t[3]]) * 0.25f;
@@ -23,8 +23,8 @@ auto all = [](uint32_t) { return true; };
 
 TEST(BreakGraph, FindsBordersAndOutside) {
     std::vector<uint32_t> chunk;
-    kke::TetMeshData m = bar(chunk);
-    kke::BreakGraph g(m, chunk, {});
+    khy::TetMeshData m = bar(chunk);
+    khy::BreakGraph g(m, chunk, {});
     size_t border = 0, outside = 0;
     for (uint32_t t = 0; t < g.tetCount(); ++t) {
         border += g.isBorderTet(t);
@@ -37,8 +37,8 @@ TEST(BreakGraph, FindsBordersAndOutside) {
 
 TEST(BreakGraph, OnlyOverloadedBordersBreak) {
     std::vector<uint32_t> chunk;
-    kke::TetMeshData m = bar(chunk);
-    kke::BreakGraph g(m, chunk, {});
+    khy::TetMeshData m = bar(chunk);
+    khy::BreakGraph g(m, chunk, {});
     g.arm(100.0f);
     std::vector<uint32_t> tets(g.tetCount());
     for (uint32_t t = 0; t < tets.size(); ++t) tets[t] = t;
@@ -66,9 +66,9 @@ TEST(BreakGraph, OnlyOverloadedBordersBreak) {
 
 TEST(BreakGraph, StrengthAndRestStressRaiseThresholds) {
     std::vector<uint32_t> chunk;
-    kke::TetMeshData m = bar(chunk);
+    khy::TetMeshData m = bar(chunk);
     std::vector<float> strength(m.tets.size(), 3.0f);
-    kke::BreakGraph g(m, chunk, strength);
+    khy::BreakGraph g(m, chunk, strength);
     std::vector<float> rest(m.tets.size(), 40.0f);
     g.arm(100.0f, rest, 1.25f);
     EXPECT_FLOAT_EQ(g.threshold(0), 350.0f);
@@ -76,8 +76,8 @@ TEST(BreakGraph, StrengthAndRestStressRaiseThresholds) {
 
 TEST(BreakGraph, BordersToOtherBodiesAreIgnored) {
     std::vector<uint32_t> chunk;
-    kke::TetMeshData m = bar(chunk);
-    kke::BreakGraph g(m, chunk, {});
+    khy::TetMeshData m = bar(chunk);
+    khy::BreakGraph g(m, chunk, {});
     g.arm(1.0f);
     // Body = piece 0 alone (already split off): its border tets see no
     // neighbour in the same body, so nothing new breaks.
@@ -93,8 +93,8 @@ TEST(BreakGraph, BordersToOtherBodiesAreIgnored) {
 // applied to a second copy that never saw a stress, give the same pieces.
 TEST(BreakGraph, AFollowerGivenTheHostsBordersBreaksTheSame) {
     std::vector<uint32_t> chunk;
-    kke::TetMeshData m = bar(chunk);
-    kke::BreakGraph host(m, chunk, {}), client(m, chunk, {});
+    khy::TetMeshData m = bar(chunk);
+    khy::BreakGraph host(m, chunk, {}), client(m, chunk, {});
     host.arm(100.0f);
     std::vector<uint32_t> tets(host.tetCount());
     for (uint32_t t = 0; t < tets.size(); ++t) tets[t] = t;
@@ -112,8 +112,8 @@ TEST(BreakGraph, AFollowerGivenTheHostsBordersBreaksTheSame) {
 
 TEST(BreakGraph, BordersThatDontExistCantBeBroken) {
     std::vector<uint32_t> chunk;
-    kke::TetMeshData m = bar(chunk);
-    kke::BreakGraph g(m, chunk, {});
+    khy::TetMeshData m = bar(chunk);
+    khy::BreakGraph g(m, chunk, {});
     EXPECT_FALSE(g.breakBorder(0, 2)) << "pieces 0 and 2 don't touch";
     EXPECT_FALSE(g.breakBorder(1, 1));
     EXPECT_FALSE(g.breakBorder(7, 9000)) << "no such pieces (a message from a stranger)";
@@ -126,8 +126,8 @@ TEST(BreakGraph, BordersThatDontExistCantBeBroken) {
 // leaves it weaker; enough rounds on the spot break it on their own.
 TEST(BreakGraph, WearAddsUpBetweenHits) {
     std::vector<uint32_t> chunk;
-    kke::TetMeshData m = bar(chunk);
-    kke::BreakGraph g(m, chunk, {});
+    khy::TetMeshData m = bar(chunk);
+    khy::BreakGraph g(m, chunk, {});
     g.arm(100.0f);
     uint32_t hit = UINT32_MAX, inner = UINT32_MAX;
     for (uint32_t t = 0; t < g.tetCount(); ++t) {
@@ -157,8 +157,8 @@ TEST(BreakGraph, WearAddsUpBetweenHits) {
 
 TEST(BreakGraph, FullyWornBreaksWithNoStressAtAll) {
     std::vector<uint32_t> chunk;
-    kke::TetMeshData m = bar(chunk);
-    kke::BreakGraph g(m, chunk, {});
+    khy::TetMeshData m = bar(chunk);
+    khy::BreakGraph g(m, chunk, {});
     g.arm(1e9f); // nothing a load could reach
     uint32_t hit = UINT32_MAX;
     for (uint32_t t = 0; t < g.tetCount(); ++t)

@@ -6,7 +6,7 @@
 // Provided by clang's profile runtime; a weak reference is null when the program was not built for coverage.
 extern "C" int __llvm_profile_write_file(void) __attribute__((weak));
 
-namespace kke {
+namespace khy {
 namespace {
 extern "C" void flushAndExit(int sig) {
     __llvm_profile_write_file();
@@ -19,4 +19,4 @@ void installCoverageFlush() {
     std::signal(SIGTERM, flushAndExit);
     std::signal(SIGINT, flushAndExit);
 }
-} // namespace kke
+} // namespace khy

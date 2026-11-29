@@ -1,11 +1,11 @@
-// Credit: see kke/VoronoiFracture.h. Wood grain learned from Pfaff, Narain, de Joya and O'Brien 2014, "Adaptive Tearing and
+// Credit: see khy/VoronoiFracture.h. Wood grain learned from Pfaff, Narain, de Joya and O'Brien 2014, "Adaptive Tearing and
 // Cracking of Thin Sheets" (ACM TOG 33(4)): anisotropy, cracks weighted along a direction; idea only.
-// Structures made of boxes (kke::makeStructure, kke/RigidFracture.h).
-#include "kke/RigidFracture.h"
-#include "kke/ImpactFracture.h"
-#include "kke/MaterialLibrary.h"
-#include "kke/VoronoiFracture.h"
-#include "kke/VoxelTets.h"
+// Structures made of boxes (khy::makeStructure, khy/RigidFracture.h).
+#include "khy/RigidFracture.h"
+#include "khy/ImpactFracture.h"
+#include "khy/MaterialLibrary.h"
+#include "khy/VoronoiFracture.h"
+#include "khy/VoxelTets.h"
 
 #include <algorithm>
 #include <cmath>
@@ -18,7 +18,7 @@
 #include <utility>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 bool structureMaterial(const MaterialInfo& m, RigidFracture::Material& out) {
     out.name = m.id;
@@ -48,7 +48,7 @@ bool structureMaterial(const MaterialInfo& m, RigidFracture::Material& out) {
 }
 
 bool structureMaterial(const std::string& name, RigidFracture::Material& out) {
-    // The shared materials (kke/MaterialLibrary.h, task 220): stone, concrete, brick, wood, steel, glass and the rest.
+    // The shared materials (khy/MaterialLibrary.h, task 220): stone, concrete, brick, wood, steel, glass and the rest.
     const MaterialInfo* m = MaterialLibrary::shared().find(name);
     return m && structureMaterial(*m, out);
 }
@@ -661,4 +661,4 @@ RigidFracture makeStructure(const std::vector<StructurePart>& given, std::vector
     return out;
 }
 
-} // namespace kke
+} // namespace khy

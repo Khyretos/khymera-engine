@@ -1,14 +1,14 @@
 #include "CrowdWorld.h"
-#include "kke/Steps.h"
+#include "khy/Steps.h"
 
-#include "kke/Random.h"
+#include "khy/Random.h"
 
 #include <algorithm>
 #include <cctype>
 #include <cmath>
 #include <utility>
 
-namespace kke_crowd {
+namespace khy_crowd {
 
 namespace {
 
@@ -23,7 +23,7 @@ bool hasAny(const std::string& name, std::initializer_list<const char*> words) {
     return false;
 }
 
-bool inPacks(const kke::CatalogAsset& a, const std::vector<std::string>& packs) {
+bool inPacks(const khy::CatalogAsset& a, const std::vector<std::string>& packs) {
     if (packs.empty()) return true;
     const std::string p = lower(a.pack);
     for (const std::string& want : packs)
@@ -40,7 +40,7 @@ bool isPart(const std::string& n) {
                        "ground", "terrain", "_road", "path_", "sidewalk", "pavement", "water", "ocean", "skybox", "icon", "ui_" });
 }
 
-bool roleName(WorldRole role, const kke::CatalogAsset& a) {
+bool roleName(WorldRole role, const khy::CatalogAsset& a) {
     const std::string n = lower(a.name);
     if (a.skinned || n.rfind("sk_", 0) == 0) return false;
     switch (role) {
@@ -70,7 +70,7 @@ bool roleName(WorldRole role, const kke::CatalogAsset& a) {
 
 float facing(glm::vec2 dir) { return glm::degrees(std::atan2(dir.x, dir.y)); }
 
-const WorldModel* pick(const std::vector<WorldModel>& from, kke::Rng& rng) {
+const WorldModel* pick(const std::vector<WorldModel>& from, khy::Rng& rng) {
     if (from.empty()) return nullptr;
     return &from[rng.below(static_cast<uint32_t>(from.size()))];
 }
@@ -98,13 +98,13 @@ const std::array<WorldDistrict, 4>& worldDistricts() {
     return d;
 }
 
-std::vector<const kke::CatalogAsset*> worldCandidates(const kke::AssetCatalog& catalog, WorldRole role, const std::vector<std::string>& packs,
+std::vector<const khy::CatalogAsset*> worldCandidates(const khy::AssetCatalog& catalog, WorldRole role, const std::vector<std::string>& packs,
                                                       uint64_t seed) {
-    std::vector<const kke::CatalogAsset*> out;
-    for (const kke::CatalogAsset& a : catalog.assets)
+    std::vector<const khy::CatalogAsset*> out;
+    for (const khy::CatalogAsset& a : catalog.assets)
         if (inPacks(a, packs) && roleName(role, a)) out.push_back(&a);
     // Shuffled, but the same every run: a fixed seed.
-    kke::Rng rng(seed ^ (static_cast<uint64_t>(role) * 0x9E3779B97F4A7C15ull));
+    khy::Rng rng(seed ^ (static_cast<uint64_t>(role) * 0x9E3779B97F4A7C15ull));
     for (size_t i = out.size(); i > 1; --i) std::swap(out[i - 1], out[rng.below(static_cast<uint32_t>(i))]);
     return out;
 }
@@ -119,11 +119,11 @@ float worldUnitScale(WorldRole role, glm::vec3 size) {
     return 1.0f;
 }
 
-std::array<int, 4> worldSideDetail(const kke::ModelData& model) {
+std::array<int, 4> worldSideDetail(const khy::ModelData& model) {
     std::array<int, 4> out{};
     const glm::vec3 lo = model.boundsMin, hi = model.boundsMax, size = hi - lo;
     const std::array<glm::vec3, 4> dirs{ glm::vec3(0, 0, 1), glm::vec3(0, 0, -1), glm::vec3(1, 0, 0), glm::vec3(-1, 0, 0) };
-    for (const kke::ModelMesh& mesh : model.meshes) {
+    for (const khy::ModelMesh& mesh : model.meshes) {
         if (mesh.skinned) continue; // vertices not in model space
         for (size_t i = 0; i + 2 < mesh.indices.size(); i += 3) {
             const glm::vec3 a = mesh.vertices[mesh.indices[i]].position, b = mesh.vertices[mesh.indices[i + 1]].position,
@@ -181,7 +181,7 @@ bool worldSizeFits(WorldRole role, glm::vec3 s) {
 
 WorldLayout layoutWorld(const WorldInput& in) {
     WorldLayout out;
-    kke::Rng rng(in.seed);
+    khy::Rng rng(in.seed);
     const float E = in.halfSide;
     const float roadIn = E + 1.0f, roadOut = E + 15.0f, paveOut = E + 22.0f, lotOut = E + 72.0f;
     const float wild = std::max(160.0f, E * 0.45f);
@@ -227,14 +227,14 @@ WorldLayout layoutWorld(const WorldInput& in) {
             u += w + rng.range(1.0f, 4.0f);
         }
         // The pavement: lamps along the kerb, benches looking at the square, bins.
-        for (const float a : kke::steps<float>(-E, E, 24.0f)) {
+        for (const float a : khy::steps<float>(-E, E, 24.0f)) {
             if (const WorldModel* m = pick(in.lamps, rng)) out.pieces.push_back({ m->id, at(roadOut + 1.0f, a), facing(-n), 1.0f });
             if (const WorldModel* m = pick(in.benches, rng)) out.pieces.push_back({ m->id, at(roadOut + 4.5f, a + 12.0f), facing(-n), 1.0f });
             if (static_cast<int>(std::lround(a / 24.0f)) % 2 == 0)
                 if (const WorldModel* m = pick(in.bins, rng)) out.pieces.push_back({ m->id, at(roadOut + 1.2f, a + 5.0f), facing(-n), 1.0f });
         }
         // Parked along the outer lane, nose along the road.
-        for (const float a : kke::steps<float>(-E, E, 8.0f)) {
+        for (const float a : khy::steps<float>(-E, E, 8.0f)) {
             if (!rng.chance(0.55f)) continue;
             const WorldModel* m = pick(in.vehicles, rng);
             if (!m) break;
@@ -282,8 +282,8 @@ WorldLayout layoutWorld(const WorldInput& in) {
         place(bySize.front(), glm::vec2(0.0f));
         constexpr float kSpacing = 70.0f;
         const float lim = E - 15.0f;
-        for (const float z : kke::steps<float>(-lim, lim, kSpacing))
-            for (const float x : kke::steps<float>(-lim, lim, kSpacing)) {
+        for (const float z : khy::steps<float>(-lim, lim, kSpacing))
+            for (const float x : khy::steps<float>(-lim, lim, kSpacing)) {
                 glm::vec2 p(x + rng.range(-12.0f, 12.0f), z + rng.range(-12.0f, 12.0f));
                 if (glm::length(p) < 35.0f || std::max(std::fabs(p.x), std::fabs(p.y)) > lim || !rng.chance(0.55f)) continue;
                 place(*pick(in.landmarks, rng), p);
@@ -292,4 +292,4 @@ WorldLayout layoutWorld(const WorldInput& in) {
     return out;
 }
 
-} // namespace kke_crowd
+} // namespace khy_crowd

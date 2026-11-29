@@ -3,7 +3,7 @@
 
     python3 tools/docs_site/offline_manual.py OUT_DIR
 
-The build runs this into bin/runtime/manual/ (CMakeLists.txt, kke_manual); the editor's Help > Manual (Shift+F1)
+The build runs this into bin/runtime/manual/ (CMakeLists.txt, khy_manual); the editor's Help > Manual (Shift+F1)
 opens OUT_DIR/index.html and its Search Everything reads OUT_DIR/search.js. No server, no internet.
 
 It is tools/docs_site/book.py with no showcase videos (a play folder carries no showcase): the same book the website

@@ -8,7 +8,7 @@ date: 2026-11-25
 tasks: [218, 225]
 tags: [camera, chase, third person, spring arm, collision, pole, crack, rubble, breach]
 what: "Chaos Buddies batch 29 and 33: the chase camera went through thin poles and into the cracked pieces round a breach (b33 film about 170 s: two frames inside the wall). Its spring arm cast one ray from the pivot: it passed beside a pole or through a crack between pieces, and the camera's near plane then showed their insides."
-why: "Kees: never see through walls; the camera is shared by every game (kke::CameraRig)."
+why: "Kees: never see through walls; the camera is shared by every game (khy::CameraRig)."
 how: "CameraRig third person: besides the middle ray, Settings::probeRays (6) rays from the pivot that open to probeRadius at the arm's end; each one's hit counts by how far it gets along the arm, and the arm stops 0.5 x probeRadius before the nearest. From the pivot, never from beside it: a ray starting inside a wall the character leans on would pull the arm in for nothing. Held shots (camera.hold, CB's chase proof and knock-out camera) get the same test from Lua: camera.clear(head, eye) returns the safe eye (CameraRig::clearArm)."
 purpose: "Every follow, chase or over-the-shoulder camera."
 kees: "never see through walls"

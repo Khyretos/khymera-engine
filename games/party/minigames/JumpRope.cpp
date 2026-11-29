@@ -8,7 +8,7 @@
 
 #include "Common.h"
 
-#include "kke/ImpactSynth.h"
+#include "khy/ImpactSynth.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -38,7 +38,7 @@ public:
     CameraStyle camera() const override { return CameraStyle::Overview; }
     float killY() const override { return -2.5f; }
 
-    void overview(kke::Camera& cam) const override {
+    void overview(khy::Camera& cam) const override {
         cam.position = { 0.0f, 5.2f, 15.5f };
         cam.target = { 0.0f, 1.3f, 0.0f };
     }
@@ -70,7 +70,7 @@ public:
         }
         // The two giant turners (big beans), each holding an end.
         for (int s = 0; s < 2; ++s) {
-            std::vector<kke::Vertex> v;
+            std::vector<khy::Vertex> v;
             std::vector<uint32_t> idx;
             buildBean(BeanLook{ s ? 7 : 11, 1, 2, s ? 5 : 3 }, v, idx);
             const int p = a.addVisual(std::move(v), std::move(idx));
@@ -79,7 +79,7 @@ public:
                                              glm::vec3(2.4f));
         }
         // The rope: along X, drawn turned about the axis.
-        std::vector<kke::Vertex> v;
+        std::vector<khy::Vertex> v;
         std::vector<uint32_t> idx;
         MeshBuilder rope{ v, idx };
         const size_t from = v.size();
@@ -116,19 +116,19 @@ public:
         const int bottom = static_cast<int>(std::floor((angle + kPi) / (2.0f * kPi)));
         if (bottom != m_lastBottom) {
             m_lastBottom = bottom;
-            a.sound({ 0.0f, 0.3f, 0.0f }, kke::AudioMaterialTable::Dirt, 0.35f);
+            a.sound({ 0.0f, 0.3f, 0.0f }, khy::AudioMaterialTable::Dirt, 0.35f);
         }
         const float speed = std::abs(ropeSpeed(t));
         if (flipped(t, dt)) a.flash("It turned round!", 1.4f);
         a.status(speed > 4.0f ? "Faster!" : "Jump!");
-        kke::RigidWorld& w = a.world();
+        khy::RigidWorld& w = a.world();
         for (Bean& b : a.beans()) {
             if (b.remote || !b.active || b.hidden) continue;
             const glm::vec3 p = b.feet(w);
             if (std::abs(at.z - p.z) < kRopeThick + kBeanRadius * 0.85f && at.y > p.y - 0.05f && at.y < p.y + kBeanHeight) {
                 a.knock(b, glm::vec3(0.0f, 7.0f, (ropeSpeed(t) > 0.0f ? -1.0f : 1.0f) * 3.0f), 1.5f);
                 for (int k = 0; k < 20; ++k) a.flame(p + glm::vec3(0.0f, 0.6f, 0.0f), 1.6f);
-                a.sound(p, kke::AudioMaterialTable::Dirt, 0.9f);
+                a.sound(p, khy::AudioMaterialTable::Dirt, 0.9f);
                 a.eliminate(b, "caught by the rope");
             }
         }

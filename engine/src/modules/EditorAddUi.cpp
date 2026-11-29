@@ -15,28 +15,28 @@
 // Learned from (ideas only, no code copied): Godot's Add Child Node
 // (https://docs.godotengine.org/en/stable/getting_started/step_by_step/nodes_and_scenes.html): a new node made under
 // the picked one.
-#include "kke/Layers.h"
-#include "kke/Isolation.h"
-#include "kke/modules/AudioModule.h"
-#include "kke/modules/EditorModule.h"
+#include "khy/Layers.h"
+#include "khy/Isolation.h"
+#include "khy/modules/AudioModule.h"
+#include "khy/modules/EditorModule.h"
 
-#include "kke/Application.h"
-#include "kke/AssetIds.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/GameManifest.h"
-#include "kke/Gui.h"
-#include "kke/Log.h"
-#include "kke/ShapeMesh.h"
-#include "kke/UiProbe.h"
-#include "kke/Uuid.h"
-#include "kke/VehicleModel.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/modules/RigidBodyModule.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/AssetIds.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/GameManifest.h"
+#include "khy/Gui.h"
+#include "khy/Log.h"
+#include "khy/ShapeMesh.h"
+#include "khy/UiProbe.h"
+#include "khy/Uuid.h"
+#include "khy/VehicleModel.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/modules/RigidBodyModule.h"
+#include "khy/modules/ScriptModule.h"
 
 #include "EditorWindows.h"
-#include "kke/EditorView.h"
+#include "khy/EditorView.h"
 
 #include <nlohmann/json.hpp>
 
@@ -54,7 +54,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 std::string docsRepoFile(const std::string& rel); // EditorDocsUi.cpp: a repository file this install has, or ""
 using Kind = EditorModule::Item::Kind;
@@ -63,7 +63,7 @@ namespace {
 
 namespace tb = ui::icons::tb;
 namespace fs = std::filesystem;
-constexpr const char* kAssetPayload = "KKE_ASSET"; // the same as the Assets view's drags (EditorBuilderUi.cpp)
+constexpr const char* kAssetPayload = "KHY_ASSET"; // the same as the Assets view's drags (EditorBuilderUi.cpp)
 
 // G90: the sound files in the project (assets/, any depth), relative to it, sorted: what the Sound component can play
 // without a sound library. Read again for another project, when the editor wrote files (serial) or when asked.
@@ -633,7 +633,7 @@ void EditorModule::componentsInspector(const Item& item) {
                                  "for things that don't move by themselves; a dynamic body gets the tightest lump round its corners (exact for a "
                                  "triangle or a cube, rounder things lose their dents). Fitted: a few boxes and rounded pieces made from the model "
                                  "by the button below, one compound shape (docs/SHAPE_FIT.md).");
-            // Make from the mesh: fit a few convex parts to the model (kke/ShapeFit.h). The preview is the cyan wireframe in the scene view.
+            // Make from the mesh: fit a few convex parts to the model (khy/ShapeFit.h). The preview is the cyan wireframe in the scene view.
             {
                 static int fitParts = 4;
                 const ModelData* md = models->model(models->instanceModel(item.id));
@@ -953,7 +953,7 @@ void EditorModule::componentsInspector(const Item& item) {
                 bool has = false;
                 for (const auto& m : j["modules"]) has |= m.is_string() && m.get<std::string>() == "RigidBodies";
                 if (!has) j["modules"].push_back("RigidBodies");
-                kke::isolation::ofstream(file, std::ios::trunc) << j.dump(2) << "\n";
+                khy::isolation::ofstream(file, std::ios::trunc) << j.dump(2) << "\n";
                 m_status = "Physics is on in game.json: close the game and open it again to start it.";
             } else {
                 m_status = "game.json is not a JSON object: fix it in the Code view first.";
@@ -1052,8 +1052,8 @@ bool EditorModule::addComponent(const Item& item, const std::string& label, std:
         const fs::path file = fs::path(scripts->projectFolder()) / next.script;
         std::error_code ec;
         if (!fs::exists(file, ec)) {
-            kke::isolation::makeFolders(file.parent_path(), ec);
-            kke::isolation::ofstream out(file);
+            khy::isolation::makeFolders(file.parent_path(), ec);
+            khy::isolation::ofstream out(file);
             out << "-- " << next.name << ".lua: what every copy of the prefab \"" << next.name << "\" does (its Script component).\n"
                 << "-- copy is the copy's model id: models.move, prefab.body, prefab.inside take it.\n"
                 << "prefab.behaviour(\"" << next.name << "\", {\n"
@@ -1080,8 +1080,8 @@ bool EditorModule::addComponent(const Item& item, const std::string& label, std:
         const fs::path file = fs::path(scripts->projectFolder()) / next.script;
         std::error_code ec;
         if (!fs::exists(file, ec)) {
-            kke::isolation::makeFolders(file.parent_path(), ec);
-            kke::isolation::ofstream out(file);
+            khy::isolation::makeFolders(file.parent_path(), ec);
+            khy::isolation::ofstream out(file);
             out << vehicleScript(next.name, parts.bike());
             ++m_projectFilesSerial;
         }
@@ -1242,7 +1242,7 @@ bool editGameJson(const std::string& folder, const std::function<void(nlohmann::
         if (j.is_discarded() || !j.is_object()) return false;
     }
     change(j);
-    kke::isolation::ofstream out(file, std::ios::trunc);
+    khy::isolation::ofstream out(file, std::ios::trunc);
     out << j.dump(2) << "\n";
     return true;
 }
@@ -1323,7 +1323,7 @@ void EditorModule::collisionLayersSettings() {
                     gui::pushId(r * 32 + c);
                     const std::string& a = edited[size_t(r)];
                     const std::string& b = edited[size_t(c)];
-                    bool touch = !kke::layers::pairedOff(a, b, pairsOff);
+                    bool touch = !khy::layers::pairedOff(a, b, pairsOff);
                     if (gui::checkbox("##touch", &touch)) {
                         pairsOff.erase(std::remove_if(pairsOff.begin(), pairsOff.end(),
                                                       [&](const auto& pr) { return (pr.first == a && pr.second == b) || (pr.first == b && pr.second == a); }),
@@ -1502,4 +1502,4 @@ bool editor::collisionLayersPicker(const std::vector<std::string>& names, std::v
     return changed;
 }
 
-} // namespace kke
+} // namespace khy

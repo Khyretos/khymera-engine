@@ -4,17 +4,17 @@
 // online player is drawn from what their screen sends (Net.cpp).
 
 #include "HordeModule.h"
-#include "kke/Parse.h"
+#include "khy/Parse.h"
 
 #include "Flinch.h"
 
-#include "kke/Application.h"
-#include "kke/Log.h"
-#include "kke/ParticleEffects.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/LobbyModule.h"
-#include "kke/modules/NetModule.h"
-#include "kke/modules/RigidBodyModule.h"
+#include "khy/Application.h"
+#include "khy/Log.h"
+#include "khy/ParticleEffects.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/LobbyModule.h"
+#include "khy/modules/NetModule.h"
+#include "khy/modules/RigidBodyModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -52,7 +52,7 @@ glm::vec3 HordeModule::heroFeet(const Hero& h) const {
     return m_rigid->world().characterDrawPosition(h.body, m_app->fixedAlpha());
 }
 
-HordeModule::Hero* HordeModule::heroByCombatant(kke::CombatantId id) {
+HordeModule::Hero* HordeModule::heroByCombatant(khy::CombatantId id) {
     for (auto& h : m_heroes)
         if (h->id == id) return h.get();
     return nullptr;
@@ -81,7 +81,7 @@ std::vector<HordeModule::Entry> HordeModule::wantedHeroes() const {
         out.push_back(e);
     }
     if (netHost() || netClient())
-        for (const kke::net::RemotePlayer& p : m_net->remotePlayers()) {
+        for (const khy::net::RemotePlayer& p : m_net->remotePlayers()) {
             Entry e;
             e.remote = true;
             e.netId = p.id;
@@ -91,8 +91,8 @@ std::vector<HordeModule::Entry> HordeModule::wantedHeroes() const {
             {
                 std::string_view fields = p.character;
                 for (int i = 0; i < 5; ++i) {
-                    if (i > 0 && !kke::takeChar(fields, ',')) break;
-                    const std::optional<int> value = kke::takeNumber<int>(fields);
+                    if (i > 0 && !khy::takeChar(fields, ',')) break;
+                    const std::optional<int> value = khy::takeNumber<int>(fields);
                     if (!value) break;
                     v[i] = *value;
                 }
@@ -135,7 +135,7 @@ void HordeModule::buildHeroes(const std::vector<Entry>& entries) {
 }
 
 void HordeModule::spawnHero(Hero& h, const glm::vec3& at) {
-    kke::CombatStats st = kke::CombatStats::fighter();
+    khy::CombatStats st = khy::CombatStats::fighter();
     st.maxHealth = 260.0f;
     st.maxStamina = 120.0f;
     st.staminaRegen = 40.0f;
@@ -147,7 +147,7 @@ void HordeModule::spawnHero(Hero& h, const glm::vec3& at) {
     h.id = m_combat.add(0, st);
     h.position = at;
     if (!h.remote) {
-        kke::RigidWorld::CharacterDesc cd;
+        khy::RigidWorld::CharacterDesc cd;
         cd.radius = 0.35f;
         cd.height = 1.8f;
         cd.position = at;
@@ -156,7 +156,7 @@ void HordeModule::spawnHero(Hero& h, const glm::vec3& at) {
     h.agent = m_nextHeroAgent++;
     m_ai.addActor(h.agent, "hero", at);
     m_ai.setTeam(h.agent, 1);
-    h.rig.mode = kke::CameraRig::Mode::ThirdPerson;
+    h.rig.mode = khy::CameraRig::Mode::ThirdPerson;
     h.rig.settings.armLength = 4.6f;
     h.rig.settings.pivotHeight = 1.7f;
     h.rig.settings.shoulderOffset = 0.0f;
@@ -188,14 +188,14 @@ void HordeModule::dressHero(Hero& h) {
     const Rig& r = *look->rig;
     const Accessory& acc = m_roster.accessories[static_cast<size_t>(std::clamp(h.accessory, 0, static_cast<int>(m_roster.accessories.size()) - 1))];
     if (!acc.art.empty())
-        if (const kke::ModelModule::ModelId m = m_art->prop(acc.art)) {
+        if (const khy::ModelModule::ModelId m = m_art->prop(acc.art)) {
             const bool onBack = acc.on == "back";
-            kke::ModelModule::InstanceId& slot = onBack ? h.look.back : h.look.head;
+            khy::ModelModule::InstanceId& slot = onBack ? h.look.back : h.look.head;
             slot = m_models->spawn(m, glm::mat4(1.0f));
             m_models->setOverlayEnabled(slot, false);
             (onBack ? h.look.backAt : h.look.headAt) = m_art->attach(r, onBack ? r.chest : r.head);
         }
-    h.ik = std::make_unique<kke::CharacterIk>(r.data);
+    h.ik = std::make_unique<khy::CharacterIk>(r.data);
     equip(h, h.weapon);
 }
 
@@ -209,7 +209,7 @@ void HordeModule::equip(Hero& h, int weapon) {
     h.heavyHeld = -1.0f;
     h.charged = false;
     Puppet& p = h.look;
-    for (kke::ModelModule::InstanceId* i : { &p.right, &p.left })
+    for (khy::ModelModule::InstanceId* i : { &p.right, &p.left })
         if (*i) {
             m_models->remove(*i);
             *i = 0;
@@ -217,16 +217,16 @@ void HordeModule::equip(Hero& h, int weapon) {
     if (!p.model || !p.look || !p.anim) return;
     const Weapon& w = weaponOf(h);
     const Rig& r = *p.look->rig;
-    if (const kke::ModelModule::ModelId m = m_art->prop(w.prop)) {
+    if (const khy::ModelModule::ModelId m = m_art->prop(w.prop)) {
         const bool left = w.kind == Weapon::Kind::Bow;
-        kke::ModelModule::InstanceId& slot = left ? p.left : p.right;
+        khy::ModelModule::InstanceId& slot = left ? p.left : p.right;
         slot = m_models->spawn(m, glm::mat4(1.0f));
         m_models->setOverlayEnabled(slot, false);
         (left ? p.leftGrip : p.rightGrip) = m_art->grip(r, w.prop.grip, left);
     }
     p.twoHanded = w.kind == Weapon::Kind::TwoHand || w.kind == Weapon::Kind::Crossbow;
     // A state per move, timed to the move.
-    kke::Animator& a = *p.anim;
+    khy::Animator& a = *p.anim;
     p.moves.assign(kSlots, -1);
     auto add = [&](int slot, const Move& m, const std::string& state) {
         const int c = r.clip(m.clips);
@@ -241,7 +241,7 @@ void HordeModule::equip(Hero& h, int weapon) {
 }
 
 void HordeModule::startMove(Hero& h, const Move& m, int state) {
-    kke::Combatant& c = m_combat.get(h.id);
+    khy::Combatant& c = m_combat.get(h.id);
     if (!c.canAct()) return;
     // Swings aim at the nearest goblin in front (a soft lock), else ahead.
     const glm::vec3 feet = heroFeet(h);
@@ -291,7 +291,7 @@ void HordeModule::shootArrow(Hero& h, float drawFraction) {
         const auto hit = m_rigid->world().raycast(eye + look * 1.0f, look, 80.0f);
         if (hit.hit) t = hit.distance + 1.0f;
         // A goblin under the crosshair (a little help on a controller).
-        const bool pad = m_input->promptStyle(h.player) != kke::PromptStyle::Keyboard;
+        const bool pad = m_input->promptStyle(h.player) != khy::PromptStyle::Keyboard;
         float bestCos = pad ? std::cos(glm::radians(4.0f)) : 2.0f;
         for (const auto& fo : m_foes) {
             if (fo->dead) continue;
@@ -320,7 +320,7 @@ void HordeModule::shootArrow(Hero& h, float drawFraction) {
     s.position = start;
     s.velocity = glm::normalize(target - start) * speed;
     s.gravity = bow ? 9.8f * 0.5f : 9.8f * 0.25f;
-    s.hit = kke::AttackDesc::light();
+    s.hit = khy::AttackDesc::light();
     s.hit.name = bow ? "arrow" : "bolt";
     s.hit.damage = bow ? glm::mix(w.minDamage, w.maxDamage, f * f) : w.damage;
     s.hit.poiseDamage = s.hit.damage * 0.8f;
@@ -336,7 +336,7 @@ void HordeModule::heroBot(Hero& h, glm::vec2& move, bool& light, bool& heavyDown
     // For headless runs and the attract mode: stand near the middle and
     // cut down whatever comes; the heavy or the spin when it's crowded,
     // back off to breathe when out of stamina. With a bow: keep shooting.
-    const kke::Combatant& c = m_combat.get(h.id);
+    const khy::Combatant& c = m_combat.get(h.id);
     const glm::vec3 feet = heroFeet(h);
     const Foe* nearest = nullptr;
     float best = 1e9f;
@@ -346,7 +346,7 @@ void HordeModule::heroBot(Hero& h, glm::vec2& move, bool& light, bool& heavyDown
         if (f->dead) continue;
         const float d = glm::length(glm::vec2(f->position.x - feet.x, f->position.z - feet.z)) - (f->type->boss ? 1.5f : 0.0f);
         if (d < 2.4f) ++close;
-        if (d < 2.0f && m_combat.get(f->id).state() == kke::Combatant::State::Windup) windup = true;
+        if (d < 2.0f && m_combat.get(f->id).state() == khy::Combatant::State::Windup) windup = true;
         if (d < best) {
             best = d;
             nearest = f.get();
@@ -385,23 +385,23 @@ void HordeModule::heroBot(Hero& h, glm::vec2& move, bool& light, bool& heavyDown
 }
 
 void HordeModule::updateHero(Hero& h, float dt) {
-    using S = kke::Combatant::State;
+    using S = khy::Combatant::State;
     if (h.remote || !h.id) {
         if (h.id) {
-            kke::Combatant& c = m_combat.get(h.id);
+            khy::Combatant& c = m_combat.get(h.id);
             c.place(h.position, h.facing);
         }
         m_ai.setTransform(h.agent, h.position, h.velocity, yawOf(h.facing));
         return;
     }
-    kke::RigidWorld& w = m_rigid->world();
-    kke::Combatant& c = m_combat.get(h.id);
-    kke::InputMap& in = m_input->map(h.player);
+    khy::RigidWorld& w = m_rigid->world();
+    khy::Combatant& c = m_combat.get(h.id);
+    khy::InputMap& in = m_input->map(h.player);
     const glm::vec3 feet = w.characterPosition(h.body);
     h.position = feet;
     h.velocity = w.characterVelocity(h.body);
     h.sinceSwing += dt;
-    const bool down = c.state() == kke::Combatant::State::Knockdown;
+    const bool down = c.state() == khy::Combatant::State::Knockdown;
     if (h.wasDown && !down) h.upGrace = 1.2f;
     h.wasDown = down;
     h.upGrace = std::max(0.0f, h.upGrace - dt);
@@ -418,7 +418,7 @@ void HordeModule::updateHero(Hero& h, float dt) {
             lightReleased = h.drawing && !light;
         } else {
             move = in.axis2("move");
-            const bool mouseOk = h.slot != 0 || m_captured || m_input->promptStyle(h.player) != kke::PromptStyle::Keyboard;
+            const bool mouseOk = h.slot != 0 || m_captured || m_input->promptStyle(h.player) != khy::PromptStyle::Keyboard;
             light = in.pressed("horde.attack") && mouseOk;
             lightHeld = in.held("horde.attack") && mouseOk;
             lightReleased = h.drawing && !lightHeld;
@@ -548,7 +548,7 @@ void HordeModule::updateHero(Hero& h, float dt) {
     if (c.state() != S::Active && c.state() != S::Windup) h.spin = 0.0f;
     h.push *= std::exp(-6.0f * dt);
     vel += h.push;
-    kke::RigidWorld::CharacterInput ci;
+    khy::RigidWorld::CharacterInput ci;
     ci.move = vel;
     w.setCharacterInput(h.body, ci);
     c.place(feet, h.facing);
@@ -564,15 +564,15 @@ void HordeModule::updateHero(Hero& h, float dt) {
 }
 
 void HordeModule::animateHero(Hero& h, float dt) {
-    using S = kke::Combatant::State;
+    using S = khy::Combatant::State;
     Puppet& p = h.look;
     if (!p.model || !p.anim || !p.look) return;
     const Rig& r = *p.look->rig;
-    const kke::Combatant& c = m_combat.get(h.id);
+    const khy::Combatant& c = m_combat.get(h.id);
     const glm::vec3 feet = heroFeet(h);
     const glm::mat4 xf = glm::rotate(glm::translate(glm::mat4(1.0f), feet), glm::radians(yawOf(h.facing) + r.yaw + h.spin), glm::vec3(0, 1, 0));
 
-    kke::Animator& a = *p.anim;
+    khy::Animator& a = *p.anim;
     const int state = h.remote ? h.netState : static_cast<int>(c.state());
     const bool entered = state != p.lastState;
     p.lastState = state;
@@ -620,7 +620,7 @@ void HordeModule::animateHero(Hero& h, float dt) {
         break;
     }
     a.update(dt);
-    kke::Pose pose = a.pose();
+    khy::Pose pose = a.pose();
     // Aiming a bow or crossbow, reloading: the arms on top of the legs.
     if (h.look.look) {
         const Weapon& w = weaponOf(h);
@@ -629,7 +629,7 @@ void HordeModule::animateHero(Hero& h, float dt) {
             const int clip = reloading ? r.clip(std::vector<std::string>{ "Pistol_Reload", "Interact" })
                                        : h.drawing && h.draw < 0.3f ? r.clip("Bow_Notch") : r.clip(std::vector<std::string>{ "Bow_Aim_Neutral", "Pistol_Aim_Neutral" });
             if (clip >= 0) {
-                kke::Pose upper;
+                khy::Pose upper;
                 const float t = reloading ? (1.0f - h.reload / std::max(0.1f, w.reload)) * r.set->duration(clip) : h.drawing && h.draw < 0.3f ? h.draw : m_clock;
                 r.set->sample(clip, t, !reloading, upper);
                 pose = overlay(r, pose, upper, 1.0f);
@@ -643,15 +643,15 @@ void HordeModule::animateHero(Hero& h, float dt) {
     }
     // Contacts: feet on the ground, the second hand on a two-handed haft.
     if (h.ik && h.ik->valid()) {
-        kke::RigidWorld& world = m_rigid->world();
+        khy::RigidWorld& world = m_rigid->world();
         if (p.twoHanded && p.right && r.handR >= 0 && static_cast<S>(state) != S::Dead && static_cast<S>(state) != S::Knockdown) {
-            const std::vector<glm::mat4> bones = kke::poseToModel(r.data, pose);
+            const std::vector<glm::mat4> bones = khy::poseToModel(r.data, pose);
             const glm::mat4 weapon = xf * bones[static_cast<size_t>(r.handR)] * p.rightGrip;
             // Further up the haft; under the front of a crossbow's stock.
             const bool crossbow = weaponOf(h).kind == Weapon::Kind::Crossbow;
             const glm::vec3 grip = crossbow ? glm::vec3(weapon[3]) + h.facing * 0.25f - glm::vec3(0.0f, 0.04f, 0.0f)
                                             : glm::vec3(weapon * glm::vec4(0.0f, 0.32f, 0.0f, 1.0f));
-            h.ik->hand(kke::CharacterIk::Left, grip);
+            h.ik->hand(khy::CharacterIk::Left, grip);
         }
         h.ik->apply(r.data, pose, xf, [&world](const glm::vec3& from, glm::vec3& hit, glm::vec3& normal) {
             const auto ray = world.raycast(from, glm::vec3(0.0f, -1.0f, 0.0f), 3.0f);

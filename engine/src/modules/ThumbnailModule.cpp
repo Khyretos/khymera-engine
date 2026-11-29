@@ -1,9 +1,9 @@
-#include "kke/modules/ThumbnailModule.h"
+#include "khy/modules/ThumbnailModule.h"
 
 #include "../ThumbnailGpu.h"
-#include "kke/Application.h"
-#include "kke/Log.h"
-#include "kke/modules/ModelModule.h"
+#include "khy/Application.h"
+#include "khy/Log.h"
+#include "khy/modules/ModelModule.h"
 
 #include <stb_image.h>
 #include <stb_image_write.h> // the implementation is in engine/third_party_impl/stb_image_write.cpp
@@ -14,7 +14,7 @@
 #include <filesystem>
 #include <system_error>
 
-namespace kke {
+namespace khy {
 
 namespace {
 constexpr size_t kTileBytes = size_t(ThumbnailModule::kTile) * ThumbnailModule::kTile * 4;
@@ -48,7 +48,7 @@ void ThumbnailModule::init(Application& app) {
     settings.uploadsPerFrame = std::max(1, settings.uploadsPerFrame);
     if (settings.cacheRoot.empty()) settings.cacheRoot = defaultThumbnailCacheRoot();
     if (settings.diskCache && settings.cacheRoot.empty())
-        log::get(name())->warn("No cache folder (set KKE_THUMBNAIL_CACHE or HOME): thumbnails will be made again every run");
+        log::get(name())->warn("No cache folder (set KHY_THUMBNAIL_CACHE or HOME): thumbnails will be made again every run");
     createGpu();
     if (m_unavailable.empty()) {
         log::get(name())->info("Thumbnails: {} px, {} in the atlas, cache {}", kTile, m_slots.capacity(),
@@ -413,4 +413,4 @@ void ThumbnailModule::shutdown() {
     }
 }
 
-} // namespace kke
+} // namespace khy

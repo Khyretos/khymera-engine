@@ -1,21 +1,21 @@
-// Credit: see kke/VoronoiFracture.h.
+// Credit: see khy/VoronoiFracture.h.
 #include "FemfxTypes.h"
-#include "kke/Parse.h"
-#include "kke/Text.h"
+#include "khy/Parse.h"
+#include "khy/Text.h"
 
-#if KKE_ENABLE_FEMFX
+#if KHY_ENABLE_FEMFX
 
-#include "kke/Log.h"
-#include "kke/Platform.h"
-#include "kke/Application.h"
-#include "kke/BenchmarkReport.h"
-#include "kke/VoronoiFracture.h"
-#include "kke/Random.h"
-#include "kke/BenchRecorder.h"
-#include "kke/DevTools.h"
-#include "kke/Profiler.h"
+#include "khy/Log.h"
+#include "khy/Platform.h"
+#include "khy/Application.h"
+#include "khy/BenchmarkReport.h"
+#include "khy/VoronoiFracture.h"
+#include "khy/Random.h"
+#include "khy/BenchRecorder.h"
+#include "khy/DevTools.h"
+#include "khy/Profiler.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 #include <cstdio>
 #include <cstdlib>
 #include <iterator>
@@ -40,22 +40,22 @@
 #include <immintrin.h> // _mm_pause
 #endif
 #include "../../ui/ToolPlacement.h"
-#include "kke/GlFrame.h" // tierShader
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
+#include "khy/GlFrame.h" // tierShader
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
 
 // FEMFX declares these extern (FEMFXCommon.h) and expects the
 // application to define them — an allocator hook, the same pattern as
 // the task system callbacks below. Deliberately at GLOBAL scope, not
-// inside namespace AMD or kke — matching exactly how FEMFX's own header
+// inside namespace AMD or khy — matching exactly how FEMFX's own header
 // declares them (verified directly: qualifying these as AMD:: produced
 // a real compile error, "should have been declared inside 'AMD'",
 // which is what confirmed the declaration is global, not guessed).
-void* FmAlignedMalloc(size_t size, size_t alignment) { return kke::platform::alignedAlloc(size, alignment); }
+void* FmAlignedMalloc(size_t size, size_t alignment) { return khy::platform::alignedAlloc(size, alignment); }
 
-void FmAlignedFree(void* ptr) { kke::platform::alignedFree(ptr); }
+void FmAlignedFree(void* ptr) { khy::platform::alignedFree(ptr); }
 
-namespace kke {
+namespace khy {
 
 PhysicsModule::PhysicsModule(float renderScale, int initialObjectCount)
     : m_renderScale(renderScale), m_initialObjectCount(initialObjectCount) {}
@@ -100,7 +100,7 @@ double nowSeconds() {
 //
 // PF2c: hand-over latency. A tennis step is ~20 small parallel-fors one
 // after another, so how fast an idle thread notices new work counts as
-// much as the work. Three changes, all switched off by KKE_FEMFX_POOL=0
+// much as the work. Three changes, all switched off by KHY_FEMFX_POOL=0
 // (the old pool, to compare):
 //   - a task is four plain values in the queue, not a std::function (no
 //     allocation per task);
@@ -314,7 +314,7 @@ struct ShadowPushConstants { glm::mat4 lightViewProj; glm::mat4 model; };
 // physics scene uses real units (gravity=9.88 m/s^2, an object falling
 // from 5 units up, landing on a 100-unit-wide floor) — all correct and
 // necessary for the simulation to behave physically. The generic
-// kke_demo_game's camera orbits at a distance of 3.5 units around a
+// khy_demo_game's camera orbits at a distance of 3.5 units around a
 // *unit* cube (see OrbitCameraModule), so rendering physics objects at
 // their true scale there filled nearly the entire view with one flat
 // color — not a rendering bug, just two very different scales sharing
@@ -332,7 +332,7 @@ struct ShadowPushConstants { glm::mat4 lightViewProj; glm::mat4 model; };
 // simpler than true sphere tetrahedralization, and good enough
 // for a bouncing rubber ball.
 namespace {
-// kke::Material -> FmTetMaterialParams, the actual bridge.
+// khy::Material -> FmTetMaterialParams, the actual bridge.
 AMD::FmTetMaterialParams toFemfx(const Material& material) {
     AMD::FmTetMaterialParams p;
     p.restDensity = material.density;
@@ -425,22 +425,22 @@ void PhysicsModule::init(Application& app) {
     // what the machine has: a process pinned to one core (taskset, the
     // min-spec emulation in docs/PERFORMANCE_NOTES.md) must not start one
     // worker per core, all fighting over the same core.
-    unsigned int hwThreads = kke::platform::usableCpuCount();
+    unsigned int hwThreads = khy::platform::usableCpuCount();
     int numWorkers = (hwThreads == 0) ? 1 : static_cast<int>(hwThreads);
     // The resource governor's share of those (all of them only with
-    // "use everything"); KKE_PHYSICS_THREADS still overrides.
+    // "use everything"); KHY_PHYSICS_THREADS still overrides.
     numWorkers = std::max(1, std::min(numWorkers, app.resourceBudget().workerThreads));
     m_hardwareThreads = std::thread::hardware_concurrency();
-    if (const char* forced = std::getenv("KKE_PHYSICS_THREADS")) {
-        int n = kke::toInt(forced);
+    if (const char* forced = std::getenv("KHY_PHYSICS_THREADS")) {
+        int n = khy::toInt(forced);
         if (n > 0) numWorkers = n;
     }
     m_workerThreads = numWorkers;
-    const char* poolSwitch = dev::env("KKE_FEMFX_POOL");
+    const char* poolSwitch = dev::env("KHY_FEMFX_POOL");
     const bool fastPool = !(poolSwitch && std::strcmp(poolSwitch, "0") == 0);
     g_poolOwner = std::make_unique<ThreadPool>(numWorkers, fastPool);
     g_pool = g_poolOwner.get();
-    log::get(name())->info("Task system: {} worker(s) ({} usable cores), {} hand-over", numWorkers, hwThreads, fastPool ? "fast" : "old (KKE_FEMFX_POOL=0)");
+    log::get(name())->info("Task system: {} worker(s) ({} usable cores), {} hand-over", numWorkers, hwThreads, fastPool ? "fast" : "old (KHY_FEMFX_POOL=0)");
 
     // Sized for kMaxObjects (see PhysicsModule.h) plus the one ground
     // rigid body — generous-but-modest numbers, not derived from first
@@ -580,7 +580,7 @@ void PhysicsModule::init(Application& app) {
 
 
     // A real material texture library — five distinct, procedurally
-    // generated textures, one per kke::MaterialGridModule preset (see
+    // generated textures, one per khy::MaterialGridModule preset (see
     // Material.h's own comment on textureId, and this class's own
     // header for the full account). Generated, not loaded from files,
     // for the same reason CubeModule's own checkerboard was: no
@@ -694,8 +694,8 @@ void PhysicsModule::init(Application& app) {
     log::get(name())->info("FEMFX scene created (ground + {} object(s), cap={})", m_objects.size(), kMaxObjects);
 
     m_timingWindowStart = nowSeconds();
-    m_stepTiming.log = dev::flag("KKE_PHYSICS_TIMING");
-    if (const char* bench = std::getenv("KKE_PHYSICS_BENCH")) {
+    m_stepTiming.log = dev::flag("KHY_PHYSICS_TIMING");
+    if (const char* bench = std::getenv("KHY_PHYSICS_BENCH")) {
         m_benchTicks = std::strtoull(bench, nullptr, 10);
         if (m_benchTicks) log::get(name())->info("BENCH: scripted benchmark enabled, {} ticks", m_benchTicks);
     }
@@ -772,12 +772,12 @@ PhysicsModule::ObjectHandle PhysicsModule::spawnTetMeshWithOptions(const TetMesh
 
 // ---------------------------------------------------------------- breakables
 // See PhysicsModule.h, struct Breakable, for why these don't use FEMFX's
-// own fracture, and kke/BreakGraph.h for the bookkeeping.
+// own fracture, and khy/BreakGraph.h for the bookkeeping.
 
 namespace {
 // Parts never fracture inside FEMFX: an unreachable threshold. Fracture
 // stays *enabled* only because that is when FEMFX computes the per-tet
-// stress KKE reads (FmGetTetMaxStress, see third_party/FEMFX/KKE_FORK.md).
+// stress KHY reads (FmGetTetMaxStress, see third_party/FEMFX/KHY_FORK.md).
 constexpr float kNoFemfxFracture = 1.0e20f;
 } // namespace
 
@@ -1201,7 +1201,7 @@ PhysicsModule::ObjectHandle PhysicsModule::spawnTetMeshInternal(const TetMeshDat
     }
 
     // Per-tet flags (fracture patterns: which faces may crack — see
-    // kke/FracturePattern.h). FEMFX needs them twice: here, to bound how
+    // khy/FracturePattern.h). FEMFX needs them twice: here, to bound how
     // many pieces fracture can create (fewer when faces are locked), and
     // on the tets themselves after init (below). Must match.
     if (tetFlags) obj->tetFlags = *tetFlags;
@@ -1587,11 +1587,11 @@ void PhysicsModule::fixedUpdate(const FixedUpdateContext& ctx) {
         // The wall: thrown at from the front, not dropped on.
         spawnTetMeshInternal(buildSphere(3, 0.18f), m_breakTestWallTarget + glm::vec3(0.0f, 0.0f, 2.5f), iron, true, glm::vec3(0.0f, 0.0f, -14.0f));
     }
-    // KKE_PHYSICS_SCENES=brick,glass,... spawns demo scenes on the first
+    // KHY_PHYSICS_SCENES=brick,glass,... spawns demo scenes on the first
     // tick (screenshots, sharing a setup, reproducing a report).
     if (!m_startScenesDone) {
         m_startScenesDone = true;
-        if (const char* list = std::getenv("KKE_PHYSICS_SCENES")) {
+        if (const char* list = std::getenv("KHY_PHYSICS_SCENES")) {
             std::string all(list);
             size_t start = 0;
             while (start <= all.size()) {
@@ -1613,7 +1613,7 @@ void PhysicsModule::fixedUpdate(const FixedUpdateContext& ctx) {
     std::array<double, PartCount> own{};
     Stopwatch lap;
     {
-        KKE_PROFILE_SCOPE("Physics.bridge");
+        KHY_PROFILE_SCOPE("Physics.bridge");
         sampleExternalContacts();
     }
     own[PartBridge] = lap.lapMs();
@@ -1623,24 +1623,24 @@ void PhysicsModule::fixedUpdate(const FixedUpdateContext& ctx) {
     g_pool->setStepActive(false);
     lap.lapMs(); // FEMFX's stages time themselves
     {
-        KKE_PROFILE_SCOPE("Physics.bridge");
+        KHY_PROFILE_SCOPE("Physics.bridge");
         measureExternalContacts(ctx.fixedDt);
     }
     own[PartBridge] += lap.lapMs();
     ++m_physicsTick;
     {
-        KKE_PROFILE_SCOPE("Physics.impacts");
+        KHY_PROFILE_SCOPE("Physics.impacts");
         collectImpacts(ctx.fixedDt);
     }
     own[PartImpacts] = lap.lapMs();
     {
-        KKE_PROFILE_SCOPE("Physics.breakables");
+        KHY_PROFILE_SCOPE("Physics.breakables");
         updateBreakables();
         enforceDebrisBudget();
     }
     own[PartBreakables] = lap.lapMs();
     double stepMs = (nowSeconds() - stepStart) * 1000.0;
-    KKE_PROFILE_SCOPE("Physics.arming"); // and the once-a-second checks below
+    KHY_PROFILE_SCOPE("Physics.arming"); // and the once-a-second checks below
     for (auto& [handle, obj] : m_objects) {
         if (!obj->armPending) continue;
         ++obj->armAge;
@@ -1890,7 +1890,7 @@ void PhysicsModule::buildSurface(const SpawnedTet& obj, std::vector<Vertex>& out
             glm::vec3 color = obj.color;
             if (crack && obj.interior.valid) {
                 // One flat colour: the texture's dominant colour,
-                // deeper (kke/InteriorColor.h).
+                // deeper (khy/InteriorColor.h).
                 ua = ub = uc = obj.interior.uv;
                 color = obj.interior.tint;
             } else if (!obj.vertexUVs.empty() && obj.drawOnlyCracks) {
@@ -2293,8 +2293,8 @@ void PhysicsModule::benchTick(uint64_t tickIndex) {
     if (m_app) m_app->window().requestClose();
 }
 
-// Writes benchmark/physics_<time>_<host>.{json,txt} (or $KKE_BENCH_DIR) —
-// see kke/BenchmarkReport.h. Paste either file back for analysis.
+// Writes benchmark/physics_<time>_<host>.{json,txt} (or $KHY_BENCH_DIR) —
+// see khy/BenchmarkReport.h. Paste either file back for analysis.
 void PhysicsModule::writeBenchReport(double wall, uint32_t pieces, uint32_t totalTets) {
     BenchmarkReport r;
     r.name = "physics";
@@ -2306,9 +2306,9 @@ void PhysicsModule::writeBenchReport(double wall, uint32_t pieces, uint32_t tota
         { "fixed_hz", "60" },
         { "physics_worker_threads", std::to_string(m_workerThreads) },
         { "hardware_concurrency", std::to_string(m_hardwareThreads) },
-        { "KKE_PHYSICS_THREADS", env("KKE_PHYSICS_THREADS").empty() ? "(unset)" : env("KKE_PHYSICS_THREADS") },
+        { "KHY_PHYSICS_THREADS", env("KHY_PHYSICS_THREADS").empty() ? "(unset)" : env("KHY_PHYSICS_THREADS") },
         { "max_fixed_steps_per_frame", std::to_string(m_app->maxFixedStepsPerFrame()) },
-        { "render_scale", kke::floatText(m_renderScale) },
+        { "render_scale", khy::floatText(m_renderScale) },
     };
     r.sampleColumns = { "t_s", "fps", "ticks_per_s", "step_avg_ms", "step_max_ms", "render_prep_ms", "pieces", "awake_pieces" };
     r.samples = m_benchWindows;
@@ -2333,7 +2333,7 @@ void PhysicsModule::writeBenchReport(double wall, uint32_t pieces, uint32_t tota
         "realtime_factor 1.0 = the simulation kept up with wall-clock time the whole run.",
         "step_* = FEMFX FmUpdateScene per fixed tick; render_prep = CPU time building physics vertex data per frame.",
     };
-    std::string dir = env("KKE_BENCH_DIR").empty() ? "benchmark" : env("KKE_BENCH_DIR");
+    std::string dir = env("KHY_BENCH_DIR").empty() ? "benchmark" : env("KHY_BENCH_DIR");
     std::string base = r.writeFiles(dir, timestampForFileName(), hostNameForFileName());
     if (base.empty()) log::get(name())->error("BENCH: could not write report to '{}'", dir);
     else log::get(name())->info("BENCH REPORT: {}.txt and .json", base);
@@ -2354,7 +2354,7 @@ void PhysicsModule::spawnScene(Scene scene) {
 
         // The real, currently-selected material now, not a hardcoded
         // one — the actual bug being fixed here: this button
-        // previously ignored kke::MaterialGridModule's selection
+        // previously ignored khy::MaterialGridModule's selection
         // entirely, so choosing "Glass" and clicking this never made
         // it shatter any differently than "Rubber" would have, despite
         // real, distinct fractureStressThreshold values sitting right
@@ -2430,7 +2430,7 @@ void PhysicsModule::spawnScene(Scene scene) {
     }
     case Scene::GlassSheet: {
         // A 2 m pane, 0.15 m thick, breaking in a radial star
-        // (kke::FracturePattern::Radial): small shards near the impact,
+        // (khy::FracturePattern::Radial): small shards near the impact,
         // long wedges further out. 12x1x12 cells, 864 tets. It used to
         // crack along every tet face (every piece a same-size triangle).
         Material glass;
@@ -2458,7 +2458,7 @@ void PhysicsModule::spawnScene(Scene scene) {
     case Scene::Brick: {
         // 2:1:1 brick, breaking into irregular Voronoi chunks that
         // first split into a few clusters, then crumble further on
-        // harder hits (kke::FracturePattern::Voronoi, 2 levels). 8x4x4
+        // harder hits (khy::FracturePattern::Voronoi, 2 levels). 8x4x4
         // cells, 768 tets. It used to crack along every tet face.
         Material stone;
         stone.density = 2500.0f;
@@ -2694,7 +2694,7 @@ void PhysicsModule::spawnTetrahedronHere() {
     // m_selectedMaterial, not a hardcoded value — real, settable
     // state (see selectedMaterial()'s own doc comment in
     // PhysicsModule.h). Defaults to a reasonable wood-like
-    // material, but any UI (see kke::MaterialGridModule) can
+    // material, but any UI (see khy::MaterialGridModule) can
     // change what actually gets spawned here.
     spawnTetrahedron(glm::vec3(jitterX * 3.0f, m_nextSpawnHeight, jitterZ * 3.0f), m_selectedMaterial);
 }
@@ -2778,7 +2778,7 @@ void PhysicsModule::renderUi() {
     {
         // World fracture seed: each object mixes in its own id, so every
         // brick breaks differently, but the same seed replays the same
-        // breaks (kke::fractureSeed).
+        // breaks (khy::fractureSeed).
         int seed = static_cast<int>(m_fractureWorldSeed);
         gui::setNextItemWidth(gui::fontSize() * 7.0f);
         if (gui::inputInt("Fracture seed", &seed)) m_fractureWorldSeed = static_cast<uint32_t>(std::max(seed, 0));
@@ -2796,7 +2796,7 @@ void PhysicsModule::renderUi() {
     if (ui::button(tb::Movie, "Scene: Car Crash", "Spawn the car crash scene: metal that bends.")) spawnScene(Scene::CarCrash);
     // The old "Lava Melt" scene (a plastic block with lava cubes dropped on
     // it) is kept for the scripted benchmark only; real pouring and melting
-    // lives in demos/melt_demo (kke::ParticleFluid + kke::MeltVolume).
+    // lives in demos/melt_demo (khy::ParticleFluid + khy::MeltVolume).
     gui::textDisabled("Lava & melting: run melt_demo");
 
     if (ui::button(tb::Trash, "Clear all", "Remove everything spawned from this panel.")) clearAll();
@@ -2846,6 +2846,6 @@ void PhysicsModule::shutdown() {
     g_poolOwner.reset();
 }
 
-} // namespace kke
+} // namespace khy
 
-#endif // KKE_ENABLE_FEMFX
+#endif // KHY_ENABLE_FEMFX

@@ -1,4 +1,4 @@
-# Linux build environment for KKE (Ubuntu 24.04, GCC 13 + Clang 18).
+# Linux build environment for KHY (Ubuntu 24.04, GCC 13 + Clang 18).
 # Used by build-setup/docker-compose.yml (service "linux") and tools/bake: the Linux
 # downloads are built here, not on the baker's own distribution, so they need
 # only glibc 2.39 (Ubuntu 24.04, the same base as the public release builds).

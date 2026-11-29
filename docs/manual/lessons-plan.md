@@ -43,7 +43,7 @@ series: "look around" and "make a new project".
 ### Lesson 1: the movement script [theory]
 
 Every call below is in the Lua API pages (`docs/api/lua/*.yaml`); nothing is invented. What is **missing** is a real character
-controller in Lua: `kke::Locomotion` and the Player module (walk, vault, climb, step up stairs, a grounded flag) are C++ only
+controller in Lua: `khy::Locomotion` and the Player module (walk, vault, climb, step up stairs, a grounded flag) are C++ only
 (`docs/tutorials/01-walk-around.md`), so the script steers an invisible ball instead (gap G18). Each line gets the sentence after `--`
 in the lesson (here the first one or two are shown; the lesson explains all).
 
@@ -149,6 +149,6 @@ page, and `python3 tools/ci/check_credits.py` and `check_licences.py` green. The
 | Assign a script to an object from the editor | to check | editor thread |
 | A Lua template and Code tab editing that reloads while playing | exists (Code tab, live reload) | |
 | Which Lua calls move a character: 3D answered above (an invisible ball plus input, physics and models calls); 2D below | done for 3D | me |
-| A real Lua character controller (capsule that cannot tip, step up stairs, grounded flag, jump): G18 | missing: `kke::Locomotion` is C++ only | engine owner |
+| A real Lua character controller (capsule that cannot tip, step up stairs, grounded flag, jump): G18 | missing: `khy::Locomotion` is C++ only | engine owner |
 | 2D panel: Tile picture, New tilemap, Dungeon with three views, isometric collision grid | built, being re-photographed | me (this branch) |
 | An AI pointer that shows where to click (G7) | being built | editor thread |

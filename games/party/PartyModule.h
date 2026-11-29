@@ -4,16 +4,16 @@
 #include "NetParty.h"
 #include "People.h"
 
-#include "kke/Module.h"
-#include "kke/RigidWorld.h"
+#include "khy/Module.h"
+#include "khy/RigidWorld.h"
 
-#include "kke/ui/Page.h"
+#include "khy/ui/Page.h"
 
 #include <memory>
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 class AudioModule;
 class DemoPanelModule;
 class DynamicMeshRenderer;
@@ -23,40 +23,40 @@ class NetModule;
 class RigidBodyModule;
 class VoiceModule;
 namespace net { struct GameEventMsg; }
-} // namespace kke
+} // namespace khy
 
 namespace party {
 
 // Party (README.md): a show of minigames for up to four on one screen,
-// CPU beans and friends online. It starts in the lobby (kke::LobbyModule):
+// CPU beans and friends online. It starts in the lobby (khy::LobbyModule):
 // every controller that presses A joins, each player dresses their bean
 // (colour, pattern, face, hat), player 1 sets the CPU beans, how many
 // rounds and which games. Each round is a minigame from the playlist
 // (Minigame.h); its places give points (Show.h); after the last round the
 // top three stand on the podium.
 //
-// Headless / demo switches: KKE_PARTY_LOBBY=0 (straight into the show),
-// KKE_PARTY_GAME=<id> (only that minigame, e.g. glass_bridge),
-// KKE_PARTY_CPUS=<n> (CPU beans without the menu, default 5),
-// KKE_PARTY_AUTOPILOT=1 (no menu, and player 1 is a CPU too),
-// KKE_PARTY_ROUNDS=<n>, KKE_PARTY_SEED=<n> (the playlist and levels),
-// KKE_PARTY_QUIT=<s> (quit after that long, logging how every round went).
-class PartyModule : public kke::Module, public Arena {
+// Headless / demo switches: KHY_PARTY_LOBBY=0 (straight into the show),
+// KHY_PARTY_GAME=<id> (only that minigame, e.g. glass_bridge),
+// KHY_PARTY_CPUS=<n> (CPU beans without the menu, default 5),
+// KHY_PARTY_AUTOPILOT=1 (no menu, and player 1 is a CPU too),
+// KHY_PARTY_ROUNDS=<n>, KHY_PARTY_SEED=<n> (the playlist and levels),
+// KHY_PARTY_QUIT=<s> (quit after that long, logging how every round went).
+class PartyModule : public khy::Module, public Arena {
 public:
     PartyModule();
     ~PartyModule() override;
     const char* name() const override { return "Party"; }
-    std::vector<kke::ModuleDependency> dependencies() const override;
-    void init(kke::Application& app) override;
-    void update(const kke::UpdateContext& ctx) override;
-    void render(const kke::RenderContext& ctx) override;
-    void renderShadow(const kke::ShadowRenderContext& ctx) override;
-    void onInput(const kke::InputEvent& event) override;
+    std::vector<khy::ModuleDependency> dependencies() const override;
+    void init(khy::Application& app) override;
+    void update(const khy::UpdateContext& ctx) override;
+    void render(const khy::RenderContext& ctx) override;
+    void renderShadow(const khy::ShadowRenderContext& ctx) override;
+    void onInput(const khy::InputEvent& event) override;
     void shutdown() override;
 
     // Arena (what the minigames use).
-    kke::Application& app() override { return *m_app; }
-    kke::RigidWorld& world() override;
+    khy::Application& app() override { return *m_app; }
+    khy::RigidWorld& world() override;
     std::vector<Bean>& beans() override { return m_beans; }
     float time() const override { return m_playTime; }
     bool playing() const override { return m_phase == Phase::Play; }
@@ -64,11 +64,11 @@ public:
     Rng& rng() override { return m_rng; }
     Rng& botRng() override { return m_botRng; }
     uint32_t seed() const override { return m_roundSeed; }
-    kke::RigidWorld::BodyId staticBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& color, const glm::quat& rot,
+    khy::RigidWorld::BodyId staticBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& color, const glm::quat& rot,
                                       float friction) override;
     MeshBuilder levelMesh() override { return MeshBuilder{ m_levelV, m_levelI }; }
-    int addPart(const kke::RigidWorld::BodyDesc& desc, std::vector<kke::Vertex> v, std::vector<uint32_t> idx) override;
-    int addVisual(std::vector<kke::Vertex> v, std::vector<uint32_t> idx) override;
+    int addPart(const khy::RigidWorld::BodyDesc& desc, std::vector<khy::Vertex> v, std::vector<uint32_t> idx) override;
+    int addVisual(std::vector<khy::Vertex> v, std::vector<uint32_t> idx) override;
     Part& part(int index) override { return m_parts[static_cast<size_t>(index)]; }
     void removePart(int index) override;
     int partCount() const override { return static_cast<int>(m_parts.size()); }
@@ -128,7 +128,7 @@ private:
     std::vector<VoicePeer> voicePeers() const; // the other players online with a microphone
     void setupPause();
     void updatePause();
-    kke::DemoPanelModule* m_panel = nullptr;
+    khy::DemoPanelModule* m_panel = nullptr;
     bool m_voiceOn = true, m_muteShown = false;
     int m_mutePick = 0;
 
@@ -184,12 +184,12 @@ private:
     void startClash(Bean& a, Bean& b, const glm::vec3& dir);
     void updateClash(float dt);
     void animateBean(Bean& b, float dt);
-    void drawBean(const Bean& b, const kke::RenderContext* ctx, const kke::ShadowRenderContext* shadow);
+    void drawBean(const Bean& b, const khy::RenderContext* ctx, const khy::ShadowRenderContext* shadow);
     glm::mat4 bodyMatrix(const Bean& b); // where it's drawn: at its feet, turned, leaning, tumbling
     void ensureMesh(Bean& b);
     void park(Bean& b);      // out of the way (out, or a seat nobody plays)
     void updateCameras(float dt);
-    kke::Camera& cameraOf(Bean& b);
+    khy::Camera& cameraOf(Bean& b);
     void checkFalls();
 
     // Particles (Beans.cpp): confetti, glass bits, flames. One mesh, rebuilt each frame.
@@ -198,7 +198,7 @@ private:
         float size = 0.05f, life = 1.0f, age = 0.0f, gravity = 9.8f, spin = 0.0f;
     };
     std::vector<Particle> m_particles;
-    std::unique_ptr<kke::DynamicMeshRenderer> m_particleMesh;
+    std::unique_ptr<khy::DynamicMeshRenderer> m_particleMesh;
     void updateParticles(float dt);
 
     // HUD (Hud.cpp, ui/party_hud.rml).
@@ -209,7 +209,7 @@ private:
     void setupNet();
     void updateNet(float dt);
     void sendNet();
-    void onNetEvent(const kke::net::GameEventMsg& e);
+    void onNetEvent(const khy::net::GameEventMsg& e);
     void syncNetPlayers();
     bool netClient() const;
     bool netHost() const;
@@ -226,19 +226,19 @@ private:
     bool m_wasOnline = false;
     uint32_t m_netRound = 0;               // +1 each round the host builds (Round::round)
     uint32_t m_sentRound = 0xffffffffu;    // host: the last Round sent
-    bool m_deferStart = false;             // KKE_NET demo start: waiting for the net role (and, hosting, the players)
-    int m_waitPlayers = 1;                 // KKE_PARTY_WAIT: players the demo host waits for before it starts
+    bool m_deferStart = false;             // KHY_NET demo start: waiting for the net role (and, hosting, the players)
+    int m_waitPlayers = 1;                 // KHY_PARTY_WAIT: players the demo host waits for before it starts
     float m_deferTime = 0.0f, m_reportAt = 0.0f;
     std::string m_lastNetStatus;
     bool m_netApplying = false;            // applying another machine's event: don't send it back
 
-    kke::Application* m_app = nullptr;
-    kke::RigidBodyModule* m_rigid = nullptr;
-    kke::InputModule* m_input = nullptr;
-    kke::LobbyModule* m_lobby = nullptr;
-    kke::NetModule* m_net = nullptr;
-    kke::AudioModule* m_audio = nullptr;
-    kke::VoiceModule* m_voice = nullptr;
+    khy::Application* m_app = nullptr;
+    khy::RigidBodyModule* m_rigid = nullptr;
+    khy::InputModule* m_input = nullptr;
+    khy::LobbyModule* m_lobby = nullptr;
+    khy::NetModule* m_net = nullptr;
+    khy::AudioModule* m_audio = nullptr;
+    khy::VoiceModule* m_voice = nullptr;
 
     std::vector<std::unique_ptr<Minigame>> m_games;
     Minigame* m_game = nullptr;
@@ -259,8 +259,8 @@ private:
     bool m_autopilot = false;
     int m_defaultCpus = 5;
     float m_quitAfter = -1.0f, m_startAfter = -1.0f, m_clock = 0.0f;
-    std::string m_onlyGame;                // KKE_PARTY_GAME
-    int m_forcedRounds = 0;                // KKE_PARTY_ROUNDS
+    std::string m_onlyGame;                // KHY_PARTY_GAME
+    int m_forcedRounds = 0;                // KHY_PARTY_ROUNDS
     bool m_oneGame = false;                // this show is one game (Mode: One game)
     bool m_byVote = false;                 // the players pick each game (Next game: Vote)
     bool m_rosterChanged = false;
@@ -268,14 +268,14 @@ private:
     float m_cameraDistance = 5.5f;         // Settings > Camera: how far behind your bean
 
     // The level: static boxes in one mesh; parts that move or break.
-    std::vector<kke::Vertex> m_levelV;
+    std::vector<khy::Vertex> m_levelV;
     std::vector<uint32_t> m_levelI;
-    std::unique_ptr<kke::DynamicMeshRenderer> m_level;
-    std::vector<kke::RigidWorld::BodyId> m_statics;
+    std::unique_ptr<khy::DynamicMeshRenderer> m_level;
+    std::vector<khy::RigidWorld::BodyId> m_statics;
     std::vector<Part> m_parts;
-    std::vector<kke::RigidWorld::BodyId> m_stage;
-    std::unique_ptr<kke::DynamicMeshRenderer> m_stageMesh;
-    kke::Camera m_overview;                // Overview games, the lobby and the podium
+    std::vector<khy::RigidWorld::BodyId> m_stage;
+    std::unique_ptr<khy::DynamicMeshRenderer> m_stageMesh;
+    khy::Camera m_overview;                // Overview games, the lobby and the podium
 
     // HUD.
     struct PlayerHud {
@@ -302,7 +302,7 @@ private:
         bool show = false, card = false, table = false, vote = false;
     };
     Hud m_hud;
-    std::unique_ptr<kke::ui::Page> m_hudPage; // ui/party_hud.rml
+    std::unique_ptr<khy::ui::Page> m_hudPage; // ui/party_hud.rml
 };
 
 } // namespace party

@@ -8,7 +8,7 @@
 
 #include <string>
 
-namespace kke_crowd {
+namespace khy_crowd {
 
 enum class CityThing : unsigned char {
     Road, RoadBare, Crossing, Sidewalk,
@@ -29,4 +29,4 @@ std::string cityWant(CityThing thing);
 // How many things the kit answered (the rest use their built-in name), and the kit's pack ("" none).
 int cityKitPicks(std::string* pack = nullptr);
 
-} // namespace kke_crowd
+} // namespace khy_crowd

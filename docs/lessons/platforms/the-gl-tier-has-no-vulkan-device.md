@@ -9,7 +9,7 @@ tasks: [158]
 tags: [opengl, gl tier, windows, textures, crash, breakable, decals]
 what: "On Windows, where OpenGL is picked automatically on older GPUs, a game with textured breakable walls crashed as it started."
 why: "Application::textureSet made its bind group with the Vulkan device, which is null on the OpenGL tier."
-how: "Code that runs on both tiers uses gpu() and Texture::ref(). The GL tier clears its texture caches before the context goes. Run every new drawing feature once with KKE_RENDERER=gl."
+how: "Code that runs on both tiers uses gpu() and Texture::ref(). The GL tier clears its texture caches before the context goes. Run every new drawing feature once with KHY_RENDERER=gl."
 purpose: Any engine function a module can call on either renderer.
 settings: []
 proof: []

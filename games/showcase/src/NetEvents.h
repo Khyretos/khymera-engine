@@ -1,10 +1,10 @@
 #pragma once
-// kke_demo's game events and spawned-object descriptions (NetModule
+// khy_demo's game events and spawned-object descriptions (NetModule
 // sendEvent / spawn), serialized the docs/NETWORKING.md way: one
 // function per message for both directions.
 
-#if KKE_ENABLE_NET
-#include "kke/net/BitStream.h"
+#if KHY_ENABLE_NET
+#include "khy/net/BitStream.h"
 
 #include <glm/glm.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -12,7 +12,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace kke_showcase::netev {
+namespace khy_showcase::netev {
 
 // Game event kinds (a uint16_t on the wire, NetModule::sendEvent).
 constexpr uint16_t kEventShoot = 1;    // anyone: a ball from the camera (the host relays it)
@@ -22,7 +22,7 @@ constexpr uint16_t kEventSpawnRow = 4; // client -> host: a spawn menu row (made
 constexpr uint16_t kEventCarry = 5;    // client -> host: picked up / put down a replicated body
 constexpr uint16_t kEventThrow = 6;    // client -> host: threw what it carried
 // Spawned-object kind (NetModule::spawn): a spawn menu prop. Script
-// spawns use 0x4Cxx (kke/net/ScriptSpawns.h).
+// spawns use 0x4Cxx (khy/net/ScriptSpawns.h).
 constexpr uint16_t kSpawnProp = 0x5301;
 
 inline const glm::vec3 kWorldMin(-4096.0f, -512.0f, -4096.0f), kWorldMax(4096.0f, 1536.0f, 4096.0f);
@@ -86,15 +86,15 @@ template <typename Stream> bool serialize(Stream& s, PropDesc& d) {
 template <typename T> std::vector<uint8_t> pack(T value) {
     std::vector<uint8_t> out;
     {
-        kke::net::WriteStream w(out);
+        khy::net::WriteStream w(out);
         serialize(w, value);
     }
     return out;
 }
 template <typename T> bool unpack(const std::vector<uint8_t>& data, T& value) {
-    kke::net::ReadStream r(data.data(), data.size());
+    khy::net::ReadStream r(data.data(), data.size());
     return serialize(r, value) && r.ok();
 }
 
-} // namespace kke_showcase::netev
+} // namespace khy_showcase::netev
 #endif

@@ -1,5 +1,5 @@
 #include "Agility.h"
-#include "kke/Steps.h"
+#include "khy/Steps.h"
 
 #include "Scenery.h"
 
@@ -15,9 +15,9 @@ namespace {
 constexpr float kBin = 0.1f; // profile step, metres
 
 // Heights where a vertical line at (x, z) meets the model's triangles (model space).
-std::vector<float> hitsAt(const kke::ModelData& d, float x, float z) {
+std::vector<float> hitsAt(const khy::ModelData& d, float x, float z) {
     std::vector<float> ys;
-    for (const kke::ModelMesh& m : d.meshes) {
+    for (const khy::ModelMesh& m : d.meshes) {
         for (size_t i = 0; i + 2 < m.indices.size(); i += 3) {
             const glm::vec3& a = m.vertices[m.indices[i]].position;
             const glm::vec3& b = m.vertices[m.indices[i + 1]].position;
@@ -123,7 +123,7 @@ ObstaclePose traverse(const Obstacle& o, float t, float dogHeight) {
     return p;
 }
 
-void AgilityCourse::build(command_kit::Scenery& scenery, kke::ModelModule& models) {
+void AgilityCourse::build(command_kit::Scenery& scenery, khy::ModelModule& models) {
     struct Spec {
         Obstacle::Kind kind;
         const char* asset;
@@ -153,7 +153,7 @@ void AgilityCourse::build(command_kit::Scenery& scenery, kke::ModelModule& model
         const bool alongX = s.kind == Obstacle::Kind::Weave;
         const float placeYaw = alongX ? 90.0f - s.yaw : -s.yaw;
         o.model = scenery.place(s.asset, s.centre, placeYaw, 1.0f, true, dogs);
-        const kke::ModelData* d = o.model ? models.model(models.instanceModel(o.model)) : nullptr;
+        const khy::ModelData* d = o.model ? models.model(models.instanceModel(o.model)) : nullptr;
         if (d) {
             // Measure it: the line across it (model space) and its length along that line.
             auto at = [&](float along, float lateral) {
@@ -182,8 +182,8 @@ void AgilityCourse::build(command_kit::Scenery& scenery, kke::ModelModule& model
             case Obstacle::Kind::Weave: {
                 // Poles: where the mesh stands high, in clusters along the row.
                 std::vector<float> xs;
-                for (const kke::ModelMesh& m : d->meshes)
-                    for (const kke::ModelVertex& v : m.vertices)
+                for (const khy::ModelMesh& m : d->meshes)
+                    for (const khy::ModelVertex& v : m.vertices)
                         if (v.position.y > 0.4f) xs.push_back(v.position.x);
                 std::sort(xs.begin(), xs.end());
                 float sum = 0.0f;
@@ -202,7 +202,7 @@ void AgilityCourse::build(command_kit::Scenery& scenery, kke::ModelModule& model
             }
             case Obstacle::Kind::Ramp:
             case Obstacle::Kind::SeeSaw: {
-                for (const float a : kke::steps<float>(lo, hi + 1e-3f, kBin)) {
+                for (const float a : khy::steps<float>(lo, hi + 1e-3f, kBin)) {
                     const std::vector<float> ys = at(a, 0.0f);
                     o.profile.push_back(ys.empty() ? 0.0f : ys.back());
                 }

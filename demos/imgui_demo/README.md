@@ -19,7 +19,7 @@ No screenshot of this demo is in `docs/website/static/media/`.
 ## Run it
 
 The executable is `imgui_demo` ([CMakeLists.txt](CMakeLists.txt)). It is
-always built: no `KKE_ENABLE_*` option guards it, and the `default`
+always built: no `KHY_ENABLE_*` option guards it, and the `default`
 preset includes it ([docs/BUILDING.md](../../docs/BUILDING.md)).
 
 ```bash
@@ -28,13 +28,13 @@ cd build/bin
 ./demos/imgui_demo
 ```
 
-`KKE_SKIP_INTRO=1 ./demos/imgui_demo` skips the logo intro (developer builds).
+`KHY_SKIP_INTRO=1 ./demos/imgui_demo` skips the logo intro (developer builds).
 
 ImGui remembers window positions and sizes in `imgui.ini` in the folder
 you run from. Delete it to get the first-run layout back (docs/AI_GUIDE.md
 warns that a stale `imgui.ini` silently overrides layout changes).
 
-In a shipping build (`-DKKE_SHIPPING=ON`) this demo shows only the grid:
+In a shipping build (`-DKHY_SHIPPING=ON`) this demo shows only the grid:
 the engine compiles out every module's ImGui panel (see "Design
 decisions").
 
@@ -76,14 +76,14 @@ that is set back to `true` every frame.
 [main.cpp](src/main.cpp):
 
 ```cpp
-kke::Application app("Khymera Engine - ImGui Demo", 1280, 720);
+khy::Application app("Khymera Engine - ImGui Demo", 1280, 720);
 app.setMood("studio");
 
-app.addModule<kke::GridModule>();
-app.addModule<kke::OrbitCameraModule>();
-app.addModule<kke_demo::ImGuiShowcaseModule>();
-app.addModule<kke::DebugControlModule>();
-app.addModule<kke::StatsModule>();
+app.addModule<khy::GridModule>();
+app.addModule<khy::OrbitCameraModule>();
+app.addModule<khy_demo::ImGuiShowcaseModule>();
+app.addModule<khy::DebugControlModule>();
+app.addModule<khy::StatsModule>();
 ```
 
 - `GridModule` draws a fading grid on the Y=0 plane (a pipeline with no
@@ -129,7 +129,7 @@ void ImGuiShowcaseModule::renderUi() {
 This is the pattern every ImGui panel in the engine follows:
 
 1. Override `renderUi()` in your module (declared in
-   [kke/Module.h](../../engine/include/kke/Module.h): "build any ImGui::
+   [khy/Module.h](../../engine/include/khy/Module.h): "build any ImGui::
    panels this module wants on screen").
 2. Optionally place the window the first time only
    (`ImGuiCond_FirstUseEver`), so the player's own moves, saved in
@@ -163,7 +163,7 @@ CMake into the build folder's `_deps`).
   the overlay is always visible.
 - `Module::setUiVisible(false)` hides one module's panels only, without
   that module needing its own "show panel" flag (the sandbox uses it).
-- `KKE_HIDE_UI=1` starts with every module's panels hidden, for clean
+- `KHY_HIDE_UI=1` starts with every module's panels hidden, for clean
   screenshots.
 
 ## ImGui or RmlUi?
@@ -174,7 +174,7 @@ The repository is consistent on this:
 |---|---|---|
 | Who it is for | You, the developer | The player |
 | What the docs call it | "Developer debug panels" ([DEPENDENCIES.md](../../docs/DEPENDENCIES.md)); "Debug UI ... performance overlay, per-module debug panels" ([HISTORY.md](../../docs/HISTORY.md)); "`renderUi` (developer ImGui panel)" (the cpp-module skill) | "Game UI ... HTML/CSS-inspired" ([HISTORY.md](../../docs/HISTORY.md)); "RmlUi (HTML/CSS-style game UI)" ([README.md](../../README.md)) |
-| In a shipping build | **Gone.** `-DKKE_SHIPPING=ON` compiles out every `renderUi()` call and forces the overlay hidden ([kke/DevTools.h](../../engine/include/kke/DevTools.h), [ANTI_CHEAT.md](../../docs/ANTI_CHEAT.md) "Shipping builds") | Always there |
+| In a shipping build | **Gone.** `-DKHY_SHIPPING=ON` compiles out every `renderUi()` call and forces the overlay hidden ([khy/DevTools.h](../../engine/include/khy/DevTools.h), [ANTI_CHEAT.md](../../docs/ANTI_CHEAT.md) "Shipping builds") | Always there |
 | Where it lives | `renderUi()` in any module, code only | `.rml` / `.rcss` files plus a data model in C++, or `ui.load` from Lua |
 | Styling | ImGui's dark style, the same for every panel | Full RCSS: gradients, animations, transitions, `dp` scaling with the window and a UI-scale setting |
 | Controller | Not enabled; mouse and keyboard | Built in: D-pad / stick focus, A to press, button prompts ([INPUT.md](../../docs/INPUT.md)) |
@@ -196,7 +196,7 @@ The anti-cheat doc gives the reason for compiling ImGui out rather than
 hiding it: "a switch is a byte in a file or in memory, and flipping bytes
 is what cheat tools do." Code that is not in the binary cannot be turned
 back on. For your own developer-only code outside `renderUi()`, use the
-same switch: `if constexpr (kke::dev::kEnabled) { ... }`.
+same switch: `if constexpr (khy::dev::kEnabled) { ... }`.
 
 ## Design decisions
 
@@ -218,7 +218,7 @@ same switch: `if constexpr (kke::dev::kEnabled) { ... }`.
   `main.cpp`: they "provide minimal 3D backdrop/context so the UI isn't
   floating over a flat void".
 - **ImGui is compiled out of shipping builds, not hidden.** From
-  `kke/DevTools.h`, quoted above: a setting can be flipped by a cheat
+  `khy/DevTools.h`, quoted above: a setting can be flipped by a cheat
   tool, missing code cannot.
 
 ## Tuning
@@ -226,22 +226,22 @@ same switch: `if constexpr (kke::dev::kEnabled) { ... }`.
 | What | Where | Value | Effect |
 |---|---|---|---|
 | Orientation panel position and size | `ImGuiShowcaseModule::renderUi()` | (10, 10), 340 x 100, first use only | Where the note appears on a fresh `imgui.ini`. |
-| Camera start | `OrbitCameraModule` defaults ([kke/modules/OrbitCameraModule.h](../../engine/include/kke/modules/OrbitCameraModule.h)) | distance 3.5, pitch 0.5, yaw -0.6, target at the origin | Pass your own values to the constructor, as the RmlUi demo does. |
+| Camera start | `OrbitCameraModule` defaults ([khy/modules/OrbitCameraModule.h](../../engine/include/khy/modules/OrbitCameraModule.h)) | distance 3.5, pitch 0.5, yaw -0.6, target at the origin | Pass your own values to the constructor, as the RmlUi demo does. |
 | Auto-orbit | "Camera" panel | off by default here, -180 to 180 deg/s | Spins the view. |
 | Window layout | `imgui.ini` in the run folder | | Delete to reset. |
-| Panels shown | `Module::setUiVisible()`, `KKE_HIDE_UI=1`, `DebugUi::setVisible()` | | Hide one module's panels, all panels at start, or the whole overlay. |
+| Panels shown | `Module::setUiVisible()`, `KHY_HIDE_UI=1`, `DebugUi::setVisible()` | | Hide one module's panels, all panels at start, or the whole overlay. |
 
 ## Engine features it uses
 
 | Feature | Header / module | Doc |
 |---|---|---|
 | ImGui backend (SDL3 + Vulkan), overlay visibility | [engine/src/DebugUi.h](../../engine/src/DebugUi.h) | [DEPENDENCIES.md](../../docs/DEPENDENCIES.md) (Dear ImGui v1.93.0, MIT) |
-| `renderUi()` panels, `setUiVisible()` | [kke/Module.h](../../engine/include/kke/Module.h) | [docs/skills/cpp-module](../../docs/skills/cpp-module/SKILL.md) |
-| Developer tools compiled out of shipping builds | [kke/DevTools.h](../../engine/include/kke/DevTools.h) | [ANTI_CHEAT.md](../../docs/ANTI_CHEAT.md) |
-| Reference grid | `GridModule` ([kke/modules/GridModule.h](../../engine/include/kke/modules/GridModule.h)) | |
-| Orbit camera with UI mouse capture | `OrbitCameraModule` ([kke/modules/OrbitCameraModule.h](../../engine/include/kke/modules/OrbitCameraModule.h)) | |
-| Pause, single step, emergency log | `DebugControlModule` ([kke/modules/DebugControlModule.h](../../engine/include/kke/modules/DebugControlModule.h)) | |
-| FPS, CPU and GPU frame time | `StatsModule` ([kke/modules/StatsModule.h](../../engine/include/kke/modules/StatsModule.h)) | [OPTIMIZATION.md](../../docs/OPTIMIZATION.md) |
+| `renderUi()` panels, `setUiVisible()` | [khy/Module.h](../../engine/include/khy/Module.h) | [docs/skills/cpp-module](../../docs/skills/cpp-module/SKILL.md) |
+| Developer tools compiled out of shipping builds | [khy/DevTools.h](../../engine/include/khy/DevTools.h) | [ANTI_CHEAT.md](../../docs/ANTI_CHEAT.md) |
+| Reference grid | `GridModule` ([khy/modules/GridModule.h](../../engine/include/khy/modules/GridModule.h)) | |
+| Orbit camera with UI mouse capture | `OrbitCameraModule` ([khy/modules/OrbitCameraModule.h](../../engine/include/khy/modules/OrbitCameraModule.h)) | |
+| Pause, single step, emergency log | `DebugControlModule` ([khy/modules/DebugControlModule.h](../../engine/include/khy/modules/DebugControlModule.h)) | |
+| FPS, CPU and GPU frame time | `StatsModule` ([khy/modules/StatsModule.h](../../engine/include/khy/modules/StatsModule.h)) | [OPTIMIZATION.md](../../docs/OPTIMIZATION.md) |
 | Moods | `Application::setMood` | [MOODS.md](../../docs/MOODS.md) |
 
 ## Assets
@@ -271,8 +271,8 @@ your own game while you build it.
 5. **Give players a way to hide them** if the game has a settings menu:
    the "Developer overlay" setting in `SettingsModule` does it (see the
    RmlUi showcase's F1).
-6. **Keep developer-only logic behind `kke::dev::kEnabled`** and read
-   debug environment variables with `kke::dev::env` / `kke::dev::flag`,
+6. **Keep developer-only logic behind `khy::dev::kEnabled`** and read
+   debug environment variables with `khy::dev::env` / `khy::dev::flag`,
    so a shipping build drops them.
 7. **Build the player's UI in RmlUi**, starting from
    [../rmlui_demo/README.md](../rmlui_demo/README.md).
@@ -280,7 +280,7 @@ your own game while you build it.
 Pitfalls:
 
 - Anything in an ImGui panel is missing from a shipping build. Test a
-  `-DKKE_SHIPPING=ON` build before you rely on a panel.
+  `-DKHY_SHIPPING=ON` build before you rely on a panel.
 - Two windows with the same title are the same window. Use `##suffix`
   in labels to make IDs unique (ImGui's own "ID Stack" tool in the demo
   window shows why).

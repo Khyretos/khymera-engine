@@ -1,12 +1,12 @@
-// Credit: see kke/ShadowMap.h.
+// Credit: see khy/ShadowMap.h.
 // The Vulkan half of Application: the parts that drive the Vulkan renderer
 // (its frame, its passes and their lighting inputs). Application.cpp keeps the
 // game loop, the modules and the settings; it calls in here (task 221).
-#include "kke/Application.h"
-#include "kke/SettingsCatalog.h"
-#include "kke/Gui.h"
+#include "khy/Application.h"
+#include "khy/SettingsCatalog.h"
+#include "khy/Gui.h"
 #include "ApplicationParts.h"
-#include "kke/InputEvent.h"
+#include "khy/InputEvent.h"
 #include "VulkanViews.h"
 #include "VulkanRenderer.h"
 #include "VulkanShadowMap.h"
@@ -16,69 +16,69 @@
 #include "VulkanGpuDevice.h"
 #include "VulkanCommandList.h"
 #include "VulkanDevice.h"
-#include "kke/TextureStreaming.h"
+#include "khy/TextureStreaming.h"
 #include "VirtualTexture.h"
-#include "kke/Parse.h"
-#include "kke/RuntimeFolder.h"
-#include "kke/GlFrame.h"
-#include "kke/Timers.h"
-#include "kke/rhi/GlDevice.h"
+#include "khy/Parse.h"
+#include "khy/RuntimeFolder.h"
+#include "khy/GlFrame.h"
+#include "khy/Timers.h"
+#include "khy/rhi/GlDevice.h"
 #include "Xr.h"
-#include "kke/modules/XrModule.h"
-#include "kke/InputDevices.h"
+#include "khy/modules/XrModule.h"
+#include "khy/InputDevices.h"
 #include "backends/sdl/TestHarness.h"
-#include "kke/Random.h"
+#include "khy/Random.h"
 #include "SkyRenderer.h"
 #include "BehindPass.h"
 #include "ClusterLightPass.h"
 #include "DecalTextures.h"
 #include "ShadowRayPass.h"
 #include "PathTracePass.h"
-#include "kke/PathTrace.h"
+#include "khy/PathTrace.h"
 #include "ContactShadowPass.h"
 #include "LightProbeTextures.h"
 #include "CloudNoiseTextures.h"
 #include "CloudPass.h"
-#include "kke/modules/EditorModule.h"
+#include "khy/modules/EditorModule.h"
 #include "modules/LiveLinkModule.h"
-#include "kke/modules/DroneCameraModule.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/modules/ThumbnailModule.h"
-#include "kke/EditorWatch.h"
-#include "kke/modules/RigidBodyModule.h"
+#include "khy/modules/DroneCameraModule.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/modules/ThumbnailModule.h"
+#include "khy/EditorWatch.h"
+#include "khy/modules/RigidBodyModule.h"
 #include "VolumetricFogPass.h"
 #include "RefractionRays.h"
 #include "ReflectionPass.h"
 #include "ScreenGiPass.h"
-#include "kke/Capabilities.h"
-#include "kke/Accessibility.h"
-#include "kke/CrashReporter.h"
-#include "kke/server/CrashUploader.h"
-#include "kke/AssetCatalog.h"
-#include "kke/Localization.h"
-#include "kke/Printf.h"
-#include "kke/Profiler.h"
-#include "kke/GameManifest.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Capabilities.h"
+#include "khy/Accessibility.h"
+#include "khy/CrashReporter.h"
+#include "khy/server/CrashUploader.h"
+#include "khy/AssetCatalog.h"
+#include "khy/Localization.h"
+#include "khy/Printf.h"
+#include "khy/Profiler.h"
+#include "khy/GameManifest.h"
+#include "khy/modules/ScriptModule.h"
 #include "QueueWait.h"
 #include "UploadQueue.h"
 #include "RayScene.h"
-#include "kke/SphereImpostors.h"
-#include "kke/Mood.h"
-#include "kke/ProbeMeshScene.h"
-#include "kke/ProbeTransfer.h"
-#include "kke/Hash.h"
-#include "kke/modules/ModelModule.h"
-#include "kke/EngineSettings.h"
+#include "khy/SphereImpostors.h"
+#include "khy/Mood.h"
+#include "khy/ProbeMeshScene.h"
+#include "khy/ProbeTransfer.h"
+#include "khy/Hash.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/EngineSettings.h"
 #include "LogoIntro.h"
-#include "kke/DevTools.h"
-#include "kke/BenchRecorder.h"
-#include "kke/BenchmarkReport.h"
-#include "kke/Picking.h"
+#include "khy/DevTools.h"
+#include "khy/BenchRecorder.h"
+#include "khy/BenchmarkReport.h"
+#include "khy/Picking.h"
 #include "PipelineCache.h"
-#include "kke/Platform.h"
+#include "khy/Platform.h"
 #include <cstdlib>
-#include "kke/Log.h"
+#include "khy/Log.h"
 #include "VulkanCheck.h"
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -107,7 +107,7 @@
 #include <utility>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 template <class T>
 void BackendDelete<T>::operator()(T* object) const {
@@ -137,7 +137,7 @@ template struct BackendDelete<VulkanShadowMap>;
 // The constructor's Vulkan half: the headset, the device and renderer, and what
 // the settings need before any module makes a pipeline. False on the GL tier.
 bool Application::startVulkan(const std::string& title) {
-    // A VR headset (ENG-F20, kke/Xr.h): its runtime says what the Vulkan
+    // A VR headset (ENG-F20, khy/Xr.h): its runtime says what the Vulkan
     // device needs, so it starts before the device is made.
     std::unique_ptr<XrSession> headset;
     if (xr::wanted()) {
@@ -153,7 +153,7 @@ bool Application::startVulkan(const std::string& title) {
     if (headset) addModule<XrModule>(std::move(headset));
     {
         // The game's own defaults (game.json "settings"): the hardware target's defaults are changed by them, the player's saved
-        // settings and KKE_MSAA and the like are applied over that.
+        // settings and KHY_MSAA and the like are applied over that.
         std::string folder;
         if (const ScriptModule* scripts = getModule<ScriptModule>()) folder = scripts->gameFolder();
         m_gameSettingsJson = currentProjectManifest(folder).settingsJson;
@@ -161,7 +161,7 @@ bool Application::startVulkan(const std::string& title) {
     }
     {
         // A CPU-only Vulkan device draws every pixel and triangle on the CPU:
-        // the automatic target moves to software-gpu (kke/HardwareTarget.h),
+        // the automatic target moves to software-gpu (khy/HardwareTarget.h),
         // and the budget with it.
         VkPhysicalDeviceProperties props{};
         vkGetPhysicalDeviceProperties(m_renderer->device().physicalDevice(), &props);
@@ -170,7 +170,7 @@ bool Application::startVulkan(const std::string& title) {
             m_target = refined;
             log::get("Application")->info("Hardware target: {} ({})", m_target.target->name, m_target.reason);
             EngineSettings defaults = targetDefaultSettings();
-            if (const char* all = dev::env("KKE_USE_EVERYTHING"); all && *all == '1') defaults.performance.useEverything = true;
+            if (const char* all = dev::env("KHY_USE_EVERYTHING"); all && *all == '1') defaults.performance.useEverything = true;
             setResourceBudget(computeBudget(defaults, usableCpuCount()));
         }
     }
@@ -179,15 +179,15 @@ bool Application::startVulkan(const std::string& title) {
         // MSAA is baked into every scene pipeline, so it's chosen here,
         // before any module creates one: the saved setting (settings.json
         // next to the executable, as SettingsModule writes it), off on a
-        // software rasteriser (min-spec), KKE_MSAA=n overrides both.
+        // software rasteriser (min-spec), KHY_MSAA=n overrides both.
         EngineSettings saved = loadSettingsFile("settings.json", nullptr, targetDefaultSettings());
         saved.sanitize();
         int msaa = m_renderer->device().isSoftwareRasterizer() ? 1 : saved.graphics.msaa;
-        if (const char* env = dev::env("KKE_MSAA"); env && *env) msaa = std::max(1, kke::toInt(env));
+        if (const char* env = dev::env("KHY_MSAA"); env && *env) msaa = std::max(1, khy::toInt(env));
         m_renderer->setMsaaSamples(static_cast<uint32_t>(msaa));
-        // Keep the frame rate (kke/DynamicResolution.h): the player's setting, or KKE_DYNRES=1 / 0.
+        // Keep the frame rate (khy/DynamicResolution.h): the player's setting, or KHY_DYNRES=1 / 0.
         m_dynamicResolution = saved.performance.dynamicResolution;
-        if (const char* env = dev::env("KKE_DYNRES"); env && *env) m_dynamicResolution = kke::toInt(env) != 0;
+        if (const char* env = dev::env("KHY_DYNRES"); env && *env) m_dynamicResolution = khy::toInt(env) != 0;
         log::get("Application")->info("MSAA {}x{}", m_renderer->msaaSamples(),
                                       m_renderer->device().isSoftwareRasterizer() ? " (software rasteriser)" : "");
     }
@@ -195,7 +195,7 @@ bool Application::startVulkan(const std::string& title) {
     m_textureStreamer = std::make_unique<TextureStreamer>(*this);
     m_lightingBuffer->setTextureFeedback(m_textureStreamer->feedback());
     addFrameCompute(m_textureStreamer.get(), [this](const ComputeContext& ctx) { m_textureStreamer->frame(*ctx.list); });
-    // Software rays (ENG-F86) where there's no ray query, or KKE_SOFTWARE_RAYS=1.
+    // Software rays (ENG-F86) where there's no ray query, or KHY_SOFTWARE_RAYS=1.
     m_raysSoftware = m_renderer->device().softwareRays();
     return true;
 }
@@ -203,9 +203,9 @@ bool Application::startVulkan(const std::string& title) {
 // The constructor's Vulkan resources, after the settings: the shadow maps, the
 // default material, the developer UI.
 void Application::startVulkanResources() {
-    // KKE_RAY_SELFTEST=1: trace a few rays through a small scene on the GPU and
+    // KHY_RAY_SELFTEST=1: trace a few rays through a small scene on the GPU and
     // check them (ENG-F02), so a driver's ray tracing is known good or not.
-    if (const char* env = dev::env("KKE_RAY_SELFTEST"); env && env[0] == '1') {
+    if (const char* env = dev::env("KHY_RAY_SELFTEST"); env && env[0] == '1') {
         std::string report;
         // No ray query (MoltenVK, older GPUs) is not a failure: there is nothing to test.
         if (!m_renderer->device().rayQuery()) log::get("Application")->info("ray query self-test skipped: no ray query on this device");
@@ -217,7 +217,7 @@ void Application::startVulkanResources() {
             else log::get("Application")->error("software ray self-test failed: {}", report);
         }
     }
-    // Real shadow mapping — see kke::ShadowMap's own class comment for
+    // Real shadow mapping — see khy::ShadowMap's own class comment for
     // the full scope. 2048 is ShadowMap's own default resolution,
     // passed explicitly here anyway so the choice is visible at the
     // call site, not buried in a default argument.
@@ -246,7 +246,7 @@ void Application::startVulkanResources() {
     // multiplying into a fragment's albedo (see cube.frag) is an exact
     // no-op, so every object drawn through this shader keeps rendering
     // exactly as it did before this feature existed, unless it's given
-    // a real texture of its own (see kke::Texture, CubeModule).
+    // a real texture of its own (see khy::Texture, CubeModule).
     {
         const uint8_t whitePixel[4] = { 255, 255, 255, 255 };
         m_defaultWhiteTexture = std::make_unique<Texture>(gpu(), whitePixel, 1, 1);
@@ -345,7 +345,7 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
     m_renderer->setDofCamera(proj, dt);
     m_renderer->setOcclusionSingleView(viewCount == 1); // its depth map is the first view's
 
-    // Cascaded shadow maps (kke::ShadowMap) from the key light (lights[0])
+    // Cascaded shadow maps (khy::ShadowMap) from the key light (lights[0])
     // only. Each view's frustum, out to kShadowDistance, is cut into
     // ShadowMap::kCascades slices, nearest first, each drawn into its own
     // tile of the map, so near shadows are sharp and far ones still exist.
@@ -460,12 +460,12 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
         if (m_harness && !m_harness->shots.empty()) m_skyRenderer->setAsyncReflections(false);
     }
     if (m_skyRenderer) {
-        KKE_ENGINE_SECTION("sky prepare");
+        KHY_ENGINE_SECTION("sky prepare");
         skyEnv = &m_skyRenderer->prepare(m_lighting.sky, m_lighting.fog, m_lighting.ambientColor);
     }
     m_bakeSky = skyEnv ? skyEnv->ambient : SkySH::constant(m_lighting.ambientColor);
     {
-        KKE_ENGINE_SECTION("light probes");
+        KHY_ENGINE_SECTION("light probes");
         autoBakeLightProbes(dt);
         stepLightProbeBake();
         stepLiveLightProbes(dt);
@@ -473,7 +473,7 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
     // Ground mist: after the modules pushed it this frame, before the lit shaders read it. It drifts with
     // the weather's wind unless the game set its own (setGroundMistWind).
     if (m_groundMist) {
-        KKE_ENGINE_SECTION("ground mist");
+        KHY_ENGINE_SECTION("ground mist");
         const auto mistStart = std::chrono::steady_clock::now();
         m_groundMist->setWind(m_groundMistWindSet ? m_groundMistWind : m_lighting.weather.wind);
         m_groundMist->follow(m_groundMistFocusSet ? m_groundMistFocus : m_camera.position);
@@ -521,7 +521,7 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
             else if (m_harness && (c.tag & Harness::kTag)) m_harness->save(std::move(c));
             else if (m_benchShots) m_benchShots->keep(c.tag, std::move(c));
         }
-        // The frame-rate readout leaves the copy and the hand-over out (kke/FpsCounter.h): a
+        // The frame-rate readout leaves the copy and the hand-over out (khy/FpsCounter.h): a
         // recorded video shows the game's frame rate, not the recording's.
         if (!captures.empty()) {
             const double saving = m_renderer->takeCaptureSeconds() + std::chrono::duration<double>(BenchClock::now() - handOver).count();
@@ -565,7 +565,7 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
         // Volumetric fog (ENG-F03): this frame's grid, lit after the shadow pass, read by this frame's shading.
         // The ground mist is drawn per pixel (lighting_ubo.glsl groundMistAlong), not in the grid, but the
         // misty air above it is the mood's fog with its light shafts: mist to draw turns the grid on too
-        // (setGroundMistFogGrid(false) or KKE_MIST_FOG_GRID=0: the plain fog above it instead, cheaper).
+        // (setGroundMistFogGrid(false) or KHY_MIST_FOG_GRID=0: the plain fog above it instead, cheaper).
         const bool mistOn = m_groundMist && m_groundMistAmount > 0.0f;
         const bool fogVolumeOn = (m_volumetricFogOn || (mistOn && m_groundMistFogGrid)) && viewCount == 1 && m_lighting.fog.enabled && !m_sceneCovered;
         bool cloudPassOn = false; // decided with the first view's lighting (volumetric clouds' noise ready)
@@ -588,12 +588,12 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
             m_shadowRayPass->prepare(sceneExtent);
         }
         const bool shadowRaysReady = shadowRaysOn && m_shadowRayPass->ready();
-        // The path-traced reference view (task 68b, kke/PathTrace.h): one camera, ray query only (it says why when not).
+        // The path-traced reference view (task 68b, khy/PathTrace.h): one camera, ray query only (it says why when not).
         const bool pathTraceOn = pathtrace::on() && viewCount == 1 && !m_sceneCovered;
         if (pathTraceOn && !hardwareRays) {
             pathtrace::Stats why;
             why.available = false;
-            why.reason = m_raysSoftware ? "off with software rays (KKE_SOFTWARE_RAYS): the path tracer needs ray query"
+            why.reason = m_raysSoftware ? "off with software rays (KHY_SOFTWARE_RAYS): the path tracer needs ray query"
                                         : "needs inline ray tracing (VK_KHR_ray_query), which this device does not have";
             pathtrace::report(why);
         }
@@ -652,7 +652,7 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
             for (const glm::vec4& s : m_decalSpheres) spheres.push_back({ s, glm::vec4(0.0f), glm::vec4(0.0f), glm::vec4(0.0f) });
             m_decalCells->upload(frameSlot, spheres);
         }
-        m_recordRays = shadowRaysOn || (reflOn && (m_reflections == Reflections::Kke || m_reflections == Reflections::Classic) &&
+        m_recordRays = shadowRaysOn || (reflOn && (m_reflections == Reflections::Khy || m_reflections == Reflections::Classic) &&
                                         hardwareRays) || (pathTraceOn && hardwareRays);
         for (uint32_t i = 0; i < viewCount; ++i) {
             if (i == 0 && giReady)
@@ -742,7 +742,7 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
                 drawViews[i].lighting->setReflections(VK_NULL_HANDLE, VK_NULL_HANDLE, VK_NULL_HANDLE, glm::mat4(1.0f), glm::vec2(0.0f),
                                                       m_reflectionSettings.maxRoughness);
             drawViews[i].lighting->setFrame(m_renderer->currentFrameIndex());
-            // The living sky: twinkle and meteors run on the frame clock (fixed under KKE_FIXED_DT and in
+            // The living sky: twinkle and meteors run on the frame clock (fixed under KHY_FIXED_DT and in
             // replays), wrapped every hour so the shader's sines stay precise.
             drawViews[i].lighting->setSky(drawnSkyLife(m_lighting.life, m_skyQuality), std::fmod(m_now, 3600.0f));
             drawViews[i].lighting->setEnvironmentMap(m_skyRenderer ? m_skyRenderer->reflections() : nullptr,
@@ -754,11 +754,11 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
         }
         passSetup.reset();
         {
-            KKE_ENGINE_SECTION("developer UI");
+            KHY_ENGINE_SECTION("developer UI");
             const VkExtent2D extent = m_renderer->extent();
             m_debugUi->beginFrame(windowSafeRect(), static_cast<float>(extent.width), static_cast<float>(extent.height)); // the panels use the whole window
         }
-        // Developer panels: compiled out of shipping builds (kke/DevTools.h).
+        // Developer panels: compiled out of shipping builds (khy/DevTools.h).
         // The players' UI (UiModule's RmlUi menus and HUDs) runs here too
         // and stays in them: without it a shipping build had no menus at all.
         for (Module* m : m_initOrder) {
@@ -787,7 +787,7 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
                 safeInvoke(m, "computeEveryFrame", [&] { m->computeEveryFrame(computeCtx); });
             }
         }
-        // The ground mist's drawn grid for this frame (kke::LightingBuffer::recordGroundMist), before
+        // The ground mist's drawn grid for this frame (khy::LightingBuffer::recordGroundMist), before
         // anything that shades with the lighting set.
         bool mistToWork = false;
         for (uint32_t i = 0; i < viewCount; ++i) mistToWork = mistToWork || drawViews[i].lighting->groundMistPending();
@@ -957,8 +957,8 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
         }
         if (reflOn && drawScene) {
             m_renderer->endScenePass();
-            // KKE ray tracing: this frame's stand-ins from every module that has them (built already when refraction traced).
-            const bool traced = (m_reflections == Reflections::Kke || m_reflections == Reflections::Classic) && hardwareRays;
+            // KHY ray tracing: this frame's stand-ins from every module that has them (built already when refraction traced).
+            const bool traced = (m_reflections == Reflections::Khy || m_reflections == Reflections::Classic) && hardwareRays;
             if (traced && !frameRays.built) buildRayScene(*m_commandList, view, skyEnv, frameRays);
             const Renderer::GpuZone z(*m_renderer, gpuZoneId("reflections"));
             m_reflectionPass->record(cmd, m_renderer->currentFrameIndex(), m_renderer->sceneImages(), view, proj, m_reflectionSettings,
@@ -1009,7 +1009,7 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
                 for (Module* m : m_initOrder)
                     if (m->overlayLast() == last) safeInvoke(m, "renderOverlay", [&] { m->renderOverlay(renderCtx); });
             const Renderer::GpuZone ui(*m_renderer, gpuZoneId("developer UI"));
-            KKE_ENGINE_SECTION("developer UI");
+            KHY_ENGINE_SECTION("developer UI");
             rhi::VulkanCommandList uiList(cmd);
             m_debugUi->render(uiList);
         }
@@ -1050,10 +1050,10 @@ struct NoBloom {
 } // namespace
 
 void Application::playIntro() {
-    if (dev::flag("KKE_SKIP_INTRO")) return;
+    if (dev::flag("KHY_SKIP_INTRO")) return;
     // The editor is a tool: it opens straight away (4.5 s of logo on every start, and again for each project opened
     // from the launcher, read as a slow or stuck start; the load screen still shows the logo while modules load).
-    if (const char* ed = dev::env("KKE_EDITOR"); !m_introOn || (ed && *ed == '1')) return;
+    if (const char* ed = dev::env("KHY_EDITOR"); !m_introOn || (ed && *ed == '1')) return;
     std::unique_ptr<LogoIntro> intro;
     try {
         intro = std::make_unique<LogoIntro>(*this);
@@ -1063,9 +1063,9 @@ void Application::playIntro() {
         log::get("Intro")->error("intro skipped: {}", e.what());
         return;
     }
-    // KKE_INTRO_AT=<seconds>: freeze the intro at that moment (screenshots).
+    // KHY_INTRO_AT=<seconds>: freeze the intro at that moment (screenshots).
     float freezeAt = -1.0f;
-    if (const char* at = dev::env("KKE_INTRO_AT"); at && *at) freezeAt = static_cast<float>(kke::toDouble(at));
+    if (const char* at = dev::env("KHY_INTRO_AT"); at && *at) freezeAt = static_cast<float>(khy::toDouble(at));
 
     // The intro's colours are final display colours: shown as they are.
     m_renderer->setPostParams(makePostParams(ToneMapper::None, 1.0f, ColorGrade{}));
@@ -1116,7 +1116,7 @@ void Application::playIntro() {
 // the modules' init() and from reportLoading(), so a long start never
 // looks like a frozen window (Kees cancelled starts that only needed time).
 void Application::startLoadScreen() {
-    const char* env = dev::env("KKE_LOAD_SCREEN");
+    const char* env = dev::env("KHY_LOAD_SCREEN");
     const bool off = (env && std::string(env) == "0") || m_bench || m_glFrame;
     if (off) {
         if (m_loadIntro) {
@@ -1189,7 +1189,7 @@ void Application::endLoadScreen() {
 
 void Application::showLoadScreen(const std::string& what) {
     if (m_loadIntro) return;
-    const char* env = dev::env("KKE_LOAD_SCREEN");
+    const char* env = dev::env("KHY_LOAD_SCREEN");
     if ((env && std::string(env) == "0") || m_bench || m_glFrame || !m_renderer) return;
     try {
         m_loadIntro = std::make_unique<LogoIntro>(*this);
@@ -1242,9 +1242,9 @@ void Application::addMeshesToRayScene(bool classic, rhi::CommandList& list, uint
     for (const RayDraw& d : m_rayDraws) {
         const DynamicMeshRenderer::RayView v = d.mesh->rayView(frame);
         if (v.indexCount < 3) continue;
-        // KKE takes small meshes as they are (a floor, a prop, a tentacle: a box round
+        // KHY takes small meshes as they are (a floor, a prop, a tentacle: a box round
         // those would cover the floor it stands on) and stands a box in for big ones.
-        if (!classic && v.indexCount / 3 > kKkeMeshTriangles) {
+        if (!classic && v.indexCount / 3 > kKhyMeshTriangles) {
             // A box round the vertices in their average colour: one unit box, scaled (nothing to rebuild when they change).
             if (!m_meshBox) m_meshBox = scene.addBox(glm::vec3(1.0f));
             RayMaterial m;
@@ -1295,7 +1295,7 @@ void Application::addMeshesToRayScene(bool classic, rhi::CommandList& list, uint
 
 void Application::buildRayScene(rhi::CommandList& list, const glm::mat4& view, const SkyEnvironment* sky, ReflectionRays& rays) {
     VkCommandBuffer cmd = rhi::VulkanCommandList::vk(list);
-    KKE_ENGINE_SECTION("ray scene build"); // also the capture's zone
+    KHY_ENGINE_SECTION("ray scene build"); // also the capture's zone
     const Renderer::GpuZone gpu(*m_renderer, gpuZoneId("ray scene build"));
     if (!m_rayScene) m_rayScene = std::make_unique<RayScene>(m_renderer->device(), m_raysSoftware ? RayScene::Mode::Software : RayScene::Mode::Hardware);
     m_rayScene->clear();
@@ -1308,11 +1308,11 @@ void Application::buildRayScene(rhi::CommandList& list, const glm::mat4& view, c
     RaySceneContext context{ m_reflections == Reflections::Classic || m_shadowRays == ShadowRays::Classic || pointRays || reference, &list,
                              m_renderer->currentFrameIndex() };
     {
-        KKE_PROFILE_SCOPE("ray scene: contributors");
+        KHY_PROFILE_SCOPE("ray scene: contributors");
         for (IRayContributor* c : findCapability<IRayContributor>()) c->addToRayScene(*m_rayScene, m_rayMaterials, context);
     }
     {
-        KKE_PROFILE_SCOPE("ray scene: meshes");
+        KHY_PROFILE_SCOPE("ray scene: meshes");
         addMeshesToRayScene(context.classic, list, context.frame);
     }
     rays.viewToWorld = glm::inverse(view);
@@ -1324,7 +1324,7 @@ void Application::buildRayScene(rhi::CommandList& list, const glm::mat4& view, c
     // Software rays (ENG-F86): this frame's instances sorted by where they stand seen from the sun, round the camera.
     m_rayScene->setSunGrid(rays.sunDirection, glm::vec3(rays.viewToWorld[3]), m_shadowRaySettings.maxDistance);
     {
-        KKE_PROFILE_SCOPE("ray scene: top level");
+        KHY_PROFILE_SCOPE("ray scene: top level");
         m_rayScene->build(cmd, context.frame);
     }
     rays.scene = m_rayScene.get();
@@ -1441,7 +1441,7 @@ DofSettings& Application::depthOfFieldSettings() {
 
 void Application::setMotionBlur(bool on) {
     m_motionBlurRequested = on;
-    // "Reduce motion" (docs/ACCESSIBILITY.md) wins over the setting, not over a developer's KKE_MOTION_BLUR.
+    // "Reduce motion" (docs/ACCESSIBILITY.md) wins over the setting, not over a developer's KHY_MOTION_BLUR.
     m_motionBlurOn = m_motionBlurEnv ? *m_motionBlurEnv : (on && !Accessibility::get().reduceMotion());
     if (m_renderer) m_renderer->setMotionBlur(m_motionBlurOn);
     updateSceneDepthReadable();
@@ -1483,7 +1483,7 @@ void Application::updateSceneDepthReadable() {
 
 void Application::setReflections(Reflections mode) {
     m_reflections = m_reflectionsEnv ? *m_reflectionsEnv : mode;
-    // Kke and classic trace rays only where the device can; screen space works everywhere.
+    // Khy and classic trace rays only where the device can; screen space works everywhere.
     updateSceneDepthReadable();
     if (m_reflections == Reflections::Off && m_reflectionPass) m_reflectionPass->invalidate();
 }
@@ -1546,11 +1546,11 @@ void Application::stepDynamicResolution() {
 
 void Application::setResourceBudget(const ResourceBudget& budget) {
     m_budget = budget;
-    // KKE_FULL_SPEED_IN_BACKGROUND=1 (developer builds; tools/check_game and
+    // KHY_FULL_SPEED_IN_BACKGROUND=1 (developer builds; tools/check_game and
     // kkrun set it): no background cap. Tests and demos run in windows that
     // don't have the focus (on soucouyant Kees is using the desktop), and
     // at 15 fps they measured the cap, not the game. Players keep the cap.
-    if (dev::flag("KKE_FULL_SPEED_IN_BACKGROUND")) m_budget.backgroundFrameRate = 0.0f;
+    if (dev::flag("KHY_FULL_SPEED_IN_BACKGROUND")) m_budget.backgroundFrameRate = 0.0f;
     m_frameRateLimit = budget.frameRateLimit;
     if (m_renderer) m_renderer->setRenderScale(budget.renderScale);
     log::get("Governor")->info("budget: {} worker thread(s), frame cap {}, background cap {}, render scale {:.2f}{}", budget.workerThreads,
@@ -1723,14 +1723,14 @@ void Application::setLightProbesLive(bool on, const ProbeBakeSettings& settings,
     });
 }
 
-// The GL tier (KKE_RENDERER=gl or gles, docs/plans/rhi.md R2): a GL context
-// and kke/GlFrame instead of the Vulkan Renderer. What the constructor makes
+// The GL tier (KHY_RENDERER=gl or gles, docs/plans/rhi.md R2): a GL context
+// and khy/GlFrame instead of the Vulkan Renderer. What the constructor makes
 // for Vulkan after this point (the lighting buffers, shadow maps, texture
 // streaming, the developer UI) is not made; the layouts every lit pipeline
 // names are.
 // Vulkan or the GL tier, whichever the window was made for (docs/plans/rhi.md
-// R4, kke/Window.h backend()). A device that won't start passes to the next
-// API in the start order, unless KKE_RENDERER forced it. Automatic, a
+// R4, khy/Window.h backend()). A device that won't start passes to the next
+// API in the start order, unless KHY_RENDERER forced it. Automatic, a
 // CPU-only Vulkan (lavapipe) weighs GL: on the GPU it draws far faster;
 // on the CPU too, Vulkan stays (it has every feature). With the editor
 // asked for, a CPU-only Vulkan stays as well: the editor draws only on
@@ -1738,7 +1738,7 @@ void Application::setLightProbesLive(bool on, const ProbeBakeSettings& settings,
 bool Application::startGpu() {
     auto logger = log::get("Application");
     bool weighingGl = false; // a CPU-only Vulkan was put down to try GL
-    const char* ed = dev::env("KKE_EDITOR");
+    const char* ed = dev::env("KHY_EDITOR");
     const bool editor = ed && *ed == '1' && !isExportedGame();
     for (;;) {
         const GpuBackend backend = m_window.backend();
@@ -1786,7 +1786,7 @@ bool Application::startGpu() {
         const std::string text = "The editor needs a graphics driver with Vulkan 1.3. This PC started with OpenGL, which plays games but "
                                  "can't show the editor. Update the graphics driver, or use a PC with a newer graphics card.";
         logger->error("{}", text);
-        if (!dev::env("KKE_QUIT_AT_FRAME")) m_window.showError("Khymera Engine editor", text); // a test run has no one to click it
+        if (!dev::env("KHY_QUIT_AT_FRAME")) m_window.showError("Khymera Engine editor", text); // a test run has no one to click it
     }
     logger->info("Renderer: {} ({})", gpuBackendName(m_window.backend()),
                  m_window.backendSource() == "default" ? std::string("automatic") : m_window.backendSource());
@@ -1829,4 +1829,4 @@ uint64_t Application::guiPixels(const std::string& key, const uint8_t* rgba, int
     return images.back().id;
 }
 
-} // namespace kke
+} // namespace khy

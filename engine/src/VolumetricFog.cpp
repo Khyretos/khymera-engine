@@ -1,10 +1,10 @@
-// Credit: see kke/VolumetricFog.h.
-#include "kke/VolumetricFog.h"
+// Credit: see khy/VolumetricFog.h.
+#include "khy/VolumetricFog.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 float volumetricSliceDistance(const VolumetricFogSettings& s, float slice) {
     return s.nearDistance * std::pow(s.farDistance / s.nearDistance, slice / static_cast<float>(s.slices));
@@ -29,4 +29,4 @@ std::vector<glm::vec4> integrateFogColumn(const VolumetricFogSettings& s, const 
     return out;
 }
 
-} // namespace kke
+} // namespace khy

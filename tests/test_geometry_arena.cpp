@@ -1,7 +1,7 @@
 // GeometryArena: the GPU-culled meshes' shared buffers. Its copies are replayed here on byte vectors, as the GPU
 // would run them, and every part must read back exactly its own bytes wherever the arena says it is, through
 // growths (one or several before a record), new levels of detail and parts placed between records.
-#include "kke/GeometryArena.h"
+#include "khy/GeometryArena.h"
 
 #include <gtest/gtest.h>
 
@@ -16,7 +16,7 @@ namespace {
 
 using Bytes = std::vector<uint8_t>;
 using BufferPtr = std::shared_ptr<Bytes>;
-using Arena = kke::GeometryArena<BufferPtr, const Bytes*>;
+using Arena = khy::GeometryArena<BufferPtr, const Bytes*>;
 constexpr uint32_t kStride = 12;
 
 Arena makeArena(uint64_t minBytes) {

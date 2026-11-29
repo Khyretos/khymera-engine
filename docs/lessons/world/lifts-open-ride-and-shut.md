@@ -40,12 +40,12 @@ demos/crowd_demo/src/TownDresser.cpp: `kitModel(ElevatorDoor)` keeps the file's 
 `liftLeaves(set)` makes them models of their own (or two steel leaves in the stand-in's doorway) with
 their slide distance; `liftDoors(piece, open, left, right)` places them. The crowd demo spawns them with
 each lift wall (CrowdDemoTown.cpp `spawnKit`) and moves them in `updateLifts`; the worlds demo's city
-spawns them shut. The interior walk (`KKE_CROWD_VIEW=inside`) holds 1 s at the door, 3.4 s inside the
+spawns them shut. The interior walk (`KHY_CROWD_VIEW=inside`) holds 1 s at the door, 3.4 s inside the
 car and 1.6 s at the top.
 
 ## How to check it
 
-`KKE_CROWD_VIEW=inside` video: the doors open before the camera reaches them, shut behind it, the car
+`KHY_CROWD_VIEW=inside` video: the doors open before the camera reaches them, shut behind it, the car
 rises with the camera (its lit ceiling stays overhead) and the doors open at the top. No frame passes
 through a closed leaf.
 

@@ -24,7 +24,7 @@ the origin".
 
 ## Proof [proven, cloud headless; PC and editor return theory]
 
-tools/editor/kinematic_lift_check.py (kke_demo, headless, a cube with a
+tools/editor/kinematic_lift_check.py (khy_demo, headless, a cube with a
 Kinematic body pushed up at 1 m/s for 24 frames): before the fix the model
 stayed at 1.000 m while the body rose to 1.400 m; after it both are at 1.400 m.
 The editor putting it back on return is not tested yet.

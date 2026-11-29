@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Wave Function Collapse (kke/Wfc.h, docs/WFC.md): give it pieces with named sides (the simple
+--- Wave Function Collapse (khy/Wfc.h, docs/WFC.md): give it pieces with named sides (the simple
 --- tiled model) or a small example map drawn by hand (the overlapping model), a grid size and a seed;
 --- it fills the grid so every neighbour fits, keeps the cells you fixed, the path connected and the
 --- counts you asked for, and backtracks when it gets stuck. The same seed always gives the same

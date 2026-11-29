@@ -49,8 +49,8 @@ at the bottom shows what each button does now.
 ## Run it
 
 ```bash
-./kke demo wfc
-KKE_OPTION_SCENE=town KKE_OPTION_SEED=7 ./kke demo wfc
+./khy demo wfc
+KHY_OPTION_SCENE=town KHY_OPTION_SEED=7 ./khy demo wfc
 ```
 
 Options (developer builds): `SCENE=dungeon|town`, `SEED=<n>`, `WATCH=0`
@@ -60,7 +60,7 @@ both scenes first and log how long they take), `AUTO=<seconds>` (a new seed
 by itself that long after each one stands, the other scene every second
 time; the benchmark suite uses it), `MIST=0` (no mist in the dungeon).
 `MAP=1` logs each dungeon's map as characters. `HITCHES=1` logs every frame over 33 ms with the engine parts that took
-longest (run it without `KKE_FIXED_DT`, which bakes the bounce light in one
+longest (run it without `KHY_FIXED_DT`, which bakes the bounce light in one
 go for screenshots).
 The last seed you looked at is kept and the demo opens on it again.
 
@@ -75,8 +75,8 @@ strands you. The player stands at the entrance as soon as the map is known, also
 Options: `RULES=static|zelda|diggable|none`, `KEYS=<n>`, `CRACKED=<n>`, `SHORTCUTS=<n>`,
 `FALLBACK=refill|spares|crawl`, `ROUTE=0` (no footprints).
 
-The dungeon demo can use the same generator: `KKE_OPTION_LAYOUT=wfc ./kke
-demo dungeon` (with `KKE_OPTION_SEED=<n>`).
+The dungeon demo can use the same generator: `KHY_OPTION_LAYOUT=wfc ./khy
+demo dungeon` (with `KHY_OPTION_SEED=<n>`).
 
 ## How to make one like it
 

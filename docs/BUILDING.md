@@ -14,7 +14,7 @@ You need packages for: a C++20 compiler + build tools, Vulkan
 development headers, X11/Wayland windowing libraries (SDL3 is built
 from source, so *its* build-time dependencies are yours too), and —
 only if you want the CGAL-based tetrahedralizer tool
-(`KKE_ENABLE_TETRAHEDRALIZER=ON`) — CGAL, Boost, GMP, MPFR, and Eigen3.
+(`KHY_ENABLE_TETRAHEDRALIZER=ON`) — CGAL, Boost, GMP, MPFR, and Eigen3.
 
 ### Debian / Ubuntu
 
@@ -46,7 +46,7 @@ sudo apt-get install -y \
 # what that one install uncovered (three real bugs, not just one).
 sudo apt-get install -y vulkan-validationlayers
 
-# Only needed for -DKKE_ENABLE_TETRAHEDRALIZER=ON:
+# Only needed for -DKHY_ENABLE_TETRAHEDRALIZER=ON:
 sudo apt-get install -y libcgal-dev libgmp-dev libmpfr-dev libboost-dev libeigen3-dev
 ```
 
@@ -63,7 +63,7 @@ sudo pacman -S --needed \
 # above for why.
 sudo pacman -S --needed vulkan-validation-layers
 
-# Only needed for -DKKE_ENABLE_TETRAHEDRALIZER=ON:
+# Only needed for -DKHY_ENABLE_TETRAHEDRALIZER=ON:
 sudo pacman -S --needed cgal boost boost-libs eigen
 ```
 
@@ -101,8 +101,8 @@ build below instead).
 A `default` preset also exists (`cmake --workflow --preset default`) --
 matches this project's actual default option values: FEMFX on (task 15j;
 off only in a browser), no tetrahedralizer, no GPU profiler (Lua is on).
-`-DKKE_ENABLE_FEMFX=OFF` gives the smallest, fastest build: the core
-engine, `kke_demo`, `imgui_demo`, `rmlui_demo` and the test suite, without
+`-DKHY_ENABLE_FEMFX=OFF` gives the smallest, fastest build: the core
+engine, `khy_demo`, `imgui_demo`, `rmlui_demo` and the test suite, without
 the games and demos that need FEMFX (tennis, physics, sea, jiggle, melt).
 FEMFX costs build time: see "FEMFX is on by default" below.
 
@@ -119,18 +119,18 @@ Two commands say which of the two a build uses (task 58):
 
 | Command | What it does |
 |---|---|
-| `cmake --workflow --preset cc0` (or `build-setup/build-cc0.sh`) | **Free CC0 assets only.** Works from a fresh clone, also in the cloud. Licensed and non-free packs are never looked for, even if they are on this machine: the asset search skips `assets/synty`, `assets/unity-store`, `assets/sprites`, `assets/sounds`, `assets/animations/mixamo` and `assets/animations/synty`, and ignores `KKE_ASSETS_DIR` and the other settings that point at a pack. A game that wants a pack falls back to its CC0 stand-in (the blockout shapes) or says what is missing; the log says once "CC0-only build: skipping ...". Output goes to `build-cc0/`. |
-| `build-setup/build-own.sh /path/that/holds/assets` | **Your own assets.** The same build, with the folder that holds your `assets/` baked in as the default `KKE_ASSET_ROOT`; setting `KKE_ASSET_ROOT` yourself still wins. Output goes to `build-own/`. The same in two commands (also the Windows steps): `cmake --preset own-assets -DKKE_OWN_ASSETS_DIR=/path/that/holds/assets`, then `cmake --build --preset own-assets`. Without a folder, a plain `cmake --workflow --preset everything` is also "own": it finds your packs the way ASSETS.md says. |
+| `cmake --workflow --preset cc0` (or `build-setup/build-cc0.sh`) | **Free CC0 assets only.** Works from a fresh clone, also in the cloud. Licensed and non-free packs are never looked for, even if they are on this machine: the asset search skips `assets/synty`, `assets/unity-store`, `assets/sprites`, `assets/sounds`, `assets/animations/mixamo` and `assets/animations/synty`, and ignores `KHY_ASSETS_DIR` and the other settings that point at a pack. A game that wants a pack falls back to its CC0 stand-in (the blockout shapes) or says what is missing; the log says once "CC0-only build: skipping ...". Output goes to `build-cc0/`. |
+| `build-setup/build-own.sh /path/that/holds/assets` | **Your own assets.** The same build, with the folder that holds your `assets/` baked in as the default `KHY_ASSET_ROOT`; setting `KHY_ASSET_ROOT` yourself still wins. Output goes to `build-own/`. The same in two commands (also the Windows steps): `cmake --preset own-assets -DKHY_OWN_ASSETS_DIR=/path/that/holds/assets`, then `cmake --build --preset own-assets`. Without a folder, a plain `cmake --workflow --preset everything` is also "own": it finds your packs the way ASSETS.md says. |
 
-The CMake option behind them is `KKE_ASSETS` (`own`, the default, or `cc0`); `cc0` with `KKE_OWN_ASSETS_DIR` set
+The CMake option behind them is `KHY_ASSETS` (`own`, the default, or `cc0`); `cc0` with `KHY_OWN_ASSETS_DIR` set
 is refused. CI runs the CC0 build and `python3 tools/ci/check_cc0_build.py build-cc0`, which fails if git tracks a
 licensed pack file or the build folder holds one, so nothing paid reaches the free download. To check a download
 too: `python3 tools/ci/check_cc0_build.py build-cc0 path/to/the/unpacked/download`.
 
 ### FEMFX is on by default
 
-`KKE_ENABLE_FEMFX` defaults to ON (task 15j), so a plain `cmake -B build` builds tennis and the deformable-physics demos
-and CI's plain Debug job (`-DKKE_WARNINGS_AS_ERRORS=ON`) compiles FEMFX on every push. It is OFF by default for the web
+`KHY_ENABLE_FEMFX` defaults to ON (task 15j), so a plain `cmake -B build` builds tennis and the deformable-physics demos
+and CI's plain Debug job (`-DKHY_WARNINGS_AS_ERRORS=ON`) compiles FEMFX on every push. It is OFF by default for the web
 export (Emscripten) only; the `low-end-pc` and `android-x86_64` presets, and the server's Docker build, set it OFF
 themselves.
 
@@ -138,7 +138,7 @@ Build cost (2026-11-25, GCC 13, Debug, 3 jobs, a cloud sandbox with 4 CPUs and 1
 recompiles the engine once, because the compile definition and the AVX2/FMA flags change for every file that includes FEMFX's headers. The
 FEMFX library is about 40 files; its demos (physics, sea, jiggle, melt, tennis) add their own. Everything that FEMFX turns on (the library, the
 engine, the tests and those demos) built in about 16 minutes here with no warnings. A machine that only needs the rigid-body side can
-keep the old speed with `-DKKE_ENABLE_FEMFX=OFF`. Note that `tennis` also needs voice chat (`KKE_ENABLE_VOICE`, on by default): with it
+keep the old speed with `-DKHY_ENABLE_FEMFX=OFF`. Note that `tennis` also needs voice chat (`KHY_ENABLE_VOICE`, on by default): with it
 off tennis fails to link, whatever FEMFX is set to.
 
 ### Building manually, without presets
@@ -149,9 +149,9 @@ rather than all of them:
 
 ```bash
 cmake -B build -G Ninja \
-    -DKKE_ENABLE_FEMFX=ON \
-    -DKKE_ENABLE_TETRAHEDRALIZER=ON \
-    -DKKE_ENABLE_GPU_PROFILER=ON \
+    -DKHY_ENABLE_FEMFX=ON \
+    -DKHY_ENABLE_TETRAHEDRALIZER=ON \
+    -DKHY_ENABLE_GPU_PROFILER=ON \
     -DENGINE_ENABLE_LUA=ON
 
 cmake --build build -j
@@ -162,7 +162,7 @@ to `OFF`.
 
 Headphone sound with Steam Audio's measured HRTF (docs/AUDIO.md
 "Steam Audio") is its own switch, not in any preset because the SDK is a
-180 MB download (Linux and Windows x64): add `-DKKE_ENABLE_STEAM_AUDIO=ON`.
+180 MB download (Linux and Windows x64): add `-DKHY_ENABLE_STEAM_AUDIO=ON`.
 It puts `libphonon.so` in `bin/lib/` (Linux) and `phonon.dll` next to each program (Windows). See the root `CMakeLists.txt`'s own `option(...)` calls for
 the exact list and what each one gates.
 
@@ -174,22 +174,22 @@ nothing here: the guard is the engine's own check, not the filesystem's.
 
 ### Unity build (clean builds and CI only)
 
-`-DKKE_UNITY_BUILD=ON` (off by default; the normal build is exactly as before) compiles the engine library in combined units of 16
+`-DKHY_UNITY_BUILD=ON` (off by default; the normal build is exactly as before) compiles the engine library in combined units of 16
 files. A clean build of the engine library is faster (the cpp-usage audit measured 281 s down to 159 s on 4 cores with 59 files left
 out; with the longer list below the gain is smaller, and not measured yet), but changing one `.cpp` recompiles its whole unit (about
-9 s became 20 s), so use it for a clean build or CI and leave it off for day-to-day work. About 130 of the engine's 430 files stay out of the units and build on their own (`KKE_UNITY_SKIP` in
+9 s became 20 s), so use it for a clean build or CI and leave it off for day-to-day work. About 130 of the engine's 430 files stay out of the units and build on their own (`KHY_UNITY_SKIP` in
 `engine/CMakeLists.txt`): they have private helpers or types named like another file's (`lower`, `positionOf`, `Reader`, `Writer`,
 `colourVec`...), a header library's implementation, or a type with internal linkage inside a class. To bring a file back into the
 units, give its private helpers names no other file uses, take it off the list and build with the option on and
-`-DKKE_WARNINGS_AS_ERRORS=ON`: any clash is then a compile error that names both files. The timed clean build with GCC 16, with and
+`-DKHY_WARNINGS_AS_ERRORS=ON`: any clash is then a compile error that names both files. The timed clean build with GCC 16, with and
 without the option, is the PC's to measure.
 
 ### Link-time optimisation (release builds)
 
-`-DKKE_ENABLE_LTO=ON` optimises across the whole program (task 112): the expected gain is a few percent in frame time and size (not yet measured here; the timings with and without LTO on GCC 16 are still to be taken), and the optimised hardware presets (`everything-release`, `steam-deck`, `handheld-pc`,
+`-DKHY_ENABLE_LTO=ON` optimises across the whole program (task 112): the expected gain is a few percent in frame time and size (not yet measured here; the timings with and without LTO on GCC 16 are still to be taken), and the optimised hardware presets (`everything-release`, `steam-deck`, `handheld-pc`,
 `low-end-pc`) turn it on. Costs: the link takes minutes and a lot of memory (use `-j` with care on a small machine), and it is off in
 Debug, in the web build, in the Android presets and for the hot-reload libraries on purpose. Without a preset: `cmake -B build -G Ninja
--DCMAKE_BUILD_TYPE=Release -DKKE_ENABLE_LTO=ON`.
+-DCMAKE_BUILD_TYPE=Release -DKHY_ENABLE_LTO=ON`.
 
 Vendored code and LTO: FSR2, FSR3 and astcenc are kept out of LTO (FSR2 and FSR3 define same-named structs with different layouts, which
 LTO reports as one-definition-rule violations; astcenc has two similar warnings). Lua and RmlUi get link-time `-Wno-stringop-overflow`
@@ -207,7 +207,7 @@ handle it automatically now. If you still hit a Boost-related CMake
 error, that manual flag is the direct workaround:
 
 ```bash
-cmake -B build -G Ninja -DKKE_ENABLE_TETRAHEDRALIZER=ON -DBoost_INCLUDE_DIR=/usr/include
+cmake -B build -G Ninja -DKHY_ENABLE_TETRAHEDRALIZER=ON -DBoost_INCLUDE_DIR=/usr/include
 ```
 
 ## 3. Running the demos
@@ -220,39 +220,39 @@ any folder ([WHERE_IS_WHAT.md](WHERE_IS_WHAT.md)). With the
 `everything-release` preset the folder is `build-release/bin` instead
 (each preset's `binaryDir`, plus `/bin`).
 
-`./kke` in `build/bin` starts anything by name:
+`./khy` in `build/bin` starts anything by name:
 
 ```bash
 cd build/bin
-./kke editor              # the editor
-./kke game racing         # a game from games/
-./kke demo cloth          # a demo from demos/ ("_demo" may be left out)
-./kke list                # every program, by kind
-./kke install-icon        # Linux: the compass icon in the taskbar and app menu (EDITOR.md "The icon")
+./khy editor              # the editor
+./khy game racing         # a game from games/
+./khy demo cloth          # a demo from demos/ ("_demo" may be left out)
+./khy list                # every program, by kind
+./khy install-icon        # Linux: the compass icon in the taskbar and app menu (EDITOR.md "The icon")
 ```
 
 Or start a program by its path:
 
 ```bash
 cd build/bin
-./games/kke_demo          # the walkable showcase: every system in one small level
+./games/khy_demo          # the walkable showcase: every system in one small level
 ./demos/imgui_demo        # every Dear ImGui widget, via its own built-in demo window
 ./demos/rmlui_demo        # real <input>/<select>/<tabset>/<progress> RmlUi elements
-./demos/physics_demo      # needs KKE_ENABLE_FEMFX=ON (the default now) -- several deformable objects falling under real gravity
-./tests/kke_tests         # the test suite -- safe to run from anywhere, no assets needed
-./tools/kke_physics_benchmark   # needs KKE_ENABLE_FEMFX=ON (the default now) -- measures the real multithreading speedup on YOUR hardware
+./demos/physics_demo      # needs KHY_ENABLE_FEMFX=ON (the default now) -- several deformable objects falling under real gravity
+./tests/khy_tests         # the test suite -- safe to run from anywhere, no assets needed
+./tools/khy_physics_benchmark   # needs KHY_ENABLE_FEMFX=ON (the default now) -- measures the real multithreading speedup on YOUR hardware
 ```
 
-`kke_tetrahedralizer` (needs `KKE_ENABLE_TETRAHEDRALIZER=ON`) is a
+`khy_tetrahedralizer` (needs `KHY_ENABLE_TETRAHEDRALIZER=ON`) is a
 command-line tool, not an interactive demo:
 
 ```bash
-./kke_tetrahedralizer <input.off> <output.ktet.json> [facet_size] [cell_size]
+./khy_tetrahedralizer <input.off> <output.ktet.json> [facet_size] [cell_size]
 ```
 
 ## 4. The GPU profiler (VulkanProfiler) -- optional, and a separate build of its own
 
-`-DKKE_ENABLE_GPU_PROFILER=ON` alone only makes this engine *look for*
+`-DKHY_ENABLE_GPU_PROFILER=ON` alone only makes this engine *look for*
 the `VK_LAYER_PROFILER_unified` Vulkan layer at startup. If it isn't
 installed on your system, the engine logs a warning and runs normally
 without it -- this is intentional, not a bug. To get the actual

@@ -1,10 +1,10 @@
-// gen.*: the world generators for Lua (kke/ScriptGen.h, docs/WORLD_GENERATORS.md, task 170).
-#include "kke/ScriptGen.h"
+// gen.*: the world generators for Lua (khy/ScriptGen.h, docs/WORLD_GENERATORS.md, task 170).
+#include "khy/ScriptGen.h"
 
-#include "kke/LuaAux.h"
-#include "kke/DepGraph.h"
-#include "kke/RuleBook.h"
-#include "kke/ScriptVM.h"
+#include "khy/LuaAux.h"
+#include "khy/DepGraph.h"
+#include "khy/RuleBook.h"
+#include "khy/ScriptVM.h"
 
 #include <lua.h>
 
@@ -13,7 +13,7 @@
 #include <cstdio>
 #include <utility>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -441,7 +441,7 @@ void ScriptGen::pushResult(lua_State* L, const gen::Generator& g, const gen::Par
     setNumber(L, "ms", r.ms);
     if (!r.ok) return;
     setString(L, "fingerprint", gen::fingerprintHex(l));
-    // The one building model (task 158-9, kke/Blueprint.h), as JSON text: gen.place keeps it and lays the
+    // The one building model (task 158-9, khy/Blueprint.h), as JSON text: gen.place keeps it and lays the
     // world's hand edits over it; gen.blueprint reads it back.
     if (!l.blueprint.empty()) setString(L, "blueprint", blueprint::toJson(l.blueprint));
     setInt(L, "width", l.width);
@@ -661,7 +661,7 @@ void ScriptGen::bind(ScriptVM& vm) {
         }
         return 0;
     });
-    // gen.command(name, params) -> "./kke gen dungeon --seed 42 ..." (only what differs from the defaults)
+    // gen.command(name, params) -> "./khy gen dungeon --seed 42 ..." (only what differs from the defaults)
     vm.registerFunction("gen", "command", [](lua_State* L) {
         auto g = generatorAt(L, 1, "gen.command");
         const gen::Params params = paramsAt(L, 2, *g, "gen.command", nullptr);
@@ -704,4 +704,4 @@ void ScriptGen::release(const std::string& source) {
     std::erase_if(m_kept, [&](const Kept& k) { return k.source == source; });
 }
 
-} // namespace kke
+} // namespace khy

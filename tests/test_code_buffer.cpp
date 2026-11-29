@@ -1,9 +1,9 @@
-// The in-game code editor's text buffer (kke/CodeBuffer.h): typing, deleting, indent, movement, undo.
-#include "kke/CodeBuffer.h"
+// The in-game code editor's text buffer (khy/CodeBuffer.h): typing, deleting, indent, movement, undo.
+#include "khy/CodeBuffer.h"
 
 #include <gtest/gtest.h>
 
-using kke::CodeBuffer;
+using khy::CodeBuffer;
 
 TEST(CodeBuffer, TypeAndNewlineKeepIndent) {
     CodeBuffer b;

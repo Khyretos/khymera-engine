@@ -46,7 +46,7 @@ class Table(unittest.TestCase):
         return str({"name": "proof", "rc": "rc 0", "warn_err": [], "missing": list(missing), "outside": [], "empty_catalog": empty})
 
     def test_a_pack_this_pc_does_not_have_is_no_windows_failure(self):
-        text = self.table(self.windows(["[info]: not found: Mesh2Motion (assets/animations/mesh2motion, or KKE_P"]))
+        text = self.table(self.windows(["[info]: not found: Mesh2Motion (assets/animations/mesh2motion, or KHY_P"]))
         self.assertTrue(self.row(text).startswith("| proof | pass | pass |"), self.row(text))
         self.assertIn("in none of its targets: Mesh2Motion", text)
 

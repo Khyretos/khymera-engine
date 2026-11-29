@@ -1,4 +1,4 @@
-// The busiest case (KKE_TENNIS_BENCH=singles or doubles): a showcase and a
+// The busiest case (KHY_TENNIS_BENCH=singles or doubles): a showcase and a
 // benchmark. A hundred people in the sport center: ten CPU matches, one on
 // every court (twenty players in singles, forty in doubles), six or five
 // people watching each match from the benches, and the rest walking the
@@ -8,14 +8,14 @@
 // What it loads: FEMFX with ten balls and a string bed per racket (twenty
 // or forty), Jolt with a hundred characters, a hundred procedural bodies
 // (swings, walking, sitting, cheering) and the CPU players' thinking.
-// kke_benchmark runs both (tools/benchmarks/suite.yaml).
+// khy_benchmark runs both (tools/benchmarks/suite.yaml).
 
 #include "TennisModule.h"
 
-#include "kke/DevTools.h"
-#include "kke/Log.h"
-#include "kke/modules/LobbyModule.h"
-#include "kke/modules/RigidBodyModule.h"
+#include "khy/DevTools.h"
+#include "khy/Log.h"
+#include "khy/modules/LobbyModule.h"
+#include "khy/modules/RigidBodyModule.h"
 
 #include <array>
 #include <cmath>
@@ -31,11 +31,11 @@ constexpr std::array<int, SportCenter::kCourts> kTour{ 0, 1, 2, 3, 4, 9, 8, 7, 6
 } // namespace
 
 void TennisModule::setupBench() {
-    const char* b = kke::dev::env("KKE_TENNIS_BENCH");
+    const char* b = khy::dev::env("KHY_TENNIS_BENCH");
     if (!b || !*b) return;
     m_bench = std::strcmp(b, "doubles") == 0 ? 2 : 1;
     if (std::strcmp(b, "singles") != 0 && m_bench == 1)
-        kke::log::get(name())->warn("KKE_TENNIS_BENCH={}: not singles or doubles, playing singles", b);
+        khy::log::get(name())->warn("KHY_TENNIS_BENCH={}: not singles or doubles, playing singles", b);
     // Straight into the sport center, nobody at this screen, every court played.
     if (m_lobby) m_lobby->close();
     m_inMenu = false;
@@ -49,7 +49,7 @@ void TennisModule::setupBench() {
 // sides, watching until the run ends. Everyone else strolls.
 void TennisModule::seatBenchCrowd() {
     const int perCourt = m_bench == 2 ? 5 : 6;
-    kke::RigidWorld& world = m_rigid->world();
+    khy::RigidWorld& world = m_rigid->world();
     int seated = 0;
     for (size_t wi = 0; wi < m_walkers.size() && seated < perCourt * SportCenter::kCourts; ++wi) {
         Walker& w = m_walkers[wi];
@@ -73,7 +73,7 @@ void TennisModule::seatBenchCrowd() {
     }
     int players = 0;
     for (const auto& m : m_matches) players += static_cast<int>(m->players.size());
-    kke::log::get(name())->info("benchmark ({}): {} matches, {} players, {} watching, {} walking; FEMFX: {} balls and {} string beds",
+    khy::log::get(name())->info("benchmark ({}): {} matches, {} players, {} watching, {} walking; FEMFX: {} balls and {} string beds",
                                 m_bench == 2 ? "doubles" : "singles", m_matches.size(), players, seated,
                                 static_cast<int>(m_walkers.size()) - seated, m_matches.size(), players);
 }
@@ -81,7 +81,7 @@ void TennisModule::seatBenchCrowd() {
 // The flying camera: high over each court's promenade end in turn,
 // gliding across it while it watches the ball (both players, the
 // spectators on both sides), then on along the promenade to the next.
-void TennisModule::benchCamera(float dt, kke::Camera& cam) {
+void TennisModule::benchCamera(float dt, khy::Camera& cam) {
     m_benchClock += dt;
     const int leg = static_cast<int>(m_benchClock / kShot);
     const float u = m_benchClock / kShot - static_cast<float>(leg);

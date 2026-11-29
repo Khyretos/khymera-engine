@@ -1,9 +1,9 @@
 // Credit: see shaders/tonemap.glsl.
 #include "AssetImage.h"
-#include "kke/Sky.h"
-#include "kke/EnvMap.h"
-#include "kke/LateFiles.h"
-#include "kke/Log.h"
+#include "khy/Sky.h"
+#include "khy/EnvMap.h"
+#include "khy/LateFiles.h"
+#include "khy/Log.h"
 
 // The implementation is in engine/third_party_impl/stb_image.cpp.
 // stb_image reads Radiance .hdr (RGBE) with stbi_loadf.
@@ -18,7 +18,7 @@
 #include <map>
 #include <mutex>
 
-namespace kke {
+namespace khy {
 
 namespace {
 constexpr float kPi = 3.14159265358979f;
@@ -300,7 +300,7 @@ glm::vec3 SkyFill::operator()(const glm::vec3& d) const {
 }
 
 SkyResolver::SkyResolver() {
-    if (const char* v = std::getenv("KKE_SKY_ASYNC"); v && std::string(v) == "0") m_async = false;
+    if (const char* v = std::getenv("KHY_SKY_ASYNC"); v && std::string(v) == "0") m_async = false;
 }
 
 SkyResolver::~SkyResolver() {
@@ -336,7 +336,7 @@ bool SkyResolver::building() const { return m_job.valid() || m_wanted; }
 const SkyEnvironment& SkyResolver::resolve(const Sky& sky, const Fog& fog, const glm::vec3& flatAmbient) {
     collect(false);
     // A sky picture that wasn't there may have arrived since (a web export
-    // fetches its skies once the game runs, kke/LateFiles.h): try it again.
+    // fetches its skies once the game runs, khy/LateFiles.h): try it again.
     if (const unsigned late = lateFilesArrived(); late != m_lateFiles) {
         m_lateFiles = late;
         if (!m_failedImage.empty()) {
@@ -473,4 +473,4 @@ float starTwinkle(float twinkle, float t, float seed, float up) {
     return std::max(0.0f, 1.0f + amount * w);
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,4 +1,4 @@
-#include "kke/Picking.h"
+#include "khy/Picking.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -6,7 +6,7 @@
 #include <cmath>
 #include <limits>
 
-namespace kke {
+namespace khy {
 
 glm::mat4 engineProjection(float fovDegrees, float aspect, float nearPlane, float farPlane) {
     // The field of view is vertical on a wide screen. On a tall one (a phone
@@ -98,4 +98,4 @@ bool Frustum::intersectsAabb(const glm::vec3& mn, const glm::vec3& mx) const {
     return true;
 }
 
-} // namespace kke
+} // namespace khy

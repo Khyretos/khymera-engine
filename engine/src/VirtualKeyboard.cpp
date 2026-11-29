@@ -1,9 +1,9 @@
-#include "kke/VirtualKeyboard.h"
+#include "khy/VirtualKeyboard.h"
 
 #include <algorithm>
 #include <cctype>
 
-namespace kke {
+namespace khy {
 
 namespace {
 using K = VirtualKeyboard::KeyDef;
@@ -295,7 +295,7 @@ void VirtualKeyboard::type(const std::string& utf8) {
     for (char c : utf8) {
         const std::string s(1, c);
         Key key = Key::Unknown;
-        // kke::Key has SDL's numbers: A..Z are 4..29, 1..9 are 30..38, 0 is 39.
+        // khy::Key has SDL's numbers: A..Z are 4..29, 1..9 are 30..38, 0 is 39.
         if (std::isalpha((unsigned char)c)) key = Key(int(Key::A) + (std::toupper((unsigned char)c) - 'A'));
         else if (std::isdigit((unsigned char)c)) key = c == '0' ? Key::Num0 : Key(int(Key::Num1) + (c - '1'));
         else if (c == ' ') key = Key::Space;
@@ -333,4 +333,4 @@ void VirtualKeyboard::releaseAll() {
     for (ModHold& h : m_hold) h = ModHold{};
 }
 
-} // namespace kke
+} // namespace khy

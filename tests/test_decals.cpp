@@ -1,7 +1,7 @@
 // Decals (ENG-F12): the box each one projects, how much of it shows where,
 // its fade, the set of them, and the textures made in code.
 
-#include "kke/Decals.h"
+#include "khy/Decals.h"
 
 #include <glm/gtc/constants.hpp>
 #include <gtest/gtest.h>
@@ -9,7 +9,7 @@
 #include <algorithm>
 #include <cmath>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 

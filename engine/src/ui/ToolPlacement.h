@@ -10,11 +10,11 @@
 // Only for files that already use ImGui (DebugUi.h keeps ImGui out of
 // everything else).
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 
-namespace kke {
+namespace khy {
 
 // size.x 0 = ImGui's own width (fits the contents); size.y 0 = fits too.
 //
@@ -49,4 +49,4 @@ inline void placeNextDebugWindow(glm::vec2 pos, glm::vec2 size = glm::vec2(0.0f,
     gui::setNextWindowPos(glm::vec2(origin.x + p.x, origin.y + p.y), gui::Cond::FirstUseEver);
 }
 
-} // namespace kke
+} // namespace khy

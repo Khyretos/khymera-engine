@@ -1,6 +1,6 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-// kke::ModelModule::setToon's outline colour: the material's own colour,
+// khy::ModelModule::setToon's outline colour: the material's own colour,
 // much darker and a little more saturated (an ink line in the surface's
 // hue, as anime line art is coloured), lit only by the sky.
 layout(location = 0) in vec3 fragColor;

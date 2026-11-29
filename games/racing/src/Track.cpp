@@ -1,9 +1,9 @@
 #include "Track.h"
-#include "kke/Steps.h"
+#include "khy/Steps.h"
 
-#include "kke/DataFile.h"
-#include "kke/Log.h"
-#include "kke/Concat.h"
+#include "khy/DataFile.h"
+#include "khy/Log.h"
+#include "khy/Concat.h"
 
 #include <glm/gtc/constants.hpp>
 
@@ -153,8 +153,8 @@ bool trackFromJson(const nlohmann::json& j, TrackDesc& t, std::vector<std::strin
     };
     auto num = [&](const char* k, float& v) {
         if (!j.contains(k)) return;
-        // Any spelling: YAML keeps "0.900000" or "-.5" as text (kke/DataFile.h).
-        if (const auto n = kke::datafile::numberOf(j[k])) v = static_cast<float>(*n);
+        // Any spelling: YAML keeps "0.900000" or "-.5" as text (khy/DataFile.h).
+        if (const auto n = khy::datafile::numberOf(j[k])) v = static_cast<float>(*n);
         else problems.push_back(fmt::format("{} should be a number, not {}", k, j[k].dump()));
     };
     str("name", t.name);
@@ -171,7 +171,7 @@ bool trackFromJson(const nlohmann::json& j, TrackDesc& t, std::vector<std::strin
     else problems.push_back("event '" + event + "' is not oval, drift, drag, derby or rally");
     auto whole = [&](const char* k, int& v) {
         if (!j.contains(k)) return;
-        const auto n = kke::datafile::numberOf(j[k]);
+        const auto n = khy::datafile::numberOf(j[k]);
         if (n && *n == std::floor(*n) && std::abs(*n) < 1e6) v = static_cast<int>(*n);
         else problems.push_back(fmt::format("{} should be a whole number, not {}", k, j[k].dump()));
     };
@@ -190,18 +190,18 @@ bool trackFromJson(const nlohmann::json& j, TrackDesc& t, std::vector<std::strin
         if (!j["points"].is_array()) problems.push_back("points should be a list of [x, z]");
         else
             for (const auto& p : j["points"])
-                if (p.is_array() && (p.size() == 2 || p.size() == 3) && kke::datafile::isNumber(p[0]) && kke::datafile::isNumber(p[1]) &&
-                    (p.size() == 2 || kke::datafile::isNumber(p[2]))) {
-                    t.points.emplace_back(kke::datafile::as<float>(p[0]), kke::datafile::as<float>(p[1]));
-                    t.heights.push_back(p.size() == 3 ? kke::datafile::as<float>(p[2]) : 0.0f);
+                if (p.is_array() && (p.size() == 2 || p.size() == 3) && khy::datafile::isNumber(p[0]) && khy::datafile::isNumber(p[1]) &&
+                    (p.size() == 2 || khy::datafile::isNumber(p[2]))) {
+                    t.points.emplace_back(khy::datafile::as<float>(p[0]), khy::datafile::as<float>(p[1]));
+                    t.heights.push_back(p.size() == 3 ? khy::datafile::as<float>(p[2]) : 0.0f);
                 } else {
                     problems.push_back("a point should be [x, z] or [x, z, y]");
                 }
     }
     if (j.contains("size")) {
         const auto& sz = j["size"];
-        if (sz.is_array() && sz.size() == 2 && kke::datafile::isNumber(sz[0]) && kke::datafile::isNumber(sz[1]))
-            t.size = { kke::datafile::as<float>(sz[0]), kke::datafile::as<float>(sz[1]) };
+        if (sz.is_array() && sz.size() == 2 && khy::datafile::isNumber(sz[0]) && khy::datafile::isNumber(sz[1]))
+            t.size = { khy::datafile::as<float>(sz[0]), khy::datafile::as<float>(sz[1]) };
         else problems.push_back("size should be [across, along]");
     }
     // Each event's usual ground unless the file says.
@@ -252,18 +252,18 @@ std::vector<TrackDesc> loadTracks(const std::filesystem::path& folder, std::vect
         return out;
     }
     // One track per name: speedway.yaml and speedway.json are the same
-    // track (the newest wins, kke::datafile says so).
+    // track (the newest wins, khy::datafile says so).
     std::vector<std::string> stems;
     for (const auto& entry : std::filesystem::directory_iterator(folder, ec)) {
-        if (!entry.is_regular_file() || !kke::datafile::formatOf(entry.path())) continue;
+        if (!entry.is_regular_file() || !khy::datafile::formatOf(entry.path())) continue;
         const std::string stem = entry.path().stem().string();
         if (std::find(stems.begin(), stems.end(), stem) == stems.end()) stems.push_back(stem);
     }
     for (const std::string& stem : stems) {
-        kke::datafile::Loaded loaded;
+        khy::datafile::Loaded loaded;
         std::string error;
-        if (!kke::datafile::load(folder, stem, loaded, &error)) {
-            problems.push_back(kke::concat(stem, ": ", error));
+        if (!khy::datafile::load(folder, stem, loaded, &error)) {
+            problems.push_back(khy::concat(stem, ": ", error));
             continue;
         }
         TrackDesc t;
@@ -305,17 +305,17 @@ void Track::sample() {
         // the middle of the front straight (x = -R).
         const float L = m_desc.straight, R = m_desc.radius;
         auto push = [&](const glm::vec2& p) { line.push_back(p); };
-        for (const float z : kke::stepsBelow<float>(0.0f, L * 0.5f, 0.5f)) push({ -R, z });
+        for (const float z : khy::stepsBelow<float>(0.0f, L * 0.5f, 0.5f)) push({ -R, z });
         for (int k = 0; k < 400; ++k) {
             const float th = glm::pi<float>() * (1.0f - static_cast<float>(k) / 400.0f);
             push({ R * std::cos(th), L * 0.5f + R * std::sin(th) });
         }
-        for (const float z : kke::stepsBelow<float>(L * 0.5f, -L * 0.5f, -0.5f)) push({ R, z });
+        for (const float z : khy::stepsBelow<float>(L * 0.5f, -L * 0.5f, -0.5f)) push({ R, z });
         for (int k = 0; k < 400; ++k) {
             const float th = -glm::pi<float>() * static_cast<float>(k) / 400.0f;
             push({ R * std::cos(th), -L * 0.5f + R * std::sin(th) });
         }
-        for (const float z : kke::stepsBelow<float>(-L * 0.5f, 0.0f, 0.5f)) push({ -R, z });
+        for (const float z : khy::stepsBelow<float>(-L * 0.5f, 0.0f, 0.5f)) push({ -R, z });
     } else if (m_desc.shape == "arena") {
         // The wall's line: an ellipse just inside the size, the same way
         // round as the oval (the wall on the right).
@@ -518,7 +518,7 @@ Track::Where Track::locate(const glm::vec3& p, int hint) const {
 
 float Track::maxCurvature(float s, float ahead) const {
     float k = 0.0f;
-    for (const float d : kke::steps<float>(0.0f, ahead, m_step)) {
+    for (const float d : khy::steps<float>(0.0f, ahead, m_step)) {
         if (!m_closed && s + d > m_length) break;
         k = std::max(k, std::fabs(at(s + d).curvature));
     }
@@ -635,7 +635,7 @@ void Track::buildGeometry() {
     // Markings, a centimetre above the road along its own up.
     auto stripe = [&](float s0, float s1, float u0, float u1, const glm::vec3& color) {
         const float step = std::max(0.5f, std::min(m_step, s1 - s0));
-        for (const float s : kke::stepsBelow<float>(s0, s1 - 1e-3f, step)) {
+        for (const float s : khy::stepsBelow<float>(s0, s1 - 1e-3f, step)) {
             const float e = std::min(s + step, s1);
             const Sample fa = at(s), fb = at(e);
             const glm::vec3 lift = (fa.up + fb.up) * 0.006f;
@@ -666,7 +666,7 @@ void Track::buildGeometry() {
         // The pit lane: a line where it starts and ends, boxes along it.
         stripe(m_pitStart, m_pitStart + 0.6f, hw, hw + apron, kYellow);
         stripe(m_pitEnd - 0.6f, m_pitEnd, hw, hw + apron, kYellow);
-        for (const float s : kke::stepsBelow<float>(m_pitStart + 10.0f, m_pitEnd - 4.0f, 12.0f)) stripe(s, s + 0.25f, hw + 2.0f, hw + apron - 1.0f, kWhite);
+        for (const float s : khy::stepsBelow<float>(m_pitStart + 10.0f, m_pitEnd - 4.0f, 12.0f)) stripe(s, s + 0.25f, hw + 2.0f, hw + apron - 1.0f, kWhite);
     }
     // Kerbs on the inside of tight corners, red and white.
     for (size_t i = 0; i < segs; ++i) {

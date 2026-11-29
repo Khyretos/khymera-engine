@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace kke {
+namespace khy {
 
 // Which uploads the GPU has finished (task 217b), as plain numbers: each
 // upload gets the next ticket, and the GPU finishes them in that order (one
@@ -30,4 +30,4 @@ private:
     uint64_t m_finished = 0;
 };
 
-} // namespace kke
+} // namespace khy

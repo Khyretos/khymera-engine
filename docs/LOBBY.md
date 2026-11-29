@@ -1,6 +1,6 @@
 # The start menu: players join, pick a look, set the CPU players
 
-`kke::LobbyModule` is the menu a local multiplayer game starts on. Every
+`khy::LobbyModule` is the menu a local multiplayer game starts on. Every
 controller that presses A joins, each player picks how they look, and
 player 1 sets how many CPU players there are (0 to 5) and how good each one
 is. During the game a controller that is plugged in gets a toast,
@@ -41,11 +41,11 @@ turning split screen on. Climb Race (`games/climb_race`) uses it.
 
 ```cpp
 // main.cpp: after InputModule and UiModule
-app.addModule<kke::LobbyModule>("my_game_lobby.json");
+app.addModule<khy::LobbyModule>("my_game_lobby.json");
 
 // the game's init()
-m_lobby = app.getModule<kke::LobbyModule>();
-kke::Lobby& l = m_lobby->lobby();
+m_lobby = app.getModule<khy::LobbyModule>();
+khy::Lobby& l = m_lobby->lobby();
 l.addLookField({ "name", "Name", { "Pip", "Juno", "Rook" }, {} });
 l.addLookField({ "colour", "Colour", { "Sky", "Ember" }, { { 0.35f, 0.65f, 1.0f }, { 1.0f, 0.45f, 0.2f } } });
 l.setCpuCount(1);                  // the default, before load()
@@ -87,7 +87,7 @@ m_lobby->open();
   join code), for when the search finds nothing (two different
   networks with no VPN between them; LANs and VPNs are searched, see
   NETWORKING.md "Finding games").
-- The game shell (`kke::GameShellModule`, [GAME_SHELL.md](GAME_SHELL.md))
+- The game shell (`khy::GameShellModule`, [GAME_SHELL.md](GAME_SHELL.md))
   adds a "Settings and quit" row, and Select opens its pause menu over the
   lobby; the lobby stops listening while that menu is open.
 - `onJoin` / `onLeave` are called with the seat.
@@ -103,7 +103,7 @@ m_lobby->open();
   its new device on the next frame.
 - The title and the subtitle take button prompts: `{a}`, `{start}`,
   `{jump}` (ButtonPrompts::format).
-- `kke::Lobby` is pure logic (no window, no SDL), so it's unit-tested
+- `khy::Lobby` is pure logic (no window, no SDL), so it's unit-tested
   (`tests/test_lobby.cpp`); LobbyModule turns real devices into its
   presses and shows it with RmlUi.
 
@@ -134,15 +134,15 @@ Racing parks their cars on the grid as they picked them.
 
 | Variable | Effect |
 |---|---|
-| `KKE_VIRTUAL_INPUT=pad,pad,pad` | Three virtual gamepads (one per `pad`) |
-| `KKE_LOBBY_JOIN=<n>` | The first n controllers join as players 2.. at startup (player 1 takes the keyboard) |
-| `KKE_VIRTUAL_INPUT_LATE=<s>:pad` | A gamepad plugged in s seconds in: the "press A to join" toast |
+| `KHY_VIRTUAL_INPUT=pad,pad,pad` | Three virtual gamepads (one per `pad`) |
+| `KHY_LOBBY_JOIN=<n>` | The first n controllers join as players 2.. at startup (player 1 takes the keyboard) |
+| `KHY_VIRTUAL_INPUT_LATE=<s>:pad` | A gamepad plugged in s seconds in: the "press A to join" toast |
 
 All three are developer switches: shipping builds ignore them.
 
 ```sh
 cd build/bin
-KKE_SKIP_INTRO=1 KKE_VIRTUAL_INPUT=pad,pad,pad KKE_LOBBY_JOIN=2 KKE_VIRTUAL_INPUT_LATE=12:pad ./games/climb_race
+KHY_SKIP_INTRO=1 KHY_VIRTUAL_INPUT=pad,pad,pad KHY_LOBBY_JOIN=2 KHY_VIRTUAL_INPUT_LATE=12:pad ./games/climb_race
 ```
 
 shows the Climb Race menu with three players, and the toast twelve

@@ -1188,7 +1188,7 @@ namespace AMD
 
         if (updatedState.testFracture)
         {
-            // KKE addition: keep the value so the application can read it
+            // KHY addition: keep the value so the application can read it
             // (FmGetTetMaxStress) - used to arm fracture relative to an
             // object's settled stress. tetsFractureMaterialParams exists
             // whenever fracture is tested.

@@ -8,12 +8,12 @@
 
 #include "PartyModule.h"
 
-#include "kke/Bytes.h"
-#include "kke/ImpactSynth.h"
-#include "kke/Log.h"
-#include "kke/modules/InputModule.h"
-#include "kke/modules/NetModule.h"
-#include "kke/modules/RigidBodyModule.h"
+#include "khy/Bytes.h"
+#include "khy/ImpactSynth.h"
+#include "khy/Log.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/NetModule.h"
+#include "khy/modules/RigidBodyModule.h"
 #include <spdlog/fmt/ranges.h> // fmt::join (its own header since fmt 11)
 
 #include <algorithm>
@@ -64,8 +64,8 @@ void PartyModule::openVote() {
     m_phaseTime = 0.0f;
     if (m_mood != "sunset") m_app->setMood(m_mood = "sunset");
     standOnStage();
-    tone(static_cast<int>(kke::Earcon::Focus), 0.8f);
-    kke::log::get(name())->info("vote for round {} of {}: {}", m_show.round + 1, m_show.rounds, fmt::join(m_vote.games, ", "));
+    tone(static_cast<int>(khy::Earcon::Focus), 0.8f);
+    khy::log::get(name())->info("vote for round {} of {}: {}", m_show.round + 1, m_show.rounds, fmt::join(m_vote.games, ", "));
     if (netHost()) {
         sendRound(); // who plays, the points so far
         sendVote();
@@ -77,7 +77,7 @@ void PartyModule::castVote(Bean& b, int choice) {
     if (i >= m_vote.votes.size() || choice < 0 || choice >= static_cast<int>(m_vote.games.size()) || m_vote.winner >= 0) return;
     if (m_vote.votes[i] == choice) return;
     m_vote.votes[i] = choice;
-    if (b.seat >= 0 && !b.remote) tone(static_cast<int>(kke::Earcon::ToggleOn), 0.6f);
+    if (b.seat >= 0 && !b.remote) tone(static_cast<int>(khy::Earcon::ToggleOn), 0.6f);
     b.input.jump = true; // a little hop: I've voted
     if (netClient()) {
         if (b.netId >= 0 && m_net && m_net->connected())
@@ -97,8 +97,8 @@ void PartyModule::decideVote() {
     for (const auto& g : m_games)
         if (g->id() == game) title = g->title();
     flash(title + "!", kShowWinner);
-    tone(static_cast<int>(kke::Earcon::Activate), 0.8f);
-    kke::log::get(name())->info("the vote picks {}", game);
+    tone(static_cast<int>(khy::Earcon::Activate), 0.8f);
+    khy::log::get(name())->info("the vote picks {}", game);
     if (netHost()) sendVote();
 }
 
@@ -118,7 +118,7 @@ void PartyModule::updateVote(float dt) {
             }
             continue;
         }
-        kke::InputMap& in = m_input->map(b.player);
+        khy::InputMap& in = m_input->map(b.player);
         const float x = in.axis2("move").x;
         const int count = static_cast<int>(m_vote.games.size());
         const int was = m_vote.cursor[i];
@@ -126,7 +126,7 @@ void PartyModule::updateVote(float dt) {
         if (x < -0.5f && m_vote.lastX[i] >= -0.5f) --m_vote.cursor[i];
         m_vote.lastX[i] = x;
         m_vote.cursor[i] = std::clamp(m_vote.cursor[i], 0, std::max(0, count - 1));
-        if (m_vote.cursor[i] != was) tone(static_cast<int>(kke::Earcon::Tick), 0.35f);
+        if (m_vote.cursor[i] != was) tone(static_cast<int>(khy::Earcon::Tick), 0.35f);
         if (in.pressed("jump")) castVote(b, m_vote.cursor[i]);
     }
     if (!host) return;
@@ -177,20 +177,20 @@ void PartyModule::applyVote(const netparty::Vote& v) {
         m_phaseTime = 0.0f;
         if (m_mood != "sunset") m_app->setMood(m_mood = "sunset");
         standOnStage();
-        tone(static_cast<int>(kke::Earcon::Focus), 0.8f);
+        tone(static_cast<int>(khy::Earcon::Focus), 0.8f);
     }
     m_vote.left = static_cast<float>(v.secondsLeft);
     for (const netparty::Ballot& ballot : v.ballots)
         if (Bean* b = beanOfNet(ballot.player); b && static_cast<size_t>(b->index) < m_vote.votes.size() && (b->remote || ballot.choice >= 0))
-            m_vote.votes[static_cast<size_t>(b->index)] = kke::int8Value(ballot.choice);
+            m_vote.votes[static_cast<size_t>(b->index)] = khy::int8Value(ballot.choice);
     if (v.winner >= 0 && m_vote.winner < 0 && v.winner < static_cast<int>(m_vote.games.size())) {
-        m_vote.winner = kke::int8Value(v.winner);
+        m_vote.winner = khy::int8Value(v.winner);
         m_vote.decidedAt = m_phaseTime;
         std::string title = m_vote.games[static_cast<size_t>(v.winner)];
         for (const auto& g : m_games)
             if (g->id() == title) title = g->title();
         flash(title + "!", kShowWinner);
-        tone(static_cast<int>(kke::Earcon::Activate), 0.8f);
+        tone(static_cast<int>(khy::Earcon::Activate), 0.8f);
     }
 }
 
@@ -200,7 +200,7 @@ void PartyModule::applyBallot(const netparty::Ballot& ballot) {
     Bean* b = beanOfNet(ballot.player);
     if (!b || !b->remote || static_cast<size_t>(b->index) >= m_vote.votes.size()) return;
     if (ballot.choice < 0 || ballot.choice >= static_cast<int>(m_vote.games.size())) return;
-    m_vote.votes[static_cast<size_t>(b->index)] = kke::int8Value(ballot.choice);
+    m_vote.votes[static_cast<size_t>(b->index)] = khy::int8Value(ballot.choice);
     sendVote();
 }
 

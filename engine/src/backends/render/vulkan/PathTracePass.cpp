@@ -1,4 +1,4 @@
-// Credit: see kke/PathTrace.h.
+// Credit: see khy/PathTrace.h.
 #include "PathTracePass.h"
 
 #include "PipelineCache.h"
@@ -8,14 +8,14 @@
 #include "VulkanCheck.h"
 #include "VulkanDevice.h"
 
-#include "kke/PathTrace.h"
-#include "kke/RayMaterial.h"
+#include "khy/PathTrace.h"
+#include "khy/RayMaterial.h"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 
-namespace kke {
+namespace khy {
 
 namespace {
 
@@ -270,4 +270,4 @@ void PathTracePass::record(VkCommandBuffer cmd, uint32_t frame, const VulkanRend
     pathtrace::report(stats);
 }
 
-} // namespace kke
+} // namespace khy

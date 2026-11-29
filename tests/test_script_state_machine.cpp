@@ -1,8 +1,8 @@
-// fsm.* in Lua (kke/ScriptStateMachine.h): state machines whose states run Lua functions.
-#include "kke/LuaAux.h"
-#include "kke/NodeGraph.h"
-#include "kke/ScriptStateMachine.h"
-#include "kke/ScriptVM.h"
+// fsm.* in Lua (khy/ScriptStateMachine.h): state machines whose states run Lua functions.
+#include "khy/LuaAux.h"
+#include "khy/NodeGraph.h"
+#include "khy/ScriptStateMachine.h"
+#include "khy/ScriptVM.h"
 
 #include <gtest/gtest.h>
 #include <lua.h>
@@ -13,7 +13,7 @@
 #include <string>
 #include <vector>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 
@@ -287,7 +287,7 @@ TEST(ScriptStateMachine, TheGuardRecipeRuns) {
 // fsm.create("name") with no fsm.define finds the editor's saved machine (<folder>/<name>.fsm.json), and a save while it
 // runs moves its machines onto the new arrows in the same state (coordinator 2026-11-28: the rival's plan editable live).
 TEST(ScriptStateMachine, ASavedMachineIsFoundByNameAndItsSavesArePickedUp) {
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "kke_fsm_saved_test";
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_fsm_saved_test";
     std::filesystem::create_directories(dir);
     const std::filesystem::path file = dir / "guard.fsm.json";
     auto save = [&](const char* text) {

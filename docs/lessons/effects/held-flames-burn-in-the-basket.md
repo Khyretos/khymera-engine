@@ -9,15 +9,15 @@ tasks: [133k]
 tags: [dungeon, torch, flame, held item, frame lag, update order, bracket, islands, close-up, camera, fill light, inverse square]
 what: "From 133j's soucouyant run: on the Ornate_01/_02 torches the held flame floated a head's width above or beside the basket (the wall torches looked fine), TorchStick_01 was reported 0.83 m in front of the body, the props close shot was fully black and a grey block filled the hand camera on Ornate_02."
 why: A flame next to its torch reads as a bug, and a close-up that shows nothing cannot prove anything.
-how: "Three causes. (1) The flame went on the head's rim + 8 cm, and was moved from the script's update, which runs before PlayerModule places the torch: one frame late (8 cm at a run, more while it is raised). New player.onHeld(fn(top, head, raise)) runs right after the body puts the torch in the hand; the dungeon moves flame, light and crackle there, at the head's middle (kke::HeldShape::head, the vertices of its top tenth) + 3 cm, on the wall too. (2) Ornate_02 carries its wall plate and bracket: kke::modelHeldTrim splits the piece into islands of connected triangles and keeps the top island and every island whose middle lies in the torch's column; PlayerModule holds that copy (made once, logged). (3) The 0.83 m was logged on the first frame in the hand, while the torch was still rising from the side; it is now logged once raise reaches 1 (cloud plain torch: 0.43 m). The props shot framed bones 16 m from every flame (inverse-square light: black) from 1.5 m, inside a crate pile: it now takes the props nearest the torch, from 2.2-3 m and 0.9 m up, with its own small fill lamp while the shot is on."
+how: "Three causes. (1) The flame went on the head's rim + 8 cm, and was moved from the script's update, which runs before PlayerModule places the torch: one frame late (8 cm at a run, more while it is raised). New player.onHeld(fn(top, head, raise)) runs right after the body puts the torch in the hand; the dungeon moves flame, light and crackle there, at the head's middle (khy::HeldShape::head, the vertices of its top tenth) + 3 cm, on the wall too. (2) Ornate_02 carries its wall plate and bracket: khy::modelHeldTrim splits the piece into islands of connected triangles and keeps the top island and every island whose middle lies in the torch's column; PlayerModule holds that copy (made once, logged). (3) The 0.83 m was logged on the first frame in the hand, while the torch was still rising from the side; it is now logged once raise reaches 1 (cloud plain torch: 0.43 m). The props shot framed bones 16 m from every flame (inverse-square light: black) from 1.5 m, inside a crate pile: it now takes the props nearest the torch, from 2.2-3 m and 0.9 m up, with its own small fill lamp while the shot is on."
 purpose: "Anything that moves with a held or animated thing (a flame, a light, a sound, a trail) must be moved after the thing is placed that frame, not from an update that runs before it. A wall piece used as a hand prop needs its wall parts dropped. A log of where something ended up must wait until it has arrived."
 source: 133j's soucouyant run through the coordinator, 2026-11-14 22:18 UTC
 settings:
-  - name: KKE_OPTION_FLAME
+  - name: KHY_OPTION_FLAME
     default: (unset)
     range: top
     does: puts the dungeon's flames back on the head's rim, 8 cm up (before 133k), for a comparison
-  - name: kke::modelHeldTrim widen
+  - name: khy::modelHeldTrim widen
     default: 1.25
     range: 1 and up
     does: how much wider than the head the kept column is (at least 3 cm)
@@ -54,7 +54,7 @@ into the hand with it, a grey block in front of the hand camera, and pulled the 
 
 `ModelShape.AWallTorchIsCarriedWithoutItsPlateAndBracket`, `ModelShape.ATorchInOnePieceOrAPlainStickIsLeftWhole`,
 `ModelShape.ALeaningWallTorchKeepsItsWholeStick`. On the PC: hand close shots of all three torches
-(`KKE_OPTION_HELD_TORCH`), the props close shot, the Ornate_02 log line.
+(`KHY_OPTION_HELD_TORCH`), the props close shot, the Ornate_02 log line.
 
 ## Lesson
 

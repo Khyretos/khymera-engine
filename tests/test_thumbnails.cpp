@@ -1,6 +1,6 @@
-#include "kke/Thumbnails.h"
-#include "kke/Sky.h"
-#include "kke/ToneMap.h"
+#include "khy/Thumbnails.h"
+#include "khy/Sky.h"
+#include "khy/ToneMap.h"
 
 #include <gtest/gtest.h>
 
@@ -12,7 +12,7 @@
 #include <algorithm>
 #include <cmath>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 glm::vec3 project(const glm::mat4& viewProj, const glm::vec3& p) {
@@ -58,7 +58,7 @@ TEST(Thumbnails, FramingSurvivesEmptyOrBrokenBounds) {
 
 TEST(Thumbnails, CacheFileChangesWithTheAssetAndStaysInItsPackFolder) {
     namespace fs = std::filesystem;
-    const fs::path dir = fs::temp_directory_path() / "kke_thumb_test";
+    const fs::path dir = fs::temp_directory_path() / "khy_thumb_test";
     fs::remove_all(dir);
     fs::create_directories(dir);
     const std::string asset = (dir / "SM_Prop_Crate_01.fbx").string();
@@ -93,16 +93,16 @@ TEST(Thumbnails, PackFolderNamesAreSafe) {
 
 TEST(Thumbnails, CacheRootFollowsTheEnvironment) {
 #ifndef _WIN32
-    const char* old = std::getenv("KKE_THUMBNAIL_CACHE");
+    const char* old = std::getenv("KHY_THUMBNAIL_CACHE");
     const std::string saved = old ? old : "";
-    setenv("KKE_THUMBNAIL_CACHE", "/tmp/kke-thumbs", 1);
-    EXPECT_EQ(defaultThumbnailCacheRoot(), "/tmp/kke-thumbs");
-    unsetenv("KKE_THUMBNAIL_CACHE");
+    setenv("KHY_THUMBNAIL_CACHE", "/tmp/khy-thumbs", 1);
+    EXPECT_EQ(defaultThumbnailCacheRoot(), "/tmp/khy-thumbs");
+    unsetenv("KHY_THUMBNAIL_CACHE");
     const std::string def = defaultThumbnailCacheRoot();
     if (std::getenv("XDG_CACHE_HOME") || std::getenv("HOME")) {
         EXPECT_NE(def.find("kk-engine/thumbnails"), std::string::npos);
     }
-    if (old) setenv("KKE_THUMBNAIL_CACHE", saved.c_str(), 1);
+    if (old) setenv("KHY_THUMBNAIL_CACHE", saved.c_str(), 1);
 #endif
 }
 

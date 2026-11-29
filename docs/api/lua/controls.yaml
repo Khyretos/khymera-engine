@@ -2,7 +2,7 @@ table: controls
 module: DemoControlsModule
 tip: A Lua demo's buttons on the shared controls bar, and its presses.
 doc: |
-  The controls bar every demo shares (kke/DemoControls.h, docs/INPUT.md "Demo controls") shows the
+  The controls bar every demo shares (khy/DemoControls.h, docs/INPUT.md "Demo controls") shows the
   buttons for what the player can do now. A demo written in Lua puts its own there: the shared
   actions ("fire", "use", "interact", "item.next", ...) with words for what they do in this demo,
   lit while pressed. Only in games with the DemoControls module.

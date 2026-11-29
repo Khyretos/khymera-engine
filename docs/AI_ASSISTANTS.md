@@ -15,7 +15,7 @@ and you.
 | [`docs/skills/make-a-game`](skills/make-a-game/SKILL.md) | From nothing to a whole game, one checked step at a time |
 | [`docs/skills/lua-scripting`](skills/lua-scripting/SKILL.md) | The whole Lua API on one page, the rules, and which recipe to start from |
 | [`docs/skills/check-and-debug`](skills/check-and-debug/SKILL.md) | Testing a change and reading errors, with or without running anything |
-| [`docs/skills/explain-kke`](skills/explain-kke/SKILL.md) | Explaining and teaching, from children to programmers |
+| [`docs/skills/explain-khy`](skills/explain-khy/SKILL.md) | Explaining and teaching, from children to programmers |
 | [`docs/skills/cpp-module`](skills/cpp-module/SKILL.md) | C++ modules, Lua bindings and tests |
 | [`llms.txt`](https://khyretos.github.io/kk-engine/llms.txt) | The index for assistants that read websites ([llmstxt.org](https://llmstxt.org)) |
 | [`llms-full.txt`](https://khyretos.github.io/kk-engine/llms-full.txt) | All of the above, plus the tutorials, cookbook and Lua API, in one file |
@@ -46,10 +46,10 @@ is enough to write working scripts.
 
 ## Connect an agent to the engine (MCP)
 
-Every command of `./kke` is also an MCP tool: projects, build, run,
+Every command of `./khy` is also an MCP tool: projects, build, run,
 screenshots, logs, files, JSON values, the manual search and the live link
 into a running game. Claude Code finds the server by itself (`.mcp.json`);
-any other client starts `python3 tools/agent/kke_mcp.py`. Without MCP, the
+any other client starts `python3 tools/agent/khy_mcp.py`. Without MCP, the
 same commands answer in JSON with `--json`. Everything is in
 [AGENT_TOOLS.md](AGENT_TOOLS.md).
 
@@ -82,7 +82,7 @@ pointing at the newest:
 
 ```bash
 tools/runner/kkrun build                  # configure + build, 6 jobs at once, zero warnings
-tools/runner/kkrun tests                  # kke_tests
+tools/runner/kkrun tests                  # khy_tests
 tools/runner/kkrun demo climb_race        # one demo for 8 s with a virtual pad (and a screenshot)
 tools/runner/kkrun shots racing party     # a screenshot of each
 tools/runner/kkrun online                 # a host and a joiner in two windows (--game racing)

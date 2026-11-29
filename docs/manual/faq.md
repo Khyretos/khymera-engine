@@ -11,23 +11,23 @@ listed in `main.cpp`. [Anatomy of a demo](demo-anatomy.md).
 the search box at the top of the side bar (press `/`) searches all of them, and the [function index](../reference/functions.md) lists every one.
 
 **Is there an example of this function?** Every Lua function lists the cookbook recipes and game scripts that call it
-(`engine/api/kke_examples.json`, [EXAMPLES.md](../EXAMPLES.md)).
+(`engine/api/khy_examples.json`, [EXAMPLES.md](../EXAMPLES.md)).
 
 **I want to make a ___ game.** [Make this kind of game](make/index.md).
 
-**Can I include SDL / Jolt / RmlUi / ImGui in my game?** No. Use the `kke::` API. If something is missing, that is a gap
+**Can I include SDL / Jolt / RmlUi / ImGui in my game?** No. Use the `khy::` API. If something is missing, that is a gap
 in the engine API: add it there. [Layers](layers.md).
 
-**How do I read the keyboard, mouse, pad or touch?** `Module::onInput(const kke::InputEvent&)`, or rebindable actions
+**How do I read the keyboard, mouse, pad or touch?** `Module::onInput(const khy::InputEvent&)`, or rebindable actions
 through `InputModule`. [The engine API](new-apis.md), [INPUT.md](../INPUT.md).
 
-**How do I make a menu or HUD?** An `.rml` file and a `kke::ui::Page`. [The engine API](new-apis.md),
+**How do I make a menu or HUD?** An `.rml` file and a `khy::ui::Page`. [The engine API](new-apis.md),
 [`rmlui_demo`](make/rmlui_demo.md).
 
 **How do I add a sound?** [AUDIO.md](../AUDIO.md), [cookbook: sound](../cookbook/audio.md). Use real recorded sounds where
 there are some; materials make impact sounds.
 
-**Where do the models come from?** Packs on your disk (`KKE_ASSETS_DIR`), found by name. Paid packs are never in git.
+**Where do the models come from?** Packs on your disk (`KHY_ASSETS_DIR`), found by name. Paid packs are never in git.
 [ASSETS.md](../ASSETS.md), [Projects](projects.md).
 
 **How do I make a character move well?** [Procedural animation map](animation.md).

@@ -2,7 +2,7 @@ table: audio
 module: ScriptBindings
 tip: Sounds - play files in 3D or flat, music, mixing buses, ducking and reverb.
 doc: |
-  Sound (kke/AudioModule.h). Sound files (WAV, FLAC, MP3) live in the game's folder; play them by
+  Sound (khy/AudioModule.h). Sound files (WAV, FLAC, MP3) live in the game's folder; play them by
   path or by the id audio.sound gives. A sound with a `pos` is heard from there, fading with
   distance; without one it plays flat (UI, voice-over). Each sound has a category (effects,
   footsteps, voice, ambience, ui, music, alerts) that the player's volume settings and the game's
@@ -21,7 +21,7 @@ functions:
   example: local bonk = audio.sound("sounds/bonk.wav")
 - name: beep
   tip: A short made-up electronic beep (a timer, a detonator); returns a sound id for audio.play.
-  doc: Made once for each pitch and length (kke/WeaponSounds.h synthBeep, the destruction demo's C4 beeps); the same pitch and length give the same id.
+  doc: Made once for each pitch and length (khy/WeaponSounds.h synthBeep, the destruction demo's C4 beeps); the same pitch and length give the same id.
   params:
   - {name: hz, type: number, doc: "Its pitch, 20 to 20000"}
   - {name: seconds, type: number, doc: "How long, above 0 and at most 5"}
@@ -30,7 +30,7 @@ functions:
   example: audio.play(audio.beep(2600, 0.05), {pos = c4, volume = 0.5, range = 25})
 - name: clicks
   tip: Short made-up mechanical clicks at the given times; returns a sound id for audio.play.
-  doc: Made once for each list of times (kke/WeaponSounds.h synthClicks, the destruction demo's C4 pressed onto a wall).
+  doc: Made once for each list of times (khy/WeaponSounds.h synthClicks, the destruction demo's C4 pressed onto a wall).
   params:
   - {name: times, type: "number[]", doc: "1 to 4 times in seconds, 0 to 5, when each click falls"}
   returns: [{name: sound, type: integer, doc: "For play"}]
@@ -92,7 +92,7 @@ functions:
 - name: event
   tip: Plays a recording of a sound-library event; returns the voice, or nil and why.
   doc: |
-    A sound event of the game's sound library (kke::SoundLibrary, docs/AUDIO.md "The sound
+    A sound event of the game's sound library (khy::SoundLibrary, docs/AUDIO.md "The sound
     library"): "footstep.stone", "ambience.cave_drips", "fire.torch". One of the event's recordings
     is picked each time (the heavy ones from `intensity` up) and played the way audio.play plays a
     file, so it can loop, follow something (audio.move) and fade (audio.volume, audio.stop). Nil and
@@ -128,7 +128,7 @@ functions:
   tip: Plays one looping music track (crossfades from the last); nil fades out.
   doc: |
     The game's one music track. A new one crossfades over `fade` seconds; nil fades it out. For
-    music in layers that follows the game, see music.* (kke/MusicDirector.h).
+    music in layers that follows the game, see music.* (khy/MusicDirector.h).
   params:
   - {name: sound, type: integer|string|nil, doc: "An id from audio.sound, a file path, or nil to stop"}
   - name: opts
@@ -189,7 +189,7 @@ functions:
   returns: []
 - name: impact
   tip: Plays a made-up hit sound for a material at a place (no file needed).
-  doc: The engine's own impact synth (kke/ImpactSynth.h), the sound of that material being hit this hard.
+  doc: The engine's own impact synth (khy/ImpactSynth.h), the sound of that material being hit this hard.
   params:
   - {name: pos, type: Vec, doc: "Where"}
   - {name: material, type: integer|string, optional: true, doc: "An id or name from audio.materials()"}

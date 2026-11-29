@@ -5,25 +5,25 @@
 // read and changed live. Every change is an undo step. The structure itself is written in the script (a leaf is a Lua
 // function and cannot be drawn as data), so the panel shows it and the script changes it.
 //
-// Test hooks (nobody has to click): KKE_EDITOR_BEHAVIOUR=<id> opens the panel on that tree;
-// KKE_EDITOR_BEHAVIOUR_STEPS=step,step,... runs one step every 15 frames: select:1.2 (child numbers from the root),
+// Test hooks (nobody has to click): KHY_EDITOR_BEHAVIOUR=<id> opens the panel on that tree;
+// KHY_EDITOR_BEHAVIOUR_STEPS=step,step,... runs one step every 15 frames: select:1.2 (child numbers from the root),
 // rename:1.2:name, set:key:value (a number, true, false or text), erase:key, freeze, thaw, step, copy, fit, undo, redo.
 //
 // Learned from, written anew: M. Colledanchise and P. Ogren, "Behavior Trees in Robotics and AI: An Introduction" (CRC Press,
 // 2018, arXiv:1709.00084), for what a node's success, failure and running mean.
-#include "kke/modules/EditorModule.h"
-#include "kke/Parse.h"
+#include "khy/modules/EditorModule.h"
+#include "khy/Parse.h"
 
 #include "EditorWindows.h"
-#include "kke/Application.h"
-#include "kke/DevTools.h"
-#include "kke/EditorIcons.h"
-#include "kke/EditorUi.h"
-#include "kke/Log.h"
-#include "kke/ScriptBehavior.h"
-#include "kke/modules/ScriptModule.h"
+#include "khy/Application.h"
+#include "khy/DevTools.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/Log.h"
+#include "khy/ScriptBehavior.h"
+#include "khy/modules/ScriptModule.h"
 
-#include "kke/Gui.h"
+#include "khy/Gui.h"
 
 #include <algorithm>
 #include <cmath>
@@ -35,7 +35,7 @@
 #include <string>
 #include <vector>
 
-namespace kke {
+namespace khy {
 
 namespace tb = ui::icons::tb;
 using ai::BtNode;
@@ -80,13 +80,13 @@ float place(const BtNode& n, int depth, std::vector<int>& path, int parent, floa
 }
 
 uint32_t statusColour(const BtNode& n) {
-    if (!n.visited()) return kke::ui::rgba(90, 92, 105, 255);
+    if (!n.visited()) return khy::ui::rgba(90, 92, 105, 255);
     switch (n.lastStatus()) {
-    case BtStatus::Success: return kke::ui::rgba(52, 150, 84, 255);
-    case BtStatus::Failure: return kke::ui::rgba(176, 62, 62, 255);
-    case BtStatus::Running: return kke::ui::rgba(214, 150, 40, 255);
+    case BtStatus::Success: return khy::ui::rgba(52, 150, 84, 255);
+    case BtStatus::Failure: return khy::ui::rgba(176, 62, 62, 255);
+    case BtStatus::Running: return khy::ui::rgba(214, 150, 40, 255);
     }
-    return kke::ui::rgba(90, 92, 105, 255);
+    return khy::ui::rgba(90, 92, 105, 255);
 }
 
 BtNode* nodeAtPath(ai::BehaviorTree& t, const std::vector<int>& path) {
@@ -104,7 +104,7 @@ std::vector<int> parsePath(const std::string& s) {
     if (s == "root" || s.empty()) return out;
     std::stringstream ss(s);
     std::string part;
-    while (std::getline(ss, part, '.')) out.push_back(kke::toInt(part.c_str()));
+    while (std::getline(ss, part, '.')) out.push_back(khy::toInt(part.c_str()));
     return out;
 }
 
@@ -150,12 +150,12 @@ void EditorModule::behaviourTick() {
     // The hooks.
     if (!m_btHooksRead) {
         m_btHooksRead = true;
-        if (const char* h = dev::env("KKE_EDITOR_BEHAVIOUR"); h && *h) {
-            m_btHookId = kke::toInt(h);
+        if (const char* h = dev::env("KHY_EDITOR_BEHAVIOUR"); h && *h) {
+            m_btHookId = khy::toInt(h);
             m_showBehaviour = true;
             m_btHookPending = true;
         }
-        if (const char* h = dev::env("KKE_EDITOR_BEHAVIOUR_STEPS"); h && *h) {
+        if (const char* h = dev::env("KHY_EDITOR_BEHAVIOUR_STEPS"); h && *h) {
             const std::string all = h;
             size_t from = 0;
             while (from <= all.size()) {
@@ -226,7 +226,7 @@ void EditorModule::behaviourTick() {
         } else if (cmd == "redo") {
             redo();
         } else {
-            log::get(name())->warn("KKE_EDITOR_BEHAVIOUR_STEPS: unknown step '{}'", cmd);
+            log::get(name())->warn("KHY_EDITOR_BEHAVIOUR_STEPS: unknown step '{}'", cmd);
         }
     }
 }
@@ -325,9 +325,9 @@ void EditorModule::behaviourPanel() {
             m_btZoom = std::clamp(m_btZoom * (gui::mouseWheel() > 0 ? 1.12f : 1.0f / 1.12f), 0.15f, 3.0f);
             m_btPan = glm::vec2((mouse.x - p0.x) / m_btZoom - before.x, (mouse.y - p0.y) / m_btZoom - before.y);
         }
-        if (gui::isItemActive() && gui::isMouseDragging(kke::MouseButton::Left, 3.0f)) {
+        if (gui::isItemActive() && gui::isMouseDragging(khy::MouseButton::Left, 3.0f)) {
             m_btPan += glm::vec2(gui::mouseDelta().x, gui::mouseDelta().y) / m_btZoom;
-        } else if (hovered && gui::isMouseDragging(kke::MouseButton::Middle)) {
+        } else if (hovered && gui::isMouseDragging(khy::MouseButton::Middle)) {
             m_btPan += glm::vec2(gui::mouseDelta().x, gui::mouseDelta().y) / m_btZoom;
         }
         dl.pushClipRect(p0, glm::vec2(p0.x + size.x, p0.y + size.y), true);
@@ -337,27 +337,27 @@ void EditorModule::behaviourPanel() {
             const Placed& par = placed[size_t(p.parent)];
             const glm::vec2 a = toScreen(par.pos + glm::vec2(kNodeW, kNodeH * 0.5f)), b = toScreen(p.pos + glm::vec2(0.0f, kNodeH * 0.5f));
             const float dx = (b.x - a.x) * 0.5f;
-            const uint32_t col = p.node->visited() ? statusColour(*p.node) : kke::ui::rgba(120, 122, 135, 160);
+            const uint32_t col = p.node->visited() ? statusColour(*p.node) : khy::ui::rgba(120, 122, 135, 160);
             dl.addBezierCubic(a, glm::vec2(a.x + dx, a.y), glm::vec2(b.x - dx, b.y), b, col, p.node->lastStatus() == BtStatus::Running && p.node->visited() ? 3.0f : 1.5f);
         }
         bool clickedNode = false;
-        const bool click = gui::isMouseReleased(kke::MouseButton::Left) && hovered && !gui::isMouseDragging(kke::MouseButton::Left, 3.0f);
+        const bool click = gui::isMouseReleased(khy::MouseButton::Left) && hovered && !gui::isMouseDragging(khy::MouseButton::Left, 3.0f);
         for (const Placed& p : placed) {
             const glm::vec2 a = toScreen(p.pos), b = toScreen(p.pos + glm::vec2(kNodeW, kNodeH));
             if (b.x < p0.x || a.x > p0.x + size.x || b.y < p0.y || a.y > p0.y + size.y) continue;
             const bool sel = p.path == m_btSel;
-            dl.addRectFilled(a, b, kke::ui::rgba(32, 30, 44, 255), 6.0f * m_btZoom);
+            dl.addRectFilled(a, b, khy::ui::rgba(32, 30, 44, 255), 6.0f * m_btZoom);
             dl.addRectFilled(a, glm::vec2(a.x + 7.0f * m_btZoom, b.y), statusColour(*p.node), 4.0f * m_btZoom);
-            dl.addRect(a, b, sel ? kke::ui::rgba(255, 255, 255, 255) : statusColour(*p.node), 6.0f * m_btZoom, sel ? 3.0f : 1.5f);
+            dl.addRect(a, b, sel ? khy::ui::rgba(255, 255, 255, 255) : statusColour(*p.node), 6.0f * m_btZoom, sel ? 3.0f : 1.5f);
             if (m_btZoom > 0.3f) {
                 const float fs = gui::fontSize() * std::min(m_btZoom, 1.2f);
                 gui::Font* font = gui::font();
                 std::string head = p.node->type();
                 const std::string det = p.node->detail();
                 if (!det.empty()) head += "  " + det;
-                dl.addText(font, fs, glm::vec2(a.x + 12.0f * m_btZoom, a.y + 5.0f * m_btZoom), kke::ui::rgba(255, 255, 255, 235), head.c_str());
+                dl.addText(font, fs, glm::vec2(a.x + 12.0f * m_btZoom, a.y + 5.0f * m_btZoom), khy::ui::rgba(255, 255, 255, 235), head.c_str());
                 const std::string sub = p.node->name().empty() ? std::string(p.node->visited() ? ai::btStatusName(p.node->lastStatus()) : "not run") : p.node->name();
-                dl.addText(font, fs * 0.9f, glm::vec2(a.x + 12.0f * m_btZoom, a.y + 25.0f * m_btZoom), kke::ui::rgba(200, 200, 215, 200), sub.c_str());
+                dl.addText(font, fs * 0.9f, glm::vec2(a.x + 12.0f * m_btZoom, a.y + 25.0f * m_btZoom), khy::ui::rgba(200, 200, 215, 200), sub.c_str());
             }
             if (click && mouse.x >= a.x && mouse.x <= b.x && mouse.y >= a.y && mouse.y <= b.y) {
                 m_btSel = p.path;
@@ -477,4 +477,4 @@ void EditorModule::behaviourRename(const std::vector<int>& path, const std::stri
     m_undo.push({ "Rename node", [put, before] { put(before); }, [put, name] { put(name); } });
 }
 
-} // namespace kke
+} // namespace khy

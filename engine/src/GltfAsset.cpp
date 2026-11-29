@@ -1,5 +1,5 @@
 // glTF 2.0 import (.gltf + .bin + images, or one .glb) through cgltf,
-// into the same kke::ModelData the FBX/OBJ loader makes (kke/ModelAsset.h).
+// into the same khy::ModelData the FBX/OBJ loader makes (khy/ModelAsset.h).
 //
 // What it reads: triangle meshes (indexed or not, strips and fans too,
 // quantized and sparse accessors), the metallic-roughness material
@@ -9,7 +9,7 @@
 // keys), sampled at options.animationSampleRate like FBX clips.
 //
 // Images inside the file (a .glb's buffer views, base64 data URIs) become
-// in-memory files named "<model path>#image<N>.<ext>" (kke::cooked::
+// in-memory files named "<model path>#image<N>.<ext>" (khy::cooked::
 // putMemoryFile), so the texture loaders read them like any file. The
 // engine reads roughness and metallic maps from their red channel, while
 // glTF packs them into one image (green = roughness, blue = metallic), so
@@ -26,7 +26,7 @@
 
 #include "ModelAssetDetail.h"
 #include "CgltfAssets.h"
-#include "kke/CookedFile.h"
+#include "khy/CookedFile.h"
 
 // The implementation is in engine/third_party_impl/cgltf.cpp.
 #include <cgltf.h>
@@ -53,7 +53,7 @@
 #include <unordered_set>
 #include <vector>
 
-namespace kke::detail {
+namespace khy::detail {
 
 namespace fs = std::filesystem;
 
@@ -144,7 +144,7 @@ public:
         readSkeleton();
         for (const cgltf_node* root : m_roots) readMeshes(root);
         if (m_model.meshes.empty() && !m_options.allowNoMeshes) fail(m_path, "contains no triangle meshes");
-        if (m_model.materials.empty()) defaultMaterial(); // kke::ModelData always has one
+        if (m_model.materials.empty()) defaultMaterial(); // khy::ModelData always has one
         if (m_options.loadAnimations && (!m_model.bones.empty() || m_data->animations_count > 0)) readAnimations();
         finishModel(m_model, m_options);
         return std::move(m_model);
@@ -314,7 +314,7 @@ private:
 
     // Every joint of every skin and their ancestors, parents first. A
     // top-level bone is a scene root, so its local transform is its world
-    // transform, as kke::ModelBone expects.
+    // transform, as khy::ModelBone expects.
     void readSkeleton() {
         std::unordered_set<const cgltf_node*> boneNodes;
         for (cgltf_size s = 0; s < m_data->skins_count; ++s) {
@@ -760,4 +760,4 @@ ModelData loadGltfModel(const std::string& path, const ModelLoadOptions& options
     return Importer(path, options, data).run();
 }
 
-} // namespace kke::detail
+} // namespace khy::detail

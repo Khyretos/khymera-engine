@@ -1,12 +1,12 @@
 #include "BackdropModule.h"
 
-#include "kke/Application.h"
-#include "kke/GlFrame.h"
+#include "khy/Application.h"
+#include "khy/GlFrame.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <cmath>
 
-namespace kke_demo {
+namespace khy_demo {
 
 namespace {
 struct PushConstants { glm::mat4 model; float metallic; float roughness; };
@@ -14,9 +14,9 @@ struct ShadowPushConstants { glm::mat4 lightViewProj; glm::mat4 model; };
 }
 
 // A unit cube (-0.5..0.5) with one flat color and per-face normals/UVs.
-std::unique_ptr<kke::Mesh> BackdropModule::makeBox(kke::Application& app, glm::vec3 color) {
+std::unique_ptr<khy::Mesh> BackdropModule::makeBox(khy::Application& app, glm::vec3 color) {
     const glm::vec3 n[6] = { {1,0,0}, {-1,0,0}, {0,1,0}, {0,-1,0}, {0,0,1}, {0,0,-1} };
-    std::vector<kke::Vertex> verts;
+    std::vector<khy::Vertex> verts;
     std::vector<uint32_t> indices;
     for (const glm::vec3& normal : n) {
         glm::vec3 u = std::abs(normal.y) > 0.5f ? glm::vec3(1, 0, 0) : glm::vec3(0, 1, 0);
@@ -29,19 +29,19 @@ std::unique_ptr<kke::Mesh> BackdropModule::makeBox(kke::Application& app, glm::v
         }
         indices.insert(indices.end(), { base, base + 1, base + 2, base, base + 2, base + 3 });
     }
-    return std::make_unique<kke::Mesh>(app.gpu(), verts, indices);
+    return std::make_unique<khy::Mesh>(app.gpu(), verts, indices);
 }
 
-void BackdropModule::init(kke::Application& app) {
-    kke::PipelineConfig config;
-    config.cullMode = kke::rhi::CullMode::None;
-    config.pushConstantRange = { kke::rhi::kVertex, 0, sizeof(PushConstants) };
+void BackdropModule::init(khy::Application& app) {
+    khy::PipelineConfig config;
+    config.cullMode = khy::rhi::CullMode::None;
+    config.pushConstantRange = { khy::rhi::kVertex, 0, sizeof(PushConstants) };
     config.bindGroupLayouts = { &app.lightingLayout(), &app.shadowMapLayout(), &app.materialTextureLayout() };
-    m_pipeline = std::make_unique<kke::Pipeline>(app.gpu(), app.scenePass(),
-                                                 "shaders/cube.vert.spv", kke::tierShader(app.glTier(), "shaders/cube.frag.spv"), config);
-    kke::PipelineConfig shadowConfig = kke::ShadowMap::casterConfig();
-    shadowConfig.pushConstantRange = { kke::rhi::kVertex, 0, sizeof(ShadowPushConstants) };
-    m_shadowPipeline = std::make_unique<kke::Pipeline>(app.gpu(), app.shadowPass(),
+    m_pipeline = std::make_unique<khy::Pipeline>(app.gpu(), app.scenePass(),
+                                                 "shaders/cube.vert.spv", khy::tierShader(app.glTier(), "shaders/cube.frag.spv"), config);
+    khy::PipelineConfig shadowConfig = khy::ShadowMap::casterConfig();
+    shadowConfig.pushConstantRange = { khy::rhi::kVertex, 0, sizeof(ShadowPushConstants) };
+    m_shadowPipeline = std::make_unique<khy::Pipeline>(app.gpu(), app.shadowPass(),
                                                        "shaders/shadow.vert.spv", "shaders/shadow.frag.spv", shadowConfig);
 
     m_meshes.push_back(makeBox(app, glm::vec3(0.23f, 0.25f, 0.30f)));
@@ -58,7 +58,7 @@ void BackdropModule::init(kke::Application& app) {
     app.camera().target = glm::vec3(0.0f, 0.6f, 0.0f);
 }
 
-void BackdropModule::update(const kke::UpdateContext& ctx) { m_time += ctx.dt; }
+void BackdropModule::update(const khy::UpdateContext& ctx) { m_time += ctx.dt; }
 
 glm::mat4 BackdropModule::blockMatrix(const Block& b) const {
     glm::mat4 m = glm::translate(glm::mat4(1.0f), b.position);
@@ -66,32 +66,32 @@ glm::mat4 BackdropModule::blockMatrix(const Block& b) const {
     return glm::scale(m, b.scale);
 }
 
-void BackdropModule::render(const kke::RenderContext& ctx) {
-    kke::rhi::CommandList& list = *ctx.list;
+void BackdropModule::render(const khy::RenderContext& ctx) {
+    khy::rhi::CommandList& list = *ctx.list;
     list.bindPipeline(*m_pipeline);
-    const kke::rhi::BindGroup groups[] = { ctx.lighting(), ctx.shadowMap(), ctx.defaultMaterialTexture() };
+    const khy::rhi::BindGroup groups[] = { ctx.lighting(), ctx.shadowMap(), ctx.defaultMaterialTexture() };
     list.bindGroups(*m_pipeline, 0, groups);
     PushConstants floor{ glm::scale(glm::translate(glm::mat4(1.0f), glm::vec3(0, -0.05f, 0)), glm::vec3(14.0f, 0.1f, 14.0f)), 0.0f, 0.85f };
-    list.pushConstants(*m_pipeline, kke::rhi::kVertex, 0, sizeof(floor), &floor);
+    list.pushConstants(*m_pipeline, khy::rhi::kVertex, 0, sizeof(floor), &floor);
     m_meshes[0]->bind(list);
     m_meshes[0]->draw(list);
     for (size_t i = 0; i < m_blocks.size(); ++i) {
         PushConstants pc{ blockMatrix(m_blocks[i]), m_blocks[i].metallic, m_blocks[i].roughness };
-        list.pushConstants(*m_pipeline, kke::rhi::kVertex, 0, sizeof(pc), &pc);
+        list.pushConstants(*m_pipeline, khy::rhi::kVertex, 0, sizeof(pc), &pc);
         m_meshes[i + 1]->bind(list);
         m_meshes[i + 1]->draw(list);
     }
 }
 
-void BackdropModule::renderShadow(const kke::ShadowRenderContext& ctx) {
-    kke::rhi::CommandList& list = *ctx.list;
+void BackdropModule::renderShadow(const khy::ShadowRenderContext& ctx) {
+    khy::rhi::CommandList& list = *ctx.list;
     list.bindPipeline(*m_shadowPipeline);
     for (size_t i = 0; i < m_blocks.size(); ++i) {
         ShadowPushConstants pc{ ctx.lightViewProj, blockMatrix(m_blocks[i]) };
-        list.pushConstants(*m_shadowPipeline, kke::rhi::kVertex, 0, sizeof(pc), &pc);
+        list.pushConstants(*m_shadowPipeline, khy::rhi::kVertex, 0, sizeof(pc), &pc);
         m_meshes[i + 1]->bind(list);
         m_meshes[i + 1]->draw(list);
     }
 }
 
-} // namespace kke_demo
+} // namespace khy_demo

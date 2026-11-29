@@ -11,10 +11,10 @@ nothing else needs installing beyond the headset's own software.
 
 Nothing changes for a game until a headset is asked for:
 
-- the player starts the game with `KKE_XR=1`, or
-- the game calls `kke::xr::request();` before it makes its `Application`.
+- the player starts the game with `KHY_XR=1`, or
+- the game calls `khy::xr::request();` before it makes its `Application`.
 
-`KKE_XR=0` turns it off again whatever the game asked. When no runtime is
+`KHY_XR=0` turns it off again whatever the game asked. When no runtime is
 installed, no headset is connected, or the runtime can't draw with the
 window's GPU, the game runs in the window as usual and the log says why
 (`[XR] no headset: ...`).
@@ -47,12 +47,12 @@ window's GPU, the game runs in the window as usual and the log says why
 - **Controllers**, from C++:
 
   ```cpp
-  #include "kke/modules/XrModule.h"
+  #include "khy/modules/XrModule.h"
 
-  if (auto* xr = app.getModule<kke::XrModule>(); xr && xr->active()) {
-      const kke::XrSession::Hand& right = xr->session()->hand(1);
+  if (auto* xr = app.getModule<khy::XrModule>(); xr && xr->active()) {
+      const khy::XrSession::Hand& right = xr->session()->hand(1);
       if (right.trigger > 0.5f) {
-          const kke::xr::Pose ray = xr->handInWorld(1, /*aim=*/true); // where it points from, in the world
+          const khy::xr::Pose ray = xr->handInWorld(1, /*aim=*/true); // where it points from, in the world
           shoot(ray.position, ray.orientation * glm::vec3(0, 0, -1));
           xr->session()->vibrate(1, 0.6f, 0.05f);
       }
@@ -70,9 +70,9 @@ window's GPU, the game runs in the window as usual and the log says why
 
   ```cpp
   if (xr->session()->handTrackingAvailable()) {
-      const kke::xr::TrackedHand& left = xr->session()->trackedHand(0);
+      const khy::xr::TrackedHand& left = xr->session()->trackedHand(0);
       if (left.tracked && left.pinch > 0.8f) {
-          const kke::xr::Pose tip = xr->handJointInWorld(0, kke::xr::HandJoint::IndexTip);
+          const khy::xr::Pose tip = xr->handJointInWorld(0, khy::xr::HandJoint::IndexTip);
           grab(tip.position);
       }
   }
@@ -85,7 +85,7 @@ window's GPU, the game runs in the window as usual and the log says why
 
 - **Passthrough** (mixed reality): the room shows wherever the game drew
   nothing. `xr->setPassthrough(true)`, or the player starts with
-  `KKE_XR_PASSTHROUGH=1`. The sky is left out and the background cleared
+  `KHY_XR_PASSTHROUGH=1`. The sky is left out and the background cleared
   to black; the eye images get alpha 0 where the light is black, and the
   headset blends the room in there (OpenXR's alpha-blend mode: Quest
   through WiVRn or ALVR, Pico, Varjo; on see-through glasses, additive).
@@ -109,7 +109,7 @@ window's GPU, the game runs in the window as usual and the log says why
   which isn't used yet; through WiVRn or ALVR it works. Pure black
   surfaces (unlit, no ambient light) count as background. Monado's
   simulated headset is opaque, so only the image side is checked there
-  (`KKE_XR_PASSTHROUGH=force` in developer builds draws for it anyway).
+  (`KHY_XR_PASSTHROUGH=force` in developer builds draws for it anyway).
 - Foveated rendering: each eye's view gets its own full-rate circle when variable-rate shading is on (ENG-F06, `shading.rate{mode = "foveated"}`); fixed at the middle of each eye, no eye tracking. Not checked in a headset. No depth submission yet.
 
 ## Testing without a headset
@@ -123,10 +123,10 @@ export XRT_COMPOSITOR_NULL=1 SIMULATED_ENABLE=1      # no window for the composi
 export SIMULATED_ROTATE=1                            # optional: the head turns slowly
 export XR_RUNTIME_JSON=/usr/share/openxr/1/openxr_monado.json
 sleep 600 | monado-service &                         # stdin must stay open
-KKE_XR=1 KKE_XR_CHECK=300 ./demos/farm_demo
+KHY_XR=1 KHY_XR_CHECK=300 ./demos/farm_demo
 ```
 
-`KKE_XR_CHECK=n` (developer builds) reads both eye images back after `n`
+`KHY_XR_CHECK=n` (developer builds) reads both eye images back after `n`
 frames in the headset, logs what they show and quits:
 
 ```
@@ -138,16 +138,16 @@ frames in the headset, logs what they show and quits:
 State 5 is "focused" (the game has the headset); the eye means show both
 eyes got a picture, and 0.063 m is the simulated headset's distance
 between the eyes. The panel line says how much of the HUD panel has
-something on it (farm_demo's help panel: 8%) and where it hangs. The unit tests (`kke_tests --gtest_filter='Xr*'`) check
+something on it (farm_demo's help panel: 8%) and where it hangs. The unit tests (`khy_tests --gtest_filter='Xr*'`) check
 the eye maths and that a missing runtime falls back to the window.
 
 ## How it fits together
 
-- `kke::XrSession` (kke/Xr.h): the OpenXR instance, session, eye
+- `khy::XrSession` (khy/Xr.h): the OpenXR instance, session, eye
   swapchains, tracking space and controller actions. It starts before the
   Vulkan device, because the runtime decides some of the device's
-  extensions and its GPU (`setVulkanDeviceNeeds` in kke/VulkanDevice.h).
-- `kke::XrModule` (kke/modules/XrModule.h): added by the Application when
+  extensions and its GPU (`setVulkanDeviceNeeds` in khy/VulkanDevice.h).
+- `khy::XrModule` (khy/modules/XrModule.h): added by the Application when
   a session started. Each frame it waits for and begins the headset's
   frame (`frameStart`), hands the Application the two eyes
   (`Application::setEyeViews`), has the Renderer draw at the eyes' size

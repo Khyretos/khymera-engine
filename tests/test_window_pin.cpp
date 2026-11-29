@@ -1,11 +1,11 @@
-// KKE_WINDOW pins a run's window size over settings.json (kke/Window.h WindowPin).
-#include "kke/Window.h"
+// KHY_WINDOW pins a run's window size over settings.json (khy/Window.h WindowPin).
+#include "khy/Window.h"
 
 #include <gtest/gtest.h>
 
 #include <string>
 
-using namespace kke;
+using namespace khy;
 
 TEST(WindowPin, ReadsWidthByHeight) {
     const WindowPin pin = windowPinFrom("1280x720");

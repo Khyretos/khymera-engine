@@ -1,7 +1,7 @@
 #version 450
-// Credit: see kke/MpmWater.h.
+// Credit: see khy/MpmWater.h.
 #extension GL_GOOGLE_include_directive : require
-// kke::MpmWater on the GPU, pass 3 of 4: the bodies take the impulses so
+// khy::MpmWater on the GPU, pass 3 of 4: the bodies take the impulses so
 // far and move on (MpmWater::integrateBodies). One thread a body. Run once
 // more after the step's last substep with a substep of 0, for what the
 // particles stopped there.

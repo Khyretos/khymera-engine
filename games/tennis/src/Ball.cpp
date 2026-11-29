@@ -1,7 +1,7 @@
 #include "Ball.h"
 
-#include "kke/PhysicsBridge.h"
-#include "kke/modules/PhysicsModule.h"
+#include "khy/PhysicsBridge.h"
+#include "khy/modules/PhysicsModule.h"
 
 #include <algorithm>
 #include <cmath>
@@ -15,8 +15,8 @@ constexpr float kPi = 3.14159265358979f;
 // Felt over rubber: soft enough to flatten visibly on a hard hit and
 // wobble back. Stiffer (6e4) or finer (5 cells) and FEMFX's solver
 // loses the steering and starts to jitter on a ball this small.
-kke::Material ballMaterial() {
-    kke::Material m;
+khy::Material ballMaterial() {
+    khy::Material m;
     m.density = 400.0f;
     m.stiffness = 1.0e4f;
     m.poissonsRatio = 0.45f;
@@ -31,9 +31,9 @@ glm::quat yawQuat(float degrees) { return glm::angleAxis(glm::radians(degrees), 
 
 } // namespace
 
-Ball::Ball(kke::PhysicsModule& physics, const CourtPlace& place, const std::string& texturePath) : m_physics(physics), m_place(place) {
-    const kke::TetMeshData mesh = kke::PhysicsModule::buildSphere(4, kBallRadius);
-    kke::PhysicsModule::TetSpawnOptions o;
+Ball::Ball(khy::PhysicsModule& physics, const CourtPlace& place, const std::string& texturePath) : m_physics(physics), m_place(place) {
+    const khy::TetMeshData mesh = khy::PhysicsModule::buildSphere(4, kBallRadius);
+    khy::PhysicsModule::TetSpawnOptions o;
     if (!texturePath.empty()) {
         // The felt and its seam (textures/tennis_ball.png): longitude and
         // latitude of each vertex around the centre.
@@ -54,10 +54,10 @@ Ball::~Ball() {
     if (m_handle) m_physics.removeObject(m_handle);
 }
 
-void Ball::courtBoxes(const CourtPlace& place, uint64_t keyBase, std::vector<kke::BridgeBox>& out) {
+void Ball::courtBoxes(const CourtPlace& place, uint64_t keyBase, std::vector<khy::BridgeBox>& out) {
     const glm::quat q = yawQuat(place.yawDegrees);
     auto add = [&](const glm::vec3& centre, const glm::vec3& half) {
-        kke::BridgeBox b;
+        khy::BridgeBox b;
         b.key = keyBase + out.size();
         b.center = place.toWorld(centre);
         b.rotation = q;

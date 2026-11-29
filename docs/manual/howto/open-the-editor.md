@@ -9,19 +9,19 @@ the window is for.
 ## 1. Start the editor
 
 1. Open a terminal in the build's `bin` folder (`build/bin` after a build, or the play folder).
-2. Type `./kke editor` and press ++enter++. On Windows, double-click `editor\kke_editor.exe` instead.
+2. Type `./khy editor` and press ++enter++. On Windows, double-click `editor\khy_editor.exe` instead.
 3. The editor opens on the **Projects** page.
 
 ```bash
 cd build/bin
-./kke editor                 # the Projects page
-./kke editor climb_race      # or open one project straight away
+./khy editor                 # the Projects page
+./khy editor climb_race      # or open one project straight away
 ```
 
 > [!NOTE]
-> `./kke editor` starts `editor/kke_editor`, which is the showcase game under a second name; a program started as
-> `kke_editor` opens with the editor. In any developer build, **F2** shows or hides the editor over a running game,
-> and `KKE_EDITOR=1` starts a game with it open. Shipping builds leave the editor out.
+> `./khy editor` starts `editor/khy_editor`, which is the showcase game under a second name; a program started as
+> `khy_editor` opens with the editor. In any developer build, **F2** shows or hides the editor over a running game,
+> and `KHY_EDITOR=1` starts a game with it open. Shipping builds leave the editor out.
 
 ## 2. Pick a project
 

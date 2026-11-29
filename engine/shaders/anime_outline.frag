@@ -1,6 +1,6 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-// kke::AnimeRenderer's outline colour: MToon's own when the material fixes
+// khy::AnimeRenderer's outline colour: MToon's own when the material fixes
 // it, else a deep tone of the surface's shade colour (line art coloured
 // in the surface's hue, as gacha games draw it), lit by the sky only a little.
 layout(location = 0) in vec3 fragPosWorld;

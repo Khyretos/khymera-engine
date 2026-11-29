@@ -1,11 +1,11 @@
-#ifndef KKE_CAMERA_CUTOUT_GLSL
-#define KKE_CAMERA_CUTOUT_GLSL
+#ifndef KHY_CAMERA_CUTOUT_GLSL
+#define KHY_CAMERA_CUTOUT_GLSL
 // The camera's see-through (Kees 2026-11-25 23:21: the camera never moves on its own, "make the wall invisible or
 // draw a circle around the player"; 2026-11-26: "restore 80% of the visibility", and only what is between the
-// camera and the player, never anything else). Off unless a game turns it on (kke::CameraRig::Settings::seeThrough,
+// camera and the player, never anything else). Off unless a game turns it on (khy::CameraRig::Settings::seeThrough,
 // Lua player.seeThrough): lighting.cutout.w is then 0 and nothing is cut.
 //
-// Hidden: what is on one of the see-through's layers (kke::Lighting::seeThroughLayers; the draw says so:
+// Hidden: what is on one of the see-through's layers (khy::Lighting::seeThroughLayers; the draw says so:
 // model_main.glsl, cube.frag, glow.frag) and nearer the camera than the player along the view, from the player's shins
 // up. Inside a circle round the player on the screen that covers lighting.cutoutView.x of the screen (at least
 // lighting.cutout.w m wide at the player) it is gone; outside it, it is lighting.cutoutView.y see-through (0.5: the

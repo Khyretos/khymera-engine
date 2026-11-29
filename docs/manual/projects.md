@@ -1,7 +1,7 @@
 # Projects: what a game folder is
 
 A **project** is a folder you can open in the editor, in VS Code, or hand to an AI. Every demo (`demos/<name>/`)
-and every game (`games/<name>/`) is a project. `python3 tools/project/kke_project.py list` lists them.
+and every game (`games/<name>/`) is a project. `python3 tools/project/khy_project.py list` lists them.
 
 ## What is in a project today
 
@@ -9,7 +9,7 @@ and every game (`games/<name>/`) is a project. `python3 tools/project/kke_projec
 games/my_game/
   game.json          who it is: id, title, description, tags, the modules it uses, minimum hardware
   main.cpp           builds the Application and adds the modules (a dozen lines)
-  CMakeLists.txt     one kke_add_game(...) line plus the files it copies next to the program
+  CMakeLists.txt     one khy_add_game(...) line plus the files it copies next to the program
   scripts/           Lua: the game itself (game.lua reloads when you save)
   ui/                RML (layout) and RCSS (style) files for menus and HUDs
   models/ scenes/ moods/   the game's own assets, found by name like scripts
@@ -24,16 +24,16 @@ Nothing else is needed. The smallest project is a `game.json` and one Lua file (
 
 | Field | Meaning |
 |---|---|
-| `id` | Required. Unique, e.g. `engine.kke.voxel_demo`. Two folders with the same id are the same game. |
+| `id` | Required. Unique, e.g. `engine.khy.voxel_demo`. Two folders with the same id are the same game. |
 | `title`, `description` | Required title; the description is shown in the project list. |
 | `version`, `engine_version` | Plain version strings. |
 | `tags` | Words for searching (`demo`, `racing`, `voxels`...). |
 | `modules` | The engine modules it uses (`Settings`, `Input`, `RigidBodies`, `Models`, `UI`, `Audio`, `Scripts`, ...). Declared by you; the list on each [recipe page](make/index.md) is read from here. |
-| `requirements` | Minimum and recommended VRAM and Vulkan version, and notes (`kke/HardwareCheck.h`). |
+| `requirements` | Minimum and recommended VRAM and Vulkan version, and notes (`khy/HardwareCheck.h`). |
 | `icon`, `banner` | Optional pictures, relative to the folder. |
-| `host` | A project written only in Lua (no `CMakeLists.txt`): the program it runs in, e.g. `starter_game` or `kke_demo`. `./kke run`, `./kke open` and the editor's Projects page start that program with `KKE_SCRIPTS_DIR` set to the project's `scripts/`. A project with no program and no host, tagged `library` (`command_kit`), is built into other projects and is not opened. |
+| `host` | A project written only in Lua (no `CMakeLists.txt`): the program it runs in, e.g. `starter_game` or `khy_demo`. `./khy run`, `./khy open` and the editor's Projects page start that program with `KHY_SCRIPTS_DIR` set to the project's `scripts/`. A project with no program and no host, tagged `library` (`command_kit`), is built into other projects and is not opened. |
 
-The reader is `kke::loadGameManifest` (`kke/GameManifest.h`); a bad manifest names the problem in plain words.
+The reader is `khy::loadGameManifest` (`khy/GameManifest.h`); a bad manifest names the problem in plain words.
 
 ## The layout every project is moving to (task 223)
 
@@ -60,25 +60,25 @@ the engine blocks is in [procedural animation](animation.md).
 
 Status: the project files exist for all 40 demos and games. The folders above (`src/`, `assets/`, `docs/`,
 `animation/`) are created by the big rewrite, task 223. Until it lands, code sits next to `main.cpp` and assets are
-found by name from your asset packs (`KKE_ASSETS_DIR`, [assets](../ASSETS.md)). The manual's recipe pages read the real
+found by name from your asset packs (`KHY_ASSETS_DIR`, [assets](../ASSETS.md)). The manual's recipe pages read the real
 folders, so they stay right through that move.
 
 ## Where assets come from
 
 - **Local packs.** Synty, Unity Asset Store packs and Mixamo files stay on your disk and are never committed. Point
-  `KKE_ASSETS_DIR` at them. The engine finds a model by name through `kke::AssetCatalog`.
+  `KHY_ASSETS_DIR` at them. The engine finds a model by name through `khy::AssetCatalog`.
 - **Our own.** Fonts, branding, moods, scenes and UI files are in `assets/` in git; CC0 bodies and sounds are noted with their licence.
 - **A game's own files** go in the project folder (`models/`, `scenes/`, `moods/`) and are found before the packs.
-- `tools/assets` lists and checks packs (`kke_assets`). Known gap: it only looks in `assets/synty`, so it reports
+- `tools/assets` lists and checks packs (`khy_assets`). Known gap: it only looks in `assets/synty`, so it reports
   other packs as missing (tech debt TD-2).
 
 ## Opening a project
 
 | In | How |
 |---|---|
-| the editor | `./kke editor` opens the showcase with the editor on top, and the Files view shows the open game's folder. A list of every project you double-click to open is the launcher, editor phase 5: not built yet |
-| a terminal | `./kke game NAME` or `./kke demo NAME` in `build/bin` |
-| VS Code | `python3 tools/project/kke_project.py sync NAME`, then open the folder: includes resolve, no red squiggles |
+| the editor | `./khy editor` opens the showcase with the editor on top, and the Files view shows the open game's folder. A list of every project you double-click to open is the launcher, editor phase 5: not built yet |
+| a terminal | `./khy game NAME` or `./khy demo NAME` in `build/bin` |
+| VS Code | `python3 tools/project/khy_project.py sync NAME`, then open the folder: includes resolve, no red squiggles |
 | a check | `tools/check_game NAME` |
 
 ## Make a new project

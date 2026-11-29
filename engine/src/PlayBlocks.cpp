@@ -1,9 +1,9 @@
-// Credit: see kke/PlayBlocks.h.
-#include "kke/PlayBlocks.h"
+// Credit: see khy/PlayBlocks.h.
+#include "khy/PlayBlocks.h"
 
-#include "kke/DataFile.h"
-#include "kke/NodeGraph.h"
-#include "kke/Picking.h"
+#include "khy/DataFile.h"
+#include "khy/NodeGraph.h"
+#include "khy/Picking.h"
 
 #include <nlohmann/json.hpp>
 
@@ -14,7 +14,7 @@
 #include <set>
 #include <stdexcept>
 
-namespace kke {
+namespace khy {
 
 std::vector<PlayBlock> defaultPlayBlocks() {
     std::vector<PlayBlock> blocks;
@@ -353,4 +353,4 @@ BatSwing::Hit BatSwing::sweep(const glm::vec3& boxMin, const glm::vec3& boxMax) 
     return out;
 }
 
-} // namespace kke
+} // namespace khy

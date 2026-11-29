@@ -1,29 +1,29 @@
-// kke_server's pieces (docs/SERVER_HOSTING.md): settings, the access list,
+// khy_server's pieces (docs/SERVER_HOSTING.md): settings, the access list,
 // leaderboards, the directory, and the dedicated server over a loopback
 // network.
 
-#include "kke/server/CrashInbox.h"
-#include "kke/Steps.h"
-#include "kke/server/CrashUploader.h"
-#include "kke/server/Directory.h"
-#include "kke/server/Leaderboard.h"
-#include "kke/server/ServerAccess.h"
-#include "kke/server/ServerConfig.h"
-#include "kke/server/ServerFiles.h"
-#include "kke/server/RunVerifier.h"
-#if KKE_ENABLE_NET
-#include "kke/server/RunSender.h"
+#include "khy/server/CrashInbox.h"
+#include "khy/Steps.h"
+#include "khy/server/CrashUploader.h"
+#include "khy/server/Directory.h"
+#include "khy/server/Leaderboard.h"
+#include "khy/server/ServerAccess.h"
+#include "khy/server/ServerConfig.h"
+#include "khy/server/ServerFiles.h"
+#include "khy/server/RunVerifier.h"
+#if KHY_ENABLE_NET
+#include "khy/server/RunSender.h"
 #endif
 #include "backends/sdl/TestHarness.h"
 
-#if KKE_ENABLE_NET
-#include "kke/net/EnetTransport.h"
-#include "kke/net/NetSession.h"
-#include "kke/net/SecureTransport.h"
-#include "kke/net/Transport.h"
-#include "kke/server/DedicatedServer.h"
-#include "kke/server/DirectoryNet.h"
-#include "kke/net/WebSocketTransport.h"
+#if KHY_ENABLE_NET
+#include "khy/net/EnetTransport.h"
+#include "khy/net/NetSession.h"
+#include "khy/net/SecureTransport.h"
+#include "khy/net/Transport.h"
+#include "khy/server/DedicatedServer.h"
+#include "khy/server/DirectoryNet.h"
+#include "khy/net/WebSocketTransport.h"
 #endif
 
 #include <gtest/gtest.h>
@@ -39,12 +39,12 @@
 #include <thread>
 #include "TestOptional.h"
 
-using namespace kke::server;
+using namespace khy::server;
 
 namespace {
 
 std::string tempDir(const char* name) {
-    const auto dir = std::filesystem::temp_directory_path() / ("kke_server_test_" + std::string(name));
+    const auto dir = std::filesystem::temp_directory_path() / ("khy_server_test_" + std::string(name));
     std::filesystem::remove_all(dir);
     std::filesystem::create_directories(dir);
     return dir.string();
@@ -58,7 +58,7 @@ TEST(ServerConfig, LayersFileThenEnvironmentThenFlags) {
     ServerConfig c;
     std::vector<std::string> errors;
     EXPECT_TRUE(c.loadJson(R"({"name":"File","port":3000,"maxPlayers":4,"roles":["players","leaderboard"],"password":"a"})", errors));
-    std::map<std::string, std::string> env{ { "KKE_SERVER_NAME", "Env" }, { "KKE_SERVER_PORT", "3001" }, { "KKE_SERVER_PASSWORD", "" } };
+    std::map<std::string, std::string> env{ { "KHY_SERVER_NAME", "Env" }, { "KHY_SERVER_PORT", "3001" }, { "KHY_SERVER_PASSWORD", "" } };
     EXPECT_TRUE(c.applyEnv([&](const char* k) -> const char* { auto it = env.find(k); return it == env.end() ? nullptr : it->second.c_str(); }, errors));
     EXPECT_TRUE(c.applyArgs({ "--port", "3002", "--public", "--directory", "dir.example.org:27950" }, errors));
     EXPECT_TRUE(errors.empty()) << errors.front();
@@ -104,7 +104,7 @@ TEST(ServerConfig, ReportsEveryProblemInsteadOfGuessing) {
 TEST(ServerConfig, NeverShowsThePassword) {
     ServerConfig c;
     c.password = "hunter2";
-    c.storage = "postgres://kke:hunter2@db.example.org/kke";
+    c.storage = "postgres://khy:hunter2@db.example.org/khy";
     EXPECT_EQ(c.describe().find("hunter2"), std::string::npos);
     EXPECT_NE(c.describe().find("***"), std::string::npos);
 }
@@ -170,7 +170,7 @@ TEST(Leaderboard, KeepsEachPlayersBestInOrder) {
     ASSERT_EQ(top.size(), 3u);
     EXPECT_EQ(top[0].name, "Ann");
     EXPECT_EQ(top[1].name, "Bob");
-    EXPECT_EQ(kke::test::must(lb.rank("race", "cy")), 3u);
+    EXPECT_EQ(khy::test::must(lb.rank("race", "cy")), 3u);
 
     lb.setLowerIsBetter("race", true); // a time: lowest first
     EXPECT_EQ(lb.top("race", 1)[0].name, "Cy");
@@ -214,13 +214,13 @@ TEST(Leaderboard, MessagesRoundTripAndFitInOneEvent) {
     const auto bytes = encode(r);
     EXPECT_LE(bytes.size(), 512u); // kMaxEventBytes: never cut off
     const auto back = decodeLeaderboardReply(bytes);
-    KKE_ASSERT_HAS_VALUE(back);
+    KHY_ASSERT_HAS_VALUE(back);
     ASSERT_EQ(back->entries.size(), kMaxLeaderboardReply);
     EXPECT_EQ(back->entries[3].score, -123456);
     EXPECT_EQ(back->entries[3].time, ~0ull);
 
     const auto s = decodeLeaderboardSubmit(encode(LeaderboardSubmit{ "race", -7 }));
-    KKE_ASSERT_HAS_VALUE(s);
+    KHY_ASSERT_HAS_VALUE(s);
     EXPECT_EQ(s->score, -7);
     EXPECT_FALSE(decodeLeaderboardQuery({ 0xFF }));
 }
@@ -247,7 +247,7 @@ TEST(VerifiedRuns, TheScoreComesFromAClaimMadeInTheBoardsSetup) {
     std::string why;
     // Two races in one run: only the one on this board's track and laps counts.
     auto s = scoreOnBoard(b, confirmed({ { "race", "oval/kompas/1" }, { "finish.s0", "20.000" }, { "race", "oval/kompas/3" }, { "finish.s0", "61.402" } }), why);
-    KKE_ASSERT_HAS_VALUE(s) << why;
+    KHY_ASSERT_HAS_VALUE(s) << why;
     EXPECT_EQ(*s, 61402);
     // The best of two that fit.
     s = scoreOnBoard(b, confirmed({ { "race", "oval/kompas/3" }, { "finish.s0", "61.4" }, { "finish.s0", "60.9" } }), why);
@@ -265,7 +265,7 @@ TEST(VerifiedRuns, TheScoreComesFromAClaimMadeInTheBoardsSetup) {
 
 TEST(VerifiedRuns, VerdictFilesAndSettingsAreReadStrictly) {
     const auto v = parseVerdict(R"({"verified": true, "claims": [{"frame": 5, "key": "score", "value": "12", "confirmed": true}], "problems": []})");
-    KKE_ASSERT_HAS_VALUE(v);
+    KHY_ASSERT_HAS_VALUE(v);
     EXPECT_TRUE(v->verified);
     ASSERT_EQ(v->claims.size(), 1u);
     EXPECT_EQ(v->claims[0].value, "12");
@@ -274,7 +274,7 @@ TEST(VerifiedRuns, VerdictFilesAndSettingsAreReadStrictly) {
 
     ServerConfig c;
     std::vector<std::string> errors;
-    EXPECT_TRUE(c.loadJson(R"({"roles": ["players", "leaderboard"], "verify": {"command": ["./racing"], "env": {"KKE_MAIN_MENU": "0"}, "jobs": 2,
+    EXPECT_TRUE(c.loadJson(R"({"roles": ["players", "leaderboard"], "verify": {"command": ["./racing"], "env": {"KHY_MAIN_MENU": "0"}, "jobs": 2,
         "boards": [{"board": "kompas-oval", "score": "finish.s0", "require": {"race": "oval/kompas/3"}}]}})", errors))
         << (errors.empty() ? "" : errors.front());
     ASSERT_EQ(c.verify.boards.size(), 1u);
@@ -289,7 +289,7 @@ TEST(VerifiedRuns, VerdictFilesAndSettingsAreReadStrictly) {
     EXPECT_GE(errors.size(), 3u);
 }
 
-#if KKE_ENABLE_NET
+#if KHY_ENABLE_NET
 TEST(VerifiedRuns, BoardNamesComeFromTheGamesOwnWords) {
     EXPECT_EQ(boardSlug({ "Kompas Speedway", "Oval race", "3" }), "kompas-speedway-oval-race-3");
     EXPECT_EQ(boardSlug({ "  Rally: Côte d'Azur!  ", "1" }), "rally-c-te-d-azur-1");
@@ -309,14 +309,14 @@ TEST(VerifiedRuns, AReplayIsSentInPartsThatFitAnEvent) {
         const std::vector<uint8_t> bytes = encode(p);
         EXPECT_LE(bytes.size(), 512u); // kMaxEventBytes
         const auto d = decodeRunUpload(bytes);
-        KKE_ASSERT_HAS_VALUE(d);
+        KHY_ASSERT_HAS_VALUE(d);
         EXPECT_EQ(d->parts, 4);
         back.append(d->bytes.begin(), d->bytes.end());
     }
     EXPECT_EQ(back, text);
     RunResult r{ "kompas-oval", 7, RunResult::Status::Verified, 61402, 3, "" };
     const auto rr = decodeRunResult(encode(r));
-    KKE_ASSERT_HAS_VALUE(rr);
+    KHY_ASSERT_HAS_VALUE(rr);
     EXPECT_EQ(rr->status, RunResult::Status::Verified);
     EXPECT_EQ(rr->score, 61402);
     EXPECT_EQ(rr->rank, 3);
@@ -325,7 +325,7 @@ TEST(VerifiedRuns, AReplayIsSentInPartsThatFitAnEvent) {
 // ---------------------------------------------------------------- directory
 
 namespace {
-DirectoryEntry entry(const std::string& name, uint16_t port, const std::string& game = "kke") {
+DirectoryEntry entry(const std::string& name, uint16_t port, const std::string& game = "khy") {
     DirectoryEntry e;
     e.name = name;
     e.game = game;
@@ -344,8 +344,8 @@ TEST(Directory, ListsServersAtTheirRealAddressAndForgetsSilentOnes) {
     e.address = "1.2.3.4"; // what the packet claims is ignored
     EXPECT_EQ(reg.heartbeat(e, "198.51.100.1", 0.0), "");
     EXPECT_EQ(reg.heartbeat(entry("B", 27960, "other"), "198.51.100.2", 5.0), "");
-    ASSERT_EQ(reg.list("kke").size(), 1u);
-    EXPECT_EQ(reg.list("kke")[0].address, "198.51.100.1");
+    ASSERT_EQ(reg.list("khy").size(), 1u);
+    EXPECT_EQ(reg.list("khy")[0].address, "198.51.100.1");
     EXPECT_EQ(reg.list("").size(), 2u);
     reg.expire(kDirectoryTimeoutSeconds + 1.0);
     EXPECT_EQ(reg.size(), 1u); // A went quiet; B's heartbeat is newer
@@ -376,13 +376,13 @@ TEST(Directory, QueriesAreRateLimitedPerAddress) {
 }
 
 TEST(Directory, DatagramsCantAmplifyAndPage) {
-    const auto q = encode(DirectoryQuery{ "kke", 0 });
+    const auto q = encode(DirectoryQuery{ "khy", 0 });
     EXPECT_GE(q.size(), kMinQueryBytes);
     auto d = decodeDirectory(q.data(), q.size());
     EXPECT_EQ(d.type, DirectoryMessage::Query);
-    EXPECT_EQ(d.query.game, "kke");
+    EXPECT_EQ(d.query.game, "khy");
     // An unpadded query gets no answer.
-    const std::string small = std::string(kDirectoryMagic) + R"({"t":"q","game":"kke","from":0})";
+    const std::string small = std::string(kDirectoryMagic) + R"({"t":"q","game":"khy","from":0})";
     EXPECT_EQ(decodeDirectory(reinterpret_cast<const uint8_t*>(small.data()), small.size()).type, DirectoryMessage::None);
 
     std::vector<DirectoryEntry> all;
@@ -445,7 +445,7 @@ TEST(CrashInbox, TakesOnlyReportNamesAndKeepsThemByDayAndPlayer) {
     CrashInbox inbox(dir, limits);
     std::string why;
     // 2026-11-01 01:00 UTC; a player name that tries to climb out stays in its folder.
-    const std::string path = inbox.store("../../Ann Lee", "crash-5-6.txt", "kke crash report\n", 1793494800, &why);
+    const std::string path = inbox.store("../../Ann Lee", "crash-5-6.txt", "khy crash report\n", 1793494800, &why);
     ASSERT_FALSE(path.empty()) << why;
     EXPECT_EQ(std::filesystem::path(path).lexically_relative(dir).generic_string(), "2026-11-01/ann_lee/crash-5-6.txt");
     EXPECT_EQ(inbox.bytesStored(), 17u);
@@ -473,7 +473,7 @@ TEST(CrashInbox, AFileIsSentInPartsThatFitAnEvent) {
         const auto wire = encode(p);
         EXPECT_LE(wire.size(), 480u);
         const auto back = decodeCrashUpload(wire);
-        KKE_ASSERT_HAS_VALUE(back);
+        KHY_ASSERT_HAS_VALUE(back);
         EXPECT_EQ(back->file, "crash-1-2.dmp");
         EXPECT_EQ(back->upload, 9u);
         EXPECT_EQ(back->parts, 4);
@@ -481,7 +481,7 @@ TEST(CrashInbox, AFileIsSentInPartsThatFitAnEvent) {
     }
     EXPECT_EQ(joined, dump);
     const auto r = decodeCrashResult(encode(CrashResult{ 9, CrashResult::Status::Refused, "full" }));
-    KKE_ASSERT_HAS_VALUE(r);
+    KHY_ASSERT_HAS_VALUE(r);
     EXPECT_EQ(r->reason, "full");
     std::vector<std::string> errors;
     ServerConfig c;
@@ -493,13 +493,13 @@ TEST(CrashInbox, AFileIsSentInPartsThatFitAnEvent) {
     EXPECT_FALSE(c.loadJson(R"({"crashes": {"maxFileKb": 1}})", errors));
 }
 
-#if KKE_ENABLE_NET
+#if KHY_ENABLE_NET
 
 // ---------------------------------------------------------------- dedicated server
 
 namespace {
 
-using namespace kke::net;
+using namespace khy::net;
 
 struct World {
     LoopbackNetwork net;
@@ -529,7 +529,7 @@ struct World {
         return *clients.back();
     }
     void run(double seconds) {
-        for ([[maybe_unused]] const double t : kke::stepsBelow<double>(0, seconds, 1.0 / 60.0)) {
+        for ([[maybe_unused]] const double t : khy::stepsBelow<double>(0, seconds, 1.0 / 60.0)) {
             now += 1.0 / 60.0;
             net.advance(1.0 / 60.0);
             server->update(now);
@@ -643,7 +643,7 @@ TEST(DedicatedServer, LeaderboardAnswersQueriesAndGuardsScores) {
     EXPECT_EQ(w2.server->leaderboards().top("race", 5)[0].name, "Bob");
     w2.server->stop();
     // Kept in the server's store (sqlite:<saveDir>/server.db by default).
-    auto store = kke::storage::openStore("sqlite:" + open.saveDir + "/server.db");
+    auto store = khy::storage::openStore("sqlite:" + open.saveDir + "/server.db");
     ASSERT_TRUE(store);
     Leaderboard saved;
     std::vector<std::string> errors;
@@ -660,19 +660,19 @@ std::string fakeVerifier(const std::string& dir) {
     const std::string path = dir + "/fake_verify.sh";
     std::ofstream f(path);
     f << "#!/bin/sh\n"
-         "if grep -q '^claim [0-9]* cheat ' \"$KKE_REPLAY\"; then\n"
-         "  echo '{\"verified\": false, \"claims\": [], \"problems\": [\"differs from tick 120 in RigidBodies\"]}' > \"$KKE_REPLAY_VERIFY\"; exit 0\n"
+         "if grep -q '^claim [0-9]* cheat ' \"$KHY_REPLAY\"; then\n"
+         "  echo '{\"verified\": false, \"claims\": [], \"problems\": [\"differs from tick 120 in RigidBodies\"]}' > \"$KHY_REPLAY_VERIFY\"; exit 0\n"
          "fi\n"
          "awk 'BEGIN { printf \"{\\\"verified\\\": true, \\\"claims\\\": [\" }\n"
          "     /^claim / { if (n++) printf \",\"; printf \"{\\\"frame\\\": %s, \\\"key\\\": \\\"%s\\\", \\\"value\\\": \\\"%s\\\", \\\"confirmed\\\": true}\", $2, $3, $4 }\n"
-         "     END { print \"], \\\"problems\\\": []}\" }' \"$KKE_REPLAY\" > \"$KKE_REPLAY_VERIFY\"\n";
+         "     END { print \"], \\\"problems\\\": []}\" }' \"$KHY_REPLAY\" > \"$KHY_REPLAY_VERIFY\"\n";
     f.close();
     std::filesystem::permissions(path, std::filesystem::perms::owner_all);
     return path;
 }
 
-std::string runText(std::vector<kke::Replay::Claim> claims) {
-    kke::Replay r;
+std::string runText(std::vector<khy::Replay::Claim> claims) {
+    khy::Replay r;
     r.dts.assign(120, 1.0f / 60.0f);
     r.checks = { { 60, "RigidBodies", 11 }, { 120, "RigidBodies", 21 } };
     r.claims = std::move(claims);
@@ -711,7 +711,7 @@ TEST(DedicatedServer, VerifiedBoardsOnlyTakeRunsTheGameEarnsAgain) {
 
     ann.sendEvent(kEventLeaderboardSubmit, encode(LeaderboardSubmit{ "kompas-oval", 1 }));
     // An honest run, long enough to need many parts.
-    std::vector<kke::Replay::Claim> honest{ { 5, "race", "oval/kompas/3" } };
+    std::vector<khy::Replay::Claim> honest{ { 5, "race", "oval/kompas/3" } };
     for (uint64_t f = 6; f < 100; ++f) honest.push_back({ f, "lap.s0", std::to_string(f) + ".5" });
     honest.push_back({ 110, "finish.s0", "61.402" });
     const std::string annRun = runText(honest);
@@ -750,7 +750,7 @@ TEST(DedicatedServer, VerifiedBoardsOnlyTakeRunsTheGameEarnsAgain) {
     EXPECT_EQ(refused[3].status, RunResult::Status::Refused);
     // Rejected runs are kept for review.
     size_t kept = 0;
-    for (const auto& f : std::filesystem::directory_iterator(c.saveDir + "/runs")) kept += f.path().extension() == ".kkereplay";
+    for (const auto& f : std::filesystem::directory_iterator(c.saveDir + "/runs")) kept += f.path().extension() == ".khyreplay";
     EXPECT_EQ(kept, 3u);
 }
 
@@ -802,7 +802,7 @@ TEST(RunSender, SendsARunOverUdpAndSaysHowItWent) {
     EXPECT_EQ(bad.state(), RunSender::State::Idle);
     EXPECT_EQ(bad.statusText(), "");
     // An honest run, many parts long: connecting, sending, checking, verified with its place.
-    std::vector<kke::Replay::Claim> honest{ { 5, "race", "oval/kompas/3" } };
+    std::vector<khy::Replay::Claim> honest{ { 5, "race", "oval/kompas/3" } };
     for (uint64_t f = 6; f < 100; ++f) honest.push_back({ f, "lap.s0", std::to_string(f) + ".5" });
     honest.push_back({ 110, "finish.s0", "61.402" });
     RunSender ann;
@@ -861,7 +861,7 @@ TEST(DedicatedServer, TheCrashesRoleStoresReportsPlayersSend) {
     w.run(0.5);
     CrashSender sender(ann);
     sender.hook();
-    const std::string report = "kke crash report\napp: Test\nreason: EXCEPTION_ACCESS_VIOLATION\n";
+    const std::string report = "khy crash report\napp: Test\nreason: EXCEPTION_ACCESS_VIOLATION\n";
     std::string dump = "MDMP";
     for (int i = 0; dump.size() < 9000; ++i) dump += static_cast<char>(i * 7);
     sender.queue("crash-1793494800-42.txt", report);
@@ -924,7 +924,7 @@ TEST(DedicatedServer, CrashReportsReachARealServerOverUdp) {
     std::string dump(6000, '\0');
     for (size_t i = 0; i < dump.size(); ++i) dump[i] = static_cast<char>(i * 31);
     const auto upload = crashServerUploader(address, "crashgame", "", 30.0);
-    EXPECT_TRUE(upload("/somewhere/crash-1793494800-7.txt", "kke crash report\n"));
+    EXPECT_TRUE(upload("/somewhere/crash-1793494800-7.txt", "khy crash report\n"));
     EXPECT_TRUE(upload("C:\\Users\\me\\crash-1793494800-7.dmp", dump));
     EXPECT_FALSE(upload("/somewhere/secrets.txt", "no")); // refused by name
     EXPECT_FALSE(crashServerUploader(address, "othergame", "", 10.0)("/x/crash-1-1.txt", "x")); // another game's server turns it away
@@ -964,14 +964,14 @@ TEST(DedicatedServer, RemembersPlayersVisitsTimeAndPlace) {
     ann.setLocalState(st);
     w.run(2.0);
     auto here = w.server->playerRecord("ANN");
-    KKE_ASSERT_HAS_VALUE(here);
+    KHY_ASSERT_HAS_VALUE(here);
     EXPECT_EQ(here->name, "Ann");
     EXPECT_EQ(here->visits, 1u);
     EXPECT_NE(w.server->command("seen ann").find("here now"), std::string::npos);
     ann.disconnect();
     w.run(1.0);
     auto left = w.server->playerRecord("ann");
-    KKE_ASSERT_HAS_VALUE(left);
+    KHY_ASSERT_HAS_VALUE(left);
     EXPECT_GE(left->playSeconds, 2.0);
     ASSERT_TRUE(left->hasPosition);
     EXPECT_NEAR(left->position.x, 3.0f, 0.3f);
@@ -980,8 +980,8 @@ TEST(DedicatedServer, RemembersPlayersVisitsTimeAndPlace) {
     NetClient& back = w.join("ann");
     w.run(0.5);
     ASSERT_EQ(back.status(), NetClient::Status::Connected);
-    EXPECT_EQ(kke::test::must(w.server->playerRecord("Ann")).visits, 2u);
-    EXPECT_EQ(kke::test::must(w.server->playerRecord("Ann")).name, "ann"); // as last spelled
+    EXPECT_EQ(khy::test::must(w.server->playerRecord("Ann")).visits, 2u);
+    EXPECT_EQ(khy::test::must(w.server->playerRecord("Ann")).name, "ann"); // as last spelled
 }
 
 TEST(DedicatedServer, BacksUpTheStoreAndKeepsTheNewest) {
@@ -1006,7 +1006,7 @@ TEST(DedicatedServer, BacksUpTheStoreAndKeepsTheNewest) {
     ASSERT_EQ(left.size(), 2u);
     EXPECT_NE(std::find(left.begin(), left.end(), ours), left.end()) << ours;
     EXPECT_TRUE(left[0] == "server-20000103-000000.db" || left[0] == ours) << left[0];
-    auto copy = kke::storage::openStore("sqlite:" + path);
+    auto copy = khy::storage::openStore("sqlite:" + path);
     ASSERT_TRUE(copy);
     EXPECT_EQ(copy->get("world", "day").value_or(""), "7");
     // A memory: store backs up as a SQLite file too.
@@ -1037,7 +1037,7 @@ TEST(DedicatedServer, KeepsDataInItsStore) {
         EXPECT_TRUE(w.server->store()->put("world", "day", "12"));
     }
     World again(c); // a restart
-    EXPECT_EQ(kke::test::must(again.server->store()->get("world", "day")), "12");
+    EXPECT_EQ(khy::test::must(again.server->store()->get("world", "day")), "12");
     ServerConfig bad = testConfig("dedicated_store_bad");
     bad.storage = "ftp://nowhere";
     LoopbackNetwork net;
@@ -1058,7 +1058,7 @@ TEST(DedicatedServer, RefusesToStartOnBadSettings) {
     EXPECT_FALSE(errors.empty());
 }
 
-#if KKE_ENABLE_JOLT
+#if KHY_ENABLE_JOLT
 // fogOfWar (docs/ANTI_CHEAT.md "Fog of war"): a player far away is never
 // sent; one close by is.
 TEST(DedicatedServer, FogOfWarSendsOnlyWhoYouCouldSee) {
@@ -1066,7 +1066,7 @@ TEST(DedicatedServer, FogOfWarSendsOnlyWhoYouCouldSee) {
     c.maxPlayers = 3;
     c.roles = { "physics" };
     c.scene = c.saveDir + "/empty.scene.json";
-    ASSERT_TRUE(writeFileAtomic(c.scene, R"({"format":"kke.scene","version":1,"name":"empty","objects":[]})"));
+    ASSERT_TRUE(writeFileAtomic(c.scene, R"({"format":"khy.scene","version":1,"name":"empty","objects":[]})"));
     c.fogOfWar = true;
     World w(c);
     NetClient& a = w.join("A");
@@ -1114,7 +1114,7 @@ TEST(DirectoryNet, PublicServerIsListedAndGoneAfterBye) {
     for (int i = 0; i < 200 && !browser.done(); ++i) {
         pub.update(now);
         dir.update(now);
-        if (!asked && dir.registry().size() == 1) asked = browser.query("127.0.0.1", port, "kke", &error);
+        if (!asked && dir.registry().size() == 1) asked = browser.query("127.0.0.1", port, "khy", &error);
         if (asked) browser.update();
         std::this_thread::sleep_for(std::chrono::milliseconds(5));
         now += 0.005;
@@ -1159,7 +1159,7 @@ TEST(DirectoryNet, BrowsersGetTheListOverWebSocket) {
         web.update(now);
         udpOnly.update(now);
         dir.update(now);
-        if (!asked && dir.registry().size() == 2) asked = browser.query("127.0.0.1", port, "kke", &error);
+        if (!asked && dir.registry().size() == 2) asked = browser.query("127.0.0.1", port, "khy", &error);
         if (asked) browser.update();
         std::this_thread::sleep_for(std::chrono::milliseconds(5));
         now += 0.005;
@@ -1179,20 +1179,20 @@ TEST(DirectoryNet, BrowsersGetTheListOverWebSocket) {
     EXPECT_EQ(withBrowsers, 1); // the game greys out the other one
 
     // A heartbeat over WebSocket is refused: listings come from UDP heartbeats only.
-    kke::net::WebSocketTransport sneaky;
-    const kke::net::PeerId peer = sneaky.connect("127.0.0.1", port, &error);
-    ASSERT_NE(peer, kke::net::kNoPeer) << error;
+    khy::net::WebSocketTransport sneaky;
+    const khy::net::PeerId peer = sneaky.connect("127.0.0.1", port, &error);
+    ASSERT_NE(peer, khy::net::kNoPeer) << error;
     DirectoryEntry fake = entry("Fake", 1234);
     bool sent = false, hungUp = false;
     for (int i = 0; i < 200 && !hungUp; ++i) {
-        std::vector<kke::net::NetEvent> events;
+        std::vector<khy::net::NetEvent> events;
         sneaky.poll(events);
         for (const auto& ev : events) {
-            if (ev.type == kke::net::NetEvent::Type::Connected && !sent) {
-                sneaky.send(peer, kke::net::Channel::Reliable, encode(DirectoryHeartbeat{ fake, false }));
+            if (ev.type == khy::net::NetEvent::Type::Connected && !sent) {
+                sneaky.send(peer, khy::net::Channel::Reliable, encode(DirectoryHeartbeat{ fake, false }));
                 sent = true;
             }
-            if (ev.type == kke::net::NetEvent::Type::Disconnected) hungUp = true;
+            if (ev.type == khy::net::NetEvent::Type::Disconnected) hungUp = true;
         }
         dir.update(now);
         std::this_thread::sleep_for(std::chrono::milliseconds(5));
@@ -1204,7 +1204,7 @@ TEST(DirectoryNet, BrowsersGetTheListOverWebSocket) {
 
     // Nobody listening: the browser says so instead of waiting forever.
     DirectoryWebBrowser lost;
-    if (lost.query("127.0.0.1", 1, "kke", &error))
+    if (lost.query("127.0.0.1", 1, "khy", &error))
         for (int i = 0; i < 400 && !lost.done(); ++i) {
             lost.update();
             std::this_thread::sleep_for(std::chrono::milliseconds(5));

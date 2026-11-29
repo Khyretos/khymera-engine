@@ -1,5 +1,5 @@
-#include "kke/Timeline.h"
-#include "kke/Text.h"
+#include "khy/Timeline.h"
+#include "khy/Text.h"
 
 #include <nlohmann/json.hpp>
 
@@ -7,7 +7,7 @@
 #include <cmath>
 #include <functional>
 
-namespace kke {
+namespace khy {
 
 using nlohmann::json;
 
@@ -353,7 +353,7 @@ void Timeline::collect(float t, State& state, int depth, bool valuesOnly) const 
         cs.loop = c.loop;
         cs.speed = c.speed;
         cs.blend = c.blend;
-        state.clips[c.target + "\n" + c.clip + "\n" + kke::floatText(c.start)] = std::move(cs);
+        state.clips[c.target + "\n" + c.clip + "\n" + khy::floatText(c.start)] = std::move(cs);
     }
     if (depth + 1 > static_cast<int>(kMaxNesting)) return;
     for (const TimelineSub& s : m_subs) {
@@ -798,4 +798,4 @@ bool Timeline::fromJson(const json& j, Timeline& out, std::string* error) {
     return true;
 }
 
-} // namespace kke
+} // namespace khy

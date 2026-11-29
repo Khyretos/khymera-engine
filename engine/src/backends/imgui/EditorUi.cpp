@@ -1,9 +1,9 @@
-#include "kke/EditorUi.h"
-#include "kke/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/EditorIcons.h"
 
-#include "kke/Log.h"
-#include "kke/TooltipAudit.h"
-#include "kke/UiProbe.h"
+#include "khy/Log.h"
+#include "khy/TooltipAudit.h"
+#include "khy/UiProbe.h"
 
 #include "ImGuiTypes.h"
 
@@ -27,7 +27,7 @@
 #include <system_error>
 #include <utility>
 
-namespace kke::ui {
+namespace khy::ui {
 
 namespace {
 
@@ -42,7 +42,7 @@ bool g_linear = false;
 // names has to read under it (tests/test_editor_ui.cpp measures that).
 struct Look {
     const char* name; // as the settings show it
-    const char* id;   // as prefs.json and KKE_EDITOR_THEME spell it
+    const char* id;   // as prefs.json and KHY_EDITOR_THEME spell it
     std::array<uint32_t, size_t(Colour::Count)> hex;
     uint32_t frame, frameHovered, frameActive; // fields: text boxes, sliders, check boxes
     uint32_t popup, titleActive;
@@ -57,8 +57,8 @@ struct Look {
 };
 
 // Status and kind colours for the two kinds of background.
-#define KKE_ON_DARK 0x7ddc9a, 0xff7a8a, 0xffc53d, 0x6cb6ff, 0x4fd1e8, 0xf472d0, 0x2ec4b6, 0xb8e986, 0x9fb0ff, 0xa8b3c7
-#define KKE_ON_LIGHT 0x157a3f, 0xc42138, 0x8a5a00, 0x1a62b8, 0x0b6f85, 0xa82a8c, 0x0c7069, 0x44700f, 0x4052c4, 0x4f5a6e
+#define KHY_ON_DARK 0x7ddc9a, 0xff7a8a, 0xffc53d, 0x6cb6ff, 0x4fd1e8, 0xf472d0, 0x2ec4b6, 0xb8e986, 0x9fb0ff, 0xa8b3c7
+#define KHY_ON_LIGHT 0x157a3f, 0xc42138, 0x8a5a00, 0x1a62b8, 0x0b6f85, 0xa82a8c, 0x0c7069, 0x44700f, 0x4052c4, 0x4f5a6e
 
 constexpr std::array<Look, size_t(Theme::Count)> kLooks = { {
     // The engine's own look, the website's (docs/website/assets/css/khymera-tokens.css): Chimera black, carbon and
@@ -67,7 +67,7 @@ constexpr std::array<Look, size_t(Theme::Count)> kLooks = { {
     { "Khymera", "khymera",
       { 0x0a0a0a, 0x17171a, 0x202024, 0xa8480a, 0xff9447, 0xff8a2b, 0xf56e0a, 0xf2f0eb,
         0xa3a3ac, // Muted (the website's)
-        KKE_ON_DARK },
+        KHY_ON_DARK },
       0x0a0a0a, 0x2a2a30, 0x34343b, 0x121214, 0x2a2a30, 0x2a2a30, 0x3a3a42, 0xa8480a, 1.0f, 0.03f, false, false, false },
     // The same on white: white and light greys, black text, purple for the highlights and the fills that carry text
     // (Kees 2026-11-29).
@@ -76,7 +76,7 @@ constexpr std::array<Look, size_t(Theme::Count)> kLooks = { {
       // a panel's header reads apart from the background; an intense purple for the focus outline and the marks
       // (Kees 2026-11-29: the panels were lost on the background, then: keep the bars white, only the headers grey).
       // Every panel's outline a deep electric purple, clear on white and on grey; the panel you are in a darker one still.
-      { 0xf4f4f6, 0xffffff, 0xeeeef2, 0xb79cf5, 0x4a14d4, 0x6a2cff, 0x3a0ab8, 0x0a0a0a, 0x4c4c55, KKE_ON_LIGHT },
+      { 0xf4f4f6, 0xffffff, 0xeeeef2, 0xb79cf5, 0x4a14d4, 0x6a2cff, 0x3a0ab8, 0x0a0a0a, 0x4c4c55, KHY_ON_LIGHT },
       0xffffff, 0xf2edfd, 0xe4d9fa, 0xffffff, 0xc8c8d0, 0xe2e2e8, 0xe4d9fa, 0xc4aef5, 1.0f, 0.04f, false, true, false, 0xc8c8d0, 0x7b45ee },
     // The brand (kk palette: night, plum, violet, lilac, neon, orange,
     // mist). Text is mist on night and plum; violet is for fills with
@@ -85,18 +85,18 @@ constexpr std::array<Look, size_t(Theme::Count)> kLooks = { {
     { "Kreative Kompas", "kk",
       { 0x0c0917, 0x1c1329, 0x251a36, 0x5c398e, 0xcca9ff, 0xbf4eff, 0xf3941f, 0xf4eefc,
         0xa89fb8, // Muted (dimmed text, 6.8:1 on plum)
-        KKE_ON_DARK }, // Warn is amber, kept apart from the brand orange
+        KHY_ON_DARK }, // Warn is amber, kept apart from the brand orange
       0x0c0917, 0x2a1d3e, 0x3a2856, 0x140e20, 0x2a1a45, 0x5c398e, 0x5c398e, 0x6f45ab, 0.55f, 0.03f, false, false, false },
     // The brand on paper: the same violets, lavender-white panels.
     { "Kreative Kompas Light", "kk-light",
-      { 0xe6dff3, 0xf6f2fc, 0xece5f8, 0xc3a6ee, 0x6a3fb0, 0x9a2be0, 0xb45f00, 0x1c1329, 0x5a5070, KKE_ON_LIGHT },
+      { 0xe6dff3, 0xf6f2fc, 0xece5f8, 0xc3a6ee, 0x6a3fb0, 0x9a2be0, 0xb45f00, 0x1c1329, 0x5a5070, KHY_ON_LIGHT },
       0xffffff, 0xf0e8fb, 0xe2d4f7, 0xfbf9fe, 0xd3bff2, 0xc3a6ee, 0xc3a6ee, 0xab86e4, 0.6f, 0.04f, false, true, false },
     // What most programs ship: neutral greys and one blue.
     { "Standard Light", "light",
-      { 0xe2e2e2, 0xf3f3f3, 0xe9e9e9, 0x9cc3ee, 0x0f56a8, 0x0a58ca, 0xa85f00, 0x1a1a1a, 0x595959, KKE_ON_LIGHT },
+      { 0xe2e2e2, 0xf3f3f3, 0xe9e9e9, 0x9cc3ee, 0x0f56a8, 0x0a58ca, 0xa85f00, 0x1a1a1a, 0x595959, KHY_ON_LIGHT },
       0xffffff, 0xeaf2fb, 0xd6e6f8, 0xfafafa, 0xc9d9ea, 0xd4d4d4, 0xb9d5f3, 0x9cc3ee, 1.0f, 0.04f, false, true, false },
     { "Standard Dark", "dark",
-      { 0x18181a, 0x252527, 0x303033, 0x2f5f9e, 0x7ab8ff, 0x3d9bff, 0xe0a040, 0xe8e8e8, 0xa0a0a0, KKE_ON_DARK },
+      { 0x18181a, 0x252527, 0x303033, 0x2f5f9e, 0x7ab8ff, 0x3d9bff, 0xe0a040, 0xe8e8e8, 0xa0a0a0, KHY_ON_DARK },
       0x18181a, 0x2c2f36, 0x343a45, 0x1e1e20, 0x2a3f5c, 0x3c3c40, 0x4a4a50, 0x2f5f9e, 1.0f, 0.03f, false, false, false },
     // The desktops of the 1990s: one grey, white fields, square corners,
     // a dark line with a light edge around everything, navy for the marks.
@@ -105,8 +105,8 @@ constexpr std::array<Look, size_t(Theme::Count)> kLooks = { {
         0x006400, 0xa00000, 0x6a4a00, 0x0000a0, 0x005f6f, 0x800080, 0x00605a, 0x3c5f00, 0x30309a, 0x3a4250 },
       0xffffff, 0xf2f2f2, 0xe2e6f2, 0xd4d0c8, 0x93a9dc, 0xc0c0c0, 0xd0d0d0, 0xa9a9a9, 1.0f, 0.05f, true, true, true },
 } };
-#undef KKE_ON_DARK
-#undef KKE_ON_LIGHT
+#undef KHY_ON_DARK
+#undef KHY_ON_LIGHT
 
 Theme g_theme = Theme::Khymera;
 float g_scale = 0.0f; // 0 until setup(): no ImGui style to write yet
@@ -137,7 +137,7 @@ constexpr ImWchar kPuaRanges[] = { 0xE000, 0xF8FF, 0 };
 // Tabler Icons, U+EA02 to U+102F6 (tools/editor/gen_icons.py TABLER_RANGE): past the Private Use Area, so ImGui is
 // built with IMGUI_USE_WCHAR32 (CMakeLists.txt).
 constexpr ImWchar kTablerRanges[] = { 0xEA00, 0x103FF, 0 };
-// The Nerd Fonts blocks kke/EditorIconsNerd.h names (tools/editor/gen_icons.py NERD_BLOCKS).
+// The Nerd Fonts blocks khy/EditorIconsNerd.h names (tools/editor/gen_icons.py NERD_BLOCKS).
 constexpr ImWchar kNerdRanges[] = { 0xE0A0, 0xE0D7, 0xE300, 0xE3E3, 0xE5FA, 0xE6B7, 0xE700, 0xE8EF,
                                     0xF300, 0xF381, 0xF400, 0xF533, 0 };
 
@@ -554,7 +554,7 @@ void setup(float scale, bool linear) {
 
 gui::Font* font(Font f) {
     ImFont* got = g_fonts[size_t(f)];
-    return gui::kkeFont(got ? got : ImGui::GetFont());
+    return gui::khyFont(got ? got : ImGui::GetFont());
 }
 
 void pushFont(gui::Font* font) {
@@ -2245,4 +2245,4 @@ void resizeHandle(const char* id, float* height, float minHeight, float maxHeigh
     tip("Drag to make it taller or shorter.");
 }
 
-} // namespace kke::ui
+} // namespace khy::ui

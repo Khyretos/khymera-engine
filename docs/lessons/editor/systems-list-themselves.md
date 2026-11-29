@@ -9,7 +9,7 @@ tasks: [158]
 tags: [editor, scene tree, particles, sounds, scripts, meshes, liquids, demo panel]
 what: Every demo opened in the editor (F2), but the scene tree showed only models and lights. Effects, sounds, scripts, events, cloth, water and melting blocks were invisible, and the demo's own panel covered the scene view.
 why: Kees wants to open any demo, see how it is built (where each effect is, when it emits, which script does what) and fix things by hand instead of asking.
-how: Each system adds itself to a small registry when made (kke/EditorWatch.h) with the module that made it; the editor only reads it. The demo panel's rows show as an editor tab.
+how: Each system adds itself to a small registry when made (khy/EditorWatch.h) with the module that made it; the editor only reads it. The demo panel's rows show as an editor tab.
 purpose: Any new particle library, mesh, liquid, sound or script shows up in the editor with no editor code in the game.
 settings:
   - name: editor::kMarkerNear / kMarkerFar
@@ -20,7 +20,7 @@ settings:
     default: none
     range: file next to the game's scripts
     does: effect layer numbers saved from the editor, laid over the effect of that name in every library
-  - name: KKE_EDITOR_DUMP
+  - name: KHY_EDITOR_DUMP
     default: unset
     range: file[:frame]
     does: writes what the scene tree lists, for audits (tools/editor/audit_demos.sh)
@@ -37,7 +37,7 @@ over the scene view and about 60 lamp markers cluttered the town.
 
 ## The fix
 
-- `kke/EditorWatch.h`: ParticleEffects, ParticleLibrary, DynamicMeshRenderer,
+- `khy/EditorWatch.h`: ParticleEffects, ParticleLibrary, DynamicMeshRenderer,
   SphereImpostorRenderer and FluidSurfaceRenderer add themselves when made and
   remove themselves when destroyed (developer builds). The owner is the module
   whose code runs (Application sets an OwnerScope around each module call), or the

@@ -1,4 +1,4 @@
-// Procedural animation verifier (Kees 2026-11-23, "hardening by testing"). See kke/MotionVerifier.h
+// Procedural animation verifier (Kees 2026-11-23, "hardening by testing"). See khy/MotionVerifier.h
 // and README.md in this folder.
 //
 // Learned from: A. L. Hof, M. G. J. Gazendam, W. E. Sinke, "The condition for dynamic stability",
@@ -6,7 +6,7 @@
 // the base of support; walking is a controlled fall, so moving bodies get the both-feet rules);
 // D. A. Winter, "Biomechanics and Motor Control of Human Movement" (segment masses for the centre
 // of mass, here by capsule volume).
-#include "kke/MotionVerifier.h"
+#include "khy/MotionVerifier.h"
 
 #include <glm/gtc/quaternion.hpp>
 
@@ -16,7 +16,7 @@
 #include <map>
 #include <sstream>
 
-namespace kke {
+namespace khy {
 namespace {
 
 glm::quat rotationOf(const glm::mat4& m) {
@@ -757,4 +757,4 @@ std::string MotionVerifier::Report::json() const {
     return o.str();
 }
 
-} // namespace kke
+} // namespace khy

@@ -1,6 +1,6 @@
-// Wind sway for foliage (ENG-F79, kke/WindSway.h = engine/shaders/wind_sway.glsl).
+// Wind sway for foliage (ENG-F79, khy/WindSway.h = engine/shaders/wind_sway.glsl).
 
-#include "kke/WindSway.h"
+#include "khy/WindSway.h"
 
 #include <gtest/gtest.h>
 
@@ -8,7 +8,7 @@
 
 #include <glm/gtc/matrix_transform.hpp>
 
-using kke::windSwayOffset;
+using khy::windSwayOffset;
 
 TEST(WindSway, RootsStayTipsMove) {
     const glm::mat4 tree = glm::translate(glm::mat4(1.0f), glm::vec3(3.0f, 0.0f, -2.0f));

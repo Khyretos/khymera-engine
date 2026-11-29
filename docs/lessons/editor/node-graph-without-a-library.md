@@ -20,7 +20,7 @@ and edit with the mouse, with the checker's findings on the nodes, undo for ever
 generated Lua beside it. No extra library: ImGui's draw list is enough.
 
 **1. Split what can be tested from what is drawn.** Everything with an answer goes in a plain
-header with no ImGui in it (`kke/EditorGraph.h`): the canvas maths (`toScreen`, `toCanvas`,
+header with no ImGui in it (`khy/EditorGraph.h`): the canvas maths (`toScreen`, `toCanvas`,
 `zoomAround`, `fit`), a node's layout (where each pin sits, given a text-width function), hit
 testing (pin, then node, then wire), the wire curve, reading graphs out of files, and the node
 search. The tests pass a fake `textWidth` (8 units a character) so the sums are easy. The UI file
@@ -59,7 +59,7 @@ so the canvas colours that node's border, rings the pin and puts an icon on the 
 under the canvas jumps to the node. The Lua panel keeps the compiler's line-to-node table, so a
 line under the mouse lights its node up.
 
-**Test it yourself.** Run the unit tests (`kke_tests --gtest_filter=EditorGraph.*`, 12 tests), then
+**Test it yourself.** Run the unit tests (`khy_tests --gtest_filter=EditorGraph.*`, 12 tests), then
 drive the real UI with an input tape: drag from a pin to empty canvas, type in the search, press
 Enter, and check the screenshot shows the new node wired.
 

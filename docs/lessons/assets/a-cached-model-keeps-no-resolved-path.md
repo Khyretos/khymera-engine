@@ -14,7 +14,7 @@ purpose: "Any cache keyed by content holds only what the content says. Resolve a
 kees: "R7: a game reads only its own files"
 source: "196c run on bin-b54 (2026-11-25): dungeon_demo warnings naming export/linux/dungeon_demo/runtime"
 settings:
-  - name: KKE_MODEL_CACHE
+  - name: KHY_MODEL_CACHE
     default: "<user cache>/kk-engine/models"
     range: "0 (off) or a folder"
     does: "where parsed FBX models are kept; entries older than version 7 are ignored"
@@ -41,7 +41,7 @@ own folders. `GltfAsset.cpp` follows image URIs by the same rule. `ModelCache.cp
 
 ## How to check it
 
-`kke_tests --gtest_filter=ModelCache.*:Isolation.*`: two copies of one model sharing a cache, the
+`khy_tests --gtest_filter=ModelCache.*:Isolation.*`: two copies of one model sharing a cache, the
 second reads only its own folder. Gather again for a demo that was gathered before
 (`python3 tools/project/gather_assets.py demos/dungeon_demo`), then run it: no texture warnings.
 

@@ -7,9 +7,9 @@
 
 #include "Flinch.h"
 
-#include "kke/Log.h"
-#include "kke/ParticleEffects.h"
-#include "kke/modules/RigidBodyModule.h"
+#include "khy/Log.h"
+#include "khy/ParticleEffects.h"
+#include "khy/modules/RigidBodyModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -52,13 +52,13 @@ glm::vec2 wayTo(const std::vector<glm::vec3>& gates, const glm::vec2& at, const 
 
 } // namespace
 
-HordeModule::Foe* HordeModule::foeByCombatant(kke::CombatantId id) {
+HordeModule::Foe* HordeModule::foeByCombatant(khy::CombatantId id) {
     for (auto& f : m_foes)
         if (f->id == id) return f.get();
     return nullptr;
 }
 
-HordeModule::Foe* HordeModule::foeByAgent(kke::ai::AgentId id) {
+HordeModule::Foe* HordeModule::foeByAgent(khy::ai::AgentId id) {
     for (auto& f : m_foes)
         if (f->agent == id) return f.get();
     return nullptr;
@@ -112,7 +112,7 @@ HordeModule::Foe& HordeModule::spawnFoe(int type, bool boss, const glm::vec3& at
     f->weaponIndex = weapon;
     f->offhandIndex = offhand;
 
-    kke::CombatStats st = kke::CombatStats::grunt();
+    khy::CombatStats st = khy::CombatStats::grunt();
     const int players = std::max(1, static_cast<int>(m_heroes.size()));
     if (boss) {
         st.maxHealth = t.health * (1.0f + 0.5f * static_cast<float>(players - 1));
@@ -129,7 +129,7 @@ HordeModule::Foe& HordeModule::spawnFoe(int type, bool boss, const glm::vec3& at
     f->id = m_combat.add(1, st);
     m_ai.addAgent(f->agent, boss ? "boss" : "goblin", at, f->yaw);
     m_ai.setTeam(f->agent, 2);
-    if (kke::ai::Agent* a = m_ai.agent(f->agent)) a->home = glm::vec3(0.0f);
+    if (khy::ai::Agent* a = m_ai.agent(f->agent)) a->home = glm::vec3(0.0f);
     for (const Move& m : t.moves) f->cooldown.push_back(m.cooldown * (0.3f + 0.7f * u()));
     f->nextThink = 0.5f + u();
     if (netClient()) m_ai.setEnabled(f->agent, false);
@@ -169,9 +169,9 @@ void HordeModule::dressFoe(Foe& f) {
     pick(f.weaponIndex, t.weapons.size());
     pick(f.offhandIndex, t.offhands.size());
     auto hold = [&](const ArtRef& ref, bool left) {
-        const kke::ModelModule::ModelId m = m_art->prop(ref);
+        const khy::ModelModule::ModelId m = m_art->prop(ref);
         if (!m) return;
-        kke::ModelModule::InstanceId& slot = left ? p.left : p.right;
+        khy::ModelModule::InstanceId& slot = left ? p.left : p.right;
         slot = m_models->spawn(m, glm::mat4(1.0f));
         m_models->setOverlayEnabled(slot, false);
         (left ? p.leftGrip : p.rightGrip) = m_art->grip(r, ref.grip, left);
@@ -180,13 +180,13 @@ void HordeModule::dressFoe(Foe& f) {
     if (f.weaponIndex >= 0) hold(t.weapons[static_cast<size_t>(f.weaponIndex)], false);
     if (f.offhandIndex >= 0) hold(t.offhands[static_cast<size_t>(f.offhandIndex)], true);
     if (!t.back.empty())
-        if (const kke::ModelModule::ModelId m = m_art->prop(t.back)) {
+        if (const khy::ModelModule::ModelId m = m_art->prop(t.back)) {
             p.back = m_models->spawn(m, glm::mat4(1.0f));
             m_models->setOverlayEnabled(p.back, false);
             p.backAt = m_art->attach(r, r.chest);
         }
     // A state per move, timed to the move.
-    kke::Animator& a = *p.anim;
+    khy::Animator& a = *p.anim;
     p.moves.assign(t.moves.size() * kPerMove, -1);
     for (size_t i = 0; i < t.moves.size(); ++i) {
         const Move& m = t.moves[i];
@@ -249,19 +249,19 @@ void HordeModule::killFoe(Foe& f, const glm::vec3& push) {
     for (glm::mat4& b : world) b = instance * b;
     if (m_noRagdoll.count(p.look)) return;
     std::string missing;
-    f.ragdollDesc = kke::buildHumanoidRagdoll(r.data, world, 30.0f * f.scale * f.scale * f.scale, &missing);
+    f.ragdollDesc = khy::buildHumanoidRagdoll(r.data, world, 30.0f * f.scale * f.scale * f.scale, &missing);
     if (f.ragdollDesc.bodies.empty()) {
-        kke::log::get(name())->info("{}: no ragdoll, the skeleton has no '{}' bone (it plays its death instead)", p.look->name, missing);
+        khy::log::get(name())->info("{}: no ragdoll, the skeleton has no '{}' bone (it plays its death instead)", p.look->name, missing);
         m_noRagdoll.insert(p.look);
         return;
     }
-    f.binding = kke::bindSkeletonToRagdoll(r.data, world, f.ragdollDesc);
+    f.binding = khy::bindSkeletonToRagdoll(r.data, world, f.ragdollDesc);
     f.ragdoll = m_ragdolls->createRagdoll(f.ragdollDesc, f.velocity * 0.5f + push * 0.4f);
     if (!f.ragdoll) return;
     for (const char* b : { "torso", "head" }) m_ragdolls->pushRagdollBody(f.ragdoll, f.ragdollDesc.findBody(b), push);
     m_ragdolled.push_back(f.agent);
     // What it held falls with it (no hand to follow any more).
-    for (kke::ModelModule::InstanceId* i : { &p.right, &p.left, &p.head, &p.back })
+    for (khy::ModelModule::InstanceId* i : { &p.right, &p.left, &p.head, &p.back })
         if (*i) m_models->setVisible(*i, false);
 }
 
@@ -270,11 +270,11 @@ void HordeModule::thinkFoe(Foe& f, float dt) {
     const FoeType& t = *f.type;
     for (float& c : f.cooldown) c -= dt;
     f.nextThink -= dt;
-    kke::Combatant& c = m_combat.get(f.id);
+    khy::Combatant& c = m_combat.get(f.id);
     if (f.move >= 0 || !c.canAct() || f.nextThink > 0.0f || f.target < 0) return;
     const Hero& h = *m_heroes[static_cast<size_t>(f.target)];
     // A player on the ground or just up gets a moment: no knockdown lock.
-    if (h.upGrace > 0.0f || (h.id && !h.remote && m_combat.get(h.id).state() == kke::Combatant::State::Knockdown)) return;
+    if (h.upGrace > 0.0f || (h.id && !h.remote && m_combat.get(h.id).state() == khy::Combatant::State::Knockdown)) return;
     const glm::vec3 hp = heroFeet(h);
     const float dist = glm::length(glm::vec2(hp.x - f.position.x, hp.z - f.position.z)) - c.stats().radius;
     const glm::vec3 eye = f.position + glm::vec3(0.0f, 1.4f * f.scale, 0.0f);
@@ -319,7 +319,7 @@ void HordeModule::thinkFoe(Foe& f, float dt) {
 
 void HordeModule::beginFoeMove(Foe& f, int index) {
     const Move& m = f.type->moves[static_cast<size_t>(index)];
-    kke::Combatant& c = m_combat.get(f.id);
+    khy::Combatant& c = m_combat.get(f.id);
     auto u = [this] { return m_rng.unit(); };
     const Hero* h = f.target >= 0 ? m_heroes[static_cast<size_t>(f.target)].get() : nullptr;
     const glm::vec3 at = h ? heroFeet(*h) : f.position + dirOf(f.yaw) * 3.0f;
@@ -375,10 +375,10 @@ void HordeModule::beginFoeMove(Foe& f, int index) {
 }
 
 void HordeModule::runFoeMove(Foe& f, float dt) {
-    using S = kke::Combatant::State;
+    using S = khy::Combatant::State;
     if (f.move < 0) return;
     const Move& m = f.type->moves[static_cast<size_t>(f.move)];
-    kke::Combatant& c = m_combat.get(f.id);
+    khy::Combatant& c = m_combat.get(f.id);
     f.moveTime += dt;
     auto finish = [&] {
         f.move = -1;
@@ -576,7 +576,7 @@ void HordeModule::runFoeMove(Foe& f, float dt) {
 }
 
 void HordeModule::updateFoes(float dt) {
-    using S = kke::Combatant::State;
+    using S = khy::Combatant::State;
     // Where the players are (a goblin goes for the nearest, and sticks).
     std::vector<glm::vec3> heroAt;
     std::vector<bool> heroUp;
@@ -632,7 +632,7 @@ void HordeModule::updateFoes(float dt) {
             f.deadTime += dt;
             continue;
         }
-        kke::Combatant& c = m_combat.get(f.id);
+        khy::Combatant& c = m_combat.get(f.id);
         f.haste = std::max(0.0f, f.haste - dt);
         f.stoneskin = std::max(0.0f, f.stoneskin - dt);
         if (client) {
@@ -658,7 +658,7 @@ void HordeModule::updateFoes(float dt) {
         f.tactic = m_ai.actionName(f.agent);
         thinkFoe(f, dt);
         runFoeMove(f, dt);
-        const kke::ai::Agent* a = m_ai.agent(f.agent);
+        const khy::ai::Agent* a = m_ai.agent(f.agent);
         const Hero* h = f.target >= 0 ? m_heroes[static_cast<size_t>(f.target)].get() : nullptr;
         const glm::vec3 hp = h ? heroAt[static_cast<size_t>(f.target)] : glm::vec3(0.0f);
         const glm::vec3 to(hp.x - f.position.x, 0.0f, hp.z - f.position.z);
@@ -773,7 +773,7 @@ void HordeModule::updateFoes(float dt) {
 }
 
 void HordeModule::animateFoe(Foe& f, float dt) {
-    using S = kke::Combatant::State;
+    using S = khy::Combatant::State;
     Puppet& p = f.look;
     if (!p.model || !p.anim || !p.look) return;
     const Rig& r = *p.look->rig;
@@ -781,7 +781,7 @@ void HordeModule::animateFoe(Foe& f, float dt) {
         if (f.ragdoll) {
             std::vector<glm::mat4> bodies;
             if (m_ragdolls->ragdollBodyTransforms(f.ragdoll, bodies))
-                m_models->setBoneWorldOverride(p.model, kke::poseFromRagdoll(r.data, f.binding, bodies, glm::inverse(m_models->transform(p.model))));
+                m_models->setBoneWorldOverride(p.model, khy::poseFromRagdoll(r.data, f.binding, bodies, glm::inverse(m_models->transform(p.model))));
         } else if (!f.frozen) {
             // No ragdoll (none left or none possible): the death clip.
             if (p.lastState != static_cast<int>(S::Dead) && p.death >= 0) p.anim->play(p.death, 0.1f, true);
@@ -794,14 +794,14 @@ void HordeModule::animateFoe(Foe& f, float dt) {
             glm::mat4 xf = m_models->transform(p.model);
             xf = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, -0.35f * dt, 0.0f)) * xf;
             m_models->setTransform(p.model, xf);
-            for (kke::ModelModule::InstanceId i : { p.right, p.left, p.head, p.back })
+            for (khy::ModelModule::InstanceId i : { p.right, p.left, p.head, p.back })
                 if (i) m_models->setTransform(i, glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, -0.35f * dt, 0.0f)) * m_models->transform(i));
         }
         return;
     }
-    const kke::Combatant& c = m_combat.get(f.id);
+    const khy::Combatant& c = m_combat.get(f.id);
     const glm::mat4 xf = glm::scale(glm::rotate(glm::translate(glm::mat4(1.0f), f.position), glm::radians(f.yaw + r.yaw), glm::vec3(0, 1, 0)), glm::vec3(f.scale));
-    kke::Animator& a = *p.anim;
+    khy::Animator& a = *p.anim;
     const bool client = netClient();
     const int state = client ? f.netState : static_cast<int>(c.state());
     const int moveIndex = client ? f.netMove : f.move;
@@ -865,7 +865,7 @@ void HordeModule::animateFoe(Foe& f, float dt) {
         else if (want >= 0 && a.finished()) a.play(want, 0.0f, true);
     }
     a.update(dt);
-    kke::Pose pose = a.pose();
+    khy::Pose pose = a.pose();
     if (!m_poseClip.empty())
         if (const int clip = r.clip(m_poseClip); clip >= 0) r.set->sample(clip, m_clock, true, pose);
     if (p.flinch > 0.0f) {

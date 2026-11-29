@@ -8,7 +8,7 @@
 
 A sphere on one bone, with the targets "puff" (grows along the normals), "stretch" (wider)
 and "squash" (flatter), named the way a face's targets are (glTF extras.targetNames), plus
-"jawOpen" and "blink" so kke::FaceRig finds the shapes it uses.
+"jawOpen" and "blink" so khy::FaceRig finds the shapes it uses.
 """
 import json
 import math
@@ -85,7 +85,7 @@ if not STATIC:
     mesh["extras"] = {"targetNames": names}
     mesh["weights"] = [0] * len(names)
 gltf = {
-    "asset": {"version": "2.0", "generator": "kke tools/morph_test_model.py"},
+    "asset": {"version": "2.0", "generator": "khy tools/morph_test_model.py"},
     "scene": 0,
     "scenes": [{"nodes": [0] if STATIC else [0, 1]}],
     "nodes": [{"name": "head", "mesh": 0}] if STATIC else [{"name": "head", "mesh": 0, "skin": 0}, {"name": "root"}],

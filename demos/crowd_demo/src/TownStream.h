@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace kke_crowd {
+namespace khy_crowd {
 
 // How much of the next frame the town may take while it goes up behind the
 // menu (task 217b). A fixed 6 ms share made the town take 4-8 s where it
@@ -23,4 +23,4 @@ inline double townShareMs(double lastFrameMs, double lastShareMs, const TownShar
     return std::clamp(s.targetMs - rest, s.minMs, s.maxMs);
 }
 
-} // namespace kke_crowd
+} // namespace khy_crowd

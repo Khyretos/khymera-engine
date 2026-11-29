@@ -1,14 +1,14 @@
-// voxel.* in Lua (kke/ScriptVoxels.h, docs/VOXELS.md, task 164): a world is
+// voxel.* in Lua (khy/ScriptVoxels.h, docs/VOXELS.md, task 164): a world is
 // made on the workers, dug and built in, its zones respected, its mesher
 // swapped, and it goes away with the script that made it.
-#include "kke/LuaAux.h"
-#include "kke/ScriptVM.h"
-#include "kke/ScriptVoxels.h"
+#include "khy/LuaAux.h"
+#include "khy/ScriptVM.h"
+#include "khy/ScriptVoxels.h"
 
 #include <gtest/gtest.h>
 #include <lua.h>
 
-using namespace kke;
+using namespace khy;
 
 namespace {
 
